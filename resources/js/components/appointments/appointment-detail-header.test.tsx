@@ -74,7 +74,7 @@ describe('AppointmentDetailHeader (design/06 §3, D-139)', () => {
         const badge = document.querySelector('[data-slot="badge"]');
 
         expect(badge?.textContent).toBe('Menunggu Persetujuan');
-        expect(badge?.className).toContain('bg-warning-soft');
+        expect(badge?.getAttribute('data-tone')).toBe('warning');
     });
 
     it('baris meta menyebut nama pasien', () => {

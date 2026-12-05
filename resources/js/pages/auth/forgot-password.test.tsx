@@ -111,7 +111,7 @@ describe('auth/forgot-password (AUTH-10, D-201)', () => {
             'Pengiriman kode sedang bermasalah. Hubungi asisten klinik.',
         );
         expect(alert.getAttribute('role')).toBe('status');
-        expect(alert.classList.contains('border-warning-border')).toBe(true);
+        expect(alert.getAttribute('data-variant')).toBe('warning');
     });
 
     it('AUTH-11, D-199: minta kode lagi sebelum jeda 60 detik menampilkan alert warning dengan sisa detik', () => {
@@ -125,7 +125,7 @@ describe('auth/forgot-password (AUTH-10, D-201)', () => {
             'Kirim ulang kode tersedia dalam 43 detik.',
         );
         expect(alert.getAttribute('role')).toBe('status');
-        expect(alert.classList.contains('border-warning-border')).toBe(true);
+        expect(alert.getAttribute('data-variant')).toBe('warning');
     });
 
     it('D-200, D-201: token reset tidak berlaku kembali ke lupa password dengan alert resetExpired', () => {
@@ -137,6 +137,6 @@ describe('auth/forgot-password (AUTH-10, D-201)', () => {
             'Waktu membuat password baru sudah habis. Minta kode baru di bawah ini.',
         );
         expect(alert.getAttribute('role')).toBe('status');
-        expect(alert.classList.contains('border-warning-border')).toBe(true);
+        expect(alert.getAttribute('data-variant')).toBe('warning');
     });
 });

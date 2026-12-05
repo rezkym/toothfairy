@@ -92,12 +92,15 @@ describe('CancelAppointmentDialog (D-130, D-140)', () => {
         renderDialog();
 
         expect(
-            screen.getByRole('button', { name: 'Batalkan pendaftaran' })
-                .className,
-        ).toContain('bg-destructive');
+            screen
+                .getByRole('button', { name: 'Batalkan pendaftaran' })
+                .getAttribute('data-variant'),
+        ).toBe('destructive');
         expect(
-            screen.getByRole('button', { name: 'Kembali' }).className,
-        ).toContain('border-input');
+            screen
+                .getByRole('button', { name: 'Kembali' })
+                .getAttribute('data-variant'),
+        ).toBe('outline');
     });
 
     it('fokus awal di "Kembali" (aksi merusak, design/04 §8.1)', async () => {

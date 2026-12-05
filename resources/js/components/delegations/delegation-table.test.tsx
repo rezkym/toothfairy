@@ -152,7 +152,9 @@ describe('DelegationTable (D-170, D-171)', () => {
             'Keluhan',
             'Diagnosis',
         ]);
-        chips.forEach((chip) => expect(chip.className).toContain('bg-muted'));
+        chips.forEach((chip) =>
+            expect(chip.getAttribute('data-tone')).toBe('neutral'),
+        );
         expect(byTest('delegation-5-branch').textContent).toBe(
             'Cabang Makassar',
         );
@@ -163,7 +165,7 @@ describe('DelegationTable (D-170, D-171)', () => {
             '[data-slot="badge"]',
         );
         expect(badge?.textContent).toBe('Aktif');
-        expect(badge?.className).toContain('bg-success-soft');
+        expect(badge?.getAttribute('data-tone')).toBe('success');
     });
 
     it('izin tampilan tampil sebagai chip neutral bertuliskan teks D-25; kedaluwarsa = badge neutral', () => {
@@ -177,12 +179,12 @@ describe('DelegationTable (D-170, D-171)', () => {
         expect(chips.map((chip) => chip.textContent)).toEqual([
             'Boleh mengatur apa yang dilihat pasien',
         ]);
-        expect(chips[0].className).toContain('bg-muted');
+        expect(chips[0].getAttribute('data-tone')).toBe('neutral');
         const badge = byTest('delegation-4-status').querySelector(
             '[data-slot="badge"]',
         );
         expect(badge?.textContent).toBe('Kedaluwarsa');
-        expect(badge?.className).toContain('bg-muted');
+        expect(badge?.getAttribute('data-tone')).toBe('neutral');
         expect(byTest('delegation-4-valid-until').textContent).toContain(
             '20 Nov 2026, 16.00 WIB',
         );
@@ -201,9 +203,10 @@ describe('DelegationTable (D-170, D-171)', () => {
             screen.queryByRole('button', { name: 'Cabut delegasi Citra Lama' }),
         ).toBeNull();
         expect(
-            byTest('delegation-3-status').querySelector('[data-slot="badge"]')
-                ?.className,
-        ).toContain('bg-muted');
+            byTest('delegation-3-status')
+                .querySelector('[data-slot="badge"]')
+                ?.getAttribute('data-tone'),
+        ).toBe('neutral');
     });
 
     it('menekan Cabut memanggil onRevoke dengan ID delegasi', () => {

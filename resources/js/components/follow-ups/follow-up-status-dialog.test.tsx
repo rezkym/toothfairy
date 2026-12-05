@@ -53,7 +53,7 @@ describe('FollowUpStatusDialog (D-188, D-190)', () => {
             screen.getByRole('button', { name: 'Kembali' }),
         );
         const confirm = screen.getByRole('button', { name: 'Tandai selesai' });
-        expect(confirm.className).toContain('bg-primary');
+        expect(confirm.getAttribute('data-variant')).toBe('default');
 
         fireEvent.click(confirm);
         expect(patch).toHaveBeenCalledWith(
@@ -77,7 +77,7 @@ describe('FollowUpStatusDialog (D-188, D-190)', () => {
         const confirm = screen.getByRole('button', {
             name: 'Batalkan jadwal kontrol',
         });
-        expect(confirm.className).toContain('bg-destructive');
+        expect(confirm.getAttribute('data-variant')).toBe('destructive');
 
         fireEvent.click(confirm);
         expect(patch).toHaveBeenCalledWith(

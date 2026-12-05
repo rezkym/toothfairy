@@ -66,11 +66,15 @@ describe('SelectedAppointmentsDialog (D-271)', () => {
             ),
         ).not.toBeNull();
         expect(
-            screen.getByRole('button', { name: 'Kembali' }).className,
-        ).toContain('border-input');
+            screen
+                .getByRole('button', { name: 'Kembali' })
+                .getAttribute('data-variant'),
+        ).toBe('outline');
         expect(
-            screen.getByRole('button', { name: 'Setujui' }).className,
-        ).not.toContain('bg-destructive');
+            screen
+                .getByRole('button', { name: 'Setujui' })
+                .getAttribute('data-variant'),
+        ).not.toBe('destructive');
     });
 
     it('aksi merusak memakai tombol destructive', () => {
@@ -81,9 +85,10 @@ describe('SelectedAppointmentsDialog (D-271)', () => {
         });
 
         expect(
-            screen.getByRole('button', { name: 'Tandai Tidak Hadir' })
-                .className,
-        ).toContain('bg-destructive');
+            screen
+                .getByRole('button', { name: 'Tandai Tidak Hadir' })
+                .getAttribute('data-variant'),
+        ).toBe('destructive');
     });
 
     it('fokus awal di "Kembali"', async () => {

@@ -122,10 +122,9 @@ describe('admin/whatsapp (OPS-02, OPS-04, D-202, D-203)', () => {
     it('design/06 §5: tanpa tombol utama di halaman (Pairing ulang berupa outline)', () => {
         renderPage();
 
-        // Asersi kelas (`bg-primary-gradient` = tombol utama, design/06 §5): kelas itu satu-satunya penanda tombol utama (Button tanpa atribut varian), jadi diusulkan sebagai pengecualian 06 §E di luar D-385 (2), menunggu keputusan orchestrator (OQ-110).
         const primary = Array.from(
             document.querySelectorAll('button[data-slot="button"]'),
-        ).filter((button) => button.className.includes('bg-primary-gradient'));
+        ).filter((button) => button.getAttribute('data-variant') === 'default');
 
         expect(primary).toHaveLength(0);
         expect(

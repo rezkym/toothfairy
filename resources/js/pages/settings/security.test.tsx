@@ -149,7 +149,7 @@ describe('settings/security (AUTH-05, D-66, D-67, D-73)', () => {
         );
         // Nada warning: role status (bukan alert) dan tepi warning.
         expect(alert.getAttribute('role')).toBe('status');
-        expect(alert.classList.contains('border-warning-border')).toBe(true);
+        expect(alert.getAttribute('data-variant')).toBe('warning');
         expect(document.querySelector('[role="alert"]')).toBeNull();
         expect(document.getElementById('current_password-error')).toBeNull();
 

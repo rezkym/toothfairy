@@ -105,7 +105,7 @@ describe('ConsentTextTable (D-217 a)', () => {
         expect(tableRow.textContent).toContain('7 Nov 2026, 16.00');
         const badge = within(tableRow).getByText('Aktif');
         expect(badge.getAttribute('data-slot')).toBe('badge');
-        expect(badge.className).toContain('bg-success-soft');
+        expect(badge.getAttribute('data-tone')).toBe('success');
         const open = within(tableRow).getByRole('link', {
             name: 'Buka versi 4',
         });
@@ -118,7 +118,7 @@ describe('ConsentTextTable (D-217 a)', () => {
         const tableRow = byTest('consent-text-5');
         const badge = within(tableRow).getByText('Nonaktif');
 
-        expect(badge.className).toContain('bg-muted');
+        expect(badge.getAttribute('data-tone')).toBe('neutral');
         expect(within(tableRow).queryByText('Aktif')).toBeNull();
         const dash = within(tableRow).getByText('—');
         expect(dash.className).toContain('text-muted-foreground');

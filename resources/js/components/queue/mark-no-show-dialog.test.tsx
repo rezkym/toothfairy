@@ -54,12 +54,15 @@ describe('MarkNoShowDialog (D-152, D-154 butir 2)', () => {
             ),
         ).not.toBeNull();
         expect(
-            screen.getByRole('button', { name: 'Kembali' }).className,
-        ).toContain('border-input');
+            screen
+                .getByRole('button', { name: 'Kembali' })
+                .getAttribute('data-variant'),
+        ).toBe('outline');
         expect(
-            screen.getByRole('button', { name: 'Tandai Tidak Hadir' })
-                .className,
-        ).toContain('bg-destructive');
+            screen
+                .getByRole('button', { name: 'Tandai Tidak Hadir' })
+                .getAttribute('data-variant'),
+        ).toBe('destructive');
         expect(screen.queryByRole('textbox')).toBeNull();
     });
 

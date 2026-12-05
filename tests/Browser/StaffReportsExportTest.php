@@ -175,7 +175,7 @@ it('design/03 §5, design/04 §1, design/06 §4, K1, D-212: 390/768/1440 tanpa s
                     sameRowAsH1: h === null ? null : Math.abs((b.top + b.height / 2) - (h.top + h.height / 2)) <= 4 && b.left > h.right,
                     menuInside: menu.left >= 0 && menu.right <= window.innerWidth && menu.top >= 0 && menu.bottom <= window.innerHeight,
                     minItemHeight: Math.round(Math.min(...items.map((item) => item.height))),
-                    primaryCount: document.querySelectorAll('main button.bg-primary-gradient').length,
+                    primaryCount: document.querySelectorAll('main button[data-variant="default"]').length,
                 };
             }
             JS);

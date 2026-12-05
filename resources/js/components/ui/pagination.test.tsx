@@ -93,10 +93,9 @@ describe('Pagination primitif (design/04 §7.4, D-294 (4))', () => {
         const other = screen.getByRole('button', { name: '2' });
 
         expect(active.getAttribute('aria-current')).toBe('page');
-        expect(active.classList.contains('border-input')).toBe(true);
+        expect(active.getAttribute('data-variant')).toBe('outline');
         expect(other.getAttribute('aria-current')).toBeNull();
-        expect(other.classList.contains('border-input')).toBe(false);
-        expect(other.classList.contains('hover:bg-accent')).toBe(true);
+        expect(other.getAttribute('data-variant')).toBe('ghost');
     });
 
     it('D-294: PaginationPrevious/PaginationNext berlabel "Ke halaman sebelumnya"/"Ke halaman berikutnya" dengan teks Indonesia "Sebelumnya"/"Berikutnya" (disembunyikan di bawah 640px)', () => {

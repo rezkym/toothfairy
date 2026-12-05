@@ -74,9 +74,11 @@ describe('AppointmentStatusHistory (design/06 §3, D-139)', () => {
         expect(first.querySelector('[data-slot="badge"]')?.textContent).toBe(
             'Menunggu Persetujuan',
         );
-        expect(first.querySelector('[data-slot="badge"]')?.className).toContain(
-            'bg-warning-soft',
-        );
+        expect(
+            first
+                .querySelector('[data-slot="badge"]')
+                ?.getAttribute('data-tone'),
+        ).toBe('warning');
         expect(within(first).getByText('9 Nov 2026, 10.15 WIB')).toBeTruthy();
         expect(
             first.querySelector('[data-test="appointment-event-reason"]'),
@@ -86,8 +88,10 @@ describe('AppointmentStatusHistory (design/06 §3, D-139)', () => {
             'Ditolak',
         );
         expect(
-            second.querySelector('[data-slot="badge"]')?.className,
-        ).toContain('bg-danger-soft');
+            second
+                .querySelector('[data-slot="badge"]')
+                ?.getAttribute('data-tone'),
+        ).toBe('danger');
         expect(within(second).getByText('9 Nov 2026, 12.30 WIB')).toBeTruthy();
         expect(
             second.querySelector('[data-test="appointment-event-reason"]')

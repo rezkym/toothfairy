@@ -3,6 +3,15 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import { Button } from '@/components/ui/button';
 
+const variants = [
+    'default',
+    'destructive',
+    'outline',
+    'secondary',
+    'ghost',
+    'link',
+] as const;
+
 afterEach(() => {
     cleanup();
 });
@@ -69,5 +78,44 @@ describe('Button size icon (D-245)', () => {
         expect(className).toContain('size-11');
         expect(className).toContain('md:size-10');
         expect(className).not.toMatch(/(^| )size-9( |$)/);
+    });
+});
+
+// D-404 (dasar 06 §E, 08 §3 D-385 (2)): jenis tombol (design/04 §1) terbaca dari `data-variant`, bukan dari kelas warna.
+describe('Button tanda jenis (D-404)', () => {
+    it.each(variants)('variant %s merender data-variant="%s"', (variant) => {
+        render(<Button variant={variant}>Aksi</Button>);
+
+        expect(
+            screen.getByRole('button', { name: 'Aksi' }).dataset.variant,
+        ).toBe(variant);
+    });
+
+    it('tanpa prop variant: data-variant="default" (tombol utama)', () => {
+        render(<Button>Aksi</Button>);
+
+        expect(
+            screen.getByRole('button', { name: 'Aksi' }).dataset.variant,
+        ).toBe('default');
+    });
+
+    it('variant null (tanpa kelas varian): tidak ada data-variant, tanda sesuai kelas', () => {
+        render(<Button variant={null}>Aksi</Button>);
+
+        expect(
+            screen.getByRole('button', { name: 'Aksi' }).hasAttribute('data-variant'),
+        ).toBe(false);
+    });
+
+    it('asChild: tanda jenis ikut ke elemen anak (tautan)', () => {
+        render(
+            <Button asChild variant="outline">
+                <a href="/x">Lihat</a>
+            </Button>,
+        );
+        const link = screen.getByRole('link', { name: 'Lihat' });
+
+        expect(link.dataset.slot).toBe('button');
+        expect(link.dataset.variant).toBe('outline');
     });
 });

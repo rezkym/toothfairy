@@ -58,7 +58,7 @@ describe('AppointmentNotices (design/06 §3, design/04 §4, D-139)', () => {
         const alert = screen.getByRole('alert');
 
         expect(alert.dataset.test).toBe('appointment-notice-rejected');
-        expect(alert.className).toContain('bg-danger-soft');
+        expect(alert.getAttribute('data-variant')).toBe('danger');
         expect(
             alert.querySelector('[data-slot="alert-title"]')?.textContent,
         ).toBe('Pendaftaran ditolak');
@@ -79,7 +79,7 @@ describe('AppointmentNotices (design/06 §3, design/04 §4, D-139)', () => {
         const alert = screen.getByRole('status');
 
         expect(alert.dataset.test).toBe('appointment-notice-cancelled');
-        expect(alert.className).toContain('bg-info-soft');
+        expect(alert.getAttribute('data-variant')).toBe('info');
         expect(
             alert.querySelector('[data-slot="alert-title"]')?.textContent,
         ).toBe('Pendaftaran dibatalkan');
@@ -99,7 +99,7 @@ describe('AppointmentNotices (design/06 §3, design/04 §4, D-139)', () => {
         expect(alert.dataset.test).toBe(
             'appointment-notice-pending-reschedule',
         );
-        expect(alert.className).toContain('bg-info-soft');
+        expect(alert.getAttribute('data-variant')).toBe('info');
         expect(
             alert.querySelector('[data-slot="alert-title"]')?.textContent,
         ).toBe('Permintaan ubah jadwal menunggu persetujuan');

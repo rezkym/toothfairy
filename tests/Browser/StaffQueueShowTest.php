@@ -128,7 +128,7 @@ it('QUEUE-01, design/06 §4 [D-148, D-149]: judul, header sesi, Sedang dilayani,
         ->toBe(["queue-row-{$cici->id}", "queue-row-{$budi->id}", "queue-row-{$ani->id}", "queue-row-{$dodi->id}", "queue-row-{$eka->id}"])
         ->and($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1)
         // Satu tombol utama per layar (design/04 §1): hanya "Panggil berikutnya"; aksi baris outline.
-        ->and($page->script('() => [...document.querySelectorAll("main button")].filter((b) => b.className.includes("bg-primary-gradient ")).map((b) => b.textContent)'))
+        ->and($page->script('() => [...document.querySelectorAll("main button")].filter((b) => b.dataset.variant === "default").map((b) => b.textContent)'))
         ->toBe(['Panggil berikutnya'])
         // Pemilih sesi hanya bila > 1 sesi (D-148).
         ->and($page->script('() => document.querySelector(\'[data-test="queue-session-picker"]\') === null'))->toBeTrue();
@@ -474,7 +474,7 @@ it('QUEUE-02, D-153, D-154 butir 4–7, design/04 §7.3, D-114: mode "Atur uruta
     $page = queuePage()->assertSeeIn('@queue-reorder-start', 'Atur urutan');
     $page->script('() => document.querySelector(\'[data-test="queue-reorder-start"]\').focus()');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
-        ->assertScript('document.querySelector(\'[data-test="queue-reorder-start"]\').className.includes("border-input")', true);
+        ->assertScript('document.querySelector(\'[data-test="queue-reorder-start"]\').dataset.variant === "outline"', true);
 
     $page->keys('@queue-reorder-start', ['Enter'])
         ->assertPresent(REORDER_PANEL)
@@ -491,7 +491,7 @@ it('QUEUE-02, D-153, D-154 butir 4–7, design/04 §7.3, D-114: mode "Atur uruta
     expect(queueRowOrder($page, '[data-test^="reorder-row-"]'))
         ->toBe(["reorder-row-{$budi->id}", "reorder-row-{$ani->id}", "reorder-row-{$dodi->id}"])
         // Satu tombol utama aktif: "Simpan urutan" (design/04 §1).
-        ->and($page->script('() => [...document.querySelectorAll("main button")].filter((b) => !b.disabled && b.className.includes("bg-primary-gradient ")).map((b) => b.textContent)'))
+        ->and($page->script('() => [...document.querySelectorAll("main button")].filter((b) => !b.disabled && b.dataset.variant === "default").map((b) => b.textContent)'))
         ->toBe(['Simpan urutan']);
 
     $page->keys("@reorder-down-{$budi->id}", ['Enter'])

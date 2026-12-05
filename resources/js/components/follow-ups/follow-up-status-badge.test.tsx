@@ -9,12 +9,12 @@ afterEach(() => cleanup());
 
 describe('FollowUpStatusBadge (design/04 §5.2, glossary §5.4)', () => {
     it.each([
-        ['scheduled', 'Terjadwal', 'bg-info-soft'],
-        ['completed', 'Selesai', 'bg-success-soft'],
-        ['cancelled', 'Dibatalkan', 'bg-muted'],
+        ['scheduled', 'Terjadwal', 'info'],
+        ['completed', 'Selesai', 'success'],
+        ['cancelled', 'Dibatalkan', 'neutral'],
     ] as const)('%s → teks "%s" dengan tone %s', (status, label, tone) => {
         render(<FollowUpStatusBadge status={status} statusLabel={label} />);
 
-        expect(screen.getByText(label).className).toContain(tone);
+        expect(screen.getByText(label).getAttribute('data-tone')).toBe(tone);
     });
 });

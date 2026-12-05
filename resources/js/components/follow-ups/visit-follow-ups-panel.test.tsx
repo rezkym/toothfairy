@@ -73,7 +73,7 @@ describe('VisitFollowUpsPanel (design/06 §4, D-189, D-190)', () => {
         const add = screen.getByRole('button', {
             name: 'Tambah jadwal kontrol',
         });
-        expect(add.className).toContain('bg-primary');
+        expect(add.getAttribute('data-variant')).toBe('default');
         fireEvent.click(add);
         expect(
             screen.getByText('Tambah jadwal kontrol Siti Aminah'),

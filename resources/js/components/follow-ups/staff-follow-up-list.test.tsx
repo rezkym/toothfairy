@@ -117,15 +117,15 @@ describe('StaffFollowUpList (design/06 §4, D-189, D-190)', () => {
         expect(
             first.getByText('Kontrol tambalan gigi geraham kiri.'),
         ).not.toBeNull();
-        expect(first.getByText('Terjadwal').className).toContain(
-            'bg-info-soft',
+        expect(first.getByText('Terjadwal').getAttribute('data-tone')).toBe(
+            'info',
         );
 
         const second = within(row(2));
         expect(second.getByText('Tanpa tanggal kontrol')).not.toBeNull();
         expect(second.getByText('—')).not.toBeNull();
-        expect(second.getByText('Selesai').className).toContain(
-            'bg-success-soft',
+        expect(second.getByText('Selesai').getAttribute('data-tone')).toBe(
+            'success',
         );
     });
 

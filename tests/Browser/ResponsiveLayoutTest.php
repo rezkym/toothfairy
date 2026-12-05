@@ -327,7 +327,7 @@ it('NFR-01, REPORT-01, design/06 §4, design/04 §3/§7.2, design/03 §5 [D-161,
                         return r.left >= row.left && r.right <= row.right;
                     }),
                     minRowActionHeight: Math.round(Math.min(...rowActions.map((a) => a.getBoundingClientRect().height))),
-                    primaryFilled: document.querySelectorAll('main a.bg-primary-gradient, main button.bg-primary-gradient').length,
+                    primaryFilled: document.querySelectorAll('main a[data-variant="default"], main button[data-variant="default"]').length,
                     buttonHeight: Math.round(button.height),
                     buttonWidth: Math.round(button.width),
                     buttonInside: inside(button),

@@ -50,11 +50,15 @@ describe('RevokeDelegationDialog (D-169, D-171)', () => {
             ),
         ).not.toBeNull();
         expect(
-            screen.getByRole('button', { name: 'Kembali' }).className,
-        ).toContain('border-input');
+            screen
+                .getByRole('button', { name: 'Kembali' })
+                .getAttribute('data-variant'),
+        ).toBe('outline');
         expect(
-            screen.getByRole('button', { name: 'Cabut delegasi' }).className,
-        ).toContain('bg-destructive');
+            screen
+                .getByRole('button', { name: 'Cabut delegasi' })
+                .getAttribute('data-variant'),
+        ).toBe('destructive');
     });
 
     it('fokus awal di "Kembali" (aksi merusak, design/04 §8.1)', async () => {

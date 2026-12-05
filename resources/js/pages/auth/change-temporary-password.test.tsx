@@ -150,6 +150,6 @@ describe('auth/change-temporary-password (AUTH-07, D-62, D-63)', () => {
             'Terlalu banyak percobaan mengganti password. Coba lagi dalam 43 detik.',
         );
         expect(warning.getAttribute('role')).toBe('status');
-        expect(warning.classList.contains('border-warning-border')).toBe(true);
+        expect(warning.getAttribute('data-variant')).toBe('warning');
     });
 });

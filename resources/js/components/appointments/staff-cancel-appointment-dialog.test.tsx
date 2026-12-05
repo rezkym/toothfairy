@@ -58,12 +58,15 @@ describe('StaffCancelAppointmentDialog (D-141, D-142 butir 1)', () => {
         expect(field.getAttribute('maxlength')).toBe('255');
         expect(screen.getByRole('button', { name: 'Kembali' })).not.toBeNull();
         expect(
-            screen.getByRole('button', { name: 'Batalkan pendaftaran' })
-                .className,
-        ).toContain('bg-destructive');
+            screen
+                .getByRole('button', { name: 'Batalkan pendaftaran' })
+                .getAttribute('data-variant'),
+        ).toBe('destructive');
         expect(
-            screen.getByRole('button', { name: 'Kembali' }).className,
-        ).toContain('border-input');
+            screen
+                .getByRole('button', { name: 'Kembali' })
+                .getAttribute('data-variant'),
+        ).toBe('outline');
     });
 
     it('D-220 (3): petunjuk "Jangan menulis NIK, alamat, atau data medis." di bawah "Alasan pembatalan", terhubung aria-describedby (dan id galat saat galat)', () => {

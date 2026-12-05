@@ -130,9 +130,9 @@ describe('PatientSummary (D-341, D-342)', () => {
         expect(row.textContent).toContain('WIB');
         expect(row.textContent).toContain('drg. Ani Wijaya');
         expect(row.textContent).toContain('Cabang Utara');
-        expect(within(row).getByText('Terdaftar').className).toContain(
-            'bg-info-soft',
-        );
+        expect(
+            within(row).getByText('Terdaftar').getAttribute('data-tone'),
+        ).toBe('info');
     });
 
     it.each([

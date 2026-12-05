@@ -63,15 +63,17 @@ describe('WhatsappStatusCard (D-202, D-203)', () => {
         ).not.toBeNull();
         const badge = byTest('whatsapp-connection-badge');
         expect(badge?.textContent).toBe('Terhubung');
-        expect(badge?.className).toContain('bg-success-soft');
+        expect(badge?.getAttribute('data-tone')).toBe('success');
         expect(byTest('whatsapp-checked-at')?.textContent).toBe(
             'Diperiksa pada 13 Nov 2026, 17.00',
         );
         expect(
-            screen.getByRole('button', { name: 'Muat ulang' }).className,
-        ).not.toContain('border-input');
+            screen
+                .getByRole('button', { name: 'Muat ulang' })
+                .getAttribute('data-variant'),
+        ).not.toBe('outline');
         const reset = screen.getByRole('button', { name: 'Pairing ulang' });
-        expect(reset.className).toContain('border-input');
+        expect(reset.getAttribute('data-variant')).toBe('outline');
         expect(reset.className).toContain('text-danger-foreground');
         expect(screen.queryByRole('img')).toBeNull();
         expect(screen.queryByRole('alert')).toBeNull();
@@ -83,9 +85,9 @@ describe('WhatsappStatusCard (D-202, D-203)', () => {
             connection: { state: 'disconnected', label: 'Terputus' },
         });
 
-        expect(byTest('whatsapp-connection-badge')?.className).toContain(
-            'bg-danger-soft',
-        );
+        expect(
+            byTest('whatsapp-connection-badge')?.getAttribute('data-tone'),
+        ).toBe('danger');
         expect(byTest('whatsapp-disconnected-alert')?.textContent).toBe(
             'WhatsApp klinik terputus. Layanan mencoba menyambung kembali secara otomatis. Bila tetap terputus, gunakan Pairing ulang.',
         );
@@ -100,9 +102,9 @@ describe('WhatsappStatusCard (D-202, D-203)', () => {
             qr: QR,
         });
 
-        expect(byTest('whatsapp-connection-badge')?.className).toContain(
-            'bg-warning-soft',
-        );
+        expect(
+            byTest('whatsapp-connection-badge')?.getAttribute('data-tone'),
+        ).toBe('warning');
         const image = screen.getByRole('img', {
             name: 'Kode QR untuk menautkan WhatsApp klinik',
         });

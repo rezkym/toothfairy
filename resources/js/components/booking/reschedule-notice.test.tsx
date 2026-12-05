@@ -23,7 +23,7 @@ describe('RescheduleNotice (design/05 §6, DL-45, D-143 butir 5)', () => {
         const alert = screen.getByRole('status');
 
         expect(alert.getAttribute('data-test')).toBe('reschedule-notice');
-        expect(alert.getAttribute('class')).toContain('bg-info-soft');
+        expect(alert.getAttribute('data-variant')).toBe('info');
         expect(
             alert.querySelector('[data-slot="alert-title"]')?.textContent,
         ).toBe(

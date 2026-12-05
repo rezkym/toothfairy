@@ -124,7 +124,7 @@ describe('BookingSummarySheet (design/05 §5, varian pasien)', () => {
         const badge = screen.getByText('Menunggu Persetujuan');
 
         expect(badge.getAttribute('data-slot')).toBe('badge');
-        expect(badge.getAttribute('class')).toContain('bg-warning-soft');
+        expect(badge.getAttribute('data-tone')).toBe('warning');
         expect(
             screen.getByText(
                 'Nomor antrean diberikan setelah disetujui. Kami kabari lewat notifikasi di aplikasi.',
@@ -301,7 +301,7 @@ describe('BookingSummarySheet (design/05 §5, varian petugas, D-129)', () => {
         expect(badge.textContent).toBe('Terdaftar');
 
         // design/04 §5.1: `registered` → tone info.
-        expect(badge.getAttribute('class')).toContain('bg-info-soft');
+        expect(badge.getAttribute('data-tone')).toBe('info');
         expect(number.textContent).toBe('7');
         expect(number.getAttribute('class')).toContain('text-2xl');
         expect(number.getAttribute('class')).toContain('font-bold');
@@ -350,7 +350,7 @@ describe('BookingSummarySheet (design/05 §5, varian petugas, D-129)', () => {
         ) as HTMLElement;
 
         expect(alert.textContent).toBe(message);
-        expect(alert.getAttribute('class')).toContain('bg-warning-soft');
+        expect(alert.getAttribute('data-variant')).toBe('warning');
         unmount();
 
         renderStaffSheet();
@@ -425,7 +425,7 @@ describe('BookingSummarySheet mode ubah jadwal (design/05 §6, D-143)', () => {
         expect(link.getAttribute('data-test')).toBe(
             'booking-summary-view-appointment',
         );
-        expect(link.getAttribute('class')).toContain('bg-primary');
+        expect(link.getAttribute('data-variant')).toBe('default');
         expect(
             screen.queryByRole('button', { name: 'Daftar lagi' }),
         ).toBeNull();

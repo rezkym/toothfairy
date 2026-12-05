@@ -58,3 +58,26 @@ describe('Alert varian (D-61, design/04 §4)', () => {
         expect(screen.queryAllByRole('status')).toHaveLength(1);
     });
 });
+
+// D-404 (dasar 06 §E, 08 §3 D-385 (2)): jenis alert (design/04 §4) terbaca dari `data-variant`, bukan dari kelas warna.
+describe('Alert tanda jenis (D-404)', () => {
+    it.each(Object.keys(variants))(
+        'variant %s merender data-variant="%s"',
+        (variant) => {
+            render(
+                <Alert variant={variant as keyof typeof variants}>Pesan</Alert>,
+            );
+
+            const alert = screen.getByText('Pesan') as HTMLElement;
+
+            expect(alert.dataset.slot).toBe('alert');
+            expect(alert.dataset.variant).toBe(variant);
+        },
+    );
+
+    it('tanpa prop variant: data-variant="info"', () => {
+        render(<Alert>Pesan</Alert>);
+
+        expect(screen.getByRole('status').dataset.variant).toBe('info');
+    });
+});

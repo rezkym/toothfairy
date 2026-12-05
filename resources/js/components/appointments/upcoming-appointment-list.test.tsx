@@ -122,11 +122,13 @@ describe('UpcomingAppointmentList (design/06 §3 patient/dashboard, D-137)', () 
         const badge = (id: number, label: string) =>
             within(row(id)).getByText(label);
 
-        expect(badge(1, 'Menunggu Persetujuan').className).toContain(
-            'bg-warning-soft',
+        expect(badge(1, 'Menunggu Persetujuan').getAttribute('data-tone')).toBe(
+            'warning',
         );
-        expect(badge(2, 'Terdaftar').className).toContain('bg-info-soft');
-        expect(badge(3, 'Sedang Diperiksa').className).toContain('bg-primary');
+        expect(badge(2, 'Terdaftar').getAttribute('data-tone')).toBe('info');
+        expect(badge(3, 'Sedang Diperiksa').getAttribute('data-tone')).toBe(
+            'brand-solid',
+        );
         expect(badge(1, 'Menunggu Persetujuan').dataset.slot).toBe('badge');
     });
 

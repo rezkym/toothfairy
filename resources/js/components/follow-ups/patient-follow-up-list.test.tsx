@@ -49,8 +49,8 @@ describe('PatientFollowUpRow (design/06 §3, D-189, D-190, D-289)', () => {
         expect(
             first.getByText('Kontrol tambalan gigi geraham kiri.'),
         ).not.toBeNull();
-        expect(first.getByText('Terjadwal').className).toContain(
-            'bg-info-soft',
+        expect(first.getByText('Terjadwal').getAttribute('data-tone')).toBe(
+            'info',
         );
         expect(first.getByText('SA')).not.toBeNull();
 
@@ -59,7 +59,9 @@ describe('PatientFollowUpRow (design/06 §3, D-189, D-190, D-289)', () => {
         expect(
             second.getByText('Tanggal kontrol belum ditentukan'),
         ).not.toBeNull();
-        expect(second.getByText('Dibatalkan').className).toContain('bg-muted');
+        expect(second.getByText('Dibatalkan').getAttribute('data-tone')).toBe(
+            'neutral',
+        );
 
         expect(
             [...document.querySelectorAll('li')].map(

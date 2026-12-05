@@ -139,11 +139,11 @@ describe('WhatsappDeliveryTable (D-20, D-202, D-203)', () => {
 
     it('tone badge per WhatsappDeliveryState sesuai design/04 §5.2', () => {
         const tones = {
-            queued: 'bg-muted',
-            attempted: 'bg-info-soft',
-            accepted_by_client: 'bg-success-soft',
-            failed: 'bg-danger-soft',
-            connection_disconnected: 'bg-danger-soft',
+            queued: 'neutral',
+            attempted: 'info',
+            accepted_by_client: 'success',
+            failed: 'danger',
+            connection_disconnected: 'danger',
         } as const;
         const rows = Object.keys(tones).map((state, index) => ({
             ...ROW,
@@ -157,10 +157,10 @@ describe('WhatsappDeliveryTable (D-20, D-202, D-203)', () => {
         rows.forEach((row) => {
             // `delivery-{id}-state` kini sel tabel; badge di dalamnya (selector berubah, makna sama).
             expect(
-                byTest(`delivery-${row.id}-state`)?.querySelector(
-                    '[data-slot="badge"]',
-                )?.className,
-            ).toContain(tones[row.delivery_state]);
+                byTest(`delivery-${row.id}-state`)
+                    ?.querySelector('[data-slot="badge"]')
+                    ?.getAttribute('data-tone'),
+            ).toBe(tones[row.delivery_state]);
         });
     });
 

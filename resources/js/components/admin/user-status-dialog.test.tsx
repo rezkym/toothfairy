@@ -62,7 +62,7 @@ describe('UserStatusDialog (D-213, D-214 d)', () => {
         const confirm = screen.getByRole('button', {
             name: 'Nonaktifkan akun',
         });
-        expect(confirm.className).toContain('bg-destructive');
+        expect(confirm.getAttribute('data-variant')).toBe('destructive');
         expect(document.activeElement).toBe(
             screen.getByRole('button', { name: 'Kembali' }),
         );
@@ -84,7 +84,7 @@ describe('UserStatusDialog (D-213, D-214 d)', () => {
         const confirm = screen.getByRole('button', {
             name: 'Aktifkan kembali',
         });
-        expect(confirm.className).not.toContain('bg-destructive');
+        expect(confirm.getAttribute('data-variant')).not.toBe('destructive');
         expect(
             screen.queryByRole('button', { name: 'Nonaktifkan akun' }),
         ).toBeNull();

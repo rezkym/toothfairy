@@ -172,7 +172,7 @@ describe('SessionTable — kolom dan isi baris (design/06 §4, D-102)', () => {
         ).toBe(1);
         const affected = byTest('session-8-affected');
         expect(affected.textContent).toBe('Terdampak');
-        expect(affected.className).toContain('bg-warning-soft');
+        expect(affected.getAttribute('data-tone')).toBe('warning');
         expect(affected.closest('td')).toBe(
             within(byTest('session-8')).getByText('Tutup').closest('td'),
         );

@@ -106,10 +106,10 @@ it('design/07 §3, design/04 §5.2/§7.1, D-288: terisi rata kanan tabular-nums,
         ->assertSeeIn("[data-test=\"session-{$cancelled->id}\"] [data-slot=\"badge\"]", 'Dibatalkan')
         ->assertSeeIn(SESSION_RANGE, '1–3 dari 3');
 
-    $badgeClass = fn (AppointmentSession $session) => $page->script("() => document.querySelector('[data-test=\"session-{$session->id}\"] [data-slot=\"badge\"]').className");
-    expect($badgeClass($open))->toContain('bg-success-soft')
-        ->and($badgeClass($closed))->toContain('bg-muted')
-        ->and($badgeClass($cancelled))->toContain('bg-danger-soft')
+    $badgeTone = fn (AppointmentSession $session) => $page->script("() => document.querySelector('[data-test=\"session-{$session->id}\"] [data-slot=\"badge\"]').dataset.tone");
+    expect($badgeTone($open))->toBe('success')
+        ->and($badgeTone($closed))->toBe('neutral')
+        ->and($badgeTone($cancelled))->toBe('danger')
         ->and($page->script("() => getComputedStyle(document.querySelector('[data-test=\"session-{$open->id}-filled\"]')).fontVariantNumeric"))->toContain('tabular-nums')
         ->and($page->script("() => getComputedStyle(document.querySelector('[data-test=\"session-{$open->id}-filled\"]')).textAlign"))->toBe('right')
         ->and($page->script('() => [...document.querySelectorAll(\'[data-test="session-table"] tbody tr\')].map((row) => row.dataset.test)'))
