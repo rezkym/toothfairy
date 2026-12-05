@@ -1,9 +1,7 @@
 <?php
 
-use App\Enums\AssignmentStatus;
 use App\Models\Branch;
 use App\Models\Doctor;
-use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorBranch;
 use App\Models\User;
 use App\Support\TemporaryPassword;
@@ -11,11 +9,10 @@ use App\Support\TemporaryPassword;
 /**
  * SCHED-02, ACCESS-08/09; halaman `admin/doctors` (design/06 §5, teks D-79), tabel & daftar
  * design/04 §7.1 + design/03 §6, sheet design/04 §8.2, field design/04 §2.1, menu design/03 §2.1,
- * kontrak D-78 (03-system-design §2.2).
+ * kontrak D-78 (03-system-design §2.2). [D-402] Isi tabel, teks sheet "Tambah dokter" dan pesan tanpa cabang dipindah ke Vitest
+ * (`pages/admin/doctors`, `doctor-table`, `doctor-sheet`) dan Feature `DoctorManagementTest`; menu Dokter ada di `app-sidebar*`
+ * dan test menu gabungan.
  */
-const DOCTOR_SIDEBAR = '[data-sidebar="sidebar"]';
-const DOCTOR_NAV = '[data-sidebar="sidebar"] [data-test="nav-admin-doctors"]';
-
 function doctorAdmin(): User
 {
     $admin = User::factory()->withCurrentConsent()->create();
@@ -34,99 +31,6 @@ function doctorHorizontalScroll(): string
 {
     return '() => document.documentElement.scrollWidth > window.innerWidth';
 }
-
-it('SCHED-02, D-79: h1, judul halaman, tombol utama, dan kolom tabel dokter', function () {
-    doctorAdmin();
-    $branch = Branch::factory()->create(['name' => 'Cabang Cempaka']);
-    $doctor = Doctor::factory()->create(['display_name' => 'drg. Heidi Mariska', 'late_after_minutes' => 17]);
-    DoctorBranch::factory()->for($doctor)->for($branch)->create();
-    DoctorAssistantAssignment::factory()->for($doctor)->for($branch)->create(['status' => AssignmentStatus::Active]);
-    $accountName = $doctor->user()->firstOrFail()->name;
-
-    doctorPage()
-        ->assertTitleContains('Dokter')
-        ->assertScript('document.querySelector("main h1").textContent', 'Dokter')
-        ->assertSeeIn('@add-doctor-button', 'Tambah dokter')
-        ->assertSeeIn('[data-test="doctor-table"] thead', 'Nama')
-        ->assertSeeIn('[data-test="doctor-table"] thead', 'Cabang')
-        ->assertSeeIn('[data-test="doctor-table"] thead', 'Toleransi keterlambatan')
-        ->assertSeeIn('[data-test="doctor-table"] thead', 'Asisten')
-        ->assertSeeIn("@doctor-{$doctor->id}", 'drg. Heidi Mariska')
-        ->assertSeeIn("@doctor-{$doctor->id}", $accountName)
-        ->assertSeeIn("[data-test=\"doctor-{$doctor->id}\"] [data-slot=\"badge\"]", 'Cabang Cempaka')
-        ->assertSeeIn("@doctor-{$doctor->id}", '17 menit')
-        ->assertSeeIn("@doctor-{$doctor->id}-assistants", '1')
-        ->assertDontSee('Belum ada dokter.');
-});
-
-it('SCHED-02, D-78, D-79: toleransi kosong tampil "Belum diatur", dokter tanpa cabang aktif tampil "—", asisten 0', function () {
-    doctorAdmin();
-    $doctor = Doctor::factory()->create(['display_name' => 'drg. Baru', 'late_after_minutes' => null]);
-
-    doctorPage()
-        ->assertSeeIn("@doctor-{$doctor->id}", 'Belum diatur')
-        ->assertSeeIn("@doctor-{$doctor->id}-branches", '—')
-        ->assertSeeIn("@doctor-{$doctor->id}-assistants", '0');
-});
-
-it('SCHED-02, D-79: dokter bercabang banyak menampilkan satu chip per cabang aktif', function () {
-    doctorAdmin();
-    $first = Branch::factory()->create(['name' => 'Cabang Satu']);
-    $second = Branch::factory()->create(['name' => 'Cabang Dua']);
-    $doctor = Doctor::factory()->create();
-    DoctorBranch::factory()->for($doctor)->for($first)->create();
-    DoctorBranch::factory()->for($doctor)->for($second)->create();
-
-    $page = doctorPage();
-
-    $page->assertSeeIn("@doctor-{$doctor->id}-branches", 'Cabang Satu')
-        ->assertSeeIn("@doctor-{$doctor->id}-branches", 'Cabang Dua');
-    expect($page->script("() => document.querySelectorAll('[data-test=\"doctor-{$doctor->id}-branches\"] [data-slot=\"badge\"]').length"))->toBe(2);
-});
-
-it('SCHED-02, D-79: daftar kosong menampilkan kalimat state kosong dan tombol utama tetap ada', function () {
-    doctorAdmin();
-
-    doctorPage()
-        ->assertSee('Belum ada dokter. Tambah dokter agar pasien bisa mendaftar ke jadwalnya.')
-        ->assertSeeIn('@add-doctor-button', 'Tambah dokter');
-});
-
-it('SCHED-02, D-79: sheet tambah berisi judul, label field, bantuan, daftar cabang aktif, Simpan + Kembali', function () {
-    doctorAdmin();
-    $active = Branch::factory()->create(['name' => 'Cabang Aktif']);
-    Branch::factory()->create(['name' => 'Cabang Mati', 'is_active' => false]);
-
-    doctorPage()
-        ->click('@add-doctor-button')
-        ->assertSeeIn('[role="dialog"]', 'Tambah dokter')
-        ->assertSeeIn('label[for="name"]', 'Nama lengkap')
-        ->assertDontSeeIn('label[for="name"]', '(opsional)')
-        ->assertSeeIn('label[for="phone"]', 'Nomor HP')
-        ->assertSeeIn('#phone-help', 'Contoh: 0812 3456 7890')
-        ->assertAttribute('#phone', 'inputmode', 'tel')
-        ->assertSeeIn('label[for="display_name"]', 'Nama tampil')
-        ->assertSeeIn('#display_name-help', 'Nama yang dilihat pasien, mis. drg. Heidi Mariska')
-        ->assertSeeIn('label[for="speciality"]', 'Spesialisasi (opsional)')
-        ->assertSeeIn('[role="dialog"] legend', 'Cabang praktik')
-        ->assertSeeIn('[role="dialog"] fieldset', 'Cabang Aktif')
-        ->assertDontSeeIn('[role="dialog"] fieldset', 'Cabang Mati')
-        ->assertAttribute("@branch-option-{$active->id}", 'aria-checked', 'false')
-        ->assertSeeIn('@save-doctor-button', 'Simpan')
-        ->assertSeeIn('@cancel-doctor-button', 'Kembali')
-        ->assertSeeIn('[role="dialog"] button .sr-only', 'Tutup')
-        ->assertDontSeeIn('[role="dialog"]', 'Password')
-        ->assertDontSeeIn('[role="dialog"]', TemporaryPassword::VALUE);
-});
-
-it('SCHED-02, D-79: tanpa cabang aktif sheet menampilkan pesan dan tombol Simpan tetap ada', function () {
-    doctorAdmin();
-
-    doctorPage()
-        ->click('@add-doctor-button')
-        ->assertSeeIn('[role="dialog"]', 'Belum ada cabang aktif. Tambah cabang dulu.')
-        ->assertSeeIn('@save-doctor-button', 'Simpan');
-});
 
 it('SCHED-02, D-78, D-79: tambah dokter menampilkan toast, baris baru dengan chip cabang, tanpa password sementara', function () {
     doctorAdmin();
@@ -285,75 +189,16 @@ it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, fiel
             ->and($page->script('() => Math.round(document.querySelector(\'[data-test="add-doctor-button"]\').getBoundingClientRect().height)'))
             ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
 
+        // [D-402] Digabung dari kasus ponsel: di bawah 768px tabel menjadi daftar dua baris tanpa header terlihat.
+        if ($width < 768) {
+            expect($page->script('() => getComputedStyle(document.querySelector("main table thead")).position'))->toBe('absolute', "lebar {$width}")
+                ->and($page->script("() => document.querySelector('[data-test=\"doctor-{$doctor->id}\"]').getBoundingClientRect().height"))
+                ->toBeGreaterThanOrEqual(64, "lebar {$width}");
+        }
+
         $page->click('@add-doctor-button')->assertPresent('[role="dialog"]');
         expect($page->script(doctorHorizontalScroll()))->toBeFalse("lebar {$width}")
             ->and($page->script("() => Math.round(document.querySelector('[data-test=\"branch-option-{$branch->id}\"]').closest('div').getBoundingClientRect().height)"))
             ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
     }
 });
-
-it('NFR-01, design/03 §6: di ponsel tabel menjadi daftar dua baris tanpa header terlihat', function () {
-    doctorAdmin();
-    $doctor = Doctor::factory()->create(['display_name' => 'drg. Ponsel']);
-
-    $page = doctorPage(390);
-
-    expect($page->script('() => getComputedStyle(document.querySelector("main table thead")).position'))->toBe('absolute')
-        ->and($page->script("() => document.querySelector('[data-test=\"doctor-{$doctor->id}\"]').getBoundingClientRect().height"))
-        ->toBeGreaterThanOrEqual(64);
-});
-
-it('ACCESS-08, design/03 §2.1, D-79: grup Administrasi berisi Pengguna, Cabang, lalu Dokter, Dokter aktif di halamannya (D-81)', function () {
-    doctorAdmin();
-
-    doctorPage()
-        ->assertSeeIn(DOCTOR_SIDEBAR, 'Administrasi')
-        ->assertSeeIn(DOCTOR_NAV, 'Dokter')
-        ->assertCount(DOCTOR_NAV, 1)
-        ->assertAttribute(DOCTOR_NAV, 'href', '/admin/doctors')
-        ->assertAttribute('[data-sidebar="sidebar"] [data-active="true"][data-test^="nav-"]', 'data-test', 'nav-admin-doctors')
-        ->assertSeeIn(DOCTOR_SIDEBAR, 'Audit log');
-
-    // D-262 [lama: urutan datar ..., nav-admin-audit-log, nav-admin-whatsapp — diubah atas izin D-254 c]: Dokter anak Cabang;
-    // Kondisi gigi, Teks persetujuan, WhatsApp anak Pengaturan sistem; Audit log item tingkat atas terakhir. Induk yang tertutup dibuka dulu.
-    $adminPage = visit('/admin/doctors')->resize(1440, 900)->refresh();
-    $adminPage->script('() => document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test$="-toggle"][aria-expanded="false"]\').forEach((button) => button.click())');
-    $order = $adminPage->script('() => [...document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test^="nav-admin-"]\')].map((el) => el.dataset.test).filter((id) => !id.endsWith("-toggle"))');
-    expect($order)->toBe(['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors', 'nav-admin-settings', 'nav-admin-tooth-conditions', 'nav-admin-consent-texts', 'nav-admin-whatsapp', 'nav-admin-audit-log']);
-});
-
-it('ACCESS-08: menu Dokter di sidebar membuka halaman dokter', function () {
-    doctorAdmin();
-
-    visit('/dashboard')->resize(1440, 900)->refresh()
-        // D-262: anak muncul setelah induknya dibuka (lama: langsung diklik).
-        ->click('[data-sidebar="sidebar"] [data-test="nav-admin-branches-toggle"]')
-        ->click(DOCTOR_NAV)
-        ->assertPathIs('/admin/doctors')
-        ->assertNoJavaScriptErrors();
-});
-
-it('ACCESS-08, ACCESS-09, D-79: menu Dokter tampil hanya bila izin branches.manage dimiliki', function (string $role, bool $explicitPermission, bool $visible) {
-    $user = User::factory()->withCurrentConsent()->create();
-    $user->assignRole($role);
-
-    if ($explicitPermission) {
-        $user->givePermissionTo('branches.manage');
-    }
-
-    $this->actingAs($user);
-    $page = visit('/dashboard')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
-
-    if ($visible) {
-        $page->assertSeeIn(DOCTOR_NAV, 'Dokter');
-    } else {
-        $page->assertMissing(DOCTOR_NAV);
-    }
-})->with([
-    'pasien' => ['patient', false, false],
-    'asisten' => ['assistant', false, false],
-    'dokter' => ['doctor', false, false],
-    'admin tanpa izin' => ['admin', false, false],
-    // D-244 (3): Admin tanpa cabang ditolak gerbang, izin props kosong → menu tidak tampil walau diberi izin eksplisit.
-    'admin berizin eksplisit' => ['admin', true, false],
-]);
