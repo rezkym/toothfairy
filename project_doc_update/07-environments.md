@@ -5,7 +5,7 @@
 | Tujuan | Menjawab: bagaimana aplikasi disiapkan dan dijalankan di tiap lingkungan, variabel `.env` apa yang ada (nama saja), dan apa yang wajib beres sebelum data nyata |
 | Sumber kebenaran | `docker-compose.yml`, `docker-compose.staging.yml`, `docker/staging/`, `docker/mysql/init/`, `whatsapp-service/Dockerfile`, `.github/workflows/tests.yml`, `.env.example`, `whatsapp-service/.env.example`, `config/`, `phpunit.xml`, `composer.json`, `package.json`, `.npmrc`, `routes/console.php`, `app/Providers/AppServiceProvider.php` |
 | Diselaraskan pada | `52c8d6b` |
-| Baca bersama | [02-architecture.md](02-architecture.md) §Stack, §Queue, §Scheduler; [03-data-model.md](03-data-model.md) §Aturan DB umum; [04-security-privacy.md](04-security-privacy.md) §Secret, §Checklist; [05-code-style.md](05-code-style.md) §Node.js; [06-testing.md](06-testing.md) §CI, §Cara menjalankan; [08-roadmap-status.md](08-roadmap-status.md) §Yang ditunda; [09-open-items.md](09-open-items.md) §OQ; [domains/12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) |
+| Baca bersama | Berkas tambahan: [07-environments-docker-staging.md](07-environments-docker-staging.md), [07-environments-ci.md](07-environments-ci.md), [07-environments-env.md](07-environments-env.md), [07-environments-whatsapp.md](07-environments-whatsapp.md); [02-architecture.md](02-architecture.md)(02-architecture.md) §Stack, §Queue, §Scheduler; [03-data-model.md](03-data-model.md) §Aturan DB umum; [04-security-privacy.md](04-security-privacy.md) §Secret, §Checklist; [05-code-style.md](05-code-style.md) §Node.js; [06-testing.md](06-testing.md) §CI, §Cara menjalankan; [08-roadmap-status.md](08-roadmap-status.md) §Yang ditunda; [09-open-items.md](09-open-items.md) §OQ; [domains/12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) |
 
 Aturan penulisan: nilai `.env` (kata sandi, kunci, alamat) tidak pernah ditulis di dokumen ini; hanya nama variabel. Tanda `[VERIFIKASI]` berarti belum dicek untuk dokumen ini, dengan alasannya. Keputusan beserta alasan ada di bagian terakhir; di bagian lain hanya aturan dan keadaan kode.
 
@@ -19,9 +19,30 @@ Aturan penulisan: nilai `.env` (kata sandi, kunci, alamat) tidak pernah ditulis 
 | CI GitHub | `testing` (dari `phpunit.xml`) | `toothfairy_poli_gigi_testing` di service `mysql:8.4` per job | `.github/workflows/tests.yml` | dipakai oleh test | tidak diatur |
 | Produksi | `production` | belum ditentukan (hosting belum dipilih; OQ-14) | belum ada | tidak pernah | info |
 
-Level log per lingkungan ada di §.env (baris `LOG_LEVEL`) dan cara cek di §Lokal. Aturan penjaga perilaku per `APP_ENV`: `AppServiceProvider.php:89–96` (lihat §Docker staging, "Beda staging dan production").
+Level log per lingkungan ada di [07-environments-env.md](07-environments-env.md) §Log (baris `LOG_LEVEL`) dan cara cek di §Lokal ("Cek level log"). Aturan penjaga perilaku per `APP_ENV`: `AppServiceProvider.php:89–96` (lihat [07-environments-docker-staging.md](07-environments-docker-staging.md) "Beda staging dan production").
 
 ## Lokal
+
+### Batas lingkungan pilot
+
+- Pilot: satu klinik (poli gigi) dengan lebih dari satu dokter bila tersedia; struktur data mendukung banyak cabang dan dokter. Pengembangan awal berjalan di lingkungan lokal dengan MySQL; klien adalah browser desktop dan ponsel dengan tampilan responsif. Lingkup produk: [01-product.md](01-product.md) §Ruang lingkup/non-goal.
+- Akses publik menyusul setelah persyaratan keamanan dipenuhi. Hosting belum dipilih dan belum menjadi lingkungan aktif: OQ-14 ([09-open-items.md](09-open-items.md) §OQ), syarat sebelum data nyata di §Produksi (sebelum data nyata).
+- Alamat `http://localhost` hanya untuk pengembangan lokal dan akses lokal ke staging. Sebelum situs dapat diakses pengguna nyata, HTTPS (TLS 1.2 atau lebih baru) dan kontrol keamanan lain wajib diberlakukan: [04-security-privacy.md](04-security-privacy.md) §Checklist. Informasi pasien nyata tidak dipakai di setup yang belum terlindungi.
+- Data sensitif mengikuti kebijakan dan hukum Indonesia yang berlaku (UU PDP, regulasi rekam medis): [04-security-privacy.md](04-security-privacy.md) §Privasi.
+
+### Artefak pengembangan yang harus tersedia (PRD §15.4)
+
+Daftar syarat keluaran pengembangan dan keadaannya:
+
+| Syarat | Keadaan | Rujukan |
+|---|---|---|
+| Kode Laravel/React dan service Node (Baileys) dengan batas service jelas | ada: service di `whatsapp-service/`, satu repo | [02-architecture.md](02-architecture.md) §Struktur folder |
+| README setup lokal (queue worker, scheduler, storage, troubleshooting Baileys) | langkah setup lokal ditulis di bagian ini; `[VERIFIKASI]` isi `README.md` akar tidak dibaca untuk dokumen ini | §Lokal |
+| `.env.example` tanpa secret dan cara provisioning Superadmin | ada; Superadmin lewat `php artisan app:create-superadmin` | [07-environments-env.md](07-environments-env.md); "Seeder per lingkungan" |
+| Migrasi, seeder, policy test, dokumentasi ERD | migrasi dan seeder ada di `database/`; ERD di dokumen data | [03-data-model.md](03-data-model.md) §ERD ringkas lintas domain |
+| Spesifikasi API polling dan kontrak internal WhatsApp dengan keadaan galat | ditulis di dokumen arsitektur dan domain 12 | [02-architecture.md](02-architecture.md) §Polling; [domains/12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) §1 Route |
+| Test suites (unit, integrasi, fitur, e2e untuk alur kritis) | ada; strategi dan cara menjalankan di dokumen testing | [06-testing.md](06-testing.md) §Strategi |
+| Panduan pengguna per peran (termasuk reset manual dan SOP sambung ulang WhatsApp), laporan QA, bukti UAT, catatan keamanan, incident response | belum ada; lokasi berkas diputuskan saat pekerjaannya dimulai | [08-roadmap-status.md](08-roadmap-status.md) §Yang ditunda |
 
 ### Prasyarat & versi alat lokal
 
@@ -79,7 +100,7 @@ Urutan menyiapkan mesin baru:
 2. Salin `.env.example` ke `.env`, isi `DB_PASSWORD` dan `DB_ROOT_PASSWORD`, lalu `php artisan key:generate`. Satu berkas `.env` di akar dipakai bersama Docker Compose (interpolasi `${DB_*}`, `docker-compose.yml:12–15`) dan Laravel. Komentar baris pertama contoh dipertahankan: "Salin ke .env lalu isi password. Jangan commit .env."
 3. Pasang paket dan migrasi. Skrip `composer setup` (`composer.json:51–58`) merangkum: `composer install`, salin `.env` bila belum ada, `key:generate`, `migrate --force`, `npm install`, `npm run build`. CI tidak memakainya.
 4. Seeder (lihat "Seeder per lingkungan" di bawah), lalu `composer run dev`.
-5. Service WhatsApp, bila dibutuhkan (lihat "WhatsApp di lokal").
+5. Service WhatsApp, bila dibutuhkan (lihat "WhatsApp di lokal" di bawah).
 
 Berkas yang diabaikan Git (`.gitignore`): `.env`, `.env.backup`, `.env.production`, `.env.staging`, `whatsapp-service/storage/`, `whatsapp-service/node_modules/`, `tests/Browser/Screenshots`, `tests/Browser/Traces`, serta berkas Wayfinder hasil mesin (`/resources/js/actions`, `/resources/js/routes`, `/resources/js/wayfinder`). `AGENTS.md` dan `CLAUDE.md` bagian repo (tidak diabaikan). Berkas Wayfinder dibuat oleh build (`npm run build`; plugin Vite memanggil `php artisan`) dan tidak diedit atau di-commit.
 
@@ -94,7 +115,7 @@ Berkas yang diabaikan Git (`.gitignore`): `.env`, `.env.backup`, `.env.productio
 | WhatsApp | `npm --prefix whatsapp-service run start` | dinyalakan manual di terminal kedua; tidak ikut `composer run dev` |
 | MySQL | `docker compose up -d` | lihat "Database lokal" |
 
-Tugas terjadwal di `routes/console.php`: generator sesi harian `01:00` (zona aplikasi UTC), pembatalan pendaftaran yang belum diputuskan tiap menit, penanda terlambat tiap menit, dan `activitylog:clean --force` harian `03:00` menurut zona klinik (`config/clinic.php:12`). Command contoh `inspire` (`routes/console.php:10–12`) masih terdaftar.
+Tugas terjadwal di `routes/console.php`: generator sesi harian `01:00` (zona aplikasi UTC), pembatalan pendaftaran yang belum diputuskan tiap menit, penanda terlambat tiap menit (keadaan sekarang menurut `routes/console.php:16`; menunggu hasil sesi keterlambatan), dan `activitylog:clean --force` harian `03:00` menurut zona klinik (`config/clinic.php:12`). Command contoh `inspire` (`routes/console.php:10–12`) masih terdaftar.
 
 ### Database lokal
 
@@ -116,7 +137,7 @@ Tugas terjadwal di `routes/console.php`: generator sesi harian `01:00` (zona apl
 
 - `NearNowScheduleSeeder` dijalankan manual: `php artisan db:seed --class=NearNowScheduleSeeder`. Isi seeder dan tabel yang dibuatnya: [domains/03-schedule-sessions/data.md](domains/03-schedule-sessions/data.md) §5 Seeder/factory terkait; akun demo: [domains/02-access-organization/data.md](domains/02-access-organization/data.md) §5 dan [domains/01-auth-account/data.md](domains/01-auth-account/data.md) §5.
 - `DemoDataSeeder` membuat akun demo semua peran (`DemoDataSeeder.php:23–29`) dan mensyaratkan `RoleAndPermissionSeeder` sudah berjalan. Sandi awal akun demo dan akun buatan petugas dipakai bersama (risiko diterima; lihat [04-security-privacy.md](04-security-privacy.md)).
-- Seeder inti dapat dijalankan ulang: `ClinicSeeder`, `ConsentTextSeeder`, `SystemSettingSeeder`, dan `ToothConditionSeeder` memakai `firstOrCreate`, sehingga pengaturan yang sudah diubah admin dipertahankan. `[VERIFIKASI]` `RoleAndPermissionSeeder` tidak dicek.
+- Seeder inti dapat dijalankan ulang: `ClinicSeeder`, `ConsentTextSeeder`, `SystemSettingSeeder`, dan `ToothConditionSeeder` memakai `firstOrCreate`, sehingga pengaturan yang sudah diubah admin dipertahankan. `RoleAndPermissionSeeder` memakai `findOrCreate` dan `givePermissionTo` (`RoleAndPermissionSeeder.php:17,43,51`), sehingga aman dijalankan ulang.
 - Seeder inti berjalan juga di produksi, termasuk teks persetujuan versi 1 yang aktif dengan tempat kosong (lihat §Produksi).
 - Superadmin pertama dibuat dengan perintah interaktif `php artisan app:create-superadmin` (`CreateSuperadminCommand.php:18`) saat instalasi di lingkungan mana pun; seeder inti hanya membuat peran. Akun Superadmin demo hanya dari `DemoDataSeeder`. Nama cabang awal diatur `CLINIC_PILOT_BRANCH_NAME` (`config/clinic.php:10`, dipakai `ClinicSeeder.php:14`). Aturan Superadmin utama: [domains/02-access-organization/spec.md](domains/02-access-organization/spec.md) §4.
 - Aturan lingkungan dengan data: tanpa data pasien nyata di lokal, testing, dan staging; data demo fiktif. Migrasi bersih harus dapat diulang. Data nyata hanya dipindah dengan kontrol (lihat §Produksi).
@@ -148,36 +169,11 @@ Hasil yang menunjukkan collation peka huruf (akhiran `_cs` atau `_bin`) berarti 
 
 ### Cek level log
 
-Level log per lingkungan: lokal `debug`, staging `info`, produksi `info`. Seluruh saluran log membaca `LOG_LEVEL` dan memakai `debug` bila variabel itu tidak diberikan (`config/logging.php:64,71,79,89,95,107,118,125`), jadi staging dan produksi wajib mengisinya eksplisit. Cara cek: (1) lihat baris `LOG_LEVEL` di berkas `.env` lingkungan itu tanpa menampilkan variabel lain; (2) level efektif dengan `php artisan config:show logging` `[VERIFIKASI]` perintah belum dijalankan untuk dokumen ini. Di staging konfigurasi di-cache saat container `app` menyala (`docker/staging/entrypoint.sh:10`), jadi jalankan lewat `docker compose -f docker-compose.staging.yml exec app …` dan nyalakan ulang container setelah mengubah `.env.staging`. `[VERIFIKASI]` nilai `LOG_LEVEL` pada `.env.staging.example` belum dibaca untuk dokumen ini (berkas itu tidak dibuka).
+Level log per lingkungan: lokal `debug`, staging `info`, produksi `info`. Seluruh saluran log membaca `LOG_LEVEL`; bila variabel itu tidak diberikan, saluran memakai `debug` (`config/logging.php:64,71,79,95,107,118,125`), kecuali saluran `slack` yang memakai `critical` (`:89`, tidak dipakai). Karena itu staging dan produksi wajib mengisinya eksplisit. Cara cek: (1) lihat baris `LOG_LEVEL` di berkas `.env` lingkungan itu tanpa menampilkan variabel lain; (2) level efektif dengan `php artisan config:show logging` `[VERIFIKASI]` perintah belum dijalankan untuk dokumen ini. Di staging konfigurasi di-cache saat container `app` menyala (`docker/staging/entrypoint.sh:10`), jadi jalankan lewat `docker compose -f docker-compose.staging.yml exec app …` dan nyalakan ulang container setelah mengubah `.env.staging`. `[VERIFIKASI]` nilai `LOG_LEVEL` pada `.env.staging.example` belum dibaca untuk dokumen ini (berkas itu tidak dibuka).
 
 ### WhatsApp di lokal
 
-**Keadaan kode sekarang** (`whatsapp-service/`):
-- Satu sesi Baileys saja; folder sesi `whatsapp-service/storage/auth/` (izin 700, di-gitignore). Idempotensi disimpan di memori proses dan hilang saat service dimulai ulang. Kontrak, rute, dan perilaku: [domains/12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md).
-- Konfigurasi dibaca dari env dan divalidasi saat start: `WHATSAPP_SERVICE_SECRET` kosong, `PORT` di luar 1 sampai 65535, atau `HOST` berformat salah menolak start dengan `config_invalid` dan kode keluar 1 (`whatsapp-service/src/server.ts:71–105`). Bind bawaan `127.0.0.1`, port bawaan 3001; `HOST` dapat diatur (`server.ts:89–103`).
-- Perintah `npm --prefix whatsapp-service run start` memuat `whatsapp-service/.env` bila ada (`package.json:6`, `node --env-file-if-exists=.env`).
-
-**Kunci bersama (`app:whatsapp-setup`).** Dijalankan sekali per lingkungan lokal, sebelum menyalakan service: `php artisan app:whatsapp-setup` (`WhatsappSetupCommand.php:17`).
-- Membuat kunci acak 64 karakter heksadesimal dan menuliskan nilai yang sama ke `.env` akar dan `whatsapp-service/.env` (dibuat dari `whatsapp-service/.env.example` bila belum ada), tanpa pernah menampilkan nilainya. Berkas service ditulis dengan izin `0600`, berkas akar mempertahankan izinnya. Bila penulisan berkas kedua gagal, berkas pertama dipulihkan.
-- Kunci yang sudah terisi di salah satu berkas ditolak kecuali dengan `--force`, yang mengganti kunci di kedua berkas (`WhatsappSetupCommand.php:124–125`). Di production perintah meminta konfirmasi (`:23`).
-- Setelah sukses: nyalakan ulang aplikasi dan service; bila konfigurasi di-cache, jalankan `php artisan config:clear` lebih dulu (perintah hanya memberi petunjuk).
-- Perintah bekerja pada `.env` akar; staging memakai satu berkas `.env.staging` yang diisi lewat langkah di §Docker staging. `[VERIFIKASI]` perilaku perintah di dalam container staging tidak diuji.
-
-**Hasil uji koneksi nyata.** Terbukti pada versi Baileys 7.0.1: service mencapai status `needs_pairing`, menghasilkan QR, dan permintaan bertanda tangan dijawab 200; pairing sungguhan dengan ponsel dan OTP ke nomor asli berhasil diuji user di staging. `[VERIFIKASI]` hasil ini berasal dari uji sebelumnya dan belum diperiksa ulang pada commit `52c8d6b`. Pairing dan kirim pesan dengan ponsel nyata tetap UAT manual (bukan test otomatis): [08-roadmap-status.md](08-roadmap-status.md) §Yang ditunda; test: [domains/12-whatsapp-service/tests.md](domains/12-whatsapp-service/tests.md). Test otomatis tidak pernah menyambung ke WhatsApp sungguhan.
-
-**Database service per lingkungan (aturan disetujui; rancangan).** Service WhatsApp mendapat antrean dan database sendiri, terpisah dari database aplikasi, di server MySQL yang sama, satu database per lingkungan (lokal, testing, staging, produksi). Idempotensi berbasis `request_id` disimpan di database itu sehingga tahan restart. Akun database service sendiri, dengan hak hanya pada database WhatsApp; kredensialnya hanya di `whatsapp-service/.env` atau `.env.staging`.
-- **Keadaan kode sekarang:** belum ada database, variabel, maupun paket penyambung MySQL di service; belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md).
-- Nama database dan nama variabel: `[VERIFIKASI saat tiket]`. Contoh dari kesepakatan: development `toothfairy_whatsapp` dengan database testing dan staging sendiri, variabel berawalan `WHATSAPP_DB_`. Paket penyambung MySQL baru sudah disetujui; nama persisnya `[VERIFIKASI saat tiket]` dan wajib dicatat di [02-architecture.md](02-architecture.md) §Stack sebelum dipasang.
-- Berkas init `docker/mysql/init/` hanya jalan saat volume kosong; pembuatan database WhatsApp lokal dan staging ditetapkan saat tiket `[VERIFIKASI]`. Di staging dan produksi database itu ikut cadangan database biasa (isinya hanya pesan aktif dan idempotensi).
-- Job CI yang menjalankan test service butuh database testing service; sekarang job `cek` tanpa MySQL (§CI GitHub). Penyesuaian ditetapkan saat tiket `[VERIFIKASI]`.
-- `app:whatsapp-setup` diperluas untuk variabel database service, dan `whatsapp-service/.env.example` serta compose staging disesuaikan. Itu rancangan, belum ada di kode.
-
-**Panduan scan QR (langkah tingkat lingkungan).** Perilaku halaman dan hak akses dimiliki [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md) dan [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md).
-1. Pastikan service berjalan, kunci bersama sama di kedua sisi, dan status sambungan di halaman `admin/whatsapp` `needs_pairing` (QR hanya ditampilkan pada status itu; `WhatsappConnectionController.php:25–61`).
-2. **Nomor utama aplikasi (OTP):** Superadmin membuka halaman WhatsApp, lalu memindai QR dengan aplikasi WhatsApp di ponsel nomor utama (fitur perangkat tertaut).
-3. **Nomor cabang (pemberitahuan):** Admin cabang itu, atau Superadmin yang membantu, memindai QR di halaman WhatsApp untuk cabangnya dengan ponsel nomor cabang. **Keadaan kode sekarang:** hanya satu halaman `admin/whatsapp` untuk satu nomor; sesi per cabang belum ada di kode; belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md).
-4. Sesi tiap lingkungan berdiri sendiri: lokal di `whatsapp-service/storage/auth/`, staging di volume `toothfairy_staging-whatsapp-auth`. Sesi lokal tidak dibawa ke staging; staging dan produksi perlu scan sendiri.
-5. Sesi disimpan lokal tanpa cadangan. Bila folder atau volume sesi hilang, scan ulang. Tidak ada panduan darurat bila nomor diblokir, dan tidak ada daftar nomor yang diizinkan di laptop (risiko akun tidak resmi diterima).
+Service WhatsApp dinyalakan manual dengan `npm --prefix whatsapp-service run start` dan tidak ikut `composer run dev`. Keadaan kode service, perintah kunci bersama `php artisan app:whatsapp-setup`, hasil uji koneksi nyata, rancangan database service per lingkungan, dan panduan scan QR untuk nomor utama dan nomor cabang ada di [07-environments-whatsapp.md](07-environments-whatsapp.md). Variabel service: [07-environments-env.md](07-environments-env.md) §WhatsApp.
 
 ### Test dan pembatasan di Mac
 
@@ -198,230 +194,21 @@ npm --prefix whatsapp-service test                            # hanya bila menye
 
 ## Docker staging
 
-Satu grup Compose `toothfairy_staging` (`name: toothfairy_staging`, `docker-compose.staging.yml:4`) di laptop, berdampingan dengan development. `docker-compose.yml` dan `toothfairy-mysql` tidak berubah. Mode mirip produksi: `APP_ENV=staging`, `APP_DEBUG=false`, tanpa HTTPS (HTTP hanya untuk akses lokal, NFR-10). Staging memakai database, volume, dan port sendiri.
+Satu grup Compose `toothfairy_staging` (`name: toothfairy_staging`, `docker-compose.staging.yml:4`) di laptop, berdampingan dengan development; `docker-compose.yml` dan `toothfairy-mysql` tidak berubah. Mode mirip produksi: `APP_ENV=staging`, `APP_DEBUG=false`, tanpa HTTPS (HTTP hanya untuk akses lokal, NFR-10). Enam container: `mysql` (`127.0.0.1:3307`), `app`, `web` (`127.0.0.1:8080`), `queue`, `scheduler`, `whatsapp`; port lain tidak dibuka ke laptop. Seeder demo berjalan di staging; level log `info`.
 
-### Container
-
-| Container | Isi | Port laptop |
-|---|---|---|
-| `mysql` | `mysql:8.4`, `utf8mb4`, volume `toothfairy_staging-mysql-data`; kredensial dari `DB_*` di `.env.staging` yang dipetakan ke `MYSQL_*` oleh entrypoint compose (`:21–26`) | `127.0.0.1:3307` |
-| `app` | PHP-FPM (`php:8.5-fpm`), berjalan sebagai `www-data`; menunggu MySQL sehat, lalu entrypoint menjalankan `migrate --force`, `config:cache`, `route:cache`, `view:cache`; sehat setelah selesai dan PHP-FPM menerima koneksi di port 9000 | tidak dibuka |
-| `web` | nginx 1.29-alpine; melayani `public/` dan meneruskan PHP ke `app:9000`; healthcheck `GET /up` | `127.0.0.1:8080` |
-| `queue` | image `app`; `php artisan queue:work --queue=otp,default` | tidak dibuka |
-| `scheduler` | image `app`; `php artisan schedule:work` | tidak dibuka |
-| `whatsapp` | `node:24-slim`; `npm ci --omit=dev --ignore-scripts`; `HOST` dan `PORT` di compose; volume sesi; healthcheck koneksi TCP ke port service | tidak dibuka |
-
-- `queue` dan `scheduler` menunggu `app` sehat (migrasi selesai) agar tidak berebut migrasi. Hanya proses `php-fpm` yang menjalankan migrasi dan cache (`docker/staging/entrypoint.sh:7–14`).
-- Volume bernama: `toothfairy_staging-mysql-data`, `toothfairy_staging-storage-app` (berisi disk privat `medical`, `storage/app/private/medical`), `toothfairy_staging-storage-logs`, `toothfairy_staging-whatsapp-auth` (`docker-compose.staging.yml:122–130`). Aplikasi tidak memakai disk `public` (`storage:link` tidak diperlukan).
-- Tanpa interpolasi `${...}` di `docker-compose.staging.yml`: semua nilai dari `.env.staging` lewat `env_file`, supaya `.env` development tidak terbaca tanpa sengaja. Container `whatsapp` memakai `env_file` `.env.staging` yang sama dengan `app`, dengan `HOST` dan `PORT` di blok `environment` compose (`:103–107`).
-- `HOST=0.0.0.0` di container `whatsapp` agar `app`, `queue`, dan `scheduler` dapat memanggil `http://whatsapp:3001`; port 3001 tidak dipublikasikan ke laptop. Kontrak HMAC tidak berubah oleh nilai `HOST`.
-- Image `app` memasang paket Composer termasuk dev (`app.Dockerfile:18–28`), karena seeder demo memakai Faker.
-
-### Berkas dan isi image
-
-| Berkas | Isi |
-|---|---|
-| `docker-compose.staging.yml` | grup, container, volume (di atas) |
-| `docker/staging/app.Dockerfile` | stage `php-base`, `vendor`, `assets`, target `app` dan `web` |
-| `docker/staging/entrypoint.sh` | migrasi dan cache (hanya proses `php-fpm`) |
-| `docker/staging/php.ini` | `upload_max_filesize` dan `post_max_size` 12M (lampiran maksimum 10 MB, NFR-13, aturan aplikasi 10240 KB di `config/clinic.php:46`), `memory_limit` 256M, `expose_php` Off, opcache aktif tanpa cek waktu berkas |
-| `docker/staging/nginx.conf` | `client_max_body_size 12m`; `resolver 127.0.0.11 valid=10s ipv6=off` dan `set $php_upstream app:9000` agar alamat `app` ditanyakan ulang bila container dibuat ulang; buffer FastCGI 32k dan 16×16k karena header `Link` preload aset Vite lebih besar dari buffer bawaan |
-| `whatsapp-service/Dockerfile` | `node:24-slim`, `storage/auth` izin 700 milik `node`, `CMD node src/server.ts` |
-| `.dockerignore` | konteks build tanpa rahasia (`.env`, `.env.*`), `node_modules`, `vendor`, `storage/*`, `tests`, `reference/`, `project_doc` |
-
-Ekstensi PHP image (`docker-php-ext-install`, `app.Dockerfile:12–16`): `pdo_mysql` (koneksi MySQL); `zip`, `gd`, `exif` (paket non-dev: ekspor Excel/PhpSpreadsheet, dompdf, medialibrary; `composer check-platform-reqs --no-dev`); `intl`, `bcmath` (disarankan paket Laravel/Carbon); `pcntl` (sinyal berhenti halus untuk `queue:work`); `sockets` (paket dev `pest-plugin-browser` ikut terpasang). OPcache tidak dipasang karena sejak PHP 8.5 menjadi bagian inti.
-
-### Menjalankan dari nol
-
-```bash
-cp .env.staging.example .env.staging           # berkas ini di-gitignore
-# isi rahasia acak tanpa menampilkannya (nilai langsung ditulis ke berkas):
-for key in DB_PASSWORD DB_ROOT_PASSWORD WHATSAPP_SERVICE_SECRET; do
-  sed -i.bak "s|^${key}=.*|${key}=$(openssl rand -hex 32)|" .env.staging
-done
-sed -i.bak "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" .env.staging
-rm .env.staging.bak
-docker compose -f docker-compose.staging.yml up -d --build
-docker compose -f docker-compose.staging.yml ps                # semua running, yang punya healthcheck "healthy"
-docker compose -f docker-compose.staging.yml exec app php artisan db:seed --force
-docker compose -f docker-compose.staging.yml exec app php artisan db:seed --class=NearNowScheduleSeeder --force
-```
-
-- Alamat <http://localhost:8080>; akun demo dari `DemoDataSeeder` (sandi awal dipakai bersama; lihat [04-security-privacy.md](04-security-privacy.md)). MySQL staging dari laptop: `127.0.0.1:3307`.
-- Log: `docker compose -f docker-compose.staging.yml logs -f <app|web|queue|scheduler|whatsapp|mysql>`; log aplikasi juga di volume `storage/logs` (`… exec app tail -f storage/logs/laravel.log`).
-- Matikan tanpa menghapus data: `… down`. Hapus juga semua data staging (volume): `… down -v`.
-- WhatsApp staging belum terhubung sampai sesi di-scan: lihat "Panduan scan QR" di §Lokal.
-- Isi ulang database staging (aturan disetujui, lihat "Isi ulang database" di §Lokal): `… down -v`, `up -d --build`, lalu dua perintah `db:seed` di atas.
-
-### Beda staging dan production
-
-Penjaga perilaku di `AppServiceProvider.php:89–96`:
-- `DB::prohibitDestructiveCommands` aktif hanya di production; di staging (dan lokal) data demo boleh dikosongkan dan diisi ulang.
-- `Model::preventLazyLoading` aktif di semua mode selain production, jadi menyala di staging dan lokal.
-- Aturan kata sandi sama di semua mode: minimal 8 karakter tanpa syarat tambahan (`Password::min(8)`).
-- Seeder demo berjalan di staging, tidak di production (§Lokal, "Seeder per lingkungan").
-
-### Variabel `.env.staging`
-
-Grup staging memakai berkas sendiri `.env.staging` (di-gitignore); contoh tanpa rahasia: `.env.staging.example` (di-commit), bukan `.env` development. Yang diubah dibanding lokal (nama variabel): `APP_ENV`, `APP_DEBUG`, `APP_URL`, `APP_KEY`, `DB_HOST`, `DB_PORT` (nama service `mysql` di jaringan grup; port laptop 3307 hanya untuk alat di luar Docker), `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `WHATSAPP_SERVICE_URL` (alamat container `whatsapp`), `WHATSAPP_SERVICE_SECRET` (satu nilai untuk `app`, `queue`, dan `whatsapp`), `LOG_STACK` (log ke berkas dan ke stderr agar terlihat di `docker compose logs`), dan `LOG_LEVEL`. Variabel lain mengikuti `.env.example`. `[VERIFIKASI]` daftar ini disusun dari compose dan temuan; `.env.staging.example` tidak dibuka untuk dokumen ini. Tabel lengkap: §.env.
+Isi lengkap ada di [07-environments-docker-staging.md](07-environments-docker-staging.md): §Container, §Berkas dan isi image, §Menjalankan dari nol, §Beda staging dan production, §Variabel `.env.staging`.
 
 ## CI GitHub
 
-Berkas `.github/workflows/tests.yml` (nama workflow `tests`) menjalankan pemeriksaan penuh: gaya, tipe, test, dan build. Suite penuh hanya dijalankan di sini, tidak di laptop. Alur kerja: branch kerja di-push, PR ke `staging`, dan CI hijau sebelum merge; aturan Git: `_root/AGENTS.md`. Sisi test (cara menjalankan, flaky): [06-testing.md](06-testing.md) §CI.
+Berkas `.github/workflows/tests.yml` (nama workflow `tests`) menjalankan pemeriksaan penuh (gaya, tipe, test, build) pada `push` ke `main` dan `staging` dan pada `pull_request`. Suite penuh hanya dijalankan di GitHub Actions, tidak di laptop. Empat job: `cek`, `php`, `browser` (tiga shard), dan `ci` (satu nama status tetap yang menunggu ketiganya); tiga job pertama berjalan bersamaan dengan timeout 45 menit, `ci` 5 menit. Alur kerja Git: branch kerja di-push, PR ke `staging`, CI hijau sebelum merge; aturannya di `_root/AGENTS.md`.
 
-### Konfigurasi umum
-
-| Hal | Isi (`tests.yml`) |
-|---|---|
-| Pemicu | `push` ke `main` dan `staging`; `pull_request` (`:10–15`) |
-| Izin | `permissions: contents: read` (`:17–18`) |
-| Konkurensi | satu run per ref: grup `tests-<workflow>-<ref>`, `cancel-in-progress: true`; run lama dibatalkan saat ada push baru (`:21–23`) |
-| Runner | `ubuntu-latest` |
-| MySQL | service container `mysql:8.4` dengan database `toothfairy_poli_gigi_testing` di job `php` dan tiap shard `browser`; healthcheck `mysqladmin ping`; kata sandi uji khusus runner tercantum di workflow, bukan rahasia |
-| PHP, Node | PHP 8.5 dengan ekstensi `pdo_mysql, intl, zip, gd, bcmath, exif, pcntl, sockets` (sama dengan image staging), `memory_limit=1G`; Node 24 |
-| Action | dikunci dengan SHA: `actions/checkout` v7.0.1, `shivammathur/setup-php` v2, `actions/setup-node` v7.1.0, `actions/upload-artifact` v7.0.2. `.github/dependabot.yml` memperbarui action mingguan, dikelompokkan, dengan jeda 5 hari |
-| Env job | `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` (akun root karena test paralel membuat database `…_test_N`). `DB_CONNECTION` dan `DB_DATABASE` jangan diisi di env job: `phpunit.xml` mengisinya dan tidak mengalahkan variabel yang sudah ada |
-| `.env` | `cp .env.example .env` lalu `php artisan key:generate` di tiap job |
-
-### Job
-
-| Job | Nama tampil | Timeout | Menunggu | Cache npm | MySQL |
-|---|---|---|---|---|---|
-| `cek` | Pemeriksaan kode | 45 menit | tidak | `package-lock.json` dan `whatsapp-service/package-lock.json` (`:55–57`) | tidak |
-| `php` | Unit, Feature, Concurrency | 45 menit | tidak | `package-lock.json` (`:172–173`) | ya |
-| `browser` | Browser `i`/3 (matrix `shard: [1, 2, 3]`, `fail-fast: false`) | 45 menit | tidak | `package-lock.json` (`:315–316`) | ya |
-| `ci` | ci | 5 menit | `cek`, `php`, `browser` (`needs`, `:409`) | tidak | tidak |
-
-Tiga job pertama berjalan bersamaan; `ci` menunggu ketiganya. Hanya `cek` memasukkan lockfile service WhatsApp ke kunci cache. Cache yang dipakai adalah cache paket npm lewat `setup-node`, bukan cache Composer.
-
-**Langkah `cek`:** checkout; PHP; Node; `composer install`; `npm ci`; `npm --prefix whatsapp-service ci --ignore-scripts`; `.env` dan `key:generate`; `vendor/bin/pint --test`; `vendor/bin/phpstan analyse --memory-limit=1G`; `npm run build`; `npm run check`; `npm run types:check`; `npm run test` (Vitest, dengan `LARAVEL_BYPASS_ENV_CHECK=1` hanya di langkah ini); `npm --prefix whatsapp-service run typecheck`; `npm --prefix whatsapp-service test`.
-
-**Langkah `php`:** checkout, PHP, Node, `composer install`, `npm ci`, `.env`, "Samakan collation database uji" (`ALTER DATABASE toothfairy_poli_gigi_testing … utf8mb4_unicode_ci` lewat `MYSQL_PWD`), `npm run build`, `php artisan test --parallel --processes=4 --testsuite=Unit,Feature --log-junit storage/logs/junit-pest.xml`, `php artisan test --testsuite=Concurrency --log-junit storage/logs/junit-concurrency.xml` (serial: test mengharuskan nama database persis `toothfairy_poli_gigi_testing`), lalu unggah junit.
-
-**Langkah `browser`:** sama sampai build, lalu `npx playwright install --with-deps chromium`; "Catat huruf di runner" (diagnostik `fc-match` dan `fc-list`, setiap perintah `|| true`, tidak boleh menggagalkan job); `vendor/bin/pest --parallel --processes=4 --testsuite=Browser --shard=<i>/3 --log-junit storage/logs/junit-pest.xml`; unggah junit; unggah tangkapan layar bila gagal.
-- Browser dijalankan lewat `vendor/bin/pest` langsung, bukan `php artisan test`: artisan menyisipkan `--runner` milik paratest yang ditolak proses `--list-tests` milik `--shard`.
-- Jumlah shard 3 dan 4 proses per shard (jumlah vCPU runner, satu Chromium per proses). Mengubah jumlah shard: ubah `matrix.shard`, angka `/3` di `name`, dan di perintah (`tests.yml:251`).
-
-**Langkah `ci`:** berjalan dengan `if: always()` agar tetap melapor bila job lain gagal atau dibatalkan; keluar dengan kode 1 bila ada hasil `failure` atau `cancelled` (`:414–421`). Nama status `ci` tetap sebagai satu nama untuk proteksi branch; nama atau jumlah job lain boleh berubah tanpa mengubah aturan.
-
-### Urutan langkah dan alasannya
-
-- Build sebelum `npm run check` dan `types:check`: build membuat berkas Wayfinder (di-gitignore) yang dibutuhkan keduanya, dan manifest Vite yang dibutuhkan test yang merender halaman. Pest dijalankan sesudah langkah JS.
-- Paket service dipasang sebelum `npm run check`: lint tipe-aware ikut memeriksa `whatsapp-service/**/*.ts` dan keluar dengan kode 1 (peringatan) bila `whatsapp-service/node_modules` belum ada.
-- `LARAVEL_BYPASS_ENV_CHECK=1` hanya di langkah Vitest: `laravel-vite-plugin` menolak menyalakan server Vite bila env `CI` ada; server itu hanya dipakai Vitest, bukan server HMR.
-- Pest paralel menulis satu junit gabungan; Concurrency berjalan serial dan menulis berkasnya sendiri.
-- Skrip Composer `setup` dan `ci:check` tidak dipakai CI.
-
-### Artefak
-
-| Artefak | Nama | Kapan | Retensi |
-|---|---|---|---|
-| Waktu per test (junit) job `php` | `pest-junit-php-<run_id>-<attempt>` | selalu (`if: always()`) | 14 hari |
-| Waktu per test job `browser` | `pest-junit-browser-<shard>-<run_id>-<attempt>` | selalu | 14 hari |
-| Tangkapan layar test Browser gagal | `browser-screenshots-<shard>-<run_id>-<attempt>` | `if: failure()`; Pest menulis `tests/Browser/Screenshots/` hanya saat assertion browser gagal; tanpa berkas, tidak ada artefak | 14 hari |
-
-Unduh dengan `gh run download <id> -n <nama artefak>`. Batas waktu test tidak dinaikkan dan tidak ada retry otomatis. Pengunggahan artefak tidak butuh izin tambahan (memakai token internal runner).
-
-### Keadaan yang diketahui
-
-- Komentar di `tests.yml:26–28` menyatakan job `cek` tanpa MySQL dan bahwa build/Wayfinder tidak membuka koneksi database; ditandai `[VERIFIKASI: terbukti saat run]` di komentar itu sendiri, dan belum diverifikasi untuk dokumen ini.
-- Komentar `tests.yml:26–27` menyebut konfigurasi PHPStan tanpa path migrasi, padahal `phpstan.neon:5–11` memasukkan seluruh `database/` (termasuk migrasi). Perbaikan komentar: pekerjaan terpisah.
-- `.gitattributes:11` memuat `export-ignore` untuk `.github/workflows/browser-tests.yml`, berkas yang tidak ada; CI aktif dan shard Browser berada di `tests.yml`. Penghapusan entri: pekerjaan terpisah.
-- Pemeriksaan waktu, urutan, dan cache di atas dibaca dari workflow; efek runtime pada run nyata tidak diukur untuk dokumen ini.
+Isi lengkap ada di [07-environments-ci.md](07-environments-ci.md): §Konfigurasi umum, §Job (timeout, urutan menunggu, cache per job), §Urutan langkah dan alasannya, §Artefak, §Keadaan yang diketahui. Sisi test: [06-testing.md](06-testing.md) §CI.
 
 ## .env
 
-Aturan: `.env` tidak pernah di-commit (`.gitignore`); `.env.example` dan `.env.staging.example` adalah contoh tanpa rahasia dan di-commit; `.dockerignore` mengecualikan `.env` dan `.env.*` dari konteks build. `APP_KEY`, kata sandi database, dan `WHATSAPP_SERVICE_SECRET` dibuat acak per lingkungan; `whatsapp-service/.env` berizin `0600`. Membaca `.env` boleh selama tahap pengembangan; nilainya tidak ditampilkan, disalin ke dokumen, atau di-commit. Aturan secret: [04-security-privacy.md](04-security-privacy.md) §Secret.
+`.env` tidak pernah di-commit; `.env.example` dan `whatsapp-service/.env.example` adalah contoh tanpa rahasia. Nilai variabel tidak pernah ditulis di dokumen ini, hanya nama. `APP_KEY`, kata sandi database, dan `WHATSAPP_SERVICE_SECRET` dibuat acak per lingkungan. Aturan secret: [04-security-privacy.md](04-security-privacy.md) §Secret.
 
-Kolom **Lingkungan** menyebut di mana variabel itu perlu diisi: `semua` = lokal, staging, produksi (testing dan CI memakai nilai dari `phpunit.xml` dan env job). **Wajib**: Ya = aplikasi atau service gagal atau salah jalan tanpa nilai; Tidak = ada bawaan di kode; Tidak dipakai = tidak ada pembaca di kode repo.
-
-### Aplikasi
-
-| Nama | Dipakai di | Lingkungan | Wajib |
-|---|---|---|---|
-| `APP_NAME` | `config/app.php:16`, `config/session.php:132`, `config/cache.php:121`, `HandleInertiaRequests.php:54` | semua | Tidak (bawaan di `config/app.php:16`); isi bila nama di layar harus lain. Dampak di bawah |
-| `APP_ENV` | `config/app.php:29`, `DatabaseSeeder.php:22`, `DemoDataSeeder.php:35`, `NearNowScheduleSeeder.php:41`, `AppServiceProvider.php:89–96` | semua | Ya; menentukan seeder demo dan penjaga di §Docker staging |
-| `APP_KEY` | `config/app.php:100` | semua (rahasia, beda per lingkungan) | Ya (tanpa bawaan) |
-| `APP_DEBUG` | `config/app.php:42` | semua | Ya; mati di staging dan produksi |
-| `APP_URL` | `config/app.php:55`, `config/filesystems.php:44` | semua | Ya |
-| `APP_LOCALE`, `APP_FALLBACK_LOCALE`, `APP_FAKER_LOCALE` | `config/app.php:81,83,85` | semua | Tidak (bawaan); contoh mengisinya |
-| `APP_PREVIOUS_KEYS` | `config/app.php:104` | produksi (rotasi kunci) | Tidak; tidak ada di contoh env |
-| `APP_MAINTENANCE_DRIVER` | `config/app.php:122`, `phpunit.xml:29` | semua | Tidak |
-| `APP_MAINTENANCE_STORE` | `config/app.php:123` | semua (baris dikomentari di contoh) | Tidak |
-| `PHP_CLI_SERVER_WORKERS` | `.env.example:21` (dikomentari); tidak dibaca kode repo, `[VERIFIKASI]` dibaca server pengembangan bawaan | lokal | Tidak |
-| `BCRYPT_ROUNDS` | tidak ada pembaca di `app/`, `config/`, `routes/`, `bootstrap/`; hanya contoh env dan `phpunit.xml:31` | semua | Tidak. Repo tidak punya `config/hashing.php`; `[VERIFIKASI]` pembacaan oleh konfigurasi bawaan framework (folder `vendor/` tidak dibaca untuk dokumen ini). Kode OTP memakai cost bcrypt tetap, tidak dari variabel ini (`VerifyPasswordResetOtp.php:21`) |
-| `BROADCAST_CONNECTION` | tidak ada pembaca di repo; tidak ada `config/broadcasting.php` dan tidak ada paket siaran di manifest; hanya contoh env dan `phpunit.xml:32` | semua | Tidak `[VERIFIKASI]` sama seperti `BCRYPT_ROUNDS` |
-| `CLINIC_PILOT_BRANCH_NAME` | `config/clinic.php:10`, `ClinicSeeder.php:14` | semua yang menjalankan seeder inti | Tidak (bawaan); nama cabang awal |
-
-**Dampak `APP_NAME`.** `APP_NAME` adalah satu sumber nama klinik di layar: `config('app.name')` menjadi shared prop Inertia `name` (`HandleInertiaRequests.php:54`) yang dipakai judul tab ("{judul} · {nama klinik}", `resources/js/app.tsx:8–11`), merek kerangka publik, merek halaman Masuk dan Daftar serta bar atas aplikasi, kalimat persetujuan di halaman Daftar, dan pesan WhatsApp kode pemulihan (`lang/id/otp.php:9`, parameter `:clinic`). Aturan penulisan nama di layar: [design/05-ux-writing.md](design/05-ux-writing.md). Nama cookie sesi (`config/session.php:130–132`) dan prefix cache (`config/cache.php:121`) diturunkan dari `APP_NAME` lewat `Str::slug`; mengganti `APP_NAME` membuat pengguna yang sedang masuk keluar satu kali dan cache lama tidak terbaca. `phpunit.xml:30` memasang nama yang sama dengan bawaan `config/app.php:16` agar test tidak bergantung `.env`. Tidak ikut berubah: teks persetujuan versi 1 (teks hukum di `ConsentTextSeeder`) dan nama klinik di database (`ClinicSeeder.php:12`); tabel `clinics` milik [domains/02-access-organization/data.md](domains/02-access-organization/data.md). **Keadaan kode sekarang:** `resources/views/app.blade.php:24` masih memakai cadangan `config('app.name', 'Laravel')`, nama "Laravel" ganda yang belum dihapus; belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md).
-
-**Zona waktu.** Zona aplikasi UTC ditetapkan langsung di `config/app.php:68` (`'timezone' => 'UTC'`). `APP_TIMEZONE` tidak dipakai: tidak ada pembaca di kode dan tidak ada di contoh env, sehingga menambahkannya ke `.env` tidak mengubah zona aplikasi. Zona klinik tetap `Asia/Jakarta` di `config/clinic.php:12` (bukan env), dan zona tiap cabang disimpan sebagai data (`branches.timezone`). Penggunaan ketiga sumber zona (generator, jam sesi, pembersihan audit, kalender): [02-architecture.md](02-architecture.md) dan [03-data-model.md](03-data-model.md) §Aturan DB umum. Zona cabang hanya boleh Asia/Jakarta (WIB), Asia/Makassar (WITA), atau Asia/Jayapura (WIT), dan hanya boleh diganti bila cabang belum punya sesi mendatang; aturan itu milik [domains/02-access-organization/spec.md](domains/02-access-organization/spec.md) dan [domains/03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md) (belum diterapkan di kode; pekerjaan terpisah, `UpdateBranchRequest.php:23`).
-
-**Batas bisnis tetap bukan env.** Batas login, OTP, unggah, dan sejenisnya ada di `config/clinic.php` (mis. percobaan login per menit `:26`, ukuran lampiran maksimum `:46`), bukan di `.env`; nilainya tidak diubah per lingkungan. Penjelasan batas login: [domains/01-auth-account/backend.md](domains/01-auth-account/backend.md) §2 FormRequest. Batas waktu klien WhatsApp (2/25/5/10 detik) konstanta di `config/services.php:36–40`, bukan env.
-
-### WhatsApp
-
-| Nama | Dipakai di | Lingkungan | Wajib |
-|---|---|---|---|
-| `WHATSAPP_SERVICE_URL` | `config/services.php:34` | semua | Tidak (bawaan alamat lokal); Ya di staging dan produksi (alamat container atau host service) |
-| `WHATSAPP_SERVICE_SECRET` | `config/services.php:35`; `whatsapp-service/.env`; `whatsapp-service/src/server.ts:71–105` | semua; nilai sama di aplikasi dan service | Ya. Kosong: klien melempar `not_configured`, service menolak start. Diisi `app:whatsapp-setup` (lokal) |
-| `PORT` | `whatsapp-service/.env.example:1`, `server.ts` | service | Tidak (bawaan 3001) |
-| `HOST` | `whatsapp-service/.env.example:3`, `server.ts:89–103`, `docker-compose.staging.yml:106` | service | Tidak (kosong = bawaan `127.0.0.1`); staging diatur di compose, bukan di `.env.staging` |
-| variabel database service (nama baru) | belum ada di kode | service, semua lingkungan | rancangan; nama `[VERIFIKASI saat tiket]` |
-
-### Log
-
-| Nama | Dipakai di | Lingkungan | Wajib |
-|---|---|---|---|
-| `LOG_CHANNEL`, `LOG_DEPRECATIONS_CHANNEL` | `config/logging.php:21,35` | semua | Tidak |
-| `LOG_STACK` | `config/logging.php:57` | semua | Tidak (bawaan); staging memakainya untuk log ke berkas dan stderr |
-| `LOG_LEVEL` | `config/logging.php:64,71,79,89,95,107,118,125` | semua | Ya di staging dan produksi (bawaan `debug` bila kosong): lokal `debug`, staging `info`, produksi `info` |
-
-### Database
-
-| Nama | Dipakai di | Lingkungan | Wajib |
-|---|---|---|---|
-| `DB_CONNECTION` | `config/database.php:20`; test: `phpunit.xml:34,43` | semua | Ya (bawaan config = SQLite; wajib memilih MySQL) |
-| `DB_HOST`, `DB_PORT` | `config/database.php:50–51`; CI: env job | semua | Ya (staging: nama service `mysql`) |
-| `DB_DATABASE` | `config/database.php:52`; `docker-compose.yml:12`; test: `phpunit.xml:35,44` | semua | Ya |
-| `DB_USERNAME`, `DB_PASSWORD` | `config/database.php:53–54`; `docker-compose.yml:13–14` | semua | Ya (`DB_PASSWORD` rahasia) |
-| `DB_ROOT_PASSWORD` | `docker-compose.yml:15`, `docker-compose.staging.yml:25,37`; tidak dibaca Laravel | lokal dan staging (Docker) | Ya untuk Docker |
-| `DB_COLLATION` | `config/database.php:57,77` | semua | Tidak (bawaan `utf8mb4_unicode_ci`); lihat "Cek collation database" |
-
-### Sesi, antrean, cache, disk
-
-| Nama | Dipakai di | Lingkungan | Wajib |
-|---|---|---|---|
-| `SESSION_DRIVER`, `SESSION_LIFETIME` | `config/session.php:21,35` | semua | Tidak (bawaan; sesi di database) |
-| `SESSION_ENCRYPT` | `config/session.php:50` | semua | Tidak; **produksi wajib aktif** (§Produksi) |
-| `SESSION_PATH`, `SESSION_DOMAIN` | `config/session.php:146,159` | semua | Tidak |
-| `SESSION_SECURE_COOKIE` | `config/session.php:172` | produksi (HTTPS) | Ya di produksi; **tidak ada di `.env.example`** (§Produksi) |
-| `QUEUE_CONNECTION` | `config/queue.php:16` | semua | Tidak (bawaan; antrean di database) |
-| `CACHE_STORE` | `config/cache.php:18` | semua | Tidak (bawaan; cache di database) |
-| `CACHE_PREFIX` | `config/cache.php:121` | semua (dikomentari di contoh) | Tidak |
-| `FILESYSTEM_DISK` | `config/filesystems.php:16` | semua | Tidak (bawaan `local`). Disk `medical` untuk lampiran medis tetap, tidak dari env (`config/filesystems.php:51–58`) |
-
-### Tidak dipakai (sisa contoh kit)
-
-Tidak ada kode di `app/`, `routes/`, `bootstrap/`, atau `database/` yang memakai surel, Redis, Memcached, atau S3 (pencarian nama kelas dan fasad terkait tidak menemukan pemakai); notifikasi memakai saluran database. Variabel berikut ada di `.env.example` tetapi tidak dibutuhkan saat ini:
-
-| Nama | Dipakai di | Lingkungan | Wajib |
-|---|---|---|---|
-| `MEMCACHED_HOST` | `config/cache.php:74` | — | Tidak dipakai |
-| `REDIS_CLIENT`, `REDIS_HOST`, `REDIS_PASSWORD`, `REDIS_PORT` | `config/database.php:148–161` | — | Tidak dipakai |
-| `MAIL_MAILER`, `MAIL_SCHEME`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | `config/mail.php:17–47,114–115` | — | Tidak dipakai (tanpa email di produk) |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET`, `AWS_USE_PATH_STYLE_ENDPOINT` | `config/filesystems.php:62–68` (disk `s3` tidak dipakai) | — | Tidak dipakai |
-
-### Variabel khusus CI dan Docker
-
-| Nama | Dipakai di | Lingkungan | Wajib |
-|---|---|---|---|
-| `LARAVEL_BYPASS_ENV_CHECK` | `tests.yml:103` | CI, hanya langkah Vitest | Ya di langkah itu |
-| `MYSQL_PWD` | `tests.yml:192,335` | CI, langkah collation | Ya di langkah itu |
-| `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE` | `tests.yml:127–128,270–271` (service container MySQL) | CI | Ya |
-| `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD` | `docker-compose.yml:12–15` dari `DB_*`; staging dipetakan di entrypoint `docker-compose.staging.yml:25` | lokal dan staging (Docker) | Diturunkan dari `DB_*`; tidak diisi langsung |
-
-Nilai test diatur `phpunit.xml:28–44` (`APP_ENV`, `APP_NAME`, `APP_MAINTENANCE_DRIVER`, `BCRYPT_ROUNDS`, `BROADCAST_CONNECTION`, `CACHE_STORE`, `DB_CONNECTION`, `DB_DATABASE`, `DB_URL`, `MAIL_MAILER`, `QUEUE_CONNECTION`, `SESSION_DRIVER`, dan penanda matikan `PULSE`, `TELESCOPE`, `NIGHTWATCH`), jadi test tidak bergantung `.env` mesin.
+Tabel variabel (kolom Nama, Dipakai di, Lingkungan, Wajib) ada di [07-environments-env.md](07-environments-env.md): §Aplikasi (termasuk dampak `APP_NAME` pada judul tab dan nama klinik di layar, dan zona waktu UTC tanpa `APP_TIMEZONE`), §WhatsApp, §Log (level log per lingkungan), §Database, §Sesi, antrean, cache, disk, variabel yang tidak dipakai, dan variabel khusus CI dan Docker.
 
 ## Produksi (sebelum data nyata)
 
@@ -432,9 +219,9 @@ Belum ada lingkungan produksi; hosting belum dipilih (OQ-14: [09-open-items.md](
 - HTTPS dengan TLS 1.2 atau lebih baru; `APP_ENV` production; `APP_DEBUG` mati; HSTS dipasang sebelum pengguna nyata.
 - Cookie sesi bertanda Secure: `SESSION_SECURE_COOKIE` wajib diisi di produksi HTTPS dan dicantumkan di contoh konfigurasi serta prosedur deploy; respons HTTPS diperiksa. **Keadaan kode sekarang:** `config/session.php:172` membaca variabel tanpa bawaan, dan variabel itu tidak ada di `.env.example` maupun contoh staging; belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md).
 - Header keamanan: periksa header respons akhir dan pasang header di lapisan deploy. **Keadaan kode sekarang:** `docker/staging/nginx.conf` dan `bootstrap/app.php` tidak menetapkan header keamanan global (HSTS, kebijakan sumber konten, pembingkaian halaman, referer). Header `X-Content-Type-Options: nosniff` hanya dipasang per respons di `MedicalFileDownloadController.php:23`, `Staff/ReportController.php:51`, dan `Staff/VisitSummaryPdfController.php:25`. Lapisan hosting atau perantara bisa menambah header dan belum diperiksa. Pemasangan header: pekerjaan terpisah.
-- Pengaturan aplikasi produksi: `LOG_LEVEL` diisi eksplisit (level log produksi `info`, §.env); `SESSION_ENCRYPT` diaktifkan karena token reset kata sandi disimpan di sesi; `APP_KEY`, kata sandi database, dan `WHATSAPP_SERVICE_SECRET` acak khusus produksi. Seeder demo tidak berjalan di produksi (§Lokal).
+- Pengaturan aplikasi produksi: `LOG_LEVEL` diisi eksplisit (level log produksi `info`, [07-environments-env.md](07-environments-env.md) §Log); `SESSION_ENCRYPT` diaktifkan karena token reset kata sandi disimpan di sesi; `APP_KEY`, kata sandi database, dan `WHATSAPP_SERVICE_SECRET` acak khusus produksi. Seeder demo tidak berjalan di produksi (§Lokal).
 - Pengaman: `DB::prohibitDestructiveCommands` aktif hanya di production (`AppServiceProvider.php:91–93`).
-- Proses yang harus berjalan terus: queue worker `php artisan queue:work --queue=otp,default` dan scheduler `php artisan schedule:work` (contoh susunan di §Docker staging); service WhatsApp sebagai proses terpisah.
+- Proses yang harus berjalan terus: queue worker `php artisan queue:work --queue=otp,default` dan scheduler `php artisan schedule:work` (contoh susunan di [07-environments-docker-staging.md](07-environments-docker-staging.md) §Container); service WhatsApp sebagai proses terpisah.
 - Collation database produksi tidak peka huruf besar/kecil (§Lokal, "Cek collation database").
 
 ### Alamat asli pengunjung di belakang perantara
@@ -456,13 +243,13 @@ Cadangan (backup) wajib diatur saat produksi. Keadaan: di staging folder ini ada
 
 ### Teks persetujuan data versi 1
 
-Seeder inti membuat teks persetujuan versi 1 langsung aktif di semua lingkungan, termasuk produksi (`ConsentTextSeeder.php:13`, `is_active` true; dipanggil tanpa batas lingkungan oleh `DatabaseSeeder.php:14–20`). Butir kontak memuat tempat kosong "[alamat klinik]" dan "[nomor kontak klinik]" (`ConsentTextSeeder.php:28`). Penggantian teks adalah syarat sebelum data nyata; caranya (nonaktifkan atau batasi ke server uji, atau isi data klinik) diputuskan sebelum data nyata, disertai telaah hukum (OQ-18). Teks diganti Superadmin lewat aplikasi: [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md); persetujuan saat daftar: [domains/01-auth-account/spec.md](domains/01-auth-account/spec.md).
+Seeder inti membuat teks persetujuan versi 1 langsung aktif di semua lingkungan, termasuk produksi (`ConsentTextSeeder.php:13,30`, `is_active` true; dipanggil tanpa batas lingkungan oleh `DatabaseSeeder.php:14–20`). Butir kontak memuat tempat kosong "[alamat klinik]" dan "[nomor kontak klinik]" (`ConsentTextSeeder.php:28`). Penggantian teks adalah syarat sebelum data nyata; caranya (nonaktifkan atau batasi ke server uji, atau isi data klinik) diputuskan sebelum data nyata, disertai telaah hukum (OQ-18). Teks diganti Superadmin lewat aplikasi: [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md); persetujuan saat daftar: [domains/01-auth-account/spec.md](domains/01-auth-account/spec.md).
 
 ### Hal lain sebelum data nyata
 
 - Kebijakan penghapusan data nyata (OQ-10) wajib diputuskan sebelum data nyata; retensi catatan aktivitas ada di [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md) dan pengaturannya di [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md).
 - Uji beban dan uji keamanan resmi ditunda; sebaiknya dijalankan sebelum data nyata agar target performa dapat dibuktikan: [08-roadmap-status.md](08-roadmap-status.md) §Yang ditunda.
-- Nomor WhatsApp: sesi dipasangkan sendiri di produksi (§Lokal, "Panduan scan QR"); risiko pemblokiran akun tidak resmi diterima, tanpa panduan darurat.
+- Nomor WhatsApp: sesi dipasangkan sendiri di produksi ([07-environments-whatsapp.md](07-environments-whatsapp.md) "Panduan scan QR"); risiko pemblokiran akun tidak resmi diterima, tanpa panduan darurat.
 - Data nyata hanya dipindah ke produksi dengan kontrol; tidak ada migrasi data dari lingkungan demo.
 
 ## Keputusan & alasan
@@ -538,5 +325,5 @@ Tidak ada OQ lama yang dimiliki dokumen ini selain yang dirujuk di sini; daftar 
 - OQ-14 (hosting dan akses publik belum dipilih), OQ-10 (kebijakan penghapusan data nyata), OQ-18 (telaah hukum teks persetujuan): ditautkan dari §Produksi.
 - OQ baru: prosedur cadangan produksi (lampiran pasien dan database MySQL: cakupan, frekuensi, tempat penyimpanan, uji pulih).
 - OQ baru: cara mengganti teks persetujuan versi 1 sebelum data nyata (nonaktif atau khusus server uji, atau isi data klinik).
-- `[VERIFIKASI]` (daftar dikumpulkan di laporan): versi alat di mesin pengembang, collation aktual tiap lingkungan, level log efektif, `.npmrc` akar untuk perintah di `whatsapp-service/`, pembaca `BCRYPT_ROUNDS` dan `BROADCAST_CONNECTION`, nama database dan variabel service WhatsApp, hasil uji koneksi nyata pada commit ini, isi `.env.staging.example`.
+- `[VERIFIKASI]` yang masih terbuka (tersebar di dokumen ini dan berkas tambahannya): versi alat di mesin pengembang, collation aktual tiap lingkungan, level log efektif, `.npmrc` akar untuk perintah di `whatsapp-service/`, pembaca `BCRYPT_ROUNDS` dan `BROADCAST_CONNECTION`, nama database dan variabel service WhatsApp, hasil uji koneksi nyata pada commit ini, isi `.env.staging.example`.
 - Pekerjaan kode terpisah yang terkait dokumen ini (bukan hal terbuka; dicatat di [09-open-items.md](09-open-items.md)): copot paket tak terpakai dan pin Rollup bila tidak dibutuhkan; copot `laravel/chisel` dan selaraskan lockfile; hapus command `inspire`; betulkan komentar PHPStan di workflow; hapus entri `.gitattributes` usang; tetapkan identitas proyek di `composer.json` dan `package-lock.json` serta tinjau langkah SQLite di `post-create-project-cmd` (`composer.json:94–98`) (lockfile npm masih bernama `feature-m12a`, `package-lock.json:2`); `SESSION_SECURE_COOKIE` di contoh env dan prosedur deploy; header keamanan di lapisan deploy; pengaturan alamat asli pengunjung di nginx dan Laravel; database dan variabel service WhatsApp; hapus nama "Laravel" ganda di `resources/views/app.blade.php`; isi ulang database setelah aturan jadwal dan pendaftaran baru diterapkan.
