@@ -56,6 +56,9 @@ Halaman `QueueShow` mengembalikan fokus setelah aksi ke tombol aksi baris yang s
 | Alasan urut ulang | Label “Alasan perubahan urutan”, tanpa placeholder. |
 | Tombol panggil saat mengurutkan | “Simpan atau tinggalkan pengaturan urutan dulu untuk memanggil pasien.” |
 | Galat aksi halaman | “Aksi antrean tidak dapat dilakukan”. |
+| Aksi di luar hari sesi atau pada sesi Dibatalkan | Ditolak server (aturan [spec §4](spec.md#hari-sesi-dan-sesi-dibatalkan)) dan tampil sebagai galat aksi halaman di atas. Teks persis ditetapkan saat tiket. Tombol di detail kalender disembunyikan untuk tanggal lain (milik [kalender asisten](../08-assistant-calendar/ui.md)). |
+| Panggil ditolak: dokter masih punya pasien Sedang Diperiksa | Pesan menyebut pasien yang tertinggal dan meminta petugas menandainya Selesai dulu. Teks persis ditetapkan saat tiket. |
+| Panggil ditolak: pasien sedang diperiksa di sesi lain | Pesan menyebut cabangnya, misalnya “Pasien sedang diperiksa di cabang Padang”. Teks persis ditetapkan saat tiket. |
 | Galat urut ulang | “Urutan tidak dapat disimpan”. |
 
 Teks kuota yang tampil dan konfirmasi pemulihan mengikuti keadaan aplikasi. Perbedaan dengan aturan yang diputuskan ada di [spec §4](spec.md#tidak-hadir-dan-pemulihan). Pesan server dan toast ada di [backend §7](backend.md#7-kode-galat--pesan). Kaidah bahasa dan teks lintas domain ada di [UX writing](../../design/05-ux-writing.md).

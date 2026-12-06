@@ -105,11 +105,28 @@ ID kebutuhan lama dipertahankan. Kolom "Diuji di" menautkan peta test di [tests.
 
 ### 4.3 Satu pasien, satu sesi, dan jam yang tidak beririsan
 
-1. **Keadaan sekarang:** BOOK-03 hanya melarang pasien yang sama punya dua pendaftaran aktif di sesi yang sama. Tidak ada jalur yang membandingkan jam sesi lain milik pasien yang sama, sehingga pasien dapat aktif di dua sesi yang jamnya beririsan, termasuk di dua cabang.
+1. **Keadaan sekarang:** BOOK-03 hanya melarang pasien yang sama punya dua pendaftaran aktif di sesi yang sama. Tidak ada jalur yang membandingkan jam sesi lain milik pasien yang sama, sehingga pasien dapat aktif di dua sesi yang jamnya beririsan, termasuk di dua cabang. Geser sesi oleh petugas hanya memeriksa bentrok dengan sesi dokter dan mengumpulkan pendaftaran terdampak untuk notifikasi (`SaveSession.php:115–117`, `SaveSession.php:144–151`). Pindah jadwal membuat pengganti lewat pemeriksaan yang sama dengan pendaftaran baru sementara pendaftaran asal masih aktif (`RescheduleAppointment.php:49–58`). Pemeriksaan satu sesi yang sama memakai definisi pemakai kuota (`EnsureAppointmentSessionAvailable.php:31`).
 2. **Aturan yang diputuskan:** satu pasien hanya boleh punya pendaftaran aktif di satu waktu dan satu cabang. Pendaftaran yang jamnya beririsan dengan pendaftaran aktif pasien yang **sama** ditolak dengan pesan. Dua sesi dinilai beririsan dengan aturan interval yang sama dengan bentrok sesi dokter; rumus dan batasnya (termasuk sesi yang tepat bersambung) dimiliki [../03-schedule-sessions/data.md §2](../03-schedule-sessions/data.md#2-invarian).
-3. Berlaku di semua jalur: pendaftaran daring, walk-in (halaman walk-in dan panel walk-in di kalender), pindah jadwal mandiri dan oleh petugas termasuk drag di kalender, persetujuan tunggal dan massal (termasuk persetujuan pengganti), dan pulihkan antrean (jalur antrean milik [../05-queue/spec.md](../05-queue/spec.md)).
+3. Berlaku di semua jalur: pendaftaran daring, walk-in (halaman walk-in dan panel walk-in di kalender), pindah jadwal mandiri dan oleh petugas termasuk drag di kalender, persetujuan tunggal dan massal (termasuk persetujuan pengganti), pulihkan antrean (jalur antrean milik [../05-queue/spec.md](../05-queue/spec.md)), dan geser sesi oleh petugas. Geser sesi (mengubah jam atau tanggal sesi) ditolak bila membuat pasien yang terdaftar di dalamnya beririsan dengan pendaftaran aktif lain miliknya; pesan menyebut nama pasien dan janji yang bentrok. Aturan geser sesi dan pesannya dimiliki [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md#perubahan-sesi-dan-pasien-terdampak).
 4. Berlaku per **pasien**, bukan per akun: anggota keluarga adalah pasien lain, sehingga pemilik akun boleh mendaftarkan dirinya dan anggota keluarga di jam yang sama.
-5. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Pesan penolakan belum ditentukan teksnya. Hal yang belum diputuskan: apakah pendaftaran asal (yang akan dibatalkan atau tetap berlaku sampai pengganti disetujui) dikecualikan saat memeriksa pengganti ubah jadwal yang jamnya beririsan dengan asalnya: OQ baru "Jam beririsan pada ubah jadwal terhadap pendaftaran asal".
+5. **Pendaftaran yang dihitung.** Aturan ini hanya menghitung pendaftaran yang masih berjalan. Definisi ini **berbeda** dari pemakaian kuota (`AppointmentStatus::consumesCapacity()`, `AppointmentStatus.php:37–40`) dan tidak boleh disamakan:
+
+   | Status (nilai enum, label) | Dihitung untuk jam beririsan | Memakai kuota (keadaan sekarang) |
+   |---|---|---|
+   | `pending_approval` (Menunggu Persetujuan) | ya | ya |
+   | `registered` (Terdaftar) | ya | ya |
+   | `late` (Terlambat) | ya | ya |
+   | `waiting` (Menunggu; sudah check-in) | ya | ya |
+   | `in_service` (Sedang Diperiksa) | ya | ya |
+   | `completed` (Selesai) | tidak | ya |
+   | `no_show` (Tidak Hadir) | tidak | ya |
+   | `cancelled` (Dibatalkan) | tidak | tidak |
+   | `rejected` (Ditolak) | tidak | tidak |
+
+   Contoh: pasien yang sudah Selesai di sesi 09.00–10.00 boleh mendaftar di sesi 09.30–10.30 cabang lain.
+6. **Pindah jadwal (mandiri dan petugas).** Pendaftaran asal yang sedang dipindah tidak dihitung saat memeriksa pengganti, sehingga pasien dapat pindah ke sesi yang jamnya beririsan dengan asalnya. Pendaftaran aktif lain milik pasien tetap dihitung.
+7. Teks pesan penolakan ditetapkan saat tiket mengikuti [../../design/05-ux-writing.md](../../design/05-ux-writing.md).
+8. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
 ### 4.4 Persetujuan dan penolakan
 
@@ -173,7 +190,7 @@ Aksi petugas atau sistem di domain ini yang memicu pemberitahuan ke pasien: **se
 
 ### 4.11 Nomor referensi dan nomor antrean
 
-1. Nomor referensi `BK-YYYYMMDD-NNNN` (contoh `BK-20261120-0003`). `YYYYMMDD` = tanggal mulai sesi menurut zona waktu cabang; `NNNN` = urutan harian global (tidak per cabang atau dokter). Dibuat atomik dengan pembuatan pendaftaran lewat `number_sequences` ([data.md §2](data.md#2-invarian)).
+1. Nomor referensi `BK-YYYYMMDD-NNNN` (contoh `BK-20261120-0003`). `YYYYMMDD` = tanggal mulai sesi menurut zona waktu cabang, diambil saat pendaftaran dibuat (`GenerateAppointmentReference.php:15–22`); nomor tidak berubah bila sesi kemudian digeser ke tanggal lain, jadi tanggal di nomor bisa berbeda dari tanggal sesi sekarang; `NNNN` = urutan harian global (tidak per cabang atau dokter). Dibuat atomik dengan pembuatan pendaftaran lewat `number_sequences` ([data.md §2](data.md#2-invarian)).
 2. Nomor antrean berupa angka per sesi, terbit saat disetujui (pendaftaran online) atau saat dibuat (walk-in, pengganti oleh petugas). Nomor pendaftaran yang ditolak atau dibatalkan tidak dipakai ulang. Penggunaan nomor antrean milik [05](../05-queue/spec.md).
 3. Kontak darurat dan tanda "data belum lengkap" tidak ada di aplikasi dan bukan bagian pendaftaran.
 
@@ -244,7 +261,8 @@ Aturan status khusus:
 | Istilah | Definisi |
 |---|---|
 | Pendaftaran / booking | Pendaftaran satu pasien ke satu sesi (satu baris `appointments`). |
-| Pendaftaran aktif | Pendaftaran dengan status yang memakai kuota (§4.2). Dipakai BOOK-03. |
+| Pendaftaran aktif (BOOK-03, satu sesi) | Pendaftaran dengan status yang memakai kuota (§4.2). Dipakai BOOK-03. |
+| Pendaftaran aktif untuk jam beririsan | Pendaftaran berstatus `pending_approval`, `registered`, `late`, `waiting`, atau `in_service` (§4.3.5). Tidak sama dengan pendaftaran yang memakai kuota. |
 | Nomor referensi | `BK-YYYYMMDD-NNNN` (§4.11). |
 | Nomor antrean | Angka per sesi; terbit saat disetujui atau dibuat petugas. |
 | Pengganti menunggu persetujuan | Pendaftaran `pending_approval` yang dibuat dari permintaan ubah jadwal dan menunjuk pendaftaran asal lewat `rescheduled_from_appointment_id`. |
@@ -310,6 +328,9 @@ Keputusan yang masih berlaku dan sengaja; jangan "diperbaiki balik".
 - D-438 — larangan frasa "Pilih tanggal" hanya untuk tombol filter halaman daftar; label tersembunyi deretan tanggal pendaftaran tetap dicatat di [ui.md §4](ui.md#4-teks-ui-khusus-domain).
 - D-473 — format `BK-YYYYMMDD-NNNN` resmi; kontak darurat dan tanda "data belum lengkap" tidak ada di aplikasi dan tidak ditulis sebagai fitur.
 - D-491 — satu pasien tidak boleh punya pendaftaran aktif yang jamnya beririsan (satu waktu, satu cabang), per pasien sehingga anggota keluarga boleh di jam yang sama.
+- D-498 — geser sesi oleh petugas ditolak bila membuat pasien terdaftar beririsan dengan pendaftaran aktif lain miliknya (dengan pesan yang menyebut pasien dan janji bentrok), supaya jalur geser tidak menjadi jalan pintas aturan satu waktu.
+- D-499 — aturan jam beririsan hanya menghitung pendaftaran yang masih berjalan (menunggu persetujuan, Terdaftar, Terlambat, Menunggu, Sedang Diperiksa) dan tidak sama dengan definisi pemakai kuota, supaya pasien yang sudah selesai atau tidak hadir tidak ditolak mendaftar di sesi lain.
+- D-500 — pendaftaran asal yang sedang dipindah tidak dihitung pada pemeriksaan jam beririsan, supaya pasien dapat pindah ke sesi yang bersinggungan dengan asalnya; pendaftaran aktif lain tetap dihitung.
 - D-489 — rumus interval bentrok (setengah terbuka, UTC) dipakai bersama aturan D-491; pemiliknya domain 03.
 - D-466 — batas kuota divalidasi di domain 03.
 - D-444 — tanpa izin 403, di luar lingkup 404.
@@ -357,6 +378,6 @@ Keputusan yang masih berlaku dan sengaja; jangan "diperbaiki balik".
 |---|---|
 | Batas waktu ubah jadwal mandiri (sementara sama dengan pembatalan 60 menit) | OQ-05 ([09-open-items](../../09-open-items.md#oq)) |
 | Keterlambatan: toleransi terlambat, penandaan Terlambat oleh scheduler, sesi lewat jam; pembacaan status pasien dapat menulis Terlambat | Menunggu hasil sesi diskusi keterlambatan; lihat [09-open-items](../../09-open-items.md#oq) |
+| Menunggu keputusan user: apakah pasien yang sudah Selesai atau Tidak Hadir boleh mendaftar lagi di sesi yang sama (keadaan sekarang: cek satu sesi memakai definisi pemakai kuota, `EnsureAppointmentSessionAvailable.php:31`, sedangkan definisi pendaftaran yang dihitung di §4.3.5 hanya untuk jam beririsan antar sesi) | [09-open-items](../../09-open-items.md) |
 | OQ baru: Waktu pengembalian kuota Tidak Hadir (langsung saat ditandai atau setelah jeda) | [09-open-items](../../09-open-items.md#oq) |
-| OQ baru: Jam beririsan pada ubah jadwal terhadap pendaftaran asal (aturan §4.3) dan teks pesan penolakan | [09-open-items](../../09-open-items.md#oq) |
 | Pekerjaan kode terpisah (aturan diputuskan, aplikasi belum mengikuti): alasan wajib pindah jadwal petugas; sesi batal membatalkan pendaftaran aktif; pemberitahuan WhatsApp dan pop-up konfirmasi; Tidak Hadir kembali ke kuota; jam beririsan per pasien | [09-open-items](../../09-open-items.md) |
