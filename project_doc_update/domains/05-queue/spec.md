@@ -7,7 +7,7 @@
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [Backend](backend.md), [data](data.md), [UI](ui.md), [test](tests.md) |
 
-## 1 Batas domain
+## 1. Batas domain
 
 - Check-in, panggil satu pasien atau panggil berikutnya, selesaikan pelayanan, evaluasi keterlambatan, tandai Tidak Hadir, pulihkan dan atur urutan antrean per sesi.
 - Polling antrean petugas, proyeksi status milik akun pasien, dan ringkasan sesi publik.
@@ -15,7 +15,7 @@
 - Persetujuan, penerbitan nomor awal dan pembatalan pendaftaran mengikuti [pendaftaran](../04-booking/spec.md). Penjadwalan dan jadwal publik mengikuti [sesi](../03-schedule-sessions/spec.md). Catatan pemeriksaan dan hak melihat kunjungan mengikuti [rekam medis](../06-clinical-records/spec.md).
 - Kalender asisten menggunakan aksi antrean yang sama. Alur panel dan fungsi lintas sesi ada di [kalender asisten](../08-assistant-calendar/ui.md). Mekanisme bersama ada di [arsitektur polling](../../02-architecture.md#polling).
 
-## 2 Peran yang terlibat
+## 2. Peran yang terlibat
 
 | Pelaku | Lingkup antrean |
 |---|---|
@@ -28,7 +28,7 @@
 
 Definisi hak dan rencana penerapan hak berbasis peran ada di [akses organisasi](../02-access-organization/spec.md). Pemeriksaan aplikasi dijelaskan di [backend §4](backend.md#4-policy--otorisasi).
 
-## 3 Kebutuhan
+## 3. Kebutuhan
 
 | ID | Kebutuhan | Diuji di |
 |---|---|---|
@@ -51,7 +51,7 @@ Definisi hak dan rencana penerapan hak berbasis peran ada di [akses organisasi](
 | SCHED-14 | Antrean memakai satu nilai toleransi per dokter. Pengaturan dan audit dirujuk di §4. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | BOOK-03 | Definisi pendaftaran aktif dan dampak pengembalian kuota Tidak Hadir pada batas satu pendaftaran aktif per pasien per sesi ada di [pendaftaran](../04-booking/spec.md#3-kebutuhan). | [tests.md §1](tests.md#1-tc-prd--berkas-test) untuk perilaku antrean. Dampak aturan baru terhadap BOOK-03 belum ada test. |
 
-## 4 Aturan bisnis
+## 4. Aturan bisnis
 
 ### Pemilihan sesi dan pelayanan
 
@@ -66,7 +66,7 @@ Definisi hak dan rencana penerapan hak berbasis peran ada di [akses organisasi](
 - Petugas dapat menandai Tidak Hadir dari status pada §5 sekalipun rekomendasi belum muncul. Aksi massal “Tandai tidak hadir” meminta konfirmasi, menjalankan aksi yang sama untuk setiap baris terpilih dan melaporkan hasil per baris yang dilewati. Satu baris gagal tidak membatalkan keberhasilan baris lain.
 - Pemulihan memakai posisi paling akhir sebagai bawaan. Petugas boleh memilih posisi setelah pasien lain yang masih ada dalam antrean sesi. Nomor antrean tetap dan pelayanan pasien yang sedang diperiksa berlanjut.
 - Tempat pasien Tidak Hadir dikembalikan ke kuota sehingga dapat dipakai pasien lain. Saat sesi sudah penuh, petugas masih boleh memulihkan pasien Tidak Hadir setelah mengonfirmasi peringatan “sesi sudah penuh”. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Saat ini `AppointmentStatus::consumesCapacity()` masih menghitung Tidak Hadir dan aksi pemulihan berjalan tanpa peringatan atau konfirmasi sesi penuh. Lihat [aturan kapasitas dan BOOK-03](../04-booking/spec.md#4-aturan-bisnis) serta [hal terbuka](#8-hal-terbuka) untuk waktu pengembalian tempat.
-- Pemulihan pasien Tidak Hadir ke antrean tunduk pada [aturan pendaftaran aktif](../04-booking/spec.md). Jika pasien yang sama memiliki pendaftaran aktif lain pada sesi yang beririsan, termasuk lintas cabang, pemulihan ditolak dengan pesan yang menjelaskan bentroknya. Gunakan [interval setengah terbuka](../03-schedule-sessions/data.md#2-invarian) dalam waktu absolut (UTC). Dua sesi beririsan jika `mulai_a < selesai_b` dan `mulai_b < selesai_a`. Saat ini `RestoreAppointmentToQueue` tidak membandingkan interval pendaftaran pasien. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+- Pemulihan pasien Tidak Hadir ke antrean tunduk pada [aturan pendaftaran aktif](../04-booking/spec.md#43-satu-pasien-satu-sesi-dan-jam-yang-tidak-beririsan). Jika pasien yang sama memiliki pendaftaran aktif lain pada sesi yang beririsan, termasuk lintas cabang, pemulihan ditolak dengan pesan yang menjelaskan bentroknya. Rumus irisan interval dimiliki [domain 03](../03-schedule-sessions/data.md#2-invarian). Saat ini `RestoreAppointmentToQueue` tidak membandingkan interval pendaftaran pasien. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 - Saat petugas menandai Tidak Hadir, konfirmasi penawaran kirim WhatsApp dengan bawaan “Kirim” mengikuti [aturan pemberitahuan](../09-notifications/spec.md#4-aturan-bisnis). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
 ### Evaluasi Terlambat dalam aplikasi
@@ -81,9 +81,9 @@ Menunggu hasil sesi diskusi keterlambatan; lihat [09-open-items](../../09-open-i
 
 - Ringkasan jadwal umum adalah satu pengecualian untuk polling yang wajib login. Endpoint publik hanya membaca, mengirim angka ringkasan dan penanda waktu tanpa identitas pasien, serta dibatasi jumlah permintaannya. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Saat ini `SessionSummaryController` masih memanggil aksi penandaan Terlambat. Bentuk respons dan pemanggil berlogin ada di [backend](backend.md#5-resource--props-inertia).
 - Ringkasan publik tersedia untuk sesi yang ada, termasuk sesi tertutup, Dibatalkan, lewat waktu, di luar horizon jadwal publik, atau dengan dokter/cabang nonaktif. Halaman jadwal publik memakai [aturan pemilihan jadwal](../03-schedule-sessions/spec.md#4-aturan-bisnis).
-- Data polling pasien diproyeksikan dari pendaftaran milik akun. Data polling petugas mengikuti lingkup dan pilihan sesi halaman. Lihat [otorisasi berlapis](../../04-security-privacy.md#otorisasi-berlapis) dan [indikator serta fokus](ui.md#5-keadaan).
+- Data polling pasien diproyeksikan dari pendaftaran milik akun. Data polling petugas mengikuti lingkup dan pilihan sesi halaman. Lihat [otorisasi berlapis](../../04-security-privacy.md#otorisasi-berlapis) dan [indikator serta fokus](ui.md#5-keadaan-memuatkosonggalat).
 
-## 5 Status & transisi
+## 5. Status & transisi
 
 Definisi nilai dan label [`AppointmentStatus`](../04-booking/spec.md#6-istilah--enum) serta transisi pendaftaran di luar antrean dimiliki domain pendaftaran.
 
@@ -97,7 +97,7 @@ Definisi nilai dan label [`AppointmentStatus`](../04-booking/spec.md#6-istilah--
 | Pulihkan ke antrean | `late`, `no_show` | `waiting` | Isi waktu check-in jika kosong, atur posisi sesuai pilihan petugas. |
 | Atur urutan | `registered`, `waiting`, `late` | Status tetap | Tulis perubahan posisi untuk baris yang berpindah. |
 
-## 6 Istilah & enum
+## 6. Istilah & enum
 
 | Istilah | Arti |
 |---|---|
@@ -109,7 +109,7 @@ Definisi nilai dan label [`AppointmentStatus`](../04-booking/spec.md#6-istilah--
 
 Untuk istilah komponen lihat [Data Table](../../design/04-components/04-data-table.md) dan [navigasi](../../design/03-layout-navigation.md).
 
-## 7 Keputusan & alasan
+## 7. Keputusan & alasan
 
 - D-48 — Validasi transisi memakai pesan seragam dengan label status asal dan tujuan agar petugas memahami kegagalan.
 - D-147 — Kunci sesi dan periksa status serta kunjungan sebelum menulis agar satu sesi hanya memiliki satu pemeriksaan aktif.
@@ -137,7 +137,7 @@ Untuk istilah komponen lihat [Data Table](../../design/04-components/04-data-tab
 - D-387 — Satu gaya Select membungkus dipakai pada pemilih yang harus menampilkan nama lengkap.
 - D-391 — Relasi kunjungan dimuat di awal agar Policy kunjungan dapat memeriksa praktik asisten tanpa lazy loading.
 - D-436 — Sesi Dibatalkan dikeluarkan dari pilihan antrean dan pembatalan pendaftaran aktif ditangani dengan aturan pendaftaran.
-- D-439 — Akses dokter dan asisten dibatasi menurut praktik agar izin antrean tidak meluas ke praktik lain.
+- D-439 — Hak antrean hanya berasal dari role, profil dokter, dan penugasan asisten (tanpa izin langsung per akun) dan dibatasi menurut praktik, agar tidak meluas ke praktik lain.
 - D-444 — Aturan otorisasi lintas aplikasi melindungi keberadaan data di luar lingkup pengguna.
 - D-452 — Ringkasan angka publik hanya membaca agar permintaan anonim tidak memutasi data antrean.
 - D-453 — Pemberitahuan untuk Tidak Hadir memberi pasien informasi yang dapat ditindaklanjuti melalui saluran yang disepakati.
@@ -155,7 +155,7 @@ Untuk istilah komponen lihat [Data Table](../../design/04-components/04-data-tab
 - DL-36 — Satu pemeriksaan aktif per sesi dan pemulihan bawaan ke bagian akhir menjaga pemanggilan tetap berurutan.
 - DL-43 — Angka antrean dan kuota dapat dilihat publik untuk mendukung pilihan sesi tanpa memberi identitas pasien.
 
-## 8 Hal terbuka
+## 8. Hal terbuka
 
 - OQ baru: Waktu pengembalian kuota Tidak Hadir → [09-open-items](../../09-open-items.md#oq).
 - OQ-51 — Lebar tabel pada tablet, termasuk kolom pemilihan dan baris Terlambat → [09-open-items](../../09-open-items.md#oq).

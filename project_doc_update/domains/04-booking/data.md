@@ -81,7 +81,7 @@ Penulisan hanya lewat `RecordAppointmentEvent` (`statusChanged`, `reordered`); `
 ## 2. Invarian
 
 1. **Satu pendaftaran aktif per pasien per sesi.** "Aktif" = `consumesCapacity()` benar (BOOK-03). Dijaga oleh Action di dalam transaksi dengan sesi terkunci (`EnsureAppointmentSessionAvailable`). Tidak ada indeks unik database untuk aturan ini; kunci sesi yang mencegah dua permintaan paralel.
-   - **Jam tidak boleh beririsan per pasien.** Aturan yang diputuskan: satu pasien hanya boleh punya pendaftaran aktif di satu waktu dan satu cabang. Dua pendaftaran aktif pasien yang sama pada sesi yang jamnya beririsan (interval setengah terbuka `[mulai, selesai)` dalam UTC; bentrok bila `mulaiA < selesaiB` dan `mulaiB < selesaiA`; bersebelahan boleh) ditolak, per pasien (anggota keluarga adalah pasien lain). Aturan lengkap dan jalur yang tercakup: [spec.md §4.3](spec.md#43-satu-pasien-satu-sesi-dan-jam-yang-tidak-beririsan). Keadaan sekarang: tidak ada pemeriksaan interval; tidak ada indeks atau kolom untuk aturan ini, dan pemeriksaan dilakukan Action di transaksi dengan sesi terkunci. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+   - **Jam tidak boleh beririsan per pasien.** Aturan yang diputuskan: satu pasien hanya boleh punya pendaftaran aktif di satu waktu dan satu cabang. Dua pendaftaran aktif pasien yang sama pada sesi yang jamnya beririsan ditolak, per pasien (anggota keluarga adalah pasien lain); rumus irisan interval dimiliki [../03-schedule-sessions/data.md §2](../03-schedule-sessions/data.md#2-invarian). Aturan lengkap dan jalur yang tercakup: [spec.md §4.3](spec.md#43-satu-pasien-satu-sesi-dan-jam-yang-tidak-beririsan). Keadaan sekarang: tidak ada pemeriksaan interval; tidak ada indeks atau kolom untuk aturan ini, dan pemeriksaan dilakukan Action di transaksi dengan sesi terkunci. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 2. **Kuota.** Jumlah pendaftaran `consumesCapacity()` pada sebuah sesi tidak boleh melebihi `appointment_sessions.capacity` pada jalur mana pun (BOOK-04). Pengecekan memakai hitungan pada transaksi yang sama.
 3. **Status yang memakai kuota** (definisi pemakaian kuota): semua status selain `rejected` dan `cancelled` (`AppointmentStatus::consumesCapacity()`, `AppointmentStatus.php:37–40`; definisi "aktif" untuk BOOK-03 di komentar `:35`). Termasuk `no_show`. Aturan yang diputuskan: `no_show` akan dikembalikan ke kuota (lihat [spec.md §4](spec.md#4-aturan-bisnis)). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 4. **Penurunan `capacity` tidak menghapus atau membatalkan pendaftaran** yang sudah ada.
@@ -115,7 +115,7 @@ Tabel ringkas operasi → kunci:
 | Walk-in | Sesi, lalu pembuatan pasien/akun, lalu daftar petugas |
 | Batal otomatis | Satu sesi per transaksi |
 
-## 4. ERD
+## 4. ERD mermaid domain
 
 ```mermaid
 erDiagram
@@ -135,5 +135,5 @@ erDiagram
 
 - `AppointmentFactory` (`database/factories/AppointmentFactory.php`): bawaan `pending_approval` + `online`; state `pendingApproval()`, `registered()` (sumber `offline`, nomor antrean dan urutan 1, penyetuju = pembuat), `late()`. Nomor referensi factory memakai empat digit acak unik, bukan penomoran produksi.
 - `AppointmentEventFactory` untuk `appointment_events`.
-- Data pendaftaran uji di lingkungan `local` dan `testing` dibuat oleh `NearNowScheduleSeeder` (`database/seeders/NearNow/NearNowAppointmentFlow.php`) lewat Action nyata (`CreateOnlineAppointment`, `CreateStaffAppointment`, `ApproveAppointment`, `MarkAppointmentNoShow`), bukan insert langsung. Cakupan seeder (jumlah sesi, pola mingguan, riwayat demo) dimiliki [../03-schedule-sessions/data.md](../03-schedule-sessions/data.md#5-seederfactory-terkait); data kunjungan uji dimiliki [../06-clinical-records/data.md](../06-clinical-records/data.md).
+- Data pendaftaran uji di lingkungan `local`, `testing`, dan `staging` dibuat oleh `NearNowScheduleSeeder` (`database/seeders/NearNow/NearNowAppointmentFlow.php`) lewat Action nyata (`CreateOnlineAppointment`, `CreateStaffAppointment`, `ApproveAppointment`, `MarkAppointmentNoShow`), bukan insert langsung. Cakupan seeder (jumlah sesi, pola mingguan, riwayat demo) dimiliki [../03-schedule-sessions/data.md](../03-schedule-sessions/data.md#5-seederfactory-terkait); data kunjungan uji dimiliki [../06-clinical-records/data.md](../06-clinical-records/data.md).
 - Karena seeder memakai Action tanpa UI, gerbang peran walk-in untuk dokter murni tidak berlaku pada data uji; aktornya dokter pemilik sesi.

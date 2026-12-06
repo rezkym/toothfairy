@@ -7,7 +7,7 @@
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [spec.md](spec.md), [data.md](data.md), [ui.md](ui.md), [../05-queue/backend.md](../05-queue/backend.md), [../03-schedule-sessions/backend.md](../03-schedule-sessions/backend.md), [../09-notifications/backend.md](../09-notifications/backend.md), [../01-auth-account/backend.md](../01-auth-account/backend.md), [../../02-architecture.md](../../02-architecture.md), [../../04-security-privacy.md](../../04-security-privacy.md) |
 
-Semua route di bawah ini berada di grup `auth`. Gerbang global akun (ganti sandi sementara, persetujuan data, onboarding) berlaku untuk seluruh grup dan dijelaskan di [../../02-architecture.md](../../02-architecture.md). Aturan 403/404 umum (tanpa izin = 403, di luar lingkup = 404) ada di [../../04-security-privacy.md](../../04-security-privacy.md#otorisasi-berlapis).
+Semua route di bawah ini berada di grup `auth`, kecuali `home` dan `polling.sessions.summary` yang ditandai tanpa `auth` atau publik pada kolom pengaman. Gerbang global akun (ganti sandi sementara, persetujuan data, onboarding) berlaku untuk seluruh grup dan dijelaskan di [../../02-architecture.md](../../02-architecture.md). Aturan 403/404 umum (tanpa izin = 403, di luar lingkup = 404) ada di [../../04-security-privacy.md](../../04-security-privacy.md#otorisasi-berlapis).
 
 ## 1. Route
 
@@ -112,7 +112,7 @@ Semua Action ada di `app/Actions/Appointments/` kecuali disebut lain. Semuanya b
 | `GenerateAppointmentReference` | `BK-YYYYMMDD-NNNN` ([data.md §2](data.md#2-invarian)). |
 | `Numbering\ReserveNextNumber` | Penomoran atomik berkunci via `number_sequences`; definisi di [../../03-data-model.md](../../03-data-model.md#transaksi--locking). |
 
-Aksi petugas yang memicu pemberitahuan ke pasien: **setujui, tolak, pindah jadwal, batal oleh petugas, batal otomatis oleh sistem, dan batal sesi**. Aksi **tidak hadir** juga termasuk aturan pemberitahuan, tetapi ditulis di Action antrean (milik [../05-queue/backend.md](../05-queue/backend.md)). Saat ini semua pemberitahuan itu hanya masuk ke lonceng website (kanal `database`); aturan kanal WhatsApp, pop-up konfirmasi "Kirim", penerima (anggota atau akun induk), pengirim, teks pesan, dan coba ulang dimiliki [../09-notifications/spec.md](../09-notifications/spec.md) dan [../12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) dan tidak disalin di sini. Alasan yang diisi petugas pada tolak, batal, dan pindah jadwal ikut dikirim ke WhatsApp pasien; karena itu kolom Alasan memuat petunjuk ([ui.md §4](ui.md#4-teks-ui-khusus-domain)). Aplikasi belum mengirim WhatsApp untuk perubahan pendaftaran dan belum menampilkan pop-up konfirmasi; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+Aksi petugas yang memicu pemberitahuan ke pasien: **setujui, tolak, pindah jadwal, batal oleh petugas, batal otomatis oleh sistem, dan batal sesi**. Aksi **tidak hadir** juga termasuk aturan pemberitahuan, tetapi ditulis di Action antrean (milik [../05-queue/backend.md](../05-queue/backend.md)). Saat ini semua pemberitahuan itu hanya masuk ke lonceng website (kanal `database`); aturan kanal WhatsApp, pop-up konfirmasi "Kirim", pengirim, teks pesan, dan coba ulang dimiliki [../09-notifications/spec.md](../09-notifications/spec.md) dan [../12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) dan tidak disalin di sini. Aturan penerima (anggota atau akun induk) dimiliki [../01-auth-account/spec.md](../01-auth-account/spec.md#hp-anggota-dan-penerima-pemberitahuan). Alasan yang diisi petugas pada tolak, batal, dan pindah jadwal ikut dikirim ke WhatsApp pasien; karena itu kolom Alasan memuat petunjuk ([ui.md §4](ui.md#4-teks-ui-khusus-domain)). Aplikasi belum mengirim WhatsApp untuk perubahan pendaftaran dan belum menampilkan pop-up konfirmasi; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
 ## 4. Policy & otorisasi
 
@@ -138,7 +138,7 @@ Policy pasien untuk walk-in (`App\Policies\PatientPolicy`):
 | `searchWalkIn` | `viewWalkIn` dan punya praktik yang boleh dikelola. |
 | `createForStaff(user, session)` | Izin `patients.manage` dan lingkup praktik sesi + dokter aktif. |
 
-Pencarian pasien di panel walk-in mencakup **seluruh klinik, hanya identitas** (nama, No. RM, HP, akun pemilik; tanpa data klinis dan tanpa batas praktik). Pengguna tanpa `searchWalkIn` menerima daftar kosong, bukan galat. Pencarian memakai `Patient::searchIdentity`; aturan identitas pasien dan privasinya milik [../01-auth-account/spec.md](../01-auth-account/spec.md) dan [../../04-security-privacy.md](../../04-security-privacy.md#privasi-di-layar).
+Pencarian pasien di panel walk-in mencakup **seluruh klinik, hanya identitas** (nama, No. RM, HP, akun pemilik; tanpa data klinis dan tanpa batas praktik). Pengguna tanpa `searchWalkIn` menerima daftar kosong, bukan galat. Pencarian memakai `Patient::searchIdentity`; aturan identitas pasien dan privasinya milik [../01-auth-account/spec.md](../01-auth-account/spec.md) dan [../../04-security-privacy.md](../../04-security-privacy.md#privasi).
 
 Akibat gerbang peran: dokter murni tidak dapat membuka halaman walk-in, mendaftarkan pasien langsung, atau memindahkan jadwal pasien; ia tetap dapat menyetujui, menolak, dan membatalkan pendaftaran praktiknya. Akun yang berperan dokter sekaligus asisten, admin, atau Superadmin tidak terkena batas ini.
 

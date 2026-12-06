@@ -7,7 +7,7 @@
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [Spesifikasi](spec.md), [backend](backend.md), [model data lintas domain](../../03-data-model.md) |
 
-## 1 Tabel milik domain
+## 1. Tabel milik domain
 
 Tidak ada.
 
@@ -18,15 +18,15 @@ Tidak ada.
 | `doctors.late_after_minutes` | [Akses organisasi](../02-access-organization/data.md#1-tabel-milik-domain) |
 | `visits.started_at` dan `finished_at` | [Rekam medis](../06-clinical-records/data.md#1-tabel-milik-domain) |
 
-## 2 Invarian
+## 2. Invarian
 
 - Paparan respons antrean memakai versi sesi `queue_version`. Simpan pointer, versi, event status atau posisi, dan perubahan pendaftaran sesuai transaksi di §3. Pointer yang dipakai untuk ringkasan publik harus cocok dengan sesi dan pemeriksaan aktif. Lihat [payload](backend.md#5-resource--props-inertia).
 - Nomor antrean unik per sesi. `AppointmentSession::nextQueueNumber()` menghitung maksimum `queue_number` pada sesi + 1. Persetujuan dan pendaftaran petugas yang langsung disetujui mengisi `queue_number` dan `sort_order` dengan nilai ini dalam transaksi pemilik [pendaftaran](../04-booking/data.md#3-transaksi--locking). Pengurutan dan pemulihan hanya memindahkan posisi.
 - Asal perubahan status dan posisi disimpan lewat `RecordAppointmentEvent`. Keterlambatan otomatis memakai aktor kosong. Pemulihan di tengah antrean memberi alasan pada event untuk baris yang bergeser.
 - Perhitungan jumlah terisi berasal dari status yang memakai kuota. Aturan Tidak Hadir, kekurangan aplikasi dan keputusan pemulihan tercatat di [spec §4](spec.md#tidak-hadir-dan-pemulihan).
-- Pemulihan dari Tidak Hadir ditolak jika pasien memiliki pendaftaran aktif lain yang beririsan, sesuai [aturan pendaftaran](../04-booking/spec.md).
+- Pemulihan dari Tidak Hadir ditolak jika pasien memiliki pendaftaran aktif lain yang beririsan, sesuai [aturan pendaftaran](../04-booking/spec.md#43-satu-pasien-satu-sesi-dan-jam-yang-tidak-beririsan).
 
-## 3 Transaksi & locking
+## 3. Transaksi & locking
 
 - Aksi mutasi membuka `DB::transaction()` dan mengunci baris sesi dengan `lockForUpdate()` sebelum membaca data pendaftaran yang akan dipakai. Gate diperiksa terhadap konteks yang dibaca ulang. Transisi ilegal menghentikan aksi tanpa memperbarui status, versi, pointer atau event.
 - Panggil berikutnya memilih baris Menunggu setelah kunci sesi didapat. Panggil satu pasien juga memeriksa keadaan pemeriksaan aktif terhadap pendaftaran sesi terkunci. Kunjungan yang dibuat dan pointer sesi ikut transaksi panggil. Penyelesaian mengubah status, waktu selesai dan pointer dalam satu transaksi, termasuk event dan versi.
@@ -34,7 +34,7 @@ Tidak ada.
 - Lock sesi menserialkan pengurutan dan pemulihan dengan panggil berikutnya. Panggilan membaca urutan yang sudah tersimpan saat lock didapat. Pemulihan di tengah sesi memindahkan baris setelah acuan dalam transaksi yang sama dengan perubahan pasien yang dipulihkan.
 - Aturan umum [transaksi, locking dan FK sirkular](../../03-data-model.md) tetap berlaku.
 
-## 4 ERD mermaid domain
+## 4. ERD mermaid domain
 
 Relasi yang dibaca atau ditulis oleh antrean. Definisi kolom dan FK lengkap ada di pemilik tabel pada §1.
 
@@ -47,7 +47,7 @@ erDiagram
     appointments ||--o| visits : membuka
 ```
 
-## 5 Seeder/factory terkait
+## 5. Seeder/factory terkait
 
 - `AppointmentSessionFactory` membuat sesi dengan `queue_version` awal 0. `AppointmentFactory` menyediakan state `registered()` untuk data pendaftaran bernomor. Untuk tes multi-pasien, berikan nomor dan posisi sesuai skenario serta indeks unik per sesi.
 - `database/seeders/NearNow/NearNowAppointmentFlow.php` memakai aksi check-in, panggil, selesai dan tandai Tidak Hadir untuk data contoh. Lihat [lingkungan](../../07-environments.md) untuk batas pemakaian seeder.

@@ -101,12 +101,12 @@ ID kebutuhan lama dipertahankan. Kolom "Diuji di" menautkan peta test di [tests.
 2. Kuota dikembalikan tepat satu kali saat pendaftaran menjadi `rejected` atau `cancelled`.
 3. Menurunkan `capacity` sesi tidak menghapus atau membatalkan pendaftaran yang ada.
 4. Batas kuota yang boleh diisi pada sesi divalidasi di domain 03 (bukan di sini); tautan: [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md).
-5. **Tidak Hadir akan dikembalikan ke kuota.** Pasien berstatus `no_show` saat ini tetap memakai kuota (`consumesCapacity()` hanya mengecualikan `rejected` dan `cancelled`). Aturan yang diputuskan: tempat pasien Tidak Hadir dikembalikan sehingga dapat dipakai pasien lain; bila pasien Tidak Hadir datang dan sesi sudah penuh lagi, petugas tetap boleh mengembalikannya ke antrean melebihi kuota setelah peringatan "sesi sudah penuh" yang dikonfirmasi. Dampak ke domain ini: definisi pemakaian kuota (§4.2.1), BOOK-03 (definisi "aktif" memakai fungsi yang sama), dan kartu dashboard. Aturan pemulihan milik [../05-queue/spec.md](../05-queue/spec.md). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Saat tempat dikembalikan (langsung atau setelah jeda) belum diputuskan: OQ baru "Waktu pengembalian kuota Tidak Hadir".
+5. **Tidak Hadir akan dikembalikan ke kuota.** Pasien berstatus `no_show` saat ini tetap memakai kuota (`consumesCapacity()` hanya mengecualikan `rejected` dan `cancelled`). Aturan yang diputuskan: tempat pasien Tidak Hadir dikembalikan sehingga dapat dipakai pasien lain. Dampak ke domain ini: definisi pemakaian kuota (§4.2.1), BOOK-03 (definisi "aktif" memakai fungsi yang sama), dan kartu dashboard. Aturan pemulihan ke antrean, termasuk pemulihan melebihi kuota, milik [../05-queue/spec.md §4](../05-queue/spec.md#tidak-hadir-dan-pemulihan). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Saat tempat dikembalikan (langsung atau setelah jeda) belum diputuskan: OQ baru "Waktu pengembalian kuota Tidak Hadir".
 
 ### 4.3 Satu pasien, satu sesi, dan jam yang tidak beririsan
 
 1. **Keadaan sekarang:** BOOK-03 hanya melarang pasien yang sama punya dua pendaftaran aktif di sesi yang sama. Tidak ada jalur yang membandingkan jam sesi lain milik pasien yang sama, sehingga pasien dapat aktif di dua sesi yang jamnya beririsan, termasuk di dua cabang.
-2. **Aturan yang diputuskan:** satu pasien hanya boleh punya pendaftaran aktif di satu waktu dan satu cabang. Pendaftaran yang jamnya beririsan dengan pendaftaran aktif pasien yang **sama** ditolak dengan pesan. Rumus interval sama dengan aturan bentrok sesi dokter (lihat [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md)): interval setengah terbuka `[mulai, selesai)` dalam waktu absolut UTC; bentrok bila `mulaiA < selesaiB` dan `mulaiB < selesaiA`; sesi bersebelahan (selesai 10.00 dan mulai 10.00) boleh.
+2. **Aturan yang diputuskan:** satu pasien hanya boleh punya pendaftaran aktif di satu waktu dan satu cabang. Pendaftaran yang jamnya beririsan dengan pendaftaran aktif pasien yang **sama** ditolak dengan pesan. Dua sesi dinilai beririsan dengan aturan interval yang sama dengan bentrok sesi dokter; rumus dan batasnya (termasuk sesi yang tepat bersambung) dimiliki [../03-schedule-sessions/data.md §2](../03-schedule-sessions/data.md#2-invarian).
 3. Berlaku di semua jalur: pendaftaran daring, walk-in (halaman walk-in dan panel walk-in di kalender), pindah jadwal mandiri dan oleh petugas termasuk drag di kalender, persetujuan tunggal dan massal (termasuk persetujuan pengganti), dan pulihkan antrean (jalur antrean milik [../05-queue/spec.md](../05-queue/spec.md)).
 4. Berlaku per **pasien**, bukan per akun: anggota keluarga adalah pasien lain, sehingga pemilik akun boleh mendaftarkan dirinya dan anggota keluarga di jam yang sama.
 5. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Pesan penolakan belum ditentukan teksnya. Hal yang belum diputuskan: apakah pendaftaran asal (yang akan dibatalkan atau tetap berlaku sampai pengganti disetujui) dikecualikan saat memeriksa pengganti ubah jadwal yang jamnya beririsan dengan asalnya: OQ baru "Jam beririsan pada ubah jadwal terhadap pendaftaran asal".
@@ -217,13 +217,13 @@ Sembilan status; check-in dicatat sebagai waktu pada status `waiting`, dan ubah 
 |---|---|---|---|
 | `pending_approval` | `registered` | Setujui | 04 |
 | `pending_approval` | `rejected` | Tolak | 04 |
-| `pending_approval` | `cancelled` | Tarik (pasien), batal petugas, batal otomatis (§4.5), pengganti disetujui | 04 |
+| `pending_approval` | `cancelled` | Tarik (pasien), batal petugas, batal otomatis (§4.5) | 04 |
 | `registered` | `waiting` | Check-in | 05 |
 | `registered` | `late` | Penandaan Terlambat (§4.14) | 05 |
 | `registered` | `no_show` | Tandai Tidak Hadir | 05 |
 | `registered` | `cancelled` | Batal pasien atau petugas; dipindahkan petugas; pengganti disetujui | 04 |
-| `late` | `waiting`, `no_show` | Check-in, Tidak Hadir | 05 |
-| `late` | `cancelled` | Batal petugas, dipindahkan petugas | 04 |
+| `late` | `waiting`, `no_show` | Check-in atau Pulihkan ke antrean (`waiting`); Tidak Hadir (`no_show`) | 05 |
+| `late` | `cancelled` | Batal petugas, dipindahkan petugas; pengganti disetujui | 04 |
 | `waiting` | `in_service`, `no_show` | Panggil, Tidak Hadir | 05 |
 | `waiting` | `cancelled` | Batal petugas | 04 |
 | `in_service` | `completed` | Selesai | 05 |
@@ -314,7 +314,7 @@ Keputusan yang masih berlaku dan sengaja; jangan "diperbaiki balik".
 - D-466 — batas kuota divalidasi di domain 03.
 - D-444 — tanpa izin 403, di luar lingkup 404.
 - D-452 — ringkasan antrean publik hanya membaca; penandaan Terlambat di scheduler dan halaman berlogin.
-- D-488 — toleransi terlambat belum diberi angka sampai sesi diskusi keterlambatan.
+- D-488 — lama sesi tidak boleh melebihi jam praktik jadwalnya (aturan lama sesi ≤ jam praktik, dicek di domain 03) dan toleransi terlambat belum diberi angka sampai sesi diskusi keterlambatan.
 
 **Keputusan lama yang masih berlaku:**
 
