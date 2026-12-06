@@ -5,7 +5,7 @@
 | Tujuan | Keputusan yang mendasari aturan keamanan dan privasi beserta alasan satu kalimat. |
 | Sumber kebenaran | Sama dengan [04-security-privacy.md](04-security-privacy.md) |
 | Diselaraskan pada | `52c8d6b` |
-| Baca bersama | [04-security-privacy.md](04-security-privacy.md) (induk), [07-environments.md](07-environments.md#produksi-sebelum-data-nyata) |
+| Baca bersama | [04-security-privacy.md](04-security-privacy.md) (induk), [04-security-privacy-checklist.md](04-security-privacy-checklist.md) (checklist), [07-environments.md](07-environments.md#produksi-sebelum-data-nyata) |
 
 ## Keputusan & alasan
 
@@ -14,7 +14,7 @@ Format: `D-xx — alasan satu kalimat`. Keputusan di bagian ini jangan "diperbai
 **Sandi, akun, dan sesi**
 
 - D-413 — Satu sandi awal bersama untuk akun buatan petugas dan akun demo staging diterima sebagai risiko; alasan penerimaan tidak tertulis.
-- D-35 — Akun dokter dan asisten buatan Superadmin memakai konstanta sandi awal yang sama dan kontrol yang sama dengan akun pasien sementara.
+- D-35 (butir 2) — Akun dokter dan asisten buatan Superadmin memakai konstanta sandi awal yang sama dan kontrol yang sama dengan akun pasien sementara.
 - D-395 — Sandi minimal 8 karakter dengan aturan yang sama di semua lingkungan termasuk production.
 - D-60 — Kunci pembatas login memakai nomor ternormalisasi + IP agar variasi penulisan nomor berbagi satu batas.
 - D-73 — Ganti sandi di pengaturan memakai limiter terpisah 6 per menit per akun, lintas IP dan sesi.
@@ -22,11 +22,11 @@ Format: `D-xx — alasan satu kalimat`. Keputusan di bagian ini jangan "diperbai
 - D-68 — Ubah nomor HP sendiri memakai konfirmasi sandi (`RequirePassword`) dan audit tanpa nomor.
 - D-64 — Gerbang persetujuan data memeriksa bukti akun terhadap teks aktif pada setiap request agar persetujuan lama tidak membuka akses.
 - D-83 — Kode undangan asisten sekali pakai disimpan sebagai hash dan hanya tampil sekali.
-- D-199 — Respons permintaan OTP seragam dan pembatas dinilai untuk semua nomor valid agar nomor tidak dapat dienumerasi.
+- D-199 (butir b dan c) — Respons permintaan OTP seragam dan pembatas dinilai untuk semua nomor valid agar nomor tidak dapat dienumerasi.
 - D-200 — Sisa percobaan verifikasi OTP dihitung dari cache dan sesi untuk semua nomor agar nomor terdaftar tidak dapat dibedakan.
 - D-24 — Reset sandi manual wajib mencatat cara verifikasi dan alasan, dan kodenya diserahkan langsung ke pemilik akun.
-- D-36 — Kode reset manual dan OTP tidak pernah masuk log, audit, atau notifikasi.
-- D-37 — Halaman `auth/reset-code` dibatasi 5 per menit per nomor + IP.
+- D-36 (butir 2) — Kode reset manual dan OTP tidak pernah masuk log, audit, atau notifikasi.
+- D-37 (butir 4) — `POST reset-code` (route `password.manual-code.store`) dibatasi 5 per menit per nomor + IP.
 - D-204 — Reset sandi akun sendiri ditolak 403 untuk semua pelaku agar kode tidak jatuh ke tangan pembuatnya.
 - D-238 — Percobaan kode undangan asisten dibatasi 5 per menit per akun.
 - D-428 — Pengecualian sempit "operasi pada akun sendiri" (profil dan sandi) cukup dijaga login dan akun sesi, ditambah sandi lama untuk ganti sandi, tanpa Policy.
@@ -38,7 +38,7 @@ Format: `D-xx — alasan satu kalimat`. Keputusan di bagian ini jangan "diperbai
 **Otorisasi**
 
 - D-439 — Izin langsung per akun dihapus; hak hanya dari role ditambah cabang Admin, profil dokter, atau assignment asisten, dan operasi khusus Superadmin mensyaratkan role.
-- D-244 — Operasi khusus Superadmin mensyaratkan role; Admin cabang hanya cabangnya dan objek di luar cabang 404.
+- D-244 (butir 2) — Operasi khusus Superadmin mensyaratkan role; Admin cabang hanya cabangnya dan objek di luar cabang 404.
 - D-242 — Akun Admin tanpa cabang ditolak terpusat oleh `Gate::before`, dan Admin tanpa akses klinis.
 - D-241 — Admin cabang memegang paket izin operasional yang berlaku hanya di cabangnya.
 - D-444 — Tanpa izin atau peran 403, di luar lingkup 404, mengikuti pola 14 Policy dan praktik OWASP agar keberadaan data tidak bocor.
@@ -46,8 +46,8 @@ Format: `D-xx — alasan satu kalimat`. Keputusan di bagian ini jangan "diperbai
 - D-452 — Ringkasan jadwal umum boleh tanpa login hanya sebagai angka tanpa identitas, hanya membaca, dan dibatasi; semua polling lain wajib login.
 - D-86 — Pencabutan assignment juga mencabut delegasi medis aktif pasangan dokter–asisten–cabang itu agar izin lama tidak hidup lagi.
 - D-232 — Pendaftaran baru ke praktik dokter, pasangan, atau cabang nonaktif ditolak untuk semua pelaku.
-- D-220 — Superadmin utama tidak dapat disentuh akun mana pun lewat aplikasi.
-- D-250 — Lingkup riwayat perubahan dokter dan asisten ditentukan role dan gagal-tertutup.
+- D-220 (butir 1) — Superadmin utama tidak dapat disentuh akun mana pun lewat aplikasi.
+- D-250 (butir 1 dan 3) — Lingkup riwayat perubahan dokter dan asisten ditentukan role dan gagal-tertutup.
 - D-386 — JSON kalender asisten dijaga Policy dan izin yang sama dengan halaman terkait, bukan peran.
 - D-485 — Akun dokter sekaligus asisten memakai jalur delegasi untuk menyunting rekam medis pasien dokter lain.
 - D-239 — Halaman galat hanya memuat status, judul, dan kalimat netral agar 404 lingkup tidak dapat dibedakan dari 404 rute tidak ada.

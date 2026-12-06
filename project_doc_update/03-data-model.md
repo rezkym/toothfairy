@@ -24,12 +24,14 @@ Berkas ini tidak memuat kolom tabel. Kolom, tipe, indeks, dan invarian ada di `d
 - FK bernama `{model}_id`; FK ke `users` yang menyebut peran memakai nama peran (`created_by_user_id`, `actor_user_id`, `assistant_user_id`).
 - `created_at` dan `updated_at` dibuat dengan `timestamps()` (nullable).
 - Enum PHP disimpan sebagai string (`VARCHAR`), bukan `ENUM` MySQL, sehingga nilai baru tidak memerlukan `ALTER TABLE`. Nilai dan label enum dimiliki spec domain pemilik.
+- Status aktif atau nonaktif yang hanya punya dua kondisi memakai kolom boolean `is_active`, bukan kolom `status` string.
+- Kolom `string` pada migrasi aplikasi ditulis dengan panjang eksplisit agar indeks efisien. Migrasi bawaan framework dan paket (mis. `notifications`, `activity_log`, `media`) memakai panjang bawaan.
 - Tidak ada `SoftDeletes` pada model mana pun.
 
 ### Waktu
 
 - Semua waktu disimpan dalam UTC. Zona aplikasi `UTC` ditetapkan langsung di `config/app.php`; zona cabang dan zona klinik dipakai untuk tampilan, jam sesi, dan penomoran. Tiga sumber zona dan kegunaannya: [02-architecture §Zona waktu](02-architecture.md#zona-waktu).
-- Kolom waktu bertipe `DATETIME` tanpa zona yang berisi UTC. Konversi dari dan ke zona cabang dipusatkan di `App\Support\ClinicClock`; kode lain tidak menghitung zona sendiri.
+- Kolom waktu bertipe `DATETIME` atau `TIMESTAMP` (`timestamps()` dan `timestamp()` menghasilkan `TIMESTAMP`), keduanya tanpa zona dan berisi UTC. Konversi dari dan ke zona cabang dipusatkan di `App\Support\ClinicClock`; kode lain tidak menghitung zona sendiri.
 
 ### Aturan FK
 
@@ -47,12 +49,18 @@ Berkas ini tidak memuat kolom tabel. Kolom, tipe, indeks, dan invarian ada di `d
 - Hapus permanen hanya berlaku untuk data bukan medis:
   - catatan aktivitas yang melewati masa simpan per kelompok (perintah `activitylog:clean`; log `medical-records` dan `medical-files` dikecualikan dari pembersihan oleh `CleanAuditLogs::RETAINED_LOG_NAMES`);
   - baris `sessions` yang kedaluwarsa dan sesi lain milik pengguna yang mengganti sandi (`InvalidateOtherSessions`).
-- Keadaan sekarang untuk masa simpan catatan aktivitas: kode memakai satu batas 365 hari (`config/activitylog.php`). Aturan masa simpan per kelompok ada di [10-reports-audit/spec](domains/10-reports-audit/spec.md). Aplikasi belum mengikuti aturan per kelompok itu; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq).
-- Perintah destruktif database (mis. `migrate:fresh`) dilarang di production (`DB::prohibitDestructiveCommands`); lihat [02-architecture §Perilaku bawaan aplikasi](02-architecture.md#perilaku-bawaan-aplikasi).
+- Keadaan sekarang untuk masa simpan catatan aktivitas: kode memakai satu batas 365 hari (`config/activitylog.php`). Aturan masa simpan per kelompok ada di [keamanan §Kelompok dan masa simpan](04-security-privacy.md#kelompok-dan-masa-simpan). Aplikasi belum mengikuti aturan per kelompok itu; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq).
+- Perintah destruktif database (mis. `migrate:fresh`) dilarang di production (`DB::prohibitDestructiveCommands`); staging masih mengizinkannya untuk mengisi ulang database demo (seeder demo berjalan di local, testing, dan staging, tidak di production). Lihat [02-architecture §Perilaku bawaan aplikasi](02-architecture.md#perilaku-bawaan-aplikasi).
+
+### Migrasi
+
+- Migrasi dan `data.md` domain pemilik adalah kontrak skema: tabel atau kolom baru wajib memperbarui `data.md` domain pemilik dan [indeks tabel](#indeks-tabel).
+- Satu migrasi aplikasi membuat satu tabel. FK sirkular ditambahkan oleh migrasi tersendiri ([bagian 4](#fk-sirkular)). Migrasi bawaan framework dan paket dikecualikan karena membuat beberapa tabel sekaligus: `0001_01_01_000000_create_users_table.php` (`users` dan `sessions`), `0001_01_01_000001_create_cache_table.php` (`cache`, `cache_locks`), `0001_01_01_000002_create_jobs_table.php` (`jobs`, `job_batches`, `failed_jobs`), dan `2026_11_07_111409_create_permission_tables.php` (lima tabel role dan izin).
+- Migrasi yang sudah dijalankan di lingkungan bersama tidak diedit; perubahan skema memakai migrasi baru. Aturan gaya migrasi lain: [05-code-style](05-code-style.md).
 
 ### Tabel bawaan framework
 
-Lima tabel dibuat oleh migrasi bawaan framework dan tidak dimiliki domain mana pun. Kolomnya standar Laravel.
+Lima tabel bawaan framework tidak dimiliki domain mana pun. Kolomnya standar Laravel. Tabel `users` dan `sessions` juga dibuat oleh migrasi bawaan (`0001_01_01_000000_create_users_table.php`) tetapi dimiliki domain 01.
 
 | Tabel | Dipakai untuk | Migrasi |
 |---|---|---|
@@ -81,14 +89,18 @@ Satu baris per tabel (48 tabel, termasuk lima tabel paket role dan izin). Satu t
 | `doctor_assistant_invites` | 02 Akses dan organisasi | [02-access-organization/data](domains/02-access-organization/data.md) | Undangan asisten per dokter dan cabang. |
 | `doctor_assistant_assignments` | 02 Akses dan organisasi | [02-access-organization/data](domains/02-access-organization/data.md) | Penugasan asisten; merujuk undangan asalnya. Dipakai gerbang onboarding asisten ([02-architecture §Gerbang middleware](02-architecture.md#gerbang-middleware)). |
 | `admin_branches` | 02 Akses dan organisasi | [02-access-organization/data](domains/02-access-organization/data.md) | Pivot Admin dan cabang yang dikelola. |
-| `roles`, `permissions`, `model_has_roles`, `model_has_permissions`, `role_has_permissions` | 02 Akses dan organisasi | [02-access-organization/data](domains/02-access-organization/data.md) | Lima tabel paket `spatie/laravel-permission`; satu entri untuk lima tabel. Pivot memakai `cascadeOnDelete`. |
+| `roles` | 02 Akses dan organisasi | [02-access-organization/data](domains/02-access-organization/data.md) | Tabel paket `spatie/laravel-permission`. |
+| `permissions` | 02 Akses dan organisasi | [02-access-organization/data](domains/02-access-organization/data.md) | Tabel paket `spatie/laravel-permission`. |
+| `model_has_roles` | 02 Akses dan organisasi | [02-access-organization/data](domains/02-access-organization/data.md) | Pivot paket `spatie/laravel-permission`; memakai `cascadeOnDelete`. |
+| `model_has_permissions` | 02 Akses dan organisasi | [02-access-organization/data](domains/02-access-organization/data.md) | Pivot paket `spatie/laravel-permission`; memakai `cascadeOnDelete`. |
+| `role_has_permissions` | 02 Akses dan organisasi | [02-access-organization/data](domains/02-access-organization/data.md) | Pivot paket `spatie/laravel-permission`; memakai `cascadeOnDelete`. |
 | `practice_schedules` | 03 Jadwal dan sesi | [03-schedule-sessions/data](domains/03-schedule-sessions/data.md) | Merujuk `doctors` dan `branches`. Sumber penerbitan sesi. |
 | `schedule_exceptions` | 03 Jadwal dan sesi | [03-schedule-sessions/data](domains/03-schedule-sessions/data.md) | Pengecualian jadwal per dokter dan cabang. |
 | `appointment_sessions` | 03 Jadwal dan sesi | [03-schedule-sessions/data](domains/03-schedule-sessions/data.md) | Sesi praktik dan kuota. Dirujuk `appointments`; menyimpan `current_appointment_id` (FK sirkular, [bagian 4](#fk-sirkular)). Kunci pada baris ini mengatur antrean ([bagian 5](#transaksi--locking)). |
 | `appointments` | 04 Pendaftaran | [04-booking/data](domains/04-booking/data.md) | Merujuk `patients`, `appointment_sessions`, dan `users`; pendaftaran pengganti merujuk pendaftaran asal. Nomor referensi dari `number_sequences`. Status antrean dikelola domain 05 ([05-queue/data](domains/05-queue/data.md)). |
 | `appointment_events` | 04 Pendaftaran | [04-booking/data](domains/04-booking/data.md) | Riwayat perubahan pendaftaran dan antrean (aktor kosong untuk perubahan oleh sistem). Aturan event antrean: [05-queue/data](domains/05-queue/data.md). |
 | `visits` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md) | Satu kunjungan per pendaftaran (`appointment_id` unik). Merujuk `patients`, `doctors`, `branches`. |
-| `medical_records` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md) | Satu rekam per kunjungan. Nomor rekam dari `number_sequences`. |
+| `medical_records` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md) | Satu rekam per kunjungan. |
 | `medical_record_visibilities` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md) | Pengaturan tampil ke pasien per bagian rekam. |
 | `medical_edit_delegations` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md) | Izin tetap asisten mengedit rekam dokter di cabang tertentu. |
 | `medical_edit_delegation_requests` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md) | Permintaan delegasi; merujuk delegasi hasil persetujuan. |
@@ -106,14 +118,18 @@ Satu baris per tabel (48 tabel, termasuk lima tabel paket role dan izin). Satu t
 | `consent_texts` | 11 Admin dan pengaturan | [11-admin-settings/data](domains/11-admin-settings/data.md) | Versi teks persetujuan. Dirujuk `consents` (01). |
 | `system_settings` | 11 Admin dan pengaturan | [11-admin-settings/data](domains/11-admin-settings/data.md) | Pasangan kunci dan nilai pengaturan; `updated_by_user_id` ke `users`. |
 | `whatsapp_delivery_attempts` | 12 Service WhatsApp | [12-whatsapp-service/data](domains/12-whatsapp-service/data.md) | Satu baris per percobaan kirim OTP; merujuk `otp_challenges`. |
-| `number_sequences` | Lintas domain | Bagian 5 berkas ini | Satu-satunya tabel yang didefinisikan di berkas ini ([bagian 5](#transaksi--locking)). Dipakai penomoran rekam medis (01 dan 06) dan nomor referensi pendaftaran (04). |
-| `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs` | Bawaan framework | Bagian 1 berkas ini | Tidak dimiliki domain. |
+| `number_sequences` | Lintas domain | Bagian 5 berkas ini | Satu-satunya tabel yang didefinisikan di berkas ini ([bagian 5](#transaksi--locking)). Dipakai nomor rekam medis pasien (`patients.medical_record_number`, tabel milik 01; format dan aturan di 06) dan nomor referensi pendaftaran (04). |
+| `cache` | Bawaan framework | Bagian 1 berkas ini | Tidak dimiliki domain. |
+| `cache_locks` | Bawaan framework | Bagian 1 berkas ini | Tidak dimiliki domain. |
+| `jobs` | Bawaan framework | Bagian 1 berkas ini | Tidak dimiliki domain. |
+| `job_batches` | Bawaan framework | Bagian 1 berkas ini | Tidak dimiliki domain. |
+| `failed_jobs` | Bawaan framework | Bagian 1 berkas ini | Tidak dimiliki domain. |
 
 Service WhatsApp memiliki database sendiri (terpisah dari database aplikasi) dengan skema yang dimiliki [12-whatsapp-service/data](domains/12-whatsapp-service/data.md); tabelnya tidak termasuk dalam indeks ini. Database itu adalah aturan yang diputuskan dan belum ada di aplikasi (pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq)).
 
 ## 3. ERD ringkas lintas domain
 
-Hanya entitas dan relasi; kolom ada di `data.md` tiap domain. Tabel pivot, tabel paket, dan tabel bawaan framework tidak digambar kecuali bila perlu untuk relasi. Garis putus-putus menandai FK yang diisi sesudah baris lain ada ([FK sirkular](#fk-sirkular)).
+Hanya entitas dan relasi; kolom ada di `data.md` tiap domain. Tabel pivot, tabel paket, dan tabel bawaan framework tidak digambar kecuali bila perlu untuk relasi. Garis putus-putus menandai FK yang diisi sesudah baris lain ada ([FK sirkular](#fk-sirkular)). Diagram harus sama dengan `data.md` domain; bila berbeda, `data.md` domain yang benar dan diagram diperbaiki.
 
 ```mermaid
 erDiagram
@@ -201,6 +217,7 @@ Satu-satunya FK sirkular adalah `appointment_sessions.current_appointment_id` ya
 - Setiap Action yang menulis lebih dari satu baris, atau yang membaca lalu menulis berdasarkan hasil bacaan, berjalan dalam `DB::transaction`. Efek ke luar database (notifikasi) dijalankan setelah commit (`DB::afterCommit`). Aturan Action: [02-architecture §Lapisan](02-architecture.md#lapisan).
 - Kunci baris memakai `lockForUpdate()` dan model dibaca ulang setelah kunci didapat, bukan memakai salinan yang dibaca sebelum transaksi.
 - Baris `appointment_sessions` adalah kunci untuk semua perubahan pendaftaran dan antrean pada sesi itu. Semua Action antrean (panggil, check-in, mulai, selesai, tandai tidak hadir, urutkan ulang, pulihkan) dan Action pendaftaran yang menyentuh kuota atau nomor antrean mengunci baris sesi yang sama lebih dulu. Nomor antrean baru dihitung sebagai nomor tertinggi pada sesi ditambah satu, di dalam kunci itu.
+- Setiap perubahan yang memengaruhi kuota atau antrean menaikkan `appointment_sessions.queue_version` dalam transaksi yang sama. Perubahan yang menyentuh dua sesi (mis. pindah jadwal) mengunci kedua baris sesi dalam satu SELECT berurutan id menaik. Rincian: [04-booking/data](domains/04-booking/data.md#3-transaksi--locking).
 - Pelanggaran kuota di dalam kunci dilempar sebagai `AppointmentCapacityExceeded` atau `ValidationException`; lihat [04-booking/backend](domains/04-booking/backend.md).
 - Pembersihan dan penandaan massal oleh scheduler memakai pola yang sama per baris sesi atau pendaftaran, sehingga aman bila dua proses berjalan bersamaan.
 - Aturan kunci dan isolasi per domain (urutan kunci, pasangan Action yang saling mengecualikan) ada di bagian "Transaksi & locking" `data.md` domain: [01](domains/01-auth-account/data.md), [03](domains/03-schedule-sessions/data.md), [05](domains/05-queue/data.md).
@@ -221,7 +238,7 @@ Kunci deret yang dipakai:
 
 | Pola kunci | Periode | Format nomor | Pemakai |
 |---|---|---|---|
-| `medical_record:{tahun}` | Tahun menurut zona klinik | `RM-YYYY-NNNNN` | Pembuatan pasien (`CreatePatient`). Pemilik format dan aturan nomor rekam medis: [01-auth-account/spec](domains/01-auth-account/spec.md). |
+| `medical_record:{tahun}` | Tahun menurut zona klinik | `RM-YYYY-NNNNN` | Pembuatan pasien (`CreatePatient`), disimpan di `patients.medical_record_number`. Pemilik format dan aturan nomor rekam medis: [06-clinical-records/spec](domains/06-clinical-records/spec.md#413-nomor-rekam-medis-no-rm). |
 | `appointment_reference:{YYYYMMDD}` | Tanggal menurut zona cabang sesi | `BK-YYYYMMDD-NNNN` | Pembuatan nomor referensi pendaftaran (`GenerateAppointmentReference`). Pemilik format: [04-booking/spec](domains/04-booking/spec.md). |
 
 Pola kerja `App\Actions\Numbering\ReserveNextNumber::handle(string $key): int`:
@@ -241,11 +258,13 @@ Aturan:
 Format: `D-xx — alasan`. "Alasan tidak tertulis" berarti sumber keputusan tidak menyebut alasan.
 
 - DL-04 — Enum PHP disimpan sebagai string, bukan `ENUM` MySQL, agar nilai baru tidak memerlukan `ALTER TABLE`.
+- DL-15 — Nomor rekam medis dan nomor referensi pendaftaran memakai satu mekanisme `number_sequences` dan `ReserveNextNumber`, agar tidak ada duplikasi.
 - D-55 — `ReserveNextNumber` punya satu method publik `handle(string $key): int`, memakai transaksi pemanggil dan menolak dipanggil tanpa transaksi dengan `LogicException`; alasan tidak tertulis.
 - D-57 — Pemesanan nomor memakai satu upsert yang langsung mengambil kunci eksklusif, karena kombinasi `insertOrIgnore` dan `lockForUpdate` menimbulkan deadlock pada uji konkurensi.
 - PRD §9.3 — Waktu disimpan dalam UTC dan data medis tidak pernah dihapus permanen; alasan tidak tertulis.
 - D-473 — Hapus permanen hanya untuk data bukan medis (catatan aktivitas sesuai masa simpan per kelompok dan sesi login kedaluwarsa); alasan tidak tertulis.
-- D-451 — Masa simpan catatan aktivitas ditetapkan per kelompok; aturan per kelompok ada di [10-reports-audit/spec](domains/10-reports-audit/spec.md).
+- D-451 — Masa simpan catatan aktivitas ditetapkan per kelompok; aturan per kelompok ada di [keamanan §Kelompok dan masa simpan](04-security-privacy.md#kelompok-dan-masa-simpan).
+- D-394 — Staging masih mengizinkan pengisian ulang database demo; alasan tidak tertulis. Perilaku staging lain: [07-environments](07-environments.md).
 - D-443 — Aturan hapus FK ditulis per blok tabel di `data.md` domain; berkas ini hanya menyimpan aturan umum dan tautan.
 - D-469 — Tiga sumber zona waktu ditulis, UTC ditetapkan langsung di `config/app.php`, dan indeks tabel ke domain pemilik ditambahkan; keputusan user agar tidak salah tafsir saat menambah cabang atau tabel.
 - D-483 — Service WhatsApp memiliki database sendiri; skemanya tidak digabung ke database aplikasi.

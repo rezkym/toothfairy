@@ -42,8 +42,8 @@ flowchart TB
 ```
 
 - Pengguna memakai browser. Tidak ada aplikasi seluler dan tidak ada SPA terpisah: semua halaman dirender lewat Inertia dari aplikasi Laravel yang sama, dan tidak ada route `api/*`.
-- Perantara di depan server (mis. Cloudflare) boleh ada. Aturan alamat asli pengunjung di belakang perantara ada di [keamanan §Auth](04-security-privacy.md#auth); rincian server pengembangan tidak dicatat. Konfigurasi `nginx` di repo (`docker/staging/nginx.conf`) belum memuat pengaturan alamat asli.
-- `whatsapp-service/` adalah proses Node terpisah. Aplikasi memanggilnya lewat HTTP dengan tanda tangan HMAC. Service tidak menyimpan data pasien atau rekam medis. Kontrak endpoint: [12-whatsapp-service/backend](domains/12-whatsapp-service/backend.md).
+- Perantara di depan server (mis. Cloudflare) boleh ada. Aturan alamat asli pengunjung di belakang perantara ada di [keamanan §Alamat asli pengunjung](04-security-privacy.md#alamat-asli-pengunjung); rincian server pengembangan tidak dicatat. Konfigurasi `nginx` di repo (`docker/staging/nginx.conf`) belum memuat pengaturan alamat asli.
+- `whatsapp-service/` adalah proses Node terpisah. Aplikasi memanggilnya lewat HTTP dengan tanda tangan HMAC. Service tidak menyimpan rekam medis. Menurut aturan yang diputuskan, isi pesan hanya disimpan selama antre lalu dikosongkan saat terkirim atau gagal final ([12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md)). Kontrak endpoint: [12-whatsapp-service/backend](domains/12-whatsapp-service/backend.md).
 - Tidak ada WebSocket (tanpa Reverb/Pusher). Pembaruan data langsung memakai polling HTTP ([Polling](#polling)).
 
 #### Tabel pilihan
@@ -160,7 +160,7 @@ Pembagian tugas per kelas dan nama kelas per domain ada di bagian `backend.md` t
 | Berkas | Cakupan | Awalan dan nama |
 |---|---|---|
 | `routes/web.php` | Rute publik (`/`, `/jadwal`), tamu (lupa sandi), rute login (persetujuan, ganti sandi sementara, beranda, booking dan portal pasien, notifikasi, unduh berkas). Memuat (`require`) empat berkas di bawah. | tanpa awalan |
-| `routes/settings.php` | Pengaturan akun sendiri (`settings/profile`, `settings/phone`, `settings/security`, `settings/password`). | `profile.*`, `phone.*`, `security.*` |
+| `routes/settings.php` | Pengaturan akun sendiri (`settings/profile`, `settings/phone`, `settings/security`, `settings/password`). | `profile.*`, `phone.*`, `security.*`, `user-password.update` |
 | `routes/staff.php` | Rute petugas. Grup `auth`. | `/staff`, `staff.*` |
 | `routes/admin.php` | Rute admin. Grup `auth`. | `/admin`, `admin.*` |
 | `routes/polling.php` | Empat GET JSON. Middleware grup `KeepFlashDataOnPolling` dan `throttle:polling`. | `/polling`, `polling.*` |
@@ -216,7 +216,7 @@ Pola backend: Controller → FormRequest → Policy → Action. Tidak ada lapisa
 | Model | Relasi, cast, scope query, helper kecil yang murni | Logika lintas banyak model, HTTP |
 | Resource | Whitelist kolom untuk semua data yang dikirim ke frontend; model Eloquent tidak pernah dikirim langsung ke `Inertia::render` | Menambah kolom di luar whitelist |
 | Job / Command | Pekerjaan asinkron atau terjadwal; memanggil Action | Menggandakan logika Action |
-| whatsapp-service | Mengirim pesan WhatsApp dan mengelola koneksi/QR | Menyimpan data pasien atau rekam medis |
+| whatsapp-service | Mengirim pesan WhatsApp dan mengelola koneksi/QR | Menyimpan rekam medis, atau menyimpan isi pesan setelah terkirim atau gagal final |
 
 Aturan Action (gaya kode lengkap: [05-code-style](05-code-style.md)): tidak memanggil `request()`/`auth()`, memakai transaksi dan baca ulang model setelah kunci, efek ke luar (notifikasi) lewat `DB::afterCommit`, event antrean lewat `RecordAppointmentEvent`. Transaksi dan kunci: [03-data-model §Transaksi & locking](03-data-model.md#transaksi--locking).
 
@@ -267,7 +267,7 @@ Aturan:
 7. **Halaman pertama menurut peran** dipilih di `/` (`HomeController`: tamu ke login, pengguna login ke `dashboard` yang mengalihkan menurut peran). Isi per peran: [01-product](01-product.md) dan [04-booking/spec](domains/04-booking/spec.md).
 8. **Judul tab** dibentuk di `app.tsx` dari judul halaman dan prop bersama `name`.
 
-Rujukan untuk alamat asli pengunjung (limiter berbasis IP): [keamanan §Auth](04-security-privacy.md#auth) dan [§Ancaman](04-security-privacy.md#ancaman).
+Rujukan untuk alamat asli pengunjung (limiter berbasis IP): [keamanan §Alamat asli pengunjung](04-security-privacy.md#alamat-asli-pengunjung) dan [§Ancaman](04-security-privacy.md#ancaman).
 
 ### Polling
 
@@ -321,12 +321,12 @@ Jadwal didefinisikan di `routes/console.php`. Tugas tanpa `->timezone()` mengiku
 | `GenerateSessionsCommand` | harian 01.00 (UTC = 08.00 WIB) | Menerbitkan sesi dari jadwal praktik sampai batas 12 bulan; hanya menambah sesi, aman diulang | [03-schedule-sessions/backend](domains/03-schedule-sessions/backend.md) |
 | `CancelUndecidedAppointmentsCommand` | tiap menit | Membatalkan pendaftaran `pending_approval` pada sesi yang sudah selesai | [04-booking/backend](domains/04-booking/backend.md) |
 | `MarkLateAppointmentsCommand` | tiap menit | Mengubah `registered` menjadi `late` setelah batas terlambat; dokter tanpa toleransi (`late_after_minutes` kosong) tidak dievaluasi | [05-queue/backend](domains/05-queue/backend.md) |
-| `activitylog:clean --force` | harian 03.00 zona klinik (`Asia/Jakarta`) | Menghapus catatan aktivitas lama sesuai masa simpan; log medis tidak pernah dihapus | [10-reports-audit/spec](domains/10-reports-audit/spec.md) |
+| `activitylog:clean --force` | harian 03.00 zona klinik (`Asia/Jakarta`) | Menghapus catatan aktivitas lama sesuai masa simpan; log medis tidak pernah dihapus | [keamanan §Kelompok dan masa simpan](04-security-privacy.md#kelompok-dan-masa-simpan) |
 
 - Ada tiga hal yang berlaku bersama: command idempoten, command memanggil Action (tidak menggandakan logika), dan perubahan status oleh sistem dicatat sebagai event dengan aktor kosong.
 - Penandaan Terlambat tiap menit berjalan terpisah dari halaman berlogin (antrean petugas dan status pasien) yang juga mengevaluasinya. Angka toleransi tidak ditetapkan di dokumen ini. Menunggu hasil sesi diskusi keterlambatan; lihat [09-open-items](09-open-items.md#oq).
 - Lokal: `php artisan dev` menjalankan scheduler lewat `DevCommands::artisan('schedule:work', 'scheduler')` di `AppServiceProvider::boot()`. Staging: service `scheduler` di `docker-compose.staging.yml` menjalankan `php artisan schedule:work`. Cara menjalankan: [07-environments](07-environments.md).
-- Masa simpan catatan aktivitas per kelompok dan jadwal pembersihan: [10-reports-audit/spec](domains/10-reports-audit/spec.md). Keadaan sekarang kode memakai satu batas 365 hari (`config/activitylog.php`) dan mengecualikan dua kelompok medis (`CleanAuditLogs::RETAINED_LOG_NAMES`); aturan per kelompok yang diputuskan belum diikuti aplikasi dan menjadi pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq). Jadwal 03.00 tidak berubah.
+- Masa simpan catatan aktivitas per kelompok dan jadwal pembersihan: [keamanan §Kelompok dan masa simpan](04-security-privacy.md#kelompok-dan-masa-simpan). Keadaan sekarang kode memakai satu batas 365 hari (`config/activitylog.php`) dan mengecualikan dua kelompok medis (`CleanAuditLogs::RETAINED_LOG_NAMES`); aturan per kelompok yang diputuskan belum diikuti aplikasi dan menjadi pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq). Jadwal 03.00 tidak berubah.
 
 ### Queue
 
@@ -386,7 +386,7 @@ Tiga pemeriksaan ditambahkan ke grup `web` di `bootstrap/app.php`, sehingga dija
 | 2 | `EnsureConsentIsCurrent` | Pengguna login yang belum menyetujui teks persetujuan aktif dialihkan ke `consent.edit`. Dikecualikan: `consent.*`, `temporary-password.*`, `logout`. |
 | 3 | `EnsureAssignmentOnboardingIsComplete` | Hanya untuk pengguna dengan role asisten (tanpa role dokter atau Superadmin): bila penugasan masih menunggu konfigurasi atau tidak ada penugasan aktif, GET/HEAD dialihkan ke halaman onboarding dan metode lain dijawab 403. Dikecualikan: route onboarding, terima undangan, `temporary-password.*`, `consent.*`, `logout`. |
 
-- Ketiganya melewatkan tamu (`$request->user()` kosong) dan tidak mengubah route yang tidak memakai `auth`.
+- Ketiganya melewatkan tamu (`$request->user()` kosong). Untuk pengguna login, gerbang juga berlaku di route publik dan polling yang tidak memakai `auth`; bila route memakai `auth`, `auth` berjalan lebih dulu.
 - Urutan prioritas: `appendToPriorityList` memasang `EnsurePasswordIsChanged` setelah `AuthenticatesRequests` (middleware `auth`), `EnsureConsentIsCurrent` setelah `EnsurePasswordIsChanged`, dan `EnsureAssignmentOnboardingIsComplete` setelah `EnsureConsentIsCurrent`. Jadi bila sebuah route memakai `auth`, `auth` berjalan lebih dulu, lalu ketiga gerbang itu dengan urutan 1, 2, 3.
 - Pengecualian ditulis dengan nama route eksplisit, tanpa wildcard. Route baru yang harus tetap terbuka bagi pengguna yang diwajibkan ganti sandi atau setuju harus ditambahkan ke daftar pengecualian yang sesuai.
 - Gerbang ketiga memanggil `Inertia::flash` ulang bila ada flash yang akan hilang, karena berjalan sebelum middleware Inertia.
@@ -441,7 +441,7 @@ Format: `D-xx — alasan`. "Alasan tidak tertulis" berarti sumber keputusan tida
 - D-157 (butir 3) — `fetch` memakai `redirect: 'manual'` agar pengalihan gerbang tidak diikuti dan HTML tidak diunduh tiap interval; header dan opsi lain alasan tidak tertulis.
 - D-157 (butir 4) — Dihitung gagal: jaringan, non-2xx, bukan JSON, 429 (tick ditunda sampai `Retry-After`); alasan tidak tertulis.
 - D-157 (butir 5) — `setInterval` dengan penjaga request berjalan dan `visibilitychange` (berhenti saat tab tersembunyi, fetch sekali saat terlihat); alasan tidak tertulis.
-- D-157 (butir 6) — Teks tampilan dari dokumen desain menang atas ringkasan microtask (contoh "Diperbarui 14.32.05"); alasan tidak tertulis.
+- D-157 (butir 6) — Teks tampilan keadaan polling mengikuti dokumen desain ([design/05-ux-writing](design/05-ux-writing.md)); alasan tidak tertulis.
 - D-157 (butir 7) — `FreshnessIndicator` menurunkan keadaan dari `lastUpdatedAt` dan `isStale` tanpa `isLoading`; alasan tidak tertulis.
 - D-159 (butir 1) — Prop `notifications` memakai `Inertia::optional(callable)` (inertia-laravel 3.7.0, `OptionalProp implements IgnoreFirstLoad`), bukan closure biasa atau defer, agar tidak dievaluasi pada pemuatan biasa.
 - D-160 (butir 4) — Angka lonceng dari polling 10 detik ditambah flash `unread_count` lewat callback per-visit `onFlash` (tanpa `router.on` global); alasan tidak tertulis.
@@ -455,7 +455,7 @@ Format: `D-xx — alasan`. "Alasan tidak tertulis" berarti sumber keputusan tida
 - DL-56 — Scheduler didaftarkan lewat `DevCommands::artisan('schedule:work', 'scheduler')` di `AppServiceProvider::boot()`, karena proses `artisan dev` tidak selesai sehingga penambahan perintah sesudahnya tidak cocok.
 - DL-56 — Antrean `otp` dibaca lebih awal dari `default` pada proses queue lokal dan staging, agar OTP tidak menunggu pekerjaan lain; nama proses `queue` menimpa proses bawaan framework.
 - D-478 — Coba ulang OTP berpindah ke service (langsung, +5, +15 detik); jeda kirim ulang bertahap 30, 60, 120 detik; alasan: hasil kirim nyata harus tampil ke pasien dengan respons seragam.
-- D-483 — Service WhatsApp memiliki antrean dan database sendiri, idempotensi `request_id` di database, jeda per nomor, OTP didahulukan, callback HMAC ke Laravel; keputusan user ("pilih nomor 2 dan bisa buat database baru"). Retry OTP tidak lagi menjadi aturan di Job Laravel.
+- D-483 — Service WhatsApp memiliki antrean dan database sendiri, idempotensi `request_id` di database, jeda per nomor, OTP didahulukan, callback HMAC ke Laravel; keputusan user ("pilih nomor 2 dan bisa buat database baru"). Retry OTP bukan aturan Job Laravel.
 - D-481 — Satu program Node banyak sesi: nomor utama aplikasi (OTP) dan nomor per cabang (pemberitahuan); permintaan user agar tiap cabang dapat mengatur nomornya sendiri.
 - D-453 — Pemberitahuan WhatsApp untuk perubahan pendaftaran (disetujui, ditolak, dipindah, dibatalkan, Tidak Hadir); permintaan user agar semua perubahan status pendaftaran sampai ke WhatsApp pasien. Rincian di [09-notifications/spec](domains/09-notifications/spec.md).
 - D-488 — Toleransi terlambat tidak diberi angka tetap; user meminta sesi diskusi terpisah karena kondisi lapangan sangat bervariasi.
@@ -472,6 +472,5 @@ Format: `D-xx — alasan`. "Alasan tidak tertulis" berarti sumber keputusan tida
 - OQ-15 — Kontrak API final (versi paket sudah terkunci di manifest): [09-open-items](09-open-items.md#oq).
 - Menunggu hasil sesi diskusi keterlambatan (toleransi Terlambat dan efek domino): [09-open-items](09-open-items.md#oq). OQ baru: Keterlambatan dan efek domino.
 - OQ baru: Risiko sesi driver database pada permintaan paralel (baca-ubah-tulis sesi antar permintaan bersamaan; pemeriksaan di pekerjaan terpisah): [09-open-items](09-open-items.md#oq).
-- OQ baru: Bukti alamat asli pengunjung di server uji (aturannya sudah ditetapkan; bukti akhir susunan server menyusul): [09-open-items](09-open-items.md#oq).
 - Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#oq)): ringkasan publik hanya membaca; `LOG_LEVEL` contoh `.env`; service WhatsApp banyak sesi, database dan antrean sendiri, coba ulang OTP di service, pemberitahuan WhatsApp; masa simpan catatan aktivitas per kelompok; pencopotan paket tak terpakai.
 - `[VERIFIKASI saat tiket]`: nama paket npm penyambung MySQL service, nama database dan variabel env service, dan kebutuhan memori banyak sesi WhatsApp.
