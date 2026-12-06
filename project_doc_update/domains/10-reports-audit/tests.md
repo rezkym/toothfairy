@@ -7,11 +7,11 @@
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [spec.md](spec.md) · [backend.md](backend.md) · [data.md](data.md) · [ui.md](ui.md) · [06-testing.md](../../06-testing.md) §Konvensi, §Pola Browser · [09-open-items.md](../../09-open-items.md) |
 
-Tanda: **Disetujui, belum di kode** = keputusan user sudah ada, kode dan test belum ditulis. Harapannya ada di §4 dan diambil dari keputusan, bukan dari perilaku kode. **Menunggu hasil sesi keterlambatan** = test yang ada menguji keadaan kode sekarang; harapannya dapat berubah.
+Tanda: **Disetujui, belum di kode** = keputusan user sudah ada, kode dan test belum ditulis. Harapannya ada di §3 (bagian "Harapan test untuk pekerjaan kode yang disetujui, belum di kode") dan diambil dari keputusan, bukan dari perilaku kode. **Menunggu hasil sesi keterlambatan** = test yang ada menguji keadaan kode sekarang; harapannya dapat berubah.
 
 Aturan umum penulisan dan cara menjalankan test (TDD, test merah dulu, test ringan di Mac dan suite penuh di CI): [06-testing.md](../../06-testing.md). Dokumen ini tidak mengulangnya.
 
-## 1. Pemetaan kebutuhan ke test
+## 1. TC PRD → berkas test
 
 ### 1.1 Laporan operasional
 
@@ -39,21 +39,13 @@ Aturan umum penulisan dan cara menjalankan test (TDD, test merah dulu, test ring
 |---|---|---|
 | OPS-05, TC-36 | Tamu ke login; pasien dan Admin tanpa cabang 403; Superadmin boleh; izin Superadmin dicabut 403 tanpa bypass role; dokter dan asisten boleh dengan lingkup praktik | `tests/Feature/Admin/AuditLogTest.php:38`, `:52`; `AuditLogPracticeScopeTest.php:169` |
 | OPS-05 | Halaman baca-saja: satu route GET, ubah dan hapus 405, tidak ada detail berparameter, membuka halaman tidak menulis log | `AuditLogTest.php:63` |
-| OPS-05 | Kontrak props: urut terbaru (`created_at`, lalu `id`), bentuk baris, `filters`, `pagination`, opsi jenis log; `logs` berbentuk `{data, meta, links}` | `AuditLogTest.php:83`, `:114`, `:222` |
+| OPS-05 | Kontrak props: urut terbaru (`created_at`, lalu `id`), bentuk baris, `filters`, `logs.meta`, opsi jenis log; `logs` berbentuk `{data, meta, links}` | `AuditLogTest.php:83`, `:114`, `:222` |
 | OPS-05 | Filter jenis log, pengguna (potongan nama, tanpa huruf besar-kecil, `%` dan `_` literal, anonim tidak ikut), rentang tanggal zona klinik, kombinasi AND; parameter tak valid 422 per key; rentang sangat panjang diterima | `AuditLogTest.php:119`, `:128`, `:145`, `:159`, `:170`, `:187` |
 | OPS-05 | Paginasi 10 per halaman dengan filter terbawa; `per_page` pilihan dipakai, di luar pilihan jatuh ke 10 | `AuditLogTest.php:191`, `:206`; `AuditLogSortTest.php:114` |
 | OPS-05 | Urut Waktu dan Pengguna menaik dan menurun; waktu kembar berakhir pada urutan bawaan; kolom di luar whitelist dan arah tak valid 422; urutan tidak membuka baris lintas cabang | `tests/Feature/Admin/AuditLogSortTest.php:39`, `:50`, `:64`, `:80`, `:87` |
-| OPS-05 (Admin cabang) | Admin hanya melihat catatan operasional cabangnya; tidak pernah `medical-*`; login, ganti password, dan OTP pengguna tidak tampil; aksi `auth` petugas hanya dua; catatan multi-cabang tampil di tiap cabang terkait dengan detail terbatas ke cabang pemirsa; opsi filter jenis log hanya jenis cabang; jenis di luar cabang 422 | `tests/Feature/Admin/AuditLogBranchScopeTest.php:64`, `:93`, `:102`, `:119`, `:131`, `:150`, `:167`, `:177` |
-| OPS-05 (dokter dan asisten) | Dokter melihat praktik sendiri di semua cabang praktiknya, bukan dokter lain; `medical-*` hanya kunjungan yang ia tangani; asisten hanya penugasan aktif, hilang setelah dicabut, tidak pernah `medical-*`; akun ganda = gabungan; izin langsung tidak menjadikan global | `tests/Feature/Admin/AuditLogPracticeScopeTest.php:183`, `:189`, `:205`, `:251`, `:261`, `:272`, `:279`, `:298`, `:314`, `:354` |
-| OPS-05 (gagal-tertutup) | Dokter tanpa profil, asisten tanpa penugasan aktif, dan Admin tanpa cabang melihat kosong, tanpa akses `medical-*` | `tests/Feature/Admin/AuditLogFailClosedTest.php:61`, `:71`, `:78`, `:89` |
-| OPS-05 (pasien sebagai objek) | Reset password dan akun sementara berobjek pasien dipetakan ke cabang pelaku saat ditulis; akun ganda = gabungan, Superadmin tanpa cabang; Admin cabang A melihat, Admin B tidak; dokter dan asisten tidak melihat; catatan lama tanpa baris tetap tidak tampil bagi Admin | `tests/Feature/Admin/AuditLogPatientTargetBranchTest.php:91`, `:99`, `:113`, `:138`, `:154`, `:173`, `:181` |
 | NFR-15, OPS-05 | Log klinis dan data pribadi hanya metadata: nilai tidak pernah ada di props; tetap tersembunyi walau pemegang punya izin klinis; `password`, OTP, token, kode, dan hash tidak pernah tampil | `AuditLogTest.php:304`, `:313`, `:398` |
 | OPS-05 | Detail non-klinis menampilkan sebelum dan sesudah serta properti whitelist; pelaku dari akun tanpa HP dan role; objek hanya tipe berlabel dan ID | `AuditLogTest.php:392`, `:422` |
 | OPS-05 | Setiap `description` literal dan setiap `log_name` yang ditulis aplikasi punya label Indonesia (mencegah aksi baru tampil tanpa label) | `AuditLogTest.php:450`, `:469` |
-| OPS-05 | Config memasang penulis kustom; baris penghubung cabang dan praktik ditulis di transaksi penulis log (rollback membatalkan keduanya); penentu murni satu sumber untuk tulis dan isi ulang; isi ulang idempoten dan hanya jenis yang cabangnya pasti | `tests/Feature/Admin/ActivityLogBranchesTest.php:67`, `:188`, `:200`, `:222`, `:250`; `tests/Feature/Admin/ActivityLogPracticesTest.php:108`, `:114`, `:126`, `:143` |
-| OPS-05 | Penentu cabang per jenis: lingkup tulis, properti, pendaftaran, cabang aktif dokter, asisten, Admin; log di luar jenis cabang dan `medical-*` tidak pernah diberi baris | `ActivityLogBranchesTest.php:77`, `:83`, `:90`, `:96`, `:105`, `:125`, `:135`, `:148`, `:159`, `:170`, `:182` |
-| Masa simpan | Catatan lebih tua dari 365 hari terhapus untuk semua kelompok selain medis; `log_name` kosong ikut aturan 365 hari; tepat di batas dan lebih baru tetap; `medical-records` dan `medical-files` tetap selamanya; perintah manual tidak pernah menghapus log medis; jadwal harian 03:00 zona klinik | `tests/Feature/Admin/CleanAuditLogsTest.php:33`, `:43`, `:53`, `:67`, `:75`, `:79`, `:93`, `:104`, `:116`, `:129` |
-| Masa simpan | Pembersihan menghapus baris penghubung lewat cascade FK tanpa yatim; log medis tetap | `ActivityLogBranchesTest.php:261` |
 
 ### 1.3 Frontend (Vitest)
 
@@ -71,7 +63,38 @@ Aturan umum penulisan dan cara menjalankan test (TDD, test merah dulu, test ring
 | Pemilih tanggal dan toolbar yang dipakai bersama | `resources/js/components/date-range-filter.test.tsx`, `resources/js/components/data-table/data-table-toolbar.test.tsx` |
 | Menu: Laporan dan Audit log per peran | `resources/js/components/app-sidebar-nested.test.tsx`, `app-sidebar.test.tsx` |
 
-### 1.4 Browser (Pest)
+## 2. Test wajib keamanan/tampilan
+
+Test ini tidak boleh dimatikan atau dilonggarkan agar hijau. Bila gagal, cari akarnya.
+
+### 2.1 Keamanan dan privasi
+
+| Risiko | Harapan | Berkas test |
+|---|---|---|
+| Nilai klinis atau identitas pasien bocor lewat audit log | Tidak pernah ada di props, di DOM, atau di respons; whitelist menolak secara bawaan; kunci `password`/`otp`/`token`/`secret`/`hash` dibuang di kedalaman berapa pun | `AuditLogTest.php:304`, `:313`, `:398`; `AuditLogFlowTest.php` (DOM) |
+| Admin atau pihak lain melihat log medis | Admin tidak pernah melihat `medical-records` dan `medical-files`, juga bila ada baris penghubung (dua lapis) | `AuditLogBranchScopeTest.php:93` |
+| Akses lintas lingkup lewat parameter | Filter dokter atau cabang di luar lingkup 404; filter `log_name` di luar kelompok yang boleh dilihat 422; urutan tidak membuka baris lain | `ReportPageTest.php:120`; `AuditLogBranchScopeTest.php:177`; `AuditLogSortTest.php:87` |
+| Lingkup salah bila data peran tidak lengkap | Gagal-tertutup: nol baris | `AuditLogFailClosedTest.php` |
+| Izin langsung membuka lingkup global | Lingkup ditentukan role, bukan izin langsung. Keadaan kode sekarang: akun tanpa role admin/dokter/asisten yang memegang `audit-log.view` tetap global dan diuji sebagai global (`AuditLogPracticeScopeTest.php:332`); perubahan disetujui, belum di kode (§3, bagian "Hak hanya dari role") | `AuditLogPracticeScopeTest.php:332`, `:354` |
+| Ekspor membocorkan kolom sensitif | Berkas dan log tanpa identitas atau catatan klinis; Superadmin tidak punya bagian tindakan; satu baris log per unduhan tanpa isi laporan | `ReportExportTest.php:199`, `:217`, `:232` |
+| Injeksi rumus lewat sel CSV/XLSX | Sel diawali `=`, `+`, `-`, `@` diberi awalan kutip | `ReportExportTest.php:344` |
+| Ekspor tanpa jejak | Gagal menulis log menggagalkan permintaan tanpa berkas | `ReportExportTest.php:251` |
+| Jejak medis hilang saat pembersihan | `medical-records` dan `medical-files` tidak terhapus oleh pembersihan terjadwal maupun manual | `CleanAuditLogsTest.php:67`, `:79` |
+| IDOR pada route berparameter | Route laporan dan audit log tidak berparameter ID; ID dokter dan cabang hanya lewat filter query yang diperiksa lingkup | `ReportPageTest.php:120`; `AuditLogTest.php:63` |
+| Audit log dapat diubah dari aplikasi | Hanya satu route GET; ubah dan hapus 405 | `AuditLogTest.php:63` |
+
+### 2.2 Lingkup lihat per cabang dan praktik, penulisan catatan
+
+| Kebutuhan | Yang dibuktikan | Berkas test |
+|---|---|---|
+| OPS-05 (Admin cabang) | Admin hanya melihat catatan operasional cabangnya; tidak pernah `medical-*`; login, ganti password, dan OTP pengguna tidak tampil; aksi `auth` petugas hanya dua; catatan multi-cabang tampil di tiap cabang terkait dengan detail terbatas ke cabang pemirsa; opsi filter jenis log hanya jenis cabang; jenis di luar cabang 422 | `tests/Feature/Admin/AuditLogBranchScopeTest.php:64`, `:93`, `:102`, `:119`, `:131`, `:150`, `:167`, `:177` |
+| OPS-05 (dokter dan asisten) | Dokter melihat praktik sendiri di semua cabang praktiknya, bukan dokter lain; `medical-*` hanya kunjungan yang ia tangani; asisten hanya penugasan aktif, hilang setelah dicabut, tidak pernah `medical-*`; akun ganda = gabungan; izin langsung tidak menjadikan global | `tests/Feature/Admin/AuditLogPracticeScopeTest.php:183`, `:189`, `:205`, `:251`, `:261`, `:272`, `:279`, `:298`, `:314`, `:354` |
+| OPS-05 (gagal-tertutup) | Dokter tanpa profil, asisten tanpa penugasan aktif, dan Admin tanpa cabang melihat kosong, tanpa akses `medical-*` | `tests/Feature/Admin/AuditLogFailClosedTest.php:61`, `:71`, `:78`, `:89` |
+| OPS-05 (pasien sebagai objek) | Reset password dan akun sementara berobjek pasien dipetakan ke cabang pelaku saat ditulis; akun ganda = gabungan, Superadmin tanpa cabang; Admin cabang A melihat, Admin B tidak; dokter dan asisten tidak melihat; catatan lama tanpa baris tetap tidak tampil bagi Admin | `tests/Feature/Admin/AuditLogPatientTargetBranchTest.php:91`, `:99`, `:113`, `:138`, `:154`, `:173`, `:181` |
+| OPS-05 | Config memasang penulis kustom; baris penghubung cabang dan praktik ditulis oleh penulis log (bila dipanggil di dalam transaksi, rollback membatalkan keduanya); penentu murni satu sumber untuk tulis dan isi ulang; isi ulang idempoten dan hanya jenis yang cabangnya pasti | `tests/Feature/Admin/ActivityLogBranchesTest.php:67`, `:188`, `:200`, `:222`, `:250`; `tests/Feature/Admin/ActivityLogPracticesTest.php:108`, `:114`, `:126`, `:143` |
+| OPS-05 | Penentu cabang per jenis: lingkup tulis, properti, pendaftaran, cabang aktif dokter, asisten, Admin; log di luar jenis cabang dan `medical-*` tidak pernah diberi baris | `ActivityLogBranchesTest.php:77`, `:83`, `:90`, `:96`, `:105`, `:125`, `:135`, `:148`, `:159`, `:170`, `:182` |
+
+### 2.3 Tampilan (Browser, 390/768/1440)
 
 | Berkas | Yang dibuktikan |
 |---|---|
@@ -81,24 +104,6 @@ Aturan umum penulisan dan cara menjalankan test (TDD, test merah dulu, test ring
 | `tests/Browser/AdminAuditLogFlowTest.php` | Audit log Admin di 390/768/1440 tanpa scroll horizontal |
 | `tests/Browser/AuditLogDataTableFlowTest.php` | Urut dan Detail terjangkau di 390/768/1440 untuk Superadmin dan Admin; cincin fokus pada tombol urut dan Detail |
 | `tests/Browser/AuditLogPracticeFlowTest.php` | Audit log dokter dan asisten di 390/768/1440 tanpa scroll horizontal; fokus keyboard ke menu dan filter |
-
-## 2. Test wajib keamanan dan privasi
-
-Test ini tidak boleh dimatikan atau dilonggarkan agar hijau. Bila gagal, cari akarnya.
-
-| Risiko | Harapan | Berkas test |
-|---|---|---|
-| Nilai klinis atau identitas pasien bocor lewat audit log | Tidak pernah ada di props, di DOM, atau di respons; whitelist menolak secara bawaan; kunci `password`/`otp`/`token`/`secret`/`hash` dibuang di kedalaman berapa pun | `AuditLogTest.php:304`, `:313`, `:398`; `AuditLogFlowTest.php` (DOM) |
-| Admin atau pihak lain melihat log medis | Admin tidak pernah melihat `medical-records` dan `medical-files`, juga bila ada baris penghubung (dua lapis) | `AuditLogBranchScopeTest.php:93` |
-| Akses lintas lingkup lewat parameter | Filter dokter atau cabang di luar lingkup 404; filter `log_name` di luar kelompok yang boleh dilihat 422; urutan tidak membuka baris lain | `ReportPageTest.php:120`; `AuditLogBranchScopeTest.php:177`; `AuditLogSortTest.php:87` |
-| Lingkup salah bila data peran tidak lengkap | Gagal-tertutup: nol baris | `AuditLogFailClosedTest.php` |
-| Izin langsung membuka lingkup global | Lingkup ditentukan role, bukan izin langsung. Keadaan kode sekarang: akun tanpa role admin/dokter/asisten yang memegang `audit-log.view` tetap global dan diuji sebagai global (`AuditLogPracticeScopeTest.php:332`); perubahan disetujui, belum di kode (§4) | `AuditLogPracticeScopeTest.php:332`, `:354` |
-| Ekspor membocorkan kolom sensitif | Berkas dan log tanpa identitas atau catatan klinis; Superadmin tidak punya bagian tindakan; satu baris log per unduhan tanpa isi laporan | `ReportExportTest.php:199`, `:217`, `:232` |
-| Injeksi rumus lewat sel CSV/XLSX | Sel diawali `=`, `+`, `-`, `@` diberi awalan kutip | `ReportExportTest.php:344` |
-| Ekspor tanpa jejak | Gagal menulis log menggagalkan permintaan tanpa berkas | `ReportExportTest.php:251` |
-| Jejak medis hilang saat pembersihan | `medical-records` dan `medical-files` tidak terhapus oleh pembersihan terjadwal maupun manual | `CleanAuditLogsTest.php:67`, `:79` |
-| IDOR pada route berparameter | Route laporan dan audit log tidak berparameter ID; ID dokter dan cabang hanya lewat filter query yang diperiksa lingkup | `ReportPageTest.php:120`; `AuditLogTest.php:63` |
-| Audit log dapat diubah dari aplikasi | Hanya satu route GET; ubah dan hapus 405 | `AuditLogTest.php:63` |
 
 ## 3. Pola khusus domain
 
@@ -111,7 +116,14 @@ Test ini tidak boleh dimatikan atau dilonggarkan agar hijau. Bila gagal, cari ak
 - **Selisih komentar kode.** Komentar di `resources/js/components/reports/report-filters.tsx:17` menyebut Reset "kembali ke Periode Hari", sedangkan perilaku yang diuji membuang parameter dan server memakai `week` (`report-filters.test.tsx:325`). Dokumen mengikuti perilaku yang diuji.
 - **Jumlah kelompok.** Komentar di `resources/js/components/admin/audit-log-options.ts:42` menyebut 13 jenis log; test Admin dan Superadmin menyebut 14 (`AuditLogBranchScopeTest.php:167`) dan katalog di `lang/id/audit-log.php:32–47` memuat 14. Dokumen memakai 14.
 
-## 4. Harapan test untuk pekerjaan kode yang disetujui, belum di kode
+### Pembersihan catatan audit (masa simpan sekarang)
+
+| Kebutuhan | Yang dibuktikan | Berkas test |
+|---|---|---|
+| Masa simpan | Catatan lebih tua dari 365 hari terhapus untuk semua kelompok selain medis; `log_name` kosong ikut aturan 365 hari; tepat di batas dan lebih baru tetap; `medical-records` dan `medical-files` tetap selamanya; perintah manual tidak pernah menghapus log medis; jadwal harian 03:00 zona klinik | `tests/Feature/Admin/CleanAuditLogsTest.php:33`, `:43`, `:53`, `:67`, `:75`, `:79`, `:93`, `:104`, `:116`, `:129` |
+| Masa simpan | Pembersihan menghapus baris penghubung lewat cascade FK tanpa yatim; log medis tetap | `ActivityLogBranchesTest.php:261` |
+
+### Harapan test untuk pekerjaan kode yang disetujui, belum di kode
 
 Test ditulis lebih dulu dan merah, lalu kode mengikutinya. Harapan di bawah diambil dari keputusan, bukan dari perilaku kode. Layar dan validasi pengaturan masa simpan diuji di [11-admin-settings/tests.md](../11-admin-settings/tests.md).
 
@@ -123,11 +135,12 @@ Test ditulis lebih dulu dan merah, lalu kode mengikutinya. Harapan di bawah diam
 - Non-Superadmin (Admin, dokter, asisten, pasien) mendapat 403 untuk mengubah masa simpan.
 - Perubahan tercatat di `system-settings` dengan nilai lama dan baru; nilai sama tanpa audit.
 - Memperpendek tanpa konfirmasi tidak tersimpan; dengan konfirmasi tersimpan; jumlah perkiraan sama dengan catatan yang melewati batas baru.
-- Saat fitur dipasang tanpa diubah, pembersihan 11 kelompok yang dapat diatur tetap 365 hari seperti sekarang; `CleanAuditLogsTest.php:33` tetap berlaku untuk nilai bawaan.
+- Saat fitur dipasang tanpa diubah, pembersihan 11 kelompok yang dapat diatur tetap 365 hari seperti sekarang; hanya 11 kelompok itu yang tetap di dataset `CleanAuditLogsTest.php:28–31` (`CLEANABLE_LOG_NAMES`, dipakai test `:33`).
+- `system-settings` terkunci selamanya, padahal dataset `CleanAuditLogsTest.php:28–31` sekarang memuatnya dan test `:33` mengharapkan catatannya terhapus setelah 365 hari. Dataset itu harus mengeluarkan `system-settings` dan kelompok itu diuji sebagai kelompok terkunci (tidak terhapus), dengan harapan dari keputusan, bukan dari perilaku kode.
 - Baris "Pengiriman WhatsApp" bawaan 1 tahun, dibersihkan pada jadwal harian, tidak terkunci; uji bersama [12-whatsapp-service/tests.md](../12-whatsapp-service/tests.md).
 
 **Kelompok "Hak ubah rekam medis"** ([spec.md](spec.md) §4.4, §6.1)
-- Lima aksi delegasi edit medis tercatat di kelompok baru; `revoke_assignment` tetap di `access`.
+- Lima aksi delegasi edit medis tercatat di kelompok baru. Kelompok `revoke_assignment` sendiri bukan harapan test sampai batasnya ditetapkan saat implementasi (usulan: tetap di `access`).
 - Pemindahan catatan lama: jumlah baris `activity_log` sebelum sama dengan sesudah, `properties` identik, hanya nama kelompok yang berubah, baris penghubung cabang tetap.
 - Visibilitas kelompok baru sama dengan visibilitas aksi delegasi di `access` sebelum perubahan (Superadmin; Admin untuk cabangnya; dokter dan asisten untuk praktiknya) dan bukan log medis.
 - Catatan kelompok baru tidak pernah dihapus oleh pembersihan.
@@ -139,7 +152,7 @@ Test ditulis lebih dulu dan merah, lalu kode mengikutinya. Harapan di bawah diam
 - Test label di `AuditLogTest.php:450` memaksa label Indonesia untuk setiap aksi baru.
 
 **Hak hanya dari role** ([spec.md](spec.md) §2)
-- Akun tanpa role yang memegang `audit-log.view` lewat izin langsung tidak melihat apa pun; `AuditLogPracticeScopeTest.php:332` perlu diubah mengikuti keputusan itu, dengan sumber harapan dari keputusan, bukan dari kode.
+- Akun tanpa izin `audit-log.view` mendapat 403 (tanpa izin → 403). Izin langsung per akun dihapus, sehingga akun tanpa role tidak punya izin itu. `AuditLogPracticeScopeTest.php:332` (akun tanpa role dengan izin langsung diuji sebagai global) perlu diubah mengikuti keputusan itu, dengan sumber harapan dari keputusan, bukan dari kode. Bentuk harapan untuk akun tanpa role yang tetap memegang izin dari sumber lain tidak tertulis di keputusan; tanyakan ke pemilik domain 02-access-organization bila test ditulis.
 
 **Angka tindakan** ([spec.md](spec.md) §4.1)
 - Halaman dan ekspor menandai angka tindakan "dari teks bebas, belum sah sampai katalog ada" selama katalog tindakan belum ada.

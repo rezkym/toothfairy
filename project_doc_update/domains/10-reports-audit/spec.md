@@ -5,7 +5,7 @@
 | Tujuan | Menjawab: apa yang dilakukan laporan operasional dan audit log, siapa boleh melihat apa, apa yang dicatat, dan berapa lama catatan disimpan. |
 | Sumber kebenaran | `app/Actions/Reports/`, `app/Actions/Audit/`, `app/Support/Audit/`, `app/Actions/Admin/CleanAuditLogs.php`, `app/Http/Resources/AuditLogResource.php`, `config/activitylog.php`, `lang/id/audit-log.php`, `routes/console.php` |
 | Diselaraskan pada | `52c8d6b` |
-| Baca bersama | [backend.md](backend.md) · [data.md](data.md) · [ui.md](ui.md) · [tests.md](tests.md) · [04-security-privacy.md](../../04-security-privacy.md) §Audit, §Privasi · [11-admin-settings/spec.md](../11-admin-settings/spec.md) (layar masa simpan) · [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) · [09-open-items.md](../../09-open-items.md) |
+| Baca bersama | [spec-audit-aksi.md](spec-audit-aksi.md) (§4.3) · [backend.md](backend.md) · [data.md](data.md) · [ui.md](ui.md) · [tests.md](tests.md) · [04-security-privacy.md](../../04-security-privacy.md) §Audit, §Privasi · [11-admin-settings/spec.md](../11-admin-settings/spec.md) (layar masa simpan) · [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) · [09-open-items.md](../../09-open-items.md) |
 
 Tanda dalam dokumen ini:
 - **Disetujui, belum di kode** = keputusan user sudah ada, kodenya belum diubah. Pekerjaan kode terpisah, lihat [09-open-items.md](../../09-open-items.md).
@@ -287,7 +287,7 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 - D-463 — Target performa rekap (≤ 5 detik, ≤ 30 menit) dicatat "belum terbukti" agar tidak dianggap terpenuhi; target dan jadwal ukur diputuskan user kemudian.
 - D-464 — Pemetaan REPORT-01 per peran ditulis, dan produk memuat kalimat "halaman pertama berbeda per peran", karena asisten memakai kalender tanpa kartu angka.
 - D-473 (12.22) — Hapus permanen sengaja hanya untuk data bukan medis; kelompok rekam medis tetap selamanya.
-- D-473 (12.20) — Ukuran dan bentuk komponen belum diputuskan, dicatat sebagai hal terbuka; kepala tabel laporan yang menempel saat digulir termasuk di dalamnya, dan tampilan sekarang tidak menempel.
+- D-473 (12.20) — Ukuran dan bentuk komponen belum diputuskan, dicatat sebagai hal terbuka (§8).
 - D-475 — Tempat pasien Tidak Hadir dikembalikan ke kuota; kodenya terpisah dan berdampak pada metrik `registered` (§8).
 - D-444 — Tanpa izin atau peran 403, di luar lingkup 404, supaya keberadaan data yang tidak berhak diketahui tidak bocor.
 - D-439 — Hak hanya dari role dan lingkup, izin langsung dihapus, Superadmin tanpa akses rekam medis.
@@ -328,7 +328,7 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 | Katalog tindakan dan analitik frekuensi tindakan | Terbuka; rancangan (pengelola, wajib atau boleh teks bebas tambahan, data lama) perlu dirancang dan disetujui user | 09-open-items.md §OQ (OQ-13) |
 | Target performa REPORT-09, TC-31 bagian performa, TC-38 | Belum terbukti; target dan jadwal ukur ditunda, sebaiknya sebelum data nyata | 09-open-items.md §OQ (OQ baru, nomor diberikan A) |
 | Penggantian nama segmen Periode | Terbuka | 09-open-items.md §OQ (OQ-61) |
-| Kepala tabel laporan menempel saat digulir | Gagasan terbuka | 09-open-items.md §OQ (OQ baru, nomor diberikan A) |
+| Kepala tabel laporan menempel saat digulir | Gagasan terbuka; aplikasi sekarang tidak menempel. Apakah butir ini termasuk keputusan 12.20 (ukuran dan bentuk komponen terbuka) belum dipastikan | 09-open-items.md §OQ (OQ baru, nomor diberikan A) |
 | Hak lihat jejak aksi WhatsApp bagi Admin cabang | Terbuka; sekarang hanya lingkup `all` yang melihat kelompok `whatsapp` (§4.6) | 09-open-items.md §OQ (OQ baru, nomor diberikan A) |
 | Sesi login yang masih aktif ikut terhapus saat ganti atau reset password dan saat akun dinonaktifkan | Terbuka; aturan menyebut "sesi login kedaluwarsa", kode menghapus semua sesi akun (§4.5) | [01-auth-account/spec.md](../01-auth-account/spec.md); 09-open-items.md §OQ (OQ baru, nomor diberikan A) |
 | Aturan keterlambatan: tanda Terlambat, pemberitahuan jadwal molor, laporan keterlambatan, toleransi terlambat dokter | Ditulis menurut kode sekarang; menunggu hasil sesi diskusi keterlambatan dan efek domino | [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md), [05-queue/spec.md](../05-queue/spec.md) |

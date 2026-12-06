@@ -13,6 +13,8 @@ Tanda: **Disetujui, belum di kode** = keputusan user sudah ada, kode belum diuba
 
 Domain ini memiliki tiga tabel. Paket `spatie/laravel-activitylog` membuat `activity_log`; model yang dipakai adalah `Spatie\Activitylog\Models\Activity`. Penulis log diganti `LogActivityWithBranches` (`config/activitylog.php:17`).
 
+Tidak ada tabel `export_jobs`; ekspor laporan berjalan sinkron di request ([backend.md](backend.md) §1).
+
 Tabel yang **bukan** milik domain ini:
 - `appointment_events` (transisi status dan antrean; bukan activitylog, tidak ikut pembersihan audit): [04-booking/data.md](../04-booking/data.md) §1.
 - `system_settings` (tempat pengaturan sistem; kunci masa simpan per kelompok Disetujui, belum di kode): [11-admin-settings/data.md](../11-admin-settings/data.md) §1.
@@ -93,7 +95,7 @@ Satu sumber aturan untuk penulisan dan isi ulang: `ResolveActivityBranchIds::han
 | 6 | Subjek bertipe Cabang |
 | 7 | Jenis C: pengguna target saat penulisan: cabang aktif dokter, penugasan asisten berstatus aktif, cabang Admin (`fromTargetUser`, `:144–165`); dilewati bila `$certainOnly` |
 
-- Khusus `reset_password` manual dan `create_temporary_account` yang objeknya pasien murni (role pasien tanpa role admin, superadmin, dokter, asisten): cabang = cabang **pelaku** saat catatan ditulis (`fromPatientTarget`, `:109–138`): Superadmin = tanpa cabang; Admin = `admin_branches`; dokter = pasangan aktif; asisten = penugasan aktif; akun ganda = gabungan. Aksi yang dipetakan: `issue_manual_password_reset` dan `create_temporary_account` (`BranchAuditScope::ADMIN_AUTH_ACTIONS`). Catatan lama tidak diisi ulang.
+- Khusus `issue_manual_password_reset` (penerbitan kode reset manual) dan `create_temporary_account` yang objeknya pasien murni (role pasien tanpa role admin, superadmin, dokter, asisten): cabang = cabang **pelaku** saat catatan ditulis (`fromPatientTarget`, `:109–138`): Superadmin = tanpa cabang; Admin = `admin_branches`; dokter = pasangan aktif; asisten = penugasan aktif; akun ganda = gabungan. Aksi yang dipetakan: `issue_manual_password_reset` dan `create_temporary_account` (`BranchAuditScope::ADMIN_AUTH_ACTIONS`). Catatan lama tidak diisi ulang.
 - `$verify` menyaring ke cabang yang ada (FK).
 - Baris cabang hanya dibuat untuk jenis catatan di `BranchAuditScope::matches` (`app/Support/Audit/BranchAuditScope.php:43–51`): `access`, `schedules`, `appointments`, `doctor-settings`, `branches`, dan `auth` untuk dua aksi petugas. `medical-records` dan `medical-files` tidak pernah diberi baris cabang (`NEVER_LOG_NAMES`, `:25`) dan disaring lagi saat dibaca Admin.
 - Catatan tanpa cabang (mis. `system-settings`, `patients`, `reports`, `consents`, `whatsapp`, `tooth-conditions`) tidak punya baris cabang dan tidak tampil bagi Admin cabang.
@@ -134,7 +136,7 @@ Satu sumber aturan untuk penulisan dan isi ulang: `ResolveActivityBranchIds::han
 
 ## 3. Transaksi & locking
 
-- Penulisan catatan dan baris penghubung terjadi di titik yang sama: `LogActivityWithBranches::save` memanggil `parent::save()`, lalu `saveBranches` dan `savePractices` (`app/Support/Audit/LogActivityWithBranches.php:20–31`). Baris penghubung ikut transaksi penulis log: rollback membatalkan catatan dan baris penghubungnya.
+- Penulisan catatan dan baris penghubung terjadi di titik yang sama: `LogActivityWithBranches::save` memanggil `parent::save()`, lalu `saveBranches` dan `savePractices` (`app/Support/Audit/LogActivityWithBranches.php:20–31`). `LogActivityWithBranches` tidak membuka transaksi sendiri; bila penulis log dipanggil di dalam transaksi, rollback membatalkan catatan dan baris penghubungnya.
 - Setiap Action domain lain menulis catatan di dalam transaksi perubahannya sendiri; gagal tulis audit membatalkan perubahan ([spec.md](spec.md) §4.3).
 - Ekspor laporan: berkas dibuat lebih dulu, lalu satu catatan `reports` ditulis dalam `DB::transaction` sebelum isi berkas dikembalikan (`app/Actions/Reports/ExportOperationalReport.php:54–60`). Gagal render = tidak ada log; gagal tulis log = tidak ada berkas.
 - Pembacaan laporan dan halaman audit baca-saja; tidak ada penguncian baris. Laporan tidak menulis data pelayanan.
@@ -162,18 +164,18 @@ erDiagram
     }
     ACTIVITY_LOG_BRANCHES {
         bigint id PK
-        bigint activity_log_id FK
-        bigint branch_id FK
+        bigint activity_log_id "FK, UK gabungan (activity_log_id, branch_id)"
+        bigint branch_id "FK, UK gabungan"
     }
     ACTIVITY_LOG_PRACTICES {
         bigint id PK
-        bigint activity_log_id FK
-        bigint doctor_id FK
-        bigint branch_id FK "nullable"
+        bigint activity_log_id "FK, UK gabungan alp_log_doctor_branch_unique"
+        bigint doctor_id "FK, UK gabungan"
+        bigint branch_id "FK nullable, UK gabungan"
     }
 ```
 
-Hubungan polimorfik `subject` dan `causer` tidak punya FK, sehingga tidak digambar.
+Hubungan polimorfik `subject` dan `causer` tidak punya FK, sehingga tidak digambar. Kunci unik `activity_log_branches` (`activity_log_id`, `branch_id`): `2026_11_18_100000_create_activity_log_branches_table.php:19`. Kunci unik `activity_log_practices` (`activity_log_id`, `doctor_id`, `branch_id`) bernama `alp_log_doctor_branch_unique`: `2026_11_19_100000_create_activity_log_practices_table.php:22`.
 
 ## 5. Seeder/factory terkait
 

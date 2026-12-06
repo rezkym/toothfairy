@@ -228,7 +228,7 @@ Tidak ada Job, Notification, atau queue di domain ini; ekspor dan laporan berjal
 - Tanpa mutex tambahan. Perintah manual dapat membersihkan satu kelompok lewat argumen `log` (perintah bawaan paket).
 - Perintah generator sesi, pembatalan otomatis, dan penanda terlambat di `routes/console.php:14–16` bukan milik domain ini; lihat [02-architecture.md](../../02-architecture.md) §Scheduler.
 - Pembersihan catatan pengiriman WhatsApp per baris masa simpan "Pengiriman WhatsApp" (Disetujui, belum di kode): milik [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) dan [11-admin-settings/backend.md](../11-admin-settings/backend.md).
-- Pembersihan sesi login memakai `InvalidateOtherSessions` (`app/Actions/Auth/InvalidateOtherSessions.php:11–18`, menghapus baris tabel sesi akun); pembersihan sesi kedaluwarsa oleh mekanisme sesi framework: [VERIFIKASI] tidak dibaca untuk dokumen ini.
+- Penghapusan sesi login bukan job terjadwal dan bukan milik domain ini: [01-auth-account/backend.md](../01-auth-account/backend.md). Hubungannya dengan aturan hapus permanen data bukan medis: [spec.md](spec.md) §4.5.
 
 ## 7. Kode galat & pesan
 
