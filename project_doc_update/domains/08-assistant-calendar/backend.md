@@ -5,7 +5,7 @@
 | Tujuan | Menyatakan route, validasi, otorisasi, props Inertia, dan JSON panel milik kalender asisten, serta route domain lain yang dipanggil kalender. |
 | Sumber kebenaran | `routes/staff.php`, `app/Http/Controllers/Staff/DashboardController.php`, `CalendarAppointmentController.php`, `CalendarVisitHistoryController.php`, `app/Http/Requests/Staff/AssistantCalendarRequest.php`, `app/Support/AssistantCalendarData.php`, `app/Http/Resources/{AssistantCalendarResource, CalendarAppointmentDetailResource, CalendarWizardResource, CalendarVisitHistoryResource}.php`, `app/Policies/AppointmentPolicy.php`, `app/Models/User.php`, `lang/id/appointments.php`, `lang/id/queue.php`. |
 | Diselaraskan pada | `52c8d6b` |
-| Baca bersama | [`spec.md`](spec.md), [`data.md`](data.md), [`ui.md`](ui.md), [`tests.md`](tests.md), `../04-booking/backend.md`, `../05-queue/backend.md`, `../06-clinical-records/backend.md`, `../02-access-organization/backend.md`. |
+| Baca bersama | [spec.md](spec.md), [data.md](data.md), [ui.md](ui.md), [ui-calendar-grid.md](ui-calendar-grid.md), [ui-panels.md](ui-panels.md), [tests.md](tests.md), [../04-booking/backend.md](../04-booking/backend.md), [../05-queue/backend.md](../05-queue/backend.md), [../06-clinical-records/backend.md](../06-clinical-records/backend.md), [../02-access-organization/backend.md](../02-access-organization/backend.md). |
 
 ## 1. Route
 
@@ -25,23 +25,23 @@ Kalender tidak mendefinisikan ulang aksi ini; aturan, validasi, dan transaksinya
 
 | Aksi di kalender | Route | Pemilik |
 |---|---|---|
-| Setujui, Tolak (kotak menunggu, panel Detail, daftar sesi) | `POST staff/appointments/{appointment}/approve`, `.../reject` | `../04-booking/backend.md` |
-| Batalkan pendaftaran (dialog konfirmasi) | `POST staff/appointments/{appointment}/cancel` (`staff.appointments.cancel`) | `../04-booking/backend.md` |
-| Pindah jadwal (drag antar sesi, "Pindahkan…") | `POST staff/appointments/{appointment}/reschedule`; kalender mengirim `appointment_session_id` dan `reason` lewat `postJson`; 201 membawa `booking`, 422 membawa `alternativeSessions` | `../04-booking/backend.md` |
-| Urut ulang dalam sesi | `POST staff/queue/{session}/reorder` (`staff.queue.reorder`) dengan `ordered_appointment_ids` dan `reason` lewat Inertia | `../05-queue/backend.md` |
-| Check-in, Panggil, Selesai, Tandai Tidak Hadir, Pulihkan | `POST staff/appointments/{appointment}/check-in`, `/call`, `/complete`, `/no-show`, `/restore` | `../05-queue/backend.md` |
-| Daftar walk-in dari panel | `POST staff/walk-in` (`staff.walk-in.store`); 201 → hasil, 422 → masalah + sesi alternatif | `../04-booking/backend.md` |
-| Pencarian pasien dan akun di panel walk-in | `GET staff/walk-in/patients`, `GET staff/walk-in/accounts` | `../04-booking/backend.md` (pencarian lintas klinik: `../01-auth-account/spec.md`) |
-| Halaman walk-in terpisah (menu samping "Daftar walk-in") | `GET staff/walk-in/create` (`staff.walk-in.create`) | `../04-booking/backend.md` |
-| Simpan catatan pemeriksaan | `PATCH staff/visits/{visit}/medical-record` (`staff.visits.medical-record.update`) | `../06-clinical-records/backend.md` |
-| Ajukan perubahan catatan | `POST staff/visits/{visit}/medical-record/change-requests` | `../06-clinical-records/backend.md` |
-| Atur visibilitas bagian catatan | `PUT staff/visits/{visit}/medical-record/visibility` | `../06-clinical-records/backend.md` |
-| Unggah lampiran | `POST staff/visits/{visit}/files` (`staff.visits.files.store`) | `../06-clinical-records/backend.md` |
-| Tombol "N menunggu" | `GET staff/approvals` (`staff.approvals.index`) | `../04-booking/backend.md` |
+| Setujui, Tolak (kotak menunggu, panel Detail, daftar sesi) | `POST staff/appointments/{appointment}/approve`, `.../reject` | [../04-booking/backend.md](../04-booking/backend.md) |
+| Batalkan pendaftaran (dialog konfirmasi) | `POST staff/appointments/{appointment}/cancel` (`staff.appointments.cancel`) | [../04-booking/backend.md](../04-booking/backend.md) |
+| Pindah jadwal (drag antar sesi, "Pindahkan…") | `POST staff/appointments/{appointment}/reschedule`; kalender mengirim `appointment_session_id` dan `reason` lewat `postJson`; 201 membawa `booking`, 422 membawa `alternativeSessions` | [../04-booking/backend.md](../04-booking/backend.md) |
+| Urut ulang dalam sesi | `POST staff/queue/{session}/reorder` (`staff.queue.reorder`) dengan `ordered_appointment_ids` dan `reason` lewat Inertia | [../05-queue/backend.md](../05-queue/backend.md) |
+| Check-in, Panggil, Selesai, Tandai Tidak Hadir, Pulihkan | `POST staff/appointments/{appointment}/check-in`, `/call`, `/complete`, `/no-show`, `/restore` | [../05-queue/backend.md](../05-queue/backend.md) |
+| Daftar walk-in dari panel | `POST staff/walk-in` (`staff.walk-in.store`); 201 → hasil, 422 → masalah + sesi alternatif | [../04-booking/backend.md](../04-booking/backend.md) |
+| Pencarian pasien dan akun di panel walk-in | `GET staff/walk-in/patients`, `GET staff/walk-in/accounts` | [../04-booking/backend.md](../04-booking/backend.md) (pencarian lintas klinik: [../01-auth-account/spec.md](../01-auth-account/spec.md)) |
+| Halaman walk-in terpisah (menu samping "Daftar walk-in") | `GET staff/walk-in/create` (`staff.walk-in.create`) | [../04-booking/backend.md](../04-booking/backend.md) |
+| Simpan catatan pemeriksaan | `PATCH staff/visits/{visit}/medical-record` (`staff.visits.medical-record.update`) | [../06-clinical-records/backend.md](../06-clinical-records/backend.md) |
+| Ajukan perubahan catatan | `POST staff/visits/{visit}/medical-record/change-requests` | [../06-clinical-records/backend.md](../06-clinical-records/backend.md) |
+| Atur visibilitas bagian catatan | `PUT staff/visits/{visit}/medical-record/visibility` | [../06-clinical-records/backend.md](../06-clinical-records/backend.md) |
+| Unggah lampiran | `POST staff/visits/{visit}/files` (`staff.visits.files.store`) | [../06-clinical-records/backend.md](../06-clinical-records/backend.md) |
+| Tombol "N menunggu" | `GET staff/approvals` (`staff.approvals.index`) | [../04-booking/backend.md](../04-booking/backend.md) |
 
 Rantai simpan wizard: PATCH catatan, lalu POST permintaan perubahan, lalu PUT visibilitas, berurutan; bila yang terakhir gagal, perubahan sebelumnya sudah tersimpan ([ui-panels.md](ui-panels.md) §3.11).
 
-Kalender tidak memakai route `staff.doctors.late-tolerance.update`; pengaturan toleransi terlambat milik `../03-schedule-sessions/backend.md`.
+Kalender tidak memakai route `staff.doctors.late-tolerance.update`; pengaturan toleransi terlambat milik [../03-schedule-sessions/backend.md](../03-schedule-sessions/backend.md).
 
 ## 2. FormRequest
 
@@ -77,6 +77,7 @@ Aturan penyusunan:
 - Tampilan Minggu: Senin sampai Minggu satu dokter, bawaan dokter pertama.
 - Sumbu: zona = zona cabang pertama (urut `branch_id`) dalam cakupan; tanpa praktik memakai `config('clinic.timezone')`; `DEFAULT_AXIS = [8, 17]`.
 - Urutan kotak berantrean: `sort_order` lalu `id`. Urutan kotak menunggu: `created_at` lalu `id`.
+- Anggaran query halaman, penyusun data, dan JSON panel dijaga test dan tetap terhadap jumlah dokter, sesi, dan pasien: nilai di [data.md](data.md) §2 Anggaran query, test di [tests.md](tests.md) §2 butir Keamanan 6.
 
 ## 4. Policy & otorisasi
 
@@ -157,6 +158,8 @@ Whitelist datar: `id, reference_number, source, source_label, status, status_lab
 | `reorder` | status ∈ `REORDERABLE_STATUSES` dan izin `queue.manage` |
 | `reschedule` | status ∈ `STAFF_MOVABLE_STATUSES`, izin sama dengan kotak, bukan dokter murni, tanpa pengganti menunggu |
 
+Aturan antrean yang disetujui dan belum diterapkan di kode (pemilik: [../05-queue/backend.md](../05-queue/backend.md); aturan di [spec.md](spec.md) §4.7): `check_in`, `call`, `restore`, dan `mark_no_show` hanya benar pada hari sesi (tanggal lokal cabang) dan tidak untuk sesi Dibatalkan; Panggil ditolak selama dokter masih punya pasien Sedang Diperiksa di sesi mana pun atau pasien itu sedang diperiksa di sesi lain. Keadaan kode sekarang: `check_in` (`CalendarAppointmentDetailResource.php:81`), `mark_no_show` (`:85`), dan `restore` (`:86`) tidak memeriksa tanggal sesi, dan `call` hanya menimbang pasien Sedang Diperiksa di sesi yang sama (`:77,82`). Pekerjaan kode terpisah, lihat [09-open-items.md](../../09-open-items.md). Simpanan wizard yang disetujui ikut cek versi ([spec.md](spec.md) §4.11 butir 8) juga belum ada; JSON wizard tidak memuat versi.
+
 Server menentukan alasan tombol Selesai nonaktif dari status atau Policy; kelengkapan catatan medis tidak diuji. Jadwal lama pada permintaan pindah dimuat eager (`rescheduledFromAppointment.session.doctor|branch`) hanya untuk status Menunggu Persetujuan.
 
 Bagian keterlambatan (menunggu hasil sesi keterlambatan): `actions.check_in` dan `actions.restore` memuat status Terlambat (`CalendarAppointmentDetailResource.php:81,86`); `reschedule_from.replaced` berlaku untuk asal Terdaftar atau Terlambat (`:118`); `complete_reason` untuk Terdaftar atau Terlambat bernilai `not_checked_in` (`:132`).
@@ -171,7 +174,7 @@ Bagian keterlambatan (menunggu hasil sesi keterlambatan): `actions.check_in` dan
 
 ## 6. Job/Command/Notification/Scheduler
 
-Tidak ada. Kalender tidak memiliki job, command, notifikasi, atau jadwal. Pembaruan data di layar memakai polling klien ([ui.md](ui.md) §5). Pemberitahuan ke pasien saat jadwal dipindah atau dibatalkan petugas milik `../09-notifications/spec.md`; pengiriman lewat WhatsApp milik `../12-whatsapp-service/spec.md`.
+Tidak ada. Kalender tidak memiliki job, command, notifikasi, atau jadwal. Pembaruan data di layar memakai polling klien ([ui.md](ui.md) §5). Pemberitahuan ke pasien saat jadwal dipindah atau dibatalkan petugas milik [../09-notifications/spec.md](../09-notifications/spec.md); pengiriman lewat WhatsApp milik [../12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md).
 
 ## 7. Kode galat & pesan
 
@@ -213,3 +216,4 @@ Teks klien lengkap: [ui.md](ui.md) §4.
 | Bahasa | `lang/id/appointments.php` (bagian `calendar`), `lang/id/queue.php` (bagian `calendar`) |
 | Tipe klien | `resources/js/types/assistant-calendar.ts` |
 | Halaman | `resources/js/pages/staff/assistant-dashboard.tsx` |
+| Modul Wayfinder | Folder `resources/js/routes/` dihasilkan generator dan diabaikan git (`.gitignore:11`); klien kalender mengimpor fungsi route dari `@/routes/...`: `show` dan `visitHistory` dari `@/routes/staff/calendar/appointments` (`panels/calendar-panels.tsx:15`, `panels/visit-history-panel.tsx:17`); `approve` dan `reschedule` dari `@/routes/staff/appointments` (`panels/use-approve-appointment.ts:9`, `panels/use-move-submit.ts:15`, aksi status di `panels/use-status-actions.ts:17`); `reorder` dari `@/routes/staff/queue` (`panels/use-move-submit.ts:16`, `panels/use-session-reorder.ts:6`); `store` dan `create` dari `@/routes/staff/walk-in` (`panels/use-walk-in-submit.ts:17`, `use-move-dialog.ts:3`); `index` dari `@/routes/staff/approvals` (`toolbar-pending-button.tsx:7`); `dashboard` dari `@/routes/staff` (`calendar-url.ts:1`); `update` dari `@/routes/staff/visits/medical-record`, `.../change-requests`, dan `.../visibility`, serta `store` dari `@/routes/staff/visits/files` (`panels/use-wizard-save.ts:19–21`, `panels/wizard-files.tsx:19`). Semua path di bawah `resources/js/components/assistant-calendar/`. Pemakaian di komponen: [ui.md](ui.md) §3.14 |
