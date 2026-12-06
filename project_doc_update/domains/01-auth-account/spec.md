@@ -48,6 +48,7 @@ Registrasi, login dan sesi, persetujuan pengguna saat Daftar dan Masuk, sandi se
 
 - Buat akun pasien aktif, profil diri sendiri dan bukti persetujuan aktif dalam satu transaksi. Bukti memuat akun, versi melalui FK, waktu dan IP jika tersedia. Penerimaan versi yang sama bersifat idempoten. Sumber teks aktif dan aturan penerbitan versi ada di [pengaturan admin](../11-admin-settings/spec.md).
 - Masuk memakai akun aktif. Kesalahan kredensial menggunakan pesan netral. Percobaan masuk dibatasi 5 per menit untuk pasangan nomor ternormalisasi dan IP. Keamanan sesi, IP di balik proxy, dan kontrol penyimpanan sensitif mengikuti [keamanan dan privasi](../../04-security-privacy.md#auth).
+- Fortify mengaktifkan registrasi. Pemulihan memakai rute OTP dan kode reset klinik. Password baru minimal delapan karakter dengan validasi yang sama di semua lingkungan. Halaman pertama sesudah masuk mengikuti peran dan gerbang akun. Lihat [akses dan organisasi](../02-access-organization/spec.md).
 - Akun buatan petugas dan akun demo staging memakai `TemporaryPassword::VALUE`. Akun buatan petugas wajib mengganti sandi pada login pertama. Risiko dan aturan sandi awal dijelaskan di [keamanan dan privasi](../../04-security-privacy.md#auth). Penggantian dan reset menolak pemakaian nilai sandi sementara sebagai sandi baru.
 - Akun dengan `must_change_password` hanya dapat melewati gerbang pada rute ganti sandi sementara, persetujuan, dan keluar. Akses normal juga mensyaratkan persetujuan terhadap teks aktif. Penerbitan versi aktif yang berbeda meminta persetujuan ulang saat pengguna melanjutkan.
 - Profil akun menulis nama. Nomor HP akun diubah pada alur tersendiri setelah konfirmasi sandi dan harus tetap unik secara global. Perubahan nomor HP memperbarui nomor pasien diri sendiri dalam transaksi yang sama.
@@ -55,7 +56,8 @@ Registrasi, login dan sesi, persetujuan pengguna saat Daftar dan Masuk, sandi se
 
 ### Identitas, penautan, dan pemindahan
 
-- Tiap pasien memiliki identitas dan riwayat sendiri. Tambah anggota meminta nama, dengan hubungan dan identitas tambahan opsional. Diri sendiri juga masuk daftar anggota keluarga, tetapi hubungan `self` tidak ditawarkan saat menambah anggota. Identitas yang dapat dilengkapi mencakup NIK, tanggal lahir, jenis kelamin dan alamat. Profil petugas juga dapat mengubah nama. Akses keluarga dihitung dari kepemilikan pasien saat permintaan diproses.
+- Tiap pasien memiliki identitas dan riwayat sendiri. Tambah anggota meminta nama, dengan hubungan dan identitas tambahan opsional. Diri sendiri juga masuk daftar anggota keluarga. Pilihan hubungan untuk anggota baru mengecualikan `self`. Pemilik akun dan petugas yang berwenang dapat melengkapi NIK, tanggal lahir, jenis kelamin dan alamat. Akses keluarga dihitung dari kepemilikan pasien saat permintaan diproses.
+- Alur [walk-in](../04-booking/spec.md) bisa memakai profil offline atau membuat akun pasien sementara. Pemakaian ulang pasien yang telah terhubung ke akun tidak mengubah password pemilik.
 - Petugas berizin dapat mencari identitas dalam direktori pasien klinik ketika memiliki praktik yang dapat dioperasikan. NIK boleh dipakai sebagai kunci pencarian dan hanya tersedia dalam detail yang berizin. Cakupan detail dan ubah identitas diperiksa lagi terpisah. Lihat [backend §4](backend.md#4-policy--otorisasi) dan [privasi](../../04-security-privacy.md#privasi).
 - Tautkan dari profil offline setelah memeriksa identitas dan mengonfirmasi pemeriksaan. Pindahkan profil yang sudah berakun dengan alasan wajib. Pilih hubungan dengan pemilik akun. Tujuan yang sudah ada harus aktif dan berperan `patient`. Hubungan `self` ditolak bila akun tujuan sudah memiliki pasien diri sendiri.
 - Pindah ke akun baru membuat akun sementara tanpa membuat pasien baru. Akun tujuan hanya memuat pasien yang dipindahkan, dengan hubungan yang dipilih. Penautan dan pemindahan mengubah kepemilikan dan hubungan pada ID pasien yang tetap, dicatat dalam audit, dan tidak mengirim notifikasi. Pemilik asal kehilangan akses keluarga. Sandi akun yang sudah ada tidak berubah.
@@ -77,7 +79,8 @@ Nomor tujuan yang sama menerima satu kiriman. Form tambah anggota saat ini tidak
 ### Pemulihan dengan Kode OTP
 
 - Jalankan limiter sebelum cek awal status nomor utama aplikasi. Nomor aktif yang terdaftar mendapat tantangan dan kiriman dari nomor utama. Permintaan nomor tak terdaftar tidak mengirim pesan dan memakai jendela tunggu yang sama. Saat pengguna meminta kode baru, tantangan aktif yang lama kedaluwarsa dan percobaan kirimnya berhenti.
-- Tampilkan keadaan pengiriman dan polling ringan sekitar 20–25 detik. Untuk nomor terdaftar, hasil sukses mengikuti penerimaan oleh klien WhatsApp dan hasil gagal mengikuti kegagalan akhir. Nomor tak terdaftar mengikuti kemampuan kirim nomor utama saat jendela itu. Seragamkan pesan dan waktu bagi kedua jenis nomor. Risiko sisa dari kegagalan khusus satu nomor saat sambungan sehat diterima. Gunakan [teks OTP](ui.md#4-teks-ui-khusus-domain) dan kontak bantuan pada Lupa sandi serta semua pesan gagal OTP. Sumber pengaturan kontak milik [pengaturan admin](../11-admin-settings/spec.md). Jeda kirim ulang dan coba ulang mengikuti AUTH-11.
+- Tampilkan keadaan pengiriman dan polling ringan sekitar 20–25 detik. Untuk nomor terdaftar, hasil sukses mengikuti penerimaan oleh klien WhatsApp dan hasil gagal mengikuti kegagalan akhir. Nomor tak terdaftar mengikuti kemampuan kirim nomor utama saat jendela itu. Seragamkan pesan dan waktu bagi kedua jenis nomor. Risiko sisa dari kegagalan khusus satu nomor saat sambungan sehat diterima. Gunakan [teks OTP](ui.md#4-teks-ui-khusus-domain) dan kontak bantuan pada Lupa sandi serta semua pesan gagal OTP. Sumber pengaturan kontak milik [pengaturan admin](../11-admin-settings/spec.md). Jeda kirim ulang dan coba ulang mengikuti AUTH-11. Percobaan kirim yang disepakati berjalan di [layanan WhatsApp](../12-whatsapp-service/backend.md).
+- Tampilkan kontak bantuan sebagai tautan telepon dan sertakan jam layanan bila diisi pada pengaturan. Petugas yang menerima panggilan dapat membantu lewat jalur verifikasi identitas dan penerbitan kode reset klinik.
 - Kode saat ini mengecek kesehatan sambungan di awal, lalu mengembalikan respons netral segera saat cek awal lolos. Gagal setelah cek awal hanya tercatat pada percobaan pengiriman. Jeda kirim ulang saat ini 60 detik, dan Job Laravel mencoba langsung lalu mengulang dengan jeda 10 dan 30 detik. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 - Verifikasi memakai Kode OTP enam digit. Ketika benar, token reset berlaku 15 menit dan dipakai sekali dari sesi server. Sisa percobaan dan waktu berlaku dibentuk untuk semua nomor. Reset menulis sandi baru, menghapus sesi lain dan membuat sesi login baru. Lihat [transaksi](data.md#3-transaksi--locking) dan [backend §3](backend.md#3-action).
 
@@ -93,7 +96,7 @@ Nomor tujuan yang sama menerima satu kiriman. Form tambah anggota saat ini tidak
 | Akun | `active` dapat masuk, `inactive` ditolak. Pengaktifan dan penonaktifan dikelola di [akses dan organisasi](../02-access-organization/spec.md). |
 | Sandi sementara | `must_change_password=true` membatasi akses sampai penggantian sandi atau reset yang sah menghapus flag. |
 | Persetujuan | Bukti dibuat untuk versi aktif. Bukti versi lain dipertahankan. Pengguna tanpa bukti versi aktif diarahkan ke persetujuan. |
-| Tantangan OTP | `pending` → `verified` saat kode benar, `locked` pada kesalahan kelima, atau `expired` saat kedaluwarsa atau digantikan. Reset berhasil menandai `used`. |
+| Tantangan OTP | `pending` → `verified` saat kode benar, `locked` pada kesalahan kelima, atau `expired` saat batas verifikasi tercapai. Permintaan baru juga mengakhiri tantangan `pending` atau `verified` menjadi `expired`. Reset berhasil menandai `used`. |
 | Kode reset dari klinik | Berlaku sampai `expires_at`, `used_at` terisi saat sandi ditulis, atau `revoked_at` terisi saat dicabut. Batas kesalahan diperiksa melalui `attempt_count`. |
 
 ## 6. Istilah & enum
@@ -128,6 +131,7 @@ Istilah komponen profil mengikuti [desain komponen](../../design/04-components/R
 - D-33 — Pencatatan cara verifikasi dan alasan juga berlaku untuk Superadmin.
 - D-35 — Akun yang dibuat petugas memakai satu konstanta sandi awal dengan penggantian wajib.
 - D-36 — Kode reset sekali pakai dan berumur pendek mengurangi paparan pemulihan manual, dengan kode asli hanya tersedia saat diterbitkan.
+- D-37 — Pembatas reset manual memakai pasangan nomor dan IP untuk membatasi tebakan kode.
 - D-44 — Tes fitur bawaan kit yang dicabut menjaga batas fitur autentikasi.
 - D-45 — Halaman awal mengarahkan pengguna berdasarkan sesi.
 - D-47 — Halaman autentikasi memakai kerangka bersama dengan kartu formulir.
@@ -159,16 +163,30 @@ Istilah komponen profil mengikuti [desain komponen](../../design/04-components/R
 - D-197 — Tantangan OTP mengikat akun dan waktu penggunaan, dengan jejak pengiriman di tabel pemilik layanan.
 - D-199 — Permintaan pemulihan memakai cek awal dan respons netral untuk membatasi pengungkapan keberadaan akun.
 - D-200 — Token hanya berada di sesi, dipakai sekali, dan indikator percobaan ditampilkan secara netral.
+- D-201 — Verifikasi menampilkan waktu tunggu netral dan mengembalikan pengguna ke form nomor untuk meminta kode lagi.
 - D-204 — Penerbitan kode reset oleh petugas menolak reset sendiri dan mencatat pemeriksaan identitas.
 - D-205 — Kode reset ditampilkan satu kali di dialog penerbitan.
+- D-216 — Bukti tetap terikat pada versi teks untuk menentukan apakah pemilik akun harus menyetujui teks aktif.
+- D-237 — Penggantian HP akun nonaktif menyelaraskan nomor pasien diri sendiri agar identitas tetap konsisten.
+- D-241 — Halaman pertama menampung Admin cabang dan menampilkan keadaan tanpa akses bagi akun tanpa peran.
 - D-255 — Direktori langsung menampilkan hasil berpaginasi, dengan data klinis sesuai cakupan baca.
+- D-260 — Pengaturan akun di ponsel memakai kerangka pasien agar navigasi utama tetap tersedia.
 - D-265 — Pengurutan daftar hanya membuka kolom yang diizinkan server.
 - D-268 — Pencarian akun dipakai bersama oleh dialog pasien petugas dan panel walk-in, dengan gerbang walk-in pada aksi walk-in.
 - D-278 — Pembatas login dibaca dari konfigurasi dan nama klinik berasal dari `APP_NAME`.
 - D-280 — Persetujuan Daftar menampilkan judul pemberitahuan dan nama klinik dari aplikasi.
+- D-282 — Nomor disimpan dalam format normal dan ditampilkan dalam format lokal yang mudah dibaca.
+- D-283 — Nomor HP hanya-baca memakai gaya khusus agar tetap terbaca dengan status kontrol yang jelas.
 - D-286 — Paginasi dan pencarian memakai kontrol bersama dengan filter yang bertahan saat berpindah halaman.
 - D-340 — Panel profil memadukan aksi, navigasi bagian, dan identitas dalam satu kartu.
 - D-341 — Ringkasan profil memuat pendaftaran mendatang dan kunjungan terakhir sesuai cakupan akses.
+- D-342 — Kartu ringkasan menyediakan status dan keadaan kosong untuk dua kelompok data.
+- D-343 — Panel kiri dan isi kanan berdampingan mulai 1280 px agar isi tetap mendapat ruang yang cukup.
+- D-344 — Susunan identitas dan perpindahan bagian mengikuti ruang yang tersedia di tiap lebar.
+- D-384 — Ringkasan berbagi aturan hari setempat cabang dengan kalender dan antrean.
+- D-392 — Nama lengkap, tanda titik nama bergelar dan judul bagian membantu pembaca mengenali pasien dan daftar pada layar kecil.
+- D-393 — Data demo memakai identitas fiktif yang dapat dikenali dari pola fixture.
+- D-395 — Syarat minimum delapan karakter berlaku di semua lingkungan.
 - D-413 — Risiko penggunaan satu sandi awal untuk akun buatan petugas dan akun demo staging diterima, dengan alasan yang tidak tertulis.
 - D-414 — Seeder demo diizinkan pada local, testing dan staging.
 - D-428 — Login dan identitas akun sesi cukup untuk dua operasi akun sendiri, ditambah sandi saat ini ketika mengubah sandi.
