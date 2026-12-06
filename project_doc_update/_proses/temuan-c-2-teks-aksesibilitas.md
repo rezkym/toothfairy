@@ -73,7 +73,7 @@
 - Rekomendasi: (a), karena nama pasien-facing yang berbahasa sehari-hari lebih mudah dipahami dan istilah statistik tetap dapat digunakan.
 - Dampak bila dibiarkan: panduan bahasa dan label yang diajarkan test memberi contoh berbeda untuk isian yang sama.
 - Asal & tujuan: P2-08 → `design/05-ux-writing.md` dan milik B: `domains/01-auth-account/ui.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (b) "Kode OTP" dibakukan untuk pasien, panduan bahasa diubah, layar dan test tetap; catatan user: "Selalu gunakan Kode OTP (kuncinya ada di kata OTP) karena itu sudah menjadi bahasa yang dipahami oleh user"; D-431)
 
 ### T-C014 — Pesan galat kalender lama masih tercantum bersama teks aktif
 - Dokumen lama & bagian: `project_doc/design/07-ux-writing-accessibility.md` §2d (baris 194–196, 223–230).
@@ -128,7 +128,7 @@
 - Rekomendasi: (a), karena konfigurasi sudah memegang nilai bawaan.
 - Dampak bila dibiarkan: judul awal dapat memakai nama framework jika kunci konfigurasi absen.
 - Asal & tujuan: P2-15 → `design/05-ux-writing.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a) hapus cadangan "Laravel" yang ganda di pekerjaan kode terpisah; judul tab mengikuti APP_NAME, catatan lama DL-57 di dokumen testing dikoreksi dan kelemahan test judul tab dicatat; D-433)
 
 ### T-C019 — Metadata glosarium masih mengarah ke PRD v1.5
 - Dokumen lama & bagian: `project_doc/11-glossary.md` metadata (baris 3–6), `project_doc/01-prd.md` metadata (baris 3–6) dan `project_doc/README.md` §Urutan baca (baris 9).

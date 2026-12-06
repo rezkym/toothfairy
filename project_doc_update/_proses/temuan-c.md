@@ -23,12 +23,12 @@ Temuan dinomori T-C001 dan seterusnya sesuai §6 kontrak struktur. Setiap temuan
 | T-C010 | Walk-in mempunyai dua tombol Cari dengan konteks berbeda | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
 | T-C011 | Format bulan kalender kit masih dikerjakan di komponen | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
 | T-C012 | Prinsip brand masih menyebut latar mint dan ukuran huruf umum | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
-| T-C013 | Istilah kode verifikasi di layar pasien belum baku | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
+| T-C013 | Istilah kode verifikasi di layar pasien belum baku | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Terjawab |
 | T-C014 | Pesan galat kalender lama masih tercantum bersama teks aktif | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
 | T-C015 | Nama aksesibel strip tanggal booking belum memiliki aturan sendiri | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
 | T-C016 | Teks tombol probing belum dicatat bersama kontrol odontogram | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
 | T-C017 | Label Unduh untuk berkas belum tercakup di daftar kata baku | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
-| T-C018 | Judul awal punya cadangan nama berbeda | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
+| T-C018 | Judul awal punya cadangan nama berbeda | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Terjawab |
 | T-C019 | Metadata glosarium masih mengarah ke PRD v1.5 | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
 | T-C020 | Inventaris paket langsung belum mencakup komponen kit dan pin platform | [temuan-c-3-engineering.md](temuan-c-3-engineering.md) | Menunggu user |
 | T-C021 | Tabel CI kurang tepat soal waktu, urutan job dan cache | [temuan-c-3-engineering.md](temuan-c-3-engineering.md) | Menunggu user |
