@@ -122,7 +122,8 @@ Satu baris per tabel (48 tabel di aplikasi, termasuk lima tabel paket role dan i
 | `activity_log_practices` | 10 Laporan dan audit | [10-reports-audit/data](domains/10-reports-audit/data.md) | Label praktik (dokter dan cabang) per catatan aktivitas. Merujuk `activity_log` (cascade), `doctors`, `branches`. |
 | `consent_texts` | 11 Admin dan pengaturan | [11-admin-settings/data](domains/11-admin-settings/data.md) | Versi teks persetujuan. Dirujuk `consents` (01). |
 | `system_settings` | 11 Admin dan pengaturan | [11-admin-settings/data](domains/11-admin-settings/data.md) | Pasangan kunci dan nilai pengaturan; `updated_by_user_id` ke `users`. |
-| Jam buka cabang (nama tabel ditetapkan di data 02) | 02 Akses dan organisasi | [02-access-organization/data](domains/02-access-organization/data.md) | Rancangan, belum ada di aplikasi (pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq)). Jam buka per hari dalam seminggu dan pengecualian per tanggal untuk tiap cabang; merujuk `branches`. Aturan "semua sesi di dalam jam buka" dimiliki [03-schedule-sessions](domains/03-schedule-sessions/spec.md). |
+| `branch_opening_hours` (usulan) | 02 Akses dan organisasi | [02-access-organization/data §1.10](domains/02-access-organization/data.md#110-jam-buka-cabang-rancangan) | Rancangan; belum ada di aplikasi; nama final saat tiket. Jam buka mingguan per cabang; merujuk `branches`. Kolom hanya di data 02. |
+| `branch_opening_exceptions` (usulan) | 02 Akses dan organisasi | [02-access-organization/data §1.10](domains/02-access-organization/data.md#110-jam-buka-cabang-rancangan) | Rancangan; belum ada di aplikasi; nama final saat tiket (pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq)). Pengecualian jam buka per tanggal per cabang; merujuk `branches`. Aturan "semua sesi di dalam jam buka" dimiliki [03-schedule-sessions](domains/03-schedule-sessions/spec.md). |
 | `whatsapp_delivery_attempts` | 12 Service WhatsApp | [12-whatsapp-service/data](domains/12-whatsapp-service/data.md) | Satu baris per percobaan kirim OTP; merujuk `otp_challenges`. |
 | `number_sequences` | Lintas domain | [Bagian 5 berkas ini](#5-transaksi--locking) | Satu-satunya tabel yang didefinisikan di berkas ini (pengecualian kepemilikan: [bagian 1](#pengecualian-kepemilikan-tabel-penomoran)). Dipakai nomor rekam medis pasien (`patients.medical_record_number`, tabel milik 01; format dan aturan di 06) dan nomor referensi pendaftaran (04). |
 | `cache` | Bawaan framework | Bagian 1 berkas ini | Tidak dimiliki domain. |
@@ -204,6 +205,7 @@ Catatan membaca:
 - `notifications`, `activity_log`, dan `media` memakai relasi polimorfik; garis di diagram adalah penerima atau subjek yang umum dipakai.
 - `number_sequences`, tabel pembuat nomor, tidak punya FK dan tidak digambar.
 - Tabel `sessions`, `cache`, `jobs`, dan tabel paket role dan izin tidak digambar.
+- Tabel rancangan `branch_opening_hours` dan `branch_opening_exceptions` (usulan; belum ada di aplikasi) belum digambar; relasinya ke `branches` ada di [data 02 §1.10](domains/02-access-organization/data.md#110-jam-buka-cabang-rancangan).
 
 ## 4. FK sirkular
 <a id="fk-sirkular"></a>

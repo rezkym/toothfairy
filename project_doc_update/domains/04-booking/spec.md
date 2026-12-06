@@ -124,6 +124,8 @@ ID kebutuhan lama dipertahankan. Kolom "Diuji di" menautkan peta test di [tests.
    | `rejected` (Ditolak) | tidak | tidak |
 
    Contoh: pasien yang sudah Selesai di sesi 09.00–10.00 boleh mendaftar di sesi 09.30–10.30 cabang lain.
+
+   Tabel ini hanya untuk jam beririsan **antar** sesi. Cek sesi yang **sama** (BOOK-03) tetap memakai definisi pemakai kuota di kolom kanan: pasien yang sudah Selesai atau Tidak Hadir di sesi itu tetap ditolak mendaftar lagi di sesi yang sama, apa pun hasil pendaftarannya. Perilaku kode sekarang sudah sesuai (`EnsureAppointmentSessionAvailable.php:31`); tidak ada pekerjaan kode.
 6. **Pindah jadwal (mandiri dan petugas).** Pendaftaran asal yang sedang dipindah tidak dihitung saat memeriksa pengganti, sehingga pasien dapat pindah ke sesi yang jamnya beririsan dengan asalnya. Pendaftaran aktif lain milik pasien tetap dihitung.
 7. Teks pesan penolakan ditetapkan saat tiket mengikuti [../../design/05-ux-writing.md](../../design/05-ux-writing.md).
 8. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
@@ -329,6 +331,7 @@ Keputusan yang masih berlaku dan sengaja; jangan "diperbaiki balik".
 - D-473 — format `BK-YYYYMMDD-NNNN` resmi; kontak darurat dan tanda "data belum lengkap" tidak ada di aplikasi dan tidak ditulis sebagai fitur.
 - D-491 — satu pasien tidak boleh punya pendaftaran aktif yang jamnya beririsan (satu waktu, satu cabang), per pasien sehingga anggota keluarga boleh di jam yang sama.
 - D-498 — geser sesi oleh petugas ditolak bila membuat pasien terdaftar beririsan dengan pendaftaran aktif lain miliknya (dengan pesan yang menyebut pasien dan janji bentrok), supaya jalur geser tidak menjadi jalan pintas aturan satu waktu.
+- D-513 — Satu pasien hanya sekali per sesi apa pun hasilnya.
 - D-499 — aturan jam beririsan hanya menghitung pendaftaran yang masih berjalan (menunggu persetujuan, Terdaftar, Terlambat, Menunggu, Sedang Diperiksa) dan tidak sama dengan definisi pemakai kuota, supaya pasien yang sudah selesai atau tidak hadir tidak ditolak mendaftar di sesi lain.
 - D-500 — pendaftaran asal yang sedang dipindah tidak dihitung pada pemeriksaan jam beririsan, supaya pasien dapat pindah ke sesi yang bersinggungan dengan asalnya; pendaftaran aktif lain tetap dihitung.
 - D-489 — rumus interval bentrok (setengah terbuka, UTC) dipakai bersama aturan D-491; pemiliknya domain 03.
@@ -378,6 +381,5 @@ Keputusan yang masih berlaku dan sengaja; jangan "diperbaiki balik".
 |---|---|
 | Batas waktu ubah jadwal mandiri (sementara sama dengan pembatalan 60 menit) | OQ-05 ([09-open-items](../../09-open-items.md#oq)) |
 | Keterlambatan: toleransi terlambat, penandaan Terlambat oleh scheduler, sesi lewat jam; pembacaan status pasien dapat menulis Terlambat | Menunggu hasil sesi diskusi keterlambatan; lihat [09-open-items](../../09-open-items.md#oq) |
-| Menunggu keputusan user: apakah pasien yang sudah Selesai atau Tidak Hadir boleh mendaftar lagi di sesi yang sama (keadaan sekarang: cek satu sesi memakai definisi pemakai kuota, `EnsureAppointmentSessionAvailable.php:31`, sedangkan definisi pendaftaran yang dihitung di §4.3.5 hanya untuk jam beririsan antar sesi) | [09-open-items](../../09-open-items.md) |
 | OQ baru: Waktu pengembalian kuota Tidak Hadir (langsung saat ditandai atau setelah jeda) | [09-open-items](../../09-open-items.md#oq) |
 | Pekerjaan kode terpisah (aturan diputuskan, aplikasi belum mengikuti): alasan wajib pindah jadwal petugas; sesi batal membatalkan pendaftaran aktif; pemberitahuan WhatsApp dan pop-up konfirmasi; Tidak Hadir kembali ke kuota; jam beririsan per pasien | [09-open-items](../../09-open-items.md) |
