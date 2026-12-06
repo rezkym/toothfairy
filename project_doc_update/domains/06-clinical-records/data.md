@@ -3,11 +3,11 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: tabel, kolom, indeks, relasi (beserta aksi hapus), invarian, urutan penguncian, dan seeder/factory milik domain rekam medis. |
-| Sumber kebenaran | `database/migrations/2026_11_11_090000_create_visits_table.php`, `2026_11_12_013010`–`013015` (rekam medis, visibilitas, permintaan perubahan, tindak lanjut), `2026_11_08_063002_create_medical_edit_delegations_table.php`, `2026_11_12_130000_create_medical_edit_delegation_requests_table.php`, `2026_11_07_112312_create_media_table.php`, `app/Models/{Visit,MedicalRecord,MedicalRecordVisibility,MedicalChangeRequest,MedicalEditDelegation,MedicalEditDelegationRequest,FollowUp}.php`, `database/factories/`, `database/seeders/` |
+| Sumber kebenaran | `database/migrations/2026_11_11_090000_create_visits_table.php`, `2026_11_12_013010`, `013011`, `013012`, `013015` (rekam medis, visibilitas, permintaan perubahan, tindak lanjut), `2026_11_08_063002_create_medical_edit_delegations_table.php`, `2026_11_12_130000_create_medical_edit_delegation_requests_table.php`, `2026_11_07_112312_create_media_table.php`, `app/Models/{Visit,MedicalRecord,MedicalRecordVisibility,MedicalChangeRequest,MedicalEditDelegation,MedicalEditDelegationRequest,FollowUp}.php`, `database/factories/`, `database/seeders/` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [spec.md](spec.md) · [backend.md](backend.md) · [tests.md](tests.md) · [../07-odontogram/data.md](../07-odontogram/data.md) · [../01-auth-account/data.md](../01-auth-account/data.md) · [../05-queue/data.md](../05-queue/data.md) · [../02-access-organization/data.md](../02-access-organization/data.md) · [../../03-data-model.md](../../03-data-model.md) |
 
-Aturan umum DB (tipe waktu, enum sebagai string, `restrictOnDelete`) ada di [03-data-model](../../03-data-model.md#aturan-db-umum). File ini hanya memuat yang khusus domain rekam medis.
+Aturan umum DB (tipe waktu, enum sebagai string, `restrictOnDelete`) ada di [03-data-model](../../03-data-model.md#1-aturan-db-umum). File ini hanya memuat yang khusus domain rekam medis.
 
 ## 1. Tabel milik domain
 
@@ -204,7 +204,7 @@ Lampiran tidak punya tabel sendiri; memakai tabel `media` bawaan paket (`2026_11
 | Kolom / tabel | Pemilik | Catatan |
 |---|---|---|
 | `patients.medical_record_number` | [01-auth-account](../01-auth-account/data.md) | `varchar(20)`, unik; format `RM-YYYY-NNNNN`; diisi `CreatePatient` (§3) |
-| `number_sequences` (`key` varchar(50) PK, `last_number` unsigned int) | [03-data-model](../../03-data-model.md#transaksi--locking) | kunci domain ini: `medical_record:{tahun}` |
+| `number_sequences` (`key` varchar(50) PK, `last_number` unsigned int) | [03-data-model](../../03-data-model.md#5-transaksi--locking) | kunci domain ini: `medical_record:{tahun}` |
 | `odontogram_entries`, `periodontal_measurements`, `patient_dentition_preferences` | [07-odontogram](../07-odontogram/data.md) | aksi hapus FK-nya ditulis di data.md 07 |
 | `activity_log` | [10-reports-audit](../10-reports-audit/data.md) | kelompok dan aksi audit domain ini: [spec.md §4.14](spec.md#414-audit-dan-jejak-medis) |
 
@@ -251,7 +251,7 @@ Urutan kunci untuk aksi yang mengubah catatan medis (disamakan agar tidak deadlo
 | Cabut penugasan asisten (milik 02) | penugasan → delegasi aktif pada pasangan itu (urut `id`) | |
 | Cetak PDF (`PrintVisitSummary`) | tanpa kunci baris | PDF dibuat lebih dulu; lalu audit baca lintas dokter (bila perlu) dan `print_visit_summary` satu transaksi |
 
-Nomor RM: `CreatePatient` membuka transaksi, menghitung `tahun` menurut zona klinik (`config('clinic.timezone')`), memanggil `ReserveNextNumber` dengan kunci `medical_record:{tahun}`, lalu membuat pasien dengan `RM-{tahun}-{nomor 5 digit}` (`sprintf('RM-%d-%05d')`). `ReserveNextNumber` melempar `LogicException` bila dipanggil di luar transaksi; ia melakukan upsert atomik pada `number_sequences` (kunci eksklusif langsung, tanpa kenaikan dari shared lock) lalu membaca `last_number`. Aturan penomoran lintas domain: [03-data-model](../../03-data-model.md#transaksi--locking).
+Nomor RM: `CreatePatient` membuka transaksi, menghitung `tahun` menurut zona klinik (`config('clinic.timezone')`), memanggil `ReserveNextNumber` dengan kunci `medical_record:{tahun}`, lalu membuat pasien dengan `RM-{tahun}-{nomor 5 digit}` (`sprintf('RM-%d-%05d')`). `ReserveNextNumber` melempar `LogicException` bila dipanggil di luar transaksi; ia melakukan upsert atomik pada `number_sequences` (kunci eksklusif langsung, tanpa kenaikan dari shared lock) lalu membaca `last_number`. Aturan penomoran lintas domain: [03-data-model](../../03-data-model.md#5-transaksi--locking).
 
 ## 4. ERD mermaid domain
 
@@ -284,7 +284,7 @@ erDiagram
     USERS ||--o{ MEDICAL_EDIT_DELEGATION_REQUESTS : reviewed_by_user_id
 ```
 
-Relasi ke `odontogram_entries` dan `periodontal_measurements` (`visit_id`) digambar di [data.md 07](../07-odontogram/data.md). ERD lintas domain: [03-data-model](../../03-data-model.md#erd-ringkas-lintas-domain).
+Relasi ke `odontogram_entries` dan `periodontal_measurements` (`visit_id`) digambar di [data.md 07](../07-odontogram/data.md). ERD lintas domain: [03-data-model](../../03-data-model.md#3-erd-ringkas-lintas-domain).
 
 ## 5. Seeder/factory terkait
 
