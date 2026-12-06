@@ -44,6 +44,8 @@
 | T-B027 | Nama pasien diri sendiri tidak ikut berubah saat nama Profil diganti | 2 | dokumen-tidak-lengkap | 01-auth-account | Disajikan dua opsi ke user |
 | T-B028 | Bentrok sesi dokter pada sesi otomatis dan jadwal mingguan | 7 | kode-melanggar-dokumen | 03-schedule-sessions | Penulis mengusulkan cek pada sesi manual. B menyerahkan pilihan ke user |
 | T-B029 | Pendaftaran satu pasien di sesi yang jamnya beririsan | 7 | dokumen-tidak-lengkap | 04-booking, 05-queue | Tolak pendaftaran aktif yang beririsan di semua jalur |
+| T-B030 | Pembatas laju endpoint verifikasi OTP dan reset sandi | 7 | dokumen-tidak-lengkap | 04-security-privacy.md, 01-auth-account | Pembatas laju untuk endpoint publik (verify-otp, reset-password) |
+| T-B031 | Dua pemeriksaan praktik sah yang berbeda untuk dokter nonaktif | 7 | lain (dua jalur kode tidak konsisten) | 02-access-organization | Samakan dengan scope, sehingga dokter nonaktif menutup praktik di semua jalur |
 
 ## Kelompok 1 — Keamanan dan deployment
 
@@ -436,6 +438,32 @@
 - Dampak bila dibiarkan: Pasien yang sama bisa memegang dua pendaftaran aktif yang jamnya bentrok.
 - Status: Terjawab (2026-12-07, jawaban user: (a) diperkuat — satu pasien hanya boleh punya pendaftaran aktif di satu waktu dan satu cabang; pendaftaran yang beririsan dengan pendaftaran aktif pasien yang sama ditolak di semua jalur; berlaku per pasien, anggota keluarga adalah pasien lain; perubahan kode terpisah. D-491)
 
+### T-B030 — Pembatas laju endpoint verifikasi OTP dan reset sandi
+
+- ID sementara: G2-SEC-01 (temuan penulis 04-security)
+- Domain/berkas tujuan (usulan): 04-security-privacy.md; domains/01-auth-account/backend.md
+- Dokumen lama & bagian: project_doc/07-security.md §2, §3, dan §3a (baris 29, 35, 82, 102) memuat pembatas untuk login, kode undangan asisten, `otp-request`, dan `manual-reset-code`. Tidak ditemukan aturan khusus untuk `verify-otp` dan `reset-password`.
+- Bukti kode: routes/web.php:31,33 — POST `verify-otp` dan POST `reset-password` tanpa middleware `throttle`. routes/staff.php:63 dan routes/admin.php:44 — pembuatan kode reset manual oleh staf dan admin, tanpa `throttle`. Yang sudah dibatasi (app/Providers/FortifyServiceProvider.php:115,125,135,157,170): `settings-password`, `temporary-password`, `otp-request`, `manual-reset-code`, `login`. Penahan risiko: app/Actions/Otp/VerifyPasswordResetOtp.php:38,55–57 mengunci tantangan dengan `lockForUpdate` dan mengubah status menjadi Terkunci setelah `otp_max_attempts` (5, config/clinic.php:30) salah; token reset berlaku 15 menit (config/clinic.php:37, VerifyPasswordResetOtp.php:68).
+- Jenis: dokumen-tidak-lengkap
+- Uraian: Orang iseng tidak bisa menebak Kode OTP tanpa batas karena tantangan terkunci setelah 5 salah, tetapi tidak ada batas berapa kali per menit halaman itu boleh dikirimi.
+- Opsi: (a) Tambah pembatas laju untuk semua endpoint itu (pekerjaan kode terpisah). (b) Risiko diterima dengan alasan penahan di atas. (c) Pembatas hanya untuk endpoint publik (verify-otp, reset-password).
+- Rekomendasi: (c), karena endpoint publik paling terbuka bagi permintaan berulang, sedangkan dua endpoint staf dan admin sudah di balik login.
+- Dampak bila dibiarkan: Endpoint publik bisa dikirimi permintaan berulang tanpa batas laju.
+- Status: Menunggu user
+
+### T-B031 — Dua pemeriksaan praktik sah yang berbeda untuk dokter nonaktif
+
+- ID sementara: G3-0102-05 (temuan peninjau G3)
+- Domain/berkas tujuan (usulan): domains/02-access-organization/spec.md; domains/02-access-organization/backend.md
+- Dokumen lama & bagian: project_doc/07-security.md §4 butir 3, 6, dan 10 (baris 113, 116, 122) menyebut `canOperatePractice` dan `DoctorBranch::scopeOperableBy`; project_doc/03-system-design.md §2.2 (baris 261) menulis scope asisten "tanpa syarat `doctor.is_active` tambahan". Tidak ditemukan aturan tertulis yang menyamakan kedua jalur untuk dokter nonaktif.
+- Bukti kode: app/Models/User.php:126–152 (`canOperatePractice`: pasangan dokter–cabang aktif dan cabang aktif; tidak memeriksa `doctors.is_active`) dan app/Models/DoctorBranch.php:33–35 (`scopeOperableBy`: pasangan aktif, dokter aktif, dan cabang aktif).
+- Jenis: lain (dua jalur kode tidak konsisten)
+- Uraian: Superadmin menonaktifkan drg. Sari. Daftar praktik tidak lagi menampilkan praktiknya, tetapi pemeriksaan izin tertentu masih menganggap praktik itu sah.
+- Opsi: (a) Samakan dengan scope, sehingga dokter nonaktif menutup praktik di semua jalur (pekerjaan kode terpisah). (b) Tulis kedua jalur sebagai perilaku sengaja. (c) Periksa dulu jalur pemakai `canOperatePractice`, lalu putuskan.
+- Rekomendasi: (a), supaya satu aturan menentukan praktik yang sah.
+- Dampak bila dibiarkan: Dokter nonaktif masih bisa lolos sebagian pemeriksaan operasional.
+- Status: Menunggu user
+
 ## Peta ID sementara
 
 | ID sementara | Nomor temuan atau alasan |
@@ -480,6 +508,8 @@
 | P6-01 | T-B027 |
 | G2-03-01 | T-B028 |
 | G2-AUDIT-01 | T-B029 |
+| G2-SEC-01 | T-B030 |
+| G3-0102-05 | T-B031 |
 
 ## Calon yang tidak dimasukkan
 
