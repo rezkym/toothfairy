@@ -45,8 +45,7 @@ Risiko berikut diterima pemilik klinik atau user dan tidak boleh ditulis sebagai
 - WhatsApp memakai klien tidak resmi (Baileys): akun nomor bisa diblokir. Tidak ada panduan darurat bila nomor diblokir, tidak ada allowlist nomor di laptop pengembang, dan sesi WhatsApp disimpan lokal tanpa cadangan.
 - Pemerataan waktu respons OTP hanya mencakup perbandingan hash; selisih kecil tersisa untuk nomor tidak terdaftar.
 - Pihak yang tahu nomor korban dapat menghabiskan 5 percobaan OTP korban (sifat batas maksimal 5 percobaan); dibatasi pembatas permintaan OTP.
-- `POST /reset-password` dan `POST /verify-otp` tidak punya pembatas laju sendiri (token reset 64 heksadesimal acak, sekali pakai; verifikasi OTP dibatasi jumlah salah).
-- Pembuatan kode reset manual (`POST /staff/patients/{patient}/password-reset`, `POST /admin/users/{user}/password-reset`) tidak punya pembatas laju; tiap pembuatan tercatat di audit.
+- Pembuatan kode reset manual (`POST /staff/patients/{patient}/password-reset`, `POST /admin/users/{user}/password-reset`) tidak punya pembatas laju karena hanya dapat dipakai pengguna login berizin ([Pembatas laju](#pembatas-laju)); tiap pembuatan tercatat di audit.
 - Kolom teks bebas diisi petugas (alasan pembatalan, alasan pindah akun, cara verifikasi dan alasan reset, alasan pengecualian jadwal, teks tindakan) dapat memuat identitas atau situasi pasien; nama field yang berubah terlihat di audit walau nilainya tidak.
 - NIK disimpan tanpa enkripsi kolom agar dapat dicari petugas.
 - `failed_jobs.exception` dapat memuat nomor HP penuh bila `zend.exception_ignore_args=Off`, dan payload job terenkripsi bila pengecualian tak terduga terjadi tiga kali ([Checklist](04-security-privacy-checklist.md#checklist) butir 13).
@@ -67,7 +66,7 @@ Aturan alur (registrasi, login, pemulihan sandi, pengaturan akun) ada di [01-aut
 | Pembatas login | Limiter `login`: `clinic.login_attempts_per_minute` (5) per menit, kunci nomor ternormalisasi + IP; semua request yang mencapai limiter terhitung. Galat memakai kunci `throttle`, berbeda dari galat kredensial `credentials` |
 | Pesan gagal login | Netral: sama untuk sandi salah dan akun nonaktif (`lang/id/auth.php`) |
 | Akun nonaktif | `App\Actions\Fortify\AttemptToAuthenticate` hanya menerima `account_status = active`. Menonaktifkan akun menghapus semua baris `sessions` akun itu dan memutar `remember_token` |
-| Sesi | Driver `database`, masa berlaku `SESSION_LIFETIME`; ID sesi dibuat ulang saat login; setelah ganti atau reset sandi, sesi lain akun itu dihapus lewat `App\Actions\Auth\InvalidateOtherSessions` (sesi aktif tetap) |
+| Sesi | Driver `database`, masa berlaku `SESSION_LIFETIME`; ID sesi dibuat ulang saat login; setelah ganti atau reset sandi, sesi lain akun itu dihapus lewat `App\Actions\Auth\InvalidateOtherSessions` (sesi aktif tetap). Payload sesi ditulis ulang tiap permintaan tanpa kunci sehingga permintaan paralel dapat saling menimpa; frekuensinya diukur dulu: [OQ-111](09-open-items.md#oq), rincian di [02-architecture §Alur request](02-architecture.md#alur-request) butir 9 |
 | CSRF | Bawaan middleware `web` dan Inertia; kegagalan menampilkan halaman 419 netral ([Otorisasi berlapis](#otorisasi-berlapis)) |
 | Cookie | `http_only` true, `same_site` `lax`. Atribut `Secure` wajib saat HTTPS aktif lewat `SESSION_SECURE_COOKIE`; `config/session.php` membaca variabel itu tanpa nilai bawaan eksplisit dan `.env.example` serta `.env.staging.example` belum memuat namanya. Pekerjaan kode terpisah: cantumkan di contoh konfigurasi dan prosedur deploy, lalu periksa respons HTTPS ([Checklist](04-security-privacy-checklist.md#checklist) butir 7) |
 | Logout | Fortify menghapus sesi |
@@ -87,6 +86,8 @@ Nilai di `config/clinic.php`; limiter didaftarkan di `FortifyServiceProvider` da
 | `manual-reset-code` | `POST reset-code` | 5 per menit | nomor + IP |
 | `assistant-invite-accept` | `POST staff/assistant-invites/accept` | 5 per menit | akun (IP bila tamu) |
 | `polling` | grup `polling.*` | 120 per menit | akun, atau IP untuk tamu |
+
+Aturan pembatas endpoint reset yang diputuskan: endpoint publik `POST /verify-otp` dan `POST /reset-password` dibatasi per menit; angka batas ditetapkan saat tiket mengikuti limiter yang ada. Endpoint staf dan admin pembuat kode reset manual (`POST /staff/patients/{patient}/password-reset`, `POST /admin/users/{user}/password-reset`) tidak dibatasi, karena hanya dapat dipakai pengguna login berizin dan tiap pembuatan tercatat di audit. Keadaan sekarang: kedua endpoint publik tidak punya pembatas laju sendiri (`routes/web.php:31` dan `routes/web.php:33` tanpa `throttle:`); token reset 64 heksadesimal acak dan sekali pakai, dan verifikasi OTP dibatasi jumlah salah. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq). Belum ada test ([Checklist](04-security-privacy-checklist.md#checklist) butir 36).
 
 Aturan OTP yang diputuskan: kirim ulang bertahap 30 → 60 → 120 detik dan 5 per jam per nomor serta per IP, dengan `RateLimiter` Laravel. Aplikasi belum mengikuti bagian jeda bertahap (jeda tetap `clinic.otp_resend_seconds`); pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq). Alur rinci OTP ada di [01-auth-account](domains/01-auth-account/spec.md).
 
@@ -321,7 +322,7 @@ Kebijakan penghapusan data nyata (OQ-10) tetap terbuka dan wajib diputuskan sebe
 | Tinjauan privasi teks persetujuan: nama pasien, jadwal, dokter, cabang, dan alasan petugas dikirim lewat WhatsApp tetapi teks persetujuan tidak diubah | OQ baru: tinjauan privasi teks persetujuan untuk pemberitahuan WhatsApp |
 | Telaah hukum dasar pemrosesan, hak pasien, prosedur insiden, dan risiko pihak ketiga (rujukan PDP dan Permenkes hanya baseline) | [OQ-18](09-open-items.md#oq) |
 | Nilai kebijakan header keamanan global (CSP, HSTS, dan lainnya); lapisan penerapannya deploy | Ditetapkan saat pekerjaan kode terpisah: [09-open-items](09-open-items.md#oq) |
-| Pembatas laju untuk `POST /reset-password`, `POST /verify-otp`, dan pembuatan kode reset manual belum ada | OQ baru: pembatas laju endpoint reset |
+| Risiko tulis ulang sesi login database pada permintaan paralel (ukur dulu, lalu putuskan) | [OQ-111](09-open-items.md#oq) |
 | Berkas env container `whatsapp` staging memuat seluruh `.env.staging` | OQ baru: pemisahan berkas env service WhatsApp |
 | Hak Admin cabang di luar WhatsApp ("boleh apa pun di cabangnya") | [OQ](09-open-items.md#oq) rincian arah Admin cabang |
-| Pekerjaan kode terpisah: model hak (izin langsung dihapus, gerbang role), masa simpan audit per kelompok, polling ringkasan hanya membaca, HMAC dua arah, jeda OTP bertahap, `SESSION_SECURE_COOKIE` di contoh konfigurasi, Admin cabang WhatsApp | [09-open-items](09-open-items.md#oq) |
+| Pekerjaan kode terpisah: model hak (izin langsung dihapus, gerbang role), masa simpan audit per kelompok, polling ringkasan hanya membaca, HMAC dua arah, jeda OTP bertahap, pembatas laju `POST /verify-otp` dan `POST /reset-password`, `SESSION_SECURE_COOKIE` di contoh konfigurasi, Admin cabang WhatsApp | [09-open-items](09-open-items.md#oq) |

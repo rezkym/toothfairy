@@ -48,7 +48,7 @@ Catatan medis satu kunjungan.
 | `id` | bigint unsigned PK | tidak | | |
 | `visit_id` | bigint unsigned | tidak | | unik |
 | `complaint`, `findings`, `diagnosis`, `treatment`, `medication`, `summary`, `recommendation`, `internal_note` | text | ya | `null` | delapan field teks bebas, tanpa batas panjang bisnis |
-| `version` | unsigned int | tidak | `1` | naik satu per perubahan nyata |
+| `version` | unsigned int | tidak | `1` | naik satu per perubahan nyata; dasar cek versi simpanan klinis ([spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)) |
 | `updated_by_user_id` | bigint unsigned | ya | `null` | penyimpan terakhir |
 | `created_at`, `updated_at` | timestamp | ya | | |
 
@@ -131,6 +131,8 @@ Indeks: `(assistant_user_id, doctor_id, status)` bernama `medical_edit_delegatio
 | `assistant_user_id` | `users.id` | `restrictOnDelete` |
 | `branch_id` | `branches.id` | `restrictOnDelete` |
 
+Batas `valid_until`: paling lama 30 hari dari `created_at` ([spec.md §4.7](spec.md#47-delegasi-edit-medis)). Kolom `valid_until` belum dibatasi di aplikasi; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+
 Pencabutan penugasan asisten (aksi `RevokeAssignment`, milik [02](../02-access-organization/spec.md)) mengubah status delegasi aktif pada pasangan itu menjadi `revoked` dalam transaksi yang sama; baris tidak dihapus.
 
 ### 1.6 `medical_edit_delegation_requests`
@@ -154,7 +156,7 @@ Permintaan asisten kepada dokter untuk mendapat delegasi.
 | `medical_edit_delegation_id` | bigint unsigned | ya | `null` | delegasi yang terbentuk saat disetujui |
 | `created_at`, `updated_at` | timestamp | ya | | |
 
-Indeks: `(doctor_id, status)` bernama `medical_delegation_requests_doctor_status_index`; `(assistant_user_id, status)` bernama `medical_delegation_requests_assistant_status_index`. Nama FK `medical_edit_delegation_id` dipendekkan menjadi `medical_delegation_requests_delegation_foreign` (batas panjang nama MySQL). Tidak ada keunikan: beberapa permintaan `pending` diperbolehkan.
+Indeks: `(doctor_id, status)` bernama `medical_delegation_requests_doctor_status_index`; `(assistant_user_id, status)` bernama `medical_delegation_requests_assistant_status_index`. Nama FK `medical_edit_delegation_id` dipendekkan menjadi `medical_delegation_requests_delegation_foreign` (batas panjang nama MySQL). Tidak ada keunikan di basis data: dua baris `pending` untuk (asisten, dokter, cabang) yang sama dapat ada. Aturan yang diputuskan menolak permintaan baru bila masih ada yang `pending` untuk tiga kolom itu ([spec.md §4.8](spec.md#48-permintaan-delegasi-asisten)); batas `requested_valid_until`: paling lama 30 hari dari `created_at`. Aplikasi belum mengikuti kedua aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
 | FK | Ke | Aksi hapus |
 |---|---|---|
@@ -180,7 +182,7 @@ Kontrol/tindak lanjut.
 | `created_by_user_id` | bigint unsigned | tidak | | pembuat (dokter pemilik) |
 | `created_at`, `updated_at` | timestamp | ya | | |
 
-Indeks: `(patient_id, status, due_on)`.
+Indeks: `(patient_id, status, due_on)`. Tabel belum punya kolom versi; cek versi simpanan klinis ([spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)) belum punya penanda untuk tindak lanjut; bentuknya (kolom versi baru atau `updated_at`) ditetapkan saat pekerjaan kode terpisah.
 
 | FK | Ke | Aksi hapus |
 |---|---|---|
@@ -204,7 +206,7 @@ Lampiran tidak punya tabel sendiri; memakai tabel `media` bawaan paket (`2026_11
 | Kolom / tabel | Pemilik | Catatan |
 |---|---|---|
 | `patients.medical_record_number` | [01-auth-account](../01-auth-account/data.md) | `varchar(20)`, unik; format `RM-YYYY-NNNNN`; diisi `CreatePatient` (§3) |
-| `number_sequences` (`key` varchar(50) PK, `last_number` unsigned int) | [03-data-model](../../03-data-model.md#5-transaksi--locking) | kunci domain ini: `medical_record:{tahun}` |
+| `number_sequences` | [03-data-model](../../03-data-model.md#5-transaksi--locking) (kolom dan pengecualian kepemilikan ditulis di sana) | kunci domain ini: `medical_record:{tahun}` |
 | `odontogram_entries`, `periodontal_measurements`, `patient_dentition_preferences` | [07-odontogram](../07-odontogram/data.md) | aksi hapus FK-nya ditulis di data.md 07 |
 | `activity_log` | [10-reports-audit](../10-reports-audit/data.md) | kelompok dan aksi audit domain ini: [spec.md §4.14](spec.md#414-audit-dan-jejak-medis) |
 
@@ -212,11 +214,11 @@ Lampiran tidak punya tabel sendiri; memakai tabel `media` bawaan paket (`2026_11
 
 - Satu pendaftaran paling banyak satu kunjungan (`visits.appointment_id` unik). Satu kunjungan paling banyak satu catatan medis (`medical_records.visit_id` unik).
 - `visits.patient_id`, `doctor_id`, `branch_id` disalin dari pendaftaran dan sesinya saat kunjungan dibuat dan tidak berubah. `follow_ups.patient_id` dan `doctor_id` disalin dari kunjungan.
-- `medical_records.version` mulai 1 dan hanya naik satu per perubahan nyata; tidak pernah turun. Riwayat versi (nilai lama dan baru) ada di audit `medical-records`, bukan di tabel.
+- `medical_records.version` mulai 1 dan hanya naik satu per perubahan nyata; tidak pernah turun. Riwayat versi (nilai lama dan baru) ada di audit `medical-records`, bukan di tabel. Simpanan yang membawa versi berbeda ditolak (aturan yang diputuskan, [spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis); aplikasi belum mengikuti).
 - `medical_record_visibilities` unik per `(medical_record_id, field_key)`; baris hanya di-upsert, tidak pernah dihapus. `field_key = internal_note` tidak pernah disimpan. Bila tidak ada baris, berlaku bawaan enum: hanya `summary` dan `recommendation` terlihat pasien.
-- `allowed_fields` dan `requested_fields` tidak memuat `internal_note`, tidak punya nilai ganda, dan boleh kosong hanya bila `can_manage_visibility` benar. `valid_until` dan `requested_valid_until` wajib (bukan null) dan harus di masa depan saat delegasi dibuat atau permintaan disetujui.
+- `allowed_fields` dan `requested_fields` tidak memuat `internal_note`, tidak punya nilai ganda, dan boleh kosong hanya bila `can_manage_visibility` benar. `valid_until` dan `requested_valid_until` wajib (bukan null), harus di masa depan saat delegasi dibuat atau permintaan disetujui, dan paling lama 30 hari dari saat dibuat (aturan yang diputuskan; aplikasi belum mengikuti).
 - Kedaluwarsa delegasi dihitung dari `valid_until`, tidak disimpan sebagai status. Tepat pada `valid_until` delegasi masih berlaku.
-- Tidak ada keunikan pada permintaan `pending` (perubahan medis maupun delegasi) dan pada tindak lanjut per kunjungan.
+- Tidak ada keunikan di basis data pada permintaan `pending` (perubahan medis maupun delegasi) dan pada tindak lanjut per kunjungan. Permintaan perubahan medis `pending` ganda untuk satu catatan diperbolehkan. Permintaan delegasi `pending` ganda untuk (asisten, dokter, cabang) yang sama ditolak oleh aturan aplikasi ([spec.md §4.8](spec.md#48-permintaan-delegasi-asisten); aplikasi belum mengikuti).
 - Status `approved`, `rejected`, `conflict` (permintaan perubahan), `approved`, `rejected` (permintaan delegasi), `completed`, `cancelled` (tindak lanjut) terminal; `revoked` (delegasi) terminal.
 - Semua kolom `status` bertipe string, bukan enum database; nilai sah dijaga enum aplikasi ([spec.md §6](spec.md#6-istilah--enum)).
 - Data klinis tidak pernah dihapus permanen: semua FK `restrictOnDelete`, tidak ada route hapus untuk lampiran, tindak lanjut dibatalkan lewat status.
