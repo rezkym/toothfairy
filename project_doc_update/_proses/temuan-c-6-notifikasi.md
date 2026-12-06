@@ -18,4 +18,4 @@
 - Rekomendasi: (a), supaya tautan notifikasi, test dan dokumen sama.
 - Dampak bila dibiarkan: kecil; pembaca dan test dapat berbeda pendapat soal bentuk tautan.
 - Asal & tujuan: P5-05 → `domains/09-notifications/backend.md` (tautan per jenis notifikasi). Tab delegasi sendiri milik B: `domains/06-clinical-records/ui.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a) notifikasi permintaan delegasi membuka /staff/delegations?tab=permintaan, hanya untuk yang lolos viewAny; D-460)

@@ -18,7 +18,7 @@
 - Rekomendasi: (a), karena keputusan penundaan ada pada user dan (a) tidak mengubah apa pun sebelum diputuskan.
 - Dampak bila dibiarkan: AI berikutnya mengira berkas load test ada, atau menganggap target 5 detik sudah terbukti.
 - Asal & tujuan: REPORT-09 (verifikasi sendiri) + P6c-03 → `domains/10-reports-audit/spec.md` dan `tests.md`, `06-testing.md`, `09-open-items.md` (milik A). TC-38 (halaman jadwal) juga menyentuh milik B: `domains/03-schedule-sessions/tests.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a) target performa ditulis "belum terbukti" dan masuk hal terbuka; D-463)
 
 ### T-C054 — REPORT-01 belum mencerminkan dashboard kalender asisten
 - Dokumen lama & bagian: `project_doc/01-prd.md` §6.8 REPORT-01 (baris 545); `project_doc/design/06-screens.md` baris `staff/dashboard` (baris 74); `project_doc/10-decision-log.md` §1 D-307 (baris 339); `project_doc/design/04-components.md` §14.1 (baris 626).
@@ -29,4 +29,4 @@
 - Rekomendasi: (b) lebih dulu, karena PRD hanya diubah atas permintaan user, lalu (a) bila user ingin PRD selaras.
 - Dampak bila dibiarkan: pembaca menguji REPORT-01 pada asisten dan menyimpulkan ada kartu atau daftar sesi yang hilang.
 - Asal & tujuan: REPORT-01 (verifikasi sendiri) → `domains/10-reports-audit/spec.md` (ID kebutuhan) dan `domains/08-assistant-calendar/spec.md`. Dashboard petugas dokter dan admin milik B: `domains/04-booking/spec.md` (kontrak §5).
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (b) lalu (a): pemetaan REPORT-01 per peran dicatat di dokumen kalender dan laporan, dan dokumen produk baru memuat kalimat halaman pertama berbeda per peran (ditulis A); project_doc lama tidak diubah; D-464)

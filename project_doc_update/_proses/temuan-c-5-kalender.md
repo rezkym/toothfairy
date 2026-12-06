@@ -18,7 +18,7 @@
 - Rekomendasi: (b), dimulai dari konstanta kelipatan 4, karena tidak mengubah perilaku dan tidak menambah pengecualian aturan. Tahap kedua menunggu keputusan user.
 - Dampak bila dibiarkan: aturan emas dilanggar tanpa catatan pengecualian dan design/02 tidak konsisten dengan dirinya sendiri.
 - Asal & tujuan: P4b-02 + P1-06 → `design/02-design-tokens.md` dan `design/04-components/` (kalender; komponen domain pindah ke `domains/08-assistant-calendar/ui.md`).
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (b) perbaikan bertahap di pekerjaan kode terpisah: (1) konstanta kelipatan 4 dibaca dari token desain tanpa ubah perilaku, (2) lebar teks diukur DOM dijadwalkan setelah user setuju; D-454)
 
 ### T-C045 — Dua dokumen berbeda soal tombol Spasi pada kotak yang tidak bisa diseret
 - Dokumen lama & bagian: `project_doc/design/04-components.md` §14.11 (baris 780) dan `project_doc/design/07-ux-writing-accessibility.md` §5a (baris 364, 380).
@@ -29,7 +29,7 @@
 - Rekomendasi: (a), karena sesuai kode dan perilaku tombol bawaan serta tidak menambah pengecualian.
 - Dampak bila dibiarkan: test atau implementasi berikutnya dapat mengikuti kalimat yang salah.
 - Asal & tujuan: P4b-08 → `domains/08-assistant-calendar/ui.md` (keyboard) dan `domains/08-assistant-calendar/spec.md` (aturan drag).
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a) Spasi membuka panel pada kotak tanpa can_drag, kalimat "Spasi tidak pernah membuka panel" dikoreksi; D-455)
 
 ### T-C046 — Pintu walk-in di kalender masih ditulis satu jalur "ruang kosong blok sesi"
 - Dokumen lama & bagian: `project_doc/design/04-components.md` §19 (baris 985), `project_doc/11-glossary.md` (baris 126). Pembanding yang sudah benar: design/04 §14.4 (baris 651–700).
@@ -40,7 +40,7 @@
 - Rekomendasi: (a), karena kode sesuai keputusan dan hanya dokumen yang usang.
 - Dampak bila dibiarkan: pembaca mengira hanya ruang kosong yang membuka walk-in, lalu menulis test atau fitur yang salah.
 - Asal & tujuan: P4b-01 → `domains/08-assistant-calendar/ui.md` (pintu walk-in). Menu dan form walk-in (`staff/walk-in/create`) milik B: `domains/04-booking/`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a) empat jalan walk-in ditulis, dengan koreksi: jalan ke-4 adalah menu samping "Daftar walk-in" (nav-groups.ts) yang membuka halaman terpisah staff/walk-in/create; istilah "pita sesi"; D-456)
 
 ### T-C047 — Penjaga token kalender tidak memindai folder `panels/`
 - Dokumen lama & bagian: `project_doc/design/02-design-tokens.md` §12 butir 6 dan `project_doc/06-code-style.md` §C6 (baris 458–464).
@@ -51,7 +51,7 @@
 - Rekomendasi: (a), dikerjakan bersama T-C048 karena perluasan tanpa perbaikan akan langsung merah pada satu kasus itu.
 - Dampak bila dibiarkan: pelanggaran token di sekitar 60 berkas panel tidak tertangkap test.
 - Asal & tujuan: P4b-04 → `domains/08-assistant-calendar/tests.md` (pola khusus) dan `06-testing.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a) bersama T-C048: penjaga token diperluas ke panels/ secara rekursif dan grid arbitrer panel walk-in diperbaiki dalam satu pekerjaan kode terpisah, cek 390/768/1440; bentuk akhir ditetapkan saat spec tiket; D-457)
 
 ### T-C048 — Kelas grid arbitrer di panel walk-in kalender
 - Dokumen lama & bagian: `project_doc/design/04-components.md` §Aturan emas (baris 99) dan `project_doc/06-code-style.md` §C6 (baris 458–464).
@@ -62,7 +62,7 @@
 - Rekomendasi: (a), karena perubahannya kecil dan tidak menambah pengecualian, dengan memperhatikan keputusan T-C007.
 - Dampak bila dibiarkan: penyimpangan kecil, tetapi polanya dapat menyebar karena penjaga tidak memindai folder ini.
 - Asal & tujuan: P4b-03 → `domains/08-assistant-calendar/ui.md` (panel walk-in); perbaikan kode di tiket terpisah.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a) bersama T-C047 dalam satu pekerjaan kode terpisah; tidak ada kelas skala yang setara persis dengan auto minmax(0,1fr), bentuk akhir (mis. variabel bernama) ditetapkan saat spec tiket; dokumen menulis keadaan sekarang + rujukan pekerjaan terpisah; D-457)
 
 ### T-C049 — Teks galat memuat kalender di dokumen teks UI tidak ada di kode
 - Dokumen lama & bagian: `project_doc/design/07-ux-writing-accessibility.md` §2d (baris 196). Pembanding: `project_doc/design/04-components.md` §14.10 (baris 758–760).
@@ -73,7 +73,7 @@
 - Rekomendasi: (a), karena kode sudah sesuai design/04 §14.10.
 - Dampak bila dibiarkan: penulis test atau UI mengira ada `Alert` galat memuat kalender yang tidak ada.
 - Asal & tujuan: P4b-05 → `design/05-ux-writing.md` (teks baku) dan `domains/08-assistant-calendar/ui.md` (keadaan galat).
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a) sama dengan T-C014; D-458)
 
 ### T-C050 — Komposisi dashboard asisten di dokumen layar masih memuat banner dan pemilih tanggal lama
 - Dokumen lama & bagian: `project_doc/design/06-screens.md` baris `staff/dashboard` (baris 74, kalimat "Komposisi varian asisten"). Pembanding: `project_doc/design/04-components.md` §14.1 (baris 626) dan §14.2 (baris 628).
@@ -84,7 +84,7 @@
 - Rekomendasi: (a), karena tidak ada perubahan kode.
 - Dampak bila dibiarkan: pembaca dapat membuat banner BOOK-17 di kalender asisten yang sudah dihapus.
 - Asal & tujuan: P4b-06 → `domains/08-assistant-calendar/ui.md` (susunan halaman). Bagian dokter dan admin dari baris yang sama: milik B bila masuk domain 04, atau C sesuai peta A.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a) susunan dashboard asisten ditulis ulang sesuai tampilan sekarang; D-459)
 
 ### T-C051 — Angka dan nomor baris test kalender di dokumen testing tidak cocok dengan berkas
 - Dokumen lama & bagian: `project_doc/08-testing.md` §3j (baris 446, 461, 463) dan baris 572.

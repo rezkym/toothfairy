@@ -84,7 +84,7 @@
 - Rekomendasi: (a), karena pembaca membutuhkan teks yang tampil saat ini dan riwayat keputusan sudah tersedia di Git.
 - Dampak bila dibiarkan: perbaikan kalender berikutnya dapat menyalin pesan yang sudah diganti.
 - Asal & tujuan: P2-04 → `domains/08-assistant-calendar/ui.md` dan `design/04-components/05-overlays-feedback.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a) bersama T-C049: teks galat sebaris yang tampil sekarang ditulis, teks lama "Gagal memuat kalender. Periksa koneksi internet." dan "Muat ulang" dihapus; D-458)
 
 ### T-C015 — Nama aksesibel strip tanggal booking belum memiliki aturan sendiri
 - Dokumen lama & bagian: `project_doc/design/07-ux-writing-accessibility.md` §2 dan §2b (baris 44, 125–135), `project_doc/10-decision-log.md` §1 D-292 (baris 324).

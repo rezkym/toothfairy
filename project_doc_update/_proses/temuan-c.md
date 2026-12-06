@@ -24,7 +24,7 @@ Temuan dinomori T-C001 dan seterusnya sesuai §6 kontrak struktur. Setiap temuan
 | T-C011 | Format bulan kalender kit masih dikerjakan di komponen | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
 | T-C012 | Prinsip brand masih menyebut latar mint dan ukuran huruf umum | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
 | T-C013 | Istilah kode verifikasi di layar pasien belum baku | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Terjawab |
-| T-C014 | Pesan galat kalender lama masih tercantum bersama teks aktif | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
+| T-C014 | Pesan galat kalender lama masih tercantum bersama teks aktif | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Terjawab |
 | T-C015 | Nama aksesibel strip tanggal booking belum memiliki aturan sendiri | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Terjawab |
 | T-C016 | Teks tombol probing belum dicatat bersama kontrol odontogram | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Terjawab |
 | T-C017 | Label Unduh untuk berkas belum tercakup di daftar kata baku | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
@@ -54,22 +54,22 @@ Temuan dinomori T-C001 dan seterusnya sesuai §6 kontrak struktur. Setiap temuan
 | T-C041 | Simpan jenis gigi yang sama tetap mencatat audit | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Terjawab |
 | T-C042 | Bayangan dan jarak grafik odonto belum memakai utilitas desain yang tercatat | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Terjawab |
 | T-C043 | Variabel CSS animasi garis dan skala cadangan belum dicatat | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Terjawab |
-| T-C044 | Konstanta ukuran piksel di geometri kalender belum tercatat sebagai pengecualian aturan | [temuan-c-5-kalender.md](temuan-c-5-kalender.md) | Menunggu user |
-| T-C045 | Dua dokumen berbeda soal tombol Spasi pada kotak yang tidak bisa diseret | [temuan-c-5-kalender.md](temuan-c-5-kalender.md) | Menunggu user |
-| T-C046 | Pintu walk-in di kalender masih ditulis satu jalur "ruang kosong blok sesi" | [temuan-c-5-kalender.md](temuan-c-5-kalender.md) | Menunggu user |
-| T-C047 | Penjaga token kalender tidak memindai folder `panels/` | [temuan-c-5-kalender.md](temuan-c-5-kalender.md) | Menunggu user |
-| T-C048 | Kelas grid arbitrer di panel walk-in kalender | [temuan-c-5-kalender.md](temuan-c-5-kalender.md) | Menunggu user |
-| T-C049 | Teks galat memuat kalender di dokumen teks UI tidak ada di kode | [temuan-c-5-kalender.md](temuan-c-5-kalender.md) | Menunggu user |
-| T-C050 | Komposisi dashboard asisten di dokumen layar masih memuat banner dan pemilih tanggal lama | [temuan-c-5-kalender.md](temuan-c-5-kalender.md) | Menunggu user |
+| T-C044 | Konstanta ukuran piksel di geometri kalender belum tercatat sebagai pengecualian aturan | [temuan-c-5-kalender.md](temuan-c-5-kalender.md) | Terjawab |
+| T-C045 | Dua dokumen berbeda soal tombol Spasi pada kotak yang tidak bisa diseret | [temuan-c-5-kalender.md](temuan-c-5-kalender.md) | Terjawab |
+| T-C046 | Pintu walk-in di kalender masih ditulis satu jalur "ruang kosong blok sesi" | [temuan-c-5-kalender.md](temuan-c-5-kalender.md) | Terjawab |
+| T-C047 | Penjaga token kalender tidak memindai folder `panels/` | [temuan-c-5-kalender.md](temuan-c-5-kalender.md) | Terjawab |
+| T-C048 | Kelas grid arbitrer di panel walk-in kalender | [temuan-c-5-kalender.md](temuan-c-5-kalender.md) | Terjawab |
+| T-C049 | Teks galat memuat kalender di dokumen teks UI tidak ada di kode | [temuan-c-5-kalender.md](temuan-c-5-kalender.md) | Terjawab |
+| T-C050 | Komposisi dashboard asisten di dokumen layar masih memuat banner dan pemilih tanggal lama | [temuan-c-5-kalender.md](temuan-c-5-kalender.md) | Terjawab |
 | T-C051 | Angka dan nomor baris test kalender di dokumen testing tidak cocok dengan berkas | [temuan-c-5-kalender.md](temuan-c-5-kalender.md) | Menunggu user |
-| T-C052 | Tujuan tautan notifikasi permintaan delegasi kini memuat parameter tab | [temuan-c-6-notifikasi.md](temuan-c-6-notifikasi.md) | Menunggu user |
-| T-C053 | Target performa rekap harian dan halaman tidak punya uji dan tidak punya jadwal pembuktian | [temuan-c-7-laporan-audit.md](temuan-c-7-laporan-audit.md) | Menunggu user |
-| T-C054 | REPORT-01 belum mencerminkan dashboard kalender asisten | [temuan-c-7-laporan-audit.md](temuan-c-7-laporan-audit.md) | Menunggu user |
+| T-C052 | Tujuan tautan notifikasi permintaan delegasi kini memuat parameter tab | [temuan-c-6-notifikasi.md](temuan-c-6-notifikasi.md) | Terjawab |
+| T-C053 | Target performa rekap harian dan halaman tidak punya uji dan tidak punya jadwal pembuktian | [temuan-c-7-laporan-audit.md](temuan-c-7-laporan-audit.md) | Terjawab |
+| T-C054 | REPORT-01 belum mencerminkan dashboard kalender asisten | [temuan-c-7-laporan-audit.md](temuan-c-7-laporan-audit.md) | Terjawab |
 | T-C055 | Seed teks persetujuan versi 1 langsung aktif dan masih berisi tempat kosong, tetapi dokumen menyebutnya draf | [temuan-c-8-pengaturan-admin.md](temuan-c-8-pengaturan-admin.md) | Menunggu user |
 | T-C056 | Batas atas 65535 pada semua masukan kuota belum tercatat dan tidak punya keputusan | [temuan-c-8-pengaturan-admin.md](temuan-c-8-pengaturan-admin.md) | Menunggu user |
-| T-C057 | OPS-08 hanya dipenuhi sebelum pengiriman; kegagalan setelahnya tidak diberitahukan ke pasien | [temuan-c-9-whatsapp.md](temuan-c-9-whatsapp.md) | Menunggu user |
-| T-C058 | Alamat listen service WhatsApp: dokumen sistem belum mengikuti variabel HOST | [temuan-c-9-whatsapp.md](temuan-c-9-whatsapp.md) | Menunggu user |
-| T-C059 | Tabel status dan teks keamanan service WhatsApp belum mengikuti kontrak health dan jumlah endpoint | [temuan-c-9-whatsapp.md](temuan-c-9-whatsapp.md) | Menunggu user |
+| T-C057 | OPS-08 hanya dipenuhi sebelum pengiriman; kegagalan setelahnya tidak diberitahukan ke pasien | [temuan-c-9-whatsapp.md](temuan-c-9-whatsapp.md) | Menunggu user (sesi diskusi WhatsApp) |
+| T-C058 | Alamat listen service WhatsApp: dokumen sistem belum mengikuti variabel HOST | [temuan-c-9-whatsapp.md](temuan-c-9-whatsapp.md) | Terjawab |
+| T-C059 | Tabel status dan teks keamanan service WhatsApp belum mengikuti kontrak health dan jumlah endpoint | [temuan-c-9-whatsapp.md](temuan-c-9-whatsapp.md) | Terjawab |
 | T-C060 | Negasi `not->toContain` dengan banyak nilai di test kebocoran belum punya aturan dan semantiknya belum diverifikasi | [temuan-c-10-testing.md](temuan-c-10-testing.md) | Menunggu user |
 | T-C061 | `withoutVite()` dan `component(…, false)` masih dipakai pada halaman yang sudah ada, padahal dokumen menyebutnya sementara | [temuan-c-10-testing.md](temuan-c-10-testing.md) | Menunggu user |
 | T-C062 | Timeout Browser pada run paralel dicatat sebagai beban dan dibuktikan hijau lewat run ulang | [temuan-c-10-testing.md](temuan-c-10-testing.md) | Menunggu user |

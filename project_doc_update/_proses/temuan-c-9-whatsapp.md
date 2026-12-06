@@ -18,7 +18,7 @@
 - Rekomendasi: (a) sekarang. (b) hanya bila user ingin cakupan lebih luas dan ada rancangan yang tidak membocorkan status akun, karena pesan per nomor dapat dipakai menebak nomor terdaftar.
 - Dampak bila dibiarkan: pembaca mengira OPS-08 mencakup semua kegagalan kirim dan tidak menyiapkan jalur bantuan untuk pasien yang tidak menerima kode.
 - Asal & tujuan: OPS-08 (verifikasi sendiri) → `domains/12-whatsapp-service/spec.md` dan `backend.md`. Alur lupa password milik B: `domains/01-auth-account/spec.md`.
-- Status: Menunggu user
+- Status: Menunggu user (sesi diskusi WhatsApp)
 
 ### T-C058 — Alamat listen service WhatsApp: dokumen sistem belum mengikuti variabel HOST
 - Dokumen lama & bagian: `project_doc/03-system-design.md` §8 (baris 1877, 1943) dan `project_doc/02-trd.md` §2.3 (baris 75, keputusan D-394).
@@ -29,7 +29,7 @@
 - Rekomendasi: (a), karena D-394 sudah berlaku dan kode sesuai.
 - Dampak bila dibiarkan: pembaca mengira service selalu hanya dapat diakses dari localhost, sehingga bind `0.0.0.0` di container terlihat bertentangan dengan dokumen.
 - Asal & tujuan: P5-01 → `domains/12-whatsapp-service/backend.md` (kontrak), `07-environments.md` (variabel `HOST`) dan `04-security-privacy.md` (milik B).
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a) bawaan 127.0.0.1, HOST mengatur alamat bind, contoh staging 0.0.0.0 di jaringan container, port tidak dipublikasikan, HMAC tetap; D-461)
 
 ### T-C059 — Tabel status dan teks keamanan service WhatsApp belum mengikuti kontrak health dan jumlah endpoint
 - Dokumen lama & bagian: `project_doc/03-system-design.md` §8 (baris 1871, 1876, 1888).
@@ -40,4 +40,4 @@
 - Rekomendasi: (a), karena kontrak endpoint dan kode sudah sama.
 - Dampak bila dibiarkan: pembaca menganggap respons health lebih sempit dan melewatkan endpoint reset pairing dari daftar yang dilindungi HMAC.
 - Asal & tujuan: P5-02 → `domains/12-whatsapp-service/backend.md` (kontrak endpoint); checklist HMAC di `04-security-privacy.md` (milik B).
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a) tabel status disamakan dengan kontrak endpoint ({ connection, account }) dan "ketiga" menjadi "keempat"; D-462)
