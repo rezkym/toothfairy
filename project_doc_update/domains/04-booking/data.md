@@ -9,7 +9,7 @@
 
 ## 1. Tabel milik domain
 
-Domain ini memiliki dua tabel: `appointments` dan `appointment_events`. `appointment_sessions` dimiliki 03. `number_sequences` didefinisikan di [../../03-data-model.md](../../03-data-model.md#transaksi--locking); domain ini hanya memakainya untuk nomor referensi (§3).
+Domain ini memiliki dua tabel: `appointments` dan `appointment_events`. `appointment_sessions` dimiliki 03. `number_sequences` didefinisikan di [../../03-data-model.md](../../03-data-model.md#5-transaksi--locking); domain ini hanya memakainya untuk nomor referensi (§3).
 
 ### 1.1 `appointments`
 
@@ -129,7 +129,7 @@ erDiagram
     appointment_sessions }o--o| appointments : "current_appointment_id (milik 03)"
 ```
 
-`appointment_sessions.current_appointment_id` (FK sirkular, `nullOnDelete`) ditambahkan oleh migrasi `2026_11_09_080002_add_current_appointment_foreign_key_to_appointment_sessions_table.php`; pemiliknya 03 dan pemakainya 05 ([../../03-data-model.md](../../03-data-model.md#fk-sirkular)).
+`appointment_sessions.current_appointment_id` (FK sirkular, `nullOnDelete`) ditambahkan oleh migrasi `2026_11_09_080002_add_current_appointment_foreign_key_to_appointment_sessions_table.php`; pemiliknya 03 dan pemakainya 05 ([../../03-data-model.md](../../03-data-model.md#4-fk-sirkular)).
 
 ## 5. Seeder/factory terkait
 

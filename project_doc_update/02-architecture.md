@@ -218,7 +218,7 @@ Pola backend: Controller → FormRequest → Policy → Action. Tidak ada lapisa
 | Job / Command | Pekerjaan asinkron atau terjadwal; memanggil Action | Menggandakan logika Action |
 | whatsapp-service | Mengirim pesan WhatsApp dan mengelola koneksi/QR | Menyimpan rekam medis, atau menyimpan isi pesan setelah terkirim atau gagal final |
 
-Aturan Action (gaya kode lengkap: [05-code-style](05-code-style.md)): tidak memanggil `request()`/`auth()`, memakai transaksi dan baca ulang model setelah kunci, efek ke luar (notifikasi) lewat `DB::afterCommit`, event antrean lewat `RecordAppointmentEvent`. Transaksi dan kunci: [03-data-model §Transaksi & locking](03-data-model.md#transaksi--locking).
+Aturan Action (gaya kode lengkap: [05-code-style](05-code-style.md)): tidak memanggil `request()`/`auth()`, memakai transaksi dan baca ulang model setelah kunci, efek ke luar (notifikasi) lewat `DB::afterCommit`, event antrean lewat `RecordAppointmentEvent`. Transaksi dan kunci: [03-data-model §Transaksi & locking](03-data-model.md#5-transaksi--locking).
 
 Daftar berpaginasi memakai pembantu bersama di `app/Support/`:
 
@@ -330,7 +330,7 @@ Jadwal didefinisikan di `routes/console.php`. Tugas tanpa `->timezone()` mengiku
 
 ### Queue
 
-- Driver antrean: `QUEUE_CONNECTION` (bawaan `database`; tabel `jobs`, `job_batches`, `failed_jobs`: [03-data-model §Aturan DB umum](03-data-model.md#aturan-db-umum)). Antrean yang dipakai: `otp` (dibaca lebih dulu) dan `default`.
+- Driver antrean: `QUEUE_CONNECTION` (bawaan `database`; tabel `jobs`, `job_batches`, `failed_jobs`: [03-data-model §Aturan DB umum](03-data-model.md#1-aturan-db-umum)). Antrean yang dipakai: `otp` (dibaca lebih dulu) dan `default`.
 - Satu-satunya job saat ini adalah `App\Jobs\SendPasswordResetOtp` (`#[Queue('otp')]`). Notifikasi in-app memakai kanal `database` dan dikirim langsung lewat `notify()` setelah commit (`DB::afterCommit`), tidak lewat queue.
 - Proses queue:
   - Lokal: `php artisan dev` menjalankan `queue:listen --queue=otp,default --tries=1 --timeout=0` lewat `DevCommands::artisan(...)` di `AppServiceProvider::boot()`. Nama proses `queue` menimpa proses bawaan framework.
@@ -359,7 +359,7 @@ Tiga sumber zona dipakai, masing-masing untuk satu kegunaan:
 
 - `APP_TIMEZONE` tidak dipakai. Nama variabel itu tidak ada di `.env.example` maupun `.env.staging.example`; menambahkannya tidak mengubah zona aplikasi.
 - Konversi zona cabang dan UTC dipusatkan di `App\Support\ClinicClock` (`toBranchTimezone`, `toUtc`, `isSessionRunning`, `isSessionFinished`, `lateDeadline`). Kode lain tidak menghitung zona sendiri.
-- Aturan penyimpanan waktu di database: [03-data-model §Aturan DB umum](03-data-model.md#aturan-db-umum).
+- Aturan penyimpanan waktu di database: [03-data-model §Aturan DB umum](03-data-model.md#1-aturan-db-umum).
 
 ### Level log per lingkungan
 

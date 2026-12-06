@@ -25,7 +25,7 @@ Format: `D-xx — alasan satu kalimat`. Keputusan di bagian ini jangan "diperbai
 - D-199 (butir b dan c) — Respons permintaan OTP seragam dan pembatas dinilai untuk semua nomor valid agar nomor tidak dapat dienumerasi.
 - D-200 — Sisa percobaan verifikasi OTP dihitung dari cache dan sesi untuk semua nomor agar nomor terdaftar tidak dapat dibedakan.
 - D-24 — Reset sandi manual wajib mencatat cara verifikasi dan alasan, dan kodenya diserahkan langsung ke pemilik akun.
-- D-36 (butir 2) — Kode reset manual dan OTP tidak pernah masuk log, audit, atau notifikasi.
+- D-36 (butir 2) — Kode reset manual tidak pernah masuk log, activitylog, atau respons selain dialog sekali tampil.
 - D-37 (butir 4) — `POST reset-code` (route `password.manual-code.store`) dibatasi 5 per menit per nomor + IP.
 - D-204 — Reset sandi akun sendiri ditolak 403 untuk semua pelaku agar kode tidak jatuh ke tangan pembuatnya.
 - D-238 — Percobaan kode undangan asisten dibatasi 5 per menit per akun.
@@ -38,7 +38,7 @@ Format: `D-xx — alasan satu kalimat`. Keputusan di bagian ini jangan "diperbai
 **Otorisasi**
 
 - D-439 — Izin langsung per akun dihapus; hak hanya dari role ditambah cabang Admin, profil dokter, atau assignment asisten, dan operasi khusus Superadmin mensyaratkan role.
-- D-244 (butir 2) — Operasi khusus Superadmin mensyaratkan role; Admin cabang hanya cabangnya dan objek di luar cabang 404.
+- D-244 (butir 2) — Operasi khusus Superadmin mensyaratkan role `superadmin`, bukan sekadar izin; lingkup cabang ditegakkan untuk Admin yang bukan Superadmin.
 - D-242 — Akun Admin tanpa cabang ditolak terpusat oleh `Gate::before`, dan Admin tanpa akses klinis.
 - D-241 — Admin cabang memegang paket izin operasional yang berlaku hanya di cabangnya.
 - D-444 — Tanpa izin atau peran 403, di luar lingkup 404, mengikuti pola 14 Policy dan praktik OWASP agar keberadaan data tidak bocor.

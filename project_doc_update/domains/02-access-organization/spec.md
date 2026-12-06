@@ -29,7 +29,7 @@ Berkas ini memuat **aturan yang berlaku**. Bila aplikasi belum mengikuti sebuah 
 | Jadwal praktik, sesi, kuota, durasi sesi, route dan panel toleransi keterlambatan, validasi kuota per cabang | [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md) |
 | Rumus Terlambat/Tidak Hadir, antrean | [../05-queue/spec.md](../05-queue/spec.md) |
 | Delegasi edit rekam medis, aturan klinis akun dokter-sekaligus-asisten | [../06-clinical-records/spec.md](../06-clinical-records/spec.md) |
-| Audit log, masa simpan, hak lihat per kelompok | [../10-reports-audit/spec.md](../10-reports-audit/spec.md) |
+| Audit log: masa simpan per kelompok; tampilan dan hak lihat | [../../04-security-privacy.md](../../04-security-privacy.md#kelompok-dan-masa-simpan) (masa simpan); [../10-reports-audit/spec.md](../10-reports-audit/spec.md) (tampilan, hak lihat) |
 | Pengaturan sistem, kondisi gigi, teks persetujuan | [../11-admin-settings/spec.md](../11-admin-settings/spec.md) |
 | Halaman dan tabel WhatsApp, nomor utama/cabang, kontak bantuan, antrean pesan | [../12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) (di sini hanya baris hak di §4.2 dan §4.11) |
 | Aturan umum otorisasi berlapis, 403/404, privasi | [../../04-security-privacy.md](../../04-security-privacy.md) |
@@ -138,7 +138,7 @@ Legenda: ✓ boleh; ✗ tidak. "Keadaan sekarang" hanya ditulis bila berbeda dar
 Catatan matriks:
 
 - Cakupan Admin cabang ("cabangnya") sama dengan lingkup di §4.3.
-- Hak lihat audit per kelompok milik [../10-reports-audit/spec.md](../10-reports-audit/spec.md); hak lihat tidak berubah oleh aturan masa simpan.
+- Masa simpan per kelompok milik [../../04-security-privacy.md](../../04-security-privacy.md#kelompok-dan-masa-simpan); hak lihat audit per kelompok milik [../10-reports-audit/spec.md](../10-reports-audit/spec.md); hak lihat tidak berubah oleh aturan masa simpan.
 - Cari pasien walk-in memakai cakupan seluruh klinik dengan identitas saja; aturan milik [../04-booking/spec.md](../04-booking/spec.md).
 - Baris WhatsApp: halaman, tabel, dan antrean pesan milik [../12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md). Aplikasi belum mengikuti baris WhatsApp cabang (route masih hanya untuk role `superadmin`); pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 - Baris "Batas kuota per cabang": validasi dan bentuk tabel milik [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md). Aplikasi belum memiliki batas per cabang; pekerjaan kode terpisah.
@@ -236,7 +236,7 @@ Menunggu hasil sesi diskusi keterlambatan (toleransi fleksibel menurut asisten, 
 
 ### 4.12 Audit
 
-Perubahan di domain ini ditulis ke log aktivitas: `branches` (`create_branch`, `update_branch`), `access` (`assign_role`, `update_user_access`, `update_account_status`, `update_doctor_branches`, `update_doctor_branch_status`, `update_doctor_status`, `create_assistant_invite`, `accept_assistant_invite`, `revoke_assistant_invite`, `revoke_assignment`, `complete_assignment_onboarding`), `auth` (`create_temporary_account`, `change_phone`). Isi tidak memuat nomor HP, kode, atau data klinis. Masa simpan dan hak lihat per kelompok: [../10-reports-audit/spec.md](../10-reports-audit/spec.md) (hak lihat tidak berubah oleh aturan masa simpan). Lima aksi delegasi edit medis, termasuk pencabutan berantai dari `revoke_assignment`, masuk kelompok "Hak ubah rekam medis" milik 10 dan 06.
+Perubahan di domain ini ditulis ke log aktivitas: `branches` (`create_branch`, `update_branch`), `access` (`assign_role`, `update_user_access`, `update_account_status`, `update_doctor_branches`, `update_doctor_branch_status`, `update_doctor_status`, `create_assistant_invite`, `accept_assistant_invite`, `revoke_assistant_invite`, `revoke_assignment`, `complete_assignment_onboarding`), `auth` (`create_temporary_account`, `change_phone`). Isi tidak memuat nomor HP, kode, atau data klinis. Masa simpan per kelompok: [../../04-security-privacy.md](../../04-security-privacy.md#kelompok-dan-masa-simpan); hak lihat audit: [../10-reports-audit/spec.md](../10-reports-audit/spec.md) (hak lihat tidak berubah oleh aturan masa simpan). Lima aksi delegasi edit medis, termasuk pencabutan berantai dari `revoke_assignment`, masuk kelompok "Hak ubah rekam medis", yaitu aturan masa simpan di [../../04-security-privacy.md](../../04-security-privacy.md#kelompok-dan-masa-simpan); jejak delegasinya dijelaskan di [../06-clinical-records/spec.md](../06-clinical-records/spec.md).
 
 ### 4.13 Inisialisasi dan seeder
 
