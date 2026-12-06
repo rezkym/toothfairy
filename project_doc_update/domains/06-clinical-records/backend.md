@@ -74,6 +74,11 @@ Semua di `app/Http/Requests/Staff/` kecuali disebut lain. `authorize()` memanggi
 | `DelegationIndexRequest` | Query `delegations_q`, `requests_q`, `my_delegations_q`, `my_requests_q` (pencarian per daftar), `*_per_page`, dan urut per daftar (`delegations_sort`/`_direction`, dst.; kolom `assistant` atau `doctor`, `branch`, `valid_until`; bawaan `id` turun). Izin diperiksa controller. |
 | `Patient`: `PatientSearchListRequest` (daftar kunjungan dan kontrol pasien) | `q` dan `per_page` umum (milik daftar berpaginasi, lihat di bawah). |
 
+Aturan yang diputuskan dan belum ada di FormRequest di atas (pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md)):
+
+- Cek versi simpanan klinis ([spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)): `SaveMedicalRecordRequest`, `StoreFollowUpRequest`, dan `UpdateFollowUpRequest` menerima versi yang dibuka klien. Keadaan sekarang: `SaveMedicalRecordRequest.php:20–23` hanya berisi aturan delapan field teks.
+- Batas 30 hari ([spec.md §4.7](spec.md#47-delegasi-edit-medis), [§4.8](spec.md#48-permintaan-delegasi-asisten)): `valid_until` dan `requested_valid_until` paling lama 30 hari dari saat dibuat. Keadaan sekarang: `GrantMedicalEditDelegationRequest.php:29` dan `RequestMedicalEditDelegationRequest.php:26` hanya `after:` waktu sekarang.
+
 Aturan umum daftar berpaginasi: jumlah baris dipilih dari `ListPagination::PER_PAGE_OPTIONS` (10, 20, 25, 30, 40, 50), bawaan 10; nilai di luar pilihan memakai bawaan, hanya nilai non-bilangan-bulat ditolak. Aturan lengkap milik [05-code-style](../../05-code-style.md) dan [design/04-components](../../design/04-components/README.md).
 
 ## 3. Action
@@ -112,6 +117,8 @@ Semua Action berjalan dalam transaksi; urutan kunci dan alasannya ada di [data.m
 | `ApproveMedicalEditDelegationRequest` | Kunci permintaan; otorisasi `approve`; `ensurePending`; `ensureFutureValidity`; memanggil `GrantMedicalEditDelegation` apa adanya (isi persis permintaan) dalam transaksi yang sama; galat penugasan `Grant` diterjemahkan ke `review_assignment_unavailable` dan semuanya dibatalkan; masa berlaku diperiksa lagi; status `approved`, `medical_edit_delegation_id` terisi; audit `approve_medical_edit_delegation_request`; notifikasi `DelegationRequestReviewed` ke asisten. |
 | `RejectMedicalEditDelegationRequest` | Kunci permintaan; otorisasi `reject`; `ensurePending`; `review_note` wajib; status `rejected`; audit `reject_medical_edit_delegation_request`; notifikasi `DelegationRequestReviewed`. |
 | `RevokeAssignment` | Milik [02](../02-access-organization/backend.md); mencabut semua delegasi aktif pada pasangan itu dan menulis `revoke_medical_edit_delegation` per delegasi dalam transaksi yang sama. |
+
+Aturan yang diputuskan dan belum ada di Action: `RequestMedicalEditDelegation` menolak permintaan baru bila masih ada permintaan `pending` untuk asisten, dokter, dan cabang yang sama ([spec.md §4.8](spec.md#48-permintaan-delegasi-asisten)); keadaan sekarang `RequestMedicalEditDelegation.php:23–47` hanya memeriksa penugasan aktif. Pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
 ### 3.4 Nomor RM
 
@@ -316,6 +323,9 @@ Pesan validasi tanggal berakhir permintaan (`validation.custom.requested_valid_u
 | Permintaan delegasi: penugasan tak aktif saat menyetujui | `delegation_request` | `review_assignment_unavailable` |
 | Permintaan delegasi: sudah diputuskan | `delegation_request` | `request_already_reviewed` |
 | Lampiran | `files.*` | `files_required`, `upload_failed`, `invalid_type`, `too_large` |
+| Simpanan klinis dengan versi berbeda (aturan yang diputuskan, [spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis); belum ada di aplikasi) | ditetapkan saat tiket | "Catatan sudah diubah orang lain, muat ulang" (teks final ikut [design/05-ux-writing](../../design/05-ux-writing.md)); kode HTTP dan kunci pesan ditetapkan saat tiket |
+| Masa berlaku izin edit lebih dari 30 hari (aturan yang diputuskan, [spec.md §4.7](spec.md#47-delegasi-edit-medis); belum ada di aplikasi) | `valid_until` atau `requested_valid_until` | kunci dan teks ditetapkan saat tiket |
+| Permintaan izin edit baru saat masih ada yang menunggu (aturan yang diputuskan, [spec.md §4.8](spec.md#48-permintaan-delegasi-asisten); belum ada di aplikasi) | ditetapkan saat tiket | "Permintaan Anda masih menunggu jawaban dokter"; kunci pesan ditetapkan saat tiket |
 
 ## 8. Path kode
 

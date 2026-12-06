@@ -117,7 +117,7 @@ Pembacaan lintas dokter:
 ### 4.3 Catatan medis
 
 - Satu kunjungan memiliki paling banyak satu catatan (`medical_records.visit_id` unik) dengan delapan field teks (§6) dan `version`.
-- Setiap field menerima teks atau `null`; tidak ada batas panjang bisnis; teks kosong atau `null` membersihkan field. Key lain dalam permintaan (identitas, versi, odontogram, kontrol) diabaikan.
+- Setiap field menerima teks atau `null`; tidak ada batas panjang bisnis; teks kosong atau `null` membersihkan field. Key lain dalam permintaan (identitas, versi, odontogram, kontrol) diabaikan. Cek versi pada simpanan klinis adalah aturan yang diputuskan: [§4.18](#418-cek-versi-pada-simpanan-klinis).
 - Simpan pertama membuat catatan `version = 1` walau semua field kosong, dan diaudit. Setiap perubahan nyata sesudahnya menaikkan versi satu. Nilai yang sama atau body kosong sukses tanpa menulis, tanpa naik versi, tanpa audit.
 - Simpan bersifat atomik: kunjungan dikunci lebih dulu, lalu catatan; izin diperiksa ulang setelah kunci. Urutan kunci yang sama (kunjungan, catatan, permintaan) dipakai semua aksi yang mengubah catatan.
 - Audit `medical-records` / `save_medical_record` memuat nilai lama dan baru hanya untuk field yang berubah, `version`, dan `method` (`direct`, `delegation`, atau `approval`). Jalur delegasi menambah `delegation_ids` dan `giver_user_id`; jalur persetujuan menambah `change_request_id`.
@@ -167,7 +167,8 @@ Keputusan (dokter pemilik, `medical-records.edit`; kunjungan dokter lain 404; Su
 
 - Pemberi: dokter dengan `assistants.manage` dan profil dokter. Penerima: asisten dengan penugasan `Active` pada pasangan dokter+cabang yang dipilih dan praktik aktif; bila tidak: 422 generik `assistant_unavailable`.
 - Isi delegasi: `allowed_fields` (nilai `MedicalRecordField` tanpa duplikat; `odontogram` boleh; `internal_note` ditolak), `can_manage_visibility`, `valid_until`, dan cabang. `allowed_fields` boleh kosong hanya bila `can_manage_visibility` benar (izin tampilan saja).
-- `valid_until` wajib, harus di masa depan, tanpa batas maksimal. Tepat pada `valid_until` delegasi masih berlaku; sesudahnya kedaluwarsa (dihitung, tidak disimpan sebagai status).
+- `valid_until` wajib, harus di masa depan, dan paling lama 30 hari dari saat delegasi dibuat; perlu lebih lama berarti dokter memberi delegasi baru. Tepat pada `valid_until` delegasi masih berlaku; sesudahnya kedaluwarsa (dihitung, tidak disimpan sebagai status).
+- Keadaan aplikasi: `GrantMedicalEditDelegationRequest.php:29` hanya mewajibkan `after:` waktu sekarang, sehingga masa berlaku tanpa batas atas diterima (mis. 30 tahun). Aplikasi belum mengikuti batas 30 hari; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 - Delegasi hanya berlaku untuk dokter pemberi dan cabangnya; tidak berlaku otomatis untuk dokter lain. Beberapa delegasi berlaku untuk (asisten, dokter, cabang) yang sama digabung.
 - Cabut: hanya delegasi milik dokter itu, tanpa syarat penugasan atau praktik aktif, termasuk yang sudah kedaluwarsa. Mencabut delegasi yang sudah dicabut: 422 `already_revoked`. Pencabutan penugasan asisten mencabut semua delegasi aktif pada pasangan itu dalam transaksi yang sama (aksi milik 02).
 - Audit lima aksi delegasi: lihat §4.14.
@@ -176,8 +177,9 @@ Keputusan (dokter pemilik, `medical-records.edit`; kunjungan dokter lain 404; Su
 ### 4.8 Permintaan delegasi (asisten)
 
 - Pengaju: asisten dengan `medical-records.request-change` dan penugasan aktif pada dokter+cabang yang dipilih (selain itu 422 `request_assignment_unavailable`).
-- Isi: dokter, cabang, `requested_fields` (aturan field sama dengan delegasi), `requested_valid_until` (wajib, di masa depan), `can_manage_visibility`, dan `reason` wajib.
-- Beberapa permintaan `pending` diperbolehkan. Dokter pemilik menerima notifikasi.
+- Isi: dokter, cabang, `requested_fields` (aturan field sama dengan delegasi), `requested_valid_until` (wajib, di masa depan, paling lama 30 hari dari saat permintaan dibuat; batas sama dengan §4.7), `can_manage_visibility`, dan `reason` wajib.
+- Permintaan baru ditolak bila masih ada permintaan `pending` untuk asisten, dokter, dan cabang yang sama; pesannya "Permintaan Anda masih menunggu jawaban dokter". Dokter pemilik menerima notifikasi tiap permintaan yang diterima.
+- Keadaan aplikasi: `RequestMedicalEditDelegationRequest.php:26` hanya mewajibkan `after:` waktu sekarang (tanpa batas atas) dan `RequestMedicalEditDelegation.php:23–47` hanya memeriksa penugasan aktif, tidak memeriksa permintaan `pending` yang sudah ada; dua pengajuan berturut-turut sama-sama diterima. Aplikasi belum mengikuti kedua aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 - Setujui (dokter yang diminta dengan `assistants.manage`): hanya `pending`; masa berlaku diperiksa lagi; delegasi dibentuk persis seperti isi permintaan lewat aksi pemberian delegasi dalam transaksi yang sama (termasuk audit pemberian); bila penugasan sudah tidak aktif: 422 `review_assignment_unavailable` dan semua perubahan dibatalkan. Dokter tidak dapat mengubah isi permintaan, hanya menyetujui apa adanya.
 - Tolak: `review_note` wajib; status `rejected`.
 - Keputusan hanya sekali (422 `request_already_reviewed`). Pengaju menerima notifikasi keputusan.
@@ -241,6 +243,7 @@ Lampiran kunjungan dokter lain belum dibuka: pada kunjungan dokter lain daftar l
 - Dibuat otomatis bersama pembuatan profil pasien (registrasi online, anggota keluarga baru, pasien walk-in) dalam transaksi yang sama, lewat `ReserveNextNumber` dengan kunci `medical_record:{tahun}`.
 - Unik untuk seluruh klinik (semua cabang), tidak pernah berubah, dan tidak dipakai ulang walau pasien tidak aktif. Kolom `patients.medical_record_number` unik. Pemindahan pasien antar akun tidak mengubah No. RM.
 - Aturan `number_sequences` dan transaksi penomoran lintas domain: [03-data-model](../../03-data-model.md#5-transaksi--locking). Pemilik tabel `patients`: [01-auth-account](../01-auth-account/data.md).
+- Peringatan "kemungkinan pasien yang sama" sebelum profil pasien (dan No. RM-nya) dibuat, serta NIK unik bila diisi, adalah aturan [01-auth-account](../01-auth-account/spec.md); aturannya tidak disalin di sini.
 
 ### 4.14 Audit dan jejak medis
 
@@ -275,6 +278,17 @@ Aturan isi dan jejak:
 ### 4.17 Angka tindakan
 
 Kolom `treatment` adalah teks bebas. Angka tindakan di laporan hanya sah bila ada katalog tindakan (fitur baru, rancangan terbuka); sampai katalog ada, laporan menandai angka tindakan "dari teks bebas, belum sah" (milik [10-reports-audit](../10-reports-audit/spec.md)). Rancangan katalog: hal terbuka di §8.
+
+### 4.18 Cek versi pada simpanan klinis
+
+Aturan yang diputuskan: setiap simpanan klinis memeriksa bahwa catatan yang dibuka pengguna masih sama dengan yang tersimpan, agar perubahan orang lain tidak tertimpa diam-diam.
+
+- Berlaku untuk semua simpanan klinis: rekam medis langsung dan tindak lanjut (aturannya di domain ini), odontogram dan data periodontal ([07-odontogram](../07-odontogram/spec.md)), dan wizard pemeriksaan ([08-assistant-calendar](../08-assistant-calendar/spec.md)). Domain 07 dan 08 menautkan ke sini untuk prinsipnya dan memiliki aturan di jalur masing-masing.
+- Klien mengirim versi yang dibuka saat form dimuat. Server menolak simpanan bila versi itu berbeda dengan versi tersimpan, tanpa menulis apa pun, dengan pesan "Catatan sudah diubah orang lain, muat ulang". Teks final ikut [design/05-ux-writing](../../design/05-ux-writing.md). Kode HTTP dan kunci pesan ditetapkan saat tiket.
+- Jalur permintaan perubahan sudah memakai pembanding versi sendiri (`base_version`, hasil `conflict`; §4.5) dan tidak berubah.
+- Keadaan aplikasi, rekam medis langsung: `SaveMedicalRecord.php:29–42` mengunci kunjungan dan catatan, mengisi semua field yang dikirim, dan hanya menaikkan versi (`$record->version + 1`) tanpa membandingkannya; `SaveMedicalRecordRequest.php:20–23` tidak punya aturan `version`; `resources/js/components/visits/medical-record-form.tsx:147–151` (`<Form>` Inertia) mengirim seluruh isian form. Contoh yang terjadi: asisten berdelegasi dan dokter membuka kunjungan yang sama; dokter menyimpan diagnosis; asisten kemudian menyimpan tindakan dari form lama yang masih memuat diagnosis lama, dan nilai lama itu ikut tersimpan. Audit mencatat dua perubahan dan tidak ada yang diberi tahu.
+- Keadaan aplikasi, tindak lanjut: `SaveFollowUp.php:27–58` mengunci kunjungan dan baris tindak lanjut dan menimpa isian tanpa pembanding; tabel `follow_ups` tidak punya kolom versi ([data.md §1.7](data.md)). Bentuk penanda versi (kolom versi baru atau `updated_at`) ditetapkan saat pekerjaan kode terpisah.
+- Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Pekerjaan itu dimulai dengan test yang membuktikan lost update: simpan A (mengubah field X), lalu simpan B dengan payload penuh berisi X lama dan Y baru; harapannya B ditolak dan X tetap bernilai A. Belum ada test ([tests.md §1.3](tests.md#13-aturan-yang-belum-punya-test)).
 
 ## 5. Status & transisi
 
@@ -379,10 +393,12 @@ Hak akses dan peran:
 Delegasi dan permintaan:
 
 - D-32 — Asisten dapat meminta delegasi kepada dokter bertugas aktif; dokter menyetujui apa adanya atau menolak, dan semua langkah diaudit dan dinotifikasi.
-- D-38 — Delegasi wajib punya tanggal berakhir tanpa batas maksimal, agar hak edit tidak berlaku selamanya.
-- D-473 (butir 12.9) — Masa berlaku permintaan izin edit wajib dan harus di masa depan (`RequestMedicalEditDelegationRequest.php`, `required` dan `after:now`).
-- D-175 — Asisten boleh mengusulkan perubahan catatan internal dengan persetujuan dokter per kunjungan; beberapa permintaan `pending` diperbolehkan, dan persetujuan kedua atas versi lama menjadi `conflict`.
+- D-38 — Delegasi wajib punya tanggal berakhir, agar hak edit tidak berlaku selamanya; batas atasnya ditetapkan D-502.
+- D-473 (butir 12.9) — Masa berlaku permintaan izin edit wajib dan harus di masa depan (`RequestMedicalEditDelegationRequest.php`, `required` dan `after:now`); batas atasnya ditetapkan D-502.
+- D-175 — Asisten boleh mengusulkan perubahan catatan internal dengan persetujuan dokter per kunjungan; beberapa permintaan perubahan `pending` diperbolehkan, dan persetujuan kedua atas versi lama menjadi `conflict`.
 - D-172 — Persetujuan permintaan delegasi memakai aksi pemberian delegasi apa adanya dalam transaksi luar; pengaju tidak bisa diintip lewat pesan 422 generik.
+- D-502 — Masa berlaku izin edit (diberi maupun diminta) paling lama 30 hari dari saat dibuat dan perlu lebih lama berarti izin baru, karena hak mengubah data medis seharusnya sementara; aplikasi belum mengikuti (kode terpisah).
+- D-505 — Permintaan izin edit baru ditolak bila masih ada permintaan Menunggu untuk asisten, dokter, dan cabang yang sama, agar dokter tidak menerima notifikasi dan baris ganda; aplikasi belum mengikuti (kode terpisah).
 - D-333 — Halaman Delegasi memakai dua tab bergaris (Delegasi, Permintaan) dengan pencarian sendiri; penanda "segera berakhir" menghitung delegasi aktif yang berakhir dalam 24 jam ke depan dan tidak ikut pencarian.
 
 Data, audit, dan penyimpanan:
@@ -393,6 +409,8 @@ Data, audit, dan penyimpanan:
 - D-477 — Lampiran tetap di disk privat server, bukan penyimpanan awan; cadangan wajib diatur saat produksi.
 - D-473 (butir 12.22) — Hapus permanen hanya untuk data bukan medis; rekam medis tidak pernah dihapus permanen.
 - D-28 — Riwayat versi tindak lanjut memakai audit `medical-records`, dan cetak PDF kunjungan tercatat di audit.
+- D-495 — Semua simpanan klinis memeriksa versi yang dibuka pengguna dan ditolak bila berbeda, agar perubahan orang lain tidak tertimpa diam-diam (lost update); pekerjaan kode dimulai dengan test yang membuktikan lost update; aplikasi belum mengikuti.
+- D-493 — Pencegahan pasien ganda (peringatan pasien mirip dan NIK unik) dimiliki 01-auth-account; bagian No. RM hanya menautkannya agar aturannya tidak ditulis dua kali.
 - D-56 — No. RM memakai tahun menurut zona klinik, dibuat dalam transaksi yang sama dengan pembuatan pasien, dan diuji dengan proses paralel.
 - D-146 — Factory pasien memilih nomor dari rentang 50000–99999 agar tidak bentrok dengan nomor yang dialokasikan generator.
 
@@ -412,4 +430,4 @@ Tampilan dan keluaran:
 | Akun dokter sekaligus asisten pada kalender dan dashboard | [09-open-items](../../09-open-items.md#oq) (OQ-68) |
 | OQ baru: katalog tindakan (pengelola, wajib atau teks bebas tambahan, perlakuan data lama) | [09-open-items](../../09-open-items.md#oq) |
 | Apakah asisten boleh mengajukan perubahan data periodontal, dan definisi klinis "resesi" (milik 07) | [07-odontogram](../07-odontogram/spec.md#8-hal-terbuka) |
-| Pekerjaan kode terpisah: audit jenis gigi ke kelompok medis, kelompok baru "Hak ubah rekam medis", jalur dokter sekaligus asisten | [09-open-items](../../09-open-items.md) |
+| Pekerjaan kode terpisah: audit jenis gigi ke kelompok medis, kelompok baru "Hak ubah rekam medis", jalur dokter sekaligus asisten, cek versi simpanan klinis (§4.18), batas 30 hari masa berlaku izin edit (§4.7, §4.8), tolak permintaan izin edit ganda (§4.8) | [09-open-items](../../09-open-items.md) |
