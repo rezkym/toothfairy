@@ -1,9 +1,11 @@
 # Kalender asisten — data
 
-**Tujuan:** Menyatakan data yang dibaca kalender asisten: kalender tidak memiliki tabel, hanya membaca tabel domain lain dengan batas lingkup, urutan, dan anggaran query tetap.
-**Sumber kebenaran:** `app/Support/AssistantCalendarData.php`, `app/Http/Resources/AssistantCalendarResource.php`, `app/Http/Resources/CalendarAppointmentDetailResource.php`, `app/Http/Controllers/Staff/CalendarVisitHistoryController.php`, `database/seeders/NearNowScheduleSeeder.php`, test di [`tests.md`](tests.md).
-**Diselaraskan pada:** `52c8d6b`
-**Baca bersama:** [`spec.md`](spec.md), [`backend.md`](backend.md), `../03-schedule-sessions/data.md`, `../04-booking/data.md`, `../05-queue/data.md`, `../06-clinical-records/data.md`, `../02-access-organization/data.md`.
+| Kunci | Isi |
+|---|---|
+| Tujuan | Menyatakan data yang dibaca kalender asisten: kalender tidak memiliki tabel, hanya membaca tabel domain lain dengan batas lingkup, urutan, dan anggaran query tetap. |
+| Sumber kebenaran | `app/Support/AssistantCalendarData.php`, `app/Http/Resources/AssistantCalendarResource.php`, `app/Http/Resources/CalendarAppointmentDetailResource.php`, `app/Http/Controllers/Staff/CalendarVisitHistoryController.php`, `database/seeders/NearNowScheduleSeeder.php`, test di [`tests.md`](tests.md). |
+| Diselaraskan pada | `52c8d6b` |
+| Baca bersama | [`spec.md`](spec.md), [`backend.md`](backend.md), `../03-schedule-sessions/data.md`, `../04-booking/data.md`, `../05-queue/data.md`, `../06-clinical-records/data.md`, `../02-access-organization/data.md`. |
 
 ## 1. Tabel milik domain
 

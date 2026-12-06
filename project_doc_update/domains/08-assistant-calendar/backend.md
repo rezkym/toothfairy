@@ -1,9 +1,11 @@
 # Kalender asisten — backend
 
-**Tujuan:** Menyatakan route, validasi, otorisasi, props Inertia, dan JSON panel milik kalender asisten, serta route domain lain yang dipanggil kalender.
-**Sumber kebenaran:** `routes/staff.php`, `app/Http/Controllers/Staff/DashboardController.php`, `CalendarAppointmentController.php`, `CalendarVisitHistoryController.php`, `app/Http/Requests/Staff/AssistantCalendarRequest.php`, `app/Support/AssistantCalendarData.php`, `app/Http/Resources/{AssistantCalendarResource, CalendarAppointmentDetailResource, CalendarWizardResource, CalendarVisitHistoryResource}.php`, `app/Policies/AppointmentPolicy.php`, `app/Models/User.php`, `lang/id/appointments.php`, `lang/id/queue.php`.
-**Diselaraskan pada:** `52c8d6b`
-**Baca bersama:** [`spec.md`](spec.md), [`data.md`](data.md), [`ui.md`](ui.md), [`tests.md`](tests.md), `../04-booking/backend.md`, `../05-queue/backend.md`, `../06-clinical-records/backend.md`, `../02-access-organization/backend.md`.
+| Kunci | Isi |
+|---|---|
+| Tujuan | Menyatakan route, validasi, otorisasi, props Inertia, dan JSON panel milik kalender asisten, serta route domain lain yang dipanggil kalender. |
+| Sumber kebenaran | `routes/staff.php`, `app/Http/Controllers/Staff/DashboardController.php`, `CalendarAppointmentController.php`, `CalendarVisitHistoryController.php`, `app/Http/Requests/Staff/AssistantCalendarRequest.php`, `app/Support/AssistantCalendarData.php`, `app/Http/Resources/{AssistantCalendarResource, CalendarAppointmentDetailResource, CalendarWizardResource, CalendarVisitHistoryResource}.php`, `app/Policies/AppointmentPolicy.php`, `app/Models/User.php`, `lang/id/appointments.php`, `lang/id/queue.php`. |
+| Diselaraskan pada | `52c8d6b` |
+| Baca bersama | [`spec.md`](spec.md), [`data.md`](data.md), [`ui.md`](ui.md), [`tests.md`](tests.md), `../04-booking/backend.md`, `../05-queue/backend.md`, `../06-clinical-records/backend.md`, `../02-access-organization/backend.md`. |
 
 ## 1. Route
 
@@ -15,7 +17,7 @@
 | `staff.calendar.appointments.show` | `GET staff/calendar/appointments/{appointment}` | `CalendarAppointmentController@show` | `whereNumber('appointment')` + `can('viewForStaff', 'appointment')` | JSON detail untuk panel Detail |
 | `staff.calendar.appointments.visit-history` | `GET staff/calendar/appointments/{appointment}/visit-history` | `CalendarVisitHistoryController@index` | `whereNumber('appointment')` + `can('viewForStaff', 'appointment')` + `can('medical-records.view')` | JSON riwayat untuk panel Riwayat |
 
-`routes/staff.php:64–67`. Pemilihan varian: `User::usesAssistantCalendar()` benar untuk pengguna berperan `assistant` yang bukan `doctor`, `admin`, atau `superadmin` (`app/Models/User.php:116–119`). Akun ganda tetap memakai `staff/dashboard`. Pilihan kalender untuk akun ganda: lihat `09-open-items.md` OQ-68 (terbuka).
+`routes/staff.php:64–67`. Pemilihan varian: `User::usesAssistantCalendar()` benar untuk pengguna berperan `assistant` yang bukan `doctor`, `admin`, atau `superadmin` (`app/Models/User.php:116–119`). Akun ganda tetap memakai `staff/dashboard`. Pilihan kalender untuk akun ganda: lihat [09-open-items.md](../../09-open-items.md) OQ-68 (terbuka).
 
 ### Route domain lain yang dipanggil kalender
 
@@ -37,7 +39,7 @@ Kalender tidak mendefinisikan ulang aksi ini; aturan, validasi, dan transaksinya
 | Unggah lampiran | `POST staff/visits/{visit}/files` (`staff.visits.files.store`) | `../06-clinical-records/backend.md` |
 | Tombol "N menunggu" | `GET staff/approvals` (`staff.approvals.index`) | `../04-booking/backend.md` |
 
-Rantai simpan wizard: PATCH catatan, lalu POST permintaan perubahan, lalu PUT visibilitas, berurutan; bila yang terakhir gagal, perubahan sebelumnya sudah tersimpan (`ui.md` §3 Wizard).
+Rantai simpan wizard: PATCH catatan, lalu POST permintaan perubahan, lalu PUT visibilitas, berurutan; bila yang terakhir gagal, perubahan sebelumnya sudah tersimpan ([ui.md](ui.md) §3.11).
 
 Kalender tidak memakai route `staff.doctors.late-tolerance.update`; pengaturan toleransi terlambat milik `../03-schedule-sessions/backend.md`.
 
@@ -51,7 +53,7 @@ Kalender tidak memakai route `staff.doctors.late-tolerance.update`; pengaturan t
 | `view` | `sometimes`, `in:day,week` | `day` |
 | `doctor_id` | `nullable`, `integer`; setelah validasi dasar lolos, harus ada pada `DoctorBranch::operableBy($user, 'appointments.manage')`, bila tidak gagal dengan aturan `in` | semua dokter (Hari); dokter pertama dalam cakupan (Minggu) |
 
-`authorize()` selalu benar karena izin ditegakkan route dan cakupan. Nilai bawaan tidak ditulis ke URL oleh klien (`ui.md` §3 Toolbar).
+`authorize()` selalu benar karena izin ditegakkan route dan cakupan. Nilai bawaan tidak ditulis ke URL oleh klien ([ui.md](ui.md) §2.2).
 
 JSON panel (`show`, `visit-history`) tidak memakai FormRequest; keduanya hanya membaca model dari route binding. Validasi aksi (alasan, urutan, payload walk-in, field catatan) milik domain pemilik route di §1.
 
@@ -101,8 +103,8 @@ Aturan peran:
 - Dokter murni tidak mendaftarkan walk-in dan tidak memindahkan jadwal; akunnya memakai `staff/dashboard`.
 - Panel Detail memakai memo Policy per kelompok sehingga setiap kelompok diperiksa sekali (`CalendarAppointmentDetailResource`).
 - Wizard: mode `direct` bila `VisitPolicy::updateMedicalRecord` mengizinkan; dokter pemilik mendapat semua field; asisten mendapat irisan `allowed_fields` delegasi berlaku (`MedicalEditDelegation::effectiveFor`) dengan `DELEGABLE_FIELDS`; mode `request_change` bila `MedicalChangeRequest` boleh dibuat; selain itu `unavailable` (`CalendarWizardResource::toArray`).
-- Hak sunting rekam medis akun yang memegang peran dokter dan asisten sekaligus berjalan lewat izin edit dokter pemberi (jalur asisten). Itu belum diterapkan di kode; pekerjaan terpisah, lihat `09-open-items.md`. Pilihan halaman kalender untuk akun ganda tetap OQ-68.
-- Pembuatan catatan pertama oleh asisten tanpa delegasi: OQ-67, terbuka. Sekarang wizard berstatus `unavailable` bila catatan belum ada (`CalendarWizardResource.php:45–51`).
+- Hak sunting rekam medis akun yang memegang peran dokter dan asisten sekaligus berjalan lewat izin edit dokter pemberi (jalur asisten). Itu belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md). Pilihan halaman kalender untuk akun ganda tetap OQ-68.
+- Pembuatan catatan pertama oleh asisten tanpa delegasi: OQ-67 di [09-open-items.md](../../09-open-items.md), terbuka. Sekarang wizard berstatus `unavailable` bila catatan belum ada (`CalendarWizardResource.php:45–51`).
 
 ## 5. Resource & props Inertia
 
@@ -169,7 +171,7 @@ Bagian keterlambatan (menunggu hasil sesi keterlambatan): `actions.check_in` dan
 
 ## 6. Job/Command/Notification/Scheduler
 
-Tidak ada. Kalender tidak memiliki job, command, notifikasi, atau jadwal. Pembaruan data di layar memakai polling klien (`ui.md` §5). Pemberitahuan ke pasien saat jadwal dipindah atau dibatalkan petugas (kini juga lewat WhatsApp) milik `../09-notifications/spec.md` dan `../12-whatsapp/spec.md`.
+Tidak ada. Kalender tidak memiliki job, command, notifikasi, atau jadwal. Pembaruan data di layar memakai polling klien ([ui.md](ui.md) §5). Pemberitahuan ke pasien saat jadwal dipindah atau dibatalkan petugas milik `../09-notifications/spec.md`; pengiriman lewat WhatsApp milik `../12-whatsapp-service/spec.md`.
 
 ## 7. Kode galat & pesan
 
@@ -190,12 +192,12 @@ Kode HTTP yang ditangani kalender di klien:
 
 | Kode | Arti bagi panel |
 |---|---|
-| 404 pada JSON detail/riwayat | pendaftaran di luar cakupan atau sudah tidak ada; semua panel ditutup dan pesan "Pendaftaran tidak ditemukan." / "Anda tidak lagi punya akses ke pendaftaran ini." tampil (`ui.md` §5) |
+| 404 pada JSON detail/riwayat | pendaftaran di luar cakupan atau sudah tidak ada; semua panel ditutup dan pesan "Pendaftaran tidak ditemukan." / "Anda tidak lagi punya akses ke pendaftaran ini." tampil ([ui.md](ui.md) §3.10) |
 | 403 pada aksi | izin dicabut; pesan "Anda tidak punya izin menyimpan catatan ini." untuk wizard |
 | 422 pada walk-in atau pindah sesi | alasan kuota/penutupan; panel menampilkan masalah dan sesi alternatif (maksimal 5) |
 | jaringan gagal | "Gagal menyimpan. Periksa koneksi lalu coba lagi." |
 
-Teks klien lengkap: `ui.md` §4.
+Teks klien lengkap: [ui.md](ui.md) §4.
 
 ## 8. Path kode
 
