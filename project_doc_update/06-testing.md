@@ -5,7 +5,7 @@
 | Tujuan | Menjawab: bagaimana test ditulis dan dijalankan di proyek ini (strategi TDD, level, konvensi, pola Pest Browser, CI, cara menjalankan lokal) dan di mana test wajib tiap domain dicatat. |
 | Sumber kebenaran | `phpunit.xml`, `tests/Pest.php`, `tests/TestCase.php`, `tests/Support/`, `tests/Concurrency/`, `tests/Browser/`, `vite.config.ts` (blok `test`), `package.json` dan `composer.json` (`scripts`, dependensi dev), `whatsapp-service/package.json`, `.github/workflows/tests.yml` |
 | Diselaraskan pada | `52c8d6b` |
-| Baca bersama | [tests-konvensi.md](tests-konvensi.md) (isi bagian Konvensi), [tests-pola-browser.md](tests-pola-browser.md) (isi bagian Pola Browser), [README.md](README.md), [04-security-privacy.md](04-security-privacy.md) §Checklist, [05-code-style.md](05-code-style.md), [07-environments.md](07-environments.md) §Lokal dan §CI GitHub, [08-roadmap-status.md](08-roadmap-status.md) §Yang ditunda, [09-open-items.md](09-open-items.md), [design/06-accessibility.md](design/06-accessibility.md), `domains/*/tests.md` |
+| Baca bersama | [06-testing-konvensi.md](06-testing-konvensi.md) (isi bagian Konvensi), [06-testing-pola-browser.md](06-testing-pola-browser.md) (isi bagian Pola Browser), [README.md](README.md), [04-security-privacy.md](04-security-privacy.md) §Checklist, [05-code-style.md](05-code-style.md), [07-environments.md](07-environments.md) §Lokal dan §CI GitHub, [08-roadmap-status.md](08-roadmap-status.md) §Yang ditunda, [09-open-items.md](09-open-items.md), [design/06-accessibility.md](design/06-accessibility.md), `domains/*/tests.md` |
 
 Berkas ini memuat aturan umum. Pemetaan TC ke berkas test, test wajib keamanan/tampilan, dan pola khusus domain ada di `domains/<NN-nama>/tests.md` (§1, §2, §3); daftar tautannya di §Indeks test wajib per domain. Cakupan test ditulis tanpa jumlah kasus tetap karena angkanya cepat usang. Dokumen ini tidak memuat catatan per tiket (bukti merah/hijau, hasil run, log lokal).
 
@@ -27,6 +27,7 @@ Aturan:
 - Dilarang menyalin keluaran kode yang berjalan menjadi nilai harapan (snapshot perilaku kode) tanpa mencocokkannya dengan dokumen.
 - Test yang lulus sebelum kode fiturnya ditulis tidak menguji apa-apa: perbaiki test-nya.
 - Tidak ada pengecualian TDD untuk komponen dasar tanpa halaman pemakai (varian badge, `date-strip`, `usePolling`): Vitest ditulis lebih dulu. Satu-satunya pengecualian resmi ada di §Refaktor tanpa perubahan perilaku.
+- Harapan nomor HP pasien yang tampil di layar memakai bentuk lokal berkelompok (`0812 3456 7890`), bukan bentuk simpan `62…` mentah (contoh `resources/js/components/booking/walk-in-patient-field.test.tsx:212–213`).
 - Persiapan alat (memasang paket, konfigurasi) bukan kode fitur dan boleh mendahului test.
 - Test tidak dimatikan atau dilewati agar hijau. Skip hanya dengan alasan tertulis.
 - Harapan lama diganti hanya bila ada keputusan tertulis dan dokumen pemiliknya sudah diperbarui; harapan tidak dilonggarkan. Test untuk fungsi yang dihapus dihapus bersama fungsinya, dalam commit terpisah.
@@ -39,7 +40,7 @@ Jenis test pertama (merah) per jenis pekerjaan:
 | Backend (HTTP, Action, Policy) | Feature |
 | Komponen atau hook React | Vitest + React Testing Library |
 | Halaman | isi halaman (teks, judul, kolom, kalimat kosong, badge, atribut) dibuktikan **Vitest halaman** (dirender dengan props) dan **Feature `assertInertia`** untuk props |
-| Alur kritis ujung ke ujung, tata letak/ukuran/warna terhitung, keyboard/fokus, integrasi | Browser, hanya untuk hal ini (aturan di [tests-pola-browser.md](tests-pola-browser.md) §Kapan Browser dipakai) |
+| Alur kritis ujung ke ujung, tata letak/ukuran/warna terhitung, keyboard/fokus, integrasi | Browser, hanya untuk hal ini (aturan di [06-testing-pola-browser.md](06-testing-pola-browser.md) §Kapan Browser dipakai) |
 
 Test yang sama tidak ditulis di dua lapisan.
 
@@ -54,7 +55,8 @@ Test yang sama tidak ditulis di dua lapisan.
 ### Refaktor tanpa perubahan perilaku
 
 - Refaktor yang tidak mengubah perilaku boleh memakai **test karakterisasi**: test yang hijau sebelum dan sesudah refaktor, sehingga bukan bukti merah → hijau.
-- Syaratnya: test memuat komentar yang menyatakan sifat itu. Contoh: `resources/js/hooks/use-initials.test.tsx:6` (berlabel di test), `resources/js/components/ui/card.test.tsx`, `tests/Feature/Auth/ManualPasswordResetIssuedTimeTest.php`.
+- Syaratnya: test memuat komentar atau label yang menyatakan sifat itu. Contoh yang memenuhi: `resources/js/hooks/use-initials.test.tsx:6` (judul `describe` "karakterisasi sebelum dan sesudah refactor").
+- Keadaan sekarang: `resources/js/components/ui/card.test.tsx` (judul `it` baris 47 "sama dengan sebelum refactor") dan `tests/Feature/Auth/ManualPasswordResetIssuedTimeTest.php` tidak memuat komentar yang menyatakan sifat karakterisasi.
 - Perubahan perilaku sungguhan tidak lewat jalur ini: butuh keputusan dan test baru dari dokumen.
 - Pengecualian yang sama berlaku untuk data golden geometri odontogram: `resources/js/components/odontogram/odontogram-geometry-golden.test.tsx` membandingkan keluaran fungsi geometri murni dengan `odontogram-geometry.golden.ndjson.gz`, yang direkam sekali dari kode yang disetujui user. Hanya untuk refaktor murni fungsi geometri; berkas golden tidak diperbarui untuk menyesuaikan kode. Rincian: [07-odontogram/tests.md](domains/07-odontogram/tests.md) §3.
 
@@ -63,7 +65,7 @@ Test yang sama tidak ditulis di dua lapisan.
 - Test baru ditulis lebih dulu dan sempat merah; semua test baru dan lama hijau; tidak ada skip tanpa alasan tertulis.
 - Untuk fitur dengan TC terkait: TC itu ada di suite dan lulus ([DoD: 01-product.md](01-product.md) §DoD).
 - Pemeriksaan lokal ringan bersih (§Cara menjalankan di berkas ini) dan CI hijau (§CI di berkas ini) sebelum perubahan digabung ke `staging`; alur Git di [_root/AGENTS.md](_root/AGENTS.md).
-- Test yang gagal hanya di CI dicari akarnya ([tests-konvensi.md](tests-konvensi.md) §Test gagal atau tidak stabil), tidak dilonggarkan.
+- Test yang gagal hanya di CI dicari akarnya ([06-testing-konvensi.md](06-testing-konvensi.md) §Test gagal atau tidak stabil), tidak dilonggarkan.
 
 ### Bukti kebutuhan, TC, dan NFR
 
@@ -94,13 +96,13 @@ Cara tiap NFR dibuktikan (bukti aktif; tanpa nomor tiket):
 | NFR-14 Keandalan | polling galat, klasifikasi kirim ulang, TC-32 |
 | NFR-15 Keutuhan audit | test audit per fitur di `tests.md` domain pemilik |
 | NFR-17 Privasi | TC-30, `VisitHistoryPrivacyTest` |
-| NFR-18 Penggunaan data | seeder demo dibatasi lingkungan (lihat Konvensi §Seeder uji dan data demo) |
+| NFR-18 Penggunaan data | seeder demo dibatasi lingkungan ([06-testing-konvensi.md](06-testing-konvensi.md) §Seeder uji dan data demo) |
 
 Syarat bukti ukur (performa, freshness): catat perangkat dan browser, jaringan, jumlah pengguna, volume data, server, waktu server dan klien, pola beban, median dan p95. Satu kali uji di localhost tidak cukup. Target ≤ 3 detik tidak boleh diklaim terpenuhi bila tab di-pause atau offline.
 
 ### Polling
 
-Perilaku polling (hook `usePolling`) dijaga Vitest di `resources/js/hooks/use-polling.test.tsx`: versi lebih kecil diabaikan, tidak ada request baru selama request sebelumnya berjalan, berhenti saat tab tersembunyi lalu fetch sekali saat terlihat, basi setelah gagal berturut-turut atau data lebih tua dari 3× interval, sesi berakhir (401/419/redirect) menghentikan polling dan `refresh()` mencoba sekali lagi, 429 menunda tick sampai `Retry-After`. Route polling dan throttle diuji Feature. Perilaku di halaman (angka berubah tanpa muat ulang, fokus dan posisi elemen fokus tetap setelah ≥ 2 siklus) diuji Browser, lihat [tests-pola-browser.md](tests-pola-browser.md) §Polling. Arsitektur polling: [02-architecture.md](02-architecture.md) §Polling; indikator kesegaran: [design/04-components/README.md](design/04-components/README.md). Teks "Diperbarui" bukan live region; hanya peringatan basi yang memakai `role="status"`.
+Perilaku polling (hook `usePolling`) dijaga Vitest di `resources/js/hooks/use-polling.test.tsx`: versi lebih kecil diabaikan, tidak ada request baru selama request sebelumnya berjalan, berhenti saat tab tersembunyi lalu fetch sekali saat terlihat, basi setelah gagal berturut-turut atau data lebih tua dari 3× interval, sesi berakhir (401/419/redirect) menghentikan polling dan `refresh()` mencoba sekali lagi, 429 menunda tick sampai `Retry-After`. Route polling dan throttle diuji Feature. Perilaku di halaman (angka berubah tanpa muat ulang, fokus dan posisi elemen fokus tetap setelah ≥ 2 siklus) diuji Browser, lihat [06-testing-pola-browser.md](06-testing-pola-browser.md) §Polling di Browser. Arsitektur polling: [02-architecture.md](02-architecture.md) §Polling; indikator kesegaran: [design/04-components/README.md](design/04-components/README.md). Teks "Diperbarui" bukan live region; hanya peringatan basi yang memakai `role="status"`.
 
 ### UAT
 
@@ -115,7 +117,7 @@ Bukti minimum: daftar skenario beserta langkah, hasil aktual, tanggal, penguji, 
 | Uji beban (k6) | `tests/Load/` tidak ada; tidak ada skrip k6 di repo | ditunda, [08-roadmap-status.md](08-roadmap-status.md) §Yang ditunda; sebaiknya sebelum data nyata |
 | Uji keamanan resmi (IDOR menyeluruh, privasi, OTP, file) | test keamanan per fitur ada; pemeriksaan resmi belum dilaksanakan | ditunda, sama; sebaiknya sebelum data nyata |
 | UAT | berkas dan template belum ada | ditunda, sama |
-| Target performa (rekap ≤ 5 detik, pekerjaan rekap ≤ 30 menit, bagian performa TC-31, TC-38) | belum terbukti | hal terbuka, [09-open-items.md](09-open-items.md) §OQ (OQ baru, nomor diberikan A); target dan jadwal ukur diputuskan user |
+| Target performa (rekap ≤ 5 detik, pekerjaan rekap ≤ 30 menit, bagian performa TC-31, TC-38) | belum terbukti | hal terbuka, OQ-112 ([09-open-items.md](09-open-items.md#oq-112)); target dan jadwal ukur diputuskan user |
 
 Cara memasang k6 di macOS: [VERIFIKASI] belum dicek; k6 belum terpasang di mesin pengembang dan baru dipasang setelah izin user.
 
@@ -127,11 +129,11 @@ Detail dan nomor di [09-open-items.md](09-open-items.md) §OQ. Tidak satu pun da
 |---|---|
 | Daftar asersi kelas Tailwind yang bisa diganti perilaku atau ukuran terhitung | OQ-110 terbuka |
 | Pengukuran ukuran tautan nama di 768 dan 1024 px | OQ-51 terbuka |
-| Pembuktian semantik `not->toContain` banyak nilai, lalu pemecahan test kebocoran | belum dikerjakan; lihat Konvensi §Test kebocoran |
-| Pelepasan `component('…', false)` dari test halaman yang sudah ada | belum dikerjakan; lihat Konvensi §Asersi halaman Inertia |
-| Pemindahan berkas pendukung test ke folder fixture khusus test | belum dikerjakan; lihat Konvensi §Fixture, harness, dan data golden |
+| Pembuktian semantik `not->toContain` banyak nilai, lalu pemecahan test kebocoran | belum dikerjakan; lihat [06-testing-konvensi.md](06-testing-konvensi.md) §Test kebocoran: satu nilai per asersi |
+| Pelepasan `component('…', false)` dari test halaman yang sudah ada | belum dikerjakan; lihat [06-testing-konvensi.md](06-testing-konvensi.md) §Asersi halaman Inertia |
+| Pemindahan berkas pendukung test yang masih dipakai ke folder fixture khusus test | belum dikerjakan; lihat [06-testing-konvensi.md](06-testing-konvensi.md) §Fixture, harness, dan data golden |
 | Test Browser Spasi pada kotak tanpa `can_drag` | belum ada; pemilik domain 08 ([08-assistant-calendar/tests.md](domains/08-assistant-calendar/tests.md) §2) |
-| Seeder (termasuk `NearNowScheduleSeeder`) patuh aturan jadwal dan pendaftaran baru, dibuktikan test | belum diterapkan; lihat Konvensi §Seeder uji dan data demo |
+| Seeder (termasuk `NearNowScheduleSeeder`) patuh aturan jadwal dan pendaftaran baru, dibuktikan test | belum diterapkan; lihat [06-testing-konvensi.md](06-testing-konvensi.md) §Seeder uji dan data demo |
 | Opsi hapus atau terbit ulang sesi kosong oleh generator (generator hanya menambah) | belum ada keputusan; OQ baru (alasan generator hanya menambah ada di §Keputusan & alasan), pemilik [03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md) §8 |
 | Pemeriksaan teknis yang masih dugaan (nama paket dan langkah Pest Browser/Playwright, akar timeout `StaffQueueShowTest`, test v1 "Esc menutup panel teratas" yang kadang gagal, penerusan path Vitest lewat `npm run test --`, `parseMultipartBody` di server uji Browser, akar kotak centang TanStack) | OQ baru, nomor diberikan A; hasil pemeriksaan dicatat di dokumen, yang terbukti bermasalah menjadi perbaikan |
 
@@ -156,7 +158,7 @@ Kolom "Level" di `domains/*/tests.md` §1 memakai nilai tabel ini. Database test
 
 - Testsuite: `Unit` (`tests/Unit`), `Feature`, `Concurrency`, `Browser`. Sumber cakupan: `app/`. Bila direktori suite tidak ada, PHPUnit berhenti dengan galat.
 - `memory_limit` 1G (`<ini>`).
-- `<env>`: `APP_ENV=testing`, `APP_MAINTENANCE_DRIVER=file`, `APP_NAME="Klinik Gigi Dr. Edrizal"`, `BCRYPT_ROUNDS=4`, `BROADCAST_CONNECTION=null`, `CACHE_STORE=array`, `DB_CONNECTION=mysql`, `DB_DATABASE=toothfairy_poli_gigi_testing`, `DB_URL` kosong, `MAIL_MAILER=array`, `QUEUE_CONNECTION=sync`, `SESSION_DRIVER=array`, `PULSE_ENABLED`, `TELESCOPE_ENABLED`, `NIGHTWATCH_ENABLED` = `false`.
+- `<env>`: `APP_ENV=testing`, `APP_MAINTENANCE_DRIVER=file`, `APP_NAME="Klinik Gigi Dr. Edrizal"`, `BCRYPT_ROUNDS=4`, `BROADCAST_CONNECTION=null`, `CACHE_STORE=array`, `DB_CONNECTION=mysql`, `DB_DATABASE=toothfairy_poli_gigi_testing`, `DB_URL` kosong, `MAIL_MAILER=array`, `QUEUE_CONNECTION=sync`, `SESSION_DRIVER=array`, `PULSE_ENABLED`, `TELESCOPE_ENABLED`, `NIGHTWATCH_ENABLED` = `false`. `APP_NAME` dikunci di `phpunit.xml` (baris 30) agar test tidak bergantung pada `.env` mesin; test yang butuh nama lain mengubah `config('app.name')` di dalam test (contoh `tests/Feature/Otp/SendPasswordResetOtpJobTest.php:97–98`).
 - `<server>` untuk `DB_CONNECTION` dan `DB_DATABASE` dengan nilai yang sama (pengaman database test): variabel yang sudah di-export di shell dapat mengalahkan `<env>`, sehingga test bisa menyentuh database development. Host, pengguna, dan sandi database test dibaca dari variabel `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` (dari `.env` di lokal, dari env job di CI). Jangan menyetel `DB_CONNECTION` atau `DB_DATABASE` di env job CI.
 
 `tests/Pest.php`: `Feature` dan `Browser` memakai `TestCase` + `RefreshDatabase`; `Concurrency` memakai `TestCase` + `DatabaseTruncation`; `Unit` tidak diikat (pakai `uses(TestCase::class)` bila butuh container, contoh `tests/Unit/AppNameConfigTest.php`). `tests/TestCase.php` menetapkan `$seeder = RoleAndPermissionSeeder::class`: role dan izin di-seed sekali per proses lewat `migrate:fresh` (`RefreshDatabase`) dan setelah tiap pengosongan tabel (`DatabaseTruncation`). Tidak ada `beforeEach` global untuk seed. Seeder lain tidak ada di seeding global; test yang butuh memanggilnya sendiri (contoh `ToothConditionSeeder`: [07-odontogram/tests.md](domains/07-odontogram/tests.md) §3).
@@ -194,11 +196,11 @@ Suite ini wajib dijalankan serial dan dengan `phpunit.xml` asli (lihat §Cara me
 
 ## Konvensi
 
-Isi lengkap ada di [tests-konvensi.md](tests-konvensi.md): penulisan test PHP (Pest), penamaan berkas Browser, factory dan data uji, seeder uji dan data demo, fixture/harness/golden, test kebocoran satu nilai, asersi halaman Inertia (`withoutVite`, `component(…, false)`), status 403/404, gerbang lintas modul, bukti tanpa N+1, batas aksi massal, test gagal atau tidak stabil, test konfigurasi, judul tab dan nama aplikasi, pola khusus lain (503, `afterCommit`, flash toast, pesan validasi), Vitest, Vitest Data Table, penjaga otomatis, pemeriksaan aksesibilitas.
+Isi lengkap ada di [06-testing-konvensi.md](06-testing-konvensi.md): penulisan test PHP (Pest), penamaan berkas Browser, factory dan data uji, seeder uji dan data demo, fixture/harness/golden, test kebocoran satu nilai, asersi halaman Inertia (`withoutVite`, `component(…, false)`), status 403/404, gerbang lintas modul, bukti tanpa N+1, batas aksi massal, test gagal atau tidak stabil, test konfigurasi, judul tab dan nama aplikasi, pola khusus lain (503, `afterCommit`, flash toast, pesan validasi), Vitest, Vitest Data Table, penjaga otomatis, pemeriksaan aksesibilitas.
 
 ## Pola Browser
 
-Isi lengkap ada di [tests-pola-browser.md](tests-pola-browser.md): prasyarat, kapan Browser dipakai, pola K1 (satu kunjungan, tiga lebar), penantian tanpa jeda tetap, keyboard saja, cincin fokus dan warna terhitung, tangkapan layar dan bukti merah, selector, Data Table di Browser, bingkai tabel dan target sentuh, sheet dan dialog, jam beku, polling, navigasi, halaman galat, keterbatasan alat.
+Isi lengkap ada di [06-testing-pola-browser.md](06-testing-pola-browser.md): prasyarat, kapan Browser dipakai, pola K1 (satu kunjungan, tiga lebar), penantian tanpa jeda tetap, keyboard saja, cincin fokus dan warna terhitung, tangkapan layar dan bukti merah, selector, Data Table di Browser, bingkai tabel dan target sentuh, sheet dan dialog, jam beku, polling, navigasi, halaman galat, keterbatasan alat.
 
 ## CI
 
@@ -239,7 +241,7 @@ Aturan:
 
 Butir berikut berstatus [VERIFIKASI] — belum diverifikasi:
 
-1. [VERIFIKASI] Timeout 5000 ms pada test Browser kadang muncul di run lama (pada `StaffQueueShowTest`). Perbaikannya (penantian khusus elemen dialog) masih dugaan; belum dijamin tidak kembali sampai banyak run hijau. Aturan: akar dicari, run ulang bukan bukti (Konvensi §Test gagal atau tidak stabil).
+1. [VERIFIKASI] Timeout 5000 ms pada test Browser kadang muncul di run lama (pada `StaffQueueShowTest`). Perbaikannya (penantian khusus elemen dialog) masih dugaan; belum dijamin tidak kembali sampai banyak run hijau. Aturan: akar dicari, run ulang bukan bukti ([06-testing-konvensi.md](06-testing-konvensi.md) §Test gagal atau tidak stabil).
 2. [VERIFIKASI] Keseimbangan tiga shard hanya terukur pada beberapa run. Bila bergeser, pembagian berimbang lewat berkas pembagian tetap opsi.
 3. [VERIFIKASI] Varians waktu runner (jumlah waktu per test Unit+Feature berbeda ratusan detik antara dua run pada runner berbeda) belum dijelaskan.
 4. [VERIFIKASI] Perintah Vitest per berkas (`npm run test -- <path>`, §Cara menjalankan) belum dicoba. Script `test` bernilai `vp test` (`package.json`), jadi argumen sesudah `--` diteruskan ke `vp test`; bahwa `vp test` menerima path sebagai penyaring berkas belum dibuktikan.
@@ -275,7 +277,7 @@ Aturan lain:
 - **Memori:** `memory_limit` 1G di `phpunit.xml`; tidak mengubah `php.ini` global atau kode vendor.
 - **Mode paralel** memakai database terpisah per proses: `toothfairy_poli_gigi_testing_test_N`. Akun database test wajib berhak atas pola nama `toothfairy_poli_gigi_testing_test_%`. Database ini tertinggal dan dipakai ulang; buat ulang dengan `--recreate-databases` atau hapus dengan `--drop-databases`.
 - **Concurrency tidak boleh paralel** dan hanya dengan `phpunit.xml` asli: test dan subprosesnya mengharuskan nama database persis `toothfairy_poli_gigi_testing`; salinan konfigurasi dengan nama database berbeda membuatnya gagal pada gerbang nama itu, bukan karena kode.
-- **Browser:** jalankan `npm run build` sebelum test Browser (dan setelah menarik `staging`); Pest Browser memakai aset hasil build. Test Browser yang timeout hanya saat paralel diulang serial untuk mengisolasi, dan keduanya dilaporkan apa adanya (Konvensi §Test gagal atau tidak stabil).
+- **Browser:** jalankan `npm run build` sebelum test Browser (dan setelah menarik `staging`); Pest Browser memakai aset hasil build. Test Browser yang timeout hanya saat paralel diulang serial untuk mengisolasi, dan keduanya dilaporkan apa adanya ([06-testing-konvensi.md](06-testing-konvensi.md) §Test gagal atau tidak stabil).
 - **Service WhatsApp:** test dijalankan Node langsung (`node --test "test/**/*.test.ts"`, `whatsapp-service/package.json`); `npm run check` di akar ikut memeriksa `whatsapp-service/**/*.ts`, sehingga `node_modules` service harus terpasang (`npm --prefix whatsapp-service ci --ignore-scripts`). Aturan Node: [05-code-style.md](05-code-style.md) §Node. Folder sesi service (`whatsapp-service/storage/`, diabaikan Git) bukan bahan test; aturan izin dan cadangan: [12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) §8 dan [04-security-privacy.md](04-security-privacy.md) §Secret.
 - **Uji beban:** belum ada; cara memasang k6: [VERIFIKASI], lihat §Yang belum diuji.
 
@@ -320,17 +322,20 @@ Keadaan terkini yang perlu diketahui saat menelusuri penempatan:
 - D-111 — Seeding role sekali per proses, pola K1, dan penggabungan test setara, karena biaya tetap ±0,29 dtk per test Feature dan 64% kasus berasal dari dataset yang disalin antarfile.
 - D-114 — Cincin fokus diperiksa lewat helper bersama di `tests/Pest.php`, bukan helper per berkas; alasan tidak tertulis di sumber.
 - D-146 — Nomor RM `PatientFactory` diambil unik dari rentang 50000–99999 (terpisah dari urutan produksi yang mulai dari 1), karena nomor acak yang kadang sama dengan nomor urut membuat test paralel gagal acak dengan `UniqueConstraintViolation` (keputusan user).
-- D-157 — Teks "Diperbarui" bukan live region; hanya peringatan basi memakai `role="status"`. Yang berlaku untuk polling adalah D-157 dan dokumen polling, bukan kalimat tiket lama yang menulis "HH:mm" tanpa opsi `enabled`, `initialData`, `refresh`.
+- D-157 — Teks "Diperbarui" bukan live region; hanya peringatan basi memakai `role="status"`.
+- D-158 — Test fungsi murni baru bernama `.test.tsx`, karena Vitest hanya memakai pola `*.test.tsx` di `vite.config.ts`.
 - D-164 — Seeder kondisi gigi membuat katalog awal tanpa menimpa konfigurasi klinik dan tidak masuk seeding global; alasan tidak tertulis di sumber.
 - D-240 — Kerapian kode dikerjakan sebagai refaktor tanpa mengubah perilaku dan tanpa mengubah harapan test lama (semua test lama tetap hijau); test karakterisasi diberi komentar yang menyatakan sifatnya.
 - D-241 — Uji beban k6 dan pemeriksaan keamanan resmi tidak dikerjakan sekarang (keputusan user).
 - D-255 — Daftar berpaginasi dan cari dibuktikan tanpa N+1 dengan membandingkan jumlah query halaman kecil dan penuh.
+- D-257 — Harapan ukuran pada tiga test (tombol "Teks persetujuan baru" di 390 px pada `ConsentTextManagementFlowTest`, bar aksi `patient/appointments/show` di ponsel pada `PatientAppointmentShowTest`) mengikuti tata letak lembar inset yang disetujui user, karena lembar inset membuat lebar aktual di ponsel berbeda dari ukuran tepi ke tepi; aturan tata letaknya di [design/03-layout-navigation.md](design/03-layout-navigation.md) §Tata letak dan navigasi.
 - D-261 — Data golden geometri odontogram adalah pengecualian atas aturan harapan dari dokumen, hanya untuk refaktor murni, agar geometri tidak berubah diam-diam.
 - D-265 — Semua daftar memakai Data Table dengan penjaga adopsi; alasan di [design/04-components/README.md](design/04-components/README.md).
 - D-271 — Aksi massal berkonfirmasi di Persetujuan dan Antrean, dan target sentuh tautan nama pada ponsel 44 px; alasan di domain 04 dan 05.
 - D-273 — Tabel bergaris dan keadaan kosong tetap berbentuk tabel; alasan di [design/04-components/README.md](design/04-components/README.md).
 - D-278 butir 5e — `playwright` dicatat di `devDependencies`; alasan tidak tertulis di sumber.
-- D-282 — Tanpa nomor, tinjauan atas usulan pemindai "tanpa nomor HP mentah" (konteks standar nomor HP): penjaga itu rapuh dan YAGNI, disepakati orchestrator, dan tidak ditambahkan lagi.
+- D-280 — Perubahan harapan test yang menjadi akibat langsung nama klinik mengikuti `APP_NAME` (empat array `bookingWindow` di tiga test, dataset dan daftar kunci `ClinicConfigTest`, baris `APP_NAME` di `phpunit.xml`, cara mengosongkan variabel lingkungan di `AppNameConfigTest`, harapan nomor HP di test walk-in) sah, karena peninjau menilai semuanya konsekuensi langsung D-278; keputusan visual merek publik: lihat [06-testing-konvensi.md](06-testing-konvensi.md) §Judul tab dan nama aplikasi.
+- Tanpa nomor D (konteks standar nomor HP, D-282) — tidak ada penjaga pemindai "tanpa nomor HP mentah": penjaga itu rapuh dan YAGNI, dan tidak ditambahkan lagi.
 - D-285 — Seluruh daftar memakai Data Table, sehingga penjaga adopsi memindai semua area daftar; alasan di [design/04-components/README.md](design/04-components/README.md).
 - D-286 — Jumlah baris per halaman bawaan 10 dengan pilihan 10/20/25/30/40/50; alasan di [design/04-components/README.md](design/04-components/README.md).
 - D-287 — Cari otomatis di tabel (debounce, Enter langsung, tanpa tombol Cari); alasan di [design/04-components/README.md](design/04-components/README.md).

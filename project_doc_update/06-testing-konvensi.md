@@ -5,10 +5,11 @@
 | Tujuan | Menjawab: konvensi menulis test (Pest, Vitest, factory, seeder uji, fixture, asersi Inertia, 403/404, N+1, test tidak stabil, merek) di proyek ini. |
 | Sumber kebenaran | `tests/Pest.php`, `tests/TestCase.php`, `phpunit.xml`, `vite.config.ts`, `resources/js/**/*.test.tsx`, `tests/Feature/` |
 | Diselaraskan pada | `52c8d6b` |
-| Baca bersama | [06-testing.md](06-testing.md) (berkas induk: Strategi, Level, CI, Cara menjalankan), [tests-pola-browser.md](tests-pola-browser.md), [05-code-style.md](05-code-style.md) |
+| Baca bersama | [06-testing.md](06-testing.md) (berkas induk: Strategi, Level, CI, Cara menjalankan), [06-testing-pola-browser.md](06-testing-pola-browser.md), [05-code-style.md](05-code-style.md) |
 
 Berkas ini adalah isi bagian **Konvensi** dari [06-testing.md](06-testing.md); dipecah agar ukuran berkas tetap terbaca.
 
+## Konvensi
 
 ### Penulisan test PHP (Pest)
 
@@ -27,7 +28,7 @@ Berkas ini adalah isi bagian **Konvensi** dari [06-testing.md](06-testing.md); d
 ### Factory dan data uji
 
 - Factory memberi state bermakna (contoh `withCurrentConsent()` dan `patientWithSelfProfile()` di `UserFactory`). Data fiktif memakai Faker `id_ID`. Tidak ada ID yang ditulis keras.
-- Seeding dasar hanya `RoleAndPermissionSeeder` (lihat Level §Konfigurasi PHP); `ToothConditionSeeder` tidak ada di seeding global.
+- Seeding dasar hanya `RoleAndPermissionSeeder` (lihat [06-testing.md](06-testing.md) §Level, Konfigurasi PHP); `ToothConditionSeeder` tidak ada di seeding global.
 - Factory pasien memilih nomor rekam medis dari rentang 50000–99999 agar tidak bentrok dengan nomor urut produksi (`database/factories/PatientFactory.php:18`); test `tests/Feature/Database/PatientFactoryNumberTest.php`. Rincian: [06-clinical-records/tests.md](domains/06-clinical-records/tests.md) §3.
 - Fixture nama aplikasi dipasang terpusat di `phpunit.xml` (`APP_NAME`). Test merek memakai konfigurasi, bukan teks yang disalin (lihat §Judul tab dan nama aplikasi).
 - Faker dapat menahan memori antar-test; panggilan `gc_collect_cycles()` dipakai bila test data besar membutuhkannya.
@@ -43,7 +44,7 @@ Berkas ini adalah isi bagian **Konvensi** dari [06-testing.md](06-testing.md); d
 
 ### Fixture, harness, dan data golden
 
-**Aturan:** berkas pendukung test (fixture, harness, data golden) yang masih dipakai dipindah ke folder fixture khusus test, tetap di git; berkas yang terbukti tidak dipakai dihapus. Tujuannya agar berkas khusus test tidak mudah terimpor sumber produksi dan lokasi fixture baru konsisten. Nama dan lokasi folder ditetapkan saat pekerjaan pemindahan.
+**Aturan:** berkas pendukung test (fixture, harness, data golden) yang masih dipakai dipindah ke folder fixture khusus test dan tetap di git. Tujuannya agar berkas khusus test tidak mudah terimpor sumber produksi dan lokasi fixture baru konsisten. Nama dan lokasi folder ditetapkan saat pekerjaan pemindahan.
 
 **Keadaan sekarang (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md)):** berkas pendukung berada di folder sumber `resources/js` dan ikut dicakup `tsconfig.json` (`include: resources/js/**/*.ts` dan `*.tsx`):
 
@@ -63,7 +64,7 @@ Aturan: test kebocoran (sandi, kode OTP, token, nomor HP, dan data sensitif lain
 ### Asersi halaman Inertia
 
 - `Feature` dengan `assertInertia` memeriksa nama komponen dan props. Pemeriksaan keberadaan berkas halaman sudah dijaga `config/inertia.php` (`testing.ensure_pages_exist` bernilai `true`).
-- `withoutVite()` hanya dipakai test yang menguji props tanpa memerlukan aset build (manifest Vite). Test yang merender halaman penuh membutuhkan hasil `npm run build` (lihat §Cara menjalankan).
+- `withoutVite()` hanya dipakai test yang menguji props tanpa memerlukan aset build (manifest Vite). Test yang merender halaman penuh membutuhkan hasil `npm run build` (lihat [06-testing.md](06-testing.md) §Cara menjalankan).
 - `component('nama', false)` tidak dipakai untuk halaman yang sudah ada: argumen `false` melemahkan asersi tanpa manfaat.
 - **Keadaan sekarang (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md)):** `component('…', false)` masih ada di test halaman yang sudah ada, contoh `tests/Feature/Calendar/AssistantCalendarPageTest.php:47,52,64,72`, `tests/Feature/Admin/WhatsappConnectionTest.php:56,66`, `tests/Feature/FollowUps/StaffFollowUpsPropsTest.php:58`, `tests/Feature/MedicalFiles/StaffMedicalFilesPropsTest.php:67`. Pelepasan `false` dikerjakan terpisah.
 
@@ -107,7 +108,7 @@ Validasi `ids` aksi massal (mis. "Setujui yang dipilih", "Tandai tidak hadir") m
 
 - Test yang gagal atau kadang gagal di CI dicari akarnya (lingkungan atau kode: hit-test, animasi, penantian `*_SETTLED`, beban). Test tidak dilonggarkan, dilewati, atau dihapus agar hijau.
 - **Run ulang yang lulus bukan bukti hijau.** Timeout Browser yang hanya muncul saat paralel dicatat dan akarnya dicari; menjalankannya serial membantu mengisolasi, tetapi hasil serial dan paralel dilaporkan apa adanya.
-- Dugaan penyebab tetap berlabel dugaan sampai terbukti. Keadaan: akar timeout `StaffQueueShowTest` (kasus "Tandai Tidak Hadir") dan test Browser v1 "Esc menutup panel teratas" yang kadang gagal pada run gabungan belum dipastikan, lihat §Hal terbuka dan pekerjaan terpisah.
+- Dugaan penyebab tetap berlabel dugaan sampai terbukti. Keadaan: akar timeout `StaffQueueShowTest` (kasus "Tandai Tidak Hadir") dan test Browser v1 "Esc menutup panel teratas" yang kadang gagal pada run gabungan belum dipastikan, lihat [06-testing.md](06-testing.md) §Strategi, Hal terbuka dan pekerjaan terpisah, dan §CI, Belum diverifikasi.
 
 ### Test konfigurasi
 
@@ -118,7 +119,10 @@ Test yang mengubah variabel lingkungan (contoh `tests/Unit/AppNameConfigTest.php
 - Judul tab mengikuti nama aplikasi (`APP_NAME`): `resources/js/app.tsx:7–11` memberi judul `"{h1} · {nama aplikasi}"` dari shared prop `name`; judul awal Blade memakai `config('app.name', 'Laravel')` (`resources/views/app.blade.php:24`); nilai bawaan `config/app.php:16` adalah `Klinik Gigi Dr. Edrizal`. Judul tab **tidak** tetap nama klinik: ia mengikuti `APP_NAME`.
 - Cadangan nama `Laravel` pada judul awal Blade bersifat ganda dengan nilai bawaan konfigurasi. **Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md):** menghapus cadangan itu.
 - **Kelemahan test judul tab:** `tests/Browser/PageTitleTest.php` memakai konstanta `PAGE_TITLE_SUFFIX = 'Klinik Gigi Dr. Edrizal'`, yang kebetulan sama dengan `APP_NAME` di `phpunit.xml`. Bila `APP_NAME` diubah, test gagal bukan karena judul salah. Test juga tidak membuktikan bahwa judul mengikuti konfigurasi (bukan teks tetap). Test baru memakai nilai dari konfigurasi.
-- Test merek publik dan auth (`tests/Browser/PublicBrandTest.php`, `tests/Feature/Otp/SendPasswordResetOtpJobTest.php`) memeriksa teks dari konfigurasi (`config('app.name')`), target sentuh, dan jumlah baris, bukan teks yang disalin; aturan teks: [design/05-ux-writing.md](design/05-ux-writing.md).
+- Test merek memeriksa nama dari konfigurasi, bukan teks yang disalin; aturan teks: [design/05-ux-writing.md](design/05-ux-writing.md). Pembagiannya:
+  - merek kerangka publik: `tests/Browser/PublicBrandTest.php` (teks dari `config('app.name')` di baris 56, target sentuh 44/40 px di baris 46, jumlah baris nama paling banyak satu di 390/768/1440 dan dua di 360; header berkas baris 5–8);
+  - merek layout auth: Vitest `resources/js/layouts/auth/auth-card-layout.test.tsx` memeriksa keluaran yang terlihat (`data-test="auth-brand"` berisi satu nama dari prop `name`, dan tetap tautan ke beranda);
+  - nama klinik di pesan OTP: `tests/Feature/Otp/SendPasswordResetOtpJobTest.php:97–98` mengubah `config('app.name')` dan memeriksa nama di pesan; test ini tidak memeriksa target sentuh atau jumlah baris.
 
 ### Pola test khusus lain
 
@@ -165,14 +169,14 @@ Penjaga yang memindai sumber dan menggagalkan CI saat aturan dilanggar:
 - Penjaga ada di `resources/js/lib/` atau di samping komponen karena `vite.config.ts` hanya memuat `resources/js/**/*.test.tsx`. Nama `kit-adoption-jalur-*` mengandung kata proses ("jalur"); aturan penjaganya yang dibawa.
 - **Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md):** penjaga token kalender belum memindai folder `panels/` (rekursif); grid arbitrer di `walk-in-panel.tsx:124` diperbaiki bersama perluasan itu; cek 390/768/1440. Pemilik: [08-assistant-calendar/tests.md](domains/08-assistant-calendar/tests.md).
 - Primitif paginasi kit yang tidak punya pemakai dan test khususnya akan dicopot setelah cakupan diverifikasi (pekerjaan terpisah); varian kit yang terbukti tak terpakai juga (daftar di [design/04-components/README.md](design/04-components/README.md)).
-- Pemeriksaan font dan token: `design-tokens.test.tsx` menjaga kontrak import font dan digit tabular; pemetaan token CSS tema dan token kalender dijaga test di atas; nilai: [design/02-design-tokens.md](design/02-design-tokens.md). Pemuatan font (hosting sendiri, `swap`, preload subset latin): test preload `tests/Feature/Ui/FontPreloadTest.php`; pengukuran tata letak menunggu huruf siap (lihat Pola Browser §Font dan tinggi kartu).
+- Pemeriksaan font dan token: `design-tokens.test.tsx` menjaga kontrak import font dan digit tabular; pemetaan token CSS tema dan token kalender dijaga test di atas; nilai: [design/02-design-tokens.md](design/02-design-tokens.md). Pemuatan font (hosting sendiri, `swap`, preload subset latin): test preload `tests/Feature/Ui/FontPreloadTest.php`; pengukuran tata letak menunggu huruf siap (lihat [06-testing-pola-browser.md](06-testing-pola-browser.md) §Penantian: tanpa jeda tetap, butir Font).
 
 #### Pemeriksaan aksesibilitas
 
 Standar: WCAG 2.1 AA ([design/06-accessibility.md](design/06-accessibility.md)). Cara dibuktikan:
 
-- keyboard dan fokus: Browser dengan `tabUntilFocused` dan helper cincin fokus ([tests-pola-browser.md](tests-pola-browser.md));
-- ukuran target sentuh dan reflow: Browser pada 390/768/1440 ([tests-pola-browser.md](tests-pola-browser.md));
+- keyboard dan fokus: Browser dengan `tabUntilFocused` dan helper cincin fokus ([06-testing-pola-browser.md](06-testing-pola-browser.md) §Keyboard saja, §Cincin fokus dan warna terhitung);
+- ukuran target sentuh dan reflow: Browser pada 390/768/1440 ([06-testing-pola-browser.md](06-testing-pola-browser.md) §Pola K1, §Bingkai tabel dan ukuran target sentuh);
 - semantik komponen (peran, label, `aria-sort`, `aria-live`): Vitest dan Feature;
 - kalender asisten (panel, Spasi/Enter, pengumuman): [08-assistant-calendar/tests.md](domains/08-assistant-calendar/tests.md) §2;
 - empat kriteria WCAG 2.2 yang diusulkan, warna di bawah ambang, penanda `aria-current` sidebar, dan ukuran sel kalender/pil odontogram: [09-open-items.md](09-open-items.md) §OQ.
