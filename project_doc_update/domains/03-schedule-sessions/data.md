@@ -1,0 +1,146 @@
+# Data jadwal dan sesi
+
+| Kunci | Isi |
+|---|---|
+| Tujuan | Menjelaskan tabel, invarian, penguncian, dan fixture jadwal serta sesi. |
+| Sumber kebenaran | `database/migrations/`, `app/Models/{PracticeSchedule,ScheduleException,AppointmentSession}.php`, `app/Actions/Schedules/`, `database/seeders/NearNow/` |
+| Diselaraskan pada | `52c8d6b` |
+| Baca bersama | [Aturan bisnis](spec.md), [Backend](backend.md), [Model data umum](../../03-data-model.md) |
+
+## 1. Tabel milik domain
+
+Ketiga tabel memakai `id` BIGINT UNSIGNED auto-increment sebagai PK dan `created_at`, `updated_at` TIMESTAMP nullable. Kolom lain wajib dan tanpa nilai bawaan kecuali disebut. Aksi hapus FK ditulis pada masing-masing tabel. Zona penyimpanan lintas domain dijelaskan di [Model data umum](../../03-data-model.md#aturan-db-umum).
+
+### practice_schedules
+
+Migrasi `2026_11_09_070000_create_practice_schedules_table.php`.
+
+| Kolom | Tipe / aturan penyimpanan |
+|---|---|
+| `doctor_id`, `branch_id` | BIGINT UNSIGNED, FK `doctors.id` dan `branches.id` dengan RESTRICT. |
+| `day_of_week` | TINYINT UNSIGNED, ISO 1–7. |
+| `start_time`, `end_time` | TIME, jam lokal cabang. |
+| `session_duration_minutes`, `default_capacity` | SMALLINT UNSIGNED. |
+| `is_active` | BOOLEAN, bawaan true. |
+
+Indeks `(doctor_id, branch_id, is_active)` dan indeks FK yang diperlukan.
+
+### schedule_exceptions
+
+Migrasi `2026_11_09_070001_create_schedule_exceptions_table.php`.
+
+| Kolom | Tipe / aturan penyimpanan |
+|---|---|
+| `doctor_id`, `branch_id` | BIGINT UNSIGNED, FK `doctors.id` dan `branches.id` dengan RESTRICT. |
+| `date` | DATE, tanggal lokal cabang. |
+| `reason` | VARCHAR(255), nullable. |
+| `created_by_user_id` | BIGINT UNSIGNED, FK `users.id` dengan RESTRICT. |
+
+Unik `(doctor_id, branch_id, date)` dan indeks FK yang diperlukan.
+
+### appointment_sessions
+
+Migrasi `2026_11_09_070002_create_appointment_sessions_table.php` dan `2026_11_09_080002_add_current_appointment_foreign_key_to_appointment_sessions_table.php`.
+
+| Kolom | Tipe / aturan penyimpanan |
+|---|---|
+| `doctor_id`, `branch_id` | BIGINT UNSIGNED, FK `doctors.id` dan `branches.id` dengan RESTRICT. |
+| `practice_schedule_id` | BIGINT UNSIGNED nullable, FK `practice_schedules.id` dengan RESTRICT. Kosong untuk sesi manual. |
+| `starts_at`, `ends_at` | DATETIME dalam UTC, cast `datetime` pada model. |
+| `capacity` | SMALLINT UNSIGNED. |
+| `state` | VARCHAR(20), bawaan `open`, cast [`SessionState`](spec.md#6-istilah--enum). |
+| `current_appointment_id` | BIGINT UNSIGNED nullable, FK `appointments.id` dengan SET NULL. Penjelasan pemasangan [FK sirkular](../../03-data-model.md#fk-sirkular). |
+| `queue_version` | INT UNSIGNED, bawaan 0. |
+
+Unik `(doctor_id, starts_at)` lintas cabang dan status. Indeks `(branch_id, starts_at)` dan `(doctor_id, branch_id, starts_at, state)` mendukung query daftar. Ada indeks FK yang diperlukan. `appointments` dimiliki [Pendaftaran](../04-booking/data.md), dokter/cabang dan kolom toleransi dimiliki [Organisasi](../02-access-organization/data.md), dan `system_settings` dimiliki [Pengaturan sistem](../11-admin-settings/data.md).
+
+## 2. Invarian
+
+- Pengecualian berlaku untuk dokter, cabang, dan tanggal lokal. Jadwal yang diedit atau dinonaktifkan tidak menghapus jadwal historis, sesi terbit, maupun pendaftar.
+- Aturan bentrok yang disetujui berlaku di [semua jalur](spec.md#jadwal-dan-penerbitan). Ubah kedua interval ke UTC. Gunakan interval setengah terbuka `[mulai, selesai)`. Sesi dokter yang sama bentrok bila `mulaiA < selesaiB && mulaiB < selesaiA`. Tepat bersambung diperbolehkan. Jadwal mingguan diperiksa per tanggal dalam masa berlakunya, termasuk terhadap sesi manual. Pemeriksaan dan simpan memakai satu transaksi dengan kunci dokter. Generator melewati dan mencatat sesi yang bentrok. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+- Dalam kode sekarang `SaveSession` memeriksa irisan pada buat manual, ubah jam, dan pembukaan kembali. Pemeriksaan jam mulai yang sama berlaku juga pada sesi Dibatalkan. Pemeriksaan interval mengabaikan sesi Dibatalkan. Generator memakai indeks unik dan hanya mengabaikan jam mulai yang sama. Jadwal rutin dan onboarding tidak mempunyai pemeriksaan irisan. Pengecualian memiliki pemeriksaan keunikan tanggal.
+- Dua sesi berbeda dokter dapat berlangsung bersamaan. Pada jalur manual, perubahan kuota saja dapat dilakukan pada sesi yang sudah mempunyai bentrok lama, dengan syarat validasi kuota terpenuhi.
+- Sesi baru dimulai dengan `queue_version = 0` dan pointer kosong. Perubahan sesi oleh `SaveSession` menaikkan versi sekali saat ada perubahan. Aksi antrean dan pointer dimiliki [Antrean](../05-queue/data.md).
+- Daftar terdampak saat ini diturunkan dari ID pada audit dan status pemakai kuota yang masih terkait sesi. Lihat [kontrak Resource](backend.md#5-resource--props-inertia) dan [aturan yang disetujui](spec.md#perubahan-sesi-dan-pasien-terdampak).
+
+## 3. Transaksi & locking
+
+- `SaveSession` membaca identitas dokter yang tetap di luar transaksi. Query pertama di transaksi mengunci dokter dengan `lockForUpdate`, lalu mengunci sesi yang ada. Setelah otorisasi ulang, Action menguji aturan waktu, kapasitas, dan bentrok, menyimpan versi, serta menulis audit dalam transaksi. Bila perubahan kosong, Action mengembalikan model tanpa simpan, audit atau kenaikan versi. Pelanggaran indeks unik dipetakan ke galat `start_time`.
+- `SavePracticeSchedule` serta `SaveScheduleException` mengunci baris yang ada untuk PATCH. Mutasi serta audit atomik. Pembuatan pengecualian dilindungi juga oleh indeks unik gabungan. Onboarding membungkus konfigurasi dalam [transaksi milik Organisasi](../02-access-organization/backend.md).
+- `GenerateSessions` menggunakan satu `insertOrIgnore` per jadwal per tanggal dan tidak melakukan perubahan lain yang bergantung pada batch. Pengulangan tanpa kandidat baru mempertahankan ID, atribut, pointer dan timestamps. Lihat [spec](spec.md#jadwal-dan-penerbitan) untuk pekerjaan kode cakupan bentrok.
+- `UpdateDoctorLateTolerance` mengunci dokter dan menyimpan audit perubahan di transaksi yang sama. Menunggu hasil sesi diskusi keterlambatan; lihat [09-open-items](../../09-open-items.md#oq).
+- Pemberitahuan perubahan sesi dijadwalkan hanya setelah transaksi berhasil. Aturan [kapasitas booking](../04-booking/data.md#3-transaksi--locking) dan [retensi audit](../10-reports-audit/spec.md) didokumentasikan di domain pemilik.
+
+## 4. ERD mermaid domain
+
+```mermaid
+erDiagram
+    doctors ||--o{ practice_schedules : memiliki
+    branches ||--o{ practice_schedules : memiliki
+    doctors ||--o{ schedule_exceptions : memiliki
+    branches ||--o{ schedule_exceptions : memiliki
+    users ||--o{ schedule_exceptions : membuat
+    doctors ||--o{ appointment_sessions : memiliki
+    branches ||--o{ appointment_sessions : memiliki
+    practice_schedules o|--o{ appointment_sessions : menerbitkan
+    appointment_sessions ||--o{ appointments : menampung
+    appointments o|--o{ appointment_sessions : pointer_aktif
+
+    practice_schedules {
+        bigint id PK
+        bigint doctor_id FK
+        bigint branch_id FK
+        tinyint day_of_week
+        time start_time
+        time end_time
+        smallint session_duration_minutes
+        smallint default_capacity
+        boolean is_active
+    }
+    schedule_exceptions {
+        bigint id PK
+        bigint doctor_id FK
+        bigint branch_id FK
+        date date
+        varchar reason
+        bigint created_by_user_id FK
+    }
+    appointment_sessions {
+        bigint id PK
+        bigint doctor_id FK
+        bigint branch_id FK
+        bigint practice_schedule_id FK
+        datetime starts_at
+        datetime ends_at
+        smallint capacity
+        varchar state
+        bigint current_appointment_id FK
+        int queue_version
+    }
+```
+
+## 5. Seeder/factory terkait
+
+### Pengaturan dan factory
+
+- `SystemSettingSeeder` membuat `default_session_capacity` bernilai 5 melalui `firstOrCreate`. Lingkungan dan cara menjalankan seeder dimiliki [Lingkungan](../../07-environments.md#lokal).
+- `PracticeScheduleFactory` membuat Senin 08.00–10.00, durasi 30 menit dan kuota 5, aktif. `ScheduleExceptionFactory` membuat tanggal besok dengan alasan kosong serta pembuat akun dokter fixture. `AppointmentSessionFactory` membuat sesi besok mulai 08.00 UTC, durasi 30 menit, kapasitas 5, Dibuka, sumber/pointer kosong dan versi 0. Gunakan `withPractice()` bila perlu pasangan praktik aktif. `withCapacity()`, `running()` dan `finished()` menyediakan fixture kapasitas dan waktu.
+
+### NearNowScheduleSeeder
+
+- Seeder manual untuk data uji lokal, testing, dan staging. Di luar lingkungan itu, mengeluarkan satu peringatan dan kembali sebelum query. `DatabaseSeeder` tidak memanggilnya. Cara menjalankan dan batas lingkungan dirujuk di [Lingkungan](../../07-environments.md#lokal).
+- Dokter aktif memakai pasangan aktif pertama dengan cabang aktif. Bila memang tanpa pasangan, seeder dapat mengaitkan ke cabang pilot aktif bila ada sesi baru yang dapat dibuat. Dokter nonaktif atau pasangan yang ada tetapi tidak bisa dioperasikan dilewati. Seeder memakai zona cabang, menghormati pengecualian per tanggal, melewati interval dokter yang sudah terisi termasuk lintas cabang, dan memakai ulang jadwal identik meski nonaktif. Bagian penulisan jadwal dan sesi menggunakan model langsung tanpa audit maupun pemberitahuan.
+- Hari ini direncanakan sampai lima sesi 60 menit dengan kapasitas 1 dari jam lokal yang dibulatkan turun. Sesi yang berakhir pada hari berikutnya, termasuk pukul 00.00, dilewati. Seeder juga mencoba enam hari berikutnya. Batas hari dihitung per dokter, termasuk sesi yang telah ada dalam tanggal yang diperiksa. Profil mingguan dipilih dari `doctor_id % 3`.
+
+| Profil | Senin | Selasa | Rabu | Kamis | Jumat | Sabtu | Minggu |
+|---|---|---|---|---|---|---|---|
+| Pagi | 08.00 × 3 | 08.00 × 5 | 08.00 × 2 | 08.00 × 4 | 08.00 × 1 | — | — |
+| Sore | 15.00 × 2 | — | 15.00 × 4 | 15.00 × 3 | 15.00 × 5 | 15.00 × 1 | — |
+| Pagi dan sore | 09.00 × 2, 16.00 × 2 | 09.00 × 1, 16.00 × 2 | — | 09.00 × 3, 16.00 × 1 | 09.00 × 2 | 09.00 × 1, 16.00 × 1 | — |
+
+- Jadwal yang dibuat adalah jadwal aktif biasa. Generator dapat menerbitkan dari jadwal tersebut dan petugas dapat menonaktifkannya. Pengulangan pada jam sama tidak menambah set data. Menjalankan seeder pada hari berbeda dapat membuat jadwal ISO tambahan sehingga generator dapat menerbitkan lebih dari lima sesi pada hari itu pada minggu lain. Ini keterbatasan alat uji.
+- Keluaran mencakup ringkasan hari ini, profil mingguan, tanggal yang dilewati, serta “Sesi dibuat: N; dokter dilewati: M.”. Pendaftaran dan kunjungan uji memerlukan akun pasien demo aktif pertama menurut ID yang memiliki pasien. Bila tidak ada, seeder tetap dapat membuat jadwal/sesi dan memberi peringatan agar menjalankan `DemoDataSeeder`. Jika ada, keluaran melaporkan pasien uji baru dan jumlah pendaftaran, kunjungan, serta Tidak Hadir per dokter.
+- `NearNowTestPatients` melengkapi hingga tiga anggota keluarga dan 13 pasien tanpa akun. Nomor fiktif bertanda awalan `628000000`. `DemoIdentity` membuat identitas fiktif dari profil usia dan jenis kelamin, termasuk NIK 16 digit dan umur keluarga yang masuk akal. Alur pasien dan nomor RM merujuk [Akun](../01-auth-account/data.md) serta [Rekam klinis](../06-clinical-records/data.md).
+- Untuk set hari ini, sesi pertama mempunyai satu pendaftaran Dibatalkan dan satu Sedang Diperiksa. Sesi kedua Menunggu, ketiga Menunggu Persetujuan, keempat Terdaftar, dan kelima kosong. Set hari ini dilewati jika dokter telah punya pendaftaran pasien uji bertanda pada tanggal tersebut. Status Terlambat berasal dari evaluasi antrean dan memerlukan toleransi dokter. Menunggu hasil sesi diskusi keterlambatan; lihat [09-open-items](../../09-open-items.md#oq).
+- `NearNowVisitHistory` melengkapi hingga empat kunjungan Selesai dan satu Tidak Hadir per dokter pada tanggal praktik dari satu sampai enam hari yang lalu. Seeder memakai Action pendaftaran dan antrean dengan dokter sebagai aktor. `NearNowAppointmentFlow::atTime` membekukan jam untuk langkah yang bergantung waktu dan memulihkannya melalui `finally`. Data medis sintetis bervariasi melalui `NearNowMedicalCases`, `ToothConditionSeeder`, `SaveMedicalRecord`, dan `SaveOdontogram`. Rincian pendaftaran dan catatan medis dimiliki [Pendaftaran](../04-booking/data.md) dan [Rekam klinis](../06-clinical-records/data.md).
+- Alur pendaftaran dan kunjungan menghasilkan audit dan notifikasi database dari Action yang digunakan. Cakupan pengujian transport dan pengulangan ada di [Tes §3](tests.md#3-pola-khusus-domain). Pembantu seeder ada di `database/seeders/NearNow/`.
