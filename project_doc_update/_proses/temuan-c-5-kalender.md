@@ -96,3 +96,14 @@
 - Dampak bila dibiarkan: angka usang menyesatkan saat menghitung cakupan.
 - Asal & tujuan: P4b-07 → `domains/08-assistant-calendar/tests.md` dan `06-testing.md`.
 - Status: Menunggu user
+
+### T-C074 — Tidak ada test yang membuktikan Spasi membuka panel pada kotak tanpa `can_drag`
+- Dokumen lama & bagian: `project_doc/design/07-ux-writing-accessibility.md` §5a (baris 364 dan 380, "kotak tanpa `can_drag` tetap membuka panel dengan Enter atau Spasi"). Pembanding: `project_doc/design/04-components.md` §14.11 (baris 780, "wajib test … Spasi pada kotak tidak membuka panel").
+- Bukti kode: `resources/js/components/assistant-calendar/appointment-card.tsx:81,91–96,117–118` (`preventDefault` pada Spasi hanya bila `canDrag`), `tests/Browser/AssistantCalendarV2Test.php:240,253,259,277,586,598,729,751` (delapan pemanggilan `keys($box, ['Space'])`, semuanya pada kotak berstatus Terdaftar yang bisa diseret dan mengharapkan `CAL_GHOST`) dan `resources/js/components/assistant-calendar/calendar-grid-empty.test.tsx:105` (Spasi pada kotak yang diambil).
+- Jenis: lain (celah cakupan test).
+- Uraian: Berkaitan dengan T-C045 (D-455): user memutuskan Spasi membuka panel pada kotak tanpa `can_drag` (Menunggu, Selesai, Tidak Hadir). Perilaku itu hanya berasal dari klik bawaan `<button>`, dan tidak ada test Browser maupun Vitest yang menekan Spasi pada kotak jenis itu. Kewajiban test di design/04 dan design/07 hanya berbunyi "Spasi pada kotak tidak membuka panel", sehingga test yang ada (`:240` memeriksa `assertMissing(CAL_DETAIL)`) menjaga arah itu pada kotak yang bisa diseret, dan keputusan D-455 belum punya bukti test.
+- Opsi: (a) Tambahkan test Browser untuk Spasi pada kotak tanpa `can_drag` (panel terbuka, tidak ada hantu drag), di pekerjaan test terpisah. (b) Catat celah ini di dokumen tests domain kalender tanpa test baru. (c) Biarkan.
+- Rekomendasi: (a), karena keputusan D-455 baru terjaga bila ada test yang gagal saat `preventDefault` ikut diterapkan pada semua kotak; ini perbaikan akar tanpa pengecualian aturan dan tidak mengubah kode produksi. Pekerjaannya terpisah dari pekerjaan dokumen ini.
+- Dampak bila dibiarkan: perubahan kode berikutnya yang mencegah Spasi pada semua kotak lolos semua test, sehingga D-455 dilanggar tanpa terdeteksi.
+- Asal & tujuan: permintaan A (msg_e87848aa6077, butir 3b) → `domains/08-assistant-calendar/tests.md`.
+- Status: Menunggu user
