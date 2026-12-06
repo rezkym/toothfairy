@@ -29,7 +29,7 @@ Tidak ada kolom status. Indeks: hanya PK. Dirujuk oleh `branches.clinic_id`.
 | `clinic_id` | bigint unsigned | tidak | | FK `clinics.id`, restrict. |
 | `name` | varchar(150) | tidak | | Tidak unik di basis data. |
 | `address` | text | ya | | |
-| `timezone` | varchar(64) | tidak | `Asia/Jakarta` | Nama zona IANA. Dipakai untuk jam sesi cabang (lihat [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md)). |
+| `timezone` | varchar(64) | tidak | `Asia/Jakarta` | Nama zona IANA. Nilai yang diterima aturan: `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`; zona hanya boleh diganti bila cabang belum punya sesi mendatang ([spec-aturan-operasional.md §4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)). Kolom tidak membatasi nilai di basis data; keadaan sekarang: validasi aplikasi menerima zona IANA mana pun yang valid (`UpdateBranchRequest.php:23`, `StoreBranchRequest.php:21`). Dipakai untuk jam sesi cabang (lihat [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md)). |
 | `is_active` | boolean | tidak | `true` | Cabang nonaktif tidak muncul di pilihan cabang aktif. |
 | `created_at`, `updated_at` | timestamp | ya | | |
 
@@ -45,7 +45,7 @@ Indeks: PK dan indeks FK `clinic_id`. Dirujuk oleh `doctor_branches`, `admin_bra
 | `user_id` | bigint unsigned | tidak | | FK `users.id`, restrict, **unik** (satu akun satu profil dokter). |
 | `display_name` | varchar(150) | tidak | | Nama yang dilihat pasien, mis. `drg. Heidi`. |
 | `speciality` | varchar(100) | ya | | |
-| `late_after_minutes` | smallint unsigned | ya | `null` | Toleransi keterlambatan per dokter, satu nilai berlaku untuk semua pihak. `null` berarti belum dikonfigurasi (tidak ada nilai bawaan). Batas isian 1–65535 (lihat [spec.md §4.7](spec.md#47-toleransi-keterlambatan-dokter)). |
+| `late_after_minutes` | smallint unsigned | ya | `null` | Toleransi keterlambatan per dokter, satu nilai berlaku untuk semua pihak. `null` berarti belum dikonfigurasi (tidak ada nilai bawaan). Batas isian 1–65535 (lihat [spec.md §4.7](spec-aturan-operasional.md#47-toleransi-keterlambatan-dokter)). |
 | `is_active` | boolean | tidak | `true` | Status dokter global. |
 | `created_at`, `updated_at` | timestamp | ya | | |
 
@@ -134,11 +134,44 @@ Definisi tabel `users` ada di [../01-auth-account/data.md](../01-auth-account/da
 | `must_change_password` | `true` untuk akun yang dibuat Superadmin/Admin (sandi sementara). |
 | `phone` | Superadmin mengganti nomor HP akun **nonaktif** (keunikan global dijaga basis data). |
 
+### 1.10 Jam buka cabang (rancangan)
+
+**Rancangan; belum ada di aplikasi; nama tabel dan kolom di bawah adalah usulan dan nama final ditetapkan saat tiket.** Aturan, hak, dan layar ada di [spec-aturan-operasional.md §4.14](spec-aturan-operasional.md#414-jam-buka-cabang) dan [ui.md §2.7](ui.md#27-pengaturan-jam-buka-cabang-rancangan). Aturan "semua sesi di dalam jam buka" dimiliki [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md). Jam dan tanggal disimpan sebagai jam dan tanggal lokal cabang, seperti `practice_schedules` dan `schedule_exceptions` di [../03-schedule-sessions/data.md](../03-schedule-sessions/data.md#1-tabel-milik-domain). Semua FK memakai aksi hapus **restrict**.
+
+Tabel usulan `branch_opening_hours` (jam buka mingguan):
+
+| Kolom | Tipe | Null | Default | Catatan |
+|---|---|---|---|---|
+| `id` | bigint unsigned (PK) | tidak | | |
+| `branch_id` | bigint unsigned | tidak | | FK `branches.id`, restrict. |
+| `day_of_week` | tinyint unsigned | tidak | | ISO 1–7, sama dengan `practice_schedules.day_of_week`. |
+| `opens_at`, `closes_at` | time | tidak | | Jam lokal cabang; `closes_at` setelah `opens_at`. |
+| `created_at`, `updated_at` | timestamp | ya | | |
+
+Indeks unik usulan `(branch_id, day_of_week)`: satu baris jam buka per cabang per hari.
+
+Tabel usulan `branch_opening_exceptions` (pengecualian per tanggal):
+
+| Kolom | Tipe | Null | Default | Catatan |
+|---|---|---|---|---|
+| `id` | bigint unsigned (PK) | tidak | | |
+| `branch_id` | bigint unsigned | tidak | | FK `branches.id`, restrict. |
+| `date` | date | tidak | | Tanggal lokal cabang. |
+| `is_closed` | boolean | tidak | `true` | `true` berarti tutup atau libur; `false` berarti buka dengan jam di kolom berikutnya. |
+| `opens_at`, `closes_at` | time | ya | `null` | Terisi bila `is_closed` `false` (buka lebih lama); `null` bila tutup. |
+| `reason` | varchar(255) | ya | `null` | Keterangan bebas, seperti pengecualian jadwal. |
+| `created_by_user_id` | bigint unsigned | tidak | | FK `users.id`, restrict. Pembuat pengecualian. |
+| `created_at`, `updated_at` | timestamp | ya | | |
+
+Indeks unik usulan `(branch_id, date)`: satu pengecualian per cabang per tanggal.
+
+Arti hari atau cabang yang belum punya baris jam buka belum diputuskan ([spec.md §8](spec.md#8-hal-terbuka)). Cara mengubah atau menghapus baris belum diputuskan (pengecualian jadwal di domain 03 hanya disimpan dan diubah, `routes/staff.php:94–95`) dan ditetapkan bersama aturan sesi saat tiket. Pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+
 ## 2. Invarian
 
 1. Satu akun paling banyak satu profil `doctors` (`user_id` unik).
 2. Satu pasangan dokter–cabang paling banyak satu baris `doctor_branches`; satu Admin–cabang paling banyak satu baris `admin_branches`; satu `(dokter, asisten, cabang)` paling banyak satu penugasan.
-3. Cabang praktik dokter, status dokter, dan status cabang adalah tiga bendera terpisah. Scope `DoctorBranch::scopeOperableBy` (`app/Models/DoctorBranch.php:21`) menuntut ketiganya aktif (`doctor_branches.is_active`, `doctors.is_active`, `branches.is_active`); predikat `User::canOperatePractice` (`app/Models/User.php:126`) hanya menuntut pasangan dan cabang aktif. Superadmin dikecualikan di kedua jalur. Menunggu keputusan user: apakah status dokter nonaktif juga menutup praktik di jalur `canOperatePractice`; lihat [09-open-items](../../09-open-items.md#oq).
+3. Cabang praktik dokter, status dokter, dan status cabang adalah tiga bendera terpisah. Praktik sah bila ketiganya aktif (`doctor_branches.is_active`, `doctors.is_active`, `branches.is_active`); dokter nonaktif menutup praktiknya di semua jalur, dan predikat `User::canOperatePractice` disamakan dengan scope `DoctorBranch::scopeOperableBy`. Superadmin dikecualikan di kedua jalur. Kode saat ini: `scopeOperableBy` (`app/Models/DoctorBranch.php:21`) menuntut ketiganya aktif, sedangkan `canOperatePractice` (`app/Models/User.php:126`) hanya menuntut pasangan dan cabang aktif. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Rincian jalur di [spec-aturan-operasional.md §4.5](spec-aturan-operasional.md#45-dokter-asisten-dan-akun-berperan-ganda).
 4. Admin tanpa baris `admin_branches` (dan tanpa role lain) ditolak semua kemampuan (lihat [spec.md §4.3](spec.md#43-admin-cabang)).
 5. Role `doctor` dan `patient` tidak diubah dari `admin/users`: dijaga oleh data terkait (profil dokter, profil pasien). Role `assistant` tidak dapat dicabut dari akun yang masih memiliki penugasan `active` atau `pending_configuration`.
 6. Selalu ada paling sedikit satu Superadmin aktif: perubahan yang menghabiskan Superadmin aktif ditolak.
@@ -193,6 +226,8 @@ erDiagram
 ```
 
 Atribut kunci: `branches(name, address, timezone, is_active)`, `doctors(display_name, speciality, late_after_minutes, is_active)`, `doctor_branches(is_active)`, `doctor_assistant_invites(code_hash, expires_at, max_uses, used_count, status)`, `doctor_assistant_assignments(status, configured_at, revoked_at)`.
+
+Dua tabel jam buka cabang (rancangan, §1.10) belum ada di aplikasi dan tidak digambar di ERD ini; relasinya hanya ke `branches` dan, untuk pengecualian, ke `users`.
 
 ## 5. Seeder/factory terkait
 

@@ -5,7 +5,9 @@
 | Tujuan | Menjawab: siapa boleh melakukan apa (role, permission, matriks hak akses), bagaimana klinik, cabang, dokter, admin per cabang, undangan & penugasan asisten, onboarding, dan pengguna dikelola, serta aturan, status, istilah, dan keputusan di baliknya. |
 | Sumber kebenaran | `app/Policies/`, `app/Actions/Admin/`, `app/Actions/Assistants/`, `database/seeders/RoleAndPermissionSeeder.php`, `app/Console/Commands/CreateSuperadminCommand.php`, `routes/admin.php`, `routes/staff.php` |
 | Diselaraskan pada | `52c8d6b` |
-| Baca bersama | [backend.md](backend.md), [data.md](data.md), [ui.md](ui.md), [tests.md](tests.md), [../../04-security-privacy.md](../../04-security-privacy.md), [../01-auth-account/spec.md](../01-auth-account/spec.md), [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md), [../06-clinical-records/spec.md](../06-clinical-records/spec.md) |
+| Baca bersama | [spec-aturan-operasional.md](spec-aturan-operasional.md) (lanjutan §4), [backend.md](backend.md), [data.md](data.md), [ui.md](ui.md), [tests.md](tests.md), [../../04-security-privacy.md](../../04-security-privacy.md), [../01-auth-account/spec.md](../01-auth-account/spec.md), [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md), [../06-clinical-records/spec.md](../06-clinical-records/spec.md) |
+
+Spesifikasi domain ini dipecah per tema agar berkas tetap kecil: berkas ini memuat batas, peran, kebutuhan, §4.1–§4.4, status, istilah & enum, keputusan, dan hal terbuka; aturan §4.5–§4.14 ada di [spec-aturan-operasional.md](spec-aturan-operasional.md).
 
 Berkas ini memuat **aturan yang berlaku**. Bila aplikasi belum mengikuti sebuah aturan yang sudah diputuskan, aturan ditulis lebih dulu, lalu keadaan aplikasi dan pekerjaan kode terpisah disebut di tempat yang sama (rinci di [backend.md §4.8](backend.md#48-keadaan-sekarang-yang-belum-sesuai-aturan-yang-diputuskan)).
 
@@ -15,6 +17,7 @@ Berkas ini memuat **aturan yang berlaku**. Bila aplikasi belum mengikuti sebuah 
 
 - role dan permission (Spatie) dan **matriks hak akses** (definisi di §6; matriks di §4.2);
 - klinik, cabang, dan Admin per cabang;
+- jam buka cabang (tabel, layar, dan hak pengaturan; rancangan);
 - dokter dan cabang praktik dokter;
 - undangan dan penugasan asisten, serta onboarding asisten;
 - kelola pengguna (`admin/users`): membuat akun asisten, mengatur role dan cabang Admin, mengaktifkan/menonaktifkan akun, mengganti nomor HP akun nonaktif, kewenangan reset sandi manual;
@@ -26,12 +29,12 @@ Berkas ini memuat **aturan yang berlaku**. Bila aplikasi belum mengikuti sebuah 
 | Hal | Pemilik |
 |---|---|
 | Tabel `users`, `AccountStatus`, login, sandi sementara dan wajib ganti, alur kode reset manual, persetujuan data, aturan penerima pemberitahuan WhatsApp | [../01-auth-account/spec.md](../01-auth-account/spec.md) |
-| Jadwal praktik, sesi, kuota, durasi sesi, route dan panel toleransi keterlambatan, validasi kuota per cabang | [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md) |
+| Jadwal praktik, sesi, kuota, durasi sesi, route dan panel toleransi keterlambatan, validasi kuota per cabang, aturan semua sesi di dalam jam buka cabang, aturan bentrok sesi dan rumus interval | [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md) |
 | Rumus Terlambat/Tidak Hadir, antrean | [../05-queue/spec.md](../05-queue/spec.md) |
 | Delegasi edit rekam medis, aturan klinis akun dokter-sekaligus-asisten | [../06-clinical-records/spec.md](../06-clinical-records/spec.md) |
 | Audit log: masa simpan per kelompok; tampilan dan hak lihat | [../../04-security-privacy.md](../../04-security-privacy.md#kelompok-dan-masa-simpan) (masa simpan); [../10-reports-audit/spec.md](../10-reports-audit/spec.md) (tampilan, hak lihat) |
 | Pengaturan sistem, kondisi gigi, teks persetujuan | [../11-admin-settings/spec.md](../11-admin-settings/spec.md) |
-| Halaman dan tabel WhatsApp, nomor utama/cabang, kontak bantuan, antrean pesan | [../12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) (di sini hanya baris hak di §4.2 dan §4.11) |
+| Halaman dan tabel WhatsApp, nomor utama/cabang, kontak bantuan, antrean pesan | [../12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) (di sini hanya baris hak di §4.2 dan [§4.11](spec-aturan-operasional.md#411-hak-khusus-kuota-per-cabang-whatsapp-cabang-nomor-kontak-cabang)) |
 | Aturan umum otorisasi berlapis, 403/404, privasi | [../../04-security-privacy.md](../../04-security-privacy.md) |
 | Menu sidebar per peran, kerangka halaman | [../../design/03-layout-navigation.md](../../design/03-layout-navigation.md) |
 
@@ -59,7 +62,7 @@ Kolom "Diuji di" menautkan ke [tests.md §1](tests.md#1-tc-prd--berkas-test) (pe
 | ID | Kebutuhan | Diuji di |
 |---|---|---|
 | ACCESS-01 | Role dan permission memakai Spatie Laravel Permission. Seeder membuat role inti dan permission; server memblokir aksi tanpa izin. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
-| ACCESS-02 | Superadmin ada sejak instalasi; Admin opsional. Jalur inisialisasi Superadmin tidak bergantung pada akun Admin: perintah `app:create-superadmin` (§4.13). | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
+| ACCESS-02 | Superadmin ada sejak instalasi; Admin opsional. Jalur inisialisasi Superadmin tidak bergantung pada akun Admin: perintah `app:create-superadmin` ([§4.13](spec-aturan-operasional.md#413-inisialisasi-dan-seeder)). | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | ACCESS-03 | Dokter membuat kode undangan untuk asisten. Hanya dokter berwenang membuat undangan dan melihat statusnya. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | ACCESS-04 | Penugasan dokter–asisten many-to-many: satu dokter banyak asisten dan sebaliknya, tanpa duplikasi penugasan aktif. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | ACCESS-05 | Pada penugasan pertama ke dokter, asisten wajib mengisi atau meninjau dan mengonfirmasi toleransi keterlambatan dokter dan konfigurasi jadwal praktik; onboarding tidak selesai bila salah satu belum lengkap atau belum dikonfirmasi. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
@@ -67,12 +70,12 @@ Kolom "Diuji di" menautkan ke [tests.md §1](tests.md#1-tc-prd--berkas-test) (pe
 | ACCESS-07 | Akses dibatasi menurut dokter, cabang, kepemilikan pasien, dan tindakan klinis; mengubah ID di URL/API tidak membuka data di luar lingkup. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | ACCESS-08 | Superadmin mengelola akun, izin (role), cabang, konfigurasi, dan audit; setiap perubahan privilege dicatat; akses konten klinis memerlukan kebijakan khusus. Admin cabang mengelola cabangnya sesuai matriks §4.2. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | ACCESS-09 | Tidak ada akses otomatis hanya karena label Admin: hak Admin adalah paket role `admin` ditambah cabang yang ditetapkan Superadmin; Admin tanpa cabang tidak berwenang apa pun. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
-| ACCESS-10 | Dokter dapat mendelegasikan aksi edit medis terbatas kepada asisten terkait. Aturan milik [../06-clinical-records/spec.md](../06-clinical-records/spec.md); pencabutan berantai saat penugasan dicabut ada di §4.10. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
-| ACCESS-11 | Dokter tanpa asisten dapat menjalankan seluruh fungsi operasional asisten untuk praktiknya sendiri, kecuali walk-in dan pengubahan jadwal janji pasien oleh petugas (§4.5). | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
-| ACCESS-12 | Dokter boleh melihat riwayat kunjungan dan catatan medis pasien dari dokter lain; mengedit catatan kunjungan dokter lain tidak diizinkan kecuali lewat izin edit (§4.5). Aturan milik [../06-clinical-records/spec.md](../06-clinical-records/spec.md). | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
+| ACCESS-10 | Dokter dapat mendelegasikan aksi edit medis terbatas kepada asisten terkait. Aturan milik [../06-clinical-records/spec.md](../06-clinical-records/spec.md); pencabutan berantai saat penugasan dicabut ada di [§4.10](spec-aturan-operasional.md#410-penugasan-asisten-dan-onboarding). | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
+| ACCESS-11 | Dokter tanpa asisten dapat menjalankan seluruh fungsi operasional asisten untuk praktiknya sendiri, kecuali walk-in dan pengubahan jadwal janji pasien oleh petugas ([§4.5](spec-aturan-operasional.md#45-dokter-asisten-dan-akun-berperan-ganda)). | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
+| ACCESS-12 | Dokter boleh melihat riwayat kunjungan dan catatan medis pasien dari dokter lain; mengedit catatan kunjungan dokter lain tidak diizinkan kecuali lewat izin edit ([§4.5](spec-aturan-operasional.md#45-dokter-asisten-dan-akun-berperan-ganda)). Aturan milik [../06-clinical-records/spec.md](../06-clinical-records/spec.md). | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | SCHED-01 | Satu klinik dengan banyak cabang sejak awal; semua jadwal, sesi, dan laporan dapat ditautkan ke `branch_id`. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | SCHED-02 | Banyak dokter dapat aktif dan ditambahkan kapan saja tanpa perubahan skema atau kode. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
-| SCHED-14 | Toleransi keterlambatan disimpan per dokter (satu nilai berlaku); asisten/dokter berwenang dapat mengubahnya; riwayat perubahan tersimpan (§4.7). | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
+| SCHED-14 | Toleransi keterlambatan disimpan per dokter (satu nilai berlaku); asisten/dokter berwenang dapat mengubahnya; riwayat perubahan tersimpan ([§4.7](spec-aturan-operasional.md#47-toleransi-keterlambatan-dokter)). | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | OPS-07 | Pengaturan cabang, status dokter, dan kebijakan operasional tersedia sesuai permission tanpa mengedit database manual. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | BR-09 | Toleransi keterlambatan adalah pengaturan milik dokter (satu nilai), wajib diisi/dikonfirmasi asisten pada penugasan pertama atau oleh dokter sendiri bila tanpa asisten. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | BR-10 | Dokter dapat mengundang beberapa asisten; asisten dapat menangani beberapa dokter. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
@@ -103,7 +106,7 @@ Keputusan diskusi (ID lama dipertahankan):
 
 1. **Hak hanya berasal dari role**, ditambah lingkup: cabang yang dipegang Admin, profil dokter, dan penugasan asisten. **Izin langsung per akun tidak ada.** Akun tanpa role tidak punya akses.
 2. Izin Spatie saja tidak cukup: setiap permintaan juga memeriksa kepemilikan, `branch_id`, `doctor_id`, penugasan aktif, status, dan visibilitas ([../../04-security-privacy.md](../../04-security-privacy.md)).
-3. **Operasi khusus Superadmin mensyaratkan role `superadmin`** (bukan sekadar izin): membuat cabang, membuat akun petugas, membuat dokter, menghubungkan cabang dokter dan mengubah status dokter global, mengubah role dan cabang Admin, mengubah zona waktu dan status cabang, pengaturan sistem, kondisi gigi, teks persetujuan, serta nomor utama WhatsApp. Pengecualian yang diputuskan: batas kuota per cabang (§4.11) dan WhatsApp per cabang (§4.11) oleh Admin cabang.
+3. **Operasi khusus Superadmin mensyaratkan role `superadmin`** (bukan sekadar izin): membuat cabang, membuat akun petugas, membuat dokter, menghubungkan cabang dokter dan mengubah status dokter global, mengubah role dan cabang Admin, mengubah zona waktu dan status cabang, pengaturan sistem, kondisi gigi, teks persetujuan, serta nomor utama WhatsApp. Pengecualian yang diputuskan: batas kuota per cabang ([§4.11](spec-aturan-operasional.md#411-hak-khusus-kuota-per-cabang-whatsapp-cabang-nomor-kontak-cabang)) dan WhatsApp per cabang ([§4.11](spec-aturan-operasional.md#411-hak-khusus-kuota-per-cabang-whatsapp-cabang-nomor-kontak-cabang)) oleh Admin cabang.
 4. Dokter tetap mengurus praktik sendiri di cabang tempat ia praktik (tanpa walk-in); asisten hanya pasangan dokter + cabang dari undangan; Superadmin dan Admin tanpa rekam medis.
 5. Tabel role/permission dan label ada di §6; pemetaan role→permission ditetapkan `RoleAndPermissionSeeder`.
 
@@ -144,13 +147,15 @@ Catatan matriks:
 - Baris "Batas kuota per cabang": validasi dan bentuk tabel milik [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md). Aplikasi belum memiliki batas per cabang; pekerjaan kode terpisah.
 - Keadaan sekarang untuk baris yang menyebut Superadmin saja: pemegang izin (`branches.manage`, `users.manage`, dan sebagainya) non-Admin masih lolos Policy (lihat §4.1).
 - Arah "Admin cabang boleh melakukan apa pun di sistem cabangnya" belum menjadi aturan; matriks di atas adalah keadaan yang berlaku (§8).
+- Zona waktu cabang hanya diubah Superadmin dan hanya bila cabang belum punya sesi mendatang ([§4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)).
+- Jam buka cabang (per hari dan pengecualian per tanggal) diisi admin; pembagian hak persisnya antara Superadmin dan Admin cabang mengikuti arah hak Admin cabang yang masih terbuka (§8), sehingga belum menjadi baris matriks ([§4.14](spec-aturan-operasional.md#414-jam-buka-cabang)).
 
 ### 4.3 Admin cabang
 
 1. **Penetapan:** hanya Superadmin menetapkan satu atau lebih cabang aktif untuk akun ber-role `admin` lewat sheet "Ubah role dan izin" (`admin/users`). Admin wajib punya ≥ 1 cabang; cabang hanya berlaku untuk role `admin`; Admin tidak boleh digabung `superadmin`; Admin tidak menerima izin tambahan. Kaitan ke cabang yang kemudian dinonaktifkan dipertahankan.
 2. **Paket izin role `admin`** (10): `appointments.manage`, `patients.manage`, `patients.move-account`, `schedules.manage`, `queue.manage`, `reports.view`, `reports.export`, `users.manage`, `branches.manage`, `audit-log.view`. Tanpa izin klinis.
 3. **Lingkup cabang:** praktik (dokter × cabang) aktif di cabang yang dipegang. Objek di luar lingkup mendapat 404.
-4. **Yang boleh:** ubah nama dan alamat cabangnya; aktifkan/nonaktifkan praktik dokter di cabangnya (aturan penolakan sama dengan Superadmin, §4.6); reset sandi dan nonaktif/aktif akun dokter/asisten di cabangnya; membatalkan undangan asisten di cabangnya; melihat daftar dokter dan pengguna di cabangnya; operasional jadwal, sesi, persetujuan, antrean, walk-in, ubah jadwal janji, laporan di cabangnya (aturan milik 03, 04, 05, 10); melihat audit cabangnya tanpa log medis; mengubah batas kuota cabangnya (§4.11); mengelola WhatsApp cabangnya (§4.11).
+4. **Yang boleh:** ubah nama dan alamat cabangnya; aktifkan/nonaktifkan praktik dokter di cabangnya (aturan penolakan sama dengan Superadmin, [§4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)); reset sandi dan nonaktif/aktif akun dokter/asisten di cabangnya; membatalkan undangan asisten di cabangnya; melihat daftar dokter dan pengguna di cabangnya; operasional jadwal, sesi, persetujuan, antrean, walk-in, ubah jadwal janji, laporan di cabangnya (aturan milik 03, 04, 05, 10); melihat audit cabangnya tanpa log medis; mengubah batas kuota cabangnya ([§4.11](spec-aturan-operasional.md#411-hak-khusus-kuota-per-cabang-whatsapp-cabang-nomor-kontak-cabang)); mengelola WhatsApp cabangnya ([§4.11](spec-aturan-operasional.md#411-hak-khusus-kuota-per-cabang-whatsapp-cabang-nomor-kontak-cabang)).
 5. **Yang tidak boleh:** membuat cabang, akun, atau dokter; mengubah role atau cabang Admin; mengubah zona waktu dan status cabang (ditolak dengan galat validasi, bukan diabaikan diam-diam); membuat undangan asisten; membuka rekam medis; pengaturan sistem, kondisi gigi, teks persetujuan.
 6. **Admin tanpa cabang:** semua kemampuan ditolak terpusat (403); props izin kosong; halaman pertama menampilkan keterangan "Belum ada cabang" (§6, [ui.md §2.6](ui.md#26-dashboard-keterangan-akun)).
 7. **Akun ganda Admin + dokter:** membatalkan undangan asisten dokter lain di cabang yang dikelolanya sebagai Admin diperbolehkan; di luar cabangnya mendapat 404.
@@ -166,84 +171,20 @@ Arah yang belum diputuskan (Admin cabang boleh membuat dokter/asisten, menambah 
 4. **Aturan sasaran bersama** (`UserPolicy::canManage`): bukan akun sendiri; Superadmin sebagai sasaran hanya oleh Superadmin lain terhadap Superadmin yang bukan utama.
 5. Ubah role/cabang Admin, ganti nomor HP, dan membuat akun mensyaratkan role `superadmin` (§4.1).
 
-### 4.5 Dokter, asisten, dan akun berperan ganda
+Aturan §4.5 sampai §4.14 berada di berkas lanjutan [spec-aturan-operasional.md](spec-aturan-operasional.md) (pemecahan per tema; tidak ada isi dibuang):
 
-1. **Dokter tanpa asisten** menjalankan seluruh fungsi operasional asisten untuk praktiknya sendiri (jadwal, toleransi, persetujuan, check-in, antrean). Pengecualian: pendaftaran walk-in dan pengubahan jadwal janji pasien oleh petugas dijalankan asisten atau admin, bukan dokter murni; akun yang juga asisten, admin, atau superadmin tetap memegang tugas role itu. Perluasan pengecualian ke tugas lain tidak diputuskan; tugas operasional dokter lain tetap seperti sekarang.
-2. **Asisten** hanya bekerja pada pasangan dokter + cabang dari undangan yang ia terima. Contoh: asisten untuk dr. Andi di Padang dan dr. Budi di Bukittinggi tidak mengakses dr. Andi di Bukittinggi kecuali diundang.
-3. **Hak operasi praktik** berlaku bagi pemilik praktik atau asisten dengan penugasan aktif pada pasangan praktik dan cabang aktif, dengan pengecualian pemulihan operasional Superadmin. Pendaftaran baru ke praktik nonaktif ditolak untuk semua pelaku.
-4. **Akun dokter sekaligus asisten** boleh menyunting rekam medis pasien dokter lain lewat izin edit yang diberikan dokter itu kepada asistennya; catatan riwayat menulis jalur sebagai asisten. Aturan klinis dan audit milik [../06-clinical-records/spec.md](../06-clinical-records/spec.md). Aplikasi belum mengikuti aturan ini: Policy klinis mendahulukan peran dokter sehingga jalur delegasi tidak dipakai oleh akun ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Terkait kalender/dashboard akun ganda: lihat §8.
-5. Dokter melihat riwayat kunjungan dokter lain (ACCESS-12); aturan milik 06.
-
-### 4.6 Kelola cabang, dokter, dan cabang praktik
-
-**Cabang**
-
-1. Organisasi = satu klinik, banyak cabang. Cabang dibuat Superadmin pada klinik tunggal; nama wajib (maks 150), alamat opsional, zona waktu zona IANA yang valid (bawaan `Asia/Jakarta`; pilihan tampil: WIB, WITA, WIT), status aktif bawaan.
-2. Mengubah zona waktu dan status cabang hanya Superadmin. Admin cabang hanya nama dan alamat cabangnya.
-3. Zona waktu cabang menentukan jam sesi cabang. Tiga sumber zona waktu (zona aplikasi UTC untuk generator, zona cabang untuk jam sesi, zona klinik untuk pembersihan audit dan cadangan kalender) dijelaskan di [../../02-architecture.md](../../02-architecture.md).
-4. Tambah dan ubah cabang diaudit (`branches`: `create_branch`, `update_branch`). Cabang tidak dihapus.
-
-**Dokter**
-
-5. Dokter dibuat Superadmin dalam satu transaksi: akun bersandi sementara (wajib ganti saat masuk pertama), role `doctor`, profil, dan ≥ 1 cabang praktik aktif; diaudit. Toleransi dokter baru `null` (belum diatur).
-6. **Cabang praktik** (`doctor_branches`): Superadmin menetapkan himpunan cabang aktif dokter; melepas = `is_active=false`, menghubungkan kembali mengaktifkan baris lama. Aktif/nonaktif praktik satu cabang: Superadmin dan Admin cabang (di cabangnya).
-7. **Penolakan melepas atau menonaktifkan praktik di satu cabang:** ada jadwal rutin aktif dokter itu di cabang tersebut, atau ada pendaftaran belum selesai (status `PendingApproval`, `Registered`, `Waiting`, `InService`, `Late`) pada sesi yang belum berakhir di cabang itu. **Menonaktifkan dokter global:** ditolak bila ada pendaftaran belum selesai pada sesi yang belum berakhir; jadwal rutin tidak menghalangi.
-8. **Akibat nonaktif:** dokter (atau praktik di satu cabang) tidak tampil di jadwal pasien dan tidak dibuatkan sesi baru; akun, jadwal, dan riwayat tetap tersimpan. Mengaktifkan kembali: tampil lagi dan sesi baru diterbitkan sesuai jadwal.
-9. Menambah dokter tidak memerlukan perubahan skema atau kode (SCHED-02).
-
-### 4.7 Toleransi keterlambatan dokter
-
-1. Nilai disimpan di `doctors.late_after_minutes` (menit), **satu nilai per dokter** yang berlaku untuk semua pihak; `null` = belum dikonfigurasi dan tidak ada nilai bawaan global.
-2. Pada penugasan pertama, asisten wajib mengisi nilai, atau bila sudah terisi meninjau dan mengonfirmasi (boleh mengubah), sebagai bagian onboarding (§4.10). Dokter tanpa asisten mengisi sendiri.
-3. Mengubah nilai menggantikan nilai lama untuk semua pihak; riwayat (siapa, kapan, nilai lama dan baru) ada di log aktivitas kelompok `doctor-settings`. Route dan panel perubahan di luar onboarding milik [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md).
-4. **Keadaan sekarang:** isian menerima bilangan bulat 1–65535 menit. Rumus Terlambat dan penandaannya (endpoint berlogin dan scheduler tiap menit; ringkasan antrean umum hanya membaca) milik [../05-queue/spec.md](../05-queue/spec.md).
-
-Menunggu hasil sesi diskusi keterlambatan (toleransi fleksibel menurut asisten, efek domino, penandaan Terlambat, sesi lewat jam); lihat [09-open-items](../../09-open-items.md#oq). Tidak ada aturan baru yang berlaku.
-
-### 4.8 Kelola pengguna (`admin/users`)
-
-1. **Akun yang dibuat:** hanya akun asisten (nama dan nomor HP); bersandi sementara, wajib ganti saat masuk pertama; role `assistant`; diaudit. Akun dokter dibuat lewat kelola dokter (§4.6), akun pasien lewat pendaftaran atau petugas (domain 01). Pembuat: Superadmin (keadaan aplikasi: pemegang izin non-Admin juga, §4.1).
-2. **Role yang dapat diubah dari halaman ini:** `assistant`, `admin`, `superadmin`. Role `doctor` dan `patient` dikunci (dijaga data terkait). Set role dikirim lengkap; role lain milik akun dipertahankan. Role `assistant` tidak dapat dicabut dari akun yang masih punya penugasan `active` atau `pending_configuration`. Hanya Superadmin yang mengubah role.
-3. **Nonaktif/aktif akun:** menonaktifkan memutar `remember_token` dan mengakhiri semua sesi login akun itu; ditolak bila Superadmin aktif terakhir atau dokter dengan pendaftaran belum selesai pada sesi yang belum berakhir. Akun nonaktif tidak dapat masuk; data dan riwayat tetap tersimpan. Mengaktifkan kembali: masuk dengan sandi yang sama.
-4. **Ganti nomor HP akun nonaktif:** hanya Superadmin, hanya akun berstatus `inactive` (status dibaca ulang di bawah kunci), bukan Superadmin utama dan bukan akun sendiri; alasan wajib (maks 255 karakter); nomor baru berbeda dari yang sekarang dan unik global. Memperbarui `users.phone` dan nomor pasien diri sendiri; nomor lama bebas dipakai mendaftar; nomor tidak dicatat di audit, alasan dicatat. Keunikan `users.phone` milik [../01-auth-account/spec.md](../01-auth-account/spec.md).
-5. **Reset sandi manual:** kewenangan: Superadmin atas akun lain (bukan Superadmin utama, bukan diri sendiri); Admin cabang atas dokter/asisten di cabangnya; reset akun sendiri ditolak (Superadmin 403; Admin cabang 404 karena akun sendiri di luar lingkup). Alur kode, cara verifikasi, alasan, dan masa berlaku milik [../01-auth-account/spec.md](../01-auth-account/spec.md).
-6. **Lingkup daftar:** Superadmin semua akun (filter nama, nomor HP, role); Admin cabang §4.3 butir 8. Perubahan hanya diaudit bila ada perubahan nyata.
-7. Pencarian: kata kunci berisi angka/pemisah nomor dicocokkan ke nomor HP ternormalisasi, selain itu ke nama.
-
-### 4.9 Undangan asisten
-
-1. **Pembuat:** hanya dokter pemilik (role `doctor`, izin `assistants.manage`, profil dokter aktif) pada cabang praktik aktif miliknya. Tidak ada jalur Superadmin atau Admin untuk membuat undangan.
-2. **Kode:** 8 karakter acak dari `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`; hanya hash SHA-256 disimpan; kode asli tampil **satu kali** pada respons pembuatan (tanpa cache), disamarkan `********` di daftar.
-3. **Masa berlaku:** dipilih dokter 1–30 hari, bawaan 7 hari; sekali pakai (`max_uses` 1).
-4. **Terima:** akun ber-role `assistant`; kode dipangkas dan diubah ke huruf besar; kode salah, kedaluwarsa, dicabut, sudah terpakai, atau praktik/dokter/cabang tidak aktif memberi satu pesan yang sama ("Kode undangan tidak dapat digunakan. …"). Penugasan aktif/menunggu konfigurasi untuk pasangan yang sama ditolak ("Anda sudah bergabung dengan praktik ini."). Dibatasi **5 percobaan per menit per akun**. Penerimaan memakai kunci per pasangan praktik; dua kode berbeda untuk asisten yang sama diserialkan.
-5. **Pembatalan:** dokter pemilik, Admin pemegang cabang undangan, atau Superadmin; hanya undangan yang masih dapat dicabut (menunggu, belum kedaluwarsa, belum terpakai). Admin cabang lain 404; Admin tanpa cabang 403.
-6. Semua tindakan undangan diaudit (`access`) tanpa memuat kode.
-
-### 4.10 Penugasan asisten dan onboarding
-
-1. **Penugasan** terbentuk saat asisten menerima undangan, berstatus `pending_configuration`. Asisten belum boleh beroperasi sebelum onboarding selesai. Penerimaan ulang untuk pasangan yang pernah dicabut memakai baris penugasan lama.
-2. **Onboarding** (wajib pada penugasan `pending_configuration`): asisten (a) menerima undangan, (b) mengisi atau meninjau dan mengonfirmasi toleransi dokter (§4.7), (c) membuat atau meninjau dan mengonfirmasi jadwal praktik dokter di cabang itu (minimal satu jadwal aktif). Ketiganya disimpan dalam satu transaksi; gagal di salah satu membatalkan semuanya. Hasil: penugasan `active`, `configured_at` terisi.
-3. **Gerbang:** sebelum onboarding selesai, asisten hanya dapat membuka halaman onboarding, menerima undangan, mengganti sandi sementara, menyetujui persetujuan data, dan keluar; halaman lain mengarahkan ke onboarding ([backend.md §4.6](backend.md#46-gerbang-onboarding-asisten)).
-4. Akun asisten yang punya beberapa penugasan: onboarding berurutan per penugasan `pending_configuration`; selama masih ada penugasan `pending_configuration`, asisten diarahkan ke onboarding penugasan itu (urut id), walaupun punya penugasan `active`; asisten baru bebas bekerja bila tidak ada penugasan pending dan ada minimal satu `active`.
-5. **Pencabutan penugasan:** oleh dokter pemilik; penugasan → `revoked` (`revoked_at`), tanpa hapus baris. Asisten kehilangan akses seketika atas pasangan itu; lingkup lain tidak terpengaruh. Semua delegasi edit medis `Active` pada pasangan dokter+asisten+cabang yang sama ikut dicabut (termasuk yang kedaluwarsa) dalam transaksi yang sama (aturan delegasi milik 06). Cabut ulang ditolak.
-6. Durasi sesi dan kuota default yang diisi saat onboarding mengikuti aturan jadwal milik [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md); larangan bentrok sesi dokter berlaku juga pada onboarding (aturan di [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md)). Aplikasi belum menegakkan batas kuota maksimum, batas durasi terhadap jam praktik, dan larangan bentrok; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
-
-### 4.11 Hak khusus: kuota per cabang, WhatsApp cabang, nomor kontak cabang
-
-1. **Batas kuota per cabang** (pengecualian atas aturan Superadmin-saja): batas maksimum kuota per sesi (10) dalam bentuk tabel per cabang; Superadmin menetapkan bawaan dan menerapkan massal ke semua atau satu cabang serta melihat kuota semua cabang dan perubahannya; Admin cabang hanya mengubah cabangnya. Validasi dan data milik [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md). Aplikasi belum memiliki batas ini.
-2. **WhatsApp:** nomor utama (OTP) hanya Superadmin. Admin cabang boleh melihat status, scan QR, sambung ulang, hapus sesi, dan melihat/mengelola antrean pemberitahuan **cabangnya**, tanpa antrean OTP; tidak diperluas ke hal lain di luar WhatsApp. Tabel hak lengkap milik [../12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md); aturan penerima pemberitahuan milik [../01-auth-account/spec.md](../01-auth-account/spec.md).
-3. **Nomor kontak cabang:** kolom opsional data cabang, diisi Admin cabang (cabangnya) atau Superadmin; dipakai di teks pemberitahuan WhatsApp; kosong → kontak bantuan aplikasi (milik [../12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md)). Aplikasi belum memiliki kolom ini (lihat [data.md §1.2](data.md#12-branches)).
-
-### 4.12 Audit
-
-Perubahan di domain ini ditulis ke log aktivitas: `branches` (`create_branch`, `update_branch`), `access` (`assign_role`, `update_user_access`, `update_account_status`, `update_doctor_branches`, `update_doctor_branch_status`, `update_doctor_status`, `create_assistant_invite`, `accept_assistant_invite`, `revoke_assistant_invite`, `revoke_assignment`, `complete_assignment_onboarding`), `auth` (`create_temporary_account`, `change_phone`). Isi tidak memuat nomor HP, kode, atau data klinis. Masa simpan per kelompok: [../../04-security-privacy.md](../../04-security-privacy.md#kelompok-dan-masa-simpan); hak lihat audit: [../10-reports-audit/spec.md](../10-reports-audit/spec.md) (hak lihat tidak berubah oleh aturan masa simpan). Lima aksi delegasi edit medis, termasuk pencabutan berantai dari `revoke_assignment`, masuk kelompok "Hak ubah rekam medis", yaitu aturan masa simpan di [../../04-security-privacy.md](../../04-security-privacy.md#kelompok-dan-masa-simpan); jejak delegasinya dijelaskan di [../06-clinical-records/spec.md](../06-clinical-records/spec.md).
-
-### 4.13 Inisialisasi dan seeder
-
-1. **Akun Superadmin pertama** dibuat dengan `php artisan app:create-superadmin` saat instalasi (interaktif, §6 backend). Seeder hanya menyiapkan role, permission, klinik/cabang pilot, dan (di `local`, `testing`, `staging`) akun demo.
-2. **Akun demo** (1 Superadmin utama, 1 Admin, 2 dokter, 2 asisten, 5 pasien, nomor fixture `62800000…`) hanya di `local`, `testing`, `staging`; tidak pernah di production. Seeder berhenti diam-diam di lingkungan lain.
-3. Sandi awal bersama untuk akun buatan petugas dan akun demo adalah risiko yang diterima ([../../04-security-privacy.md](../../04-security-privacy.md)); nilainya tidak ditulis di dokumen.
-4. Seeder role dan klinik idempoten dan mempertahankan pengaturan admin.
+| Bagian | Isi |
+|---|---|
+| [§4.5](spec-aturan-operasional.md#45-dokter-asisten-dan-akun-berperan-ganda) | Dokter, asisten, dan akun berperan ganda |
+| [§4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik) | Kelola cabang, dokter, dan cabang praktik |
+| [§4.7](spec-aturan-operasional.md#47-toleransi-keterlambatan-dokter) | Toleransi keterlambatan dokter |
+| [§4.8](spec-aturan-operasional.md#48-kelola-pengguna-adminusers) | Kelola pengguna (`admin/users`) |
+| [§4.9](spec-aturan-operasional.md#49-undangan-asisten) | Undangan asisten |
+| [§4.10](spec-aturan-operasional.md#410-penugasan-asisten-dan-onboarding) | Penugasan asisten dan onboarding |
+| [§4.11](spec-aturan-operasional.md#411-hak-khusus-kuota-per-cabang-whatsapp-cabang-nomor-kontak-cabang) | Hak khusus: kuota per cabang, WhatsApp cabang, nomor kontak cabang |
+| [§4.12](spec-aturan-operasional.md#412-audit) | Audit |
+| [§4.13](spec-aturan-operasional.md#413-inisialisasi-dan-seeder) | Inisialisasi dan seeder |
+| [§4.14](spec-aturan-operasional.md#414-jam-buka-cabang) | Jam buka cabang |
 
 ## 5. Status & transisi
 
@@ -267,7 +208,7 @@ revoked ──terima undangan baru (baris sama)──► pending_configuration
 
 ### 5.3 Praktik, dokter, cabang
 
-`doctor_branches.is_active`, `doctors.is_active`, dan `branches.is_active` berpindah bebas antara aktif dan nonaktif lewat aksi di §4.6 (kecuali ditolak aturan penolakan). Status akun (`AccountStatus`) milik [../01-auth-account/spec.md §6](../01-auth-account/spec.md#6-istilah--enum); aturan menonaktifkan akun di §4.8.
+`doctor_branches.is_active`, `doctors.is_active`, dan `branches.is_active` berpindah bebas antara aktif dan nonaktif lewat aksi di [§4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik) (kecuali ditolak aturan penolakan). Status akun (`AccountStatus`) milik [../01-auth-account/spec.md §6](../01-auth-account/spec.md#6-istilah--enum); aturan menonaktifkan akun di [§4.8](spec-aturan-operasional.md#48-kelola-pengguna-adminusers).
 
 ## 6. Istilah & enum
 
@@ -281,7 +222,9 @@ revoked ──terima undangan baru (baris sama)──► pending_configuration
 | Asisten (asisten dokter) | Akun ber-role `assistant`, terhubung ke dokter lewat penugasan per cabang. |
 | Petugas | Asisten **atau** dokter yang menjalankan tugas operasional. |
 | Cabang praktik | Pasangan dokter–cabang (`doctor_branches`); aktif atau nonaktif. |
-| Praktik | Pasangan dokter + cabang sebagai satuan hak operasi. Dua jalur kode memeriksa keabsahannya dengan syarat berbeda: predikat `User::canOperatePractice` (`app/Models/User.php:126`) memeriksa pasangan dan cabang aktif; scope `DoctorBranch::scopeOperableBy` (`app/Models/DoctorBranch.php:21`) memeriksa pasangan, dokter, dan cabang aktif. Menunggu keputusan user: apakah status dokter nonaktif juga menutup praktik di jalur `canOperatePractice`; lihat [09-open-items](../../09-open-items.md#oq). |
+| Praktik | Pasangan dokter + cabang sebagai satuan hak operasi. Praktik sah bila pasangan, dokter, dan cabang aktif; dokter nonaktif menutup praktiknya di semua jalur. Predikat `User::canOperatePractice` dan scope `DoctorBranch::scopeOperableBy` memakai satu syarat yang sama. Kode saat ini: `canOperatePractice` (`app/Models/User.php:126`) memeriksa pasangan dan cabang aktif tanpa status dokter, sedangkan `scopeOperableBy` (`app/Models/DoctorBranch.php:21`) memeriksa ketiganya. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). |
+| Jam buka cabang | Jam buka tiap hari dalam seminggu milik cabang, dibaca dalam zona waktu cabang. Rancangan; belum ada di aplikasi ([§4.14](spec-aturan-operasional.md#414-jam-buka-cabang)). |
+| Pengecualian jam buka | Penyimpangan jam buka cabang pada satu tanggal: tutup (libur) atau buka lebih lama. Rancangan; belum ada di aplikasi. |
 | Undangan / kode join | Kode 8 karakter yang dibuat dokter untuk mengajak asisten; masa berlaku 1–30 hari (bawaan 7), sekali pakai. |
 | Penugasan (assignment) | Relasi dokter–asisten per cabang (many-to-many), berstatus `AssignmentStatus`. |
 | Onboarding | Langkah wajib asisten pada penugasan pertama: undangan, toleransi dokter, jadwal praktik. |
@@ -293,7 +236,7 @@ revoked ──terima undangan baru (baris sama)──► pending_configuration
 | Lingkup cabang | Batas data/aksi Admin cabang: praktik di cabang yang dipegang; di luar lingkup 404. |
 | Akun di cabangnya | Bagi Admin cabang: dokter dengan pasangan aktif di cabangnya atau asisten dengan penugasan `active` di cabangnya; bukan Admin, Superadmin, atau pasien. |
 | Akun ganda | Satu akun memegang beberapa role. |
-| Nomor kontak cabang | Kolom opsional data cabang untuk kontak di teks pemberitahuan; belum ada di aplikasi (§4.11). |
+| Nomor kontak cabang | Kolom opsional data cabang untuk kontak di teks pemberitahuan; belum ada di aplikasi ([§4.11](spec-aturan-operasional.md#411-hak-khusus-kuota-per-cabang-whatsapp-cabang-nomor-kontak-cabang)). |
 
 Istilah "nomor utama", "nomor cabang", "kontak bantuan", dan "antrean pesan" didefinisikan di [../12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) dan [../11-admin-settings/spec.md](../11-admin-settings/spec.md).
 
@@ -365,6 +308,10 @@ Keputusan terbaru (berlaku):
 - D-488 — toleransi terlambat tidak diberi angka baru sampai sesi diskusi khusus; batas durasi sesi mengikuti jam praktik (pekerjaan kode terpisah).
 - D-489 — sesi dokter yang sama tidak boleh bentrok di jalur mana pun, termasuk onboarding (aturan milik domain 03).
 - D-491 — jadwal pasien yang bentrok ditolak (anti-bentrok sisi pasien; aturan milik domain 04, onboarding hanya menaut).
+- D-497 — zona waktu cabang hanya WIB, WITA, atau WIT dan hanya boleh diganti bila cabang belum punya sesi mendatang, supaya jam sesi, pasien, dan sesi hasil generator tidak bergeser atau bertumpuk.
+- D-501 — penugasan asisten (terima undangan) ditolak bila membuat asisten bertugas pada sesi beririsan di cabang lain, sama seperti jalur jadwal dan sesi milik domain 03, karena satu asisten tidak dapat hadir di dua cabang sekaligus.
+- D-503 — jam buka cabang per hari dan pengecualian per tanggal disetujui sebagai pengaturan baru milik domain ini (tabel, layar, hak), sedangkan aturan semua sesi di dalam jam buka milik domain 03, supaya sesi tidak dapat dibuat di luar waktu cabang beroperasi.
+- D-511 — dokter nonaktif menutup praktiknya di semua jalur dengan menyamakan `canOperatePractice` dengan `scopeOperableBy`, supaya satu aturan menentukan praktik yang sah.
 - D-469 — zona waktu tiga sumber (aplikasi UTC, cabang untuk jam sesi, klinik untuk pembersihan) dan letak gerbang middleware dituliskan di dokumen arsitektur.
 - D-451 — jejak lima aksi delegasi edit medis, termasuk pencabutan berantai penugasan, disimpan selamanya (kelompok milik 10).
 
@@ -377,10 +324,10 @@ Keputusan lama yang masih berlaku:
 - D-54 — command Superadmin memvalidasi masukan dan membuat akun aktif wajib ganti sandi beserta role dalam satu transaksi.
 - D-73 — props bersama memuat role dan izin efektif; akses menu keluarga mengikuti Policy.
 - D-74, D-75 — factory dokter memberi role dokter dan toleransi null tanpa cabang; `assistantOf` membuat penugasan aktif, factory penugasan biasa `pending_configuration`.
-- D-76, D-77 — kelola cabang: daftar, tambah, ubah terbatas lewat Policy, validasi zona waktu, tabel dengan status dan satu tombol "Ubah", pemilih tiga zona Indonesia ditambah zona IANA yang dipakai cabang.
+- D-76, D-77 — kelola cabang: daftar, tambah, ubah terbatas lewat Policy, validasi zona waktu, tabel dengan status dan satu tombol "Ubah", pemilih tiga zona Indonesia.
 - D-78, D-79 — pembuatan dokter atomik (akun, role, profil, cabang aktif, audit); halaman "Dokter" dengan sheet tambah dan tanpa sandi sementara di layar.
 - D-80, D-81 — kelola pengguna membatasi daftar dan tambah asisten lewat Policy dengan audit pembuatan akun sementara; halaman "Pengguna" dengan sheet tambah.
-- D-82 — hak operasi praktik bagi pemilik atau asisten aktif pada praktik dan cabang aktif, dengan pengecualian pemulihan operasional Superadmin.
+- D-82 — hak operasi praktik bagi pemilik atau asisten aktif pada praktik yang sah (pasangan, dokter, dan cabang aktif), dengan pengecualian pemulihan operasional Superadmin.
 - D-83 — undangan memakai kode sekali pakai ter-hash dan disamarkan, dengan pemeriksaan lingkup, masa berlaku, dan penguncian saat menerima.
 - D-84, D-86, D-87 — halaman "Asisten" dengan daftar asisten dan undangan; pencabutan penugasan mengubah status tanpa menghapus baris; dialog cabut dengan galat di dalam dialog.
 - D-88, D-393, D-394 — seeder demo dengan data fiktif (nama Faker `id_ID` tanpa awalan, dikenali lewat nomor fixture), hanya di lingkungan yang diizinkan.
@@ -418,4 +365,8 @@ Keputusan lama yang masih berlaku:
 | Toleransi keterlambatan fleksibel, efek domino, penandaan Terlambat, sesi lewat jam | Menunggu hasil sesi diskusi keterlambatan; lihat [../../09-open-items.md](../../09-open-items.md#oq) |
 | Pendekatan persetujuan setelah penerimaan undangan (approval dokter atas asisten yang bergabung) | [OQ-08](../../09-open-items.md#oq) |
 | Kalender dan dashboard akun yang sekaligus dokter dan asisten | [OQ-68](../../09-open-items.md#oq) |
-| Pekerjaan kode terpisah yang menunggu: hilangkan izin langsung; syarat role pada Policy Superadmin; hak WhatsApp cabang; batas kuota per cabang; kolom nomor kontak cabang; jalur edit rekam medis akun dokter-sekaligus-asisten; batas durasi sesi dan larangan bentrok pada onboarding | [../../09-open-items.md](../../09-open-items.md#oq) |
+| Pekerjaan kode terpisah yang menunggu: hilangkan izin langsung; syarat role pada Policy Superadmin; hak WhatsApp cabang; batas kuota per cabang; kolom nomor kontak cabang; jalur edit rekam medis akun dokter-sekaligus-asisten; batas durasi sesi dan larangan bentrok pada onboarding; pilihan zona waktu cabang dan kunci penggantian zona; penolakan bentrok asisten lintas cabang saat menerima undangan; tabel, layar, dan hak jam buka cabang; penyamaan `canOperatePractice` dengan `scopeOperableBy` | [../../09-open-items.md](../../09-open-items.md#oq) |
+| Pembagian hak mengisi jam buka cabang antara Superadmin dan Admin cabang | Mengikuti arah hak Admin cabang di baris pertama tabel ini |
+| Menunggu keputusan user: status sesi yang dihitung untuk kunci zona waktu cabang (apakah sesi Dibatalkan ikut dihitung sebagai sesi mendatang) | [09-open-items](../../09-open-items.md#oq) |
+| Menunggu keputusan user: bentrok asisten lintas cabang: status penugasan yang dihitung dan sesi yang dibandingkan | Sama dengan hal terbuka di [../03-schedule-sessions/spec.md §8](../03-schedule-sessions/spec.md#8-hal-terbuka); tidak dibuat OQ kedua |
+| Menunggu keputusan user: arti hari atau cabang tanpa baris jam buka, dan cara menghapus pengecualian | Sama dengan hal terbuka jam buka di [../03-schedule-sessions/spec.md §8](../03-schedule-sessions/spec.md#8-hal-terbuka); tidak dibuat OQ kedua |
