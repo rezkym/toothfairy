@@ -31,7 +31,7 @@ Tidak termasuk (ditautkan, tidak disalin):
 | Isi dan penerima notifikasi, lonceng | [09-notifications](../09-notifications/spec.md) |
 | Halaman audit log dan pembersihannya | [10-reports-audit](../10-reports-audit/spec.md) |
 | Aturan masa simpan per kelompok audit, aturan umum 403/404, aturan berkas privat | [04-security-privacy](../../04-security-privacy.md) |
-| Aturan `number_sequences` dan transaksi penomoran lintas domain | [03-data-model](../../03-data-model.md#transaksi--locking) |
+| Aturan `number_sequences` dan transaksi penomoran lintas domain | [03-data-model](../../03-data-model.md#5-transaksi--locking) |
 | Prosedur cadangan lampiran saat produksi | [07-environments](../../07-environments.md) (bagian Produksi) |
 
 ## 2. Peran yang terlibat
@@ -55,7 +55,7 @@ Definisi role dan permission ada di [02 spec §6](../02-access-organization/spec
 Catatan hak:
 
 - Admin dan Superadmin tidak punya akses rekam medis. Policy menolak Superadmin dengan 403 walau diberi permission secara manual; Admin tidak memegang permission `medical-records.*`.
-- Izin bergantung pada role, bukan izin per akun. Daftar permission dan pemegangnya (`medical-records.view`: asisten, dokter; `medical-records.edit`: dokter; `medical-records.request-change`: asisten; `medical-files.manage`: asisten, dokter; `assistants.manage`: dokter) ada di `database/seeders/RoleAndPermissionSeeder.php`.
+- Izin klinis hanya berasal dari role (dokter/asisten); izin `medical-*` tidak dapat diberikan per akun. Model hak akses umum: [02 spec §4.1](../02-access-organization/spec.md#41-model-hak-akses). Daftar permission dan pemegangnya (`medical-records.view`: asisten, dokter; `medical-records.edit`: dokter; `medical-records.request-change`: asisten; `medical-files.manage`: asisten, dokter; `assistants.manage`: dokter) ada di `database/seeders/RoleAndPermissionSeeder.php`.
 - Akun yang berperan dokter sekaligus asisten: lihat §4.4.
 
 ## 3. Kebutuhan
@@ -240,7 +240,7 @@ Lampiran kunjungan dokter lain belum dibuka: pada kunjungan dokter lain daftar l
 - Format `RM-YYYY-NNNNN`, contoh `RM-2026-00001`: `YYYY` = tahun pembuatan profil pasien menurut zona klinik (`config('clinic.timezone')`), `NNNNN` = nomor urut dalam tahun itu, minimal lima digit (melebihi 99.999 digit bertambah tanpa mengubah nomor lama).
 - Dibuat otomatis bersama pembuatan profil pasien (registrasi online, anggota keluarga baru, pasien walk-in) dalam transaksi yang sama, lewat `ReserveNextNumber` dengan kunci `medical_record:{tahun}`.
 - Unik untuk seluruh klinik (semua cabang), tidak pernah berubah, dan tidak dipakai ulang walau pasien tidak aktif. Kolom `patients.medical_record_number` unik. Pemindahan pasien antar akun tidak mengubah No. RM.
-- Aturan `number_sequences` dan transaksi penomoran lintas domain: [03-data-model](../../03-data-model.md#transaksi--locking). Pemilik tabel `patients`: [01-auth-account](../01-auth-account/data.md).
+- Aturan `number_sequences` dan transaksi penomoran lintas domain: [03-data-model](../../03-data-model.md#5-transaksi--locking). Pemilik tabel `patients`: [01-auth-account](../01-auth-account/data.md).
 
 ### 4.14 Audit dan jejak medis
 
@@ -258,7 +258,7 @@ Aturan isi dan jejak:
 - Audit delegasi memuat `giver_user_id`, `receiver_user_id`, `scope` (dokter, cabang, ID delegasi atau permintaan), dan `before`/`after`. Alasan dan catatan bebas hanya di tabel permintaan, tidak disalin ke audit.
 - Audit pembacaan tidak memuat isi klinis.
 - Aturan yang diputuskan untuk jejak medis: jejak lima aksi delegasi edit medis disimpan selamanya di kelompok baru "Hak ubah rekam medis" yang terkunci, dan catatan lama dipindahkan ke kelompok itu. Nama teknis `log_name` kelompok baru ditetapkan saat implementasi. Audit perubahan jenis gigi disimpan di kelompok `medical-records` yang tidak dibersihkan, termasuk jejak lama. Aplikasi belum mengikuti aturan ini: lima aksi delegasi masih di `access` dan audit jenis gigi masih di `patients` (keduanya ikut pembersihan 365 hari). Pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
-- Aturan masa simpan per kelompok (kelompok terkunci selamanya, bawaan 365 hari, pilihan 1/2/3/5/10 tahun/Selamanya) ada di [04-security-privacy](../../04-security-privacy.md#audit). Halaman audit log: [10-reports-audit](../10-reports-audit/spec.md).
+- Aturan masa simpan per kelompok ada di [04-security-privacy](../../04-security-privacy.md#audit). Halaman audit log: [10-reports-audit](../10-reports-audit/spec.md).
 
 ### 4.15 Privasi dan serialisasi
 
@@ -336,15 +336,25 @@ Istilah (definisi milik domain ini):
 | `odontogram` | Odontogram | tidak | ya (hanya untuk simpan odontogram, milik 07) |
 | `internal_note` | Catatan internal | tidak pernah | tidak pernah |
 
-`ChangeRequestStatus`: `pending` Menunggu · `approved` Disetujui · `rejected` Ditolak · `conflict` Konflik.
+Status dan warna badge (tone). Nilai, label, dan tone di bawah milik domain ini; token warna dan bentuk badge ada di [design/04-components](../../design/04-components/README.md):
 
-`DelegationStatus`: `active` Aktif · `revoked` Dicabut. Kode tampilan tambahan `expired` dengan label "Kedaluwarsa" (`lang/id/delegations.php`, kunci `expired`).
+| Enum | Nilai | Label UI | Tone badge |
+|---|---|---|---|
+| `ChangeRequestStatus` | `pending` | Menunggu | `warning` |
+| | `approved` | Disetujui | `success` |
+| | `rejected` | Ditolak | `danger` |
+| | `conflict` | Konflik | `danger` |
+| `DelegationStatus` | `active` | Aktif | `success` |
+| | `revoked` | Dicabut | `neutral` |
+| (tampilan tambahan) | `expired` | Kedaluwarsa (`lang/id/delegations.php`, kunci `expired`) | `neutral` |
+| `DelegationRequestStatus` | `pending` | Menunggu | `warning` |
+| | `approved` | Disetujui | `success` |
+| | `rejected` | Ditolak | `danger` |
+| `FollowUpStatus` | `scheduled` | Terjadwal | `info` |
+| | `completed` | Selesai | `success` |
+| | `cancelled` | Dibatalkan | `neutral` |
 
-`DelegationRequestStatus`: `pending` Menunggu · `approved` Disetujui · `rejected` Ditolak.
-
-`FollowUpStatus`: `scheduled` Terjadwal · `completed` Selesai · `cancelled` Dibatalkan.
-
-Label status badge dan warna (tone) mengikuti [design/04-components](../../design/04-components/README.md); label enum di atas adalah sumbernya. Aturan umum teks UI: [design/05-ux-writing](../../design/05-ux-writing.md).
+Sumber tone: `resources/js/components/change-requests/change-request-options.ts`, `components/delegations/delegation-options.ts`, `components/follow-ups/follow-up.ts`. Aturan umum teks UI: [design/05-ux-writing](../../design/05-ux-writing.md).
 
 ## 7. Keputusan & alasan
 
@@ -352,7 +362,7 @@ Keputusan di bawah menjaga perilaku yang disengaja; jangan "memperbaiki balik" t
 
 Hak akses dan peran:
 
-- D-439 — Superadmin tetap tanpa akses rekam medis dan izin langsung per akun tidak ada; hak hanya dari role dan penugasan, agar batas wewenang klinis jelas.
+- D-439 — Superadmin tetap tanpa akses rekam medis dan izin klinis `medical-*` tidak dapat diberikan per akun; hak klinis hanya dari role dan penugasan, agar batas wewenang klinis jelas.
 - D-25 — Dokter, atau asisten dengan delegasi izin tampilan, mengatur visibilitas catatan; lampiran memakai izin sendiri karena delegasi hanya untuk field catatan.
 - D-36 — Catatan internal tidak pernah didelegasikan dan tersembunyi dari pasien; odontogram tersembunyi bawaan dan dapat ditampilkan lewat delegasi izin tampilan tanpa field edit.
 - D-37 — Izin asisten menampilkan catatan atau odontogram adalah delegasi tetap yang mencakup dokter dan cabang, bukan izin umum.
@@ -401,5 +411,5 @@ Tampilan dan keluaran:
 | Kebijakan retensi, hak pasien atas salinan rekam medis, dan prosedur penghapusan data nyata; prosedur formal MED-12 | [09-open-items](../../09-open-items.md#oq) (OQ-10) |
 | Akun dokter sekaligus asisten pada kalender dan dashboard | [09-open-items](../../09-open-items.md#oq) (OQ-68) |
 | OQ baru: katalog tindakan (pengelola, wajib atau teks bebas tambahan, perlakuan data lama) | [09-open-items](../../09-open-items.md#oq) |
-| OQ baru: apakah asisten boleh mengajukan perubahan data periodontal, dan definisi klinis "resesi" (milik [07](../07-odontogram/spec.md)) | [09-open-items](../../09-open-items.md#oq) |
+| Apakah asisten boleh mengajukan perubahan data periodontal, dan definisi klinis "resesi" (milik 07) | [07-odontogram](../07-odontogram/spec.md#8-hal-terbuka) |
 | Pekerjaan kode terpisah: audit jenis gigi ke kelompok medis, kelompok baru "Hak ubah rekam medis", jalur dokter sekaligus asisten | [09-open-items](../../09-open-items.md) |

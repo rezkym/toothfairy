@@ -13,7 +13,7 @@ Token warna, ukuran, bentuk komponen dasar (tombol, kartu, alert, tab pill, Data
 
 | Route (nama) | Berkas page | Judul tab browser | Pengguna |
 |---|---|---|---|
-| `staff.visits.show` | `pages/staff/visits/show.tsx` | `Kunjungan {nama pasien}` | Dokter, asisten, superadmin, pengelola |
+| `staff.visits.show` | `pages/staff/visits/show.tsx` | `Kunjungan {nama pasien}` | Dokter (pemilik dan dokter yang pernah menangani pasien), asisten dalam lingkup; Superadmin dan Admin: 403 |
 | `staff.change-requests.index` | `pages/staff/change-requests/index.tsx` | `Permintaan perubahan` | Dokter (meninjau) |
 | `staff.delegations.index` | `pages/staff/delegations/index.tsx` | `Delegasi` | Dokter (memberi) dan asisten (meminta) |
 | `patient.visits.index` | `pages/patient/visits/index.tsx` | `Riwayat kunjungan` | Pasien |
@@ -58,15 +58,14 @@ Di bawah isi Pemeriksaan, bila `history` berisi, tampil kartu "Riwayat kunjungan
 
 ### 2.2 Lampiran kunjungan
 
-- **Kartu "Unggah lampiran"** (`MedicalFileUpload`, `data-test="medical-file-upload"`): input berkas ganda (`accept=".jpg,.jpeg,.png,.pdf"`), teks bantu "JPG, JPEG, PNG, atau PDF. Maksimal 10 MB per file. Bisa memilih beberapa file sekaligus.", tombol "Unggah lampiran" (`data-test="medical-file-upload-button"`, memuat spinner selama proses). Galat unggah tampil di `data-test="medical-file-upload-error"`. Batas ukuran dan tipe diatur server; angkanya di [spec.md](spec.md) dan [backend.md](backend.md).
+- **Kartu "Unggah lampiran"** (`MedicalFileUpload`, `data-test="medical-file-upload"`): input berkas ganda (`accept=".jpg,.jpeg,.png,.pdf"`), teks bantu "JPG, JPEG, PNG, atau PDF. Maksimal 10 MB per file. Bisa memilih beberapa file sekaligus.", tombol "Unggah lampiran" (`data-test="medical-file-upload-button"`, memuat spinner selama proses). Galat unggah tampil di `data-test="medical-file-upload-error"`. Batas ukuran dan tipe diatur server; angkanya di [spec.md](spec.md) dan [backend.md](backend.md). Tidak ada aksi hapus; teks penjelas di bawah kartu (`medical-file-upload.tsx`): "Lampiran tidak dapat dihapus. Untuk mengganti, unggah file baru lalu sembunyikan yang lama."
 - **Kartu "Lampiran kunjungan"** (`MedicalFileList`, Data Table): kolom Berkas, Status, Diunggah, Aksi. Status berisi "Terlihat pasien" atau "Tersembunyi". Aksi per baris: sakelar "Tampilkan {nama} ke pasien" (hanya bila pengguna boleh mengatur visibilitas) dan tautan "Unduh {nama}" (ke `files.download`).
-- Tidak ada aksi hapus. Teks penjelas di kartu: "Lampiran tidak dapat dihapus. Untuk mengganti, unggah…" (kalimat lengkap di komponen `medical-file-list.tsx`).
 - Pengguna tanpa izin lampiran melihat alert info "Anda belum punya izin melihat atau mengelola lampiran medis." sebagai pengganti daftar.
 
 ### 2.3 Jadwal kontrol kunjungan
 
 - Tombol "Tambah jadwal kontrol" hanya untuk dokter kunjungan (`can_update_follow_ups`). Pengguna lain melihat keterangan "Hanya dokter kunjungan yang dapat menambah atau mengubah".
-- Daftar (`StaffFollowUpList`, Data Table): kolom Tanggal kontrol, Status, Saran kontrol, Aksi. Jadwal tanpa tanggal menampilkan "Tanpa tanggal kontrol". Status memakai `FollowUpStatusBadge` (nilai dan warna di [spec.md](spec.md) bagian 6).
+- Daftar (`StaffFollowUpList`, Data Table): kolom Tanggal kontrol, Status, Saran kontrol, Aksi. Jadwal tanpa tanggal menampilkan "Tanpa tanggal kontrol". Status memakai `FollowUpStatusBadge` (nilai, label, dan tone di [spec.md §6](spec.md#6-istilah--enum)).
 - Menu aksi per baris (hanya bila `can_update_follow_ups` dan status masih `scheduled`): "Ubah", "Tandai selesai", "Batalkan jadwal kontrol".
 - **Sheet tambah/ubah** (`FollowUpSheet`, judul "Tambah jadwal kontrol {nama}" atau "Ubah jadwal kontrol {nama}"): field "Tanggal kontrol (opsional)" dan "Saran kontrol (opsional)", keterangan "Isi tanggal kontrol, saran kontrol, atau keduanya. Tanggal mengikuti waktu setempat cabang ({singkatan zona})." Tombol "Simpan".
 - **Dialog status** (`FollowUpStatusDialog`): "Tandai jadwal kontrol {nama} selesai?" dengan isi "Jadwal yang sudah selesai tidak dapat diubah lagi."; "Batalkan jadwal kontrol {nama}?" dengan isi "Pasien akan menerima notifikasi. Jadwal yang dibatalkan tidak dapat diubah lagi."
@@ -117,7 +116,7 @@ Pencarian tanpa hasil di semua tab: "Tidak ada delegasi yang cocok. Periksa kata
 
 ### 2.8 Tab klinis di profil pasien petugas
 
-`PatientTabs` (`<nav aria-label="Bagian pasien">`) memiliki tab Ringkasan, Kunjungan, Lampiran, Kontrol. Tab Kunjungan, Lampiran, dan Kontrol hanya ada bila `can_view_clinical`. Kunci query `tab` bernilai `summary`, `visits`, `files`, `follow-ups`. Tab Kunjungan: tabel kunjungan pasien dengan tautan "Lihat kunjungan" (nama aksesibel "Kunjungan {tanggal} · {dokter}") ke `staff.visits.show`. Isi tab dirakit `components/patients/patient-tab-content.tsx`: tab Kunjungan memakai `StaffVisitHistoryTable`, tab Lampiran memakai `PatientMedicalFileTable`, tab Kontrol memakai `StaffPatientFollowUpTable`. Ketiganya Data Table hanya-baca dengan kolom cari `q` dan paginasi, tanpa aksi tulis.
+`PatientTabs` (`<nav aria-label="Bagian pasien">`) memiliki tab Ringkasan, Kunjungan, Lampiran, Kontrol. Tab Kunjungan, Lampiran, dan Kontrol hanya ada bila `can_view_clinical`. Kunci query `tab` bernilai `summary`, `visits`, `files`, `follow-ups`. Tab Kunjungan: tabel kunjungan pasien dengan tautan "Lihat kunjungan" (nama aksesibel "Kunjungan {tanggal} · {dokter}") ke `staff.visits.show`. Isi tab dirakit `components/patients/patient-tab-content.tsx`: tab Kunjungan memakai `StaffVisitHistoryTable`, tab Lampiran memakai `PatientMedicalFileTable`, tab Kontrol memakai `StaffPatientFollowUpTable`. Ketiganya Data Table hanya-baca dengan kolom cari `q` dan paginasi, tanpa aksi tulis. Kartu "Kunjungan terakhir" di tab Ringkasan (`components/patients/patient-summary.tsx`) milik [01-auth-account](../01-auth-account/ui.md); datanya (`summary.recent_visits`) dari lingkup baca klinis, lihat [backend.md](backend.md).
 
 ## 3. Komponen domain
 

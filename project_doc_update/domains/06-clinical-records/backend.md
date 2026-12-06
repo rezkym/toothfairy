@@ -7,7 +7,7 @@
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [spec.md](spec.md) · [data.md](data.md) · [ui.md](ui.md) · [tests.md](tests.md) · [../07-odontogram/backend.md](../07-odontogram/backend.md) · [../09-notifications/backend.md](../09-notifications/backend.md) · [../02-access-organization/backend.md](../02-access-organization/backend.md) · [../../02-architecture.md](../../02-architecture.md) · [../../04-security-privacy.md](../../04-security-privacy.md) |
 
-Lapisan umum (route → FormRequest → Action → model → Resource → page), gerbang sandi/persetujuan/onboarding pada grup web, dan pola Inertia flash ada di [02-architecture](../../02-architecture.md#lapisan). Dokumen ini hanya memuat yang khusus domain.
+Lapisan umum (route → FormRequest → Action → model → Resource → page), gerbang sandi/persetujuan/onboarding pada grup web, dan pola Inertia flash ada di [02-architecture](../../02-architecture.md#lapisan-routerequestactionmodelresourcepage). Dokumen ini hanya memuat yang khusus domain.
 
 ## 1. Route
 
