@@ -143,7 +143,7 @@ Aturan klien:
 | `server.ts` | `createRequestHandler(deps)`, `createServer(deps)`, `readConfig(env)`, `renderQrDataUrl`; deps `{ secret, connection, nowMs, log, renderQr?, sendTimeoutMs? }`; bootstrap hanya bila `import.meta.main`; Baileys dimuat dengan `import()` dinamis setelah konfigurasi lolos sehingga test server tidak memuat Baileys (`server.ts:43-50,248,507,546-547,587`). |
 | `signature.ts` | `verifySignature({ secret, timestamp, signature, rawBody, nowSeconds }): boolean`; `rawBody` bertipe `Buffer` (byte mentah persis yang diterima); hanya mengembalikan benar atau salah. |
 | `whatsapp-connection.ts` | `startWhatsappConnection(options)`: `getState()`, `getAccount()`, `getQr()`, `sendText(phone, message)`, `resetPairing()`, `stop()`. Aturan koneksi dan pairing: [spec.md](spec.md) §4.5 dan §5. |
-| `mask-phone.ts` | `maskPhone`: `6281200001111` menjadi `6281****1111`; bukan hanya digit atau kurang dari 10 digit menjadi `****`; tidak pernah melempar. |
+| `mask-phone.ts` | `maskPhone`: `6280000001111` (contoh fiktif, rentang fixture `628000000…`) menjadi `6280****1111`; bukan hanya digit atau kurang dari 10 digit menjadi `****`; tidak pernah melempar. |
 
 API Baileys yang dipakai: `makeWASocket`, `useMultiFileAuthState`, `DisconnectReason`, `socket.ev.on('creds.update' | 'connection.update')`, `socket.sendMessage`, `socket.logout`, `socket.end`, `socket.user` (`whatsapp-connection.ts:4-7,182-208`).
 

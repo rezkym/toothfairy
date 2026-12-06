@@ -7,9 +7,7 @@
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [backend.md](backend.md), [data.md](data.md), [ui.md](ui.md), [tests.md](tests.md), [01-auth-account/spec.md](../01-auth-account/spec.md), [09-notifications/spec.md](../09-notifications/spec.md), [11-admin-settings/spec.md](../11-admin-settings/spec.md), [10-reports-audit/spec.md](../10-reports-audit/spec.md), [02-architecture.md](../../02-architecture.md), [04-security-privacy.md](../../04-security-privacy.md), [09-open-items.md](../../09-open-items.md) |
 
-## Cara membaca berkas domain ini
-
-Setiap berkas memisahkan dua hal.
+Cara membaca berkas domain ini: setiap berkas memisahkan dua hal.
 - **Keadaan sekarang (kode):** apa yang ada di repo pada `52c8d6b`, dengan `path:baris`. Satu sesi WhatsApp, antrean di memori service, hanya OTP.
 - **Rancangan disetujui user (belum di kode):** multi-sesi, database service sendiri, pemberitahuan, halaman baru. Ini aturan yang sudah **disetujui user**, bukan usulan. Kodenya pekerjaan terpisah (urutan di §8). Nama final endpoint, kolom, paket, dan variabel ditandai `[VERIFIKASI saat tiket]`.
 
@@ -82,10 +80,10 @@ Kolom "diuji di" menaut ke [tests.md](tests.md).
 | OPS-05 | Audit mencatat aktivitas sensitif. | Pairing ulang diaudit kelompok `whatsapp` (`app/Actions/Admin/ResetWhatsappPairing.php:39-43`). | Semua aksi tulis WhatsApp diaudit. | Dimiliki [10-reports-audit](../10-reports-audit/spec.md) |
 | OPS-08 | Saat service gagal, pasien mendapat informasi dan diarahkan ke pemulihan berbantuan. | Hanya cek awal sebelum kirim (§4.4); kegagalan setelah itu tidak diberitahukan ke pasien. | Hasil kirim nyata ditampilkan dengan anti-enumerasi (§4.11). | tests.md §1 (TC-32) |
 | AUTH-10, AUTH-11 (bagian pengiriman) | Kode OTP dikirim lewat WhatsApp; jeda kirim ulang dan coba ulang kirim terbatas. | Jeda kirim ulang 60 dtk (`config/clinic.php:32`); 3 percobaan, jeda 10 dan 30 dtk (`SendPasswordResetOtp.php:31-34`). | Jeda kirim ulang 30, 60, 120 dtk; coba ulang langsung, +5, +15 dtk di service. Aturan Lupa sandi dimiliki [01-auth-account](../01-auth-account/spec.md). | tests.md §1 (TC-32, TC-33) |
-| (baru, tanpa ID lama) | Pemberitahuan perubahan pendaftaran lewat WhatsApp: sisi service (jenis kiriman, antrean, coba ulang, callback). | Tidak ada endpoint pemberitahuan; kanal pemberitahuan hanya `database`. | §4.12. Isi, penerima, dan teks milik [09-notifications](../09-notifications/spec.md). | tests.md §3 (rancangan) |
+| (baru, tanpa ID lama) | Pemberitahuan perubahan pendaftaran lewat WhatsApp: sisi service (jenis kiriman, antrean, coba ulang, callback). | Tidak ada endpoint pemberitahuan; kanal pemberitahuan hanya `database`. | §4.12. Isi dan teks milik [09-notifications](../09-notifications/spec.md); aturan penerima milik [01-auth-account](../01-auth-account/spec.md). | tests.md §3 (rancangan) |
 | (baru, tanpa ID lama) | Halaman "Antrean pesan WhatsApp" dan peringatan sambungan. | Tidak ada. | [ui.md](ui.md) §1, §2; §4.15. | tests.md §3 (rancangan) |
 
-Catatan ID: OPS-06 tidak dipakai (nomor dibiarkan kosong agar jejak ID tetap). OPS-07 dan OPS-09 dimiliki [11-admin-settings](../11-admin-settings/spec.md). Kebutuhan AUTH lain dimiliki [01-auth-account](../01-auth-account/spec.md).
+Catatan ID: OPS-06 dihapus. OPS-07 dan OPS-09 dimiliki [11-admin-settings](../11-admin-settings/spec.md). Kebutuhan AUTH lain dimiliki [01-auth-account](../01-auth-account/spec.md).
 
 ## 4. Aturan bisnis
 
@@ -111,12 +109,12 @@ Catatan ID: OPS-06 tidak dipakai (nomor dibiarkan kosong agar jejak ID tetap). O
 - `accepted_by_client` berarti diterima klien Baileys, **bukan** bukti pesan sampai atau dibaca. Label UI tidak boleh memakai "Terkirim" atau "Sampai" (§6).
 
 **4.4 Sisi Laravel: permintaan OTP dan job**
-- Cek awal sinkron: `health()` dipanggil sebelum tantangan dibuat; hanya `connected` yang lolos, status lain atau service tidak terjangkau berarti gagal cek awal (`app/Actions/Otp/RequestPasswordResetOtp.php:30-32,48-56`). Gagal cek awal menampilkan "Pengiriman kode sedang bermasalah. Hubungi asisten klinik." (`resources/js/pages/auth/forgot-password.tsx:67-73`).
+- Cek awal sinkron: `health()` dipanggil sebelum tantangan dibuat; hanya `connected` yang lolos, status lain atau service tidak terjangkau berarti gagal cek awal (`app/Actions/Otp/RequestPasswordResetOtp.php:31-33,48-56`). Gagal cek awal menampilkan "Pengiriman kode sedang bermasalah. Hubungi asisten klinik." (`resources/js/pages/auth/forgot-password.tsx:67-73`).
 - Tantangan dan job dibuat hanya untuk nomor terdaftar dan aktif; hash dibuat juga untuk nomor tak terdaftar agar waktu respons sama (`RequestPasswordResetOtp.php:36-43,63-73`). Alur lengkap milik [01-auth-account](../01-auth-account/spec.md).
 - Job: queue `otp`, 3 percobaan, jeda 10 dan 30 dtk; berhenti bila tantangan bukan `pending` atau sudah kedaluwarsa; satu baris percobaan ditulis setelah tiap panggilan; `request_id` sama untuk semua percobaan satu tantangan (`SendPasswordResetOtp.php:26,31-34,60-62,92-98`). Kode OTP hanya ada di payload job yang terenkripsi (`ShouldBeEncrypted`); tidak di log, audit, `error_code`, atau respons.
 - Kegagalan sementara yang boleh dicoba ulang: kode `disconnected`, `send_failed`, `send_timeout` dari service, dan `connection_failed` dari klien (`WhatsappServiceClient.php:32`, `SendPasswordResetOtp.php:37`). `needs_pairing` dan kode lain tidak dicoba ulang.
 - Klien tidak menulis log dan tidak mengulang request sendiri (`WhatsappServiceClient.php:12-16`).
-- **Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md):** kegagalan kirim setelah cek awal tidak diberitahukan ke pasien; hanya tercatat di `whatsapp_delivery_attempts`.
+- Keadaan kode: kegagalan kirim setelah cek awal tidak diberitahukan ke pasien; hanya tercatat di `whatsapp_delivery_attempts`. Aturan disetujui di §4.11 (hasil kirim nyata, teks gagal) belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md).
 
 **4.5 Koneksi dan pairing (satu sesi)**
 - Reconnect otomatis dengan jeda 1, 2, 4, 8, 16, 30 dtk (maksimum 30 dtk); kembali ke 1 dtk setelah `open` (`whatsapp-connection.ts:79-82,246-263`).
@@ -148,18 +146,19 @@ Catatan ID: OPS-06 tidak dipakai (nomor dibiarkan kosong agar jejak ID tetap). O
 
 **4.9 Pemberitahuan di dokumen produk**
 - Kanal pemberitahuan website saat ini hanya `database`; WhatsApp belum dipakai di luar OTP. Cakupan pemberitahuan WhatsApp: [09-notifications/spec.md](../09-notifications/spec.md) §4 dan §4.12 di bawah. Pengingat sebelum hari-H tetap di luar cakupan.
-- BR-16 (aturan bisnis) pada pilot: pengiriman WhatsApp mencakup OTP dan pemberitahuan perubahan pendaftaran. OTP dikirim dari nomor utama; pemberitahuan dari nomor cabang (§4.10). Aturan penerima, alasan petugas, dan teks dimiliki [01-auth-account](../01-auth-account/spec.md) dan [09-notifications](../09-notifications/spec.md); sisi service di §4.12. Notifikasi website tetap ada sebagai cadangan. Pemberitahuan WhatsApp belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md).
+- Keadaan kode: satu sesi dan satu folder sesi (`server.ts:549`), tanpa nomor cabang dan tanpa pemberitahuan WhatsApp; kanal pemberitahuan hanya `database`.
 
 ### B. Rancangan disetujui user (belum di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md))
 
 **4.10 Nomor utama dan nomor per cabang**
+- BR-16 (pilot): pengiriman WhatsApp mencakup OTP dan pemberitahuan perubahan pendaftaran. OTP dikirim dari nomor utama; pemberitahuan dari nomor cabang. Isi dan teks dimiliki [09-notifications](../09-notifications/spec.md); aturan penerima dimiliki [01-auth-account](../01-auth-account/spec.md); sisi service di §4.12. Notifikasi website tetap ada sebagai cadangan.
 - Nomor utama milik aplikasi (kunci tetap `main`): hanya mengirim OTP; hanya Superadmin yang mengelolanya. Nomor cabang (kunci `branch:<id>`): mengirim pemberitahuan cabang itu.
 - Cabang belum diatur: pemberitahuan memakai nomor utama. Cabang bernomor tetapi terputus: pesan tetap antre di nomor cabang itu (tidak pindah ke nomor utama) dan peringatan dikirim (§4.15). Tanpa cadangan OTP ke nomor cabang.
 - Satu program Node, banyak sesi Baileys; satu socket per sesi; aturan `generation` berlaku per sesi. Folder sesi per kunci `storage/auth/<kunci>/` izin 700; pola pindah sesi `loggedOut` dan reset tetap per sesi; hapus sesi = logout best-effort lalu hapus folder sesi (bukan data medis).
 - Kapasitas memori banyak sesi di server sekarang `[VERIFIKASI saat tiket: ukur memori per sesi]`.
 
 **4.11 Alur OTP lupa sandi (aturan final)**
-1. Limiter Laravel (RateLimiter) sebelum apa pun: jeda kirim ulang per nomor bertahap 30, 60, 120 dtk, dan 5 per jam per nomor dan per IP. Hitungan sama untuk nomor terdaftar dan tidak.
+1. Limiter Laravel (RateLimiter), dimiliki [01-auth-account](../01-auth-account/spec.md) dan ditulis di sini untuk alur service, sebelum apa pun: jeda kirim ulang per nomor bertahap 30, 60, 120 dtk, dan 5 per jam per nomor dan per IP. Hitungan sama untuk nomor terdaftar dan tidak.
 2. Cek awal tetap: status sesi nomor utama. Tidak tersambung: semua orang melihat pesan gangguan beserta kontak bantuan.
 3. Nomor terdaftar aktif: tantangan dibuat dan pesan di-enqueue `kind=otp`, `sender=main`, prioritas tinggi. Nomor tak terdaftar: tanpa kiriman; waktu permintaan dicatat untuk penilaian langkah 5.
 4. Halaman verifikasi menampilkan "Sedang mengirim kode…" dan memeriksa hasil secara ringan sampai sekitar 20 sampai 25 dtk.
@@ -168,13 +167,13 @@ Catatan ID: OPS-06 tidak dipakai (nomor dibiarkan kosong agar jejak ID tetap). O
    - tak terdaftar: bila nomor utama sanggup mengirim selama jendela itu, teks netral yang sama; bila tidak (terputus atau kiriman OTP lain di jendela itu gagal karena sambungan), pesan gagal yang sama;
    - sisa yang diterima: kegagalan khusus satu nomor saat sambungan sehat (jarang) hanya terlihat pada nomor terdaftar.
 6. Pesan dan waktu respons seragam untuk nomor terdaftar dan tidak.
-7. Tanpa nomor bantuan di pengaturan: "Hubungi petugas klinik." (satu teks yang sama di semua tempat). Pengaturan kontak bantuan dimiliki [11-admin-settings](../11-admin-settings/spec.md); teks pemakaiannya di halaman OTP dimiliki [01-auth-account](../01-auth-account/ui.md).
+7. Tanpa nomor bantuan di pengaturan: "Hubungi petugas klinik." (satu teks yang sama di semua tempat). Teks cek awal sekarang "Hubungi asisten klinik." (§4.4) diganti teks kontak bantuan ini; belum diterapkan di kode, pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md). Pengaturan kontak bantuan dimiliki [11-admin-settings](../11-admin-settings/spec.md); teks pemakaiannya di halaman OTP dimiliki [01-auth-account](../01-auth-account/ui.md).
 8. Tombol "Kirim ulang kode" muncul sesuai jeda bertahap. Permintaan baru membuat kode lama kedaluwarsa dan percobaan kirim kode lama berhenti; mekanisme tepatnya `[VERIFIKASI saat tiket]` (Laravel menandai atau service mengecek).
 9. Verifikasi kode tetap: berlaku 5 menit, salah maksimum 5, token 15 menit. Dua verifikasi bersamaan dilindungi `lockForUpdate` (`app/Actions/Otp/VerifyPasswordResetOtp.php:26,31-38`); satu tes balapan baru adalah pekerjaan terpisah (§8 butir 1, pemilik [01-auth-account/tests.md](../01-auth-account/tests.md)).
 - Coba ulang kirim OTP di service: langsung, +5 dtk, +15 dtk; gagal ketiganya (sekitar 20 dtk) menghasilkan pesan gagal. Selesai sebelum tombol kirim ulang pertama (30 dtk).
 
 **4.12 Pemberitahuan: sisi service**
-- Jenis kiriman `kind=notification`; sender = sesi cabang pendaftaran. Isi, penerima, dan teks per jenis dimiliki [09-notifications](../09-notifications/spec.md); aturan penerima didefinisikan [01-auth-account](../01-auth-account/spec.md).
+- Jenis kiriman `kind=notification`; sender = sesi cabang pendaftaran. Isi dan teks per jenis dimiliki [09-notifications](../09-notifications/spec.md); aturan penerima dimiliki [01-auth-account](../01-auth-account/spec.md).
 - Satu `request_id` per (perubahan × nomor tujuan). Nomor tujuan yang sama dikirim sekali.
 - Coba ulang pemberitahuan: langsung, +1 menit, +5 menit; gagal final memicu callback `message.final` dan lonceng ([09-notifications](../09-notifications/spec.md)).
 - Jeda antarpesan per nomor pengirim: pembatalan sesi dengan sekitar 30 pasien tersebar sekitar 2 menit. Angka jeda persis `[VERIFIKASI saat tiket]` (§8).
@@ -237,7 +236,7 @@ Catatan ID: OPS-06 tidak dipakai (nomor dibiarkan kosong agar jejak ID tetap). O
 | Antrean pesan | Daftar pesan yang menunggu dikirim service, per nomor pengirim. Rancangan. |
 | Kontak bantuan | Nomor telepon bantuan klinik (pengaturan Superadmin) yang muncul di pesan gagal OTP; pengaturannya milik [11-admin-settings](../11-admin-settings/spec.md). Rancangan. |
 | Kode OTP | Satu-satunya sebutan untuk pasien (layar, pesan, teks gagal). Tidak memakai "kode verifikasi". |
-| Nomor pengirim | Nomor WhatsApp klinik sendiri (`account.phone` di `/internal/health` dan props `admin/whatsapp`). Tersimpan dan dikirim sebagai `62` + digit; tampil berawalan `0`, dikelompokkan 4-4-sisa (`resources/js/lib/format-phone.ts:6-13`), contoh fiktif `6281200001111` tampil `0812 0000 1111`. Nomor tujuan selalu tampil tersamar. |
+| Nomor pengirim | Nomor WhatsApp klinik sendiri (`account.phone` di `/internal/health` dan props `admin/whatsapp`). Tersimpan dan dikirim sebagai `62` + digit; tampil berawalan `0`, dikelompokkan 4-4-sisa (`resources/js/lib/format-phone.ts:6-13`), contoh fiktif `6280000001111` (rentang fixture `628000000…`, `database/seeders/NearNow/NearNowTestPatients.php:22-23`) tampil `0800 0000 1111`. Nomor tujuan selalu tampil tersamar. |
 
 **`WhatsappConnectionState`** (`app/Enums/WhatsappConnectionState.php`, tidak disimpan di database; sumber `GET /internal/health`)
 
@@ -290,7 +289,7 @@ Definisi lain: `request_id` = UUID satu permintaan kirim (sama untuk semua perco
 - D-453 — pemberitahuan perubahan pendaftaran lewat WhatsApp: kanal WhatsApp lebih mudah dijangkau pasien daripada notifikasi website.
 - D-478 — OTP menampilkan hasil kirim nyata dengan anti-enumerasi; jeda kirim ulang 30, 60, 120 dtk + 5 per jam per nomor dan IP; coba ulang langsung, +5, +15 dtk; teks gagal menyebut bantuan klinik: pasien perlu tahu kegagalan tanpa membuka status nomor.
 - D-479 — kontak bantuan klinik dan nomor kontak cabang: pasien perlu tahu siapa yang dihubungi saat OTP gagal.
-- D-480 — kiriman otomatis anggota ber-HP ke anggota dan akun induk, alasan petugas ikut dikirim dengan petunjuk, coba ulang langsung, +1, +5 menit: keputusan user atas privasi dan jangkauan.
+- D-480 — pemberitahuan: isi dan teks di 09, aturan penerima di 01, coba ulang langsung, +1, +5 menit: keputusan user atas privasi dan jangkauan.
 - D-481 — nomor utama (OTP, Superadmin) dan nomor per cabang (pemberitahuan); Admin cabang boleh status, scan QR, sambung ulang, hapus sesi cabangnya: setiap cabang menyiapkan nomornya sendiri.
 - D-482 — lonceng sambungan bermasalah lebih dari 3 menit dan saat pulih; halaman Antrean pesan; masa simpan "Pengiriman WhatsApp" satu tahun: petugas perlu melihat dan memaksa kirim pesan yang tertahan.
 - D-483 — service punya antrean dan database sendiri, idempotensi `request_id` di database, jeda per nomor, OTP didahulukan, callback ber-HMAC: idempotensi harus tahan restart dan jeda diatur di satu tempat.
@@ -325,6 +324,13 @@ Tautan: [09-open-items.md](../../09-open-items.md) §OQ.
 - bentuk tabel catatan pengiriman (perluasan `whatsapp_delivery_attempts` atau tabel baru; FK `otp_challenge_id` wajib saat ini);
 - nama final endpoint dan status pesan di service;
 - label status di tabel WhatsApp.
+
+**OQ baru** (nomor diberi A; daftar tetap di [09-open-items.md](../../09-open-items.md) §OQ)
+1. Label status sambungan: tabel nomor rancangan "Tersambung / Terputus / Perlu scan QR / Belum diatur" berbeda dari enum sekarang "Terhubung / Terputus / Perlu pairing" (§6); perlu satu istilah untuk dua layar. Lihat [ui.md](ui.md) §4.
+2. Nasib endpoint lama (`send-otp`, `health`, `pairing-qr`, `pairing/reset`) bila rute rancangan berjalan, dan nama status pesan service `sending` dibanding enum `attempted` (§5). Lihat [backend.md](backend.md) §1.
+3. Peran queue `otp` dan job `SendPasswordResetOtp` di Laravel setelah antrean dan coba ulang pindah ke service. Lihat [backend.md](backend.md) §6.
+4. `.npmrc` akar di folder `whatsapp-service/`: apakah npm membaca `.npmrc` akar saat `npm --prefix whatsapp-service ci`; belum diuji. Lihat [backend.md](backend.md) §8.
+5. Sumber nama pasien dan nama cabang di halaman Antrean pesan: kontrak antrean service tidak memuatnya; Laravel memetakan dari `request_id` atau service menyimpan nama. Lihat [ui.md](ui.md) §2 B dan [backend.md](backend.md) §1.
 
 **Verifikasi lain**
 - `[VERIFIKASI]` apakah npm membaca `.npmrc` akar saat dijalankan di `whatsapp-service/`: lihat [backend.md](backend.md) §8.

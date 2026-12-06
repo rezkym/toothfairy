@@ -121,7 +121,7 @@ Teks berikut disetujui user lewat contoh tabel dan halaman; teks yang tidak tert
 | Kolom antrean | jenis, nama pasien, nomor tujuan, cabang, status, percobaan ke- |
 
 Catatan yang harus diputuskan saat tiket `[VERIFIKASI saat tiket]`:
-- Label status sambungan di tabel nomor ("Tersambung", "Perlu scan QR") berbeda dari label enum sekarang ("Terhubung", "Perlu pairing"). Satu istilah harus dipilih untuk dua layar; perubahan istilah ditanyakan ke A (lihat [09-open-items.md](../../09-open-items.md), OQ baru).
+- Label status sambungan di tabel nomor ("Tersambung", "Perlu scan QR") berbeda dari label enum sekarang ("Terhubung", "Perlu pairing"). Satu istilah harus dipilih untuk dua layar; keputusan istilah: lihat [09-open-items.md](../../09-open-items.md) §OQ (OQ baru, [spec.md](spec.md) §8).
 - Label status pesan di antrean (padanan `sending` dengan "Sedang dikirim") dan aturan "tidak memakai Terkirim atau Sampai" tetap berlaku.
 - Teks kosong, teks galat, teks dialog hapus sesi, dan judul kolom lengkap.
 
@@ -136,10 +136,10 @@ Teks yang dimiliki domain lain dan hanya ditautkan:
 **A. Keadaan sekarang** (di [11-admin-settings/ui.md](../11-admin-settings/ui.md) §5): layanan tidak terjangkau tampil sebagai galat jujur dengan pesan dari server, tanpa status dan QR, sementara tabel pengiriman tetap tampil; perlu pairing tanpa QR menampilkan teks bahwa QR belum tersedia; tabel pengiriman kosong tetap berbentuk tabel dengan satu baris kalimat.
 
 **B. Rancangan disetujui**
-- Layanan tidak terjangkau: tampil sebagai galat jujur seperti sekarang; tabel nomor tidak boleh menampilkan status sambungan yang tidak diketahui sebagai "Tersambung".
+- Layanan tidak terjangkau: tampil sebagai galat jujur seperti sekarang.
 - Cabang yang belum diatur bukan galat: baris tetap tampil dengan "Belum diatur (memakai nomor utama)".
 - Cabang terputus: baris tampil "Terputus" atau "Perlu scan QR"; pesan cabang itu tetap antre ([spec.md](spec.md) §4.10) dan terlihat di halaman antrean.
-- Antrean kosong, memuat, dan galat `[VERIFIKASI saat tiket]`. Hitung mundur tidak boleh menjanjikan waktu kirim saat sambungan terputus (prinsip produk: tidak menjanjikan "real-time" saat koneksi terputus, `SOUL.md` bagian B3).
+- Antrean kosong, memuat, dan galat `[VERIFIKASI saat tiket]`. Tampilan status sambungan yang tidak diketahui dan hitung mundur saat sambungan terputus `[VERIFIKASI saat tiket]`.
 - Status dibaca sebagai teks, bukan hanya warna ([design/06-accessibility.md](../../design/06-accessibility.md)).
 
 ## 6. Responsif (390/768/1440)
