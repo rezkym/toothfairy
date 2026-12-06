@@ -30,7 +30,8 @@
 | Aturan persetujuan, penolakan, pembatalan, ubah jadwal, nomor antrean, kuota | [04-booking/spec.md](../04-booking/spec.md) §4, §5 |
 | Perubahan sesi dan pembatalan otomatis pendaftaran aktif saat sesi dibatalkan | [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md) §4 dan [04-booking/spec.md](../04-booking/spec.md) §5 |
 | Tanda Terlambat, Tidak Hadir, urutan antrean | [05-queue/spec.md](../05-queue/spec.md) |
-| Pengingat pendaftaran belum diputuskan dan hitungan sidebar (bukan notifikasi) | [04-booking/ui.md](../04-booking/ui.md) §3 |
+| Pengingat pendaftaran belum diputuskan dan hitungan sidebar (bukan notifikasi): hitungan persetujuan pendaftaran | [04-booking/ui.md](../04-booking/ui.md) §3 |
+| Hitungan sidebar permintaan delegasi dan permintaan perubahan medis (bukan notifikasi) | [06-clinical-records/ui.md](../06-clinical-records/ui.md) |
 | Pola test "notifikasi setelah commit" | [03-schedule-sessions/tests.md](../03-schedule-sessions/tests.md) §3 |
 | OTP lupa sandi dan kode reset manual (penerbitan kode) | [01-auth-account](../01-auth-account/spec.md) dan [12-whatsapp-service](../12-whatsapp-service/spec.md) |
 
@@ -39,7 +40,7 @@
 | Peran | Hubungan dengan domain ini |
 |---|---|
 | Pasien / pemilik akun (`patient`) | Menerima notifikasi pendaftaran (untuk dirinya dan anggota keluarga di akun yang sama), sesi berubah, kontrol, dan penerbitan kode reset. Notifikasi menyebut nama pasien yang bersangkutan |
-| Pasien tanpa akun | Tidak punya lonceng. Pemberitahuan hanya lewat WhatsApp ke HP pasien (aturan penerima: [01-auth-account/spec.md](../01-auth-account/spec.md) §4) |
+| Pasien tanpa akun | Tidak punya lonceng. Pemberitahuan hanya lewat WhatsApp; penerimanya mengikuti aturan di [01-auth-account/spec.md](../01-auth-account/spec.md) §4 |
 | Asisten dokter | Menerima keputusan permintaan perubahan medis dan permintaan delegasi; menekan pop-up "Kirim" pada aksi pendaftaran; menerima lonceng gagal kirim untuk kiriman otomatis di praktik dokternya |
 | Dokter | Menerima permintaan perubahan medis dan permintaan delegasi dari asisten; menerima lonceng gagal kirim untuk kiriman otomatis di cabang praktiknya |
 | Admin cabang | Menerima lonceng sambungan WhatsApp nomor cabangnya (aturan disetujui, belum ada di kode) |
@@ -131,11 +132,11 @@ Pemberitahuan WhatsApp belum memiliki ID kebutuhan sendiri; ID LIVE-07 dipakai u
    - pilihan bawaan "Kirim";
    - pop-up menampilkan nama dan nomor tujuan;
    - petugas dapat memilih "Jangan kirim";
-   - pada aksi yang memengaruhi banyak pasien (ubah jam sesi, batalkan sesi) pilihan berlaku untuk semua pasien terdampak.
+   - saat membatalkan sesi, pilihan berlaku untuk semua pasien terdampak; untuk aksi lain yang memengaruhi banyak pasien (ubah jam sesi, aksi massal) cara kerja pop-up belum diputuskan (§8 butir 2).
 4. "Jangan kirim" berarti tidak ada pesan WhatsApp; notifikasi in-app (§4.2) tetap dibuat.
 5. Bila penerima memiliki lebih dari satu kemungkinan nomor (anggota keluarga ber-HP pada aksi petugas), pop-up juga memuat pilihan penerima "anggota saja" atau "anggota dan akun induk"; aturannya milik [01-auth-account/spec.md](../01-auth-account/spec.md) §4.
 6. **Kiriman otomatis sistem tanpa pop-up:** pendaftaran Menunggu Persetujuan yang dibatalkan otomatis karena belum diputuskan sampai sesi selesai dikirim otomatis tanpa pop-up. Penerimanya mengikuti aturan kiriman otomatis di [01-auth-account/spec.md](../01-auth-account/spec.md) §4.
-7. **Sesi dibatalkan:** pendaftaran yang masih aktif dibatalkan otomatis, kuota kembali, dan pasien diberi tahu lewat notifikasi in-app dan WhatsApp; aturan pembatalan otomatisnya milik [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md) dan [04-booking/spec.md](../04-booking/spec.md). Pesan WhatsApp ikut pilihan pop-up petugas yang membatalkan sesi (butir 3). Penjelasan jalur teknis: §4.10.
+7. **Sesi dibatalkan:** pendaftaran yang masih aktif dibatalkan otomatis, kuota kembali, dan pasien diberi tahu lewat notifikasi in-app dan WhatsApp; aturan pembatalan otomatisnya dan syarat sesi boleh dibatalkan milik [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md) dan [04-booking/spec.md](../04-booking/spec.md). Pesan WhatsApp ikut pilihan pop-up petugas yang membatalkan sesi (butir 3). Penjelasan jalur teknis: §4.10.
 8. Pop-up dan pilihannya dikirim petugas bersama aksi yang sudah ada; tidak ada route baru di domain ini ([backend.md](backend.md) §1).
 9. Teks persetujuan data (consent) tidak diubah oleh fitur ini dan tidak ada pengaturan berhenti berlangganan. Dampak privasinya ada di [04-security-privacy.md](../../04-security-privacy.md) §Privasi.
 
@@ -144,11 +145,10 @@ Pemberitahuan WhatsApp belum memiliki ID kebutuhan sendiri; ID LIVE-07 dipakai u
 - WhatsApp hanya untuk OTP, pairing, dan health: empat rute di `whatsapp-service/src/server.ts:27-34`; satu-satunya job kirim `app/Jobs/SendPasswordResetOtp.php`; klien Laravel `app/Integrations/WhatsappServiceClient.php` memiliki `sendOtp`, `health`, `status`, `pairingQr`, `resetPairing`.
 - Tidak ada kelas Notification berkanal WhatsApp dan tidak ada pop-up konfirmasi pada halaman petugas.
 - `SaveSession` melewati pasien tanpa akun tanpa pemberitahuan apa pun (`app/Actions/Schedules/SaveSession.php:178-182`).
-- PRD (§3.1 butir 15, LIVE-07, BR-16) lama menyatakan WhatsApp hanya OTP; aturan di atas yang berlaku.
 
 ### 4.5 Penerima pesan WhatsApp
 
-Aturan penerima **dimiliki** [01-auth-account/spec.md](../01-auth-account/spec.md) §4 (pasien tanpa akun, diri sendiri atau pemilik akun, anggota tanpa HP → akun induk, anggota ber-HP → pilihan petugas, kiriman otomatis → anggota dan induk, nomor sama dikirim sekali). Domain ini tidak mendefinisikannya ulang. Pemakaian di domain ini:
+Seluruh aturan penerima pesan WhatsApp dimiliki [01-auth-account/spec.md](../01-auth-account/spec.md) §4 dan tidak diulang di sini. Pemakaian di domain ini:
 
 - pop-up petugas menampilkan nama dan nomor tujuan hasil aturan itu (§4.4 butir 3 dan 5);
 - satu `request_id` per kombinasi perubahan dan nomor tujuan ([backend.md](backend.md) §6.3).
