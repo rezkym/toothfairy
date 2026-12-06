@@ -23,15 +23,15 @@
 | ID | Kebutuhan | Diuji di |
 |---|---|---|
 | SCHED-03 | Kelola jadwal mingguan menurut hari dan jam dengan izin praktik. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
-| SCHED-04 | Kelola pengecualian tanggal dan terbitkan sesi khusus secara manual. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
-| SCHED-05 | Terbitkan sesi berdasarkan panjang blok sampai 12 bulan ke depan. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
+| SCHED-04 | Kelola pengecualian tanggal dan terbitkan sesi khusus secara manual. Sesi manual berada di dalam jam buka cabang dan paling jauh 12 bulan ke depan; aturan ini belum ada test. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
+| SCHED-05 | Terbitkan sesi berdasarkan panjang blok sampai 12 bulan ke depan. Hanya sesi yang belum mulai dan berada di dalam jam buka cabang yang diterbitkan; aturan ini belum ada test. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | SCHED-06 | Ubah tanggal, jam, kuota, dan status sesi dengan validasi dan audit. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | SCHED-07 | Isi awal kuota berasal dari pengaturan yang dapat diubah. Kuota dapat berbeda per sesi atau praktik. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | SCHED-08 | Hitung sisa kuota dari kapasitas aktual dan status yang memakai kuota. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | SCHED-09 | Tolak penurunan kuota di bawah pemakaian aktual. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
-| SCHED-10 | Cegah bentrok sesi dokter di semua jalur, termasuk lintas cabang. Cakupan lintas jalur yang disetujui belum ada test. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
+| SCHED-10 | Cegah bentrok sesi dokter di semua jalur, termasuk lintas cabang, dan cegah asisten bertugas di dua cabang pada waktu beririsan. Cakupan lintas jalur yang disetujui belum ada test. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | SCHED-11 | Jadwal dapat dinonaktifkan sehingga generator berhenti menerbitkan dari jadwal tersebut dan riwayat tetap tersedia. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
-| SCHED-12 | Tampilkan pendaftar terdampak dan beri tahu pasien saat sesi berubah. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
+| SCHED-12 | Tampilkan pendaftar terdampak dan beri tahu pasien saat sesi berubah. Saat pola jadwal mingguan berubah, sesi mendatang yang kosong dibatalkan dan sesi berpendaftar tidak disentuh melainkan masuk daftar “perlu ditangani” untuk petugas ([§4](#perubahan-pola-jadwal-mingguan)). Bagian perubahan pola belum ada test. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | SCHED-13 | Dokter atau asisten berizin mengatur lama dan kuota sesi. Pembatasan lama berdasarkan blok praktik belum ada test. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | SCHED-14 | Simpan satu nilai toleransi per dokter dan audit setiap perubahan nilai. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | OPS-07 | Sediakan pengelolaan kuota bawaan lewat aplikasi. Tabel batas per cabang belum ada test. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
@@ -42,12 +42,45 @@ SCHED-01 dan SCHED-02 milik [Organisasi](../02-access-organization/spec.md#3-keb
 
 ### Jadwal dan penerbitan
 
-- Jadwal rutin memakai hari ISO dan jam lokal cabang. Jam selesai wajib setelah jam mulai. Pengecualian memblokir generator untuk dokter, cabang, dan tanggal lokal yang sama. Sesi manual dapat terbit pada tanggal pengecualian. [Kalender](../08-assistant-calendar/backend.md) mengatur tampilan sesi dan pengecualian.
+- Jadwal rutin memakai hari ISO dan jam lokal cabang. Jam selesai wajib setelah jam mulai. Pengecualian memblokir generator untuk dokter, cabang, dan tanggal lokal yang sama. Sesi manual dapat terbit pada tanggal pengecualian jadwal dokter. Pengecualian jadwal dokter berbeda dari pengecualian jam buka cabang ([Jam buka cabang dan horizon sesi](#jam-buka-cabang-dan-horizon-sesi)). [Kalender](../08-assistant-calendar/backend.md) mengatur tampilan sesi dan pengecualian.
 - BR-06 mengharuskan izin dan audit saat mengubah jadwal atau sesi. Pembatasan peran untuk dokter yang bekerja tanpa asisten (BR-28) mengikuti [Organisasi](../02-access-organization/spec.md).
-- Generator menerbitkan dari jadwal, dokter, cabang, dan pasangan praktik yang aktif. Rentang mencakup hari ini sampai akhir horizon lokal, termasuk tanggal terakhir (BR-20). Generator hanya menambah sesi. Menyetel atau menonaktifkan jadwal dan menyimpan pengecualian tidak mengubah sesi yang telah terbit.
+- Generator menerbitkan dari jadwal, dokter, cabang, dan pasangan praktik yang aktif. Rentang mencakup hari ini sampai akhir horizon lokal, termasuk tanggal terakhir (BR-20). Generator hanya menambah sesi; ia tidak membatalkan atau mengubah sesi yang telah terbit. Menonaktifkan jadwal dan menyimpan pengecualian tidak mengubah sesi yang telah terbit. Perubahan pola jadwal mingguan mengikuti [aturan tersendiri](#perubahan-pola-jadwal-mingguan). Generator hanya menerbitkan sesi yang belum mulai, memakai slot yang belum pernah terbit, dan berada di dalam jam buka cabang ([Slot terbit dan penerbitan ulang](#slot-terbit-dan-penerbitan-ulang)).
 - Lama sesi tidak boleh melebihi jam praktik jadwal itu. Blok 09.00–12.00 mengizinkan maksimal 180 menit. Simpanan yang melampaui durasi blok ditolak dengan pesan. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Lihat [validasi yang berlaku](backend.md#2-formrequest).
-- Sesi dokter yang sama tidak boleh bentrok lintas cabang. Aturan berlaku saat membuat sesi manual, mengubah jam, mengelola pengecualian, menyimpan atau mengubah jadwal mingguan, mengisi jadwal melalui onboarding, dan menerbitkan sesi otomatis. Aturan berlaku untuk dokter, asisten, Admin cabang, dan Superadmin. Pemeriksaan dan simpan harus satu transaksi dengan kunci per dokter. Jadwal mingguan diperiksa per tanggal dalam rentang berlakunya terhadap jadwal lain dan sesi manual. Generator melewati dan mencatat sesi yang bentrok. Rumus interval UTC ada di [Data §2](data.md#2-invarian). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+- Sesi dokter yang sama tidak boleh bentrok lintas cabang. Aturan berlaku saat membuat sesi manual, mengubah jam, mengelola pengecualian, menyimpan atau mengubah jadwal mingguan, mengisi jadwal melalui onboarding, dan menerbitkan sesi otomatis. Aturan berlaku untuk dokter, asisten, Admin cabang, dan Superadmin. Pemeriksaan dan simpan harus satu transaksi dengan kunci per dokter. Jadwal mingguan diperiksa per tanggal dalam rentang berlakunya terhadap jadwal lain dan sesi manual. Generator melewati dan mencatat sesi yang bentrok. Rumus interval UTC ada di [Data §2](data.md#2-invarian). Daftar jalur tulis beserta path kode ada di [Backend §3](backend.md#jalur-penulisan-jadwal-dan-sesi). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 - Saat ini pembuatan sesi manual, perubahan waktunya, dan pembukaan kembali memeriksa irisan sesi dokter lintas cabang. Generator hanya mengabaikan sesi dokter dengan jam mulai yang sama. Penyimpanan jadwal rutin dan jalur onboarding memeriksa urutan jam dan dapat menerima jadwal beririsan. Penyimpanan pengecualian memeriksa keunikan tanggal dan tidak mengevaluasi bentrok sesi.
+
+### Slot terbit dan penerbitan ulang
+
+- Generator hanya menerbitkan sesi yang jam mulainya setelah saat ini. Sesi yang sudah lewat atau sedang berjalan tidak diterbitkan. Saat ini generator menerbitkan semua sesi hari ini, termasuk yang jamnya sudah lewat atau sedang berjalan: `GenerateSessions.php:39,46,62–68` membangun slot dari awal hari lokal tanpa membandingkannya dengan saat ini. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+- Generator mengingat slot yang sudah pernah terbit untuk satu jadwal pada satu tanggal, dan tidak menerbitkannya ulang walau sesi dari slot itu kemudian digeser jamnya, dipindah tanggalnya, atau dibatalkan. Asisten dan pengelola sesi berizin lainnya tetap boleh menggeser sesi hasil jadwal. Rancangan penyimpanan ingatan slot ada di [Data §2](data.md#2-invarian).
+- Saat ini generator hanya memeriksa apakah dokter sudah punya sesi dengan jam mulai yang sama (indeks unik `(doctor_id, starts_at)`, `GenerateSessions.php:46–71`). `SaveSession.php:95–104` mengubah `starts_at` dan `ends_at` sesi hasil jadwal dengan `practice_schedule_id` tetap dan tidak meninggalkan jejak slot asal. Pada penerbitan berikutnya slot asal terbit lagi sebagai sesi Dibuka yang dapat dipesan. Bila jam hasil geseran beririsan dengan slot asal, kedua sesi dokter itu bertumpuk. Sesi yang dibatalkan tidak terbit ulang karena barisnya tetap ada dan indeks unik menahannya. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+
+### Perubahan pola jadwal mingguan
+
+- Pola jadwal mingguan adalah hari, jam mulai, jam selesai, dan lama sesi. Saat salah satunya diubah, sesi mendatang yang berasal dari pola lama dan belum berisi pasien otomatis berstatus Dibatalkan, tidak dihapus, lalu pola baru menerbitkan sesi penggantinya.
+- Sesi dari pola lama yang sudah berisi pasien tidak disentuh dan muncul di daftar “perlu ditangani” untuk petugas.
+- Sesi baru dari pola baru yang beririsan dengan sesi yang tidak disentuh itu tidak dibuat. Rumus irisan ada di [Data §2](data.md#2-invarian).
+- Aturan ini memenuhi SCHED-12 untuk perubahan pola. Perubahan kuota awal jadwal tidak mengubah sesi yang telah terbit ([Kuota](#kuota)).
+- Saat ini `SavePracticeSchedule.php:20–45` hanya menyimpan pola dan audit tanpa menyentuh sesi yang sudah terbit. Jadwal Senin yang dipindah ke Selasa meninggalkan sesi Senin lama tetap Dibuka dan generator menambah sesi Selasa. Lama sesi yang berubah membuat grid baru di samping grid lama, dan slot berjam mulai berbeda saling beririsan. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+
+### Jam buka cabang dan horizon sesi
+
+- Tiap cabang punya jam buka untuk setiap hari dalam seminggu dan pengecualian per tanggal, yaitu tutup atau libur dan buka lebih lama. Tabel, layar pengaturan, dan hak mengisinya dimiliki [Organisasi: data](../02-access-organization/data.md), [Organisasi: tampilan](../02-access-organization/ui.md), dan [Organisasi: aturan](../02-access-organization/spec.md). Pengecualian jam buka cabang berbeda dari pengecualian jadwal dokter di [Jadwal dan penerbitan](#jadwal-dan-penerbitan).
+- Semua sesi wajib berada di dalam jam buka cabang pada tanggal lokal sesi itu: jadwal mingguan, sesi hasil generator, sesi manual, dan sesi yang digeser. Simpanan jadwal mingguan, sesi manual, dan geser sesi yang berada di luar jam buka ditolak dengan pesan. Generator tidak menerbitkan sesi di luar jam buka dan mencatatnya. Rumus perbandingannya ada di [Data §2](data.md#2-invarian).
+- Tanggal sesi manual paling jauh 12 bulan ke depan, sama dengan horizon pemesanan ([BR-20](#jadwal-dan-penerbitan)). Batas lama sesi menurut blok praktik tetap berlaku.
+- Saat ini aplikasi tidak mengenal jam buka cabang. `StoreManualSessionRequest.php:24–26` hanya memeriksa format tanggal dan jam, dan `SaveSession.php:109,127` hanya memeriksa jam selesai setelah jam mulai serta jam mulai di masa depan. Tanggal sesi manual tidak punya batas atas, sedangkan pemesanan dibatasi horizon di `EnsureAppointmentSessionAvailable.php:25`. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+
+### Zona waktu cabang dan jam sesi
+
+- Jam sesi disimpan dalam UTC dan dihitung serta ditampilkan menurut zona cabang. Pilihan zona cabang hanya Asia/Jakarta, Asia/Makassar, dan Asia/Jayapura, dan zona hanya boleh diubah bila cabang belum punya sesi mendatang. Aturan data cabang ini dimiliki [Organisasi](../02-access-organization/spec.md#46-kelola-cabang-dokter-dan-cabang-praktik).
+- Dampaknya di domain ini: selama ada sesi mendatang, jam lokal sesi yang sudah terbit tidak bergeser dan generator tidak menerbitkan sesi di jam lama.
+- Saat ini zona cabang dapat diubah Superadmin ke zona IANA mana pun kapan saja (`UpdateBranchRequest.php:23`, `UpdateBranch.php:13,25`). Sesi tersimpan UTC sehingga jam lokal sesi yang sudah terbit bergeser. Generator menghitung jam dari zona baru (`GenerateSessions.php:39,59–62`) sehingga sesi di jam baru dapat beririsan dengan sesi lama selama horizon, dan tanggal pengecualian dibaca menurut zona baru. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+
+### Asisten dan sesi di dua cabang
+
+- Menyimpan sesi atau jadwal dokter ditolak bila salah satu asisten yang ditugaskan ke dokter itu di cabang tersebut juga ditugaskan ke dokter lain di cabang lain yang punya sesi beririsan. Di cabang yang sama diperbolehkan. Rumus irisan sama dengan bentrok sesi dokter ([Data §2](data.md#2-invarian)). Penugasan asisten dimiliki [Organisasi](../02-access-organization/spec.md#410-penugasan-asisten-dan-onboarding).
+- Aturan berlaku di setiap jalur yang bisa menimbulkan kondisi itu: simpan, ubah, atau aktifkan kembali jadwal mingguan; penerbitan otomatis, yang melewati dan mencatat sesi yang akan menimbulkannya seperti pada bentrok sesi dokter; pembuatan sesi manual; geser sesi dan pembukaan kembali; penugasan baru atau penerimaan undangan; dan onboarding asisten. Daftar jalur beserta path kode ada di [Backend §3](backend.md#jalur-penulisan-jadwal-dan-sesi).
+- Saat ini tidak ada pemeriksaan di jalur mana pun. Penugasan hanya unik per dokter, asisten, dan cabang (`AcceptAssistantInvite.php:23–27`), dan tidak ada konsep asisten yang bertugas pada sesi tertentu. Asisten yang ditugaskan ke drg. A di Padang dan drg. B di Bukittinggi dapat menjalankan dua antrean pada jam yang sama. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
 ### Kuota
 
@@ -58,6 +91,7 @@ SCHED-01 dan SCHED-02 milik [Organisasi](../02-access-organization/spec.md#3-keb
 ### Perubahan sesi dan pasien terdampak
 
 - Perubahan waktu atau status sesi mencatat pendaftar terdampak. Audit dan pengiriman saat ini dijelaskan di [Backend §3](backend.md#3-action). Perubahan kuota saja tidak membuat daftar dampak baru. Perubahan sesi tidak memindahkan pendaftaran.
+- Mengubah jam atau tanggal sesi ditolak bila perubahan itu membuat pasien yang terdaftar di sesi tersebut beririsan dengan pendaftaran aktif lain milik pasien yang sama. Pesan penolakan menyebut nama pasien dan janji yang bentrok. Ini sisi sesi dari aturan satu pasien satu waktu milik [Pendaftaran](../04-booking/spec.md#43-satu-pasien-satu-sesi-dan-jam-yang-tidak-beririsan), yang juga menentukan status pendaftaran yang dihitung aktif. Rumus irisan ada di [Data §2](data.md#2-invarian). Saat ini `SaveSession.php:115–116` hanya memeriksa bentrok sesi dokter dan `SaveSession.php:144–151` hanya mengumpulkan pendaftar terdampak untuk pemberitahuan, sehingga penggeseran dapat membuat pasien beririsan dengan janji lain miliknya. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 - Saat petugas membatalkan sesi, [pendaftaran aktif dibatalkan otomatis dan kuota dikembalikan](../04-booking/spec.md). Pasien diberi tahu sesuai [aturan pemberitahuan](../09-notifications/backend.md). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 - Daftar staf tetap perlu menampilkan pasien yang pendaftarannya batal karena sesi dibatalkan, beserta HP dan penanda “tanpa akun” bila sesuai. Saat ini daftar hanya memuat pendaftar pemakai kuota dan hanya menampilkan data seperti dijelaskan di [Tampilan §3](ui.md#3-komponen-domain). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
@@ -104,7 +138,7 @@ Enum `SystemSettingKey` dan pengelolaan `system_settings` dimiliki [Pengaturan s
 - D-94 — Field formulir jadwal yang juga dipakai onboarding dibagikan agar perilaku input konsisten.
 - D-95 — Pengubah terakhir berasal dari audit dan nama aktor boleh kosong bila identitas tidak dapat ditampilkan.
 - D-96 — Toleransi tersedia dalam satu panel per dokter agar pengubah dapat melihat nilai aktif dan jejaknya.
-- D-98 — Penerbitan idempoten mempertahankan sesi terbit, termasuk yang kosong, agar pengulangan tidak mengubah sesi yang dikenal pasien.
+- D-98 — Penerbitan berulang bersifat idempoten dan tidak mengubah sesi yang sudah terbit, termasuk yang kosong, agar sesi yang dikenal pasien tetap sama. Perubahan pola jadwal mengikuti aturan tersendiri.
 - D-99 — Jalankan satu command harian dan laporkan jumlah sesi yang berhasil diterbitkan.
 - D-100 — Jadikan dokter baris pertama yang dikunci agar pemeriksaan bentrok sesi manual mencakup penulisan serentak lintas cabang.
 - D-102 — Pertahankan filter daftar sesi agar petugas tetap melihat tanggal yang sedang dikelola setelah menyimpan.
@@ -149,13 +183,23 @@ Enum `SystemSettingKey` dan pengelolaan `system_settings` dimiliki [Pengaturan s
 - D-480 — Pengiriman perubahan sesi mengikuti aturan penerima, teks, dan penanganan kegagalan milik Pemberitahuan.
 - D-488 — Batasi lama sesi menurut panjang blok praktik agar durasi yang disimpan dapat menghasilkan sesi di jadwal tersebut.
 - D-489 — Cegah irisan sesi dokter di semua jalur agar satu dokter tidak dijadwalkan bersamaan, termasuk saat cabang dan zona waktunya berbeda.
+- D-492 — Ingat slot yang sudah terbit per jadwal dan tanggal agar sesi yang digeser atau dibatalkan tidak muncul lagi sebagai sesi baru dan tidak bertumpuk dengan sesi hasil geseran.
+- D-497 — Batasi pilihan zona cabang ke tiga zona Indonesia dan kunci zona selama ada sesi mendatang agar jam lokal sesi yang tersimpan tidak bergeser dan generator tidak menerbitkan sesi ganda.
+- D-498 — Tolak penggeseran sesi yang membuat pendaftarnya beririsan dengan janji aktifnya sendiri, dan sebut pasien serta janjinya agar petugas dapat memperbaikinya.
+- D-501 — Tolak sesi atau jadwal yang membuat satu asisten bertugas di dua cabang pada waktu beririsan, di semua jalur. Penugasan memang bukan jadwal kerja, tetapi aturan ini mencegah satu asisten menjalankan dua antrean cabang berbeda sekaligus.
+- D-503 — Jam buka cabang per hari dan pengecualian tanggal membatasi semua sesi, dan sesi manual dibatasi horizon pemesanan, agar sesi tidak jatuh pada jam atau tanggal yang tidak masuk akal.
+- D-504 — Generator hanya menerbitkan sesi yang belum mulai agar sesi yang sudah lewat atau sedang berjalan tidak muncul sebagai sesi baru yang dapat dipesan.
+- D-507 — Sesi mendatang berpola lama yang kosong dibatalkan, bukan dihapus, lalu pola baru menerbitkan penggantinya, sedangkan sesi berpendaftar dibiarkan dan diserahkan ke petugas, sesuai SCHED-12.
+- D-508 — Tidak ada migrasi atau laporan data lama karena masih tahap pengembangan; basis data diisi ulang dari migrasi dan seeder yang semuanya mematuhi aturan baru, dan kepatuhan itu dibuktikan test.
 
 ## 8. Hal terbuka
 
 - OQ-06 — Kebijakan untuk permintaan menurunkan kuota di bawah jumlah yang terisi. [Daftar OQ](../../09-open-items.md#oq)
 - OQ-07 — Wewenang menyetujui pemindahan massal pendaftar terdampak. [Daftar OQ](../../09-open-items.md#oq)
 - OQ-11 — Rincian batas kapasitas dan durasi yang belum tercakup oleh keputusan yang sudah disetujui. [Daftar OQ](../../09-open-items.md#oq)
-- OQ baru: hapus dan terbitkan kembali sesi kosong di masa depan. [Daftar OQ](../../09-open-items.md#oq)
 - OQ baru: cara Superadmin mengetahui perubahan batas kuota. [Daftar OQ](../../09-open-items.md#oq)
 - OQ baru: apakah kuota awal sistem juga disimpan per cabang. [Daftar OQ](../../09-open-items.md#oq)
 - OQ baru: keterlambatan dokter, pasien, efek domino, sesi lewat jam, dan toleransi fleksibel. [Daftar OQ](../../09-open-items.md#oq)
+- OQ baru: cakupan perubahan pola. Apakah menonaktifkan jadwal atau menambah pengecualian pada tanggal yang sudah punya sesi kosong juga membatalkan sesi itu; kapan sesi pengganti terbit (saat simpan atau di penerbitan berikutnya); letak daftar “perlu ditangani”; apakah slot yang dibatalkan karena pola berubah boleh terbit lagi bila pola dikembalikan; dan arti “berisi pasien” (pendaftaran yang memakai kuota atau status lain). [Daftar OQ](../../09-open-items.md#oq)
+- OQ baru: perubahan jam buka cabang atau pengecualian tutup yang ditambahkan setelah sesi mendatang ada di luar jam buka baru, terutama yang berpendaftar; dan jam buka bawaan cabang yang belum diisi (milik [Organisasi](../02-access-organization/spec.md)). [Daftar OQ](../../09-open-items.md#oq)
+- OQ baru: dasar pemeriksaan asisten dua cabang: status penugasan yang dihitung (Perlu Konfigurasi atau hanya Aktif), apakah pola jadwal yang belum terbit ikut dibandingkan, dan apakah sesi Dibatalkan atau Ditutup dihitung. [Daftar OQ](../../09-open-items.md#oq)
