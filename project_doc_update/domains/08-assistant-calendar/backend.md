@@ -141,16 +141,17 @@ Bagian keterlambatan pada props (menunggu hasil sesi keterlambatan): status `lat
 
 ### JSON detail (`CalendarAppointmentDetailResource`)
 
-Whitelist datar: identitas pendaftaran dan pasien terbatas, sesi, dokter, cabang, `visit_url` dan `patient_url` hanya bila Policy mengizinkan, `reschedule_from` (jadwal lama untuk permintaan pindah jadwal yang menunggu, dengan `note` "Jadwal lama dibatalkan bila permintaan ini disetujui." untuk status asal Terdaftar atau Terlambat), `wizard` (`CalendarWizardResource`), dan `actions`:
+Whitelist datar: `id, reference_number, source, source_label, status, status_label, queue_number, rejection_reason, cancellation_reason, patient_name, medical_record_number, session_id, doctor_name, branch_name, branch_timezone, starts_at, ends_at, visit_id`, lalu `visit_url` dan `patient_url` hanya bila Policy mengizinkan, `reschedule_from` (jadwal lama untuk permintaan pindah jadwal yang menunggu, dengan `note` "Jadwal lama dibatalkan bila permintaan ini disetujui." untuk status asal Terdaftar atau Terlambat), `wizard` (`CalendarWizardResource`), dan `actions`:
 
 | Kunci `actions` | Benar bila |
 |---|---|
 | `check_in` | status Terdaftar atau Terlambat dan Policy `checkIn` mengizinkan |
-| `call` | status Menunggu dan Policy `call` mengizinkan |
-| `complete`, `complete_reason` | Sedang Diperiksa dan Policy `complete`; bila tidak, alasan tombol "Selesai" nonaktif dari server |
-| `mark_no_show` | status Terdaftar, Terlambat, atau Menunggu dan Policy mengizinkan |
-| `restore` | status Terlambat atau Tidak Hadir (`CalendarAppointmentDetailResource.php:86`) |
-| `cancel`, `approve`, `reject` | Policy staf masing-masing; `approve`/`reject` hanya untuk Menunggu Persetujuan |
+| `call` | status Menunggu, belum ada pasien Sedang Diperiksa di sesi yang sama, dan Policy `startService` mengizinkan |
+| `complete`, `complete_reason` | Sedang Diperiksa dan Policy `complete`; bila tidak, `complete_reason` berisi satu kalimat alasan tombol "Selesai" nonaktif |
+| `mark_no_show` | transisi ke Tidak Hadir termasuk `allowedTransitions()` status sekarang dan Policy `markNoShow` mengizinkan |
+| `restore` | status Terlambat atau Tidak Hadir dan Policy `restore` mengizinkan (`CalendarAppointmentDetailResource.php:86`) |
+| `cancel` | transisi ke Dibatalkan termasuk `allowedTransitions()` dan Policy `cancelForStaff` mengizinkan |
+| `approve`, `reject` | hanya status Menunggu Persetujuan; `approve` juga mensyaratkan `AppointmentSession::isOpenForApproval()` |
 | `reorder` | status ∈ `REORDERABLE_STATUSES` dan izin `queue.manage` |
 | `reschedule` | status ∈ `STAFF_MOVABLE_STATUSES`, izin sama dengan kotak, bukan dokter murni, tanpa pengganti menunggu |
 
