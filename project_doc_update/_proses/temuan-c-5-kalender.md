@@ -106,4 +106,4 @@
 - Rekomendasi: (a), karena keputusan D-455 baru terjaga bila ada test yang gagal saat `preventDefault` ikut diterapkan pada semua kotak; ini perbaikan akar tanpa pengecualian aturan dan tidak mengubah kode produksi. Pekerjaannya terpisah dari pekerjaan dokumen ini.
 - Dampak bila dibiarkan: perubahan kode berikutnya yang mencegah Spasi pada semua kotak lolos semua test, sehingga D-455 dilanggar tanpa terdeteksi.
 - Asal & tujuan: permintaan A (msg_e87848aa6077, butir 3b) → `domains/08-assistant-calendar/tests.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: pilihan (a) sesuai rekomendasi C: tambah satu test Browser Spasi pada kotak tanpa can_drag di pekerjaan test terpisah; program tidak berubah; D-487)

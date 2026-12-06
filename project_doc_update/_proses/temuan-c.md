@@ -84,5 +84,5 @@ Temuan dinomori T-C001 dan seterusnya sesuai §6 kontrak struktur. Setiap temuan
 | T-C071 | Penempatan pola test "notifikasi setelah commit": domain 03, 09, atau pola umum | [temuan-c-10-testing.md](temuan-c-10-testing.md) | Terjawab |
 | T-C072 | Penempatan aturan seeder uji jadwal dan sesi: domain 03, 04, atau 11 | [temuan-c-10-testing.md](temuan-c-10-testing.md) | Terjawab |
 | T-C073 | Penempatan test job kirim OTP lupa password: domain 01 atau 12 | [temuan-c-10-testing.md](temuan-c-10-testing.md) | Terjawab |
-| T-C074 | Tidak ada test yang membuktikan Spasi membuka panel pada kotak tanpa `can_drag` | [temuan-c-5-kalender.md](temuan-c-5-kalender.md) | Menunggu user |
-| T-C075 | Batas atas 65535 juga dipakai untuk isian menit (toleransi terlambat dan durasi sesi), belum tercatat dan belum punya keputusan | [temuan-c-8-pengaturan-admin.md](temuan-c-8-pengaturan-admin.md) | Menunggu user |
+| T-C074 | Tidak ada test yang membuktikan Spasi membuka panel pada kotak tanpa `can_drag` | [temuan-c-5-kalender.md](temuan-c-5-kalender.md) | Terjawab |
+| T-C075 | Batas atas 65535 juga dipakai untuk isian menit (toleransi terlambat dan durasi sesi), belum tercatat dan belum punya keputusan | [temuan-c-8-pengaturan-admin.md](temuan-c-8-pengaturan-admin.md) | Terjawab sebagian (bagian 2 menunggu sesi keterlambatan) |
