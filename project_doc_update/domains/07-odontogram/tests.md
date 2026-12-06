@@ -30,7 +30,7 @@ TC lain yang menyentuh odontogram dimiliki domain lain: TC-25/TC-26 (permintaan 
 | ODONTO-05 (catatan per entri, bersama kunjungan) | `SaveOdontogramTest` (catatan tersimpan; catatan terlalu panjang ditolak; simpan tidak menyentuh catatan medis atau versi) |
 | ODONTO-06 (hak edit dan audit) | `SaveOdontogramTest` (dokter pemilik, dokter bukan pemilik 404, tanpa izin edit 403, Superadmin dan role lain 403, asisten berdelegasi langsung dengan audit `delegation`, asisten tanpa delegasi 403, batas `valid_until`, delegasi dibaca ulang setelah kunci, asisten tanpa penugasan aktif 403); `OdontogramChangeRequestTest` (pengajuan, cakupan delegasi, persetujuan atomik, konflik, validasi ulang kondisi aktif, diff odontogram di daftar, pengaju melihat diff miliknya); `SavePeriodontalToothTest` dan `PatientDentitionTest` (hanya delegasi odontogram aktif) |
 | ODONTO-07 (tersembunyi bagi pasien secara bawaan) | `VisitHistoryPrivacyTest` (odontogram null bila tersembunyi, tidak ditandai, atau tanpa catatan medis); `OdontogramDetailPropsTest` (portal mewarisi visibilitas); Vitest `patient-visit-odontogram.test.tsx`; Browser `PatientVisitsTest` (kontrol halaman pasien) |
-| ODONTO-08 (desktop, tablet, ponsel) | Browser `StaffVisitOdontogramTest` (390/768/1440 px: gulir di bingkai sendiri, target ≥ 44 px di ponsel, tanpa gulir halaman); Browser `ToothConditionManagementFlowTest` (tanpa gulir horizontal, daftar dua baris di ponsel) |
+| ODONTO-08 (desktop, tablet, ponsel) | Browser `StaffVisitOdontogramTest` (390/768/1440 px: gulir di bingkai sendiri, target ≥ 44 px di ponsel, tanpa gulir halaman); Browser `ToothConditionManagementFlowTest` (tanpa gulir horizontal; "daftar dua baris di ponsel" adalah judul test, tata letak sekarang empat baris: [ui.md](ui.md) §6) |
 | ODONTO-09 (cetak) | Dimiliki 06: `Feature/MedicalRecords/PrintVisitSummaryTest.php` (odontogram hanya entri aktif kunjungan itu, urut gigi lalu permukaan, label lengkap, kosong menampilkan pesan, cetak baca-saja) ([06-clinical-records/tests.md](../06-clinical-records/tests.md)) |
 | ODONTO-10 (periodontal) | `SavePeriodontalToothTest` (enam situs FDI, batas poket dan resesi, kiriman kosong mengakhiri ukuran aktif, riwayat dipertahankan, nilai tidak sah ditolak tanpa tulis, nomor di luar FDI tidak cocok dengan route); `OdontogramDetailPropsTest` (hanya ukuran aktif, bentuk tetap, jumlah query tetap); `PeriodontalMeasurementsSchemaTest`; Vitest `periodontal-data.test.tsx`, `odontogram-panel-periodontal.test.tsx` |
 
@@ -53,6 +53,8 @@ TC lain yang menyentuh odontogram dimiliki domain lain: TC-25/TC-26 (permintaan 
 | Katalog kondisi — aturan hanya-Superadmin | **Keadaan test sekarang** mengharapkan: pemegang `settings.manage` eksplisit non-Admin boleh mengelola, dan Superadmin tanpa `settings.manage` tidak mendapat bypass. Menyesuaikan test dengan aturan yang disetujui (hanya Superadmin) adalah pekerjaan kode terpisah, bersama perubahan Policy ([spec.md](spec.md) §4.7, [backend.md](backend.md) §4.2; [09-open-items.md](../../09-open-items.md)). |
 | Props staf dan pasien tidak membocorkan ID kunjungan, dokter, atau pasien; tanpa tulis saat halaman dibuka | `LatestOdontogramTest`; `VisitHistoryPrivacyTest` (kunci portal hanya `id`, `patient_name`, `doctor_name`, `branch_name`, `branch_timezone`, `started_at`, `fields`, `odontogram`) |
 | Audit: ubah odontogram menyembunyikan seluruh entri (tanpa nama field), pembacaan lintas dokter tercantum | `Feature/Admin/AuditLogTest.php` (tampilan terbatas `save_odontogram` dan sumber `odontogram_latest`) |
+| TC-30 (bagian odontogram): odontogram tersembunyi secara bawaan, tampil di portal hanya bila ditandai terlihat; data periodontal portal mewarisi visibilitas | `VisitHistoryPrivacyTest`; `OdontogramDetailPropsTest` (rincian: §1.1) |
+| TC-51 (bagian odontogram): dokter membaca kondisi terakhir lintas dokter dan cabang, tercatat; asisten tetap dokter + cabang sama tanpa log | `LatestOdontogramTest`; dataset `Access/IdorTest.php` dan `Access/SuperadminMedicalAccessTest.php` ("simpan odontogram") (rincian: §1.1) |
 | Audit gagal membatalkan perubahan (satu transaksi) | `SaveOdontogramTest`; `ToothConditionManagementTest` |
 | Riwayat jenis gigi di jejak medis permanen | Belum ada test: aturan disetujui, belum diterapkan di kode ([spec.md](spec.md) §4.8). |
 
@@ -67,7 +69,7 @@ TC lain yang menyentuh odontogram dimiliki domain lain: TC-25/TC-26 (permintaan 
 | Responsif: 390 px grafik bergulir di bingkainya tanpa gulir halaman, gigi ≥ 44×44; 768 dan 1440 px tinggi ≥ 40 px, lebar ≥ 24 px, tanpa gulir | `StaffVisitOdontogramTest` | 390 / 768 / 1440 |
 | Warna klinik: satu penanda di tombol gigi + kotak legenda, tanpa gulir | `StaffVisitOdontogramTest` | 390 / 768 / 1440 |
 | Kolom singkatan legenda memuat simbol 4 karakter tanpa meluap dan tidak menempel ke label | `StaffVisitOdontogramTest` | 390 / 768 / 1440 |
-| Admin kondisi gigi: pratinjau warna, tambah, ubah (sheet berisi nilai saat ini + peringatan berlaku surut, kode tetap), kotak centang "Kondisi aktif", sheet mengurung fokus + Esc + fokus kembali ke "Ubah", Enter membuka sheet, tanpa gulir horizontal, satu h1, kotak warna 16 px, daftar dua baris di ponsel, menu "Kondisi gigi" membuka halaman | `ToothConditionManagementFlowTest` | 390 / 768 / 1440 |
+| Admin kondisi gigi: pratinjau warna, tambah, ubah (sheet berisi nilai saat ini + peringatan berlaku surut, kode tetap), kotak centang "Kondisi aktif", sheet mengurung fokus + Esc + fokus kembali ke "Ubah", Enter membuka sheet, tanpa gulir horizontal, satu h1, kotak warna 16 px, daftar di ponsel (judul test "daftar dua baris"; tata letak sekarang empat baris, [ui.md](ui.md) §6), menu "Kondisi gigi" membuka halaman | `ToothConditionManagementFlowTest` | 390 / 768 / 1440 |
 | Halaman pasien: kontrol "Jenis gigi" dan urutan Tab | `PatientVisitsTest` | 390 / 768 / 1440 |
 
 Target sentuh dan ketiadaan gulir horizontal untuk odontogram dikunci di test tampilan di atas (acuan: [design/06-accessibility.md](../../design/06-accessibility.md) §Ukuran target).
@@ -84,6 +86,7 @@ Target sentuh dan ketiadaan gulir horizontal untuk odontogram dikunci di test ta
 | `odontogram-legend.test.tsx` | Kotak warna, slot kosong, kolom singkatan `w-12` |
 | `odontogram-options.test.tsx`, `odontogram-marks.test.tsx`, `dentition.test.tsx`, `periodontal-data.test.tsx` | Urutan baris tiap jenis gigi, singkatan 15 kondisi, simbol klinik menang, kelompok kartu kondisi, warna per kondisi, urutan klinis probing |
 | `arch-layout.test.tsx`, `arch-gum-lines.test.tsx`, `tooth-anatomy.test.tsx` | Konstanta layout, garis gusi, geometri anatomi |
+| `arch-layout.test.tsx`, `odontogram-panel-tokens.test.tsx` | Kunci token TS ↔ CSS dan larangan ukuran arbitrer pada kelas panel (rincian: §3.2) |
 | `patient-visit-odontogram.test.tsx` | Grafik hanya-baca, singkatan simbol klinik menang, warna dari server, data periodontal hanya-baca, kontrol "Jenis gigi" tanpa tombol aksi |
 | `tooth-condition-table.test.tsx`, `tooth-condition-sheet.test.tsx`, `tooth-condition-color.test.tsx` | Tabel admin (kolom, "Belum diatur", keadaan kosong tetap berbentuk tabel), sheet tambah/ubah, pratinjau warna |
 
@@ -118,6 +121,7 @@ Test props staf dan portal mengunci jumlah query yang tidak bertambah menurut ju
 |---|---|
 | Hak kelola kondisi gigi hanya Superadmin | Test sekarang mengharapkan pemegang `settings.manage` non-Admin boleh mengelola; disesuaikan bersama perubahan kode (§2.1). |
 | Riwayat jenis gigi di jejak medis permanen | Belum ada test. |
+| Simpanan odontogram dan periodontal tertimpa (penguncian versi) | Belum ada test; aturan disetujui, belum diterapkan di kode ([spec.md](spec.md) §4.11). Test pertama pekerjaan itu membuktikan simpanan tertimpa. |
 | Perbandingan riwayat satu gigi antarkunjungan | Belum ada fitur dan test; rancangan hal terbuka ([spec.md](spec.md) §8). |
 | Pengajuan perubahan periodontal oleh asisten | Belum ada jalur dan test ([spec.md](spec.md) §8). |
 | Collation per lingkungan | Pemeriksaan per lingkungan dimiliki [07-environments.md](../../07-environments.md); test keunikan label tanpa beda huruf besar/kecil ada di `ToothConditionManagementTest`. |

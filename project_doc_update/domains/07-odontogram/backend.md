@@ -106,7 +106,7 @@ Satu Policy untuk tiga jalur tulis (odontogram, periodontal, jenis gigi): `Visit
 
 **Keadaan kode sekarang:**
 - Policy hanya memeriksa izin, tanpa peran (`ToothConditionPolicy.php:10–13`); Superadmin tanpa izin `settings.manage` ditolak (tidak ada bypass peran).
-- `settings.manage` masih dapat diberikan langsung kepada akun non-Superadmin lewat `UpdateUserAccess::ASSIGNABLE_PERMISSIONS` (`app/Actions/Admin/UpdateUserAccess.php:29–34`); akun seperti itu lolos Policy dan dapat mengelola kondisi gigi. Test saat ini menjaga perilaku ini (`tests/Feature/Admin/ToothConditionManagementTest.php:269–281`).
+- `settings.manage` masih dapat diberikan langsung kepada akun non-Superadmin lewat `UpdateUserAccess::ASSIGNABLE_PERMISSIONS` (`app/Actions/Admin/UpdateUserAccess.php:29–33`); akun seperti itu lolos Policy dan dapat mengelola kondisi gigi. Test saat ini menjaga perilaku ini (`tests/Feature/Admin/ToothConditionManagementTest.php:269–281`).
 - Belum diterapkan di kode; pekerjaan terpisah (pembersihan izin langsung, gerbang peran, perubahan harapan test), lihat [09-open-items.md](../../09-open-items.md). Pemilik aturan model hak akses: [02-access-organization/spec.md](../02-access-organization/spec.md).
 
 ### 4.3 Kode status (aturan umum)
@@ -116,7 +116,7 @@ Tanpa izin atau peran = 403; di luar lingkup (data yang pengguna tidak berhak ta
 
 ### 5.1 Halaman kunjungan staf (`staff/visits/show`)
 
-Tiga props odontogram dikirim bersama props kunjungan (`app/Http/Controllers/Staff/VisitController.php:12–48`). Hak `can.update` dihitung sekali dari Policy `updateOdontogram` dan dipakai ketiganya.
+Tiga props odontogram dikirim bersama props kunjungan (`app/Http/Controllers/Staff/VisitController.php:29–48`). Hak `can.update` dihitung sekali dari Policy `updateOdontogram` dan dipakai ketiganya.
 
 **`odontogram`** — `StaffOdontogramResource` (`app/Http/Resources/StaffOdontogramResource.php:30–50`):
 
@@ -138,7 +138,7 @@ Tiga props odontogram dikirim bersama props kunjungan (`app/Http/Controllers/Sta
 | `periodontal.limits` | `probing_depth_max` 12, `probing_depth_over` 13, `recession_min` −5, `recession_max` 12. |
 | `periodontal.can` | `{update: bool}`. |
 
-**`odontogram_dentition`** — `OdontogramDentitionResource` (`OdontogramDentitionResource.php:19–26`): `preference` (`permanent`/`primary`/`mixed`/null), `suggested` (dari umur) dan `age_years` (keduanya null bila tanggal lahir kosong), `can.update`. Halaman dimuat dengan relasi `patient.dentitionPreference` dan `periodontalMeasurements` (`VisitController.php:12`). Penyimpanan jenis gigi dan periodontal memuat ulang hanya prop `odontogram_dentition` dan `odontogram_detail` (parsial).
+**`odontogram_dentition`** — `OdontogramDentitionResource` (`OdontogramDentitionResource.php:19–26`): `preference` (`permanent`/`primary`/`mixed`/null), `suggested` (dari umur) dan `age_years` (keduanya null bila tanggal lahir kosong), `can.update`. Halaman dimuat dengan relasi `patient.dentitionPreference` dan `periodontalMeasurements` (`VisitController.php:31`). Penyimpanan jenis gigi dan periodontal memuat ulang hanya prop `odontogram_dentition` dan `odontogram_detail` (parsial).
 
 ### 5.2 Portal pasien (`patient/visits/show`)
 - `visit.odontogram` = `null` bila catatan medis kunjungan belum ada atau odontogram tidak ditandai terlihat; selain itu `{entries: [...]}` berisi hanya entri aktif, urut kanonik, dengan `tooth_number`, `surface`, `surface_label`, `condition_label`, `condition_code`, `symbol`, `color`, `note` (`app/Http/Resources/PatientVisitResource.php:40–59`). Tanpa ID internal kondisi, tanpa `latest`, tanpa daftar kondisi.

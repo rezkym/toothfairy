@@ -7,7 +7,7 @@
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [spec.md](spec.md) · [backend.md](backend.md) §5 Props · [tests.md](tests.md) · [design/02-design-tokens.md](../../design/02-design-tokens.md) §13 Token odontogram · [design/04-components/README.md](../../design/04-components/README.md) (tabel dan Data Table, sheet, alert) · [design/03-layout-navigation.md](../../design/03-layout-navigation.md) · [design/05-ux-writing.md](../../design/05-ux-writing.md) |
 
-Komponen odontogram adalah komponen domain; tempatnya di berkas ini, bukan di `design/04-components/`. Nilai token odontogram (palet, ukuran grafik, kurva animasi) hanya ada di [design/02-design-tokens.md](../../design/02-design-tokens.md) §13; berkas ini hanya menyebut nama token dan menaut. Simbol dan warna kondisi berasal dari katalog klinik ([spec.md](spec.md) §6.7).
+Komponen odontogram adalah komponen domain; tempatnya di berkas ini, bukan di `design/04-components/`. Nilai token odontogram (palet, ukuran grafik, kurva animasi) dicatat di [design/02-design-tokens.md](../../design/02-design-tokens.md) §13; berkas ini menyebut nama token dan menaut. Nilai turunan kode (konstanta `arch-layout.ts`, nilai cadangan, jeda animasi) disebut di §3.10 beserta sumber berkas kodenya. Simbol dan warna kondisi berasal dari katalog klinik ([spec.md](spec.md) §6.7).
 
 ## 1. Halaman
 

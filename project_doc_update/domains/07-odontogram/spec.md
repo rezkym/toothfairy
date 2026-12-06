@@ -88,7 +88,7 @@ Kolom "diuji di" menaut ke [tests.md](tests.md).
 - Daftar riwayat kunjungan pasien tidak pernah memuat odontogram.
 
 ### 4.5 Data periodontal
-- Dicatat per gigi per kunjungan untuk enam situs ([6.5](#) di §6.5). Per situs: kedalaman poket (0–12 mm; 13 = ">12 mm"; kosong = belum diukur), resesi (−5 sampai 12 mm; kosong = belum diukur), dan penanda ya/tidak Perdarahan, Plak, Pus, Karang gigi.
+- Dicatat per gigi per kunjungan untuk enam situs (§6.5). Per situs: kedalaman poket (0–12 mm; 13 = ">12 mm"; kosong = belum diukur), resesi (−5 sampai 12 mm; kosong = belum diukur), dan penanda ya/tidak Perdarahan, Plak, Pus, Karang gigi.
 - Simpan = mengganti seluruh ukuran aktif **satu gigi**; ukuran lama ditandai diganti, tidak dihapus. Set kosong mengakhiri ukuran aktif gigi itu. Kiriman sama dengan yang aktif tidak menulis dan tidak mengaudit.
 - Antarmuka menyimpan otomatis per gigi ([ui.md](ui.md) §3.4). Hak edit sama dengan odontogram (§4.3), tanpa jalur permintaan perubahan.
 - Definisi klinis "resesi": belum diputuskan (§8). Kode memakai arti teknis: `recession_mm` bertanda, batas −5..12 mm per situs.
@@ -126,6 +126,11 @@ Definisi tunggal singkatan, simbol, dan warna ada di §6.7 dan §6.9; [ui.md](ui
 ### 4.10 Cetak
 Cetak PDF ringkasan kunjungan + odontogram dimiliki [06-clinical-records](../06-clinical-records/spec.md) §4 Aturan bisnis. Bagian odontogram PDF memuat entri aktif kunjungan itu.
 
+### 4.11 Simpanan yang tertimpa (penguncian versi)
+- **Aturan yang disetujui:** simpanan odontogram dan periodontal memakai penguncian optimistis. Klien mengirim versi yang dibuka; server menolak simpanan bila versi itu berbeda dengan versi sekarang, dengan pesan "Catatan sudah diubah orang lain, muat ulang" (teks final mengikuti [design/05-ux-writing.md](../../design/05-ux-writing.md) saat tiket). Aturan umum untuk semua simpanan klinis dimiliki [06-clinical-records](../06-clinical-records/spec.md).
+- **Keadaan kode sekarang:** tidak ada versi pada simpanan ini. `SaveOdontogram` mengunci baris kunjungan lalu mengganti seluruh set aktif (`app/Actions/MedicalRecords/SaveOdontogram.php:23`, `:71`), dan `SavePeriodontalTooth` mengunci baris kunjungan lalu mengganti ukuran aktif satu gigi (`app/Actions/Periodontal/SavePeriodontalTooth.php:21`); kiriman terakhir menang. Jalur persetujuan permintaan perubahan sudah mendeteksi konflik dari snapshot pengajuan (§4.3, [backend.md](backend.md) §3.5), tetapi simpan langsung dokter dan asisten berdelegasi tidak.
+- Belum diterapkan di kode; pekerjaan terpisah (dimulai dengan test yang membuktikan simpanan tertimpa), lihat [09-open-items.md](../../09-open-items.md).
+
 ## 5. Status & transisi
 
 Domain ini tidak punya mesin status berjenjang. Keadaan yang berlaku:
@@ -133,7 +138,7 @@ Domain ini tidak punya mesin status berjenjang. Keadaan yang berlaku:
 | Objek | Keadaan | Transisi |
 |---|---|---|
 | Entri odontogram, ukuran periodontal | **aktif** (`superseded_at` kosong) → **diganti** (terisi) | Satu arah, oleh simpan set berikutnya (atau set kosong). Baris diganti tidak kembali aktif dan tidak dihapus. |
-| Kondisi gigi | **aktif** ↔ **nonaktif** | Dua arah, oleh Superadmin lewat ubah. Tidak ada keadaan terhapus. |
+| Kondisi gigi | **aktif** ↔ **nonaktif** | Dua arah, oleh pengelola katalog lewat ubah (aturan disetujui: hanya Superadmin, §4.7). Tidak ada keadaan terhapus. |
 | Pilihan jenis gigi pasien | **otomatis** (`dentition` null) ↔ **manual** (`permanent`, `primary`, `mixed`) | Dua arah, oleh dokter atau asisten berdelegasi. |
 
 ## 6. Istilah & enum
@@ -200,7 +205,7 @@ Situs (probing) = posisi distal, tengah, atau mesial di sisi bukal atau sisi dal
 | `mixed` | Campuran | 6 sampai di bawah 13 tahun (lihat catatan) |
 | `permanent` | Permanen | 13 tahun ke atas |
 
-Catatan: dokumen produk menyebut "6–12 tahun"; kode memakai `umur < 13` (`app/Support/DentitionSuggestion.php:13,30–32`), yang sama artinya untuk umur bulat. Preferensi manual disimpan per pasien dan menggantikan saran; kembali ke otomatis menyimpan `dentition = null`. Saran dan gigi tercatat menjadi dasar tampilan ketika tidak ada pilihan manual ([ui.md](ui.md) §3.1).
+Catatan: kode memakai `umur < 13` (`app/Support/DentitionSuggestion.php:13,30–32`). Preferensi manual disimpan per pasien dan menggantikan saran; kembali ke otomatis menyimpan `dentition = null`. Saran dan gigi tercatat menjadi dasar tampilan ketika tidak ada pilihan manual ([ui.md](ui.md) §3.1).
 
 ### 6.7 Kondisi gigi bawaan (seed `tooth_conditions`)
 15 kondisi disemai (`database/seeders/ToothConditionSeeder.php:12–28`), urutan `sort_order` 0–14, `symbol` dan `color` kosong. Kolom singkatan = singkatan grafik bawaan per `code` (`resources/js/components/odontogram/odontogram-options.ts:74–90`).
@@ -282,6 +287,12 @@ Format: `D-xx — alasan satu kalimat`. Alasan yang tidak tertulis di sumber din
 - D-444 — Tanpa izin atau peran 403, di luar lingkup 404, mengikuti pola Policy aplikasi dan praktik OWASP.
 - D-393 (3) — Kunjungan demo selesai memuat catatan medis lengkap dan odontogram yang disimpan lewat Action biasa; alasan tidak tertulis di sumber.
 
+**Penguncian versi simpanan**
+- D-495 — Simpanan klinis, termasuk odontogram dan periodontal, memakai penguncian optimistis karena simpanan dari layar lama dapat menimpa perubahan orang lain tanpa terdeteksi; penerapannya pekerjaan kode terpisah (§4.11).
+
+**Berkas pendukung test**
+- D-470 — Berkas pendukung test yang masih dipakai (fixture, harness, data golden) dipindah ke folder fixture khusus test dan tetap di git, supaya batas berkas pendukung test jelas dan data golden yang masih dipakai tetap dipertahankan; pemindahan adalah pekerjaan kode terpisah ([tests.md](tests.md) §3.6).
+
 **Tampilan, gerak, dan kode antarmuka**
 - D-261 — Odontogram mendapat pengecualian terbatas: preferensi gerak berkurang, style hasil hitung, komponen khusus, kontrol native, dan test kesetaraan geometri; pengecualian ini khusus odontogram, bukan aturan umum.
 - D-278 (4) — Pengecualian SVG dan input native diperluas agar mencerminkan kontrol dan properti yang dipakai.
@@ -300,12 +311,12 @@ Tautan: [09-open-items.md](../../09-open-items.md) §OQ.
 
 | Hal | Keadaan sekarang | Rujukan |
 |---|---|---|
-| Pengajuan perubahan data periodontal oleh asisten tanpa delegasi | Belum dibuat dan belum diputuskan. Asisten tanpa delegasi `odontogram` tidak dapat menyimpan periodontal maupun jenis gigi; panel probing hanya-baca. Odontogram tetap punya jalur "Ajukan perubahan". Bagian lama OQ-45 "langkah klinis dari video (Endo, C1–C4, pasak)" juga belum dibuat dan belum diputuskan. | OQ-45 |
+| Pengajuan perubahan data periodontal oleh asisten tanpa delegasi | Belum dibuat dan belum diputuskan. Asisten tanpa delegasi `odontogram` tidak dapat menyimpan periodontal maupun jenis gigi; panel probing hanya-baca. Odontogram tetap punya jalur "Ajukan perubahan". Bagian kedua OQ-45 "langkah klinis dari video (Endo, C1–C4, pasak)" juga belum dibuat dan belum diputuskan. | OQ-45 |
 | Rancangan perilaku perbandingan riwayat satu gigi antarkunjungan | Fitur akan dibuat; bentuk perilakunya belum dirancang dan harus disetujui user sebelum tiket kode. | OQ baru (nomor diberikan A) |
 | Definisi klinis "resesi" | Kode memakai arti teknis (§6.8); tinjauan definisi klinis meminta dokter klinik. | OQ baru (nomor diberikan A) |
 | Ambang lebar container panel inspektur 17,5 rem | Dipakai kode ([ui.md](ui.md) §3.3); belum diputuskan. | OQ baru (nomor diberikan A) |
-| Tinggi pil odontogram 32 px di layar ≥1024 px | Dipakai kode ([ui.md](ui.md) §3.1); belum dibakukan terhadap tinggi kontrol 40 px. | OQ baru (nomor diberikan A) |
+| Tinggi pil odontogram 32 px di layar ≥1024 px | Dipakai kode ([ui.md](ui.md) §2.2); belum dibakukan terhadap tinggi kontrol 40 px. | OQ baru (nomor diberikan A) |
 
-Pekerjaan kode terpisah yang terkait domain ini (bukan hal terbuka; dicatat di 09-open-items.md): penerapan hak kelola kondisi gigi hanya Superadmin (§4.7); pencatatan riwayat jenis gigi di kelompok jejak medis (§4.8); perbandingan riwayat satu gigi; transisi tinggi dan token bayangan/jarak grafik ([ui.md](ui.md) §3); notasi kelas tata letak ([ui.md](ui.md) §3.6); pemeriksaan collation per lingkungan ([07-environments.md](../../07-environments.md)).
+Pekerjaan kode terpisah yang terkait domain ini (bukan hal terbuka; dicatat di 09-open-items.md): penerapan hak kelola kondisi gigi hanya Superadmin (§4.7); pencatatan riwayat jenis gigi di kelompok jejak medis (§4.8); penguncian versi pada simpan odontogram dan periodontal (§4.11); pembuatan fitur perbandingan riwayat satu gigi setelah rancangannya disetujui (§8); transisi tinggi dan token bayangan/jarak grafik ([ui.md](ui.md) §3); notasi kelas tata letak ([ui.md](ui.md) §3.10); pemindahan berkas pendukung test ke folder fixture khusus test ([tests.md](tests.md) §3.6); pemeriksaan collation per lingkungan ([07-environments.md](../../07-environments.md)).
 
 Bagian keterlambatan: domain ini tidak punya bagian yang menunggu hasil sesi keterlambatan.
