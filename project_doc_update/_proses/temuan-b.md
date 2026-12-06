@@ -188,7 +188,7 @@
 - Opsi: (a) Ubah nama pasien diri sendiri bersama nama akun seperti pada perubahan nomor HP (perubahan aplikasi dikerjakan terpisah). (b) Biarkan kedua nama terpisah dan tulis pemisahan itu sebagai aturan yang disengaja.
 - Rekomendasi: Rekomendasi B belum diberikan; kedua opsi disajikan apa adanya ke user.
 - Dampak bila dibiarkan: Petugas dan pasien melihat nama berbeda untuk orang yang sama, dan dokumen tidak menjelaskan nama mana yang benar.
-- Status: Menunggu user (lembar jawaban tambahan)
+- Status: Terjawab (2026-12-06, jawaban user: (a) nama pasien diri sendiri ikut berubah saat nama di Profil diganti, sama seperti nomor HP; perubahan kode terpisah. D-486)
 
 ## Kelompok 3 — Akses, organisasi, dan jadwal
 
@@ -311,7 +311,7 @@
 - Opsi: (a) Pertahankan dan dokumentasikan urutan pemeriksaan untuk aksi yang disebut. (b) Izinkan jalur delegasi asisten yang sah dalam tiket terpisah dan catat jalur yang benar di audit. (c) Jadikan satu akun satu peran setelah menilai dampak akun yang ada.
 - Rekomendasi: (a), karena mempertahankan batas akses yang sekarang dan memberi aturan yang dapat diperiksa sebelum memperluas wewenang klinis.
 - Dampak bila dibiarkan: Petugas dapat mengira delegasi asisten berlaku pada akun dengan dua peran dan mengalami penolakan yang sulit dijelaskan.
-- Status: Menunggu user (lembar jawaban tambahan)
+- Status: Terjawab (2026-12-06, jawaban user: (b) akun dokter sekaligus asisten boleh menyunting rekam medis pasien dokter lain lewat izin edit yang diberikan dokter itu kepada asistennya; catatan riwayat menulis jalur yang benar; perubahan kode terpisah. D-485)
 
 ### T-B020 — Aturan hapus pada relasi tabel klinis
 
