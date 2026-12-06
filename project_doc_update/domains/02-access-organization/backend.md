@@ -121,7 +121,7 @@ Aturan umum otorisasi berlapis (peran → izin → lingkup → kepemilikan) dan 
 - **Admin tanpa cabang:** `Gate::before` (`AppServiceProvider::configureAdminWithoutBranchGate`) mengembalikan `false` untuk akun yang `isAdminWithoutBranch()` (role `admin`, bukan Superadmin/dokter/asisten, tanpa baris `admin_branches`). Didaftarkan di `register()` agar berjalan sebelum `before` milik Spatie. Tidak pernah mengembalikan `true`. Props bersama memberi daftar izin kosong untuk akun ini.
 - **Admin cabang:** `User::isBranchScopedAdmin()` = role `admin` dan bukan `superadmin`. Lingkupnya dibaca dari `admin_branches` (`administersBranch`).
 - **Operasi praktik:** `User::canOperatePractice(doctor, branch)`: Superadmin selalu; selain itu praktik harus aktif (pasangan dan cabang aktif) dan pelaku adalah dokter pemilik, Admin pemegang cabang itu, atau asisten dengan penugasan `active` untuk pasangan dokter+cabang itu.
-- **Dokter murni:** `User::isClinicalOnlyDoctor()` = role `doctor` tanpa `assistant`, `admin`, `superadmin` (tidak walk-in dan tidak mengubah jadwal janji). Aturan klinisnya milik [../04-booking/spec.md](../04-booking/spec.md).
+- **Dokter murni:** `User::isClinicalOnlyDoctor()` = role `doctor` tanpa `assistant`, `admin`, `superadmin` (tidak walk-in dan tidak mengubah jadwal janji). Aturan walk-in dan ubah jadwal milik [../04-booking/spec.md](../04-booking/spec.md).
 - **Kalender asisten:** `User::usesAssistantCalendar()` = role `assistant` tanpa `doctor`, `admin`, `superadmin`.
 
 ### 4.2 `BranchPolicy`

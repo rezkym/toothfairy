@@ -206,7 +206,7 @@ Menunggu hasil sesi diskusi keterlambatan (toleransi fleksibel menurut asisten, 
 2. **Role yang dapat diubah dari halaman ini:** `assistant`, `admin`, `superadmin`. Role `doctor` dan `patient` dikunci (dijaga data terkait). Set role dikirim lengkap; role lain milik akun dipertahankan. Role `assistant` tidak dapat dicabut dari akun yang masih punya penugasan `active` atau `pending_configuration`. Hanya Superadmin yang mengubah role.
 3. **Nonaktif/aktif akun:** menonaktifkan memutar `remember_token` dan mengakhiri semua sesi login akun itu; ditolak bila Superadmin aktif terakhir atau dokter dengan pendaftaran belum selesai pada sesi yang belum berakhir. Akun nonaktif tidak dapat masuk; data dan riwayat tetap tersimpan. Mengaktifkan kembali: masuk dengan sandi yang sama.
 4. **Ganti nomor HP akun nonaktif:** hanya Superadmin, hanya akun berstatus `inactive` (status dibaca ulang di bawah kunci), bukan Superadmin utama dan bukan akun sendiri; alasan wajib (maks 255 karakter); nomor baru berbeda dari yang sekarang dan unik global. Memperbarui `users.phone` dan nomor pasien diri sendiri; nomor lama bebas dipakai mendaftar; nomor tidak dicatat di audit, alasan dicatat. Keunikan `users.phone` milik [../01-auth-account/spec.md](../01-auth-account/spec.md).
-5. **Reset sandi manual:** kewenangan: Superadmin atas akun lain (bukan Superadmin utama, bukan diri sendiri); Admin cabang atas dokter/asisten di cabangnya; reset akun sendiri ditolak (403). Alur kode, cara verifikasi, alasan, dan masa berlaku milik [../01-auth-account/spec.md](../01-auth-account/spec.md).
+5. **Reset sandi manual:** kewenangan: Superadmin atas akun lain (bukan Superadmin utama, bukan diri sendiri); Admin cabang atas dokter/asisten di cabangnya; reset akun sendiri ditolak (Superadmin 403; Admin cabang 404 karena akun sendiri di luar lingkup). Alur kode, cara verifikasi, alasan, dan masa berlaku milik [../01-auth-account/spec.md](../01-auth-account/spec.md).
 6. **Lingkup daftar:** Superadmin semua akun (filter nama, nomor HP, role); Admin cabang §4.3 butir 8. Perubahan hanya diaudit bila ada perubahan nyata.
 7. Pencarian: kata kunci berisi angka/pemisah nomor dicocokkan ke nomor HP ternormalisasi, selain itu ke nama.
 
@@ -224,9 +224,9 @@ Menunggu hasil sesi diskusi keterlambatan (toleransi fleksibel menurut asisten, 
 1. **Penugasan** terbentuk saat asisten menerima undangan, berstatus `pending_configuration`. Asisten belum boleh beroperasi sebelum onboarding selesai. Penerimaan ulang untuk pasangan yang pernah dicabut memakai baris penugasan lama.
 2. **Onboarding** (wajib pada penugasan `pending_configuration`): asisten (a) menerima undangan, (b) mengisi atau meninjau dan mengonfirmasi toleransi dokter (§4.7), (c) membuat atau meninjau dan mengonfirmasi jadwal praktik dokter di cabang itu (minimal satu jadwal aktif). Ketiganya disimpan dalam satu transaksi; gagal di salah satu membatalkan semuanya. Hasil: penugasan `active`, `configured_at` terisi.
 3. **Gerbang:** sebelum onboarding selesai, asisten hanya dapat membuka halaman onboarding, menerima undangan, mengganti sandi sementara, menyetujui persetujuan data, dan keluar; halaman lain mengarahkan ke onboarding ([backend.md §4.6](backend.md#46-gerbang-onboarding-asisten)).
-4. Akun asisten yang punya beberapa penugasan: onboarding berurutan per penugasan `pending_configuration`; bila ada penugasan `active`, asisten dapat bekerja.
+4. Akun asisten yang punya beberapa penugasan: onboarding berurutan per penugasan `pending_configuration`; selama masih ada penugasan `pending_configuration`, asisten diarahkan ke onboarding penugasan itu (urut id), walaupun punya penugasan `active`; asisten baru bebas bekerja bila tidak ada penugasan pending dan ada minimal satu `active`.
 5. **Pencabutan penugasan:** oleh dokter pemilik; penugasan → `revoked` (`revoked_at`), tanpa hapus baris. Asisten kehilangan akses seketika atas pasangan itu; lingkup lain tidak terpengaruh. Semua delegasi edit medis `Active` pada pasangan dokter+asisten+cabang yang sama ikut dicabut (termasuk yang kedaluwarsa) dalam transaksi yang sama (aturan delegasi milik 06). Cabut ulang ditolak.
-6. Durasi sesi dan kuota default yang diisi saat onboarding mengikuti aturan jadwal milik [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md); sesi dokter yang sama tidak boleh bentrok di jalur mana pun, termasuk onboarding. Aplikasi belum menegakkan batas kuota maksimum, batas durasi terhadap jam praktik, dan larangan bentrok; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+6. Durasi sesi dan kuota default yang diisi saat onboarding mengikuti aturan jadwal milik [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md); larangan bentrok sesi dokter berlaku juga pada onboarding (aturan di [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md)). Aplikasi belum menegakkan batas kuota maksimum, batas durasi terhadap jam praktik, dan larangan bentrok; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
 ### 4.11 Hak khusus: kuota per cabang, WhatsApp cabang, nomor kontak cabang
 
@@ -281,7 +281,7 @@ revoked ──terima undangan baru (baris sama)──► pending_configuration
 | Asisten (asisten dokter) | Akun ber-role `assistant`, terhubung ke dokter lewat penugasan per cabang. |
 | Petugas | Asisten **atau** dokter yang menjalankan tugas operasional. |
 | Cabang praktik | Pasangan dokter–cabang (`doctor_branches`); aktif atau nonaktif. |
-| Praktik | Pasangan dokter + cabang sebagai satuan hak operasi; sah bila pasangan, dokter, dan cabang aktif. |
+| Praktik | Pasangan dokter + cabang sebagai satuan hak operasi. Dua jalur kode memeriksa keabsahannya dengan syarat berbeda: predikat `User::canOperatePractice` (`app/Models/User.php:126`) memeriksa pasangan dan cabang aktif; scope `DoctorBranch::scopeOperableBy` (`app/Models/DoctorBranch.php:21`) memeriksa pasangan, dokter, dan cabang aktif. Menunggu keputusan user: apakah status dokter nonaktif juga menutup praktik di jalur `canOperatePractice`; lihat [09-open-items](../../09-open-items.md#oq). |
 | Undangan / kode join | Kode 8 karakter yang dibuat dokter untuk mengajak asisten; masa berlaku 1–30 hari (bawaan 7), sekali pakai. |
 | Penugasan (assignment) | Relasi dokter–asisten per cabang (many-to-many), berstatus `AssignmentStatus`. |
 | Onboarding | Langkah wajib asisten pada penugasan pertama: undangan, toleransi dokter, jadwal praktik. |
@@ -401,14 +401,13 @@ Keputusan lama yang masih berlaku:
 - D-251 — akun ganda Admin + dokter dapat mencabut undangan dokter lain di cabang yang ia kelola sebagai Admin.
 - D-255, D-285, D-289 — daftar berpaginasi dan bisa dicari; props berupa satu Resource collection dengan `data`, `meta`, `links`.
 - D-266 — dokter murni tidak membuat walk-in dan tidak memindah jadwal pasien; asisten dan admin yang mengurusnya.
-- D-270 — nomor HP daftar pasien satu baris mulai 768px.
 - D-284 — uji keyboard menu ubah cabang praktik tidak bergantung pada dua ketikan dalam satu detik.
 - D-330 — Asisten dan Undangan berdampingan mulai 768px, segmen di ponsel; bentuk mengikuti lebar kolom.
 - DL-05 — role dan permission memakai daftar izin Spatie yang ditetapkan.
 - DL-27 — tabel `clinics` tanpa kolom status.
 - DL-37, DL-38 — kode undangan 8 karakter tampil sekali dan disimpan SHA-256; Superadmin membuat akun dokter/asisten, asisten bergabung lewat kode.
 - DL-59 — Superadmin utama dilindungi, aturan aksi pengguna menurut pelaku; Superadmin mengubah cabang praktik dan status dokter.
-- D-473 — jumlah izin role Admin dibaca dari kode saat menulis; test Browser kelola pengguna mengikuti aplikasi terkini.
+- D-473 — dokumen mengikuti aplikasi saat ini: jumlah izin role Admin dan perilaku test Browser kelola pengguna ditulis sesuai kode, bukan sesuai rancangan lama.
 
 ## 8. Hal terbuka
 

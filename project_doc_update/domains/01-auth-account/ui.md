@@ -34,7 +34,7 @@ Path halaman relatif terhadap `resources/js/pages/`. Metode mutasi dan gerbang a
 - `AuthCardLayout` menaruh nama klinik di atas kartu dengan judul, deskripsi dan form. Kerangka dipakai bersama oleh semua halaman auth. Gaya kartu, merek, gutter dan token mengikuti [komponen](../../design/04-components/README.md) dan [token](../../design/02-design-tokens.md).
 - `settings/layout.tsx` menyediakan Pengaturan akun dengan tab Profil dan Keamanan. Ubah nomor HP mengikuti jalur dari Profil. Akun berperan pasien tanpa peran petugas memakai kerangka pasien dan navigasi bawah pada ponsel. Pemilihan kerangka dan judul halaman pada top bar mengikuti [navigasi](../../design/03-layout-navigation.md).
 - Anggota keluarga tampil sebagai baris dengan nama, hubungan, tanggal lahir jika tersedia, penanda No. RM dan menu per pasien. Form tambah dan lengkapi memakai sheet.
-- Tabel Pasien menampilkan Pasien (nama dan No. RM), Nomor HP, Akun, Kunjungan terakhir bila diizinkan, dan Aksi. Data Table menggabungkan kendali jumlah baris, pencarian serta paginasi. Hanya kolom Pasien yang dapat diurutkan.
+- Tabel Pasien menampilkan Pasien (nama dan No. RM), Nomor HP, Akun, Kunjungan terakhir bila diizinkan, dan Aksi. Data Table menggabungkan kendali jumlah baris, pencarian serta paginasi. Hanya kolom Pasien yang dapat diurutkan. Baris per halaman bawaannya 10 dan pencarian berjalan otomatis tanpa tombol Cari.
 - Profil petugas menggabungkan identitas, tombol aksi, menu bagian dan rincian pasien dalam satu panel. Isi bagian berada sesudah panel di DOM. Menu berisi Ringkasan, Kunjungan, Lampiran dan Kontrol sesuai izin. Ringkasan punya pendaftaran mendatang dan, bila diizinkan, kunjungan terakhir. Rincian bagian klinis ada di [UI rekam klinis](../06-clinical-records/ui.md).
 
 ## 3. Komponen domain
@@ -79,7 +79,7 @@ Teks bantuan umum, format tanggal, dan label komponen ada di [penulisan UI](../.
 | Lebar | Perilaku |
 |---|---|
 | 390 px | Kartu auth mengikuti lebar layar dengan gutter. Entri Pasien berubah menjadi daftar dua baris dalam bingkai tabel. Panel profil berada di atas isi bagian dan aksi utama mengisi lebar yang tersedia. No. RM anggota berada di bawah nama. |
-| 768 px | Direktori merender tabel. Panel profil masih di atas isi bagian, dengan identitas dan informasi sejajar dalam rentang tablet. No. RM anggota berjejer dengan nama. |
+| 768 px | Direktori merender tabel dengan nomor HP satu baris. Panel profil masih di atas isi bagian, dengan identitas dan informasi sejajar dalam rentang tablet. No. RM anggota berjejer dengan nama. |
 | 1440 px | Direktori tetap tabel. Profil petugas memakai dua kolom, panel kiri dan isi bagian kanan, mulai breakpoint `xl`. Judul halaman yang memakai `hidden lg:block` ada di isi halaman. |
 
 Interaksi keyboard, target sentuh dan fokus mengikuti [aksesibilitas](../../design/06-accessibility.md). Cakupan pemeriksaan lintas lebar dicatat pada [tes §2](tests.md#2-test-wajib-keamanantampilan).

@@ -138,7 +138,7 @@ Definisi tabel `users` ada di [../01-auth-account/data.md](../01-auth-account/da
 
 1. Satu akun paling banyak satu profil `doctors` (`user_id` unik).
 2. Satu pasangan dokter–cabang paling banyak satu baris `doctor_branches`; satu Admin–cabang paling banyak satu baris `admin_branches`; satu `(dokter, asisten, cabang)` paling banyak satu penugasan.
-3. Cabang praktik dokter, status dokter, dan status cabang adalah tiga bendera terpisah. Operasi praktik hanya sah bila ketiganya aktif (`doctor_branches.is_active`, `doctors.is_active`, `branches.is_active`), kecuali pemulihan operasional Superadmin.
+3. Cabang praktik dokter, status dokter, dan status cabang adalah tiga bendera terpisah. Scope `DoctorBranch::scopeOperableBy` (`app/Models/DoctorBranch.php:21`) menuntut ketiganya aktif (`doctor_branches.is_active`, `doctors.is_active`, `branches.is_active`); predikat `User::canOperatePractice` (`app/Models/User.php:126`) hanya menuntut pasangan dan cabang aktif. Superadmin dikecualikan di kedua jalur. Menunggu keputusan user: apakah status dokter nonaktif juga menutup praktik di jalur `canOperatePractice`; lihat [09-open-items](../../09-open-items.md#oq).
 4. Admin tanpa baris `admin_branches` (dan tanpa role lain) ditolak semua kemampuan (lihat [spec.md §4.3](spec.md#43-admin-cabang)).
 5. Role `doctor` dan `patient` tidak diubah dari `admin/users`: dijaga oleh data terkait (profil dokter, profil pasien). Role `assistant` tidak dapat dicabut dari akun yang masih memiliki penugasan `active` atau `pending_configuration`.
 6. Selalu ada paling sedikit satu Superadmin aktif: perubahan yang menghabiskan Superadmin aktif ditolak.

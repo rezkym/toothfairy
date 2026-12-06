@@ -153,4 +153,4 @@ Teks nomor HP: format tampil `0812 3456 7890` (bantuan isian "Contoh: 0812 3456 
 | 768px | Bentuk tabel/daftar tabel admin mengikuti aturan umum (tabel mulai 768px). `staff/assistants`: Asisten (kiri) dan Undangan (kanan) berdampingan, sejajar, sama lebar, satu bar cari, tiap kolom dengan judul, tabel, dan paginasinya sendiri; segmen tidak tampil; tombol paginasi « » terlihat. |
 | 1440px | Admin: tabel penuh. `staff/assistants`: bentuk tiap daftar mengikuti **lebar kolomnya**, bukan lebar layar: kolom ≥ 560px = tabel biasa (judul kolom terlihat, tombol urut); kolom < 560px = daftar ringkas (judul kolom `sr-only`, baris grid, kontrol "Urutkan menurut" menggantikan tombol urut). Pada 1440px kolom lebih sempit dari 560px sehingga daftar ringkas; pada 1600px tabel biasa. `?tab=undangan` tidak mengubah tata letak ≥ 768px. |
 
-Pada daftar pasien petugas, kolom nomor HP tampil satu baris mulai 768px. Aturan target sentuh dan kontras: [../../design/06-accessibility.md](../../design/06-accessibility.md).
+Aturan target sentuh dan kontras: [../../design/06-accessibility.md](../../design/06-accessibility.md).
