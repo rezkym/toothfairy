@@ -1,0 +1,136 @@
+# Antrean — backend
+
+| Kunci | Isi |
+|---|---|
+| Tujuan | Menjelaskan kontrak HTTP, otorisasi, aksi dan payload antrean. |
+| Sumber kebenaran | `routes/staff.php`, `routes/polling.php`, `app/Http/Controllers/Staff/QueueController.php`, `app/Support/StaffQueueData.php` |
+| Diselaraskan pada | `52c8d6b` |
+| Baca bersama | [Spesifikasi](spec.md), [transaksi](data.md#3-transaksi--locking), [arsitektur polling](../../02-architecture.md#polling), [otorisasi berlapis](../../04-security-privacy.md#otorisasi-berlapis) |
+
+## 1 Route
+
+Rute `staff.*` memakai `auth` dan `Staff\QueueController`. Aksi `POST` memakai FormRequest berotorisasi (§2), mengembalikan redirect kembali, dan meneruskan hasil melalui flash toast atau galat validasi.
+
+| Metode dan URL | Nama | Method | Otorisasi |
+|---|---|---|---|
+| GET `/staff/queue` | `staff.queue.show` | `show` | `viewQueue` |
+| POST `/staff/queue/{session}/call-next` | `staff.queue.call-next` | `callNext` | `callNext` |
+| POST `/staff/queue/{session}/reorder` | `staff.queue.reorder` | `reorder` | `reorder` |
+| POST `/staff/appointments/{appointment}/check-in` | `staff.appointments.check-in` | `checkIn` | `checkIn` |
+| POST `/staff/appointments/{appointment}/call` | `staff.appointments.call` | `startService` | `startService` |
+| POST `/staff/appointments/{appointment}/complete` | `staff.appointments.complete` | `complete` | `complete` |
+| POST `/staff/appointments/{appointment}/no-show` | `staff.appointments.no-show` | `markNoShow` | `markNoShow` |
+| POST `/staff/appointments/no-show-selected` | `staff.appointments.no-show-selected` | `markSelectedNoShow` | `viewQueue`, lalu `markNoShow` untuk setiap baris |
+| POST `/staff/appointments/{appointment}/restore` | `staff.appointments.restore` | `restore` | `restore` |
+
+Rute di `routes/polling.php` memakai middleware `KeepFlashDataOnPolling` dan `throttle:polling`. Semuanya mengembalikan JSON datar.
+
+| Metode dan URL | Nama | Controller di `Polling/` | Middleware akses |
+|---|---|---|---|
+| GET `/polling/sessions/{session}/summary` | `polling.sessions.summary` | `SessionSummaryController::show` | Publik. Lihat gerbang global di §4. |
+| GET `/polling/my-appointments/{appointment}` | `polling.my-appointments.show` | `MyAppointmentStatusController::show` | `auth`, `can('view', 'appointment')` |
+| GET `/polling/staff/sessions/{session}/queue` | `polling.staff.sessions.queue` | `StaffQueueController::show` | `auth`, `can('viewQueue', Appointment::class)`, lingkup opsi sesi di controller |
+
+Rute polling jumlah notifikasi belum dibaca ada di [backend pemberitahuan](../09-notifications/backend.md#1-route). Pengaturan toleransi dokter pada halaman jadwal ada di [backend sesi](../03-schedule-sessions/backend.md). Pemakai rute aksi dari kalender ada di [UI kalender](../08-assistant-calendar/ui.md).
+
+## 2 FormRequest
+
+Kelas berada di `app/Http/Requests/Staff/`.
+
+| FormRequest | Isi dan validasi |
+|---|---|
+| `QueueShowRequest` | Query `session_id` opsional, `nullable`, `integer`. Bila diisi, ID harus ditemukan dalam opsi sesi yang dibentuk untuk pengguna. |
+| `CallNextAppointmentRequest`, `CheckInAppointmentRequest`, `StartAppointmentServiceRequest`, `CompleteAppointmentRequest`, `MarkAppointmentNoShowRequest` | Binding sesi atau pendaftaran dan Gate sesuai §1. Body kosong. |
+| `RestoreAppointmentToQueueRequest` | `after_appointment_id` boleh kosong dan harus integer bila diisi. Action memvalidasi acuan di sesi. |
+| `ReorderQueueRequest` | `ordered_appointment_ids` wajib berupa list minimal dua ID integer berbeda. `reason` wajib berupa string maksimal 255 karakter. Action memvalidasi kesamaan himpunan ID terhadap sesi terkunci. |
+| `MarkSelectedAppointmentsNoShowRequest` | `ids` wajib berupa array 1 sampai `ListPagination::MAX_PER_PAGE` (50), anggota integer berbeda, mengikuti `SelectedAppointmentsRequest`. Scope dan Policy diulang untuk tiap baris. |
+
+## 3 Action
+
+Aksi di `App\Actions\Queue`. Perubahan status dan urutan menggunakan `RecordAppointmentEvent` dan [transaksi sesi](data.md#3-transaksi--locking).
+
+| Action | Kerja |
+|---|---|
+| `CheckInAppointment::handle(Appointment, User): Appointment` | Terapkan transisi check-in dan isi `checked_in_at`. Tidak Hadir dipulihkan lewat aksi Pulihkan. |
+| `StartAppointmentService::handle(Appointment, User): Appointment` | Periksa status asal dan cari pendaftaran `in_service` dari baris sesi terkunci, independen dari pointer. Buat `visit()` dengan pasien terkait, dokter dan cabang sesi, dan `started_at` UTC. Isi pointer sesi. |
+| `CallNextAppointment::handle(AppointmentSession, User): Appointment` | Setelah kunci dan Gate sesi, ambil `waiting` pertama menurut `sort_order`, lalu `id`, dan panggil `StartAppointmentService`. |
+| `CompleteAppointment::handle(Appointment, User): Appointment` | Wajib menemukan kunjungan. Isi `finished_at` UTC dan kosongkan pointer hanya bila menunjuk pendaftaran bersangkutan. |
+| `MarkAppointmentNoShow::handle(Appointment, User): Appointment` | Terapkan transisi Tidak Hadir. Lihat [aturan pengembalian kuota](spec.md#tidak-hadir-dan-pemulihan). |
+| `RestoreAppointmentToQueue::handle(Appointment, User, ?int $afterAppointmentId = null): Appointment` | Untuk posisi akhir, gunakan maksimum `sort_order` di sesi + 1. Acuan harus pendaftaran lain dalam sesi yang berstatus `registered`, `waiting`, `in_service` atau `late`. Geser baris lain setelah acuan satu posisi dan catat tiap pergeseran dengan alasan dari `queue.restored_reorder_reason`. |
+| `ReorderQueue::handle(AppointmentSession, array $orderedAppointmentIds, User, string $reason): AppointmentSession` | Cocokkan list lengkap pendaftaran `registered`, `waiting` dan `late`. Isi celah posisi positif dari 1 sampai 65.535 dengan melewati posisi status lain. Tulis event `reordered` untuk setiap baris yang berubah. |
+| `MarkLateAppointments::handle(?AppointmentSession $session = null): int` | Lihat §6. |
+
+- Aksi massal memakai `ApplyToSelectedAppointments` di `app/Actions/Appointments/`. Aktifkan scope `operableBy` untuk `queue.manage`, proses menurut `created_at` lalu ID menaik, dan delegasikan tiap baris ke `MarkAppointmentNoShow`. Kegagalan validasi atau otorisasi dilaporkan per baris. Hasil `SelectedAppointmentsResult` diringkas melalui toast.
+- `StaffQueueData::optionSessions()` memakai scope `startingToday()` dari `AppointmentSession` untuk hari lokal cabang, ditambah rentang waktu sesi berjalan. Pemilihan dan urutan ada di [spec §4](spec.md#4-aturan-bisnis). `buildProps()` memuat `patient`, `visit.doctor` dan `visit.branch`, lalu menyusun data bersama halaman dan polling.
+- Ringkasan memuat pointer `currentAppointment` dan hitungan `filled_capacity` lewat agregat SQL `consumingCapacity()`. Efek baca terhadap penandaan Terlambat dibahas di §6.
+
+## 4 Policy & otorisasi
+
+- `AppointmentPolicy::viewQueue`, semua mutasi antrean di `AppointmentPolicy` dan `AppointmentSessionPolicy::{callNext,reorder}` mensyaratkan `queue.manage`, termasuk untuk Superadmin. Izin `appointments.manage` sendiri tidak cukup. Mutasi untuk pengguna selain Superadmin memeriksa dokter aktif dan lingkup praktik. Lingkup ditentukan lewat `canOperatePractice`. Lihat [akses organisasi](../02-access-organization/spec.md).
+- `QueueController::show` dan `StaffQueueController::show` berbagi opsi sesi. ID yang di luar opsi menghasilkan 404, termasuk sesi Dibatalkan. Pemeriksaan ini berlaku sebelum penyusunan props yang dapat mengevaluasi Terlambat.
+- `AppointmentPolicy::view` memeriksa izin pendaftaran pasien dan kepemilikan profil pasien oleh akun sebelum polling status memproses sesi. `SessionSummaryController` melayani ringkasan untuk sesi yang ditemukan melalui binding.
+- `StaffQueueData` mengecek `VisitPolicy::view` sekali lewat kunjungan pertama yang tersedia karena semua kunjungan pada sesi memiliki pasangan dokter–cabang yang sama. Hanya baris dengan kunjungan dan izin lihat yang memperoleh tautan relatif. Isi rekam medis mengikuti [Policy klinis](../06-clinical-records/backend.md#4-policy--otorisasi).
+- Gerbang akun global tetap berlaku bagi pemanggil login, termasuk saat mengakses ringkasan publik. Rujuk [alur request](../../02-architecture.md#alur-request), [otorisasi 403/404](../../04-security-privacy.md#otorisasi-berlapis) dan [privasi serta IP di balik proxy](../../04-security-privacy.md#privasi).
+
+## 5 Resource & props Inertia
+
+### Ringkasan dan status milik akun
+
+`SessionSummaryResource` menghasilkan persis enam field. Contoh bentuk respons:
+
+```json
+{
+  "session_id": 7,
+  "queue_version": 4,
+  "capacity": 10,
+  "remaining_capacity": 6,
+  "current_queue_number": 2,
+  "server_time": "2026-12-06T02:00:00.000000Z"
+}
+```
+
+- `remaining_capacity` adalah kapasitas dikurangi hitungan pendaftaran yang memakai kuota. Angka JSON dapat negatif. `current_queue_number` berupa angka atau `null`, dan hanya diambil jika pendaftaran pada pointer berasal dari sesi itu serta berstatus `in_service`. `server_time` memakai UTC ISO dengan mikrodetik.
+- `MyAppointmentStatusResource` menambahkan `status`, `status_label` dan `queue_number` (angka atau `null`) dari pendaftaran milik akun, misalnya `"waiting"`, `"Menunggu"` dan `3`. Respons publik maupun status pasien tidak menyertakan pointer internal atau identitas pasien lain.
+
+### Antrean petugas
+
+| Key | Isi |
+|---|---|
+| `session` | `QueueSessionResource` atau `null`. Objek berisi `id`, `doctor_name`, `branch_name`, `branch_timezone`, `starts_at`, `ends_at`, `state`, `state_label`, `queue_version`, `now_serving_number`. Nomor petugas berasal dari baris `in_service` (ID terkecil jika ada lebih dari satu), atau `null`. |
+| `counts` | `registered`, `waiting`, `late`, `completed`, semuanya bilangan. |
+| `appointments` | List `QueueAppointmentResource` untuk `registered`, `waiting`, `in_service`, `late`, `completed`, `no_show`, urut `sort_order`, lalu `id`. |
+| `call_next` | `enabled` boolean, `reason` teks atau `null`. Tanpa sesi keduanya `false` dan `null`. Dengan sesi: dinonaktifkan bila ada pemeriksaan aktif atau tidak ada pasien Menunggu. |
+| `reorder` | `enabled` boolean (minimal dua baris memenuhi syarat) dan `appointment_ids` list ID menurut posisi dan ID. |
+
+- Item `appointments` berisi `id`, `queue_number`, `sort_order`, `patient_name`, `medical_record_number`, `status`, `status_label`, `approved_at`, `checked_in_at`, `visit_url` dan `actions`. Data terbatas pada daftar field tersebut, tanpa HP, NIK, akun, nomor referensi, catatan internal atau data klinis. `actions` berupa boolean `check_in`, `call`, `complete`, `mark_no_show`, `restore` mengikuti [transisi](spec.md#5-status--transisi), dengan `call` ikut nonaktif bila ada pemeriksaan aktif.
+- Polling JSON berisi tepat lima key di tabel. Inertia `staff/queue/show` menambah `sessions` (list `QueueSessionOptionResource` berisi ID, nama dokter, nama dan zona cabang, awal/akhir, state dan label, `is_running`) dan `filters.session_id` dari sesi terpilih. Waktu dari resource diserialisasi melalui `toISOString()`.
+- Flash galat dan toast untuk GET pengalihan Inertia dipertahankan oleh `KeepFlashDataOnPolling`. Lihat [alur request](../../02-architecture.md#alur-request) untuk mekanismenya.
+
+## 6 Job/Command/Notification/Scheduler
+
+- Saat ini Laravel Scheduler menjalankan `MarkLateAppointmentsCommand` (`app:mark-late-appointments`) tiap menit melalui `routes/console.php`. Pemanggilan tanpa sesi memeriksa kandidat dengan `lazyById` dan melaporkan “Pendaftaran yang ditandai terlambat: {jumlah}.”.
+- `MarkLateAppointments` mencari sesi yang sudah mulai, memiliki dokter dengan toleransi terisi dan minimal satu pendaftaran `registered`. Dalam transaksi per sesi, baca ulang baris Terdaftar menurut ID dan terapkan [tenggat](spec.md#evaluasi-terlambat-dalam-aplikasi). Perubahan per pasien menaikkan versi dan menulis event dengan aktor kosong. Pengulangan evaluasi tidak mengubah ulang pendaftaran yang sudah Terlambat.
+- Jalur berlogin saat ini memakai Action yang sama untuk sesi terpilih. `StaffQueueData::buildProps()` memanggilnya sebelum menyusun halaman dan polling petugas. `MyAppointmentStatusController` memanggilnya setelah Policy lolos lalu memuat ulang pendaftaran dan sesi.
+- Ringkasan publik wajib hanya membaca. Saat ini `SessionSummaryController::show` memanggil Action itu sebelum memuat ulang sesi. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+
+Menunggu hasil sesi diskusi keterlambatan; lihat [09-open-items](../../09-open-items.md#oq).
+
+Lihat [arsitektur scheduler](../../02-architecture.md#scheduler) dan [pemberitahuan untuk Tidak Hadir](spec.md#tidak-hadir-dan-pemulihan).
+
+## 7 Kode galat & pesan
+
+- Tamu pada rute berlogin mendapat pengalihan ke login atau 401 untuk permintaan JSON. Lihat [aturan 403/404](../../04-security-privacy.md#otorisasi-berlapis). Batas polling bersama menghasilkan 429 pada 120 permintaan per menit per pengguna atau IP sesuai [arsitektur polling](../../02-architecture.md#polling) dan [keterbatasan kartu publik](ui.md#5-keadaan).
+- Validasi bisnis masuk ke response sebagai 422 untuk JSON, atau galat sesi pada redirect Inertia. `errors.status` untuk transisi ilegal berisi “Status pendaftaran tidak dapat diubah dari \"%s\" ke \"%s\".” dengan label status. Kunjungan hilang pada aksi Selesai menghasilkan 404. Validasi keharusan dan panjang alasan memakai pesan validator standar.
+- Kunci `queue.another_in_service` (“Pasien nomor :number masih diperiksa. Selesaikan pemeriksaan itu sebelum memanggil pasien berikutnya.”) dan `queue.no_waiting` (“Belum ada pasien yang menunggu di sesi ini.”) dipakai sebagai penjelasan tombol dan galat panggil.
+- Posisi pemulihan salah → `after_appointment_id`, “Pilih pasien lain yang masih ada di antrean sesi ini.”. Himpunan urutan tidak sesuai → `ordered_appointment_ids`, “Urutan antrean tidak valid atau sudah berubah. Muat ulang antrean lalu coba lagi.”. Posisi habis → field yang sama, “Urutan antrean tidak dapat disimpan. Silakan hubungi petugas klinik.”.
+- Toast aksi sukses berasal dari `lang/id/queue.php`: `checked_in`, `called`, `completed`, `marked_no_show`, `restored` dan `reordered`. Aksi massal memakai `marked_no_show_selected.{all,some,none}`. ID di luar lingkup dan ID tidak ada memakai alasan “Pendaftaran tidak ditemukan atau tidak dapat diproses.” dari `lang/id/appointments.php`.
+
+## 8 Path kode
+
+| Area | Path |
+|---|---|
+| HTTP petugas | `routes/staff.php`, `app/Http/Controllers/Staff/QueueController.php`, `app/Http/Requests/Staff/` |
+| Polling | `routes/polling.php`, `app/Http/Controllers/Polling/`, `app/Http/Middleware/KeepFlashDataOnPolling.php`, `app/Providers/AppServiceProvider.php`, `config/clinic.php` |
+| Aksi dan data | `app/Actions/Queue/`, `app/Actions/Appointments/ApplyToSelectedAppointments.php`, `app/Support/StaffQueueData.php`, `app/Support/ClinicClock.php`, `app/Http/Resources/` |
+| Otorisasi | `app/Policies/AppointmentPolicy.php`, `app/Policies/AppointmentSessionPolicy.php`, `app/Policies/VisitPolicy.php` |
+| Scheduler dan pesan | `routes/console.php`, `app/Console/Commands/MarkLateAppointmentsCommand.php`, `lang/id/queue.php` |
