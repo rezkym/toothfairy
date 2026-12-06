@@ -66,6 +66,7 @@ Definisi hak dan rencana penerapan hak berbasis peran ada di [akses organisasi](
 - Petugas dapat menandai Tidak Hadir dari status pada §5 sekalipun rekomendasi belum muncul. Aksi massal “Tandai tidak hadir” meminta konfirmasi, menjalankan aksi yang sama untuk setiap baris terpilih dan melaporkan hasil per baris yang dilewati. Satu baris gagal tidak membatalkan keberhasilan baris lain.
 - Pemulihan memakai posisi paling akhir sebagai bawaan. Petugas boleh memilih posisi setelah pasien lain yang masih ada dalam antrean sesi. Nomor antrean tetap dan pelayanan pasien yang sedang diperiksa berlanjut.
 - Tempat pasien Tidak Hadir dikembalikan ke kuota sehingga dapat dipakai pasien lain. Saat sesi sudah penuh, petugas masih boleh memulihkan pasien Tidak Hadir setelah mengonfirmasi peringatan “sesi sudah penuh”. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Saat ini `AppointmentStatus::consumesCapacity()` masih menghitung Tidak Hadir dan aksi pemulihan berjalan tanpa peringatan atau konfirmasi sesi penuh. Lihat [aturan kapasitas dan BOOK-03](../04-booking/spec.md#4-aturan-bisnis) serta [hal terbuka](#8-hal-terbuka) untuk waktu pengembalian tempat.
+- Pemulihan pasien Tidak Hadir ke antrean tunduk pada [aturan pendaftaran aktif](../04-booking/spec.md). Jika pasien yang sama memiliki pendaftaran aktif lain pada sesi yang beririsan, termasuk lintas cabang, pemulihan ditolak dengan pesan yang menjelaskan bentroknya. Gunakan [interval setengah terbuka](../03-schedule-sessions/data.md#2-invarian) dalam waktu absolut (UTC). Dua sesi beririsan jika `mulai_a < selesai_b` dan `mulai_b < selesai_a`. Saat ini `RestoreAppointmentToQueue` tidak membandingkan interval pendaftaran pasien. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 - Saat petugas menandai Tidak Hadir, konfirmasi penawaran kirim WhatsApp dengan bawaan “Kirim” mengikuti [aturan pemberitahuan](../09-notifications/spec.md#4-aturan-bisnis). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
 ### Evaluasi Terlambat dalam aplikasi
@@ -145,6 +146,7 @@ Untuk istilah komponen lihat [Data Table](../../design/04-components/04-data-tab
 - D-473 — Contoh payload polling memakai struktur aplikasi dan pointer serta versi dicatat pada sesi.
 - D-475 — Tempat Tidak Hadir bisa dipakai pasien lain dengan jalur pemulihan oleh petugas bila pasien datang.
 - D-488 — Toleransi dan dampak keterlambatan di lapangan menunggu pembahasan khusus.
+- D-491 — Pemulihan dari Tidak Hadir mengikuti aturan pendaftaran aktif agar pasien tidak memegang dua pendaftaran pada waktu yang sama, termasuk lintas cabang.
 - DL-09 — Riwayat pendaftaran dan antrean berbagi tabel event karena peristiwa yang dicatat mencakup persetujuan dan penolakan.
 - DL-10 — Pointer dan versi ditempatkan pada sesi karena keduanya berelasi satu-ke-satu dengan sesi.
 - DL-16 — Batas dihitung saat evaluasi agar pemutakhiran nilai dokter berlaku tanpa penulisan ulang batas setiap pendaftaran.

@@ -24,6 +24,7 @@ Tidak ada.
 - Nomor antrean unik per sesi. `AppointmentSession::nextQueueNumber()` menghitung maksimum `queue_number` pada sesi + 1. Persetujuan dan pendaftaran petugas yang langsung disetujui mengisi `queue_number` dan `sort_order` dengan nilai ini dalam transaksi pemilik [pendaftaran](../04-booking/data.md#3-transaksi--locking). Pengurutan dan pemulihan hanya memindahkan posisi.
 - Asal perubahan status dan posisi disimpan lewat `RecordAppointmentEvent`. Keterlambatan otomatis memakai aktor kosong. Pemulihan di tengah antrean memberi alasan pada event untuk baris yang bergeser.
 - Perhitungan jumlah terisi berasal dari status yang memakai kuota. Aturan Tidak Hadir, kekurangan aplikasi dan keputusan pemulihan tercatat di [spec §4](spec.md#tidak-hadir-dan-pemulihan).
+- Pemulihan dari Tidak Hadir ditolak jika pasien memiliki pendaftaran aktif lain yang beririsan, sesuai [aturan pendaftaran](../04-booking/spec.md).
 
 ## 3 Transaksi & locking
 

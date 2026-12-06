@@ -56,6 +56,7 @@ Kasus yang menyangkut toleransi, penandaan otomatis dan sesi lewat jam di atas m
 
 - Ringkasan publik saat ini diuji dengan skenario yang memastikan permintaan tamu menandai Terlambat di `tests/Feature/Polling/SessionSummaryTest.php:73–83`. Kasus pengganti menguji bahwa saat tamu meminta ringkasan sesi berjalan untuk pasien Terdaftar yang telah lewat batas, status tetap `registered`, versi di respons dan database tetap, serta tidak ada event baru. Pemeriksaan query log untuk ketiadaan `SELECT … FOR UPDATE` pada sesi bersifat opsional. Uji whitelist enam field tetap berlaku. Command dan polling pasien/petugas tetap diuji terhadap perilaku yang berjalan sampai hasil pembahasan keterlambatan menentukan perubahan tersendiri.
 - `tests/Feature/Queue/MarkNoShowTest.php` dan `RestoreAppointmentToQueueTest.php` mencatat perilaku kuota dan pemulihan aplikasi saat ini. Uji pengembalian tempat dan pemulihan sesi penuh setelah peringatan serta konfirmasi belum ada. Waktu pengembalian tempat masih terbuka. Lihat [09-open-items](../../09-open-items.md).
+- Belum ada test yang memastikan pemulihan dari Tidak Hadir ditolak dengan pesan ketika pasien memiliki pendaftaran aktif lain pada sesi yang beririsan. Lihat [aturan pemulihan](spec.md#tidak-hadir-dan-pemulihan).
 - Konfirmasi pemberitahuan WhatsApp untuk Tidak Hadir mengikuti [cakupan uji pemberitahuan](../09-notifications/tests.md). Skenario pengiriman untuk aksi antrean belum ada test.
 
 ## 3 Pola khusus domain

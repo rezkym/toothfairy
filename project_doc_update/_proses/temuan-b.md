@@ -42,6 +42,8 @@
 | T-B025 | Letak gerbang sandi, persetujuan dan onboarding | 6 | dokumen-usang | 02-architecture.md | Jelaskan pemasangan pada grup web |
 | T-B026 | Indeks tabel dan pemilik lintas domain | 6 | dokumen-tidak-lengkap | 03-data-model.md | Buat indeks dan konfirmasi pemilik lintas domain |
 | T-B027 | Nama pasien diri sendiri tidak ikut berubah saat nama Profil diganti | 2 | dokumen-tidak-lengkap | 01-auth-account | Disajikan dua opsi ke user |
+| T-B028 | Bentrok sesi dokter pada sesi otomatis dan jadwal mingguan | 7 | kode-melanggar-dokumen | 03-schedule-sessions | Penulis mengusulkan cek pada sesi manual. B menyerahkan pilihan ke user |
+| T-B029 | Pendaftaran satu pasien di sesi yang jamnya beririsan | 7 | dokumen-tidak-lengkap | 04-booking, 05-queue | Tolak pendaftaran aktif yang beririsan di semua jalur |
 
 ## Kelompok 1 — Keamanan dan deployment
 
@@ -406,6 +408,34 @@
 - Dampak bila dibiarkan: Uraian tabel lintas domain berisiko ditulis di dua tempat atau terlewat.
 - Status: Terjawab (2026-12-06, jawaban user: (a) satu indeks tabel ke domain pemilik setelah pemilik lintas domain dikonfirmasi lewat peta migrasi. D-469)
 
+## Kelompok 7 — Temuan saat penulisan dokumen
+
+### T-B028 — Bentrok sesi dokter pada sesi otomatis dan jadwal mingguan
+
+- ID sementara: G2-03-01 (pertanyaan penulis domain 03)
+- Domain/berkas tujuan (usulan): domains/03-schedule-sessions/spec.md; domains/03-schedule-sessions/data.md; domains/03-schedule-sessions/tests.md
+- Dokumen lama & bagian: project_doc/01-prd.md §6.3 SCHED-10 (baris 419), project_doc/10-decision-log.md §1 D-98 (baris 126).
+- Bukti kode: app/Actions/Schedules/SaveSession.php:194–205,209–214 menolak irisan sesi manual untuk dokter yang sama dengan pesan `sessions.overlap`. app/Actions/Schedules/GenerateSessions.php:57–71 memakai `insertOrIgnore` dengan indeks unik dokter dan jam mulai di database/migrations/2026_11_09_070002_create_appointment_sessions_table.php:25. Penyimpanan jadwal praktik, pengecualian, dan onboarding tidak mengecek irisan, sebagaimana diperiksa di audit jalur jadwal dan sesi. Lihat app/Actions/Schedules/SavePracticeSchedule.php:20–45, app/Actions/Schedules/SaveScheduleException.php:18–42 dan app/Actions/Assistants/CompleteAssignmentOnboarding.php:56–64.
+- Jenis: kode-melanggar-dokumen
+- Uraian: drg. Sari memiliki jadwal Senin 09.00–12.00 di Padang dan 10.00–13.00 di Bukittinggi. Jika dua rentang itu dibuat sebagai sesi manual, sesi kedua ditolak. Jika generator menerbitkan sesi dengan kedua rentang itu, keduanya dapat terbit karena jam mulainya berbeda.
+- Opsi: (a) Periksa bentrok hanya pada sesi manual, dengan generator tetap mengikuti D-98. (b) Berlakukan aturan bentrok pada semua jalur penerbitan.
+- Rekomendasi: Penulis mengusulkan (a) karena mengikuti perilaku generator yang ditetapkan D-98. B menyerahkan pilihan ke user.
+- Dampak bila dibiarkan: Satu dokter bisa memiliki dua sesi beririsan dan pasien bisa terdaftar di keduanya.
+- Status: Terjawab (2026-12-07, jawaban user: (b) diperkuat — sesi dokter yang sama tidak boleh bentrok di semua jalur (sesi manual, jadwal mingguan, pengecualian, generator otomatis, onboarding asisten, ubah jam sesi), lintas cabang, siapa pun pembuatnya; interval setengah terbuka dalam waktu absolut, pemeriksaan dalam transaksi dengan kunci per dokter, generator melewati sesi bentrok dan mencatatnya; perubahan kode terpisah. D-489)
+
+### T-B029 — Pendaftaran satu pasien di sesi yang jamnya beririsan
+
+- ID sementara: G2-AUDIT-01 (temuan sampingan audit jalur D-489)
+- Domain/berkas tujuan (usulan): domains/04-booking/spec.md; domains/04-booking/data.md; domains/05-queue/spec.md
+- Dokumen lama & bagian: project_doc/01-prd.md §6.4 BOOK-03 (baris 431).
+- Bukti kode: app/Enums/AppointmentStatus.php:34–40 mendefinisikan status yang memakai kuota untuk aturan satu pasien per sesi. app/Actions/Appointments/EnsureAppointmentSessionAvailable.php:31–40 memeriksa duplikat pada sesi yang sama. Audit jalur jadwal dan sesi menunjukkan bahwa pendaftaran daring, walk-in, ubah jadwal mandiri atau staf, persetujuan, dan pemulihan antrean tidak membandingkan interval sesi lain milik pasien yang sama. Pemulihan berjalan di app/Actions/Queue/RestoreAppointmentToQueue.php:27–49.
+- Jenis: dokumen-tidak-lengkap
+- Uraian: Rina bisa terdaftar Senin 09.00–10.00 di sesi drg. Sari di Padang dan Senin 09.30–10.30 di sesi drg. Budi di Bukittinggi. Aturan satu pendaftaran aktif per sesi tidak mencegah kedua pendaftaran itu.
+- Opsi: (a) Tolak pendaftaran yang beririsan di semua jalur. (b) Izinkan sebagai aturan yang disengaja. (c) Tampilkan peringatan kepada petugas dan tetap izinkan pendaftaran.
+- Rekomendasi: (a), supaya satu pasien tidak memegang dua pendaftaran aktif pada waktu yang sama.
+- Dampak bila dibiarkan: Pasien yang sama bisa memegang dua pendaftaran aktif yang jamnya bentrok.
+- Status: Terjawab (2026-12-07, jawaban user: (a) diperkuat — satu pasien hanya boleh punya pendaftaran aktif di satu waktu dan satu cabang; pendaftaran yang beririsan dengan pendaftaran aktif pasien yang sama ditolak di semua jalur; berlaku per pasien, anggota keluarga adalah pasien lain; perubahan kode terpisah. D-491)
+
 ## Peta ID sementara
 
 | ID sementara | Nomor temuan atau alasan |
@@ -448,6 +478,8 @@
 | P5-14 | T-B026 |
 | P5-15 | Tidak dimasukkan. Skema §3.9–§3.10 dan ERD §4 sudah menjelaskan cascade pada tabel penghubung audit dan sesuai migrasi. |
 | P6-01 | T-B027 |
+| G2-03-01 | T-B028 |
+| G2-AUDIT-01 | T-B029 |
 
 ## Calon yang tidak dimasukkan
 
