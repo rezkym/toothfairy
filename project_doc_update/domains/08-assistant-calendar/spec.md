@@ -5,7 +5,7 @@
 | Tujuan | Menjawab: apa yang dilakukan dashboard kalender asisten, siapa yang memakainya, aturan apa yang berlaku, dan istilah apa yang dimaksud. |
 | Sumber kebenaran | `app/Models/User.php` (`usesAssistantCalendar`), `app/Support/AssistantCalendarData.php`, `app/Http/Resources/AssistantCalendarResource.php`, `resources/js/pages/staff/assistant-dashboard.tsx`, `resources/js/components/assistant-calendar/` |
 | Diselaraskan pada | `52c8d6b` |
-| Baca bersama | [backend.md](backend.md), [data.md](data.md), [ui.md](ui.md), [tests.md](tests.md), [../04-booking/spec.md](../04-booking/spec.md), [../05-queue/spec.md](../05-queue/spec.md), [../06-clinical-records/spec.md](../06-clinical-records/spec.md), [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md), [../02-access-organization/spec.md](../02-access-organization/spec.md) |
+| Baca bersama | [backend.md](backend.md), [data.md](data.md), [ui.md](ui.md), [ui-calendar-grid.md](ui-calendar-grid.md), [ui-panels.md](ui-panels.md), [tests.md](tests.md), [../04-booking/spec.md](../04-booking/spec.md), [../05-queue/spec.md](../05-queue/spec.md), [../06-clinical-records/spec.md](../06-clinical-records/spec.md), [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md), [../02-access-organization/spec.md](../02-access-organization/spec.md) |
 
 ## 1. Batas domain
 
@@ -83,7 +83,7 @@ Kalender tidak punya ID kebutuhan sendiri di PRD. Kebutuhan PRD yang dipenuhi le
 2. Jam pada pita dan kotak ditulis di zona cabangnya sendiri; singkatan zona ditambahkan bila berbeda dari zona sumbu.
 3. Sumbu dari server: awal = jam mulai sesi paling awal dibulatkan ke bawah, akhir = jam selesai sesi paling akhir dibulatkan ke atas; tanpa sesi `8–17`.
 4. Tampilan Hari menghitung ulang sumbu di klien dari kolom yang tampil saja (awal dan akhir dibulatkan ke jam sesi pertama dan terakhir kolom tampil), tanpa menambah jam; tampilan Minggu memakai sumbu server.
-5. Skala tetap 80 px per jam (`CALENDAR_HOUR_PX = 80`, token `--calendar-hour-height`, `resources/css/app.css:249`). Isi yang tidak muat tidak menaikkan skala; ditangani aturan muat ([ui.md](ui.md) §3 Aturan muat).
+5. Skala tetap 80 px per jam (`CALENDAR_HOUR_PX = 80`, token `--calendar-hour-height`, `resources/css/app.css:249`). Isi yang tidak muat tidak menaikkan skala; ditangani aturan muat ([ui-calendar-grid.md](ui-calendar-grid.md) §3.1 Aturan muat).
 6. Sesi non-batal yang beririsan dengan hari kolom ikut tampil; sesi lintas tengah malam tampil di kedua hari dengan penanda berlanjut.
 
 ### 4.4 Isi pita sesi

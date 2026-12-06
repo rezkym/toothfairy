@@ -39,7 +39,7 @@ Kalender tidak mendefinisikan ulang aksi ini; aturan, validasi, dan transaksinya
 | Unggah lampiran | `POST staff/visits/{visit}/files` (`staff.visits.files.store`) | `../06-clinical-records/backend.md` |
 | Tombol "N menunggu" | `GET staff/approvals` (`staff.approvals.index`) | `../04-booking/backend.md` |
 
-Rantai simpan wizard: PATCH catatan, lalu POST permintaan perubahan, lalu PUT visibilitas, berurutan; bila yang terakhir gagal, perubahan sebelumnya sudah tersimpan ([ui.md](ui.md) §3.11).
+Rantai simpan wizard: PATCH catatan, lalu POST permintaan perubahan, lalu PUT visibilitas, berurutan; bila yang terakhir gagal, perubahan sebelumnya sudah tersimpan ([ui-panels.md](ui-panels.md) §3.11).
 
 Kalender tidak memakai route `staff.doctors.late-tolerance.update`; pengaturan toleransi terlambat milik `../03-schedule-sessions/backend.md`.
 
@@ -192,7 +192,7 @@ Kode HTTP yang ditangani kalender di klien:
 
 | Kode | Arti bagi panel |
 |---|---|
-| 404 pada JSON detail/riwayat | pendaftaran di luar cakupan atau sudah tidak ada; semua panel ditutup dan pesan "Pendaftaran tidak ditemukan." / "Anda tidak lagi punya akses ke pendaftaran ini." tampil ([ui.md](ui.md) §3.10) |
+| 404 pada JSON detail/riwayat | pendaftaran di luar cakupan atau sudah tidak ada; semua panel ditutup dan pesan "Pendaftaran tidak ditemukan." / "Anda tidak lagi punya akses ke pendaftaran ini." tampil ([ui-panels.md](ui-panels.md) §3.10) |
 | 403 pada aksi | izin dicabut; pesan "Anda tidak punya izin menyimpan catatan ini." untuk wizard |
 | 422 pada walk-in atau pindah sesi | alasan kuota/penutupan; panel menampilkan masalah dan sesi alternatif (maksimal 5) |
 | jaringan gagal | "Gagal menyimpan. Periksa koneksi lalu coba lagi." |
