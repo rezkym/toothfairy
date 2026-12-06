@@ -26,7 +26,7 @@ Temuan dinomori T-C001 dan seterusnya sesuai §6 kontrak struktur. Setiap temuan
 | T-C013 | Istilah kode verifikasi di layar pasien belum baku | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Terjawab |
 | T-C014 | Pesan galat kalender lama masih tercantum bersama teks aktif | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
 | T-C015 | Nama aksesibel strip tanggal booking belum memiliki aturan sendiri | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Terjawab |
-| T-C016 | Teks tombol probing belum dicatat bersama kontrol odontogram | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
+| T-C016 | Teks tombol probing belum dicatat bersama kontrol odontogram | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Terjawab |
 | T-C017 | Label Unduh untuk berkas belum tercakup di daftar kata baku | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
 | T-C018 | Judul awal punya cadangan nama berbeda | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Terjawab |
 | T-C019 | Metadata glosarium masih mengarah ke PRD v1.5 | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
@@ -47,13 +47,13 @@ Temuan dinomori T-C001 dan seterusnya sesuai §6 kontrak struktur. Setiap temuan
 | T-C034 | Inventaris test WhatsApp masih memuat hitungan lama | [temuan-c-3-engineering.md](temuan-c-3-engineering.md) | Menunggu user |
 | T-C035 | Aturan data periodik belum membedakan jam lokal kalender | [temuan-c-3-engineering.md](temuan-c-3-engineering.md) | Menunggu user |
 | T-C036 | Hak kelola kondisi gigi menurut role atau izin | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Terjawab |
-| T-C037 | ODONTO-04 masih memerlukan keputusan tentang perbandingan antarkunjungan | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Menunggu user |
-| T-C038 | ODONTO-05 belum mendefinisikan kaitan isian gigi dengan tindakan | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Menunggu user |
-| T-C039 | Keunikan label kondisi bergantung pada collation kolom | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Menunggu user |
-| T-C040 | Aksi hapus foreign key dan entitas kondisi gigi belum dicatat lengkap | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Menunggu user |
-| T-C041 | Simpan jenis gigi yang sama tetap mencatat audit | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Menunggu user |
-| T-C042 | Bayangan dan jarak grafik odonto belum memakai utilitas desain yang tercatat | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Menunggu user |
-| T-C043 | Variabel CSS animasi garis dan skala cadangan belum dicatat | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Menunggu user |
+| T-C037 | ODONTO-04 masih memerlukan keputusan tentang perbandingan antarkunjungan | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Terjawab |
+| T-C038 | ODONTO-05 belum mendefinisikan kaitan isian gigi dengan tindakan | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Terjawab |
+| T-C039 | Keunikan label kondisi bergantung pada collation kolom | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Terjawab |
+| T-C040 | Aksi hapus foreign key dan entitas kondisi gigi belum dicatat lengkap | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Terjawab |
+| T-C041 | Simpan jenis gigi yang sama tetap mencatat audit | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Terjawab |
+| T-C042 | Bayangan dan jarak grafik odonto belum memakai utilitas desain yang tercatat | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Terjawab |
+| T-C043 | Variabel CSS animasi garis dan skala cadangan belum dicatat | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Terjawab |
 | T-C044 | Konstanta ukuran piksel di geometri kalender belum tercatat sebagai pengecualian aturan | [temuan-c-5-kalender.md](temuan-c-5-kalender.md) | Menunggu user |
 | T-C045 | Dua dokumen berbeda soal tombol Spasi pada kotak yang tidak bisa diseret | [temuan-c-5-kalender.md](temuan-c-5-kalender.md) | Menunggu user |
 | T-C046 | Pintu walk-in di kalender masih ditulis satu jalur "ruang kosong blok sesi" | [temuan-c-5-kalender.md](temuan-c-5-kalender.md) | Menunggu user |

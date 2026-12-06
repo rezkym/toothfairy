@@ -106,7 +106,7 @@
 - Rekomendasi: (a), agar label aksi khusus odontogram tetap dekat dengan aturan komponennya.
 - Dampak bila dibiarkan: aturan teks paginasi D-304 dapat diterapkan pada aksi antar gigi yang berbeda fungsi.
 - Asal & tujuan: P2-05 (sebagian) → `domains/07-odontogram/ui.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a) label tombol panel probing dan konteksnya dicatat di dokumen odontogram; D-448)
 
 ### T-C017 — Label Unduh untuk berkas belum tercakup di daftar kata baku
 - Dokumen lama & bagian: `project_doc/design/07-ux-writing-accessibility.md` §2 (baris 48).

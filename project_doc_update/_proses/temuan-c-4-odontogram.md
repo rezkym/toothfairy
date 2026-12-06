@@ -29,7 +29,7 @@
 - Rekomendasi: (a), karena memenuhi kriteria yang masih tertulis. Pakai (c) bila user ingin menjadwalkannya kemudian.
 - Dampak bila dibiarkan: tim dapat menutup ODONTO-04 sementara kemampuan membandingkan riwayat per gigi masih belum disepakati.
 - Asal & tujuan: P4a-02 → `domains/07-odontogram/spec.md` dan `domains/07-odontogram/backend.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a) fitur perbandingan riwayat satu gigi antarkunjungan akan dibuat; rancangan perilaku disetujui user dulu (hal terbuka di 09-open-items), lalu pekerjaan kode terpisah; D-445)
 
 ### T-C038 — ODONTO-05 belum mendefinisikan kaitan isian gigi dengan tindakan
 - Dokumen lama & bagian: `project_doc/01-prd.md` §6.6A (baris 508) dan `project_doc/05-backend-schema.md` §4.8.7 (baris 460–473).
@@ -40,7 +40,7 @@
 - Rekomendasi: (a) jika user mengonfirmasi maksud “tersimpan bersama kunjungan” sudah mencukupi, karena kriteria itu dapat ditelusuri ke model dan test saat ini.
 - Dampak bila dibiarkan: tim bisa mengira hubungan per tindakan sudah ada atau menambahkannya tanpa definisi kebutuhan klinik.
 - Asal & tujuan: P4a-03 → `domains/07-odontogram/spec.md`, `domains/07-odontogram/data.md` dan milik B: `domains/06-clinical-records/data.md` (referensi `treatment`).
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a) kaitan isian gigi dengan tindakan lewat kunjungan dianggap cukup, kriteria PRD dijernihkan; D-446)
 
 ### T-C039 — Keunikan label kondisi bergantung pada collation kolom
 - Dokumen lama & bagian: `project_doc/05-backend-schema.md` §4.8.6 (baris 447–455) dan `project_doc/03-system-design.md` §2.2 (baris 962).
@@ -51,7 +51,7 @@
 - Rekomendasi: (a), karena kontrak dapat dijelaskan sambil menjaga skema saat ini. Pertimbangkan (b) jika lingkungan harus mendukung collation yang berbeda.
 - Dampak bila dibiarkan: skema baru dengan collation peka huruf dapat menerima pasangan label yang ditolak pada skema bawaan.
 - Asal & tujuan: P4a-04 → `domains/07-odontogram/data.md` dan `domains/07-odontogram/backend.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a) collation yang dibutuhkan untuk keunikan nama kondisi gigi dicatat, dengan pemeriksaan database tiap lingkungan (07-environments); D-447)
 
 ### T-C040 — Aksi hapus foreign key dan entitas kondisi gigi belum dicatat lengkap
 - Dokumen lama & bagian: `project_doc/05-backend-schema.md` §4.8.7 (baris 460–475) dan `project_doc/04-erd.md` diagram klinis (baris 204–211, 234–241).
@@ -62,7 +62,7 @@
 - Rekomendasi: (a), karena tiap FK penting untuk menjaga baris klinis dan U-B2 sudah menetapkan lokasi definisi lengkap.
 - Dampak bila dibiarkan: migrasi berikutnya dapat menyalin FK dengan aksi hapus yang berbeda.
 - Asal & tujuan: P4a-08 → `domains/07-odontogram/data.md` dan milik B: `03-data-model.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a) kolom dan aksi hapus lengkap tabel odontogram ditulis di domains/07-odontogram/data.md, perilaku tetap; bersama T-B020; D-443)
 
 ### T-C041 — Simpan jenis gigi yang sama tetap mencatat audit
 - Dokumen lama & bagian: `project_doc/03-system-design.md` §2.2 (baris 288–297) dan `project_doc/05-backend-schema.md` §4.8.7a–§4.8.7b (baris 507–524).
@@ -73,7 +73,7 @@
 - Rekomendasi: (a) sampai user menetapkan bahwa audit hanya bermakna saat nilai jenis gigi berubah, karena aksi saat ini juga merekam aktor penyetel.
 - Dampak bila dibiarkan: pembaca audit dapat menafsirkan tiap peristiwa sebagai perubahan jenis gigi.
 - Asal & tujuan: P4a-07 → `domains/07-odontogram/backend.md` dan `domains/07-odontogram/data.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a) setiap simpan jenis gigi dicatat termasuk nilai yang sama dan memperbarui penyetel terakhir; D-442)
 
 ### T-C042 — Bayangan dan jarak grafik odonto belum memakai utilitas desain yang tercatat
 - Dokumen lama & bagian: `project_doc/06-code-style.md` §C6 (baris 458–462), `project_doc/design/02-design-tokens.md` §8 dan §13 (baris 242–259, 330–336).
@@ -84,7 +84,7 @@
 - Rekomendasi: (a), karena batas inset dan penamaan jarak dapat dirapikan tanpa ikut memilih ambang inspector.
 - Dampak bila dibiarkan: pola bayangan mentah dapat disalin dan rumus jarak dapat dibuat ulang di komponen lain.
 - Asal & tujuan: P1-04 + P4a-05 (sebagian) → `domains/07-odontogram/ui.md`, `design/02-design-tokens.md` dan `05-code-style.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a) bayangan dan jarak grafik gigi dirapikan memakai token resmi di pekerjaan kode terpisah, ambang lebar panel tetap keputusan tersendiri; D-449)
 
 ### T-C043 — Variabel CSS animasi garis dan skala cadangan belum dicatat
 - Dokumen lama & bagian: `project_doc/design/02-design-tokens.md` §13 (baris 318–336).
@@ -95,4 +95,4 @@
 - Rekomendasi: (a), karena pembaca perlu tahu konteks setiap nilai sebelum menyatukan animasi.
 - Dampak bila dibiarkan: perubahan durasi atau skala dapat melewatkan pemakaian yang ditetapkan pada selector lokal.
 - Asal & tujuan: P4a-09 → `design/02-design-tokens.md` dan `domains/07-odontogram/ui.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a) nilai cadangan, konteks jeda 420/480/600 ms dan rumus turunan dicatat di dokumen token; D-450)
