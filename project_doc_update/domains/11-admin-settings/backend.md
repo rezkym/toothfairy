@@ -76,6 +76,8 @@ Pesan galat Indonesia (`messages()`/`attributes()`), semuanya dari `lang/id/`:
 | `Staff/SavePracticeScheduleRequest` | `:35` | `default_capacity` |
 | `Staff/CompleteAssignmentOnboardingRequest` | `:37` | `practice_schedules.*.default_capacity` |
 
+Angka 65535 sama dengan batas kolom `unsignedSmallInteger` pada `appointment_sessions.capacity` (`database/migrations/2026_11_09_070002_create_appointment_sessions_table.php:18`) dan `practice_schedules.default_capacity` (`database/migrations/2026_11_09_070000_create_practice_schedules_table.php:19`); tidak ada keputusan bisnis yang menetapkannya (temuan T-C056).
+
 Teks galat batas atas: `lang/id/system-settings.php:13` ("Kuota default maksimal 65535."). Seeder bawaan bernilai 5 (`database/seeders/SystemSettingSeeder.php:15`). Aturan kuota per sesi dan jadwal dimiliki [03-schedule-sessions](../03-schedule-sessions/backend.md) §2; domain ini hanya menulis nilai bawaannya.
 
 Batas 65535 yang sama ada pada `session_duration_minutes` (`SavePracticeScheduleRequest.php:34`, `CompleteAssignmentOnboardingRequest.php:36`) dan `late_after_minutes` (`CompleteAssignmentOnboardingRequest.php:27`, `UpdateDoctorLateToleranceRequest.php:21`). Itu milik [03-schedule-sessions](../03-schedule-sessions/backend.md); bagian toleransi terlambat menunggu hasil sesi keterlambatan. Domain ini tidak mengubah angkanya.
@@ -128,6 +130,8 @@ Policy ditemukan lewat konvensi nama (tidak didaftarkan di `AppServiceProvider`;
 Gerbang pusat `Gate::before` menolak semua kemampuan Admin yang tidak punya cabang (`app/Providers/AppServiceProvider.php:74-79`); dimiliki [02-access-organization](../02-access-organization/backend.md). Tidak berpengaruh pada layar domain ini karena izinnya milik Superadmin.
 
 **Keadaan yang menyimpang dari aturan yang disetujui.** Aturan disetujui: pengaturan sistem, teks persetujuan, kondisi gigi, dan WhatsApp hanya untuk Superadmin lewat role; izin langsung per akun dihapus. Di kode, izin langsung per akun masih bekerja: pemegang izin eksplisit non-Admin boleh membuka dan menyimpan, dan tes mengunci perilaku itu (`SystemSettingManagementTest.php:105`, `ConsentTextManagementTest.php:287`, `WhatsappConnectionTest.php:223`). Belum diterapkan di kode; pekerjaan terpisah (termasuk penyesuaian tes), lihat [09-open-items.md](../../09-open-items.md). Pemilik model hak akses: [02-access-organization](../02-access-organization/spec.md).
+
+Gerbang role tambahan di atas izin (pertahanan berlapis) dinilai saat tiket penyelarasan hak akses; setelah izin langsung dihapus, izin `settings.manage`, `consent-texts.manage`, dan `whatsapp.manage` hanya dipegang role `superadmin` (`RoleAndPermissionSeeder.php:36,37,39`).
 
 Arah hak Admin cabang "boleh apa pun di cabangnya" belum diputuskan rinci dan **tidak ditulis sebagai aturan** di domain ini; lihat [09-open-items.md](../../09-open-items.md). Kuota per cabang dan WhatsApp per nomor adalah pengecualian yang sudah disetujui dan ditulis di bagian B.
 

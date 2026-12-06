@@ -36,7 +36,7 @@ Domain ini tidak memiliki halaman pendaftaran atau Lupa sandi. Halaman Lupa sand
 | Kontak bantuan (di Pengaturan sistem) | Superadmin | "Nomor bantuan klinik" dan "Jam layanan" (opsional). | `[VERIFIKASI saat tiket]` |
 | Masa simpan catatan aktivitas (di Pengaturan sistem) | Superadmin | Satu baris per kelompok catatan aktivitas dengan pilihan masa simpan; empat kelompok terkunci; baris "Pengiriman WhatsApp". | `[VERIFIKASI saat tiket]` |
 
-Layar WhatsApp baru (tabel per nomor dan "Antrean pesan WhatsApp") dimiliki [12-whatsapp-service/ui.md](../12-whatsapp-service/ui.md) §1.B dan §2.B; halaman `admin/whatsapp` di bagian A berubah bentuk bila layar itu berjalan (kode terpisah). Hak per aksi: [spec.md](spec.md) §4.B.4.
+Layar WhatsApp baru (tabel per nomor dan "Antrean pesan WhatsApp") dimiliki [12-whatsapp-service/ui.md](../12-whatsapp-service/ui.md) §1.B dan §2.B; halaman `admin/whatsapp` di bagian A berubah bentuk bila layar itu berjalan (kode terpisah). Hak per aksi: [spec.md](spec.md) §4.B.4. Lonceng peringatan sambungan bermasalah dan pulih (nomor utama ke Superadmin; nomor cabang ke Admin cabang itu dan Superadmin) dimiliki [09-notifications/ui.md](../09-notifications/ui.md) dan [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md); domain ini hanya menautkan.
 
 Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md).
 
