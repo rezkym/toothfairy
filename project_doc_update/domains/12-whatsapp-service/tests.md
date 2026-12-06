@@ -1,0 +1,133 @@
+# Domain 12 — Service WhatsApp: tests
+
+| Kunci | Isi |
+|---|---|
+| Tujuan | Menjawab: test apa yang membuktikan service WhatsApp, klien Laravel, job kirim OTP, dan catatan pengiriman; apa yang wajib ada; dan apa yang belum ada. |
+| Sumber kebenaran | `whatsapp-service/test/`, `tests/Feature/Integrations/`, `tests/Feature/Otp/SendPasswordResetOtpJobTest.php`, `tests/Feature/Admin/Whatsapp*Test.php`, `tests/Feature/Console/WhatsappSetupCommandTest.php`, `tests/Feature/Database/WhatsappDeliveryAttemptsSchemaTest.php`, `tests/Browser/Whatsapp*FlowTest.php`, `resources/js/**/whatsapp*.test.tsx` |
+| Diselaraskan pada | `52c8d6b` |
+| Baca bersama | [spec.md](spec.md), [backend.md](backend.md), [data.md](data.md), [ui.md](ui.md), [06-testing.md](../../06-testing.md), [01-auth-account/tests.md](../01-auth-account/tests.md), [11-admin-settings/tests.md](../11-admin-settings/tests.md) |
+
+Berkas ini memisahkan **A. Keadaan sekarang (kode)** dan **B. Rancangan disetujui user (belum di kode)**. Cakupan ditulis tanpa jumlah kasus tetap: jumlah cepat usang. Lokasi dan cakupan di bawah ini bersumber dari isi berkas test pada `52c8d6b`. Strategi, level, dan cara menjalankan test: [06-testing.md](../../06-testing.md).
+
+## 1. TC PRD → berkas test
+
+### A. Keadaan sekarang
+
+| TC | Skenario PRD | Level | Berkas test |
+|---|---|---|---|
+| TC-32 | Baileys disconnected atau WhatsApp logout: retry terbatas; status ditampilkan; fallback bantuan asisten | Feature, Node, Browser | `tests/Feature/Otp/SendPasswordResetOtpJobTest.php` (retry dan kegagalan permanen dengan `Http::fake`); `tests/Feature/Admin/WhatsappConnectionTest.php` (status, QR, pairing ulang; pemilik [11-admin-settings/tests.md](../11-admin-settings/tests.md) §2); `whatsapp-service/test/server.test.ts` dan `whatsapp-service/test/whatsapp-connection.test.ts` (status koneksi, reset pairing); `tests/Browser/WhatsappConnectionFlowTest.php` (alur layar) |
+| TC-33 | OTP expired, percobaan ke-6, resend terlalu cepat | Feature | `tests/Feature/Otp/PasswordResetOtpTest.php` (milik [01-auth-account/tests.md](../01-auth-account/tests.md)). Sisi pengiriman di domain ini: `SendPasswordResetOtpJobTest.php` tidak mengirim tantangan yang bukan `pending` atau sudah kedaluwarsa tepat pada `expires_at`, dan masih mengirim satu detik sebelumnya |
+
+**ID kebutuhan → berkas test** (kolom "diuji di" di [spec.md](spec.md) §3)
+
+| ID | Dibuktikan oleh |
+|---|---|
+| OPS-01 | `whatsapp-service/test/server.test.ts`, `whatsapp-service/test/signature.test.ts`, `tests/Feature/Integrations/WhatsappServiceClientTest.php`, `tests/Feature/Console/WhatsappSetupCommandTest.php` |
+| OPS-02 | `server.test.ts` (health memuat `account`), `whatsapp-connection.test.ts` (identitas akun), `tests/Feature/Integrations/WhatsappServiceClientAccountTest.php`, `tests/Feature/Admin/WhatsappHealthSummaryTest.php` |
+| OPS-03 | `SendPasswordResetOtpJobTest.php`, `tests/Feature/Database/WhatsappDeliveryAttemptsSchemaTest.php`, `tests/Feature/Admin/WhatsappDeliveryListTest.php`, `server.test.ts` (kirim dan idempotensi) |
+| OPS-04 | `whatsapp-connection.test.ts` (reconnect, `loggedOut`, reset pairing), `server.test.ts` (reset, pairing-qr), `WhatsappConnectionTest.php`, `tests/Browser/WhatsappConnectionFlowTest.php` |
+| OPS-08 | `SendPasswordResetOtpJobTest.php` (kegagalan tercatat), `WhatsappConnectionTest.php` (galat layanan ditampilkan jujur), `tests/Feature/Otp/PasswordResetOtpTest.php` (cek awal; milik 01) |
+| AUTH-10, AUTH-11 (pengiriman) | `SendPasswordResetOtpJobTest.php`: pesan memuat kode, masa berlaku dari config, retry dengan backoff sekarang; `PasswordResetOtpTest.php` (milik 01) |
+
+**Pemetaan lain**
+- Pemeriksaan kartu status, ringkasan Sehat atau Bermasalah, dan `account`: `WhatsappHealthSummaryTest.php`, `WhatsappServiceClientAccountTest.php`, `whatsapp-service/test/server.test.ts`, `resources/js/components/admin/whatsapp-status-card.test.tsx`.
+- Daftar pengiriman berpaginasi dan cari: `WhatsappDeliveryListTest.php`.
+- Enum: `tests/Unit/Enums/WhatsappConnectionStateTest.php`, `tests/Unit/Enums/WhatsappDeliveryStateTest.php` (nilai dan label).
+
+### B. Rancangan disetujui
+
+Pemetaan TC dan ID kebutuhan untuk rancangan ditulis saat tiket. Test yang diharapkan: §3 bagian B. TC-32 dan TC-33 akan memerlukan penyesuaian harapan karena coba ulang pindah ke service dan jeda kirim ulang menjadi bertahap ([spec.md](spec.md) §4.11).
+
+## 2. Test wajib keamanan/tampilan
+
+### A. Keadaan sekarang — keamanan
+
+| Aturan | Test |
+|---|---|
+| HMAC berlaku di semua rute service termasuk `GET`; tanpa tanda tangan, tanda tangan salah, secret lain, body diubah, dan timestamp basi ditolak 401 | `whatsapp-service/test/server.test.ts` (kelompok signature di semua endpoint); `signature.test.ts` (karakter diubah, body lain, secret lain, timestamp diubah, secret kosong) |
+| Batas waktu 300 dtk: tepat 300 diterima, 301 ditolak, ke dua arah | `signature.test.ts` |
+| Urutan pemeriksaan: path tak dikenal 404 sebelum signature; method salah 405 dengan `Allow` | `server.test.ts` (kelompok routing) |
+| Klien Laravel menandatangani byte body yang persis terkirim; `GET` dan reset atas `timestamp + "."`; signature dihitung ulang di test | `tests/Feature/Integrations/WhatsappServiceClientTest.php` |
+| Log service tidak memuat isi pesan, nomor lengkap, QR, secret, nomor atau nama akun | `server.test.ts` (kelompok log; log reset; log health), `whatsapp-connection.test.ts` (log koneksi dan identitas akun) |
+| Penyamaran nomor | `whatsapp-service/test/mask-phone.test.ts`; di sisi Laravel `WhatsappDeliveryListTest.php` (q tidak mencari nomor tujuan; baris hasil cari tetap tersamar) dan `WhatsappConnectionTest.php` (nomor tersamar di tabel) |
+| Pesan exception klien, log, dan baris percobaan tidak memuat secret, OTP, atau nomor lengkap | `WhatsappServiceClientTest.php`; `SendPasswordResetOtpJobTest.php` (baris percobaan, `error_code`, log tanpa kode OTP) |
+| Payload job OTP terenkripsi; kode asli tidak terbaca di tabel `jobs` | `SendPasswordResetOtpJobTest.php` |
+| Props halaman status tanpa OTP, hash, nomor penuh, `request_id`, id tantangan; props ringkasan berupa whitelist | `WhatsappConnectionTest.php`, `WhatsappHealthSummaryTest.php` |
+| Halaman status dan reset hanya-baca atau diaudit sesuai aturan; audit reset tanpa QR, nomor, URL, secret | `WhatsappConnectionTest.php` |
+| Role lain ditolak 403 dan service tidak dihubungi; Superadmin tanpa izin tidak mendapat bypass; tamu, sandi sementara, dan tanpa persetujuan digerbang | `WhatsappConnectionTest.php` (pemilik [11-admin-settings/tests.md](../11-admin-settings/tests.md) §2). Satu test di berkas itu memeriksa izin langsung `whatsapp.manage` pada non-Admin; model hak akses dimiliki [02-access-organization](../02-access-organization/spec.md) dan harapan test itu mengikuti model tersebut |
+| Perintah kunci bersama tidak mencetak kunci; galat tidak membocorkan secret; rollback bila penulisan kedua gagal | `tests/Feature/Console/WhatsappSetupCommandTest.php` |
+| Service menolak start bila secret kosong; port dan `HOST` divalidasi | `server.test.ts` (kelompok konfigurasi saat start dan `HOST`) |
+| Klien menolak secret atau URL kosong sebelum request keluar (`not_configured`) | `WhatsappServiceClientTest.php`, `WhatsappConnectionTest.php` |
+| Folder sesi izin 700; sesi `loggedOut` dipindah dan tidak dihapus | `whatsapp-connection.test.ts` |
+
+**Perilaku terbukti: pengatur waktu reconnect dan pairing ulang** (`generation`). Timer yang sudah terjadwal tidak membuka socket setelah `stop()`, setelah reset pairing, atau setelah reset yang gagal memindah sesi: `whatsapp-service/test/whatsapp-connection.test.ts:364` (stop membatalkan timer), `:584` (timer lama diabaikan setelah reset), `:609` (reset gagal menjadwalkan timer baru, timer lama diabaikan). Dua permintaan reset serentak berbagi satu reset; `stop()` tidak pernah logout; event dari socket lama diabaikan.
+
+### A. Keadaan sekarang — tampilan
+
+| Cakupan | Test |
+|---|---|
+| Kartu status: Terhubung, Terputus, Perlu pairing (dengan dan tanpa QR), layanan tak terjangkau, QR gagal diambil; tombol Muat ulang dan Pairing ulang; ringkasan Sehat atau Bermasalah dan akun pengirim | `resources/js/components/admin/whatsapp-status-card.test.tsx` |
+| Tabel pengiriman: kolom, nomor tersamar, tone badge per status, keadaan kosong, pencarian dan rentang | `resources/js/components/admin/whatsapp-delivery-table.test.tsx` |
+| Halaman `admin/whatsapp`: judul, tanpa tombol utama, meneruskan ringkasan dan akun | `resources/js/pages/admin/whatsapp.test.tsx` |
+| Alur ujung-ke-ujung: QR dengan teks alternatif dan langkah, Muat ulang, dialog pairing ulang (keyboard, Escape, fokus kembali, konfirmasi), pairing gagal; 390/768/1440 tanpa scroll horizontal | `tests/Browser/WhatsappConnectionFlowTest.php` |
+| Ringkasan dan akun tanpa scroll horizontal di 390/768/1440; kontras teks status Sehat dan Bermasalah minimal 4,5:1; status dibaca sebagai teks | `tests/Browser/WhatsappHealthSummaryFlowTest.php` |
+| Label status pengiriman tidak memuat "Terkirim" atau "Sampai" | `WhatsappConnectionTest.php`, `tests/Unit/Enums/WhatsappDeliveryStateTest.php` |
+| Keadaan kosong tabel mengikuti pembantu bersama: tabel tetap, judul semua kolom, satu baris isi dengan `colSpan` sebanyak kolom | `resources/js/components/ui/empty-table-expectation.ts` dipakai `whatsapp-delivery-table.test.tsx`; aturan umum di [06-testing.md](../../06-testing.md) §Konvensi |
+| Daftar pengiriman: paginasi, urutan deterministik (waktu sama diurut `id` turun), pencarian `q` (kode galat, label status), batas `q`, tanpa N+1 | `tests/Feature/Admin/WhatsappDeliveryListTest.php` |
+
+### B. Rancangan disetujui
+
+Test wajib untuk layar dan hak baru (tabel nomor, Antrean pesan, hak Admin cabang) tercantum di §3 bagian B. Ketiga lebar 390/768/1440 dan kontras wajib diperiksa untuk dua layar baru ([ui.md](ui.md) §6).
+
+## 3. Pola khusus domain
+
+### A. Keadaan sekarang
+
+**Tidak ada WhatsApp sungguhan di test**
+- Laravel: `Http::fake()` dan `Http::preventStrayRequests()` di test klien, job, dan Browser; test tidak pernah menghubungi service nyata.
+- Service Node: koneksi Baileys diganti socket palsu lewat `openSocket` yang disuntikkan (`createFakeSocket` di `whatsapp-connection.test.ts`); server HTTP nyata dijalankan di `127.0.0.1` port 0 dengan koneksi palsu dan jam palsu (`server.test.ts`).
+- Tidak diuji: pairing dan kirim pesan dengan ponsel nyata, dan queue worker sungguhan. Itu UAT manual; sisanya di [08-roadmap-status.md](../../08-roadmap-status.md) §Yang ditunda; hasil uji koneksi nyata `[VERIFIKASI]` di [07-environments.md](../../07-environments.md) §Lokal.
+
+**Pola test service Node**
+- `node:test` dijalankan dengan `node --test "test/**/*.test.ts"` (script `test` di `whatsapp-service/package.json`); `describe` dan `test` diawali `void` ([05-code-style.md](../../05-code-style.md) §Node).
+- Batas waktu diuji pada nilai tepat dan di luar batas: 300 dan 301 dtk (signature), 599.999 dan 600.000 ms (kedaluwarsa idempotensi). Uji mutasi cepat (membalik `>` dan `>=`) dipakai saat menulis test batas untuk membuktikan test menangkapnya.
+- Idempotensi (di memori): sukses tidak dikirim dua kali, huruf besar dan kecil sama, `phone` atau `message` berbeda mengembalikan hasil pertama, kegagalan dan koneksi terputus tidak disimpan, dua request bersamaan mengirim sekali.
+
+**Pola test klien Laravel dan job**
+- Pemetaan jawaban service ke `state`, `errorCode`, `retryable` memakai dataset; jawaban tak dikenal dan masalah integrasi melempar `WhatsappServiceUnavailable` berkode.
+- Test kontrak klien tidak memeriksa nilai timeout Guzzle; yang diperiksa hanya nilai config (sambungan 2, kirim 25, status 5, reset 10 detik).
+- `release()` job diuji lewat `withFakeQueueInteractions`.
+- Test job kirim OTP lupa sandi ada di domain ini. Satu test regresi memastikan nama klinik di pesan OTP mengikuti `config('app.name')`, bukan teks tertulis mati (`SendPasswordResetOtpJobTest.php:97-103`). Domain 01 menautkan ke sini.
+- Test klien dan lapisan Integrations: kontrak klien, hasil, dan exception diuji sebagai satu kelompok di `tests/Feature/Integrations/`.
+
+**Pola test perintah `app:whatsapp-setup`**
+- Fixture dibuat di folder acak `storage/framework/testing/whatsapp-setup-<acak>` (berisi `.env` root, `whatsapp-service/.env`, dan `.env.example` service) sehingga berkas `.env` asli tidak tersentuh; folder dibersihkan setelah test.
+- Kasus yang dicakup: kunci sama di dua file, komentar dan urutan dan akhiran baris (LF atau CRLF) utuh, izin file, pembuatan dari contoh, penolakan kunci lama tanpa `--force`, `--force`, konfirmasi production, baris kunci hilang, file tidak ada, petunjuk `config:clear`, rollback.
+
+**Skema**
+- `WhatsappDeliveryAttemptsSchemaTest.php` mengunci kolom, indeks unik `(request_id, attempt_number)`, dan FK `restrict` ([data.md](data.md) §1).
+
+**Belum ada: tes balapan verifikasi OTP**
+- Dua verifikasi serentak belum punya test; `tests/Concurrency/` hanya memuat Booking, AssistantInvite, MedicalRecordNumber, PatientDentition, SelectedAppointments. Kuncinya ada di `app/Actions/Otp/VerifyPasswordResetOtp.php:26,31-38`. Satu tes baru adalah pekerjaan terpisah dan dimiliki [01-auth-account/tests.md](../01-auth-account/tests.md) (urutan: [spec.md](spec.md) §8 butir 1).
+
+### B. Rancangan disetujui: test yang diharapkan tiket (belum ada)
+
+Urutan mengikuti [spec.md](spec.md) §8. Harapan diambil dari rancangan yang disetujui, bukan dari kode. Test tidak ditulis seolah sudah ada.
+
+| Butir | Test yang diharapkan |
+|---|---|
+| 1. Tes balapan OTP | `tests/Concurrency`: dua verifikasi serentak kode benar menghasilkan satu token; dua salah serentak menaikkan `attempt_count` dua atau mengunci tepat di batas (pemilik 01) |
+| 2. Database dan antrean service | `request_id` sama setelah restart tidak mengirim dua kali; jeda per nomor; OTP didahulukan; coba ulang OTP langsung, +5, +15 dtk; pemberitahuan langsung, +1, +5 menit; isi pesan dikosongkan setelah final |
+| 3. Multi-sesi | adaptasi test koneksi untuk sesi per kunci; dua sesi tidak saling mengganggu; aturan `generation` per sesi |
+| 4. Kontrak endpoint dan callback | HMAC di semua rute baru; 401 seragam; callback ditandatangani; Laravel menerima event ganda tanpa menggandakan catatan |
+| 5. Catatan pengiriman diperluas | event ganda aman; tanpa hapus permanen data medis |
+| 6. Alur OTP baru | limiter bertahap 30, 60, 120 dtk dan 5 per jam; halaman verifikasi menunggu hasil; anti-enumerasi (dataset nomor terdaftar dan tidak, sambungan sehat dan putus, teks dan status sama); teks gagal dan kontak bantuan; Vitest dan Browser untuk halaman |
+| 7. Kontak bantuan dan nomor kontak cabang | tampil dan kosong; hak isi (pemilik 11 dan 02) |
+| 8. Pengirim per cabang dan penerima | cabang pendaftaran menentukan pengirim; cabang belum diatur memakai nomor utama; aturan penerima dan nomor sama sekali kirim (pemilik 01 dan 09) |
+| 10. Tabel WhatsApp dan hak Admin cabang | policy per cabang; 403 dan 404; audit; Admin cabang lain ditolak; Admin cabang tidak menyentuh nomor utama |
+| 11. Antrean pesan | hitung mundur; "Kirim sekarang" tetap lewat jeda minimal; "Kirim ulang"; Admin cabang tanpa OTP; audit |
+| 12. Peringatan sambungan | ambang 3 menit; satu lonceng per kejadian dan satu saat pulih; penerima (nomor utama ke Superadmin; nomor cabang ke Admin cabang itu dan Superadmin) |
+| 13. Masa simpan | baris "Pengiriman WhatsApp", bawaan satu tahun, pembersihan jadwal 03:00 (pemilik 11 dan 10) |
+| 14. Setup | `app:whatsapp-setup` dan contoh `.env` untuk variabel database service |
+
+Butir 9 (teks pesan) diuji di [09-notifications/tests.md](../09-notifications/tests.md). Tes tampilan dua layar baru ditulis saat tiket butir 10 dan 11. Test yang memakai MySQL service memerlukan database testing tersendiri ([07-environments.md](../../07-environments.md)); test tidak pernah menyambung ke WhatsApp sungguhan.

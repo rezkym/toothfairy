@@ -81,7 +81,7 @@ Kolom "diuji di" menaut ke [tests.md](tests.md).
 | OPS-04 | Koneksi disconnected atau logout diketahui; ada proses re-pairing. | Halaman status + QR + pairing ulang (Superadmin) di [11-admin-settings](../11-admin-settings/ui.md); tanpa peringatan proaktif (`routes/console.php:14-18` tanpa jadwal WhatsApp). | Lonceng bila sambungan bermasalah lebih dari 3 menit dan saat pulih; Admin cabang mengelola sesi cabangnya. | tests.md §1, §2 |
 | OPS-05 | Audit mencatat aktivitas sensitif. | Pairing ulang diaudit kelompok `whatsapp` (`app/Actions/Admin/ResetWhatsappPairing.php:39-43`). | Semua aksi tulis WhatsApp diaudit. | Dimiliki [10-reports-audit](../10-reports-audit/spec.md) |
 | OPS-08 | Saat service gagal, pasien mendapat informasi dan diarahkan ke pemulihan berbantuan. | Hanya cek awal sebelum kirim (§4.4); kegagalan setelah itu tidak diberitahukan ke pasien. | Hasil kirim nyata ditampilkan dengan anti-enumerasi (§4.11). | tests.md §1 (TC-32) |
-| AUTH-10, AUTH-11 (bagian pengiriman) | Kode OTP dikirim lewat WhatsApp; jeda kirim ulang dan coba ulang kirim terbatas. | Jeda kirim ulang 60 dtk (`config/clinic.php:34`); 3 percobaan, jeda 10 dan 30 dtk (`SendPasswordResetOtp.php:31-34`). | Jeda kirim ulang 30, 60, 120 dtk; coba ulang langsung, +5, +15 dtk di service. Aturan Lupa sandi dimiliki [01-auth-account](../01-auth-account/spec.md). | tests.md §1 (TC-32, TC-33) |
+| AUTH-10, AUTH-11 (bagian pengiriman) | Kode OTP dikirim lewat WhatsApp; jeda kirim ulang dan coba ulang kirim terbatas. | Jeda kirim ulang 60 dtk (`config/clinic.php:32`); 3 percobaan, jeda 10 dan 30 dtk (`SendPasswordResetOtp.php:31-34`). | Jeda kirim ulang 30, 60, 120 dtk; coba ulang langsung, +5, +15 dtk di service. Aturan Lupa sandi dimiliki [01-auth-account](../01-auth-account/spec.md). | tests.md §1 (TC-32, TC-33) |
 | (baru, tanpa ID lama) | Pemberitahuan perubahan pendaftaran lewat WhatsApp: sisi service (jenis kiriman, antrean, coba ulang, callback). | Tidak ada endpoint pemberitahuan; kanal pemberitahuan hanya `database`. | §4.12. Isi, penerima, dan teks milik [09-notifications](../09-notifications/spec.md). | tests.md §3 (rancangan) |
 | (baru, tanpa ID lama) | Halaman "Antrean pesan WhatsApp" dan peringatan sambungan. | Tidak ada. | [ui.md](ui.md) §1, §2; §4.15. | tests.md §3 (rancangan) |
 
@@ -97,7 +97,7 @@ Catatan ID: OPS-06 tidak dipakai (nomor dibiarkan kosong agar jejak ID tetap). O
 - `signature = hex HMAC-SHA256(WHATSAPP_SERVICE_SECRET, timestamp + "." + rawBody)` atas byte mentah body; ditolak bila selisih waktu lebih dari 300 detik, format salah, atau tidak sama (`signature.ts:4,22-53`); pembanding `timingSafeEqual`. Semua sebab penolakan memberi satu kode `invalid_signature`.
 - Alamat bind bawaan `127.0.0.1`, port bawaan `3001`; `HOST` dan `PORT` dari env divalidasi saat start (`server.ts:14-15,71-105`). Staging memakai `HOST` 0.0.0.0 di jaringan container, port tidak dipublikasikan, HMAC tetap (`docker-compose.staging.yml:96-120`).
 - Body maksimum 16 KiB (413), `requestTimeout` dan `headersTimeout` 10 dtk (`server.ts:18,21,507-514`). Semua jawaban `Cache-Control: no-store`.
-- Log: satu baris JSON per kejadian; tidak pernah memuat isi pesan, QR, secret, atau nomor lengkap. Nomor ditulis tersamar `6281****1111` (`mask-phone.ts:10-16`).
+- Log: satu baris JSON per kejadian lewat fungsi `log` yang disuntik; level `info` ke stdout, `warn` dan `error` ke stderr (`server.ts:517-530`). Tidak pernah memuat isi pesan, QR, secret, atau nomor lengkap. Nomor ditulis tersamar `6281****1111` (`mask-phone.ts:10-16`).
 - Secret kosong menolak start (`server.ts:74-76`). Sesi dibuat dengan `umask 077` dan folder sesi izin 700 (`server.ts:543`, `whatsapp-connection.ts:176-180`).
 - Pin versi: `@whiskeysockets/baileys` 7.0.1 tepat, `qrcode` 1.5.4 (`whatsapp-service/package.json`). Upgrade Baileys hanya lewat keputusan baru dan uji kirim OTP ulang.
 
@@ -111,7 +111,7 @@ Catatan ID: OPS-06 tidak dipakai (nomor dibiarkan kosong agar jejak ID tetap). O
 - `accepted_by_client` berarti diterima klien Baileys, **bukan** bukti pesan sampai atau dibaca. Label UI tidak boleh memakai "Terkirim" atau "Sampai" (§6).
 
 **4.4 Sisi Laravel: permintaan OTP dan job**
-- Cek awal sinkron: `health()` dipanggil sebelum tantangan dibuat; hanya `connected` yang lolos, status lain atau service tidak terjangkau berarti gagal cek awal (`app/Actions/Otp/RequestPasswordResetOtp.php:31-33,48-56`). Gagal cek awal menampilkan "Pengiriman kode sedang bermasalah. Hubungi asisten klinik." (`resources/js/pages/auth/forgot-password.tsx:67-73`).
+- Cek awal sinkron: `health()` dipanggil sebelum tantangan dibuat; hanya `connected` yang lolos, status lain atau service tidak terjangkau berarti gagal cek awal (`app/Actions/Otp/RequestPasswordResetOtp.php:30-32,48-56`). Gagal cek awal menampilkan "Pengiriman kode sedang bermasalah. Hubungi asisten klinik." (`resources/js/pages/auth/forgot-password.tsx:67-73`).
 - Tantangan dan job dibuat hanya untuk nomor terdaftar dan aktif; hash dibuat juga untuk nomor tak terdaftar agar waktu respons sama (`RequestPasswordResetOtp.php:36-43,63-73`). Alur lengkap milik [01-auth-account](../01-auth-account/spec.md).
 - Job: queue `otp`, 3 percobaan, jeda 10 dan 30 dtk; berhenti bila tantangan bukan `pending` atau sudah kedaluwarsa; satu baris percobaan ditulis setelah tiap panggilan; `request_id` sama untuk semua percobaan satu tantangan (`SendPasswordResetOtp.php:26,31-34,60-62,92-98`). Kode OTP hanya ada di payload job yang terenkripsi (`ShouldBeEncrypted`); tidak di log, audit, `error_code`, atau respons.
 - Kegagalan sementara yang boleh dicoba ulang: kode `disconnected`, `send_failed`, `send_timeout` dari service, dan `connection_failed` dari klien (`WhatsappServiceClient.php:32`, `SendPasswordResetOtp.php:37`). `needs_pairing` dan kode lain tidak dicoba ulang.
@@ -131,10 +131,12 @@ Catatan ID: OPS-06 tidak dipakai (nomor dibiarkan kosong agar jejak ID tetap). O
 
 | Parameter | Nilai | Sumber |
 |---|---|---|
-| Berlaku | 5 menit | `config/clinic.php:30` |
-| Salah maksimum | 5 | `config/clinic.php:32` |
-| Jeda kirim ulang | 60 dtk per nomor | `config/clinic.php:34`, limiter `app/Providers/FortifyServiceProvider.php:135-149` |
-| Permintaan | 5 per jam per nomor dan per IP | `config/clinic.php:37` |
+| Berlaku | 5 menit | `config/clinic.php:28` |
+| Salah maksimum | 5 | `config/clinic.php:30` |
+| Jeda kirim ulang | 60 dtk per nomor | `config/clinic.php:32`, limiter `app/Providers/FortifyServiceProvider.php:135-149` |
+| Permintaan | 5 per jam per nomor dan per IP | `config/clinic.php:35` |
+| Panjang kode | 6 digit | `app/Actions/Otp/RequestPasswordResetOtp.php:23` |
+| Token reset | berlaku 15 menit; 64 karakter heksadesimal; disimpan sebagai SHA-256 | `config/clinic.php:37`, `app/Actions/Otp/VerifyPasswordResetOtp.php:19,63-67` |
 
 **4.7 Kunci bersama `app:whatsapp-setup`**
 - Dijalankan sekali per lingkungan; mengisi `WHATSAPP_SERVICE_SECRET` di `.env` root dan `whatsapp-service/.env` dengan `bin2hex(random_bytes(32))` (64 hex) tanpa menampilkan, mencatat, atau mengaudit nilainya. Rincian: [backend.md](backend.md) §6.
@@ -146,6 +148,7 @@ Catatan ID: OPS-06 tidak dipakai (nomor dibiarkan kosong agar jejak ID tetap). O
 
 **4.9 Pemberitahuan di dokumen produk**
 - Kanal pemberitahuan website saat ini hanya `database`; WhatsApp belum dipakai di luar OTP. Cakupan pemberitahuan WhatsApp: [09-notifications/spec.md](../09-notifications/spec.md) §4 dan §4.12 di bawah. Pengingat sebelum hari-H tetap di luar cakupan.
+- BR-16 (aturan bisnis) pada pilot: pengiriman WhatsApp mencakup OTP dan pemberitahuan perubahan pendaftaran. OTP dikirim dari nomor utama; pemberitahuan dari nomor cabang (§4.10). Aturan penerima, alasan petugas, dan teks dimiliki [01-auth-account](../01-auth-account/spec.md) dan [09-notifications](../09-notifications/spec.md); sisi service di §4.12. Notifikasi website tetap ada sebagai cadangan. Pemberitahuan WhatsApp belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md).
 
 ### B. Rancangan disetujui user (belum di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md))
 
@@ -264,6 +267,7 @@ Definisi lain: `request_id` = UUID satu permintaan kirim (sama untuk semua perco
 
 - DL-22 — TypeScript dijalankan langsung di Node 24 dengan `node:http`: tanpa build dan dependensi tambahan.
 - DL-23 — HMAC-SHA256 atas `timestamp.body`, toleransi 300 dtk, endpoint `pairing-qr`: PRD hanya menyebut HMAC secara umum.
+- PRD §8.4 — API internal memakai HMAC, jaringan internal, dan log tersamar: Baileys bukan API resmi sehingga service tidak boleh terbuka dan tidak boleh membocorkan isi pesan atau nomor.
 - DL-28 — OTP: RateLimiter Laravel dan job `ShouldBeEncrypted`: fitur bawaan, kode tidak tersimpan polos di tabel `jobs`.
 - DL-34 — OTP 6 digit: PRD tidak menyebut panjang kode.
 - DL-58, D-207 — `app:whatsapp-setup` membuat kunci bersama di dua file tanpa menampilkannya, izin file service 0600: pengisian manual rawan tidak sama.

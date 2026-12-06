@@ -34,6 +34,8 @@ Semua rute service berlaku HMAC (§4), termasuk `GET`. Jumlah rute akan bertamba
 
 Nama final semua rute rancangan, dan nasib rute yang ada terhadap rute rancangan (mis. `send-otp` dan `health`), `[VERIFIKASI saat tiket]`.
 
+**Dokumentasi integrasi.** Tabel di §1 dan kode galat di §7 adalah spesifikasi API internal dengan keadaan galat yang dibutuhkan artefak pengembangan produk. README setup lokal, panduan pengguna, dan prosedur pairing ulang WhatsApp: lokasi berkasnya diputuskan saat pekerjaan dimulai ([08-roadmap-status.md](../../08-roadmap-status.md) §Yang ditunda; variabel dan panduan lokal: [07-environments.md](../../07-environments.md) §Lokal, §.env).
+
 ### A. Keadaan sekarang — kontrak service
 
 Sumber: `whatsapp-service/src/server.ts:27-34` (`ROUTES`), `:423-459`.
@@ -99,9 +101,11 @@ Tidak ada rute Laravel yang menerima callback dari service pada keadaan sekarang
 |---|---|---|
 | body | JSON objek (bukan larik) | 400 `invalid_json` |
 | `request_id` | string UUID (hex 8-4-4-4-12, versi apa pun) | 422 `invalid_request_id` (tanpa memantulkan nilai) |
-| `phone` | `^62\d{8,13}$` (sama dengan `PhoneNumber::NORMALIZED_PATTERN`, `app/Support/PhoneNumber.php:9`) | 422 `invalid_phone` |
+| `phone` | `^62\d{8,13}$` (pola yang sama dengan `PhoneNumber::NORMALIZED_PATTERN`, `app/Support/PhoneNumber.php:9`, di sana ditambah flag `D`) | 422 `invalid_phone` |
 | `message` | string, tidak kosong setelah trim | 422 `invalid_message` |
 | ukuran | maksimum 16 KiB | 413 `payload_too_large` |
+
+Batas waktu request masuk: `requestTimeout` dan `headersTimeout` masing-masing 10 dtk (`server.ts:21,507-514`).
 
 Validasi form Lupa sandi (nomor HP) dimiliki [01-auth-account](../01-auth-account/backend.md) §2.
 
@@ -122,13 +126,13 @@ Validasi form Lupa sandi (nomor HP) dimiliki [01-auth-account](../01-auth-accoun
 | `resetPairing()` | `POST /internal/pairing/reset` (`:128-144`) | `bool` `device_unlinked` |
 
 Aturan klien:
-- Body dikirim persis string `json_encode($payload, JSON_THROW_ON_ERROR)` yang ditandatangani (`Http::withBody`); signature = `hash_hmac('sha256', $timestamp.'.'.$body, $secret)`; `GET` dan reset memakai body kosong (`:152-163`).
+- Body dikirim persis string `json_encode($payload, JSON_THROW_ON_ERROR)` (ASCII murni karena karakter non-ASCII di-escape `json_encode`) yang ditandatangani (`Http::withBody`); signature = `hash_hmac('sha256', $timestamp.'.'.$body, $secret)`; `GET` dan reset memakai body kosong (`:152-163`).
 - Secret atau URL kosong: `WhatsappServiceUnavailable::notConfigured()` sebelum request keluar (`:230-250`).
 - `account` dibaca longgar: `account` tidak ada atau berbentuk tak valid dibaca sebagai tanpa akun, bukan galat; `phone` harus `null` atau `^62\d{8,13}$`, `name` `null` atau string (`:78-92`). Hanya `connection` yang menentukan keabsahan jawaban `status()`.
 - Klien tidak menulis log dan tidak mengulang request; keputusan coba ulang ada di job (§6).
 - Timeout dari `config/services.php:33-41`: sambungan 2, kirim 25, status 5, reset 10 detik; nilai tetap di config, bukan dari env.
 
-**Hasil dan exception** (`app/Integrations/`): `WhatsappSendResult` (`state`, `errorCode`, `retryable`), `WhatsappServiceStatus`, `WhatsappAccount` (`phone`, `name`), `WhatsappServiceUnavailable` (kode di §7). Aksi `ResetWhatsappPairing` (`app/Actions/Admin/ResetWhatsappPairing.php`) memanggil `resetPairing()` dan mengaudit; dimiliki [11-admin-settings](../11-admin-settings/backend.md) §3.
+**Hasil dan exception** (`app/Integrations/`): `WhatsappSendResult` (`state`, `errorCode`, `retryable`), `WhatsappServiceStatus`, `WhatsappAccount` (`phone`, `name`), `WhatsappServiceUnavailable` (`final`, turunan `RuntimeException`, konstruktor privat dengan named constructor, properti `public readonly string $errorCode`; kode dan pesan di §7). Aksi `ResetWhatsappPairing` (`app/Actions/Admin/ResetWhatsappPairing.php`) memanggil `resetPairing()` dan mengaudit; dimiliki [11-admin-settings](../11-admin-settings/backend.md) §3.
 
 **Pemakai klien di domain lain:** `app/Actions/Otp/RequestPasswordResetOtp.php` (cek awal `health()`, dimiliki [01-auth-account](../01-auth-account/backend.md) §3); `WhatsappConnectionController` ([11-admin-settings](../11-admin-settings/backend.md)).
 
@@ -289,6 +293,14 @@ Pesan exception, log, dan baris percobaan tidak pernah memuat secret, OTP, atau 
 - Pesan lonceng sambungan dan gagal kirim dimiliki [09-notifications](../09-notifications/ui.md).
 
 ## 8. Path kode
+
+**Tanggung jawab di lapisan** (pembagian lapisan umum: [02-architecture.md](../../02-architecture.md) §Lapisan route→request→action→model→resource→page)
+
+| Bagian | Tanggung jawab | Tidak boleh |
+|---|---|---|
+| `whatsapp-service/` (keadaan sekarang) | Kirim pesan OTP, kelola koneksi dan QR | Menyimpan data pasien atau rekam medis (idempotensi hanya di memori proses) |
+| `whatsapp-service/` (rancangan disetujui) | Antrean pesan, idempotensi `request_id`, jeda per nomor, banyak sesi, callback | Menyimpan data klinis; menyimpan isi pesan setelah `accepted_by_client` atau gagal final |
+| `app/Integrations/` (klien, hasil, exception) | Memanggil service dengan HMAC dan memetakan jawaban | Menulis log, menulis database, mengulang request (keputusan coba ulang ada di job) |
 
 **Service Node** (`whatsapp-service/`)
 ```
