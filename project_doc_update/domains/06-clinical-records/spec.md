@@ -373,8 +373,7 @@ Delegasi dan permintaan:
 - D-473 (butir 12.9) — Masa berlaku permintaan izin edit wajib dan harus di masa depan (`RequestMedicalEditDelegationRequest.php`, `required` dan `after:now`).
 - D-175 — Asisten boleh mengusulkan perubahan catatan internal dengan persetujuan dokter per kunjungan; beberapa permintaan `pending` diperbolehkan, dan persetujuan kedua atas versi lama menjadi `conflict`.
 - D-172 — Persetujuan permintaan delegasi memakai aksi pemberian delegasi apa adanya dalam transaksi luar; pengaju tidak bisa diintip lewat pesan 422 generik.
-- D-333 — Halaman Delegasi memakai dua tab bergaris (Delegasi, Permintaan), masing-masing dengan pencarian sendiri.
-- D-389 — Penanda "segera berakhir" delegasi dihitung 24 jam inklusif dan tidak ikut pencarian.
+- D-333 — Halaman Delegasi memakai dua tab bergaris (Delegasi, Permintaan) dengan pencarian sendiri; penanda "segera berakhir" menghitung delegasi aktif yang berakhir dalam 24 jam ke depan dan tidak ikut pencarian.
 
 Data, audit, dan penyimpanan:
 
