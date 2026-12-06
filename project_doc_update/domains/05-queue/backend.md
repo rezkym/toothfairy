@@ -7,7 +7,7 @@
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [Spesifikasi](spec.md), [transaksi](data.md#3-transaksi--locking), [arsitektur polling](../../02-architecture.md#polling), [otorisasi berlapis](../../04-security-privacy.md#otorisasi-berlapis) |
 
-## 1 Route
+## 1. Route
 
 Rute `staff.*` memakai `auth` dan `Staff\QueueController`. Aksi `POST` memakai FormRequest berotorisasi (§2), mengembalikan redirect kembali, dan meneruskan hasil melalui flash toast atau galat validasi.
 
@@ -33,7 +33,7 @@ Rute di `routes/polling.php` memakai middleware `KeepFlashDataOnPolling` dan `th
 
 Rute polling jumlah notifikasi belum dibaca ada di [backend pemberitahuan](../09-notifications/backend.md#1-route). Pengaturan toleransi dokter pada halaman jadwal ada di [backend sesi](../03-schedule-sessions/backend.md). Pemakai rute aksi dari kalender ada di [UI kalender](../08-assistant-calendar/ui.md).
 
-## 2 FormRequest
+## 2. FormRequest
 
 Kelas berada di `app/Http/Requests/Staff/`.
 
@@ -45,7 +45,7 @@ Kelas berada di `app/Http/Requests/Staff/`.
 | `ReorderQueueRequest` | `ordered_appointment_ids` wajib berupa list minimal dua ID integer berbeda. `reason` wajib berupa string maksimal 255 karakter. Action memvalidasi kesamaan himpunan ID terhadap sesi terkunci. |
 | `MarkSelectedAppointmentsNoShowRequest` | `ids` wajib berupa array 1 sampai `ListPagination::MAX_PER_PAGE` (50), anggota integer berbeda, mengikuti `SelectedAppointmentsRequest`. Scope dan Policy diulang untuk tiap baris. |
 
-## 3 Action
+## 3. Action
 
 Aksi di `App\Actions\Queue`. Perubahan status dan urutan menggunakan `RecordAppointmentEvent` dan [transaksi sesi](data.md#3-transaksi--locking).
 
@@ -64,15 +64,15 @@ Aksi di `App\Actions\Queue`. Perubahan status dan urutan menggunakan `RecordAppo
 - `StaffQueueData::optionSessions()` memakai scope `startingToday()` dari `AppointmentSession` untuk hari lokal cabang, ditambah rentang waktu sesi berjalan. Pemilihan dan urutan ada di [spec §4](spec.md#4-aturan-bisnis). `buildProps()` memuat `patient`, `visit.doctor` dan `visit.branch`, lalu menyusun data bersama halaman dan polling.
 - Ringkasan memuat pointer `currentAppointment` dan hitungan `filled_capacity` lewat agregat SQL `consumingCapacity()`. Efek baca terhadap penandaan Terlambat dibahas di §6.
 
-## 4 Policy & otorisasi
+## 4. Policy & otorisasi
 
 - `AppointmentPolicy::viewQueue`, semua mutasi antrean di `AppointmentPolicy` dan `AppointmentSessionPolicy::{callNext,reorder}` mensyaratkan `queue.manage`, termasuk untuk Superadmin. Izin `appointments.manage` sendiri tidak cukup. Mutasi untuk pengguna selain Superadmin memeriksa dokter aktif dan lingkup praktik. Lingkup ditentukan lewat `canOperatePractice`. Lihat [akses organisasi](../02-access-organization/spec.md).
 - `QueueController::show` dan `StaffQueueController::show` berbagi opsi sesi. ID yang di luar opsi menghasilkan 404, termasuk sesi Dibatalkan. Pemeriksaan ini berlaku sebelum penyusunan props yang dapat mengevaluasi Terlambat.
 - `AppointmentPolicy::view` memeriksa izin pendaftaran pasien dan kepemilikan profil pasien oleh akun sebelum polling status memproses sesi. `SessionSummaryController` melayani ringkasan untuk sesi yang ditemukan melalui binding.
 - `StaffQueueData` mengecek `VisitPolicy::view` sekali lewat kunjungan pertama yang tersedia karena semua kunjungan pada sesi memiliki pasangan dokter–cabang yang sama. Hanya baris dengan kunjungan dan izin lihat yang memperoleh tautan relatif. Isi rekam medis mengikuti [Policy klinis](../06-clinical-records/backend.md#4-policy--otorisasi).
-- Gerbang akun global tetap berlaku bagi pemanggil login, termasuk saat mengakses ringkasan publik. Rujuk [alur request](../../02-architecture.md#alur-request), [otorisasi 403/404](../../04-security-privacy.md#otorisasi-berlapis) dan [privasi serta IP di balik proxy](../../04-security-privacy.md#privasi).
+- Gerbang akun global tetap berlaku bagi pemanggil login, termasuk saat mengakses ringkasan publik. Rujuk [alur request](../../02-architecture.md#alur-request), [otorisasi 403/404](../../04-security-privacy.md#otorisasi-berlapis) dan [privasi](../../04-security-privacy.md#privasi) dan [IP di balik proxy](../../04-security-privacy.md#alamat-asli-pengunjung).
 
-## 5 Resource & props Inertia
+## 5. Resource & props Inertia
 
 ### Ringkasan dan status milik akun
 
@@ -106,7 +106,7 @@ Aksi di `App\Actions\Queue`. Perubahan status dan urutan menggunakan `RecordAppo
 - Polling JSON berisi tepat lima key di tabel. Inertia `staff/queue/show` menambah `sessions` (list `QueueSessionOptionResource` berisi ID, nama dokter, nama dan zona cabang, awal/akhir, state dan label, `is_running`) dan `filters.session_id` dari sesi terpilih. Waktu dari resource diserialisasi melalui `toISOString()`.
 - Flash galat dan toast untuk GET pengalihan Inertia dipertahankan oleh `KeepFlashDataOnPolling`. Lihat [alur request](../../02-architecture.md#alur-request) untuk mekanismenya.
 
-## 6 Job/Command/Notification/Scheduler
+## 6. Job/Command/Notification/Scheduler
 
 - Saat ini Laravel Scheduler menjalankan `MarkLateAppointmentsCommand` (`app:mark-late-appointments`) tiap menit melalui `routes/console.php`. Pemanggilan tanpa sesi memeriksa kandidat dengan `lazyById` dan melaporkan “Pendaftaran yang ditandai terlambat: {jumlah}.”.
 - `MarkLateAppointments` mencari sesi yang sudah mulai, memiliki dokter dengan toleransi terisi dan minimal satu pendaftaran `registered`. Dalam transaksi per sesi, baca ulang baris Terdaftar menurut ID dan terapkan [tenggat](spec.md#evaluasi-terlambat-dalam-aplikasi). Perubahan per pasien menaikkan versi dan menulis event dengan aktor kosong. Pengulangan evaluasi tidak mengubah ulang pendaftaran yang sudah Terlambat.
@@ -117,15 +117,15 @@ Menunggu hasil sesi diskusi keterlambatan; lihat [09-open-items](../../09-open-i
 
 Lihat [arsitektur scheduler](../../02-architecture.md#scheduler) dan [pemberitahuan untuk Tidak Hadir](spec.md#tidak-hadir-dan-pemulihan).
 
-## 7 Kode galat & pesan
+## 7. Kode galat & pesan
 
-- Tamu pada rute berlogin mendapat pengalihan ke login atau 401 untuk permintaan JSON. Lihat [aturan 403/404](../../04-security-privacy.md#otorisasi-berlapis). Batas polling bersama menghasilkan 429 pada 120 permintaan per menit per pengguna atau IP sesuai [arsitektur polling](../../02-architecture.md#polling) dan [keterbatasan kartu publik](ui.md#5-keadaan).
+- Tamu pada rute berlogin mendapat pengalihan ke login atau 401 untuk permintaan JSON. Lihat [aturan 403/404](../../04-security-privacy.md#otorisasi-berlapis). Batas polling bersama menghasilkan 429 pada 120 permintaan per menit per pengguna atau IP sesuai [arsitektur polling](../../02-architecture.md#polling) dan [keterbatasan kartu publik](ui.md#5-keadaan-memuatkosonggalat).
 - Validasi bisnis masuk ke response sebagai 422 untuk JSON, atau galat sesi pada redirect Inertia. `errors.status` untuk transisi ilegal berisi “Status pendaftaran tidak dapat diubah dari \"%s\" ke \"%s\".” dengan label status. Kunjungan hilang pada aksi Selesai menghasilkan 404. Validasi keharusan dan panjang alasan memakai pesan validator standar.
 - Kunci `queue.another_in_service` (“Pasien nomor :number masih diperiksa. Selesaikan pemeriksaan itu sebelum memanggil pasien berikutnya.”) dan `queue.no_waiting` (“Belum ada pasien yang menunggu di sesi ini.”) dipakai sebagai penjelasan tombol dan galat panggil.
 - Posisi pemulihan salah → `after_appointment_id`, “Pilih pasien lain yang masih ada di antrean sesi ini.”. Himpunan urutan tidak sesuai → `ordered_appointment_ids`, “Urutan antrean tidak valid atau sudah berubah. Muat ulang antrean lalu coba lagi.”. Posisi habis → field yang sama, “Urutan antrean tidak dapat disimpan. Silakan hubungi petugas klinik.”.
 - Toast aksi sukses berasal dari `lang/id/queue.php`: `checked_in`, `called`, `completed`, `marked_no_show`, `restored` dan `reordered`. Aksi massal memakai `marked_no_show_selected.{all,some,none}`. ID di luar lingkup dan ID tidak ada memakai alasan “Pendaftaran tidak ditemukan atau tidak dapat diproses.” dari `lang/id/appointments.php`.
 
-## 8 Path kode
+## 8. Path kode
 
 | Area | Path |
 |---|---|

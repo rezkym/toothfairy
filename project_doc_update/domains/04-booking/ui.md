@@ -226,7 +226,7 @@ Alasan yang diisi petugas pada tolak, batal, dan pindah jadwal ikut dikirim ke W
 
 Pesan galat dan teks toast dari server (`lang/id/appointments.php`): [backend.md §7](backend.md#7-kode-galat--pesan).
 
-## 5. Keadaan
+## 5. Keadaan (memuat/kosong/galat)
 
 | Halaman | Memuat | Kosong | Galat |
 |---|---|---|---|

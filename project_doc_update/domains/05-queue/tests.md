@@ -7,7 +7,7 @@
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [Kebutuhan](spec.md#3-kebutuhan), [backend](backend.md), [UI](ui.md), [panduan pengujian](../../06-testing.md) |
 
-## 1 TC PRD → berkas test
+## 1. TC PRD → berkas test
 
 Path pada tabel relatif terhadap akar repo.
 
@@ -30,11 +30,11 @@ Path pada tabel relatif terhadap akar repo.
 | QUEUE-05 | Tidak Hadir massal dengan hasil parsial dan alasan netral untuk ID di luar lingkup. | `tests/Feature/Queue/MarkSelectedAppointmentsNoShowTest.php`, `resources/js/components/queue/queue-selected-actions.test.tsx` |
 | QUEUE-11 | Sesi Dibatalkan di luar pilihan dan polling petugas. | `tests/Feature/Queue/QueuePageTest.php`, `tests/Feature/Polling/StaffQueuePollingTest.php`. Untuk pembatalan otomatis pendaftaran aktif akibat pembatalan sesi belum ada test. |
 | BOOK-03 | Aturan satu pendaftaran aktif per pasien per sesi. | Lihat [test pendaftaran](../04-booking/tests.md#1-tc-prd--berkas-test). Perilaku antrean yang mempertahankan konsumsi kuota Tidak Hadir diuji di `tests/Feature/Queue/MarkNoShowTest.php`. |
-| LIVE-04/05/06 | Props yang lebih baru menang atas polling, respons lama diabaikan dan data basi ditandai. | `resources/js/components/queue/queue-options.test.ts`, `resources/js/hooks/use-polling.test.tsx`, `resources/js/components/live/freshness-indicator.test.tsx` |
+| LIVE-04/05/06 | Props yang lebih baru menang atas polling, respons lama diabaikan dan data basi ditandai. | `resources/js/components/queue/queue-options.test.tsx`, `resources/js/hooks/use-polling.test.tsx`, `resources/js/components/live/freshness-indicator.test.tsx` |
 
 Kasus yang menyangkut toleransi, penandaan otomatis dan sesi lewat jam di atas mendokumentasikan perilaku saat ini. Menunggu hasil sesi diskusi keterlambatan; lihat [09-open-items](../../09-open-items.md#oq).
 
-## 2 Test wajib keamanan/tampilan
+## 2. Test wajib keamanan/tampilan
 
 ### Hak akses dan data
 
@@ -49,7 +49,7 @@ Kasus yang menyangkut toleransi, penandaan otomatis dan sesi lewat jam di atas m
 - `tests/Browser/StaffQueueShowTest.php` meliputi aksi baris dan galat, dialog dan fokus, pengurutan dengan keyboard, rekomendasi dan tata letak 390/768/1440. Skenario terpisah di 390 px memeriksa pemilih “Sesi” dan “Posisi di antrean” membungkus teks panjang tanpa ellipsis. Skenario dialog Tidak Hadir memakai `NO_SHOW_DIALOG_SETTLED`. Akar timeout yang kadang muncul masih perlu diperiksa melalui [09-open-items](../../09-open-items.md#oq).
 - `tests/Browser/QueuePollingTest.php` menguji fokus serta posisi elemen relatif layar saat pembaruan, mode atur urutan yang tetap terbuka, nomor/badge pasien dan kerahasiaan identitas pasien lain. Uji juga kartu sesi terpilih, kartu jadwal publik, dan indikator yang relevan. `tests/Browser/ResponsiveLayoutTest.php` berisi pemeriksaan lebar halaman terkait.
 - Vitest di `resources/js/components/queue/` mencakup `now-serving-number.test.tsx`, `queue-table.test.tsx`, `queue-table-kit.test.tsx`, `queue-data-table.test.tsx`, `mark-no-show-dialog.test.tsx`, `restore-to-queue-dialog.test.tsx`, `queue-reorder-panel.test.tsx` dan `queue-selected-actions.test.tsx`. Pokok uji meliputi flag server, urutan operasional, keadaan kosong, pilihan baris, tombol dialog, pemilihan acuan dan galat. Untuk posisi kalender yang memakai pembungkus Select yang sama, lihat [test kalender](../08-assistant-calendar/tests.md).
-- `resources/js/components/appointments/{queue-today.test.ts,queue-today-card.test.tsx,session-picker.test.tsx}` menguji pemilihan pendaftaran, kartu pasien dan pemilih sesi. `resources/js/components/booking/{session-summary.test.tsx,live-session-card.test.tsx,session-card.test.tsx}` menguji data ringkasan dan kartu sesi.
+- `resources/js/components/appointments/{queue-today.test.tsx,queue-today-card.test.tsx,session-picker.test.tsx}` menguji pemilihan pendaftaran, kartu pasien dan pemilih sesi. `resources/js/components/booking/{session-summary.test.tsx,live-session-card.test.tsx,session-card.test.tsx}` menguji data ringkasan dan kartu sesi.
 - `tests/Browser/SelectedAppointmentsActionsTest.php` menguji alur aksi massal, hasil, fokus dan tampilan. Vitest `selected-appointments-bar.test.tsx` dan `selected-appointments-dialog.test.tsx` di `resources/js/components/appointments/` mencakup dialog dan bilah bersama.
 
 ### Pekerjaan test terpisah
@@ -59,7 +59,7 @@ Kasus yang menyangkut toleransi, penandaan otomatis dan sesi lewat jam di atas m
 - Belum ada test yang memastikan pemulihan dari Tidak Hadir ditolak dengan pesan ketika pasien memiliki pendaftaran aktif lain pada sesi yang beririsan. Lihat [aturan pemulihan](spec.md#tidak-hadir-dan-pemulihan).
 - Konfirmasi pemberitahuan WhatsApp untuk Tidak Hadir mengikuti [cakupan uji pemberitahuan](../09-notifications/tests.md). Skenario pengiriman untuk aksi antrean belum ada test.
 
-## 3 Pola khusus domain
+## 3. Pola khusus domain
 
 - Untuk perubahan polling dengan halaman tetap terbuka, mutasikan fixture di database dan tunggu asersi Browser. Gunakan penanda di `window` untuk membuktikan halaman tidak reload. Untuk fokus, jalankan dua perubahan berturut-turut dan periksa elemen aktif serta posisinya terhadap viewport. `QueuePollingTest.php` mencontohkan pola tanpa `->wait()`.
 - Untuk dialog, gunakan kondisi panel terbuka dan animasi di dalam panel selesai (`*_SETTLED`), sesuai [pola Browser](../../06-testing.md#pola-browser). Test K1 memakai lebar 390/768/1440 dan fixture sesi yang diketahui. Di pemilih dengan nama panjang, uji gaya terhitung serta nama aksesibel.

@@ -138,7 +138,7 @@ Alur booking harus bisa diselesaikan dengan keyboard dan fokus selalu terlihat; 
 
 - `Concurrency/ParallelBookingTest.php` memanggil Action yang sama dengan controller lewat skrip di `tests/Support/`, memakai `Process::pool` dengan banyak proses ke satu slot tersisa, lalu menghitung hasil di database. Dua kasus: pasien berbeda (TC-17) dan pasien sama (TC-18). Yang diperiksa: jumlah pendaftaran aktif tidak melebihi kuota, tidak ada pendaftaran ganda, jumlah event, versi antrean sesi, dan pesan penolakan. Hanya `ValidationException` berkey booking yang dihitung sebagai penolakan.
 - `Concurrency/ParallelSelectedAppointmentsTest.php`: dua proses aksi massal (setujui dan tandai tidak hadir) pada baris yang sama; tiap baris diproses sekali, nomor antrean unik, `queue_version` naik sebanyak baris yang berhasil, event sebanyak baris, tidak ada 500.
-- Test Concurrency commit data sungguhan dan wajib memakai database bernama persis `toothfairy_poli_gigi_testing`. Jangan jalankan dengan `--parallel`. Cara menjalankan: [../../06-testing.md](../../06-testing.md).
+- Test Concurrency commit data sungguhan dan wajib memakai database bernama persis `toothfairy_poli_gigi_testing`. Jangan jalankan dengan `--parallel`. Cara menjalankan: [../../06-testing.md](../../06-testing.md#cara-menjalankan).
 
 ### 3.2 Test penguncian dan rollback
 
@@ -149,7 +149,7 @@ Alur booking harus bisa diselesaikan dengan keyboard dan fokus selalu terlihat; 
 ### 3.3 Test kontrak data (whitelist dan tanpa N+1)
 
 - Resource pasien dan petugas diuji sebagai whitelist: field yang tidak terdaftar tidak boleh muncul (`PatientAppointmentShowTest`, `StaffAppointmentShowTest`, `AppointmentApprovalIndexTest`, `StaffShortcutLinksTest`, `PendingRescheduleAlertFlagTest`, `ApprovalOriginEndedTest`).
-- Bukti tanpa N+1 memakai pola umum di [../../06-testing.md](../../06-testing.md): `Model::preventLazyLoading` aktif, panaskan satu permintaan, lalu bandingkan `DB::getQueryLog()` halaman kecil dengan halaman penuh. Contoh di domain ini: `ApprovalOriginEndedTest`, `ApproveSelectedAppointmentsTest` (biaya query massal naik persis satu Action per baris tambahan), `StaffShortcutLinksTest`, `Feature/Staff/StaffDashboardTest.php` (agregasi SQL dan batas tetap).
+- Bukti tanpa N+1 memakai pola umum di [../../06-testing.md](../../06-testing.md#konvensi): `Model::preventLazyLoading` aktif, panaskan satu permintaan, lalu bandingkan `DB::getQueryLog()` halaman kecil dengan halaman penuh. Contoh di domain ini: `ApprovalOriginEndedTest`, `ApproveSelectedAppointmentsTest` (biaya query massal naik persis satu Action per baris tambahan), `StaffShortcutLinksTest`, `Feature/Staff/StaffDashboardTest.php` (agregasi SQL dan batas tetap).
 
 ### 3.4 Dataset dan pola test lain
 

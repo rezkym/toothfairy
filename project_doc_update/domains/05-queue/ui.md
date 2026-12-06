@@ -7,7 +7,7 @@
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [Spesifikasi](spec.md), [kontrak data](backend.md#5-resource--props-inertia), [navigasi](../../design/03-layout-navigation.md), [Data Table](../../design/04-components/04-data-table.md), [aksesibilitas](../../design/06-accessibility.md) |
 
-## 1 Halaman
+## 1. Halaman
 
 Path page berada di `resources/js/pages/`.
 
@@ -21,14 +21,14 @@ Path page berada di `resources/js/pages/`.
 
 Alur booking dan isi detail lainnya ada di [UI pendaftaran](../04-booking/ui.md). Pengelolaan dan tampilan jadwal umum ada di [UI sesi](../03-schedule-sessions/ui.md). Untuk panel kalender asisten lihat [UI kalender](../08-assistant-calendar/ui.md).
 
-## 2 Susunan
+## 2. Susunan
 
 - Judul dokumen, breadcrumb dan judul halaman “Antrean”. Di header tampil dokter, cabang, tanggal dan jam sesi menurut zona cabang. Nomor “Sedang dilayani” dan tombol “Panggil berikutnya” berada di sisi aksi utama. Tombol dinonaktifkan jika ada pemeriksaan aktif, tidak ada yang Menunggu, ada aksi sedang diproses atau sedang mengatur urutan. Alasan terkait tombol lewat `aria-describedby`.
 - Pemilih “Sesi” muncul bila lebih dari satu opsi, di bawah header. Opsi memakai rentang jam dan zona, dokter serta cabang, dengan akhiran “ (sedang berjalan)” bila relevan. Pemilihan memperbarui query `session_id`.
 - Empat kartu angka “Terdaftar”, “Menunggu”, “Terlambat”, dan “Selesai” tampil di atas bagian tabel. Indikator kesegaran dan tombol “Atur urutan” berada di atas tabel. Ruang untuk tombol itu dan alasan “Panggil berikutnya” dicadangkan agar pembaruan data tidak mendorong tabel.
 - `QueueTable` memakai Data Table dengan bingkai dan pesan kosong di dalam tabel. Kolom data “No.”, “Pasien”, “Status”, “Waktu” dan kolom aksi. Pilihan baris memakai ID. Tabel mempertahankan urutan operasional dari server dan tidak menawarkan urut kolom, pencarian atau paginasi. Baris pemeriksaan aktif memakai permukaan `--primary-soft`. Sel Pasien menampilkan nama dan “No. RM”. Waktu mengutamakan check-in, lalu waktu disetujui, dengan zona cabang.
 
-## 3 Komponen domain
+## 3. Komponen domain
 
 | Komponen | Kontrak |
 |---|---|
@@ -44,7 +44,7 @@ Alur booking dan isi detail lainnya ada di [UI pendaftaran](../04-booking/ui.md)
 
 Halaman `QueueShow` mengembalikan fokus setelah aksi ke tombol aksi baris yang sama atau menu baris. Setelah Panggil berikutnya, fokus mengikuti baris pasien yang dipanggil. Dialog mengembalikan fokus ke pemicu atau menu baris jika pemicu hilang. Atur urutan mengembalikan fokus ke tombol pembuka. Konfirmasi massal yang berhasil mengosongkan pilihan dan mengarahkan fokus ke kotak “Pilih semua baris di halaman ini”. Lihat [aturan aksesibilitas](../../design/06-accessibility.md).
 
-## 4 Teks UI khusus domain
+## 4. Teks UI khusus domain
 
 | Konteks | Teks aplikasi |
 |---|---|
@@ -62,7 +62,7 @@ Teks kuota yang tampil dan konfirmasi pemulihan mengikuti keadaan aplikasi. Perb
 
 Teks bantu toleransi lintas cabang ditampilkan pada [halaman jadwal](../03-schedule-sessions/ui.md#4-teks-ui-khusus-domain).
 
-## 5 Keadaan
+## 5. Keadaan (memuat/kosong/galat)
 
 - Tanpa sesi, angka sedang dilayani, tombol panggil dan pemilih sesi tidak ditampilkan. Empat hitungan nol dan pesan “Tidak ada sesi hari ini.” tampil di tabel. Sesi terpilih tanpa pendaftaran menampilkan “Belum ada pasien terdaftar di sesi ini.” di tabel.
 - Antrean petugas memasok lima field [props](backend.md#5-resource--props-inertia) sebagai data awal. Polling berjalan jika sesi dipilih dan diterapkan hanya pada sesi yang sama dengan versi minimal setara props halaman. Sesudah aksi sendiri, props yang lebih baru langsung terlihat. Selama dialog atau pengurutan, polling tetap berjalan dan salinan isi dialog/panel dipertahankan.
@@ -72,7 +72,7 @@ Teks bantu toleransi lintas cabang ditampilkan pada [halaman jadwal](../03-sched
 - Galat aksi tunggal tampil di alert di atas tabel atau dalam dialog asal. Galat alasan urut tampil dekat input, galat daftar di panel. Setelah sukses, flash toast memberi hasil tanpa menduplikasi galat.
 - Jadwal publik dengan lebih dari empat kartu dapat terkena 429 karena tiap kartu memiliki polling sendiri dan semua permintaan berbagi limiter. Indikator dapat menunjukkan data basi. Ini keterbatasan yang dicatat di `live-session-card.tsx`.
 
-## 6 Responsif
+## 6. Responsif (390/768/1440)
 
 | Lebar | Antrean petugas |
 |---|---|
