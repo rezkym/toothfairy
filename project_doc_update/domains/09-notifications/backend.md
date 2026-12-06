@@ -9,7 +9,7 @@
 
 ## 1. Route
 
-Notifikasi in-app tidak punya route daftar dan tidak punya halaman sendiri. Daftar untuk panel dibawa prop Inertia opsional `notifications` ([§5](#5-resource--props-inertia)). Tidak ada endpoint JSON daftar notifikasi.
+Notifikasi in-app tidak punya route daftar dan tidak punya halaman sendiri. Daftar untuk panel dibawa prop Inertia opsional `notifications` (§5). Tidak ada endpoint JSON daftar notifikasi; usulan PRD lama `GET /api/notifications` tidak ada di kode (`routes/`, `app/`).
 
 | Nama route | Metode | URL | Controller | Middleware / otorisasi |
 |---|---|---|---|---|
@@ -19,7 +19,7 @@ Notifikasi in-app tidak punya route daftar dan tidak punya halaman sendiri. Daft
 
 Sumber: `routes/web.php:53-54`, `routes/polling.php:11,17-18`.
 
-- Parameter `{notification}` adalah string UUID, bukan route model binding. Pencarian lewat relasi pemilik di Action ([§3](#3-action)) supaya UUID milik pengguna lain, UUID yang tidak ada, dan baris bertipe morph lain sama-sama menghasilkan 404 setelah gerbang global berjalan. Ini pengecualian dari aturan route model binding di [05-code-style.md](../../05-code-style.md) §Laravel.
+- Parameter `{notification}` adalah string UUID, bukan route model binding. Pencarian lewat relasi pemilik di Action (§3) supaya UUID milik pengguna lain, UUID yang tidak ada, dan baris bertipe morph lain sama-sama menghasilkan 404 setelah gerbang global berjalan. Ini pengecualian dari aturan route model binding di [05-code-style.md](../../05-code-style.md) §Laravel.
 - Gerbang global grup `web`, urutan: `EnsurePasswordIsChanged`, `EnsureConsentIsCurrent`, `EnsureAssignmentOnboardingIsComplete` (`bootstrap/app.php:27-37`; letak dan urutan dijelaskan di [01-auth-account/backend.md](../01-auth-account/backend.md) §4 dan [02-access-organization/backend.md](../02-access-organization/backend.md) §4). Tidak ada pengecualian bagi route notifikasi.
 - Pemicu pemberitahuan WhatsApp tidak punya route di domain ini. Field konfirmasi kirim ikut route aksi yang sudah ada milik domain pemilik aksi ([spec.md](spec.md) §4.4). Route halaman WhatsApp dan route antrean pesan dimiliki [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §1.
 
@@ -38,7 +38,7 @@ Pemberitahuan WhatsApp (aturan disetujui, belum diterapkan di kode; pekerjaan te
 
 Controller memanggil Action, lalu `redirectWithUnreadCount`: `Inertia::flash(NotificationUnreadCountResource::make($request->user()->unreadNotifications()->count())->resolve($request))` dan `back()` (`app/Http/Controllers/NotificationController.php:28-33`). Respons tidak membawa toast.
 
-Action pembuat notifikasi (setiap Action bisnis yang memanggil `notify()`) milik domain pemicunya; daftarnya di [§6](#6-jobcommandnotificationscheduler).
+Action pembuat notifikasi (setiap Action bisnis yang memanggil `notify()`) milik domain pemicunya; daftarnya di §6.
 
 ## 4. Policy & otorisasi
 
@@ -47,7 +47,7 @@ Action pembuat notifikasi (setiap Action bisnis yang memanggil `notify()`) milik
 - UUID milik pengguna lain, UUID yang tidak ada, dan baris bertipe morph lain: 404, `read_at` tidak berubah (`MarkNotificationReadTest.php:98-104`, `MarkNotificationAsReadTest.php:33-43`). Aturan 403/404 umum aplikasi ada di [04-security-privacy.md](../../04-security-privacy.md) §Otorisasi berlapis.
 - `unread-count` tersedia untuk semua peran yang sudah login tanpa permission tambahan; hitungan hanya milik pengguna sesi, tidak membaca `user_id` dari input (`NotificationUnreadCountTest.php:19-57`).
 - Pembatas laju polling: `throttle:polling`, 120 permintaan per menit per `user:{id}` atau `ip:{IP}` (`app/Providers/AppServiceProvider.php:41-45`, `config/clinic.php:60`). Melebihi batas: 429 dengan `Retry-After` (`NotificationUnreadCountTest.php:72-82`).
-- Otorisasi tujuan klik: URL tujuan dihitung server dengan memeriksa izin pengguna saat membaca ([§5](#5-resource--props-inertia)). Policy halaman tujuan tetap memeriksa lingkup saat halaman dibuka.
+- Otorisasi tujuan klik: URL tujuan dihitung server dengan memeriksa izin pengguna saat membaca (§5). Policy halaman tujuan tetap memeriksa lingkup saat halaman dibuka.
 
 ## 5. Resource & props Inertia
 
@@ -83,7 +83,7 @@ Dihitung server dari `type` dan izin pengguna; tidak pernah diambil dari `data` 
 ### 5.3 Prop opsional `notifications`
 
 - Dibagikan oleh `HandleInertiaRequests::share` sebagai `Inertia::optional(...)`: tidak ikut respons pertama dan tidak membaca tabel `notifications` pada request biasa atau partial reload prop lain; hanya terisi bila diminta eksplisit lewat `only: ['notifications']` (`app/Http/Middleware/HandleInertiaRequests.php:56-58`).
-- Isi: array datar `NotificationResource` milik pengguna sesi, `orderByDesc('id')` (UUID), dibatasi `config('clinic.notification_panel_limit')` = 20 (`config/clinic.php:58`), baik sudah maupun belum dibaca. Tamu atau pengguna tanpa notifikasi: `[]`. `[VERIFIKASI]` apakah urutan `id` (UUID) selalu sama dengan urutan waktu pembuatan; kode tidak mengurutkan menurut `created_at` (lihat [§8](#8-path-kode) dan `MarkNotificationReadTest.php:146-172` yang menguji urutan untuk ID berurutan).
+- Isi: array datar `NotificationResource` milik pengguna sesi, `orderByDesc('id')` (UUID), dibatasi `config('clinic.notification_panel_limit')` = 20 (`config/clinic.php:58`), baik sudah maupun belum dibaca. Tamu atau pengguna tanpa notifikasi: `[]`. `[VERIFIKASI]` apakah urutan `id` (UUID) selalu sama dengan urutan waktu pembuatan; kode tidak mengurutkan menurut `created_at` (lihat §8 dan `MarkNotificationReadTest.php:146-172` yang menguji urutan untuk ID berurutan).
 - Tidak ada paginasi; panel hanya memuat 20 terbaru. Informasi lengkap ada di halaman objeknya.
 
 ### 5.4 Jumlah belum dibaca
@@ -140,7 +140,7 @@ Keterangan tambahan per kelas:
 2. Penerima ditentukan oleh aturan di [01-auth-account/spec.md](../01-auth-account/spec.md) §4 (pasien tanpa akun, pemilik akun atau diri sendiri, anggota keluarga tanpa HP, anggota ber-HP, kiriman otomatis, nomor sama dikirim sekali). Domain ini tidak mendefinisikan ulang daftar penerima.
 3. Satu `request_id` per kombinasi perubahan dan nomor tujuan. Kontrak HTTP, idempotensi, antrean, dan jeda antarpesan per nomor dimiliki [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md).
 4. Pengirim adalah nomor cabang pendaftaran; cabang yang belum diatur memakai nomor utama; cabang yang terputus tetap mengantre di nomor cabang tanpa pindah ke nomor utama. Sisi service dimiliki [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md).
-5. Teks pesan mengikuti pola di [§7.2](#72-pesan-whatsapp-pemberitahuan-perubahan-pendaftaran); kontak di pesan: "Nomor kontak cabang" bila terisi, bila kosong kontak bantuan aplikasi (data cabang: [02-access-organization/data.md](../02-access-organization/data.md); pengaturan kontak bantuan: [11-admin-settings/spec.md](../11-admin-settings/spec.md)).
+5. Teks pesan mengikuti pola di §7.2; kontak di pesan: "Nomor kontak cabang" bila terisi, bila kosong kontak bantuan aplikasi (data cabang: [02-access-organization/data.md](../02-access-organization/data.md); pengaturan kontak bantuan: [11-admin-settings/spec.md](../11-admin-settings/spec.md)).
 6. Coba ulang bila gagal: langsung, lalu +1 menit, lalu +5 menit; gagal pada percobaan terakhir adalah gagal final.
 7. Gagal final menghasilkan notifikasi lonceng (§6.4) dan perubahan pendaftaran tetap tersimpan.
 
@@ -181,7 +181,7 @@ Tidak ada command atau jadwal milik domain ini pada keadaan sekarang. Tugas yang
 | Polling `unread-count` melebihi 120 per menit | 429 dengan `Retry-After` |
 | Sukses tandai dibaca | redirect `back()` dengan flash `unread_count`, tanpa toast |
 
-Sumber: [§4](#4-policy--otorisasi).
+Sumber: §4.
 
 ### 7.2 Pesan WhatsApp pemberitahuan perubahan pendaftaran
 
@@ -251,7 +251,7 @@ Teks persetujuan data (consent) tidak diubah oleh fitur ini; dampak privasinya d
 | Controller polling jumlah | `app/Http/Controllers/Polling/NotificationCountController.php` |
 | Action | `app/Actions/Notifications/MarkNotificationAsRead.php`, `app/Actions/Notifications/MarkAllNotificationsAsRead.php` |
 | Resource | `app/Http/Resources/NotificationResource.php`, `app/Http/Resources/NotificationUnreadCountResource.php` |
-| Kelas Notification | `app/Notifications/` (12 kelas, [§6.2](#62-kelas-notification-pemicu-penerima)) |
+| Kelas Notification | `app/Notifications/` (12 kelas, §6.2) |
 | Prop opsional | `app/Http/Middleware/HandleInertiaRequests.php:56-58` |
 | Middleware polling | `app/Http/Middleware/KeepFlashDataOnPolling.php`; limiter `app/Providers/AppServiceProvider.php:41-45` |
 | Route | `routes/web.php:53-54`, `routes/polling.php:17-18` |
