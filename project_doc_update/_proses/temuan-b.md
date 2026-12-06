@@ -9,7 +9,7 @@
 
 ## Cara membaca
 
-**Jenis** menunjukkan apakah dokumen usang, aturan tertulis dilanggar, sumber bertentangan, uraian belum lengkap, atau ada alasan lain seperti peninjauan ulang risiko. **Status Menunggu user** berarti pilihan dan rekomendasi masih untuk diputuskan. Orchestrator A mengisi nomor keputusan setelah user menjawab. Bukti berasal dari kode dan teks test pada commit pembanding.
+**Jenis** menunjukkan apakah dokumen usang, aturan tertulis dilanggar, sumber bertentangan, uraian belum lengkap, atau ada alasan lain seperti peninjauan ulang risiko. **Status Menunggu user** berarti pilihan dan rekomendasi masih untuk diputuskan. **Status Terjawab** memuat tanggal, ringkasan jawaban user, dan nomor keputusan dari orchestrator A. Bukti berasal dari kode dan teks test pada commit pembanding.
 
 ## Ringkasan
 
@@ -41,6 +41,7 @@
 | T-B024 | Peta folder backend belum lengkap | 6 | dokumen-tidak-lengkap | 02-architecture.md | Tambahkan folder dan kelas yang relevan |
 | T-B025 | Letak gerbang sandi, persetujuan dan onboarding | 6 | dokumen-usang | 02-architecture.md | Jelaskan pemasangan pada grup web |
 | T-B026 | Indeks tabel dan pemilik lintas domain | 6 | dokumen-tidak-lengkap | 03-data-model.md | Buat indeks dan konfirmasi pemilik lintas domain |
+| T-B027 | Nama pasien diri sendiri tidak ikut berubah saat nama Profil diganti | 2 | dokumen-tidak-lengkap | 01-auth-account | Disajikan dua opsi ke user |
 
 ## Kelompok 1 — Keamanan dan deployment
 
@@ -55,7 +56,7 @@
 - Opsi: (a) Catat keterbatasan konfigurasi sekarang. (b) Petakan jalur tunnel dan tetapkan proxy tepercaya dalam tiket terpisah, lalu periksa batas per IP. (c) Pilih cara lain untuk membatasi permintaan dan uji dampaknya.
 - Rekomendasi: (b), karena pembatasan per IP perlu IP klien yang diperoleh dari perantara yang dipercaya.
 - Dampak bila dibiarkan: Pengguna berbeda bisa saling menghabiskan jatah dan pencatatan IP dapat menunjukkan alamat perantara.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: aturan wajib — setiap server di balik perantara seperti Cloudflare wajib mengambil alamat asli pengunjung dari perantara tepercaya; nginx di repo belum memuatnya; rincian server pengembangan sementara tidak dicatat; kode tidak berubah. D-472)
 
 ### T-B002 — Sandi awal bersama untuk akun buatan petugas dan akun demo
 
@@ -68,7 +69,7 @@
 - Opsi: (a) Konfirmasi risiko untuk akun buatan petugas dan akun demo staging. (b) Gunakan sandi awal unik per akun yang diberikan lewat jalur terkendali dan batasi akses staging dalam tiket terpisah. (c) Hentikan pembuatan akun demo berprivilege tinggi di staging dan putuskan risiko akun petugas secara tersendiri.
 - Rekomendasi: (b), karena tetap memungkinkan demo yang disetujui sambil mengurangi risiko dari sandi awal bersama.
 - Dampak bila dibiarkan: Akun yang belum mengganti sandi awal berisiko diambil alih.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: (a) risiko diterima untuk akun buatan petugas dan akun demo staging; alasan tidak tertulis. D-413)
 
 ### T-B003 — Cakupan seeder demo di staging
 
@@ -81,7 +82,7 @@
 - Opsi: (a) Tulis cakupan yang berlaku menurut D-394. (b) Batasi seeder ke lingkungan lain melalui keputusan dan tiket terpisah. (c) Tetapkan jenis demo tertentu yang boleh berjalan di staging.
 - Rekomendasi: (a), karena cakupan tiga lingkungan telah disetujui dan dijalankan oleh kode.
 - Dampak bila dibiarkan: Pembaca dapat salah mengira staging bebas dari akun dan data demo.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: (a) seeder demo boleh di local, testing, dan staging; tidak di production. D-414)
 
 ### T-B004 — Atribut Secure pada cookie sesi
 
@@ -94,7 +95,7 @@
 - Opsi: (a) Cantumkan kunci di contoh konfigurasi dan prosedur deploy, lalu periksa respons HTTPS. (b) Atur perilaku bawaan berdasarkan rancangan deploy dalam tiket terpisah. (c) Tetapkan pemeriksaan deploy manual dengan penanggung jawab.
 - Rekomendasi: (a), karena konfigurasi yang dibutuhkan terlihat jelas dan hasilnya bisa diperiksa.
 - Dampak bila dibiarkan: Pengaturan bisa terlewat ketika HTTPS diaktifkan.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: (a) SESSION_SECURE_COOKIE dicantumkan di contoh konfigurasi dan prosedur deploy, lalu respons HTTPS diperiksa; perubahan berkas konfigurasi = pekerjaan terpisah. D-415)
 
 ### T-B005 — Header keamanan sebelum data nyata
 
@@ -107,7 +108,7 @@
 - Opsi: (a) Catat status repo dan tambahkan pemeriksaan header akhir ke checklist. (b) Selain (a), terapkan header yang disepakati pada lapisan deploy yang dipilih dalam tiket terpisah. (c) Catat bukti dari layanan hosting jika header sudah ditetapkan di sana.
 - Rekomendasi: (b), karena konfigurasi di lapisan yang ditetapkan dan pemeriksaan respons akhir memberi bukti kesiapan sebelum data nyata.
 - Dampak bila dibiarkan: Syarat transport bisa dianggap terpenuhi tanpa bukti dan perlindungan browser mungkin terlewat.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: (b) catat status repo, tambah pemeriksaan header ke checklist sebelum data nyata, terapkan header di lapisan deploy dalam pekerjaan terpisah. D-416)
 
 ### T-B006 — Level log per lingkungan
 
@@ -120,7 +121,7 @@
 - Opsi: (a) Tetapkan level yang sesuai untuk local, staging, dan production serta cara mengeceknya. (b) Catat perilaku bawaan dan serahkan pilihan ke prosedur deploy. (c) Atur nilai bawaan per lingkungan dalam tiket terpisah.
 - Rekomendasi: (a), karena kebutuhan diagnosis dan jumlah rincian log bisa berbeda antarlingkungan.
 - Dampak bila dibiarkan: Staging atau production bisa mencatat rincian berlebih ketika pengaturan terlewat.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: (a) level per lingkungan — local debug, staging info, production info — beserta cara mengecek. D-417, D-427)
 
 ### T-B007 — Retensi audit nonmedis 365 hari
 
@@ -133,7 +134,7 @@
 - Opsi: (a) Konfirmasi 365 hari sebagai aturan audit nonmedis dan tuntaskan OQ-10 sebelum data nyata. (b) Tunda pembersihan dalam tiket terpisah sampai kebijakan ditetapkan. (c) Tetapkan durasi berbeda per kategori setelah menilai kebutuhan audit.
 - Rekomendasi: (a), karena keputusan tertulis sudah menetapkan durasi dan OQ-10 tetap perlu jawaban untuk data nyata.
 - Dampak bila dibiarkan: Jejak lama untuk kegiatan seperti login dan pengaturan akan hilang, sementara aturan untuk data nyata belum dikunci.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: (a) 365 hari untuk audit nonmedis dikonfirmasi sebagai nilai bawaan; masa simpan kemudian diatur per kelompok oleh Superadmin (D-451); OQ-10 tetap terbuka sebelum data nyata. D-418)
 
 ## Kelompok 2 — Autentikasi dan akun
 
@@ -148,7 +149,7 @@
 - Opsi: (a) Tegakkan aturan Policy untuk kedua perubahan dalam tiket terpisah. (b) Jika pemeriksaan akun sendiri dinilai cukup, putuskan dan tulis pengecualian yang sempit beserta syaratnya. (c) Tentukan pemeriksaan yang berbeda untuk perubahan nama dan perubahan sandi.
 - Rekomendasi: (a), karena aturan keamanan yang kini tertulis mewajibkan pemeriksaan izin yang eksplisit.
 - Dampak bila dibiarkan: Dokumen dan implementasi memberi panduan berbeda untuk pengaturan akun dan untuk rute baru yang meniru pola tersebut.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: (b) pengecualian sempit "operasi pada akun sendiri" — ubah profil dan sandi cukup dijaga login dan akun sesi, ditambah sandi lama untuk ganti sandi; digabung dengan T-C024. D-428)
 
 ### T-B009 — Dua versi teks netral OTP di dokumen desain
 
@@ -161,7 +162,7 @@
 - Opsi: (a) Pakai satu kutipan lengkap sesuai kode dan kontrak teknis. (b) Pakai ringkasan pendek dengan label bahwa itu parafrasa. (c) Putuskan teks produk lain dan selaraskan kode serta test dalam tiket terpisah.
 - Rekomendasi: (a), karena teks produk yang tampil sudah jelas dan cocok dengan kutipan lengkap.
 - Dampak bila dibiarkan: Penulis halaman atau test bisa memakai kutipan yang berbeda.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: (a) satu kutipan lengkap "Jika nomor terdaftar, kode dikirim lewat WhatsApp."; istilah untuk pasien "Kode OTP" (T-C013, D-431). D-430)
 
 ### T-B010 — Cakupan uji penyimpanan profil terhadap pendaftaran
 
@@ -174,7 +175,20 @@
 - Opsi: (a) Cari dan petakan uji langsung bila ada. (b) Bila pencarian itu tetap kosong, tambahkan uji perilaku dalam tiket terpisah. (c) Dokumentasikan cakupan tidak langsung yang sudah diperiksa.
 - Rekomendasi: (a) lalu (b) bila perlu, karena kriteria penerimaan secara khusus menyebut pendaftaran yang sudah ada.
 - Dampak bila dibiarkan: Perubahan pendaftaran yang tidak disengaja bisa lolos dari uji profil yang sudah teridentifikasi.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: (a) cari ulang; uji langsung tidak ditemukan, sehingga (b) uji perilaku baru menjadi pekerjaan terpisah; cakupan tidak langsung tests/Feature/Settings/ProfileUpdateTest.php:64–83 dicatat. D-432)
+
+### T-B027 — Nama pasien diri sendiri tidak ikut berubah saat nama Profil diganti
+
+- ID sementara: P6-01 (temuan sampingan pencarian ulang T-B010)
+- Domain/berkas tujuan (usulan): domains/01-auth-account/spec.md; domains/01-auth-account/data.md
+- Dokumen lama & bagian: project_doc/01-prd.md §6.1 AUTH-05 (baris 369–375, dengan AUTH-05 di baris 373). Tidak ditemukan aturan tentang sinkronisasi nama akun dan nama pasien diri sendiri.
+- Bukti kode: app/Actions/Patients/RegisterPatientAccount.php:30,38–42 menyalin nama akun ke pasien diri sendiri saat registrasi. app/Http/Controllers/Settings/ProfileController.php:26 dan app/Concerns/ProfileValidationRules.php:17 menunjukkan bahwa simpan profil hanya mengubah `users.name`. app/Actions/Auth/ChangePhone.php:31–35 memperbarui nomor HP akun dan `patients.phone` pasien diri sendiri.
+- Jenis: dokumen-tidak-lengkap
+- Uraian: Budi mendaftar dengan nama “Budi”, lalu mengganti nama di Profil menjadi “Budi Santoso”. Akun menampilkan “Budi Santoso”, sedangkan petugas tetap melihat “Budi” di pendaftaran, antrean, dan rekam medis. Saat nomor HP akun diganti, nomor HP pasien diri sendiri ikut berubah. Nama pasien diri sendiri tetap seperti semula.
+- Opsi: (a) Ubah nama pasien diri sendiri bersama nama akun seperti pada perubahan nomor HP (perubahan aplikasi dikerjakan terpisah). (b) Biarkan kedua nama terpisah dan tulis pemisahan itu sebagai aturan yang disengaja.
+- Rekomendasi: Rekomendasi B belum diberikan; kedua opsi disajikan apa adanya ke user.
+- Dampak bila dibiarkan: Petugas dan pasien melihat nama berbeda untuk orang yang sama, dan dokumen tidak menjelaskan nama mana yang benar.
+- Status: Menunggu user (lembar jawaban tambahan)
 
 ## Kelompok 3 — Akses, organisasi, dan jadwal
 
@@ -189,7 +203,7 @@
 - Opsi: (a) Tegakkan batas role sesuai ACCESS-08 untuk operasi yang dinyatakan khusus, dalam tiket terpisah. (b) Setujui bahwa izin langsung juga mencakup operasi itu dan selaraskan PRD atas arahan user. (c) Tetapkan operasi tertentu yang tetap dapat didelegasikan.
 - Rekomendasi: (a), karena ACCESS-08 menetapkan siapa yang boleh melakukan pembuatan dan keputusan tentang izin langsung perlu dijelaskan per operasi.
 - Dampak bila dibiarkan: Batas wewenang pembuatan akun, dokter, dan cabang dalam PRD berbeda dengan aturan yang diterapkan.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: model hak akses — izin langsung per akun dihapus, hak hanya dari role ditambah cabang Admin, profil dokter, atau assignment asisten; operasi khusus Superadmin mensyaratkan role; arah "Admin cabang boleh apa pun di cabangnya" masih terbuka (D-440). D-439)
 
 ### T-B012 — Pembuatan akun Superadmin pertama
 
@@ -202,7 +216,7 @@
 - Opsi: (a) Tulis app:create-superadmin sebagai cara inisialisasi akun utama. (b) Putuskan pembuatan akun utama melalui seeder dan rancang mekanismenya dalam tiket terpisah. (c) Dokumenkan keduanya sesuai fungsi masing-masing.
 - Rekomendasi: (a), karena sesuai jalur yang ada dan memenuhi kriteria penerimaan.
 - Dampak bila dibiarkan: Petugas instalasi bisa menjalankan seeder dan mengira akun utama sudah tersedia.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: (a) akun Superadmin pertama dibuat dengan app:create-superadmin saat instalasi; seeder hanya peran dan akun demo. D-429)
 
 ## Kelompok 4 — Pendaftaran dan antrean
 
@@ -217,7 +231,7 @@
 - Opsi: (a) Pertahankan kedua perilaku dengan persetujuan eksplisit atas perubahan kontrak PRD. (b) Pertahankan ringkasan publik sebagai bacaan saja dan serahkan perubahan status ke tugas tiap menit dalam tiket terpisah. (c) Wajibkan login dan tinjau manfaat antrean publik.
 - Rekomendasi: (b), karena manfaat angka antrean publik tetap tersedia dan perubahan status dapat dijalankan oleh tugas terjadwal. Kontrak otorisasi ringkasan publik dan harapan uji perlu disetujui user.
 - Dampak bila dibiarkan: Permintaan publik tetap dapat memicu perubahan status serta penguncian data sesi, sementara PRD dan dokumen teknis memberi aturan berbeda.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: (b) ringkasan antrean publik hanya membaca; penandaan Terlambat oleh scheduler tiap menit dan halaman berlogin; PRD memuat pengecualian ringkasan publik; perubahan kode terpisah. D-452)
 
 ### T-B014 — Alasan saat petugas mengubah jadwal
 
@@ -230,7 +244,7 @@
 - Opsi: (a) Wajibkan alasan di server dan halaman lama dalam tiket terpisah. (b) Pertahankan alasan opsional di server dan halaman lama dengan perubahan PRD atas arahan user. (c) Putuskan aturan lain untuk kanal pemindahan yang ditentukan.
 - Rekomendasi: (a), karena memenuhi BOOK-10 pada kedua tampilan dan keputusan dapat dicatat melalui OQ-72.
 - Dampak bila dibiarkan: Petugas dapat memindahkan pendaftaran melalui halaman lama tanpa alasan yang bisa ditelusuri.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: (a) alasan wajib saat petugas memindahkan jadwal di semua jalur; OQ-72 selesai; perubahan kode terpisah. D-434)
 
 ### T-B015 — Pilihan sesi lain saat pendaftaran daring penuh
 
@@ -243,7 +257,7 @@
 - Opsi: (a) Sesuaikan dokumen desain dengan kontrak yang ada. (b) Setujui daftar alternatif untuk pasien daring dan kerjakan di tiket terpisah. (c) Tentukan perubahan arahan teks bagi pasien tanpa daftar otomatis.
 - Rekomendasi: (a), karena cakupan alternatif yang ditetapkan PRD adalah jalur walk-in.
 - Dampak bila dibiarkan: Dokumen desain menjanjikan data yang tidak dikirim saat pendaftaran daring.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: (a) daftar sesi alternatif hanya di jalur petugas dan walk-in; pasien daring memilih sesi lain sendiri. D-435)
 
 ### T-B016 — Status pendaftaran saat sesi dibatalkan
 
@@ -256,7 +270,7 @@
 - Opsi: (a) Batalkan pendaftaran yang masih aktif, kembalikan kuota sesuai transisi, dan beri tahu pasien dalam tiket terpisah. (b) Pertahankan pendaftaran untuk tindak lanjut petugas dengan aturan yang jelas tentang tampilan dan aksi. (c) Pertahankan perilaku sekarang dan tulis konsekuensinya.
 - Rekomendasi: (a), karena status pendaftaran dan pemberitahuan perlu memberi kepastian yang sama bahwa sesi dibatalkan.
 - Dampak bila dibiarkan: Pasien bisa melihat pendaftaran aktif untuk sesi yang sudah dibatalkan, dan status antrean bisa berubah setelah pembatalan.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: (a) pendaftaran aktif dibatalkan otomatis, kuota kembali, pasien diberi tahu lewat notifikasi website dan WhatsApp; perubahan kode terpisah. D-436, D-453, D-480)
 
 ## Kelompok 5 — Rekam klinis
 
@@ -271,7 +285,7 @@
 - Opsi: (a) Simpan audit jenis gigi di kategori medis dalam tiket terpisah dan tangani jejak lama yang masih tersedia. (b) Kecualikan entri jenis gigi dari pembersihan tanpa memindahkan kategori. (c) Pertahankan 365 hari bila user menetapkan aturan retensi khusus untuk jejak ini.
 - Rekomendasi: (a), karena mengelompokkan perubahan jenis gigi bersama jejak medis sesuai D-258 dan aturan retensi yang berlaku.
 - Dampak bila dibiarkan: Riwayat perubahan jenis gigi dapat hilang walaupun jenis gigi merupakan bagian rekam medis.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: (a) audit jenis gigi disimpan di kelompok jejak medis yang tidak dibersihkan, termasuk jejak lama; perubahan kode terpisah. D-441)
 
 ### T-B018 — Riwayat pemberian hak edit medis ikut dibersihkan
 
@@ -284,7 +298,7 @@
 - Opsi: (a) Konfirmasi bahwa 365 hari cukup untuk jejak hak edit. (b) Simpan permanen jejak delegasi edit medis melalui klasifikasi khusus dalam tiket terpisah. (c) Tetapkan masa simpan lebih panjang untuk jejak tersebut.
 - Rekomendasi: (b), karena jejak ini diperlukan untuk menelusuri siapa yang pernah mendapat hak mengubah rekam medis.
 - Dampak bila dibiarkan: Audit lama tidak lagi bisa menjelaskan siapa yang memberi, mencabut atau meminta hak edit.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: (b) dengan perluasan — jejak delegasi edit medis disimpan selamanya di kelompok baru yang terkunci, dan masa simpan kelompok lain diatur Superadmin. D-451)
 
 ### T-B019 — Akses klinis akun dokter sekaligus asisten
 
@@ -297,7 +311,7 @@
 - Opsi: (a) Pertahankan dan dokumentasikan urutan pemeriksaan untuk aksi yang disebut. (b) Izinkan jalur delegasi asisten yang sah dalam tiket terpisah dan catat jalur yang benar di audit. (c) Jadikan satu akun satu peran setelah menilai dampak akun yang ada.
 - Rekomendasi: (a), karena mempertahankan batas akses yang sekarang dan memberi aturan yang dapat diperiksa sebelum memperluas wewenang klinis.
 - Dampak bila dibiarkan: Petugas dapat mengira delegasi asisten berlaku pada akun dengan dua peran dan mengalami penolakan yang sulit dijelaskan.
-- Status: Menunggu user
+- Status: Menunggu user (lembar jawaban tambahan)
 
 ### T-B020 — Aturan hapus pada relasi tabel klinis
 
@@ -310,7 +324,7 @@
 - Opsi: (a) Nyatakan aksi hapus pada spesifikasi relasi per tabel dan tautkan aturan umum. (b) Rujuk aturan umum dari setiap blok tabel tanpa mengulang aksi untuk relasi yang normal. (c) Pertahankan rujukan implisit.
 - Rekomendasi: (a), karena pembaca spesifikasi tabel perlu langsung mengetahui aksi hapus dan kontrak data meminta rincian FK.
 - Dampak bila dibiarkan: Pembaca tabel bisa keliru memperlakukan relasi klinis sebagai relasi yang menghapus baris terkait secara otomatis.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: (a) aksi hapus ditulis di setiap blok tabel klinis; berlaku juga untuk T-C040; perilaku aplikasi tetap. D-443)
 
 ### T-B021 — Status HTTP unggah lampiran di luar lingkup
 
@@ -323,7 +337,7 @@
 - Opsi: (a) Samakan semua penolakan dengan 403 mengikuti bunyi FILE-03 dalam tiket terpisah. (b) Atas arahan user, selaraskan FILE-03 dengan 403 tanpa izin dan 404 di luar lingkup. (c) Putuskan aturan umum respons akses di luar lingkup lalu terapkan pada lampiran.
 - Rekomendasi: (b), karena mempertahankan perlindungan informasi kunjungan dengan aturan eksplisit.
 - Dampak bila dibiarkan: Pembaca PRD akan mengharapkan status yang berbeda dari implementasi dan uji unggah.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: (b) sebagai aturan umum aplikasi — tanpa izin atau peran 403, di luar lingkup 404; PRD diselaraskan; aplikasi tidak berubah. D-444)
 
 ## Kelompok 6 — Arsitektur dan model data
 
@@ -338,7 +352,7 @@
 - Opsi: (a) Dokumentasikan ketiga sumber zona dan kegunaan masing-masing. (b) Tetapkan zona eksplisit untuk jadwal generator dalam tiket terpisah. (c) Putuskan jadwal generator baru berdasarkan jam klinik atau cabang.
 - Rekomendasi: (a), karena memisahkan waktu tugas terjadwal dari jam sesi yang dilihat pasien.
 - Dampak bila dibiarkan: Petugas bisa salah memperkirakan jam penerbitan sesi dan memilih zona sumber yang keliru ketika menambah cabang.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: (a) tiga sumber zona waktu dan kegunaannya ditulis. D-469)
 
 ### T-B023 — APP_TIMEZONE disebut tetapi tidak dipakai
 
@@ -351,7 +365,7 @@
 - Opsi: (a) Catat bahwa UTC ditetapkan di config/app.php. (b) Jadikan zona aplikasi dapat diatur melalui APP_TIMEZONE dalam tiket terpisah dan rancang ulang aturan penyimpanan waktu. (c) Dokumentasikan sumber konfigurasi lain bila memang diputuskan.
 - Rekomendasi: (a), karena sesuai kode dan mempertahankan satu aturan penyimpanan UTC.
 - Dampak bila dibiarkan: Petugas deploy dapat menambah variabel yang tidak mengubah zona aplikasi.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: (a) UTC ditetapkan langsung di config/app.php; APP_TIMEZONE tidak dipakai. D-469)
 
 ### T-B024 — Peta folder backend belum lengkap
 
@@ -364,7 +378,7 @@
 - Opsi: (a) Lengkapi peta dengan folder dan contoh kelas yang relevan. (b) Tambah nama folder saja dan tautkan rincian ke dokumen domain. (c) Pertahankan peta sebagai ringkasan dan tandai bahwa daftarnya selektif.
 - Rekomendasi: (a), karena folder dan contoh kelas membantu menemukan kode yang sudah ada sebelum membuat komponen baru.
 - Dampak bila dibiarkan: Pengembang dapat melewatkan aturan atau kelas yang sudah tersedia.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: (a) peta folder dilengkapi dengan contoh kelas. D-469)
 
 ### T-B025 — Letak gerbang sandi, persetujuan dan onboarding
 
@@ -377,7 +391,7 @@
 - Opsi: (a) Tulis letak ketiga pemeriksaan dan urutan prioritasnya. (b) Ubah letaknya ke grup rute terautentikasi dalam tiket terpisah setelah meninjau semua rute web. (c) Pertahankan uraian singkat dengan rujukan yang menunjukkan letak sebenarnya.
 - Rekomendasi: (a), karena menjelaskan perilaku pada rute publik dan rute dengan login tanpa memindahkan pemeriksaan.
 - Dampak bila dibiarkan: Pengembang bisa salah memperkirakan pemeriksaan mana yang dijalankan ketika menambah rute.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: (a) letak dan urutan prioritas tiga pemeriksaan ditulis. D-469)
 
 ### T-B026 — Indeks tabel dan pemilik lintas domain
 
@@ -390,7 +404,7 @@
 - Opsi: (a) Buat satu indeks di model data setelah pemilik tabel lintas domain dikonfirmasi. (b) Buat indeks tabel dan tandai pemilik yang masih terbuka. (c) Pakai indeks per domain dengan rujukan silang untuk tabel bersama.
 - Rekomendasi: (a), karena pembaca mendapat satu tempat untuk menemukan spesifikasi setiap tabel tanpa menggandakan definisi.
 - Dampak bila dibiarkan: Uraian tabel lintas domain berisiko ditulis di dua tempat atau terlewat.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-06, jawaban user: (a) satu indeks tabel ke domain pemilik setelah pemilik lintas domain dikonfirmasi lewat peta migrasi. D-469)
 
 ## Peta ID sementara
 
@@ -433,6 +447,7 @@
 | P5-13 | T-B025 |
 | P5-14 | T-B026 |
 | P5-15 | Tidak dimasukkan. Skema §3.9–§3.10 dan ERD §4 sudah menjelaskan cascade pada tabel penghubung audit dan sesuai migrasi. |
+| P6-01 | T-B027 |
 
 ## Calon yang tidak dimasukkan
 
