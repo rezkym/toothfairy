@@ -9,7 +9,7 @@
 
 ## 1. Route
 
-Notifikasi in-app tidak punya route daftar dan tidak punya halaman sendiri. Daftar untuk panel dibawa prop Inertia opsional `notifications` (§5). Tidak ada endpoint JSON daftar notifikasi; usulan PRD lama `GET /api/notifications` tidak ada di kode (`routes/`, `app/`).
+Notifikasi in-app tidak punya route daftar dan tidak punya halaman sendiri. Daftar untuk panel dibawa prop Inertia opsional `notifications` (§5). Tidak ada endpoint JSON daftar notifikasi (`GET /api/notifications` tidak ada; `routes/`, `app/`).
 
 | Nama route | Metode | URL | Controller | Middleware / otorisasi |
 |---|---|---|---|---|
@@ -83,7 +83,8 @@ Dihitung server dari `type` dan izin pengguna; tidak pernah diambil dari `data` 
 ### 5.3 Prop opsional `notifications`
 
 - Dibagikan oleh `HandleInertiaRequests::share` sebagai `Inertia::optional(...)`: tidak ikut respons pertama dan tidak membaca tabel `notifications` pada request biasa atau partial reload prop lain; hanya terisi bila diminta eksplisit lewat `only: ['notifications']` (`app/Http/Middleware/HandleInertiaRequests.php:56-58`).
-- Isi: array datar `NotificationResource` milik pengguna sesi, `orderByDesc('id')` (UUID), dibatasi `config('clinic.notification_panel_limit')` = 20 (`config/clinic.php:58`), baik sudah maupun belum dibaca. Tamu atau pengguna tanpa notifikasi: `[]`. `[VERIFIKASI]` apakah urutan `id` (UUID) selalu sama dengan urutan waktu pembuatan; kode tidak mengurutkan menurut `created_at` (lihat §8 dan `MarkNotificationReadTest.php:146-172` yang menguji urutan untuk ID berurutan).
+- Isi: array datar `NotificationResource` milik pengguna sesi, dibatasi `config('clinic.notification_panel_limit')` = 20 (`config/clinic.php:58`), baik sudah maupun belum dibaca. Tamu atau pengguna tanpa notifikasi: `[]`.
+- Urutan: `created_at` menurun, seri dipecah `id` menurun. Kode menulis `$user->notifications()->orderByDesc('id')` (`HandleInertiaRequests.php:57`); `created_at` menurun berasal dari relasi `notifications()` milik `User` (trait `Notifiable`, `app/Models/User.php:37`), sehingga `id` hanya memecah seri. Bukti: test membuat 22 notifikasi ber-`created_at` sama dengan `id` berurutan, lalu satu notifikasi `created_at = now()->subDay()` ber-`id` UUID acak, dan mengharapkan hasil 20 teratas berisi `id` 22 sampai 3 dan tidak memuat notifikasi lama itu (`tests/Feature/Notifications/MarkNotificationReadTest.php:146-172`, khususnya `:164-166`; pembuat baris `:28-37`).
 - Tidak ada paginasi; panel hanya memuat 20 terbaru. Informasi lengkap ada di halaman objeknya.
 
 ### 5.4 Jumlah belum dibaca
@@ -96,7 +97,7 @@ Dihitung server dari `type` dan izin pengguna; tidak pernah diambil dari `data` 
 - Satu query agregat `count(*)` atas `read_at is null` dengan `notifiable_type` pengguna; tanpa memuat payload atau mengubah status baca (`NotificationUnreadCountTest.php:19-46`).
 - Flash bukan shared prop global dan bukan field item panel.
 - Middleware `KeepFlashDataOnPolling` memanggil `session()->reflash()` sebelum `$next` agar polling tidak "memakai" flash milik redirect yang belum sampai (`app/Http/Middleware/KeepFlashDataOnPolling.php:16-21`). Arsitektur polling (interval, hook, penanganan basi) ada di [02-architecture.md](../../02-architecture.md) §Polling.
-- Hitungan sidebar dan dashboard (`pendingApprovalsCount`, `pendingDelegationRequestsCount`, `pendingMedicalChangeRequestsCount`) adalah shared prop terpisah di `HandleInertiaRequests.php:59-71` dan bukan notifikasi; pemiliknya domain 04 dan 06. Pengingat persetujuan di dashboard petugas juga bukan notifikasi ([04-booking/ui.md](../04-booking/ui.md) §3).
+- Hitungan sidebar dan dashboard (`pendingApprovalsCount`, `pendingDelegationRequestsCount`, `pendingMedicalChangeRequestsCount`) adalah shared prop terpisah di `HandleInertiaRequests.php:59-71` dan bukan notifikasi; `pendingApprovalsCount` milik [04-booking/ui.md](../04-booking/ui.md) §3, `pendingDelegationRequestsCount` dan `pendingMedicalChangeRequestsCount` milik [06-clinical-records/ui.md](../06-clinical-records/ui.md). Pengingat persetujuan di dashboard petugas juga bukan notifikasi ([04-booking/ui.md](../04-booking/ui.md) §3).
 
 ## 6. Job/Command/Notification/Scheduler
 
@@ -185,7 +186,7 @@ Sumber: §4.
 
 ### 7.2 Pesan WhatsApp pemberitahuan perubahan pendaftaran
 
-**Aturan yang disetujui** (belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md) §OQ). Pola teks disetujui; kata persis dapat dirapikan saat implementasi tanpa mengubah isi.
+**Aturan yang disetujui** (belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md) §OQ). Pola teks dan dua contoh disetujui; kata boleh dirapikan tanpa mengubah isi. Teks persis ketujuh jenis: [spec.md](spec.md) §4.6 butir 6.
 
 Pola umum, baris demi baris:
 
@@ -231,7 +232,7 @@ Jenis perubahan yang punya pesan:
 | DIBATALKAN karena sesi dibatalkan | Sesi dibatalkan dan pendaftaran aktif dibatalkan | `[VERIFIKASI]` alasan yang dipakai belum ditetapkan; pembatalan sesi tidak punya isian alasan di kode sekarang |
 | TIDAK HADIR | Petugas menandai Tidak Hadir | tidak; `MarkAppointmentNoShow::handle(Appointment, User)` tanpa isian alasan |
 
-Kata persis tiap jenis di luar dua contoh di atas mengikuti pola dan gaya teks [design/05-ux-writing.md](../../design/05-ux-writing.md); persetujuan kata persis per jenis selain dua contoh `[VERIFIKASI]`, lihat [spec.md](spec.md) §8.
+Teks persis tiap jenis (disetujui untuk diterapkan; kode belum ada) ada di [spec.md](spec.md) §4.6 butir 6. Letak baris hari-tanggal pada lima jenis tanpa contoh `[VERIFIKASI]`, lihat [spec.md](spec.md) §8 butir 1.
 
 Teks pendukung (disetujui):
 

@@ -27,7 +27,7 @@ Tidak ada halaman notifikasi dan tidak ada route Inertia untuk notifikasi. Notif
 **Lonceng** (di top bar, sisi kanan, sebelum menu avatar):
 
 - tombol ikon bulat bergaya kaca, 44 px di semua lebar, ikon `Bell` 20 px;
-- bila ada notifikasi belum dibaca, titik kecil di sudut kanan atas (10 px, warna `--danger-solid`, bercincin 2 px `--glass-border`), tanpa angka;
+- bila ada notifikasi belum dibaca, titik kecil di sudut kanan atas (10 px menurut kode: `size-2.5`, `notification-bell.tsx:157`; warna `--danger-solid`, bercincin 2 px `--glass-border`), tanpa angka. D-160 butir 3 menyebut 8 px; selisihnya di [spec.md](spec.md) §8 butir 9;
 - tooltip "Notifikasi".
 
 **Panel** (terbuka langsung di bawah lonceng), dari atas ke bawah:
@@ -91,10 +91,10 @@ Komponen dan nama berkasnya belum ada dan belum ditetapkan `[VERIFIKASI]`. Isi y
 - pilihan bawaan "Kirim"; pilihan lain "Jangan kirim";
 - menampilkan nama pasien dan nomor tujuan;
 - bila penerima anggota keluarga ber-HP: pilihan "anggota saja" atau "anggota dan akun induk" ([01-auth-account/spec.md](../01-auth-account/spec.md) §4);
-- pada aksi untuk banyak pasien (ubah jam sesi, batalkan sesi): pilihan berlaku untuk semua pasien terdampak;
+- saat membatalkan sesi: pilihan berlaku untuk semua pasien terdampak; untuk ubah jam sesi dan aksi massal belum diputuskan ([spec.md](spec.md) §8 butir 2);
 - fokus keyboard, urutan Tab, dan Esc mengikuti aturan dialog di [design/04-components/05-overlays-feedback.md](../../design/04-components/05-overlays-feedback.md).
 
-Tindakan massal: lihat [spec.md](spec.md) §8 butir 2 (belum diputuskan).
+Tindakan massal dan ubah jam sesi: lihat [spec.md](spec.md) §8 butir 2 (belum diputuskan).
 
 ## 4. Teks UI khusus domain
 

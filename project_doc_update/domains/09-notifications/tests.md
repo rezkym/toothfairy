@@ -32,7 +32,7 @@ Nomor baris menunjuk judul `it(...)` pada `52c8d6b`.
 | MED-07, MED-10 | `tests/Feature/FollowUps/SaveFollowUpTest.php:175,193,210,218,235` | `FollowUpScheduled`: dibuat, diubah nyata, dibatalkan; tidak saat selesai atau no-op; pasien tanpa akun tanpa notifikasi; setelah commit; audit gagal tidak mengirim |
 | PRD §5.6 butir 6 | `tests/Feature/MedicalRecords/RequestMedicalRecordChangeTest.php:156,226`, `ReviewMedicalChangeRequestTest.php:69,121,228` | Notifikasi pengajuan dan keputusan perubahan medis, termasuk konflik dan rollback |
 | PRD §5.6 butir 7, ACCESS-10 | `tests/Feature/Assistants/MedicalEditDelegationRequestTest.php:60,190,198,231,362,382` | Notifikasi permintaan delegasi: pengajuan, setuju, tolak (catatan wajib), setelah commit, rollback |
-| PRD §12.3 butir 5, AUTH-14 | `tests/Feature/Auth/ManualPasswordResetTest.php:222,280,306`, `ManualPasswordResetIssuedTimeTest.php:6` | `ManualPasswordResetIssued`: tanpa kode, nama penerbit, nomor, URL; satu per kode baru; waktu mengikuti zona klinik termasuk pergantian tanggal |
+| PRD §12.3 butir 5, AUTH-14 | `tests/Feature/Auth/ManualPasswordResetTest.php:222,280,306`, `ManualPasswordResetIssuedTimeTest.php:7` | `ManualPasswordResetIssued`: tanpa kode, nama penerbit, nomor, URL; satu per kode baru; waktu mengikuti zona klinik termasuk pergantian tanggal |
 | TC-36 | `MarkNotificationReadTest.php:98`, `tests/Feature/Notifications/MarkNotificationAsReadTest.php:33`, `IdorTest.php:159-177` | Notifikasi milik pengguna lain dan baris morph lain: 404, `read_at` utuh |
 | (Action) | `MarkNotificationAsReadTest.php:23,33,45` | `MarkNotificationAsRead` dan `MarkAllNotificationsAsRead`: satu dan semua dibaca, klik ulang menjaga waktu pertama, satu `UPDATE` tanpa mengubah notifikasi lain |
 
@@ -50,7 +50,7 @@ Tidak ada test untuk: pemberitahuan WhatsApp perubahan pendaftaran, lonceng gaga
 | Gerbang global tanpa pengecualian | `MarkNotificationReadTest.php:106`, `NotificationUnreadCountTest.php:59` | Tamu 302 (JSON 401); gerbang password, persetujuan, dan onboarding tetap berlaku untuk kedua POST dan polling |
 | Hitungan hanya milik sendiri | `NotificationUnreadCountTest.php:19,48` | Tidak membaca `user_id` dari input, tanpa payload, tersedia untuk semua peran login tanpa permission tambahan |
 | Pembatas laju polling | `NotificationUnreadCountTest.php:72` | 120 permintaan per menit lalu 429 dengan `Retry-After`, pulih detik ke-60 |
-| Whitelist dan URL server | `MarkNotificationReadTest.php:146,174` | Item panel hanya enam field; `data` mentah, ID akun, HP, atribut klinis tidak keluar |
+| Whitelist dan URL server | `MarkNotificationReadTest.php:146,174,219,242,262` | Item panel hanya enam field; `data` mentah, ID akun, HP, atribut klinis tidak keluar; URL delegasi (`/staff/delegations?tab=permintaan`) dan perubahan medis dihitung server hanya bila `viewAny` lolos |
 | Tanpa data klinis di notifikasi | `ManualPasswordResetTest.php:222,280`, `SaveFollowUpTest.php:175` | Kode reset tidak ada di notifikasi; payload kontrol empat kunci tanpa isi klinis, tanggal, atau URL |
 
 **Tampilan**
