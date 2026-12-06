@@ -31,6 +31,31 @@ Aturan menulis dan menjalankan test (TDD, harapan dari dokumen, Mac hanya test t
 | TC-50 | Dokter tanpa asisten menjalankan semua alur | Feature | `Feature/Access/DoctorWithoutAssistantTest.php`, `Feature/Queue/QueueActionHttpTest.php` (bagian antrean: [../05-queue/tests.md](../05-queue/tests.md)) |
 | TC-54 | Pendaftaran oleh petugas langsung Terdaftar dan bernomor antrean | Feature | `Feature/Appointments/CreateStaffAppointmentTest.php` |
 
+ID kebutuhan lama → berkas test (hasil pencarian label `BOOK-xx` di `tests/`; hanya berkas PHP, test Vitest ada di §2.2). Kolom "Diuji di" pada [spec.md §3](spec.md#3-kebutuhan) menautkan tabel ini.
+
+| ID | Berkas test |
+|---|---|
+| BOOK-01 | `Feature/Appointments/OnlineBookingHttpTest.php`, `Feature/Appointments/InactivePracticeBookingTest.php`, `Feature/Schedules/PublicScheduleTest.php`, `Browser/PatientBookingCreateTest.php`, `Browser/PublicScheduleFlowTest.php` |
+| BOOK-02 | `Feature/Appointments/CreateOnlineAppointmentTest.php`, `Feature/Database/AppointmentsSchemaTest.php` |
+| BOOK-03 | `Feature/Appointments/CreateOnlineAppointmentTest.php`, `CreateStaffAppointmentTest.php`, `FamilyBookingTest.php`, `OnlineBookingHttpTest.php`, `Concurrency/ParallelBookingTest.php` |
+| BOOK-04 | `Feature/Appointments/CreateOnlineAppointmentTest.php`, `CreateStaffAppointmentTest.php`, `InactivePracticeBookingTest.php`, `Browser/PatientBookingCreateTest.php`, `Browser/StaffWalkInCreateTest.php` |
+| BOOK-05 | `Feature/Appointments/CreateStaffAppointmentTest.php`, `Feature/Database/AppointmentsSchemaTest.php` |
+| BOOK-06 | `Feature/Appointments/GenerateAppointmentReferenceTest.php`, `OnlineBookingHttpTest.php`, `PatientAppointmentShowTest.php`, `Feature/Patients/PatientDashboardTest.php`, `Browser/PatientAppointmentShowTest.php`, `Browser/PatientBookingFlowTest.php`, `Browser/PatientHomeTest.php` |
+| BOOK-07 | `Feature/Appointments/CancelAppointmentTest.php`, `Browser/PatientAppointmentShowTest.php` |
+| BOOK-08 | `Feature/Appointments/CancelAppointmentTest.php` |
+| BOOK-09 | `Feature/Appointments/RescheduleAppointmentTest.php`, `InactivePracticeBookingTest.php`, `Browser/PatientAppointmentShowTest.php`, `Browser/PatientBookingCreateTest.php` |
+| BOOK-10 | `Feature/Appointments/CancelAppointmentTest.php`, `RescheduleAppointmentTest.php`, `StaffAppointmentShowTest.php`, `StaffRescheduleReasonTest.php`, `Browser/StaffAppointmentShowTest.php`, `Browser/StaffWalkInCreateTest.php` |
+| BOOK-11 | `Feature/Appointments/OnlineBookingHttpTest.php`, `Browser/PatientBookingCreateTest.php` |
+| BOOK-12 | `Feature/Appointments/CreateOnlineAppointmentTest.php`, `CreateStaffAppointmentTest.php`, `Feature/Schedules/PublicScheduleTest.php` |
+| BOOK-13 | `Feature/Appointments/CreateOnlineAppointmentTest.php` |
+| BOOK-14 | `Feature/Appointments/ApproveAppointmentTest.php`, `RejectAppointmentTest.php`, `AppointmentApprovalIndexTest.php`, `Browser/AppointmentApprovalFlowTest.php`, `Browser/PatientBookingFlowTest.php` |
+| BOOK-15 | `Feature/Appointments/RejectAppointmentTest.php` (label "BOOK-14/15"), `CancelAppointmentTest.php` |
+| BOOK-16 | `Feature/Appointments/ApproveAppointmentTest.php`, `CancelUndecidedAppointmentsTest.php`, `Browser/AppointmentApprovalFlowTest.php` |
+| BOOK-17 | `Feature/Appointments/DashboardPendingApprovalsTest.php`, `AppointmentApprovalIndexTest.php`, `ApprovalSortTest.php`, `Browser/StaffDashboardTest.php`, `Browser/AppointmentApprovalFlowTest.php`, `Browser/AssistantCalendarTest.php` |
+| BOOK-18 | `Feature/Appointments/WalkInTest.php`, `Browser/StaffWalkInCreateTest.php` |
+| BOOK-19 | `Feature/Appointments/CreateOnlineAppointmentTest.php`, `OnlineBookingHttpTest.php`, `Feature/Access/IdorTest.php`, `Feature/Patients/PatientDashboardTest.php`, `Browser/PatientBookingCreateTest.php` |
+| REPORT-01 (dashboard petugas) | `Feature/Staff/StaffDashboardTest.php`, `Feature/Appointments/DashboardEntryTest.php`, `Feature/DashboardTest.php`, `Browser/StaffDashboardTest.php` |
+
 Cakupan isi per berkas utama (apa yang diperiksa):
 
 | Berkas | Yang dibuktikan |
@@ -63,6 +88,7 @@ Bagian yang belum punya test:
 | Pembatalan otomatis pendaftaran aktif saat sesi dibatalkan, dan notifikasi website serta WhatsApp ke pasien | belum ada test. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). |
 | Kuota kembali bila pasien Tidak Hadir dan pemulihan kuota lampau oleh petugas | belum ada test. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). |
 | Notifikasi WhatsApp untuk setuju, tolak, pindah, batal, dan tidak hadir | belum ada test (kanal `database` saja yang diuji). Pemilik topik: [../09-notifications/tests.md](../09-notifications/tests.md) dan [../12-whatsapp-service/tests.md](../12-whatsapp-service/tests.md). |
+| Pendaftaran aktif yang jamnya beririsan dengan pendaftaran aktif pasien yang sama ditolak di semua jalur (daring, walk-in, panel walk-in kalender, pindah jadwal mandiri dan petugas termasuk drag kalender, persetujuan tunggal dan massal, pengganti, pulihkan antrean); anggota keluarga di jam yang sama boleh ([spec.md §4.3](spec.md#43-satu-pasien-satu-sesi-dan-jam-yang-tidak-beririsan)) | belum ada test; hanya satu pasien satu sesi yang sama yang diuji (BOOK-03, `AppointmentStatus.php:35`). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Test yang perlu ditulis lebih dulu: batas bersebelahan (selesai 10.00, mulai 10.00) boleh, irisan satu menit ditolak, lintas cabang ditolak, anggota keluarga boleh, tiap jalur menolak, dan dua permintaan paralel. |
 | Toleransi terlambat dan penandaan Terlambat oleh scheduler | Menunggu hasil sesi diskusi keterlambatan; lihat [09-open-items](../../09-open-items.md#oq). Test keadaan sekarang dimiliki [../05-queue/tests.md](../05-queue/tests.md). |
 
 ## 2. Test wajib keamanan/tampilan
