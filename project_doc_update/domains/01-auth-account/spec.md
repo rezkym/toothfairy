@@ -37,7 +37,7 @@ Registrasi, login dan sesi, persetujuan pengguna saat Daftar dan Masuk, sandi se
 | AUTH-14 | Perubahan nomor HP dan reset sandi memerlukan otorisasi atau pembuktian identitas sesuai jalurnya. | [Tes §1](tests.md#1-tc-prd--berkas-test) |
 | AUTH-15 | Registrasi mewajibkan persetujuan pemrosesan data. Bukti mengikat akun dengan versi. Akun buatan petugas menyetujui versi aktif saat masuk untuk melanjutkan. | [Tes §1](tests.md#1-tc-prd--berkas-test) |
 | AUTH-16 | Satu akun mengelola beberapa pasien. Pemilik akun dapat melihat, menambah, melengkapi identitas, dan mendaftarkan anggota lewat [pendaftaran](../04-booking/spec.md). | [Tes §1](tests.md#1-tc-prd--berkas-test) |
-| AUTH-17 | Setiap pasien baru mendapatkan [No. RM](../06-clinical-records/spec.md) yang unik dan menetap, termasuk pasien offline. | [Tes §1](tests.md#1-tc-prd--berkas-test) |
+| AUTH-17 | Pemilik kebutuhan No. RM adalah domain 06: lihat [spec klinis](../06-clinical-records/spec.md#413-nomor-rekam-medis-no-rm) dan [tes klinis](../06-clinical-records/tests.md). | [Tes klinis](../06-clinical-records/tests.md) |
 | AUTH-18 | Identitas tambahan opsional dan dapat dilengkapi tanpa menghalangi pendaftaran. Perubahan petugas dicatat dalam audit. | [Tes §1](tests.md#1-tc-prd--berkas-test) |
 | AUTH-19 | Pasien berakun dapat dipindahkan ke akun tujuan baru atau yang sudah ada. Kepemilikan akses berpindah dan No. RM serta riwayat tetap menempel pada pasien. | [Tes §1](tests.md#1-tc-prd--berkas-test) |
 | OPS-08 | Cek awal WhatsApp diikuti hasil pengiriman nyata dengan pesan dan waktu seragam. Tampilkan bantuan bila gagal. | [Cek awal dan respons netral](tests.md#1-tc-prd--berkas-test). Belum ada test hasil akhir dan kontak bantuan. |
@@ -113,6 +113,9 @@ Nomor tujuan yang sama menerima satu kiriman. Form tambah anggota saat ini tidak
 | Kode reset dari klinik | Kode delapan karakter untuk pemulihan sandi yang diterbitkan oleh petugas. |
 | Password sementara | Sandi awal bersama untuk akun yang dibuat petugas. |
 | Nomor HP | `PhoneNumber::normalize` membuang spasi, tanda hubung dan tanda kurung. Masukan berawalan `+62`, `0` atau `8` diseragamkan menjadi `62` diikuti 8–13 digit. |
+| Panel profil | `PatientProfilePanel`: kolom kiri halaman detail pasien petugas (`staff/patients/show`), satu kartu berisi profil, aksi, menu bagian, serta blok Identitas dan Kontak & akun. |
+| Menu bagian | `PatientTabs`: daftar bagian halaman detail pasien (Ringkasan, Kunjungan, Lampiran, Kontrol) di panel profil. Bagian klinis hanya tampil bila petugas boleh membaca data klinis. |
+| Ringkasan | `PatientSummary`: isi bagian Ringkasan pada halaman detail pasien, berupa kartu Pendaftaran mendatang dan Kunjungan terakhir. |
 
 | Enum | Nilai → label |
 |---|---|
@@ -121,7 +124,7 @@ Nomor tujuan yang sama menerima satu kiriman. Form tambah anggota saat ini tidak
 | `FamilyRelationship` | `self` → Diri sendiri, `child` → Anak, `spouse` → Pasangan, `parent` → Orang tua, `other` → Lainnya |
 | `OtpStatus` | `pending` → Menunggu, `verified` → Terverifikasi, `used` → Terpakai, `expired` → Kedaluwarsa, `locked` → Terkunci |
 
-Istilah komponen profil mengikuti [desain komponen](../../design/04-components/README.md). Istilah navigasi mengikuti [layout dan navigasi](../../design/03-layout-navigation.md).
+Tampilan komponen panel profil, menu bagian dan ringkasan ada di [desain komponen](../../design/04-components/README.md). Istilah navigasi mengikuti [layout dan navigasi](../../design/03-layout-navigation.md).
 
 ## 7. Keputusan & alasan
 
@@ -137,7 +140,6 @@ Istilah komponen profil mengikuti [desain komponen](../../design/04-components/R
 - D-47 — Halaman autentikasi memakai kerangka bersama dengan kartu formulir.
 - D-49 — Normalisasi yang sama dipakai sebelum pencarian dan validasi keunikan nomor.
 - D-51 — Nomor login wajib dan unik pada tingkat basis data.
-- D-56 — Reservasi No. RM menyatu dengan pembuatan pasien agar gagal simpan tidak meninggalkan alokasi.
 - D-58 — Registrasi dan penerimaan versi pertama berhasil atau batal bersama.
 - D-59 — Teks aktif dapat dibaca dari dialog sebelum centang persetujuan.
 - D-60 — Login HP memakai pipeline Fortify dan pembatas per nomor serta IP, dengan audit yang dibatasi.
@@ -159,7 +161,6 @@ Istilah komponen profil mengikuti [desain komponen](../../design/04-components/R
 - D-134 — Pindah atau tautkan akun secara eksplisit dengan pemeriksaan tujuan dan audit.
 - D-135 — Dialog bersama untuk pindah dan tautkan mengarahkan petugas ke bidang yang perlu dikoreksi.
 - D-145 — Akun baru hasil pemindahan memakai pasien yang sama agar riwayat dan No. RM utuh.
-- D-146 — Nomor dari factory dibedakan dari nomor yang dihasilkan alokasi No. RM agar pengujian dapat memakai keduanya.
 - D-197 — Tantangan OTP mengikat akun dan waktu penggunaan, dengan jejak pengiriman di tabel pemilik layanan.
 - D-199 — Permintaan pemulihan memakai cek awal dan respons netral untuk membatasi pengungkapan keberadaan akun.
 - D-200 — Token hanya berada di sesi, dipakai sekali, dan indikator percobaan ditampilkan secara netral.
@@ -173,6 +174,7 @@ Istilah komponen profil mengikuti [desain komponen](../../design/04-components/R
 - D-260 — Pengaturan akun di ponsel memakai kerangka pasien agar navigasi utama tetap tersedia.
 - D-265 — Pengurutan daftar hanya membuka kolom yang diizinkan server.
 - D-268 — Pencarian akun dipakai bersama oleh dialog pasien petugas dan panel walk-in, dengan gerbang walk-in pada aksi walk-in.
+- D-270 — Nomor HP pada daftar pasien petugas tampil satu baris mulai 768 px agar mudah dipindai.
 - D-278 — Pembatas login dibaca dari konfigurasi dan nama klinik berasal dari `APP_NAME`.
 - D-280 — Persetujuan Daftar menampilkan judul pemberitahuan dan nama klinik dari aplikasi.
 - D-282 — Nomor disimpan dalam format normal dan ditampilkan dalam format lokal yang mudah dibaca.

@@ -64,7 +64,7 @@ Berkas yang tidak membawa ID kebutuhan sendiri, dikelompokkan menurut perilaku.
 | Halaman pertama akun tanpa akses | `Browser/FirstPageNoAccessFlowTest` |
 | Komponen dan halaman (Vitest) | `resources/js/pages/admin/{users,branches,doctors}.test.tsx`, `pages/staff/assistants/index.test.tsx`, `pages/staff/onboarding/show.test.tsx`, `pages/dashboard.test.tsx`; komponen di `components/admin/user-*`, `components/branches/`, `components/doctors/`, `components/assistants/`, `components/onboarding/` |
 
-Catatan: `ReleaseAdminDirectPermissionsTest` menguji pelepasan izin langsung dari Admin (peristiwa lama); setelah izin langsung per akun dihapus seluruhnya, cakupannya menyesuaikan pekerjaan kode terpisah di [spec.md §4.1](spec.md#41-model-hak-akses).
+Catatan: `ReleaseAdminDirectPermissionsTest` menguji pelepasan izin langsung dari Admin; setelah izin langsung per akun dihapus seluruhnya, cakupannya menyesuaikan pekerjaan kode terpisah di [spec.md §4.1](spec.md#41-model-hak-akses).
 
 ## 2. Test wajib
 
@@ -107,7 +107,7 @@ Pemeriksaan tampilan dikerjakan sesuai [ui.md §6](ui.md#6-responsif-3907681440)
 | Halaman cabang, dokter, pengguna, asisten, onboarding: tabel dan sheet/dialog benar di 390/768/1440px | ada (`Browser/*FlowTest`, `pages/admin/*.test.tsx`) |
 | Halaman Asisten: Asisten dan Undangan berdampingan mulai 768px, segmen di ponsel; ambang lebar kolom 560px | ada (`Browser/StaffAssistantsLayoutTest`) |
 | Dialog dan menu aksi mengembalikan fokus ke pemicu; galat tampil di dalam dialog | ada (test komponen `components/assistants/`, `components/admin/user-*`) |
-| Nomor HP daftar pasien satu baris mulai 768px | milik [../04-booking/tests.md](../04-booking/tests.md) |
+| Nomor HP daftar pasien satu baris mulai 768px | milik [../01-auth-account/tests.md](../01-auth-account/tests.md) |
 | Halaman keterangan akun tanpa cabang/peran/akses | ada (`Browser/FirstPageNoAccessFlowTest`, `pages/dashboard.test.tsx`) |
 
 ## 3. Pola khusus domain ini
@@ -117,6 +117,5 @@ Pemeriksaan tampilan dikerjakan sesuai [ui.md §6](ui.md#6-responsif-3907681440)
 3. **Redirect setelah cabut penugasan:** `AssistantRevokeRedirectQueryTest` memastikan redirect mempertahankan kunci query daftar putih (daftar asisten) dan membuang yang lain.
 4. **Tata letak 1600px:** `StaffAssistantsLayoutTest` memeriksa dua kolom berdampingan di lebar besar, ambang 560px, dan segmen di 390px.
 5. **Test Browser kelola pengguna** mengikuti aplikasi terkini (Data Table); kegagalan timeout lama pada test Browser masih berupa dugaan penyebab dan dicatat di [../../09-open-items.md](../../09-open-items.md#oq), bukan dilonggarkan di test.
-6. **Daftar pasien:** aturan "20 per halaman" dan tombol "Cari" tidak berlaku lagi; kini 10 per halaman dengan pencarian otomatis (milik [../04-booking/tests.md](../04-booking/tests.md)).
-7. **Data demo:** test yang memakai seeder demo memeriksa nomor fixture `62800000…`, bukan nama.
-8. **Ketergantungan lingkungan:** seeder demo hanya jalan di `local`, `testing`, `staging`; test memastikan seeder berhenti diam-diam di lingkungan lain (`DemoDataSeederTest`).
+6. **Data demo:** test yang memakai seeder demo memeriksa nomor fixture `62800000…`, bukan nama.
+7. **Ketergantungan lingkungan:** seeder demo hanya jalan di `local`, `testing`, `staging`; test memastikan seeder berhenti diam-diam di lingkungan lain (`DemoDataSeederTest`).

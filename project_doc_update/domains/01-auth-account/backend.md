@@ -99,6 +99,7 @@ Pencarian akun untuk dialog pindah atau tautkan memakai endpoint bersama `staff.
 | Ubah sandi terlalu cepat | Galat `throttle`; masing-masing 5 per menit per akun untuk sandi sementara dan 6 per menit per akun untuk keamanan. |
 | OTP | Saat ini `otp.resend_throttle` pada jeda 60 detik dan `otp.request_throttle` pada 5 per jam per HP dan per IP. Verifikasi salah atau kedaluwarsa memakai `otp.code_invalid`. Galat limiter verifikasi memakai `otp.verify_throttle`. |
 | Kode manual | `manual-reset.code_invalid` untuk kode tak dapat dipakai. Limiter 5 per menit memakai pasangan HP dan IP. Penerbitan untuk pasien offline atau akun nonaktif memberi galat bidang akun. |
+| Format HP tidak valid | `PhoneNumber::normalize` melempar `ValidationException` pada bidang `phone` dengan pesan "Nomor HP tidak valid. Contoh: 0812 3456 7890." (`app/Support/PhoneNumber.php`). |
 | Profil, HP, dan perpindahan | Galat validasi pada bidang terkait. Keunikan HP berlaku lintas status. Tujuan tidak sah, hubungan yang bentrok dan konfirmasi identitas yang tidak ada ditolak. |
 | Versi persetujuan tidak aktif | `auth.consent_text_updated` pada `consent_text_id`; halaman perlu dimuat ulang. |
 | Akses | Ikuti §4. Validasi respons JSON memakai 422. Form Inertia memakai galat field dan pengalihan. |
