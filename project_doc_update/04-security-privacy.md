@@ -1,0 +1,328 @@
+# Keamanan & privasi
+
+| Kunci | Isi |
+|---|---|
+| Tujuan | Menjawab kontrol keamanan dan privasi apa yang berlaku di seluruh aplikasi (ancaman, auth, otorisasi, privasi, file, audit, secret) dan apa yang harus beres sebelum data nyata. |
+| Sumber kebenaran | `bootstrap/app.php`, `app/Http/Middleware/`, `app/Providers/FortifyServiceProvider.php`, `app/Providers/AppServiceProvider.php`, `app/Policies/`, `app/Support/Audit/`, `app/Actions/Admin/CleanAuditLogs.php`, `config/session.php`, `config/clinic.php`, `config/filesystems.php`, `config/activitylog.php`, `whatsapp-service/src/signature.ts`, `whatsapp-service/src/server.ts`, `docker/staging/nginx.conf`, `docker-compose.staging.yml` |
+| Diselaraskan pada | `52c8d6b` |
+| Baca bersama | [02-architecture.md](02-architecture.md), [03-data-model.md](03-data-model.md), [07-environments.md](07-environments.md#produksi-sebelum-data-nyata), [09-open-items.md](09-open-items.md#oq), [01-auth-account](domains/01-auth-account/spec.md), [02-access-organization](domains/02-access-organization/spec.md), [06-clinical-records](domains/06-clinical-records/spec.md), [10-reports-audit](domains/10-reports-audit/spec.md), [12-whatsapp-service](domains/12-whatsapp-service/spec.md) |
+
+Berkas ini pemilik aturan keamanan dan privasi lintas domain. Aturan khusus satu domain ada di domain itu dan ditautkan dari sini. Rujukan OWASP ASVS, UU No. 27/2022 (PDP), dan Permenkes No. 24/2022 hanya baseline kebutuhan, bukan bukti kepatuhan. Setiap kontrol wajib punya test; kontrol yang belum diterapkan tidak boleh ditulis seolah ada. Aturan yang sudah diputuskan tetapi belum diikuti aplikasi ditandai "pekerjaan kode terpisah" dan dicatat di [09-open-items](09-open-items.md#oq).
+
+## Daftar isi
+
+- [Ancaman](#ancaman)
+- [Auth](#auth)
+- [Otorisasi berlapis](#otorisasi-berlapis)
+- [Privasi](#privasi)
+- [File](#file)
+- [Audit](#audit)
+- [Secret](#secret)
+- [Checklist](04-security-privacy-checklist.md#checklist) (berkas terpisah)
+- [Keputusan & alasan](04-security-privacy-keputusan.md#keputusan--alasan) (berkas terpisah)
+- [Hal terbuka](#hal-terbuka)
+
+Berkas ini dipecah per tema karena ukurannya; pecahan: [04-security-privacy-checklist.md](04-security-privacy-checklist.md) dan [04-security-privacy-keputusan.md](04-security-privacy-keputusan.md).
+
+## Ancaman
+
+| Aset | Ancaman utama | Kontrol utama |
+|---|---|---|
+| Rekam medis, odontogram, lampiran | IDOR, kebocoran lewat serialisasi atau ekspor, URL file publik | Policy + scope di server, Resource whitelist, disk privat, audit unduhan ([Otorisasi berlapis](#otorisasi-berlapis), [Privasi](#privasi), [File](#file)) |
+| Akun dengan sandi awal bersama (akun pasien buatan petugas, dokter, asisten, akun demo) | Pengambilalihan akun sebelum login pertama, tebakan | Wajib ganti sandi, gerbang yang mengunci semua rute lain, pembatas percobaan, audit ([Auth](#auth)) |
+| Kuota dan antrean | Balapan, manipulasi status lewat request langsung | Kunci baris sesi, transisi status di server, Policy |
+| Kode OTP | Brute force, enumerasi nomor, kebocoran kode di log | Hash, masa berlaku 5 menit, maksimal 5 salah, pesan dan waktu seragam, job terenkripsi ([Privasi (OTP)](#privasi-otp)) |
+| Service WhatsApp | Akses tidak sah ke API internal, kebocoran sesi Baileys, nomor diblokir | HMAC + timestamp, port tidak dipublikasikan, folder sesi permission 700 ([Auth](#auth), [Secret](#secret)) |
+| Persetujuan data | Persetujuan tidak terbukti | `consents` terikat versi teks, waktu UTC, IP |
+| Pembatas per IP di balik perantara | Pengunjung berbeda berbagi satu jatah karena aplikasi hanya melihat IP perantara | Aturan alamat asli pengunjung ([Auth](#auth)) |
+| Isi `activity_log` | Tabel menyimpan nilai klinis dan identitas | Halaman audit memakai whitelist; akses langsung ke database di luar aplikasi tidak dilindungi |
+
+### Risiko yang diterima
+
+Risiko berikut diterima pemilik klinik atau user dan tidak boleh ditulis sebagai "aman":
+
+- Satu sandi awal bersama untuk akun buatan petugas dan akun demo staging. Alasan penerimaan tidak tertulis.
+- WhatsApp memakai klien tidak resmi (Baileys): akun nomor bisa diblokir. Tidak ada panduan darurat bila nomor diblokir, tidak ada allowlist nomor di laptop pengembang, dan sesi WhatsApp disimpan lokal tanpa cadangan.
+- Pemerataan waktu respons OTP hanya mencakup perbandingan hash; selisih kecil tersisa untuk nomor tidak terdaftar.
+- Pihak yang tahu nomor korban dapat menghabiskan 5 percobaan OTP korban (sifat batas maksimal 5 percobaan); dibatasi pembatas permintaan OTP.
+- `POST /reset-password` dan `POST /verify-otp` tidak punya pembatas laju sendiri (token reset 64 heksadesimal acak, sekali pakai; verifikasi OTP dibatasi jumlah salah).
+- Pembuatan kode reset manual (`POST /staff/patients/{patient}/password-reset`, `POST /admin/users/{user}/password-reset`) tidak punya pembatas laju; tiap pembuatan tercatat di audit.
+- Kolom teks bebas diisi petugas (alasan pembatalan, alasan pindah akun, cara verifikasi dan alasan reset, alasan pengecualian jadwal, teks tindakan) dapat memuat identitas atau situasi pasien; nama field yang berubah terlihat di audit walau nilainya tidak.
+- NIK disimpan tanpa enkripsi kolom agar dapat dicari petugas.
+- `failed_jobs.exception` dapat memuat nomor HP penuh bila `zend.exception_ignore_args=Off`, dan payload job terenkripsi bila pengecualian tak terduga terjadi tiga kali ([Checklist](04-security-privacy-checklist.md#checklist) butir 13).
+- Token reset OTP berada di sesi; driver `database` menyimpannya polos di `sessions.payload` sampai 15 menit kecuali `SESSION_ENCRYPT=true` ([Checklist](04-security-privacy-checklist.md#checklist) butir 13).
+- Request yang sedang berjalan saat sesi akun dinonaktifkan dapat menulis ulang sesinya sampai sesi itu kedaluwarsa.
+- Berkas ekspor yang sudah diunduh berada di luar kendali aplikasi.
+- Satu halaman jadwal umum dengan lebih dari empat kartu sesi melampaui 120 permintaan per menit per IP sehingga angka bisa tampil basi.
+
+## Auth
+
+Aturan alur (registrasi, login, pemulihan sandi, pengaturan akun) ada di [01-auth-account](domains/01-auth-account/spec.md); di sini hanya kontrol keamanan lintas domain.
+
+| Kontrol | Implementasi |
+|---|---|
+| Identitas login | Nomor HP ternormalisasi (`App\Support\PhoneNumber::normalize`) + sandi; Fortify `username = phone`. Aturan normalisasi di [01-auth-account](domains/01-auth-account/spec.md) |
+| Hash sandi | Cast `hashed` Laravel (bcrypt); tidak ada enkripsi reversibel |
+| Aturan sandi | `Password::defaults(Password::min(8))` di `AppServiceProvider`: minimal 8 karakter tanpa syarat tambahan, sama di semua lingkungan termasuk production. Sandi baru tidak boleh sama dengan sandi awal bersama (`TemporaryPassword::VALUE`) |
+| Pembatas login | Limiter `login`: `clinic.login_attempts_per_minute` (5) per menit, kunci nomor ternormalisasi + IP; semua request yang mencapai limiter terhitung. Galat memakai kunci `throttle`, berbeda dari galat kredensial `credentials` |
+| Pesan gagal login | Netral: sama untuk sandi salah dan akun nonaktif (`lang/id/auth.php`) |
+| Akun nonaktif | `App\Actions\Fortify\AttemptToAuthenticate` hanya menerima `account_status = active`. Menonaktifkan akun menghapus semua baris `sessions` akun itu dan memutar `remember_token` |
+| Sesi | Driver `database`, masa berlaku `SESSION_LIFETIME`; ID sesi dibuat ulang saat login; setelah ganti atau reset sandi, sesi lain akun itu dihapus lewat `App\Actions\Auth\InvalidateOtherSessions` (sesi aktif tetap) |
+| CSRF | Bawaan middleware `web` dan Inertia; kegagalan menampilkan halaman 419 netral ([Otorisasi berlapis](#otorisasi-berlapis)) |
+| Cookie | `http_only` true, `same_site` `lax`. Atribut `Secure` wajib saat HTTPS aktif lewat `SESSION_SECURE_COOKIE`; `config/session.php` membaca variabel itu tanpa nilai bawaan eksplisit dan `.env.example` serta `.env.staging.example` belum memuat namanya. Pekerjaan kode terpisah: cantumkan di contoh konfigurasi dan prosedur deploy, lalu periksa respons HTTPS ([Checklist](04-security-privacy-checklist.md#checklist) butir 7) |
+| Logout | Fortify menghapus sesi |
+| Cookie terenkripsi | `encryptCookies` aktif kecuali `sidebar_state` (`bootstrap/app.php`) |
+| Penahan flash | `$exceptions->dontFlash(['code'])` melindungi semua field bernama `code` (OTP, kode undangan, kode reset) dari `_old_input` |
+
+### Pembatas laju
+
+Nilai di `config/clinic.php`; limiter didaftarkan di `FortifyServiceProvider` dan `AppServiceProvider`. Semua pembatas memakai cache dan kunci IP atau akun sehingga alamat asli pengunjung wajib benar (lihat [Alamat asli pengunjung](#alamat-asli-pengunjung)).
+
+| Limiter | Rute | Batas keadaan sekarang | Kunci |
+|---|---|---|---|
+| `login` | `login.store` (Fortify) | 5 per menit | nomor ternormalisasi + IP |
+| `settings-password` | `PUT settings/password` | 6 per menit | akun |
+| `temporary-password` | `POST password/change-temporary` | 5 per menit | akun |
+| `otp-request` | `POST forgot-password` | jeda 60 detik per nomor, 5 per jam per nomor, 5 per jam per IP | nomor, IP |
+| `manual-reset-code` | `POST reset-code` | 5 per menit | nomor + IP |
+| `assistant-invite-accept` | `POST staff/assistant-invites/accept` | 5 per menit | akun (IP bila tamu) |
+| `polling` | grup `polling.*` | 120 per menit | akun, atau IP untuk tamu |
+
+Aturan OTP yang diputuskan: kirim ulang bertahap 30 → 60 → 120 detik dan 5 per jam per nomor serta per IP, dengan `RateLimiter` Laravel. Aplikasi belum mengikuti bagian jeda bertahap (jeda tetap `clinic.otp_resend_seconds`); pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq). Alur rinci OTP ada di [01-auth-account](domains/01-auth-account/spec.md).
+
+### Alamat asli pengunjung
+
+Aturan wajib: setiap server yang berada di balik perantara (mis. Cloudflare) wajib mengatur alamat asli pengunjung dari perantara tepercaya. Tanpa itu, pembatas OTP, login, reset manual, dan polling melihat IP perantara sehingga pengunjung berbeda berbagi satu jatah.
+
+Keadaan repo: `docker/staging/nginx.conf` belum memuat `real_ip`, dan `bootstrap/app.php` belum mengatur proxy tepercaya Laravel (tidak ada `trustProxies`). Rincian server pengembangan sementara tidak dicatat. Pengaturan untuk server nyata menjadi syarat sebelum data nyata ([Checklist](04-security-privacy-checklist.md#checklist) butir 11) dan pekerjaan terpisah di lapisan deploy.
+
+### Sandi awal bersama
+
+Akun pasien buatan petugas (`CreateTemporaryAccountUser`, juga akun baru pada pemindahan pasien ke akun baru), akun dokter (`CreateDoctor`), akun asisten (`CreateAssistant`), dan akun demo (`DemoDataSeeder`, factory) memakai satu konstanta `App\Support\TemporaryPassword::VALUE`. Nilainya tidak ditulis di dokumen, log, laporan, atau respons. Risiko ini diterima user dan alasannya tidak tertulis.
+
+Kontrol yang wajib ada:
+
+1. Sandi disimpan sebagai hash; konstanta hanya satu dan dipakai juga oleh aturan "sandi baru tidak boleh sama dengan sandi awal".
+2. Akun bertanda `must_change_password = true`. Middleware `EnsurePasswordIsChanged` mengunci semua rute kecuali `temporary-password.edit`, `temporary-password.update`, `consent.edit`, `consent.store`, dan `logout`. Data medis, file, dan riwayat tidak dapat diakses sebelum sandi diganti.
+3. Pembatas login dan pembatas `temporary-password` (tabel di atas).
+4. Audit (log `auth`): pembuatan akun sementara (aktor petugas), login pertama, ganti sandi.
+5. Petugas yang membuat akun melihat pesan agar pasien login dan mengganti sandi sekarang. Letak pesan di [01-auth-account](domains/01-auth-account/spec.md).
+
+Akun Superadmin pertama dibuat dengan `php artisan app:create-superadmin` (input interaktif; sandi diisi pembuat, `must_change_password = true`, akun pertama otomatis Superadmin utama). Seeder hanya membuat role dan, di local, testing, dan staging, akun demo; seeder demo tidak berjalan di production ([Secret](#secret)).
+
+### Gerbang akun
+
+Tiga middleware di grup `web` (`bootstrap/app.php`) berjalan berurutan setelah `auth`: `EnsurePasswordIsChanged`, `EnsureConsentIsCurrent`, `EnsureAssignmentOnboardingIsComplete`. `EnsureConsentIsCurrent` memeriksa bukti persetujuan akun terhadap teks `privacy_notice` aktif; tanpa teks aktif gerbang gagal 404. Letak dan urutan prioritas dijelaskan di [02-architecture.md](02-architecture.md#alur-request).
+
+### Service WhatsApp: tanda tangan HMAC
+
+Panggilan Laravel → service memakai header `X-Timestamp` dan `X-Signature` = heksadesimal HMAC-SHA256(`WHATSAPP_SERVICE_SECRET`, `timestamp + "." + rawBody`) atas byte mentah body. Service menolak selisih waktu lebih dari 300 detik, format timestamp atau tanda tangan yang tidak valid, dan membandingkan dengan `timingSafeEqual`. Semua penolakan memakai satu respons `401 {"error_code": "invalid_signature"}` agar penyebab tidak bocor (`whatsapp-service/src/signature.ts`, `server.ts`). Pemeriksaan berlaku untuk semua rute yang dikenal sebelum dispatch.
+
+Keadaan sekarang: HMAC satu arah (Laravel → service) dan empat rute: `POST /internal/messages/send-otp`, `GET /internal/health`, `GET /internal/pairing-qr`, `POST /internal/pairing/reset`. Aturan yang diputuskan:
+
+- HMAC dua arah dengan secret yang sama: Laravel → service dan callback service → Laravel.
+- Akun database service hanya berhak pada database WhatsApp; kredensialnya hanya di berkas env service.
+- Port service tidak dipublikasikan ke luar jaringan internal.
+
+Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq). Kontrak endpoint ada di [12-whatsapp-service](domains/12-whatsapp-service/spec.md).
+
+### Aksi sensitif akun
+
+Aturan rinci di domain pemilik; ringkasan kontrol keamanannya:
+
+| Aksi | Kontrol | Pemilik aturan |
+|---|---|---|
+| Ubah nomor HP sendiri | `RequirePassword` pada `settings/phone`; hanya akun sesi; audit `change_phone` tanpa nomor | [01-auth-account](domains/01-auth-account/spec.md) |
+| Ganti sandi sendiri | Sandi lama divalidasi; limiter `settings-password`; sesi lain dihapus | [01-auth-account](domains/01-auth-account/spec.md) |
+| Ganti nomor HP akun nonaktif oleh Superadmin | Role `superadmin`, target nonaktif, bukan diri sendiri, bukan Superadmin utama; alasan wajib; audit tanpa nomor | [02-access-organization](domains/02-access-organization/spec.md) |
+| Reset sandi manual | Cara verifikasi dan alasan wajib; kode tampil sekali; akun sendiri ditolak; aturan per pelaku di `UserPolicy` | [01-auth-account](domains/01-auth-account/spec.md), [02-access-organization](domains/02-access-organization/spec.md) |
+| Pindah atau tautkan pasien ke akun lain | Izin khusus + alasan wajib + audit before/after | [01-auth-account](domains/01-auth-account/spec.md) |
+| Nonaktifkan akun, ubah role | Pengaman Superadmin aktif terakhir; sesi dihapus | [02-access-organization](domains/02-access-organization/spec.md) |
+
+### Undangan asisten
+
+Pembuatan undangan hanya oleh dokter pemilik. Kode 8 karakter dari alfabet `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` dibuat dengan `random_int`, disimpan sebagai SHA-256, dan tampil polos hanya pada respons JSON pembuatan (201, `Cache-Control: no-store`) tanpa flash, sesi, atau props. Penerimaan dibatasi limiter `assistant-invite-accept`. Log `access` tidak memuat kode atau hash. Aturan lengkap di [02-access-organization](domains/02-access-organization/spec.md).
+
+## Otorisasi berlapis
+
+Otorisasi ditegakkan di server berlapis; menyembunyikan tombol di UI bukan kontrol.
+
+1. **Rute.** `auth` atau `guest`, `can:`/`->can(...)`, dan `throttle:` pada rute.
+2. **Gerbang akun.** Ganti sandi awal, persetujuan data, onboarding asisten ([Gerbang akun](#gerbang-akun)).
+3. **FormRequest / Policy.** Setiap aksi tulis dan setiap rute yang mensyaratkan login memeriksa Policy (lewat `authorize()` FormRequest, `->can()` pada rute, atau `Gate`).
+4. **Lingkup data.** Query dan Policy memeriksa lingkup: `canOperatePractice`, `operableBy`, `ownsPatient`, kepemilikan kunjungan, status assignment.
+5. **Output.** Hanya lewat Resource whitelist ([Privasi](#privasi)).
+
+### Aturan
+
+- **Policy wajib untuk aksi tulis.** Pengecualian sempit "operasi pada akun sendiri": ubah profil dan ganti sandi hanya dijaga login dan akun sesi (`$request->user()`), tanpa Policy, dengan syarat: operasi hanya menyentuh akun sesi, tidak menerima ID target dari input, dan ganti sandi mewajibkan sandi lama. `ProfileUpdateRequest` dan `PasswordUpdateRequest` tidak punya `authorize()`. Aturan penulisan kode di [05-code-style.md](05-code-style.md).
+- **403 dan 404.** Tanpa izin atau peran: 403. Di luar lingkup, yaitu data yang pengguna tidak berhak tahu keberadaannya: 404. Pola ini dipakai 14 Policy (`Response::denyAsNotFound()` di `AppointmentPolicy`, `AppointmentSessionPolicy`, `BranchPolicy`, `DoctorAssistantAssignmentPolicy`, `DoctorAssistantInvitePolicy`, `DoctorPolicy`, `MedicalChangeRequestPolicy`, `MedicalEditDelegationPolicy`, `MedicalEditDelegationRequestPolicy`, `MedicalFilePolicy`, `PatientPolicy`, `PracticeSchedulePolicy`, `UserPolicy`, `VisitPolicy`). Contoh: `VisitPolicy::inClinicalScope` memberi 403 bila peran atau izin salah dan 404 bila dokter atau asisten di luar lingkup; `MedicalFilePolicy::download` memberi 404 bagi pasien yang bukan pemilik atau lampiran tidak terlihat.
+- **Halaman galat netral.** 403, 404, 419, 500, dan 503 pada permintaan halaman memakai `errors/show` dengan `{status, title, message}` dari `lang/id/errors.php` (`bootstrap/app.php`). Pesan exception, nama model, dan ID tidak pernah dikirim, sehingga 404 karena lingkup sama persis dengan 404 rute yang tidak ada. Permintaan JSON dan exception tak tertangani saat `APP_DEBUG=true` tidak berubah. Teks halaman galat di [design/05-ux-writing.md](design/05-ux-writing.md).
+- **Model hak akses.** Hak berasal dari role ditambah cabang Admin, profil dokter, atau assignment asisten. Izin langsung per akun (di luar role) tidak ada. Operasi yang dikhususkan untuk Superadmin mensyaratkan role `superadmin`: buat cabang, buat akun, tambah dokter, status dokter global, ubah role dan cabang Admin, pengaturan sistem, kondisi gigi, teks persetujuan, dan WhatsApp nomor utama. Matriks hak per peran ada di [02-access-organization](domains/02-access-organization/spec.md). Aplikasi belum mengikuti aturan ini: `UpdateUserAccess::ASSIGNABLE_PERMISSIONS` masih memberi izin langsung, `BranchPolicy::create` menerima pemegang izin non-Admin, dan `SystemSettingPolicy`, `ToothConditionPolicy`, `ConsentTextPolicy`, serta rute `whatsapp.*` memeriksa izin (yang di seeder hanya dipegang role `superadmin`), bukan role. Pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq).
+- **Admin cabang dan WhatsApp.** Admin cabang mengatur WhatsApp cabangnya (status, scan QR, sambung ulang, hapus sesi, antrean pemberitahuan cabangnya); nomor utama hanya Superadmin. Hak ini tidak diperluas di luar WhatsApp. Tabel hak di [12-whatsapp-service](domains/12-whatsapp-service/spec.md). Aplikasi belum mengikuti aturan ini: rute `admin/whatsapp` memakai `can:whatsapp.manage` (Superadmin); pekerjaan kode terpisah.
+- **Superadmin bukan klinis.** Superadmin mengurus operasional dan konfigurasi, tidak membuka rekam medis. Admin cabang juga tanpa akses klinis: penjaga klinis memeriksa role dokter atau asisten lebih dulu sehingga Admin tertutup walau diberi izin klinis. `User::mayViewClinicalRecords()` false bagi Admin dan Superadmin.
+- **Admin tanpa cabang.** `Gate::before` yang didaftarkan di `AppServiceProvider::register()` menolak semua kemampuan akun ber-role `admin` (bukan Superadmin, dokter, atau asisten) tanpa baris cabang. Gerbang ini tidak pernah mengembalikan `true`. Pendaftarannya di `register()` (bukan `boot()`) membuatnya berjalan sebelum `before` milik Spatie Permission yang mengembalikan `true` untuk pemegang izin. Halaman profil, ganti sandi, dan keterangan akun tetap terbuka.
+- **Admin cabang di luar cabang.** Objek di luar cabang Admin: 404. Lingkup ditegakkan di Policy, FormRequest, Action, dan query.
+- **Praktik nonaktif.** `canOperatePractice` menolak dokter atau asisten bila relasi `doctor_branches` atau cabang nonaktif dan mewajibkan asisten memiliki assignment aktif pada pasangan dokter dan cabang lewat query tanpa cache. Pendaftaran baru ke praktik nonaktif ditolak untuk semua pelaku.
+- **Assignment dicabut.** Policy membaca status assignment setiap request (tanpa cache izin per assignment), sehingga akses hilang langsung. Cache permission Spatie di-reset setelah perubahan role dan izin.
+- **Notifikasi.** Panel dan tandai dibaca hanya menyentuh notifikasi milik akun sesi; ID notifikasi milik orang lain: 404.
+- **JSON kalender asisten.** `staff.calendar.appointments.show` dan `staff.calendar.appointments.visit-history` dijaga `AppointmentPolicy::viewForStaff` (riwayat juga `medical-records.view` dan `VisitPolicy`), bukan role.
+- **Matriks IDOR.** Setiap rute berparameter baru wajib masuk dataset `tests/Feature/Access/IdorTest.php` (ubah ID di URL di luar lingkup tidak membuka data).
+- **Aksi per pelaku atas akun lain** (reset sandi, ubah role, nonaktif) diatur satu sumber `UserPolicy::canManage`; tabel di [02-access-organization](domains/02-access-organization/spec.md). Aturan delegasi edit medis dan akun dokter sekaligus asisten di [06-clinical-records](domains/06-clinical-records/spec.md).
+
+### Polling
+
+Semua endpoint polling wajib login dan memakai pembatas `polling`, kecuali satu pengecualian: ringkasan jadwal umum `GET polling/sessions/{session}/summary`. Pengecualian itu boleh tanpa login dengan syarat: hanya angka tanpa identitas pasien (enam field `session_id`, `queue_version`, `capacity`, `remaining_capacity`, `current_queue_number`, `server_time` di `SessionSummaryResource`), hanya membaca, dan dibatasi jumlah permintaannya. Arsitektur polling di [02-architecture.md](02-architecture.md#polling).
+
+Aplikasi belum mengikuti syarat "hanya membaca": `SessionSummaryController` masih memanggil `MarkLateAppointments` sehingga permintaan tamu dapat mengubah status Terdaftar menjadi Terlambat dan menaikkan versi antrean. Aturan: penandaan Terlambat hanya oleh scheduler tiap menit dan oleh endpoint yang wajib login. Pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq); aturan antrean di [05-queue](domains/05-queue/spec.md).
+
+## Privasi
+
+Prinsip: data medis tertutup secara default; data keluar hanya lewat Resource whitelist; yang tidak boleh diketahui pengguna tidak muncul di respons, urutan, pencarian, notifikasi, log, maupun pesan WhatsApp.
+
+| Kontrol | Implementasi |
+|---|---|
+| Whitelist output | Semua data ke frontend lewat API Resource per audiens; resource pasien tidak memuat `internal_note` sama sekali. Aturan kode di [05-code-style.md](05-code-style.md) |
+| Antrean | Pasien hanya menerima `current_queue_number` dan `queue_number` miliknya, tanpa nama atau ID pasien lain |
+| Akun keluarga | Pemilik akun hanya melihat pasien dengan `account_user_id` akunnya; setelah pasien dipindah, akses hilang seketika |
+| Notifikasi | Tanpa isi klinis. Resource notifikasi hanya `{id, patient_name, message, created_at, read_at, url}` |
+| Pencarian pasien oleh petugas (walk-in) | Seluruh pasien klinik, identitas saja, tanpa NIK atau data klinis; dokter murni ditolak 403 pada halaman, pencarian pasien, dan simpan walk-in. Aturan di [04-booking](domains/04-booking/spec.md) |
+| Halaman Pasien petugas | Cari global identitas saja. Detail dan ubah identitas hanya untuk pasien yang pernah terdaftar di praktik yang dapat dioperasikan petugas atau dibuat petugas itu (Superadmin berizin semua); selain itu 404 |
+| Kolom cari daftar | Kata cari hanya dicocokkan ke kolom yang tampil (`ListSearch::apply`; `%`, `_`, `\` dicari apa adanya). Tidak mencari data klinis atau yang tersamar: riwayat dan kontrol mencari dokter, cabang, nama anggota, nama berkas (bukan keluhan, diagnosis, saran kontrol, isi catatan); permintaan perubahan medis mencari nama pasien, No. RM, nama pengaju (bukan alasan atau nilai klinis); pengiriman WhatsApp mencari kode galat dan label status (bukan nomor tujuan); undangan asisten hanya mencari cabang. Panjang `q` dibatasi di `SearchListRequest` |
+| Urut kolom daftar | Hanya kolom di whitelist `ListSort` pegangan FormRequest; kolom lain atau arah selain `asc`/`desc` adalah galat validasi, tidak pernah `orderBy` mentah. Urutan tidak boleh membocorkan data klinis (kolom klinis atau di luar hak baca tidak masuk whitelist; `sort=last_visit` di `staff/patients` ditolak) dan tidak memperluas lingkup (lingkup dan filter diterapkan sebelum urutan) |
+| Aksi massal | `POST staff/appointments/approve-selected` dan `no-show-selected`: 1 sampai 20 ID unik; ID diambil lewat lingkup pelaku lalu tiap baris diproses Action dan Policy yang sama dengan aksi tunggal; ID tidak ada, di luar lingkup, atau ditolak Policy mendapat satu alasan yang sama agar keberadaan baris tidak bocor |
+| Ekspor | Ekspor operasional tanpa kolom klinis dan tanpa nama, HP, atau No. RM pasien. Pengecualian tunggal: bagian "Tindakan terbanyak" (agregat per teks tindakan) hanya bila pengguna juga boleh melihatnya di layar. Sel teks diawali `=`, `+`, `-`, `@` diberi awalan `'`; `Cache-Control: private, no-store`; `nosniff`; setiap unduhan diaudit. Aturan di [10-reports-audit](domains/10-reports-audit/spec.md) |
+| NIK | Disimpan tanpa enkripsi kolom agar dapat dicari petugas; opsional, tidak unik |
+| Data lokal dan demo | Hanya data fiktif; tidak ada data pasien nyata di local, testing, dan staging |
+| Log aplikasi | `storage/logs` tidak boleh memuat isi rekam medis, sandi, OTP, token, atau nomor HP lengkap. Level log per lingkungan: local `debug`, staging `info`, production `info` (variabel `LOG_LEVEL`; aturan di [02-architecture.md](02-architecture.md)); `config/logging.php` memakai `debug` bila variabel tidak diisi, jadi nilai wajib diisi di berkas lingkungan |
+| Hapus permanen | Data medis tidak pernah dihapus permanen oleh aplikasi dan tidak memakai soft delete. Hapus permanen hanya untuk data bukan medis: catatan aktivitas menurut masa simpan per kelompok ([Audit](#audit)) dan sesi login kedaluwarsa. Aturan umum di [03-data-model.md](03-data-model.md) |
+| Retensi dan penghapusan data nyata | Kebijakan retensi dan hak atas salinan rekam medis belum diputuskan ([Hal terbuka](#hal-terbuka)) |
+
+### Privasi (OTP)
+
+- Respons permintaan OTP sama untuk semua nomor: pesan dan waktu seragam untuk nomor terdaftar dan tidak (anti-enumerasi). Kirim ulang bertahap 30 → 60 → 120 detik dan 5 per jam per nomor serta per IP ([Auth](#auth)); alur rinci di [01-auth-account](domains/01-auth-account/spec.md). Teks netral baku: "Jika nomor terdaftar, kode dikirim lewat WhatsApp." (`lang/id/otp.php`).
+- Kode OTP tidak pernah masuk log, `activity_log`, respons, `whatsapp_delivery_attempts`, atau pesan exception. Job `SendPasswordResetOtp` mengimplementasikan `ShouldBeEncrypted`, sehingga kode hanya ada di payload terenkripsi. Hanya hash yang tersimpan di `otp_challenges`.
+- Status kirim yang dicatat dan ditampilkan hanya `accepted_by_client` (diterima klien WhatsApp), tidak pernah "terkirim" atau "dibaca".
+- Token reset: 64 heksadesimal acak, disimpan sebagai SHA-256, 15 menit, sekali pakai; token asli berada di sesi server.
+- Kode reset manual: 8 karakter huruf besar dan angka tanpa karakter mirip, disimpan SHA-256, 15 menit, maksimal 5 salah, sekali pakai. Kode tampil sekali di dialog (respons JSON 201, `Cache-Control: no-store`), tidak dikirim lewat WhatsApp atau notifikasi, dan tidak masuk log, audit, notifikasi, props halaman berikutnya, atau pesan exception. Respons gagal di `auth/reset-code` netral (tidak membedakan nomor tidak terdaftar, kode salah, atau kedaluwarsa). Setelah sandi baru disimpan, sesi lain dihapus dan sesi dirotasi.
+
+### Privasi (di layar)
+
+Aturan tampilan privasi di layar: antrean publik tidak menampilkan identitas pasien lain; kode (undangan, reset, OTP) tidak ditampilkan ulang atau disimpan di riwayat browser; catatan internal tidak pernah tampil ke pasien; nama pasien selalu disebut pada konteks keluarga agar anggota keluarga tidak tertukar. Kalimat dan komponen tampilannya di [design/05-ux-writing.md](design/05-ux-writing.md) dan [design/06-accessibility.md](design/06-accessibility.md).
+
+### Privasi (klinis)
+
+- Data klinis (keluhan, diagnosis, tindakan, catatan, odontogram, data periodontal, jenis gigi) hanya dibaca dokter pemilik kunjungan, asisten dalam lingkup praktik dan izin, serta dokter yang pernah menangani pasien yang sama (baca saja, diaudit). Superadmin dan Admin cabang tidak membaca data klinis.
+- Daftar dan pencarian pasien tidak membocorkan data klinis: kolom "Kunjungan terakhir" hanya berisi kunjungan dalam lingkup baca klinis petugas itu dan tidak dikirim sama sekali bagi pengguna tanpa hak baca klinis; urutan kolom tidak boleh membuka urutan data klinis (lihat tabel di atas).
+- Catatan internal kunjungan dokter lain dikirim `null`.
+- Setiap pembukaan data dokter lain menulis satu baris audit `view_cross_doctor_history` sebelum render; gagal menulis log menggagalkan permintaan. Aturan lengkap di [06-clinical-records](domains/06-clinical-records/spec.md).
+- Cetak PDF ringkasan kunjungan memakai Policy `view` yang sama dengan halaman kunjungan, `Cache-Control: private, no-store`, `nosniff`, nama berkas tanpa nama pasien, dan menulis satu baris audit `print_visit_summary` tanpa isi klinis.
+- Profil pasien petugas dan detail kunjungan menampilkan data sesuai izin; sakelar visibilitas hanya untuk dokter pemilik atau asisten dengan delegasi `can_manage_visibility`.
+
+### Privasi (medis)
+
+- Pasien hanya menerima field catatan medis yang visibel. Bawaan tertutup: tanggal, dokter, dan jadwal kontrol terlihat; `summary` dan `recommendation` terlihat menurut default enum; sisanya tersembunyi sampai ditandai. Odontogram dan data periodontal tersembunyi sampai ditandai terlihat. Catatan internal (`internal_note`) tidak pernah terlihat pasien dan tidak pernah dapat didelegasikan atau diubah visibilitasnya (422).
+- Lampiran bersifat privat sampai ditandai terlihat pasien ([File](#file)).
+- Ringkasan untuk pasien lewat `PatientVisitResource` yang hanya memuat field yang efektif terlihat. Istilah dan enum field di [06-clinical-records](domains/06-clinical-records/spec.md) dan [07-odontogram](domains/07-odontogram/spec.md).
+- Audit jenis gigi pasien dicatat sebagai jejak medis ([Audit](#audit)).
+
+### Privasi (WhatsApp)
+
+- Pesan pemberitahuan perubahan pendaftaran berisi nama pasien, jadwal, dokter, cabang, dan alasan yang diisi petugas. Tidak ada data klinis (keluhan, diagnosis, tindakan, catatan medis). Pesan dikirim lewat WhatsApp dari nomor klinik atau cabang. Alasan petugas ikut terkirim; kolom Alasan memberi petunjuk bahwa alasan ikut dikirim dan tidak boleh memuat keluhan atau hal medis. Teks persetujuan data tidak mengatur pengiriman ini ([Hal terbuka](#hal-terbuka)). Alur dan teks pesan di [09-notifications](domains/09-notifications/spec.md) dan [12-whatsapp-service](domains/12-whatsapp-service/spec.md).
+- Nomor tujuan tersamar di log service dan di layar daftar (`mask-phone`, contoh `6281****7890`); isi pesan tidak pernah masuk log. Catatan pengiriman tanpa isi pesan dan tanpa kode OTP.
+- Nomor pengirim klinik boleh tampil penuh di halaman admin WhatsApp karena itu nomor klinik, bukan data pasien; halaman memakai `Cache-Control: no-store`, dan QR pairing (data URL) hanya ada di props halaman itu saat `needs_pairing`.
+- Risiko akun tidak resmi dan pemblokiran nomor diterima ([Risiko yang diterima](#risiko-yang-diterima)).
+
+## File
+
+| Kontrol | Implementasi |
+|---|---|
+| Lokasi | Disk `medical`: `storage_path('app/private/medical')`, `visibility` private, `serve` false, `throw` true, tanpa `url`; tidak di `public/` dan tanpa `storage:link` untuk disk ini |
+| Tipe | `mimes:jpg,jpeg,png,pdf` dan `mimetypes:image/jpeg,image/png,application/pdf` (isi, bukan ekstensi) di `StoreMedicalFilesRequest` |
+| Ukuran | `max:` `clinic.medical_file_max_kilobytes` (10240 KB). Batas PHP server harus lebih besar ([07-environments.md](07-environments.md#produksi-sebelum-data-nyata)) |
+| Nama | Nama di disk acak 40 karakter + ekstensi dari isi; nama asli hanya metadata tersanitasi |
+| Unduh | Satu-satunya jalan baca: `GET files/{media}/download` → `MedicalFilePolicy::download` → stream. Gambar `inline`, selain itu `attachment`; selalu `X-Content-Type-Options: nosniff` dan `Cache-Control: private, no-store`; nama unduhan = nama asli + ekstensi |
+| Akses | Staf: `medical-files.manage` + lingkup kunjungan. Pasien: pemilik akun pasien kunjungan dan lampiran terlihat. Di luar lingkup atau tersembunyi: 404; tanpa izin atau peran: 403 |
+| Audit | Unggah, ubah visibilitas, dan unduh diaudit di log `medical-files`; file fisik hilang: 404 tanpa audit |
+| Hapus | Tidak ada route hapus atau ganti; penggantian = unggah baru dan sembunyikan yang lama |
+| Penyimpanan | Lampiran tetap di disk privat server, tanpa URL publik dan tanpa penyimpanan awan; unduh hanya lewat otorisasi. Cadangan wajib saat produksi ([07-environments.md](07-environments.md#produksi-sebelum-data-nyata)) |
+
+Route bawaan Laravel `storage/{path}` melayani disk `local` (default kit, `serve` true, root `storage/app/private`) yang memuat folder `medical/`. Tanpa URL bertanda tangan jawabannya 403 (development) atau 404 (production), jadi lampiran tidak terbuka. Kode yang kelak membuat `Storage::disk('local')->temporaryUrl()` untuk path `medical/` akan menghasilkan URL valid; hal itu dilarang. Aturan unggah dan unduh per domain di [06-clinical-records](domains/06-clinical-records/spec.md).
+
+## Audit
+
+Aplikasi memakai `spatie/laravel-activitylog`; `log_name` per kelompok agar akses audit dapat dibatasi. Daftar peristiwa per kelompok, properti, dan lingkup lihat di [10-reports-audit](domains/10-reports-audit/spec.md); tampilan halaman audit di sana juga.
+
+### Kontrol
+
+- Aksi sensitif diaudit atomik dengan perubahannya (gagal audit membatalkan perubahan).
+- Objek hanya tipe berlabel + ID; pelaku hanya nama akun. Tidak ada penulis audit yang menyimpan sandi, OTP, token, kode reset, nomor HP, QR, atau secret.
+- Halaman audit hanya membaca dan memakai whitelist per kelompok (`AuditLogResource`): kelompok atau deskripsi tak dikenal `restricted`, ditambah penyapu rekursif kunci bernama `password|otp|token|secret|hash`. Nilai klinis dan identitas pasien di `activity_log` tidak pernah dikirim ke halaman.
+- Kelompok `medical-records` dan `medical-files` tidak pernah diberi cabang dan selalu disaring ulang saat dibaca.
+- Pembaca dibatasi per peran dan cabang atau praktik (`BranchAuditScope`, `PracticeAuditScope`, `AuditLogViewerScope`); lingkup tanpa klausul mengembalikan nol baris. Hak lihat tidak berubah oleh aturan masa simpan.
+- Audit jenis gigi pasien (`update_patient_dentition`) termasuk kelompok medis yang tidak dibersihkan. Aplikasi belum mengikuti aturan ini: aksi itu masih ditulis di kelompok `patients` (masa simpan umum); pekerjaan kode terpisah, termasuk penanganan catatan lama. Aturan di [06-clinical-records](domains/06-clinical-records/spec.md) dan [07-odontogram](domains/07-odontogram/spec.md).
+
+### Kelompok dan masa simpan
+
+Kelompok = saringan halaman Audit log (`lang/id/audit-log.php`) ditambah satu kelompok baru. Masa simpan diatur per kelompok oleh Superadmin saja.
+
+| Label | `log_name` | Masa simpan | Dapat diatur |
+|---|---|---|---|
+| Rekam medis | `medical-records` | Selamanya | Tidak (terkunci) |
+| Berkas medis | `medical-files` | Selamanya | Tidak (terkunci) |
+| Hak ubah rekam medis | nama ditetapkan saat implementasi | Selamanya | Tidak (terkunci) |
+| Pengaturan sistem | `system-settings` | Selamanya | Tidak (terkunci) |
+| Akun & login | `auth` | 365 hari | Ya |
+| Hak akses | `access` | 365 hari | Ya |
+| Jadwal & sesi | `schedules` | 365 hari | Ya |
+| Pengaturan dokter | `doctor-settings` | 365 hari | Ya |
+| Pendaftaran | `appointments` | 365 hari | Ya |
+| Data pasien | `patients` | 365 hari | Ya |
+| Cabang | `branches` | 365 hari | Ya |
+| Kondisi gigi | `tooth-conditions` | 365 hari | Ya |
+| Teks persetujuan | `consents` | 365 hari | Ya |
+| WhatsApp | `whatsapp` | 365 hari | Ya |
+| Laporan | `reports` | 365 hari | Ya |
+| Pengiriman WhatsApp | catatan pengiriman | 1 tahun | Ya (bukan kelompok terkunci) |
+
+Aturan:
+
+1. Pilihan tetap: 1, 2, 3, 5, 10 tahun, atau Selamanya. Tidak ada nilai di bawah 1 tahun dan tidak ada isian angka bebas.
+2. Kelompok terkunci ditolak di server (validasi dan Action), bukan hanya disembunyikan di UI; di UI tampil terkunci "Selamanya".
+3. Jejak hak ubah rekam medis (pemberian, pencabutan, permintaan, persetujuan, dan penolakan permintaan delegasi edit medis) disimpan selamanya di kelompok baru yang terkunci; `revoke_assignment` tetap di `access` [VERIFIKASI: batas ini dikonfirmasi saat spec tiket].
+4. Setiap perubahan masa simpan diaudit di `system-settings` (aktor, kelompok, nilai lama dan baru). Nilai sama: tanpa audit.
+5. Memperpendek masa simpan wajib menampilkan peringatan dengan perkiraan jumlah catatan yang akan terhapus ("tidak bisa dikembalikan") dan konfirmasi Superadmin. Penghapusan tetap terjadi di jadwal harian 03:00 zona klinik; tidak ada penghapusan seketika.
+6. Kelompok terkunci dan nilai "Selamanya" tidak pernah dihapus, termasuk oleh perintah manual `activitylog:clean`.
+7. Nilai bawaan 365 hari untuk kelompok yang dapat diatur; "Pengiriman WhatsApp" bawaan 1 tahun.
+8. Halaman pengaturan milik [11-admin-settings](domains/11-admin-settings/spec.md); tampilan audit milik [10-reports-audit](domains/10-reports-audit/spec.md). Nama `log_name` kelompok baru, bentuk penyimpanan nilai, perlakuan `log_name` kosong atau tak dikenal, dan batas `revoke_assignment` ditetapkan saat implementasi.
+
+Keadaan aplikasi: satu batas `clean_after_days = 365` di `config/activitylog.php` untuk semua kelompok dan daftar simpan tetap dua kelompok (`CleanAuditLogs::RETAINED_LOG_NAMES` = `medical-records`, `medical-files`), dijalankan `activitylog:clean --force` tiap hari 03:00 zona klinik (`routes/console.php`); `log_name` kosong ikut 365 hari; tidak ada pembersihan catatan pengiriman WhatsApp. Aplikasi belum mengikuti aturan per kelompok di atas; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq). Kelompok `appointment_events` (transisi status dan antrean) bukan activitylog dan tidak ikut pembersihan.
+
+Kebijakan penghapusan data nyata (OQ-10) tetap terbuka dan wajib diputuskan sebelum data nyata. Pilihan masa simpan 10 tahun atau Selamanya tidak menjawab OQ-10.
+
+## Secret
+
+- `.env` dan `.env.staging` tidak di-commit; nilainya tidak pernah disalin ke dokumen, laporan, atau Git. Berkas contoh (`.env.example`, `.env.staging.example`, `whatsapp-service/.env.example`) hanya memuat nama variabel tanpa nilai rahasia.
+- `APP_KEY`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, dan `WHATSAPP_SERVICE_SECRET` dibangkitkan acak per lingkungan. `WHATSAPP_SERVICE_SECRET` memakai nama yang sama di sisi Laravel (`config/services.php`) dan di service.
+- `whatsapp-service/.env` diberi izin `0600` oleh `app:whatsapp-setup` (`WhatsappSetupCommand`), baik berkas baru maupun lama; izin `.env` akar dipertahankan.
+- Akun Superadmin pertama hanya lewat `php artisan app:create-superadmin`; tidak ada kredensial di seeder atau kode kecuali akun demo. Akun demo (termasuk Superadmin demo) hanya di local, testing, dan staging (`DatabaseSeeder`, `DemoDataSeeder`); di production seeder demo tidak berjalan.
+- Folder sesi Baileys `whatsapp-service/storage/auth/` diabaikan Git dengan permission 700 (`process.umask(0o077)` di `server.ts`; `chmod 700` di `whatsapp-service/Dockerfile`). Sesi disimpan lokal tanpa cadangan.
+- Service WhatsApp mengikat `HOST` (bawaan `127.0.0.1`) dan `PORT` (bawaan 3001). Staging memakai `HOST=0.0.0.0` di jaringan container dan tidak memublikasikan port ke luar container (`docker-compose.staging.yml`). Container `whatsapp` staging memuat `.env.staging` yang sama dengan container aplikasi (`env_file`).
+- Akun database service WhatsApp (aturan): hanya berhak pada database WhatsApp; kredensial hanya di berkas env service. Aplikasi belum memiliki database service; pekerjaan kode terpisah.
+- MySQL staging hanya dipublikasikan ke `127.0.0.1` (port 3307) dan MySQL lokal ke `127.0.0.1`.
+- Stack trace: nilai `zend.exception_ignore_args` dan `SESSION_ENCRYPT` untuk production diatur sebagai syarat sebelum data nyata ([Checklist](04-security-privacy-checklist.md#checklist) butir 13).
+
+## Hal terbuka
+
+| Topik | Rujukan |
+|---|---|
+| Kebijakan retensi dan penghapusan data nyata, hak atas salinan rekam medis | [OQ-10](09-open-items.md#oq) |
+| Hosting, retensi log, dan biaya | [OQ-14](09-open-items.md#oq) |
+| Tinjauan privasi teks persetujuan: nama pasien, jadwal, dokter, cabang, dan alasan petugas dikirim lewat WhatsApp tetapi teks persetujuan tidak diubah | OQ baru: tinjauan privasi teks persetujuan untuk pemberitahuan WhatsApp |
+| Telaah hukum dasar pemrosesan, hak pasien, prosedur insiden, dan risiko pihak ketiga (rujukan PDP dan Permenkes hanya baseline) | [OQ-18](09-open-items.md#oq) |
+| Alamat asli pengunjung di server nyata (`real_ip` atau proxy tepercaya Laravel) | OQ baru: pengaturan alamat pengunjung di server nyata |
+| Header keamanan global di lapisan deploy | OQ baru: header keamanan global |
+| Pembatas laju untuk `POST /reset-password`, `POST /verify-otp`, dan pembuatan kode reset manual belum ada | OQ baru: pembatas laju endpoint reset |
+| Berkas env container `whatsapp` staging memuat seluruh `.env.staging` | OQ baru: pemisahan berkas env service WhatsApp |
+| Hak Admin cabang di luar WhatsApp ("boleh apa pun di cabangnya") | [OQ](09-open-items.md#oq) rincian arah Admin cabang |
+| Pekerjaan kode terpisah: model hak (izin langsung dihapus, gerbang role), masa simpan audit per kelompok, polling ringkasan hanya membaca, HMAC dua arah, jeda OTP bertahap, `SESSION_SECURE_COOKIE` di contoh konfigurasi, Admin cabang WhatsApp | [09-open-items](09-open-items.md#oq) |
