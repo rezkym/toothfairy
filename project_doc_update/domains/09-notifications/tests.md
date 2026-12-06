@@ -1,0 +1,99 @@
+# 09-notifications · tests
+
+| Kunci | Isi |
+|---|---|
+| Tujuan | Menjawab: test mana yang membuktikan kebutuhan notifikasi in-app dan lonceng, test keamanan dan tampilan yang wajib, test apa yang disepakati untuk pemberitahuan WhatsApp yang belum dibuat, dan di mana pola test "notifikasi setelah commit" ditulis. |
+| Sumber kebenaran | `tests/Feature/Notifications/`, `tests/Feature/Polling/NotificationUnreadCountTest.php`, `tests/Feature/Access/IdorTest.php`, `tests/Browser/NotificationPanelTest.php`, `resources/js/components/notifications/notification-bell.test.tsx`, serta test per Action pemicu (§1) |
+| Diselaraskan pada | `52c8d6b` |
+| Baca bersama | [spec.md](spec.md) §3, [backend.md](backend.md), [ui.md](ui.md), [03-schedule-sessions/tests.md](../03-schedule-sessions/tests.md) §3, [06-testing.md](../../06-testing.md) §Pola Browser dan §Konvensi |
+
+Cara menjalankan test (lokal ringan, suite penuh di CI): [06-testing.md](../../06-testing.md) §Cara menjalankan dan §CI. Test WhatsApp tidak pernah menyambung ke WhatsApp sungguhan (socket palsu); lihat [12-whatsapp-service/tests.md](../12-whatsapp-service/tests.md).
+
+## 1. TC PRD → berkas test
+
+Nomor baris menunjuk judul `it(...)` pada `52c8d6b`.
+
+| ID PRD | Berkas test | Yang dibuktikan |
+|---|---|---|
+| LIVE-01 | `tests/Feature/Notifications/MarkNotificationReadTest.php:146` | Prop panel: paling banyak 20 milik pengguna, whitelist enam field, urutan |
+| LIVE-01 | `MarkNotificationReadTest.php:174,201` | Enam kelas pendaftaran/sesi memakai URL server menurut peran; tanpa objek atau kelas tak dikenal → `url` null; tamu dan pengguna tanpa notifikasi → `[]` |
+| LIVE-01 | `MarkNotificationReadTest.php:219,242,262` | URL delegasi dan perubahan medis hanya bila `viewAny` lolos, tanpa query otorisasi per baris |
+| LIVE-01 | `tests/Browser/NotificationPanelTest.php:84` | Lonceng membuka panel di tempat lewat partial reload; fokus, Tab, Esc |
+| LIVE-03 | `tests/Feature/Polling/NotificationUnreadCountTest.php:19` | `unread_count` integer, hanya `read_at` kosong milik pengguna login, tanpa payload |
+| LIVE-03 | `MarkNotificationReadTest.php:133` | Request biasa dan partial lain tidak memuat prop `notifications` dan tidak membaca tabel |
+| LIVE-03 | `resources/js/components/notifications/notification-bell.test.tsx:140` | Jumlah dari polling 10 detik |
+| LIVE-04 | `MarkNotificationReadTest.php:50,69` | Tandai satu dan semua: redirect kembali dengan flash `unread_count` seluruh unread, tanpa toast, klik ulang idempoten |
+| LIVE-04 | `NotificationPanelTest.php:126`, `notification-bell.test.tsx:376,405,420,430,450` | Angka dari respons POST tanpa menunggu polling; panel tetap terbuka bila tanpa objek; nilai terbaru menang |
+| LIVE-07 | (belum ada) | Pemberitahuan WhatsApp: lihat §3.2 |
+| SCHED-12, TC-16 | `tests/Feature/Schedules/SessionChangedTest.php:34,97,108,132,171,206,225,240,252` | `SessionChanged` sesudah commit, tanpa kapasitas-saja, per status pemakai kuota, per transisi, akun keluarga satu per pasien, rollback, payload dibekukan; milik [03-schedule-sessions/tests.md](../03-schedule-sessions/tests.md) |
+| BOOK-16, TC-42 | `tests/Feature/Appointments/CancelUndecidedAppointmentsTest.php:31,112,123,137` | Pembatalan otomatis: aktor sistem, event, kuota, notifikasi; dua kali jalan tidak menggandakan; satu per pasien termasuk keluarga; penerima pemilik terkini tanpa fallback pasien offline |
+| TC-41 | `tests/Feature/Appointments/ApproveAppointmentTest.php:189,199,226,239` | Keputusan disetujui dan ditolak: notifikasi setelah commit, payload dibekukan, rollback membuang callback, penerima pemilik terkini |
+| TC-41 (cabang aksi lain) | `tests/Feature/Appointments/CancelAppointmentTest.php:166,278`, `RescheduleAppointmentTest.php`, `ApproveSelectedAppointmentsTest.php:46` | Pembatalan petugas, pindah jadwal, dan aksi massal memanggil Action yang sama sehingga notifikasi sama dengan satu-satu |
+| MED-07, MED-10 | `tests/Feature/FollowUps/SaveFollowUpTest.php:175,193,210,218,235` | `FollowUpScheduled`: dibuat, diubah nyata, dibatalkan; tidak saat selesai atau no-op; pasien tanpa akun tanpa notifikasi; setelah commit; audit gagal tidak mengirim |
+| PRD §5.6 butir 6 | `tests/Feature/MedicalRecords/RequestMedicalRecordChangeTest.php:156,226`, `ReviewMedicalChangeRequestTest.php:69,121,228` | Notifikasi pengajuan dan keputusan perubahan medis, termasuk konflik dan rollback |
+| PRD §5.6 butir 7, ACCESS-10 | `tests/Feature/Assistants/MedicalEditDelegationRequestTest.php:60,190,198,231,362,382` | Notifikasi permintaan delegasi: pengajuan, setuju, tolak (catatan wajib), setelah commit, rollback |
+| PRD §12.3 butir 5, AUTH-14 | `tests/Feature/Auth/ManualPasswordResetTest.php:222,280,306`, `ManualPasswordResetIssuedTimeTest.php:7` | `ManualPasswordResetIssued`: tanpa kode, nama penerbit, nomor, URL; satu per kode baru; waktu mengikuti zona klinik termasuk pergantian tanggal |
+| TC-36 | `MarkNotificationReadTest.php:98`, `tests/Feature/Notifications/MarkNotificationAsReadTest.php:33`, `IdorTest.php:159-177` | Notifikasi milik pengguna lain dan baris morph lain: 404, `read_at` utuh |
+| (Action) | `MarkNotificationAsReadTest.php:23,33,45` | `MarkNotificationAsRead` dan `MarkAllNotificationsAsRead`: satu dan semua dibaca, klik ulang menjaga waktu pertama, satu `UPDATE` tanpa mengubah notifikasi lain |
+
+Test Vitest `notification-bell.test.tsx` per kelompok: lonceng (baris 139-189), komponen kit (190-210), memuat/kosong/gagal (211-283), isi panel (284-374), tandai dibaca (375-475).
+
+Tidak ada test untuk: pemberitahuan WhatsApp perubahan pendaftaran, lonceng gagal kirim, lonceng sambungan, teks khusus "dibatalkan" (belum ada di kode; §3.2).
+
+## 2. Test wajib keamanan/tampilan
+
+**Keamanan**
+
+| Test | Berkas | Membuktikan |
+|---|---|---|
+| Notifikasi asing 404 | `MarkNotificationReadTest.php:98`, `IdorTest.php:159-177` (dataset `route notifikasi berparameter`), `MarkNotificationAsReadTest.php:33` | UUID milik pengguna lain, UUID tidak ada, dan morph lain 404; isi tidak bocor; data tidak berubah |
+| Gerbang global tanpa pengecualian | `MarkNotificationReadTest.php:106`, `NotificationUnreadCountTest.php:59` | Tamu 302 (JSON 401); gerbang password, persetujuan, dan onboarding tetap berlaku untuk kedua POST dan polling |
+| Hitungan hanya milik sendiri | `NotificationUnreadCountTest.php:19,48` | Tidak membaca `user_id` dari input, tanpa payload, tersedia untuk semua peran login tanpa permission tambahan |
+| Pembatas laju polling | `NotificationUnreadCountTest.php:72` | 120 permintaan per menit lalu 429 dengan `Retry-After`, pulih detik ke-60 |
+| Whitelist dan URL server | `MarkNotificationReadTest.php:146,174,219,242,262` | Item panel hanya enam field; `data` mentah, ID akun, HP, atribut klinis tidak keluar; URL delegasi (`/staff/delegations?tab=permintaan`) dan perubahan medis dihitung server hanya bila `viewAny` lolos |
+| Tanpa data klinis di notifikasi | `ManualPasswordResetTest.php:222,280`, `SaveFollowUpTest.php:175` | Kode reset tidak ada di notifikasi; payload kontrol empat kunci tanpa isi klinis, tanggal, atau URL |
+
+**Tampilan**
+
+| Test | Berkas | Membuktikan |
+|---|---|---|
+| Panel di tempat, fokus | `NotificationPanelTest.php:84` | Panel terbuka tanpa pindah halaman (penanda `window` tetap); fokus ke judul; Tab tetap di panel; Esc menutup dan fokus kembali ke lonceng; cincin fokus; `aria-haspopup` dan `aria-expanded` |
+| Tandai dibaca tanpa toast | `NotificationPanelTest.php:126` | Angka dari respons POST, panel tetap terbuka, tandai semua, tanpa toast |
+| Klik di luar | `NotificationPanelTest.php:171` | Panel tertutup, fokus kembali ke lonceng |
+| Geometri 390 / 768 / 1440 | `NotificationPanelTest.php:193` | Ukuran dan posisi panel, radius, bayangan, tanpa gulir horizontal ([ui.md](ui.md) §6) |
+| Pasien ponsel | `NotificationPanelTest.php:233` | Lonceng di top bar pasien; klik notifikasi ber-objek menandai dibaca lalu membuka detail pendaftaran |
+| Komponen | `notification-bell.test.tsx:139-475` | State memuat (3 skeleton), kosong, gagal dengan "Coba lagi"; header; baris belum dibaca; judul tanpa nama pasien; tanpa footer "Lihat semua"; tandai dibaca |
+
+Test layout lain yang memuat lonceng memakai tiruan `NotificationBell` (`resources/js/components/app-top-bar.test.tsx:19`) sehingga perubahan lonceng tidak mengubah test top bar.
+
+## 3. Pola khusus domain
+
+### 3.1 Pola yang berlaku sekarang
+
+1. **Notifikasi setelah commit.** Pola test (transaksi aplikasi di dalam transaksi pembungkus, notifikasi baru ada setelah commit luar, rollback luar membuang callback, payload dan penerima dibekukan) **ditulis di [03-schedule-sessions/tests.md](../03-schedule-sessions/tests.md) §3**; domain ini hanya menautkannya. Pola yang sama diterapkan test per Action pemicu di §1 (jadwal, pendaftaran, asisten, rekam medis, akun).
+2. **Membuat notifikasi di test.** Baris dibuat lewat `$user->notifications()->create([...])` dengan `id` UUID, `type` nama kelas, dan `data` (tidak ada factory atau seeder notifikasi; [data.md](data.md) §5). Morph lain dibuat lewat `DB::table('notifications')->insert(...)` (`tests/Feature/Access/IdorTest.php:168-171`).
+3. **Penerima dan rollback.** Pembatalan otomatis dan keputusan diuji dengan dua hal: penerima adalah pemilik akun terkini tanpa fallback ke pembuat untuk pasien tanpa akun, dan rollback luar membuang pembatalan, event, versi, serta callback (`CancelUndecidedAppointmentsTest.php:137,170,183`).
+4. **Atribut `data-test`** lonceng dan panel ada di [ui.md](ui.md) §3.1; Vitest dan Browser memilih elemen lewat atribut itu.
+5. **Hitungan sidebar** (misalnya "Delegasi N") bukan notifikasi; testnya di [06-clinical-records/tests.md](../06-clinical-records/tests.md).
+
+### 3.2 Harapan test untuk pekerjaan terpisah (belum ada berkas)
+
+Harapan diambil dari keputusan, bukan dari kode. Test ditulis lebih dulu dan harus merah sebelum kode ([06-testing.md](../../06-testing.md) §Strategi).
+
+| Hal | Harapan | Jenis |
+|---|---|---|
+| Pop-up petugas | Aksi setujui, tolak, pindah, batal, tidak hadir, ubah jam sesi, batal sesi: bila field konfirmasi "kirim" dikirim, job WhatsApp dibuat sesuai pilihan; "jangan kirim" tidak membuat pesan; notifikasi in-app tetap dibuat | Feature |
+| Pop-up | Tampil, bawaan "Kirim", menampilkan nama dan nomor tujuan, fokus keyboard | Vitest dan Browser |
+| Kiriman otomatis | Batal otomatis karena belum disetujui → pesan WhatsApp otomatis; Terlambat → tidak ada pesan; pembatalan oleh pasien sendiri → tidak ada pesan | Feature |
+| Penerima | Dataset setiap kombinasi aturan penerima (milik [01-auth-account/tests.md](../01-auth-account/tests.md)); di sini hanya diuji bahwa job dibuat untuk nomor hasil aturan itu dan satu `request_id` per perubahan dan nomor | Feature |
+| Coba ulang | Gagal → ulang langsung, +1 menit, +5 menit; gagal final → lonceng "Pesan WhatsApp ke :nama gagal terkirim. Silakan hubungi pasien."; perubahan pendaftaran tetap tersimpan | Feature |
+| Penerima lonceng gagal | Aksi petugas → petugas yang menekan "Kirim"; kiriman otomatis → dokter dan asisten praktik itu di cabang itu | Feature |
+| Layanan mati | Saat service WhatsApp mati, perubahan pendaftaran tetap tersimpan dan status gagal tercatat | Feature |
+| Petunjuk kolom Alasan | Teks petunjuk tampil hanya bila pesan akan dikirim | Vitest |
+| Isi pesan | Memuat nama aplikasi, nama pasien, jenis perubahan, jadwal, dokter, cabang, alasan petugas bila ada, kontak cabang atau kontak bantuan; tidak memuat data klinis; kontak cabang kosong memakai kontak bantuan | Feature |
+| Pengirim | Pesan memakai nomor cabang pendaftaran; cabang belum diatur memakai nomor utama; cabang terputus tetap antre di nomor cabang | Feature (bersama [12-whatsapp-service/tests.md](../12-whatsapp-service/tests.md)) |
+| Lonceng sambungan | Sambungan bermasalah lebih dari 3 menit → satu lonceng per kejadian ke penerima yang benar (nomor utama: Superadmin; cabang: Admin cabang itu dan Superadmin); pulih → satu lonceng | Feature |
+| Notifikasi website sesi batal | Teks khusus "dibatalkan" untuk pembatalan karena sesi batal; teks "berubah" tetap untuk perubahan jam | Feature |
+| Daftar pasien terdampak | Setelah sesi dibatalkan, daftar memuat pasien itu beserta HP dan tanda "tanpa akun" (tesnya milik [03-schedule-sessions/tests.md](../03-schedule-sessions/tests.md)) | Feature |
+
+Hal yang belum diputuskan dan menentukan test: aksi massal dan alasan untuk perubahan jam atau pembatalan sesi ([spec.md](spec.md) §8 butir 2 dan 3).
