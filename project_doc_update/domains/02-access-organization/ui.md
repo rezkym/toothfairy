@@ -17,6 +17,7 @@
 | `staff.assistants.index` | `/staff/assistants` | `pages/staff/assistants/index.tsx` | Dokter |
 | `staff.onboarding.index`, `staff.onboarding.show` | `/staff/onboarding`, `/staff/onboarding/{assignment}` | `pages/staff/onboarding/show.tsx` | Asisten dengan penugasan belum dikonfigurasi atau tanpa penugasan |
 | `dashboard` (keterangan akun) | `/dashboard` | `pages/dashboard.tsx` | Akun tanpa cabang, tanpa peran, atau tanpa akses halaman |
+| (rancangan) pengaturan jam buka cabang | belum ditetapkan | belum ada; nama berkas ditetapkan saat tiket | Admin; rincian hak mengikuti arah hak Admin cabang yang masih terbuka ([spec.md §8](spec.md#8-hal-terbuka)) |
 
 Judul tab (`<Head>`), judul halaman (h1) dan breadcrumb sama dengan label menu: "Cabang", "Dokter", "Pengguna", "Asisten", "Onboarding". Di bawah 1024px h1 ada di top bar; h1 halaman hanya tampil mulai 1024px. Letak menu di sidebar per peran milik [../../design/03-layout-navigation.md](../../design/03-layout-navigation.md); pengguna di kerangka onboarding hanya melihat satu item menu "Onboarding" tanpa tombol Keluar di sidebar.
 
@@ -75,13 +76,22 @@ Langkah 2 dan 3 terkunci dengan petunjuk "Masukkan kode undangan lebih dulu." sa
 
 Satu kartu: judul dan pesan dari server menurut `reason` (teks di §4), dan tautan "Pengaturan akun". Berlaku untuk tiga keadaan: tanpa cabang, tanpa peran, tanpa akses.
 
+### 2.7 Pengaturan jam buka cabang (rancangan)
+
+Status: rancangan; belum ada di aplikasi dan tidak ada layarnya di [design/](../../design/03-layout-navigation.md). Aturan dan hak di [spec-aturan-operasional.md §4.14](spec-aturan-operasional.md#414-jam-buka-cabang), tabel di [data.md §1.10](data.md#110-jam-buka-cabang-rancangan). Susunan di bawah adalah usulan yang dikonfirmasi saat tiket; hanya isi layarnya yang diputuskan (jam buka per hari dan pengecualian per tanggal).
+
+- **Pintu masuk (usulan):** dari halaman Cabang ([§2.1](#21-adminbranches)), satu aksi per baris cabang yang membuka sheet berisi dua bagian di bawah. Aksi tampil menurut flag hak dari server, seperti flag `can_*` pada halaman Pengguna.
+- **Jam buka mingguan:** tujuh baris, Senin sampai Minggu. Tiap baris punya isian jam buka dan jam tutup dalam jam lokal cabang, dengan zona waktu cabang ditampilkan di dekatnya agar jelas jam apa yang diisi.
+- **Pengecualian per tanggal:** daftar pengecualian urut tanggal dengan kolom tanggal, jenis (tutup atau libur, atau buka lebih lama beserta jamnya), dan keterangan, serta aksi tambah dan ubah. Form pengecualian memuat tanggal, jenis, jam buka dan jam tutup (hanya untuk buka lebih lama), dan keterangan.
+- Arti hari yang jam bukanya kosong dan cara menghapus pengecualian belum diputuskan ([spec.md §8](spec.md#8-hal-terbuka)); keduanya ditetapkan bersama aturan sesi di domain 03.
+
 ## 3. Komponen domain
 
 Pola umum Data Table, sheet, dan dialog milik [../../design/04-components/README.md](../../design/04-components/README.md). Komponen khusus domain:
 
 | Komponen | Berkas | Fungsi |
 |---|---|---|
-| `BranchTable`, `BranchSheet`, `branch-columns` | `components/branches/` | Tabel cabang; sheet tambah/ubah. Sheet berisi "Nama cabang", "Alamat", pemilih "Zona waktu" ("WIB — Asia/Jakarta", "WITA — Asia/Makassar", "WIT — Asia/Jayapura", ditambah zona IANA lain yang sedang dipakai cabang) dan kotak centang "Cabang aktif". Untuk Admin cabang sheet terbatas: nama dan alamat dapat diubah; zona waktu dan status tampil hanya-baca dengan keterangan "Zona waktu dan status cabang hanya dapat diubah Superadmin." |
+| `BranchTable`, `BranchSheet`, `branch-columns` | `components/branches/` | Tabel cabang; sheet tambah/ubah. Sheet berisi "Nama cabang", "Alamat", pemilih "Zona waktu" ("WIB — Asia/Jakarta", "WITA — Asia/Makassar", "WIT — Asia/Jayapura", ditambah zona IANA lain yang sedang dipakai cabang) dan kotak centang "Cabang aktif". Aturan yang diputuskan membatasi pilihan zona pada tiga zona itu saja (zona IANA lain yang sedang dipakai cabang tidak lagi ditawarkan) dan menolak pergantian zona dengan penjelasan bila cabang punya sesi mendatang ([spec-aturan-operasional.md §4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)); aplikasi belum mengikuti aturan ini, pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Untuk Admin cabang sheet terbatas: nama dan alamat dapat diubah; zona waktu dan status tampil hanya-baca dengan keterangan "Zona waktu dan status cabang hanya dapat diubah Superadmin." |
 | `DoctorTable`, `doctor-columns`, `DoctorRowMenu` | `components/doctors/` | Tabel dan menu baris dokter (§2.2). |
 | `DoctorSheet`, `BranchField` | `components/doctors/` | Sheet "Tambah dokter": "Nama lengkap", "Nomor HP" (bantuan "Contoh: 0812 3456 7890"), "Nama tampil" (bantuan "Nama yang dilihat pasien, mis. drg. Heidi"), "Spesialisasi", "Cabang praktik" (kotak centang cabang aktif; "Belum ada cabang aktif. Tambah cabang dulu." bila kosong). Sandi sementara tidak ditampilkan. |
 | `DoctorBranchesSheet` | `components/doctors/` | Sheet "Ubah cabang praktik {nama tampil}" (himpunan cabang aktif). |
@@ -95,6 +105,7 @@ Pola umum Data Table, sheet, dan dialog milik [../../design/04-components/README
 | `AssistantTable`, `InviteTable`, `assistant-columns`, `invite-columns`, `AssistantsViewSwitch` | `components/assistants/` | Dua tabel dan segmen "Asisten (n)" / "Undangan (n)". |
 | `InviteDialog` | `components/assistants/` | Dialog "Buat undangan asisten" lalu dialog "Kode undangan" (tampil sekali). |
 | `RevokeDialog`, `RevokeInviteDialog` | `components/assistants/` | Dialog cabut asisten dan pembatalan undangan. |
+| (rancangan) komponen jam buka cabang | belum ada | Editor jam per hari dan daftar pengecualian per tanggal memakai pola sheet, Data Table, dan isian waktu dari [komponen](../../design/04-components/README.md). Bila pola ini baru, polanya ditambahkan di sana dan di sini hanya ditautkan; nama komponen ditetapkan saat tiket. |
 | `OnboardingStep`, `OnboardingScheduleSheet`, `onboarding-options` | `components/onboarding/` | Langkah onboarding dan sheet "Tambah jadwal"/"Ubah jadwal" (isian "Hari", "Jam mulai", "Jam selesai", "Durasi sesi (menit)", "Kuota default"). |
 
 Sheet akses pengguna: bagian "Izin tambahan" (daftar kotak centang izin non-klinis dengan label dari `lang/id/users.php`) masih ada di aplikasi dan tampil bagi akun non-Admin. Aturan yang diputuskan melarang izin langsung per akun; aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Setelah itu bagian ini dan prop `permission_options` dihapus.
@@ -129,6 +140,7 @@ Teks baku umum (tombol, tanggal, kalimat kosong umum) ada di [../../design/05-ux
 | Dialog cabut asisten | judul "Cabut asisten {nama}?"; tombol "Cabut asisten"; galat penugasan sudah dicabut tampil di dalam dialog sebagai peringatan (`data-test="revoke-error"`) |
 | Sheet undangan dokter | judul "Undangan asisten {nama tampil}"; deskripsi "Undangan yang masih menunggu diterima."; memuat "Memuat undangan" (layar-baca), galat "Gagal memuat undangan." dengan tombol "Coba lagi"; baris "Berlaku sampai …"; tombol `aria-label` "Batalkan undangan {cabang}" |
 | Halaman keterangan akun | judul dan pesan per `reason` di [backend.md §7](backend.md#7-kode-galat--pesan) |
+| Jam buka cabang dan zona waktu cabang (rancangan) | Label layar jam buka, teks keadaan kosong pengecualian, dan teks penolakan pergantian zona waktu belum ditulis; ditetapkan saat tiket dengan rujukan ke [penulisan UI](../../design/05-ux-writing.md). Belum ada di aplikasi. |
 
 Teks nomor HP: format tampil `0812 3456 7890` (bantuan isian "Contoh: 0812 3456 7890"); validasi memakai pesan bahasa Indonesia dari `lang/id/validation.php`.
 
@@ -144,6 +156,7 @@ Teks nomor HP: format tampil `0812 3456 7890` (bantuan isian "Contoh: 0812 3456 
 | Daftar undangan/asisten setelah cabut | Dokter kembali ke daftar yang sama (segmen, halaman, pencarian, urutan dipertahankan lewat kunci query daftar putih; kunci asing dibuang); Admin/Superadmin kembali ke halaman asal. |
 | Fokus | Setelah sheet/dialog ditutup fokus kembali ke pemicunya (tombol "Tambah …", tombol "Ubah …" baris, atau menu baris). |
 | Tanpa cabang praktik aktif (dokter) | Tombol "Buat undangan" nonaktif dengan penjelasan di dekatnya. |
+| Sheet jam buka cabang (rancangan) | Mengikuti pola sheet di atas: galat validasi di bawah isian dengan fokus ke isian galat pertama, toast sukses dari server, fokus kembali ke pemicu saat ditutup. Keadaan memuat dan kosong ditetapkan saat tiket. |
 
 ## 6. Responsif (390/768/1440)
 
@@ -152,5 +165,7 @@ Teks nomor HP: format tampil `0812 3456 7890` (bantuan isian "Contoh: 0812 3456 
 | 390px | Tabel menjadi daftar dua baris (aturan umum [../../design/03-layout-navigation.md](../../design/03-layout-navigation.md)): cabang = baris 1 nama + status, baris 2 alamat · zona waktu; dokter = nama + status, lalu cabang dan "Asisten {n}"; pengguna = nama + status, lalu nomor, role, "Login terakhir: …". Tombol utama selebar layar (tinggi 44px). Menu baris `size-11`. `staff/assistants`: satu daftar sekali waktu lewat segmen "Asisten (n)" / "Undangan (n)"; undangan diakses dengan `?tab=undangan`; h2 seksi `sr-only`. |
 | 768px | Bentuk tabel/daftar tabel admin mengikuti aturan umum (tabel mulai 768px). `staff/assistants`: Asisten (kiri) dan Undangan (kanan) berdampingan, sejajar, sama lebar, satu bar cari, tiap kolom dengan judul, tabel, dan paginasinya sendiri; segmen tidak tampil; tombol paginasi « » terlihat. |
 | 1440px | Admin: tabel penuh. `staff/assistants`: bentuk tiap daftar mengikuti **lebar kolomnya**, bukan lebar layar: kolom ≥ 560px = tabel biasa (judul kolom terlihat, tombol urut); kolom < 560px = daftar ringkas (judul kolom `sr-only`, baris grid, kontrol "Urutkan menurut" menggantikan tombol urut). Pada 1440px kolom lebih sempit dari 560px sehingga daftar ringkas; pada 1600px tabel biasa. `?tab=undangan` tidak mengubah tata letak ≥ 768px. |
+
+Layar jam buka cabang (rancangan) mengikuti pola sheet dan tabel pada baris di atas; susunan per lebar ditetapkan saat tiket dan diperiksa di 390, 768, dan 1440 px.
 
 Aturan target sentuh dan kontras: [../../design/06-accessibility.md](../../design/06-accessibility.md).

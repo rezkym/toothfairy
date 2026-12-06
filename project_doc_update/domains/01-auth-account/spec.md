@@ -62,6 +62,14 @@ Registrasi, login dan sesi, persetujuan pengguna saat Daftar dan Masuk, sandi se
 - Tautkan dari profil offline setelah memeriksa identitas dan mengonfirmasi pemeriksaan. Pindahkan profil yang sudah berakun dengan alasan wajib. Pilih hubungan dengan pemilik akun. Tujuan yang sudah ada harus aktif dan berperan `patient`. Hubungan `self` ditolak bila akun tujuan sudah memiliki pasien diri sendiri.
 - Pindah ke akun baru membuat akun sementara tanpa membuat pasien baru. Akun tujuan hanya memuat pasien yang dipindahkan, dengan hubungan yang dipilih. Penautan dan pemindahan mengubah kepemilikan dan hubungan pada ID pasien yang tetap, dicatat dalam audit, dan tidak mengirim notifikasi. Pemilik asal kehilangan akses keluarga. Sandi akun yang sudah ada tidak berubah.
 
+### Pasien yang mirip dan NIK unik
+
+- Sebelum membuat pasien, sistem memperingatkan "kemungkinan pasien yang sama" bila salah satu syarat terpenuhi: NIK sama; No. HP dan tanggal lahir sama; atau nama dan tanggal lahir sama. Peringatan berlaku di semua jalur pembuatan pasien: walk-in offline, pembuatan oleh petugas, anggota keluarga, dan daftar akun. Petugas memilih memakai data pasien yang sudah ada atau tetap membuat pasien baru.
+- NIK unik bila diisi. NIK boleh kosong.
+- Dua hal belum diputuskan dan tidak diisi tebakan: hubungan NIK sama dengan pilihan "tetap buat", serta bentuk peringatan pada jalur yang dilakukan pasien sendiri (daftar akun, tambah anggota oleh pemilik akun). Menampilkan identitas pasien lain kepada pasien bertentangan dengan aturan privasi yang ada ([privasi](../../04-security-privacy.md#privasi)). Lihat [§8](#8-hal-terbuka).
+- Tidak ada fitur gabung pasien. Satu pasien tetap satu ID dan satu No. RM; aturan No. RM milik [rekam klinis](../06-clinical-records/spec.md#413-nomor-rekam-medis-no-rm) dan tidak diulang di sini.
+- Kode saat ini: `patients.nik` hanya berindeks nonunik (`database/migrations/2026_11_07_152835_create_patients_table.php:21`). `CreatePatient::handle` (`app/Actions/Patients/CreatePatient.php:26–42`) membuat pasien dan No. RM tanpa mencocokkan NIK, HP, nama, atau tanggal lahir. Jalur offline walk-in dan petugas (`CreatePatient.php:49`), anggota keluarga (`AddFamilyMember.php:25`) dan registrasi akun (`RegisterPatientAccount.php:38–44`) semuanya melewati Action itu. `UpdatePatientIdentity` (`app/Actions/Patients/UpdatePatientIdentity.php:13`) menulis NIK tanpa cek keunikan. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+
 ### HP anggota dan penerima pemberitahuan
 
 Pemilik akun atau petugas dapat mengisi nomor HP anggota keluarga secara opsional. Nomor mengikuti `PhoneNumber`, boleh sama dengan nomor lain dan tidak dipakai untuk login atau lupa sandi.
@@ -83,11 +91,13 @@ Nomor tujuan yang sama menerima satu kiriman. Form tambah anggota saat ini tidak
 - Tampilkan kontak bantuan sebagai tautan telepon dan sertakan jam layanan bila diisi pada pengaturan. Petugas yang menerima panggilan dapat membantu lewat jalur verifikasi identitas dan penerbitan kode reset klinik.
 - Kode saat ini mengecek kesehatan sambungan di awal, lalu mengembalikan respons netral segera saat cek awal lolos. Gagal setelah cek awal hanya tercatat pada percobaan pengiriman. Jeda kirim ulang saat ini 60 detik, dan Job Laravel mencoba langsung lalu mengulang dengan jeda 10 dan 30 detik. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 - Verifikasi memakai Kode OTP enam digit. Ketika benar, token reset berlaku 15 menit dan dipakai sekali dari sesi server. Sisa percobaan dan waktu berlaku dibentuk untuk semua nomor. Reset menulis sandi baru, menghapus sesi lain dan membuat sesi login baru. Lihat [transaksi](data.md#3-transaksi--locking) dan [backend §3](backend.md#3-action).
+- Endpoint publik `POST /verify-otp` dan `POST /reset-password` dibatasi laju per menit. Angka batas ditetapkan saat tiket dan mengikuti pola limiter yang sudah ada (`config/clinic.php`, limiter di `app/Providers/FortifyServiceProvider.php`). Daftar pembatas dan alasan pemilihannya ada di [keamanan autentikasi](../../04-security-privacy.md#auth). Kode saat ini: kedua route tidak memakai middleware `throttle` (`routes/web.php:31,33`). Verifikasi hanya punya penghitung percobaan per tantangan, batas `otp_max_attempts` = 5 (`app/Http/Requests/Auth/VerifyPasswordResetOtpRequest.php:58–70`, `config/clinic.php:30`). Reset memakai token sekali pakai tanpa pembatas laju. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
 ### Pemulihan dengan kode reset dari klinik
 
 - Petugas berizin memeriksa identitas lewat cara alternatif dan mencatat cara verifikasi dan alasan, masing-masing teks bebas hingga 255 karakter. Akun sendiri tidak dapat menjadi sasaran penerbitan. Untuk sasaran akun staf, ikuti [aturan reset akun petugas](../02-access-organization/backend.md).
 - Petugas menerima kode sekali tampil dan menyerahkannya kepada pemilik akun. Kode berlaku 15 menit, sekali pakai, maksimal 5 kesalahan. Kode yang diterbitkan lagi mencabut kode aktif yang lama. Pemilik akun memasukkan HP dan kode, lalu mengisi sandi baru. Sistem mengakhiri sesi lain dan mencatat aksi. Bukti audit dan notifikasi tidak memuat kode.
+- Endpoint penerbitan kode reset oleh staf dan admin (`staff.patients.password-reset.store`, `admin.users.password-reset.store`) tidak dibatasi laju karena hanya dapat dipakai pengguna masuk yang berizin. Pembatas pada halaman publik Masukkan kode reset (`password.manual-code.store`) tetap berlaku.
 
 ## 5. Status & transisi
 
@@ -205,7 +215,13 @@ Tampilan komponen panel profil, menu bagian dan ringkasan ada di [desain kompone
 - D-480 — Nomor anggota dapat sama dengan nomor akun induk dan tujuan sama menerima satu pesan.
 - D-481 — OTP memakai nomor utama aplikasi agar pengelolaan OTP terpisah dari pengirim pemberitahuan cabang.
 - D-486 — Nama pasien diri sendiri mengikuti nama Profil agar identitas akun dan pasien konsisten.
+- D-493 — Peringatan "kemungkinan pasien yang sama" dan NIK unik mencegah satu orang memegang dua kartu pasien dan dua No. RM, tanpa fitur gabung pasien.
+- D-506 — Endpoint publik verifikasi OTP dan reset sandi dibatasi laju per menit, sedangkan penerbitan kode reset oleh staf dan admin tidak dibatasi karena hanya untuk pengguna masuk yang berizin.
+- D-510 — Penulisan ulang sesi login database tanpa kunci hanya berisiko pada flash dan tidak menyentuh data medis, sehingga frekuensinya diukur dulu (OQ-111) sebelum ada perubahan kode.
 
 ## 8. Hal terbuka
 
-- OQ-12 — Prosedur verifikasi dan deduplikasi pasien offline saat penautan masih perlu ditetapkan. [Daftar OQ](../../09-open-items.md#oq)
+- OQ-12 — Prosedur verifikasi dan deduplikasi pasien offline saat penautan masih perlu ditetapkan. Pencegahan pasien ganda saat pembuatan pasien sudah diputuskan di [§4](#pasien-yang-mirip-dan-nik-unik). [Daftar OQ](../../09-open-items.md#oq)
+- Menunggu keputusan user: NIK sama pada pasien baru. Peringatan menyebut NIK sama sebagai pemicu dan petugas boleh tetap membuat pasien, sedangkan NIK unik bila diisi; hubungan keduanya belum ditetapkan. [09-open-items](../../09-open-items.md#oq)
+- Menunggu keputusan user: bentuk peringatan pasien mirip pada jalur yang dilakukan pasien sendiri (daftar akun, tambah anggota oleh pemilik akun), tanpa membuka identitas pasien lain. [09-open-items](../../09-open-items.md#oq)
+- [OQ-111](../../09-open-items.md#oq) — Sesi login memakai driver database (tabel `sessions`, `config/session.php:21`); payload sesi ditulis ulang pada tiap permintaan tanpa kunci, sehingga flash dapat hilang pada permintaan paralel. Data medis tidak terdampak. Tidak ada perubahan kode sekarang: ukur dulu frekuensinya (mis. lewat test Browser), lalu putuskan. Tabel dijelaskan di [data §1](data.md#1-tabel-milik-domain).

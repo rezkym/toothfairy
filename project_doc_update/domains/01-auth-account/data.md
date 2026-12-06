@@ -20,11 +20,15 @@ Kolom wajib dan tanpa default kecuali dinyatakan lain. Kolom `id` bertipe BIGINT
 | `manual_password_resets` | `id`, `user_id` dan `issued_by_user_id` BIGINT UNSIGNED, `code_hash` CHAR(64), `expires_at` DATETIME, `attempt_count` TINYINT UNSIGNED default 0, `used_at` dan `revoked_at` DATETIME nullable, timestamps. | Kedua FK ke `users.id` memakai `restrictOnDelete`. Indeks pada `user_id, used_at` dan `code_hash`. |
 | `sessions` | `id` VARCHAR(255) primary key, `user_id` BIGINT UNSIGNED nullable, `ip_address` VARCHAR(45) nullable, `user_agent` TEXT nullable, `payload` LONGTEXT, `last_activity` INT. | Indeks pada `user_id` dan `last_activity`. `user_id` tanpa FK. |
 
+**NIK unik (rancangan; belum ada di aplikasi).** Aturan yang diputuskan: NIK unik bila diisi dan boleh kosong ([spec §4](spec.md#pasien-yang-mirip-dan-nik-unik)). Rancangannya mengganti indeks nonunik pada `patients.nik` menjadi indeks unik pada kolom nullable; MySQL mengizinkan banyak baris `NULL` pada indeks unik, sehingga pasien tanpa NIK tidak saling menghalangi. Nama indeks final ditetapkan saat tiket. Keadaan sekarang: indeks nonunik (`database/migrations/2026_11_07_152835_create_patients_table.php:21`). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+
+**Tabel `sessions`.** Driver sesi aplikasi adalah `database` (`config/session.php:21`), sehingga setiap permintaan menulis ulang baris sesinya tanpa kunci. Pada permintaan paralel, flash dapat hilang. Data medis tidak disimpan di tabel ini dan tidak terdampak. Frekuensi kejadian belum diukur; tidak ada perubahan kode sekarang ([OQ-111](../../09-open-items.md#oq), lihat [spec §8](spec.md#8-hal-terbuka)).
+
 Migrasi skema terdapat pada `0001_01_01_000000_create_users_table.php`, `2026_11_07_151910_update_users_table.php`, `2026_11_07_152835_create_patients_table.php`, `2026_11_07_153653_create_consents_table.php`, `2026_11_08_000000_drop_email_from_users_table.php`, `2026_11_13_090000_create_otp_challenges_table.php`, `2026_11_13_100000_create_manual_password_resets_table.php`, dan `2026_11_14_090000_add_is_primary_superadmin_to_users_table.php`, di `database/migrations/`.
 
 ## 2. Invarian
 
-- `users.phone` adalah nomor login unik global. `patients.phone` terpisah dan boleh kosong. NIK dipakai untuk identifikasi, dengan indeks nonunik.
+- `users.phone` adalah nomor login unik global. `patients.phone` terpisah dan boleh kosong. NIK dipakai untuk identifikasi. Keadaan sekarang: indeks nonunik; aturan yang diputuskan adalah NIK unik bila diisi (rancangan di §1).
 - `account_user_id=null` menunjukkan pasien offline. Satu pasien tetap memiliki satu ID dan satu No. RM saat kepemilikannya berpindah. Riwayat merujuk ID pasien. Pemeriksaan maksimum satu `self` per akun tujuan dilakukan di Action pemindahan/penautan.
 - Bukti persetujuan berisi waktu penerimaan dan IP yang tersedia saat pertama menerima pasangan akun dan teks. Pengaturan satu versi aktif per jenis dimiliki [domain pengaturan](../11-admin-settings/data.md).
 - Model `User` memakai cast sandi `hashed`. Model `OtpChallenge` memakai cast enum untuk status dan cast waktu untuk bidang kedaluwarsa, verifikasi, kedaluwarsa token dan pemakaian. Tantangan menyimpan hash kode dan hash SHA-256 token. Reset manual menyimpan hash SHA-256 kode dan masa berlaku.
@@ -58,6 +62,8 @@ erDiagram
     USERS ||--o{ MANUAL_PASSWORD_RESETS : "petugas penerbit"
     USERS o|..o{ SESSIONS : "akun sesi tanpa FK"
 ```
+
+Indeks unik NIK pada `PATIENTS` masih rancangan dan tidak tampak di diagram (§1).
 
 Relasi ke pendaftaran, kunjungan dan percobaan kirim ada di [model data lintas domain](../../03-data-model.md).
 

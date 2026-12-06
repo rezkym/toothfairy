@@ -54,14 +54,18 @@ Route `staff.doctors.late-tolerance.update` (ubah toleransi dokter di luar onboa
 |---|---|---|---|---|
 | `dashboard` | GET | `/dashboard` | `Staff\DashboardController@entry` | Memilih tujuan menurut kemampuan akun (§4.7). Berlaku untuk semua akun masuk. |
 
+### 1.4 Jam buka cabang (rancangan)
+
+Belum ada route, FormRequest, Action, maupun Policy untuk jam buka cabang; semuanya ditetapkan saat tiket. Aturan, hak (admin; rincian mengikuti arah hak Admin cabang yang masih terbuka), dan layar ada di [spec-aturan-operasional.md §4.14](spec-aturan-operasional.md#414-jam-buka-cabang) dan [ui.md §2.7](ui.md#27-pengaturan-jam-buka-cabang-rancangan); tabel rancangan di [data.md §1.10](data.md#110-jam-buka-cabang-rancangan). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+
 ## 2. FormRequest
 
 | Request | Aturan isian (ringkas) |
 |---|---|
 | `Admin\IndexBranchRequest`, `IndexDoctorRequest` | turunan `PagedSearchListRequest`: `q` (batas `SearchListRequest`), `page` ≥ 1, `per_page` (nilai dari `ListPagination::PER_PAGE_OPTIONS`) |
 | `Admin\IndexUserRequest` | seperti di atas + `role` opsional, harus salah satu dari `patient`, `assistant`, `doctor`, `admin`, `superadmin` |
-| `Admin\StoreBranchRequest` | `name` wajib, string, maks 150; `address` boleh kosong; `timezone` (jika ada) wajib, maks 64, zona waktu valid; `is_active` (jika ada) boolean |
-| `Admin\UpdateBranchRequest` | semua isian `sometimes`; selain itu sama. Admin cabang yang mengirim `timezone` atau `is_active` mendapat galat validasi (ditolak, bukan diabaikan) |
+| `Admin\StoreBranchRequest` | `name` wajib, string, maks 150; `address` boleh kosong; `timezone` (jika ada) wajib, maks 64, zona waktu valid (keadaan sekarang: zona IANA mana pun; aturan yang diputuskan hanya `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`, lihat §4.8); `is_active` (jika ada) boolean |
+| `Admin\UpdateBranchRequest` | semua isian `sometimes`; selain itu sama (`timezone` di `UpdateBranchRequest.php:23`; aturan yang diputuskan menolak pergantian zona bila cabang punya sesi mendatang, lihat §4.8). Admin cabang yang mengirim `timezone` atau `is_active` mendapat galat validasi (ditolak, bukan diabaikan) |
 | `Admin\StoreDoctorRequest` | `name` wajib maks 150; `phone` dinormalisasi `PhoneNumber::normalize`, wajib, unik di `users.phone`; `display_name` wajib maks 150; `speciality` boleh kosong maks 100; `branch_ids` wajib, array, minimal 1; tiap id integer, berbeda, ada di `branches` dan aktif |
 | `Admin\UpdateDoctorBranchesRequest` | `branch_ids` harus ada (boleh array kosong), tiap id integer, berbeda, cabang aktif |
 | `Admin\UpdateDoctorBranchStatusRequest`, `UpdateDoctorStatusRequest` | `is_active` wajib boolean |
@@ -120,7 +124,7 @@ Aturan umum otorisasi berlapis (peran → izin → lingkup → kepemilikan) dan 
 
 - **Admin tanpa cabang:** `Gate::before` (`AppServiceProvider::configureAdminWithoutBranchGate`) mengembalikan `false` untuk akun yang `isAdminWithoutBranch()` (role `admin`, bukan Superadmin/dokter/asisten, tanpa baris `admin_branches`). Didaftarkan di `register()` agar berjalan sebelum `before` milik Spatie. Tidak pernah mengembalikan `true`. Props bersama memberi daftar izin kosong untuk akun ini.
 - **Admin cabang:** `User::isBranchScopedAdmin()` = role `admin` dan bukan `superadmin`. Lingkupnya dibaca dari `admin_branches` (`administersBranch`).
-- **Operasi praktik:** `User::canOperatePractice(doctor, branch)`: Superadmin selalu; selain itu praktik harus aktif (pasangan dan cabang aktif) dan pelaku adalah dokter pemilik, Admin pemegang cabang itu, atau asisten dengan penugasan `active` untuk pasangan dokter+cabang itu.
+- **Operasi praktik:** `User::canOperatePractice(doctor, branch)`: Superadmin selalu; selain itu praktik harus aktif dan pelaku adalah dokter pemilik, Admin pemegang cabang itu, atau asisten dengan penugasan `active` untuk pasangan dokter+cabang itu. Aturan yang diputuskan: praktik aktif berarti pasangan, dokter, dan cabang aktif, sama dengan scope `DoctorBranch::scopeOperableBy`. Kode saat ini memeriksa pasangan dan cabang aktif saja (`app/Models/User.php:126`); lihat §4.8.
 - **Dokter murni:** `User::isClinicalOnlyDoctor()` = role `doctor` tanpa `assistant`, `admin`, `superadmin` (tidak walk-in dan tidak mengubah jadwal janji). Aturan walk-in dan ubah jadwal milik [../04-booking/spec.md](../04-booking/spec.md).
 - **Kalender asisten:** `User::usesAssistantCalendar()` = role `assistant` tanpa `doctor`, `admin`, `superadmin`.
 
@@ -200,6 +204,10 @@ Aturan yang diputuskan: izin langsung per akun tidak ada; operasi khusus Superad
 | `app/Support/Audit/AuditLogViewerScope.php` dan `ListAuditLogs` | Akun tanpa role `admin`/`doctor`/`assistant` yang memegang izin melihat semua catatan (lingkup `all`). |
 | Hak Admin cabang untuk WhatsApp cabangnya | Route `admin.whatsapp.*` dijaga `can:whatsapp.manage` dan hanya role `superadmin` yang memegangnya. |
 | Batas kuota per cabang | Belum ada (validasi kuota 1–65535 di lima FormRequest). |
+| `User::canOperatePractice` (`app/Models/User.php:126`) | Tidak memeriksa `doctors.is_active`, sedangkan `DoctorBranch::scopeOperableBy` (`app/Models/DoctorBranch.php:21`) memeriksanya. Aturan: dokter nonaktif menutup praktik di semua jalur; kedua jalur disamakan. Daftar pemakai `canOperatePractice` dan Policy yang menambah `doctor.is_active` sendiri ada di [spec-aturan-operasional.md §4.5](spec-aturan-operasional.md#45-dokter-asisten-dan-akun-berperan-ganda). |
+| `StoreBranchRequest.php:21`, `UpdateBranchRequest.php:23`, `UpdateBranch.php:13,25` | Zona waktu menerima zona IANA mana pun yang valid dan diganti tanpa memeriksa sesi cabang. Aturan: hanya `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`; penggantian ditolak dengan penjelasan bila cabang punya sesi mendatang ([spec-aturan-operasional.md §4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)). |
+| `AcceptAssistantInvite::handle` (`app/Actions/Assistants/AcceptAssistantInvite.php:20–36`) | Tidak memeriksa penugasan atau sesi asisten di cabang lain. Aturan: penerimaan ditolak bila menimbulkan bentrok lintas cabang ([spec-aturan-operasional.md §4.10](spec-aturan-operasional.md#410-penugasan-asisten-dan-onboarding)); `CompleteAssignmentOnboarding` menyimpan jadwal lewat `SavePracticeSchedule` milik domain 03, yang tunduk pada aturan jalur yang sama. |
+| Jam buka cabang | Belum ada route, Policy, Action, maupun pemeriksaan jam buka ([spec-aturan-operasional.md §4.14](spec-aturan-operasional.md#414-jam-buka-cabang)). |
 
 Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 

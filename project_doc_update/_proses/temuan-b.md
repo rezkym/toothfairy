@@ -449,7 +449,7 @@
 - Opsi: (a) Tambah pembatas laju untuk semua endpoint itu (pekerjaan kode terpisah). (b) Risiko diterima dengan alasan penahan di atas. (c) Pembatas hanya untuk endpoint publik (verify-otp, reset-password).
 - Rekomendasi: (c), karena endpoint publik paling terbuka bagi permintaan berulang, sedangkan dua endpoint staf dan admin sudah di balik login.
 - Dampak bila dibiarkan: Endpoint publik bisa dikirimi permintaan berulang tanpa batas laju.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-07, jawaban user: (c) pembatas laju per menit untuk endpoint publik POST /verify-otp dan POST /reset-password; endpoint kode reset manual staf/admin tidak dibatasi; angka batas saat tiket; perubahan kode terpisah. D-506)
 
 ### T-B031 — Dua pemeriksaan praktik sah yang berbeda untuk dokter nonaktif
 
@@ -462,7 +462,7 @@
 - Opsi: (a) Samakan dengan scope, sehingga dokter nonaktif menutup praktik di semua jalur (pekerjaan kode terpisah). (b) Tulis kedua jalur sebagai perilaku sengaja. (c) Periksa dulu jalur pemakai `canOperatePractice`, lalu putuskan.
 - Rekomendasi: (a), supaya satu aturan menentukan praktik yang sah.
 - Dampak bila dibiarkan: Dokter nonaktif masih bisa lolos sebagian pemeriksaan operasional.
-- Status: Menunggu user
+- Status: Terjawab (2026-12-07, jawaban user: (a) dokter nonaktif menutup praktik di semua jalur; canOperatePractice disamakan dengan scopeOperableBy; perubahan kode terpisah. D-511)
 
 ## Peta ID sementara
 

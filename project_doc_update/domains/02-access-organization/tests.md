@@ -97,6 +97,10 @@ Setiap butir wajib punya test; keterangan "ada" merujuk berkas di §1, "belum ad
 | Admin cabang mengubah batas kuota cabangnya | belum ada test (aplikasi belum memiliki batas per cabang) |
 | Nomor kontak cabang diisi Admin cabang/Superadmin | belum ada test (aplikasi belum memiliki kolomnya) |
 | Akun dokter-sekaligus-asisten menyunting rekam medis dokter lain lewat delegasi | belum ada test (aplikasi belum mengikuti aturan ini; milik 06) |
+| Zona waktu cabang hanya `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`; penggantian zona ditolak dengan penjelasan bila cabang punya sesi mendatang ([spec-aturan-operasional.md §4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)) | belum ada test. Harapan test saat ini berubah saat tiket: `tests/Feature/Admin/BranchManagementTest.php:58–71` menerima `Europe/London` dan `UTC` pada tambah cabang. |
+| Menerima undangan ditolak bila penugasan baru membuat asisten bertugas pada sesi beririsan di cabang lain; di cabang yang sama boleh ([spec-aturan-operasional.md §4.10](spec-aturan-operasional.md#410-penugasan-asisten-dan-onboarding)) | belum ada test. `AssistantInviteTest` belum memeriksa penugasan lintas cabang. |
+| Dokter nonaktif menutup praktik di semua jalur: `canOperatePractice` sama dengan `scopeOperableBy` | belum ada test untuk dokter nonaktif pada `canOperatePractice`; `Feature/Access/PracticeScopeTest.php:70–93` hanya menguji pasangan dan cabang. Test dimulai dari bukti bahwa dokter nonaktif masih lolos pada jalur yang memakai `canOperatePractice` saja. |
+| Jam buka cabang: tabel, layar, hak admin, dan aturan semua sesi di dalam jam buka ([spec-aturan-operasional.md §4.14](spec-aturan-operasional.md#414-jam-buka-cabang)) | belum ada test (aplikasi belum memiliki tabel, layar, maupun pemeriksaannya; aturan sesinya diuji di [../03-schedule-sessions/tests.md](../03-schedule-sessions/tests.md)). |
 
 ### 2.2 Tampilan
 
@@ -109,6 +113,7 @@ Pemeriksaan tampilan dikerjakan sesuai [ui.md §6](ui.md#6-responsif-3907681440)
 | Dialog dan menu aksi mengembalikan fokus ke pemicu; galat tampil di dalam dialog | ada (test komponen `components/assistants/`, `components/admin/user-*`) |
 | Nomor HP daftar pasien satu baris mulai 768px | milik [../01-auth-account/tests.md](../01-auth-account/tests.md) |
 | Halaman keterangan akun tanpa cabang/peran/akses | ada (`Browser/FirstPageNoAccessFlowTest`, `pages/dashboard.test.tsx`) |
+| Layar jam buka cabang di 390/768/1440px, fokus keyboard, dan kontras | belum ada test (layar belum ada; rancangan di [ui.md §2.7](ui.md#27-pengaturan-jam-buka-cabang-rancangan)) |
 
 ## 3. Pola khusus domain ini
 
