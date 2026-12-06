@@ -1,0 +1,8 @@
+# Lanjutkan dokumentasi domain 01
+
+- Draf lengkap secara struktur: `project_doc_update/domains/01-auth-account/spec.md` dan `data.md`. Pemetaan fakta, tautan, dan pemeriksaan akhir belum selesai.
+- Belum dibuat: `backend.md`, `ui.md`, `tests.md`, dan laporan akhir. Tidak ada berkas domain setengah tertulis.
+- Berikutnya: tulis backend dari route, controller, FormRequest, Policy, Resource dan Action. Isi UI dari komponen dan teks aktual. Petakan AUTH/OPS/TC ke berkas tes yang ada dan catat kekurangan uji. Selesaikan cek ukuran, tautan, pemakaian nomor keputusan serta cakupan semua 414 baris aktual.
+- Koordinator dan A telah mengonfirmasi bahwa domain 01 memiliki aturan penerima WhatsApp. P01-035 dan P01-245 mengikuti konfirmasi A `msg_f8ab754bcb40` yang diteruskan dalam `msg_0820ea25efbf`. Domain 09 dan 12 menautkan. Tidak ada pertanyaan Orca yang masih menunggu jawaban.
+- Bahan sementara ada di `/private/tmp/claude-501/s/749564821581/scratchpad/g2/tmp-w-auth/`, terutama `baris-peta.md` dan `source` (ekstraksi sumber parsial). Laporan akhir diarahkan ke `/private/tmp/claude-501/s/749564821581/scratchpad/g2/laporan-w-auth.md` dan belum dibuat.
+- Untuk bukti baca, gunakan fakta dari SOUL A1 (larangan mengarang), AGENTS §7 (Orca), CLAUDE (memuat AGENTS), DESIGN (satu sumber token), kontrak §4 (metadata dan urutan), laporan rapikan §5 (pemilik AccountStatus dan ConsentType), temuan T-B008 (pengecualian operasi akun sendiri), register D-478 (jeda OTP), kesepakatan WhatsApp §c.3–4, antrean publik Topik 2(b), matriks RBAC §a, P01-044 dan `VerifyPasswordResetOtp.php` (lock tantangan). Lengkapi pembacaan sumber per rentang dan sisa panduan/keputusan sesuai U3 sebelum laporan.
