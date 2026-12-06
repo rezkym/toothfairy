@@ -18,7 +18,7 @@
 - Rekomendasi: (c) lalu (a), karena jumlah pemakaian besar dan dampaknya pada test keamanan; sebaiknya dipastikan dulu apakah benar lemah.
 - Dampak bila dibiarkan: test kebocoran data sensitif dapat lolos walau satu nilai bocor.
 - Asal & tujuan: P6c-02 → `06-testing.md` (aturan) dan `tests.md` domain pemakai pola ini (sebagian milik B: `domains/01-auth-account/tests.md`).
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: pilihan (c) lalu (a): buktikan dulu negasi banyak nilai dengan percobaan kecil, bila lemah pecah satu nilai per asersi di pekerjaan terpisah; D-471)
 
 ### T-C061 — `withoutVite()` dan `component(…, false)` masih dipakai pada halaman yang sudah ada, padahal dokumen menyebutnya sementara
 - Dokumen lama & bagian: `project_doc/08-testing.md` §4 (baris 176, 178, 434, 2442, 2461).
@@ -29,7 +29,7 @@
 - Rekomendasi: (a), karena `false` melemahkan asersi tanpa manfaat dan biayanya kecil.
 - Dampak bila dibiarkan: aturan sementara terus dibaca sebagai berlaku dan asersi halaman lebih longgar daripada yang diharapkan.
 - Asal & tujuan: P6b-01 + P6c-01 → `06-testing.md` (pola). Contoh `WhatsappConnectionTest` → `domains/11-admin-settings/tests.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: pilihan (a): lepas component(..., false) dari test halaman di pekerjaan terpisah dan tulis kapan withoutVite() boleh; D-471)
 
 ### T-C062 — Timeout Browser pada run paralel dicatat sebagai beban dan dibuktikan hijau lewat run ulang
 - Dokumen lama & bagian: `project_doc/08-testing.md` §4 (baris 735, 1421, 1680, 1771).
@@ -40,7 +40,7 @@
 - Rekomendasi: (a), agar test tidak stabil tidak tersembunyi dan CI tetap jujur tanpa melonggarkan test.
 - Dampak bila dibiarkan: test tidak stabil tersembunyi, dan saat CI gagal AI cenderung menjalankan ulang tanpa mencari akar.
 - Asal & tujuan: P6b-05 → `06-testing.md` (bagian CI dan strategi).
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: pilihan (a): timeout Browser dicari akarnya, run ulang bukan bukti hijau; D-471)
 
 ### T-C063 — Aturan TDD tidak mengatur test karakterisasi untuk refactor tanpa perubahan perilaku
 - Dokumen lama & bagian: `project_doc/08-testing.md` §0 (baris 24–34) dan §4 (baris 871, 872, 890).
@@ -51,7 +51,7 @@
 - Rekomendasi: (a), karena praktik sudah dipakai dan membantu menjaga perilaku saat refactor.
 - Dampak bila dibiarkan: test karakterisasi dapat dianggap melanggar TDD dan ditulis ulang atau dihapus.
 - Asal & tujuan: P6a-04 → `06-testing.md` (bagian alur TDD).
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: pilihan (a): pengecualian resmi test karakterisasi untuk refactor, dengan komentar di test; D-471)
 
 ### T-C064 — Banyak catatan bukti di dokumen testing merujuk berkas log yang tidak ikut git
 - Dokumen lama & bagian: `project_doc/08-testing.md` (359 baris di seluruh berkas menyebut `storage/logs`, 350 di antaranya setelah baris 573; contoh baris 878, 3349).
@@ -62,7 +62,7 @@
 - Rekomendasi: (a), agar dokumen dapat diperiksa ulang tanpa log lokal.
 - Dampak bila dibiarkan: rujukan mati dan pembaca mengira bukti masih ada.
 - Asal & tujuan: P6a-05 → `06-testing.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: pilihan (a): dokumen baru tanpa rujukan log lokal; D-471)
 
 ### T-C065 — Opsi hapus dan terbit ulang sesi kosong ditunda sebagai "temuan terbuka", tetapi tidak ada entri terbukanya
 - Dokumen lama & bagian: `project_doc/08-testing.md` §4 (baris 2690, 2696) dan `project_doc/10-decision-log.md` §1 D-98 (baris 126).
@@ -73,7 +73,7 @@
 - Rekomendasi: (a), karena belum ada keputusan user dan opsi harus tampil sebagai hal terbuka.
 - Dampak bila dibiarkan: opsi terlupakan, dan fitur hapus sesi dapat ditambahkan tanpa keputusan.
 - Asal & tujuan: P6c-04 → `09-open-items.md` (milik A) dan `domains/03-schedule-sessions/spec.md` §8 (milik B).
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: pilihan (a): opsi hapus atau terbit ulang sesi kosong masuk 09-open-items dengan rujukan D-98; D-471)
 
 ### T-C066 — Batas jumlah id aksi massal ditulis 1..20, kode memakai 50
 - Dokumen lama & bagian: `project_doc/08-testing.md` §4 MT-T13.8-01..03 (baris 3231); `project_doc/10-decision-log.md` §1 D-286 (baris 318).
@@ -84,7 +84,7 @@
 - Rekomendasi: (a), karena aturan yang berlaku harus tertulis sebagai aturan.
 - Dampak bila dibiarkan: test baru dapat menolak 21 sampai 50 id, atau batas diturunkan tanpa alasan.
 - Asal & tujuan: P6d-01 → milik B: `domains/04-booking/tests.md` ("Setujui yang dipilih") dan `domains/05-queue/tests.md` ("Tandai tidak hadir"). Pola batas validasi umum: `06-testing.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: pilihan (a): aturan 1..MAX_PER_PAGE (saat ini 50), angka 20 tidak dibawa; D-471)
 
 ### T-C067 — Aturan seeder uji "production dan staging nol query" sudah diganti D-394, tetapi catatan tiket masih memuatnya
 - Dokumen lama & bagian: `project_doc/08-testing.md` §2.3a (baris 120–124, keputusan D-394) dan §4 MT-T8.6-09, MT-T8.6-10 (baris 3137, 3159).
@@ -95,7 +95,7 @@
 - Rekomendasi: (a), karena kode dan test sudah sesuai.
 - Dampak bila dibiarkan: test baru dapat menganggap staging harus tanpa efek, lalu gagal atau mengubah penjaga lingkungan.
 - Asal & tujuan: P6d-02 → penempatan seeder lihat T-C072; aturan umum seeder uji di `06-testing.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: pilihan (a): local, testing, staging menjalankan seeder jadwal uji; production tanpa query dan satu peringatan; D-471)
 
 ### T-C068 — Nama dan lokasi test pembatasan menu pasien-akun di catatan tiket tidak cocok dengan kode
 - Dokumen lama & bagian: `project_doc/08-testing.md` §4 MT-T4.10-02 (baris 1836–1851, terutama baris 1848).
@@ -106,7 +106,7 @@
 - Rekomendasi: (a), agar pemetaan keputusan ke test menunjuk berkas yang ada.
 - Dampak bila dibiarkan: pembaca mencari atau mengubah test di berkas yang salah.
 - Asal & tujuan: P6b-04 → milik B: `domains/02-access-organization/tests.md` (menu dan izin); domain 01 atau 02 perlu konfirmasi A.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: pilihan (a): pemetaan ke berkas test sekarang; D-471)
 
 ### T-C069 — Domain pemilik toleransi keterlambatan dokter belum jelas
 - Dokumen lama & bagian: `project_doc/08-testing.md` §4 (baris 2417, 2498, TC-14). Pembagian domain mengikuti kontrak struktur §5 (folder kerja A, di luar repo).
@@ -117,7 +117,7 @@
 - Rekomendasi: (a), tetapi penempatan lintas domain adalah keputusan A.
 - Dampak bila dibiarkan: test dan aturan toleransi tercecer di dua domain.
 - Asal & tujuan: P6c-05 → milik B: `domains/03-schedule-sessions/` atau `domains/02-access-organization/` (menunggu A).
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: pilihan (a): domain 03 jadwal sesi; D-471)
 
 ### T-C070 — Penamaan berkas test Browser `*FlowTest` disebut pola, tetapi repo memakai dua pola
 - Dokumen lama & bagian: `project_doc/08-testing.md` §3 (baris 201) dan §4 MT-T3.5-03 (baris 3010).
@@ -128,7 +128,7 @@
 - Rekomendasi: (a) bila user setuju; tidak ada berkas yang diubah.
 - Dampak bila dibiarkan: kecil; nama berkas baru ditebak.
 - Asal & tujuan: P6d-04 → `06-testing.md` (konvensi penamaan).
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: pilihan (a): *FlowTest untuk alur ujung ke ujung, *Test untuk tampilan atau keadaan, tanpa ganti nama; D-471)
 
 ### T-C071 — Penempatan pola test "notifikasi setelah commit": domain 03, 09, atau pola umum
 - Dokumen lama & bagian: `project_doc/08-testing.md` §4 D-103 dan MT-T3.4-01 (baris 2839–2874).
@@ -139,7 +139,7 @@
 - Rekomendasi: (a) menurut penelusur karena pemicu dan payload ada di sesi; catatan penulis: sebaran 14 Action membuat (b) atau (c) layak dipertimbangkan. Keputusan penempatan ada pada A dan user.
 - Dampak bila dibiarkan: pola tercatat di dua tempat, atau tidak tercatat di domain yang mengerjakan notifikasi.
 - Asal & tujuan: P6d-06 (Q1) → `domains/03-schedule-sessions/tests.md` (milik B) dan `domains/09-notifications/tests.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: pilihan (a): domain 03 dengan tautan dari domain 09; D-471)
 
 ### T-C072 — Penempatan aturan seeder uji jadwal dan sesi: domain 03, 04, atau 11
 - Dokumen lama & bagian: `project_doc/08-testing.md` §2.3a (baris 120–165) dan §4 MT-T8.6-09, MT-T8.6-10 (baris 3134–3161).
@@ -150,7 +150,7 @@
 - Rekomendasi: (a) menurut penelusur, karena inti seeder adalah jadwal dan sesi; keputusan penempatan ada pada A dan user.
 - Dampak bila dibiarkan: aturan seeder tersebar atau ganda, dan aturan staging (T-C067) tidak jelas tempatnya.
 - Asal & tujuan: P6d-07 (Q2) → `domains/03-schedule-sessions/tests.md` (milik B); aturan umum di `06-testing.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: pilihan (a): domain 03 dengan tautan ke domain 04; D-471)
 
 ### T-C073 — Penempatan test job kirim OTP lupa password: domain 01 atau 12
 - Dokumen lama & bagian: `project_doc/08-testing.md` §4 D-278 (3) (baris 3248, 3267).
@@ -161,4 +161,4 @@
 - Rekomendasi: (a), sesuai kontrak struktur.
 - Dampak bila dibiarkan: kecil; hanya soal letak pencatatan test OTP.
 - Asal & tujuan: P6d-08 (Q3) → `domains/12-whatsapp-service/tests.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: pilihan (a): domain 12 layanan WhatsApp; D-471)

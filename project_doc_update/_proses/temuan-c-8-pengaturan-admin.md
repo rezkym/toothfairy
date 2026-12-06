@@ -18,7 +18,7 @@
 - Rekomendasi: (a) sekarang, lalu (b) atau (c) sebelum data nyata, karena teks dengan tempat kosong tidak layak tampil sebagai persetujuan resmi.
 - Dampak bila dibiarkan: pembaca mengira persetujuan aktif hanya dibuat manual, dan pasien dapat menyetujui teks yang belum lengkap.
 - Asal & tujuan: P5-04 → `domains/11-admin-settings/data.md` (seeder). Persetujuan saat daftar milik B: `domains/01-auth-account/spec.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: pilihan (a): tulis keadaan sebenarnya, teks persetujuan versi 1 aktif di semua lingkungan dengan tempat kosong alamat dan nomor kontak klinik; penggantian teks menjadi syarat sebelum data nyata, caranya diputuskan sebelum data nyata; D-465)
 
 ### T-C056 — Batas atas 65535 pada semua masukan kuota belum tercatat dan tidak punya keputusan
 - Dokumen lama & bagian: `project_doc/05-backend-schema.md` §4.1, §4.3 dan §4.12 (baris 217, 247, 659); `project_doc/01-prd.md` §6.3 SCHED-07 (baris 416).
@@ -29,4 +29,4 @@
 - Rekomendasi: (a), dan (b) bila user ingin batas yang lebih kecil, karena angka 65535 sudah berlaku seragam di kode tetapi tanpa dasar tertulis.
 - Dampak bila dibiarkan: pembaca menulis validasi berbeda dari kode, dan batas tanpa dasar tetap tidak tercatat.
 - Asal & tujuan: P5-03 → `domains/11-admin-settings/spec.md` (aturan `system_settings`). Kuota sesi dan jadwal milik B: `domains/03-schedule-sessions/data.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: pilihan (b), bukan rekomendasi C: batas kuota maksimal 10 pasien per sesi dan bisa diubah, dalam bentuk tabel per cabang; Superadmin menetapkan bawaan, menerapkan ke semua atau satu cabang, dan melihat kuota serta perubahan semua cabang; Admin cabang hanya mengubah cabangnya; kode diubah di pekerjaan terpisah; D-466)

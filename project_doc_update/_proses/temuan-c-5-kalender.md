@@ -95,7 +95,7 @@
 - Rekomendasi: (a), seperti T-C034, karena path dan cakupan lebih stabil daripada jumlah kasus.
 - Dampak bila dibiarkan: angka usang menyesatkan saat menghitung cakupan.
 - Asal & tujuan: P4b-07 → `domains/08-assistant-calendar/tests.md` dan `06-testing.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: pilihan (a): cakupan dan lokasi test kalender tanpa jumlah; riwayat angka tidak dibawa; D-471)
 
 ### T-C074 — Tidak ada test yang membuktikan Spasi membuka panel pada kotak tanpa `can_drag`
 - Dokumen lama & bagian: `project_doc/design/07-ux-writing-accessibility.md` §5a (baris 364 dan 380, "kotak tanpa `can_drag` tetap membuka panel dengan Enter atau Spasi"). Pembanding: `project_doc/design/04-components.md` §14.11 (baris 780, "wajib test … Spasi pada kotak tidak membuka panel").

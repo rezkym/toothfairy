@@ -18,7 +18,7 @@
 - Rekomendasi: (c), karena U-C6 mempertahankan standar saat ini dan bukti kode memberi titik awal untuk pemeriksaan per kriteria sebelum memilih target baru.
 - Dampak bila dibiarkan: fokus, cara pindah tanpa seret, ukuran sasaran dan bantuan autentikasi belum memiliki pemeriksaan lengkap terhadap kriteria baru.
 - Asal & tujuan: U-C6 → `design/06-accessibility.md` dan `09-open-items.md` (milik A bila opsi (c) disetujui).
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: pilihan (c): tetap WCAG 2.1 AA; empat kriteria WCAG 2.2 (2.4.11, 2.5.7, 2.5.8, 3.3.8) menjadi usulan di 09-open-items; D-467)
 
 ### T-C009 — Ambang tata letak menu bagian pasien berbeda di glosarium
 - Dokumen lama & bagian: `project_doc/11-glossary.md` §11 (baris 407–414), `project_doc/design/03-layout-navigation.md` §7a (baris 304–308) dan `project_doc/design/04-components.md` §3.1 (baris 90–94).
@@ -29,7 +29,7 @@
 - Rekomendasi: (a), mengikuti breakpoint yang disetujui untuk panel dan tabel.
 - Dampak bila dibiarkan: implementasi baru dapat membuat tabel terlalu sempit pada rentang 1024–1279px.
 - Asal & tujuan: P2-13 → `design/03-layout-navigation.md` (pola menu panel).
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: pilihan (a): 1280 px ditulis di rujukan komponen dan ditautkan dari uraian layar; D-468)
 
 ### T-C010 — Walk-in mempunyai dua tombol Cari dengan konteks berbeda
 - Dokumen lama & bagian: `project_doc/design/07-ux-writing-accessibility.md` §2 (baris 39) dan `project_doc/design/06-screens.md` §5 (baris 79).
@@ -51,7 +51,7 @@
 - Rekomendasi: (a), karena menyelesaikan selisih format yang dibaca pengguna dan memperjelas lingkup aturan.
 - Dampak bila dibiarkan: format bulan dapat berbeda saat pola bahasa tanggal berubah.
 - Asal & tujuan: P2-11 → `design/05-ux-writing.md` dan `05-code-style.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: pilihan (a): format bulan pendek dipindah ke format-date.ts di pekerjaan kode terpisah, tampilan tetap; cakupan aturan format tanggal dijelaskan; D-468)
 
 ### T-C012 — Prinsip brand masih menyebut latar mint dan ukuran huruf umum
 - Dokumen lama & bagian: `SOUL.md` §B1 (baris 54–57), `DESIGN.md` aturan 2 dan 6 (baris 18, 22) dan `project_doc/design/02-design-tokens.md` §2 dan §6.2 (baris 32, 118–123).
@@ -62,7 +62,7 @@
 - Rekomendasi: (a), agar SOUL menyampaikan tujuan keterbacaan dan nilai desain punya satu sumber.
 - Dampak bila dibiarkan: pekerjaan baru dapat mengembalikan warna yang sudah diganti atau memperlakukan 16px sebagai ukuran wajib semua teks.
 - Asal & tujuan: P2-10 → `design/01-principles-brand.md` dan `_root/SOUL.md` (milik A).
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: pilihan (a): tulis tujuan keterbacaan dan rujuk token tema serta skala huruf; D-468)
 
 ### T-C013 — Istilah kode verifikasi di layar pasien belum baku
 - Dokumen lama & bagian: `project_doc/design/07-ux-writing-accessibility.md` §1 dan §4 (baris 19, 326) dan `SOUL.md` §B1 (baris 57).
@@ -117,7 +117,7 @@
 - Rekomendasi: (a), karena kedua tindakan menghasilkan pengalaman yang berbeda dan label yang ada sudah menjelaskannya.
 - Dampak bila dibiarkan: layar baru dapat memakai “Ekspor” untuk unduhan lampiran biasa.
 - Asal & tujuan: P2-12 → `design/05-ux-writing.md` dan milik B: `domains/06-clinical-records/ui.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: pilihan (a): Unduh untuk berkas yang sudah ada, Ekspor untuk hasil yang dibuat sistem; D-468)
 
 ### T-C018 — Judul awal punya cadangan nama berbeda
 - Dokumen lama & bagian: `project_doc/design/07-ux-writing-accessibility.md` §5 (baris 372–373) dan `project_doc/02-trd.md` §5 (baris 330).
@@ -139,4 +139,4 @@
 - Rekomendasi: (a), karena dokumen baru menggantikan glosarium terpusat dan versi lama dapat dirujuk lewat Git.
 - Dampak bila dibiarkan: pembaca dapat mengira v1.5 masih PRD aktif.
 - Asal & tujuan: P2-14 → `05-code-style.md` dan indeks istilah `README.md` (milik A).
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: pilihan (a): saat dilebur, sumber ditautkan per topik dengan titik acuan terbaru; D-468)

@@ -18,7 +18,7 @@
 - Rekomendasi: (a) sekarang. (b) hanya bila user ingin cakupan lebih luas dan ada rancangan yang tidak membocorkan status akun, karena pesan per nomor dapat dipakai menebak nomor terdaftar.
 - Dampak bila dibiarkan: pembaca mengira OPS-08 mencakup semua kegagalan kirim dan tidak menyiapkan jalur bantuan untuk pasien yang tidak menerima kode.
 - Asal & tujuan: OPS-08 (verifikasi sendiri) → `domains/12-whatsapp-service/spec.md` dan `backend.md`. Alur lupa password milik B: `domains/01-auth-account/spec.md`.
-- Status: Menunggu user (sesi diskusi WhatsApp)
+- Status: Terjawab (6 Des 2026, jawaban user: dijawab lewat sesi diskusi WhatsApp dengan rancangan baru, bukan opsi a/b/c: OTP menampilkan hasil kirim nyata dengan anti-enumerasi, cek awal tetap, teks gagal menyebut kontak bantuan klinik; rincian di kesepakatan-whatsapp; D-478)
 
 ### T-C058 — Alamat listen service WhatsApp: dokumen sistem belum mengikuti variabel HOST
 - Dokumen lama & bagian: `project_doc/03-system-design.md` §8 (baris 1877, 1943) dan `project_doc/02-trd.md` §2.3 (baris 75, keputusan D-394).
