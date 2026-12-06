@@ -67,7 +67,7 @@ ID lama dipertahankan. Kolom "Diuji di" menaut ke [tests.md](tests.md).
 | REPORT-04 | Metrik terdaftar, selesai, dibatalkan, terlambat, tidak hadir dari definisi status yang sama dengan operasional. | Terpenuhi; "terlambat" menunggu hasil sesi keterlambatan (§4.1) | tests.md §1 TC-04 |
 | REPORT-05 | Pasien baru, kunjungan ulang, kunjungan per dokter dan per cabang. | Terpenuhi | tests.md §1 TC-04 |
 | REPORT-06 | Ekspor PDF, CSV, XLSX; angka dan filter sama dengan layar. | Terpenuhi | tests.md §1 TC-35 |
-| REPORT-07 | Analitik jenis tindakan terbanyak bila data tindakan ada; tidak menghitung isian kosong; "Tidak ada data" bila kosong. | Berjalan dari teks bebas; angka belum sah sampai katalog tindakan ada (§4.1, D-476) | tests.md §1 TC-35 |
+| REPORT-07 | Analitik jenis tindakan terbanyak bila data tindakan ada; tidak menghitung isian kosong; "Tidak ada data" bila kosong. | Berjalan dari teks bebas; angka belum sah sampai katalog tindakan ada (§4.1) | tests.md §1 TC-35 |
 | REPORT-08 | Asisten dan dokter hanya melihat lingkup kerja; URL tidak membuka data lintas lingkup. | Terpenuhi | tests.md §2 |
 | REPORT-09 | Rekap harian tampil ≤ 5 detik; pekerjaan rekap ≤ 30 menit. | **Belum terbukti** (§4.1, §8) | Tidak ada uji (tests.md §3) |
 | REPORT-10 | Ekspor data sensitif dibatasi kolomnya dan unduhan dicatat. | Terpenuhi | tests.md §2 |
@@ -90,6 +90,8 @@ Kalimat produk "halaman pertama berbeda per peran" ada di [01-product.md](../../
 
 Sumber: `app/Actions/Reports/BuildOperationalReport.php`, `app/Http/Requests/Staff/ReportIndexRequest.php`.
 
+Paket yang dipakai domain ini (`composer.json:13,20,21`; versi terpasang `composer.lock`): `barryvdh/laravel-dompdf` 3.1.2 untuk PDF, `maatwebsite/excel` 4.0.6 untuk XLSX dan CSV, `spatie/laravel-activitylog` 5.1.4 untuk catatan audit dengan penulis dan pembersih kustom (§4.2, §4.4).
+
 **Rentang dan zona waktu**
 - Laporan baca-saja. Satuan hitung adalah pendaftaran yang tanggal mulai sesinya (`appointment_sessions.starts_at`) jatuh dalam rentang. Rentang diubah ke UTC dengan awal hari pertama inklusif dan awal hari setelah tanggal akhir eksklusif, memakai zona klinik `config('clinic.timezone')` (`BuildOperationalReport.php:33–35,60`; nilai `Asia/Jakarta` di `config/clinic.php:12`).
 - Periode: `day`, `week`, `month` (`ReportIndexRequest.php:23`). Tanpa parameter: `week` = Senin–Minggu minggu ini menurut tanggal zona klinik (`:89`). `period` saja memilih rentang bawaan; `date_from` + `date_to` dipakai persis tanpa `period`.
@@ -97,7 +99,7 @@ Sumber: `app/Actions/Reports/BuildOperationalReport.php`, `app/Http/Requests/Sta
 
 **Filter**: `branch_id`, `doctor_id`, `status` (`AppointmentStatus`), `source` (`AppointmentSource`). Dokter atau cabang di luar lingkup, tidak ada, atau silang → 404; Superadmin hanya 404 untuk ID yang tidak ada (`ReportIndexRequest.php:119`). Urutan galat: 403 → 422 → 404.
 
-**Lingkup data**: `Appointment::operableBy($actor, 'reports.view')` (`BuildOperationalReport.php:58`). Superadmin semua; selain itu pasangan dokter–cabang aktif milik dokter itu, penugasan aktif asisten, atau cabang Admin (`DoctorBranch::scopeOperableBy`). Pencabutan penugasan berlaku langsung pada permintaan berikutnya.
+**Lingkup data**: `Appointment::operableBy($actor, 'reports.view')` (`BuildOperationalReport.php:58`). Superadmin semua; selain itu pasangan dokter–cabang milik dokter itu, penugasan aktif asisten, atau cabang Admin, dengan syarat pasangan dokter–cabang, cabang, dan dokter berstatus aktif (`app/Models/DoctorBranch.php:33–35`). Pasangan, cabang, atau dokter yang dinonaktifkan keluar dari laporan non-Superadmin pada permintaan berikutnya. Pencabutan penugasan berlaku langsung pada permintaan berikutnya.
 
 **Metrik** (satu `BuildOperationalReport::handle`, dipakai layar dan ekspor):
 
@@ -116,7 +118,7 @@ Sumber: `app/Actions/Reports/BuildOperationalReport.php`, `app/Http/Requests/Sta
 **Tindakan terbanyak**
 - Hanya dihitung dan ditampilkan bila `$actor->mayViewClinicalRecords()` benar (`BuildOperationalReport.php:38,47`); selain itu `top_treatments` kosong dan `can_view_treatments = false`.
 - Dihitung dari kunjungan yang boleh dibaca pemanggil (`clinicallyViewableBy`), isian `medical_records.treatment` dipotong spasi di tepi, pembanding peka huruf besar-kecil (`COLLATE utf8mb4_bin`), isian kosong dibuang, sepuluh teratas, urut jumlah menurun lalu teks (`:24,163–173`).
-- **Disetujui, belum di kode (D-476):** angka tindakan hanya sah bila ada katalog tindakan (fitur baru, pekerjaan kode terpisah). Sampai itu, angka tindakan di laporan ditandai **"dari teks bebas, belum sah sampai katalog ada"**. Keadaan kode: tanda itu belum ada di halaman (`resources/js/pages/staff/reports/index.tsx:154–167` hanya judul "Tindakan terbanyak") dan belum ada di ekspor (`lang/id/reports.php:15`). Rancangan katalog tindakan (pengelola, wajib atau boleh teks bebas tambahan, nasib data lama) belum dirancang; lihat §8 dan [06-clinical-records/spec.md](../06-clinical-records/spec.md).
+- **Disetujui, belum di kode:** angka tindakan hanya sah bila ada katalog tindakan (fitur baru, pekerjaan kode terpisah). Sampai itu, angka tindakan di laporan ditandai **"dari teks bebas, belum sah sampai katalog ada"**. Keadaan kode: tanda itu belum ada di halaman (`resources/js/pages/staff/reports/index.tsx:154–167` hanya judul "Tindakan terbanyak") dan belum ada di ekspor (`lang/id/reports.php:15`). Rancangan katalog tindakan (pengelola, wajib atau boleh teks bebas tambahan, nasib data lama) belum dirancang; lihat §8 dan [06-clinical-records/spec.md](../06-clinical-records/spec.md).
 
 **Performa (REPORT-09, NFR-08)**
 - Target: rekap tampil ≤ 5 detik dan pekerjaan rekap ≤ 30 menit.
@@ -194,8 +196,10 @@ Domain pemilik menulis aksinya; domain ini memegang katalog kelompok (§6) dan a
 | `request_password_reset_otp` (hanya nomor terdaftar aktif, pelaku tamu, `result: requested`, `method: whatsapp_otp`) | `auth` | `app/Actions/Otp/RequestPasswordResetOtp.php:88–92` | [01-auth-account/spec.md](../01-auth-account/spec.md) |
 | `verify_password_reset_otp` (`success`/`failed`/`locked`/`expired`; satu baris `locked` pada kesalahan ke-5; tanpa audit untuk nomor tak terdaftar), `reset_password` (`method: whatsapp_otp`) | `auth` | `app/Actions/Otp/VerifyPasswordResetOtp.php:77–81`, `ResetPasswordWithToken.php:64–68` | 01-auth-account |
 | `issue_manual_password_reset` (`result: issued`, `method: manual_code`, `verification_method`, `reason` maksimum 255 karakter), `verify_manual_reset_code`, `reset_password` (`method: manual_code`); kode reset tidak pernah dicatat | `auth` | `app/Actions/Auth/IssueManualPasswordReset.php:45–51`, `VerifyManualResetCode.php:66–70`, `ResetPasswordWithManualCode.php:59–63` | 01-auth-account |
-| `login`, `change_password`, `change_phone` | `auth` | `app/Providers/FortifyServiceProvider.php:67–84`, `app/Actions/Auth/ChangePassword.php`, `ChangePhone.php`, `ChangeTemporaryPassword.php` | 01-auth-account |
+| `login`, `change_password`, `change_phone` (ganti nomor sendiri) | `auth` | `app/Providers/FortifyServiceProvider.php:67–84`, `app/Actions/Auth/ChangePassword.php`, `ChangePhone.php:21`, `ChangeTemporaryPassword.php` | 01-auth-account |
+| `change_phone` oleh petugas untuk akun yang belum aktif (`method: admin_change`, `reason`; tanpa nomor) | `auth` | `app/Actions/Admin/ChangeInactiveUserPhone.php:37–42` | 01-auth-account |
 | `create_temporary_account` + `assign_role` (+ `move_patient_to_account` pada pindah ke akun baru), satu transaksi, rollback bila salah satu gagal | `auth`, `access`, `patients` | `app/Actions/Patients/CreateTemporaryAccountUser.php:54–60` | 01-auth-account |
+| `create_temporary_account` (`method: admin_assistant` / `admin_doctor`) + `assign_role` (dokter: `scope` berisi `doctor_id` dan `branch_ids`) saat Admin atau Superadmin membuat akun asisten atau dokter | `auth`, `access` | `app/Actions/Admin/CreateAssistant.php:32–45`, `CreateDoctor.php:38–53` | 02-access-organization |
 | `move_patient_to_account` `{before:{account_user_id, relationship_to_account}, after, reason}`, `link_patient_to_account` `{before, after}`; tanpa nama, HP, NIK, alamat | `patients` | `app/Actions/Patients/AssignsPatientAccount.php:44` | 01-auth-account |
 | `update_patient_identity` (perubahan parsial, hanya field yang berubah) | `patients` | `app/Actions/Patients/UpdatePatientIdentity.php:30–33` | 01-auth-account |
 | `reset_whatsapp_pairing` (sukses dan gagal; properti `result`, `device_unlinked`, `error_code`; tanpa QR, nomor, URL, secret; pembacaan status tidak diaudit). Kewenangan saat ini hanya `whatsapp.manage`; Admin cabang untuk cabangnya **disetujui, belum di kode** (§4.6) | `whatsapp` | `app/Actions/Admin/ResetWhatsappPairing.php:39–43` | [11-admin-settings/spec.md](../11-admin-settings/spec.md), 12-whatsapp-service |
@@ -205,14 +209,14 @@ Domain pemilik menulis aksinya; domain ini memegang katalog kelompok (§6) dan a
 | `update_patient_dentition` (`old`, `new`, `visit_id`); setiap simpan dicatat | `patients` | `app/Actions/Periodontal/SetPatientDentition.php:33–35` | 07-odontogram; pemindahan ke kelompok medis: lihat §4.4 |
 | `view_cross_doctor_history` (ACCESS-12): ID pasien, ID dokter, sumber pembacaan, tanpa deduplikasi; pencetak dokter lain juga menulisnya (sumber `visit`) | `medical-records` | `app/Actions/MedicalRecords/LogCrossDoctorHistoryRead.php:44–48` | 06-clinical-records |
 | `print_visit_summary` (subjek Visit, pelaku pencetak, properti tepat `{patient_id}`, tanpa dedup) | `medical-records` | `app/Actions/MedicalRecords/PrintVisitSummary.php:31–32` | 06-clinical-records |
-| `upload_medical_file` (per file; `visit_id`, `size`, `mime_type`, nama berkas disimpan tetapi tidak tampil), `download_medical_file`, `update_medical_file_visibility` | `medical-files` | `app/Actions/MedicalFiles/UploadMedicalFile.php:74–76`, `DownloadMedicalFile.php:25–27`, `UpdateMedicalFileVisibility.php:29–31` | 06-clinical-records (berkas tetap di disk privat server; D-477) |
+| `upload_medical_file` (per file; `visit_id`, `size`, `mime_type`, nama berkas disimpan tetapi tidak tampil), `download_medical_file`, `update_medical_file_visibility` | `medical-files` | `app/Actions/MedicalFiles/UploadMedicalFile.php:74–76`, `DownloadMedicalFile.php:25–27`, `UpdateMedicalFileVisibility.php:29–31` | 06-clinical-records (berkas tetap di disk privat server) |
 | `grant_medical_edit_delegation`, `revoke_medical_edit_delegation` (termasuk pencabutan berantai dari `revoke_assignment`), `request_medical_edit_delegation`, `approve_medical_edit_delegation_request`, `reject_medical_edit_delegation_request`; properti `giver_user_id`, `receiver_user_id`, `scope`, `before`, `after` (grant: `status`, `allowed_fields`, `can_manage_visibility`, `valid_until`) | `access` sekarang; kelompok **Hak ubah rekam medis** disetujui (§4.4) | `app/Actions/Assistants/GrantMedicalEditDelegation.php:37–45`, `RevokeMedicalEditDelegation.php:23–28`, `RevokeAssignment.php:47–51`, `RequestMedicalEditDelegation.php:43–44`, `ApproveMedicalEditDelegationRequest.php:33–34`, `RejectMedicalEditDelegationRequest.php:26–27` | 06-clinical-records |
 | `create_assistant_invite`, `accept_assistant_invite`, `revoke_assistant_invite`, `complete_assignment_onboarding`, `revoke_assignment` | `access` | `app/Actions/Assistants/` (`CreateAssistantInvite.php:35–39`, `AcceptAssistantInvite.php:81–85`, `RevokeAssistantInvite.php:22–26`, `CompleteAssignmentOnboarding.php:71–75`, `RevokeAssignment.php:26–31`) | [02-access-organization/spec.md](../02-access-organization/spec.md) |
 | `update_user_access`, `update_account_status`, `assign_role`, `update_doctor_branches`, `update_doctor_status`, `update_doctor_branch_status` | `access` | `app/Actions/Admin/UpdateUserAccess.php:73–79`, `UpdateUserAccountStatus.php:49–55`, `UpdateDoctorBranches.php:84–90`, `UpdateDoctorStatus.php:32–38`, `UpdateDoctorBranchStatus.php:38–44` | 02-access-organization |
 | `create_branch`, `update_branch` (hanya bila ada nilai berubah; `branch_id`, `before`, `after`) | `branches` | `app/Actions/Admin/CreateBranch.php:22–24`, `UpdateBranch.php:29–31` | 02-access-organization |
 | `update_late_tolerance` (nilai lama dan baru). **Menunggu hasil sesi keterlambatan** | `doctor-settings` | `app/Actions/Schedules/UpdateDoctorLateTolerance.php:21–25` | [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md) |
 | `create_practice_schedule`, `update_practice_schedule`, `create_schedule_exception`, `update_schedule_exception`, `create_manual_session`, `update_session` | `schedules` | `app/Actions/Schedules/SavePracticeSchedule.php:39`, `SaveScheduleException.php:32`, `SaveSession.php:167` | 03-schedule-sessions |
-| `cancel_appointment` (alasan, aktor, sumber), `reschedule_appointment` (sesi lama dan baru, alasan petugas); pemberitahuan pembatalan juga lewat WhatsApp | `appointments` | `app/Actions/Appointments/CancelAppointment.php:75–79`, `RescheduleAppointment.php:115–122` | [04-booking/spec.md](../04-booking/spec.md) |
+| `cancel_appointment` (alasan, aktor, sumber), `reschedule_appointment` (sesi lama dan baru, alasan petugas) | `appointments` | `app/Actions/Appointments/CancelAppointment.php:75–79`, `RescheduleAppointment.php:115–122` | [04-booking/spec.md](../04-booking/spec.md) |
 | `update_system_setting` (`key`, `before:{value}`, `after:{value}`; subjek kosong) | `system-settings` | `app/Actions/Admin/UpdateSystemSetting.php:23–25` | 11-admin-settings |
 | `create_tooth_condition`, `update_tooth_condition` (`code`, `before`, `after`; kondisi tidak pernah dihapus) | `tooth-conditions` | `app/Actions/Admin/CreateToothCondition.php:34–36`, `UpdateToothCondition.php:34–36` | 07-odontogram, 11-admin-settings |
 | `create_consent_text`, `publish_consent_text` (`consent_type`, `version`, `previous_version`; tanpa isi teks) | `consents` | `app/Actions/Consents/CreateConsentTextVersion.php:28–30`, `PublishConsentText.php:32–35` | 11-admin-settings |
@@ -222,7 +226,7 @@ Tabel properti lengkap tiap aksi ditulis dan dijaga domain pemilik. Yang tampil 
 
 ### 4.4 Masa simpan dan pembersihan catatan audit
 
-**Aturan yang disetujui (D-451). Disetujui, belum di kode.**
+**Aturan yang disetujui. Disetujui, belum di kode.**
 - Masa simpan diatur per kelompok audit (kelompok yang sama dengan saringan "Jenis log"), hanya oleh Superadmin.
 - Empat kelompok terkunci selamanya, tidak bisa diatur dan tidak pernah dihapus: **Rekam medis**, **Berkas medis**, **Hak ubah rekam medis** (kelompok baru), **Pengaturan sistem**.
 - Kelompok lain bawaan 365 hari, dengan pilihan tetap **1 tahun, 2 tahun, 3 tahun, 5 tahun, 10 tahun, Selamanya**. Tidak ada nilai di bawah 1 tahun dan tidak ada isian angka bebas. Kelompok terkunci ditolak di server, bukan hanya disembunyikan di layar.
@@ -231,8 +235,8 @@ Tabel properti lengkap tiap aksi ditulis dan dijaga domain pemilik. Yang tampil 
 - Nilai bawaan saat fitur dipasang sama dengan perilaku sekarang untuk 11 kelompok yang bisa diatur; dua kelompok yang sekarang 365 hari menjadi terkunci selamanya (Hak ubah rekam medis dan Pengaturan sistem).
 - Hak lihat tidak berubah. Kelompok **Hak ubah rekam medis** tampil bagi pelaku yang sekarang melihat aksi delegasi di `access` (Superadmin semua; Admin cabangnya; dokter dan asisten untuk praktiknya) dan **bukan** log medis untuk aturan visibilitas.
 - Jejak lima aksi delegasi edit medis (`grant_medical_edit_delegation`, `revoke_medical_edit_delegation` termasuk pencabutan berantai dari `revoke_assignment`, `request_medical_edit_delegation`, `approve_medical_edit_delegation_request`, `reject_medical_edit_delegation_request`) disimpan selamanya di kelompok baru, termasuk catatan lama yang sekarang di `access`: dipindah satu kali, hanya nama kelompok yang diganti, tidak ada yang dihapus. `revoke_assignment` sendiri tetap di `access`.
-- Riwayat perubahan jenis gigi (`update_patient_dentition`) disimpan di kelompok jejak medis yang tidak dibersihkan, termasuk jejak lama (pekerjaan kode terpisah; D-441). Pemilik aturan jenis gigi: [07-odontogram/spec.md](../07-odontogram/spec.md).
-- Baris masa simpan **"Pengiriman WhatsApp"**: bawaan 1 tahun, pilihan sama dengan di atas, **bukan** kelompok terkunci (D-482). Baris ini mengatur catatan pengiriman WhatsApp (OTP dan pemberitahuan; tabel milik [12-whatsapp-service/data.md](../12-whatsapp-service/data.md)), bukan kelompok `whatsapp` di audit log, dan dibersihkan pada jadwal 03:00. Bukan data medis.
+- Riwayat perubahan jenis gigi (`update_patient_dentition`) disimpan di kelompok jejak medis yang tidak dibersihkan, termasuk jejak lama (pekerjaan kode terpisah). Pemilik aturan jenis gigi: [07-odontogram/spec.md](../07-odontogram/spec.md).
+- Baris masa simpan **"Pengiriman WhatsApp"**: bawaan 1 tahun, pilihan sama dengan di atas, **bukan** kelompok terkunci. Baris ini mengatur catatan pengiriman WhatsApp (OTP dan pemberitahuan; tabel milik [12-whatsapp-service/data.md](../12-whatsapp-service/data.md)), bukan kelompok `whatsapp` di audit log, dan dibersihkan pada jadwal 03:00. Bukan data medis.
 - Nama teknis kelompok baru, bentuk penyimpanan di pengaturan sistem, perlakuan catatan tanpa nama kelompok, dan batas aksi `revoke_assignment`: **nama teknis ditetapkan saat implementasi**.
 - Layar, props, validasi, dan teks pengaturan masa simpan: [11-admin-settings/spec.md](../11-admin-settings/spec.md). Aturan retensi umum: [04-security-privacy.md](../../04-security-privacy.md) §Audit.
 - Kebijakan penghapusan data nyata (OQ-10) tetap terbuka dan wajib diputuskan sebelum data nyata; pilihan 10 tahun atau Selamanya tidak menjawabnya (§8).
@@ -246,12 +250,12 @@ Tabel properti lengkap tiap aksi ditulis dan dijaga domain pemilik. Yang tampil 
 
 ### 4.5 Hapus permanen data bukan medis
 
-- Hapus permanen hanya untuk data bukan medis: catatan aktivitas sesuai masa simpan per kelompok (§4.4) dan sesi login yang kedaluwarsa. Kelompok rekam medis tetap selamanya.
-- Keadaan kode: `CleanAuditLogs::deleteOldActivities` menghapus baris `activity_log` dengan `->delete()` (`CleanAuditLogs.php:18–26`); `InvalidateOtherSessions` menghapus sesi login. Tidak ada hapus permanen data medis. Aturan umum DB: [03-data-model.md](../../03-data-model.md) §Aturan DB umum.
+- Hapus permanen hanya untuk data bukan medis: catatan aktivitas sesuai masa simpan per kelompok (§4.4) dan sesi login. Kelompok rekam medis tetap selamanya.
+- Keadaan kode: `CleanAuditLogs::deleteOldActivities` menghapus baris `activity_log` dengan `->delete()` (`CleanAuditLogs.php:18–26`). `InvalidateOtherSessions` menghapus baris sesi login akun saat ganti atau reset password dan saat akun dinonaktifkan (`app/Actions/Auth/InvalidateOtherSessions.php:11–19`); penghapusan sesi yang kedaluwarsa oleh Laravel: `[VERIFIKASI]` (tidak ada kodenya di repo). Tidak ada hapus permanen data medis. Aturan umum DB: [03-data-model.md](../../03-data-model.md) §Aturan DB umum.
 
 ### 4.6 Audit aksi WhatsApp baru
 
-**Disetujui, belum di kode** (D-481, D-482; kodenya belum ada). Aksi tulis baru diaudit di kelompok `whatsapp` dengan properti tanpa QR, nomor lengkap, isi pesan, URL, dan secret:
+**Disetujui, belum di kode** (kodenya belum ada). Aksi tulis baru diaudit di kelompok `whatsapp` dengan properti tanpa QR, nomor lengkap, isi pesan, URL, dan secret:
 - scan QR dan sambung ulang nomor utama atau nomor cabang;
 - hapus sesi cabang;
 - "Kirim sekarang" dan "Kirim ulang" di halaman Antrean pesan WhatsApp.
@@ -334,7 +338,7 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 - D-218 — Halaman audit memfilter metadata dan membatasi nilai klinis lewat Resource whitelist yang menolak secara bawaan; izin `audit-log.view`; alasan per butir tidak tertulis di sumber.
 - D-219 — Audit log memiliki filter, Data Table, dan lembar detail sebelum/sesudah; alasan tidak tertulis di sumber.
 - D-286, D-289 — Daftar audit memakai paginasi server dengan jumlah baris per halaman yang dapat dipilih.
-- D-292, D-295, D-299 (i5–i6), D-302 — Pemilih tanggal dengan pilihan cepat; laporan memakai toolbar tanpa kolom cari dan segmen Periode Hari/Minggu/Bulan; bar satu baris hanya mulai 1536 px; filter pilihan selebar penuh di bawah 768 px agar teks pemicu muat.
+- D-292, D-295, D-299 (i5–i6), D-302 — Pemilih tanggal dengan pilihan cepat; laporan memakai toolbar tanpa kolom cari dan segmen Periode Hari/Minggu/Bulan; filter pilihan selebar penuh di bawah 768 px agar teks pemicu muat. Aturan bar satu baris mulai 1536 px disebut dalam keputusan tetapi tidak ditemukan di kode dan tidak diuji (ui.md §6, `[VERIFIKASI]`).
 - D-242 (3d), D-244 (5), D-251 (6) — Admin hanya melihat audit dalam cabangnya, tanpa log klinis; penghubung cabang diisi terpusat; reset dan akun sementara berobjek pasien dipetakan ke cabang pelaku; alasan tidak tertulis di sumber.
 - D-238 (2), D-250 — Dokter melihat audit praktik sendiri dan asisten melihat riwayat tugas sendiri, dengan batas isi klinis (menjalankan akses riwayat perubahan di PRD §4.2).
 - D-241 (1c) — Tambah dan ubah cabang dicatat dalam audit log.
@@ -356,14 +360,15 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 |---|---|---|
 | Kebijakan retensi dan penghapusan data nyata | Terbuka, wajib diputuskan sebelum data nyata; tidak terjawab oleh pilihan 10 tahun atau Selamanya | [09-open-items.md](../../09-open-items.md) §OQ (OQ-10) |
 | Infrastruktur publik dan biaya | Sisa OQ-14 setelah masa simpan tercatat | 09-open-items.md §OQ (OQ-14) |
-| Katalog tindakan dan analitik frekuensi tindakan | Terbuka; rancangan (pengelola, wajib atau boleh teks bebas tambahan, data lama) perlu dirancang dan disetujui user | 09-open-items.md §OQ (OQ-13); D-476 |
-| Target performa REPORT-09, TC-31 bagian performa, TC-38 | Belum terbukti; target dan jadwal ukur ditunda, sebaiknya sebelum data nyata | 09-open-items.md §OQ (OQ baru, lihat laporan penulis); D-463 |
+| Katalog tindakan dan analitik frekuensi tindakan | Terbuka; rancangan (pengelola, wajib atau boleh teks bebas tambahan, data lama) perlu dirancang dan disetujui user | 09-open-items.md §OQ (OQ-13) |
+| Target performa REPORT-09, TC-31 bagian performa, TC-38 | Belum terbukti; target dan jadwal ukur ditunda, sebaiknya sebelum data nyata | 09-open-items.md §OQ (belum bernomor; diusulkan di laporan penulis) |
 | Penggantian nama segmen Periode | Terbuka | 09-open-items.md §OQ (OQ-61) |
-| Kepala tabel laporan menempel saat digulir | Gagasan terbuka | 09-open-items.md §OQ (OQ baru, lihat laporan penulis) |
+| Kepala tabel laporan menempel saat digulir | Gagasan terbuka | 09-open-items.md §OQ (belum bernomor; diusulkan di laporan penulis) |
 | Aturan keterlambatan: tanda Terlambat, pemberitahuan jadwal molor, laporan keterlambatan, toleransi terlambat dokter | Ditulis menurut kode sekarang; menunggu hasil sesi diskusi keterlambatan dan efek domino | [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md), [05-queue/spec.md](../05-queue/spec.md) |
 | Admin cabang "boleh apa pun di cabangnya" | Arah, belum rinci; tidak dieksekusi | 09-open-items.md; [02-access-organization/spec.md](../02-access-organization/spec.md) |
-| Pekerjaan kode D-451 (kelompok baru, pemindahan catatan lama, penyimpanan masa simpan, pembersihan per kelompok) | Belum dikerjakan; nama teknis ditetapkan saat implementasi | 09-open-items.md |
-| Pekerjaan kode D-439 untuk audit (lingkup `all` bagi akun tanpa role) | Belum dikerjakan | 09-open-items.md |
-| Pekerjaan kode D-476 (tanda "belum sah" pada angka tindakan; katalog tindakan) | Belum dikerjakan | 09-open-items.md |
-| Pekerjaan kode D-481/D-482 (audit aksi WhatsApp baru) | Belum dikerjakan | 09-open-items.md; [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) |
+| Pekerjaan kode masa simpan per kelompok (kelompok baru, pemindahan catatan lama, penyimpanan masa simpan, pembersihan per kelompok) | Belum dikerjakan; nama teknis ditetapkan saat implementasi | 09-open-items.md |
+| Pekerjaan kode hak hanya dari role untuk audit (lingkup `all` bagi akun tanpa role) | Belum dikerjakan | 09-open-items.md |
+| Pekerjaan kode tanda "belum sah" pada angka tindakan dan katalog tindakan | Belum dikerjakan | 09-open-items.md |
+| Pekerjaan kode audit aksi WhatsApp baru dan baris masa simpan "Pengiriman WhatsApp" | Belum dikerjakan | 09-open-items.md; [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) |
+| Dampak tempat Tidak Hadir yang kembali ke kuota pada metrik `registered` | **Disetujui, belum di kode:** tempat Tidak Hadir kembali ke kuota. Keadaan kode: `registered` memakai status pemakan kuota selain Menunggu persetujuan (`BuildOperationalReport.php:74`), dan `consumesCapacity()` hanya mengecualikan Ditolak dan Dibatalkan (`app/Enums/AppointmentStatus.php:37–40`), sehingga Tidak Hadir masih terhitung di `registered`. Bila status itu berhenti memakan kuota, angka `registered` berubah; definisi akhirnya diputuskan bersama domain booking | [04-booking/spec.md](../04-booking/spec.md), 09-open-items.md |
 | Uji beban dan uji keamanan resmi | Ditunda; sebaiknya sebelum data nyata | 09-open-items.md |
