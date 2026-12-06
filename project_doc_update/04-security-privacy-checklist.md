@@ -5,7 +5,7 @@
 | Tujuan | Daftar kontrol keamanan dan privasi beserta status dan bukti test; rujukan ASVS 5.0 hanya baseline. |
 | Sumber kebenaran | Sama dengan [04-security-privacy.md](04-security-privacy.md) |
 | Diselaraskan pada | `52c8d6b` |
-| Baca bersama | [04-security-privacy.md](04-security-privacy.md) (induk), [07-environments.md](07-environments.md#produksi-sebelum-data-nyata) |
+| Baca bersama | [04-security-privacy.md](04-security-privacy.md) (induk), [04-security-privacy-keputusan.md](04-security-privacy-keputusan.md) (keputusan & alasan), [07-environments.md](07-environments.md#produksi-sebelum-data-nyata) |
 
 ## Checklist
 
@@ -21,12 +21,12 @@ Kolom "Bab ASVS 5.0" hanya rujukan area, bukan klaim kepatuhan; pemetaan nomor b
 | 6 | Sesi: regenerasi saat login, sesi lain dihapus setelah ganti atau reset sandi, sesi dihapus saat akun dinonaktifkan | V7 Session Management | Terpenuhi | `tests/Feature/Auth/LoginTest.php`, `tests/Feature/Settings/SecurityUpdateTest.php`, `tests/Feature/Admin/UserAccountStatusTest.php` |
 | 7 | Cookie sesi atribut `Secure` saat HTTPS (`SESSION_SECURE_COOKIE` di contoh konfigurasi, prosedur deploy, respons HTTPS diperiksa) | V7 Session Management | Sebelum data nyata | belum ada test |
 | 8 | CSRF aktif; kegagalan menampilkan halaman 419 netral | V3 Web Frontend Security [VERIFIKASI] | Terpenuhi | `tests/Feature/Errors/ErrorPagesTest.php` (halaman 419) |
-| 9 | HTTPS TLS 1.2 atau lebih baru untuk akses non-lokal; HSTS | V12 Secure Communication | Sebelum data nyata | belum ada test |
+| 9 | HTTPS TLS 1.2 atau lebih baru untuk akses non-lokal; HSTS | V12 Secure Communication [VERIFIKASI] | Sebelum data nyata | belum ada test |
 | 10 | Header keamanan global (CSP, anti-clickjacking, referrer, HSTS) diperiksa pada respons akhir; diterapkan di lapisan deploy | V3 Web Frontend Security [VERIFIKASI]; V13 Configuration | Sebelum data nyata | belum ada test |
 | 11 | Alamat asli pengunjung dari perantara tepercaya di setiap server di balik perantara; batas OTP, login, reset, polling memakai IP yang benar | V13 Configuration [VERIFIKASI] | Sebelum data nyata | belum ada test |
 | 12 | `APP_ENV=production`, `APP_DEBUG=false`; seeder demo tidak berjalan di production | V13 Configuration | Sebelum data nyata | `tests/Feature/Database/DatabaseSeederTest.php`, `tests/Feature/Database/DemoDataSeederTest.php` |
 | 13 | Production: `zend.exception_ignore_args=On` dan `SESSION_ENCRYPT=true` | V13 Configuration; V14 Data Protection | Sebelum data nyata | belum ada test |
-| 14 | Policy untuk setiap aksi tulis dan rute berlogin (kecuali pengecualian akun sendiri) | V8 Authorization | Sebagian (Settings tanpa Policy, sesuai pengecualian) | `tests/Feature/Access/IdorTest.php` |
+| 14 | Policy untuk setiap aksi tulis dan rute berlogin (kecuali pengecualian akun sendiri) | V8 Authorization | Terpenuhi (Settings tanpa Policy: pengecualian akun sendiri yang diputuskan) | `tests/Feature/Access/IdorTest.php` |
 | 15 | Lingkup di server: ubah ID di URL tidak membuka data lintas dokter, cabang, atau pasien | V8 Authorization | Terpenuhi | `tests/Feature/Access/IdorTest.php`, `tests/Feature/Access/PracticeScopeTest.php`, `tests/Feature/Access/AdminBranchScopeTest.php` |
 | 16 | Superadmin dan Admin tanpa akses klinis; Admin tanpa cabang ditolak | V8 Authorization | Terpenuhi | `tests/Feature/Access/SuperadminMedicalAccessTest.php`, `tests/Feature/Access/AdminWithoutBranchGateTest.php` |
 | 17 | Model hak: izin langsung per akun tidak ada; operasi khusus Superadmin memeriksa role | V8 Authorization | Belum | belum ada test (test yang ada masih memuat izin langsung) |
