@@ -199,6 +199,7 @@ Teks baku umum (tombol, format tanggal, galat teknis, nada bahasa) ada di [../..
 | Alert kuota tinggal 1 (peringatan, tidak memblokir) | "Kuota tinggal 1. Segera kirim pendaftaran." |
 | Alert galat server (422) | Pesan server apa adanya sebagai judul alert danger (kunci `patient_id` atau `appointment_session_id`); kuota penuh: "Kuota sesi ini sudah penuh. Silakan pilih sesi lain." |
 | Alert pasien sudah terdaftar | "{nama} sudah terdaftar di sesi ini ({status})" |
+| Alert jam beririsan dengan pendaftaran aktif lain pasien (aturan yang diputuskan, [spec.md §4.3](spec.md#43-satu-pasien-satu-sesi-dan-jam-yang-tidak-beririsan)) | Pesan penolakan dari server. Teks persis ditetapkan saat tiket mengikuti [../../design/05-ux-writing.md](../../design/05-ux-writing.md). Aplikasi belum menampilkannya. |
 | Alert alternatif (petugas) | Judul "Sesi lain yang masih tersedia": maksimal 5 tombol sesi (tanggal + jam + sisa); klik tombol langsung memilih sesi itu dan menutup alert. Kosong: "Belum ada sesi lain dengan kuota untuk dokter ini. Coba pilih dokter atau tanggal lain." |
 | Gagal jaringan atau server | Toast galat tetap tampil: "Gagal mengirim pendaftaran. Periksa koneksi lalu coba lagi."; isian tetap, tombol aktif lagi |
 | Pasien terkunci (ubah jadwal) | `data-test="booking-patient-locked"`: "{nama} ({hubungan}) · {RM}" |
