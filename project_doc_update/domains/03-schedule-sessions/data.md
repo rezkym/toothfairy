@@ -9,7 +9,7 @@
 
 ## 1. Tabel milik domain
 
-Ketiga tabel memakai `id` BIGINT UNSIGNED auto-increment sebagai PK dan `created_at`, `updated_at` TIMESTAMP nullable. Kolom lain wajib dan tanpa nilai bawaan kecuali disebut. Aksi hapus FK ditulis pada masing-masing tabel. Zona penyimpanan lintas domain dijelaskan di [Model data umum](../../03-data-model.md#aturan-db-umum).
+Ketiga tabel memakai `id` BIGINT UNSIGNED auto-increment sebagai PK dan `created_at`, `updated_at` TIMESTAMP nullable. Kolom lain wajib dan tanpa nilai bawaan kecuali disebut. Aksi hapus FK ditulis pada masing-masing tabel. Zona penyimpanan lintas domain dijelaskan di [Model data umum](../../03-data-model.md#1-aturan-db-umum).
 
 ### practice_schedules
 
@@ -49,7 +49,7 @@ Migrasi `2026_11_09_070002_create_appointment_sessions_table.php` dan `2026_11_0
 | `starts_at`, `ends_at` | DATETIME dalam UTC, cast `datetime` pada model. |
 | `capacity` | SMALLINT UNSIGNED. |
 | `state` | VARCHAR(20), bawaan `open`, cast [`SessionState`](spec.md#6-istilah--enum). |
-| `current_appointment_id` | BIGINT UNSIGNED nullable, FK `appointments.id` dengan SET NULL. Penjelasan pemasangan [FK sirkular](../../03-data-model.md#fk-sirkular). |
+| `current_appointment_id` | BIGINT UNSIGNED nullable, FK `appointments.id` dengan SET NULL. Penjelasan pemasangan [FK sirkular](../../03-data-model.md#4-fk-sirkular). |
 | `queue_version` | INT UNSIGNED, bawaan 0. |
 
 Unik `(doctor_id, starts_at)` lintas cabang dan status. Indeks `(branch_id, starts_at)` dan `(doctor_id, branch_id, starts_at, state)` mendukung query daftar. Ada indeks FK yang diperlukan. `appointments` dimiliki [Pendaftaran](../04-booking/data.md), dokter/cabang dan kolom toleransi dimiliki [Organisasi](../02-access-organization/data.md), dan `system_settings` dimiliki [Pengaturan sistem](../11-admin-settings/data.md).

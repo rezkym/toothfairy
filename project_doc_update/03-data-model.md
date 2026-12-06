@@ -7,7 +7,7 @@
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [Arsitektur](02-architecture.md), [Keamanan dan privasi](04-security-privacy.md), [Gaya kode](05-code-style.md), [Hal terbuka](09-open-items.md#oq) |
 
-Berkas ini tidak memuat kolom tabel. Kolom, tipe, indeks, dan invarian ada di `data.md` domain pemilik (indeks di [bagian 2](#indeks-tabel)). Di sini hanya aturan umum, peta kepemilikan, dan relasi tingkat entitas.
+Berkas ini tidak memuat kolom tabel. Kolom, tipe, indeks, dan invarian ada di `data.md` domain pemilik (indeks di [bagian 2](#2-indeks-tabel--domain-pemilik)). Di sini hanya aturan umum, peta kepemilikan, dan relasi tingkat entitas.
 
 ## 1. Aturan DB umum
 <a id="aturan-db-umum"></a>
@@ -39,7 +39,7 @@ Berkas ini tidak memuat kolom tabel. Kolom, tipe, indeks, dan invarian ada di `d
 - `cascadeOnDelete` hanya dipakai pada:
   - tabel pivot paket role dan izin (`model_has_permissions`, `model_has_roles`, `role_has_permissions`);
   - `activity_log_branches.activity_log_id` dan `activity_log_practices.activity_log_id` (baris pelabelan ikut hilang bersama baris catatan aktivitasnya).
-- `nullOnDelete` hanya dipakai pada `appointment_sessions.current_appointment_id` (FK sirkular: [bagian 4](#fk-sirkular)).
+- `nullOnDelete` hanya dipakai pada `appointment_sessions.current_appointment_id` (FK sirkular: [bagian 4](#4-fk-sirkular)).
 - `sessions.user_id` hanya berindeks dan bukan FK.
 - Aturan hapus per tabel ada di `data.md` domain pemilik; aturan di atas adalah ringkasan umum.
 
@@ -54,8 +54,8 @@ Berkas ini tidak memuat kolom tabel. Kolom, tipe, indeks, dan invarian ada di `d
 
 ### Migrasi
 
-- Migrasi dan `data.md` domain pemilik adalah kontrak skema: tabel atau kolom baru wajib memperbarui `data.md` domain pemilik dan [indeks tabel](#indeks-tabel).
-- Satu migrasi aplikasi membuat satu tabel. FK sirkular ditambahkan oleh migrasi tersendiri ([bagian 4](#fk-sirkular)). Migrasi bawaan framework dan paket dikecualikan karena membuat beberapa tabel sekaligus: `0001_01_01_000000_create_users_table.php` (`users` dan `sessions`), `0001_01_01_000001_create_cache_table.php` (`cache`, `cache_locks`), `0001_01_01_000002_create_jobs_table.php` (`jobs`, `job_batches`, `failed_jobs`), dan `2026_11_07_111409_create_permission_tables.php` (lima tabel role dan izin).
+- Migrasi dan `data.md` domain pemilik adalah kontrak skema: tabel atau kolom baru wajib memperbarui `data.md` domain pemilik dan [indeks tabel](#2-indeks-tabel--domain-pemilik).
+- Satu migrasi aplikasi membuat satu tabel. FK sirkular ditambahkan oleh migrasi tersendiri ([bagian 4](#4-fk-sirkular)). Migrasi bawaan framework dan paket dikecualikan karena membuat beberapa tabel sekaligus: `0001_01_01_000000_create_users_table.php` (`users` dan `sessions`), `0001_01_01_000001_create_cache_table.php` (`cache`, `cache_locks`), `0001_01_01_000002_create_jobs_table.php` (`jobs`, `job_batches`, `failed_jobs`), dan `2026_11_07_111409_create_permission_tables.php` (lima tabel role dan izin).
 - Migrasi yang sudah dijalankan di lingkungan bersama tidak diedit; perubahan skema memakai migrasi baru. Aturan gaya migrasi lain: [05-code-style](05-code-style.md).
 
 ### Tabel bawaan framework
@@ -96,7 +96,7 @@ Satu baris per tabel (48 tabel, termasuk lima tabel paket role dan izin). Satu t
 | `role_has_permissions` | 02 Akses dan organisasi | [02-access-organization/data](domains/02-access-organization/data.md) | Pivot paket `spatie/laravel-permission`; memakai `cascadeOnDelete`. |
 | `practice_schedules` | 03 Jadwal dan sesi | [03-schedule-sessions/data](domains/03-schedule-sessions/data.md) | Merujuk `doctors` dan `branches`. Sumber penerbitan sesi. |
 | `schedule_exceptions` | 03 Jadwal dan sesi | [03-schedule-sessions/data](domains/03-schedule-sessions/data.md) | Pengecualian jadwal per dokter dan cabang. |
-| `appointment_sessions` | 03 Jadwal dan sesi | [03-schedule-sessions/data](domains/03-schedule-sessions/data.md) | Sesi praktik dan kuota. Dirujuk `appointments`; menyimpan `current_appointment_id` (FK sirkular, [bagian 4](#fk-sirkular)). Kunci pada baris ini mengatur antrean ([bagian 5](#transaksi--locking)). |
+| `appointment_sessions` | 03 Jadwal dan sesi | [03-schedule-sessions/data](domains/03-schedule-sessions/data.md) | Sesi praktik dan kuota. Dirujuk `appointments`; menyimpan `current_appointment_id` (FK sirkular, [bagian 4](#4-fk-sirkular)). Kunci pada baris ini mengatur antrean ([bagian 5](#5-transaksi--locking)). |
 | `appointments` | 04 Pendaftaran | [04-booking/data](domains/04-booking/data.md) | Merujuk `patients`, `appointment_sessions`, dan `users`; pendaftaran pengganti merujuk pendaftaran asal. Nomor referensi dari `number_sequences`. Status antrean dikelola domain 05 ([05-queue/data](domains/05-queue/data.md)). |
 | `appointment_events` | 04 Pendaftaran | [04-booking/data](domains/04-booking/data.md) | Riwayat perubahan pendaftaran dan antrean (aktor kosong untuk perubahan oleh sistem). Aturan event antrean: [05-queue/data](domains/05-queue/data.md). |
 | `visits` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md) | Satu kunjungan per pendaftaran (`appointment_id` unik). Merujuk `patients`, `doctors`, `branches`. |
@@ -118,7 +118,7 @@ Satu baris per tabel (48 tabel, termasuk lima tabel paket role dan izin). Satu t
 | `consent_texts` | 11 Admin dan pengaturan | [11-admin-settings/data](domains/11-admin-settings/data.md) | Versi teks persetujuan. Dirujuk `consents` (01). |
 | `system_settings` | 11 Admin dan pengaturan | [11-admin-settings/data](domains/11-admin-settings/data.md) | Pasangan kunci dan nilai pengaturan; `updated_by_user_id` ke `users`. |
 | `whatsapp_delivery_attempts` | 12 Service WhatsApp | [12-whatsapp-service/data](domains/12-whatsapp-service/data.md) | Satu baris per percobaan kirim OTP; merujuk `otp_challenges`. |
-| `number_sequences` | Lintas domain | Bagian 5 berkas ini | Satu-satunya tabel yang didefinisikan di berkas ini ([bagian 5](#transaksi--locking)). Dipakai nomor rekam medis pasien (`patients.medical_record_number`, tabel milik 01; format dan aturan di 06) dan nomor referensi pendaftaran (04). |
+| `number_sequences` | Lintas domain | Bagian 5 berkas ini | Satu-satunya tabel yang didefinisikan di berkas ini ([bagian 5](#5-transaksi--locking)). Dipakai nomor rekam medis pasien (`patients.medical_record_number`, tabel milik 01; format dan aturan di 06) dan nomor referensi pendaftaran (04). |
 | `cache` | Bawaan framework | Bagian 1 berkas ini | Tidak dimiliki domain. |
 | `cache_locks` | Bawaan framework | Bagian 1 berkas ini | Tidak dimiliki domain. |
 | `jobs` | Bawaan framework | Bagian 1 berkas ini | Tidak dimiliki domain. |
@@ -129,7 +129,7 @@ Service WhatsApp memiliki database sendiri (terpisah dari database aplikasi) den
 
 ## 3. ERD ringkas lintas domain
 
-Hanya entitas dan relasi; kolom ada di `data.md` tiap domain. Tabel pivot, tabel paket, dan tabel bawaan framework tidak digambar kecuali bila perlu untuk relasi. Garis putus-putus menandai FK yang diisi sesudah baris lain ada ([FK sirkular](#fk-sirkular)). Diagram harus sama dengan `data.md` domain; bila berbeda, `data.md` domain yang benar dan diagram diperbaiki.
+Hanya entitas dan relasi; kolom ada di `data.md` tiap domain. Tabel pivot, tabel paket, dan tabel bawaan framework tidak digambar kecuali bila perlu untuk relasi. Garis putus-putus menandai FK yang diisi sesudah baris lain ada ([FK sirkular](#4-fk-sirkular)). Diagram harus sama dengan `data.md` domain; bila berbeda, `data.md` domain yang benar dan diagram diperbaiki.
 
 ```mermaid
 erDiagram
@@ -205,7 +205,7 @@ Catatan membaca:
 Satu-satunya FK sirkular adalah `appointment_sessions.current_appointment_id` yang merujuk `appointments.id`, sementara `appointments.appointment_session_id` merujuk `appointment_sessions.id`.
 
 - Tabel `appointment_sessions` dibuat pertama tanpa FK pada `current_appointment_id`; kolomnya nullable. Tabel `appointments` dibuat kemudian. FK `current_appointment_id` ditambahkan oleh migrasi tersendiri sesudah kedua tabel ada: `2026_11_09_080002_add_current_appointment_foreign_key_to_appointment_sessions_table.php`.
-- Aturan hapus: `nullOnDelete`. Ini satu-satunya `nullOnDelete` di database ([bagian 1](#aturan-db-umum)). Pendaftaran tidak dihapus permanen, sehingga aturan ini adalah pengaman, bukan jalur yang dipakai aplikasi.
+- Aturan hapus: `nullOnDelete`. Ini satu-satunya `nullOnDelete` di database ([bagian 1](#1-aturan-db-umum)). Pendaftaran tidak dihapus permanen, sehingga aturan ini adalah pengaman, bukan jalur yang dipakai aplikasi.
 - Migrasi baru yang menambah tabel dengan FK saling merujuk wajib memakai pola yang sama: buat kedua tabel dulu, tambahkan FK kedua dalam migrasi terpisah.
 - Pemilik kolom dan aturan isinya (siapa yang boleh mengubah `current_appointment_id`, kapan dikosongkan): [03-schedule-sessions/data](domains/03-schedule-sessions/data.md) dan [05-queue/data](domains/05-queue/data.md).
 
@@ -214,7 +214,7 @@ Satu-satunya FK sirkular adalah `appointment_sessions.current_appointment_id` ya
 
 ### Pola umum
 
-- Setiap Action yang menulis lebih dari satu baris, atau yang membaca lalu menulis berdasarkan hasil bacaan, berjalan dalam `DB::transaction`. Efek ke luar database (notifikasi) dijalankan setelah commit (`DB::afterCommit`). Aturan Action: [02-architecture §Lapisan](02-architecture.md#lapisan).
+- Setiap Action yang menulis lebih dari satu baris, atau yang membaca lalu menulis berdasarkan hasil bacaan, berjalan dalam `DB::transaction`. Efek ke luar database (notifikasi) dijalankan setelah commit (`DB::afterCommit`). Aturan Action: [02-architecture §Lapisan](02-architecture.md#lapisan-routerequestactionmodelresourcepage).
 - Kunci baris memakai `lockForUpdate()` dan model dibaca ulang setelah kunci didapat, bukan memakai salinan yang dibaca sebelum transaksi.
 - Baris `appointment_sessions` adalah kunci untuk semua perubahan pendaftaran dan antrean pada sesi itu. Semua Action antrean (panggil, check-in, mulai, selesai, tandai tidak hadir, urutkan ulang, pulihkan) dan Action pendaftaran yang menyentuh kuota atau nomor antrean mengunci baris sesi yang sama lebih dulu. Nomor antrean baru dihitung sebagai nomor tertinggi pada sesi ditambah satu, di dalam kunci itu.
 - Setiap perubahan yang memengaruhi kuota atau antrean menaikkan `appointment_sessions.queue_version` dalam transaksi yang sama. Perubahan yang menyentuh dua sesi (mis. pindah jadwal) mengunci kedua baris sesi dalam satu SELECT berurutan id menaik. Rincian: [04-booking/data](domains/04-booking/data.md#3-transaksi--locking).
