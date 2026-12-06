@@ -46,7 +46,7 @@ Temuan dinomori T-C001 dan seterusnya sesuai §6 kontrak struktur. Setiap temuan
 | T-C033 | Statistik authorize di panduan mencatat potret lama | [temuan-c-3-engineering.md](temuan-c-3-engineering.md) | Menunggu user |
 | T-C034 | Inventaris test WhatsApp masih memuat hitungan lama | [temuan-c-3-engineering.md](temuan-c-3-engineering.md) | Menunggu user |
 | T-C035 | Aturan data periodik belum membedakan jam lokal kalender | [temuan-c-3-engineering.md](temuan-c-3-engineering.md) | Menunggu user |
-| T-C036 | Hak kelola kondisi gigi menurut role atau izin | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Menunggu user (diskusi RBAC) |
+| T-C036 | Hak kelola kondisi gigi menurut role atau izin | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Terjawab |
 | T-C037 | ODONTO-04 masih memerlukan keputusan tentang perbandingan antarkunjungan | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Menunggu user |
 | T-C038 | ODONTO-05 belum mendefinisikan kaitan isian gigi dengan tindakan | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Menunggu user |
 | T-C039 | Keunikan label kondisi bergantung pada collation kolom | [temuan-c-4-odontogram.md](temuan-c-4-odontogram.md) | Menunggu user |

@@ -18,7 +18,7 @@
 - Rekomendasi: (a), karena keputusan user D-242 menyebut kondisi gigi secara khusus dan opsi ini juga mempertahankan pemeriksaan izin. Konfirmasi cakupan P4 sebelum memperbarui test.
 - Dampak bila dibiarkan: dokumentasi hak akses dan test penjaga dapat menghasilkan aturan berbeda untuk akun yang mendapat izin langsung.
 - Asal & tujuan: P4a-01 → `domains/07-odontogram/spec.md`, `domains/07-odontogram/backend.md`, milik B: `domains/02-access-organization/spec.md` dan `04-security-privacy.md`.
-- Status: Menunggu user (diskusi RBAC)
+- Status: Terjawab (6 Des 2026, jawaban user lewat sesi hak akses: (a) kelola kondisi gigi hanya Superadmin dengan izin settings.manage tetap diperiksa, izin langsung per akun dihapus dan D-244 P4 batal; Policy dan test disesuaikan di pekerjaan terpisah; D-439)
 
 ### T-C037 — ODONTO-04 masih memerlukan keputusan tentang perbandingan antarkunjungan
 - Dokumen lama & bagian: `project_doc/01-prd.md` §6.6A (baris 507), `project_doc/03-system-design.md` §2.2 (baris 284–286), `project_doc/05-backend-schema.md` §4.8.7 (baris 475–482) dan `project_doc/design/04-components.md` §12.5 (baris 581–588).
