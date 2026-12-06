@@ -40,7 +40,7 @@
 - Rekomendasi: (a), agar aturan cari otomatis di Data Table dan pencarian manual walk-in dapat diterapkan pada tempatnya masing-masing.
 - Dampak bila dibiarkan: tombol pemilih akun dapat dihapus ketika mengikuti pernyataan “satu-satunya tombol” secara literal.
 - Asal & tujuan: P2-03 → `design/05-ux-writing.md` dan milik B: `domains/04-booking/ui.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a) kedua tombol "Cari" di form walk-in dicatat sesuai kode, aturan cari otomatis tabel dan cari manual walk-in berlaku di tempat masing-masing; tanpa pekerjaan kode; D-437)
 
 ### T-C011 — Format bulan kalender kit masih dikerjakan di komponen
 - Dokumen lama & bagian: `project_doc/design/07-ux-writing-accessibility.md` §3 (baris 259–275) dan `project_doc/06-code-style.md` §C6 (baris 465).
@@ -95,7 +95,7 @@
 - Rekomendasi: (a), karena keputusan D-292 mengatur filter daftar dan strip booking adalah grup pilihan sesi.
 - Dampak bila dibiarkan: peninjau dapat menerapkan aturan tombol filter pada nama aksesibel grup radio.
 - Asal & tujuan: P2-06 → `design/05-ux-writing.md` dan milik B: `domains/04-booking/ui.md`.
-- Status: Menunggu user
+- Status: Terjawab (6 Des 2026, jawaban user: (a) larangan "Pilih tanggal" hanya untuk tombol filter tanggal di halaman daftar, label tersembunyi deretan tanggal pendaftaran dicatat di bagian pendaftaran (milik B: domains/04-booking/ui.md); tanpa pekerjaan kode; D-438)
 
 ### T-C016 — Teks tombol probing belum dicatat bersama kontrol odontogram
 - Dokumen lama & bagian: `project_doc/design/07-ux-writing-accessibility.md` §2 dan §2d (baris 47, 210) dan `project_doc/design/04-components.md` §12.3–§12.4 (baris 566–580).

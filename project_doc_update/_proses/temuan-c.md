@@ -20,12 +20,12 @@ Temuan dinomori T-C001 dan seterusnya sesuai §6 kontrak struktur. Setiap temuan
 | T-C007 | Notasi Tailwind berbasis skala dan rumus tata letak belum tercakup | [temuan-c-1-desain.md](temuan-c-1-desain.md) | Terjawab |
 | T-C008 | Standar aksesibilitas: tetap WCAG 2.1 AA atau naik ke WCAG 2.2 AA | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
 | T-C009 | Ambang tata letak menu bagian pasien berbeda di glosarium | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
-| T-C010 | Walk-in mempunyai dua tombol Cari dengan konteks berbeda | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
+| T-C010 | Walk-in mempunyai dua tombol Cari dengan konteks berbeda | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Terjawab |
 | T-C011 | Format bulan kalender kit masih dikerjakan di komponen | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
 | T-C012 | Prinsip brand masih menyebut latar mint dan ukuran huruf umum | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
 | T-C013 | Istilah kode verifikasi di layar pasien belum baku | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Terjawab |
 | T-C014 | Pesan galat kalender lama masih tercantum bersama teks aktif | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
-| T-C015 | Nama aksesibel strip tanggal booking belum memiliki aturan sendiri | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
+| T-C015 | Nama aksesibel strip tanggal booking belum memiliki aturan sendiri | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Terjawab |
 | T-C016 | Teks tombol probing belum dicatat bersama kontrol odontogram | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
 | T-C017 | Label Unduh untuk berkas belum tercakup di daftar kata baku | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Menunggu user |
 | T-C018 | Judul awal punya cadangan nama berbeda | [temuan-c-2-teks-aksesibilitas.md](temuan-c-2-teks-aksesibilitas.md) | Terjawab |
