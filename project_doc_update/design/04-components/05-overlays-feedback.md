@@ -55,6 +55,8 @@ Kerangka tiap komponen: Kapan dipakai / tidak · Anatomi · Varian & semua keada
 
 **FocusFirstError dan errorProps.** Lihat [01-buttons-forms.md](01-buttons-forms.md) §5. Sheet dibuka lewat state sehingga fokus dikembalikan ke tombol pemicu secara manual dengan `focusTrigger(event, testId)` (`form-sheet.tsx:29–36`).
 
+**Arah sheet ringkasan pendaftaran.** Keadaan kode: sheet ringkasan/konfirmasi pendaftaran (`booking/booking-summary-sheet.tsx:112–113`) masuk dari bawah hanya di bawah 768 px dan dari kanan mulai 768 px, mengikuti `useIsPhone`. Arah ini khusus sheet itu dan tidak berlaku untuk sheet fitur lain. Susunan ponsel alur pendaftaran: [../../domains/04-booking/ui.md](../../domains/04-booking/ui.md) §6 Responsif.
+
 **Token.** `card`, `shadow-float`, `border`. **Teks.** "Simpan", "Kembali", "Tutup"; judul tiap sheet milik halaman pemakainya. **Aksesibilitas.** Radix Dialog di balik Sheet: fokus terkurung, Esc menutup, judul wajib (`SheetTitle`); tombol tutup berukuran sentuh 44 px.
 
 **Path kode.** `components/ui/sheet.tsx`, `components/form-sheet.tsx`, `hooks/use-is-phone.ts`.
@@ -91,38 +93,37 @@ Kerangka tiap komponen: Kapan dipakai / tidak · Anatomi · Varian & semua keada
 
 **Anatomi.** `Popover` → `PopoverTrigger` → `PopoverContent` (Portal, latar `popover`, animasi masuk/keluar, `align` dan `sideOffset` dari pemakai) (`ui/popover.tsx:28–36`). Pemakai pemilih tanggal menambah `collisionPadding` 16 dan membatasi tinggi pada ruang tersedia.
 
+**Varian dan keadaan.** Satu tampilan; terbuka atau tertutup, tanpa keadaan lain.
+
 **Token.** `popover`, `popover-foreground`, `border`. **Teks.** Tidak ada bawaan. **Aksesibilitas.** Radix Popover: Esc menutup dan fokus kembali ke pemicu; isi dapat difokus dengan Tab.
 
 **Path kode.** `components/ui/popover.tsx`. **Test penjaga.** `components/ui/popover.test.tsx`.
 
 ## 6. Lonceng dan Panel notifikasi
 
-Bagian ini memiliki **definisi dua istilah komponen**; perilaku domain (jenis notifikasi, siapa menerima, isi pesan, aturan tandai dibaca) milik [../../domains/09-notifications/ui.md](../../domains/09-notifications/ui.md) dan [../../domains/09-notifications/spec.md](../../domains/09-notifications/spec.md).
+Bagian ini memiliki **definisi dua istilah komponen** dan anatomi kitnya. Susunan panel, polling, keadaan isi, teks, dan perilaku domain (jenis notifikasi, siapa menerima, tandai dibaca, posisi per lebar layar) dimiliki [../../domains/09-notifications/ui.md](../../domains/09-notifications/ui.md) §2 Susunan, §3.1 `NotificationBell`, §4 Teks UI khusus domain, §5 Keadaan, dan §6 Responsif, serta [../../domains/09-notifications/spec.md](../../domains/09-notifications/spec.md).
 
 **Lonceng.** Tombol ikon bulat di bar atas yang membuka Panel notifikasi (`notifications/notification-bell.tsx:137–165`).
-- Tombol `Button` `ghost` `icon` bergaya kaca (token `glass`, `glass-border`, `glass-hover`, `shadow-glass`), ikon `Bell` `size-5` (`:148–152`).
-- Titik penanda ada bila jumlah belum dibaca > 0: `absolute top-2.5 right-2.5 size-2.5 rounded-full bg-danger-solid ring-2 ring-glass-border`, `aria-hidden` (`:156–159`). Ukuran titik (kode: `size-2.5`) masih berselisih dengan angka yang tertulis di test (8 px): [../../09-open-items.md](../../09-open-items.md#oq-132).
-- Nama aksesibel: "Notifikasi" bila tidak ada yang belum dibaca, "Notifikasi, N belum dibaca" bila ada (`:61–62`). Tooltip "Notifikasi" (`:163`).
-- Jumlah belum dibaca berasal dari polling tiap 10 detik (`POLLING_INTERVAL_SLOW_MS` = 10000, `hooks/use-polling.ts:5`) ke rute polling `unreadCount` (`notification-bell.tsx:51–54`); setelah tandai dibaca, jumlah langsung diambil dari flash `unread_count` respons; nilai yang paling akhir diterima yang tampil (`:228–242`).
 
-**Panel notifikasi.** Panel yang terbuka di bawah lonceng (`notification-bell.tsx:166–221`).
-- Dibangun dari Radix Dialog modal **tanpa Portal dan tanpa Overlay** (tanpa paket popover tambahan), diposisikan relatif terhadap lonceng: mulai 768 px lebar 380 px rata kanan dengan jarak 8 px; di ponsel selebar layar dengan margin 8 px tepat di bawah bar atas 56 px (`:44–45`, kelas `fixed inset-x-2 top-14 z-30 … max-h-[70svh]` pada `:172`). Latar `popover`, `rounded-2xl`, `shadow-float`.
-- Kepala: judul "Notifikasi" (`h`, fokus awal diarahkan ke judul lewat `tabIndex={-1}`, `:170–183`), `Badge tone="neutral"` berisi jumlah belum dibaca, dan tombol "Tandai semua dibaca" (`ghost` `sm`, `h-11 md:h-8`) — keduanya hanya tampil bila ada yang belum dibaca (`:186–209`).
-- Isi bergulir (`overflow-y-auto`), dimuat lewat partial reload `notifications` saat panel dibuka (`:65–70`). Tanpa toast dan tanpa tautan "Lihat semua".
-- Keadaan isi (`PanelBody`, `:244–317`):
+**Panel notifikasi.** Panel yang terbuka langsung di bawah Lonceng dan berisi daftar notifikasi terbaru (`notification-bell.tsx:166–221`).
 
-| Keadaan | Tampilan |
-|---|---|
-| Memuat | Tiga baris skeleton setinggi baris asli (`SKELETON_ROWS`, `:38`), `aria-busy="true"`, teks tersembunyi "Memuat notifikasi" (`:259–271`) |
-| Galat | Teks `role="alert"` "Gagal memuat notifikasi." dan tombol `ghost` `sm` "Coba lagi" (`:274–293`) |
-| Kosong | "Belum ada notifikasi." (`text-sm text-muted-foreground`, rata tengah) |
-| Berisi | Daftar butir (`NotificationRow`, `:319`): tiap butir sebuah `Button` `ghost` `min-h-16`; titik status `size-2` (`bg-brand-pink` bila belum dibaca) `aria-hidden`; teks tersembunyi "Belum dibaca"; judul (nama pasien atau pesan) tebal bila belum dibaca; pesan abu; waktu relatif `text-xs tabular-nums` |
+**Kapan dipakai / tidak.** Satu Lonceng per bar atas. Panel notifikasi sengaja bukan Popover (§5): ia dibangun dari Radix Dialog modal tanpa Portal dan tanpa Overlay, diletakkan di pembungkus relatif Lonceng (`notification-bell.tsx:166–173`; alasan pemilihan di [../../domains/09-notifications/ui.md](../../domains/09-notifications/ui.md) §3.1).
 
-- Aksesibilitas: judul menjadi nama panel; arti belum-dibaca juga lewat huruf tebal dan teks tersembunyi, bukan hanya titik pink; Esc menutup dan fokus kembali ke lonceng.
+**Anatomi (komponen kit).**
+- Lonceng: `Button` `ghost` `icon` bergaya kaca, ikon `Bell` `size-5` (`:148–152`); titik penanda belum dibaca `aria-hidden` (`:156–159`); `Tooltip` "Notifikasi" (`:163`).
+- Panel: Radix Dialog (`Root`, `Trigger`, `Content`, `Title`); kepala berisi judul, `Badge tone="neutral"` untuk jumlah belum dibaca, dan `Button` `ghost` `sm` "Tandai semua dibaca"; isi bergulir; keadaan memuat memakai `Skeleton` (`:170–209,259–271`).
 
-Letak tombol/baris hari-tanggal di panel, pop-up aksi massal, dan alasan perubahan jam adalah hal domain notifikasi: lihat [../../domains/09-notifications/ui.md](../../domains/09-notifications/ui.md).
+**Varian dan keadaan.** Susunan, keadaan memuat, galat, kosong, dan berisi: [../../domains/09-notifications/ui.md](../../domains/09-notifications/ui.md) §2 Susunan dan §5 Keadaan.
 
-**Path kode.** `components/notifications/notification-bell.tsx`. **Test penjaga.** `components/notifications/notification-bell.test.tsx`; pola uji polling di [../../06-testing.md](../../06-testing.md).
+**Token.** `glass`, `glass-border`, `glass-hover`, `shadow-glass` (Lonceng), `popover`, `popover-foreground`, `shadow-float` (Panel), `danger-solid` (titik Lonceng), `brand-pink` (titik baris belum dibaca). Lihat [../02-design-tokens.md](../02-design-tokens.md).
+
+**Teks.** Dimiliki [../../domains/09-notifications/ui.md](../../domains/09-notifications/ui.md) §4 Teks UI khusus domain.
+
+**Aksesibilitas.** Tombol hanya-ikon bernama aksesibel dan tooltip hanya tambahan (§3). Nama aksesibel Lonceng, fokus awal ke judul Panel, dan Esc: [../../domains/09-notifications/ui.md](../../domains/09-notifications/ui.md) §3.1 `NotificationBell`.
+
+**Path kode.** `components/notifications/notification-bell.tsx`.
+
+**Test penjaga.** `components/notifications/notification-bell.test.tsx`; pola uji polling: [../../06-testing.md](../../06-testing.md).
 
 ## 7. Toast (Sonner)
 
@@ -152,9 +153,9 @@ Toast yang menyangkut pasien tertentu menyebut nama pasien agar tidak tertukar a
 
 **Token.** `card`, `card-foreground`, `border`, `success-solid`, `info-solid`, `warning-solid`, `danger-solid`, `success-border`, `info-border`, `warning-border`, `danger-border`, `muted-foreground`, `shadow-float`. Lihat [../02-design-tokens.md](../02-design-tokens.md).
 
-**Teks.** Pesan dan deskripsi berasal dari server berbahasa Indonesia; pola kalimat di [../05-ux-writing.md](../05-ux-writing.md). Teks akhir pesan konflik versi pada simpanan klinis juga ditulis di berkas itu; berkas ini tidak menyalinnya. Label bawaan Sonner (wilayah pengumuman dan tombol tutup) masih berbahasa Inggris dan belum diganti; teks Indonesianya belum ditetapkan: butir terbuka OQ baru (nomor diberikan A) di [../../09-open-items.md](../../09-open-items.md).
+**Teks.** Pesan dan deskripsi berasal dari server berbahasa Indonesia; pola kalimat di [../05-ux-writing.md](../05-ux-writing.md). Teks akhir pesan konflik versi pada simpanan klinis juga ditulis di berkas itu; berkas ini tidak menyalinnya. Label bawaan Sonner (wilayah pengumuman dan tombol tutup) masih berbahasa Inggris dan belum diganti; teks Indonesianya belum ditetapkan: OQ baru (nomor diberikan A; lihat Hal terbuka).
 
-**Aksesibilitas.** Sonner hanya memiliki satu wilayah `aria-live="polite"` untuk semua jenis, termasuk error; pengumuman tegas per jenis tidak didukung versi yang terpasang (`package.json` meminta `sonner ^2.0.0`) `[VERIFIKASI]` periksa ulang perilaku `aria-live` saat versi Sonner dinaikkan. Karena error tidak hilang otomatis dan tombol tutup selalu ada, pesan gagal tidak terlewat. Tombol tutup bawaan Sonner berukuran kecil dan dibiarkan bawaan.
+**Aksesibilitas.** Sonner hanya memiliki satu wilayah `aria-live="polite"` untuk semua jenis, termasuk error; pengumuman tegas per jenis tidak didukung versi yang terpasang (`package.json` meminta `sonner ^2.0.0`) `[VERIFIKASI]` periksa ulang perilaku `aria-live` saat versi Sonner dinaikkan. Karena error tidak hilang otomatis dan tombol tutup selalu ada, pesan gagal tidak terlewat. Ukuran tombol tutup: keadaan kode memakai ukuran bawaan Sonner, tidak ditimpa di `ui/sonner.tsx:11–44`; ukuran yang dikehendaki belum diputuskan (OQ baru pada Hal terbuka).
 
 **Dimensi bawaan Sonner.** Pada layar sempit (≤600 px) toast selebar layar dengan tepi 16 px, di atasnya lebar 356 px dengan tepi 24 px `[VERIFIKASI]` perilaku paket Sonner, belum diperiksa ulang pada versi terpasang.
 
@@ -166,17 +167,27 @@ Toast yang menyangkut pasien tertentu menyebut nama pasien agar tidak tertukar a
 
 ## 8. Memuat, kosong, dan galat
 
+**Kapan dipakai / tidak.** Keadaan memuat, kosong, dan galat berlaku untuk setiap blok atau daftar yang datanya dimuat dari server. Blok yang di-poll tidak punya keadaan galat sendiri; data basi ditangani FreshnessIndicator (di bawah). Galat tingkat halaman memakai halaman galat (§9).
+
+**Anatomi.** `Skeleton` (balok denyut), `Spinner` (ikon berputar), teks keadaan kosong, dan teks galat dengan tombol "Coba lagi"; rinciannya per keadaan di bawah.
+
+**Varian dan keadaan.** Memuat pertama, memuat ulang, spinner, kosong, nol yang nyata, dan galat memuat blok, semuanya di bagian ini.
+
+**Token.** `muted` (balok `Skeleton` setelah ditimpa pemakai), `muted-foreground` (teks kosong). Lihat [../02-design-tokens.md](../02-design-tokens.md).
+
+**Teks.** Contoh dari kode ada di bagian Kosong; teks baku galat dan keadaan kosong: [../05-ux-writing.md](../05-ux-writing.md).
+
 **Memuat pertama.** Skeleton memakai layout akhir: tiap nilai diganti balok `Skeleton` seukuran nilainya (judul dan label langsung tampil), tanpa lompatan layout saat data datang. `Skeleton` kit berlatar `primary/10` dengan `animate-pulse` dan `rounded-md` (`ui/skeleton.tsx:7`); pemakai menimpa latar menjadi `bg-muted` (contoh `live/freshness-indicator.tsx:86`, `notifications/notification-bell.tsx:266–267`). Tanpa animasi kilau bergradasi; hanya denyut opasitas. Daftar yang dimuat sedang menjadi `aria-busy="true"` dengan teks tersembunyi pemberi tahu.
 
 **Memuat ulang (polling, filter).** Nilai lama tetap tampil; tidak ada skeleton ulang; fokus dan posisi gulir tidak berpindah (`preserveState`/`preserveScroll`, [01-buttons-forms.md](01-buttons-forms.md) §8).
 
-**Spinner.** Ikon `Loader2Icon` `size-4 animate-spin` dengan `role="status"` dan nama aksesibel bawaan "Loading" (`ui/spinner.tsx:5–12`); dipakai di dalam tombol yang sedang memproses (`form-sheet.tsx:133`) dan di kolom cari (nama diganti "Memuat hasil", `search-field.tsx:92`). Nama bawaan berbahasa Inggris dan belum diganti: butir terbuka OQ baru (nomor diberikan A) di [../../09-open-items.md](../../09-open-items.md).
+**Spinner.** Ikon `Loader2Icon` `size-4 animate-spin` dengan `role="status"` dan nama aksesibel bawaan "Loading" (`ui/spinner.tsx:5–12`); dipakai di dalam tombol yang sedang memproses (`form-sheet.tsx:133`) dan di kolom cari (nama diganti "Memuat hasil", `search-field.tsx:92`). Nama bawaan berbahasa Inggris dan belum diganti: OQ baru yang sama dengan label bawaan Sonner (§7; lihat Hal terbuka).
 
 **Kosong (aturan umum).** Bingkai dan judul kartu atau tabel tetap; satu kalimat penjelas dan, bila ada, satu aksi. Tanpa ilustrasi dan tanpa emoji. Contoh dari kode: "Belum ada notifikasi." (panel notifikasi), "Tidak ada permintaan perubahan yang menunggu persetujuan." (`pages/staff/change-requests/index.tsx:24`). **Pengecualian:** tabel kosong pada Data Table memakai animasi; aturannya dimiliki [04-data-table.md](04-data-table.md). Pada tabel `ui/table` biasa, keadaan kosong = tabel tidak hilang, judul semua kolom tetap ada, tepat satu baris isi, dan sel pesan menjangkau semua kolom (harapan test di `components/ui/empty-table-expectation.ts:6–25`); pola tabel dan daftar: [03-tables-lists.md](03-tables-lists.md).
 
 **Nol yang nyata.** Ditulis "0" biasa, bukan "—" (kartu angka: `pages/staff/reports/index.tsx:211`). "—" hanya untuk nilai yang tidak ada ([02-cards-alerts-badges.md](02-cards-alerts-badges.md) §6).
 
-**Galat memuat blok.** Di dalam blok yang gagal, bukan halaman galat penuh: teks `role="alert"` dan tombol `ghost` "Coba lagi" (contoh panel notifikasi, §6). Untuk blok yang di-poll tidak ada keadaan galat terpisah; data basi ditangani FreshnessIndicator ([02-cards-alerts-badges.md](02-cards-alerts-badges.md) §9).
+**Galat memuat blok.** Di dalam blok yang gagal, bukan halaman galat penuh: teks `role="alert"` dan tombol `ghost` "Coba lagi" (contoh panel notifikasi: [../../domains/09-notifications/ui.md](../../domains/09-notifications/ui.md) §5 Keadaan). Untuk blok yang di-poll tidak ada keadaan galat terpisah; data basi ditangani FreshnessIndicator ([02-cards-alerts-badges.md](02-cards-alerts-badges.md) §9).
 
 **Aksesibilitas.** Skeleton dan spinner membawa teks atau `role="status"` agar pembaca layar tahu sedang memuat; keadaan kosong dan galat selalu berupa teks.
 
@@ -184,9 +195,19 @@ Toast yang menyangkut pasien tertentu menyebut nama pasien agar tidak tertukar a
 
 ## 9. Halaman galat global
 
-Halaman galat 403, 404, 419, 500, dan 503 (`lang/id/errors.php:3–9`) memakai `pages/errors/show.tsx`: kerangka aplikasi bila pengguna masuk, kerangka publik bila tamu (`ErrorFrame`, `components/error-frame.tsx:12–17`). Isi: bagian rata tengah `data-test="error-page"` berisi kode status kecil (`text-base font-medium text-muted-foreground tabular-nums`), judul `h1` (`text-2xl font-semibold`), satu kalimat pesan, dan satu tombol utama "Kembali ke Beranda" (`Button asChild` `h-11 w-full md:h-10 md:w-auto`, `data-test="error-home-link"`) ke rute beranda (`pages/errors/show.tsx:21–45`). Props hanya `status`, `title`, `message`; teks berasal dari `lang/id/errors.php`, tanpa pesan exception (`:8–11`). Batasan: alamat yang tidak punya rute tidak melewati middleware `web`, sehingga pengguna masuk melihat kerangka publik; tombolnya tetap membawa ke beranda sesuai peran (`error-frame.tsx:7–11`). Keadaan halaman global lain (wajib ganti sandi, wajib setujui teks baru, onboarding asisten) ada di [../03-layout-navigation.md](../03-layout-navigation.md) bagian Keadaan halaman global.
+**Kapan dipakai / tidak.** Untuk galat tingkat halaman (akses ditolak, tidak ditemukan, kedaluwarsa, galat server, pemeliharaan). Galat di dalam satu blok memakai keadaan galat memuat blok (§8), bukan halaman ini.
 
-Token: `muted-foreground`; teks baku halaman galat: [../05-ux-writing.md](../05-ux-writing.md). Test: `pages/errors/show.test.tsx`.
+**Anatomi dan varian.** Halaman galat 403, 404, 419, 500, dan 503 (`lang/id/errors.php:3–9`) memakai `pages/errors/show.tsx`: kerangka aplikasi bila pengguna masuk, kerangka publik bila tamu (`ErrorFrame`, `components/error-frame.tsx:12–17`). Isi: bagian rata tengah `data-test="error-page"` berisi kode status kecil (`text-base font-medium text-muted-foreground tabular-nums`), judul `h1` (`text-2xl font-semibold`), satu kalimat pesan, dan satu tombol utama "Kembali ke Beranda" (`Button asChild` `h-11 w-full md:h-10 md:w-auto`, `data-test="error-home-link"`) ke rute beranda (`pages/errors/show.tsx:21–45`). Props hanya `status`, `title`, `message`; teks berasal dari `lang/id/errors.php`, tanpa pesan exception (`:8–11`). Batasan: alamat yang tidak punya rute tidak melewati middleware `web`, sehingga pengguna masuk melihat kerangka publik; tombolnya tetap membawa ke beranda sesuai peran (`error-frame.tsx:7–11`). Keadaan halaman global lain (wajib ganti sandi, wajib setujui teks baru, onboarding asisten) ada di [../03-layout-navigation.md](../03-layout-navigation.md) bagian Keadaan halaman global.
+
+**Token.** `muted-foreground`. Lihat [../02-design-tokens.md](../02-design-tokens.md).
+
+**Teks.** Teks tiap status dari `lang/id/errors.php`; teks baku halaman galat: [../05-ux-writing.md](../05-ux-writing.md).
+
+**Aksesibilitas.** Satu `h1` dan satu tombol utama yang dapat difokus; pesan berupa teks, bukan hanya warna atau ikon.
+
+**Path kode.** `pages/errors/show.tsx`, `components/error-frame.tsx`, `lang/id/errors.php`.
+
+**Test penjaga.** `pages/errors/show.test.tsx`.
 
 ## Komponen terkait
 
@@ -197,12 +218,14 @@ Token: `muted-foreground`; teks baku halaman galat: [../05-ux-writing.md](../05-
 
 ## Hal terbuka
 
-- Titik lonceng 8 px (test) vs 10 px (kode): [../../09-open-items.md](../../09-open-items.md#oq-132).
+- Titik lonceng 8 px (test) vs 10 px (kode): [../../09-open-items.md](../../09-open-items.md#oq-132); susunan lonceng dimiliki [../../domains/09-notifications/ui.md](../../domains/09-notifications/ui.md) §2 Susunan.
 - Toast menutupi tombol tutup panel kalender: [../../09-open-items.md](../../09-open-items.md#oq-71).
-- Teks Indonesia untuk label bawaan Sonner dan nama Spinner: OQ baru (nomor diberikan A) di [../../09-open-items.md](../../09-open-items.md).
+- OQ baru (nomor diberikan A): teks Indonesia untuk label bawaan Sonner (wilayah pengumuman dan tombol tutup), nama aksesibel Spinner, dan ukuran tombol tutup toast (§7, §8).
 
 ## Keputusan & alasan
 
 - D-421 — Keadaan kosong memakai satu aturan umum tanpa ilustrasi, dengan pengecualian animasi Data Table, supaya tampilan kosong konsisten dan pengecualiannya satu.
-- D-495 — Teks akhir pesan konflik versi pada simpanan klinis ("Catatan sudah diubah orang lain, muat ulang") dimiliki `05-ux-writing.md`; berkas ini hanya menautkan agar teks tidak ganda.
-- D-473 — Ukuran atau perilaku yang belum diputuskan (titik lonceng, posisi toast) dicatat sebagai butir terbuka, bukan ditebak.
+- D-71 — Sheet bersama memakai latar `card`, bayangan melayang, dan tombol tutup berukuran sentuh 44 px karena pola yang sama dipakai juga oleh layar keluarga.
+- D-79 — Komponen sheet formulir (`FormSheet`, `SheetActions`, `FocusFirstError`, `focusTrigger`, `errorProps`, `CONTROL_SIZE`, `use-is-phone`) dipakai bersama karena sudah ada tiga salinan (prinsip DRY).
+- DL-48 — Toast memakai Sonner dengan empat jenis, maksimal tiga, kanan atas, tombol tutup, dan error tidak hilang otomatis, atas permintaan user agar toast lebih jelas tanpa menambah paket.
+- D-473 — Ukuran atau perilaku yang belum diputuskan (titik lonceng, posisi toast, ukuran tombol tutup toast) dicatat sebagai butir terbuka, bukan ditebak.

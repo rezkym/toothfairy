@@ -31,7 +31,7 @@ Kerangka tiap komponen: Kapan dipakai / tidak · Anatomi · Varian & semua keada
 
 ## 2. Lembar konten
 
-Bukan komponen kit tetapi pembungkus halaman: satu lembar `bg-card` tanpa tepi, bayangan `shadow-sheet`, radius `rounded-3xl` di ponsel dan `rounded-sheet` mulai 768 px, padding bertambah per lebar (`layouts/app/app-sidebar-layout.tsx:25–28`; juga `layouts/patient/patient-mobile-layout.tsx:23`), ditandai `data-test="content-sheet"`. Satu lembar per halaman, membungkus semua kartu. Susunan, breadcrumb, dan kerangka tiga area: [../03-layout-navigation.md](../03-layout-navigation.md). Token `shadow-sheet`, `radius-sheet`: [../02-design-tokens.md](../02-design-tokens.md).
+Lembar konten dimiliki [../03-layout-navigation.md](../03-layout-navigation.md) §2.3 Lembar konten (kelas, radius, padding, `data-test="content-sheet"`); berkas ini tidak mengulangnya. Card tidak menggantikan lembar (§1).
 
 ## 3. Alert inline
 
@@ -85,7 +85,8 @@ Hanya `danger` diumumkan segera (`role="alert"`); yang lain `role="status"` (`al
 | Tempat | Susunan | Kelas |
 |---|---|---|
 | Dashboard petugas (`pages/staff/dashboard.tsx:115–134`) | label di dalam cip putih (`rounded-lg bg-card px-2.5 py-1 text-xs font-semibold shadow-xs`) di kiri atas; angka rata kanan `text-3xl font-semibold tracking-tight tabular-nums`; `Card` `gap-3 border-0 bg-muted p-3 md:p-4` | grid `grid-cols-2 gap-3 md:grid-cols-4 md:gap-4` |
-| Laporan (`pages/staff/reports/index.tsx:200–212`) dan antrean petugas (`pages/staff/queue/show.tsx:381–396`) | label `text-sm text-muted-foreground` di atas angka `text-2xl font-bold tabular-nums`; `Card` `gap-0 border-0 bg-muted p-4`; angka laporan diformat `toLocaleString('id-ID')` | grid `grid-cols-2 gap-3 md:grid-cols-4` |
+| Antrean petugas (`pages/staff/queue/show.tsx:381–396`) | label `text-sm text-muted-foreground` di atas angka `text-2xl font-bold tabular-nums`; `Card` `gap-0 border-0 bg-muted p-4` | grid `grid-cols-2 gap-3 md:grid-cols-4` |
+| Laporan (`pages/staff/reports/index.tsx:175–211`) | sama dengan antrean petugas; `Card` memakai `max-md:last:odd:col-span-2` (`:204`) sehingga kartu ganjil terakhir melebar dua kolom di ponsel; angka diformat `toLocaleString('id-ID')` | dua grup: "Pendaftaran" (lima kartu) `grid-cols-2 gap-3 md:gap-4` ditambah `md:grid-cols-5` (`:109–114,199`) dan "Pasien" (dua kartu) `grid-cols-2 gap-3 md:gap-4` (`:116–121,199`) |
 
 Gaya angka (30 px/600 pada dashboard vs 24 px/700 pada laporan dan antrean) belum diseragamkan: [../../09-open-items.md](../../09-open-items.md#oq-126).
 
@@ -95,11 +96,39 @@ Gaya angka (30 px/600 pada dashboard vs 24 px/700 pada laporan dan antrean) belu
 
 ## 6. Sumur label–nilai dan daftar label–nilai
 
-**Sumur label–nilai.** Ringkasan singkat berlatar `muted` di sheet atau dialog: `dl` `grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-lg bg-muted p-4 text-sm`, label `text-muted-foreground`, nilai `font-medium` (`booking/booking-summary-sheet.tsx:196–221`). Nomor dan angka memakai `tabular-nums`. Isi per layar: [../../domains/04-booking/ui.md](../../domains/04-booking/ui.md).
+### Sumur label–nilai
 
-**Daftar label–nilai.** Blok informasi pasien di panel profil (`patients/patient-info-list.tsx`): setiap blok adalah `<section>` `space-y-3 p-4 md:p-5` dengan judul `h2` 16 px tebal dan `dl`; baris `flex items-start justify-between gap-4`; label (`dt`) `text-sm text-muted-foreground shrink-0`; nilai (`dd`) rata kanan `text-sm text-foreground`, `min-w-0 break-words` (`:31–57`). Nilai kosong tampil "—" (`:52`). NIK dan tanggal lahir `tabular-nums` (`:79,84`). Dua blok, "Identitas" (NIK, Tanggal lahir, Jenis kelamin) dan "Kontak & akun" (Nomor HP, Alamat, Akun keluarga); wadahnya `grid border-t md:grid-cols-2 xl:grid-cols-1` (`:70`). Blok tidak bisa dilipat (tanpa tombol dan tanpa `aria-expanded`). Panel profil, kartu ringkasan pasien, dan tab riwayat dimiliki domain pasien: [../../domains/06-clinical-records/ui.md](../../domains/06-clinical-records/ui.md) dan [../../domains/01-auth-account/ui.md](../../domains/01-auth-account/ui.md); menu bagian pasien (breakpoint 1280 px) ada di `components/patients/patient-tabs.tsx:66–67,94–96`.
+**Kapan dipakai / tidak.** Ringkasan singkat label–nilai di dalam sheet atau dialog (ringkasan pendaftaran). Untuk blok informasi pasien di panel profil pakai daftar label–nilai (bagian berikut); untuk deretan kartu setara pakai kartu info (§4).
 
-**Token.** `muted`, `muted-foreground`, `foreground`. **Aksesibilitas.** `dl`/`dt`/`dd` semantik; judul blok heading. **Test penjaga.** `components/patients/patient-info-list.test.tsx`.
+**Anatomi.** `dl` `grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-lg bg-muted p-4 text-sm`; label `text-muted-foreground`, nilai `font-medium` (`booking/booking-summary-sheet.tsx:196–221`).
+
+**Varian dan keadaan.** Satu tampilan, tanpa keadaan interaktif.
+
+**Token.** `muted`, `muted-foreground`, `foreground`.
+
+**Teks.** Label dan nilai per layar; nomor dan angka memakai `tabular-nums`. Isi per layar: [../../domains/04-booking/ui.md](../../domains/04-booking/ui.md).
+
+**Aksesibilitas.** `dl`/`dt`/`dd` semantik.
+
+**Path kode.** `components/booking/booking-summary-sheet.tsx`.
+
+**Test penjaga.** `components/booking/booking-summary-sheet.test.tsx`; test domain: [../../domains/04-booking/tests.md](../../domains/04-booking/tests.md).
+
+### Daftar label–nilai
+
+**Kapan dipakai / tidak.** Blok informasi pasien di panel profil (`patients/patient-info-list.tsx`). Untuk ringkasan di sheet atau dialog pakai sumur label–nilai (bagian sebelumnya).
+
+**Anatomi dan varian.** Setiap blok adalah `<section>` `space-y-3 p-4 md:p-5` dengan judul `h2` 16 px tebal dan `dl`; baris `flex items-start justify-between gap-4`; label (`dt`) `text-sm text-muted-foreground shrink-0`; nilai (`dd`) rata kanan `text-sm text-foreground`, `min-w-0 break-words` (`:31–57`). Nilai kosong tampil "—" (`:52`). NIK dan tanggal lahir `tabular-nums` (`:79,84`). Dua blok, "Identitas" (NIK, Tanggal lahir, Jenis kelamin) dan "Kontak & akun" (Nomor HP, Alamat, Akun keluarga); wadahnya `grid border-t md:grid-cols-2 xl:grid-cols-1` (`:70`). Blok tidak bisa dilipat (tanpa tombol dan tanpa `aria-expanded`). Panel profil, kartu ringkasan pasien, dan tab riwayat dimiliki domain pasien: [../../domains/06-clinical-records/ui.md](../../domains/06-clinical-records/ui.md) dan [../../domains/01-auth-account/ui.md](../../domains/01-auth-account/ui.md); menu bagian pasien (breakpoint 1280 px) ada di `components/patients/patient-tabs.tsx:66–67,94–96`.
+
+**Token.** `muted`, `muted-foreground`, `foreground`.
+
+**Teks.** Judul blok "Identitas" dan "Kontak & akun", label baris, dan "—" untuk nilai kosong tertulis di kode (`patient-info-list.tsx:52,70`).
+
+**Aksesibilitas.** `dl`/`dt`/`dd` semantik; judul blok heading.
+
+**Path kode.** `components/patients/patient-info-list.tsx`.
+
+**Test penjaga.** `components/patients/patient-info-list.test.tsx`.
 
 ## 7. Badge status
 
@@ -123,7 +152,7 @@ Varian bawaan kit `default` (latar `primary`) tetap ada (`:12–13`). Varian `se
 
 **Atribut penanda.** `data-slot="badge"`; `data-tone` bila `tone` dipakai, selain itu `data-variant` (bawaan `default`; tidak ada bila `variant={null}`) (`badge.tsx:52–57`). Test membaca atribut ini, bukan kelas warna; warna yang ditimpa `className` pemakai tidak terbaca dari atribut.
 
-**Penimpaan oleh pemakai.** Satu penimpaan warna yang disengaja: badge "Baru" pada baris antrean baru memakai `tone="brand"` dengan `className="bg-brand-pink-soft"` (teks `foreground`) (`booking/booking-summary-sheet.tsx:326–333`). Badge angka di panel notifikasi memakai `tone="neutral"` (`notifications/notification-bell.tsx:185–191`).
+**Penimpaan oleh pemakai.** Dua penimpaan warna yang disengaja, keduanya penanda "Baru" dengan latar `brand-pink-soft`: baris antrean baru di ringkasan pendaftaran memakai `tone="brand"` dengan `className="bg-brand-pink-soft"` (`booking/booking-summary-sheet.tsx:327–333`), dan kotak kalender asisten memakai varian bawaan dengan `className="shrink-0 border-transparent bg-brand-pink-soft text-foreground"` (`assistant-calendar/appointment-card.tsx:155–158`). Badge angka di panel notifikasi memakai `tone="neutral"` (`notifications/notification-bell.tsx:185–191`).
 
 **Token.** Keluarga `info`, `success`, `warning`, `danger` (`-soft`, `-foreground`), `neutral-foreground`, `muted`, `primary`, `primary-soft`, `brand-pink-soft`. Lihat [../02-design-tokens.md](../02-design-tokens.md).
 
@@ -139,7 +168,7 @@ Satu badge status memakai tone dari peta yang tertulis di kode; peta berikut ada
 
 ### 8.1 Status pendaftaran (`AppointmentStatus`)
 
-Peta `APPOINTMENT_STATUS_TONE` di `components/sessions/session-options.ts:59–73` dan fungsi `appointmentStatusTone` (`:90–94`; status tak dikenal jatuh ke `neutral`):
+Peta `APPOINTMENT_STATUS_TONE` di `components/sessions/session-options.ts:59–78` dan fungsi `appointmentStatusTone` (`:90–94`; status tak dikenal jatuh ke `neutral`):
 
 | Nilai | Tone |
 |---|---|
@@ -209,16 +238,17 @@ Tidak boleh ada klaim "real-time" atau "langsung" saat data basi.
 
 **Anatomi.** `TabCountPill`: `inline-flex h-5 min-w-5 items-center justify-center self-start rounded-full bg-destructive px-1.5 text-xs font-medium text-primary-foreground tabular-nums`, `aria-hidden` karena angkanya sudah ada di nama tab (`delegations/delegations-layout.tsx:58–68`). Pil berada di dalam pemicu tab, di kanan label dan naik ke sudut kanan atas (`self-start`), sehingga area klik dan cincin fokus ikut mencakup pil; label boleh bergeser saat pil muncul atau hilang.
 
-**Varian dan keadaan.** Satu tampilan. **Token.** `destructive`, `primary-foreground`. **Teks.** Angka saja; arti dibawa nama tab dan nama aksesibel pemicu yang menambahkan jumlah serta teks keterangan bila angka > 0 (`aria-label` pemicu `delegations-layout.tsx:143–147`; `aria-label="Daftar delegasi"` pada `TabsList` `:133`). **Aksesibilitas.** Pil `aria-hidden`; nama aksesibel tab mengandung jumlah. Tab bergaris sendiri ada di [README.md](README.md) (bagian Komponen lain).
+**Varian dan keadaan.** Satu tampilan. **Token.** `destructive`, `primary-foreground`. **Teks.** Angka saja; arti dibawa nama tab dan nama aksesibel pemicu yang menambahkan jumlah serta teks keterangan bila angka > 0 (`aria-label` pemicu `delegations-layout.tsx:143–147`; `aria-label="Daftar delegasi"` pada `TabsList` `:133`). **Aksesibilitas.** Pil `aria-hidden`; nama aksesibel tab mengandung jumlah. Tab bergaris sendiri dimiliki [../03-layout-navigation-tab.md](../03-layout-navigation-tab.md) §Tab bergaris.
 
 **Path kode.** `components/delegations/delegations-layout.tsx`.
+
+**Test penjaga.** `pages/staff/delegations/index.test.tsx`; `tests/Browser/StaffDelegationsLayoutTest.php` (pil di dalam pemicu tab, ukuran, dan warna pada tiap lebar).
 
 ## Komponen terkait
 
 - Tombol di dalam alert, kartu, dan badge: [01-buttons-forms.md](01-buttons-forms.md).
 - Tabel dan daftar baris yang memuat badge status: [03-tables-lists.md](03-tables-lists.md), [04-data-table.md](04-data-table.md).
 - Toast, dialog, sheet, lonceng: [05-overlays-feedback.md](05-overlays-feedback.md).
-- Pola layar jam buka cabang tidak membutuhkan komponen baru di berkas ini; layar itu disusun dari komponen yang sudah ada (Card, Alert, Badge, kontrol formulir): [../../domains/03-schedule-sessions/ui.md](../../domains/03-schedule-sessions/ui.md).
 
 ## Hal terbuka
 
@@ -227,6 +257,9 @@ Tidak boleh ada klaim "real-time" atau "langsung" saat data basi.
 
 ## Keputusan & alasan
 
+- D-61 — Alert kit memakai varian `info`/`success`/`warning`/`danger` (latar `-soft`, teks `-foreground`, tepi `-border`, `role="alert"` hanya untuk `danger`) menggantikan varian lama `default`/`destructive` karena varian lama tidak punya pemakai.
+- D-139 — Badge berbentuk pil `rounded-full` setinggi 24 px, teks 12 px/500, `px-2`, `whitespace-nowrap`; sumber keputusan tidak menulis alasan selain menyamakan dengan pola yang sudah ada.
+- D-404 — Jenis Badge dan Alert dibaca test dari `data-tone`/`data-variant`, bukan dari kelas warna, karena jenis hanya terlihat dari kelas warna sehingga test terpaksa membaca kelas yang dilarang aturan asersi kelas.
 - D-422 — Varian Badge yang tak terpakai (`secondary`, `destructive`, `outline`) dihapus bersama test khususnya, varian bawaan `default` dipertahankan, agar kit hanya memuat yang dipakai.
 - D-423 — Ukuran arbitrer kit digantikan padanan skala atau token bernama supaya semua ukuran berasal dari satu skala.
 - D-473 — Ukuran atau bentuk yang belum diputuskan (gaya angka kartu angka, kontras gradien) dicatat sebagai butir terbuka, bukan ditebak.
