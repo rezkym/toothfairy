@@ -76,7 +76,7 @@ Layar tidak lagi ditulis di folder ini. Tiap halaman (route → berkas page), su
 
 - **Satu pemilik nilai:** warna, ukuran huruf, spasi, tinggi kontrol, radius, bayangan, gerak, breakpoint dan token odontogram hanya ditulis di [02-design-tokens.md](02-design-tokens.md) dan dua pecahannya, serta di dua berkas CSS tema (`resources/css/app.css`, `resources/css/odontogram.css`). Dokumen lain dan `domains/*/ui.md` menautkan, tidak menyalin nilai.
 - **Di kode:** komponen memakai kelas Tailwind (`bg-primary`, `text-muted-foreground`, `rounded-sheet`) atau variabel CSS (`var(--odo-*)`), tidak pernah hex atau ukuran piksel mentah, dan tidak ada kelas `dark:`. Aturan atribut `style`: [../05-code-style.md](../05-code-style.md) §Atribut style.
-- **Notasi:** nilai ditulis berbasis skala atau rumus (`--spacing(N)`, kelas skala Tailwind); bila ada kelas standar yang setara, pakai kelas standar; token bernama hanya bila tidak ada kelas skala yang setara. Keadaan kode yang belum mengikuti aturan ini dicatat di [02-design-tokens-khusus.md](02-design-tokens-khusus.md) §14.
+- **Notasi:** aturan penulisan nilai token dan kelas tata letak ada di [02-design-tokens-khusus.md](02-design-tokens-khusus.md) §14.2; keadaan kode yang belum mengikutinya dicatat di §14 berkas yang sama.
 - **Token baru:** tidak ditambah tanpa persetujuan; usulkan lewat [../09-open-items.md](../09-open-items.md).
 - **Penjaga otomatis:** `resources/js/lib/design-tokens.test.tsx` dan `tests/Browser/DesignTokenTest.php`; cara kerjanya di [../06-testing.md](../06-testing.md) §Konvensi.
 
@@ -110,4 +110,4 @@ Tidak ada di berkas ini. Hal terbuka tiap topik desain ditulis di bagian "Hal te
 - D-17 — hanya mode terang; alasan tidak tertulis.
 - D-252 — nilai tema ada di `resources/css/app.css` dan dicatat di berkas token; alasan: satu sumber nilai agar dokumen ringkasan tidak punya nilai kedua.
 - D-468 — prinsip brand ditulis sebagai tujuan dan rujukan token, dan sumber ditautkan per topik dengan titik acuan terbaru; alasan: nilai desain punya satu sumber.
-- D-474 — satu pemilik per topik; bila dokumen bertentangan, berhenti dan lapor, tidak ada urutan menang otomatis.
+- D-474 — satu pemilik per topik; bila dokumen bertentangan, berhenti dan lapor, tidak ada urutan menang otomatis; alasan: user menilai dokumen yang tidak sinkron sebagai masalah serius.

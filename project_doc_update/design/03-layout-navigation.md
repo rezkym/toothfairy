@@ -83,7 +83,7 @@ Ukuran dan tampilan, item menu, grup dan judul grup, menu bersarang, badge hitun
 - Tinggi 64 px, latar `bg-app`, tanpa garis; menempel di atas saat halaman bergulir (`sticky`). Padding samping 20 px.
 - Kiri: nama klinik berupa **teks saja**, tanpa logo gambar, **satu baris** (18 px/700) dari shared prop `name` (= `APP_NAME`, bawaan "Klinik Gigi Dr. Edrizal"). Bukan tautan.
 - Kanan, jarak 12 px antarelemen:
-  1. **Lonceng notifikasi:** tombol ikon bulat **kaca** 44 px di semua lebar (`--glass`, `--glass-border`, `--shadow-glass`), ikon `Bell` 20 px. Bila ada yang belum dibaca, tampil titik 10 px `--danger-solid` bercincin 2 px `--glass-border` dan angka di `aria-label` ("Notifikasi, 3 belum dibaca"). Jumlah diambil dari `/polling/notifications/unread-count` tiap 10 detik ([../02-architecture.md](../02-architecture.md) §Polling). Klik membuka **panel daftar notifikasi langsung di bawah lonceng**, tanpa pindah halaman, untuk semua role. Isi dan perilaku panel: [../domains/09-notifications/ui.md](../domains/09-notifications/ui.md) §3.
+  1. **Lonceng notifikasi:** tombol ikon bulat **kaca** 44 px di semua lebar (`--glass`, `--glass-border`, `--shadow-glass`), ikon `Bell` 20 px. Bila ada yang belum dibaca, tampil titik tanpa angka berwarna `--danger-solid` bercincin 2 px `--glass-border`, dan angka ada di `aria-label` ("Notifikasi, 3 belum dibaca"). Ukuran titik 10 px adalah keadaan kode (`size-2.5`, `resources/js/components/notifications/notification-bell.tsx:157`); ukuran yang berlaku belum diputuskan, selisih 8 px dan 10 px dicatat di [OQ-132](../09-open-items.md#oq-132) dan [../domains/09-notifications/spec.md](../domains/09-notifications/spec.md) §8. Jumlah diambil dari `/polling/notifications/unread-count` tiap 10 detik ([../02-architecture.md](../02-architecture.md) §Polling). Klik membuka **panel daftar notifikasi langsung di bawah lonceng**, tanpa pindah halaman, untuk semua role. Isi dan perilaku panel: [../domains/09-notifications/ui.md](../domains/09-notifications/ui.md) §3.
   2. **Menu avatar:** pil putih (`--card`, `--shadow-soft`, bulat) berisi avatar inisial, nama dan chevron; tinggi 44 px (avatar 36 px) di bawah 1024 px dan 48 px (avatar 40 px) pada 1024 px atau lebih. Nama 14 px/700, maksimum 192 px lalu terpotong. Di bawah 1024 px nama hanya untuk pembaca layar dan chevron tidak ada.
 - **Isi menu avatar** (`user-menu-content.tsx`): avatar dan nama; "Pengaturan akun" (→ `settings/profile`); "Keluar" (`data-test="logout-button"`). Menu ini satu-satunya jalan ke "Pengaturan akun" dan "Keluar", kecuali item "Akun" di bottom nav pasien (§3). Isi menurut kerangka:
 
@@ -107,7 +107,7 @@ Ukuran dan tampilan, item menu, grup dan judul grup, menu bersarang, badge hitun
 - **Pohon halaman dan layout:** nama halaman Inertia sama dengan path di `resources/js/pages/`: `auth/`, `patient/`, `public/`, `settings/`, `staff/`, `admin/`, `errors/` dan `dashboard.tsx` di akar. Kerangka dipilih dari awalan nama itu oleh `resolveLayout` (§1); `staff/*`, `admin/*`, `errors/*` dan halaman akar jatuh ke `AppLayout` (cabang `default`). Berkas layout: `layouts/{app-layout,auth-layout,patient-layout,public-layout}.tsx` dan folder `layouts/app/`, `layouts/auth/`, `layouts/patient/`, `layouts/settings/`. Struktur folder frontend umum: [../02-architecture.md](../02-architecture.md) §Struktur folder.
 - **Props bersama yang dibaca kerangka** (`HandleInertiaRequests::share()`, `app/Http/Middleware/HandleInertiaRequests.php:48–80`): `name` (= `config('app.name')`), `clinicTimezone`, `notifications` (opsional), `pendingApprovalsCount`, `pendingDelegationRequestsCount`, `pendingMedicalChangeRequestsCount`, `auth.user` (dari `UserResource`: antara lain `roles`, `permissions`, `can_walk_in`, `must_change_password`, `account_status`) dan `sidebarOpen`. Admin tanpa cabang menerima `permissions` kosong sehingga menu berbasis izin tidak tampil (`app/Http/Resources/UserResource.php:27`). Flag menu hanya mengatur visibilitas; server tetap memeriksa Policy dan Gate. Isi dan pemilik props: [../domains/01-auth-account/backend.md](../domains/01-auth-account/backend.md) §5, [../domains/02-access-organization/backend.md](../domains/02-access-organization/backend.md) §5, [../domains/04-booking/backend.md](../domains/04-booking/backend.md) §5.
 - **Cookie sidebar:** `components/ui/sidebar.tsx` menulis cookie `sidebar_state` (`true`/`false`, `path=/`, umur 7 hari) setiap kali sidebar desktop dibuka atau diciutkan. `HandleInertiaRequests` mengirim prop `sidebarOpen` dari cookie itu, dan `bootstrap/app.php` mengecualikannya dari enkripsi cookie. Status bertahan setelah halaman dimuat ulang (dibuktikan `tests/Browser/AppShellTest.php`). Pintasan bawaan: Ctrl/Cmd + B.
-- **Sheet ponsel dan tablet:** saat `useIsMobile()` benar, sidebar dirender sebagai `Sheet` (Radix Dialog) dari kiri dengan state `openMobile`, dibuka lewat `SidebarTrigger`. Batas `useIsMobile` bawaan kit 768 px diubah ke **1024 px** (`MOBILE_BREAKPOINT` di `resources/js/hooks/use-mobile.tsx`).
+- **Sheet ponsel dan tablet:** saat `useIsMobile()` benar, sidebar dirender sebagai `Sheet` (Radix Dialog) dari kiri dengan state `openMobile`, dibuka lewat `SidebarTrigger`. Batas `useIsMobile` adalah **1024 px** (`MOBILE_BREAKPOINT` di `resources/js/hooks/use-mobile.tsx:4`).
 - **Perilaku sheet:** Radix melewati tautan saat memilih fokus awal, jadi fokus awal dipindah ke item menu pertama (`[data-sidebar="menu-button"]`). Sheet tidak memakai `Dialog.Trigger`, sehingga fokus dikembalikan manual ke elemen yang fokus saat sheet dibuka (tombol "Buka menu"). Tooltip item menu hanya dipasang saat sidebar diciutkan, karena tooltip tersembunyi menangkap Esc pertama (sheet butuh dua kali Esc).
 
 ## 3. Kerangka pasien ponsel (di bawah 1024 px)
@@ -164,7 +164,7 @@ Pada layar 1024 px atau lebih pasien memakai kerangka aplikasi §2 dengan sideba
 - Asersi browser bottom nav (`tests/Browser/PatientShellTest.php`): tampil di 390/768 px, hilang di 1440 px, tinggi bar 56 px, item minimal 56×48 px, aturan CSS `env(safe-area-inset-bottom)` dan ruang bawah isi, item aktif `aria-current="page"`, urutan lima tujuan. Bar aksi selebar lembar: `tests/Browser/PatientAppointmentShowTest.php`.
 - Struktur diuji Vitest: `layouts/patient-layout.test.tsx`, `layouts/patient/patient-bottom-nav.test.tsx`, `layouts/patient/patient-top-bar.test.tsx`.
 
-## Petugas/Admin di ponsel dan tablet
+## 3.2 Petugas/Admin di ponsel dan tablet
 
 Berlaku di bawah 1024 px.
 
@@ -235,7 +235,6 @@ Tab pil, tab bergaris, tab ber-URL dan `staff/patients/show` dua kolom (§7a) ad
 - Kerangka aplikasi bila login, kerangka publik bila tamu.
 - **Keterbatasan:** alamat yang tidak punya rute tidak melewati middleware `web`, sehingga pengguna login melihat kerangka publik (tombol tetap membawa ke beranda perannya). `Route::fallback` tidak dibuat (keadaan kode: `routes/web.php`; pekerjaan terpisah bila diputuskan).
 - Status lain (405, 429, 401) masih halaman bawaan Laravel berbahasa Inggris.
-- Halaman 403 tanpa peran atau izin diselaraskan dengan aturan umum akses di atas; pekerjaan kode terpisah bila ada selisih (keadaan kode: `resources/js/pages/errors/show.tsx`, `bootstrap/app.php`).
 
 ## Hal terbuka
 
@@ -260,7 +259,7 @@ Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan nom
 - D-107 — kerangka publik memakai `main` tanpa lembar putih; alasan tidak tertulis.
 - D-114 — cincin fokus keyboard memakai outline penuh 2 px offset 2 px (jarak transparan, mengikuti latar apa pun); alasan tidak tertulis selain bahwa jarak transparan membuat cincin cocok di semua latar.
 - D-139 — tombol Kembali opsional di top bar pasien untuk halaman detail; alasan tidak tertulis.
-- D-144 — judul ponsel detail pendaftaran cukup "Pendaftaran" dan nomor BK lengkap di badan halaman (keputusan user 11 Nov 2026); alasan tidak tertulis, hasilnya nomor tampil penuh tanpa dipotong.
+- D-144 — judul ponsel detail pendaftaran cukup "Pendaftaran" dan nomor BK lengkap di badan halaman; alasan tidak tertulis, hasilnya nomor tampil penuh tanpa dipotong.
 - D-190, D-192 — "Kontrol" dicapai lewat tab Riwayat dan kartu Beranda; "Riwayat" aktif juga di `/visits/*` dan `/follow-ups`; alasan tidak tertulis.
 - D-252 — tampilan hasil eksperimen (lembar putih, sidebar transparan, top bar berlatar aplikasi, tombol kaca) menjadi acuan dan menggantikan aturan lama yang bertentangan; aturan keterbacaan (kontras, 44 px di ponsel, fokus keyboard, status = teks + warna) tetap. Alasan: keputusan user setelah memeriksa tampilan sendiri.
 - D-257 — lembar inset membuat tombol dan bar aksi di ponsel selebar lembar, bukan selebar layar; alasan: user menyatakan tampilan itu sudah sesuai.
@@ -273,4 +272,4 @@ Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan nom
 - D-444 — tanpa izin atau peran = 403; di luar lingkup data yang tidak berhak diketahui keberadaannya = 404; alasan: pola Policy yang dipakai aplikasi dan praktik OWASP.
 - D-468 — ambang 1280 px menu bagian pasien dirujuk ke komponen (`patient-tabs.tsx:66–67,94–96`), bukan diulang sebagai angka mandiri; alasan: satu sumber kebenaran untuk ambang.
 - D-473 — batas form umum 720 px, penyeragaman tab ponsel dan penanda aktif bottom nav di Keamanan dicatat sebagai hal terbuka (12.19, 12.20); alasan: belum terverifikasi atau belum diputuskan.
-- D-474 — satu pemilik per topik: istilah navigasi dan kerangka dimiliki berkas ini; bila dokumen lain bertentangan, berhenti dan lapor, tidak ada urutan menang otomatis.
+- D-474 — satu pemilik per topik: istilah navigasi dan kerangka dimiliki berkas ini; bila dokumen lain bertentangan, berhenti dan lapor, tidak ada urutan menang otomatis; alasan: user menilai dokumen yang tidak sinkron sebagai masalah serius.

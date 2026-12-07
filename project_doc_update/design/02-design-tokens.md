@@ -29,8 +29,8 @@ Nilai di `app.css` `:root`; kolom Hex memakai hex yang diverifikasi `DesignToken
 
 | Token | Hex | Peran | Boleh | Dilarang | Kontras |
 |---|---|---|---|---|---|
-| `--primary` (= `--ring`, `--sidebar-primary`) | `#C94500` | Warna aksi utama | Isi tombol utama (lewat `--primary-gradient`, §8), tautan `Button` varian `link`, cincin fokus, tab/pil/ikon terpilih, titik indikator | Latar area luas | Putih di atasnya **4.84** ✔. Di atas putih **4.84** ✔, di atas `--muted` **4.52** ✔. Teks `--primary` di atas `--background` **3.67** ✘, di atas `--primary-soft` **4.35** ✘, di atas `--secondary` **4.36** ✘ `[TERBUKA OQ-126]` |
-| `--background` | `#DBE2DA` | Warna rujukan latar aplikasi; latar yang tampil adalah `--app-gradient` (§8) di `<html>` | Latar halaman, latar sidebar (`--sidebar` transparan) | Teks berwarna `--background` | `--foreground` di atasnya **12.87** ✔, `--muted-foreground` **5.61** ✔. Di ujung gradien (`#CFDFDB`…`#EEE3D5`): `--foreground` **12.33–13.43**, `--muted-foreground` **5.38–5.85** ✔; teks `--primary` **3.51–3.83** ✘ |
+| `--primary` (= `--ring`, `--sidebar-primary`) | `#C94500` | Warna aksi utama | Isi tombol utama (lewat `--primary-gradient`, §8), tautan `Button` varian `link`, cincin fokus, tab/pil/ikon terpilih, titik indikator | Latar area luas | Putih di atasnya **4.84** ✔. Di atas putih **4.84** ✔, di atas `--muted` **4.52** ✔. Teks `--primary` di atas `--background` **3.67** ✘, di atas `--primary-soft` **4.35** ✘, di atas `--secondary` **4.36** ✘ `[TERBUKA OQ baru: kontras teks --primary]` |
+| `--background` | `#DBE2DA` | Warna rujukan latar aplikasi; latar yang tampil adalah `--app-gradient` (§8) di `<html>` | Latar halaman, latar sidebar (`--sidebar` transparan) | Teks berwarna `--background` | `--foreground` di atasnya **12.87** ✔, `--muted-foreground` **5.61** ✔. Di ujung gradien (`#CFDFDB`…`#EEE3D5`): `--foreground` **12.33–13.43**, `--muted-foreground` **5.38–5.85** ✔; teks `--primary` **3.51–3.83** ✘ `[TERBUKA OQ baru: kontras teks --primary]` |
 | `--brand-pink` | `#F3A2BE` | Aksen sekunder kecil | **Isian** bertuliskan teks gelap `--foreground`: penanda "Hari ini" di strip tanggal, titik notifikasi belum dibaca di panel lonceng (titik kecil tanpa teks = **pengecualian kontras**: selalu disertai penanda non-warna, yaitu huruf tebal dan teks tersembunyi "Belum dibaca", atau `aria-label` "Hari ini" dan label tanggal) | Warna teks di atas putih (**1.96** ✘). Teks putih di atasnya (**1.96** ✘). Tombol | `--foreground` di atasnya **8.68** ✔ |
 | `--brand-pink-soft` | `#FCE7EF` | Versi pucat pink | Latar kartu "Antrean hari ini" di portal pasien, badge "Baru", ujung gradien avatar (`from-primary-soft to-brand-pink-soft`), penanda permukaan bergalat di layar detail gigi, **penanda hari ini di kalender pemilih tanggal** (`components/ui/calendar.tsx:114`, `rounded-md bg-brand-pink-soft text-foreground`; isian bertuliskan teks gelap) | Sebagai latar luas halaman | `--foreground` **14.42** ✔, `--muted-foreground` **6.29** ✔ |
 
@@ -43,9 +43,9 @@ Nilai di `app.css` `:root`; kolom Hex memakai hex yang diverifikasi `DesignToken
 | Token | Hex | Pemakaian | Kontras |
 |---|---|---|---|
 | `--primary-active` | `#9A3400` | Titik gelap gradien tombol utama dan bayangan oranye (`--shadow-primary`) | Putih **7.33** ✔ |
-| `--primary-soft` | `#FFF0E6` | Latar elemen terpilih yang bukan tombol utama: baris antrean "Sedang Diperiksa", badge `brand`, ujung gradien avatar, tengah rentang terpilih di kalender pemilih tanggal (teks `--foreground`, bukan teks `--primary` yang di bawah 4.5:1; `components/ui/calendar.tsx`) | `--foreground` **15.27** ✔, `--muted-foreground` **6.66** ✔, teks/ikon `--primary` **4.35** ✘ untuk teks, ✔ untuk ikon (≥3) `[TERBUKA OQ-126]` |
+| `--primary-soft` | `#FFF0E6` | Latar elemen terpilih yang bukan tombol utama: baris antrean "Sedang Diperiksa", badge `brand`, ujung gradien avatar, tengah rentang terpilih di kalender pemilih tanggal (teks `--foreground`, bukan teks `--primary` yang di bawah 4.5:1; `components/ui/calendar.tsx`) | `--foreground` **15.27** ✔, `--muted-foreground` **6.66** ✔, teks/ikon `--primary` **4.35** ✘ untuk teks, ✔ untuk ikon (≥3) `[TERBUKA OQ baru: kontras teks --primary]` |
 | `--primary-active` sebagai **teks** (kelas `text-primary-active`; `--color-primary-active: var(--primary-active)` di `@theme`) | `#9A3400` | Ikon status Menunggu dan Sedang Diperiksa di kotak `--primary-soft` pada kalender asisten ([../domains/08-assistant-calendar/ui-calendar-grid.md](../domains/08-assistant-calendar/ui-calendar-grid.md)), dan teks tautan kecil di atas `--primary-soft`, tempat `--primary` (4.35 ✘) tidak cukup | `--primary-soft` **6.58** ✔, putih **7.33** ✔ |
-| Titik gradien tombol `#DA560F` (atas) / `#B93E00` (bawah) | — | Ujung `--primary-gradient` (§8); teks tombol berada di tengah | Putih di titik atas **3.95** ✘, di titik bawah **5.60** ✔; di titik tengah (`--primary`) **4.84** ✔ `[TERBUKA OQ-126]` |
+| Titik gradien tombol `#DA560F` (atas) / `#B93E00` (bawah) | — | Ujung `--primary-gradient` (§8); teks tombol berada di tengah | Putih di titik atas **3.95** ✘, di titik bawah **5.60** ✔; di titik tengah (`--primary`) **4.84** ✔ `[TERBUKA]` [OQ-126](../09-open-items.md#oq-126) |
 
 ## 4. Warna netral
 
@@ -128,7 +128,7 @@ Setiap status (kecuali `neutral`) punya empat token: `-solid` (ikon, tombol dest
 Pengecualian angka dan ukuran (nilai dari kode):
 
 - Nomor antrean di tabel antrean, angka laporan dan angka antrean petugas: `text-2xl` 24 px **700** `tabular-nums` (`components/queue/queue-columns.tsx`, `pages/staff/reports/index.tsx`, `pages/staff/queue/show.tsx`).
-- Kartu angka dashboard petugas: `text-3xl` 30 px **600** `tabular-nums`, rata kanan (`pages/staff/dashboard.tsx`). `[TERBUKA OQ-126]` dua gaya angka KPI (24 px/700 dan 30 px/600) belum diputuskan satu.
+- Kartu angka dashboard petugas: `text-3xl` 30 px **600** `tabular-nums`, rata kanan (`pages/staff/dashboard.tsx`). `[TERBUKA]` [OQ-126](../09-open-items.md#oq-126): dua gaya angka KPI (24 px/700 dan 30 px/600) belum diputuskan satu.
 - Nomor sedang dilayani dan "Nomor Anda" di kartu "Antrean hari ini" portal pasien: 32 px/40 px **700** (`components/appointments/queue-today-card.tsx`).
 - Odontogram: label 13 px (`--odo-text-label`), judul panel kanan 28 px (`--odo-text-title-lg`), judul panel probing 22 px (`--odo-text-title-md`); token di §13, bukan skala umum.
 
@@ -218,7 +218,7 @@ Tiga lebar uji wajib: **390 px, 768 px, 1440 px** ([../06-testing.md](../06-test
    - Variabel `--chart-1..5` kit tidak ada (tidak dipakai).
 4. Font §6.1 didaftarkan sebagai `--font-sans`.
 5. Token odontogram (`--odo-*`) tinggal di `resources/css/odontogram.css`, diimpor dari `app.css` (§13).
-6. **Token kalender sesi asisten** didefinisikan di `resources/css/app.css` (bukan berkas CSS baru): `--now-line: var(--tab-active)` di `:root` dan `--color-now-line: var(--now-line)` di `@theme` (kelas `bg-now-line`, `border-now-line`); `--unavailable-pattern` di `:root` dan `@utility bg-unavailable` (isi hanya `var()`); `--calendar-hour-height: --spacing(20)`, `--motion-panel-duration`, `--motion-step-duration`, `--motion-stepper-duration`, `--motion-stepper-fill`, `--motion-panel-ease` di `:root` (`resources/css/app.css:236–249`). Mengikuti aturan "satu nama token per nilai": `--now-line` adalah alias `var(--tab-active)`, bukan hex baru. Penjaga `design-tokens.test.tsx` tidak boleh dilemahkan; token kalender baru menambah harapan keberadaan token dan alias ke berkas itu; `--slot-top` dan `--slot-height` tetap hanya variabel (tanpa hex atau piksel mentah). Token baru di luar daftar ini tidak ditambah tanpa persetujuan.
+6. **Token kalender sesi asisten** didefinisikan di `resources/css/app.css` (bukan berkas CSS baru): `--now-line: var(--tab-active)` di `:root` dan `--color-now-line: var(--now-line)` di `@theme` (kelas `bg-now-line`, `border-now-line`); `--unavailable-pattern` di `:root` dan `@utility bg-unavailable` (isi hanya `var()`); `--calendar-hour-height: --spacing(20)`, `--motion-panel-duration`, `--motion-step-duration`, `--motion-stepper-duration`, `--motion-stepper-fill`, `--motion-drop-duration`, `--motion-panel-ease` di `:root` (`resources/css/app.css:243–255`). Mengikuti aturan "satu nama token per nilai": `--now-line` adalah alias `var(--tab-active)`, bukan hex baru. Penjaga `design-tokens.test.tsx` tidak boleh dilemahkan; token kalender baru menambah harapan keberadaan token dan alias ke berkas itu; `--slot-top` dan `--slot-height` tetap hanya variabel (tanpa hex atau piksel mentah). Token baru di luar daftar ini tidak ditambah tanpa persetujuan.
 
 ## 13. Token odontogram, 14. Nilai turunan dan pengecualian skala, 15. Kontrak cetak PDF
 
@@ -228,7 +228,9 @@ Tiga lebar uji wajib: **390 px, 768 px, 1440 px** ([../06-testing.md](../06-test
 
 | Hal | Rujukan |
 |---|---|
-| Kontras teks di atas titik gradien tombol utama (3.95 ✘ di titik atas) dan teks `--primary` di atas `--primary-soft`, `--background`, `--secondary`; gaya angka KPI (24 px/700 dan 30 px/600) | OQ-126; §2, §3, §6.2 |
+| Kontras teks putih di atas titik atas gradien tombol utama (3.95 ✘) dan gaya angka KPI (24 px/700 dan 30 px/600) | [OQ-126](../09-open-items.md#oq-126); §3, §6.2 |
+| Kontras teks `--primary` (`#C94500`, `app.css:141`) di atas `--background` (`#DBE2DA`, `app.css:133`) 3.67, `--primary-soft` (`#FFF0E6`, `app.css:144`) 4.35 dan `--secondary` (`#F3F3F2`, `app.css:152`) 4.36, ketiganya di bawah 4.5:1; di ujung gradien latar 3.51–3.83 | OQ baru, nomor diberikan saat [../09-open-items.md](../09-open-items.md) ditulis; §2, §3 |
+| Warna dan kontras cincin fokus keyboard (`--ring`) belum diputuskan | OQ baru, dimiliki [06-accessibility.md](06-accessibility.md) §Kontras; nilai token sekarang di §4 |
 | Kontras border tabel (`--table-border` 1.56) dan border input di atas `--background` (2.60) | OQ baru, nomor diberikan saat [../09-open-items.md](../09-open-items.md) ditulis; §4 |
 | Porsi aksen 5% belum diukur ulang pada tema | OQ baru; §2 |
 
@@ -237,14 +239,14 @@ Tiga lebar uji wajib: **390 px, 768 px, 1440 px** ([../06-testing.md](../06-test
 Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan nomor D-xx hanya di bagian ini.
 
 - D-16 — keterbacaan menang atas kemiripan dengan gambar acuan bila bertentangan.
-- D-17 — hanya mode terang; varian gelap starter kit dan halaman pengaturan tampilan dihapus. Alasan tidak tertulis.
-- D-45 — warna bar loading Inertia = `var(--muted-foreground)` (nilainya sama dengan hex kit `#4B5563`); alasan tidak tertulis selain keselarasan token.
+- D-17 — hanya mode terang, tanpa varian gelap dan tanpa halaman pengaturan tampilan. Alasan tidak tertulis.
+- D-45 — warna bar loading Inertia = `var(--muted-foreground)`; alasan tidak tertulis.
 - D-46, D-281 — merek berupa teks nama klinik tanpa kotak atau ikon; alasan: ikon sebelumnya adalah merek bawaan Laravel.
 - D-252 — tema hasil eksperimen (primer oranye `#C94500`, latar gradien, bayangan, kaca) menjadi acuan dan menggantikan aturan lama yang bertentangan; aturan keterbacaan (kontras, 44 px di ponsel, fokus keyboard, status = teks + warna) tetap. Alasan: keputusan user setelah memeriksa tampilan sendiri.
 - D-273, D-275 — token `--table-border` menjadi satu warna garis semua tabel; alasan: garis perlu tampak di latar putih dan `--muted`, sedangkan `--border` terlalu pudar dan `--input` terlalu tegas. Kontrasnya di bawah 3:1 dicatat sebagai hal terbuka.
 - D-300 — `SearchField` mempertahankan teks 16 px di semua lebar sesuai aturan isian ponsel (§6.2); alasan tidak tertulis.
 - D-104 (butir 4) — tone status booking = konstanta `APPOINTMENT_STATUS_TONE` dan fungsi `appointmentStatusTone` di `components/sessions/session-options.ts`, bukan komponen badge milik booking; alasan tidak tertulis.
-- D-114 — cincin fokus keyboard memakai warna `--ring` penuh (§4); warna dan kontras yang belum diputuskan dicatat sebagai hal terbuka, bukan angka lama.
+- D-114 — cincin fokus keyboard memakai warna `--ring` penuh (§4); warna dan kontras cincin fokus yang belum diputuskan dicatat di bagian Hal terbuka; alasan tidak tertulis.
 - D-306, D-310 — token kalender sesi asisten (`--now-line`, `--unavailable-pattern`, `--calendar-*`, gerak panel) dipilih dari palet yang ada; alasan: `--danger-solid` berarti galat dan `--primary` berarti aksi, sehingga garis waktu memakai nilai gelap netral.
 - D-312 — label stepper "LANGKAH n" berhuruf kapital, kotak ikon toolbar kalender berlatar `--primary-soft`, `--primary-active` sebagai teks, gradien avatar dokter; alasan: user meminta stepper sama persis dengan acuan.
 - D-318 — pola "Tidak tersedia" memakai garis `--border` tiap 12 px; alasan: lebih lembut agar tidak bersaing dengan kotak janji temu.
@@ -253,11 +255,11 @@ Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan nom
 - D-369 — garis waktu sekarang setinggi 1 px berada di belakang kotak agar tampak di sela kalender (§4 `--now-line`); alasan tidak tertulis.
 - D-360..D-371 — kalender tanpa wadah per sesi (garis jam 1 px `--border`, kotak `rounded-sm`, garis sekarang 1 px); alasan tidak tertulis di sini (rincian di [../domains/08-assistant-calendar/ui-calendar-grid.md](../domains/08-assistant-calendar/ui-calendar-grid.md)).
 - D-398 — huruf self-hosted, `font-display: swap`, preload subset latin saja, tata letak diukur setelah `document.fonts.ready`; alasan: privasi pasien, tetap jalan tanpa internet luar, dan pengukuran stabil karena huruf cadangan lebih lebar.
-- D-467 — tetap WCAG 2.1 AA; empat kriteria WCAG 2.2 hanya usulan.
+- D-467 — tetap WCAG 2.1 AA; empat kriteria WCAG 2.2 hanya usulan; alasan tidak tertulis.
 - D-468 — prinsip brand ditulis sebagai tujuan keterbacaan dan rujukan token, bukan angka mandiri; sumber ditautkan per topik dengan titik acuan terbaru.
-- D-473 — kontras teks tombol utama, kontras border tabel dan input, pengukuran gutter dan padding, penyeragaman tinggi tab dan gaya angka KPI dicatat sebagai hal terbuka; alasan: belum diputuskan atau belum diukur.
-- D-474 — satu pemilik per topik: berkas ini pemilik nilai token; bila dokumen lain bertentangan, berhenti dan lapor, tidak ada urutan menang otomatis.
+- D-473 — kontras teks di atas titik gradien tombol utama, kontras border tabel dan input, pengukuran gutter dan padding, penyeragaman tinggi tab dan gaya angka KPI dicatat sebagai hal terbuka; alasan: belum diputuskan atau belum diukur.
+- D-474 — satu pemilik per topik: berkas ini pemilik nilai token; bila dokumen lain bertentangan, berhenti dan lapor, tidak ada urutan menang otomatis; alasan: user menilai dokumen yang tidak sinkron sebagai masalah serius.
 - DL-46 — Plus Jakarta Sans; alasan: geometris, mudah dibaca, dan tanpa permintaan ke pihak ketiga.
-- DL-47 — warna lewat token, status dibedakan, kontras dijaga; alasan: warna harus membedakan informasi dari aksi utama dan mematuhi kontras. Palet awal teal dan mint diganti D-252; aksen pink tetap.
+- DL-47 — warna lewat token, status dibedakan, kontras dijaga; aksen pink tetap, sedangkan palet tema mengikuti D-252; alasan: warna harus membedakan informasi dari aksi utama dan mematuhi kontras.
 - DL-52 — body 16 px, teks minimal 12 px, input ponsel 16 px, target sentuh minimal 44 px; alasan: pengguna termasuk lansia dan input 16 px mencegah zoom otomatis iOS.
 - D-36 — titik pink dekoratif dikecualikan dari batas kontras karena selalu disertai penanda non-warna.

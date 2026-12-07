@@ -20,36 +20,38 @@ Berkas ini menyatakan **tujuan**, bukan angka. Warna, ukuran huruf, radius dan b
 
 ## Prinsip desain
 
-Tiap prinsip menyatakan tujuan; nilai dan aturan rinci ada di berkas pemilik.
+Daftar aturan emas ringkas ada di [../_root/DESIGN.md](../_root/DESIGN.md) dan tidak diulang di sini. Tabel ini hanya memberi **tujuan** tiap prinsip dan menautkan ke berkas pemilik aturan dan nilainya.
 
-| No | Prinsip | Tujuan | Nilai dan aturan rinci |
+| No | Prinsip | Tujuan | Aturan dan nilai |
 |---|---|---|---|
-| 1 | Keterbacaan menang atas kemiripan dengan acuan | Pengguna termasuk lansia dan orang yang sedang cemas; layar harus terbaca dan tidak membingungkan | [06-accessibility.md](06-accessibility.md); skala huruf di [02-design-tokens.md](02-design-tokens.md) §6 |
+| 1 | Keterbacaan menang atas acuan | Pengguna termasuk lansia dan orang yang sedang cemas; layar harus terbaca dan tidak membingungkan | [06-accessibility.md](06-accessibility.md); skala huruf di [02-design-tokens.md](02-design-tokens.md) §6 |
 | 2 | Hanya mode terang | Satu tampilan yang dijaga; tanpa varian gelap | [02-design-tokens.md](02-design-tokens.md) §1 |
-| 3 | Latar aplikasi berupa gradien token; lembar konten dan kartu putih (`--card`); gradien dan kaca hanya untuk pemakaian yang terdaftar | Permukaan tenang dan jelas, tanpa hiasan yang tidak punya arti | [02-design-tokens.md](02-design-tokens.md) §2, §8 |
-| 4 | `--primary` untuk aksi; `--brand-pink` hanya sebagai isian bertuliskan teks gelap, tidak pernah warna teks; titik pink kecil ("belum dibaca", "Hari ini") dikecualikan karena artinya juga disampaikan tanpa warna | Warna aksi selalu berarti aksi; aksen tidak mengurangi keterbacaan | [02-design-tokens.md](02-design-tokens.md) §2 (pasangan warna dan kontras), [06-accessibility.md](06-accessibility.md) §Kontras |
-| 5 | Satu tombol utama per layar atau panel; aksi lain outline atau ghost | Pengguna tahu langkah berikutnya | [04-components/01-buttons-forms.md](04-components/01-buttons-forms.md) |
-| 6 | Status = teks + warna, tidak pernah warna saja; label status dari server | Informasi tetap sampai tanpa persepsi warna | [06-accessibility.md](06-accessibility.md) §Informasi selain warna; [04-components/02-cards-alerts-badges.md](04-components/02-cards-alerts-badges.md); [05-ux-writing.md](05-ux-writing.md) §Label status |
-| 7 | Satu keluarga huruf, isi teks terbaca nyaman, tidak ada teks di bawah batas minimum, angka sejajar (`tabular-nums`) | Terbaca untuk segala usia; kolom angka rapi | [02-design-tokens.md](02-design-tokens.md) §6 |
-| 8 | Bayangan hanya dari token | Kedalaman konsisten: lembar dan permukaan terangkat bayangan lembut, yang melayang (menu, dialog, sheet, toast) bayangan melayang, `Card` bawaan tanpa bayangan | [02-design-tokens.md](02-design-tokens.md) §8 |
-| 9 | Masalah ditampilkan di tempatnya beserta jalan keluar (alert inline dan pilihan); toast hanya untuk hasil aksi | Pengguna tidak perlu menebak cara memperbaiki | [04-components/05-overlays-feedback.md](04-components/05-overlays-feedback.md) |
-| 10 | Data yang ter-poll jujur: selalu ada tanda "terakhir diperbarui", data basi dikatakan basi, polling tidak memindahkan fokus atau posisi gulir | Angka kuota dan antrean dapat dipercaya | [../02-architecture.md](../02-architecture.md) §Polling; [04-components/README.md](04-components/README.md) (indikator kesegaran) |
-| 11 | Ponsel adalah komposisi sendiri: pasien memakai bottom nav, tabel menjadi daftar dua baris, target sentuh cukup besar, tidak ada gulir horizontal halaman | Pasien umumnya memakai ponsel | [03-layout-navigation.md](03-layout-navigation.md) §3, §6; [06-accessibility.md](06-accessibility.md) §Target sentuh |
-| 12 | Komponen memakai token dan komponen kit, tidak pernah hex atau ukuran mentah | Satu sumber nilai; tidak ada nilai yang berbeda diam-diam | [02-design-tokens.md](02-design-tokens.md); [../05-code-style.md](../05-code-style.md) |
+| 3 | Latar gradien, lembar dan kartu putih | Permukaan tenang dan jelas, tanpa hiasan yang tidak punya arti | [02-design-tokens.md](02-design-tokens.md) §2, §8 |
+| 4 | `--primary` untuk aksi, pink hanya aksen | Warna aksi selalu berarti aksi; aksen tidak mengurangi keterbacaan | [02-design-tokens.md](02-design-tokens.md) §2 (pasangan warna dan kontras); [06-accessibility.md](06-accessibility.md) §Kontras |
+| 5 | Satu tombol utama per layar atau panel | Pengguna tahu langkah berikutnya | [04-components/01-buttons-forms.md](04-components/01-buttons-forms.md) |
+| 6 | Status = teks + warna | Informasi tetap sampai tanpa persepsi warna | [06-accessibility.md](06-accessibility.md) §Informasi selain warna; [04-components/02-cards-alerts-badges.md](04-components/02-cards-alerts-badges.md); [05-ux-writing.md](05-ux-writing.md) §Label status |
+| 7 | Satu keluarga huruf, angka sejajar | Terbaca untuk segala usia; kolom angka rapi | [02-design-tokens.md](02-design-tokens.md) §6 |
+| 8 | Bayangan hanya dari token | Kedalaman konsisten | [02-design-tokens.md](02-design-tokens.md) §8 |
+| 9 | Masalah ditampilkan di tempatnya beserta jalan keluar | Pengguna tidak perlu menebak cara memperbaiki | [04-components/05-overlays-feedback.md](04-components/05-overlays-feedback.md) |
+| 10 | Data ter-poll jujur | Angka kuota dan antrean dapat dipercaya | [../02-architecture.md](../02-architecture.md) §Polling; [04-components/README.md](04-components/README.md) (indikator kesegaran) |
+| 11 | Ponsel adalah komposisi sendiri | Pasien umumnya memakai ponsel | [03-layout-navigation.md](03-layout-navigation.md) §3, §6; [06-accessibility.md](06-accessibility.md) §Target sentuh |
+| 12 | Komponen memakai token dan komponen kit | Satu sumber nilai; tidak ada nilai yang berbeda diam-diam | [02-design-tokens.md](02-design-tokens.md); [../05-code-style.md](../05-code-style.md) |
 
 Mode terang, warna aksi dan status adalah bagian dari prinsip 2 sampai 6; aturan pemilik per topik dan cara menangani dokumen yang bertentangan ada di [README.md](README.md) §Aturan desain.
 
 ## Sifat produk pada tampilan
 
-Turunan dari karakter produk di [../_root/SOUL.md](../_root/SOUL.md). Kolom kanan adalah tempat nilai atau aturan, bukan salinan nilai.
+Karakter produk (tenang, ramah, terpercaya, jelas untuk segala usia, efisien untuk petugas) didefinisikan di [../_root/SOUL.md](../_root/SOUL.md) dan uraiannya tidak diulang di sini. Tabel ini hanya menunjuk prinsip dan berkas yang menerapkannya pada tampilan.
 
-| Sifat | Akibat pada layar | Aturan dan token |
-|---|---|---|
-| Tenang | Latar aplikasi lembut, ruang lega, satu aksi utama per layar, tidak ada warna mencolok tanpa alasan. Pasien sering datang dalam keadaan cemas | Prinsip 3, 5; [02-design-tokens.md](02-design-tokens.md) §2, §8 |
-| Ramah | Kalimat sopan dan hangat, sapaan "Anda", sentuhan pink di tempat kecil (penanda "Hari ini", nomor yang sedang dilayani) | [05-ux-writing.md](05-ux-writing.md); [02-design-tokens.md](02-design-tokens.md) §2 |
-| Terpercaya | Angka kuota dan antrean jujur dengan tanda "terakhir diperbarui"; status selalu jelas dengan teks; data medis tertutup secara default | Prinsip 6, 10; [../04-security-privacy.md](../04-security-privacy.md) §Privasi |
-| Jelas untuk segala usia | Tujuan: keterbacaan tinggi dan tombol cukup besar di ponsel; istilah sehari-hari; nama pasien selalu disebut agar anggota keluarga tidak tertukar. Ukuran huruf mengikuti skala di token, bukan satu ukuran untuk semua teks (kontrol dan tabel punya ukuran sendiri) | [02-design-tokens.md](02-design-tokens.md) §6, §7.2; [06-accessibility.md](06-accessibility.md) |
-| Efisien untuk petugas | Antrean dan persetujuan cepat dikerjakan: aksi utama di posisi tetap, informasi penting di baris pertama | [03-layout-navigation.md](03-layout-navigation.md) §5; [04-components/03-tables-lists.md](04-components/03-tables-lists.md) |
+| Sifat | Prinsip dan berkas penerap |
+|---|---|
+| Tenang | Prinsip 3, 5; [02-design-tokens.md](02-design-tokens.md) §2, §8 |
+| Ramah | [05-ux-writing.md](05-ux-writing.md); [02-design-tokens.md](02-design-tokens.md) §2 (aksen pink) |
+| Terpercaya | Prinsip 6, 10; [../04-security-privacy.md](../04-security-privacy.md) §Privasi |
+| Jelas untuk segala usia | Prinsip 1, 7, 11; [02-design-tokens.md](02-design-tokens.md) §6, [02-design-tokens-ukuran.md](02-design-tokens-ukuran.md) §7.2; [06-accessibility.md](06-accessibility.md) |
+| Efisien untuk petugas | [03-layout-navigation.md](03-layout-navigation.md) §5; [04-components/03-tables-lists.md](04-components/03-tables-lists.md) |
+
+Keterbacaan untuk segala usia ditulis sebagai tujuan, bukan satu ukuran huruf untuk semua teks: ukuran mengikuti skala di [02-design-tokens.md](02-design-tokens.md) §6, dan kontrol serta tabel punya ukuran sendiri ([02-design-tokens-ukuran.md](02-design-tokens-ukuran.md) §7.2).
 
 ## Prinsip dan adopsi referensi
 
@@ -70,7 +72,7 @@ Isi tabel adalah **batas acuan**: apa yang dipakai, disesuaikan, atau dibuang. A
 | Tab pil gelap berikon | Adopsi | Tab pil untuk halaman bertab | [03-layout-navigation-tab.md](03-layout-navigation-tab.md) §7 |
 | Judul seksi semibold tanpa garis bawah | Adopsi | Judul seksi dan judul kartu | [02-design-tokens.md](02-design-tokens.md) §6.2 |
 | Kartu info dua kolom | Adopsi | Kartu info (ringkasan identitas pasien, info sesi, info cabang) | [04-components/02-cards-alerts-badges.md](04-components/02-cards-alerts-badges.md) |
-| Kartu angka tiga kolom | Adopsi | Kartu angka dashboard petugas dan laporan: label dalam cip putih, angka besar tebal, tanpa chip warna-warni | [04-components/02-cards-alerts-badges.md](04-components/02-cards-alerts-badges.md); gaya angka KPI `[TERBUKA OQ-126]` ([../09-open-items.md](../09-open-items.md)) |
+| Kartu angka tiga kolom | Adopsi | Kartu angka dashboard petugas dan laporan: label dalam cip putih, angka besar tebal, tanpa chip warna-warni | [04-components/02-cards-alerts-badges.md](04-components/02-cards-alerts-badges.md); gaya angka KPI `[TERBUKA]` [OQ-126](../09-open-items.md#oq-126) |
 | Daftar dokumen berbaris dengan kotak ikon netral | Adopsi | Daftar baris (lampiran, tindak lanjut, notifikasi, riwayat kunjungan) | [04-components/03-tables-lists.md](04-components/03-tables-lists.md) |
 | Border sangat lembut, hampir tanpa bayangan, satu font sans | Adopsi | Border lembut, `Card` tanpa bayangan, lembar konten berbayang lembut, satu keluarga huruf | [02-design-tokens.md](02-design-tokens.md) §6, §8 |
 
@@ -103,7 +105,8 @@ Fitur di acuan yang **dibuang** (tidak ada di PRD atau melanggar privasi): dafta
 
 | Hal | Rujukan |
 |---|---|
-| Kontras teks tombol utama dan gaya angka KPI | OQ-126; [02-design-tokens.md](02-design-tokens.md) §3, §6.2; [../09-open-items.md](../09-open-items.md) |
+| Kontras teks di atas titik gradien tombol utama dan gaya angka KPI | [OQ-126](../09-open-items.md#oq-126); [02-design-tokens.md](02-design-tokens.md) §3, §6.2 |
+| Kontras teks `--primary` di atas `--background`, `--primary-soft` dan `--secondary` | OQ baru, nomor diberikan saat [../09-open-items.md](../09-open-items.md) ditulis; [02-design-tokens.md](02-design-tokens.md) §2, §3 |
 | Porsi aksen belum diukur ulang pada tema | OQ baru; [02-design-tokens.md](02-design-tokens.md) §2 |
 
 ## Keputusan & alasan
@@ -112,15 +115,15 @@ Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan nom
 
 - D-15 — pola alur video booking dipakai untuk pasien (online) dan petugas (walk-in), dan versi pasien tidak menampilkan identitas pasien lain; alasan: satu pola alur untuk dua pengguna dengan batas privasi.
 - D-16 — bila acuan bertentangan dengan keterbacaan, keterbacaan menang; alasan: pengguna termasuk lansia, dan sepuluh lebih halaman petugas sulit dihafal bila navigasi hanya ikon.
-- D-17 — hanya mode terang; alasan tidak tertulis (varian gelap starter kit dan halaman pengaturan tampilan dihapus).
+- D-17 — hanya mode terang, tanpa varian gelap dan tanpa halaman pengaturan tampilan; alasan tidak tertulis.
 - D-46 — merek berupa teks nama klinik tanpa ikon starter kit; alasan: ikon sebelumnya adalah merek bawaan Laravel.
 - D-252 — tema hasil eksperimen yang disetujui user menjadi acuan tampilan dan menggantikan aturan lama yang bertentangan; aturan keterbacaan tetap berlaku; alasan: user memeriksa tampilan sendiri.
 - D-281 — merek kerangka publik memakai teks nama klinik tanpa ikon; alasan: ikon sebelumnya adalah merek bawaan Laravel.
-- DL-47 — warna lewat token dengan status dibedakan dari aksi dan kontras dijaga; palet awal teal dan mint diganti tema D-252 sementara aksen pink tetap; alasan: warna harus membedakan informasi dari aksi utama dan mematuhi kontras.
+- DL-47 — warna lewat token dengan status dibedakan dari aksi dan kontras dijaga; aksen pink tetap, sedangkan palet tema mengikuti D-252; alasan: warna harus membedakan informasi dari aksi utama dan mematuhi kontras.
 - DL-48 — masalah ditampilkan di tempatnya (alert inline) dan toast hanya untuk hasil aksi; alasan: permintaan user agar toast lebih mantap tanpa menambah paket.
 - DL-50 — daftar sesi dan kuota menggantikan linimasa jam di booking; waitlist, jenis kunjungan, durasi, ruangan, notifikasi SMS dan "Ask AI" dibuang; alasan: domain berbasis sesi dan kuota, dan fitur di luar PRD tidak dibuat.
 - DL-52 — keterbacaan untuk segala usia dan target sentuh ponsel dijaga; angkanya di [02-design-tokens.md](02-design-tokens.md) dan [06-accessibility.md](06-accessibility.md); alasan: pengguna termasuk lansia.
 - D-36 — titik pink kecil dikecualikan dari batas kontras karena artinya selalu disertai penanda non-warna.
 - D-468 — prinsip brand ditulis sebagai tujuan keterbacaan dan rujukan ke token tema dan skala huruf, bukan "latar mint" atau satu ukuran huruf untuk semua teks; alasan: tema memakai gradien, bukan mint, dan kontrol serta tabel punya ukuran huruf sendiri, sehingga angka mandiri di sini akan menjadi sumber kedua.
 - D-473 — kontras teks tombol utama, porsi aksen dan gaya angka KPI dicatat sebagai hal terbuka; alasan: belum diputuskan atau belum diukur.
-- D-474 — satu pemilik per topik: nilai di berkas token, kerangka di berkas tata letak, komponen di berkas komponen; bila dokumen bertentangan, berhenti dan lapor, tidak ada urutan menang otomatis.
+- D-474 — satu pemilik per topik: nilai di berkas token, kerangka di berkas tata letak, komponen di berkas komponen; bila dokumen bertentangan, berhenti dan lapor, tidak ada urutan menang otomatis; alasan: user menilai dokumen yang tidak sinkron sebagai masalah serius.

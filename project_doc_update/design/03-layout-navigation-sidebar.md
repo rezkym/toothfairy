@@ -77,11 +77,16 @@ Dikunci `app-sidebar-nested.test.tsx` (pohon, buka-tutup, aktif, izin) dan `test
 | Admin tanpa cabang, akun tanpa role | Dashboard (menuju `/dashboard`, halaman keterangan akun) | 1 | 1 | tanpa judul |
 | Asisten saat onboarding | hanya "Onboarding" | 1 | 1 | tanpa judul |
 
-- Admin cabang tidak punya menu klinis, Pengaturan sistem, Kondisi gigi, Teks persetujuan, WhatsApp, Asisten dan Delegasi. Paket hak tiap role: [../domains/02-access-organization/spec.md](../domains/02-access-organization/spec.md) §2 dan §4. Daftar Admin cabang di atas adalah keadaan kode; rincian hak Admin cabang belum diputuskan (`[TERBUKA]`, lihat [../09-open-items.md](../09-open-items.md)), sehingga menu Admin cabang tidak ditulis sebagai aturan final.
+- Admin cabang tidak punya menu klinis, Pengaturan sistem, Kondisi gigi, Teks persetujuan, WhatsApp, Asisten dan Delegasi. Paket hak tiap role: [../domains/02-access-organization/spec.md](../domains/02-access-organization/spec.md) §2 dan §4. Daftar Admin cabang di atas adalah keadaan kode.
+- **Hak Admin cabang untuk WhatsApp.**
+  - *Aturan disetujui:* Admin cabang boleh melihat status, memindai QR, menyambung ulang dan menghapus sesi WhatsApp cabangnya, serta melihat antrean pemberitahuan cabangnya. Superadmin mengelola semua nomor; nomor utama (OTP) hanya Superadmin. Hak ini hanya untuk WhatsApp dan tidak meluas ke hal lain ([../domains/11-admin-settings/spec.md](../domains/11-admin-settings/spec.md) §4.B.4; [../domains/12-whatsapp-service/spec.md](../domains/12-whatsapp-service/spec.md) §2).
+  - *Keadaan kode:* izin `whatsapp.manage` hanya dimiliki role superadmin (`database/seeders/RoleAndPermissionSeeder.php:39`). Item WhatsApp memakai izin itu (`resources/js/components/nav-items.ts:221–227`) dan menjadi anak "Pengaturan sistem" (`resources/js/components/nav-groups.ts:200–208`), sehingga Admin cabang belum melihat menu WhatsApp; pohon menu di atas belum memuatnya.
+  - Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah).
+- Hak Admin cabang di luar WhatsApp belum diputuskan (`[TERBUKA]`, lihat [../09-open-items.md](../09-open-items.md)), sehingga menu Admin cabang selain itu tidak ditulis sebagai aturan final.
 - Dokter dan asisten memegang `audit-log.view` (lingkup praktik), sehingga "Audit log" tampil bagi mereka sebagai item terakhir. Superadmin tidak punya menu kerja harian (Persetujuan, Antrean dan seterusnya).
 - Akun ganda mendapat satu item per jalur: dokter dan asisten mendapat satu "Permintaan perubahan" dan satu "Delegasi" (jalur dokter); pasien dan petugas mendapat satu grup "Pasien" berurutan: item pasien-akun lalu "Pasien" petugas.
 - Daftar persis (tertutup dan terbuka) dikunci `app-sidebar-nested.test.tsx`. Jadwal publik `/jadwal` tidak masuk menu pasien login (pasien ke jadwal lewat "Daftar").
-- **Keadaan kode ≠ aturan hak:** hak menu berasal dari role dan lingkupnya, bukan dari izin langsung per akun. `auth.user.permissions` dari `app/Http/Resources/UserResource.php:27` masih memakai `getAllPermissions()` (termasuk izin langsung), sehingga menu masih bisa tampil karena izin langsung. Pekerjaan kode terpisah belum dikerjakan; dokumen ini tidak ditulis ulang menunggu kode.
+- **Keadaan kode ≠ aturan hak:** hak menu berasal dari role dan lingkupnya, bukan dari izin langsung per akun. `auth.user.permissions` dari `app/Http/Resources/UserResource.php:27` masih memakai `getAllPermissions()` (termasuk izin langsung), sehingga menu masih bisa tampil karena izin langsung. Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah); dokumen ini tidak ditulis ulang menunggu kode.
 
 **Katalog item** (definisi: `nav-items.ts`; syarat dan susunan: `nav-groups.ts`). "Harian" = role doctor, assistant atau admin. Kolom "Tampil bila" hanya mengatur visibilitas; pemeriksaan di server tetap berlaku.
 
@@ -109,7 +114,7 @@ Dikunci `app-sidebar-nested.test.tsx` (pohon, buka-tutup, aktif, izin) dan `test
 | | Pengaturan sistem → `admin/settings` | `SlidersHorizontal` | `nav-admin-settings` | `settings.manage` |
 | | ▸ Kondisi gigi → `admin/tooth-conditions` | `Smile` (lucide tidak punya ikon gigi) | `nav-admin-tooth-conditions` | `settings.manage` |
 | | ▸ Teks persetujuan → `admin/consent-texts` (aktif juga di `/admin/consent-texts/{id}`) | `ScrollText` | `nav-admin-consent-texts` | `consent-texts.manage` |
-| | ▸ WhatsApp → `admin/whatsapp` | `MessageCircle` | `nav-admin-whatsapp` | `whatsapp.manage` |
+| | ▸ WhatsApp → `admin/whatsapp` | `MessageCircle` | `nav-admin-whatsapp` | `whatsapp.manage` (keadaan kode: hanya Superadmin; aturan Admin cabang di butir "Hak Admin cabang untuk WhatsApp" di bawah Pohon menu per peran) |
 | | Audit log → `admin/audit-log` | `FileClock` | `nav-admin-audit-log` | `audit-log.view`, tanpa syarat role |
 | (tanpa judul) | Onboarding → `staff/onboarding/index` (mengalihkan ke `staff/onboarding/show` bila ada penugasan menunggu), didefinisikan di `app-sidebar.tsx` (`OnboardingNav`), bukan di `nav-items.ts` | `ClipboardCheck` | `nav-onboarding` | hanya selama halaman `staff/onboarding/show`; selalu aktif |
 
@@ -137,14 +142,15 @@ Item Administrasi dan Laporan hanya memeriksa hak pada `auth.user.permissions`. 
 - Anak hanya dirender saat induk terbuka; saat sidebar diciutkan, anak, chevron dan badge disembunyikan lewat `group-data-[collapsible=icon]:hidden`.
 - State buka/tutup induk ada di komponen (`useState`), awalnya mengikuti item aktif; tidak ada cookie atau paket baru.
 - State yang wajib ada: default, hover (`--sidebar-hover`), fokus keyboard, aktif, diciutkan (rail), terbuka/tertutup (induk). Teks label dan aksesibilitas menu bersarang: [05-ux-writing.md](05-ux-writing.md) dan [06-accessibility.md](06-accessibility.md).
-- Pencopotan bagian kit yang terbukti tidak terpakai (varian `secondary` `Button`; varian `secondary`, `destructive`, `outline` `Badge`; `SidebarRail`) dan test khususnya dikerjakan sebagai pekerjaan kode terpisah (keadaan kode: `components/ui/sidebar.tsx`, `components/ui/badge.tsx`, `components/ui/button.tsx`); varian bawaan `Badge` tetap.
+- Pencopotan bagian kit yang terbukti tidak terpakai (varian `secondary` `Button`; varian `secondary`, `destructive`, `outline` `Badge`; `SidebarRail`) dan test khususnya dikerjakan sebagai pekerjaan kode terpisah (keadaan kode: `components/ui/sidebar.tsx`, `components/ui/badge.tsx`, `components/ui/button.tsx`); varian bawaan `Badge` tetap. Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah).
 
 ## Hal terbuka
 
 | Hal | Rujukan |
 |---|---|
-| Izin langsung per akun masih memengaruhi `auth.user.permissions` di kode | pekerjaan kode terpisah; §2.1 Pohon menu |
-| Pencopotan bagian kit tak terpakai (Button secondary, Badge secondary/destructive/outline, SidebarRail) | pekerjaan kode terpisah; §2.1 Komponen sidebar |
+| Izin langsung per akun masih memengaruhi `auth.user.permissions` di kode | pekerjaan kode terpisah, [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah); §2.1 Pohon menu |
+| Menu WhatsApp untuk Admin cabang: aturan disetujui, kode belum | pekerjaan kode terpisah, [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah); §2.1 Pohon menu |
+| Pencopotan bagian kit tak terpakai (Button secondary, Badge secondary/destructive/outline, SidebarRail) | pekerjaan kode terpisah, [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah); §2.1 Komponen sidebar |
 
 ## Keputusan & alasan
 
@@ -153,11 +159,11 @@ Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan nom
 - D-73 — props bersama memuat role dan izin efektif, zona klinik dan keadaan tamu, dan akses menu keluarga mengikuti Policy; alasan tidak tertulis.
 - D-77 (butir 5), D-79 (butir 6), D-81 (butir 6), D-109 (butir 2) — item Cabang (`branches.manage`), Dokter (`branches.manage`), Pengguna (`users.manage`) dan Pengaturan sistem (`settings.manage`) berada di grup Administrasi menurut izin masing-masing; letak dan penyarangan akhir ditetapkan D-262; alasan tidak tertulis.
 - D-84 (butir 7), D-171 (butir d), D-174 (butir c), D-177 (butir d) — grup "Dokter" memuat "Asisten" (dokter + `assistants.manage`) dan "Delegasi" (dokter, atau asisten dengan `medical-records.request-change`); "Permintaan perubahan" di grup "Pasien" menurut role dan izin, satu item untuk akun ganda, badge hanya jalur dokter; tombol menu diberi ruang agar badge tidak menimpa label; letak dan badge akhir ditetapkan D-262; alasan tidak tertulis.
-- D-91 (butir 2), D-102 (butir 2) — grup "Praktik" memuat "Jadwal" dan "Sesi" dengan syarat role doctor atau assistant dan `schedules.manage`; alasan tidak tertulis.
+- D-91 (butir 2), D-102 (butir 2) — grup "Praktik" memuat "Jadwal" dan "Sesi" dengan syarat peran harian (dokter, asisten atau admin) dan `schedules.manage`; alasan tidak tertulis.
 - D-112, D-118 (butir 6), D-137 (butir 2) — grup "Pasien" berada di atas "Praktik"; di bottom nav dan grup sidebar "Pasien" urutannya Beranda, Daftar, Keluarga (ikon `CalendarPlus` untuk Daftar); alasan tidak tertulis.
 - D-122 (butir 2), D-124 (butir 2), D-129 (butir 3), D-133 (butir 14 dan 15), D-149 (butir 11) — grup "Hari ini" memuat Dashboard (menuju `staff/dashboard` hanya bila `appointments.manage`), Persetujuan, Antrean dan "Daftar walk-in"; item "Pasien" memerlukan `patients.manage`; syarat tampil hanya mengatur visibilitas; alasan tidak tertulis.
 - D-136 — Dashboard mengarahkan pengguna menurut kombinasi role, izin dan keadaan akses; alasan tidak tertulis.
-- D-203 — item menu "WhatsApp" hanya untuk izin `whatsapp.manage`; isi halamannya milik domain 11; alasan tidak tertulis.
+- D-203 — item menu "WhatsApp" hanya untuk izin `whatsapp.manage` (keadaan kode; aturan untuk Admin cabang: D-481); isi halamannya milik domain 11; alasan tidak tertulis.
 - DL-57 (butir menu) — pasien di layar 1024 px atau lebih mendapat grup "Pasien" di sidebar (§2.1); alasan: menyelaraskan aksesibilitas, kontrak form, navigasi dan teks.
 - D-94 — selama onboarding sidebar hanya berisi "Onboarding" dan "Pengaturan akun" disembunyikan di menu avatar; alasan tidak tertulis di dokumen sumber.
 - D-242, D-250 — paket hak Admin cabang dan hak audit log dokter/asisten (lingkup praktik) menentukan siapa melihat item Administrasi dan Audit log; alasan tidak tertulis di sini (aturan haknya ada di domain 02 dan 10).
@@ -165,5 +171,6 @@ Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan nom
 - D-262 — pohon menu bersarang final, tombol "Pengaturan akun" dan "Keluar" di bawah sidebar dihapus, judul grup berisi satu item disembunyikan, badge gabungan di induk tertutup; alasan: mengurangi menu ganda dan pilihan.
 - D-266 — dokter murni tidak punya "Daftar walk-in" (syarat `can_walk_in`); alasan tidak tertulis di sini.
 - D-422 — bagian kit yang terbukti tak terpakai (Button secondary, Badge secondary/destructive/outline, SidebarRail) akan dicopot beserta test khususnya; varian bawaan Badge tetap. Alasan: terbukti tidak terpakai; pekerjaan kode terpisah.
-- D-440 — hak Admin cabang "boleh apa pun di cabangnya" belum dirinci; alasan: menunggu rincian, jadi daftar menu Admin cabang hanya mengikuti kode.
-- D-439 — hak berasal dari role dan lingkup, izin langsung per akun dihapus; alasan: model hak akses yang disepakati user di sesi diskusi RBAC. Pekerjaan kode terpisah (lihat §2.1 "Keadaan kode ≠ aturan hak").
+- D-440 — arah user: Admin cabang "seharusnya boleh melakukan apa pun di sistem cabangnya"; rinciannya belum diputuskan dan belum dieksekusi, sehingga daftar menu Admin cabang hanya mengikuti kode (untuk WhatsApp sudah ada aturan: D-481); alasan: user menyatakan hal ini mengubah banyak hal, jadi dicatat dulu dan dibahas nanti.
+- D-439 — hak berasal dari role dan lingkup, izin langsung per akun dihapus (disepakati user di sesi diskusi hak akses); alasan tidak tertulis. Pekerjaan kode terpisah (lihat §2.1 "Keadaan kode ≠ aturan hak").
+- D-481 — Admin cabang boleh melihat status, memindai QR, menyambung ulang, menghapus sesi dan melihat antrean pemberitahuan WhatsApp cabangnya, sebagai pengecualian atas "WhatsApp hanya Superadmin"; tidak diperluas ke hal lain; alasan: user ingin setiap cabang menyiapkan nomor WhatsApp-nya sendiri. Aturan disetujui, kode belum berubah (pekerjaan kode terpisah; lihat §2.1 "Hak Admin cabang untuk WhatsApp").

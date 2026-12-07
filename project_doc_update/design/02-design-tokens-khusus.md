@@ -27,25 +27,28 @@ Semua nilai tinggal di blok `:root` `odontogram.css` (tidak ada hex di komponen 
 
 - **Atribut `style` untuk variabel `--odo-*`:** nilai hasil hitung geometri atau urutan animasi (`--odo-mm`, `--odo-line-k`, `--odo-band-at`, `--odo-region-opacity`, `--odo-delay`, `--odo-i`, `--odo-line-room`, `--odo-detail-mm`, lebar dan jarak turunannya) boleh dipasang lewat `style`; nilai tetapnya tetap token atau konstanta bernama. Warna kondisi gigi: `--condition-color`. `style` juga boleh memuat properti langsung hasil hitungan, ukuran terukur atau warna dari data: `fill` (warna kondisi dari data, `tooth-art-body.tsx`), `opacity` (`tooth-scale.tsx`), `height` (`animated-height.tsx`) dan `strokeWidth` (`tooth-detail-scale.tsx`); tetap tanpa warna atau ukuran mentah yang ditulis langsung ([../05-code-style.md](../05-code-style.md) §Atribut style).
 - **Ukuran tombol gigi dan penanda warna:** [04-components/README.md](04-components/README.md) dan [../domains/07-odontogram/ui.md](../domains/07-odontogram/ui.md) §3.
-- **Container query inspektur:** `@min-[17.5rem]/inspector` (`tooth-inspector-style.ts:5–6`) belum bisa menjadi token (CSS tidak menerima variabel di query) `[TERBUKA OQ-120]`.
+- **Container query inspektur:** `@min-[17.5rem]/inspector` (`tooth-inspector-style.ts:5–6`) belum bisa menjadi token (CSS tidak menerima variabel di query) `[TERBUKA]` [OQ-120](../09-open-items.md#oq-120).
 
 ## 14. Nilai turunan, cadangan dan pengecualian skala (keadaan saat ini)
 
-Bagian ini mencatat nilai di kode yang bukan token resmi supaya tidak dianggap kesalahan atau "dirapikan" tanpa keputusan. Kolom "Rencana" menyebut pekerjaan kode terpisah yang sudah diputuskan dan belum dikerjakan.
+Bagian ini mencatat nilai di kode yang bukan token resmi supaya tidak dianggap kesalahan atau "dirapikan" tanpa keputusan. Kolom "Rencana" menyebut pekerjaan kode terpisah yang sudah diputuskan; belum diterapkan di kode, lihat [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah).
 
 ### 14.1 Ukuran arbitrer berkas kit
+
+Rencana penggantian ukuran arbitrer berlaku pada lima komponen kit yang disebut di tabel: tooltip, checkbox, select, dropdown-menu dan sidebar.
 
 | Berkas:baris | Nilai | Rencana |
 |---|---|---|
 | `components/ui/tooltip.tsx:49` | `rounded-[2px]`, `translate-y-[calc(-50%_-_2px)]` | Diganti skala setara; bila cek visual menuntut ukuran tetap, dijadikan token bernama |
-| `components/ui/checkbox.tsx:15` | `rounded-[4px]` | idem |
-| `components/ui/select.tsx:68`, `components/ui/dropdown-menu.tsx:43,231` | `min-w-[8rem]` | idem |
+| `components/ui/checkbox.tsx:15` | `rounded-[4px]` | Diganti skala setara; bila cek visual menuntut ukuran tetap, dijadikan token bernama |
+| `components/ui/select.tsx:68`, `components/ui/dropdown-menu.tsx:43,231` | `min-w-[8rem]` | Diganti skala setara; bila cek visual menuntut ukuran tetap, dijadikan token bernama |
 | `components/ui/sidebar.tsx:329` | `w-[2px]` (`SidebarRail`, tanpa pemakai) | Ikut dicopot bersama `SidebarRail` ([03-layout-navigation-sidebar.md](03-layout-navigation-sidebar.md) §2.1) |
-| `components/ui/dialog.tsx:58` | `top-[50%] left-[50%] max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%]` | idem |
+
+**Keadaan kode di luar rencana di atas:** `components/ui/dialog.tsx:58` juga memuat nilai arbitrer (`top-[50%] left-[50%] max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%]`). Untuk berkas dialog tidak ada rencana tertulis.
 
 ### 14.2 Grid dengan nilai kolom arbitrer
 
-`grid-cols-[…]` dipakai 32 kali di 29 berkas non-test (hitungan saat verifikasi; tersebar, bukan hanya di kalender). Contoh: `walk-in-panel.tsx:124`, `tooth-inspector-levels.tsx:227` (`grid-cols-[1fr_2fr]`), `ui/alert.tsx:9` (`grid-cols-[calc(var(--spacing)*4)_1fr]`), `ui/table.tsx:21`; `queue-today-card.tsx:27` memakai `text-[length:--spacing(8)]`. **Notasi yang berlaku (aturan penulisan token dan kelas tata letak):** nilai ditulis berbasis skala atau rumus (`--spacing(N)`, kelas skala Tailwind, `calc()` dari token) dan dipakai konsisten; **bila ada kelas grid standar yang setara, pakai kelas standar**; token bernama hanya bila tidak ada kelas skala setara. Perapian kode dikerjakan terpisah dan tidak memengaruhi nilai di berkas ini.
+`grid-cols-[…]` dipakai 32 kali di 29 berkas non-test (hitungan saat verifikasi; tersebar, bukan hanya di kalender). Contoh: `walk-in-panel.tsx:124`, `tooth-inspector-levels.tsx:227` (`grid-cols-[1fr_2fr]`), `ui/alert.tsx:9` (`grid-cols-[calc(var(--spacing)*4)_1fr]`), `ui/table.tsx:21`; `queue-today-card.tsx:27` memakai `text-[length:--spacing(8)]`. **Notasi yang berlaku (aturan penulisan token dan kelas tata letak):** nilai ditulis berbasis skala atau rumus (`--spacing(N)`, kelas skala Tailwind, `calc()` dari token) dan dipakai konsisten; **bila ada kelas grid standar yang setara, pakai kelas standar**; token bernama hanya bila tidak ada kelas skala setara. Perapian kode belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah), dan tidak memengaruhi nilai di berkas ini.
 
 ### 14.3 Odontogram
 
@@ -59,9 +62,9 @@ Bagian ini mencatat nilai di kode yang bukan token resmi supaya tidak dianggap k
 | `components/odontogram/animated-height.tsx:5,29–33` | `EDGE_PAD_PX = 8`, `duration-300 ease-out motion-reduce:transition-none` | Rencana: transisi tinggi memakai durasi dan kurva odontogram bernama setelah cek visual (pekerjaan kode terpisah) |
 | `components/odontogram/arch-flags.tsx:55` | `shadow-[inset_0_0_0_1px_var(--input)]` | Rencana: bayangan 1 px memakai token resmi |
 | `components/odontogram/arch-tooth.tsx:167` | `gap-[calc(var(--odo-mm)*var(--odo-stack-gap))]` | Rencana: rumus jarak grafik gigi memakai token resmi |
-| `components/odontogram/tooth-inspector-style.ts:5–6` | `@min-[17.5rem]/inspector` | Ambang lebar panel: `[TERBUKA OQ-120]`, keputusan tersendiri |
+| `components/odontogram/tooth-inspector-style.ts:5–6` | `@min-[17.5rem]/inspector` | Ambang lebar panel: `[TERBUKA]` [OQ-120](../09-open-items.md#oq-120), keputusan tersendiri |
 
-Perubahan kode di tabel ini adalah pekerjaan terpisah; belum dikerjakan.
+Perubahan kode di tabel ini belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah).
 
 ## 15. Kontrak cetak PDF (netral, bersama)
 
@@ -84,20 +87,20 @@ Isi, teks dan kolom tiap PDF dimiliki domain pemilik: ringkasan kunjungan di [..
 
 | Hal | Rujukan |
 |---|---|
-| Ambang container odontogram 17,5 rem | OQ-120; §13 |
-| Perapian ukuran arbitrer kit, grid arbitrer, jeda animasi odontogram: pekerjaan kode terpisah | §14 |
+| Ambang container odontogram 17,5 rem | [OQ-120](../09-open-items.md#oq-120); §13 |
+| Perapian ukuran arbitrer kit, grid arbitrer, jeda animasi odontogram: belum diterapkan di kode; pekerjaan terpisah | [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah); §14 |
 
 ## Keputusan & alasan
 
 Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan nomor D-xx hanya di bagian ini.
 
 - D-193 — warna mentah diizinkan khusus PDF; alasan: dompdf tidak mendukung variabel CSS.
-- D-261 — gerak odontogram mengikuti `prefers-reduced-motion`; nilai tetap berupa token atau konstanta bernama; nilai hasil hitung boleh lewat `style`. Alasan: nilai hasil hitung tidak bisa jadi token statis.
+- D-261 — gerak odontogram mengikuti `prefers-reduced-motion`; nilai tetap berupa token atau konstanta bernama; nilai hasil hitung geometri atau urutan animasi boleh lewat `style`. Alasan: gerak berkurang mengikuti eksperimen tampilan yang disetujui user; alasan untuk pengecualian `style` tidak tertulis.
 - D-278 — `style` boleh memuat `fill`, `opacity`, `height` dan `strokeWidth` hasil hitungan atau data odontogram; alasan tidak tertulis selain nilai berasal dari data atau ukuran terukur.
 - D-220 (butir 7), D-228 — warna kondisi gigi di odontogram berasal dari data kondisi lewat `--condition-color` dan `fill` (§13); alasan tidak tertulis.
-- D-423 — ukuran arbitrer kit diganti skala setara; bila cek visual menuntut ukuran tetap, dijadikan token bernama (pekerjaan kode terpisah). Alasan: konsistensi dengan aturan "tanpa ukuran mentah".
-- D-424 — kontrak cetak PDF netral dan bersama sesuai kedua PDF yang ada; alasan: dua PDF sudah memakai nilai yang sama.
-- D-425 — transisi tinggi odontogram akan memakai durasi dan kurva odontogram bernama setelah cek visual (pekerjaan kode terpisah).
-- D-426 — notasi token dan kelas tata letak berbasis skala atau rumus dipakai konsisten; kelas grid standar bila setara.
-- D-449 — bayangan 1 px dan rumus jarak grafik gigi akan memakai token resmi (pekerjaan kode terpisah); ambang lebar panel tetap keputusan tersendiri (OQ-120).
-- D-450 — nilai cadangan 5 px, jeda animasi 420/480/600 ms dan rumus turunan dicatat sesuai kode (§14.3); alasan: supaya tidak dianggap kesalahan.
+- D-423 — ukuran arbitrer di komponen kit yang disebut temuan (tooltip, checkbox, select, dropdown-menu, sidebar) diganti skala setara; bila cek visual menuntut ukuran tetap, dijadikan token bernama (pekerjaan kode terpisah); alasan tidak tertulis.
+- D-424 — kontrak cetak PDF netral dan bersama sesuai kedua PDF yang ada; alasan tidak tertulis.
+- D-425 — transisi tinggi odontogram akan memakai durasi dan kurva odontogram bernama setelah cek visual (pekerjaan kode terpisah); alasan tidak tertulis.
+- D-426 — notasi token dan kelas tata letak berbasis skala atau rumus dipakai konsisten; kelas grid standar bila setara; alasan tidak tertulis.
+- D-449 — bayangan 1 px dan rumus jarak grafik gigi akan memakai token resmi (pekerjaan kode terpisah); ambang lebar panel tetap keputusan tersendiri ([OQ-120](../09-open-items.md#oq-120)); alasan tidak tertulis.
+- D-450 — nilai cadangan 5 px, jeda animasi 420/480/600 ms dan rumus turunan dicatat sesuai kode (§14.3); alasan tidak tertulis.
