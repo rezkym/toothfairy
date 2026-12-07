@@ -54,6 +54,39 @@ Migrasi `2026_11_09_070002_create_appointment_sessions_table.php` dan `2026_11_0
 
 Unik `(doctor_id, starts_at)` lintas cabang dan status. Indeks `(branch_id, starts_at)` dan `(doctor_id, branch_id, starts_at, state)` mendukung query daftar. Ada indeks FK yang diperlukan. `appointments` dimiliki [Pendaftaran](../04-booking/data.md), dokter/cabang dan kolom toleransi dimiliki [Organisasi](../02-access-organization/data.md), dan `system_settings` dimiliki [Pengaturan sistem](../11-admin-settings/data.md).
 
+### Jadwal mundur dan jam mulai praktik sebenarnya (rancangan)
+
+**Rancangan; belum ada di aplikasi; nama tabel dan kolom di bawah adalah usulan dan nama final ditetapkan saat tiket.** Aturan ada di [Spec: Jadwal mundur](spec.md#jadwal-mundur) dan istilahnya di [Spec §6](spec.md#6-istilah--enum). Semua FK memakai aksi hapus **restrict** dan tidak ada hapus permanen. Waktu disimpan dalam UTC seperti `starts_at`. Tipe, aturan null, dan panjang kolom ditetapkan saat tiket; tabel hanya mencatat isi yang disepakati.
+
+Kolom usulan pada `appointment_sessions`:
+
+| Kolom | Isi |
+|---|---|
+| `actual_started_at` | Jam mulai praktik sebenarnya: waktu pasien pertama di sesi itu dipanggil. Kosong selama belum ada pasien yang dipanggil. Diisi aksi Panggil milik [Antrean](../05-queue/spec.md) dan tidak diubah sesudahnya. |
+
+Penanda jadwal mundur yang aktif pada satu sesi (usulan rancangan untuk tiket) menyimpan menit, alasan terpilih, catatan, pemasang, dan waktu pasang. Bentuknya, kolom pada sesi atau tabel tersendiri satu baris per sesi, ditetapkan saat tiket.
+
+Tabel usulan `session_delay_histories` (riwayat jadwal mundur):
+
+| Kolom | Isi |
+|---|---|
+| `id` | bigint unsigned (PK). |
+| `appointment_session_id` | FK `appointment_sessions.id`, restrict. |
+| `action` | Jenis perubahan: pasang, ubah, atau hapus. |
+| `old_minutes`, `new_minutes` | Menit sebelum dan sesudah perubahan. |
+| `reason`, `note` | Alasan terstruktur dari tiga pilihan ([Spec §6](spec.md#6-istilah--enum)) dan catatan singkat yang wajib saat “Lainnya”. |
+| `actor_user_id` | FK `users.id`, restrict. Pemasang atau pengubah. |
+| `applied_to_following_sessions` | Apakah perubahan itu juga diterapkan ke sesi berikutnya dokter hari itu. |
+| `created_at` | Waktu perubahan. |
+
+Aturan pada tabel riwayat:
+- Catatan teknis: bentuk baris riwayat saat perubahan diterapkan ke sesi berikutnya ditetapkan saat tiket; syaratnya, laporan keterlambatan ([Laporan dan audit](../10-reports-audit/spec.md)) dapat menghitung per sesi dengan benar.
+- Setiap pasang, ubah, dan hapus menambah satu baris. Baris tidak diubah dan tidak dihapus permanen. Jadwal mundur yang hilang sendiri tidak menghapus riwayatnya.
+- Kelompok masa simpan riwayat ditetapkan saat tiket: bergabung ke kelompok yang sudah ada atau menjadi baris dengan masa simpan sendiri. Daftar kelompok dan aturannya ada di [Keamanan: Audit](../../04-security-privacy.md#kelompok-dan-masa-simpan).
+- Tidak ada pengolahan atau perkiraan otomatis dari data ini. Data yang sudah ada tetap dipakai apa adanya: `appointments.checked_in_at`, `visits.started_at` dan `visits.finished_at`, serta peristiwa status pendaftaran dengan `occurred_at` ([Pendaftaran](../04-booking/data.md), [Rekam klinis](../06-clinical-records/data.md)).
+
+Tabel dan kolom usulan ini tidak digambar di [ERD](#4-erd-mermaid-domain) karena belum ada di aplikasi; relasinya hanya ke `appointment_sessions` dan `users`.
+
 ## 2. Invarian
 
 - Pengecualian berlaku untuk dokter, cabang, dan tanggal lokal. Jadwal yang diedit atau dinonaktifkan tidak menghapus jadwal historis, sesi terbit, maupun pendaftar.
@@ -63,6 +96,7 @@ Unik `(doctor_id, starts_at)` lintas cabang dan status. Indeks `(branch_id, star
 - Generator mengingat slot yang pernah terbit per jadwal dan tanggal. Contoh rancangan, bukan nama kolom final: sesi hasil jadwal menyimpan slot asal dan tanggal asalnya, dan generator tidak menerbitkan pasangan (jadwal, tanggal asal, slot asal) yang sudah ada walau `starts_at` sesinya sudah berubah atau statusnya Dibatalkan. Indeks unik sesi yang ada ada di [Indeks tabel → domain pemilik](../../03-data-model.md#2-indeks-tabel--domain-pemilik). Saat ini kolom itu tidak ada: yang menahan penerbitan ulang hanya indeks unik `(doctor_id, starts_at)`, yang tidak lagi cocok setelah `starts_at` digeser. Indeks unik sesi sekarang berlaku lintas status, sehingga sesi Dibatalkan menghalangi sesi baru pada jam mulai yang sama. Slot yang dibatalkan karena perubahan jadwal tetap diingat, sehingga tidak terbit lagi walau pola dikembalikan; sesi manual pada jam yang sama tetap boleh dibuat, sehingga indeks unik tidak boleh menghalanginya karena sesi Dibatalkan. Rancangan indeks dan ingatan slot ditetapkan saat pekerjaan kode terpisah. Aturan ada di [Spec](spec.md#slot-terbit-dan-penerbitan-ulang) dan [Spec](spec.md#perubahan-pola-jadwal-mingguan). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 - Pembatalan sesi kosong karena perubahan pola jadwal, penonaktifan jadwal, pengecualian, atau jam buka yang menyempit mengubah status menjadi Dibatalkan dan tidak menghapus baris, sehingga tidak ada hapus permanen. Sesi itu tetap terkait jadwal asalnya. Sesi berpasien berarti punya pendaftaran yang memakai kuota ([Spec](spec.md#perubahan-pola-jadwal-mingguan)); sesi itu tidak diubah otomatis.
 - Zona cabang menentukan jam lokal sesi dan hanya boleh diubah bila cabang belum punya sesi mendatang. Aturan data cabang dimiliki [Organisasi](../02-access-organization/spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik); dampaknya di [Spec](spec.md#zona-waktu-cabang-dan-jam-sesi).
+- Satu sesi paling banyak punya satu jadwal mundur aktif. Jadwal mundur hanya ada pada sesi yang tidak Dibatalkan dan hanya dipasang pada hari sesi menurut tanggal lokal cabang ([Spec](spec.md#jadwal-mundur)). Jadwal mundur tidak mengubah `starts_at`, `ends_at`, `capacity`, maupun `state`. Jam mulai praktik sebenarnya diisi satu kali oleh panggil pertama pada sesi itu. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 - Dua sesi berbeda dokter dapat berlangsung bersamaan. Pada jalur manual, perubahan kuota saja dapat dilakukan pada sesi yang sudah mempunyai bentrok lama, dengan syarat validasi kuota terpenuhi.
 - Sesi baru dimulai dengan `queue_version = 0` dan pointer kosong. Perubahan sesi oleh `SaveSession` menaikkan versi sekali saat ada perubahan. Aksi antrean dan pointer dimiliki [Antrean](../05-queue/data.md).
 - Daftar terdampak saat ini diturunkan dari ID pada audit dan status pemakai kuota yang masih terkait sesi. Lihat [kontrak Resource](backend.md#5-resource--props-inertia) dan [aturan yang disetujui](spec.md#perubahan-sesi-dan-pasien-terdampak).
@@ -74,7 +108,9 @@ Unik `(doctor_id, starts_at)` lintas cabang dan status. Indeks `(branch_id, star
 - `GenerateSessions` menggunakan satu `insertOrIgnore` per jadwal per tanggal dan tidak melakukan perubahan lain yang bergantung pada batch. Pengulangan tanpa kandidat baru mempertahankan ID, atribut, pointer dan timestamps. Lihat [spec](spec.md#jadwal-dan-penerbitan) untuk pekerjaan kode cakupan bentrok. Aturan yang diputuskan menambah syarat penerbitan: jam mulai setelah saat ini, slot belum pernah terbit, dan di dalam jam buka ([Spec](spec.md#slot-terbit-dan-penerbitan-ulang)).
 - Pemeriksaan peringatan asisten dua cabang membandingkan sesi dua dokter yang berbeda dan hanya membaca. Tidak ada simpanan yang ditolak karenanya, sehingga tidak ada yang perlu diserialkan di luar kunci per dokter. Dasar pemeriksaan ditetapkan saat tiket ([Spec](spec.md#asisten-dan-sesi-di-dua-cabang)).
 - Pembuatan sesi baru saat jadwal disimpan termasuk jalur pemeriksaan bentrok, sehingga memakai satu transaksi dengan kunci dokter seperti [aturan bentrok](spec.md#jadwal-dan-penerbitan).
-- `UpdateDoctorLateTolerance` mengunci dokter dan menyimpan audit perubahan di transaksi yang sama. Menunggu hasil sesi diskusi keterlambatan; lihat [09-open-items](../../09-open-items.md#oq).
+- `UpdateDoctorLateTolerance` mengunci dokter dan menyimpan audit perubahan di transaksi yang sama. Aturan yang diputuskan menambah batas maksimum yang dihitung dari jadwal dan sesi dokter itu saat menyimpan ([Spec](spec.md#toleransi-pasien-terlambat)); cara menjaga konsistensinya terhadap penulisan jadwal yang serentak ditetapkan saat tiket. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+- Memasang, mengubah, dan menghapus jadwal mundur dalam satu transaksi: sesi dikunci, hari sesi dan status diperiksa, penanda dan baris riwayat ditulis, dan `queue_version` dinaikkan agar polling melihat perubahan. Bila diterapkan ke sesi berikutnya, tiap sesi mengikuti langkah yang sama; urutan penguncian beberapa sesi ditetapkan saat tiket. Rancangan; belum ada di aplikasi.
+- Pembatalan otomatis sesi kosong karena perubahan jadwal, pengecualian, atau jam buka berjalan dalam transaksi yang sama dengan perubahan itu, bersama catatan aktivitasnya ([Spec](spec.md#perubahan-pola-jadwal-mingguan)). Bentuk transaksi dan penguncian ditetapkan saat tiket.
 - Pemberitahuan perubahan sesi dijadwalkan hanya setelah transaksi berhasil. Aturan [kapasitas booking](../04-booking/data.md#3-transaksi--locking) dan [retensi audit](../10-reports-audit/spec.md) didokumentasikan di domain pemilik.
 
 ## 4. ERD mermaid domain
@@ -135,8 +171,8 @@ erDiagram
 ### Pengisian ulang dan kepatuhan seeder
 
 - Tidak ada migrasi atau laporan untuk data lama yang bentrok. Setelah perbaikan kode, basis data development, testing, dan staging diisi ulang dari migrasi dan seeder. Cara mengisi ulang dan lingkungan yang diizinkan dimiliki [Lingkungan](../../07-environments.md#lokal).
-- Semua seeder, termasuk `NearNowScheduleSeeder` dan pembantunya, wajib mematuhi aturan bentrok sesi dokter, satu pasien satu waktu, dan jam buka cabang, serta mengisi jam buka cabang untuk data uji. Peringatan asisten dua cabang bukan penolakan sehingga tidak menjadi syarat kepatuhan seeder. Kepatuhan itu dibuktikan test; strategi dan konvensi tes umum dimiliki [Strategi tes](../../06-testing.md). Pemetaan tes ada di [Tes §3](tests.md#3-pola-khusus-domain).
-- Keadaan sekarang: seeder jadwal memeriksa irisan sesi dokter pada semua cabang dan status (`NearNowSessions.php:17–23`), tetapi belum mengenal jam buka cabang dan tidak mengisinya. Pendaftaran dan kunjungan uji memilih pasien dari kumpulan bersama menurut urutan (`NearNowTodayAppointments.php:48–59`, `NearNowVisitHistory.php:53–65`) tanpa pemeriksaan irisan pendaftaran pasien yang sama antardokter. `DemoDataSeeder` tidak membuat jadwal, sesi, maupun penugasan asisten. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+- Semua seeder, termasuk `NearNowScheduleSeeder` dan pembantunya, wajib mematuhi aturan bentrok sesi dokter, satu pasien satu waktu, dan jam buka cabang, serta mengisi jam buka cabang dan toleransi dokter untuk data uji sesuai [aturan jam buka](spec.md#jam-buka-cabang-dan-horizon-sesi) dan [aturan toleransi](spec.md#toleransi-pasien-terlambat); isi jam buka dan nilai toleransi yang sesuai ditetapkan saat tiket. Peringatan asisten dua cabang bukan penolakan sehingga tidak menjadi syarat kepatuhan seeder. Kepatuhan itu dibuktikan test; strategi dan konvensi tes umum dimiliki [Strategi tes](../../06-testing.md). Pemetaan tes ada di [Tes §3](tests.md#3-pola-khusus-domain).
+- Keadaan sekarang: seeder jadwal memeriksa irisan sesi dokter pada semua cabang dan status (`NearNowSessions.php:17–23`), tetapi belum mengenal jam buka cabang dan tidak mengisinya. Seeder juga tidak mengisi toleransi dokter: `DoctorFactory.php:19` dan `DemoDataSeeder.php:105` mengisi `late_after_minutes` dengan null, dan `NearNowScheduleSeeder.php:78` hanya menampilkan pesan agar toleransi diisi lewat aplikasi. Pendaftaran dan kunjungan uji memilih pasien dari kumpulan bersama menurut urutan (`NearNowTodayAppointments.php:48–59`, `NearNowVisitHistory.php:53–65`) tanpa pemeriksaan irisan pendaftaran pasien yang sama antardokter. `DemoDataSeeder` tidak membuat jadwal, sesi, maupun penugasan asisten. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
 ### NearNowScheduleSeeder
 
@@ -153,6 +189,6 @@ erDiagram
 - Jadwal yang dibuat adalah jadwal aktif biasa. Generator dapat menerbitkan dari jadwal tersebut dan petugas dapat menonaktifkannya. Pengulangan pada jam sama tidak menambah set data. Menjalankan seeder pada hari berbeda dapat membuat jadwal ISO tambahan sehingga generator dapat menerbitkan lebih dari lima sesi pada hari itu pada minggu lain. Ini keterbatasan alat uji.
 - Keluaran mencakup ringkasan hari ini, profil mingguan, tanggal yang dilewati, serta “Sesi dibuat: N; dokter dilewati: M.”. Pendaftaran dan kunjungan uji memerlukan akun pasien demo aktif pertama menurut ID yang memiliki pasien. Bila tidak ada, seeder tetap dapat membuat jadwal/sesi dan memberi peringatan agar menjalankan `DemoDataSeeder`. Jika ada, keluaran melaporkan pasien uji baru dan jumlah pendaftaran, kunjungan, serta Tidak Hadir per dokter.
 - `NearNowTestPatients` melengkapi hingga tiga anggota keluarga dan 13 pasien tanpa akun. Nomor fiktif bertanda awalan `628000000`. `DemoIdentity` membuat identitas fiktif dari profil usia dan jenis kelamin, termasuk NIK 16 digit dan umur keluarga yang masuk akal. Alur pasien dan nomor RM merujuk [Akun](../01-auth-account/data.md) serta [Rekam klinis](../06-clinical-records/data.md).
-- Untuk set hari ini, sesi pertama mempunyai satu pendaftaran Dibatalkan dan satu Sedang Diperiksa. Sesi kedua Menunggu, ketiga Menunggu Persetujuan, keempat Terdaftar, dan kelima kosong. Set hari ini dilewati jika dokter telah punya pendaftaran pasien uji bertanda pada tanggal tersebut. Status Terlambat berasal dari evaluasi antrean dan memerlukan toleransi dokter. Menunggu hasil sesi diskusi keterlambatan; lihat [09-open-items](../../09-open-items.md#oq).
+- Untuk set hari ini, sesi pertama mempunyai satu pendaftaran Dibatalkan dan satu Sedang Diperiksa. Sesi kedua Menunggu, ketiga Menunggu Persetujuan, keempat Terdaftar, dan kelima kosong. Set hari ini dilewati jika dokter telah punya pendaftaran pasien uji bertanda pada tanggal tersebut. Status Terlambat berasal dari evaluasi antrean dan memerlukan toleransi dokter; saat ini seeder tidak mengisinya, sehingga status itu tidak muncul sampai toleransi diisi ([Spec](spec.md#toleransi-pasien-terlambat)).
 - `NearNowVisitHistory` melengkapi hingga empat kunjungan Selesai dan satu Tidak Hadir per dokter pada tanggal praktik dari satu sampai enam hari yang lalu. Seeder memakai Action pendaftaran dan antrean dengan dokter sebagai aktor. `NearNowAppointmentFlow::atTime` membekukan jam untuk langkah yang bergantung waktu dan memulihkannya melalui `finally`. Data medis sintetis bervariasi melalui `NearNowMedicalCases`, `ToothConditionSeeder`, `SaveMedicalRecord`, dan `SaveOdontogram`. Rincian pendaftaran dan catatan medis dimiliki [Pendaftaran](../04-booking/data.md) dan [Rekam klinis](../06-clinical-records/data.md).
 - Alur pendaftaran dan kunjungan menghasilkan audit dan notifikasi database dari Action yang digunakan. Cakupan pengujian transport dan pengulangan ada di [Tes §3](tests.md#3-pola-khusus-domain). Pembantu seeder ada di `database/seeders/NearNow/`.
