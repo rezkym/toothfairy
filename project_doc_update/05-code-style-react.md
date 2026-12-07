@@ -17,19 +17,32 @@ Berkas tambahan dari [05-code-style.md](05-code-style.md) (pecahan karena batas 
 - Impor memakai alias `@/` (`tsconfig.json:110–112`), bukan path relatif panjang.
 - Tempat berkas di `resources/js/`: halaman di `pages/`, komponen di `components/` (per domain, komponen kit di `components/ui/`), hook di `hooks/`, layout di `layouts/`, helper murni di `lib/`, tipe yang dipakai banyak halaman di `types/`. Hasil generator Wayfinder (`routes/`, `actions/`, `wayfinder/`) bukan tempat menulis kode (§4.6). Peta folder: [02-architecture.md](02-architecture.md) §Struktur folder; aturan layout: [design/03-layout-navigation.md](design/03-layout-navigation.md).
 - Perintah: `npm run check` (`vp check`, `package.json:9`) dan `npm run types:check` (`tsc --noEmit`, `:11`); perbaikan otomatis `npm run check:fix` (`:10`). Peringatan dianggap gagal (`denyWarnings`, `vite.config.ts:53`).
-- Format: lebar 80, indentasi 4 spasi, kutip tunggal, titik koma, urutan kelas Tailwind otomatis (`vite.config.ts:58–60`, `:75–78`). `resources/js/components/ui/*` (komponen kit) dikecualikan dari lint dan format (`vite.config.ts:48`, `:68`), seperti `resources/js/actions/**`, `routes/**`, `wayfinder/**`.
+- Format: lebar 80, indentasi 4 spasi, kutip tunggal, titik koma, urutan kelas Tailwind otomatis (`vite.config.ts:58–61`, `:75–78`). `resources/js/components/ui/*` (komponen kit) dikecualikan dari lint dan format (`vite.config.ts:48`, `:68`), seperti `resources/js/actions/**`, `routes/**`, `wayfinder/**`.
 - Hanya function component dan hooks; tanpa class component.
-- React Compiler aktif (`vite.config.ts:17–19`): jangan menambah `useMemo`, `useCallback`, atau `memo` tanpa masalah performa yang terbukti. Keadaan kode: `useCallback` masih dipakai di `resources/js/components/doctors/doctor-invites-sheet.tsx:46` dan `resources/js/hooks/use-mobile-navigation.ts:6` tanpa catatan alasan [VERIFIKASI: apakah keduanya dibutuhkan; tidak ada keputusan yang menyebutnya].
+- React Compiler aktif (`vite.config.ts:17–19`): jangan menambah `useMemo`, `useCallback`, atau `memo` tanpa masalah performa yang terbukti. Keadaan kode: `useCallback` masih dipakai di `resources/js/components/doctors/doctor-invites-sheet.tsx:46` dan `resources/js/hooks/use-mobile-navigation.ts:6` tanpa catatan alasan. [VERIFIKASI] Kebutuhan performa pada kedua pemakai belum diperiksa..
 
 ### 4.2 Struktur komponen
 
 Contoh nyata (`resources/js/components/follow-ups/follow-up-status-badge.tsx:6–24`): label status dari server (`statusLabel`), tone pelengkap, `cn()` untuk kelas kondisional.
 
 ```tsx
-export function FollowUpStatusBadge({ status, statusLabel, className }: {
+export function FollowUpStatusBadge({
+    status,
+    statusLabel,
+    className,
+}: {
     status: FollowUpStatus;
     statusLabel: string;
     className?: string;
+}) {
+    return (
+        <Badge
+            tone={followUpStatusTone(status)}
+            className={cn('shrink-0 whitespace-nowrap', className)}
+        >
+            {statusLabel}
+        </Badge>
+    );
 }) {
     return (
         <Badge tone={followUpStatusTone(status)} className={cn('shrink-0 whitespace-nowrap', className)}>
@@ -54,25 +67,26 @@ Tone per status dipegang `Record<Status, BadgeTone>` sehingga TypeScript memasti
 
 Definisi token (warna, ukuran, radius, bayangan, gerak) milik [design/02-design-tokens.md](design/02-design-tokens.md) dan `resources/css/app.css`. Aturan kode:
 
-- Tidak ada nilai mentah di komponen: warna hex atau rgb, ukuran piksel arbitrer (`text-[13px]`, `p-[7px]`), bayangan sendiri. Pakai kelas dari token (`bg-primary`, `text-muted-foreground`, `bg-info-soft`). Token odontogram (`--odo-*`) ada di `resources/css/odontogram.css`.
+- Tidak ada nilai mentah di komponen: warna hex atau rgb, ukuran piksel arbitrer, bayangan sendiri. Pakai kelas dari token (`bg-primary`, `text-muted-foreground`, `bg-info-soft`). Token odontogram (`--odo-*`) ada di `resources/css/odontogram.css`.
 - Tidak ada kelas `dark:`: aplikasi hanya mode terang. Dijaga `tests/Feature/Settings/AppearanceRemovedTest.php:53`. Hex mentah dijaga sebagian oleh penjaga sumber (`resources/js/lib/kit-adoption-jalur-a.test.tsx`, `kit-adoption-jalur-f2a.test.tsx`, `resources/js/components/data-table/data-table-source.test.tsx`, `resources/js/components/assistant-calendar/calendar-source.test.tsx`) dan sisanya oleh checklist review ([05-code-style.md](05-code-style.md) §7.3).
 - Gradasi, kaca, dan bayangan hanya lewat token atau utilitas yang terdaftar (`bg-app`, `bg-primary-gradient`, `bg-tab-strip`, `bg-glass`, `shadow-sheet`, `shadow-soft`, ...), tidak ditulis sendiri (`bg-gradient-*`, `shadow-[...]`). Daftar pemakaian resmi: [design/02-design-tokens.md](design/02-design-tokens.md).
 - Warna aksi utama `--primary`; teks di atas warna solid memakai `--primary-foreground`, bukan `text-white`.
-- Varian komponen kit ditambah lewat `cva` pada komponen `ui/*` yang ada (mis. `tone` pada `Badge`), bukan membuat komponen kembar. Setiap varian atau tone terbaca sebagai tanda jenis: `Button` merender `data-variant` (`resources/js/components/ui/button.tsx:52`), `Alert` merender `data-variant` (`alert.tsx:46`), `Badge` merender `data-tone` atau `data-variant` (`badge.tsx:54–55`); komponen yang memakai `buttonVariants` langsung (mis. `PaginationLink`) menambah `data-variant` sendiri. Test membaca tanda itu, bukan kelas warna. Asersi kelas Tailwind hanya sah untuk kelas tata letak yang tertulis di dokumen test dan untuk penjaga token atau kit ([06-testing-konvensi.md](06-testing-konvensi.md) §Vitest; pembersihan asersi kelas lain: OQ-110 di [09-open-items.md](09-open-items.md)).
+- Varian komponen kit ditambah lewat `cva` pada komponen `ui/*` yang ada (mis. `tone` pada `Badge`), bukan membuat komponen kembar. Setiap varian atau tone terbaca sebagai tanda jenis: `Button` merender `data-variant` (`resources/js/components/ui/button.tsx:52`), `Alert` merender `data-variant` (`alert.tsx:46`), `Badge` merender `data-tone` atau `data-variant` (`badge.tsx:54–55`); `PaginationLink` memakai `buttonVariants` dan mengisi `data-variant` sendiri (`resources/js/components/ui/pagination.tsx:52–65`). Test jenis membaca atribut yang dirender. Override warna melalui `className` tetap diperiksa lewat perilaku tampilan. Asersi kelas Tailwind hanya sah untuk kelas tata letak yang tertulis di dokumen test dan untuk penjaga token atau kit ([06-testing-konvensi.md](06-testing-konvensi.md) §Vitest; pembersihan asersi kelas lain di [09-open-items.md](09-open-items.md#oq-110) OQ-110).
 
 **Notasi berbasis skala dan rumus tata letak.** Ukuran yang bukan kelas bawaan ditulis dengan fungsi skala tema, bukan piksel: `text-[length:--spacing(8)]` (`resources/js/components/appointments/queue-today-card.tsx:26–27`); kolom berbasis rasio atau rumus ditulis `grid-cols-[...]` (`resources/js/components/odontogram/tooth-inspector-levels.tsx:227` rasio `1fr_2fr`; `resources/js/components/odontogram/tooth-detail-line-guide.tsx:172`). Bila kelas grid standar memberi tata letak yang setara, pakai kelas standar. Token odontogram dipakai dengan pola `text-(length:--odo-...)`, `grid-cols-(--odo-...)`, `h-(--odo-chip-slot)`. Nilai TypeScript yang berpasangan dengan CSS dikunci test kesamaan (`resources/js/components/odontogram/arch-layout.test.tsx`).
 
-**Belum diterapkan di kode (pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md); keputusan di §8):**
+**Belum diterapkan di kode (pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah); keputusan di §8):**
 
 | Aturan yang disetujui | Keadaan kode sekarang |
 |---|---|
 | Kelas grid arbitrer di panel kalender diganti kelas skala atau token bernama, dengan cek di lebar 390, 768, 1440; penjaga token kalender diperluas ke `panels/` secara rekursif | `resources/js/components/assistant-calendar/panels/walk-in-panel.tsx:124` memakai `grid-cols-[auto_minmax(0,1fr)]`; penjaga `calendar-source.test.tsx:8–21` hanya memindai berkas langsung di folder kalender |
 | Ukuran arbitrer di komponen kit diganti skala setara; bila cek visual menuntut ukuran tetap, dipakai token bernama | `resources/js/components/ui/tooltip.tsx:49`, `checkbox.tsx:15`, `select.tsx:68`, `dropdown-menu.tsx:43`, `:231`, `sidebar.tsx:329` |
-| Varian atau ekspor kit yang terbukti tidak dipakai dihapus beserta test khususnya (varian bawaan `Badge` tetap): `Button` varian `secondary`, `Badge` varian `secondary`, `destructive`, `outline`, `SidebarRail`; primitif paginasi kit tanpa pemakai | `resources/js/components/ui/button.tsx:10–21` masih memuat varian `secondary` dan lainnya; `badge.tsx:10–34`; `sidebar.tsx:742–764` |
+| Varian atau ekspor kit yang terbukti tidak dipakai dihapus beserta test khususnya (varian bawaan `Badge` tetap): `Button` varian `secondary`, `Badge` varian `secondary`, `destructive`, `outline`, `SidebarRail` | `resources/js/components/ui/button.tsx:10–21` masih memuat varian `secondary` dan lainnya; `badge.tsx:10–34`; `sidebar.tsx:742–764` |
+| Primitif paginasi tanpa pemakai produksi dihapus beserta test khususnya setelah cakupan diperiksa | Data Table hanya memakai `Pagination` (`resources/js/components/data-table/data-table-pagination.tsx:17–18,86`). Primitif tambahan masih diekspor (`resources/js/components/ui/pagination.tsx:124–131`) dan dipakai test kit (`resources/js/components/ui/pagination.test.tsx:30–49,101–112`). |
 | Transisi tinggi odontogram memakai durasi dan kurva odontogram bernama setelah cek visual | `resources/js/components/odontogram/animated-height.tsx:29–33` memakai `duration-300 ease-out` |
-| Bayangan inset 1px dan rumus jarak grafik gigi memakai token resmi; ambang lebar panel (17,5 rem) keputusan tersendiri ([09-open-items.md](09-open-items.md) OQ-120) | `resources/js/components/odontogram/arch-flags.tsx:55` (bayangan inset sendiri), `arch-tooth.tsx:167` (jarak arbitrer) |
+| Bayangan inset 1px dan rumus jarak grafik gigi memakai token resmi; ambang lebar panel (17,5 rem) menunggu [09-open-items.md](09-open-items.md#oq-120) OQ-120 | `resources/js/components/odontogram/arch-flags.tsx:55` (bayangan inset sendiri), `arch-tooth.tsx:167` (jarak arbitrer) |
 | Konstanta piksel kalender dirapikan bertahap: tahap 1 konstanta kelipatan 4 dibaca dari token tanpa ubah perilaku; tahap 2 (lebar teks diukur DOM) menunggu persetujuan user | `resources/js/components/assistant-calendar/calendar-geometry.ts` memuat konstanta berakhiran `_PX` (mis. `CALENDAR_HOUR_PX = 80`, `:21`); hanya yang ini berpasangan dengan token `--calendar-hour-height` (`resources/css/app.css:249`) dan dijaga test |
-| Format bulan pendek di komponen kalender dipindah ke `lib/format-date.ts` (tampilan tidak berubah) | `resources/js/components/ui/calendar.tsx:35–39` dan `:194` memformat bulan dengan `toLocaleString` langsung |
+| Pusatkan format bulan pendek kalender di `lib/format-date.ts` dengan hasil tampilan yang sama | `resources/js/components/ui/calendar.tsx:35–39` memformat bulan langsung dengan `toLocaleString` |
 
 ### 4.4 Atribut `style` (pengecualian inline style)
 
@@ -98,19 +112,19 @@ Komponen kit (`resources/js/components/ui/*`) dipakai, bukan ditulis ulang. Rinc
 
 - Kartu = `Card`, label isian = `Label`, tombol dan pemicu ikon = `Button`, tabel dasar = `ui/table` (satu varian responsif dan satu sumber gaya bingkai; jangan menyalin konstanta `CELL`, `HEAD`, `ROW`; keadaan kosong = `TableEmpty` di `TableBody`).
 - Tabel daftar = `components/data-table`: `useDataTable`, `DataTable`, kolom lewat `createDataTableColumnHelper`; urut, paginasi, dan jumlah baris diproses di server ([05-code-style-laravel.md](05-code-style-laravel.md) §3.9). Berlaku untuk semua tabel daftar kecuali `staff/reports` dan `patient/family-members`. Daftar admin Dokter, Cabang, Teks persetujuan, dan WhatsApp lewat `components/admin/admin-list-section.tsx`. Bar atas dan bawah juga dari komponen ini (`DataTableToolbar`, `DataTableTopRow`, `DataTablePerPage`, `DataTablePagination`); perilaku dan anatominya: [design/04-components/04-data-table.md](design/04-components/04-data-table.md).
-- `components/ui/pagination.tsx` adalah primitif shadcn yang hanya diimpor `components/data-table/data-table-pagination.tsx`; halaman tidak memakainya langsung. Halaman yang memegang dua tabel dengan satu paginator (`pages/staff/approvals/index.tsx`) memasang `DataTableTopRow` dan `DataTablePagination` sendiri.
+- Kode produksi mengimpor `Pagination` dari `components/ui/pagination.tsx` melalui `components/data-table/data-table-pagination.tsx:18`. Halaman memakai komponen paginasi Data Table. Halaman yang memegang dua tabel dengan satu paginator (`pages/staff/approvals/index.tsx`) memasang `DataTableTopRow` dan `DataTablePagination` sendiri.
 - Tabel yang harus bergulir tidak memasang pembungkus `overflow-x-auto` sendiri: bingkai `ui/table` (`data-slot="table-frame"`) sudah `overflow-x-auto`; tabel laporan memakai `TableRow variant="empty"` sendiri (`components/reports/report-table.tsx`).
-- Sel panjang = `components/expandable-text.tsx`.
+- Sel dengan teks panjang memakai `components/expandable-text.tsx`. Kolom cari bersama memakai `components/search-field.tsx` melalui toolbar Data Table (`resources/js/components/data-table/data-table-toolbar.tsx`).
 - UI nomor HP memakai komponen kit yang sudah ada (`ui/input`, `ui/label`, dst.), tanpa komponen atau paket baru; format tampil memakai `lib/format-phone.ts`.
-- Paket: `@tanstack/react-table` (`package.json:35`, `^9.3.1`) untuk Data Table headless (urut manual, pilih baris, paginasi manual di server); `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities` (`package.json:15–17`) untuk drag kalender asisten dan mode urutan. Paket baru tidak ditambah tanpa persetujuan; inventaris: [02-architecture.md](02-architecture.md) §Stack dan [07-environments.md](07-environments.md).
-- Penjaga otomatis: `resources/js/lib/kit-adoption-jalur-a.test.tsx` dan `kit-adoption-jalur-f2a.test.tsx` (tanpa `<label>`, `<button>`, `<table>` native di luar pengecualian, tanpa kartu manual, tanpa warna mentah, tanpa `rounded-xl`), `resources/js/lib/data-table-adoption.test.tsx` (semua area tabel daftar memakai `DataTable`; `ui/pagination` hanya dari `data-table-pagination.tsx`), dan `resources/js/components/data-table/data-table-source.test.tsx` (berkas bar atas bersama tanpa hex, tanpa kelas gelap, tanpa nilai arbitrer). Halaman atau area baru menambah penjaganya sendiri; berkas bar atas baru ditambahkan ke daftar `SHARED_FILES`. Cara kerja penjaga: [06-testing-konvensi.md](06-testing-konvensi.md) §Konvensi.
+- Model Data Table headless dari TanStack memakai urut dan paginasi manual di server. Pilihan baris disimpan di UI (`resources/js/components/data-table/use-data-table.ts:82–84,98–114`). Untuk paket drag kalender dan mode urutan, lihat [02-architecture.md](02-architecture.md) §Stack dan [07-environments.md](07-environments.md).
+- Penjaga otomatis: `resources/js/lib/kit-adoption-jalur-a.test.tsx` dan `kit-adoption-jalur-f2a.test.tsx` (tanpa `<label>`, `<button>`, `<table>` native di luar pengecualian, tanpa kartu manual, tanpa warna mentah, tanpa `rounded-xl`), `resources/js/lib/data-table-adoption.test.tsx` (semua area tabel daftar memakai `DataTable`; `ui/pagination` hanya dari `data-table-pagination.tsx`), dan `resources/js/components/data-table/data-table-source.test.tsx` (berkas bar atas bersama tanpa hex, tanpa kelas gelap, tanpa nilai arbitrer). Halaman atau area baru menambah penjaganya sendiri; berkas bar atas baru ditambahkan ke daftar `SHARED_FILES`. Cara kerja penjaga: [06-testing-konvensi.md](06-testing-konvensi.md) §Penjaga otomatis.
 
 ### 4.6 Data, form, navigasi
 
 | Kebutuhan | Gunakan | Jangan |
 |---|---|---|
 | Data halaman | Props Inertia (`usePage` atau props halaman) | `useEffect` + fetch untuk data awal |
-| Form | `useForm` Inertia atau `<Form>` + aksi Wayfinder (`resources/js/pages/patient/booking/create.tsx`) | State form manual + `fetch` |
+| Form | `useForm` Inertia (`resources/js/pages/patient/booking/create.tsx:170`) atau `<Form>` + aksi Wayfinder | State form manual + `fetch` |
 | URL dan route | Fungsi Wayfinder: `import { dashboard } from '@/routes'` (`resources/js/pages/dashboard.tsx:4`), `import PhoneController from '@/actions/App/Http/Controllers/Settings/PhoneController'` (`resources/js/pages/settings/phone.tsx:3`) | String URL hardcode |
 | Data periodik dari server | `usePolling` (`resources/js/hooks/use-polling.ts`; interval cepat 2000 ms dan lambat 10000 ms, `:4–5`) | `setInterval` di dalam komponen |
 | Galat validasi | `form.errors.field` + komponen `InputError` | `alert()` |
@@ -131,5 +145,5 @@ Komponen kit (`resources/js/components/ui/*`) dipakai, bukan ditulis ulang. Rinc
 ### 4.8 Aksesibilitas, teks, dan tanggal
 
 - Setiap input punya `Label`; galat dekat isian; tombol dengan teks atau `aria-label`; status selalu teks (warna opsional); dapat dioperasikan keyboard; fokus tidak berpindah saat polling. Daftar periksa WCAG 2.1 AA: [design/06-accessibility.md](design/06-accessibility.md).
-- Teks UI mengikuti kata baku [design/05-ux-writing.md](design/05-ux-writing.md). Format tanggal yang tampil hanya lewat `resources/js/lib/format-date.ts` (mis. `formatLongDate`, `formatShortDate`).
+- Teks UI mengikuti kata baku [design/05-ux-writing.md](design/05-ux-writing.md). Pusatkan format tanggal yang dibaca pengguna di `resources/js/lib/format-date.ts`. Untuk format bulan pendek kalender yang masih sebaris, lihat §4.3. Kunci tanggal internal seperti `data-day` (`resources/js/components/ui/calendar.tsx:194`) mengikuti kontrak komponen.
 
