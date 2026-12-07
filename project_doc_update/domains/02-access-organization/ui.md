@@ -82,8 +82,8 @@ Status: rancangan; belum ada di aplikasi dan tidak ada layarnya di [design/](../
 
 - **Pintu masuk (usulan):** dari halaman Cabang ([§2.1](#21-adminbranches)), satu aksi per baris cabang yang membuka sheet berisi dua bagian di bawah. Aksi tampil menurut flag hak dari server, seperti flag `can_*` pada halaman Pengguna.
 - **Jam buka mingguan:** tujuh baris, Senin sampai Minggu. Tiap baris punya isian jam buka dan jam tutup dalam jam lokal cabang, dengan zona waktu cabang ditampilkan di dekatnya agar jelas jam apa yang diisi.
-- **Pengecualian per tanggal:** daftar pengecualian urut tanggal dengan kolom tanggal, jenis (tutup atau libur, atau buka lebih lama beserta jamnya), dan keterangan, serta aksi tambah dan ubah. Form pengecualian memuat tanggal, jenis, jam buka dan jam tutup (hanya untuk buka lebih lama), dan keterangan.
-- Arti hari yang jam bukanya kosong dan cara menghapus pengecualian belum diputuskan ([spec.md §8](spec.md#8-hal-terbuka)); keduanya ditetapkan bersama aturan sesi di domain 03.
+- **Pengecualian per tanggal:** daftar pengecualian urut tanggal dengan kolom tanggal, jenis (tutup atau libur, atau buka lebih lama beserta jamnya), dan keterangan, serta aksi tambah, ubah, dan hapus. Form pengecualian memuat tanggal, jenis, jam buka dan jam tutup (hanya untuk buka lebih lama), dan keterangan.
+- Hari tanpa baris jam buka berarti tutup, dan cabang tanpa baris sama sekali berstatus "belum diatur"; layar menampilkan keadaan itu apa adanya ([§4.14](spec-aturan-operasional.md#414-jam-buka-cabang)). Pengecualian dapat diubah dan dihapus selama tanggalnya belum lewat; pengecualian yang tanggalnya sudah lewat tidak dapat diubah atau dihapus. Akibat ke sesi milik [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md). Teks dan bentuk konfirmasi hapus ditetapkan saat tiket.
 
 ## 3. Komponen domain
 

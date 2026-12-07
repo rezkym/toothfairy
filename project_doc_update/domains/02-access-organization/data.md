@@ -165,7 +165,7 @@ Tabel usulan `branch_opening_exceptions` (pengecualian per tanggal):
 
 Indeks unik usulan `(branch_id, date)`: satu pengecualian per cabang per tanggal.
 
-Arti hari atau cabang yang belum punya baris jam buka belum diputuskan ([spec.md §8](spec.md#8-hal-terbuka)). Cara mengubah atau menghapus baris belum diputuskan (pengecualian jadwal di domain 03 hanya disimpan dan diubah, `routes/staff.php:94–95`) dan ditetapkan bersama aturan sesi saat tiket. Pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+Hari tanpa baris jam buka berarti tutup, dan cabang tanpa baris jam buka sama sekali berstatus "belum diatur" ([spec-aturan-operasional.md §4.14](spec-aturan-operasional.md#414-jam-buka-cabang)). Baris pengecualian boleh diubah atau dihapus selama `date` belum lewat (menurut tanggal lokal cabang); yang sudah lewat tidak diubah. Keadaan sekarang pada pengecualian jadwal di domain 03: hanya disimpan dan diubah, tanpa hapus (`routes/staff.php:94–95`). Akibat ke sesi milik [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
 ## 2. Invarian
 
