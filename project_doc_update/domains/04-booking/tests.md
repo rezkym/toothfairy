@@ -84,6 +84,7 @@ Bagian yang belum punya test:
 
 | Aturan | Keadaan |
 |---|---|
+| Kartu pengingat “perlu ditangani” di dashboard petugas untuk sesi berpasien yang tidak disentuh perubahan jadwal atau jam buka ([spec.md §4.13.6](spec.md#413-dashboard-petugas)) | belum ada test. Test dashboard yang ada (`StaffDashboardTest`, Browser `StaffDashboardTest`) mencakup kartu angka dan pengingat persetujuan. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). |
 | Alasan wajib pada ubah jadwal petugas di semua jalur ([spec.md](spec.md) §4) | belum ada test; `StaffRescheduleReasonTest` masih menguji tanpa alasan tetap sukses, sehingga harapannya harus diganti saat pekerjaan kode terpisah dikerjakan. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). |
 | Pembatalan otomatis pendaftaran aktif saat sesi dibatalkan, dan notifikasi website serta WhatsApp ke pasien | belum ada test. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). |
 | Kuota kembali bila pasien Tidak Hadir dan pemulihan kuota lampau oleh petugas | belum ada test. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). |

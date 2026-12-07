@@ -17,7 +17,7 @@
 - pendaftaran walk-in (pasien datang langsung), termasuk **pencarian pasien di panel walk-in** (seluruh klinik, identitas saja);
 - nomor referensi pendaftaran (`BK-YYYYMMDD-NNNN`);
 - beranda pasien dan halaman detail pendaftaran (sisi pasien dan sisi petugas);
-- dashboard petugas (kartu angka, pengingat, daftar sesi hari ini);
+- dashboard petugas (kartu angka, pengingat, daftar sesi hari ini, dan kartu pengingat sesi yang perlu ditangani);
 - tabel `appointments` dan `appointment_events` ([data.md](data.md)).
 
 **Tidak termasuk (ditautkan, tidak disalin):**
@@ -218,6 +218,7 @@ Aksi petugas atau sistem di domain ini yang memicu pemberitahuan ke pasien: **se
 3. **Pengingat** (BOOK-17): jumlah `pending_approval` pada sesi hari ini atau berjalan; berbeda dari kartu "Menunggu persetujuan". Bila jumlahnya 0, tidak ada peringatan dan tidak ada placeholder. Satu definisi dipakai dashboard petugas dan kalender asisten.
 4. Daftar "Sesi hari ini" dan tombol "Buka antrean" hanya tampil bila pengguna punya `queue.manage`. "Lihat jadwal" hanya bila punya `schedules.manage`.
 5. Data dashboard dibaca-saja dan memakai agregasi SQL; tidak mengubah status pendaftaran.
+6. **Kartu pengingat “perlu ditangani” (rancangan).** Daftar “perlu ditangani” milik [Jadwal dan sesi](../03-schedule-sessions/spec.md#perubahan-pola-jadwal-mingguan) adalah kartu pengingat di dashboard petugas. Isinya sesi berpasien yang tidak disentuh saat pola jadwal berubah, jadwal dinonaktifkan, pengecualian ditambah, atau jam buka cabang menyempit. Sesi berpasien adalah sesi yang punya sedikitnya satu pendaftaran yang memakai kuota ([§4.2](#42-kuota)). Kartu ini terpisah dari pengingat pada butir 3, yang menghitung pendaftaran menunggu persetujuan. Teks, letak, dan tujuan tautannya ditetapkan saat tiket. Saat ini kartu belum ada: pengingat dashboard hanya menghitung pendaftaran menunggu persetujuan pada sesi hari ini atau berjalan (`StaffDashboardData.php:64–67`, `resources/js/pages/staff/dashboard.tsx:87`). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
 ### 4.14 Keterlambatan
 
@@ -320,6 +321,7 @@ Keputusan yang masih berlaku dan sengaja; jangan "diperbaiki balik".
 
 **Aturan baru dari user:**
 
+- D-514 — sesi berpasien yang tidak disentuh perubahan jadwal ditampilkan sebagai kartu pengingat di dashboard petugas, supaya petugas menanganinya tanpa mencari sesi satu per satu.
 - D-434 — alasan petugas wajib saat memindahkan jadwal di semua jalur supaya setiap pemindahan dapat ditelusuri, sama seperti kalender.
 - D-435 — daftar sesi alternatif hanya di jalur petugas dan walk-in karena kebutuhan BOOK-18 menyebut petugas; pasien daring memilih sesi lain sendiri.
 - D-436 — sesi dibatalkan membatalkan otomatis pendaftaran aktif, mengembalikan kuota, dan memberi tahu pasien agar tidak ada pendaftaran aktif di sesi yang tidak ada.
@@ -382,4 +384,5 @@ Keputusan yang masih berlaku dan sengaja; jangan "diperbaiki balik".
 | Batas waktu ubah jadwal mandiri (sementara sama dengan pembatalan 60 menit) | OQ-05 ([09-open-items](../../09-open-items.md#oq)) |
 | Keterlambatan: toleransi terlambat, penandaan Terlambat oleh scheduler, sesi lewat jam; pembacaan status pasien dapat menulis Terlambat | Menunggu hasil sesi diskusi keterlambatan; lihat [09-open-items](../../09-open-items.md#oq) |
 | OQ baru: Waktu pengembalian kuota Tidak Hadir (langsung saat ditandai atau setelah jeda) | [09-open-items](../../09-open-items.md#oq) |
-| Pekerjaan kode terpisah (aturan diputuskan, aplikasi belum mengikuti): alasan wajib pindah jadwal petugas; sesi batal membatalkan pendaftaran aktif; pemberitahuan WhatsApp dan pop-up konfirmasi; Tidak Hadir kembali ke kuota; jam beririsan per pasien | [09-open-items](../../09-open-items.md) |
+| Menunggu keputusan user: rincian kartu pengingat “perlu ditangani” (kapan sesi keluar dari kartu, apakah juga tampil di kalender asisten dan untuk siapa) | [../03-schedule-sessions/spec.md §8](../03-schedule-sessions/spec.md#8-hal-terbuka) |
+| Pekerjaan kode terpisah (aturan diputuskan, aplikasi belum mengikuti): alasan wajib pindah jadwal petugas; sesi batal membatalkan pendaftaran aktif; pemberitahuan WhatsApp dan pop-up konfirmasi; Tidak Hadir kembali ke kuota; jam beririsan per pasien; kartu pengingat sesi yang perlu ditangani | [09-open-items](../../09-open-items.md) |

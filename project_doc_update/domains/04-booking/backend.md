@@ -179,6 +179,7 @@ Rincian kolom:
   - `is_priority`: sesi pendaftaran berjalan atau mulai hari ini; baris prioritas selalu diurut lebih dulu.
   - Daftar hanya memuat `pending_approval` dalam lingkup `operableBy`, tanpa batas tanggal.
 - **`DashboardCountsResource`**: `pending_approval`, `registered_today`, `waiting`, `completed_today`. Definisi hitungan di [spec.md §4](spec.md#4-aturan-bisnis).
+- **Kartu pengingat “perlu ditangani” (rancangan; belum ada di aplikasi):** prop, Resource, dan query-nya belum ada dan ditetapkan saat tiket. Aturan dan definisi sesi berpasien ada di [spec.md §4.13.6](spec.md#413-dashboard-petugas).
 - **`DashboardSessionResource`** (baris "Sesi hari ini"): opsi sesi antrean (milik 05) + `capacity`, `filled_capacity`, `remaining_capacity`, `current_queue_number`, `queue_url` (null bila tanpa izin `queue.manage`).
 - **`WalkInPatientResource`** (hasil pencarian): `id`, `name`, `medical_record_number`, `phone`, `account_user_id`, `relationship_to_account`, `relationship_label`, `account_name`, `account_phone`. **`WalkInAccountResource`**: `id`, `name`, `phone`.
 - **`WalkInAlternativeSessionResource`**: `id`, `doctor_id`, `branch_id`, `starts_at`, `ends_at`, `state`, `capacity`, `filled_capacity`, `remaining_capacity`, `doctor_name`, `branch_name`, `branch_timezone`, `state_label`, `is_running`, `is_finished`, `is_full`, `can_book`.
