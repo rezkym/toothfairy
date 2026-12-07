@@ -95,6 +95,7 @@ Setiap butir wajib punya test; keterangan "ada" merujuk berkas di §1, "belum ad
 | Tidak ada pemberian izin langsung per akun | belum ada test (aplikasi masih memiliki jalurnya) |
 | Admin cabang mengelola WhatsApp cabangnya; nomor utama hanya Superadmin | belum ada test (aplikasi belum memiliki hak ini) |
 | Admin cabang mengubah batas kuota cabangnya | belum ada test (aplikasi belum memiliki batas per cabang) |
+| Memasang, mengubah, dan menghapus jadwal mundur hanya oleh pemegang hak menjalankan antrean praktik itu; Admin cabang mengikuti arah hak Admin cabang ([../03-schedule-sessions/spec.md §4](../03-schedule-sessions/spec.md#jadwal-mundur)) | belum ada test (aplikasi belum memiliki jadwal mundur) |
 | Nomor kontak cabang diisi Admin cabang/Superadmin | belum ada test (aplikasi belum memiliki kolomnya) |
 | Akun dokter-sekaligus-asisten menyunting rekam medis dokter lain lewat delegasi | belum ada test (aplikasi belum mengikuti aturan ini; milik 06) |
 | Zona waktu cabang hanya `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`; penggantian zona ditolak dengan penjelasan bila cabang punya sesi mendatang, termasuk yang Dibatalkan ([spec-aturan-operasional.md §4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)) | belum ada test. Harapan test saat ini berubah saat tiket: `tests/Feature/Admin/BranchManagementTest.php:58–71` menerima `Europe/London` dan `UTC` pada tambah cabang. |
