@@ -36,7 +36,7 @@ Definisi hak dan rencana penerapan hak berbasis peran ada di [akses organisasi](
 | QUEUE-01 | Petugas melihat pasien, status, nomor, urutan dan waktu check-in sesuai lingkup dokter, cabang dan sesi. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | QUEUE-02 | Petugas mengatur posisi panggil dengan alasan, menyimpan posisi asal dan tujuan. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | QUEUE-03 | Pasien melihat nomor sendiri dan nomor yang sedang dilayani tanpa identitas pasien lain. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
-| QUEUE-04 | Transisi antrean memeriksa status asal sesuai tabel §5. Check-in, Panggil, Pulihkan, dan Tandai Tidak Hadir juga hanya pada hari sesi, dan semua aksi antrean ditolak pada sesi Dibatalkan (§4 [Hari sesi dan sesi Dibatalkan](#hari-sesi-dan-sesi-dibatalkan)). | [tests.md §1](tests.md#1-tc-prd--berkas-test) untuk transisi. Aturan hari sesi dan sesi Dibatalkan belum ada test. |
+| QUEUE-04 | Transisi antrean memeriksa status asal sesuai tabel §5. Check-in, Panggil, Pulihkan, dan Tandai Tidak Hadir juga hanya pada hari sesi, kecuali Tandai Tidak Hadir bagi pasien yang tersisa setelah sesi lewat (§4 [Sisa pasien setelah sesi lewat](#sisa-pasien-setelah-sesi-lewat)), dan semua aksi antrean ditolak pada sesi Dibatalkan (§4 [Hari sesi dan sesi Dibatalkan](#hari-sesi-dan-sesi-dibatalkan)). | [tests.md §1](tests.md#1-tc-prd--berkas-test) untuk transisi. Aturan hari sesi dan sesi Dibatalkan belum ada test. |
 | QUEUE-05 | Petugas dapat menandai Tidak Hadir pada status yang memenuhi syarat tanpa menunggu toleransi. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | QUEUE-06 | Sistem mengevaluasi keterlambatan pasien berdasarkan toleransi pasien terlambat dokter dan jadwal mundur aktif sesi (§4 [Evaluasi Terlambat](#evaluasi-terlambat-dalam-aplikasi)). | [tests.md §1](tests.md#1-tc-prd--berkas-test) untuk toleransi. Jadwal mundur dalam rumus belum ada test. |
 | QUEUE-07 | Pasien yang tidak hadir tidak menghalangi panggilan bagi pasien Menunggu berikutnya. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
@@ -65,7 +65,7 @@ Definisi hak dan rencana penerapan hak berbasis peran ada di [akses organisasi](
 ### Hari sesi dan sesi Dibatalkan
 
 1. **Aturan yang diputuskan:**
-   - Check-in, Panggil (termasuk Panggil berikutnya), Pulihkan, dan Tandai Tidak Hadir (tunggal dan massal) hanya boleh pada **hari sesi**: tanggal hari ini menurut zona waktu cabang sama dengan tanggal mulai sesi menurut zona waktu cabang. Di luar hari sesi, server menolak aksi itu.
+   - Check-in, Panggil (termasuk Panggil berikutnya), Pulihkan, dan Tandai Tidak Hadir (tunggal dan massal) hanya boleh pada **hari sesi**. Hari sesi adalah tanggal mulai sesi menurut zona waktu cabang, diperpanjang sampai `ends_at` sesi itu bila sesi melewati tengah malam zona cabang, sehingga antrean sesi lintas tengah malam tetap dapat dijalankan sampai `ends_at`. Aksi hanya diterima bila saat ini berada dalam hari sesi itu; di luar hari sesi, server menolak aksi itu. Satu-satunya pengecualian adalah Tandai Tidak Hadir bagi pasien yang tersisa setelah sesi lewat ([Sisa pasien setelah sesi lewat](#sisa-pasien-setelah-sesi-lewat)).
    - **Semua** aksi antrean (check-in, panggil, selesai, tandai Tidak Hadir, pulihkan, atur urutan) ditolak bila sesi berstatus Dibatalkan.
    - Agar Selesai tetap dapat dilakukan, sesi tidak boleh dibatalkan selama masih punya pasien Sedang Diperiksa; aturannya milik [Jadwal dan sesi](../03-schedule-sessions/spec.md#perubahan-sesi-dan-pasien-terdampak).
    - Penanda Terlambat otomatis (`MarkLateAppointments`) tidak berlaku untuk sesi Dibatalkan atau Ditutup. Rumus batas Terlambat ada di [Evaluasi Terlambat dalam aplikasi](#evaluasi-terlambat-dalam-aplikasi) dan sesi yang melewati jam praktik di [Lewat jam praktik](#lewat-jam-praktik).
@@ -82,7 +82,7 @@ Definisi hak dan rencana penerapan hak berbasis peran ada di [akses organisasi](
 ### Tidak Hadir dan pemulihan
 
 - Petugas dapat menandai Tidak Hadir dari status pada §5 sekalipun rekomendasi belum muncul. Aksi massal “Tandai tidak hadir” meminta konfirmasi, menjalankan aksi yang sama untuk setiap baris terpilih dan melaporkan hasil per baris yang dilewati. Satu baris gagal tidak membatalkan keberhasilan baris lain.
-- Pulihkan dan Tandai Tidak Hadir hanya pada hari sesi (lihat [Hari sesi dan sesi Dibatalkan](#hari-sesi-dan-sesi-dibatalkan)).
+- Pulihkan dan Tandai Tidak Hadir hanya pada hari sesi (lihat [Hari sesi dan sesi Dibatalkan](#hari-sesi-dan-sesi-dibatalkan)); Tandai Tidak Hadir juga diizinkan bagi pasien yang tersisa setelah sesi lewat ([Sisa pasien setelah sesi lewat](#sisa-pasien-setelah-sesi-lewat)).
 - Pemulihan memakai posisi paling akhir sebagai bawaan. Petugas boleh memilih posisi setelah pasien lain yang masih ada dalam antrean sesi. Nomor antrean tetap dan pelayanan pasien yang sedang diperiksa berlanjut.
 - Tempat pasien Tidak Hadir dikembalikan ke kuota sehingga dapat dipakai pasien lain. Saat sesi sudah penuh, petugas masih boleh memulihkan pasien Tidak Hadir setelah mengonfirmasi peringatan “sesi sudah penuh”. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Saat ini `AppointmentStatus::consumesCapacity()` masih menghitung Tidak Hadir dan aksi pemulihan berjalan tanpa peringatan atau konfirmasi sesi penuh. Lihat [aturan kapasitas dan BOOK-03](../04-booking/spec.md#4-aturan-bisnis) serta [hal terbuka](#8-hal-terbuka) untuk waktu pengembalian tempat.
 - Pemulihan pasien Tidak Hadir ke antrean tunduk pada [aturan pendaftaran aktif](../04-booking/spec.md#43-satu-pasien-satu-sesi-dan-jam-yang-tidak-beririsan). Jika pasien yang sama memiliki pendaftaran aktif lain pada sesi yang beririsan, termasuk lintas cabang, pemulihan ditolak dengan pesan yang menjelaskan bentroknya. Status yang dihitung sebagai pendaftaran aktif lain mengikuti [definisi di pendaftaran](../04-booking/spec.md#43-satu-pasien-satu-sesi-dan-jam-yang-tidak-beririsan), bukan definisi pemakai kuota. Rumus irisan interval dimiliki [domain 03](../03-schedule-sessions/data.md#2-invarian). Saat ini `RestoreAppointmentToQueue` tidak membandingkan interval pendaftaran pasien. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
@@ -119,11 +119,22 @@ Definisi, aturan pemasangan (siapa, kapan, batas menit, alasan, tawaran sesi ber
 ### Lewat jam praktik
 
 1. **Aturan yang diputuskan:**
-   - Antrean tetap dapat dijalankan pada hari sesi setelah `ends_at`. Tidak ada batas jam akhir untuk aksi antrean.
-   - Setelah `ends_at`, bila masih ada pendaftaran Terdaftar, Terlambat atau Menunggu, halaman antrean menampilkan tanda "Melewati jam praktik, N pasien belum dilayani". N adalah jumlah pendaftaran berstatus itu. Penanda sesi yang sama pada kalender asisten dimiliki [kalender asisten](../08-assistant-calendar/spec.md).
+   - Antrean tetap dapat dijalankan pada [hari sesi](#hari-sesi-dan-sesi-dibatalkan) setelah `ends_at`. Tidak ada batas jam akhir untuk aksi antrean selama hari sesi belum berakhir.
+   - Setelah `ends_at` dan selama hari sesi belum berakhir, bila masih ada pendaftaran Terdaftar, Terlambat atau Menunggu, halaman antrean menampilkan tanda "Melewati jam praktik, N pasien belum dilayani". N adalah jumlah pendaftaran berstatus itu. Penanda sesi yang sama pada kalender asisten dimiliki [kalender asisten](../08-assistant-calendar/spec.md).
    - Petugas memutuskan per pasien dengan aksi yang sudah ada: layani, pindah jadwal (alasan wajib, [aturan pendaftaran](../04-booking/spec.md#47-ubah-jadwal)) atau Tidak Hadir. Tidak ada pemindahan atau pembatalan otomatis.
    - Pasien yang mulai diperiksa setelah `ends_at` dihitung sebagai dilayani setelah jam praktik untuk [laporan](../10-reports-audit/spec.md).
 2. **Keadaan sekarang:** aksi antrean tidak dibatasi jam; Policy hanya memeriksa izin dan praktik yang dapat dioperasikan (`AppointmentPolicy.php:117–127`, `AppointmentSessionPolicy.php:44–52`). Perilaku itu sudah sesuai aturan. Tanda lewat jam praktik belum ada di halaman antrean maupun kalender (`AssistantCalendarResource.php:99–100` hanya memuat `is_running` dan `finished`). Aplikasi belum mengikuti aturan tanda ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+
+### Sisa pasien setelah sesi lewat
+
+Sesi lewat adalah sesi yang `ends_at`-nya sudah terlewati dan [hari sesi](#hari-sesi-dan-sesi-dibatalkan), termasuk perpanjangannya bagi sesi lintas tengah malam, sudah berakhir.
+
+1. **Aturan yang diputuskan:**
+   - Pasien Terdaftar, Terlambat atau Menunggu yang tersisa pada sesi lewat tidak diubah otomatis. Sistem tidak memindahkan, membatalkan atau menandai mereka Tidak Hadir.
+   - Mereka muncul di kartu “perlu ditangani” pada dashboard petugas, kartu yang sama dengan sesi berpasien yang tidak disentuh perubahan jadwal. Isi kartu, letak, dan kapan sebuah baris keluar dari kartu dimiliki [Pendaftaran](../04-booking/spec.md#413-dashboard-petugas).
+   - Kartu menawarkan dua aksi saja: Tandai Tidak Hadir, atau Pindah jadwal. Alasan dan pemberitahuan pada Pindah jadwal mengikuti [ubah jadwal](../04-booking/spec.md#47-ubah-jadwal) dan [pemberitahuan ke pasien](../04-booking/spec.md#410-pemberitahuan-ke-pasien-aksi-mana-yang-memicu); aturannya tidak diulang di sini. Kartu tidak menawarkan Panggil maupun Selesai untuk sesi lewat; pasien Sedang Diperiksa yang tertinggal tidak termasuk tiga status itu dan tetap mengikuti aturan Selesai yang ada (tidak dibatasi hari sesi, wajib diselesaikan menurut [Satu pemeriksaan aktif per dokter dan per pasien](#satu-pemeriksaan-aktif-per-dokter-dan-per-pasien)). Pindah jadwal dari kartu berlaku juga untuk pasien Menunggu menurut pengecualian di [ubah jadwal](../04-booking/spec.md#47-ubah-jadwal).
+   - Tandai Tidak Hadir diizinkan pada pasien tersisa di sesi lewat walau hari sesi sudah berakhir. Ini pengecualian dari aturan hari sesi; Check-in, Panggil dan Pulihkan tetap hanya pada hari sesi, dan semua aksi tetap ditolak pada sesi Dibatalkan.
+2. **Keadaan sekarang:** halaman antrean hanya menawarkan sesi hari ini atau yang berjalan, sehingga sesi lewat keluar dari pilihan (`StaffQueueData.php:81–88`). `MarkAppointmentNoShow` tidak memeriksa tanggal sesi (`MarkAppointmentNoShow.php:18–35`), dan tidak ada kartu “perlu ditangani”: pengingat dashboard hanya menghitung pendaftaran menunggu persetujuan (`StaffDashboardData.php:64–67`). Pasien Terdaftar, Terlambat atau Menunggu pada sesi lewat tetap berstatus itu tanpa tempat untuk menanganinya. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
 ### Ringkasan publik dan polling akun
 
@@ -145,7 +156,7 @@ Definisi nilai dan label [`AppointmentStatus`](../04-booking/spec.md#6-istilah--
 | Pulihkan ke antrean | `late`, `no_show` | `waiting` | Isi waktu check-in jika kosong, atur posisi sesuai pilihan petugas. |
 | Atur urutan | `registered`, `waiting`, `late` | Status tetap | Tulis perubahan posisi untuk baris yang berpindah. |
 
-Selain status asal di tabel, Check-in, Panggil, Pulihkan, dan Tandai Tidak Hadir hanya pada hari sesi, dan semua aksi ditolak pada sesi Dibatalkan ([Hari sesi dan sesi Dibatalkan](#hari-sesi-dan-sesi-dibatalkan)). Panggil juga ditolak bila dokter masih punya pasien Sedang Diperiksa di sesi mana pun atau pasien itu sedang diperiksa di sesi lain ([Satu pemeriksaan aktif per dokter dan per pasien](#satu-pemeriksaan-aktif-per-dokter-dan-per-pasien)). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+Selain status asal di tabel, Check-in, Panggil, Pulihkan, dan Tandai Tidak Hadir hanya pada hari sesi (Tandai Tidak Hadir juga bagi pasien tersisa setelah sesi lewat, [Sisa pasien setelah sesi lewat](#sisa-pasien-setelah-sesi-lewat)), dan semua aksi ditolak pada sesi Dibatalkan ([Hari sesi dan sesi Dibatalkan](#hari-sesi-dan-sesi-dibatalkan)). Panggil juga ditolak bila dokter masih punya pasien Sedang Diperiksa di sesi mana pun atau pasien itu sedang diperiksa di sesi lain ([Satu pemeriksaan aktif per dokter dan per pasien](#satu-pemeriksaan-aktif-per-dokter-dan-per-pasien)). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
 ## 6. Istilah & enum
 
@@ -157,7 +168,7 @@ Selain status asal di tabel, Check-in, Panggil, Pulihkan, dan Tandai Tidak Hadir
 | Toleransi pasien terlambat (pengaturan dokter) | Didefinisikan di [Jadwal dan sesi](../03-schedule-sessions/spec.md#6-istilah--enum). Dipakai evaluasi §4, dengan [data milik dokter](../02-access-organization/data.md#1-tabel-milik-domain). |
 | Jadwal mundur | Didefinisikan di [Jadwal dan sesi](../03-schedule-sessions/spec.md#6-istilah--enum). Sisi antrean di §4 [Jadwal mundur di antrean](#jadwal-mundur-di-antrean). |
 | Jam mulai praktik sebenarnya | Didefinisikan di [Jadwal dan sesi](../03-schedule-sessions/spec.md#6-istilah--enum). Panggil pertama mengisinya (§4 [Jadwal mundur di antrean](#jadwal-mundur-di-antrean)). |
-| Melewati jam praktik | Keadaan sesi yang sudah lewat `ends_at` dan masih punya pendaftaran Terdaftar, Terlambat atau Menunggu. Ditandai di halaman antrean dengan jumlah pasien belum dilayani (§4 [Lewat jam praktik](#lewat-jam-praktik)). |
+| Melewati jam praktik | Keadaan sesi yang sudah lewat `ends_at`, hari sesinya belum berakhir, dan masih punya pendaftaran Terdaftar, Terlambat atau Menunggu. Ditandai di halaman antrean dengan jumlah pasien belum dilayani (§4 [Lewat jam praktik](#lewat-jam-praktik)). Setelah hari sesi berakhir, pasien yang tersisa ditangani lewat §4 [Sisa pasien setelah sesi lewat](#sisa-pasien-setelah-sesi-lewat). |
 | Ruang tetap (antrean) | Lihat penempatan di [UI §2](ui.md#2-susunan). |
 
 Untuk istilah komponen lihat [Data Table](../../design/04-components/04-data-table.md) dan [navigasi](../../design/03-layout-navigation.md).
@@ -199,7 +210,7 @@ Untuk istilah komponen lihat [Data Table](../../design/04-components/04-data-tab
 - D-473 — Contoh payload polling memakai struktur aplikasi dan pointer serta versi dicatat pada sesi.
 - D-475 — Tempat Tidak Hadir bisa dipakai pasien lain dengan jalur pemulihan oleh petugas bila pasien datang.
 - D-488 — Toleransi pasien terlambat tidak diberi angka bawaan karena kondisi di lapangan bervariasi; keterlambatan yang sebenarnya ditangani petugas lewat jadwal mundur (D-520), bukan lewat angka tetap.
-- D-494 — Check-in, Panggil, Pulihkan, dan Tandai Tidak Hadir hanya pada hari sesi, semua aksi antrean ditolak pada sesi Dibatalkan, dan penanda Terlambat otomatis tidak berlaku untuk sesi Dibatalkan atau Ditutup, karena kunjungan medis bertanggal salah dan status mustahil mudah terjadi lewat salah klik di kalender.
+- D-494 — Check-in, Panggil, Pulihkan, dan Tandai Tidak Hadir hanya pada hari sesi (Tandai Tidak Hadir juga bagi pasien tersisa setelah sesi lewat), semua aksi antrean ditolak pada sesi Dibatalkan, dan penanda Terlambat otomatis tidak berlaku untuk sesi Dibatalkan atau Ditutup, karena kunjungan medis bertanggal salah dan status mustahil mudah terjadi lewat salah klik di kalender.
 - D-496 — Panggil ditolak selama dokter masih punya pasien Sedang Diperiksa di sesi mana pun, dengan pesan menyebut pasien yang tertinggal, karena satu dokter tidak boleh tampak memeriksa dua pasien; status tidak pernah diubah otomatis.
 - D-499 — Pemulihan antrean memakai definisi pendaftaran aktif untuk aturan satu waktu (milik pendaftaran), bukan definisi pemakai kuota, karena hanya pendaftaran yang masih berjalan yang menghalangi.
 - D-509 — Panggil ditolak bila pasien itu sedang diperiksa di sesi lain di cabang mana pun, dengan pesan menyebut cabangnya, sebagai pengaman terakhir di samping D-491 dan D-496.
@@ -208,6 +219,7 @@ Untuk istilah komponen lihat [Data Table](../../design/04-components/04-data-tab
 - D-523 — Antrean tetap bisa dijalankan setelah jam praktik selesai dengan tanda jumlah pasien belum dilayani dan keputusan per pasien oleh petugas, karena keadaan di lapangan tidak bisa ditebak sistem dan tidak boleh ada pemindahan atau pembatalan otomatis.
 - D-524 — Pasien dan layar antrean umum melihat "Jadwal mundur sekitar N menit" hanya baca, tanpa alasan dan tanpa identitas, supaya orang yang menunggu tahu tanpa membuka data pasien lain (sejalan D-452).
 - D-526 — Jam mulai praktik sebenarnya diisi saat Panggil pertama tanpa tombol tambahan, karena user hanya meminta pengumpulan data dan Panggil pertama sudah menandai awal pemeriksaan.
+- D-536 — Sesi lintas tengah malam tetap dapat dijalankan sampai `ends_at` dan pasien yang tersisa setelah sesi lewat tidak diubah otomatis, melainkan diserahkan ke petugas lewat kartu “perlu ditangani” dengan dua aksi saja, karena sistem tidak boleh menebak nasib pasien yang belum terlayani.
 - D-491 — Pemulihan dari Tidak Hadir mengikuti aturan pendaftaran aktif agar pasien tidak memegang dua pendaftaran pada waktu yang sama, termasuk lintas cabang.
 - DL-09 — Riwayat pendaftaran dan antrean berbagi tabel event karena peristiwa yang dicatat mencakup persetujuan dan penolakan.
 - DL-10 — Pointer dan versi ditempatkan pada sesi karena keduanya berelasi satu-ke-satu dengan sesi.
@@ -221,8 +233,7 @@ Untuk istilah komponen lihat [Data Table](../../design/04-components/04-data-tab
 
 - OQ-140 — Waktu pengembalian kuota Tidak Hadir → [09-open-items](../../09-open-items.md#oq-140).
 - OQ-51 — Lebar tabel pada tablet, termasuk kolom pemilihan dan baris Terlambat → [09-open-items](../../09-open-items.md#oq).
-- Hak Admin cabang memasang jadwal mundur mengikuti arah hak Admin cabang yang belum dirinci → [akses organisasi §8](../02-access-organization/spec.md#8-hal-terbuka).
+- OQ-159 — Hak Admin cabang memasang jadwal mundur mengikuti arah hak Admin cabang yang belum dirinci → [09-open-items](../../09-open-items.md#oq-159).
 - Pengukuran target kesegaran dan uji beban TC-31 → [09-open-items](../../09-open-items.md#oq).
 - OQ-133 — Akar timeout dialog Tidak Hadir pada test Browser, bagian dari pemeriksaan teknis testing yang masih dugaan → [09-open-items](../../09-open-items.md#oq-133).
-- Menunggu keputusan user: penanganan pasien Terdaftar, Terlambat atau Menunggu yang tersisa setelah tanggal sesi berganti, termasuk sesi lintas tengah malam (aksi hari sesi ditolak, sesi hilang dari pilihan antrean, tanda Melewati jam praktik tidak punya tempat tampil); lihat [09-open-items](../../09-open-items.md#oq).
 - OQ-111 — Ketahanan flash sesi database pada permintaan polling paralel → [09-open-items](../../09-open-items.md#oq).

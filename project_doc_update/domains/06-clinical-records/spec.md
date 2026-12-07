@@ -428,6 +428,6 @@ Tampilan dan keluaran:
 | Cakupan edit dan persetujuan klinis oleh asisten secara umum (masa berlaku sudah diwajibkan) | [09-open-items](../../09-open-items.md#oq) (OQ-09) |
 | Kebijakan retensi, hak pasien atas salinan rekam medis, dan prosedur penghapusan data nyata; prosedur formal MED-12 | [09-open-items](../../09-open-items.md#oq) (OQ-10) |
 | Akun dokter sekaligus asisten pada kalender dan dashboard | [09-open-items](../../09-open-items.md#oq) (OQ-68) |
-| OQ baru: katalog tindakan (pengelola, wajib atau teks bebas tambahan, perlakuan data lama) | [09-open-items](../../09-open-items.md#oq) |
+| Katalog tindakan (pengelola, wajib atau teks bebas tambahan, perlakuan data lama) | [OQ-160](../../09-open-items.md#oq-160) |
 | Apakah asisten boleh mengajukan perubahan data periodontal, dan definisi klinis "resesi" (milik 07) | [07-odontogram](../07-odontogram/spec.md#8-hal-terbuka) |
 | Pekerjaan kode terpisah: audit jenis gigi ke kelompok medis, kelompok baru "Hak ubah rekam medis", jalur dokter sekaligus asisten, cek versi simpanan klinis (§4.18), batas 30 hari masa berlaku izin edit (§4.7, §4.8), tolak permintaan izin edit ganda (§4.8) | [09-open-items](../../09-open-items.md) |
