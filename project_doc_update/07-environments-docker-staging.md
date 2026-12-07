@@ -27,7 +27,7 @@ Satu grup Compose `toothfairy_staging` (`name: toothfairy_staging`, `docker-comp
 - `queue` dan `scheduler` menunggu `app` sehat (migrasi selesai) agar tidak berebut migrasi. Hanya proses `php-fpm` yang menjalankan migrasi dan cache (`docker/staging/entrypoint.sh:7–14`).
 - Volume bernama: `toothfairy_staging-mysql-data`, `toothfairy_staging-storage-app` (berisi disk privat `medical`, `storage/app/private/medical`), `toothfairy_staging-storage-logs`, `toothfairy_staging-whatsapp-auth` (`docker-compose.staging.yml:122–130`). Aplikasi tidak memakai disk `public` (`storage:link` tidak diperlukan).
 - Tanpa interpolasi `${...}` di `docker-compose.staging.yml`: semua nilai dari `.env.staging` lewat `env_file`, supaya `.env` development tidak terbaca tanpa sengaja. Container `whatsapp` memakai `env_file` `.env.staging` yang sama dengan `app`, dengan `HOST` dan `PORT` di blok `environment` compose (`:103–107`).
-- `HOST=0.0.0.0` di container `whatsapp` agar `app`, `queue`, dan `scheduler` dapat memanggil `http://whatsapp:3001`; port 3001 tidak dipublikasikan ke laptop. Kontrak HMAC tidak berubah oleh nilai `HOST`.
+- `HOST=0.0.0.0` di container `whatsapp` agar `app`, `queue`, dan `scheduler` dapat memanggil service `whatsapp` di port `PORT` dari compose (`docker-compose.staging.yml:103–107`); port itu tidak dipublikasikan ke laptop. Kontrak HMAC tidak berubah oleh nilai `HOST`.
 - Image `app` memasang paket Composer termasuk dev (`app.Dockerfile:18–28`), karena seeder demo memakai Faker.
 
 ### Berkas dan isi image
@@ -71,7 +71,7 @@ docker compose -f docker-compose.staging.yml exec app php artisan db:seed --clas
 Penjaga perilaku di `AppServiceProvider.php:89–96`:
 - `DB::prohibitDestructiveCommands` aktif hanya di production; di staging (dan lokal) data demo boleh dikosongkan dan diisi ulang.
 - `Model::preventLazyLoading` aktif di semua mode selain production, jadi menyala di staging dan lokal.
-- Aturan kata sandi sama di semua mode: minimal 8 karakter tanpa syarat tambahan (`Password::min(8)`).
+- Aturan kata sandi sama di semua mode (`AppServiceProvider.php:96`); isinya: [04-security-privacy.md](04-security-privacy.md) §Auth.
 - Seeder demo berjalan di staging, tidak di production ([07-environments.md](07-environments.md) §Lokal, "Seeder per lingkungan").
 
 ### Variabel `.env.staging`

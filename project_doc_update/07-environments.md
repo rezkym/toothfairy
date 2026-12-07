@@ -5,7 +5,7 @@
 | Tujuan | Menjawab: bagaimana aplikasi disiapkan dan dijalankan di tiap lingkungan, variabel `.env` apa yang ada (nama saja), dan apa yang wajib beres sebelum data nyata |
 | Sumber kebenaran | `docker-compose.yml`, `docker-compose.staging.yml`, `docker/staging/`, `docker/mysql/init/`, `whatsapp-service/Dockerfile`, `.github/workflows/tests.yml`, `.env.example`, `whatsapp-service/.env.example`, `config/`, `phpunit.xml`, `composer.json`, `package.json`, `.npmrc`, `routes/console.php`, `app/Providers/AppServiceProvider.php` |
 | Diselaraskan pada | `52c8d6b` |
-| Baca bersama | Berkas tambahan: [07-environments-docker-staging.md](07-environments-docker-staging.md), [07-environments-ci.md](07-environments-ci.md), [07-environments-env.md](07-environments-env.md), [07-environments-whatsapp.md](07-environments-whatsapp.md); [02-architecture.md](02-architecture.md)(02-architecture.md) §Stack, §Queue, §Scheduler; [03-data-model.md](03-data-model.md) §Aturan DB umum; [04-security-privacy.md](04-security-privacy.md) §Secret, §Checklist; [05-code-style.md](05-code-style.md) §Node.js; [06-testing.md](06-testing.md) §CI, §Cara menjalankan; [08-roadmap-status.md](08-roadmap-status.md) §Yang ditunda; [09-open-items.md](09-open-items.md) §OQ; [domains/12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) |
+| Baca bersama | Berkas tambahan: [07-environments-docker-staging.md](07-environments-docker-staging.md), [07-environments-ci.md](07-environments-ci.md), [07-environments-env.md](07-environments-env.md), [07-environments-whatsapp.md](07-environments-whatsapp.md); [02-architecture.md](02-architecture.md) §Stack, §Queue, §Scheduler; [03-data-model.md](03-data-model.md) §Aturan DB umum; [04-security-privacy.md](04-security-privacy.md) §Secret, §Checklist; [05-code-style.md](05-code-style.md) §Node.js; [06-testing.md](06-testing.md) §CI, §Cara menjalankan; [08-roadmap-status.md](08-roadmap-status.md) §Yang ditunda; [09-open-items.md](09-open-items.md) §OQ; [domains/12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) |
 
 Aturan penulisan: nilai `.env` (kata sandi, kunci, alamat) tidak pernah ditulis di dokumen ini; hanya nama variabel. Tanda `[VERIFIKASI]` berarti belum dicek untuk dokumen ini, dengan alasannya. Keputusan beserta alasan ada di bagian terakhir; di bagian lain hanya aturan dan keadaan kode.
 
@@ -14,7 +14,7 @@ Aturan penulisan: nilai `.env` (kata sandi, kunci, alamat) tidak pernah ditulis 
 | Lingkungan | `APP_ENV` | Database | Cara jalan | Seeder demo | Level log |
 |---|---|---|---|---|---|
 | Lokal (development) | `local` | development, di container `toothfairy-mysql` (`docker-compose.yml:6`, `127.0.0.1:3306`) | `composer run dev` + service WhatsApp manual | berjalan | debug |
-| Testing (lokal dan CI) | `testing` (`phpunit.xml:28`) | `toothfairy_poli_gigi_testing` (`phpunit.xml:35`), MySQL | `php artisan test` | dipakai oleh test | tidak diatur |
+| Testing (lokal dan CI) | `testing` (`phpunit.xml:28`) | `toothfairy_poli_gigi_testing` (`phpunit.xml:35`), MySQL | test ([06-testing.md](06-testing.md) §Cara menjalankan) | dipakai oleh test | tidak diatur |
 | Docker staging | `staging` | container `mysql` grup `toothfairy_staging`, host `127.0.0.1:3307` (`docker-compose.staging.yml:33`) | `docker compose -f docker-compose.staging.yml up -d --build` | berjalan | info |
 | CI GitHub | `testing` (dari `phpunit.xml`) | `toothfairy_poli_gigi_testing` di service `mysql:8.4` per job | `.github/workflows/tests.yml` | dipakai oleh test | tidak diatur |
 | Produksi | `production` | belum ditentukan (hosting belum dipilih; OQ-14) | belum ada | tidak pernah | info |
@@ -59,7 +59,7 @@ Daftar syarat keluaran pengembangan dan keadaannya:
 | Playwright + Chromium | diunduh per mesin ke cache Playwright (bukan ke repo); wajib untuk test Browser | `package.json:62`, `tests.yml:347–350` |
 | k6 (uji beban) | belum dipasang; dipasang setelah izin user; cara instal resmi `[VERIFIKASI]` | uji beban resmi ditunda: [08-roadmap-status.md](08-roadmap-status.md) §Yang ditunda |
 
-Versi yang tercatat di mesin pengembang terakhir: PHP 8.5.2, Composer 2.8.11, Node 24.19.0, npm 11.17.0, Docker 28.0.4 / Compose v2.34. `[VERIFIKASI]` angka ini berasal dari dokumen lama dan tidak diperiksa ulang karena unit dokumen ini tidak menjalankan alat. Batas `composer.json` (`^8.3`) lebih longgar dari versi yang dipakai CI (8.5); versi mesin lokal tidak dikunci oleh repo.
+Versi yang tercatat di mesin pengembang terakhir: PHP 8.5.2, Composer 2.8.11, Laravel Installer 5.23.2, Node 24.19.0, npm 11.17.0, Docker 28.0.4 / Compose v2.34. `[VERIFIKASI]` angka ini berasal dari dokumen lama dan tidak diperiksa ulang karena unit dokumen ini tidak menjalankan alat. Batas `composer.json` (`^8.3`) lebih longgar dari versi yang dipakai CI (8.5); versi mesin lokal tidak dikunci oleh repo.
 
 `pnpm-workspace.yaml` ada di akar repo, tetapi tidak dipakai workflow maupun Dockerfile. `[VERIFIKASI]` tujuan berkas itu tidak tertulis.
 
@@ -72,7 +72,7 @@ Versi yang tercatat di mesin pengembang terakhir: PHP 8.5.2, Composer 2.8.11, No
 
 ### Inventaris paket langsung
 
-Sumber: `composer.json:11–37`, `package.json:14–73`, `whatsapp-service/package.json:10–17`. Tabel ini hanya mencatat nama dan fungsi; ringkasan stack ada di [02-architecture.md](02-architecture.md) §Stack. Paket tanpa pemakai yang terbukti dicatat sebagai `[VERIFIKASI]`; deklarasi manifest saja belum membuktikan paket bisa dicopot.
+Sumber: `composer.json:11–37`, `package.json:14–73`, `whatsapp-service/package.json:10–17`. Tabel ini hanya mencatat nama dan fungsi; ringkasan stack ada di [02-architecture.md](02-architecture.md) §Stack. Pemakai paket dicari di `app/`, `tests/`, `config/`, `routes/`, `database/`, `resources/`, dan `bootstrap/` serta berkas konfigurasi akar; paket yang hanya muncul di manifest ditulis demikian. Pencopotan tetap pekerjaan terpisah (§Hal terbuka).
 
 | Kelompok | Paket | Fungsi |
 |---|---|---|
@@ -82,13 +82,14 @@ Sumber: `composer.json:11–37`, `package.json:14–73`, `whatsapp-service/packa
 | Composer, aplikasi | `laravel/chisel` | tercantum di manifest; skrip pemasangan kit yang memakainya sudah tidak ada. Ditandai untuk dicopot (pekerjaan terpisah) |
 | Composer, dev | `pestphp/pest`, `pestphp/pest-plugin-laravel`, `pestphp/pest-plugin-browser` | test; plugin Browser butuh ekstensi `sockets` |
 | Composer, dev | `larastan/larastan`, `laravel/pint`, `fakerphp/faker`, `laravel/pail`, `nunomaduro/collision` | analisis statis, gaya PHP, data palsu (juga dipakai seeder demo di staging), log langsung, tampilan galat test |
-| Composer, dev | `laravel/sail`, `laravel/pao`, `mockery/mockery` | `[VERIFIKASI]` pemakai di kode belum dicek; deklarasi dibawa kit |
+| Composer, dev | `mockery/mockery` | dipakai test untuk mock objek dan fasad (`tests/Feature/Console/WhatsappSetupCommandTest.php:199–203`, `tests/Feature/Auth/RegistrationTest.php:12`, `tests/Feature/Appointments/CancelUndecidedAppointmentsTest.php:21`, `tests/Feature/Schedules/GenerateSessionsCommandTest.php:8`) |
+| Composer, dev | `laravel/sail`, `laravel/pao` | tidak ada pemakai di kode repo selain manifest (`composer.json:29,31`) |
 | npm, aplikasi | `react`, `react-dom`, `typescript`, `@inertiajs/react`, `@inertiajs/vite` | antarmuka, tipe, klien Inertia |
 | npm, aplikasi | `vite` (dialihkan ke `@voidzero-dev/vite-plus-core`), `laravel-vite-plugin`, `@vitejs/plugin-react`, `@tailwindcss/vite`, `tailwindcss`, `tw-animate-css` | build dan CSS |
 | npm, aplikasi | paket `@radix-ui/react-*` (avatar, checkbox, dialog, dropdown-menu, label, popover, select, separator, slot, tabs, toggle, toggle-group, tooltip), `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`, `sonner` | komponen kit di `resources/js/components/ui/*`, ikon, toast |
-| npm, aplikasi | `@tanstack/react-table`, `react-day-picker`, `lottie-react`, `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`, `@fontsource-variable/plus-jakarta-sans`, `concurrently` | Data Table, pemilih tanggal, animasi keadaan kosong, drag-and-drop kalender, huruf aplikasi; `concurrently` `[VERIFIKASI]` pemakai belum dicek |
+| npm, aplikasi | `@tanstack/react-table`, `react-day-picker`, `lottie-react`, `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`, `@fontsource-variable/plus-jakarta-sans`, `concurrently` | Data Table, pemilih tanggal, animasi keadaan kosong, drag-and-drop kalender, huruf aplikasi; `concurrently` tidak ada pemakai di kode repo selain manifest (`package.json:41`) |
 | npm, dev | `vite-plus`, `@laravel/vite-plugin-wayfinder`, `@rolldown/plugin-babel`, `babel-plugin-react-compiler`, `@testing-library/react`, `jsdom`, `playwright`, `@types/node` | build/lint/test (`vp`), generator route, React Compiler, test komponen, Playwright |
-| npm, `optionalDependencies` | `@rollup/rollup-linux-x64-gnu` dan `@rollup/rollup-win32-x64-msvc` dikunci tepat 4.9.5; `@tailwindcss/oxide-*`, `lightningcss-*` (linux-x64-gnu, win32-x64-msvc); `@laravel/multiplex` | biner per platform. Alasan kunci versi Rollup 4.9.5 tidak tertulis di kode maupun dokumen `[VERIFIKASI]`; usulan pencopotan pin menunggu bukti kebutuhan lintas platform (pekerjaan terpisah). Fungsi `@laravel/multiplex` `[VERIFIKASI]` |
+| npm, `optionalDependencies` | `@rollup/rollup-linux-x64-gnu` dan `@rollup/rollup-win32-x64-msvc` dikunci tepat 4.9.5; `@tailwindcss/oxide-*`, `lightningcss-*` (linux-x64-gnu, win32-x64-msvc); `@laravel/multiplex` | biner per platform. Alasan kunci versi Rollup 4.9.5 tidak tertulis di kode maupun dokumen `[VERIFIKASI]`; usulan pencopotan pin menunggu bukti kebutuhan lintas platform (pekerjaan terpisah). `@laravel/multiplex` tidak ada pemakai di kode repo selain manifest (`package.json:66`); fungsinya `[VERIFIKASI]` |
 | `whatsapp-service` | `@whiskeysockets/baileys` 7.0.1 (tepat), `qrcode` 1.5.4 (tepat); dev `typescript` 5.9.3, `@types/node` 24.19.2 | sambungan WhatsApp, gambar QR, tipe |
 
 Pencopotan paket yang tidak terpakai, identitas proyek di manifest, dan perapian lain ada di §Hal terbuka (pekerjaan kode terpisah).
@@ -132,7 +133,7 @@ Tugas terjadwal di `routes/console.php`: generator sesi harian `01:00` (zona apl
 | Seeder | Lokal | Testing | Docker staging | Produksi |
 |---|---|---|---|---|
 | Inti (`DatabaseSeeder`: `RoleAndPermissionSeeder`, `ClinicSeeder`, `ToothConditionSeeder`, `ConsentTextSeeder`, `SystemSettingSeeder`; `DatabaseSeeder.php:14–20`) | berjalan | berjalan | berjalan | berjalan |
-| `DemoDataSeeder` (akun dan pasien fiktif; dipanggil `DatabaseSeeder.php:22–24`) | berjalan | berjalan | berjalan | tidak berjalan; langsung kembali tanpa query dan tanpa keluaran (`DemoDataSeeder.php:35–38`) |
+| `DemoDataSeeder` (akun dan pasien fiktif; dipanggil `DatabaseSeeder.php:22–24`) | berjalan | berjalan | berjalan | tidak berjalan; langsung kembali tanpa query dan tanpa keluaran (`DemoDataSeeder.php:37–38`) |
 | `NearNowScheduleSeeder` (jadwal dan sesi uji dekat jam sekarang; manual, tidak dipanggil `DatabaseSeeder`) | berjalan | berjalan | berjalan | tanpa query; satu peringatan lalu kembali (`NearNowScheduleSeeder.php:41–44`) |
 
 - `NearNowScheduleSeeder` dijalankan manual: `php artisan db:seed --class=NearNowScheduleSeeder`. Isi seeder dan tabel yang dibuatnya: [domains/03-schedule-sessions/data.md](domains/03-schedule-sessions/data.md) §5 Seeder/factory terkait; akun demo: [domains/02-access-organization/data.md](domains/02-access-organization/data.md) §5 dan [domains/01-auth-account/data.md](domains/01-auth-account/data.md) §5.
@@ -177,20 +178,9 @@ Service WhatsApp dinyalakan manual dengan `npm --prefix whatsapp-service run sta
 
 ### Test dan pembatasan di Mac
 
-Suite penuh hanya dijalankan di GitHub Actions. Di Mac hanya test yang berkaitan dengan perubahan, serial atau paling banyak `--processes=2`; aturan lengkap dan perintah: [06-testing.md](06-testing.md) §Cara menjalankan. Ringkasannya:
+Cara menjalankan test di Mac (hanya test yang berkaitan dengan perubahan, serial atau paling banyak `--processes=2`, suite penuh hanya di GitHub Actions), larangan di Mac, dan cara membaca hasil CI dimiliki [06-testing.md](06-testing.md) §Cara menjalankan dan §CI; perintahnya tidak diulang di sini. Sisi lingkungan: MySQL harus `healthy` ("Menyiapkan lokal" di atas) dan database testing mengikuti "Database lokal" di atas.
 
-```bash
-docker compose up -d                                          # MySQL healthy
-php artisan test tests/Feature/Appointments                   # folder/berkas yang ditambah atau diubah
-php artisan test --filter="BOOK-04"
-php artisan test tests/Browser/NamaHalamanTest.php            # Browser: berkas halaman yang disentuh, serial
-php artisan test --testsuite=Concurrency                      # serial, terpisah; hanya bila menyentuh kuota/penomoran
-npm run test -- resources/js/components/ui/button.test.tsx    # Vitest berkas terkait
-npm --prefix whatsapp-service test                            # hanya bila menyentuh service
-```
-
-- Dilarang di Mac: suite penuh (`php artisan test` atau `--parallel` tanpa path/filter, `--testsuite=Browser` penuh), lebih dari `--processes=2`, dan beban CPU buatan. `[VERIFIKASI]` meneruskan path Vitest lewat `npm run test --` belum dicoba.
-- Variabel environment mengalahkan `.env`: repository dotenv Laravel bersifat immutable, nilai yang sudah ada di environment proses tidak diganti oleh `.env` maupun `Env::getRepository()->set()`. Test konfigurasi yang mengubah nilai env karena itu mengisi dan memulihkan `$_ENV`, `$_SERVER`, dan `putenv` (contoh `tests/Unit/ClinicConfigTest.php`, `tests/Unit/AppNameConfigTest.php`). Konvensi test: [06-testing.md](06-testing.md) §Konvensi.
+Variabel environment mengalahkan `.env`: nilai yang sudah ada di environment proses tidak diganti oleh `.env`. Pola test yang mengubah nilai env: [06-testing-konvensi.md](06-testing-konvensi.md) §Test konfigurasi.
 
 ## Docker staging
 
@@ -243,7 +233,7 @@ Cadangan (backup) wajib diatur saat produksi. Keadaan: di staging folder ini ada
 
 ### Teks persetujuan data versi 1
 
-Seeder inti membuat teks persetujuan versi 1 langsung aktif di semua lingkungan, termasuk produksi (`ConsentTextSeeder.php:13,30`, `is_active` true; dipanggil tanpa batas lingkungan oleh `DatabaseSeeder.php:14–20`). Butir kontak memuat tempat kosong "[alamat klinik]" dan "[nomor kontak klinik]" (`ConsentTextSeeder.php:28`). Penggantian teks adalah syarat sebelum data nyata; caranya (nonaktifkan atau batasi ke server uji, atau isi data klinik) diputuskan sebelum data nyata, disertai telaah hukum (OQ-18). Teks diganti Superadmin lewat aplikasi: [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md); persetujuan saat daftar: [domains/01-auth-account/spec.md](domains/01-auth-account/spec.md).
+Seeder inti membuat teks persetujuan versi 1 langsung aktif di semua lingkungan, termasuk produksi (`ConsentTextSeeder.php:13,30`, `is_active` true; dipanggil tanpa batas lingkungan oleh `DatabaseSeeder.php:14–20`). Butir kontak memuat tempat kosong "[alamat klinik]" dan "[nomor kontak klinik]" (`ConsentTextSeeder.php:28`). Penggantian teks adalah syarat sebelum data nyata; caranya masih terbuka dan dimiliki [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md) §8 Hal terbuka, disertai telaah hukum (OQ-18). Teks diganti Superadmin lewat aplikasi: [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md); persetujuan saat daftar: [domains/01-auth-account/spec.md](domains/01-auth-account/spec.md).
 
 ### Hal lain sebelum data nyata
 
@@ -258,44 +248,43 @@ Format: `D-xx — alasan satu kalimat`. Bagian ini mencegah aturan yang sengaja 
 
 **Lingkungan dan Docker**
 - D-06 — MySQL 8.4 LTS dalam container `toothfairy-mysql` di `127.0.0.1:3306`; alasan tidak tertulis di sumber.
-- D-224 — di tahap pengembangan, perintah yang mengubah database development boleh dijalankan sesuai migrasi dan seeder yang disetujui; alasan: pengembangan berjalan tanpa menunggu izin per perintah, dengan batas tegas (tanpa hard delete data medis, tanpa menyentuh database lain).
-- D-394 — grup `toothfairy_staging` berisi enam container berdampingan dengan development, memakai database, volume, dan port sendiri; seeder demo diperluas ke staging, production tetap tanpa data demo; `HOST` service WhatsApp diatur dari env dan port tidak dibuka ke laptop; deteksi lazy loading menyala di staging dan isi ulang database demo diizinkan; alasan: lingkungan mirip produksi di laptop tanpa mengganggu development.
+- D-224 — di tahap pengembangan, perintah yang mengubah database development boleh dijalankan sesuai migrasi dan seeder yang disetujui, dengan batas tegas (tanpa hard delete data medis, tanpa menyentuh database lain); alasan tidak tertulis di sumber.
+- D-394 — grup `toothfairy_staging` berisi enam container berdampingan dengan development, memakai database, volume, dan port sendiri; seeder demo diperluas ke staging, production tetap tanpa data demo; `HOST` service WhatsApp diatur dari env dan port tidak dibuka ke laptop; deteksi lazy loading menyala di staging dan isi ulang database demo diizinkan. Alasan yang tertulis di sumber: `HOST=0.0.0.0` agar container aplikasi dapat memanggil service, tanpa interpolasi `${...}` supaya `.env` development tidak ikut terbaca, dan paket dev ikut dipasang karena `DemoIdentity` memakai Faker; alasan keputusan lain tidak tertulis.
 - D-396 — nginx staging menyelesaikan ulang alamat `app` lewat resolver Docker dan upstream berupa variabel; alasan: setelah container `app` dibuat ulang nginx menyimpan alamat lama dan menjawab 502.
 - D-395 — aturan kata sandi sama di semua mode (minimal 8 karakter); alasan: perilaku seragam antara staging dan production.
 - D-415 — `SESSION_SECURE_COOKIE` dicantumkan di contoh konfigurasi dan prosedur deploy, respons HTTPS diperiksa; alasan: pengaturan mudah terlewat saat HTTPS diaktifkan.
 - D-416 — status header keamanan repo dicatat, pemeriksaan header masuk daftar periksa sebelum data nyata, header dipasang di lapisan deploy; alasan: syarat transport tidak boleh dianggap terpenuhi tanpa bukti.
-- D-417, D-427 — level log lokal `debug`, staging `info`, production `info`; alasan: kebutuhan diagnosis berbeda per lingkungan dan bawaan `debug` mencatat terlalu rinci bila variabel terlewat.
+- D-417, D-427 — level log lokal `debug`, staging `info`, production `info` (user memilih production lebih rinci dari usulan `warning`); alasan tidak tertulis di sumber.
 - D-472 — setiap server di belakang perantara wajib mengatur alamat asli pengunjung dari perantara tepercaya, nginx repo belum memuatnya, rincian server dev sementara tidak dicatat; alasan: pembatasan per IP perlu IP klien yang benar.
 - D-433 — judul tab dan nama klinik di UI mengikuti `APP_NAME`; cadangan nama "Laravel" ganda dihapus lewat pekerjaan terpisah; alasan: satu sumber nama klinik.
-- D-251 — `APP_NAME` menjadi sumber tunggal nama aplikasi; alasan: nama tampilan tidak boleh tersebar di banyak tempat.
-- D-278 — batas percobaan login dipusatkan di `config/clinic.php` dan beberapa ketidakteraturan kecil diselaraskan tanpa mengubah perilaku; alasan: satu tempat untuk batas bisnis tetap.
+- D-251 — `APP_NAME` menjadi sumber tunggal nama aplikasi; alasan tidak tertulis di sumber.
+- D-278 — batas percobaan login dipusatkan di `config/clinic.php` dan beberapa ketidakteraturan kecil diselaraskan tanpa mengubah perilaku; alasan tidak tertulis di sumber.
 - D-469 — UTC ditetapkan langsung di `config/app.php`, `APP_TIMEZONE` tidak dipakai, dan tiga sumber zona waktu dibedakan; alasan: memisahkan waktu tugas terjadwal dari jam sesi yang dilihat pasien.
-- D-497 — zona cabang hanya WIB, WITA, atau WIT dan hanya boleh diganti bila cabang belum punya sesi mendatang; alasan: zona yang berubah menggeser jam sesi yang sudah terbit (aturan milik domain 02/03).
 - D-508 — tidak ada migrasi data lama; development, testing, dan staging diisi ulang dari migrasi dan seeder yang mematuhi aturan baru; alasan: masih tahap pengembangan tanpa data produksi.
 
 **Seeder dan akun**
-- D-88 — seeder demo menyediakan akun dokter, asisten, pasien, dan peran lain yang fiktif, dengan penjaga lingkungan; alasan: data uji tidak boleh mencapai production.
+- D-88 — seeder demo menyediakan akun dokter, asisten, pasien, dan peran lain yang fiktif, dengan penjaga lingkungan; alasan tidak tertulis di sumber.
 - D-414 — seeder demo boleh di local, testing, dan staging, tidak di production; alasan: staging perlu data untuk uji manual.
 - D-471 — seeder jadwal uji berjalan di local, testing, dan staging, production tanpa query dan satu peringatan; alasan: kode dan test sudah mengikuti aturan ini.
 - D-429 — akun Superadmin pertama dibuat dengan `app:create-superadmin` saat instalasi; seeder hanya peran dan akun demo; alasan: inisialisasi tidak boleh bergantung pada akun Admin atau seeder.
-- D-53 — seeder inti memakai `firstOrCreate` agar seed ulang mempertahankan pengaturan admin; alasan: seed ulang tidak boleh menimpa pengaturan.
-- D-28 — seeder demo menyediakan data fiktif hanya di lingkungan yang diizinkan; alasan: data fiktif tidak boleh bercampur dengan data nyata.
+- D-53 — seeder inti memakai `firstOrCreate`; alasan: agar seed ulang mempertahankan pengaturan admin.
+- D-28 — seeder demo menyediakan data fiktif hanya di lingkungan yang diizinkan; alasan tidak tertulis di sumber.
 - D-413 — sandi awal bersama untuk akun buatan petugas dan akun demo staging adalah risiko yang diterima user; alasan: pilihan user.
 
 **Variabel dan konfigurasi**
 - DL-06 — satu `.env` di akar dipakai Docker Compose dan Laravel; alasan: kredensial tidak ditulis dua kali.
-- D-30, D-35 — contoh env mempertahankan komentar penyalinan dan nama `DB_*` tanpa rahasia; alasan: pengguna baru tahu cara menyiapkan berkas.
-- D-40 — berkas aturan proyek tetap dilacak Git, sementara `.env`, penyimpanan service, dan `node_modules` service diabaikan; alasan: aturan bagian repo, rahasia tidak.
-- D-53 — `CLINIC_PILOT_BRANCH_NAME` membaca env lewat `config/clinic.php`; alasan: nama cabang awal seeder dapat diatur per lingkungan.
+- D-30, D-35 — contoh env mempertahankan komentar penyalinan dan nama `DB_*` tanpa rahasia; alasan tidak tertulis di sumber.
+- D-40 — berkas aturan proyek tetap dilacak Git, sementara `.env`, penyimpanan service, dan `node_modules` service diabaikan; alasan: berkas aturan itu bagian repo.
+- D-53 — `CLINIC_PILOT_BRANCH_NAME` membaca env lewat `config/clinic.php`; alasan tidak tertulis di sumber.
 - D-470 — paket tak terpakai, pin Rollup, Chisel, command `inspire`, komentar PHPStan, `.gitattributes`, dan identitas manifest dicatat sebagai pekerjaan kode terpisah; variabel `BCRYPT_ROUNDS` dan `BROADCAST_CONNECTION` dicatat dengan lingkungan dan status wajib; alasan: kondisi nyata terbukti sebelum diubah.
 - D-447 — collation yang dibutuhkan untuk keunikan nama kondisi gigi dicatat dan database tiap lingkungan diperiksa; alasan: keunikan bergantung pada collation, bukan kode.
-- D-184 (h) — batas `php.ini` unggahan menjadi catatan deployment; alasan: bawaan PHP lebih kecil dari lampiran 10 MB.
-- D-195 (f), D-198 (c) — service WhatsApp memakai contoh konfigurasi `PORT` dan `WHATSAPP_SERVICE_SECRET` dan klien memuat nama variabel URL dan secret dengan timeout konstanta; alasan: rahasia diisi per lingkungan, bukan di kode.
+- D-184 (h) — batas `php.ini` unggahan menjadi catatan deployment; alasan tidak tertulis di sumber.
+- D-195 (f), D-198 (c) — service WhatsApp memakai contoh konfigurasi `PORT` dan `WHATSAPP_SERVICE_SECRET` dan klien memuat nama variabel URL dan secret dengan timeout konstanta; alasan tidak tertulis di sumber.
 - D-461 — bind service WhatsApp bawaan `127.0.0.1` diatur `HOST`, staging `0.0.0.0` di jaringan container tanpa publikasi port, HMAC tetap; alasan: container `app` harus bisa memanggil service tanpa membukanya ke laptop.
 - D-207, DL-58 — `app:whatsapp-setup` membuat kunci bersama di dua berkas tanpa menampilkan nilainya, service dinyalakan manual; alasan: pengisian manual di dua berkas rawan berbeda.
 - D-483 — service WhatsApp punya antrean dan database sendiri di MySQL yang sama, satu per lingkungan; paket penyambung MySQL baru disetujui; alasan: idempotensi dan antrean tahan restart.
 - D-481, D-484 — nomor utama dan nomor per cabang, sesi disimpan lokal tanpa cadangan, tanpa panduan darurat bila nomor diblokir; alasan: keputusan user (risiko diterima).
-- D-196 (f) — skrip install tidak dijalankan lewat `.npmrc` akar `ignore-scripts=true`; alasan: tidak ada skrip install yang dibutuhkan saat runtime.
+- D-196 (f) — skrip install tidak dijalankan lewat `.npmrc` akar `ignore-scripts=true`; alasan tidak tertulis di sumber.
 
 **Test dan CI**
 - DL-08 — test memakai MySQL khusus testing, bukan SQLite; alasan: perilaku `FOR UPDATE` harus sama dengan produksi.
@@ -309,21 +298,19 @@ Format: `D-xx — alasan satu kalimat`. Bagian ini mencegah aturan yang sengaja 
 - D-400 — CI mengunggah tangkapan layar test Browser yang gagal dan laporan waktu junit; alasan: timeout Browser butuh bukti kondisi halaman, dan waktu per test dibutuhkan untuk membagi suite.
 - D-401 — suite penuh hanya di GitHub Actions, tidak di Mac; alasan: Mac terlalu panas oleh test Browser.
 - D-403 — CI dipecah menjadi `cek`, `php`, tiga shard `browser`, dan `ci`; alasan: mempercepat bagian Browser yang paling berat.
-- D-34 (4) — cara instal k6 dicatat di dokumen lingkungan setelah izin user; alasan: k6 belum terpasang.
+- D-34 (4) — cara instal k6 dicatat di dokumen lingkungan setelah izin user; alasan tidak tertulis di sumber.
 
 **Produksi**
 - D-473 (12.5) — bagian "Produksi (sebelum data nyata)" dibuat di dokumen ini dan daftar periksa keamanan menautkannya; alasan: syarat produksi tersebar di dokumen keamanan.
 - D-477 — lampiran pasien tetap di disk privat server dan cadangan wajib diatur saat produksi; alasan: keputusan user, bukan penyimpanan awan.
 - D-465 — teks persetujuan versi 1 aktif di semua lingkungan dengan tempat kosong, penggantian menjadi syarat sebelum data nyata; alasan: teks dengan tempat kosong tidak layak sebagai persetujuan resmi.
 - D-418 — retensi catatan aktivitas nonmedis 365 hari dikonfirmasi dan kebijakan penghapusan data nyata (OQ-10) wajib diputuskan sebelum data nyata; alasan: penghapusan data nyata belum punya kebijakan.
-- D-474 — satu pemilik per topik dan bila dokumen bertentangan tidak ada urutan menang otomatis; alasan: mencegah dua sumber yang tidak sinkron.
-
 ## Hal terbuka
 
 Tidak ada OQ lama yang dimiliki dokumen ini selain yang dirujuk di sini; daftar lengkap di [09-open-items.md](09-open-items.md) §OQ.
 
 - OQ-14 (hosting dan akses publik belum dipilih), OQ-10 (kebijakan penghapusan data nyata), OQ-18 (telaah hukum teks persetujuan): ditautkan dari §Produksi.
 - OQ baru: prosedur cadangan produksi (lampiran pasien dan database MySQL: cakupan, frekuensi, tempat penyimpanan, uji pulih).
-- OQ baru: cara mengganti teks persetujuan versi 1 sebelum data nyata (nonaktif atau khusus server uji, atau isi data klinik).
+- Cara mengganti teks persetujuan versi 1 sebelum data nyata: hal terbuka milik domain 11, [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md) §8 Hal terbuka (telaah hukum tetap OQ-18).
 - `[VERIFIKASI]` yang masih terbuka (tersebar di dokumen ini dan berkas tambahannya): versi alat di mesin pengembang, collation aktual tiap lingkungan, level log efektif, `.npmrc` akar untuk perintah di `whatsapp-service/`, pembaca `BCRYPT_ROUNDS` dan `BROADCAST_CONNECTION`, nama database dan variabel service WhatsApp, hasil uji koneksi nyata pada commit ini, isi `.env.staging.example`.
 - Pekerjaan kode terpisah yang terkait dokumen ini (bukan hal terbuka; dicatat di [09-open-items.md](09-open-items.md)): copot paket tak terpakai dan pin Rollup bila tidak dibutuhkan; copot `laravel/chisel` dan selaraskan lockfile; hapus command `inspire`; betulkan komentar PHPStan di workflow; hapus entri `.gitattributes` usang; tetapkan identitas proyek di `composer.json` dan `package-lock.json` serta tinjau langkah SQLite di `post-create-project-cmd` (`composer.json:94–98`) (lockfile npm masih bernama `feature-m12a`, `package-lock.json:2`); `SESSION_SECURE_COOKIE` di contoh env dan prosedur deploy; header keamanan di lapisan deploy; pengaturan alamat asli pengunjung di nginx dan Laravel; database dan variabel service WhatsApp; hapus nama "Laravel" ganda di `resources/views/app.blade.php`; isi ulang database setelah aturan jadwal dan pendaftaran baru diterapkan.

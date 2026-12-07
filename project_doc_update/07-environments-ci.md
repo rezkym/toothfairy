@@ -38,13 +38,13 @@ Berkas `.github/workflows/tests.yml` (nama workflow `tests`) menjalankan pemerik
 
 Tiga job pertama berjalan bersamaan; `ci` menunggu ketiganya. Hanya `cek` memasukkan lockfile service WhatsApp ke kunci cache. Cache yang dipakai adalah cache paket npm lewat `setup-node`, bukan cache Composer.
 
-**Langkah `cek`:** checkout; PHP; Node; `composer install`; `npm ci`; `npm --prefix whatsapp-service ci --ignore-scripts`; `.env` dan `key:generate`; `vendor/bin/pint --test`; `vendor/bin/phpstan analyse --memory-limit=1G`; `npm run build`; `npm run check`; `npm run types:check`; `npm run test` (Vitest, dengan `LARAVEL_BYPASS_ENV_CHECK=1` hanya di langkah ini); `npm --prefix whatsapp-service run typecheck`; `npm --prefix whatsapp-service test`.
+Perintah pemeriksaan dan test di tiap job (Pint, PHPStan, `npm run check`, `npm run types:check`, Vitest, test service WhatsApp, Pest Unit/Feature paralel, Concurrency serial, Pest Browser per shard), alasan Browser dijalankan lewat `vendor/bin/pest`, jumlah shard dan proses, serta cara mengubah jumlah shard dimiliki [06-testing.md](06-testing.md) §CI dan §Cara menjalankan; tidak diulang di sini. Yang tertulis di bawah hanya langkah menyiapkan runner.
 
-**Langkah `php`:** checkout, PHP, Node, `composer install`, `npm ci`, `.env`, "Samakan collation database uji" (`ALTER DATABASE toothfairy_poli_gigi_testing … utf8mb4_unicode_ci` lewat `MYSQL_PWD`), `npm run build`, `php artisan test --parallel --processes=4 --testsuite=Unit,Feature --log-junit storage/logs/junit-pest.xml`, `php artisan test --testsuite=Concurrency --log-junit storage/logs/junit-concurrency.xml` (serial: test mengharuskan nama database persis `toothfairy_poli_gigi_testing`), lalu unggah junit.
+**Langkah `cek`:** checkout; PHP; Node; `composer install`; `npm ci`; `npm --prefix whatsapp-service ci --ignore-scripts`; `.env` dan `key:generate`; build aset; lalu pemeriksaan kode dan test JS (perintah: 06-testing §CI). Variabel `LARAVEL_BYPASS_ENV_CHECK=1` hanya di langkah Vitest.
 
-**Langkah `browser`:** sama sampai build, lalu `npx playwright install --with-deps chromium`; "Catat huruf di runner" (diagnostik `fc-match` dan `fc-list`, setiap perintah `|| true`, tidak boleh menggagalkan job); `vendor/bin/pest --parallel --processes=4 --testsuite=Browser --shard=<i>/3 --log-junit storage/logs/junit-pest.xml`; unggah junit; unggah tangkapan layar bila gagal.
-- Browser dijalankan lewat `vendor/bin/pest` langsung, bukan `php artisan test`: artisan menyisipkan `--runner` milik paratest yang ditolak proses `--list-tests` milik `--shard`.
-- Jumlah shard 3 dan 4 proses per shard (jumlah vCPU runner, satu Chromium per proses). Mengubah jumlah shard: ubah `matrix.shard`, angka `/3` di `name`, dan di perintah (`tests.yml:251`).
+**Langkah `php`:** checkout, PHP, Node, `composer install`, `npm ci`, `.env`, "Samakan collation database uji" (`ALTER DATABASE toothfairy_poli_gigi_testing … utf8mb4_unicode_ci` lewat `MYSQL_PWD`), build aset, lalu test Unit, Feature, dan Concurrency serta unggah junit (perintah: 06-testing §CI). Concurrency serial karena test mengharuskan nama database persis `toothfairy_poli_gigi_testing`.
+
+**Langkah `browser`:** sama sampai build, lalu `npx playwright install --with-deps chromium`; "Catat huruf di runner" (diagnostik `fc-match` dan `fc-list`, setiap perintah `|| true`, tidak boleh menggagalkan job); test Browser per shard (perintah: 06-testing §CI); unggah junit; unggah tangkapan layar bila gagal. Jumlah shard ada di `matrix.shard` dan angka `/3` pada `name` job (`tests.yml:251`).
 
 **Langkah `ci`:** berjalan dengan `if: always()` agar tetap melapor bila job lain gagal atau dibatalkan; keluar dengan kode 1 bila ada hasil `failure` atau `cancelled` (`:414–421`). Nama status `ci` tetap sebagai satu nama untuk proteksi branch; nama atau jumlah job lain boleh berubah tanpa mengubah aturan.
 
@@ -64,7 +64,7 @@ Tiga job pertama berjalan bersamaan; `ci` menunggu ketiganya. Hanya `cek` memasu
 | Waktu per test job `browser` | `pest-junit-browser-<shard>-<run_id>-<attempt>` | selalu | 14 hari |
 | Tangkapan layar test Browser gagal | `browser-screenshots-<shard>-<run_id>-<attempt>` | `if: failure()`; Pest menulis `tests/Browser/Screenshots/` hanya saat assertion browser gagal; tanpa berkas, tidak ada artefak | 14 hari |
 
-Unduh dengan `gh run download <id> -n <nama artefak>`. Batas waktu test tidak dinaikkan dan tidak ada retry otomatis. Pengunggahan artefak tidak butuh izin tambahan (memakai token internal runner).
+Cara mengunduh artefak dan membaca hasil CI: [06-testing.md](06-testing.md) §CI. Batas waktu test tidak dinaikkan dan tidak ada retry otomatis. Pengunggahan artefak tidak butuh izin tambahan (memakai token internal runner).
 
 ### Keadaan yang diketahui
 
