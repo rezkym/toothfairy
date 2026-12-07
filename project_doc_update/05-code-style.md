@@ -125,7 +125,7 @@ Nama deskriptif, boleh panjang, tanpa singkatan yang tidak umum.
 | Tipe props | `<Komponen>Props` bila dipisah dari fungsi; tipe sebaris boleh untuk props pendek | `resources/js/components/follow-ups/follow-up-status-badge.tsx:7–15` (sebaris) |
 | Route name | `area.resource.action` | `staff.appointments.approve` (`routes/staff.php:69`) |
 | Kolom DB | snake_case, satuan di nama | `session_duration_minutes` (`database/migrations/2026_11_09_070000_create_practice_schedules_table.php:18`) |
-| Timestamp | `*_at` (datetime), `*_on` (date) | `approved_at` (`ApproveAppointment.php:49`), `due_on` (`lang/id/validation.php:203`) |
+| Timestamp | `*_at` (datetime), `*_on` (date) | `approved_at` (`ApproveAppointment.php:49`), `due_on` (`database/migrations/2026_11_12_013015_create_follow_ups_table.php:16`) |
 | Tabel DB | Jamak, snake_case; FK `<model>_id`, `<peran>_user_id` | `approved_by_user_id` (`ApproveAppointment.php:48`); aturan DB umum: [03-data-model.md](03-data-model.md) §Aturan DB umum |
 
 Singkatan yang boleh: `id`, `url`, `otp`, `fdi`, `nik`, `pdf`, `csv`, `xlsx`, `uuid`, `http`, `api`. Selain itu tulis lengkap.
@@ -143,7 +143,7 @@ Singkatan yang boleh: `id`, `url`, `otp`, `fdi`, `nik`, `pdf`, `csv`, `xlsx`, `u
 | Test Pest | Deskripsi `it('...')` bahasa Indonesia, kode Inggris, ID kebutuhan di awal deskripsi bila relevan | `tests/Feature/Appointments/CreateOnlineAppointmentTest.php:63`. Aturan penulisan ada di [06-testing-konvensi.md](06-testing-konvensi.md) §Penulisan test PHP (Pest) |
 | Test Vitest | `*.test.tsx` di samping komponen | `resources/js/hooks/use-polling.test.tsx:1` |
 
-Permission Spatie: `resource.action`, huruf kecil, kebab-case untuk kata majemuk (mis. `appointments.manage`, `medical-records.view`; `database/seeders/RoleAndPermissionSeeder.php:22`). Permission hanya menjawab "boleh melakukan jenis aksi ini"; batas dokter, cabang, dan pasien diperiksa di Policy. Daftar role, permission, dan matriks akses milik [domains/02-access-organization/spec.md](domains/02-access-organization/spec.md); aturan yang disetujui menetapkan hak dari role dan lingkupnya (cabang Admin, profil dokter, penugasan asisten). Kode masih menerima dan menyimpan izin langsung (`app/Http/Requests/Admin/UpdateUserAccessRequest.php:26–27`, `app/Actions/Admin/UpdateUserAccess.php:61`). Penghapusan izin langsung belum diterapkan di kode dan menjadi pekerjaan terpisah. Lihat [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah).
+Permission Spatie: `resource.action`, huruf kecil, kebab-case untuk kata majemuk (mis. `appointments.manage`, `medical-records.view`; `database/seeders/RoleAndPermissionSeeder.php:22`, `:27`). Permission hanya menjawab "boleh melakukan jenis aksi ini"; batas dokter, cabang, dan pasien diperiksa di Policy. Daftar role, permission, dan matriks akses milik [domains/02-access-organization/spec.md](domains/02-access-organization/spec.md); aturan yang disetujui menetapkan hak dari role dan lingkupnya (cabang Admin, profil dokter, penugasan asisten). Kode masih menerima dan menyimpan izin langsung (`app/Http/Requests/Admin/UpdateUserAccessRequest.php:26–27`, `app/Actions/Admin/UpdateUserAccess.php:61`). Penghapusan izin langsung belum diterapkan di kode dan menjadi pekerjaan terpisah. Lihat [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah).
 
 Enum backed `string` ada di `app/Enums/`; label UI diambil dari `label()` bila enum memilikinya ([05-code-style-laravel.md](05-code-style-laravel.md) §3.10). Tipe data dan enum di database: [03-data-model.md](03-data-model.md) §Aturan DB umum.
 
@@ -165,14 +165,14 @@ Kontrak HTTP, idempotensi, dan path kode service: [domains/12-whatsapp-service/b
 
 - TypeScript `strict`, ESM, hanya sintaks yang dapat dihapus tipenya (tanpa `enum` dan `namespace`; `erasableSyntaxOnly`), impor relatif memakai ekstensi `.ts` (`whatsapp-service/tsconfig.json:6–9`). Node (`engines` `>=24`) menjalankan `.ts` langsung tanpa langkah build: `node --env-file-if-exists=.env src/server.ts` (`whatsapp-service/package.json:5–8,18–20`). Contoh impor: `import('./whatsapp-connection.ts')` (`src/server.ts:546–547`), `import { maskPhone } from '../src/mask-phone.ts'` (`test/mask-phone.test.ts:4`).
 - Pakai union string, bukan enum: `export type ConnectionState = 'connected' | 'disconnected' | 'needs_pairing';` (`src/whatsapp-connection.ts:9`).
-- Berkas kecil per tanggung jawab; tanpa framework: server memakai `node:http` (`src/server.ts:3–11`).
+- Berkas kecil per tanggung jawab; tanpa framework: server memakai `node:http` (`src/server.ts:1–2`).
 - `async/await`; setiap `catch` mencatat error terklasifikasi (`errorClass`, `src/server.ts:107–109`) dan mengembalikan respons yang jelas (`src/server.ts:293–297`); tidak ada promise yang dibiarkan tanpa penanganan (`src/server.ts:494–503` menangkap kegagalan handler dan menjawab 500).
 - Konfigurasi dari environment divalidasi saat start; service menolak start bila secret kosong atau konfigurasi tidak valid (`readConfig`, `src/server.ts:71–105`; penolakan `:535–540`).
 - Log tanpa isi OTP dan tanpa nomor lengkap: log lewat satu fungsi `consoleLog` berbentuk JSON (`whatsapp-service/src/server.ts:517–530`), dan nomor disamarkan dengan `maskPhone` (`src/mask-phone.ts:10–16`, `6281234567890` menjadi `6281****7890`). Satu fungsi log itu adalah satu-satunya pemakai `console.log` di service.
 - Test memakai `node:test` dan `node:assert/strict`. Awali pemanggilan `describe` dan `test` dengan `void` agar memenuhi lint promise (`whatsapp-service/test/mask-phone.test.ts:8–9`). Pemeriksaan tipe ada di §7.2. Perintah test ada di [06-testing.md](06-testing.md) §Cara menjalankan.
 - Tipe lokal `qrcode` sebatas API yang dipakai (`whatsapp-service/src/types/qrcode.d.ts:1–5`).
-- Lint tipe-aware dari `npm run check` mencakup TypeScript service (`vite.config.ts:40–55`, `.github/workflows/tests.yml:65–70`). Siapkan dependensi service mengikuti [07-environments.md](07-environments.md) §Lokal.
-- Untuk kebijakan skrip pemasangan paket lihat [07-environments.md](07-environments.md) §Lokal. Akar repo menetapkan `ignore-scripts=true` (`.npmrc:1`) dan CI memberi `--ignore-scripts` secara eksplisit saat memasang dependensi service (`.github/workflows/tests.yml:70`). [VERIFIKASI] Penerapan `.npmrc` akar saat npm dijalankan dari direktori service belum diuji.
+- Lint tipe-aware dari `npm run check` mencakup TypeScript service (`vite.config.ts:40–55`).
+- Aturan instalasi paket (termasuk `.npmrc` dan `--ignore-scripts`) dan persiapan dependensi service: [07-environments.md](07-environments.md) §Lokal, Aturan instalasi paket.
 
 ## 6. Larangan
 
@@ -191,7 +191,7 @@ Kontrak HTTP, idempotensi, dan path kode service: [domains/12-whatsapp-service/b
 | Nilai mentah di komponen | Warna hex atau rgb, ukuran piksel arbitrer, bayangan sendiri ([05-code-style-react.md](05-code-style-react.md) §4.3) | Penjaga sumber, checklist §7.3 |
 | `env()` di luar `config/*.php` | [05-code-style-laravel.md](05-code-style-laravel.md) §3.13 | Review |
 | `Model::unguard()`, `$guarded`, `$fillable` | Pakai `#[Fillable([...])]` ([05-code-style-laravel.md](05-code-style-laravel.md) §3.8) | Review |
-| Method `static` untuk logika bisnis | Sulit diuji dan disuntik ([05-code-style-laravel.md](05-code-style-laravel.md) §3.5) | Review |
+| Method `static` di Action | Sulit diuji dan disuntik ([05-code-style-laravel.md](05-code-style-laravel.md) §3.5) | Review |
 | `request()`, `auth()`, `session()` di Action | Kecuali adaptor kontrak framework ([05-code-style-laravel.md](05-code-style-laravel.md) §3.5) | Review |
 | Raw SQL dengan interpolasi string | Selalu binding | Review |
 | Hapus permanen data medis (hard delete) | Aturan: [04-security-privacy.md](04-security-privacy.md) dan [03-data-model.md](03-data-model.md) | Review; aturan retensi di [04-security-privacy.md](04-security-privacy.md) §Audit |
@@ -214,9 +214,9 @@ Aturan perilaku AI ada di [_root/AGENTS.md](_root/AGENTS.md).
 
 ### 7.2 Pemeriksaan lokal sebelum menyatakan selesai
 
-Di Mac jalankan pemeriksaan ringan yang berkaitan dengan perubahan. Suite penuh berjalan di GitHub Actions karena beban suite penuh membuat Mac pengembang panas.
+Di Mac hanya test yang berkaitan dengan perubahan yang dijalankan, paling banyak 2 proses; suite penuh hanya di GitHub Actions lewat PR ke `staging`. Perintah menjalankan test, daftar larangan di Mac, dan cara membaca hasil CI: [06-testing.md](06-testing.md) §Cara menjalankan dan §CI.
 
-Pemeriksaan statis di Mac (semua wajib hijau sebelum push):
+Pemeriksaan statis (semua wajib hijau sebelum push):
 
 ```bash
 vendor/bin/pint --test
@@ -227,14 +227,6 @@ npm --prefix whatsapp-service run typecheck   # bila menyentuh service
 ```
 
 Pint memeriksa format PHP (`composer.json:66–68` menjalankan varian paralelnya). Larastan memakai batas memori 1G di perintah langsung dan di `composer types:check` (`composer.json:75–77`). Formatter mengecualikan `project_doc/**`, `*.md`, `docker-compose.yml`, dan `docker-compose.staging.yml` (`vite.config.ts:64–73`). Perbaikan otomatis tersedia lewat `vendor/bin/pint` dan `npm run check:fix` (`package.json:10`). Untuk menyiapkan keluaran Wayfinder sebelum pemeriksaan TypeScript, lihat [07-environments.md](07-environments.md) §Lokal.
-
-Test yang berkaitan dengan perubahan dijalankan serial atau paling banyak `--processes=2`. Perintah rinci (berkas atau folder test, `--filter`, test Browser per halaman, Concurrency serial, Vitest per berkas, test WhatsApp) ada di [06-testing.md](06-testing.md) §Cara menjalankan dan tidak disalin di sini.
-
-Larangan di Mac: suite penuh (`php artisan test` atau `--parallel` tanpa path atau filter, `--testsuite=Browser` penuh, `npm run test` penuh untuk perubahan kecil), lebih dari `--processes=2`, dan beban CPU buatan. Skrip Composer bawaan `test` dan `ci:check` (`composer.json:69–83`) menjalankan `php artisan test` penuh, jadi tidak dipakai di Mac.
-
-Suite penuh berjalan di GitHub Actions lewat PR ke `staging`. Cakupan dan cara membaca hasil ada di [06-testing.md](06-testing.md) §CI. Konfigurasi job ada di [07-environments.md](07-environments.md) §CI GitHub. Untuk kegagalan khusus CI, telusuri penyebab lewat log dan artefak run.
-
-**Pekerjaan kode terpisah.** Selaraskan komentar PHPStan di workflow dengan lingkup analisis. `phpstan.neon:5–11` mencakup `database/` termasuk migrasi, sementara `.github/workflows/tests.yml:26–27` mengatakan migrasi di luar lingkup. Lihat [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah).
 
 ### 7.3 Checklist review
 
@@ -261,7 +253,10 @@ Format: `<tipe>(<modul>): <ringkasan bahasa Indonesia, kalimat perintah>`.
 - Satu commit satu perubahan logis.
 - Commit hanya atas nama user (identitas dari `git config`). **Dilarang** menambah trailer `Co-Authored-By` atau mencantumkan Claude, Codex, atau AI lain sebagai kontributor dalam bentuk apa pun (pesan, trailer, nama atau email author). Bila alat menambah trailer otomatis, hapus sebelum commit.
 
-Contoh di riwayat repo ialah subjek `2ca8e7b`, yang diawali `fix(kalender): kembalikan fokus ke pemicu hanya bila fokus hilang saat tumpukan panel tertutup` dan `chore(git): gabungkan test/rampingkan-sisa ke staging` (`bb23313`).
+Contoh di riwayat repo:
+
+- `2ca8e7b`: `fix(kalender): kembalikan fokus ke pemicu hanya bila fokus hilang saat tumpukan panel tertutup [D-399]`
+- `bb23313`: `chore(git): gabungkan test/rampingkan-sisa ke staging`
 
 Rujukan standar tersedia di [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). Penanda perubahan tidak kompatibel masih menunggu keputusan terpisah (§7.6).
 
@@ -308,8 +303,8 @@ Git memeriksa bentuk nama ref menurut [aturan nama ref Git](https://git-scm.com/
 - DL-03 — dilarang Repository pattern, Service generik, dan abstraksi tanpa kebutuhan nyata (KISS, YAGNI).
 - DL-35 — pelanggaran aturan bisnis dipetakan ke `ValidationException` agar galat tampil di dekat isian tanpa penanganan khusus.
 - DL-40 — lazy loading dicegah di selain produksi dan tanggal memakai `CarbonImmutable`, agar N+1 terdeteksi sejak dini dan tidak ada mutasi waktu tak sengaja.
-- D-469 — UTC langsung di `config/app.php` (`APP_TIMEZONE` tidak dipakai); jam sesi memakai zona cabang, pembersihan memakai zona klinik, dan peta folder serta contoh kelas dipindah ke `02-architecture.md`.
-- D-475 — rujuk aturan kuota dan pemulihan yang disetujui di [domains/05-queue/spec.md](domains/05-queue/spec.md) serta peran enum dalam [05-code-style-laravel.md](05-code-style-laravel.md) §3.10.
+- D-469 — zona waktu aplikasi langsung UTC di `config/app.php` (`APP_TIMEZONE` tidak dipakai), jam sesi memakai zona cabang, pembersihan memakai zona klinik, dan peta folder serta contoh kelas milik [02-architecture.md](02-architecture.md) §Struktur folder (alasan tidak tertulis di sumber).
+- D-475 — tempat pasien Tidak Hadir dikembalikan ke kuota dan petugas boleh memulihkan melebihi kuota dengan peringatan; keadaan kode dan pekerjaan terpisahnya di [05-code-style-laravel.md](05-code-style-laravel.md) §3.10 (alasan tidak tertulis di sumber).
 - D-473 — dokumen mengikuti keadaan aplikasi (mis. skala kalender 80 px, bukan 96 px) dan aturan yang masih berlaku dari keputusan lama dibawa; ambang inspector odontogram 17,5 rem diputuskan terpisah.
 - D-468 — format bulan pendek dipusatkan di `format-date.ts` (kode terpisah, tampilan tetap); sumber dilebur ditautkan per topik.
 - D-470 — dokumentasikan kontrak pencatat kejadian, tipe `authorize()` dan pemisahan polling dari jam lokal, pertahankan aturan commit dan branch, serta tangani penghapusan `inspire` dan koreksi komentar PHPStan dalam pekerjaan kode terpisah.
@@ -323,14 +318,18 @@ Git memeriksa bentuk nama ref menurut [aturan nama ref Git](https://git-scm.com/
 - D-278 (5) — batas percobaan login dipusatkan di `config/clinic.php` dan ketidakteraturan kecil diselaraskan, tanpa mengubah perilaku.
 - D-251 (7) — konstanta ukuran kontrol yang berlebihan pada kit dihapus karena ukuran 44/40 sudah bawaan; sumber aturan ukuran dipertahankan.
 - D-381 — paket sortable dan utilities tercakup izin agar kalender memakai komponen yang sama dalam mode urutan.
-- D-282 (3) — UI nomor HP memakai komponen kit yang sudah ada, tanpa komponen atau paket baru, agar tidak ada komponen kembar.
+- D-282 (3) — UI nomor HP memakai komponen kit yang sudah ada, tanpa komponen atau paket baru (alasan tidak tertulis di sumber).
 
 **Komponen, token, dan gaya**
 
 - D-252 — gradasi, kaca, dan bayangan hanya lewat token terdaftar; tema hasil eksperimen yang disetujui menggantikan larangan lama.
-- D-285 — semua tabel daftar memakai Data Table; D-265 — urut kolom di server lewat `ListSort` dengan whitelist; D-286 — jumlah baris per halaman dipusatkan di `ListPagination` (bawaan 10); D-287 — cari otomatis 300 ms tanpa tombol, `replace: true`, satu hook; D-255 — pencarian dan paginasi daftar satu pola; alasan: satu cara agar perilaku seragam dan kolom klinis tidak bocor lewat urutan atau cari.
-- D-294 — Data Table memakai primitif kit sebagai dasar navigasi sehingga pola paginasi tetap satu jalur.
-- D-303 — penjaga sumber bersama juga mencakup kolom cari dan pemilih tanggal agar pelanggaran token terdeteksi di seluruh pemakai.
+- D-255 — semua daftar berbentuk tabel yang berpaginasi dan bisa dicari; cakupan data pencarian tidak berubah (alasan tidak tertulis di sumber).
+- D-265 — urut kolom diproses di server lewat `ListSort` dengan whitelist, karena tabel buatan manual per halaman tidak sesuai harapan user dan yang diminta tabel headless dengan kolom terdefinisi.
+- D-285 — semua tabel daftar memakai Data Table (`useDataTable` + `DataTable`), bukan hanya delapan halaman pertama (alasan tidak tertulis di sumber).
+- D-286 — paginasi dan jumlah baris per halaman dihitung di server, dengan `ListPagination` sebagai pusat pilihan jumlah baris, bawaan 10 (alasan tidak tertulis di sumber).
+- D-287 — cari otomatis 300 ms tanpa tombol "Cari" lewat satu hook, dengan `replace: true` agar tombol Kembali tidak melewati tiap pencarian.
+- D-294 — Data Table memakai primitif kit sebagai dasar navigasi paginasi (alasan tidak tertulis di sumber).
+- D-303 — penjaga sumber bersama juga mencakup kolom cari dan pemilih tanggal (alasan tidak tertulis di sumber).
 - D-404 — jenis komponen kit ditandai `data-variant` atau `data-tone`; test membaca tanda itu, bukan kelas warna, agar test tidak rapuh terhadap penyesuaian warna.
 - D-385 (2) — asersi kelas Tailwind sah hanya untuk kelas tata letak yang tertulis dan penjaga token atau kit; pembersihan lainnya OQ-110.
 - D-261 (2–4), D-278 (4) — odontogram punya pengecualian terbatas untuk style, komponen khusus, dan kontrol native (kit tanpa `radio-group`, paket baru tidak diizinkan); cakupannya diperluas ke kontrol dan properti yang dipakai.
@@ -350,8 +349,8 @@ Git memeriksa bentuk nama ref menurut [aturan nama ref Git](https://git-scm.com/
 
 **Git dan alur kerja**
 
-- D-22 — commit hanya atas nama user, tanpa trailer atau penyebutan AI, agar kepemilikan riwayat jelas.
-- D-35 — membuat branch dan merge branch tiket ke `staging` diizinkan; branch dibuat dari `staging` dengan nama `<tipe>/<id-tiket>-<ringkasan>` agar tiket mudah dilacak; mengubah riwayat tetap perlu izin.
+- D-22 — commit hanya atas nama user, tanpa trailer atau penyebutan AI (alasan tidak tertulis di sumber).
+- D-35 — membuat branch dan merge branch tiket ke `staging` diizinkan, branch dibuat dari `staging` dengan nama `<tipe>/<id-tiket>-<ringkasan>`, dan mengubah riwayat tetap perlu izin (alasan tidak tertulis di sumber).
 - D-380 — `pre-staging` sebagai tempat menggabungkan beberapa workspace sekaligus; merge `pre-staging` ke `staging` hanya atas izin user, agar konflik diselesaikan sebelum masuk `staging`.
 - D-401 — pemeriksaan lokal ringan di Mac (hanya test yang berkaitan, maksimal 2 proses) dan suite penuh hanya di GitHub Actions; push branch kerja diizinkan untuk PR ke `staging`; alasan: Mac 8 GB menjadi panas bila suite penuh dijalankan.
-- D-474 — lihat aturan satu pemilik per topik di [README.md](README.md) §Aturan dokumen.
+- D-474 — tiap topik punya satu dokumen pemilik dan bila dua sumber bertentangan AI berhenti dan melapor tanpa urutan menang otomatis, karena user menilai dokumen yang tidak sinkron sebagai masalah serius; aturan lengkap di [README.md](README.md) §Aturan dokumen.

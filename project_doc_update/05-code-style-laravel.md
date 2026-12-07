@@ -71,7 +71,7 @@ Contoh baca: `AppointmentApprovalController.php:31–57` (query disusun di contr
 
 ### 3.5 Action
 
-Contoh `ApproveAppointment::handle()` membungkus penulisan dalam transaksi (`app/Actions/Appointments/ApproveAppointment.php:22–24`), mengunci sesi (`:26–32`), membaca ulang model (`:33–36`), lalu mencatat perubahan status (`:53`). Pengiriman notifikasi dijadwalkan setelah commit sebagaimana potongan kode pada `:63–69`.
+Contoh `ApproveAppointment::handle()` membungkus penulisan dalam transaksi (`app/Actions/Appointments/ApproveAppointment.php:22–24`), mengunci sesi (`:26–32`), membaca ulang model (`:33–36`), lalu mencatat perubahan status (`:53`). Pengiriman notifikasi dijadwalkan setelah commit sebagaimana potongan kode pada `:63–69` (kutipan persis, termasuk komentar aslinya).
 
 ```php
 $currentAppointment->load('patient.accountUser');
@@ -94,7 +94,7 @@ Aturan:
 - Efek ke luar (notifikasi, dispatch job) dijadwalkan dengan `DB::afterCommit` (`:67–68`).
 - Pencatatan `appointment_events` selalu lewat `RecordAppointmentEvent`, tidak menulis tabel itu langsung. Kelas ini adalah pembantu pencatat dengan dua method publik `statusChanged()` dan `reordered()` (`app/Actions/Appointments/RecordAppointmentEvent.php:13` dan `:31`), bukan pola Action umum dan tidak punya `handle()`; jangan disalin sebagai pola Action dan jangan menamai ulang method kontrak framework. Tabel kejadian: [domains/04-booking/data.md](domains/04-booking/data.md) dan [domains/04-booking/backend.md](domains/04-booking/backend.md) §3 Action.
 - Tidak mengembalikan response HTTP.
-- Tidak ada method `static` untuk logika bisnis.
+- Tidak ada method `static` di Action.
 - Contoh pemeriksaan ulang otorisasi setelah kunci dan pembacaan ulang model ada di `ApproveAppointment.php:32–36`.
 
 Pola yang dipakai lebih dari satu tempat dipusatkan satu konstanta, relasi, atau method, bukan disalin. Contoh: status yang boleh dipindah petugas = `RescheduleAppointment::STAFF_MOVABLE_STATUSES` (`app/Actions/Appointments/RescheduleAppointment.php:18`, dipakai `:108`); pengganti yang menunggu persetujuan = `Appointment::pendingReplacement()` (`app/Models/Appointment.php:75`); syarat menyetujui sesi = `AppointmentSession::isOpenForApproval()` (`app/Models/AppointmentSession.php:56`, dipakai `ApproveAppointment.php:39`). Aturan bisnis pindah jadwal dan persetujuan: [domains/04-booking/backend.md](domains/04-booking/backend.md) §3 Action.
@@ -126,7 +126,7 @@ public function authorize(): Response
 2. controller selalu mengubah akun sesi (`$request->user()`) dan tidak membaca ID pengguna target dari request (`app/Http/Controllers/Settings/ProfileController.php:26`; `SecurityController.php:30–34`);
 3. untuk sandi, request mewajibkan sandi lama (`app/Http/Requests/Settings/PasswordUpdateRequest.php:21`, aturan `current_password` di `app/Concerns/PasswordValidationRules.php:25–28`).
 
-Contoh: `ProfileUpdateRequest.php:9–22` dan `PasswordUpdateRequest.php:9–25` (hanya `rules()`). Perubahan nomor HP lebih ketat: `PhoneUpdateRequest::authorize()` hanya memeriksa pengguna login (`PhoneUpdateRequest.php:12–15`) dan route memakai `RequirePassword` (`routes/settings.php:16`, `:20`). Request yang menerima pengguna target selain akun sesi wajib memakai Policy. Aturan keamanan induk: [04-security-privacy.md](04-security-privacy.md) §Otorisasi berlapis.
+Contoh: `ProfileUpdateRequest.php:9–22` dan `PasswordUpdateRequest.php:9–25` (hanya `rules()`). Perubahan nomor HP lebih ketat: `PhoneUpdateRequest::authorize()` hanya memeriksa pengguna login (`PhoneUpdateRequest.php:12–15`) dan route memakai `RequirePassword` (`routes/settings.php:16`, `:19`). Request yang menerima pengguna target selain akun sesi wajib memakai Policy. Aturan keamanan induk: [04-security-privacy.md](04-security-privacy.md) §Otorisasi berlapis.
 
 ### 3.7 Policy
 
