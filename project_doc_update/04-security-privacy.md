@@ -177,6 +177,8 @@ Semua endpoint polling wajib login dan memakai pembatas `polling`, kecuali satu 
 
 Aplikasi belum mengikuti syarat "hanya membaca": `SessionSummaryController` masih memanggil `MarkLateAppointments` sehingga permintaan tamu dapat mengubah status Terdaftar menjadi Terlambat dan menaikkan versi antrean. Aturan: penandaan Terlambat hanya oleh scheduler tiap menit dan oleh endpoint yang wajib login. Pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq); aturan antrean di [05-queue](domains/05-queue/spec.md).
 
+Jadwal mundur sesi tampil kepada pasien dan layar umum hanya sebagai menit perkiraan; alasan dan nama pemasangnya tidak pernah tampil kepada pasien atau umum (aturan tampilan di [05-queue](domains/05-queue/spec.md) dan [04-booking](domains/04-booking/spec.md)). Aplikasi belum memiliki jadwal mundur; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq).
+
 ## Privasi
 
 Prinsip: data medis tertutup secara default; data keluar hanya lewat Resource whitelist; yang tidak boleh diketahui pengguna tidak muncul di respons, urutan, pencarian, notifikasi, log, maupun pesan WhatsApp.
@@ -323,6 +325,6 @@ Kebijakan penghapusan data nyata (OQ-10) tetap terbuka dan wajib diputuskan sebe
 | Telaah hukum dasar pemrosesan, hak pasien, prosedur insiden, dan risiko pihak ketiga (rujukan PDP dan Permenkes hanya baseline) | [OQ-18](09-open-items.md#oq) |
 | Nilai kebijakan header keamanan global (CSP, HSTS, dan lainnya); lapisan penerapannya deploy | Ditetapkan saat pekerjaan kode terpisah: [09-open-items](09-open-items.md#oq) |
 | Risiko tulis ulang sesi login database pada permintaan paralel (ukur dulu, lalu putuskan) | [OQ-111](09-open-items.md#oq) |
-| Berkas env container `whatsapp` staging memuat seluruh `.env.staging` | OQ baru: pemisahan berkas env service WhatsApp |
+| Berkas env container `whatsapp` staging memuat seluruh `.env.staging` | Catatan teknis, bukan pertanyaan untuk user: cara pemisahan ditetapkan saat tiket database dan antrean service WhatsApp |
 | Hak Admin cabang di luar WhatsApp ("boleh apa pun di cabangnya") | [OQ](09-open-items.md#oq) rincian arah Admin cabang |
 | Pekerjaan kode terpisah: model hak (izin langsung dihapus, gerbang role), masa simpan audit per kelompok, polling ringkasan hanya membaca, HMAC dua arah, jeda OTP bertahap, pembatas laju `POST /verify-otp` dan `POST /reset-password`, `SESSION_SECURE_COOKIE` di contoh konfigurasi, Admin cabang WhatsApp | [09-open-items](09-open-items.md#oq) |
