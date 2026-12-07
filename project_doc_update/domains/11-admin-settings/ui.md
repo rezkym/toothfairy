@@ -32,7 +32,7 @@ Domain ini tidak memiliki halaman pendaftaran atau Lupa sandi. Halaman Lupa sand
 
 | Layar | Siapa melihat | Isi | Route dan berkas page |
 |---|---|---|---|
-| Kuota per cabang (di Pengaturan sistem) | Superadmin: semua cabang. Admin cabang: cabangnya. | Tabel satu baris per cabang dengan kuota maksimal 10; Superadmin menetapkan bawaan, menerapkan ke semua cabang atau satu cabang, dan melihat perubahan; Admin cabang hanya mengubah cabangnya. Menggantikan seksi satu isian "Kuota default sesi" yang ada sekarang. | `[VERIFIKASI saat tiket]` |
+| Kuota per cabang (di Pengaturan sistem) | Superadmin: semua cabang. Admin cabang: cabangnya. | Tabel satu baris per cabang dengan kuota maksimal 10; Superadmin menetapkan bawaan, menerapkan ke semua cabang atau satu cabang, dan melihat perubahan; Admin cabang hanya mengubah cabangnya. Nasib seksi "Kuota default sesi" mengikuti jawaban hal terbuka ([spec.md](spec.md) §8). | `[VERIFIKASI saat tiket]` |
 | Kontak bantuan (di Pengaturan sistem) | Superadmin | "Nomor bantuan klinik" dan "Jam layanan" (opsional). | `[VERIFIKASI saat tiket]` |
 | Masa simpan catatan aktivitas (di Pengaturan sistem) | Superadmin | Satu baris per kelompok catatan aktivitas dengan pilihan masa simpan; empat kelompok terkunci; baris "Pengiriman WhatsApp". | `[VERIFIKASI saat tiket]` |
 
@@ -105,7 +105,7 @@ Teks baku umum (tombol, galat umum, kolom cari, paginasi, pemilih tanggal) ada d
 
 | Elemen | Teks |
 |---|---|
-| Judul halaman, `h1`, breadcrumb | Pengaturan sistem |
+| Judul halaman, `h1`, breadcrumb | Pengaturan sistem (tanpa paragraf di bawah `h1`) |
 | Judul seksi | Kuota default sesi |
 | Deskripsi seksi | Jumlah pasien yang dapat mendaftar pada satu sesi. Dipakai sebagai isian awal saat membuat jadwal atau sesi baru. Jadwal dan sesi yang sudah ada tidak berubah. |
 | Label field | Kuota default |
@@ -224,7 +224,7 @@ Teks ini adalah draf sampai teks resmi ditetapkan (OQ-18, lihat [09-open-items.m
 | Toast peringatan | Pairing ulang dimulai, tetapi perangkat lama belum terputus. Hapus perangkat tertaut lama di ponsel klinik, lalu pindai kode QR baru. |
 | Toast galat | Pairing ulang gagal dimulai. Periksa status layanan lalu coba lagi. |
 
-Kalimat dialog menyebut "asisten klinik"; kalimat itu menunggu penyeragaman teks bantuan ke "petugas klinik" yang dimiliki [01-auth-account](../01-auth-account/ui.md) (rancangan di §4.B).
+Kalimat dialog sekarang menyebut "asisten klinik" (`resources/js/components/admin/whatsapp-pairing-reset-dialog.tsx:61-64`).
 
 **Label menu:** Pengaturan sistem, Teks persetujuan, WhatsApp (`nav-items.ts:196,213,222`).
 
@@ -237,8 +237,7 @@ Teks yang sudah disetujui; teks lain `[VERIFIKASI saat tiket]`.
 | Nama pengaturan kontak | Nomor bantuan klinik; Jam layanan (opsional) |
 | Teks gagal OTP di Lupa sandi dan verifikasi (dimiliki [01-auth-account](../01-auth-account/ui.md)) | Sistem gagal mengirim Kode OTP. Hubungi bantuan klinik: <nomor>. Bila nomor bantuan kosong: Hubungi petugas klinik. |
 | Pilihan masa simpan | 1 tahun, 2 tahun, 3 tahun, 5 tahun, 10 tahun, Selamanya (tanpa angka bebas) |
-| Kelompok terkunci | Rekam medis, Berkas medis, Hak ubah rekam medis, Pengaturan sistem |
-| Kelompok bawaan 365 hari | Akun & login, Hak akses, Jadwal & sesi, Kondisi gigi, Cabang, Pengaturan dokter, Pendaftaran, Data pasien, Laporan, Teks persetujuan, WhatsApp (label kelompok sekarang: `lang/id/audit-log.php:32-47`) |
+| Kelompok terkunci dan kelompok yang dapat diatur | label kelompok dipakai apa adanya dari daftar di [10-reports-audit/spec.md](../10-reports-audit/spec.md) §6.1 (label sekarang: `lang/id/audit-log.php:32-47`); aturan terkunci dan bawaan di berkas itu §4.4 |
 | Baris tambahan | Pengiriman WhatsApp (bawaan 1 tahun) |
 | Peringatan memendekkan | memuat perkiraan jumlah catatan yang akan terhapus dan meminta konfirmasi; kalimat `[VERIFIKASI saat tiket]` |
 | Kuota | batas maksimal 10 pasien per sesi; kalimat bantuan dan galat `[VERIFIKASI saat tiket]` (sekarang "Isi bilangan bulat 1–65535." dan "Kuota default maksimal 65535.") |

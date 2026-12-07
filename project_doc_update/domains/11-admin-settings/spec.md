@@ -122,7 +122,7 @@ Catatan ID: OPS-06 dihapus. Kasus uji TC-32 (Baileys disconnected) dan TC-53 (Su
 
 **4.B.1 Kuota per cabang (maksimal 10 pasien per sesi).**
 - Batas bisnis kuota awal: **maksimal 10 pasien per sesi**, dapat diubah.
-- Bentuk: **tabel per cabang**. Superadmin menetapkan nilai bawaan, menerapkannya ke semua cabang atau ke satu cabang, dan melihat kuota semua cabang beserta perubahannya. Admin cabang hanya mengubah kuota cabangnya sendiri.
+- Tampilan: **tabel per cabang** (satu baris per cabang) di layar. Bentuk simpan di basis data belum ditetapkan `[VERIFIKASI saat tiket]` ([data.md](data.md) §1.B). Superadmin menetapkan nilai bawaan, menerapkannya ke semua cabang atau ke satu cabang, dan melihat kuota semua cabang beserta perubahannya. Admin cabang hanya mengubah kuota cabangnya sendiri.
 - Data jadwal dan sesi yang sudah ada tidak diubah otomatis.
 - Keadaan kode sekarang: satu nilai global, batas 65535 di lima FormRequest ([backend.md](backend.md) §2), pesan "Kuota default maksimal 65535." (`lang/id/system-settings.php:13`), bawaan seeder 5 (`SystemSettingSeeder.php:15`). Test yang mengunci 65535: [tests.md](tests.md) §3.
 - Pemilik aturan kuota dan jadwal: [03-schedule-sessions](../03-schedule-sessions/spec.md). Pemilik layar tabel: [ui.md](ui.md) §1.B.
@@ -135,15 +135,14 @@ Catatan ID: OPS-06 dihapus. Kasus uji TC-32 (Baileys disconnected) dan TC-53 (Su
 - Belum ada di kode; tidak ada pengaturan, kolom, maupun teks ini sekarang. Bentuk simpan dan format nomor `[VERIFIKASI saat tiket]` ([data.md](data.md) §1.B).
 
 **4.B.3 Masa simpan catatan aktivitas.**
-- Superadmin mengatur masa simpan **per kelompok** catatan aktivitas (kelompok yang sama dengan saringan Audit log). Hak melihat audit tidak berubah.
-- **Empat kelompok terkunci selamanya**: Rekam medis, Berkas medis, Hak ubah rekam medis (kelompok baru), Pengaturan sistem. Tidak dapat dipendekkan.
-- **Sebelas kelompok lain**: bawaan 365 hari; pilihan 1, 2, 3, 5, 10 tahun atau Selamanya; tanpa angka bebas; minimal 1 tahun.
-- Baris tambahan **"Pengiriman WhatsApp"** (catatan pengiriman, [12-whatsapp-service/data.md](../12-whatsapp-service/data.md) §1.B): bawaan 1 tahun, pilihan sama, bukan kelompok terkunci.
-- **Memendekkan** masa simpan menampilkan peringatan dengan perkiraan jumlah catatan yang akan terhapus dan meminta konfirmasi. Penghapusan tetap hanya di pekerjaan harian 03:00 (bukan saat pengaturan disimpan).
-- Setiap perubahan diaudit di kelompok `system-settings`.
-- Jejak hak ubah rekam medis (lima aksi delegasi) disimpan selamanya; catatan lamanya dipindah ke kelompok baru (hanya `log_name` yang diubah) (dimiliki [10-reports-audit](../10-reports-audit/spec.md)).
-- Keadaan kode sekarang: satu batas 365 hari (`config/activitylog.php:13`), dua log dikecualikan permanen (`CleanAuditLogs.php:16`), pembersihan harian 03:00 (`routes/console.php:18`); tidak ada layar atau tabel pengaturan.
-- Nama teknis ditetapkan saat implementasi (`log_name` kelompok baru, bentuk simpan, perlakuan log tanpa nama, batas aksi `revoke_assignment`) `[VERIFIKASI saat tiket]`. OQ-10 (kebijakan retensi) tetap terbuka: [09-open-items.md](../../09-open-items.md) (OQ-10). Daftar kelompok dimiliki [10-reports-audit](../10-reports-audit/spec.md); aturan umum retensi [04-security-privacy.md](../../04-security-privacy.md).
+- Aturan masa simpan dimiliki [10-reports-audit/spec.md](../10-reports-audit/spec.md) §4.4: kelompok yang diatur, empat kelompok terkunci selamanya, bawaan, pilihan durasi, baris "Pengiriman WhatsApp", pemindahan catatan hak ubah rekam medis, audit perubahan, dan penghapusan yang hanya terjadi di pekerjaan harian. Daftar kelompok dan labelnya: berkas yang sama §6.1. Domain ini tidak mengulangnya.
+- **Milik domain ini (layar, props, validasi):**
+  - Hanya Superadmin yang membuka dan menyimpan pengaturan ini.
+  - Layar berada di Pengaturan sistem: satu baris per kelompok dengan pilihan masa simpan; kelompok terkunci ditandai dan tidak dapat diubah ([ui.md](ui.md) §1.B, §2.B, §4.B).
+  - Validasi: nilai yang diterima hanya 1, 2, 3, 5, 10 tahun atau Selamanya, tanpa angka bebas; kelompok terkunci ditolak di server ([backend.md](backend.md) §2.B).
+  - Memendekkan masa simpan: layar menampilkan peringatan dengan perkiraan jumlah catatan yang akan terhapus dan meminta konfirmasi; menyimpan pengaturan tidak menghapus apa pun ([ui.md](ui.md) §4.B; props di [backend.md](backend.md) §5.B).
+- Keadaan kode sekarang di domain ini: tidak ada layar, route, atau tabel pengaturan masa simpan. Keadaan pembersihan sekarang ada di [10-reports-audit/spec.md](../10-reports-audit/spec.md) §4.4. Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md).
+- OQ-10 (kebijakan retensi) tetap terbuka: [09-open-items.md](../../09-open-items.md) (OQ-10). Aturan umum retensi: [04-security-privacy.md](../../04-security-privacy.md). Butir teknis yang ditetapkan saat tiket: §8 "Terbuka teknis".
 
 **4.B.4 Hak WhatsApp per nomor.**
 - Nomor utama (OTP): hanya Superadmin yang mengelola.
@@ -194,7 +193,7 @@ Tidak ada transisi ke "terhapus" atau "nonaktif tanpa pengganti".
 | Ringkasan status WhatsApp | `summary.status` di props `admin/whatsapp` (bukan enum database): `healthy` → "Sehat" bila layanan terjangkau dan Terhubung; `problem` → "Bermasalah" dengan alasan `disconnected` → "Terputus", `needs_pairing` → "Perlu pairing", `unreachable` → "Layanan tidak dapat dihubungi". Nomor pengirim tidak diketahui dan kegagalan OTP tidak mengubahnya (§4.A.5). |
 | Kontak bantuan | Nomor bantuan klinik (dan jam layanan opsional) yang diatur Superadmin; rancangan (§4.B.2). |
 | Masa simpan | Lama catatan aktivitas disimpan sebelum dibersihkan; per kelompok; rancangan (§4.B.3). |
-| Kelompok terkunci | Kelompok catatan aktivitas yang disimpan selamanya dan tidak dapat dipendekkan (§4.B.3). |
+| Kelompok terkunci | Kelompok catatan aktivitas yang disimpan selamanya dan tidak dapat dipendekkan (§4.B.3; aturan di [10-reports-audit/spec.md](../10-reports-audit/spec.md) §4.4). |
 
 **`ConsentType`** (`app/Enums/ConsentType.php`; kolom `consent_texts.consent_type`; tabel `consents` tidak punya kolom ini, jenis diikat lewat `consent_text_id`). Definisi hanya di domain ini; [01-auth-account](../01-auth-account/spec.md) menautkan.
 
@@ -249,19 +248,24 @@ Terbuka yang sudah bernomor (dirujuk apa adanya):
 - OQ-18 — teks resmi pemberitahuan privasi dan telaah hukum sebelum data nyata (§4.A.4).
 - OQ-10 — kebijakan retensi catatan aktivitas (§4.B.3).
 - OQ-47 butir (e) — service WhatsApp dihubungi setiap kali halaman `admin/whatsapp` berganti halaman daftar atau dicari, tanpa cache (§4.A.5).
-- Arah hak Admin cabang (§2) dan label status WhatsApp yang berbeda antara tabel rancangan dan enum sekarang (dicatat di [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §8).
+- [OQ-113](../../09-open-items.md#oq-113) — label status sambungan WhatsApp: tabel nomor rancangan berbeda dari enum sekarang; perlu satu istilah untuk dua layar ([12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §8).
 
-**Urutan usulan pekerjaan kode** (TDD, PR ke `staging`; rincian dan nomor di 09):
-1. Menyelaraskan hak akses pengaturan sistem, teks persetujuan, kondisi gigi, dan WhatsApp ke role saja (hapus jalur izin langsung dan sesuaikan tiga test P4).
-2. Batas kuota maksimal 10 dan tabel kuota per cabang (lima FormRequest, `lang/id/system-settings.php:13`, tes).
-3. Pengaturan Kontak bantuan (Nomor bantuan klinik, Jam layanan).
-4. Pengaturan masa simpan per kelompok dan baris "Pengiriman WhatsApp".
-5. Mengganti teks persetujuan versi 1 sebelum data nyata.
+Arah yang belum diputuskan rinci dan tidak dieksekusi (tanpa nomor OQ di sini): Admin cabang "boleh apa pun di cabangnya" (§2). Dicatat di [09-open-items.md](../../09-open-items.md); model hak akses: [02-access-organization/spec.md](../02-access-organization/spec.md).
+
+**Daftar pekerjaan kode** (TDD, PR ke `staging`; tanpa urutan mengikat, urutan tiket dan nomor di [09-open-items.md](../../09-open-items.md)):
+- Menyelaraskan hak akses pengaturan sistem, teks persetujuan, kondisi gigi, dan WhatsApp ke role saja (hapus jalur izin langsung dan sesuaikan tiga test pemegang izin langsung non-Admin).
+- Batas kuota maksimal 10 dan tabel kuota per cabang (lima FormRequest, `lang/id/system-settings.php:13`, tes).
+- Pengaturan Kontak bantuan (Nomor bantuan klinik, Jam layanan); satu pekerjaan dengan butir 7 di [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §3.
+- Pengaturan masa simpan per kelompok dan baris "Pengiriman WhatsApp"; baris itu satu pekerjaan dengan butir 13 di [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §3.
+- Mengganti teks persetujuan versi 1 sebelum data nyata.
+
+**Terbuka teknis** (diputuskan saat tiket, `[VERIFIKASI saat tiket]`):
+- nama `log_name` kelompok "Hak ubah rekam medis", bentuk simpan masa simpan per kelompok, perlakuan catatan tanpa nama kelompok, dan batas aksi `revoke_assignment` (§4.B.3; aturan di [10-reports-audit/spec.md](../10-reports-audit/spec.md) §4.4);
+- bentuk simpan pengaturan Kontak bantuan (kunci baru di `SystemSettingKey` bernilai teks, atau tabel lain), format nomor, dan batas panjang (§4.B.2);
+- bentuk simpan kuota per cabang (§4.B.1).
 
 **OQ baru** (nomor diberi A; daftar tetap di [09-open-items.md](../../09-open-items.md) §OQ)
 1. Bentuk "tahu perubahan" kuota untuk Superadmin: daftar perubahan di layar, lonceng, atau cukup catatan aktivitas (§4.B.1).
 2. Apakah nilai bawaan `system_settings.default_session_capacity` ikut per cabang atau tetap satu nilai global (§4.B.1).
 3. Hak Admin cabang atas kuota per cabang dibanding arah hak Admin cabang yang belum diputuskan (§4.B.1).
-4. Cara mengganti teks persetujuan versi 1 sebelum data nyata dan siapa yang mengisi alamat dan kontak klinik (§4.A.4; terkait OQ-18).
-5. Nama teknis masa simpan: nama `log_name` kelompok "Hak ubah rekam medis", bentuk simpan masa simpan per kelompok, perlakuan log tanpa nama, dan batas aksi `revoke_assignment` (§4.B.3).
-6. Bentuk simpan pengaturan Kontak bantuan: kunci baru di `SystemSettingKey` bernilai teks, atau tabel lain (§4.B.2).
+4. Cara penggantian teks persetujuan versi 1 (nonaktif atau khusus server uji, atau isi data klinik) sebelum data nyata (§4.A.4; telaah hukum tetap OQ-18).

@@ -38,7 +38,7 @@ Route baru untuk layar yang belum ada (nama dan URL `[VERIFIKASI saat tiket]`):
 - Tabel kuota per cabang: baca semua cabang (Superadmin) atau cabangnya (Admin cabang); ubah satu cabang; terapkan nilai bawaan ke semua atau satu cabang. Aturan di [spec.md](spec.md) §4 "Kuota per cabang".
 - Pengaturan "Kontak bantuan" (nomor dan jam layanan), Superadmin saja.
 - Pengaturan masa simpan catatan aktivitas per kelompok, Superadmin saja.
-- Layar WhatsApp per nomor dan "Antrean pesan WhatsApp": route dan kontrak service dimiliki [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §1.B; hak per aksi di [spec.md](spec.md) §4 "Hak WhatsApp per nomor". Route `admin.whatsapp.show` dan `admin.whatsapp.pairing-reset` di atas berubah bentuk bila layar per nomor berjalan (kode terpisah).
+- Layar WhatsApp per nomor dan "Antrean pesan WhatsApp": route dan kontrak service dimiliki [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §1.B; hak per aksi di [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §2 (ringkasan: [spec.md](spec.md) §4.B.4). Route `admin.whatsapp.show` dan `admin.whatsapp.pairing-reset` di atas berubah bentuk bila layar per nomor berjalan (kode terpisah).
 
 ## 2. FormRequest
 
@@ -76,7 +76,7 @@ Pesan galat Indonesia (`messages()`/`attributes()`), semuanya dari `lang/id/`:
 | `Staff/SavePracticeScheduleRequest` | `:35` | `default_capacity` |
 | `Staff/CompleteAssignmentOnboardingRequest` | `:37` | `practice_schedules.*.default_capacity` |
 
-Angka 65535 sama dengan batas kolom `unsignedSmallInteger` pada `appointment_sessions.capacity` (`database/migrations/2026_11_09_070002_create_appointment_sessions_table.php:18`) dan `practice_schedules.default_capacity` (`database/migrations/2026_11_09_070000_create_practice_schedules_table.php:19`); tidak ada keputusan bisnis yang menetapkannya (temuan T-C056).
+Angka 65535 sama dengan batas kolom `unsignedSmallInteger` pada `appointment_sessions.capacity` (`database/migrations/2026_11_09_070002_create_appointment_sessions_table.php:18`) dan `practice_schedules.default_capacity` (`database/migrations/2026_11_09_070000_create_practice_schedules_table.php:19`); tidak ada keputusan bisnis yang menetapkannya.
 
 Teks galat batas atas: `lang/id/system-settings.php:13` ("Kuota default maksimal 65535."). Seeder bawaan bernilai 5 (`database/seeders/SystemSettingSeeder.php:15`). Aturan kuota per sesi dan jadwal dimiliki [03-schedule-sessions](../03-schedule-sessions/backend.md) §2; domain ini hanya menulis nilai bawaannya.
 
@@ -139,7 +139,7 @@ Arah hak Admin cabang "boleh apa pun di cabangnya" belum diputuskan rinci dan **
 
 - Kuota per cabang: Superadmin membaca dan mengubah semua cabang dan menerapkan massal; Admin cabang membaca dan mengubah hanya cabangnya. Cabang lain untuk Admin cabang = 404 (pola pelingkupan cabang [02-access-organization](../02-access-organization/spec.md)). Cara melingkup, dan hak Admin cabang atas kuota dibanding arah hak Admin cabang yang belum diputuskan, terbuka ([09-open-items.md](../../09-open-items.md)).
 - Kontak bantuan dan masa simpan: hanya Superadmin lewat role.
-- WhatsApp per nomor (rancangan §c.7): tabel hak per nomor di [spec.md](spec.md) §4 "Hak WhatsApp per nomor". Nomor utama hanya Superadmin; Admin cabang hanya aksi tertentu pada nomor cabangnya. Penegakannya (Policy atau `can:` per sesi) `[VERIFIKASI saat tiket]`; pemilik kontrak service [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §4.
+- WhatsApp per nomor: tabel hak per aksi di [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §2; ringkasan di [spec.md](spec.md) §4.B.4. Nomor utama hanya Superadmin; Admin cabang hanya aksi tertentu pada nomor cabangnya. Penegakannya (Policy atau `can:` per sesi) `[VERIFIKASI saat tiket]`; pemilik kontrak service [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §4.
 
 ## 5. Resource & props Inertia
 

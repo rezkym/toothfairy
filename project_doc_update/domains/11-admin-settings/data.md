@@ -58,11 +58,11 @@ Tabel `consents` (bukti persetujuan per akun dan versi: `user_id`, `consent_text
 - Tidak ada tabel `export_jobs` di migrasi (`database/migrations/` tidak memuatnya); ekspor laporan dimiliki [10-reports-audit](../10-reports-audit/spec.md).
 - Kolom `scope` dan `updated_by` pada `system_settings` yang tertulis di rancangan PRD lama tidak ada di kode; kolom nyata adalah `key`, `value`, `updated_by_user_id`, `created_at`, `updated_at` (tabel di atas).
 
-### B. Rancangan disetujui: kuota maksimal 10 per sesi, tabel per cabang
+### B. Rancangan disetujui: kuota maksimal 10 per sesi, per cabang
 
 Aturan yang disetujui user:
 - Batas bisnis kuota awal adalah **maksimal 10 pasien per sesi**, dapat diubah.
-- Disimpan dalam bentuk **tabel per cabang** (satu baris kuota per cabang).
+- Nilai kuota ada per cabang dan ditampilkan sebagai tabel (satu baris per cabang). Bentuk simpan di basis data `[VERIFIKASI saat tiket]`.
 - Superadmin menetapkan nilai bawaan, menerapkannya ke **semua cabang** atau **satu cabang**, dan melihat kuota semua cabang beserta perubahannya.
 - Admin cabang hanya mengubah kuota cabangnya sendiri.
 - Data jadwal dan sesi yang sudah ada tidak diubah otomatis.
@@ -77,12 +77,9 @@ Dua pengaturan baru milik Superadmin: "Nomor bantuan klinik" dan "Jam layanan" (
 
 ### B. Rancangan disetujui: pengaturan masa simpan catatan aktivitas
 
-Masa simpan diatur Superadmin per kelompok catatan aktivitas (kelompok yang sama dengan saringan Audit log).
-- **Empat kelompok terkunci selamanya** (tidak dapat dipendekkan): Rekam medis, Berkas medis, Hak ubah rekam medis (kelompok baru), Pengaturan sistem.
-- **Sebelas kelompok lain**: bawaan 365 hari; pilihan 1, 2, 3, 5, 10 tahun atau Selamanya; tanpa angka bebas (minimal 1 tahun).
-- Baris tambahan "Pengiriman WhatsApp" (catatan `whatsapp_delivery_attempts`, [12-whatsapp-service/data.md](../12-whatsapp-service/data.md) §1): bawaan 1 tahun, pilihan sama, bukan kelompok terkunci.
+Masa simpan diatur Superadmin per kelompok catatan aktivitas, ditambah satu baris "Pengiriman WhatsApp". Aturan, daftar kelompok, kelompok terkunci, nilai bawaan, dan pembersihan dimiliki [10-reports-audit/spec.md](../10-reports-audit/spec.md) §4.4 dan §6.1; baris "Pengiriman WhatsApp" mengatur catatan `whatsapp_delivery_attempts` ([12-whatsapp-service/data.md](../12-whatsapp-service/data.md) §1). Domain ini hanya menyimpan nilai pilihan Superadmin; aturan layar dan validasinya di [spec.md](spec.md) §4.B.3 dan [ui.md](ui.md).
 
-Keadaan kode sekarang: satu batas global `clean_after_days = 365` (`config/activitylog.php:13`), dua nama log dikecualikan permanen `medical-records` dan `medical-files` (`app/Actions/Admin/CleanAuditLogs.php:16`), dibersihkan harian 03:00 zona klinik (`routes/console.php:18`). Belum diterapkan di kode; pekerjaan terpisah. "Nama teknis ditetapkan saat implementasi": nama `log_name` kelompok baru, bentuk simpan masa simpan per kelompok, perlakuan log tanpa nama (`log_name` NULL), dan batas aksi `revoke_assignment` `[VERIFIKASI saat tiket]` (ditulis di [09-open-items.md](../../09-open-items.md)). Daftar kelompok audit dimiliki [10-reports-audit](../10-reports-audit/spec.md); aturan retensi umum [04-security-privacy.md](../../04-security-privacy.md). Aturan layar dan validasinya di [spec.md](spec.md) §4 dan [ui.md](ui.md).
+Bentuk simpan masa simpan per kelompok (di `system_settings` atau tabel lain), nama `log_name` kelompok baru, perlakuan catatan tanpa nama kelompok, dan batas aksi `revoke_assignment` `[VERIFIKASI saat tiket]`. Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md). Keadaan pembersihan sekarang: [10-reports-audit/spec.md](../10-reports-audit/spec.md) §4.4. Aturan retensi umum: [04-security-privacy.md](../../04-security-privacy.md).
 
 ## 2. Invarian
 
