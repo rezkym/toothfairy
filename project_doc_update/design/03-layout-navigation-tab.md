@@ -18,7 +18,7 @@ Berkas pecahan dari [03-layout-navigation.md](03-layout-navigation.md); nomor ba
 - Item: *pill* `rounded-full`, 14 px/500, tinggi 44 px di bawah 768 px dan 40 px pada 768 px atau lebih.
 - Tab aktif: `bg-tab-active` berteks putih dan `--shadow-tab`. Tab lain: teks `--muted-foreground`, hover `--card`.
 - Di ponsel baris tab **bergulir horizontal di dalam barisnya sendiri**.
-- **Penerapan belum seragam** `[TERBUKA OQ baru: penyeragaman tinggi tab ponsel 44/40 px dan satu komponen tab bersama]`. Pemakai saat ini:
+- **Penerapan belum seragam** `[TERBUKA OQ-144: penyeragaman tinggi tab ponsel 44/40 px dan satu komponen tab bersama]` ([OQ-144](../09-open-items.md#oq-144)). Pemakai saat ini:
   - `staff/visits/show` (di bawah 1024 px) dan `staff/patients/show` (di bawah 1280 px) memakai pita dan tinggi 44/40 px.
   - `change-request-status-tabs` dan `staff/schedules` memakai tinggi 40 px tanpa pita (aktif tanpa `--shadow-tab`, hover `--accent`).
   - `patient-history-tabs` memakai 44/40 px tanpa pita.
@@ -68,7 +68,7 @@ Ambang lebar dirujuk ke komponen: `resources/js/components/patients/patient-tabs
 
 | Hal | Rujukan |
 |---|---|
-| Penyeragaman tinggi tab ponsel (44/40 px per pemakai) dan satu komponen tab bersama | OQ baru; §7 Tab pil |
+| Penyeragaman tinggi tab ponsel (44/40 px per pemakai) dan satu komponen tab bersama | [OQ-144](../09-open-items.md#oq-144); §7 Tab pil |
 
 ## Keputusan & alasan
 

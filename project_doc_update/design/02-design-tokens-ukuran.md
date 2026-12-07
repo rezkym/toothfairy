@@ -24,14 +24,14 @@ Berkas pecahan dari [02-design-tokens.md](02-design-tokens.md); nomor bagian (§
 
 Satu nilai jarak antarkartu dipakai horizontal dan vertikal.
 
-Sumber gutter dan padding lembar: `layouts/app/app-sidebar-layout.tsx` (`px-2 md:px-4 lg:pr-5 lg:pl-1`, lembar `p-4 md:p-6 lg:p-8`) dan `layouts/patient/patient-mobile-layout.tsx` (`px-2 md:px-4`, `p-4 md:p-6`). Lebar isi ponsel = lebar layar − 2 × (8 + 16) px. Padding kartu = default `ui/card` (`p-4 md:p-5`). `[VERIFIKASI]` baris selain gutter dan padding lembar pada tabel ini belum diukur ulang `[TERBUKA OQ baru: pengukuran gutter, padding dan jarak]`.
+Sumber gutter dan padding lembar: `layouts/app/app-sidebar-layout.tsx` (`px-2 md:px-4 lg:pr-5 lg:pl-1`, lembar `p-4 md:p-6 lg:p-8`) dan `layouts/patient/patient-mobile-layout.tsx` (`px-2 md:px-4`, `p-4 md:p-6`). Lebar isi ponsel = lebar layar − 2 × (8 + 16) px. Padding kartu = default `ui/card` (`p-4 md:p-5`). `[VERIFIKASI]` baris selain gutter dan padding lembar pada tabel ini belum diukur ulang `[TERBUKA OQ-143: pengukuran gutter, padding dan jarak]` ([OQ-143](../09-open-items.md#oq-143)).
 
 ### 7.2 Tinggi kontrol
 
 | Elemen | Desktop | Ponsel |
 |---|---|---|
 | Tombol, input, select | 40 px | 44 px (target sentuh) |
-| Tab *pill* | 40 px | 44 px di `staff/visits/show`, `components/visits-history/patient-history-tabs.tsx` dan `components/patients/patient-tabs.tsx` (`h-11 md:h-10`); 40 px (`h-10`) di `components/change-requests/change-request-status-tabs.tsx` dan `staff/schedules` (baris tab bisa digeser horizontal) `[TERBUKA OQ baru: penyeragaman tinggi tab ponsel]`; pola: [03-layout-navigation-tab.md](03-layout-navigation-tab.md) §7 |
+| Tab *pill* | 40 px | 44 px di `staff/visits/show`, `components/visits-history/patient-history-tabs.tsx` dan `components/patients/patient-tabs.tsx` (`h-11 md:h-10`); 40 px (`h-10`) di `components/change-requests/change-request-status-tabs.tsx` dan `staff/schedules` (baris tab bisa digeser horizontal) `[TERBUKA OQ-144: penyeragaman tinggi tab ponsel]` ([OQ-144](../09-open-items.md#oq-144)); pola: [03-layout-navigation-tab.md](03-layout-navigation-tab.md) §7 |
 | Pil dan pengalih odontogram | 32 px (pil, 1024 px atau lebih), 40 px (pengalih rahang dan jenis gigi) | 44 px `[TERBUKA]` [OQ-121](../09-open-items.md#oq-121) |
 | Tombol ikon | 40×40 px | 44×44 px |
 | Baris tabel satu baris | 48 px mulai 768 px (`ui/table`, sel `md:h-12`) | di bawah 768 px menjadi daftar dua baris, tinggi **minimal 64 px** (`min-h-16`); **diukur pada baris (`tr`)**, bukan pada tautan atau tombol di dalamnya |
@@ -111,8 +111,8 @@ Dengan itu geser panel, pergantian langkah, stepper dan kotak kembali ke asal ti
 | Hal | Rujukan |
 |---|---|
 | Tinggi pil odontogram 32 px di bawah tinggi kontrol 40 px | [OQ-121](../09-open-items.md#oq-121); §7.2 |
-| Pengukuran gutter, padding dan jarak (selain gutter dan padding lembar) | OQ baru, nomor diberikan saat [../09-open-items.md](../09-open-items.md) ditulis; §7.1 |
-| Penyeragaman tinggi tab ponsel 44/40 px | OQ baru; §7.2 |
+| Pengukuran gutter, padding dan jarak (selain gutter dan padding lembar) | [OQ-143](../09-open-items.md#oq-143); §7.1 |
+| Penyeragaman tinggi tab ponsel 44/40 px | [OQ-144](../09-open-items.md#oq-144); §7.2 |
 | Perapian konstanta piksel kalender tahap 2 (ukur lebar teks lewat DOM) menunggu persetujuan user; tahap 1 dan perbaikan penjaga token kalender: pekerjaan kode terpisah | [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah); §7.4 |
 
 ## Keputusan & alasan

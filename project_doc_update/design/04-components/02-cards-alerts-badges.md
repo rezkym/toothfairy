@@ -178,13 +178,13 @@ Peta `APPOINTMENT_STATUS_TONE` di `components/sessions/session-options.ts:59–7
 | `waiting` | `brand` |
 | `in_service` | `brand-solid` |
 | `completed` | `success` |
-| `late` | `warning` (menunggu hasil sesi keterlambatan) |
+| `late` | `warning` (aturan Terlambat: [../../domains/05-queue/spec.md](../../domains/05-queue/spec.md)) |
 | `no_show` | `danger` |
 | `cancelled` | `neutral` |
 
 Garis kiri 4 px baris ringkasan pasien memakai peta pendamping `APPOINTMENT_TONE_BORDER` (`session-options.ts:80–89`): `warning` → `border-l-warning-solid`, `info` → `border-l-info-solid`, `brand` dan `brand-solid` → `border-l-primary`; tone lain memakai `border-l-input`.
 
-**Peta khusus kalender.** Kotak janji temu di kalender asisten memakai peta sendiri `CALENDAR_STATUS_TONE` (`assistant-calendar/calendar-status.ts:60–70`): `registered` info, `waiting` warning, `in_service` brand, `late` danger, `completed` success, `no_show` neutral (menunggu hasil sesi keterlambatan untuk `late`). Peta ini hanya untuk kalender; badge di halaman lain memakai peta bersama di atas. Rincian kotak kalender: [../../domains/08-assistant-calendar/ui-calendar-grid.md](../../domains/08-assistant-calendar/ui-calendar-grid.md).
+**Peta khusus kalender.** Kotak janji temu di kalender asisten memakai peta sendiri `CALENDAR_STATUS_TONE` (`assistant-calendar/calendar-status.ts:60–70`): `registered` info, `waiting` warning, `in_service` brand, `late` danger, `completed` success, `no_show` neutral. Peta ini hanya untuk kalender; badge di halaman lain memakai peta bersama di atas. Rincian kotak kalender: [../../domains/08-assistant-calendar/ui-calendar-grid.md](../../domains/08-assistant-calendar/ui-calendar-grid.md).
 
 ### 8.2 Status lain
 

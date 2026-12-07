@@ -258,7 +258,7 @@ Contoh di riwayat repo:
 - `2ca8e7b`: `fix(kalender): kembalikan fokus ke pemicu hanya bila fokus hilang saat tumpukan panel tertutup [D-399]`
 - `bb23313`: `chore(git): gabungkan test/rampingkan-sisa ke staging`
 
-Rujukan standar tersedia di [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). Penanda perubahan tidak kompatibel masih menunggu keputusan terpisah (§7.6).
+Rujukan standar tersedia di [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). Penanda perubahan tidak kompatibel belum diputuskan: [OQ-156](09-open-items.md#oq-156) (§7.6).
 
 ### 7.5 Branch dan alur menuju `staging`
 
@@ -282,7 +282,7 @@ Git memeriksa bentuk nama ref menurut [aturan nama ref Git](https://git-scm.com/
 
 ### 7.6 Hal terbuka
 
-- OQ baru. Penanda perubahan tidak kompatibel pada pesan commit (`!`, footer `BREAKING CHANGE:`, atau keduanya) menunggu keputusan user. Lihat [09-open-items.md](09-open-items.md) §OQ.
+- [OQ-156](09-open-items.md#oq-156): penanda perubahan tidak kompatibel pada pesan commit (`!`, footer `BREAKING CHANGE:`, atau keduanya) belum diputuskan.
 - Pembersihan asersi kelas Tailwind di test ada di [09-open-items.md](09-open-items.md#oq-110) OQ-110.
 - Ambang lebar panel inspector odontogram (17,5 rem) ada di [09-open-items.md](09-open-items.md#oq-120) OQ-120.
 - Daftar pekerjaan kode terpisah ada di [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah). Inventaris paket dan alat ada di [07-environments.md](07-environments.md).
@@ -341,6 +341,7 @@ Git memeriksa bentuk nama ref menurut [aturan nama ref Git](https://git-scm.com/
 - D-426 — notasi token dan kelas tata letak berbasis skala atau rumus dipakai konsisten; kelas grid standar bila setara, agar peninjau tidak menganggap semua tanda kurung siku melanggar.
 - D-420 — penghapusan primitif paginasi tanpa pemakai dan test khususnya mencegah pola navigasi yang sudah ditinggalkan masuk ke tabel baru.
 - D-422 — varian dan ekspor kit yang terbukti tidak terpakai dihapus; varian bawaan Badge tetap (pekerjaan terpisah).
+- D-532 — varian Button `secondary` dipertahankan karena varian terdaftar di kit dan masih dipakai (penanda pilihan cepat aktif di Pemilih tanggal); sisa D-422 tetap.
 - D-423 — ukuran arbitrer kit diganti skala setara, atau token bernama bila cek visual menuntut ukuran tetap (pekerjaan terpisah).
 - D-425 — transisi tinggi odontogram memakai durasi dan kurva odontogram bernama setelah cek visual (pekerjaan terpisah).
 - D-449 — bayangan 1 px dan rumus jarak grafik gigi dirapikan memakai token resmi (pekerjaan terpisah); D-450 — nilai cadangan, jeda animasi, dan rumus turunan dicatat sesuai kode di dokumen token.

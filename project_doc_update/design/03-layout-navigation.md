@@ -99,7 +99,7 @@ Ukuran dan tampilan, item menu, grup dan judul grup, menu bersarang, badge hitun
 - Satu lembar putih (`--card`, `data-test="content-sheet"`), **tanpa border**, bayangan `--shadow-sheet`. Radius: `--radius-sheet` 28 px pada 768 px atau lebih, `rounded-3xl` 24 px di bawah 768 px.
 - Gutter lembar ke tepi jendela dan padding lembar mengikuti [02-design-tokens-ukuran.md](02-design-tokens-ukuran.md) §7.1: kanan dan bawah 20 px, kiri 4 px dari sidebar (1024 px atau lebih); 16 px (768–1023 px); 8 px (di bawah 768 px). Padding dalam 32 / 24 / 16 px. Jarak antarseksi di dalam lembar 32 px (768 px atau lebih) atau 24 px (di bawah 768 px).
 - Lembar langsung di bawah top bar (tanpa gutter atas) dan **ikut bergulir** bersama halaman; tidak ada scroll di dalam scroll, kecuali tabel lebar (§6). Halaman tidak pernah bergulir horizontal (`overflow-x-clip`).
-- Lebar isi: tabel dan daftar memakai lebar penuh lembar. Teks panjang dibatasi `max-w-prose`. Batas lebar form: tiap halaman form memakai pembatasnya sendiri (mis. `settings/layout.tsx`: `max-w-xl`); aturan umum "maksimum 720 px" tidak ditemukan di kode `[TERBUKA OQ baru: batas form umum 720 px belum terverifikasi]`.
+- Lebar isi: tabel dan daftar memakai lebar penuh lembar. Teks panjang dibatasi `max-w-prose`. Batas lebar form: tiap halaman form memakai pembatasnya sendiri (mis. `settings/layout.tsx`: `max-w-xl`); aturan umum "maksimum 720 px" tidak ditemukan di kode `[TERBUKA OQ-145: batas form umum 720 px belum terverifikasi]` ([OQ-145](../09-open-items.md#oq-145)).
 
 ### 2.4 Hasil verifikasi kerangka aplikasi
 
@@ -137,7 +137,7 @@ Ukuran dan tampilan, item menu, grup dan judul grup, menu bersarang, badge hitun
 
 - Bar menempel di bawah layar (`fixed`), latar `--card` 90% dengan `backdrop-blur-xl`, garis atas 1 px `--border`, tanpa bayangan; tinggi 56 px di atas `env(safe-area-inset-bottom)`. Lima tujuan tetap lima; "Kontrol" tidak ada di bottom nav.
 - Item tidak aktif: ikon dan label `--muted-foreground`.
-- Item aktif: ikon dan label `--primary` dan penanda 2 px `--primary` selebar ikon (20 px) di atas ikon (`data-test="bottom-nav-active-marker"`); `aria-current="page"`. "Akun" aktif hanya di `/settings/profile`; halaman Keamanan (`/settings/security`) tidak menandai item mana pun `[TERBUKA OQ baru: penanda aktif bottom nav di Keamanan]`.
+- Item aktif: ikon dan label `--primary` dan penanda 2 px `--primary` selebar ikon (20 px) di atas ikon (`data-test="bottom-nav-active-marker"`); `aria-current="page"`. "Akun" aktif hanya di `/settings/profile`; halaman Keamanan (`/settings/security`) tidak menandai item mana pun `[TERBUKA OQ-146: penanda aktif bottom nav di Keamanan]` ([OQ-146](../09-open-items.md#oq-146)).
 - Target sentuh tiap item minimal 56×48 px. Fokus keyboard: cincin `--ring` 2 px ([06-accessibility.md](06-accessibility.md) §Target sentuh dan fokus).
 - Isi halaman diberi ruang bawah 64 px + safe-area (bar 56 px + jarak lembar 8 px) agar tidak tertutup.
 - Bar aksi `patient/appointments/show` di bawah 768 px menempel tepat di atas bottom nav (`sticky`, 56 px + safe-area dari dasar), latar `--card` dengan garis atas 1 px `--border`, dan selebar **lembar** (`-mx-4` menyeberangi padding lembar 16 px), bukan selebar layar; pada 768 px atau lebih bar menyatu dengan isi tanpa garis (`static`). Susunan halaman: [../domains/04-booking/ui.md](../domains/04-booking/ui.md) §6.
@@ -240,8 +240,8 @@ Tab pil, tab bergaris, tab ber-URL dan `staff/patients/show` dua kolom (§7a) ad
 
 | Hal | Rujukan |
 |---|---|
-| Batas lebar form umum "maksimum 720 px" belum terverifikasi di kode | OQ baru, nomor diberikan saat [../09-open-items.md](../09-open-items.md) ditulis; §2.3 |
-| Penanda aktif bottom nav di halaman Keamanan | OQ baru; §3 |
+| Batas lebar form umum "maksimum 720 px" belum terverifikasi di kode | [OQ-145](../09-open-items.md#oq-145); §2.3 |
+| Penanda aktif bottom nav di halaman Keamanan | [OQ-146](../09-open-items.md#oq-146); §3 |
 
 ## Keputusan & alasan
 
