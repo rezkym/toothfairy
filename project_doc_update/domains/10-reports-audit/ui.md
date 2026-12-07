@@ -18,7 +18,7 @@ Tanda: **Disetujui, belum di kode** = keputusan user sudah ada, kode belum diuba
 
 Item menu:
 - **Laporan** (`reportsNavItem`, `components/nav-items.ts:150–155`, `data-test` `nav-practice-reports`): grup Praktik, tampil bila akun punya `reports.view` tanpa syarat role tambahan (`components/nav-groups.ts:163`).
-- **Audit log** (`auditLogNavItem`, `nav-items.ts:229–235`, `data-test` `nav-admin-audit-log`): grup Administrasi, izin `audit-log.view` (`nav-groups.ts:209`). Dokter dan asisten melihat hanya item ini di grup Administrasi; Admin cabang melihat Pengguna, Cabang, Dokter, dan Audit log. Aturan menu per peran: [design/03-layout-navigation.md](../../design/03-layout-navigation.md).
+- **Audit log** (`auditLogNavItem`, `nav-items.ts:229–235`, `data-test` `nav-admin-audit-log`): grup Administrasi, izin `audit-log.view` (`nav-groups.ts:209`). Dokter dan asisten melihat hanya item ini di grup Administrasi; Admin cabang melihat Pengguna, Cabang, Dokter, dan Audit log. Aturan menu per peran: [design/03-layout-navigation-sidebar.md](../../design/03-layout-navigation-sidebar.md) §2.1 Sidebar.
 
 Tidak ada halaman detail, halaman tambah, atau halaman ubah. Layar masa simpan audit milik [11-admin-settings/ui.md](../11-admin-settings/ui.md); halaman Antrean pesan WhatsApp dan tabel WhatsApp milik [12-whatsapp-service/ui.md](../12-whatsapp-service/ui.md).
 

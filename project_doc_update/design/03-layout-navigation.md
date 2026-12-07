@@ -208,7 +208,7 @@ Aturan judul:
 
 - `h1` berupa **kata benda** ("Persetujuan pendaftaran", "Antrean", nama pasien), bukan sapaan ("Selamat datang, …").
 - Pengecualian: Beranda pasien boleh menyapa dengan nama pemilik akun **tanpa emoji**, karena halaman itu rumah pribadi pasien.
-- Pola halaman (judul, satu aksi utama, keadaan, badge status, zona waktu, gulir) mengikuti aturan bersama: [05-ux-writing.md](05-ux-writing.md) §Judul halaman dan label aksi dan [04-components/05-overlays-feedback.md](04-components/05-overlays-feedback.md) §Keadaan halaman. Susunan isi tiap halaman ada di `ui.md` domain pemilik.
+- Pola halaman (judul, satu aksi utama, keadaan, badge status, zona waktu, gulir) mengikuti aturan bersama: [05-ux-writing.md](05-ux-writing.md) §Judul halaman dan label aksi dan [04-components/05-overlays-feedback.md](04-components/05-overlays-feedback.md) §8 Memuat, kosong, dan galat. Susunan isi tiap halaman ada di `ui.md` domain pemilik.
 
 ## 6. Tabel di layar kecil
 
@@ -229,7 +229,7 @@ Tab pil, tab bergaris, tab ber-URL dan `staff/patients/show` dua kolom (§7a) ad
 | Wajib ganti password sementara | Kerangka auth; menu dan bottom nav tidak tampil |
 | Wajib setujui teks persetujuan baru | Kerangka auth; idem |
 | Onboarding asisten belum selesai | Kerangka aplikasi dengan sidebar hanya "Onboarding"; "Keluar" lewat menu avatar (hanya nama dan "Keluar") |
-| Halaman 403/404/419/500/503 | Kerangka sesuai login; lembar rata tengah berisi kode status kecil, judul (h1), satu kalimat dan satu tombol utama "Kembali ke Beranda" (ke `/`: tamu → login, pengguna login → beranda sesuai perannya). Halaman `errors/show`; teks di [05-ux-writing.md](05-ux-writing.md) §Galat global dan keadaan galat di [04-components/05-overlays-feedback.md](04-components/05-overlays-feedback.md) §Keadaan galat |
+| Halaman 403/404/419/500/503 | Kerangka sesuai login; lembar rata tengah berisi kode status kecil, judul (h1), satu kalimat dan satu tombol utama "Kembali ke Beranda" (ke `/`: tamu → login, pengguna login → beranda sesuai perannya). Halaman `errors/show`; teks di [05-ux-writing-galat.md](05-ux-writing-galat.md) §9.2 Galat global dan halaman galat di [04-components/05-overlays-feedback.md](04-components/05-overlays-feedback.md) §9 Halaman galat global |
 
 - Aturan umum akses: tanpa izin atau peran = **403**; di luar lingkup data yang tidak berhak diketahui keberadaannya = **404** ([../04-security-privacy.md](../04-security-privacy.md) §Otorisasi berlapis).
 - Kerangka aplikasi bila login, kerangka publik bila tamu.
@@ -249,7 +249,7 @@ Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan nom
 
 - D-16 — keterbacaan menang atas kemiripan dengan gambar acuan bila keduanya bertentangan; susunan kerangka mengambil bentuk komponen acuan (sidebar ikon dan tulisan yang bisa diciutkan) dengan prioritas keterbacaan.
 - D-17 — hanya mode terang; tidak ada pengaturan tampilan atau varian gelap di kerangka.
-- D-46 — logo kerangka aplikasi berupa teks nama klinik saja, ikon Laravel kit dibuang; sheet sidebar di bawah 1024 px selebar 248 px sama dengan desktop; h1 top bar di bawah 1024 px = judul breadcrumb terakhir; teks tombol menu: "Ciutkan menu"/"Lebarkan menu" (desktop), "Buka menu" (ponsel), judul sheet tersembunyi "Menu"; batas sheet 1024 px lewat `MOBILE_BREAKPOINT`. Alasan: keputusan user untuk melengkapi detail kerangka yang tidak tertulis di dokumen desain.
+- D-46 — logo kerangka aplikasi berupa teks nama klinik saja, tanpa ikon starter kit; sheet sidebar di bawah 1024 px selebar 248 px sama dengan desktop; h1 top bar di bawah 1024 px = judul breadcrumb terakhir; teks tombol menu: "Ciutkan menu"/"Lebarkan menu" (desktop), "Buka menu" (ponsel), judul sheet tersembunyi "Menu"; batas sheet 1024 px lewat `MOBILE_BREAKPOINT`. Alasan: keputusan user untuk melengkapi detail kerangka yang tidak tertulis di dokumen desain.
 - D-47 — bottom nav pasien `fixed` dengan latar `--card`, garis atas, tanpa bayangan, penanda aktif 2 px; top bar ponsel pasien tanpa merek; kerangka auth berkartu dengan merek teks; bottom nav tampil di bawah 1024 px dan hilang pada 1024 px atau lebih. Alasan: detail kerangka pasien dan auth yang tidak tertulis di dokumen desain, ditetapkan user.
 - D-45 — route `/` tetap dipakai dan mengalihkan tamu ke login serta pengguna masuk ke beranda sesuai perannya (§8); bar loading Inertia memakai `--muted-foreground` ([02-design-tokens.md](02-design-tokens.md) §12); alasan tidak tertulis.
 - D-71 (butir 7 dan 8) — bottom nav pasien hanya memuat tujuan yang halamannya ada; grup "Pasien" di sidebar desktop bergantung pada role di props bersama (D-73); alasan tidak tertulis.
@@ -261,12 +261,12 @@ Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan nom
 - D-139 — tombol Kembali opsional di top bar pasien untuk halaman detail; alasan tidak tertulis.
 - D-144 — judul ponsel detail pendaftaran cukup "Pendaftaran" dan nomor BK lengkap di badan halaman; alasan tidak tertulis, hasilnya nomor tampil penuh tanpa dipotong.
 - D-190, D-192 — "Kontrol" dicapai lewat tab Riwayat dan kartu Beranda; "Riwayat" aktif juga di `/visits/*` dan `/follow-ups`; alasan tidak tertulis.
-- D-252 — tampilan hasil eksperimen (lembar putih, sidebar transparan, top bar berlatar aplikasi, tombol kaca) menjadi acuan dan menggantikan aturan lama yang bertentangan; aturan keterbacaan (kontras, 44 px di ponsel, fokus keyboard, status = teks + warna) tetap. Alasan: keputusan user setelah memeriksa tampilan sendiri.
+- D-252 — tampilan hasil eksperimen (lembar putih, sidebar transparan, top bar berlatar aplikasi, tombol kaca) adalah acuan; aturan keterbacaan (kontras, 44 px di ponsel, fokus keyboard, status = teks + warna) tetap. Alasan: keputusan user setelah memeriksa tampilan sendiri.
 - D-257 — lembar inset membuat tombol dan bar aksi di ponsel selebar lembar, bukan selebar layar; alasan: user menyatakan tampilan itu sudah sesuai.
 - D-260 — halaman Pengaturan akun pasien di ponsel memakai kerangka pasien agar bottom nav tidak hilang setelah mengetuk "Akun".
 - D-264 — menu avatar pasien di ponsel hanya nama dan "Keluar", dan kerangka pasien untuk `settings/*` hanya untuk akun pasien tanpa role petugas; alasan: "Akun" sudah ada di bottom nav, dan petugas ber-akun-ganda tidak boleh kehilangan sidebar di ponsel.
 - D-278 — nama klinik di top bar satu baris dari `APP_NAME`; alasan tidak tertulis selain bahwa nama aplikasi memakai satu sumber konfigurasi.
-- D-281 — merek kerangka publik memakai teks nama klinik dan area klik 44/40 px tanpa ikon starter kit; alasan: ikon sebelumnya adalah merek bawaan Laravel.
+- D-281 — merek kerangka publik memakai teks nama klinik dan area klik 44/40 px tanpa ikon starter kit; alasan: ikon bawaan starter kit adalah merek Laravel, bukan merek klinik.
 - D-285, D-297, D-304, D-331 — semua tabel daftar memakai Data Table dengan paginasi dan pemilih "Baris per halaman"; alasan tidak tertulis di sini (rincian dan alasan di [04-components/04-data-table.md](04-components/04-data-table.md)).
 - D-330, D-332 — tabel berdampingan mengikuti lebar kolom lewat container `table` 560 px; alasan: tabel Asisten dan Undangan butuh 507–546 px dan kolom di layar 1024 px hanya 336 px.
 - D-444 — tanpa izin atau peran = 403; di luar lingkup data yang tidak berhak diketahui keberadaannya = 404; alasan: pola Policy yang dipakai aplikasi dan praktik OWASP.

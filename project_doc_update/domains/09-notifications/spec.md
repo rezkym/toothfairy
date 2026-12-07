@@ -69,7 +69,7 @@ Kolom "diuji di" menautkan ke [tests.md](tests.md) §1.
 | PRD §12.3 butir 5 (reset manual) | Penerbitan kode reset manual membuat satu notifikasi `ManualPasswordResetIssued` untuk pemilik akun, tanpa kode; penerbitan kode milik [01-auth-account/spec.md](../01-auth-account/spec.md) | [tests.md](tests.md) §1 |
 | TC-36 (bagian notifikasi) | Notifikasi milik pengguna lain tidak dapat ditandai dibaca (404) | [tests.md](tests.md) §1, §2 |
 
-Pemberitahuan WhatsApp belum memiliki ID kebutuhan sendiri; ID LIVE-07 dipakai untuk jejak dan aturan rincinya di §4.4–§4.10.
+Pemberitahuan WhatsApp belum memiliki ID kebutuhan sendiri; ID LIVE-07 dipakai sebagai rujukan, dan aturan rincinya di §4.4–§4.10.
 
 ## 4. Aturan bisnis
 
@@ -340,8 +340,8 @@ Tidak ada transisi hapus atau arsip.
 | Istilah | Arti |
 |---|---|
 | Notifikasi | Pesan in-app per pengguna di tabel `notifications`; dilihat lewat lonceng |
-| Lonceng | Tombol ikon bergambar lonceng di top bar; menampilkan titik bila ada notifikasi belum dibaca dan membuka panel |
-| Panel notifikasi | Daftar notifikasi terbaru yang terbuka di bawah lonceng |
+| Lonceng | Definisi istilah komponen: [design/04-components/05-overlays-feedback.md](../../design/04-components/05-overlays-feedback.md) §6 Lonceng dan Panel notifikasi. Perilaku domain: §4.3 |
+| Panel notifikasi | Definisi istilah komponen: [design/04-components/05-overlays-feedback.md](../../design/04-components/05-overlays-feedback.md) §6 Lonceng dan Panel notifikasi. Perilaku domain: §4.3 |
 | Pemberitahuan WhatsApp | Pesan WhatsApp yang memberi tahu pasien perubahan pendaftaran (§4.4); berbeda dari OTP |
 | Pop-up petugas | Pertanyaan saat petugas menyimpan aksi: kirim atau jangan kirim pesan WhatsApp (§4.4 butir 3) |
 | Kiriman otomatis | Pemberitahuan WhatsApp yang dikirim sistem tanpa pop-up (batal otomatis karena belum disetujui) |
@@ -394,14 +394,14 @@ Sumber kolom "Alasan petugas ikut": [backend.md](backend.md) §7.2.
 
 ## 8. Hal terbuka
 
-Nomor OQ dan teks resminya di [../../09-open-items.md](../../09-open-items.md) §OQ; butir bertanda "OQ baru" menunggu nomor dari pemilik dokumen itu.
+Nomor OQ dan teks resminya di [../../09-open-items.md](../../09-open-items.md) §OQ; butir bernomor ditautkan di tiap butir.
 
-1. **Letak baris hari-tanggal pada lima jenis pesan tanpa contoh** (DISETUJUI, DITOLAK, DIBATALKAN oleh petugas, DIBATALKAN karena sesi dibatalkan, TIDAK HADIR): pola disetujui hanya menyebut urutan jenis, hari-tanggal, jam, dokter, cabang; teks di §4.6 butir 6 menaruh jadwal pada dua baris di bawah jenis, dan user belum menyetujui susunan itu. `[VERIFIKASI]` **OQ baru.**
-2. **Pop-up untuk aksi yang memengaruhi banyak pasien selain batalkan sesi:** (a) aksi massal "Setujui terpilih" dan "Tandai Tidak Hadir terpilih" (`appointments.approve-selected`, `appointments.no-show-selected`, `routes/staff.php:70,81`); (b) ubah jam sesi. Belum diputuskan apakah pop-up satu untuk semua pilihan atau per pendaftaran dan apakah pilihannya berlaku untuk semua pasien terdampak. Untuk batalkan sesi pilihan berlaku untuk semua pasien terdampak (§4.4 butir 3). **OQ baru.**
-3. **Alasan petugas untuk perubahan jam sesi dan pembatalan sesi:** kode sekarang tidak punya isian alasan pada keduanya (`app/Actions/Schedules/SaveSession.php`), padahal pesan DIPINDAHKAN (jam sesi berubah) dan DIBATALKAN karena sesi dibatalkan dapat memuat "Alasan". Belum diputuskan apakah isian alasan ditambah atau pesan dikirim tanpa alasan. **OQ baru.**
-4. **LIVE-01 "status antrean":** PRD menyebut notifikasi status antrean; kode tidak punya kelas Notification untuk check-in, panggil, selesai, atau Terlambat (§4.2 butir 6). Belum diputuskan apakah kebutuhan itu dipertahankan sebagai notifikasi atau cukup lewat polling. **OQ baru.**
+1. **Letak baris hari-tanggal pada lima jenis pesan tanpa contoh** (DISETUJUI, DITOLAK, DIBATALKAN oleh petugas, DIBATALKAN karena sesi dibatalkan, TIDAK HADIR): pola disetujui hanya menyebut urutan jenis, hari-tanggal, jam, dokter, cabang; teks di §4.6 butir 6 menaruh jadwal pada dua baris di bawah jenis, dan user belum menyetujui susunan itu. `[VERIFIKASI]` [OQ-128](../../09-open-items.md#oq-128).
+2. **Pop-up untuk aksi yang memengaruhi banyak pasien selain batalkan sesi:** (a) aksi massal "Setujui terpilih" dan "Tandai Tidak Hadir terpilih" (`appointments.approve-selected`, `appointments.no-show-selected`, `routes/staff.php:70,81`); (b) ubah jam sesi. Belum diputuskan apakah pop-up satu untuk semua pilihan atau per pendaftaran dan apakah pilihannya berlaku untuk semua pasien terdampak. Untuk batalkan sesi pilihan berlaku untuk semua pasien terdampak (§4.4 butir 3). [OQ-129](../../09-open-items.md#oq-129).
+3. **Alasan petugas untuk perubahan jam sesi dan pembatalan sesi:** kode sekarang tidak punya isian alasan pada keduanya (`app/Actions/Schedules/SaveSession.php`), padahal pesan DIPINDAHKAN (jam sesi berubah) dan DIBATALKAN karena sesi dibatalkan dapat memuat "Alasan". Belum diputuskan apakah isian alasan ditambah atau pesan dikirim tanpa alasan. [OQ-130](../../09-open-items.md#oq-130).
+4. **LIVE-01 "status antrean":** PRD menyebut notifikasi status antrean; kode tidak punya kelas Notification untuk check-in, panggil, selesai, atau Terlambat (§4.2 butir 6). Belum diputuskan apakah kebutuhan itu dipertahankan sebagai notifikasi atau cukup lewat polling. [OQ-131](../../09-open-items.md#oq-131).
 5. **Dampak privasi pengiriman nama pasien, jadwal, dokter, cabang, dan alasan petugas lewat WhatsApp** dari nomor klinik atau cabang: dicatat di [04-security-privacy.md](../../04-security-privacy.md) §Privasi (milik domain B); teks persetujuan data tidak diubah (§4.4 butir 9).
 6. **Mekanisme deteksi sambungan bermasalah** (§4.9 butir 5) dan angka jeda antarpesan per nomor: keputusan teknis saat tiket ([12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §8).
 7. **Keterlambatan:** pemberitahuan jadwal molor dan sejenisnya menunggu hasil sesi keterlambatan (§4.11); butir terbuka tanpa nomor di register keputusan.
 8. **Pekerjaan kode terpisah** untuk seluruh bagian "aturan yang disetujui": pemberitahuan WhatsApp (§4.4–§4.8), lonceng sambungan (§4.9), teks khusus "dibatalkan" dan daftar terdampak (§4.10), serta teks persis per jenis pesan (§4.6 butir 6); lihat `09-open-items.md` §OQ.
-9. **Ukuran titik lonceng belum dibaca:** kode memakai 10 px (`size-2.5`, `resources/js/components/notifications/notification-bell.tsx:157`), sedangkan D-160 butir 3 menyebut 8 px; judul test Vitest `notification-bell.test.tsx:149` juga menyebut "8px" padahal hanya memeriksa substring `size-2`. Belum diputuskan ukuran yang berlaku. **OQ baru.**
+9. **Ukuran titik lonceng belum dibaca:** kode memakai 10 px (`size-2.5`, `resources/js/components/notifications/notification-bell.tsx:157`), sedangkan D-160 butir 3 menyebut 8 px; judul test Vitest `notification-bell.test.tsx:149` juga menyebut "8px" padahal hanya memeriksa substring `size-2`. Belum diputuskan ukuran yang berlaku. [OQ-132](../../09-open-items.md#oq-132).

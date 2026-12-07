@@ -19,7 +19,7 @@ Kerangka tiap komponen: Kapan dipakai / tidak · Anatomi · Varian & semua keada
 
 **Varian dan keadaan.** Varian dibuat lewat `className` pada `Card`, bukan varian kit: `border-0 bg-muted` (kartu angka, catatan internal: `visits/medical-record-card.tsx:37`), `bg-brand-pink-soft` (sorotan). Kartu yang menjadi landmark memakai `role="region"` dan `aria-labelledby` ke judulnya. Kartu tidak punya keadaan hover/fokus sendiri; bila seluruh kartu adalah tautan, tautan di dalamnya yang memegang fokus.
 
-**Token.** `card`, `card-foreground`, `border`, `muted`, `brand-pink-soft`; radius kartu; tanpa bayangan. Lihat [../02-design-tokens.md](../02-design-tokens.md).
+**Token.** `card`, `card-foreground`, `border`, `muted`, `brand-pink-soft`; radius kartu; tanpa bayangan. Lihat [../02-design-tokens.md](../02-design-tokens.md) dan [../02-design-tokens-ukuran.md](../02-design-tokens-ukuran.md) §7.3 Radius.
 
 **Teks.** Judul kartu 16 px tebal (`CardTitle` `font-semibold`); keterangan abu (`CardDescription` `text-muted-foreground text-sm`, `card.tsx:42`). Teks per halaman dimiliki halaman itu.
 
@@ -257,7 +257,7 @@ Tidak boleh ada klaim "real-time" atau "langsung" saat data basi.
 
 ## Keputusan & alasan
 
-- D-61 — Alert kit memakai varian `info`/`success`/`warning`/`danger` (latar `-soft`, teks `-foreground`, tepi `-border`, `role="alert"` hanya untuk `danger`) menggantikan varian lama `default`/`destructive` karena varian lama tidak punya pemakai.
+- D-61 — Alert kit memakai varian `info`/`success`/`warning`/`danger` (latar `-soft`, teks `-foreground`, tepi `-border`, `role="alert"` hanya untuk `danger`); varian `default`/`destructive` tidak dipakai karena tidak punya pemakai.
 - D-139 — Badge berbentuk pil `rounded-full` setinggi 24 px, teks 12 px/500, `px-2`, `whitespace-nowrap`; sumber keputusan tidak menulis alasan selain menyamakan dengan pola yang sudah ada.
 - D-404 — Jenis Badge dan Alert dibaca test dari `data-tone`/`data-variant`, bukan dari kelas warna, karena jenis hanya terlihat dari kelas warna sehingga test terpaksa membaca kelas yang dilarang aturan asersi kelas.
 - D-422 — Varian Badge yang tak terpakai (`secondary`, `destructive`, `outline`) dihapus bersama test khususnya, varian bawaan `default` dipertahankan, agar kit hanya memuat yang dipakai.

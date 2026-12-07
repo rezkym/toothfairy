@@ -97,7 +97,7 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
   - CSV berpemisah `;` dengan BOM UTF-8 (`getCsvSettings()`, `:71–75`).
   - `WithStrictNullComparison` agar angka 0 tertulis "0" (`:23`).
   - Teks yang diawali `=`, `+`, `-`, `@`, tab, atau CR diberi awalan `'` agar tidak dibaca Excel sebagai rumus (`safe()`, `:125–128`).
-- Tampilan PDF: `resources/views/pdf/operational-report.blade.php`; teks dari `lang/id/reports.php`. Warna dan ukuran cetak: kontrak cetak netral di [design/02-design-tokens.md](../../design/02-design-tokens.md).
+- Tampilan PDF: `resources/views/pdf/operational-report.blade.php`; teks dari `lang/id/reports.php`. Warna dan ukuran cetak: kontrak cetak netral di [design/02-design-tokens-khusus.md](../../design/02-design-tokens-khusus.md) §15 Kontrak cetak PDF.
 
 ### 3.3 `ListAuditLogs`
 

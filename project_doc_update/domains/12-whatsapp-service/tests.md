@@ -89,7 +89,7 @@ Test wajib untuk layar dan hak baru (tabel nomor, Antrean pesan, hak Admin caban
 - Tidak diuji: pairing dan kirim pesan dengan ponsel nyata, dan queue worker sungguhan. Itu UAT manual; sisanya di [08-roadmap-status.md](../../08-roadmap-status.md) §Yang ditunda; hasil uji koneksi nyata `[VERIFIKASI]` di [07-environments.md](../../07-environments.md) §Lokal.
 
 **Pola test service Node**
-- `node:test` dijalankan dengan `node --test "test/**/*.test.ts"` (script `test` di `whatsapp-service/package.json`); `describe` dan `test` diawali `void` ([05-code-style.md](../../05-code-style.md) §Node).
+- `node:test` dijalankan dengan `node --test "test/**/*.test.ts"` (script `test` di `whatsapp-service/package.json`); `describe` dan `test` diawali `void` ([05-code-style.md](../../05-code-style.md) §5 Node (whatsapp-service)).
 - Batas waktu diuji pada nilai tepat dan di luar batas: 300 dan 301 dtk (signature), 599.999 dan 600.000 ms (kedaluwarsa idempotensi). Uji mutasi cepat (membalik `>` dan `>=`) dipakai saat menulis test batas untuk membuktikan test menangkapnya.
 - Idempotensi (di memori): sukses tidak dikirim dua kali, huruf besar dan kecil sama, `phone` atau `message` berbeda mengembalikan hasil pertama, kegagalan dan koneksi terputus tidak disimpan, dua request bersamaan mengirim sekali.
 

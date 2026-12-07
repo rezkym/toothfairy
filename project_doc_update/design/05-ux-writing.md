@@ -5,7 +5,7 @@
 | Tujuan | Menjawab: kata, nada, dan pola pesan apa yang dipakai di layar aplikasi, dan bagaimana tanggal, jam, angka, dan nomor ditulis. |
 | Sumber kebenaran | `lang/id/*.php` (teks dari server), `resources/js/components/data-table/data-table-text.ts`, `resources/js/components/date-range-filter.tsx`, `resources/js/components/date-picker-filter.tsx`, `resources/js/lib/format-date.ts`, `resources/js/lib/format-phone.ts`, `resources/js/app.tsx`, `resources/views/app.blade.php`, `resources/js/components/live/freshness-indicator.tsx` |
 | Diselaraskan pada | `52c8d6b` |
-| Baca bersama | [06-accessibility.md](06-accessibility.md) · [03-layout-navigation.md](03-layout-navigation.md) §Istilah navigasi · [04-components/README.md](04-components/README.md) · [04-components/04-data-table.md](04-components/04-data-table.md) · [02-design-tokens.md](02-design-tokens.md) · [../05-code-style.md](../05-code-style.md) §Aturan bahasa & penamaan · [../04-security-privacy.md](../04-security-privacy.md) §Privasi · [../README.md](../README.md) §Indeks istilah |
+| Baca bersama | [06-accessibility.md](06-accessibility.md) · [03-layout-navigation.md](03-layout-navigation.md) §Istilah navigasi · [04-components/README.md](04-components/README.md) · [04-components/04-data-table.md](04-components/04-data-table.md) · [02-design-tokens.md](02-design-tokens.md) · [../05-code-style.md](../05-code-style.md) §2 Bahasa dan penamaan · [../04-security-privacy.md](../04-security-privacy.md) §Privasi · [../README.md](../README.md) §Indeks istilah |
 
 ## Daftar isi
 
@@ -23,7 +23,7 @@ Dokumen ini adalah pemilik tunggal untuk aturan bahasa UI, kata baku tindakan, p
 | Istilah navigasi (menu, sidebar, menu avatar, tab) | [03-layout-navigation.md](03-layout-navigation.md) §Istilah navigasi | Label tombol ikon: §14.1 |
 | Nilai warna, ukuran huruf, kontras | [02-design-tokens.md](02-design-tokens.md) | |
 | Aksesibilitas (nama aksesibel, fokus, pengumuman) | [06-accessibility.md](06-accessibility.md) | |
-| Gaya kode dan penamaan di kode (bahasa Inggris) | [../05-code-style.md](../05-code-style.md) §Aturan bahasa & penamaan | |
+| Gaya kode dan penamaan di kode (bahasa Inggris) | [../05-code-style.md](../05-code-style.md) §2 Bahasa dan penamaan | |
 | Teks pesan galat dari server per fitur | `lang/id/<modul>.php`, dikutip di kontrak fitur (`domains/<x>/backend.md` §7 Kode galat & pesan) | |
 
 ## 2. Suara dan nada
@@ -44,13 +44,13 @@ Aturan tambahan:
 
 - Nama pasien selalu disebut di kartu, baris, notifikasi, dan toast yang menyangkut pasien, terutama di akun keluarga, agar anggota keluarga tidak tertukar. Contoh: "Pendaftaran Siti Aminah disetujui. Nomor antrean 7." (`lang/id/appointments.php:13`).
 - Efisien untuk petugas: informasi penting di baris pertama, aksi utama di posisi tetap ([03-layout-navigation.md](03-layout-navigation.md) §Header halaman).
-- Tidak ada istilah Inggris di teks tampak. Pengecualian hanya kata yang sudah umum: "password". Nama aksesibel juga berbahasa Indonesia. Keadaan kode sekarang yang menyimpang: nama aksesibel dan judul "Toggle sidebar" pada `SidebarRail` (`resources/js/components/ui/sidebar.tsx:324,327`) dan label tombol tutup toast bawaan Sonner (§8, §18).
+- Tidak ada istilah Inggris di teks tampak. Pengecualian hanya kata yang sudah umum: "password". Label "Check-in" (`resources/js/components/queue/queue-options.ts:88`, `resources/js/components/assistant-calendar/panels/panel-text.ts:44`) dan "Daftar walk-in" (`resources/js/components/nav-items.ts:80`, `resources/js/pages/staff/patients/index.tsx:54`) dicatat sebagai label yang dipakai kode sekarang, bukan pengecualian. Nama aksesibel juga berbahasa Indonesia. Keadaan kode sekarang yang menyimpang: nama aksesibel dan judul "Toggle sidebar" pada `SidebarRail` (`resources/js/components/ui/sidebar.tsx:324,327`) dan label tombol tutup toast bawaan Sonner (§8, §18).
 
 ## 3. Aturan bahasa
 
 ### 3.1 Bahasa dan istilah
 
-- Dokumen berbahasa Indonesia, nama di kode berbahasa Inggris, label UI berbahasa Indonesia ([../05-code-style.md](../05-code-style.md) §Aturan bahasa & penamaan).
+- Dokumen berbahasa Indonesia, nama di kode berbahasa Inggris, label UI berbahasa Indonesia ([../05-code-style.md](../05-code-style.md) §2 Bahasa dan penamaan).
 - "Booking" dipakai di kode dan dokumen teknis; teks UI memakai **"pendaftaran"**.
 - Status internal boleh berbeda dari label UI selama perilaku dan label yang ditetapkan produk terpenuhi. Pemetaan nilai ke label ada di [04-booking/spec.md](../domains/04-booking/spec.md) §6 dan domain pemilik enum lainnya.
 - Istilah baru, istilah berubah, atau istilah yang pindah domain tidak ditambahkan di sini tanpa keputusan; indeks istilah ada di [../README.md](../README.md) §Indeks istilah.
@@ -117,7 +117,7 @@ Pengecualian label per konteks:
 
 ## 5. Pola cari, paginasi dan keadaan kosong
 
-Pola bersama semua Data Table (komponen: [04-components/04-data-table.md](04-components/04-data-table.md) §Toolbar dan paginasi):
+Pola bersama semua Data Table (komponen: [04-components/04-data-table.md](04-components/04-data-table.md) §Bar atas, pencarian, dan Reset serta §Paginasi):
 
 - **Tanpa tombol "Cari":** cari otomatis setelah jeda (300 ms), Enter mengirim langsung. Kolom cari berikon, placeholder, dan label yang hanya terbaca pembaca layar (nama aksesibel; §6).
 - Rentang paginasi "1–10 dari 32" tanpa kata benda, di kiri baris bawah tabel. "Baris per halaman" di kiri baris atas, kolom cari di kanannya.
@@ -136,7 +136,7 @@ Pola bersama semua Data Table (komponen: [04-components/04-data-table.md](04-com
 ### 5.2 Aturan pencarian
 
 - Panjang kata kunci `q`: halaman pasien, riwayat, dan kontrol 2–150 karakter dengan pesan "Ketik minimal 2 huruf." (`app/Http/Requests/PatientSearchListRequest.php:8,10,15`); semua daftar lain 0–100 karakter, boleh kosong (`app/Http/Requests/SearchListRequest.php:16,18`). Kolom cari memakai `maxLength` yang sama (`resources/js/components/list-search.ts:2,5`). Karakter `%`, `_`, `\` dianggap teks.
-- Teks "Tampilkan selengkapnya"/"Tampilkan lebih sedikit" hanya muncul bila teks terpotong; komponen: [04-components/03-tables-lists.md](04-components/03-tables-lists.md) §Teks panjang.
+- Teks "Tampilkan selengkapnya"/"Tampilkan lebih sedikit" hanya muncul bila teks terpotong; komponen: [04-components/03-tables-lists.md](04-components/03-tables-lists.md) §Tampilkan selengkapnya.
 - Judul kolom yang dapat diurutkan wajib berupa teks (dipakai tombol urut, nama aksesibel, dan pilihan urut di ponsel). Kolom aksi punya judul yang hanya terbaca pembaca layar ("Aksi").
 
 ## 6. Teks Data Table
@@ -210,7 +210,7 @@ Komponen: `DateRangeFilter` (`resources/js/components/date-range-filter.tsx`) da
 
 ### 8.1 Empat jenis toast dan kapan dipakai
 
-Empat jenis toast (`success`, `info`, `warning`, `error`) dikirim lewat `page.flash.toast`; komponennya: [04-components/05-overlays-feedback.md](04-components/05-overlays-feedback.md) §Jenis toast. Pemilihan umpan balik:
+Empat jenis toast (`success`, `info`, `warning`, `error`) dikirim lewat `page.flash.toast`; komponennya: [04-components/05-overlays-feedback.md](04-components/05-overlays-feedback.md) §7 Toast (Sonner). Pemilihan umpan balik:
 
 | Keadaan | Umpan balik | Catatan teks |
 |---|---|---|
@@ -230,7 +230,7 @@ Contoh toast sukses dari server: "Pendaftaran {nama} dibatalkan." dan "Pendaftar
 
 ## 12. Pesan kesegaran
 
-Data yang diambil berkala memakai penanda waktu pembaruan dan menyatakan saat data basi (LIVE-06). Mekanisme polling ada di [02-architecture.md](../02-architecture.md) §Polling. Lihat [05-overlays-feedback.md](04-components/05-overlays-feedback.md) §Indikator kesegaran dan [06-accessibility.md](06-accessibility.md) §Nama aksesibel, field, dan perubahan dinamis.
+Data yang diambil berkala memakai penanda waktu pembaruan dan menyatakan saat data basi (LIVE-06). Mekanisme polling ada di [02-architecture.md](../02-architecture.md) §Polling. Lihat [02-cards-alerts-badges.md](04-components/02-cards-alerts-badges.md) §9 FreshnessIndicator (indikator kesegaran data) dan [06-accessibility.md](06-accessibility.md) §Nama aksesibel, field, dan perubahan dinamis.
 
 | Keadaan | Teks | Sumber |
 |---|---|---|
@@ -241,7 +241,7 @@ Data yang diambil berkala memakai penanda waktu pembaruan dan menyatakan saat da
 | Varian sebaris (kalender): basi | "Belum diperbarui sejak {HH.MM}" | `freshness-indicator.tsx:123–125` |
 | Varian sebaris: belum pernah ada data | "Data belum dapat dimuat" | `freshness-indicator.tsx:122–123` |
 
-- Varian sebaris juga memiliki satu tautan aksi ulang di samping teks, yang memanggil `onRetry` (`freshness-indicator.tsx:139–147`; kalender memasangnya di `resources/js/components/assistant-calendar/calendar-toolbar.tsx:176–182`). Label tautan itu tidak dicatat sebagai teks galat kalender.
+- Varian sebaris menampilkan tautan **"Muat ulang"** di samping teks galat, yang memanggil `onRetry` (`freshness-indicator.tsx:139–147`; kalender memasangnya di `resources/js/components/assistant-calendar/calendar-toolbar.tsx:176–182`).
 - Data dianggap basi bila gagal dua kali berturut-turut, data lebih tua dari tiga kali interval polling, atau sesi berakhir. Teks tetap "Periksa koneksi internet" juga untuk kasus sesi berakhir (tidak ada teks khusus).
 - Teks "Diperbarui" dan "Belum diperbarui" memakai zona cabang sesi, atau zona klinik bila tanpa sesi (§15).
 - Polling tidak memindahkan fokus atau scroll.
@@ -277,7 +277,7 @@ Waktu notifikasi ditampilkan relatif untuk hari ini atau kemarin dan dalam forma
 
 ### 14.3 Petunjuk privasi di kolom alasan teks bebas
 
-Setiap kolom alasan teks bebas yang nilainya tampil di audit log memakai satu kalimat petunjuk persis: **"Jangan menulis NIK, alamat, atau data medis."** Kalimat berupa teks bantu kecil di bawah kolom Alasan dan terhubung ke kolom lewat `aria-describedby` (urutan: [06-accessibility.md](06-accessibility.md) §Field dan galat). Berlaku di: reset password manual, pembatalan pendaftaran oleh petugas, pemindahan pasien, pengecualian jadwal, dan ganti nomor HP admin. Test per domain: [../domains/01-auth-account/tests.md](../domains/01-auth-account/tests.md) §2, [../domains/04-booking/tests.md](../domains/04-booking/tests.md) §2, [../domains/03-schedule-sessions/tests.md](../domains/03-schedule-sessions/tests.md) §2. Alasan petugas yang ikut dikirim ke pasien lewat WhatsApp: [../domains/09-notifications/ui.md](../domains/09-notifications/ui.md) dan [../domains/12-whatsapp-service/ui.md](../domains/12-whatsapp-service/ui.md).
+Setiap kolom alasan teks bebas yang nilainya tampil di audit log memakai satu kalimat petunjuk persis: **"Jangan menulis NIK, alamat, atau data medis."** Kalimat berupa teks bantu kecil di bawah kolom Alasan dan terhubung ke kolom lewat `aria-describedby` (urutan: [06-accessibility.md](06-accessibility.md) §Nama aksesibel, field, dan perubahan dinamis). Berlaku di: reset password manual, pembatalan pendaftaran oleh petugas, pemindahan pasien, pengecualian jadwal, dan ganti nomor HP admin. Test per domain: [../domains/01-auth-account/tests.md](../domains/01-auth-account/tests.md) §2, [../domains/04-booking/tests.md](../domains/04-booking/tests.md) §2, [../domains/03-schedule-sessions/tests.md](../domains/03-schedule-sessions/tests.md) §2. Alasan petugas yang ikut dikirim ke pasien lewat WhatsApp: [../domains/09-notifications/ui.md](../domains/09-notifications/ui.md) dan [../domains/12-whatsapp-service/ui.md](../domains/12-whatsapp-service/ui.md).
 
 ### 14.4 Arahan di detail kunjungan pasien
 
@@ -368,7 +368,7 @@ Butir di bawah ini terbuka; tidak diputuskan di dokumen ini. Nomor OQ ada di [..
 - **Gaya angka kartu KPI dan kontras teks di titik atas gradien tombol utama:** [OQ-126](../09-open-items.md#oq-126).
 - **Penyeragaman teks Data Table:** keadaan sekarang memakai dua gaya kalimat tanpa hasil ("… tidak ditemukan. Periksa ejaan kata kunci." di pasien, riwayat, dan kontrol; "Tidak ada … yang cocok. Periksa kata kunci." di halaman lain), dua gaya label/placeholder cari (label bersebutan objek + placeholder tanpa kata "Cari", atau label "Cari" + placeholder berawalan "Cari …"), dan nama aksesibel paginasi yang belum satu pola. Dokumen ini mencatat keadaan kode apa adanya. OQ baru, nomor belum diberikan; tautan [../09-open-items.md](../09-open-items.md) §OQ.
 - **Label bahasa Indonesia dan ukuran tombol tutup toast:** tombol tutup bawaan Sonner (`closeButton`, `resources/js/components/ui/sonner.tsx:15`) belum diberi label Indonesia. OQ baru, nomor belum diberikan; tautan [../09-open-items.md](../09-open-items.md) §OQ.
-- **Usulan jeda baris (pemotongan dua baris) untuk teks panjang:** OQ baru, nomor belum diberikan; tautan [../09-open-items.md](../09-open-items.md) §OQ (komponen: [04-components/03-tables-lists.md](04-components/03-tables-lists.md) §Teks panjang).
+- **Usulan jeda baris (pemotongan dua baris) untuk teks panjang:** OQ baru, nomor belum diberikan; tautan [../09-open-items.md](../09-open-items.md) §OQ (komponen: [04-components/03-tables-lists.md](04-components/03-tables-lists.md) §Tampilkan selengkapnya).
 - **Kriteria WCAG 2.2:** [06-accessibility.md](06-accessibility.md) §Hal terbuka.
 
 ## Keputusan & alasan

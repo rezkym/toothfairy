@@ -215,7 +215,7 @@ Bentuk respons service dan hasil klien (kontrak data; props halaman `admin/whats
 
 ### B. Rancangan disetujui (belum di kode)
 
-- **Coba ulang pindah ke service:** OTP langsung, +5 dtk, +15 dtk (gagal ketiganya sekitar 20 dtk menghasilkan pesan gagal, selesai sebelum tombol kirim ulang pertama pada 30 dtk); pemberitahuan langsung, +1 menit, +5 menit. Job Laravel tidak lagi menjadi pengatur coba ulang; peran queue `otp` Laravel setelah itu `[VERIFIKASI saat tiket]`.
+- **Coba ulang pindah ke service:** OTP langsung, +5 dtk, +15 dtk (gagal ketiganya sekitar 20 dtk menghasilkan pesan gagal, selesai sebelum tombol kirim ulang pertama pada 30 dtk); pemberitahuan langsung, +1 menit, +5 menit. Pengatur coba ulang adalah service, bukan job Laravel; peran queue `otp` Laravel setelah itu `[VERIFIKASI saat tiket]`.
 - **Idempotensi:** `request_id` di database service; satu `request_id` per (perubahan × nomor tujuan) untuk pemberitahuan.
 - **Jeda antarpesan per nomor pengirim**, OTP didahulukan di nomor utama; angka jeda `[VERIFIKASI saat tiket]`.
 - **Callback ke Laravel:** `message.final` dan `session.state`, ber-HMAC; Laravel idempoten; service mengulang laporan bila gagal.
@@ -344,7 +344,7 @@ Nama variabel (nilai tidak pernah ditulis): Laravel `WHATSAPP_SERVICE_URL`, `WHA
 - Dependensi dikunci tepat (tanpa `^`): `@whiskeysockets/baileys` 7.0.1 (batas `engines` paket itu `node >=20.0.0`, dari `package-lock.json`), `qrcode` 1.5.4; dev `typescript` 5.9.3, `@types/node` 24.19.2. Kebijakan pin: upgrade lewat keputusan baru dan uji kirim OTP ulang.
 - TypeScript dijalankan langsung oleh Node 24 (type stripping, tanpa flag): impor relatif wajib berekstensi `.ts`; tsconfig `strict`, `erasableSyntaxOnly`, `verbatimModuleSyntax`, `rewriteRelativeImportExtensions`, `module` `nodenext`; union string, bukan `enum`.
 - `qrcode` tidak membawa tipe: deklarasi lokal `src/types/qrcode.d.ts`, tanpa `@types/qrcode`.
-- Gaya kode Node umum: [05-code-style.md](../../05-code-style.md) §Node; awalan `void` pada `describe` dan `test` ([tests.md](tests.md) §3). `npm run check` di root ikut memeriksa `whatsapp-service/`; CI memasang paket service lebih dulu ([06-testing.md](../../06-testing.md) §CI).
+- Gaya kode Node umum: [05-code-style.md](../../05-code-style.md) §5 Node (whatsapp-service); awalan `void` pada `describe` dan `test` ([tests.md](tests.md) §3). `npm run check` di root ikut memeriksa `whatsapp-service/`; CI memasang paket service lebih dulu ([06-testing.md](../../06-testing.md) §CI).
 - Instal paket: `npm --prefix whatsapp-service ci --ignore-scripts` (`.github/workflows/tests.yml:69-70`) dan `RUN npm ci --omit=dev --ignore-scripts` (`whatsapp-service/Dockerfile:9`). Tidak ada `whatsapp-service/.npmrc`; `.npmrc` akar berisi satu baris `ignore-scripts=true`. `[VERIFIKASI]` apakah npm membaca `.npmrc` akar saat perintah dijalankan di `whatsapp-service/` (komentar di `tests.yml:66-68` menyatakan tidak; belum diuji).
 - Konfigurasi dibaca dari env dan divalidasi saat start; secret kosong, `PORT` di luar 1 sampai 65535, atau `HOST` berformat salah (spasi, skema, port) menolak start (`server.ts:71-105`).
 - Image staging: `node:24-slim`, `storage/auth` izin 700 milik `node`, volume bernama `toothfairy_staging-whatsapp-auth` (`whatsapp-service/Dockerfile:2-17`, `docker-compose.staging.yml:96-130`).

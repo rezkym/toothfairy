@@ -129,13 +129,13 @@ Detail dan nomor di [09-open-items.md](09-open-items.md) §OQ. Tidak satu pun da
 |---|---|
 | Daftar asersi kelas Tailwind yang bisa diganti perilaku atau ukuran terhitung | OQ-110 terbuka |
 | Pengukuran ukuran tautan nama di 768 dan 1024 px | OQ-51 terbuka |
-| Pembuktian semantik `not->toContain` banyak nilai, lalu pemecahan test kebocoran | belum dikerjakan; lihat [06-testing-konvensi.md](06-testing-konvensi.md) §Test kebocoran: satu nilai per asersi |
-| Pelepasan `component('…', false)` dari test halaman yang sudah ada | belum dikerjakan; lihat [06-testing-konvensi.md](06-testing-konvensi.md) §Asersi halaman Inertia |
-| Pemindahan berkas pendukung test yang masih dipakai ke folder fixture khusus test | belum dikerjakan; lihat [06-testing-konvensi.md](06-testing-konvensi.md) §Fixture, harness, dan data golden |
+| Pembuktian semantik `not->toContain` banyak nilai, lalu pemecahan test kebocoran | pekerjaan terpisah ([09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah)); lihat [06-testing-konvensi.md](06-testing-konvensi.md) §Test kebocoran: satu nilai per asersi |
+| Pelepasan `component('…', false)` dari test halaman yang sudah ada | pekerjaan terpisah ([09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah)); lihat [06-testing-konvensi.md](06-testing-konvensi.md) §Asersi halaman Inertia |
+| Pemindahan berkas pendukung test yang masih dipakai ke folder fixture khusus test | pekerjaan terpisah ([09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah)); lihat [06-testing-konvensi.md](06-testing-konvensi.md) §Fixture, harness, dan data golden |
 | Test Browser Spasi pada kotak tanpa `can_drag` | belum ada; pemilik domain 08 ([08-assistant-calendar/tests.md](domains/08-assistant-calendar/tests.md) §2) |
-| Seeder (termasuk `NearNowScheduleSeeder`) patuh aturan jadwal dan pendaftaran baru, dibuktikan test | belum diterapkan; lihat [06-testing-konvensi.md](06-testing-konvensi.md) §Seeder uji dan data demo |
-| Opsi hapus atau terbit ulang sesi kosong oleh generator (generator hanya menambah) | belum ada keputusan; OQ baru (alasan generator hanya menambah ada di §Keputusan & alasan), pemilik [03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md) §8 |
-| Pemeriksaan teknis yang masih dugaan (nama paket dan langkah Pest Browser/Playwright, akar timeout `StaffQueueShowTest`, test v1 "Esc menutup panel teratas" yang kadang gagal, penerusan path Vitest lewat `npm run test --`, `parseMultipartBody` di server uji Browser, akar kotak centang TanStack) | OQ baru, nomor diberikan A; hasil pemeriksaan dicatat di dokumen, yang terbukti bermasalah menjadi perbaikan |
+| Seeder (termasuk `NearNowScheduleSeeder`) patuh aturan jadwal dan pendaftaran baru, dibuktikan test | pekerjaan terpisah ([09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah)); lihat [06-testing-konvensi.md](06-testing-konvensi.md) §Seeder uji dan data demo |
+| Opsi hapus atau terbit ulang sesi kosong oleh generator (generator hanya menambah) | belum ada keputusan; [OQ-134](09-open-items.md#oq-134) (alasan generator hanya menambah ada di §Keputusan & alasan), pemilik [03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md) §8 |
+| Pemeriksaan teknis yang masih dugaan (nama paket dan langkah Pest Browser/Playwright, akar timeout `StaffQueueShowTest`, test v1 "Esc menutup panel teratas" yang kadang gagal, penerusan path Vitest lewat `npm run test --`, `parseMultipartBody` di server uji Browser, akar kotak centang TanStack) | [OQ-133](09-open-items.md#oq-133); hasil pemeriksaan dicatat di dokumen, yang terbukti bermasalah menjadi perbaikan |
 
 ## Level
 
@@ -206,14 +206,16 @@ Isi lengkap ada di [06-testing-pola-browser.md](06-testing-pola-browser.md): pra
 
 Workflow `.github/workflows/tests.yml` menjalankan suite penuh dan satu-satunya tempat suite penuh dijalankan. Pemicu: `push` ke `main` dan `staging`, dan `pull_request`. Satu run per ref (`concurrency` dengan `cancel-in-progress`); izin `contents: read`. Detail runner, pin versi aksi, dan layanan: [07-environments.md](07-environments.md) §CI GitHub.
 
-| Job | Nama tampil | Menjalankan | Timeout | Menunggu |
-|---|---|---|---|---|
-| `cek` | Pemeriksaan kode | Pint `--test`, PHPStan, build aset, `npm run check`, `npm run types:check`, Vitest (`npm run test` dengan `LARAVEL_BYPASS_ENV_CHECK=1`), typecheck dan test service WhatsApp | 45 menit | tidak ada |
-| `php` | Unit, Feature, Concurrency | MySQL 8.4, collation database uji diselaraskan, build aset, Unit+Feature paralel, Concurrency serial | 45 menit | tidak ada |
-| `browser` | Browser i/3 | MySQL 8.4, build aset, Chromium Playwright, Pest Browser per shard | 45 menit | tidak ada |
-| `ci` | ci | gagal bila ada job `failure` atau `cancelled`; satu nama status tetap untuk proteksi branch | 5 menit | `cek`, `php`, `browser` (`if: always()`) |
+Apa yang diuji tiap job:
 
-Tiga job pertama berjalan bersamaan. Cache npm (`actions/setup-node` `cache: npm`): `cek` memakai `package-lock.json` dan `whatsapp-service/package-lock.json`; `php` dan `browser` hanya `package-lock.json`.
+| Job | Nama tampil | Yang diuji |
+|---|---|---|
+| `cek` | Pemeriksaan kode | Pint `--test`, PHPStan, `npm run check`, `npm run types:check`, Vitest (`npm run test` dengan `LARAVEL_BYPASS_ENV_CHECK=1`), typecheck dan test service WhatsApp |
+| `php` | Unit, Feature, Concurrency | Unit dan Feature paralel; Concurrency serial |
+| `browser` | Browser i/3 | Pest Browser per shard |
+| `ci` | ci | gagal bila ada job `failure` atau `cancelled`; satu nama status tetap untuk proteksi branch |
+
+Timeout, urutan menunggu (`needs`), layanan MySQL, cache npm, dan versi alat tiap job: [07-environments-ci.md](07-environments-ci.md) §Job.
 
 Perintah test:
 
@@ -235,7 +237,7 @@ Aturan:
 - **Langkah "Catat huruf di runner"** hanya diagnostik: mencatat `fc-match sans-serif`, `fc-match system-ui`, jumlah font DejaVu, dan daftar keluarga huruf; setiap perintah memakai `|| true` dan tidak boleh menggagalkan job. Alasan: tinggi kartu di test Browser bergantung pada huruf cadangan bila huruf bundel belum termuat.
 - **Artifact:** `pest-junit-php-<run_id>-<attempt>` (junit Unit+Feature dan Concurrency, selalu), `pest-junit-browser-<shard>-<run_id>-<attempt>` (selalu), `browser-screenshots-<shard>-<run_id>-<attempt>` (isi `tests/Browser/Screenshots/`, hanya saat job gagal); retensi 14 hari. Unduh dengan `gh run download <id> -n <nama artifact>`.
 - Tiap job menjalankan `npm run build` sebelum Pest karena test yang merender halaman butuh manifest Vite.
-- Komentar di workflow (baris 26–27) menyebut analisis PHPStan "tanpa path migrasi", padahal `phpstan.neon` memuat seluruh `database/`. **Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md):** betulkan komentar itu.
+- Komentar PHPStan di workflow: [07-environments-ci.md](07-environments-ci.md) §Keadaan yang diketahui (pemilik).
 
 ### Belum diverifikasi
 
@@ -253,11 +255,7 @@ Dua tempat: **di Mac hanya test yang berkaitan dengan perubahan, paling banyak 2
 Di Mac (ringan; serial atau paling banyak `--processes=2`):
 
 ```bash
-docker compose up -d                                   # pastikan MySQL healthy ([07-environments.md](07-environments.md) §Lokal)
-vendor/bin/pint --test
-vendor/bin/phpstan analyse --memory-limit=1G
-npm run check
-npm run types:check
+docker compose up -d                                   # pastikan MySQL healthy (07-environments.md §Lokal)
 
 php artisan test tests/Feature/Appointments            # berkas atau folder test yang ditambah atau diubah + modul terkait
 php artisan test --filter="BOOK-04"                    # atau lewat --filter
@@ -266,9 +264,10 @@ php artisan test tests/Browser/NamaHalamanTest.php     # Browser: hanya berkas h
 php artisan test --parallel --processes=2 tests/Browser/NamaHalamanTest.php   # bila berkasnya besar; tidak lebih dari 2 proses
 php artisan test --testsuite=Concurrency               # SERIAL, hanya bila menyentuh kuota atau penomoran
 npm run test -- resources/js/components/ui/button.test.tsx   # [VERIFIKASI] penerusan path belum dicoba (lihat CI §Belum diverifikasi)
-npm --prefix whatsapp-service run typecheck            # bila menyentuh service
 npm --prefix whatsapp-service test                     # bila menyentuh service
 ```
+
+Pemeriksaan statis (Pint, PHPStan, `npm run check`, `npm run types:check`, typecheck service): [05-code-style.md](05-code-style.md) §7.2 Pemeriksaan lokal sebelum menyatakan selesai.
 
 **Dilarang di Mac:** suite penuh (`php artisan test` atau `--parallel` tanpa path atau filter, `--testsuite=Browser` penuh, `npm run test` penuh untuk perubahan kecil), lebih dari `--processes=2`, dan beban CPU buatan. Skrip Composer `test` dan `ci:check` bawaan kit menjalankan `php artisan test` penuh (`composer.json`), jadi tidak dipakai di Mac dan tidak dipakai CI.
 
@@ -278,7 +277,7 @@ Aturan lain:
 - **Mode paralel** memakai database terpisah per proses: `toothfairy_poli_gigi_testing_test_N`. Akun database test wajib berhak atas pola nama `toothfairy_poli_gigi_testing_test_%`. Database ini tertinggal dan dipakai ulang; buat ulang dengan `--recreate-databases` atau hapus dengan `--drop-databases`.
 - **Concurrency tidak boleh paralel** dan hanya dengan `phpunit.xml` asli: test dan subprosesnya mengharuskan nama database persis `toothfairy_poli_gigi_testing`; salinan konfigurasi dengan nama database berbeda membuatnya gagal pada gerbang nama itu, bukan karena kode.
 - **Browser:** jalankan `npm run build` sebelum test Browser (dan setelah menarik `staging`); Pest Browser memakai aset hasil build. Test Browser yang timeout hanya saat paralel diulang serial untuk mengisolasi, dan keduanya dilaporkan apa adanya ([06-testing-konvensi.md](06-testing-konvensi.md) §Test gagal atau tidak stabil).
-- **Service WhatsApp:** test dijalankan Node langsung (`node --test "test/**/*.test.ts"`, `whatsapp-service/package.json`); `npm run check` di akar ikut memeriksa `whatsapp-service/**/*.ts`, sehingga `node_modules` service harus terpasang (`npm --prefix whatsapp-service ci --ignore-scripts`). Aturan Node: [05-code-style.md](05-code-style.md) §Node. Folder sesi service (`whatsapp-service/storage/`, diabaikan Git) bukan bahan test; aturan izin dan cadangan: [12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) §8 dan [04-security-privacy.md](04-security-privacy.md) §Secret.
+- **Service WhatsApp:** test dijalankan Node langsung (`node --test "test/**/*.test.ts"`, `whatsapp-service/package.json`); `npm run check` di akar ikut memeriksa `whatsapp-service/**/*.ts`, sehingga `node_modules` service harus terpasang (`npm --prefix whatsapp-service ci --ignore-scripts`). Aturan Node: [05-code-style.md](05-code-style.md) §5 Node (whatsapp-service). Folder sesi service (`whatsapp-service/storage/`, diabaikan Git) bukan bahan test; aturan izin dan cadangan: [12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) §8 dan [04-security-privacy.md](04-security-privacy.md) §Secret.
 - **Uji beban:** belum ada; cara memasang k6: [VERIFIKASI], lihat §Yang belum diuji.
 
 ## Indeks test wajib per domain
@@ -316,7 +315,7 @@ Keadaan terkini yang perlu diketahui saat menelusuri penempatan:
 - D-38 — UAT bersama klinik dijalankan setelah seluruh pekerjaan selesai, kecuali pelaksanaan UAT itu sendiri dan manual pengguna yang menunggu UAT; alasan tidak tertulis di sumber.
 - D-43 — Pest Browser memakai Playwright, dan tangkapan layar serta trace lokal diabaikan Git, karena panduan pemasangan plugin Pest Browser menetapkan direktori hasil yang diabaikan.
 - D-101 — `memory_limit` 1G di konfigurasi test, karena suite penuh dua kali kehabisan batas 128 MB saat memuat aset Browser.
-- D-98 — Generator sesi hanya menambah (`insertOrIgnore`) dan tidak menghapus atau menerbitkan ulang sesi kosong; opsi hapus dan terbit ulang ditunda sebagai temuan terbuka untuk user.
+- D-98 — Generator sesi hanya menambah (`insertOrIgnore`) dan tidak menghapus atau menerbitkan ulang sesi kosong; opsi hapus dan terbit ulang ditunda dan belum diputuskan.
 - D-103 — Notifikasi perubahan sesi memakai channel database dan dikirim sinkron lewat `DB::afterCommit`, menunggu commit transaksi aplikasi terluar; karena itu test membedakan transaksi aplikasi dari transaksi pembungkus `RefreshDatabase`.
 - D-110 — Test paralel diberi database terisolasi per proses, dan Concurrency serial dengan database bernama persis, karena suite perlu dipercepat sedangkan Concurrency butuh satu database testing.
 - D-111 — Seeding role sekali per proses, pola K1, dan penggabungan test setara, karena biaya tetap ±0,29 dtk per test Feature dan 64% kasus berasal dari dataset yang disalin antarfile.
@@ -328,7 +327,7 @@ Keadaan terkini yang perlu diketahui saat menelusuri penempatan:
 - D-240 — Kerapian kode dikerjakan sebagai refaktor tanpa mengubah perilaku dan tanpa mengubah harapan test lama (semua test lama tetap hijau); test karakterisasi diberi komentar yang menyatakan sifatnya.
 - D-241 — Uji beban k6 dan pemeriksaan keamanan resmi tidak dikerjakan sekarang (keputusan user).
 - D-255 — Daftar berpaginasi dan cari dibuktikan tanpa N+1 dengan membandingkan jumlah query halaman kecil dan penuh.
-- D-257 — Harapan ukuran pada tiga test (tombol "Teks persetujuan baru" di 390 px pada `ConsentTextManagementFlowTest`, bar aksi `patient/appointments/show` di ponsel pada `PatientAppointmentShowTest`) mengikuti tata letak lembar inset yang disetujui user, karena lembar inset membuat lebar aktual di ponsel berbeda dari ukuran tepi ke tepi; aturan tata letaknya di [design/03-layout-navigation.md](design/03-layout-navigation.md) §Tata letak dan navigasi.
+- D-257 — Harapan ukuran pada tiga test (tombol "Teks persetujuan baru" di 390 px pada `ConsentTextManagementFlowTest`, bar aksi `patient/appointments/show` di ponsel pada `PatientAppointmentShowTest`) mengikuti tata letak lembar inset yang disetujui user, karena lembar inset membuat lebar aktual di ponsel berbeda dari ukuran tepi ke tepi; aturan tata letaknya di [design/03-layout-navigation.md](design/03-layout-navigation.md) §2.3 Lembar konten dan §3 Kerangka pasien ponsel (di bawah 1024 px).
 - D-261 — Data golden geometri odontogram adalah pengecualian atas aturan harapan dari dokumen, hanya untuk refaktor murni, agar geometri tidak berubah diam-diam.
 - D-265 — Semua daftar memakai Data Table dengan penjaga adopsi; alasan di [design/04-components/README.md](design/04-components/README.md).
 - D-271 — Aksi massal berkonfirmasi di Persetujuan dan Antrean, dan target sentuh tautan nama pada ponsel 44 px; alasan di domain 04 dan 05.
@@ -358,13 +357,13 @@ Keadaan terkini yang perlu diketahui saat menelusuri penempatan:
 - D-404 — Jenis kit diuji lewat `data-variant` dan `data-tone`, dan warna lewat warna terhitung, karena asersi kelas warna mengunci implementasi komponen.
 - D-405 — Pola Browser: K1 satu kunjungan per lebar, `tabUntilFocused` dari awal halaman, penantian `*_SETTLED`, tanpa `->screenshot()` tanpa asersi (tangkapan tanpa asersi mencemari artifact CI), build setelah sabotase `.tsx`, warna lewat probe token; satu kasus (Tandai Tidak Hadir) masih dipantau karena penantian dialog belum terbukti sebagai koreksi akar timeout.
 - D-414 — Seeder demo boleh di local, testing, dan staging; production tidak punya seeder demo.
-- D-433 — Judul tab mengikuti `APP_NAME`; catatan lama "judul tetap nama klinik" salah dan dikoreksi, kelemahan test judul dicatat, dan cadangan `Laravel` ganda dihapus di pekerjaan kode terpisah.
+- D-433 — Judul tab mengikuti `APP_NAME` (sesuai kode); kelemahan test judul dicatat, dan cadangan `Laravel` ganda dihapus di pekerjaan kode terpisah.
 - D-444 — Tanpa izin atau peran 403 dan di luar lingkup 404, sesuai pola Policy yang ada dan praktik OWASP.
 - D-463 — Target performa (rekap ≤ 5 detik, pekerjaan rekap ≤ 30 menit, bagian performa TC-31, TC-38) dicatat belum terbukti; `tests/Load` belum ada; target dan jadwal ukur diputuskan user nanti.
 - D-470 — Berkas pendukung test yang masih dipakai dipindah ke folder fixture khusus test dan tetap di git, agar batasnya jelas dan data golden tetap terjaga; komentar PHPStan di workflow dibetulkan terpisah.
 - D-471 — `not->toContain` banyak nilai dibuktikan dulu lalu dipecah satu nilai per asersi bila lemah; `withoutVite()` hanya untuk test props dan `component(…, false)` dilepas terpisah; timeout Browser dicari akarnya; test karakterisasi diizinkan untuk refaktor; tanpa rujukan log lokal; aksi massal 1..`MAX_PER_PAGE`; seeder jadwal uji berjalan di local, testing, dan staging; pemetaan test ke berkas sekarang; `*FlowTest` untuk alur dan `*Test` untuk tampilan atau keadaan tanpa ganti nama; test tanpa jumlah tetap agar tidak usang.
-- D-473 — Bagian CI ditandai belum diverifikasi (12.4); data contoh seeder lebih dari 5 sesi per hari bila dijalankan ulang di hari lain adalah keterbatasan alat uji (12.16); aturan berlaku dari catatan lama dibawa (12.2); label dugaan diperiksa di pekerjaan terpisah (12.23); uji beban dan keamanan resmi hanya ditunda, sebaiknya sebelum data nyata (12.24).
+- D-473 — Bagian CI ditandai belum diverifikasi (12.4); data contoh seeder lebih dari 5 sesi per hari bila dijalankan ulang di hari lain adalah keterbatasan alat uji (12.16); aturan yang berlaku dipertahankan (12.2); label dugaan diperiksa di pekerjaan terpisah (12.23); uji beban dan keamanan resmi hanya ditunda, sebaiknya sebelum data nyata (12.24).
 - D-487 — Satu test Browser membuktikan Spasi membuka panel pada kotak tanpa `can_drag` adalah pekerjaan test terpisah milik domain 08, agar keputusan itu terjaga.
-- D-508 — Tidak ada migrasi data lama; database development, testing, dan staging diisi ulang dari migrasi dan seeder, dan semua seeder wajib mematuhi aturan sesi, pasien, asisten, dan jam buka cabang (D-489, D-491, D-501, D-503), dibuktikan test.
+- D-508 — Tidak ada migrasi data lama; database development, testing, dan staging diisi ulang dari migrasi dan seeder, dan semua seeder wajib mematuhi aturan sesi, pasien, dan jam buka cabang (D-489, D-491, D-503, D-515), dibuktikan test.
 - DL-08 — Test memakai MySQL khusus testing dan uji konkurensi memakai `Process::pool` dengan skrip pendukung, karena perilaku `FOR UPDATE` harus sama dengan produksi.
 - DL-55 — `phpunit.xml` mengunci `DB_CONNECTION` dan `DB_DATABASE` lewat entri `<server>`, karena variabel shell dapat mengalahkan `<env>` dan test dapat mengenai database development.

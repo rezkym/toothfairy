@@ -29,7 +29,7 @@ Daftar aturan emas ringkas ada di [../_root/DESIGN.md](../_root/DESIGN.md) dan t
 | 3 | Latar gradien, lembar dan kartu putih | Permukaan tenang dan jelas, tanpa hiasan yang tidak punya arti | [02-design-tokens.md](02-design-tokens.md) §2, §8 |
 | 4 | `--primary` untuk aksi, pink hanya aksen | Warna aksi selalu berarti aksi; aksen tidak mengurangi keterbacaan | [02-design-tokens.md](02-design-tokens.md) §2 (pasangan warna dan kontras); [06-accessibility.md](06-accessibility.md) §Kontras |
 | 5 | Satu tombol utama per layar atau panel | Pengguna tahu langkah berikutnya | [04-components/01-buttons-forms.md](04-components/01-buttons-forms.md) |
-| 6 | Status = teks + warna | Informasi tetap sampai tanpa persepsi warna | [06-accessibility.md](06-accessibility.md) §Informasi selain warna; [04-components/02-cards-alerts-badges.md](04-components/02-cards-alerts-badges.md); [05-ux-writing.md](05-ux-writing.md) §Label status |
+| 6 | Status = teks + warna | Informasi tetap sampai tanpa persepsi warna | [06-accessibility.md](06-accessibility.md) §Kontras dan penanda status; [04-components/02-cards-alerts-badges.md](04-components/02-cards-alerts-badges.md); [05-ux-writing.md](05-ux-writing.md) §Label status |
 | 7 | Satu keluarga huruf, angka sejajar | Terbaca untuk segala usia; kolom angka rapi | [02-design-tokens.md](02-design-tokens.md) §6 |
 | 8 | Bayangan hanya dari token | Kedalaman konsisten | [02-design-tokens.md](02-design-tokens.md) §8 |
 | 9 | Masalah ditampilkan di tempatnya beserta jalan keluar | Pengguna tidak perlu menebak cara memperbaiki | [04-components/05-overlays-feedback.md](04-components/05-overlays-feedback.md) |
@@ -96,7 +96,7 @@ Fitur di acuan yang **dibuang** (tidak ada di PRD atau melanggar privasi): dafta
 
 ## Merek dan porsi aksen
 
-- **Merek** berupa teks nama klinik saja, dari konfigurasi `APP_NAME` lewat shared prop `name`, tanpa kotak atau ikon logo di kerangka mana pun (aplikasi, publik, auth). Pink tidak dipakai untuk merek. Letak merek: [03-layout-navigation.md](03-layout-navigation.md) §Kerangka auth, §Kerangka publik, §2.2; area sentuh tautan merek: [06-accessibility.md](06-accessibility.md) §Target tautan merek.
+- **Merek** berupa teks nama klinik saja, dari konfigurasi `APP_NAME` lewat shared prop `name`, tanpa kotak atau ikon logo di kerangka mana pun (aplikasi, publik, auth). Pink tidak dipakai untuk merek. Letak merek: [03-layout-navigation.md](03-layout-navigation.md) §Kerangka auth, §Kerangka publik, §2.2; area sentuh tautan merek: [06-accessibility.md](06-accessibility.md) §Keterbacaan, reflow, dan target sentuh.
 - **Warna merek:** aksi utama `--primary`, aksen kecil `--brand-pink`. Nilai, pasangan teks-latar dan kontras: [02-design-tokens.md](02-design-tokens.md) §2 dan §3. Hover dan ditekan tombol utama: [04-components/01-buttons-forms.md](04-components/01-buttons-forms.md).
 - **Porsi aksen:** latar aplikasi mendominasi, putih (lembar dan kartu) kedua, aksi dan aksen paling sedikit. Layar yang tampak "penuh oranye" atau "penuh pink" salah. Persentase acuan dan pengukurannya ada di [02-design-tokens.md](02-design-tokens.md) §2 (`[TERBUKA OQ baru]`, belum diukur ulang pada tema ini).
 - Judul tab browser dan teks UI lain yang memuat nama klinik: [05-ux-writing.md](05-ux-writing.md).
@@ -116,12 +116,12 @@ Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan nom
 - D-15 — pola alur video booking dipakai untuk pasien (online) dan petugas (walk-in), dan versi pasien tidak menampilkan identitas pasien lain; alasan: satu pola alur untuk dua pengguna dengan batas privasi.
 - D-16 — bila acuan bertentangan dengan keterbacaan, keterbacaan menang; alasan: pengguna termasuk lansia, dan sepuluh lebih halaman petugas sulit dihafal bila navigasi hanya ikon.
 - D-17 — hanya mode terang, tanpa varian gelap dan tanpa halaman pengaturan tampilan; alasan tidak tertulis.
-- D-46 — merek berupa teks nama klinik tanpa ikon starter kit; alasan: ikon sebelumnya adalah merek bawaan Laravel.
-- D-252 — tema hasil eksperimen yang disetujui user menjadi acuan tampilan dan menggantikan aturan lama yang bertentangan; aturan keterbacaan tetap berlaku; alasan: user memeriksa tampilan sendiri.
-- D-281 — merek kerangka publik memakai teks nama klinik tanpa ikon; alasan: ikon sebelumnya adalah merek bawaan Laravel.
+- D-46 — merek berupa teks nama klinik tanpa ikon starter kit; alasan: ikon bawaan starter kit adalah merek Laravel, bukan merek klinik.
+- D-252 — tema hasil eksperimen yang disetujui user adalah acuan tampilan; aturan keterbacaan tetap berlaku; alasan: user memeriksa tampilan sendiri.
+- D-281 — merek kerangka publik memakai teks nama klinik tanpa ikon; alasan: ikon bawaan starter kit adalah merek Laravel, bukan merek klinik.
 - DL-47 — warna lewat token dengan status dibedakan dari aksi dan kontras dijaga; aksen pink tetap, sedangkan palet tema mengikuti D-252; alasan: warna harus membedakan informasi dari aksi utama dan mematuhi kontras.
 - DL-48 — masalah ditampilkan di tempatnya (alert inline) dan toast hanya untuk hasil aksi; alasan: permintaan user agar toast lebih mantap tanpa menambah paket.
-- DL-50 — daftar sesi dan kuota menggantikan linimasa jam di booking; waitlist, jenis kunjungan, durasi, ruangan, notifikasi SMS dan "Ask AI" dibuang; alasan: domain berbasis sesi dan kuota, dan fitur di luar PRD tidak dibuat.
+- DL-50 — booking memakai daftar sesi dan kuota, bukan linimasa jam; waitlist, jenis kunjungan, durasi, ruangan, notifikasi SMS dan "Ask AI" tidak dibuat; alasan: domain berbasis sesi dan kuota, dan fitur di luar PRD tidak dibuat.
 - DL-52 — keterbacaan untuk segala usia dan target sentuh ponsel dijaga; angkanya di [02-design-tokens.md](02-design-tokens.md) dan [06-accessibility.md](06-accessibility.md); alasan: pengguna termasuk lansia.
 - D-36 — titik pink kecil dikecualikan dari batas kontras karena artinya selalu disertai penanda non-warna.
 - D-468 — prinsip brand ditulis sebagai tujuan keterbacaan dan rujukan ke token tema dan skala huruf, bukan "latar mint" atau satu ukuran huruf untuk semua teks; alasan: tema memakai gradien, bukan mint, dan kontrol serta tabel punya ukuran huruf sendiri, sehingga angka mandiri di sini akan menjadi sumber kedua.

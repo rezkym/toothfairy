@@ -146,7 +146,7 @@ Dibangun dari `@radix-ui/react-dialog`, satu `Dialog` per panel (bukan `ui/sheet
 
 | Hal | Isi |
 |---|---|
-| Token gerak | `--motion-panel-duration` 300 ms, `--motion-panel-ease`, `--motion-step-duration` 150 ms, `--motion-stepper-duration` 200 ms, `--motion-stepper-fill` (= `--motion-panel-duration`), `--motion-drop-duration` (= `--motion-stepper-duration`); definisi di [../../design/02-design-tokens.md](../../design/02-design-tokens.md) |
+| Token gerak | `--motion-panel-duration` 300 ms, `--motion-panel-ease`, `--motion-step-duration` 150 ms, `--motion-stepper-duration` 200 ms, `--motion-stepper-fill` (= `--motion-panel-duration`), `--motion-drop-duration` (= `--motion-stepper-duration`); definisi di [../../design/02-design-tokens-ukuran.md](../../design/02-design-tokens-ukuran.md) §7.5 Gerak panel bertumpuk dan stepper kalender |
 | Token warna | `--now-line`, `--unavailable-pattern`, `-soft`/`-solid`/`-foreground` per tone, `--primary-soft`, `--brand-pink-soft`, `--overlay`, `--shadow-float` |
 | Nilai lewat `style` | Hanya `--slot-top` dan `--slot-height` (posisi pita, blok Tidak tersedia/Cuti, garis waktu; `slotStyle` dan `axisStyle` di `calendar-geometry.ts`) dan `transform`/`transition` dari `@dnd-kit` |
 | `setInterval` | Dua pemakaian di kalender, keduanya pengecualian dari `usePolling`: reload parsial berkala (`use-calendar-reload.ts:65`; [spec.md](spec.md) §4.13 butir 1) dan jam lokal per menit (`use-now-time.ts:18`; [spec.md](spec.md) §4.13 butir 4) |

@@ -121,7 +121,7 @@ Teks berikut disetujui user lewat contoh tabel dan halaman; teks yang tidak tert
 | Kolom antrean | jenis, nama pasien, nomor tujuan, cabang, status, percobaan ke- |
 
 Catatan yang harus diputuskan saat tiket `[VERIFIKASI saat tiket]`:
-- Label status sambungan di tabel nomor ("Tersambung", "Perlu scan QR") berbeda dari label enum sekarang ("Terhubung", "Perlu pairing"). Satu istilah harus dipilih untuk dua layar; keputusan istilah: lihat [09-open-items.md](../../09-open-items.md) §OQ (OQ baru, [spec.md](spec.md) §8).
+- Label status sambungan di tabel nomor ("Tersambung", "Perlu scan QR") berbeda dari label enum sekarang ("Terhubung", "Perlu pairing"). Satu istilah harus dipilih untuk dua layar; keputusan istilah: [OQ-113](../../09-open-items.md#oq-113) ([spec.md](spec.md) §8).
 - Label status pesan di antrean (padanan `sending` dengan "Sedang dikirim") dan aturan "tidak memakai Terkirim atau Sampai" tetap berlaku.
 - Teks kosong, teks galat, teks dialog hapus sesi, dan judul kolom lengkap.
 

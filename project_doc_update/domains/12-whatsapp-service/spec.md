@@ -271,7 +271,7 @@ Definisi lain: `request_id` = UUID satu permintaan kirim (sama untuk semua perco
 - DL-34 — OTP 6 digit: PRD tidak menyebut panjang kode.
 - DL-58, D-207 — `app:whatsapp-setup` membuat kunci bersama di dua file tanpa menampilkannya, izin file service 0600: pengisian manual rawan tidak sama.
 - D-03 — Baileys dikunci tepat; upgrade lewat keputusan baru dan uji kirim OTP ulang.
-- D-396 — Baileys 7.0.1 tepat: versi WhatsApp Web bawaan versi lama terlalu tua dan ditolak server (405).
+- D-396 — Baileys 7.0.1 tepat: versi WhatsApp Web bawaan versi Baileys sebelumnya terlalu tua dan ditolak server (405).
 - D-05 — service di folder terpisah `whatsapp-service/`.
 - D-20 — label status pengiriman berbahasa Indonesia; hindari "Terkirim" karena tidak ada bukti sampai.
 - D-36 (6f) — TypeScript, tipe Node, dan `qrcode` untuk gambar QR pairing.
@@ -325,12 +325,12 @@ Tautan: [09-open-items.md](../../09-open-items.md) §OQ.
 - nama final endpoint dan status pesan di service;
 - label status di tabel WhatsApp.
 
-**OQ baru** (nomor diberi A; daftar tetap di [09-open-items.md](../../09-open-items.md) §OQ)
-1. Label status sambungan: tabel nomor rancangan "Tersambung / Terputus / Perlu scan QR / Belum diatur" berbeda dari enum sekarang "Terhubung / Terputus / Perlu pairing" (§6); perlu satu istilah untuk dua layar. Lihat [ui.md](ui.md) §4.
-2. Nasib endpoint lama (`send-otp`, `health`, `pairing-qr`, `pairing/reset`) bila rute rancangan berjalan, dan nama status pesan service `sending` dibanding enum `attempted` (§5). Lihat [backend.md](backend.md) §1.
-3. Peran queue `otp` dan job `SendPasswordResetOtp` di Laravel setelah antrean dan coba ulang pindah ke service. Lihat [backend.md](backend.md) §6.
-4. `.npmrc` akar di folder `whatsapp-service/`: apakah npm membaca `.npmrc` akar saat `npm --prefix whatsapp-service ci`; belum diuji. Lihat [backend.md](backend.md) §8.
-5. Sumber nama pasien dan nama cabang di halaman Antrean pesan: kontrak antrean service tidak memuatnya; Laravel memetakan dari `request_id` atau service menyimpan nama. Lihat [ui.md](ui.md) §2 B dan [backend.md](backend.md) §1.
+**Hal terbuka bernomor** (daftar tetap di [09-open-items.md](../../09-open-items.md) §OQ)
+1. [OQ-113](../../09-open-items.md#oq-113): Label status sambungan: tabel nomor rancangan "Tersambung / Terputus / Perlu scan QR / Belum diatur" berbeda dari enum sekarang "Terhubung / Terputus / Perlu pairing" (§6); perlu satu istilah untuk dua layar. Lihat [ui.md](ui.md) §4.
+2. [OQ-114](../../09-open-items.md#oq-114): Nasib endpoint lama (`send-otp`, `health`, `pairing-qr`, `pairing/reset`) bila rute rancangan berjalan, dan nama status pesan service `sending` dibanding enum `attempted` (§5). Lihat [backend.md](backend.md) §1.
+3. [OQ-115](../../09-open-items.md#oq-115): Peran queue `otp` dan job `SendPasswordResetOtp` di Laravel setelah antrean dan coba ulang pindah ke service. Lihat [backend.md](backend.md) §6.
+4. [OQ-116](../../09-open-items.md#oq-116): `.npmrc` akar di folder `whatsapp-service/`: apakah npm membaca `.npmrc` akar saat `npm --prefix whatsapp-service ci`; belum diuji. Lihat [backend.md](backend.md) §8.
+5. [OQ-117](../../09-open-items.md#oq-117): Sumber nama pasien dan nama cabang di halaman Antrean pesan: kontrak antrean service tidak memuatnya; Laravel memetakan dari `request_id` atau service menyimpan nama. Lihat [ui.md](ui.md) §2 B dan [backend.md](backend.md) §1.
 
 **Verifikasi lain**
 - `[VERIFIKASI]` apakah npm membaca `.npmrc` akar saat dijalankan di `whatsapp-service/`: lihat [backend.md](backend.md) §8.

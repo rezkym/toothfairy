@@ -44,7 +44,7 @@ Komponen milik satu domain (mis. odontogram, kalender asisten, panel profil pasi
 
 ## Layar per domain
 
-Layar tidak lagi ditulis di folder ini. Tiap halaman (route → berkas page), susunan, teks dan keadaan ada di `ui.md` domain pemilik:
+Layar tidak ditulis di folder ini. Tiap halaman (route → berkas page), susunan, teks dan keadaan ada di `ui.md` domain pemilik:
 
 | Domain | Layar | Berkas |
 |---|---|---|
@@ -75,7 +75,7 @@ Layar tidak lagi ditulis di folder ini. Tiap halaman (route → berkas page), su
 ## Cara memakai token
 
 - **Satu pemilik nilai:** warna, ukuran huruf, spasi, tinggi kontrol, radius, bayangan, gerak, breakpoint dan token odontogram hanya ditulis di [02-design-tokens.md](02-design-tokens.md) dan dua pecahannya, serta di dua berkas CSS tema (`resources/css/app.css`, `resources/css/odontogram.css`). Dokumen lain dan `domains/*/ui.md` menautkan, tidak menyalin nilai.
-- **Di kode:** komponen memakai kelas Tailwind (`bg-primary`, `text-muted-foreground`, `rounded-sheet`) atau variabel CSS (`var(--odo-*)`), tidak pernah hex atau ukuran piksel mentah, dan tidak ada kelas `dark:`. Aturan atribut `style`: [../05-code-style.md](../05-code-style.md) §Atribut style.
+- **Di kode:** komponen memakai kelas Tailwind (`bg-primary`, `text-muted-foreground`, `rounded-sheet`) atau variabel CSS (`var(--odo-*)`), tidak pernah hex atau ukuran piksel mentah, dan tidak ada kelas `dark:`. Aturan atribut `style`: [../05-code-style-react.md](../05-code-style-react.md) §4.4 Atribut `style`.
 - **Notasi:** aturan penulisan nilai token dan kelas tata letak ada di [02-design-tokens-khusus.md](02-design-tokens-khusus.md) §14.2; keadaan kode yang belum mengikutinya dicatat di §14 berkas yang sama.
 - **Token baru:** tidak ditambah tanpa persetujuan; usulkan lewat [../09-open-items.md](../09-open-items.md).
 - **Penjaga otomatis:** `resources/js/lib/design-tokens.test.tsx` dan `tests/Browser/DesignTokenTest.php`; cara kerjanya di [../06-testing.md](../06-testing.md) §Konvensi.

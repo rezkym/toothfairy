@@ -34,7 +34,7 @@ Ukuran: `default` `h-11 px-4 py-2 md:h-10` (`:24`); `sm` `h-8` (`:25`); `lg` `h-
 
 Keadaan: fokus = garis luar solid 2 px, offset 2 px, warna `ring` (`:8`); `disabled` = opasitas 50% dan tidak menerima pointer (`:8`); tidak sah = tepi `destructive` lewat `aria-invalid` (`:8`); memproses = tombol `disabled` dengan Spinner ([05-overlays-feedback.md](05-overlays-feedback.md) §8) di depan label, label tidak berubah (`form-sheet.tsx:132–135`).
 
-**Token.** Warna `primary`, `primary-foreground`, `destructive`, `accent`, `secondary`, `input`, `card`, `ring`; gradien `primary-gradient`; bayangan `shadow-primary`; radius kontrol. Nama dan nilai: [../02-design-tokens.md](../02-design-tokens.md).
+**Token.** Warna `primary`, `primary-foreground`, `destructive`, `accent`, `secondary`, `input`, `card`, `ring`; gradien `primary-gradient`; bayangan `shadow-primary`; radius kontrol. Nama dan nilai: [../02-design-tokens.md](../02-design-tokens.md); radius: [../02-design-tokens-ukuran.md](../02-design-tokens-ukuran.md) §7.3 Radius.
 
 **Teks.** Label tombol berupa kata kerja Indonesia pendek; teks baku (Simpan, Kembali, Batal, Muat ulang, Tandai semua dibaca) dan penamaan Unduh/Ekspor ada di [../05-ux-writing.md](../05-ux-writing.md). Bawaan `SheetActions`: "Simpan" dan "Kembali" (`form-sheet.tsx:123,142`).
 
@@ -313,7 +313,7 @@ Pemilih tanggal filter (`DatePickerFilter`, `DateRangeFilter`, dan Kalender) dim
 - D-300 — Teks SearchField 16 px di semua lebar, sejalan dengan aturan teks isian 16 px dan filter berlabel 16 px.
 - D-334 — Nilai Select yang panjang dipotong dengan elipsis di pemicu agar lembar dan formulir di sheet tidak bisa digeser ke samping; pengecualian yang membungkus ada di §4.
 - D-387 — Pengecualian Select yang membungkus punya tiga pemakai dan rangkaian kelasnya satu konstanta bernama `SELECT_TRIGGER_WRAP` di samping `SELECT_TRIGGER`.
-- DL-57 — Tombol tampil/sembunyi sandi terjangkau keyboard dengan cincin fokus berbasis token, dan latar tombol `outline` memakai putih (`card`), untuk menyelesaikan temuan aksesibilitas dan kontrak formulir pasca-M1.
+- DL-57 — Tombol tampil/sembunyi sandi terjangkau keyboard dengan cincin fokus berbasis token, dan latar tombol `outline` memakai putih (`card`), agar aksesibilitas dan kontrak formulir terpenuhi.
 - D-422 — Varian dan ekspor kit yang terbukti tak terpakai (Button `secondary`, Badge `secondary`/`destructive`/`outline`, SidebarRail) dihapus beserta test khususnya, varian bawaan Badge tetap, supaya kode baru tidak memakai ulang varian yang belum punya ketentuan tampilan proyek.
 - D-423 — Ukuran arbitrer kit diganti padanan skala (atau token bernama bila tampilan menuntut ukuran tetap) karena ukuran yang ditulis langsung menjadi sumber ganda yang bisa berbeda ketika skala desain berubah.
 - D-437 — Pola umum cari otomatis di tabel dan cari manual dijelaskan di satu tempat; cakupan dan batas per daftar tetap milik domain.

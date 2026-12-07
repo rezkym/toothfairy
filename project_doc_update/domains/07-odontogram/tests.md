@@ -72,7 +72,7 @@ TC lain yang menyentuh odontogram dimiliki domain lain: TC-25/TC-26 (permintaan 
 | Admin kondisi gigi: pratinjau warna, tambah, ubah (sheet berisi nilai saat ini + peringatan berlaku surut, kode tetap), kotak centang "Kondisi aktif", sheet mengurung fokus + Esc + fokus kembali ke "Ubah", Enter membuka sheet, tanpa gulir horizontal, satu h1, kotak warna 16 px, daftar di ponsel (judul test "daftar dua baris"; tata letak sekarang empat baris, [ui.md](ui.md) §6), menu "Kondisi gigi" membuka halaman | `ToothConditionManagementFlowTest` | 390 / 768 / 1440 |
 | Halaman pasien: kontrol "Jenis gigi" dan urutan Tab | `PatientVisitsTest` | 390 / 768 / 1440 |
 
-Target sentuh dan ketiadaan gulir horizontal untuk odontogram dikunci di test tampilan di atas (acuan: [design/06-accessibility.md](../../design/06-accessibility.md) §Ukuran target).
+Target sentuh dan ketiadaan gulir horizontal untuk odontogram dikunci di test tampilan di atas (acuan: [design/06-accessibility.md](../../design/06-accessibility.md) §Keterbacaan, reflow, dan target sentuh).
 
 ### 2.3 Test komponen (Vitest)
 | Berkas | Yang dikunci |
@@ -96,7 +96,7 @@ Target sentuh dan ketiadaan gulir horizontal untuk odontogram dikunci di test ta
 `odontogram-geometry-golden.test.tsx` membandingkan keluaran fungsi geometri murni (52 gigi × 3 tampak × 2 arah, pasangan path detail garis gusi dan dasar poket, rangkaian path garis gusi grafik, `periodontalChart`, kombinasi `archScale`) dengan berkas data `odontogram-geometry.golden.ndjson.gz` (letak berkas: §3.6), direkam sekali dari kode yang disetujui user. Ini pengecualian atas aturan "harapan bukan dari perilaku kode" ([06-testing.md](../../06-testing.md) §Strategi) dan hanya untuk refaktor murni fungsi geometri tanpa perubahan perilaku: berkas golden tidak diperbarui agar cocok dengan kode. Perubahan geometri yang sungguhan membutuhkan keputusan dan test baru yang bersumber dari dokumen.
 
 ### 3.2 Kunci token TS ↔ CSS
-- `arch-layout.test.tsx` membaca `resources/css/odontogram.css` dan memastikan konstanta TypeScript sama dengan token CSS: `ARCH_STACK_GAP_MM` = `--odo-stack-gap`, `ARCH_MIDLINE_PAD_MM` = `--odo-midline-pad`, `CHIP_SLOT_PX` = `--odo-chip-slot`, `FLAG_LEGEND_PX` = `--odo-flag-legend`, `INNER_PAD_PX / 2` = `--odo-inner-pad`, dan `EASE_ENTER` = `--odo-ease-enter`. Nilainya: [design/02-design-tokens.md](../../design/02-design-tokens.md) §13; konstanta: [ui.md](ui.md) §3.10.
+- `arch-layout.test.tsx` membaca `resources/css/odontogram.css` dan memastikan konstanta TypeScript sama dengan token CSS: `ARCH_STACK_GAP_MM` = `--odo-stack-gap`, `ARCH_MIDLINE_PAD_MM` = `--odo-midline-pad`, `CHIP_SLOT_PX` = `--odo-chip-slot`, `FLAG_LEGEND_PX` = `--odo-flag-legend`, `INNER_PAD_PX / 2` = `--odo-inner-pad`, dan `EASE_ENTER` = `--odo-ease-enter`. Nilainya: [design/02-design-tokens-khusus.md](../../design/02-design-tokens-khusus.md) §13; konstanta: [ui.md](ui.md) §3.10.
 - `odontogram-panel-tokens.test.tsx` memastikan token judul dan tata letak odontogram bernilai persis dan tidak ada ukuran arbitrer (`[…px/rem/svh]`) pada kelas komponen panel. Kelas grid arbitrer yang ada sekarang di komponen lain ([ui.md](ui.md) §3.10) berada di luar jangkauan pemeriksaan ini; penyeragamannya pekerjaan kode terpisah.
 
 ### 3.3 Concurrency

@@ -5,9 +5,9 @@
 | Tujuan | Menjawab: halaman mana yang memuat odontogram, bagaimana tata letaknya, komponen domain apa saja (grafik, layar detail gigi, panel probing, legenda, daftar entri), teks UI khusus domain ini, keadaan tampilan, dan perilaku responsif. |
 | Sumber kebenaran | `resources/js/components/odontogram/`, `resources/js/components/visits-history/patient-visit-odontogram.tsx`, `resources/js/components/admin/tooth-condition-{table,sheet,color}.tsx`, `resources/js/pages/admin/tooth-conditions.tsx`, `resources/css/odontogram.css` |
 | Diselaraskan pada | `52c8d6b` |
-| Baca bersama | [spec.md](spec.md) · [backend.md](backend.md) §5 Props · [tests.md](tests.md) · [design/02-design-tokens.md](../../design/02-design-tokens.md) §13 Token odontogram · [design/04-components/README.md](../../design/04-components/README.md) (tabel dan Data Table, sheet, alert) · [design/03-layout-navigation.md](../../design/03-layout-navigation.md) · [design/05-ux-writing.md](../../design/05-ux-writing.md) |
+| Baca bersama | [spec.md](spec.md) · [backend.md](backend.md) §5 Props · [tests.md](tests.md) · [design/02-design-tokens-khusus.md](../../design/02-design-tokens-khusus.md) §13 Token odontogram · [design/04-components/README.md](../../design/04-components/README.md) (tabel dan Data Table, sheet, alert) · [design/03-layout-navigation.md](../../design/03-layout-navigation.md) · [design/05-ux-writing.md](../../design/05-ux-writing.md) |
 
-Komponen odontogram adalah komponen domain; tempatnya di berkas ini, bukan di `design/04-components/`. Nilai token odontogram (palet, ukuran grafik, kurva animasi) dicatat di [design/02-design-tokens.md](../../design/02-design-tokens.md) §13; berkas ini menyebut nama token dan menaut. Nilai turunan kode (konstanta `arch-layout.ts`, nilai cadangan, jeda animasi) disebut di §3.10 beserta sumber berkas kodenya. Simbol dan warna kondisi berasal dari katalog klinik ([spec.md](spec.md) §6.7).
+Komponen odontogram adalah komponen domain; tempatnya di berkas ini, bukan di `design/04-components/`. Nilai token odontogram (palet, ukuran grafik, kurva animasi) dicatat di [design/02-design-tokens-khusus.md](../../design/02-design-tokens-khusus.md) §13; berkas ini menyebut nama token dan menaut. Nilai turunan kode (konstanta `arch-layout.ts`, nilai cadangan, jeda animasi) disebut di §3.10 beserta sumber berkas kodenya. Simbol dan warna kondisi berasal dari katalog klinik ([spec.md](spec.md) §6.7).
 
 ## 1. Halaman
 
@@ -18,7 +18,7 @@ Komponen odontogram adalah komponen domain; tempatnya di berkas ini, bukan di `d
 | `admin/tooth-conditions` | `admin.tooth-conditions.index` | Tabel katalog kondisi gigi dan sheet tambah/ubah. | Pengelola katalog ([spec.md](spec.md) §4.7; keadaan hak sekarang di [backend.md](backend.md) §4.2). |
 
 - Halaman kunjungan staf (header, tab lain, visibilitas, cetak PDF) dimiliki [06-clinical-records/ui.md](../06-clinical-records/ui.md); tab pasien (Ringkasan, Kunjungan, Lampiran, Kontrol) tidak memuat odontogram: odontogram dilihat di halaman kunjungan.
-- Halaman `admin/tooth-conditions`: judul h1 "Kondisi gigi", tombol "Tambah kondisi" di kanan header (penuh lebar dan 44 px di ponsel; 40 px mulai 768 px), tabel di bawahnya (§3.9). Item menunya berada di grup admin: [design/03-layout-navigation.md](../../design/03-layout-navigation.md).
+- Halaman `admin/tooth-conditions`: judul h1 "Kondisi gigi", tombol "Tambah kondisi" di kanan header (penuh lebar dan 44 px di ponsel; 40 px mulai 768 px), tabel di bawahnya (§3.9). Item menunya berada di grup admin: [design/03-layout-navigation-sidebar.md](../../design/03-layout-navigation-sidebar.md) §2.1 Sidebar (Katalog item).
 - Halaman pasien menampilkan odontogram hanya bila ditandai terlihat; bila tidak, odontogram tidak disebut sama sekali ([spec.md](spec.md) §4.4).
 
 ## 2. Susunan
@@ -63,7 +63,7 @@ Komponen odontogram adalah komponen domain; tempatnya di berkas ini, bukan di `d
 ## 3. Komponen domain
 
 ### 3.1 Pil, pengalih, dan kontrol native
-Pil tampilan/lapisan, pengalih rahang, kartu kondisi, kotak permukaan, serta kontrol probing memakai `radio`/`checkbox`/`button` native karena kit tidak punya `radio-group` (pengecualian terbatas untuk odontogram; aturan gaya di [05-code-style.md](../../05-code-style.md) §Atribut style). Pengalih jenis gigi memakai `ToggleGroup` kit. Roving tabindex dan keyboard: §5.5.
+Pil tampilan/lapisan, pengalih rahang, kartu kondisi, kotak permukaan, serta kontrol probing memakai `radio`/`checkbox`/`button` native karena kit tidak punya `radio-group` (pengecualian terbatas untuk odontogram; aturan gaya di [05-code-style-react.md](../../05-code-style-react.md) §4.4 Atribut `style`). Pengalih jenis gigi memakai `ToggleGroup` kit. Roving tabindex dan keyboard: §5.5.
 
 ### 3.2 Tombol gigi, chip, dan penanda warna
 - **Tombol gigi** = `<button>` native di grafik, `data-test="tooth-{n}"`, `aria-label` lengkap bersumber label server, mis. "Gigi 36, Karies (berlubang), permukaan Oklusal/Insisal; Tambalan, seluruh gigi" atau "Gigi 36, belum ada kondisi".
@@ -140,7 +140,7 @@ Pil tampilan/lapisan, pengalih rahang, kartu kondisi, kotak permukaan, serta kon
 - Kondisi tidak dihapus: nonaktif tanpa dialog konfirmasi ([spec.md](spec.md) §4.7).
 
 ### 3.10 Kode tampilan: geometri, token, kelas tata letak
-- **Konstanta grafik** di `arch-layout.ts` (sumber nilai; dikunci `arch-layout.test.tsx`): tinggi baris nomor 16 px, slot chip 18 px (+ margin 2 px), area baris titik 40 px, bantalan vertikal 24 px, rentang `--odo-mm` 3,2–8 (ponsel tetap 5 mm dengan jarak 2,4 mm), isian 0,86 (fokus 0,96), ambang ponsel 768 px, bantalan dalam 32 px (dua sisi `--odo-inner-pad` 16 px), ruang keterangan baris titik 96 px, jarak tumpuk tampak 0,6 mm, bantalan garis tengah 0,6 mm. Kembaran CSS-nya ada di [design/02-design-tokens.md](../../design/02-design-tokens.md) §13; kesamaan TS ↔ CSS dikunci test.
+- **Konstanta grafik** di `arch-layout.ts` (sumber nilai; dikunci `arch-layout.test.tsx`): tinggi baris nomor 16 px, slot chip 18 px (+ margin 2 px), area baris titik 40 px, bantalan vertikal 24 px, rentang `--odo-mm` 3,2–8 (ponsel tetap 5 mm dengan jarak 2,4 mm), isian 0,86 (fokus 0,96), ambang ponsel 768 px, bantalan dalam 32 px (dua sisi `--odo-inner-pad` 16 px), ruang keterangan baris titik 96 px, jarak tumpuk tampak 0,6 mm, bantalan garis tengah 0,6 mm. Kembaran CSS-nya ada di [design/02-design-tokens-khusus.md](../../design/02-design-tokens-khusus.md) §13; kesamaan TS ↔ CSS dikunci test.
 - **Kelas tata letak berbasis skala/rumus, keadaan sekarang:** kelas grid memakai nilai arbitrer dan token bernama; contoh: `grid-cols-[minmax(0,1fr)]` (`tooth-detail.tsx:99`, `tooth-inspector.tsx:128`), `grid-cols-[1fr_2fr]` (`tooth-inspector-levels.tsx:227`), `grid-cols-[auto_minmax(0,1fr)]` (`tooth-detail-line-guide.tsx:172`), dan container query `@min-[17.5rem]/inspector`. Penyeragaman notasi (kelas grid standar bila setara) adalah pekerjaan kode terpisah; lihat [09-open-items.md](../../09-open-items.md).
 - **Bayangan dan jarak yang belum memakai token resmi, keadaan sekarang:** bayangan 1 px `shadow-[inset_0_0_0_1px_var(--input)]` pada penanda baris titik (`arch-flags.tsx:55`) dan rumus jarak grafik gigi dalam `arch-layout.ts`. Perapian memakai token desain resmi adalah pekerjaan kode terpisah; ambang lebar panel (17,5 rem) tetap keputusan tersendiri ([spec.md](spec.md) §8).
 - **Nilai cadangan dan jeda animasi, sesuai kode:**
@@ -148,7 +148,7 @@ Pil tampilan/lapisan, pengalih rahang, kartu kondisi, kotak permukaan, serta kon
   - jeda animasi garis (`--odo-line-delay`): 480 ms untuk garis dasar poket di grafik; di layar detail (`.odo-detail-view`) 420 ms untuk garis gusi dan 600 ms untuk garis dasar poket dan pita area; durasi garis terukur di layar detail 1,25 s;
   - durasi gerak tata letak (geser indikator pil, FLIP grafik) `LAYOUT_MOTION_MS` = 420 ms dan perubahan bentuk garis (`MorphPath`) `MORPH_MS` = 560 ms (`odontogram-transition.ts`); kurva masuk `EASE_ENTER` sama dengan token `--odo-ease-enter` (dikunci test);
   - rumus turunan: jeda garis = `--odo-line-delay` + `--odo-band-at` × 1,25 s (`odontogram.css:132,156`).
-- **Atribut `style`:** variabel `--odo-*` hasil hitung, `--condition-color`, dan properti `fill`, `opacity`, `height`, `strokeWidth` dari data atau pengukuran boleh dipasang lewat `style`; nilai tetap tetap berada di token atau konstanta bernama. Aturan: [05-code-style.md](../../05-code-style.md) §Atribut style.
+- **Atribut `style`:** variabel `--odo-*` hasil hitung, `--condition-color`, dan properti `fill`, `opacity`, `height`, `strokeWidth` dari data atau pengukuran boleh dipasang lewat `style`; nilai tetap tetap berada di token atau konstanta bernama. Aturan: [05-code-style-react.md](../../05-code-style-react.md) §4.4 Atribut `style`.
 - **Gambar gigi:** ilustrasi SVG anatomi (`tooth-art*.tsx`, `tooth-anatomy.ts`, `tooth-path.ts`, `tooth-profile.ts`, `tooth-occlusal.ts`, `tooth-crown-edge.ts`, `tooth-dimensions.ts`); warna anatomi dari token `--odo-enamel-*`, `--odo-root-*`, dan lain-lain (bukan penanda status). Bentuk keluarannya dikunci test golden geometri ([tests.md](tests.md) §3).
 
 ## 4. Teks UI khusus domain
@@ -223,6 +223,6 @@ Diuji di 390, 768, dan 1440 px ([tests.md](tests.md) §2).
 | Tablet (768–1023 px) | Grafik muat tanpa gulir horizontal; tombol gigi tinggi ≥ 40 px, lebar ≥ 24 px; panel probing sebagai sheet dari bawah; layar detail satu kolom. |
 | Desktop (≥ 1024 px) | Pil 32 px; panel probing di kiri grafik; layar detail dua kolom (tiga tampak + panel kanan) dengan petunjuk papan ketik; bar atas kaca menempel di bawah top bar (`--odo-detail-sticky-top`). |
 
-- Di bawah 1024 px, sidebar staf berupa sheet kiri dan halaman tetap dapat dipakai di 390 px: [design/03-layout-navigation.md](../../design/03-layout-navigation.md) §Petugas/Admin di ponsel dan tablet.
+- Di bawah 1024 px, sidebar staf berupa sheet kiri dan halaman tetap dapat dipakai di 390 px: [design/03-layout-navigation.md](../../design/03-layout-navigation.md) §3.2 Petugas/Admin di ponsel dan tablet.
 - Halaman `admin/tooth-conditions`: tabel menjadi daftar empat baris di ponsel (§3.9); tombol "Tambah kondisi" penuh lebar 44 px.
 - Tidak ada gulir horizontal pada halaman; gulir horizontal hanya di dalam bingkai grafik ponsel.
