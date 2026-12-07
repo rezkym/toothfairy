@@ -106,6 +106,14 @@ Dari atas ke bawah (rel ikon di kiri di ≥768 px, mendatar di atas isi di ponse
 
 Dari atas: (1) header "Catatan Pemeriksaan" (`text-section` 20 px/600) + tombol `>` `ghost` ber-`aria-label` "Tutup panel" + garis pemisah; (2) stepper; (3) kotak info; (4) isi langkah — satu-satunya area yang bergulir (`overflow-y-auto`, `tabindex="0"` bila isi melebihi tinggi, `aria-label` "Isi langkah {n}"); (5) footer menempel di bawah dengan garis pemisah. Header, stepper, kotak info, dan footer tidak ikut bergulir.
 
+### 2.11 Kartu "perlu ditangani" (Disetujui, belum di kode)
+
+Kartu pengingat "perlu ditangani" (definisi kartu, isinya, dan kapan sesi keluar dari kartu dimiliki [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md); tidak diulang di sini) juga tampil di kalender asisten, hanya bagi pemegang `schedules.manage` dalam lingkup praktiknya ([spec.md](spec.md) §4.14 butir 4).
+
+- Tempatnya di halaman kalender (toolbar, di atas grid, atau di tempat lain) dan komponen yang dipakai (mis. `Alert` atau `Card` dari [design/04-components/](../../design/04-components/README.md)) ditetapkan di tiket; belum dipilih `[VERIFIKASI]`. Teks dan nada mengikuti [design/05-ux-writing.md](../../design/05-ux-writing.md).
+- Kartu tidak menggeser pita sesi dan tidak menambah gulir mendatar di 390, 768, 1440 px (cek responsif wajib di tiket).
+- Keadaan kode sekarang (belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)): tidak ada kartu "perlu ditangani" di kalender maupun di dashboard lain; pencarian teks itu di `app`, `resources`, `lang`, dan `routes` tidak menemukan apa pun.
+
 ## 3. Komponen domain
 
 Komponen domain dipecah menjadi tiga berkas bertautan. Nomor bagian dipertahankan.
@@ -192,7 +200,8 @@ Teks tetap dalam bahasa Indonesia, tanpa istilah Inggris. Teks server (`status_l
 | Akses hilang | 404 "Anda tidak lagi punya akses ke pendaftaran ini." · 403 simpan catatan "Anda tidak punya izin menyimpan catatan ini." · aksi status memakai teks 404 |
 | Sorot hasil tersembunyi | "+{n} lainnya · Baru"; `aria-live` "{nama} ada di daftar +{n} sesi {jam}–{jam}" |
 | Alasan tujuan terlarang (server) | "Anda tidak punya izin memindah jadwal." · "Sesi sudah ditutup." · "Sesi sudah selesai." · "Kuota penuh." |
-| Status Terlambat | Ikon `AlarmClock`, tone `danger`; **keadaan kode sekarang, menunggu hasil sesi keterlambatan** |
+| Status Terlambat | Ikon `AlarmClock`, tone `danger`; tetap seperti kode sekarang |
+| Penanda jadwal mundur; "Melewati jam praktik, N pasien belum dilayani"; kartu "perlu ditangani" | Disetujui, belum di kode; teks persis mengikuti nada [design/05-ux-writing.md](../../design/05-ux-writing.md) dan teks domain pemilik ([../05-queue/ui.md](../05-queue/ui.md), [../03-schedule-sessions/ui.md](../03-schedule-sessions/ui.md)); rincian tampilan ditetapkan di tiket |
 
 Istilah "Online" dan "Langsung (petugas)" untuk sumber pendaftaran (`AppointmentSource`) berasal dari server; kotak kalender memakai label pendek di `aria-label` dan panel memakai label lengkap. Tidak ada teks "BREAK TIME", "Payment", atau "Send Reminder".
 
@@ -212,7 +221,7 @@ Istilah "Online" dan "Langsung (petugas)" untuk sumber pendaftaran (`Appointment
 | Panel | Memuat, galat, kosong, dan 404/403 di §3.8 dan [ui-panels.md](ui-panels.md) §3.9–§3.13 |
 | Tombol nonaktif | "Hari ini" bila sudah di hari ini; "Selesai", "Lampiran", wizard, "Simpan" menurut flag server; alasan dari server ditampilkan di dekat tombol |
 | Reduced motion | Semua geser, memudar, gerak stepper, dan animasi kembalinya kotak berdurasi 0 |
-| Keterlambatan | Tone, ikon, dan tombol untuk pasien Terlambat mengikuti keadaan kode sekarang; aturan akhirnya menunggu hasil sesi keterlambatan |
+| Keterlambatan | Tone, ikon, dan tombol untuk pasien Terlambat tetap seperti keadaan kode sekarang. Disetujui, belum di kode: penanda jadwal mundur dan "Melewati jam praktik" pada pita sesi ([ui-calendar-grid.md](ui-calendar-grid.md) §3.1) dan panel detail ([ui-panels.md](ui-panels.md) §3.10), serta kartu "perlu ditangani" (§2.11) |
 
 ## 6. Responsif
 

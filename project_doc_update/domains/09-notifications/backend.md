@@ -144,6 +144,7 @@ Keterangan tambahan per kelas:
 5. Teks pesan mengikuti pola di §7.2; kontak di pesan: "Nomor kontak cabang" bila terisi, bila kosong kontak bantuan aplikasi (data cabang: [02-access-organization/data.md](../02-access-organization/data.md); pengaturan kontak bantuan: [11-admin-settings/spec.md](../11-admin-settings/spec.md)).
 6. Coba ulang bila gagal: langsung, lalu +1 menit, lalu +5 menit; gagal pada percobaan terakhir adalah gagal final.
 7. Gagal final menghasilkan notifikasi lonceng (§6.4) dan perubahan pendaftaran tetap tersimpan.
+8. Pemberitahuan jadwal mundur memakai jalur kirim yang sama (butir 3 sampai 7) sebagai jenis pesan tambahan; pemicu, penerima, dan isi: [spec.md](spec.md) §4.11. Nama kelas, job, dan enum jenis ditetapkan di tiket.
 
 **Keadaan kode sekarang** (belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md) §OQ):
 
@@ -151,6 +152,7 @@ Keterangan tambahan per kelas:
 - Tidak ada kelas Notification berkanal WhatsApp dan tidak ada pop-up konfirmasi di halaman petugas.
 - `SaveSession` melewati pasien tanpa akun tanpa pemberitahuan apa pun (`app/Actions/Schedules/SaveSession.php:178-182`).
 - Tidak ada pemeriksaan terjadwal status WhatsApp: `routes/console.php:14-18` tidak punya jadwal untuk itu.
+- Tidak ada pemberitahuan keterlambatan: `app/Actions/Queue/MarkLateAppointments.php` tidak memanggil `notify()`; penandaan Terlambat berjalan tiap menit (`routes/console.php:16`) dan tidak mengirim pesan.
 
 ### 6.4 Notifikasi lonceng untuk kegagalan kirim dan sambungan WhatsApp
 
@@ -186,7 +188,7 @@ Sumber: §4.
 
 ### 7.2 Pesan WhatsApp pemberitahuan perubahan pendaftaran
 
-**Aturan yang disetujui** (belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md) §OQ). Pola teks dan dua contoh disetujui; kata boleh dirapikan tanpa mengubah isi. Teks persis ketujuh jenis: [spec.md](spec.md) §4.6 butir 6.
+**Aturan yang disetujui** (belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md) §OQ). Pola teks dan dua contoh disetujui; kata boleh dirapikan tanpa mengubah isi. Teks persis kedelapan jenis (termasuk JADWAL MUNDUR): [spec.md](spec.md) §4.6 butir 6.
 
 Pola umum, baris demi baris:
 

@@ -80,7 +80,9 @@ Angka 65535 sama dengan batas kolom `unsignedSmallInteger` pada `appointment_ses
 
 Teks galat batas atas: `lang/id/system-settings.php:13` ("Kuota default maksimal 65535."). Seeder bawaan bernilai 5 (`database/seeders/SystemSettingSeeder.php:15`). Aturan kuota per sesi dan jadwal dimiliki [03-schedule-sessions](../03-schedule-sessions/backend.md) §2; domain ini hanya menulis nilai bawaannya.
 
-Batas 65535 yang sama ada pada `session_duration_minutes` (`SavePracticeScheduleRequest.php:34`, `CompleteAssignmentOnboardingRequest.php:36`) dan `late_after_minutes` (`CompleteAssignmentOnboardingRequest.php:27`, `UpdateDoctorLateToleranceRequest.php:21`). Itu milik [03-schedule-sessions](../03-schedule-sessions/backend.md); bagian toleransi terlambat menunggu hasil sesi keterlambatan. Domain ini tidak mengubah angkanya.
+Batas 65535 yang sama ada pada `session_duration_minutes` (`SavePracticeScheduleRequest.php:34`, `CompleteAssignmentOnboardingRequest.php:36`) dan `late_after_minutes` (`CompleteAssignmentOnboardingRequest.php:27`, `UpdateDoctorLateToleranceRequest.php:21`). Itu milik [03-schedule-sessions](../03-schedule-sessions/backend.md); domain ini tidak mengubah angkanya.
+
+**Disetujui, belum di kode** (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)): toleransi pasien terlambat (`late_after_minutes`) dibatasi tidak lebih panjang dari jam praktik atau sesi terpanjang dokter itu, dan isiannya dinonaktifkan selama dokter belum punya jadwal ("Buat jadwal praktik dulu"). Aturan lengkap, termasuk saat jadwal atau sesi pertama dibuat: [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md). Keadaan kode sekarang: batas atas hanya 65535 menit pada kedua request di atas, tanpa hubungan dengan jadwal dokter.
 
 ### B. Rancangan disetujui
 

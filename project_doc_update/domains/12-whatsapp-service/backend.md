@@ -224,6 +224,7 @@ Bentuk respons service dan hasil klien (kontrak data; props halaman `admin/whats
 - **`app:whatsapp-setup`** diperluas untuk variabel database service `[VERIFIKASI saat tiket]`.
 - **Hasil akhir OTP untuk halaman verifikasi:** halaman membaca `GET /internal/messages/{request_id}` secara ringan sampai sekitar 20 sampai 25 dtk ([spec.md](spec.md) §4.11).
 - Isi pesan di database service dikosongkan saat `accepted_by_client` atau gagal final.
+- **Pemberitahuan jadwal mundur** ([09-notifications/spec.md](../09-notifications/spec.md) §4.11) dikirim sebagai `kind=notification` lewat `POST /internal/messages` yang sama; service tidak membedakannya dari pemberitahuan lain, jadi tidak ada rute atau kolom baru di service.
 
 ## 7. Kode galat & pesan
 

@@ -95,5 +95,9 @@ Harapan diambil dari keputusan, bukan dari kode. Test ditulis lebih dulu dan har
 | Lonceng sambungan | Sambungan bermasalah lebih dari 3 menit → satu lonceng per kejadian ke penerima yang benar (nomor utama: Superadmin; cabang: Admin cabang itu dan Superadmin); pulih → satu lonceng | Feature |
 | Notifikasi website sesi batal | Teks khusus "dibatalkan" untuk pembatalan karena sesi batal; teks "berubah" tetap untuk perubahan jam | Feature |
 | Daftar pasien terdampak | Setelah sesi dibatalkan, daftar memuat pasien itu beserta HP dan tanda "tanpa akun" (tesnya milik [03-schedule-sessions/tests.md](../03-schedule-sessions/tests.md)) | Feature |
+| Jadwal mundur: isi pesan | Pesan memuat nama pasien, dokter, cabang, tanggal, perkiraan mundur N menit, dan kontak cabang; tidak memuat data medis dan tidak memuat alasan jadwal mundur ([spec.md](spec.md) §4.11) | Feature |
+| Jadwal mundur: penerima | Job dibuat hanya untuk pendaftaran berstatus Terdaftar, Terlambat, atau Menunggu pada sesi yang diberi tanda, dan pada sesi berikutnya dokter itu hari itu bila tanda diterapkan ke sana; status lain (Sedang Dilayani, Selesai, Dibatalkan, Tidak Hadir) tidak dapat pesan | Feature |
+| Jadwal mundur: pilihan petugas | Pilihan "Kirim" membuat job; memilih tidak mengirim tidak membuat pesan apa pun dan tanda tetap tersimpan; mengubah angka menit memunculkan pop-up lagi dengan bawaan "Kirim" | Feature; pop-up: Vitest dan Browser |
+| Jadwal mundur: jalur kirim | Pesan jadwal mundur memakai antrean, jeda, coba ulang, nomor pengirim cabang, dan lonceng gagal kirim yang sama dengan jenis pesan lain | Feature (bersama [12-whatsapp-service/tests.md](../12-whatsapp-service/tests.md)) |
 
 Hal yang belum diputuskan dan menentukan test: aksi massal dan alasan untuk perubahan jam atau pembatalan sesi ([spec.md](spec.md) §8 butir 2 dan 3).

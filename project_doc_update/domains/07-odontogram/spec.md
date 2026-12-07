@@ -318,5 +318,3 @@ Tautan: [09-open-items.md](../../09-open-items.md) §OQ.
 | Tinggi pil odontogram 32 px di layar ≥1024 px | Dipakai kode ([ui.md](ui.md) §2.2); belum dibakukan terhadap tinggi kontrol 40 px. | [OQ-121](../../09-open-items.md#oq-121) |
 
 Pekerjaan kode terpisah yang terkait domain ini (bukan hal terbuka; dicatat di 09-open-items.md): penerapan hak kelola kondisi gigi hanya Superadmin (§4.7); pencatatan riwayat jenis gigi di kelompok jejak medis (§4.8); penguncian versi pada simpan odontogram dan periodontal (§4.11); pembuatan fitur perbandingan riwayat satu gigi setelah rancangannya disetujui (§8); transisi tinggi dan token bayangan/jarak grafik ([ui.md](ui.md) §3); notasi kelas tata letak ([ui.md](ui.md) §3.10); pemindahan berkas pendukung test ke folder fixture khusus test ([tests.md](tests.md) §3.6); pemeriksaan collation per lingkungan ([07-environments.md](../../07-environments.md)).
-
-Bagian keterlambatan: domain ini tidak punya bagian yang menunggu hasil sesi keterlambatan.

@@ -7,7 +7,7 @@
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [spec.md](spec.md) · [backend.md](backend.md) §5 · [tests.md](tests.md) · [design/04-components/04-data-table.md](../../design/04-components/04-data-table.md) · [design/04-components/03-tables-lists.md](../../design/04-components/03-tables-lists.md) · [design/05-ux-writing.md](../../design/05-ux-writing.md) · [design/03-layout-navigation.md](../../design/03-layout-navigation.md) §Istilah navigasi |
 
-Tanda: **Disetujui, belum di kode** = keputusan user sudah ada, kode belum diubah (pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md)). **Menunggu hasil sesi keterlambatan** = ditulis menurut kode sekarang; aturan keterlambatan belum final.
+Tanda: **Disetujui, belum di kode** = keputusan user sudah ada, kode belum diubah (pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)).
 
 ## 1. Halaman
 
@@ -107,7 +107,8 @@ Teks baku umum (Reset, "Baris per halaman", "Halaman x dari y", format tanggal) 
 | Kalimat kosong Tindakan terbanyak | Tidak ada data | `index.tsx:164` |
 | Menu ekspor | Ekspor; Ekspor PDF; Ekspor Excel (XLSX); Ekspor CSV | `report-export-menu.tsx:16–20,58` |
 
-- Kartu **Terlambat** menampilkan `ever_late`: pendaftaran yang pernah berstatus Terlambat dalam rentang, dihitung sekali walau kini selesai atau batal. **Menunggu hasil sesi keterlambatan** (arti kartu dan nama label dapat berubah).
+- Kartu **Terlambat** menampilkan `ever_late`: pendaftaran yang pernah berstatus Terlambat dalam rentang, dihitung sekali walau kini selesai atau batal. Arti kartu dan label tetap seperti kode sekarang.
+- **Disetujui, belum di kode:** empat angka keterlambatan baru (sesi ditandai jadwal mundur, rata-rata menit jadwal mundur, rata-rata lama pemeriksaan per pasien, pasien diperiksa setelah jam praktik; definisi di [spec.md](spec.md) §4.1) tampil di halaman dan di berkas ekspor sebagai angka sederhana tanpa grafik ramai. Letak di halaman, nama label, dan kelompok kartunya ditetapkan di tiket `[VERIFIKASI]`; kartu memakai komponen `Card` yang sudah ada (§3.1). Keadaan kode sekarang: tujuh kartu di `index.tsx:54–64`, belum ada keempat angka itu.
 - Label kartu "Terdaftar" menghitung enam status yang memakan kuota selain Menunggu Persetujuan ([spec.md](spec.md) §4.1).
 - **Disetujui, belum di kode:** angka pada tabel "Tindakan terbanyak" ditandai **"dari teks bebas, belum sah sampai katalog ada"** di layar dan di berkas ekspor. Teks persis ditetapkan saat implementasi; halaman sekarang hanya menampilkan judul "Tindakan terbanyak" tanpa tanda (`index.tsx:154–167`, `lang/id/reports.php:15`).
 - Berkas ekspor memakai label yang sama dengan layar; teks berkas di `lang/id/reports.php` (judul "Laporan Operasional", "Dokumen internal klinik", bagian Filter, Ringkasan, dan seterusnya).

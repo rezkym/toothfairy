@@ -7,7 +7,7 @@
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [spec.md](spec.md) · [data.md](data.md) · [ui.md](ui.md) · [tests.md](tests.md) · [04-security-privacy.md](../../04-security-privacy.md) §Otorisasi berlapis, §Audit · [02-architecture.md](../../02-architecture.md) §Scheduler · [11-admin-settings/backend.md](../11-admin-settings/backend.md) |
 
-Tanda: **Disetujui, belum di kode** = keputusan user sudah ada, kode belum diubah (pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md)). **Menunggu hasil sesi keterlambatan** = ditulis menurut kode sekarang; aturan keterlambatan belum final.
+Tanda: **Disetujui, belum di kode** = keputusan user sudah ada, kode belum diubah (pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)).
 
 ## 1. Route
 
@@ -79,7 +79,8 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 
 - Urutan kerja (`:30–49`): izin → rentang UTC dari zona klinik (`:33–35`) → kueri pendaftaran terfilter (`:56–65`) → kunjungan selesai (`:108–112`) → angka.
 - Kueri pendaftaran: `Appointment::operableBy($actor, 'reports.view')` digabung `appointment_sessions` (`:58–60`); filter `branch_id`/`doctor_id` ke kolom sesi, `status`/`source` ke kolom pendaftaran (`:61–64`).
-- Tujuh angka: `registered`, `completed`, `cancelled`, `ever_late`, `no_show` dari satu kueri agregat (`:76–81`); `new_patients` dan `returning_patients` dari `patientCounts` (`:118–131`). `ever_late` memakai subkueri `EXISTS` pada `appointment_events.to_status = 'late'`; **menunggu hasil sesi keterlambatan**.
+- Tujuh angka: `registered`, `completed`, `cancelled`, `ever_late`, `no_show` dari satu kueri agregat (`:76–81`); `new_patients` dan `returning_patients` dari `patientCounts` (`:118–131`). `ever_late` memakai subkueri `EXISTS` pada `appointment_events.to_status = 'late'` dan tetap seperti itu.
+- **Disetujui, belum di kode:** empat angka keterlambatan tambahan ([spec.md](spec.md) §4.1) dihitung di Action yang sama untuk layar dan ekspor, pada rentang dan filter yang sama: sesi ditandai jadwal mundur, rata-rata menit jadwal mundur (angka terbesar per sesi), rata-rata `visits.finished_at − visits.started_at` kunjungan selesai, dan jumlah pasien yang `visits.started_at`-nya melewati `ends_at` sesi. Sumber riwayat jadwal mundur: tabel baru milik domain 03 ([03-data-model.md](../../03-data-model.md)); bentuk hasil (`ReportCounts`) dan props ditetapkan di tiket `[VERIFIKASI]`. Keadaan kode sekarang: tujuh angka di atas, belum ada keempatnya.
 - `status_counts`: sembilan slot menurut `AppointmentStatus::cases()` dengan label dari server (`:91–101`).
 - `visits_by_doctor`, `visits_by_branch`: `COUNT(*)` kunjungan selesai per dokter atau cabang, urut jumlah menurun lalu ID (`:137–157`).
 - `top_treatments`: hanya bila `$actor->mayViewClinicalRecords()` (`:38,47`); `REGEXP_REPLACE` memangkas spasi tepi, `COLLATE utf8mb4_bin`, isian kosong dibuang, batas `TOP_TREATMENTS_LIMIT = 10` (`:24,163–173`). Angka ini **dari teks bebas**; penandaan "belum sah sampai katalog ada" **Disetujui, belum di kode** ([spec.md](spec.md) §4.1).
@@ -92,6 +93,7 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 - Urutan (`:35–61`): otorisasi → `BuildOperationalReport` → waktu pembuatan zona klinik (`translatedFormat('l, j F Y H.i T')`) → `OperationalReportExport` → render → log → kembalikan isi.
 - Render: PDF `Pdf::loadView('pdf.operational-report', ...)->setPaper('a4')` (dompdf, `barryvdh/laravel-dompdf`); XLSX dan CSV `Excel::raw` (`maatwebsite/excel`).
 - Log ditulis **setelah** berkas jadi, dalam `DB::transaction` (`:54–58`): gagal render = tidak ada log palsu; gagal tulis log = permintaan gagal tanpa berkas. Properti log: `filters`, `format`, `includes_treatments` (`:55–57`), tanpa subjek dan tanpa isi laporan.
+- **Disetujui, belum di kode:** berkas ekspor memuat keempat angka keterlambatan tambahan di bagian Ringkasan, dengan angka yang sama dengan layar. Keadaan kode sekarang: bagian Ringkasan memetakan tujuh kartu (`OperationalReportExport.php:99–106`).
 - `OperationalReportExport` (`app/Exports/OperationalReportExport.php`): satu sumber `sections()` untuk ketiga format; bagian Filter, Ringkasan, Kunjungan per dokter, Kunjungan per cabang, dan Tindakan terbanyak (hanya bila `can_view_treatments`; `:35–49`).
   - Tabel datar kolom Bagian, Keterangan, Nilai (`headings()`, `:52–55`).
   - CSV berpemisah `;` dengan BOM UTF-8 (`getCsvSettings()`, `:71–75`).

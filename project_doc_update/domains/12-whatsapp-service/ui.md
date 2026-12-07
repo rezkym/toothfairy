@@ -36,7 +36,7 @@ Layar domain lain yang ikut berubah, hanya ditautkan:
 
 | Layar | Perubahan | Pemilik |
 |---|---|---|
-| Lupa sandi dan Verifikasi Kode OTP | Menunggu hasil kirim ("Sedang mengirim kode…"), teks gagal dengan nomor bantuan, jeda kirim ulang bertahap | [01-auth-account/ui.md](../01-auth-account/ui.md) |
+| Lupa sandi dan Verifikasi Kode OTP | Keadaan sebelum hasil kirim ada ("Sedang mengirim kode…"), teks gagal dengan nomor bantuan, jeda kirim ulang bertahap | [01-auth-account/ui.md](../01-auth-account/ui.md) |
 | Pengaturan sistem | "Nomor bantuan klinik", "Jam layanan" opsional, masa simpan "Pengiriman WhatsApp" | [11-admin-settings/ui.md](../11-admin-settings/ui.md) |
 | Form cabang | Kolom opsional "Nomor kontak cabang" | [02-access-organization/ui.md](../02-access-organization/ui.md) |
 | Pop-up konfirmasi perubahan pendaftaran, petunjuk kolom Alasan, lonceng gagal kirim dan lonceng sambungan | Saluran WhatsApp untuk pemberitahuan | [09-notifications/ui.md](../09-notifications/ui.md) |

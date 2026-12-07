@@ -62,6 +62,20 @@ Konstanta di `resources/js/components/assistant-calendar/calendar-geometry.ts` (
 
 Di layar, langkah 9 dapat melipat lebih jauh dari tabel ini (mis. 3 jam 4 pasien + walk-in di ponsel = kepala + 4 kotak, tanpa tombol). Cek tangan: 1 jam, 1, tidak → 16 + 4 + 32 = 52 dari 72, sisa 20 (cukup untuk teks alasan walk-in 4 + 16); 3 jam, 5, ya → 16 + 5 × 32 + 5 × 4 = 196, sisa 36 ≥ 28 → slot.
 
+#### Penanda jadwal mundur dan jam praktik terlewati (Disetujui, belum di kode)
+
+Aturan: [spec.md](spec.md) §4.14. Tempat penanda di grid ini:
+
+| Penanda | Tempat | Tampil bila |
+|---|---|---|
+| Jadwal mundur | Pita sesi (label atau baris di kepala pita) | Sesi punya jadwal mundur aktif |
+| "Melewati jam praktik, N pasien belum dilayani" | Pita sesi | Sesi sudah lewat `ends_at` dan masih punya pendaftaran Terdaftar, Terlambat, atau Menunggu |
+
+- Penanda memakai komponen yang sudah ada di [design/04-components/](../../design/04-components/README.md) bila jelas cocok; **rincian tampilan (warna nada, ikon, posisi persis, ukuran, perilaku saat teks tidak muat, kontras) ditetapkan di tiket** `[VERIFIKASI]`. Tone dan ikon status Terlambat pada kotak janji temu tetap seperti §3.4.
+- Aturan muat pita (langkah 1–9 di atas) dan tabel contoh terhitung belum memperhitungkan penanda; bagaimana penanda berbagi tinggi pita ditetapkan di tiket.
+- Penanda mengikuti penyegaran kalender yang ada ([spec.md](spec.md) §4.13); tidak ada polling tambahan.
+- Keadaan kode sekarang (belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)): pita sesi hanya memakai `is_running` (`resources/js/components/assistant-calendar/session-block-view.ts:113`); tidak ada penanda jadwal mundur atau lewat jam.
+
 ### 3.2 Tombol teks sesi
 
 `Button` `variant="ghost"` `size="sm"` dengan `h-4 px-1 rounded-sm text-xs font-medium text-muted-foreground tabular-nums`; tanpa border, latar, atau pil; hover `--accent`; fokus memakai cincin bawaan `Button`.
@@ -92,7 +106,7 @@ Di layar, langkah 9 dapat melipat lebih jauh dari tabel ini (mis. 3 jam 4 pasien
 |---|---|
 | Ukuran | Tinggi 32 px (`h-8`) desktop, 44 px (`min-h-11`) ponsel; `shrink-0`; padding `px-2 py-1.5`; `rounded-sm` (8 px) |
 | Latar | `-soft` tone status dari `CALENDAR_STATUS_TONE` (`calendar-status.ts`): Terdaftar `--info-soft`, Menunggu `--warning-soft`, Sedang Diperiksa `--primary-soft`, Selesai `--success-soft`, Terlambat `--danger-soft`, Tidak Hadir `--muted`. Peta kalender menimpa tone bersama `APPOINTMENT_STATUS_TONE` untuk `waiting`, `late`, dan `no_show`; badge halaman lain tetap memakai peta bersama. Tanpa border; langsung di atas kolom putih |
-| Ikon status | Lucide 16 px tanpa kotak, warna teks tone, `aria-hidden`: Terdaftar `Clock` `--info-foreground` (kontras 8,01 di `--info-soft`); Menunggu `Hourglass` `--warning-foreground` (6,84); Sedang Diperiksa `Stethoscope` `--primary-active` (6,58); Selesai `Check` `--success-foreground` (6,81); Terlambat `AlarmClock` `--danger-foreground` (7,60); Tidak Hadir `UserX` `--neutral-foreground` (10,55). Arti tetap dari teks status. **Terlambat: keadaan menurut kode sekarang, menunggu hasil sesi keterlambatan** |
+| Ikon status | Lucide 16 px tanpa kotak, warna teks tone, `aria-hidden`: Terdaftar `Clock` `--info-foreground` (kontras 8,01 di `--info-soft`); Menunggu `Hourglass` `--warning-foreground` (6,84); Sedang Diperiksa `Stethoscope` `--primary-active` (6,58); Selesai `Check` `--success-foreground` (6,81); Terlambat `AlarmClock` `--danger-foreground` (7,60); Tidak Hadir `UserX` `--neutral-foreground` (10,55). Arti tetap dari teks status. **Terlambat: ikon dan warna tetap seperti kode sekarang** |
 | Nomor | `queue_number` 14 px/600 `tabular-nums` `--foreground`, tanpa label "No." |
 | Nama | 14 px/500 `--foreground`, satu baris, elipsis; Sedang Diperiksa 600; nama lengkap di `aria-label` dan `title` |
 | Status (kanan) | Titik 6 px warna `-solid` tone (`aria-hidden`) + `status_label` server 12 px/500 warna `-foreground` tone; tanpa pil. Teks status seragam per sesi (§3.1 langkah 9 (c)): bila satu kotak sesi tidak muat, semua kotak sesi itu hanya ikon + titik dengan `status_label` `sr-only`. `title` kotak selalu "{nama} · {status_label}". Ini pengecualian khusus kalender atas aturan "status = teks + warna" di `DESIGN.md`: status tetap berteks di `title`, `aria-label`, sr-only, dan panel |

@@ -191,16 +191,25 @@ Panel riwayat memuat hingga 10 kunjungan terbaru pasien (selain kunjungan pendaf
 4. Jam lokal kalender (garis waktu sekarang dan gelembung jam) dihitung dari jam peramban dan diperbarui per menit di klien (`use-now-time.ts`); ini bukan data server dan tidak memakai `usePolling`. `usePolling` hanya untuk data dari server.
 5. Panel detail dan riwayat dimuat saat dibuka lewat JSON; panel daftar sesi dan walk-in membaca sesi dari props terbaru dan menutup diri bila sesi hilang.
 
-### 4.14 Keterlambatan (menunggu hasil sesi keterlambatan)
+### 4.14 Keterlambatan, jadwal mundur, dan jam praktik terlewati
 
-Keadaan sekarang menurut kode; aturan baru menunggu sesi diskusi keterlambatan dan tidak ditulis di sini:
+Aturan keterlambatan (rumus batas Terlambat, jadwal mundur, toleransi pasien terlambat, tanda "Melewati jam praktik", kartu "perlu ditangani") dimiliki domain 03 dan 05; kalender hanya menampilkannya dan tidak mendefinisikan ulang. **Keadaan sekarang menurut kode:**
 
-- Kalender tidak menghitung terlambat; status `late` datang dari domain antrean ([../05-queue/spec.md](../05-queue/spec.md)).
+- Kalender tidak menghitung terlambat; status `late` datang dari domain antrean ([../05-queue/spec.md](../05-queue/spec.md)), yang memiliki rumus batasnya.
 - Kotak Terlambat tampil sebagai kotak berantrean dengan label "Terlambat", ikon alarm, dan warna bahaya (`calendar-status.ts:68,78`).
 - Kotak Terlambat boleh diurut ulang dan dipindah petugas (§4.8).
 - Aturan yang disetujui: penanda Terlambat otomatis tidak berlaku untuk sesi Dibatalkan atau Ditutup (pemilik: [../05-queue/spec.md](../05-queue/spec.md)); belum diterapkan di kode, pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md). Tombol aksi untuk pasien Terlambat hanya pada hari sesi: lihat §4.7.
 - Panel detail Terlambat menyediakan Check-in, Tandai Tidak Hadir, Pulihkan ke antrean, dan Batalkan; keterangan "Selesai" nonaktif: "Pasien belum check-in." ([backend.md](backend.md) §5).
-- Pengaturan toleransi terlambat dokter bukan bagian kalender ([../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md)).
+- Pengaturan toleransi pasien terlambat (pengaturan dokter) bukan bagian kalender ([../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md)).
+- Props sesi hanya membawa `is_running` dan `finished` (`app/Http/Resources/AssistantCalendarResource.php:99–100`, `is_running` di `:109`, `finished` dipakai di `availability` `:169`); tidak ada penanda jadwal mundur, penanda lewat jam praktik, atau kartu "perlu ditangani" di kalender.
+
+**Aturan yang disetujui** (belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)):
+
+1. **Status Terlambat** tetap tampil seperti keadaan sekarang di atas; rumus batas Terlambat (ikut jadwal mundur dan toleransi) milik [../05-queue/spec.md](../05-queue/spec.md).
+2. **Penanda jadwal mundur** tampil pada pita sesi dan pada panel detail bila sesi punya jadwal mundur aktif. Aturan jadwal mundur (siapa memasang, menit, alasan, hilang sendiri) milik [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md); kalender tidak memasang, mengubah, atau menghapus tanda.
+3. **Penanda "Melewati jam praktik, N pasien belum dilayani"** tampil pada sesi di kalender yang sudah lewat `ends_at` dan masih punya pendaftaran Terdaftar, Terlambat, atau Menunggu. Tidak ada pemindahan atau pembatalan otomatis; keputusan per pasien memakai aksi yang sudah ada di kalender (§4.7). Definisi tanda milik [../05-queue/spec.md](../05-queue/spec.md).
+4. **Kartu "perlu ditangani"** juga tampil di kalender asisten bagi pemegang `schedules.manage` dalam lingkup praktiknya. Definisi kartu dan kapan sesi keluar dari kartu milik [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md).
+5. Tempat penanda dan kartu: pita sesi di [ui-calendar-grid.md](ui-calendar-grid.md) §3.1, panel detail di [ui-panels.md](ui-panels.md) §3.10, kartu di [ui.md](ui.md) §2.11. Rincian tampilan (warna nada, ikon, posisi persis) ditetapkan di tiket.
 
 ## 5. Status & transisi
 
@@ -329,7 +338,10 @@ Format: `D-xx — alasan`.
 - D-496 — Panggil ditolak selama dokter masih punya pasien Sedang Diperiksa di sesi mana pun; pesan menyebut pasien yang tertinggal dan status tidak pernah diubah otomatis.
 - D-509 — Panggil ditolak bila pasien itu sedang diperiksa di sesi lain (cabang mana pun) dan pesan menyebut cabangnya.
 - D-487 — Satu test Browser ditambahkan di pekerjaan terpisah untuk membuktikan Spasi membuka panel pada kotak tanpa `can_drag`.
-- D-488 — Toleransi terlambat dokter tidak diberi angka dan menunggu sesi diskusi keterlambatan; kalender menulis keadaan sekarang.
+- D-488 — Toleransi pasien terlambat tidak diberi angka bawaan. User menolak angka tetap karena kondisi lapangan bervariasi ("bisa jadi pasien yang masih di tangani lebih lama sehingga pasien selanjutnya akan tertunda"); jawabannya adalah jadwal mundur yang dipasang manusia dan batas toleransi sepanjang jam praktik (aturan di [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md)). Kalender hanya menampilkan (§4.14).
+- D-523 — Lewat jam praktik: antrean tetap bisa dijalankan di hari sesi dan petugas melihat tanda "Melewati jam praktik, N pasien belum dilayani" (halaman antrean dan penanda di kalender); tanpa pemindahan atau pembatalan otomatis, keputusan per pasien oleh petugas; alasan tidak tertulis di sumber.
+- D-524 — Tampilan jadwal mundur per peran: kalender asisten memuat penanda pada pita sesi dan panel detail, teks UI tenang dan tanpa menyalahkan.
+- D-529 (butir 4) — Kartu "perlu ditangani" juga tampil di kalender asisten bagi pemegang `schedules.manage` dalam lingkup praktiknya; definisi kartu milik domain 03.
 
 ## 8. Hal terbuka
 
@@ -350,7 +362,7 @@ Tautan: [../../09-open-items.md](../../09-open-items.md).
 | Cek versi simpanan wizard | Disetujui; wizard belum mengirim versi (§4.11 butir 8); pekerjaan terpisah | `09-open-items.md` |
 | Tempat pasien Tidak Hadir kembali ke kuota | Disetujui; `AppointmentStatus::consumesCapacity` hanya mengecualikan Ditolak dan Dibatalkan (`app/Enums/AppointmentStatus.php:37–40`), jadi pasien Tidak Hadir masih dihitung di `filled_capacity` kalender; pekerjaan terpisah, pemilik [../05-queue/spec.md](../05-queue/spec.md) | `09-open-items.md` |
 | OQ-66 (istirahat sebagai data baru) | Terbuka; kalender tidak menampilkan teks "istirahat" (§4.4 butir 6) | `09-open-items.md` §OQ |
-| Keterlambatan: tanda Terlambat, pemberitahuan jadwal molor, laporan keterlambatan, toleransi terlambat dokter, efek domino | Keadaan sekarang di §4.14; menunggu hasil sesi keterlambatan | `09-open-items.md` |
+| Penanda jadwal mundur, penanda "Melewati jam praktik", dan kartu "perlu ditangani" di kalender | Disetujui; belum ada di kode (§4.14); rincian tampilan (warna, ikon, posisi persis) ditetapkan di tiket; pekerjaan terpisah, pemilik aturan [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md) dan [../05-queue/spec.md](../05-queue/spec.md) | `09-open-items.md` |
 | [OQ-125](../../09-open-items.md#oq-125): menahan urut ulang ke posisi yang sama dan kemungkinan dua toast sukses pada dialog Pindahkan | Terbuka; keadaan sekarang di [ui-calendar-grid.md](ui-calendar-grid.md) §3.7 | `09-open-items.md` §OQ |
 | [OQ-126](../../09-open-items.md#oq-126): evaluasi kontras teks pada titik gradien tombol, dan gaya angka KPI | Milik desain; tautan dari kalender bila menyentuh | `09-open-items.md` §OQ |
 | [OQ-127](../../09-open-items.md#oq-127): arti "Pasien hari ini: N" pada header kolom Hari bila tanggal yang dibuka bukan hari ini | Terbuka; teks tidak mengikuti tanggal (`calendar-text.ts:60`); [ui.md](ui.md) §2.4 | `09-open-items.md` §OQ |
