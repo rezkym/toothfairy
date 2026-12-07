@@ -255,8 +255,8 @@ Arah yang belum diputuskan rinci dan tidak dieksekusi (tanpa nomor OQ di sini): 
 **Daftar pekerjaan kode** (TDD, PR ke `staging`; tanpa urutan mengikat, urutan tiket dan nomor di [09-open-items.md](../../09-open-items.md)):
 - Menyelaraskan hak akses pengaturan sistem, teks persetujuan, kondisi gigi, dan WhatsApp ke role saja (hapus jalur izin langsung dan sesuaikan tiga test pemegang izin langsung non-Admin).
 - Batas kuota maksimal 10 dan tabel kuota per cabang (lima FormRequest, `lang/id/system-settings.php:13`, tes).
-- Pengaturan Kontak bantuan (Nomor bantuan klinik, Jam layanan); satu pekerjaan dengan butir 7 di [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §3.
-- Pengaturan masa simpan per kelompok dan baris "Pengiriman WhatsApp"; baris itu satu pekerjaan dengan butir 13 di [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §3.
+- Pengaturan Kontak bantuan (Nomor bantuan klinik, Jam layanan); satu pekerjaan dengan butir 7 di [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §8.
+- Pengaturan masa simpan per kelompok dan baris "Pengiriman WhatsApp"; baris itu satu pekerjaan dengan butir 13 di [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §8.
 - Mengganti teks persetujuan versi 1 sebelum data nyata.
 
 **Terbuka teknis** (diputuskan saat tiket, `[VERIFIKASI saat tiket]`):
