@@ -25,7 +25,7 @@ Satu baris = satu pendaftaran satu pasien ke satu sesi. Model `App\Models\Appoin
 | `status` | string(30) | tidak | | Nilai `AppointmentStatus` ([spec.md §6](spec.md#6-istilah--enum)). |
 | `created_by_user_id` | FK → `users.id` | tidak | | Pembuat: pemilik akun (online) atau petugas (langsung). `restrictOnDelete`. |
 | `approved_by_user_id` | FK → `users.id` | ya | null | Penyetuju. Pendaftaran langsung: sama dengan pembuat. `restrictOnDelete`. |
-| `approved_at` | datetime | ya | null | Waktu persetujuan. Dipakai `ClinicClock::lateDeadline` pada penandaan Terlambat (milik [05](../05-queue/spec.md)). Menunggu hasil sesi diskusi keterlambatan; lihat [09-open-items](../../09-open-items.md#oq). |
+| `approved_at` | datetime | ya | null | Waktu persetujuan. Dipakai `ClinicClock::lateDeadline` pada penandaan Terlambat; rumus batas dimiliki [05](../05-queue/spec.md#evaluasi-terlambat-dalam-aplikasi). |
 | `rejection_reason` | string(255) | ya | null | Alasan penolakan. |
 | `queue_number` | unsigned smallint | ya | null | Nomor antrean; terisi saat disetujui. Penggunaannya milik [05](../05-queue/data.md). |
 | `sort_order` | unsigned smallint | ya | null | Urutan antrean; awalnya sama dengan `queue_number`. Milik [05](../05-queue/data.md). |

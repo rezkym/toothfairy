@@ -17,6 +17,7 @@ Tidak ada.
 | `appointments.queue_number`, `sort_order`, `checked_in_at`, `status`, `approved_at` dan `appointment_events` | [Pendaftaran](../04-booking/data.md#1-tabel-milik-domain) |
 | `doctors.late_after_minutes` | [Akses organisasi](../02-access-organization/data.md#1-tabel-milik-domain) |
 | `visits.started_at` dan `finished_at` | [Rekam medis](../06-clinical-records/data.md#1-tabel-milik-domain) |
+| Jadwal mundur aktif per sesi, riwayat pasang/ubah/hapus dan jam mulai praktik sebenarnya (rancangan; belum ada di aplikasi; nama tabel dan kolom ditetapkan saat tiket) | [Sesi](../03-schedule-sessions/data.md#1-tabel-milik-domain) |
 
 ## 2. Invarian
 
@@ -25,6 +26,7 @@ Tidak ada.
 - Asal perubahan status dan posisi disimpan lewat `RecordAppointmentEvent`. Keterlambatan otomatis memakai aktor kosong. Pemulihan di tengah antrean memberi alasan pada event untuk baris yang bergeser.
 - Perhitungan jumlah terisi berasal dari status yang memakai kuota. Aturan Tidak Hadir, kekurangan aplikasi dan keputusan pemulihan tercatat di [spec §4](spec.md#tidak-hadir-dan-pemulihan).
 - Pemulihan dari Tidak Hadir ditolak jika pasien memiliki pendaftaran aktif lain yang beririsan, sesuai [aturan pendaftaran](../04-booking/spec.md#43-satu-pasien-satu-sesi-dan-jam-yang-tidak-beririsan). Himpunan status yang dihitung sebagai aktif didefinisikan di sana dan berbeda dari himpunan pemakai kuota.
+- Jam mulai praktik sebenarnya sebuah sesi diisi hanya oleh Panggil pertama pada sesi itu dan tidak diubah oleh Panggil berikutnya. Letak kolom dan aturan datanya dimiliki [data sesi](../03-schedule-sessions/data.md#2-invarian). Keadaan sekarang: kolom itu belum ada. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 - Pada satu waktu, satu dokter punya paling banyak satu pendaftaran `in_service` di semua sesinya, dan satu pasien paling banyak satu pendaftaran `in_service` di semua sesi dan cabang. Aturan lengkap: [spec §4](spec.md#satu-pemeriksaan-aktif-per-dokter-dan-per-pasien). Keadaan sekarang: pemeriksaan hanya per sesi, tidak ada indeks atau kolom untuk batas lintas sesi (pointer `current_appointment_id` dan `queue_version` tetap per sesi). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
 ## 3. Transaksi & locking
@@ -32,13 +34,14 @@ Tidak ada.
 - Aksi mutasi membuka `DB::transaction()` dan mengunci baris sesi dengan `lockForUpdate()` sebelum membaca data pendaftaran yang akan dipakai. Gate diperiksa terhadap konteks yang dibaca ulang. Transisi ilegal menghentikan aksi tanpa memperbarui status, versi, pointer atau event.
 - Panggil berikutnya memilih baris Menunggu setelah kunci sesi didapat. Panggil satu pasien juga memeriksa keadaan pemeriksaan aktif terhadap pendaftaran sesi terkunci. Kunjungan yang dibuat dan pointer sesi ikut transaksi panggil. Penyelesaian mengubah status, waktu selesai dan pointer dalam satu transaksi, termasuk event dan versi.
 - Setiap aksi check-in, panggil, selesai, Tidak Hadir, dan pemulihan yang berhasil menaikkan `queue_version` sekali. Urut ulang menaikkan versi sekali setelah memvalidasi himpunan ID dan menulis perubahan, termasuk bila urutan sah menghasilkan posisi yang sama. Evaluasi saat ini menaikkan versi satu kali per pendaftaran yang ditandai Terlambat dalam transaksi sesi. Aksi massal menjalankan transaksi aksi untuk setiap pendaftaran secara terpisah, dengan hasil parsial.
+- Panggil yang pertama pada sesi mengisi jam mulai praktik sebenarnya dalam transaksi Panggil yang sama, di bawah kunci sesi (aturan yang diputuskan; belum ada di aplikasi). Pasang, ubah dan hapus jadwal mundur menaikkan `queue_version` sekali supaya perubahannya ikut polling; transaksinya dimiliki [domain 03](../03-schedule-sessions/data.md#3-transaksi--locking).
 - Lock sesi menserialkan pengurutan dan pemulihan dengan panggil berikutnya. Panggilan membaca urutan yang sudah tersimpan saat lock didapat. Pemulihan di tengah sesi memindahkan baris setelah acuan dalam transaksi yang sama dengan perubahan pasien yang dipulihkan.
 - **Penserialan lintas sesi (kebutuhan yang diputuskan).** Dua Panggil paralel untuk dokter yang sama, atau untuk pasien yang sama, di sesi berbeda tidak boleh lolos bersamaan ([spec §4](spec.md#satu-pemeriksaan-aktif-per-dokter-dan-per-pasien)). Mekanisme penserialan dipilih saat tiket. Keadaan sekarang: `StartAppointmentService` hanya mengunci satu baris sesi (`StartAppointmentService.php:21–22`), sehingga kunci itu tidak melindungi pemeriksaan lintas sesi. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 - Aturan umum [transaksi, locking dan FK sirkular](../../03-data-model.md) tetap berlaku.
 
 ## 4. ERD mermaid domain
 
-Relasi yang dibaca atau ditulis oleh antrean. Definisi kolom dan FK lengkap ada di pemilik tabel pada §1.
+Relasi yang dibaca atau ditulis oleh antrean. Definisi kolom dan FK lengkap ada di pemilik tabel pada §1. Tabel jadwal mundur (rancangan) belum ada di aplikasi dan tidak digambar di ERD ini; relasinya hanya ke `appointment_sessions` dan `users`, dan digambar di [domain 03](../03-schedule-sessions/data.md#4-erd-mermaid-domain) saat tabelnya ditetapkan.
 
 ```mermaid
 erDiagram
