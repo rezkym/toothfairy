@@ -26,7 +26,7 @@ Kerangka tiap komponen: Kapan dipakai / tidak · Anatomi · Varian & semua keada
 | `outline` | tepi `input`, latar `card`, hover `accent` (`:17`) | Aksi sekunder: Kembali, Batal, pemicu filter |
 | `ghost` | tanpa latar, hover `accent` (`:20`) | Aksi tersier dan tombol ikon di dalam kolom |
 | `link` | teks `primary`, garis bawah saat hover (`:21`) | Aksi sebaris yang berupa teks: tombol teks di sel baris tabel yang membuka detail (`row-open-button.tsx:17`), "Tampilkan selengkapnya" / "Tampilkan lebih sedikit" (`expandable-text.tsx:44–50`) |
-| `secondary` | latar `secondary`, teks `secondary-foreground` (`:19`) | Hanya penanda pilihan cepat yang aktif di popover tanggal (`date-filter-popover.tsx:98–100`); status penghapusan: Hal terbuka kit di bawah |
+| `secondary` | latar `secondary`, teks `secondary-foreground` (`:19`) | Penanda pilihan cepat yang aktif di popover tanggal (`date-filter-popover.tsx:98–100`); varian dipertahankan: Varian kit yang tak terpakai di bawah |
 
 Aturan warna: gradien `primary` hanya untuk aksi utama (`default`), satu per tampilan; aksi utama halaman laporan adalah menu "Ekspor" (`reports/report-export-menu.tsx:37,58`; penamaan Unduh/Ekspor: [../05-ux-writing.md](../05-ux-writing.md); komponen domain: [../../domains/10-reports-audit/ui.md](../../domains/10-reports-audit/ui.md)). Evaluasi kontras teks pada titik gradien: [../../09-open-items.md](../../09-open-items.md#oq-126).
 
@@ -46,10 +46,10 @@ Keadaan: fokus = garis luar solid 2 px, offset 2 px, warna `ring` (`:8`); `disab
 
 **Test penjaga.** `components/ui/button.test.tsx` (varian, `data-variant`, `asChild`, ukuran); `components/form-sheet-control-size.test.tsx` (kelas `CONTROL_SIZE` sama dengan ukuran bawaan Button dan Input); `tests/Browser/TouchTargetSizeTest.php` (tombol kirim dan kolom isian bertinggi 44 px di 390 px dan 40 px mulai 768 px pada halaman Masuk dan Daftar, serta pemicu Select).
 
-**Hal terbuka kit.**
-- *Aturan disetujui:* varian dan ekspor kit yang terbukti tak terpakai dihapus beserta test khususnya.
-- *Keadaan kode:* varian `secondary` masih ada di `ui/button.tsx:18–19` karena masih dipakai satu tempat, yaitu penanda pilihan cepat yang aktif di popover tanggal (`date-filter-popover.tsx:98–100`).
-- *Menunggu keputusan:* varian pengganti penanda itu atau mempertahankan `secondary` belum diputuskan user; OQ baru, [../../09-open-items.md](../../09-open-items.md). Belum diterapkan di kode; pekerjaan terpisah, [pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah).
+**Varian kit yang tak terpakai.**
+- *Aturan:* varian dan ekspor kit yang terbukti tak terpakai dihapus beserta test khususnya. Varian Button `secondary` tidak termasuk karena terdaftar di kit dan masih dipakai.
+- *Keadaan kode:* varian `secondary` terdaftar di `ui/button.tsx:18–19` dengan warna token `--secondary` (`resources/css/app.css:152`) dan dipakai untuk penanda pilihan cepat yang aktif di popover tanggal (`date-filter-popover.tsx:98–100`). Penanda itu bukan hal terbuka.
+- *Sisa penghapusan:* Badge `secondary`, `destructive`, `outline` dan `SidebarRail` beserta test khususnya dikerjakan sebagai [pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah); Badge: [02-cards-alerts-badges.md](02-cards-alerts-badges.md) §7.
 
 ## 2. Toggle dan ToggleGroup
 
@@ -86,7 +86,7 @@ Keadaan: fokus = garis luar solid 2 px, offset 2 px, warna `ring` (`:8`); `disab
 | Nonaktif | opasitas 50%, kursor `not-allowed`, tidak menerima pointer (`:11`) | kursor `not-allowed`, latar `muted` (`:14`) |
 | Hanya-baca | Tidak ada gaya khusus di kit; pemakai menimpa: nomor HP hanya-baca di pengaturan profil memakai `readOnly` dengan `bg-muted text-foreground` (`pages/settings/profile.tsx:75–80`) | Tidak ada gaya khusus di kit. |
 
-Input dan Textarea berbeda pada empat hal (tinggi minimum vs tinggi tetap, radius `rounded-md` vs `rounded-lg`, token placeholder, gaya nonaktif). Penyeragaman belum diputuskan: OQ baru (nomor diberikan A), [../../09-open-items.md](../../09-open-items.md).
+Input dan Textarea berbeda pada empat hal (tinggi minimum vs tinggi tetap, radius `rounded-md` vs `rounded-lg`, token placeholder, gaya nonaktif). Penyeragaman belum diputuskan: [OQ-153](../../09-open-items.md#oq-153).
 
 **Token.** `input`, `ring`, `destructive`, `card`, `muted`, `muted-foreground`, `placeholder`, `primary` dan `primary-foreground` (warna seleksi teks, `input.tsx:11`). Lihat [../02-design-tokens.md](../02-design-tokens.md).
 
@@ -125,7 +125,7 @@ Dua pemakai terakhir menambah `md:py-1.5` agar satu baris tetap 40 px mulai 768 
 
 **Test penjaga.** `components/ui/select.test.tsx`; `components/form-sheet-control-size.test.tsx` (kelas `CONTROL_SIZE` pada `SelectTrigger` bukan redundan).
 
-**Hal terbuka kit.** Kit memakai ukuran arbitrer pada `min-w-[8rem]` dan dua tinggi/lebar berbasis variabel Radix (`select.tsx:68,85`). Aturan disetujui: ukuran arbitrer kit diganti padanan skala atau token bernama bila pemeriksaan visual menuntut ukuran tetap; keadaan kode adalah masih arbitrer; belum diterapkan di kode; pekerjaan terpisah, lihat [pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah). Apakah dua nilai berbasis variabel Radix masuk lingkup aturan itu atau dikecualikan karena mengikuti pemicu belum diputuskan: OQ baru (nomor diberikan A), [../../09-open-items.md](../../09-open-items.md).
+**Hal terbuka kit.** Kit memakai ukuran arbitrer pada `min-w-[8rem]` dan dua tinggi/lebar berbasis variabel Radix (`select.tsx:68,85`). Aturan disetujui: ukuran arbitrer kit diganti padanan skala atau token bernama bila pemeriksaan visual menuntut ukuran tetap; keadaan kode adalah masih arbitrer; belum diterapkan di kode; pekerjaan terpisah, lihat [pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah). Apakah dua nilai berbasis variabel Radix masuk lingkup aturan itu atau dikecualikan karena mengikuti pemicu belum diputuskan: [OQ-154](../../09-open-items.md#oq-154).
 
 ## 5. InputError dan penautan galat
 
@@ -240,7 +240,7 @@ Switch yang sedang menyimpan tetap bisa difokus dengan `aria-disabled` dan `aria
 
 ## 9. Pemilih tanggal dan isian tanggal formulir
 
-Pemilih tanggal filter (`DatePickerFilter`, `DateRangeFilter`, dan Kalender) dimiliki [04-data-table.md](04-data-table.md) §Pemilih tanggal (Kalender: subbagian §Kalender di bagian itu); berkas ini tidak mengulangnya. Penanda pilihan cepat yang aktif memakai Button `secondary`: lihat Hal terbuka kit di §1.
+Pemilih tanggal filter (`DatePickerFilter`, `DateRangeFilter`, dan Kalender) dimiliki [04-data-table.md](04-data-table.md) §Pemilih tanggal (Kalender: subbagian §Kalender di bagian itu); berkas ini tidak mengulangnya. Penanda pilihan cepat yang aktif memakai Button `secondary`: lihat Varian kit yang tak terpakai di §1.
 
 ### Isian tanggal dan jam di formulir
 
@@ -297,10 +297,9 @@ Pemilih tanggal filter (`DatePickerFilter`, `DateRangeFilter`, dan Kalender) dim
 
 ## Hal terbuka
 
-- OQ baru (nomor diberikan A): penyeragaman Input dan Textarea (placeholder, nonaktif, tinggi, radius); §3.
-- OQ baru (nomor diberikan A): penanda pilihan cepat aktif di popover tanggal, mempertahankan Button `secondary` atau varian lain; §1.
-- OQ baru (nomor diberikan A): apakah dua nilai berbasis variabel Radix di `ui/select.tsx` masuk lingkup aturan ukuran arbitrer kit; §4.
-- Penghapusan varian `secondary` dan penggantian ukuran arbitrer kit: [pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah); §1, §4, §6.
+- [OQ-153](../../09-open-items.md#oq-153): penyeragaman Input dan Textarea (placeholder, nonaktif, tinggi, radius); §3.
+- [OQ-154](../../09-open-items.md#oq-154): apakah dua nilai berbasis variabel Radix di `ui/select.tsx` masuk lingkup aturan ukuran arbitrer kit; §4.
+- Penggantian ukuran arbitrer kit: [pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah); §4, §6.
 
 ## Keputusan & alasan
 
@@ -314,6 +313,7 @@ Pemilih tanggal filter (`DatePickerFilter`, `DateRangeFilter`, dan Kalender) dim
 - D-334 — Nilai Select yang panjang dipotong dengan elipsis di pemicu agar lembar dan formulir di sheet tidak bisa digeser ke samping; pengecualian yang membungkus ada di §4.
 - D-387 — Pengecualian Select yang membungkus punya tiga pemakai dan rangkaian kelasnya satu konstanta bernama `SELECT_TRIGGER_WRAP` di samping `SELECT_TRIGGER`.
 - DL-57 — Tombol tampil/sembunyi sandi terjangkau keyboard dengan cincin fokus berbasis token, dan latar tombol `outline` memakai putih (`card`), agar aksesibilitas dan kontrak formulir terpenuhi.
-- D-422 — Varian dan ekspor kit yang terbukti tak terpakai (Button `secondary`, Badge `secondary`/`destructive`/`outline`, SidebarRail) dihapus beserta test khususnya, varian bawaan Badge tetap, supaya kode baru tidak memakai ulang varian yang belum punya ketentuan tampilan proyek.
+- D-422 — Varian dan ekspor kit yang terbukti tak terpakai (Badge `secondary`/`destructive`/`outline`, SidebarRail) dihapus beserta test khususnya, varian bawaan Badge tetap, supaya kode baru tidak memakai ulang varian yang belum punya ketentuan tampilan proyek; Button `secondary` dikecualikan oleh D-532.
+- D-532 — Varian Button `secondary` dipertahankan karena varian terdaftar di kit dan masih dipakai (penanda pilihan cepat aktif di Pemilih tanggal, warna token `--secondary`).
 - D-423 — Ukuran arbitrer kit diganti padanan skala (atau token bernama bila tampilan menuntut ukuran tetap) karena ukuran yang ditulis langsung menjadi sumber ganda yang bisa berbeda ketika skala desain berubah.
 - D-437 — Pola umum cari otomatis di tabel dan cari manual dijelaskan di satu tempat; cakupan dan batas per daftar tetap milik domain.

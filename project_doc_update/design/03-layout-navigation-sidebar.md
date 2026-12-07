@@ -142,7 +142,7 @@ Item Administrasi dan Laporan hanya memeriksa hak pada `auth.user.permissions`. 
 - Anak hanya dirender saat induk terbuka; saat sidebar diciutkan, anak, chevron dan badge disembunyikan lewat `group-data-[collapsible=icon]:hidden`.
 - State buka/tutup induk ada di komponen (`useState`), awalnya mengikuti item aktif; tidak ada cookie atau paket baru.
 - State yang wajib ada: default, hover (`--sidebar-hover`), fokus keyboard, aktif, diciutkan (rail), terbuka/tertutup (induk). Teks label dan aksesibilitas menu bersarang: [05-ux-writing.md](05-ux-writing.md) dan [06-accessibility.md](06-accessibility.md).
-- Pencopotan bagian kit yang terbukti tidak terpakai (varian `secondary` `Button`; varian `secondary`, `destructive`, `outline` `Badge`; `SidebarRail`) dan test khususnya dikerjakan sebagai pekerjaan kode terpisah (keadaan kode: `components/ui/sidebar.tsx`, `components/ui/badge.tsx`, `components/ui/button.tsx`); varian bawaan `Badge` tetap. Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah).
+- Pencopotan bagian kit yang terbukti tidak terpakai (varian `secondary`, `destructive`, `outline` `Badge`; `SidebarRail`) dan test khususnya dikerjakan sebagai pekerjaan kode terpisah (keadaan kode: `components/ui/sidebar.tsx`, `components/ui/badge.tsx`); varian bawaan `Badge` tetap. Varian `secondary` `Button` dipertahankan: [04-components/01-buttons-forms.md](04-components/01-buttons-forms.md) §1 Varian kit yang tak terpakai. Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah).
 
 ## Hal terbuka
 
@@ -150,7 +150,7 @@ Item Administrasi dan Laporan hanya memeriksa hak pada `auth.user.permissions`. 
 |---|---|
 | Izin langsung per akun masih memengaruhi `auth.user.permissions` di kode | pekerjaan kode terpisah, [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah); §2.1 Pohon menu |
 | Menu WhatsApp untuk Admin cabang: aturan disetujui, kode belum | pekerjaan kode terpisah, [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah); §2.1 Pohon menu |
-| Pencopotan bagian kit tak terpakai (Button secondary, Badge secondary/destructive/outline, SidebarRail) | pekerjaan kode terpisah, [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah); §2.1 Komponen sidebar |
+| Pencopotan bagian kit tak terpakai (Badge secondary/destructive/outline, SidebarRail) | pekerjaan kode terpisah, [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah); §2.1 Komponen sidebar |
 
 ## Keputusan & alasan
 
@@ -170,7 +170,8 @@ Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan nom
 - D-259 — menu dikurangi dengan menu bersarang (pasangan topik jadi anak dari satu induk di sidebar, bukan tab di halaman); alasan: agar pengguna tidak kewalahan oleh banyak menu (D-256).
 - D-262 — pohon menu bersarang final, tombol "Pengaturan akun" dan "Keluar" di bawah sidebar dihapus, judul grup berisi satu item disembunyikan, badge gabungan di induk tertutup; alasan: mengurangi menu ganda dan pilihan.
 - D-266 — dokter murni tidak punya "Daftar walk-in" (syarat `can_walk_in`); alasan tidak tertulis di sini.
-- D-422 — bagian kit yang terbukti tak terpakai (Button secondary, Badge secondary/destructive/outline, SidebarRail) akan dicopot beserta test khususnya; varian bawaan Badge tetap. Alasan: terbukti tidak terpakai; pekerjaan kode terpisah.
+- D-422 — bagian kit yang terbukti tak terpakai (Badge secondary/destructive/outline, SidebarRail) akan dicopot beserta test khususnya; varian bawaan Badge tetap. Alasan: terbukti tidak terpakai; pekerjaan kode terpisah.
+- D-532 — varian Button secondary dipertahankan karena varian terdaftar di kit dan masih dipakai (penanda pilihan cepat aktif di Pemilih tanggal).
 - D-440 — arah user: Admin cabang "seharusnya boleh melakukan apa pun di sistem cabangnya"; rinciannya belum diputuskan dan belum dieksekusi, sehingga daftar menu Admin cabang hanya mengikuti kode (untuk WhatsApp sudah ada aturan: D-481); alasan: user menyatakan hal ini mengubah banyak hal, jadi dicatat dulu dan dibahas nanti.
 - D-439 — hak berasal dari role dan lingkup, izin langsung per akun dihapus (disepakati user di sesi diskusi hak akses); alasan tidak tertulis. Pekerjaan kode terpisah (lihat §2.1 "Keadaan kode ≠ aturan hak").
 - D-481 — Admin cabang boleh melihat status, memindai QR, menyambung ulang, menghapus sesi dan melihat antrean pemberitahuan WhatsApp cabangnya, sebagai pengecualian atas "WhatsApp hanya Superadmin"; tidak diperluas ke hal lain; alasan: user ingin setiap cabang menyiapkan nomor WhatsApp-nya sendiri. Aturan disetujui, kode belum berubah (pekerjaan kode terpisah; lihat §2.1 "Hak Admin cabang untuk WhatsApp").

@@ -98,7 +98,7 @@ Fitur di acuan yang **dibuang** (tidak ada di PRD atau melanggar privasi): dafta
 
 - **Merek** berupa teks nama klinik saja, dari konfigurasi `APP_NAME` lewat shared prop `name`, tanpa kotak atau ikon logo di kerangka mana pun (aplikasi, publik, auth). Pink tidak dipakai untuk merek. Letak merek: [03-layout-navigation.md](03-layout-navigation.md) §Kerangka auth, §Kerangka publik, §2.2; area sentuh tautan merek: [06-accessibility.md](06-accessibility.md) §Keterbacaan, reflow, dan target sentuh.
 - **Warna merek:** aksi utama `--primary`, aksen kecil `--brand-pink`. Nilai, pasangan teks-latar dan kontras: [02-design-tokens.md](02-design-tokens.md) §2 dan §3. Hover dan ditekan tombol utama: [04-components/01-buttons-forms.md](04-components/01-buttons-forms.md).
-- **Porsi aksen:** latar aplikasi mendominasi, putih (lembar dan kartu) kedua, aksi dan aksen paling sedikit. Layar yang tampak "penuh oranye" atau "penuh pink" salah. Persentase acuan dan pengukurannya ada di [02-design-tokens.md](02-design-tokens.md) §2 (`[TERBUKA OQ baru]`, belum diukur ulang pada tema ini).
+- **Porsi aksen:** latar aplikasi mendominasi, putih (lembar dan kartu) kedua, aksi dan aksen paling sedikit. Layar yang tampak "penuh oranye" atau "penuh pink" salah. Persentase acuan dan pengukurannya ada di [02-design-tokens.md](02-design-tokens.md) §2 (`[TERBUKA OQ-141]`, belum diukur ulang pada tema ini; [OQ-141](../09-open-items.md#oq-141)).
 - Judul tab browser dan teks UI lain yang memuat nama klinik: [05-ux-writing.md](05-ux-writing.md).
 
 ## Hal terbuka
@@ -106,8 +106,8 @@ Fitur di acuan yang **dibuang** (tidak ada di PRD atau melanggar privasi): dafta
 | Hal | Rujukan |
 |---|---|
 | Kontras teks di atas titik gradien tombol utama dan gaya angka KPI | [OQ-126](../09-open-items.md#oq-126); [02-design-tokens.md](02-design-tokens.md) §3, §6.2 |
-| Kontras teks `--primary` di atas `--background`, `--primary-soft` dan `--secondary` | OQ baru, nomor diberikan saat [../09-open-items.md](../09-open-items.md) ditulis; [02-design-tokens.md](02-design-tokens.md) §2, §3 |
-| Porsi aksen belum diukur ulang pada tema | OQ baru; [02-design-tokens.md](02-design-tokens.md) §2 |
+| Kontras teks `--primary` di atas `--background`, `--primary-soft` dan `--secondary` | [OQ-147](../09-open-items.md#oq-147); [02-design-tokens.md](02-design-tokens.md) §2, §3 |
+| Porsi aksen belum diukur ulang pada tema | [OQ-141](../09-open-items.md#oq-141); [02-design-tokens.md](02-design-tokens.md) §2 |
 
 ## Keputusan & alasan
 

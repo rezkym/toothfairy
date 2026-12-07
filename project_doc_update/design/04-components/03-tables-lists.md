@@ -66,7 +66,7 @@
 ## Hal terbuka
 
 - [OQ-122](../../09-open-items.md#oq-122) — Kepala tabel bergulir bersama badan pada `ui/table.tsx:38–64,84–94`. Kepala yang menempel saat gulir vertikal dan jaraknya terhadap top bar menunggu keputusan.
-- OQ baru — `ExpandableText` memakai spasi HTML biasa sehingga jeda baris pada teks asli tidak dipertahankan (`expandable-text.tsx:34–47`), dan tombolnya tidak membungkus (gaya dasar [Button](01-buttons-forms.md) §Button). Usulan mempertahankan jeda baris pada teks panjang dan pembungkusan tombol pada sel sempit menunggu keputusan.
+- [OQ-151](../../09-open-items.md#oq-151) — `ExpandableText` memakai spasi HTML biasa sehingga jeda baris pada teks asli tidak dipertahankan (`expandable-text.tsx:34–47`), dan tombolnya tidak membungkus (gaya dasar [Button](01-buttons-forms.md) §Button). Usulan mempertahankan jeda baris pada teks panjang dan pembungkusan tombol pada sel sempit menunggu keputusan.
 
 ## Keputusan & alasan
 

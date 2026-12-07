@@ -153,9 +153,9 @@ Toast yang menyangkut pasien tertentu menyebut nama pasien agar tidak tertukar a
 
 **Token.** `card`, `card-foreground`, `border`, `success-solid`, `info-solid`, `warning-solid`, `danger-solid`, `success-border`, `info-border`, `warning-border`, `danger-border`, `muted-foreground`, `shadow-float`. Lihat [../02-design-tokens.md](../02-design-tokens.md).
 
-**Teks.** Pesan dan deskripsi berasal dari server berbahasa Indonesia; pola kalimat di [../05-ux-writing.md](../05-ux-writing.md). Teks akhir pesan konflik versi pada simpanan klinis juga ditulis di berkas itu; berkas ini tidak menyalinnya. Label bawaan Sonner (wilayah pengumuman dan tombol tutup) masih berbahasa Inggris dan belum diganti; teks Indonesianya belum ditetapkan: OQ baru (nomor diberikan A; lihat Hal terbuka).
+**Teks.** Pesan dan deskripsi berasal dari server berbahasa Indonesia; pola kalimat di [../05-ux-writing.md](../05-ux-writing.md). Teks akhir pesan konflik versi pada simpanan klinis juga ditulis di berkas itu; berkas ini tidak menyalinnya. Label bawaan Sonner (wilayah pengumuman dan tombol tutup) masih berbahasa Inggris dan belum diganti; teks Indonesianya belum ditetapkan: [OQ-150](../../09-open-items.md#oq-150).
 
-**Aksesibilitas.** Sonner hanya memiliki satu wilayah `aria-live="polite"` untuk semua jenis, termasuk error; pengumuman tegas per jenis tidak didukung versi yang terpasang (`package.json` meminta `sonner ^2.0.0`) `[VERIFIKASI]` periksa ulang perilaku `aria-live` saat versi Sonner dinaikkan. Karena error tidak hilang otomatis dan tombol tutup selalu ada, pesan gagal tidak terlewat. Ukuran tombol tutup: keadaan kode memakai ukuran bawaan Sonner, tidak ditimpa di `ui/sonner.tsx:11–44`; ukuran yang dikehendaki belum diputuskan (OQ baru pada Hal terbuka).
+**Aksesibilitas.** Sonner hanya memiliki satu wilayah `aria-live="polite"` untuk semua jenis, termasuk error; pengumuman tegas per jenis tidak didukung versi yang terpasang (`package.json` meminta `sonner ^2.0.0`) `[VERIFIKASI]` periksa ulang perilaku `aria-live` saat versi Sonner dinaikkan. Karena error tidak hilang otomatis dan tombol tutup selalu ada, pesan gagal tidak terlewat. Ukuran tombol tutup: keadaan kode memakai ukuran bawaan Sonner, tidak ditimpa di `ui/sonner.tsx:11–44`; ukuran yang dikehendaki belum diputuskan ([OQ-150](../../09-open-items.md#oq-150)).
 
 **Dimensi bawaan Sonner.** Pada layar sempit (≤600 px) toast selebar layar dengan tepi 16 px, di atasnya lebar 356 px dengan tepi 24 px `[VERIFIKASI]` perilaku paket Sonner, belum diperiksa ulang pada versi terpasang.
 
@@ -181,7 +181,7 @@ Toast yang menyangkut pasien tertentu menyebut nama pasien agar tidak tertukar a
 
 **Memuat ulang (polling, filter).** Nilai lama tetap tampil; tidak ada skeleton ulang; fokus dan posisi gulir tidak berpindah (`preserveState`/`preserveScroll`, [01-buttons-forms.md](01-buttons-forms.md) §8).
 
-**Spinner.** Ikon `Loader2Icon` `size-4 animate-spin` dengan `role="status"` dan nama aksesibel bawaan "Loading" (`ui/spinner.tsx:5–12`); dipakai di dalam tombol yang sedang memproses (`form-sheet.tsx:133`) dan di kolom cari (nama diganti "Memuat hasil", `search-field.tsx:92`). Nama bawaan berbahasa Inggris dan belum diganti: OQ baru yang sama dengan label bawaan Sonner (§7; lihat Hal terbuka).
+**Spinner.** Ikon `Loader2Icon` `size-4 animate-spin` dengan `role="status"` dan nama aksesibel bawaan "Loading" (`ui/spinner.tsx:5–12`); dipakai di dalam tombol yang sedang memproses (`form-sheet.tsx:133`) dan di kolom cari (nama diganti "Memuat hasil", `search-field.tsx:92`). Nama bawaan berbahasa Inggris dan belum diganti: [OQ-150](../../09-open-items.md#oq-150), sama dengan label bawaan Sonner (§7).
 
 **Kosong (aturan umum).** Bingkai dan judul kartu atau tabel tetap; satu kalimat penjelas dan, bila ada, satu aksi. Tanpa ilustrasi dan tanpa emoji. Contoh dari kode: "Belum ada notifikasi." (panel notifikasi), "Tidak ada permintaan perubahan yang menunggu persetujuan." (`pages/staff/change-requests/index.tsx:24`). **Pengecualian:** tabel kosong pada Data Table memakai animasi; aturannya dimiliki [04-data-table.md](04-data-table.md). Pada tabel `ui/table` biasa, keadaan kosong = tabel tidak hilang, judul semua kolom tetap ada, tepat satu baris isi, dan sel pesan menjangkau semua kolom (harapan test di `components/ui/empty-table-expectation.ts:6–25`); pola tabel dan daftar: [03-tables-lists.md](03-tables-lists.md).
 
@@ -220,7 +220,7 @@ Toast yang menyangkut pasien tertentu menyebut nama pasien agar tidak tertukar a
 
 - Titik lonceng 8 px (test) vs 10 px (kode): [../../09-open-items.md](../../09-open-items.md#oq-132); susunan lonceng dimiliki [../../domains/09-notifications/ui.md](../../domains/09-notifications/ui.md) §2 Susunan.
 - Toast menutupi tombol tutup panel kalender: [../../09-open-items.md](../../09-open-items.md#oq-71).
-- OQ baru (nomor diberikan A): teks Indonesia untuk label bawaan Sonner (wilayah pengumuman dan tombol tutup), nama aksesibel Spinner, dan ukuran tombol tutup toast (§7, §8).
+- [OQ-150](../../09-open-items.md#oq-150): teks Indonesia untuk label bawaan Sonner (wilayah pengumuman dan tombol tutup), nama aksesibel Spinner, dan ukuran tombol tutup toast (§7, §8).
 
 ## Keputusan & alasan
 
