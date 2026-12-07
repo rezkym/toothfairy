@@ -25,7 +25,7 @@
 | Hal | Pemilik |
 |---|---|
 | Check-in, panggil, mulai, selesai, Tidak Hadir, Terlambat, urutan antrean, pulihkan antrean, ringkasan sesi publik | [../05-queue/spec.md](../05-queue/spec.md) |
-| Jadwal praktik, penerbitan dan perubahan sesi, kuota bawaan dan batas kuota, jadwal publik | [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md) |
+| Jadwal praktik, penerbitan dan perubahan sesi, kuota bawaan dan batas kuota, jadwal publik, jadwal mundur sesi (definisi dan pemasangan) | [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md) |
 | Identitas pasien (tabel `patients`), akun keluarga, akun sementara, aturan penerima pemberitahuan (anggota atau akun induk) | [../01-auth-account/spec.md](../01-auth-account/spec.md) |
 | Role, permission, lingkup praktik, Admin cabang | [../02-access-organization/spec.md](../02-access-organization/spec.md) |
 | Kalender asisten (dashboard asisten, panel walk-in di kalender, drag) | [../08-assistant-calendar/spec.md](../08-assistant-calendar/spec.md) |
@@ -101,7 +101,7 @@ ID kebutuhan lama dipertahankan. Kolom "Diuji di" menautkan peta test di [tests.
 2. Kuota dikembalikan tepat satu kali saat pendaftaran menjadi `rejected` atau `cancelled`.
 3. Menurunkan `capacity` sesi tidak menghapus atau membatalkan pendaftaran yang ada.
 4. Batas kuota yang boleh diisi pada sesi divalidasi di domain 03 (bukan di sini); tautan: [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md).
-5. **Tidak Hadir akan dikembalikan ke kuota.** Pasien berstatus `no_show` saat ini tetap memakai kuota (`consumesCapacity()` hanya mengecualikan `rejected` dan `cancelled`). Aturan yang diputuskan: tempat pasien Tidak Hadir dikembalikan sehingga dapat dipakai pasien lain. Dampak ke domain ini: definisi pemakaian kuota (§4.2.1), BOOK-03 (definisi "aktif" memakai fungsi yang sama), dan kartu dashboard. Aturan pemulihan ke antrean, termasuk pemulihan melebihi kuota, milik [../05-queue/spec.md §4](../05-queue/spec.md#tidak-hadir-dan-pemulihan). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Saat tempat dikembalikan (langsung atau setelah jeda) belum diputuskan: OQ baru "Waktu pengembalian kuota Tidak Hadir".
+5. **Tidak Hadir akan dikembalikan ke kuota.** Pasien berstatus `no_show` saat ini tetap memakai kuota (`consumesCapacity()` hanya mengecualikan `rejected` dan `cancelled`). Aturan yang diputuskan: tempat pasien Tidak Hadir dikembalikan sehingga dapat dipakai pasien lain. Dampak ke domain ini: definisi pemakaian kuota (§4.2.1), BOOK-03 (definisi "aktif" memakai fungsi yang sama), dan kartu dashboard. Aturan pemulihan ke antrean, termasuk pemulihan melebihi kuota, milik [../05-queue/spec.md §4](../05-queue/spec.md#tidak-hadir-dan-pemulihan). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Saat tempat dikembalikan (langsung atau setelah jeda) belum diputuskan: [OQ-140](../../09-open-items.md#oq-140) "Waktu pengembalian kuota Tidak Hadir".
 
 ### 4.3 Satu pasien, satu sesi, dan jam yang tidak beririsan
 
@@ -218,11 +218,14 @@ Aksi petugas atau sistem di domain ini yang memicu pemberitahuan ke pasien: **se
 3. **Pengingat** (BOOK-17): jumlah `pending_approval` pada sesi hari ini atau berjalan; berbeda dari kartu "Menunggu persetujuan". Bila jumlahnya 0, tidak ada peringatan dan tidak ada placeholder. Satu definisi dipakai dashboard petugas dan kalender asisten.
 4. Daftar "Sesi hari ini" dan tombol "Buka antrean" hanya tampil bila pengguna punya `queue.manage`. "Lihat jadwal" hanya bila punya `schedules.manage`.
 5. Data dashboard dibaca-saja dan memakai agregasi SQL; tidak mengubah status pendaftaran.
-6. **Kartu pengingat “perlu ditangani” (rancangan).** Daftar “perlu ditangani” milik [Jadwal dan sesi](../03-schedule-sessions/spec.md#perubahan-pola-jadwal-mingguan) adalah kartu pengingat di dashboard petugas. Isinya sesi berpasien yang tidak disentuh saat pola jadwal berubah, jadwal dinonaktifkan, pengecualian ditambah, atau jam buka cabang menyempit. Sesi berpasien adalah sesi yang punya sedikitnya satu pendaftaran yang memakai kuota ([§4.2](#42-kuota)). Kartu ini terpisah dari pengingat pada butir 3, yang menghitung pendaftaran menunggu persetujuan. Teks, letak, dan tujuan tautannya ditetapkan saat tiket. Saat ini kartu belum ada: pengingat dashboard hanya menghitung pendaftaran menunggu persetujuan pada sesi hari ini atau berjalan (`StaffDashboardData.php:64–67`, `resources/js/pages/staff/dashboard.tsx:87`). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+6. **Kartu pengingat “perlu ditangani” (rancangan).** Daftar “perlu ditangani” milik [Jadwal dan sesi](../03-schedule-sessions/spec.md#perubahan-pola-jadwal-mingguan) adalah kartu pengingat di dashboard petugas. Isinya sesi berpasien yang tidak disentuh saat pola jadwal berubah, jadwal dinonaktifkan, pengecualian ditambah, atau jam buka cabang menyempit. Sesi berpasien adalah sesi yang punya sedikitnya satu pendaftaran yang memakai kuota ([§4.2](#42-kuota)). Kartu ini terpisah dari pengingat pada butir 3, yang menghitung pendaftaran menunggu persetujuan. Teks, letak, dan tujuan tautannya ditetapkan saat tiket. Sebuah sesi keluar dari kartu dengan sendirinya bila tidak lagi punya pendaftaran yang memakai kuota atau tanggalnya sudah lewat. Kartu tidak punya tombol tandai selesai. Kartu juga tampil di kalender asisten bagi pemegang `schedules.manage` dalam lingkup praktiknya; tata letak di kalender dimiliki [kalender asisten](../08-assistant-calendar/spec.md). Saat ini kartu belum ada: pengingat dashboard hanya menghitung pendaftaran menunggu persetujuan pada sesi hari ini atau berjalan (`StaffDashboardData.php:64–67`, `resources/js/pages/staff/dashboard.tsx:87`). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
 ### 4.14 Keterlambatan
 
-Penandaan Terlambat, toleransi terlambat, dan sesi yang melewati jam selesai dimiliki [../05-queue/spec.md](../05-queue/spec.md). Keadaan sekarang: scheduler dan halaman berlogin menandai pendaftaran `registered` menjadi `late`, dan pembacaan status pasien (`polling.my-appointments.show`) dapat menandai Terlambat; ringkasan sesi publik hanya membaca. Menunggu hasil sesi diskusi keterlambatan; lihat [09-open-items](../../09-open-items.md#oq).
+Penandaan Terlambat, rumus batasnya (memuat jadwal mundur dan toleransi pasien terlambat dokter), dan sesi yang melewati jam selesai dimiliki [../05-queue/spec.md](../05-queue/spec.md#evaluasi-terlambat-dalam-aplikasi). Definisi jadwal mundur dan toleransi dimiliki [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md#6-istilah--enum).
+
+1. **Aturan yang diputuskan:** pasien melihat keterangan "Jadwal mundur sekitar N menit" pada kartu "Antrean hari ini" dan detail pendaftarannya bila sesi punya jadwal mundur aktif, tanpa alasan. Tampilan dan teksnya dimiliki [../05-queue/ui.md](../05-queue/ui.md#3-komponen-domain); letaknya di halaman pasien ada di [ui.md §2.2](ui.md#22-beranda-pasien-patientdashboard) dan [§2.3](ui.md#23-detail-pendaftaran-pasien-patientappointmentsshow).
+2. **Keadaan sekarang:** scheduler dan halaman berlogin menandai pendaftaran `registered` menjadi `late`, dan pembacaan status pasien (`polling.my-appointments.show`) dapat menandai Terlambat. Ringkasan sesi publik seharusnya hanya membaca, tetapi `SessionSummaryController` masih memanggil penandaan Terlambat (`SessionSummaryController.php:18`). Keterangan jadwal mundur belum ada di kartu pasien. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
 ### 4.15 Kesalahan dan akses
 
@@ -321,6 +324,8 @@ Keputusan yang masih berlaku dan sengaja; jangan "diperbaiki balik".
 
 **Aturan baru dari user:**
 
+- D-524 — pasien melihat "Jadwal mundur sekitar N menit" pada kartu antrean dan detail pendaftarannya tanpa alasan, supaya pasien yang menunggu tahu pelayanan mundur tanpa membuka data orang lain.
+- D-529 — sesi keluar dari kartu "perlu ditangani" dengan sendirinya bila tidak lagi punya pendaftaran pemakai kuota atau tanggalnya lewat, tanpa tombol tandai selesai, dan kartu juga tampil di kalender asisten bagi pemegang `schedules.manage`, supaya petugas yang bekerja di kalender juga melihatnya.
 - D-514 — sesi berpasien yang tidak disentuh perubahan jadwal ditampilkan sebagai kartu pengingat di dashboard petugas, supaya petugas menanganinya tanpa mencari sesi satu per satu.
 - D-434 — alasan petugas wajib saat memindahkan jadwal di semua jalur supaya setiap pemindahan dapat ditelusuri, sama seperti kalender.
 - D-435 — daftar sesi alternatif hanya di jalur petugas dan walk-in karena kebutuhan BOOK-18 menyebut petugas; pasien daring memilih sesi lain sendiri.
@@ -340,7 +345,7 @@ Keputusan yang masih berlaku dan sengaja; jangan "diperbaiki balik".
 - D-466 — batas kuota divalidasi di domain 03.
 - D-444 — tanpa izin 403, di luar lingkup 404.
 - D-452 — ringkasan antrean publik hanya membaca; penandaan Terlambat di scheduler dan halaman berlogin.
-- D-488 — lama sesi tidak boleh melebihi jam praktik jadwalnya (aturan lama sesi ≤ jam praktik, dicek di domain 03) dan toleransi terlambat belum diberi angka sampai sesi diskusi keterlambatan.
+- D-488 — lama sesi tidak boleh melebihi jam praktik jadwalnya (aturan lama sesi ≤ jam praktik, dicek di domain 03) dan toleransi pasien terlambat tidak diberi angka bawaan karena keadaan di lapangan bervariasi.
 
 **Keputusan lama yang masih berlaku:**
 
@@ -382,7 +387,5 @@ Keputusan yang masih berlaku dan sengaja; jangan "diperbaiki balik".
 | Hal | Rujukan |
 |---|---|
 | Batas waktu ubah jadwal mandiri (sementara sama dengan pembatalan 60 menit) | OQ-05 ([09-open-items](../../09-open-items.md#oq)) |
-| Keterlambatan: toleransi terlambat, penandaan Terlambat oleh scheduler, sesi lewat jam; pembacaan status pasien dapat menulis Terlambat | Menunggu hasil sesi diskusi keterlambatan; lihat [09-open-items](../../09-open-items.md#oq) |
-| OQ baru: Waktu pengembalian kuota Tidak Hadir (langsung saat ditandai atau setelah jeda) | [09-open-items](../../09-open-items.md#oq) |
-| Menunggu keputusan user: rincian kartu pengingat “perlu ditangani” (kapan sesi keluar dari kartu, apakah juga tampil di kalender asisten dan untuk siapa) | [../03-schedule-sessions/spec.md §8](../03-schedule-sessions/spec.md#8-hal-terbuka) |
-| Pekerjaan kode terpisah (aturan diputuskan, aplikasi belum mengikuti): alasan wajib pindah jadwal petugas; sesi batal membatalkan pendaftaran aktif; pemberitahuan WhatsApp dan pop-up konfirmasi; Tidak Hadir kembali ke kuota; jam beririsan per pasien; kartu pengingat sesi yang perlu ditangani | [09-open-items](../../09-open-items.md) |
+| OQ-140 — Waktu pengembalian kuota Tidak Hadir (langsung saat ditandai atau setelah jeda) | [09-open-items](../../09-open-items.md#oq-140) |
+| Pekerjaan kode terpisah (aturan diputuskan, aplikasi belum mengikuti): alasan wajib pindah jadwal petugas; sesi batal membatalkan pendaftaran aktif; pemberitahuan WhatsApp dan pop-up konfirmasi; Tidak Hadir kembali ke kuota; jam beririsan per pasien; kartu pengingat sesi yang perlu ditangani (keluar sendiri, tampil di kalender asisten); keterangan jadwal mundur di kartu pasien | [09-open-items](../../09-open-items.md) |

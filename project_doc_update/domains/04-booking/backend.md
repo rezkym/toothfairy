@@ -53,7 +53,7 @@ Grup memakai `KeepFlashDataOnPolling` dan `throttle:polling` (batas `clinic.poll
 | `polling.my-appointments.show` | GET | `/polling/my-appointments/{appointment}` | `auth` + `can:view,appointment` (pemilik akun) |
 | `polling.sessions.summary` | GET | `/polling/sessions/{session}/summary` | publik; milik [../05-queue/backend.md](../05-queue/backend.md) |
 
-Status pendaftaran saya (`polling.my-appointments.show`) memuat enam field ringkasan sesi (sama dengan ringkasan publik) ditambah `status`, `status_label`, `queue_number` milik pendaftaran itu. Policy `view` berjalan sebelum evaluasi apa pun. Controller memanggil `MarkLateAppointments` untuk sesi itu sebelum membaca: pembacaan status dapat menulis status Terlambat. Menunggu hasil sesi diskusi keterlambatan; lihat [09-open-items](../../09-open-items.md#oq).
+Status pendaftaran saya (`polling.my-appointments.show`) memuat enam field ringkasan sesi (sama dengan ringkasan publik) ditambah `status`, `status_label`, `queue_number` milik pendaftaran itu. Policy `view` berjalan sebelum evaluasi apa pun. Controller memanggil `MarkLateAppointments` untuk sesi itu sebelum membaca: pembacaan status dapat menulis status Terlambat. Aturan evaluasi Terlambat dan jalur pemicunya dimiliki [../05-queue/backend.md §6](../05-queue/backend.md#6-jobcommandnotificationscheduler). Aturan yang diputuskan: respons status pasien juga membawa menit jadwal mundur sesi (tanpa alasan); kontraknya dimiliki [../05-queue/backend.md §5](../05-queue/backend.md#5-resource--props-inertia). Belum ada di aplikasi.
 
 ## 2. FormRequest
 
@@ -179,7 +179,7 @@ Rincian kolom:
   - `is_priority`: sesi pendaftaran berjalan atau mulai hari ini; baris prioritas selalu diurut lebih dulu.
   - Daftar hanya memuat `pending_approval` dalam lingkup `operableBy`, tanpa batas tanggal.
 - **`DashboardCountsResource`**: `pending_approval`, `registered_today`, `waiting`, `completed_today`. Definisi hitungan di [spec.md §4](spec.md#4-aturan-bisnis).
-- **Kartu pengingat “perlu ditangani” (rancangan; belum ada di aplikasi):** prop, Resource, dan query-nya belum ada dan ditetapkan saat tiket. Aturan dan definisi sesi berpasien ada di [spec.md §4.13.6](spec.md#413-dashboard-petugas).
+- **Kartu pengingat “perlu ditangani” (rancangan; belum ada di aplikasi):** prop, Resource, dan query-nya belum ada dan ditetapkan saat tiket. Aturan dan definisi sesi berpasien ada di [spec.md §4.13.6](spec.md#413-dashboard-petugas). Kartu yang sama dipakai kalender asisten; kontrak payload kalender dimiliki [../08-assistant-calendar/backend.md](../08-assistant-calendar/backend.md).
 - **`DashboardSessionResource`** (baris "Sesi hari ini"): opsi sesi antrean (milik 05) + `capacity`, `filled_capacity`, `remaining_capacity`, `current_queue_number`, `queue_url` (null bila tanpa izin `queue.manage`).
 - **`WalkInPatientResource`** (hasil pencarian): `id`, `name`, `medical_record_number`, `phone`, `account_user_id`, `relationship_to_account`, `relationship_label`, `account_name`, `account_phone`. **`WalkInAccountResource`**: `id`, `name`, `phone`.
 - **`WalkInAlternativeSessionResource`**: `id`, `doctor_id`, `branch_id`, `starts_at`, `ends_at`, `state`, `capacity`, `filled_capacity`, `remaining_capacity`, `doctor_name`, `branch_name`, `branch_timezone`, `state_label`, `is_running`, `is_finished`, `is_full`, `can_book`.
@@ -193,7 +193,7 @@ Rincian kolom:
 | Komponen | Keterangan |
 |---|---|
 | Command `app:cancel-undecided-appointments` (`CancelUndecidedAppointmentsCommand`) | Menjalankan `CancelUndecidedAppointments`. Dijadwalkan `everyMinute()` di `routes/console.php`. |
-| Command `app:mark-late-appointments` | Milik [05](../05-queue/backend.md). Menunggu hasil sesi diskusi keterlambatan; lihat [09-open-items](../../09-open-items.md#oq). |
+| Command `app:mark-late-appointments` | Milik [05](../05-queue/backend.md#6-jobcommandnotificationscheduler), termasuk rumus batas yang memuat jadwal mundur. |
 | Notifikasi website | `AppointmentApproved`, `AppointmentRejected`, `AppointmentCancelledByStaff`, `AppointmentCancelledBySystem`, `AppointmentRescheduled`; semua kanal `database`, dikirim `afterCommit`. Isi, penerima, dan teks milik [../09-notifications/backend.md](../09-notifications/backend.md). Pasien tanpa akun tidak menerima notifikasi website. |
 | Pembatalan sesi | `SessionChanged` dikirim oleh `SaveSession` (milik [03](../03-schedule-sessions/backend.md)). Saat ini hanya memberi tahu pendaftar terdampak (`SaveSession.php:175–187`) dan tidak mengubah status pendaftaran. Aturan yang diputuskan: pendaftaran aktif ikut dibatalkan otomatis, kuota kembali, pasien diberi tahu (website dan WhatsApp), dan daftar pasien terdampak tetap menampilkan pendaftaran itu dengan nomor HP dan tanda "tanpa akun". Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). |
 | Antrean/queue job | Tidak ada job khusus domain ini. |
