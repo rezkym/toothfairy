@@ -221,7 +221,8 @@ Untuk istilah komponen lihat [Data Table](../../design/04-components/04-data-tab
 
 - OQ-140 — Waktu pengembalian kuota Tidak Hadir → [09-open-items](../../09-open-items.md#oq-140).
 - OQ-51 — Lebar tabel pada tablet, termasuk kolom pemilihan dan baris Terlambat → [09-open-items](../../09-open-items.md#oq).
-- D-440 — Hak Admin cabang memasang jadwal mundur mengikuti arah hak Admin cabang yang belum dirinci → [akses organisasi](../02-access-organization/spec.md#7-keputusan--alasan).
+- Hak Admin cabang memasang jadwal mundur mengikuti arah hak Admin cabang yang belum dirinci → [akses organisasi §8](../02-access-organization/spec.md#8-hal-terbuka).
 - Pengukuran target kesegaran dan uji beban TC-31 → [09-open-items](../../09-open-items.md#oq).
-- OQ baru: Akar timeout dialog Tidak Hadir pada test Browser → [09-open-items](../../09-open-items.md#oq).
+- OQ-133 — Akar timeout dialog Tidak Hadir pada test Browser, bagian dari pemeriksaan teknis testing yang masih dugaan → [09-open-items](../../09-open-items.md#oq-133).
+- Menunggu keputusan user: penanganan pasien Terdaftar, Terlambat atau Menunggu yang tersisa setelah tanggal sesi berganti, termasuk sesi lintas tengah malam (aksi hari sesi ditolak, sesi hilang dari pilihan antrean, tanda Melewati jam praktik tidak punya tempat tampil); lihat [09-open-items](../../09-open-items.md#oq).
 - OQ-111 — Ketahanan flash sesi database pada permintaan polling paralel → [09-open-items](../../09-open-items.md#oq).

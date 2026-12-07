@@ -253,6 +253,7 @@ Enum `SystemSettingKey` dan pengelolaan `system_settings` dimiliki [Pengaturan s
 - OQ-134 — Hapus atau terbitkan ulang sesi kosong oleh generator, yang saat ini hanya menambah. Kasus perubahan pola, penonaktifan jadwal, pengecualian, dan jam buka sudah diputuskan di [§4](#perubahan-pola-jadwal-mingguan) dan bukan bagian OQ ini. [Daftar OQ](../../09-open-items.md#oq-134)
 - OQ-135 — Cara Superadmin mengetahui perubahan batas kuota. [Daftar OQ](../../09-open-items.md#oq-135)
 - OQ-136 — Apakah kuota awal sistem juga disimpan per cabang. [Daftar OQ](../../09-open-items.md#oq-136)
+- OQ-137 — Hak Admin cabang atas batas kuota per cabang. [Daftar OQ](../../09-open-items.md#oq-137)
 - Menunggu keputusan user: kapan jadwal mundur hilang, yaitu “sesi selesai” berarti `ends_at` terlewati atau sesi selesai dilayani; lihat [09-open-items](../../09-open-items.md#oq)
 - Menunggu keputusan user: jam praktik hari itu untuk sesi hasil jadwal saat dokter punya dua blok sehari; lihat [09-open-items](../../09-open-items.md#oq)
 - Menunggu keputusan user: dasar hitung batas toleransi, yaitu jadwal aktif dan sesi tidak Dibatalkan lintas cabang, serta nasib nilai tersimpan saat jadwal dipendekkan; lihat [09-open-items](../../09-open-items.md#oq)
