@@ -7,7 +7,7 @@
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [spec.md](spec.md) · [backend.md](backend.md) · [data.md](data.md) · [ui.md](ui.md) · [06-testing.md](../../06-testing.md) §Konvensi, §Pola Browser · [09-open-items.md](../../09-open-items.md) |
 
-Tanda: **Disetujui, belum di kode** = keputusan user sudah ada, kode dan test belum ditulis. Harapannya ada di §3 (bagian "Harapan test untuk pekerjaan kode yang disetujui, belum di kode") dan diambil dari keputusan, bukan dari perilaku kode. **Menunggu hasil sesi keterlambatan** = test yang ada menguji keadaan kode sekarang; harapannya dapat berubah.
+Tanda: **Disetujui, belum di kode** = keputusan user sudah ada, kode dan test belum ditulis. Harapannya ada di §3 (bagian "Harapan test untuk pekerjaan kode yang disetujui, belum di kode") dan diambil dari keputusan, bukan dari perilaku kode.
 
 Aturan umum penulisan dan cara menjalankan test (TDD, test merah dulu, test ringan di Mac dan suite penuh di CI): [06-testing.md](../../06-testing.md). Dokumen ini tidak mengulangnya.
 
@@ -157,5 +157,17 @@ Test ditulis lebih dulu dan merah, lalu kode mengikutinya. Harapan di bawah diam
 **Angka tindakan** ([spec.md](spec.md) §4.1)
 - Halaman dan ekspor menandai angka tindakan "dari teks bebas, belum sah sampai katalog ada" selama katalog tindakan belum ada.
 
-**Menunggu hasil sesi keterlambatan**
-- Test `ever_late` (`OperationalReportTest.php:61`), `update_late_tolerance` (`ActivityLogBranchesTest.php:125`), dan pasangan praktik cabang kosong (`ActivityLogPracticesTest.php:143`) menguji keadaan kode sekarang; harapannya ditinjau ulang setelah aturan keterlambatan final.
+**Angka keterlambatan tambahan** ([spec.md](spec.md) §4.1)
+- Perhitungan dengan data contoh untuk keempat angka: jumlah sesi ditandai jadwal mundur; rata-rata menit jadwal mundur; rata-rata lama pemeriksaan per pasien; jumlah pasien yang mulai diperiksa setelah jam praktik selesai.
+- Data contoh rata-rata menit jadwal mundur memuat satu sesi yang tandanya diubah (mis. 20 lalu 40 menit): yang dihitung angka terbesar (40), bukan nilai terakhir atau rata-rata nilai.
+- Lama pemeriksaan hanya dari kunjungan selesai (`finished_at` terisi); kunjungan yang belum selesai tidak ikut.
+- "Setelah jam praktik": pasien yang `started_at`-nya tepat di atas `ends_at` sesi dihitung, yang sebelum atau tepat pada `ends_at` tidak.
+- Angka mengikuti rentang dan filter yang sama dengan angka lain (cabang, dokter) dan lingkup lihat pemanggil; berkas ekspor memuat angka yang sama dengan layar.
+- Kartu "Terlambat" (`ever_late`) tetap sama dengan sekarang.
+
+**Audit pembatalan sesi otomatis dan jadwal mundur** ([spec.md](spec.md) §4.7)
+- Setiap sesi yang dibatalkan otomatis menulis satu catatan aktivitas dengan aktor (yang mengubah jadwal, jam buka, atau pengecualian), sesi yang dibatalkan, dan alasan; sesi yang tidak dibatalkan tidak menulis catatan.
+- Pasang, ubah, dan hapus jadwal mundur masing-masing menulis satu jejak; jejak tidak terhapus permanen oleh pembersihan terjadwal maupun manual. Nama log dan kelompok masa simpan mengikuti yang ditetapkan di tiket.
+
+**Test keadaan kode sekarang**
+- Test `ever_late` (`OperationalReportTest.php:61`), `update_late_tolerance` (`ActivityLogBranchesTest.php:125`), dan pasangan praktik cabang kosong (`ActivityLogPracticesTest.php:143`) menguji perilaku yang tetap berlaku; harapannya tidak berubah oleh aturan jadwal mundur.

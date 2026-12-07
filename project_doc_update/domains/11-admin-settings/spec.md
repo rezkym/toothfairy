@@ -238,7 +238,7 @@ Tidak ada transisi ke "terhapus" atau "nonaktif tanpa pengganti".
 - D-481 — Nomor utama (OTP, Superadmin) dan nomor per cabang, dan Admin cabang boleh mengelola WhatsApp cabangnya termasuk menghapus sesi: pengecualian atas "WhatsApp hanya Superadmin" yang diminta user.
 - D-482 — Peringatan sambungan, baris masa simpan "Pengiriman WhatsApp" (bawaan 1 tahun, bukan kelompok terkunci), dan halaman "Antrean pesan WhatsApp".
 - D-483 — Service WhatsApp memiliki antrean dan database sendiri: pemilik kontraknya 12; halaman admin menyesuaikan.
-- D-488 — Kolom lama sesi (menit) dimiliki domain 03 dan toleransi terlambat menunggu sesi diskusi khusus: domain ini hanya menautkan.
+- D-488 — Kolom lama sesi (menit) dan toleransi pasien terlambat dimiliki domain 03 ([03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md); batas toleransi: D-522 di sana): domain ini hanya menautkan.
 
 ## 8. Hal terbuka
 

@@ -96,6 +96,15 @@ Komponen dan nama berkasnya belum ada dan belum ditetapkan `[VERIFIKASI]`. Isi y
 
 Tindakan massal dan ubah jam sesi: lihat [spec.md](spec.md) §8 butir 2 (belum diputuskan).
 
+**Pop-up pemberitahuan jadwal mundur** (aturan disetujui, belum ada di kode; aturan di [spec.md](spec.md) §4.11). Memakai komponen pop-up yang sama dengan pop-up di atas; rincian tampilan ditetapkan di tiket `[VERIFIKASI]`. Isi yang disepakati:
+
+- muncul setelah petugas menyimpan tanda jadwal mundur di halaman antrean ([05-queue/ui.md](../05-queue/ui.md));
+- bertanya "Kirim pemberitahuan ke N pasien yang belum dilayani?";
+- pilihan bawaan "Kirim"; petugas boleh memilih tidak mengirim;
+- muncul lagi saat petugas mengubah angka menit;
+- N adalah jumlah pendaftaran berstatus Terdaftar, Terlambat, atau Menunggu pada sesi yang diberi tanda (dan sesi berikutnya bila tanda diterapkan ke sana);
+- fokus keyboard, urutan Tab, dan Esc mengikuti aturan dialog yang sama.
+
 ## 4. Teks UI khusus domain
 
 Teks baku umum (tombol, tanggal, dan sebagainya): [design/05-ux-writing.md](../../design/05-ux-writing.md).
@@ -123,6 +132,7 @@ Teks baku umum (tombol, tanggal, dan sebagainya): [design/05-ux-writing.md](../.
 | Lonceng gagal kirim | "Pesan WhatsApp ke :nama gagal terkirim. Silakan hubungi pasien." |
 | Lonceng sambungan bermasalah | "WhatsApp <nomor utama / Cabang X> terputus sejak <jam>. <Kode OTP / Pemberitahuan cabang> tidak terkirim. Buka halaman WhatsApp." |
 | Lonceng sambungan pulih | "WhatsApp <nomor utama / Cabang X> tersambung kembali." |
+| Pop-up jadwal mundur | "Kirim pemberitahuan ke N pasien yang belum dilayani?" |
 
 Isi pesan WhatsApp ke pasien (pola dan contoh): [backend.md](backend.md) §7.2. Teks tombol pop-up ("Kirim", "Jangan kirim") dan pilihan penerima dikutip dari kesepakatan; kata persis di layar ditetapkan saat implementasi `[VERIFIKASI]`.
 

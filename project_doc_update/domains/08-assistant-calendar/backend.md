@@ -140,7 +140,9 @@ Kotak menunggu: `id, is_pending=true, queue_number=null, patient_name, medical_r
 
 Props tidak memuat NIK, nomor HP, akun, alamat, catatan internal, atau isi rekam medis. Tipe klien: `resources/js/types/assistant-calendar.ts`.
 
-Bagian keterlambatan pada props (menunggu hasil sesi keterlambatan): status `late` tampil sebagai kotak berantrean biasa karena `ROW_STATUSES` memuat Terlambat; `can_reorder` dan `can_reschedule` memuat Terlambat lewat dua konstanta di §3. Kalender tidak menghitung terlambat sendiri; status datang dari domain antrean.
+Bagian keterlambatan pada props: status `late` tampil sebagai kotak berantrean biasa karena `ROW_STATUSES` memuat Terlambat; `can_reorder` dan `can_reschedule` memuat Terlambat lewat dua konstanta di §3. Kalender tidak menghitung terlambat sendiri; status datang dari domain antrean ([../05-queue/spec.md](../05-queue/spec.md)).
+
+**Disetujui, belum di kode:** props sesi dan props kartu "perlu ditangani" memuat data penanda jadwal mundur, penanda "Melewati jam praktik, N pasien belum dilayani", dan kartu bagi pemegang `schedules.manage` dalam lingkup praktiknya ([spec.md](spec.md) §4.14). Sumber datanya milik [../03-schedule-sessions/backend.md](../03-schedule-sessions/backend.md) dan [../05-queue/backend.md](../05-queue/backend.md); nama kunci props dan cara menghitung N ditetapkan di tiket. Keadaan kode sekarang (pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)): `AssistantCalendarResource.php` hanya membawa `is_running` (`:109`) dan memakai `finished` (`:100`) untuk alasan `availability` (`:169`).
 
 ### JSON detail (`CalendarAppointmentDetailResource`)
 
@@ -162,7 +164,7 @@ Aturan antrean yang disetujui dan belum diterapkan di kode (pemilik: [../05-queu
 
 Server menentukan alasan tombol Selesai nonaktif dari status atau Policy; kelengkapan catatan medis tidak diuji. Jadwal lama pada permintaan pindah dimuat eager (`rescheduledFromAppointment.session.doctor|branch`) hanya untuk status Menunggu Persetujuan.
 
-Bagian keterlambatan (menunggu hasil sesi keterlambatan): `actions.check_in` dan `actions.restore` memuat status Terlambat (`CalendarAppointmentDetailResource.php:81,86`); `reschedule_from.replaced` berlaku untuk asal Terdaftar atau Terlambat (`:118`); `complete_reason` untuk Terdaftar atau Terlambat bernilai `not_checked_in` (`:132`).
+Bagian keterlambatan: `actions.check_in` dan `actions.restore` memuat status Terlambat (`CalendarAppointmentDetailResource.php:81,86`); `reschedule_from.replaced` berlaku untuk asal Terdaftar atau Terlambat (`:118`); `complete_reason` untuk Terdaftar atau Terlambat bernilai `not_checked_in` (`:132`). Semuanya tetap; aturan jadwal mundur tidak mengubahnya. **Disetujui, belum di kode:** JSON detail membawa data penanda jadwal mundur dan lewat jam praktik sesi pendaftaran itu ([ui-panels.md](ui-panels.md) §3.10); nama kunci ditetapkan di tiket. Keadaan kode sekarang: tidak ada kunci itu di resource ini.
 
 ### JSON wizard (`CalendarWizardResource`)
 

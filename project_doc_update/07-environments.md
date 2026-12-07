@@ -116,7 +116,7 @@ Berkas yang diabaikan Git (`.gitignore`): `.env`, `.env.backup`, `.env.productio
 | WhatsApp | `npm --prefix whatsapp-service run start` | dinyalakan manual di terminal kedua; tidak ikut `composer run dev` |
 | MySQL | `docker compose up -d` | lihat "Database lokal" |
 
-Tugas terjadwal di `routes/console.php`: generator sesi harian `01:00` (zona aplikasi UTC), pembatalan pendaftaran yang belum diputuskan tiap menit, penanda terlambat tiap menit (keadaan sekarang menurut `routes/console.php:16`; menunggu hasil sesi keterlambatan), dan `activitylog:clean --force` harian `03:00` menurut zona klinik (`config/clinic.php:12`). Command contoh `inspire` (`routes/console.php:10–12`) masih terdaftar.
+Tugas terjadwal di `routes/console.php`: generator sesi harian `01:00` (zona aplikasi UTC), pembatalan pendaftaran yang belum diputuskan tiap menit, penanda terlambat tiap menit (`routes/console.php:16`; rumus batasnya milik [domains/05-queue/spec.md](domains/05-queue/spec.md)), dan `activitylog:clean --force` harian `03:00` menurut zona klinik (`config/clinic.php:12`). Command contoh `inspire` (`routes/console.php:10–12`) masih terdaftar.
 
 ### Database lokal
 

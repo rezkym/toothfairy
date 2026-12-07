@@ -121,7 +121,7 @@ Urutan mengikuti [spec.md](spec.md) §8. Harapan diambil dari rancangan yang dis
 | 3. Multi-sesi | adaptasi test koneksi untuk sesi per kunci; dua sesi tidak saling mengganggu; aturan `generation` per sesi |
 | 4. Kontrak endpoint dan callback | HMAC di semua rute baru; 401 seragam; callback ditandatangani; Laravel menerima event ganda tanpa menggandakan catatan |
 | 5. Catatan pengiriman diperluas | event ganda aman; tanpa hapus permanen data medis |
-| 6. Alur OTP baru | limiter bertahap 30, 60, 120 dtk dan 5 per jam; halaman verifikasi menunggu hasil; anti-enumerasi (dataset nomor terdaftar dan tidak, sambungan sehat dan putus, teks dan status sama); teks gagal dan kontak bantuan; Vitest dan Browser untuk halaman |
+| 6. Alur OTP baru | limiter bertahap 30, 60, 120 dtk dan 5 per jam; halaman verifikasi sebelum hasil kirim ada; anti-enumerasi (dataset nomor terdaftar dan tidak, sambungan sehat dan putus, teks dan status sama); teks gagal dan kontak bantuan; Vitest dan Browser untuk halaman |
 | 7. Kontak bantuan dan nomor kontak cabang | tampil dan kosong; hak isi (pemilik 11 dan 02) |
 | 8. Pengirim per cabang dan penerima | cabang pendaftaran menentukan pengirim; cabang belum diatur memakai nomor utama; aturan penerima dan nomor sama sekali kirim (aturan penerima milik [01-auth-account](../01-auth-account/spec.md); diuji di [01-auth-account/tests.md](../01-auth-account/tests.md)) |
 | 10. Tabel WhatsApp dan hak Admin cabang | policy per cabang; 403 dan 404; audit; Admin cabang lain ditolak; Admin cabang tidak menyentuh nomor utama |
@@ -130,4 +130,4 @@ Urutan mengikuti [spec.md](spec.md) §8. Harapan diambil dari rancangan yang dis
 | 13. Masa simpan | baris "Pengiriman WhatsApp", bawaan satu tahun, pembersihan jadwal 03:00 (pemilik 11 dan 10) |
 | 14. Setup | `app:whatsapp-setup` dan contoh `.env` untuk variabel database service |
 
-Butir 9 (teks pesan) diuji di [09-notifications/tests.md](../09-notifications/tests.md). Tes tampilan dua layar baru ditulis saat tiket butir 10 dan 11. Test yang memakai MySQL service memerlukan database testing tersendiri ([07-environments.md](../../07-environments.md)); test tidak pernah menyambung ke WhatsApp sungguhan.
+Butir 9 (teks pesan) diuji di [09-notifications/tests.md](../09-notifications/tests.md). Pemberitahuan jadwal mundur lewat jalur kirim yang sama (butir 2, 8, 12): tidak ada test service tambahan; harapan isi pesan, penerima, dan pilihan petugas ada di [09-notifications/tests.md](../09-notifications/tests.md) §3.2. Tes tampilan dua layar baru ditulis saat tiket butir 10 dan 11. Test yang memakai MySQL service memerlukan database testing tersendiri ([07-environments.md](../../07-environments.md)); test tidak pernah menyambung ke WhatsApp sungguhan.

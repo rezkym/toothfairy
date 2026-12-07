@@ -65,7 +65,19 @@ Yang sudah dites di Browser, tidak termasuk rencana di atas: Spasi mengambil kot
 
 Penjaga token (Vitest, `calendar-source.test.tsx`): memeriksa kelas Tailwind dan token pada berkas langsung di folder kalender dan `pages/staff/assistant-dashboard.tsx` (`calendar-source.test.tsx:8–21`, hanya entri berkas). Folder `panels/` (puluhan berkas) tidak dipindai dan satu grid arbitrer masih ada di `panels/walk-in-panel.tsx:124`; keduanya pekerjaan kode terpisah, lihat [09-open-items.md](../../09-open-items.md).
 
-Bagian keterlambatan (menunggu hasil sesi keterlambatan): test tone dan ikon status Terlambat di kalender, `can_reorder`/`can_reschedule` untuk status Terlambat (`tests/Feature/Calendar/AssistantCalendarV2Test.php:67`, dataset per status), dan `actions.check_in`/`actions.restore` untuk Terlambat (`tests/Feature/Calendar/CalendarAppointmentDetailTest.php:94`) mencatat keadaan sekarang; harapannya dapat berubah setelah sesi keterlambatan. Harapan `actions.check_in`, `actions.restore`, `actions.mark_no_show`, dan `actions.call` juga akan berubah oleh aturan "hanya pada hari sesi" dan aturan Panggil yang disetujui ([spec.md](spec.md) §4.7); belum diterapkan di kode, pekerjaan terpisah.
+Bagian keterlambatan: test tone dan ikon status Terlambat di kalender, `can_reorder`/`can_reschedule` untuk status Terlambat (`tests/Feature/Calendar/AssistantCalendarV2Test.php:67`, dataset per status), dan `actions.check_in`/`actions.restore` untuk Terlambat (`tests/Feature/Calendar/CalendarAppointmentDetailTest.php:94`) tetap berlaku; aturan jadwal mundur tidak mengubahnya.
+
+**Harapan test untuk pekerjaan terpisah (jadwal mundur, jam praktik terlewati, kartu "perlu ditangani"; belum ada berkas).** Diambil dari keputusan ([spec.md](spec.md) §4.14), bukan dari kode; test ditulis lebih dulu dan merah:
+
+| Hal | Harapan | Jenis |
+|---|---|---|
+| Penanda jadwal mundur | Props sesi memuat data penanda hanya bila sesi punya jadwal mundur aktif; sesi tanpa tanda, tanda yang sudah hilang (sesi selesai atau tanggal berganti), dan sesi Dibatalkan tanpa data penanda; pita dan panel detail menampilkan penanda | Feature (props) dan Vitest (pita, panel) |
+| Melewati jam praktik | Setelah `ends_at` dan masih ada pendaftaran Terdaftar, Terlambat, atau Menunggu: penanda dengan N yang benar; N turun saat pasien dilayani, dipindah, atau ditandai Tidak Hadir; tanpa pasien tersisa atau sebelum `ends_at`: tanpa penanda; tidak ada pemindahan atau pembatalan otomatis | Feature dan Vitest |
+| Kartu "perlu ditangani" | Tampil di kalender hanya bagi pemegang `schedules.manage` dalam lingkup praktiknya; asisten tanpa izin itu dan di luar lingkup tidak mendapat kartu atau datanya; isi kartu mengikuti definisi domain 03 | Feature (props, izin, lingkup) dan Vitest |
+| Tampilan | Penanda dan kartu tidak menimbulkan gulir mendatar di 390, 768, 1440 px; kontras dan fokus keyboard sesuai [../../design/06-accessibility.md](../../design/06-accessibility.md) | Browser |
+| Status Terlambat | Tone, ikon, dan tombol pasien Terlambat tidak berubah | Vitest dan Feature (test yang ada) |
+
+Harapan `actions.check_in`, `actions.restore`, `actions.mark_no_show`, dan `actions.call` juga akan berubah oleh aturan "hanya pada hari sesi" dan aturan Panggil yang disetujui ([spec.md](spec.md) §4.7); belum diterapkan di kode, pekerjaan terpisah.
 
 ## 3. Pola khusus domain
 

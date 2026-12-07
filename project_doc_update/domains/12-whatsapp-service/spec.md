@@ -174,6 +174,7 @@ Catatan ID: OPS-06 dihapus. OPS-07 dan OPS-09 dimiliki [11-admin-settings](../11
 
 **4.12 Pemberitahuan: sisi service**
 - Jenis kiriman `kind=notification`; sender = sesi cabang pendaftaran. Isi dan teks per jenis dimiliki [09-notifications](../09-notifications/spec.md); aturan penerima dimiliki [01-auth-account](../01-auth-account/spec.md).
+- Pemberitahuan "jadwal mundur" ([09-notifications/spec.md](../09-notifications/spec.md) §4.11, aturan disetujui, belum di kode) lewat jalur kirim yang sama: `kind=notification`, antrean, jeda, coba ulang, nomor cabang, dan lonceng gagal kirim di bawah. Service hanya membedakan `otp` dan `notification` ([backend.md](backend.md) §1 B dan §2 B), jadi tidak ada jenis atau rute baru di service; isi, pemicu, dan penerima milik domain 09.
 - Satu `request_id` per (perubahan × nomor tujuan). Nomor tujuan yang sama dikirim sekali.
 - Coba ulang pemberitahuan: langsung, +1 menit, +5 menit; gagal final memicu callback `message.final` dan lonceng ([09-notifications](../09-notifications/spec.md)).
 - Jeda antarpesan per nomor pengirim: pembatalan sesi dengan sekitar 30 pasien tersebar sekitar 2 menit. Angka jeda persis `[VERIFIKASI saat tiket]` (§8).
@@ -292,6 +293,7 @@ Definisi lain: `request_id` = UUID satu permintaan kirim (sama untuk semua perco
 - D-480 — pemberitahuan: isi dan teks di 09, aturan penerima di 01, coba ulang langsung, +1, +5 menit: keputusan user atas privasi dan jangkauan.
 - D-481 — nomor utama (OTP, Superadmin) dan nomor per cabang (pemberitahuan); Admin cabang boleh status, scan QR, sambung ulang, hapus sesi cabangnya: setiap cabang menyiapkan nomornya sendiri.
 - D-482 — lonceng sambungan bermasalah lebih dari 3 menit dan saat pulih; halaman Antrean pesan; masa simpan "Pengiriman WhatsApp" satu tahun: petugas perlu melihat dan memaksa kirim pesan yang tertahan.
+- D-525 — pemberitahuan jadwal mundur memakai jalur kirim WhatsApp yang sama (antrean, jeda, coba ulang, lonceng gagal kirim, nomor cabang, penerima) sebagai jenis pemberitahuan baru, bukan jalur terpisah; isi dan pemicu di [09-notifications/spec.md](../09-notifications/spec.md) §4.11.
 - D-483 — service punya antrean dan database sendiri, idempotensi `request_id` di database, jeda per nomor, OTP didahulukan, callback ber-HMAC: idempotensi harus tahan restart dan jeda diatur di satu tempat.
 - D-484 — tanpa panduan darurat nomor diblokir, tanpa allowlist, sesi lokal tanpa cadangan: pilihan user.
 - D-471 — cakupan test WhatsApp ditulis tanpa jumlah tetap; test job kirim OTP lupa sandi di domain ini: jumlah kasus cepat usang.
