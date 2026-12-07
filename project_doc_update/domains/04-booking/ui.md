@@ -117,6 +117,8 @@ h1, judul tab, dan breadcrumb "Dashboard". Susunan berurutan:
 3. **Sesi hari ini** (hanya bila punya `queue.manage`): baris per sesi: dokter, cabang, jam zona, "Terisi x/y", "Dilayani {nomor atau —}", badge `state_label`, penanda "Sedang berjalan", dan tombol outline "Buka antrean" (`queue_url`). Tombol utama tunggal "Buka antrean" + panah di header (sejajar h1 >= 1024px) menuju sesi `nextQueueSessionId`. Kosong: "Tidak ada sesi hari ini." + tautan "Lihat jadwal" (hanya bila punya `schedules.manage`).
 4. **Dokter dan cabang yang Anda tangani:** baris avatar inisial + nama (16/600) + chip cabang. Kosong: "Belum ada dokter atau cabang yang Anda tangani."
 
+**Kartu pengingat “perlu ditangani” (rancangan; belum ada di aplikasi).** Memuat sesi berpasien yang tidak disentuh perubahan jadwal atau jam buka ([spec.md §4.13.6](spec.md#413-dashboard-petugas); aturan sesi di [Jadwal dan sesi](../03-schedule-sessions/spec.md#perubahan-pola-jadwal-mingguan)). Mengikuti pola Pengingat di butir 1, dan tampil hanya bila ada sesi yang perlu ditangani. Teks, letak, dan tujuan tautannya ditetapkan saat tiket dan ditulis di [teks UI](../../design/05-ux-writing.md).
+
 Tanpa polling. Asisten murni tidak melihat halaman ini; ia diarahkan ke kalender ([../08-assistant-calendar/ui.md](../08-assistant-calendar/ui.md)).
 
 ### 2.8 Halaman keterangan `dashboard`

@@ -34,7 +34,8 @@
 - Judul, breadcrumb dan judul tab memakai “Sesi”. “Buat sesi manual” di header membuka sheet. Bar filter terdiri dari Tanggal, Dokter, Cabang, dan Reset, dengan pencarian dan pemilihan jumlah baris pada Data Table. Filter diterapkan lewat URL saat diubah. Cabang mengikuti dokter yang dipilih, dan tanggal kembali ke hari ini saat Reset.
 - Daftar menampilkan Tanggal, Jam, Dokter, Cabang, Terisi, Status dan aksi Ubah. Pengurutan tersedia di Tanggal, Dokter dan Cabang. Tidak ada pilihan baris. Terisi memakai angka berlebar tetap serta rata kanan di tabel. Waktu dan tanggal sesi tampil menurut zona cabang bersangkutan.
 - Penyimpanan sesi mengembalikan klien ke filter dan pengurutan aktif melalui `visitFilters`. Sheet mengambil model terbaru dari props berdasarkan ID baris.
-- Aturan yang diputuskan menambah daftar “perlu ditangani” bagi petugas untuk sesi berpendaftar dari pola jadwal lama ([Spec](spec.md#perubahan-pola-jadwal-mingguan)). Layar dan letak daftar belum ada dan belum ditentukan; lihat [Hal terbuka](spec.md#8-hal-terbuka). Layar pengaturan jam buka cabang dimiliki [Organisasi](../02-access-organization/ui.md).
+- Daftar “perlu ditangani” bagi petugas untuk sesi berpasien yang tidak disentuh perubahan jadwal atau jam buka ([Spec](spec.md#perubahan-pola-jadwal-mingguan)) adalah kartu pengingat di dashboard petugas. Rancangannya dimiliki [Pendaftaran](../04-booking/ui.md#27-dashboard-petugas-staffdashboard); halaman ini tidak memiliki daftar terpisah. Kartu belum ada. Layar pengaturan jam buka cabang dimiliki [Organisasi](../02-access-organization/ui.md).
+- Peringatan asisten dua cabang ([Spec](spec.md#asisten-dan-sesi-di-dua-cabang)) tampil kepada yang menyimpan jadwal, sesi, atau penugasan sedangkan simpanannya tetap berhasil. Bentuk tampilannya ditetapkan saat tiket. Belum ada.
 
 ## 3. Komponen domain
 
@@ -54,7 +55,8 @@
 | Strip tanggal | “Pekan sebelumnya”, “Pekan berikutnya”, “Pilih tanggal” untuk label grup radio, “Bulan”, “Hari ini”, “Pendaftaran paling jauh {horizon_months} bulan ke depan”, “Tidak ada sesi”, “{n} sisa”, “Penuh”. |
 | Pengelolaan jadwal | “Jadwal rutin”, “Pengecualian”, “Toleransi keterlambatan”, “Tambah jadwal”, “Ubah jadwal”, “Tambah pengecualian”, “Ubah pengecualian”. |
 | Alasan pengecualian | “Alasan (opsional)”, “Tanpa alasan”, “Jangan menulis NIK, alamat, atau data medis.” |
-| Peringatan jadwal | “Sesi yang sudah punya pendaftar tidak diubah otomatis.” Teks ini tetap sesuai untuk sesi berpendaftar. Sesi mendatang yang kosong dari pola lama akan dibatalkan setelah pola berubah ([Spec](spec.md#perubahan-pola-jadwal-mingguan)), sehingga teks peringatan perlu ditinjau saat aturan itu dikerjakan. |
+| Peringatan jadwal | “Sesi yang sudah punya pendaftar tidak diubah otomatis.” Teks ini tetap sesuai untuk sesi berpasien. Sesi mendatang yang kosong akan dibatalkan setelah pola berubah, jadwal dinonaktifkan, atau pengecualian ditambah ([Spec](spec.md#perubahan-pola-jadwal-mingguan)), sehingga teks peringatan perlu ditinjau saat aturan itu dikerjakan. |
+| Peringatan asisten | Contoh: “Asisten X juga bertugas untuk dokter Y di cabang Z pada jam ini”. Teks baku ditetapkan saat tiket dan ditulis di [teks UI](../../design/05-ux-writing.md). |
 | Pengelolaan sesi | “Buat sesi manual”, “Ubah sesi”, “Kuota”, “{n} pendaftar memakai kuota.”. Label status dari [Spec §6](spec.md#6-istilah--enum). |
 | Dampak sesi | “Terdampak”, “Pendaftar terdampak”, “Pendaftaran berikut terdampak perubahan jam, tanggal, atau status sesi ini.” |
 | Toleransi dokter | “Toleransi keterlambatan (menit)”, “Toleransi saat ini: {n} menit”, “Toleransi saat ini: Belum diatur”, “Terakhir diubah oleh {nama} pada {tanggal}”, “Terakhir diubah pada {tanggal}”, “Toleransi keterlambatan berlaku di semua cabang tempat dokter ini praktik.” |
