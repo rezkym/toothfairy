@@ -321,10 +321,10 @@ Kebijakan penghapusan data nyata (OQ-10) tetap terbuka dan wajib diputuskan sebe
 |---|---|
 | Kebijakan retensi dan penghapusan data nyata, hak atas salinan rekam medis | [OQ-10](09-open-items.md#oq) |
 | Hosting, retensi log, dan biaya | [OQ-14](09-open-items.md#oq) |
-| Tinjauan privasi teks persetujuan: nama pasien, jadwal, dokter, cabang, dan alasan petugas dikirim lewat WhatsApp tetapi teks persetujuan tidak diubah | OQ baru: tinjauan privasi teks persetujuan untuk pemberitahuan WhatsApp |
+| Tinjauan privasi teks persetujuan: nama pasien, jadwal, dokter, cabang, dan alasan petugas dikirim lewat WhatsApp tetapi teks persetujuan tidak diubah | [OQ-161](09-open-items.md#oq-161) |
 | Telaah hukum dasar pemrosesan, hak pasien, prosedur insiden, dan risiko pihak ketiga (rujukan PDP dan Permenkes hanya baseline) | [OQ-18](09-open-items.md#oq) |
 | Nilai kebijakan header keamanan global (CSP, HSTS, dan lainnya); lapisan penerapannya deploy | Ditetapkan saat pekerjaan kode terpisah: [09-open-items](09-open-items.md#oq) |
 | Risiko tulis ulang sesi login database pada permintaan paralel (ukur dulu, lalu putuskan) | [OQ-111](09-open-items.md#oq) |
 | Berkas env container `whatsapp` staging memuat seluruh `.env.staging` | Catatan teknis, bukan pertanyaan untuk user: cara pemisahan ditetapkan saat tiket database dan antrean service WhatsApp |
-| Hak Admin cabang di luar WhatsApp ("boleh apa pun di cabangnya") | [OQ](09-open-items.md#oq) rincian arah Admin cabang |
+| Hak Admin cabang di luar WhatsApp ("boleh apa pun di cabangnya") | [OQ-159](09-open-items.md#oq-159) |
 | Pekerjaan kode terpisah: model hak (izin langsung dihapus, gerbang role), masa simpan audit per kelompok, polling ringkasan hanya membaca, HMAC dua arah, jeda OTP bertahap, pembatas laju `POST /verify-otp` dan `POST /reset-password`, `SESSION_SECURE_COOKIE` di contoh konfigurasi, Admin cabang WhatsApp | [09-open-items](09-open-items.md#oq) |

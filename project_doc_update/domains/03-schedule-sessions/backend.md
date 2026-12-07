@@ -134,7 +134,7 @@ Jalur berikut tidak menulis jadwal atau sesi, tetapi mengubah kandidat penerbita
 
 - `GenerateSessionsCommand` menjalankan `app:generate-sessions` tanpa argumen, memanggil generator sekali dan menulis “Sesi baru yang diterbitkan: {jumlah}.”. Terdaftar sekali per hari pukul 01.00 UTC (08.00 WIB) lewat `dailyAt('01:00')`, mengikuti zona aplikasi. Jadwal ini tidak memasang `withoutOverlapping` atau `onOneServer`. Jam dan tanggal sesi memakai zona cabang. [Scheduler lintas domain](../../02-architecture.md#scheduler)
 - `SessionChanged` dimiliki [Pemberitahuan](../09-notifications/backend.md), termasuk aturan WhatsApp dan nomor pengirim.
-- Saat ini `MarkLateAppointmentsCommand` dan `CancelUndecidedAppointmentsCommand` dijadwalkan tiap menit. Evaluasi keterlambatan dimiliki [Antrean](../05-queue/backend.md). Pembatalan pendaftaran yang belum diputuskan saat sesi selesai dimiliki [Pendaftaran](../04-booking/backend.md). Rumus Terlambat yang memakai menit jadwal mundur dimiliki Antrean. Jadwal mundur hilang sendiri saat sesi selesai atau tanggal berganti; apakah itu dihitung saat dibaca atau lewat perintah terjadwal ditetapkan saat tiket.
+- Saat ini `MarkLateAppointmentsCommand` dan `CancelUndecidedAppointmentsCommand` dijadwalkan tiap menit. Evaluasi keterlambatan dimiliki [Antrean](../05-queue/backend.md). Pembatalan pendaftaran yang belum diputuskan saat sesi selesai dimiliki [Pendaftaran](../04-booking/backend.md). Rumus Terlambat yang memakai menit jadwal mundur dimiliki Antrean. Kapan jadwal mundur hilang sendiri adalah aturan [Spec](spec.md#jadwal-mundur); apakah itu dihitung saat dibaca atau lewat perintah terjadwal ditetapkan saat tiket.
 
 ## 7. Kode galat & pesan
 

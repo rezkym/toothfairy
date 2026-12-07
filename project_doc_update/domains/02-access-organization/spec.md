@@ -364,7 +364,7 @@ Keputusan lama yang masih berlaku:
 
 | Hal | Rujukan |
 |---|---|
-| Arah "Admin cabang boleh melakukan apa pun di sistem cabangnya": membuat dokter/asisten (dokter yang juga praktik di cabang lain), menambah dokter dan menghubungkan cabang, zona waktu dan status cabangnya, apakah mencakup rekam medis, membuat undangan asisten, menambah cabang, mengatur Admin lain di cabang yang sama | OQ baru: arah hak Admin cabang; lihat [../../09-open-items.md](../../09-open-items.md#oq) |
+| Arah "Admin cabang boleh melakukan apa pun di sistem cabangnya": membuat dokter/asisten (dokter yang juga praktik di cabang lain), menambah dokter dan menghubungkan cabang, zona waktu dan status cabangnya, apakah mencakup rekam medis, membuat undangan asisten, menambah cabang, mengatur Admin lain di cabang yang sama | [OQ-159](../../09-open-items.md#oq-159) |
 | Hak Admin cabang atas batas kuota per cabang (D-466 berhadapan dengan arah hak Admin cabang) | [OQ-137](../../09-open-items.md#oq-137) |
 | Bentuk "Superadmin tahu bila batas kuota cabang berubah" dan apakah kuota bawaan sistem ikut per cabang | [OQ-135](../../09-open-items.md#oq-135), [OQ-136](../../09-open-items.md#oq-136) |
 | Pendekatan persetujuan setelah penerimaan undangan (approval dokter atas asisten yang bergabung) | [OQ-08](../../09-open-items.md#oq) |
