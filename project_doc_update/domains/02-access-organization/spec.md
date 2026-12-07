@@ -147,7 +147,7 @@ Catatan matriks:
 - Baris "Batas kuota per cabang": validasi dan bentuk tabel milik [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md). Aplikasi belum memiliki batas per cabang; pekerjaan kode terpisah.
 - Keadaan sekarang untuk baris yang menyebut Superadmin saja: pemegang izin (`branches.manage`, `users.manage`, dan sebagainya) non-Admin masih lolos Policy (lihat §4.1).
 - Arah "Admin cabang boleh melakukan apa pun di sistem cabangnya" belum menjadi aturan; matriks di atas adalah keadaan yang berlaku (§8).
-- Zona waktu cabang hanya diubah Superadmin dan hanya bila cabang belum punya sesi mendatang ([§4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)).
+- Zona waktu cabang hanya diubah Superadmin dan hanya bila cabang belum punya sesi mendatang, termasuk sesi Dibatalkan ([§4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)).
 - Jam buka cabang (per hari dan pengecualian per tanggal) diisi admin; pembagian hak persisnya antara Superadmin dan Admin cabang mengikuti arah hak Admin cabang yang masih terbuka (§8), sehingga belum menjadi baris matriks ([§4.14](spec-aturan-operasional.md#414-jam-buka-cabang)).
 
 ### 4.3 Admin cabang
@@ -309,8 +309,10 @@ Keputusan terbaru (berlaku):
 - D-489 — sesi dokter yang sama tidak boleh bentrok di jalur mana pun, termasuk onboarding (aturan milik domain 03).
 - D-491 — jadwal pasien yang bentrok ditolak (anti-bentrok sisi pasien; aturan milik domain 04, onboarding hanya menaut).
 - D-497 — zona waktu cabang hanya WIB, WITA, atau WIT dan hanya boleh diganti bila cabang belum punya sesi mendatang, supaya jam sesi, pasien, dan sesi hasil generator tidak bergeser atau bertumpuk.
-- D-501 — penugasan asisten (terima undangan) ditolak bila membuat asisten bertugas pada sesi beririsan di cabang lain, sama seperti jalur jadwal dan sesi milik domain 03, karena satu asisten tidak dapat hadir di dua cabang sekaligus.
+- D-519 — semua sesi mendatang menghalangi ganti zona, termasuk yang Dibatalkan, karena sesi Dibatalkan tetap tersimpan dengan jam menurut zona cabang dan ikut bergeser bila zona diganti.
+- D-516 — Dokter tetap bisa praktik tanpa asisten, jadi bentrok asisten cukup diperingatkan.
 - D-503 — jam buka cabang per hari dan pengecualian per tanggal disetujui sebagai pengaturan baru milik domain ini (tabel, layar, hak), sedangkan aturan semua sesi di dalam jam buka milik domain 03, supaya sesi tidak dapat dibuat di luar waktu cabang beroperasi.
+- D-515 — hari tanpa baris jam buka berarti tutup, cabang tanpa baris sama sekali "belum diatur", dan pengecualian per tanggal boleh diubah atau dihapus selama tanggal belum lewat, supaya arti data kosong tidak ditebak dan kesalahan input dapat dikoreksi.
 - D-511 — dokter nonaktif menutup praktiknya di semua jalur dengan menyamakan `canOperatePractice` dengan `scopeOperableBy`, supaya satu aturan menentukan praktik yang sah.
 - D-469 — zona waktu tiga sumber (aplikasi UTC, cabang untuk jam sesi, klinik untuk pembersihan) dan letak gerbang middleware dituliskan di dokumen arsitektur.
 - D-451 — jejak lima aksi delegasi edit medis, termasuk pencabutan berantai penugasan, disimpan selamanya (kelompok milik 10).
@@ -361,12 +363,10 @@ Keputusan lama yang masih berlaku:
 | Hal | Rujukan |
 |---|---|
 | Arah "Admin cabang boleh melakukan apa pun di sistem cabangnya": membuat dokter/asisten (dokter yang juga praktik di cabang lain), menambah dokter dan menghubungkan cabang, zona waktu dan status cabangnya, apakah mencakup rekam medis, membuat undangan asisten, menambah cabang, mengatur Admin lain di cabang yang sama | OQ baru: arah hak Admin cabang; lihat [../../09-open-items.md](../../09-open-items.md#oq) |
+| Hak Admin cabang atas batas kuota per cabang (D-466 berhadapan dengan arah hak Admin cabang) | [OQ-137](../../09-open-items.md#oq-137) |
 | Bentuk "Superadmin tahu bila batas kuota cabang berubah" dan apakah kuota bawaan sistem ikut per cabang | OQ baru: pemberitahuan perubahan batas kuota cabang; lihat [../../09-open-items.md](../../09-open-items.md#oq) |
 | Toleransi keterlambatan fleksibel, efek domino, penandaan Terlambat, sesi lewat jam | Menunggu hasil sesi diskusi keterlambatan; lihat [../../09-open-items.md](../../09-open-items.md#oq) |
 | Pendekatan persetujuan setelah penerimaan undangan (approval dokter atas asisten yang bergabung) | [OQ-08](../../09-open-items.md#oq) |
 | Kalender dan dashboard akun yang sekaligus dokter dan asisten | [OQ-68](../../09-open-items.md#oq) |
-| Pekerjaan kode terpisah yang menunggu: hilangkan izin langsung; syarat role pada Policy Superadmin; hak WhatsApp cabang; batas kuota per cabang; kolom nomor kontak cabang; jalur edit rekam medis akun dokter-sekaligus-asisten; batas durasi sesi dan larangan bentrok pada onboarding; pilihan zona waktu cabang dan kunci penggantian zona; penolakan bentrok asisten lintas cabang saat menerima undangan; tabel, layar, dan hak jam buka cabang; penyamaan `canOperatePractice` dengan `scopeOperableBy` | [../../09-open-items.md](../../09-open-items.md#oq) |
+| Pekerjaan kode terpisah yang menunggu: hilangkan izin langsung; syarat role pada Policy Superadmin; hak WhatsApp cabang; batas kuota per cabang; kolom nomor kontak cabang; jalur edit rekam medis akun dokter-sekaligus-asisten; batas durasi sesi dan larangan bentrok pada onboarding; pilihan zona waktu cabang dan kunci penggantian zona; peringatan bentrok asisten lintas cabang saat menerima undangan; tabel, layar, dan hak jam buka cabang; penyamaan `canOperatePractice` dengan `scopeOperableBy` | [../../09-open-items.md](../../09-open-items.md#oq) |
 | Pembagian hak mengisi jam buka cabang antara Superadmin dan Admin cabang | Mengikuti arah hak Admin cabang di baris pertama tabel ini |
-| Menunggu keputusan user: status sesi yang dihitung untuk kunci zona waktu cabang (apakah sesi Dibatalkan ikut dihitung sebagai sesi mendatang) | [09-open-items](../../09-open-items.md#oq) |
-| Menunggu keputusan user: bentrok asisten lintas cabang: status penugasan yang dihitung dan sesi yang dibandingkan | Sama dengan hal terbuka di [../03-schedule-sessions/spec.md §8](../03-schedule-sessions/spec.md#8-hal-terbuka); tidak dibuat OQ kedua |
-| Menunggu keputusan user: arti hari atau cabang tanpa baris jam buka, dan cara menghapus pengecualian | Sama dengan hal terbuka jam buka di [../03-schedule-sessions/spec.md §8](../03-schedule-sessions/spec.md#8-hal-terbuka); tidak dibuat OQ kedua |

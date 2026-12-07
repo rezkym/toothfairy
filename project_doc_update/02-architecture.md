@@ -396,7 +396,7 @@ Tiga pemeriksaan ditambahkan ke grup `web` di `bootstrap/app.php`, sehingga dija
 
 ### Data lama dan seeder
 
-Aturan yang diputuskan, berlaku selama tahap pengembangan (belum ada data produksi): tidak ada bab, skrip, atau laporan migrasi data lama. Setelah aturan jadwal dan pendaftaran baru diterapkan, database development, testing, dan staging diisi ulang dari migrasi dan seeder. Semua seeder, termasuk `NearNowScheduleSeeder`, wajib mematuhi aturan jadwal dan pendaftaran yang diputuskan (aturan bentrok jadwal dokter, pendaftaran beririsan pasien, asisten di dua cabang, dan jam buka cabang), dan kepatuhan itu dibuktikan test.
+Aturan yang diputuskan, berlaku selama tahap pengembangan (belum ada data produksi): tidak ada bab, skrip, atau laporan migrasi data lama. Setelah aturan jadwal dan pendaftaran baru diterapkan, database development, testing, dan staging diisi ulang dari migrasi dan seeder. Semua seeder, termasuk `NearNowScheduleSeeder`, wajib mematuhi aturan jadwal dan pendaftaran yang diputuskan (aturan bentrok jadwal dokter, pendaftaran beririsan pasien, dan jam buka cabang; seeder mengisi jam buka tiap cabang, sedangkan bentrok asisten di dua cabang hanya peringatan sehingga tidak membatasi seeder), dan kepatuhan itu dibuktikan test.
 
 - Aturan seeder dan keadaan sekarang: [03-schedule-sessions/data §5](domains/03-schedule-sessions/data.md#5-seederfactory-terkait).
 - Aturan umum database: [03-data-model §Migrasi](03-data-model.md#migrasi).
