@@ -22,7 +22,7 @@ Halaman galat 403, 404, 419, 500, dan 503 merender satu halaman Inertia (`errors
 | 503 | Layanan sedang tidak tersedia | Layanan sedang dalam pemeliharaan. Coba lagi beberapa saat lagi. | `lang/id/errors.php:9` |
 
 - Aturan umum akses: tanpa izin atau peran = 403; data di luar lingkup (pengguna tidak berhak tahu keberadaannya) = 404. Kalimat 404 sama untuk alamat yang tidak ada dan data di luar lingkup, sehingga keberadaan data tidak bocor. Aturan otorisasinya: [../04-security-privacy.md](../04-security-privacy.md) §Otorisasi berlapis.
-- Respons JSON 419 tidak berubah (bukan halaman). Status lain (405, 429, 401) memakai halaman bawaan Laravel yang berbahasa Inggris dan di luar cakupan teks ini.
+- Respons JSON 419 tidak berubah (bukan halaman). Handler halaman galat hanya memproses status 403, 404, 419, 500, dan 503; permintaan JSON dan status lain (kode menyebut 405 sebagai contoh) tidak diubah (`bootstrap/app.php:47,52`), sehingga teks halaman untuk status itu tidak diatur di dokumen ini. `[VERIFIKASI]` status lain yang mungkin muncul, seperti 401 dan 429, dan bahasa halaman bawaannya: belum dicek.
 - Test: `tests/Feature/Errors/ErrorPagesTest.php`, `resources/js/pages/errors/show.test.tsx`, `tests/Browser/ErrorPagesFlowTest.php`, `tests/Browser/ExpiredPageErrorTest.php`. Test mode pemeliharaan (503) memakai driver cache `array` per proses: [../06-testing.md](../06-testing.md) §Konvensi.
 
 ### 9.2 Galat global
@@ -33,7 +33,7 @@ Peringatan batas percobaan (throttle) memakai kalimat dengan hitung mundur dan t
 
 ### 9.3 Pola galat sebaris
 
-Galat dan data basi pada komponen yang tampil terus (kalender, kartu antrean) ditulis sebaris dengan indikator kesegaran, bukan alert yang mengubah tinggi ([05-ux-writing.md](05-ux-writing.md) §Pesan kesegaran). Teks galat kalender yang berlaku: "Data belum dapat dimuat" (belum pernah berhasil) dan "Belum diperbarui sejak {HH.MM}" (data basi) (`resources/js/components/live/freshness-indicator.tsx:120–125`). Rincian pemakaian di kalender: [../domains/08-assistant-calendar/ui.md](../domains/08-assistant-calendar/ui.md) §5 Keadaan.
+Galat dan data basi pada komponen yang tampil terus (kalender, kartu antrean) ditulis sebaris dengan indikator kesegaran, bukan alert yang mengubah tinggi ([05-ux-writing.md](05-ux-writing.md) §Pesan kesegaran). Teks galat kalender yang berlaku: "Data belum dapat dimuat" (belum pernah berhasil) dan "Belum diperbarui sejak {HH.MM}" (data basi) (`resources/js/components/live/freshness-indicator.tsx:120–125`). Varian sebaris juga memiliki satu tautan aksi ulang di samping teks (`onRetry`, `freshness-indicator.tsx:139–147`; dipasang kalender di `resources/js/components/assistant-calendar/calendar-toolbar.tsx:176–182`); label tautan itu tidak dicatat sebagai teks galat kalender. Rincian pemakaian di kalender: [../domains/08-assistant-calendar/ui.md](../domains/08-assistant-calendar/ui.md) §5 Keadaan.
 
 ## 10. Rujukan aturan galat yang disetujui
 
@@ -49,11 +49,11 @@ Pesan berikut belum diterapkan di kode. Pekerjaan terpisah dicatat di [09-open-i
 | Permintaan izin edit baru ditolak karena masih ada permintaan Menunggu untuk asisten + dokter + cabang yang sama | "Permintaan Anda masih menunggu jawaban dokter" | [../domains/06-clinical-records/spec.md](../domains/06-clinical-records/spec.md) §4 (delegasi edit). `app/Actions/Assistants/RequestMedicalEditDelegation.php:23–47` belum menolak permintaan ganda yang masih menunggu. |
 | Panggil ditolak karena pasien sedang diperiksa di sesi lain | Menyebut cabangnya, mis. "Pasien sedang diperiksa di cabang Padang" (contoh di keputusan; teks final `[VERIFIKASI saat tiket]`) | [../domains/05-queue/spec.md](../domains/05-queue/spec.md) §4. `app/Actions/Queue/StartAppointmentService.php:46–53` memeriksa kondisi di sesi sasaran. |
 
-Keputusan lain yang memakai pola yang sama dan teksnya ditulis di domain pemilik: pasien tidak boleh punya pendaftaran aktif beririsan di semua jalur ([../domains/04-booking/spec.md](../domains/04-booking/spec.md)); Panggil ditolak selama dokter masih punya pasien Sedang Diperiksa ([../domains/05-queue/spec.md](../domains/05-queue/spec.md)); sesi dokter yang sama tidak boleh bentrok ([../domains/03-schedule-sessions/spec.md](../domains/03-schedule-sessions/spec.md)); lama sesi tidak boleh melebihi jam praktik jadwal ([../domains/03-schedule-sessions/spec.md](../domains/03-schedule-sessions/spec.md)); kirim kode OTP gagal ("Sistem gagal mengirim Kode OTP. Hubungi bantuan klinik: <nomor>.", kosong: "Hubungi petugas klinik."; [../domains/01-auth-account/ui.md](../domains/01-auth-account/ui.md) dan [../domains/12-whatsapp-service/ui.md](../domains/12-whatsapp-service/ui.md)).
+Keputusan lain yang memakai pola yang sama dan teksnya ditulis di domain pemilik: pasien tidak boleh punya pendaftaran aktif beririsan di semua jalur ([../domains/04-booking/spec.md](../domains/04-booking/spec.md)); Panggil ditolak selama dokter masih punya pasien Sedang Diperiksa ([../domains/05-queue/spec.md](../domains/05-queue/spec.md)); sesi dokter yang sama tidak boleh bentrok ([../domains/03-schedule-sessions/spec.md](../domains/03-schedule-sessions/spec.md)); lama sesi tidak boleh melebihi jam praktik jadwal ([../domains/03-schedule-sessions/spec.md](../domains/03-schedule-sessions/spec.md)); teks kirim kode OTP gagal milik [../domains/01-auth-account/ui.md](../domains/01-auth-account/ui.md) dan [../domains/12-whatsapp-service/ui.md](../domains/12-whatsapp-service/ui.md).
 
 ### Peringatan bentrok tugas asisten
 
-Tampilkan **"Asisten X juga bertugas untuk dokter Y di cabang Z pada jam ini"** sebagai peringatan sebaris. Simpan sesi tetap dapat dilanjutkan. Aturan milik [03-schedule-sessions/spec.md](../domains/03-schedule-sessions/spec.md) §4. Penyimpanan jadwal dan sesi di `app/Actions/Schedules/SavePracticeSchedule.php:20–53` dan `app/Actions/Schedules/SaveSession.php:25–55` belum menyediakan pesan ini. Pekerjaan terpisah, lihat [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah).
+Tampilkan **"Asisten X juga bertugas untuk dokter Y di cabang Z pada jam ini"** sebagai peringatan. Simpan sesi tetap dapat dilanjutkan. Aturan milik [03-schedule-sessions/spec.md](../domains/03-schedule-sessions/spec.md) §4. Penyimpanan jadwal dan sesi di `app/Actions/Schedules/SavePracticeSchedule.php:20–53` dan `app/Actions/Schedules/SaveSession.php:25–55` belum menyediakan pesan ini. Pekerjaan terpisah, lihat [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah).
 
 Untuk jalur pasien sendiri dan aturan privasi pesannya, lihat [01-auth-account/ui.md](../domains/01-auth-account/ui.md) dan [04-booking/ui.md](../domains/04-booking/ui.md).
 
@@ -114,8 +114,8 @@ Teks validasi khusus satu domain: ganti nomor HP admin dan undangan asisten di [
 - D-495 — simpan klinis yang tertimpa ditolak dengan pesan "Catatan sudah diubah orang lain, muat ulang"; teks final ikut dokumen ini saat tiket.
 - D-498 — geser sesi ditolak bila membuat pasien terdaftar bentrok; pesan menyebut nama pasien dan janji yang bentrok.
 - D-500 — pada pindah jadwal pendaftaran asal tidak dihitung bentrok; teks pesan penolakan ikut dokumen ini saat tiket.
-- D-516 — peringatan bentrok tugas asisten memakai teks yang disetujui agar jadwal dokter tetap bisa disimpan dan asisten dapat menentukan sesi yang ditangani.
+- D-516 — menggantikan penolakan: asisten yang bentrok dengan dokter lain di cabang lain tidak ditolak, hanya diberi peringatan "Asisten X juga bertugas untuk dokter Y di cabang Z pada jam ini"; asisten melihat kedua sesi dan memilih sendiri. Kutipan user: "seharusnya sesi dokter ga di tolak, dokter tetap bisa praktek tanpa asisten."
 - D-505 — permintaan izin edit ganda ditolak dengan "Permintaan Anda masih menunggu jawaban dokter".
 - D-509 — Panggil ditolak bila pasien sedang diperiksa di sesi lain, dengan pesan yang menyebut cabangnya.
-- D-113 — pesan validasi dirakit dari kalimat dasar, label atribut, dan parameter FormRequest; alasan tidak tertulis di sumber, pola ini mencatat yang sudah berlaku.
+- D-113 — pesan validasi dirakit dari kalimat dasar, label atribut, dan parameter FormRequest.
 - D-245, D-251 — teks halaman galat 403/404/500/503 dan 419 berbahasa Indonesia, netral, tanpa detail teknis, satu tombol "Kembali ke Beranda"; D-251 butir 2 menetapkan teks 419 (keputusan user).

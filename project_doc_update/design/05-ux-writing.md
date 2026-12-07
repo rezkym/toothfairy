@@ -44,7 +44,7 @@ Aturan tambahan:
 
 - Nama pasien selalu disebut di kartu, baris, notifikasi, dan toast yang menyangkut pasien, terutama di akun keluarga, agar anggota keluarga tidak tertukar. Contoh: "Pendaftaran Siti Aminah disetujui. Nomor antrean 7." (`lang/id/appointments.php:13`).
 - Efisien untuk petugas: informasi penting di baris pertama, aksi utama di posisi tetap ([03-layout-navigation.md](03-layout-navigation.md) §Header halaman).
-- Tidak ada istilah Inggris di teks tampak. Pengecualian kata yang sudah umum ("password", "check-in", "walk-in", "No. RM"). Nama aksesibel juga berbahasa Indonesia. Keadaan kode sekarang yang menyimpang: nama aksesibel dan judul "Toggle sidebar" pada `SidebarRail` (`resources/js/components/ui/sidebar.tsx:324,327`) dan label tombol tutup toast bawaan Sonner (§8, §18).
+- Tidak ada istilah Inggris di teks tampak. Pengecualian hanya kata yang sudah umum: "password". Nama aksesibel juga berbahasa Indonesia. Keadaan kode sekarang yang menyimpang: nama aksesibel dan judul "Toggle sidebar" pada `SidebarRail` (`resources/js/components/ui/sidebar.tsx:324,327`) dan label tombol tutup toast bawaan Sonner (§8, §18).
 
 ## 3. Aturan bahasa
 
@@ -141,7 +141,7 @@ Pola bersama semua Data Table (komponen: [04-components/04-data-table.md](04-com
 
 ## 6. Teks Data Table
 
-Satu berkas teks: `resources/js/components/data-table/data-table-text.ts`. Semua nilai di bawah disalin dari berkas itu.
+Teks bersama Data Table ada di `resources/js/components/data-table/data-table-text.ts`. Nilai yang berasal dari berkas lain disebut sumbernya pada barisnya.
 
 **Urut dan pilih baris**
 
@@ -162,13 +162,13 @@ Kotak pilih hanya ada di Persetujuan dan Antrean (aksi massal), nama barisnya na
 | Elemen | Teks |
 |---|---|
 | Tombol yang mengosongkan cari dan filter (hanya bila cari atau filter aktif) | Reset |
-| Nama aksesibel kolom cari | Per halaman, mis. "Cari pasien", "Cari" (teks per halaman: `domains/<x>/ui.md` §4) |
-| Nama aksesibel indikator memuat di kolom cari | Memuat hasil |
+| Nama aksesibel kolom cari | Per halaman, mis. "Cari pasien" (`resources/js/pages/staff/patients/index.tsx:65`); teks per halaman: `domains/<x>/ui.md` §4 |
+| Nama aksesibel indikator memuat di kolom cari | Memuat hasil (`resources/js/components/search-field.tsx:92`) |
 | Pemicu filter pilihan | {label}: {nilai}, mis. "Dokter: Semua", "Cabang: Semua", "Role: Semua", "Jenis log: Semua", "Status: Semua", "Sumber: Semua" |
 | Nilai "semua" di pemicu | Semua |
-| Pilihan pertama di daftar filter | Semua dokter · Semua cabang · Semua role · Semua jenis log · Semua status · Semua sumber |
+| Pilihan pertama di daftar filter (`allLabel` diisi tiap halaman, `data-table-filter-select.tsx:33`) | Semua dokter · Semua cabang (`approval-filters.tsx:66,93`, `session-filters.tsx:115,142`, `report-filters.tsx:212,231`) · Semua role (`admin/user-filters.tsx:50`) · Semua jenis log (`admin/audit-log-filters.tsx:57`) · Semua status · Semua sumber (`reports/report-filters.tsx:250,260`) |
 | Rentang di kiri baris bawah | 1–10 dari 46 (halaman kosong atau di luar batas: "0 dari 46") |
-| Label pilihan jumlah baris | Baris per halaman (pilihan 10, 20, 25, 30, 40, 50) |
+| Label pilihan jumlah baris | Baris per halaman; pilihan 10, 20, 25, 30, 40, 50 ada di `resources/js/components/data-table/data-table-per-page.tsx:41` |
 | Nama aksesibel tombol paginasi (ikon « ‹ › », tanpa teks tampak) | Ke halaman pertama · Ke halaman sebelumnya · Ke halaman berikutnya · Ke halaman terakhir |
 | Teks halaman di baris bawah (semua lebar) | Halaman {x} dari {y} |
 
@@ -194,7 +194,7 @@ Komponen: `DateRangeFilter` (`resources/js/components/date-range-filter.tsx`) da
 
 - **Larangan frasa "Pilih tanggal" hanya untuk tombol filter tanggal di halaman daftar** (pemicu memakai "Tanggal: {nilai}"). Frasa itu tidak dilarang pada nama aksesibel grup pilihan di alur pendaftaran (§4).
 - Format rentang: `formatCalendarRange` (`resources/js/lib/format-date.ts:344–355`).
-- Format bulan pendek di dropdown kalender: **belum diterapkan di kode; pekerjaan terpisah, lihat [../09-open-items.md](../09-open-items.md):** aturan yang disetujui memusatkan format bulan tampak di `resources/js/lib/format-date.ts`; keadaan kode sekarang `resources/js/components/ui/calendar.tsx:35–39` membentuknya langsung dengan `toLocaleString("id-ID", { month: "short" })`. Tampilan tidak berubah. Cakupan aturan format tanggal: §15.
+- Format bulan pendek di dropdown kalender: **belum diterapkan di kode; pekerjaan terpisah, lihat [../09-open-items.md](../09-open-items.md):** aturan yang disetujui memusatkan format bulan tampak di `resources/js/lib/format-date.ts`; keadaan kode sekarang `resources/js/components/ui/calendar.tsx:35–39` membentuknya langsung dengan `toLocaleString("id-ID", { month: "short" })`. Pembantu `formatMonthShort` sudah ada di `resources/js/lib/format-date.ts:72` dan dipakai kartu tanggal di sheet ringkasan pendaftaran (`resources/js/components/booking/booking-summary-sheet.tsx:179`) dan panel riwayat kunjungan kalender (`resources/js/components/assistant-calendar/panels/visit-history-panel.tsx:128`). Tampilan tidak berubah. Cakupan aturan format tanggal: §15.
 
 ## 8. Pola pesan
 
@@ -235,12 +235,13 @@ Data yang diambil berkala memakai penanda waktu pembaruan dan menyatakan saat da
 | Keadaan | Teks | Sumber |
 |---|---|---|
 | Memuat pertama | Balok skeleton dan teks tersembunyi "Memuat data" | `freshness-indicator.tsx:78–88` |
-| Segar | "Diperbarui {HH.MM.SS}" (jam berpemisah titik, mis. "Diperbarui 14.32.05") | `freshness-indicator.tsx:104`, `format-date.ts:99–102` |
+| Segar | "Diperbarui {HH.MM.SS}" (jam berpemisah titik, mis. "Diperbarui 14.32.05") | `freshness-indicator.tsx:104`, `format-date.ts:100–102` |
 | Basi, ada data lama | "Data belum diperbarui sejak {HH.MM}. Periksa koneksi internet." dan tombol "Muat ulang". Data lama tetap tampil. | `freshness-indicator.tsx:49–72` |
 | Basi, belum pernah ada data | "Data belum dapat dimuat. Periksa koneksi internet." dan tombol "Muat ulang" | `freshness-indicator.tsx:49–72` |
 | Varian sebaris (kalender): basi | "Belum diperbarui sejak {HH.MM}" | `freshness-indicator.tsx:123–125` |
 | Varian sebaris: belum pernah ada data | "Data belum dapat dimuat" | `freshness-indicator.tsx:122–123` |
 
+- Varian sebaris juga memiliki satu tautan aksi ulang di samping teks, yang memanggil `onRetry` (`freshness-indicator.tsx:139–147`; kalender memasangnya di `resources/js/components/assistant-calendar/calendar-toolbar.tsx:176–182`). Label tautan itu tidak dicatat sebagai teks galat kalender.
 - Data dianggap basi bila gagal dua kali berturut-turut, data lebih tua dari tiga kali interval polling, atau sesi berakhir. Teks tetap "Periksa koneksi internet" juga untuk kasus sesi berakhir (tidak ada teks khusus).
 - Teks "Diperbarui" dan "Belum diperbarui" memakai zona cabang sesi, atau zona klinik bila tanpa sesi (§15).
 - Polling tidak memindahkan fokus atau scroll.
@@ -276,7 +277,7 @@ Waktu notifikasi ditampilkan relatif untuk hari ini atau kemarin dan dalam forma
 
 ### 14.3 Petunjuk privasi di kolom alasan teks bebas
 
-Setiap kolom alasan teks bebas yang nilainya tampil di audit log memakai satu kalimat petunjuk persis: **"Jangan menulis NIK, alamat, atau data medis."** Kalimat berupa teks bantu kecil di bawah kolom Alasan dan terhubung ke kolom lewat `aria-describedby` (urutan: [06-accessibility.md](06-accessibility.md) §Field dan galat). Berlaku di: reset password manual, pembatalan pendaftaran oleh petugas, pemindahan pasien, pengecualian jadwal, dan ganti nomor HP admin. Alasan: identitas dapat terketik di teks bebas. Test per domain: [../domains/01-auth-account/tests.md](../domains/01-auth-account/tests.md) §2, [../domains/04-booking/tests.md](../domains/04-booking/tests.md) §2, [../domains/03-schedule-sessions/tests.md](../domains/03-schedule-sessions/tests.md) §2. Alasan petugas yang ikut dikirim ke pasien lewat WhatsApp: [../domains/09-notifications/ui.md](../domains/09-notifications/ui.md) dan [../domains/12-whatsapp-service/ui.md](../domains/12-whatsapp-service/ui.md).
+Setiap kolom alasan teks bebas yang nilainya tampil di audit log memakai satu kalimat petunjuk persis: **"Jangan menulis NIK, alamat, atau data medis."** Kalimat berupa teks bantu kecil di bawah kolom Alasan dan terhubung ke kolom lewat `aria-describedby` (urutan: [06-accessibility.md](06-accessibility.md) §Field dan galat). Berlaku di: reset password manual, pembatalan pendaftaran oleh petugas, pemindahan pasien, pengecualian jadwal, dan ganti nomor HP admin. Test per domain: [../domains/01-auth-account/tests.md](../domains/01-auth-account/tests.md) §2, [../domains/04-booking/tests.md](../domains/04-booking/tests.md) §2, [../domains/03-schedule-sessions/tests.md](../domains/03-schedule-sessions/tests.md) §2. Alasan petugas yang ikut dikirim ke pasien lewat WhatsApp: [../domains/09-notifications/ui.md](../domains/09-notifications/ui.md) dan [../domains/12-whatsapp-service/ui.md](../domains/12-whatsapp-service/ui.md).
 
 ### 14.4 Arahan di detail kunjungan pasien
 
@@ -284,7 +285,7 @@ Alert info di bawah header `patient/visits/show` memuat satu kalimat tanpa judul
 
 ### 14.5 Anjuran petugas untuk akun sementara
 
-Petugas menyarankan pasien segera masuk dan mengganti password di klinik saat akun sementara dibuat, agar jeda risiko password awal bersama singkat. Ini anjuran lisan prosedur klinik (tidak ada teks UI khusus di kode `[VERIFIKASI]`: pencarian kata "segera" di `resources/js/` dan `lang/id/` tidak menemukan teks anjuran itu). Aturan akun sementara: [../domains/01-auth-account/spec.md](../domains/01-auth-account/spec.md) §4 Aturan bisnis.
+Saat akun sementara dibuat, petugas melihat satu kalimat anjuran: **"Minta pasien login dan mengganti password sekarang di klinik."** (`lang/id/appointments.php:10`, kunci `temporary_account_message`). Server mengirimnya lewat `app/Http/Resources/WalkInBookingResource.php:27` (hasil walk-in) dan `app/Http/Controllers/Staff/PatientController.php:168` (pindah pasien ke akun baru, dikirim sebagai flash `temporaryAccountMessage`). Tampil di panel sukses walk-in kalender sebagai alert info (`resources/js/components/assistant-calendar/panels/walk-in-success.tsx:67–70`), di sheet ringkasan pendaftaran (`resources/js/components/booking/booking-summary-sheet.tsx:162–168`), dan di halaman profil pasien sebagai alert warning yang tetap tampil sampai petugas menekan "Tutup" atau pindah halaman (`resources/js/components/patients/temporary-account-notice.tsx`, dipasang di `resources/js/pages/staff/patients/show.tsx:108`). Rincian layar dan aturan akun sementara: [../domains/01-auth-account/ui.md](../domains/01-auth-account/ui.md) dan [../domains/01-auth-account/spec.md](../domains/01-auth-account/spec.md) §4 Aturan bisnis; pendaftaran walk-in: [../domains/04-booking/ui.md](../domains/04-booking/ui.md).
 
 ### 14.6 Teks khusus domain
 
@@ -299,14 +300,15 @@ Semua tanggal dan jam dikonversi ke **zona cabang** (`branch_timezone` dari Reso
 | Data | Format | Contoh | Fungsi |
 |---|---|---|---|
 | Tanggal lengkap | `EEEE, d MMMM yyyy` (locale `id`) | Selasa, 10 November 2026 | `formatLongDate`, `formatLongCalendarDate` (`format-date.ts:7,44`) |
-| Tanggal ringkas (tabel, strip) | `d MMM yyyy` / `EEE d` | 10 Nov 2026 / Sel 10 | `formatShortDate`, `formatShortDateInZone`, `formatWeekdayShort` (`:21,31,57`) |
+| Tanggal ringkas (tabel) | `d MMM yyyy` | 10 Nov 2026 | `formatShortDate`, `formatShortDateInZone` (`:21,31`) |
+| Nama hari singkat + angka tanggal (header kolom kalender) | `EEE d` | Sel 10 | `formatWeekdayShort` (`:57`, hanya nama hari "Sel") + `formatDayOfMonth` (`:62`, hanya angka "10"), digabung di `resources/js/components/assistant-calendar/column-header.tsx:57`; strip tanggal pendaftaran menampilkan keduanya terpisah (`resources/js/components/booking/date-strip.tsx:291,306`) |
 | Jam | 24 jam, pemisah titik | 08.00 | `formatTime` (`:90`) |
 | Jam + zona | `HH.mm` + singkatan zona | 08.10 WIB | `formatTimeWithZone` (`:95`) |
 | Rentang sesi | `HH.mm–HH.mm` + singkatan zona | 08.00–12.00 WIB | `formatTimeRange` (`:202`) |
 | Tanggal + jam | `d MMM yyyy, HH.mm` | 9 Nov 2026, 14.32 | `formatDateTime` (`:130`) |
 | Tenggat | tanggal + jam + zona | 15 Nov 2026, 19.00 WIB | `formatDateTimeWithZone` (`:194`) |
 | Waktu relatif (notifikasi) | Hari ini/Kemarin + jam | Hari ini, 14.32 | `formatRelativeDateTime` (`:152`) |
-| Terakhir diperbarui | jam dengan detik | Diperbarui 14.32.05 | `formatTimeWithSeconds` (`:99`) |
+| Terakhir diperbarui | jam dengan detik | Diperbarui 14.32.05 | `formatTimeWithSeconds` (`:100`) |
 | Rentang tanggal filter | satu hari / tahun sama / tahun berbeda | 12 Nov 2026 · 1 Nov – 12 Nov 2026 · 28 Des 2026 – 3 Jan 2027 | `formatCalendarRange` (`:344`) |
 
 - Singkatan zona (WIB, WITA, WIT) berasal dari satu sumber: `zoneAbbreviation` (`format-date.ts:238`) membaca `resources/js/lib/branch-timezones.ts`; zona di luar tiga zona Indonesia tampil tanpa singkatan. Nama zona di teks tidak ditulis tetap "WIB".
@@ -323,11 +325,11 @@ Aturan di atas berlaku untuk **tanggal dan jam yang dibaca pengguna**. Di luar c
 |---|---|---|
 | Bilangan | Pemisah ribuan titik | 1.250 |
 | Nomor antrean | Angka tanpa nol di depan | 7 |
-| Nomor HP tampil | Dikelompokkan 4-4-sisa, mulai `0`, lewat `formatPhone` (`resources/js/lib/format-phone.ts:6–13`) di **semua layar** | 0812 3456 7890 |
+| Nomor HP tampil | Dikelompokkan 4-4-sisa, mulai `0`, lewat `formatPhone` (`resources/js/lib/format-phone.ts:5–11`) di **semua layar** | 0812 3456 7890 |
 | Nomor HP tersamar (OTP) | 4 digit awal + 4 digit akhir | 0812••••7890 |
 
 - Yang tersimpan dan dikirim server selalu berbentuk `62…`; yang tampil ke pengguna selalu bentuk lokal berkelompok, termasuk tabel dan kartu pasien, tabel pengguna, sheet "Ganti nomor HP", pemilih akun dan pasien di walk-in, isian hanya-baca "Nomor HP" di `settings/profile`, nilai awal isian `settings/phone`, dan nomor pengirim WhatsApp di `admin/whatsapp` (`null` tetap "tidak diketahui"). Isian yang diketik pengguna boleh berbentuk yang dikenali penormal dan dinormalkan server oleh `PhoneNumber::normalize`. Aturan normalisasi: [../domains/01-auth-account/spec.md](../domains/01-auth-account/spec.md) §4 Aturan bisnis.
-- **Format nomor lain:** No. RM, nomor referensi pendaftaran (`BK-YYYYMMDD-NNNN`), dan nomor antrean didefinisikan di domain pemiliknya; indeks istilah di [../README.md](../README.md) §Indeks istilah. Nomor pengirim WhatsApp klinik: [../domains/12-whatsapp-service/spec.md](../domains/12-whatsapp-service/spec.md) §6.
+- **Format nomor lain yang tampil:** No. RM berbentuk `RM-YYYY-NNNNN`, mis. `RM-2026-00001` (`app/Actions/Patients/CreatePatient.php:40`); nomor referensi pendaftaran berbentuk `BK-YYYYMMDD-NNNN`, mis. `BK-20261120-0003` (`app/Actions/Appointments/GenerateAppointmentReference.php:22`). Aturan penomoran (keunikan, urutan, zona tahun) dan definisi istilahnya ada di domain pemilik dan [../README.md](../README.md) §Indeks istilah. Nomor pengirim WhatsApp klinik: [../domains/12-whatsapp-service/spec.md](../domains/12-whatsapp-service/spec.md) §6.
 - Gaya angka kartu KPI dan ukuran huruf tabel: [02-design-tokens.md](02-design-tokens.md) §6.2; gaya angka KPI yang dua macam terbuka (OQ-126).
 
 ## 16. Judul halaman, label aksi dan label navigasi
@@ -351,43 +353,42 @@ Aturan di atas berlaku untuk **tanggal dan jam yang dibaca pengguna**. Di luar c
 
 ## 17. Privasi di layar
 
-- Portal pasien: antrean hanya menampilkan **nomor dan status agregat**, tidak pernah nama pasien lain.
-- Akun keluarga: setiap kartu, baris, notifikasi, dan toast menyebut **nama pasien** yang bersangkutan.
-- Password tidak pernah ditampilkan kembali; tidak ada fitur "lihat password tersimpan".
-- Kode undangan asisten ditampilkan **sekali**.
-- OTP tidak pernah tampil di layar admin atau log.
-- Field `internal_note` tidak pernah dirender di halaman pasien; label "Catatan internal" hanya di layar petugas.
-- Lampiran medis tersimpan di disk privat server, tanpa URL publik, dan diunduh lewat otorisasi: [../04-security-privacy.md](../04-security-privacy.md) §Privasi.
+Aturan teks yang berkaitan dengan privasi:
 
-Aturan privasi dan ancaman lengkap: [../04-security-privacy.md](../04-security-privacy.md) §Privasi.
+- Akun keluarga: setiap kartu, baris, notifikasi, dan toast menyebut **nama pasien** yang bersangkutan (§2, §8).
+- Pesan galat dan pemulihan bersifat netral dan tanpa data pasien lain (§3.3; [05-ux-writing-galat.md](05-ux-writing-galat.md) §9.1).
+- Kolom alasan teks bebas yang tampil di audit log memakai kalimat petunjuk privasi yang baku (§14.3).
+
+Daftar apa yang boleh dan tidak boleh tampil di layar (antrean pasien, password, kode undangan, OTP, catatan internal, lampiran medis) dimiliki [../04-security-privacy.md](../04-security-privacy.md) §Privasi.
 
 ## 18. Hal terbuka
 
 Butir di bawah ini terbuka; tidak diputuskan di dokumen ini. Nomor OQ ada di [../09-open-items.md](../09-open-items.md) §OQ.
 
 - **Gaya angka kartu KPI dan kontras teks di titik atas gradien tombol utama:** [OQ-126](../09-open-items.md#oq-126).
-- **Penyeragaman teks Data Table:** keadaan sekarang memakai dua gaya kalimat tanpa hasil ("… tidak ditemukan. Periksa ejaan kata kunci." di pasien, riwayat, dan kontrol; "Tidak ada … yang cocok. Periksa kata kunci." di halaman lain), dua gaya label/placeholder cari (label bersebutan objek + placeholder tanpa kata "Cari", atau label "Cari" + placeholder berawalan "Cari …"), dan nama aksesibel paginasi yang belum satu pola. Dokumen ini mencatat keadaan kode apa adanya; OQ baru (lihat laporan, usulan penyeragaman).
-- **Label bahasa Indonesia dan ukuran tombol tutup toast:** tombol tutup bawaan Sonner (`closeButton`, `resources/js/components/ui/sonner.tsx:15`) belum diberi label Indonesia; OQ baru.
-- **Usulan jeda baris (pemotongan dua baris) untuk teks panjang:** OQ baru (komponen: [04-components/03-tables-lists.md](04-components/03-tables-lists.md) §Teks panjang).
+- **Penyeragaman teks Data Table:** keadaan sekarang memakai dua gaya kalimat tanpa hasil ("… tidak ditemukan. Periksa ejaan kata kunci." di pasien, riwayat, dan kontrol; "Tidak ada … yang cocok. Periksa kata kunci." di halaman lain), dua gaya label/placeholder cari (label bersebutan objek + placeholder tanpa kata "Cari", atau label "Cari" + placeholder berawalan "Cari …"), dan nama aksesibel paginasi yang belum satu pola. Dokumen ini mencatat keadaan kode apa adanya. OQ baru, nomor belum diberikan; tautan [../09-open-items.md](../09-open-items.md) §OQ.
+- **Label bahasa Indonesia dan ukuran tombol tutup toast:** tombol tutup bawaan Sonner (`closeButton`, `resources/js/components/ui/sonner.tsx:15`) belum diberi label Indonesia. OQ baru, nomor belum diberikan; tautan [../09-open-items.md](../09-open-items.md) §OQ.
+- **Usulan jeda baris (pemotongan dua baris) untuk teks panjang:** OQ baru, nomor belum diberikan; tautan [../09-open-items.md](../09-open-items.md) §OQ (komponen: [04-components/03-tables-lists.md](04-components/03-tables-lists.md) §Teks panjang).
 - **Kriteria WCAG 2.2:** [06-accessibility.md](06-accessibility.md) §Hal terbuka.
 
 ## Keputusan & alasan
 
-- D-430 — satu kalimat netral lengkap dipakai karena sesuai teks aplikasi dan menjaga kerahasiaan status pendaftaran nomor.
+- D-430 — dokumen memakai satu kutipan lengkap teks netral seperti di aplikasi; versi pendek dihapus.
 - D-431 — istilah baku untuk pasien adalah "Kode OTP"; alasan user: "Selalu gunakan Kode OTP (kuncinya ada di kata OTP) karena itu sudah menjadi bahasa yang dipahami oleh user". Panduan bahasa yang diubah; layar dan test tetap.
-- D-433 — judul tab mengikuti `APP_NAME` (sesuai kode); cadangan nama "Laravel" yang ganda dihapus di pekerjaan kode terpisah, karena nama klinik harus satu sumber.
-- D-437 — kedua tombol "Cari" di walk-in dicatat sesuai kode; cari otomatis tabel dan cari manual walk-in berlaku di tempat masing-masing, agar tombol akun tidak dihapus oleh pembacaan "satu-satunya tombol".
-- D-438 — larangan frasa "Pilih tanggal" hanya untuk tombol filter tanggal halaman daftar; label deretan tanggal pendaftaran dicatat di domain pendaftaran, karena itu grup pilihan sesi, bukan filter daftar.
-- D-448 — label tombol panel probing ("Sebelumnya"/"Gigi NN") dicatat di domain odontogram, dan larangan "Sebelumnya" pada tabel tidak berlaku di sana, karena aksinya antar gigi, bukan paginasi.
-- D-458 — teks galat kalender sebaris yang berlaku ("Data belum dapat dimuat" / "Belum diperbarui sejak …") ditulis, karena pembaca membutuhkan teks yang tampil sekarang.
-- D-468 — (8.3) format bulan pendek dipindah ke `format-date.ts` di pekerjaan kode terpisah dengan tampilan tetap; (8.5) "Unduh" untuk berkas yang ada dan "Ekspor" untuk hasil yang dibuat sistem, karena keduanya pengalaman berbeda; (8.6) sumber ditautkan per topik dengan titik acuan terbaru.
-- D-421 — keadaan kosong umumnya tanpa ilustrasi, dengan pengecualian animasi Data Table (D-305), karena keputusan animasi dan kodenya sudah sejalan.
-- D-420 — primitif paginasi kit yang tidak punya pemakai dan test khususnya dicopot di pekerjaan terpisah setelah cakupan diverifikasi, agar teks paginasi lama tidak terbawa ke tabel baru.
+- D-433 — judul tab mengikuti `APP_NAME` (sesuai kode); cadangan nama "Laravel" yang ganda dihapus di pekerjaan kode terpisah.
+- D-278 — nama klinik di layar dan judul tab berasal dari satu sumber, `APP_NAME` (`config('app.name')`); tidak ada `VITE_APP_NAME`.
+- D-437 — kedua tombol "Cari" di walk-in (cari pasien dan cari akun keluarga) dicatat sesuai kode; cari otomatis tabel dan cari manual walk-in berlaku di tempat masing-masing.
+- D-438 — larangan frasa "Pilih tanggal" hanya untuk tombol filter tanggal halaman daftar; label tersembunyi deretan tanggal pendaftaran dicatat di domain pendaftaran.
+- D-448 — label tombol panel probing ("Sebelumnya"/"Gigi NN") dicatat di domain odontogram; larangan "Sebelumnya" pada tabel tidak berlaku di sana.
+- D-458 — teks galat kalender sebaris yang berlaku ("Data belum dapat dimuat" / "Belum diperbarui sejak …") ditulis.
+- D-468 — (8.3) format bulan pendek dipindah ke `format-date.ts` di pekerjaan kode terpisah dengan tampilan tetap; (8.5) "Unduh" untuk berkas yang ada dan "Ekspor" untuk hasil yang dibuat sistem; (8.6) sumber ditautkan per topik dengan titik acuan terbaru.
+- D-421 — aturan umum keadaan kosong tanpa ilustrasi, dengan pengecualian animasi Data Table (D-305).
+- D-420 — primitif paginasi kit yang tidak punya pemakai dan test khususnya dicopot di pekerjaan terpisah setelah cakupan diverifikasi.
 - D-422 — varian dan ekspor kit yang terbukti tak terpakai (termasuk `SidebarRail` bernama aksesibel "Toggle sidebar") dicopot di pekerjaan terpisah; varian bawaan Badge tetap.
-- D-473 — (12.14) toolbar dua baris, cari otomatis, dan pengecualian walk-in dipertahankan sesuai aplikasi; (12.20) label bahasa dan ukuran tombol tutup toast, gaya angka KPI, jeda baris teks panjang, dan penyeragaman teks Data Table dicatat sebagai hal terbuka, karena belum diputuskan.
-- D-46 — teks tombol ikon sidebar: "Ciutkan menu"/"Lebarkan menu" di desktop dan "Buka menu" di ponsel, dengan nama aksesibel dan tooltip yang sama; alasan tidak tertulis di sumber.
-- D-160 — waktu notifikasi relatif untuk hari ini dan kemarin, format tanggal + jam untuk yang lebih lama, di zona klinik; alasan tidak tertulis di sumber.
-- D-220, D-225, DL-59 — petunjuk satu kalimat di kolom alasan teks bebas, karena identitas dapat terketik di alasan yang tampil di audit log.
+- D-473 — (12.14) toolbar dua baris, cari otomatis, dan pengecualian walk-in dipertahankan sesuai aplikasi; (12.20) label bahasa dan ukuran tombol tutup toast, gaya angka KPI, jeda baris teks panjang, dan penyeragaman teks Data Table dicatat sebagai hal terbuka.
+- D-46 — teks tombol ikon sidebar: "Ciutkan menu"/"Lebarkan menu" di desktop dan "Buka menu" di ponsel, dengan nama aksesibel dan tooltip yang sama.
+- D-160 — waktu notifikasi relatif untuk hari ini dan kemarin, format tanggal + jam untuk yang lebih lama, di zona klinik.
+- D-220, D-225, DL-59 — satu kalimat petunjuk di kolom alasan teks bebas yang nilainya tampil di audit log.
 - D-282 — nomor HP tampil selalu dalam bentuk lokal berkelompok di semua layar, sedangkan yang disimpan tetap `62…`.
 - D-194 — arahan MED-12 di detail kunjungan pasien berupa satu alert tanpa tombol; prosedur formal menunggu OQ-10.
 - D-392 — kalimat kosong yang diakhiri nama pasien tidak menggandakan titik bila nama sudah berakhir titik.
@@ -395,5 +396,5 @@ Butir di bawah ini terbuka; tidak diputuskan di dokumen ini. Nomor OQ ada di [..
 - D-304, D-331 — paginasi tanpa nomor halaman (ikon « ‹ › » dan "Halaman x dari y"), rentang di kiri baris bawah, "Baris per halaman" di baris atas.
 - D-287, D-291 — kolom cari otomatis tanpa tombol "Cari"; filter berlabel di pemicu "{label}: {nilai}".
 - D-292 — pemilih tanggal dengan pilihan cepat dan teks "Tanggal: {nilai}".
-- PRD §7.3 — status internal boleh berbeda dari label UI selama label produk terpenuhi; alasan tidak tertulis di sumber.
-- PRD §12.2 — petugas menyarankan pasien segera masuk dan mengganti password di klinik; risiko password awal bersama diterima klinik (D-413).
+- PRD §7.3 — status internal boleh berbeda dari label UI selama label produk terpenuhi.
+- PRD §12.2, D-413 — risiko password awal bersama untuk akun sementara diterima klinik; petugas diberi anjuran agar pasien mengganti password (§14.5).
