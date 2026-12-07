@@ -52,11 +52,11 @@ Model `App\Models\ConsentText`: `fillable` `consent_type`, `version`, `title`, `
 
 Tabel `consents` (bukti persetujuan per akun dan versi: `user_id`, `consent_text_id`, `accepted_at`, `ip_address`; unik `(user_id, consent_text_id)`; FK `restrictOnDelete` ke `users` dan `consent_texts`; tanpa `created_at`/`updated_at`) dimiliki [01-auth-account/data.md](../01-auth-account/data.md). Domain ini hanya bergantung padanya: versi `consent_texts` yang sudah dirujuk satu baris `consents` tidak dapat dihapus karena FK `restrictOnDelete` (`2026_11_07_153653_create_consents_table.php:17`), dan memang tidak ada route hapus ([backend.md](backend.md) §1).
 
-### A. Keadaan sekarang: tabel lain yang disebut rancangan lama
+### A. Tabel lain yang berkaitan
 
 - `activity_log` (audit lintas modul, paket Spatie Activitylog): dimiliki [10-reports-audit](../10-reports-audit/data.md). Domain ini hanya menulis baris dengan nama log `system-settings`, `consents`, dan `whatsapp` ([backend.md](backend.md) §3).
 - Tidak ada tabel `export_jobs` di migrasi (`database/migrations/` tidak memuatnya); ekspor laporan dimiliki [10-reports-audit](../10-reports-audit/spec.md).
-- Kolom `scope` dan `updated_by` pada `system_settings` yang tertulis di rancangan PRD lama tidak ada di kode; kolom nyata adalah `key`, `value`, `updated_by_user_id`, `created_at`, `updated_at` (tabel di atas).
+- Tabel `system_settings` tidak punya kolom `scope` maupun `updated_by`; kolomnya adalah `key`, `value`, `updated_by_user_id`, `created_at`, `updated_at` (tabel di atas).
 
 ### B. Rancangan disetujui: kuota maksimal 10 per sesi, per cabang
 

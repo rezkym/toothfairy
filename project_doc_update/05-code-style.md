@@ -322,7 +322,7 @@ Git memeriksa bentuk nama ref menurut [aturan nama ref Git](https://git-scm.com/
 
 **Komponen, token, dan gaya**
 
-- D-252 — gradasi, kaca, dan bayangan hanya lewat token terdaftar; tema hasil eksperimen yang disetujui menggantikan larangan lama.
+- D-252 — gradasi, kaca, dan bayangan hanya lewat token terdaftar; tema hasil eksperimen yang disetujui adalah acuan.
 - D-255 — semua daftar berbentuk tabel yang berpaginasi dan bisa dicari; cakupan data pencarian tidak berubah (alasan tidak tertulis di sumber).
 - D-265 — urut kolom diproses di server lewat `ListSort` dengan whitelist, karena tabel buatan manual per halaman tidak sesuai harapan user dan yang diminta tabel headless dengan kolom terdefinisi.
 - D-285 — semua tabel daftar memakai Data Table (`useDataTable` + `DataTable`), bukan hanya delapan halaman pertama (alasan tidak tertulis di sumber).

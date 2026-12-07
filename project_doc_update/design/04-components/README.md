@@ -59,7 +59,7 @@ Berkas ini hanya indeks dan aturan lintas-komponen. Definisi, anatomi, varian, t
 | Skeleton, Spinner, keadaan memuat/kosong/galat | [05](05-overlays-feedback.md) §8 |
 | Halaman galat (`ErrorFrame`, `errors/show`) | [05](05-overlays-feedback.md) §9 |
 | Tabs | [../03-layout-navigation-tab.md](../03-layout-navigation-tab.md) §Tab bergaris |
-| Sidebar, menu bersarang, rel sidebar, Breadcrumb, kerangka halaman | [../03-layout-navigation.md](../03-layout-navigation.md) |
+| Sidebar, menu bersarang, rel sidebar, Breadcrumb, kerangka halaman | [../03-layout-navigation-sidebar.md](../03-layout-navigation-sidebar.md) §2.1 Sidebar (sidebar, menu bersarang, rel sidebar); [../03-layout-navigation.md](../03-layout-navigation.md) (Breadcrumb, kerangka halaman) |
 
 Istilah komponen yang didefinisikan di kelompok ini (Lonceng, Panel notifikasi, Pil perhatian, Kartu info, Kartu angka, Daftar label–nilai, Pemicu Select membungkus) ditunjuk satu baris per istilah di indeks istilah [../../README.md](../../README.md); definisinya hanya ada di berkas kelompok di atas.
 
@@ -130,7 +130,7 @@ Setiap butir menyatakan aturan yang disetujui, keadaan kode saat ini, dan bahwa 
 ## Komponen terkait
 
 - Token warna, tipografi, bayangan, jarak: [../02-design-tokens.md](../02-design-tokens.md).
-- Kerangka halaman, sidebar, breadcrumb, tab menu: [../03-layout-navigation.md](../03-layout-navigation.md).
+- Kerangka halaman dan breadcrumb: [../03-layout-navigation.md](../03-layout-navigation.md). Sidebar: [../03-layout-navigation-sidebar.md](../03-layout-navigation-sidebar.md) §2.1 Sidebar. Tab menu: [../03-layout-navigation-tab.md](../03-layout-navigation-tab.md) §7 Tab.
 - Teks baku, label status, tanggal, pola pesan: [../05-ux-writing.md](../05-ux-writing.md).
 - Fokus, kontras, ukuran sentuh, pembaca layar: [../06-accessibility.md](../06-accessibility.md).
 - Nomor HP memakai komponen kit yang sudah ada tanpa komponen atau paket baru ([01-buttons-forms.md](01-buttons-forms.md) §7).

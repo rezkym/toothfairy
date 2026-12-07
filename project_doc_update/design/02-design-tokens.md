@@ -87,7 +87,7 @@ Setiap status (kecuali `neutral`) punya empat token: `-solid` (ikon, tombol dest
 - **Info memakai biru, bukan `--primary`**, supaya pesan informasi tidak tertukar dengan tombol dan aksi utama.
 - `neutral` tidak punya token `-solid`, `-soft` atau `-border`; badge `neutral` = `bg-muted text-neutral-foreground`.
 - Badge dan alert: latar `-soft` dan teks `-foreground` (pola pucat-gelap). **Tidak ada** badge saturasi penuh berteks putih, kecuali status "Sedang Diperiksa" ([04-components/02-cards-alerts-badges.md](04-components/02-cards-alerts-badges.md)).
-- Warna **tidak pernah** menjadi satu-satunya pembawa arti; selalu ada teks ([06-accessibility.md](06-accessibility.md) §Informasi selain warna).
+- Warna **tidak pernah** menjadi satu-satunya pembawa arti; selalu ada teks ([06-accessibility.md](06-accessibility.md) §Kontras dan penanda status).
 - Pemetaan status booking ke tone: konstanta `APPOINTMENT_STATUS_TONE` dan fungsi `appointmentStatusTone` di `components/sessions/session-options.ts`; `isAffected` di berkas yang sama.
 
 ## 6. Tipografi
@@ -134,7 +134,7 @@ Pengecualian angka dan ukuran (nilai dari kode):
 
 Aturan:
 
-- Body 16 px dipilih karena pengguna termasuk pasien lanjut usia. Teks isian input **minimal 16 px di ponsel** agar iOS tidak memperbesar layar saat input disentuh ([06-accessibility.md](06-accessibility.md) §Keterbacaan dan input).
+- Body 16 px dipilih karena pengguna termasuk pasien lanjut usia. Teks isian input **minimal 16 px di ponsel** agar iOS tidak memperbesar layar saat input disentuh ([06-accessibility.md](06-accessibility.md) §Keterbacaan, reflow, dan target sentuh).
 - Huruf kapital semua hanya untuk singkatan (RM, NIK). Tidak ada label kecil huruf kapital berjarak lebar. **Satu pengecualian:** label "LANGKAH n" di stepper wizard pemeriksaan ([../domains/08-assistant-calendar/ui-panels.md](../domains/08-assistant-calendar/ui-panels.md)) berhuruf kapital seperti acuan; sumber teks "Langkah n" ditampilkan kapital lewat `uppercase`, `text-caption` 12 px/500 `--muted-foreground`, **tanpa jarak huruf lebar** (tracking 0) dan tidak lebih kecil dari 12 px; pembaca layar membaca "Langkah n". Tidak berlaku untuk label atau komponen lain. Aturan kapitalisasi dan format angka: [05-ux-writing.md](05-ux-writing.md).
 - Rata kiri. Angka di tabel rata kanan.
 - Satu baris teks paragraf maksimal sekitar 75 karakter (kelas `max-w-prose` untuk teks panjang seperti teks persetujuan).
@@ -241,8 +241,8 @@ Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan nom
 - D-16 — keterbacaan menang atas kemiripan dengan gambar acuan bila bertentangan.
 - D-17 — hanya mode terang, tanpa varian gelap dan tanpa halaman pengaturan tampilan. Alasan tidak tertulis.
 - D-45 — warna bar loading Inertia = `var(--muted-foreground)`; alasan tidak tertulis.
-- D-46, D-281 — merek berupa teks nama klinik tanpa kotak atau ikon; alasan: ikon sebelumnya adalah merek bawaan Laravel.
-- D-252 — tema hasil eksperimen (primer oranye `#C94500`, latar gradien, bayangan, kaca) menjadi acuan dan menggantikan aturan lama yang bertentangan; aturan keterbacaan (kontras, 44 px di ponsel, fokus keyboard, status = teks + warna) tetap. Alasan: keputusan user setelah memeriksa tampilan sendiri.
+- D-46, D-281 — merek berupa teks nama klinik tanpa kotak atau ikon; alasan: ikon bawaan starter kit adalah merek Laravel, bukan merek klinik.
+- D-252 — tema hasil eksperimen (primer oranye `#C94500`, latar gradien, bayangan, kaca) adalah acuan; aturan keterbacaan (kontras, 44 px di ponsel, fokus keyboard, status = teks + warna) tetap. Alasan: keputusan user setelah memeriksa tampilan sendiri.
 - D-273, D-275 — token `--table-border` menjadi satu warna garis semua tabel; alasan: garis perlu tampak di latar putih dan `--muted`, sedangkan `--border` terlalu pudar dan `--input` terlalu tegas. Kontrasnya di bawah 3:1 dicatat sebagai hal terbuka.
 - D-300 — `SearchField` mempertahankan teks 16 px di semua lebar sesuai aturan isian ponsel (§6.2); alasan tidak tertulis.
 - D-104 (butir 4) — tone status booking = konstanta `APPOINTMENT_STATUS_TONE` dan fungsi `appointmentStatusTone` di `components/sessions/session-options.ts`, bukan komponen badge milik booking; alasan tidak tertulis.

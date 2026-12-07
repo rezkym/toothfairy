@@ -27,7 +27,7 @@ Halaman galat 403, 404, 419, 500, dan 503 merender satu halaman Inertia (`errors
 
 ### 9.2 Galat global
 
-Keadaan halaman global di kerangka: password sementara (wajib ganti), perubahan persetujuan, onboarding, dan galat terlokalisasi. Tata letak dan pengecualian kerangka (alamat tanpa route, status bawaan): [03-layout-navigation.md](03-layout-navigation.md) §Keadaan halaman global; teks per keadaan: [../domains/01-auth-account/ui.md](../domains/01-auth-account/ui.md) §5 Keadaan dan [../domains/02-access-organization/ui.md](../domains/02-access-organization/ui.md) §5. Pola teks galat terlokalisasi: halaman galat §9.1; tampilan komponen: [04-components/05-overlays-feedback.md](04-components/05-overlays-feedback.md) §Keadaan galat.
+Keadaan halaman global di kerangka: password sementara (wajib ganti), perubahan persetujuan, onboarding, dan galat terlokalisasi. Tata letak dan pengecualian kerangka (alamat tanpa route, status bawaan): [03-layout-navigation.md](03-layout-navigation.md) §Keadaan halaman global; teks per keadaan: [../domains/01-auth-account/ui.md](../domains/01-auth-account/ui.md) §5 Keadaan dan [../domains/02-access-organization/ui.md](../domains/02-access-organization/ui.md) §5. Pola teks galat terlokalisasi: halaman galat §9.1; tampilan komponen: [04-components/05-overlays-feedback.md](04-components/05-overlays-feedback.md) §8 Memuat, kosong, dan galat dan §9 Halaman galat global.
 
 Peringatan batas percobaan (throttle) memakai kalimat dengan hitung mundur dan tampil sebagai alert warning, contoh: "Terlalu banyak percobaan masuk. Coba lagi dalam :seconds detik." (`lang/id/auth.php:6`) dan "Terlalu banyak percobaan mengganti password. Coba lagi dalam :seconds detik." (`lang/id/auth.php:4`). Komponen alert: [04-components/02-cards-alerts-badges.md](04-components/02-cards-alerts-badges.md).
 
@@ -104,7 +104,7 @@ Pesan validasi (JSON 422 dan `errors.<field>` Inertia) dirakit dari tiga bahan: 
 | `name` | nama lengkap | 267 |
 | `phone` | nomor HP | 268 |
 
-**Aturan rujukan:** teks yang dirakit dari satu baris tabel pola + satu label tabel atribut dianggap tertulis di dokumen ini, sehingga test boleh memeriksa teks lengkapnya tanpa kutipan tambahan. Pesan khusus fitur tetap dikutip di kontrak fiturnya. Pesan "Kuota default minimal 1." punya dua sumber dengan kalimat sama: kunci `system-settings.value.min` (`lang/id/system-settings.php`) dan pola `min` numeric + atribut `default_capacity` (jadwal rutin). Aturan di sisi test: [../06-testing.md](../06-testing.md) §Konvensi; aturan bahasa di kode: [../05-code-style.md](../05-code-style.md) §Aturan bahasa & penamaan.
+**Aturan rujukan:** teks yang dirakit dari satu baris tabel pola + satu label tabel atribut dianggap tertulis di dokumen ini, sehingga test boleh memeriksa teks lengkapnya tanpa kutipan tambahan. Pesan khusus fitur tetap dikutip di kontrak fiturnya. Pesan "Kuota default minimal 1." punya dua sumber dengan kalimat sama: kunci `system-settings.value.min` (`lang/id/system-settings.php`) dan pola `min` numeric + atribut `default_capacity` (jadwal rutin). Aturan di sisi test: [../06-testing.md](../06-testing.md) §Konvensi; aturan bahasa di kode: [../05-code-style.md](../05-code-style.md) §2 Bahasa dan penamaan.
 
 Teks validasi khusus satu domain: ganti nomor HP admin dan undangan asisten di [../domains/02-access-organization/ui.md](../domains/02-access-organization/ui.md) §4; ringkasan status WhatsApp di [../domains/11-admin-settings/ui.md](../domains/11-admin-settings/ui.md) §4 dan [../domains/12-whatsapp-service/ui.md](../domains/12-whatsapp-service/ui.md).
 
@@ -114,7 +114,7 @@ Teks validasi khusus satu domain: ganti nomor HP admin dan undangan asisten di [
 - D-495 — simpan klinis yang tertimpa ditolak dengan pesan "Catatan sudah diubah orang lain, muat ulang"; teks final ikut dokumen ini saat tiket.
 - D-498 — geser sesi ditolak bila membuat pasien terdaftar bentrok; pesan menyebut nama pasien dan janji yang bentrok.
 - D-500 — pada pindah jadwal pendaftaran asal tidak dihitung bentrok; teks pesan penolakan ikut dokumen ini saat tiket.
-- D-516 — menggantikan penolakan: asisten yang bentrok dengan dokter lain di cabang lain tidak ditolak, hanya diberi peringatan "Asisten X juga bertugas untuk dokter Y di cabang Z pada jam ini"; asisten melihat kedua sesi dan memilih sendiri. Kutipan user: "seharusnya sesi dokter ga di tolak, dokter tetap bisa praktek tanpa asisten."
+- D-516 — asisten yang bentrok dengan dokter lain di cabang lain tidak ditolak, hanya diberi peringatan "Asisten X juga bertugas untuk dokter Y di cabang Z pada jam ini"; asisten melihat kedua sesi dan memilih sendiri. Kutipan user: "seharusnya sesi dokter ga di tolak, dokter tetap bisa praktek tanpa asisten."
 - D-505 — permintaan izin edit ganda ditolak dengan "Permintaan Anda masih menunggu jawaban dokter".
 - D-509 — Panggil ditolak bila pasien sedang diperiksa di sesi lain, dengan pesan yang menyebut cabangnya.
 - D-113 — pesan validasi dirakit dari kalimat dasar, label atribut, dan parameter FormRequest.

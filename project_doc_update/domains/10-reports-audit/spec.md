@@ -34,7 +34,7 @@ Tidak termasuk (hanya ditautkan):
 | Role, permission, matriks akses | [02-access-organization/spec.md](../02-access-organization/spec.md) |
 | Nilai toleransi terlambat dokter | [02-access-organization/spec.md](../02-access-organization/spec.md); rumus terlambat [05-queue/spec.md](../05-queue/spec.md); jadwal [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md) menautkan. Pemilik akhir menunggu hasil sesi keterlambatan |
 | Antrean pesan WhatsApp, tabel catatan pengiriman | [12-whatsapp-service/](../12-whatsapp-service/spec.md) |
-| Kontrak cetak PDF (warna, ukuran) | [design/02-design-tokens.md](../../design/02-design-tokens.md) |
+| Kontrak cetak PDF (warna, ukuran) | [design/02-design-tokens-khusus.md](../../design/02-design-tokens-khusus.md) §15 Kontrak cetak PDF |
 
 ## 2. Peran yang terlibat
 
@@ -280,7 +280,7 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 ## 7. Keputusan & alasan
 
 - D-451 — Masa simpan diatur per kelompok oleh Superadmin dan empat kelompok dikunci selamanya, supaya jejak medis dan jejak siapa yang mengatur penghapusan tidak pernah hilang sementara catatan operasional tetap bisa dibersihkan.
-- D-418 — 365 hari untuk audit nonmedis dikonfirmasi sebagai nilai bawaan (bukan lagi batas tunggal); kebijakan penghapusan data nyata (OQ-10) tetap terbuka.
+- D-418 — 365 hari untuk audit nonmedis dikonfirmasi sebagai nilai bawaan (bukan batas tunggal); kebijakan penghapusan data nyata (OQ-10) tetap terbuka.
 - D-482 — Catatan pengiriman WhatsApp diberi baris masa simpan sendiri, bawaan 1 tahun, bukan kelompok terkunci karena bukan data medis.
 - D-481 — Aksi WhatsApp baru (scan QR, sambung ulang, hapus sesi cabang, kirim sekarang atau ulang) diaudit di kelompok `whatsapp`; Admin cabang mengelola WhatsApp cabangnya.
 - D-476 — Angka tindakan hanya sah bila ada katalog tindakan; sampai itu laporan menandai angkanya "dari teks bebas, belum sah" dan rancangan katalog menunggu persetujuan user.
@@ -326,11 +326,11 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 | Kebijakan retensi dan penghapusan data nyata | Terbuka, wajib diputuskan sebelum data nyata; tidak terjawab oleh pilihan 10 tahun atau Selamanya | [09-open-items.md](../../09-open-items.md) §OQ (OQ-10) |
 | Infrastruktur publik dan biaya | Sisa OQ-14 setelah masa simpan tercatat | 09-open-items.md §OQ (OQ-14) |
 | Katalog tindakan dan analitik frekuensi tindakan | Terbuka; rancangan (pengelola, wajib atau boleh teks bebas tambahan, data lama) perlu dirancang dan disetujui user | 09-open-items.md §OQ (OQ-13) |
-| Target performa REPORT-09, TC-31 bagian performa, TC-38 | Belum terbukti; target dan jadwal ukur ditunda, sebaiknya sebelum data nyata | 09-open-items.md §OQ (OQ baru, nomor diberikan A) |
+| Target performa REPORT-09, TC-31 bagian performa, TC-38 | Belum terbukti; target dan jadwal ukur ditunda, sebaiknya sebelum data nyata | [OQ-112](../../09-open-items.md#oq-112) |
 | Penggantian nama segmen Periode | Terbuka | 09-open-items.md §OQ (OQ-61) |
-| Kepala tabel laporan menempel saat digulir | Gagasan terbuka; aplikasi sekarang tidak menempel. Apakah butir ini termasuk keputusan 12.20 (ukuran dan bentuk komponen terbuka) belum dipastikan | 09-open-items.md §OQ (OQ baru, nomor diberikan A) |
-| Hak lihat jejak aksi WhatsApp bagi Admin cabang | Terbuka; sekarang hanya lingkup `all` yang melihat kelompok `whatsapp` (§4.6) | 09-open-items.md §OQ (OQ baru, nomor diberikan A) |
-| Sesi login yang masih aktif ikut terhapus saat ganti atau reset password dan saat akun dinonaktifkan | Terbuka; aturan menyebut "sesi login kedaluwarsa", kode menghapus semua sesi akun (§4.5) | [01-auth-account/spec.md](../01-auth-account/spec.md); 09-open-items.md §OQ (OQ baru, nomor diberikan A) |
+| Kepala tabel laporan menempel saat digulir | Gagasan terbuka; aplikasi sekarang tidak menempel. Apakah butir ini termasuk keputusan 12.20 (ukuran dan bentuk komponen terbuka) belum dipastikan | [OQ-122](../../09-open-items.md#oq-122) |
+| Hak lihat jejak aksi WhatsApp bagi Admin cabang | Terbuka; sekarang hanya lingkup `all` yang melihat kelompok `whatsapp` (§4.6) | [OQ-123](../../09-open-items.md#oq-123) |
+| Sesi login yang masih aktif ikut terhapus saat ganti atau reset password dan saat akun dinonaktifkan | Terbuka; aturan menyebut "sesi login kedaluwarsa", kode menghapus semua sesi akun (§4.5) | [01-auth-account/spec.md](../01-auth-account/spec.md); [OQ-124](../../09-open-items.md#oq-124) |
 | Aturan keterlambatan: tanda Terlambat, pemberitahuan jadwal molor, laporan keterlambatan, toleransi terlambat dokter | Ditulis menurut kode sekarang; menunggu hasil sesi diskusi keterlambatan dan efek domino | [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md), [05-queue/spec.md](../05-queue/spec.md) |
 | Admin cabang "boleh apa pun di cabangnya" | Arah, belum rinci; tidak dieksekusi | 09-open-items.md; [02-access-organization/spec.md](../02-access-organization/spec.md) |
 | Pekerjaan kode masa simpan per kelompok (kelompok baru, pemindahan catatan lama, penyimpanan masa simpan, pembersihan per kelompok) | Belum dikerjakan; nama teknis ditetapkan saat implementasi | 09-open-items.md |

@@ -45,7 +45,7 @@ Kerangka tiap komponen: Kapan dipakai / tidak · Anatomi · Varian & semua keada
 
 ## 2. Sheet samping, FormSheet, dan SheetActions
 
-**Kapan dipakai / tidak.** Sheet (`ui/sheet`) dipakai untuk formulir dan detail yang cukup panjang dan tidak memutus konteks halaman daftar: tambah/ubah baris, detail cepat pendaftaran, ringkasan sukses pendaftaran. Konfirmasi singkat memakai dialog (§1). Menu navigasi ponsel memakai sheet dari kiri selebar sidebar: [../03-layout-navigation.md](../03-layout-navigation.md).
+**Kapan dipakai / tidak.** Sheet (`ui/sheet`) dipakai untuk formulir dan detail yang cukup panjang dan tidak memutus konteks halaman daftar: tambah/ubah baris, detail cepat pendaftaran, ringkasan sukses pendaftaran. Konfirmasi singkat memakai dialog (§1). Menu navigasi ponsel memakai sheet dari kiri selebar sidebar: [../03-layout-navigation.md](../03-layout-navigation.md) §3.2 Petugas/Admin di ponsel dan tablet; ukuran sidebar: [../03-layout-navigation-sidebar.md](../03-layout-navigation-sidebar.md) §2.1 Sidebar.
 
 **Anatomi.** `Sheet` → `SheetContent` (tombol tutup × dengan teks tersembunyi "Tutup", `size-11`, `sheet.tsx:73–76`) berisi `SheetHeader`, isi yang bergulir, dan `SheetFooter`. Bawaan kit: `fixed z-50 flex flex-col gap-4 shadow-float`, masuk 500 ms dan keluar 300 ms; sisi `right` `w-3/4 sm:max-w-sm` (`sheet.tsx:59–63`).
 

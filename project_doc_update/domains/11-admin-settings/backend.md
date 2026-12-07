@@ -28,7 +28,7 @@ Semua route berada di grup `Route::middleware(['auth'])->prefix('admin')->name('
 
 Tidak ada route ubah, hapus, atau nonaktifkan teks persetujuan; tidak ada halaman "buat" terpisah (editor ada di halaman detail); tidak ada endpoint JSON status WhatsApp dan tidak ada polling (penyegaran = muat ulang halaman). `{consentText}` memakai pengikatan model biasa: id yang tidak ada menghasilkan 404.
 
-Perbedaan dengan rancangan kontrak PRD lama: PRD §10 mengusulkan `GET /admin/whatsapp/health` (JSON) dan satu `GET/POST /admin/consent-texts`; kode memakai halaman HTML `GET /admin/whatsapp` dan empat route teks persetujuan di atas. Daftar route final adalah `routes/admin.php`.
+Status WhatsApp ditampilkan sebagai halaman HTML `GET /admin/whatsapp` (bukan endpoint JSON), dan teks persetujuan memakai empat route di atas (bukan satu `GET/POST /admin/consent-texts`). Daftar route final adalah `routes/admin.php`.
 
 Route lain di file yang sama (kondisi gigi `tooth-conditions.*`, cabang, dokter, pengguna, audit log) dimiliki domain lain: kondisi gigi [07-odontogram](../07-odontogram/backend.md), cabang/dokter/pengguna [02-access-organization](../02-access-organization/backend.md), `admin.audit-log.index` [10-reports-audit](../10-reports-audit/backend.md). Izin `settings.manage` juga menjaga menu Kondisi gigi.
 
@@ -84,7 +84,7 @@ Batas 65535 yang sama ada pada `session_duration_minutes` (`SavePracticeSchedule
 
 ### B. Rancangan disetujui
 
-- Batas kuota maksimal 10 pasien per sesi menggantikan 65535 (lima FormRequest di atas, `lang/id/system-settings.php:13`, tes). Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md).
+- Aturan yang disetujui: batas kuota maksimal 10 pasien per sesi. Keadaan kode sekarang: batas 65535 (lima FormRequest di atas, `lang/id/system-settings.php:13`, tes). Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md).
 - Pengaturan kontak bantuan: "Nomor bantuan klinik" (nomor telepon) dan "Jam layanan" (teks opsional); aturan format `[VERIFIKASI saat tiket]`.
 - Pengaturan masa simpan: nilai yang diterima hanya 1, 2, 3, 5, 10 tahun atau Selamanya per kelompok yang tidak terkunci; kelompok terkunci menolak perubahan; tanpa angka bebas. Memendekkan masa simpan membutuhkan konfirmasi terpisah ([spec.md](spec.md) §4).
 

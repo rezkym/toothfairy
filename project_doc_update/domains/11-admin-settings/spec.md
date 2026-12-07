@@ -53,7 +53,7 @@ Arah hak Admin cabang "boleh apa pun di cabangnya" belum diputuskan rinci dan ti
 
 ## 3. Kebutuhan
 
-ID PRD lama dipertahankan untuk jejak.
+ID kebutuhan di kolom pertama dipakai sebagai rujukan dari berkas lain.
 
 | ID | Kebutuhan (ringkas) | Keadaan di domain ini |
 |---|---|---|
@@ -264,8 +264,8 @@ Arah yang belum diputuskan rinci dan tidak dieksekusi (tanpa nomor OQ di sini): 
 - bentuk simpan pengaturan Kontak bantuan (kunci baru di `SystemSettingKey` bernilai teks, atau tabel lain), format nomor, dan batas panjang (§4.B.2);
 - bentuk simpan kuota per cabang (§4.B.1).
 
-**OQ baru** (nomor diberi A; daftar tetap di [09-open-items.md](../../09-open-items.md) §OQ)
-1. Bentuk "tahu perubahan" kuota untuk Superadmin: daftar perubahan di layar, lonceng, atau cukup catatan aktivitas (§4.B.1).
-2. Apakah nilai bawaan `system_settings.default_session_capacity` ikut per cabang atau tetap satu nilai global (§4.B.1).
-3. Hak Admin cabang atas kuota per cabang dibanding arah hak Admin cabang yang belum diputuskan (§4.B.1).
-4. Cara penggantian teks persetujuan versi 1 (nonaktif atau khusus server uji, atau isi data klinik) sebelum data nyata (§4.A.4; telaah hukum tetap OQ-18).
+**Hal terbuka bernomor** (daftar tetap di [09-open-items.md](../../09-open-items.md) §OQ)
+1. [OQ-135](../../09-open-items.md#oq-135): Bentuk "tahu perubahan" kuota untuk Superadmin: daftar perubahan di layar, lonceng, atau cukup catatan aktivitas (§4.B.1).
+2. [OQ-136](../../09-open-items.md#oq-136): Apakah nilai bawaan `system_settings.default_session_capacity` ikut per cabang atau tetap satu nilai global (§4.B.1).
+3. [OQ-137](../../09-open-items.md#oq-137): Hak Admin cabang atas kuota per cabang dibanding arah hak Admin cabang yang belum diputuskan (§4.B.1).
+4. [OQ-138](../../09-open-items.md#oq-138): Cara penggantian teks persetujuan versi 1 (nonaktif atau khusus server uji, atau isi data klinik) sebelum data nyata (§4.A.4; telaah hukum tetap OQ-18).
