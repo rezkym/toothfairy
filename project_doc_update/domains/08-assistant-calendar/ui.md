@@ -108,7 +108,7 @@ Dari atas: (1) header "Catatan Pemeriksaan" (`text-section` 20 px/600) + tombol 
 
 ### 2.11 Kartu "perlu ditangani" (Disetujui, belum di kode)
 
-Kartu pengingat "perlu ditangani" (definisi kartu, isinya, dan kapan sesi keluar dari kartu dimiliki [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md); tidak diulang di sini) juga tampil di kalender asisten, hanya bagi pemegang `schedules.manage` dalam lingkup praktiknya ([spec.md](spec.md) §4.14 butir 4).
+Kartu pengingat "perlu ditangani" tampil di kalender asisten bagi pemegang `schedules.manage` dalam lingkup praktiknya ([spec.md](spec.md) §4.14 butir 4). Kedua jenis isi serta aksi pada kartu mengikuti [tampilan dashboard petugas](../04-booking/ui.md#2-susunan).
 
 - Tempatnya di halaman kalender (toolbar, di atas grid, atau di tempat lain) dan komponen yang dipakai (mis. `Alert` atau `Card` dari [design/04-components/](../../design/04-components/README.md)) ditetapkan di tiket; belum dipilih `[VERIFIKASI]`. Teks dan nada mengikuti [design/05-ux-writing.md](../../design/05-ux-writing.md).
 - Kartu tidak menggeser pita sesi dan tidak menambah gulir mendatar di 390, 768, 1440 px (cek responsif wajib di tiket).
@@ -221,7 +221,7 @@ Istilah "Online" dan "Langsung (petugas)" untuk sumber pendaftaran (`Appointment
 | Panel | Memuat, galat, kosong, dan 404/403 di §3.8 dan [ui-panels.md](ui-panels.md) §3.9–§3.13 |
 | Tombol nonaktif | "Hari ini" bila sudah di hari ini; "Selesai", "Lampiran", wizard, "Simpan" menurut flag server; alasan dari server ditampilkan di dekat tombol |
 | Reduced motion | Semua geser, memudar, gerak stepper, dan animasi kembalinya kotak berdurasi 0 |
-| Keterlambatan | Tone, ikon, dan tombol untuk pasien Terlambat tetap seperti keadaan kode sekarang. Disetujui, belum di kode: penanda jadwal mundur dan "Melewati jam praktik" pada pita sesi ([ui-calendar-grid.md](ui-calendar-grid.md) §3.1) dan panel detail ([ui-panels.md](ui-panels.md) §3.10), serta kartu "perlu ditangani" (§2.11) |
+| Keterlambatan | Tone dan ikon Terlambat mengikuti kode sekarang. Disetujui, belum di kode: aksi pasien Terlambat mengikuti [spec.md §4.7](spec.md#47-aksi-dari-kalender). Penanda jadwal mundur dan "Melewati jam praktik" ada pada pita sesi ([ui-calendar-grid.md](ui-calendar-grid.md) §3.1) dan panel detail ([ui-panels.md](ui-panels.md) §3.10). Kartu "perlu ditangani" dijelaskan di §2.11 |
 
 ## 6. Responsif
 
