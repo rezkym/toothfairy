@@ -1,0 +1,87 @@
+# Tampilan akun dan identitas pasien
+
+| Kunci | Isi |
+|---|---|
+| Tujuan | Menunjukkan halaman, komponen dan keadaan UI untuk akun, keluarga dan direktori pasien petugas. |
+| Sumber kebenaran | `resources/js/pages/{auth,settings,patient/family-members,staff/patients}/`, `resources/js/layouts/`, `resources/js/components/{patients,family-members,password-reset}/`, `lang/id/` |
+| Diselaraskan pada | `52c8d6b` |
+| Baca bersama | [Spesifikasi](spec.md), [Backend](backend.md), [Navigasi](../../design/03-layout-navigation.md), [Komponen](../../design/04-components/README.md), [Penulisan UI](../../design/05-ux-writing.md) |
+
+## 1. Halaman
+
+Path halaman relatif terhadap `resources/js/pages/`. Metode mutasi dan gerbang ada di [backend §1](backend.md#1-route).
+
+| Route GET | Berkas halaman | Isi |
+|---|---|---|
+| `login` | `auth/login.tsx` | Masuk dengan nomor HP dan password, tautan pemulihan dan pendaftaran. |
+| `register` | `auth/register.tsx` | Daftar, konfirmasi password dan baca/setujui pemberitahuan privasi. |
+| `password.request` | `auth/forgot-password.tsx` | Minta Kode OTP lewat WhatsApp atau buka jalur kode reset klinik. |
+| `password.otp.verify` | `auth/verify-otp.tsx` | Verifikasi Kode OTP, status waktu dan sisa percobaan. |
+| `password.manual-code` | `auth/reset-code.tsx` | Masukkan nomor HP dan kode reset dari klinik. |
+| `password.new` | `auth/reset-password.tsx` | Password baru dan konfirmasi setelah salah satu jalur verifikasi. |
+| `temporary-password.edit` | `auth/change-temporary-password.tsx` | Ganti password sementara atau Keluar. |
+| `consent.edit` | `auth/accept-consent.tsx` | Teks, versi dan bukti setuju untuk versi aktif. |
+| `password.confirm` | `auth/confirm-password.tsx` | Konfirmasi password untuk melanjutkan ke halaman terlindung. |
+| `profile.edit` | `settings/profile.tsx` | Nama dan nomor HP akun, dengan aksi perubahan nomor tersendiri. |
+| `phone.edit` | `settings/phone.tsx` | Ubah nomor HP setelah konfirmasi password. |
+| `security.edit` | `settings/security.tsx` | Ubah password dari akun sesi. |
+| `patient.family-members.index` | `patient/family-members/index.tsx` | Daftar anggota dan profil diri sendiri, tambah anggota, lengkapi identitas. |
+| `staff.patients.index` | `staff/patients/index.tsx` | Direktori identitas berpaginasi, pencarian dan jalan ke profil. |
+| `staff.patients.show` | `staff/patients/show.tsx` | Profil pasien, aksi identitas dan bagian terkait sesuai hak. |
+
+## 2. Susunan
+
+- `AuthCardLayout` menaruh nama klinik di atas kartu dengan judul, deskripsi dan form. Kerangka dipakai bersama oleh semua halaman auth. Gaya kartu, merek, gutter dan token mengikuti [komponen](../../design/04-components/README.md) dan [token](../../design/02-design-tokens.md).
+- `settings/layout.tsx` menyediakan Pengaturan akun dengan tab Profil dan Keamanan. Ubah nomor HP mengikuti jalur dari Profil. Akun berperan pasien tanpa peran petugas memakai kerangka pasien dan navigasi bawah pada ponsel. Pemilihan kerangka dan judul halaman pada top bar mengikuti [navigasi](../../design/03-layout-navigation.md).
+- Anggota keluarga tampil sebagai baris dengan nama, hubungan, tanggal lahir jika tersedia, penanda No. RM dan menu per pasien. Form tambah dan lengkapi memakai sheet.
+- Tabel Pasien menampilkan Pasien (nama dan No. RM), Nomor HP, Akun, Kunjungan terakhir bila diizinkan, dan Aksi. Data Table menggabungkan kendali jumlah baris, pencarian serta paginasi. Hanya kolom Pasien yang dapat diurutkan. Baris per halaman bawaannya 10 dan pencarian berjalan otomatis tanpa tombol Cari.
+- Profil petugas menggabungkan identitas, tombol aksi, menu bagian dan rincian pasien dalam satu panel. Isi bagian berada sesudah panel di DOM. Menu berisi Ringkasan, Kunjungan, Lampiran dan Kontrol sesuai izin. Ringkasan punya pendaftaran mendatang dan, bila diizinkan, kunjungan terakhir. Rincian bagian klinis ada di [UI rekam klinis](../06-clinical-records/ui.md).
+
+## 3. Komponen domain
+
+- Login memakai input telepon, password dengan kontrol tampil, tautan Lupa password dan Daftar, tanpa kotak Ingat saya. Daftar memakai isian terpisah untuk konfirmasi password dan kotak persetujuan. Tautan dalam label membuka dialog berisi teks privasi aktif, dengan penutup dialog tersendiri. Persetujuan setelah masuk menampilkan judul, versi, tanggal terbit bila tersedia, dan pemberitahuan versi baru jika akun sudah pernah menyetujui.
+- Ganti password sementara dan Buat password baru menampilkan aturan dari `passwordRules`. Halaman wajib ganti dan persetujuan menyediakan Keluar. Konfirmasi password membuka field password dengan fokus awal. Profil memakai input HP hanya-baca dan tombol outline Ubah nomor HP. Form ubah HP mengisi awal nomor akun untuk ditampilkan, memakai input telepon, dan menyediakan aksi kembali.
+- `AddFamilyMemberSheet` memakai nama, pilihan hubungan tanpa Diri sendiri dan bidang identitas opsional. `IdentityFields` di `family-member-sheets.tsx` digunakan kembali oleh sheet identitas petugas. Menu anggota memiliki nama aksesibel `Menu {nama}`. Sheet identitas menampilkan nama, No. RM dan nilai NIK, tanggal lahir, jenis kelamin dan alamat yang tersimpan. Alamat memakai input satu baris. Aturan HP anggota yang disepakati ada di [spesifikasi](spec.md#hp-anggota-dan-penerima-pemberitahuan).
+- `PatientList` dan `PatientTable` menggunakan `can_view_detail` untuk menentukan link nama dan tombol Lihat. Akun dan HP hanya ditampilkan dari whitelist Resource. Komponen tabel, cari dan navigasi halaman mengikuti [komponen bersama](../../design/04-components/README.md).
+- `PatientProfilePanel`, `PatientTabs`, `PatientInfoList` dan `PatientSummary` menyusun profil. Menu Lainnya memuat Ubah identitas, Pindahkan ke akun lain saat pasien berakun dan pemanggil diizinkan, atau Tautkan ke akun saat pasien offline. Tombol Daftarkan ke sesi mengikuti gerbang walk-in. Tab ber-URL memilih bagian via `tab`.
+- `AccountTransferDialog` dipakai oleh `MoveAccountDialog` dan `LinkAccountDialog`. Pemilih akun dipakai bersama dengan walk-in. Tautkan meminta nama akun tujuan, hubungan dan centang pemeriksaan identitas. Pindah memerlukan alasan dan menawarkan Akun yang sudah ada atau Buat akun baru. Opsi baru mengganti pemilih akun dengan nama dan HP. Dialog mempertahankan nilai saat galat dan fokus kembali ke pemicu saat selesai.
+- `ManualResetDialog` meminta Cara verifikasi dan Alasan, lalu menampilkan kode dan masa berlaku satu kali. Tombol salin dan penutup tersedia di keadaan hasil. Isian alasan reset dan pemindahan memperlihatkan petunjuk “Jangan menulis NIK, alamat, atau data medis.”. Penerbitan kode dan keterbatasan target ada di [backend](backend.md#4-policy--otorisasi).
+
+## 4. Teks UI khusus domain
+
+| Layar | Label atau pesan |
+|---|---|
+| Masuk | “Masukkan nomor HP dan password Anda.”, “Nomor HP”, “Password”, “Lupa password?”, “Masuk”, “Daftar”. |
+| Daftar | “Daftar akun”, “Nama lengkap”, “Nomor HP”, “Password”, dan kontrol konfirmasi password. Judul pemberitahuan dan nama klinik berasal dari props halaman. |
+| Lupa password | “Kirim kode”, “Punya kode reset dari klinik?”. Setelah cek awal lolos, satu teks netral berlaku sesuai kontrak OTP: “Jika nomor terdaftar, kode dikirim lewat WhatsApp.” |
+| Verifikasi kode | “Kode OTP”, “Kirim ulang kode”, “Minta kode baru”. |
+| Kegagalan pengiriman OTP | Pesan yang disepakati ialah “Sistem gagal mengirim Kode OTP. Hubungi bantuan klinik: <nomor>.”. Jika nomor bantuan kosong, bagian bantuan berbunyi “Hubungi petugas klinik.”. Kontak bantuan juga harus tampil pada Lupa password. Cara aplikasi menampilkan gangguan saat ini ada di §5. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). |
+| Pemulihan manual | “Masukkan kode reset”, “Nomor HP”, “Kode reset”, dan setelah verifikasi “Buat password baru”. |
+| Daftar akun dan tambah anggota (peringatan mirip, rancangan) | Pesan netral tanpa data pasien lain: “Data ini mungkin sudah terdaftar di klinik. Silakan hubungi klinik bila perlu bantuan.” Pendaftaran boleh dilanjutkan. Bila NIK persis sama dengan pasien lain, pendaftaran tidak dilanjutkan dan teks khusus berbunyi “Data ini mungkin sudah terdaftar di klinik. Silakan hubungi klinik untuk melanjutkan pendaftaran.”, juga tanpa data pasien lain. Aplikasi belum menampilkan teks ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). |
+| Pengaturan | “Profil”, “Keamanan”, “Ubah nomor HP”, “Password saat ini”, “Password baru”, “Ulangi password”, “Simpan password”. |
+| Anggota keluarga | “Tambah anggota keluarga”, “Lengkapi identitas”, “Lahir” diikuti tanggal dengan `formatShortDate`. Teks bila hanya ada diri sendiri ialah “Tambahkan anggota keluarga agar bisa didaftarkan dari akun ini.” |
+| Daftar Pasien | “Cari pasien”, “Nama, nomor HP, No. RM, atau NIK”, “Detail tidak tersedia”. |
+| Profil petugas | “Lainnya”, “Ubah identitas”, “Daftarkan ke sesi”, “Ringkasan”. |
+| Dialog akun | “Pindahkan {nama pasien} ke akun lain?”, “Tautkan {nama pasien} ke akun?”, “Akun tujuan”, “Akun yang sudah ada”, “Buat akun baru”. |
+
+Teks bantuan umum, format tanggal, dan label komponen ada di [penulisan UI](../../design/05-ux-writing.md).
+
+## 5. Keadaan
+
+- Tombol kirim dinonaktifkan selama proses. Form mengaitkan galat dengan bidang melalui `aria-invalid` dan `aria-describedby`. Masuk menampilkan limiter atau galat kredensial di atas form dan galat format pada field nomor. Dialog pemindahan dan penautan mengarahkan fokus ke bidang galat pertama dan memakai alert untuk galat umum.
+- Permintaan OTP saat ini menampilkan peringatan gangguan cek awal di Lupa password dengan petunjuk “Hubungi asisten klinik.”. Pada verifikasi muncul nomor tersamar, sisa percobaan netral, dan hitung mundur kirim ulang. Saat habis atau terkunci, aksi Minta kode baru menuju Lupa password. Kirim ulang juga menuju Lupa password agar nomor diisi. Keadaan menunggu hasil kirim dan kontak bantuan mengikuti [aturan OTP](spec.md#pemulihan-dengan-kode-otp).
+- Jika bukti reset kedaluwarsa, pengalihan kembali ke jalur OTP atau kode manual disertai peringatan. Reset berhasil membuka sesi akun dan mengarahkan ke dashboard. Galat persetujuan versi basi meminta muat ulang; bukti yang sudah sesuai tidak menampilkan layar persetujuan lagi.
+- Halaman Pasien tanpa data menampilkan “Belum ada pasien.”. Pencarian tanpa hasil menampilkan arahan memeriksa ejaan dan tautan walk-in bila dapat dilakukan. Kendali paginasi membawa kata cari. Baris tanpa akses detail tetap dapat menampilkan identitas, dengan catatan tentang cakupan detail bila ada baris demikian.
+- Simpan identitas, perubahan akun, perubahan HP dan sandi memberi toast dari server. Pindah ke akun baru juga menampilkan peringatan sandi sementara dari `temporaryAccountMessage`. Akun yang disarankan tidak disimpulkan dari kesamaan HP.
+- Peringatan "kemungkinan pasien yang sama" sebelum membuat pasien ([aturan](spec.md#pasien-yang-mirip-dan-nik-unik)) memberi petugas pilihan memakai data pasien yang sudah ada atau tetap membuat pasien baru; bila pemicunya NIK persis sama, pilihannya memakai data lama atau mengosongkan NIK lalu membuat pasien baru, tanpa "tetap buat" ([aturan](spec.md#pasien-yang-mirip-dan-nik-unik)). Bentuk dialog dan teks petugas belum dirancang; ditetapkan saat tiket dengan rujukan ke [penulisan UI](../../design/05-ux-writing.md). Teks untuk jalur pasien sendiri ada di [§4](#4-teks-ui-khusus-domain). Aplikasi belum menampilkan peringatan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+- Profil memakai delimiter “—” untuk nilai yang tidak tersedia. Ringkasan aktif menjadi tujuan bila tab tidak dikenal atau tidak tersedia. Tab klinis dibatasi melalui props dan otorisasi server.
+
+## 6. Responsif
+
+| Lebar | Perilaku |
+|---|---|
+| 390 px | Kartu auth mengikuti lebar layar dengan gutter. Entri Pasien berubah menjadi daftar dua baris dalam bingkai tabel. Panel profil berada di atas isi bagian dan aksi utama mengisi lebar yang tersedia. No. RM anggota berada di bawah nama. |
+| 768 px | Direktori merender tabel dengan nomor HP satu baris. Panel profil masih di atas isi bagian, dengan identitas dan informasi sejajar dalam rentang tablet. No. RM anggota berjejer dengan nama. |
+| 1440 px | Direktori tetap tabel. Profil petugas memakai dua kolom, panel kiri dan isi bagian kanan, mulai breakpoint `xl`. Judul halaman yang memakai `hidden lg:block` ada di isi halaman. |
+
+Interaksi keyboard, target sentuh dan fokus mengikuti [aksesibilitas](../../design/06-accessibility.md). Cakupan pemeriksaan lintas lebar dicatat pada [tes §2](tests.md#2-test-wajib-keamanantampilan).

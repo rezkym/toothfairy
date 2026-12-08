@@ -1,0 +1,95 @@
+# Antrean — UI
+
+| Kunci | Isi |
+|---|---|
+| Tujuan | Mendokumentasikan layar dan komponen antrean, teks khusus dan perilaku saat pembaruan data. |
+| Sumber kebenaran | `resources/js/pages/staff/queue/show.tsx`, `resources/js/components/queue/`, `resources/js/components/appointments/queue-today-card.tsx`, `resources/js/components/booking/live-session-card.tsx` |
+| Diselaraskan pada | `52c8d6b` |
+| Baca bersama | [Spesifikasi](spec.md), [kontrak data](backend.md#5-resource--props-inertia), [navigasi](../../design/03-layout-navigation.md), [Data Table](../../design/04-components/04-data-table.md), [aksesibilitas](../../design/06-accessibility.md) |
+
+## 1. Halaman
+
+Path page berada di `resources/js/pages/`.
+
+| Route | Page | Bagian antrean |
+|---|---|---|
+| `staff.queue.show`, GET `/staff/queue` | `staff/queue/show.tsx` | Halaman “Antrean” per sesi. Tautan dari navigasi petugas dan dari [dashboard petugas](../04-booking/ui.md). |
+| `dashboard`, GET `/dashboard` untuk pasien | `patient/dashboard.tsx` | “Antrean hari ini” untuk pendaftaran yang memenuhi syarat, satu kartu per pendaftaran. |
+| `patient.appointments.show`, GET `/appointments/{appointment}` | `patient/appointments/show.tsx` | Seksi “Antrean hari ini” bila pendaftaran memenuhi syarat. |
+| `patient.booking.create`, GET `/booking` | `patient/booking/create.tsx` | Ringkasan untuk kartu sesi yang dipilih. |
+| `public.schedule`, GET `/jadwal` | `public/schedule.tsx` | Ringkasan untuk setiap kartu sesi yang tampil. |
+
+Alur booking dan isi detail lainnya ada di [UI pendaftaran](../04-booking/ui.md). Pengelolaan dan tampilan jadwal umum ada di [UI sesi](../03-schedule-sessions/ui.md). Untuk panel kalender asisten lihat [UI kalender](../08-assistant-calendar/ui.md).
+
+## 2. Susunan
+
+- Judul dokumen, breadcrumb dan judul halaman “Antrean”. Di header tampil dokter, cabang, tanggal dan jam sesi menurut zona cabang. Nomor “Sedang dilayani” dan tombol “Panggil berikutnya” berada di sisi aksi utama. Tombol dinonaktifkan jika ada pemeriksaan aktif, tidak ada yang Menunggu, ada aksi sedang diproses atau sedang mengatur urutan. Alasan terkait tombol lewat `aria-describedby`.
+- Pemilih “Sesi” muncul bila lebih dari satu opsi, di bawah header. Opsi memakai rentang jam dan zona, dokter serta cabang, dengan akhiran “ (sedang berjalan)” bila relevan. Pemilihan memperbarui query `session_id`.
+- Di bawah header, bila sesi punya jadwal mundur aktif, tampil badge jadwal mundur dengan menit, alasan, pelaku dan jam pemasangan, serta tombol “Ubah” dan “Hapus”. Tombol “Jadwal mundur” membuka dialog pemasangan (isian dan batasnya milik [Jadwal dan sesi](../03-schedule-sessions/spec.md#4-aturan-bisnis)). Hak memasang dan hari sesi mengikuti aturan di domain 03. Rancangan; belum ada di aplikasi.
+- Setelah `ends_at` dan selama hari sesi belum berakhir, bila masih ada pasien Terdaftar, Terlambat atau Menunggu, tampil tanda “Melewati jam praktik, N pasien belum dilayani” di atas kartu angka ([spec §4](spec.md#lewat-jam-praktik)). Setelah hari sesi berakhir, sesi keluar dari pilihan halaman ini dan pasien yang tersisa ditangani lewat kartu “perlu ditangani” di dashboard petugas ([spec §4](spec.md#sisa-pasien-setelah-sesi-lewat), [UI pendaftaran](../04-booking/ui.md#27-dashboard-petugas-staffdashboard)). Rancangan; belum ada di aplikasi.
+- Empat kartu angka “Terdaftar”, “Menunggu”, “Terlambat”, dan “Selesai” tampil di atas bagian tabel. Indikator kesegaran dan tombol “Atur urutan” berada di atas tabel. Ruang untuk tombol itu dan alasan “Panggil berikutnya” dicadangkan agar pembaruan data tidak mendorong tabel.
+- `QueueTable` memakai Data Table dengan bingkai dan pesan kosong di dalam tabel. Kolom data “No.”, “Pasien”, “Status”, “Waktu” dan kolom aksi. Pilihan baris memakai ID. Tabel mempertahankan urutan operasional dari server dan tidak menawarkan urut kolom, pencarian atau paginasi. Baris pemeriksaan aktif memakai permukaan `--primary-soft`. Sel Pasien menampilkan nama dan “No. RM”. Waktu mengutamakan check-in, lalu waktu disetujui, dengan zona cabang.
+
+## 3. Komponen domain
+
+| Komponen | Kontrak |
+|---|---|
+| `now-serving-number.tsx` | “Sedang dilayani” dengan angka tabular dan “—” saat kosong. |
+| `queue-columns.tsx`, `queue-row-menu.tsx` | Tombol aksi `outline` ditampilkan mengikuti flag server “Check-in”, “Panggil”, “Selesai”. Nama pasien disertakan pada label aksesibel. Menu “Menu {nama}” memuat “Lihat detail”, “Buka pemeriksaan” bila `visit_url` tersedia, serta aksi Tidak Hadir atau Pulihkan sesuai flag. |
+| `late-recommendation.tsx` | Peringatan `role="status"` pada sel Pasien di bawah No. RM untuk baris Terlambat. Pesan memakai teks umum tanpa angka menit. Tombol mengikuti ketersediaan handler dan membuka dialog Tidak Hadir. |
+| `mark-no-show-dialog.tsx` | Konfirmasi bernama pasien. “Kembali” menerima fokus awal. |
+| `restore-to-queue-dialog.tsx` | Konfirmasi bernama pasien dengan pemilih “Posisi di antrean”. Bawaan “Paling akhir”, atau “Setelah nomor N · nama” dari baris acuan yang sah. Tombol “Pulihkan ke antrean” mengirim posisi pilihan. |
+| `queue-selected-actions.tsx` | Bilah untuk baris terpilih dan dialog konfirmasi “Tandai tidak hadir”. Semua ID pilihan dikirim dan hasil parsial dijelaskan dalam toast backend. |
+| `queue-reorder-panel.tsx` | Muncul bila ada minimal dua baris yang bisa diurutkan dan tombol “Atur urutan” dipilih. Menggantikan tabel dengan salinan baris yang dapat dipindah memakai kontrol naik/turun. Fokus mengikuti baris yang dipindah dan pembaca layar menerima pengumuman posisi. “Alasan perubahan urutan” tampil inline, maksimal 255 karakter, dengan validasi wajib di server. “Simpan urutan” mengirim daftar lengkap. “Kembali” membuang susunan lokal. |
+| `queue-today-card.tsx` | Kartu portal pasien dengan latar `--brand-pink-soft`, nama pasien, badge status dari server, angka “Nomor Anda” dan “Sedang dilayani”, serta indikator kesegaran di kaki. Beranda memakai `LiveQueueTodayCard` untuk tiap pendaftaran yang memenuhi syarat. Aturan yang diputuskan: bila sesi punya jadwal mundur aktif, teks “Jadwal mundur sekitar N menit” tampil di bawah “Sedang dilayani”, tanpa alasan (§4). Teks belum ada di aplikasi. |
+| `live-session-card.tsx` | Di jadwal publik, setiap `LiveSessionCard` membaca ringkasan sesi dan memberi indikator kesegaran di kaki. Di booking, `SelectedSessionLive` berada di bawah kartu terpilih dan memperbarui indikator serta pengumuman sisa kuota. Aturan yang diputuskan: kartu ringkasan publik memuat teks “Jadwal mundur sekitar N menit” bila sesi punya jadwal mundur aktif, hanya baca, tanpa alasan dan tanpa identitas. Letak pada tiap pemakai kartu ditetapkan saat tiket. Teks belum ada di aplikasi. |
+| Dialog dan badge jadwal mundur | Rancangan; belum ada di aplikasi. Dialog memuat isian pemasangan dan tawaran sesi berikutnya sesuai [Jadwal dan sesi](../03-schedule-sessions/spec.md#4-aturan-bisnis). Aturan fokus dan nama berkas komponen ditetapkan saat tiket mengikuti [aksesibilitas](../../design/06-accessibility.md). |
+
+Halaman `QueueShow` mengembalikan fokus setelah aksi ke tombol aksi baris yang sama atau menu baris. Setelah Panggil berikutnya, fokus mengikuti baris pasien yang dipanggil. Dialog mengembalikan fokus ke pemicu atau menu baris jika pemicu hilang. Atur urutan mengembalikan fokus ke tombol pembuka. Konfirmasi massal yang berhasil mengosongkan pilihan dan mengarahkan fokus ke kotak “Pilih semua baris di halaman ini”. Lihat [aturan aksesibilitas](../../design/06-accessibility.md).
+
+## 4. Teks UI khusus domain
+
+| Konteks | Teks aplikasi |
+|---|---|
+| Rekomendasi | “Belum check-in setelah batas toleransi. Tandai tidak hadir?” dan tombol “Tandai Tidak Hadir”. |
+| Tidak Hadir tunggal | “Tandai {nama} tidak hadir?” dan “Kuota sesi tetap terpakai. Pasien bisa dipulihkan ke antrean nanti.” |
+| Tidak Hadir massal | “Tandai {jumlah} pasien tidak hadir?” dan “Kuota sesi tetap terpakai. Pasien yang tidak dapat ditandai akan dilewati dan dilaporkan.” |
+| Pulihkan | “Pulihkan {nama} ke antrean?” dan “Status menjadi Menunggu. Nomor antrean tidak berubah.” |
+| Atur urutan | “Pindahkan pasien dengan tombol naik atau turun. Nomor antrean tidak berubah. Pasien yang sedang diperiksa, selesai, atau tidak hadir tidak ikut diatur.” |
+| Alasan urut ulang | Label “Alasan perubahan urutan”, tanpa placeholder. |
+| Tombol panggil saat mengurutkan | “Simpan atau tinggalkan pengaturan urutan dulu untuk memanggil pasien.” |
+| Galat aksi halaman | “Aksi antrean tidak dapat dilakukan”. |
+| Aksi di luar hari sesi atau pada sesi Dibatalkan | Ditolak server (aturan [spec §4](spec.md#hari-sesi-dan-sesi-dibatalkan)) dan tampil sebagai galat aksi halaman di atas. Teks persis ditetapkan saat tiket. Tombol di detail kalender disembunyikan untuk tanggal lain (milik [kalender asisten](../08-assistant-calendar/ui.md)). Tandai Tidak Hadir bagi pasien tersisa setelah sesi lewat tidak ditolak ([spec §4](spec.md#sisa-pasien-setelah-sesi-lewat)). |
+| Panggil ditolak: dokter masih punya pasien Sedang Diperiksa | Pesan menyebut pasien yang tertinggal dan meminta petugas menandainya Selesai dulu. Teks persis ditetapkan saat tiket. |
+| Panggil ditolak: pasien sedang diperiksa di sesi lain | Pesan menyebut cabangnya, misalnya “Pasien sedang diperiksa di cabang Padang”. Teks persis ditetapkan saat tiket. |
+| Galat urut ulang | “Urutan tidak dapat disimpan”. |
+| Jadwal mundur: pasien dan layar antrean umum | “Jadwal mundur sekitar {N} menit”. Teks tenang tanpa menyalahkan dan tanpa alasan; contoh kalimat yang disepakati: “Pelayanan diperkirakan mundur sekitar 40 menit. Terima kasih atas kesabaran Anda.” Teks persis ditetapkan saat tiket mengikuti [UX writing](../../design/05-ux-writing.md). |
+| Jadwal mundur: badge petugas | Memuat “Jadwal mundur sekitar {N} menit”, alasan, pelaku dan jam pemasangan, tombol “Ubah” dan “Hapus”. Teks persis ditetapkan saat tiket. |
+| Lewat jam praktik | “Melewati jam praktik, {N} pasien belum dilayani”. |
+
+Teks kuota yang tampil dan konfirmasi pemulihan mengikuti keadaan aplikasi. Perbedaan dengan aturan yang diputuskan ada di [spec §4](spec.md#tidak-hadir-dan-pemulihan). Pesan server dan toast ada di [backend §7](backend.md#7-kode-galat--pesan). Kaidah bahasa dan teks lintas domain ada di [UX writing](../../design/05-ux-writing.md).
+
+Teks bantu toleransi lintas cabang ditampilkan pada [halaman jadwal](../03-schedule-sessions/ui.md#4-teks-ui-khusus-domain).
+
+## 5. Keadaan (memuat/kosong/galat)
+
+- Tanpa sesi, angka sedang dilayani, tombol panggil dan pemilih sesi tidak ditampilkan. Empat hitungan nol dan pesan “Tidak ada sesi hari ini.” tampil di tabel. Sesi terpilih tanpa pendaftaran menampilkan “Belum ada pasien terdaftar di sesi ini.” di tabel.
+- Jadwal mundur dan tanda lewat jam praktik tampil dari data yang sama dengan antrean dan ikut polling yang ada; pasien dan layar umum menerima menit jadwal mundur saja. Saat tidak ada jadwal mundur aktif, teks dan badge tidak tampil dan tidak ada tempat kosong.
+- Antrean petugas memasok lima field [props](backend.md#5-resource--props-inertia) sebagai data awal. Polling berjalan jika sesi dipilih dan diterapkan hanya pada sesi yang sama dengan versi minimal setara props halaman. Sesudah aksi sendiri, props yang lebih baru langsung terlihat. Selama dialog atau pengurutan, polling tetap berjalan dan salinan isi dialog/panel dipertahankan.
+- Kartu pasien memakai props untuk badge dan identitas awal. Angka yang belum tersedia memakai skeleton hingga data datang. Setelah respons ada, angka kosong memakai “—”. Kartu jadwal publik mempertahankan nilai awal hingga respons pertama.
+- `FreshnessIndicator` berada di atas tabel petugas, di kaki kartu pasien dan publik, dan di bawah kartu sesi terpilih. Indikator memakai zona cabang. Data terakhir tetap tampil bila basi, disertai indikator dan “Muat ulang” yang meminta pembaruan komponen. Aturan bersama, interval dan perilaku tab tersembunyi ada di [arsitektur polling](../../02-architecture.md#polling). Varian inline milik [kalender asisten](../08-assistant-calendar/ui.md).
+- Saat polling, fokus dan posisi elemen fokus dipertahankan. Pengumuman `aria-live="polite"` berlaku untuk nilai “Sedang dilayani” di kartu pasien dan teks tersembunyi “Sisa kuota sekarang N” pada kartu booking terpilih. Pengumuman kuota hanya saat nilai berubah, dengan nilai minimum tampilan 0. Kartu jadwal publik tidak memiliki live region untuk angka.
+- Galat aksi tunggal tampil di alert di atas tabel atau dalam dialog asal. Galat alasan urut tampil dekat input, galat daftar di panel. Setelah sukses, flash toast memberi hasil tanpa menduplikasi galat.
+- Jadwal publik dengan lebih dari empat kartu dapat terkena 429 karena tiap kartu memiliki polling sendiri dan semua permintaan berbagi limiter. Indikator dapat menunjukkan data basi. Ini keterbatasan yang dicatat di `live-session-card.tsx`.
+
+## 6. Responsif (390/768/1440)
+
+| Lebar | Antrean petugas |
+|---|---|
+| 390 px | Judul di top bar. Blok nomor dan tombol utama di bawah info sesi, tombol selebar blok. Kartu hitungan 2×2. Baris menjadi grid dengan nama, waktu atau status, lalu aksi bila ada. Kotak pilih di kolom paling kanan. Kontrol urutan dan konfirmasi bertumpuk saat sempit. |
+| 768 px | Empat kartu hitungan sebaris. Header membagi rincian sesi dan aksi. Tabel menampilkan judul kolom dan komposisi desktop. |
+| 1440 px | Judul “Antrean” tampil dalam halaman. Header, tabel dan kontrol menggunakan komposisi desktop. |
+
+Badge dan dialog jadwal mundur serta tanda lewat jam praktik ditata di tiga lebar ini saat tiket dan dicek bersama kontras dan fokus keyboard ([tests.md §2](tests.md#pekerjaan-test-terpisah)).
+
+Nama panjang di pemilih sesi dan posisi Pulihkan boleh membungkus agar tetap terbaca. Rujuk [aturan pembungkus Select](../../design/04-components/01-buttons-forms.md), bukti tiga lebar dan fokus di [tests.md §2](tests.md#2-test-wajib-keamanantampilan), serta pembahasan lebar tablet pada [OQ-51](spec.md#8-hal-terbuka).

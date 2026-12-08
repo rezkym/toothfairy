@@ -1,0 +1,290 @@
+# Akses & organisasi — backend
+
+| Kunci | Isi |
+|---|---|
+| Tujuan | Menjawab: route, FormRequest, Action, Policy, props Inertia, command, dan pesan galat apa yang melayani kelola cabang, dokter, pengguna, undangan & penugasan asisten, onboarding, dan inisialisasi Superadmin. |
+| Sumber kebenaran | `routes/admin.php`, `routes/staff.php` (bagian asisten/onboarding), `app/Http/Controllers/Admin/`, `app/Http/Controllers/Staff/`, `app/Actions/Admin/`, `app/Actions/Assistants/`, `app/Policies/`, `app/Console/Commands/CreateSuperadminCommand.php`, `app/Providers/AppServiceProvider.php` |
+| Diselaraskan pada | `52c8d6b` |
+| Baca bersama | [spec.md](spec.md), [data.md](data.md), [ui.md](ui.md), [tests.md](tests.md), [../../04-security-privacy.md](../../04-security-privacy.md) (otorisasi berlapis, 403/404), [../../02-architecture.md](../../02-architecture.md) (lapisan, letak gerbang middleware) |
+
+## 1. Route
+
+Semua route di bawah memakai middleware grup `auth`. Gerbang global (wajib ganti sandi, persetujuan data, onboarding asisten) dipasang di grup `web`; letak dan urutannya dijelaskan di [../../02-architecture.md](../../02-architecture.md). Otorisasi per route dilakukan di `authorize()` FormRequest atau `Gate::authorize` di controller (bukan `can:` di route), kecuali dua route WhatsApp.
+
+### 1.1 Admin (`routes/admin.php`, prefix `/admin`, nama `admin.*`)
+
+| Nama | Metode | URL | Controller@aksi | Otorisasi |
+|---|---|---|---|---|
+| `admin.branches.index` | GET | `/admin/branches` | `BranchController@index` | `IndexBranchRequest` → `BranchPolicy::viewAny` |
+| `admin.branches.store` | POST | `/admin/branches` | `BranchController@store` | `StoreBranchRequest` → `BranchPolicy::create` |
+| `admin.branches.update` | PATCH | `/admin/branches/{branch}` | `BranchController@update` | `UpdateBranchRequest` → `BranchPolicy::update` |
+| `admin.doctors.index` | GET | `/admin/doctors` | `DoctorController@index` | `IndexDoctorRequest` → `DoctorPolicy::viewAny` |
+| `admin.doctors.store` | POST | `/admin/doctors` | `DoctorController@store` | `StoreDoctorRequest` → `DoctorPolicy::create` |
+| `admin.doctors.branches.update` | PUT | `/admin/doctors/{doctor}/branches` | `DoctorController@updateBranches` | `DoctorPolicy::updateBranches` |
+| `admin.doctors.branches.status.update` | PATCH | `/admin/doctors/{doctor}/branches/{branch}/status` | `DoctorController@updateBranchStatus` | `DoctorPolicy::updatePractice` |
+| `admin.doctors.status.update` | PATCH | `/admin/doctors/{doctor}/status` | `DoctorController@updateStatus` | `DoctorPolicy::updateStatus` |
+| `admin.doctors.assistant-invites.index` | GET | `/admin/doctors/{doctor}/assistant-invites` | `DoctorAssistantInviteController@index` | `DoctorAssistantInvitePolicy::viewAnyForDoctor` |
+| `admin.users.index` | GET | `/admin/users` | `UserController@index` | `IndexUserRequest` → `UserPolicy::viewAny` |
+| `admin.users.store` | POST | `/admin/users` | `UserController@store` | `StoreUserRequest` → `UserPolicy::create` |
+| `admin.users.access.update` | PUT | `/admin/users/{user}/access` | `UserController@updateAccess` | `UserPolicy::updateAccess` |
+| `admin.users.status.update` | PATCH | `/admin/users/{user}/status` | `UserController@updateStatus` | `UserPolicy::updateStatus` |
+| `admin.users.phone.update` | PATCH | `/admin/users/{user}/phone` | `UserController@updatePhone` | `UserPolicy::changePhone` |
+| `admin.users.password-reset.store` | POST | `/admin/users/{user}/password-reset` | `UserPasswordResetController@store` | `UserPolicy::resetPassword` (alur kode reset milik [../01-auth-account/backend.md](../01-auth-account/backend.md)) |
+
+Route `admin.settings.*`, `admin.tooth-conditions.*`, `admin.consent-texts.*` dimiliki [../11-admin-settings/backend.md](../11-admin-settings/backend.md); `admin.audit-log.index` oleh [../10-reports-audit/backend.md](../10-reports-audit/backend.md); `admin.whatsapp.*` oleh [../12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md). Baris hak Admin cabang untuk WhatsApp ada di matriks [spec.md §4.2](spec.md#42-matriks-hak-akses).
+
+### 1.2 Asisten dan onboarding (`routes/staff.php`, prefix `/staff`, nama `staff.*`)
+
+| Nama | Metode | URL | Controller@aksi | Otorisasi / middleware tambahan |
+|---|---|---|---|---|
+| `staff.assistants.index` | GET | `/staff/assistants` | `AssistantInviteController@index` | `AssistantInviteIndexRequest`; `Gate::authorize('viewAny', DoctorAssistantInvite::class)` |
+| `staff.assistant-invites.store` | POST | `/staff/assistant-invites` | `AssistantInviteController@store` | `StoreAssistantInviteRequest` → `DoctorAssistantInvitePolicy::create`; respons JSON 201, `Cache-Control: no-store` |
+| `staff.assistant-invites.accept` | POST | `/staff/assistant-invites/accept` | `AssistantInviteController@accept` | `AcceptAssistantInviteRequest` → `DoctorAssistantInvitePolicy::accept`; `throttle:assistant-invite-accept` |
+| `staff.assistant-invites.destroy` | DELETE | `/staff/assistant-invites/{invite}` | `AssistantInviteController@destroy` | `RevokeAssistantInviteRequest` → `DoctorAssistantInvitePolicy::revoke` |
+| `staff.assistant-assignments.destroy` | DELETE | `/staff/assistant-assignments/{assignment}` | `AssistantAssignmentController@destroy` | `RevokeAssignmentRequest` → `DoctorAssistantAssignmentPolicy::revoke` |
+| `staff.onboarding.index` | GET | `/staff/onboarding` | `AssignmentOnboardingController@index` | role `assistant` (403 selain itu) |
+| `staff.onboarding.show` | GET | `/staff/onboarding/{assignment}` | `AssignmentOnboardingController@show` | `DoctorAssistantAssignmentPolicy::viewOnboarding`; status harus `pending_configuration` (404 bila tidak) |
+| `staff.onboarding.complete` | POST | `/staff/onboarding/{assignment}/complete` | `AssignmentOnboardingController@complete` | `CompleteAssignmentOnboardingRequest` → `viewOnboarding` |
+
+Route `staff.doctors.late-tolerance.update` (ubah toleransi dokter di luar onboarding), `staff.schedules.*`, `staff.delegations.*`, dan `staff.delegation-requests.*` bukan milik domain ini: toleransi dan jadwal di [../03-schedule-sessions/backend.md](../03-schedule-sessions/backend.md), delegasi edit medis di [../06-clinical-records/backend.md](../06-clinical-records/backend.md).
+
+### 1.3 Pintu halaman pertama
+
+| Nama | Metode | URL | Controller@aksi | Catatan |
+|---|---|---|---|---|
+| `dashboard` | GET | `/dashboard` | `Staff\DashboardController@entry` | Memilih tujuan menurut kemampuan akun (§4.7). Berlaku untuk semua akun masuk. |
+
+### 1.4 Jam buka cabang (rancangan)
+
+Belum ada route, FormRequest, Action, maupun Policy untuk jam buka cabang; semuanya ditetapkan saat tiket. Aturan, hak (admin; rincian mengikuti arah hak Admin cabang yang masih terbuka), dan layar ada di [spec-aturan-operasional.md §4.14](spec-aturan-operasional.md#414-jam-buka-cabang) dan [ui.md §2.7](ui.md#27-pengaturan-jam-buka-cabang-rancangan); tabel rancangan di [data.md §1.10](data.md#110-jam-buka-cabang-rancangan). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+
+## 2. FormRequest
+
+| Request | Aturan isian (ringkas) |
+|---|---|
+| `Admin\IndexBranchRequest`, `IndexDoctorRequest` | turunan `PagedSearchListRequest`: `q` (batas `SearchListRequest`), `page` ≥ 1, `per_page` (nilai dari `ListPagination::PER_PAGE_OPTIONS`) |
+| `Admin\IndexUserRequest` | seperti di atas + `role` opsional, harus salah satu dari `patient`, `assistant`, `doctor`, `admin`, `superadmin` |
+| `Admin\StoreBranchRequest` | `name` wajib, string, maks 150; `address` boleh kosong; `timezone` (jika ada) wajib, maks 64, zona waktu valid (keadaan sekarang: zona IANA mana pun; aturan yang diputuskan hanya `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`, lihat §4.8); `is_active` (jika ada) boolean |
+| `Admin\UpdateBranchRequest` | semua isian `sometimes`; selain itu sama (`timezone` di `UpdateBranchRequest.php:23`; aturan yang diputuskan menolak pergantian zona bila cabang punya sesi mendatang, lihat §4.8). Admin cabang yang mengirim `timezone` atau `is_active` mendapat galat validasi (ditolak, bukan diabaikan) |
+| `Admin\StoreDoctorRequest` | `name` wajib maks 150; `phone` dinormalisasi `PhoneNumber::normalize`, wajib, unik di `users.phone`; `display_name` wajib maks 150; `speciality` boleh kosong maks 100; `branch_ids` wajib, array, minimal 1; tiap id integer, berbeda, ada di `branches` dan aktif |
+| `Admin\UpdateDoctorBranchesRequest` | `branch_ids` harus ada (boleh array kosong), tiap id integer, berbeda, cabang aktif |
+| `Admin\UpdateDoctorBranchStatusRequest`, `UpdateDoctorStatusRequest` | `is_active` wajib boolean |
+| `Admin\StoreUserRequest` | `name` wajib maks 150; `phone` dinormalisasi, wajib, unik. Hanya membuat akun asisten |
+| `Admin\UpdateUserAccessRequest` | `roles` (harus ada, array; nilai dari lima role), `permissions` (harus ada, array; nilai dari 13 izin yang dapat ditetapkan langsung), `branch_ids` (opsional; cabang aktif). Aturan tambahan: role `doctor`/`patient` ditolak; `admin` wajib ≥ 1 cabang; cabang hanya untuk `admin`; `admin` tidak boleh digabung `superadmin`; `admin` tidak menerima izin tambahan |
+| `Admin\UpdateUserStatusRequest` | `account_status` wajib, nilai enum `AccountStatus` |
+| `Admin\UpdateUserPhoneRequest` | `phone` dinormalisasi, wajib, tidak sama dengan nomor sekarang, unik (mengabaikan akun target); `reason` wajib, maks 255 |
+| `Staff\AssistantInviteIndexRequest` | `q`, `tab` (hanya nilai `undangan`), `assistants_*` dan `invites_*` (`page`, `per_page`, `sort`, `direction`); urut asisten: `name`, `branch`, `since`; urut undangan: `branch`, `expires` |
+| `Staff\StoreAssistantInviteRequest` | `branch_id` wajib, integer, cabang aktif dan pasangan aktif milik dokter pembuat; `valid_days` integer antara `invite_valid_days_min` dan `invite_valid_days_max` (1–30), bila kosong memakai bawaan 7 |
+| `Staff\AcceptAssistantInviteRequest` | `code`: dipangkas dan diubah ke huruf besar, wajib, tepat 8 karakter dari alfabet kode; semua galat memakai satu pesan "kode tidak dapat digunakan" |
+| `Staff\RevokeAssistantInviteRequest`, `RevokeAssignmentRequest` | tanpa isian; hanya otorisasi lewat Policy |
+| `Staff\CompleteAssignmentOnboardingRequest` | `late_after_minutes` wajib integer 1–65535; `late_tolerance_confirmed` dan `schedules_confirmed` wajib `accepted`; `practice_schedules` (opsional) berisi `id` (opsional), `day_of_week` 1–7, `start_time` dan `end_time` format `H:i` (selesai setelah mulai), `session_duration_minutes` 1–65535, `default_capacity` 1–65535, `is_active` (opsional). Aturan jadwal dan kuota milik [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md) |
+
+Batas kuota 1–65535 dan batas durasi sesi pada isian onboarding adalah keadaan sekarang. Aturan yang diputuskan (kuota maksimum 10 per sesi per cabang, durasi sesi tidak melebihi rentang jam praktik) belum diikuti aplikasi; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Aturan dan alasannya milik [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md).
+
+## 3. Action
+
+Setiap Action memakai transaksi dan menulis audit (kelompok log di dalam kurung). Properti audit tidak memuat nomor HP, kode, atau data klinis.
+
+### 3.1 `app/Actions/Admin/`
+
+| Action | Perilaku |
+|---|---|
+| `CreateBranch` | Membuat cabang pada klinik tunggal (`Clinic::sole()`); mengisi `name`, `address`, `timezone`, `is_active`. Audit `create_branch` (`branches`) dengan `before` null dan `after`. |
+| `UpdateBranch` | Mengunci cabang; bidang yang boleh diubah `name`, `address`, `timezone`, `is_active`; Admin cabang hanya `name` dan `address`. Audit `update_branch` hanya bila ada perubahan. |
+| `CreateDoctor` | Satu transaksi: akun `users` (sandi sementara, `must_change_password` true), role `doctor`, profil `doctors`, cabang praktik aktif. Audit `create_temporary_account` (`auth`, `method` `admin_doctor`) dan `assign_role` (`access`). |
+| `UpdateDoctorBranches` | Menerima himpunan cabang **aktif** yang diinginkan. Melepas = `doctor_branches.is_active=false`; menghubungkan kembali = mengaktifkan baris lama atau membuat baris baru. Pasangan ke cabang nonaktif tidak disentuh. Penolakan melepas lewat `EnsureDoctorBranchCanBeReleased`. Audit `update_doctor_branches` (`access`) dengan `before.branch_ids` dan `after.branch_ids`. Tanpa perubahan: tidak menulis. |
+| `UpdateDoctorBranchStatus` | Aktif/nonaktif satu pasangan praktik. Nonaktifkan melewati `EnsureDoctorBranchCanBeReleased`. Nilai sama: tanpa tulis dan tanpa audit. Audit `update_doctor_branch_status` (`access`) dengan `scope.branch_id`. |
+| `UpdateDoctorStatus` | Aktif/nonaktif dokter global. Nonaktifkan ditolak bila ada pendaftaran belum selesai (`CheckDoctorHasUnfinishedAppointments`). Audit `update_doctor_status` (`access`). |
+| `EnsureDoctorBranchCanBeReleased` | Satu sumber aturan penolakan melepas praktik di satu cabang untuk Superadmin dan Admin cabang: tolak bila ada jadwal rutin aktif dokter itu di cabang tersebut, atau pendaftaran belum selesai di cabang tersebut. |
+| `CheckDoctorHasUnfinishedAppointments` | Ada pendaftaran berstatus `PendingApproval`, `Registered`, `Waiting`, `InService`, atau `Late` pada sesi yang `ends_at` belum lewat; `branchId` menyempitkan ke satu cabang. |
+| `CreateAssistant` | Membuat akun asisten bersandi sementara (`must_change_password` true) + role `assistant`. Audit `create_temporary_account` (`auth`, `method` `admin_assistant`) dan `assign_role` (`access`). |
+| `UpdateUserAccess` | Mengatur himpunan role yang dapat diubah (`assistant`, `admin`, `superadmin`), izin langsung, dan cabang Admin; role lain milik akun dipertahankan. Menolak: mencabut role `assistant` dari akun yang masih punya penugasan `active`/`pending_configuration`; mencabut role `superadmin` dari Superadmin aktif terakhir (`EnsureActiveSuperadminRemains`); `admin` tanpa cabang aktif; `admin` dengan izin tambahan. Bukan Admin → semua kaitan cabang dilepas; Admin → cabang aktif yang dikirim ditambah kaitan lama ke cabang nonaktif (dipertahankan). Audit `update_user_access` (`access`) dengan `before`/`after` role, izin, dan (untuk Admin) cabang. Tanpa perubahan: tidak menulis. |
+| `UpdateUserAccountStatus` | Aktif/nonaktif akun. Menonaktifkan: tolak bila Superadmin aktif terakhir atau dokter dengan pendaftaran belum selesai; memutar `remember_token` dan mengakhiri sesi login lain (`InvalidateOtherSessions`). Audit `update_account_status` (`access`). Nilai sama: tanpa tulis. |
+| `ChangeInactiveUserPhone` | Mengganti nomor HP akun **nonaktif** (status dibaca ulang di bawah kunci), memperbarui `users.phone` dan profil pasien diri sendiri lewat `ChangePhone::applyPhone` (milik domain 01). Nomor lama bebas dipakai mendaftar. Audit `change_phone` (`auth`, `method` `admin_change`, `reason`); nomor tidak pernah dicatat. |
+| `EnsureActiveSuperadminRemains` | Menolak perubahan bila target adalah Superadmin aktif terakhir. |
+| `ListUsers`, `ListBranches`, `ListDoctors` | Daftar berpaginasi urut id, dengan pencarian. Admin cabang hanya melihat lingkupnya (lihat §4.2). Dijelaskan di §5. |
+
+### 3.2 `app/Actions/Assistants/`
+
+| Action | Perilaku |
+|---|---|
+| `CreateAssistantInvite` | Dokter pemilik, dokter dan pasangan praktik aktif, cabang aktif. Menghasilkan kode 8 karakter (`random_int`), menyimpan hash SHA-256, `expires_at` = sekarang + `valid_days`, `max_uses` dari konfigurasi. Mengembalikan kode asli satu kali. Audit `create_assistant_invite` (`access`). |
+| `AcceptAssistantInvite` | Mencari undangan lewat hash, harus `pending`, belum lewat `expires_at`, `used_count` < `max_uses`, dan pasangan praktik/dokter/cabang aktif; selain itu satu pesan "kode tidak dapat digunakan". Penugasan yang sudah `active`/`pending_configuration` untuk pasangan yang sama ditolak. Penugasan `revoked` dihidupkan lagi pada baris yang sama (`pending_configuration`). Undangan menjadi `accepted`, `used_count` bertambah. Audit `accept_assistant_invite` (`access`). |
+| `RevokeAssistantInvite` | Hanya undangan yang masih dapat dicabut (`pending`, belum kedaluwarsa, belum terpakai) → `revoked`. Audit `revoke_assistant_invite` (`access`). |
+| `RevokeAssignment` | Penugasan → `revoked`, `revoked_at`; cabut ulang ditolak (galat pada kunci `assignment`). Mencabut semua delegasi edit medis `Active` pada pasangan dokter+asisten+cabang yang sama (termasuk yang kedaluwarsa) dalam transaksi yang sama. Audit `revoke_assignment` dan satu `revoke_medical_edit_delegation` per delegasi (`access`). Aturan delegasi milik [../06-clinical-records/spec.md](../06-clinical-records/spec.md). |
+| `CompleteAssignmentOnboarding` | Dalam satu transaksi: memeriksa otorisasi (dua kali, sebelum dan sesudah kunci), penugasan harus `pending_configuration`, menyimpan toleransi dokter (`UpdateDoctorLateTolerance`, milik domain 03), menyimpan jadwal praktik (`SavePracticeSchedule`, milik domain 03), memastikan ada ≥ 1 jadwal aktif untuk pasangan itu, lalu penugasan → `active` dan `configured_at`. Audit `complete_assignment_onboarding` (`access`). Gagal di langkah mana pun membatalkan seluruhnya. |
+
+Action delegasi edit medis (`GrantMedicalEditDelegation`, `RevokeMedicalEditDelegation`, `RequestMedicalEditDelegation`, `ApproveMedicalEditDelegationRequest`, `RejectMedicalEditDelegationRequest`) berada di folder yang sama tetapi milik [../06-clinical-records/backend.md](../06-clinical-records/backend.md).
+
+## 4. Policy & otorisasi
+
+Aturan umum otorisasi berlapis (peran → izin → lingkup → kepemilikan) dan penolakan 403/404 ada di [../../04-security-privacy.md](../../04-security-privacy.md). Di domain ini: tanpa izin atau peran = 403; objek di luar lingkup Admin cabang atau dokter = 404 (`Response::denyAsNotFound`).
+
+### 4.1 Gerbang terpusat
+
+- **Admin tanpa cabang:** `Gate::before` (`AppServiceProvider::configureAdminWithoutBranchGate`) mengembalikan `false` untuk akun yang `isAdminWithoutBranch()` (role `admin`, bukan Superadmin/dokter/asisten, tanpa baris `admin_branches`). Didaftarkan di `register()` agar berjalan sebelum `before` milik Spatie. Tidak pernah mengembalikan `true`. Props bersama memberi daftar izin kosong untuk akun ini.
+- **Admin cabang:** `User::isBranchScopedAdmin()` = role `admin` dan bukan `superadmin`. Lingkupnya dibaca dari `admin_branches` (`administersBranch`).
+- **Operasi praktik:** `User::canOperatePractice(doctor, branch)`: Superadmin selalu; selain itu praktik harus aktif dan pelaku adalah dokter pemilik, Admin pemegang cabang itu, atau asisten dengan penugasan `active` untuk pasangan dokter+cabang itu. Aturan yang diputuskan: praktik aktif berarti pasangan, dokter, dan cabang aktif, sama dengan scope `DoctorBranch::scopeOperableBy`. Kode saat ini memeriksa pasangan dan cabang aktif saja (`app/Models/User.php:126`); lihat §4.8.
+- **Dokter murni:** `User::isClinicalOnlyDoctor()` = role `doctor` tanpa `assistant`, `admin`, `superadmin` (tidak walk-in dan tidak mengubah jadwal janji). Aturan walk-in dan ubah jadwal milik [../04-booking/spec.md](../04-booking/spec.md).
+- **Kalender asisten:** `User::usesAssistantCalendar()` = role `assistant` tanpa `doctor`, `admin`, `superadmin`.
+
+### 4.2 `BranchPolicy`
+
+| Metode | Aturan sekarang |
+|---|---|
+| `viewAny` | akun memegang izin `branches.manage` |
+| `create` | `viewAny` dan bukan Admin cabang |
+| `update` | `viewAny` terpenuhi; bukan Admin cabang → boleh; Admin cabang → hanya cabang yang dipegangnya, selain itu 404 |
+
+### 4.3 `DoctorPolicy`
+
+| Metode | Aturan sekarang |
+|---|---|
+| `viewAny` | memegang `branches.manage` |
+| `create`, `updateBranches`, `updateStatus` | `viewAny` dan bukan Admin cabang |
+| `updatePractice(doctor, branch)` | `viewAny`; pasangan dokter–cabang harus ada (404 bila tidak); bukan Admin cabang → boleh; Admin cabang → hanya cabangnya, selain itu 404 |
+| `updateLateTolerance` | milik domain 03 (lihat [../03-schedule-sessions/backend.md](../03-schedule-sessions/backend.md)) |
+
+### 4.4 `UserPolicy`
+
+| Metode | Aturan sekarang |
+|---|---|
+| `viewAny` | memegang `users.manage` |
+| `create` | `viewAny` dan bukan Admin cabang |
+| `resetPassword`, `updateStatus` | non-Admin cabang → aturan sasaran bersama `canManage`; Admin cabang → `viewAny` dan sasaran dalam lingkup (`inBranchScope`), selain itu 404 |
+| `updateAccess` | pelaku ber-role `superadmin` dan lolos `canManage` |
+| `changePhone` | pelaku ber-role `superadmin`, lolos `canManage`, dan sasaran berstatus `inactive` |
+| `canManage` (privat) | `viewAny`; bukan akun sendiri; sasaran Superadmin hanya oleh Superadmin lain terhadap Superadmin yang **bukan utama** (Superadmin utama tidak disentuh siapa pun) |
+| `inBranchScope` (privat) | sasaran bukan akun sendiri, bukan `admin`/`superadmin`, dan (dokter dengan pasangan **aktif** di cabang Admin) atau (asisten dengan penugasan `active` di cabang Admin). Dipakai juga `ListUsers` |
+
+### 4.5 `DoctorAssistantInvitePolicy` dan `DoctorAssistantAssignmentPolicy`
+
+| Metode | Aturan |
+|---|---|
+| `Invite::viewAny` | role `doctor`, izin `assistants.manage`, punya profil dokter |
+| `Invite::create` | `viewAny` dan dokter aktif |
+| `Invite::accept` | role `assistant` |
+| `Invite::viewAnyForDoctor` | Superadmin → semua; bukan `admin` → 403; Admin → hanya bila dokter berpraktik di salah satu cabangnya, selain itu 404 |
+| `Invite::revoke` | Superadmin → boleh; dokter pemilik undangan → boleh; Admin pemegang cabang undangan → boleh (juga akun ganda Admin+dokter, lingkupnya sebagai Admin); Admin atau dokter yang bukan pemilik/pemegang cabang → 404; selain itu 403 |
+| `Assignment::viewOnboarding` | role `assistant` dan izin `schedules.manage` (403 bila tidak); penugasan milik akun itu dan praktik (pasangan, dokter, cabang) aktif, selain itu 404 |
+| `Assignment::revoke` | role `doctor`, izin `assistants.manage`, punya profil dokter (403 bila tidak); penugasan milik dokter itu, selain itu 404 |
+
+Membuat undangan hanya dokter pemilik; Superadmin dan Admin tidak membuat undangan, hanya mencabutnya.
+
+### 4.6 Gerbang onboarding asisten
+
+`EnsureAssignmentOnboardingIsComplete` (grup `web`): berlaku untuk akun ber-role `assistant` yang **bukan** dokter atau Superadmin. Rute yang tetap dapat diakses: `staff.onboarding.index|show|complete`, `staff.assistant-invites.accept`, `temporary-password.edit|update`, `consent.edit|store`, `logout`. Aturan:
+
+1. Ada penugasan `pending_configuration` → akun diarahkan ke `staff.onboarding.show` untuk penugasan itu.
+2. Tidak ada penugasan `pending_configuration` tetapi ada penugasan `active` → lolos.
+3. Tidak ada penugasan sama sekali (atau semuanya `revoked`) → diarahkan ke `staff.onboarding.index` (form kode undangan).
+4. Permintaan selain GET/HEAD yang tertahan gerbang ini ditolak 403.
+5. Flash Inertia diteruskan ke tujuan pengalihan.
+
+### 4.7 Halaman pertama (`/dashboard`)
+
+`Staff\DashboardController@entry` memilih secara berurutan: akun yang dapat melihat dashboard petugas → `staff.dashboard`; akun yang dapat mendaftar sebagai pasien → Beranda pasien (milik [../04-booking/backend.md](../04-booking/backend.md)); selain itu halaman keterangan `dashboard` dengan `reason`:
+
+| `reason` | Kondisi (diperiksa berurutan) |
+|---|---|
+| `no_branch` | `isAdminWithoutBranch()` |
+| `no_role` | akun tidak punya role |
+| `no_access` | selain itu (berperan tetapi tanpa izin halaman) |
+
+### 4.8 Keadaan sekarang yang belum sesuai aturan yang diputuskan
+
+Aturan yang diputuskan: izin langsung per akun tidak ada; operasi khusus Superadmin (membuat cabang, akun, dokter; ubah role dan izin; pengaturan sistem, kondisi gigi, teks persetujuan; WhatsApp nomor utama) mensyaratkan **role** `superadmin`, bukan sekadar izin ([spec.md §4.1](spec.md#41-model-hak-akses)). Keadaan aplikasi:
+
+| Lokasi | Keadaan sekarang |
+|---|---|
+| `BranchPolicy::create/update`, `DoctorPolicy::create/updateBranches/updateStatus`, `UserPolicy::create` | Memeriksa izin (`branches.manage`, `users.manage`) dan "bukan Admin cabang", sehingga akun non-Admin yang diberi izin langsung dapat bertindak global. |
+| `UserPolicy::resetPassword`, `updateStatus` | Pemegang `users.manage` non-Superadmin non-Admin dapat bertindak atas sasaran yang lolos `canManage`. |
+| `SystemSettingPolicy`, `ToothConditionPolicy`, `ConsentTextPolicy`, route `admin.whatsapp.*` | Memeriksa izin (`settings.manage`, `consent-texts.manage`, `whatsapp.manage`); tidak mensyaratkan role. |
+| `UpdateUserAccess::ASSIGNABLE_PERMISSIONS` (13 izin), `UpdateUserAccessRequest`, `UserController::index` (`permission_options`), sheet akses di UI | Memungkinkan pemberian izin langsung per akun non-Admin. |
+| `app/Support/Audit/AuditLogViewerScope.php` dan `ListAuditLogs` | Akun tanpa role `admin`/`doctor`/`assistant` yang memegang izin melihat semua catatan (lingkup `all`). |
+| Hak Admin cabang untuk WhatsApp cabangnya | Route `admin.whatsapp.*` dijaga `can:whatsapp.manage` dan hanya role `superadmin` yang memegangnya. |
+| Batas kuota per cabang | Belum ada (validasi kuota 1–65535 di lima FormRequest). |
+| `User::canOperatePractice` (`app/Models/User.php:126`) | Tidak memeriksa `doctors.is_active`, sedangkan `DoctorBranch::scopeOperableBy` (`app/Models/DoctorBranch.php:21`) memeriksanya. Aturan: dokter nonaktif menutup praktik di semua jalur; kedua jalur disamakan. Daftar pemakai `canOperatePractice` dan Policy yang menambah `doctor.is_active` sendiri ada di [spec-aturan-operasional.md §4.5](spec-aturan-operasional.md#45-dokter-asisten-dan-akun-berperan-ganda). |
+| `StoreBranchRequest.php:21`, `UpdateBranchRequest.php:23`, `UpdateBranch.php:13,25` | Zona waktu menerima zona IANA mana pun yang valid dan diganti tanpa memeriksa sesi cabang. Aturan: hanya `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`; penggantian ditolak dengan penjelasan bila cabang punya sesi mendatang, termasuk yang Dibatalkan ([spec-aturan-operasional.md §4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)). |
+| `AcceptAssistantInvite::handle` (`app/Actions/Assistants/AcceptAssistantInvite.php:20–36`) | Tidak memeriksa penugasan atau sesi asisten di cabang lain. Aturan: bentrok lintas cabang tidak menolak penerimaan tetapi menampilkan peringatan ([spec-aturan-operasional.md §4.10](spec-aturan-operasional.md#410-penugasan-asisten-dan-onboarding)); `CompleteAssignmentOnboarding` menyimpan jadwal lewat `SavePracticeSchedule` milik domain 03, yang tunduk pada aturan jalur yang sama. |
+| Jam buka cabang | Belum ada route, Policy, Action, maupun pemeriksaan jam buka ([spec-aturan-operasional.md §4.14](spec-aturan-operasional.md#414-jam-buka-cabang)). |
+
+Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+
+## 5. Resource & props Inertia
+
+| Halaman (komponen) | Props | Catatan |
+|---|---|---|
+| `admin/branches` | `branches` (paginator `BranchResource`: `id`, `name`, `address`, `timezone`, `is_active`), `filters.q`, `can_manage_all` | `can_manage_all` = bukan Admin cabang |
+| `admin/doctors` | `doctors` (paginator), `filters.q`, `branches` (`BranchOptionResource`: `id`, `name`; kosong untuk Admin cabang), `can_manage_all` | Superadmin: `DoctorResource` (`id`, `name`, `display_name`, `branches` aktif, `late_after_minutes`, `assistants_count` unik lintas cabang, `is_active`). Admin cabang: `BranchAdminDoctorResource` (`branches` = pasangan di cabangnya dengan `practice_active`, `assistants_count` hanya di cabangnya, tanpa cabang lain) |
+| `admin/users` | `users` (paginator `AdminUserResource`), `filters` (`q`, `role`), `can_manage_all`, `role_options` (`name`, `label`, `assignable`), `branch_options` (hanya Superadmin), `permission_options` (kosong untuk Admin cabang) | `AdminUserResource`: `id`, `name`, `phone`, `roles` (`name`, `label`), `permissions` (izin langsung), `branches` (hanya akun Admin: `id`, `name`), `account_status`, `account_status_label`, `last_login_at`, `can_update_access`, `can_update_status`, `can_reset_password`, `can_change_phone` (semua dihitung Policy di server). Opsi role untuk Admin cabang dibatasi `doctor` dan `assistant` |
+| `staff/assistants/index` | `assistants` (paginator `StaffAssistantResource`: `id`, `name`, `branch_id`, `branch_name`, `branch_timezone`, `status`, `status_label`, `created_at`), `invites` (paginator `AssistantInviteResource`: `id`, `masked_code` `********`, cabang, `status` efektif, `status_label`, `expires_at`, `can_revoke`), `filters.q`, `branches` (pasangan aktif dokter), `inviteSettings` (`valid_days_default`, `valid_days_min`, `valid_days_max`) | Hanya penugasan/undangan milik dokter yang masuk |
+| `staff/onboarding/show` | `onboarding` (`assignment`, `doctor` [`id`, `display_name`, `late_after_minutes`], `branch` [`id`, `name`, `timezone`], `practice_schedules`, `steps`), `scheduleSettings.default_session_capacity` | `AssignmentOnboardingResource`; tanpa penugasan semua isian null dan form kode undangan tampil |
+| `dashboard` (keterangan) | `reason`, `title`, `message` | Teks dari `lang/id/dashboard.php` (§7) |
+| JSON `admin/doctors/{doctor}/assistant-invites` | `invites` (`AssistantInviteListResource`: `id`, cabang, `status` selalu `pending`, `expires_at`, `can_revoke` true) | Hanya undangan yang masih dapat dicabut; Admin hanya cabangnya; `Cache-Control: no-store` |
+| JSON `staff.assistant-invites.store` | `code`, `toast` | Kode tampil satu kali, tanpa cache |
+
+Props bersama (`HandleInertiaRequests`): `auth.user` memakai `UserResource` (`id`, `name`, `phone`, `must_change_password`, `account_status`, `roles`, `permissions` efektif, `can_walk_in`, waktu); izin kosong untuk Admin tanpa cabang; `name` (nama aplikasi), `clinicTimezone`. Props bersama lain (notifikasi, jumlah pending) dimiliki domain 09/04/06.
+
+Daftar memakai paginator `Resource` (`data`, `meta`, `links`), 10 baris bawaan, `withQueryString`. Pencarian: pengguna cocok ke nomor HP ternormalisasi bila kata kunci hanya angka/pemisah nomor, selain itu ke nama; cabang ke nama dan alamat; dokter ke `display_name` dan nama akun; asisten ke nama asisten dan nama cabang; undangan ke nama cabang.
+
+## 6. Job/Command/Notification/Scheduler
+
+| Komponen | Isi |
+|---|---|
+| `php artisan app:create-superadmin` | Interaktif: nama lengkap, nomor HP, password + konfirmasi (disembunyikan). Validasi: nama wajib maks 150; nomor dinormalisasi dan unik; password mengikuti aturan sandi aplikasi. Dalam satu transaksi membuat akun `active` dengan `must_change_password` true, role `superadmin`, dan menandai Superadmin utama bila belum ada akun bertanda (dikunci). Keluaran: "Akun Superadmin berhasil dibuat." Cara resmi membuat Superadmin pertama saat instalasi; seeder tidak membuatnya. Langkah instalasi: [../../07-environments.md](../../07-environments.md). |
+| `RoleAndPermissionSeeder`, `ClinicSeeder`, `DemoDataSeeder` | Lihat [data.md §5](data.md#5-seederfactory-terkait). |
+| Job, Notification, Scheduler | Tidak ada milik domain ini. |
+
+## 7. Kode galat & pesan
+
+Pesan validasi dan galat berasal dari `lang/id/`. Galat bisnis dilempar sebagai `ValidationException` pada kunci field (status 422).
+
+| Kunci field | Pesan | Sumber |
+|---|---|---|
+| `roles` | "Role Dokter dan Pasien tidak dapat diubah dari halaman ini." | `users.roles_locked` |
+| `roles` | "Asisten ini masih memiliki penugasan aktif. Minta dokter mencabutnya lebih dulu." | `users.assistant_has_assignments` |
+| `roles`, `account_status` | "Tidak dapat dilakukan karena ini Superadmin aktif terakhir." | `users.last_superadmin` |
+| `roles` | "Admin tidak dapat digabung dengan Superadmin." | `users.admin_superadmin_conflict` |
+| `account_status`, `is_active` | "Dokter ini masih memiliki pendaftaran pada sesi yang belum selesai. Batalkan atau pindahkan pendaftarannya lebih dulu." | `users.doctor_has_open_appointments`, `doctors.has_open_appointments` |
+| `branch_ids` | "Pilih minimal satu cabang untuk Admin." | `users.admin_branch_required` |
+| `branch_ids` | "Cabang hanya berlaku untuk role Admin." | `users.branch_only_admin` |
+| `permissions` | "Admin tidak menerima izin tambahan; izin Admin mengikuti paket role dan cabangnya." | `users.admin_no_permissions` |
+| `phone` | "Nomor baru sama dengan nomor sekarang." | `users.phone_unchanged` |
+| `account_status` | "Nomor HP hanya dapat diganti untuk akun yang nonaktif." | `users.phone_requires_inactive` |
+| `timezone` | "Zona waktu cabang hanya dapat diubah Superadmin." | `branches.timezone_superadmin_only` |
+| `is_active` | "Status cabang hanya dapat diubah Superadmin." | `branches.status_superadmin_only` |
+| `branch_ids`, `is_active` | "Cabang :branch masih memiliki jadwal rutin aktif untuk dokter ini. Nonaktifkan jadwalnya lebih dulu." | `doctors.branch_has_active_schedule` |
+| `branch_ids`, `is_active` | "Cabang :branch masih memiliki pendaftaran pada sesi yang belum selesai. Batalkan atau pindahkan pendaftarannya lebih dulu." | `doctors.branch_has_open_appointments` |
+| `code` | "Kode undangan tidak dapat digunakan. Silakan minta kode baru kepada dokter." | `assistants.invalid_code` (kode salah, kedaluwarsa, dicabut, terpakai, atau praktik tidak aktif) |
+| `code` | "Anda sudah bergabung dengan praktik ini." | `assistants.existing_assignment` |
+| `branch_id` | "Cabang praktik tidak tersedia. Silakan pilih cabang lain." | `assistants.unavailable_branch` |
+| `invite` | "Undangan ini tidak dapat dicabut." | `assistants.unavailable_invite` |
+| `assignment` | "Penugasan asisten ini sudah dicabut." | `assistants.assignment_already_revoked` |
+| `assignment` | "Penugasan asisten ini tidak menunggu konfigurasi." | `assistants.assignment_not_pending` |
+| `practice_schedules` | "Tambahkan atau aktifkan minimal satu jadwal praktik untuk dokter di cabang ini." | `assistants.active_schedule_required` |
+| (throttle) | "Terlalu banyak percobaan. Coba lagi dalam :seconds detik." | `assistants.accept_throttle`; 5 percobaan per menit per akun |
+
+Toast sukses: `users.created` ("Pengguna :name berhasil ditambahkan."), `users.access_updated` ("Role dan izin :name berhasil disimpan."), `users.deactivated` ("Akun :name dinonaktifkan."), `users.reactivated` ("Akun :name diaktifkan kembali."), `users.phone_changed` ("Nomor HP :name berhasil diganti."), `branches.created` ("Cabang :name berhasil ditambahkan."), `branches.updated` ("Cabang :name berhasil diperbarui."), `doctors.created` ("Dokter :name berhasil ditambahkan."), `doctors.branches_updated` ("Cabang praktik :name berhasil disimpan."), `doctors.status_deactivated` ("Dokter :name dinonaktifkan."), `doctors.status_activated` ("Dokter :name diaktifkan kembali."), `doctors.practice_deactivated` ("Praktik :name di :branch dinonaktifkan."), `doctors.practice_activated` ("Praktik :name di :branch diaktifkan kembali."), `assistants.created` ("Undangan asisten berhasil dibuat."), `assistants.accepted` ("Undangan berhasil diterima. Silakan selesaikan konfigurasi praktik."), `assistants.revoked` ("Undangan asisten berhasil dicabut."), `assistants.assignment_revoked` ("Penugasan asisten berhasil dicabut."), `assistants.onboarding_completed` ("Onboarding berhasil diselesaikan.").
+
+Halaman keterangan (`lang/id/dashboard.php`): `no_branch` = judul "Belum ada cabang", pesan "Akun Anda belum ditetapkan ke cabang. Hubungi Superadmin."; `no_role` = "Belum ada peran", "Akun Anda belum memiliki peran. Hubungi Superadmin."; `no_access` = "Belum ada akses", "Akun Anda belum memiliki akses ke halaman ini. Hubungi Superadmin.".
+
+Status HTTP: tanpa izin/peran 403; di luar lingkup 404; validasi 422; kode undangan dan kode reset dikembalikan 201 dengan `Cache-Control: no-store`. Aturan umum 403/404: [../../04-security-privacy.md](../../04-security-privacy.md). Pesan label atribut validasi (mis. "nama cabang", "cabang", "masa berlaku", "role", "izin") ada di `lang/id/validation.php`.
+
+## 8. Path kode
+
+| Hal | Path |
+|---|---|
+| Route | `routes/admin.php`, `routes/staff.php` |
+| Controller | `app/Http/Controllers/Admin/{BranchController, DoctorController, UserController, UserPasswordResetController, DoctorAssistantInviteController}.php`, `app/Http/Controllers/Staff/{AssistantInviteController, AssistantAssignmentController, AssignmentOnboardingController, DashboardController}.php` |
+| FormRequest | `app/Http/Requests/Admin/`, `app/Http/Requests/Staff/` (nama di §2) |
+| Action | `app/Actions/Admin/`, `app/Actions/Assistants/` |
+| Policy | `app/Policies/{BranchPolicy, DoctorPolicy, UserPolicy, DoctorAssistantInvitePolicy, DoctorAssistantAssignmentPolicy}.php` |
+| Gerbang | `app/Providers/AppServiceProvider.php` (`configureAdminWithoutBranchGate`), `app/Http/Middleware/EnsureAssignmentOnboardingIsComplete.php` |
+| Model | `app/Models/{User, Clinic, Branch, Doctor, DoctorBranch, DoctorAssistantInvite, DoctorAssistantAssignment}.php` (relasi: `User::doctor`, `adminBranches`, `assistantAssignments`; `Doctor::branches`, `activeBranches`; `Branch::admins`, `doctors`; scope `DoctorBranch::operableBy`) |
+| Enum | `app/Enums/{InviteStatus, AssignmentStatus}.php` (`AccountStatus` milik 01) |
+| Resource | `app/Http/Resources/{AdminUserResource, AdminAccessOptionResource, BranchResource, BranchOptionResource, BranchAdminDoctorResource, DoctorResource, StaffAssistantResource, AssistantInviteResource, AssistantInviteListResource, AssignmentOnboardingResource, UserResource}.php` |
+| Command | `app/Console/Commands/CreateSuperadminCommand.php` |
+| Konfigurasi | `config/clinic.php` (`pilot_branch_name`, `invite_valid_days_default|min|max`, `invite_max_uses`, `assistant_invite_accepts_per_minute`), limiter `assistant-invite-accept` di `app/Providers/FortifyServiceProvider.php` |
+| Bahasa | `lang/id/{users, branches, doctors, assistants, dashboard}.php` |
+| Seeder | `database/seeders/{RoleAndPermissionSeeder, ClinicSeeder, DemoDataSeeder, DatabaseSeeder}.php` |
