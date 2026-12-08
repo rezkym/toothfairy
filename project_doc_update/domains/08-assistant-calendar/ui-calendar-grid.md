@@ -68,8 +68,8 @@ Aturan: [spec.md](spec.md) §4.14. Tempat penanda di grid ini:
 
 | Penanda | Tempat | Tampil bila |
 |---|---|---|
-| Jadwal mundur | Pita sesi (label atau baris di kepala pita) | Sesi punya jadwal mundur aktif |
-| "Melewati jam praktik, N pasien belum dilayani" | Pita sesi | Sesi sudah lewat `ends_at` dan masih punya pendaftaran Terdaftar, Terlambat, atau Menunggu |
+| Jadwal mundur | Pita sesi (label atau baris di kepala pita) | Sesi berpasien punya tanda aktif menurut [spec.md §4.14](spec.md#414-keterlambatan-jadwal-mundur-dan-jam-praktik-terlewati) |
+| "Melewati jam praktik, N pasien belum dilayani" | Pita sesi | Sesi memenuhi [aturan penanda Antrean](../05-queue/spec.md#lewat-jam-praktik) |
 
 - Penanda memakai komponen yang sudah ada di [design/04-components/](../../design/04-components/README.md) bila jelas cocok; **rincian tampilan (warna nada, ikon, posisi persis, ukuran, perilaku saat teks tidak muat, kontras) ditetapkan di tiket** `[VERIFIKASI]`. Tone dan ikon status Terlambat pada kotak janji temu tetap seperti §3.4.
 - Aturan muat pita (langkah 1–9 di atas) dan tabel contoh terhitung belum memperhitungkan penanda; bagaimana penanda berbagi tinggi pita ditetapkan di tiket.
@@ -139,6 +139,8 @@ Aturan yang menentukan status mana yang dapat diseret atau dipindah (`STAFF_MOVA
 ### 3.6 Drag kotak janji temu
 
 `DndContext` satu per bingkai kalender dengan `MouseSensor` (jarak ≥4 px), `TouchSensor` (tekan-tahan 250 ms, toleransi 5 px), dan `KeyboardSensor`; `DragOverlay` untuk hantu. `MouseSensor` dipakai, bukan `PointerSensor`, agar sentuhan yang bergeser 4 px tidak memulai drag dan bentrok dengan gulir. Dari atribut `@dnd-kit` hanya `aria-describedby` yang dipasang ke kotak (`role`, `tabIndex`, `aria-roledescription` tidak dipasang; `tabIndex` tetap roving). Hanya kotak `can_drag` yang punya sensor; kotak menunggu, Sedang Diperiksa, Selesai, dan Tidak Hadir tidak.
+
+**Disetujui, belum di kode.** Di sesi lewat, drag dan dialog mengikuti [batas aksi di spec.md §4.7–4.8](spec.md#47-aksi-dari-kalender). Urut ulang untuk pasien tersisa tidak ditawarkan.
 
 | Fase | Tampilan dan aturan |
 |---|---|
