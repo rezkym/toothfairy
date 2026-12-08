@@ -69,6 +69,7 @@ Ambang lebar dirujuk ke komponen: `resources/js/components/patients/patient-tabs
 | Hal | Rujukan |
 |---|---|
 | Penyeragaman tinggi tab ponsel (44/40 px per pemakai) dan satu komponen tab bersama | [OQ-144](../09-open-items.md#oq-144); §7 Tab pil |
+| Tab pil tidak seragam (lihat juga [OQ-144](../09-open-items.md#oq-144)) | [OQ-41](../09-open-items.md#oq-41) |
 
 ## Keputusan & alasan
 

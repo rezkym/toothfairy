@@ -217,12 +217,12 @@ Tampilan komponen panel profil, menu bagian dan ringkasan ada di [desain kompone
 - D-486 — Nama pasien diri sendiri mengikuti nama Profil agar identitas akun dan pasien konsisten.
 - D-493 — Peringatan "kemungkinan pasien yang sama" dan NIK unik mencegah satu orang memegang dua kartu pasien dan dua No. RM, tanpa fitur gabung pasien.
 - D-506 — Endpoint publik verifikasi OTP dan reset sandi dibatasi laju per menit, sedangkan penerbitan kode reset oleh staf dan admin tidak dibatasi karena hanya untuk pengguna masuk yang berizin.
-- D-510 — Penulisan ulang sesi login database tanpa kunci hanya berisiko pada flash dan tidak menyentuh data medis, sehingga frekuensinya diukur dulu (OQ-111) sebelum ada perubahan kode.
+- D-510 — Penulisan ulang sesi login database tanpa kunci hanya berisiko pada flash dan tidak menyentuh data medis, sehingga frekuensinya diukur dulu ([OQ-111](../../09-open-items.md#oq-111)) sebelum ada perubahan kode.
 - D-517 — NIK yang persis sama menandakan orang yang sama, jadi petugas hanya boleh memakai data lama atau mengosongkan NIK, sedangkan "tetap buat" untuk pemicu yang lebih lemah (No. HP atau nama dengan tanggal lahir).
 - D-518 — Pasien sendiri tidak boleh melihat data pasien lain, jadi pesan peringatannya netral dan hanya NIK persis sama yang menghentikan pendaftaran dan mengarahkan pasien ke klinik.
 
 ## 8. Hal terbuka
 
-- OQ-12 — Prosedur verifikasi dan deduplikasi pasien offline saat penautan masih perlu ditetapkan. Pencegahan pasien ganda saat pembuatan pasien sudah diputuskan di [§4](#pasien-yang-mirip-dan-nik-unik). [Daftar OQ](../../09-open-items.md#oq)
+- [OQ-12](../../09-open-items.md#oq-12) — Prosedur verifikasi dan deduplikasi pasien offline saat penautan masih perlu ditetapkan. Pencegahan pasien ganda saat pembuatan pasien sudah diputuskan di [§4](#pasien-yang-mirip-dan-nik-unik). [Daftar OQ](../../09-open-items.md#oq)
 - [OQ-124](../../09-open-items.md#oq-124) — Sesi login yang masih aktif ikut terhapus saat sandi diganti atau di-reset dan saat akun dinonaktifkan (`InvalidateOtherSessions`), sedangkan aturan hapus permanen menyebut hanya "sesi login kedaluwarsa" (lihat [Keamanan dan privasi](../../04-security-privacy.md#privasi)).
-- [OQ-111](../../09-open-items.md#oq) — Sesi login memakai driver database (tabel `sessions`, `config/session.php:21`); payload sesi ditulis ulang pada tiap permintaan tanpa kunci, sehingga flash dapat hilang pada permintaan paralel. Data medis tidak terdampak. Tidak ada perubahan kode sekarang: ukur dulu frekuensinya (mis. lewat test Browser), lalu putuskan. Tabel dijelaskan di [data §1](data.md#1-tabel-milik-domain).
+- [OQ-111](../../09-open-items.md#oq-111) — Sesi login memakai driver database (tabel `sessions`, `config/session.php:21`); payload sesi ditulis ulang pada tiap permintaan tanpa kunci, sehingga flash dapat hilang pada permintaan paralel. Data medis tidak terdampak. Tidak ada perubahan kode sekarang: ukur dulu frekuensinya (mis. lewat test Browser), lalu putuskan. Tabel dijelaskan di [data §1](data.md#1-tabel-milik-domain).

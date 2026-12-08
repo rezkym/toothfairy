@@ -233,6 +233,7 @@ Tiga lebar uji wajib: **390 px, 768 px, 1440 px** ([../06-testing.md](../06-test
 | Warna dan kontras cincin fokus keyboard (`--ring`) belum diputuskan | [OQ-148](../09-open-items.md#oq-148), dimiliki [06-accessibility.md](06-accessibility.md) §Kontras; nilai token sekarang di §4 |
 | Kontras border tabel (`--table-border` 1.56) dan border input di atas `--background` (2.60) | [OQ-142](../09-open-items.md#oq-142); §4 |
 | Porsi aksen 5% belum diukur ulang pada tema | [OQ-141](../09-open-items.md#oq-141); §2 |
+| Kontras tema (ringkasan; rincian di [OQ-126](../09-open-items.md#oq-126), [OQ-142](../09-open-items.md#oq-142), dan [OQ-147](../09-open-items.md#oq-147)) | [OQ-40](../09-open-items.md#oq-40) |
 
 ## Keputusan & alasan
 

@@ -365,9 +365,8 @@ Keputusan lama yang masih berlaku:
 | Hal | Rujukan |
 |---|---|
 | Arah "Admin cabang boleh melakukan apa pun di sistem cabangnya": membuat dokter/asisten (dokter yang juga praktik di cabang lain), menambah dokter dan menghubungkan cabang, zona waktu dan status cabangnya, apakah mencakup rekam medis, membuat undangan asisten, menambah cabang, mengatur Admin lain di cabang yang sama | [OQ-159](../../09-open-items.md#oq-159) |
-| Hak Admin cabang atas batas kuota per cabang (D-466 berhadapan dengan arah hak Admin cabang) | [OQ-137](../../09-open-items.md#oq-137) |
 | Bentuk "Superadmin tahu bila batas kuota cabang berubah" dan apakah kuota bawaan sistem ikut per cabang | [OQ-135](../../09-open-items.md#oq-135), [OQ-136](../../09-open-items.md#oq-136) |
-| Pendekatan persetujuan setelah penerimaan undangan (approval dokter atas asisten yang bergabung) | [OQ-08](../../09-open-items.md#oq) |
-| Kalender dan dashboard akun yang sekaligus dokter dan asisten | [OQ-68](../../09-open-items.md#oq) |
-| Pekerjaan kode terpisah yang menunggu: hilangkan izin langsung; syarat role pada Policy Superadmin; hak WhatsApp cabang; batas kuota per cabang; kolom nomor kontak cabang; jalur edit rekam medis akun dokter-sekaligus-asisten; batas durasi sesi dan larangan bentrok pada onboarding; pilihan zona waktu cabang dan kunci penggantian zona; peringatan bentrok asisten lintas cabang saat menerima undangan; tabel, layar, dan hak jam buka cabang; penyamaan `canOperatePractice` dengan `scopeOperableBy` | [../../09-open-items.md](../../09-open-items.md#oq) |
+| Pendekatan persetujuan setelah penerimaan undangan (approval dokter atas asisten yang bergabung) | [OQ-08](../../09-open-items.md#oq-08) |
+| Kalender dan dashboard akun yang sekaligus dokter dan asisten | [OQ-68](../../09-open-items.md#oq-68) |
+| Pekerjaan kode terpisah yang menunggu: hilangkan izin langsung; syarat role pada Policy Superadmin; hak WhatsApp cabang; batas kuota per cabang; kolom nomor kontak cabang; jalur edit rekam medis akun dokter-sekaligus-asisten; batas durasi sesi dan larangan bentrok pada onboarding; pilihan zona waktu cabang dan kunci penggantian zona; peringatan bentrok asisten lintas cabang saat menerima undangan; tabel, layar, dan hak jam buka cabang; penyamaan `canOperatePractice` dengan `scopeOperableBy` | [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah) |
 | Pembagian hak mengisi jam buka cabang antara Superadmin dan Admin cabang | Mengikuti arah hak Admin cabang di baris pertama tabel ini |

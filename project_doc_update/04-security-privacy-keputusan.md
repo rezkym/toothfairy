@@ -29,7 +29,7 @@ Format: `D-xx — alasan satu kalimat`. Keputusan di bagian ini jangan "diperbai
 - D-37 (butir 4) — `POST reset-code` (route `password.manual-code.store`) dibatasi 5 per menit per nomor + IP.
 - D-204 — Reset sandi akun sendiri ditolak 403 untuk semua pelaku agar kode tidak jatuh ke tangan pembuatnya.
 - D-506 — Endpoint publik `POST /verify-otp` dan `POST /reset-password` dibatasi per menit (angka saat tiket) karena dapat dipanggil siapa pun tanpa login; endpoint kode reset manual staf dan admin tidak dibatasi karena hanya untuk pengguna login berizin; aplikasi belum mengikuti (kode terpisah).
-- D-510 — Risiko tulis ulang sesi login database pada permintaan paralel dicatat sebagai OQ-111 dan diukur dulu sebelum diputuskan, karena data medis tidak terdampak dan frekuensinya belum diketahui.
+- D-510 — Risiko tulis ulang sesi login database pada permintaan paralel dicatat sebagai [OQ-111](09-open-items.md#oq-111) dan diukur dulu sebelum diputuskan, karena data medis tidak terdampak dan frekuensinya belum diketahui.
 - D-238 — Percobaan kode undangan asisten dibatasi 5 per menit per akun.
 - D-428 — Pengecualian sempit "operasi pada akun sendiri" (profil dan sandi) cukup dijaga login dan akun sesi, ditambah sandi lama untuk ganti sandi, tanpa Policy.
 - D-478 — OTP menampilkan hasil kirim nyata dengan pesan dan waktu seragam (anti-enumerasi), kirim ulang bertahap 30 → 60 → 120 detik dan 5 per jam per nomor serta per IP.
@@ -81,7 +81,7 @@ Format: `D-xx — alasan satu kalimat`. Keputusan di bagian ini jangan "diperbai
 **Audit**
 
 - D-451 — Masa simpan audit diatur per kelompok oleh Superadmin; empat kelompok terkunci selamanya, sebelas lainnya bawaan 365 hari dengan pilihan tetap, memperpendek wajib peringatan dan konfirmasi.
-- D-418 — 365 hari dikonfirmasi sebagai nilai bawaan audit nonmedis; kebijakan data nyata (OQ-10) tetap terbuka.
+- D-418 — 365 hari dikonfirmasi sebagai nilai bawaan audit nonmedis; kebijakan data nyata ([OQ-10](09-open-items.md#oq-10)) tetap terbuka.
 - D-482 — Catatan pengiriman WhatsApp punya baris masa simpan sendiri bawaan 1 tahun dan bukan kelompok terkunci.
 - D-441 — Audit jenis gigi masuk kelompok jejak medis yang tidak dibersihkan.
 - D-218 — Halaman audit memakai whitelist dan menyembunyikan nilai klinis untuk semua pemegang izin lihat.

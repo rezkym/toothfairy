@@ -79,7 +79,7 @@ Versi di kolom kedua adalah batas versi di manifest. Versi persis ada di `compos
 Aturan paket:
 
 - Paket baru hanya boleh ditambah bila ada keputusan tertulis. Pasang satu per satu, jalankan test, dan bila tidak kompatibel berhenti; jangan memakai `--ignore-platform-reqs`. Larangan ini juga ada di `AGENTS.md` di akar repo.
-- Manifest memuat paket di luar tabel di atas: `laravel/tinker`, `laravel/sail`, `laravel/pail`, `laravel/pao`, `laravel/chisel` (terpasang tetapi tidak dipakai), dan di npm `tw-animate-css`, `concurrently`, `@rolldown/plugin-babel`, `babel-plugin-react-compiler`. Pencopotan paket yang tidak dipakai adalah pekerjaan kode terpisah (tercatat di [09-open-items](09-open-items.md#oq)).
+- Manifest memuat paket di luar tabel di atas: `laravel/tinker`, `laravel/sail`, `laravel/pail`, `laravel/pao`, `laravel/chisel` (terpasang tetapi tidak dipakai), dan di npm `tw-animate-css`, `concurrently`, `@rolldown/plugin-babel`, `babel-plugin-react-compiler`. Pencopotan paket yang tidak dipakai adalah pekerjaan kode terpisah (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)).
 - TypeScript tidak dinaikkan melewati versi yang dibawa kit (`^5.7.2`).
 - Paket npm penyambung MySQL untuk service WhatsApp sudah disetujui. Nama persisnya `[VERIFIKASI saat tiket]` dan wajib dicatat di tabel ini sebelum dipasang.
 - Data Table memakai TanStack untuk tabel daftar. Pola, pengecualian, dan konfigurasi per daftar ada di [design/04-components/04-data-table](design/04-components/04-data-table.md).
@@ -111,7 +111,7 @@ Aturan yang diputuskan dan belum diikuti aplikasi (pekerjaan kode terpisah):
 - Coba ulang OTP pindah ke service: langsung, lalu +5 detik, lalu +15 detik. Retry di Job Laravel tidak menjadi aturan.
 - Nama database, variabel env, dan paket penyambung MySQL `[VERIFIKASI saat tiket]`. Kebutuhan memori banyak sesi `[VERIFIKASI]` dengan pengukuran.
 
-Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq). Rancangan dan kontrak endpoint ada di [12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md) dan [backend](domains/12-whatsapp-service/backend.md). Alur OTP dari sisi pasien: [01-auth-account/spec](domains/01-auth-account/spec.md).
+Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Rancangan dan kontrak endpoint ada di [12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md) dan [backend](domains/12-whatsapp-service/backend.md). Alur OTP dari sisi pasien: [01-auth-account/spec](domains/01-auth-account/spec.md).
 
 ## 2. Blok bangunan
 
@@ -266,7 +266,7 @@ Aturan:
    - Tidak ada `Route::fallback`.
 7. **Halaman pertama menurut peran** dipilih di `/` (`HomeController`: tamu ke login, pengguna login ke `dashboard` yang mengalihkan menurut peran). Isi per peran: [01-product](01-product.md) dan [04-booking/spec](domains/04-booking/spec.md).
 8. **Judul tab** dibentuk di `app.tsx` dari judul halaman dan prop bersama `name`.
-9. **Sesi login pada permintaan paralel.** Keadaan sekarang: sesi memakai driver `database` ([keamanan §Auth](04-security-privacy.md#auth)); payload sesi ditulis ulang pada setiap permintaan tanpa kunci, sehingga dua permintaan paralel dari satu sesi dapat saling menimpa dan flash (butir 4) dapat hilang. Data medis tidak terdampak karena tidak disimpan di sesi. Belum diputuskan: frekuensi kejadian diukur dulu (mis. lewat test Browser), lalu diputuskan; hal terbuka OQ-111 di [09-open-items](09-open-items.md#oq). Tidak ada perubahan kode sekarang.
+9. **Sesi login pada permintaan paralel.** Keadaan sekarang: sesi memakai driver `database` ([keamanan §Auth](04-security-privacy.md#auth)); payload sesi ditulis ulang pada setiap permintaan tanpa kunci, sehingga dua permintaan paralel dari satu sesi dapat saling menimpa dan flash (butir 4) dapat hilang. Data medis tidak terdampak karena tidak disimpan di sesi. Belum diputuskan: frekuensi kejadian diukur dulu (mis. lewat test Browser), lalu diputuskan; hal terbuka [OQ-111](09-open-items.md#oq-111) di [09-open-items](09-open-items.md#oq). Tidak ada perubahan kode sekarang.
 
 Rujukan untuk alamat asli pengunjung (limiter berbasis IP): [keamanan §Alamat asli pengunjung](04-security-privacy.md#alamat-asli-pengunjung) dan [§Ancaman](04-security-privacy.md#ancaman).
 
@@ -284,8 +284,8 @@ Polling dipakai untuk antrean, sisa kuota, status pendaftaran sendiri, dan jumla
 Aturan:
 
 - **Ringkasan sesi publik adalah satu-satunya polling tanpa login.** Semua polling lain wajib login. Ringkasan publik hanya boleh membaca: tanpa mutasi, hanya angka dan waktu sesi, tanpa identitas pasien, dibatasi jumlah permintaannya. Kontrak JSON tiap endpoint (field, bentuk, kode HTTP) ada di [05-queue/backend](domains/05-queue/backend.md) dan [09-notifications/backend](domains/09-notifications/backend.md#1-route); aturan kuota dan status di [03-schedule-sessions/backend](domains/03-schedule-sessions/backend.md) dan [04-booking/backend](domains/04-booking/backend.md).
-- **Keadaan sekarang untuk ringkasan publik:** `SessionSummaryController::show` masih memanggil `MarkLateAppointments` sebelum menghitung ringkasan, sehingga permintaan tanpa login dapat mengubah pendaftaran `registered` menjadi `late` dan menaikkan `queue_version`. Penandaan Terlambat seharusnya hanya dilakukan scheduler tiap menit dan halaman berlogin (antrean petugas, status pasien). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq).
-- **Jadwal mundur ikut polling yang ada.** Keterangan jadwal mundur sesi dibawa oleh respons ringkasan sesi dan polling antrean yang sudah ada, tanpa endpoint baru; isi dan batas tampilannya milik [05-queue/spec](domains/05-queue/spec.md) dan [03-schedule-sessions/spec](domains/03-schedule-sessions/spec.md#6-istilah--enum). Aplikasi belum membawanya; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq).
+- **Keadaan sekarang untuk ringkasan publik:** `SessionSummaryController::show` masih memanggil `MarkLateAppointments` sebelum menghitung ringkasan, sehingga permintaan tanpa login dapat mengubah pendaftaran `registered` menjadi `late` dan menaikkan `queue_version`. Penandaan Terlambat seharusnya hanya dilakukan scheduler tiap menit dan halaman berlogin (antrean petugas, status pasien). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah).
+- **Jadwal mundur ikut polling yang ada.** Keterangan jadwal mundur sesi dibawa oleh respons ringkasan sesi dan polling antrean yang sudah ada, tanpa endpoint baru; isi dan batas tampilannya milik [05-queue/spec](domains/05-queue/spec.md) dan [03-schedule-sessions/spec](domains/03-schedule-sessions/spec.md#6-istilah--enum). Aplikasi belum membawanya; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah).
 - **Limiter `polling`** didaftarkan di `AppServiceProvider`: `config('clinic.polling_requests_per_minute')` = 120 per menit. Kunci pembatas: `user:{id}` bila login (satu bucket untuk semua endpoint polling lintas IP dan sesi), `ip:{IP}` untuk tamu. Respons berlebih 429 dengan `Retry-After`. Halaman jadwal publik dengan lebih dari 4 kartu sesi dapat melewati batas per IP dan menampilkan angka basi; ini keterbatasan yang diketahui.
 - **Gerbang global tetap berlaku.** Pengguna login yang masih harus mengganti sandi, menyetujui teks, atau menyelesaikan onboarding menerima pengalihan 302 dari polling juga. Hook membaca ini sebagai sesi berakhir.
 - **Bukan polling JSON:** kalender asisten memuat ulang halaman lewat `router.reload` Inertia (`only: ['calendar', 'pendingApprovalsReminderCount']`) tiap 10 detik, dijeda saat ada panel yang menyimpan, dan tidak memuat saat tab tersembunyi (`resources/js/components/assistant-calendar/use-calendar-reload.ts`). Rincian: [08-assistant-calendar/ui](domains/08-assistant-calendar/ui.md).
@@ -312,7 +312,7 @@ Hook `usePolling<T>(url, intervalMs, options?)` di `resources/js/hooks/use-polli
 - Hook hanya mengubah state; tidak memindah fokus atau scroll.
 - Setelah aksi pengguna sendiri, halaman memakai data dari respons Inertia tanpa menunggu polling, dan meneruskannya sebagai `initialData` agar polling tidak menimpanya. Data `initialData` harus berbentuk sama dengan respons endpoint.
 - Tanda "terakhir diperbarui" dan keadaan basi ditampilkan komponen `FreshnessIndicator` (`components/live/freshness-indicator.tsx`); aturan tampilannya di [design/04-components/02-cards-alerts-badges](design/04-components/02-cards-alerts-badges.md) dan teksnya di [design/05-ux-writing](design/05-ux-writing.md).
-- Polling memakai sesi web yang sama dengan halaman; risiko tulis ulang sesi pada permintaan paralel dan statusnya ada di [Alur request](#alur-request) butir 9 (OQ-111).
+- Polling memakai sesi web yang sama dengan halaman; risiko tulis ulang sesi pada permintaan paralel dan statusnya ada di [Alur request](#alur-request) butir 9 ([OQ-111](09-open-items.md#oq-111)).
 - Aturan: `usePolling` hanya untuk data dari server. Jam lokal kalender dicatat di [08-assistant-calendar/ui](domains/08-assistant-calendar/ui.md).
 
 ### Scheduler
@@ -327,9 +327,9 @@ Jadwal didefinisikan di `routes/console.php`. Tugas tanpa `->timezone()` mengiku
 | `activitylog:clean --force` | harian 03.00 zona klinik (`Asia/Jakarta`) | Menghapus catatan aktivitas lama sesuai masa simpan; log medis tidak pernah dihapus | [keamanan §Kelompok dan masa simpan](04-security-privacy.md#kelompok-dan-masa-simpan) |
 
 - Ada tiga hal yang berlaku bersama: command idempoten, command memanggil Action (tidak menggandakan logika), dan perubahan status oleh sistem dicatat sebagai event dengan aktor kosong.
-- Penandaan Terlambat tiap menit berjalan terpisah dari halaman berlogin (antrean petugas dan status pasien) yang juga mengevaluasinya. Rumus batas Terlambat, termasuk menit jadwal mundur yang aktif, milik [05-queue/spec](domains/05-queue/spec.md#evaluasi-terlambat-dalam-aplikasi); dokumen ini hanya menjelaskan pemicunya. Aplikasi belum memakai jadwal mundur di rumus itu; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq).
+- Penandaan Terlambat tiap menit berjalan terpisah dari halaman berlogin (antrean petugas dan status pasien) yang juga mengevaluasinya. Rumus batas Terlambat, termasuk menit jadwal mundur yang aktif, milik [05-queue/spec](domains/05-queue/spec.md#evaluasi-terlambat-dalam-aplikasi); dokumen ini hanya menjelaskan pemicunya. Aplikasi belum memakai jadwal mundur di rumus itu; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah).
 - Lokal: `php artisan dev` menjalankan scheduler lewat `DevCommands::artisan('schedule:work', 'scheduler')` di `AppServiceProvider::boot()`. Staging: service `scheduler` di `docker-compose.staging.yml` menjalankan `php artisan schedule:work`. Cara menjalankan: [07-environments](07-environments.md).
-- Masa simpan catatan aktivitas per kelompok dan jadwal pembersihan: [keamanan §Kelompok dan masa simpan](04-security-privacy.md#kelompok-dan-masa-simpan). Keadaan sekarang kode memakai satu batas 365 hari (`config/activitylog.php`) dan mengecualikan dua kelompok medis (`CleanAuditLogs::RETAINED_LOG_NAMES`); aturan per kelompok yang diputuskan belum diikuti aplikasi dan menjadi pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq). Jadwal 03.00 tidak berubah.
+- Masa simpan catatan aktivitas per kelompok dan jadwal pembersihan: [keamanan §Kelompok dan masa simpan](04-security-privacy.md#kelompok-dan-masa-simpan). Keadaan sekarang kode memakai satu batas 365 hari (`config/activitylog.php`) dan mengecualikan dua kelompok medis (`CleanAuditLogs::RETAINED_LOG_NAMES`); aturan per kelompok yang diputuskan belum diikuti aplikasi dan menjadi pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Jadwal 03.00 tidak berubah.
 
 ### Queue
 
@@ -346,7 +346,7 @@ Alur OTP lupa sandi, tingkat atas (keadaan sekarang):
 3. Job memanggil `WhatsappServiceClient::sendOtp` (HTTP + HMAC) dan menulis satu baris `whatsapp_delivery_attempts` per percobaan. Kegagalan sementara (`disconnected`, `send_failed`, `send_timeout`, atau koneksi gagal) di-release dengan jeda 10 lalu 30 detik, maksimal 3 percobaan. Job berhenti bila tantangan tidak lagi `pending` atau sudah kedaluwarsa. Kode OTP hanya ada di payload job terenkripsi (`ShouldBeEncrypted`).
 4. Kegagalan setelah cek awal tidak diberitahukan ke pasien; hanya tercatat di `whatsapp_delivery_attempts`.
 
-Aturan yang diputuskan dan belum diikuti aplikasi (pekerjaan kode terpisah): hasil kirim nyata ditampilkan ke pasien dengan respons seragam untuk nomor terdaftar dan tidak terdaftar; coba ulang berpindah ke service (langsung, +5, +15 detik); jeda kirim ulang bertahap 30, 60, 120 detik. Rincian: [01-auth-account/spec](domains/01-auth-account/spec.md) dan [12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq).
+Aturan yang diputuskan dan belum diikuti aplikasi (pekerjaan kode terpisah): hasil kirim nyata ditampilkan ke pasien dengan respons seragam untuk nomor terdaftar dan tidak terdaftar; coba ulang berpindah ke service (langsung, +5, +15 detik); jeda kirim ulang bertahap 30, 60, 120 detik. Rincian: [01-auth-account/spec](domains/01-auth-account/spec.md) dan [12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah).
 
 ## 4. Aturan lintas bagian
 
@@ -374,7 +374,7 @@ Tiga sumber zona dipakai, masing-masing untuk satu kegunaan:
 
 - Cara memeriksa: lihat nilai `LOG_LEVEL` di konfigurasi server; picu satu galat uji dan pastikan muncul di log, serta pastikan pesan tingkat `debug` tidak muncul.
 - Aplikasi tidak menulis log sendiri (tidak ada pemanggilan `Log::` atau `logger()` di `app/`). Audit disimpan di database (tabel `activity_log`) dan tidak dipengaruhi level log.
-- Nilai `LOG_LEVEL` di `config/logging.php` bawaan `debug` bila variabel tidak diisi. Contoh `.env.example` dan `.env.staging.example` masih berisi `debug`; menyelaraskannya dengan tabel di atas adalah pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq).
+- Nilai `LOG_LEVEL` di `config/logging.php` bawaan `debug` bila variabel tidak diisi. Contoh `.env.example` dan `.env.staging.example` masih berisi `debug`; menyelaraskannya dengan tabel di atas adalah pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah).
 - Nilai `.env` tidak pernah ditulis di dokumen; hanya nama variabel.
 - Larangan data sensitif di log (OTP, sandi, isi pesan): [keamanan §Privasi](04-security-privacy.md#privasi).
 
@@ -402,7 +402,7 @@ Aturan yang diputuskan, berlaku selama tahap pengembangan (belum ada data produk
 - Aturan seeder dan keadaan sekarang: [03-schedule-sessions/data §5](domains/03-schedule-sessions/data.md#5-seederfactory-terkait).
 - Aturan umum database: [03-data-model §Migrasi](03-data-model.md#migrasi).
 - Cara menjalankan seeder per lingkungan dan pola test: [07-environments](07-environments.md#lokal) dan [06-testing](06-testing.md).
-- Aplikasi belum mengikuti aturan ini: seeder belum diperiksa terhadap aturan baru. Pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq).
+- Aplikasi belum mengikuti aturan ini: seeder belum diperiksa terhadap aturan baru. Pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah).
 
 ### Penanganan galat umum
 
@@ -416,7 +416,7 @@ Keputusan dan alasannya ada di berkas terpisah: [02-architecture-keputusan.md](0
 
 ## 6. Hal terbuka
 
-- OQ-15 — Kontrak API final (versi paket sudah terkunci di manifest): [09-open-items](09-open-items.md#oq).
-- OQ-111 — Risiko sesi login database pada permintaan paralel (ukur frekuensinya dulu, lalu putuskan): [09-open-items](09-open-items.md#oq).
-- Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#oq)): seeder patuh aturan jadwal dan pendaftaran baru; ringkasan publik hanya membaca; `LOG_LEVEL` contoh `.env`; service WhatsApp banyak sesi, database dan antrean sendiri, coba ulang OTP di service, pemberitahuan WhatsApp; masa simpan catatan aktivitas per kelompok; pencopotan paket tak terpakai.
+- [OQ-15](09-open-items.md#oq-15) — Kontrak API final (versi paket sudah terkunci di manifest): [09-open-items](09-open-items.md#oq).
+- [OQ-111](09-open-items.md#oq-111) — Risiko sesi login database pada permintaan paralel (ukur frekuensinya dulu, lalu putuskan): [09-open-items](09-open-items.md#oq).
+- Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)): seeder patuh aturan jadwal dan pendaftaran baru; ringkasan publik hanya membaca; `LOG_LEVEL` contoh `.env`; service WhatsApp banyak sesi, database dan antrean sendiri, coba ulang OTP di service, pemberitahuan WhatsApp; masa simpan catatan aktivitas per kelompok; pencopotan paket tak terpakai.
 - `[VERIFIKASI saat tiket]`: nama paket npm penyambung MySQL service, nama database dan variabel env service, dan kebutuhan memori banyak sesi WhatsApp.

@@ -340,7 +340,7 @@ Detail dan nomor di [09-open-items.md](09-open-items.md); pekerjaan kode yang me
 | Target performa belum terbukti; target dan jadwal ukur | [OQ-112](09-open-items.md#oq-112) |
 | Prosedur cadangan dan pemulihan untuk produksi | [OQ-139](09-open-items.md#oq-139) |
 | Tinjauan privasi teks persetujuan untuk pemberitahuan WhatsApp | [OQ-161](09-open-items.md#oq-161) |
-| Rancangan katalog tindakan | [OQ-13](09-open-items.md#oq-13) |
-| Hak Admin cabang atas kuota dan arah hak Admin cabang | [OQ-137](09-open-items.md#oq-137) |
+| Rancangan katalog tindakan | [OQ-160](09-open-items.md#oq-160) |
+| Arah hak Admin cabang | [OQ-159](09-open-items.md#oq-159) |
 | Empat kriteria WCAG 2.2 AA | [OQ-155](09-open-items.md#oq-155) |
 | Estimasi jam masuk ruang praktik yang presisi | Belum disepakati; tidak dijanjikan (lihat [Ruang lingkup/non-goal](#ruang-lingkupnon-goal)) |

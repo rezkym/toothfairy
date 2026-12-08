@@ -103,5 +103,5 @@ Susunan dari atas: judul "Daftarkan pasien" + `>` (atau "×" bila panel pertama)
 
 - Simpan = `POST staff/walk-in` lewat `postJson` (`resources/js/lib/json-post.ts`): sukses `201 {booking}` → ringkasan sukses di panel yang sama ("Pasien terdaftar", badge Terdaftar, "Nomor antrean N", "Daftarkan pasien lain" / "Selesai"); kalender dimuat ulang (`onChanged(id pendaftaran baru)`); kotak baru disorot.
 - Galat 422 kapasitas = `Alert` `danger` + sesi alternatif (maksimal 5 tombol); memilih salah satu tidak pindah ke sesi di kalender: panel mengganti `session` pada entri dengan alternatif yang dipilih dan membuka kembali form.
-- Panel tidak mendeteksi dini "sudah terdaftar" (tidak menerima `activeAppointments`); keadaan itu muncul sebagai galat 422 dari server setelah "Daftarkan pasien". Pembentuk body `walkInPayload` menyalin `payload()` halaman walk-in (hal terbuka OQ-69 di [09-open-items.md](../../09-open-items.md)). Tanpa wizard dan tanpa langkah.
+- Panel tidak mendeteksi dini "sudah terdaftar" (tidak menerima `activeAppointments`); keadaan itu muncul sebagai galat 422 dari server setelah "Daftarkan pasien". Pembentuk body `walkInPayload` menyalin `payload()` halaman walk-in (hal terbuka [OQ-69](../../09-open-items.md#oq-69) di [09-open-items.md](../../09-open-items.md)). Tanpa wizard dan tanpa langkah.
 

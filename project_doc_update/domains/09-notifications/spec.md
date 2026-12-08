@@ -407,7 +407,7 @@ Sumber kolom "Alasan petugas ikut": [backend.md](backend.md) §7.2.
 
 | Keputusan | Alasan |
 |---|---|
-| D-19 | Lonceng semua peran membuka panel di tempat dan halaman notifikasi pasien terpisah dihapus (jawaban user atas OQ-22); alasan lain tidak tertulis di sumber. |
+| D-19 | Lonceng semua peran membuka panel di tempat dan halaman notifikasi pasien terpisah dihapus (jawaban user); alasan lain tidak tertulis di sumber. |
 | D-28 (1) | Tabel `notifications` dibuat lewat migrasi bawaan Laravel di tiket jadwal; alasan tidak tertulis di sumber. |
 | D-31 | Panel menempel di bawah lonceng, tetap di dalam layar, dan diperiksa pada 390, 768, dan 1440 piksel. Catatan user: tampilan panel (padding, jarak, posisi terhadap lonceng) harus benar-benar rapi. |
 | DL-53 | Panel memakai prop Inertia opsional 20 terbaru dan POST untuk tandai dibaca, tanpa paginasi, agar tidak butuh API daftar tambahan dan panel tetap ringan. |

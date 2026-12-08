@@ -76,7 +76,7 @@ Kolom "Diuji di" menautkan ke [tests.md §1](tests.md#1-tc-prd--berkas-test), ya
 | MED-09 | Catatan internal dipisah dari ringkasan pasien dan tidak pernah dikirim ke respons pasien. | [tests.md §2](tests.md#2-test-wajib-keamanantampilan) |
 | MED-10 | Tindak lanjut dapat diperbarui dokter pemilik; riwayat versi (nilai lama/baru, pengubah, waktu) ada di audit. Delegasi tindak lanjut belum ada. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | MED-11 | Riwayat kunjungan per pasien: pemilik akun hanya pasien akunnya; dokter dapat membaca riwayat lintas dokter (ACCESS-12); asisten hanya pasien dalam lingkupnya. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
-| MED-12 | Portal pasien menampilkan arahan meminta informasi medis lengkap ke petugas klinik. Prosedur formal hak pasien atas salinan rekam medis belum diputuskan (OQ-10). | [tests.md §2](tests.md#2-test-wajib-keamanantampilan) |
+| MED-12 | Portal pasien menampilkan arahan meminta informasi medis lengkap ke petugas klinik. Prosedur formal hak pasien atas salinan rekam medis belum diputuskan ([OQ-10](../../09-open-items.md#oq-10)). | [tests.md §2](tests.md#2-test-wajib-keamanantampilan) |
 | FILE-01 | Unggah JPG, JPEG, PNG, PDF, maksimal 10 MB per file; tipe lain ditolak server dengan pesan jelas. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | FILE-02 | Satu kunjungan dapat memiliki banyak lampiran; unggah tidak wajib; unggah berikutnya menambah. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | FILE-03 | Dokter dan asisten berizin (`medical-files.manage`) dapat mengunggah. Tanpa izin atau peran: 403. Kunjungan di luar lingkup: 404. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
@@ -133,7 +133,7 @@ Akun dokter sekaligus asisten:
 
 - Aturan yang diputuskan: akun itu boleh menyunting rekam medis pasien dokter lain melalui izin edit yang diberikan dokter itu kepada akun tersebut sebagai asisten. Catatan riwayat (audit) menulis jalur yang benar, yaitu jalur asisten (`method: delegation`).
 - Keadaan aplikasi: peran dokter didahulukan pada `VisitPolicy`, `SaveMedicalRecord`, dan `MedicalFilePolicy`; akun itu diperlakukan sebagai dokter untuk kunjungan dokter lain sehingga ditolak (404). Aplikasi belum mengikuti aturan yang diputuskan; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
-- Terkait kalender dan dashboard akun ganda: OQ-68 di [09-open-items](../../09-open-items.md#oq).
+- Terkait kalender dan dashboard akun ganda: [OQ-68](../../09-open-items.md#oq-68) di [09-open-items](../../09-open-items.md#oq).
 
 ### 4.5 Permintaan perubahan catatan medis
 
@@ -417,7 +417,7 @@ Data, audit, dan penyimpanan:
 Tampilan dan keluaran:
 
 - D-193 — PDF ringkasan kunjungan internal: tanpa nama klinik, nama berkas tanpa nama pasien, audit cetak, format A4 monokrom.
-- D-194 — Detail kunjungan pasien memuat arahan MED-12 sebagai alert info; prosedur formal tetap terbuka di OQ-10.
+- D-194 — Detail kunjungan pasien memuat arahan MED-12 sebagai alert info; prosedur formal tetap terbuka di [OQ-10](../../09-open-items.md#oq-10).
 - D-476 — Angka tindakan hanya sah bila ada katalog tindakan (fitur baru, rancangan terbuka); sampai itu laporan menandainya "dari teks bebas".
 - D-168, D-182, D-183, D-187, D-190, D-192 — Susunan tab halaman kunjungan dan riwayat dibakukan di [ui.md](ui.md): Pemeriksaan, Odontogram, Lampiran, Kontrol, Visibilitas; profil pasien Ringkasan, Kunjungan, Lampiran, Kontrol.
 
@@ -425,9 +425,9 @@ Tampilan dan keluaran:
 
 | Hal | Tautan |
 |---|---|
-| Cakupan edit dan persetujuan klinis oleh asisten secara umum (masa berlaku sudah diwajibkan) | [09-open-items](../../09-open-items.md#oq) (OQ-09) |
-| Kebijakan retensi, hak pasien atas salinan rekam medis, dan prosedur penghapusan data nyata; prosedur formal MED-12 | [09-open-items](../../09-open-items.md#oq) (OQ-10) |
-| Akun dokter sekaligus asisten pada kalender dan dashboard | [09-open-items](../../09-open-items.md#oq) (OQ-68) |
+| Cakupan edit dan persetujuan klinis oleh asisten secara umum (masa berlaku sudah diwajibkan) | [09-open-items](../../09-open-items.md#oq) ([OQ-09](../../09-open-items.md#oq-09)) |
+| Kebijakan retensi, hak pasien atas salinan rekam medis, dan prosedur penghapusan data nyata; prosedur formal MED-12 | [09-open-items](../../09-open-items.md#oq) ([OQ-10](../../09-open-items.md#oq-10)) |
+| Akun dokter sekaligus asisten pada kalender dan dashboard | [09-open-items](../../09-open-items.md#oq) ([OQ-68](../../09-open-items.md#oq-68)) |
 | Katalog tindakan (pengelola, wajib atau teks bebas tambahan, perlakuan data lama) | [OQ-160](../../09-open-items.md#oq-160) |
 | Apakah asisten boleh mengajukan perubahan data periodontal, dan definisi klinis "resesi" (milik 07) | [07-odontogram](../07-odontogram/spec.md#8-hal-terbuka) |
 | Pekerjaan kode terpisah: audit jenis gigi ke kelompok medis, kelompok baru "Hak ubah rekam medis", jalur dokter sekaligus asisten, cek versi simpanan klinis (§4.18), batas 30 hari masa berlaku izin edit (§4.7, §4.8), tolak permintaan izin edit ganda (§4.8) | [09-open-items](../../09-open-items.md) |

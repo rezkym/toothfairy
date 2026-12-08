@@ -17,7 +17,7 @@ Aturan penulisan: nilai `.env` (kata sandi, kunci, alamat) tidak pernah ditulis 
 | Testing (lokal dan CI) | `testing` (`phpunit.xml:28`) | `toothfairy_poli_gigi_testing` (`phpunit.xml:35`), MySQL | test ([06-testing.md](06-testing.md) §Cara menjalankan) | dipakai oleh test | tidak diatur |
 | Docker staging | `staging` | container `mysql` grup `toothfairy_staging`, host `127.0.0.1:3307` (`docker-compose.staging.yml:33`) | `docker compose -f docker-compose.staging.yml up -d --build` | berjalan | info |
 | CI GitHub | `testing` (dari `phpunit.xml`) | `toothfairy_poli_gigi_testing` di service `mysql:8.4` per job | `.github/workflows/tests.yml` | dipakai oleh test | tidak diatur |
-| Produksi | `production` | belum ditentukan (hosting belum dipilih; OQ-14) | belum ada | tidak pernah | info |
+| Produksi | `production` | belum ditentukan (hosting belum dipilih; [OQ-14](09-open-items.md#oq-14)) | belum ada | tidak pernah | info |
 
 Level log per lingkungan ada di [07-environments-env.md](07-environments-env.md) §Log (baris `LOG_LEVEL`) dan cara cek di §Lokal ("Cek level log"). Aturan penjaga perilaku per `APP_ENV`: `AppServiceProvider.php:89–96` (lihat [07-environments-docker-staging.md](07-environments-docker-staging.md) "Beda staging dan production").
 
@@ -26,7 +26,7 @@ Level log per lingkungan ada di [07-environments-env.md](07-environments-env.md)
 ### Batas lingkungan pilot
 
 - Pilot: satu klinik (poli gigi) dengan lebih dari satu dokter bila tersedia; struktur data mendukung banyak cabang dan dokter. Pengembangan awal berjalan di lingkungan lokal dengan MySQL; klien adalah browser desktop dan ponsel dengan tampilan responsif. Lingkup produk: [01-product.md](01-product.md) §Ruang lingkup/non-goal.
-- Akses publik menyusul setelah persyaratan keamanan dipenuhi. Hosting belum dipilih dan belum menjadi lingkungan aktif: OQ-14 ([09-open-items.md](09-open-items.md) §OQ), syarat sebelum data nyata di §Produksi (sebelum data nyata).
+- Akses publik menyusul setelah persyaratan keamanan dipenuhi. Hosting belum dipilih dan belum menjadi lingkungan aktif: [OQ-14](09-open-items.md#oq-14) ([09-open-items.md](09-open-items.md) §OQ), syarat sebelum data nyata di §Produksi (sebelum data nyata).
 - Alamat `http://localhost` hanya untuk pengembangan lokal dan akses lokal ke staging. Sebelum situs dapat diakses pengguna nyata, HTTPS (TLS 1.2 atau lebih baru) dan kontrol keamanan lain wajib diberlakukan: [04-security-privacy.md](04-security-privacy.md) §Checklist. Informasi pasien nyata tidak dipakai di setup yang belum terlindungi.
 - Data sensitif mengikuti kebijakan dan hukum Indonesia yang berlaku (UU PDP, regulasi rekam medis): [04-security-privacy.md](04-security-privacy.md) §Privasi.
 
@@ -202,7 +202,7 @@ Tabel variabel (kolom Nama, Dipakai di, Lingkungan, Wajib) ada di [07-environmen
 
 ## Produksi (sebelum data nyata)
 
-Belum ada lingkungan produksi; hosting belum dipilih (OQ-14: [09-open-items.md](09-open-items.md) §OQ). Semua butir di bawah wajib beres sebelum data pasien nyata dimasukkan. Daftar periksa keamanan di [04-security-privacy.md](04-security-privacy.md) §Checklist menautkan bagian ini.
+Belum ada lingkungan produksi; hosting belum dipilih ([OQ-14](09-open-items.md#oq-14): [09-open-items.md](09-open-items.md) §OQ). Semua butir di bawah wajib beres sebelum data pasien nyata dimasukkan. Daftar periksa keamanan di [04-security-privacy.md](04-security-privacy.md) §Checklist menautkan bagian ini.
 
 ### Transport dan konfigurasi dasar
 
@@ -233,11 +233,11 @@ Cadangan (backup) wajib diatur saat produksi. Keadaan: di staging folder ini ada
 
 ### Teks persetujuan data versi 1
 
-Seeder inti membuat teks persetujuan versi 1 langsung aktif di semua lingkungan, termasuk produksi (`ConsentTextSeeder.php:13,30`, `is_active` true; dipanggil tanpa batas lingkungan oleh `DatabaseSeeder.php:14–20`). Butir kontak memuat tempat kosong "[alamat klinik]" dan "[nomor kontak klinik]" (`ConsentTextSeeder.php:28`). Penggantian teks adalah syarat sebelum data nyata; caranya masih terbuka dan dimiliki [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md) §8 Hal terbuka ([OQ-138](09-open-items.md#oq-138)), disertai telaah hukum (OQ-18). Teks diganti Superadmin lewat aplikasi: [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md); persetujuan saat daftar: [domains/01-auth-account/spec.md](domains/01-auth-account/spec.md).
+Seeder inti membuat teks persetujuan versi 1 langsung aktif di semua lingkungan, termasuk produksi (`ConsentTextSeeder.php:13,30`, `is_active` true; dipanggil tanpa batas lingkungan oleh `DatabaseSeeder.php:14–20`). Butir kontak memuat tempat kosong "[alamat klinik]" dan "[nomor kontak klinik]" (`ConsentTextSeeder.php:28`). Penggantian teks adalah syarat sebelum data nyata; caranya masih terbuka dan dimiliki [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md) §8 Hal terbuka ([OQ-138](09-open-items.md#oq-138)), disertai telaah hukum ([OQ-18](09-open-items.md#oq-18)). Teks diganti Superadmin lewat aplikasi: [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md); persetujuan saat daftar: [domains/01-auth-account/spec.md](domains/01-auth-account/spec.md).
 
 ### Hal lain sebelum data nyata
 
-- Kebijakan penghapusan data nyata (OQ-10) wajib diputuskan sebelum data nyata; retensi catatan aktivitas ada di [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md) dan pengaturannya di [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md).
+- Kebijakan penghapusan data nyata ([OQ-10](09-open-items.md#oq-10)) wajib diputuskan sebelum data nyata; retensi catatan aktivitas ada di [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md) dan pengaturannya di [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md).
 - Uji beban dan uji keamanan resmi ditunda; sebaiknya dijalankan sebelum data nyata agar target performa dapat dibuktikan: [08-roadmap-status.md](08-roadmap-status.md) §Yang ditunda.
 - Nomor WhatsApp: sesi dipasangkan sendiri di produksi ([07-environments-whatsapp.md](07-environments-whatsapp.md) "Panduan scan QR"); risiko pemblokiran akun tidak resmi diterima, tanpa panduan darurat.
 - Data nyata hanya dipindah ke produksi dengan kontrol; tidak ada migrasi data dari lingkungan demo.
@@ -304,13 +304,13 @@ Format: `D-xx — alasan satu kalimat`. Bagian ini mencegah aturan yang sengaja 
 - D-473 (12.5) — bagian "Produksi (sebelum data nyata)" dibuat di dokumen ini dan daftar periksa keamanan menautkannya; alasan: syarat produksi tersebar di dokumen keamanan.
 - D-477 — lampiran pasien tetap di disk privat server dan cadangan wajib diatur saat produksi; alasan: keputusan user, bukan penyimpanan awan.
 - D-465 — teks persetujuan versi 1 aktif di semua lingkungan dengan tempat kosong, penggantian menjadi syarat sebelum data nyata; alasan: teks dengan tempat kosong tidak layak sebagai persetujuan resmi.
-- D-418 — retensi catatan aktivitas nonmedis 365 hari dikonfirmasi dan kebijakan penghapusan data nyata (OQ-10) wajib diputuskan sebelum data nyata; alasan: penghapusan data nyata belum punya kebijakan.
+- D-418 — retensi catatan aktivitas nonmedis 365 hari dikonfirmasi dan kebijakan penghapusan data nyata ([OQ-10](09-open-items.md#oq-10)) wajib diputuskan sebelum data nyata; alasan: penghapusan data nyata belum punya kebijakan.
 ## Hal terbuka
 
 Tidak ada OQ lama yang dimiliki dokumen ini selain yang dirujuk di sini; daftar lengkap di [09-open-items.md](09-open-items.md) §OQ.
 
-- OQ-14 (hosting dan akses publik belum dipilih), OQ-10 (kebijakan penghapusan data nyata), OQ-18 (telaah hukum teks persetujuan): ditautkan dari §Produksi.
+- [OQ-14](09-open-items.md#oq-14) (hosting dan akses publik belum dipilih), [OQ-10](09-open-items.md#oq-10) (kebijakan penghapusan data nyata), [OQ-18](09-open-items.md#oq-18) (telaah hukum teks persetujuan): ditautkan dari §Produksi.
 - [OQ-139](09-open-items.md#oq-139): prosedur cadangan produksi (lampiran pasien dan database MySQL: cakupan, frekuensi, tempat penyimpanan, uji pulih).
-- Cara mengganti teks persetujuan versi 1 sebelum data nyata: hal terbuka milik domain 11, [OQ-138](09-open-items.md#oq-138), [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md) §8 Hal terbuka (telaah hukum tetap OQ-18).
+- Cara mengganti teks persetujuan versi 1 sebelum data nyata: hal terbuka milik domain 11, [OQ-138](09-open-items.md#oq-138), [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md) §8 Hal terbuka (telaah hukum tetap [OQ-18](09-open-items.md#oq-18)).
 - `[VERIFIKASI]` yang masih terbuka (tersebar di dokumen ini dan berkas tambahannya): versi alat di mesin pengembang, collation aktual tiap lingkungan, level log efektif, `.npmrc` akar untuk perintah di `whatsapp-service/`, pembaca `BCRYPT_ROUNDS` dan `BROADCAST_CONNECTION`, nama database dan variabel service WhatsApp, hasil uji koneksi nyata pada commit ini, isi `.env.staging.example`.
 - Pekerjaan kode terpisah yang terkait dokumen ini (bukan hal terbuka; dicatat di [09-open-items.md](09-open-items.md)): copot paket tak terpakai dan pin Rollup bila tidak dibutuhkan; copot `laravel/chisel` dan selaraskan lockfile; hapus command `inspire`; betulkan komentar PHPStan di workflow; hapus entri `.gitattributes` usang; tetapkan identitas proyek di `composer.json` dan `package-lock.json` serta tinjau langkah SQLite di `post-create-project-cmd` (`composer.json:94–98`) (lockfile npm masih bernama `feature-m12a`, `package-lock.json:2`); `SESSION_SECURE_COOKIE` di contoh env dan prosedur deploy; header keamanan di lapisan deploy; pengaturan alamat asli pengunjung di nginx dan Laravel; database dan variabel service WhatsApp; hapus nama "Laravel" ganda di `resources/views/app.blade.php`; isi ulang database setelah aturan jadwal dan pendaftaran baru diterapkan.

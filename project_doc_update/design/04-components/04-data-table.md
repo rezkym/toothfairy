@@ -166,6 +166,10 @@ Ruang kolom pilih pada bentuk tabel dipadatkan lewat `md:pr-0`. Pada Persetujuan
 - [OQ-62](../../09-open-items.md#oq-62) — Pembantu tanggal zona masih tersebar. Duplikasi label paginasi berkaitan dengan penghapusan primitif tanpa pemakai di §Paginasi.
 - [OQ-63](../../09-open-items.md#oq-63) — Gaya filter pilihan masih diimpor dari `resources/js/components/schedules/practice-fields.tsx`.
 - [OQ-64](../../09-open-items.md#oq-64) — Perlu memastikan pembaca layar menyebut nilai filter selain nama kontrol.
+- [OQ-43](../../09-open-items.md#oq-43) — Teks Data Table tidak seragam (lihat juga [OQ-149](../../09-open-items.md#oq-149)).
+- [OQ-44](../../09-open-items.md#oq-44) — Tombol Hapus di kolom cari, kepala tabel menempel, dan jeda `ExpandableText` (lihat juga [OQ-122](../../09-open-items.md#oq-122) dan [OQ-151](../../09-open-items.md#oq-151)).
+- [OQ-58](../../09-open-items.md#oq-58) — Penyatuan aturan pencarian potongan nomor berawalan 0 dengan satu pembantu normalisasi.
+- [OQ-60](../../09-open-items.md#oq-60) — `PaginationMeta`: dua kunci sekarang opsional; apakah dijadikan wajib.
 - [OQ-149](../../09-open-items.md#oq-149) — Putuskan apakah label dan placeholder cari, nama navigasi paginasi, dan kalimat tanpa hasil perlu diseragamkan lintas pemakai. Saat ini masing-masing pemanggil memberi teksnya, misalnya `resources/js/pages/staff/patients/index.tsx:60–79`, `resources/js/pages/patient/visits/index.tsx:52–70`, dan `resources/js/components/admin/admin-list-section.tsx`.
 
 ## Keputusan & alasan

@@ -49,7 +49,7 @@ Berkas ini tidak memuat kolom tabel, kecuali satu pengecualian: `number_sequence
 - Hapus permanen hanya berlaku untuk data bukan medis:
   - catatan aktivitas yang melewati masa simpan per kelompok (perintah `activitylog:clean`; log `medical-records` dan `medical-files` dikecualikan dari pembersihan oleh `CleanAuditLogs::RETAINED_LOG_NAMES`);
   - baris `sessions` yang kedaluwarsa dan sesi lain milik pengguna yang mengganti sandi (`InvalidateOtherSessions`).
-- Keadaan sekarang untuk masa simpan catatan aktivitas: kode memakai satu batas 365 hari (`config/activitylog.php`). Aturan masa simpan per kelompok ada di [keamanan §Kelompok dan masa simpan](04-security-privacy.md#kelompok-dan-masa-simpan). Aplikasi belum mengikuti aturan per kelompok itu; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq).
+- Keadaan sekarang untuk masa simpan catatan aktivitas: kode memakai satu batas 365 hari (`config/activitylog.php`). Aturan masa simpan per kelompok ada di [keamanan §Kelompok dan masa simpan](04-security-privacy.md#kelompok-dan-masa-simpan). Aplikasi belum mengikuti aturan per kelompok itu; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah).
 - Perintah destruktif database (mis. `migrate:fresh`) dilarang di production (`DB::prohibitDestructiveCommands`); staging masih mengizinkannya untuk mengisi ulang database demo (seeder demo berjalan di local, testing, dan staging, tidak di production). Lihat [02-architecture §Perilaku bawaan aplikasi](02-architecture.md#perilaku-bawaan-aplikasi).
 
 ### Migrasi
@@ -68,7 +68,7 @@ Lima tabel bawaan framework tidak dimiliki domain mana pun. Kolomnya standar Lar
 | `cache`, `cache_locks` | Penyimpanan cache dan kunci cache (driver `database`; dipakai juga oleh pembatas laju). | `0001_01_01_000001_create_cache_table.php` |
 | `jobs`, `job_batches`, `failed_jobs` | Antrean `database`, batch, dan job gagal. Antrean yang dipakai: [02-architecture §Queue](02-architecture.md#queue). | `0001_01_01_000002_create_jobs_table.php` |
 
-Tabel `sessions` (sesi login) dimiliki domain Auth: kolomnya di [01-auth-account/data](domains/01-auth-account/data.md). Risiko tulis ulang sesi pada permintaan paralel: [02-architecture §Alur request](02-architecture.md#alur-request) butir 9 (OQ-111).
+Tabel `sessions` (sesi login) dimiliki domain Auth: kolomnya di [01-auth-account/data](domains/01-auth-account/data.md). Risiko tulis ulang sesi pada permintaan paralel: [02-architecture §Alur request](02-architecture.md#alur-request) butir 9 ([OQ-111](09-open-items.md#oq-111)).
 
 ### Pengecualian kepemilikan tabel penomoran
 
@@ -86,7 +86,7 @@ Satu baris per tabel (48 tabel di aplikasi, termasuk lima tabel paket role dan i
 | `consents` | 01 Auth dan akun | [01-auth-account/data](domains/01-auth-account/data.md) | Merujuk `users` dan `consent_texts` (teks dimiliki 11). |
 | `otp_challenges` | 01 Auth dan akun | [01-auth-account/data](domains/01-auth-account/data.md) | Dirujuk `whatsapp_delivery_attempts` (12). |
 | `manual_password_resets` | 01 Auth dan akun | [01-auth-account/data](domains/01-auth-account/data.md) | Dua FK ke `users` (pemilik akun dan pemberi kode). |
-| `sessions` | 01 Auth dan akun | [01-auth-account/data](domains/01-auth-account/data.md) | Sesi login (driver `database`). `user_id` berindeks tanpa FK. Risiko tulis ulang pada permintaan paralel: OQ-111 ([hal terbuka](#7-hal-terbuka)). |
+| `sessions` | 01 Auth dan akun | [01-auth-account/data](domains/01-auth-account/data.md) | Sesi login (driver `database`). `user_id` berindeks tanpa FK. Risiko tulis ulang pada permintaan paralel: [OQ-111](09-open-items.md#oq-111) ([hal terbuka](#7-hal-terbuka)). |
 | `clinics` | 02 Akses dan organisasi | [02-access-organization/data](domains/02-access-organization/data.md) | Induk `branches`. |
 | `branches` | 02 Akses dan organisasi | [02-access-organization/data](domains/02-access-organization/data.md) | Dirujuk jadwal, sesi, kunjungan, penugasan, dan pelabelan audit. Menyimpan zona waktu cabang. |
 | `doctors` | 02 Akses dan organisasi | [02-access-organization/data](domains/02-access-organization/data.md) | Satu baris per akun dokter (`user_id` unik). Dirujuk jadwal, sesi, kunjungan, tindak lanjut, delegasi, dan pelabelan audit. |
@@ -123,8 +123,8 @@ Satu baris per tabel (48 tabel di aplikasi, termasuk lima tabel paket role dan i
 | `consent_texts` | 11 Admin dan pengaturan | [11-admin-settings/data](domains/11-admin-settings/data.md) | Versi teks persetujuan. Dirujuk `consents` (01). |
 | `system_settings` | 11 Admin dan pengaturan | [11-admin-settings/data](domains/11-admin-settings/data.md) | Pasangan kunci dan nilai pengaturan; `updated_by_user_id` ke `users`. |
 | `branch_opening_hours` (usulan) | 02 Akses dan organisasi | [02-access-organization/data §1.10](domains/02-access-organization/data.md#110-jam-buka-cabang-rancangan) | Rancangan; belum ada di aplikasi; nama final saat tiket. Jam buka mingguan per cabang; merujuk `branches`. Kolom hanya di data 02. Hari tanpa baris berarti tutup dan cabang tanpa baris berstatus "belum diatur" (aturan di data 02 §1.10). |
-| `branch_opening_exceptions` (usulan) | 02 Akses dan organisasi | [02-access-organization/data §1.10](domains/02-access-organization/data.md#110-jam-buka-cabang-rancangan) | Rancangan; belum ada di aplikasi; nama final saat tiket (pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq)). Pengecualian jam buka per tanggal per cabang; merujuk `branches`. Aturan "semua sesi di dalam jam buka" dimiliki [03-schedule-sessions](domains/03-schedule-sessions/spec.md). Pengecualian boleh diubah atau dihapus selama tanggal belum lewat (aturan di data 02 §1.10). |
-| `schedule_delay_changes` (usulan) | 03 Jadwal dan sesi | [03-schedule-sessions/data](domains/03-schedule-sessions/data.md#1-tabel-milik-domain) | Rancangan; belum ada di aplikasi; nama final saat tiket (pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq)). Riwayat pasang, ubah, dan hapus jadwal mundur per sesi (tanpa hard delete); kolom hanya di data 03. Kelompok masa simpannya ditetapkan saat tiket. |
+| `branch_opening_exceptions` (usulan) | 02 Akses dan organisasi | [02-access-organization/data §1.10](domains/02-access-organization/data.md#110-jam-buka-cabang-rancangan) | Rancangan; belum ada di aplikasi; nama final saat tiket (pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)). Pengecualian jam buka per tanggal per cabang; merujuk `branches`. Aturan "semua sesi di dalam jam buka" dimiliki [03-schedule-sessions](domains/03-schedule-sessions/spec.md). Pengecualian boleh diubah atau dihapus selama tanggal belum lewat (aturan di data 02 §1.10). |
+| `schedule_delay_changes` (usulan) | 03 Jadwal dan sesi | [03-schedule-sessions/data](domains/03-schedule-sessions/data.md#1-tabel-milik-domain) | Rancangan; belum ada di aplikasi; nama final saat tiket (pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)). Riwayat pasang, ubah, dan hapus jadwal mundur per sesi (tanpa hard delete); kolom hanya di data 03. Kelompok masa simpannya ditetapkan saat tiket. |
 | Kolom jam mulai praktik sebenarnya pada `appointment_sessions` (usulan) | 03 Jadwal dan sesi | [03-schedule-sessions/data](domains/03-schedule-sessions/data.md#1-tabel-milik-domain) | Rancangan; belum ada di aplikasi; nama final saat tiket. Mencatat waktu panggil pertama pada sesi itu; tabel `appointment_sessions` tetap milik 03 dan kolomnya hanya di data 03. |
 | `whatsapp_delivery_attempts` | 12 Service WhatsApp | [12-whatsapp-service/data](domains/12-whatsapp-service/data.md) | Satu baris per percobaan kirim OTP; merujuk `otp_challenges`. |
 | `number_sequences` | Lintas domain | [Bagian 5 berkas ini](#5-transaksi--locking) | Satu-satunya tabel yang didefinisikan di berkas ini (pengecualian kepemilikan: [bagian 1](#pengecualian-kepemilikan-tabel-penomoran)). Dipakai nomor rekam medis pasien (`patients.medical_record_number`, tabel milik 01; format dan aturan di 06) dan nomor referensi pendaftaran (04). |
@@ -134,7 +134,7 @@ Satu baris per tabel (48 tabel di aplikasi, termasuk lima tabel paket role dan i
 | `job_batches` | Bawaan framework | Bagian 1 berkas ini | Tidak dimiliki domain. |
 | `failed_jobs` | Bawaan framework | Bagian 1 berkas ini | Tidak dimiliki domain. |
 
-Service WhatsApp memiliki database sendiri (terpisah dari database aplikasi) dengan skema yang dimiliki [12-whatsapp-service/data](domains/12-whatsapp-service/data.md); tabelnya tidak termasuk dalam indeks ini. Database itu adalah aturan yang diputuskan dan belum ada di aplikasi (pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#oq)).
+Service WhatsApp memiliki database sendiri (terpisah dari database aplikasi) dengan skema yang dimiliki [12-whatsapp-service/data](domains/12-whatsapp-service/data.md); tabelnya tidak termasuk dalam indeks ini. Database itu adalah aturan yang diputuskan dan belum ada di aplikasi (pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)).
 
 ## 3. ERD ringkas lintas domain
 
@@ -283,10 +283,10 @@ Format: `D-xx — alasan`. "Alasan tidak tertulis" berarti sumber keputusan tida
 - D-526 — Riwayat jadwal mundur dan jam mulai praktik sebenarnya dimiliki domain 03 dan hanya diindeks di sini, karena yang diminta user hanyalah pencatatan data tanpa pengolahan.
 - D-503 — Tabel jam buka cabang (rancangan fitur baru yang disetujui user) dimiliki domain 02-access-organization dan diindeks di sini; kolomnya hanya di `data.md` domain itu.
 - D-508 — Tidak ada migrasi data lama pada tahap pengembangan; database diisi ulang dari migrasi dan seeder, karena belum ada data produksi.
-- D-510 — Risiko sesi `database` pada permintaan paralel dicatat sebagai OQ-111 dan diukur dulu; data medis tidak terdampak.
+- D-510 — Risiko sesi `database` pada permintaan paralel dicatat sebagai [OQ-111](09-open-items.md#oq-111) dan diukur dulu; data medis tidak terdampak.
 
 ## 7. Hal terbuka
 
-- OQ-10 — Kebijakan retensi data nyata (lama simpan data pasien dan rekam medis): [09-open-items](09-open-items.md#oq).
-- OQ-111 — Risiko sesi `database` pada permintaan paralel (dua permintaan bersamaan dari satu sesi dapat saling menimpa data sesi karena tidak ada kunci pada baca-ubah-tulis sesi; ukur frekuensinya dulu, lalu putuskan): [09-open-items](09-open-items.md#oq).
-- Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#oq)): masa simpan catatan aktivitas per kelompok, database dan antrean service WhatsApp, tabel jam buka cabang, seeder patuh aturan data baru.
+- [OQ-10](09-open-items.md#oq-10) — Kebijakan retensi data nyata (lama simpan data pasien dan rekam medis): [09-open-items](09-open-items.md#oq).
+- [OQ-111](09-open-items.md#oq-111) — Risiko sesi `database` pada permintaan paralel (dua permintaan bersamaan dari satu sesi dapat saling menimpa data sesi karena tidak ada kunci pada baca-ubah-tulis sesi; ukur frekuensinya dulu, lalu putuskan): [09-open-items](09-open-items.md#oq).
+- Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)): masa simpan catatan aktivitas per kelompok, database dan antrean service WhatsApp, tabel jam buka cabang, seeder patuh aturan data baru.

@@ -117,7 +117,7 @@ Bukti minimum: daftar skenario beserta langkah, hasil aktual, tanggal, penguji, 
 | Uji beban (k6) | `tests/Load/` tidak ada; tidak ada skrip k6 di repo | ditunda, [08-roadmap-status.md](08-roadmap-status.md) §Yang ditunda; sebaiknya sebelum data nyata |
 | Uji keamanan resmi (IDOR menyeluruh, privasi, OTP, file) | test keamanan per fitur ada; pemeriksaan resmi belum dilaksanakan | ditunda, sama; sebaiknya sebelum data nyata |
 | UAT | berkas dan template belum ada | ditunda, sama |
-| Target performa (rekap ≤ 5 detik, pekerjaan rekap ≤ 30 menit, bagian performa TC-31, TC-38) | belum terbukti | hal terbuka, OQ-112 ([09-open-items.md](09-open-items.md#oq-112)); target dan jadwal ukur diputuskan user |
+| Target performa (rekap ≤ 5 detik, pekerjaan rekap ≤ 30 menit, bagian performa TC-31, TC-38) | belum terbukti | hal terbuka, [OQ-112](09-open-items.md#oq-112) ([09-open-items.md](09-open-items.md#oq-112)); target dan jadwal ukur diputuskan user |
 
 Cara memasang k6 di macOS: [VERIFIKASI] belum dicek; k6 belum terpasang di mesin pengembang dan baru dipasang setelah izin user.
 
@@ -127,8 +127,9 @@ Detail dan nomor di [09-open-items.md](09-open-items.md) §OQ. Tidak satu pun da
 
 | Hal | Keadaan sekarang |
 |---|---|
-| Daftar asersi kelas Tailwind yang bisa diganti perilaku atau ukuran terhitung | OQ-110 terbuka |
-| Pengukuran ukuran tautan nama di 768 dan 1024 px | OQ-51 terbuka |
+| Daftar asersi kelas Tailwind yang bisa diganti perilaku atau ukuran terhitung | [OQ-110](09-open-items.md#oq-110) terbuka |
+| Pengukuran ukuran tautan nama di 768 dan 1024 px | [OQ-51](09-open-items.md#oq-51) terbuka |
+| Sisa perapian test tampilan: pembantu test di folder komponen, `use-data-table-selection.test.tsx`, tab status 40 px di 390 px, pelonggaran lebar delegasi, dan tombol urut 32 px `[VERIFIKASI]` | [OQ-56](09-open-items.md#oq-56) terbuka |
 | Pembuktian semantik `not->toContain` banyak nilai, lalu pemecahan test kebocoran | pekerjaan terpisah ([09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah)); lihat [06-testing-konvensi.md](06-testing-konvensi.md) §Test kebocoran: satu nilai per asersi |
 | Pelepasan `component('…', false)` dari test halaman yang sudah ada | pekerjaan terpisah ([09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah)); lihat [06-testing-konvensi.md](06-testing-konvensi.md) §Asersi halaman Inertia |
 | Pemindahan berkas pendukung test yang masih dipakai ke folder fixture khusus test | pekerjaan terpisah ([09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah)); lihat [06-testing-konvensi.md](06-testing-konvensi.md) §Fixture, harness, dan data golden |

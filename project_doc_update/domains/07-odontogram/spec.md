@@ -311,10 +311,11 @@ Tautan: [09-open-items.md](../../09-open-items.md) §OQ.
 
 | Hal | Keadaan sekarang | Rujukan |
 |---|---|---|
-| Pengajuan perubahan data periodontal oleh asisten tanpa delegasi | Belum dibuat dan belum diputuskan. Asisten tanpa delegasi `odontogram` tidak dapat menyimpan periodontal maupun jenis gigi; panel probing hanya-baca. Odontogram tetap punya jalur "Ajukan perubahan". Bagian kedua OQ-45 "langkah klinis dari video (Endo, C1–C4, pasak)" juga belum dibuat dan belum diputuskan. | OQ-45 |
+| Pengajuan perubahan data periodontal oleh asisten tanpa delegasi | Belum dibuat dan belum diputuskan. Asisten tanpa delegasi `odontogram` tidak dapat menyimpan periodontal maupun jenis gigi; panel probing hanya-baca. Odontogram tetap punya jalur "Ajukan perubahan". Bagian kedua [OQ-45](../../09-open-items.md#oq-45) "langkah klinis dari video (Endo, C1–C4, pasak)" juga belum dibuat dan belum diputuskan. | [OQ-45](../../09-open-items.md#oq-45) |
 | Rancangan perilaku perbandingan riwayat satu gigi antarkunjungan | Fitur akan dibuat; bentuk perilakunya belum dirancang dan harus disetujui user sebelum tiket kode. | [OQ-118](../../09-open-items.md#oq-118) |
 | Definisi klinis "resesi" | Kode memakai arti teknis (§6.8); tinjauan definisi klinis meminta dokter klinik. | [OQ-119](../../09-open-items.md#oq-119) |
 | Ambang lebar container panel inspektur 17,5 rem | Dipakai kode ([ui.md](ui.md) §3.3); belum diputuskan. | [OQ-120](../../09-open-items.md#oq-120) |
 | Tinggi pil odontogram 32 px di layar ≥1024 px | Dipakai kode ([ui.md](ui.md) §2.2); belum dibakukan terhadap tinggi kontrol 40 px. | [OQ-121](../../09-open-items.md#oq-121) |
+| Luapan detail gigi pada 1024×768 dan tanggal legenda | Belum diputuskan; tampilan ada di [ui.md](ui.md). | [OQ-46](../../09-open-items.md#oq-46) |
 
 Pekerjaan kode terpisah yang terkait domain ini (bukan hal terbuka; dicatat di 09-open-items.md): penerapan hak kelola kondisi gigi hanya Superadmin (§4.7); pencatatan riwayat jenis gigi di kelompok jejak medis (§4.8); penguncian versi pada simpan odontogram dan periodontal (§4.11); pembuatan fitur perbandingan riwayat satu gigi setelah rancangannya disetujui (§8); transisi tinggi dan token bayangan/jarak grafik ([ui.md](ui.md) §3); notasi kelas tata letak ([ui.md](ui.md) §3.10); pemindahan berkas pendukung test ke folder fixture khusus test ([tests.md](tests.md) §3.6); pemeriksaan collation per lingkungan ([07-environments.md](../../07-environments.md)).

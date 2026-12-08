@@ -159,7 +159,7 @@ Command `app:cancel-undecided-appointments` (tiap menit) membatalkan semua penda
 
 ### 4.7 Ubah jadwal
 
-1. **Pasien (mandiri):** hanya untuk pendaftaran `registered`, paling lambat 60 menit sebelum sesi mulai (aturan sementara: batas sama dengan pembatalan mandiri; keputusan akhir masih terbuka di OQ-05 ([09-open-items](../../09-open-items.md#oq))). Pendaftaran `pending_approval` tidak diubah jadwalnya; pasien menariknya lalu mendaftar ulang.
+1. **Pasien (mandiri):** hanya untuk pendaftaran `registered`, paling lambat 60 menit sebelum sesi mulai (aturan sementara: batas sama dengan pembatalan mandiri; keputusan akhir masih terbuka di [OQ-05](../../09-open-items.md#oq-05)). Pendaftaran `pending_approval` tidak diubah jadwalnya; pasien menariknya lalu mendaftar ulang.
 2. Hasilnya pendaftaran pengganti berstatus `pending_approval` (sumber `online`) yang menunjuk pendaftaran asal lewat `rescheduled_from_appointment_id`. **Pendaftaran asal tetap berlaku sampai pengganti disetujui**; bila pengganti ditolak, asal tidak hilang. Satu asal hanya boleh punya satu pengganti `pending_approval`.
 3. **Petugas:** hanya untuk `registered` atau `late`, oleh petugas yang bukan dokter murni, dan hanya bila pasien belum check-in. Satu pengecualian sempit: pada sesi yang sudah lewat, petugas boleh memindah jadwal pasien `waiting` yang tersisa dari kartu “perlu ditangani” ([§4.13](#413-dashboard-petugas) butir 6); syarat lain butir ini tetap. Pengganti langsung `registered` (sumber `offline`) dan pendaftaran asal langsung dibatalkan dengan alasan otomatis "Dipindahkan ke {nomor pengganti}". Pengganti ditempatkan di akhir antrean sesi tujuan. Dua sesi (asal dan tujuan) dikunci dalam satu pernyataan berurut id.
 4. **Alasan wajib saat petugas memindahkan jadwal di semua jalur** (halaman ubah jadwal petugas, halaman ubah jadwal lama, dan kalender), sama seperti pembatalan petugas. Alasan disimpan di audit dan digabung ke riwayat pembatalan pendaftaran asal ("Dipindahkan ke {nomor}: {alasan}", dipotong agar muat 255 karakter; alasan utuh ada di audit). Aplikasi masih membolehkan alasan kosong di server dan di halaman ubah jadwal lama; hanya dialog kalender yang mewajibkannya. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
@@ -356,7 +356,7 @@ Keputusan yang masih berlaku dan sengaja; jangan "diperbaiki balik".
 
 - DL-30 — sembilan status dipakai; check-in adalah waktu pada `waiting`, ubah jadwal adalah peristiwa, bukan status.
 - DL-31 — ubah jadwal mandiri hanya dari `registered`; yang `pending_approval` ditarik lalu didaftarkan ulang agar tidak ada rantai pending ke pending.
-- DL-45 — selama OQ-05 terbuka, batas ubah jadwal mandiri sama dengan batas pembatalan mandiri (60 menit) dan ditandai aturan sementara di UI.
+- DL-45 — selama [OQ-05](../../09-open-items.md#oq-05) terbuka, batas ubah jadwal mandiri sama dengan batas pembatalan mandiri (60 menit) dan ditandai aturan sementara di UI.
 - DL-42 — alternatif walk-in paling banyak lima sesi berkuota dari dokter dan cabang yang sama karena PRD hanya menyebut sesi terdekat.
 - DL-07 — transaksi pendaftaran mengunci baris sesi (`lockForUpdate`) tanpa `lock_version`: pola sederhana yang cocok dengan MySQL dan dibuktikan test paralel.
 - DL-09 — `appointment_events` memuat `event_type` agar mencakup persetujuan dan penolakan, bukan hanya antrean.
@@ -391,6 +391,7 @@ Keputusan yang masih berlaku dan sengaja; jangan "diperbaiki balik".
 
 | Hal | Rujukan |
 |---|---|
-| Batas waktu ubah jadwal mandiri (sementara sama dengan pembatalan 60 menit) | OQ-05 ([09-open-items](../../09-open-items.md#oq)) |
-| OQ-140 — Waktu pengembalian kuota Tidak Hadir (langsung saat ditandai atau setelah jeda) | [09-open-items](../../09-open-items.md#oq-140) |
+| Batas waktu ubah jadwal mandiri (sementara sama dengan pembatalan 60 menit) | [OQ-05](../../09-open-items.md#oq-05) |
+| [OQ-140](../../09-open-items.md#oq-140) — Waktu pengembalian kuota Tidak Hadir (langsung saat ditandai atau setelah jeda) | [09-open-items](../../09-open-items.md#oq-140) |
+| [OQ-90](../../09-open-items.md#oq-90) — Status Tidak Hadir belum ikut daftar pendaftaran mendatang; revisi menunggu penjelasan PRD | [09-open-items](../../09-open-items.md#oq-90) |
 | Pekerjaan kode terpisah (aturan diputuskan, aplikasi belum mengikuti): alasan wajib pindah jadwal petugas; sesi batal membatalkan pendaftaran aktif; pemberitahuan WhatsApp dan pop-up konfirmasi; Tidak Hadir kembali ke kuota; jam beririsan per pasien; kartu pengingat yang perlu ditangani, untuk sesi berpasien (keluar sendiri, tampil di kalender asisten) dan pasien yang tersisa setelah sesi lewat (dua aksi); keterangan jadwal mundur di kartu pasien | [09-open-items](../../09-open-items.md) |

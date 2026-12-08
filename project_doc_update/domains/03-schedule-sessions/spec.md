@@ -251,10 +251,9 @@ Enum `SystemSettingKey` dan pengelolaan `system_settings` dimiliki [Pengaturan s
 
 ## 8. Hal terbuka
 
-- OQ-06 — Kebijakan untuk permintaan menurunkan kuota di bawah jumlah yang terisi. [Daftar OQ](../../09-open-items.md#oq)
-- OQ-07 — Wewenang menyetujui pemindahan massal pendaftar terdampak. [Daftar OQ](../../09-open-items.md#oq)
-- OQ-11 — Rincian batas kapasitas dan durasi yang belum tercakup oleh keputusan yang sudah disetujui. [Daftar OQ](../../09-open-items.md#oq)
-- OQ-134 — Hapus atau terbitkan ulang sesi kosong oleh generator, yang saat ini hanya menambah. Kasus perubahan pola, penonaktifan jadwal, pengecualian, dan jam buka sudah diputuskan di [§4](#perubahan-pola-jadwal-mingguan) dan bukan bagian OQ ini. [Daftar OQ](../../09-open-items.md#oq-134)
-- OQ-135 — Cara Superadmin mengetahui perubahan batas kuota. [Daftar OQ](../../09-open-items.md#oq-135)
-- OQ-136 — Apakah kuota awal sistem juga disimpan per cabang. [Daftar OQ](../../09-open-items.md#oq-136)
-- OQ-137 — Hak Admin cabang atas batas kuota per cabang. [Daftar OQ](../../09-open-items.md#oq-137)
+- [OQ-06](../../09-open-items.md#oq-06) — Kebijakan untuk permintaan menurunkan kuota di bawah jumlah yang terisi. [Daftar OQ](../../09-open-items.md#oq)
+- [OQ-07](../../09-open-items.md#oq-07) — Wewenang menyetujui pemindahan massal pendaftar terdampak. [Daftar OQ](../../09-open-items.md#oq)
+- [OQ-11](../../09-open-items.md#oq-11) — Rincian batas kapasitas dan durasi yang belum tercakup oleh keputusan yang sudah disetujui. [Daftar OQ](../../09-open-items.md#oq)
+- [OQ-134](../../09-open-items.md#oq-134) — Hapus atau terbitkan ulang sesi kosong oleh generator, yang saat ini hanya menambah. Kasus perubahan pola, penonaktifan jadwal, pengecualian, dan jam buka sudah diputuskan di [§4](#perubahan-pola-jadwal-mingguan) dan bukan bagian OQ ini. [Daftar OQ](../../09-open-items.md#oq-134)
+- [OQ-135](../../09-open-items.md#oq-135) — Cara Superadmin mengetahui perubahan batas kuota. [Daftar OQ](../../09-open-items.md#oq-135)
+- [OQ-136](../../09-open-items.md#oq-136) — Apakah kuota awal sistem juga disimpan per cabang. [Daftar OQ](../../09-open-items.md#oq-136)

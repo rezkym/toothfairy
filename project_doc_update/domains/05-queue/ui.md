@@ -92,4 +92,4 @@ Teks bantu toleransi lintas cabang ditampilkan pada [halaman jadwal](../03-sched
 
 Badge dan dialog jadwal mundur serta tanda lewat jam praktik ditata di tiga lebar ini saat tiket dan dicek bersama kontras dan fokus keyboard ([tests.md §2](tests.md#pekerjaan-test-terpisah)).
 
-Nama panjang di pemilih sesi dan posisi Pulihkan boleh membungkus agar tetap terbaca. Rujuk [aturan pembungkus Select](../../design/04-components/01-buttons-forms.md), bukti tiga lebar dan fokus di [tests.md §2](tests.md#2-test-wajib-keamanantampilan), serta pembahasan lebar tablet pada [OQ-51](spec.md#8-hal-terbuka).
+Nama panjang di pemilih sesi dan posisi Pulihkan boleh membungkus agar tetap terbaca. Rujuk [aturan pembungkus Select](../../design/04-components/01-buttons-forms.md), bukti tiga lebar dan fokus di [tests.md §2](tests.md#2-test-wajib-keamanantampilan), serta pembahasan lebar tablet pada [OQ-51](../../09-open-items.md#oq-51).
