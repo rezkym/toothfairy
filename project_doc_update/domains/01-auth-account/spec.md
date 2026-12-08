@@ -119,13 +119,14 @@ Nomor tujuan yang sama menerima satu kiriman. Form tambah anggota saat ini tidak
 | Akun keluarga | Satu akun yang mengelola beberapa profil pasien. |
 | Pasien offline | Profil pasien yang belum terhubung ke akun. |
 | Persetujuan data | Bukti pengguna menerima versi tertentu. `ConsentType` didefinisikan di [pengaturan admin](../11-admin-settings/spec.md#6-istilah--enum). |
-| Kode OTP | Kode pemulihan sandi lewat WhatsApp. |
+| Kode OTP | Kode pemulihan sandi lewat WhatsApp. Sebutan baku untuk pasien: [design/05 §3.2](../../design/05-ux-writing.md#32-kode-otp). |
 | Kode reset dari klinik | Kode delapan karakter untuk pemulihan sandi yang diterbitkan oleh petugas. |
 | Password sementara | Sandi awal bersama untuk akun yang dibuat petugas. |
 | Nomor HP | `PhoneNumber::normalize` membuang spasi, tanda hubung dan tanda kurung. Masukan berawalan `+62`, `0` atau `8` diseragamkan menjadi `62` diikuti 8–13 digit. |
 | Panel profil | `PatientProfilePanel`: kolom kiri halaman detail pasien petugas (`staff/patients/show`), satu kartu berisi profil, aksi, menu bagian, serta blok Identitas dan Kontak & akun. |
 | Menu bagian | `PatientTabs`: daftar bagian halaman detail pasien (Ringkasan, Kunjungan, Lampiran, Kontrol) di panel profil. Bagian klinis hanya tampil bila petugas boleh membaca data klinis. |
 | Ringkasan | `PatientSummary`: isi bagian Ringkasan pada halaman detail pasien, berupa kartu Pendaftaran mendatang dan Kunjungan terakhir. |
+| Kunjungan terakhir | Tanggal kunjungan terbaru pasien dalam lingkup baca klinis petugas (`Visit::clinicallyViewableBy`), dikirim sebagai prop `last_visit: {started_at, timezone}` pada baris `staff/patients/index` (`StaffPatientListResource`); tampil "—" bila belum ada atau di luar lingkup; kolom tidak dikirim bagi pengguna tanpa hak baca klinis. |
 
 | Enum | Nilai → label |
 |---|---|

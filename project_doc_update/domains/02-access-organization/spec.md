@@ -29,7 +29,7 @@ Berkas ini memuat **aturan yang berlaku**. Bila aplikasi belum mengikuti sebuah 
 | Hal | Pemilik |
 |---|---|
 | Tabel `users`, `AccountStatus`, login, sandi sementara dan wajib ganti, alur kode reset manual, persetujuan data, aturan penerima pemberitahuan WhatsApp | [../01-auth-account/spec.md](../01-auth-account/spec.md) |
-| Jadwal praktik, sesi, kuota, durasi sesi, route dan panel toleransi keterlambatan, validasi kuota per cabang, aturan semua sesi di dalam jam buka cabang, aturan bentrok sesi dan rumus interval | [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md) |
+| Jadwal praktik, sesi, kuota, durasi sesi, route dan panel toleransi pasien terlambat, validasi kuota per cabang, aturan semua sesi di dalam jam buka cabang, aturan bentrok sesi dan rumus interval | [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md) |
 | Rumus Terlambat/Tidak Hadir, antrean | [../05-queue/spec.md](../05-queue/spec.md) |
 | Delegasi edit rekam medis, aturan klinis akun dokter-sekaligus-asisten | [../06-clinical-records/spec.md](../06-clinical-records/spec.md) |
 | Audit log: masa simpan per kelompok; tampilan dan hak lihat | [../../04-security-privacy.md](../../04-security-privacy.md#kelompok-dan-masa-simpan) (masa simpan); [../10-reports-audit/spec.md](../10-reports-audit/spec.md) (tampilan, hak lihat) |
@@ -65,7 +65,7 @@ Kolom "Diuji di" menautkan ke [tests.md §1](tests.md#1-tc-prd--berkas-test) (pe
 | ACCESS-02 | Superadmin ada sejak instalasi; Admin opsional. Jalur inisialisasi Superadmin tidak bergantung pada akun Admin: perintah `app:create-superadmin` ([§4.13](spec-aturan-operasional.md#413-inisialisasi-dan-seeder)). | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | ACCESS-03 | Dokter membuat kode undangan untuk asisten. Hanya dokter berwenang membuat undangan dan melihat statusnya. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | ACCESS-04 | Penugasan dokter–asisten many-to-many: satu dokter banyak asisten dan sebaliknya, tanpa duplikasi penugasan aktif. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
-| ACCESS-05 | Pada penugasan pertama ke dokter, asisten wajib mengisi atau meninjau dan mengonfirmasi toleransi keterlambatan dokter dan konfigurasi jadwal praktik; onboarding tidak selesai bila salah satu belum lengkap atau belum dikonfirmasi. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
+| ACCESS-05 | Pada penugasan pertama ke dokter, asisten wajib mengisi atau meninjau dan mengonfirmasi toleransi pasien terlambat (pengaturan dokter) dan konfigurasi jadwal praktik; onboarding tidak selesai bila salah satu belum lengkap atau belum dikonfirmasi. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | ACCESS-06 | Dokter dapat mencabut akses asisten; asisten yang dicabut segera kehilangan akses atas data dan aksi baru dokter itu. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | ACCESS-07 | Akses dibatasi menurut dokter, cabang, kepemilikan pasien, dan tindakan klinis; mengubah ID di URL/API tidak membuka data di luar lingkup. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | ACCESS-08 | Superadmin mengelola akun, izin (role), cabang, konfigurasi, dan audit; setiap perubahan privilege dicatat; akses konten klinis memerlukan kebijakan khusus. Admin cabang mengelola cabangnya sesuai matriks §4.2. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
@@ -75,9 +75,9 @@ Kolom "Diuji di" menautkan ke [tests.md §1](tests.md#1-tc-prd--berkas-test) (pe
 | ACCESS-12 | Dokter boleh melihat riwayat kunjungan dan catatan medis pasien dari dokter lain; mengedit catatan kunjungan dokter lain tidak diizinkan kecuali lewat izin edit ([§4.5](spec-aturan-operasional.md#45-dokter-asisten-dan-akun-berperan-ganda)). Aturan milik [../06-clinical-records/spec.md](../06-clinical-records/spec.md). | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | SCHED-01 | Satu klinik dengan banyak cabang sejak awal; semua jadwal, sesi, dan laporan dapat ditautkan ke `branch_id`. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | SCHED-02 | Banyak dokter dapat aktif dan ditambahkan kapan saja tanpa perubahan skema atau kode. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
-| SCHED-14 | Toleransi keterlambatan disimpan per dokter (satu nilai berlaku); asisten/dokter berwenang dapat mengubahnya; riwayat perubahan tersimpan ([§4.7](spec-aturan-operasional.md#47-toleransi-keterlambatan-dokter)). | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
+| SCHED-14 | Toleransi pasien terlambat disimpan per dokter (satu nilai berlaku); asisten/dokter berwenang dapat mengubahnya; riwayat perubahan tersimpan ([§4.7](spec-aturan-operasional.md#47-toleransi-pasien-terlambat-pengaturan-dokter)). | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | OPS-07 | Pengaturan cabang, status dokter, dan kebijakan operasional tersedia sesuai permission tanpa mengedit database manual. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
-| BR-09 | Toleransi keterlambatan adalah pengaturan milik dokter (satu nilai), wajib diisi/dikonfirmasi asisten pada penugasan pertama atau oleh dokter sendiri bila tanpa asisten. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
+| BR-09 | Toleransi pasien terlambat adalah pengaturan milik dokter (satu nilai), wajib diisi/dikonfirmasi asisten pada penugasan pertama atau oleh dokter sendiri bila tanpa asisten. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | BR-10 | Dokter dapat mengundang beberapa asisten; asisten dapat menangani beberapa dokter. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | BR-17 | Data cabang tersedia sejak awal; pilot satu klinik. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | BR-28 | Dokter tanpa asisten menjalankan sendiri fungsi asisten untuk praktiknya, kecuali walk-in dan ubah jadwal janji pasien oleh petugas. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
@@ -177,7 +177,7 @@ Aturan §4.5 sampai §4.14 berada di berkas lanjutan [spec-aturan-operasional.md
 |---|---|
 | [§4.5](spec-aturan-operasional.md#45-dokter-asisten-dan-akun-berperan-ganda) | Dokter, asisten, dan akun berperan ganda |
 | [§4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik) | Kelola cabang, dokter, dan cabang praktik |
-| [§4.7](spec-aturan-operasional.md#47-toleransi-keterlambatan-dokter) | Toleransi keterlambatan dokter |
+| [§4.7](spec-aturan-operasional.md#47-toleransi-pasien-terlambat-pengaturan-dokter) | Toleransi pasien terlambat (pengaturan dokter) |
 | [§4.8](spec-aturan-operasional.md#48-kelola-pengguna-adminusers) | Kelola pengguna (`admin/users`) |
 | [§4.9](spec-aturan-operasional.md#49-undangan-asisten) | Undangan asisten |
 | [§4.10](spec-aturan-operasional.md#410-penugasan-asisten-dan-onboarding) | Penugasan asisten dan onboarding |
@@ -228,7 +228,7 @@ revoked ──terima undangan baru (baris sama)──► pending_configuration
 | Undangan / kode join | Kode 8 karakter yang dibuat dokter untuk mengajak asisten; masa berlaku 1–30 hari (bawaan 7), sekali pakai. |
 | Penugasan (assignment) | Relasi dokter–asisten per cabang (many-to-many), berstatus `AssignmentStatus`. |
 | Onboarding | Langkah wajib asisten pada penugasan pertama: undangan, toleransi dokter, jadwal praktik. |
-| Toleransi keterlambatan | Menit (`late_after_minutes`) per dokter; satu nilai berlaku untuk semua pihak. |
+| Toleransi pasien terlambat (pengaturan dokter) | Didefinisikan di [Jadwal dan sesi](../03-schedule-sessions/spec.md#6-istilah--enum); kolomnya (`late_after_minutes`) milik tabel dokter domain ini ([data.md](data.md)). |
 | Superadmin utama | Akun Superadmin pertama; tidak dapat diubah dari aplikasi dan tidak dapat disentuh akun lain. |
 | Admin cabang | Akun `admin` yang memegang satu atau lebih cabang; paket izin operasional; halaman cabang, dokter, pengguna, audit terbatas cabangnya. |
 | Admin tanpa cabang | Akun `admin` tanpa baris cabang; semua kemampuan ditolak (403); hanya profil/ganti sandi dan halaman keterangan. |
@@ -359,6 +359,7 @@ Keputusan lama yang masih berlaku:
 - DL-37, DL-38 — kode undangan 8 karakter tampil sekali dan disimpan SHA-256; Superadmin membuat akun dokter/asisten, asisten bergabung lewat kode.
 - DL-59 — Superadmin utama dilindungi, aturan aksi pengguna menurut pelaku; Superadmin mengubah cabang praktik dan status dokter.
 - D-473 — dokumen mengikuti aplikasi saat ini: jumlah izin role Admin dan perilaku test Browser kelola pengguna ditulis sesuai kode, bukan sesuai rancangan lama.
+- D-540 — Istilah “Toleransi pasien terlambat (pengaturan dokter)” didefinisikan di domain 03; domain ini hanya menautkannya, karena kolomnya milik tabel dokter dan arti istilahnya milik jadwal dan sesi.
 
 ## 8. Hal terbuka
 

@@ -192,8 +192,8 @@ Tidak ada transisi ke "terhapus" atau "nonaktif tanpa pengganti".
 | Kuota default sesi | Nilai bawaan jumlah pasien per sesi untuk jadwal atau sesi baru (`system_settings.default_session_capacity`). Arti dan penegakannya dimiliki [03-schedule-sessions](../03-schedule-sessions/spec.md). |
 | Ringkasan status WhatsApp | `summary.status` di props `admin/whatsapp` (bukan enum database): `healthy` → "Sehat" bila layanan terjangkau dan Terhubung; `problem` → "Bermasalah" dengan alasan `disconnected` → "Terputus", `needs_pairing` → "Perlu pairing", `unreachable` → "Layanan tidak dapat dihubungi". Nomor pengirim tidak diketahui dan kegagalan OTP tidak mengubahnya (§4.A.5). |
 | Kontak bantuan | Nomor bantuan klinik (dan jam layanan opsional) yang diatur Superadmin; rancangan (§4.B.2). |
-| Masa simpan | Lama catatan aktivitas disimpan sebelum dibersihkan; per kelompok; rancangan (§4.B.3). |
-| Kelompok terkunci | Kelompok catatan aktivitas yang disimpan selamanya dan tidak dapat dipendekkan (§4.B.3; aturan di [10-reports-audit/spec.md](../10-reports-audit/spec.md) §4.4). |
+| Masa simpan | Didefinisikan di [Laporan dan audit](../10-reports-audit/spec.md#62-istilah); layar pengaturannya di §4.B.3. |
+| Kelompok terkunci | Didefinisikan di [Laporan dan audit](../10-reports-audit/spec.md#62-istilah). |
 
 **`ConsentType`** (`app/Enums/ConsentType.php`; kolom `consent_texts.consent_type`; tabel `consents` tidak punya kolom ini, jenis diikat lewat `consent_text_id`). Definisi hanya di domain ini; [01-auth-account](../01-auth-account/spec.md) menautkan.
 
@@ -239,6 +239,7 @@ Tidak ada transisi ke "terhapus" atau "nonaktif tanpa pengganti".
 - D-482 — Peringatan sambungan, baris masa simpan "Pengiriman WhatsApp" (bawaan 1 tahun, bukan kelompok terkunci), dan halaman "Antrean pesan WhatsApp".
 - D-483 — Service WhatsApp memiliki antrean dan database sendiri: pemilik kontraknya 12; halaman admin menyesuaikan.
 - D-488 — Kolom lama sesi (menit) dan toleransi pasien terlambat dimiliki domain 03 ([03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md); batas toleransi: D-522 di sana): domain ini hanya menautkan.
+- D-538 — Pertanyaan terbuka OQ-137 dihapus: Admin cabang hanya mengubah kuota cabangnya sendiri, ditulis sebagai rancangan disetujui yang belum diterapkan di kode (kode sekarang satu kuota bawaan global), karena user memutuskan arah itu.
 
 ## 8. Hal terbuka
 

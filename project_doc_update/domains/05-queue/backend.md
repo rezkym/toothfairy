@@ -121,7 +121,7 @@ Aksi di `App\Actions\Queue`. Perubahan status dan urutan menggunakan `RecordAppo
 - Ringkasan publik wajib hanya membaca. Saat ini `SessionSummaryController::show` memanggil Action itu sebelum memuat ulang sesi. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
 - **Rumus Terlambat (aturan yang diputuskan).** `ClinicClock::lateDeadline` dan `MarkLateAppointments` menghitung batas dengan menit jadwal mundur aktif sesi, menurut [spec §4](spec.md#evaluasi-terlambat-dalam-aplikasi). Menit bernilai 0 bila tidak ada jadwal mundur aktif. Evaluasi tidak pernah mencabut status Terlambat. Pemicu dan transaksi tidak berubah. Keadaan sekarang: `lateDeadline` menerima toleransi saja (`ClinicClock.php:32–38`) dan `MarkLateAppointments` memanggilnya tanpa menit jadwal mundur (`MarkLateAppointments.php:52`). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
-- Kedaluwarsa jadwal mundur (semua pasien sesi selesai dilayani atau tanggal berganti) adalah aturan [domain 03](../03-schedule-sessions/spec.md#4-aturan-bisnis); evaluasi Terlambat hanya membaca jadwal mundur yang masih aktif.
+- Kedaluwarsa jadwal mundur (semua pasien sesi selesai dilayani atau hari sesi berakhir) adalah aturan [domain 03](../03-schedule-sessions/spec.md#4-aturan-bisnis); evaluasi Terlambat hanya membaca jadwal mundur yang masih aktif.
 
 Lihat [arsitektur scheduler](../../02-architecture.md#scheduler) dan [pemberitahuan untuk Tidak Hadir](spec.md#tidak-hadir-dan-pemulihan).
 

@@ -11,7 +11,7 @@ Berkas tambahan dari [README.md](README.md) (pola pemecahan berkas melewati seki
 
 ## Daftar istilah
 
-Jumlah baris: 302.
+Jumlah baris: 306.
 
 | Istilah | Jenis | Definisi di |
 |---|---|---|
@@ -107,6 +107,7 @@ Jumlah baris: 302.
 | `internal_note` | nilai `MedicalRecordField` | [06-clinical-records/spec 6. Istilah & enum](domains/06-clinical-records/spec.md#6-istilah--enum) |
 | `InviteStatus` | enum | [02-access-organization/spec 6.4 Enum](domains/02-access-organization/spec.md#64-enum) |
 | Item tingkat atas | istilah navigasi | [design/03-layout-navigation Istilah navigasi](design/03-layout-navigation.md#istilah-navigasi) |
+| Izin tampilan | istilah | [06-clinical-records/spec 6. Istilah & enum](domains/06-clinical-records/spec.md#6-istilah--enum) |
 | Jadwal khusus | istilah | [03-schedule-sessions/spec 6. Istilah & enum](domains/03-schedule-sessions/spec.md#6-istilah--enum) |
 | Jadwal mundur | istilah | [03-schedule-sessions/spec 6. Istilah & enum](domains/03-schedule-sessions/spec.md#6-istilah--enum) |
 | Jadwal praktik (rutin) | istilah | [03-schedule-sessions/spec 6. Istilah & enum](domains/03-schedule-sessions/spec.md#6-istilah--enum) |
@@ -139,6 +140,7 @@ Jumlah baris: 302.
 | Kotak janji temu | istilah | [08-assistant-calendar/spec 6. Istilah & enum](domains/08-assistant-calendar/spec.md#6-istilah--enum) |
 | Kotak menunggu | istilah | [08-assistant-calendar/spec 6. Istilah & enum](domains/08-assistant-calendar/spec.md#6-istilah--enum) |
 | Kunjungan | istilah | [06-clinical-records/spec 6. Istilah & enum](domains/06-clinical-records/spec.md#6-istilah--enum) |
+| Kunjungan terakhir | istilah | [01-auth-account/spec 6. Istilah & enum](domains/01-auth-account/spec.md#6-istilah--enum) |
 | Kuota / kapasitas | istilah | [03-schedule-sessions/spec 6. Istilah & enum](domains/03-schedule-sessions/spec.md#6-istilah--enum) |
 | Kuota default sesi | istilah | [11-admin-settings/spec 6. Istilah & enum](domains/11-admin-settings/spec.md#6-istilah--enum) |
 | Label kiri sesi | istilah | [08-assistant-calendar/spec 6. Istilah & enum](domains/08-assistant-calendar/spec.md#6-istilah--enum) |
@@ -213,6 +215,7 @@ Jumlah baris: 302.
 | `patients.manage` | izin | [02-access-organization/spec 6.3 Permission](domains/02-access-organization/spec.md#63-permission-19-roleandpermissionseeder) |
 | `patients.move-account` | izin | [02-access-organization/spec 6.3 Permission](domains/02-access-organization/spec.md#63-permission-19-roleandpermissionseeder) |
 | Pemberitahuan WhatsApp | istilah | [09-notifications/spec 6. Istilah & enum](domains/09-notifications/spec.md#6-istilah--enum) |
+| Pemicu Select membungkus | istilah komponen | [design/04/01-buttons-forms 4. Select](design/04-components/01-buttons-forms.md#4-select) |
 | Pemilih tanggal | istilah komponen | [design/04/04-data-table Pemilih tanggal](design/04-components/04-data-table.md#pemilih-tanggal) |
 | Pemilik akun atau akun induk | istilah | [01-auth-account/spec 6. Istilah & enum](domains/01-auth-account/spec.md#6-istilah--enum) |
 | Penanda pengganti menunggu | istilah | [08-assistant-calendar/spec 6. Istilah & enum](domains/08-assistant-calendar/spec.md#6-istilah--enum) |
@@ -268,12 +271,14 @@ Jumlah baris: 302.
 | `root` | nilai `AdditionalToothSurface` | [07-odontogram/spec 6.4 Permukaan tambahan](domains/07-odontogram/spec.md#64-permukaan-tambahan--additionaltoothsurface-appenumsadditionaltoothsurfacephp) |
 | `root_canal_treatment` | nilai kondisi gigi bawaan | [07-odontogram/spec 6.7 Kondisi gigi bawaan](domains/07-odontogram/spec.md#67-kondisi-gigi-bawaan-seed-tooth_conditions) |
 | `root_remnant` | nilai kondisi gigi bawaan | [07-odontogram/spec 6.7 Kondisi gigi bawaan](domains/07-odontogram/spec.md#67-kondisi-gigi-bawaan-seed-tooth_conditions) |
+| Ruang tetap (antrean) | istilah | [05-queue/spec 6. Istilah & enum](domains/05-queue/spec.md#6-istilah--enum) |
 | `schedules.manage` | izin | [02-access-organization/spec 6.3 Permission](domains/02-access-organization/spec.md#63-permission-19-roleandpermissionseeder) |
 | Segmen daftar | istilah komponen | [design/04/04-data-table Segmen daftar](design/04-components/04-data-table.md#segmen-daftar) |
 | `SelectedAppointmentOutcome` | enum | [04-booking/spec `SelectedAppointmentOutcome`](domains/04-booking/spec.md#selectedappointmentoutcome) |
 | Service WhatsApp | istilah | [12-whatsapp-service/spec 6. Istilah & enum](domains/12-whatsapp-service/spec.md#6-istilah--enum) |
 | Sesi | istilah | [03-schedule-sessions/spec 6. Istilah & enum](domains/03-schedule-sessions/spec.md#6-istilah--enum) |
 | Sesi alternatif | istilah | [04-booking/spec 6. Istilah & enum](domains/04-booking/spec.md#6-istilah--enum) |
+| Sesi sejak awal hari ini (zona cabang) | istilah | [03-schedule-sessions/spec 6. Istilah & enum](domains/03-schedule-sessions/spec.md#6-istilah--enum) |
 | `SessionState` | enum | [03-schedule-sessions/spec 6. Istilah & enum](domains/03-schedule-sessions/spec.md#6-istilah--enum) |
 | `settings.manage` | izin | [02-access-organization/spec 6.3 Permission](domains/02-access-organization/spec.md#63-permission-19-roleandpermissionseeder) |
 | Sheet menu | istilah navigasi | [design/03-layout-navigation Istilah navigasi](design/03-layout-navigation.md#istilah-navigasi) |
@@ -296,7 +301,6 @@ Jumlah baris: 302.
 | Teks persetujuan | istilah | [11-admin-settings/spec 6. Istilah & enum](domains/11-admin-settings/spec.md#6-istilah--enum) |
 | `temporary_filling` | nilai kondisi gigi bawaan | [07-odontogram/spec 6.7 Kondisi gigi bawaan](domains/07-odontogram/spec.md#67-kondisi-gigi-bawaan-seed-tooth_conditions) |
 | Tidak tersedia / Cuti | istilah | [08-assistant-calendar/spec 6. Istilah & enum](domains/08-assistant-calendar/spec.md#6-istilah--enum) |
-| Toleransi keterlambatan | istilah | [02-access-organization/spec 6.1 Istilah](domains/02-access-organization/spec.md#61-istilah) |
 | Toleransi pasien terlambat (pengaturan dokter) | istilah | [03-schedule-sessions/spec 6. Istilah & enum](domains/03-schedule-sessions/spec.md#6-istilah--enum) |
 | Tombol pembuka submenu | istilah navigasi | [design/03-layout-navigation Istilah navigasi](design/03-layout-navigation.md#istilah-navigasi) |
 | Tombol teks "+N lainnya" | istilah | [08-assistant-calendar/spec 6. Istilah & enum](domains/08-assistant-calendar/spec.md#6-istilah--enum) |

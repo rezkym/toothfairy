@@ -331,6 +331,7 @@ Istilah (definisi milik domain ini):
 | Permintaan perubahan | `MedicalChangeRequest` | Usulan perubahan catatan oleh asisten, menunggu keputusan dokter. |
 | Delegasi (edit) | `MedicalEditDelegation` | Izin dokter kepada asisten untuk mengubah field tertentu di satu cabang sampai waktu tertentu. |
 | Permintaan delegasi ("Minta izin edit") | `MedicalEditDelegationRequest` | Permintaan asisten kepada dokter untuk mendapat delegasi. |
+| Izin tampilan | `can_manage_visibility` | Delegasi (atau permintaan delegasi) dengan `can_manage_visibility = true`: asisten boleh mengatur bagian catatan yang dilihat pasien, termasuk odontogram; diminta lewat tombol "Minta izin ke dokter" di tab Visibilitas. |
 | Kontrol / tindak lanjut | `FollowUp` | Jadwal atau saran kontrol lanjutan dari dokter; di UI pasien disebut "Jadwal kontrol". |
 | Lampiran | media koleksi `medical_files` | Berkas pendukung (JPG, JPEG, PNG, PDF) milik kunjungan. |
 | Riwayat lintas dokter | `LogCrossDoctorHistoryRead` | Pembacaan kunjungan atau kondisi odontogram milik dokter lain oleh dokter yang pernah menangani pasien itu. |

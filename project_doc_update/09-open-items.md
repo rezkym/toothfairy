@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: apa yang belum diputuskan user (OQ), usulan apa yang menunggu persetujuan, dan pekerjaan kode apa yang sudah diputuskan tetapi belum dikerjakan. |
-| Sumber kebenaran | `project_doc/10-decision-log.md` §2 dan §4 (OQ lama), keputusan user D-413 sampai D-537 (OQ baru dan pekerjaan kode), kesepakatan per topik yang disetujui user, kode di `52c8d6b` |
+| Sumber kebenaran | `project_doc/10-decision-log.md` §2 dan §4 (OQ lama), keputusan user D-413 sampai D-543 (OQ baru dan pekerjaan kode), kesepakatan per topik yang disetujui user, kode di `52c8d6b` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [README.md](README.md), [08-roadmap-status.md](08-roadmap-status.md), [01-product.md](01-product.md), [04-security-privacy.md](04-security-privacy.md), [06-testing.md](06-testing.md), [07-environments.md](07-environments.md) |
 
@@ -12,6 +12,7 @@
 - OQ terbuka tidak boleh diisi dengan tebakan. Bila sebuah pekerjaan membutuhkan jawabannya, tanyakan ke user.
 - Setiap OQ punya anchor `oq-NNN` dan satu dokumen pemilik. Dokumen lain hanya menautkan ke sini dan tidak menyalin isinya.
 - Rumusan "opsi" dan "rekomendasi" hanya ada bila bahan sumber merumuskannya; bila tidak ada, OQ ditulis tanpa opsi.
+- Nomor berikutnya: **D-544**, **DL-61**, **OQ-162**.
 - Cara menambah OQ: pakai nomor berikutnya (**OQ-162**), buat anchor bernama `oq-162` (elemen `a` dengan atribut `id`), tulis pertanyaan, dokumen pemilik, dan batas waktu bila ada. Satu OQ untuk satu pertanyaan.
 - OQ yang sudah dijawab user dihapus dari sini; jawabannya menjadi aturan di dokumen pemilik dan baris di "Keputusan & alasan" dokumen itu.
 - Sebagian OQ lama dan OQ baru membahas hal yang berdekatan (kontras, tab, tabel). Tiap nomor tetap berdiri sendiri; tautan "lihat juga" menunjukkan keterkaitannya.
@@ -337,7 +338,7 @@ Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua b
 
 ### Auth dan akun
 
-- Alur OTP baru: jeda 30, 60, 120 detik dan 5 per jam, anti-enumerasi, teks gagal dengan kontak bantuan, test konkurensi. Keputusan terkait: D-478.
+- Alur OTP baru: jeda kirim ulang bertahap dan batas per jam (angkanya di [AUTH-11](domains/01-auth-account/spec.md#3-kebutuhan)), anti-enumerasi, teks gagal dengan kontak bantuan, test konkurensi. Keputusan terkait: D-478.
 - Nama pasien ikut berubah saat nama Profil diganti. Keputusan terkait: D-486.
 - Uji bahwa Profil tidak mengubah pendaftaran. Keputusan terkait: D-432.
 - Peringatan pasien mirip dan NIK unik. Keputusan terkait: D-493, D-517, D-518.
@@ -352,8 +353,8 @@ Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua b
 - Ubah jadwal membatalkan sesi kosong, membuat sesi langsung, kartu "perlu ditangani", dan audit. Keputusan terkait: D-507, D-514, D-529, D-530.
 - Sesi tidak boleh dibatalkan selama ada pasien Sedang Diperiksa. Keputusan terkait: D-512.
 - Sesi batal membatalkan pendaftaran otomatis dan memberi notifikasi. Keputusan terkait: D-436, D-453, D-480.
-- Kuota per cabang (lima FormRequest, `lang/id/system-settings.php`, `admin/settings.tsx`). Keputusan terkait: D-466.
-- Jadwal mundur, pencatatan datanya, dan tampilannya. Keputusan terkait: D-520, D-526, D-533, D-534, D-528.
+- Kuota per cabang, dengan Admin cabang hanya mengubah kuota cabangnya (lima FormRequest, `lang/id/system-settings.php`, `admin/settings.tsx`). Keadaan kode sekarang: satu kuota bawaan global di `system_settings`. Keputusan terkait: D-466, D-538.
+- Jadwal mundur, pencatatan datanya, dan tampilannya. Tanda hanya dapat dipasang pada sesi yang punya pasien Terdaftar, Terlambat, Menunggu, atau Sedang Diperiksa (tombol tidak aktif dengan keterangan "Belum ada pasien di sesi ini."), dan hilang sendiri saat semua pasien selesai dilayani atau hari sesi berakhir. Keputusan terkait: D-520, D-526, D-528, D-533, D-534, D-541, D-542.
 - Pasien tidak boleh punya pendaftaran aktif yang beririsan. Keputusan terkait: D-491, D-498, D-499, D-500.
 - Alasan wajib saat petugas memindahkan jadwal. Keputusan terkait: D-434.
 - Aksi antrean hanya pada hari sesi dan menolak sesi batal. Keputusan terkait: D-494.
@@ -361,6 +362,7 @@ Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua b
 - Tidak Hadir mengembalikan kuota (`AppointmentStatus.php`, `RestoreAppointmentToQueue`). Keputusan terkait: D-475.
 - Ringkasan antrean publik hanya-baca (`SessionSummaryController.php`; ganti harapan `SessionSummaryTest.php`). Keputusan terkait: D-452.
 - Rumus Terlambat, lewat jam praktik, tampilan per peran, dan sesi lintas tengah malam beserta kartunya. Keputusan terkait: D-521, D-523, D-524, D-536.
+- Pasien Terdaftar, Terlambat, atau Menunggu yang tersisa setelah sesi lewat hanya punya Tandai Tidak Hadir dan Pindah jadwal di kartu "perlu ditangani", kalender asisten, dan halaman detail pendaftaran; Batalkan tidak ditawarkan. Keputusan terkait: D-536, D-539.
 - Laporan empat angka keterlambatan. Keputusan terkait: D-527.
 
 ### Klinis dan odontogram
@@ -368,6 +370,7 @@ Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua b
 - Penguncian optimistis untuk semua simpanan klinis, dimulai dari test lost update. Keputusan terkait: D-495.
 - Test Browser tombol Spasi pada kotak tanpa `can_drag`. Keputusan terkait: D-487.
 - Fitur perbandingan riwayat gigi, setelah [OQ-118](#oq-118) disetujui. Keputusan terkait: D-445.
+- Laporan dan ekspor menandai angka tindakan "dari teks bebas, belum sah" sampai katalog tindakan ada. Keputusan terkait: D-476.
 
 ### WhatsApp dan notifikasi
 
@@ -424,4 +427,4 @@ Hal berikut bukan pertanyaan untuk user. Keputusannya diambil tim teknis saat ti
 - D-495 — simpanan klinis memakai penguncian optimistis.
 - D-510 — risiko sesi `database` pada permintaan paralel dicatat sebagai OQ-111 dan diukur dulu.
 - D-532 — varian Button `secondary` dipertahankan (merevisi D-422).
-- D-413 sampai D-537 lainnya yang dirujuk di butir di atas — alasan tertulis di berkas pemilik domain masing-masing.
+- D-413 sampai D-543 lainnya yang dirujuk di butir di atas — alasan tertulis di berkas pemilik domain masing-masing.

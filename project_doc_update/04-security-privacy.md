@@ -89,7 +89,7 @@ Nilai di `config/clinic.php`; limiter didaftarkan di `FortifyServiceProvider` da
 
 Aturan pembatas endpoint reset yang diputuskan: endpoint publik `POST /verify-otp` dan `POST /reset-password` dibatasi per menit; angka batas ditetapkan saat tiket mengikuti limiter yang ada. Endpoint staf dan admin pembuat kode reset manual (`POST /staff/patients/{patient}/password-reset`, `POST /admin/users/{user}/password-reset`) tidak dibatasi, karena hanya dapat dipakai pengguna login berizin dan tiap pembuatan tercatat di audit. Keadaan sekarang: kedua endpoint publik tidak punya pembatas laju sendiri (`routes/web.php:31` dan `routes/web.php:33` tanpa `throttle:`); token reset 64 heksadesimal acak dan sekali pakai, dan verifikasi OTP dibatasi jumlah salah. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Belum ada test ([Checklist](04-security-privacy-checklist.md#checklist) butir 36).
 
-Aturan OTP yang diputuskan: kirim ulang bertahap 30 → 60 → 120 detik dan 5 per jam per nomor serta per IP, dengan `RateLimiter` Laravel. Aplikasi belum mengikuti bagian jeda bertahap (jeda tetap `clinic.otp_resend_seconds`); pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Alur rinci OTP ada di [01-auth-account](domains/01-auth-account/spec.md).
+Aturan OTP yang diputuskan: jeda kirim ulang bertahap dan batas per jam per nomor serta per IP, dengan `RateLimiter` Laravel (angkanya: [01-auth-account AUTH-11](domains/01-auth-account/spec.md#3-kebutuhan)). Aplikasi belum mengikuti bagian jeda bertahap (jeda tetap `clinic.otp_resend_seconds`); pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Alur rinci OTP ada di [01-auth-account](domains/01-auth-account/spec.md).
 
 ### Alamat asli pengunjung
 
@@ -203,7 +203,7 @@ Prinsip: data medis tertutup secara default; data keluar hanya lewat Resource wh
 
 ### Privasi (OTP)
 
-- Respons permintaan OTP sama untuk semua nomor: pesan dan waktu seragam untuk nomor terdaftar dan tidak (anti-enumerasi). Kirim ulang bertahap 30 → 60 → 120 detik dan 5 per jam per nomor serta per IP ([Auth](#auth)); alur rinci di [01-auth-account](domains/01-auth-account/spec.md). Teks netral baku: "Jika nomor terdaftar, kode dikirim lewat WhatsApp." (`lang/id/otp.php`).
+- Respons permintaan OTP sama untuk semua nomor: pesan dan waktu seragam untuk nomor terdaftar dan tidak (anti-enumerasi). Jeda kirim ulang bertahap dan batas per jam per nomor serta per IP ([Auth](#auth); angkanya: [01-auth-account AUTH-11](domains/01-auth-account/spec.md#3-kebutuhan)); alur rinci di [01-auth-account](domains/01-auth-account/spec.md). Teks netral baku: "Jika nomor terdaftar, kode dikirim lewat WhatsApp." (`lang/id/otp.php`).
 - Kode OTP tidak pernah masuk log, `activity_log`, respons, `whatsapp_delivery_attempts`, atau pesan exception. Job `SendPasswordResetOtp` mengimplementasikan `ShouldBeEncrypted`, sehingga kode hanya ada di payload terenkripsi. Hanya hash yang tersimpan di `otp_challenges`.
 - Status kirim yang dicatat dan ditampilkan hanya `accepted_by_client` (diterima klien WhatsApp), tidak pernah "terkirim" atau "dibaca".
 - Token reset: 64 heksadesimal acak, disimpan sebagai SHA-256, 15 menit, sekali pakai; token asli berada di sesi server.

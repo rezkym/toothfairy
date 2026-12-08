@@ -150,18 +150,19 @@ Command `app:cancel-undecided-appointments` (tiap menit) membatalkan semua penda
 |---|---|---|---|
 | Pasien (menarik) | `pending_approval` | Sesi belum selesai | Tidak ada |
 | Pasien (batal) | `registered` | Paling lambat 60 menit sebelum sesi mulai (`self_cancellation_cutoff_minutes`); tepat di batas boleh | Tidak ada |
-| Petugas | `pending_approval`, `registered`, `waiting`, `late` | Tanpa batas waktu | Wajib, maks 255 |
+| Petugas | `pending_approval`, `registered`, `waiting`, `late` | Tanpa batas waktu, kecuali pengecualian pada butir 4 | Wajib, maks 255 |
 | Sistem | `pending_approval` | §4.5 | Teks otomatis |
 
 1. Pembatalan mengembalikan kuota, mencatat event, menaikkan `queue_version`, dan menulis audit `cancel_appointment` dengan `method` `self_withdrawal`, `self_cancellation`, atau `staff_override`.
 2. Pembatalan oleh petugas mengirim notifikasi ke pemilik akun pasien; pembatalan oleh pasien sendiri tidak.
 3. Dokter murni tetap boleh membatalkan pendaftaran praktiknya.
+4. **Pengecualian pasien tersisa setelah sesi lewat.** Pasien Terdaftar, Terlambat, atau Menunggu yang tersisa setelah [sesi lewat](../05-queue/spec.md#sisa-pasien-setelah-sesi-lewat) tidak dapat dibatalkan petugas. Di semua layar (kartu “perlu ditangani”, kalender asisten, dan halaman detail pendaftaran) aksinya hanya Tandai Tidak Hadir dan Pindah jadwal ([§4.13](#413-dashboard-petugas) butir 6); Batalkan tidak ditawarkan. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md#pekerjaan-kode-terpisah).
 
 ### 4.7 Ubah jadwal
 
 1. **Pasien (mandiri):** hanya untuk pendaftaran `registered`, paling lambat 60 menit sebelum sesi mulai (aturan sementara: batas sama dengan pembatalan mandiri; keputusan akhir masih terbuka di [OQ-05](../../09-open-items.md#oq-05)). Pendaftaran `pending_approval` tidak diubah jadwalnya; pasien menariknya lalu mendaftar ulang.
 2. Hasilnya pendaftaran pengganti berstatus `pending_approval` (sumber `online`) yang menunjuk pendaftaran asal lewat `rescheduled_from_appointment_id`. **Pendaftaran asal tetap berlaku sampai pengganti disetujui**; bila pengganti ditolak, asal tidak hilang. Satu asal hanya boleh punya satu pengganti `pending_approval`.
-3. **Petugas:** hanya untuk `registered` atau `late`, oleh petugas yang bukan dokter murni, dan hanya bila pasien belum check-in. Satu pengecualian sempit: pada sesi yang sudah lewat, petugas boleh memindah jadwal pasien `waiting` yang tersisa dari kartu “perlu ditangani” ([§4.13](#413-dashboard-petugas) butir 6); syarat lain butir ini tetap. Pengganti langsung `registered` (sumber `offline`) dan pendaftaran asal langsung dibatalkan dengan alasan otomatis "Dipindahkan ke {nomor pengganti}". Pengganti ditempatkan di akhir antrean sesi tujuan. Dua sesi (asal dan tujuan) dikunci dalam satu pernyataan berurut id.
+3. **Petugas:** hanya untuk `registered` atau `late`, oleh petugas yang bukan dokter murni, dan hanya bila pasien belum check-in. Satu pengecualian sempit: pada sesi yang sudah lewat, petugas boleh memindah jadwal pasien `waiting` yang tersisa dari kartu “perlu ditangani” ([§4.13](#413-dashboard-petugas) butir 6) atau dari panel detail kalender asisten; syarat lain butir ini tetap. Pengganti langsung `registered` (sumber `offline`) dan pendaftaran asal langsung dibatalkan dengan alasan otomatis "Dipindahkan ke {nomor pengganti}". Pengganti ditempatkan di akhir antrean sesi tujuan. Dua sesi (asal dan tujuan) dikunci dalam satu pernyataan berurut id.
 4. **Alasan wajib saat petugas memindahkan jadwal di semua jalur** (halaman ubah jadwal petugas, halaman ubah jadwal lama, dan kalender), sama seperti pembatalan petugas. Alasan disimpan di audit dan digabung ke riwayat pembatalan pendaftaran asal ("Dipindahkan ke {nomor}: {alasan}", dipotong agar muat 255 karakter; alasan utuh ada di audit). Aplikasi masih membolehkan alasan kosong di server dan di halaman ubah jadwal lama; hanya dialog kalender yang mewajibkannya. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 5. Pemindahan bersifat atomik dalam satu transaksi. Pengganti memakai pemeriksaan §4.1.2 untuk sesi tujuan (kuota, horizon, praktik aktif).
 6. Alasan petugas pada pindah jadwal ikut dikirim ke WhatsApp pasien (§4.10).
@@ -184,7 +185,7 @@ Command `app:cancel-undecided-appointments` (tiap menit) membatalkan semua penda
 
 ### 4.10 Pemberitahuan ke pasien (aksi mana yang memicu)
 
-Aksi petugas atau sistem di domain ini yang memicu pemberitahuan ke pasien: **setujui, tolak, pindah jadwal, batal oleh petugas, batal otomatis oleh sistem, batal karena sesi dibatalkan**, dan **tidak hadir** (aksinya di [05](../05-queue/spec.md)). Check-in, sedang dilayani, selesai, Terlambat, dan pembatalan oleh pasien sendiri tidak dikirim lewat WhatsApp.
+Aksi di domain ini yang memicu pemberitahuan ke pasien mengikuti [daftar pemicu](../09-notifications/spec.md#44-pemberitahuan-whatsapp-perubahan-pendaftaran-pemicu-dan-pop-up-petugas), termasuk perubahan jam sesi dan Tidak Hadir (aksinya di [05](../05-queue/spec.md)); aksi yang tidak dikirim lewat WhatsApp juga tertulis di sana.
 
 1. **Keadaan sekarang:** semua pemberitahuan di atas hanya masuk ke lonceng website (kanal `database`) untuk pasien yang punya akun. Aplikasi belum mengirim WhatsApp untuk perubahan pendaftaran dan belum menampilkan pop-up konfirmasi petugas; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 2. **Alasan petugas ikut dikirim ke WhatsApp pasien** (tolak, batal, pindah jadwal). Data klinis tidak pernah dikirim. Karena itu kolom Alasan memuat petunjuk "Alasan ini ikut dikirim ke WhatsApp pasien. Jangan tulis keluhan atau hal medis." (teks persis milik 09; letak di UI: [ui.md §4](ui.md#4-teks-ui-khusus-domain)).
@@ -220,7 +221,7 @@ Aksi petugas atau sistem di domain ini yang memicu pemberitahuan ke pasien: **se
 5. Data dashboard dibaca-saja dan memakai agregasi SQL; tidak mengubah status pendaftaran.
 6. **Kartu pengingat “perlu ditangani” (rancangan).** Daftar “perlu ditangani” milik [Jadwal dan sesi](../03-schedule-sessions/spec.md#perubahan-pola-jadwal-mingguan) adalah kartu pengingat di dashboard petugas. Kartu ini terpisah dari pengingat pada butir 3, yang menghitung pendaftaran menunggu persetujuan. Isinya dihitung dalam lingkup praktik pengguna dan ada dua jenis:
    - **Sesi berpasien yang tidak disentuh perubahan jadwal.** Sesi yang punya pendaftaran saat pola jadwal berubah, jadwal dinonaktifkan, pengecualian ditambah, atau jam buka cabang menyempit. Sesi berpasien adalah sesi yang punya sedikitnya satu pendaftaran yang memakai kuota ([§4.2](#42-kuota)). Sesi keluar dari kartu dengan sendirinya bila tidak lagi punya pendaftaran yang memakai kuota atau tanggalnya sudah lewat. Kartu tidak punya tombol tandai selesai untuk jenis ini.
-   - **Pasien yang tersisa setelah sesi lewat.** Pendaftaran berstatus Terdaftar, Terlambat, atau Menunggu pada sesi yang `ends_at`-nya terlewati dan hari sesinya, termasuk perpanjangannya bagi sesi lintas tengah malam, sudah berakhir. Sistem tidak mengubah mereka; aturan perilaku antrean dimiliki [Antrean](../05-queue/spec.md#sisa-pasien-setelah-sesi-lewat). Kartu menawarkan dua aksi saja: Tandai Tidak Hadir, atau Pindah jadwal. Pindah jadwal memakai alasan wajib ([§4.7](#47-ubah-jadwal) butir 4) dan pemberitahuan ke pasien ([§4.10](#410-pemberitahuan-ke-pasien-aksi-mana-yang-memicu)). Kartu tidak menawarkan Panggil maupun Selesai. Pindah jadwal dari kartu berlaku juga untuk pasien Menunggu, sebagai pengecualian sempit pada [§4.7](#47-ubah-jadwal) butir 3. Baris jenis ini tampil bagi pengguna yang boleh menjalankan antrean praktik itu (lingkup yang sama dengan Tandai Tidak Hadir; hak dasarnya di [Antrean](../05-queue/backend.md#4-policy--otorisasi)), dan tiap aksi hanya tampil bila pengguna memegang hak aksi itu; dokter murni tidak melihat Pindah jadwal, seperti pada [§4.7](#47-ubah-jadwal). Sebuah pendaftaran keluar dari kartu setelah ditandai Tidak Hadir atau dipindah jadwalnya.
+   - **Pasien yang tersisa setelah sesi lewat.** Pendaftaran berstatus Terdaftar, Terlambat, atau Menunggu pada sesi yang `ends_at`-nya terlewati dan hari sesinya, termasuk perpanjangannya bagi sesi lintas tengah malam, sudah berakhir. Sistem tidak mengubah mereka; aturan perilaku antrean dimiliki [Antrean](../05-queue/spec.md#sisa-pasien-setelah-sesi-lewat). Kartu menawarkan dua aksi saja: Tandai Tidak Hadir, atau Pindah jadwal; Batalkan tidak ditawarkan ([§4.6](#46-pembatalan) butir 4). Pindah jadwal memakai alasan wajib ([§4.7](#47-ubah-jadwal) butir 4) dan pemberitahuan ke pasien ([§4.10](#410-pemberitahuan-ke-pasien-aksi-mana-yang-memicu)). Kartu tidak menawarkan Panggil maupun Selesai. Pindah jadwal dari kartu berlaku juga untuk pasien Menunggu, sebagai pengecualian sempit pada [§4.7](#47-ubah-jadwal) butir 3. Pengecualian yang sama berlaku di panel detail kalender asisten. Baris jenis ini tampil bagi pengguna yang boleh menjalankan antrean praktik itu (lingkup yang sama dengan Tandai Tidak Hadir; hak dasarnya di [Antrean](../05-queue/backend.md#4-policy--otorisasi)), dan tiap aksi hanya tampil bila pengguna memegang hak aksi itu; dokter murni tidak melihat Pindah jadwal, seperti pada [§4.7](#47-ubah-jadwal). Sebuah pendaftaran keluar dari kartu setelah ditandai Tidak Hadir atau dipindah jadwalnya.
 
    Kartu juga tampil di kalender asisten bagi pemegang `schedules.manage` dalam lingkup praktiknya; tata letak di kalender dimiliki [kalender asisten](../08-assistant-calendar/spec.md). Teks, letak, isi baris, dan tujuan tautannya ditetapkan saat tiket. Saat ini kartu belum ada: pengingat dashboard hanya menghitung pendaftaran menunggu persetujuan pada sesi hari ini atau berjalan (`StaffDashboardData.php:64–67`, `resources/js/pages/staff/dashboard.tsx:87`), sehingga sesi berpasien yang tidak disentuh perubahan jadwal dan pasien yang tersisa setelah sesi lewat tidak punya tempat untuk ditangani. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
@@ -274,13 +275,13 @@ Aturan status khusus:
 | Pendaftaran aktif (BOOK-03, satu sesi) | Pendaftaran dengan status yang memakai kuota (§4.2). Dipakai BOOK-03. |
 | Pendaftaran aktif untuk jam beririsan | Pendaftaran berstatus `pending_approval`, `registered`, `late`, `waiting`, atau `in_service` (§4.3.5). Tidak sama dengan pendaftaran yang memakai kuota. |
 | Nomor referensi | `BK-YYYYMMDD-NNNN` (§4.11). |
-| Nomor antrean | Angka per sesi; terbit saat disetujui atau dibuat petugas. |
+| Nomor antrean | Didefinisikan di [Antrean](../05-queue/spec.md#6-istilah--enum); terbit saat disetujui atau dibuat petugas (§4.11). |
 | Pengganti menunggu persetujuan | Pendaftaran `pending_approval` yang dibuat dari permintaan ubah jadwal dan menunjuk pendaftaran asal lewat `rescheduled_from_appointment_id`. |
 | Status boleh dipindah petugas | `registered` dan `late` (`RescheduleAppointment::STAFF_MOVABLE_STATUSES`). |
 | Syarat menyetujui sesi | Sesi `open` dan belum lewat `ends_at` (§4.4). |
 | Aksi massal | "Setujui yang dipilih" (Persetujuan; milik domain ini) dan "Tandai tidak hadir" (Antrean; milik 05). |
 | Kemampuan walk-in (`can_walk_in`) | Boolean dari server: dua izin walk-in dan bukan dokter murni. |
-| Dokter murni | Pengguna berperan `doctor` tanpa `assistant`, `admin`, atau `superadmin` (`User::isClinicalOnlyDoctor()`). |
+| Dokter murni | Didefinisikan di [Akses dan organisasi](../02-access-organization/spec.md#61-istilah). |
 | Pendaftaran mendatang | §4.12.4. |
 | Sesi alternatif | Daftar sesi lain yang masih tersedia pada jalur petugas saat kuota penuh (§4.8.5). |
 | Pengingat | Jumlah `pending_approval` pada sesi hari ini atau berjalan (§4.13.3). |
@@ -386,6 +387,7 @@ Keputusan yang masih berlaku dan sengaja; jangan "diperbaiki balik".
 - D-316 — drag dalam sesi mengurutkan pendaftaran `registered`, `waiting`, `late`; drag pengganti antar sesi hanya untuk `registered` dan `late` dan menaruh pengganti di akhir antrean; alasan petugas disimpan di audit dan digabung ke riwayat pembatalan asal.
 - D-341 — "pendaftaran mendatang" memakai hari lokal cabang, himpunan status belum final, dan `can_view`.
 - D-389 — pola pindah, pengganti menunggu, dan syarat menyetujui dipusatkan bersama.
+- D-539 — Pasien tersisa setelah sesi lewat hanya punya dua aksi, Tandai Tidak Hadir dan Pindah jadwal, di semua layar, karena satu aturan di semua layar menjaga data kehadiran tetap jujur; Batalkan tidak ditawarkan sebagai pengecualian atas pembatalan petugas tanpa batas waktu.
 
 ## 8. Hal terbuka
 

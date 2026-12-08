@@ -21,7 +21,7 @@
 
 ## Primitif paginasi
 
-- **Kapan dipakai / tidak.** Pola daftar berpaginasi dan aturan penghapusan primitif paginasi tanpa pemakai produksi (D-420) dimiliki [Data Table](04-data-table.md) §Paginasi; bagian ini tidak mengulangnya. Dari kit hanya pembungkus `Pagination` yang dipakai produksi (`resources/js/components/data-table/data-table-pagination.tsx:18,86`).
+- **Kapan dipakai / tidak.** Pola daftar berpaginasi dan aturan penghapusan primitif paginasi tanpa pemakai produksi dimiliki [Data Table](04-data-table.md) §Paginasi; bagian ini tidak mengulangnya. Dari kit hanya pembungkus `Pagination` yang dipakai produksi (`resources/js/components/data-table/data-table-pagination.tsx:18,86`).
 - **Anatomi.** `Pagination` adalah elemen `nav` (`resources/js/components/ui/pagination.tsx:14–22`).
 - **Varian & semua keadaan.** Tidak ada. Ekspor kit lain dan keadaan kodenya dirinci di [Data Table](04-data-table.md) §Paginasi, butir Path kode.
 - **Token.** Tidak ada. Ukuran tombol paginasi ada di [Data Table](04-data-table.md) §Paginasi, butir Token.
