@@ -72,7 +72,7 @@ Format: `D-xx — alasan`. "Alasan tidak tertulis" berarti sumber keputusan tida
 **Pengembangan dan sesi**
 
 - D-508 — Tidak ada migrasi atau laporan data lama; database development, testing, dan staging diisi ulang dari migrasi dan seeder, dan semua seeder wajib patuh aturan baru, karena masih tahap pengembangan tanpa data produksi (kata user: aturan baru tidak hanya mencegah kasus baru, data dapat disesuaikan kembali).
-- D-510 — Risiko tulis ulang sesi login database pada permintaan paralel dicatat sebagai OQ-111 dan diukur dulu sebelum diputuskan, karena belum diketahui seberapa sering terjadi dan data medis tidak terdampak.
+- D-510 — Risiko tulis ulang sesi login database pada permintaan paralel dicatat sebagai [OQ-111](09-open-items.md#oq-111) dan diukur dulu sebelum diputuskan, karena belum diketahui seberapa sering terjadi dan data medis tidak terdampak.
 
 **Zona waktu, log, dan gerbang**
 

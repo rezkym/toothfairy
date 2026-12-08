@@ -119,13 +119,14 @@ Nomor tujuan yang sama menerima satu kiriman. Form tambah anggota saat ini tidak
 | Akun keluarga | Satu akun yang mengelola beberapa profil pasien. |
 | Pasien offline | Profil pasien yang belum terhubung ke akun. |
 | Persetujuan data | Bukti pengguna menerima versi tertentu. `ConsentType` didefinisikan di [pengaturan admin](../11-admin-settings/spec.md#6-istilah--enum). |
-| Kode OTP | Kode pemulihan sandi lewat WhatsApp. |
+| Kode OTP | Kode pemulihan sandi lewat WhatsApp. Sebutan baku untuk pasien: [design/05 §3.2](../../design/05-ux-writing.md#32-kode-otp). |
 | Kode reset dari klinik | Kode delapan karakter untuk pemulihan sandi yang diterbitkan oleh petugas. |
 | Password sementara | Sandi awal bersama untuk akun yang dibuat petugas. |
 | Nomor HP | `PhoneNumber::normalize` membuang spasi, tanda hubung dan tanda kurung. Masukan berawalan `+62`, `0` atau `8` diseragamkan menjadi `62` diikuti 8–13 digit. |
 | Panel profil | `PatientProfilePanel`: kolom kiri halaman detail pasien petugas (`staff/patients/show`), satu kartu berisi profil, aksi, menu bagian, serta blok Identitas dan Kontak & akun. |
 | Menu bagian | `PatientTabs`: daftar bagian halaman detail pasien (Ringkasan, Kunjungan, Lampiran, Kontrol) di panel profil. Bagian klinis hanya tampil bila petugas boleh membaca data klinis. |
 | Ringkasan | `PatientSummary`: isi bagian Ringkasan pada halaman detail pasien, berupa kartu Pendaftaran mendatang dan Kunjungan terakhir. |
+| Kunjungan terakhir | Tanggal kunjungan terbaru pasien dalam lingkup baca klinis petugas (`Visit::clinicallyViewableBy`), dikirim sebagai prop `last_visit: {started_at, timezone}` pada baris `staff/patients/index` (`StaffPatientListResource`); tampil "—" bila belum ada atau di luar lingkup; kolom tidak dikirim bagi pengguna tanpa hak baca klinis. |
 
 | Enum | Nilai → label |
 |---|---|
@@ -217,12 +218,12 @@ Tampilan komponen panel profil, menu bagian dan ringkasan ada di [desain kompone
 - D-486 — Nama pasien diri sendiri mengikuti nama Profil agar identitas akun dan pasien konsisten.
 - D-493 — Peringatan "kemungkinan pasien yang sama" dan NIK unik mencegah satu orang memegang dua kartu pasien dan dua No. RM, tanpa fitur gabung pasien.
 - D-506 — Endpoint publik verifikasi OTP dan reset sandi dibatasi laju per menit, sedangkan penerbitan kode reset oleh staf dan admin tidak dibatasi karena hanya untuk pengguna masuk yang berizin.
-- D-510 — Penulisan ulang sesi login database tanpa kunci hanya berisiko pada flash dan tidak menyentuh data medis, sehingga frekuensinya diukur dulu (OQ-111) sebelum ada perubahan kode.
+- D-510 — Penulisan ulang sesi login database tanpa kunci hanya berisiko pada flash dan tidak menyentuh data medis, sehingga frekuensinya diukur dulu ([OQ-111](../../09-open-items.md#oq-111)) sebelum ada perubahan kode.
 - D-517 — NIK yang persis sama menandakan orang yang sama, jadi petugas hanya boleh memakai data lama atau mengosongkan NIK, sedangkan "tetap buat" untuk pemicu yang lebih lemah (No. HP atau nama dengan tanggal lahir).
 - D-518 — Pasien sendiri tidak boleh melihat data pasien lain, jadi pesan peringatannya netral dan hanya NIK persis sama yang menghentikan pendaftaran dan mengarahkan pasien ke klinik.
 
 ## 8. Hal terbuka
 
-- OQ-12 — Prosedur verifikasi dan deduplikasi pasien offline saat penautan masih perlu ditetapkan. Pencegahan pasien ganda saat pembuatan pasien sudah diputuskan di [§4](#pasien-yang-mirip-dan-nik-unik). [Daftar OQ](../../09-open-items.md#oq)
+- [OQ-12](../../09-open-items.md#oq-12) — Prosedur verifikasi dan deduplikasi pasien offline saat penautan masih perlu ditetapkan. Pencegahan pasien ganda saat pembuatan pasien sudah diputuskan di [§4](#pasien-yang-mirip-dan-nik-unik). [Daftar OQ](../../09-open-items.md#oq)
 - [OQ-124](../../09-open-items.md#oq-124) — Sesi login yang masih aktif ikut terhapus saat sandi diganti atau di-reset dan saat akun dinonaktifkan (`InvalidateOtherSessions`), sedangkan aturan hapus permanen menyebut hanya "sesi login kedaluwarsa" (lihat [Keamanan dan privasi](../../04-security-privacy.md#privasi)).
-- [OQ-111](../../09-open-items.md#oq) — Sesi login memakai driver database (tabel `sessions`, `config/session.php:21`); payload sesi ditulis ulang pada tiap permintaan tanpa kunci, sehingga flash dapat hilang pada permintaan paralel. Data medis tidak terdampak. Tidak ada perubahan kode sekarang: ukur dulu frekuensinya (mis. lewat test Browser), lalu putuskan. Tabel dijelaskan di [data §1](data.md#1-tabel-milik-domain).
+- [OQ-111](../../09-open-items.md#oq-111) — Sesi login memakai driver database (tabel `sessions`, `config/session.php:21`); payload sesi ditulis ulang pada tiap permintaan tanpa kunci, sehingga flash dapat hilang pada permintaan paralel. Data medis tidak terdampak. Tidak ada perubahan kode sekarang: ukur dulu frekuensinya (mis. lewat test Browser), lalu putuskan. Tabel dijelaskan di [data §1](data.md#1-tabel-milik-domain).

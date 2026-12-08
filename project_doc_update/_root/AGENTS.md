@@ -2,15 +2,15 @@
 
 Website pendaftaran & operasional **Poli Gigi Klinik Dr. Edrizal Anis**. Laravel 13 + Inertia + React (starter kit resmi), MySQL 8.4 di Docker, service `whatsapp-service/` (Node.js + Baileys) untuk pengiriman WhatsApp. Stack lengkap: [`02-architecture.md`](../02-architecture.md#stack).
 
-Sikap kerja (jujur, tidak mengarang, bertanya bila ragu, tidak ada improve diam-diam) ada di [`SOUL.md`](SOUL.md) — **wajib dibaca dulu**.
+Sikap kerja (jujur, tidak mengarang, bertanya bila ragu, tidak ada improve diam-diam) ada di [`SOUL.md`](SOUL.md). Baca berkas itu lebih dulu.
 
-Berkas ini sengaja pendek. Isi lengkap tiap hal ada di dokumen pemiliknya; berkas ini hanya memuat aturan kerja dan menautkan sisanya.
+Berkas ini sengaja pendek: memuat aturan kerja dan menautkan sisanya. Isi lengkap tiap hal ada di dokumen pemiliknya.
 
-> Letak dan tautan: berkas ini berada di `project_doc_update/_root/`, sehingga tautan memakai awalan `../`. Bila berkas dipindah ke akar repo, tautan harus disesuaikan (lihat laporan penulisnya).
+> Letak dan tautan: berkas ini berada di `project_doc_update/_root/`, sehingga tautan memakai awalan `../`. Bila berkas dipindah ke akar repo, tautan harus disesuaikan.
 
 ## 1. Sumber kebenaran
 
-Semua keputusan ada di `project_doc_update/`. Bila sesuatu tidak tertulis di sana, **jangan mengarang** — tanyakan ke user.
+Semua keputusan ada di `project_doc_update/`. Bila sesuatu tidak tertulis di sana, jangan mengarang; tanyakan ke user.
 
 Urutan baca sebelum mulai bekerja:
 
@@ -26,12 +26,10 @@ Urutan baca sebelum mulai bekerja:
 
 ### Aturan dokumen
 
-- Setiap hal punya **satu dokumen pemilik**; tempat lain hanya menautkan.
+- Setiap hal punya satu dokumen pemilik; tempat lain hanya menautkan.
 - Keputusan ditulis di dokumen pemilik, di samping aturannya.
-- Setiap perubahan aplikasi memperbarui dokumen pemilik **di perubahan yang sama**.
-- Bila dokumen bertentangan (atau dokumen bertentangan dengan kode) dan tidak ada keputusan yang menyelesaikannya: **tidak ada urutan menang otomatis**. Berhenti, laporkan ke user, catat sebagai hal terbuka di [`09-open-items.md`](../09-open-items.md). Sementara itu ikuti dokumen pemilik topik menurut peta di [`README.md`](../README.md).
-
-Aturan lengkap: [`README.md`](../README.md) §Aturan dokumen.
+- Setiap perubahan aplikasi memperbarui dokumen pemilik di perubahan yang sama.
+- Bila dokumen bertentangan, atau bertentangan dengan kode, dan tidak ada keputusan yang menyelesaikannya, berhenti dan lapor ke user; tidak ada urutan menang otomatis. Rumusan lengkap ada di [`README.md`](../README.md) §Aturan dokumen butir 4.
 
 ## 2. Label sumber dan perlakuannya
 
@@ -59,8 +57,12 @@ Pekerjaan UI tambahan:
 
 ## 4. Dilarang tanpa izin user
 
-- **Push ke `main`** dan **merge ke `main`** (hanya atas izin user), serta mengubah riwayat git (rebase, force, amend commit yang sudah ada). **Push branch kerja diizinkan** untuk membuka PR ke `staging`; alurnya: branch kerja di-push → PR ke `staging` → CI GitHub hijau (run dipantau) → orchestrator merge `--no-ff` ke `staging` lalu push `staging`. **Dilarang** menjalankan suite test penuh di Mac atau membebani CPU dengan beban buatan. `git init`, commit, **membuat branch**, dan **merge branch tiket ke `staging`** sudah diizinkan — branch tiket dibuat dari `staging`, nama mengikuti [`05-code-style.md`](../05-code-style.md#75-branch-dan-alur-menuju-staging) (lihat aturan commit di bawah). Penggabungan beberapa workspace sekaligus dilakukan di branch tetap `pre-staging` (aturan yang sama), dan merge `pre-staging` → `staging` **hanya atas izin user**; izin merge branch tiket → `staging` tidak berubah.
-- Menyalin nilai `.env` ke dokumen, menampilkannya ke user/laporan, atau meng-commit `.env`. Membaca `.env` **boleh** selama tahap pengembangan. Contoh variabel ada di `.env.example`; aturan secret: [`04-security-privacy.md`](../04-security-privacy.md#secret), nama variabel: [`07-environments.md`](../07-environments.md#env).
+- Push ke `main` dan merge ke `main` (hanya atas izin user), serta mengubah riwayat git (rebase, force, amend commit yang sudah ada).
+- Menjalankan suite test penuh di Mac atau membebani CPU dengan beban buatan.
+- Yang sudah diizinkan: `git init`, commit, membuat branch, dan merge branch tiket ke `staging`. Branch tiket dibuat dari `staging`, nama mengikuti [`05-code-style.md`](../05-code-style.md#75-branch-dan-alur-menuju-staging) (lihat aturan commit di bawah).
+- Push branch kerja diizinkan untuk membuka PR ke `staging`. Alurnya: branch kerja di-push → PR ke `staging` → CI GitHub hijau (run dipantau) → orchestrator merge `--no-ff` ke `staging` lalu push `staging`.
+- Penggabungan beberapa workspace sekaligus dilakukan di branch tetap `pre-staging` (aturan yang sama). Merge `pre-staging` → `staging` hanya atas izin user; izin merge branch tiket → `staging` tidak berubah.
+- Menyalin nilai `.env` ke dokumen, menampilkannya ke user/laporan, atau meng-commit `.env`. Membaca `.env` boleh selama tahap pengembangan. Contoh variabel ada di `.env.example`; aturan secret: [`04-security-privacy.md`](../04-security-privacy.md#secret), nama variabel: [`07-environments.md`](../07-environments.md#env).
 - Membaca isi folder `reference/` **selain**:
   - `reference/main_dashboard_ui_reference.png`;
   - `reference/book_appointment_ui_reference.mp4`.
@@ -69,9 +71,9 @@ Pekerjaan UI tambahan:
 - Melanggar larangan kode (kode mati, kegagalan diam-diam, angka ajaib untuk aturan bisnis, rekayasa berlebih, fitur tak diminta, menonaktifkan pemeriksa): daftar lengkap di [`05-code-style.md`](../05-code-style.md#6-larangan).
 - Menghapus data medis secara permanen (hard delete), memaksa instalasi (`--ignore-platform-reqs`; aturan instalasi: [`07-environments.md`](../07-environments.md#aturan-instalasi-paket)), mematikan test agar hijau.
 
-**Aturan commit:** setiap commit **hanya atas nama user** (identitas dari `git config` user). **Dilarang** menambah trailer `Co-Authored-By` Claude atau mencantumkan Claude/AI sebagai kontributor dalam bentuk apa pun (pesan commit, trailer, nama/email author). Format pesan: [`05-code-style.md`](../05-code-style.md#74-commit).
+Aturan commit: setiap commit hanya atas nama user (identitas dari `git config` user). **Dilarang** menambah trailer `Co-Authored-By` Claude atau mencantumkan Claude/AI sebagai kontributor dalam bentuk apa pun (pesan commit, trailer, nama/email author). Format pesan: [`05-code-style.md`](../05-code-style.md#74-commit).
 
-**Halaman depan GitHub.** `README.md` di akar repo adalah halaman depan GitHub: ia berisi tujuan proyek dan keterangan umum lain, **kecuali cara setup**. Prosedur setup tidak ditulis di sana; README hanya menautkan petunjuk setup di [`07-environments.md`](../07-environments.md#lokal). Tidak ada berkas README tambahan untuk tujuan ini.
+Halaman depan GitHub: `README.md` di akar repo berisi tujuan proyek dan keterangan umum lain, kecuali cara setup. Prosedur setup tidak ditulis di sana; README hanya menautkan petunjuk setup di [`07-environments.md`](../07-environments.md#lokal). Tidak ada berkas README tambahan untuk tujuan ini.
 
 ## 5. Usulan baru
 
@@ -85,11 +87,11 @@ Menjalankan MySQL, aplikasi, queue, scheduler, dan service WhatsApp: [`07-enviro
 
 ## 7. Orkestrasi AI dan pembagian model (aturan ketat)
 
-Aturan user. Wajib diikuti tanpa pengecualian. Bila sebuah butir tidak bisa dipenuhi, berhenti dan tanya user.
+Aturan user; wajib diikuti tanpa pengecualian. Bila sebuah butir tidak bisa dipenuhi, berhenti dan tanya user.
 
 **Orchestrator**
 
-- Orchestrator **selalu** memakai **Claude Opus 5.5, effort high** (`claude-opus-5-5`). Ini berlaku juga untuk orchestrator pengganti saat handoff orchestrator: sesi pengganti dimulai dengan model dan effort yang sama.
+- Orchestrator selalu memakai Claude Opus 5.5, effort high (`claude-opus-5-5`). Ini berlaku juga untuk orchestrator pengganti saat handoff orchestrator: sesi pengganti dimulai dengan model dan effort yang sama.
 - Orchestrator hanya merencanakan, menulis spec, meninjau, merge ke `staging`, mencatat, dan melapor ke user. Pekerjaan diserahkan ke worker.
 
 **Pembagian model worker**
@@ -116,16 +118,16 @@ Aturan user. Wajib diikuti tanpa pengecualian. Bila sebuah butir tidak bisa dipe
 
 **Workspace baru untuk setiap perubahan berkas**
 
-- Pekerjaan yang mengubah berkas **selalu** dikerjakan di workspace (worktree) baru buatan Orca, tidak di folder utama:
+- Pekerjaan yang mengubah berkas selalu dikerjakan di workspace (worktree) baru buatan Orca, tidak di folder utama:
   `orca orchestration worker-start --environment local --worktree new-child --name <nama> --base-branch staging --agent <agent> --model <model> --effort <effort> --spec-file <spec>`.
 - Jangan membuat checkout sendiri (`git worktree add`); biarkan Orca yang membuatnya.
 - Worker yang hanya membaca atau menjalankan test tanpa mengubah berkas boleh memakai `--worktree current`.
 
 **Struktur bertingkat (nested)**
 
-- Delegasi ke **worker** (`orca orchestration worker-start`) dilacak orchestrator: worker bertanya lewat `ask` dan melapor dengan `worker_done`.
-- Delegasi ke **sesi biasa** (`orca worktree create --agent …` atau `orca agent launch`) adalah penyerahan penuh tanpa laporan balik.
-- Pola yang dianjurkan: `new-child` membuat workspace worker **bersarang di bawah** workspace yang memulainya. Bila sebuah sesi yang didelegasikan memulai worker-nya sendiri, worker itu juga dibuat `new-child` di bawah workspace sesi tersebut, sehingga di Orca terlihat bertingkat (orchestrator → sesi → worker).
+- Delegasi ke worker (`orca orchestration worker-start`) dilacak orchestrator: worker bertanya lewat `ask` dan melapor dengan `worker_done`.
+- Delegasi ke sesi biasa (`orca worktree create --agent …` atau `orca agent launch`) adalah penyerahan penuh tanpa laporan balik.
+- Pola yang dianjurkan: `new-child` membuat workspace worker bersarang di bawah workspace yang memulainya. Bila sebuah sesi yang didelegasikan memulai worker-nya sendiri, worker itu juga dibuat `new-child` di bawah workspace sesi tersebut, sehingga di Orca terlihat bertingkat (orchestrator → sesi → worker).
 - Jangan membuat workspace tanpa induk (`new-top-level`/`--no-parent`) kecuali user memintanya.
 
 ## 8. Keputusan & alasan
@@ -143,3 +145,4 @@ Rujukan D-xx hanya di bagian ini.
 - D-474 — satu pemilik per topik; bila dokumen bertentangan berhenti dan lapor, tanpa urutan menang otomatis; alasan: user menilai dokumen yang tidak sinkron sebagai masalah serius.
 - D-537 — penelusur/test Codex memakai `gpt-6.1-terra`; alasan: `gpt-6.2-terra` tidak ada di daftar model Codex mesin ini, sedangkan `gpt-6.1-terra` ada.
 - DL-51 — berkas aturan akar bernama huruf besar dan `CLAUDE.md` memuat `@AGENTS.md`; alasan: alat mencari `AGENTS.md` secara otomatis.
+- D-543 — Berkas ini tanpa header metadata dan dibentuk ringkas (judul dan butir, tebal hanya untuk larangan keras), karena dimuat otomatis setiap sesi AI; rumusan aturan dokumen dimiliki README dan di sini hanya diringkas dan ditautkan.

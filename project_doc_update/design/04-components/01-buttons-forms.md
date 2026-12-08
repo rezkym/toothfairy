@@ -108,7 +108,7 @@ Input dan Textarea berbeda pada empat hal (tinggi minimum vs tinggi tetap, radiu
 
 *Ukuran sentuh di dalam formulir.* Pemicu pada formulir memakai `SELECT_TRIGGER` (`w-full bg-card text-base`, tinggi sama) dan butirnya `SELECT_ITEM` (`min-h-11 text-base md:min-h-10`) (`schedules/practice-fields.tsx:20–28`). Konstanta ini dipakai lintas domain (mis. `booking/walk-in-patient-field.tsx:382`, `patients/account-transfer-dialog.tsx:312`).
 
-*Pengecualian: nilai panjang membungkus, bukan berelipsis.* `SELECT_TRIGGER_WRAP` (`schedules/practice-fields.tsx:27`) membuat pemicu memanjang ke bawah (`min-h-11`, `whitespace-normal`, `text-clip`) agar nilai yang panjang terbaca utuh. Hanya tiga pemakai:
+*Pengecualian: nilai panjang membungkus, bukan berelipsis* (istilah **Pemicu Select membungkus**). `SELECT_TRIGGER_WRAP` (`schedules/practice-fields.tsx:27`) membuat pemicu memanjang ke bawah (`min-h-11`, `whitespace-normal`, `text-clip`) agar nilai yang panjang terbaca utuh. Hanya tiga pemakai:
 - pilih sesi antrean (`pages/staff/queue/show.tsx:360`; [../../domains/05-queue/ui.md](../../domains/05-queue/ui.md) §3 Komponen domain);
 - posisi Pulihkan (`queue/restore-to-queue-dialog.tsx:108`; [../../domains/05-queue/ui.md](../../domains/05-queue/ui.md) §3 Komponen domain);
 - posisi dialog Pindahkan kalender (`assistant-calendar/panels/move-position-select.tsx:38`; [../../domains/08-assistant-calendar/ui.md](../../domains/08-assistant-calendar/ui.md) §3 Komponen domain).

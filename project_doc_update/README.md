@@ -232,7 +232,7 @@ Dokumen di folder ini adalah acuan. Hal yang tidak tertulis di sini tidak boleh 
 1. **Setiap hal punya satu dokumen pemilik** (lihat [Pemilik topik](#pemilik-topik)). Dokumen lain menautkan ke pemilik, tidak menyalin isinya.
 2. **Keputusan ditulis di dokumen pemilik**, di samping aturan yang diatur keputusan itu, pada bagian "Keputusan & alasan".
 3. **Perubahan aplikasi memperbarui dokumen pemilik dalam perubahan yang sama** dengan kodenya, bila kontrak berubah (skema, enum, route, permission, alur, teks baku).
-4. **Bila dua dokumen bertentangan, tidak ada urutan menang otomatis.** AI berhenti di butir itu, melapor ke user, dan mencatatnya sebagai hal terbuka di [09-open-items.md](09-open-items.md). Sementara itu AI mengikuti dokumen pemilik topik menurut tabel [Pemilik topik](#pemilik-topik), dan tidak "memperbaiki" salah satu sisi diam-diam.
+4. **Bila dua dokumen bertentangan, atau dokumen bertentangan dengan kode, dan tidak ada keputusan yang menyelesaikannya, tidak ada urutan menang otomatis.** AI berhenti di butir itu, melapor ke user, dan mencatatnya sebagai hal terbuka di [09-open-items.md](09-open-items.md). Sementara itu AI mengikuti dokumen pemilik topik menurut tabel [Pemilik topik](#pemilik-topik), dan tidak "memperbaiki" salah satu sisi diam-diam.
 5. **Jangan memperbaiki balik hal yang sengaja diputuskan.** Alasan keputusan yang masih berlaku ada di bagian "Keputusan & alasan" dokumen pemilik; baca alasannya sebelum mengubah aturan di sampingnya.
 
 ### Kebutuhan dan penerimaan
@@ -244,7 +244,7 @@ Dokumen di folder ini adalah acuan. Hal yang tidak tertulis di sini tidak boleh 
 
 ### Menulis dokumen
 
-1. **Header metadata** di setiap berkas: tabel Tujuan, Sumber kebenaran, Diselaraskan pada, Baca bersama. Contoh: awal berkas ini.
+1. **Header metadata** di setiap berkas: tabel Tujuan, Sumber kebenaran, Diselaraskan pada, Baca bersama. Contoh: awal berkas ini. Pengecualian: empat berkas di [`_root/`](#_root--berkas-aturan-kerja-ai) (`AGENTS.md`, `SOUL.md`, `DESIGN.md`, `CLAUDE.md`) tidak memakai header ini, karena dimuat otomatis setiap sesi AI dan harus ringkas; `CLAUDE.md` hanya berisi `@AGENTS.md`.
 2. **Template berkas domain** (urutan bagian tetap; bagian yang tidak berlaku ditulis "Tidak ada." agar AI tidak menebak):
    - `spec.md`: 1 Batas domain · 2 Peran yang terlibat · 3 Kebutuhan · 4 Aturan bisnis · 5 Status dan transisi · 6 Istilah & enum · 7 Keputusan & alasan · 8 Hal terbuka;
    - `backend.md`: 1 Route · 2 FormRequest · 3 Action · 4 Policy dan otorisasi · 5 Resource dan props Inertia · 6 Job, Command, Notification, Scheduler · 7 Kode galat dan pesan · 8 Path kode;
@@ -276,7 +276,7 @@ Dokumen di folder ini adalah acuan. Hal yang tidak tertulis di sini tidak boleh 
 - **Hal terbuka baru:** beri nomor OQ berikutnya di [09-open-items.md](09-open-items.md) (nomor, pertanyaan, dokumen pemilik), lalu tandai tempat yang bergantung padanya dengan `[TERBUKA OQ-xx]` dan tautan `09-open-items.md#oq-nnn`. Jangan mengisi jawabannya dengan tebakan.
 - **Usulan (improve di luar yang diminta):** tulis sebagai usulan dengan status Diusulkan di [09-open-items.md](09-open-items.md), lalu laporkan ke user. Kode yang bergantung pada usulan baru dikerjakan setelah disetujui.
 - **Requirement tidak jelas atau dua sumber bertentangan:** berhenti dan tanya user; jangan mengarang.
-- **Selisih dokumen dan aplikasi yang butuh perubahan kode** dicatat di [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah).
+- **Selisih dokumen dan aplikasi yang sudah diputuskan** dan butuh perubahan kode dicatat di [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah).
 
 ## Aturan desain
 
@@ -307,13 +307,13 @@ Daftar lengkap ada di [README-indeks-istilah.md](README-indeks-istilah.md) (berk
 
 Cara memakai: cari istilah di indeks, buka tautannya, baca definisinya di sana. Istilah yang tidak ada di indeks tidak punya definisi tertulis: jangan menebak artinya; tanyakan ke user dan ikuti aturan "Istilah didefinisikan sekali" di [Aturan dokumen](#aturan-dokumen).
 
-Isi indeks (302 baris):
+Isi indeks (306 baris):
 
 | Jenis | Jumlah |
 |---|---|
-| istilah | 143 |
+| istilah | 146 |
 | enum | 29 |
-| istilah komponen | 24 |
+| istilah komponen | 25 |
 | izin | 19 |
 | nilai kondisi gigi bawaan | 15 |
 | istilah navigasi | 13 |
@@ -350,3 +350,4 @@ Keputusan yang masih berlaku sudah ditulis sebagai aturan di dokumen pemilik bes
 - D-490 — berkas yang melewati sekitar 50 KB dibagi per tema dengan awalan nama berkas induk, saling bertautan, tanpa membuang isi, karena berkas besar dibaca AI hanya sepotong-potong; indeks istilah memakai pola ini.
 - D-02 — nama berkas dokumen memakai nomor dan kebab-case, agar penamaan berkas dokumentasi seragam.
 - D-01 — dokumen berbahasa Indonesia, nama di kode Inggris, label UI Indonesia, agar penamaan seragam dan istilah UI sesuai pengguna.
+- D-543 — Empat berkas `_root/` (AGENTS, SOUL, DESIGN, CLAUDE) tidak memakai header metadata karena dimuat otomatis setiap sesi AI dan harus ringkas; bentuk `_root/AGENTS.md` mengikuti praktik resmi berkas aturan AI (judul dan butir, lugas, tautan ke README tanpa menyalin isinya).

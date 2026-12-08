@@ -27,7 +27,7 @@ Tidak ada halaman notifikasi dan tidak ada route Inertia untuk notifikasi. Notif
 **Lonceng** (di top bar, sisi kanan, sebelum menu avatar):
 
 - tombol ikon bulat bergaya kaca, 44 px di semua lebar, ikon `Bell` 20 px;
-- bila ada notifikasi belum dibaca, titik kecil di sudut kanan atas (10 px menurut kode: `size-2.5`, `notification-bell.tsx:157`; warna `--danger-solid`, bercincin 2 px `--glass-border`), tanpa angka. D-160 butir 3 menyebut 8 px; selisihnya di [spec.md](spec.md) §8 butir 9;
+- bila ada notifikasi belum dibaca, titik kecil di sudut kanan atas (10 px menurut kode: `size-2.5`, `notification-bell.tsx:157`; warna `--danger-solid`, bercincin 2 px `--glass-border`), tanpa angka. aturan yang diputuskan menyebut 8 px (lihat [spec.md](spec.md) §7); selisihnya di [spec.md](spec.md) §8 butir 9;
 - tooltip "Notifikasi".
 
 **Panel** (terbuka langsung di bawah lonceng), dari atas ke bawah:

@@ -38,7 +38,7 @@ Berkas ini lanjutan §4 dari [spec.md](spec.md); pemecahan per tema, tidak ada i
 8. **Akibat nonaktif:** dokter (atau praktik di satu cabang) tidak tampil di jadwal pasien dan tidak dibuatkan sesi baru; akun, jadwal, dan riwayat tetap tersimpan. Mengaktifkan kembali: tampil lagi dan sesi baru diterbitkan sesuai jadwal.
 9. Menambah dokter tidak memerlukan perubahan skema atau kode (SCHED-02).
 
-### 4.7 Toleransi keterlambatan dokter
+### 4.7 Toleransi pasien terlambat (pengaturan dokter)
 
 1. Nilai disimpan di `doctors.late_after_minutes` (menit), **satu nilai per dokter** yang berlaku untuk semua pihak; `null` = belum dikonfigurasi dan tidak ada nilai bawaan global.
 2. Pada penugasan pertama, asisten wajib mengisi nilai, atau bila sudah terisi meninjau dan mengonfirmasi (boleh mengubah), sebagai bagian onboarding (§4.10). Dokter tanpa asisten mengisi sendiri.

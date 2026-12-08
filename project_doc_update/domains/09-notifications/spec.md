@@ -407,7 +407,7 @@ Sumber kolom "Alasan petugas ikut": [backend.md](backend.md) §7.2.
 
 | Keputusan | Alasan |
 |---|---|
-| D-19 | Lonceng semua peran membuka panel di tempat dan halaman notifikasi pasien terpisah dihapus (jawaban user atas OQ-22); alasan lain tidak tertulis di sumber. |
+| D-19 | Lonceng semua peran membuka panel di tempat dan halaman notifikasi pasien terpisah dihapus (jawaban user); alasan lain tidak tertulis di sumber. |
 | D-28 (1) | Tabel `notifications` dibuat lewat migrasi bawaan Laravel di tiket jadwal; alasan tidak tertulis di sumber. |
 | D-31 | Panel menempel di bawah lonceng, tetap di dalam layar, dan diperiksa pada 390, 768, dan 1440 piksel. Catatan user: tampilan panel (padding, jarak, posisi terhadap lonceng) harus benar-benar rapi. |
 | DL-53 | Panel memakai prop Inertia opsional 20 terbaru dan POST untuk tandai dibaca, tanpa paginasi, agar tidak butuh API daftar tambahan dan panel tetap ringan. |
@@ -442,4 +442,4 @@ Nomor OQ dan teks resminya di [../../09-open-items.md](../../09-open-items.md) �
 5. **Dampak privasi pengiriman nama pasien, jadwal, dokter, cabang, dan alasan petugas lewat WhatsApp** dari nomor klinik atau cabang: dicatat di [04-security-privacy.md](../../04-security-privacy.md) §Privasi (milik domain B); teks persetujuan data tidak diubah (§4.4 butir 9).
 6. **Mekanisme deteksi sambungan bermasalah** (§4.9 butir 5) dan angka jeda antarpesan per nomor: keputusan teknis saat tiket ([12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §8).
 7. **Pekerjaan kode terpisah** untuk seluruh bagian "aturan yang disetujui": pemberitahuan WhatsApp (§4.4–§4.8), lonceng sambungan (§4.9), teks khusus "dibatalkan" dan daftar terdampak (§4.10), pemberitahuan jadwal mundur (§4.11), serta teks persis per jenis pesan (§4.6 butir 6); lihat `09-open-items.md` §OQ.
-8. **Ukuran titik lonceng belum dibaca:** kode memakai 10 px (`size-2.5`, `resources/js/components/notifications/notification-bell.tsx:157`), sedangkan D-160 butir 3 menyebut 8 px; judul test Vitest `notification-bell.test.tsx:149` juga menyebut "8px" padahal hanya memeriksa substring `size-2`. Belum diputuskan ukuran yang berlaku. [OQ-132](../../09-open-items.md#oq-132).
+8. **Ukuran titik lonceng belum dibaca:** kode memakai 10 px (`size-2.5`, `resources/js/components/notifications/notification-bell.tsx:157`), sedangkan aturan yang diputuskan menyebut 8 px (lihat §7); judul test Vitest `notification-bell.test.tsx:149` juga menyebut "8px" padahal hanya memeriksa substring `size-2`. Belum diputuskan ukuran yang berlaku. [OQ-132](../../09-open-items.md#oq-132).

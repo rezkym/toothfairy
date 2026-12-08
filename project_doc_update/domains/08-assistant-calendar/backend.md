@@ -17,7 +17,7 @@
 | `staff.calendar.appointments.show` | `GET staff/calendar/appointments/{appointment}` | `CalendarAppointmentController@show` | `whereNumber('appointment')` + `can('viewForStaff', 'appointment')` | JSON detail untuk panel Detail |
 | `staff.calendar.appointments.visit-history` | `GET staff/calendar/appointments/{appointment}/visit-history` | `CalendarVisitHistoryController@index` | `whereNumber('appointment')` + `can('viewForStaff', 'appointment')` + `can('medical-records.view')` | JSON riwayat untuk panel Riwayat |
 
-`routes/staff.php:64–67`. Pemilihan varian: `User::usesAssistantCalendar()` benar untuk pengguna berperan `assistant` yang bukan `doctor`, `admin`, atau `superadmin` (`app/Models/User.php:116–119`). Akun ganda tetap memakai `staff/dashboard`. Pilihan kalender untuk akun ganda: lihat [09-open-items.md](../../09-open-items.md) OQ-68 (terbuka).
+`routes/staff.php:64–67`. Pemilihan varian: `User::usesAssistantCalendar()` benar untuk pengguna berperan `assistant` yang bukan `doctor`, `admin`, atau `superadmin` (`app/Models/User.php:116–119`). Akun ganda tetap memakai `staff/dashboard`. Pilihan kalender untuk akun ganda: lihat [09-open-items.md](../../09-open-items.md) [OQ-68](../../09-open-items.md#oq-68) (terbuka).
 
 ### Route domain lain yang dipanggil kalender
 
@@ -104,8 +104,8 @@ Aturan peran:
 - Dokter murni tidak mendaftarkan walk-in dan tidak memindahkan jadwal; akunnya memakai `staff/dashboard`.
 - Panel Detail memakai memo Policy per kelompok sehingga setiap kelompok diperiksa sekali (`CalendarAppointmentDetailResource`).
 - Wizard: mode `direct` bila `VisitPolicy::updateMedicalRecord` mengizinkan; dokter pemilik mendapat semua field; asisten mendapat irisan `allowed_fields` delegasi berlaku (`MedicalEditDelegation::effectiveFor`) dengan `DELEGABLE_FIELDS`; mode `request_change` bila `MedicalChangeRequest` boleh dibuat; selain itu `unavailable` (`CalendarWizardResource::toArray`).
-- Hak sunting rekam medis akun yang memegang peran dokter dan asisten sekaligus berjalan lewat izin edit dokter pemberi (jalur asisten). Itu belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md). Pilihan halaman kalender untuk akun ganda tetap OQ-68.
-- Pembuatan catatan pertama oleh asisten tanpa delegasi: OQ-67 di [09-open-items.md](../../09-open-items.md), terbuka. Sekarang wizard berstatus `unavailable` bila catatan belum ada (`CalendarWizardResource.php:45–51`).
+- Hak sunting rekam medis akun yang memegang peran dokter dan asisten sekaligus berjalan lewat izin edit dokter pemberi (jalur asisten). Itu belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md). Pilihan halaman kalender untuk akun ganda tetap [OQ-68](../../09-open-items.md#oq-68).
+- Pembuatan catatan pertama oleh asisten tanpa delegasi: [OQ-67](../../09-open-items.md#oq-67) di [09-open-items.md](../../09-open-items.md), terbuka. Sekarang wizard berstatus `unavailable` bila catatan belum ada (`CalendarWizardResource.php:45–51`).
 
 ## 5. Resource & props Inertia
 

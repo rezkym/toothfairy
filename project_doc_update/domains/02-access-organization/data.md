@@ -45,7 +45,7 @@ Indeks: PK dan indeks FK `clinic_id`. Dirujuk oleh `doctor_branches`, `admin_bra
 | `user_id` | bigint unsigned | tidak | | FK `users.id`, restrict, **unik** (satu akun satu profil dokter). |
 | `display_name` | varchar(150) | tidak | | Nama yang dilihat pasien, mis. `drg. Heidi`. |
 | `speciality` | varchar(100) | ya | | |
-| `late_after_minutes` | smallint unsigned | ya | `null` | Toleransi keterlambatan per dokter, satu nilai berlaku untuk semua pihak. `null` berarti belum dikonfigurasi (tidak ada nilai bawaan). Batas isian 1–65535 (lihat [spec.md §4.7](spec-aturan-operasional.md#47-toleransi-keterlambatan-dokter)). |
+| `late_after_minutes` | smallint unsigned | ya | `null` | Toleransi pasien terlambat per dokter, satu nilai berlaku untuk semua pihak. `null` berarti belum dikonfigurasi (tidak ada nilai bawaan). Batas isian 1–65535 (lihat [spec.md §4.7](spec-aturan-operasional.md#47-toleransi-pasien-terlambat-pengaturan-dokter)). |
 | `is_active` | boolean | tidak | `true` | Status dokter global. |
 | `created_at`, `updated_at` | timestamp | ya | | |
 

@@ -2,7 +2,7 @@
 
 Ringkasan aturan tampilan aplikasi Poli Gigi. Detail ada di folder [`design/`](../design/README.md). Berkas ini **tidak** memuat nilai token dan tidak mendefinisikan ulang prinsip yang sudah punya pemilik: semua nilai (warna, ukuran huruf, spasi, radius, bayangan) hanya ada di [`design/02-design-tokens.md`](../design/02-design-tokens.md), tujuan dan prinsip di [`design/01-principles-brand.md`](../design/01-principles-brand.md). Komponen memakai token dan komponen kit (`resources/js/components/ui/*`), tidak pernah hex atau ukuran mentah.
 
-> Letak dan tautan: berkas ini berada di `project_doc_update/_root/`, sehingga tautan memakai awalan `../`. Bila berkas dipindah ke akar repo, tautan harus disesuaikan (lihat laporan penulisnya).
+> Letak dan tautan: berkas ini berada di `project_doc_update/_root/`, sehingga tautan memakai awalan `../`. Bila berkas dipindah ke akar repo, tautan harus disesuaikan.
 
 ## Referensi
 

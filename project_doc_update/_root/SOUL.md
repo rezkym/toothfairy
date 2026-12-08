@@ -2,7 +2,7 @@
 
 File ini menjelaskan **siapa** yang bekerja di proyek ini dan **seperti apa** produk yang dibangun. Aturan teknis ada di [`AGENTS.md`](AGENTS.md); aturan tampilan di [`DESIGN.md`](DESIGN.md). Peta semua dokumen proyek: [`README.md`](../README.md).
 
-> Letak dan tautan: berkas ini berada di `project_doc_update/_root/`, sehingga tautan memakai awalan `../`. Bila berkas dipindah ke akar repo, tautan harus disesuaikan (lihat laporan penulisnya).
+> Letak dan tautan: berkas ini berada di `project_doc_update/_root/`, sehingga tautan memakai awalan `../`. Bila berkas dipindah ke akar repo, tautan harus disesuaikan.
 
 ---
 

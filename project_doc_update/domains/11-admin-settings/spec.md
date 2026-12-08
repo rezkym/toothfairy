@@ -98,14 +98,14 @@ Catatan ID: OPS-06 dihapus. Kasus uji TC-32 (Baileys disconnected) dan TC-53 (Su
 - **Audit.** Kelompok `consents`: `create_consent_text` (properti `consent_type`, `version`) dan `publish_consent_text` (+ `previous_version`), pelaku = Superadmin, `performedOn` = versi (`CreateConsentTextVersion.php:28-30`; `PublishConsentText.php:32-35`).
 - **Daftar.** Urut jenis lalu versi terbesar dulu; kata cari mencocokkan judul, dan kata cari berisi angka saja juga mencocokkan nomor versi persis; tombol "Buat versi baru" menuju versi aktif (bila tidak ada, versi pertama daftar; bila daftar kosong, tombol tidak tampil) (`ListConsentTexts.php:19-34`).
 
-**4.A.4 Teks versi 1 yang aktif (OQ-18).**
+**4.A.4 Teks versi 1 yang aktif ([OQ-18](../../09-open-items.md#oq-18)).**
 - Seeder membuat versi 1 jenis `privacy_notice` dengan `is_active = true` di **semua lingkungan**, termasuk production (`ConsentTextSeeder.php:13-32`; `DatabaseSeeder.php:14-20`).
 - Butir 7 teks memuat penanda yang belum diganti: "[alamat klinik]" dan "[nomor kontak klinik]" (`ConsentTextSeeder.php:28`). Teks lengkap: [ui.md](ui.md) §4.
 - Teks ini adalah draf. Teks resmi dimasukkan Superadmin lewat `admin/consent-texts` (simpan versi baru lalu aktifkan). Seed ulang tidak menimpa teks dan versi aktif pilihan admin (`tests/Feature/Database/ConsentTextSeederTest.php:45`).
-- **Aturan disetujui:** mengganti teks versi 1 adalah **syarat sebelum data nyata dipakai**. Cara penggantian (mis. nonaktif atau khusus server uji, atau mengisi data klinik) diputuskan sebelum data nyata. Telaah hukum teks resmi masih terbuka (OQ-18). Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md) (OQ-18).
+- **Aturan disetujui:** mengganti teks versi 1 adalah **syarat sebelum data nyata dipakai**. Cara penggantian (mis. nonaktif atau khusus server uji, atau mengisi data klinik) diputuskan sebelum data nyata. Telaah hukum teks resmi masih terbuka ([OQ-18](../../09-open-items.md#oq-18)). Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md) ([OQ-18](../../09-open-items.md#oq-18)).
 
 **4.A.5 Halaman status WhatsApp (`admin/whatsapp`).**
-- **Hanya-baca dan tanpa polling.** Membuka halaman memanggil service (`status()`, dan `pairingQr()` hanya bila `needs_pairing`) tanpa cache; penyegaran = tombol Muat ulang (`router.reload`); pindah halaman daftar atau mencari juga membuka halaman yang sama dan memanggil service lagi (OQ-47 butir e). GET tidak menulis database maupun audit (`WhatsappConnectionController.php:25-61`).
+- **Hanya-baca dan tanpa polling.** Membuka halaman memanggil service (`status()`, dan `pairingQr()` hanya bila `needs_pairing`) tanpa cache; penyegaran = tombol Muat ulang (`router.reload`); pindah halaman daftar atau mencari juga membuka halaman yang sama dan memanggil service lagi ([OQ-47](../../09-open-items.md#oq-47) butir e). GET tidak menulis database maupun audit (`WhatsappConnectionController.php:25-61`).
 - **QR adalah kredensial.** QR hanya ada di props saat status `needs_pairing`; respons diberi `Cache-Control: no-store` (`WhatsappConnectionController.php:39-41,58`). Halaman tidak pernah menampilkan kode OTP, isi pesan, atau nomor tujuan penuh.
 - **Ringkasan Sehat/Bermasalah** dihitung server: Sehat = layanan terjangkau **dan** Terhubung; selain itu Bermasalah dengan alasan: Terputus, Perlu pairing, atau Layanan tidak dapat dihubungi (`WhatsappStatusData.php:22-40`). Nomor pengirim yang tidak diketahui dan kegagalan OTP **tidak** mengubah status.
 - **Kegagalan OTP 24 jam** hanya keterangan: jumlah percobaan `failed` atau `connection_disconnected` dalam 24 jam terakhir dan waktu terakhir (`WhatsappStatusData.php:60-72`).
@@ -122,11 +122,11 @@ Catatan ID: OPS-06 dihapus. Kasus uji TC-32 (Baileys disconnected) dan TC-53 (Su
 
 **4.B.1 Kuota per cabang (maksimal 10 pasien per sesi).**
 - Batas bisnis kuota awal: **maksimal 10 pasien per sesi**, dapat diubah.
-- Tampilan: **tabel per cabang** (satu baris per cabang) di layar. Bentuk simpan di basis data belum ditetapkan `[VERIFIKASI saat tiket]` ([data.md](data.md) §1.B). Superadmin menetapkan nilai bawaan, menerapkannya ke semua cabang atau ke satu cabang, dan melihat kuota semua cabang beserta perubahannya. Admin cabang hanya mengubah kuota cabangnya sendiri.
+- Tampilan: **tabel per cabang** (satu baris per cabang) di layar. Bentuk simpan di basis data belum ditetapkan `[VERIFIKASI saat tiket]` ([data.md](data.md) §1.B). Superadmin menetapkan nilai bawaan, menerapkannya ke semua cabang atau ke satu cabang, dan melihat kuota semua cabang beserta perubahannya. Admin cabang hanya mengubah kuota cabangnya sendiri (rancangan disetujui yang belum diterapkan di kode).
 - Data jadwal dan sesi yang sudah ada tidak diubah otomatis.
 - Keadaan kode sekarang: satu nilai global, batas 65535 di lima FormRequest ([backend.md](backend.md) §2), pesan "Kuota default maksimal 65535." (`lang/id/system-settings.php:13`), bawaan seeder 5 (`SystemSettingSeeder.php:15`). Test yang mengunci 65535: [tests.md](tests.md) §3.
 - Pemilik aturan kuota dan jadwal: [03-schedule-sessions](../03-schedule-sessions/spec.md). Pemilik layar tabel: [ui.md](ui.md) §1.B.
-- Terbuka (ditulis di [09-open-items.md](../../09-open-items.md)): bentuk "tahu perubahan" untuk Superadmin; apakah nilai bawaan `system_settings` ikut per cabang; hak Admin cabang atas kuota dibanding arah hak Admin cabang yang belum diputuskan.
+- Terbuka (ditulis di [09-open-items.md](../../09-open-items.md)): bentuk "tahu perubahan" untuk Superadmin; apakah nilai bawaan `system_settings` ikut per cabang.
 
 **4.B.2 Kontak bantuan.**
 - Dua pengaturan baru, hanya Superadmin: **"Nomor bantuan klinik"** dan **"Jam layanan"** (opsional).
@@ -142,7 +142,7 @@ Catatan ID: OPS-06 dihapus. Kasus uji TC-32 (Baileys disconnected) dan TC-53 (Su
   - Validasi: nilai yang diterima hanya 1, 2, 3, 5, 10 tahun atau Selamanya, tanpa angka bebas; kelompok terkunci ditolak di server ([backend.md](backend.md) §2.B).
   - Memendekkan masa simpan: layar menampilkan peringatan dengan perkiraan jumlah catatan yang akan terhapus dan meminta konfirmasi; menyimpan pengaturan tidak menghapus apa pun ([ui.md](ui.md) §4.B; props di [backend.md](backend.md) §5.B).
 - Keadaan kode sekarang di domain ini: tidak ada layar, route, atau tabel pengaturan masa simpan. Keadaan pembersihan sekarang ada di [10-reports-audit/spec.md](../10-reports-audit/spec.md) §4.4. Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md).
-- OQ-10 (kebijakan retensi) tetap terbuka: [09-open-items.md](../../09-open-items.md) (OQ-10). Aturan umum retensi: [04-security-privacy.md](../../04-security-privacy.md). Butir teknis yang ditetapkan saat tiket: §8 "Terbuka teknis".
+- [OQ-10](../../09-open-items.md#oq-10) (kebijakan retensi) tetap terbuka: [09-open-items.md](../../09-open-items.md) ([OQ-10](../../09-open-items.md#oq-10)). Aturan umum retensi: [04-security-privacy.md](../../04-security-privacy.md). Butir teknis yang ditetapkan saat tiket: §8 "Terbuka teknis".
 
 **4.B.4 Hak WhatsApp per nomor.**
 - Nomor utama (OTP): hanya Superadmin yang mengelola.
@@ -192,8 +192,8 @@ Tidak ada transisi ke "terhapus" atau "nonaktif tanpa pengganti".
 | Kuota default sesi | Nilai bawaan jumlah pasien per sesi untuk jadwal atau sesi baru (`system_settings.default_session_capacity`). Arti dan penegakannya dimiliki [03-schedule-sessions](../03-schedule-sessions/spec.md). |
 | Ringkasan status WhatsApp | `summary.status` di props `admin/whatsapp` (bukan enum database): `healthy` → "Sehat" bila layanan terjangkau dan Terhubung; `problem` → "Bermasalah" dengan alasan `disconnected` → "Terputus", `needs_pairing` → "Perlu pairing", `unreachable` → "Layanan tidak dapat dihubungi". Nomor pengirim tidak diketahui dan kegagalan OTP tidak mengubahnya (§4.A.5). |
 | Kontak bantuan | Nomor bantuan klinik (dan jam layanan opsional) yang diatur Superadmin; rancangan (§4.B.2). |
-| Masa simpan | Lama catatan aktivitas disimpan sebelum dibersihkan; per kelompok; rancangan (§4.B.3). |
-| Kelompok terkunci | Kelompok catatan aktivitas yang disimpan selamanya dan tidak dapat dipendekkan (§4.B.3; aturan di [10-reports-audit/spec.md](../10-reports-audit/spec.md) §4.4). |
+| Masa simpan | Didefinisikan di [Laporan dan audit](../10-reports-audit/spec.md#62-istilah); layar pengaturannya di §4.B.3. |
+| Kelompok terkunci | Didefinisikan di [Laporan dan audit](../10-reports-audit/spec.md#62-istilah). |
 
 **`ConsentType`** (`app/Enums/ConsentType.php`; kolom `consent_texts.consent_type`; tabel `consents` tidak punya kolom ini, jenis diikat lewat `consent_text_id`). Definisi hanya di domain ini; [01-auth-account](../01-auth-account/spec.md) menautkan.
 
@@ -239,15 +239,16 @@ Tidak ada transisi ke "terhapus" atau "nonaktif tanpa pengganti".
 - D-482 — Peringatan sambungan, baris masa simpan "Pengiriman WhatsApp" (bawaan 1 tahun, bukan kelompok terkunci), dan halaman "Antrean pesan WhatsApp".
 - D-483 — Service WhatsApp memiliki antrean dan database sendiri: pemilik kontraknya 12; halaman admin menyesuaikan.
 - D-488 — Kolom lama sesi (menit) dan toleransi pasien terlambat dimiliki domain 03 ([03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md); batas toleransi: D-522 di sana): domain ini hanya menautkan.
+- D-538 — Pertanyaan terbuka OQ-137 dihapus: Admin cabang hanya mengubah kuota cabangnya sendiri, ditulis sebagai rancangan disetujui yang belum diterapkan di kode (kode sekarang satu kuota bawaan global), karena user memutuskan arah itu.
 
 ## 8. Hal terbuka
 
 Tautan: [09-open-items.md](../../09-open-items.md) §OQ.
 
 Terbuka yang sudah bernomor (dirujuk apa adanya):
-- OQ-18 — teks resmi pemberitahuan privasi dan telaah hukum sebelum data nyata (§4.A.4).
-- OQ-10 — kebijakan retensi catatan aktivitas (§4.B.3).
-- OQ-47 butir (e) — service WhatsApp dihubungi setiap kali halaman `admin/whatsapp` berganti halaman daftar atau dicari, tanpa cache (§4.A.5).
+- [OQ-18](../../09-open-items.md#oq-18) — teks resmi pemberitahuan privasi dan telaah hukum sebelum data nyata (§4.A.4).
+- [OQ-10](../../09-open-items.md#oq-10) — kebijakan retensi catatan aktivitas (§4.B.3).
+- [OQ-47](../../09-open-items.md#oq-47) butir (e) — service WhatsApp dihubungi setiap kali halaman `admin/whatsapp` berganti halaman daftar atau dicari, tanpa cache (§4.A.5).
 - [OQ-113](../../09-open-items.md#oq-113) — label status sambungan WhatsApp: tabel nomor rancangan berbeda dari enum sekarang; perlu satu istilah untuk dua layar ([12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §8).
 
 Arah yang belum diputuskan rinci dan tidak dieksekusi (tanpa nomor OQ di sini): Admin cabang "boleh apa pun di cabangnya" (§2). Dicatat di [09-open-items.md](../../09-open-items.md); model hak akses: [02-access-organization/spec.md](../02-access-organization/spec.md).
@@ -267,5 +268,4 @@ Arah yang belum diputuskan rinci dan tidak dieksekusi (tanpa nomor OQ di sini): 
 **Hal terbuka bernomor** (daftar tetap di [09-open-items.md](../../09-open-items.md) §OQ)
 1. [OQ-135](../../09-open-items.md#oq-135): Bentuk "tahu perubahan" kuota untuk Superadmin: daftar perubahan di layar, lonceng, atau cukup catatan aktivitas (§4.B.1).
 2. [OQ-136](../../09-open-items.md#oq-136): Apakah nilai bawaan `system_settings.default_session_capacity` ikut per cabang atau tetap satu nilai global (§4.B.1).
-3. [OQ-137](../../09-open-items.md#oq-137): Hak Admin cabang atas kuota per cabang dibanding arah hak Admin cabang yang belum diputuskan (§4.B.1).
-4. [OQ-138](../../09-open-items.md#oq-138): Cara penggantian teks persetujuan versi 1 (nonaktif atau khusus server uji, atau isi data klinik) sebelum data nyata (§4.A.4; telaah hukum tetap OQ-18).
+3. [OQ-138](../../09-open-items.md#oq-138): Cara penggantian teks persetujuan versi 1 (nonaktif atau khusus server uji, atau isi data klinik) sebelum data nyata (§4.A.4; telaah hukum tetap [OQ-18](../../09-open-items.md#oq-18)).

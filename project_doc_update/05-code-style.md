@@ -283,8 +283,8 @@ Git memeriksa bentuk nama ref menurut [aturan nama ref Git](https://git-scm.com/
 ### 7.6 Hal terbuka
 
 - [OQ-156](09-open-items.md#oq-156): penanda perubahan tidak kompatibel pada pesan commit (`!`, footer `BREAKING CHANGE:`, atau keduanya) belum diputuskan.
-- Pembersihan asersi kelas Tailwind di test ada di [09-open-items.md](09-open-items.md#oq-110) OQ-110.
-- Ambang lebar panel inspector odontogram (17,5 rem) ada di [09-open-items.md](09-open-items.md#oq-120) OQ-120.
+- Pembersihan asersi kelas Tailwind di test ada di [OQ-110](09-open-items.md#oq-110).
+- Ambang lebar panel inspector odontogram (17,5 rem) ada di [OQ-120](09-open-items.md#oq-120).
 - Daftar pekerjaan kode terpisah ada di [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah). Inventaris paket dan alat ada di [07-environments.md](07-environments.md).
 
 ## 8. Keputusan & alasan
@@ -331,7 +331,7 @@ Git memeriksa bentuk nama ref menurut [aturan nama ref Git](https://git-scm.com/
 - D-294 — Data Table memakai primitif kit sebagai dasar navigasi paginasi (alasan tidak tertulis di sumber).
 - D-303 — penjaga sumber bersama juga mencakup kolom cari dan pemilih tanggal (alasan tidak tertulis di sumber).
 - D-404 — jenis komponen kit ditandai `data-variant` atau `data-tone`; test membaca tanda itu, bukan kelas warna, agar test tidak rapuh terhadap penyesuaian warna.
-- D-385 (2) — asersi kelas Tailwind sah hanya untuk kelas tata letak yang tertulis dan penjaga token atau kit; pembersihan lainnya OQ-110.
+- D-385 (2) — asersi kelas Tailwind sah hanya untuk kelas tata letak yang tertulis dan penjaga token atau kit; pembersihan lainnya [OQ-110](09-open-items.md#oq-110).
 - D-261 (2–4), D-278 (4) — odontogram punya pengecualian terbatas untuk style, komponen khusus, dan kontrol native (kit tanpa `radio-group`, paket baru tidak diizinkan); cakupannya diperluas ke kontrol dan properti yang dipakai.
 - D-228 — warna kondisi gigi dari data klinik lewat `--condition-color`.
 - D-310 (10), D-314, D-316 — kalender asisten boleh `style` hanya untuk variabel `--slot-*` dan `transform`/`transition` dari `@dnd-kit`; skala tetap 80 px per jam; sensor keyboard dan pengecualian style dari dnd-kit diizinkan.

@@ -176,7 +176,7 @@ Tombol dialog: "Kembali" (outline) dan "Aktifkan versi {n}". Toast setelah simpa
 > 6. **Perubahan.** Klinik dapat memperbarui pemberitahuan ini. Jika ada perubahan, saya akan diminta membaca dan menyetujui versi terbaru.
 > 7. **Kontak.** Pertanyaan atau permintaan terkait data pribadi dapat disampaikan kepada petugas Klinik di [alamat klinik] atau [nomor kontak klinik].
 
-Teks ini adalah draf sampai teks resmi ditetapkan (OQ-18, lihat [09-open-items.md](../../09-open-items.md)); mengganti teks versi 1 adalah syarat sebelum data nyata ([spec.md](spec.md) §4.A.4). Nama klinik di teks ini tertulis tetap dan tidak mengikuti `APP_NAME`.
+Teks ini adalah draf sampai teks resmi ditetapkan ([OQ-18](../../09-open-items.md#oq-18), lihat [09-open-items.md](../../09-open-items.md)); mengganti teks versi 1 adalah syarat sebelum data nyata ([spec.md](spec.md) §4.A.4). Nama klinik di teks ini tertulis tetap dan tidak mengikuti `APP_NAME`.
 
 **WhatsApp: kartu status** (`whatsapp-status-card.tsx`; `lang/id/whatsapp.php`)
 

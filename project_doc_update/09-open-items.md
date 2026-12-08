@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: apa yang belum diputuskan user (OQ), usulan apa yang menunggu persetujuan, dan pekerjaan kode apa yang sudah diputuskan tetapi belum dikerjakan. |
-| Sumber kebenaran | `project_doc/10-decision-log.md` §2 dan §4 (OQ lama), keputusan user D-413 sampai D-537 (OQ baru dan pekerjaan kode), kesepakatan per topik yang disetujui user, kode di `52c8d6b` |
+| Sumber kebenaran | `project_doc/10-decision-log.md` §2 dan §4 (OQ lama), keputusan user D-413 sampai D-543 (OQ baru dan pekerjaan kode), kesepakatan per topik yang disetujui user, kode di `52c8d6b` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [README.md](README.md), [08-roadmap-status.md](08-roadmap-status.md), [01-product.md](01-product.md), [04-security-privacy.md](04-security-privacy.md), [06-testing.md](06-testing.md), [07-environments.md](07-environments.md) |
 
@@ -12,6 +12,7 @@
 - OQ terbuka tidak boleh diisi dengan tebakan. Bila sebuah pekerjaan membutuhkan jawabannya, tanyakan ke user.
 - Setiap OQ punya anchor `oq-NNN` dan satu dokumen pemilik. Dokumen lain hanya menautkan ke sini dan tidak menyalin isinya.
 - Rumusan "opsi" dan "rekomendasi" hanya ada bila bahan sumber merumuskannya; bila tidak ada, OQ ditulis tanpa opsi.
+- Nomor berikutnya: **D-544**, **DL-61**, **OQ-162**.
 - Cara menambah OQ: pakai nomor berikutnya (**OQ-162**), buat anchor bernama `oq-162` (elemen `a` dengan atribut `id`), tulis pertanyaan, dokumen pemilik, dan batas waktu bila ada. Satu OQ untuk satu pertanyaan.
 - OQ yang sudah dijawab user dihapus dari sini; jawabannya menjadi aturan di dokumen pemilik dan baris di "Keputusan & alasan" dokumen itu.
 - Sebagian OQ lama dan OQ baru membahas hal yang berdekatan (kontras, tab, tabel). Tiap nomor tetap berdiri sendiri; tautan "lihat juga" menunjukkan keterkaitannya.
@@ -54,13 +55,10 @@
 **OQ-08 — Persetujuan dokter setelah asisten bergabung.** Apakah dokter perlu menyetujui ulang hanya bagian yang ditambah asisten. Pemilik: [domains/02-access-organization/spec.md](domains/02-access-organization/spec.md). Keputusan terkait: D-23.
 
 <a id="oq-09"></a>
-**OQ-09 — Cakupan edit dan persetujuan klinis asisten.** Batas apa yang boleh disunting asisten dan apa yang perlu persetujuan. Masa berlaku izin sudah wajib. Pemilik: [domains/02-access-organization/spec.md](domains/02-access-organization/spec.md). Keputusan terkait: D-38.
+**OQ-09 — Cakupan edit dan persetujuan klinis asisten.** Batas apa yang boleh disunting asisten dan apa yang perlu persetujuan. Masa berlaku izin sudah wajib. Pemilik: [domains/06-clinical-records/spec.md](domains/06-clinical-records/spec.md). Keputusan terkait: D-38.
 
 <a id="oq-123"></a>
-**OQ-123 — Hak lihat jejak aksi WhatsApp untuk Admin cabang.** Apakah Admin cabang boleh melihat jejak aksi WhatsApp cabangnya. Pemilik: [domains/10-reports-audit/spec-audit-aksi.md](domains/10-reports-audit/spec-audit-aksi.md). Keputusan terkait: D-481.
-
-<a id="oq-137"></a>
-**OQ-137 — Hak Admin cabang atas kuota.** Admin cabang boleh mengubah kuota cabangnya atau tidak. Pemilik: [domains/02-access-organization/spec.md](domains/02-access-organization/spec.md). Keputusan terkait: D-440.
+**OQ-123 — Hak lihat jejak aksi WhatsApp untuk Admin cabang.** Apakah Admin cabang boleh melihat jejak aksi WhatsApp cabangnya. Pemilik: [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md). Keputusan terkait: D-481.
 
 <a id="oq-159"></a>
 **OQ-159 — Arah hak Admin cabang.** Apakah Admin cabang boleh "apa pun di cabangnya". Tujuh hal yang perlu jawaban: (a) membuat akun dokter dan asisten, termasuk dokter yang praktik di cabang lain; (b) menambah dokter dan menghubungkannya ke cabang; (c) mengubah zona waktu dan status aktif cabang; (d) apakah mencakup rekam medis; (e) undangan asisten; (f) menambah cabang; (g) mengatur Admin lain. Tidak ada yang dikerjakan sebelum user memutuskan. Dua pengecualian sudah diputuskan: kuota cabang dan WhatsApp cabang. Pemilik: [domains/02-access-organization/spec.md](domains/02-access-organization/spec.md). Keputusan terkait: D-440, D-466, D-481.
@@ -108,7 +106,7 @@
 **OQ-05 — Batas waktu reschedule mandiri.** Sementara 60 menit sebelum sesi. Pemilik: [domains/04-booking/spec.md](domains/04-booking/spec.md). Keputusan terkait: DL-45.
 
 <a id="oq-69"></a>
-**OQ-69 — Duplikasi payload walk-in dan hubungan keluarga.** Diterima sementara. Pemilik: [domains/04-booking/backend.md](domains/04-booking/backend.md). Keputusan terkait: belum ada.
+**OQ-69 — Duplikasi payload walk-in dan hubungan keluarga.** Diterima sementara. Pemilik: [domains/08-assistant-calendar/spec.md](domains/08-assistant-calendar/spec.md). Keputusan terkait: belum ada.
 
 <a id="oq-90"></a>
 **OQ-90 — Tidak Hadir di Pendaftaran mendatang.** Status Tidak Hadir belum ikut daftar pendaftaran mendatang; revisi menunggu penjelasan PRD. Pemilik: [domains/04-booking/spec.md](domains/04-booking/spec.md). Keputusan terkait: belum ada.
@@ -119,13 +117,13 @@
 ### Klinis, odontogram, dan kalender asisten (domain 06, 07, 08)
 
 <a id="oq-26"></a>
-**OQ-26 — Rombak odontogram.** Rancangan ulang odontogram penuh belum menjadi tiket. Pemilik: [domains/07-odontogram/spec.md](domains/07-odontogram/spec.md). Keputusan terkait: D-241. Juga dicatat di [08-roadmap-status.md](08-roadmap-status.md#yang-ditunda).
+**OQ-26 — Rombak odontogram.** Rancangan ulang odontogram penuh belum menjadi tiket. Pemilik: [08-roadmap-status.md](08-roadmap-status.md#yang-ditunda). Keputusan terkait: D-241.
 
 <a id="oq-45"></a>
 **OQ-45 — Ajukan perubahan periodontal dan langkah klinis dari video.** Dua hal klinis dari video referensi belum diputuskan. Pemilik: [domains/07-odontogram/spec.md](domains/07-odontogram/spec.md). Keputusan terkait: belum ada.
 
 <a id="oq-46"></a>
-**OQ-46 — Luapan detail gigi 1024×768 dan tanggal legenda.** Pemilik: [domains/07-odontogram/ui.md](domains/07-odontogram/ui.md). Keputusan terkait: belum ada.
+**OQ-46 — Luapan detail gigi 1024×768 dan tanggal legenda.** Pemilik: [domains/07-odontogram/spec.md](domains/07-odontogram/spec.md). Keputusan terkait: belum ada.
 
 <a id="oq-118"></a>
 **OQ-118 — Rancangan perbandingan riwayat satu gigi.** Pemilik: [domains/07-odontogram/spec.md](domains/07-odontogram/spec.md). Keputusan terkait: D-445. Fitur dikerjakan setelah rancangan disetujui.
@@ -134,10 +132,10 @@
 **OQ-119 — Definisi klinis "resesi".** Pemilik: [domains/07-odontogram/spec.md](domains/07-odontogram/spec.md). Keputusan terkait: belum ada. Lihat juga [OQ-57](#oq-57).
 
 <a id="oq-120"></a>
-**OQ-120 — Ambang container inspektur 17,5 rem.** Pemilik: [domains/07-odontogram/ui.md](domains/07-odontogram/ui.md). Keputusan terkait: belum ada.
+**OQ-120 — Ambang container inspektur 17,5 rem.** Pemilik: [domains/07-odontogram/spec.md](domains/07-odontogram/spec.md). Keputusan terkait: belum ada.
 
 <a id="oq-121"></a>
-**OQ-121 — Tinggi pil odontogram 32 px di layar lebar.** Lihat juga [OQ-47](#oq-47). Pemilik: [domains/07-odontogram/ui.md](domains/07-odontogram/ui.md). Keputusan terkait: belum ada.
+**OQ-121 — Tinggi pil odontogram 32 px di layar lebar.** Lihat juga [OQ-47](#oq-47). Pemilik: [domains/07-odontogram/spec.md](domains/07-odontogram/spec.md). Keputusan terkait: belum ada.
 
 <a id="oq-66"></a>
 **OQ-66 — Istirahat sebagai data.** Apakah waktu istirahat dicatat sebagai data. Pemilik: [domains/08-assistant-calendar/spec.md](domains/08-assistant-calendar/spec.md). Keputusan terkait: belum ada.
@@ -149,24 +147,21 @@
 **OQ-68 — Kalender dan dashboard akun ganda, flag `direct_fields`.** Hak sunting sudah dijawab; kalender dan dashboard untuk akun yang merangkap peran serta flag `direct_fields` belum. Pemilik: [domains/08-assistant-calendar/spec.md](domains/08-assistant-calendar/spec.md). Keputusan terkait: D-485.
 
 <a id="oq-70"></a>
-**OQ-70 — Nama pasien hilang saat dua lajur berbagi kolom Minggu.** Pemilik: [domains/08-assistant-calendar/ui-calendar-grid.md](domains/08-assistant-calendar/ui-calendar-grid.md). Keputusan terkait: belum ada.
+**OQ-70 — Nama pasien hilang saat dua lajur berbagi kolom Minggu.** Pemilik: [domains/08-assistant-calendar/spec.md](domains/08-assistant-calendar/spec.md). Keputusan terkait: belum ada.
 
 <a id="oq-91"></a>
-**OQ-91 — Flag `can_view`.** Dipertahankan walau hampir selalu `true`. Pemilik: [domains/08-assistant-calendar/backend.md](domains/08-assistant-calendar/backend.md). Keputusan terkait: belum ada.
+**OQ-91 — Flag `can_view`.** Dipertahankan walau hampir selalu `true`. Pemilik: [domains/08-assistant-calendar/spec.md](domains/08-assistant-calendar/spec.md). Keputusan terkait: belum ada.
 
 <a id="oq-125"></a>
-**OQ-125 — Dialog Pindahkan yang mengurut ulang ke posisi sama dan dua toast.** Pemilik: [domains/08-assistant-calendar/ui-panels.md](domains/08-assistant-calendar/ui-panels.md). Keputusan terkait: belum ada.
+**OQ-125 — Dialog Pindahkan yang mengurut ulang ke posisi sama dan dua toast.** Pemilik: [domains/08-assistant-calendar/spec.md](domains/08-assistant-calendar/spec.md). Keputusan terkait: belum ada.
 
 <a id="oq-127"></a>
-**OQ-127 — Arti "Pasien hari ini: N".** Pemilik: [domains/08-assistant-calendar/ui.md](domains/08-assistant-calendar/ui.md). Keputusan terkait: belum ada.
+**OQ-127 — Arti "Pasien hari ini: N".** Pemilik: [domains/08-assistant-calendar/spec.md](domains/08-assistant-calendar/spec.md). Keputusan terkait: belum ada.
 
 ### Laporan dan audit (domain 10)
 
-<a id="oq-13"></a>
-**OQ-13 — Katalog tindakan untuk analitik frekuensi.** Pemilik: [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md). Keputusan terkait: D-476.
-
 <a id="oq-61"></a>
-**OQ-61 — Nama segmen Periode laporan.** Penamaan Hari/Minggu/Bulan menunggu kebutuhan yang terlihat saat UAT. Pemilik: [domains/10-reports-audit/ui.md](domains/10-reports-audit/ui.md). Keputusan terkait: belum ada.
+**OQ-61 — Nama segmen Periode laporan.** Penamaan Hari/Minggu/Bulan menunggu kebutuhan yang terlihat saat UAT. Pemilik: [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md). Keputusan terkait: belum ada.
 
 <a id="oq-160"></a>
 **OQ-160 — Rancangan katalog tindakan.** Pemilik: [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md). Keputusan terkait: D-476.
@@ -177,16 +172,16 @@
 **OQ-113 — Label status sambungan WhatsApp.** Pemilik: [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md). Keputusan terkait: belum ada.
 
 <a id="oq-114"></a>
-**OQ-114 — Nasib endpoint lama service dan status `sending` versus `attempted`.** Pemilik: [domains/12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md). Keputusan terkait: D-483.
+**OQ-114 — Nasib endpoint lama service dan status `sending` versus `attempted`.** Pemilik: [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md). Keputusan terkait: D-483.
 
 <a id="oq-115"></a>
-**OQ-115 — Peran antrean `otp` dan job `SendPasswordResetOtp`.** Pemilik: [domains/12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md). Keputusan terkait: D-478.
+**OQ-115 — Peran antrean `otp` dan job `SendPasswordResetOtp`.** Pemilik: [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md). Keputusan terkait: D-478.
 
 <a id="oq-116"></a>
-**OQ-116 — `.npmrc` di akar versus `npm --prefix whatsapp-service ci`.** Pemilik: [domains/12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md). Keputusan terkait: belum ada.
+**OQ-116 — `.npmrc` di akar versus `npm --prefix whatsapp-service ci`.** Pemilik: [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md). Keputusan terkait: belum ada.
 
 <a id="oq-117"></a>
-**OQ-117 — Sumber nama pasien dan cabang di Antrean pesan.** Pemilik: [domains/12-whatsapp-service/ui.md](domains/12-whatsapp-service/ui.md). Keputusan terkait: D-483.
+**OQ-117 — Sumber nama pasien dan cabang di Antrean pesan.** Pemilik: [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md). Keputusan terkait: D-483.
 
 <a id="oq-128"></a>
 **OQ-128 — Letak baris hari-tanggal pada lima jenis pesan WhatsApp.** Teks pesan "JADWAL MUNDUR" belum disetujui. Pemilik: [domains/09-notifications/spec.md](domains/09-notifications/spec.md). Keputusan terkait: D-525.
@@ -206,7 +201,7 @@
 **OQ-44 — Tombol Hapus di kolom cari, header menempel, jeda ExpandableText.** Lihat juga [OQ-122](#oq-122) dan [OQ-151](#oq-151). Pemilik: [design/04-components/04-data-table.md](design/04-components/04-data-table.md). Keputusan terkait: belum ada.
 
 <a id="oq-47"></a>
-**OQ-47 — Butir tampilan sisa (a, b, d–g).** (a) kontras gradien tombol, lihat [OQ-126](#oq-126); (b) tinggi pil odontogram, lihat [OQ-121](#oq-121); (d) pembantu test di folder komponen, lihat [OQ-56](#oq-56); (e) service WhatsApp dipanggil pada tiap pembukaan halaman admin WhatsApp; (f) cabang tidak ikut dicari di daftar dokter admin; (g) penanda bottom nav, lihat [OQ-146](#oq-146). Pemilik: [design/06-accessibility.md](design/06-accessibility.md). Keputusan terkait: belum ada.
+**OQ-47 — Butir tampilan sisa (a, b, d–g).** (a) kontras gradien tombol, lihat [OQ-126](#oq-126); (b) tinggi pil odontogram, lihat [OQ-121](#oq-121); (d) pembantu test di folder komponen, lihat [OQ-56](#oq-56); (e) service WhatsApp dipanggil pada tiap pembukaan halaman admin WhatsApp; (f) cabang tidak ikut dicari di daftar dokter admin; (g) penanda bottom nav, lihat [OQ-146](#oq-146). Pemilik: [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md). Keputusan terkait: belum ada.
 
 <a id="oq-51"></a>
 **OQ-51 — Lebar tabel di tablet 768 px.** Pemilik: [design/04-components/04-data-table.md](design/04-components/04-data-table.md). Keputusan terkait: belum ada.
@@ -236,28 +231,28 @@
 **OQ-71 — Toast menutup tombol × panel.** Penempatan toast kanan atas belum ditinjau ulang. Pemilik: [design/04-components/05-overlays-feedback.md](design/04-components/05-overlays-feedback.md). Keputusan terkait: belum ada.
 
 <a id="oq-80"></a>
-**OQ-80 — Tinggi 32 px tombol aksi daftar ringkas di tablet.** Pemilik: [design/04-components/04-data-table.md](design/04-components/04-data-table.md). Keputusan terkait: D-297, D-330.
+**OQ-80 — Tinggi 32 px tombol aksi daftar ringkas di tablet.** Pemilik: [design/06-accessibility.md](design/06-accessibility.md). Keputusan terkait: D-297, D-330.
 
 <a id="oq-110"></a>
-**OQ-110 — Saran peninjau pre-staging.** Saran peninjau yang belum dikerjakan: sisa RB-S1 sampai S5, RF-S1, RF-S3, RF-S5 sampai S8, RT-S1 sisa, RT-S2 sampai S8, dan RF-3. Bagian Button, Badge, dan Alert sudah selesai. Pemilik: [design/04-components/01-buttons-forms.md](design/04-components/01-buttons-forms.md). Keputusan terkait: D-385, D-388, D-404.
+**OQ-110 — Saran peninjau pre-staging.** Saran peninjau yang belum dikerjakan: sisa RB-S1 sampai S5, RF-S1, RF-S3, RF-S5 sampai S8, RT-S1 sisa, RT-S2 sampai S8, dan RF-3. Bagian Button, Badge, dan Alert sudah selesai. Pemilik: [05-code-style.md](05-code-style.md). Keputusan terkait: D-385, D-388, D-404.
 
 <a id="oq-122"></a>
-**OQ-122 — Kepala tabel menempel.** Lihat juga [OQ-44](#oq-44). Pemilik: [design/04-components/04-data-table.md](design/04-components/04-data-table.md). Keputusan terkait: belum ada.
+**OQ-122 — Kepala tabel menempel.** Lihat juga [OQ-44](#oq-44). Pemilik: [design/04-components/03-tables-lists.md](design/04-components/03-tables-lists.md). Keputusan terkait: belum ada.
 
 <a id="oq-126"></a>
 **OQ-126 — Kontras teks di titik atas gradien tombol dan gaya angka KPI.** Kontras teks di titik atas gradien tombol 3,95. Lihat juga [OQ-40](#oq-40) dan [OQ-47](#oq-47). Pemilik: [design/02-design-tokens.md](design/02-design-tokens.md). Keputusan terkait: belum ada.
 
 <a id="oq-129"></a>
-**OQ-129 — Pop-up aksi banyak pasien.** Pemilik: [design/04-components/05-overlays-feedback.md](design/04-components/05-overlays-feedback.md). Keputusan terkait: belum ada.
+**OQ-129 — Pop-up aksi banyak pasien.** Pemilik: [domains/09-notifications/spec.md](domains/09-notifications/spec.md). Keputusan terkait: belum ada.
 
 <a id="oq-130"></a>
-**OQ-130 — Isian alasan saat ubah jam atau batal sesi.** Pemilik: [domains/03-schedule-sessions/ui.md](domains/03-schedule-sessions/ui.md). Keputusan terkait: belum ada.
+**OQ-130 — Isian alasan saat ubah jam atau batal sesi.** Pemilik: [domains/09-notifications/spec.md](domains/09-notifications/spec.md). Keputusan terkait: belum ada.
 
 <a id="oq-131"></a>
-**OQ-131 — LIVE-01.** Pemilik: [domains/05-queue/spec.md](domains/05-queue/spec.md). Keputusan terkait: belum ada.
+**OQ-131 — LIVE-01.** Pemilik: [domains/09-notifications/spec.md](domains/09-notifications/spec.md). Keputusan terkait: belum ada.
 
 <a id="oq-132"></a>
-**OQ-132 — Titik lonceng 10 px versus 8 px.** Pemilik: [design/03-layout-navigation-sidebar.md](design/03-layout-navigation-sidebar.md). Keputusan terkait: D-160.
+**OQ-132 — Titik lonceng 10 px versus 8 px.** Pemilik: [domains/09-notifications/spec.md](domains/09-notifications/spec.md). Keputusan terkait: D-160.
 
 <a id="oq-141"></a>
 **OQ-141 — Porsi aksen 5 persen.** Pemilik: [design/01-principles-brand.md](design/01-principles-brand.md). Keputusan terkait: belum ada.
@@ -299,7 +294,7 @@
 **OQ-153 — `Input` dan `Textarea`.** Pemilik: [design/04-components/01-buttons-forms.md](design/04-components/01-buttons-forms.md). Keputusan terkait: belum ada.
 
 <a id="oq-154"></a>
-**OQ-154 — Nilai variabel Radix versus aturan ukuran kit.** Pemilik: [design/02-design-tokens-ukuran.md](design/02-design-tokens-ukuran.md). Keputusan terkait: D-423.
+**OQ-154 — Nilai variabel Radix versus aturan ukuran kit.** Pemilik: [design/04-components/01-buttons-forms.md](design/04-components/01-buttons-forms.md). Keputusan terkait: D-423.
 
 <a id="oq-155"></a>
 **OQ-155 — WCAG 2.2 AA.** Kriteria 2.4.11, 2.5.7, 2.5.8, dan 3.3.8 belum diputuskan sebagai target. Pemilik: [design/06-accessibility.md](design/06-accessibility.md). Keputusan terkait: D-467.
@@ -343,7 +338,7 @@ Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua b
 
 ### Auth dan akun
 
-- Alur OTP baru: jeda 30, 60, 120 detik dan 5 per jam, anti-enumerasi, teks gagal dengan kontak bantuan, test konkurensi. Keputusan terkait: D-478.
+- Alur OTP baru: jeda kirim ulang bertahap dan batas per jam (angkanya di [AUTH-11](domains/01-auth-account/spec.md#3-kebutuhan)), anti-enumerasi, teks gagal dengan kontak bantuan, test konkurensi. Keputusan terkait: D-478.
 - Nama pasien ikut berubah saat nama Profil diganti. Keputusan terkait: D-486.
 - Uji bahwa Profil tidak mengubah pendaftaran. Keputusan terkait: D-432.
 - Peringatan pasien mirip dan NIK unik. Keputusan terkait: D-493, D-517, D-518.
@@ -358,8 +353,8 @@ Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua b
 - Ubah jadwal membatalkan sesi kosong, membuat sesi langsung, kartu "perlu ditangani", dan audit. Keputusan terkait: D-507, D-514, D-529, D-530.
 - Sesi tidak boleh dibatalkan selama ada pasien Sedang Diperiksa. Keputusan terkait: D-512.
 - Sesi batal membatalkan pendaftaran otomatis dan memberi notifikasi. Keputusan terkait: D-436, D-453, D-480.
-- Kuota per cabang (lima FormRequest, `lang/id/system-settings.php`, `admin/settings.tsx`). Keputusan terkait: D-466.
-- Jadwal mundur, pencatatan datanya, dan tampilannya. Keputusan terkait: D-520, D-526, D-533, D-534, D-528.
+- Kuota per cabang, dengan Admin cabang hanya mengubah kuota cabangnya (lima FormRequest, `lang/id/system-settings.php`, `admin/settings.tsx`). Keadaan kode sekarang: satu kuota bawaan global di `system_settings`. Keputusan terkait: D-466, D-538.
+- Jadwal mundur, pencatatan datanya, dan tampilannya. Tanda hanya dapat dipasang pada sesi yang punya pasien Terdaftar, Terlambat, Menunggu, atau Sedang Diperiksa (tombol tidak aktif dengan keterangan "Belum ada pasien di sesi ini."), dan hilang sendiri saat semua pasien selesai dilayani atau hari sesi berakhir. Keputusan terkait: D-520, D-526, D-528, D-533, D-534, D-541, D-542.
 - Pasien tidak boleh punya pendaftaran aktif yang beririsan. Keputusan terkait: D-491, D-498, D-499, D-500.
 - Alasan wajib saat petugas memindahkan jadwal. Keputusan terkait: D-434.
 - Aksi antrean hanya pada hari sesi dan menolak sesi batal. Keputusan terkait: D-494.
@@ -367,6 +362,7 @@ Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua b
 - Tidak Hadir mengembalikan kuota (`AppointmentStatus.php`, `RestoreAppointmentToQueue`). Keputusan terkait: D-475.
 - Ringkasan antrean publik hanya-baca (`SessionSummaryController.php`; ganti harapan `SessionSummaryTest.php`). Keputusan terkait: D-452.
 - Rumus Terlambat, lewat jam praktik, tampilan per peran, dan sesi lintas tengah malam beserta kartunya. Keputusan terkait: D-521, D-523, D-524, D-536.
+- Pasien Terdaftar, Terlambat, atau Menunggu yang tersisa setelah sesi lewat hanya punya Tandai Tidak Hadir dan Pindah jadwal di kartu "perlu ditangani", kalender asisten, dan halaman detail pendaftaran; Batalkan tidak ditawarkan. Keputusan terkait: D-536, D-539.
 - Laporan empat angka keterlambatan. Keputusan terkait: D-527.
 
 ### Klinis dan odontogram
@@ -374,6 +370,7 @@ Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua b
 - Penguncian optimistis untuk semua simpanan klinis, dimulai dari test lost update. Keputusan terkait: D-495.
 - Test Browser tombol Spasi pada kotak tanpa `can_drag`. Keputusan terkait: D-487.
 - Fitur perbandingan riwayat gigi, setelah [OQ-118](#oq-118) disetujui. Keputusan terkait: D-445.
+- Laporan dan ekspor menandai angka tindakan "dari teks bebas, belum sah" sampai katalog tindakan ada. Keputusan terkait: D-476.
 
 ### WhatsApp dan notifikasi
 
@@ -430,4 +427,4 @@ Hal berikut bukan pertanyaan untuk user. Keputusannya diambil tim teknis saat ti
 - D-495 — simpanan klinis memakai penguncian optimistis.
 - D-510 — risiko sesi `database` pada permintaan paralel dicatat sebagai OQ-111 dan diukur dulu.
 - D-532 — varian Button `secondary` dipertahankan (merevisi D-422).
-- D-413 sampai D-537 lainnya yang dirujuk di butir di atas — alasan tertulis di berkas pemilik domain masing-masing.
+- D-413 sampai D-543 lainnya yang dirujuk di butir di atas — alasan tertulis di berkas pemilik domain masing-masing.

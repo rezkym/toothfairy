@@ -115,7 +115,7 @@ Agar test tidak membaca kelas warna, komponen kit menampilkan jenis yang dirende
 | PaginationLink | `data-variant` | `ui/pagination.tsx:58–59` |
 | Badge | `data-tone` bila `tone` dipakai, selain itu `data-variant`; varian bawaan dimatikan saat `tone` dipakai | `ui/badge.tsx:52–60` |
 
-Aturan uji: asersi string kelas hanya untuk kelas yang memang tertulis sebagai ketentuan tampilan dan untuk penjaga token dan kit; jenis Button, Badge, Alert, dan PaginationLink diuji lewat atribut ini (Vitest `getAttribute`, Browser `dataset`). Pemetaan jenis ke token hanya diuji oleh test kit (`ui/button.test.tsx`, `ui/badge.test.tsx`, `ui/alert.test.tsx`). Warna yang ditimpa `className` pemakai tidak terbaca dari atribut. Daftar asersi kelas lain menunggu keputusan yang tercatat di [../../09-open-items.md](../../09-open-items.md#oq-110) (OQ-110). Konvensi uji lengkap: [../../06-testing.md](../../06-testing.md).
+Aturan uji: asersi string kelas hanya untuk kelas yang memang tertulis sebagai ketentuan tampilan dan untuk penjaga token dan kit; jenis Button, Badge, Alert, dan PaginationLink diuji lewat atribut ini (Vitest `getAttribute`, Browser `dataset`). Pemetaan jenis ke token hanya diuji oleh test kit (`ui/button.test.tsx`, `ui/badge.test.tsx`, `ui/alert.test.tsx`). Warna yang ditimpa `className` pemakai tidak terbaca dari atribut. Daftar asersi kelas lain menunggu keputusan yang tercatat di [../../09-open-items.md](../../09-open-items.md#oq-110) ([OQ-110](../../09-open-items.md#oq-110)). Konvensi uji lengkap: [../../06-testing.md](../../06-testing.md).
 
 ## 8. Aturan kit lintas komponen
 
@@ -143,6 +143,6 @@ Setiap butir menyatakan aturan yang disetujui, keadaan kode saat ini, dan bahwa 
 - D-532 — Varian Button `secondary` dipertahankan karena varian terdaftar di kit dan masih dipakai (penanda pilihan cepat aktif di Pemilih tanggal, warna token `--secondary`); rincian di [01-buttons-forms.md](01-buttons-forms.md).
 - D-423 — Ukuran arbitrer kit diganti padanan skala atau token bernama bila cek visual menuntut ukuran tetap, supaya ukuran tidak bersumber ganda.
 - D-426 — Notasi ukuran memakai skala atau token bernama dan kelas grid standar bila setara, supaya pola berulang punya satu rujukan dan tanda kurung siku tidak otomatis dianggap pelanggaran.
-- D-385 — Asersi string kelas hanya sah untuk kelas yang tertulis sebagai ketentuan tampilan dan untuk penjaga token dan kit; asersi kelas lain menunggu keputusan di OQ-110.
+- D-385 — Asersi string kelas hanya sah untuk kelas yang tertulis sebagai ketentuan tampilan dan untuk penjaga token dan kit; asersi kelas lain menunggu keputusan di [OQ-110](../../09-open-items.md#oq-110).
 - D-404 — Varian dibuat lewat `cva` dan jenisnya dibaca test dari `data-variant`/`data-tone`, bukan dari kelas warna.
 - D-474 — Setiap topik punya satu pemilik; README ini hanya indeks dan menautkan ke pemilik.

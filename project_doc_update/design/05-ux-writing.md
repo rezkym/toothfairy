@@ -331,7 +331,7 @@ Aturan di atas berlaku untuk **tanggal dan jam yang dibaca pengguna**. Di luar c
 
 - Yang tersimpan dan dikirim server selalu berbentuk `62…`; yang tampil ke pengguna selalu bentuk lokal berkelompok, termasuk tabel dan kartu pasien, tabel pengguna, sheet "Ganti nomor HP", pemilih akun dan pasien di walk-in, isian hanya-baca "Nomor HP" di `settings/profile`, nilai awal isian `settings/phone`, dan nomor pengirim WhatsApp di `admin/whatsapp` (`null` tetap "tidak diketahui"). Isian yang diketik pengguna boleh berbentuk yang dikenali penormal dan dinormalkan server oleh `PhoneNumber::normalize`. Aturan normalisasi: [../domains/01-auth-account/spec.md](../domains/01-auth-account/spec.md) §4 Aturan bisnis.
 - **Format nomor lain yang tampil:** No. RM berbentuk `RM-YYYY-NNNNN`, mis. `RM-2026-00001` (`app/Actions/Patients/CreatePatient.php:40`); nomor referensi pendaftaran berbentuk `BK-YYYYMMDD-NNNN`, mis. `BK-20261120-0003` (`app/Actions/Appointments/GenerateAppointmentReference.php:22`). Aturan penomoran (keunikan, urutan, zona tahun) dan definisi istilahnya ada di domain pemilik dan [../README.md](../README.md) §Indeks istilah. Nomor pengirim WhatsApp klinik: [../domains/12-whatsapp-service/spec.md](../domains/12-whatsapp-service/spec.md) §6.
-- Gaya angka kartu KPI dan ukuran huruf tabel: [02-design-tokens.md](02-design-tokens.md) §6.2; gaya angka KPI yang dua macam terbuka (OQ-126).
+- Gaya angka kartu KPI dan ukuran huruf tabel: [02-design-tokens.md](02-design-tokens.md) §6.2; gaya angka KPI yang dua macam terbuka ([OQ-126](../09-open-items.md#oq-126)).
 
 ## 16. Judul halaman, label aksi dan label navigasi
 
@@ -392,7 +392,7 @@ Butir di bawah ini terbuka; tidak diputuskan di dokumen ini. Nomor OQ ada di [..
 - D-160 — waktu notifikasi relatif untuk hari ini dan kemarin, format tanggal + jam untuk yang lebih lama, di zona klinik.
 - D-220, D-225, DL-59 — satu kalimat petunjuk di kolom alasan teks bebas yang nilainya tampil di audit log.
 - D-282 — nomor HP tampil selalu dalam bentuk lokal berkelompok di semua layar, sedangkan yang disimpan tetap `62…`.
-- D-194 — arahan MED-12 di detail kunjungan pasien berupa satu alert tanpa tombol; prosedur formal menunggu OQ-10.
+- D-194 — arahan MED-12 di detail kunjungan pasien berupa satu alert tanpa tombol; prosedur formal menunggu [OQ-10](../09-open-items.md#oq-10).
 - D-392 — kalimat kosong yang diakhiri nama pasien tidak menggandakan titik bila nama sudah berakhir titik.
 - D-288 — teks jumlah daftar berkata benda dihapus; rentang paginasi dan jumlah terpilih yang tetap.
 - D-304, D-331 — paginasi tanpa nomor halaman (ikon « ‹ › » dan "Halaman x dari y"), rentang di kiri baris bawah, "Baris per halaman" di baris atas.
