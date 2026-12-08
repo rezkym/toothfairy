@@ -1,0 +1,319 @@
+# Komponen — tombol dan formulir
+
+| Kunci | Isi |
+|---|---|
+| Tujuan | Menjawab: bagaimana tombol, isian, pilihan, saklar, kolom cari, dan isian tanggal formulir dibangun dan berperilaku di semua halaman; apa ukuran, keadaan, teks bawaan, dan aksesibilitasnya; dan komponen kit mana yang tidak dipakai. |
+| Sumber kebenaran | `resources/js/components/ui/` (`button`, `toggle`, `toggle-group`, `input`, `textarea`, `label`, `select`, `checkbox`, `switch`), `resources/js/components/form-sheet.tsx`, `input-error.tsx`, `password-input.tsx`, `search-field.tsx`, `list-search.ts`, `text-link.tsx`, `resources/js/hooks/use-debounced-search.ts`, `resources/js/components/schedules/practice-fields.tsx` |
+| Diselaraskan pada | `52c8d6b` |
+| Baca bersama | [README.md](README.md), [02-cards-alerts-badges.md](02-cards-alerts-badges.md), [03-tables-lists.md](03-tables-lists.md), [04-data-table.md](04-data-table.md), [05-overlays-feedback.md](05-overlays-feedback.md), [../02-design-tokens.md](../02-design-tokens.md), [../05-ux-writing.md](../05-ux-writing.md), [../06-accessibility.md](../06-accessibility.md), [../../06-testing.md](../../06-testing.md) |
+
+Semua warna, radius, bayangan, dan ukuran huruf di bawah disebut dengan nama token; nilainya ada di [../02-design-tokens.md](../02-design-tokens.md) dan tidak disalin ke sini. Kelas Tailwind yang dikutip dari kode ditulis apa adanya beserta path:baris.
+
+Kerangka tiap komponen: Kapan dipakai / tidak · Anatomi · Varian & semua keadaan · Token · Teks · Aksesibilitas · Path kode · Test penjaga. Bagian yang tidak berlaku ditulis "Tidak ada."
+
+## 1. Button
+
+**Kapan dipakai / tidak.** Dipakai untuk setiap aksi yang mengubah keadaan atau membuka sesuatu (simpan, kirim, tutup, buka panel). Tautan ke halaman lain memakai `asChild` agar elemennya tetap `<a>` (`button.tsx:41,47`). Tautan di dalam kalimat memakai TextLink (§10), bukan Button varian `link`. Aksi yang menghapus atau menolak memakai varian `destructive` dan selalu lewat dialog konfirmasi ([05-overlays-feedback.md](05-overlays-feedback.md) §1).
+
+**Anatomi.** Satu elemen `<button>` (atau elemen anak bila `asChild`), isi teks dan/atau ikon lucide. Ikon tanpa ukuran eksplisit mendapat `size-4` dan tidak menerima klik (`button.tsx:8`). Jarak ikon-teks `gap-2`. Tombol hanya-ikon wajib memberi `aria-label` (§Aksesibilitas).
+
+**Varian dan keadaan.**
+
+| Varian | Tampilan (kelas di `button.tsx`) | Dipakai untuk |
+|---|---|---|
+| `default` | latar `primary-gradient`, teks `primary-foreground`, bayangan `shadow-primary`, hover/aktif menggelapkan lewat `brightness` (`:13`) | Aksi utama satu per tampilan: Simpan, Kirim, Daftar |
+| `destructive` | latar `destructive`, teks `primary-foreground`, hover `destructive/90` (`:15`) | Konfirmasi tolak, batalkan, cabut; dipakai di 12 berkas dialog konfirmasi (mis. `components/appointments/reject-dialog.tsx:123`, `components/assistants/revoke-dialog.tsx:81`) |
+| `outline` | tepi `input`, latar `card`, hover `accent` (`:17`) | Aksi sekunder: Kembali, Batal, pemicu filter |
+| `ghost` | tanpa latar, hover `accent` (`:20`) | Aksi tersier dan tombol ikon di dalam kolom |
+| `link` | teks `primary`, garis bawah saat hover (`:21`) | Aksi sebaris yang berupa teks: tombol teks di sel baris tabel yang membuka detail (`row-open-button.tsx:17`), "Tampilkan selengkapnya" / "Tampilkan lebih sedikit" (`expandable-text.tsx:44–50`) |
+| `secondary` | latar `secondary`, teks `secondary-foreground` (`:19`) | Penanda pilihan cepat yang aktif di popover tanggal (`date-filter-popover.tsx:98–100`); varian dipertahankan: Varian kit yang tak terpakai di bawah |
+
+Aturan warna: gradien `primary` hanya untuk aksi utama (`default`), satu per tampilan; aksi utama halaman laporan adalah menu "Ekspor" (`reports/report-export-menu.tsx:37,58`; penamaan Unduh/Ekspor: [../05-ux-writing.md](../05-ux-writing.md); komponen domain: [../../domains/10-reports-audit/ui.md](../../domains/10-reports-audit/ui.md)). Evaluasi kontras teks pada titik gradien: [../../09-open-items.md](../../09-open-items.md#oq-126).
+
+Ukuran: `default` `h-11 px-4 py-2 md:h-10` (`:24`); `sm` `h-8` (`:25`); `lg` `h-10` (`:26`); `icon` `size-11 md:size-10` (`:27`). Tombol di baris tabel dan di bar kecil menimpa tinggi menjadi `h-11 md:h-8` agar sasaran sentuh ponsel tetap 44 px (mis. `notifications/notification-bell.tsx:198` "Tandai semua dibaca", `live/freshness-indicator.tsx:68` "Muat ulang").
+
+Keadaan: fokus = garis luar solid 2 px, offset 2 px, warna `ring` (`:8`); `disabled` = opasitas 50% dan tidak menerima pointer (`:8`); tidak sah = tepi `destructive` lewat `aria-invalid` (`:8`); memproses = tombol `disabled` dengan Spinner ([05-overlays-feedback.md](05-overlays-feedback.md) §8) di depan label, label tidak berubah (`form-sheet.tsx:132–135`).
+
+**Token.** Warna `primary`, `primary-foreground`, `destructive`, `accent`, `secondary`, `input`, `card`, `ring`; gradien `primary-gradient`; bayangan `shadow-primary`; radius kontrol. Nama dan nilai: [../02-design-tokens.md](../02-design-tokens.md); radius: [../02-design-tokens-ukuran.md](../02-design-tokens-ukuran.md) §7.3 Radius.
+
+**Teks.** Label tombol berupa kata kerja Indonesia pendek; teks baku (Simpan, Kembali, Batal, Muat ulang, Tandai semua dibaca) dan penamaan Unduh/Ekspor ada di [../05-ux-writing.md](../05-ux-writing.md). Bawaan `SheetActions`: "Simpan" dan "Kembali" (`form-sheet.tsx:123,142`).
+
+**Aksesibilitas.** Tinggi sentuh 44 px di ponsel, 40 px mulai 768 px. Tombol hanya-ikon memakai `aria-label` (contoh `password-input.tsx:29–31`) dan, bila ada tooltip, tooltip hanya tambahan. Status "memproses" tidak diumumkan oleh tombol; spinner membawa `role="status"`. Aturan fokus dan kontras: [../06-accessibility.md](../06-accessibility.md).
+
+**Atribut penanda.** `data-slot="button"` dan `data-variant` berisi nama varian yang dirender (`default` bila tidak diisi; tidak ada bila `variant={null}`) (`button.tsx:51–52`). Test membaca `data-variant`, bukan kelas warna.
+
+**Path kode.** `resources/js/components/ui/button.tsx`.
+
+**Test penjaga.** `components/ui/button.test.tsx` (varian, `data-variant`, `asChild`, ukuran); `components/form-sheet-control-size.test.tsx` (kelas `CONTROL_SIZE` sama dengan ukuran bawaan Button dan Input); `tests/Browser/TouchTargetSizeTest.php` (tombol kirim dan kolom isian bertinggi 44 px di 390 px dan 40 px mulai 768 px pada halaman Masuk dan Daftar, serta pemicu Select).
+
+**Varian kit yang tak terpakai.**
+- *Aturan:* varian dan ekspor kit yang terbukti tak terpakai dihapus beserta test khususnya. Varian Button `secondary` tidak termasuk karena terdaftar di kit dan masih dipakai.
+- *Keadaan kode:* varian `secondary` terdaftar di `ui/button.tsx:18–19` dengan warna token `--secondary` (`resources/css/app.css:152`) dan dipakai untuk penanda pilihan cepat yang aktif di popover tanggal (`date-filter-popover.tsx:98–100`). Penanda itu bukan hal terbuka.
+- *Sisa penghapusan:* Badge `secondary`, `destructive`, `outline` dan `SidebarRail` beserta test khususnya dikerjakan sebagai [pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah); Badge: [02-cards-alerts-badges.md](02-cards-alerts-badges.md) §7.
+
+## 2. Toggle dan ToggleGroup
+
+**Kapan dipakai / tidak.** Pilihan satu-dari-beberapa yang langsung berlaku tanpa tombol Simpan dan selalu terlihat semuanya: ganti tampilan tabel/kartu (`data-table/list-view-switch.tsx`), mode odontogram (`odontogram/odontogram-mode-switch.tsx`), tampilan kalender (`assistant-calendar/toolbar-view-toggle.tsx`), pilihan di filter laporan (`reports/report-filters.tsx`), pilihan di dialog pindah akun (`patients/account-transfer-dialog.tsx`). Untuk pilihan dengan banyak opsi atau opsi panjang, pakai Select (§4). Untuk pengaturan hidup/mati dengan arti jelas, pakai Switch (§6).
+
+**Anatomi.** `ToggleGroup` (`type` single atau multiple dari Radix) berisi `ToggleGroupItem`; item di tepi dalam grup tanpa radius, item pertama dan terakhir berradius (`toggle-group.tsx:29,61`). Varian dan ukuran grup diwariskan ke item lewat konteks (`toggle-group.tsx:8–13,49–60`).
+
+**Varian dan keadaan.** Varian `default` (tanpa latar) dan `outline` (tepi `input`, bayangan `shadow-xs`) (`toggle.tsx:11–15`). Ukuran: `default` `h-11 min-w-11 md:h-10 md:min-w-10`, `sm` `h-8`, `lg` `h-10` (`toggle.tsx:16–20`). Aktif = `data-[state=on]` berlatar `accent`; hover = latar `muted`; `disabled` opasitas 50%.
+
+**Token.** `accent`, `accent-foreground`, `muted`, `muted-foreground`, `input`. Lihat [../02-design-tokens.md](../02-design-tokens.md).
+
+**Teks.** Tidak ada teks bawaan; label dari pemakai. Tidak ada.
+
+**Aksesibilitas.** Radix memberi `aria-pressed` (Toggle) atau `role="radio"`/`aria-checked` (grup single) dan navigasi panah. Item hanya-ikon wajib `aria-label`. Arti pilihan aktif tidak boleh hanya warna: ikon atau teks ikut berubah.
+
+**Path kode.** `components/ui/toggle.tsx`, `components/ui/toggle-group.tsx`.
+
+**Test penjaga.** `components/ui/toggle.test.tsx`; `assistant-calendar/calendar-toolbar.test.tsx` (tampilan kalender).
+
+## 3. Label, Input, Textarea
+
+**Kapan dipakai / tidak.** Setiap isian teks punya Label yang terlihat dan terhubung (`htmlFor`/`id`). Pengecualian satu-satunya: kolom cari tabel yang memakai label `sr-only` (§8). Placeholder bukan pengganti label. Isian satu baris memakai Input, beberapa baris memakai Textarea. Kata sandi memakai PasswordInput (§7), bukan Input.
+
+**Anatomi.** Label di atas isian; isian; pesan galat di bawah (InputError (§5)). Input berisi satu `<input>` (`input.tsx:7`). Textarea satu `<textarea>` dengan tinggi minimum `min-h-24` (`textarea.tsx:14`).
+
+**Varian dan keadaan.**
+
+| Keadaan | Input (`input.tsx`) | Textarea (`textarea.tsx`) |
+|---|---|---|
+| Normal | tinggi `h-11 md:h-10`, tepi `input`, latar transparan, teks `text-base` di ponsel dan `md:text-sm` mulai 768 px, bayangan `shadow-xs` (`:11`) | `min-h-24`, tepi `input`, latar `card`, teks `text-base`, radius `rounded-lg` (`:14`) |
+| Placeholder | warna `muted-foreground` (`:11`) | warna token `placeholder` (`:14`) |
+| Fokus | tepi `ring` + garis luar solid 2 px offset 2 px `ring` (`:12`) | sama (`:15`) |
+| Tidak sah | tepi `destructive` lewat `aria-invalid` (`:13`) | sama (`:16`) |
+| Nonaktif | opasitas 50%, kursor `not-allowed`, tidak menerima pointer (`:11`) | kursor `not-allowed`, latar `muted` (`:14`) |
+| Hanya-baca | Tidak ada gaya khusus di kit; pemakai menimpa: nomor HP hanya-baca di pengaturan profil memakai `readOnly` dengan `bg-muted text-foreground` (`pages/settings/profile.tsx:75–80`) | Tidak ada gaya khusus di kit. |
+
+Input dan Textarea berbeda pada empat hal (tinggi minimum vs tinggi tetap, radius `rounded-md` vs `rounded-lg`, token placeholder, gaya nonaktif). Penyeragaman belum diputuskan: [OQ-153](../../09-open-items.md#oq-153).
+
+**Token.** `input`, `ring`, `destructive`, `card`, `muted`, `muted-foreground`, `placeholder`, `primary` dan `primary-foreground` (warna seleksi teks, `input.tsx:11`). Lihat [../02-design-tokens.md](../02-design-tokens.md).
+
+**Teks.** Label dan placeholder per halaman dimiliki halaman itu (`domains/<x>/ui.md`); aturan umum penulisan label dan pesan di [../05-ux-writing.md](../05-ux-writing.md).
+
+**Aksesibilitas.** Label selalu terhubung ke isian. Galat memakai `aria-invalid` + `aria-describedby` ke id pesan (§5). Ukuran teks 16 px di ponsel mencegah zoom otomatis iOS. Label ikut meredup bila isian pasangannya `disabled` (`label.tsx:14`).
+
+**Path kode.** `components/ui/input.tsx`, `components/ui/textarea.tsx`, `components/ui/label.tsx`.
+
+**Test penjaga.** `components/ui/input.test.tsx`, `components/ui/textarea.test.tsx`, `components/form-sheet-control-size.test.tsx`.
+
+## 4. Select
+
+**Kapan dipakai / tidak.** Pilihan satu dari banyak opsi (cabang, dokter, sesi, peran). Untuk dua sampai empat opsi pendek yang perlu terlihat semuanya, pakai ToggleGroup (§2). Radio tidak ada di kode saat ini; pilihan satu-dari-sedikit memakai ToggleGroup.
+
+**Anatomi.** Pemicu (`SelectTrigger`, nilai terpilih atau placeholder + ikon panah), daftar (`SelectContent`, tampil lewat Portal), butir (`SelectItem`, tanda centang pada yang terpilih), label grup, pemisah (`select.tsx`).
+
+**Varian dan keadaan.** Pemicu: `data-size="default"` `h-11 md:h-10`, `data-size="sm"` `h-8` (`select.tsx:41`); nilai panjang dipotong dengan elipsis (`select.tsx:41`); `data-[placeholder]` berwarna `muted-foreground`; fokus dan tidak sah sama dengan Input. Butir: sorot `accent` saat fokus, `disabled` opasitas 50% (`select.tsx:118`).
+
+*Ukuran sentuh di dalam formulir.* Pemicu pada formulir memakai `SELECT_TRIGGER` (`w-full bg-card text-base`, tinggi sama) dan butirnya `SELECT_ITEM` (`min-h-11 text-base md:min-h-10`) (`schedules/practice-fields.tsx:20–28`). Konstanta ini dipakai lintas domain (mis. `booking/walk-in-patient-field.tsx:382`, `patients/account-transfer-dialog.tsx:312`).
+
+*Pengecualian: nilai panjang membungkus, bukan berelipsis.* `SELECT_TRIGGER_WRAP` (`schedules/practice-fields.tsx:27`) membuat pemicu memanjang ke bawah (`min-h-11`, `whitespace-normal`, `text-clip`) agar nilai yang panjang terbaca utuh. Hanya tiga pemakai:
+- pilih sesi antrean (`pages/staff/queue/show.tsx:360`; [../../domains/05-queue/ui.md](../../domains/05-queue/ui.md) §3 Komponen domain);
+- posisi Pulihkan (`queue/restore-to-queue-dialog.tsx:108`; [../../domains/05-queue/ui.md](../../domains/05-queue/ui.md) §3 Komponen domain);
+- posisi dialog Pindahkan kalender (`assistant-calendar/panels/move-position-select.tsx:38`; [../../domains/08-assistant-calendar/ui.md](../../domains/08-assistant-calendar/ui.md) §3 Komponen domain).
+
+Dua pemakai terakhir menambah `md:py-1.5` agar satu baris tetap 40 px mulai 768 px. Pemicu lain tetap memotong dengan elipsis.
+
+**Token.** `input`, `popover`, `popover-foreground`, `accent`, `muted-foreground`, `ring`, `destructive`. Lihat [../02-design-tokens.md](../02-design-tokens.md).
+
+**Teks.** Kit tidak punya placeholder bawaan; setiap pemakai memberi sendiri dalam bahasa Indonesia (contoh "Pilih hubungan", `patients/account-transfer-dialog.tsx:305`).
+
+**Aksesibilitas.** Radix Select: panah atas/bawah, ketik untuk lompat, Esc menutup dan fokus kembali ke pemicu. Pemicu perlu Label (§3) atau `aria-label`.
+
+**Path kode.** `components/ui/select.tsx`, `components/schedules/practice-fields.tsx`.
+
+**Test penjaga.** `components/ui/select.test.tsx`; `components/form-sheet-control-size.test.tsx` (kelas `CONTROL_SIZE` pada `SelectTrigger` bukan redundan).
+
+**Hal terbuka kit.** Kit memakai ukuran arbitrer pada `min-w-[8rem]` dan dua tinggi/lebar berbasis variabel Radix (`select.tsx:68,85`). Aturan disetujui: ukuran arbitrer kit diganti padanan skala atau token bernama bila pemeriksaan visual menuntut ukuran tetap; keadaan kode adalah masih arbitrer; belum diterapkan di kode; pekerjaan terpisah, lihat [pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah). Apakah dua nilai berbasis variabel Radix masuk lingkup aturan itu atau dikecualikan karena mengikuti pemicu belum diputuskan: [OQ-154](../../09-open-items.md#oq-154).
+
+## 5. InputError dan penautan galat
+
+**Kapan dipakai.** Setiap galat validasi per kolom. Galat tingkat formulir memakai Alert ([02-cards-alerts-badges.md](02-cards-alerts-badges.md) §3), bukan InputError.
+
+**Anatomi.** Paragraf `text-sm` berwarna `danger-foreground` berisi ikon `CircleAlert` 16 px (`aria-hidden`) dan teks pesan; tidak dirender bila pesan kosong (`input-error.tsx:9–29`).
+
+**Penautan.** `errorProps(errors, field)` mengembalikan `aria-invalid` dan `aria-describedby="{field}-error"` untuk kolom yang bergalat (`form-sheet.tsx:22–27`); InputError diberi `id="{field}-error"` oleh pemakai. Setelah kiriman gagal, `FocusFirstError` memindahkan fokus ke kolom bergalat pertama menurut urutan `fields` (`form-sheet.tsx:42–64`). Formulir halaman penuh memakai komponen `Form` Inertia (mis. `pages/auth/login.tsx:41`).
+
+**Varian dan keadaan.** Satu tampilan. Pesan hilang saat galat dibersihkan server.
+
+**Token.** `danger-foreground`. Lihat [../02-design-tokens.md](../02-design-tokens.md).
+
+**Teks.** Pesan galat validasi berasal dari server berbahasa Indonesia; pedoman kalimat di [../05-ux-writing.md](../05-ux-writing.md).
+
+**Aksesibilitas.** Galat tidak hanya warna: ada ikon dan teks. Pesan dihubungkan ke kolom lewat `aria-describedby`, dan fokus pindah ke kolom bergalat pertama.
+
+**Path kode.** `components/input-error.tsx`, `components/form-sheet.tsx` (`errorProps`, `FocusFirstError`).
+
+**Test penjaga.** `components/form-sheet.test.tsx`.
+
+## 6. Checkbox dan Switch
+
+**Kapan dipakai / tidak.** Checkbox: persetujuan, daftar centang, pilih beberapa (`booking/booking-checklist.tsx`, `patients/link-account-dialog.tsx`, `admin/user-access-sheet.tsx`). Switch: pengaturan yang hidup/mati dan langsung berlaku di layar yang menyimpannya (`visits/visibility-panel.tsx`, `odontogram/tooth-inspector-levels.tsx`). Jangan memakai Switch untuk pilihan yang baru berlaku setelah tombol Simpan; pakai Checkbox.
+
+**Anatomi.** Checkbox: kotak `size-4` berradius `rounded-[4px]` dengan tanda centang `size-3.5` (`checkbox.tsx:15,24`). Switch: `<button role="switch">` `h-6 w-11` berisi bulatan `size-4` yang bergeser (`switch.tsx:26–53`). Label di samping, terhubung dengan `htmlFor`; teks label membawa arti keadaan.
+
+**Varian dan keadaan.**
+
+| Keadaan | Checkbox | Switch |
+|---|---|---|
+| Tak dicentang / mati | tepi `input`, latar transparan | tepi `input`, latar `card`, bulatan `muted-foreground` (`switch.tsx:39,50`) |
+| Dicentang / hidup | latar dan tepi `primary`, tanda `primary-foreground` (`checkbox.tsx:15`) | tepi dan latar `primary`, bulatan `card` (`switch.tsx:38,49`) |
+| Fokus | garis luar solid 2 px offset 2 px `ring` | sama (`switch.tsx:36`) |
+| Tidak sah | tepi `destructive` | Tidak ada. |
+| Nonaktif | opasitas 50%, kursor `not-allowed` | tepi `input`, latar `muted` (`switch.tsx:35`) |
+
+Switch yang sedang menyimpan tetap bisa difokus dengan `aria-disabled` dan `aria-busy`, sedangkan Switch lain di panel yang sama `disabled` selama penyimpanan berlangsung (`visits/visibility-panel.tsx:147–152`). Switch dibuat tanpa paket tambahan: Spasi dan Enter bawaan tombol, `aria-checked` dari prop `checked`, `data-state` `checked`/`unchecked` (`switch.tsx:28–31`). Prop: `checked` (wajib), `onCheckedChange`.
+
+**Token.** `primary`, `primary-foreground`, `input`, `card`, `muted`, `muted-foreground`, `ring`, `destructive`. Lihat [../02-design-tokens.md](../02-design-tokens.md).
+
+**Teks.** Label per pemakai. Arti hidup/mati selalu juga ditulis dalam teks di dekat Switch (tidak hanya posisi dan warna).
+
+**Aksesibilitas.** Checkbox Radix: `role="checkbox"`, Spasi mengganti. Switch: `role="switch"`, `aria-checked`. Sasaran sentuh Checkbox `size-4` lebih kecil dari 44 px; label ikut menjadi area klik dan wajib dipasang dengan `htmlFor`. Pola baris yang dipakai di sheet akses pengguna: baris `flex min-h-11 items-center gap-3`, Checkbox ditimpa `size-5`, label `min-h-11`; kotak terkunci tetap terbaca (`disabled:opacity-100` dengan isi `muted-foreground` penuh, bukan opasitas 50%) dan alasannya dibaca pembaca layar lewat `aria-describedby` ke petunjuk (`admin/user-access-sheet.tsx:66–87`). Aturan sentuh: [../06-accessibility.md](../06-accessibility.md).
+
+**Path kode.** `components/ui/checkbox.tsx`, `components/ui/switch.tsx`.
+
+**Test penjaga.** `components/ui/switch.test.tsx`. Checkbox tidak punya test khusus; perilakunya diuji lewat halaman pemakai.
+
+**Hal terbuka kit.** Checkbox memakai radius arbitrer `rounded-[4px]` (`checkbox.tsx:15`). Aturan disetujui: ukuran arbitrer kit diganti padanan skala atau token bernama bila pemeriksaan visual menuntut ukuran tetap; keadaan kode adalah masih arbitrer; belum diterapkan di kode; pekerjaan terpisah, lihat [pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah). Aturan yang sama untuk Select ada di §4.
+
+## 7. PasswordInput dan isian khusus
+
+### PasswordInput
+
+**Kapan dipakai / tidak.** Setiap isian kata sandi; tidak memakai Input biasa (§3) dengan `type="password"`. Aturan minimum sandi dan pesan galatnya dimiliki [../../domains/01-auth-account/spec.md](../../domains/01-auth-account/spec.md).
+
+**Anatomi.** Input dengan tombol ikon `ghost` di kanan yang menukar `type` antara `password` dan `text` (`password-input.tsx:17–38`). Padding kanan `pr-11 md:pr-10` agar teks tidak tertimpa tombol (`:19`).
+
+**Varian dan keadaan.** Dua keadaan: tersembunyi (`type="password"`, ikon `Eye`) dan terlihat (`type="text"`, ikon `EyeOff`). Tombol bertipe `type="button"` sehingga menekannya tidak mengirim formulir; keadaan tombol lain mengikuti Button (§1).
+
+**Token.** `muted-foreground` dan `foreground` (tombol); token Input (§3).
+
+**Teks.** Nama aksesibel tombol "Tampilkan password" atau "Sembunyikan password" (`:29–31`).
+
+**Aksesibilitas.** Tombol dapat dijangkau keyboard dan bernama aksesibel yang berganti sesuai keadaan (`:29–31`); aturan umum: [../06-accessibility.md](../06-accessibility.md).
+
+**Path kode.** `components/password-input.tsx`.
+
+**Test penjaga.** `components/password-input.test.tsx`.
+
+### Isian nomor HP dan kode OTP
+
+**Kapan dipakai / tidak.** Bukan komponen sendiri; memakai Input (§3) dengan atribut tambahan. Nomor HP memakai komponen kit yang sudah ada tanpa komponen atau paket baru.
+
+**Anatomi.** Input dengan `type="tel"` untuk nomor HP (`pages/auth/login.tsx:74`, `pages/auth/reset-code.tsx:104`), `inputMode="numeric"` untuk isian angka (`schedules/schedule-sheet.tsx:105`, `sessions/session-sheet.tsx:74`), dan `autoComplete="one-time-code"` untuk kode (`pages/auth/reset-code.tsx:137`).
+
+**Varian dan keadaan.** Tidak ada; keadaan mengikuti Input (§3).
+
+**Token.** Token Input (§3).
+
+**Teks.** Label dan petunjuk per layar: [../../domains/01-auth-account/ui.md](../../domains/01-auth-account/ui.md).
+
+**Aksesibilitas.** Atribut `inputMode` dan `autoComplete` di atas membantu papan ketik dan pengisian otomatis; aturan umum: [../06-accessibility.md](../06-accessibility.md).
+
+**Path kode.** Tidak ada berkas komponen; atribut dipasang di halaman pemakai (path pada Anatomi).
+
+**Test penjaga.** Tidak ada test khusus komponen; dicakup test halaman auth: [../../domains/01-auth-account/tests.md](../../domains/01-auth-account/tests.md).
+
+## 8. SearchField (kolom cari daftar)
+
+**Kapan dipakai / tidak.** Satu kolom cari di bar atas Data Table untuk daftar yang dicari lewat server. Pola umum: **cari otomatis** (jeda 300 ms setelah berhenti mengetik, atau Enter; tanpa tombol Cari) dipakai di bar atas tabel; **cari manual** dipakai di form walk-in, yang punya dua kolom dengan tombol "Cari" (cari pasien dan cari akun keluarga; tombol kedua bernama aksesibel "Cari akun", `booking/walk-in-patient-field.tsx:245–253,325–333,578–586`) sehingga hasil hanya muncul setelah tombol atau Enter. Kedua pola berlaku di tempat masing-masing; form walk-in dimiliki [../../domains/04-booking/ui.md](../../domains/04-booking/ui.md). Cakupan pencarian dan aturan minimal huruf per daftar dimiliki domainnya (daftar pasien: [../../domains/01-auth-account/ui.md](../../domains/01-auth-account/ui.md); pencarian pasien di panel walk-in: [../../domains/04-booking/ui.md](../../domains/04-booking/ui.md)); komponen ini hanya menyusun tampilan dan alamat. Perilaku bar atas, filter, dan paginasi: [04-data-table.md](04-data-table.md).
+
+**Anatomi.** `<form role="search">` berisi Label `sr-only`, ikon cari 16 px di kiri (berganti Spinner "Memuat hasil" saat mengirim, di tempat yang sama agar tata letak tidak bergeser), Input `type="search"` `bg-card pl-9 text-base md:text-base` (teks tetap 16 px di semua lebar, berbeda dari Input kit yang mengecil ke `md:text-sm`), dan InputError di bawah (`search-field.tsx:84–112`). Prop: `id`, `label` (nama aksesibel), `placeholder`, `url`, `name` (bawaan `q`), `value`, `params`, `maxLength`, `minLength`, `error` (`:13–32`).
+
+**Perilaku.**
+- Mengetik memicu kunjungan `router.get` setelah `LIST_SEARCH_DEBOUNCE_MS` = 300 ms; Enter mengirim seketika (`hooks/use-debounced-search.ts:160–163`, `list-search.ts:11`).
+- Kata cari kosong menghapus parameter cari (daftar penuh); parameter `page` selalu dibuang sehingga hasil kembali ke halaman 1 (`search-field.tsx:59–66`).
+- Kunjungan memakai `replace`, `preserveState`, dan `preserveScroll` agar tombol Kembali tidak melewati tiap pencarian, fokus dan isi kolom terjaga (`use-debounced-search.ts:88–90`).
+- Kata cari lebih pendek dari `minLength` tidak dikirim (`search-field.tsx:28–29`). Batas panjang: `LIST_SEARCH_MAX_LENGTH` = 100 untuk daftar admin dan operasional; `PATIENT_LIST_SEARCH_MAX_LENGTH` = 150 dan `PATIENT_LIST_SEARCH_MIN_LENGTH` = 2 untuk pasien, riwayat, dan kontrol (`list-search.ts:2,5,8`); nilainya sama dengan konstanta `FormRequest` sisi server.
+- Galat validasi server ditampilkan di bawah kolom dan fokus kembali ke kolom (`search-field.tsx:72–76`).
+
+**Token.** `card`, `muted-foreground` (ikon), `danger-foreground` (galat). Lihat [../02-design-tokens.md](../02-design-tokens.md).
+
+**Teks.** Placeholder dan label per daftar (mis. "Cari …"), diberikan pemakai; pola kalimat di [../05-ux-writing.md](../05-ux-writing.md).
+
+**Aksesibilitas.** Label `sr-only` ("nama aksesibel kolom"); landmark `role="search"`; Spinner memakai `role="status"`; galat lewat `aria-describedby` (§5).
+
+**Path kode.** `components/search-field.tsx`, `components/list-search.ts`, `hooks/use-debounced-search.ts`.
+
+**Test penjaga.** `components/search-field.test.tsx`.
+
+## 9. Pemilih tanggal dan isian tanggal formulir
+
+Pemilih tanggal filter (`DatePickerFilter`, `DateRangeFilter`, dan Kalender) dimiliki [04-data-table.md](04-data-table.md) §Pemilih tanggal (Kalender: subbagian §Kalender di bagian itu); berkas ini tidak mengulangnya. Penanda pilihan cepat yang aktif memakai Button `secondary`: lihat Varian kit yang tak terpakai di §1.
+
+### Isian tanggal dan jam di formulir
+
+**Kapan dipakai / tidak.** Tanggal di formulir atau sheet memakai Input `type="date"`, dan jam memakai Input `type="time"`. Pemilih tanggal berkalender dan pilihan cepat hanya untuk filter di bar atas daftar (tautan di atas).
+
+**Anatomi.** Input kit (§3) dengan Label; kontrol tanggal dan jam bawaan peramban.
+
+**Varian dan keadaan.** Tidak ada; keadaan mengikuti Input (§3).
+
+**Token.** Token Input (§3).
+
+**Teks.** Label per formulir; format tanggal: [../05-ux-writing.md](../05-ux-writing.md).
+
+**Aksesibilitas.** Setiap isian punya Label yang terhubung (§3); aturan umum: [../06-accessibility.md](../06-accessibility.md).
+
+**Path kode.** `type="date"`: `schedules/exception-sheet.tsx:99`, `sessions/session-sheet.tsx:177`, `follow-ups/follow-up-sheet.tsx:92`; `type="time"`: `schedules/schedule-sheet.tsx:132`.
+
+**Test penjaga.** `components/schedules/exception-sheet.test.tsx`, `components/follow-ups/follow-up-sheet.test.tsx`; sheet lain tidak punya test khusus.
+
+## 10. TextLink dan komponen kecil lain
+
+### TextLink
+
+**Kapan dipakai / tidak.** Tautan Inertia di dalam kalimat. Aksi berupa teks di sel baris tabel memakai RowOpenButton, dan teks yang dapat dilipat memakai ExpandableText; keduanya dimiliki [03-tables-lists.md](03-tables-lists.md) (RowOpenButton: §Aksi baris; ExpandableText: §Tampilkan selengkapnya).
+
+**Anatomi.** `Link` Inertia berteks `foreground` dengan garis bawah tipis (`decoration-foreground/20`, `underline-offset-4`) (`components/text-link.tsx:13–17`).
+
+**Varian dan keadaan.** Satu tampilan; saat hover garis bawah menebal (`hover:decoration-current!`); fokus keyboard berupa garis luar solid 2 px `ring` dengan jarak 2 px.
+
+**Token.** `foreground`, `ring`.
+
+**Teks.** Teks tautan per pemakai.
+
+**Aksesibilitas.** Elemen `<a>` sungguhan lewat `Link`; fokus terlihat (lihat Varian).
+
+**Path kode.** `components/text-link.tsx`.
+
+**Test penjaga.** Tidak ada test khusus.
+
+## 11. Tata letak formulir
+
+- Urutan per kolom: label, isian, galat (InputError (§5)); jarak mengikuti skala spasi, tanpa nilai arbitrer.
+- Tinggi kontrol seragam `CONTROL_SIZE` = `h-11 md:h-10` (`form-sheet.tsx:19`): 44 px di ponsel, 40 px mulai 768 px. Konstanta ini dipakai bila kontrol tidak memakai kelas ukuran bawaan komponennya (mis. `booking/date-strip.tsx:226`).
+- Formulir di Sheet memakai `FormSheet`, `SheetActions`, dan `FocusFirstError` ([05-overlays-feedback.md](05-overlays-feedback.md) §2). Tombol aksi utama berada di footer; di ponsel penuh lebar dan bertumpuk dengan aksi utama di atas.
+- Formulir halaman penuh (login, daftar, ubah sandi) dimiliki domain `01-auth-account`.
+
+## Komponen terkait
+
+- Alert untuk galat dan peringatan tingkat formulir: [02-cards-alerts-badges.md](02-cards-alerts-badges.md) §3.
+- Dialog, Sheet, Tooltip, Toast: [05-overlays-feedback.md](05-overlays-feedback.md).
+- Bar atas tabel, filter, pemilih tanggal, dan paginasi: [04-data-table.md](04-data-table.md).
+- RowOpenButton dan ExpandableText: [03-tables-lists.md](03-tables-lists.md).
+- Token: [../02-design-tokens.md](../02-design-tokens.md). Teks: [../05-ux-writing.md](../05-ux-writing.md). Aksesibilitas: [../06-accessibility.md](../06-accessibility.md).
+
+## Hal terbuka
+
+- [OQ-153](../../09-open-items.md#oq-153): penyeragaman Input dan Textarea (placeholder, nonaktif, tinggi, radius); §3.
+- [OQ-154](../../09-open-items.md#oq-154): apakah dua nilai berbasis variabel Radix di `ui/select.tsx` masuk lingkup aturan ukuran arbitrer kit; §4.
+- Penggantian ukuran arbitrer kit: [pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah); §4, §6.
+
+## Keputusan & alasan
+
+- D-183 — Switch dibuat tanpa paket baru (tombol `role="switch"`, Spasi dan Enter bawaan tombol) dan menyimpan per klik; Switch yang sedang menyimpan memakai `aria-disabled` agar fokus keyboard tidak hilang.
+- D-251 — Toggle mengikuti ukuran kontrol yang sama dengan komponen lain: 44 px di ponsel dan 40 px mulai 768 px.
+- D-283 — Nomor HP hanya-baca di pengaturan profil memakai latar `muted` dan teks `foreground`, karena Input kit dengan `readOnly` tampil sama dengan isian yang bisa diketik sehingga pasien bisa mengira nomor dapat diubah di tempat.
+- D-292 — Filter tanggal memakai pilihan cepat di popover berkalender (rentang dan satu tanggal), sedangkan isian tanggal di formulir tetap `type="date"`; perilaku pemilih dimiliki [04-data-table.md](04-data-table.md) §Pemilih tanggal.
+- D-293 — Pemilih tanggal memakai `react-day-picker` dan `@radix-ui/react-popover`, karena `Calendar` dan `Popover` shadcn membutuhkan keduanya.
+- D-295 — Laporan memakai satu tombol rentang `required` (maksimum 366 hari) berdampingan dengan segmen Periode, tanpa kolom cari; rincian di [../../domains/10-reports-audit/ui.md](../../domains/10-reports-audit/ui.md).
+- D-300 — Teks SearchField 16 px di semua lebar, sejalan dengan aturan teks isian 16 px dan filter berlabel 16 px.
+- D-334 — Nilai Select yang panjang dipotong dengan elipsis di pemicu agar lembar dan formulir di sheet tidak bisa digeser ke samping; pengecualian yang membungkus ada di §4.
+- D-387 — Pengecualian Select yang membungkus punya tiga pemakai dan rangkaian kelasnya satu konstanta bernama `SELECT_TRIGGER_WRAP` di samping `SELECT_TRIGGER`.
+- DL-57 — Tombol tampil/sembunyi sandi terjangkau keyboard dengan cincin fokus berbasis token, dan latar tombol `outline` memakai putih (`card`), agar aksesibilitas dan kontrak formulir terpenuhi.
+- D-422 — Varian dan ekspor kit yang terbukti tak terpakai (Badge `secondary`/`destructive`/`outline`, SidebarRail) dihapus beserta test khususnya, varian bawaan Badge tetap, supaya kode baru tidak memakai ulang varian yang belum punya ketentuan tampilan proyek; Button `secondary` dikecualikan oleh D-532.
+- D-532 — Varian Button `secondary` dipertahankan karena varian terdaftar di kit dan masih dipakai (penanda pilihan cepat aktif di Pemilih tanggal, warna token `--secondary`).
+- D-423 — Ukuran arbitrer kit diganti padanan skala (atau token bernama bila tampilan menuntut ukuran tetap) karena ukuran yang ditulis langsung menjadi sumber ganda yang bisa berbeda ketika skala desain berubah.
+- D-437 — Pola umum cari otomatis di tabel dan cari manual dijelaskan di satu tempat; cakupan dan batas per daftar tetap milik domain.
