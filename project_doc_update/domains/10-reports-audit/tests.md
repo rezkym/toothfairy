@@ -165,9 +165,9 @@ Test ditulis lebih dulu dan merah, lalu kode mengikutinya. Harapan di bawah diam
 - Angka mengikuti rentang dan filter yang sama dengan angka lain (cabang, dokter) dan lingkup lihat pemanggil; berkas ekspor memuat angka yang sama dengan layar.
 - Kartu "Terlambat" (`ever_late`) tetap sama dengan sekarang.
 
-**Audit pembatalan sesi otomatis dan jadwal mundur** ([spec.md](spec.md) §4.7)
+**Audit pembatalan sesi otomatis; riwayat jadwal mundur bukan catatan aktivitas** ([spec.md](spec.md) §4.7)
 - Setiap sesi yang dibatalkan otomatis menulis satu catatan aktivitas dengan aktor (yang mengubah jadwal, jam buka, atau pengecualian), sesi yang dibatalkan, dan alasan; sesi yang tidak dibatalkan tidak menulis catatan.
-- Pasang, ubah, dan hapus jadwal mundur masing-masing menulis satu jejak; jejak tidak terhapus permanen oleh pembersihan terjadwal maupun manual. Nama log dan kelompok masa simpan mengikuti yang ditetapkan di tiket.
+- Riwayat jadwal mundur tidak menulis catatan aktivitas dan tidak terhapus oleh pembersihan catatan aktivitas, terjadwal maupun manual; test isi riwayat ada di [03-schedule-sessions/tests.md](../03-schedule-sessions/tests.md).
 
 **Test keadaan kode sekarang**
 - Test `ever_late` (`OperationalReportTest.php:61`), `update_late_tolerance` (`ActivityLogBranchesTest.php:125`), dan pasangan praktik cabang kosong (`ActivityLogPracticesTest.php:143`) menguji perilaku yang tetap berlaku; harapannya tidak berubah oleh aturan jadwal mundur.

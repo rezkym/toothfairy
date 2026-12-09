@@ -17,11 +17,13 @@
 | `staff.assistants.index` | `/staff/assistants` | `pages/staff/assistants/index.tsx` | Dokter |
 | `staff.onboarding.index`, `staff.onboarding.show` | `/staff/onboarding`, `/staff/onboarding/{assignment}` | `pages/staff/onboarding/show.tsx` | Asisten dengan penugasan belum dikonfigurasi atau tanpa penugasan |
 | `dashboard` (keterangan akun) | `/dashboard` | `pages/dashboard.tsx` | Akun tanpa cabang, tanpa peran, atau tanpa akses halaman |
-| (rancangan) pengaturan jam buka cabang | belum ditetapkan | belum ada; nama berkas ditetapkan saat tiket | Admin; rincian hak mengikuti arah hak Admin cabang yang masih terbuka ([spec.md §8](spec.md#8-hal-terbuka)) |
+| (rancangan) pengaturan jam buka cabang | belum ditetapkan | belum ada; nama berkas ditetapkan saat tiket | Superadmin (semua cabang), Admin cabang (cabangnya) ([spec.md §4.2](spec.md#42-matriks-hak-akses)) |
 
 Judul tab (`<Head>`), judul halaman (h1) dan breadcrumb sama dengan label menu: "Cabang", "Dokter", "Pengguna", "Asisten", "Onboarding". Di bawah 1024px h1 ada di top bar; h1 halaman hanya tampil mulai 1024px. Letak menu di sidebar per peran milik [../../design/03-layout-navigation.md](../../design/03-layout-navigation.md); pengguna di kerangka onboarding hanya melihat satu item menu "Onboarding" tanpa tombol Keluar di sidebar.
 
 ## 2. Susunan
+
+Bagian ini menggambarkan layar yang ada sekarang, termasuk tombol "hanya Superadmin". Hak Admin cabang untuk membuat akun dokter dan asisten, menambah dokter, mengubah zona waktu dan status cabang, dan mengundang asisten ([spec.md §4.3](spec.md#43-admin-cabang)) belum ada di layar, dan rancangan layar atau menunya belum dibuat.
 
 ### 2.1 `admin/branches`
 

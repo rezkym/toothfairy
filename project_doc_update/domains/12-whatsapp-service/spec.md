@@ -63,7 +63,7 @@ whatsapp-service -(callback HMAC: hasil akhir, status sambungan)-> Laravel
 | Nomor kontak cabang | ya | cabangnya | tidak |
 | Masa simpan "Pengiriman WhatsApp" (pengaturan) | ya | tidak | tidak |
 
-- Hak Admin cabang hanya berlaku untuk WhatsApp; tidak meluas ke hal lain.
+- Hak ini khusus WhatsApp; hak Admin cabang lain dimiliki [02-access-organization](../02-access-organization/spec.md#43-admin-cabang).
 - Tidak ada tombol untuk OTP; kode OTP tidak pernah tampil di layar.
 - Semua aksi tulis diaudit di kelompok `whatsapp` ([10-reports-audit](../10-reports-audit/spec.md)).
 

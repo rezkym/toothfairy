@@ -236,7 +236,6 @@ Untuk istilah komponen lihat [Data Table](../../design/04-components/04-data-tab
 
 - [OQ-140](../../09-open-items.md#oq-140) — Waktu pengembalian kuota Tidak Hadir → [09-open-items](../../09-open-items.md#oq-140).
 - [OQ-51](../../09-open-items.md#oq-51) — Lebar tabel pada tablet, termasuk kolom pemilihan dan baris Terlambat → [09-open-items](../../09-open-items.md#oq).
-- [OQ-159](../../09-open-items.md#oq-159) — Hak Admin cabang memasang jadwal mundur mengikuti arah hak Admin cabang yang belum dirinci → [09-open-items](../../09-open-items.md#oq-159).
 - Pengukuran target kesegaran dan uji beban TC-31 → [09-open-items](../../09-open-items.md#oq).
 - [OQ-133](../../09-open-items.md#oq-133) — Akar timeout dialog Tidak Hadir pada test Browser, bagian dari pemeriksaan teknis testing yang masih dugaan → [09-open-items](../../09-open-items.md#oq-133).
 - [OQ-111](../../09-open-items.md#oq-111) — Ketahanan flash sesi database pada permintaan polling paralel → [09-open-items](../../09-open-items.md#oq).

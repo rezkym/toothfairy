@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: apa yang belum diputuskan user (OQ), usulan apa yang menunggu persetujuan, dan pekerjaan kode apa yang sudah diputuskan tetapi belum dikerjakan. |
-| Sumber kebenaran | `project_doc/10-decision-log.md` §2 dan §4 (OQ lama), keputusan user D-413 sampai D-543 (OQ baru dan pekerjaan kode), kesepakatan per topik yang disetujui user, kode di `52c8d6b` |
+| Sumber kebenaran | `project_doc/10-decision-log.md` §2 dan §4 (OQ lama), keputusan user D-413 sampai D-546 (OQ baru dan pekerjaan kode), kesepakatan per topik yang disetujui user, kode di `52c8d6b` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [README.md](README.md), [08-roadmap-status.md](08-roadmap-status.md), [01-product.md](01-product.md), [04-security-privacy.md](04-security-privacy.md), [06-testing.md](06-testing.md), [07-environments.md](07-environments.md) |
 
@@ -12,7 +12,7 @@
 - OQ terbuka tidak boleh diisi dengan tebakan. Bila sebuah pekerjaan membutuhkan jawabannya, tanyakan ke user.
 - Setiap OQ punya anchor `oq-NNN` dan satu dokumen pemilik. Dokumen lain hanya menautkan ke sini dan tidak menyalin isinya.
 - Rumusan "opsi" dan "rekomendasi" hanya ada bila bahan sumber merumuskannya; bila tidak ada, OQ ditulis tanpa opsi.
-- Nomor berikutnya: **D-544**, **DL-61**, **OQ-162**.
+- Nomor berikutnya: **D-547**, **DL-61**, **OQ-162**.
 - Cara menambah OQ: pakai nomor berikutnya (**OQ-162**), buat anchor bernama `oq-162` (elemen `a` dengan atribut `id`), tulis pertanyaan, dokumen pemilik, dan batas waktu bila ada. Satu OQ untuk satu pertanyaan.
 - OQ yang sudah dijawab user dihapus dari sini; jawabannya menjadi aturan di dokumen pemilik dan baris di "Keputusan & alasan" dokumen itu.
 - Sebagian OQ lama dan OQ baru membahas hal yang berdekatan (kontras, tab, tabel). Tiap nomor tetap berdiri sendiri; tautan "lihat juga" menunjukkan keterkaitannya.
@@ -59,9 +59,6 @@
 
 <a id="oq-123"></a>
 **OQ-123 — Hak lihat jejak aksi WhatsApp untuk Admin cabang.** Apakah Admin cabang boleh melihat jejak aksi WhatsApp cabangnya. Pemilik: [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md). Keputusan terkait: D-481.
-
-<a id="oq-159"></a>
-**OQ-159 — Arah hak Admin cabang.** Apakah Admin cabang boleh "apa pun di cabangnya". Tujuh hal yang perlu jawaban: (a) membuat akun dokter dan asisten, termasuk dokter yang praktik di cabang lain; (b) menambah dokter dan menghubungkannya ke cabang; (c) mengubah zona waktu dan status aktif cabang; (d) apakah mencakup rekam medis; (e) undangan asisten; (f) menambah cabang; (g) mengatur Admin lain. Tidak ada yang dikerjakan sebelum user memutuskan. Dua pengecualian sudah diputuskan: kuota cabang dan WhatsApp cabang. Pemilik: [domains/02-access-organization/spec.md](domains/02-access-organization/spec.md). Keputusan terkait: D-440, D-466, D-481.
 
 ### Privasi, data nyata, dan persetujuan
 
@@ -325,6 +322,7 @@ Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua b
 
 ### Akses dan organisasi
 
+- Perluasan hak Admin cabang untuk cabangnya: membuat akun dokter dan asisten, menambah dokter dan menghubungkannya ke cabangnya, mengubah zona waktu (tetap tunduk D-497 dan D-519), status, dan jam buka cabangnya, dan membuat undangan asisten; Admin cabang tetap tidak membaca atau mengubah rekam medis, tidak menambah cabang, dan tidak mengatur akun Admin lain; untuk dokter yang juga praktik di cabang lain hanya hubungan dengan cabangnya yang berubah. Menyentuh `BranchPolicy`, `DoctorPolicy`, `UserPolicy`, `DoctorAssistantInvitePolicy`, `UpdateBranch`, dan `UpdateBranchRequest`, serta route, menu, dan test yang menguji keadaan sekarang. Celah untuk tiket kode: akun asisten buatan Admin cabang belum terikat cabang sehingga belum tampil di daftar pengguna cabangnya, dan undangan selalu terikat satu dokter; mekanismenya ditetapkan saat tiket. Keputusan terkait: D-440, D-546.
 - Hapus izin langsung per akun, pembersihan teraudit, dan gerbang role Superadmin (`UpdateUserAccess.php`, `BranchPolicy`, `DoctorPolicy`, `UserPolicy`, `AuditLogViewerScope`, `UserResource.php` `getAllPermissions`, test P4). Keputusan terkait: D-439.
 - Kebijakan WhatsApp per cabang untuk Admin cabang (`routes/admin.php`; 403 atau 404 sesuai aturan). Keputusan terkait: D-481, D-444.
 - Zona waktu cabang hanya WIB, WITA, WIT, dan terkunci bila ada sesi mendatang (`UpdateBranchRequest.php`). Keputusan terkait: D-497, D-519.
@@ -333,7 +331,7 @@ Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua b
 - Izin edit rekam medis paling lama 30 hari dan permintaan izin ganda ditolak. Keputusan terkait: D-502, D-505.
 - Akun dokter dan asisten menyunting rekam medis lewat izin edit. Keputusan terkait: D-485.
 - Kontak bantuan dan "Nomor kontak cabang". Keputusan terkait: D-479.
-- Jam buka cabang (tabel baru dan layar). Keputusan terkait: D-503, D-515.
+- Jam buka cabang (tabel baru dan layar; Admin cabang mengisi hanya cabangnya). Keputusan terkait: D-503, D-515, D-546.
 - Kelompok "Hak ubah rekam medis", masa simpan audit per kelompok (`CleanAuditLogs.php`), dan jenis gigi ke kelompok medis. Keputusan terkait: D-451, D-441.
 
 ### Auth dan akun
@@ -354,7 +352,7 @@ Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua b
 - Sesi tidak boleh dibatalkan selama ada pasien Sedang Diperiksa. Keputusan terkait: D-512.
 - Sesi batal membatalkan pendaftaran otomatis dan memberi notifikasi. Keputusan terkait: D-436, D-453, D-480.
 - Kuota per cabang, dengan Admin cabang hanya mengubah kuota cabangnya (lima FormRequest, `lang/id/system-settings.php`, `admin/settings.tsx`). Keadaan kode sekarang: satu kuota bawaan global di `system_settings`. Keputusan terkait: D-466, D-538.
-- Jadwal mundur, pencatatan datanya, dan tampilannya. Tanda hanya dapat dipasang pada sesi yang punya pasien Terdaftar, Terlambat, Menunggu, atau Sedang Diperiksa (tombol tidak aktif dengan keterangan "Belum ada pasien di sesi ini."), dan hilang sendiri saat semua pasien selesai dilayani atau hari sesi berakhir. Keputusan terkait: D-520, D-526, D-528, D-533, D-534, D-541, D-542.
+- Jadwal mundur, pencatatan datanya, dan tampilannya. Tanda hanya dapat dipasang pada sesi yang punya pasien Terdaftar, Terlambat, Menunggu, atau Sedang Diperiksa (tombol tidak aktif dengan keterangan "Belum ada pasien di sesi ini."), dan hilang sendiri saat semua pasien selesai dilayani atau hari sesi berakhir. Riwayatnya disimpan sebagai data domain sesi tanpa pembersihan otomatis dan tanpa hapus permanen (D-544), dan Admin cabang boleh memasang, mengubah, dan menghapusnya hanya di cabangnya (D-545). Keputusan terkait: D-520, D-526, D-528, D-533, D-534, D-541, D-542, D-544, D-545.
 - Pasien tidak boleh punya pendaftaran aktif yang beririsan. Keputusan terkait: D-491, D-498, D-499, D-500.
 - Alasan wajib saat petugas memindahkan jadwal. Keputusan terkait: D-434.
 - Aksi antrean hanya pada hari sesi dan menolak sesi batal. Keputusan terkait: D-494.
@@ -409,11 +407,14 @@ Hal berikut bukan pertanyaan untuk user. Keputusannya diambil tim teknis saat ti
 - D-416 — header keamanan dipasang di lapisan web server dan aplikasi.
 - D-417 — tingkat log dibedakan per lingkungan; D-427 menetapkan nilainya.
 - D-439 — izin langsung per akun dihapus; hak ditentukan role.
-- D-440 — arah hak Admin cabang menunggu keputusan user (OQ-159).
+- D-440 — Admin cabang diarahkan boleh mengelola cabangnya sendiri; dirinci dan menjadi aturan lewat D-546.
 - D-444 — penolakan akses lintas cabang memakai 403 atau 404 sesuai aturan.
 - D-451 — hak ubah rekam medis dikelompokkan dan masa simpan audit dibedakan per kelompok.
 - D-463 — target performa dicatat belum terbukti.
 - D-466 — kuota diatur per cabang dengan batas maksimum 10.
+- D-544 — riwayat jadwal mundur adalah data domain sesi, tidak ikut pembersihan otomatis, dan hanya tunduk pada [OQ-10](#oq-10).
+- D-545 — Admin cabang boleh memasang, mengubah, dan menghapus jadwal mundur hanya di cabangnya.
+- D-546 — hak Admin cabang atas cabangnya menjadi aturan; rekam medis, menambah cabang, dan mengatur akun Admin lain tetap di luar hak Admin cabang.
 - D-472 — aturan alamat asli pengunjung masuk daftar periksa Produksi.
 - D-473 — pemeriksaan teknis dan uji beban dicatat sebagai hal terbuka.
 - D-477 — cadangan produksi wajib ada sebelum data nyata.
