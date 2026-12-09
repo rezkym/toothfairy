@@ -82,7 +82,7 @@ Tabel usulan `session_delay_histories` (riwayat jadwal mundur):
 Aturan pada tabel riwayat:
 - Catatan teknis: bentuk baris riwayat saat perubahan diterapkan ke sesi berikutnya ditetapkan saat tiket; syaratnya, laporan keterlambatan ([Laporan dan audit](../10-reports-audit/spec.md)) dapat menghitung per sesi dengan benar.
 - Setiap pasang, ubah, dan hapus menambah satu baris. Baris tidak diubah dan tidak dihapus permanen. Jadwal mundur yang hilang sendiri tidak menghapus riwayatnya.
-- Kelompok masa simpan riwayat ditetapkan saat tiket: bergabung ke kelompok yang sudah ada atau menjadi baris dengan masa simpan sendiri. Daftar kelompok dan aturannya ada di [Keamanan: Audit](../../04-security-privacy.md#kelompok-dan-masa-simpan).
+- Riwayat ini data domain sesi, bukan catatan aktivitas: tidak termasuk kelompok audit, tidak punya baris masa simpan, dan tidak ikut pembersihan otomatis catatan aktivitas ([Keamanan: Audit](../../04-security-privacy.md#kelompok-dan-masa-simpan)). Penghapusannya kelak hanya mengikuti kebijakan retensi data nyata ([OQ-10](../../09-open-items.md#oq-10)).
 - Tidak ada pengolahan atau perkiraan otomatis dari data ini. Data yang sudah ada tetap dipakai apa adanya: `appointments.checked_in_at`, `visits.started_at` dan `visits.finished_at`, serta peristiwa status pendaftaran dengan `occurred_at` ([Pendaftaran](../04-booking/data.md), [Rekam klinis](../06-clinical-records/data.md)).
 
 Tabel dan kolom usulan ini tidak digambar di [ERD](#4-erd-mermaid-domain) karena belum ada di aplikasi; relasinya hanya ke `appointment_sessions` dan `users`.

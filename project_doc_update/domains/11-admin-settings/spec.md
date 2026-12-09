@@ -49,7 +49,7 @@ Jangan menulis atau membaca rancangan seolah kodenya sudah berubah.
 
 **Rancangan disetujui:** pengaturan sistem, teks persetujuan, kondisi gigi, dan WhatsApp hanya untuk Superadmin lewat role; izin langsung per akun dihapus (model hak akses dimiliki [02-access-organization](../02-access-organization/spec.md)). Pengecualian yang sudah disetujui: kuota per cabang dan WhatsApp per nomor dapat diubah Admin cabang untuk cabangnya (§4.B). Keadaan kode sekarang masih mengizinkan pemegang izin langsung non-Admin ([backend.md](backend.md) §4); belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md).
 
-Arah hak Admin cabang "boleh apa pun di cabangnya" belum diputuskan rinci dan tidak dijalankan atau ditulis sebagai aturan; lihat [09-open-items.md](../../09-open-items.md).
+Hak Admin cabang atas cabangnya (akun dokter dan asisten, dokter dan hubungannya ke cabang, zona waktu, status, dan jam buka cabang, undangan asisten) dan batasnya dimiliki [02-access-organization](../02-access-organization/spec.md#43-admin-cabang); pengaturan sistem, teks persetujuan, dan kondisi gigi tetap hanya Superadmin, kecuali pengecualian kuota dan WhatsApp di atas.
 
 ## 3. Kebutuhan
 
@@ -146,7 +146,7 @@ Catatan ID: OPS-06 dihapus. Kasus uji TC-32 (Baileys disconnected) dan TC-53 (Su
 
 **4.B.4 Hak WhatsApp per nomor.**
 - Nomor utama (OTP): hanya Superadmin yang mengelola.
-- Nomor cabang: Admin cabang boleh melihat status, memindai QR, menyambung ulang, dan **menghapus sesi** untuk cabangnya, dan melihat antrean pemberitahuan cabangnya; Superadmin untuk semua cabang. Hak ini hanya untuk WhatsApp dan tidak meluas ke hal lain.
+- Nomor cabang: Admin cabang boleh melihat status, memindai QR, menyambung ulang, dan **menghapus sesi** untuk cabangnya, dan melihat antrean pemberitahuan cabangnya; Superadmin untuk semua cabang. Hak ini khusus WhatsApp; hak Admin cabang lain dimiliki [02-access-organization](../02-access-organization/spec.md#43-admin-cabang).
 - Tabel hak per aksi lengkap: [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §2. Layar tabel WhatsApp per nomor dan "Antrean pesan WhatsApp": [12-whatsapp-service/ui.md](../12-whatsapp-service/ui.md) §1.B dan §2.B. Keadaan kode sekarang: satu layar `admin/whatsapp`, hanya Superadmin (§4.A.1, §4.A.5).
 
 ## 5. Status & transisi
@@ -229,7 +229,8 @@ Tidak ada transisi ke "terhapus" atau "nonaktif tanpa pengganti".
 - D-278 — Satu nama klinik di layar dari `APP_NAME`: teks persetujuan versi 1 dan nama klinik di database tidak diubah karena sudah disetujui pasien.
 - D-433 — Judul tab mengikuti `APP_NAME` sesuai kode, dan cadangan "Laravel" ganda dikerjakan terpisah.
 - D-439 — Hak akses hanya dari role (izin langsung per akun dihapus) dan operasi khusus Superadmin mensyaratkan role, termasuk pengaturan sistem, teks persetujuan, kondisi gigi, dan WhatsApp: kode dikerjakan terpisah.
-- D-440 — Arah "Admin cabang boleh apa pun di cabangnya" dicatat tanpa dieksekusi: rinciannya dibahas nanti.
+- D-440 — Admin cabang diarahkan boleh mengelola cabangnya sendiri; rinciannya (D-546) dimiliki domain 02 dan tidak mengubah layar pengaturan di domain ini.
+- D-546 — Hak Admin cabang atas cabangnya dimiliki domain 02, sedangkan pengaturan sistem, teks persetujuan, dan kondisi gigi tetap hanya Superadmin; alasan: D-546 tidak memberi Admin cabang hak atas ketiganya.
 - D-451 — Masa simpan catatan aktivitas diatur Superadmin per kelompok dengan empat kelompok terkunci selamanya, sebelas kelompok bawaan 365 hari, peringatan saat memendekkan, dan penghapusan tetap di jadwal 03:00.
 - D-465 — Teks persetujuan versi 1 aktif di semua lingkungan dengan penanda "[alamat klinik]" dan "[nomor kontak klinik]": penggantian adalah syarat sebelum data nyata, dan caranya diputuskan sebelum itu.
 - D-466 — Kuota maksimal 10 pasien per sesi dalam tabel per cabang adalah pilihan user (bukan rekomendasi): Superadmin menerapkan bawaan massal atau satu cabang, Admin cabang hanya cabangnya.
@@ -250,8 +251,6 @@ Terbuka yang sudah bernomor (dirujuk apa adanya):
 - [OQ-10](../../09-open-items.md#oq-10) — kebijakan retensi catatan aktivitas (§4.B.3).
 - [OQ-47](../../09-open-items.md#oq-47) butir (e) — service WhatsApp dihubungi setiap kali halaman `admin/whatsapp` berganti halaman daftar atau dicari, tanpa cache (§4.A.5).
 - [OQ-113](../../09-open-items.md#oq-113) — label status sambungan WhatsApp: tabel nomor rancangan berbeda dari enum sekarang; perlu satu istilah untuk dua layar ([12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §8).
-
-Arah yang belum diputuskan rinci dan tidak dieksekusi (tanpa nomor OQ di sini): Admin cabang "boleh apa pun di cabangnya" (§2). Dicatat di [09-open-items.md](../../09-open-items.md); model hak akses: [02-access-organization/spec.md](../02-access-organization/spec.md).
 
 **Daftar pekerjaan kode** (TDD, PR ke `staging`; tanpa urutan mengikat, urutan tiket dan nomor di [09-open-items.md](../../09-open-items.md)):
 - Menyelaraskan hak akses pengaturan sistem, teks persetujuan, kondisi gigi, dan WhatsApp ke role saja (hapus jalur izin langsung dan sesuaikan tiga test pemegang izin langsung non-Admin).

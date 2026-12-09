@@ -56,7 +56,7 @@ Route `staff.doctors.late-tolerance.update` (ubah toleransi dokter di luar onboa
 
 ### 1.4 Jam buka cabang (rancangan)
 
-Belum ada route, FormRequest, Action, maupun Policy untuk jam buka cabang; semuanya ditetapkan saat tiket. Aturan, hak (admin; rincian mengikuti arah hak Admin cabang yang masih terbuka), dan layar ada di [spec-aturan-operasional.md §4.14](spec-aturan-operasional.md#414-jam-buka-cabang) dan [ui.md §2.7](ui.md#27-pengaturan-jam-buka-cabang-rancangan); tabel rancangan di [data.md §1.10](data.md#110-jam-buka-cabang-rancangan). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+Belum ada route, FormRequest, Action, maupun Policy untuk jam buka cabang; semuanya ditetapkan saat tiket. Aturan, hak (Superadmin semua cabang, Admin cabang hanya cabangnya), dan layar ada di [spec-aturan-operasional.md §4.14](spec-aturan-operasional.md#414-jam-buka-cabang) dan [ui.md §2.7](ui.md#27-pengaturan-jam-buka-cabang-rancangan); tabel rancangan di [data.md §1.10](data.md#110-jam-buka-cabang-rancangan). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
 ## 2. FormRequest
 
@@ -169,7 +169,7 @@ Aturan umum otorisasi berlapis (peran → izin → lingkup → kepemilikan) dan 
 | `Assignment::viewOnboarding` | role `assistant` dan izin `schedules.manage` (403 bila tidak); penugasan milik akun itu dan praktik (pasangan, dokter, cabang) aktif, selain itu 404 |
 | `Assignment::revoke` | role `doctor`, izin `assistants.manage`, punya profil dokter (403 bila tidak); penugasan milik dokter itu, selain itu 404 |
 
-Membuat undangan hanya dokter pemilik; Superadmin dan Admin tidak membuat undangan, hanya mencabutnya.
+Keadaan sekarang: membuat undangan hanya dokter pemilik; Superadmin dan Admin tidak membuat undangan, hanya mencabutnya. Aturan: Admin cabang boleh membuat undangan untuk cabangnya ([spec-aturan-operasional.md §4.9](spec-aturan-operasional.md#49-undangan-asisten)); belum diterapkan.
 
 ### 4.6 Gerbang onboarding asisten
 
@@ -193,7 +193,7 @@ Membuat undangan hanya dokter pemilik; Superadmin dan Admin tidak membuat undang
 
 ### 4.8 Keadaan sekarang yang belum sesuai aturan yang diputuskan
 
-Aturan yang diputuskan: izin langsung per akun tidak ada; operasi khusus Superadmin (membuat cabang, akun, dokter; ubah role dan izin; pengaturan sistem, kondisi gigi, teks persetujuan; WhatsApp nomor utama) mensyaratkan **role** `superadmin`, bukan sekadar izin ([spec.md §4.1](spec.md#41-model-hak-akses)). Keadaan aplikasi:
+Aturan yang diputuskan: izin langsung per akun tidak ada; operasi khusus Superadmin (membuat cabang; ubah role dan izin serta mengatur akun Admin lain; pengaturan sistem, kondisi gigi, teks persetujuan; WhatsApp nomor utama) mensyaratkan **role** `superadmin`, bukan sekadar izin ([spec.md §4.1](spec.md#41-model-hak-akses)); Admin cabang boleh membuat akun dokter dan asisten, menambah dokter dan menghubungkannya ke cabangnya, mengubah zona waktu, status, dan jam buka cabangnya, dan mengundang asisten, hanya untuk cabangnya ([spec.md §4.3](spec.md#43-admin-cabang)). Keadaan aplikasi:
 
 | Lokasi | Keadaan sekarang |
 |---|---|
@@ -202,6 +202,7 @@ Aturan yang diputuskan: izin langsung per akun tidak ada; operasi khusus Superad
 | `SystemSettingPolicy`, `ToothConditionPolicy`, `ConsentTextPolicy`, route `admin.whatsapp.*` | Memeriksa izin (`settings.manage`, `consent-texts.manage`, `whatsapp.manage`); tidak mensyaratkan role. |
 | `UpdateUserAccess::ASSIGNABLE_PERMISSIONS` (13 izin), `UpdateUserAccessRequest`, `UserController::index` (`permission_options`), sheet akses di UI | Memungkinkan pemberian izin langsung per akun non-Admin. |
 | `app/Support/Audit/AuditLogViewerScope.php` dan `ListAuditLogs` | Akun tanpa role `admin`/`doctor`/`assistant` yang memegang izin melihat semua catatan (lingkup `all`). |
+| Hak Admin cabang atas cabangnya ([spec.md §4.3](spec.md#43-admin-cabang)) | `BranchPolicy::create`, `DoctorPolicy::create`, dan `UserPolicy::create` menolak Admin cabang (`isBranchScopedAdmin`); `UpdateBranch` hanya menulis `name` dan `address` untuk Admin cabang dan `UpdateBranchRequest` menolak `timezone` serta `is_active` darinya; `DoctorPolicy::updateBranches` dan `updateStatus` serta `DoctorAssistantInvitePolicy::create` tidak mengizinkannya. Aturan: Admin cabang boleh, hanya untuk cabangnya (dan hanya hubungan dokter dengan cabangnya bila dokter juga praktik di cabang lain). |
 | Hak Admin cabang untuk WhatsApp cabangnya | Route `admin.whatsapp.*` dijaga `can:whatsapp.manage` dan hanya role `superadmin` yang memegangnya. |
 | Batas kuota per cabang | Belum ada (validasi kuota 1–65535 di lima FormRequest). |
 | `User::canOperatePractice` (`app/Models/User.php:126`) | Tidak memeriksa `doctors.is_active`, sedangkan `DoctorBranch::scopeOperableBy` (`app/Models/DoctorBranch.php:21`) memeriksanya. Aturan: dokter nonaktif menutup praktik di semua jalur; kedua jalur disamakan. Daftar pemakai `canOperatePractice` dan Policy yang menambah `doctor.is_active` sendiri ada di [spec-aturan-operasional.md §4.5](spec-aturan-operasional.md#45-dokter-asisten-dan-akun-berperan-ganda). |

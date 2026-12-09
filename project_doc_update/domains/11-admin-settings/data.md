@@ -69,7 +69,7 @@ Aturan yang disetujui user:
 
 Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md). Keadaan kode sekarang: satu nilai global `default_session_capacity` (tabel di atas), batas atas 65535 pada lima FormRequest ([backend.md](backend.md) §2), seeder bawaan 5. Nama tabel dan kolom kuota per cabang `[VERIFIKASI saat tiket]`.
 
-Terbuka (ditulis di [09-open-items.md](../../09-open-items.md)): (1) bentuk "tahu perubahan" bagi Superadmin (daftar perubahan di layar, lonceng, atau cukup catatan aktivitas); (2) apakah nilai bawaan `system_settings.default_session_capacity` ikut per cabang atau tetap satu nilai global di samping tabel per cabang; (3) hak Admin cabang atas kuota dibanding arah hak Admin cabang yang belum diputuskan. Pemilik aturan kuota dan jadwal adalah [03-schedule-sessions](../03-schedule-sessions/spec.md); domain ini hanya menyimpan dan menampilkan nilainya.
+Terbuka (ditulis di [09-open-items.md](../../09-open-items.md)): (1) bentuk "tahu perubahan" bagi Superadmin (daftar perubahan di layar, lonceng, atau cukup catatan aktivitas); (2) apakah nilai bawaan `system_settings.default_session_capacity` ikut per cabang atau tetap satu nilai global di samping tabel per cabang. Pemilik aturan kuota dan jadwal adalah [03-schedule-sessions](../03-schedule-sessions/spec.md); domain ini hanya menyimpan dan menampilkan nilainya.
 
 ### B. Rancangan disetujui: pengaturan kontak bantuan
 

@@ -43,8 +43,9 @@ Format: `D-xx — alasan satu kalimat`. Keputusan di bagian ini jangan "diperbai
 - D-244 (butir 2) — Operasi khusus Superadmin mensyaratkan role `superadmin`, bukan sekadar izin; lingkup cabang ditegakkan untuk Admin yang bukan Superadmin.
 - D-242 — Akun Admin tanpa cabang ditolak terpusat oleh `Gate::before`, dan Admin tanpa akses klinis.
 - D-241 — Admin cabang memegang paket izin operasional yang berlaku hanya di cabangnya.
+- D-546 — Admin cabang boleh mengelola cabangnya sendiri (termasuk jam buka) tetapi tidak membaca atau mengubah rekam medis, tidak menambah cabang, dan tidak mengatur akun Admin lain; alasan: akun Admin hanya diatur Superadmin supaya Admin cabang tidak dapat menaikkan haknya sendiri.
 - D-444 — Tanpa izin atau peran 403, di luar lingkup 404, mengikuti pola 14 Policy dan praktik OWASP agar keberadaan data tidak bocor.
-- D-481 — Admin cabang mengatur WhatsApp cabangnya (termasuk hapus sesi) tanpa perluasan hak di luar WhatsApp; nomor utama hanya Superadmin.
+- D-481 — Admin cabang mengatur WhatsApp cabangnya (termasuk hapus sesi) tanpa memberi hak di luar WhatsApp; nomor utama hanya Superadmin.
 - D-452 — Ringkasan jadwal umum boleh tanpa login hanya sebagai angka tanpa identitas, hanya membaca, dan dibatasi; semua polling lain wajib login.
 - D-86 — Pencabutan assignment juga mencabut delegasi medis aktif pasangan dokter–asisten–cabang itu agar izin lama tidak hidup lagi.
 - D-232 — Pendaftaran baru ke praktik dokter, pasangan, atau cabang nonaktif ditolak untuk semua pelaku.
@@ -82,6 +83,7 @@ Format: `D-xx — alasan satu kalimat`. Keputusan di bagian ini jangan "diperbai
 
 - D-451 — Masa simpan audit diatur per kelompok oleh Superadmin; empat kelompok terkunci selamanya, sebelas lainnya bawaan 365 hari dengan pilihan tetap, memperpendek wajib peringatan dan konfirmasi.
 - D-418 — 365 hari dikonfirmasi sebagai nilai bawaan audit nonmedis; kebijakan data nyata ([OQ-10](09-open-items.md#oq-10)) tetap terbuka.
+- D-544 — Riwayat jadwal mundur bukan catatan aktivitas dan tidak ikut pembersihan otomatis; alasan: masa simpan bawaan akan menghapusnya sebelum terpakai untuk perkiraan, dan penghapusannya kelak hanya mengikuti [OQ-10](09-open-items.md#oq-10).
 - D-482 — Catatan pengiriman WhatsApp punya baris masa simpan sendiri bawaan 1 tahun dan bukan kelompok terkunci.
 - D-441 — Audit jenis gigi masuk kelompok jejak medis yang tidak dibersihkan.
 - D-218 — Halaman audit memakai whitelist dan menyembunyikan nilai klinis untuk semua pemegang izin lihat.

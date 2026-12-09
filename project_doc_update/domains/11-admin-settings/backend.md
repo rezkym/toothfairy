@@ -135,11 +135,11 @@ Gerbang pusat `Gate::before` menolak semua kemampuan Admin yang tidak punya caba
 
 Gerbang role tambahan di atas izin (pertahanan berlapis) dinilai saat tiket penyelarasan hak akses; setelah izin langsung dihapus, izin `settings.manage`, `consent-texts.manage`, dan `whatsapp.manage` hanya dipegang role `superadmin` (`RoleAndPermissionSeeder.php:36,37,39`).
 
-Arah hak Admin cabang "boleh apa pun di cabangnya" belum diputuskan rinci dan **tidak ditulis sebagai aturan** di domain ini; lihat [09-open-items.md](../../09-open-items.md). Kuota per cabang dan WhatsApp per nomor adalah pengecualian yang sudah disetujui dan ditulis di bagian B.
+Hak Admin cabang atas cabangnya dimiliki [02-access-organization](../02-access-organization/spec.md#43-admin-cabang) dan tidak ditulis ulang di domain ini. Kuota per cabang dan WhatsApp per nomor adalah pengecualian yang sudah disetujui dan ditulis di bagian B.
 
 ### B. Rancangan disetujui
 
-- Kuota per cabang: Superadmin membaca dan mengubah semua cabang dan menerapkan massal; Admin cabang membaca dan mengubah hanya cabangnya. Cabang lain untuk Admin cabang = 404 (pola pelingkupan cabang [02-access-organization](../02-access-organization/spec.md)). Cara melingkup, dan hak Admin cabang atas kuota dibanding arah hak Admin cabang yang belum diputuskan, terbuka ([09-open-items.md](../../09-open-items.md)).
+- Kuota per cabang: Superadmin membaca dan mengubah semua cabang dan menerapkan massal; Admin cabang membaca dan mengubah hanya cabangnya. Cabang lain untuk Admin cabang = 404 (pola pelingkupan cabang [02-access-organization](../02-access-organization/spec.md)). Cara melingkup ditetapkan saat tiket.
 - Kontak bantuan dan masa simpan: hanya Superadmin lewat role.
 - WhatsApp per nomor: tabel hak per aksi di [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §2; ringkasan di [spec.md](spec.md) §4.B.4. Nomor utama hanya Superadmin; Admin cabang hanya aksi tertentu pada nomor cabangnya. Penegakannya (Policy atau `can:` per sesi) `[VERIFIKASI saat tiket]`; pemilik kontrak service [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §4.
 

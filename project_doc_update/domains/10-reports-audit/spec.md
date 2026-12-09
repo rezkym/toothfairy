@@ -53,7 +53,7 @@ Aturan peran:
 - Superadmin tanpa akses rekam medis: `User::mayViewClinicalRecords()` mensyaratkan bukan Superadmin, punya role dokter atau asisten, dan `medical-records.view` (`app/Models/User.php:88–91`).
 - Admin tanpa cabang ditolak untuk semua kemampuan oleh `Gate::before` (`app/Providers/AppServiceProvider.php:75–80`), termasuk laporan dan audit log.
 - Hak hanya dari role (plus cabang Admin, profil dokter, penugasan asisten); izin langsung per akun dihapus. **Disetujui, belum di kode.** Keadaan kode: `AuditLogViewerScope::for()` memberi lingkup `all` kepada akun tanpa role admin/dokter/asisten yang memegang `audit-log.view` (`app/Support/Audit/AuditLogViewerScope.php:40`). `Appointment::scopeOperableBy()` dan `DoctorBranch::scopeOperableBy()` memakai `$user->can($permission)` sehingga izin langsung tetap berlaku di sana (`app/Models/Appointment.php:113–128`, `app/Models/DoctorBranch.php:21–51`). Pekerjaan kode terpisah, lihat [09-open-items.md](../../09-open-items.md). Aturan akses lengkap: [02-access-organization/spec.md](../02-access-organization/spec.md).
-- Admin cabang "boleh apa pun di cabangnya" masih arah, belum rinci. Dokumen ini menulis keadaan sekarang saja; lihat §8.
+- Hak Admin cabang atas cabangnya dimiliki [02-access-organization](../02-access-organization/spec.md#43-admin-cabang); di domain ini Admin cabang hanya melihat laporan dan audit cabangnya dan tidak melihat log medis (matriks [§4.2](../02-access-organization/spec.md#42-matriks-hak-akses)).
 
 ## 3. Kebutuhan
 
@@ -242,13 +242,13 @@ Tidak ada tombol untuk OTP dan kode OTP tidak pernah tampil. Pembacaan status da
 
 Keadaan kode: hanya `reset_whatsapp_pairing` yang diaudit (`app/Actions/Admin/ResetWhatsappPairing.php:39–43`). Admin cabang belum punya akses WhatsApp (`routes/admin.php:48–49`, `can:whatsapp.manage` hanya Superadmin menurut `RoleAndPermissionSeeder.php`).
 
-### 4.7 Audit pembatalan sesi otomatis dan jadwal mundur
+### 4.7 Audit pembatalan sesi otomatis; riwayat jadwal mundur bukan catatan aktivitas
 
-**Disetujui, belum di kode.** Aturan yang memicu keduanya milik [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md); domain ini hanya menetapkan bahwa keduanya tercatat.
+**Disetujui, belum di kode.** Aturan yang memicu pembatalan sesi otomatis milik [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md); domain ini hanya menetapkan bahwa pembatalan itu tercatat.
 
 1. **Pembatalan sesi otomatis.** Setiap sesi yang dibatalkan otomatis karena jadwal, jam buka cabang, atau pengecualian/cuti diubah dicatat di catatan aktivitas, satu catatan per sesi: aktor (pihak yang mengubah jadwal, jam buka, atau pengecualian), sesi yang dibatalkan, dan alasan. Dasar: BR-06 (perubahan jadwal atau sesi diaudit).
-2. **Jadwal mundur.** Riwayat pasang, ubah, dan hapus jadwal mundur adalah jejak: disimpan, tidak dihapus permanen. Isi dan alasan terstruktur milik domain 03 dan [03-data-model.md](../../03-data-model.md).
-3. **Belum ditetapkan:** nama log dan nama aksi untuk keduanya, kelompok audit tempatnya (§6.1), dan kelompok masa simpan riwayat jadwal mundur (§4.4) ditetapkan saat tiket.
+2. **Jadwal mundur.** Riwayat pasang, ubah, dan hapus jadwal mundur bukan catatan aktivitas: tidak masuk kelompok audit (§6.1), tidak punya baris masa simpan, dan tidak ikut pembersihan di §4.4. Isi dan aturan simpannya milik [03-schedule-sessions/data.md](../03-schedule-sessions/data.md#1-tabel-milik-domain).
+3. **Belum ditetapkan:** nama log dan nama aksi untuk pembatalan sesi otomatis serta kelompok audit tempatnya (§6.1) ditetapkan saat tiket.
 4. Aturan penulisan yang sama dengan aksi lain: [spec-audit-aksi.md](spec-audit-aksi.md) §4.3 (transaksi yang sama, tanpa data berlebih).
 
 **Keadaan kode sekarang** (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)): tidak ada pembatalan sesi otomatis dan tidak ada jadwal mundur; baris tabel aksi: [spec-audit-aksi.md](spec-audit-aksi.md) §4.3.
@@ -304,7 +304,8 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 
 ## 7. Keputusan & alasan
 
-- D-526 — Jadwal mundur hanya mengumpulkan data (riwayat pasang, ubah, hapus tanpa hapus permanen; alasan terstruktur; jam mulai praktik sebenarnya per sesi). Kutipan user: "abaikan improve nya fokus ke gathering data yang berdampak". Tidak ada pengolahan atau perkiraan otomatis; kelompok masa simpan riwayat ditetapkan saat tiket.
+- D-526 — Jadwal mundur hanya mengumpulkan data (riwayat pasang, ubah, hapus tanpa hapus permanen; alasan terstruktur; jam mulai praktik sebenarnya per sesi). Kutipan user: "abaikan improve nya fokus ke gathering data yang berdampak". Tidak ada pengolahan atau perkiraan otomatis.
+- D-544 — Riwayat jadwal mundur adalah data domain sesi, bukan catatan aktivitas, sehingga tidak ikut pembersihan otomatis dan tidak punya masa simpan; alasan: datanya untuk perkiraan di masa depan, kecil, tanpa data medis atau identitas pasien, dan masa simpan bawaan 365 hari akan menghapusnya sebelum terpakai.
 - D-527 — Laporan dan ekspor menambah empat angka keterlambatan; rata-rata menit jadwal mundur memakai angka terbesar per sesi (jawaban user); "Pernah Terlambat" tetap; tetap angka sederhana tanpa grafik ramai (SOUL B3).
 - D-530 — Sesi yang dibatalkan otomatis dicatat di catatan aktivitas dengan aktor, sesi, dan alasan, sesuai BR-06 (perubahan jadwal atau sesi diaudit).
 - D-451 — Masa simpan diatur per kelompok oleh Superadmin dan empat kelompok dikunci selamanya, supaya jejak medis dan jejak siapa yang mengatur penghapusan tidak pernah hilang sementara catatan operasional tetap bisa dibersihkan.
@@ -359,8 +360,7 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 | Kepala tabel laporan menempel saat digulir | Gagasan terbuka; aplikasi sekarang tidak menempel. Apakah butir ini termasuk keputusan 12.20 (ukuran dan bentuk komponen terbuka) belum dipastikan | [OQ-122](../../09-open-items.md#oq-122) |
 | Hak lihat jejak aksi WhatsApp bagi Admin cabang | Terbuka; sekarang hanya lingkup `all` yang melihat kelompok `whatsapp` (§4.6) | [OQ-123](../../09-open-items.md#oq-123) |
 | Sesi login yang masih aktif ikut terhapus saat ganti atau reset password dan saat akun dinonaktifkan | Terbuka; aturan menyebut "sesi login kedaluwarsa", kode menghapus semua sesi akun (§4.5) | [01-auth-account/spec.md](../01-auth-account/spec.md); [OQ-124](../../09-open-items.md#oq-124) |
-| Pekerjaan kode terpisah: empat angka keterlambatan di laporan dan ekspor (§4.1), audit pembatalan sesi otomatis dan jadwal mundur (§4.7) | Disetujui, belum dikerjakan; nama log, nama aksi, dan kelompok masa simpan riwayat jadwal mundur ditetapkan saat tiket | [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah); [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md), [05-queue/spec.md](../05-queue/spec.md) |
-| Admin cabang "boleh apa pun di cabangnya" | Arah, belum rinci; tidak dieksekusi | 09-open-items.md; [02-access-organization/spec.md](../02-access-organization/spec.md) |
+| Pekerjaan kode terpisah: empat angka keterlambatan di laporan dan ekspor (§4.1), audit pembatalan sesi otomatis (§4.7) | Disetujui, belum dikerjakan; nama log dan nama aksi pembatalan sesi otomatis ditetapkan saat tiket | [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah); [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md), [05-queue/spec.md](../05-queue/spec.md) |
 | Pekerjaan kode masa simpan per kelompok (kelompok baru, pemindahan catatan lama, penyimpanan masa simpan, pembersihan per kelompok) | Belum dikerjakan; nama teknis ditetapkan saat implementasi | 09-open-items.md |
 | Pekerjaan kode hak hanya dari role untuk audit (lingkup `all` bagi akun tanpa role) | Belum dikerjakan | 09-open-items.md |
 | Pekerjaan kode tanda "belum sah" pada angka tindakan dan katalog tindakan | Belum dikerjakan | 09-open-items.md |
