@@ -23,7 +23,7 @@ use Spatie\Activitylog\Models\Activity;
 */
 
 beforeEach(function () {
-    // Nama akun di fixture dibuat tetap (tanpa Faker) agar tes cari tidak bertabrakan dengan nama acak yang kebetulan memuat kata kunci [D-401, D-548; 06-testing-konvensi.md#nilai-tetap-pada-test-pencarian].
+    // Nama akun di fixture dibuat tetap (tanpa Faker) agar tes cari tidak bertabrakan dengan nama acak yang kebetulan memuat kata kunci [D-548; 06-testing-konvensi.md#nilai-tetap-pada-test-pencarian].
     $doctorOf = fn (string $account, string $displayName): Doctor => Doctor::factory()->for(User::factory()->state(['name' => $account]), 'user')->create(['display_name' => $displayName]);
 
     $clinic = Clinic::factory()->create();
