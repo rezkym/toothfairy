@@ -1,0 +1,383 @@
+# Kalender asisten — spesifikasi
+
+| Kunci | Isi |
+|---|---|
+| Tujuan | Menjawab: apa yang dilakukan dashboard kalender asisten, siapa yang memakainya, aturan apa yang berlaku, dan istilah apa yang dimaksud. |
+| Sumber kebenaran | `app/Models/User.php` (`usesAssistantCalendar`), `app/Support/AssistantCalendarData.php`, `app/Http/Resources/AssistantCalendarResource.php`, `resources/js/pages/staff/assistant-dashboard.tsx`, `resources/js/components/assistant-calendar/` |
+| Diselaraskan pada | `52c8d6b` |
+| Baca bersama | [backend.md](backend.md), [data.md](data.md), [ui.md](ui.md), [ui-calendar-grid.md](ui-calendar-grid.md), [ui-panels.md](ui-panels.md), [tests.md](tests.md), [../04-booking/spec.md](../04-booking/spec.md), [../05-queue/spec.md](../05-queue/spec.md), [../06-clinical-records/spec.md](../06-clinical-records/spec.md), [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md), [../02-access-organization/spec.md](../02-access-organization/spec.md) |
+
+## 1. Batas domain
+
+**Termasuk**
+
+- Halaman `staff/assistant-dashboard`: kalender per jam untuk asisten, berisi kolom (per dokter atau per hari), sumbu jam, pita sesi, kotak janji temu, kotak menunggu, dan blok Tidak tersedia/Cuti.
+- Panel bertumpuk di atas kalender: daftar pasien sesi, detail pendaftaran, wizard catatan pemeriksaan, riwayat kunjungan, walk-in.
+- Dialog "Pindahkan" dan drag kotak janji temu.
+- Dua route JSON panel (`staff.calendar.appointments.show`, `staff.calendar.appointments.visit-history`) dan props kalender.
+- Penyegaran data berkala halaman kalender dan jam lokal kalender.
+
+**Tidak termasuk (milik domain lain; kalender hanya memanggil atau menautkan)**
+
+| Hal | Pemilik |
+|---|---|
+| Persetujuan dan penolakan, pembatalan petugas, ubah jadwal, walk-in (form, validasi, nomor referensi, pencarian pasien dan akun keluarga) | [../04-booking/spec.md](../04-booking/spec.md); pencarian pasien lintas klinik: [../01-auth-account/spec.md](../01-auth-account/spec.md) |
+| Check-in, panggil, selesai, tidak hadir, pulihkan, urut ulang antrean, aturan status antrean | [../05-queue/spec.md](../05-queue/spec.md) |
+| Catatan medis, visibilitas bagian catatan, permintaan perubahan, delegasi edit, lampiran, riwayat kunjungan kanonik | [../06-clinical-records/spec.md](../06-clinical-records/spec.md) |
+| Sesi, jadwal praktik, cuti (`schedule_exceptions`), kuota, toleransi terlambat | [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md) |
+| Peran, izin, penugasan asisten, cakupan dokter dan cabang | [../02-access-organization/spec.md](../02-access-organization/spec.md) |
+| Dashboard dokter dan admin (`staff/dashboard`: kartu angka dan daftar sesi), halaman Persetujuan | [../04-booking/spec.md](../04-booking/spec.md) |
+| Pemberitahuan ke pasien saat jadwal dipindah atau dibatalkan petugas | [../09-notifications/spec.md](../09-notifications/spec.md), [../12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) |
+| Aturan polling umum, aturan `usePolling` | [../../02-architecture.md](../../02-architecture.md) §Polling, [../../05-code-style.md](../../05-code-style.md) |
+
+## 2. Peran yang terlibat
+
+| Peran | Hubungan dengan kalender |
+|---|---|
+| Asisten (`assistant`) yang bukan `doctor`, `admin`, atau `superadmin` | Satu-satunya pemakai halaman kalender. Hanya pasangan dokter dan cabang dari undangan yang penugasannya aktif. |
+| Dokter, Admin cabang, Superadmin | Memakai `staff/dashboard` (bukan kalender). |
+| Akun ganda (asisten sekaligus dokter atau admin) | Memakai `staff/dashboard`. Pilihan halaman untuk akun ganda: lihat §8 ([OQ-68](../../09-open-items.md#oq-68)). |
+| Pasien | Tidak punya akses. |
+
+Sumber pemilihan varian: `app/Models/User.php:116–119`; rincian izin dan cakupan: [backend.md](backend.md) §1 dan §4.
+
+## 3. Kebutuhan
+
+Kalender tidak punya ID kebutuhan sendiri di PRD. Kebutuhan PRD yang dipenuhi lewat kalender (ID lama dipertahankan):
+
+| ID PRD | Isi singkat | Cara kalender memenuhinya |
+|---|---|---|
+| PRD §11.2 Dashboard asisten | Komponen dashboard asisten: persetujuan, walk-in, dashboard antrean, catatan dan lampiran, permintaan perubahan | Kalender menjadi halaman pertama asisten; tiap aksi memanggil aturan domain pemilik (§4.7) |
+| BOOK-17 | Dashboard petugas menampilkan pengingat pendaftaran yang belum diputuskan, terutama sesi hari ini atau yang berjalan | Tombol "N menunggu" dan kotak menunggu di pita sesi (§4.6) |
+| QUEUE-02 | Asisten dapat mengubah urutan antrean dan mencatat alasan | Drag dalam sesi, dan mode "Atur urutan" di panel daftar sesi; alasan wajib (§4.8) |
+| MED-04, MED-06, MED-08 | Asisten tanpa delegasi mengajukan perubahan; dengan delegasi hanya mengubah bidang yang didelegasikan; visibilitas bagian catatan | Wizard catatan pemeriksaan (§4.10) |
+| MED-11 | Riwayat kunjungan tersusun per pasien, dokter, dan tanggal | Panel riwayat kunjungan (§4.11) |
+| REPORT-01 | Dashboard operasional menampilkan daftar sesi, antrean, dan rekap harian | Untuk asisten: kalender dan rekap "N janji temu" (§4.1). Pemetaan per peran lengkap: [../10-reports-audit/spec.md](../10-reports-audit/spec.md) |
+| NFR-01 | Berfungsi di ponsel dan desktop | Tanpa gulir mendatar pada halaman di 390, 768, 1440 px ([ui.md](ui.md) §6) |
+| LIVE-06 | Indikator jujur saat data tidak segar | Baris kesegaran sebaris di bawah toolbar (§4.12) |
+| TC-36 | Akses lewat ID URL di luar cakupan dokter dan cabang tidak membocorkan data | JSON panel mengikuti izin dan cakupan ([backend.md](backend.md) §4) |
+
+## 4. Aturan bisnis
+
+### 4.1 Pemilihan halaman dan rekap
+
+1. `GET staff/dashboard` menampilkan `staff/assistant-dashboard` bila `User::usesAssistantCalendar()` benar; selain itu `staff/dashboard`.
+2. Halaman pertama berbeda per peran: dokter dan admin melihat kartu angka dan daftar sesi; asisten melihat kalender dengan rekap "N janji temu" (jumlah pendaftaran pada tampilan yang terbuka, `calendar.appointment_count`).
+
+### 4.2 Parameter tampilan
+
+| Parameter | Nilai | Bawaan |
+|---|---|---|
+| `date` | tanggal `Y-m-d` di zona sumbu; lampau dan mendatang diterima | hari ini |
+| `view` | `day` (Hari) atau `week` (Minggu) | `day` |
+| `doctor_id` | dokter dalam cakupan | Hari: semua dokter; Minggu: dokter pertama dalam cakupan |
+
+- Hari: satu kolom per dokter dalam cakupan. Minggu: tujuh kolom (Senin sampai Minggu) untuk satu dokter.
+- Ubah tanggal, tampilan, atau dokter = kunjungan Inertia ke `staff.dashboard`; nilai bawaan tidak ditulis ke URL ([ui.md](ui.md) §2.2 Toolbar).
+- Ponsel (< 768 px) pada tampilan Hari menampilkan satu dokter per layar: tanpa dokter terpilih, kolom disaring di klien ke dokter pertama (`assistant-dashboard.tsx` `visibleCalendar`).
+- Validasi: [backend.md](backend.md) §2.
+
+### 4.3 Sumbu dan zona
+
+1. Zona sumbu = zona cabang pertama (urut `branch_id`) dalam cakupan; tanpa praktik memakai `config('clinic.timezone')`.
+2. Jam pada pita dan kotak ditulis di zona cabangnya sendiri; singkatan zona ditambahkan bila berbeda dari zona sumbu.
+3. Sumbu dari server: awal = jam mulai sesi paling awal dibulatkan ke bawah, akhir = jam selesai sesi paling akhir dibulatkan ke atas; tanpa sesi `8–17`.
+4. Tampilan Hari menghitung ulang sumbu di klien dari kolom yang tampil saja (awal dan akhir dibulatkan ke jam sesi pertama dan terakhir kolom tampil), tanpa menambah jam; tampilan Minggu memakai sumbu server.
+5. Skala tetap 80 px per jam (`CALENDAR_HOUR_PX = 80`, token `--calendar-hour-height`, `resources/css/app.css:249`). Isi yang tidak muat tidak menaikkan skala; ditangani aturan muat ([ui-calendar-grid.md](ui-calendar-grid.md) §3.1 Aturan muat).
+6. Sesi non-batal yang beririsan dengan hari kolom ikut tampil; sesi lintas tengah malam tampil di kedua hari dengan penanda berlanjut.
+
+### 4.4 Isi pita sesi
+
+1. Kotak berantrean = pendaftaran berstatus Terdaftar, Menunggu, Sedang Diperiksa, Terlambat, Selesai, atau Tidak Hadir; diurut `sort_order` lalu `id` (sama dengan layar Antrean, [../05-queue/spec.md](../05-queue/spec.md) §4). Nomor yang tampil tetap `queue_number`.
+2. Kotak menunggu = pendaftaran Menunggu Persetujuan; diurutkan menurut waktu daftar (`created_at` lalu `id`) dan ditampilkan sesudah kotak berantrean.
+3. Ditolak dan Dibatalkan tidak tampil.
+4. Kotak tampil tanpa gulir di dalam pita. Kotak yang tidak muat dilipat menjadi tombol teks "+N lainnya" yang membuka panel daftar sesi.
+5. Sesi tanpa satu kotak pun (kosong; kotak menunggu dihitung sebagai kotak) tidak tampil saat diam. Saat drag, sesi kosong yang menjadi tujuan sah muncul samar sebagai sasaran lepas dan hilang lagi bila drag dibatalkan. Sesi yang hanya berisi kotak menunggu atau pasien berstatus akhir tetap tampil.
+6. Di luar sesi: blok "Tidak tersedia"; hari dengan pengecualian jadwal: blok "Cuti · {cabang}" beserta alasan. Teks "istirahat" tidak ada ([OQ-66](../../09-open-items.md#oq-66), [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md)).
+7. Jumlah kuota pada label pita menyebut jam sesi dan `filled/capacity`; label "N pasien" selalu menyebut jumlah.
+
+### 4.5 Tampilan status
+
+Warna, ikon, dan label status pada kotak: §5. Teks status pada satu pita seragam: bila teks status tidak muat pada salah satu kotak sesi itu, semua kotak sesi itu hanya menampilkan ikon dan titik, dan teks status tetap ada di `title`, `aria-label`, serta panel.
+
+### 4.6 Kotak menunggu persetujuan
+
+1. Kotak menunggu bergaris putus-putus, tanpa nomor antrean, dengan badge "Belum disetujui". Tidak dapat diseret.
+2. Kotak dari permintaan pindah jadwal pasien (`is_reschedule_request`) bertanda "Pindah jadwal"; panel detailnya menampilkan jadwal lama ([ui-panels.md](ui-panels.md) §3.10).
+3. Di desktop, saat hover atau fokus, badge berganti tombol ikon Setujui dan Tolak bila diizinkan; di ponsel aksi ada di kaki panel detail.
+4. Setujui dan Tolak memanggil route domain 04 ([backend.md](backend.md) §1); Tolak membuka dialog alasan (komponen `RejectDialog`).
+5. Pengingat BOOK-17: tombol "N menunggu" di toolbar tampil bila N > 0 dan menuju halaman Persetujuan; tidak ada banner di atas kalender. Aturan hitung N milik [../04-booking/spec.md](../04-booking/spec.md).
+6. Persetujuan hanya bila sesi terbuka dan belum selesai (`AppointmentSession::isOpenForApproval()`).
+
+### 4.7 Aksi dari kalender
+
+Kalender tidak memiliki aksi sendiri; setiap aksi memanggil route domain pemilik ([backend.md](backend.md) §1). Aksi yang tersedia ditentukan server per pendaftaran (`actions`, [backend.md](backend.md) §5).
+
+| Aksi | Tempat di kalender |
+|---|---|
+| Setujui, Tolak | kotak menunggu, panel daftar sesi, panel detail |
+| Check-in, Panggil, Tandai Tidak Hadir, Pulihkan ke antrean, Batalkan pendaftaran | dropdown Status di panel detail |
+| Selesai | tombol besar di kaki panel detail, aktif hanya bila `actions.complete`; bila nonaktif, keterangan dari server (`actions.complete_reason`) |
+| Pindahkan… (urut ulang atau pindah sesi) | kaki panel detail dan baris panel daftar sesi |
+| Daftarkan walk-in | §4.9 |
+| Isi atau edit catatan pemeriksaan | kaki panel detail; rel ikon "Lampiran" membuka langkah 3 |
+| Buka halaman kunjungan, Profil pasien | tautan hanya bila Policy mengizinkan (`visit_url`, `patient_url`) |
+
+Alasan tombol Selesai nonaktif ditentukan server dari status atau Policy; kelengkapan catatan medis tidak diuji.
+
+Aturan antrean yang disetujui dan belum diterapkan di kode (pemilik aturan: [../05-queue/spec.md](../05-queue/spec.md); kalender hanya menampilkan tombol dan pesan server):
+
+1. **Hari sesi dan sesi lewat.** Detail kalender mengikuti [hari sesi menurut Antrean](../05-queue/spec.md#hari-sesi-dan-sesi-dibatalkan), termasuk perpanjangan sampai `ends_at` pada sesi yang melintasi tengah malam. Check-in, Panggil, Pulihkan dan Tandai Tidak Hadir mengikuti batas hari sesi. Semua aksi antrean ditolak untuk sesi Dibatalkan.
+   - Pada sesi lewat, status pasien tersisa Terdaftar, Terlambat, atau Menunggu tidak diubah otomatis. Kartu "perlu ditangani", detail kalender, dan halaman detail pendaftaran hanya menawarkan **Tandai Tidak Hadir** dan **Pindah jadwal** untuk pasien tersebut, sesuai izin. Tandai Tidak Hadir adalah pengecualian dari batas hari sesi. Pindah jadwal mengikuti [aturan Pendaftaran, termasuk alasan wajib](../04-booking/spec.md#47-ubah-jadwal) dan [pemberitahuan ke pasien](../04-booking/spec.md#410-pemberitahuan-ke-pasien-aksi-mana-yang-memicu). Check-in, Panggil, Selesai, Pulihkan, Batalkan dan urut ulang tidak ditawarkan untuk kelompok ini.
+   - Pasien Sedang Diperiksa tetap dapat ditandai Selesai dari detail sesuai [aturan sesi lewat](../05-queue/spec.md#sisa-pasien-setelah-sesi-lewat) dan [aturan pemeriksaan aktif](../05-queue/spec.md#satu-pemeriksaan-aktif-per-dokter-dan-per-pasien).
+   - Keadaan kode sekarang: `CalendarAppointmentDetailResource.php:75–94` mengevaluasi status, izin, dan syarat masing-masing aksi tanpa memeriksa hari sesi. Tandai Tidak Hadir belum punya pengecualian khusus sesi lewat karena `mark_no_show` tidak dibatasi hari sesi. `reschedule` memakai `STAFF_MOVABLE_STATUSES` (Terdaftar dan Terlambat), sehingga pasien Menunggu belum dapat dipindahkan. Pekerjaan kode terpisah tercatat di [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah).
+2. **Panggil.** Panggil ditolak selama dokter itu masih punya pasien Sedang Diperiksa di sesi mana pun, dan ditolak bila pasien itu sedang diperiksa di sesi lain (cabang mana pun); pesan penolakan menyebut pasien yang tertinggal atau cabangnya (mis. "Pasien sedang diperiksa di cabang Padang") dan tampil di kalender apa adanya dari server, tanpa ditulis ulang di klien. Keadaan kode sekarang: `actions.call` hanya memeriksa pasien Sedang Diperiksa di sesi yang sama (`CalendarAppointmentDetailResource.php:77,82`), dan `StartAppointmentService::ensureNobodyInService` memeriksa sesi yang sama dan menolak dengan galat kunci `status` (`app/Actions/Queue/StartAppointmentService.php:46–53`, teks `queue.another_in_service`). Galat respons aksi status disimpan di `errors` hook `resources/js/components/assistant-calendar/panels/use-status-actions.ts:48,62`; letak tampilnya di panel detail `[VERIFIKASI]`. Belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md).
+
+### 4.8 Drag dan Pindahkan
+
+1. Arti memindahkan kotak: dalam sesi yang sama = urut ulang antrean (`queue.reorder`); ke sesi lain = pindah jadwal (`appointments.reschedule`, membuat pendaftaran pengganti di akhir antrean sesi tujuan dan membatalkan pendaftaran asal).
+2. Yang boleh diurut ulang: Terdaftar, Menunggu, Terlambat (`ReorderQueue::REORDERABLE_STATUSES`) dengan izin `queue.manage`. Yang boleh dipindah petugas: Terdaftar, Terlambat (`RescheduleAppointment::STAFF_MOVABLE_STATUSES`), bukan dokter murni, dan tanpa pengganti `pending_approval`. Kotak dapat diseret (`can_drag`) bila salah satunya benar.
+3. Tujuan sah: sesi yang sama bila kotak dan sesi boleh diurutkan; sesi lain bila kotak boleh dipindah dan sesi tujuan `move_target.available` (terbuka, belum selesai, ada sisa kuota, izin ada). Tujuan penuh, ditutup, lampau, atau di luar cakupan ditandai terlarang dan tidak menyala saat drag.
+4. Lepas di tujuan sah membuka dialog Pindahkan. Di dialog kalender alasan wajib diisi (kolom wajib, maksimal 255 huruf) untuk urut ulang dan untuk pindah jadwal; urut ulang juga mewajibkan `reason` di server (`app/Http/Requests/Staff/ReorderQueueRequest.php:22`).
+   - Aturan yang disetujui: alasan pindah jadwal wajib untuk petugas di semua jalur, termasuk halaman ubah jadwal (pemilik aturan: [../04-booking/spec.md](../04-booking/spec.md)).
+   - Keadaan kode sekarang: server menerima `reason` pindah jadwal sebagai `nullable` (`app/Http/Requests/Staff/RescheduleAppointmentRequest.php:23`); hanya dialog kalender yang mewajibkannya di klien. Belum diterapkan di server; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md).
+5. Tanpa drag: tombol "Pindahkan…" (panel detail, baris panel daftar sesi) menawarkan tujuan yang sama beserta tautan "Pilih tanggal lain" ke route `staff.walk-in.create` dengan `reschedule_appointment_id` (`resources/js/components/assistant-calendar/use-move-dialog.ts:128–130`). Pindah sesi memfokuskan dan menyorot kotak pengganti "Baru" selama 30 detik.
+6. Mode "Atur urutan" di panel daftar sesi: drag atau tombol naik/turun, alasan wajib, mengirim seluruh id yang `can_reorder` ke `staff.queue.reorder`.
+7. Server menolak pindah ke sesi yang tidak sah (422); panel menampilkan masalah dan sesi alternatif (maksimal 5).
+
+**Disetujui, belum di kode.** Pada pasien tersisa setelah sesi lewat, aturan §4.7 butir 1 juga berlaku untuk drag, dialog Pindahkan, dan Atur urutan. Pindah jadwal mengikuti hak di [Pendaftaran](../04-booking/spec.md#47-ubah-jadwal). Pekerjaan kode terpisah tercatat di [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah).
+
+### 4.9 Keyboard pada kotak janji temu
+
+1. Tab menuju satu kotak aktif di seluruh kalender (roving tabindex); panah atas/bawah dalam kolom, kiri/kanan ke kolom tetangga, Home/End ke ujung kolom.
+2. Enter membuka panel detail pada semua kotak di luar drag.
+3. Spasi pada kotak dengan `can_drag` mengambil kotak (mulai drag keyboard). Spasi pada kotak tanpa `can_drag` membuka panel detail (klik bawaan tombol): kotak Sedang Diperiksa, Selesai, Tidak Hadir, dan kotak menunggu persetujuan.
+4. Saat drag keyboard: panah atas/bawah mengubah urutan dalam sesi asal, panah kiri/kanan memilih sesi tujuan sah lain; Spasi atau Enter melepas dan membuka dialog; Esc atau Tab membatalkan. Perubahan diumumkan lewat `aria-live`.
+5. Cakupan test Browser untuk Spasi pada kotak tanpa `can_drag` belum ada; lihat [tests.md](tests.md) §2.
+
+### 4.10 Walk-in dari kalender
+
+Panel walk-in memakai form dan route walk-in domain 04; panel hanya mengisi sesi, dokter, cabang, dan tanggal dari kalender ([../04-booking/spec.md](../04-booking/spec.md) untuk aturan walk-in).
+
+Empat jalan menuju walk-in:
+
+| Jalan | Letak | Hasil |
+|---|---|---|
+| Slot "Daftarkan" | di pita sesi yang memuat minimal satu kotak, di sisa ruang di bawah kotak bila sisa ruang muat; di desktop tampak saat hover atau fokus, di ponsel selalu tampak | membuka panel walk-in |
+| Tombol teks "Daftarkan" | hanya desktop, di kepala pita atau sebaris bila sisa ruang tidak muat slot; tampak saat hover atau fokus | membuka panel walk-in |
+| "Daftarkan pasien" | di panel daftar sesi (dibuka dari "+N lainnya" atau "N pasien") | membuka panel walk-in di atas daftar sesi |
+| Menu samping "Daftar walk-in" | `nav-groups.ts` (`walkInNavItem`), muncul bagi peran harian dengan `can_walk_in` | membuka halaman terpisah `staff/walk-in/create`, bukan panel |
+
+- Walk-in hanya tersedia bila sesi terbuka, belum selesai, ada sisa kuota, dan izin ada; alasan tidak tersedia dari server tampil saat hover atau fokus dan di `title`/`aria-label`.
+- Di ponsel, pita yang berisi pasien tidak mendapat tombol teks "Daftarkan"; walk-in lewat slot bila muat, "+N" atau "N pasien" ke panel daftar sesi, atau menu samping.
+- Sesi tanpa satu kotak pun tidak tampil saat diam (§4.4), sehingga walk-in ke sesi kosong hanya lewat menu samping "Daftar walk-in".
+- Hasil sukses menampilkan nomor antrean di panel yang sama; kotak baru disorot "Baru".
+
+### 4.11 Wizard catatan pemeriksaan
+
+1. Empat langkah memakai isian rekam medis yang ada, tanpa odontogram dan tanpa tabel baru: (1) Keluhan & Pemeriksaan (`complaint`, `findings`); (2) Diagnosis & Tindakan (`diagnosis`, `treatment`); (3) Obat & Lampiran (`medication`, lampiran); (4) Ringkasan, Rekomendasi & Visibilitas (`summary`, `recommendation`).
+2. Mode (dari server, [backend.md](backend.md) §4): `direct` (perubahan pada bagian yang boleh langsung disimpan dikirim lewat PATCH), `request_change` (semua perubahan dikirim ke dokter sebagai permintaan), `unavailable` (catatan belum ada dan tanpa delegasi).
+3. Simpan berjalan berantai: PATCH catatan, lalu POST permintaan perubahan, lalu PUT visibilitas per bagian. Bila satu langkah gagal, rantai berhenti; yang sudah tersimpan tetap tersimpan dan galat tampil di tempat.
+4. Alasan perubahan wajib bila ada perubahan yang dikirim sebagai permintaan.
+5. Asisten tanpa delegasi tidak dapat membuat catatan pertama (wizard `unavailable`). Pembuatan catatan pertama oleh asisten: [OQ-67](../../09-open-items.md#oq-67), lihat §8.
+6. Hak sunting klinis akun dokter sekaligus asisten melalui izin dokter pemberi (jalur asisten) disetujui, tetapi belum diterapkan di kode: lihat §8.
+7. Aturan delegasi, permintaan perubahan, visibilitas, dan lampiran milik [../06-clinical-records/spec.md](../06-clinical-records/spec.md).
+8. **Cek versi simpanan.** Aturan yang disetujui: simpanan wizard ikut cek versi (optimistic locking); klien mengirim versi yang dibuka dan server menolak bila versi berbeda, dengan pesan "Catatan sudah diubah orang lain, muat ulang" (teks final mengikuti `design/05-ux-writing.md` saat tiket). Keadaan kode sekarang: JSON wizard tidak memuat versi catatan (`CalendarWizardResource` tanpa kunci versi; [tests.md](tests.md) §1 menjaga kunci kontrak tanpa `record_version`). Belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md). Aturan cek versi lintas simpanan klinis milik [../06-clinical-records/spec.md](../06-clinical-records/spec.md).
+
+### 4.12 Riwayat kunjungan
+
+Panel riwayat memuat hingga 10 kunjungan terbaru pasien (selain kunjungan pendaftaran yang dibuka) yang boleh dibaca petugas menurut lingkup klinis, tanpa catatan internal dan tanpa kontak. Setiap kunjungan tampil sebagai kartu. Aturan riwayat kanonik: [../06-clinical-records/spec.md](../06-clinical-records/spec.md).
+
+### 4.13 Penyegaran data dan jam lokal
+
+1. Halaman kalender memuat ulang props `calendar` dan `pendingApprovalsReminderCount` tiap 10 detik (`POLLING_INTERVAL_SLOW_MS`) lewat `router.reload` Inertia. Ini pengecualian dari `usePolling` karena reload Inertia tidak dapat dijeda oleh hook itu. Aturan umum polling: [../../02-architecture.md](../../02-architecture.md) §Polling dan [../../05-code-style.md](../../05-code-style.md).
+2. Reload dijeda selama drag, dialog Pindahkan, dialog Tolak, dan penyimpanan panel; reload yang sedang berjalan dibiarkan selesai; tidak memuat saat tab tersembunyi; setelah aksi berhasil kalender dimuat ulang segera.
+3. Data dinyatakan basi bila dua reload berturut-turut gagal atau data lebih tua dari tiga kali interval; baris kesegaran menampilkan keadaannya ([ui.md](ui.md) §5).
+4. Jam lokal kalender (garis waktu sekarang dan gelembung jam) dihitung dari jam peramban dan diperbarui per menit di klien (`use-now-time.ts`); ini bukan data server dan tidak memakai `usePolling`. `usePolling` hanya untuk data dari server.
+5. Panel detail dan riwayat dimuat saat dibuka lewat JSON; panel daftar sesi dan walk-in membaca sesi dari props terbaru dan menutup diri bila sesi hilang.
+
+### 4.14 Keterlambatan, jadwal mundur, dan jam praktik terlewati
+
+Aturan [jadwal mundur dan toleransi](../03-schedule-sessions/spec.md#jadwal-mundur) dimiliki Jadwal dan sesi. [Perilaku antrean](../05-queue/spec.md) dan [kartu pengingat](../04-booking/spec.md#413-dashboard-petugas) masing-masing dimiliki Antrean dan Pendaftaran. **Keadaan sekarang menurut kode:**
+
+- Kalender tidak menghitung terlambat; status `late` datang dari domain antrean ([../05-queue/spec.md](../05-queue/spec.md)), yang memiliki rumus batasnya.
+- Kotak Terlambat tampil sebagai kotak berantrean dengan label "Terlambat", ikon alarm, dan warna bahaya (`calendar-status.ts:68,78`).
+- Kotak Terlambat boleh diurut ulang dan dipindah petugas (§4.8).
+- Aturan yang disetujui: penanda Terlambat otomatis tidak berlaku untuk sesi Dibatalkan atau Ditutup (pemilik: [../05-queue/spec.md](../05-queue/spec.md)); belum diterapkan di kode, pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md). Aksi bagi pasien Terlambat selama hari sesi dan setelah sesi lewat mengikuti §4.7.
+- Panel detail Terlambat menyediakan Check-in, Tandai Tidak Hadir, Pulihkan ke antrean, dan Batalkan; keterangan "Selesai" nonaktif: "Pasien belum check-in." ([backend.md](backend.md) §5).
+- Pengaturan toleransi pasien terlambat (pengaturan dokter) bukan bagian kalender ([../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md)).
+- Dari dua pemeriksaan waktu di `AssistantCalendarResource.php:99–100`, props sesi membawa `is_running` (`:109`) dan `finished` dipakai untuk alasan `availability` (`:169`). Kalender belum menerima penanda jadwal mundur, penanda lewat jam praktik, atau kartu "perlu ditangani".
+
+**Aturan yang disetujui** (belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)):
+
+1. **Status Terlambat** tetap tampil seperti keadaan sekarang di atas; rumus batas Terlambat (ikut jadwal mundur dan toleransi) milik [../05-queue/spec.md](../05-queue/spec.md).
+2. **Penanda jadwal mundur** tampil pada pita sesi dan panel detail selama tandanya aktif menurut [Jadwal dan sesi](../03-schedule-sessions/spec.md#jadwal-mundur). Kalender menyembunyikan penanda saat semua pasien selesai dilayani atau hari sesi berakhir. Pada sesi lintas tengah malam, kalender mengikuti [hari sesi yang diperpanjang](../05-queue/spec.md#hari-sesi-dan-sesi-dibatalkan) sampai `ends_at`. Asisten yang berhak dapat menghapus tanda kapan saja melalui [halaman antrean](../05-queue/spec.md#jadwal-mundur-di-antrean). Jadwal mundur tidak dapat dipasang pada sesi tanpa pasien ([aturan](../03-schedule-sessions/spec.md#jadwal-mundur)), sehingga sesi itu tidak punya penanda.
+3. **Penanda "Melewati jam praktik, N pasien belum dilayani"** tampil pada pita dan panel detail selama sesi memenuhi [aturan penanda milik Antrean](../05-queue/spec.md#lewat-jam-praktik). Setelah hari sesi berakhir, pasien tersisa ditampilkan melalui kartu "perlu ditangani" menurut [aturan Antrean](../05-queue/spec.md#sisa-pasien-setelah-sesi-lewat).
+4. **Kartu "perlu ditangani"** tampil di kalender asisten bagi pemegang `schedules.manage` dalam lingkup praktiknya. Kartu yang sama memuat sesi berpasien yang terdampak perubahan jadwal dan pasien yang tersisa setelah sesi lewat. Isi kartu, hak aksi dan kapan baris keluar mengikuti [Pendaftaran](../04-booking/spec.md#413-dashboard-petugas).
+5. Tempat penanda dan kartu: pita sesi di [ui-calendar-grid.md](ui-calendar-grid.md) §3.1, panel detail di [ui-panels.md](ui-panels.md) §3.10, kartu di [ui.md](ui.md) §2.11. Rincian tampilan (warna nada, ikon, posisi persis) ditetapkan di tiket.
+
+## 5. Status & transisi
+
+Kalender tidak mengubah status; transisi milik [../05-queue/spec.md](../05-queue/spec.md) dan [../04-booking/spec.md](../04-booking/spec.md). Tampilan status di kalender (`calendar-status.ts`, label dari `AppointmentStatus::label()` di server):
+
+| Status (`value`) | Label | Warna kotak (token) | Ikon | `can_reorder` | `can_reschedule` | `can_drag` |
+|---|---|---|---|---|---|---|
+| Menunggu Persetujuan (`pending_approval`) | Belum disetujui (badge) | kotak menunggu: latar kartu, garis putus-putus | jam pasir | tidak | tidak | tidak |
+| Terdaftar (`registered`) | Terdaftar | `info-soft` | jam | ya | ya | ya |
+| Menunggu (`waiting`) | Menunggu | `warning-soft` | jam pasir | ya | tidak | ya |
+| Sedang Diperiksa (`in_service`) | Sedang Diperiksa | `primary-soft` (nama tebal, ikon `primary-active`) | stetoskop | tidak | tidak | tidak |
+| Terlambat (`late`) | Terlambat | `danger-soft` | alarm | ya | ya | ya |
+| Selesai (`completed`) | Selesai | `success-soft` | centang | tidak | tidak | tidak |
+| Tidak Hadir (`no_show`) | Tidak Hadir | netral (`muted`) | orang dicoret | tidak | tidak | tidak |
+| Ditolak, Dibatalkan | tidak tampil | - | - | - | - | - |
+
+Nilai kolom `can_*` berlaku bila izin ada (§4.8); sumber: `tests/Feature/Calendar/AssistantCalendarV2Test.php:72–79`. Warna Terlambat dan Tidak Hadir di kalender khusus kalender; badge status di halaman lain memakai peta bersama ([../../design/04-components/](../../design/04-components/README.md)).
+
+## 6. Istilah & enum
+
+Indeks istilah di README menautkan ke bagian ini.
+
+| Istilah | Definisi |
+|---|---|
+| Kalender sesi (asisten) | Dashboard khusus asisten murni: kolom per dokter (Hari) atau per hari (Minggu), sumbu jam, dan sesi di atas grid. Halaman `staff/assistant-dashboard`. |
+| Pita sesi | Rentang jam satu sesi di kolom, tanpa permukaan (tanpa latar, garis, radius, atau bayangan). Memuat satu label kecil "09.30–10.00 · 5/5" di atas kotak pertama, kotak janji temu, dan tombol teks. |
+| Kotak janji temu | Satu pendaftaran berantrean sebagai kotak satu baris di pita sesi: ikon status, nomor antrean, nama, titik dan teks status; diurut `sort_order`. |
+| Kotak menunggu | Pendaftaran `pending_approval` di pita sesi: kotak berlatar kartu dengan garis putus-putus, badge "Belum disetujui", tanpa nomor antrean, dengan aksi Setujui dan Tolak; tidak dapat diseret. |
+| Tombol teks "+N lainnya" | Ringkasan kotak yang tidak muat: "+3 lainnya"; kolom sempit atau ponsel "+3"; sesi terlalu pendek "5 pasien". Membuka panel daftar pasien sesi. |
+| Label kiri sesi | Label "16.00 · 5/5" (jam mulai dan kuota) di kiri kotak pertama bila kepala di atas kotak tidak muat, mis. sesi 30 menit. |
+| Panel daftar pasien sesi | Panel bertumpuk berisi semua kotak satu sesi, "Daftarkan pasien", dan mode "Atur urutan". |
+| Pindahkan (kalender) | Memindah kotak: dalam sesi = urut ulang antrean; ke sesi lain = pindah jadwal dengan pendaftaran pengganti; lewat drag atau tombol "Pindahkan…", selalu dengan dialog konfirmasi dan alasan. |
+| Penanda pengganti menunggu | Boolean `has_pending_replacement` dari query pendaftaran kalender (`withExists('pendingReplacement')`), dibaca `AssistantCalendarResource` untuk `can_reschedule`. Relasi pengganti: [../04-booking/data.md](../04-booking/data.md). |
+| Sumbu jam / zona sumbu | Garis waktu vertikal kalender dalam satu zona (zona cabang pertama dalam cakupan); jam pada kotak tetap zona cabangnya. |
+| Tidak tersedia / Cuti | Ruang di luar sesi (bergaris) dan hari dengan `schedule_exceptions` beserta alasan. |
+| Garis waktu sekarang | Garis 1 px dan gelembung jam di kalender untuk hari ini, digambar di belakang kotak. |
+| Panel bertumpuk | Panel melayang dari kanan yang dapat bertumpuk: detail, lalu wizard, lalu riwayat; atau daftar sesi lalu detail atau walk-in; hanya tepi panel lama terlihat sebagai "intip". |
+| Panel detail | Ringkasan pendaftaran, dropdown status, tombol catatan pemeriksaan, tombol "Selesai", dan pintu ke kunjungan. |
+| Wizard pemeriksaan | Pengisian catatan pemeriksaan empat langkah di panel. |
+| Panel riwayat kunjungan | Hingga 10 kunjungan sebelumnya pasien (tanpa catatan internal), tiap kunjungan sebagai kartu. |
+| Panel walk-in | Pendaftaran walk-in dari pita sesi atau panel daftar sesi, memakai form walk-in domain 04. |
+
+Enum milik domain ini:
+
+| Enum | Nilai | Catatan |
+|---|---|---|
+| Tampilan kalender (`view`) | `day` ("Hari"), `week` ("Minggu") | `app/Http/Requests/Staff/AssistantCalendarRequest.php` |
+| Mode wizard (`wizard.mode`) | `direct`, `request_change`, `unavailable` | `CalendarWizardResource` |
+| Langkah wizard | 1 Keluhan & Pemeriksaan; 2 Diagnosis & Tindakan; 3 Obat & Lampiran; 4 Ringkasan & Visibilitas (judul penuh langkah 4: "Ringkasan, Rekomendasi & Visibilitas") | `panels/exam-stepper.tsx` |
+| Jenis panel | `detail`, `wizard`, `history`, `walk-in`, `session-list` | `panels/panel-layer.tsx` |
+
+Enum status pendaftaran (`AppointmentStatus`) dan sumber pendaftaran (`AppointmentSource`: "Online", "Langsung (petugas)", singkat "Online" dan "Langsung") dimiliki [../04-booking/spec.md](../04-booking/spec.md) §6; label sesi (`state_label`): [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md).
+
+## 7. Keputusan & alasan
+
+Format: `D-xx — alasan`.
+
+- D-306 — Dashboard asisten berupa kalender per jam supaya posisi dan lama sesi terlihat tanpa menambah kolom jam pada janji temu.
+- D-307 — Kalender khusus asisten murni; dokter, admin, Superadmin, dan akun ganda tetap memakai dashboard lama karena peran itu sudah memiliki tampilan sendiri.
+- D-308 — Wizard memakai isian rekam medis yang ada tanpa odontogram dan tabel baru, supaya kalender tidak menduplikasi data klinis.
+- D-309 — Klik ruang sesi yang masih punya kuota membuka walk-in dengan sesi dan dokter terisi, supaya petugas tidak mencari ulang sesi.
+- D-310 — Panel melayang bertumpuk dengan rel ikon kiri, JSON dimuat saat dibuka, dan di luar sesi ditandai "Tidak tersedia" atau "Cuti", karena data istirahat tidak ada.
+- D-311 — Zona sumbu, cakupan praktik, riwayat maksimal 10 kunjungan tanpa catatan internal, dan tidak ada route aksi baru, supaya kontrak data satu dan privasi terjaga.
+- D-312 — Teks stepper dan keputusan interaksi serta aksesibilitas hasil tinjauan kalender dipakai apa adanya.
+- D-313 — Satu pasien satu kotak satu baris tanpa gulir dalam sesi, dengan kelebihan dilipat ke tombol jumlah, supaya kalender tetap padat dan terbaca.
+- D-314 — Skala jam tetap 80 px per jam dari satu token, supaya sekitar delapan jam terlihat di 1440×900 dan isi tidak menaikkan skala.
+- D-315 — Pendaftaran menunggu tampil sebagai kotak dengan Setujui/Tolak dan banner BOOK-17 dihapus, karena pending sudah terlihat di grid.
+- D-316 — Drag dengan `@dnd-kit`; dalam sesi = urut ulang, ke sesi lain = pindah jadwal, selalu dengan dialog alasan, "Pindahkan…" sebagai alternatif tanpa drag, dan reload dijeda selama drag.
+- D-317 — Kotak berantrean diurut `sort_order` lalu `id` seperti layar Antrean, dan panel daftar sesi menyediakan urut ulang, supaya hasil drag dan "Atur urutan" sama di kedua layar.
+- D-318 — Kotak ringkas tanpa hiasan dan tanpa chip sumber, supaya baris tidak penuh; sumber hanya di `aria-label` dan panel.
+- D-319 — Toolbar satu baris mulai 1280 px, judul `h1` hanya untuk pembaca layar, dan ponsel satu dokter per layar, supaya muat di 390 px.
+- D-320 — Stepper membedakan langkah selesai dan aktif dengan token warna dan gerak, supaya kemajuan terlihat.
+- D-321 — Riwayat berupa kartu dengan tanggal di kiri dan celah 12 px antar-panel bertumpuk, supaya panel di bawah tetap terbaca.
+- D-323 — Kotak menunggu dari permintaan pindah jadwal bertanda "Pindah jadwal" dan panelnya menampilkan jadwal asal, supaya petugas tahu konteks persetujuan.
+- D-324 — Rincian pelaksanaan kalender (kontrak dan token) melengkapi drag, kotak menunggu, dan stepper.
+- D-325 — Aturan muat pita, panel detail yang ikut berpindah ke pendaftaran pengganti sesudah Pindahkan, kolom Minggu `min-w-36` (144 px), dan penyangga tombol keyboard `bufferEarlyKeys` ditetapkan supaya isi pita deterministik dan tujuh kolom Minggu muat di 1440 px.
+- D-326 — Hasil interaksi yang terlipat di "+N" disorot dan difokuskan, tombol keyboard drag disaring, dan toolbar Minggu menampilkan judul rentang utuh.
+- D-327 — Tombol tanggal ponsel memiliki nama aksesibel lengkap agar teks tampak termasuk dalam namanya.
+- D-328 — Sesi kosong tidak ditampilkan dan muncul samar hanya saat menyeret, supaya kalender lega.
+- D-329 — Sesi samar berbaris putus-putus dan judul ponsel mengikuti ruang yang tersedia.
+- D-360 — Kotak janji temu langsung di grid tanpa wadah pita, supaya paling mirip referensi pilihan user.
+- D-361 — Garis jam dan pembatas kolom 1 px dengan jarak kotak 4 px, supaya grid bersih.
+- D-362 — Label jam dan kuota kecil di atas kotak pertama, supaya sesi tanpa permukaan tetap terbaca.
+- D-363 — Peta warna status khusus kalender (biru Terdaftar, kuning Menunggu, hijau Selesai) supaya oranye `--primary` hanya menandai satu status.
+- D-364 — Sedang Diperiksa memakai tint `primary-soft`, nama tebal, dan tanpa garis kiri, supaya menonjol tanpa hiasan.
+- D-365 — Kotak menunggu berlatar kartu dan garis putus-putus tanpa nomor, satu-satunya kotak bergaris.
+- D-366 — Kelebihan pasien memakai tombol teks ghost, supaya ruang nama pasien terjaga di kolom sempit.
+- D-367 — Slot "Daftarkan" tampak saat hover atau fokus di desktop, supaya grid tidak penuh tombol.
+- D-368 — Tujuan drag sah diberi tint dan cincin, tujuan terlarang tidak menyala, supaya petugas melihat tujuan sah.
+- D-369 — Garis waktu sekarang 1 px di belakang kotak, supaya teks kotak tidak tercoret.
+- D-370 — Blok Tidak tersedia dan Cuti selebar kolom dengan label kecil, tanpa chip berlatar.
+- D-371 — Aturan muat deterministik `fitSessionBoxes` menghitung ruang dari kepala, padding, sela, kotak, dan kontrol, supaya isi tidak melebihi sesi.
+- D-372 — Setiap sesi yang tampak menyebut jam dan kuota (label kiri bila kepala tidak muat), karena sesi 30 menit hanya setinggi 40 px.
+- D-373 — Ponsel memakai "+N" ringkas dengan nama aksesibel lengkap, supaya nama pasien mendapat ruang.
+- D-374 — Kotak sempit memakai `title` nama dan status, tombol "+N" rata kiri, dan sesi tanpa `overflow-hidden`, supaya cincin fokus tidak terpotong.
+- D-376 — "Daftarkan" yang bertumpuk pada label rata kiri dengan label yang ditutupnya.
+- D-377 — Urutan lipat lebar memakai perkiraan terukur, supaya sesi pendek tidak terlipat berlebihan.
+- D-378 — Ponsel mendahulukan kotak nama dan tanpa "Daftarkan" di atas grid untuk sesi berpasien; teks status seragam per sesi; sumbu Hari dari kolom tampil, supaya sela panjang antarsesi berkurang.
+- D-379 — Aturan muat `fitByHeight` dan `singleControlFit` menerapkan prioritas kotak dan tombol di layar sempit.
+- D-381 — `@dnd-kit/sortable` dan `@dnd-kit/utilities` disahkan untuk mode "Atur urutan".
+- D-382 — Props kalender hanya memuat field yang dipakai, mengikuti larangan data tanpa pemakai.
+- D-383 — Enam komponen kalender memisahkan JSX dan logika mandiri ke komponen atau hook, menjalankan aturan ukuran dan tanggung jawab tunggal.
+- D-386 — JSON detail dan riwayat mengikuti izin dan cakupan (bukan peran) dan masuk uji IDOR, supaya tidak ada data bocor.
+- D-389 — Aturan pindah, pengganti menunggu, dan syarat persetujuan dipusatkan dalam konstanta bersama tanpa mengubah perilaku.
+- D-390 — Tombol "+N" ponsel minimal 44 px dan aturan muat menghitungnya, karena lebarnya kecil dan targetnya di bawah ukuran sentuh minimal.
+- D-392 — Padding segmen Hari/Minggu di ponsel disamakan dengan layar besar dan baris kecil toolbar boleh melipat.
+- D-399 — Saat tumpukan panel kosong, fokus hanya dipulihkan ke pemicu bila fokus hilang, supaya callback yang tertunda tidak menimpa fokus kotak hasil.
+- D-434 — Alasan pindah jadwal wajib untuk semua jalur petugas, sama seperti kalender; belum diterapkan di server (§4.8 butir 4, §8).
+- D-437 — Kedua tombol "Cari" di form walk-in (pasien dan akun keluarga) dicatat sesuai kode; cari otomatis di tabel dan cari manual walk-in berlaku di tempatnya masing-masing.
+- D-438 — Larangan frasa "Pilih tanggal" hanya untuk tombol filter tanggal di halaman daftar; tautan "Pilih tanggal lain" di dialog Pindahkan bukan filter daftar.
+- D-454 — Konstanta piksel kalender dirapikan bertahap sebagai pekerjaan kode terpisah (kelipatan 4 dari token dahulu; pengukuran teks lewat DOM menunggu persetujuan user).
+- D-455 — Spasi membuka panel pada kotak tanpa `can_drag`, sesuai perilaku tombol bawaan.
+- D-456 — Dokumen menulis empat jalan walk-in dan memakai istilah "pita sesi", sesuai kode.
+- D-457 — Penjaga token diperluas ke `panels/` dan kelas grid arbitrer panel walk-in diperbaiki dalam satu pekerjaan kode terpisah; tidak ada kelas skala Tailwind yang setara persis dengan `auto minmax(0,1fr)`, jadi bentuk akhir ditetapkan saat spec tiket.
+- D-458 — Galat sebaris kalender menulis teks yang tampil sekarang ("Data belum dapat dimuat" / "Belum diperbarui sejak …").
+- D-459 — Susunan dashboard asisten sesuai tampilan: tombol "N menunggu" bila N > 0, judul tanggal membuka kalender kecil, tanpa banner.
+- D-464 — Halaman pertama berbeda per peran: dokter dan admin kartu angka dan daftar sesi, asisten kalender dan rekap N janji temu.
+- D-467 — Standar aksesibilitas tetap WCAG 2.1 AA; kriteria 2.2 menjadi usulan.
+- D-470 — Jam lokal kalender dicatat di dokumen kalender; `usePolling` hanya untuk data server.
+- D-471 — Cakupan dan lokasi test kalender ditulis tanpa jumlah tetap, karena jumlah cepat usang.
+- D-473 (12.17) — Kalender mengikuti aplikasi: kotak menunggu diurut menurut waktu daftar, skala 80 px, riwayat berupa kartu, dan aturan Enter/Spasi sesuai aplikasi.
+- D-475 — Tempat pasien Tidak Hadir dikembalikan ke kuota sesi (pemilik aturan: domain 04 dan 05); kalender membaca kuota terisi apa adanya dari server.
+- D-485 — Akun dokter sekaligus asisten boleh menyunting rekam medis pasien dokter lain lewat izin edit dokter itu kepada asistennya (pekerjaan kode terpisah).
+- D-494 — Pembatasan hari sesi dan penolakan aksi antrean pada sesi Dibatalkan menjaga agar aksi sesuai hari praktik; detail kalender mengikuti §4.7.
+- D-495 — Simpanan wizard ikut cek versi supaya catatan yang diubah orang lain tidak tertimpa.
+- D-496 — Panggil ditolak selama dokter masih punya pasien Sedang Diperiksa di sesi mana pun; pesan menyebut pasien yang tertinggal dan status tidak pernah diubah otomatis.
+- D-509 — Panggil ditolak bila pasien itu sedang diperiksa di sesi lain (cabang mana pun) dan pesan menyebut cabangnya.
+- D-487 — Satu test Browser ditambahkan di pekerjaan terpisah untuk membuktikan Spasi membuka panel pada kotak tanpa `can_drag`.
+- D-488 — Toleransi pasien terlambat tidak diberi angka bawaan. User menolak angka tetap karena kondisi lapangan bervariasi ("bisa jadi pasien yang masih di tangani lebih lama sehingga pasien selanjutnya akan tertunda"); jawabannya adalah jadwal mundur yang dipasang manusia dan batas toleransi sepanjang jam praktik (aturan di [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md)). Kalender hanya menampilkan (§4.14).
+- D-514 — Kartu pengingat memberi petugas tempat untuk menangani sesi berpasien yang terdampak perubahan jadwal.
+- D-520 — Kalender menampilkan penanda jadwal mundur yang dipasang petugas karena petugas mengetahui keadaan pelayanan di lapangan.
+- D-523 — Lewat jam praktik: antrean tetap bisa dijalankan di hari sesi dan petugas melihat tanda "Melewati jam praktik, N pasien belum dilayani" (halaman antrean dan penanda di kalender); tanpa pemindahan atau pembatalan otomatis, keputusan per pasien oleh petugas; alasan tidak tertulis di sumber.
+- D-524 — Tampilan jadwal mundur per peran: kalender asisten memuat penanda pada pita sesi dan panel detail, teks UI tenang dan tanpa menyalahkan.
+- D-529 (butir 4) — Kartu "perlu ditangani" tampil bagi pemegang `schedules.manage` dalam lingkup praktiknya, supaya petugas yang bekerja di kalender juga melihatnya.
+- D-533 — Tanda jadwal mundur mengikuti pasien yang masih perlu dilayani dan hari sesi, sehingga lewatnya jam selesai praktik saja tidak menghilangkan tanda.
+- D-536 — Hari sesi lintas tengah malam mencakup waktu pelayanan sampai `ends_at`, dan pasien yang belum dilayani setelah sesi lewat tetap ditangani per pasien oleh petugas melalui dua aksi.
+- D-453 — Pindah jadwal memicu pemberitahuan perubahan pendaftaran kepada pasien.
+- D-541 — Penanda jadwal mundur di kalender hilang saat semua pasien selesai dilayani atau hari sesi berakhir, supaya pita sesi mengikuti antrean yang sama.
+- D-542 — Sesi tanpa pasien tidak punya penanda jadwal mundur karena tandanya tidak dapat dipasang pada sesi itu.
+- D-539 — Detail kalender tidak menawarkan Batalkan untuk pasien tersisa setelah sesi lewat, karena satu aturan dua aksi berlaku di semua layar.
+
+## 8. Hal terbuka
+
+Tautan: [../../09-open-items.md](../../09-open-items.md).
+
+| Hal | Keadaan sekarang | Tempat |
+|---|---|---|
+| [OQ-68](../../09-open-items.md#oq-68) (pilihan halaman untuk akun ganda) | Akun ganda tetap memakai `staff/dashboard`; belum diputuskan | `09-open-items.md` §OQ |
+| [OQ-67](../../09-open-items.md#oq-67) (catatan pertama oleh asisten tanpa delegasi) | Wizard `unavailable` bila catatan belum ada | `09-open-items.md` §OQ |
+| [OQ-69](../../09-open-items.md#oq-69) (pembentuk payload walk-in dari panel) | Panel memakai pembentuk payload sendiri; belum diputuskan | `09-open-items.md` §OQ |
+| [OQ-70](../../09-open-items.md#oq-70) (nama pasien hilang saat dua lajur berbagi kolom Minggu) | Terbuka; tampilan di [ui-calendar-grid.md](ui-calendar-grid.md) | `09-open-items.md` §OQ |
+| [OQ-91](../../09-open-items.md#oq-91) (flag `can_view`) | Dipertahankan walau hampir selalu `true`; props di [backend.md](backend.md) §5 | `09-open-items.md` §OQ |
+| Hak sunting klinis akun dokter+asisten lewat jalur asisten | Disetujui; belum diterapkan di kode (`VisitPolicy.php:29–43,60–98,105–111`, `SaveMedicalRecord.php:27–48`, `MedicalFilePolicy.php:22–42`); pekerjaan terpisah | `09-open-items.md` |
+| Perapian konstanta piksel kalender | 27 konstanta berakhiran `_PX` di `calendar-geometry.ts`; tahap kelipatan 4 dan tahap pengukuran teks adalah pekerjaan terpisah | `09-open-items.md` |
+| Penjaga token dan grid arbitrer panel walk-in | Penjaga hanya memindai berkas langsung folder kalender; `panels/walk-in-panel.tsx:124` memuat `grid-cols-[auto_minmax(0,1fr)]`. Tidak ada kelas skala Tailwind yang setara persis dengan `auto minmax(0,1fr)`; bentuk akhir (mis. variabel bernama) ditetapkan saat spec tiket. Satu pekerjaan kode terpisah | `09-open-items.md` |
+| Test Browser Spasi pada kotak tanpa `can_drag` | Belum ada; pekerjaan test terpisah | `09-open-items.md` |
+| Alasan pindah jadwal wajib di semua jalur petugas | Disetujui; server `nullable` (`RescheduleAppointmentRequest.php:23`), hanya dialog kalender mewajibkan di klien (§4.8 butir 4); pekerjaan terpisah, pemilik [../04-booking/spec.md](../04-booking/spec.md) | `09-open-items.md` |
+| Aksi antrean sesuai hari sesi dan penanganan pasien tersisa setelah sesi lewat | Disetujui; tombol detail belum memeriksa hari sesi (§4.7 butir 1); pemilik [Antrean](../05-queue/spec.md#sisa-pasien-setelah-sesi-lewat) | [Pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah) |
+| Panggil ditolak bila dokter masih punya pasien Sedang Diperiksa di sesi mana pun, atau pasien sedang diperiksa di sesi lain | Disetujui; kode memeriksa sesi yang sama saja (§4.7 butir 2); pekerjaan terpisah, pemilik [../05-queue/spec.md](../05-queue/spec.md) | `09-open-items.md` |
+| Cek versi simpanan wizard | Disetujui; wizard belum mengirim versi (§4.11 butir 8); pekerjaan terpisah | `09-open-items.md` |
+| Tempat pasien Tidak Hadir kembali ke kuota | Disetujui; `AppointmentStatus::consumesCapacity` hanya mengecualikan Ditolak dan Dibatalkan (`app/Enums/AppointmentStatus.php:37–40`), jadi pasien Tidak Hadir masih dihitung di `filled_capacity` kalender; pekerjaan terpisah, pemilik [../05-queue/spec.md](../05-queue/spec.md) | `09-open-items.md` |
+| [OQ-66](../../09-open-items.md#oq-66) (istirahat sebagai data baru) | Terbuka; kalender tidak menampilkan teks "istirahat" (§4.4 butir 6) | `09-open-items.md` §OQ |
+| Penanda jadwal mundur, penanda "Melewati jam praktik", dan kartu "perlu ditangani" di kalender | Disetujui; belum ada di kode (§4.14); rincian tampilan (warna, ikon, posisi persis) ditetapkan di tiket | [Pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah) |
+| [OQ-125](../../09-open-items.md#oq-125): menahan urut ulang ke posisi yang sama dan kemungkinan dua toast sukses pada dialog Pindahkan | Terbuka; keadaan sekarang di [ui-calendar-grid.md](ui-calendar-grid.md) §3.7 | `09-open-items.md` §OQ |
+| [OQ-126](../../09-open-items.md#oq-126): evaluasi kontras teks pada titik gradien tombol, dan gaya angka KPI | Milik desain; tautan dari kalender bila menyentuh | `09-open-items.md` §OQ |
+| [OQ-127](../../09-open-items.md#oq-127): arti "Pasien hari ini: N" pada header kolom Hari bila tanggal yang dibuka bukan hari ini | Terbuka; teks tidak mengikuti tanggal (`calendar-text.ts:60`); [ui.md](ui.md) §2.4 | `09-open-items.md` §OQ |

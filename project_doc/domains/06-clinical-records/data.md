@@ -1,0 +1,310 @@
+# 06 Rekam medis — data
+
+| Kunci | Isi |
+|---|---|
+| Tujuan | Menjawab: tabel, kolom, indeks, relasi (beserta aksi hapus), invarian, urutan penguncian, dan seeder/factory milik domain rekam medis. |
+| Sumber kebenaran | `database/migrations/2026_11_11_090000_create_visits_table.php`, `2026_11_12_013010`, `013011`, `013012`, `013015` (rekam medis, visibilitas, permintaan perubahan, tindak lanjut), `2026_11_08_063002_create_medical_edit_delegations_table.php`, `2026_11_12_130000_create_medical_edit_delegation_requests_table.php`, `2026_11_07_112312_create_media_table.php`, `app/Models/{Visit,MedicalRecord,MedicalRecordVisibility,MedicalChangeRequest,MedicalEditDelegation,MedicalEditDelegationRequest,FollowUp}.php`, `database/factories/`, `database/seeders/` |
+| Diselaraskan pada | `52c8d6b` |
+| Baca bersama | [spec.md](spec.md) · [backend.md](backend.md) · [tests.md](tests.md) · [../07-odontogram/data.md](../07-odontogram/data.md) · [../01-auth-account/data.md](../01-auth-account/data.md) · [../05-queue/data.md](../05-queue/data.md) · [../02-access-organization/data.md](../02-access-organization/data.md) · [../../03-data-model.md](../../03-data-model.md) |
+
+Aturan umum DB (tipe waktu, enum sebagai string, `restrictOnDelete`) ada di [03-data-model](../../03-data-model.md#1-aturan-db-umum). File ini hanya memuat yang khusus domain rekam medis.
+
+## 1. Tabel milik domain
+
+Semua kolom waktu bertipe `datetime` (UTC). Semua FK tabel di bawah memakai `restrictOnDelete`: baris induk tidak dapat dihapus selama masih punya baris anak. Tidak ada FK `cascade` atau `nullOnDelete` di domain ini; tidak ada migrasi lain yang mengubah tabel-tabel ini selain migrasi pembuatnya.
+
+### 1.1 `visits`
+
+Satu kunjungan lahir dari satu pendaftaran (pembuatannya milik [05-queue](../05-queue/spec.md)).
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint unsigned PK | tidak | | |
+| `appointment_id` | bigint unsigned | tidak | | unik |
+| `patient_id` | bigint unsigned | tidak | | |
+| `doctor_id` | bigint unsigned | tidak | | dokter pemilik kunjungan |
+| `branch_id` | bigint unsigned | tidak | | |
+| `started_at` | datetime | tidak | | UTC; diisi saat pasien dipanggil |
+| `finished_at` | datetime | ya | `null` | UTC; kosong berarti sedang berlangsung |
+| `created_at`, `updated_at` | timestamp | ya | | |
+
+Indeks: unik `appointment_id`; `(patient_id, started_at)`; `(doctor_id, started_at)`.
+
+| FK | Ke | Aksi hapus |
+|---|---|---|
+| `appointment_id` | `appointments.id` | `restrictOnDelete` |
+| `patient_id` | `patients.id` | `restrictOnDelete` |
+| `doctor_id` | `doctors.id` | `restrictOnDelete` |
+| `branch_id` | `branches.id` | `restrictOnDelete` |
+
+Model `Visit` mengimplementasikan `HasMedia` (koleksi `medical_files`, disk `medical`; lihat §1.8) dan punya relasi `appointment`, `patient`, `doctor`, `branch`, `odontogramEntries()` (hanya entri aktif) dan `periodontalMeasurements()` (hanya yang aktif); dua relasi terakhir milik [07](../07-odontogram/data.md).
+
+### 1.2 `medical_records`
+
+Catatan medis satu kunjungan.
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint unsigned PK | tidak | | |
+| `visit_id` | bigint unsigned | tidak | | unik |
+| `complaint`, `findings`, `diagnosis`, `treatment`, `medication`, `summary`, `recommendation`, `internal_note` | text | ya | `null` | delapan field teks bebas, tanpa batas panjang bisnis |
+| `version` | unsigned int | tidak | `1` | naik satu per perubahan nyata; dasar cek versi simpanan klinis ([spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)) |
+| `updated_by_user_id` | bigint unsigned | ya | `null` | penyimpan terakhir |
+| `created_at`, `updated_at` | timestamp | ya | | |
+
+Indeks: unik `visit_id`. Tanggal dan saran kontrol tidak ada di tabel ini; keduanya di `follow_ups` (§1.7).
+
+| FK | Ke | Aksi hapus |
+|---|---|---|
+| `visit_id` | `visits.id` | `restrictOnDelete` |
+| `updated_by_user_id` | `users.id` | `restrictOnDelete` |
+
+### 1.3 `medical_record_visibilities`
+
+Penimpa visibilitas per bagian catatan ke pasien. Tanpa baris, berlaku nilai bawaan enum (§2).
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint unsigned PK | tidak | | |
+| `medical_record_id` | bigint unsigned | tidak | | |
+| `field_key` | varchar(30) | tidak | | nilai `MedicalRecordField` selain `internal_note` |
+| `is_visible_to_patient` | boolean | tidak | | |
+| `changed_by_user_id` | bigint unsigned | tidak | | pengubah terakhir |
+| `created_at`, `updated_at` | timestamp | ya | | |
+
+Indeks: unik `(medical_record_id, field_key)`.
+
+| FK | Ke | Aksi hapus |
+|---|---|---|
+| `medical_record_id` | `medical_records.id` | `restrictOnDelete` |
+| `changed_by_user_id` | `users.id` | `restrictOnDelete` |
+
+### 1.4 `medical_change_requests`
+
+Usulan perubahan catatan oleh asisten.
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint unsigned PK | tidak | | |
+| `medical_record_id` | bigint unsigned | tidak | | |
+| `requested_by_user_id` | bigint unsigned | tidak | | pengaju (asisten) |
+| `reviewed_by_user_id` | bigint unsigned | ya | `null` | |
+| `base_version` | unsigned int | tidak | | `medical_records.version` saat diajukan |
+| `before_values` | json | tidak | | nilai catatan saat diajukan, hanya field yang diusulkan; kunci `odontogram` berisi snapshot entri kunjungan |
+| `proposed_values` | json | tidak | | nilai usulan; kunci `odontogram` berisi daftar entri pengganti |
+| `reason` | text | tidak | | alasan pengaju |
+| `status` | varchar(20) | tidak | `pending` | nilai `ChangeRequestStatus` |
+| `review_note` | text | ya | `null` | wajib saat ditolak |
+| `reviewed_at` | datetime | ya | `null` | |
+| `created_at`, `updated_at` | timestamp | ya | | |
+
+Indeks: `(medical_record_id, status)`. Tidak ada keunikan: beberapa permintaan `pending` untuk satu catatan diperbolehkan.
+
+| FK | Ke | Aksi hapus |
+|---|---|---|
+| `medical_record_id` | `medical_records.id` | `restrictOnDelete` |
+| `requested_by_user_id` | `users.id` | `restrictOnDelete` |
+| `reviewed_by_user_id` | `users.id` | `restrictOnDelete` |
+
+### 1.5 `medical_edit_delegations`
+
+Izin edit dokter kepada asisten.
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint unsigned PK | tidak | | |
+| `doctor_id` | bigint unsigned | tidak | | dokter pemberi |
+| `assistant_user_id` | bigint unsigned | tidak | | asisten penerima |
+| `branch_id` | bigint unsigned | tidak | | |
+| `allowed_fields` | json | tidak | | daftar nilai `MedicalRecordField` tanpa `internal_note`; boleh `[]` hanya bila `can_manage_visibility` benar |
+| `can_manage_visibility` | boolean | tidak | `false` | izin mengatur visibilitas catatan |
+| `valid_until` | datetime | tidak | | wajib; UTC |
+| `status` | varchar(20) | tidak | `active` | nilai `DelegationStatus` |
+| `revoked_at` | datetime | ya | `null` | diisi saat dicabut |
+| `created_at`, `updated_at` | timestamp | ya | | |
+
+Indeks: `(assistant_user_id, doctor_id, status)` bernama `medical_edit_delegations_assistant_doctor_status_index`.
+
+| FK | Ke | Aksi hapus |
+|---|---|---|
+| `doctor_id` | `doctors.id` | `restrictOnDelete` |
+| `assistant_user_id` | `users.id` | `restrictOnDelete` |
+| `branch_id` | `branches.id` | `restrictOnDelete` |
+
+Batas `valid_until`: paling lama 30 hari dari `created_at` ([spec.md §4.7](spec.md#47-delegasi-edit-medis)). Kolom `valid_until` belum dibatasi di aplikasi; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+
+Pencabutan penugasan asisten (aksi `RevokeAssignment`, milik [02](../02-access-organization/spec.md)) mengubah status delegasi aktif pada pasangan itu menjadi `revoked` dalam transaksi yang sama; baris tidak dihapus.
+
+### 1.6 `medical_edit_delegation_requests`
+
+Permintaan asisten kepada dokter untuk mendapat delegasi.
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint unsigned PK | tidak | | |
+| `doctor_id` | bigint unsigned | tidak | | dokter yang diminta |
+| `assistant_user_id` | bigint unsigned | tidak | | pengaju |
+| `branch_id` | bigint unsigned | tidak | | |
+| `requested_fields` | json | tidak | | aturan isi sama dengan `allowed_fields` |
+| `requested_valid_until` | datetime | tidak | | wajib; UTC |
+| `can_manage_visibility` | boolean | tidak | `false` | |
+| `reason` | text | tidak | | alasan pengaju |
+| `status` | varchar(20) | tidak | `pending` | nilai `DelegationRequestStatus` |
+| `reviewed_by_user_id` | bigint unsigned | ya | `null` | |
+| `review_note` | text | ya | `null` | wajib saat ditolak |
+| `reviewed_at` | datetime | ya | `null` | |
+| `medical_edit_delegation_id` | bigint unsigned | ya | `null` | delegasi yang terbentuk saat disetujui |
+| `created_at`, `updated_at` | timestamp | ya | | |
+
+Indeks: `(doctor_id, status)` bernama `medical_delegation_requests_doctor_status_index`; `(assistant_user_id, status)` bernama `medical_delegation_requests_assistant_status_index`. Nama FK `medical_edit_delegation_id` dipendekkan menjadi `medical_delegation_requests_delegation_foreign` (batas panjang nama MySQL). Tidak ada keunikan di basis data: dua baris `pending` untuk (asisten, dokter, cabang) yang sama dapat ada. Aturan yang diputuskan menolak permintaan baru bila masih ada yang `pending` untuk tiga kolom itu ([spec.md §4.8](spec.md#48-permintaan-delegasi-asisten)); batas `requested_valid_until`: paling lama 30 hari dari `created_at`. Aplikasi belum mengikuti kedua aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+
+| FK | Ke | Aksi hapus |
+|---|---|---|
+| `doctor_id` | `doctors.id` | `restrictOnDelete` |
+| `assistant_user_id` | `users.id` | `restrictOnDelete` |
+| `branch_id` | `branches.id` | `restrictOnDelete` |
+| `reviewed_by_user_id` | `users.id` | `restrictOnDelete` |
+| `medical_edit_delegation_id` | `medical_edit_delegations.id` | `restrictOnDelete` |
+
+### 1.7 `follow_ups`
+
+Kontrol/tindak lanjut.
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint unsigned PK | tidak | | |
+| `patient_id` | bigint unsigned | tidak | | disalin dari kunjungan |
+| `visit_id` | bigint unsigned | tidak | | tidak unik: banyak tindak lanjut per kunjungan |
+| `doctor_id` | bigint unsigned | tidak | | disalin dari kunjungan |
+| `due_on` | date | ya | `null` | tanggal kontrol |
+| `note` | text | ya | `null` | saran kontrol |
+| `status` | varchar(20) | tidak | `scheduled` | nilai `FollowUpStatus` |
+| `created_by_user_id` | bigint unsigned | tidak | | pembuat (dokter pemilik) |
+| `created_at`, `updated_at` | timestamp | ya | | |
+
+Indeks: `(patient_id, status, due_on)`. Tabel belum punya kolom versi; cek versi simpanan klinis ([spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)) belum punya penanda untuk tindak lanjut; bentuknya (kolom versi baru atau `updated_at`) ditetapkan saat pekerjaan kode terpisah.
+
+| FK | Ke | Aksi hapus |
+|---|---|---|
+| `patient_id` | `patients.id` | `restrictOnDelete` |
+| `visit_id` | `visits.id` | `restrictOnDelete` |
+| `doctor_id` | `doctors.id` | `restrictOnDelete` |
+| `created_by_user_id` | `users.id` | `restrictOnDelete` |
+
+### 1.8 Lampiran medis (`media`, milik paket Spatie Media Library)
+
+Lampiran tidak punya tabel sendiri; memakai tabel `media` bawaan paket (`2026_11_07_112312_create_media_table.php`).
+
+- Pemilik polimorfik: `model_type` = kelas `Visit`, `model_id` = `visits.id`. Tabel `media` tidak punya FK ke `visits` (kolom morf biasa, indeks `model_type, model_id`).
+- Koleksi `collection_name = medical_files`, disk `medical` (`config/filesystems.php`: driver `local`, akar `storage/app/private/medical`, `visibility = private`, `serve = false`, `throw = true`). Tidak ada URL publik dan tidak ditautkan lewat `storage:link`.
+- Kolom yang dipakai domain: `name` (nama asli tersanitasi, tanpa ekstensi), `file_name` (40 karakter acak + ekstensi dari isi file), `mime_type`, `size` (byte), `created_at`, `custom_properties`.
+- `custom_properties` memuat `uploaded_by_user_id` (int) dan `visible_to_patient` (boolean; `false` saat diunggah). Visibilitas lampiran hanya satu kolom ini; tidak ada tabel visibilitas lampiran.
+- Lampiran tidak pernah dihapus oleh aplikasi; tidak ada route hapus.
+
+### 1.9 Kolom milik domain lain yang dipakai
+
+| Kolom / tabel | Pemilik | Catatan |
+|---|---|---|
+| `patients.medical_record_number` | [01-auth-account](../01-auth-account/data.md) | `varchar(20)`, unik; format `RM-YYYY-NNNNN`; diisi `CreatePatient` (§3) |
+| `number_sequences` | [03-data-model](../../03-data-model.md#5-transaksi--locking) (kolom dan pengecualian kepemilikan ditulis di sana) | kunci domain ini: `medical_record:{tahun}` |
+| `odontogram_entries`, `periodontal_measurements`, `patient_dentition_preferences` | [07-odontogram](../07-odontogram/data.md) | aksi hapus FK-nya ditulis di data.md 07 |
+| `activity_log` | [10-reports-audit](../10-reports-audit/data.md) | kelompok dan aksi audit domain ini: [spec.md §4.14](spec.md#414-audit-dan-jejak-medis) |
+
+## 2. Invarian
+
+- Satu pendaftaran paling banyak satu kunjungan (`visits.appointment_id` unik). Satu kunjungan paling banyak satu catatan medis (`medical_records.visit_id` unik).
+- `visits.patient_id`, `doctor_id`, `branch_id` disalin dari pendaftaran dan sesinya saat kunjungan dibuat dan tidak berubah. `follow_ups.patient_id` dan `doctor_id` disalin dari kunjungan.
+- `medical_records.version` mulai 1 dan hanya naik satu per perubahan nyata; tidak pernah turun. Riwayat versi (nilai lama dan baru) ada di audit `medical-records`, bukan di tabel. Simpanan yang membawa versi berbeda ditolak (aturan yang diputuskan, [spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis); aplikasi belum mengikuti).
+- `medical_record_visibilities` unik per `(medical_record_id, field_key)`; baris hanya di-upsert, tidak pernah dihapus. `field_key = internal_note` tidak pernah disimpan. Bila tidak ada baris, berlaku bawaan enum: hanya `summary` dan `recommendation` terlihat pasien.
+- `allowed_fields` dan `requested_fields` tidak memuat `internal_note`, tidak punya nilai ganda, dan boleh kosong hanya bila `can_manage_visibility` benar. `valid_until` dan `requested_valid_until` wajib (bukan null), harus di masa depan saat delegasi dibuat atau permintaan disetujui, dan paling lama 30 hari dari saat dibuat (aturan yang diputuskan; aplikasi belum mengikuti).
+- Kedaluwarsa delegasi dihitung dari `valid_until`, tidak disimpan sebagai status. Tepat pada `valid_until` delegasi masih berlaku.
+- Tidak ada keunikan di basis data pada permintaan `pending` (perubahan medis maupun delegasi) dan pada tindak lanjut per kunjungan. Permintaan perubahan medis `pending` ganda untuk satu catatan diperbolehkan. Permintaan delegasi `pending` ganda untuk (asisten, dokter, cabang) yang sama ditolak oleh aturan aplikasi ([spec.md §4.8](spec.md#48-permintaan-delegasi-asisten); aplikasi belum mengikuti).
+- Status `approved`, `rejected`, `conflict` (permintaan perubahan), `approved`, `rejected` (permintaan delegasi), `completed`, `cancelled` (tindak lanjut) terminal; `revoked` (delegasi) terminal.
+- Semua kolom `status` bertipe string, bukan enum database; nilai sah dijaga enum aplikasi ([spec.md §6](spec.md#6-istilah--enum)).
+- Data klinis tidak pernah dihapus permanen: semua FK `restrictOnDelete`, tidak ada route hapus untuk lampiran, tindak lanjut dibatalkan lewat status.
+- Lampiran: `custom_properties.visible_to_patient` hanya `true` atau `false`; nilai selain `true` dianggap tersembunyi.
+- No. RM unik di seluruh klinik, tidak berubah, tidak dipakai ulang. Nomor dipesan di transaksi pembuatan pasien; bila transaksi gagal, kenaikan nomor ikut dibatalkan.
+
+## 3. Transaksi & locking
+
+Semua aksi tulis domain berjalan dalam `DB::transaction`; audit ditulis di transaksi yang sama, notifikasi dikirim lewat `DB::afterCommit`.
+
+Urutan kunci untuk aksi yang mengubah catatan medis (disamakan agar tidak deadlock dan agar versi dibaca setelah menunggu kunci):
+
+1. `visits` baris kunjungan (`lockForUpdate`).
+2. `medical_records` baris catatan (`lockForUpdate`; pada simpan pertama baris belum ada sehingga kunci kunjungan melindungi pembuatan).
+3. `medical_change_requests` baris permintaan (`lockForUpdate`, hanya aksi setujui/tolak).
+4. Delegasi terkait (`medical_edit_delegations`, `lockForUpdate`, urut `id`) dibaca ulang setelah kunci di atas bila pelaku asisten.
+
+| Aksi | Kunci | Catatan |
+|---|---|---|
+| Simpan catatan (`SaveMedicalRecord`) | kunjungan → catatan → delegasi (bila asisten) | izin diperiksa ulang setelah kunci kunjungan |
+| Atur visibilitas catatan (`UpdateMedicalRecordVisibility`) | kunjungan → catatan → baris visibilitas → delegasi ber-izin tampilan (bila asisten) | |
+| Ajukan perubahan (`RequestMedicalRecordChange`) | kunjungan → catatan → delegasi (membaca cakupan) | |
+| Setujui atau tolak perubahan | kunjungan → catatan → permintaan | induk ditentukan sebelum transaksi, relasi diperiksa ulang setelah semua kunci |
+| Simpan tindak lanjut (`SaveFollowUp`) | kunjungan → baris tindak lanjut (bila mengubah) | |
+| Unggah lampiran (`UploadMedicalFile`) | kunjungan | seluruh file dan audit satu transaksi; file fisik yang sempat ditulis dibersihkan bila transaksi gagal |
+| Atur visibilitas lampiran | kunjungan → baris `media` | |
+| Beri delegasi (`GrantMedicalEditDelegation`) | baris penugasan asisten aktif (dikunci) | agar pencabutan penugasan serentak menunggu |
+| Cabut delegasi | baris delegasi | |
+| Ajukan permintaan delegasi | baris penugasan asisten aktif (dikunci) | |
+| Setujui permintaan delegasi | permintaan → (di dalam `Grant`) penugasan | `Grant` dipakai apa adanya dalam transaksi luar; masa berlaku diperiksa lagi sesudah `Grant`; bila gagal semuanya rollback |
+| Tolak permintaan delegasi | permintaan | |
+| Cabut penugasan asisten (milik 02) | penugasan → delegasi aktif pada pasangan itu (urut `id`) | |
+| Cetak PDF (`PrintVisitSummary`) | tanpa kunci baris | PDF dibuat lebih dulu; lalu audit baca lintas dokter (bila perlu) dan `print_visit_summary` satu transaksi |
+
+Nomor RM: `CreatePatient` membuka transaksi, menghitung `tahun` menurut zona klinik (`config('clinic.timezone')`), memanggil `ReserveNextNumber` dengan kunci `medical_record:{tahun}`, lalu membuat pasien dengan `RM-{tahun}-{nomor 5 digit}` (`sprintf('RM-%d-%05d')`). `ReserveNextNumber` melempar `LogicException` bila dipanggil di luar transaksi; ia melakukan upsert atomik pada `number_sequences` (kunci eksklusif langsung, tanpa kenaikan dari shared lock) lalu membaca `last_number`. Aturan penomoran lintas domain: [03-data-model](../../03-data-model.md#5-transaksi--locking).
+
+## 4. ERD mermaid domain
+
+Hanya PK, FK, dan unik. Entitas di luar domain digambar seperlunya.
+
+```mermaid
+erDiagram
+    APPOINTMENTS ||--o| VISITS : "appointment_id unik"
+    PATIENTS ||--o{ VISITS : patient_id
+    DOCTORS ||--o{ VISITS : doctor_id
+    BRANCHES ||--o{ VISITS : branch_id
+    VISITS ||--o| MEDICAL_RECORDS : "visit_id unik"
+    MEDICAL_RECORDS ||--o{ MEDICAL_RECORD_VISIBILITIES : "unik (record, field_key)"
+    MEDICAL_RECORDS ||--o{ MEDICAL_CHANGE_REQUESTS : medical_record_id
+    VISITS ||--o{ FOLLOW_UPS : visit_id
+    PATIENTS ||--o{ FOLLOW_UPS : patient_id
+    DOCTORS ||--o{ FOLLOW_UPS : doctor_id
+    VISITS ||--o{ MEDIA : "morf model_type/model_id (medical_files)"
+    DOCTORS ||--o{ MEDICAL_EDIT_DELEGATIONS : doctor_id
+    USERS ||--o{ MEDICAL_EDIT_DELEGATIONS : assistant_user_id
+    BRANCHES ||--o{ MEDICAL_EDIT_DELEGATIONS : branch_id
+    DOCTORS ||--o{ MEDICAL_EDIT_DELEGATION_REQUESTS : doctor_id
+    USERS ||--o{ MEDICAL_EDIT_DELEGATION_REQUESTS : assistant_user_id
+    BRANCHES ||--o{ MEDICAL_EDIT_DELEGATION_REQUESTS : branch_id
+    MEDICAL_EDIT_DELEGATIONS |o--o{ MEDICAL_EDIT_DELEGATION_REQUESTS : medical_edit_delegation_id
+    USERS ||--o{ MEDICAL_RECORDS : updated_by_user_id
+    USERS ||--o{ MEDICAL_RECORD_VISIBILITIES : changed_by_user_id
+    USERS ||--o{ MEDICAL_CHANGE_REQUESTS : "requested_by / reviewed_by"
+    USERS ||--o{ FOLLOW_UPS : created_by_user_id
+    USERS ||--o{ MEDICAL_EDIT_DELEGATION_REQUESTS : reviewed_by_user_id
+```
+
+Relasi ke `odontogram_entries` dan `periodontal_measurements` (`visit_id`) digambar di [data.md 07](../07-odontogram/data.md). ERD lintas domain: [03-data-model](../../03-data-model.md#3-erd-ringkas-lintas-domain).
+
+## 5. Seeder/factory terkait
+
+Factory (`database/factories/`):
+
+| Factory | Bawaan penting |
+|---|---|
+| `VisitFactory` | membuat `Appointment` lalu menyalin `patient_id`, `doctor_id`, `branch_id` dari pendaftaran dan sesinya; `started_at = now UTC`, `finished_at = null` |
+| `MedicalRecordFactory` | membuat `Visit`; semua field teks `null`; `version = 1`; tidak membuat baris visibilitas |
+| `MedicalRecordVisibilityFactory` | `field_key = diagnosis`, `is_visible_to_patient = false` |
+| `MedicalChangeRequestFactory` | `status = pending`; `base_version` diambil dari catatan; `before_values` dan `proposed_values` contoh field `diagnosis` |
+| `MedicalEditDelegationFactory` | `allowed_fields = [diagnosis]`, `can_manage_visibility = false`, `valid_until = now + 1 hari`, `status = active` |
+| `MedicalEditDelegationRequestFactory` | `requested_fields = [diagnosis]`, `requested_valid_until = now + 1 hari`, `status = pending` |
+| `FollowUpFactory` | membuat `Visit`; `patient_id` dan `doctor_id` disalin dari kunjungan; `status = scheduled` |
+| `PatientFactory` (milik 01) | `medical_record_number` memakai `RM-{tahun}-` + angka acak unik 50000–99999, terpisah dari nomor urut produksi yang mulai dari 1 |
+
+Seeder:
+
+- `DatabaseSeeder` memanggil seeder dasar (peran dan permission, klinik, kondisi gigi, teks persetujuan, pengaturan sistem) dan, hanya di lingkungan `local`, `testing`, `staging`, `DemoDataSeeder` (identitas demo; bukan data klinis). Seeder demo tidak berjalan di production.
+- `NearNowScheduleSeeder` (dijalankan manual, bukan dari `DatabaseSeeder`; hanya `local`, `testing`, `staging`) memuat data uji jadwal dekat sekarang. Bagian klinisnya: `NearNowAppointmentFlow` menyelesaikan pendaftaran hari ini lewat aksi biasa (`SaveMedicalRecord`, `SaveOdontogram`) dengan isi dari `NearNowMedicalCases`, dan `NearNowVisitHistory` membuat riwayat per dokter aktif: sampai 4 kunjungan Selesai (`VISITS_PER_DOCTOR = 4`) dengan catatan medis lengkap dan odontogram, ditambah 1 pendaftaran Tidak Hadir tanpa kunjungan (`NO_SHOWS_PER_DOCTOR = 1`). Pemilik seeder: [03-schedule-sessions](../03-schedule-sessions/data.md) dan [04-booking](../04-booking/data.md); bagian klinis ditautkan dari sini.
+- Pola factory dan fixture umum: [06-testing-konvensi](../../06-testing-konvensi.md#factory-dan-data-uji). Pola uji khusus domain (No. RM paralel): [tests.md §3](tests.md#3-pola-khusus-domain).

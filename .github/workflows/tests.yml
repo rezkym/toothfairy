@@ -1,11 +1,11 @@
 name: tests
 
-# Menjalankan pemeriksaan F2 penuh (project_doc/06-code-style.md §F2) [D-397],
+# Menjalankan pemeriksaan F2 penuh (project_doc/05-code-style.md §7.2) [D-397],
 # dipecah menjadi beberapa job yang berjalan bersamaan [D-403]: `cek` (gaya, tipe,
 # Vitest, WhatsApp), `php` (Unit, Feature, Concurrency), `browser` (test Browser
 # dibagi 3 shard, tiap shard satu runner), dan `ci` (satu nama status tetap).
 # Suite penuh hanya dijalankan di sini, tidak di laptop [D-401].
-# Urutan dan alasan tiap langkah: project_doc/02-trd.md §4 "CI GitHub Actions".
+# Urutan dan alasan tiap langkah: project_doc/07-environments-ci.md.
 
 on:
   push:

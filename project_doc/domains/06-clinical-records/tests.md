@@ -1,0 +1,103 @@
+# 06 Rekam medis — tests
+
+| Kunci | Isi |
+|---|---|
+| Tujuan | Menjawab: test mana yang membuktikan tiap kebutuhan rekam medis, test keamanan dan tampilan yang wajib ada, dan pola test khusus domain. |
+| Sumber kebenaran | `tests/Feature/{MedicalRecords,MedicalFiles,FollowUps,Assistants,Access,Patient,Patients,Database,Numbering}/`, `tests/Concurrency/ParallelMedicalRecordNumberTest.php`, `tests/Support/create-patient.php`, `tests/Browser/`, `resources/js/**/*.test.tsx` |
+| Diselaraskan pada | `52c8d6b` |
+| Baca bersama | [spec.md](spec.md) · [backend.md](backend.md) · [data.md](data.md) · [ui.md](ui.md) · [../07-odontogram/tests.md](../07-odontogram/tests.md) · [../../06-testing.md](../../06-testing.md) |
+
+Strategi test umum (urutan TDD, jenis test, perintah lokal ringan, suite penuh hanya di GitHub Actions, pembagian shard Browser) ada di [06-testing](../../06-testing.md). Dokumen ini hanya memuat pemetaan dan pola yang khusus domain. Harapan test berasal dari [spec.md](spec.md), bukan dari perilaku kode.
+
+Berkas test memakai Pest (PHP) dan Vitest (React). Pada tabel di bawah, kolom "Berkas" memuat berkas yang menyebut ID kebutuhan atau TC pada nama test-nya (diperiksa dengan `rg -l` pada `tests/` dan `resources/js/`). Kebutuhan yang tidak punya test tertulis "belum ada test".
+
+## 1. TC-PRD → berkas test
+
+### 1.1 Kebutuhan (ID di [spec.md §3](spec.md#3-kebutuhan))
+
+| ID | Berkas Pest (Feature, Browser) | Berkas Vitest |
+|---|---|---|
+| AUTH-17 | `tests/Feature/Patients/CreatePatientTest.php`, `tests/Feature/Database/PatientsSchemaTest.php`, `tests/Feature/Database/PatientFactoryNumberTest.php`, `tests/Feature/Numbering/ReserveNextNumberTest.php`, `tests/Concurrency/ParallelMedicalRecordNumberTest.php` (TC-49) | Tidak berlaku |
+| MED-01 | `tests/Feature/MedicalRecords/SaveMedicalRecordTest.php`, `tests/Feature/Database/MedicalRecordsSchemaTest.php`, `tests/Feature/Database/VisitsSchemaTest.php` | Tidak berlaku |
+| MED-02 | `tests/Feature/MedicalRecords/SaveMedicalRecordTest.php`, `tests/Feature/MedicalRecords/StaffVisitShowTest.php`, `tests/Feature/Database/MedicalRecordsSchemaTest.php`, `tests/Browser/StaffVisitShowTest.php` | `pages/staff/visits/show.test.tsx`, `components/visits/medical-record-form.test.tsx`, `components/visits/medical-record-card.test.tsx` |
+| MED-03 | `tests/Feature/MedicalRecords/SaveMedicalRecordTest.php` (TC-27) | `components/visits/medical-record-form.test.tsx` |
+| MED-04 | `tests/Feature/MedicalRecords/RequestMedicalRecordChangeTest.php` (TC-25), `tests/Feature/MedicalRecords/ChangeRequestIndexTest.php`, `tests/Feature/Database/MedicalChangeRequestsSchemaTest.php`, `tests/Browser/StaffVisitShowTest.php` | `components/visits/request-change-dialog.test.tsx`, `components/visits/change-request-alerts.test.tsx`, `pages/staff/visits/show.test.tsx` |
+| MED-05 | `tests/Feature/MedicalRecords/ReviewMedicalChangeRequestTest.php` (TC-26), `tests/Feature/MedicalRecords/ChangeRequestIndexTest.php`, `tests/Feature/MedicalRecords/ChangeRequestSearchTest.php`, `tests/Feature/MedicalRecords/ChangeRequestSortTest.php`, `tests/Browser/StaffChangeRequestsIndexTest.php` | `components/change-requests/*.test.tsx`, `pages/staff/change-requests/index.test.tsx` |
+| MED-06 | `tests/Feature/Assistants/MedicalEditDelegationTest.php` (TC-28), `tests/Feature/MedicalRecords/StaffVisitShowTest.php` | `components/visits/medical-record-form.test.tsx` |
+| MED-07 | `tests/Feature/FollowUps/SaveFollowUpTest.php`, `tests/Feature/FollowUps/StaffFollowUpsPropsTest.php`, `tests/Feature/FollowUps/PatientFollowUpsTest.php`, `tests/Feature/Database/FollowUpsSchemaTest.php`, `tests/Browser/StaffVisitFollowUpsTest.php`, `tests/Browser/PatientFollowUpsTest.php` | `components/follow-ups/*.test.tsx`, `pages/patient/follow-ups/index.test.tsx` |
+| MED-08 | `tests/Feature/MedicalRecords/UpdateMedicalRecordVisibilityTest.php`, `tests/Feature/MedicalRecords/StaffVisitVisibilityTabTest.php`, `tests/Feature/Database/MedicalRecordVisibilitiesSchemaTest.php`, `tests/Feature/Patient/VisitHistoryPrivacyTest.php`, `tests/Browser/StaffVisitVisibilityTest.php` | `components/visits/visibility-panel.test.tsx` |
+| MED-09 | Lihat [§2](#2-test-wajib-keamanantampilan) | Lihat [§2](#2-test-wajib-keamanantampilan) |
+| MED-10 | `tests/Feature/FollowUps/SaveFollowUpTest.php`. Delegasi tindak lanjut belum ada, sehingga tidak ada test untuknya. | `components/follow-ups/follow-up-sheet.test.tsx`, `components/follow-ups/follow-up-status-dialog.test.tsx` |
+| MED-11 | `tests/Feature/MedicalRecords/CrossDoctorHistoryTest.php` (TC-51), `tests/Feature/Patient/VisitHistoryPrivacyTest.php`, `tests/Feature/Patient/PatientHistoryListsTest.php`, `tests/Feature/Patients/StaffPatientTabListsTest.php`, `tests/Feature/Calendar/CalendarVisitHistoryTest.php`, `tests/Browser/PatientVisitsTest.php`, `tests/Browser/StaffPatientShowTest.php` | `pages/patient/visits/index.test.tsx`, `components/visits-history/patient-visit-table.test.tsx`, `components/visits-history/staff-visit-history-*.test.tsx` |
+| MED-12 | Lihat [§2](#2-test-wajib-keamanantampilan) | Lihat [§2](#2-test-wajib-keamanantampilan) |
+| FILE-01 | `tests/Feature/MedicalFiles/UploadMedicalFileTest.php` (TC-29) | `components/medical-files/medical-file-upload.test.tsx` |
+| FILE-02 | `tests/Feature/MedicalFiles/UploadMedicalFileTest.php`, `tests/Feature/MedicalFiles/StaffMedicalFilesPropsTest.php`, `tests/Browser/StaffVisitFilesTest.php` | `components/medical-files/medical-file-list.test.tsx`, `components/medical-files/visit-files-panel.test.tsx` |
+| FILE-03 | `tests/Feature/MedicalFiles/UploadMedicalFileTest.php`, `tests/Feature/MedicalFiles/UpdateMedicalFileVisibilityTest.php`, `tests/Feature/MedicalFiles/DownloadMedicalFileDualRoleTest.php` | Tidak berlaku |
+| FILE-04 | `tests/Feature/MedicalFiles/DownloadMedicalFileTest.php` (TC-30), `tests/Feature/MedicalFiles/MedicalDiskConfigTest.php`, `tests/Feature/MedicalFiles/UploadMedicalFileTest.php` | Tidak berlaku |
+| FILE-05 | `tests/Feature/MedicalFiles/UpdateMedicalFileVisibilityTest.php`, `tests/Feature/MedicalFiles/DownloadMedicalFileTest.php`, `tests/Feature/Patient/VisitHistoryPrivacyTest.php`, `tests/Browser/PatientVisitsTest.php` | `components/visits-history/patient-visit-file-list.test.tsx` |
+| FILE-06 | `tests/Feature/MedicalFiles/UploadMedicalFileTest.php` | Tidak berlaku |
+| FILE-07 | `tests/Feature/MedicalFiles/DownloadMedicalFileTest.php`, `tests/Feature/MedicalFiles/UpdateMedicalFileVisibilityTest.php`, `tests/Feature/MedicalFiles/UploadMedicalFileTest.php` | `components/medical-files/medical-file-upload.test.tsx` |
+| FILE-08 | `tests/Feature/MedicalFiles/UploadMedicalFileTest.php` | Tidak berlaku |
+| ACCESS-10 | `tests/Feature/Assistants/MedicalEditDelegationTest.php` (TC-28), `tests/Feature/Assistants/MedicalEditDelegationRequestTest.php`, `tests/Feature/Assistants/DelegationIndexTest.php`, `tests/Feature/Assistants/DelegationAttentionTest.php`, `tests/Feature/Database/MedicalEditDelegationsSchemaTest.php`, `tests/Feature/Database/MedicalEditDelegationRequestsSchemaTest.php`, `tests/Browser/StaffDelegationsIndexTest.php`, `tests/Browser/AssistantDelegationsIndexTest.php` | `components/delegations/*.test.tsx`, `pages/staff/delegations/index.test.tsx` |
+| ACCESS-12 | `tests/Feature/MedicalRecords/CrossDoctorHistoryTest.php` (TC-51), `tests/Feature/Access/SuperadminMedicalAccessTest.php`, `tests/Feature/Calendar/CalendarVisitHistoryTest.php`, `tests/Browser/StaffVisitShowTest.php` | `components/visits-history/staff-visit-history-list.test.tsx` |
+| ODONTO-09 | `tests/Feature/MedicalRecords/PrintVisitSummaryTest.php`, `tests/Browser/StaffVisitShowTest.php` | `components/visits/visit-detail-header.test.tsx` |
+
+### 1.2 TC dari matriks uji PRD
+
+| TC | Topik | Berkas |
+|---|---|---|
+| TC-25 | Asisten mengajukan perubahan catatan medis | `tests/Feature/MedicalRecords/RequestMedicalRecordChangeTest.php` |
+| TC-26 | Dokter menyetujui atau menolak permintaan perubahan | `tests/Feature/MedicalRecords/ReviewMedicalChangeRequestTest.php` |
+| TC-27 | Dokter menyimpan catatan medis | `tests/Feature/MedicalRecords/SaveMedicalRecordTest.php` |
+| TC-28 | Delegasi edit (beri, cabut, kedaluwarsa, masa berlaku wajib) | `tests/Feature/Assistants/MedicalEditDelegationTest.php` |
+| TC-29 | Unggah lampiran (tipe, ukuran, banyak berkas) | `tests/Feature/MedicalFiles/UploadMedicalFileTest.php`, `tests/Feature/MedicalFiles/UpdateMedicalFileVisibilityTest.php` |
+| TC-30 | Unduh lampiran terotorisasi | `tests/Feature/MedicalFiles/DownloadMedicalFileTest.php`, `tests/Feature/Patient/VisitHistoryPrivacyTest.php` |
+| TC-36 | Pengubahan ID di URL/body (IDOR) pada kunjungan, permintaan perubahan, tindak lanjut | `tests/Feature/Access/IdorTest.php` (blok kunjungan, permintaan perubahan, tindak lanjut), `tests/Feature/MedicalFiles/DownloadMedicalFileTest.php` |
+| TC-49 | Sepuluh No. RM paralel tanpa ganda | `tests/Concurrency/ParallelMedicalRecordNumberTest.php` |
+| TC-51 | Dokter membaca riwayat lintas dokter, tidak dapat mengedit | `tests/Feature/MedicalRecords/CrossDoctorHistoryTest.php`, `tests/Browser/StaffVisitShowTest.php` |
+
+TC-48 milik domain odontogram ([../07-odontogram/tests.md](../07-odontogram/tests.md)).
+
+### 1.3 Aturan yang belum punya test
+
+| Aturan | Keterangan |
+|---|---|
+| Jalur dokter sekaligus asisten pada akun yang sama | Aplikasi belum mengikuti aturan ini; belum ada test. Pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). |
+| Audit jenis gigi dan hak ubah rekam medis sebagai kelompok audit tersendiri | Aplikasi belum mengikuti aturan ini; belum ada test. Pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). |
+| Cek versi pada semua simpanan klinis ([spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)) | Aplikasi belum mengikuti aturan ini; belum ada test. Test pertama yang dibuat adalah bukti lost update: simpan A (field X), lalu simpan B dengan payload penuh berisi X lama dan Y baru. Harapan test yang akan berubah karena payload wajib membawa versi: `tests/Feature/MedicalRecords/SaveMedicalRecordTest.php:66–79` (simpan berurutan tanpa versi) dan test simpan lain di berkas itu, serta `tests/Feature/FollowUps/SaveFollowUpTest.php`. Pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). |
+| Masa berlaku izin edit paling lama 30 hari ([spec.md §4.7](spec.md#47-delegasi-edit-medis), [§4.8](spec.md#48-permintaan-delegasi-asisten)) | Aplikasi belum mengikuti aturan ini; belum ada test. Harapan test yang akan berubah: `tests/Feature/Assistants/MedicalEditDelegationTest.php:136–140` ("tidak ada batas maksimal masa berlaku", memberi delegasi 30 tahun) dan `tests/Feature/Assistants/MedicalEditDelegationRequestTest.php:137–138` (mengajukan permintaan 30 tahun). Pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). |
+| Tolak permintaan izin edit baru saat masih ada yang menunggu ([spec.md §4.8](spec.md#48-permintaan-delegasi-asisten)) | Aplikasi belum mengikuti aturan ini; belum ada test. Harapan test yang akan berubah: `tests/Feature/Assistants/MedicalEditDelegationRequestTest.php:190–196` ("pengajuan pending ganda dibolehkan"). Pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). |
+| Enum `DelegationRequestStatus` | Belum ada test unit khusus enum ini di `tests/Unit/Enums`; nilainya diperiksa tidak langsung lewat test permintaan delegasi. |
+
+## 2. Test wajib keamanan/tampilan
+
+Test berikut wajib ada dan hijau; menghapus atau melonggarkannya melanggar aturan produk di [spec.md](spec.md).
+
+| Topik | Yang dibuktikan | Berkas |
+|---|---|---|
+| Catatan internal tidak sampai ke pasien (MED-09) | Respons Inertia portal pasien tidak memuat `internal_note`; field berstatus tersembunyi tidak ada di props pasien; field bawaan terlihat hanya `summary` dan `recommendation`. | `tests/Feature/Patient/VisitHistoryPrivacyTest.php`, `tests/Feature/MedicalRecords/UpdateMedicalRecordVisibilityTest.php`, `resources/js/pages/patient/visits/show.test.tsx` |
+| Arahan informasi medis lengkap (MED-12) | Halaman detail kunjungan pasien menampilkan alert "Untuk informasi medis lengkap, silakan minta ke petugas klinik." | `tests/Feature/Patient/VisitHistoryPrivacyTest.php`, `tests/Browser/PatientVisitsTest.php`, `resources/js/pages/patient/visits/show.test.tsx` |
+| 403 tanpa izin, 404 di luar lingkup | Pasien dan akun tanpa izin mendapat 403; kunjungan, permintaan, tindak lanjut, dan lampiran milik dokter lain atau yang tidak ada mendapat 404 tanpa data dan tanpa perubahan. | `tests/Feature/Access/IdorTest.php`, `tests/Feature/MedicalFiles/DownloadMedicalFileTest.php`, `tests/Feature/MedicalFiles/UploadMedicalFileTest.php` |
+| Lampiran privat | Disk `medical` privat dan tidak punya URL publik; unduhan lewat route terotorisasi; lampiran tersembunyi tidak dapat diunduh pasien. | `tests/Feature/MedicalFiles/MedicalDiskConfigTest.php`, `tests/Feature/MedicalFiles/DownloadMedicalFileTest.php` |
+| Tipe berkas dari isi, nama acak | Berkas dengan ekstensi menipu ditolak; nama di disk acak. | `tests/Feature/MedicalFiles/UploadMedicalFileTest.php` |
+| Tanpa hard delete | Semua kunci asing tabel klinis memakai `restrictOnDelete` (tidak ada `cascade` atau `nullOnDelete`). | `tests/Feature/Database/MedicalRecordsSchemaTest.php`, `tests/Feature/Database/VisitsSchemaTest.php`, `tests/Feature/Database/FollowUpsSchemaTest.php`, `tests/Feature/Database/MedicalChangeRequestsSchemaTest.php`, `tests/Feature/Database/MedicalEditDelegationsSchemaTest.php`, `tests/Feature/Database/MedicalEditDelegationRequestsSchemaTest.php`, `tests/Feature/Database/MedicalRecordVisibilitiesSchemaTest.php` |
+| Delegasi hanya pada field, dokter, cabang, dan waktu yang ditentukan | Delegasi dokter lain, cabang lain, dicabut, kedaluwarsa, atau penugasan tidak aktif tidak berlaku; masa berlaku wajib dan harus di masa depan; delegasi masih berlaku tepat di `valid_until`. | `tests/Feature/Assistants/MedicalEditDelegationTest.php` |
+| Permintaan perubahan tidak mengubah catatan aktif sebelum disetujui | Status `pending` tidak mengubah catatan; persetujuan menerapkan perubahan sekali; `base_version` yang berbeda menjadi `conflict`. | `tests/Feature/MedicalRecords/RequestMedicalRecordChangeTest.php`, `tests/Feature/MedicalRecords/ReviewMedicalChangeRequestTest.php` |
+| Audit | Simpan catatan, ajuan, keputusan, unggah, unduh, ubah visibilitas, dan aksi delegasi tercatat pada log yang benar dengan pelaku dan sasaran. | `tests/Feature/MedicalRecords/SaveMedicalRecordTest.php`, `tests/Feature/MedicalRecords/ReviewMedicalChangeRequestTest.php`, `tests/Feature/MedicalFiles/UploadMedicalFileTest.php`, `tests/Feature/MedicalFiles/DownloadMedicalFileTest.php`, `tests/Feature/Assistants/MedicalEditDelegationTest.php` |
+| Kunci `tab` tetap setelah aksi | Setelah aksi pada tab Permintaan delegasi (setujui, tolak), tab tetap Permintaan dan fokus kembali ke pemicu tab; pindah tab membawa cari dan paginasi tiap tab. | `tests/Browser/StaffDelegationsLayoutTest.php`, `tests/Browser/StaffDelegationsIndexTest.php`, `resources/js/pages/staff/delegations/index.test.tsx` |
+| Tab kunjungan ber-URL | Tab aktif mengikuti `?tab=`; nilai tak dikenal jatuh ke Pemeriksaan; `aria-current` pada tab aktif. | `resources/js/pages/staff/visits/show.test.tsx`, `tests/Browser/StaffVisitShowTest.php` |
+| Penanda menu aktif (`use-current-url`) | Tautan dengan query (misalnya `?tab=`) hanya aktif bila query cocok; kecocokan awalan path memakai path tanpa query. | `resources/js/hooks/use-current-url.test.tsx` |
+| Sheet form | Isi sheet delegasi, jadwal kontrol, dan detail permintaan, pengiriman, galat 422 per field, dan penutupan. | `resources/js/components/delegations/grant-delegation-sheet.test.tsx`, `resources/js/components/delegations/request-delegation-sheet.test.tsx`, `resources/js/components/delegations/delegation-request-sheet.test.tsx`, `resources/js/components/follow-ups/follow-up-sheet.test.tsx`, `resources/js/components/change-requests/change-request-sheet.test.tsx` |
+| URL notifikasi permintaan delegasi | Notifikasi permintaan delegasi untuk dokter menuju `/staff/delegations?tab=permintaan`; penerima lain tanpa URL. | `tests/Feature/Notifications/MarkNotificationReadTest.php`, `tests/Feature/Assistants/MedicalEditDelegationRequestTest.php` |
+| Superadmin dan Admin tanpa akses klinis | Superadmin ditolak 403 di semua endpoint klinis, juga bila izin `medical-*` diberikan manual; Admin tidak memegang izin klinis. | `tests/Feature/Access/SuperadminMedicalAccessTest.php` |
+| Responsif 390/768/1440 | Layout delegasi, profil pasien, dan kunjungan petugas diperiksa di lebar ponsel dan desktop oleh Browser. | `tests/Browser/StaffDelegationsLayoutTest.php`, `tests/Browser/StaffPatientProfileLayoutTest.php`, `tests/Browser/StaffVisitShowTest.php` |
+
+## 3. Pola khusus domain
+
+- **No. RM paralel.** Test `tests/Concurrency/ParallelMedicalRecordNumberTest.php` menjalankan sepuluh proses PHP terpisah (`Process::pool`) yang masing-masing menjalankan `tests/Support/create-patient.php` pada database `toothfairy_poli_gigi_testing`, lalu memeriksa sepuluh No. RM `RM-2026-NNNNN` berurutan tanpa ganda dan `number_sequences.last_number` bertambah sepuluh. Dua kasus data: urutan kosong dan urutan di ambang lima digit (`last_number` 99995). Test ini serial, tidak boleh dijalankan dengan `--parallel`, dan hanya dijalankan di CI atau saat perubahan menyentuh penomoran ([06-testing](../../06-testing.md)).
+- **Waktu dibekukan.** Test yang bergantung pada tahun No. RM atau `valid_until` delegasi memakai `travelTo`/`now()` tetap agar tidak bergantung jam sistem; zona waktu cabang diuji secara eksplisit.
+- **Factory.** Data dibuat lewat factory yang tercantum di [data.md](data.md) bagian 5 (`VisitFactory`, `MedicalRecordFactory`, `MedicalRecordVisibilityFactory`, `MedicalChangeRequestFactory`, `MedicalEditDelegationFactory`, `MedicalEditDelegationRequestFactory`, `FollowUpFactory`, `PatientFactory`). Factory pasien mengisi No. RM dari rentang 50000–99999 agar tidak bentrok dengan penomoran otomatis; ini diuji di `tests/Feature/Database/PatientFactoryNumberTest.php`. Seeder demo diuji di `tests/Feature/Database/DemoDataSeederTest.php` dan `tests/Feature/Database/NearNowScheduleSeederTest.php`.
+- **Dataset IDOR.** `IdorTest.php` memakai dataset `with([...])` berisi nama route, metode, dan payload; saat menambah route klinis baru, tambahkan barisnya ke dataset yang sesuai (kunjungan, permintaan perubahan, tindak lanjut).
+- **Keterbatasan server uji multipart (Pest Browser).** Server uji Pest Browser (`LaravelHttpServer::parseMultipartBody`) meratakan nama bertingkat `files[0]` dan `files[1]`, sehingga server tidak pernah menerima array `files` dan selalu membalas 422 pada key `files`. Karena itu `tests/Browser/StaffVisitFilesTest.php` hanya membuktikan isi permintaan dari sisi browser dan tampilan 422 nyata. Unggah banyak berkas dengan toast sukses dibuktikan oleh `tests/Feature/MedicalFiles/UploadMedicalFileTest.php`, urutan pesan `files.N` oleh `components/medical-files/medical-file-upload.test.tsx`, dan unggah nyata dicek manual saat uji penerimaan pengguna.
+- **Vitest.** Komponen domain di `resources/js/components/{visits,change-requests,delegations,follow-ups,medical-files,visits-history}/*.test.tsx` dan halaman di `resources/js/pages/{staff/visits,staff/change-requests,staff/delegations,patient/visits,patient/follow-ups}/*.test.tsx` diuji dengan Vitest dan Testing Library: peran dan nama aksesibel, teks UI pada [ui.md](ui.md) bagian 2 dan 4, serta keadaan kosong.
+- **Browser (Pest Browser).** Berkas `tests/Browser/{StaffVisit*,StaffChangeRequestsIndexTest,StaffDelegations*,AssistantDelegationsIndexTest,PatientVisitsTest,PatientFollowUpsTest,StaffPatientShowTest,StaffPatientProfileLayoutTest}.php` memeriksa alur nyata, fokus keyboard, dan lebar 390/768/1440. Browser dijalankan hanya di GitHub Actions (tiga shard), bukan di Mac.

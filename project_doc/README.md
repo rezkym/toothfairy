@@ -1,90 +1,353 @@
-# Project Documentation — toothfairy
+# project_doc — peta baca
 
-Dokumen acuan pengembangan **Website Pendaftaran & Operasional Poli Gigi Klinik Dr. Edrizal Anis**. Proyek dikerjakan dengan bantuan AI (*vibe coding*), sehingga dokumen ini menjadi **satu-satunya sumber kebenaran**: AI dan developer tidak boleh mengarang hal yang tidak tertulis di sini.
-
-## Urutan baca
-
-| No | File | Isi | Kapan dibaca |
-|---|---|---|---|
-| 01 | [`01-prd.md`](01-prd.md) | Product Requirements v1.6 [D-394] — kebutuhan produk & 64 keputusan diskusi (+ penyesuaian keputusan user v1.3; v1.4 diselaraskan dengan kode `staging` `d37ed82` [D-276]; v1.5 kalimat persetujuan halaman Daftar memakai nama klinik dari `APP_NAME` [D-278, D-280]) | Selalu, sebagai sumber requirement |
-| 02 | [`02-trd.md`](02-trd.md) | Technical Requirements — stack, versi, penyesuaian starter kit, `.env`, scheduler, NFR teknis | Sebelum setup & memilih teknologi |
-| 03 | [`03-system-design.md`](03-system-design.md) | Arsitektur, struktur folder, alur request, transisi status, polling, kontrak WhatsApp, notifikasi | Sebelum menulis fitur |
-| 04 | [`04-erd.md`](04-erd.md) | Diagram relasi entitas | Saat memahami data |
-| 05 | [`05-backend-schema.md`](05-backend-schema.md) | Spesifikasi tabel/kolom/index/constraint + aturan transaksi | Sebelum membuat migration/model |
-| 06 | [`06-code-style.md`](06-code-style.md) | Clean code Laravel/React/Node, penamaan, larangan, checklist review | **Sebelum menulis kode apa pun** |
-| 07 | [`07-security.md`](07-security.md) | Kontrol keamanan, privasi, OTP, file, audit | Fitur auth, medis, file, admin |
-| 08 | [`08-testing.md`](08-testing.md) | Strategi test, pemetaan TC-01..TC-54 ke file test (TC-37 dihapus, D-26) | Setiap tiket |
-| 09 | [`09-implementation-plan.md`](09-implementation-plan.md) | Milestone M0–M13 dan tiket berurutan; M13 (Fase 4: Data Table TanStack untuk delapan daftar, dokter tidak walk-in; **selesai** (T13.1–T13.11), keputusan D-265..D-275; rencana `microtask/m13-fase-4.md`); M12 (Fase 3: eksperimen masuk `staging`, tabel/paginasi/cari, UI kit, menu) **selesai**, keputusan D-252..D-264; T10.0 selesai (MT-T10.0-01..03 selesai) [D-240]. M11 selesai (T11.1–T11.10; MT-T10.6-01 dikerjakan jalur M11, D-247; T11.8 audit log dokter/asisten D-250 dan T11.10 tujuh temuan kecil D-251 selesai 18 Nov 2026); M10 selesai (T10.5–T10.7 dikerjakan jalur M11, D-247–D-249); sisa M9 ditunda (D-241) | Memilih pekerjaan berikutnya |
-| 10 | [`10-decision-log.md`](10-decision-log.md) | Keputusan user & usulan tim (status Disetujui/Diusulkan) | Sebelum mengerjakan tiket yang terdampak usulan |
-| 11 | [`11-glossary.md`](11-glossary.md) | Istilah, nama enum/role/permission, label UI | Saat memberi nama apa pun |
-| — | [`design/`](design/README.md) | Kebutuhan UI/UX: analisis referensi, design token, layout, komponen, toast, alur booking, kebutuhan per halaman, teks UI & aksesibilitas | **Sebelum membuat tampilan apa pun** |
-| — | [`microtask/`](microtask/README.md) | Pecahan tiket M0–M13 menjadi 288 baris microtask pada indeks (M13: `microtask/m13-fase-4.md` untuk T13.1–T13.7; T13.8–T13.11 tercatat di catatan jalur H–L, `microtask/jalur/m13-h-catatan.md` … `m13-l-catatan.md`) (jumlah per milestone di `microtask/README.md`), dengan indeks, dependensi dan status blokir (MT-T11.8-01..03 D-250, MT-T11.10-01..06 D-251, M12 D-252..D-256, M13 D-265, D-271, D-273, D-274; MT-T13.1-05, MT-T13.3-03/-04, MT-T13.4-03/-04, MT-T12.1-05/-06 susulan). | Memilih pekerjaan berikutnya untuk satu agent |
-| — | [`microtask/jalur/`](microtask/jalur/m12-a-catatan.md) | Catatan per jalur paralel (M10–M13; M13: [`m13-a`](microtask/jalur/m13-a-catatan.md) … [`m13-l`](microtask/jalur/m13-l-catatan.md)): bukti merah/hijau, test yang harapannya berubah "lama → baru + D-xx", tabel verifikasi, dan kebutuhan perubahan dokumen; bahan T12.8 (M12) dan T13.7 (M13) untuk menyelaraskan dokumen ini | Saat menyelaraskan dokumen setelah satu jalur selesai |
-
-File di root repo:
-
-| File | Isi |
+| Kunci | Isi |
 |---|---|
-| [`../README.md`](../README.md) | Pintu masuk proyek di GitHub: tujuan, fitur per peran, teknologi, arsitektur, alur pengembangan, tautan dokumen; tanpa cara setup [D-397] |
-| [`../SOUL.md`](../SOUL.md) | Karakter AI pembantu + karakter produk [D-14] |
-| [`../AGENTS.md`](../AGENTS.md) | Aturan kerja operasional untuk AI coding |
-| [`../DESIGN.md`](../DESIGN.md) | Pintu masuk desain: 10 aturan emas + peta `design/` |
-| [`../CLAUDE.md`](../CLAUDE.md) | Satu baris `@AGENTS.md` agar Claude Code memuat aturan yang sama [DL-51] |
+| Tujuan | Menjawab: berkas mana yang dibaca untuk tugas apa, aturan apa yang berlaku untuk semua dokumen, apa arti label sumber, dan di mana tiap istilah didefinisikan. |
+| Sumber kebenaran | Seluruh berkas di folder ini; kode utama tiap topik tercatat di header berkas pemilik topik |
+| Diselaraskan pada | `52c8d6b` |
+| Baca bersama | [README-indeks-istilah.md](README-indeks-istilah.md) · [AGENTS.md](../AGENTS.md) · [SOUL.md](../SOUL.md) · [09-open-items.md](09-open-items.md) · [05-code-style.md](05-code-style.md) |
 
-## Label sumber di semua dokumen
+Folder ini adalah dokumentasi proyek **Website Pendaftaran dan Operasional Poli Gigi Klinik Dr. Edrizal Anis**. Pembaca utamanya AI (Claude, Codex) yang mengerjakan tiket, jadi berkasnya kecil, satu topik per berkas, dan tiap istilah didefinisikan sekali. Mulai dari bagian "Peta baca", lalu buka hanya berkas yang disebut untuk tugas Anda.
 
-| Label | Arti |
+## Peta baca
+
+### Tugas ke berkas
+
+Baca berkas di kolom "Baca dulu" sebelum mulai; kolom "Lalu" untuk bila tugas menyentuhnya. `<NN-nama>` adalah folder domain di [Struktur folder](#struktur-folder).
+
+| Tugas | Baca dulu | Lalu |
+|---|---|---|
+| Memulai sesi kerja AI | [AGENTS.md](../AGENTS.md) (aturan kerja), [SOUL.md](../SOUL.md) (sikap kerja), [CLAUDE.md](../CLAUDE.md) (pengimpor untuk Claude Code), bagian [Aturan dokumen](#aturan-dokumen) | [09-open-items.md](09-open-items.md) |
+| Memahami produk dan ruang lingkup | [01-product.md](01-product.md) | [08-roadmap-status.md](08-roadmap-status.md) untuk status dan yang ditunda |
+| Tiket backend satu domain (mis. pendaftaran) | `domains/<NN-nama>/spec.md`, lalu `backend.md` dan `data.md` domain itu | [05-code-style.md](05-code-style.md) dan [05-code-style-laravel.md](05-code-style-laravel.md), [02-architecture.md](02-architecture.md), [03-data-model.md](03-data-model.md), [04-security-privacy.md](04-security-privacy.md) |
+| Tiket tampilan satu domain | `domains/<NN-nama>/ui.md`, [design/README.md](design/README.md), [DESIGN.md](../DESIGN.md) | [design/02-design-tokens.md](design/02-design-tokens.md), [design/03-layout-navigation.md](design/03-layout-navigation.md), [design/04-components/README.md](design/04-components/README.md), [design/05-ux-writing.md](design/05-ux-writing.md), [design/06-accessibility.md](design/06-accessibility.md), [05-code-style-react.md](05-code-style-react.md) |
+| Pekerjaan tampilan umum (komponen, token, layout) | [DESIGN.md](../DESIGN.md), [design/README.md](design/README.md), bagian [Aturan desain](#aturan-desain) | berkas desain yang ditunjuk `design/README.md` |
+| Menulis teks layar atau pesan | [design/05-ux-writing.md](design/05-ux-writing.md) | [design/05-ux-writing-galat.md](design/05-ux-writing-galat.md), `ui.md` domain (teks khusus domain) |
+| Menulis atau menjalankan test | `tests.md` domain, [06-testing.md](06-testing.md) | [06-testing-konvensi.md](06-testing-konvensi.md); untuk test Browser [06-testing-pola-browser.md](06-testing-pola-browser.md) |
+| Migrasi, model, atau perubahan tabel | `data.md` domain, [03-data-model.md](03-data-model.md) | [02-architecture.md](02-architecture.md) |
+| Keamanan, privasi, data medis, file | [04-security-privacy.md](04-security-privacy.md), [04-security-privacy-checklist.md](04-security-privacy-checklist.md) | [domains/06-clinical-records/spec.md](domains/06-clinical-records/spec.md), [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md) |
+| OTP, login, service WhatsApp | [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md), [domains/01-auth-account/spec.md](domains/01-auth-account/spec.md) | [07-environments-whatsapp.md](07-environments-whatsapp.md) |
+| Menjalankan lokal, staging, CI, mengisi `.env` | [07-environments.md](07-environments.md) | [07-environments-docker-staging.md](07-environments-docker-staging.md), [07-environments-ci.md](07-environments-ci.md), [07-environments-env.md](07-environments-env.md) |
+| Memberi nama (kelas, berkas, route, variabel, enum) | [05-code-style.md](05-code-style.md) §2 ([2.2 konvensi nama](05-code-style.md#22-konvensi-nama), [2.3 pola nama per jenis](05-code-style.md#23-nama-kelas-berkas-route-dan-test-per-jenis)) | [Indeks istilah](#indeks-istilah) |
+| Mencari tempat sebuah istilah didefinisikan | [Indeks istilah](#indeks-istilah) | spec domain §6 yang ditunjuk |
+| Menambah atau mengubah istilah | bagian [Aturan dokumen](#aturan-dokumen) (istilah didefinisikan sekali) | spec domain pemilik §6, lalu perbarui [README-indeks-istilah.md](README-indeks-istilah.md) |
+| Mencatat hal terbuka, usulan, atau keputusan baru | bagian [Aturan dokumen](#aturan-dokumen) (mencatat) | [09-open-items.md](09-open-items.md); keputusan di bagian "Keputusan & alasan" dokumen pemilik |
+| Menemukan selisih dokumen dan aplikasi yang butuh kode | [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah) | dokumen pemilik topik |
+| Menulis atau memecah dokumen | bagian [Aturan dokumen](#aturan-dokumen) | berkas template yang sejenis |
+| Melihat isi atau keputusan dokumen lama | bagian [Riwayat](#riwayat) | |
+
+### Pemilik topik
+
+Bila dua dokumen bertentangan, pemilik topik di bawah inilah yang diikuti sementara (lihat [Aturan dokumen](#aturan-dokumen)).
+
+| Topik | Dokumen pemilik |
 |---|---|
-| `[PRD §x]` / `[PRD AUTH-01]` / `[PRD Q50]` | Berasal dari `01-prd.md` (bagian, requirement ID, atau nomor keputusan diskusi) |
-| `[D-xx]` | Keputusan user, lihat decision log §1 |
-| `[DL-xx]` | Usulan tim; **cek statusnya** di decision log §2 sebelum dikodekan |
-| `[KIT]` | Fakta isi `laravel/react-starter-kit` yang sudah dicek |
-| `[VERIFIKASI]` | Belum dicek langsung; wajib dicek saat implementasi lalu dokumen diperbarui |
-| `[TERBUKA OQ-xx]` | Belum diputuskan; jangan diisi tebakan |
+| Produk, ruang lingkup, peran, kebutuhan non-fungsional | [01-product.md](01-product.md) |
+| Stack, struktur folder, lapisan request, polling, scheduler, queue | [02-architecture.md](02-architecture.md) |
+| Aturan database umum, relasi lintas domain, transaksi dan locking | [03-data-model.md](03-data-model.md) |
+| Ancaman, auth, otorisasi berlapis, privasi, file, audit, secret | [04-security-privacy.md](04-security-privacy.md) |
+| Gaya kode, bahasa, penamaan | [05-code-style.md](05-code-style.md) |
+| Strategi dan cara menjalankan test | [06-testing.md](06-testing.md) |
+| Lingkungan, deploy, CI, nama variabel `.env` | [07-environments.md](07-environments.md) |
+| Status milestone dan fitur | [08-roadmap-status.md](08-roadmap-status.md) |
+| Hal terbuka dan usulan yang menunggu user | [09-open-items.md](09-open-items.md) |
+| Akun, identitas pasien, pemulihan akses | [domains/01-auth-account/spec.md](domains/01-auth-account/spec.md) |
+| Role, permission, klinik, cabang, dokter, asisten, pengguna | [domains/02-access-organization/spec.md](domains/02-access-organization/spec.md) |
+| Jadwal praktik, sesi, kuota | [domains/03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md) |
+| Pendaftaran, persetujuan, pembatalan, walk-in, dashboard petugas | [domains/04-booking/spec.md](domains/04-booking/spec.md) |
+| Antrean sesi | [domains/05-queue/spec.md](domains/05-queue/spec.md) |
+| Kunjungan, catatan medis, delegasi edit, lampiran, No. RM | [domains/06-clinical-records/spec.md](domains/06-clinical-records/spec.md) |
+| Odontogram, data periodontal, katalog kondisi gigi | [domains/07-odontogram/spec.md](domains/07-odontogram/spec.md) |
+| Kalender asisten | [domains/08-assistant-calendar/spec.md](domains/08-assistant-calendar/spec.md) |
+| Notifikasi in-app dan pemberitahuan WhatsApp perubahan pendaftaran | [domains/09-notifications/spec.md](domains/09-notifications/spec.md) |
+| Laporan operasional dan audit log | [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md) |
+| Pengaturan sistem, teks persetujuan, status WhatsApp admin | [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md) |
+| Service WhatsApp dan pengiriman OTP | [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md) |
+| Nilai token, tata letak, komponen, teks UI, aksesibilitas | [design/README.md](design/README.md) (indeks pemilik per topik desain) |
+| Layar per halaman | `ui.md` domain pemilik |
 
-## Aturan memperbarui dokumen
+Bila sebuah hal terasa cocok di dua domain dan pemiliknya tidak jelas, jangan memutuskan sendiri: catat sebagai hal terbuka di [09-open-items.md](09-open-items.md) dan laporkan ke user.
 
-1. Perubahan kontrak (schema, enum, route, permission, alur) → perbarui dokumen terkait **dalam pekerjaan yang sama** dengan kodenya.
-2. Setiap keputusan/usulan baru → entri baru di `10-decision-log.md`; jangan mengubah keputusan lama diam-diam.
-3. Bila dua dokumen bertentangan: PRD (keputusan terbaru user) > decision log (Disetujui) > dokumen 02–09, 11. Laporkan pertentangan ke user lalu perbaiki dokumennya.
-4. `01-prd.md` hanya diubah atas permintaan user (naikkan versi PRD).
+## Struktur folder
+
+```
+project_doc/
+├── README.md                    peta baca, aturan dokumen, label sumber, riwayat
+├── README-indeks-istilah.md     indeks istilah (lanjutan README.md)
+├── 01-product.md                produk
+├── 02-architecture*.md          arsitektur
+├── 03-data-model.md             database umum
+├── 04-security-privacy*.md      keamanan dan privasi
+├── 05-code-style*.md            gaya kode, bahasa, penamaan
+├── 06-testing*.md               test
+├── 07-environments*.md          lingkungan dan deploy
+├── 08-roadmap-status.md         status
+├── 09-open-items.md             hal terbuka
+├── domains/NN-<nama>/           spec · backend · data · ui · tests (12 domain)
+└── design/                      README, 01–06, 04-components/
+```
+
+Empat berkas aturan kerja AI (`AGENTS.md`, `SOUL.md`, `CLAUDE.md`, `DESIGN.md`) ada di akar repo, bukan di folder ini (lihat [Berkas aturan kerja AI di akar repo](#berkas-aturan-kerja-ai-di-akar-repo)).
+
+Berkas di bawah ini adalah seluruh isi folder ini. Tabel ini dibuat dari daftar berkas yang ada, termasuk berkas pecahan (pola D-490: awalan nama berkas yang sama dengan berkas induk). Berkas pecahan dibaca bersama berkas induknya.
+
+### Berkas di akar
+
+| Berkas | Tujuan |
+|---|---|
+| [01-product.md](01-product.md) | Visi, masalah, ruang lingkup dan non-goal, peran ringkas, NFR dan KPI, definisi selesai |
+| [02-architecture.md](02-architecture.md) | Stack, struktur folder, lapisan request, polling, scheduler, queue |
+| [02-architecture-keputusan.md](02-architecture-keputusan.md) | Keputusan di balik arsitektur dan alasannya (lanjutan 02-architecture.md) |
+| [03-data-model.md](03-data-model.md) | Aturan database umum, pemilik tabel, relasi lintas domain, FK sirkular, transaksi dan locking |
+| [04-security-privacy.md](04-security-privacy.md) | Kontrol keamanan dan privasi lintas aplikasi |
+| [04-security-privacy-checklist.md](04-security-privacy-checklist.md) | Daftar kontrol keamanan dengan status dan bukti test |
+| [04-security-privacy-keputusan.md](04-security-privacy-keputusan.md) | Keputusan di balik aturan keamanan dan alasannya |
+| [05-code-style.md](05-code-style.md) | Gaya kode, aturan bahasa dan penamaan, larangan, pemeriksaan lokal, commit, branch, review |
+| [05-code-style-laravel.md](05-code-style-laravel.md) | Gaya kode PHP dan Laravel |
+| [05-code-style-react.md](05-code-style-react.md) | Gaya kode TypeScript dan React |
+| [06-testing.md](06-testing.md) | Strategi test, level, CI, cara menjalankan; peta test wajib per domain |
+| [06-testing-konvensi.md](06-testing-konvensi.md) | Konvensi menulis test (Pest, Vitest, factory, seeder uji, asersi) |
+| [06-testing-pola-browser.md](06-testing-pola-browser.md) | Pola test Pest Browser (Playwright) |
+| [07-environments.md](07-environments.md) | Lokal, staging, produksi dan `.env` (nama variabel saja) |
+| [07-environments-ci.md](07-environments-ci.md) | Job GitHub Actions per push dan pull request |
+| [07-environments-docker-staging.md](07-environments-docker-staging.md) | Grup Docker staging dari nol dan bedanya dengan produksi |
+| [07-environments-env.md](07-environments-env.md) | Daftar variabel `.env` (nama saja, tanpa nilai) |
+| [07-environments-whatsapp.md](07-environments-whatsapp.md) | Menyiapkan service WhatsApp per lingkungan |
+| [08-roadmap-status.md](08-roadmap-status.md) | Status milestone dan fitur, yang ditunda |
+| [09-open-items.md](09-open-items.md) | OQ terbuka dan usulan DL yang menunggu user, pekerjaan kode terpisah |
+| [README-indeks-istilah.md](README-indeks-istilah.md) | Indeks istilah: tautan ke tempat definisi tiap istilah (lanjutan README.md) |
+
+### Berkas aturan kerja AI di akar repo
+
+Empat berkas ini ada di akar repo, di luar folder `project_doc/`.
+
+| Berkas | Tujuan |
+|---|---|
+| [AGENTS.md](../AGENTS.md) | Aturan kerja AI coding |
+| [SOUL.md](../SOUL.md) | Sikap kerja AI dan karakter produk |
+| [CLAUDE.md](../CLAUDE.md) | Pengimpor `AGENTS.md` untuk Claude Code |
+| [DESIGN.md](../DESIGN.md) | Pintu masuk desain: aturan emas dan peta `design/` |
+
+### `domains/` — satu folder per domain
+
+Urutan bagian tetap di tiap berkas domain: `spec.md` (batas domain, peran, kebutuhan, aturan, status, istilah dan enum, keputusan, hal terbuka), `backend.md`, `data.md`, `ui.md`, `tests.md`. Bila bagian tidak berlaku, ditulis "Tidak ada.".
+
+| Domain | Berkas | Isi |
+|---|---|---|
+| **01-auth-account** | [domains/01-auth-account/spec.md](domains/01-auth-account/spec.md) | Batas, aturan bisnis, status, istilah dan enum, keputusan |
+|  | [domains/01-auth-account/backend.md](domains/01-auth-account/backend.md) | Route, FormRequest, Action, Policy, props, kode galat |
+|  | [domains/01-auth-account/data.md](domains/01-auth-account/data.md) | Tabel, invarian, transaksi dan locking, ERD |
+|  | [domains/01-auth-account/ui.md](domains/01-auth-account/ui.md) | Halaman, susunan, komponen, teks UI, keadaan, responsif |
+|  | [domains/01-auth-account/tests.md](domains/01-auth-account/tests.md) | TC ke berkas test, test wajib keamanan dan tampilan, pola |
+| **02-access-organization** | [domains/02-access-organization/spec.md](domains/02-access-organization/spec.md) | Batas, aturan bisnis, status, istilah dan enum, keputusan |
+|  | [domains/02-access-organization/spec-aturan-operasional.md](domains/02-access-organization/spec-aturan-operasional.md) | Aturan bisnis dokter, asisten, cabang, undangan, penugasan, onboarding (lanjutan §4 spec) |
+|  | [domains/02-access-organization/backend.md](domains/02-access-organization/backend.md) | Route, FormRequest, Action, Policy, props, kode galat |
+|  | [domains/02-access-organization/data.md](domains/02-access-organization/data.md) | Tabel, invarian, transaksi dan locking, ERD |
+|  | [domains/02-access-organization/ui.md](domains/02-access-organization/ui.md) | Halaman, susunan, komponen, teks UI, keadaan, responsif |
+|  | [domains/02-access-organization/tests.md](domains/02-access-organization/tests.md) | TC ke berkas test, test wajib keamanan dan tampilan, pola |
+| **03-schedule-sessions** | [domains/03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md) | Batas, aturan bisnis, status, istilah dan enum, keputusan |
+|  | [domains/03-schedule-sessions/backend.md](domains/03-schedule-sessions/backend.md) | Route, FormRequest, Action, Policy, props, kode galat |
+|  | [domains/03-schedule-sessions/data.md](domains/03-schedule-sessions/data.md) | Tabel, invarian, transaksi dan locking, ERD |
+|  | [domains/03-schedule-sessions/ui.md](domains/03-schedule-sessions/ui.md) | Halaman, susunan, komponen, teks UI, keadaan, responsif |
+|  | [domains/03-schedule-sessions/tests.md](domains/03-schedule-sessions/tests.md) | TC ke berkas test, test wajib keamanan dan tampilan, pola |
+| **04-booking** | [domains/04-booking/spec.md](domains/04-booking/spec.md) | Batas, aturan bisnis, status, istilah dan enum, keputusan |
+|  | [domains/04-booking/backend.md](domains/04-booking/backend.md) | Route, FormRequest, Action, Policy, props, kode galat |
+|  | [domains/04-booking/data.md](domains/04-booking/data.md) | Tabel, invarian, transaksi dan locking, ERD |
+|  | [domains/04-booking/ui.md](domains/04-booking/ui.md) | Halaman, susunan, komponen, teks UI, keadaan, responsif |
+|  | [domains/04-booking/tests.md](domains/04-booking/tests.md) | TC ke berkas test, test wajib keamanan dan tampilan, pola |
+| **05-queue** | [domains/05-queue/spec.md](domains/05-queue/spec.md) | Batas, aturan bisnis, status, istilah dan enum, keputusan |
+|  | [domains/05-queue/backend.md](domains/05-queue/backend.md) | Route, FormRequest, Action, Policy, props, kode galat |
+|  | [domains/05-queue/data.md](domains/05-queue/data.md) | Tabel, invarian, transaksi dan locking, ERD |
+|  | [domains/05-queue/ui.md](domains/05-queue/ui.md) | Halaman, susunan, komponen, teks UI, keadaan, responsif |
+|  | [domains/05-queue/tests.md](domains/05-queue/tests.md) | TC ke berkas test, test wajib keamanan dan tampilan, pola |
+| **06-clinical-records** | [domains/06-clinical-records/spec.md](domains/06-clinical-records/spec.md) | Batas, aturan bisnis, status, istilah dan enum, keputusan |
+|  | [domains/06-clinical-records/backend.md](domains/06-clinical-records/backend.md) | Route, FormRequest, Action, Policy, props, kode galat |
+|  | [domains/06-clinical-records/data.md](domains/06-clinical-records/data.md) | Tabel, invarian, transaksi dan locking, ERD |
+|  | [domains/06-clinical-records/ui.md](domains/06-clinical-records/ui.md) | Halaman, susunan, komponen, teks UI, keadaan, responsif |
+|  | [domains/06-clinical-records/tests.md](domains/06-clinical-records/tests.md) | TC ke berkas test, test wajib keamanan dan tampilan, pola |
+| **07-odontogram** | [domains/07-odontogram/spec.md](domains/07-odontogram/spec.md) | Batas, aturan bisnis, status, istilah dan enum, keputusan |
+|  | [domains/07-odontogram/backend.md](domains/07-odontogram/backend.md) | Route, FormRequest, Action, Policy, props, kode galat |
+|  | [domains/07-odontogram/data.md](domains/07-odontogram/data.md) | Tabel, invarian, transaksi dan locking, ERD |
+|  | [domains/07-odontogram/ui.md](domains/07-odontogram/ui.md) | Halaman, susunan, komponen, teks UI, keadaan, responsif |
+|  | [domains/07-odontogram/tests.md](domains/07-odontogram/tests.md) | TC ke berkas test, test wajib keamanan dan tampilan, pola |
+| **08-assistant-calendar** | [domains/08-assistant-calendar/spec.md](domains/08-assistant-calendar/spec.md) | Batas, aturan bisnis, status, istilah dan enum, keputusan |
+|  | [domains/08-assistant-calendar/backend.md](domains/08-assistant-calendar/backend.md) | Route, FormRequest, Action, Policy, props, kode galat |
+|  | [domains/08-assistant-calendar/data.md](domains/08-assistant-calendar/data.md) | Tabel, invarian, transaksi dan locking, ERD |
+|  | [domains/08-assistant-calendar/ui.md](domains/08-assistant-calendar/ui.md) | Halaman, susunan, komponen, teks UI, keadaan, responsif |
+|  | [domains/08-assistant-calendar/ui-calendar-grid.md](domains/08-assistant-calendar/ui-calendar-grid.md) | Pita sesi, kotak janji temu, drag, dialog Pindahkan (lanjutan ui) |
+|  | [domains/08-assistant-calendar/ui-panels.md](domains/08-assistant-calendar/ui-panels.md) | Panel sesi, detail, wizard pemeriksaan, riwayat, walk-in (lanjutan ui) |
+|  | [domains/08-assistant-calendar/tests.md](domains/08-assistant-calendar/tests.md) | TC ke berkas test, test wajib keamanan dan tampilan, pola |
+| **09-notifications** | [domains/09-notifications/spec.md](domains/09-notifications/spec.md) | Batas, aturan bisnis, status, istilah dan enum, keputusan |
+|  | [domains/09-notifications/backend.md](domains/09-notifications/backend.md) | Route, FormRequest, Action, Policy, props, kode galat |
+|  | [domains/09-notifications/data.md](domains/09-notifications/data.md) | Tabel, invarian, transaksi dan locking, ERD |
+|  | [domains/09-notifications/ui.md](domains/09-notifications/ui.md) | Halaman, susunan, komponen, teks UI, keadaan, responsif |
+|  | [domains/09-notifications/tests.md](domains/09-notifications/tests.md) | TC ke berkas test, test wajib keamanan dan tampilan, pola |
+| **10-reports-audit** | [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md) | Batas, aturan bisnis, status, istilah dan enum, keputusan |
+|  | [domains/10-reports-audit/spec-audit-aksi.md](domains/10-reports-audit/spec-audit-aksi.md) | Aksi domain lain yang ditulis ke audit log (lanjutan §4.3 spec) |
+|  | [domains/10-reports-audit/backend.md](domains/10-reports-audit/backend.md) | Route, FormRequest, Action, Policy, props, kode galat |
+|  | [domains/10-reports-audit/data.md](domains/10-reports-audit/data.md) | Tabel, invarian, transaksi dan locking, ERD |
+|  | [domains/10-reports-audit/ui.md](domains/10-reports-audit/ui.md) | Halaman, susunan, komponen, teks UI, keadaan, responsif |
+|  | [domains/10-reports-audit/tests.md](domains/10-reports-audit/tests.md) | TC ke berkas test, test wajib keamanan dan tampilan, pola |
+| **11-admin-settings** | [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md) | Batas, aturan bisnis, status, istilah dan enum, keputusan |
+|  | [domains/11-admin-settings/backend.md](domains/11-admin-settings/backend.md) | Route, FormRequest, Action, Policy, props, kode galat |
+|  | [domains/11-admin-settings/data.md](domains/11-admin-settings/data.md) | Tabel, invarian, transaksi dan locking, ERD |
+|  | [domains/11-admin-settings/ui.md](domains/11-admin-settings/ui.md) | Halaman, susunan, komponen, teks UI, keadaan, responsif |
+|  | [domains/11-admin-settings/tests.md](domains/11-admin-settings/tests.md) | TC ke berkas test, test wajib keamanan dan tampilan, pola |
+| **12-whatsapp-service** | [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md) | Batas, aturan bisnis, status, istilah dan enum, keputusan |
+|  | [domains/12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) | Route, FormRequest, Action, Policy, props, kode galat |
+|  | [domains/12-whatsapp-service/data.md](domains/12-whatsapp-service/data.md) | Tabel, invarian, transaksi dan locking, ERD |
+|  | [domains/12-whatsapp-service/ui.md](domains/12-whatsapp-service/ui.md) | Halaman, susunan, komponen, teks UI, keadaan, responsif |
+|  | [domains/12-whatsapp-service/tests.md](domains/12-whatsapp-service/tests.md) | TC ke berkas test, test wajib keamanan dan tampilan, pola |
+
+### `design/` — tampilan dan pengalaman pengguna
+
+| Berkas | Tujuan |
+|---|---|
+| [design/01-principles-brand.md](design/01-principles-brand.md) | Tujuan dan prinsip tampilan, acuan visual, merek |
+| [design/02-design-tokens.md](design/02-design-tokens.md) | Pemilik nilai token: warna, huruf, bayangan, gerak, breakpoint |
+| [design/02-design-tokens-khusus.md](design/02-design-tokens-khusus.md) | Token odontogram, nilai kode di luar token, kontrak cetak PDF (lanjutan token) |
+| [design/02-design-tokens-ukuran.md](design/02-design-tokens-ukuran.md) | Spasi, tinggi kontrol, radius, token kalender sesi (lanjutan token) |
+| [design/03-layout-navigation.md](design/03-layout-navigation.md) | Istilah navigasi, kerangka halaman, top bar, header halaman, tabel di layar kecil, breakpoint |
+| [design/03-layout-navigation-sidebar.md](design/03-layout-navigation-sidebar.md) | Sidebar, menu bersarang, pohon menu per peran (lanjutan layout) |
+| [design/03-layout-navigation-tab.md](design/03-layout-navigation-tab.md) | Tab pil, tab bergaris, tab ber-URL, profil pasien dua kolom (lanjutan layout) |
+| [design/04-components/01-buttons-forms.md](design/04-components/01-buttons-forms.md) | Tombol, form, isian |
+| [design/04-components/02-cards-alerts-badges.md](design/04-components/02-cards-alerts-badges.md) | Kartu, alert, badge status, pil perhatian, indikator kesegaran |
+| [design/04-components/03-tables-lists.md](design/04-components/03-tables-lists.md) | Tabel bergaris dan daftar baris |
+| [design/04-components/04-data-table.md](design/04-components/04-data-table.md) | Data Table: bar atas, paginasi, pilih baris, tata letak |
+| [design/04-components/05-overlays-feedback.md](design/04-components/05-overlays-feedback.md) | Dialog, sheet, toast, lonceng, keadaan memuat, kosong, galat |
+| [design/04-components/README.md](design/04-components/README.md) | Indeks komponen dan pemiliknya, aturan seluruh kit |
+| [design/05-ux-writing.md](design/05-ux-writing.md) | Gaya teks UI, kata baku, format tanggal dan angka |
+| [design/05-ux-writing-galat.md](design/05-ux-writing-galat.md) | Teks keadaan gagal, peringatan, pesan validasi (lanjutan teks UI) |
+| [design/06-accessibility.md](design/06-accessibility.md) | Aksesibilitas WCAG 2.1 AA: kontras, fokus, target sentuh, semantik, gerak |
+| [design/README.md](design/README.md) | Indeks dokumen desain, cara memakai token, aturan desain, layar per domain |
+
+## Aturan dokumen
+
+Dokumen di folder ini adalah acuan. Hal yang tidak tertulis di sini tidak boleh diasumsikan: tanyakan ke user. Tidak ada perubahan diam-diam: setiap keputusan dan usulan di luar yang tertulis dicatat (lihat "Mencatat" di bawah).
+
+### Satu pemilik, berhenti dan lapor
+
+1. **Setiap hal punya satu dokumen pemilik** (lihat [Pemilik topik](#pemilik-topik)). Dokumen lain menautkan ke pemilik, tidak menyalin isinya.
+2. **Keputusan ditulis di dokumen pemilik**, di samping aturan yang diatur keputusan itu, pada bagian "Keputusan & alasan".
+3. **Perubahan aplikasi memperbarui dokumen pemilik dalam perubahan yang sama** dengan kodenya, bila kontrak berubah (skema, enum, route, permission, alur, teks baku).
+4. **Bila dua dokumen bertentangan, atau dokumen bertentangan dengan kode, dan tidak ada keputusan yang menyelesaikannya, tidak ada urutan menang otomatis.** AI berhenti di butir itu, melapor ke user, dan mencatatnya sebagai hal terbuka di [09-open-items.md](09-open-items.md). Sementara itu AI mengikuti dokumen pemilik topik menurut tabel [Pemilik topik](#pemilik-topik), dan tidak "memperbaiki" salah satu sisi diam-diam.
+5. **Jangan memperbaiki balik hal yang sengaja diputuskan.** Alasan keputusan yang masih berlaku ada di bagian "Keputusan & alasan" dokumen pemilik; baca alasannya sebelum mengubah aturan di sampingnya.
+
+### Kebutuhan dan penerimaan
+
+- ID kebutuhan lama (mis. `AUTH-11`, `BOOK-03`, `TC-15`) dipertahankan di `spec.md` §3 dan `tests.md` domain sebagai jejak dari kebutuhan ke test.
+- Kriteria penerimaan berlaku di server **dan** UI, kecuali disebut hanya salah satunya. Hak akses dan pembatasan dokter dan cabang selalu berlaku walau tidak diulang di setiap baris.
+- Isi [01-product.md](01-product.md) (kebutuhan dan keputusan produk) hanya diubah atas permintaan user.
+- Hal terbuka (OQ) yang menjadi syarat sebuah fitur harus diputuskan sebelum fitur atau deployment yang bergantung padanya diaktifkan. Usulan (DL) yang masih menunggu user belum boleh dikodekan.
+
+### Menulis dokumen
+
+1. **Header metadata** di setiap berkas: tabel Tujuan, Sumber kebenaran, Diselaraskan pada, Baca bersama. Contoh: awal berkas ini. Pengecualian: empat berkas aturan AI di akar repo ([daftar](#berkas-aturan-kerja-ai-di-akar-repo); `AGENTS.md`, `SOUL.md`, `DESIGN.md`, `CLAUDE.md`) tidak memakai header ini, karena dimuat otomatis setiap sesi AI dan harus ringkas; `CLAUDE.md` hanya berisi `@AGENTS.md`.
+2. **Template berkas domain** (urutan bagian tetap; bagian yang tidak berlaku ditulis "Tidak ada." agar AI tidak menebak):
+   - `spec.md`: 1 Batas domain · 2 Peran yang terlibat · 3 Kebutuhan · 4 Aturan bisnis · 5 Status dan transisi · 6 Istilah & enum · 7 Keputusan & alasan · 8 Hal terbuka;
+   - `backend.md`: 1 Route · 2 FormRequest · 3 Action · 4 Policy dan otorisasi · 5 Resource dan props Inertia · 6 Job, Command, Notification, Scheduler · 7 Kode galat dan pesan · 8 Path kode;
+   - `data.md`: 1 Tabel milik domain · 2 Invarian · 3 Transaksi dan locking · 4 ERD · 5 Seeder dan factory;
+   - `ui.md`: 1 Halaman · 2 Susunan · 3 Komponen domain · 4 Teks UI khusus domain · 5 Keadaan · 6 Responsif;
+   - `tests.md`: 1 TC PRD ke berkas test · 2 Test wajib keamanan dan tampilan · 3 Pola khusus domain.
+3. **Tulis keadaan saat ini.** Dilarang anotasi riwayat seperti "[diubah D-xx]", "sebelumnya …", "diganti …". Rujukan D-xx hanya di bagian "Keputusan & alasan", berformat `D-xx — alasan satu kalimat`.
+4. **Link, jangan menyalin.** Hal milik dokumen lain cukup ditautkan dengan tautan relatif; setiap tautan dan anchor harus ada.
+5. **Istilah didefinisikan sekali.** Tempat definisi menurut jenis istilah:
+
+   | Jenis | Definisi di |
+   |---|---|
+   | Istilah dan enum satu domain | `domains/<NN-nama>/spec.md` §6 Istilah & enum |
+   | Role dan permission | [domains/02-access-organization/spec.md](domains/02-access-organization/spec.md) |
+   | Aturan bahasa dan penamaan kode | [05-code-style.md](05-code-style.md) §2 ([§2.1 bahasa](05-code-style.md#21-bahasa), [§2.2 konvensi nama](05-code-style.md#22-konvensi-nama), [§2.3 pola nama per jenis](05-code-style.md#23-nama-kelas-berkas-route-dan-test-per-jenis), [§2.4 pesan validasi](05-code-style.md#24-pesan-validasi)) |
+   | Label UI baku dan kata baku tindakan | [design/05-ux-writing.md](design/05-ux-writing.md) |
+   | Istilah komponen dan istilah navigasi | [design/04-components/README.md](design/04-components/README.md) (pemilik tiap komponen), [design/03-layout-navigation.md](design/03-layout-navigation.md#istilah-navigasi) |
+
+   Istilah baru, istilah yang berubah arti, atau istilah yang pindah domain dicatat di tempat definisinya lalu ditambahkan ke [README-indeks-istilah.md](README-indeks-istilah.md); tempat lain menautkan ke definisi itu.
+6. **Ukuran: sekitar 50 KB per berkas.** Berkas yang melewatinya dibagi per tema dengan awalan nama berkas induk (pola D-490: `ui-*.md`, `spec-*.md`, dan seterusnya), saling bertautan, tanpa membuang isi. Berkas induk menautkan pecahannya di "Baca bersama", dan pecahan baru ditambahkan ke tabel [Struktur folder](#struktur-folder).
+7. **Bahasa (D-01):** dokumen berbahasa Indonesia, nama di kode berbahasa Inggris, label UI berbahasa Indonesia. Kalimat pendek dan jelas.
+8. **Nama berkas (D-02):** nomor lalu kebab-case, mis. `04-security-privacy.md`.
+9. **Setiap angka dan nama punya sumber** di kode, di dokumen pemilik, atau di keputusan. Yang belum dicek ditulis `[VERIFIKASI]`; yang belum diputuskan ditulis `[TERBUKA OQ-xx]` (lihat [Label sumber](#label-sumber)).
+
+### Mencatat
+
+- **Keputusan baru** (dari user): tulis di "Keputusan & alasan" dokumen pemilik sebagai `D-xx — alasan satu kalimat`. Penomoran D, DL, dan OQ **dilanjutkan** dari nomor terakhir; nomor D-406 sampai D-412 sudah dialokasikan ke pekerjaan GA (Google Analytics) dan tidak dipakai ulang.
+  Nomor D, DL, dan OQ berikutnya dilihat di [09-open-items.md](09-open-items.md#cara-memakai).
+- **Hal terbuka baru:** beri nomor OQ berikutnya di [09-open-items.md](09-open-items.md) (nomor, pertanyaan, dokumen pemilik), lalu tandai tempat yang bergantung padanya dengan `[TERBUKA OQ-xx]` dan tautan `09-open-items.md#oq-nnn`. Jangan mengisi jawabannya dengan tebakan.
+- **Usulan (improve di luar yang diminta):** tulis sebagai usulan dengan status Diusulkan di [09-open-items.md](09-open-items.md), lalu laporkan ke user. Kode yang bergantung pada usulan baru dikerjakan setelah disetujui.
+- **Requirement tidak jelas atau dua sumber bertentangan:** berhenti dan tanya user; jangan mengarang.
+- **Selisih dokumen dan aplikasi yang sudah diputuskan** dan butuh perubahan kode dicatat di [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah).
+
+## Aturan desain
+
+Pekerjaan tampilan membaca [DESIGN.md](../DESIGN.md) (aturan emas) dan [design/README.md](design/README.md) (indeks dokumen desain) lebih dulu. Ringkasnya, tanpa menyalin isinya:
+
+- **Nilai hanya dari token.** Warna, huruf, spasi, tinggi kontrol, radius, bayangan, gerak, breakpoint: [design/02-design-tokens.md](design/02-design-tokens.md) dan pecahannya; cara memakainya di [design/README.md](design/README.md#cara-memakai-token).
+- **Pemilik per topik desain:** nilai di berkas token; kerangka dan navigasi di [design/03-layout-navigation.md](design/03-layout-navigation.md); komponen di [design/04-components/README.md](design/04-components/README.md); teks di [design/05-ux-writing.md](design/05-ux-writing.md); aksesibilitas di [design/06-accessibility.md](design/06-accessibility.md); layar di `ui.md` domain. Daftar aturan desain dan penanganan dokumen desain yang bertentangan: [design/README.md](design/README.md#aturan-desain).
+- **Pola atau token baru** tidak dibuat diam-diam; usulkan lewat [09-open-items.md](09-open-items.md).
+- **Pemeriksaan tampilan:** lebar 390, 768, dan 1440 px, kontras, dan fokus keyboard (butir 6 di [design/README.md](design/README.md#aturan-desain)).
+- **Label sumber desain** (`[BRAND]`, `[PNG]`, `[MP4]`, `[TASTE]`): [design/README.md](design/README.md#label-sumber-desain).
+
+## Label sumber
+
+Label menandai asal dan status sebuah pernyataan.
+
+| Label | Arti | Perlakuan |
+|---|---|---|
+| `[PRD …]` (mis. `[PRD §x]`, `[PRD AUTH-01]`) | Berasal dari PRD lama | Isi yang berlaku sudah ada di dokumen pemilik; ID kebutuhan dipertahankan sebagai jejak. PRD lama dilihat lewat [Riwayat](#riwayat) |
+| `[D-xx]` atau `D-xx` | Keputusan user | Berlaku. Ditulis di "Keputusan & alasan" dokumen pemilik; ikuti dan jangan "perbaiki balik" |
+| `[DL-xx]` atau `DL-xx` | Usulan tim | Yang tertulis di "Keputusan & alasan" sudah disetujui dan berlaku. Usulan yang masih menunggu ada di [09-open-items.md](09-open-items.md); kerjakan hanya setelah user menyetujui |
+| `[KIT]` | Fakta isi `laravel/react-starter-kit` yang sudah dicek | Ikuti |
+| `[VERIFIKASI]` | Belum dicek langsung | Wajib dicek saat dikerjakan, lalu dokumen diperbarui |
+| `[TERBUKA OQ-xx]` | Belum diputuskan | Jangan diisi tebakan; pertanyaannya ada di [09-open-items.md](09-open-items.md) (`#oq-nnn`); tanya user bila tugas membutuhkannya |
+
+## Indeks istilah
+
+Daftar lengkap ada di [README-indeks-istilah.md](README-indeks-istilah.md) (berkas pecahan README, pola D-490): satu baris per istilah, urut abjad, berisi tautan ke berkas dan bagian tempat istilah **didefinisikan**. Definisi tidak ditulis di indeks.
+
+Cara memakai: cari istilah di indeks, buka tautannya, baca definisinya di sana. Istilah yang tidak ada di indeks tidak punya definisi tertulis: jangan menebak artinya; tanyakan ke user dan ikuti aturan "Istilah didefinisikan sekali" di [Aturan dokumen](#aturan-dokumen).
+
+Isi indeks (306 baris):
+
+| Jenis | Jumlah |
+|---|---|
+| istilah | 146 |
+| enum | 29 |
+| istilah komponen | 25 |
+| izin | 19 |
+| nilai kondisi gigi bawaan | 15 |
+| istilah navigasi | 13 |
+| nilai `AppointmentStatus` | 9 |
+| nilai `MedicalRecordField` | 9 |
+| nilai `PeriodontalSite` | 6 |
+| label UI | 5 |
+| nilai `AdditionalToothSurface` | 5 |
+| nilai `ToothSurface` | 5 |
+| penamaan | 5 |
+| role | 5 |
+| nilai `Dentition` | 3 |
+| nilai `SessionState` | 3 |
+| nilai `AppointmentEventType` | 2 |
+| nilai `AppointmentSource` | 2 |
 
 ## Riwayat
 
-| Tanggal | Perubahan |
-|---|---|
-| 2026-11-06 | `PRD_Website_Pendaftaran_Poli_Gigi_Dr_Edrizal_v1.2.md` dipindah ke `01-prd.md` (isi identik). Dokumen 02–11 dibuat (baseline v1.0). Container MySQL `toothfairy-mysql` dibuat. |
-| 2026-11-06 | Folder `design/` (01–07) + `SOUL.md`, `AGENTS.md`, `DESIGN.md`, `CLAUDE.md` dibuat (D-14..D-18, DL-46..DL-52); TRD, system design, code style, testing, implementation plan disesuaikan. |
-| 2026-11-06 | OQ-22 dijawab (D-19: panel notifikasi di tempat, halaman notifikasi pasien dihapus; DL-53 Diusulkan), OQ-23 dijawab (D-20: label status WhatsApp). |
-| 2026-11-06 | Folder `microtask/` dibuat: 73 tiket M0–M9 dipecah menjadi 163 microtask (README + 10 file per milestone). Dokumen lain tidak diubah. |
-| 2026-11-06 | Keputusan user D-21..D-33 dicatat dan semua dokumen + microtask diselaraskan: `.env` boleh dibaca (D-21); git diizinkan, commit hanya atas nama user (D-22); undangan 1–30 hari, sekali pakai (D-23); reset manual tanpa SOP oleh dokter/asisten/Superadmin, DL-39 diganti (D-24); visibilitas oleh asisten berdelegasi (D-25); satu topik dikeluarkan dari MVP, nomor OPS-06/NFR-16/TC-37/T8.5 ditandai dihapus (D-26); PRD v1.3 (D-27); 12 celah diberi tiket, termasuk tiket baru T2.8, T4.10, T5.7 dan halaman `staff/appointments/show` (D-28); urutan tiket (D-29); perbaikan glossary & `.env.example` (D-30); DL-53 disetujui (D-31); DL-54 disetujui + tiket T6.3a (D-32); konfirmasi D-33. ID microtask T5.1 bergeser (MT-T5.1-01 = migration `visits`). Microtask 163 → 169 (tiket baru T2.8, T4.10, T5.7, T6.3a). |
-| 2026-11-07 | D-34: 4 temuan kecil penyelarasan diperbaiki — `users.email` nullable di T1.2; judul MT-T3.1-03 tanpa `\|`; migration `appointments` (MT-T4.1-01) dipindah sebelum T3.2; catatan instal k6 di `02-trd.md` §4. Jumlah microtask tetap 169. |
-| 2026-11-07 | D-35: 5 jawaban user — membuat branch boleh (konvensi `06-code-style.md` §F5), branch tetap `staging` (dari `main` setelah T0.2), branch tiket dari `staging` dan merge ke `staging` boleh langsung, push tetap dilarang, merge ke `main` hanya atas izin user; password sementara akun dokter/asisten buatan Superadmin = `12345678` (konstanta yang sama dengan akun pasien sementara); tombol "Ubah jadwal" di `staff/appointments/show`; baris komentar `.env.example` lama dipertahankan; nama key undangan `invite_valid_days_*` final. Jumlah microtask tetap 169. |
-| 2026-11-07 | D-36: hasil audit keselarasan A/B/C diperbaiki — odontogram bisa ditampilkan dokter/asisten berizin + permintaan izin tampilan; token reset manual (`manual_password_resets`, halaman `auth/reset-code`); M7 setelah M6; konstanta tunggal `App\Support\TemporaryPassword::VALUE` di T1.7; TDD wajib dan penempatan test diperbaiki; 13 rekomendasi orchestrator disetujui; ERD, TRD (paket service), key `config/clinic.php`, rujukan §, dan teks usang diperbaiki. Microtask 169 → 170 (T7.5 dipecah). |
-| 2026-11-07 | D-37: izin tampil oleh asisten = izin tetap (dikonfirmasi); Vitest + React Testing Library ditambahkan untuk test-first komponen React (microtask baru MT-T0.4-03, total 171), pengecualian TDD dihapus; satu agent pemeriksa baca-saja diizinkan. |
-| 2026-11-07 | D-38: delegasi wajib punya tanggal berakhir (bagian OQ-09); UAT bersama klinik setelah seluruh pekerjaan selesai; internet tersedia. HANDOFF diperbarui untuk sesi baru. |
-| 2026-11-16 | Penyelarasan dokumen dengan kode (D-237 butir 6, D-238): kode menjadi patokan dan dokumen disesuaikan lewat anotasi dan teks pengganti; isi microtask dan D-xx lama tidak ditulis ulang. Tiga butir yang kodenya perlu diperbaiki (batas percobaan kode undangan, audit log dokter/asisten, tinggi tombol/isian) dikerjakan di Fase 2: batas percobaan dan tinggi tombol di M10, audit log di M11 (D-238, D-239). |
-| 2026-11-22 | M12 jalur J (T12.8b): dokumen sistem diselaraskan dengan hasil M12 (D-252..D-263) — `05` dan `04` (tabel `periodontal_measurements`, `patient_dentition_preferences`, enum, cast surface), `03` (kontrak dua `PUT` baru, props `odontogram_detail`/`odontogram_dentition`, props daftar berpaginasi `{data, links, meta}` + `filters.q`, `app/Support`, keluarga request pencarian, komponen kit), `06` (§B7a daftar berpaginasi, pengecualian `style` odontogram D-261, tema D-252), `07`, `08` (§3a pola test M12, test baru, harapan berubah), `11` (istilah periodontal, jenis gigi). Dokumen desain (`DESIGN.md`, `design/*`) dikerjakan jalur I; rincian dan sisa `[VERIFIKASI]` di `microtask/jalur/m12-j-catatan.md`. |
-| 2026-11-23 | M13 jalur G (T13.7): dokumen diselaraskan dengan hasil M13 (D-265..D-270) — `design/04` (§7.1a Data Table, §7.3 antrean dengan ruang tetap, §7.7), `design/06` (delapan halaman: urut kolom, pilih baris), `design/07` (§2b teks Data Table dan `getRowLabel`; §5 `aria-sort`, area sentuh, perhentian Tab), `design/03` §6, `03` ("Urut kolom daftar": kunci query, whitelist per halaman, galat validasi 302 + `errors.sort` untuk GET biasa dan 422 untuk JSON; props audit log `logs {data, meta, links}`; `app/Support/ListSort`; `components/data-table`), `06` (§B7a, §C2), `07` (urut kolom tidak membocorkan data klinis), `08` (§3a butir 9–11, jalur M13 T13.3–T13.7, harapan test yang berubah, F2 per jalur), `11`, `DESIGN.md`. Rincian dan daftar koreksi untuk dokumen milik orchestrator: `microtask/jalur/m13-g-catatan.md`. |
-| 2026-11-23/24 | M13 jalur H–L (T13.8–T13.11): aksi massal, target sentuh, tabel bergaris dan keadaan kosong, seeder uji pendaftaran dan kunjungan; keputusan D-271..D-275; OQ-48b, OQ-50, OQ-52, OQ-53 terjawab. |
-| 2026-11-24 | Penyelarasan seluruh dokumen dengan kode `staging` `d37ed82` [D-276]: PRD v1.4, `02`–`08`, `11`, `design/*`, `DESIGN.md`; berkas arsip (`microtask/m*-*.md`, `microtask/jalur/*`, `serah-terima/*`) tidak diubah. |
-| 2026-11-25 | Perbaikan temuan penyelarasan [D-278..D-281]: satu sumber nama klinik (`APP_NAME`), merek kerangka publik teks saja (tanpa ikon logo, area sentuh tautan merek 44/40px), nomor HP walk-in terformat, angka batas pendaftaran dari config, batas login ke config, kerapian kecil; PRD v1.5; dokumen teknis dan desain diselaraskan (rincian: `08-testing.md` bagian D-278). |
-| 2026-11-30 | Integrasi Data Table [D-285..D-299]: `ready-to-staging` dan `experimental/datatable-shadcn` digabung di branch `chore/integrasi-staging-datatable`; keputusan semua tabel daftar menjadi Data Table, paginasi bawaan 10 + `per_page`, cari otomatis tanpa tombol "Cari", teks jumlah daftar dihapus, bar atas, pemilih tanggal dengan pilihan cepat, paginasi bernomor, paket `react-day-picker` + `@radix-ui/react-popover`, hapus fungsi mati, ukuran tombol dan baris tabel (D-285..D-299; OQ-60..OQ-61); dokumen diselaraskan, termasuk `08-testing.md` §3b dan catatan `microtask/jalur/integrasi-dt-catatan.md`. Test lama diselaraskan setelah dokumen; status masuk `staging` dicatat orchestrator setelah merge. |
-| 2026-12-03 | Integrasi `pre-staging` [D-380..D-389]: tiga branch (datatable `experimental/delegasi-tab`, profil pasien `experimental/profil-pasien-dua-kolom`, kalender asisten v2 `experimental/kalender-asisten-v2`) digabung berurutan ke branch tetap `pre-staging` (D-380); paket `@dnd-kit/sortable` dan `@dnd-kit/utilities` disahkan (D-381); perapian gelombang 1 tanpa mengubah perilaku: props kalender yang tidak dipakai dihapus (D-382), enam komponen kalender dipecah (D-383), logika "sesi sejak awal hari ini" disatukan (D-384), test lebar Browser dan asersi kelas diselaraskan (D-385), JSON detail dan riwayat kalender masuk matriks IDOR (D-386), pengecualian Select membungkus punya tiga pemakai (D-387), komentar yang kini salah diperbaiki (D-388), pelanggaran aturan tertulis lain dirapikan (D-389); OQ-110 mencatat saran peninjau yang belum dikerjakan; "Ringkasan status" `10-decision-log.md` ditulis ulang (keputusan berikutnya D-390, OQ-111, DL-60); catatan status di `09-implementation-plan.md`; rujukan `08-testing.md` §3c/§3d kalender menjadi §3i/§3j. Status: di `pre-staging`; penggabungan ke `staging` menunggu izin user. |
-| 2026-12-04 | Grup container staging `toothfairy_staging` [D-394]: `docker-compose.staging.yml`, `docker/staging/`, `whatsapp-service/Dockerfile`, `.env.staging.example`; `HOST` service WhatsApp dari env; seeder demo juga di `staging` (production tetap tidak); TRD §1, §2.3, §4 "Staging dengan Docker", §5; keputusan berikutnya D-396. Dikerjakan di `experimental/docker-staging`. Lanjutan W1b [D-394 butir 5, D-395]: kata sandi minimal 8 karakter tanpa syarat tambahan di semua mode termasuk production (`07-security.md` §2); PRD dinaikkan ke v1.6 (data demo fiktif juga di staging, tidak pernah di production, atas izin user). |
-| 2026-12-04 | Rilis staging `v0.0.1-alpha` ke GitHub [D-397]: `README.md` root baru, workflow `.github/workflows/tests.yml` diganti agar menjalankan F2 penuh (MySQL 8.4, PHP 8.5, Node 24); `02-trd.md` §4 "CI GitHub Actions", `08-testing.md` §4 dan §6, `10-decision-log.md` D-397 (keputusan berikutnya D-398), teks versi Baileys di diagram `03-system-design.md` §1 menjadi 7.0.1. |
-| 2026-12-05 | Akar dua test yang gagal di GitHub [D-398]: test nama cabang D-53 memakai pola `$_ENV`/`$_SERVER`/`putenv` (harapan tetap), preload huruf subset latin di `app.blade.php` + aturan pemuatan huruf di `design/02` §6.1, test kartu info membandingkan tinggi hanya kartu yang sebaris (dan mengukur setelah huruf termuat), langkah CI "Catat huruf di runner"; `10-decision-log.md` D-398 (keputusan berikutnya D-399), `08-testing.md` §4 dan §6, `02-trd.md` §4. Dikerjakan di `experimental/ci-akar-dua-test`. |
-| 2026-12-05 | Test ringan di laptop, suite penuh hanya di GitHub [D-401]: `AGENTS.md` §3/§4, `SOUL.md` A3, `06` §F2/§F5, `08` §6 (angka terukur CI), `09` §0 butir 5; push branch kerja diizinkan, alur PR → CI hijau → merge `--no-ff` ke `staging` oleh orchestrator. |
-| 2026-12-05 | Lapisan test halaman [D-402]: `08` §0 (baris jenis test per pekerjaan) dan §3 D-111 butir 1 — isi halaman diuji Vitest halaman + Feature `assertInertia`; Browser hanya alur kritis, tata letak terhitung, keyboard/fokus, integrasi. Tidak ada test diubah. |
-| 2026-12-05 | CI dipecah [D-403]: `.github/workflows/tests.yml` menjadi job `cek`, `php`, `browser` (3 shard `--shard=i/3`, `--processes=4`) dan `ci` penutup; artifact junit/tangkapan layar per job; `02` §4 "CI GitHub Actions" dan `08` §6 diselaraskan. |
-| 2026-12-05 | Tanda jenis komponen kit [D-404]: `data-variant` pada `Button`, `Alert`, `PaginationLink`; `data-tone`/`data-variant` pada `Badge`; test Vitest dan Browser membaca tanda itu, bukan kelas warna; `06` §C6/§E, `08` §3 dan §3a butir 6, OQ-110 (RT-S1) diperbarui. |
-| 2026-12-05 | Perampingan test Browser selesai [D-405]: `it()` Browser 854 → 531, pola K1/`tabUntilFocused`/`*_SETTLED`/larangan `->screenshot()` tanpa asersi/sabotase `.tsx` wajib `npm run build`/warna terhitung lewat probe token menjadi aturan; `08` §3 butir 10–15, §3l (peta rujukan Browser), §4 "D-401..D-405", §6 (angka terukur CI); `02-trd` §4 (hasil run `47527226386`); OQ-110 (RT-S5 sebagian, RF-2 terselesaikan). |
-
-## Infrastruktur lokal yang sudah ada
+Riwayat dokumen lama **tidak disalin** ke folder ini. Dokumentasi lama (isi `project_doc/` sebelum diganti dokumen ini, termasuk decision log, `microtask/`, dan `serah-terima/`) dan berkas akar lama (`AGENTS.md`, `SOUL.md`, `CLAUDE.md`, `DESIGN.md`) tidak ada lagi di pohon kerja; titik riwayatnya adalah commit `52c8d6b` (staging). Cara melihatnya:
 
 ```bash
-docker compose up -d      # MySQL 8.4 — 127.0.0.1:3306, container toothfairy-mysql
-docker compose ps         # status harus "healthy"
+git show 52c8d6b:project_doc/<berkas>
+git show 52c8d6b:AGENTS.md
+git ls-tree -r --name-only 52c8d6b project_doc
 ```
 
-Database: `toothfairy_poli_gigi` (development) dan `toothfairy_poli_gigi_testing` (automated test). Kredensial di `.env` root (tidak di-commit; contoh di `.env.example`).
+Berkas kerja penyusunan dokumen ini (peta migrasi, temuan, laporan) ada di riwayat git branch `docs/project-doc-update` (commit `898ebb7`) dan tidak dibaca saat bekerja.
+
+Keputusan yang masih berlaku sudah ditulis sebagai aturan di dokumen pemilik beserta bagian "Keputusan & alasan". Keputusan yang sudah diganti dan catatan proses (git, CI, orkestrasi, riwayat tiket) tidak disalin; bila perlu, cari di riwayat.
+
+## Keputusan & alasan
+
+- D-474 — tiap hal punya satu dokumen pemilik dan bila dokumen bertentangan AI berhenti dan melapor tanpa urutan menang otomatis, karena user menilai dokumen yang tidak sinkron sebagai masalah serius.
+- D-473 (butir 12.6) — aturan halaman depan GitHub ditulis di `AGENTS.md` di akar repo tanpa berkas baru, karena user memilih panduan kerja AI sebagai tempatnya.
+- D-473 (butir 12.8) — penomoran D, DL, dan OQ dilanjutkan dari nomor terakhir dan nomor D-406 sampai D-412 tidak dipakai ulang, karena nomor itu sudah dialokasikan ke pekerjaan GA (Google Analytics).
+- D-490 — berkas yang melewati sekitar 50 KB dibagi per tema dengan awalan nama berkas induk, saling bertautan, tanpa membuang isi, karena berkas besar dibaca AI hanya sepotong-potong; indeks istilah memakai pola ini.
+- D-02 — nama berkas dokumen memakai nomor dan kebab-case, agar penamaan berkas dokumentasi seragam.
+- D-01 — dokumen berbahasa Indonesia, nama di kode Inggris, label UI Indonesia, agar penamaan seragam dan istilah UI sesuai pengguna.
+- D-543 — Empat berkas aturan AI di akar repo (AGENTS, SOUL, DESIGN, CLAUDE) tidak memakai header metadata karena dimuat otomatis setiap sesi AI dan harus ringkas; bentuk `AGENTS.md` mengikuti praktik resmi berkas aturan AI (judul dan butir, lugas, tautan ke README tanpa menyalin isinya).

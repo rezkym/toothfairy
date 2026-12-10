@@ -1,5 +1,5 @@
 # Grup container staging [D-394]: mirip produksi (APP_ENV=staging, APP_DEBUG=false, tanpa HTTPS), terpisah dari development.
-# Cara pakai: project_doc/02-trd.md §4 "Staging dengan Docker".
+# Cara pakai: project_doc/07-environments-docker-staging.md.
 # Tidak ada interpolasi ${...}: semua nilai dari .env.staging lewat env_file, supaya .env development tidak terbaca tanpa sengaja.
 name: toothfairy_staging
 
