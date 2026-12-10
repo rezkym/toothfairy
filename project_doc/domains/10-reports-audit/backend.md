@@ -173,7 +173,7 @@ Superadmin melihat catatan `medical-*` hanya sebagai metadata (siapa, kapan, apa
 |---|---|---|
 | `filters` | `ReportFiltersResource` (`app/Http/Resources/ReportFiltersResource.php`) | `period`, `date_from`, `date_to`, `branch_id`, `doctor_id`, `status`, `source` (nilai terpakai, bukan nilai mentah query) |
 | `report` | `OperationalReportResource` (`app/Http/Resources/OperationalReportResource.php`) | `timezone`, `counts` (tujuh angka), `status_counts`, `visits_by_doctor`, `visits_by_branch`, `top_treatments`, `can_view_treatments`; `filters` dikirim terpisah |
-| `options` | `BranchOptionResource`, `ReportDoctorOptionResource`, `EnumOptionResource` | `branches` (`id`, `name`), `doctors` (`id`, `display_name`), `statuses` (`value`, `label`), `sources` (`value`, `label`); cabang dan dokter hanya dalam lingkup (§4.1) |
+| `options` | `BranchOptionResource`, `ReportDoctorOptionResource`, `EnumOptionResource` | `branches` (`id`, `name`; urut `name`, lalu `id`), `doctors` (`id`, `display_name`; urut `display_name`, lalu `id`), `statuses` (`value`, `label`), `sources` (`value`, `label`); cabang dan dokter hanya dalam lingkup (§4.1) |
 
 - Tidak ada prop `can`. Menu "Ekspor" mengikuti `auth.user.permissions` yang memuat `reports.export`.
 - Resource memakai whitelist: tidak ada identitas pasien atau catatan klinis di props.

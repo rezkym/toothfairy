@@ -183,7 +183,7 @@ Tampilan komponen panel profil, menu bagian dan ringkasan ada di [desain kompone
 - D-241 — Halaman pertama menampung Admin cabang dan menampilkan keadaan tanpa akses bagi akun tanpa peran.
 - D-255 — Direktori langsung menampilkan hasil berpaginasi, dengan data klinis sesuai cakupan baca.
 - D-260 — Pengaturan akun di ponsel memakai kerangka pasien agar navigasi utama tetap tersedia.
-- D-265 — Pengurutan daftar hanya membuka kolom yang diizinkan server.
+- D-265 — Pengurutan daftar hanya membuka kolom yang diizinkan server, dan urutan bawaan daftar pasien petugas (`name`, lalu `id` naik) tetap menjadi kunci terakhir, supaya paginasi stabil.
 - D-268 — Pencarian akun dipakai bersama oleh dialog pasien petugas dan panel walk-in, dengan gerbang walk-in pada aksi walk-in.
 - D-270 — Nomor HP pada daftar pasien petugas tampil satu baris mulai 768 px agar mudah dipindai.
 - D-278 — Pembatas login dibaca dari konfigurasi dan nama klinik berasal dari `APP_NAME`.
@@ -221,7 +221,6 @@ Tampilan komponen panel profil, menu bagian dan ringkasan ada di [desain kompone
 - D-510 — Penulisan ulang sesi login database tanpa kunci hanya berisiko pada flash dan tidak menyentuh data medis, sehingga frekuensinya diukur dulu ([OQ-111](../../09-open-items.md#oq-111)) sebelum ada perubahan kode.
 - D-517 — NIK yang persis sama menandakan orang yang sama, jadi petugas hanya boleh memakai data lama atau mengosongkan NIK, sedangkan "tetap buat" untuk pemicu yang lebih lemah (No. HP atau nama dengan tanggal lahir).
 - D-518 — Pasien sendiri tidak boleh melihat data pasien lain, jadi pesan peringatannya netral dan hanya NIK persis sama yang menghentikan pendaftaran dan mengarahkan pasien ke klinik.
-- D-255, D-265 — Urutan bawaan daftar pasien petugas (`name`, lalu `id` naik) dipulihkan dari 03-system-design lama (commit 52c8d6b) karena hilang saat migrasi dokumen, supaya paginasi stabil; ini perbaikan migrasi, bukan aturan baru.
 
 ## 8. Hal terbuka
 

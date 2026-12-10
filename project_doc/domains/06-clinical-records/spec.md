@@ -194,7 +194,7 @@ Keputusan (dokter pemilik, `medical-records.edit`; kunjungan dokter lain 404; Su
 - Perubahan tanpa beda nyata sukses tanpa menulis, tanpa audit, dan tanpa notifikasi.
 - Audit `medical-records` / `save_follow_up` memuat nilai lama/baru dan `method: direct`.
 - Notifikasi `FollowUpScheduled` (database, setelah commit) dikirim ke pemilik akun pasien saat tindak lanjut dibuat, diubah, atau dibatalkan; tidak dikirim saat status menjadi selesai atau bila pasien tidak punya akun. Isi dan teks milik [09](../09-notifications/spec.md); pengingat tampil di website, bukan WhatsApp, SMS, atau email.
-- Portal pasien: halaman Kontrol menampilkan tindak lanjut seluruh anggota akun, semua status; urutan `scheduled` lebih dulu (tanggal naik, tanpa tanggal terakhir), lalu `completed` dan `cancelled` (id turun). Kartu "Kontrol berikutnya" di Beranda pasien = tindak lanjut `scheduled` bertanggal terdekat yang `due_on` tidak sebelum hari ini menurut zona cabang, lintas anggota keluarga.
+- Portal pasien: halaman Kontrol menampilkan tindak lanjut seluruh anggota akun, semua status; urutan `scheduled` lebih dulu (tanggal naik, tanpa tanggal terakhir, lalu `id` naik), lalu `completed` dan `cancelled` (id turun). Kartu "Kontrol berikutnya" di Beranda pasien = tindak lanjut `scheduled` bertanggal terdekat yang `due_on` tidak sebelum hari ini menurut zona cabang, lintas anggota keluarga.
 - Petugas: tab Kontrol di halaman kunjungan terlihat bagi siapa pun yang boleh membuka kunjungan; hak ubah hanya dokter pemilik. Tab Kontrol di profil pasien berisi tindak lanjut kunjungan dalam lingkup baca klinis petugas, tanpa lintas dokter.
 
 ### 4.10 Lampiran medis
@@ -389,8 +389,8 @@ Hak akses dan peran:
 - D-485 — Akun dokter sekaligus asisten boleh menyunting rekam medis pasien dokter lain lewat izin edit yang diberikan dokter itu sebagai asisten; riwayat menulis jalur asisten (aplikasi belum mengikuti; kode terpisah).
 - D-444 — Aturan umum aplikasi: tanpa izin atau peran 403, di luar lingkup 404; berlaku juga pada unggah lampiran (FILE-03).
 - D-188 — Hanya dokter pemilik mengubah tindak lanjut; tanggal tidak boleh sebelum hari ini menurut zona cabang; selesai dan batal final.
-- D-191 — Dokter yang pernah menangani pasien boleh membaca kunjungan dokter lain tanpa catatan internal, dengan audit tiap pembukaan (ACCESS-12); lampiran dokter lain belum dibuka.
-- D-186 — Tanpa izin kelola lampiran, daftar lampiran kosong dan hak false; nama dan ukuran berkas tidak dikirim.
+- D-191 — Dokter yang pernah menangani pasien boleh membaca kunjungan dokter lain tanpa catatan internal, dengan audit tiap pembukaan (ACCESS-12); lampiran dokter lain belum dibuka; riwayat kunjungan terbaru dulu (`started_at` turun, lalu `id` turun), dengan `id` sebagai pemecah seri.
+- D-186 — Tanpa izin kelola lampiran, daftar lampiran kosong dan hak false; nama dan ukuran berkas tidak dikirim; daftar lampiran terbaru dulu (`created_at` turun, lalu `id` turun).
 
 Delegasi dan permintaan:
 
@@ -423,8 +423,7 @@ Tampilan dan keluaran:
 - D-194 — Detail kunjungan pasien memuat arahan MED-12 sebagai alert info; prosedur formal tetap terbuka di [OQ-10](../../09-open-items.md#oq-10).
 - D-476 — Angka tindakan hanya sah bila ada katalog tindakan (fitur baru, rancangan terbuka); sampai itu laporan menandainya "dari teks bebas".
 - D-168, D-182, D-183, D-187, D-190, D-192 — Susunan tab halaman kunjungan dan riwayat dibakukan di [ui.md](ui.md): Pemeriksaan, Odontogram, Lampiran, Kontrol, Visibilitas; profil pasien Ringkasan, Kunjungan, Lampiran, Kontrol.
-- D-255, D-186, D-189, D-191 — Urutan daftar tab Kunjungan, Lampiran, dan Kontrol pada profil pasien petugas dipulihkan dari 03-system-design lama (commit 52c8d6b) karena hilang saat migrasi dokumen, supaya paginasi stabil; ini perbaikan migrasi, bukan aturan baru.
-- D-191 — Urutan riwayat kunjungan dokter lain di halaman kunjungan petugas dan riwayat kunjungan pasien (`started_at` turun, lalu `id` turun) dipulihkan dari 03-system-design lama (commit 52c8d6b) karena hilang saat migrasi dokumen, supaya urutan seri deterministik; ini perbaikan migrasi, bukan aturan baru.
+- D-255, D-189 — Daftar tab Kunjungan, Lampiran, dan Kontrol pada profil pasien petugas berurutan tetap, dengan `id` sebagai pemecah seri dan Kontrol `id` turun, supaya paginasi stabil.
 
 ## 8. Hal terbuka
 

@@ -97,14 +97,14 @@ Jalur berikut tidak menulis jadwal atau sesi, tetapi mengubah kandidat penerbita
 
 ### Sesi staf
 
-- `staff/sessions/index` menerima `sessions` berpaginasi, `doctors` dari `SessionDoctorResource` dengan cabang dalam lingkup, `filters: {date, doctor_id, branch_id, q}`, `sessionSettings: {default_session_capacity}` dan `sessionStates [{value, label}]` dari enum. Untuk opsi sesi walk-in dan profil petugas, lihat [Pendaftaran](../04-booking/backend.md) serta [Akun](../01-auth-account/backend.md).
+- `staff/sessions/index` menerima `sessions` berpaginasi, `doctors` dari `SessionDoctorResource` dengan cabang dalam lingkup (urut `doctor_id`, lalu `branch_id`), `filters: {date, doctor_id, branch_id, q}`, `sessionSettings: {default_session_capacity}` dan `sessionStates [{value, label}]` dari enum. Untuk opsi sesi walk-in dan profil petugas, lihat [Pendaftaran](../04-booking/backend.md) serta [Akun](../01-auth-account/backend.md).
 - Urutan bawaan `starts_at, id`. `sort` menerima `date`, `doctor`, `branch`. `direction` menerima `asc` / `desc`. Seri kembali ke urutan bawaan. Paginasi membawa query filter.
-- `SessionResource` mengirim `id, doctor_id, branch_id, starts_at, ends_at, branch_timezone, capacity, filled_capacity, remaining_capacity, state, state_label, affected_appointments`. Waktu berupa ISO UTC. `filled_capacity` dihitung dengan `withCount`.
+- `SessionResource` mengirim `id, doctor_id, branch_id, starts_at, ends_at, branch_timezone, capacity, filled_capacity, remaining_capacity, state, state_label, affected_appointments`; `affected_appointments` urut `id` naik. Waktu berupa ISO UTC. `filled_capacity` dihitung dengan `withCount`.
 - Untuk sesi pada halaman, `SessionController::loadAffectedAppointments` menggabungkan ID dari audit `update_session`, menghapus duplikat, lalu memuat pendaftaran yang masih memakai kuota dan masih terkait sesi tersebut, urut ID. `AffectedAppointmentResource` mengirim `id, reference_number, patient_id, patient_name, status, status_label`. HP dan penanda “tanpa akun” belum dikirim. Daftar bukan salinan utuh setiap pendaftaran yang pernah terdampak. [Aturan yang disetujui](spec.md#perubahan-sesi-dan-pasien-terdampak)
 
 ### Jadwal publik
 
-- `PublicScheduleResource` mengirim `branches [{id, name, timezone}]`, `doctors [{id, display_name, remaining_capacity}]`, `filters {branch_id, doctor_id, date}`, `bookingWindow {min_date, max_date, branch_timezone, horizon_months}`, `dates [{date, has_sessions, remaining_capacity}]`, `sessions` dan `server_time`.
+- `PublicScheduleResource` mengirim `branches [{id, name, timezone}]` urut `id`, `doctors [{id, display_name, remaining_capacity}]` urut `id`, `filters {branch_id, doctor_id, date}`, `bookingWindow {min_date, max_date, branch_timezone, horizon_months}`, `dates [{date, has_sessions, remaining_capacity}]`, `sessions` dan `server_time`.
 - `AppointmentSession::scopeForBookingWindow` mengambil sesi cabang dan dokter yang sesuai dalam satu SELECT agregat untuk kapasitas terisi, urut awal lalu ID. Ringkasan dokter menjumlah pada tanggal terpilih. Ringkasan tanggal mencakup seluruh horizon bagi dokter terpilih. Keduanya menjumlah sesi Dibuka yang belum selesai. Status sesi lain tetap dapat tampil dalam `sessions` hari terpilih.
 - Contoh satu item `sessions` sesuai `PublicScheduleSessionResource`. Resource mengirim waktu UTC dan zona cabang untuk format jam di klien. Contoh respons [ringkasan polling](../05-queue/backend.md) mengikuti `SessionSummaryResource`.
 

@@ -51,7 +51,7 @@ Kalender tidak memakai route `staff.doctors.late-tolerance.update`; pengaturan t
 |---|---|---|
 | `date` | `sometimes`, `required`, `date_format:Y-m-d`; tanggal lampau dan mendatang diterima | hari ini di zona sumbu |
 | `view` | `sometimes`, `in:day,week` | `day` |
-| `doctor_id` | `nullable`, `integer`; setelah validasi dasar lolos, harus ada pada `DoctorBranch::operableBy($user, 'appointments.manage')`, bila tidak gagal dengan aturan `in` | semua dokter (Hari); dokter pertama dalam cakupan (Minggu) |
+| `doctor_id` | `nullable`, `integer`; setelah validasi dasar lolos, harus ada pada `DoctorBranch::operableBy($user, 'appointments.manage')`, bila tidak gagal dengan aturan `in` | semua dokter (Hari); dokter pertama dalam cakupan, urut `doctor_id` (Minggu) |
 
 `authorize()` selalu benar karena izin ditegakkan route dan cakupan. Nilai bawaan tidak ditulis ke URL oleh klien ([ui.md](ui.md) §2.2).
 
@@ -63,7 +63,7 @@ Tidak ada Action milik kalender. Pembaca data:
 
 | Kelas | Tugas |
 |---|---|
-| `App\Support\AssistantCalendarData` | Menyusun kolom (satu per dokter untuk Hari, satu per hari untuk Minggu), sesi, kotak, kotak menunggu, cuti, sumbu, dan hitungan; murni baca |
+| `App\Support\AssistantCalendarData` | Menyusun kolom (satu per dokter untuk Hari, urut `doctor_id`; satu per hari untuk Minggu), sesi, kotak, kotak menunggu, cuti, sumbu, dan hitungan; murni baca |
 | `App\Support\StaffDashboardData::reminderCount` | Jumlah pendaftaran menunggu pada sesi hari ini atau yang sedang berjalan dalam cakupan (BOOK-17) |
 | `App\Support\StaffQueueData::ROW_STATUSES` | Status yang tampil sebagai kotak berantrean |
 | `ReorderQueue::REORDERABLE_STATUSES` | Status yang boleh diurut ulang: Terdaftar, Menunggu, Terlambat |
@@ -74,7 +74,7 @@ Aturan penyusunan:
 
 - Cakupan: sesi dibatasi `whereExists` terhadap `DoctorBranch::operableBy($user, 'appointments.manage')`; asisten hanya mendapat pasangan dokter dan cabang yang assignment-nya berstatus aktif (`app/Models/DoctorBranch.php:39–41`).
 - Hari: sesi non-batal yang beririsan dengan hari kolom ikut tampil; cuti dipetakan ke irisan hari lewat `columnExceptions` (`AssistantCalendarData.php:216`).
-- Tampilan Minggu: Senin sampai Minggu satu dokter, bawaan dokter pertama.
+- Tampilan Minggu: Senin sampai Minggu satu dokter, bawaan dokter pertama (urut `doctor_id`).
 - Sumbu: zona = zona cabang pertama (urut `branch_id`) dalam cakupan; tanpa praktik memakai `config('clinic.timezone')`; `DEFAULT_AXIS = [8, 17]`.
 - Urutan kotak berantrean: `sort_order` lalu `id`. Urutan kotak menunggu: `created_at` lalu `id`.
 - Anggaran query halaman, penyusun data, dan JSON panel dijaga test dan tetap terhadap jumlah dokter, sesi, dan pasien: nilai di [data.md](data.md) §2 Anggaran query, test di [tests.md](tests.md) §2 butir Keamanan 6.
