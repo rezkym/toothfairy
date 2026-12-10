@@ -424,6 +424,7 @@ Tampilan dan keluaran:
 - D-476 — Angka tindakan hanya sah bila ada katalog tindakan (fitur baru, rancangan terbuka); sampai itu laporan menandainya "dari teks bebas".
 - D-168, D-182, D-183, D-187, D-190, D-192 — Susunan tab halaman kunjungan dan riwayat dibakukan di [ui.md](ui.md): Pemeriksaan, Odontogram, Lampiran, Kontrol, Visibilitas; profil pasien Ringkasan, Kunjungan, Lampiran, Kontrol.
 - D-255, D-186, D-189, D-191 — Urutan daftar tab Kunjungan, Lampiran, dan Kontrol pada profil pasien petugas dipulihkan dari 03-system-design lama (commit 52c8d6b) karena hilang saat migrasi dokumen, supaya paginasi stabil; ini perbaikan migrasi, bukan aturan baru.
+- D-191 — Urutan riwayat kunjungan dokter lain di halaman kunjungan petugas dan riwayat kunjungan pasien (`started_at` turun, lalu `id` turun) dipulihkan dari 03-system-design lama (commit 52c8d6b) karena hilang saat migrasi dokumen, supaya urutan seri deterministik; ini perbaikan migrasi, bukan aturan baru.
 
 ## 8. Hal terbuka
 
