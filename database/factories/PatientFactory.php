@@ -2,20 +2,25 @@
 
 namespace Database\Factories;
 
+use App\Actions\Patients\GenerateMedicalRecordNumber;
 use App\Models\Patient;
+use Database\Factories\Concerns\ReservesNumberOnStore;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Model;
 
 /** @extends Factory<Patient> */
 class PatientFactory extends Factory
 {
+    /** @use ReservesNumberOnStore<Patient> */
+    use ReservesNumberOnStore;
+
     /** @return array<string, mixed> */
     public function definition(): array
     {
         return [
             'account_user_id' => null,
-            // Format glossary §8; angka 50000-99999 dipisah dari nomor urut produksi (ReserveNextNumber mulai dari 1)
-            // agar tidak bentrok dengan pasien buatan CreatePatient [D-146].
-            'medical_record_number' => 'RM-'.now()->format('Y').'-'.fake('id_ID')->unique()->numberBetween(50000, 99999),
+            // D-547: bernomor saat disimpan lewat GenerateMedicalRecordNumber (ReservesNumberOnStore).
+            'medical_record_number' => null,
             'name' => fake('id_ID')->name(),
             'phone' => '628'.fake('id_ID')->numerify('#########'),
             'relationship_to_account' => null,
@@ -25,5 +30,11 @@ class PatientFactory extends Factory
             'address' => null,
             'created_by_user_id' => null,
         ];
+    }
+
+    /** @param  Patient  $model */
+    protected function reserveNumber(Model $model): void
+    {
+        $model->medical_record_number ??= app(GenerateMedicalRecordNumber::class)->handle();
     }
 }

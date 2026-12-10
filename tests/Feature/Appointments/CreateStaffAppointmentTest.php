@@ -164,6 +164,8 @@ it('TC-45, D-126: alternatif terdekat sesudah sesi diminta disaring sebelum bata
         Appointment::factory()->for($candidate, 'session')->create(['status' => AppointmentStatus::Cancelled]);
         $valid->push($candidate);
     }
+    // D-547: pendaftaran factory ikut memesan nomor di tanggal ini; yang dijaga: pendaftaran ditolak tidak mengubah deret nomor.
+    $sequences = DB::table('number_sequences')->orderBy('key')->get()->toJson();
     $queries = [];
     DB::listen(function (QueryExecuted $query) use (&$queries): void {
         $queries[] = strtolower($query->sql);
@@ -179,7 +181,8 @@ it('TC-45, D-126: alternatif terdekat sesudah sesi diminta disaring sebelum bata
     }
     expect(collect($queries)->filter(fn (string $sql) => str_starts_with($sql, 'insert') || str_starts_with($sql, 'update')))->toHaveCount(0);
     $this->assertDatabaseCount('appointment_events', 0);
-    $this->assertDatabaseMissing('number_sequences', ['key' => 'appointment_reference:20361120']);
+    // 04-booking/data.md §2.5 dan 03-data-model §5: nomor ikut batal bila pendaftaran gagal, jadi isi number_sequences tidak berubah.
+    expect(DB::table('number_sequences')->orderBy('key')->get()->toJson())->toBe($sequences);
     expect($this->session->fresh()->queue_version)->toBe(7);
 })->with(['default lima' => 5, 'config dua' => 2]);
 
