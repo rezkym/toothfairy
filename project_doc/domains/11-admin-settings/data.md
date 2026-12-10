@@ -86,9 +86,9 @@ Bentuk simpan masa simpan per kelompok (di `system_settings` atau tabel lain), n
 | Invarian | Penegak | Sumber |
 |---|---|---|
 | `(consent_type, version)` unik | indeks unik basis data | migrasi `consent_texts` `:24` |
-| Nomor versi baru = versi terbesar jenis itu + 1 (1 bila belum ada), meski ada lubang atau versi nonaktif yang lebih tinggi | `CreateConsentTextVersion` | `app/Actions/Consents/CreateConsentTextVersion.php:19-22` |
+| Nomor versi baru = versi terbesar jenis itu + 1 (1 bila belum ada), meski ada lubang atau versi nonaktif yang lebih tinggi | `ResolveNextConsentTextVersion`, dipakai `CreateConsentTextVersion` dan `ConsentTextFactory` | `app/Actions/Consents/ResolveNextConsentTextVersion.php:13-15`; `CreateConsentTextVersion.php:25` |
 | Versi yang sudah tersimpan tidak pernah berubah isinya (`title`, `body`) dan tidak pernah dihapus; tidak ada route ubah, hapus, atau nonaktifkan | tidak adanya route; hanya `is_active`, `published_by_user_id`, `published_at` yang ditulis ulang saat aktivasi | `routes/admin.php:23-26`; `tests/Feature/Admin/ConsentTextManagementTest.php:245` |
-| Versi baru selalu `is_active = false`, tanpa penerbit dan tanpa waktu terbit | `CreateConsentTextVersion` | `CreateConsentTextVersion.php:25` |
+| Versi baru selalu `is_active = false`, tanpa penerbit dan tanpa waktu terbit | `CreateConsentTextVersion` | `CreateConsentTextVersion.php:28` |
 | Paling banyak satu versi aktif per jenis | `PublishConsentText` (transaksi, bukan batasan basis data; migrasi tidak punya indeks unik `is_active`) | `app/Actions/Consents/PublishConsentText.php:19-30`; data lama dengan dua aktif dirapikan jadi satu: `ConsentTextManagementTest.php:141` |
 | Mengaktifkan versi yang sudah menjadi satu-satunya aktif = tanpa tulis dan tanpa audit | `PublishConsentText` | `PublishConsentText.php:24-26`; `ConsentTextManagementTest.php:195` |
 | Mengaktifkan versi lama (rollback) boleh; `published_by_user_id` dan `published_at` ditimpa, riwayat ada di audit `consents` | `PublishConsentText` | `PublishConsentText.php:30`; `ConsentTextManagementTest.php:151` |
@@ -105,7 +105,7 @@ Bentuk simpan masa simpan per kelompok (di `system_settings` atau tabel lain), n
 
 | Operasi | Transaksi dan kunci | Sumber |
 |---|---|---|
-| Simpan versi baru | `DB::transaction`: baca `max(version)` jenis itu dengan `lockForUpdate`, buat baris, tulis audit `create_consent_text`; audit gagal membatalkan simpan | `CreateConsentTextVersion.php:18-33`; `ConsentTextManagementTest.php:329` |
+| Simpan versi baru | `DB::transaction`: baca `max(version)` jenis itu dengan `lockForUpdate` (lewat `ResolveNextConsentTextVersion`), buat baris, tulis audit `create_consent_text`; audit gagal membatalkan simpan | `CreateConsentTextVersion.php:22-36`; `ResolveNextConsentTextVersion.php:13`; `ConsentTextManagementTest.php:329` |
 | Aktifkan versi | `DB::transaction`: kunci **semua** versi jenis itu berurutan `id` (`lockForUpdate`), nonaktifkan yang aktif lain, aktifkan target, isi penerbit dan waktu, tulis audit `publish_consent_text`; audit gagal membatalkan aktivasi | `PublishConsentText.php:18-37`; `ConsentTextManagementTest.php:329` |
 | Ubah pengaturan sistem | `DB::transaction`: kunci baris pengaturan (`lockForUpdate`), bandingkan nilai, tulis nilai dan `updated_by_user_id`, tulis audit `update_system_setting`; audit gagal membatalkan nilai dan pengubah | `UpdateSystemSetting.php:14-28`; `SystemSettingManagementTest.php:143` |
 
@@ -160,7 +160,7 @@ erDiagram
 | `database/seeders/ConsentTextSeeder.php` | `firstOrCreate` `(privacy_notice, versi 1)`, judul "Pemberitahuan Privasi dan Persetujuan Penggunaan Data Pribadi", tujuh butir isi, `is_active = true`, tanpa penerbit dan tanpa waktu terbit (`:13-32`) | Seed ulang mempertahankan teks dan versi aktif pilihan admin (`tests/Feature/Database/ConsentTextSeederTest.php:45`). Isi versi 1 memuat penanda "[alamat klinik]" dan "[nomor kontak klinik]" di butir 7 (`:28`); teks lengkapnya di [ui.md](ui.md) §4. Seeder ini dipanggil di semua lingkungan, termasuk production (`database/seeders/DatabaseSeeder.php:14-20`); hanya `DemoDataSeeder` dibatasi ke `local`, `testing`, `staging` (`:22-24`) |
 | `database/seeders/RoleAndPermissionSeeder.php` | izin `settings.manage` (`:36`), `consent-texts.manage` (`:37`), `whatsapp.manage` (`:39`) masing-masing hanya untuk role `superadmin` | Pemilik daftar izin: [02-access-organization](../02-access-organization/data.md) §5 |
 | `database/factories/SystemSettingFactory.php` | kunci `default_session_capacity`, nilai acak 1 sampai 20, `updated_by_user_id` null | untuk test |
-| `database/factories/ConsentTextFactory.php` | jenis `privacy_notice`, versi acak unik, judul dan isi acak, `is_active` false, penerbit dan waktu terbit null | untuk test |
+| `database/factories/ConsentTextFactory.php` | jenis `privacy_notice`, versi diisi saat disimpan oleh `ResolveNextConsentTextVersion` (aturan aplikasi yang sama: terbesar jenis itu + 1; nilai eksplisit dihormati; `make()` dan `raw()` belum berversi), judul dan isi acak, `is_active` false, penerbit dan waktu terbit null | untuk test; aturan factory bernomor: [06-testing-konvensi.md](../../06-testing-konvensi.md#factory-dan-data-uji) |
 | `database/factories/ConsentFactory.php` | persetujuan acak (akun, teks, waktu sekarang, IPv4) | milik [01-auth-account](../01-auth-account/data.md); dipakai test domain ini |
 
 Teks persetujuan versi 1 yang aktif di semua lingkungan dan penggantiannya sebelum data nyata: [spec.md](spec.md) §4 (aturan) dan [09-open-items.md](../../09-open-items.md) (cara penggantian dan telaah hukum).

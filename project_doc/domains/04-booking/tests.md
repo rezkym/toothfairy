@@ -77,6 +77,7 @@ Cakupan isi per berkas utama (apa yang diperiksa):
 | `DashboardEntryTest`, `DashboardPendingApprovalsTest`, `Feature/Staff/StaffDashboardTest`, `Feature/DashboardTest`, `Feature/HomeRedirectTest` | pengalihan `entry` menurut izin, kartu dan sesi dashboard petugas, pengingat pending, halaman tanpa akses |
 | `Feature/Polling/MyAppointmentStatusTest` | polling status pendaftaran milik pasien |
 | `GenerateAppointmentReferenceTest`, `Feature/Numbering/ReserveNextNumberTest` | format `BK-YYYYMMDD-NNNN`, urutan per kunci, upsert di dalam transaksi pemanggil, pemanggilan tanpa transaksi ditolak, rollback membatalkan kenaikan angka |
+| `AppointmentFactoryNumberTest`, `Concurrency/FactoryNumberingTest` | nomor referensi factory memakai urutan yang sama dengan aplikasi (pendaftaran factory dan aplikasi di tanggal yang sama tanpa bentrok), kunci mengikuti tanggal sesi menurut zona cabang, nomor eksplisit dihormati, `make()` dan `raw()` belum bernomor, factory aman tanpa transaksi test |
 | `RecordAppointmentEventTest` | pencatatan `appointment_events`: status berubah dan urutan diubah, asal boleh null untuk status awal, aktor dan alasan opsional, ikut rollback transaksi pemanggil |
 | `Feature/Database/AppointmentsSchemaTest`, `AppointmentEventsSchemaTest`, `AppointmentSessionsSchemaTest`, `NumberSequencesSchemaTest` | kolom, indeks, FK, dan relasi dua arah `appointment_sessions.current_appointment_id` |
 
@@ -147,6 +148,7 @@ Alur booking harus bisa diselesaikan dengan keyboard dan fokus selalu terlihat; 
 - Test Action yang menulis (`CancelAppointmentTest`, `CreateStaffAppointmentTest`, `WalkInTest`, `RescheduleAppointmentTest`, `ApproveAppointmentTest`) memeriksa bahwa SELECT pertama dalam transaksi mengunci baris sesi sebelum membaca pasien atau pendaftaran, dan bahwa kegagalan event atau audit membatalkan seluruh perubahan.
 - Test notifikasi memeriksa bahwa notifikasi dikirim sesudah commit terluar dan payload serta penerima dibekukan saat dikirim; rollback luar membuang audit, event, nomor versi, dan callback.
 - Nomor referensi: `ReserveNextNumberTest` memeriksa bahwa pemanggilan di luar transaksi ditolak sebelum query dijalankan.
+- Pendaftaran factory ikut memesan nomor di `number_sequences` ([data.md §5](data.md#5-seederfactory-terkait)). Test yang membuktikan "nomor ikut batal bila pendaftaran gagal" ([data.md §2](data.md#2-invarian) butir 5) membandingkan isi `number_sequences` (semua kunci dan `last_number`) sebelum dan sesudah aksi yang ditolak, bukan menegaskan tabel kosong (contoh `CreateOnlineAppointmentTest` TC-02, `CreateStaffAppointmentTest` TC-45, `WalkInTest` kegagalan booking).
 
 ### 3.3 Test kontrak data (whitelist dan tanpa N+1)
 

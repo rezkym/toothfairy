@@ -202,7 +202,8 @@ it('schema §4.4: nomor boleh sama lintas sesi serta banyak pending null dalam s
 });
 
 it('schema §1 §4.4: FK pendaftaran menolak referensi yang tidak ada', function (string $column, string $table) {
-    $attributes = Appointment::factory()->raw();
+    // D-547: raw() belum bernomor; nomor eksplisit menjaga agar yang gagal adalah FK, bukan kolom nomor yang kosong.
+    $attributes = Appointment::factory()->raw(['reference_number' => 'BK-20261110-0001']);
     $attributes[$column] = (int) DB::table($table)->max('id') + 1;
 
     expect(fn () => Appointment::query()->create($attributes))->toThrow(QueryException::class);

@@ -25,11 +25,11 @@ Berkas ini memisahkan **A. Keadaan sekarang** dan **B. Rancangan disetujui (belu
 |---|---|
 | OPS-07 | `tests/Feature/Admin/SystemSettingManagementTest.php` (GET `:24`; simpan dan audit `:34`; no-op `:55`; input tidak sah `:64`; kunci asing `:84`; hilang 404 `:135`; audit gagal `:143`), `tests/Browser/SystemSettingFlowTest.php`, `resources/js/pages/admin/settings.test.tsx`, `tests/Feature/Database/SystemSettingsSchemaTest.php`, `tests/Feature/Database/SystemSettingSeederTest.php`, `tests/Unit/Enums/SystemSettingKeyTest.php` |
 | SCHED-07 (nilai bawaan dibaca ulang) | `SystemSettingManagementTest.php:159`: perubahan bawaan terbaca di form jadwal, sesi, dan onboarding tanpa mengubah jadwal dan sesi yang ada (aturan kuota dimiliki [03-schedule-sessions/tests.md](../03-schedule-sessions/tests.md)) |
-| OPS-09 | `ConsentTextManagementTest.php` (21 test), `ConsentTextVersionTest.php` (bagian aktivasi dan rollback), `BranchConsentTextListTest.php:81,94,107,119,132` (daftar, cari, tujuan "Buat versi baru", tanpa N+1), `tests/Feature/Database/ConsentTextsSchemaTest.php`, `tests/Feature/Database/ConsentTextSeederTest.php`, `tests/Unit/Enums/ConsentTypeTest.php`, Browser `ConsentTextManagementFlowTest.php`, Vitest komponen `consent-text-*` |
+| OPS-09 | `ConsentTextManagementTest.php` (21 test), `ConsentTextVersionTest.php` (bagian aktivasi dan rollback), `BranchConsentTextListTest.php:84,97,110,122,135` (daftar, cari, tujuan "Buat versi baru", tanpa N+1), `tests/Feature/Database/ConsentTextsSchemaTest.php`, `tests/Feature/Database/ConsentTextSeederTest.php`, `tests/Feature/Database/ConsentTextFactoryVersionTest.php` (versi factory memakai aturan aplikasi: terbesar + 1; `ConsentType` hanya punya satu nilai, jadi urutan per jenis belum dapat diuji dengan jenis kedua), `tests/Unit/Enums/ConsentTypeTest.php`, Browser `ConsentTextManagementFlowTest.php`, Vitest komponen `consent-text-*` |
 | AUTH-15 (pengelolaan teks) | idem OPS-09; bukti per akun dan versi (`tests/Feature/Database/ConsentsSchemaTest.php`) dan alur daftar/login dimiliki [01-auth-account/tests.md](../01-auth-account/tests.md) |
 | OPS-02, OPS-03, OPS-04 (sisi halaman) | `WhatsappConnectionTest.php` (status, QR, tabel pengiriman, pairing ulang); ringkasan, akun pengirim, dan daftar pengiriman dipetakan di [12-whatsapp-service/tests.md](../12-whatsapp-service/tests.md) §1 |
 
-`BranchConsentTextListTest.php` juga memuat test daftar `admin/branches` (`:34,45,58,68,73`); itu dimiliki [02-access-organization/tests.md](../02-access-organization/tests.md).
+`BranchConsentTextListTest.php` juga memuat test daftar `admin/branches` (`:37,48,61,71,76`); itu dimiliki [02-access-organization/tests.md](../02-access-organization/tests.md).
 
 ### B. Rancangan disetujui
 
@@ -69,7 +69,7 @@ Test berikut **belum ada** dan ditulis bersama kodenya (pekerjaan terpisah, liha
 | QR hanya saat `needs_pairing`, `no-store`, tidak diminta saat terhubung atau terputus | `WhatsappConnectionTest.php:60,74,84` |
 | TC-32 (sisi halaman): status terputus tampil dengan label "Terputus" tanpa QR; layanan tidak terjangkau tampil sebagai `serviceError` jujur tanpa status dan tanpa QR, tabel pengiriman tetap tampil | `WhatsappConnectionTest.php:74` (terputus), `:94` (galat layanan); skenario dan test lain: §1.A baris TC-32 |
 | Audit pairing ulang tanpa QR, nomor, URL, secret dan tanpa menulis tabel pengiriman | `WhatsappConnectionTest.php:325` |
-| Daftar teks persetujuan: cari `q`, urut, `new_version_target_id`, tanpa N+1 | `BranchConsentTextListTest.php:81,94,107,119,132` |
+| Daftar teks persetujuan: cari `q`, urut, `new_version_target_id`, tanpa N+1 | `BranchConsentTextListTest.php:84,97,110,122,135` |
 | Skema dan seeder: kolom, indeks unik, FK `restrict`, seed ulang mempertahankan pilihan admin | `ConsentTextsSchemaTest.php`, `SystemSettingsSchemaTest.php`, `ConsentTextSeederTest.php:45`, `SystemSettingSeederTest.php:27`, `tests/Feature/Database/DatabaseSeederTest.php:18-22` |
 | Enum | `tests/Unit/Enums/ConsentTypeTest.php` (nilai dan label), `tests/Unit/Enums/SystemSettingKeyTest.php` |
 
@@ -121,7 +121,7 @@ Layar baru (tabel kuota per cabang, Kontak bantuan, masa simpan) wajib diuji di 
 
 **Ukuran ponsel lembar inset (teks persetujuan).** Test Browser menghitung lebar isi ponsel dari konstanta: `CONSENT_PHONE_INSET = 8` dan `CONSENT_PHONE_SHEET_PADDING = 16` (`tests/Browser/ConsentTextManagementFlowTest.php:19-21`); lebar tombol dan bar aksi di bawah 768 px harus ≥ `390 − 2 × (8 + 16) − 2` = 340 px (`:191,232-235`). Tata letak lembar inset dimiliki [design/03-layout-navigation.md](../../design/03-layout-navigation.md) §2.3 Lembar konten.
 
-**Daftar admin berpaginasi dan dapat dicari.** Pola uji paginasi (bawaan 10 baris per halaman, `ListPagination::PER_PAGE`), cari `q` (judul dan nomor versi persis), batas `q` 100 karakter atau larik ditolak 422, dan jumlah query tetap (tanpa N+1; `Model::preventLazyLoading` aktif di non-production): `tests/Feature/Admin/BranchConsentTextListTest.php:81-132`. Pola umum dan bukti jumlah query: [06-testing.md](../../06-testing.md) §Konvensi; pembantu keadaan kosong `resources/js/components/ui/empty-table-expectation.ts` dipakai `consent-text-table.test.tsx`.
+**Daftar admin berpaginasi dan dapat dicari.** Pola uji paginasi (bawaan 10 baris per halaman, `ListPagination::PER_PAGE`), cari `q` (judul dan nomor versi persis), batas `q` 100 karakter atau larik ditolak 422, dan jumlah query tetap (tanpa N+1; `Model::preventLazyLoading` aktif di non-production): `tests/Feature/Admin/BranchConsentTextListTest.php:84-135`. Pola umum dan bukti jumlah query: [06-testing.md](../../06-testing.md) §Konvensi; pembantu keadaan kosong `resources/js/components/ui/empty-table-expectation.ts` dipakai `consent-text-table.test.tsx`.
 
 **Seeder dan teks versi 1.** `ConsentTextSeederTest.php:7` memeriksa teks draf versi 1 aktif apa adanya (termasuk penanda "[alamat klinik]" dan "[nomor kontak klinik]"), `:35` seed ulang tidak menggandakan, `:45` seed ulang mempertahankan pilihan admin. Test tidak memeriksa bahwa penanda sudah diganti.
 

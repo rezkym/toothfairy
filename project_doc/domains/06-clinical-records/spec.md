@@ -242,6 +242,7 @@ Lampiran kunjungan dokter lain belum dibuka: pada kunjungan dokter lain daftar l
 - Format `RM-YYYY-NNNNN`, contoh `RM-2026-00001`: `YYYY` = tahun pembuatan profil pasien menurut zona klinik (`config('clinic.timezone')`), `NNNNN` = nomor urut dalam tahun itu, minimal lima digit (melebihi 99.999 digit bertambah tanpa mengubah nomor lama).
 - Dibuat otomatis bersama pembuatan profil pasien (registrasi online, anggota keluarga baru, pasien walk-in) dalam transaksi yang sama, lewat `ReserveNextNumber` dengan kunci `medical_record:{tahun}`.
 - Unik untuk seluruh klinik (semua cabang), tidak pernah berubah, dan tidak dipakai ulang walau pasien tidak aktif. Kolom `patients.medical_record_number` unik. Pemindahan pasien antar akun tidak mengubah No. RM.
+- `GenerateMedicalRecordNumber` membentuk nomornya (tahun menurut zona klinik, `ReserveNextNumber` dengan kunci `medical_record:{tahun}`, format di atas) dan dipakai `CreatePatient` serta `PatientFactory`, sehingga data uji dan aplikasi berbagi satu urutan.
 - Aturan `number_sequences` dan transaksi penomoran lintas domain: [03-data-model](../../03-data-model.md#5-transaksi--locking). Pemilik tabel `patients`: [01-auth-account](../01-auth-account/data.md).
 - Peringatan "kemungkinan pasien yang sama" sebelum profil pasien (dan No. RM-nya) dibuat, serta NIK unik bila diisi, adalah aturan [01-auth-account](../01-auth-account/spec.md); aturannya tidak disalin di sini.
 
@@ -413,7 +414,8 @@ Data, audit, dan penyimpanan:
 - D-495 — Semua simpanan klinis memeriksa versi yang dibuka pengguna dan ditolak bila berbeda, agar perubahan orang lain tidak tertimpa diam-diam (lost update); pekerjaan kode dimulai dengan test yang membuktikan lost update; aplikasi belum mengikuti.
 - D-493 — Pencegahan pasien ganda (peringatan pasien mirip dan NIK unik) dimiliki 01-auth-account; bagian No. RM hanya menautkannya agar aturannya tidak ditulis dua kali.
 - D-56 — No. RM memakai tahun menurut zona klinik, dibuat dalam transaksi yang sama dengan pembuatan pasien, dan diuji dengan proses paralel.
-- D-146 — Factory pasien memilih nomor dari rentang 50000–99999 agar tidak bentrok dengan nomor yang dialokasikan generator.
+- D-146 — Factory pasien memilih nomor dari rentang 50000–99999 agar tidak bentrok dengan nomor yang dialokasikan generator; diganti D-547.
+- D-547 — Factory pasien memakai penomoran No. RM yang sama dengan aplikasi (`GenerateMedicalRecordNumber`), tanpa rentang terpisah, agar factory dan aplikasi berbagi satu urutan; keputusan user 10 Des 2026, alasan dan aturan test di [../../06-testing.md](../../06-testing.md).
 
 Tampilan dan keluaran:
 

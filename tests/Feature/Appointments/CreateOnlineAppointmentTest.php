@@ -12,6 +12,7 @@ use App\Models\Branch;
 use App\Models\Patient;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
 
@@ -62,6 +63,8 @@ it('BOOK-02/14/15/19, D-115/116: menyimpan pengajuan pasien terpilih referensi e
 
 it('TC-02, BOOK-04/15: menolak pasien keenam pada kapasitas lima tanpa perubahan data', function () {
     Appointment::factory()->pendingApproval()->count(5)->for($this->session, 'session')->create();
+    // D-547: pendaftaran factory ikut memesan nomor di tanggal ini; yang dijaga: pendaftaran ditolak tidak mengubah deret nomor.
+    $sequences = DB::table('number_sequences')->orderBy('key')->get()->toJson();
 
     assertOnlineAppointmentRejected(
         fn () => app(CreateOnlineAppointment::class)->handle($this->owner, $this->patient, $this->session),
@@ -70,7 +73,8 @@ it('TC-02, BOOK-04/15: menolak pasien keenam pada kapasitas lima tanpa perubahan
 
     $this->assertDatabaseCount('appointments', 5);
     $this->assertDatabaseCount('appointment_events', 0);
-    $this->assertDatabaseMissing('number_sequences', ['key' => 'appointment_reference:20261120']);
+    // 04-booking/data.md §2.5 dan 03-data-model §5: nomor ikut batal bila pendaftaran gagal, jadi isi number_sequences tidak berubah.
+    expect(DB::table('number_sequences')->orderBy('key')->get()->toJson())->toBe($sequences);
     expect($this->session->fresh()->queue_version)->toBe(7);
 });
 

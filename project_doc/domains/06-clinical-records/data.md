@@ -253,7 +253,7 @@ Urutan kunci untuk aksi yang mengubah catatan medis (disamakan agar tidak deadlo
 | Cabut penugasan asisten (milik 02) | penugasan → delegasi aktif pada pasangan itu (urut `id`) | |
 | Cetak PDF (`PrintVisitSummary`) | tanpa kunci baris | PDF dibuat lebih dulu; lalu audit baca lintas dokter (bila perlu) dan `print_visit_summary` satu transaksi |
 
-Nomor RM: `CreatePatient` membuka transaksi, menghitung `tahun` menurut zona klinik (`config('clinic.timezone')`), memanggil `ReserveNextNumber` dengan kunci `medical_record:{tahun}`, lalu membuat pasien dengan `RM-{tahun}-{nomor 5 digit}` (`sprintf('RM-%d-%05d')`). `ReserveNextNumber` melempar `LogicException` bila dipanggil di luar transaksi; ia melakukan upsert atomik pada `number_sequences` (kunci eksklusif langsung, tanpa kenaikan dari shared lock) lalu membaca `last_number`. Aturan penomoran lintas domain: [03-data-model](../../03-data-model.md#5-transaksi--locking).
+Nomor RM: `CreatePatient` membuka transaksi lalu memanggil `GenerateMedicalRecordNumber`, yang menghitung `tahun` menurut zona klinik (`config('clinic.timezone')`), memanggil `ReserveNextNumber` dengan kunci `medical_record:{tahun}`, dan mengembalikan `RM-{tahun}-{nomor 5 digit}` (`sprintf('RM-%d-%05d')`); `CreatePatient` membuat pasien dengan nomor itu. `PatientFactory` memakai Action yang sama. `ReserveNextNumber` melempar `LogicException` bila dipanggil di luar transaksi; ia melakukan upsert atomik pada `number_sequences` (kunci eksklusif langsung, tanpa kenaikan dari shared lock) lalu membaca `last_number`. Aturan penomoran lintas domain: [03-data-model](../../03-data-model.md#5-transaksi--locking).
 
 ## 4. ERD mermaid domain
 
@@ -301,7 +301,7 @@ Factory (`database/factories/`):
 | `MedicalEditDelegationFactory` | `allowed_fields = [diagnosis]`, `can_manage_visibility = false`, `valid_until = now + 1 hari`, `status = active` |
 | `MedicalEditDelegationRequestFactory` | `requested_fields = [diagnosis]`, `requested_valid_until = now + 1 hari`, `status = pending` |
 | `FollowUpFactory` | membuat `Visit`; `patient_id` dan `doctor_id` disalin dari kunjungan; `status = scheduled` |
-| `PatientFactory` (milik 01) | `medical_record_number` memakai `RM-{tahun}-` + angka acak unik 50000–99999, terpisah dari nomor urut produksi yang mulai dari 1 |
+| `PatientFactory` (milik 01) | `medical_record_number` memakai penomoran aplikasi yang sama (`GenerateMedicalRecordNumber`, kunci `medical_record:{tahun}`), dipesan saat pasien disimpan; `make()` dan `raw()` belum bernomor; nomor yang diberi test dipakai apa adanya |
 
 Seeder:
 
