@@ -183,7 +183,7 @@ Tampilan komponen panel profil, menu bagian dan ringkasan ada di [desain kompone
 - D-241 — Halaman pertama menampung Admin cabang dan menampilkan keadaan tanpa akses bagi akun tanpa peran.
 - D-255 — Direktori langsung menampilkan hasil berpaginasi, dengan data klinis sesuai cakupan baca.
 - D-260 — Pengaturan akun di ponsel memakai kerangka pasien agar navigasi utama tetap tersedia.
-- D-265 — Pengurutan daftar hanya membuka kolom yang diizinkan server.
+- D-265 — Pengurutan daftar hanya membuka kolom yang diizinkan server, dan urutan bawaan daftar pasien petugas (`name`, lalu `id` naik) tetap menjadi kunci terakhir, supaya paginasi stabil.
 - D-268 — Pencarian akun dipakai bersama oleh dialog pasien petugas dan panel walk-in, dengan gerbang walk-in pada aksi walk-in.
 - D-270 — Nomor HP pada daftar pasien petugas tampil satu baris mulai 768 px agar mudah dipindai.
 - D-278 — Pembatas login dibaca dari konfigurasi dan nama klinik berasal dari `APP_NAME`.

@@ -357,7 +357,7 @@ Keputusan lama yang masih berlaku:
 - D-244 — `admin_branches` pivot unik dengan FK restrict dan pelepasan diaudit; lingkup Admin ditegakkan terpusat lewat paket izin, gerbang tanpa cabang, dan predikat praktik terotorisasi; pilihan "pemegang izin non-Admin tanpa role tetap global" batal oleh D-439.
 - D-247 — Admin tanpa cabang hanya melihat profil/ganti sandi dan halaman keterangan.
 - D-251 — akun ganda Admin + dokter dapat mencabut undangan dokter lain di cabang yang ia kelola sebagai Admin.
-- D-255, D-285, D-289 — daftar berpaginasi dan bisa dicari; props berupa satu Resource collection dengan `data`, `meta`, `links`.
+- D-255, D-265, D-285, D-289 — daftar berpaginasi dan bisa dicari; props berupa satu Resource collection dengan `data`, `meta`, `links`; urutan bawaan daftar Asisten (nama asisten A–Z, lalu `id`) dan daftar Undangan (`id` turun) tetap, dengan `id` sebagai pemecah seri, supaya paginasi stabil.
 - D-266 — dokter murni tidak membuat walk-in dan tidak memindah jadwal pasien; asisten dan admin yang mengurusnya.
 - D-284 — uji keyboard menu ubah cabang praktik tidak bergantung pada dua ketikan dalam satu detik.
 - D-330 — Asisten dan Undangan berdampingan mulai 768px, segmen di ponsel; bentuk mengikuti lebar kolom.

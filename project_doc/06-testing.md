@@ -49,7 +49,7 @@ Test yang sama tidak ditulis di dua lapisan.
 1. Tidak ada fitur selesai tanpa test yang membuktikan kebutuhannya.
 2. Test membuktikan perilaku dari luar (HTTP atau Action), bukan detail implementasi privat.
 3. Setiap aturan bisnis diuji untuk jalur sukses, gagal, batas, dan otorisasi.
-4. Test deterministik: waktu dibekukan (`$this->travelTo()`), tanpa `sleep`, tanpa ketergantungan urutan test.
+4. Test deterministik: waktu dibekukan (`$this->travelTo()`), tanpa `sleep`, tanpa ketergantungan urutan test; pada test pencarian, nilai yang dapat tercocokkan kata cari dibuat tetap ([06-testing-konvensi.md](06-testing-konvensi.md#nilai-tetap-pada-test-pencarian)).
 5. Hasil test pada dokumen atau SRS lama bukan bukti: semua TC dijalankan ulang pada build yang berjalan. Lima skenario yang dicatat lulus di SRS lama tidak menjadi bukti bahwa fitur yang kemudian ditambahkan (multi-dokter, cabang, WhatsApp, undangan, persetujuan klinis, unggah, polling) sudah diuji.
 
 ### Refaktor tanpa perubahan perilaku
@@ -368,5 +368,6 @@ Keadaan terkini yang perlu diketahui saat menelusuri penempatan:
 - D-487 — Satu test Browser membuktikan Spasi membuka panel pada kotak tanpa `can_drag` adalah pekerjaan test terpisah milik domain 08, agar keputusan itu terjaga.
 - D-508 — Tidak ada migrasi data lama; database development, testing, dan staging diisi ulang dari migrasi dan seeder, dan semua seeder wajib mematuhi aturan sesi, pasien, dan jam buka cabang (D-489, D-491, D-503, D-515), dibuktikan test.
 - D-547 — Satu sumber nomor untuk data uji: factory pendaftaran, pasien, dan teks persetujuan memakai penomoran yang sama dengan aplikasi, tanpa angka acak dan tanpa rentang terpisah, dan nilai eksplisit dari test tetap dipakai; menggantikan D-146 dan aturan factory empat digit acak di domain 04 (keputusan user, 10 Des 2026). Alasan: nomor acak factory bentrok acak dengan nomor urut aplikasi di tanggal yang sama (`Duplicate entry 'BK-20261111-0002'`, CI PR #16, TC-03), dan rentang terpisah hanya menggeser kemungkinan bentrok. Aturan factory: [06-testing-konvensi.md](06-testing-konvensi.md) §Factory dan data uji.
+- D-548 — Pada test pencarian, setiap nilai yang dapat tercocokkan kata cari dibuat tetap, bukan nilai Faker acak (pengecualian tertulis atas aturan Faker `id_ID`; keputusan user, 10 Des 2026), karena daftar nama Faker `id_ID` memuat kata umum ('Rina', 'Sabrina') dan pencarian memakai LIKE "mengandung", sehingga akun lain ikut tercocokkan dan membuat test gagal acak (CI run `47515957364`, `AdminBranchUserManagementTest`). Aturan: [06-testing-konvensi.md](06-testing-konvensi.md#nilai-tetap-pada-test-pencarian).
 - DL-08 — Test memakai MySQL khusus testing dan uji konkurensi memakai `Process::pool` dengan skrip pendukung, karena perilaku `FOR UPDATE` harus sama dengan produksi.
 - DL-55 — `phpunit.xml` mengunci `DB_CONNECTION` dan `DB_DATABASE` lewat entri `<server>`, karena variabel shell dapat mengalahkan `<env>` dan test dapat mengenai database development.

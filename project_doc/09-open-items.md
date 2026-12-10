@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: apa yang belum diputuskan user (OQ), usulan apa yang menunggu persetujuan, dan pekerjaan kode apa yang sudah diputuskan tetapi belum dikerjakan. |
-| Sumber kebenaran | `project_doc/10-decision-log.md` lama (commit `52c8d6b`) §2 dan §4 (OQ lama), keputusan user D-413 sampai D-546 (OQ baru dan pekerjaan kode), kesepakatan per topik yang disetujui user, kode di `52c8d6b` |
+| Sumber kebenaran | `project_doc/10-decision-log.md` lama (commit `52c8d6b`) §2 dan §4 (OQ lama), keputusan user D-413 sampai D-548 (OQ baru dan pekerjaan kode), kesepakatan per topik yang disetujui user, kode di `52c8d6b` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [README.md](README.md), [08-roadmap-status.md](08-roadmap-status.md), [01-product.md](01-product.md), [04-security-privacy.md](04-security-privacy.md), [06-testing.md](06-testing.md), [07-environments.md](07-environments.md) |
 
@@ -12,7 +12,7 @@
 - OQ terbuka tidak boleh diisi dengan tebakan. Bila sebuah pekerjaan membutuhkan jawabannya, tanyakan ke user.
 - Setiap OQ punya anchor `oq-NNN` dan satu dokumen pemilik. Dokumen lain hanya menautkan ke sini dan tidak menyalin isinya.
 - Rumusan "opsi" dan "rekomendasi" hanya ada bila bahan sumber merumuskannya; bila tidak ada, OQ ditulis tanpa opsi.
-- Nomor berikutnya: **D-548**, **DL-61**, **OQ-162**.
+- Nomor berikutnya: **D-549**, **DL-61**, **OQ-162**.
 - Cara menambah OQ: pakai nomor berikutnya (**OQ-162**), buat anchor bernama `oq-162` (elemen `a` dengan atribut `id`), tulis pertanyaan, dokumen pemilik, dan batas waktu bila ada. Satu OQ untuk satu pertanyaan.
 - OQ yang sudah dijawab user dihapus dari sini; jawabannya menjadi aturan di dokumen pemilik dan baris di "Keputusan & alasan" dokumen itu.
 - Sebagian OQ lama dan OQ baru membahas hal yang berdekatan (kontras, tab, tabel). Tiap nomor tetap berdiri sendiri; tautan "lihat juga" menunjukkan keterkaitannya.

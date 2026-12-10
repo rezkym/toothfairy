@@ -35,8 +35,9 @@ beforeEach(function () {
     $this->adminA = User::factory()->withCurrentConsent()->adminOf($this->branchA)->create();
     $this->adminB = User::factory()->withCurrentConsent()->adminOf($this->branchB)->create();
     $this->adminNone = User::factory()->withCurrentConsent()->adminOf()->create();
+    $this->patientNumber = 0; // nama pasien tetap dan berurutan: pasien ini masuk lingkup daftar yang dicari, jadi nama acak bisa memuat kata cari [D-548]
     $this->appointment = fn (AppointmentSession $session, string $state = 'registered', array $attributes = []): Appointment => Appointment::factory()
-        ->{$state}()->for(Patient::factory()->state(['name' => 'Pasien '.fake()->unique()->lexify('??????')]))
+        ->{$state}()->for(Patient::factory()->state(['name' => 'Pasien '.++$this->patientNumber]))
         ->create(['appointment_session_id' => $session->id, ...$attributes]);
 });
 
