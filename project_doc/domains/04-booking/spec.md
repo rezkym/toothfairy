@@ -375,6 +375,7 @@ Keputusan yang masih berlaku dan sengaja; jangan "diperbaiki balik".
 - D-125 — pembatalan otomatis memakai kunci dan cek ulang per sesi.
 - D-126 — walk-in langsung `registered`, nomor antrean lewat kunci sesi, tanpa notifikasi persetujuan.
 - D-128 — pencarian walk-in mencakup identitas pasien seluruh klinik dengan proyeksi terbatas, supaya pasien lama lintas praktik tidak dibuat ulang; tidak dibuka ulang.
+- D-128 — Urutan hasil cari walk-in untuk pasien dan akun (`name`, lalu `id` naik, paling banyak 20, tanpa paginasi) dipulihkan dari 03-system-design lama (commit 52c8d6b) karena hilang saat migrasi dokumen; ini perbaikan migrasi, bukan aturan baru, dan alasan urutannya tidak tertulis di sumber.
 - D-130 dan D-131 — pembatalan membedakan aktor, tenggat, dan status; ubah jadwal memvalidasi akses, kuota, waktu, dan keterkaitan antarpendaftaran dalam transaksi.
 - D-141 — riwayat untuk petugas tidak menampilkan nama pelaku (konsisten dengan sisi pasien).
 - D-230 dan D-232 — pemeriksaan praktik aktif dijalankan paling awal untuk semua jalur daftar baru tanpa memblokir kelola pendaftaran lama.

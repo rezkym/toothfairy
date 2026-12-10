@@ -221,6 +221,7 @@ Tampilan komponen panel profil, menu bagian dan ringkasan ada di [desain kompone
 - D-510 — Penulisan ulang sesi login database tanpa kunci hanya berisiko pada flash dan tidak menyentuh data medis, sehingga frekuensinya diukur dulu ([OQ-111](../../09-open-items.md#oq-111)) sebelum ada perubahan kode.
 - D-517 — NIK yang persis sama menandakan orang yang sama, jadi petugas hanya boleh memakai data lama atau mengosongkan NIK, sedangkan "tetap buat" untuk pemicu yang lebih lemah (No. HP atau nama dengan tanggal lahir).
 - D-518 — Pasien sendiri tidak boleh melihat data pasien lain, jadi pesan peringatannya netral dan hanya NIK persis sama yang menghentikan pendaftaran dan mengarahkan pasien ke klinik.
+- D-255, D-265 — Urutan bawaan daftar pasien petugas (`name`, lalu `id` naik) dipulihkan dari 03-system-design lama (commit 52c8d6b) karena hilang saat migrasi dokumen, supaya paginasi stabil; ini perbaikan migrasi, bukan aturan baru.
 
 ## 8. Hal terbuka
 

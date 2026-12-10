@@ -423,6 +423,7 @@ Tampilan dan keluaran:
 - D-194 — Detail kunjungan pasien memuat arahan MED-12 sebagai alert info; prosedur formal tetap terbuka di [OQ-10](../../09-open-items.md#oq-10).
 - D-476 — Angka tindakan hanya sah bila ada katalog tindakan (fitur baru, rancangan terbuka); sampai itu laporan menandainya "dari teks bebas".
 - D-168, D-182, D-183, D-187, D-190, D-192 — Susunan tab halaman kunjungan dan riwayat dibakukan di [ui.md](ui.md): Pemeriksaan, Odontogram, Lampiran, Kontrol, Visibilitas; profil pasien Ringkasan, Kunjungan, Lampiran, Kontrol.
+- D-255, D-186, D-189, D-191 — Urutan daftar tab Kunjungan, Lampiran, dan Kontrol pada profil pasien petugas dipulihkan dari 03-system-design lama (commit 52c8d6b) karena hilang saat migrasi dokumen, supaya paginasi stabil; ini perbaikan migrasi, bukan aturan baru.
 
 ## 8. Hal terbuka
 
