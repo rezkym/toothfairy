@@ -47,11 +47,15 @@ it('D-547, 04-booking/data.md §2.5: nomor factory mengikuti tanggal sesi menuru
     $this->assertDatabaseMissing('number_sequences', ['key' => 'appointment_reference:20261120']);
 });
 
-it('D-547: nilai nomor eksplisit dari test dihormati dan tidak memesan nomor', function () {
-    $appointment = Appointment::factory()->for(appointmentNumberSession(), 'session')->create(['reference_number' => 'BK-20261120-0042']);
+it('D-547: nilai nomor eksplisit dari test dihormati, tidak memesan nomor, dan tidak memajukan urutan factory berikutnya', function () {
+    $session = appointmentNumberSession();
 
-    expect($appointment->reference_number)->toBe('BK-20261120-0042');
-    $this->assertDatabaseMissing('number_sequences', ['key' => 'appointment_reference:20261120']);
+    $explicit = Appointment::factory()->for($session, 'session')->create(['reference_number' => 'BK-20261120-0042']);
+    $automatic = Appointment::factory()->for($session, 'session')->create();
+
+    expect($explicit->reference_number)->toBe('BK-20261120-0042')
+        ->and($automatic->reference_number)->toBe('BK-20261120-0001');
+    $this->assertDatabaseHas('number_sequences', ['key' => 'appointment_reference:20261120', 'last_number' => 1]);
 });
 
 it('D-547: make dan raw belum bernomor dan tidak memesan nomor sampai factory menyimpan', function () {

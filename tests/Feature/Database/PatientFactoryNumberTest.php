@@ -56,11 +56,16 @@ it('D-547, 06-clinical-records/spec.md §4.13: tahun No. RM factory menurut zona
     $this->assertDatabaseMissing('number_sequences', ['key' => 'medical_record:2026']);
 });
 
-it('D-547: nomor eksplisit dari test dihormati dan tidak memesan nomor', function () {
-    $patient = Patient::factory()->create(['medical_record_number' => 'RM-2036-00001']);
+it('D-547: nomor eksplisit dari test dihormati, tidak memesan nomor, dan tidak memajukan urutan factory berikutnya', function () {
+    $year = ClinicClock::toBranchTimezone(now(), config('clinic.timezone'))->year;
 
-    expect($patient->medical_record_number)->toBe('RM-2036-00001');
-    expect(NumberSequence::query()->count())->toBe(0);
+    $explicit = Patient::factory()->create(['medical_record_number' => 'RM-2099-00007']);
+    $automatic = Patient::factory()->create();
+
+    expect($explicit->medical_record_number)->toBe('RM-2099-00007')
+        ->and($automatic->medical_record_number)->toBe(sprintf('RM-%d-00001', $year));
+    $this->assertDatabaseHas('number_sequences', ['key' => 'medical_record:'.$year, 'last_number' => 1]);
+    $this->assertDatabaseMissing('number_sequences', ['key' => 'medical_record:2099']);
 });
 
 it('D-547: make dan raw belum bernomor dan tidak memesan nomor sampai factory menyimpan', function () {

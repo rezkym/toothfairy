@@ -87,7 +87,7 @@ Catatan ID: OPS-06 dihapus. Kasus uji TC-32 (Baileys disconnected) dan TC-53 (Su
 
 **4.A.3 Teks persetujuan berversi (OPS-09).**
 - Saat ini hanya satu jenis: `privacy_notice` ("Pemberitahuan Privasi dan Persetujuan Penggunaan Data Pribadi", §6).
-- **Simpan = versi baru.** Setiap penyimpanan membuat versi baru dengan nomor versi terbesar jenis itu + 1, nonaktif, tanpa penerbit dan waktu terbit. Versi yang sudah tersimpan tidak pernah diubah atau dihapus; tidak ada route ubah, hapus, atau nonaktifkan (`CreateConsentTextVersion.php:16-33`; `routes/admin.php:23-26`).
+- **Simpan = versi baru.** Setiap penyimpanan membuat versi baru dengan nomor versi terbesar jenis itu + 1, nonaktif, tanpa penerbit dan waktu terbit. Versi yang sudah tersimpan tidak pernah diubah atau dihapus; tidak ada route ubah, hapus, atau nonaktifkan (`CreateConsentTextVersion.php:16-37`; `routes/admin.php:23-26`).
 - **Aktifkan.** Mengaktifkan satu versi menonaktifkan versi aktif lain pada jenis itu; `published_by_user_id` dan `published_at` diisi (ditimpa pada aktivasi ulang; riwayatnya di audit). Versi yang sudah menjadi satu-satunya aktif: tanpa tulis dan tanpa audit (`PublishConsentText.php:16-37`).
 - **Rollback.** Mengaktifkan kembali versi lama boleh (keputusan user). Tidak ada cara menonaktifkan tanpa pengganti; tanpa versi aktif, halaman persetujuan dan gerbang menjawab 404 (`EnsureConsentIsCurrent.php:24-26`).
 - **Aktivasi bekerja pada versi yang tersimpan**, bukan isi editor: bila judul atau isi di editor diubah dan belum disimpan, tombol Aktifkan nonaktif (`consent-text-activate.tsx:151-158`).
