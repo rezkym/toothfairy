@@ -8,7 +8,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | Terjemahan pesan bawaan validator Laravel. Pola pesan dan nama atribut
-    | mengikuti project_doc/design/07-ux-writing-accessibility.md §4.
+    | mengikuti project_doc/05-code-style.md §2.4 dan project_doc/design/05-ux-writing-galat.md §11.
     |
     */
 

@@ -2,7 +2,7 @@
  * Kontrak tipe kalender dashboard asisten (D-306..D-311, F0b; v2 D-313..D-322, G0 1 Des 2026).
  *
  * Satu-satunya sumber nama props halaman `staff/assistant-dashboard` dan respons JSON panel. Bentuk persisnya ada di
- * `project_doc/03-system-design.md` §2.2 "Kontrak kalender dashboard asisten"; tampilannya di `design/04` §14–§19.
+ * `project_doc/domains/08-assistant-calendar/backend.md` §5 "Resource & props Inertia"; tampilannya di `project_doc/domains/08-assistant-calendar/ui-calendar-grid.md` dan `ui-panels.md`.
  * Hanya tipe: tidak ada logika dan tidak ada nilai runtime. Nama kunci mengikuti Resource server (snake_case di dalam
  * objek, camelCase pada props tingkat atas seperti dashboard lama). Mengubah nama di sini wajib mengubah dokumen itu.
  *
