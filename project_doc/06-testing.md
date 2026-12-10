@@ -145,7 +145,7 @@ Detail dan nomor di [09-open-items.md](09-open-items.md) §OQ. Tidak satu pun da
 | Unit | Pest | `tests/Unit/` | tidak perlu | enum (`tests/Unit/Enums`), kelas pendukung (`tests/Unit/Support`), konfigurasi (`AppConfigTest`, `AppNameConfigTest`, `ClinicConfigTest`) |
 | Unit JS (komponen, hook, halaman) | Vitest + React Testing Library + `jsdom` | `resources/js/**/*.test.tsx`, di samping file yang diuji | tidak perlu | varian komponen, hook, halaman yang dirender dengan props, penjaga token dan kit |
 | Feature | Pest + `RefreshDatabase` | `tests/Feature/<Modul>/` | MySQL testing; transaksi di-rollback per test | endpoint HTTP, Policy, Action, validasi, Resource (tidak bocor), notifikasi, command, skema, seeder |
-| Concurrency | Pest + `DatabaseTruncation` + `Process::pool` | `tests/Concurrency/` | MySQL testing; commit nyata | booking paralel, penomoran No. RM, aksi massal, undangan asisten, jenis gigi |
+| Concurrency | Pest + `DatabaseTruncation` + `Process::pool` | `tests/Concurrency/` | MySQL testing; commit nyata | booking paralel, penomoran No. RM, aksi massal, undangan asisten, jenis gigi, factory bernomor tanpa transaksi test |
 | Browser (ujung ke ujung) | Pest Browser Testing (Playwright, Chromium) | `tests/Browser/` | MySQL testing | alur kritis, tampilan terhitung, keyboard/fokus, integrasi |
 | Service WhatsApp | `node --test` | `whatsapp-service/test/*.test.ts` | tidak perlu | pengaman tanda tangan, penutupan nomor, koneksi, server; cakupan di [12-whatsapp-service/tests.md](domains/12-whatsapp-service/tests.md) |
 | Performa | k6 | `tests/Load/` | lingkungan uji yang dicatat | NFR-04, NFR-06, NFR-08; belum ada |
@@ -192,6 +192,7 @@ Skrip pendukung hanya ada di `tests/Support/`, tidak ikut kode produksi. Detail 
 | `ParallelAssistantInviteTest.php` | `accept-assistant-invite.php` | [02-access-organization](domains/02-access-organization/tests.md) |
 | `ParallelBookingTest.php` | `attempt-booking.php` | [04-booking](domains/04-booking/tests.md) |
 | `ParallelPatientDentitionTest.php` | `set-patient-dentition.php` | [07-odontogram](domains/07-odontogram/tests.md) |
+| `FactoryNumberingTest.php` | tanpa skrip (factory dipanggil dari test, tanpa transaksi test) | [04-booking](domains/04-booking/tests.md), [06-clinical-records](domains/06-clinical-records/tests.md), [11-admin-settings](domains/11-admin-settings/tests.md) |
 
 Suite ini wajib dijalankan serial dan dengan `phpunit.xml` asli (lihat §Cara menjalankan).
 
@@ -290,14 +291,14 @@ Test wajib keamanan dan tampilan ditulis di `tests.md` §2 domain pemilik, tidak
 | 01 Auth dan akun | [01-auth-account/tests.md](domains/01-auth-account/tests.md) §2, §3 |
 | 02 Akses dan organisasi | [02-access-organization/tests.md](domains/02-access-organization/tests.md) §2, §3 |
 | 03 Jadwal dan sesi | [03-schedule-sessions/tests.md](domains/03-schedule-sessions/tests.md) §2, §3 (pola `afterCommit`, seeder uji jadwal) |
-| 04 Booking | [04-booking/tests.md](domains/04-booking/tests.md) §2, §3 (skrip Concurrency booking) |
+| 04 Booking | [04-booking/tests.md](domains/04-booking/tests.md) §2, §3 (skrip Concurrency booking, nomor referensi factory) |
 | 05 Antrean | [05-queue/tests.md](domains/05-queue/tests.md) §2, §3 |
 | 06 Rekam klinis | [06-clinical-records/tests.md](domains/06-clinical-records/tests.md) §2, §3 (No. RM factory) |
 | 07 Odontogram | [07-odontogram/tests.md](domains/07-odontogram/tests.md) §2, §3 (data golden, `ToothConditionSeeder`) |
 | 08 Kalender asisten | [08-assistant-calendar/tests.md](domains/08-assistant-calendar/tests.md) §2, §3 (jam beku, `wait(11)`, drag; test Spasi pada kotak tanpa `can_drag` adalah pekerjaan test terpisah milik domain ini) |
 | 09 Notifikasi | [09-notifications/tests.md](domains/09-notifications/tests.md) §2, §3 (menaut pola `afterCommit` di domain 03) |
 | 10 Laporan dan audit | [10-reports-audit/tests.md](domains/10-reports-audit/tests.md) §2, §3 |
-| 11 Pengaturan admin | [11-admin-settings/tests.md](domains/11-admin-settings/tests.md) §2, §3 (teks persetujuan) |
+| 11 Pengaturan admin | [11-admin-settings/tests.md](domains/11-admin-settings/tests.md) §2, §3 (teks persetujuan, versi factory) |
 | 12 Service WhatsApp | [12-whatsapp-service/tests.md](domains/12-whatsapp-service/tests.md) §2, §3 (job kirim OTP lupa sandi `tests/Feature/Otp/SendPasswordResetOtpJobTest.php`) |
 
 Keadaan terkini yang perlu diketahui saat menelusuri penempatan:
@@ -321,7 +322,7 @@ Keadaan terkini yang perlu diketahui saat menelusuri penempatan:
 - D-110 — Test paralel diberi database terisolasi per proses, dan Concurrency serial dengan database bernama persis, karena suite perlu dipercepat sedangkan Concurrency butuh satu database testing.
 - D-111 — Seeding role sekali per proses, pola K1, dan penggabungan test setara, karena biaya tetap ±0,29 dtk per test Feature dan 64% kasus berasal dari dataset yang disalin antarfile.
 - D-114 — Cincin fokus diperiksa lewat helper bersama di `tests/Pest.php`, bukan helper per berkas; alasan tidak tertulis di sumber.
-- D-146 — Nomor RM `PatientFactory` diambil unik dari rentang 50000–99999 (terpisah dari urutan produksi yang mulai dari 1), karena nomor acak yang kadang sama dengan nomor urut membuat test paralel gagal acak dengan `UniqueConstraintViolation` (keputusan user).
+- D-146 — Nomor RM `PatientFactory` diambil unik dari rentang 50000–99999 (terpisah dari urutan produksi yang mulai dari 1), karena nomor acak yang kadang sama dengan nomor urut membuat test paralel gagal acak dengan `UniqueConstraintViolation` (keputusan user); diganti D-547.
 - D-157 — Teks "Diperbarui" bukan live region; hanya peringatan basi memakai `role="status"`.
 - D-158 — Test fungsi murni baru bernama `.test.tsx`, karena Vitest hanya memakai pola `*.test.tsx` di `vite.config.ts`.
 - D-164 — Seeder kondisi gigi membuat katalog awal tanpa menimpa konfigurasi klinik dan tidak masuk seeding global; alasan tidak tertulis di sumber.
@@ -366,5 +367,6 @@ Keadaan terkini yang perlu diketahui saat menelusuri penempatan:
 - D-473 — Bagian CI ditandai belum diverifikasi (12.4); data contoh seeder lebih dari 5 sesi per hari bila dijalankan ulang di hari lain adalah keterbatasan alat uji (12.16); aturan yang berlaku dipertahankan (12.2); label dugaan diperiksa di pekerjaan terpisah (12.23); uji beban dan keamanan resmi hanya ditunda, sebaiknya sebelum data nyata (12.24).
 - D-487 — Satu test Browser membuktikan Spasi membuka panel pada kotak tanpa `can_drag` adalah pekerjaan test terpisah milik domain 08, agar keputusan itu terjaga.
 - D-508 — Tidak ada migrasi data lama; database development, testing, dan staging diisi ulang dari migrasi dan seeder, dan semua seeder wajib mematuhi aturan sesi, pasien, dan jam buka cabang (D-489, D-491, D-503, D-515), dibuktikan test.
+- D-547 — Satu sumber nomor untuk data uji: factory pendaftaran, pasien, dan teks persetujuan memakai penomoran yang sama dengan aplikasi, tanpa angka acak dan tanpa rentang terpisah, dan nilai eksplisit dari test tetap dipakai; menggantikan D-146 dan aturan factory empat digit acak di domain 04 (keputusan user, 10 Des 2026). Alasan: nomor acak factory bentrok acak dengan nomor urut aplikasi di tanggal yang sama (`Duplicate entry 'BK-20261111-0002'`, CI PR #16, TC-03), dan rentang terpisah hanya menggeser kemungkinan bentrok. Aturan factory: [06-testing-konvensi.md](06-testing-konvensi.md) §Factory dan data uji.
 - DL-08 — Test memakai MySQL khusus testing dan uji konkurensi memakai `Process::pool` dengan skrip pendukung, karena perilaku `FOR UPDATE` harus sama dengan produksi.
 - DL-55 — `phpunit.xml` mengunci `DB_CONNECTION` dan `DB_DATABASE` lewat entri `<server>`, karena variabel shell dapat mengalahkan `<env>` dan test dapat mengenai database development.

@@ -248,8 +248,8 @@ Kunci deret yang dipakai:
 
 | Pola kunci | Periode | Format nomor | Pemakai |
 |---|---|---|---|
-| `medical_record:{tahun}` | Tahun menurut zona klinik | `RM-YYYY-NNNNN` | Pembuatan pasien (`CreatePatient`), disimpan di `patients.medical_record_number`. Pemilik format dan aturan nomor rekam medis: [06-clinical-records/spec](domains/06-clinical-records/spec.md#413-nomor-rekam-medis-no-rm). |
-| `appointment_reference:{YYYYMMDD}` | Tanggal menurut zona cabang sesi | `BK-YYYYMMDD-NNNN` | Pembuatan nomor referensi pendaftaran (`GenerateAppointmentReference`). Pemilik format: [04-booking/spec](domains/04-booking/spec.md). |
+| `medical_record:{tahun}` | Tahun menurut zona klinik | `RM-YYYY-NNNNN` | Pembuatan pasien (`CreatePatient` lewat `GenerateMedicalRecordNumber`, juga `PatientFactory`), disimpan di `patients.medical_record_number`. Pemilik format dan aturan nomor rekam medis: [06-clinical-records/spec](domains/06-clinical-records/spec.md#413-nomor-rekam-medis-no-rm). |
+| `appointment_reference:{YYYYMMDD}` | Tanggal menurut zona cabang sesi | `BK-YYYYMMDD-NNNN` | Pembuatan nomor referensi pendaftaran (`GenerateAppointmentReference`, juga `AppointmentFactory`). Pemilik format: [04-booking/spec](domains/04-booking/spec.md). |
 
 Pola kerja `App\Actions\Numbering\ReserveNextNumber::handle(string $key): int`:
 

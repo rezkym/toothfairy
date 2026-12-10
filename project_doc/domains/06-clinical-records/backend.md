@@ -122,7 +122,7 @@ Aturan yang diputuskan dan belum ada di Action: `RequestMedicalEditDelegation` m
 
 ### 3.4 Nomor RM
 
-`CreatePatient` dan `ReserveNextNumber` ([app/Actions/Patients/CreatePatient.php](../01-auth-account/backend.md), `app/Actions/Numbering/ReserveNextNumber.php`): lihat [data.md §3](data.md#3-transaksi--locking).
+`CreatePatient`, `GenerateMedicalRecordNumber`, dan `ReserveNextNumber` ([app/Actions/Patients/CreatePatient.php](../01-auth-account/backend.md), `app/Actions/Patients/GenerateMedicalRecordNumber.php`, `app/Actions/Numbering/ReserveNextNumber.php`): lihat [data.md §3](data.md#3-transaksi--locking).
 
 ## 4. Policy & otorisasi
 

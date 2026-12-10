@@ -95,7 +95,7 @@ Catatan ID: OPS-06 dihapus. Kasus uji TC-32 (Baileys disconnected) dan TC-53 (Su
 - **Bukti persetujuan.** Persetujuan pengguna disimpan bersama versi teks yang disetujui, waktu, dan alamat IP (`consents`: `AcceptConsent.php:11-19`); tabelnya dimiliki [01-auth-account](../01-auth-account/data.md). Akun yang dibuat petugas menyetujui teks ini saat login pertama, bersamaan dengan penggantian kata sandi sementara (aturan PRD; alurnya dimiliki [01-auth-account](../01-auth-account/spec.md)).
 - **Rollback tidak meminta ulang yang sudah pernah menyetujui versi itu**: pengguna yang sudah punya bukti untuk versi tersebut langsung lolos. Karena itu kalimat dialog dan toast berbeda untuk versi yang pernah diterbitkan (`published_at` tidak null, dibaca sebelum aktivasi: `ConsentTextController.php:61-69`; teks di [ui.md](ui.md) §4).
 - **Isi teks.** Disimpan apa adanya (tanpa `strip_tags`), maksimal 20000 karakter; judul maksimal 200 karakter. Format sederhana: paragraf dipisah baris kosong, daftar bernomor `1.`, tebal `**…**`; HTML mentah tampil sebagai teks dan tidak pernah dijalankan (`StoreConsentTextRequest.php:13,25-26`; `consent-text-body.tsx:4-11`).
-- **Audit.** Kelompok `consents`: `create_consent_text` (properti `consent_type`, `version`) dan `publish_consent_text` (+ `previous_version`), pelaku = Superadmin, `performedOn` = versi (`CreateConsentTextVersion.php:28-30`; `PublishConsentText.php:32-35`).
+- **Audit.** Kelompok `consents`: `create_consent_text` (properti `consent_type`, `version`) dan `publish_consent_text` (+ `previous_version`), pelaku = Superadmin, `performedOn` = versi (`CreateConsentTextVersion.php:31-33`; `PublishConsentText.php:32-35`).
 - **Daftar.** Urut jenis lalu versi terbesar dulu; kata cari mencocokkan judul, dan kata cari berisi angka saja juga mencocokkan nomor versi persis; tombol "Buat versi baru" menuju versi aktif (bila tidak ada, versi pertama daftar; bila daftar kosong, tombol tidak tampil) (`ListConsentTexts.php:19-34`).
 
 **4.A.4 Teks versi 1 yang aktif ([OQ-18](../../09-open-items.md#oq-18)).**
@@ -161,7 +161,7 @@ Catatan ID: OPS-06 dihapus. Kasus uji TC-32 (Baileys disconnected) dan TC-53 (Su
 
 | Dari | Peristiwa | Ke | Sumber |
 |---|---|---|---|
-| (tidak ada) | Simpan versi baru | Nonaktif, belum pernah terbit | `CreateConsentTextVersion.php:20-26` |
+| (tidak ada) | Simpan versi baru | Nonaktif, belum pernah terbit | `CreateConsentTextVersion.php:22-29` |
 | Nonaktif (belum pernah terbit) | Aktifkan | Aktif; versi aktif sebelumnya menjadi Nonaktif, pernah terbit | `PublishConsentText.php:28-30` |
 | Nonaktif (pernah terbit) | Aktifkan (rollback) | Aktif; versi aktif sebelumnya menjadi Nonaktif, pernah terbit | `PublishConsentText.php:28-30` |
 | Aktif | Aktifkan lagi | tetap Aktif, tanpa tulis dan tanpa audit | `PublishConsentText.php:24-26` |
