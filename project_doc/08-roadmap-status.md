@@ -3,9 +3,9 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: pekerjaan apa yang sudah selesai, apa yang sengaja ditunda, apa yang belum masuk `staging`, dan apa yang menjadi langkah berikutnya. |
-| Sumber kebenaran | `project_doc/09-implementation-plan.md` (milestone M0–M13), riwayat git (`staging`, `main`, tag `v0.0.1-alpha`, cabang eksperimen), `project_doc/10-decision-log.md` (penundaan) |
+| Sumber kebenaran | `project_doc/09-implementation-plan.md` lama (commit `52c8d6b`; milestone M0–M13), riwayat git (`staging`, `main`, tag `v0.0.1-alpha`, cabang eksperimen), `project_doc/10-decision-log.md` lama (commit `52c8d6b`; penundaan) |
 | Diselaraskan pada | `52c8d6b` |
-| Baca bersama | [README.md](README.md), [01-product.md](01-product.md), [09-open-items.md](09-open-items.md), [06-testing.md](06-testing.md), [07-environments.md](07-environments.md), [_root/AGENTS.md](_root/AGENTS.md) |
+| Baca bersama | [README.md](README.md), [01-product.md](01-product.md), [09-open-items.md](09-open-items.md), [06-testing.md](06-testing.md), [07-environments.md](07-environments.md), [AGENTS.md](../AGENTS.md) |
 
 Berkas ini hanya memuat status. Aturan produk ada di [01-product.md](01-product.md); pertanyaan yang belum diputuskan dan pekerjaan kode yang belum dikerjakan ada di [09-open-items.md](09-open-items.md). Rincian per tiket tidak dibawa: tiket dan microtask hanya ada di riwayat git.
 

@@ -1,11 +1,11 @@
-# project_doc_update — peta baca
+# project_doc — peta baca
 
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: berkas mana yang dibaca untuk tugas apa, aturan apa yang berlaku untuk semua dokumen, apa arti label sumber, dan di mana tiap istilah didefinisikan. |
 | Sumber kebenaran | Seluruh berkas di folder ini; kode utama tiap topik tercatat di header berkas pemilik topik |
 | Diselaraskan pada | `52c8d6b` |
-| Baca bersama | [README-indeks-istilah.md](README-indeks-istilah.md) · [_root/AGENTS.md](_root/AGENTS.md) · [_root/SOUL.md](_root/SOUL.md) · [09-open-items.md](09-open-items.md) · [05-code-style.md](05-code-style.md) |
+| Baca bersama | [README-indeks-istilah.md](README-indeks-istilah.md) · [AGENTS.md](../AGENTS.md) · [SOUL.md](../SOUL.md) · [09-open-items.md](09-open-items.md) · [05-code-style.md](05-code-style.md) |
 
 Folder ini adalah dokumentasi proyek **Website Pendaftaran dan Operasional Poli Gigi Klinik Dr. Edrizal Anis**. Pembaca utamanya AI (Claude, Codex) yang mengerjakan tiket, jadi berkasnya kecil, satu topik per berkas, dan tiap istilah didefinisikan sekali. Mulai dari bagian "Peta baca", lalu buka hanya berkas yang disebut untuk tugas Anda.
 
@@ -17,11 +17,11 @@ Baca berkas di kolom "Baca dulu" sebelum mulai; kolom "Lalu" untuk bila tugas me
 
 | Tugas | Baca dulu | Lalu |
 |---|---|---|
-| Memulai sesi kerja AI | [_root/AGENTS.md](_root/AGENTS.md) (aturan kerja), [_root/SOUL.md](_root/SOUL.md) (sikap kerja), [_root/CLAUDE.md](_root/CLAUDE.md) (pengimpor untuk Claude Code), bagian [Aturan dokumen](#aturan-dokumen) | [09-open-items.md](09-open-items.md) |
+| Memulai sesi kerja AI | [AGENTS.md](../AGENTS.md) (aturan kerja), [SOUL.md](../SOUL.md) (sikap kerja), [CLAUDE.md](../CLAUDE.md) (pengimpor untuk Claude Code), bagian [Aturan dokumen](#aturan-dokumen) | [09-open-items.md](09-open-items.md) |
 | Memahami produk dan ruang lingkup | [01-product.md](01-product.md) | [08-roadmap-status.md](08-roadmap-status.md) untuk status dan yang ditunda |
 | Tiket backend satu domain (mis. pendaftaran) | `domains/<NN-nama>/spec.md`, lalu `backend.md` dan `data.md` domain itu | [05-code-style.md](05-code-style.md) dan [05-code-style-laravel.md](05-code-style-laravel.md), [02-architecture.md](02-architecture.md), [03-data-model.md](03-data-model.md), [04-security-privacy.md](04-security-privacy.md) |
-| Tiket tampilan satu domain | `domains/<NN-nama>/ui.md`, [design/README.md](design/README.md), [_root/DESIGN.md](_root/DESIGN.md) | [design/02-design-tokens.md](design/02-design-tokens.md), [design/03-layout-navigation.md](design/03-layout-navigation.md), [design/04-components/README.md](design/04-components/README.md), [design/05-ux-writing.md](design/05-ux-writing.md), [design/06-accessibility.md](design/06-accessibility.md), [05-code-style-react.md](05-code-style-react.md) |
-| Pekerjaan tampilan umum (komponen, token, layout) | [_root/DESIGN.md](_root/DESIGN.md), [design/README.md](design/README.md), bagian [Aturan desain](#aturan-desain) | berkas desain yang ditunjuk `design/README.md` |
+| Tiket tampilan satu domain | `domains/<NN-nama>/ui.md`, [design/README.md](design/README.md), [DESIGN.md](../DESIGN.md) | [design/02-design-tokens.md](design/02-design-tokens.md), [design/03-layout-navigation.md](design/03-layout-navigation.md), [design/04-components/README.md](design/04-components/README.md), [design/05-ux-writing.md](design/05-ux-writing.md), [design/06-accessibility.md](design/06-accessibility.md), [05-code-style-react.md](05-code-style-react.md) |
+| Pekerjaan tampilan umum (komponen, token, layout) | [DESIGN.md](../DESIGN.md), [design/README.md](design/README.md), bagian [Aturan desain](#aturan-desain) | berkas desain yang ditunjuk `design/README.md` |
 | Menulis teks layar atau pesan | [design/05-ux-writing.md](design/05-ux-writing.md) | [design/05-ux-writing-galat.md](design/05-ux-writing-galat.md), `ui.md` domain (teks khusus domain) |
 | Menulis atau menjalankan test | `tests.md` domain, [06-testing.md](06-testing.md) | [06-testing-konvensi.md](06-testing-konvensi.md); untuk test Browser [06-testing-pola-browser.md](06-testing-pola-browser.md) |
 | Migrasi, model, atau perubahan tabel | `data.md` domain, [03-data-model.md](03-data-model.md) | [02-architecture.md](02-architecture.md) |
@@ -71,7 +71,7 @@ Bila sebuah hal terasa cocok di dua domain dan pemiliknya tidak jelas, jangan me
 ## Struktur folder
 
 ```
-project_doc_update/
+project_doc/
 ├── README.md                    peta baca, aturan dokumen, label sumber, riwayat
 ├── README-indeks-istilah.md     indeks istilah (lanjutan README.md)
 ├── 01-product.md                produk
@@ -84,12 +84,12 @@ project_doc_update/
 ├── 08-roadmap-status.md         status
 ├── 09-open-items.md             hal terbuka
 ├── domains/NN-<nama>/           spec · backend · data · ui · tests (12 domain)
-├── design/                      README, 01–06, 04-components/
-├── _root/                       AGENTS, SOUL, CLAUDE, DESIGN
-└── _proses/                     berkas kerja penyelarasan
+└── design/                      README, 01–06, 04-components/
 ```
 
-Berkas di bawah ini adalah seluruh isi folder selain `_proses/`. Tabel ini dibuat dari daftar berkas yang ada, termasuk berkas pecahan (pola D-490: awalan nama berkas yang sama dengan berkas induk). Berkas pecahan dibaca bersama berkas induknya.
+Empat berkas aturan kerja AI (`AGENTS.md`, `SOUL.md`, `CLAUDE.md`, `DESIGN.md`) ada di akar repo, bukan di folder ini (lihat [Berkas aturan kerja AI di akar repo](#berkas-aturan-kerja-ai-di-akar-repo)).
+
+Berkas di bawah ini adalah seluruh isi folder ini. Tabel ini dibuat dari daftar berkas yang ada, termasuk berkas pecahan (pola D-490: awalan nama berkas yang sama dengan berkas induk). Berkas pecahan dibaca bersama berkas induknya.
 
 ### Berkas di akar
 
@@ -117,14 +117,16 @@ Berkas di bawah ini adalah seluruh isi folder selain `_proses/`. Tabel ini dibua
 | [09-open-items.md](09-open-items.md) | OQ terbuka dan usulan DL yang menunggu user, pekerjaan kode terpisah |
 | [README-indeks-istilah.md](README-indeks-istilah.md) | Indeks istilah: tautan ke tempat definisi tiap istilah (lanjutan README.md) |
 
-### `_root/` — berkas aturan kerja AI
+### Berkas aturan kerja AI di akar repo
+
+Empat berkas ini ada di akar repo, di luar folder `project_doc/`.
 
 | Berkas | Tujuan |
 |---|---|
-| [_root/AGENTS.md](_root/AGENTS.md) | Aturan kerja AI coding |
-| [_root/SOUL.md](_root/SOUL.md) | Sikap kerja AI dan karakter produk |
-| [_root/CLAUDE.md](_root/CLAUDE.md) | Pengimpor `AGENTS.md` untuk Claude Code |
-| [_root/DESIGN.md](_root/DESIGN.md) | Pintu masuk desain: aturan emas dan peta `design/` |
+| [AGENTS.md](../AGENTS.md) | Aturan kerja AI coding |
+| [SOUL.md](../SOUL.md) | Sikap kerja AI dan karakter produk |
+| [CLAUDE.md](../CLAUDE.md) | Pengimpor `AGENTS.md` untuk Claude Code |
+| [DESIGN.md](../DESIGN.md) | Pintu masuk desain: aturan emas dan peta `design/` |
 
 ### `domains/` — satu folder per domain
 
@@ -219,10 +221,6 @@ Urutan bagian tetap di tiap berkas domain: `spec.md` (batas domain, peran, kebut
 | [design/06-accessibility.md](design/06-accessibility.md) | Aksesibilitas WCAG 2.1 AA: kontras, fokus, target sentuh, semantik, gerak |
 | [design/README.md](design/README.md) | Indeks dokumen desain, cara memakai token, aturan desain, layar per domain |
 
-### `_proses/` — berkas kerja
-
-Berkas kerja penyelarasan dokumen: peta migrasi dari dokumen lama, temuan (selisih dokumen dan aplikasi), laporan worker. **Bukan acuan tiket**: jangan dibaca untuk mengerjakan tiket dan jangan ditautkan dari dokumen lain.
-
 ## Aturan dokumen
 
 Dokumen di folder ini adalah acuan. Hal yang tidak tertulis di sini tidak boleh diasumsikan: tanyakan ke user. Tidak ada perubahan diam-diam: setiap keputusan dan usulan di luar yang tertulis dicatat (lihat "Mencatat" di bawah).
@@ -244,7 +242,7 @@ Dokumen di folder ini adalah acuan. Hal yang tidak tertulis di sini tidak boleh 
 
 ### Menulis dokumen
 
-1. **Header metadata** di setiap berkas: tabel Tujuan, Sumber kebenaran, Diselaraskan pada, Baca bersama. Contoh: awal berkas ini. Pengecualian: empat berkas di [`_root/`](#_root--berkas-aturan-kerja-ai) (`AGENTS.md`, `SOUL.md`, `DESIGN.md`, `CLAUDE.md`) tidak memakai header ini, karena dimuat otomatis setiap sesi AI dan harus ringkas; `CLAUDE.md` hanya berisi `@AGENTS.md`.
+1. **Header metadata** di setiap berkas: tabel Tujuan, Sumber kebenaran, Diselaraskan pada, Baca bersama. Contoh: awal berkas ini. Pengecualian: empat berkas aturan AI di akar repo ([daftar](#berkas-aturan-kerja-ai-di-akar-repo); `AGENTS.md`, `SOUL.md`, `DESIGN.md`, `CLAUDE.md`) tidak memakai header ini, karena dimuat otomatis setiap sesi AI dan harus ringkas; `CLAUDE.md` hanya berisi `@AGENTS.md`.
 2. **Template berkas domain** (urutan bagian tetap; bagian yang tidak berlaku ditulis "Tidak ada." agar AI tidak menebak):
    - `spec.md`: 1 Batas domain · 2 Peran yang terlibat · 3 Kebutuhan · 4 Aturan bisnis · 5 Status dan transisi · 6 Istilah & enum · 7 Keputusan & alasan · 8 Hal terbuka;
    - `backend.md`: 1 Route · 2 FormRequest · 3 Action · 4 Policy dan otorisasi · 5 Resource dan props Inertia · 6 Job, Command, Notification, Scheduler · 7 Kode galat dan pesan · 8 Path kode;
@@ -280,7 +278,7 @@ Dokumen di folder ini adalah acuan. Hal yang tidak tertulis di sini tidak boleh 
 
 ## Aturan desain
 
-Pekerjaan tampilan membaca [_root/DESIGN.md](_root/DESIGN.md) (aturan emas) dan [design/README.md](design/README.md) (indeks dokumen desain) lebih dulu. Ringkasnya, tanpa menyalin isinya:
+Pekerjaan tampilan membaca [DESIGN.md](../DESIGN.md) (aturan emas) dan [design/README.md](design/README.md) (indeks dokumen desain) lebih dulu. Ringkasnya, tanpa menyalin isinya:
 
 - **Nilai hanya dari token.** Warna, huruf, spasi, tinggi kontrol, radius, bayangan, gerak, breakpoint: [design/02-design-tokens.md](design/02-design-tokens.md) dan pecahannya; cara memakainya di [design/README.md](design/README.md#cara-memakai-token).
 - **Pemilik per topik desain:** nilai di berkas token; kerangka dan navigasi di [design/03-layout-navigation.md](design/03-layout-navigation.md); komponen di [design/04-components/README.md](design/04-components/README.md); teks di [design/05-ux-writing.md](design/05-ux-writing.md); aksesibilitas di [design/06-accessibility.md](design/06-accessibility.md); layar di `ui.md` domain. Daftar aturan desain dan penanganan dokumen desain yang bertentangan: [design/README.md](design/README.md#aturan-desain).
@@ -332,7 +330,7 @@ Isi indeks (306 baris):
 
 ## Riwayat
 
-Riwayat dokumen lama **tidak disalin** ke folder ini. Titik riwayat dokumentasi lama `project_doc/` (termasuk decision log, `microtask/`, dan `serah-terima/`) dan berkas akar lama (`AGENTS.md`, `SOUL.md`, `CLAUDE.md`, `DESIGN.md`) adalah commit `52c8d6b` (staging). Cara melihatnya:
+Riwayat dokumen lama **tidak disalin** ke folder ini. Dokumentasi lama (isi `project_doc/` sebelum diganti dokumen ini, termasuk decision log, `microtask/`, dan `serah-terima/`) dan berkas akar lama (`AGENTS.md`, `SOUL.md`, `CLAUDE.md`, `DESIGN.md`) tidak ada lagi di pohon kerja; titik riwayatnya adalah commit `52c8d6b` (staging). Cara melihatnya:
 
 ```bash
 git show 52c8d6b:project_doc/<berkas>
@@ -340,14 +338,16 @@ git show 52c8d6b:AGENTS.md
 git ls-tree -r --name-only 52c8d6b project_doc
 ```
 
+Berkas kerja penyusunan dokumen ini (peta migrasi, temuan, laporan) ada di riwayat git branch `docs/project-doc-update` (commit `898ebb7`) dan tidak dibaca saat bekerja.
+
 Keputusan yang masih berlaku sudah ditulis sebagai aturan di dokumen pemilik beserta bagian "Keputusan & alasan". Keputusan yang sudah diganti dan catatan proses (git, CI, orkestrasi, riwayat tiket) tidak disalin; bila perlu, cari di riwayat.
 
 ## Keputusan & alasan
 
 - D-474 — tiap hal punya satu dokumen pemilik dan bila dokumen bertentangan AI berhenti dan melapor tanpa urutan menang otomatis, karena user menilai dokumen yang tidak sinkron sebagai masalah serius.
-- D-473 (butir 12.6) — aturan halaman depan GitHub ditulis di `_root/AGENTS.md` tanpa berkas baru, karena user memilih panduan kerja AI sebagai tempatnya.
+- D-473 (butir 12.6) — aturan halaman depan GitHub ditulis di `AGENTS.md` di akar repo tanpa berkas baru, karena user memilih panduan kerja AI sebagai tempatnya.
 - D-473 (butir 12.8) — penomoran D, DL, dan OQ dilanjutkan dari nomor terakhir dan nomor D-406 sampai D-412 tidak dipakai ulang, karena nomor itu sudah dialokasikan ke pekerjaan GA (Google Analytics).
 - D-490 — berkas yang melewati sekitar 50 KB dibagi per tema dengan awalan nama berkas induk, saling bertautan, tanpa membuang isi, karena berkas besar dibaca AI hanya sepotong-potong; indeks istilah memakai pola ini.
 - D-02 — nama berkas dokumen memakai nomor dan kebab-case, agar penamaan berkas dokumentasi seragam.
 - D-01 — dokumen berbahasa Indonesia, nama di kode Inggris, label UI Indonesia, agar penamaan seragam dan istilah UI sesuai pengguna.
-- D-543 — Empat berkas `_root/` (AGENTS, SOUL, DESIGN, CLAUDE) tidak memakai header metadata karena dimuat otomatis setiap sesi AI dan harus ringkas; bentuk `_root/AGENTS.md` mengikuti praktik resmi berkas aturan AI (judul dan butir, lugas, tautan ke README tanpa menyalin isinya).
+- D-543 — Empat berkas aturan AI di akar repo (AGENTS, SOUL, DESIGN, CLAUDE) tidak memakai header metadata karena dimuat otomatis setiap sesi AI dan harus ringkas; bentuk `AGENTS.md` mengikuti praktik resmi berkas aturan AI (judul dan butir, lugas, tautan ke README tanpa menyalin isinya).

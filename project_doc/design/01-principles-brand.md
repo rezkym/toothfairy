@@ -5,9 +5,9 @@
 | Tujuan | Menjawab: apa tujuan dan prinsip tampilan aplikasi, apa yang diambil dan dibuang dari dua gambar acuan, dan bagaimana merek klinik dan warna aksen dipakai. |
 | Sumber kebenaran | `resources/css/app.css` (tema), `resources/js/components/app-logo.tsx`, `resources/js/components/app-top-bar.tsx`, `resources/js/layouts/public-layout.tsx`; penjaga `resources/js/lib/design-tokens.test.tsx`, `tests/Browser/DesignTokenTest.php`. Dua gambar acuan: `reference/main_dashboard_ui_reference.png` dan `reference/book_appointment_ui_reference.mp4` |
 | Diselaraskan pada | `52c8d6b` |
-| Baca bersama | [README.md](README.md) · [02-design-tokens.md](02-design-tokens.md) (semua nilai) · [03-layout-navigation.md](03-layout-navigation.md) · [04-components/README.md](04-components/README.md) · [05-ux-writing.md](05-ux-writing.md) · [06-accessibility.md](06-accessibility.md) · [../_root/DESIGN.md](../_root/DESIGN.md) · [../_root/SOUL.md](../_root/SOUL.md) · [../domains/04-booking/ui.md](../domains/04-booking/ui.md) |
+| Baca bersama | [README.md](README.md) · [02-design-tokens.md](02-design-tokens.md) (semua nilai) · [03-layout-navigation.md](03-layout-navigation.md) · [04-components/README.md](04-components/README.md) · [05-ux-writing.md](05-ux-writing.md) · [06-accessibility.md](06-accessibility.md) · [DESIGN.md](../../DESIGN.md) · [SOUL.md](../../SOUL.md) · [../domains/04-booking/ui.md](../domains/04-booking/ui.md) |
 
-Berkas ini menyatakan **tujuan**, bukan angka. Warna, ukuran huruf, radius dan bayangan hanya ada di [02-design-tokens.md](02-design-tokens.md); berkas ini menautkan ke sana. Karakter produk secara umum (sifat tenang, ramah dan seterusnya) ditulis di [../_root/SOUL.md](../_root/SOUL.md); bagian "Sifat produk pada tampilan" di bawah hanya menurunkannya menjadi akibat pada layar dan menautkan token.
+Berkas ini menyatakan **tujuan**, bukan angka. Warna, ukuran huruf, radius dan bayangan hanya ada di [02-design-tokens.md](02-design-tokens.md); berkas ini menautkan ke sana. Karakter produk secara umum (sifat tenang, ramah dan seterusnya) ditulis di [SOUL.md](../../SOUL.md); bagian "Sifat produk pada tampilan" di bawah hanya menurunkannya menjadi akibat pada layar dan menautkan token.
 
 ## Acuan desain
 
@@ -20,7 +20,7 @@ Berkas ini menyatakan **tujuan**, bukan angka. Warna, ukuran huruf, radius dan b
 
 ## Prinsip desain
 
-Daftar aturan emas ringkas ada di [../_root/DESIGN.md](../_root/DESIGN.md) dan tidak diulang di sini. Tabel ini hanya memberi **tujuan** tiap prinsip dan menautkan ke berkas pemilik aturan dan nilainya.
+Daftar aturan emas ringkas ada di [DESIGN.md](../../DESIGN.md) dan tidak diulang di sini. Tabel ini hanya memberi **tujuan** tiap prinsip dan menautkan ke berkas pemilik aturan dan nilainya.
 
 | No | Prinsip | Tujuan | Aturan dan nilai |
 |---|---|---|---|
@@ -41,7 +41,7 @@ Mode terang, warna aksi dan status adalah bagian dari prinsip 2 sampai 6; aturan
 
 ## Sifat produk pada tampilan
 
-Karakter produk (tenang, ramah, terpercaya, jelas untuk segala usia, efisien untuk petugas) didefinisikan di [../_root/SOUL.md](../_root/SOUL.md) dan uraiannya tidak diulang di sini. Tabel ini hanya menunjuk prinsip dan berkas yang menerapkannya pada tampilan.
+Karakter produk (tenang, ramah, terpercaya, jelas untuk segala usia, efisien untuk petugas) didefinisikan di [SOUL.md](../../SOUL.md) dan uraiannya tidak diulang di sini. Tabel ini hanya menunjuk prinsip dan berkas yang menerapkannya pada tampilan.
 
 | Sifat | Prinsip dan berkas penerap |
 |---|---|

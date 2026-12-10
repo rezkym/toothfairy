@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: apa yang belum diputuskan user (OQ), usulan apa yang menunggu persetujuan, dan pekerjaan kode apa yang sudah diputuskan tetapi belum dikerjakan. |
-| Sumber kebenaran | `project_doc/10-decision-log.md` §2 dan §4 (OQ lama), keputusan user D-413 sampai D-546 (OQ baru dan pekerjaan kode), kesepakatan per topik yang disetujui user, kode di `52c8d6b` |
+| Sumber kebenaran | `project_doc/10-decision-log.md` lama (commit `52c8d6b`) §2 dan §4 (OQ lama), keputusan user D-413 sampai D-546 (OQ baru dan pekerjaan kode), kesepakatan per topik yang disetujui user, kode di `52c8d6b` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [README.md](README.md), [08-roadmap-status.md](08-roadmap-status.md), [01-product.md](01-product.md), [04-security-privacy.md](04-security-privacy.md), [06-testing.md](06-testing.md), [07-environments.md](07-environments.md) |
 

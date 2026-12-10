@@ -1,89 +1,87 @@
 # AGENTS.md — Aturan Kerja untuk AI Coding
 
-Website pendaftaran & operasional **Poli Gigi Klinik Dr. Edrizal Anis**. Laravel 13 + Inertia + React (starter kit resmi), MySQL 8.4 di Docker, service `whatsapp-service/` (Node.js + Baileys) untuk pengiriman WhatsApp. Stack lengkap: [`02-architecture.md`](../02-architecture.md#stack).
+Website pendaftaran & operasional **Poli Gigi Klinik Dr. Edrizal Anis**. Laravel 13 + Inertia + React (starter kit resmi), MySQL 8.4 di Docker, service `whatsapp-service/` (Node.js + Baileys) untuk pengiriman WhatsApp. Stack lengkap: [`02-architecture.md`](project_doc/02-architecture.md#stack).
 
 Sikap kerja (jujur, tidak mengarang, bertanya bila ragu, tidak ada improve diam-diam) ada di [`SOUL.md`](SOUL.md). Baca berkas itu lebih dulu.
 
 Berkas ini sengaja pendek: memuat aturan kerja dan menautkan sisanya. Isi lengkap tiap hal ada di dokumen pemiliknya.
 
-> Letak dan tautan: berkas ini berada di `project_doc_update/_root/`, sehingga tautan memakai awalan `../`. Bila berkas dipindah ke akar repo, tautan harus disesuaikan.
-
 ## 1. Sumber kebenaran
 
-Semua keputusan ada di `project_doc_update/`. Bila sesuatu tidak tertulis di sana, jangan mengarang; tanyakan ke user.
+Semua keputusan ada di `project_doc/`. Bila sesuatu tidak tertulis di sana, jangan mengarang; tanyakan ke user.
 
 Urutan baca sebelum mulai bekerja:
 
 1. [`SOUL.md`](SOUL.md) — sikap kerja.
-2. [`README.md`](../README.md) — peta "tugas → dokumen yang dibaca", aturan dokumen, label sumber, indeks istilah.
-3. [`08-roadmap-status.md`](../08-roadmap-status.md) — status milestone/fitur dan apa yang ditunda; [`09-open-items.md`](../09-open-items.md) — hal terbuka (OQ), usulan yang menunggu user, dan pekerjaan kode terpisah.
+2. [`README.md`](project_doc/README.md) — peta "tugas → dokumen yang dibaca", aturan dokumen, label sumber, indeks istilah.
+3. [`08-roadmap-status.md`](project_doc/08-roadmap-status.md) — status milestone/fitur dan apa yang ditunda; [`09-open-items.md`](project_doc/09-open-items.md) — hal terbuka (OQ), usulan yang menunggu user, dan pekerjaan kode terpisah.
 4. Dokumen pemilik topik tiket (`domains/NN-<nama>/spec.md`, lalu `backend.md`, `data.md`, `ui.md`, `tests.md` sesuai kebutuhan). Selalu termasuk:
-   - [`05-code-style.md`](../05-code-style.md) sebelum menulis kode (pemeriksaan statis di §7.2);
-   - [`06-testing.md`](../06-testing.md) §Cara menjalankan sebelum menjalankan test;
-   - indeks istilah di [`README.md`](../README.md) sebelum memberi nama — definisi ada di domain pemilik istilah;
-   - bagian "Keputusan & alasan" dokumen pemilik, dan [`09-open-items.md`](../09-open-items.md) untuk usulan yang belum disetujui.
-5. **Pekerjaan tampilan:** [`DESIGN.md`](DESIGN.md) + [`design/README.md`](../design/README.md).
+   - [`05-code-style.md`](project_doc/05-code-style.md) sebelum menulis kode (pemeriksaan statis di §7.2);
+   - [`06-testing.md`](project_doc/06-testing.md) §Cara menjalankan sebelum menjalankan test;
+   - indeks istilah di [`README.md`](project_doc/README.md) sebelum memberi nama — definisi ada di domain pemilik istilah;
+   - bagian "Keputusan & alasan" dokumen pemilik, dan [`09-open-items.md`](project_doc/09-open-items.md) untuk usulan yang belum disetujui.
+5. **Pekerjaan tampilan:** [`DESIGN.md`](DESIGN.md) + [`design/README.md`](project_doc/design/README.md).
 
 ### Aturan dokumen
 
 - Setiap hal punya satu dokumen pemilik; tempat lain hanya menautkan.
 - Keputusan ditulis di dokumen pemilik, di samping aturannya.
 - Setiap perubahan aplikasi memperbarui dokumen pemilik di perubahan yang sama.
-- Bila dokumen bertentangan, atau bertentangan dengan kode, dan tidak ada keputusan yang menyelesaikannya, berhenti dan lapor ke user; tidak ada urutan menang otomatis. Rumusan lengkap ada di [`README.md`](../README.md) §Aturan dokumen butir 4.
+- Bila dokumen bertentangan, atau bertentangan dengan kode, dan tidak ada keputusan yang menyelesaikannya, berhenti dan lapor ke user; tidak ada urutan menang otomatis. Rumusan lengkap ada di [`README.md`](project_doc/README.md) §Aturan dokumen butir 4.
 
 ## 2. Label sumber dan perlakuannya
 
-Arti label dan cara memakainya: [`README.md`](../README.md) §Label sumber. Perlakuan oleh AI:
+Arti label dan cara memakainya: [`README.md`](project_doc/README.md) §Label sumber. Perlakuan oleh AI:
 
 - Keputusan yang berlaku ditulis sebagai aturan di dokumen pemilik dan di bagian "Keputusan & alasan"-nya; ikuti.
-- Usulan yang masih menunggu ada di [`09-open-items.md`](../09-open-items.md); hanya kerjakan yang sudah **disetujui**.
+- Usulan yang masih menunggu ada di [`09-open-items.md`](project_doc/09-open-items.md); hanya kerjakan yang sudah **disetujui**.
 - `[VERIFIKASI]`: wajib dicek saat implementasi, lalu perbarui dokumennya.
 - `[TERBUKA OQ-xx]`: belum diputuskan — jangan diisi tebakan; tanya user bila tiket membutuhkannya.
 
 ## 3. Alur kerja per tiket
 
-1. Baca → pastikan pekerjaan yang menjadi dasarnya sudah selesai (status di [`08-roadmap-status.md`](../08-roadmap-status.md)) → cek [`09-open-items.md`](../09-open-items.md) → **tulis test lebih dulu dan pastikan merah** (TDD). Harapan test diambil dari dokumen pemilik topik, bukan dari perilaku kode.
-2. Implementasi sesuai code style sampai test hijau. **Dilarang** mengubah harapan test agar cocok dengan kode, dan test yang sudah ada tidak dikurangi (bila ragu, dipertahankan); bila dokumen keliru/tidak jelas, tanya user ([`06-testing.md`](../06-testing.md#alur-tdd)).
-3. Jalankan pemeriksaan lokal ringan sampai hijau: pemeriksaan statis di [`05-code-style.md`](../05-code-style.md#72-pemeriksaan-lokal-sebelum-menyatakan-selesai), test di [`06-testing.md`](../06-testing.md#cara-menjalankan). Di Mac hanya test yang berkaitan dengan perubahan; **suite penuh hanya di GitHub Actions**. Perintahnya tertulis di dokumen itu, tidak disalin ke sini agar tidak berbeda.
+1. Baca → pastikan pekerjaan yang menjadi dasarnya sudah selesai (status di [`08-roadmap-status.md`](project_doc/08-roadmap-status.md)) → cek [`09-open-items.md`](project_doc/09-open-items.md) → **tulis test lebih dulu dan pastikan merah** (TDD). Harapan test diambil dari dokumen pemilik topik, bukan dari perilaku kode.
+2. Implementasi sesuai code style sampai test hijau. **Dilarang** mengubah harapan test agar cocok dengan kode, dan test yang sudah ada tidak dikurangi (bila ragu, dipertahankan); bila dokumen keliru/tidak jelas, tanya user ([`06-testing.md`](project_doc/06-testing.md#alur-tdd)).
+3. Jalankan pemeriksaan lokal ringan sampai hijau: pemeriksaan statis di [`05-code-style.md`](project_doc/05-code-style.md#72-pemeriksaan-lokal-sebelum-menyatakan-selesai), test di [`06-testing.md`](project_doc/06-testing.md#cara-menjalankan). Di Mac hanya test yang berkaitan dengan perubahan; **suite penuh hanya di GitHub Actions**. Perintahnya tertulis di dokumen itu, tidak disalin ke sini agar tidak berbeda.
 4. Perbarui dokumen pemilik bila kontrak berubah (lihat Aturan dokumen).
-5. Dorong (push) branch kerja, buka PR ke `staging`, dan tunggu CI GitHub hijau sebelum orchestrator merge ([`05-code-style.md`](../05-code-style.md#75-branch-dan-alur-menuju-staging); CI: [`07-environments.md`](../07-environments.md#ci-github)).
+5. Dorong (push) branch kerja, buka PR ke `staging`, dan tunggu CI GitHub hijau sebelum orchestrator merge ([`05-code-style.md`](project_doc/05-code-style.md#75-branch-dan-alur-menuju-staging); CI: [`07-environments.md`](project_doc/07-environments.md#ci-github)).
 6. Lapor ke user dengan bahasa sederhana.
 
 Pekerjaan UI tambahan:
 
-- nilai hanya dari token ([`design/02-design-tokens.md`](../design/02-design-tokens.md));
+- nilai hanya dari token ([`design/02-design-tokens.md`](project_doc/design/02-design-tokens.md));
 - cek halaman di lebar 390 / 768 / 1440px;
-- cek kontras dan fokus keyboard ([`design/06-accessibility.md`](../design/06-accessibility.md)).
+- cek kontras dan fokus keyboard ([`design/06-accessibility.md`](project_doc/design/06-accessibility.md)).
 
 ## 4. Dilarang tanpa izin user
 
 - Push ke `main` dan merge ke `main` (hanya atas izin user), serta mengubah riwayat git (rebase, force, amend commit yang sudah ada).
 - Menjalankan suite test penuh di Mac atau membebani CPU dengan beban buatan.
-- Yang sudah diizinkan: `git init`, commit, membuat branch, dan merge branch tiket ke `staging`. Branch tiket dibuat dari `staging`, nama mengikuti [`05-code-style.md`](../05-code-style.md#75-branch-dan-alur-menuju-staging) (lihat aturan commit di bawah).
+- Yang sudah diizinkan: `git init`, commit, membuat branch, dan merge branch tiket ke `staging`. Branch tiket dibuat dari `staging`, nama mengikuti [`05-code-style.md`](project_doc/05-code-style.md#75-branch-dan-alur-menuju-staging) (lihat aturan commit di bawah).
 - Push branch kerja diizinkan untuk membuka PR ke `staging`. Alurnya: branch kerja di-push → PR ke `staging` → CI GitHub hijau (run dipantau) → orchestrator merge `--no-ff` ke `staging` lalu push `staging`.
 - Penggabungan beberapa workspace sekaligus dilakukan di branch tetap `pre-staging` (aturan yang sama). Merge `pre-staging` → `staging` hanya atas izin user; izin merge branch tiket → `staging` tidak berubah.
-- Menyalin nilai `.env` ke dokumen, menampilkannya ke user/laporan, atau meng-commit `.env`. Membaca `.env` boleh selama tahap pengembangan. Contoh variabel ada di `.env.example`; aturan secret: [`04-security-privacy.md`](../04-security-privacy.md#secret), nama variabel: [`07-environments.md`](../07-environments.md#env).
+- Menyalin nilai `.env` ke dokumen, menampilkannya ke user/laporan, atau meng-commit `.env`. Membaca `.env` boleh selama tahap pengembangan. Contoh variabel ada di `.env.example`; aturan secret: [`04-security-privacy.md`](project_doc/04-security-privacy.md#secret), nama variabel: [`07-environments.md`](project_doc/07-environments.md#env).
 - Membaca isi folder `reference/` **selain**:
   - `reference/main_dashboard_ui_reference.png`;
   - `reference/book_appointment_ui_reference.mp4`.
-- Menambah paket Composer/npm yang tidak tercantum di [`07-environments.md`](../07-environments.md#inventaris-paket-langsung) (stack: [`02-architecture.md`](../02-architecture.md#stack)) atau di bagian "Keputusan & alasan" dokumen pemilik.
-- Menambah fitur/halaman yang tidak ada di [`01-product.md`](../01-product.md), di `spec.md` domain, atau di `ui.md` domain.
-- Melanggar larangan kode (kode mati, kegagalan diam-diam, angka ajaib untuk aturan bisnis, rekayasa berlebih, fitur tak diminta, menonaktifkan pemeriksa): daftar lengkap di [`05-code-style.md`](../05-code-style.md#6-larangan).
-- Menghapus data medis secara permanen (hard delete), memaksa instalasi (`--ignore-platform-reqs`; aturan instalasi: [`07-environments.md`](../07-environments.md#aturan-instalasi-paket)), mematikan test agar hijau.
+- Menambah paket Composer/npm yang tidak tercantum di [`07-environments.md`](project_doc/07-environments.md#inventaris-paket-langsung) (stack: [`02-architecture.md`](project_doc/02-architecture.md#stack)) atau di bagian "Keputusan & alasan" dokumen pemilik.
+- Menambah fitur/halaman yang tidak ada di [`01-product.md`](project_doc/01-product.md), di `spec.md` domain, atau di `ui.md` domain.
+- Melanggar larangan kode (kode mati, kegagalan diam-diam, angka ajaib untuk aturan bisnis, rekayasa berlebih, fitur tak diminta, menonaktifkan pemeriksa): daftar lengkap di [`05-code-style.md`](project_doc/05-code-style.md#6-larangan).
+- Menghapus data medis secara permanen (hard delete), memaksa instalasi (`--ignore-platform-reqs`; aturan instalasi: [`07-environments.md`](project_doc/07-environments.md#aturan-instalasi-paket)), mematikan test agar hijau.
 
-Aturan commit: setiap commit hanya atas nama user (identitas dari `git config` user). **Dilarang** menambah trailer `Co-Authored-By` Claude atau mencantumkan Claude/AI sebagai kontributor dalam bentuk apa pun (pesan commit, trailer, nama/email author). Format pesan: [`05-code-style.md`](../05-code-style.md#74-commit).
+Aturan commit: setiap commit hanya atas nama user (identitas dari `git config` user). **Dilarang** menambah trailer `Co-Authored-By` Claude atau mencantumkan Claude/AI sebagai kontributor dalam bentuk apa pun (pesan commit, trailer, nama/email author). Format pesan: [`05-code-style.md`](project_doc/05-code-style.md#74-commit).
 
-Halaman depan GitHub: `README.md` di akar repo berisi tujuan proyek dan keterangan umum lain, kecuali cara setup. Prosedur setup tidak ditulis di sana; README hanya menautkan petunjuk setup di [`07-environments.md`](../07-environments.md#lokal). Tidak ada berkas README tambahan untuk tujuan ini.
+Halaman depan GitHub: `README.md` di akar repo berisi tujuan proyek dan keterangan umum lain, kecuali cara setup. Prosedur setup tidak ditulis di sana; README hanya menautkan petunjuk setup di [`07-environments.md`](project_doc/07-environments.md#lokal). Tidak ada berkas README tambahan untuk tujuan ini.
 
 ## 5. Usulan baru
 
-- Tulis di [`09-open-items.md`](../09-open-items.md) (bagian usulan yang menunggu user) dengan nomor **DL berikutnya**, status **Diusulkan**, lalu laporkan ke user. Tidak ada berkas decision log terpisah.
-- Pertanyaan terbuka baru → OQ berikutnya di [`09-open-items.md`](../09-open-items.md).
-- Nomor berikutnya mengikuti nomor terakhir yang tertulis di [`09-open-items.md`](../09-open-items.md); nomor yang sudah dipakai tidak dipakai ulang.
+- Tulis di [`09-open-items.md`](project_doc/09-open-items.md) (bagian usulan yang menunggu user) dengan nomor **DL berikutnya**, status **Diusulkan**, lalu laporkan ke user. Tidak ada berkas decision log terpisah.
+- Pertanyaan terbuka baru → OQ berikutnya di [`09-open-items.md`](project_doc/09-open-items.md).
+- Nomor berikutnya mengikuti nomor terakhir yang tertulis di [`09-open-items.md`](project_doc/09-open-items.md); nomor yang sudah dipakai tidak dipakai ulang.
 
 ## 6. Infrastruktur lokal
 
-Menjalankan MySQL, aplikasi, queue, scheduler, dan service WhatsApp: [`07-environments.md`](../07-environments.md#lokal). Staging dengan Docker: [`07-environments.md`](../07-environments.md#docker-staging).
+Menjalankan MySQL, aplikasi, queue, scheduler, dan service WhatsApp: [`07-environments.md`](project_doc/07-environments.md#lokal). Staging dengan Docker: [`07-environments.md`](project_doc/07-environments.md#docker-staging).
 
 ## 7. Orkestrasi AI dan pembagian model (aturan ketat)
 

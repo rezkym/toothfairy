@@ -190,7 +190,7 @@ Isi lengkap ada di [07-environments-docker-staging.md](07-environments-docker-st
 
 ## CI GitHub
 
-Berkas `.github/workflows/tests.yml` (nama workflow `tests`) menjalankan pemeriksaan penuh (gaya, tipe, test, build) pada `push` ke `main` dan `staging` dan pada `pull_request`. Suite penuh hanya dijalankan di GitHub Actions, tidak di laptop. Empat job: `cek`, `php`, `browser` (tiga shard), dan `ci` (satu nama status tetap yang menunggu ketiganya); tiga job pertama berjalan bersamaan dengan timeout 45 menit, `ci` 5 menit. Alur kerja Git: branch kerja di-push, PR ke `staging`, CI hijau sebelum merge; aturannya di `_root/AGENTS.md`.
+Berkas `.github/workflows/tests.yml` (nama workflow `tests`) menjalankan pemeriksaan penuh (gaya, tipe, test, build) pada `push` ke `main` dan `staging` dan pada `pull_request`. Suite penuh hanya dijalankan di GitHub Actions, tidak di laptop. Empat job: `cek`, `php`, `browser` (tiga shard), dan `ci` (satu nama status tetap yang menunggu ketiganya); tiga job pertama berjalan bersamaan dengan timeout 45 menit, `ci` 5 menit. Alur kerja Git: branch kerja di-push, PR ke `staging`, CI hijau sebelum merge; aturannya di `AGENTS.md` di akar repo.
 
 Isi lengkap ada di [07-environments-ci.md](07-environments-ci.md): §Konfigurasi umum, §Job (timeout, urutan menunggu, cache per job), §Urutan langkah dan alasannya, §Artefak, §Keadaan yang diketahui. Sisi test: [06-testing.md](06-testing.md) §CI.
 

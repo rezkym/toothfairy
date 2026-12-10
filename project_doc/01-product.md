@@ -91,7 +91,7 @@ Hubungan dengan tiga kebutuhan pasar di SRS: **MR-1** (daftar akun, pilih dokter
 - Pembaruan layar lewat WebSocket, Reverb, atau Pusher: pembaruan memakai polling HTTP saja ([02-architecture.md](02-architecture.md#polling)).
 - Layar TV atau display antrean publik di ruang tunggu; informasi antrean cukup di akun pasien dan dashboard petugas.
 - Migrasi massal rekam medis historis: belum disepakati; jalur impor tidak diasumsikan.
-- Fitur dan halaman yang tidak tertulis di dokumen ini atau di `domains/*/spec.md`: tidak dibuat tanpa usulan yang disetujui ([_root/AGENTS.md](_root/AGENTS.md)).
+- Fitur dan halaman yang tidak tertulis di dokumen ini atau di `domains/*/spec.md`: tidak dibuat tanpa usulan yang disetujui ([AGENTS.md](../AGENTS.md)).
 
 ### Ditunda
 

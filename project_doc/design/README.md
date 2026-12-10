@@ -5,9 +5,9 @@
 | Tujuan | Menjawab: dokumen desain mana yang dibaca untuk pekerjaan tampilan apa, bagaimana token dipakai, dan di mana layar tiap domain ditulis. |
 | Sumber kebenaran | `resources/css/app.css`, `resources/css/odontogram.css`, `resources/js/components/ui/`, `resources/js/layouts/`, `components.json` |
 | Diselaraskan pada | `52c8d6b` |
-| Baca bersama | [../README.md](../README.md) · [../_root/DESIGN.md](../_root/DESIGN.md) (ringkasan aturan emas) · [../05-code-style.md](../05-code-style.md) · [../06-testing.md](../06-testing.md) |
+| Baca bersama | [../README.md](../README.md) · [DESIGN.md](../../DESIGN.md) (ringkasan aturan emas) · [../05-code-style.md](../05-code-style.md) · [../06-testing.md](../06-testing.md) |
 
-Folder ini adalah acuan **tampilan dan pengalaman pengguna** aplikasi Poli Gigi. Pekerjaan frontend mengikuti dokumen di sini. Ringkasan aturan emas ada di [../_root/DESIGN.md](../_root/DESIGN.md). Layar per halaman **tidak** ada di folder ini: tiap domain menulis layarnya di `domains/<domain>/ui.md` (lihat Layar per domain).
+Folder ini adalah acuan **tampilan dan pengalaman pengguna** aplikasi Poli Gigi. Pekerjaan frontend mengikuti dokumen di sini. Ringkasan aturan emas ada di [DESIGN.md](../../DESIGN.md). Layar per halaman **tidak** ada di folder ini: tiap domain menulis layarnya di `domains/<domain>/ui.md` (lihat Layar per domain).
 
 ## Panduan baca
 

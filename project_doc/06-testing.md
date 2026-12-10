@@ -64,7 +64,7 @@ Test yang sama tidak ditulis di dua lapisan.
 
 - Test baru ditulis lebih dulu dan sempat merah; semua test baru dan lama hijau; tidak ada skip tanpa alasan tertulis.
 - Untuk fitur dengan TC terkait: TC itu ada di suite dan lulus ([DoD: 01-product.md](01-product.md) §DoD).
-- Pemeriksaan lokal ringan bersih (§Cara menjalankan di berkas ini) dan CI hijau (§CI di berkas ini) sebelum perubahan digabung ke `staging`; alur Git di [_root/AGENTS.md](_root/AGENTS.md).
+- Pemeriksaan lokal ringan bersih (§Cara menjalankan di berkas ini) dan CI hijau (§CI di berkas ini) sebelum perubahan digabung ke `staging`; alur Git di [AGENTS.md](../AGENTS.md).
 - Test yang gagal hanya di CI dicari akarnya ([06-testing-konvensi.md](06-testing-konvensi.md) §Test gagal atau tidak stabil), tidak dilonggarkan.
 
 ### Bukti kebutuhan, TC, dan NFR
@@ -251,7 +251,7 @@ Butir berikut berstatus [VERIFIKASI] — belum diverifikasi:
 
 ## Cara menjalankan
 
-Dua tempat: **di Mac hanya test yang berkaitan dengan perubahan, paling banyak 2 proses; suite penuh hanya di GitHub Actions** lewat PR branch kerja ke `staging` ([§CI](06-testing.md); alur Git di [_root/AGENTS.md](_root/AGENTS.md)). Mac pengembang (8 GB) menjadi panas bila suite penuh dijalankan.
+Dua tempat: **di Mac hanya test yang berkaitan dengan perubahan, paling banyak 2 proses; suite penuh hanya di GitHub Actions** lewat PR branch kerja ke `staging` ([§CI](06-testing.md); alur Git di [AGENTS.md](../AGENTS.md)). Mac pengembang (8 GB) menjadi panas bila suite penuh dijalankan.
 
 Di Mac (ringan; serial atau paling banyak `--processes=2`):
 

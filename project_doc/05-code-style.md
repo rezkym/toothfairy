@@ -5,7 +5,7 @@
 | Tujuan | Menjawab: bagaimana kode PHP (Laravel), TypeScript/React, dan Node ditulis di proyek ini, bagaimana nama diberikan, apa yang dilarang, dan bagaimana pemeriksaan lokal, commit, branch, serta review berjalan. |
 | Sumber kebenaran | `pint.json`, `phpstan.neon`, `vite.config.ts` (blok `lint` dan `fmt`), `tsconfig.json`, `whatsapp-service/tsconfig.json`, `composer.json` dan `package.json` (`scripts`), `app/`, `resources/js/`, `whatsapp-service/src/`, `.github/workflows/tests.yml` (hanya untuk merujuk perintah) |
 | Diselaraskan pada | `52c8d6b` |
-| Baca bersama | [05-code-style-laravel.md](05-code-style-laravel.md) (§3), [05-code-style-react.md](05-code-style-react.md) (§4), [README.md](README.md) (peta tugas, aturan dokumen, indeks istilah), [_root/AGENTS.md](_root/AGENTS.md), [_root/SOUL.md](_root/SOUL.md), [02-architecture.md](02-architecture.md) §Struktur folder dan §Alur request, [03-data-model.md](03-data-model.md), [04-security-privacy.md](04-security-privacy.md) §Otorisasi berlapis, [06-testing.md](06-testing.md), [07-environments.md](07-environments.md), [09-open-items.md](09-open-items.md), [design/05-ux-writing.md](design/05-ux-writing.md) |
+| Baca bersama | [05-code-style-laravel.md](05-code-style-laravel.md) (§3), [05-code-style-react.md](05-code-style-react.md) (§4), [README.md](README.md) (peta tugas, aturan dokumen, indeks istilah), [AGENTS.md](../AGENTS.md), [SOUL.md](../SOUL.md), [02-architecture.md](02-architecture.md) §Struktur folder dan §Alur request, [03-data-model.md](03-data-model.md), [04-security-privacy.md](04-security-privacy.md) §Otorisasi berlapis, [06-testing.md](06-testing.md), [07-environments.md](07-environments.md), [09-open-items.md](09-open-items.md), [design/05-ux-writing.md](design/05-ux-writing.md) |
 
 Baca berkas ini sebelum menulis kode. Ikuti aturan proyek saat kebiasaan pribadi berbeda. Peta folder dan contoh kelas per lapisan ada di [02-architecture.md](02-architecture.md) §Struktur folder. Aturan dokumen ada di [README.md](README.md) §Aturan dokumen.
 
@@ -30,7 +30,7 @@ Berkas ini dipecah menurut batas ukuran per berkas; isi tidak dibuang.
 
 ### 1.1 Sikap kerja
 
-Sikap kerja lengkap ada di [_root/SOUL.md](_root/SOUL.md). Ringkasan nilai yang berlaku untuk kode:
+Sikap kerja lengkap ada di [SOUL.md](../SOUL.md). Ringkasan nilai yang berlaku untuk kode:
 
 | Nilai | Artinya |
 |---|---|
@@ -201,7 +201,7 @@ Kontrak HTTP, idempotensi, dan path kode service: [domains/12-whatsapp-service/b
 
 **Pekerjaan kode terpisah.** Hapus command contoh `inspire`. Kode saat ini masih mendaftarkannya di `routes/console.php:10–12`. Lihat [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah).
 
-Aturan perilaku AI ada di [_root/AGENTS.md](_root/AGENTS.md).
+Aturan perilaku AI ada di [AGENTS.md](../AGENTS.md).
 
 ## 7. Alur kerja dan checklist review
 
@@ -272,7 +272,7 @@ Alur:
 
 | Situasi | Alur | Izin |
 |---|---|---|
-| Satu branch kerja menuju `staging` | Push branch kerja, buka PR ke `staging`, tunggu CI GitHub hijau (run dipantau), orchestrator merge `--no-ff` ke `staging` lalu push `staging` ([_root/AGENTS.md](_root/AGENTS.md)) | Membuat branch, push branch kerja, dan merge branch tiket ke `staging` diizinkan |
+| Satu branch kerja menuju `staging` | Push branch kerja, buka PR ke `staging`, tunggu CI GitHub hijau (run dipantau), orchestrator merge `--no-ff` ke `staging` lalu push `staging` ([AGENTS.md](../AGENTS.md)) | Membuat branch, push branch kerja, dan merge branch tiket ke `staging` diizinkan |
 | Beberapa workspace sekaligus | Branch fitur atau experimental, `pre-staging` (merge `--no-ff` berurutan, gerbang per langkah), `staging` (`--no-ff`), `main` | Merge `pre-staging` ke `staging` hanya atas izin user; tiket biasa tidak wajib lewat `pre-staging` |
 | Ke `main` | Hanya atas izin user | Push dan merge ke `main` hanya atas izin user |
 
