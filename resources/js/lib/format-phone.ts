@@ -1,5 +1,5 @@
 /**
- * Nomor HP tampil: mulai `0`, dikelompokkan 4-4-sisa (design/07 §3, contoh 0812 3456 7890).
+ * Nomor HP tampil: mulai `0`, dikelompokkan 4-4-sisa (design/05-ux-writing.md §15.3, contoh 0812 3456 7890).
  * Masukan = format server `62…` (D-49, D-80); kelompok terakhir menampung sisa digit.
  */
 export function formatPhone(normalized: string): string {

@@ -23,7 +23,7 @@ import type { SessionDoctor } from '@/components/sessions/session-options';
 // Nilai enum (nilai backed enum; label selalu dari server)
 // ---------------------------------------------------------------------------
 
-/** `App\Enums\AppointmentStatus` (11-glossary §5.1). Kalender hanya menampilkan `CalendarAppointmentStatus`. */
+/** `App\Enums\AppointmentStatus` (domains/04-booking/spec.md §6). Kalender hanya menampilkan `CalendarAppointmentStatus`. */
 export type AppointmentStatusValue =
     | 'pending_approval'
     | 'rejected'
@@ -226,7 +226,7 @@ export type AssistantCalendar = {
     columns: CalendarColumn[];
 };
 
-/** Props Inertia `staff/assistant-dashboard` (03-system-design §2.2). */
+/** Props Inertia `staff/assistant-dashboard` (domains/08-assistant-calendar/backend.md §5). */
 export type AssistantDashboardProps = {
     /** BOOK-17; definisi D-123 tidak berubah. Sejak D-315 tampil sebagai tombol "N menunggu" di toolbar (bukan banner). */
     pendingApprovalsReminderCount: number;
@@ -448,7 +448,7 @@ export type WizardStep = 1 | 2 | 3 | 4;
 export type CalendarWalkInSession = CalendarSession | CalendarWalkInAlternative;
 
 /**
- * Satu panel di tumpukan (urutan bawah → atas, design/04 §16; v2 D-313): `session-list` selalu paling bawah bila ada;
+ * Satu panel di tumpukan (urutan bawah → atas, domains/08-assistant-calendar/ui.md §2.8; v2 D-313): `session-list` selalu paling bawah bila ada;
  * `detail` di atasnya (atau paling bawah bila dibuka dari kotak), lalu `wizard`/`history`; `walk-in` berdiri sendiri
  * atau tepat di atas `session-list` (tombol "Daftarkan pasien" panel daftar sesi).
  */
@@ -509,7 +509,7 @@ export type CalendarPanelsProps = {
     onChanged: (highlightAppointmentId?: number) => void;
     /**
      * Dipanggil `true` di awal rantai simpan dan `false` di akhirnya; kalender menjeda reload periodik selama `true`
-     * (03-system-design §2.2 "Penyimpanan wizard").
+     * (domains/08-assistant-calendar/spec.md §4.13).
      */
     onSavingChange: (saving: boolean) => void;
     /** Props kalender terbaru (D-313): sumber isi panel daftar pasien sesi dan sesi tujuan dialog "Pindahkan…". */
@@ -545,7 +545,7 @@ export type MoveIntent =
 
 /**
  * `MoveAppointmentDialog` (`panels/move-appointment-dialog.tsx`, milik P2; dirender **halaman**, satu instans): dialog
- * konfirmasi + alasan wajib untuk drag dan "Pindahkan…" (`design/04` §14.13). Drag mengisi `initialIntent`; tombol
+ * konfirmasi + alasan wajib untuk drag dan "Pindahkan…" (`domains/08-assistant-calendar/ui-calendar-grid.md` §3.7). Drag mengisi `initialIntent`; tombol
  * memberi `null` dan pengguna memilih posisi (sesi sama) atau sesi tujuan dari `targetSessions`. Selama `open`, halaman
  * menjeda reload kalender (D-316 (7)).
  */
@@ -592,7 +592,7 @@ export type MoveResult =
 
 /**
  * `SessionListPanel` (`panels/session-list-panel.tsx`, milik P2): daftar **penuh** kotak satu sesi (berantrean urut
- * `sort_order`, lalu pending) di tumpukan panel (`design/04` §14.12). Mode "Atur urutan": drag `@dnd-kit/sortable` dan
+ * `sort_order`, lalu pending) di tumpukan panel (`domains/08-assistant-calendar/ui-panels.md` §3.9). Mode "Atur urutan": drag `@dnd-kit/sortable` dan
  * tombol naik/turun, alasan wajib, `POST staff/queue/{session}/reorder` (D-317 (iv)).
  */
 export type SessionListPanelProps = {

@@ -13,10 +13,10 @@ import { useInitials } from '@/hooks/use-initials';
 import type { AppLayoutProps } from '@/types';
 
 /**
- * Top bar ponsel pasien 56px (design/03 §3, D-47 butir 3): tanpa merek, h1 nama halaman
- * 20px/600 (judul breadcrumb terakhir, D-46 butir 3) + lonceng notifikasi (design/04 §8.3, D-160) + avatar yang membuka
+ * Top bar ponsel pasien 56px (design/03-layout-navigation.md §3, D-47 butir 3): tanpa merek, h1 nama halaman
+ * 20px/600 (judul breadcrumb terakhir, D-46 butir 3) + lonceng notifikasi (design/04-components/05-overlays-feedback.md §6, D-160) + avatar yang membuka
  * menu akun. `backHref` opsional (D-139 butir 7b): halaman detail menampilkan tombol kembali
- * (chevron, target 44×44px) di kiri h1 (design/03 §3); halaman lain tidak memberinya sehingga tampilannya tidak berubah.
+ * (chevron, target 44×44px) di kiri h1 (design/03-layout-navigation.md §3); halaman lain tidak memberinya sehingga tampilannya tidak berubah.
  */
 export function PatientTopBar({
     title,
