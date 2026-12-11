@@ -28,7 +28,7 @@ import {
 import { show as patientAppointment } from '@/routes/patient/appointments';
 import { dashboard as staffDashboard } from '@/routes/staff';
 
-/** `flash.booking.appointment` (kontrak D-117, 03-system-design §2.2); waktu ISO-8601 UTC, tanpa nomor antrean. */
+/** `flash.booking.appointment` (kontrak D-117, domains/04-booking/backend.md §5); waktu ISO-8601 UTC, tanpa nomor antrean. */
 export type BookingSummary = {
     id: number;
     reference_number: string;
@@ -44,7 +44,7 @@ export type BookingSummary = {
     status_label: string;
 };
 
-/** `flash.walkInBooking.appointment` (kontrak D-128, 03-system-design §2.2): ringkasan + No. RM, nomor antrean, pembuat. */
+/** `flash.walkInBooking.appointment` (kontrak D-128, domains/04-booking/backend.md §5): ringkasan + No. RM, nomor antrean, pembuat. */
 export type WalkInBookingSummary = BookingSummary & {
     medical_record_number: string;
     queue_number: number;
@@ -64,29 +64,29 @@ export type WalkInQueueEntry = {
 type BookingSummarySheetProps = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    /** Pemanggil mengatur ke mana fokus kembali setelah sheet tertutup (design/05 §9, D-119 butir 3). */
+    /** Pemanggil mengatur ke mana fokus kembali setelah sheet tertutup (domains/04-booking/ui.md §2.1, D-119 butir 3). */
     onCloseAutoFocus?: (event: Event) => void;
     /**
-     * Mode ubah jadwal (design/05 §6, D-131, D-143 butir 7): id pendaftaran LAMA. Judul per varian; pasien: footer
+     * Mode ubah jadwal (domains/04-booking/ui.md §2.1, D-131, D-143 butir 7): id pendaftaran LAMA. Judul per varian; pasien: footer
      * "Lihat pendaftaran" ke pendaftaran lama menggantikan "Daftar lagi"; petugas: subjudul "Dipindahkan oleh …".
      */
     rescheduleAppointmentId?: number | null;
 } & (
     | { variant?: 'patient'; appointment: BookingSummary }
     | {
-          /** Varian petugas (design/05 §5 kolom Petugas, D-129 butir 1B). */
+          /** Varian petugas (domains/04-booking/ui.md §3.4 kolom Petugas, D-129 butir 1B). */
           variant: 'staff';
           appointment: WalkInBookingSummary;
           queue: WalkInQueueEntry[];
-          /** `temporary_account_message` dari server (07-security §2.1 butir 5); null untuk mode lain. */
+          /** `temporary_account_message` dari server (04-security-privacy.md §Sandi awal bersama butir 5); null untuk mode lain. */
           temporaryAccountMessage: string | null;
-          /** "Daftarkan pasien lain": pemanggil membersihkan pilihan (03-system-design §2.2, D-128). */
+          /** "Daftarkan pasien lain": pemanggil membersihkan pilihan (domains/04-booking/ui.md §2.1, D-128). */
           onRegisterAnother: () => void;
       }
 );
 
 /**
- * Sheet sukses (design/05 §5, design/04 §8.2). Varian pasien (D-119): "Pendaftaran terkirim", subjudul dengan jam
+ * Sheet sukses (domains/04-booking/ui.md §3.4, design/04-components/05-overlays-feedback.md §2). Varian pasien (D-119): "Pendaftaran terkirim", subjudul dengan jam
  * kirim di zona cabang, kartu tanggal `--primary`, sumur key-value, badge status dari server + kalimat nomor antrean,
  * tanpa nomor antrean dan tanpa data orang lain; footer hanya "Daftar lagi".
  * Varian petugas (D-129 butir 1B/2g): "Pasien terdaftar", pembuat + jam, pesan akun sementara, No. RM, badge
@@ -295,7 +295,7 @@ export function BookingSummarySheet(props: BookingSummarySheetProps) {
 }
 
 /**
- * "Antrean sesi ini" varian petugas (design/05 §5, meniru "Booked now" MP4): baris nomor + nama + badge status; baris
+ * "Antrean sesi ini" varian petugas (domains/04-booking/ui.md §3.4, meniru "Booked now" MP4): baris nomor + nama + badge status; baris
  * baru berlatar `--primary-soft` + badge "Baru" isian `--brand-pink-soft` bertuliskan `--foreground` (keputusan USER
  * 11 Nov 2026, D-144; DESIGN.md aturan emas 3).
  */

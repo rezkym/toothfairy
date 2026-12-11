@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { RescheduleConfirmDialog } from '@/components/booking/reschedule-confirm-dialog';
 
-// Harapan dari design/05 §6 (dialog petugas "Pindahkan Siti Aminah ke Sel 10 Nov 08.00?"), design/04 §8.1 (judul
+// Harapan dari domains/04-booking/ui.md §3.1 (dialog petugas "Pindahkan Siti Aminah ke Sel 10 Nov 08.00?"), design/04-components/05-overlays-feedback.md §1 (judul
 // menyebut objek, satu kalimat akibat, "Kembali" outline kiri + aksi kanan, fokus awal "Kembali" untuk aksi merusak, Esc
-// menutup), design/07 §2 (kata baku "Ubah jadwal"), teks D-143 butir 6.
+// menutup), design/05-ux-writing.md §4 (kata baku "Ubah jadwal"), teks D-143 butir 6.
 afterEach(() => cleanup());
 
 function renderDialog(
@@ -29,7 +29,7 @@ function renderDialog(
     );
 }
 
-describe('RescheduleConfirmDialog (design/05 §6, design/04 §8.1, D-143 butir 6)', () => {
+describe('RescheduleConfirmDialog (domains/04-booking/ui.md §3.1, design/04-components/05-overlays-feedback.md §1, D-143 butir 6)', () => {
     it('judul menyebut pasien + sesi baru, satu kalimat akibat menyebut nomor pendaftaran lama', () => {
         renderDialog();
 

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { isQueueToday } from '@/components/appointments/queue-today';
 
-// Harapan dari design/06 §3 (kartu "Antrean hari ini" bila ada pendaftaran hari ini; blok antrean detail "bila hari
-// ini"), design/07 §3 (tanggal di zona cabang) dan D-158 butir 1: hanya penyaring tampilan, status yang punya nomor
+// Harapan dari domains/05-queue/ui.md §3 (kartu "Antrean hari ini" bila ada pendaftaran hari ini; blok antrean detail "bila hari
+// ini"), design/05-ux-writing.md §15.1 (tanggal di zona cabang) dan D-158 butir 1: hanya penyaring tampilan, status yang punya nomor
 // antrean aktif (registered/waiting/in_service/late).
 const TODAY_WIB = {
     // 01.00Z = 08.00 WIB, 11 Nov 2026.
@@ -14,7 +14,7 @@ const TODAY_WIB = {
 // 03.00Z = 10.00 WIB pada 11 Nov 2026.
 const NOW = new Date('2026-11-11T03:00:00Z');
 
-describe('isQueueToday (design/06 §3, D-158 butir 1)', () => {
+describe('isQueueToday (domains/05-queue/ui.md §3, D-158 butir 1)', () => {
     it('sesi hari ini di zona cabang dengan status bernomor aktif → true', () => {
         for (const status of ['registered', 'waiting', 'in_service', 'late']) {
             expect(isQueueToday({ ...TODAY_WIB, status }, NOW)).toBe(true);

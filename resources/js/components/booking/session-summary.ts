@@ -1,6 +1,6 @@
 import type { SessionCardSession } from '@/components/booking/session-card';
 
-/** Respons `polling.sessions.summary` (03-system-design §7, D-155): enam field datar. */
+/** Respons `polling.sessions.summary` (domains/05-queue/backend.md §5, D-155): enam field datar. */
 export type SessionSummary = {
     session_id: number;
     queue_version: number;

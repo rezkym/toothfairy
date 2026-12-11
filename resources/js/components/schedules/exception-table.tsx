@@ -15,7 +15,7 @@ import type {
 import { index } from '@/routes/staff/schedules';
 
 /**
- * Tabel pengecualian jadwal (design/06 §4, SCHED-04; teks D-91; D-265): Data Table pengganti daftar baris lama, dengan tanggal
+ * Tabel pengecualian jadwal (domains/03-schedule-sessions/ui.md §2, SCHED-04; teks D-91; D-265): Data Table pengganti daftar baris lama, dengan tanggal
  * lengkap, alasan, cabang, dokter (hanya bila lebih dari satu dokter), dan "Ubah" per baris. Paginasi
  * `exceptions_page`/`exceptions_per_page`; urutan dari server (tanggal naik, id), tanpa urut kolom. Tanpa baris tabel tetap
  * tampil dan `emptyState` berada di satu baris yang menjangkau semua kolom (D-273).

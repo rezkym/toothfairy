@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { AppointmentInfoCards } from '@/components/appointments/appointment-info-cards';
 import type { PatientAppointmentDetail } from '@/components/appointments/appointment-detail';
 
-// Harapan dari design/04 §3 "Kartu info" (kotak ikon 40px + judul 16/600 + deskripsi 14px abu; 2 kolom desktop,
-// 1 kolom ponsel), design/06 §3 (kartu info: pasien, dokter, cabang, sesi), design/07 §3 (tanggal lengkap + rentang
+// Harapan dari design/04-components/02-cards-alerts-badges.md §4 Kartu info (kotak ikon 40px + judul 16/600 + deskripsi 14px abu; 2 kolom desktop,
+// 1 kolom ponsel), domains/04-booking/ui.md §2.3 (kartu info: pasien, dokter, cabang, sesi), design/05-ux-writing.md §15.1 (tanggal lengkap + rentang
 // jam + singkatan zona cabang) dan jawaban orchestrator D-139 butir 2 (label dan urutan).
 afterEach(() => cleanup());
 
@@ -29,7 +29,7 @@ const appointment: PatientAppointmentDetail = {
     has_pending_reschedule: false,
 };
 
-describe('AppointmentInfoCards (design/04 §3, D-139)', () => {
+describe('AppointmentInfoCards (design/04-components/02-cards-alerts-badges.md §4, D-139)', () => {
     it('empat kartu berurutan: Pasien, Dokter, Cabang, Jadwal', () => {
         render(<AppointmentInfoCards appointment={appointment} />);
 
@@ -79,7 +79,7 @@ describe('AppointmentInfoCards (design/04 §3, D-139)', () => {
         ).toContain('font-semibold');
     });
 
-    it('Jadwal: tanggal lengkap baris 1, rentang jam + zona cabang baris 2 (design/07 §3)', () => {
+    it('Jadwal: tanggal lengkap baris 1, rentang jam + zona cabang baris 2 (design/05-ux-writing.md §15.1)', () => {
         render(<AppointmentInfoCards appointment={appointment} />);
 
         expect(screen.getByText('Selasa, 10 November 2026')).toBeTruthy();
@@ -99,7 +99,7 @@ describe('AppointmentInfoCards (design/04 §3, D-139)', () => {
         expect(screen.getByText('09.00–13.00 WITA')).toBeTruthy();
     });
 
-    it('grid 2 kolom ≥768px dan 1 kolom ponsel; kartu tanpa bayangan (design/04 §3)', () => {
+    it('grid 2 kolom ≥768px dan 1 kolom ponsel; kartu tanpa bayangan (design/04-components/02-cards-alerts-badges.md §4)', () => {
         render(<AppointmentInfoCards appointment={appointment} />);
 
         const list = screen.getByRole('list');

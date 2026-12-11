@@ -4,7 +4,7 @@ import { newerQueueData } from '@/components/queue/queue-options';
 import type { QueueSession } from '@/components/queue/queue-options';
 
 // Harapan dari PRD LIVE-04 (setelah aksi sendiri UI memakai respons server, tidak menunggu polling), LIVE-05 (respons
-// lama tidak menimpa versi lebih baru), 03-system-design §7 (antrean petugas membandingkan `session.queue_version`) dan
+// lama tidak menimpa versi lebih baru), domains/05-queue/backend.md §5 (antrean petugas membandingkan `session.queue_version`) dan
 // D-158 butir 3.
 const SESSION = { id: 1, queue_version: 8 } as QueueSession;
 

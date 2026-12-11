@@ -4,7 +4,7 @@ import {
     formatTimeRange,
 } from '@/lib/format-date';
 
-/** Bentuk PracticeScheduleResource (03-system-design §2.2, D-90); jam `HH:mm` lokal cabang. */
+/** Bentuk PracticeScheduleResource (domains/03-schedule-sessions/backend.md §5, D-90); jam `HH:mm` lokal cabang. */
 export type PracticeSchedule = {
     id: number;
     doctor_id: number;
@@ -60,7 +60,7 @@ export const DAY_NAMES: Record<number, string> = {
 };
 
 /**
- * Tab aktif dari query `?tab=` (design/03 §7, D-91, D-96). Bawaan dan nilai tak dikenal = `routine`.
+ * Tab aktif dari query `?tab=` (design/03-layout-navigation-tab.md §7, D-91, D-96). Bawaan dan nilai tak dikenal = `routine`.
  */
 export function scheduleTab(url: string): ScheduleTab {
     const tab = new URL(url, 'http://localhost').searchParams.get('tab');
@@ -74,7 +74,7 @@ export function lateToleranceCurrentText(minutes: number | null): string {
 }
 
 /**
- * Pengubah terakhir (PRD §16.1 R-03, D-96): waktu di zona klinik (`clinicTimezone`, D-73) karena toleransi
+ * Pengubah terakhir (domains/03-schedule-sessions/spec.md §Toleransi pasien terlambat, D-96): waktu di zona klinik (`clinicTimezone`, D-73) karena toleransi
  * melekat pada dokter, bukan cabang. Nama null → tanpa "oleh {nama}" dan tanpa penjelasan karangan.
  */
 export function lateToleranceChangeText(
@@ -89,7 +89,7 @@ export function lateToleranceChangeText(
 }
 
 /**
- * Tanggal lengkap (design/07 §3) untuk tanggal kalender `Y-m-d` yang sudah lokal cabang:
+ * Tanggal lengkap (design/05-ux-writing.md §15.1) untuk tanggal kalender `Y-m-d` yang sudah lokal cabang:
  * dibaca sebagai tengah malam UTC dan diformat di UTC agar hari tidak bergeser.
  */
 export function formatExceptionDate(date: string): string {

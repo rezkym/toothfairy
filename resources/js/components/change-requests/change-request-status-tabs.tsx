@@ -5,7 +5,7 @@ import type { ChangeRequestFilters } from '@/components/change-requests/change-r
 import { cn } from '@/lib/utils';
 import { index } from '@/routes/staff/change-requests';
 
-/** Cincin fokus design/07 §5 (2px `--ring` berjarak 2px, D-114). */
+/** Cincin fokus design/06-accessibility.md §Fokus keyboard (2px `--ring` berjarak 2px, D-114). */
 const FOCUS_RING =
     'outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
@@ -15,7 +15,7 @@ const TABS = [
 ] as const;
 
 /**
- * Filter status sebagai tab tautan `Menunggu | Selesai` (design/06 §4, design/03 §7 pola tab ber-URL D-91): tiap tab = Link
+ * Filter status sebagai tab tautan `Menunggu | Selesai` (domains/06-clinical-records/ui.md §2.5, design/03-layout-navigation-tab.md §7 pola tab ber-URL D-91): tiap tab = Link
  * GET ke `?status=pending|completed` (D-176), aktif = pill `--tab-active` + `aria-current`, baris tab bergulir sendiri di
  * ponsel. Teks D-177 b.
  */

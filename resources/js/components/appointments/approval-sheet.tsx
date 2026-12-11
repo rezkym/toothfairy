@@ -64,7 +64,7 @@ const ORIGINAL_ENDED_EXPLANATION =
     'Permintaan ubah jadwal ini tetap menunggu keputusan Anda. Kuota sesi ini masih terpakai sampai Anda menyetujui atau menolaknya.';
 
 /**
- * Sheet detail cepat pendaftaran (design/04 §8.2, design/06 §4, D-122 butir 7–8): pasien, sesi, sisa kuota, riwayat
+ * Sheet detail cepat pendaftaran (design/04-components/05-overlays-feedback.md §2, domains/04-booking/ui.md §3.2, D-122 butir 7–8): pasien, sesi, sisa kuota, riwayat
  * dari data baris (tanpa GET tambahan, D-121). Footer "Setujui" (utama; nonaktif + alasan bila sesi tidak Open/sudah
  * selesai) dan "Tolak" (outline merah → dialog). Tautan "Lihat detail" di header → `staff/appointments/show` (D-142 butir 6).
  */

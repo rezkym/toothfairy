@@ -37,10 +37,10 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
-// Harapan: design/06 §4 baris `staff/sessions/index` (kolom tanggal, jam, dokter, cabang, terisi/kapasitas, badge sesi,
+// Harapan: domains/03-schedule-sessions/ui.md §2 `staff/sessions/index` (kolom tanggal, jam, dokter, cabang, terisi/kapasitas, badge sesi,
 // badge "Terdampak"), D-102 (teks kolom/kosong; "Ubah" per baris), D-265 + spec jalur E MT-T13.5-01 (kolom dapat diurutkan:
 // Tanggal, Dokter, Cabang; Jam/Terisi/Status/Aksi tidak; pilih baris; kunci query bawaan; "Halaman daftar sesi"),
-// design/07 §3 (tanggal d MMM yyyy, jam HH.mm–HH.mm + singkatan zona cabang).
+// design/05-ux-writing.md §15.1 (tanggal d MMM yyyy, jam HH.mm–HH.mm + singkatan zona cabang).
 const DOCTORS: SessionDoctor[] = [
     {
         id: 1,
@@ -123,7 +123,7 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-describe('SessionTable — kolom dan isi baris (design/06 §4, D-102)', () => {
+describe('SessionTable — kolom dan isi baris (domains/03-schedule-sessions/ui.md §2, D-102)', () => {
     it('judul kolom berurutan Tanggal, Jam, Dokter, Cabang, Terisi, Status, Aksi', () => {
         renderTable();
 

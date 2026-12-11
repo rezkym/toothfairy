@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { AppointmentDetailHeader } from '@/components/appointments/appointment-detail-header';
 import type { PatientAppointmentDetail } from '@/components/appointments/appointment-detail';
 
-// Harapan dari design/06 §3 baris patient/appointments/show (header objek: "Pendaftaran BK-…" + badge status +
-// angka kanan "Nomor antrean" atau "—"), design/03 §5 (h1 hanya ≥1024px di halaman pasien, D-46), design/04 §5.1
+// Harapan dari domains/04-booking/ui.md §2.3 patient/appointments/show (header objek: "Pendaftaran BK-…" + badge status +
+// angka kanan "Nomor antrean" atau "—"), design/03-layout-navigation.md §5 (h1 hanya ≥1024px di halaman pasien, D-46), design/04-components/02-cards-alerts-badges.md §8.1
 // (badge teks label server + tone) dan jawaban orchestrator D-139 butir 1.
 afterEach(() => cleanup());
 
@@ -34,7 +34,7 @@ function appointment(
     };
 }
 
-describe('AppointmentDetailHeader (design/06 §3, D-139)', () => {
+describe('AppointmentDetailHeader (domains/04-booking/ui.md §2.3, D-139)', () => {
     it('h1 "Pendaftaran {nomor BK}" hanya tampil ≥1024px (ponsel/tablet h1 ada di top bar)', () => {
         render(<AppointmentDetailHeader appointment={appointment()} />);
 
@@ -60,7 +60,7 @@ describe('AppointmentDetailHeader (design/06 §3, D-139)', () => {
         expect(reference.className).not.toContain('truncate');
     });
 
-    it('badge memakai teks status_label dari server dan tone dari status (design/04 §5.1)', () => {
+    it('badge memakai teks status_label dari server dan tone dari status (design/04-components/02-cards-alerts-badges.md §8.1)', () => {
         render(
             <AppointmentDetailHeader
                 appointment={appointment({

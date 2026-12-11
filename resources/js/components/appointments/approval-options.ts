@@ -2,7 +2,7 @@ import { DEFAULT_QUERY_KEYS } from '@/components/data-table/data-table-query';
 import type { ActiveSort } from '@/components/data-table/data-table-query';
 import { index } from '@/routes/staff/approvals';
 
-/** Riwayat `approvals.data[].events[]` (03-system-design §2.2, D-121); waktu ISO-8601 UTC. */
+/** Riwayat `approvals.data[].events[]` (domains/04-booking/backend.md §5, D-121); waktu ISO-8601 UTC. */
 export type ApprovalEvent = {
     id: number;
     event_type: string;
@@ -43,7 +43,7 @@ export type ApprovalOriginEnded = {
     note: string;
 };
 
-/** Whitelist `approvals.data[]` (03-system-design §2.2, D-121). */
+/** Whitelist `approvals.data[]` (domains/04-booking/backend.md §5, D-121). */
 export type Approval = {
     id: number;
     reference_number: string;

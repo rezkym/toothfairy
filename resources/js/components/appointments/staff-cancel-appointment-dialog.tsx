@@ -17,7 +17,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { cancel } from '@/routes/staff/appointments';
 
-/** Teks bantuan field (design/04 §2.1), pola `tooth-condition-sheet.tsx`. */
+/** Teks bantuan field (design/04-components/01-buttons-forms.md §3), pola `tooth-condition-sheet.tsx`. */
 const HELP = 'text-sm text-muted-foreground';
 
 /** Bagian pendaftaran yang dipakai dialog (nama pasien untuk judul, id untuk route). */
@@ -67,7 +67,7 @@ function StaffCancelDialogBody({
 
     const fieldError = errors.cancellation_reason;
     // Galat selain field (mis. `status` sudah tidak boleh dibatalkan) = alert danger di dalam dialog, tanpa toast ganda
-    // (design/04 §9.4).
+    // (design/04-components/05-overlays-feedback.md §7).
     const otherError = Object.entries(errors).find(
         ([key]) => key !== 'cancellation_reason',
     )?.[1];
@@ -142,7 +142,7 @@ function StaffCancelDialogBody({
 }
 
 /**
- * Dialog "Batalkan pendaftaran" petugas (design/04 §8.1, design/07 §4, D-142 butir 1): judul menyebut nama pasien, satu
+ * Dialog "Batalkan pendaftaran" petugas (design/04-components/05-overlays-feedback.md §1, design/05-ux-writing.md §8, D-142 butir 1): judul menyebut nama pasien, satu
  * kalimat akibat, field "Alasan pembatalan" wajib (galat di bawah field), "Kembali" (fokus awal) + "Batalkan pendaftaran"
  * (destructive). POST `staff.appointments.cancel` (D-130).
  */
@@ -164,7 +164,7 @@ export function StaffCancelAppointmentDialog({
             <DialogContent
                 data-test="cancel-appointment-dialog"
                 onOpenAutoFocus={(event) => {
-                    // Aksi merusak: fokus awal di "Kembali" (design/04 §8.1).
+                    // Aksi merusak: fokus awal di "Kembali" (design/04-components/05-overlays-feedback.md §1).
                     event.preventDefault();
                     backRef.current?.focus();
                 }}
