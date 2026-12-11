@@ -5,7 +5,7 @@ use App\Models\Clinic;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Schema;
 
-it('SCHED-01, DL-27: menyimpan kolom clinics persis schema §1 dan §3.2 tanpa status', function () {
+it('SCHED-01, DL-27: menyimpan kolom clinics persis 03-data-model.md §1 dan domains/02-access-organization/data.md §1.1 tanpa status', function () {
     $columns = collect(Schema::getColumns('clinics'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -18,7 +18,7 @@ it('SCHED-01, DL-27: menyimpan kolom clinics persis schema §1 dan §3.2 tanpa s
     ]);
 });
 
-it('SCHED-01: clinics hanya memiliki primary key tanpa foreign key sesuai schema §3.2', function () {
+it('SCHED-01: clinics hanya memiliki primary key tanpa foreign key sesuai domains/02-access-organization/data.md §1.1', function () {
     $indexes = collect(Schema::getIndexes('clinics'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -28,7 +28,7 @@ it('SCHED-01: clinics hanya memiliki primary key tanpa foreign key sesuai schema
     ])->and(Schema::getForeignKeys('clinics'))->toBe([]);
 });
 
-it('SCHED-01, 08 §2.3: factory dan model menyimpan klinik valid', function () {
+it('SCHED-01, domains/02-access-organization/data.md §5: factory dan model menyimpan klinik valid', function () {
     $clinic = Clinic::factory()->create()->refresh();
 
     expect($clinic->name)->toBeString()->not->toBeEmpty()
@@ -41,7 +41,7 @@ it('SCHED-01, 08 §2.3: factory dan model menyimpan klinik valid', function () {
     $this->assertDatabaseHas('clinics', ['id' => $namedClinic->id, 'name' => 'Klinik Uji']);
 });
 
-it('SCHED-01, ERD §1: satu klinik memiliki banyak cabang melalui relasi branches', function () {
+it('SCHED-01, domains/02-access-organization/data.md §4: satu klinik memiliki banyak cabang melalui relasi branches', function () {
     $clinic = Clinic::factory()->create();
     $branches = Branch::factory()->count(2)->for($clinic)->create();
     Branch::factory()->create();

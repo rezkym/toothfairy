@@ -11,7 +11,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Schema;
 
-it('SCHED-05: menyimpan kolom appointment_sessions persis schema §1 §4.3 §4.11', function () {
+it('SCHED-05: menyimpan kolom appointment_sessions persis 03-data-model.md §1 dan §4 serta domains/03-schedule-sessions/data.md §appointment_sessions', function () {
     $columns = collect(Schema::getColumns('appointment_sessions'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -33,7 +33,7 @@ it('SCHED-05: menyimpan kolom appointment_sessions persis schema §1 §4.3 §4.1
     expect(Schema::hasTable('queue_service_states'))->toBeFalse();
 });
 
-it('schema §4.3 §4.11: unique sesi indeks polling FK restrict dan pointer nullOnDelete', function () {
+it('domains/03-schedule-sessions/data.md §appointment_sessions dan 03-data-model.md §4: unique sesi indeks polling FK restrict dan pointer nullOnDelete', function () {
     $indexes = collect(Schema::getIndexes('appointment_sessions'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -58,7 +58,7 @@ it('schema §4.3 §4.11: unique sesi indeks polling FK restrict dan pointer null
     ], $foreignKeys);
 });
 
-it('schema §4.3: default database sesi manual Open pointer null versi nol dan waktu immutable', function () {
+it('domains/03-schedule-sessions/data.md §appointment_sessions: default database sesi manual Open pointer null versi nol dan waktu immutable', function () {
     $session = AppointmentSession::query()->create([
         'doctor_id' => Doctor::factory()->create()->id,
         'branch_id' => Branch::factory()->create()->id,
@@ -78,7 +78,7 @@ it('schema §4.3: default database sesi manual Open pointer null versi nol dan w
         ->and($session->updated_at)->toBeInstanceOf(CarbonImmutable::class);
 });
 
-it('glossary §5.3: cast setiap nilai SessionState tanpa menambah state waktu', function (string $value, SessionState $state) {
+it('domains/03-schedule-sessions/spec.md §6: cast setiap nilai SessionState tanpa menambah state waktu', function (string $value, SessionState $state) {
     $session = AppointmentSession::factory()->create(['state' => $value])->refresh();
 
     expect($session->state)->toBe($state);
@@ -87,7 +87,7 @@ it('glossary §5.3: cast setiap nilai SessionState tanpa menambah state waktu', 
     'dibuka' => ['open', SessionState::Open], 'ditutup' => ['closed', SessionState::Closed], 'dibatalkan' => ['cancelled', SessionState::Cancelled],
 ]);
 
-it('08 §2.3 D-89: factory sesi manual valid dengan relasi scope dua arah', function () {
+it('domains/03-schedule-sessions/data.md §Pengaturan dan factory, D-89: factory sesi manual valid dengan relasi scope dua arah', function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-09 03:00:00', 'UTC'));
     $session = AppointmentSession::factory()->create()->refresh();
     $doctor = $session->doctor()->sole();
@@ -105,7 +105,7 @@ it('08 §2.3 D-89: factory sesi manual valid dengan relasi scope dua arah', func
         ->and($branch->appointmentSessions()->sole()->is($session))->toBeTrue();
 });
 
-it('ERD §2: sesi terhubung jadwal rutin dua arah dan dapat menjadi sesi manual', function () {
+it('domains/03-schedule-sessions/data.md §4: sesi terhubung jadwal rutin dua arah dan dapat menjadi sesi manual', function () {
     $schedule = PracticeSchedule::factory()->create();
     $session = AppointmentSession::factory()->for($schedule)->create([
         'doctor_id' => $schedule->doctor_id, 'branch_id' => $schedule->branch_id,
@@ -117,7 +117,7 @@ it('ERD §2: sesi terhubung jadwal rutin dua arah dan dapat menjadi sesi manual'
     expect($session->refresh()->practiceSchedule()->first())->toBeNull();
 });
 
-it('08 §2.3: running dan finished ditentukan waktu UTC dengan state tetap Open', function (string $factoryState, string $start, string $end, bool $running, bool $finished) {
+it('domains/03-schedule-sessions/data.md §Pengaturan dan factory: running dan finished ditentukan waktu UTC dengan state tetap Open', function (string $factoryState, string $start, string $end, bool $running, bool $finished) {
     $this->travelTo(CarbonImmutable::parse('2026-11-09 03:00:00', 'UTC'));
     $session = AppointmentSession::factory()->{$factoryState}()->create()->refresh();
 
@@ -131,7 +131,7 @@ it('08 §2.3: running dan finished ditentukan waktu UTC dengan state tetap Open'
     'selesai' => ['finished', '2026-11-09 02:00:00', '2026-11-09 02:30:00', false, true],
 ]);
 
-it('08 §2.3 D-89: withCapacity hanya mengubah kapasitas dan dapat digabung dengan state waktu', function (string $factoryState) {
+it('domains/03-schedule-sessions/data.md §Pengaturan dan factory, D-89: withCapacity hanya mengubah kapasitas dan dapat digabung dengan state waktu', function (string $factoryState) {
     $this->travelTo(CarbonImmutable::parse('2026-11-09 03:00:00', 'UTC'));
     $base = AppointmentSession::factory()->{$factoryState}()->raw();
     $withCapacity = AppointmentSession::factory()->{$factoryState}()->withCapacity(1)->raw();
@@ -141,7 +141,7 @@ it('08 §2.3 D-89: withCapacity hanya mengubah kapasitas dan dapat digabung deng
     expect(AppointmentSession::factory()->{$factoryState}()->withCapacity(1)->create()->refresh()->capacity)->toBe(1);
 })->with(['running', 'finished']);
 
-it('schema §4.3: menolak dokter dengan starts_at sama walaupun cabang berbeda', function () {
+it('domains/03-schedule-sessions/data.md §appointment_sessions: menolak dokter dengan starts_at sama walaupun cabang berbeda', function () {
     $session = AppointmentSession::factory()->create();
 
     expect(fn () => AppointmentSession::factory()->create([
@@ -149,7 +149,7 @@ it('schema §4.3: menolak dokter dengan starts_at sama walaupun cabang berbeda',
     ]))->toThrow(UniqueConstraintViolationException::class);
 });
 
-it('schema §4.3: dokter lain boleh mulai bersamaan dan dokter sama boleh mulai berbeda', function () {
+it('domains/03-schedule-sessions/data.md §appointment_sessions: dokter lain boleh mulai bersamaan dan dokter sama boleh mulai berbeda', function () {
     $session = AppointmentSession::factory()->create();
     AppointmentSession::factory()->create(['branch_id' => $session->branch_id, 'starts_at' => $session->starts_at]);
     AppointmentSession::factory()->create([
@@ -160,12 +160,12 @@ it('schema §4.3: dokter lain boleh mulai bersamaan dan dokter sama boleh mulai 
     $this->assertDatabaseCount('appointment_sessions', 3);
 });
 
-it('schema §4.11 butir 3: pointer menolak referensi pendaftaran yang tidak ada', function () {
+it('03-data-model.md §4: pointer menolak referensi pendaftaran yang tidak ada', function () {
     expect(fn () => AppointmentSession::factory()->create(['current_appointment_id' => PHP_INT_MAX, 'queue_version' => 1]))
         ->toThrow(QueryException::class);
 });
 
-it('schema §1 dan §4.3: FK sesi menolak referensi yang tidak ada', function (string $column, string $model) {
+it('03-data-model.md §1 dan domains/03-schedule-sessions/data.md §appointment_sessions: FK sesi menolak referensi yang tidak ada', function (string $column, string $model) {
     $missing = $model::factory()->create();
     $missingId = $missing->id;
     $missing->delete();
@@ -175,7 +175,7 @@ it('schema §1 dan §4.3: FK sesi menolak referensi yang tidak ada', function (s
     'dokter' => ['doctor_id', Doctor::class], 'cabang' => ['branch_id', Branch::class], 'jadwal' => ['practice_schedule_id', PracticeSchedule::class],
 ]);
 
-it('schema §1 dan §4.3: FK sesi melindungi dokter cabang dan jadwal', function (string $relation) {
+it('03-data-model.md §1 dan domains/03-schedule-sessions/data.md §appointment_sessions: FK sesi melindungi dokter cabang dan jadwal', function (string $relation) {
     $schedule = PracticeSchedule::factory()->create();
     $session = AppointmentSession::factory()->for($schedule)->create([
         'doctor_id' => $schedule->doctor_id, 'branch_id' => $schedule->branch_id,

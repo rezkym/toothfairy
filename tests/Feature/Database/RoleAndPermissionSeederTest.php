@@ -18,7 +18,7 @@ beforeEach(function () {
     app(PermissionRegistrar::class)->forgetCachedPermissions();
 });
 
-it('ACCESS-01, ACCESS-02: membuat role inti persis glossary §3 dengan guard web tanpa akun', function () {
+it('ACCESS-01, ACCESS-02: membuat role inti persis domains/02-access-organization/spec.md §6.2 dengan guard web tanpa akun', function () {
     $this->seed(RoleAndPermissionSeeder::class);
 
     expect(Role::query()->orderBy('name')->pluck('name')->all())
@@ -27,7 +27,7 @@ it('ACCESS-01, ACCESS-02: membuat role inti persis glossary §3 dengan guard web
     $this->assertDatabaseCount('users', 0);
 });
 
-it('ACCESS-01, DL-05: membuat permission persis glossary §4 dengan guard web', function () {
+it('ACCESS-01, DL-05: membuat permission persis domains/02-access-organization/spec.md §6.3 dengan guard web', function () {
     $this->seed(RoleAndPermissionSeeder::class);
 
     $this->assertEqualsCanonicalizing([
@@ -54,7 +54,7 @@ it('ACCESS-01, DL-05: membuat permission persis glossary §4 dengan guard web', 
     expect(Permission::query()->pluck('guard_name')->unique()->all())->toBe(['web']);
 });
 
-it('ACCESS-01, ACCESS-09, DL-05: memberi permission bawaan role persis matriks glossary §4', function (string $roleName, array $permissionNames) {
+it('ACCESS-01, ACCESS-09, DL-05: memberi permission bawaan role persis matriks domains/02-access-organization/spec.md §6.3', function (string $roleName, array $permissionNames) {
     $this->seed(RoleAndPermissionSeeder::class);
 
     $role = Role::findByName($roleName, 'web');
@@ -84,7 +84,7 @@ it('ACCESS-01, ACCESS-09, DL-05: memberi permission bawaan role persis matriks g
     ]],
 ]);
 
-it('ACCESS-02, glossary §4: superadmin tidak mendapat permission medical-records', function () {
+it('ACCESS-02, domains/02-access-organization/spec.md §6.3: superadmin tidak mendapat permission medical-records', function () {
     $this->seed(RoleAndPermissionSeeder::class);
 
     $superadmin = Role::findByName('superadmin', 'web');
@@ -123,7 +123,7 @@ it('ACCESS-09: seed ulang mempertahankan permission admin yang sudah dikonfigura
     ], Role::findByName('admin', 'web')->permissions()->pluck('name')->all());
 });
 
-it('07-security §4.5: seed memperbarui cache permission meskipun model events dinonaktifkan', function () {
+it('04-security-privacy.md §Otorisasi berlapis: seed memperbarui cache permission meskipun model events dinonaktifkan', function () {
     app(PermissionRegistrar::class)->getPermissions();
 
     Model::withoutEvents(fn () => $this->seed(RoleAndPermissionSeeder::class));

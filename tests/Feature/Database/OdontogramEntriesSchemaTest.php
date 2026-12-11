@@ -10,7 +10,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-it('ODONTO-03..05: kolom odontogram_entries persis schema §4.8 dan aturan umum §1', function () {
+it('ODONTO-03..05: kolom odontogram_entries persis domains/07-odontogram/data.md §1.2 dan 03-data-model.md §1', function () {
     $columns = collect(Schema::getColumns('odontogram_entries'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -30,7 +30,7 @@ it('ODONTO-03..05: kolom odontogram_entries persis schema §4.8 dan aturan umum 
     ]);
 });
 
-it('ODONTO-03..05: indeks dan FK restrict odontogram_entries persis schema §4.8', function () {
+it('ODONTO-03..05: indeks dan FK restrict odontogram_entries persis domains/07-odontogram/data.md §1.2', function () {
     $indexes = collect(Schema::getIndexes('odontogram_entries'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -55,7 +55,7 @@ it('ODONTO-03..05: indeks dan FK restrict odontogram_entries persis schema §4.8
     ], $foreignKeys);
 });
 
-it('schema §1: FK OdontogramEntry menolak referensi yang tidak ada', function (string $column, string $table) {
+it('03-data-model.md §1: FK OdontogramEntry menolak referensi yang tidak ada', function (string $column, string $table) {
     $attributes = OdontogramEntry::factory()->raw();
     $attributes[$column] = (int) DB::table($table)->max('id') + 1;
 
@@ -78,7 +78,7 @@ it('ODONTO-03..05, D-164: factory mengikuti pasien kunjungan dan nomor FDI valid
     expect($entry->refresh()->surface)->toBeNull();
 });
 
-it('schema §1: FK OdontogramEntry melindungi induknya', function (string $relation) {
+it('03-data-model.md §1: FK OdontogramEntry melindungi induknya', function (string $relation) {
     $record = OdontogramEntry::factory()->create();
     $parent = $record->{$relation}()->sole();
     expect(fn () => $parent->delete())->toThrow(QueryException::class);

@@ -12,7 +12,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-it('BOOK-02: menyimpan kolom appointments persis schema §1 dan §4.4', function () {
+it('BOOK-02: menyimpan kolom appointments persis 03-data-model.md §1 dan domains/04-booking/data.md §1.1', function () {
     $columns = collect(Schema::getColumns('appointments'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -40,7 +40,7 @@ it('BOOK-02: menyimpan kolom appointments persis schema §1 dan §4.4', function
     ]);
 });
 
-it('BOOK-05: unique referensi nomor per sesi indeks dan FK restrict persis schema §4.4', function () {
+it('BOOK-05: unique referensi nomor per sesi indeks dan FK restrict persis domains/04-booking/data.md §1.1', function () {
     $indexes = collect(Schema::getIndexes('appointments'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -71,7 +71,7 @@ it('BOOK-05: unique referensi nomor per sesi indeks dan FK restrict persis schem
     ], $foreignKeys);
 });
 
-it('schema §4.4: kolom opsional null ketika hanya field wajib disimpan', function () {
+it('domains/04-booking/data.md §1.1: kolom opsional null ketika hanya field wajib disimpan', function () {
     $patient = Patient::factory()->create();
     $session = AppointmentSession::factory()->create();
     $appointment = Appointment::query()->create([
@@ -87,7 +87,7 @@ it('schema §4.4: kolom opsional null ketika hanya field wajib disimpan', functi
         ->and($appointment->updated_at)->toBeInstanceOf(CarbonImmutable::class);
 });
 
-it('glossary §5.1: cast status dan scope pemakai kuota persis sembilan status', function (string $value, AppointmentStatus $status, bool $consumesCapacity) {
+it('domains/04-booking/spec.md §6: cast status dan scope pemakai kuota persis sembilan status', function (string $value, AppointmentStatus $status, bool $consumesCapacity) {
     $appointment = Appointment::factory()->create(['status' => $value])->refresh();
 
     expect($appointment->status)->toBe($status)
@@ -105,14 +105,14 @@ it('glossary §5.1: cast status dan scope pemakai kuota persis sembilan status',
     ['cancelled', AppointmentStatus::Cancelled, false],
 ]);
 
-it('glossary §5.2: cast semua sumber pendaftaran', function (string $value, AppointmentSource $source) {
+it('domains/04-booking/spec.md §6: cast semua sumber pendaftaran', function (string $value, AppointmentSource $source) {
     $appointment = Appointment::factory()->create(['source' => $value])->refresh();
 
     expect($appointment->source)->toBe($source);
     $this->assertDatabaseHas('appointments', ['id' => $appointment->id, 'source' => $value]);
 })->with([['online', AppointmentSource::Online], ['offline', AppointmentSource::Offline]]);
 
-it('schema §4.4: cast seluruh waktu pelayanan sebagai datetime immutable UTC', function () {
+it('domains/04-booking/data.md §1.1: cast seluruh waktu pelayanan sebagai datetime immutable UTC', function () {
     $instant = CarbonImmutable::parse('2026-11-09 03:00:00', 'UTC');
     $appointment = Appointment::factory()->create([
         'approved_at' => $instant, 'checked_in_at' => $instant, 'cancelled_at' => $instant,
@@ -152,7 +152,7 @@ it('D-97: referensi fiktif factory memakai tanggal sesi pada zona cabang', funct
     expect($appointment->reference_number)->toMatch('/^BK-20261111-\d{4}$/');
 });
 
-it('08 §2.3 D-97: registered dan late menyimpan fixture persetujuan petugas', function (string $state, AppointmentStatus $status) {
+it('domains/04-booking/data.md §5, D-97: registered dan late menyimpan fixture persetujuan petugas', function (string $state, AppointmentStatus $status) {
     $this->travelTo(CarbonImmutable::parse('2026-11-09 03:00:00', 'UTC'));
     $appointment = Appointment::factory()->{$state}()->create()->refresh();
 
@@ -165,7 +165,7 @@ it('08 §2.3 D-97: registered dan late menyimpan fixture persetujuan petugas', f
         ->and($appointment->checked_in_at)->toBeNull();
 })->with([['registered', AppointmentStatus::Registered], ['late', AppointmentStatus::Late]]);
 
-it('ERD §2 D-97: relasi reschedule dua arah dan pointer sedang dilayani opsional', function () {
+it('domains/04-booking/data.md §4, D-97: relasi reschedule dua arah dan pointer sedang dilayani opsional', function () {
     $old = Appointment::factory()->create(['status' => AppointmentStatus::Cancelled]);
     $appointment = Appointment::factory()->create(['rescheduled_from_appointment_id' => $old->id]);
     $session = $appointment->session()->sole();
@@ -193,7 +193,7 @@ it('BOOK-05: menolak nomor antrean sama dalam satu sesi', function () {
         ->toThrow(UniqueConstraintViolationException::class);
 });
 
-it('schema §4.4: nomor boleh sama lintas sesi serta banyak pending null dalam sesi sama', function () {
+it('domains/04-booking/data.md §1.1: nomor boleh sama lintas sesi serta banyak pending null dalam sesi sama', function () {
     $appointment = Appointment::factory()->registered()->create();
     Appointment::factory()->registered()->create();
     Appointment::factory()->count(2)->create(['appointment_session_id' => $appointment->appointment_session_id]);
@@ -201,7 +201,7 @@ it('schema §4.4: nomor boleh sama lintas sesi serta banyak pending null dalam s
     $this->assertDatabaseCount('appointments', 4);
 });
 
-it('schema §1 §4.4: FK pendaftaran menolak referensi yang tidak ada', function (string $column, string $table) {
+it('03-data-model.md §1 dan domains/04-booking/data.md §1.1: FK pendaftaran menolak referensi yang tidak ada', function (string $column, string $table) {
     // D-547: raw() belum bernomor; nomor eksplisit menjaga agar yang gagal adalah FK, bukan kolom nomor yang kosong.
     $attributes = Appointment::factory()->raw(['reference_number' => 'BK-20261110-0001']);
     $attributes[$column] = (int) DB::table($table)->max('id') + 1;
@@ -213,7 +213,7 @@ it('schema §1 §4.4: FK pendaftaran menolak referensi yang tidak ada', function
     ['cancelled_by_user_id', 'users'], ['rescheduled_from_appointment_id', 'appointments'],
 ]);
 
-it('schema §1 §4.4: FK restrict melindungi induk pendaftaran', function (string $column, string $model) {
+it('03-data-model.md §1 dan domains/04-booking/data.md §1.1: FK restrict melindungi induk pendaftaran', function (string $column, string $model) {
     $parent = $model::factory()->create();
     $appointment = Appointment::factory()->create([$column => $parent->id]);
 
@@ -225,7 +225,7 @@ it('schema §1 §4.4: FK restrict melindungi induk pendaftaran', function (strin
     ['cancelled_by_user_id', User::class], ['rescheduled_from_appointment_id', Appointment::class],
 ]);
 
-it('schema §4.11 butir 3: menghapus fixture pendaftaran men-null-kan pointer sesi', function () {
+it('03-data-model.md §4: menghapus fixture pendaftaran men-null-kan pointer sesi', function () {
     $appointment = Appointment::factory()->create();
     $session = $appointment->session()->sole();
     $session->update(['current_appointment_id' => $appointment->id]);

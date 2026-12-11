@@ -6,7 +6,7 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-it('memiliki sembilan status dengan nilai sesuai glossary', function () {
+it('memiliki sembilan status dengan nilai sesuai domains/04-booking/spec.md §6', function () {
     expect(array_map(fn (AppointmentStatus $status) => $status->value, AppointmentStatus::cases()))
         ->toEqualCanonicalizing([
             'pending_approval',
@@ -21,7 +21,7 @@ it('memiliki sembilan status dengan nilai sesuai glossary', function () {
         ]);
 });
 
-it('menampilkan label UI sesuai PRD §11.5', function (AppointmentStatus $status, string $label) {
+it('menampilkan label UI sesuai domains/04-booking/spec.md §6', function (AppointmentStatus $status, string $label) {
     expect($status->label())->toBe($label);
 })->with([
     [AppointmentStatus::PendingApproval, 'Menunggu Persetujuan'],
@@ -35,7 +35,7 @@ it('menampilkan label UI sesuai PRD §11.5', function (AppointmentStatus $status
     [AppointmentStatus::Cancelled, 'Dibatalkan'],
 ]);
 
-it('menentukan status yang memakai kuota sesuai glossary §5.1', function (AppointmentStatus $status, bool $consumesCapacity) {
+it('menentukan status yang memakai kuota sesuai domains/04-booking/spec.md §6', function (AppointmentStatus $status, bool $consumesCapacity) {
     expect($status->consumesCapacity())->toBe($consumesCapacity);
 })->with([
     [AppointmentStatus::PendingApproval, true],
@@ -61,7 +61,7 @@ it('mengembalikan daftar nilai status yang memakai kuota', function () {
     ]);
 });
 
-it('QUEUE-04: transisi sah persis diagram system design §5.3', function (AppointmentStatus $from, array $targets) {
+it('QUEUE-04: transisi sah persis tabel transisi domains/04-booking/spec.md §5', function (AppointmentStatus $from, array $targets) {
     expect($from->allowedTransitions())->toEqualCanonicalizing($targets);
 })->with([
     'pending_approval' => [AppointmentStatus::PendingApproval, [

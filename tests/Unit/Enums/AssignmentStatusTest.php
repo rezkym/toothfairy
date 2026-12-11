@@ -5,7 +5,7 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-it('memiliki nilai sesuai glossary §5.4', function () {
+it('memiliki nilai sesuai domains/02-access-organization/spec.md §6.4', function () {
     expect(array_map(fn (AssignmentStatus $case) => $case->value, AssignmentStatus::cases()))
         ->toEqualCanonicalizing([
             'pending_configuration',
@@ -14,7 +14,7 @@ it('memiliki nilai sesuai glossary §5.4', function () {
         ]);
 });
 
-it('menampilkan label UI sesuai glossary §5.4', function (AssignmentStatus $case, string $label) {
+it('menampilkan label UI sesuai domains/02-access-organization/spec.md §6.4', function (AssignmentStatus $case, string $label) {
     expect($case->label())->toBe($label);
 })->with([
     [AssignmentStatus::PendingConfiguration, 'Perlu Konfigurasi'],

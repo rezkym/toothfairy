@@ -10,7 +10,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Schema;
 
-it('ACCESS-03: menyimpan kolom doctor_assistant_invites persis schema §1 dan §3.6', function () {
+it('ACCESS-03: menyimpan kolom doctor_assistant_invites persis 03-data-model.md §1 dan domains/02-access-organization/data.md §1.6', function () {
     $columns = collect(Schema::getColumns('doctor_assistant_invites'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -30,7 +30,7 @@ it('ACCESS-03: menyimpan kolom doctor_assistant_invites persis schema §1 dan §
     ]);
 });
 
-it('ACCESS-03: undangan memiliki unique hash dan foreign key restrict sesuai schema §3.6', function () {
+it('ACCESS-03: undangan memiliki unique hash dan foreign key restrict sesuai domains/02-access-organization/data.md §1.6', function () {
     $indexes = collect(Schema::getIndexes('doctor_assistant_invites'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -53,7 +53,7 @@ it('ACCESS-03: undangan memiliki unique hash dan foreign key restrict sesuai sch
     ], $foreignKeys);
 });
 
-it('schema §3.6: undangan baru pending dengan used_count nol dari default database', function () {
+it('domains/02-access-organization/data.md §1.6: undangan baru pending dengan used_count nol dari default database', function () {
     $doctor = Doctor::factory()->create();
     $branch = Branch::factory()->create();
     $expiresAt = CarbonImmutable::parse('2026-12-01 10:00:00', 'UTC');
@@ -71,7 +71,7 @@ it('schema §3.6: undangan baru pending dengan used_count nol dari default datab
         ->and($invite->updated_at)->toBeInstanceOf(CarbonImmutable::class);
 });
 
-it('glossary §5.4: cast semua status undangan dan jumlah pemakaian', function (InviteStatus $status) {
+it('domains/02-access-organization/spec.md §6.4: cast semua status undangan dan jumlah pemakaian', function (InviteStatus $status) {
     $invite = DoctorAssistantInvite::factory()->create(['status' => $status, 'used_count' => 1])->refresh();
 
     expect($invite->status)->toBe($status)->and($invite->used_count)->toBe(1);
@@ -99,14 +99,14 @@ it('D-23, D-75: factory undangan memakai config masa berlaku dan pembuat dokter 
     $this->assertDatabaseCount('doctor_assistant_assignments', 0);
 });
 
-it('schema §3.6: menolak hash undangan duplikat', function () {
+it('domains/02-access-organization/data.md §1.6: menolak hash undangan duplikat', function () {
     $invite = DoctorAssistantInvite::factory()->create();
 
     expect(fn () => DoctorAssistantInvite::factory()->create(['code_hash' => $invite->code_hash]))
         ->toThrow(UniqueConstraintViolationException::class);
 });
 
-it('schema §1 dan §3.6: menolak foreign key undangan yang tidak ada', function (string $column) {
+it('03-data-model.md §1 dan domains/02-access-organization/data.md §1.6: menolak foreign key undangan yang tidak ada', function (string $column) {
     $parent = match ($column) {
         'doctor_id' => Doctor::factory()->create(),
         'branch_id' => Branch::factory()->create(),
@@ -120,7 +120,7 @@ it('schema §1 dan §3.6: menolak foreign key undangan yang tidak ada', function
     expect(fn () => DoctorAssistantInvite::factory()->create($attributes))->toThrow(QueryException::class);
 })->with(['doctor_id', 'branch_id', 'created_by_user_id']);
 
-it('schema §1 dan §3.6: mencegah penghapusan induk undangan', function (string $relation) {
+it('03-data-model.md §1 dan domains/02-access-organization/data.md §1.6: mencegah penghapusan induk undangan', function (string $relation) {
     $invite = DoctorAssistantInvite::factory()->create();
     $parent = $invite->{$relation}()->sole();
 

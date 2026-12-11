@@ -55,7 +55,7 @@ it('D-244 (1): pasangan ganda ditolak database', function () {
         ->toThrow(UniqueConstraintViolationException::class);
 });
 
-it('D-244 (1), 05 §1 butir 8: akun atau cabang yang masih terhubung tidak bisa dihapus (restrict)', function () {
+it('D-244 (1), 03-data-model.md §1: akun atau cabang yang masih terhubung tidak bisa dihapus (restrict)', function () {
     $admin = User::factory()->create();
     $branch = Branch::factory()->create();
     DB::table('admin_branches')->insert(['admin_user_id' => $admin->id, 'branch_id' => $branch->id]);
