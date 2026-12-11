@@ -14,7 +14,7 @@ afterEach(() => cleanup());
 const fields = medicalRecordFields();
 const field = (key: string) => fields.find((item) => item.key === key)!;
 
-describe('MedicalRecordCard (design/06 §4, D-168)', () => {
+describe('MedicalRecordCard (domains/06-clinical-records/ui.md §2.1, D-168)', () => {
     it('dapat diubah: label server di atas textarea bernama key, nilai awal, tanpa placeholder', () => {
         render(
             <MedicalRecordCard

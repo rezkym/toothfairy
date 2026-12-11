@@ -151,7 +151,7 @@ describe('PatientTable (D-133 butir 6/7)', () => {
         expect(cell?.className).toContain('col-start-1 row-start-2');
     });
 
-    it('D-255, design/06 §4: kolom Kunjungan terakhir berisi tanggal lengkap zona cabang, "—" bila belum ada atau di luar scope', () => {
+    it('D-255, domains/01-auth-account/ui.md §2: kolom Kunjungan terakhir berisi tanggal lengkap zona cabang, "—" bila belum ada atau di luar scope', () => {
         renderTable([SITI, ASING], true);
 
         expect(
@@ -208,7 +208,7 @@ describe('PatientTable (D-133 butir 6/7)', () => {
         expect(within(row).getByText('Detail tidak tersedia')).not.toBeNull();
     });
 
-    it('tanpa HP pasien → "—"; tanpa akun → "Tanpa akun" (design/04 §7.1 nilai kosong "—")', () => {
+    it('tanpa HP pasien → "—"; tanpa akun → "Tanpa akun" (design/04-components/03-tables-lists.md §Tabel dan bingkai gulir nilai kosong "—")', () => {
         renderTable([ASING], false);
 
         const row = byTest('patient-9');

@@ -8,8 +8,8 @@ afterEach(() => cleanup());
 // Harapan dari design/04-components/01-buttons-forms.md §3 (isian: latar putih, border `--input`, radius kontrol, teks 16px, galat border
 // `--danger-solid`), design/02-design-tokens.md §4 (`--ring` D-114: outline 2px berjarak 2px) dan D-168 (komponen shadcn standar, token
 // sama dengan `ui/input`).
-describe('Textarea (design/04 §2.1, D-114, D-168)', () => {
-    it('merender <textarea> dengan token isian design/04 §2.1', () => {
+describe('Textarea (design/04-components/01-buttons-forms.md §3, D-114, D-168)', () => {
+    it('merender <textarea> dengan token isian design/04-components/01-buttons-forms.md §3', () => {
         render(<Textarea aria-label="Keluhan" defaultValue="Nyeri" />);
 
         const field = screen.getByLabelText('Keluhan');

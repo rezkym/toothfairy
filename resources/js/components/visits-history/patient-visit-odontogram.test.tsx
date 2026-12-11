@@ -33,7 +33,7 @@ beforeEach(() => {
     );
 });
 
-describe('PatientVisitOdontogram (design/06 §3, design/04 §12, D-180 b, D-192 d)', () => {
+describe('PatientVisitOdontogram (domains/07-odontogram/ui.md §3.8, D-180 b, D-192 d)', () => {
     it('grafik hanya-baca dengan singkatan D-180 b (symbol klinik menang), legenda dari kondisi yang tampil, daftar entri', () => {
         render(
             <PatientVisitOdontogram

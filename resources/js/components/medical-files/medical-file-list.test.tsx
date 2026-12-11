@@ -72,7 +72,7 @@ function byTest(id: string): HTMLElement {
     return element;
 }
 
-describe('MedicalFileList (design/04 §7.2, D-186, D-187)', () => {
+describe('MedicalFileList (design/04-components/03-tables-lists.md §Daftar baris dan ringkasan, D-186, D-187)', () => {
     it('D-288, D-289: baris kunjungan: judul tanpa total, nama, jenis · ukuran · tanggal jam zona · pengunggah, status, tautan "Unduh"', () => {
         render(
             <MedicalFileList

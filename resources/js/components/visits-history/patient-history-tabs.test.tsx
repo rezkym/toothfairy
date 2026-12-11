@@ -25,7 +25,7 @@ afterEach(() => cleanup());
 
 // Harapan: domains/06-clinical-records/ui.md §2.7 tab tautan `Kunjungan | Kontrol` di `patient/visits/index` dan `patient/follow-ups/index` [D-36],
 // design/03-layout-navigation-tab.md §Tab pil (pill aktif `--tab-active` teks putih, nav berisi link `aria-current="page"`, D-91), D-192 (b).
-describe('PatientHistoryTabs (design/06 §3, design/03 §7, D-192 b)', () => {
+describe('PatientHistoryTabs (domains/06-clinical-records/ui.md §2.7, design/03-layout-navigation-tab.md §Tab pil, D-192 b)', () => {
     it('dua tab tautan berurutan Kunjungan → /visits, Kontrol → /follow-ups; aktif = aria-current + pill', () => {
         render(<PatientHistoryTabs active="visits" />);
 

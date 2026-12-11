@@ -136,7 +136,7 @@ afterEach(() => {
     vi.clearAllMocks();
 });
 
-describe('NotificationBell — lonceng (design/03 §2.2 butir 1, design/04 §8.3 Perilaku)', () => {
+describe('NotificationBell — lonceng (design/03-layout-navigation.md §2.2 butir 1, domains/09-notifications/ui.md §3.1)', () => {
     it('LIVE-03: jumlah dari polling unread-count tiap 10 dtk', () => {
         render(<NotificationBell />);
 
@@ -208,7 +208,7 @@ describe('NotificationBell — komponen kit (D-252, MT-T12.1-03)', () => {
     });
 });
 
-describe('NotificationBell — panel memuat, kosong, gagal (design/04 §8.3 State, D-160 butir 5)', () => {
+describe('NotificationBell — panel memuat, kosong, gagal (domains/09-notifications/ui.md §5, D-160 butir 5)', () => {
     it('buka = partial reload `notifications` (async), 3 skeleton, fokus ke judul panel', () => {
         render(<NotificationBell />);
 
@@ -281,7 +281,7 @@ describe('NotificationBell — panel memuat, kosong, gagal (design/04 §8.3 Stat
     });
 });
 
-describe('NotificationBell — isi panel (design/04 §8.3 Isi panel)', () => {
+describe('NotificationBell — isi panel (domains/09-notifications/ui.md §2)', () => {
     it('header: badge jumlah + "Tandai semua dibaca" hanya bila ada belum dibaca', () => {
         const { rerender } = render(<NotificationBell />);
 

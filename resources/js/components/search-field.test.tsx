@@ -309,7 +309,7 @@ describe('SearchField cari otomatis (D-287)', () => {
     });
 });
 
-describe('SearchField galat dari server (design/04 §2.1)', () => {
+describe('SearchField galat dari server (design/04-components/01-buttons-forms.md §8)', () => {
     it('menampilkan pesan, menandai aria-invalid, menautkan aria-describedby, dan memindah fokus', () => {
         renderField({ error: 'Ketik minimal 2 huruf.' });
         const input = screen.getByLabelText('Cari pasien');

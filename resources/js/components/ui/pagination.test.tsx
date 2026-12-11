@@ -51,7 +51,7 @@ function renderPagination(
     );
 }
 
-describe('Pagination primitif (design/04 §7.4, D-294 (4))', () => {
+describe('Pagination primitif (design/04-components/04-data-table.md §Paginasi, D-294 (4))', () => {
     it('D-294: nav berlabel dari aria-label berisi daftar (ul/li); atribut pemanggil (data-test) diteruskan ke nav', () => {
         const { container } = render(
             <Pagination
@@ -155,7 +155,7 @@ describe('Pagination primitif (design/04 §7.4, D-294 (4))', () => {
         );
     });
 
-    it('target sentuh (design/07 §5): tombol nomor 44px di ponsel dan 40px mulai 768px; sebelumnya/berikutnya min lebar 44/40px, tinggi 44/40px', () => {
+    it('target sentuh (design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh): tombol nomor 44px di ponsel dan 40px mulai 768px; sebelumnya/berikutnya min lebar 44/40px, tinggi 44/40px', () => {
         renderPagination();
 
         const number = screen.getByRole('button', { name: '2' });
@@ -192,7 +192,7 @@ function outlineRemovedWithoutReplacement(elements: Element[]): Element[] {
     );
 }
 
-describe('Pagination token dan fokus (06-code-style C6, design/07 §5)', () => {
+describe('Pagination token dan fokus (05-code-style-react.md §4.3, design/06-accessibility.md §Fokus keyboard)', () => {
     it('tanpa warna mentah atau hex', () => {
         const { container } = renderPagination();
         const tokens = [

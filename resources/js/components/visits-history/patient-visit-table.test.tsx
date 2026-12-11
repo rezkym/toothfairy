@@ -137,7 +137,7 @@ describe('PatientVisitTable (D-285, D-289, D-297)', () => {
         expect(row.getByText('Cabang Timur')).toBeTruthy();
     });
 
-    it('"Lihat kunjungan" ke /visits/{id} (portal pasien, 03 §Riwayat), bernama aksesibel lengkap, tinggi h-11 md:h-8 (D-297)', () => {
+    it('"Lihat kunjungan" ke /visits/{id} (portal pasien, domains/06-clinical-records/ui.md §2.7), bernama aksesibel lengkap, tinggi h-11 md:h-8 (D-297)', () => {
         renderTable(visits([patientVisitListItem()]));
 
         const link = within(byTest('patient-visit-5')).getByRole('link', {

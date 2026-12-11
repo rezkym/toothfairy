@@ -98,7 +98,7 @@ function byTest(id: string): HTMLElement {
     return element;
 }
 
-describe('VisitFilesPanel (design/06 §4, D-186, D-187)', () => {
+describe('VisitFilesPanel (domains/06-clinical-records/ui.md §2.2, D-186, D-187)', () => {
     it('berizin: kartu unggah + daftar "Lampiran kunjungan" dengan switch per lampiran', () => {
         renderPanel();
 

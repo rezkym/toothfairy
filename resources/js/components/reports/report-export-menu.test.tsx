@@ -70,7 +70,7 @@ describe('exportUrl (D-211, D-212)', () => {
     });
 });
 
-describe('ReportExportMenu (design/06 §4, design/07 §2)', () => {
+describe('ReportExportMenu (domains/10-reports-audit/ui.md §3.1, design/05-ux-writing.md §4)', () => {
     it('menampilkan pemicu "Ekspor" yang menutup menu (aria-haspopup menu)', () => {
         render(<ReportExportMenu filters={FILTERS} manualRange={false} />);
 

@@ -37,7 +37,7 @@ afterEach(() => {
 // server menandai `can_view_clinical`; keputusan memakai prop itu, bukan role di frontend; tanpa tab klinis tidak ada
 // navigasi tab sama sekali (hanya Ringkasan); `?tab=` klinis tanpa hak jatuh ke Ringkasan.
 describe('PatientTabs (can_view_clinical)', () => {
-    it('can_view_clinical true: empat tab seperti sebelumnya (design/03 §7)', () => {
+    it('can_view_clinical true: empat tab seperti sebelumnya (design/03-layout-navigation-tab.md §Tab ber-URL)', () => {
         render(<PatientTabs patientId={5} active="summary" canViewClinical />);
 
         for (const name of ['Ringkasan', 'Kunjungan', 'Lampiran', 'Kontrol']) {

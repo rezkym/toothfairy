@@ -7,7 +7,7 @@ afterEach(() => cleanup());
 
 // Harapan: domains/06-clinical-records/ui.md §2.7 `patient/visits/show` (kartu per field yang ditandai terlihat pasien; field tersembunyi tidak disebut
 // sama sekali), domains/06-clinical-records/spec.md §6 (label + urutan dari server), 04-security-privacy.md §Privasi (di layar) (`internal_note` tidak pernah dirender), D-192 (d).
-describe('PatientVisitFields (design/06 §3, glossary §7, D-192 d)', () => {
+describe('PatientVisitFields (domains/06-clinical-records/ui.md §2.7, domains/06-clinical-records/spec.md §6, D-192 d)', () => {
     it('satu kartu per field dari server, judul = label, isi utuh; nilai kosong "—"; tidak ada field lain', () => {
         render(
             <PatientVisitFields

@@ -168,7 +168,7 @@ describe('isManualRange (D-210 b)', () => {
     });
 });
 
-describe('ReportFilters segmented Periode (design/06 §4, D-210)', () => {
+describe('ReportFilters segmented Periode (domains/10-reports-audit/ui.md §2.1, D-210)', () => {
     it('periode terpakai menjadi pilihan aktif bila bukan rentang manual', () => {
         render(
             <ReportFilters

@@ -59,7 +59,7 @@ function renderMenu(props: { showSettings?: boolean } = {}) {
 }
 
 // design/03-layout-navigation.md §2.2 menu user + §8, D-94 A3: saat onboarding "Pengaturan akun" disembunyikan, "Keluar" tetap.
-describe('UserMenuContent (design/03 §8, D-94 A3)', () => {
+describe('UserMenuContent (design/03-layout-navigation.md §8, D-94 A3)', () => {
     it('di luar onboarding berisi Pengaturan akun dan Keluar', () => {
         renderMenu();
 

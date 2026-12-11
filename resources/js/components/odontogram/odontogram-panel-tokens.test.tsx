@@ -23,7 +23,7 @@ function source(file: string): string {
  * Nilai-nilai ini diambil dari panel eksperimen yang disetujui user (D-252, D-253); ukuran tampilan tidak boleh berubah
  * ketika angka mentah dipindah ke token.
  */
-describe('token ukuran panel odontogram (D-252, 06-code-style §C6)', () => {
+describe('token ukuran panel odontogram (D-252, 05-code-style-react.md §4.3)', () => {
     it.each([
         ['--odo-text-title-lg', '28px'],
         ['--odo-text-title-md', '22px'],
@@ -43,7 +43,7 @@ describe('token ukuran panel odontogram (D-252, 06-code-style §C6)', () => {
     });
 });
 
-describe('berkas panel tanpa ukuran mentah di kelas (06-code-style §C6)', () => {
+describe('berkas panel tanpa ukuran mentah di kelas (05-code-style-react.md §4.3)', () => {
     const files = [
         'tooth-inspector.tsx',
         'probing-header.tsx',

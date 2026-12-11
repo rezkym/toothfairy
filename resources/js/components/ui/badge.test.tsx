@@ -21,7 +21,7 @@ const toneClasses: Record<BadgeTone, string[]> = {
 const tones = Object.keys(toneClasses) as BadgeTone[];
 const variants = ['default', 'secondary', 'destructive', 'outline'] as const;
 
-describe('Badge tone (D-37, design/04 §5)', () => {
+describe('Badge tone (D-37, design/04-components/02-cards-alerts-badges.md §7)', () => {
     it.each(tones)('tone %s menampilkan teks label', (tone) => {
         render(<Badge tone={tone}>Menunggu Persetujuan</Badge>);
 
@@ -50,7 +50,7 @@ describe('Badge tone (D-37, design/04 §5)', () => {
 });
 
 // design/04-components/02-cards-alerts-badges.md §7 (spesifikasi umum): pill 24px, teks 12px/500, padding 8–10px, nowrap (D-139 butir 7 jawaban orchestrator).
-describe('Badge bentuk (design/04 §5)', () => {
+describe('Badge bentuk (design/04-components/02-cards-alerts-badges.md §7)', () => {
     it.each(tones)('tone %s: pill 24px, teks 12px/500, padding 8px, tidak membungkus', (tone) => {
         render(<Badge tone={tone}>Label</Badge>);
         const badge = screen.getByText('Label');

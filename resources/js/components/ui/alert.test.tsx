@@ -20,7 +20,7 @@ const variants = {
     danger: { role: 'alert', tone: 'danger', icon: 'lucide-circle-alert' },
 } as const;
 
-describe('Alert varian (D-61, design/04 §4)', () => {
+describe('Alert varian (D-61, design/04-components/02-cards-alerts-badges.md §3)', () => {
     it.each(Object.entries(variants))(
         'varian %s memakai token, role, dan ikon sesuai dokumen',
         (variant, expected) => {

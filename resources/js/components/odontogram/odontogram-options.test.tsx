@@ -26,7 +26,7 @@ describe('odontogramLayout', () => {
             ]),
         }));
 
-    it('Permanen: dua baris empat kuadran FDI urut design/04 §12', () => {
+    it('Permanen: dua baris empat kuadran FDI urut domains/07-odontogram/ui.md §2.4', () => {
         expect(teeth('permanent')).toEqual([
             {
                 jaw: 'upper',
@@ -92,7 +92,7 @@ describe('initialOdontogramMode', () => {
 });
 
 describe('conditionAbbreviation', () => {
-    it('15 singkatan per code glossary §6.2 (D-180 b)', () => {
+    it('15 singkatan per code domains/07-odontogram/spec.md §6.7 (D-180 b)', () => {
         expect(CONDITION_ABBREVIATIONS).toEqual({
             healthy: 'SOU',
             caries: 'CAR',
@@ -152,7 +152,7 @@ describe('teks gigi', () => {
         condition_label: 'Tambalan',
     });
 
-    it('aria-label pola design/04 §12: tiap entri "kondisi, permukaan …" dipisah titik koma', () => {
+    it('aria-label pola domains/07-odontogram/ui.md §3.2: tiap entri "kondisi, permukaan …" dipisah titik koma', () => {
         expect(toothAriaLabel(36, [caries, filling])).toBe(
             'Gigi 36, Karies (berlubang), permukaan oklusal/insisal; Tambalan, seluruh gigi',
         );

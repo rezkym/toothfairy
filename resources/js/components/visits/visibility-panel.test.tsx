@@ -62,7 +62,7 @@ function renderPanel(overrides: Parameters<typeof staffVisibility>[0] = {}) {
     );
 }
 
-describe('VisibilityPanel (design/06 §4, D-182, D-183)', () => {
+describe('VisibilityPanel (domains/06-clinical-records/ui.md §2.4, D-182, D-183)', () => {
     it('judul, deskripsi bernama pasien, delapan switch berlabel urut server tanpa catatan internal, status teks', () => {
         renderPanel();
 
