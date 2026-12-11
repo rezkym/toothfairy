@@ -90,7 +90,7 @@ function activeElementFocusRing(): string
 
 /**
  * Tab dari keadaan fokus sekarang sampai `[data-test="{$dataTest}"]` terfokus, dengan batas atas tetap `$max` penekanan.
- * Membuktikan sasaran bisa dicapai hanya dengan keyboard (08 §5A, D-114). Deterministik: tidak memakai wait atau timeout,
+ * Membuktikan sasaran bisa dicapai hanya dengan keyboard (06-testing-pola-browser.md §Keyboard saja, D-114). Deterministik: tidak memakai wait atau timeout,
  * berhenti begitu sasaran terfokus; bila tidak tercapai, pesan gagal menyebut elemen terakhir yang terfokus.
  */
 function tabUntilFocused(mixed $page, string $dataTest, int $max = 80): mixed

@@ -120,7 +120,7 @@ it('QUEUE-04: menolak setiap transisi ilegal dengan ValidationException', functi
         }
     }
 
-    // 81 pasangan - 15 transisi sah di diagram §5.3.
+    // 81 pasangan - 15 transisi sah di tabel transisi domains/04-booking/spec.md §5.
     expect($illegalCount)->toBe(66);
 });
 
@@ -136,7 +136,7 @@ it('QUEUE-04: pesan transisi ilegal memakai key status dan label asal-tujuan (D-
 });
 
 // D-341 Q10: "Pendaftaran mendatang" di Ringkasan pasien memuat status yang belum final saja; Ditolak, Selesai, Tidak Hadir,
-// dan Dibatalkan tidak (no_show mengikuti daftar Q10 walau PRD tidak menyebutnya terminal).
+// dan Dibatalkan tidak (no_show mengikuti daftar Q10 walau domains/04-booking/spec.md §6 tidak menyebutnya status akhir).
 it('D-341 Q10: upcomingValues memuat tepat lima status belum final untuk pendaftaran mendatang', function () {
     expect(AppointmentStatus::upcomingValues())->toEqualCanonicalizing([
         'pending_approval',

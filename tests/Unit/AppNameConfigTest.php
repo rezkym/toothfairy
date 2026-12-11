@@ -4,7 +4,7 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-// MT-T11.10-02, D-251 butir 3, D-278 (3), 02-trd §5: nama aplikasi `Klinik Gigi Dr. Edrizal`.
+// MT-T11.10-02, D-251 butir 3, D-278 (3), 06-testing-konvensi.md §Judul tab dan nama aplikasi: nama aplikasi `Klinik Gigi Dr. Edrizal`.
 it('D-251 butir 3, D-278 (3), 02-trd §5: nama aplikasi bawaan Klinik Gigi Dr. Edrizal ketika APP_NAME tidak diset', function () {
     // phpunit.xml memasang APP_NAME (D-278): variabel dari luar Dotenv tidak bisa dihapus lewat Env::getRepository()->clear(),
     // jadi dikosongkan langsung di ketiga sumber yang dibaca env() (putenv, $_ENV, $_SERVER) lalu dikembalikan.

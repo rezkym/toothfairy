@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 
 /*
 | Tabel penghubung Admin–cabang (MT-T10.1-02). Harapan dari D-244 butir 1 dan D-242 butir 1: kolom, unik pasangan,
-| FK restrict, tanpa is_active dan tanpa model penghubung; schema `05` §1 (FK ke users berperan = <peran>_user_id).
+| FK restrict, tanpa is_active dan tanpa model penghubung; 03-data-model.md §1 (FK ke users berperan = <peran>_user_id).
 */
 
 it('D-244 (1): admin_branches memuat kolom persis id, admin_user_id, branch_id, timestamps', function () {
