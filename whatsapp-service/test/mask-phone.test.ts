@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 
 import { maskPhone } from '../src/mask-phone.ts';
 
-// Kontrak 03-system-design.md §8 [DL-23]: 6281234567890 -> 6281****7890.
+// Kontrak 04-security-privacy.md §Privasi (WhatsApp) [DL-23]: 6281234567890 -> 6281****7890.
 // Perilaku nomor pendek/aneh: keputusan D-195.
 void describe('OPS-01, DL-23: penyamaran nomor di log', () => {
     void test('menyisakan 4 digit awal dan 4 digit akhir dengan empat bintang', () => {

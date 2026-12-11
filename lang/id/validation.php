@@ -191,7 +191,7 @@ return [
     | Nama atribut
     |--------------------------------------------------------------------------
     |
-    | Nama field yang tampil di pesan, dalam bahasa Indonesia (design/07 §4).
+    | Nama field yang tampil di pesan, dalam bahasa Indonesia (design/05-ux-writing-galat.md §11).
     |
     */
 

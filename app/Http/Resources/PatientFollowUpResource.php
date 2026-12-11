@@ -12,7 +12,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Baris jadwal kontrol untuk pasien [D-189, DL-32; glossary §7: selalu terlihat, tanpa flag]. Whitelist: tanpa ID pasien/dokter/
+ * Baris jadwal kontrol untuk pasien [D-189, DL-32; domains/06-clinical-records/spec.md §4.9: selalu terlihat, tanpa flag]. Whitelist: tanpa ID pasien/dokter/
  * kunjungan/akun/pembuat, tanpa catatan medis. `id` hanya kunci daftar. `note` = Saran kontrol (bukan `recommendation` catatan medis).
  *
  * @mixin FollowUp

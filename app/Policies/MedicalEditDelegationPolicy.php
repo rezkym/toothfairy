@@ -15,7 +15,7 @@ class MedicalEditDelegationPolicy
         return $this->create($user) || $user->can('create', MedicalEditDelegationRequest::class);
     }
 
-    /** Tanpa bypass Superadmin/admin/asisten walau diberi permission [D-169, PRD §4.2]. */
+    /** Tanpa bypass Superadmin/admin/asisten walau diberi permission [D-169, domains/06-clinical-records/backend.md §4.2]. */
     public function create(User $user): bool
     {
         return $user->hasRole('doctor') && $user->can('assistants.manage') && $user->doctor()->exists();

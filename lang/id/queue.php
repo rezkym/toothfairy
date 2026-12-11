@@ -21,9 +21,9 @@ return [
     'order_attribute' => 'urutan antrean',
     'appointment_attribute' => 'pendaftaran',
 
-    // D-312 U3 (3), 03 §2.2: alasan tombol "Selesai" nonaktif di panel detail kalender asisten.
+    // D-312 U3 (3), domains/08-assistant-calendar/backend.md §7: alasan tombol "Selesai" nonaktif di panel detail kalender asisten.
     'calendar' => [
-        // 03 §2.2: alasan wizard pemeriksaan tidak aktif.
+        // domains/08-assistant-calendar/backend.md §7: alasan wizard pemeriksaan tidak aktif.
         'wizard_reason' => [
             'no_visit' => 'Catatan pemeriksaan bisa diisi setelah pasien dipanggil.',
             'forbidden' => 'Anda tidak punya akses ke kunjungan ini.',

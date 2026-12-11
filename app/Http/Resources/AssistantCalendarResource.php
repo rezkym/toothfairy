@@ -15,7 +15,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Lang;
 
 /**
- * Props `staff/assistant-dashboard` (03-system-design §2.2, v2 D-313..D-317, D-323): whitelist, tanpa NIK, HP, akun, alasan, atau
+ * Props `staff/assistant-dashboard` (domains/08-assistant-calendar/backend.md §5, v2 D-313..D-317, D-323): whitelist, tanpa NIK, HP, akun, alasan, atau
  * data klinis.
  *
  * @phpstan-type Permissions array{walk_in: bool, reschedule: bool, reorder: bool, approve: bool}

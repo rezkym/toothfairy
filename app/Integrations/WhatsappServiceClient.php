@@ -10,7 +10,7 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Klien HTTP ke whatsapp-service (03-system-design.md §8, D-198). Setiap request ditandatangani
+ * Klien HTTP ke whatsapp-service (domains/12-whatsapp-service/backend.md §3, D-198). Setiap request ditandatangani
  * HMAC-SHA256(secret, timestamp + "." + rawBody); body dikirim persis string yang ditandatangani.
  * Tidak menulis log dan tidak mengulang request: retry adalah urusan Job.
  */
@@ -20,15 +20,15 @@ final class WhatsappServiceClient
 
     private const string RESET_FAILED_CODE = 'reset_failed';
 
-    /** Nomor tersimpan glossary §8 / D-196 (`PhoneNumber::NORMALIZED_PATTERN`). */
+    /** Nomor tersimpan domains/01-auth-account/spec.md §6 / D-196 (`PhoneNumber::NORMALIZED_PATTERN`). */
     private const string PHONE_FORMAT = '/^62\d{8,13}$/';
 
     private const string ERROR_CODE_FORMAT = '/^[a-z_]{1,50}$/';
 
-    /** Status error yang tertulis di tabel 03 §8 / D-196 (selain 401, yang dinilai terpisah). */
+    /** Status error yang tertulis di domains/12-whatsapp-service/backend.md §7 / D-196 (selain 401, yang dinilai terpisah). */
     private const array ERROR_STATUSES = [400, 413, 422, 500, 502, 503, 504];
 
-    /** Kegagalan sementara menurut 03 §8; selain ini tidak di-retry. */
+    /** Kegagalan sementara menurut domains/12-whatsapp-service/backend.md §7; selain ini tidak di-retry. */
     private const array RETRYABLE_ERROR_CODES = ['disconnected', 'send_failed', 'send_timeout'];
 
     /** @throws WhatsappServiceUnavailable */

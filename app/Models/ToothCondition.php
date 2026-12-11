@@ -26,7 +26,7 @@ class ToothCondition extends Model
     }
 
     /**
-     * Nilai yang diaudit (07 §7 `tooth-conditions`): hanya field yang dapat diubah klinik; `code` ikut sebagai penanda.
+     * Nilai yang diaudit (domains/10-reports-audit/spec-audit-aksi.md §4.3, `tooth-conditions`): hanya field yang dapat diubah klinik; `code` ikut sebagai penanda.
      *
      * @return array{label: string, symbol: string|null, color: string|null, is_active: bool}
      */

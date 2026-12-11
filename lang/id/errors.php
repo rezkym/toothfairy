@@ -1,6 +1,6 @@
 <?php
 
-/** Halaman galat 403/404/419/500/503 (OQ-35, design/07 §4): netral, tanpa detail teknis atau data. */
+/** Halaman galat 403/404/419/500/503 (OQ-35, design/05-ux-writing-galat.md §9.1): netral, tanpa detail teknis atau data. */
 return [
     403 => ['title' => 'Akses ditolak', 'message' => 'Anda tidak memiliki akses ke halaman ini.'],
     404 => ['title' => 'Halaman tidak ditemukan', 'message' => 'Halaman yang Anda cari tidak ada atau sudah dipindahkan.'],

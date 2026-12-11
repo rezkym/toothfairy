@@ -6,7 +6,7 @@ use App\Models\DoctorBranch;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
-/** Query `GET /staff/dashboard` varian kalender asisten (03-system-design §2.2, D-311); varian lama mengabaikannya. */
+/** Query `GET /staff/dashboard` varian kalender asisten (domains/08-assistant-calendar/backend.md §2, D-311); varian lama mengabaikannya. */
 class AssistantCalendarRequest extends FormRequest
 {
     public function authorize(): bool

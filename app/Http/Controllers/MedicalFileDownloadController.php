@@ -8,14 +8,14 @@ use Illuminate\Support\Facades\Storage;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** Satu-satunya jalan membaca file lampiran medis; dipakai staf dan pasien [07 §6, FILE-04, D-185]. */
+/** Satu-satunya jalan membaca file lampiran medis; dipakai staf dan pasien [04-security-privacy.md §File, FILE-04, D-185]. */
 class MedicalFileDownloadController extends Controller
 {
     public function __invoke(Request $request, Media $media, DownloadMedicalFile $downloadMedicalFile): StreamedResponse
     {
         $downloadMedicalFile->handle($media, $request->user());
 
-        // 07 §6: gambar inline, selain itu (PDF) attachment. Tipe dari ISI file saat unggah (FILE-08), bukan dari nama.
+        // 04-security-privacy.md §File: gambar inline, selain itu (PDF) attachment. Tipe dari ISI file saat unggah (FILE-08), bukan dari nama.
         $disposition = str_starts_with($media->mime_type, 'image/') ? 'inline' : 'attachment';
 
         return Storage::disk($media->disk)->response($media->getPathRelativeToRoot(), $this->downloadName($media), [

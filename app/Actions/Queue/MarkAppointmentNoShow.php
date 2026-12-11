@@ -10,7 +10,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
-/** D-152 (PRD Q44, QUEUE-05): petugas menandai Tidak Hadir kapan saja; kuota tidak dibuka (glossary §5.1). */
+/** D-152 (PRD Q44, QUEUE-05): petugas menandai Tidak Hadir kapan saja; kuota tidak dibuka (domains/04-booking/spec.md §4.2). */
 class MarkAppointmentNoShow
 {
     public function __construct(private readonly RecordAppointmentEvent $recordAppointmentEvent) {}

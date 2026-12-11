@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class UpdateUserAccess
 {
-    /** Role dan labelnya menurut glossary §3, urut tampil. */
+    /** Role dan labelnya menurut domains/02-access-organization/spec.md §6.2, urut tampil. */
     public const ROLE_LABELS = [
         'patient' => 'Pasien',
         'assistant' => 'Asisten',
@@ -25,7 +25,7 @@ class UpdateUserAccess
     /** Role yang boleh diberi/dicabut lewat `admin/users`; `doctor` dan `patient` dijaga data terkait [D-213]. */
     public const ASSIGNABLE_ROLES = ['assistant', 'admin', 'superadmin'];
 
-    /** Izin non-klinis yang boleh diberikan langsung per pengguna, urut glossary §4 [D-213]. */
+    /** Izin non-klinis yang boleh diberikan langsung per pengguna, urut domains/02-access-organization/spec.md §6.3 [D-213]. */
     public const ASSIGNABLE_PERMISSIONS = [
         'appointments.manage', 'patients.manage', 'patients.move-account', 'schedules.manage', 'queue.manage',
         'reports.view', 'reports.export', 'users.manage', 'branches.manage', 'settings.manage',

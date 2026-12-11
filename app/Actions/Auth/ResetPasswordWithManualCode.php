@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Password baru setelah kode reset manual terverifikasi (03-system-design.md §5.6 "Reset manual" butir 4, D-36, D-204).
+ * Password baru setelah kode reset manual terverifikasi (domains/01-auth-account/spec.md §Pemulihan dengan kode reset dari klinik, D-36, D-204).
  * Mengembalikan pemilik akun, atau null bila kode tidak berlaku lagi (dipakai, dibatalkan, kedaluwarsa, terkunci,
  * akun nonaktif) — satu hasil netral tanpa menulis apa pun.
  */

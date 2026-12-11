@@ -8,7 +8,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Membuat PDF ringkasan kunjungan + odontogram [ODONTO-09, D-193] dan mencatat cetaknya [07 §7, D-28]. PDF dibuat lebih dulu; lalu log
+ * Membuat PDF ringkasan kunjungan + odontogram [ODONTO-09, D-193] dan mencatat cetaknya [domains/10-reports-audit/spec-audit-aksi.md §4.3, D-28]. PDF dibuat lebih dulu; lalu log
  * ditulis (log baca lintas dokter ACCESS-12 bila pencetak dokter lain, lalu `print_visit_summary`) dalam satu transaksi. Gagal log =
  * tidak ada PDF yang keluar dan tidak ada log tersisa; gagal render = tidak ada log palsu [D-191 (c)].
  */

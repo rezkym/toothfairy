@@ -172,7 +172,7 @@ function statusCodeOf(error: unknown): number | undefined {
     return undefined;
 }
 
-/** Folder sesi Baileys: permission 700 (07-security.md §8). */
+/** Folder sesi Baileys: permission 700 (04-security-privacy.md §Secret). */
 export function prepareAuthDirectory(authDir: string): void {
     mkdirSync(authDir, { recursive: true, mode: SESSION_DIRECTORY_MODE });
     // `mode` pada mkdir tidak mengubah folder yang sudah ada dan tunduk umask.
@@ -213,7 +213,7 @@ function scheduleWithTimer(run: () => void, delayMs: number): void {
 
 /**
  * Menyambung ke WhatsApp dan menjaga status koneksi + QR terakhir
- * (03-system-design.md §8). Aturan reconnect: D-196.
+ * (domains/12-whatsapp-service/spec.md §4.5). Aturan reconnect: D-196.
  */
 export function startWhatsappConnection(
     options: StartOptions,

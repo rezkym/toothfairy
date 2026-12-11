@@ -15,7 +15,7 @@ class VerifyManualResetCodeRequest extends FormRequest
         return true;
     }
 
-    /** Nomor dinormalisasi; kode: spasi dibuang dan huruf besar otomatis (design/06 `auth/reset-code`). */
+    /** Nomor dinormalisasi; kode: spasi dibuang dan huruf besar otomatis (domains/01-auth-account/ui.md §1, halaman `auth/reset-code`). */
     protected function prepareForValidation(): void
     {
         $phone = $this->input('phone');
