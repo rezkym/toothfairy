@@ -95,7 +95,7 @@ Catatan ID: OPS-06 dihapus. OPS-07 dan OPS-09 dimiliki [11-admin-settings](../11
 - `signature = hex HMAC-SHA256(WHATSAPP_SERVICE_SECRET, timestamp + "." + rawBody)` atas byte mentah body; ditolak bila selisih waktu lebih dari 300 detik, format salah, atau tidak sama (`signature.ts:4,22-53`); pembanding `timingSafeEqual`. Semua sebab penolakan memberi satu kode `invalid_signature`.
 - Alamat bind bawaan `127.0.0.1`, port bawaan `3001`; `HOST` dan `PORT` dari env divalidasi saat start (`server.ts:14-15,71-105`). Staging memakai `HOST` 0.0.0.0 di jaringan container, port tidak dipublikasikan, HMAC tetap (`docker-compose.staging.yml:96-120`).
 - Body maksimum 16 KiB (413), `requestTimeout` dan `headersTimeout` 10 dtk (`server.ts:18,21,507-514`). Semua jawaban `Cache-Control: no-store`.
-- Log: satu baris JSON per kejadian lewat fungsi `log` yang disuntik; level `info` ke stdout, `warn` dan `error` ke stderr (`server.ts:517-530`). Tidak pernah memuat isi pesan, QR, secret, atau nomor lengkap. Nomor ditulis tersamar `6281****1111` (`mask-phone.ts:10-16`).
+- Log: satu baris JSON per kejadian lewat fungsi `log` yang disuntik; level `info` ke stdout, `warn` dan `error` ke stderr (`server.ts:517-530`). Tidak pernah memuat isi pesan, QR, secret, nomor lengkap, JID, atau nama akun WhatsApp ([04-security-privacy.md](../../04-security-privacy.md) §Privasi (WhatsApp)). Nomor ditulis tersamar `6281****1111` (`mask-phone.ts:10-16`).
 - Secret kosong menolak start (`server.ts:74-76`). Sesi dibuat dengan `umask 077` dan folder sesi izin 700 (`server.ts:543`, `whatsapp-connection.ts:176-180`).
 - Pin versi: `@whiskeysockets/baileys` 7.0.1 tepat, `qrcode` 1.5.4 (`whatsapp-service/package.json`). Upgrade Baileys hanya lewat keputusan baru dan uji kirim OTP ulang.
 

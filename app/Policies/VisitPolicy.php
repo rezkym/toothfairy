@@ -99,7 +99,7 @@ class VisitPolicy
 
     /**
      * D-167, D-191 (b): membaca halaman kunjungan petugas; domains/06-clinical-records/backend.md §4.1. Dokter pemilik, atau dokter lain yang pernah menangani pasien
-     * itu (≥1 kunjungan, tanpa batas cabang, tanggal, atau status; PRD Q54, ACCESS-12); asisten hanya dalam scope praktiknya; Superadmin 403.
+     * itu (≥1 kunjungan, tanpa batas cabang, tanggal, atau status; domains/06-clinical-records/spec.md §3 ACCESS-12 (dulu Q54)); asisten hanya dalam scope praktiknya; Superadmin 403.
      * Yang lain 404. Hanya cabang `view` yang diperluas, bukan `inClinicalScope` bersama (lampiran D-186 tetap).
      */
     public function view(User $user, Visit $visit): Response
@@ -122,7 +122,7 @@ class VisitPolicy
         return $user->hasRole('patient') && $user->can('appointments.book-own');
     }
 
-    /** D-191 (a): detail riwayat kunjungan di portal; pasien kunjungan itu bukan dalam akun user → 404 (TC-36, Q62). */
+    /** D-191 (a): detail riwayat kunjungan di portal; pasien kunjungan itu bukan dalam akun user → 404 (TC-36, domains/01-auth-account/spec.md §3 AUTH-19 (dulu Q62)). */
     public function viewOwn(User $user, Visit $visit): Response
     {
         if (! $this->viewAnyOwn($user)) {

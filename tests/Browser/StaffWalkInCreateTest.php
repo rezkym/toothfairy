@@ -84,7 +84,7 @@ function walkInNewPatient(mixed $page, string $mode): void
     $page->click('@walk-in-new-patient')->click("[role=\"menuitem\"]:has-text(\"{$mode}\")");
 }
 
-it('BOOK-18, PRD Q61, domains/04-booking/ui.md §3.4, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal [D-129 butir 1B/2h]: pasien lama → sheet "Pasien terdaftar" dengan nomor antrean dan antrean sesi; "Daftarkan pasien lain" membersihkan pilihan', function () {
+it('BOOK-18, domains/04-booking/spec.md §4.8 (dulu Q61), domains/04-booking/ui.md §3.4, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal [D-129 butir 1B/2h]: pasien lama → sheet "Pasien terdaftar" dengan nomor antrean dan antrean sesi; "Daftarkan pasien lain" membersihkan pilihan', function () {
     [, $practice, $patient] = walkInFixture();
     $session = walkInSession($practice, '08:00');
     $earlier = Appointment::factory()->registered()->create([
@@ -426,7 +426,7 @@ function walkInShortDate(int $days = 1): string
     return CarbonImmutable::parse(walkInDate($days), 'Asia/Jakarta')->locale('id')->isoFormat('ddd D MMM');
 }
 
-it('BOOK-10, PRD Q61, D-35, design/04-components/05-overlays-feedback.md §1, D-143 butir 6/7: "Ubah jadwal" → dialog pindah (fokus "Kembali", Esc tanpa perubahan) → konfirmasi → sheet "Jadwal dipindahkan"; jadwal lama dibatalkan', function () {
+it('BOOK-10, domains/04-booking/spec.md §4.7 (dulu Q61), D-35, design/04-components/05-overlays-feedback.md §1, D-143 butir 6/7: "Ubah jadwal" → dialog pindah (fokus "Kembali", Esc tanpa perubahan) → konfirmasi → sheet "Jadwal dipindahkan"; jadwal lama dibatalkan', function () {
     [, $patient, $appointment, , $target] = walkInRescheduleFixture();
 
     $page = walkInReschedulePage($appointment)

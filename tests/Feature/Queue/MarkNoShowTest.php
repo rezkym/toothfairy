@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
- * D-152, MT-T5.3-01 (QUEUE-05, QUEUE-07; TC-22, TC-44; BR-19; PRD Q44; domains/05-queue/spec.md §5):
+ * D-152, MT-T5.3-01 (domains/05-queue/spec.md §3 QUEUE-05 (dulu BR-19, Q44), QUEUE-07; TC-22, TC-44; domains/05-queue/spec.md §5):
  * petugas menandai Tidak Hadir kapan saja; antrean lanjut; kuota tidak dibuka.
  */
 beforeEach(function () {
@@ -35,7 +35,7 @@ beforeEach(function () {
         ]);
 });
 
-it('QUEUE-05, PRD Q44: registered, late, atau waiting menjadi no_show dengan event, aktor, dan versi +1', function (AppointmentStatus $from) {
+it('domains/05-queue/spec.md §3 QUEUE-05 (dulu Q44): registered, late, atau waiting menjadi no_show dengan event, aktor, dan versi +1', function (AppointmentStatus $from) {
     $appointment = ($this->makeRow)($from, 3, 5);
     $checkedInAt = $appointment->refresh()->checked_in_at?->toISOString();
 

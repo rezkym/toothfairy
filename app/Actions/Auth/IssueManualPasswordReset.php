@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
  */
 class IssueManualPasswordReset
 {
-    /** Huruf besar + angka tanpa karakter mirip (0/O, 1/I/L) — 05-backend-schema.md §4.10a. */
+    /** Huruf besar + angka tanpa karakter mirip (0/O, 1/I/L) — 04-security-privacy.md §Privasi (OTP). */
     public const string CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
     public const int CODE_LENGTH = 8;

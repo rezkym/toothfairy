@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Dasar pindah & tautkan akun pasien [D-134]: kunci pasien lalu akun tujuan (urutan tetap), Policy staf pada
  * baris terkunci, syarat akun/pasien diperiksa ulang di dalam kunci, ubah akun + audit atomik.
- * Data klinis/booking menempel ke patient_id sehingga ikut tanpa disentuh [Q62].
+ * Data klinis/booking menempel ke patient_id sehingga ikut tanpa disentuh [domains/01-auth-account/spec.md §3 AUTH-19 (dulu Q62)].
  */
 abstract class AssignsPatientAccount
 {

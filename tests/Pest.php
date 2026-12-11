@@ -38,7 +38,7 @@ const DESIGN_FOCUS_RING = ['style' => 'solid', 'width' => '2px', 'offset' => '2p
 
 /**
  * Ekspresi JS: apakah warna tulisan elemen `$selector` (warna terhitung) sama dengan token `--danger-foreground`, yaitu tulisan
- * merah tombol outline pemicu aksi merusak di halaman biasa (`design/04-components.md` §1) [D-404]. Pembanding = elemen probe
+ * merah tombol outline pemicu aksi merusak di halaman biasa (`design/04-components/01-buttons-forms.md` §1) [D-404]. Pembanding = elemen probe
  * sementara berwarna `var(--danger-foreground)`, jadi bukti memakai token, bukan nama kelas. Pakai bersama assertScript, yang
  * diulang otomatis karena tombol memakai transition-colors: `$page->assertScript(textColorIsDangerForeground('@tombol'), true)`.
  */

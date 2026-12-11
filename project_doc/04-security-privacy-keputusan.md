@@ -46,6 +46,7 @@ Format: `D-xx — alasan satu kalimat`. Keputusan di bagian ini jangan "diperbai
 - D-546 — Admin cabang boleh mengelola cabangnya sendiri (termasuk jam buka) tetapi tidak membaca atau mengubah rekam medis, tidak menambah cabang, dan tidak mengatur akun Admin lain; alasan: akun Admin hanya diatur Superadmin supaya Admin cabang tidak dapat menaikkan haknya sendiri.
 - D-444 — Tanpa izin atau peran 403, di luar lingkup 404, mengikuti pola 14 Policy dan praktik OWASP agar keberadaan data tidak bocor.
 - D-481 — Admin cabang mengatur WhatsApp cabangnya (termasuk hapus sesi) tanpa memberi hak di luar WhatsApp; nomor utama hanya Superadmin.
+- D-551 — JID dan nama akun WhatsApp tidak masuk log, data akun pengirim hanya tampil di halaman WhatsApp admin dan tidak disimpan, dan riwayat akun WhatsApp sengaja tidak disimpan, karena dokumen disamakan dengan perilaku program yang sudah dijaga test (keputusan user, 11 Des 2026).
 - D-452 — Ringkasan jadwal umum boleh tanpa login hanya sebagai angka tanpa identitas, hanya membaca, dan dibatasi; semua polling lain wajib login.
 - D-86 — Pencabutan assignment juga mencabut delegasi medis aktif pasangan dokter–asisten–cabang itu agar izin lama tidak hidup lagi.
 - D-232 — Pendaftaran baru ke praktik dokter, pasangan, atau cabang nonaktif ditolak untuk semua pelaku.

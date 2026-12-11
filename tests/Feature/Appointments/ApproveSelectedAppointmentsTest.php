@@ -63,7 +63,7 @@ it('D-271 (1): menyetujui semua baris terpilih dengan efek yang sama seperti sat
     expect(($this->toast)())->toBe(['type' => 'success', 'message' => '3 pendaftaran disetujui.']);
 });
 
-it('D-272, Q61: diproses menurut created_at lalu id menaik, bukan menurut urutan id yang dikirim', function () {
+it('D-272, domains/04-booking/spec.md §4.11 (dulu Q61): diproses menurut created_at lalu id menaik, bukan menurut urutan id yang dikirim', function () {
     $latest = ($this->pending)(attributes: ['created_at' => '2036-11-09 03:00:00']);
     $earliest = ($this->pending)(attributes: ['created_at' => '2036-11-09 01:00:00']);
     $sameTimeLowerId = ($this->pending)(attributes: ['created_at' => '2036-11-09 02:00:00']);

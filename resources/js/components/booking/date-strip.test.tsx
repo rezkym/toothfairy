@@ -16,7 +16,7 @@ import {
 } from '@/components/booking/date-strip';
 
 // Harapan dari domains/04-booking/ui.md §3.1 dan D-106 (jawaban Orca atas ask MT-T3.5-02), bukan dari perilaku kode.
-// Horizon [PRD Q46]: hari ini 2026-11-09 (Senin) s.d. 2027-11-09, tanggal lokal cabang.
+// Horizon [domains/04-booking/spec.md §4.1 (dulu Q46)]: hari ini 2026-11-09 (Senin) s.d. 2027-11-09, tanggal lokal cabang.
 const WINDOW: BookingWindow = {
     min_date: '2026-11-09',
     max_date: '2027-11-09',
@@ -302,7 +302,7 @@ describe('DateStrip — keyboard (domains/04-booking/ui.md §3.1)', () => {
     });
 });
 
-describe('DateStrip — panah geser 7 hari dan batas 12 bulan (PRD Q46)', () => {
+describe('DateStrip — panah geser 7 hari dan batas 12 bulan (domains/04-booking/spec.md §4.1 (dulu Q46))', () => {
     const PREVIOUS = 'Pekan sebelumnya';
     const NEXT = 'Pekan berikutnya';
     const LIMIT_TEXT = 'Pendaftaran paling jauh 12 bulan ke depan';

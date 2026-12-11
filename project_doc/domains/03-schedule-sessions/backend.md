@@ -106,6 +106,7 @@ Jalur berikut tidak menulis jadwal atau sesi, tetapi mengubah kandidat penerbita
 
 - `PublicScheduleResource` mengirim `branches [{id, name, timezone}]` urut `id`, `doctors [{id, display_name, remaining_capacity}]` urut `id`, `filters {branch_id, doctor_id, date}`, `bookingWindow {min_date, max_date, branch_timezone, horizon_months}`, `dates [{date, has_sessions, remaining_capacity}]`, `sessions` dan `server_time`.
 - `AppointmentSession::scopeForBookingWindow` mengambil sesi cabang dan dokter yang sesuai dalam satu SELECT agregat untuk kapasitas terisi, urut awal lalu ID. Ringkasan dokter menjumlah pada tanggal terpilih. Ringkasan tanggal mencakup seluruh horizon bagi dokter terpilih. Keduanya menjumlah sesi Dibuka yang belum selesai. Status sesi lain tetap dapat tampil dalam `sessions` hari terpilih.
+- Penanda penuh dan bisa dipesan per sesi: `is_full = remaining_capacity <= 0`; `can_book = state Open && !is_finished && remaining_capacity > 0`. Sesi yang sedang berjalan tetap bisa dipesan selama `now < ends_at` (BOOK-12). Sisa tidak dijepit ke 0 ([Kuota](spec.md#kuota)).
 - Contoh satu item `sessions` sesuai `PublicScheduleSessionResource`. Resource mengirim waktu UTC dan zona cabang untuk format jam di klien. Contoh respons [ringkasan polling](../05-queue/backend.md) mengikuti `SessionSummaryResource`.
 
 ```json

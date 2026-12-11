@@ -48,7 +48,7 @@ Pemetaan TC dan ID kebutuhan untuk rancangan ditulis saat tiket. Test yang dihar
 | Batas waktu 300 dtk: tepat 300 diterima, 301 ditolak, ke dua arah | `signature.test.ts` |
 | Urutan pemeriksaan: path tak dikenal 404 sebelum signature; method salah 405 dengan `Allow` | `server.test.ts` (kelompok routing) |
 | Klien Laravel menandatangani byte body yang persis terkirim; `GET` dan reset atas `timestamp + "."`; signature dihitung ulang di test | `tests/Feature/Integrations/WhatsappServiceClientTest.php` |
-| Log service tidak memuat isi pesan, nomor lengkap, QR, secret, nomor atau nama akun | `server.test.ts` (kelompok log; log reset; log health), `whatsapp-connection.test.ts` (log koneksi dan identitas akun) |
+| Log service tidak memuat isi pesan, nomor lengkap, QR, secret, nomor, JID, atau nama akun WhatsApp | `server.test.ts` (kelompok log; log reset; log health), `whatsapp-connection.test.ts` (log koneksi dan identitas akun) |
 | Penyamaran nomor | `whatsapp-service/test/mask-phone.test.ts`; di sisi Laravel `WhatsappDeliveryListTest.php` (q tidak mencari nomor tujuan; baris hasil cari tetap tersamar) dan `WhatsappConnectionTest.php` (nomor tersamar di tabel) |
 | Pesan exception klien, log, dan baris percobaan tidak memuat secret, OTP, atau nomor lengkap | `WhatsappServiceClientTest.php`; `SendPasswordResetOtpJobTest.php` (baris percobaan, `error_code`, log tanpa kode OTP) |
 | Payload job OTP terenkripsi; kode asli tidak terbaca di tabel `jobs` | `SendPasswordResetOtpJobTest.php` |

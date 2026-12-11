@@ -54,7 +54,7 @@ const toneByState: Record<WhatsappConnection['state'], BadgeTone> = {
     needs_pairing: 'warning',
 };
 
-/** Pemicu aksi merusak di halaman biasa = outline bertuliskan merah (design/04 §1). */
+/** Pemicu aksi merusak di halaman biasa = outline bertuliskan merah (design/04-components/01-buttons-forms.md §1). */
 const DANGER_OUTLINE = 'text-danger-foreground hover:text-danger-foreground';
 
 /** Langkah pairing (teks D-203 a; sumber: https://faq.whatsapp.com/1317564962315842/). */

@@ -7,7 +7,7 @@ import type { WhatsappStatusCardProps } from '@/components/admin/whatsapp-status
 // Harapan: kontrak domains/11-admin-settings/backend.md §1 dan §5 (status WhatsApp dan pairing ulang) (D-202: tombol "Pairing
 // ulang" hanya bila connection !== null dan state connected/disconnected; QR hanya saat needs_pairing; serviceError =
 // pesan server apa adanya), design/04-components/02-cards-alerts-badges.md §8.2 (WhatsappConnectionState: connected success, disconnected danger,
-// needs_pairing warning), design/04 §1 (pemicu aksi merusak = outline bertuliskan merah), design/04-components/02-cards-alerts-badges.md §3 (alert),
+// needs_pairing warning), design/04-components/01-buttons-forms.md §1 (pemicu aksi merusak = outline bertuliskan merah), design/04-components/02-cards-alerts-badges.md §3 (alert),
 // design/05-ux-writing.md §15.1 (jam zona klinik), teks D-203 (a) (langkah pairing dari FAQ resmi WhatsApp, versi aman).
 const QR = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA';
 const PROBLEM_UNREACHABLE = {

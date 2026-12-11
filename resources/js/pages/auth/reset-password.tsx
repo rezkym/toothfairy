@@ -55,8 +55,8 @@ function FocusFirstError({
 }
 
 /**
- * Kontrak [D-200, domains/01-auth-account/backend.md §2, §5]: `errors.password` = aturan password/konfirmasi; sukses → login + toast
- * success; token tidak berlaku → `auth/forgot-password` dengan alert `resetExpired`. Teks D-201 (pola D-63).
+ * Kontrak [D-200, domains/01-auth-account/backend.md §2, §5]: `errors.password` = aturan password/konfirmasi; sukses → sesi akun dibuka (Auth::login), ke dashboard dengan toast
+ * success (domains/01-auth-account/ui.md §5); token OTP tidak berlaku → `auth/forgot-password` dengan alert `resetExpired`. Teks D-201 (pola D-63).
  * Dipakai ulang alur kode reset manual (D-204): kode tidak berlaku saat disimpan → `auth/reset-code` + `resetExpired`.
  */
 export default function ResetPassword({ passwordRules }: Props) {

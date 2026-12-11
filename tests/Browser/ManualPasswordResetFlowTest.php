@@ -174,7 +174,7 @@ it('NFR-01, domains/01-auth-account/ui.md §1: halaman kode reset dan lupa passw
 
         expect($page->script(mrfHorizontalScroll()))->toBeFalse("reset-code lebar {$width}")
             ->and($page->script('() => document.querySelector("#code").offsetHeight'))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
-            // design/06, D-205: kode reset 24px tabular-nums (ukuran huruf terhitung; penormalan nilai ada di Vitest reset-code).
+            // domains/01-auth-account/ui.md §3, D-205: kode reset 24px tabular-nums (ukuran huruf terhitung; penormalan nilai ada di Vitest reset-code).
             ->and($page->script('() => getComputedStyle(document.querySelector("#code")).fontSize'))->toBe('24px', "lebar {$width}")
             ->and(str_contains($page->script('() => getComputedStyle(document.querySelector("#code")).fontVariantNumeric'), 'tabular-nums'))->toBeTrue("lebar {$width}");
     }

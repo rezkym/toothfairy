@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { LateRecommendation } from '@/components/queue/late-recommendation';
 
 // Harapan dari domains/05-queue/ui.md §3 "Rekomendasi Tidak Hadir" (alert `warning` kecil + tombol `outline` "Tandai Tidak Hadir"),
-// design/04-components/02-cards-alerts-badges.md §3 (alert non-danger `role="status"`), PRD Q44/QUEUE-12 dan keputusan D-151 (teks tanpa angka menit;
+// design/04-components/02-cards-alerts-badges.md §3 (alert non-danger `role="status"`), domains/05-queue/spec.md §3 QUEUE-12 (dulu Q44) dan keputusan D-151 (teks tanpa angka menit;
 // tombol hanya bila handler `onMarkNoShow` dipasang — dialog konfirmasi = MT-T5.3-03).
 afterEach(() => cleanup());
 
