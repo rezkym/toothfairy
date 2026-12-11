@@ -28,8 +28,8 @@ pest()->extend(TestCase::class)
 | Cincin fokus keyboard [D-114]
 |--------------------------------------------------------------------------
 |
-| Harapan dari design/02 baris 52 (2px, jarak 2px; warna `--ring` = `--primary` oranye #C94500 sejak D-252) dan design/04 aturan
-| fokus. Cincin dibuat dengan outline, sehingga jaraknya transparan di atas latar apa pun.
+| Harapan dari design/02-design-tokens.md §4 (2px, jarak 2px; warna `--ring` = `--primary` oranye #C94500 sejak D-252) dan aturan fokus di
+| design/06-accessibility.md §Fokus keyboard. Cincin dibuat dengan outline, sehingga jaraknya transparan di atas latar apa pun.
 | Warna dibaca lewat canvas 1×1 agar format browser (oklch/rgb) tidak berpengaruh.
 |
 */
