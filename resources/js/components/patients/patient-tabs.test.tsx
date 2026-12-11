@@ -33,7 +33,7 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-// Harapan: MT-T10.3-02, D-242 butir 2, D-244 butir 4 (03 §4 butir 4): tab Kunjungan, Lampiran, dan Kontrol hanya dirender bila
+// Harapan: MT-T10.3-02, D-242 butir 2, D-244 butir 4 (domains/06-clinical-records/backend.md §4): tab Kunjungan, Lampiran, dan Kontrol hanya dirender bila
 // server menandai `can_view_clinical`; keputusan memakai prop itu, bukan role di frontend; tanpa tab klinis tidak ada
 // navigasi tab sama sekali (hanya Ringkasan); `?tab=` klinis tanpa hak jatuh ke Ringkasan.
 describe('PatientTabs (can_view_clinical)', () => {

@@ -1,6 +1,6 @@
 import { SURFACE_KEYS, toothInfo } from '@/components/odontogram/tooth-anatomy';
 
-/** Baris `entries` props `odontogram` (StaffOdontogramResource, 03-system-design §2.2, D-178). */
+/** Baris `entries` props `odontogram` (StaffOdontogramResource, domains/07-odontogram/backend.md §5, D-178). */
 export type OdontogramRow = {
     tooth_number: number;
     surface: string | null;
@@ -13,7 +13,7 @@ export type OdontogramRow = {
 /** Baris `latest`: kondisi terakhir dari kunjungan sebelumnya; `recorded_on` = ISO UTC kunjungan sumber (D-178). */
 export type OdontogramLatestRow = OdontogramRow & { recorded_on: string };
 
-/** Kondisi aktif (`tooth_conditions`, glossary §6.2); simbol/warna diisi klinik, boleh null [D-12]. */
+/** Kondisi aktif (`tooth_conditions`, domains/07-odontogram/spec.md §6.7); simbol/warna diisi klinik, boleh null [D-12]. */
 export type ToothConditionOption = {
     id: number;
     code: string;
@@ -22,7 +22,7 @@ export type ToothConditionOption = {
     color: string | null;
 };
 
-/** Permukaan `ToothSurface` + label (glossary §6.1). */
+/** Permukaan `ToothSurface` + label (domains/07-odontogram/spec.md §6.3). */
 export type ToothSurfaceOption = { value: string; label: string };
 
 /** Props `odontogram` halaman `staff/visits/show` (D-178). */
@@ -65,11 +65,11 @@ export const ODONTOGRAM_MODES: { value: OdontogramMode; label: string }[] = [
     { value: 'mixed', label: 'Campuran' },
 ];
 
-/** Label `surface = null` (glossary §6.1, D-178). */
+/** Label `surface = null` (domains/07-odontogram/spec.md §6.3, D-178). */
 export const WHOLE_TOOTH_LABEL = 'Seluruh gigi';
 
 /**
- * Singkatan kondisi per `code` (keputusan user D-180 b; glossary §6.2): tampil di grafik selama `symbol` klinik kosong.
+ * Singkatan kondisi per `code` (keputusan user D-180 b; domains/07-odontogram/spec.md §6.7): tampil di grafik selama `symbol` klinik kosong.
  */
 export const CONDITION_ABBREVIATIONS: Record<string, string> = {
     healthy: 'SOU',

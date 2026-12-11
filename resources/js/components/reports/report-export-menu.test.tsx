@@ -27,7 +27,7 @@ function query(url: string): Record<string, string> {
     return Object.fromEntries(parsed.searchParams);
 }
 
-// 03-system-design §10 [D-211]: query ekspor = filter TERPAKAI (aturan sama dengan URL halaman, D-210 b) + `format`.
+// domains/10-reports-audit/backend.md §2.2 [D-211]: query ekspor = filter TERPAKAI (aturan sama dengan URL halaman, D-210 b) + `format`.
 // Mode periode mengirim `period` saja; rentang manual mengirim date_from/date_to tanpa `period`; null tidak dikirim.
 describe('exportUrl (D-211, D-212)', () => {
     it('mode periode mengirim period saja beserta filter aktif, tanpa tanggal, lalu format', () => {

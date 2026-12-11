@@ -27,7 +27,7 @@ const REPORT_FILTER_KEYS = [
 
 export type ReportPeriod = 'day' | 'week' | 'month';
 
-/** Prop `filters` = nilai terpakai (03-system-design §10, D-209). */
+/** Prop `filters` = nilai terpakai (domains/10-reports-audit/backend.md §5.1, D-209). */
 export type ReportFilterValues = {
     period: ReportPeriod;
     date_from: string;
@@ -38,7 +38,7 @@ export type ReportFilterValues = {
     source: string | null;
 };
 
-/** Prop `options` (03-system-design §10): label status/sumber dari server. */
+/** Prop `options` (domains/10-reports-audit/backend.md §5.1): label status/sumber dari server. */
 export type ReportOptions = {
     branches: { id: number; name: string }[];
     doctors: { id: number; display_name: string }[];

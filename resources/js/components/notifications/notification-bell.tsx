@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
 import { read, readAll } from '@/routes/notifications';
 import { unreadCount } from '@/routes/polling/notifications';
 
-/** Item prop opsional `notifications` (`NotificationResource`, 03 §9, D-159). */
+/** Item prop opsional `notifications` (`NotificationResource`, domains/09-notifications/backend.md §5.3, D-159). */
 export type NotificationItem = {
     id: string;
     patient_name: string | null;
@@ -315,7 +315,7 @@ function PanelBody({
     );
 }
 
-/** Baris dua tingkat 64px: judul menyebut nama pasien (PRD §11.5), kalimat abu, waktu relatif di kanan. */
+/** Baris dua tingkat 64px: judul menyebut nama pasien (domains/09-notifications/ui.md §2), kalimat abu, waktu relatif di kanan. */
 function NotificationRow({
     item,
     timeZone,

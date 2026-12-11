@@ -34,7 +34,7 @@ const HELP = 'text-sm text-muted-foreground';
 const CREATE_FAILED =
     'Gagal membuat kode reset. Periksa koneksi lalu coba lagi.';
 
-/** Respons 201 kontrak 03-system-design §2.2 [D-204]. */
+/** Respons 201 kontrak domains/01-auth-account/backend.md §5 [D-204]. */
 type IssuedCode = {
     code: string;
     valid_minutes: number;
@@ -109,7 +109,7 @@ function IssuedCodeView({ issued }: { issued: IssuedCode }) {
 
 /**
  * Isi dialog. Seluruh state (termasuk kode polos) hidup di sini; Radix membuang isi saat dialog tertutup, jadi menutup
- * dialog membuang kode dari memori. Kode tidak masuk props Inertia, URL, history, storage, maupun console (07 §3a, D-83).
+ * dialog membuang kode dari memori. Kode tidak masuk props Inertia, URL, history, storage, maupun console (04-security-privacy.md §Privasi (OTP), D-83).
  */
 function ManualResetBody({
     url,

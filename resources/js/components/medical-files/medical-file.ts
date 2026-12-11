@@ -1,4 +1,4 @@
-/** Item `files` tab Lampiran (03-system-design §2.2, D-185, D-186); waktu ISO-8601 UTC. */
+/** Item `files` tab Lampiran (domains/06-clinical-records/backend.md §5, D-185, D-186); waktu ISO-8601 UTC. */
 export type StaffMedicalFile = {
     id: number;
     name: string;

@@ -1,4 +1,4 @@
-/** Bentuk `StaffPatientListResource` (03-system-design §2.2, D-132): identitas saja + `can_view_detail`. */
+/** Bentuk `StaffPatientListResource` (domains/01-auth-account/backend.md §5, D-132): identitas saja + `can_view_detail`. */
 export type StaffPatientListItem = {
     id: number;
     name: string;

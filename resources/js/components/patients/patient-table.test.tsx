@@ -85,7 +85,7 @@ function byTest(id: string): HTMLElement {
 }
 
 // domains/01-auth-account/ui.md §2 baris `staff/patients/index` (tabel: nama + No. RM, akun), design/04-components/03-tables-lists.md §Tabel dan bingkai gulir (nilai kosong "—"), design/05-ux-writing.md §15.3
-// (HP dikelompokkan), kontrak `StaffPatientListResource` D-132 (03-system-design §2.2), teks D-133 butir 6/7.
+// (HP dikelompokkan), kontrak `StaffPatientListResource` D-132 (domains/01-auth-account/backend.md §5), teks D-133 butir 6/7.
 const SITI: StaffPatientListItem = {
     id: 7,
     name: 'Siti Aminah',

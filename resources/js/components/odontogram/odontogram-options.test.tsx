@@ -14,7 +14,7 @@ import {
 
 // Harapan: PRD ODONTO-01 (FDI permanen 11-18/21-28/31-38/41-48, susu 51-55/61-65/71-75/81-85, tampilan beralih/
 // menggabungkan), domains/07-odontogram/ui.md §2.4 (empat kuadran dua baris 18→11 | 21→28 / 48→41 | 31→38; aria-label "Gigi 36, Karies,
-// permukaan oklusal"; singkatan selama simbol kosong), glossary §6.2, keputusan D-180 a/b/g (Campuran 4 baris, mode awal
+// permukaan oklusal"; singkatan selama simbol kosong), domains/07-odontogram/spec.md §6.7, keputusan D-180 a/b/g (Campuran 4 baris, mode awal
 // dari data, 15 singkatan, sheet diff hanya baris berbeda).
 describe('odontogramLayout', () => {
     const teeth = (mode: Parameters<typeof odontogramLayout>[0]) =>

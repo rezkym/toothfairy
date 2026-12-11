@@ -81,7 +81,7 @@ describe('Button size icon (D-245)', () => {
     });
 });
 
-// D-404 (dasar 06 §E, 08 §3 D-385 (2)): jenis tombol (design/04-components/01-buttons-forms.md §1) terbaca dari `data-variant`, bukan dari kelas warna.
+// D-404 (dasar 06-testing-konvensi.md §Vitest, 05-code-style.md §8 D-385 (2)): jenis tombol (design/04-components/01-buttons-forms.md §1) terbaca dari `data-variant`, bukan dari kelas warna.
 describe('Button tanda jenis (D-404)', () => {
     it.each(variants)('variant %s merender data-variant="%s"', (variant) => {
         render(<Button variant={variant}>Aksi</Button>);

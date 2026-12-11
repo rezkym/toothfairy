@@ -1,7 +1,7 @@
 import type { Errors } from '@/components/form-sheet';
 import type { PracticeSchedule } from '@/components/schedules/schedule-options';
 
-/** Prop `onboarding` dari AssignmentOnboardingResource (03-system-design §2.2, D-92). */
+/** Prop `onboarding` dari AssignmentOnboardingResource (domains/02-access-organization/backend.md §5, D-92). */
 export type Onboarding = {
     assignment: null | { id: number; status: string; status_label: string };
     doctor: null | {

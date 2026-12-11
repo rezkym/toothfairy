@@ -5,7 +5,7 @@ import type {
     StaffVisit,
 } from '@/components/visits/staff-visit';
 
-/** Data contoh fiktif props `staff/visits/show` (03-system-design §2.2, D-167) untuk Vitest. */
+/** Data contoh fiktif props `staff/visits/show` (domains/06-clinical-records/backend.md §5, D-167) untuk Vitest. */
 export function staffVisit(overrides: Partial<StaffVisit> = {}): StaffVisit {
     return {
         id: 12,
@@ -36,7 +36,7 @@ export function staffMedicalRecord(
     };
 }
 
-/** Urutan dan label glossary §7 tanpa odontogram; default DL-26 (terlihat: summary, recommendation). */
+/** Urutan dan label domains/06-clinical-records/spec.md §6 tanpa odontogram; default DL-26 (terlihat: summary, recommendation). */
 export function medicalRecordFields(): MedicalRecordFieldVisibility[] {
     return [
         ['complaint', 'Keluhan', false],

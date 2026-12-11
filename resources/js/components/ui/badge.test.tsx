@@ -68,7 +68,7 @@ describe('Badge bentuk (design/04 §5)', () => {
     });
 });
 
-// D-404 (dasar 06 §E, 08 §3 D-385 (2)): jenis badge terbaca dari `data-tone` (bila tone dipakai) atau `data-variant`
+// D-404 (dasar 06-testing-konvensi.md §Vitest, 05-code-style.md §8 D-385 (2)): jenis badge terbaca dari `data-tone` (bila tone dipakai) atau `data-variant`
 // (bila tidak), mencerminkan kelas yang dirender; keduanya tidak muncul bersama (varian bawaan dimatikan saat tone ada).
 describe('Badge tanda jenis (D-404)', () => {
     it.each(tones)('tone %s merender data-tone dan tanpa data-variant', (tone) => {

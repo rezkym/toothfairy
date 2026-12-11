@@ -12,7 +12,7 @@ import { exportMethod } from '@/routes/staff/reports';
 
 export type ReportExportFormat = 'pdf' | 'xlsx' | 'csv';
 
-/** Kata baku design/05-ux-writing.md §4, urutan PDF → XLSX → CSV (03-system-design §10 [D-211]). */
+/** Kata baku design/05-ux-writing.md §4, urutan PDF → XLSX → CSV (domains/10-reports-audit/ui.md §4.1 [D-211]). */
 const FORMATS: { format: ReportExportFormat; label: string }[] = [
     { format: 'pdf', label: 'Ekspor PDF' },
     { format: 'xlsx', label: 'Ekspor Excel (XLSX)' },
@@ -36,7 +36,7 @@ export function exportUrl(
 /**
  * Menu "Ekspor" halaman laporan (domains/10-reports-audit/ui.md §3.1, D-212): tombol utama (satu per halaman) yang membuka tiga tautan unduh.
  * Respons ekspor berupa berkas (`attachment`), jadi item memakai tautan biasa `<a href download>`, bukan kunjungan
- * Inertia (03-system-design §10). `href` dihitung dari prop `filters` sehingga selalu mengikuti filter terpakai. Hanya
+ * Inertia (domains/10-reports-audit/backend.md §3.2). `href` dihitung dari prop `filters` sehingga selalu mengikuti filter terpakai. Hanya
  * dipasang halaman bila `auth.user.permissions` memuat `reports.export`; server tetap memeriksa izin.
  */
 export function ReportExportMenu({

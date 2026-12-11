@@ -59,7 +59,7 @@ describe('Alert varian (D-61, design/04 §4)', () => {
     });
 });
 
-// D-404 (dasar 06 §E, 08 §3 D-385 (2)): jenis alert (design/04-components/02-cards-alerts-badges.md §3) terbaca dari `data-variant`, bukan dari kelas warna.
+// D-404 (dasar 06-testing-konvensi.md §Vitest, 05-code-style.md §8 D-385 (2)): jenis alert (design/04-components/02-cards-alerts-badges.md §3) terbaca dari `data-variant`, bukan dari kelas warna.
 describe('Alert tanda jenis (D-404)', () => {
     it.each(Object.keys(variants))(
         'variant %s merender data-variant="%s"',

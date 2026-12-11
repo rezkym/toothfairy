@@ -1,5 +1,5 @@
 /**
- * Kontrak riwayat kunjungan (03-system-design §2.2 "Riwayat kunjungan", D-191; + `condition_code`/`symbol` D-192).
+ * Kontrak riwayat kunjungan (domains/06-clinical-records/backend.md §5, D-191; + `condition_code`/`symbol` D-192).
  * Waktu ISO-8601 UTC; tampilan memformat di zona `branch_timezone`.
  */
 
@@ -16,7 +16,7 @@ export type PatientVisitListItem = {
 /** Anggota akun untuk chip filter (`members`). */
 export type PatientVisitMember = { id: number; name: string };
 
-/** Satu field catatan medis yang terlihat pasien (urutan server, glossary §7). */
+/** Satu field catatan medis yang terlihat pasien (urutan server, domains/06-clinical-records/spec.md §6). */
 export type PatientVisitField = {
     key: string;
     label: string;

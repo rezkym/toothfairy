@@ -29,7 +29,7 @@ vi.mock('sonner', () => ({
 
 // Harapan dari domains/01-auth-account/ui.md §3 `staff/patients/show` + domains/02-access-organization/ui.md §2.3 `admin/users` (dialog dua isian wajib "Cara verifikasi" + "Alasan",
 // kode sekali 24px tabular-nums, "Salin", "Berlaku 15 menit, sekali pakai. Serahkan langsung ke pemilik akun.", "Kode hanya
-// ditampilkan sekali"), kontrak JSON 201/422/403/404/419 03-system-design §2.2 [D-204], pola kode sekali D-83/D-84, dan teks
+// ditampilkan sekali"), kontrak JSON 201/422/403/404/419 domains/01-auth-account/backend.md §5 [D-204], pola kode sekali D-83/D-84, dan teks
 // baru D-205 (judul, kalimat akibat, tombol, galat akses dan jaringan).
 const URL = '/staff/patients/9/password-reset';
 const fetchMock = vi.fn();

@@ -15,7 +15,7 @@ import type { PatientOdontogramEntry } from '@/components/visits-history/patient
 
 /**
  * Kondisi yang tampil di grafik pasien, dibentuk dari entri (D-192 d2): `code`/`symbol`/`color` dari server agar singkatan dan garis
- * warna sama dengan staf (D-228) (keputusan USER D-180 b, glossary §6.2). ID hanya kunci lokal tampilan (bukan ID server).
+ * warna sama dengan staf (D-228) (keputusan USER D-180 b, domains/07-odontogram/spec.md §6.7). ID hanya kunci lokal tampilan (bukan ID server).
  */
 function toChart(entries: PatientOdontogramEntry[]): {
     conditions: ToothConditionOption[];

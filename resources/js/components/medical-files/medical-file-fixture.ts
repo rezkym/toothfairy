@@ -3,7 +3,7 @@ import type {
     StaffPatientMedicalFile,
 } from '@/components/medical-files/medical-file';
 
-/** Data contoh fiktif item `files` (03-system-design §2.2, D-186) untuk Vitest. */
+/** Data contoh fiktif item `files` (domains/06-clinical-records/backend.md §5, D-186) untuk Vitest. */
 export function staffMedicalFile(
     overrides: Partial<StaffMedicalFile> = {},
 ): StaffMedicalFile {
