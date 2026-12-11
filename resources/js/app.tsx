@@ -4,7 +4,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { resolveLayout } from '@/layouts/resolve-layout';
 
 void createInertiaApp({
-    // Judul tab = "{h1} · {nama klinik}" (design/07 §5, D-278 butir 3); nama dari shared prop `name` (= APP_NAME).
+    // Judul tab = "{h1} · {nama klinik}" (design/05-ux-writing.md §16.1, D-278 butir 3); nama dari shared prop `name` (= APP_NAME).
     title: (title, page) => {
         const clinicName = String(page.props.name);
 

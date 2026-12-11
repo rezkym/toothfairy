@@ -448,7 +448,7 @@ export type WizardStep = 1 | 2 | 3 | 4;
 export type CalendarWalkInSession = CalendarSession | CalendarWalkInAlternative;
 
 /**
- * Satu panel di tumpukan (urutan bawah → atas, design/04 §16; v2 D-313): `session-list` selalu paling bawah bila ada;
+ * Satu panel di tumpukan (urutan bawah → atas, domains/08-assistant-calendar/ui.md §2.8; v2 D-313): `session-list` selalu paling bawah bila ada;
  * `detail` di atasnya (atau paling bawah bila dibuka dari kotak), lalu `wizard`/`history`; `walk-in` berdiri sendiri
  * atau tepat di atas `session-list` (tombol "Daftarkan pasien" panel daftar sesi).
  */
@@ -545,7 +545,7 @@ export type MoveIntent =
 
 /**
  * `MoveAppointmentDialog` (`panels/move-appointment-dialog.tsx`, milik P2; dirender **halaman**, satu instans): dialog
- * konfirmasi + alasan wajib untuk drag dan "Pindahkan…" (`design/04` §14.13). Drag mengisi `initialIntent`; tombol
+ * konfirmasi + alasan wajib untuk drag dan "Pindahkan…" (`domains/08-assistant-calendar/ui-calendar-grid.md` §3.7). Drag mengisi `initialIntent`; tombol
  * memberi `null` dan pengguna memilih posisi (sesi sama) atau sesi tujuan dari `targetSessions`. Selama `open`, halaman
  * menjeda reload kalender (D-316 (7)).
  */
@@ -592,7 +592,7 @@ export type MoveResult =
 
 /**
  * `SessionListPanel` (`panels/session-list-panel.tsx`, milik P2): daftar **penuh** kotak satu sesi (berantrean urut
- * `sort_order`, lalu pending) di tumpukan panel (`design/04` §14.12). Mode "Atur urutan": drag `@dnd-kit/sortable` dan
+ * `sort_order`, lalu pending) di tumpukan panel (`domains/08-assistant-calendar/ui-panels.md` §3.9). Mode "Atur urutan": drag `@dnd-kit/sortable` dan
  * tombol naik/turun, alasan wajib, `POST staff/queue/{session}/reorder` (D-317 (iv)).
  */
 export type SessionListPanelProps = {

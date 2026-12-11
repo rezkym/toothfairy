@@ -1,7 +1,7 @@
 import { BRANCH_TIMEZONES } from '@/lib/branch-timezones';
 
 /**
- * Tanggal lengkap `EEEE, d MMMM yyyy` locale `id` di zona klinik (design/07 §3).
+ * Tanggal lengkap `EEEE, d MMMM yyyy` locale `id` di zona klinik (design/05-ux-writing.md §15.1).
  * `timeZone` wajib diisi dari shared prop `clinicTimezone` (D-73, DL-57 b5); modul ini tidak menyimpan literal zona.
  */
 export function formatLongDate(iso: string, timeZone: string): string {
@@ -15,7 +15,7 @@ export function formatLongDate(iso: string, timeZone: string): string {
 }
 
 /**
- * Tanggal ringkas `d MMM yyyy` locale `id` (design/07 §3, D-71) untuk tanggal kalender `Y-m-d`
+ * Tanggal ringkas `d MMM yyyy` locale `id` (design/05-ux-writing.md §15.1, D-71) untuk tanggal kalender `Y-m-d`
  * tanpa jam (mis. tanggal lahir). Dibaca sebagai tanggal UTC agar hari tidak bergeser oleh zona.
  */
 export function formatShortDate(date: string): string {
@@ -27,7 +27,7 @@ export function formatShortDate(date: string): string {
     }).format(new Date(`${date}T00:00:00Z`));
 }
 
-/** Tanggal ringkas `d MMM yyyy` dari instan ISO di zona cabang (design/07 §3, D-102). */
+/** Tanggal ringkas `d MMM yyyy` dari instan ISO di zona cabang (design/05-ux-writing.md §15.1, D-102). */
 export function formatShortDateInZone(iso: string, timeZone: string): string {
     return new Intl.DateTimeFormat('id-ID', {
         day: 'numeric',
@@ -38,7 +38,7 @@ export function formatShortDateInZone(iso: string, timeZone: string): string {
 }
 
 /**
- * Tanggal lengkap `EEEE, d MMMM yyyy` locale `id` (design/07 §3) untuk tanggal kalender `Y-m-d` yang sudah lokal cabang,
+ * Tanggal lengkap `EEEE, d MMMM yyyy` locale `id` (design/05-ux-writing.md §15.1) untuk tanggal kalender `Y-m-d` yang sudah lokal cabang,
  * mis. tanggal kontrol `due_on` (D-189, D-190). Dibaca sebagai tanggal UTC agar hari tidak bergeser oleh zona.
  */
 export function formatLongCalendarDate(date: string): string {
@@ -51,7 +51,7 @@ export function formatLongCalendarDate(date: string): string {
 }
 
 /**
- * Nama hari singkat `EEE` locale `id` (design/07 §3, strip tanggal), mis. `Sel`, untuk tanggal kalender `Y-m-d`.
+ * Nama hari singkat `EEE` locale `id` (design/05-ux-writing.md §15.1, strip tanggal), mis. `Sel`, untuk tanggal kalender `Y-m-d`.
  * Dibaca sebagai tanggal UTC agar hari tidak bergeser oleh zona.
  */
 export function formatWeekdayShort(date: string): string {
@@ -84,19 +84,19 @@ function formatCalendarDate(
 }
 
 /**
- * Jam `HH.mm` 24 jam berpemisah titik (design/07 §3), mis. `14.31`, tanpa singkatan zona. Dipakai indikator kesegaran
+ * Jam `HH.mm` 24 jam berpemisah titik (design/05-ux-writing.md §15.1), mis. `14.31`, tanpa singkatan zona. Dipakai indikator kesegaran
  * data (D-157). `timeZone` dari halaman (`branch_timezone` sesi atau shared prop `clinicTimezone`, D-73).
  */
 export function formatTime(iso: string, timeZone: string): string {
     return formatClock(iso, timeZone, false);
 }
 
-/** Jam `HH.mm` + singkatan zona cabang (design/07 §3, D-149), mis. `08.10 WIB`. */
+/** Jam `HH.mm` + singkatan zona cabang (design/05-ux-writing.md §15.1, D-149), mis. `08.10 WIB`. */
 export function formatTimeWithZone(iso: string, timeZone: string): string {
     return withZoneAbbreviation(formatTime(iso, timeZone), timeZone);
 }
 
-/** Jam `HH.mm.ss` (design/07 §3, "Diperbarui 14.32.05"), mis. `14.32.05`, tanpa zona; zona dari prop seperti `formatTime`. */
+/** Jam `HH.mm.ss` (design/05-ux-writing.md §15.1, "Diperbarui 14.32.05"), mis. `14.32.05`, tanpa zona; zona dari prop seperti `formatTime`. */
 export function formatTimeWithSeconds(iso: string, timeZone: string): string {
     return formatClock(iso, timeZone, true);
 }
@@ -124,7 +124,7 @@ function formatClock(
 }
 
 /**
- * Tanggal ringkas + jam `d MMM yyyy, HH.mm` locale `id`, jam 24 jam berpemisah titik (design/07 §3) di zona klinik.
+ * Tanggal ringkas + jam `d MMM yyyy, HH.mm` locale `id`, jam 24 jam berpemisah titik (design/05-ux-writing.md §15.1) di zona klinik.
  * `timeZone` wajib dari shared prop `clinicTimezone` (D-73).
  */
 export function formatDateTime(iso: string, timeZone: string): string {
@@ -146,7 +146,7 @@ export function formatDateTime(iso: string, timeZone: string): string {
 }
 
 /**
- * Waktu relatif notifikasi (design/07 §3, D-160): hari yang sama di zona → `Hari ini, 14.32`, sehari sebelumnya →
+ * Waktu relatif notifikasi (design/05-ux-writing.md §15.1, D-160): hari yang sama di zona → `Hari ini, 14.32`, sehari sebelumnya →
  * `Kemarin, 14.32`, lebih lama → `formatDateTime` (`9 Nov 2026, 14.32`). `timeZone` dari shared prop `clinicTimezone`.
  */
 export function formatRelativeDateTime(
@@ -187,7 +187,7 @@ function calendarDayIn(moment: Date, timeZone: string): number {
 }
 
 /**
- * Tenggat: `formatDateTime` + singkatan zona cabang (design/07 §3, D-84), mis. `15 Nov 2026, 19.00 WIB`.
+ * Tenggat: `formatDateTime` + singkatan zona cabang (design/05-ux-writing.md §15.1, D-84), mis. `15 Nov 2026, 19.00 WIB`.
  * Singkatan diambil dari label `lib/branch-timezones` (satu sumber, D-77); zona di luar tiga zona Indonesia
  * tampil tanpa singkatan.
  */
@@ -196,7 +196,7 @@ export function formatDateTimeWithZone(iso: string, timeZone: string): string {
 }
 
 /**
- * Rentang jam `HH.mm–HH.mm` + singkatan zona cabang (design/07 §3, D-91), mis. `08.00–12.00 WIB`.
+ * Rentang jam `HH.mm–HH.mm` + singkatan zona cabang (design/05-ux-writing.md §15.1, D-91), mis. `08.00–12.00 WIB`.
  * Jam masuk sebagai `HH:mm` yang sudah lokal cabang (D-90), jadi tidak dikonversi zona.
  */
 export function formatTimeRange(
@@ -207,14 +207,14 @@ export function formatTimeRange(
     return withZoneAbbreviation(formatPlainTimeRange(start, end), timeZone);
 }
 
-/** Rentang jam `HH.mm–HH.mm` tanpa zona (ringkasan pilihan ponsel design/05 §7, D-118 butir 8), jam sudah lokal. */
+/** Rentang jam `HH.mm–HH.mm` tanpa zona (ringkasan pilihan ponsel domains/04-booking/ui.md §2.1, D-118 butir 8), jam sudah lokal. */
 export function formatPlainTimeRange(start: string, end: string): string {
     return `${start.replace(':', '.')}–${end.replace(':', '.')}`;
 }
 
 /**
  * Hari singkat + tanggal + bulan singkat `EEE d MMM` locale `id` di zona yang diberikan, mis. `Sel 10 Nov`
- * (ringkasan pilihan ponsel design/05 §7, D-118 butir 8). `timeZone` = `branch_timezone` sesi.
+ * (ringkasan pilihan ponsel domains/04-booking/ui.md §2.1, D-118 butir 8). `timeZone` = `branch_timezone` sesi.
  */
 export function formatWeekdayDayMonth(iso: string, timeZone: string): string {
     const parts = Object.fromEntries(
@@ -338,7 +338,7 @@ export function localToCalendarDate(date: Date): string {
 }
 
 /**
- * Rentang tanggal kalender ringkas (design/07 §3 `d MMM yyyy`): satu hari `12 Nov 2026`; tahun sama `1 Nov – 12 Nov 2026`;
+ * Rentang tanggal kalender ringkas (design/05-ux-writing.md §15.1 `d MMM yyyy`): satu hari `12 Nov 2026`; tahun sama `1 Nov – 12 Nov 2026`;
  * tahun berbeda `28 Des 2026 – 3 Jan 2027`.
  */
 export function formatCalendarRange(from: string, to: string): string {

@@ -16,9 +16,9 @@ import { edit as profile } from '@/routes/profile';
 import type { NavItem } from '@/types';
 
 /**
- * Tujuan bottom nav pasien (design/03 §3, DL-49): Beranda, Daftar, Keluarga, Riwayat, Akun.
+ * Tujuan bottom nav pasien (design/03-layout-navigation.md §3, DL-49): Beranda, Daftar, Keluarga, Riwayat, Akun.
  * Kelima tujuan sudah lengkap sejak "Riwayat" ditambahkan (D-192 a). `activePrefixes`: awalan path lain yang membuat
- * item aktif — Riwayat juga aktif di detail kunjungan dan halaman Kontrol (dicapai lewat tab Riwayat, design/03 §3).
+ * item aktif — Riwayat juga aktif di detail kunjungan dan halaman Kontrol (dicapai lewat tab Riwayat, design/03-layout-navigation.md §3).
  */
 const patientNavItems: NavItem[] = [
     // "Beranda" (patient/dashboard di /dashboard), ikon House: D-137.

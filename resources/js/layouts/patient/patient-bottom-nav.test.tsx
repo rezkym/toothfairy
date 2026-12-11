@@ -34,7 +34,7 @@ function renderAt(url: string) {
     return render(<PatientBottomNav />);
 }
 
-// design/03 §3 (DL-49) dan D-47 butir (1) dan (3).
+// design/03-layout-navigation.md §3 (DL-49) dan D-47 butir (1) dan (3).
 describe('PatientBottomNav (DL-49, design/03 §3, D-47)', () => {
     // D-192 (a) [harapan lama "Beranda, Daftar, Keluarga, Akun" + "Riwayat tidak ada" diubah atas izin D-192 g]: lima tujuan.
     it('lima tujuan urutan design/03 §3: Beranda, Daftar, Keluarga, Riwayat, Akun', () => {
@@ -57,7 +57,7 @@ describe('PatientBottomNav (DL-49, design/03 §3, D-47)', () => {
         expect(links[4].getAttribute('href')).toBe('/settings/profile');
     });
 
-    // D-192 (a): Riwayat aktif di daftar, detail kunjungan, dan halaman Kontrol (dicapai lewat tab Riwayat, design/03 §3).
+    // D-192 (a): Riwayat aktif di daftar, detail kunjungan, dan halaman Kontrol (dicapai lewat tab Riwayat, design/03-layout-navigation.md §3).
     it.each(['/visits', '/visits/5', '/follow-ups'])(
         'Riwayat aktif di %s',
         (url) => {
@@ -122,7 +122,7 @@ describe('PatientBottomNav (DL-49, design/03 §3, D-47)', () => {
         expect(nav.className).not.toMatch(/shadow/);
         expect(nav.className).toContain('pb-[env(safe-area-inset-bottom)]');
 
-        // Tinggi bar 56px (design/02 §7.2) di atas area safe-area.
+        // Tinggi bar 56px (design/02-design-tokens-ukuran.md §7.2) di atas area safe-area.
         expect(nav.querySelector('ul')?.className).toContain('h-14');
     });
 

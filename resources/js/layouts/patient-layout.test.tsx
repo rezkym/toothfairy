@@ -67,7 +67,7 @@ function renderLayout(isMobile: boolean) {
     );
 }
 
-// design/03 §1 dan §3 (DL-49), D-46 butir (3), D-47 butir (1) dan (3).
+// design/03-layout-navigation.md §1 dan §3 (DL-49), D-46 butir (3), D-47 butir (1) dan (3).
 describe('PatientLayout (DL-49, design/03 §3, D-47)', () => {
     it('<1024px: top bar 56px berisi h1 nama halaman 20px/600 tanpa merek, menu akun, isi, dan bottom nav', () => {
         renderLayout(true);
@@ -107,7 +107,7 @@ describe('PatientLayout (DL-49, design/03 §3, D-47)', () => {
             document.querySelector('[data-test="patient-top-bar"]'),
         ).toBeNull();
         expect(screen.queryByRole('link', { name: 'Akun' })).toBeNull();
-        // design/03 §3 dan DL-57 (a): ≥1024px pasien memakai sidebar dengan grup "Pasien".
+        // design/03-layout-navigation.md §3 dan DL-57 (a): ≥1024px pasien memakai sidebar dengan grup "Pasien".
         expect(screen.getByRole('link', { name: 'Keluarga' })).not.toBeNull();
         expect(screen.getByText('Isi halaman')).not.toBeNull();
     });

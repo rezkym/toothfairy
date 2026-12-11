@@ -207,8 +207,8 @@ describe('D-252: token tema dan CSS odontogram terpisah', () => {
     });
 });
 
-// Sumber: design/02 §4 (`--now-line`), §3 (`text-primary-active`), §7.4 (geometri), §7.5 (gerak panel), §8
-// (`--unavailable-pattern`), §12 butir 6; D-306, D-310 butir 3, 9, 10; D-312 U4. Pemilik token: worker K (R0 S2).
+// Sumber: design/02-design-tokens.md §4 (`--now-line`), §3 (`text-primary-active`), design/02-design-tokens-ukuran.md §7.4 (geometri), §7.5 (gerak panel), design/02-design-tokens.md §8
+// (`--unavailable-pattern`), design/02-design-tokens.md §12 butir 6; D-306, D-310 butir 3, 9, 10; D-312 U4. Pemilik token: worker K (R0 S2).
 describe('D-306/D-310/D-312: token kalender sesi asisten', () => {
     const tokens = rootTokens(appCss);
 
@@ -272,7 +272,7 @@ describe('D-306/D-310/D-312: token kalender sesi asisten', () => {
     });
 });
 
-// Angka kontras di design/02 §3, §4, §8 dan design/04 §14.4–§14.5 (rumus WCAG 2.1, 2 desimal) untuk pasangan yang
+// Angka kontras di design/02-design-tokens.md §3, §4, §8 dan domains/08-assistant-calendar/ui-calendar-grid.md §3.1–§3.4 (rumus WCAG 2.1, 2 desimal) untuk pasangan yang
 // semua nilainya hex di `:root`; pasangan dengan token oklch (status `-soft`) dibuktikan `DesignTokenTest` di browser.
 describe('D-312: kontras pasangan warna kalender sesuai angka dokumen', () => {
     const tokens = rootTokens(appCss);

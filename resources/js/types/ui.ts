@@ -5,7 +5,7 @@ import type { BreadcrumbItem } from '@/types/navigation';
 export type AppLayoutProps = {
     children: ReactNode;
     breadcrumbs?: BreadcrumbItem[];
-    /** Tujuan tombol Kembali di top bar ponsel pasien (design/03 §3); hanya halaman detail pasien yang mengisinya. */
+    /** Tujuan tombol Kembali di top bar ponsel pasien (design/03-layout-navigation.md §3); hanya halaman detail pasien yang mengisinya. */
     backHref?: NonNullable<InertiaLinkProps['href']>;
 };
 

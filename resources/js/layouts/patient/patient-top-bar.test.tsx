@@ -30,8 +30,8 @@ vi.mock('@inertiajs/react', () => ({
 
 afterEach(() => cleanup());
 
-// design/03 §3: "Halaman detail menampilkan tombol kembali (chevron) di kiri h1"; prop opsional `backHref` (D-139
-// butir 7b) sehingga halaman pasien lain tidak berubah; target sentuh ≥44px (design/07 §5), cincin fokus D-114.
+// design/03-layout-navigation.md §3: "Halaman detail menampilkan tombol kembali (chevron) di kiri h1"; prop opsional `backHref` (D-139
+// butir 7b) sehingga halaman pasien lain tidak berubah; target sentuh ≥44px (design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh), cincin fokus D-114.
 describe('PatientTopBar pemicu menu akun (D-252, MT-T12.1-03)', () => {
     it('avatar berupa Button kit ikon bulat 44px (kelas dasar Button kit hadir)', () => {
         render(<PatientTopBar title="Beranda" />);

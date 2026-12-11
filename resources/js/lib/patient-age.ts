@@ -1,5 +1,5 @@
 /**
- * Umur pasien untuk header `staff/patients/show` (design/03 §5, D-133 butir 8): "{n} th" bila sudah >= 1 tahun,
+ * Umur pasien untuk header `staff/patients/show` (design/03-layout-navigation.md §5, D-133 butir 8): "{n} th" bila sudah >= 1 tahun,
  * "{n} bln" (bulan penuh) bila < 1 tahun. `birthDate` = `Y-m-d` tanpa zona (kontrak D-132); "hari ini" dibaca di zona
  * klinik (`timeZone` dari shared prop `clinicTimezone`, D-73) agar hari ulang tahun tidak bergeser. `now` hanya untuk test.
  */

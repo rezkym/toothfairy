@@ -20,7 +20,7 @@ function isPatientOnly(page: Page): boolean {
     );
 }
 
-/** Kerangka halaman dari nama halaman Inertia (design/03 §1, §3.1). */
+/** Kerangka halaman dari nama halaman Inertia (design/03-layout-navigation.md §1, §3.1). */
 export function resolveLayout(name: string, page: Page) {
     switch (true) {
         case name.startsWith('auth/'):

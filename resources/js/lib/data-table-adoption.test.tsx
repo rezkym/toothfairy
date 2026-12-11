@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 // Sumber: D-265 (Data Table TanStack), D-285 (semua tabel daftar menjadi Data Table; pengecualian `staff/reports` dan
 // `patient/family-members`, D-285 (4)), D-287 (cari lewat `DataTableToolbar`), D-291 (bar atas), D-294
-// (`ui/pagination` primitif shadcn yang hanya dipakai `DataTablePagination`), D-304 (paginasi di baris bawah tabel, tanpa bar info), design/04 §7.1a dan §7.4,
+// (`ui/pagination` primitif shadcn yang hanya dipakai `DataTablePagination`), D-304 (paginasi di baris bawah tabel, tanpa bar info), design/04-components/04-data-table.md §Pemakaian dan fitur, §Paginasi,
 // 06-code-style.md §C2 dan §F3. Memindai halaman dan komponen semua tabel daftar.
 const jsDir = join(process.cwd(), 'resources/js');
 

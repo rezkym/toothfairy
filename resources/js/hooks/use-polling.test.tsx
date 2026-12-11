@@ -15,7 +15,7 @@ import {
 } from '@/hooks/use-polling';
 
 // Harapan dari 03-system-design §7 (tabel interval, paragraf hook, kontrak JSON D-155/D-156), PRD LIVE-02/04/05/06,
-// §8.3 butir 4 dan 6, design/04 §6 dan keputusan D-157 (jawaban Orca msg_42ba7a11b9d0). Waktu dipalsukan (fake timers),
+// butir Penjadwalan, design/04-components/02-cards-alerts-badges.md §9 dan keputusan D-157 (jawaban Orca msg_42ba7a11b9d0). Waktu dipalsukan (fake timers),
 // `fetch` diganti stub; tidak ada jaringan.
 type Payload = {
     queue_version?: number;
