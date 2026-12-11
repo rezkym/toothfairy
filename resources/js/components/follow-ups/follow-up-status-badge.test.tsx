@@ -7,7 +7,7 @@ import { FollowUpStatusBadge } from '@/components/follow-ups/follow-up-status-ba
 // cancelled → neutral; label domains/06-clinical-records/spec.md §6 dari `status_label`.
 afterEach(() => cleanup());
 
-describe('FollowUpStatusBadge (design/04 §5.2, glossary §5.4)', () => {
+describe('FollowUpStatusBadge (design/04-components/02-cards-alerts-badges.md §8.2, domains/06-clinical-records/spec.md §6)', () => {
     it.each([
         ['scheduled', 'Terjadwal', 'info'],
         ['completed', 'Selesai', 'success'],

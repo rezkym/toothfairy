@@ -59,7 +59,7 @@ function renderPanel(canUpdate: boolean) {
     );
 }
 
-describe('VisitFollowUpsPanel (design/06 §4, D-189, D-190)', () => {
+describe('VisitFollowUpsPanel (domains/06-clinical-records/ui.md §2.3, D-189, D-190)', () => {
     it('dokter pemilik: tombol utama "Tambah jadwal kontrol" membuka sheet tambah; aksi baris tersedia; tanpa alert hanya-baca', () => {
         renderPanel(true);
 

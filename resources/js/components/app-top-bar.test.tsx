@@ -74,7 +74,7 @@ describe('AppTopBar — merek desktop (D-278 butir 3)', () => {
     });
 });
 
-describe('AppTopBar — ponsel (design/03 §4, D-46)', () => {
+describe('AppTopBar — ponsel (design/03-layout-navigation.md §3.2, D-46)', () => {
     // Pengganti Browser NestedMenuTest "D-260: Pengaturan akun petugas di ponsel ..." (bagian tombol "Buka menu").
     it('di bawah 1024px ada tombol "Buka menu" (sheet sidebar)', () => {
         mocks.isMobile = true;

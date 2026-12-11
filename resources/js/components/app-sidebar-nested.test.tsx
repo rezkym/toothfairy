@@ -398,7 +398,7 @@ describe('AppSidebar judul grup (D-262: grup berisi satu item tingkat atas tanpa
 
 // Pengganti Browser AppShellTest "D-262: menu hanya berisi item yang halamannya ada ..." dan NestedMenuTest "D-262: grup berisi satu item
 // tanpa judul ..." (design/03-layout-navigation-sidebar.md §2.1): teks sidebar, bukan hanya daftar judul grup.
-describe('AppSidebar teks sidebar (D-262, design/03 §2.1)', () => {
+describe('AppSidebar teks sidebar (D-262, design/03-layout-navigation-sidebar.md §2.1)', () => {
     it('akun tanpa peran: hanya Dashboard; tanpa judul "Hari ini", Pengaturan akun, Keluar, atau sisa kit (Repository, Documentation, Platform)', () => {
         renderSidebar({ roles: [], permissions: [] });
 
@@ -469,7 +469,7 @@ describe('AppSidebar tanpa tombol di bawah sidebar (D-262)', () => {
     });
 });
 
-describe('AppSidebar buka dan tutup induk (D-262, design/07 §5)', () => {
+describe('AppSidebar buka dan tutup induk (D-262, design/06-accessibility.md §Fokus keyboard)', () => {
     it('induk adalah tautan ke halamannya + tombol chevron ber-aria-expanded; anak belum dirender', () => {
         renderSidebar(DOCTOR);
 
@@ -631,7 +631,7 @@ describe('AppSidebar item aktif dan induk terbuka (D-262)', () => {
 
 // design/03-layout-navigation-sidebar.md §2.1, D-262, D-262 "item aktif": di tiap halaman Administrasi tepat satu item aktif = item halaman itu
 // (harapan yang dulu dicek di Browser per halaman: nav-admin-* data-active).
-describe('AppSidebar item aktif di halaman Administrasi (design/03 §2.1, D-262)', () => {
+describe('AppSidebar item aktif di halaman Administrasi (design/03-layout-navigation-sidebar.md §2.1, D-262)', () => {
     it.each([
         ['/admin/users', 'nav-admin-users'],
         ['/admin/branches', 'nav-admin-branches'],

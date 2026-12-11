@@ -249,7 +249,7 @@ describe('UserTable isi baris (ACCESS-08, D-80, D-81)', () => {
         );
     });
 
-    it('role tampil sebagai chip berlabel (glossary), satu chip per role; tanpa role tampil "—"', () => {
+    it('role tampil sebagai chip berlabel (domains/02-access-organization/spec.md §6.2), satu chip per role; tanpa role tampil "—"', () => {
         renderTable([
             user({
                 id: 5,

@@ -95,7 +95,7 @@ describe('DoctorSheet "Tambah dokter" (SCHED-02, D-79)', () => {
         expect(text('label[for="name"]')).not.toContain('(opsional)');
     });
 
-    it('07-security §2.1, D-78: sheet tidak memuat isian atau teks "Password"', () => {
+    it('04-security-privacy.md §Sandi awal bersama, D-78: sheet tidak memuat isian atau teks "Password"', () => {
         renderSheet();
 
         expect(text('[role="dialog"]')).not.toContain('Password');

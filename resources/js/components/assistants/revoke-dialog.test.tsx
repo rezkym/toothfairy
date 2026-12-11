@@ -70,7 +70,7 @@ function byTest(id: string): HTMLElement {
     return element;
 }
 
-describe('RevokeDialog (D-86, D-87, design/04 §8.1)', () => {
+describe('RevokeDialog (D-86, D-87, design/04-components/05-overlays-feedback.md §1)', () => {
     it('judul menyebut nama asisten, satu kalimat akibat, Kembali dan Cabut asisten, tombol Tutup, tanpa galat dan tanpa "Apakah Anda yakin"', () => {
         renderDialog();
 

@@ -103,7 +103,7 @@ function lastOptions() {
 }
 
 describe('GrantDelegationSheet (D-169, D-170, D-171)', () => {
-    it('judul, deskripsi, label field sesuai urutan design/06, tanpa Catatan internal, tombol Simpan + Kembali', () => {
+    it('judul, deskripsi, label field sesuai urutan domains/06-clinical-records/ui.md §2.6, tanpa Catatan internal, tombol Simpan + Kembali', () => {
         renderSheet([SARI, BUDI]);
 
         expect(

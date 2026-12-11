@@ -175,7 +175,7 @@ describe('DoctorBranchesSheet (D-229, D-231)', () => {
         expect(onOpenChange).not.toHaveBeenCalled();
     });
 
-    it('design/04 §2.1 (dipindah dari Browser, D-402): galat branch_ids memindahkan fokus dari tombol Simpan ke kotak centang pertama', () => {
+    it('design/04-components/01-buttons-forms.md §5 (dipindah dari Browser, D-402): galat branch_ids memindahkan fokus dari tombol Simpan ke kotak centang pertama', () => {
         renderSheet();
         submit();
         const save = screen.getByRole('button', { name: 'Simpan' });

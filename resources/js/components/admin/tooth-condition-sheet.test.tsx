@@ -172,7 +172,7 @@ describe('ToothConditionSheet ubah (ODONTO-02, D-12, D-215)', () => {
     });
 });
 
-describe('ToothConditionSheet galat (design/04 §2.1)', () => {
+describe('ToothConditionSheet galat (design/04-components/01-buttons-forms.md §5)', () => {
     it('galat di bawah field, aria-invalid, aria-describedby, fokus ke field galat pertama', () => {
         state.errors = {
             label: 'Label sudah dipakai kondisi lain.',

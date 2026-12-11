@@ -626,7 +626,7 @@ describe('AppSidebar grup Praktik (D-91, D-102)', () => {
         expect(hasGroup('Praktik')).toBe(false);
     });
 
-    it('urutan grup: Pasien, Praktik, lalu Dokter (design/03 §2.1)', () => {
+    it('urutan grup: Pasien, Praktik, lalu Dokter (design/03-layout-navigation-sidebar.md §2.1)', () => {
         renderSidebar({
             roles: ['doctor', 'patient'],
             permissions: [
@@ -703,7 +703,7 @@ describe('AppSidebar item Laporan (D-209, D-210)', () => {
 
 // design/03-layout-navigation.md §8, D-94 A1: kerangka onboarding — sidebar hanya "Onboarding". [Lama: + "Keluar" di bawah sidebar (D-94 A2);
 // baru: "Keluar" lewat menu avatar, D-262/D-259 atas izin D-254 c.]
-describe('AppSidebar kerangka onboarding (design/03 §8, D-94)', () => {
+describe('AppSidebar kerangka onboarding (design/03-layout-navigation.md §8, D-94)', () => {
     it('di halaman staff/onboarding/show hanya menampilkan Onboarding, tanpa Keluar di sidebar', () => {
         mocks.component = 'staff/onboarding/show';
         renderSidebar({
@@ -744,7 +744,7 @@ describe('AppSidebar kerangka onboarding (design/03 §8, D-94)', () => {
 });
 
 // design/03-layout-navigation-sidebar.md §2.1, D-121, D-122 butir 2: item "Persetujuan" di grup "Hari ini" di bawah Dashboard, badge neutral hitungan.
-describe('AppSidebar item Persetujuan (design/03 §2.1, D-122)', () => {
+describe('AppSidebar item Persetujuan (design/03-layout-navigation-sidebar.md §2.1, D-122)', () => {
     it.each(['doctor', 'assistant'])(
         '%s dengan izin appointments.manage melihat Persetujuan di bawah Dashboard',
         (role) => {
@@ -834,7 +834,7 @@ describe('AppSidebar item Persetujuan (design/03 §2.1, D-122)', () => {
 
     // D-402 (dulu Browser `StaffAppointmentShowTest` BOOK-10): halaman detail pendaftaran tidak ada di menu sidebar
     // (design/03-layout-navigation-sidebar.md §2.1), jadi tidak ada item menu yang aktif di sana.
-    it('BOOK-10, design/03 §2.1: halaman detail pendaftaran (/staff/appointments/7) tidak punya item menu yang aktif', () => {
+    it('BOOK-10, design/03-layout-navigation-sidebar.md §2.1: halaman detail pendaftaran (/staff/appointments/7) tidak punya item menu yang aktif', () => {
         mocks.url = '/staff/appointments/7';
         mocks.pendingApprovalsCount = 2;
         renderSidebar({
@@ -986,7 +986,7 @@ describe('AppSidebar item Dashboard (D-124)', () => {
 // design/03-layout-navigation-sidebar.md §2.1 (grup "Hari ini": Daftar walk-in → staff/walk-in/create, asisten/admin klinik), D-266: kemampuan datang dari
 // server (`auth.user.can_walk_in` = izin appointments.manage + patients.manage + bukan dokter murni); dokter tidak melihatnya.
 // Lama (D-129 butir 3): doctor/assistant + dua izin → baru: peran harian + `can_walk_in`, dokter dikecualikan [D-266, D-267 a].
-describe('AppSidebar item Daftar walk-in (design/03 §2.1, D-129, D-266)', () => {
+describe('AppSidebar item Daftar walk-in (design/03-layout-navigation-sidebar.md §2.1, D-129, D-266)', () => {
     it.each(['assistant', 'admin'])(
         '%s dengan can_walk_in melihat "Daftar walk-in" setelah Persetujuan',
         (role) => {
@@ -1065,7 +1065,7 @@ describe('AppSidebar item Daftar walk-in (design/03 §2.1, D-129, D-266)', () =>
 
 // design/03-layout-navigation-sidebar.md §2.1 (grup "Pasien": Pasien → staff/patients/index, assistant/doctor), D-132 (halaman memerlukan
 // patients.manage), D-133 butir 14: ikon Users, satu grup "Pasien" bersama item pasien-akun (urutan D-112 tetap).
-describe('AppSidebar item Pasien petugas (design/03 §2.1, D-133)', () => {
+describe('AppSidebar item Pasien petugas (design/03-layout-navigation-sidebar.md §2.1, D-133)', () => {
     it.each(['doctor', 'assistant'])(
         '%s dengan izin patients.manage melihat grup Pasien berisi item "Pasien"',
         (role) => {
@@ -1141,7 +1141,7 @@ describe('AppSidebar item Pasien petugas (design/03 §2.1, D-133)', () => {
 // design/03-layout-navigation-sidebar.md §2.1 (grup "Hari ini": Antrean → staff/queue/show, assistant/doctor, setelah Persetujuan dan sebelum Daftar
 // walk-in), domains/05-queue/backend.md §4 D-148 (halaman memerlukan `queue.manage`; `appointments.manage` tidak menggantikan),
 // D-149 butir 11: ikon ListOrdered, data-test nav-queue, tanpa badge.
-describe('AppSidebar item Antrean (design/03 §2.1, D-149)', () => {
+describe('AppSidebar item Antrean (design/03-layout-navigation-sidebar.md §2.1, D-149)', () => {
     it.each(['assistant', 'admin'])(
         '%s dengan izin queue.manage melihat "Antrean" setelah Persetujuan dan sebelum Daftar walk-in',
         (role) => {

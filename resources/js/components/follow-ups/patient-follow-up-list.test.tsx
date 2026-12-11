@@ -18,7 +18,7 @@ function row(id: number): HTMLElement {
     )!;
 }
 
-describe('PatientFollowUpRow (design/06 §3, D-189, D-190, D-289)', () => {
+describe('PatientFollowUpRow (domains/06-clinical-records/ui.md §2.7, D-189, D-190, D-289)', () => {
     it('baris: nama pasien, "Kontrol {tanggal lengkap}", "dokter · cabang", saran kontrol utuh, badge status — urutan sesuai pemanggil', () => {
         render(
             <ul>

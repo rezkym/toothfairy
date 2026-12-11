@@ -61,7 +61,7 @@ describe('RevokeDelegationDialog (D-169, D-171)', () => {
         ).toBe('destructive');
     });
 
-    it('fokus awal di "Kembali" (aksi merusak, design/04 §8.1)', async () => {
+    it('fokus awal di "Kembali" (aksi merusak, design/04-components/05-overlays-feedback.md §1)', async () => {
         renderDialog();
 
         await vi.waitFor(() =>

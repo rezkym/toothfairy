@@ -70,7 +70,7 @@ describe('ConsentTextActivate (D-217 b, c)', () => {
         expect(screen.queryByRole('dialog')).toBeNull();
     });
 
-    it('dialog: judul menyebut versi, kalimat design/06 persis, kalimat kedua pelaku, "Kembali" fokus awal, aksi bukan destructive', () => {
+    it('dialog: judul menyebut versi, kalimat domains/11-admin-settings/ui.md §4 persis, kalimat kedua pelaku, "Kembali" fokus awal, aksi bukan destructive', () => {
         open();
 
         expect(

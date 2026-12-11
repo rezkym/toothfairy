@@ -30,7 +30,7 @@ function card(): HTMLElement {
     return document.querySelector<HTMLElement>('[data-test="next-follow-up"]')!;
 }
 
-describe('NextFollowUpCard (design/06 §3 butir 4, D-189, D-190)', () => {
+describe('NextFollowUpCard (domains/06-clinical-records/ui.md §2.7, D-189, D-190)', () => {
     it('ada kontrol: judul, satu baris lengkap, badge, tautan ke halaman Kontrol', () => {
         render(<NextFollowUpCard followUp={patientFollowUp()} />);
 

@@ -347,7 +347,7 @@ describe('AssistantDelegationTable (D-173, D-174, D-265)', () => {
         expect(byTest('delegation-5-status').textContent).toBe('Aktif');
     });
 
-    it('baris milik asisten: chip field, cabang, berlaku sampai di zona cabang + singkatan, badge Aktif dan Dicabut (design/06 §4, design/07 §3)', () => {
+    it('baris milik asisten: chip field, cabang, berlaku sampai di zona cabang + singkatan, badge Aktif dan Dicabut (domains/06-clinical-records/ui.md §2.6, design/05-ux-writing.md §15.1)', () => {
         renderMine([
             MINE,
             { ...MINE, id: 6, status: 'revoked', status_label: 'Dicabut' },

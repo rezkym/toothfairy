@@ -205,7 +205,7 @@ describe('AuditLogDetail non-klinis (D-218, D-219 b)', () => {
     });
 });
 
-describe('AuditLogDetail restricted (D-218 K1/K6, design/06 §5)', () => {
+describe('AuditLogDetail restricted (D-218 K1/K6, domains/10-reports-audit/ui.md §4.2)', () => {
     it('menampilkan catatan tetap, metadata info, dan nama field berubah berlabel; tanpa Sebelum/Sesudah', () => {
         renderDetail(
             detail({

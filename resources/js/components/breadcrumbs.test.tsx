@@ -8,7 +8,7 @@ afterEach(cleanup);
 // Harapan dari domains/04-booking/ui.md §2.3, §2.4 (breadcrumb "Beranda › Pendaftaran" dan "Pendaftaran › Ubah jadwal") [D-142, D-143] dan pola breadcrumb
 // biasa: item sebelum yang terakhir = tautan ber-`href`; item terakhir = halaman sekarang (`aria-current="page"`), bukan tautan.
 // Halaman mengisi item lewat `setLayoutProps` (diuji di test halaman); penampilannya dibuktikan di sini untuk semua halaman.
-describe('Breadcrumbs (design/06 §4, D-142, D-143)', () => {
+describe('Breadcrumbs (domains/04-booking/ui.md §2.3, §2.4, D-142, D-143)', () => {
     const items = [
         { title: 'Beranda', href: '/staff/dashboard' },
         { title: 'Pendaftaran', href: '/staff/appointments/30' },

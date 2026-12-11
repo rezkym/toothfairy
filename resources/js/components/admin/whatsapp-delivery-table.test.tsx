@@ -137,7 +137,7 @@ describe('WhatsappDeliveryTable (D-20, D-202, D-203)', () => {
         expect(byTest('delivery-8-attempt')?.textContent).toContain('ke-3');
     });
 
-    it('tone badge per WhatsappDeliveryState sesuai design/04 §5.2', () => {
+    it('tone badge per WhatsappDeliveryState sesuai design/04-components/02-cards-alerts-badges.md §8.2', () => {
         const tones = {
             queued: 'neutral',
             attempted: 'info',

@@ -72,7 +72,7 @@ const handlers = () => ({
     onCancel: vi.fn(),
 });
 
-describe('StaffFollowUpList (design/06 §4, D-189, D-190)', () => {
+describe('StaffFollowUpList (domains/06-clinical-records/ui.md §2.3, D-189, D-190)', () => {
     it('D-289, D-288: judul tanpa total, tabel bergaris (kolom Tanggal kontrol, Status, Saran kontrol), baris tanggal lengkap / "Tanpa tanggal kontrol", saran / "—", badge', () => {
         render(
             <StaffFollowUpList

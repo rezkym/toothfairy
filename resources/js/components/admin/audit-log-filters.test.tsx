@@ -345,7 +345,7 @@ describe('AuditLogFilters (D-219 a, D-291, D-292)', () => {
         ).toBeNull();
     });
 
-    it('galat server tampil di bawah kontrol terkait dengan aria-invalid dan aria-describedby (design/04 §2.1)', () => {
+    it('galat server tampil di bawah kontrol terkait dengan aria-invalid dan aria-describedby (design/04-components/01-buttons-forms.md §5)', () => {
         renderFilters({
             errors: {
                 date_to: 'Tanggal akhir tidak boleh sebelum tanggal mulai.',
