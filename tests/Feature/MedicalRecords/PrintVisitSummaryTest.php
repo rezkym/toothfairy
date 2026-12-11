@@ -14,7 +14,7 @@ use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
-// ODONTO-09 [PRD §6.6A, D-28, D-36, D-193]: cetak PDF ringkasan kunjungan + odontogram untuk keperluan internal.
+// ODONTO-09 [domains/06-clinical-records/spec.md §4.12, D-28, D-36, D-193]: cetak PDF ringkasan kunjungan + odontogram untuk keperluan internal.
 // Isi PDF dibuktikan lewat view yang dirender dengan data yang benar-benar dikirim controller (tanpa parser PDF, D-193);
 // respons dibuktikan lewat header dan awalan `%PDF`.
 beforeEach(function () {

@@ -6,7 +6,7 @@ use Inertia\Inertia;
 use Inertia\Testing\AssertableInertia as Assert;
 
 // Route khusus test: meniru controller yang mengirim flash `toast` lalu redirect
-// (03-system-design §3 butir 4). Tidak ada route demo di aplikasi.
+// (02-architecture.md §Alur request). Tidak ada route demo di aplikasi.
 beforeEach(function () {
     Route::middleware('web')->get('/__test/flash-toast', function () {
         Inertia::flash('toast', request()->only(['type', 'message', 'description']));

@@ -22,8 +22,8 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 
 /*
-| Reset password manual (MT-T7.5-01). Harapan dari: PRD §12.3 + AUTH-14, 03-system-design.md §5.6 (Reset manual 1-4) dan §9,
-| 05-backend-schema.md §4.10a, 07-security.md §2.2, §3a, §7, 08-testing.md TC-34, keputusan D-24, D-36, D-37 dan D-204.
+| Reset password manual (MT-T7.5-01). Harapan dari: domains/01-auth-account/spec.md §Pemulihan dengan kode reset dari klinik + AUTH-14, domains/01-auth-account/backend.md §3 (Reset manual 1-4) dan domains/09-notifications/backend.md §6.2,
+| domains/01-auth-account/data.md §1, 04-security-privacy.md §Aksi sensitif akun, §Privasi (OTP), §Audit, domains/01-auth-account/tests.md §1 TC-34, keputusan D-24, D-36, D-37 dan D-204.
 */
 
 const MR_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';

@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\PermissionRegistrar;
 
-// 03-system-design §2.2 "Kontrak kalender dashboard asisten" (D-306..D-312). Harapan diambil dari kontrak, bukan dari kode.
+// domains/08-assistant-calendar/backend.md §5 (props halaman) (D-306..D-312). Harapan diambil dari kontrak, bukan dari kode.
 beforeEach(function () {
     $this->withoutVite();
     $this->travelTo(CarbonImmutable::parse('2036-11-10 01:00:00', 'UTC')); // 08.00 WIB
@@ -167,7 +167,7 @@ it('D-317 (i), D-315: kotak urut sort_order lalu id, hanya status baris antrean,
         // D-315: pending_approval kini dikirim, tetapi hanya di pending_appointments; rejected/cancelled tetap tidak dikirim.
         ->and(array_column($props['calendar']['columns'][0]['sessions'][0]['pending_appointments'], 'id'))->toBe([$pending->id])
         ->and($props['calendar']['appointment_count'])->toBe(5)->and($props['calendar']['columns'][0]['patient_count'])->toBe(5)
-        // filled_capacity memakai scope consumingCapacity: pending_approval ikut, rejected/cancelled tidak (§2.2).
+        // filled_capacity memakai scope consumingCapacity: pending_approval ikut, rejected/cancelled tidak (domains/08-assistant-calendar/backend.md §5; domains/04-booking/spec.md §4.2).
         ->and($props['calendar']['columns'][0]['sessions'][0]['filled_capacity'])->toBe(6)
         ->and($props['calendar']['columns'][0]['sessions'][0]['remaining_capacity'])->toBe(-1);
     $online = Appointment::factory()->pendingApproval()->for($session, 'session')->create(['status' => AppointmentStatus::Registered, 'queue_number' => 6, 'sort_order' => 6]);

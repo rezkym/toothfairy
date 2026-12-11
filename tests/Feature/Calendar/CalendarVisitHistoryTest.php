@@ -12,7 +12,7 @@ use App\Models\Visit;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
-// 03-system-design §2.2 `GET /staff/calendar/appointments/{appointment}/visit-history` (D-311 (3), MED-11, ACCESS-12).
+// domains/08-assistant-calendar/backend.md §5 (JSON riwayat) `GET /staff/calendar/appointments/{appointment}/visit-history` (D-311 (3), MED-11, ACCESS-12).
 beforeEach(function () {
     $this->withoutVite();
     $this->travelTo(CarbonImmutable::parse('2036-11-10 01:00:00', 'UTC'));

@@ -16,10 +16,10 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /*
-| Job kirim OTP (MT-T7.3-01). Harapan dari: PRD §5.7 butir 5 dan §8.4 (maks 2 retry atas kegagalan sementara,
-| kegagalan permanen tidak di-retry), 03-system-design.md §5.6 (backoff 10 dtk, 30 dtk; teks pesan DL-34) dan §8
-| (kegagalan sementara = disconnected/send_failed/send_timeout), 05-backend-schema.md §4.10 (request_id sama untuk
-| semua percobaan, attempt_number 1..3, error_code tanpa OTP), 07-security.md §3, 08-testing.md TC-32, keputusan D-199.
+| Job kirim OTP (MT-T7.3-01). Harapan dari: domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP dan domains/12-whatsapp-service/backend.md §6 (maks 2 retry atas kegagalan sementara,
+| kegagalan permanen tidak di-retry), domains/12-whatsapp-service/backend.md §6 (backoff 10 dtk, 30 dtk; teks pesan DL-34) dan §7
+| (kegagalan sementara = disconnected/send_failed/send_timeout), domains/12-whatsapp-service/data.md §1 (request_id sama untuk
+| semua percobaan, attempt_number 1..3, error_code tanpa OTP), 04-security-privacy.md §Privasi (OTP), domains/01-auth-account/tests.md §1 TC-32, keputusan D-199.
 */
 
 const OTP_JOB_WA_URL = 'http://whatsapp.test:3001';

@@ -25,8 +25,8 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 
 /*
-| Bagian "minta OTP" alur lupa password (MT-T7.3-01). Harapan dari: PRD §5.7 (butir 2, 4, 7), AUTH-10, AUTH-11,
-| 03-system-design.md §5.6, 07-security.md §3 dan §7, 08-testing.md TC-33, serta keputusan D-199.
+| Bagian "minta OTP" alur lupa password (MT-T7.3-01). Harapan dari: domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP, AUTH-10, AUTH-11,
+| domains/01-auth-account/backend.md §3, 04-security-privacy.md §Privasi (OTP) dan §Audit, domains/01-auth-account/tests.md §1 TC-33, serta keputusan D-199.
 | Bagian verifikasi OTP dan reset password ditambahkan MT-T7.3-02 ke file ini (harapan bagian ini tidak diubah).
 */
 
@@ -419,7 +419,7 @@ it('DL-01, 03 §5.6: route reset password lewat email tetap tidak ada', function
 
 /*
 | Bagian "verifikasi OTP" dan "reset password dengan token" (MT-T7.3-02, keputusan D-200). Harapan dari: AUTH-10,
-| AUTH-11 (maks 5 kesalahan), PRD §5.7 butir 4 dan 7, 03 §5.6, 07 §2 (Sesi), §3, §7, TC-33 (OTP expired, percobaan
+| AUTH-11 (maks 5 kesalahan), domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP, domains/01-auth-account/backend.md §3, 04-security-privacy.md §Auth (Sesi), §Privasi (OTP), §Audit, TC-33 (OTP expired, percobaan
 | ke-6). Bagian di atas (minta OTP) tidak diubah.
 */
 

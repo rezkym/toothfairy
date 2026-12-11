@@ -11,7 +11,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
-// 03-system-design §2.2 "JSON detail untuk pending" [D-315], actions reorder/reschedule [D-316], "Jadwal lama" [D-323].
+// domains/08-assistant-calendar/backend.md §5 (JSON detail untuk pending) [D-315], actions reorder/reschedule [D-316], "Jadwal lama" [D-323].
 beforeEach(function () {
     $this->withoutVite();
     $this->travelTo(CarbonImmutable::parse('2036-11-10 01:00:00', 'UTC'));

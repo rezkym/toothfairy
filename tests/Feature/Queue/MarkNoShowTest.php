@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
- * D-152, MT-T5.3-01 (QUEUE-05, QUEUE-07; TC-22, TC-44; BR-19; PRD Q44; glossary §5.1):
+ * D-152, MT-T5.3-01 (QUEUE-05, QUEUE-07; TC-22, TC-44; BR-19; PRD Q44; domains/05-queue/spec.md §5):
  * petugas menandai Tidak Hadir kapan saja; antrean lanjut; kuota tidak dibuka.
  */
 beforeEach(function () {

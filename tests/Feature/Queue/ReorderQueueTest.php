@@ -336,7 +336,7 @@ it('D-148/153: Panggil berikutnya memilih waiting terbaru bila reorder terjadi s
     $first = ($this->makeRow)(AppointmentStatus::Waiting, 1);
     $second = ($this->makeRow)(AppointmentStatus::Waiting, 2);
     $reordered = false;
-    // Interleaving deterministik pada batas kunci; tanpa proses paralel/DB commit sungguhan di suite Feature (08 §2.2).
+    // Interleaving deterministik pada batas kunci; tanpa proses paralel/DB commit sungguhan di suite Feature (06-testing.md §Concurrency).
     DB::connection()->beforeExecuting(function (string $query) use (&$reordered, $first, $second): void {
         if (! $reordered && str_contains($query, 'appointment_sessions') && str_contains($query, 'for update')) {
             $reordered = true;

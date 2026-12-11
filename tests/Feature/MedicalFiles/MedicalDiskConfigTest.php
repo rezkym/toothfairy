@@ -1,6 +1,6 @@
 <?php
 
-// Tanpa Storage::fake: file ini memeriksa konfigurasi disk medical yang sebenarnya [07 §6, FILE-04].
+// Tanpa Storage::fake: file ini memeriksa konfigurasi disk medical yang sebenarnya [04-security-privacy.md §File, FILE-04].
 
 it('FILE-04, 07 §6: disk medical privat di storage/app/private/medical, tanpa URL, tanpa storage:link', function () {
     $disk = config('filesystems.disks.medical');

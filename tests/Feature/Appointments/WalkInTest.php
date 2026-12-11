@@ -265,7 +265,7 @@ it('D-127/128: kegagalan booking membatalkan akun pasien nomor dan audit pada se
         ->and($this->session->fresh()->queue_version)->toBe(0);
     $this->assertDatabaseCount('appointments', 0);
     $this->assertDatabaseCount('activity_log', 0);
-    // 04-booking/data.md §2.5, 06-clinical-records/data.md §2 (No. RM): nomor ikut batal bila booking gagal.
+    // domains/04-booking/data.md §2 butir 5, domains/06-clinical-records/data.md §2 (No. RM): nomor ikut batal bila booking gagal.
     expect(DB::table('number_sequences')->orderBy('key')->get()->toJson())->toBe($sequences);
 })->with(['temporary_account', 'offline', 'family_member'])->with(['full', 'event']);
 

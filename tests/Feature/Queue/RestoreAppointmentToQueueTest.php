@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
- * D-152, MT-T5.3-01 (QUEUE-08; TC-23; PRD Q44; 03 §5.3): `late`/`no_show` → `waiting`,
+ * D-152, MT-T5.3-01 (QUEUE-08; TC-23; PRD Q44; domains/05-queue/backend.md §3): `late`/`no_show` → `waiting`,
  * posisi = pilihan petugas (`after_appointment_id`), default paling akhir.
  */
 beforeEach(function () {

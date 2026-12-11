@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /*
-| Harapan dari 03-system-design.md §8 (tabel endpoint, rumus signature, tabel status/error_code D-196)
-| dan keputusan D-198. Signature dihitung ulang di test dari rumus §8 atas byte body yang benar-benar
+| Harapan dari domains/12-whatsapp-service/backend.md §1 (tabel endpoint), 04-security-privacy.md §Service WhatsApp: tanda tangan HMAC (rumus signature) dan domains/12-whatsapp-service/backend.md §7 (tabel status/error_code D-196)
+| dan keputusan D-198. Signature dihitung ulang di test dari rumus 04-security-privacy.md §Service WhatsApp: tanda tangan HMAC atas byte body yang benar-benar
 | terkirim, bukan dari kode klien.
 */
 

@@ -38,7 +38,7 @@ beforeEach(function () {
     $this->show = fn (string $field, bool $visible) => MedicalRecordVisibility::factory()->create([
         'medical_record_id' => $this->record->id, 'field_key' => $field, 'is_visible_to_patient' => $visible,
     ]);
-    // D-192 (d2): `code` dan `symbol` kondisi ikut ke entri pasien agar singkatan portal sama dengan D-180 b (glossary §6.2);
+    // D-192 (d2): `code` dan `symbol` kondisi ikut ke entri pasien agar singkatan portal sama dengan D-180 b (domains/07-odontogram/spec.md §6.7);
     // D-228 (f): `color` klinik ikut untuk garis penanda tombol gigi dan kotak legenda (D-220 (7)).
     $this->caries = ToothCondition::factory()->create(['label' => 'Karies (berlubang)', 'code' => 'caries', 'symbol' => null, 'color' => null]);
     $this->filling = ToothCondition::factory()->create(['label' => 'Tambalan', 'code' => 'filling', 'symbol' => 'TB', 'color' => '#D97706']);

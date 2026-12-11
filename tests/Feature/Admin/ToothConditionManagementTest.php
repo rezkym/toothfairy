@@ -17,8 +17,8 @@ use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 
 /**
- * ODONTO-02 (pengaturan), D-12, D-215 (keputusan orchestrator + user untuk MT-T8.3-02), glossary §6.2,
- * schema §4.8.6, 07-security §7 (`tooth-conditions`). Pola mengikuti BranchManagementTest/SystemSettingManagementTest.
+ * ODONTO-02 (pengaturan), D-12, D-215 (keputusan orchestrator + user untuk MT-T8.3-02), domains/07-odontogram/spec.md §6.7,
+ * domains/07-odontogram/data.md §1.1, 04-security-privacy.md §Audit (`tooth-conditions`). Pola mengikuti BranchManagementTest/SystemSettingManagementTest.
  */
 beforeEach(function () {
     $this->withoutVite();

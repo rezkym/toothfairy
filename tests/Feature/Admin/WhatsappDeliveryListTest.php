@@ -13,7 +13,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 /**
  * D-255, MT-T12.7b-01: tabel pengiriman `admin/whatsapp` berpaginasi di server (`{data, links, meta}`, terbaru dulu, ID sebagai
  * penentu akhir) dan bisa dicari lewat `q`: HANYA kode galat dan label status (D-20) yang tampil di tabel; nomor tujuan OTP
- * (tersamar) tidak dicari dan data yang tampil tidak bertambah (07-security §3, D-202). Tanpa N+1 (`otpChallenge`).
+ * (tersamar) tidak dicari dan data yang tampil tidak bertambah (04-security-privacy.md §Privasi (OTP), D-202). Tanpa N+1 (`otpChallenge`).
  */
 beforeEach(function () {
     config(['services.whatsapp.url' => 'http://whatsapp.test:3001', 'services.whatsapp.secret' => str_repeat('s', 40)]);

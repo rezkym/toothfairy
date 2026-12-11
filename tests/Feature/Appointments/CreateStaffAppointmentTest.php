@@ -181,7 +181,7 @@ it('TC-45, D-126: alternatif terdekat sesudah sesi diminta disaring sebelum bata
     }
     expect(collect($queries)->filter(fn (string $sql) => str_starts_with($sql, 'insert') || str_starts_with($sql, 'update')))->toHaveCount(0);
     $this->assertDatabaseCount('appointment_events', 0);
-    // 04-booking/data.md §2.5 dan 03-data-model §5: nomor ikut batal bila pendaftaran gagal, jadi isi number_sequences tidak berubah.
+    // domains/04-booking/data.md §2 butir 5 dan 03-data-model.md §5: nomor ikut batal bila pendaftaran gagal, jadi isi number_sequences tidak berubah.
     expect(DB::table('number_sequences')->orderBy('key')->get()->toJson())->toBe($sequences);
     expect($this->session->fresh()->queue_version)->toBe(7);
 })->with(['default lima' => 5, 'config dua' => 2]);

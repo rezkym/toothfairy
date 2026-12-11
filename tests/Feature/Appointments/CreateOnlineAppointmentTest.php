@@ -73,13 +73,13 @@ it('TC-02, BOOK-04/15: menolak pasien keenam pada kapasitas lima tanpa perubahan
 
     $this->assertDatabaseCount('appointments', 5);
     $this->assertDatabaseCount('appointment_events', 0);
-    // 04-booking/data.md §2.5 dan 03-data-model §5: nomor ikut batal bila pendaftaran gagal, jadi isi number_sequences tidak berubah.
+    // domains/04-booking/data.md §2 butir 5 dan 03-data-model.md §5: nomor ikut batal bila pendaftaran gagal, jadi isi number_sequences tidak berubah.
     expect(DB::table('number_sequences')->orderBy('key')->get()->toJson())->toBe($sequences);
     expect($this->session->fresh()->queue_version)->toBe(7);
 });
 
 it('TC-03, BOOK-03/04, D-97/116: ganda dan kuota mengikuti tujuh status pemakai kuota serta mengabaikan ditolak atau dibatalkan', function () {
-    // Harapan dari glossary §5.1; tidak diturunkan dari method enum yang sedang diuji integrasinya.
+    // Harapan dari domains/04-booking/spec.md §4.2; tidak diturunkan dari method enum yang sedang diuji integrasinya.
     $statuses = [
         [AppointmentStatus::PendingApproval, 'Menunggu Persetujuan', true],
         [AppointmentStatus::Registered, 'Terdaftar', true],
