@@ -46,7 +46,7 @@ const PHONE_FIELD = 'phone';
 /** Akun tujuan: akun yang sudah ada (pemilih akun) atau akun baru (nama + HP pemilik, butir tambahan D-145 AUTH19-B). */
 type Target = 'existing' | 'new';
 
-/** Segmented control (domains/07-odontogram/ui.md §3.1): trek `muted`, pilihan aktif = warna tab aktif (pola tab pill design/03-layout-navigation-tab.md §Tab pil). */
+/** Segmented control (design/04-components/01-buttons-forms.md §2): trek `muted`, pilihan aktif = warna tab aktif (pola tab pill design/03-layout-navigation-tab.md §Tab pil). */
 const SEGMENT =
     'h-11 flex-1 px-2 text-sm first:rounded-full last:rounded-full rounded-full hover:bg-card hover:text-foreground data-[state=on]:bg-tab-active data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-tab-active data-[state=on]:hover:text-primary-foreground md:h-10';
 

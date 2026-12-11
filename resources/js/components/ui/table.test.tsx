@@ -229,7 +229,7 @@ describe('Table bergaris dan berbingkai (D-273, design/04-components/03-tables-l
     });
 });
 
-describe('Cincin fokus tidak terpotong bingkai (D-114, design/06-accessibility.md §Fokus keyboard kriteria 2.4.7)', () => {
+describe('Cincin fokus tidak terpotong bingkai (D-114, design/06-accessibility.md §Fokus keyboard (kriteria 2.4.7))', () => {
     it('kolom pertama (judul dan sel) bernapas 12px dari tepi bingkai mulai 768px: tombol urut -ml-2 + cincin 4px muat', () => {
         const { container } = renderTable();
 
