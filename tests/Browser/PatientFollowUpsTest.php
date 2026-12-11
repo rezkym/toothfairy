@@ -13,8 +13,8 @@ use App\Models\Visit;
 use Carbon\CarbonImmutable;
 
 /**
- * MED-07, PRD §11.1 Tindak lanjut; halaman `patient/follow-ups/index` (design/06 §3) dan kartu "Kontrol berikutnya" Beranda
- * (design/06 §3 butir 4) — MT-T6.8-02 bagian B, D-190. Isi halaman (judul, h1, baris tabel seluruh keluarga, badge, kosong,
+ * MED-07, domains/06-clinical-records/ui.md §1 Tindak lanjut; halaman `patient/follow-ups/index` (domains/06-clinical-records/ui.md §2.7) dan kartu "Kontrol berikutnya" Beranda
+ * (isi kartu domains/06-clinical-records/ui.md §2.7; letak di Beranda domains/04-booking/ui.md §2.2) — MT-T6.8-02 bagian B, D-190. Isi halaman (judul, h1, baris tabel seluruh keluarga, badge, kosong,
  * tombol "Daftar ke dokter", kartu Beranda) dibuktikan Vitest `pages/patient/follow-ups/index.test.tsx` dan
  * `pages/patient/dashboard.test.tsx`; menu sidebar/bottom nav oleh `app-sidebar*.test.tsx` dan `patient-bottom-nav.test.tsx`
  * [D-402]; kontrak HTTP oleh `tests/Feature/FollowUps/PatientFollowUpsTest.php`. Di sini hanya yang butuh browser: keyboard
@@ -55,7 +55,7 @@ function followUpsPage(int $width = 1440): mixed
     return visit('/follow-ups')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('08-testing §5A, design/07 §5, D-114 [D-190]: keyboard saja — Tab sampai "Daftar ke dokter" bercincin fokus, Enter membuka pendaftaran; Beranda: Tab ke "Lihat jadwal kontrol" + Enter', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard, D-114 [D-190]: keyboard saja — Tab sampai "Daftar ke dokter" bercincin fokus, Enter membuka pendaftaran; Beranda: Tab ke "Lihat jadwal kontrol" + Enter', function () {
     followUpsFixture();
 
     $page = followUpsPage()->assertPresent(FOLLOW_UP_REGISTER);
@@ -81,7 +81,7 @@ it('08-testing §5A, design/07 §5, D-114 [D-190]: keyboard saja — Tab sampai 
     $home->keys('@next-follow-up-link', ['Enter'])->assertPathIs('/follow-ups');
 });
 
-it('NFR-01, design/03 §3/§6, design/04 §7.2 (K1) [D-190]: halaman Kontrol dan kartu Beranda rapi di 390/768/1440 tanpa scroll horizontal; tombol utama 44/40px, penuh lebar di ponsel; badge tidak terpotong', function () {
+it('NFR-01, design/03-layout-navigation.md §3 dan §6, design/04-components/04-data-table.md §Pemakaian dan fitur (K1) [D-190]: halaman Kontrol dan kartu Beranda rapi di 390/768/1440 tanpa scroll horizontal; tombol utama 44/40px, penuh lebar di ponsel; badge tidak terpotong', function () {
     [, $self, , $visits] = followUpsFixture();
     $followUp = patientFollowUpOf($visits[$self->id], 7, str_repeat('Kontrol tambalan gigi geraham kiri dan pembersihan karang gigi. ', 3));
 

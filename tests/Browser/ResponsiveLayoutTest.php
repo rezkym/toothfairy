@@ -11,8 +11,8 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 
 /**
- * 08-testing.md §5A + design/07 §5 (Reflow 1.4.10, Fokus terlihat 2.4.7).
- * Lebar uji wajib 390, 768, 1440px (design/02 §11). Ukuran layar diatur dengan
+ * 06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar + design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh dan §Fokus keyboard (Reflow 1.4.10, Fokus terlihat 2.4.7).
+ * Lebar uji wajib 390, 768, 1440px (design/02-design-tokens.md §11). Ukuran layar diatur dengan
  * `resize(lebar, tinggi)` Pest Browser (pestphp.com/docs/browser-testing, bagian Element Interactions).
  * Dibuat di MT-T0.9-06 untuk login dan dashboard kosong; diperluas di microtask tiap halaman.
  */
@@ -57,7 +57,7 @@ it('NFR-01: dashboard kosong di kerangka aplikasi tidak bergulir horizontal dan 
     }
 });
 
-it('NFR-01, design/05 §5/§7 [D-119]: halaman booking dan sheet sukses tidak bergulir horizontal; sheet 440px di kanan (≥768px) atau penuh layar dari bawah (390px)', function () {
+it('NFR-01, domains/04-booking/ui.md §3.4 dan §6 [D-119]: halaman booking dan sheet sukses tidak bergulir horizontal; sheet 440px di kanan (≥768px) atau penuh layar dari bawah (390px)', function () {
     $owner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
     $this->actingAs($owner);
     $branch = Branch::factory()->create(['timezone' => 'Asia/Jakarta']);
@@ -105,7 +105,7 @@ it('NFR-01, design/05 §5/§7 [D-119]: halaman booking dan sheet sukses tidak be
     }
 });
 
-it('NFR-01, design/06 §3, design/04 §7.2, D-36 [D-137]: Beranda pasien — daftar mendatang, badge, tombol utama, dan menu rapi di 390/768/1440 tanpa scroll horizontal', function () {
+it('NFR-01, domains/04-booking/ui.md §2.2, design/04-components/03-tables-lists.md §Daftar baris dan ringkasan, D-36 [D-137]: Beranda pasien — daftar mendatang, badge, tombol utama, dan menu rapi di 390/768/1440 tanpa scroll horizontal', function () {
     $owner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create(['name' => 'Budi Pemilik']);
     $this->actingAs($owner);
     $branch = Branch::factory()->create(['name' => 'Cabang Utama Kota Padang Panjang', 'timezone' => 'Asia/Jakarta']);
@@ -173,7 +173,7 @@ it('NFR-01, design/06 §3, design/04 §7.2, D-36 [D-137]: Beranda pasien — daf
             ->and($box['greetingVisible'])->toBeTrue("lebar {$width}: sapaan");
 
         if ($width === 390) {
-            // Ponsel: tombol utama melebar penuh (design/03 §5 butir ponsel); bottom nav tampil dengan Beranda aktif.
+            // Ponsel: tombol utama melebar penuh (design/03-layout-navigation.md §5); bottom nav tampil dengan Beranda aktif.
             expect($box['buttonWidth'])->toBeGreaterThan(300, "lebar {$width}: tombol tidak melebar")
                 ->and($box['bottomNavVisible'])->toBeTrue("lebar {$width}: bottom nav")
                 ->and($box['homeCurrent'])->toBe('page', "lebar {$width}: Beranda aktif");
@@ -185,7 +185,7 @@ it('NFR-01, design/06 §3, design/04 §7.2, D-36 [D-137]: Beranda pasien — daf
     }
 });
 
-it('NFR-01, design/06 §4, design/03 §5/§6, design/04 §3/§7.3 [D-149]: antrean petugas — header, kartu angka, tabel/daftar dua baris, tombol utama rapi di 390/768/1440 tanpa scroll horizontal', function () {
+it('NFR-01, domains/05-queue/ui.md §2 dan §3, design/03-layout-navigation.md §5 dan §6, design/04-components/02-cards-alerts-badges.md §5 [D-149]: antrean petugas — header, kartu angka, tabel/daftar dua baris, tombol utama rapi di 390/768/1440 tanpa scroll horizontal', function () {
     $staff = User::factory()->doctor()->withCurrentConsent()->create();
     $staff->doctor->update(['display_name' => 'drg. Rina Wijaya Kusumawardhani, Sp.KG']);
     $branch = Branch::factory()->create(['name' => 'Cabang Utama Kota Padang Panjang', 'timezone' => 'Asia/Jakarta']);
@@ -255,7 +255,7 @@ it('NFR-01, design/06 §4, design/03 §5/§6, design/04 §3/§7.3 [D-149]: antre
             ->and($box['badgesInsideRows'])->toBeTrue("lebar {$width}: badge terpotong")
             ->and($box['textClipped'])->toBeFalse("lebar {$width}: teks baris terpotong")
             ->and($box['cardCount'])->toBe(4, "lebar {$width}: kartu angka")
-            // 4 angka = 4 kolom (≥768px) / 2×2 (ponsel), design/04 §3.
+            // 4 angka = 4 kolom (≥768px) / 2×2 (ponsel), design/04-components/02-cards-alerts-badges.md §5.
             ->and($box['cardTops'])->toBe($width === 390 ? 2 : 1, "lebar {$width}: baris kartu angka")
             ->and($box['theadVisible'])->toBe($width !== 390, "lebar {$width}: tabel vs daftar dua baris")
             ->and($box['minActionHeight'])->toBeGreaterThanOrEqual($width === 390 ? 44 : 32, "lebar {$width}: target sentuh aksi baris")
@@ -265,13 +265,13 @@ it('NFR-01, design/06 §4, design/03 §5/§6, design/04 §3/§7.3 [D-149]: antre
             ->and($box['visibleH1'])->toBe(1, "lebar {$width}: jumlah h1");
 
         if ($width === 390) {
-            // Ponsel: tombol utama melebar penuh di bawah judul (design/03 §5 butir 5).
+            // Ponsel: tombol utama melebar penuh di bawah judul (design/03-layout-navigation.md §5).
             expect($box['buttonWidth'])->toBeGreaterThan(300, "lebar {$width}: tombol tidak melebar");
         }
     }
 });
 
-it('NFR-01, REPORT-01, design/06 §4, design/04 §3/§7.2, design/03 §5 [D-161, D-162]: dashboard petugas — kartu angka, sesi hari ini, dokter & cabang, satu tombol utama rapi di 390/768/1440 tanpa scroll horizontal', function () {
+it('NFR-01, REPORT-01, domains/04-booking/ui.md §2.7, design/04-components/02-cards-alerts-badges.md §5, design/04-components/03-tables-lists.md §Daftar baris dan ringkasan, design/03-layout-navigation.md §5 [D-161, D-162]: dashboard petugas — kartu angka, sesi hari ini, dokter & cabang, satu tombol utama rapi di 390/768/1440 tanpa scroll horizontal', function () {
     $staff = User::factory()->doctor()->withCurrentConsent()->create();
     $staff->doctor->update(['display_name' => 'drg. Rina Wijaya Kusumawardhani, Sp.KG']);
     $branches = collect(['Cabang Utama Kota Padang Panjang', 'Cabang Cempaka Bukittinggi'])
@@ -316,7 +316,7 @@ it('NFR-01, REPORT-01, design/06 §4, design/04 §3/§7.2, design/03 §5 [D-161,
                     rowCount: rows.length,
                     rowsInside: rows.every((li) => inside(li.getBoundingClientRect())),
                     minRowHeight: Math.round(Math.min(...rows.map((li) => li.getBoundingClientRect().height))),
-                    // Outline (design/06 §4, design/04 §1): tanpa latar gradasi tombol utama dan bergaris tepi.
+                    // Outline (domains/04-booking/ui.md §2.7, design/04-components/01-buttons-forms.md §1): tanpa latar gradasi tombol utama dan bergaris tepi.
                     rowActionsOutline: rowActions.every((a) => {
                         const style = getComputedStyle(a);
                         return style.backgroundImage === 'none' && parseFloat(style.borderTopWidth) > 0;
@@ -343,7 +343,7 @@ it('NFR-01, REPORT-01, design/06 §4, design/04 §3/§7.2, design/03 §5 [D-161,
         expect($page->script(documentWiderThanViewport()))->toBeFalse("lebar {$width}: scroll horizontal")
             // Isi kartu (label, urutan, nilai) dibuktikan Vitest `pages/staff/dashboard.test.tsx`; di sini hanya tata letak.
             ->and($box['cardCount'])->toBe(4, "lebar {$width}: kartu angka")
-            // 4 angka = 4 kolom (≥768px) / 2×2 (ponsel), design/04 §3.
+            // 4 angka = 4 kolom (≥768px) / 2×2 (ponsel), design/04-components/02-cards-alerts-badges.md §5.
             ->and($box['cardTops'])->toBe($width === 390 ? 2 : 1, "lebar {$width}: baris kartu angka")
             ->and($box['cardsInside'])->toBeTrue("lebar {$width}: kartu keluar layar")
             ->and($box['tabular'])->toBeTrue("lebar {$width}: angka tabular-nums")
@@ -364,7 +364,7 @@ it('NFR-01, REPORT-01, design/06 §4, design/04 §3/§7.2, design/03 §5 [D-161,
             ->and($box['visibleH1'])->toBe(1, "lebar {$width}: jumlah h1");
 
         if ($width === 390) {
-            // Ponsel: tombol utama melebar penuh di bawah judul (design/03 §5 butir 5).
+            // Ponsel: tombol utama melebar penuh di bawah judul (design/03-layout-navigation.md §5).
             expect($box['buttonWidth'])->toBeGreaterThan(300, "lebar {$width}: tombol tidak melebar");
         }
 
@@ -374,7 +374,7 @@ it('NFR-01, REPORT-01, design/06 §4, design/04 §3/§7.2, design/03 §5 [D-161,
     }
 });
 
-it('design/06 §4, design/04 §10 [D-162]: dashboard petugas tanpa sesi hari ini — "Tidak ada sesi hari ini." + "Lihat jadwal", tanpa tombol utama', function () {
+it('domains/04-booking/ui.md §2.7, design/04-components/05-overlays-feedback.md §8 [D-162]: dashboard petugas tanpa sesi hari ini — "Tidak ada sesi hari ini." + "Lihat jadwal", tanpa tombol utama', function () {
     $staff = User::factory()->doctor()->withCurrentConsent()->create();
     DoctorBranch::factory()->create([
         'doctor_id' => $staff->doctor->id, 'branch_id' => Branch::factory()->create(['timezone' => 'Asia/Jakarta'])->id,

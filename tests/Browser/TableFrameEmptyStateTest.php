@@ -19,7 +19,7 @@ use Carbon\CarbonImmutable;
 /**
  * D-273 (T13.10, tahap 1 dan 2): semua tabel berbingkai bersudut membulat, judul berlatar halus, garis antar baris, tanpa garis tegak;
  * keadaan kosong tetap berbentuk tabel (judul kolom tetap, pesan di dalam bingkai); tanpa scroll horizontal di
- * 390/768/1440 dan cincin fokus (D-114, design/07 §5 kriteria 2.4.7) tidak terpotong tepi bingkai. Komponen dan teks
+ * 390/768/1440 dan cincin fokus (D-114, design/06-accessibility.md §Fokus keyboard kriteria 2.4.7) tidak terpotong tepi bingkai. Komponen dan teks
  * dibuktikan di Vitest (`table.test.tsx`, `data-table.test.tsx`); di sini hanya yang butuh peramban sungguhan.
  */
 const FRAME_WIDTHS = [390, 768, 1440];
@@ -51,7 +51,7 @@ function frameDoctorWithPatients(): User
 }
 
 /**
- * Halaman `$url` di `$width`. Pola K1 (08 §3 [D-111] butir 2): test yang memeriksa banyak URL dan lebar memanggilnya dengan
+ * Halaman `$url` di `$width`. Pola K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111]): test yang memeriksa banyak URL dan lebar memanggilnya dengan
  * `$page = null` pada putaran pertama (satu `visit`), lalu menyerahkan `$page` itu kembali (`resize` + `navigate`: pemuatan ulang
  * penuh, jadi fokus dan gulir tidak terbawa). Ganti aktor (`actingAs`) berarti `$page = null` lagi.
  */
@@ -180,7 +180,7 @@ it('D-273: tabel kosong tetap tabel — judul kolom tampil (≥768px) dan pesan 
     }
 });
 
-it('D-273, design/07 §5 kriteria 2.4.7: cincin fokus tombol, tautan, dan kotak di tabel tidak terpotong bingkai', function () {
+it('D-273, design/06-accessibility.md §Fokus keyboard kriteria 2.4.7: cincin fokus tombol, tautan, dan kotak di tabel tidak terpotong bingkai', function () {
     frameDoctorWithPatients();
 
     $page = null;
@@ -436,7 +436,7 @@ it('D-273, D-210 a (K2): tabel laporan lebar bergulir di bingkainya, kolom perta
     }
 });
 
-it('D-273, design/07 §5 kriteria 2.4.7 (K2): cincin fokus di Cabang, Dokter, dan Jadwal tidak terpotong bingkai', function () {
+it('D-273, design/06-accessibility.md §Fokus keyboard kriteria 2.4.7 (K2): cincin fokus di Cabang, Dokter, dan Jadwal tidak terpotong bingkai', function () {
     otherTablesSuperadmin();
     $branch = Branch::factory()->create(['name' => 'Cabang Melati']);
     DoctorBranch::factory()->create(['doctor_id' => User::factory()->doctor()->create()->doctor->id, 'branch_id' => $branch->id]);
