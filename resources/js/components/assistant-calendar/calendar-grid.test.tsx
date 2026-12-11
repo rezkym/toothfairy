@@ -30,9 +30,9 @@ import type {
     CalendarView,
 } from '@/types/assistant-calendar';
 
-// Harapan: design/04 §14.3–§14.8 (header kolom, sumbu, pita sesi, kotak, ruang kosong, Tidak tersedia/Cuti, garis waktu,
-// Week), design/07 §2d v2 (teks dan aria-label), §5/§5a (roving tabindex), design/02 §7.4/§8 (variabel `--slot-*`, skala
-// tetap 80px), 03 §2.2 (menit di zona sumbu, `walk_in {available, reason}`), D-309, D-311, D-313..D-318.
+// Harapan: domains/08-assistant-calendar/ui.md §2.4–§2.7, domains/08-assistant-calendar/ui-calendar-grid.md §3.1, §3.4–§3.5 (header kolom, sumbu, pita sesi, kotak, ruang kosong, Tidak tersedia/Cuti, garis waktu,
+// Week), domains/08-assistant-calendar/ui.md §4 (teks dan aria-label), design/06-accessibility.md §Kalender asisten (roving tabindex), design/02-design-tokens-ukuran.md §7.4 dan design/02-design-tokens.md §8 (variabel `--slot-*`, skala
+// tetap 80px), domains/08-assistant-calendar/backend.md §3 dan §5 (menit di zona sumbu, `walk_in {available, reason}`), D-309, D-311, D-313..D-318.
 let phone = false;
 
 beforeEach(() => {
@@ -1196,7 +1196,7 @@ describe('CalendarGrid — "+N" ringkas di kolom sempit (D-366)', () => {
 // Harapan D-372 (keputusan orchestrator msg_50bdb47600b9 atas usulan K4r2; R4 no. 1, 2, 6, 12): setiap sesi menyebut jam +
 // kuota. Hari: sesi yang kepalanya tidak muat memakai label kiri "09.00 · 3/5" sebaris dengan kotak pertama. Kolom sempit
 // (Week, lajur beririsan saat diam): label di atas + tombol teks "N pasien" tanpa kotak; ada pending → "Belum disetujui"
-// (teks 07 §2d yang ada); nama aksesibel memuat jam, kuota, jumlah pasien, dan pending. "Daftarkan" tersembunyi bertumpuk di
+// (teks domains/08-assistant-calendar/ui.md §4 yang ada); nama aksesibel memuat jam, kuota, jumlah pasien, dan pending. "Daftarkan" tersembunyi bertumpuk di
 // sel label (tidak memakan lebar). Ponsel: "+N" ringkas agar nama mendapat ruang (R4 no. 12).
 describe('CalendarGrid — label jam + kuota di setiap sesi (D-372)', () => {
     const sessionOf = (
@@ -1391,7 +1391,7 @@ describe('CalendarGrid — label jam + kuota di setiap sesi (D-372)', () => {
         );
     });
 
-    // D-390 (keputusan user 3 Des 2026, V1 W1), design/04 §14.9, design/07 §5a: "+N" di ponsel setidaknya 44px lebar
+    // D-390 (keputusan user 3 Des 2026, V1 W1), domains/08-assistant-calendar/ui.md §6.2, design/06-accessibility.md §Kalender asisten: "+N" di ponsel setidaknya 44px lebar
     // (`min-w-11`); tinggi 44px tetap dari kotak sebaris atau `after:` kontrol tunggal. Desktop tidak berubah.
     it('D-390: ponsel — tombol "+N" memuat min-w-11 di pita 30 menit (kontrol tunggal) dan di pita 1 jam (sebaris); desktop tanpa min-w-11', () => {
         phone = true;

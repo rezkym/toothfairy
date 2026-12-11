@@ -15,7 +15,7 @@ export const RECORD_FIELDS: MedicalRecordTextField[] = [
     'recommendation',
 ];
 
-/** Field per langkah (design/04 §15.4, D-308). */
+/** Field per langkah (domains/08-assistant-calendar/ui-panels.md §3.11, D-308). */
 export const STEP_FIELDS: Record<WizardStep, MedicalRecordTextField[]> = {
     1: ['complaint', 'findings'],
     2: ['diagnosis', 'treatment'],
@@ -52,7 +52,7 @@ export function firstErrorTarget(
 export type WizardValues = Record<MedicalRecordTextField, string>;
 export type WizardVisibility = Record<MedicalRecordTextField, boolean>;
 
-/** Cara simpan satu field menurut mode (design/04 §15.4, D-312 U2). */
+/** Cara simpan satu field menurut mode (domains/08-assistant-calendar/ui-panels.md §3.11, D-312 U2). */
 export type FieldMode = 'direct' | 'request' | 'readonly';
 
 export type WizardChanges = {
@@ -90,7 +90,7 @@ export function fieldMode(
     return wizard.request_fields.includes(field) ? 'request' : 'readonly';
 }
 
-/** Null dan string kosong sama dengan "tidak ada" (03 §2.2 "Penyimpanan wizard"). */
+/** Null dan string kosong sama dengan "tidak ada" (domains/08-assistant-calendar/ui-panels.md §3.11). */
 export function isFieldChanged(
     wizard: CalendarWizard,
     values: WizardValues,
@@ -134,7 +134,7 @@ export function hasChanges(changes: WizardChanges): boolean {
 }
 
 /**
- * Langkah rantai simpan (03 §2.2): (1) `PATCH` bila ada perubahan `direct`, atau mode `direct` tanpa catatan dengan
+ * Langkah rantai simpan (domains/08-assistant-calendar/ui-panels.md §3.11): (1) `PATCH` bila ada perubahan `direct`, atau mode `direct` tanpa catatan dengan
  * perubahan permintaan (`PATCH {}` membuat catatan pertama); (2) permintaan perubahan bila ada perubahan `request`;
  * (3) satu `PUT` visibilitas per sakelar berubah.
  */

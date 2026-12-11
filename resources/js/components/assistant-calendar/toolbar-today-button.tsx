@@ -2,7 +2,7 @@ import { CALENDAR_TEXT } from '@/components/assistant-calendar/calendar-text';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-/** Tombol "Hari ini" (design/04 §14.2): nonaktif saat tanggal tampilan sudah hari ini. */
+/** Tombol "Hari ini" (domains/08-assistant-calendar/ui.md §2.2): nonaktif saat tanggal tampilan sudah hari ini. */
 export function ToolbarTodayButton({
     phone,
     disabled,

@@ -7,9 +7,9 @@ import type { CalendarAppointmentStatus } from '@/types/assistant-calendar';
 
 afterEach(() => cleanup());
 
-// Harapan: design/04 §14.5 v2 (D-313, D-318; anatomi A1 §6): satu baris, tinggi h-8 desktop / min-h-11 ponsel, latar `-soft`
+// Harapan: domains/08-assistant-calendar/ui-calendar-grid.md §3.4 (D-313, D-318; anatomi A1 §6): satu baris, tinggi h-8 desktop / min-h-11 ponsel, latar `-soft`
 // tone tanpa border, ikon 16px tanpa kotak berwarna teks tone, nomor tanpa "No.", nama, titik `-solid` + teks status, tanpa
-// No. RM/chip sumber (tetap di aria-label), aktif = cincin 2px `--primary`, `rounded-sm`; design/07 §2d v2 (`aria-label`
+// No. RM/chip sumber (tetap di aria-label), aktif = cincin 2px `--primary`, `rounded-sm`; domains/08-assistant-calendar/ui.md §4 (`aria-label`
 // "No. {n}, {nama}, {status_label}, {source_label}"). D-360/D-363 (rombak K4): peta warna khusus kalender (biru Terdaftar,
 // kuning Menunggu, oranye HANYA Sedang Diperiksa, hijau Selesai, merah Terlambat, netral Tidak Hadir), teks status berwarna
 // `-foreground` senada, nama 14/500 (Sedang Diperiksa 600, tanpa garis kiri), hover = cincin 1px `--input` (D-364).

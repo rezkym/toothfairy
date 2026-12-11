@@ -10,7 +10,7 @@ import {
 
 import { usePanelStack } from '@/components/assistant-calendar/panels/use-panel-stack';
 
-// Harapan dari design/04 §16.3 (keputusan user 5 Des 2026, D-399): saat seluruh tumpukan panel tertutup, fokus kembali ke
+// Harapan dari domains/08-assistant-calendar/ui.md §3.8 (keputusan user 5 Des 2026, D-399): saat seluruh tumpukan panel tertutup, fokus kembali ke
 // pemicu HANYA bila fokus hilang (body/null, elemen terlepas dari DOM, atau masih di dalam panel). Perpindahan fokus
 // yang disengaja aplikasi ke elemen terhubung di luar panel (kartu baru walk-in sukses, N2) tidak ditimpa.
 let trigger: HTMLButtonElement;

@@ -18,7 +18,7 @@ const DASHED =
     'h-auto min-h-11 min-w-0 border-dashed py-2 text-center whitespace-normal md:h-auto';
 
 /**
- * Kaki panel detail (design/04 §17, D-312 U3 (2)(3)): dua tombol putus-putus berdampingan (catatan pemeriksaan →
+ * Kaki panel detail (domains/08-assistant-calendar/ui.md §2.9, domains/08-assistant-calendar/ui-panels.md §3.10, D-312 U3 (2)(3)): dua tombol putus-putus berdampingan (catatan pemeriksaan →
  * wizard; "Buka halaman kunjungan" → `visit_url`), lalu "Selesai" penuh lebar (tombol utama panel, aktif hanya bila
  * `actions.complete`) dengan keterangan `complete_reason` server apa adanya saat nonaktif. "Pindahkan…" (D-316 (6)) di baris
  * sendiri di atas "Selesai" bila `actions.reorder` atau `actions.reschedule`; pending memakai `PendingFooter`.
@@ -142,7 +142,7 @@ export function DetailFooter({
 }
 
 /**
- * Kaki panel untuk pendaftaran menunggu persetujuan (design/04 §17, D-315): "Setujui" (tombol utama, penuh lebar 44px,
+ * Kaki panel untuk pendaftaran menunggu persetujuan (domains/08-assistant-calendar/ui.md §2.9, domains/08-assistant-calendar/ui-panels.md §3.10, D-315): "Setujui" (tombol utama, penuh lebar 44px,
  * bila `actions.approve`) dan "Tolak" (`outline` bertuliskan merah → dialog alasan, bila `actions.reject`) menggantikan
  * tombol catatan pemeriksaan dan "Selesai". Tanpa flag: keterangan alasan server (`complete_reason`) bila ada.
  */

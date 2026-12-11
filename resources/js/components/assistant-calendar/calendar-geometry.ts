@@ -9,13 +9,13 @@ import type {
     CalendarSessionBox,
 } from '@/types/assistant-calendar';
 
-/** Varian lebar kotak (design/04 §14.5): penuh, sempit (Week/lajur), sangat sempit (< 120px). */
+/** Varian lebar kotak (domains/08-assistant-calendar/ui-calendar-grid.md §3.4): penuh, sempit (Week/lajur), sangat sempit (< 120px). */
 type CardVariant = 'full' | 'narrow' | 'tiny';
 
 const MINUTES_PER_HOUR = 60;
 
 /**
- * Tinggi satu jam dalam px = token `--calendar-hour-height` (`--spacing(20)`, design/02 §7.4, D-314). Hanya untuk aturan muat
+ * Tinggi satu jam dalam px = token `--calendar-hour-height` (`--spacing(20)`, design/02-design-tokens-ukuran.md §7.4, D-314). Hanya untuk aturan muat
  * pita di JS; posisi CSS tetap membaca token lewat `var(…)`. Kesamaan dengan `app.css` dijaga test.
  */
 export const CALENDAR_HOUR_PX = 80;
@@ -30,7 +30,7 @@ export function sessionHeightPx(minutes: number): number {
     return (minutes * CALENDAR_HOUR_PX) / MINUTES_PER_HOUR;
 }
 
-// Kotak teks label jam sumbu dan gelembung jam sekarang (`hour-axis.tsx`, design/04 §14.3; R5 temuan 2, D-379 merujuk D-369/A1 #15).
+// Kotak teks label jam sumbu dan gelembung jam sekarang (`hour-axis.tsx`, domains/08-assistant-calendar/ui.md §2.5; R5 temuan 2, D-379 merujuk D-369/A1 #15).
 // Label jam biasa duduk `pt-1` di bawah garis jamnya; label penutup `pb-1` di atas garis akhir; keduanya `text-xs` (baris 16px).
 /** Jarak teks label jam dari garis jamnya (`pt-1`/`pb-1`). */
 export const HOUR_LABEL_OFFSET_PX = 4;
@@ -60,7 +60,7 @@ export function nowCoversHourLabel(labelTopPx: number, nowPx: number): boolean {
     );
 }
 
-// Ukuran unsur sesi dalam px (D-360, D-371; design/02 §7.4, design/04 §14.4): kepala `h-4`, padding atas+bawah `py-1`, semua
+// Ukuran unsur sesi dalam px (D-360, D-371; design/02-design-tokens-ukuran.md §7.4, domains/08-assistant-calendar/ui-calendar-grid.md §3.1): kepala `h-4`, padding atas+bawah `py-1`, semua
 // jarak `gap-1`, kotak `h-8` (ponsel `min-h-11`), tombol teks "+N lainnya" `h-4` (ponsel `h-11`), slot "Daftarkan" minimal
 // `h-6` (ponsel `min-h-11`).
 const HEAD_PX = 16;
@@ -73,7 +73,7 @@ const SLOT_PX = { desktop: 24, phone: 44 } as const;
 /** Ringkasan kolom sempit (D-372): padding 2 + label 16 + jarak 4 + tombol teks 16 + padding 2 = 40 (sesi 30 menit). */
 const SUMMARY_PX = 40;
 
-// Lebar (D-375, D-377, design/02 §7.4, design/04 §14.4): nama kotak tidak pernah di bawah NAME_MIN_PX di lebar mana pun.
+// Lebar (D-375, D-377, design/02-design-tokens-ukuran.md §7.4, domains/08-assistant-calendar/ui-calendar-grid.md §3.1): nama kotak tidak pernah di bawah NAME_MIN_PX di lebar mana pun.
 // Perkiraan deterministik dari lebar lajur terukur dan angka TERUKUR di browser (K4r4, font Lexend 12px/500), tanpa
 // mengukur teks saat jalan.
 /** Lebar minimum nama pasien di kotak (semua lebar layar, D-375). */
@@ -211,7 +211,7 @@ export type SessionChip =
  */
 export type ChipPlace = 'below' | 'head' | 'inline' | 'alone';
 
-/** Hasil aturan muat satu sesi (design/04 §14.4, D-371). */
+/** Hasil aturan muat satu sesi (domains/08-assistant-calendar/ui-calendar-grid.md §3.1, D-371). */
 export type SessionFit = {
     /** Baris kepala "16.00–17.00 · 2/5" di atas kotak pertama. */
     showLabel: boolean;
@@ -268,7 +268,7 @@ function stacked(units: number[]): number {
 }
 
 /**
- * Aturan muat deterministik sesi tanpa wadah (design/04 §14.4, D-360, D-371, D-372): kepala di atas bila kepala + 1 kotak
+ * Aturan muat deterministik sesi tanpa wadah (domains/08-assistant-calendar/ui-calendar-grid.md §3.1, D-360, D-371, D-372): kepala di atas bila kepala + 1 kotak
  * muat, bila tidak label kiri "16.00 · 5/5" (setiap sesi menyebut jam + kuota, D-372); kotak sebanyak yang muat; kotak
  * tersembunyi menjadi "+N lainnya" di bawah kotak terakhir bila barisnya muat, bila tidak di kanan kepala, bila tanpa kepala
  * (atau di ponsel) sebaris di kanan kotak. Walk-in tanpa kotak tersembunyi: slot "Daftarkan" di sisa ruang bila ≥ jarak +
@@ -583,7 +583,7 @@ function singleControlFit(count: number, walkIn: boolean): SessionFit {
 
 /**
  * Posisi dan tinggi blok (sesi, Tidak tersedia, Cuti, garis waktu sekarang) relatif awal sumbu. Satu-satunya nilai yang
- * boleh lewat `style` di kalender (06-code-style §C2, D-310 butir 10): variabel hasil hitung, dipakai lewat kelas
+ * boleh lewat `style` di kalender (05-code-style-react.md §4.4, D-310 butir 10): variabel hasil hitung, dipakai lewat kelas
  * `top-(--slot-top)` dan `h-(--slot-height)`.
  */
 export function slotStyle(
@@ -610,7 +610,7 @@ export function axisStyle(axis: CalendarAxis): CSSProperties {
 
 /**
  * Sumbu tampilan Hari dihitung di klien dari kolom yang TAMPIL (D-378 (c)): jam penuh floor(awal sesi pertama) ..
- * ceil(akhir sesi terakhir), aturan yang sama dengan server (03 §2.2) tanpa jam tambahan, termasuk sesi kosong yang
+ * ceil(akhir sesi terakhir), aturan yang sama dengan server (domains/08-assistant-calendar/backend.md §3) tanpa jam tambahan, termasuk sesi kosong yang
  * disembunyikan saat diam (pita samar saat drag tetap di dalam sumbu, D-328/D-329). Memperbaiki ponsel satu dokter (kolom
  * difilter di klien, sumbu server dari semua dokter). Tanpa sesi = sumbu server (pola "Tidak ada sesi"/Cuti tetap tampil).
  */
@@ -694,7 +694,7 @@ export function assignLanes(sessions: CalendarSession[]): SessionLane[] {
 
 export type GapKind = 'unavailable' | 'leave' | 'no-session';
 
-/** Satu celah gambar di kolom: ruang di dalam sumbu yang tidak tertutup blok sesi (design/04 §14.6). */
+/** Satu celah gambar di kolom: ruang di dalam sumbu yang tidak tertutup blok sesi (domains/08-assistant-calendar/ui.md §2.7). */
 export type ColumnGap = {
     kind: GapKind;
     start_minute: number;
@@ -748,7 +748,7 @@ function clip(start: number, end: number, from: number, to: number): Interval {
 
 /**
  * Celah gambar sebuah kolom: komplemen blok sesi di dalam sumbu, dibagi menjadi bagian Cuti (beririsan dengan
- * `exceptions`) dan Tidak tersedia. Kolom tanpa sesi dan tanpa Cuti = satu celah "Tidak ada sesi" (design/04 §14.6).
+ * `exceptions`) dan Tidak tersedia. Kolom tanpa sesi dan tanpa Cuti = satu celah "Tidak ada sesi" (domains/08-assistant-calendar/ui.md §2.7).
  */
 export function columnGaps(
     column: Pick<CalendarColumn, 'sessions' | 'exceptions'>,

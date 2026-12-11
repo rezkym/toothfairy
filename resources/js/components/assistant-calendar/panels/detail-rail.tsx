@@ -28,7 +28,7 @@ function RailTooltip({
 }
 
 /**
- * Rel ikon kiri panel detail (design/04 §17, D-310 butir 5): Riwayat kunjungan → panel ketiga; Lampiran → wizard
+ * Rel ikon kiri panel detail (domains/08-assistant-calendar/ui.md §2.9, D-310 butir 5): Riwayat kunjungan → panel ketiga; Lampiran → wizard
  * langkah 3 (nonaktif bila wizard belum aktif, alasan di tooltip); Profil pasien hanya bila `patient_url` ada (D-132).
  */
 export function DetailRail({

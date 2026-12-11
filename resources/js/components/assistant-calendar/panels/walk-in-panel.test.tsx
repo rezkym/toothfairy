@@ -37,8 +37,8 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('sonner', () => ({ toast }));
 
-// Harapan dari design/04 §19 (D-309, R0 W5, D-312 U5 no. 22), 03 §2.2 (POST staff/walk-in lewat `postJson`, 201
-// `{booking}`, 422 kapasitas `{message, errors, alternativeSessions}`), design/05 §3.4/§5 (checklist petugas, sukses
+// Harapan dari domains/08-assistant-calendar/ui-panels.md §3.13 (D-309, R0 W5, D-312 U5 no. 22), domains/08-assistant-calendar/backend.md §1 (POST staff/walk-in lewat `postJson`, 201
+// `{booking}`, 422 kapasitas `{message, errors, alternativeSessions}`), domains/04-booking/ui.md §2.1 dan §3.4 (checklist petugas, sukses
 // "Pasien terdaftar"), jawaban orchestrator P-Q1..Q3 (cutoff checklist, ringkasan sukses di panel, onChanged(id)).
 const spies = {
     onClose: vi.fn(),

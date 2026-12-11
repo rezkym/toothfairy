@@ -48,10 +48,10 @@ beforeEach(() => {
     }));
 });
 
-// Harapan: design/04 §14.2 v2 (toolbar: "N janji temu" live region W2, "Hari ini" nonaktif bila date == calendar.today (S4),
+// Harapan: domains/08-assistant-calendar/ui.md §2.2 (toolbar: "N janji temu" live region W2, "Hari ini" nonaktif bila date == calendar.today (S4),
 // panah, tanggal sebagai judul + pemicu pemilih tanggal, Hari/Minggu, Dokter, "N menunggu" (D-315), kesegaran sebaris di
-// bawah toolbar varian inline (D-319 (4))), §14.9 (ponsel), design/07 §2d (teks dan aria-label), D-286 (1)/D-301 (nilai
-// bawaan tidak ditulis ke URL), design/02 §9 (kotak ikon `--primary-soft` D-312 U4 (d)).
+// bawah toolbar varian inline (D-319 (4))), domains/08-assistant-calendar/ui.md §6.2 (ponsel), domains/08-assistant-calendar/ui.md §4 (teks dan aria-label), D-286 (1)/D-301 (nilai
+// bawaan tidak ditulis ke URL), design/02-design-tokens.md §9 (kotak ikon `--primary-soft` D-312 U4 (d)).
 afterEach(() => {
     cleanup();
     get.mockReset();

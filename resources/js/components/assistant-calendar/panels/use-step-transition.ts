@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { WizardStep } from '@/types/assistant-calendar';
 
 /**
- * Pergantian langkah wizard (design/04 §15.5, 02 §10): isi lama memudar keluar → isi baru memudar masuk, tanpa
+ * Pergantian langkah wizard (domains/08-assistant-calendar/ui-panels.md §3.11, design/02-design-tokens.md §10): isi lama memudar keluar → isi baru memudar masuk, tanpa
  * skeleton. Isi baru dipasang saat animasi keluar selesai; tanpa animasi (reduced motion, `animate-none`) langsung ganti.
  * Sesudah ganti, fokus pindah ke judul langkah (`h3`) atau ke elemen yang diminta.
  */

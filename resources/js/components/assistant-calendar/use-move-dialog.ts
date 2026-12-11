@@ -64,7 +64,7 @@ function targetSessions(
 type MoveDialogProps = Omit<MoveAppointmentDialogProps, 'onClose' | 'onMoved'>;
 
 /**
- * Satu instans dialog Pindahkan milik halaman (03 §2.2, design/04 §14.13): dibuka dari lepas drag (`source = 'drag'`,
+ * Satu instans dialog Pindahkan milik halaman (domains/08-assistant-calendar/ui-calendar-grid.md §3.7): dibuka dari lepas drag (`source = 'drag'`,
  * niat terisi) atau tombol "Pindahkan…" panel (`source = 'button'`). Isi dibaca ulang dari props kalender terbaru.
  */
 export function useMoveDialog(calendar: AssistantCalendar) {

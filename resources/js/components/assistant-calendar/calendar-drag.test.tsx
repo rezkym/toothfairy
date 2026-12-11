@@ -15,9 +15,9 @@ import {
     makeSession,
 } from '@/components/assistant-calendar/calendar-fixtures';
 
-// Harapan: design/04 §14.11 (tujuan sah/terlarang, sesi sama = urut ulang, sesi lain = akhir antrean), 03 §2.2
-// (`ordered_appointment_ids` lengkap hanya id Terdaftar/Menunggu/Terlambat), D-316 (3)/(f), D-317 (i), design/07 §5a
-// (atas/bawah = urutan, kiri/kanan = sesi; terlarang dilewati), design/02 §7.5 (`--motion-drop-duration`, reduced motion 0).
+// Harapan: domains/08-assistant-calendar/ui-calendar-grid.md §3.6 (tujuan sah/terlarang, sesi sama = urut ulang, sesi lain = akhir antrean), domains/08-assistant-calendar/backend.md §1
+// (`ordered_appointment_ids` lengkap hanya id Terdaftar/Menunggu/Terlambat), D-316 (3)/(f), D-317 (i), design/06-accessibility.md §Kalender asisten
+// (atas/bawah = urutan, kiri/kanan = sesi; terlarang dilewati), design/02-design-tokens-ukuran.md §7.5 (`--motion-drop-duration`, reduced motion 0).
 afterEach(() => vi.unstubAllGlobals());
 
 const a1 = makeAppointment({ id: 1, queue_number: 1, sort_order: 1 });

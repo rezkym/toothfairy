@@ -56,9 +56,9 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('sonner', () => ({ toast }));
 
-// Harapan dari design/04 §15 (D-308, D-312 U1/U2/U4 (e)), 03 §2.2 "Penyimpanan wizard" (rantai PATCH → permintaan →
+// Harapan dari domains/08-assistant-calendar/ui-panels.md §3.11 (D-308, D-312 U1/U2/U4 (e)), domains/08-assistant-calendar/ui-panels.md §3.11 dan domains/08-assistant-calendar/backend.md §1 (rantai PATCH → permintaan →
 // visibilitas, berurutan lewat onSuccess; alasan hanya bila ada perubahan `request_fields`; gagal sebagian; jeda polling;
-// 403/404), design/07 §2d (teks), §5 (stepper, kotak info `role="status"`).
+// 403/404), domains/08-assistant-calendar/ui.md §4 (teks), design/06-accessibility.md §Kalender asisten (stepper, kotak info `role="status"`).
 const spies = {
     onClose: vi.fn(),
     onStateChange: vi.fn(),
@@ -861,7 +861,7 @@ async function goToStepFrom(from: number, to: number) {
     }
 }
 
-// V4 T6 (design/04 §16.3): fokus kembali ke tombol pemicu, juga bila klik tidak memberi fokus ke tombol (Safari, klik
+// V4 T6 (domains/08-assistant-calendar/ui.md §3.8): fokus kembali ke tombol pemicu, juga bila klik tidak memberi fokus ke tombol (Safari, klik
 // lewat alat bantu; `fireEvent.click` di jsdom juga tidak memfokuskan).
 describe('ExamWizardPanel: fokus kembali ke pemicu (V4 T6, design/04 §16.3)', () => {
     async function openWizardFromDetail() {

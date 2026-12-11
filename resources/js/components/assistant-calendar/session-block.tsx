@@ -32,7 +32,7 @@ const LANE_LEFT = [
     ['left-0', 'left-1/4', 'left-1/2', 'left-3/4'],
 ] as const;
 
-/** Garis sisip drag (design/04 §14.11): sebelum atau sesudah kotak tertentu di pita asal. */
+/** Garis sisip drag (domains/08-assistant-calendar/ui-calendar-grid.md §3.6): sebelum atau sesudah kotak tertentu di pita asal. */
 export type InsertMark = { id: number; edge: 'before' | 'after' };
 
 export type SessionBlockProps = {
@@ -79,7 +79,7 @@ export type SessionBlockProps = {
 };
 
 /**
- * Sesi tanpa wadah (design/04 §14.4, D-360, D-362): label kecil "09.30–10.00 · 5/5" di atas kotak pertama, kotak satu per
+ * Sesi tanpa wadah (domains/08-assistant-calendar/ui-calendar-grid.md §3.1, D-360, D-362): label kecil "09.30–10.00 · 5/5" di atas kotak pertama, kotak satu per
  * pendaftaran menurut aturan muat deterministik (tanpa gulir, D-371), tombol teks "+N lainnya" ke panel daftar sesi, dan slot
  * "Daftarkan" yang tampak saat hover/fokus (D-367).
  */

@@ -20,7 +20,7 @@ import type {
 } from '@/types/assistant-calendar';
 
 /**
- * Keadaan dialog Pindahkan (design/04 §14.13, D-316): pilihan (posisi di sesi yang sama atau sesi tujuan), sesi alternatif
+ * Keadaan dialog Pindahkan (domains/08-assistant-calendar/ui-calendar-grid.md §3.7, D-316): pilihan (posisi di sesi yang sama atau sesi tujuan), sesi alternatif
  * DL-42 dari 422, alasan, dan kirim (urut ulang atau pindah sesi). Ganti pilihan menghapus galat kiriman sebelumnya.
  */
 export function useMoveChoice({

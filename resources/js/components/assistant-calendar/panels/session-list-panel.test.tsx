@@ -58,10 +58,10 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('sonner', () => ({ toast }));
 
-// Harapan dari design/04 §14.12 (D-313, D-317 (iv)), §14.5/§14.5a (anatomi kotak, Setujui/Tolak), §16 (tumpukan:
-// session-list paling bawah, detail/walk-in di atasnya), 03 §2.2 "Panel daftar pasien sesi" (isi dari props kalender,
-// sesi hilang = panel menutup diri; reorder `router.post` seluruh id + alasan), design/07 §2d "Panel daftar pasien sesi",
-// §5a (naik/turun, pengumuman), kontrak `SessionListPanelProps`.
+// Harapan dari domains/08-assistant-calendar/ui-panels.md §3.9 (D-313, D-317 (iv)), domains/08-assistant-calendar/ui-calendar-grid.md §3.4, §3.5 (anatomi kotak, Setujui/Tolak), domains/08-assistant-calendar/ui.md §2.8 (tumpukan:
+// session-list paling bawah, detail/walk-in di atasnya), domains/08-assistant-calendar/ui-panels.md §3.9 (isi dari props kalender,
+// sesi hilang = panel menutup diri; reorder `router.post` seluruh id + alasan), domains/08-assistant-calendar/ui.md §4 "Panel daftar sesi",
+// design/06-accessibility.md §Kalender asisten (naik/turun, pengumuman), kontrak `SessionListPanelProps`.
 const ENTRY: CalendarPanelEntry = {
     type: 'session-list',
     session_id: 10,

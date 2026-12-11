@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import { ExamStepper } from '@/components/assistant-calendar/panels/exam-stepper';
 
-// Harapan dari design/04 §15.2 (D-312 U1; warna dan gerak D-320 "Stepper lembut v2", 02 §7.5) dan design/07 §2d/§5a:
+// Harapan dari domains/08-assistant-calendar/ui-panels.md §3.11 (D-312 U1; warna dan gerak D-320 "Stepper lembut v2", design/02-design-tokens-ukuran.md §7.5) dan domains/08-assistant-calendar/ui.md §4 dan design/06-accessibility.md §Kalender asisten:
 // empat kolom lingkaran → "LANGKAH n" (kapital lewat `uppercase`, 12px) → judul; aktif `--primary-soft` + border
 // `--primary` + cincin putus-putus `--primary`; selesai `--success-soft` + border `--success-border` + centang
 // `--success-solid` tergambar; garis `scaleX` (tafsiran A, jawaban orchestrator msg_b31c959ead58: kanan langkah aktif
@@ -200,7 +200,7 @@ describe('ExamStepper (design/04 §15.2)', () => {
         ]) {
             expect(classes(colorOf(line))).toContain(className);
         }
-        // Tanpa animasi lebar (04 §15.2: tanpa width).
+        // Tanpa animasi lebar (domains/08-assistant-calendar/ui-panels.md §3.11: tanpa width).
         expect(document.body.innerHTML).not.toContain('transition-[');
         expect(document.body.innerHTML).not.toContain('[stroke-');
         expect(document.body.innerHTML).not.toContain('transition-all');

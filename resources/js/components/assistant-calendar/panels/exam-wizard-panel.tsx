@@ -48,7 +48,7 @@ type ExamWizardPanelProps = {
 const LAST_STEP: WizardStep = 4;
 
 /**
- * Panel wizard pemeriksaan (design/04 §15, D-308, D-312 U1/U2): kepala, stepper, dan kotak info tetap; hanya isi
+ * Panel wizard pemeriksaan (domains/08-assistant-calendar/ui.md §2.10, domains/08-assistant-calendar/ui-panels.md §3.11, D-308, D-312 U1/U2): kepala, stepper, dan kotak info tetap; hanya isi
  * langkah yang bergulir; footer Batal / Sebelumnya / Lanjut (langkah akhir Simpan). Isian awal = catatan tersimpan.
  */
 export function ExamWizardPanel(props: ExamWizardPanelProps) {
@@ -118,7 +118,7 @@ function WizardBody({
 
     useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
 
-    // Galat validasi: fokus ke field galat pertama, pindah langkah bila perlu (design/04 §15.4, §2.1).
+    // Galat validasi: fokus ke field galat pertama, pindah langkah bila perlu (domains/08-assistant-calendar/ui-panels.md §3.11, design/04-components/01-buttons-forms.md §5).
     const { errors, errorsVersion } = saver;
     const { shownStep, goTo } = transition;
 
@@ -249,7 +249,7 @@ function WizardBody({
 }
 
 /**
- * Footer wizard (design/04 §15.5): "Batal" ghost di kiri; langkah 1 tanpa "Sebelumnya" dan "Lanjut" melebar ±50%;
+ * Footer wizard (domains/08-assistant-calendar/ui-panels.md §3.11): "Batal" ghost di kiri; langkah 1 tanpa "Sebelumnya" dan "Lanjut" melebar ±50%;
  * langkah 2–3 "Sebelumnya" + "Lanjut" ±37%; langkah 4 "Simpan". Panah "Lanjut" hanya saat hover/fokus keyboard.
  */
 function WizardFooter({

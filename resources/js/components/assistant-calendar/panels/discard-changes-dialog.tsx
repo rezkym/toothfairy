@@ -12,12 +12,12 @@ import {
 } from '@/components/ui/dialog';
 
 /**
- * Dialog "Buang isian yang belum disimpan?" (design/04 §15.5, §8.1; design/07 §2d): muncul saat wizard berisi
+ * Dialog "Buang isian yang belum disimpan?" (domains/08-assistant-calendar/ui-panels.md §3.11, design/04-components/05-overlays-feedback.md §1; domains/08-assistant-calendar/ui.md §4): muncul saat wizard berisi
  * perubahan akan ditutup (Batal, `>`, Esc, "×", overlay). Fokus awal "Kembali"; "Buang" destructive. Dialog ini
  * menjadi lapisan teratas, jadi Esc pertama menutupnya dulu. Dialog tanpa `Dialog.Trigger`: "Kembali"/Esc mengembalikan
  * fokus ke elemen yang fokus saat dialog dibuka (tombol Batal, isian), atau ke judul panel teratas bila pemicu tidak
- * diketahui (klik di Safari tidak memfokuskan tombol, V4 T6); tidak pernah ke BODY (design/04 §8.1; BR2 putaran 3).
- * "Buang" tidak memulihkan fokus di sini: panel yang tertutup mengurusnya (§16.3).
+ * diketahui (klik di Safari tidak memfokuskan tombol, V4 T6); tidak pernah ke BODY (design/04-components/05-overlays-feedback.md §1; BR2 putaran 3).
+ * "Buang" tidak memulihkan fokus di sini: panel yang tertutup mengurusnya (domains/08-assistant-calendar/ui.md §3.8).
  */
 export function DiscardChangesDialog({
     open,

@@ -1,7 +1,7 @@
 import { CALENDAR_TEXT } from '@/components/assistant-calendar/calendar-text';
 import { cn } from '@/lib/utils';
 
-/** Hitungan pendaftaran tampilan (design/04 §14.2): angka besar di desktop, ringkas di baris kecil ponsel (V5b N3). */
+/** Hitungan pendaftaran tampilan (domains/08-assistant-calendar/ui.md §2.2): angka besar di desktop, ringkas di baris kecil ponsel (V5b N3). */
 export function ToolbarCount({
     count,
     phone,

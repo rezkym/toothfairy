@@ -38,7 +38,7 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
-// Harapan dari design/04 §16 (D-310 butir 8–9, D-312 U5), design/07 §5 baris "Panel bertumpuk", 02 §7.5/§10:
+// Harapan dari domains/08-assistant-calendar/ui.md §2.8, §3.8 (D-310 butir 8–9, D-312 U5), design/06-accessibility.md §Kalender asisten (Fokus panel), design/02-design-tokens-ukuran.md §7.5 dan design/02-design-tokens.md §10:
 // Esc dan `>` hanya menutup panel teratas; "×" dan klik overlay menutup seluruh tumpukan; fokus ke judul panel saat
 // terbuka dan kembali ke pemicu saat tertutup; panel lama tetap terpasang, `inert`, terdorong ke kanan sisa intip `w-28`;
 // gerak memakai `--motion-panel-*` dan mengikuti reduced motion.
@@ -192,7 +192,7 @@ describe('CalendarPanels: tumpukan (design/04 §16)', () => {
             expect(lower).toContain(className);
         }
 
-        // D-321 (10), design/04 §16.2: panel lama terdorong ke kanan hingga sisa intip w-28 (112px, tetap); panel teratas
+        // D-321 (10), domains/08-assistant-calendar/ui.md §3.8: panel lama terdorong ke kanan hingga sisa intip w-28 (112px, tetap); panel teratas
         // bergeser ke kiri selebar intip + celah 12px (`--spacing(3)`): 28 + 3 = 31 satuan skala (124px), sehingga tepi
         // kanan panel teratas berjarak 12px dari tepi kiri intip (v1 -translate-x-28 membuat keduanya bersentuhan).
         expect(top).toContain('md:-translate-x-31');

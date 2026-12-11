@@ -23,7 +23,7 @@ import type {
 
 /**
  * Tambahan lokal di luar kontrak `SessionListPanelProps` (disetujui orchestrator msg_c1e26aa3134b; kontrak disusulkan
- * setelah penggabungan): `isFirst` untuk tombol tutup (§16.3) dan `onOpenWalkIn` untuk "Daftarkan pasien".
+ * setelah penggabungan): `isFirst` untuk tombol tutup (domains/08-assistant-calendar/ui.md §3.8) dan `onOpenWalkIn` untuk "Daftarkan pasien".
  */
 export type SessionListPanelExtraProps = {
     isFirst: boolean;
@@ -31,7 +31,7 @@ export type SessionListPanelExtraProps = {
 };
 
 /**
- * Panel daftar pasien sesi (design/04 §14.12; D-313, D-317 (iv)): isi dari props kalender terbaru (ikut polling, tanpa
+ * Panel daftar pasien sesi (domains/08-assistant-calendar/ui-panels.md §3.9; D-313, D-317 (iv)): isi dari props kalender terbaru (ikut polling, tanpa
  * endpoint); sesi hilang = panel menutup diri. Daftar penuh kotak berantrean (urut `sort_order` dari server) lalu
  * kotak menunggu; klik baris membuka detail di atasnya; "Pindahkan {nama}" per baris; Setujui/Tolak pending selalu
  * tampak; "Daftarkan pasien" atau alasan walk-in; mode "Atur urutan" (salinan urutan, polling dijeda lewat

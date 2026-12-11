@@ -36,8 +36,8 @@ import {
     makeSession,
 } from '@/components/assistant-calendar/calendar-fixtures';
 
-// Harapan: design/02 §7.4 (`--slot-top`/`--slot-height` = menit × `--calendar-hour-height` ÷ 60, skala TETAP 80px, D-314; relatif awal sumbu),
-// design/04 §14.4 (sesi beririsan), §14.6 (celah, Tidak tersedia, Cuti, Tidak ada sesi), 03 §2.2 (menit di zona sumbu).
+// Harapan: design/02-design-tokens-ukuran.md §7.4 (`--slot-top`/`--slot-height` = menit × `--calendar-hour-height` ÷ 60, skala TETAP 80px, D-314; relatif awal sumbu),
+// domains/08-assistant-calendar/ui-calendar-grid.md §3.1 (sesi beririsan), domains/08-assistant-calendar/ui.md §2.7 (celah, Tidak tersedia, Cuti, Tidak ada sesi), domains/08-assistant-calendar/backend.md §3 dan §5 (menit di zona sumbu).
 const AXIS = { start_hour: 8, end_hour: 17 };
 
 /** Bilangan menit di dalam `calc(<menit> * var(--calendar-hour-height) / 60)` (D-314: tanpa skala dinamis). */
