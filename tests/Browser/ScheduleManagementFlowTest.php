@@ -114,7 +114,7 @@ it('SCHED-03, D-91, D-273, D-289: state kosong jadwal rutin dan pengecualian', f
         ->assertScript('() => document.querySelectorAll(\'[data-test="exception-table"] tbody tr\').length', 1);
 });
 
-it('SCHED-04, SCHED-14, D-91, D-96, design/03 §7, D-289: tab Pengecualian dan tab Toleransi ber-URL, tombol utama berganti, Kembali browser memulihkan tab', function () {
+it('SCHED-04, SCHED-14, D-91, D-96, design/03-layout-navigation-tab.md §Tab ber-URL, D-289: tab Pengecualian dan tab Toleransi ber-URL, tombol utama berganti, Kembali browser memulihkan tab', function () {
     $owner = scheduleDoctor();
     $later = ownerException($owner, ['date' => '2036-12-01', 'reason' => null]);
     $sooner = ownerException($owner, ['date' => '2036-11-10', 'reason' => 'Cuti tahunan']);
@@ -189,7 +189,7 @@ it('SCHED-03, D-90, D-91: tambah jadwal menyimpan, menampilkan toast, dan baris 
         ->assertDontSee('Belum ada jadwal rutin.');
 });
 
-it('SCHED-03, design/04 §2.1: galat tampil di bawah field dengan aria-describedby dan fokus ke field pertama', function () {
+it('SCHED-03, design/04-components/01-buttons-forms.md §5: galat tampil di bawah field dengan aria-describedby dan fokus ke field pertama', function () {
     scheduleDoctor();
 
     schedulePage()
@@ -283,7 +283,7 @@ it('SCHED-04, D-91, D-289: ubah pengecualian menyimpan alasan baru dan memperbar
         ->and($exception->refresh()->reason)->toBe('Cuti bersama');
 });
 
-it('design/07 §5: sheet mengurung fokus, Esc menutup, dan fokus kembali ke tombol Ubah', function () {
+it('design/06-accessibility.md §Fokus keyboard: sheet mengurung fokus, Esc menutup, dan fokus kembali ke tombol Ubah', function () {
     $owner = scheduleDoctor();
     $schedule = ownerSchedule($owner);
 
@@ -301,7 +301,7 @@ it('design/07 §5: sheet mengurung fokus, Esc menutup, dan fokus kembali ke tomb
         ->assertScript('document.activeElement.dataset.test', "edit-schedule-{$schedule->id}");
 });
 
-it('08-testing §5A: keyboard — Enter pada tab pindah tab, Enter pada tombol utama membuka sheet, Enter di field mengirim, fokus kembali ke pemicu', function () {
+it('domains/03-schedule-sessions/tests.md §2: keyboard — Enter pada tab pindah tab, Enter pada tombol utama membuka sheet, Enter di field mengirim, fokus kembali ke pemicu', function () {
     scheduleDoctor();
 
     $page = schedulePage();
@@ -326,7 +326,7 @@ it('08-testing §5A: keyboard — Enter pada tab pindah tab, Enter pada tombol u
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §6/§7, design/04 §1: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar; di ponsel tabel menjadi daftar tanpa header terlihat', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/03-layout-navigation-tab.md §7, design/04-components/01-buttons-forms.md §1: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar; di ponsel tabel menjadi daftar tanpa header terlihat', function () {
     $owner = scheduleDoctor('Cabang Dengan Nama Yang Cukup Panjang Sekali Untuk Menguji Tata Letak');
     $schedule = ownerSchedule($owner, ['day_of_week' => 3, 'start_time' => '08:00', 'end_time' => '12:00']);
     $exception = ownerException($owner, ['date' => '2036-11-10', 'reason' => 'Alasan yang cukup panjang untuk menguji pembungkusan baris di layar kecil']);
@@ -400,7 +400,7 @@ it('SCHED-14, D-85, D-96: simpan toleransi baru menampilkan toast, nilai aktif, 
     expect($owner->doctor->refresh()->late_after_minutes)->toBe(25);
 });
 
-it('SCHED-14, design/04 §2.1, D-96: galat 422 tampil di bawah field dengan aria-describedby dan fokus ke field', function () {
+it('SCHED-14, design/04-components/01-buttons-forms.md §5, D-96: galat 422 tampil di bawah field dengan aria-describedby dan fokus ke field', function () {
     $owner = scheduleDoctor();
     $owner->doctor->update(['late_after_minutes' => 10]);
     $field = 'late_after_minutes_'.$owner->doctor->id;
@@ -418,7 +418,7 @@ it('SCHED-14, design/04 §2.1, D-96: galat 422 tampil di bawah field dengan aria
     expect($owner->doctor->refresh()->late_after_minutes)->toBe(10);
 });
 
-it('08-testing §5A, design/07 §5, D-96: keyboard — Enter pada tab membuka tab, Enter di field mengirim, fokus terlihat', function () {
+it('domains/03-schedule-sessions/tests.md §2, design/06-accessibility.md §Fokus keyboard, D-96: keyboard — Enter pada tab membuka tab, Enter di field mengirim, fokus terlihat', function () {
     $owner = scheduleDoctor();
     $owner->doctor->update(['late_after_minutes' => 10]);
     $field = '#late_after_minutes_'.$owner->doctor->id;
@@ -440,7 +440,7 @@ it('08-testing §5A, design/07 §5, D-96: keyboard — Enter pada tab membuka ta
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §7, design/04 §1: tab Toleransi tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function () {
+it('NFR-01, design/03-layout-navigation-tab.md §7, design/04-components/01-buttons-forms.md §1: tab Toleransi tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function () {
     $owner = scheduleDoctor('Cabang Dengan Nama Yang Cukup Panjang Sekali Untuk Menguji Tata Letak');
     $owner->doctor->update(['display_name' => 'drg. Nama Dokter Yang Cukup Panjang Sekali Untuk Menguji Tata Letak Layar Kecil', 'late_after_minutes' => 15]);
     lateToleranceAudit($owner, User::factory()->create(['name' => 'Nama Pengubah Yang Cukup Panjang Sekali Untuk Menguji Pembungkusan']));

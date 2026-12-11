@@ -20,7 +20,7 @@ function securityPage()
         ->navigate('/settings/security');
 }
 
-it('08-testing §5A, design/07 §5, AUTH-05, DL-57 (b1): keyboard — tombol tampil password terjangkau Tab sebelum field berikutnya, Enter mengirim form dan toast sukses', function () {
+it('domains/01-auth-account/tests.md §2, design/06-accessibility.md §Fokus keyboard, AUTH-05, DL-57 (b1): keyboard — tombol tampil password terjangkau Tab sebelum field berikutnya, Enter mengirim form dan toast sukses', function () {
     $page = securityPage()->assertNoJavaScriptErrors();
 
     $page->click('#current_password')

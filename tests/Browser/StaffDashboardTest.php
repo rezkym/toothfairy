@@ -58,7 +58,7 @@ it('D-114, BOOK-17: keyboard saja — Tab sampai Tinjau dengan cincin fokus, Ent
     $page->assertPathIs('/staff/approvals');
 });
 
-it('BOOK-17, D-124, design/06 §4, K1: alert dan tombol Tinjau rapi di 390/768/1440 tanpa scroll horizontal', function () {
+it('BOOK-17, D-124, domains/04-booking/ui.md §2.7, K1: alert dan tombol Tinjau rapi di 390/768/1440 tanpa scroll horizontal', function () {
     dashboardPending(dashboardDoctor(), 3);
 
     $page = visit('/dashboard')->assertNoJavaScriptErrors();

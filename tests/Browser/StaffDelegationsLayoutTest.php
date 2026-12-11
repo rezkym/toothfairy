@@ -479,7 +479,7 @@ it('D-333 (B3): kunci tab=permintaan bertahan setelah Beri delegasi dari tab Per
         ->assertNoConsoleLogs();
 });
 
-it('D-333, design/07 §5: keyboard — Tab dari tab aktif menuju kolom cari panelnya (panel tanpa tabindex; id kolom cari tepat); cincin fokus 2px pada tab', function (string $audience) {
+it('D-333, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal: keyboard — Tab dari tab aktif menuju kolom cari panelnya (panel tanpa tabindex; id kolom cari tepat); cincin fokus 2px pada tab', function (string $audience) {
     delegationsTabsFixture($audience);
 
     $page = delegationsTabsPage(1440);

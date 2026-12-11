@@ -38,7 +38,7 @@ function settingBox(string $selector, string $property): string
     return "() => Math.round(document.querySelector('{$selector}').getBoundingClientRect().{$property})";
 }
 
-it('design/06 §5, design/04 §3: ≥768px label di kiri dan panel field di kanan, ponsel bertumpuk (390/768/1440)', function () {
+it('domains/11-admin-settings/ui.md §2, design/04-components/02-cards-alerts-badges.md §1: ≥768px label di kiri dan panel field di kanan, ponsel bertumpuk (390/768/1440)', function () {
     settingAdmin();
 
     $page = visit('/admin/settings');
@@ -74,7 +74,7 @@ it('OPS-07, SCHED-07, D-108: simpan menampilkan toast sukses, nilai baru tampil,
     settingPage()->assertValue(SETTING_FIELD, '12');
 });
 
-it('design/04 §2.1, D-108: galat di bawah field dengan aria-invalid, aria-describedby, dan fokus ke field', function () {
+it('design/04-components/01-buttons-forms.md §5, D-108: galat di bawah field dengan aria-invalid, aria-describedby, dan fokus ke field', function () {
     settingAdmin(5);
 
     settingPage()
@@ -90,7 +90,7 @@ it('design/04 §2.1, D-108: galat di bawah field dengan aria-invalid, aria-descr
     expect(SystemSetting::query()->sole()->value)->toBe(5);
 });
 
-it('08-testing §5A, design/07 §5: keyboard — Tab dari field ke Simpan, Enter di field mengirim form, fokus terlihat', function () {
+it('domains/11-admin-settings/tests.md §2, design/06-accessibility.md §Fokus keyboard: keyboard — Tab dari field ke Simpan, Enter di field mengirim form, fokus terlihat', function () {
     settingAdmin(5);
 
     $page = settingPage();
@@ -109,7 +109,7 @@ it('08-testing §5A, design/07 §5: keyboard — Tab dari field ke Simpan, Enter
     expect(SystemSetting::query()->sole()->value)->toBe(9);
 });
 
-it('NFR-01, design/04 §1, design/03 §6: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function () {
+it('NFR-01, design/04-components/01-buttons-forms.md §1, design/03-layout-navigation.md §6: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function () {
     settingAdmin(5);
 
     $page = visit('/admin/settings');

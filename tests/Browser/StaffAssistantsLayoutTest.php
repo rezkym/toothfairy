@@ -209,7 +209,7 @@ it('D-330: 390px — segmen "Asisten (n) | Undangan (n)" di bawah bar cari, satu
     $page->assertNoConsoleLogs();
 });
 
-it('D-330, design/07 §5: keyboard — Tab dari kolom cari ke segmen (item aktif), cincin fokus 2px; panah memindah fokus dan Enter memilih', function () {
+it('D-330, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal: keyboard — Tab dari kolom cari ke segmen (item aktif), cincin fokus 2px; panah memindah fokus dan Enter memilih', function () {
     assistantsLayoutDoctor();
 
     $page = assistantsLayoutPage(390);

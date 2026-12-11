@@ -84,7 +84,7 @@ function walkInNewPatient(mixed $page, string $mode): void
     $page->click('@walk-in-new-patient')->click("[role=\"menuitem\"]:has-text(\"{$mode}\")");
 }
 
-it('BOOK-18, PRD Q61, design/05 §5/§9 [D-129 butir 1B/2h]: pasien lama → sheet "Pasien terdaftar" dengan nomor antrean dan antrean sesi; "Daftarkan pasien lain" membersihkan pilihan', function () {
+it('BOOK-18, PRD Q61, domains/04-booking/ui.md §3.4, §5 [D-129 butir 1B/2h]: pasien lama → sheet "Pasien terdaftar" dengan nomor antrean dan antrean sesi; "Daftarkan pasien lain" membersihkan pilihan', function () {
     [, $practice, $patient] = walkInFixture();
     $session = walkInSession($practice, '08:00');
     $earlier = Appointment::factory()->registered()->create([
@@ -152,7 +152,7 @@ it('BOOK-18, PRD Q61, design/05 §5/§9 [D-129 butir 1B/2h]: pasien lama → she
     expect($page->script('() => new URL(location.href).searchParams.get("patient_id")'))->toBeNull();
 });
 
-it('07-security §2.1 butir 5, AUTH-08, PRD §5.2 [D-129 butir 2c/2g]: "Buat akun sementara" → sheet menampilkan pesan wajib ganti password', function () {
+it('04-security-privacy.md §Sandi awal bersama butir 5, AUTH-08, domains/04-booking/spec.md §4.8 [D-129 butir 2c/2g]: "Buat akun sementara" → sheet menampilkan pesan wajib ganti password', function () {
     [, $practice] = walkInFixture();
     $session = walkInSession($practice, '08:00');
 
@@ -179,7 +179,7 @@ it('07-security §2.1 butir 5, AUTH-08, PRD §5.2 [D-129 butir 2c/2g]: "Buat aku
         ->and(Appointment::query()->sole()->patient->account_user_id)->toBe($account->id);
 });
 
-it('PRD §5.2, AUTH-09 [D-129 butir 2c/2d]: "Pasien tanpa akun" dan "Tambah ke akun keluarga" mendaftarkan pasien baru; "Batal" kembali ke pencarian', function () {
+it('domains/04-booking/spec.md §4.8, AUTH-09 [D-129 butir 2c/2d]: "Pasien tanpa akun" dan "Tambah ke akun keluarga" mendaftarkan pasien baru; "Batal" kembali ke pencarian', function () {
     [, $practice] = walkInFixture();
     $session = walkInSession($practice, '08:00');
     $owner = User::factory()->create(['name' => 'Hendra Gunawan', 'phone' => '6281311112222'])->assignRole('patient');
@@ -222,7 +222,7 @@ it('PRD §5.2, AUTH-09 [D-129 butir 2c/2d]: "Pasien tanpa akun" dan "Tambah ke a
         ->and(Appointment::query()->where('patient_id', $child->id)->sole()->status)->toBe(AppointmentStatus::Registered);
 });
 
-it('BOOK-04, BOOK-18, DL-42, design/05 §4 [D-129 butir 2f]: kuota penuh → alert + tombol sesi alternatif; klik memilih sesi itu dan pendaftaran berhasil', function () {
+it('BOOK-04, BOOK-18, DL-42, domains/04-booking/ui.md §2.1, §4.1 [D-129 butir 2f]: kuota penuh → alert + tombol sesi alternatif; klik memilih sesi itu dan pendaftaran berhasil', function () {
     [, $practice, $patient] = walkInFixture();
     $session = walkInSession($practice, '08:00', ['capacity' => 1]);
 
@@ -271,7 +271,7 @@ it('BOOK-04, BOOK-18, DL-42, design/05 §4 [D-129 butir 2f]: kuota penuh → ale
     expect(Appointment::query()->where('patient_id', $patient->id)->sole()->appointment_session_id)->toBe($alternative->id);
 });
 
-it('design/05 §4 [D-118 butir 5, D-129 butir 2h]: gagal jaringan → toast error tetap, isian pasien baru tidak hilang', function () {
+it('domains/04-booking/ui.md §4.1 [D-118 butir 5, D-129 butir 2h]: gagal jaringan → toast error tetap, isian pasien baru tidak hilang', function () {
     [, $practice] = walkInFixture();
     $session = walkInSession($practice, '08:00');
 
@@ -306,7 +306,7 @@ it('design/05 §4 [D-118 butir 5, D-129 butir 2h]: gagal jaringan → toast erro
     expect(Patient::query()->where('name', 'Wati Lestari')->exists())->toBeFalse();
 });
 
-it('08-testing §5A, design/05 §9, design/07 §5, D-114: alur keyboard saja — cari, pilih pasien, sesi, centang, "Daftarkan pasien", sheet, Esc', function () {
+it('domains/04-booking/tests.md §2, design/06-accessibility.md §Fokus keyboard, §Tabel, kontrol, dan pemilih tanggal, D-114: alur keyboard saja — cari, pilih pasien, sesi, centang, "Daftarkan pasien", sheet, Esc', function () {
     [, $practice, $patient] = walkInFixture();
     $session = walkInSession($practice, '08:00');
 
@@ -355,7 +355,7 @@ it('08-testing §5A, design/05 §9, design/07 §5, D-114: alur keyboard saja —
         ->assertScript("['booking-submit', 'booking-submit-reason'].includes(document.activeElement.dataset.test)", true);
 });
 
-it('NFR-01, design/03 §6, design/05 §2/§7: dua panel ≥1024px, satu kolom + tombol menempel di bawah <1024px, tanpa scroll horizontal', function () {
+it('NFR-01, design/03-layout-navigation.md §6, domains/04-booking/ui.md §2.1, §6: dua panel ≥1024px, satu kolom + tombol menempel di bawah <1024px, tanpa scroll horizontal', function () {
     [, $practice, $patient] = walkInFixture();
     $session = walkInSession($practice, '08:00');
 
@@ -426,7 +426,7 @@ function walkInShortDate(int $days = 1): string
     return CarbonImmutable::parse(walkInDate($days), 'Asia/Jakarta')->locale('id')->isoFormat('ddd D MMM');
 }
 
-it('BOOK-10, PRD Q61, D-35, design/04 §8.1, D-143 butir 6/7: "Ubah jadwal" → dialog pindah (fokus "Kembali", Esc tanpa perubahan) → konfirmasi → sheet "Jadwal dipindahkan"; jadwal lama dibatalkan', function () {
+it('BOOK-10, PRD Q61, D-35, design/04-components/05-overlays-feedback.md §1, D-143 butir 6/7: "Ubah jadwal" → dialog pindah (fokus "Kembali", Esc tanpa perubahan) → konfirmasi → sheet "Jadwal dipindahkan"; jadwal lama dibatalkan', function () {
     [, $patient, $appointment, , $target] = walkInRescheduleFixture();
 
     $page = walkInReschedulePage($appointment)
@@ -484,7 +484,7 @@ it('BOOK-04, DL-42, D-128, D-143 butir 6: kuota penuh saat konfirmasi → dialog
         ->and(Appointment::query()->where('rescheduled_from_appointment_id', $appointment->id)->exists())->toBeFalse();
 });
 
-it('NFR-01, design/03 §6, design/04 §8.1, design/05 §6/§7 K1: mode ubah jadwal 390/768/1440 — tanpa scroll horizontal, satu h1, kartu jadwal saat ini di atas, dialog muat ≤480px, tombol dialog 44/40px', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/05-overlays-feedback.md §1, domains/04-booking/ui.md §2.1, §6 K1: mode ubah jadwal 390/768/1440 — tanpa scroll horizontal, satu h1, kartu jadwal saat ini di atas, dialog muat ≤480px, tombol dialog 44/40px', function () {
     [, , $appointment, , $target] = walkInRescheduleFixture();
     $appointment->patient->update(['name' => 'Muhammad Abdurrahman Al-Fatih Prasetyo Wicaksono Nugraha Santoso']);
 

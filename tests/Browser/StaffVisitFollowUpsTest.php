@@ -56,7 +56,7 @@ function followUpTab(Visit $visit, int $width = 1440): mixed
     return visit("/staff/visits/{$visit->id}?tab=follow-ups")->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('MED-07, design/06 §4, design/03 §7, design/04 §2.1 [D-188, D-190 b/d/e], D-288, D-289: tab "Kontrol" ber-URL, kosong; tambah di sheet → 422 tanggal lampau di bawah field + fokus, lalu tersimpan → toast + baris; "Ubah" menyimpan saran', function () {
+it('MED-07, domains/06-clinical-records/ui.md §2.3, design/03-layout-navigation-tab.md §Tab ber-URL, design/04-components/01-buttons-forms.md §5 [D-188, D-190 b/d/e], D-288, D-289: tab "Kontrol" ber-URL, kosong; tambah di sheet → 422 tanggal lampau di bawah field + fokus, lalu tersimpan → toast + baris; "Ubah" menyimpan saran', function () {
     [$doctorUser, $visit] = followUpVisitFixture();
     test()->actingAs($doctorUser);
 
@@ -111,7 +111,7 @@ it('MED-07, design/06 §4, design/03 §7, design/04 §2.1 [D-188, D-190 b/d/e], 
     expect($followUp->refresh()->note)->toBe('Kontrol tambalan dan pembersihan karang gigi.');
 });
 
-it('MED-07, design/04 §7.1/§8.1 [D-188 final, D-190 b/d]: menu baris → "Tandai selesai" dan "Batalkan jadwal kontrol" lewat dialog → toast, badge berubah, baris final tanpa aksi, fokus kembali ke menu', function () {
+it('MED-07, design/04-components/03-tables-lists.md §Aksi baris, design/04-components/05-overlays-feedback.md §1 [D-188 final, D-190 b/d]: menu baris → "Tandai selesai" dan "Batalkan jadwal kontrol" lewat dialog → toast, badge berubah, baris final tanpa aksi, fokus kembali ke menu', function () {
     [$doctorUser, $visit] = followUpVisitFixture();
     test()->actingAs($doctorUser);
     $done = scheduledFollowUp($visit, $doctorUser, 3);
@@ -155,7 +155,7 @@ it('MED-07, design/04 §7.1/§8.1 [D-188 final, D-190 b/d]: menu baris → "Tand
         ->and($cancelled->refresh()->status)->toBe(FollowUpStatus::Cancelled);
 });
 
-it('08-testing §5A, design/04 §8.2, design/07 §5, D-114 [D-190]: keyboard — Tab dari tab "Lampiran" ke "Kontrol" + Enter, Tab ke "Tambah jadwal kontrol" bercincin fokus, Enter membuka sheet, Esc mengembalikan fokus', function () {
+it('domains/06-clinical-records/tests.md §2, design/04-components/05-overlays-feedback.md §2, design/06-accessibility.md §Fokus keyboard, D-114 [D-190]: keyboard — Tab dari tab "Lampiran" ke "Kontrol" + Enter, Tab ke "Tambah jadwal kontrol" bercincin fokus, Enter membuka sheet, Esc mengembalikan fokus', function () {
     [$doctorUser, $visit] = followUpVisitFixture();
     test()->actingAs($doctorUser);
 
@@ -182,7 +182,7 @@ it('08-testing §5A, design/04 §8.2, design/07 §5, D-114 [D-190]: keyboard —
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §7, design/04 §7.2/§8.2 (K1) [D-190]: tab Kontrol, baris, "Tambah jadwal kontrol" dan sheet rapi di 390/768/1440 tanpa scroll horizontal; kontrol 44/40px, tombol utama penuh lebar di ponsel', function () {
+it('NFR-01, design/03-layout-navigation-tab.md §7, design/04-components/03-tables-lists.md §Daftar baris dan ringkasan, design/04-components/05-overlays-feedback.md §2 (K1) [D-190]: tab Kontrol, baris, "Tambah jadwal kontrol" dan sheet rapi di 390/768/1440 tanpa scroll horizontal; kontrol 44/40px, tombol utama penuh lebar di ponsel', function () {
     [$doctorUser, $visit] = followUpVisitFixture();
     test()->actingAs($doctorUser);
     $followUp = scheduledFollowUp($visit, $doctorUser, 7, str_repeat('Kontrol tambalan gigi geraham kiri dan pembersihan. ', 4));

@@ -182,7 +182,7 @@ it('REPORT-02, REPORT-03, D-210, D-291, D-295: filter langsung diterapkan — st
         ->assertNoJavaScriptErrors();
 });
 
-it('D-114, design/07 §5, D-295: keyboard saja — Tab ke Periode (Minggu) dengan cincin fokus, panah ke Hari lalu Enter menerapkan, Tab ke tombol rentang tanggal', function () {
+it('D-114, design/06-accessibility.md §Fokus keyboard, D-295: keyboard saja — Tab ke Periode (Minggu) dengan cincin fokus, panah ke Hari lalu Enter menerapkan, Tab ke tombol rentang tanggal', function () {
     reportDoctor();
     $page = reportPage('/staff/reports');
 
@@ -207,7 +207,7 @@ it('D-114, design/07 §5, D-295: keyboard saja — Tab ke Periode (Minggu) denga
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('design/06 §4, design/03 §6, design/04 §3, K1, D-210, D-291, D-295, D-302: 390/768/1440 tanpa scroll horizontal, satu h1, kontrol ≥44px ponsel, filter dua baris rapi dan kartu satu baris di 1440, kontrol di dalam lembar tanpa menimpa/terpotong, tabel di dalam layar', function () {
+it('domains/10-reports-audit/ui.md §2.1, design/03-layout-navigation.md §6, design/04-components/02-cards-alerts-badges.md §5, K1, D-210, D-291, D-295, D-302: 390/768/1440 tanpa scroll horizontal, satu h1, kontrol ≥44px ponsel, filter dua baris rapi dan kartu satu baris di 1440, kontrol di dalam lembar tanpa menimpa/terpotong, tabel di dalam layar', function () {
     reportFixture();
     $page = visit(REPORT_URL);
 

@@ -114,7 +114,7 @@ it('REPORT-06, D-211, D-212, D-295: href tiga tautan unduh = filter terpakai + f
     $page->assertNoJavaScriptErrors();
 });
 
-it('D-114, design/07 §5, D-212: keyboard saja — Tab ke "Ekspor" dengan cincin fokus, Enter/Space membuka, panah memindah item, Esc menutup dan fokus kembali ke pemicu', function () {
+it('D-114, design/06-accessibility.md §Fokus keyboard, D-212: keyboard saja — Tab ke "Ekspor" dengan cincin fokus, Enter/Space membuka, panah memindah item, Esc menutup dan fokus kembali ke pemicu', function () {
     exportReportDoctor();
     $page = exportPage('/staff/reports');
 
@@ -144,7 +144,7 @@ it('D-114, design/07 §5, D-212: keyboard saja — Tab ke "Ekspor" dengan cincin
     $page->keys('html > body', ['Escape'])->assertMissing(EXPORT_MENU);
 });
 
-it('design/03 §5, design/04 §1, design/06 §4, K1, D-212: 390/768/1440 tanpa scroll horizontal; tombol utama kanan sebaris h1 di 1440, kanan di 768, penuh lebar ≥44px di 390; menu tetap di dalam layar', function () {
+it('design/03-layout-navigation.md §5, design/04-components/01-buttons-forms.md §1, domains/10-reports-audit/ui.md §2.1, K1, D-212: 390/768/1440 tanpa scroll horizontal; tombol utama kanan sebaris h1 di 1440, kanan di 768, penuh lebar ≥44px di 390; menu tetap di dalam layar', function () {
     exportReportDoctor();
     $page = visit(EXPORT_PAGE_URL);
 

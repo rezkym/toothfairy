@@ -76,7 +76,7 @@ function changeRequestHorizontalScroll(): string
     return '() => document.documentElement.scrollWidth > window.innerWidth';
 }
 
-it('MED-04, MED-05, design/06 §4, D-175, D-177 b/c, D-288: sheet perbandingan Sebelum/Sesudah berlatar token → Setujui → toast, catatan aktif berubah, baris dan hitungan hilang', function () {
+it('MED-04, MED-05, domains/06-clinical-records/ui.md §2.5, D-175, D-177 b/c, D-288: sheet perbandingan Sebelum/Sesudah berlatar token → Setujui → toast, catatan aktif berubah, baris dan hitungan hilang', function () {
     [$doctorUser, $assistant, $record] = changeRequestFixture();
     $request = changeRequestFor($record, $assistant);
     test()->actingAs($doctorUser);
@@ -126,7 +126,7 @@ it('MED-04, MED-05, design/06 §4, D-175, D-177 b/c, D-288: sheet perbandingan S
         ->and($record->version)->toBe(2);
 });
 
-it('MT-T6.5-02, D-178, D-180 g, design/06 §4: sheet perbandingan Odontogram — hanya baris berbeda di "Sebelum"/"Sesudah" berlatar token + "N entri lain tidak berubah."', function () {
+it('MT-T6.5-02, D-178, D-180 g, domains/06-clinical-records/ui.md §2.5: sheet perbandingan Odontogram — hanya baris berbeda di "Sebelum"/"Sesudah" berlatar token + "N entri lain tidak berubah."', function () {
     [$doctorUser, $assistant, $record] = changeRequestFixture();
     $caries = ToothCondition::factory()->create(['code' => 'caries', 'label' => 'Karies (berlubang)']);
     $filling = ToothCondition::factory()->create(['code' => 'filling', 'label' => 'Tambalan']);
@@ -171,7 +171,7 @@ it('MT-T6.5-02, D-178, D-180 g, design/06 §4: sheet perbandingan Odontogram —
     expect($colors)->toBe(['before' => true, 'after' => true, 'scroll' => false]);
 });
 
-it('MED-05, PRD §7.4, design/04 §8.1, D-177 b: Tolak → dialog bernama pasien, fokus awal Kembali, catatan wajib (galat + fokus) → toast, baris hilang', function () {
+it('MED-05, domains/06-clinical-records/spec.md §4.5, design/04-components/05-overlays-feedback.md §1, D-177 b: Tolak → dialog bernama pasien, fokus awal Kembali, catatan wajib (galat + fokus) → toast, baris hilang', function () {
     [$doctorUser, $assistant, $record] = changeRequestFixture();
     $request = changeRequestFor($record, $assistant);
     test()->actingAs($doctorUser);
@@ -198,7 +198,7 @@ it('MED-05, PRD §7.4, design/04 §8.1, D-177 b: Tolak → dialog bernama pasien
         ->and($record->refresh()->complaint)->toBe('Gigi nyeri');
 });
 
-it('D-114, design/07 §5: keyboard — tab tautan bercincin fokus, Enter membuka sheet, fokus terkurung, Tolak → dialog lalu Esc kembali ke sheet, Esc menutup sheet dan fokus kembali ke pemicu', function () {
+it('D-114, design/06-accessibility.md §Fokus keyboard: keyboard — tab tautan bercincin fokus, Enter membuka sheet, fokus terkurung, Tolak → dialog lalu Esc kembali ke sheet, Esc menutup sheet dan fokus kembali ke pemicu', function () {
     [$doctorUser, $assistant, $record] = changeRequestFixture();
     $request = changeRequestFor($record, $assistant);
     $trigger = "view-change-request-{$request->id}";
@@ -235,7 +235,7 @@ it('D-114, design/07 §5: keyboard — tab tautan bercincin fokus, Enter membuka
     expect($request->refresh()->status)->toBe(ChangeRequestStatus::Pending);
 });
 
-it('NFR-01, design/03 §6/§7, design/04 §1/§8.2, design/06 §4 (dua kolom), K1: tabel dan sheet tanpa scroll horizontal di 390/768/1440 dengan teks panjang; Sebelum/Sesudah berdampingan; target sentuh', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/03-layout-navigation-tab.md §7, design/04-components/01-buttons-forms.md §1, design/04-components/05-overlays-feedback.md §2, domains/06-clinical-records/ui.md §2.5 (dua kolom), K1: tabel dan sheet tanpa scroll horizontal di 390/768/1440 dengan teks panjang; Sebelum/Sesudah berdampingan; target sentuh', function () {
     [$doctorUser, $assistant, $record] = changeRequestFixture('Nama Pasien Yang Sangat Panjang Sekali Untuk Menguji Tata Letak Baris');
     $long = str_repeat('Keluhan panjang untuk menguji pembungkusan teks di sheet perbandingan. ', 6);
     $request = changeRequestFor($record, $assistant, [

@@ -112,7 +112,7 @@ function storedOdontogram(Visit $visit): array
         ->all();
 }
 
-it('design/06 §4, design/03 §7, design/04 §12, ODONTO-01 [D-180 a/b/g]: tab "Odontogram" ber-URL, empat kuadran, pengalih Permanen/Susu/Campuran, legenda "Keterangan"', function () {
+it('domains/07-odontogram/ui.md §2.1, §3, design/03-layout-navigation-tab.md §Tab ber-URL, ODONTO-01 [D-180 a/b/g]: tab "Odontogram" ber-URL, empat kuadran, pengalih Permanen/Susu/Campuran, legenda "Keterangan"', function () {
     [$doctorUser, $visit] = odontogramVisitFixture();
     test()->actingAs($doctorUser);
 
@@ -169,7 +169,7 @@ it('ODONTO-02..05, PRD ODONTO-04, D-178, D-180 b/c, D-252: dokter — kondisi te
     expect(storedOdontogram($visit))->toBe([[36, 'occlusal', 'caries', 'Lubang kecil'], [46, null, 'mobile', null]]);
 });
 
-it('D-178 (temuan kondisi nonaktif), design/04 §9.4, D-180 e: entri berkondisi nonaktif → alert warning + badge; "Simpan" → galat 422 di baris, tanpa toast, data tetap', function () {
+it('D-178 (temuan kondisi nonaktif), design/04-components/05-overlays-feedback.md §7, D-180 e: entri berkondisi nonaktif → alert warning + badge; "Simpan" → galat 422 di baris, tanpa toast, data tetap', function () {
     [$doctorUser, $visit] = odontogramVisitFixture();
     $fracture = odontogramCondition('fracture');
     OdontogramEntry::factory()->create([
@@ -191,7 +191,7 @@ it('D-178 (temuan kondisi nonaktif), design/04 §9.4, D-180 e: entri berkondisi 
     expect(storedOdontogram($visit))->toBe([[21, 'mesial', 'fracture', null]]);
 });
 
-it('ODONTO-06, MED-04, design/06 §4, D-175, D-177, D-180 f, D-252: asisten tanpa delegasi — alert info, "Ajukan perubahan" (tanpa perubahan → alert), dialog alasan chip "Odontogram" → toast, permintaan Pending berisi daftar lengkap', function () {
+it('ODONTO-06, MED-04, domains/07-odontogram/ui.md §2.1, D-175, D-177, D-180 f, D-252: asisten tanpa delegasi — alert info, "Ajukan perubahan" (tanpa perubahan → alert), dialog alasan chip "Odontogram" → toast, permintaan Pending berisi daftar lengkap', function () {
     [, $visit] = odontogramVisitFixture();
     test()->actingAs(odontogramAssistant($visit));
 
@@ -242,7 +242,7 @@ it('ODONTO-06, D-178 (delegasi odontogram), D-180 f, D-252: asisten berdelegasi 
     expect(storedOdontogram($visit))->toBe([[16, 'buccal', 'filling', null], [46, null, 'mobile', null]]);
 });
 
-it('08-testing §5A, design/04 §12, design/07 §5, D-114, D-180 a/b, D-252: keyboard — Tab ke gigi pertama, panah kanan/kiri berpindah gigi, fokus = teks lengkap, Enter membuka layar detail gigi, Esc kembali ke grafik dan mengembalikan fokus ke gigi', function () {
+it('domains/07-odontogram/tests.md §2.2, domains/07-odontogram/ui.md §3, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal, D-114, D-180 a/b, D-252: keyboard — Tab ke gigi pertama, panah kanan/kiri berpindah gigi, fokus = teks lengkap, Enter membuka layar detail gigi, Esc kembali ke grafik dan mengembalikan fokus ke gigi', function () {
     [$doctorUser, $visit] = odontogramVisitFixture();
     test()->actingAs($doctorUser);
 
@@ -272,7 +272,7 @@ it('08-testing §5A, design/04 §12, design/07 §5, D-114, D-180 a/b, D-252: key
  * (LAPORAN eksperimen R3 butir 1, R3c butir 5) menggantikan tombol tetap 44×44/40×40. Batas: ponsel lebar dan tinggi ≥ 44
  * (design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal); tablet/desktop tinggi ≥ 40 dan lebar ≥ 24 (WCAG 2.2 butir 2.5.8 Target Size Minimum).
  */
-it('ODONTO-08, NFR-01, design/04 §12, design/03 §7 (K1) [D-252, D-254 a]: 390 grafik bergulir di bingkainya sendiri tanpa scroll halaman, gigi ≥ 44×44; 768/1440 tanpa gulir, gigi tinggi ≥ 40 dan lebar ≥ 24; "Simpan" penuh lebar ponsel', function () {
+it('ODONTO-08, NFR-01, domains/07-odontogram/ui.md §3, design/03-layout-navigation-tab.md §7 (K1) [D-252, D-254 a]: 390 grafik bergulir di bingkainya sendiri tanpa scroll halaman, gigi ≥ 44×44; 768/1440 tanpa gulir, gigi tinggi ≥ 40 dan lebar ≥ 24; "Simpan" penuh lebar ponsel', function () {
     [$doctorUser, $visit] = odontogramVisitFixture();
     test()->actingAs($doctorUser);
 
@@ -315,7 +315,7 @@ it('ODONTO-08, NFR-01, design/04 §12, design/03 §7 (K1) [D-252, D-254 a]: 390 
  * chip singkatan oleh D-252; yang dikunci hanya arti D-228 (warna kondisi yang singkatannya tampil pertama, aria-hidden,
  * singkatan tetap penanda utama, kotak warna di legenda). Ukuran titik tidak dikunci (tidak ada angka yang disetujui).
  */
-it('D-220 (7), D-228, design/04 §12, design/07 §5, D-114 (K1) [D-252, D-254 a]: warna klinik = satu penanda di tombol gigi + kotak legenda; tanpa scroll halaman, fokus tetap', function () {
+it('D-220 (7), D-228, domains/07-odontogram/ui.md §3, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal, D-114 (K1) [D-252, D-254 a]: warna klinik = satu penanda di tombol gigi + kotak legenda; tanpa scroll halaman, fokus tetap', function () {
     [$doctorUser, $visit] = odontogramVisitFixture();
     odontogramCondition('mobile')->update(['color' => '#D97706']);
     test()->actingAs($doctorUser);
@@ -358,7 +358,7 @@ it('D-220 (7), D-228, design/04 §12, design/07 §5, D-114 (K1) [D-252, D-254 a]
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('D-230 (2), D-227, design/04 §12: kolom singkatan legenda muat simbol 4 karakter tanpa meluap dan tidak menempel ke label; tanpa scroll halaman', function () {
+it('D-230 (2), D-227, domains/07-odontogram/ui.md §3: kolom singkatan legenda muat simbol 4 karakter tanpa meluap dan tidak menempel ke label; tanpa scroll halaman', function () {
     [$doctorUser, $visit] = odontogramVisitFixture();
     odontogramCondition('mobile')->update(['symbol' => 'ABCD']);
     test()->actingAs($doctorUser);

@@ -81,7 +81,7 @@ it('ACCESS-10, D-171, D-333: h1, judul halaman, tombol utama Beri delegasi, dua 
         ->assertPresent('[role="option"]:has-text("Cabang")');
 });
 
-it('ACCESS-10, design/04 §10, D-171: state kosong; tanpa asisten aktif tombol Beri delegasi nonaktif dengan alasan', function () {
+it('ACCESS-10, design/04-components/05-overlays-feedback.md §8, D-171: state kosong; tanpa asisten aktif tombol Beri delegasi nonaktif dengan alasan', function () {
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
     test()->actingAs($owner);
 
@@ -133,7 +133,7 @@ it('ACCESS-10, D-25, D-36, D-38, D-169, D-171: Beri delegasi — sheet berisi pe
         ->assertScript('document.activeElement.dataset.test', 'grant-delegation-button');
 });
 
-it('D-36, D-38, D-169, design/04 §2.1: galat 422 tampil di bawah field, fokus ke galat pertama, sheet tetap terbuka, tidak ada delegasi dibuat', function () {
+it('D-36, D-38, D-169, design/04-components/01-buttons-forms.md §5: galat 422 tampil di bawah field, fokus ke galat pertama, sheet tetap terbuka, tidak ada delegasi dibuat', function () {
     delegationDoctor();
 
     $page = delegationPage();
@@ -151,7 +151,7 @@ it('D-36, D-38, D-169, design/04 §2.1: galat 422 tampil di bawah field, fokus k
     expect(MedicalEditDelegation::query()->count())->toBe(0);
 });
 
-it('ACCESS-10, D-169, D-171, design/04 §8.1: Cabut → dialog bernama asisten, fokus awal Kembali; konfirmasi → toast, badge Dicabut, tombol hilang, fokus ke tab Delegasi', function () {
+it('ACCESS-10, D-169, D-171, design/04-components/05-overlays-feedback.md §1: Cabut → dialog bernama asisten, fokus awal Kembali; konfirmasi → toast, badge Dicabut, tombol hilang, fokus ke tab Delegasi', function () {
     [$owner, $branch, $assistant] = delegationDoctor();
     $delegation = delegationFor($owner, $branch, $assistant);
 
@@ -173,7 +173,7 @@ it('ACCESS-10, D-169, D-171, design/04 §8.1: Cabut → dialog bernama asisten, 
     expect($delegation->refresh()->status)->toBe(DelegationStatus::Revoked);
 });
 
-it('D-114, design/07 §5: alur keyboard — Enter membuka sheet dan dialog, fokus terkurung, Esc menutup dan fokus kembali ke pemicu bercincin fokus', function () {
+it('D-114, design/06-accessibility.md §Fokus keyboard: alur keyboard — Enter membuka sheet dan dialog, fokus terkurung, Esc menutup dan fokus kembali ke pemicu bercincin fokus', function () {
     [$owner, $branch, $assistant] = delegationDoctor();
     $delegation = delegationFor($owner, $branch, $assistant);
 
@@ -203,7 +203,7 @@ it('D-114, design/07 §5: alur keyboard — Enter membuka sheet dan dialog, foku
     expect($delegation->refresh()->status)->toBe(DelegationStatus::Active);
 });
 
-it('ACCESS-10, design/03 §2.1, D-171: item Delegasi di grup Dokter sesudah Asisten, aktif di halamannya, dan membuka halaman dari dashboard', function () {
+it('ACCESS-10, design/03-layout-navigation-sidebar.md §2.1, D-171: item Delegasi di grup Dokter sesudah Asisten, aktif di halamannya, dan membuka halaman dari dashboard', function () {
     delegationDoctor();
 
     $page = delegationPage();
@@ -220,7 +220,7 @@ it('ACCESS-10, design/03 §2.1, D-171: item Delegasi di grup Dokter sesudah Asis
         ->assertNoJavaScriptErrors();
 });
 
-it('NFR-01, design/03 §6, design/04 §1/§8.2, K1: tanpa scroll horizontal di 390/768/1440 dengan nama panjang, termasuk sheet terbuka; target sentuh ponsel', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1, design/04-components/05-overlays-feedback.md §2, K1: tanpa scroll horizontal di 390/768/1440 dengan nama panjang, termasuk sheet terbuka; target sentuh ponsel', function () {
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
     $branch = Branch::factory()->create(['name' => 'Cabang Dengan Nama Yang Sangat Panjang Sekali Untuk Menguji Tata Letak']);
     DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
@@ -272,7 +272,7 @@ function delegationRequestFor(User $owner, Branch $branch, User $assistant, arra
     ]);
 }
 
-it('ACCESS-10, PRD §4.4, D-32, D-172, D-174, D-333: detail di sheet → Setujui apa adanya → toast, baris hilang (tab tetap dengan kalimat kosong), delegasi baru Aktif di tabel, fokus ke tab Permintaan', function () {
+it('ACCESS-10, domains/06-clinical-records/spec.md §4.8, D-32, D-172, D-174, D-333: detail di sheet → Setujui apa adanya → toast, baris hilang (tab tetap dengan kalimat kosong), delegasi baru Aktif di tabel, fokus ke tab Permintaan', function () {
     [$owner, $branch, $assistant] = delegationDoctor();
     $request = delegationRequestFor($owner, $branch, $assistant);
 
@@ -300,7 +300,7 @@ it('ACCESS-10, PRD §4.4, D-32, D-172, D-174, D-333: detail di sheet → Setujui
         ->assertSeeIn("@delegation-{$delegation->id}-valid-until", '20 Nov 2036, 17.00 WITA');
 });
 
-it('PRD §4.4 butir 7, D-172, D-174, D-333, design/04 §8.1: Tolak → dialog bernama asisten, fokus awal Kembali, catatan wajib (galat + fokus) → toast, baris hilang (tab tetap dengan kalimat kosong), fokus ke tab Permintaan', function () {
+it('domains/06-clinical-records/spec.md §4.8, D-172, D-174, D-333, design/04-components/05-overlays-feedback.md §1: Tolak → dialog bernama asisten, fokus awal Kembali, catatan wajib (galat + fokus) → toast, baris hilang (tab tetap dengan kalimat kosong), fokus ke tab Permintaan', function () {
     [$owner, $branch, $assistant] = delegationDoctor();
     $request = delegationRequestFor($owner, $branch, $assistant);
 
@@ -328,7 +328,7 @@ it('PRD §4.4 butir 7, D-172, D-174, D-333, design/04 §8.1: Tolak → dialog be
         ->and(MedicalEditDelegation::query()->count())->toBe(0);
 });
 
-it('D-114, design/07 §5: keyboard — Enter membuka sheet permintaan, fokus terkurung, Tolak → dialog lalu Esc kembali ke sheet, Esc menutup sheet dan fokus kembali ke pemicu bercincin fokus', function () {
+it('D-114, design/06-accessibility.md §Fokus keyboard: keyboard — Enter membuka sheet permintaan, fokus terkurung, Tolak → dialog lalu Esc kembali ke sheet, Esc menutup sheet dan fokus kembali ke pemicu bercincin fokus', function () {
     [$owner, $branch, $assistant] = delegationDoctor();
     $request = delegationRequestFor($owner, $branch, $assistant);
     $trigger = "view-delegation-request-{$request->id}";
@@ -360,7 +360,7 @@ it('D-114, design/07 §5: keyboard — Enter membuka sheet permintaan, fokus ter
     expect($request->refresh()->status)->toBe(DelegationRequestStatus::Pending);
 });
 
-it('NFR-01, design/03 §6, design/04 §1/§8.2, K1: seksi Permintaan dan sheet detail tanpa scroll horizontal di 390/768/1440 dengan nama dan alasan panjang', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1, design/04-components/05-overlays-feedback.md §2, K1: seksi Permintaan dan sheet detail tanpa scroll horizontal di 390/768/1440 dengan nama dan alasan panjang', function () {
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
     $branch = Branch::factory()->create(['name' => 'Cabang Dengan Nama Yang Sangat Panjang Sekali Untuk Menguji Tata Letak']);
     DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);

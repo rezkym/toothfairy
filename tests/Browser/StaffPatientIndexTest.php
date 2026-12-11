@@ -69,7 +69,7 @@ it('AUTH-18, D-132 [D-133 butir 5–7], D-287, D-288: hasil cari seluruh klinik 
     $page->click("@view-patient-{$own->id}")->assertPathIs("/staff/patients/{$own->id}");
 });
 
-it('08-testing §5A, design/07 §5, D-114, D-287, D-304: alur keyboard saja — cari dengan Enter, Tab dari "Baris per halaman" lewat Reset dan kolom cari ke tombol urut, tautan nama, dan "Lihat"; Enter membuka detail', function () {
+it('domains/01-auth-account/tests.md §2, design/06-accessibility.md §Fokus keyboard, D-114, D-287, D-304: alur keyboard saja — cari dengan Enter, Tab dari "Baris per halaman" lewat Reset dan kolom cari ke tombol urut, tautan nama, dan "Lihat"; Enter membuka detail', function () {
     [, $own] = patientIndexFixture();
 
     $page = patientIndexPage();
@@ -105,7 +105,7 @@ it('08-testing §5A, design/07 §5, D-114, D-287, D-304: alur keyboard saja — 
     $page->keys("@view-patient-{$own->id}", ['Enter'])->assertPathIs("/staff/patients/{$own->id}");
 });
 
-it('NFR-01, design/03 §6, design/04 §7, D-287, D-297: tabel ≥768px, daftar dua baris <768px, tanpa scroll horizontal, kolom cari 44/40px, tombol baris 44/32px', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/04-data-table.md §Pemakaian dan fitur, D-287, D-297: tabel ≥768px, daftar dua baris <768px, tanpa scroll horizontal, kolom cari 44/40px, tombol baris 44/32px', function () {
     patientIndexFixture();
 
     $page = visit('/staff/patients?q=Siti');
@@ -125,7 +125,7 @@ it('NFR-01, design/03 §6, design/04 §7, D-287, D-297: tabel ≥768px, daftar d
     }
 });
 
-it('D-255, D-286, D-291, D-294, design/04 §7.4: lebih dari 10 hasil berpaginasi — rentang di baris bawah, "Ke halaman berikutnya" membawa kata kunci, tanpa scroll horizontal di 390/768/1440', function () {
+it('D-255, D-286, D-291, D-294, design/04-components/04-data-table.md §Paginasi: lebih dari 10 hasil berpaginasi — rentang di baris bawah, "Ke halaman berikutnya" membawa kata kunci, tanpa scroll horizontal di 390/768/1440', function () {
     patientIndexFixture();
     foreach (range(1, 22) as $number) {
         Patient::factory()->create(['name' => 'Daftar Panjang '.str_pad((string) $number, 2, '0', STR_PAD_LEFT)]);

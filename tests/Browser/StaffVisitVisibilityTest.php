@@ -60,7 +60,7 @@ const VISIBILITY_STATE_JS = <<<'JS'
     ]))
     JS;
 
-it('design/06 §4, design/03 §7, MED-08, ODONTO-07 [D-183 c/d]: tab "Visibilitas" ber-URL, delapan switch berlabel termasuk Odontogram tanpa catatan internal, status teks dari nilai efektif', function () {
+it('domains/06-clinical-records/ui.md §2.4, design/03-layout-navigation-tab.md §Tab ber-URL, MED-08, ODONTO-07 [D-183 c/d]: tab "Visibilitas" ber-URL, delapan switch berlabel termasuk Odontogram tanpa catatan internal, status teks dari nilai efektif', function () {
     [$doctorUser, $visit] = visibilityVisitFixture();
     MedicalRecordVisibility::factory()->create([
         'medical_record_id' => MedicalRecord::query()->where('visit_id', $visit->id)->value('id'), 'field_key' => 'diagnosis', 'is_visible_to_patient' => true,
@@ -130,7 +130,7 @@ it('D-25, D-182: asisten dengan delegasi izin tampilan → switch aktif tanpa al
         ->assertAttribute('@visibility-switch-complaint', 'aria-checked', 'true');
 });
 
-it('design/06 §4, D-25, D-36, D-173, D-174: asisten tanpa izin → switch hanya-baca + alert info + "Minta izin ke dokter" → sheet permintaan dengan dokter + cabang + centang izin tampilan terisi', function () {
+it('domains/06-clinical-records/ui.md §2.4, D-25, D-36, D-173, D-174: asisten tanpa izin → switch hanya-baca + alert info + "Minta izin ke dokter" → sheet permintaan dengan dokter + cabang + centang izin tampilan terisi', function () {
     [, $visit, $doctor, $branch] = visibilityVisitFixture();
     $assistant = User::factory()->assistantOf($doctor, $branch)->withCurrentConsent()->create();
     test()->actingAs($assistant);
@@ -151,7 +151,7 @@ it('design/06 §4, D-25, D-36, D-173, D-174: asisten tanpa izin → switch hanya
     expect(MedicalRecordVisibility::query()->count())->toBe(0);
 });
 
-it('D-181 (422 internal_note), design/04 §4/§9.4, D-183 c: galat 422 nyata tampil sebagai alert danger, tanpa toast sukses, status tidak berubah', function () {
+it('D-181 (422 internal_note), design/04-components/02-cards-alerts-badges.md §3, design/04-components/05-overlays-feedback.md §7, D-183 c: galat 422 nyata tampil sebagai alert danger, tanpa toast sukses, status tidak berubah', function () {
     [$doctorUser, $visit] = visibilityVisitFixture();
     test()->actingAs($doctorUser);
 
@@ -166,7 +166,7 @@ it('D-181 (422 internal_note), design/04 §4/§9.4, D-183 c: galat 422 nyata tam
     expect(MedicalRecordVisibility::query()->count())->toBe(0);
 });
 
-it('08-testing §5A, design/07 §5, D-114: alur keyboard — Tab dari tab "Visibilitas" ke switch pertama bercincin fokus, Spasi mengubah, Tab ke switch berikutnya', function () {
+it('domains/06-clinical-records/tests.md §2, design/06-accessibility.md §Fokus keyboard, D-114: alur keyboard — Tab dari tab "Visibilitas" ke switch pertama bercincin fokus, Spasi mengubah, Tab ke switch berikutnya', function () {
     [$doctorUser, $visit] = visibilityVisitFixture();
     test()->actingAs($doctorUser);
 
@@ -185,7 +185,7 @@ it('08-testing §5A, design/07 §5, D-114: alur keyboard — Tab dari tab "Visib
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §7, design/04 §1/§4 (K1): tab Visibilitas rapi di 390/768/1440 tanpa scroll horizontal; baris switch ≥ 44px di ponsel; tombol "Minta izin ke dokter" penuh lebar di ponsel', function () {
+it('NFR-01, design/03-layout-navigation-tab.md §7, design/04-components/01-buttons-forms.md §1, design/04-components/02-cards-alerts-badges.md §3 (K1): tab Visibilitas rapi di 390/768/1440 tanpa scroll horizontal; baris switch ≥ 44px di ponsel; tombol "Minta izin ke dokter" penuh lebar di ponsel', function () {
     [, $visit, $doctor, $branch] = visibilityVisitFixture();
     $assistant = User::factory()->assistantOf($doctor, $branch)->withCurrentConsent()->create();
     test()->actingAs($assistant);

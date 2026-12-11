@@ -125,7 +125,7 @@ it('QUEUE-01/04/10, D-148, D-149 butir 7/10, D-114: check-in, selesai, lalu Pang
         ->and($session->refresh()->current_appointment_id)->toBe($budi->id);
 });
 
-it('QUEUE-04, design/04 §4/§9.4, D-149 butir 9: galat 422 tampil sebagai alert danger di atas tabel tanpa toast, hilang saat aksi berikutnya', function () {
+it('QUEUE-04, design/04-components/02-cards-alerts-badges.md §3, design/04-components/05-overlays-feedback.md §7, D-149 butir 9: galat 422 tampil sebagai alert danger di atas tabel tanpa toast, hilang saat aksi berikutnya', function () {
     $session = queueSession(queueFixture());
     $budi = queueRow($session, AppointmentStatus::Waiting, 2, 'Budi Santoso', ['checked_in_at' => now()]);
 
@@ -152,7 +152,7 @@ it('QUEUE-04, design/04 §4/§9.4, D-149 butir 9: galat 422 tampil sebagai alert
         ->assertMissing(QUEUE_ERROR);
 });
 
-it('D-148, D-149 butir 4, design/04 §10: pemilih sesi (> 1 sesi) mengganti sesi lewat URL; sesi tanpa pendaftar menampilkan kalimat kosong dengan bingkai tetap', function () {
+it('D-148, D-149 butir 4, design/04-components/05-overlays-feedback.md §8: pemilih sesi (> 1 sesi) mengganti sesi lewat URL; sesi tanpa pendaftar menampilkan kalimat kosong dengan bingkai tetap', function () {
     $practice = queueFixture();
     $first = queueSession($practice, 30);
     $second = queueSession($practice, 20);
@@ -177,7 +177,7 @@ it('D-148, D-149 butir 4, design/04 §10: pemilih sesi (> 1 sesi) mengganti sesi
         ->assertSeeIn('@queue-count-registered-value', '1');
 });
 
-it('D-28, D-149 butir 8, design/04 §7.1: menu baris "Menu {nama}" berisi "Lihat detail" ke staff/appointments/show, bisa dengan keyboard', function () {
+it('D-28, D-149 butir 8, design/04-components/03-tables-lists.md §Aksi baris: menu baris "Menu {nama}" berisi "Lihat detail" ke staff/appointments/show, bisa dengan keyboard', function () {
     $session = queueSession(queueFixture());
     $eka = queueRow($session, AppointmentStatus::Completed, 5, 'Eka Putri');
 
@@ -193,7 +193,7 @@ it('D-28, D-149 butir 8, design/04 §7.1: menu baris "Menu {nama}" berisi "Lihat
         ->assertSeeIn('@queue-number-value', '5');
 });
 
-it('design/03 §6, design/04 §7.1a [D-265]: kolom pilih baris tidak membuat tabel antrean melebihi wadahnya di 768/1024/1440 (aksi dan menu tidak terpotong)', function () {
+it('design/03-layout-navigation.md §6, design/04-components/04-data-table.md §Pemakaian dan fitur [D-265]: kolom pilih baris tidak membuat tabel antrean melebihi wadahnya di 768/1024/1440 (aksi dan menu tidak terpotong)', function () {
     $session = queueSession(queueFixture());
     queueRow($session, AppointmentStatus::InService, 1, 'Cici Rahma');
     $waiting = queueRow($session, AppointmentStatus::Waiting, 2, 'Budi Santoso', ['checked_in_at' => now()]);
@@ -278,7 +278,7 @@ it('QUEUE-05/07, Q44, D-152, D-154 butir 2, D-114: Tandai Tidak Hadir dari rekom
         ->and($budi->refresh()->status)->toBe(AppointmentStatus::Waiting);
 });
 
-it('QUEUE-05, D-152, D-154 butir 1/2, design/04 §9.4: Tandai Tidak Hadir dari menu baris pasien Terdaftar; galat 422 tampil di dalam dialog tanpa toast', function () {
+it('QUEUE-05, D-152, D-154 butir 1/2, design/04-components/05-overlays-feedback.md §7: Tandai Tidak Hadir dari menu baris pasien Terdaftar; galat 422 tampil di dalam dialog tanpa toast', function () {
     $session = queueSession(queueFixture());
     $ani = queueRow($session, AppointmentStatus::Registered, 3, 'Ani Lestari');
     $dodi = queueRow($session, AppointmentStatus::Waiting, 4, 'Dodi Pratama', ['checked_in_at' => now()]);
@@ -316,7 +316,7 @@ it('QUEUE-05, D-152, D-154 butir 1/2, design/04 §9.4: Tandai Tidak Hadir dari m
  * menganggap sukses dan dialog tertutup tanpa alert (flaky di suite paralel). Satu fetch polling dikirim tepat setelah
  * POST agar urutan itu pasti. Kontrak server keempat endpoint: `Feature/Polling/PollingFlashTest` (D-111 butir 5).
  */
-it('QUEUE-05, D-154 butir 2, design/04 §9.4 [D-166]: galat 422 Tidak Hadir tetap di dalam dialog walau satu permintaan polling diproses di antara POST dan muat ulang halaman', function () {
+it('QUEUE-05, D-154 butir 2, design/04-components/05-overlays-feedback.md §7 [D-166]: galat 422 Tidak Hadir tetap di dalam dialog walau satu permintaan polling diproses di antara POST dan muat ulang halaman', function () {
     $session = queueSession(queueFixture());
     $dodi = queueRow($session, AppointmentStatus::Waiting, 4, 'Dodi Pratama', ['checked_in_at' => now()]);
 
@@ -371,7 +371,7 @@ it('QUEUE-08, TC-23, D-152, D-154 butir 3, D-114: Pulihkan ke antrean dari menu 
         ->and($ani->refresh()->sort_order)->toBe(4);
 });
 
-it('QUEUE-08, D-152, D-154 butir 3, design/04 §2.1: galat 422 after_appointment_id tampil di bawah pemilih posisi, dialog tetap terbuka, tanpa toast, DB tidak berubah', function () {
+it('QUEUE-08, D-152, D-154 butir 3, design/04-components/01-buttons-forms.md §5: galat 422 after_appointment_id tampil di bawah pemilih posisi, dialog tetap terbuka, tanpa toast, DB tidak berubah', function () {
     $session = queueSession(queueFixture());
     $lina = queueRow($session, AppointmentStatus::NoShow, 1, 'Lina Marlina');
     $ani = queueRow($session, AppointmentStatus::Registered, 3, 'Ani Lestari');
@@ -395,7 +395,7 @@ it('QUEUE-08, D-152, D-154 butir 3, design/04 §2.1: galat 422 after_appointment
     expect($lina->refresh()->status)->toBe(AppointmentStatus::NoShow);
 });
 
-it('QUEUE-02, D-153, D-154 butir 4–7, design/04 §7.3, D-114: mode "Atur urutan" dengan keyboard — naik/turun, fokus ikut baris, aksi lain nonaktif beralasan, alasan wajib, simpan → toast + urutan + DB, fokus kembali', function () {
+it('QUEUE-02, D-153, D-154 butir 4–7, domains/05-queue/ui.md §3, D-114: mode "Atur urutan" dengan keyboard — naik/turun, fokus ikut baris, aksi lain nonaktif beralasan, alasan wajib, simpan → toast + urutan + DB, fokus kembali', function () {
     $session = queueSession(queueFixture());
     $cici = queueRow($session, AppointmentStatus::InService, 1, 'Cici Rahma');
     $budi = queueRow($session, AppointmentStatus::Waiting, 2, 'Budi Santoso', ['checked_in_at' => now()]);
@@ -459,7 +459,7 @@ it('QUEUE-02, D-153, D-154 butir 4–7, design/04 §7.3, D-114: mode "Atur uruta
         ->and($budi->refresh()->queue_number)->toBe(2);
 });
 
-it('QUEUE-02, D-154 butir 6, design/07 §2: "Kembali" membuang perubahan urutan tanpa mengirim; galat 422 daftar basi tampil di panel tanpa toast', function () {
+it('QUEUE-02, D-154 butir 6, design/05-ux-writing.md §4: "Kembali" membuang perubahan urutan tanpa mengirim; galat 422 daftar basi tampil di panel tanpa toast', function () {
     $session = queueSession(queueFixture());
     $budi = queueRow($session, AppointmentStatus::Waiting, 2, 'Budi Santoso', ['checked_in_at' => now()]);
     $ani = queueRow($session, AppointmentStatus::Registered, 3, 'Ani Lestari');
@@ -496,7 +496,7 @@ it('QUEUE-02, D-154 butir 6, design/07 §2: "Kembali" membuang perubahan urutan 
     expect($budi->refresh()->sort_order)->toBe(2);
 });
 
-it('design/03 §6, design/04 §1/§7.3/§8.1, NFR-01 K1 (D-111), D-151, D-154: 390/768/1440 — rekomendasi (teks dan tanpa scroll horizontal), dialog Pulihkan, dan mode "Atur urutan" tanpa scroll horizontal; kontrol 44/40px; dialog ≤480px di dalam layar', function () {
+it('design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1, domains/05-queue/ui.md §3, design/04-components/05-overlays-feedback.md §1, NFR-01 K1 (D-111), D-151, D-154: 390/768/1440 — rekomendasi (teks dan tanpa scroll horizontal), dialog Pulihkan, dan mode "Atur urutan" tanpa scroll horizontal; kontrol 44/40px; dialog ≤480px di dalam layar', function () {
     $session = queueSession(queueFixture());
     $long = 'Muhammad Abdurrahman Al-Fatih Prasetyo Wicaksono Nugraha Santoso';
     $late = queueRow($session, AppointmentStatus::Late, 1, $long);
@@ -579,7 +579,7 @@ const QUEUE_WRAPPING_SELECT_PROBE = <<<'JS'
 }
 JS;
 
-it('D-334 (pengecualian disengaja, design/03 §6, D-149 butir 4): pemilih Sesi antrean di 390px tetap MEMBUNGKUS teks sesi panjang (lebih dari satu baris, tanpa ellipsis), trigger di dalam wadah, tanpa scroll horizontal', function () {
+it('D-334 (pengecualian disengaja, design/03-layout-navigation.md §6, D-149 butir 4): pemilih Sesi antrean di 390px tetap MEMBUNGKUS teks sesi panjang (lebih dari satu baris, tanpa ellipsis), trigger di dalam wadah, tanpa scroll horizontal', function () {
     $staff = User::factory()->doctor()->withCurrentConsent()->create();
     $staff->doctor->update(['display_name' => 'drg. Demo Fiktif Ani Hastuti Wulandari Setiawan M.Kom. Sp.KG']);
     $branch = Branch::factory()->create(['name' => 'Cabang Utama Kota Makassar Sulawesi Selatan Indonesia Timur Raya', 'timezone' => 'Asia/Jakarta']);
