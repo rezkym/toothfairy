@@ -38,7 +38,7 @@ type SessionPickerProps<S extends SessionPickerSession> = {
 
 /**
  * Pemilih sesi (domains/04-booking/ui.md §3.1): strip tanggal + chip dokter + daftar kartu sesi. Urutan DOM mengikuti urutan tampil
- * agar urutan fokus sama: ≥1024px strip lalu chip (domains/04-booking/ui.md §2), <1024px chip lalu strip (domains/04-booking/ui.md §6).
+ * agar urutan fokus sama: ≥1024px strip lalu chip (domains/04-booking/ui.md §2), <1024px chip lalu strip (domains/04-booking/ui.md §2.1).
  */
 export function SessionPicker<S extends SessionPickerSession>({
     dates,

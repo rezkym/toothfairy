@@ -21,7 +21,7 @@ const MARK_NO_SHOW_SELECTED: SelectedAction = {
 
 const TRIGGER_TEST_ID = 'mark-no-show-selected-button';
 
-/** Pemicu aksi merusak di halaman biasa: outline bertuliskan merah (design/04-components/01-buttons-forms.md §1). */
+/** Pemicu aksi merusak di halaman biasa: outline bertuliskan merah (design/04-components/04-data-table.md §Aksi massal). */
 const DANGER_OUTLINE = 'text-danger-foreground hover:text-danger-foreground';
 
 /**

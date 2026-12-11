@@ -11,7 +11,7 @@ import { summary } from '@/routes/polling/sessions';
 
 type LiveSession = SessionCardSession & { queue_version: number };
 
-/** Polling ringkasan sesi tiap 2 dtk (domains/05-queue/backend.md §1); `sessionId` null = tanpa request. */
+/** Polling ringkasan sesi tiap 2 dtk (02-architecture.md §Polling); `sessionId` null = tanpa request. */
 export function useSessionSummary(
     sessionId: number | null,
 ): PollingResult<SessionSummary> {

@@ -11,7 +11,7 @@ export type MyAppointmentStatus = {
     queue_number: number | null;
 };
 
-/** Status yang punya nomor antrean aktif (domains/04-booking/spec.md §5); kartu/blok antrean hanya untuk status ini [D-158 butir 1]. */
+/** Status yang punya nomor antrean aktif (domains/04-booking/spec.md §6); kartu/blok antrean hanya untuk status ini [D-158 butir 1]. */
 const QUEUE_TODAY_STATUSES = ['registered', 'waiting', 'in_service', 'late'];
 
 /** Tanggal kalender `Y-m-d` di zona yang diberikan. */
