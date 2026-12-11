@@ -3,7 +3,7 @@
 use App\Models\User;
 
 /**
- * MT-T11.5-01 (OQ-35; design/03 §8, design/07 §5): halaman galat di browser — teks, tombol "Kembali ke Beranda"
+ * MT-T11.5-01 (OQ-35; design/03-layout-navigation.md §8, design/06-accessibility.md §Fokus keyboard, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh): halaman galat di browser — teks, tombol "Kembali ke Beranda"
  * (tamu → login, pengguna login → beranda sesuai peran lewat rute masuk yang ada), fokus keyboard, tanpa scroll horizontal.
  * Teks dan props per status dibuktikan Feature `Errors/ErrorPagesTest` dan Vitest `errors/show.test.tsx`.
  */

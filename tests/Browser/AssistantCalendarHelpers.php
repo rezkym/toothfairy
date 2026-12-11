@@ -64,7 +64,7 @@ function calFreezeClock(): void
 /** Fokus saat ini: `data-test` elemen aktif (atau tag). */
 const CAL_ACTIVE = '() => document.activeElement?.dataset?.test ?? document.activeElement?.tagName';
 
-/** Teks wilayah `aria-live` milik `@dnd-kit` (pengumuman drag, design/07 §5a). */
+/** Teks wilayah `aria-live` milik `@dnd-kit` (pengumuman drag, design/06-accessibility.md §Kalender asisten). */
 const CAL_DND_LIVE = '() => [...document.querySelectorAll(\'[id^="DndLiveRegion"]\')].map((el) => el.textContent).join(" ")';
 
 /**
@@ -236,7 +236,7 @@ function calPointerUp(mixed $webpage): void
 }
 
 /**
- * Ekspresi JS: daftar pelanggaran "tanpa gulir di dalam pita" [D-313, design/04 §14.4] untuk pita sesi `$sessionId`: elemen
+ * Ekspresi JS: daftar pelanggaran "tanpa gulir di dalam pita" [D-313, domains/08-assistant-calendar/ui-calendar-grid.md §3.1] untuk pita sesi `$sessionId`: elemen
  * pita atau turunannya yang `overflow-y` auto/scroll, yang isinya melebihi tingginya, atau region `tabindex="0"` non-kontrol.
  */
 function calBandScroll(int $sessionId): string

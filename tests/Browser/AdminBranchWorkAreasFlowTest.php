@@ -13,7 +13,7 @@ use App\Models\User;
  * MT-T10.3-02, D-242 butir 2, D-244 butir 3 dan P5/P6: alur Admin cabang di browser — peringatan toleransi lintas cabang dan
  * tata letak halaman pasien. [D-402] Menu kerja harian (ada/tidak ada, Admin tanpa cabang) dan tab klinis tersembunyi dipindah ke
  * Vitest (`app-sidebar*`, `patient-tabs`) dan Feature (`AdminBranchWorkAreasTest`, `AdminWithoutBranchGateTest`).
- * Cek tampilan 390/768/1440 (design/03 §2, design/07 §5).
+ * Cek tampilan 390/768/1440 (design/03-layout-navigation.md §2, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh).
  */
 function adminWorkFixture(): array
 {

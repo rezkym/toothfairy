@@ -17,7 +17,7 @@ use App\Models\User;
  */
 const BOTTOM_BAR = '[data-test="patient-table-pagination"]';
 
-/** Lebar uji (ponsel, tablet, desktop; design/02 §11). */
+/** Lebar uji (ponsel, tablet, desktop; design/02-design-tokens.md §11). */
 const BOTTOM_BAR_WIDTHS = [390, 768, 1440];
 
 /** Dokter dengan 12 pasien di sesinya: halaman 1 berisi 10 baris, paginator selalu dua halaman. */

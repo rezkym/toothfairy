@@ -13,7 +13,7 @@ beforeEach(fn () => calFreezeClock());
 
 /**
  * F2-BR2: Browser test kalender asisten v2 (D-313..D-324; harapan `08-testing` §3j tabel "Harapan Browser test v2",
- * `design/04` §14–§19, `design/07` §2d, §5a). Harapan diambil dari dokumen, bukan dari kode; kegagalan karena kode dilaporkan
+ * domains/08-assistant-calendar/ui.md §2 dan §3, domains/08-assistant-calendar/ui-calendar-grid.md §3.1–§3.7, domains/08-assistant-calendar/ui-panels.md §3.9–§3.13, domains/08-assistant-calendar/ui.md §4, design/06-accessibility.md §Kalender asisten). Harapan diambil dari dokumen, bukan dari kode; kegagalan karena kode dilaporkan
  * di `BR2-LAPORAN.md`, harapan tidak disesuaikan. Data, Policy, dan aturan muat murni sudah dibuktikan Feature
  * (`tests/Feature/Calendar`) dan Vitest; di sini hanya yang butuh browser nyata: ukuran terhitung, drag pointer/keyboard,
  * dialog, fokus, polling.
@@ -28,7 +28,7 @@ function cal2Range(AppointmentSession $session): string
     return $session->starts_at->setTimezone('Asia/Jakarta')->format('H.i').'–'.$session->ends_at->setTimezone('Asia/Jakarta')->format('H.i');
 }
 
-/** Ekspresi JS: warna terhitung token CSS `$token` (untuk membandingkan warna elemen dengan token, design/02). */
+/** Ekspresi JS: warna terhitung token CSS `$token` (untuk membandingkan warna elemen dengan token, design/02-design-tokens.md). */
 function cal2TokenColor(string $token, string $property = 'backgroundColor'): string
 {
     return "(() => { const probe = document.createElement('div'); probe.style.background = 'var({$token})'; probe.style.borderColor = 'var({$token})'; document.body.appendChild(probe); const value = getComputedStyle(probe)['{$property}']; probe.remove(); return value; })()";
@@ -103,7 +103,7 @@ it('D-315, D-323, design/04 §14.2, §14.5a, §17 [08 §3j]: kotak menunggu sete
     $page->assertScript(textColorIsDangerForeground(CAL_DETAIL.' footer button[data-variant="outline"]'), true);
     $page->assertScript(calPanelReady(CAL_DETAIL), true)->keys(CAL_DETAIL.' h2', ['Escape'])->assertMissing(CAL_DETAIL);
 
-    // Setujui dari aksi cepat (hover): kotak menjadi kotak berantrean bernomor [D-315 (2), design/04 §14.5a].
+    // Setujui dari aksi cepat (hover): kotak menjadi kotak berantrean bernomor [D-315 (2), domains/08-assistant-calendar/ui-calendar-grid.md §3.5].
     $actions = '() => getComputedStyle(document.querySelector(\'[data-test="calendar-pending-'.$dewi->id.'"] [data-test="pending-actions"]\')).opacity';
     $page->assertScript($actions, '0');
     $page->hover(calCard($dewi))->assertScript($actions, '1')
@@ -160,7 +160,7 @@ it('D-316 (2) (5), D-317 (i), design/04 §14.11, §14.13 [08 §3j]: drag pointer
     expect(Appointment::query()->whereKey([$budi->id, $dewi->id, $rahmat->id])->orderBy('sort_order')->pluck('id')->all())->toBe([$rahmat->id, $budi->id, $dewi->id])
         ->and($rahmat->fresh()->queue_number)->toBe(3);
 
-    // Sukses: kotak tersorot "Baru" dan menerima fokus (design/04 §14.11 "Sukses", 07 §5a "Fokus 2.4.3", 08 §3j).
+    // Sukses: kotak tersorot "Baru" dan menerima fokus (domains/08-assistant-calendar/ui-calendar-grid.md §3.6 "Sukses", design/06-accessibility.md §Kalender asisten, domains/08-assistant-calendar/tests.md §2).
     $page->assertSeeIn(calCard($rahmat), 'Baru')
         ->assertScript(CAL_ACTIVE, "calendar-card-{$rahmat->id}");
 });
@@ -246,7 +246,7 @@ it('D-316 (f), design/04 §14.11, design/07 §5a [08 §3j]: keyboard — Spasi m
         ->assertScript(calLive('Dilepas\\. Konfirmasi di dialog\\.'), true)
         ->assertSeeIn(CAL_MOVE_DIALOG, 'Ubah urutan Budi Santoso?')
         ->assertSeeIn('#move-position', 'Setelah nomor 2 · Dewi Lestari');
-    // Esc menutup dialog tanpa request; fokus kembali ke kotak (07 §5a "Fokus 2.4.3").
+    // Esc menutup dialog tanpa request; fokus kembali ke kotak (design/06-accessibility.md §Kalender asisten).
     $page->keys(CAL_MOVE_DIALOG, ['Escape'])->assertMissing(CAL_MOVE_DIALOG)->assertScript(CAL_ACTIVE, "calendar-card-{$budi->id}");
 
     // Esc saat mengambil = batal, diumumkan; fokus tetap di kotak, tanpa dialog.
@@ -278,7 +278,7 @@ it('D-316 (f), design/04 §14.11, design/07 §2d, §5a [08 §3j]: keyboard — p
     $page->keys($box, ['ArrowRight'])
         ->assertSeeIn('@calendar-drag-ghost-helper', "Pindah ke {$targetRange} WIB (sisa 5)")
         ->assertScript("() => getComputedStyle(document.querySelector('{$band}')).backgroundColor === ".cal2TokenColor('--primary-soft'), true)
-        // 07 §2d "Drag: pengumuman": gerak ke sesi lain diumumkan saat panah ditekan.
+        // domains/08-assistant-calendar/ui.md §4 "Drag: pengumuman": gerak ke sesi lain diumumkan saat panah ditekan.
         ->assertScript(calLive('Sesi '.calRangePattern($targetRange).', drg\\. Budi Hartono, sisa 5\\.'), true);
     $page->keys($box, ['Enter'])->assertPresent(CAL_MOVE_DIALOG)
         ->assertSeeIn(CAL_MOVE_DIALOG, 'Pindahkan Budi Santoso ke sesi')
@@ -300,7 +300,7 @@ it('D-316 (6), D-317 (iv), design/04 §14.11–§14.13, §16.3, §17 [08 §3j, R
         ->assertAttributeContains(CAL_MOVE_DIALOG.' a:has-text("Pilih tanggal lain")', 'href', "reschedule_appointment_id={$budi->id}");
 
     // R2b S3 (1): Esc pada dialog yang dibuka dari panel hanya menutup dialog (lapisan teratas); panel detail tetap terbuka
-    // dan fokus kembali ke pemicu "Pindahkan…" (design/04 §14.13 "Esc / Kembali", §16.3).
+    // dan fokus kembali ke pemicu "Pindahkan…" (domains/08-assistant-calendar/ui-calendar-grid.md §3.7 "Esc / Kembali", domains/08-assistant-calendar/ui.md §3.8).
     // Esc dikirim dari "Kembali" yang sedang terfokus setelah dialog diam (lapisan Radix siap), bukan ke wadah dialog.
     $page->assertScript(CAL_DIALOG_SETTLED, true)
         ->keys(CAL_MOVE_DIALOG.' button:has-text("Kembali")', ['Escape'])->assertMissing(CAL_MOVE_DIALOG)
@@ -414,7 +414,7 @@ it('D-320, design/04 §15.2 [08 §3j]: stepper — keadaan akhir setelah Lanjut 
     $expected = $page->script('() => { const t = (name) => { const probe = document.createElement("div"); probe.style.color = `var(${name})`; document.body.appendChild(probe); const value = '.CAL_RGBA.'(getComputedStyle(probe).color); probe.remove(); return value; }; return [[t("--success-soft"), t("--success-border"), "1px"], [t("--primary-soft"), t("--primary"), "2px"], [1, t("--success-border")], [0.5, t("--primary")], 0]; }');
     $page->assertScript('() => { const rgba = '.CAL_RGBA.'; const circles = [...document.querySelectorAll(\''.$stepper.' [data-test="step-circle"]\')].slice(0, 2).map((c) => { const s = getComputedStyle(c); return [rgba(s.backgroundColor), rgba(s.borderTopColor), s.borderTopWidth]; }); const lines = [...document.querySelectorAll(\''.$stepper.' [data-test="step-connector-fill"]\')].map((fill) => [Math.round(fill.getBoundingClientRect().width / fill.parentElement.getBoundingClientRect().width * 100) / 100, rgba(getComputedStyle(fill.querySelector(\'[data-test="step-connector-color"]\')).backgroundColor)]); return [...circles, lines[0], lines[1], lines[2][0]]; }', $expected);
 
-    // prefers-reduced-motion: semua durasi 0 di stepper (transisi dan animasi) [D-320, design/02 §10]; Lanjut berikutnya
+    // prefers-reduced-motion: semua durasi 0 di stepper (transisi dan animasi) [D-320, design/02-design-tokens.md §10]; Lanjut berikutnya
     // langsung ke keadaan akhir.
     calPlaywright($page, 'emulateMedia', ['reducedMotion' => 'reduce']);
     $page->assertScript('() => matchMedia("(prefers-reduced-motion: reduce)").matches', true)
@@ -872,7 +872,7 @@ it('D-392 (S1), design/04 §14.9 [08 §3k]: ponsel 390 — segmen Hari/Minggu be
 });
 
 /*
- * K4 — rombak visual tanpa wadah pita (D-360 keputusan user 2 Des 2026; D-361..D-371). Harapan dari design/04 §14.4–§14.7
+ * K4 — rombak visual tanpa wadah pita (D-360 keputusan user 2 Des 2026; D-361..D-371). Harapan dari domains/08-assistant-calendar/ui-calendar-grid.md §3.1–§3.5, domains/08-assistant-calendar/ui.md §2.6–§2.7
  * dan 08 §3j; ukuran terhitung di browser nyata.
  */
 it('D-360, D-362, D-369, design/04 §14.4 [08 §3j]: sesi tanpa permukaan — tanpa latar, garis, atau radius; label, daftar kotak, dan tombol teks tanpa tambalan latar/z-index', function () {
@@ -990,7 +990,7 @@ it('R4 no. 1, D-372, design/04 §14.4, §14.8 [08 §3j]: Minggu — setiap kotak
  * nyata pada 390, 768, dan 1440, Hari dan Minggu.
  */
 /*
- * D-390 (keputusan user 3 Des 2026, V1 W1), design/04 §14.4, §14.9, design/07 §5a: di ponsel tombol teks "+N" ≥ 44×44px.
+ * D-390 (keputusan user 3 Des 2026, V1 W1), domains/08-assistant-calendar/ui-calendar-grid.md §3.2, domains/08-assistant-calendar/ui.md §6.2, design/06-accessibility.md §Kalender asisten: di ponsel tombol teks "+N" ≥ 44×44px.
  * Lebar = `getBoundingClientRect`; tinggi efektif = tinggi tombol atau, bila ada `::after` absolut (pita 30 menit, kontrol
  * tunggal), tinggi `::after`. Area efektif (tombol + `::after`) tidak boleh menimpa kotak sesinya.
  */

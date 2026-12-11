@@ -16,8 +16,8 @@ require_once __DIR__.'/AssistantCalendarHelpers.php';
 beforeEach(fn () => calFreezeClock());
 
 /**
- * F2-BR: alur ujung-ke-ujung kalender dashboard asisten (D-306..D-312; 03-system-design §2.2, design/04 §14–§19,
- * design/07 §5). Kontrak data (props, JSON detail/riwayat, Policy, query) sudah dibuktikan Feature `tests/Feature/Calendar`
+ * F2-BR: alur ujung-ke-ujung kalender dashboard asisten (D-306..D-312; 03-system-design §2.2, domains/08-assistant-calendar/ui.md §2 dan §3, domains/08-assistant-calendar/ui-calendar-grid.md §3.1–§3.7, domains/08-assistant-calendar/ui-panels.md §3.9–§3.13,
+ * design/06-accessibility.md §Kalender asisten). Kontrak data (props, JSON detail/riwayat, Policy, query) sudah dibuktikan Feature `tests/Feature/Calendar`
  * dan komponen oleh Vitest: di sini hanya yang butuh browser nyata (tampilan terhitung, keyboard/fokus, tumpukan panel,
  * perilaku Inertia di P-LAPORAN §4). Jam test dibekukan ke 12.00 WIB hari ini untuk test dan server browser (`calFreezeClock`,
  * P3-5; dulu waktu nyata dan gagal sekitar 23.20–23.50): sesi dibuat berjalan di hari lokal cabang WIB (mulai ≤ 30 menit lalu).
@@ -29,7 +29,7 @@ it('D-307, design/04 §14 [v2 D-313, D-318, D-319]: asisten murni membuka /dashb
     [, $doctor, , $session, $appointments] = calFixture(['Siti Aminah' => AppointmentStatus::Registered, 'Budi Santoso' => AppointmentStatus::Waiting]);
     $range = $session->starts_at->setTimezone('Asia/Jakarta')->format('H.i').'–'.$session->ends_at->setTimezone('Asia/Jakarta')->format('H.i');
 
-    // v1 "@calendar-filter-date" (pemilih berbingkai) diganti tanggal sebagai judul yang juga pemicu pemilih [D-319 (4), design/04 §14.2].
+    // v1 "@calendar-filter-date" (pemilih berbingkai) diganti tanggal sebagai judul yang juga pemicu pemilih [D-319 (4), domains/08-assistant-calendar/ui.md §2.2].
     $page = calPage()
         ->assertTitleContains('Dashboard')
         ->assertPresent(CAL_FRAME)
@@ -42,7 +42,7 @@ it('D-307, design/04 §14 [v2 D-313, D-318, D-319]: asisten murni membuka /dashb
         ->assertSeeIn("@calendar-column-header-doctor-{$doctor->id}", 'drg. Rina Wijaya')
         ->assertPresent("@calendar-session-{$session->id}")
         // v1 header blok ("Cabang Utama", "Terisi 2/5") diganti label kecil "{jam}–{jam} · 2/5"; cabang dan terisi pindah ke
-        // `aria-label`/`title` pita [D-318 (1), design/04 §14.4, 07 §2d].
+        // `aria-label`/`title` pita [D-318 (1), domains/08-assistant-calendar/ui-calendar-grid.md §3.1, domains/08-assistant-calendar/ui.md §4].
         ->assertSeeIn("@calendar-session-label-{$session->id}", "{$range} · 2/5")
         ->assertAttributeContains("@calendar-session-{$session->id}", 'aria-label', 'Cabang Utama')
         ->assertAttributeContains("@calendar-session-{$session->id}", 'aria-label', 'terisi 2 dari 5')
@@ -291,7 +291,7 @@ it('N2, design/04 §14.4, §16.3, §19, D-309, D-312 U5 [v2 D-318 (6)]: "Daftark
     $opacity = '() => getComputedStyle(document.querySelector(\'[data-test="calendar-free-space"]\')).opacity';
 
     // v1 "Daftarkan pasien (sisa 4)" selalu tampak diganti "Daftarkan" yang tampak saat hover pita atau fokus, dengan nama
-    // lengkap di `aria-label` [D-318 (6), design/04 §14.4, 07 §2d]. Kuota tetap disebut di nama aksesibel.
+    // lengkap di `aria-label` [D-318 (6), domains/08-assistant-calendar/ui-calendar-grid.md §3.3, domains/08-assistant-calendar/ui.md §4]. Kuota tetap disebut di nama aksesibel.
     $page = calPage()->assertPresent('@calendar-free-space')
         ->assertAttribute('@calendar-free-space', 'aria-label', "Daftarkan pasien walk-in di sesi {$range} WIB, sisa kuota 4")
         ->assertScript($opacity, '0');
@@ -338,7 +338,7 @@ it('D-309, 03 §2.2 [v2 D-318, keputusan user R2a T4]: kuota penuh — alasan se
     $opacity = '() => getComputedStyle(document.querySelector(\'[data-test="calendar-free-space"]\')).opacity';
 
     // v1 header blok "Penuh" + alasan selalu tampak diganti: "penuh" dan alasan di `aria-label`/`title` pita, teks alasan
-    // tampak saat hover di tempat "Daftarkan" (D-318 mengganti sebagian D-309; design/04 §14.4, 07 §2d).
+    // tampak saat hover di tempat "Daftarkan" (D-318 mengganti sebagian D-309; domains/08-assistant-calendar/ui-calendar-grid.md §3.3, domains/08-assistant-calendar/ui.md §4).
     $page = calPage()
         ->assertAttributeContains("@calendar-session-{$session->id}", 'aria-label', ', penuh')
         ->assertAttributeContains("@calendar-session-{$session->id}", 'aria-label', 'Kuota penuh.')

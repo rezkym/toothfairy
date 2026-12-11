@@ -40,15 +40,15 @@ it('D-252: latar login --background, tombol utama --primary, token warna sesuai 
         }
     };
 
-    // design/02 §2: latar halaman (html) memakai --background.
+    // design/02-design-tokens.md §2: latar halaman (html) memakai --background.
     $periksa('D-252 html background', '#DBE2DA', $page->script(hexOfComputedColor('document.documentElement', 'backgroundColor')));
 
-    // design/02 §2: tombol utama login memakai --primary dengan teks putih.
+    // design/02-design-tokens.md §2: tombol utama login memakai --primary dengan teks putih.
     $button = "document.querySelector('[data-test=\"login-button\"]')";
     $periksa('D-252 tombol login background', '#C94500', $page->script(hexOfComputedColor($button, 'backgroundColor')));
     $periksa('D-252 tombol login color', '#FFFFFF', $page->script(hexOfComputedColor($button, 'color')));
 
-    // design/02 §7.3: radius dasar --radius = 12px.
+    // design/02-design-tokens-ukuran.md §7.3: radius dasar --radius = 12px.
     $periksa('D-252 --radius', '12px', $page->script('() => getComputedStyle('.probeWithStyle('border-radius: var(--radius)').').borderTopLeftRadius'));
 
     $tokens = [

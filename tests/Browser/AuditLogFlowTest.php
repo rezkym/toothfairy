@@ -6,10 +6,10 @@ use App\Models\User;
 use Spatie\Activitylog\Models\Activity;
 
 /**
- * OPS-05, NFR-15, PRD §11.4/§12.5; halaman `admin/audit-log` (design/06 §5), kontrak D-218 (03-system-design §2.2; keputusan
+ * OPS-05, NFR-15, PRD §11.4/§12.5; halaman `admin/audit-log` (domains/10-reports-audit/ui.md §2.2), kontrak D-218 (03-system-design §2.2; keputusan
  * USER K1–K6: nilai klinis tidak pernah tampil, teks alasan tampil, identitas pasien dan nama berkas disembunyikan), keputusan
- * D-219 (tampilan, jawaban orchestrator), tabel/daftar design/04 §7.1 + design/03 §6, sheet design/04 §8.2, fokus D-114, nav
- * design/03 §2.1. Hanya yang tak bisa dibuktikan Feature/Vitest (08 §3 D-111): alur ujung-ke-ujung, ukuran/posisi terhitung,
+ * D-219 (tampilan, jawaban orchestrator), tabel/daftar design/04-components/03-tables-lists.md §Tabel dan bingkai gulir + design/03-layout-navigation.md §6, sheet design/04-components/05-overlays-feedback.md §2, fokus D-114, nav
+ * design/03-layout-navigation-sidebar.md §2.1. Hanya yang tak bisa dibuktikan Feature/Vitest (08 §3 D-111): alur ujung-ke-ujung, ukuran/posisi terhitung,
  * keyboard, bahwa nilai rahasia fixture tidak ada di DOM (termasuk atribut `data-page` Inertia).
  * [D-402] Isi halaman (judul, h1, kolom, baris, filter, kalender rentang, paginasi), isi sheet per jenis log, dan menu per peran
  * dipindah ke Vitest (`pages/admin/audit-log`, `audit-log-table`, `audit-log-filters`, `audit-log-detail`, `date-range-filter`,
@@ -215,7 +215,7 @@ it('NFR-01, design/03 §6, design/04 §1/§7.1/§8.2, D-219 a, D-300: tanpa scro
             ->assertSeeIn("@audit-log-{$id}", '14 Nov 2026, 09.00');
         expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
             ->and($page->script(alfHorizontalScroll()))->toBeFalse("lebar {$width}")
-            // D-300: teks kolom cari (`SearchField`) 16px di semua lebar (design/04 §2.1, DL-52; dulu 14px mulai 768px).
+            // D-300: teks kolom cari (`SearchField`) 16px di semua lebar (design/04-components/01-buttons-forms.md §8, DL-52; dulu 14px mulai 768px).
             ->and($page->script('() => getComputedStyle(document.querySelector("#audit-log-causer")).fontSize'))->toBe('16px', "lebar {$width}")
             ->and($page->script('() => Math.round(document.querySelector("#audit-log-causer").getBoundingClientRect().height)'))->toBeGreaterThanOrEqual($touch, "lebar {$width}")
             ->and($page->script('() => Math.round(document.querySelector("#audit-log-name").getBoundingClientRect().height)'))->toBeGreaterThanOrEqual($touch, "lebar {$width}")
@@ -246,7 +246,7 @@ it('NFR-01, design/03 §6, design/04 §1/§7.1/§8.2, D-219 a, D-300: tanpa scro
  * butir (b): menggantikan 33 kasus menu-per-peran di tujuh berkas Browser). Rantai per mata rantai tetap dibuktikan
  * `RoleAndPermissionSeederTest` (peran → izin), `SharedPropsTest` dan `AdminWithoutBranchGateTest` (izin → props, Admin tanpa
  * cabang mendapat izin kosong, D-244 (3)), serta `app-sidebar*.test.tsx` (izin → menu). Induk yang tertutup dibuka dulu (D-262);
- * urutan superadmin = design/03 §2.1.
+ * urutan superadmin = design/03-layout-navigation-sidebar.md §2.1.
  */
 it('ACCESS-08, ACCESS-09, design/03 §2.1, D-262, D-244 (3): menu Administrasi per peran — pasien tanpa; asisten dan dokter hanya Audit log; Admin cabang Pengguna, Cabang, Dokter, Audit log; Admin tanpa cabang berizin eksplisit tanpa; Superadmin delapan item berurut', function () {
     $doctor = Doctor::factory()->create();

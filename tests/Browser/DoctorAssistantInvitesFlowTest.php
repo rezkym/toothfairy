@@ -8,7 +8,7 @@ use App\Models\DoctorBranch;
 use App\Models\User;
 
 /**
- * MT-T10.5-02 bagian 2 (jalur M11, D-249; D-241 butir 1, D-242 butir 5, design/04 §8.2/§10): menu baris "Undangan asisten" di
+ * MT-T10.5-02 bagian 2 (jalur M11, D-249; D-241 butir 1, D-242 butir 5, design/04-components/05-overlays-feedback.md §2 dan §8): menu baris "Undangan asisten" di
  * `admin/doctors` untuk Admin cabang dan Superadmin; sheet daftar undangan tertunda (JSON), "Batalkan" dengan dialog konfirmasi.
  */
 const FAR_FUTURE_INVITE = '2036-11-15 12:00:00';

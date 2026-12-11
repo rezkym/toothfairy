@@ -4,8 +4,8 @@ use App\Models\User;
 
 /**
  * Harapan diambil dari project_doc/design/03-layout-navigation.md §2 (kerangka desktop ≥1024px),
- * project_doc/design/03-layout-navigation-sidebar.md (sheet <1024px), keputusan D-46, dan nilai token
- * project_doc/design/02-design-tokens.md (§2, §4, §9) serta 02-design-tokens-ukuran.md (§7.2, §7.3).
+ * project_doc/design/03-layout-navigation-sidebar.md §2.1 dan project_doc/design/03-layout-navigation.md §3.2 (sheet <1024px), keputusan D-46, dan nilai token
+ * project_doc/design/02-design-tokens.md (§2, §4, §9) serta project_doc/design/02-design-tokens-ukuran.md (§7.2, §7.3).
  * [D-402] Isi halaman dibuktikan lapisan bawah: `lang="id"` di Feature `Ui/AppLayoutTest`; isi menu user (`user-menu-content.test.tsx`)
  * dan isi menu sidebar (`app-sidebar-nested.test.tsx`) di Vitest. Di sini hanya ukuran, warna, keyboard/fokus, dan cookie.
  */

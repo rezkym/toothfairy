@@ -12,10 +12,10 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 
 /**
- * BOOK-14, BOOK-16, BOOK-17; halaman `staff/approvals/index` (design/06 §4, teks & pola D-122): filter dokter/cabang/tanggal,
- * grup "Sesi hari ini/berjalan" + alert warning (design/04 §4), tabel design/04 §7.1 + daftar dua baris ponsel (design/03 §6),
- * sheet detail design/04 §8.2, dialog tolak design/04 §8.1 + design/07 §4, toast D-120, badge sidebar "Persetujuan N"
- * design/03 §2.1; kontrak D-120/D-121 (03-system-design §2.2). Waktu nyata: browser tidak memakai travelTo.
+ * BOOK-14, BOOK-16, BOOK-17; halaman `staff/approvals/index` (domains/04-booking/ui.md §2.5, teks & pola D-122): filter dokter/cabang/tanggal,
+ * grup "Sesi hari ini/berjalan" + alert warning (design/04-components/02-cards-alerts-badges.md §3), tabel design/04-components/03-tables-lists.md §Tabel dan bingkai gulir + daftar dua baris ponsel (design/03-layout-navigation.md §6),
+ * sheet detail design/04-components/05-overlays-feedback.md §2, dialog tolak design/04-components/05-overlays-feedback.md §1 + design/05-ux-writing.md §8, toast D-120, badge sidebar "Persetujuan N"
+ * design/03-layout-navigation-sidebar.md §2.1; kontrak D-120/D-121 (03-system-design §2.2). Waktu nyata: browser tidak memakai travelTo.
  */
 const APPROVAL_SHEET = '[data-test="approval-sheet"]';
 const REJECT_DIALOG = '[data-test="reject-dialog"]';
@@ -279,7 +279,7 @@ it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, targ
             ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
             ->and($page->script("() => Math.round(document.querySelector('[data-test=\"approve-approval-{$later->id}\"]').getBoundingClientRect().height)"))
             ->toBeGreaterThanOrEqual($width < 768 ? 44 : 32, "lebar {$width}")
-            // Kolom aksi tidak terpotong lembar konten (design/04 §7.1 posisi tetap paling kanan).
+            // Kolom aksi tidak terpotong lembar konten (design/04-components/03-tables-lists.md §Aksi baris: posisi tetap paling kanan).
             ->and($page->script("() => document.querySelector('[data-test=\"approve-approval-{$later->id}\"]').getBoundingClientRect().right <= document.querySelector('[data-test=\"approval-table\"]').parentElement.getBoundingClientRect().right"))
             ->toBeTrue("lebar {$width}")
             ->and($page->script('() => getComputedStyle(document.querySelector(\'[data-test="approval-table"] thead\')).position'))

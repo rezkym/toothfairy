@@ -10,10 +10,10 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 
 /**
- * ACCESS-03, D-23, DL-37, D-83/D-84; halaman `staff/assistants/index` (design/06 §4, teks D-84):
- * tabel design/04 §7.1 + design/03 §6, dialog design/04 §8.1, field design/04 §2.1, menu design/03 §2.1,
+ * ACCESS-03, D-23, DL-37, D-83/D-84; halaman `staff/assistants/index` (domains/02-access-organization/ui.md §2.4, teks D-84):
+ * tabel design/04-components/03-tables-lists.md §Tabel dan bingkai gulir + design/03-layout-navigation.md §6, dialog design/04-components/05-overlays-feedback.md §1, field design/04-components/01-buttons-forms.md §3, menu design/03-layout-navigation-sidebar.md §2.1,
  * kontrak undangan 03-system-design §2.2 (JSON 201 + CSRF XSRF-TOKEN). Tombol cabut assignment + dialog konfirmasi
- * (MT-T2.7-01 bagian B, D-86/D-87, design/06 §4, design/04 §8.1) ada di bagian akhir berkas; cabut undangan oleh dokter (MT-T10.5-02 bagian 1, D-237 butir 4) ada di bagian tengah berkas.
+ * (MT-T2.7-01 bagian B, D-86/D-87, domains/02-access-organization/ui.md §2.4, design/04-components/05-overlays-feedback.md §1) ada di bagian akhir berkas; cabut undangan oleh dokter (MT-T10.5-02 bagian 1, D-237 butir 4) ada di bagian tengah berkas.
  */
 const FAR_FUTURE = '2036-11-15 12:00:00';
 
@@ -348,7 +348,7 @@ it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, targ
             ->and($page->script('() => Math.round(document.querySelector(\'[data-test="create-invite-button"]\').getBoundingClientRect().height)'))
             ->toBeGreaterThanOrEqual($minTarget, "lebar {$width}");
 
-        // design/03 §6: di ponsel tabel menjadi daftar — header tidak terlihat (position: absolute) dan tiap baris ≥ 64px.
+        // design/03-layout-navigation.md §6: di ponsel tabel menjadi daftar — header tidak terlihat (position: absolute) dan tiap baris ≥ 64px.
         if ($width === 390) {
             expect($page->script('() => getComputedStyle(document.querySelector("[data-test=\"assistant-table\"] thead")).position'))->toBe('absolute', "lebar {$width}")
                 ->and($page->script("() => document.querySelector('[data-test=\"assistant-{$assignment->id}\"]').getBoundingClientRect().height"))->toBeGreaterThanOrEqual(64, "lebar {$width}");
@@ -359,7 +359,7 @@ it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, targ
             ->and($page->script('() => document.querySelector("#branch_id").offsetHeight'))->toBeGreaterThanOrEqual($minTarget, "lebar {$width}")
             ->and($page->script('() => document.querySelector("#valid_days").offsetHeight'))->toBeGreaterThanOrEqual($minTarget, "lebar {$width}");
 
-        // design/04 §2.2: tombol utama paling atas di ponsel, paling kanan di desktop.
+        // design/04-components/01-buttons-forms.md §11: tombol utama paling atas di ponsel, paling kanan di desktop.
         expect($page->script('() => { const a = document.querySelector(\'[data-test="submit-invite-button"]\').getBoundingClientRect(); const b = document.querySelector(\'[data-test="cancel-invite-button"]\').getBoundingClientRect(); return window.innerWidth < 640 ? a.top < b.top : a.left > b.left; }'))->toBeTrue("lebar {$width}");
 
         $page->click('#branch_id')->click('[role="option"]')->press('@submit-invite-button')->assertPresent('@invite-code');
@@ -407,7 +407,7 @@ it('ACCESS-06, D-87, design/04 §1: tombol Cabut di halaman biasa berupa outline
 
     $page = invitePage();
 
-    // design/04 §1: di halaman biasa pemicu berupa outline bertuliskan merah --danger-foreground (#991B1B), bukan tombol merah solid.
+    // design/04-components/01-buttons-forms.md §1: di halaman biasa pemicu berupa outline bertuliskan merah --danger-foreground (#991B1B), bukan tombol merah solid.
     expect($page->script(revokeColorHex("[data-test=\"revoke-assignment-{$active->id}\"]", 'color')))->toBe('#991B1B')
         ->and($page->script(revokeColorHex("[data-test=\"revoke-assignment-{$active->id}\"]", 'backgroundColor')))->toBe('#FFFFFF')
         ->and($page->script("() => getComputedStyle(document.querySelector('[data-test=\"revoke-assignment-{$active->id}\"]')).borderTopWidth"))->toBe('1px');
@@ -420,7 +420,7 @@ it('ACCESS-06, D-87, design/04 §8.1: dialog konfirmasi — fokus awal di Kembal
     $page->click("@revoke-assignment-{$active->id}")
         ->assertPresent('[role="dialog"]')
         ->assertScript('document.activeElement.dataset.test', 'cancel-revoke-button');
-    // Tombol aksi destructive solid --danger-solid (#DC2626), Kembali outline putih (design/04 §8.1).
+    // Tombol aksi destructive solid --danger-solid (#DC2626), Kembali outline putih (design/04-components/05-overlays-feedback.md §1).
     expect($page->script(revokeColorHex('[data-test="confirm-revoke-button"]', 'backgroundColor')))->toBe('#DC2626')
         ->and($page->script(revokeColorHex('[data-test="confirm-revoke-button"]', 'color')))->toBe('#FFFFFF')
         ->and($page->script(revokeColorHex('[data-test="cancel-revoke-button"]', 'backgroundColor')))->toBe('#FFFFFF');
@@ -545,14 +545,14 @@ it('NFR-01, design/03 §6, design/04 §1/§8.1, D-87: tombol Cabut dan dialog ta
         // refresh() memuat ulang halaman sehingga dialog Cabut dari lebar sebelumnya tertutup; dialog dibuka ulang di tiap lebar.
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         $trigger = "[data-test=\"revoke-assignment-{$assignment->id}\"]";
-        $minTrigger = $width < 768 ? 44 : 32; // design/04 §1: tombol di dalam baris tabel desktop boleh 32px
+        $minTrigger = $width < 768 ? 44 : 32; // design/04-components/01-buttons-forms.md §1: tombol di dalam baris tabel desktop boleh 32px
         $minDialog = $width < 768 ? 44 : 40;
 
         expect($page->script(inviteHorizontalScroll()))->toBeFalse("lebar {$width}")
             ->and($page->script("() => Math.round(document.querySelector('{$trigger}').getBoundingClientRect().height)"))->toBeGreaterThanOrEqual($minTrigger, "lebar {$width}")
             ->and($page->script("() => { const b = document.querySelector('{$trigger}').getBoundingClientRect(); return b.left >= 0 && b.right <= window.innerWidth; }"))->toBeTrue("lebar {$width}");
 
-        // design/03 §6, D-87: di ponsel baris tetap berupa daftar dan tombol Cabut berada di dalam baris.
+        // design/03-layout-navigation.md §6, D-87: di ponsel baris tetap berupa daftar dan tombol Cabut berada di dalam baris.
         if ($width === 390) {
             expect($page->script("() => { const row = document.querySelector('[data-test=\"assistant-{$assignment->id}\"]').getBoundingClientRect(); const b = document.querySelector('{$trigger}').getBoundingClientRect(); return b.top >= row.top && b.bottom <= row.bottom && b.right <= row.right; }"))->toBeTrue("lebar {$width}");
         }
@@ -562,7 +562,7 @@ it('NFR-01, design/03 §6, design/04 §1/§8.1, D-87: tombol Cabut dan dialog ta
             ->and($page->script('() => document.querySelector(\'[data-test="confirm-revoke-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($minDialog, "lebar {$width}")
             ->and($page->script('() => document.querySelector(\'[data-test="cancel-revoke-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($minDialog, "lebar {$width}")
             ->and($page->script('() => { const r = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth && r.width <= 480; }'))->toBeTrue("lebar {$width}")
-            // design/04 §8.1: kiri Kembali, kanan aksi; ponsel bertumpuk dengan aksi utama di atas (design/04 §2.2).
+            // design/04-components/05-overlays-feedback.md §1: kiri Kembali, kanan aksi; ponsel bertumpuk dengan aksi utama di atas (design/04-components/01-buttons-forms.md §11).
             ->and($page->script('() => { const a = document.querySelector(\'[data-test="confirm-revoke-button"]\').getBoundingClientRect(); const b = document.querySelector(\'[data-test="cancel-revoke-button"]\').getBoundingClientRect(); return window.innerWidth < 640 ? a.top < b.top : a.left > b.left; }'))->toBeTrue("lebar {$width}");
     }
 });

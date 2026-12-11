@@ -11,7 +11,7 @@ use App\Models\User;
  * MT-T10.4-03, D-242 butir 3c, D-244 butir 2, P3: Admin cabang di `admin/users`. [D-402] Isi halaman (hanya dokter dan asisten
  * cabangnya, tanpa "Tambah pengguna", menu baris hanya Reset password dan Nonaktifkan, kalimat lingkup) dipindah ke Feature
  * `AdminBranchUserManagementTest`, Vitest `pages/admin/users.test.tsx`, `user-table.test.tsx`, `user-scope-note.test.tsx`;
- * menu Pengguna per peran ada di test menu gabungan. Cek tampilan 390/768/1440 (design/03 §6, design/04 §8, design/07 §5).
+ * menu Pengguna per peran ada di test menu gabungan. Cek tampilan 390/768/1440 (design/03-layout-navigation.md §6, design/04-components/05-overlays-feedback.md §1 dan §2, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh).
  */
 function adminUserFixture(): void
 {

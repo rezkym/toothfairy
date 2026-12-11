@@ -15,7 +15,7 @@ use App\Models\User;
 /**
  * D-271 (5): satu-satunya pengecualian — tautan nama baris tabel (nama pasien di Pasien, nama di Persetujuan) tetap 24px di
  * ≥768px (WCAG 2.2 AA 2.5.8); di ponsel area kliknya ≥44px dan ikut diukur. Tombol urut judul kolom dan tombol aksi baris
- * ukuran `sm` (`h-8`) tetap dikecualikan aturan lama (design/04 §1).
+ * ukuran `sm` (`h-8`) tetap dikecualikan aturan lama (design/04-components/01-buttons-forms.md §1).
  */
 const ROW_NAME_LINK_SELECTOR = '[data-test^="patient-name-link-"], [data-test^="view-approval-"]';
 

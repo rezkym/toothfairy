@@ -10,8 +10,8 @@ use App\Models\SystemSetting;
 use App\Models\User;
 
 /**
- * ACCESS-05, TC-13, PRD §11.2 Onboarding; halaman `staff/onboarding/show` (design/06 §4, teks & pola D-94):
- * kerangka onboarding design/03 §8 (sidebar hanya "Onboarding" + "Keluar"), langkah bernomor `<ol>`, status ikon + teks,
+ * ACCESS-05, TC-13, PRD §11.2 Onboarding; halaman `staff/onboarding/show` (domains/02-access-organization/ui.md §2.5, teks & pola D-94):
+ * kerangka onboarding design/03-layout-navigation.md §8 (sidebar hanya "Onboarding" + "Keluar"), langkah bernomor `<ol>`, status ikon + teks,
  * tombol "Selesaikan onboarding", tidak bisa dilewati; kontrak D-92 (03-system-design §2.2), gerbang global D-92,
  * penerimaan kode D-83, sheet jadwal D-91 yang hanya mengubah state lokal (D-94 B).
  */

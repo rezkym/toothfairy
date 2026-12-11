@@ -4,9 +4,9 @@ use App\Models\ConsentText;
 use App\Models\User;
 
 /**
- * OPS-09, TC-53 (tampilan), D-216 (kontrak), D-217 (tampilan); halaman `admin/consent-texts/{index,show}` (design/06 §5),
- * tabel/daftar design/04 §7.1 + design/03 §6, form design/04 §2.1, dialog design/04 §8.1, badge design/04 §5, fokus D-114,
- * menu design/03 §2.1. Hanya yang tak bisa dibuktikan Feature/Vitest (08 §3 D-111): alur ujung-ke-ujung, ukuran/posisi
+ * OPS-09, TC-53 (tampilan), D-216 (kontrak), D-217 (tampilan); halaman `admin/consent-texts/{index,show}` (domains/11-admin-settings/ui.md §2),
+ * tabel/daftar design/04-components/03-tables-lists.md §Tabel dan bingkai gulir + design/03-layout-navigation.md §6, form design/04-components/01-buttons-forms.md §3, dialog design/04-components/05-overlays-feedback.md §1, badge design/04-components/02-cards-alerts-badges.md §7, fokus D-114,
+ * menu design/03-layout-navigation-sidebar.md §2.1. Hanya yang tak bisa dibuktikan Feature/Vitest (08 §3 D-111): alur ujung-ke-ujung, ukuran/posisi
  * terhitung, keyboard, perilaku setelah aktivasi (pelaku diarahkan ke /consent). [D-402] Isi halaman (judul, h1, kolom, meta,
  * badge, Simpan/Aktifkan bergantung perubahan), galat validasi, rollback, dan menu dipindah ke Vitest
  * (`pages/admin/consent-texts/*`, `consent-text-*`, `app-sidebar*`) dan Feature `ConsentTextManagementTest`; menu per peran

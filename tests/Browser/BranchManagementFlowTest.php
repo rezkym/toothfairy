@@ -8,8 +8,8 @@ use App\Models\User;
  * [D-402] Isi halaman (h1, judul, kolom, badge, "—", kalimat kosong), isi sheet (label, zona waktu, kotak centang Cabang aktif)
  * dan menu per peran ada di Vitest (`pages/admin/branches`, `branch-table`, `branch-sheet`, `app-sidebar*`) dan Feature;
  * di sini tinggal alur tambah/ubah/galat, keyboard-fokus, dan tata letak.
- * SCHED-01, OPS-07, ACCESS-08/09; halaman `admin/branches` (design/06 §5, teks D-77), tabel & daftar
- * design/04 §7.1 + design/03 §6, sheet design/04 §8.2, field design/04 §2.1, menu design/03 §2.1,
+ * SCHED-01, OPS-07, ACCESS-08/09; halaman `admin/branches` (domains/02-access-organization/ui.md §2.1, teks D-77), tabel & daftar
+ * design/04-components/03-tables-lists.md §Tabel dan bingkai gulir + design/03-layout-navigation.md §6, sheet design/04-components/05-overlays-feedback.md §2, field design/04-components/01-buttons-forms.md §3, menu design/03-layout-navigation-sidebar.md §2.1,
  * kontrak D-76 (03-system-design §2.2).
  */
 function branchAdmin(): User
@@ -162,7 +162,7 @@ it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, fiel
             ->and($page->script("() => Math.round(document.querySelector('[data-test=\"edit-branch-{$branch->id}\"]').getBoundingClientRect().height)"))
             ->toBeGreaterThanOrEqual($width < 768 ? 44 : 32, "lebar {$width}");
 
-        // Ponsel: tabel menjadi daftar dua baris tanpa header terlihat (design/03 §6) — digabung dari test ponsel terpisah [D-402].
+        // Ponsel: tabel menjadi daftar dua baris tanpa header terlihat (design/03-layout-navigation.md §6) — digabung dari test ponsel terpisah [D-402].
         if ($width === 390) {
             expect($page->script('() => getComputedStyle(document.querySelector("main table thead")).position'))->toBe('absolute', "lebar {$width}")
                 ->and($page->script("() => document.querySelector('[data-test=\"branch-{$branch->id}\"]').getBoundingClientRect().height"))

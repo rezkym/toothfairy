@@ -5,7 +5,7 @@ use App\Models\ConsentText;
 use App\Models\User;
 
 /**
- * AUTH-15, OPS-09, TC-53 (browser), NFR-01; isi halaman design/06 §1 baris `auth/accept-consent`
+ * AUTH-15, OPS-09, TC-53 (browser), NFR-01; isi halaman `auth/accept-consent` di domains/01-auth-account/ui.md §3
  * + teks D-65; kontrak 03-system-design §2.2 (D-64).
  * Isi halaman (teks, tanggal, alert, tombol) dibuktikan Vitest `resources/js/pages/auth/accept-consent.test.tsx` + Feature
  * `Consents/ConsentTextVersionTest` [D-402]; file ini hanya alur, kerangka/tata letak terhitung, dan keyboard/fokus.

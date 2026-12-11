@@ -14,7 +14,7 @@ use App\Models\Visit;
  * MT-T11.8-02, D-250 butir 3, D-219, D-218: dokter dan asisten membuka "Audit log" dari sidebar. [D-402] Kalimat lingkup, baris praktik
  * sendiri, catatan medis tanpa isi klinis (dokter) dan tanpa catatan medis (asisten) dipindah ke Feature `AuditLogPracticeScopeTest`
  * dan Vitest `audit-log-scope-note`/`audit-log-table`; menu ada di test menu gabungan. Cek 390/768/1440 tanpa scroll horizontal,
- * fokus keyboard pada menu dan filter (design/03 §6, design/07 §5).
+ * fokus keyboard pada menu dan filter (design/03-layout-navigation.md §6, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh, design/06-accessibility.md §Fokus keyboard).
  */
 function practiceAuditFixture(string $role): Doctor
 {

@@ -8,7 +8,7 @@ use App\Models\User;
 /**
  * OPS-07, ACCESS-08; halaman `admin/doctors` bagian B MT-T8.6-07 (D-222, D-229, D-231): menu baris "Menu {nama}" berisi
  * "Ubah cabang praktik" (sheet kotak centang, PUT JSON `branch_ids`) dan "Nonaktifkan"/"Aktifkan kembali" (dialog, PATCH
- * `is_active`), kolom/badge Status. Harapan dari design/06 §5, design/04 §2.1/§5.2/§7.1/§8/§9.4, design/03 §6, design/07 §2/§5,
+ * `is_active`), kolom/badge Status. Harapan dari domains/02-access-organization/ui.md §2.2, design/04-components/01-buttons-forms.md §5, design/04-components/02-cards-alerts-badges.md §8.2, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, design/04-components/05-overlays-feedback.md §1 dan §2, design/04-components/05-overlays-feedback.md §7 dan design/05-ux-writing.md §8.1, design/03-layout-navigation.md §6, design/05-ux-writing.md §4, design/06-accessibility.md §Fokus keyboard,
  * kontrak D-229 (03-system-design §2.2) dan jawaban orchestrator D-231 (a)–(f). Fitur halaman lama tetap di
  * DoctorManagementFlowTest (D-111: file baru, file itu tidak diubah). [D-402] Isi menu, badge, teks sheet, dan penolakan aturan
  * bisnis (jadwal rutin aktif, pendaftaran belum selesai) dipindah ke Vitest (`doctor-table`, `doctor-branches-sheet`,
