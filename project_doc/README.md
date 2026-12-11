@@ -34,7 +34,7 @@ Baca berkas di kolom "Baca dulu" sebelum mulai; kolom "Lalu" untuk bila tugas me
 | Mencatat hal terbuka, usulan, atau keputusan baru | bagian [Aturan dokumen](#aturan-dokumen) (mencatat) | [09-open-items.md](09-open-items.md); keputusan di bagian "Keputusan & alasan" dokumen pemilik |
 | Menemukan selisih dokumen dan aplikasi yang butuh kode | [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah) | dokumen pemilik topik |
 | Menulis atau memecah dokumen | bagian [Aturan dokumen](#aturan-dokumen) | berkas template yang sejenis |
-| Melihat isi atau keputusan dokumen lama | bagian [Riwayat](#riwayat) | |
+| Melihat isi atau keputusan dokumen lama | bagian [Riwayat](#riwayat) | [Penanda dokumen lama](#penanda-dokumen-lama) untuk lokasi baru |
 
 ### Pemilik topik
 
@@ -342,6 +342,38 @@ Berkas kerja penyusunan dokumen ini (peta migrasi, temuan, laporan) ada di riway
 
 Keputusan yang masih berlaku sudah ditulis sebagai aturan di dokumen pemilik beserta bagian "Keputusan & alasan". Keputusan yang sudah diganti dan catatan proses (git, CI, orkestrasi, riwayat tiket) tidak disalin; bila perlu, cari di riwayat.
 
+### Penanda dokumen lama
+
+Kode, test, dan catatan lama masih dapat menyebut dokumen lama dengan nomor pendek (mis. `design/06 §5`, `08 §5A`, `PRD §7.5`). Tabel ini menunjukkan ke mana isi tiap dokumen lama pindah.
+
+| Rujukan lama | Berkas lama (`52c8d6b`) | Lokasi baru |
+|---|---|---|
+| `01`, `PRD` | `01-prd.md` | Visi, ruang lingkup, peran, kebutuhan non-fungsional: [01-product.md](01-product.md). Kebutuhan fungsional (ID `AUTH-`, `BOOK-`, dan seterusnya): `spec.md` tiap folder di [domains/](domains/). Keamanan dan privasi: [04-security-privacy.md](04-security-privacy.md). Pertanyaan (Q) yang masih terbuka: [09-open-items.md](09-open-items.md). Arsitektur dan polling: [02-architecture.md](02-architecture.md) |
+| `02`, `TRD` | `02-trd.md` | Stack dan arsitektur: [02-architecture.md](02-architecture.md). Alat, versi, lokal, CI, `.env`: [07-environments.md](07-environments.md) dan [07-environments-ci.md](07-environments-ci.md), [07-environments-env.md](07-environments-env.md). Service WhatsApp: [domains/12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md). NFR dan ruang lingkup: [01-product.md](01-product.md). Cara menjalankan test dan CI: [06-testing.md](06-testing.md) |
+| `03` | `03-system-design.md` | Kontrak backend dan alur per fitur: `backend.md` (juga `spec.md`, `data.md`, `tests.md`) tiap folder di [domains/](domains/). Susunan halaman dan struktur frontend: `ui.md` domain dan [02-architecture.md](02-architecture.md). Otorisasi dan privasi: [04-security-privacy.md](04-security-privacy.md) |
+| `04`, `ERD` | `04-erd.md` | [03-data-model.md](03-data-model.md) (relasi antartabel) dan `data.md` tiap folder di [domains/](domains/) |
+| `05`, `schema` | `05-backend-schema.md` | `data.md` tiap folder di [domains/](domains/) (kolom, indeks, aturan) dan [03-data-model.md](03-data-model.md); aturan bisnis di `spec.md` domain |
+| `06` | `06-code-style.md` | [05-code-style.md](05-code-style.md), [05-code-style-laravel.md](05-code-style-laravel.md), [05-code-style-react.md](05-code-style-react.md); aturan kerja AI: [../AGENTS.md](../AGENTS.md); konvensi test: [06-testing-konvensi.md](06-testing-konvensi.md) |
+| `07` | `07-security.md` | [04-security-privacy.md](04-security-privacy.md), [04-security-privacy-checklist.md](04-security-privacy-checklist.md), [04-security-privacy-keputusan.md](04-security-privacy-keputusan.md); aturan akses per domain di `spec.md` dan `backend.md` domain |
+| `08` | `08-testing.md` | Aturan umum: [06-testing.md](06-testing.md), [06-testing-konvensi.md](06-testing-konvensi.md), [06-testing-pola-browser.md](06-testing-pola-browser.md). Skenario test: `tests.md` tiap folder di [domains/](domains/). Aturan yang diuji per fitur juga ada di `spec.md`, `ui.md`, dan `data.md` domain. Catatan merah/hijau dan run CI tidak disalin |
+| `09` | `09-implementation-plan.md` | Status milestone dan fitur: [08-roadmap-status.md](08-roadmap-status.md). Aturan yang ada di dalam tiket: dokumen domain di [domains/](domains/) (`spec.md`, `backend.md`, `data.md`, `ui.md`, `tests.md`). Aturan eksekusi tiket: [../AGENTS.md](../AGENTS.md) dan [06-testing.md](06-testing.md). Urutan tiket, bukti, dan riwayat tidak disalin; lihat riwayat |
+| `10` | `10-decision-log.md` | Keputusan yang berlaku: aturan di dokumen pemilik dan bagian "Keputusan & alasan"-nya. Pertanyaan dan usulan terbuka: [09-open-items.md](09-open-items.md). Keputusan yang sudah diganti dan catatan proses tidak disalin; lihat riwayat |
+| `11`, `glossary` | `11-glossary.md` | [README-indeks-istilah.md](README-indeks-istilah.md) (letak definisi) dan bagian istilah `spec.md` domain pemilik |
+| `README` | `README.md` | [README.md](README.md) (aturan dokumen, peta baca, label sumber) |
+| `design/01` | `design/01-reference-analysis.md` | [design/01-principles-brand.md](design/01-principles-brand.md) |
+| `design/02` | `design/02-design-tokens.md` | [design/02-design-tokens.md](design/02-design-tokens.md), [design/02-design-tokens-ukuran.md](design/02-design-tokens-ukuran.md), [design/02-design-tokens-khusus.md](design/02-design-tokens-khusus.md) |
+| `design/03` | `design/03-layout-navigation.md` | [design/03-layout-navigation.md](design/03-layout-navigation.md), [design/03-layout-navigation-sidebar.md](design/03-layout-navigation-sidebar.md), [design/03-layout-navigation-tab.md](design/03-layout-navigation-tab.md) |
+| `design/04` | `design/04-components.md` | Komponen umum (tombol, form, kartu, badge, tabel, Data Table, dialog, sheet, toast, memuat/kosong/galat): folder [design/04-components/](design/04-components/README.md). Komponen domain: kalender asisten, wizard pemeriksaan, dan panel bertumpuk (§14–§19 lama) di [domains/08-assistant-calendar/ui.md](domains/08-assistant-calendar/ui.md), [ui-calendar-grid.md](domains/08-assistant-calendar/ui-calendar-grid.md), dan [ui-panels.md](domains/08-assistant-calendar/ui-panels.md); odontogram (§12) di [domains/07-odontogram/ui.md](domains/07-odontogram/ui.md); baris antrean (§7.3) di [domains/05-queue/ui.md](domains/05-queue/ui.md); panel notifikasi (§8.3) di [domains/09-notifications/ui.md](domains/09-notifications/ui.md); komponen booking (§11) di [domains/04-booking/ui.md](domains/04-booking/ui.md); tabel laporan dan audit di [domains/10-reports-audit/ui.md](domains/10-reports-audit/ui.md). Sidebar (§13): [design/03-layout-navigation.md](design/03-layout-navigation.md). Teks: [design/05-ux-writing.md](design/05-ux-writing.md). Fokus dan target sentuh: [design/06-accessibility.md](design/06-accessibility.md) |
+| `design/05` | `design/05-booking-flow.md` | Alur pendaftaran pasien dan walk-in: [domains/04-booking/ui.md](domains/04-booking/ui.md) dan [domains/04-booking/spec.md](domains/04-booking/spec.md) |
+| `design/06` | `design/06-screens.md` | Tidak ada satu berkas: layar tiap halaman ada di `ui.md` tiap folder di [domains/](domains/). Berkas [design/06-accessibility.md](design/06-accessibility.md) yang bernomor sama berisi aksesibilitas, bukan daftar layar; aturan akses dan privasi layar di [04-security-privacy.md](04-security-privacy.md) dan `backend.md` domain |
+| `design/07` | `design/07-ux-writing-accessibility.md` | Teks UI umum: [design/05-ux-writing.md](design/05-ux-writing.md), [design/05-ux-writing-galat.md](design/05-ux-writing-galat.md). Teks khusus satu halaman (termasuk kalender asisten, §2d lama): bagian "4. Teks UI khusus domain" di `ui.md` domain. Aksesibilitas (§5, §5a lama): [design/06-accessibility.md](design/06-accessibility.md). Privasi di layar (§6 lama): [04-security-privacy.md](04-security-privacy.md) |
+| `design/README` | `design/README.md` | [design/README.md](design/README.md) |
+| `microtask/` | `microtask/` (44 berkas) | Tidak disalin; lihat riwayat |
+| `serah-terima/` | `serah-terima/` | Tidak disalin; lihat riwayat |
+| `HANDOFF.md` | `HANDOFF.md` di akar repo | Tidak disalin dan dihapus dari repo; lihat riwayat |
+
+Nomor bagian (`§`) lama tidak berpadanan satu lawan satu dengan bagian baru, jadi isi lama dibaca dengan perintah di atas. Kode dan test merujuk dokumen dengan format di [05-code-style.md](05-code-style.md#14-komentar) §1.4.
+
 ## Keputusan & alasan
 
 - D-474 — tiap hal punya satu dokumen pemilik dan bila dokumen bertentangan AI berhenti dan melapor tanpa urutan menang otomatis, karena user menilai dokumen yang tidak sinkron sebagai masalah serius.
@@ -351,3 +383,4 @@ Keputusan yang masih berlaku sudah ditulis sebagai aturan di dokumen pemilik bes
 - D-02 — nama berkas dokumen memakai nomor dan kebab-case, agar penamaan berkas dokumentasi seragam.
 - D-01 — dokumen berbahasa Indonesia, nama di kode Inggris, label UI Indonesia, agar penamaan seragam dan istilah UI sesuai pengguna.
 - D-543 — Empat berkas aturan AI di akar repo (AGENTS, SOUL, DESIGN, CLAUDE) tidak memakai header metadata karena dimuat otomatis setiap sesi AI dan harus ringkas; bentuk `AGENTS.md` mengikuti praktik resmi berkas aturan AI (judul dan butir, lugas, tautan ke README tanpa menyalin isinya).
+- D-549 — rujukan dokumen lama di kode dan test dibetulkan ke lokasi baru dengan nama berkas lengkap, penanda lama → baru ada di [Penanda dokumen lama](#penanda-dokumen-lama), dan `HANDOFF.md` dihapus dari repo, karena nomor pendek lama diam-diam menunjuk dokumen baru yang isinya lain sehingga AI dapat mengikuti aturan yang salah (keputusan user, 11 Des 2026).
