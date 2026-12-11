@@ -21,7 +21,7 @@ use App\Models\Visit;
  * server; asisten hanya-baca; galat 422 nyata di bawah field (payload `complaint[]`, D-168 butir i); keyboard D-114; K1
  * 390/768/1440. Kontrak HTTP (props, izin, scope, read-only) sudah dibuktikan
  * `tests/Feature/MedicalRecords/StaffVisitShowTest.php` dan `SaveMedicalRecordTest.php`; isi kartu per elemen di Vitest
- * `resources/js/components/visits/*.test.tsx`: tidak diulang di sini (08 §3 [D-111]).
+ * `resources/js/components/visits/*.test.tsx`: tidak diulang di sini (06-testing-pola-browser.md §Kapan Browser dipakai [D-111]).
  */
 
 /** Dokter "drg. Rina" di Cabang Utama (WIB); kunjungan "Siti Aminah" mulai 10 Nov 2036 10.00 WIB. */

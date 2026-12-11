@@ -17,7 +17,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * bawah field (design/04-components/01-buttons-forms.md §5), switch visibilitas per lampiran → toast + status (pola D-183), tautan unduh terotorisasi, pengguna tanpa
  * `medical-files.manage` → alert tanpa unggah/daftar/switch, keyboard + fokus D-114, K1 390/768/1440. Kontrak HTTP (props,
  * izin, validasi, audit) sudah dibuktikan `tests/Feature/MedicalFiles/*`; isi komponen per elemen di Vitest
- * `resources/js/components/medical-files/*.test.tsx`: tidak diulang di sini (08 §3 [D-111]).
+ * `resources/js/components/medical-files/*.test.tsx`: tidak diulang di sini (06-testing-pola-browser.md §Kapan Browser dipakai [D-111]).
  */
 beforeEach(fn () => Storage::fake('medical'));
 

@@ -13,7 +13,7 @@ use App\Models\User;
  * daftar dua baris, tabel langsung tampil dan berpaginasi (D-255, menggantikan "belum mencari" D-133 butir 3), tidak ditemukan; D-132 (cari seluruh klinik, identitas saja; baris tanpa
  * `can_view_detail` tidak bisa dibuka); teks dan pola D-133 butir 1–7. Kontrak HTTP (props, whitelist, batas 20, 422,
  * `can_view_detail`) sudah dibuktikan `tests/Feature/Patients/StaffPatientSearchTest.php`, komponen tabel di Vitest
- * `patient-table.test.tsx`: tidak diulang di sini (08 §3 [D-111]).
+ * `patient-table.test.tsx`: tidak diulang di sini (06-testing-pola-browser.md §Kapan Browser dipakai [D-111]).
  */
 
 /** Dokter di Cabang Utama; "Siti Aminah" pasien praktiknya (akun Budi), "Siti Rahma" pasien praktik lain (tanpa detail). */

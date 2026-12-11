@@ -20,7 +20,7 @@ use App\Models\Visit;
  * design/04-components/02-cards-alerts-badges.md §8.2, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, design/04-components/05-overlays-feedback.md §1, §2, §7, design/06-accessibility.md §Fokus keyboard, kontrak D-175/D-176, teks D-177. Props, scope, filter 422 dan
  * otorisasi sudah dibuktikan Feature (`ChangeRequestIndexTest`, `ReviewMedicalChangeRequestTest`); isi komponen per elemen
  * di Vitest `resources/js/components/change-requests/*.test.tsx`. Di sini hanya alur ujung-ke-ujung, warna terhitung,
- * keyboard dan K1 (08 §3 [D-111]).
+ * keyboard dan K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111]).
  */
 const CHANGE_REQUEST_SHEET = '[data-test="change-request-sheet"]';
 const REJECT_CHANGE_REQUEST_DIALOG = '[data-test="reject-change-request-dialog"]';

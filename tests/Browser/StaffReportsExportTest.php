@@ -6,9 +6,9 @@ use App\Models\User;
 
 /**
  * Menu "Ekspor" di `staff/reports/index` (REPORT-06, REPORT-10, TC-35 bagian tampilan; domains/10-reports-audit/ui.md §2.1, design/05-ux-writing.md §4,
- * kontrak 03 §10 [D-211], keputusan D-212): pemicu utama "Ekspor" di kanan header, tiga tautan unduh dengan kata baku,
+ * kontrak domains/10-reports-audit/backend.md §5.2 [D-211], keputusan D-212): pemicu utama "Ekspor" di kanan header, tiga tautan unduh dengan kata baku,
  * `href` = filter terpakai + `format` (mengikuti filter yang berubah), hanya untuk pemegang `reports.export`, keyboard
- * D-114, K1 390/768/1440 (08 §3, D-111). Berkas unduhan TIDAK diuji di sini: isi, header, dan log sudah dibuktikan
+ * D-114, K1 390/768/1440 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar, D-111). Berkas unduhan TIDAK diuji di sini: isi, header, dan log sudah dibuktikan
  * `tests/Feature/Reports/ReportExportTest.php`; di Browser cukup `href`. Angka/tabel/filter halaman = `StaffReportsIndexTest`.
  * Rentang manual 2036 agar tidak bergantung tanggal hari ini.
  */
@@ -72,7 +72,7 @@ function assertExportHrefs(mixed $page, array $query): void
 }
 
 /**
- * Memilih opsi filter [D-402; 08 §3 butir 6: tunggu keadaan, bukan jeda]. Radix Select menulis `data-state="closed"` pada
+ * Memilih opsi filter [D-402; 06-testing-pola-browser.md §Penantian: tanpa jeda tetap: tunggu keadaan, bukan jeda]. Radix Select menulis `data-state="closed"` pada
  * pemicu sejak dipasang, jadi syarat itu sendirian sudah benar sebelum apa pun terjadi dan tidak menunggu transisi.
  * Yang ditunggu di sini: pemicu ada, tertutup, DAN daftar pilihan (`[role="listbox"]`, dirender di portal) sudah hilang
  * dari DOM, yakni animasi keluar pilihan sebelumnya selesai. `assertScript` mengulang sampai benar. Selesainya

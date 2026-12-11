@@ -402,7 +402,7 @@ it('08-testing §5A, design/07 §5, D-104: keyboard — Tab dari awal halaman me
         ->assertMissing('[role="dialog"]')
         ->assertScript('document.activeElement.dataset.test', "edit-session-{$session->id}");
 
-    // Dari awal halaman: Tab sampai tombol Ubah (batas atas tetap, 08 §5A), fokus terlihat, lalu Enter membuka sheet.
+    // Dari awal halaman: Tab sampai tombol Ubah (batas atas tetap, 06-testing-pola-browser.md §Keyboard saja), fokus terlihat, lalu Enter membuka sheet.
     $page->refresh()->assertNoJavaScriptErrors();
     tabUntilFocused($page, "edit-session-{$session->id}");
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);

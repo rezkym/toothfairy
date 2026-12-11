@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
  * BOOK-18, domains/04-booking/spec.md §4.8, domains/04-booking/ui.md §1 (pendaftaran walk-in), D-15; halaman `staff/walk-in/create` (domains/04-booking/ui.md §2.1) varian petugas
  * domains/04-booking/ui.md §2.1, §3.4, §4, §5, §6; pesan akun sementara 04-security-privacy.md §Sandi awal bersama butir 5; teks dan pola D-129. Kontrak HTTP
  * (props, JSON pencarian, 422, flash) sudah dibuktikan `tests/Feature/Appointments/WalkInTest.php`, isi sheet & checklist
- * per elemen di Vitest `booking-summary-sheet.test.tsx`/`booking-checklist.test.tsx`: tidak diulang di sini (08 §3 [D-111]).
+ * per elemen di Vitest `booking-summary-sheet.test.tsx`/`booking-checklist.test.tsx`: tidak diulang di sini (06-testing-pola-browser.md §Kapan Browser dipakai [D-111]).
  * Isi halaman (judul, h1, kalimat, checklist, alasan tombol nonaktif, kartu terdaftar, mode ubah jadwal) oleh Vitest halaman
  * `pages/staff/walk-in/create.test.tsx` [D-402]. Waktu nyata: browser tidak memakai travelTo, jadi sesi dibuat untuk esok hari lokal cabang.
  */

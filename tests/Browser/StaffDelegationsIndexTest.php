@@ -10,10 +10,10 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 
 /**
- * ACCESS-10, PRD §11.3 Delegasi; halaman `staff/delegations/index` untuk dokter (MT-T6.3-02 bagian B):
+ * ACCESS-10, domains/06-clinical-records/ui.md §2.6 Delegasi; halaman `staff/delegations/index` untuk dokter (MT-T6.3-02 bagian B):
  * domains/06-clinical-records/ui.md §2.6 (tabel asisten, field chip neutral, cabang, berlaku sampai, badge; "Beri delegasi" form di sheet;
  * cabut = dialog), design/04-components/02-cards-alerts-badges.md §8.2, design/04-components/05-overlays-feedback.md §1, §2, design/03-layout-navigation-sidebar.md §2.1 (item "Delegasi" grup Dokter), design/05-ux-writing.md §15.1, design/06-accessibility.md §Fokus keyboard,
- * kontrak D-169/D-170 (03-system-design §2.2), teks dan bentuk D-171. Status/otorisasi sudah di Feature
+ * kontrak D-169/D-170 (domains/06-clinical-records/backend.md §1, §5), teks dan bentuk D-171. Status/otorisasi sudah di Feature
  * (`DelegationIndexTest`, `MedicalEditDelegationTest`); di sini hanya alur ujung-ke-ujung, tampilan, keyboard (D-111).
  */
 const DELEGATION_NAV = '[data-sidebar="sidebar"] [data-test="nav-doctor-delegations"]';
@@ -245,7 +245,7 @@ it('NFR-01, design/03 §6, design/04 §1/§8.2, K1: tanpa scroll horizontal di 3
             ->and($page->script("() => { const b = document.querySelector('{$trigger}').getBoundingClientRect(); return b.left >= 0 && b.right <= window.innerWidth; }"))->toBeTrue("lebar {$width}")
             ->and($page->script('() => Math.round(document.querySelector(\'[data-test="grant-delegation-button"]\').getBoundingClientRect().height)'))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
 
-        // assertScript diulang otomatis sampai animasi masuk sheet selesai (08 §3 butir 6, tanpa jeda tetap).
+        // assertScript diulang otomatis sampai animasi masuk sheet selesai (06-testing-pola-browser.md §Penantian: tanpa jeda tetap).
         $page->click('@grant-delegation-button')->assertPresent(DELEGATION_SHEET)
             ->assertScript('(() => { const r = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth + 1; })()', true);
         expect($page->script(delegationHorizontalScroll()))->toBeFalse("lebar {$width}")

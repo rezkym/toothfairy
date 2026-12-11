@@ -17,7 +17,7 @@ use Carbon\CarbonImmutable;
  * dan whitelist sudah dibuktikan `Feature/Appointments/StaffAppointmentShowTest` (D-141) dan tiap komponen oleh Vitest
  * (`staff-appointment-*.test.tsx`, `staff-cancel-appointment-dialog.test.tsx`); di sini hanya yang butuh browser: judul,
  * h1, breadcrumb, isi di zona cabang, alert, state kosong, alur batal + dialog alasan wajib, keputusan (a)/(b), keyboard
- * D-114, K1 390/768/1440 (08 §3 [D-111]). Tombol "Ubah jadwal" = MT-T4.7-02; tautan dari antrean = MT-T5.1-03: tidak diuji
+ * D-114, K1 390/768/1440 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111]). Tombol "Ubah jadwal" = MT-T4.7-02; tautan dari antrean = MT-T5.1-03: tidak diuji
  * di sini. Tautan dari sheet persetujuan diuji di `AppointmentApprovalFlowTest`.
  */
 const STAFF_DETAIL_HEADER = '[data-test="appointment-detail-header"]';
@@ -336,7 +336,7 @@ it('NFR-01, design/03 §4/§5, design/04 §1/§3/§7.2/§8.1 K1: 390/768/1440 �
 
 /*
  * Tombol "Ubah jadwal" petugas (MT-T4.7-02): domains/04-booking/ui.md §2.4 ("Ubah jadwal" sekunder → halaman booking mode ubah jadwal
- * [D-35]), 03-system-design §2.2 D-141 (`can_reschedule` = registered/late tanpa pengganti menunggu), D-143 butir 1.
+ * [D-35]), domains/04-booking/backend.md §5 D-141 (`can_reschedule` = registered/late tanpa pengganti menunggu), D-143 butir 1.
  */
 const STAFF_RESCHEDULE_LINK = '[data-test="reschedule-appointment-link"]';
 

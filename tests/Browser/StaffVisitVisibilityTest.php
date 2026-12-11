@@ -21,7 +21,7 @@ use App\Models\Visit;
  * keyboard (Tab/Spasi) + fokus D-114; K1 390/768/1440. Kontrak HTTP (props, izin, validasi, audit) sudah dibuktikan
  * `tests/Feature/MedicalRecords/{StaffVisitVisibilityTabTest, UpdateMedicalRecordVisibilityTest}.php`; isi panel per
  * elemen di Vitest `resources/js/components/visits/visibility-panel.test.tsx` dan `ui/switch.test.tsx`: tidak diulang di
- * sini (08 §3 [D-111]).
+ * sini (06-testing-pola-browser.md §Kapan Browser dipakai [D-111]).
  */
 
 /**

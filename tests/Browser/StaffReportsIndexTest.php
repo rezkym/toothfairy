@@ -16,7 +16,7 @@ use Carbon\CarbonImmutable;
  * REPORT-01..03, REPORT-07, REPORT-08; halaman `staff/reports/index` (domains/10-reports-audit/ui.md §2.1, kontrak domains/10-reports-audit/backend.md §5.1 [D-209], susunan &
  * teks D-210): h1 "Laporan", bar filter (Periode Hari|Minggu|Bulan, Tanggal mulai/akhir, Cabang, Dokter, Status, Sumber)
  * yang langsung diterapkan, tujuh kartu dua kelompok, tabel per dokter/cabang/tindakan (angka rata kanan), kosong,
- * galat rentang, Superadmin tanpa bagian tindakan, keyboard D-114, K1 390/768/1440 (08 §3, D-111; bar filter dua baris di bawah 1536px, keputusan USER D-210). Angka layar
+ * galat rentang, Superadmin tanpa bagian tindakan, keyboard D-114, K1 390/768/1440 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar, D-111; bar filter dua baris di bawah 1536px, keputusan USER D-210). Angka layar
  * dibandingkan dengan hasil `BuildOperationalReport` untuk filter yang sama. Kontrak HTTP (izin, 422/404, props) sudah
  * dibuktikan `tests/Feature/Reports/ReportPageTest.php`; URL filter di Vitest `report-filters.test.tsx`: tidak diulang.
  * [D-402] Isi statis halaman (h1, label, kartu, tabel, kalimat kosong, tanpa bagian tindakan), galat rentang, dan menu dipindah ke
@@ -126,7 +126,7 @@ function reportCards(mixed $page): array
 const REPORT_DATE_POPOVER = '[data-test="report-filter-date-popover"]';
 
 /**
- * Memilih opsi filter [D-402; 08 §3 butir 6: tunggu keadaan, bukan jeda]. Radix Select menulis `data-state="closed"` pada
+ * Memilih opsi filter [D-402; 06-testing-pola-browser.md §Penantian: tanpa jeda tetap: tunggu keadaan, bukan jeda]. Radix Select menulis `data-state="closed"` pada
  * pemicu sejak dipasang, jadi syarat itu sendirian sudah benar sebelum apa pun terjadi dan tidak menunggu transisi.
  * Yang ditunggu di sini: pemicu ada, tertutup, DAN daftar pilihan (`[role="listbox"]`, dirender di portal) sudah hilang
  * dari DOM, yakni animasi keluar pilihan sebelumnya selesai. `assertScript` mengulang sampai benar. Selesainya

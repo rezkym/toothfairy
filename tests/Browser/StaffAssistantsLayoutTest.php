@@ -44,7 +44,7 @@ function assistantsLayoutDoctor(): User
 }
 
 /**
- * Halaman `staff/assistants` di `$width`. Pola K1 (08 §3 [D-111] butir 2): loop lebar memanggilnya dengan `$page = null` pada
+ * Halaman `staff/assistants` di `$width`. Pola K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111] butir 2): loop lebar memanggilnya dengan `$page = null` pada
  * lebar pertama (satu `visit`), lalu menyerahkan `$page` itu kembali pada lebar berikutnya: `resize` + `navigate` (pemuatan ulang
  * penuh; `$query` boleh berbeda per putaran).
  */

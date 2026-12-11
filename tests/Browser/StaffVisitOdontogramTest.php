@@ -23,7 +23,7 @@ use Database\Seeders\ToothConditionSeeder;
  * lewat dialog D-177, galat 422 kondisi nonaktif, keyboard D-114 (panah kiri/kanan), K1 390/768/1440 (ponsel: grafik
  * bergulir di bingkainya sendiri). Kontrak HTTP (props, izin, validasi, audit) sudah dibuktikan
  * `tests/Feature/Odontogram/*`; isi komponen per elemen di Vitest `resources/js/components/odontogram/*.test.tsx`: tidak
- * diulang di sini (08 §3 [D-111]).
+ * diulang di sini (06-testing-pola-browser.md §Kapan Browser dipakai [D-111]).
  *
  * Ditulis ulang [D-254 a, MT-T12.6-03]: dialog kondisi gigi diganti layar detail gigi (D-252; alur bertingkat laporan
  * eksperimen `exp-odo/LAPORAN.md` R1–R4): klik gigi → layar detail "Gigi n" → kelompok kondisi → kondisi → permukaan
@@ -32,7 +32,7 @@ use Database\Seeders\ToothConditionSeeder;
 
 /**
  * Dokter "drg. Rina" di Cabang Utama (WIB); kunjungan "Siti Aminah" 10 Nov 2036 + kunjungan sebelumnya 3 Nov 2036 (dokter
- * dan cabang sama) tempat gigi 46 tercatat Goyang. Kondisi = seed glossary §6.2.
+ * dan cabang sama) tempat gigi 46 tercatat Goyang. Kondisi = seed domains/07-odontogram/spec.md §6.7.
  *
  * @return array{0: User, 1: Visit, 2: Visit}
  */

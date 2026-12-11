@@ -10,7 +10,7 @@ use Carbon\CarbonImmutable;
 /**
  * BOOK-17; halaman `staff/dashboard` bagian pengingat (domains/04-booking/ui.md §2.7 butir 1, kontrak D-123, teks D-124): alert warning
  * "N pendaftaran menunggu untuk sesi hari ini" + "Tinjau" ke `staff.approvals.index`, h1/judul "Dashboard", tanpa
- * alert pada 0, pengalihan `/dashboard` untuk staf, menu Dashboard aktif, keyboard D-114, K1 390/768/1440 (08 §3, D-111).
+ * alert pada 0, pengalihan `/dashboard` untuk staf, menu Dashboard aktif, keyboard D-114, K1 390/768/1440 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar, D-111).
  * Waktu nyata: browser tidak memakai travelTo. Isi lain (kartu angka, sesi hari ini) adalah T5.7, bukan di sini.
  */
 const DASHBOARD_ALERT = '[data-test="dashboard-pending-alert"]';
@@ -49,7 +49,7 @@ it('D-114, BOOK-17: keyboard saja — Tab sampai Tinjau dengan cincin fokus, Ent
 
     $page = dashboardPage()->assertSeeIn(DASHBOARD_ALERT, '1 pendaftaran menunggu untuk sesi hari ini');
 
-    // Tab dari awal halaman sampai "Tinjau" terfokus (batas atas 80, berhenti begitu tercapai; 08 §5A, D-114).
+    // Tab dari awal halaman sampai "Tinjau" terfokus (batas atas 80, berhenti begitu tercapai; 06-testing-pola-browser.md §Keyboard saja, D-114).
     tabUntilFocused($page, 'dashboard-review');
 
     $page->assertScript('() => document.activeElement.dataset.test', 'dashboard-review')

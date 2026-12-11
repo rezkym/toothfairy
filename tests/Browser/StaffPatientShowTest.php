@@ -22,7 +22,7 @@ use Spatie\Permission\Models\Role;
  * tombol utama "Daftarkan ke sesi"; design/03-layout-navigation.md §5, design/03-layout-navigation-tab.md §7, design/04-components/02-cards-alerts-badges.md §4, design/04-components/05-overlays-feedback.md §2; teks dan pola D-133 butir 8–13. Kontrak HTTP
  * (props, 404 di luar aturan D-132, validasi D-70, audit before/after) sudah dibuktikan
  * `tests/Feature/Patients/StaffPatientShowTest.php` dan `StaffPatientIdentityUpdateTest.php`, kartu per elemen di Vitest
- * `patient-info-list.test.tsx` (D-340; menggantikan `patient-info-cards.test.tsx`): tidak diulang di sini (08 §3 [D-111]). Tidak ada tab Odontogram [D-36].
+ * `patient-info-list.test.tsx` (D-340; menggantikan `patient-info-cards.test.tsx`): tidak diulang di sini (06-testing-pola-browser.md §Kapan Browser dipakai [D-111]). Tidak ada tab Odontogram [D-36].
  *
  * MT-T4.8-02 (AUTH-09, AUTH-19, AUTH-12, D-134, teks/pola D-135): item menu "Lainnya" "Pindahkan ke akun lain" dan
  * "Tautkan ke akun" (dialog: pencarian akun walk-in D-129, hubungan, alasan wajib / kotak centang identitas), tampil menurut

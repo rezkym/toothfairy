@@ -17,7 +17,7 @@ use Carbon\CarbonImmutable;
  * nyata di bawah field, design/04-components/01-buttons-forms.md §5), mengubah, menandai selesai dan membatalkan lewat dialog (design/04-components/05-overlays-feedback.md §1) → toast
  * server; asisten hanya-baca (D-188); keyboard + fokus D-114; K1 390/768/1440. Kontrak HTTP (izin, validasi, audit,
  * notifikasi, props) sudah dibuktikan `tests/Feature/FollowUps/*`; isi komponen per elemen di Vitest
- * `resources/js/components/follow-ups/*.test.tsx`: tidak diulang di sini (08 §3 [D-111]). Waktu nyata (browser tanpa travelTo).
+ * `resources/js/components/follow-ups/*.test.tsx`: tidak diulang di sini (06-testing-pola-browser.md §Kapan Browser dipakai [D-111]). Waktu nyata (browser tanpa travelTo).
  */
 
 /** Dokter "drg. Rina" di Cabang Utama (WIB); kunjungan "Siti Aminah" 10 Nov 2036 10.00 WIB. */
@@ -168,7 +168,7 @@ it('08-testing §5A, design/04 §8.2, design/07 §5, D-114 [D-190]: keyboard —
         ->assertScript('window.location.search', '?tab=follow-ups')
         ->assertPresent('@add-follow-up-button');
 
-    // Tab sampai "Tambah jadwal kontrol" terfokus (batas atas 80, berhenti begitu tercapai; 08 §5A, D-114).
+    // Tab sampai "Tambah jadwal kontrol" terfokus (batas atas 80, berhenti begitu tercapai; 06-testing-pola-browser.md §Keyboard saja, D-114).
     tabUntilFocused($page, 'add-follow-up-button');
     $page->assertScript('document.activeElement.dataset.test', 'add-follow-up-button')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
