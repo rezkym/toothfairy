@@ -141,21 +141,24 @@ describe('ChangeRequestTable (D-176, D-177)', () => {
         ['approved', 'Disetujui', 'success'],
         ['rejected', 'Ditolak', 'danger'],
         ['conflict', 'Konflik', 'danger'],
-    ] as const)('tone badge %s = design/04-components/02-cards-alerts-badges.md §8.2', (status, label, tone) => {
-        renderTable([
-            changeRequest({
-                status,
-                status_label: label,
-                can: { approve: false, reject: false },
-            }),
-        ]);
+    ] as const)(
+        'tone badge %s = design/04-components/02-cards-alerts-badges.md §8.2',
+        (status, label, tone) => {
+            renderTable([
+                changeRequest({
+                    status,
+                    status_label: label,
+                    can: { approve: false, reject: false },
+                }),
+            ]);
 
-        const badge = byTest('change-request-9-status').querySelector(
-            '[data-slot="badge"]',
-        );
-        expect(badge?.textContent).toBe(label);
-        expect(badge?.getAttribute('data-tone')).toBe(tone);
-    });
+            const badge = byTest('change-request-9-status').querySelector(
+                '[data-slot="badge"]',
+            );
+            expect(badge?.textContent).toBe(label);
+            expect(badge?.getAttribute('data-tone')).toBe(tone);
+        },
+    );
 
     it('baris Ditolak menampilkan "Catatan penolakan: {catatan}"; status lain tidak', () => {
         renderTable([
