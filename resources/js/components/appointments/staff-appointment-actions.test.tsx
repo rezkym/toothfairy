@@ -155,7 +155,7 @@ describe('StaffAppointmentActions "Buka pemeriksaan" (OQ-25, D-241 butir 2)', ()
     });
 });
 
-describe('StaffAppointmentActions satu tombol utama (design/04 §1, OQ-25)', () => {
+describe('StaffAppointmentActions satu tombol utama (domains/04-booking/ui.md §2.4, OQ-25)', () => {
     it('visit_url bersama "Ubah jadwal" dan "Batalkan pendaftaran" → hanya "Buka pemeriksaan" bertombol utama, urutan pertama', () => {
         renderActions({
             visit_url: '/staff/visits/9',

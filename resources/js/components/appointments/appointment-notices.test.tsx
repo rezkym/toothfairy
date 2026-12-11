@@ -34,7 +34,7 @@ function appointment(
     };
 }
 
-describe('AppointmentNotices (design/06 §3, design/04 §4, D-139)', () => {
+describe('AppointmentNotices (domains/04-booking/ui.md §2.3, design/04-components/02-cards-alerts-badges.md §3, D-139)', () => {
     it('tanpa alasan dan tanpa permintaan ubah jadwal → tidak ada alert sama sekali', () => {
         render(<AppointmentNotices appointment={appointment()} />);
 

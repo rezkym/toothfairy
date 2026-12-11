@@ -123,7 +123,7 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-describe('SessionTable — kolom dan isi baris (design/06 §4, D-102)', () => {
+describe('SessionTable — kolom dan isi baris (domains/03-schedule-sessions/ui.md §2, D-102)', () => {
     it('judul kolom berurutan Tanggal, Jam, Dokter, Cabang, Terisi, Status, Aksi', () => {
         renderTable();
 

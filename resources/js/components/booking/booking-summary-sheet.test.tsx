@@ -56,7 +56,7 @@ function renderSheet(onOpenChange: (open: boolean) => void = () => {}) {
     );
 }
 
-describe('BookingSummarySheet (design/05 §5, varian pasien)', () => {
+describe('BookingSummarySheet (domains/04-booking/ui.md §3.4, varian pasien)', () => {
     it('dialog bernama "Pendaftaran terkirim" dengan subjudul menunggu persetujuan + jam kirim di zona cabang', () => {
         renderSheet();
 
@@ -174,7 +174,7 @@ describe('BookingSummarySheet (design/05 §5, varian pasien)', () => {
         ]);
     });
 
-    it('saat terbuka fokus pindah ke judul sheet (design/05 §9), bukan ke tombol', () => {
+    it('saat terbuka fokus pindah ke judul sheet (domains/04-booking/ui.md §3.4), bukan ke tombol', () => {
         renderSheet();
 
         const title = screen.getByRole('heading', {
@@ -245,7 +245,7 @@ function renderStaffSheet(
     );
 }
 
-describe('BookingSummarySheet (design/05 §5, varian petugas, D-129)', () => {
+describe('BookingSummarySheet (domains/04-booking/ui.md §3.4, varian petugas, D-129)', () => {
     it('dialog "Pasien terdaftar", ikon circle-check success, subjudul pembuat + jam di zona cabang; fokus ke judul', () => {
         renderStaffSheet();
 
@@ -287,7 +287,7 @@ describe('BookingSummarySheet (design/05 §5, varian petugas, D-129)', () => {
         ]);
     });
 
-    it('badge Terdaftar (info, design/04 §5.1) + "Nomor antrean 7" 24px/700, tanpa kalimat menunggu persetujuan', () => {
+    it('badge Terdaftar (info, design/04-components/02-cards-alerts-badges.md §8.1) + "Nomor antrean 7" 24px/700, tanpa kalimat menunggu persetujuan', () => {
         renderStaffSheet();
 
         const number = document.querySelector(
@@ -397,7 +397,7 @@ describe('BookingSummarySheet (design/05 §5, varian petugas, D-129)', () => {
 // Mode ubah jadwal (domains/04-booking/ui.md §3.4 "mode ubah jadwal", domains/04-booking/backend.md §5 D-131, D-143 butir 7): judul per
 // mode; pasien footer "Lihat pendaftaran" (utama) ke pendaftaran LAMA menggantikan "Daftar lagi"; petugas subjudul
 // "Dipindahkan oleh …", footer tetap.
-describe('BookingSummarySheet mode ubah jadwal (design/05 §6, D-143)', () => {
+describe('BookingSummarySheet mode ubah jadwal (domains/04-booking/ui.md §3.4, D-143)', () => {
     it('pasien: judul "Permintaan ubah jadwal terkirim", subjudul tetap, footer tautan utama "Lihat pendaftaran" ke pendaftaran lama', () => {
         render(
             <BookingSummarySheet

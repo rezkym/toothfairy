@@ -53,7 +53,7 @@ function renderActions(value: PatientAppointmentDetail, cutoffMinutes = 60) {
     );
 }
 
-describe('AppointmentActions (design/06 §3, D-138, D-140)', () => {
+describe('AppointmentActions (domains/04-booking/ui.md §2.3, D-138, D-140)', () => {
     it('registered + can_cancel → tombol "Batalkan pendaftaran" berupa outline bertuliskan merah, bukan destructive', () => {
         renderActions(appointment());
 

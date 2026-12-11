@@ -52,7 +52,7 @@ function chip(name: RegExp | string): HTMLElement {
     return screen.getByRole('radio', { name });
 }
 
-describe('DoctorChips — tampilan (design/05 §3.2)', () => {
+describe('DoctorChips — tampilan (domains/04-booking/ui.md §3.1)', () => {
     it('berupa radiogroup bernama "Pilih dokter" dengan satu radio per dokter', () => {
         renderChips();
 

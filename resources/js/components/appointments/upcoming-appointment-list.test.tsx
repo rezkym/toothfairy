@@ -55,7 +55,7 @@ function appointment(
     };
 }
 
-describe('UpcomingAppointmentList (design/06 §3 patient/dashboard, D-137)', () => {
+describe('UpcomingAppointmentList (domains/04-booking/ui.md §2.2 patient/dashboard, D-137)', () => {
     it('seksi bertajuk h2 "Pendaftaran mendatang"', () => {
         render(<UpcomingAppointmentList appointments={[appointment()]} />);
 
@@ -96,7 +96,7 @@ describe('UpcomingAppointmentList (design/06 §3 patient/dashboard, D-137)', () 
         expect(row(2).textContent).toContain('09.00–13.00 WITA');
     });
 
-    it('badge memakai teks status_label dari server dengan tone design/04 §5.1', () => {
+    it('badge memakai teks status_label dari server dengan tone design/04-components/02-cards-alerts-badges.md §8.1', () => {
         render(
             <UpcomingAppointmentList
                 appointments={[
@@ -169,7 +169,7 @@ describe('UpcomingAppointmentList (design/06 §3 patient/dashboard, D-137)', () 
         );
     });
 
-    it('kosong: bingkai dan judul tetap, kalimat persis design/06, tanpa daftar', () => {
+    it('kosong: bingkai dan judul tetap, kalimat persis domains/04-booking/ui.md §4.4, tanpa daftar', () => {
         render(<UpcomingAppointmentList appointments={[]} />);
 
         expect(

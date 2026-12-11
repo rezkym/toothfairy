@@ -70,7 +70,7 @@ function renderTable(
     return onAction;
 }
 
-describe('QueueTable kolom dan isi (design/04 §7.3, D-149)', () => {
+describe('QueueTable kolom dan isi (domains/05-queue/ui.md §2, D-149)', () => {
     it('judul kolom No., Pasien, Status, Waktu, dan Aksi (hanya pembaca layar)', () => {
         renderTable([row()]);
 
@@ -133,7 +133,7 @@ describe('QueueTable kolom dan isi (design/04 §7.3, D-149)', () => {
         ).toBe('—');
     });
 
-    it('tone badge mengikuti design/04 §5.1 dan baris in_service berlatar --primary-soft', () => {
+    it('tone badge mengikuti design/04-components/02-cards-alerts-badges.md §8.1 dan baris in_service berlatar --primary-soft', () => {
         renderTable([
             row({
                 id: 1,
@@ -176,7 +176,7 @@ describe('QueueTable kolom dan isi (design/04 §7.3, D-149)', () => {
     });
 });
 
-describe('QueueTable aksi baris (design/04 §7.3, D-148, D-149 butir 7–8)', () => {
+describe('QueueTable aksi baris (domains/05-queue/ui.md §2, D-148, D-149 butir 7–8)', () => {
     it('tombol aksi outline sm hanya untuk actions yang true, dengan aria-label bernama pasien', () => {
         const onAction = renderTable([
             row({ id: 1, patient_name: 'Ani' }),
@@ -304,7 +304,7 @@ describe('QueueTable aksi baris (design/04 §7.3, D-148, D-149 butir 7–8)', ()
     });
 });
 
-describe('QueueTable rekomendasi Tidak Hadir (design/04 §7.3, D-151)', () => {
+describe('QueueTable rekomendasi Tidak Hadir (domains/05-queue/ui.md §3, D-151)', () => {
     it('hanya baris late memuat alert rekomendasi (di bawah No. RM, dalam barisnya sendiri); baris lain tidak', () => {
         renderTable([
             row({ id: 1, status: 'registered' }),

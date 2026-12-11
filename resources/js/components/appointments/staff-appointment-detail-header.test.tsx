@@ -9,7 +9,7 @@ import { staffAppointment } from '@/components/appointments/staff-appointment-fi
 // (b): <1024px nomor BK lengkap tampil di badan halaman tepat di bawah judul top bar; ≥1024px h1 "Pendaftaran BK-…".
 afterEach(() => cleanup());
 
-describe('StaffAppointmentDetailHeader (design/06 §4, keputusan USER (b))', () => {
+describe('StaffAppointmentDetailHeader (domains/04-booking/ui.md §2.4, keputusan USER (b))', () => {
     it('h1 "Pendaftaran {nomor BK}" hanya ≥1024px', () => {
         render(
             <StaffAppointmentDetailHeader appointment={staffAppointment()} />,

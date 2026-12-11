@@ -8,7 +8,7 @@ import { NowServingNumber } from '@/components/queue/now-serving-number';
 // D-149 butir 2.
 afterEach(() => cleanup());
 
-describe('NowServingNumber (design/06 §4, D-148, D-149)', () => {
+describe('NowServingNumber (domains/05-queue/ui.md §2, D-148, D-149)', () => {
     it('menampilkan label "Sedang dilayani" dan nomor yang sedang diperiksa', () => {
         render(<NowServingNumber value={4} />);
 

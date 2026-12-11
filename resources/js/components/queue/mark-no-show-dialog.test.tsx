@@ -66,7 +66,7 @@ describe('MarkNoShowDialog (D-152, D-154 butir 2)', () => {
         expect(screen.queryByRole('textbox')).toBeNull();
     });
 
-    it('fokus awal di "Kembali" (aksi merusak, design/04 §8.1)', async () => {
+    it('fokus awal di "Kembali" (aksi merusak, design/04-components/05-overlays-feedback.md §1)', async () => {
         renderDialog();
 
         await vi.waitFor(() =>

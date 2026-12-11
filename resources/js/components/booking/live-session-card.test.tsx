@@ -78,7 +78,7 @@ afterEach(() => {
     mocks.calls = [];
 });
 
-describe('LiveSessionCard — kartu publik (design/06 §2, D-158 butir 2)', () => {
+describe('LiveSessionCard — kartu publik (domains/03-schedule-sessions/ui.md §2, D-158 butir 2)', () => {
     it('memanggil summary sesi itu tiap 2 dtk; sisa kuota dari polling; indikator di dalam kartu; tanpa live region', () => {
         mocks.result = polling();
         render(<LiveSessionCard session={SESSION} />);
@@ -118,7 +118,7 @@ describe('LiveSessionCard — kartu publik (design/06 §2, D-158 butir 2)', () =
     });
 });
 
-describe('SelectedSessionLive — kartu terpilih booking (design/05 §3.3/§9)', () => {
+describe('SelectedSessionLive — kartu terpilih booking (domains/04-booking/ui.md §3.1)', () => {
     it('indikator kesegaran + live region polite yang kosong saat pertama tampil', () => {
         render(
             <SelectedSessionLive

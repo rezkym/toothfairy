@@ -10,8 +10,8 @@ afterEach(() => cleanup());
 
 const DEADLINE = '2026-11-10T00:00:00.000000Z';
 
-describe('RescheduleNotice (design/05 §6, DL-45, D-143 butir 5)', () => {
-    it('alert info: judul kalimat design/05 §6 persis + "Aturan sementara" dengan menit dan batas waktu zona cabang', () => {
+describe('RescheduleNotice (domains/04-booking/ui.md §3.1, DL-45, D-143 butir 5)', () => {
+    it('alert info: judul kalimat domains/04-booking/ui.md §3.1 persis + "Aturan sementara" dengan menit dan batas waktu zona cabang', () => {
         render(
             <RescheduleNotice
                 deadlineAt={DEADLINE}

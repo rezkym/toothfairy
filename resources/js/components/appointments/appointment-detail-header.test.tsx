@@ -34,7 +34,7 @@ function appointment(
     };
 }
 
-describe('AppointmentDetailHeader (design/06 §3, D-139)', () => {
+describe('AppointmentDetailHeader (domains/04-booking/ui.md §2.3, D-139)', () => {
     it('h1 "Pendaftaran {nomor BK}" hanya tampil ≥1024px (ponsel/tablet h1 ada di top bar)', () => {
         render(<AppointmentDetailHeader appointment={appointment()} />);
 
@@ -60,7 +60,7 @@ describe('AppointmentDetailHeader (design/06 §3, D-139)', () => {
         expect(reference.className).not.toContain('truncate');
     });
 
-    it('badge memakai teks status_label dari server dan tone dari status (design/04 §5.1)', () => {
+    it('badge memakai teks status_label dari server dan tone dari status (design/04-components/02-cards-alerts-badges.md §8.1)', () => {
         render(
             <AppointmentDetailHeader
                 appointment={appointment({

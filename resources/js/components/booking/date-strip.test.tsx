@@ -122,7 +122,7 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-describe('DateStrip — tampilan kartu (design/05 §3.1)', () => {
+describe('DateStrip — tampilan kartu (domains/04-booking/ui.md §3.1)', () => {
     it('berupa radiogroup bernama "Pilih tanggal" berisi tujuh kartu mulai hari ini', () => {
         renderStrip();
 
@@ -225,7 +225,7 @@ describe('DateStrip — memilih dengan klik', () => {
     });
 });
 
-describe('DateStrip — keyboard (design/05 §3.1)', () => {
+describe('DateStrip — keyboard (domains/04-booking/ui.md §3.1)', () => {
     it('hanya kartu terpilih yang ada di urutan Tab (roving tabindex)', () => {
         renderStrip({ value: '2026-11-12' });
 
@@ -377,7 +377,7 @@ describe('DateStrip — panah geser 7 hari dan batas 12 bulan (PRD Q46)', () => 
     });
 });
 
-describe('DateStrip — pemilih bulan (design/05 §3.1)', () => {
+describe('DateStrip — pemilih bulan (domains/04-booking/ui.md §3.1)', () => {
     it('berlabel "Bulan" dan menampilkan bulan kartu pertama', () => {
         renderStrip();
 

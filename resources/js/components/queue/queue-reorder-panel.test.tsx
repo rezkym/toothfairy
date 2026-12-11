@@ -79,7 +79,7 @@ function button(name: string): HTMLButtonElement {
     return screen.getByRole('button', { name }) as HTMLButtonElement;
 }
 
-describe('QueueReorderPanel isi (design/04 §7.3, D-153, D-154 butir 5–6)', () => {
+describe('QueueReorderPanel isi (domains/05-queue/ui.md §3, D-153, D-154 butir 5–6)', () => {
     it('judul "Atur urutan", teks bantuan, hanya baris appointment_ids berurutan dengan nomor, nama, No. RM, dan badge', () => {
         renderPanel();
 
@@ -137,7 +137,7 @@ describe('QueueReorderPanel isi (design/04 §7.3, D-153, D-154 butir 5–6)', ()
     });
 });
 
-describe('QueueReorderPanel memindah (design/04 §7.3, design/07 §5, D-154 butir 5)', () => {
+describe('QueueReorderPanel memindah (domains/05-queue/ui.md §3, design/06-accessibility.md §Fokus keyboard, D-154 butir 5)', () => {
     it('naik/turun mengubah urutan, fokus tetap di tombol baris yang dipindah, pengumuman posisi untuk pembaca layar', () => {
         renderPanel();
 

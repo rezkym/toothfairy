@@ -13,7 +13,7 @@ function rows(): HTMLElement[] {
     return screen.getAllByRole('listitem');
 }
 
-describe('BookingChecklist (design/05 §3.4, varian pasien)', () => {
+describe('BookingChecklist (domains/04-booking/ui.md §3.1, varian pasien)', () => {
     it('judul "Sebelum mendaftar" menamai daftar tiga baris berurutan', () => {
         render(
             <BookingChecklist patientName="Siti Aminah" cutoffMinutes={60} />,
@@ -86,7 +86,7 @@ describe('BookingChecklist (design/05 §3.4, varian pasien)', () => {
 
 // Varian petugas (domains/04-booking/ui.md §3.1 (booking-checklist), domains/04-booking/spec.md §4.8, D-129 butir 1A): baris "perlu disetujui" hanya varian pasien;
 // checkbox wajib "Identitas pasien sudah dicek".
-describe('BookingChecklist (design/05 §3.4, varian petugas, D-129)', () => {
+describe('BookingChecklist (domains/04-booking/ui.md §3.1, varian petugas, D-129)', () => {
     it('baris pasien, aturan batal, lalu checkbox wajib; tanpa baris persetujuan', () => {
         render(
             <BookingChecklist

@@ -57,7 +57,7 @@ function session(overrides: Partial<DashboardSession> = {}): DashboardSession {
     };
 }
 
-describe('TodaySessionList (design/06 §4 staff/dashboard butir (3), D-161, D-162)', () => {
+describe('TodaySessionList (domains/04-booking/ui.md §2.7 staff/dashboard butir (3), D-161, D-162)', () => {
     it('seksi bertajuk h2 "Sesi hari ini"', () => {
         render(<TodaySessionList sessions={[session()]} canManageSchedules />);
 

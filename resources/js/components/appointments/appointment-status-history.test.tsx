@@ -26,7 +26,7 @@ const events: PatientAppointmentEvent[] = [
     },
 ];
 
-describe('AppointmentStatusHistory (design/06 §3, D-139)', () => {
+describe('AppointmentStatusHistory (domains/04-booking/ui.md §2.3, D-139)', () => {
     it('seksi bertajuk h2 "Riwayat status" dalam bingkai kartu', () => {
         render(
             <AppointmentStatusHistory

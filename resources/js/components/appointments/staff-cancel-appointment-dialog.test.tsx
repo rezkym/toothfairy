@@ -94,7 +94,7 @@ describe('StaffCancelAppointmentDialog (D-141, D-142 butir 1)', () => {
         );
     });
 
-    it('fokus awal di "Kembali" (aksi merusak, design/04 §8.1)', async () => {
+    it('fokus awal di "Kembali" (aksi merusak, design/04-components/05-overlays-feedback.md §1)', async () => {
         renderDialog();
 
         await vi.waitFor(() =>

@@ -88,7 +88,7 @@ describe('CancelAppointmentDialog (D-130, D-140)', () => {
         ).toBeNull();
     });
 
-    it('tombol aksi berupa varian destructive, "Kembali" outline (design/04 §1, §8.1)', () => {
+    it('tombol aksi berupa varian destructive, "Kembali" outline (design/04-components/01-buttons-forms.md §1, design/04-components/05-overlays-feedback.md §1)', () => {
         renderDialog();
 
         expect(
@@ -103,7 +103,7 @@ describe('CancelAppointmentDialog (D-130, D-140)', () => {
         ).toBe('outline');
     });
 
-    it('fokus awal di "Kembali" (aksi merusak, design/04 §8.1)', async () => {
+    it('fokus awal di "Kembali" (aksi merusak, design/04-components/05-overlays-feedback.md §1)', async () => {
         renderDialog();
 
         await vi.waitFor(() =>

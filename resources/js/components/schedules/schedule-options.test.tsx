@@ -45,7 +45,7 @@ describe('scheduleTab (D-91: tab ber-URL)', () => {
 });
 
 // D-91 (7), design/05-ux-writing.md §15.1: tanggal lengkap dari tanggal kalender Y-m-d lokal cabang, tanpa bergeser hari.
-describe('formatExceptionDate (design/07 §3 tanggal lengkap)', () => {
+describe('formatExceptionDate (design/05-ux-writing.md §15.1 tanggal lengkap)', () => {
     it('memformat Y-m-d menjadi tanggal lengkap tanpa geser hari', () => {
         expect(formatExceptionDate('2036-11-10')).toBe(
             'Senin, 10 November 2036',

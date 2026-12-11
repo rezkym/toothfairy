@@ -29,7 +29,7 @@ function renderDialog(
     );
 }
 
-describe('RescheduleConfirmDialog (design/05 §6, design/04 §8.1, D-143 butir 6)', () => {
+describe('RescheduleConfirmDialog (domains/04-booking/ui.md §3.1, design/04-components/05-overlays-feedback.md §1, D-143 butir 6)', () => {
     it('judul menyebut pasien + sesi baru, satu kalimat akibat menyebut nomor pendaftaran lama', () => {
         renderDialog();
 

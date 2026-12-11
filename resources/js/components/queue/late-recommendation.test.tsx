@@ -8,7 +8,7 @@ import { LateRecommendation } from '@/components/queue/late-recommendation';
 // tombol hanya bila handler `onMarkNoShow` dipasang — dialog konfirmasi = MT-T5.3-03).
 afterEach(() => cleanup());
 
-describe('LateRecommendation (design/04 §7.3, D-151)', () => {
+describe('LateRecommendation (domains/05-queue/ui.md §3, D-151)', () => {
     it('alert warning role="status" dengan teks rekomendasi tanpa angka menit', () => {
         render(<LateRecommendation appointmentId={7} patientName="Siti" />);
 

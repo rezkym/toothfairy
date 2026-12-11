@@ -114,7 +114,7 @@ function search(query: string): void {
     fireEvent.click(screen.getByRole('button', { name: 'Cari' }));
 }
 
-describe('WalkInPatientField pencarian (design/05 §3.4, D-128, D-129)', () => {
+describe('WalkInPatientField pencarian (domains/04-booking/ui.md §2.6, D-128, D-129)', () => {
     it('kolom "Cari pasien" berplaceholder, tombol "Cari", tombol "Pasien baru"', () => {
         renderField();
 
@@ -218,7 +218,7 @@ describe('WalkInPatientField pencarian (design/05 §3.4, D-128, D-129)', () => {
     });
 });
 
-describe('WalkInPatientField pasien baru (PRD §5.2, D-129 butir 2c/2d)', () => {
+describe('WalkInPatientField pasien baru (domains/04-booking/spec.md §4.8, D-129 butir 2c/2d)', () => {
     it('menu "Pasien baru" berisi tiga mode berurutan; memilih memanggil onModeChange', async () => {
         const onModeChange = vi.fn();
         renderField({ onModeChange });
@@ -335,7 +335,7 @@ describe('WalkInPatientField pasien baru (PRD §5.2, D-129 butir 2c/2d)', () => 
 });
 
 // Mode ubah jadwal petugas (domains/04-booking/ui.md §2.1 "pasien terkunci", D-143 butir 4): pasien terpilih tampil tanpa "Ganti pasien".
-describe('WalkInPatientField terkunci (design/05 §6, D-143)', () => {
+describe('WalkInPatientField terkunci (domains/04-booking/ui.md §2.1, D-143)', () => {
     it('locked → kartu pasien terpilih tampil, tanpa tombol "Ganti pasien" dan tanpa pencarian/"Pasien baru"', () => {
         render(
             <WalkInPatientField

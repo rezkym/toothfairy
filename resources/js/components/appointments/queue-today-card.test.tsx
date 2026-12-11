@@ -57,7 +57,7 @@ function byTest(id: string): HTMLElement {
 
 afterEach(() => cleanup());
 
-describe('QueueTodayCard — isi (design/06 §3)', () => {
+describe('QueueTodayCard — isi (domains/05-queue/ui.md §3)', () => {
     it('latar pink lembut tanpa border/bayangan; nama pasien, badge status dari polling, Nomor Anda + Sedang dilayani 32px/700 tabular-nums', () => {
         render(
             <QueueTodayCard appointment={APPOINTMENT} polling={polling()} />,
@@ -91,7 +91,7 @@ describe('QueueTodayCard — isi (design/06 §3)', () => {
         }
     });
 
-    it('design/07 §5: hanya "Sedang dilayani" yang live region polite; indikator kesegaran segar di kaki kartu', () => {
+    it('design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: hanya "Sedang dilayani" yang live region polite; indikator kesegaran segar di kaki kartu', () => {
         render(
             <QueueTodayCard appointment={APPOINTMENT} polling={polling()} />,
         );
@@ -130,7 +130,7 @@ describe('QueueTodayCard — isi (design/06 §3)', () => {
         expect(byTest('queue-today-serving-42').textContent).toBe('—');
     });
 
-    it('design/04 §10: memuat pertama — angka berupa balok skeleton, badge dari props, indikator memuat; Nomor Anda dari props bila ada', () => {
+    it('design/04-components/05-overlays-feedback.md §8: memuat pertama — angka berupa balok skeleton, badge dari props, indikator memuat; Nomor Anda dari props bila ada', () => {
         render(
             <QueueTodayCard
                 appointment={{ ...APPOINTMENT, queue_number: 7 }}
@@ -170,7 +170,7 @@ describe('QueueTodayCard — isi (design/06 §3)', () => {
     });
 });
 
-describe('QueueTodaySection (design/06 §3)', () => {
+describe('QueueTodaySection (domains/05-queue/ui.md §3)', () => {
     it('seksi berjudul h2 "Antrean hari ini" berisi kartu', () => {
         render(
             <QueueTodaySection>

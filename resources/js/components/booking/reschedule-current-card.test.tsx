@@ -8,7 +8,7 @@ import { rescheduleAppointment } from '@/components/booking/reschedule-fixture';
 // lengkap + jam + zona cabang), prop `rescheduleAppointment` domains/04-booking/backend.md §5 D-131, teks D-143 butir 3.
 afterEach(() => cleanup());
 
-describe('RescheduleCurrentCard (design/05 §6, D-143 butir 3)', () => {
+describe('RescheduleCurrentCard (domains/04-booking/ui.md §2.1, D-143 butir 3)', () => {
     it('h2 "Jadwal saat ini" + sumur key-value Pasien, Dokter, Cabang, Jadwal, No. referensi — urut dan persis', () => {
         render(<RescheduleCurrentCard appointment={rescheduleAppointment()} />);
 

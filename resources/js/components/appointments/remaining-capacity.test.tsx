@@ -6,7 +6,7 @@ import { RemainingCapacity } from '@/components/appointments/remaining-capacity'
 // Harapan dari domains/04-booking/ui.md §3.1 (kolom kanan kartu sesi) dan D-107 butir 3d (sisa negatif dijepit 0 hanya di tampilan).
 afterEach(() => cleanup());
 
-describe('RemainingCapacity (design/05 §3.3)', () => {
+describe('RemainingCapacity (domains/04-booking/ui.md §3.1)', () => {
     it('menampilkan "3 dari 5" tabular-nums beserta label "sisa kuota"', () => {
         render(<RemainingCapacity remaining={3} capacity={5} />);
 
@@ -19,7 +19,7 @@ describe('RemainingCapacity (design/05 §3.3)', () => {
         );
     });
 
-    it('nol yang nyata ditulis "0" (design/04 §10)', () => {
+    it('nol yang nyata ditulis "0" (design/04-components/05-overlays-feedback.md §8)', () => {
         render(<RemainingCapacity remaining={0} capacity={5} />);
 
         expect(screen.getByText('0 dari 5')).toBeTruthy();
