@@ -79,6 +79,7 @@ Contoh lain: `app/Jobs/SendPasswordResetOtp.php:60–62` (return awal bila tanta
 - Rujuk ID kebutuhan (`BOOK-03`, `AUTH-11`) bila aturan tidak jelas dari kode.
 - Tanpa komentar yang mengulang kode dan tanpa TODO tanpa pemilik.
 - PHPDoc hanya untuk informasi yang tidak bisa diungkapkan tipe native (mis. `@return list<string>`, `@param Builder<Appointment>`), seperti `app/Models/Appointment.php:80`.
+- Rujukan dokumen di komentar dan judul test ditulis dengan path berkas lengkap relatif `project_doc/` termasuk `.md`, lalu `§` dan nomor bagian bila judulnya bernomor, atau teks judul bila tidak bernomor. Nomor pendek dan nama dokumen lama tidak dipakai; ID kebutuhan, TC, dan D-xx tetap. Contoh: `domains/04-booking/ui.md §2.1` (judul bernomor) dan `design/04-components/04-data-table.md §Paginasi` (judul tidak bernomor). Rujukan lama dibaca lewat [Penanda dokumen lama](README.md#penanda-dokumen-lama).
 
 ### 1.5 Penanganan error
 
@@ -307,6 +308,7 @@ Git memeriksa bentuk nama ref menurut [aturan nama ref Git](https://git-scm.com/
 - D-475 — tempat pasien Tidak Hadir dikembalikan ke kuota dan petugas boleh memulihkan melebihi kuota dengan peringatan; keadaan kode dan pekerjaan terpisahnya di [05-code-style-laravel.md](05-code-style-laravel.md) §3.10 (alasan tidak tertulis di sumber).
 - D-473 — dokumen mengikuti keadaan aplikasi (mis. skala kalender 80 px, bukan 96 px) dan aturan yang masih berlaku dari keputusan lama dibawa; ambang inspector odontogram 17,5 rem diputuskan terpisah.
 - D-468 — format bulan pendek dipusatkan di `format-date.ts` (kode terpisah, tampilan tetap); sumber dilebur ditautkan per topik.
+- D-549 — rujukan dokumen di komentar dan judul test memakai path berkas lengkap dan bagiannya (§1.4), karena nomor pendek berpindah arti saat dokumen dinomori ulang, sedangkan nama berkas lengkap akan putus terang-terangan.
 - D-470 — dokumentasikan kontrak pencatat kejadian, tipe `authorize()` dan pemisahan polling dari jam lokal, pertahankan aturan commit dan branch, serta tangani penghapusan `inspire` dan koreksi komentar PHPStan dalam pekerjaan kode terpisah.
 
 **Alat dan paket**

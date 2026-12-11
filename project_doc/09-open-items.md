@@ -12,7 +12,7 @@
 - OQ terbuka tidak boleh diisi dengan tebakan. Bila sebuah pekerjaan membutuhkan jawabannya, tanyakan ke user.
 - Setiap OQ punya anchor `oq-NNN` dan satu dokumen pemilik. Dokumen lain hanya menautkan ke sini dan tidak menyalin isinya.
 - Rumusan "opsi" dan "rekomendasi" hanya ada bila bahan sumber merumuskannya; bila tidak ada, OQ ditulis tanpa opsi.
-- Nomor berikutnya: **D-549**, **DL-61**, **OQ-162**.
+- Nomor berikutnya: **D-550**, **DL-61**, **OQ-162**.
 - Cara menambah OQ: pakai nomor berikutnya (**OQ-162**), buat anchor bernama `oq-162` (elemen `a` dengan atribut `id`), tulis pertanyaan, dokumen pemilik, dan batas waktu bila ada. Satu OQ untuk satu pertanyaan.
 - OQ yang sudah dijawab user dihapus dari sini; jawabannya menjadi aturan di dokumen pemilik dan baris di "Keputusan & alasan" dokumen itu.
 - Sebagian OQ lama dan OQ baru membahas hal yang berdekatan (kontras, tab, tabel). Tiap nomor tetap berdiri sendiri; tautan "lihat juga" menunjukkan keterkaitannya.

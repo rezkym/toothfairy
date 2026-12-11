@@ -14,7 +14,7 @@ Berkas ini adalah isi bagian **Konvensi** dari [06-testing.md](06-testing.md); d
 ### Penulisan test PHP (Pest)
 
 - Satu berkas test per Action atau fitur; nama berkas `<NamaFitur>Test.php`.
-- Deskripsi `it()` berbahasa Indonesia, diawali ID kebutuhan, TC, atau keputusan (contoh `tests/Concurrency/ParallelMedicalRecordNumberTest.php:10`). Setiap `it()` menyebut ID sumber.
+- Deskripsi `it()` berbahasa Indonesia, diawali ID kebutuhan, TC, atau keputusan (contoh `tests/Concurrency/ParallelMedicalRecordNumberTest.php:10`). Setiap `it()` menyebut ID sumber. Rujukan dokumen di deskripsi mengikuti [05-code-style.md](05-code-style.md#14-komentar) §1.4.
 - Pola Arrange–Act–Assert; data dari factory dengan state bermakna.
 - Asersi terhadap database **dan** response, bukan hanya kode status.
 - Test otorisasi memakai dataset Pest (`->with([...])`) untuk role atau cakupan yang berbeda.
