@@ -12,7 +12,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 /**
  * D-166: permintaan polling (03 §7) memakai sesi web tetapi tidak "memakai" flash milik redirect Inertia. Bila satu tick
- * polling diproses di antara POST aksi dan GET redirect-nya, galat 422 (D-48, design/04 §9.4) dan toast sukses (DL-48)
+ * polling diproses di antara POST aksi dan GET redirect-nya, galat 422 (D-48, design/04-components/05-overlays-feedback.md §7) dan toast sukses (DL-48)
  * tetap sampai ke halaman; flash yang sudah tampil tidak muncul lagi. Integrasi dialog di browser:
  * `Browser/StaffQueueShowTest` (D-166) — dua level karena Feature membuktikan kontrak server keempat endpoint, Browser
  * membuktikan dialog Tidak Hadir tetap terbuka (D-111 butir 5).

@@ -26,7 +26,7 @@ beforeEach(function () {
     $this->branch = Branch::factory()->create(['name' => 'Cabang Utama', 'timezone' => 'Asia/Jakarta']);
     DoctorBranch::factory()->create(['doctor_id' => $this->ownerDoctor->id, 'branch_id' => $this->branch->id]);
     $this->patient = Patient::factory()->create(['name' => 'Siti Aminah', 'medical_record_number' => 'RM-2036-50001']);
-    // 17.30 UTC = 00.30 WIB hari berikutnya: tanggal harus mengikuti zona cabang (design/07 §3).
+    // 17.30 UTC = 00.30 WIB hari berikutnya: tanggal harus mengikuti zona cabang (design/05-ux-writing.md §15.1).
     $this->visit = Visit::factory()->create([
         'patient_id' => $this->patient->id, 'doctor_id' => $this->ownerDoctor->id, 'branch_id' => $this->branch->id,
         'started_at' => '2036-11-09 17:30:00',

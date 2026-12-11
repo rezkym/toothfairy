@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
- * MT-T11.5-01 (OQ-35, D-239; design/03 §8, design/07 §4, 07-security): halaman galat Inertia berbahasa Indonesia untuk
+ * MT-T11.5-01 (OQ-35, D-239; design/03-layout-navigation.md §8, design/05-ux-writing-galat.md §9, 04-security-privacy.md): halaman galat Inertia berbahasa Indonesia untuk
  * 403/404/500/503 pada permintaan halaman; JSON, 419, dan status lain tidak berubah.
  */
 const ERR_TEXTS = [

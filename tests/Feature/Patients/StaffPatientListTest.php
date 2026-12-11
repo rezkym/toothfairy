@@ -13,7 +13,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 /**
  * D-255 (menggantikan D-133 butir 3 dan 5): `/staff/patients` langsung memuat tabel seluruh pasien klinik, berpaginasi di
- * server; cakupan data tetap D-128/D-132 (identitas saja). Kolom "Kunjungan terakhir" (design/06 §4) hanya dari kunjungan
+ * server; cakupan data tetap D-128/D-132 (identitas saja). Kolom "Kunjungan terakhir" (domains/01-auth-account/ui.md §2) hanya dari kunjungan
  * dalam scope baca klinis petugas (`Visit::clinicallyViewableBy`, jawaban orchestrator Q2), tanpa N+1.
  */
 beforeEach(function () {

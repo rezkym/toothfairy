@@ -16,8 +16,8 @@ use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 
 /*
-| Harapan dari design/06 §5 baris admin/whatsapp, 03-system-design.md §8 (kontrak service, D-196, D-198),
-| glossary §4-5, design/07 §3, PRD OPS-02/OPS-04/§10.5 dan keputusan D-202 (props, otorisasi, tanpa audit,
+| Harapan dari domains/11-admin-settings/ui.md §2 (halaman admin/whatsapp), domains/12-whatsapp-service/backend.md §1 (kontrak service, D-196, D-198),
+| domains/02-access-organization/spec.md §6.3, domains/12-whatsapp-service/spec.md §6, design/05-ux-writing.md §15, PRD OPS-02/OPS-04, domains/12-whatsapp-service/backend.md §1 dan keputusan D-202 (props, otorisasi, tanpa audit,
 | tanpa polling, no-store). Bagian status saja; bagian "Pairing ulang" ada di blok lain file ini.
 */
 
