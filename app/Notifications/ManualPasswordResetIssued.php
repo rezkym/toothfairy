@@ -32,7 +32,7 @@ class ManualPasswordResetIssued extends Notification
             'issued_at' => $issuedAt->toISOString(),
             'message' => trans('manual-reset.issued_notification', [
                 'role' => trans('manual-reset.role_'.$role),
-                // design/07 §3: tanggal ringkas `d MMM yyyy`, jam 24 jam dengan pemisah titik, zona klinik [D-56].
+                // design/05-ux-writing.md §15.1: tanggal ringkas `d MMM yyyy`, jam 24 jam dengan pemisah titik, zona klinik [D-56].
                 'time' => ClinicClock::toBranchTimezone($issuedAt, config()->string('clinic.timezone'))->translatedFormat('j M Y, H.i'),
             ]),
         ];
