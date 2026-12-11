@@ -40,7 +40,7 @@ function toggle(current: string[], value: string, checked: boolean): string[] {
         : current.filter((item) => item !== value);
 }
 
-/** Satu baris kotak centang + label; label tetap terbaca saat kotak terkunci (design/04-components/01-buttons-forms.md §1 "nonaktif"). */
+/** Satu baris kotak centang + label; label tetap terbaca saat kotak terkunci (design/04-components/01-buttons-forms.md §6 "Checkbox dan Switch", kotak terkunci). */
 function OptionRow({
     id,
     testId,
@@ -71,7 +71,7 @@ function OptionRow({
                 disabled={disabled}
                 onCheckedChange={(state) => onChange(state === true)}
                 data-test={testId}
-                // Terkunci tetap terbaca (design/04-components/01-buttons-forms.md §1 "nonaktif"): isi abu token penuh, bukan opacity 50%.
+                // Terkunci tetap terbaca (design/04-components/01-buttons-forms.md §6 "Checkbox dan Switch", kotak terkunci): isi abu token penuh, bukan opacity 50%.
                 className={cn(
                     'size-5',
                     disabled &&
