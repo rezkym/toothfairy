@@ -175,7 +175,7 @@ export default function AssistantDashboard({
                         const movedId = move.props?.appointment.id;
 
                         move.close(false);
-                        // Sukses (domains/08-assistant-calendar/ui-calendar-grid.md §3.7, BR2 F1): kotak hasil disorot "Baru" dan menerima fokus — pengganti pada
+                        // Sukses (domains/08-assistant-calendar/ui-calendar-grid.md §3.6, §3.7, BR2 F1): kotak hasil disorot "Baru" dan menerima fokus — pengganti pada
                         // pindah sesi, kotak yang sama pada urut ulang.
                         changed(
                             result.kind === 'reschedule'

@@ -124,7 +124,7 @@ describe('patient/family-members/index (domains/01-auth-account/ui.md §2, D-71)
         expect(row.textContent).not.toContain('Lahir');
     });
 
-    it('AUTH-16, domains/01-auth-account/ui.md §5: hanya diri sendiri menampilkan kalimat state kosong', () => {
+    it('AUTH-16, domains/01-auth-account/ui.md §4: hanya diri sendiri menampilkan kalimat state kosong', () => {
         renderPage([member()]);
 
         expect(screen.getByText(ONLY_SELF_SENTENCE)).not.toBeNull();

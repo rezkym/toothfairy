@@ -47,7 +47,7 @@ export default function FamilyMembers({
     );
     const [isIdentityOpen, setIdentityOpen] = useState(false);
 
-    // Hanya diri sendiri → kalimat state kosong (domains/01-auth-account/ui.md §5).
+    // Hanya diri sendiri → kalimat state kosong (domains/01-auth-account/ui.md §4).
     const hasOnlySelf = familyMembers.length <= 1;
 
     return (
