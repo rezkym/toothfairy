@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Exceptions\RoleDoesNotExist;
 use Spatie\Permission\Models\Role;
 
-it('ACCESS-02, PRD §4.1, D-54: membuat superadmin aktif dengan HP ternormalisasi dan password hash yang wajib diganti', function (string $phone) {
+it('ACCESS-02, domains/02-access-organization/spec.md §4.4, D-54: membuat superadmin aktif dengan HP ternormalisasi dan password hash yang wajib diganti', function (string $phone) {
     $this->artisan('app:create-superadmin')
         ->expectsQuestion('Nama lengkap', 'Pengelola Fiktif')
         ->expectsQuestion('Nomor HP', $phone)
@@ -33,7 +33,7 @@ it('ACCESS-02, PRD §4.1, D-54: membuat superadmin aktif dengan HP ternormalisas
         ->and($user->hasPermissionTo('medical-records.view'))->toBeFalse();
 })->with(['0812 3456-7890', '+62 (812) 3456 7890']);
 
-it('D-54, 07-security §2: menerima batas nama 150 karakter dan password 8 karakter', function () {
+it('D-54, 04-security-privacy.md §Auth: menerima batas nama 150 karakter dan password 8 karakter', function () {
     $this->artisan('app:create-superadmin')
         ->expectsQuestion('Nama lengkap', str_repeat('A', 150))
         ->expectsQuestion('Nomor HP', '081234567890')
@@ -69,7 +69,7 @@ it('D-54: menolak input tidak valid dengan pesan pertama tanpa membuat akun atau
     'hanya pesan pertama' => ['', '081234567890', '', '', 'Nama lengkap wajib diisi.'],
 ]);
 
-it('D-54, schema §3.1: menolak nomor akun yang sudah ada termasuk nonaktif tanpa mengubah akun atau role', function (AccountStatus $status) {
+it('D-54, domains/01-auth-account/data.md §1: menolak nomor akun yang sudah ada termasuk nonaktif tanpa mengubah akun atau role', function (AccountStatus $status) {
     $user = User::factory()->create(['phone' => '6281234567890', 'account_status' => $status]);
     $user->assignRole('patient');
     $originalAttributes = $user->refresh()->getAttributes();

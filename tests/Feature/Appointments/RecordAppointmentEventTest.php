@@ -39,7 +39,7 @@ it('QUEUE-10, D-115: mencatat status tujuan dari model beserta waktu aktor dan a
     $this->assertDatabaseCount('appointment_events', 1);
 })->with(['petugas' => false, 'sistem' => true]);
 
-it('D-115, schema §4.5: menerima asal null untuk status awal dan aktor serta alasan opsional', function () {
+it('D-115, domains/04-booking/data.md §1.2: menerima asal null untuk status awal dan aktor serta alasan opsional', function () {
     $appointment = Appointment::factory()->pendingApproval()->create();
 
     $event = app(RecordAppointmentEvent::class)->statusChanged($appointment, from: null);
@@ -76,7 +76,7 @@ it('QUEUE-10, D-115: mencatat perubahan urutan tanpa mengubah status nomor antre
     $this->assertDatabaseCount('appointment_events', 1);
 })->with(['petugas' => false, 'sistem' => true]);
 
-it('D-115, schema §4.5: alasan dan aktor reorder dapat dikosongkan', function () {
+it('D-115, domains/04-booking/data.md §1.2: alasan dan aktor reorder dapat dikosongkan', function () {
     $appointment = Appointment::factory()->registered()->create(['sort_order' => 2]);
 
     $event = app(RecordAppointmentEvent::class)->reordered($appointment, fromSortOrder: 1);
@@ -84,7 +84,7 @@ it('D-115, schema §4.5: alasan dan aktor reorder dapat dikosongkan', function (
     expect($event->fresh())->actor_user_id->toBeNull()->reason->toBeNull();
 });
 
-it('QUEUE-10, schema §5.1: membatalkan kedua jenis event bersama transaksi pemanggil', function () {
+it('QUEUE-10, domains/04-booking/data.md §3: membatalkan kedua jenis event bersama transaksi pemanggil', function () {
     $appointment = Appointment::factory()->registered()->create();
 
     expect(fn () => DB::transaction(function () use ($appointment): void {

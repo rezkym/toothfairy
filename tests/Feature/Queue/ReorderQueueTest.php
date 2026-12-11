@@ -232,7 +232,7 @@ it('D-153: batas posisi 65535 sah dan kekurangan slot ditolak atomik tanpa overf
     $this->assertDatabaseCount('appointment_events', 2);
 });
 
-it('schema §5.1, D-153: SELECT pertama Action mengunci sesi dan Gate diperiksa setelah kunci', function () {
+it('domains/05-queue/data.md §3, D-153: SELECT pertama Action mengunci sesi dan Gate diperiksa setelah kunci', function () {
     $first = ($this->makeRow)(AppointmentStatus::Registered, 1);
     $second = ($this->makeRow)(AppointmentStatus::Waiting, 2);
     $queries = [];
@@ -270,7 +270,7 @@ it('QUEUE-02, D-153: event kedua gagal membatalkan seluruh baris event terdahulu
     $this->assertDatabaseCount('appointment_events', 0);
 });
 
-it('glossary §4, D-147/153: queue.manage wajib termasuk Superadmin, appointments.manage tidak menggantikannya', function (string $role) {
+it('domains/02-access-organization/spec.md §6.3, D-147/153: queue.manage wajib termasuk Superadmin, appointments.manage tidak menggantikannya', function (string $role) {
     $first = ($this->makeRow)(AppointmentStatus::Registered, 1);
     $second = ($this->makeRow)(AppointmentStatus::Waiting, 2);
     Role::findByName($role)->revokePermissionTo('queue.manage');
@@ -336,7 +336,7 @@ it('D-148/153: Panggil berikutnya memilih waiting terbaru bila reorder terjadi s
     $first = ($this->makeRow)(AppointmentStatus::Waiting, 1);
     $second = ($this->makeRow)(AppointmentStatus::Waiting, 2);
     $reordered = false;
-    // Interleaving deterministik pada batas kunci; tanpa proses paralel/DB commit sungguhan di suite Feature (08 §2.2).
+    // Interleaving deterministik pada batas kunci; tanpa proses paralel/DB commit sungguhan di suite Feature (06-testing.md §Concurrency).
     DB::connection()->beforeExecuting(function (string $query) use (&$reordered, $first, $second): void {
         if (! $reordered && str_contains($query, 'appointment_sessions') && str_contains($query, 'for update')) {
             $reordered = true;

@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\PermissionRegistrar;
 
-// 03-system-design §2.2 "Kontrak kalender dashboard asisten" (D-306..D-312). Harapan diambil dari kontrak, bukan dari kode.
+// domains/08-assistant-calendar/backend.md §5 (props halaman) (D-306..D-312). Harapan diambil dari kontrak, bukan dari kode.
 beforeEach(function () {
     $this->withoutVite();
     $this->travelTo(CarbonImmutable::parse('2036-11-10 01:00:00', 'UTC')); // 08.00 WIB
@@ -72,7 +72,7 @@ it('D-307: varian lama mengabaikan query kalender', function () {
         ->assertInertia(fn (Assert $page) => $page->component('staff/dashboard', false));
 });
 
-it('03 §2.2: props bawaan, filter dokter, opsi hubungan keluarga tanpa self, dan sesi hari ini', function () {
+it('domains/08-assistant-calendar/backend.md §5: props bawaan, filter dokter, opsi hubungan keluarga tanpa self, dan sesi hari ini', function () {
     $session = ($this->makeSession)(['starts_at' => '2036-11-10 02:00:00', 'ends_at' => '2036-11-10 03:00:00']);
     $props = ($this->calendar)();
     expect($props['calendarFilters'])->toBe(['date' => '2036-11-10', 'view' => 'day', 'doctor_id' => null])
@@ -111,7 +111,7 @@ it('D-311: bookingRules identik dengan WalkInController::create (batas pembatala
     expect($props['bookingRules'])->toBe($walkIn['bookingRules']);
 });
 
-it('03 §2.2: tanpa sesi sumbu bawaan 8–17, kolom per dokter urut doctor_id tetap ada, tanpa dokter kolom kosong', function () {
+it('domains/08-assistant-calendar/backend.md §5: tanpa sesi sumbu bawaan 8–17, kolom per dokter urut doctor_id tetap ada, tanpa dokter kolom kosong', function () {
     $second = ($this->addPractice)('drg. Budi');
     $props = ($this->calendar)();
     expect($props['calendar']['axis'])->toBe(['start_hour' => 8, 'end_hour' => 17])
@@ -126,7 +126,7 @@ it('03 §2.2: tanpa sesi sumbu bawaan 8–17, kolom per dokter urut doctor_id te
         ->and($props['calendar']['axis'])->toBe(['start_hour' => 8, 'end_hour' => 17]);
 });
 
-it('03 §2.2: sumbu mengikuti floor sesi paling awal dan ceil sesi paling akhir di semua kolom', function () {
+it('domains/08-assistant-calendar/backend.md §5: sumbu mengikuti floor sesi paling awal dan ceil sesi paling akhir di semua kolom', function () {
     ($this->makeSession)(['starts_at' => '2036-11-10 01:30:00', 'ends_at' => '2036-11-10 02:15:00']); // 08.30–09.15
     $second = ($this->addPractice)();
     ($this->makeSession)(['starts_at' => '2036-11-10 06:00:00', 'ends_at' => '2036-11-10 09:10:00'], $second); // 13.00–16.10
@@ -167,7 +167,7 @@ it('D-317 (i), D-315: kotak urut sort_order lalu id, hanya status baris antrean,
         // D-315: pending_approval kini dikirim, tetapi hanya di pending_appointments; rejected/cancelled tetap tidak dikirim.
         ->and(array_column($props['calendar']['columns'][0]['sessions'][0]['pending_appointments'], 'id'))->toBe([$pending->id])
         ->and($props['calendar']['appointment_count'])->toBe(5)->and($props['calendar']['columns'][0]['patient_count'])->toBe(5)
-        // filled_capacity memakai scope consumingCapacity: pending_approval ikut, rejected/cancelled tidak (§2.2).
+        // filled_capacity memakai scope consumingCapacity: pending_approval ikut, rejected/cancelled tidak (domains/08-assistant-calendar/backend.md §5; domains/04-booking/spec.md §4.2).
         ->and($props['calendar']['columns'][0]['sessions'][0]['filled_capacity'])->toBe(6)
         ->and($props['calendar']['columns'][0]['sessions'][0]['remaining_capacity'])->toBe(-1);
     $online = Appointment::factory()->pendingApproval()->for($session, 'session')->create(['status' => AppointmentStatus::Registered, 'queue_number' => 6, 'sort_order' => 6]);
@@ -276,7 +276,7 @@ it('R0 W3: Cuti dokter lain, pasangan di luar scope, dan view week per hari', fu
     expect($exceptionDays)->toBe(['2036-11-10']);
 });
 
-it('03 §2.2: Week view = tujuh kolom Senin–Minggu untuk satu dokter; bawaan dokter pertama; sesi hanya milik dokter itu', function () {
+it('domains/08-assistant-calendar/backend.md §2 dan §5: Week view = tujuh kolom Senin–Minggu untuk satu dokter; bawaan dokter pertama; sesi hanya milik dokter itu', function () {
     $second = ($this->addPractice)('drg. Budi');
     $monday = CarbonImmutable::parse('2036-11-10', 'Asia/Jakarta')->startOfWeek();
     $mine = ($this->makeSession)(['starts_at' => $monday->addDays(2)->setTime(9, 0)->utc(), 'ends_at' => $monday->addDays(2)->setTime(10, 0)->utc()]);
@@ -298,7 +298,7 @@ it('03 §2.2: Week view = tujuh kolom Senin–Minggu untuk satu dokter; bawaan d
     expect($columns[2]['sessions'][0]['id'])->toBe($mine->id)->and($columns[3]['sessions'][0]['id'])->toBe($mine->id);
 });
 
-it('03 §2.2: day dengan doctor_id hanya satu kolom; week tanpa dokter = kolom kosong', function () {
+it('domains/08-assistant-calendar/backend.md §2 dan §5: day dengan doctor_id hanya satu kolom; week tanpa dokter = kolom kosong', function () {
     ($this->addPractice)('drg. Budi');
     $props = ($this->calendar)('?doctor_id='.$this->doctor->id);
     expect(array_column($props['calendar']['columns'], 'key'))->toBe(['doctor-'.$this->doctor->id])
@@ -309,7 +309,7 @@ it('03 §2.2: day dengan doctor_id hanya satu kolom; week tanpa dokter = kolom k
     expect($props['calendar']['columns'])->toBe([])->and($props['calendarFilters'])->toBe(['date' => '2036-11-10', 'view' => 'week', 'doctor_id' => null]);
 });
 
-it('03 §2.2: validasi date, view, doctor_id', function () {
+it('domains/08-assistant-calendar/backend.md §2: validasi date, view, doctor_id', function () {
     $this->actingAs($this->assistant);
     $this->getJson('/staff/dashboard?date=10-11-2036')->assertUnprocessable()->assertJsonValidationErrors('date');
     $this->getJson('/staff/dashboard?date=2036-02-31')->assertUnprocessable()->assertJsonValidationErrors('date');

@@ -74,7 +74,7 @@ it('TC-52: booking aktif ikut pindah tanpa pembatasan dan tidak mengubah sesi at
     expect($registered->refresh()->getRawOriginal())->toBe($before)->and($registered->session->queue_version)->toBe(0);
 });
 
-it('Q62, 07 §7: audit patients before/after account_user_id dan relationship_to_account beserta alasan, tanpa data pribadi', function () {
+it('Q62, 04-security-privacy.md §Audit: audit patients before/after account_user_id dan relationship_to_account beserta alasan, tanpa data pribadi', function () {
     ($this->move)(['reason' => '  Anak sudah dewasa  '])->assertRedirect();
 
     $audit = Activity::query()->sole();
@@ -108,7 +108,7 @@ it('D-134: pasien self ke akun yang belum punya pasien self boleh, tetapi akun y
     expect($other->refresh()->getRawOriginal())->toBe($before);
 });
 
-it('Q62, 07 §2.2: permission patients.move-account wajib, tanpa itu 403 tanpa perubahan atau audit', function (string $case) {
+it('Q62, 04-security-privacy.md §Aksi sensitif akun: permission patients.move-account wajib, tanpa itu 403 tanpa perubahan atau audit', function (string $case) {
     $actor = match ($case) {
         'dokter tanpa izin' => tap($this->staff, fn () => Role::findByName('doctor')->revokePermissionTo('patients.move-account')),
         'superadmin tanpa izin' => tap(User::factory()->withCurrentConsent()->create()->assignRole('superadmin'), fn () => Role::findByName('superadmin')->revokePermissionTo('patients.move-account')),
@@ -239,7 +239,7 @@ it('Q62: Action mengembalikan pasien terbaru dan mencatat satu audit', function 
     $this->assertDatabaseCount('activity_log', 1);
 });
 
-it('07 §7: kegagalan audit membatalkan pemindahan', function () {
+it('04-security-privacy.md §Audit: kegagalan audit membatalkan pemindahan', function () {
     Event::listen('eloquent.creating: '.Activity::class, fn () => throw new RuntimeException('Pencatatan gagal'));
     expect(fn () => app(MovePatientToAccount::class)->handle($this->child, $this->newAccount, 'Alasan', FamilyRelationship::Other, $this->staff))
         ->toThrow(RuntimeException::class);

@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
- * D-152, MT-T5.3-01 (QUEUE-05, QUEUE-07; TC-22, TC-44; BR-19; PRD Q44; glossary §5.1):
+ * D-152, MT-T5.3-01 (QUEUE-05, QUEUE-07; TC-22, TC-44; BR-19; PRD Q44; domains/05-queue/spec.md §5):
  * petugas menandai Tidak Hadir kapan saja; antrean lanjut; kuota tidak dibuka.
  */
 beforeEach(function () {
@@ -74,7 +74,7 @@ it('TC-44, QUEUE-05: boleh sebelum batas toleransi, sebelum sesi mulai, dan sesu
         ->and($event->actor_user_id)->toBe($this->staff->id)->and($event->occurred_at->equalTo(now()))->toBeTrue();
 })->with(['00:30:00', '01:05:00', '01:15:00', '02:30:00']);
 
-it('glossary §5.1: Tidak Hadir tetap memakai kuota dan tidak membuka slot', function () {
+it('domains/04-booking/spec.md §4.2: Tidak Hadir tetap memakai kuota dan tidak membuka slot', function () {
     ($this->makeRow)(AppointmentStatus::Registered, 1);
     $appointment = ($this->makeRow)(AppointmentStatus::Waiting, 2);
     $count = fn (): int => Appointment::query()->consumingCapacity()->where('appointment_session_id', $this->session->id)->count();

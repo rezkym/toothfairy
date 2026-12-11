@@ -22,8 +22,8 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 
 /*
-| Reset password manual (MT-T7.5-01). Harapan dari: PRD §12.3 + AUTH-14, 03-system-design.md §5.6 (Reset manual 1-4) dan §9,
-| 05-backend-schema.md §4.10a, 07-security.md §2.2, §3a, §7, 08-testing.md TC-34, keputusan D-24, D-36, D-37 dan D-204.
+| Reset password manual (MT-T7.5-01). Harapan dari: domains/01-auth-account/spec.md §Pemulihan dengan kode reset dari klinik + AUTH-14, domains/01-auth-account/backend.md §3 (Reset manual 1-4) dan domains/09-notifications/backend.md §6.2,
+| domains/01-auth-account/data.md §1, 04-security-privacy.md §Aksi sensitif akun, §Privasi (OTP), §Audit, domains/01-auth-account/tests.md §1 TC-34, keputusan D-24, D-36, D-37 dan D-204.
 */
 
 const MR_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -206,7 +206,7 @@ it('AUTH-14, D-24: cara verifikasi dan alasan wajib (kosong 422) untuk semua pel
     ['doctor', 'patient'], ['assistant', 'patient'], ['superadmin', 'patient'], ['superadmin', 'user'],
 ]);
 
-it('AUTH-14, D-24, 07 §7: activitylog auth mencatat pelaku, target, cara verifikasi, alasan — tanpa kode, hash, nomor, IP', function () {
+it('AUTH-14, D-24, 04-security-privacy.md §Audit: activitylog auth mencatat pelaku, target, cara verifikasi, alasan — tanpa kode, hash, nomor, IP', function () {
     $response = mrIssueForPatient($this->doctorUser, $this->patient)->assertCreated();
     $code = $response->json('code');
 
@@ -219,7 +219,7 @@ it('AUTH-14, D-24, 07 §7: activitylog auth mencatat pelaku, target, cara verifi
         ])->and($activity->toJson())->not->toContain($code, hash('sha256', $code), MR_PHONE, '127.0.0.1');
 });
 
-it('AUTH-14, D-36, 07 §3a: kode asli hanya di respons pembuatan — tidak di DB, log, activitylog, notifikasi, session', function () {
+it('AUTH-14, D-36, 04-security-privacy.md §Privasi (OTP): kode asli hanya di respons pembuatan — tidak di DB, log, activitylog, notifikasi, session', function () {
     Log::spy();
     $response = mrIssueForPatient($this->doctorUser, $this->patient)->assertCreated();
     $code = $response->json('code');
@@ -277,7 +277,7 @@ it('AUTH-14, D-204: kegagalan audit membatalkan kode baru, pembatalan kode lama 
 
 // ---------------------------------------------------------------- notifikasi
 
-it('AUTH-14, D-36, 03 §9: notifikasi ManualPasswordResetIssued ke pemilik akun — waktu dan peran pembuat, tanpa kode, nama, nomor, URL', function (string $actorKey, string $roleLabel, string $role) {
+it('AUTH-14, D-36, domains/09-notifications/backend.md §6.2: notifikasi ManualPasswordResetIssued ke pemilik akun — waktu dan peran pembuat, tanpa kode, nama, nomor, URL', function (string $actorKey, string $roleLabel, string $role) {
     // D-244 (3): Admin tanpa cabang ditolak gerbang; pemegang users.manage non-Admin tanpa role tetap diberi label peran `admin` (D-221).
     $admin = User::factory()->withCurrentConsent()->create();
     $admin->givePermissionTo('users.manage');

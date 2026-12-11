@@ -1,7 +1,7 @@
 <?php
 
 /**
- * D-398 butir 2a, design/02 §6.1 "Pemuatan huruf": file huruf utama (Plus Jakarta Sans Variable, subset latin) diunduh
+ * D-398 butir 2a, design/02-design-tokens.md §6.1: file huruf utama (Plus Jakarta Sans Variable, subset latin) diunduh
  * paling awal lewat `<link rel="preload" as="font" type="font/woff2" crossorigin>` di `resources/views/app.blade.php`,
  * dan URL-nya sama dengan yang dirujuk CSS hasil build (supaya file tidak terunduh dua kali).
  *
@@ -50,7 +50,7 @@ function builtStylesheet(string $html): string
     return file_get_contents(public_path(parse_url($stylesheets[0]['href'], PHP_URL_PATH)));
 }
 
-it('D-398 (2a), design/02 §6.1: halaman memuat tepat satu preload huruf woff2 dengan atribut crossorigin', function () {
+it('D-398 (2a), design/02-design-tokens.md §6.1: halaman memuat tepat satu preload huruf woff2 dengan atribut crossorigin', function () {
     $fontPreloads = array_values(array_filter(
         linkTags(loginHtml()),
         fn (array $link) => ($link['rel'] ?? '') === 'preload' && ($link['as'] ?? '') === 'font',
@@ -62,7 +62,7 @@ it('D-398 (2a), design/02 §6.1: halaman memuat tepat satu preload huruf woff2 d
         ->and($fontPreloads[0]['href'] ?? '')->toContain('/build/assets/plus-jakarta-sans-latin-wght-normal-');
 });
 
-it('D-398 (2a), design/02 §6.1: href preload sama dengan file subset latin yang dirujuk CSS build', function () {
+it('D-398 (2a), design/02-design-tokens.md §6.1: href preload sama dengan file subset latin yang dirujuk CSS build', function () {
     $html = loginHtml();
     $css = builtStylesheet($html);
 
@@ -81,8 +81,8 @@ it('D-398 (2a), design/02 §6.1: href preload sama dengan file subset latin yang
         ->and(parse_url($preload['href'], PHP_URL_PATH))->toBe(parse_url(trim($cssUrl[1], '"\''), PHP_URL_PATH));
 });
 
-// Penjaga aturan design/02 §6.1 (D-398 butir 2b). Langsung hijau saat ditulis (build memang sudah begitu): bukan bukti merah.
-it('D-398 (2b), design/02 §6.1: setiap @font-face di CSS build memakai font-display: swap', function () {
+// Penjaga aturan design/02-design-tokens.md §6.1 (D-398 butir 2b). Langsung hijau saat ditulis (build memang sudah begitu): bukan bukti merah.
+it('D-398 (2b), design/02-design-tokens.md §6.1: setiap @font-face di CSS build memakai font-display: swap', function () {
     $faces = fontFaceBlocks(builtStylesheet(loginHtml()));
 
     expect($faces)->not->toBeEmpty();

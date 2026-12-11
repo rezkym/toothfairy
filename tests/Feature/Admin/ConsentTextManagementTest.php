@@ -16,8 +16,8 @@ use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 
 /**
- * OPS-09, TC-53, PRD §12.7, D-216 (keputusan orchestrator + user untuk MT-T8.3-03 bagian A), schema §4.9,
- * 07-security §7 (`consents`). Halaman React dibuat bagian B (D-217): `withoutVite()` dan argumen `false` pada `component()` dilepas.
+ * OPS-09, TC-53, domains/11-admin-settings/spec.md §4, D-216 (keputusan orchestrator + user untuk MT-T8.3-03 bagian A), domains/11-admin-settings/data.md §1,
+ * 04-security-privacy.md §Audit (`consents`). Halaman React dibuat bagian B (D-217): `withoutVite()` dan argumen `false` pada `component()` dilepas.
  * Pola mengikuti ToothConditionManagementTest.
  */
 beforeEach(function () {

@@ -58,7 +58,7 @@ it('D-189, ACCESS: tamu dialihkan ke login; staf, dokter, asisten, dan Superadmi
     }
 });
 
-it('D-189, glossary §7: semua status tampil untuk seluruh anggota keluarga; Terjadwal dulu (tanggal naik, tanpa tanggal terakhir) lalu Selesai/Dibatalkan id turun', function () {
+it('D-189, domains/06-clinical-records/spec.md §6: semua status tampil untuk seluruh anggota keluarga; Terjadwal dulu (tanggal naik, tanpa tanggal terakhir) lalu Selesai/Dibatalkan id turun', function () {
     $late = ($this->followUp)($this->self, ['due_on' => '2026-11-30', 'note' => 'Akhir bulan']);
     $soon = ($this->followUp)($this->child, ['due_on' => '2026-11-20', 'note' => 'Cek tambalan']);
     $noDate = ($this->followUp)($this->self, ['due_on' => null, 'note' => 'Saran saja']);
@@ -86,7 +86,7 @@ it('D-189, DL-32: Resource whitelist; tanpa ID pasien/dokter/akun/kunjungan, cat
         ->assertDontSee('doctor_id', false)->assertDontSee('created_by', false);
 });
 
-it('D-189, 07-security §4: pasien hanya melihat tindak lanjut pasien dalam akunnya', function () {
+it('D-189, 04-security-privacy.md §Otorisasi berlapis: pasien hanya melihat tindak lanjut pasien dalam akunnya', function () {
     $other = User::factory()->withCurrentConsent()->patientWithSelfProfile()->create();
     $foreign = ($this->followUp)(Patient::query()->where('account_user_id', $other->id)->sole(), ['note' => 'Milik Akun Lain']);
     $mine = ($this->followUp)($this->self, ['note' => 'Milik Saya']);
@@ -116,7 +116,7 @@ it('D-189: jumlah query /follow-ups tidak bertambah menurut jumlah tindak lanjut
     expect($count())->toBe($baseline);
 });
 
-it('D-189, glossary §7: Beranda mengirim nextFollowUp = Terjadwal bertanggal terdekat (hari ini menurut zona cabang) lintas anggota keluarga, selain itu null', function () {
+it('D-189, domains/06-clinical-records/spec.md §6: Beranda mengirim nextFollowUp = Terjadwal bertanggal terdekat (hari ini menurut zona cabang) lintas anggota keluarga, selain itu null', function () {
     $dashboard = fn () => $this->actingAs($this->owner)->get('/dashboard')->assertOk()->inertiaProps();
     expect($dashboard()['nextFollowUp'])->toBeNull();
 

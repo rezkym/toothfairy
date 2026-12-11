@@ -183,7 +183,7 @@ it('ACCESS-07: assignment tidak memberi akses kepada akun yang bukan lagi asiste
     expect($assistant->canOperatePractice($this->firstDoctor, $this->firstBranch))->toBeFalse();
 });
 
-it('03 §4, D-82: superadmin mendapat scope operasional termasuk praktik nonaktif untuk pemulihan', function (bool $isActive) {
+it('domains/02-access-organization/backend.md §4.1, D-82: superadmin mendapat scope operasional termasuk praktik nonaktif untuk pemulihan', function (bool $isActive) {
     $superadmin = User::factory()->create();
     $superadmin->assignRole('superadmin');
     DoctorBranch::query()->update(['is_active' => $isActive]);

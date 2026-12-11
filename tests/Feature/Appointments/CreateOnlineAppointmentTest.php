@@ -73,13 +73,13 @@ it('TC-02, BOOK-04/15: menolak pasien keenam pada kapasitas lima tanpa perubahan
 
     $this->assertDatabaseCount('appointments', 5);
     $this->assertDatabaseCount('appointment_events', 0);
-    // 04-booking/data.md §2.5 dan 03-data-model §5: nomor ikut batal bila pendaftaran gagal, jadi isi number_sequences tidak berubah.
+    // domains/04-booking/data.md §2 butir 5 dan 03-data-model.md §5: nomor ikut batal bila pendaftaran gagal, jadi isi number_sequences tidak berubah.
     expect(DB::table('number_sequences')->orderBy('key')->get()->toJson())->toBe($sequences);
     expect($this->session->fresh()->queue_version)->toBe(7);
 });
 
 it('TC-03, BOOK-03/04, D-97/116: ganda dan kuota mengikuti tujuh status pemakai kuota serta mengabaikan ditolak atau dibatalkan', function () {
-    // Harapan dari glossary §5.1; tidak diturunkan dari method enum yang sedang diuji integrasinya.
+    // Harapan dari domains/04-booking/spec.md §4.2; tidak diturunkan dari method enum yang sedang diuji integrasinya.
     $statuses = [
         [AppointmentStatus::PendingApproval, 'Menunggu Persetujuan', true],
         [AppointmentStatus::Registered, 'Terdaftar', true],
@@ -231,7 +231,7 @@ it('D-116: memuat ulang state waktu dan kapasitas sesi tanpa mengubah model masu
     'kuota baru nol' => ['capacity', 0, 'Kuota sesi ini sudah penuh. Silakan pilih sesi lain.'],
 ]);
 
-it('system design §5.1, D-116: berhenti pada pelanggaran pertama sesuai urutan validasi', function (string $first) {
+it('domains/04-booking/backend.md §3, D-116: berhenti pada pelanggaran pertama sesuai urutan validasi', function (string $first) {
     $this->session->update(['starts_at' => '2028-11-20 08:00:00', 'ends_at' => '2028-11-20 08:30:00', 'capacity' => 1]);
     Appointment::factory()->for($this->session, 'session')->create(['patient_id' => $this->patient->id]);
     if ($first === 'ownership') {
@@ -258,7 +258,7 @@ it('system design §5.1, D-116: berhenti pada pelanggaran pertama sesuai urutan 
     expect($this->session->fresh()->queue_version)->toBe(7);
 })->with(['ownership', 'state', 'horizon', 'duplicate']);
 
-it('schema §5.1/5.2, D-116: gagal mencatat event atau versi membatalkan booking event dan reservasi referensi', function (string $failure) {
+it('domains/04-booking/data.md §3, D-116: gagal mencatat event atau versi membatalkan booking event dan reservasi referensi', function (string $failure) {
     $eventName = $failure === 'event' ? 'eloquent.created: '.AppointmentEvent::class : 'eloquent.updated: '.AppointmentSession::class;
     Event::listen($eventName, fn () => throw new RuntimeException('Penyimpanan gagal.'));
 

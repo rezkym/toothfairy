@@ -14,7 +14,7 @@ use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
-// ODONTO-09 [PRD §6.6A, D-28, D-36, D-193]: cetak PDF ringkasan kunjungan + odontogram untuk keperluan internal.
+// ODONTO-09 [domains/06-clinical-records/spec.md §4.12, D-28, D-36, D-193]: cetak PDF ringkasan kunjungan + odontogram untuk keperluan internal.
 // Isi PDF dibuktikan lewat view yang dirender dengan data yang benar-benar dikirim controller (tanpa parser PDF, D-193);
 // respons dibuktikan lewat header dan awalan `%PDF`.
 beforeEach(function () {
@@ -26,7 +26,7 @@ beforeEach(function () {
     $this->branch = Branch::factory()->create(['name' => 'Cabang Utama', 'timezone' => 'Asia/Jakarta']);
     DoctorBranch::factory()->create(['doctor_id' => $this->ownerDoctor->id, 'branch_id' => $this->branch->id]);
     $this->patient = Patient::factory()->create(['name' => 'Siti Aminah', 'medical_record_number' => 'RM-2036-50001']);
-    // 17.30 UTC = 00.30 WIB hari berikutnya: tanggal harus mengikuti zona cabang (design/07 §3).
+    // 17.30 UTC = 00.30 WIB hari berikutnya: tanggal harus mengikuti zona cabang (design/05-ux-writing.md §15.1).
     $this->visit = Visit::factory()->create([
         'patient_id' => $this->patient->id, 'doctor_id' => $this->ownerDoctor->id, 'branch_id' => $this->branch->id,
         'started_at' => '2036-11-09 17:30:00',
@@ -183,7 +183,7 @@ it('ODONTO-09, D-193: tamu diarahkan login tanpa PDF', function () {
     $this->assertDatabaseCount('activity_log', 0);
 });
 
-it('ODONTO-09, 07 §7, D-28, D-193 (d): setiap cetak tercatat satu baris medical-records print_visit_summary (kunjungan, pencetak, patient_id), tanpa dedup dan tanpa isi klinis', function () {
+it('ODONTO-09, 04-security-privacy.md §Audit, D-28, D-193 (d): setiap cetak tercatat satu baris medical-records print_visit_summary (kunjungan, pencetak, patient_id), tanpa dedup dan tanpa isi klinis', function () {
     ($this->print)($this->owner)->assertOk();
 
     $log = Activity::query()->sole();
@@ -238,7 +238,7 @@ it('ODONTO-09, D-193: cetak tidak mengubah catatan medis, odontogram, atau data 
     expect([$this->record->refresh()->getRawOriginal(), OdontogramEntry::query()->count(), MedicalRecord::query()->count()])->toBe($before);
 });
 
-it('ODONTO-09, 07 §4: dokter tanpa permission medical-records.view mendapat 403', function () {
+it('ODONTO-09, 04-security-privacy.md §Otorisasi berlapis: dokter tanpa permission medical-records.view mendapat 403', function () {
     Role::findByName('doctor')->revokePermissionTo('medical-records.view');
     app()->make(PermissionRegistrar::class)->forgetCachedPermissions();
     ($this->print)($this->owner)->assertForbidden();

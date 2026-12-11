@@ -9,7 +9,7 @@ use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 
 /**
- * OPS-05, NFR-15, PRD §11.4/§12.5, 07-security §7, design/06 §5 (`admin/audit-log`), D-218 (keputusan orchestrator + user untuk
+ * OPS-05, NFR-15, domains/10-reports-audit/spec.md §4.2, 04-security-privacy.md §Audit, domains/10-reports-audit/ui.md §2.2 (`admin/audit-log`), D-218 (keputusan orchestrator + user untuk
  * MT-T8.4-01 bagian A). Halaman React dibuat bagian B (D-219): `withoutVite()` dan argumen `false` dilepas (A2).
  * Fixture log dibuat langsung (kolom `activity_log`) agar waktu, pelaku, dan isi properti terkendali.
  */

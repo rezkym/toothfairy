@@ -50,7 +50,7 @@ it('AUTH-05, D-66: simpan hash password dan flash tanpa mengubah kolom akun lain
         ]));
 });
 
-it('security §2, D-66: sesi lain dihapus tetapi sesi aktif akun lain dan tamu dipertahankan', function () {
+it('04-security-privacy.md §Auth, D-66: sesi lain dihapus tetapi sesi aktif akun lain dan tamu dipertahankan', function () {
     config(['session.driver' => 'database']);
     $user = User::factory()->withCurrentConsent()->create();
     $otherUser = User::factory()->create();
@@ -77,7 +77,7 @@ it('security §2, D-66: sesi lain dihapus tetapi sesi aktif akun lain dan tamu d
     $this->assertAuthenticatedAs($user);
 });
 
-it('security §7, D-66: ganti password diaudit tanpa kredensial', function () {
+it('04-security-privacy.md §Audit, D-66: ganti password diaudit tanpa kredensial', function () {
     $user = User::factory()->withCurrentConsent()->create();
     $this->actingAs($user)->from(route('security.edit'))->put(route('user-password.update'), [
         'current_password' => 'password', 'password' => 'SandiBaru!927', 'password_confirmation' => 'SandiBaru!927',
@@ -90,7 +90,7 @@ it('security §7, D-66: ganti password diaudit tanpa kredensial', function () {
         ])->and($activity->toJson())->not->toContain('SandiBaru!927', $user->password, $user->phone);
 });
 
-it('AUTH-05, security §2: input tidak valid tidak mengubah hash sesi atau audit', function (array $changes, string $error) {
+it('AUTH-05, 04-security-privacy.md §Auth: input tidak valid tidak mengubah hash sesi atau audit', function (array $changes, string $error) {
     $user = User::factory()->withCurrentConsent()->create();
     $before = $user->refresh()->getRawOriginal();
     DB::table('sessions')->insert(['id' => 'sesi-lain', 'user_id' => $user->id, 'payload' => '', 'last_activity' => now()->timestamp]);
@@ -110,7 +110,7 @@ it('AUTH-05, security §2: input tidak valid tidak mengubah hash sesi atau audit
     'password sementara' => [['password' => TemporaryPassword::VALUE, 'password_confirmation' => TemporaryPassword::VALUE], 'password'],
 ]);
 
-it('AUTH-05, design/04 §2.1: password saat ini salah ditolak dengan pesan "Password salah." di kunci current_password', function () {
+it('AUTH-05, design/04-components/01-buttons-forms.md §5: password saat ini salah ditolak dengan pesan "Password salah." di kunci current_password', function () {
     $user = User::factory()->withCurrentConsent()->create();
     $this->actingAs($user)->from(route('security.edit'))->put(route('user-password.update'), [
         'current_password' => 'salah-sekali-ya', 'password' => 'SandiBaru!927', 'password_confirmation' => 'SandiBaru!927',
@@ -126,7 +126,7 @@ it('D-66: larangan password sementara memakai pesan yang disetujui', function ()
     ]);
 });
 
-it('security §2, D-66: kegagalan invalidasi membatalkan perubahan hash dan audit', function () {
+it('04-security-privacy.md §Auth, D-66: kegagalan invalidasi membatalkan perubahan hash dan audit', function () {
     $user = User::factory()->withCurrentConsent()->create();
     $previousPassword = $user->password;
     $this->mock(InvalidateOtherSessions::class)->shouldReceive('handle')->once()->andThrow(new RuntimeException('Invalidasi gagal.'));

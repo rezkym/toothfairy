@@ -17,7 +17,7 @@ use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\PermissionRegistrar;
 
-// 03-system-design §2.2 "Kontrak kalender asisten v2" (D-313..D-317, D-323). Harapan diambil dari kontrak, bukan dari kode.
+// domains/08-assistant-calendar/backend.md §5 (props v2) (D-313..D-317, D-323). Harapan diambil dari kontrak, bukan dari kode.
 beforeEach(function () {
     $this->withoutVite();
     $this->travelTo(CarbonImmutable::parse('2036-11-10 01:00:00', 'UTC')); // 08.00 WIB
