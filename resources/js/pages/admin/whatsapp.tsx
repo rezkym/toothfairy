@@ -16,7 +16,7 @@ import type {
 import { show } from '@/routes/admin/whatsapp';
 
 /**
- * Props kontrak D-202 + D-241 (03-system-design §2.2): lima key lama ditambah `account`, `summary`, `deliveryFailures`; D-255:
+ * Props kontrak D-202 + D-241 (domains/11-admin-settings/backend.md §5): lima key lama ditambah `account`, `summary`, `deliveryFailures`; D-255:
  * `deliveries` berpaginasi server dan bisa dicari (`filters.q`).
  */
 type Props = {

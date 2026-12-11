@@ -13,14 +13,14 @@ import { StaffAppointmentNotices } from '@/components/appointments/staff-appoint
 import { dashboard } from '@/routes/staff';
 import { show as showAppointment } from '@/routes/staff/appointments';
 
-/** Props `staff/appointments/show` (03-system-design §2.2, D-141). */
+/** Props `staff/appointments/show` (domains/04-booking/backend.md §5, D-141). */
 type Props = {
     appointment: StaffAppointmentDetail;
     events: StaffAppointmentEvent[];
 };
 
 /**
- * `staff/appointments/show` (domains/04-booking/ui.md §2.4, BOOK-10, PRD §11.2, D-28, teks dan pola D-142): header objek "Pendaftaran BK-…"
+ * `staff/appointments/show` (domains/04-booking/ui.md §2.4, BOOK-10, domains/04-booking/ui.md §1, D-28, teks dan pola D-142): header objek "Pendaftaran BK-…"
  * + badge + "Nomor antrean", alert alasan/ubah jadwal ditahan, kartu info, blok aksi "Batalkan pendaftaran" (dialog alasan
  * wajib), riwayat status (komponen riwayat pasien dipakai ulang, D-139). Dibuka dari persetujuan; tidak ada di menu sidebar
  * (design/03-layout-navigation-sidebar.md §2.1). Blok aksi memuat "Ubah jadwal" (MT-T4.7-02, D-143); tautan dari baris antrean (MT-T5.1-03) di tiketnya.

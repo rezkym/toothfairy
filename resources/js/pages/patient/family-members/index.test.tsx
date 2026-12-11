@@ -188,7 +188,7 @@ describe('patient/family-members/index (design/06 §3, D-71)', () => {
         )!;
         expect(menu.getAttribute('aria-label')).toBe('Menu Budi Santoso');
 
-        // Radix DropdownMenu dibuka lewat pointerdown (08 §3a butir 8 untuk pola Radix di jsdom).
+        // Radix DropdownMenu dibuka lewat pointerdown (06-testing-konvensi.md §Vitest Data Table untuk pola Radix di jsdom).
         fireEvent.pointerDown(menu, { button: 0, ctrlKey: false });
         fireEvent.click(screen.getByText('Lengkapi identitas'));
 

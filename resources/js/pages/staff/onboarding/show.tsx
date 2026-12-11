@@ -33,7 +33,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { formatTimeRange } from '@/lib/format-date';
 import { complete, index } from '@/routes/staff/onboarding';
 
-/** Props `staff/onboarding/show` (03-system-design §2.2, D-92). */
+/** Props `staff/onboarding/show` (domains/02-access-organization/backend.md §5, D-92). */
 type Props = {
     onboarding: Onboarding;
     scheduleSettings: { default_session_capacity: number };
@@ -102,7 +102,7 @@ function scheduleTexts(schedule: ScheduleFields, timeZone: string) {
 }
 
 /**
- * `staff/onboarding/show` (domains/02-access-organization/ui.md §2.5, PRD §11.2, teks & pola D-94): kerangka onboarding design/03-layout-navigation.md §8,
+ * `staff/onboarding/show` (domains/02-access-organization/ui.md §2.5, domains/02-access-organization/ui.md §1, teks & pola D-94): kerangka onboarding design/03-layout-navigation.md §8,
  * langkah bernomor `<ol>` (1) kode undangan → endpoint D-83, (2) toleransi keterlambatan dokter, (3) jadwal
  * praktik (daftar lokal, sheet D-91); satu POST `staff.onboarding.complete` (D-92). Tidak bisa dilewati.
  */

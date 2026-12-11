@@ -24,7 +24,7 @@ import { useInitials } from '@/hooks/use-initials';
 import { formatShortDate } from '@/lib/format-date';
 import { index } from '@/routes/patient/family-members';
 
-/** Props kontrak D-70 (03-system-design §2.2). */
+/** Props kontrak D-70 (domains/01-auth-account/backend.md §2, §5). */
 type Props = {
     familyMembers: FamilyMember[];
     familyRelationships: EnumOption[];

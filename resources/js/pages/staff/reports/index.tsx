@@ -23,7 +23,7 @@ type ReportCounts = {
     returning_patients: number;
 };
 
-/** Prop `report` (OperationalReportResource, 03-system-design §10, D-208/D-209). */
+/** Prop `report` (OperationalReportResource, domains/10-reports-audit/backend.md §5.1, D-208/D-209). */
 type Report = {
     timezone: string;
     counts: ReportCounts;

@@ -14,7 +14,7 @@ import { PatientHistoryTabs } from '@/components/visits-history/patient-history-
 import { create as booking } from '@/routes/patient/booking';
 import { index } from '@/routes/patient/follow-ups';
 
-/** Props `patient/follow-ups/index` (03-system-design §2.2 "Data kontrol", D-189). */
+/** Props `patient/follow-ups/index` (domains/06-clinical-records/backend.md §5.2 (`patient/follow-ups/index`), D-189). */
 type Props = {
     followUps: Paginated<PatientFollowUp>;
     /** Kata cari (D-255). */
@@ -22,7 +22,7 @@ type Props = {
 };
 
 /**
- * `patient/follow-ups/index` (domains/06-clinical-records/ui.md §2.7, MED-07, PRD §11.1 Tindak lanjut, D-189, teks D-190 d): h1 "Jadwal kontrol",
+ * `patient/follow-ups/index` (domains/06-clinical-records/ui.md §2.7, MED-07, domains/06-clinical-records/ui.md §1 (Tindak lanjut), D-189, teks D-190 d): h1 "Jadwal kontrol",
  * tombol utama "Daftar ke dokter" (→ `patient.booking.create` tanpa prefill, D-189 c), daftar jadwal kontrol seluruh
  * keluarga berupa Data Table dengan cari otomatis (anggota, dokter, cabang; D-255) dan paginasi bawaan TanStack (D-265). Tab tautan `Kunjungan | Kontrol` (MT-T6.9-02, D-36,
  * D-192 b) di bawah header.

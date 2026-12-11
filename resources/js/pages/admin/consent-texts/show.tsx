@@ -11,7 +11,7 @@ import { index, show } from '@/routes/admin/consent-texts';
 
 type ConsentTextDetail = ConsentTextRow & { body: string };
 
-/** Props kontrak D-216 (03-system-design §2.2): `consentText` memuat `body`. */
+/** Props kontrak D-216 (domains/11-admin-settings/backend.md §5): `consentText` memuat `body`. */
 type Props = {
     consentText: ConsentTextDetail;
     consentTypes: { value: string; label: string }[];

@@ -74,7 +74,7 @@ afterEach(() => {
 /**
  * Isi halaman `staff/walk-in/create` dibuktikan di sini, bukan di Browser [D-402] (dulu `StaffWalkInCreateTest`, ID sumber
  * sama). Harapan dari domains/04-booking/ui.md §2.1, §2.6, §3.1, §4.1 (dua panel, checklist petugas, alert, mode ubah jadwal),
- * PRD §5.2, D-129 butir 2a/2b/2e/2f, D-131, D-143. Isi komponen (kolom cari, checklist, kartu sesi, kartu "Jadwal saat ini")
+ * domains/04-booking/spec.md §4.8, D-129 butir 2a/2b/2e/2f, D-131, D-143. Isi komponen (kolom cari, checklist, kartu sesi, kartu "Jadwal saat ini")
  * dibuktikan test komponennya; di sini penyambungan halaman. Sesi Senin 10 November 2036 pukul 08.00–12.00 WIB.
  */
 const BRANCH = { id: 2, name: 'Cabang Utama', timezone: 'Asia/Jakarta' };

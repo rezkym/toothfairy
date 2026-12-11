@@ -42,7 +42,7 @@ function visibleCalendar(
 }
 
 /**
- * `staff/assistant-dashboard` (domains/08-assistant-calendar/ui.md §1 (v2), D-306, D-307, D-313..D-319; props 03-system-design §2.2): h1 sr-only →
+ * `staff/assistant-dashboard` (domains/08-assistant-calendar/ui.md §1 (v2), D-306, D-307, D-313..D-319; props domains/08-assistant-calendar/backend.md §5): h1 sr-only →
  * toolbar + kesegaran sebaris → bingkai kalender per jam. Panel bertumpuk, dialog Pindahkan (satu instans), dan dialog tolak
  * dimiliki halaman ini; kalender dimuat ulang tiap 10 detik dan dijeda selama panel menyimpan, drag, atau dialog terbuka.
  */

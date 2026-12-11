@@ -33,7 +33,7 @@ function FocusFirstError({
 }
 
 /**
- * Kontrak [D-68, 03-system-design §2.2]: PATCH `phone`, error key `phone`, sukses → profil + toast.
+ * Kontrak [D-68, domains/01-auth-account/backend.md §1, §2]: PATCH `phone`, error key `phone`, sukses → profil + toast.
  * Dibuka setelah konfirmasi password kit. Teks halaman D-69.
  */
 export default function Phone() {

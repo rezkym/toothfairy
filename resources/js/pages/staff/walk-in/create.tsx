@@ -96,7 +96,7 @@ type WalkInBooking = {
     temporary_account_message: string | null;
 };
 
-/** Props `staff/walk-in/create` (03-system-design §2.2, kontrak D-128 + D-129 butir 2d + D-131 `rescheduleAppointment`). */
+/** Props `staff/walk-in/create` (domains/04-booking/backend.md §5, kontrak D-128 + D-129 butir 2d + D-131 `rescheduleAppointment`). */
 type Props = {
     branches: { id: number; name: string; timezone: string }[];
     doctors: DoctorChipDoctor[];
@@ -188,7 +188,7 @@ function payload(data: WalkInForm, patientId: number | null) {
 }
 
 /**
- * `staff/walk-in/create` (domains/04-booking/ui.md §2.1, §2.6 (varian petugas), BOOK-18, PRD §5.2/§11.2, D-15, D-128, D-129):
+ * `staff/walk-in/create` (domains/04-booking/ui.md §2.1, §2.6 (varian petugas), BOOK-18, domains/04-booking/spec.md §4.8, domains/04-booking/ui.md §1, D-15, D-128, D-129):
  * ≥1024px dua panel "Pilih sesi" + "Detail pendaftaran" (§2), <1024px satu kolom dengan pilih pasien paling atas dan
  * tombol menempel di bawah (§7). Pasien: cari seluruh pasien klinik atau "Pasien baru" (tiga mode); checkbox wajib
  * "Identitas pasien sudah dicek". Kuota penuh = alert + sesi alternatif dari flash `walkInAlternatives`; sukses =
@@ -436,7 +436,7 @@ export default function WalkInCreate({
     }
 
     /**
-     * "Daftarkan pasien lain": semua pilihan pasien dibersihkan (03-system-design §2.2, D-129 butir 2h); dari mode ubah
+     * "Daftarkan pasien lain": semua pilihan pasien dibersihkan (domains/04-booking/ui.md §2.6, D-129 butir 2h); dari mode ubah
      * jadwal kembali ke mode walk-in biasa.
      */
     function registerAnother(): void {

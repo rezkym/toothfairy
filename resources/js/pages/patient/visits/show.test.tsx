@@ -39,7 +39,7 @@ vi.mock('@inertiajs/react', () => ({
 
 beforeEach(() => {
     setLayoutProps.mockReset();
-    // Grafik odontogram mengukur lewat ResizeObserver (08 §3a butir 2).
+    // Grafik odontogram mengukur lewat ResizeObserver (06-testing-konvensi.md §Vitest).
     vi.stubGlobal(
         'ResizeObserver',
         class {

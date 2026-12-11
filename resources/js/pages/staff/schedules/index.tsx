@@ -24,7 +24,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { index } from '@/routes/staff/schedules';
 
-/** Props `staff/schedules/index` (03-system-design §2.2, D-90). */
+/** Props `staff/schedules/index` (domains/03-schedule-sessions/backend.md §5, D-90). */
 type Props = {
     practiceSchedules: Paginated<PracticeSchedule>;
     scheduleExceptions: Paginated<ScheduleException>;

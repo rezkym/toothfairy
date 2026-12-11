@@ -31,7 +31,7 @@ type Filters = {
     date: string;
 };
 
-/** Props `public/schedule` (03-system-design §2.2, kontrak D-105). */
+/** Props `public/schedule` (domains/03-schedule-sessions/backend.md §5, kontrak D-105). */
 type Props = {
     branches: { id: number; name: string; timezone: string }[];
     doctors: DoctorChipDoctor[];

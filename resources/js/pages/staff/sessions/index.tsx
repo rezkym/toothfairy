@@ -21,7 +21,7 @@ import { SessionTable } from '@/components/sessions/session-table';
 import { Button } from '@/components/ui/button';
 import { index } from '@/routes/staff/sessions';
 
-/** Props `staff/sessions/index` (03-system-design §2.2, D-100). */
+/** Props `staff/sessions/index` (domains/03-schedule-sessions/backend.md §5, D-100). */
 type Props = {
     sessions: Paginated<Session>;
     doctors: SessionDoctor[];

@@ -84,7 +84,7 @@ type BookingSession = SessionPickerSession & {
     queue_version: number;
 };
 
-/** Props `patient/booking/create` (03-system-design §2.2, kontrak D-105 + D-117 + D-131 `rescheduleAppointment`). */
+/** Props `patient/booking/create` (domains/04-booking/backend.md §5, kontrak D-105 + D-117 + D-131 `rescheduleAppointment`). */
 type Props = {
     branches: { id: number; name: string; timezone: string }[];
     doctors: DoctorChipDoctor[];

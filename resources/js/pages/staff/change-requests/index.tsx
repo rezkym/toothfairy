@@ -13,7 +13,7 @@ import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import type { Paginated } from '@/components/paginated';
 import { approve, index } from '@/routes/staff/change-requests';
 
-/** Props `staff/change-requests/index` (03-system-design §2.2, D-176). */
+/** Props `staff/change-requests/index` (domains/06-clinical-records/backend.md §5.2, D-176). */
 type Props = {
     changeRequests: Paginated<ChangeRequest>;
     filters: ChangeRequestFilters;
@@ -40,7 +40,7 @@ function focusTriggerOrList(event: Event, testId: string): void {
 }
 
 /**
- * `staff/change-requests/index` (domains/06-clinical-records/ui.md §2.5, MED-03..05, PRD §11.3 Approval klinis, kontrak D-176, teks D-177): tab
+ * `staff/change-requests/index` (domains/06-clinical-records/ui.md §2.5, MED-03..05, domains/06-clinical-records/ui.md §1 (Approval klinis), kontrak D-176, teks D-177): tab
  * tautan `Menunggu | Selesai`, tabel → daftar baris di ponsel, sheet perbandingan sebelum/sesudah, dokter "Setujui"
  * (di sheet) + "Tolak" (outline merah → dialog catatan); asisten hanya melihat pengajuannya beserta alasan penolakan.
  * Toast dari flash server (termasuk warning konflik, D-175); redirect memperbarui daftar dan hitungan sidebar.

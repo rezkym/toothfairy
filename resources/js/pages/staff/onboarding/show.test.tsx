@@ -116,7 +116,7 @@ function byTest(id: string): HTMLElement {
     return element;
 }
 
-/** Pilih opsi Radix Select di jsdom (08 §3a). */
+/** Pilih opsi Radix Select di jsdom (06-testing-konvensi.md §Vitest Data Table). */
 function pick(field: string, label: string) {
     fireEvent.keyDown(document.getElementById(field) as HTMLElement, {
         key: 'ArrowDown',

@@ -21,7 +21,7 @@ import type { StaffVisitHistoryItem } from '@/components/visits-history/patient-
 import { index, show } from '@/routes/staff/patients';
 import { store as passwordReset } from '@/routes/staff/patients/password-reset';
 
-/** Props `staff/patients/show` (03-system-design §2.2, D-132, D-186, D-189, D-191 e). */
+/** Props `staff/patients/show` (domains/01-auth-account/backend.md §5, domains/06-clinical-records/backend.md §5.2, D-132, D-186, D-189, D-191 e). */
 type Props = {
     patient: StaffPatient;
     genders: EnumOption[];

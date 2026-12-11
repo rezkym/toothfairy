@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { dashboard } from '@/routes';
 import { create as booking } from '@/routes/patient/booking';
 
-/** Props `patient/dashboard` (03-system-design §2.2, D-136, D-189): pendaftaran mendatang + kontrol berikutnya; sapaan dari `auth.user.name`. */
+/** Props `patient/dashboard` (domains/04-booking/backend.md §5, domains/06-clinical-records/backend.md §5.2, D-136, D-189): pendaftaran mendatang + kontrol berikutnya; sapaan dari `auth.user.name`. */
 type Props = {
     upcomingAppointments: PatientDashboardAppointment[];
     nextFollowUp: PatientFollowUp | null;

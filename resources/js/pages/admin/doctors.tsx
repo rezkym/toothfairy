@@ -16,7 +16,7 @@ import type { Paginated } from '@/components/paginated';
 import { Button } from '@/components/ui/button';
 import { index } from '@/routes/admin/doctors';
 
-/** Props kontrak D-78 (03-system-design §2.2, D-255): daftar berpaginasi server dan bisa dicari (`q`). */
+/** Props kontrak D-78 (domains/02-access-organization/backend.md §5, D-255): daftar berpaginasi server dan bisa dicari (`q`). */
 type Props = {
     doctors: Paginated<Doctor>;
     filters: SearchFilter;

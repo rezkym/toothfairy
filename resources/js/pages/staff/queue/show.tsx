@@ -43,7 +43,7 @@ import { queue as queuePolling } from '@/routes/polling/staff/sessions';
 import { call, checkIn, complete } from '@/routes/staff/appointments';
 import { callNext, show } from '@/routes/staff/queue';
 
-/** Props `staff/queue/show` (03-system-design §2.2, D-148). */
+/** Props `staff/queue/show` (domains/05-queue/backend.md §5, D-148). */
 type Props = {
     session: QueueSession | null;
     sessions: QueueSessionOption[];
@@ -54,7 +54,7 @@ type Props = {
     filters: { session_id: number | null };
 };
 
-/** Lima field yang sama dengan respons `polling.staff.sessions.queue` (03 §7, D-156); `initialData` hook [D-157]. */
+/** Lima field yang sama dengan respons `polling.staff.sessions.queue` (domains/05-queue/backend.md §5, D-156); `initialData` hook [D-157]. */
 type QueueData = Pick<
     Props,
     'counts' | 'appointments' | 'call_next' | 'reorder'

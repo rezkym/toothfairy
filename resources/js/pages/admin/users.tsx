@@ -22,7 +22,7 @@ import { UserSheet } from '@/components/users/user-sheet';
 import { index } from '@/routes/admin/users';
 import { store as passwordReset } from '@/routes/admin/users/password-reset';
 
-/** Props `admin/users` (03-system-design §2.2, D-80, D-213 g, D-255): `users` = Resource collection berpaginasi `{data, links, meta}`. */
+/** Props `admin/users` (domains/02-access-organization/backend.md §5, D-80, D-213 g, D-255): `users` = Resource collection berpaginasi `{data, links, meta}`. */
 type Props = {
     users: Paginated<AdminUser>;
     filters: UserFilterValues;

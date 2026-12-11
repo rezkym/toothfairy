@@ -99,7 +99,7 @@ function renderPage(sessions = [base]) {
 }
 
 beforeEach(() => {
-    // Radix Select di jsdom (08 §3a).
+    // Radix Select di jsdom (06-testing-konvensi.md §Vitest Data Table).
     Element.prototype.scrollIntoView = vi.fn();
     Element.prototype.hasPointerCapture = vi.fn(() => false);
     Element.prototype.releasePointerCapture = vi.fn();

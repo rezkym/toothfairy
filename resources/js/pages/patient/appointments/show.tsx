@@ -20,7 +20,7 @@ import type {
 import { dashboard } from '@/routes';
 import { show } from '@/routes/patient/appointments';
 
-/** Props `patient/appointments/show` (03-system-design §2.2, D-138). */
+/** Props `patient/appointments/show` (domains/04-booking/backend.md §5, D-138). */
 type Props = {
     appointment: PatientAppointmentDetail;
     events: PatientAppointmentEvent[];

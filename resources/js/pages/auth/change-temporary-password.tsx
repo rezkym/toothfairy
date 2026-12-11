@@ -46,7 +46,7 @@ function FocusFirstError({
 }
 
 /**
- * Kontrak [D-62, 03-system-design §2.2]: `errors.password` = aturan password / sama dengan password
+ * Kontrak [D-62, domains/01-auth-account/backend.md §2, §7]: `errors.password` = aturan password / sama dengan password
  * sementara; `errors.throttle` = terkunci rate limit (sisa detik sudah di dalam pesan). Teks D-63.
  */
 export default function ChangeTemporaryPassword({ passwordRules }: Props) {

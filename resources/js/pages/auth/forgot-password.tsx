@@ -10,7 +10,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { manualCode } from '@/routes/password';
 import { request } from '@/routes/password/otp';
 
-/** Flash khusus halaman ini (03-system-design §2.2, D-199/D-200). */
+/** Flash khusus halaman ini (domains/01-auth-account/backend.md §5, D-199/D-200). */
 type ForgotPasswordFlash = {
     deliveryProblem?: boolean;
     resetExpired?: boolean;
@@ -40,7 +40,7 @@ function FocusPhoneError({
 }
 
 /**
- * Kontrak [D-199, 03-system-design §2.2]: sukses → `auth/verify-otp` + toast netral; `errors.phone` = format salah;
+ * Kontrak [D-199, domains/01-auth-account/backend.md §2, §7]: sukses → `auth/verify-otp` + toast netral; `errors.phone` = format salah;
  * `errors.throttle` = jeda/batas permintaan (sisa detik di dalam pesan); flash `deliveryProblem` = layanan WhatsApp
  * bermasalah (OPS-08); flash `resetExpired` = token password baru tidak berlaku (D-200). Teks D-201. Link ke
  * `auth/reset-code` untuk kode reset dari klinik (D-36, D-205).

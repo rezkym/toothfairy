@@ -37,7 +37,7 @@ import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes/staff';
 import { show } from '@/routes/staff/visits';
 
-/** Props `staff/visits/show` (03-system-design §2.2, D-167, D-176, D-182, D-186, D-189, D-191 e). */
+/** Props `staff/visits/show` (domains/06-clinical-records/backend.md §5.1, D-167, D-176, D-182, D-186, D-189, D-191 e). */
 type Props = {
     visit: StaffVisit;
     medicalRecord: StaffMedicalRecord;

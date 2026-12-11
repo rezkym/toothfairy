@@ -10,7 +10,7 @@ import { focusTrigger } from '@/components/form-sheet';
 import { Button } from '@/components/ui/button';
 import { index } from '@/routes/admin/branches';
 
-/** Props kontrak D-76 (03-system-design §2.2, D-255): daftar berpaginasi server dan bisa dicari (`q`). */
+/** Props kontrak D-76 (domains/02-access-organization/backend.md §5, D-255): daftar berpaginasi server dan bisa dicari (`q`). */
 type Props = {
     branches: Paginated<Branch>;
     filters: SearchFilter;

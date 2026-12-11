@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/password/manual-code';
 
-/** Flash khusus halaman ini: kode tidak berlaku lagi saat password disimpan (03-system-design §2.2, D-204). */
+/** Flash khusus halaman ini: kode tidak berlaku lagi saat password disimpan (domains/01-auth-account/backend.md §5, D-204). */
 type ResetCodeFlash = {
     resetExpired?: boolean;
 };
@@ -58,7 +58,7 @@ function FocusFirstError({
  * `auth/reset-code` (domains/01-auth-account/ui.md §1, §4, AUTH-14, D-36; kontrak D-204; teks D-205): pemilik akun memasukkan Nomor HP + kode
  * reset dari petugas. `errors.code` = pesan netral (tidak membedakan nomor/kode/kedaluwarsa), `errors.phone` = format
  * nomor, `errors.throttle` = batas 5 percobaan/menit (alert warning, pola D-201), flash `resetExpired` = kode tidak
- * berlaku lagi saat password disimpan. Sukses → `auth/reset-password`. Kode tidak disimpan di URL/storage (07 §3a).
+ * berlaku lagi saat password disimpan. Sukses → `auth/reset-password`. Kode tidak disimpan di URL/storage (04-security-privacy.md §Privasi (di layar)).
  */
 export default function ResetCode() {
     const flash = usePage().flash as ResetCodeFlash;

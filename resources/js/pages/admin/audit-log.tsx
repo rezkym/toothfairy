@@ -29,7 +29,7 @@ import { focusTrigger } from '@/components/form-sheet';
 import type { Paginated } from '@/components/paginated';
 import { index } from '@/routes/admin/audit-log';
 
-/** Props `admin/audit-log` (03-system-design §2.2, kontrak D-218): hanya baris halaman ini (`per_page`, bawaan 10). */
+/** Props `admin/audit-log` (domains/10-reports-audit/backend.md §5.3, kontrak D-218): hanya baris halaman ini (`per_page`, bawaan 10). */
 type Props = {
     logs: Paginated<AuditLogEntry>;
     filters: AuditLogFilterValues;

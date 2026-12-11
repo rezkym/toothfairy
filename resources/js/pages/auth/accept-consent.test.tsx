@@ -86,7 +86,7 @@ function renderPage(
 }
 
 beforeEach(() => {
-    // Radix Checkbox memakai ResizeObserver, yang tidak ada di jsdom (08 §3a butir 2).
+    // Radix Checkbox memakai ResizeObserver, yang tidak ada di jsdom (06-testing-konvensi.md §Vitest).
     vi.stubGlobal(
         'ResizeObserver',
         class {

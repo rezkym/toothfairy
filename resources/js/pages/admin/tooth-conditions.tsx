@@ -8,7 +8,7 @@ import { focusTrigger } from '@/components/form-sheet';
 import { Button } from '@/components/ui/button';
 import { index } from '@/routes/admin/tooth-conditions';
 
-/** Props kontrak D-215 (03-system-design §2.2). */
+/** Props kontrak D-215 (domains/07-odontogram/backend.md §5.3). */
 type Props = {
     toothConditions: ToothCondition[];
 };

@@ -31,7 +31,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { approve } from '@/routes/staff/appointments';
 import { index } from '@/routes/staff/approvals';
 
-/** Props `staff/approvals/index` (03-system-design §2.2, D-121). */
+/** Props `staff/approvals/index` (domains/04-booking/backend.md §5, D-121). */
 type Props = {
     approvals: Paginated<Approval>;
     doctors: SessionDoctor[];

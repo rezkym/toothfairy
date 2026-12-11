@@ -23,7 +23,7 @@ type Props = {
 };
 
 /**
- * Kontrak [D-64, 03-system-design §2.2]: `errors.consent_accepted` = centang wajib;
+ * Kontrak [D-64, domains/01-auth-account/backend.md §2, §7]: `errors.consent_accepted` = centang wajib;
  * `errors.consent_text_id` = versi basi. Teks halaman D-65.
  */
 export default function AcceptConsent({

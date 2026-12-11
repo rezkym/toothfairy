@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { index } from '@/routes/admin/settings';
 
-/** Props kontrak D-108 (03-system-design §2.2): hanya key terdaftar. */
+/** Props kontrak D-108 (domains/11-admin-settings/backend.md §5): hanya key terdaftar. */
 type Props = {
     systemSettings: { default_session_capacity: number };
 };

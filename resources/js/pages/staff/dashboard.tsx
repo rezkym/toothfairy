@@ -20,7 +20,7 @@ type DashboardCounts = {
     completed_today: number;
 };
 
-/** Props `staff/dashboard` (03-system-design §2.2, D-123 pengingat + D-161 kartu/sesi/praktik). */
+/** Props `staff/dashboard` (domains/04-booking/backend.md §5, D-123 pengingat + D-161 kartu/sesi/praktik). */
 type Props = {
     pendingApprovalsReminderCount: number;
     dashboardCounts: DashboardCounts;
@@ -38,7 +38,7 @@ const COUNT_CARDS: { key: keyof DashboardCounts; label: string }[] = [
 ];
 
 /**
- * `staff/dashboard` (domains/04-booking/ui.md §2.7, REPORT-01, BOOK-17, PRD §11.2; teks D-124, D-162): (1) alert pengingat "N pendaftaran
+ * `staff/dashboard` (domains/04-booking/ui.md §2.7, REPORT-01, BOOK-17, domains/04-booking/ui.md §1; teks D-124, D-162): (1) alert pengingat "N pendaftaran
  * menunggu untuk sesi hari ini" + "Tinjau" (D-124, tanpa alert bila 0); (2) kartu angka 4 kolom (2×2 ponsel); (3) "Sesi
  * hari ini"; (4) "Dokter & cabang yang Anda tangani" (chip cabang). Tombol utama "Buka antrean" = sesi pilihan server
  * `nextQueueSessionId`. Tanpa izin `queue.manage` seksi (3) dan tombol utama tidak dirender (D-162 Q5). Tanpa polling.
@@ -148,7 +148,7 @@ export default function Dashboard({
 }
 
 /**
- * Seksi "Dokter & cabang yang Anda tangani" (domains/04-booking/ui.md §2.7 butir (4), PRD §11.2, D-162 Q7): daftar baris design/04-components/03-tables-lists.md §Daftar baris dan ringkasan,
+ * Seksi "Dokter & cabang yang Anda tangani" (domains/04-booking/ui.md §2.7 butir (4), domains/04-booking/ui.md §1, D-162 Q7): daftar baris design/04-components/03-tables-lists.md §Daftar baris dan ringkasan,
  * avatar inisial + nama dokter + chip cabang (Badge neutral, pola `admin/doctors`). Kosong: bingkai + judul + satu kalimat.
  */
 function HandledDoctorList({ doctors }: { doctors: SessionDoctor[] }) {

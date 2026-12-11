@@ -11,7 +11,7 @@ import { formatCountdown, useCountdown } from '@/hooks/use-countdown';
 import { request } from '@/routes/password';
 import { store } from '@/routes/password/otp/verify';
 
-/** Props tepat dari `OtpPasswordResetController::showVerify` (03-system-design §2.2, D-199/D-200). */
+/** Props tepat dari `OtpPasswordResetController::showVerify` (domains/01-auth-account/backend.md §5, D-199/D-200). */
 type Props = {
     maskedPhone: string;
     resendAfterSeconds: number;
@@ -79,7 +79,7 @@ function ResendCode({ initialSeconds }: { initialSeconds: number }) {
 }
 
 /**
- * Kontrak [D-199/D-200, 03-system-design §2.2]: `errors.code` = kode salah/format salah (pesan netral);
+ * Kontrak [D-199/D-200, domains/01-auth-account/backend.md §2, §7]: `errors.code` = kode salah/format salah (pesan netral);
  * `errors.throttle` = batas percobaan; sukses → `auth/reset-password`. Teks D-201.
  */
 export default function VerifyOtp({

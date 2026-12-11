@@ -15,7 +15,7 @@ import { PatientVisitOdontogram } from '@/components/visits-history/patient-visi
 import { formatLongDate } from '@/lib/format-date';
 import { index, show } from '@/routes/patient/visits';
 
-/** Props `patient/visits/show` (03-system-design §2.2 "Riwayat kunjungan", D-181, D-191 a, D-192 d2). */
+/** Props `patient/visits/show` (domains/06-clinical-records/backend.md §5.2 (`patient/visits/show`), D-181, D-191 a, D-192 d2). */
 type Props = {
     visit: PatientVisit;
     /** Data periodontal kunjungan; hanya ada bila odontogram kunjungan terlihat. */
