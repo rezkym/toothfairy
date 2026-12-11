@@ -9,11 +9,11 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 
 /**
- * ACCESS-10, PRD §11.3 Delegasi, D-32; halaman `staff/delegations/index` untuk asisten (MT-T6.3a-02 bagian B): domains/06-clinical-records/ui.md §2.6
+ * ACCESS-10, domains/06-clinical-records/ui.md §1 Delegasi, D-32; halaman `staff/delegations/index` untuk asisten (MT-T6.3a-02 bagian B): domains/06-clinical-records/ui.md §2.6
  * (tabel delegasi miliknya + daftar permintaannya — status, catatan penolakan; "Minta izin edit" → form di sheet: dokter + cabang
  * dari assignment aktif, field checklist tanpa Catatan internal, berlaku sampai wajib [D-38], centang "Boleh mengatur apa yang
  * dilihat pasien", alasan wajib), design/03-layout-navigation-sidebar.md §2.1 (item Delegasi juga untuk asisten), design/04-components/02-cards-alerts-badges.md §8.2, design/04-components/05-overlays-feedback.md §2, design/05-ux-writing.md §15.1, design/06-accessibility.md §Fokus keyboard, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal,
- * kontrak D-172/D-173 (03-system-design §2.2), teks dan bentuk D-174. Props/otorisasi sudah di Feature (`DelegationIndexTest`,
+ * kontrak D-172/D-173 (domains/06-clinical-records/backend.md §1 dan §5), teks dan bentuk D-174. Props/otorisasi sudah di Feature (`DelegationIndexTest`,
  * `MedicalEditDelegationRequestTest`); di sini hanya alur ujung-ke-ujung, tampilan dan keyboard (D-111).
  */
 const ASSISTANT_DELEGATION_NAV = '[data-sidebar="sidebar"] [data-test="nav-doctor-delegations"]';

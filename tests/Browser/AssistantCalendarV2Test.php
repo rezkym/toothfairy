@@ -12,7 +12,7 @@ require_once __DIR__.'/AssistantCalendarHelpers.php';
 beforeEach(fn () => calFreezeClock());
 
 /**
- * F2-BR2: Browser test kalender asisten v2 (D-313..D-324; harapan `08-testing` §3j tabel "Harapan Browser test v2",
+ * F2-BR2: Browser test kalender asisten v2 (D-313..D-324; harapan domains/08-assistant-calendar/tests.md §2 (Tampilan),
  * domains/08-assistant-calendar/ui.md §2 dan §3, domains/08-assistant-calendar/ui-calendar-grid.md §3.1–§3.7, domains/08-assistant-calendar/ui-panels.md §3.9–§3.13, domains/08-assistant-calendar/ui.md §4, design/06-accessibility.md §Kalender asisten). Harapan diambil dari dokumen, bukan dari kode; kegagalan karena kode dilaporkan
  * di `BR2-LAPORAN.md`, harapan tidak disesuaikan. Data, Policy, dan aturan muat murni sudah dibuktikan Feature
  * (`tests/Feature/Calendar`) dan Vitest; di sini hanya yang butuh browser nyata: ukuran terhitung, drag pointer/keyboard,
@@ -545,7 +545,7 @@ it('D-378 (c), design/04 §14.3 [08 §3j]: Hari — label jam pertama sumbu = ja
     ]);
     $labels = '() => [...document.querySelectorAll(\'[data-test="calendar-axis"] [data-test="calendar-hour-label"]\')].map((el) => el.textContent)';
 
-    // K1 (08 §3 butir 2): satu kunjungan; `resize` + `navigate` per lebar/tampilan.
+    // K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar): satu kunjungan; `resize` + `navigate` per lebar/tampilan.
     $page = calPage(390, 844, '/staff/dashboard');
     $phone = $page->script($labels);
     expect($phone[0])->toBe('11.00', 'lebar 390 Hari (satu dokter): sumbu mulai jam bulat sesi pertama dokter itu')
@@ -571,7 +571,7 @@ it('D-316 (7), 03 §2.2 "Polling" [08 §3j]: reload berkala dijeda selama dialog
         ->assertScript(CAL_DIALOG_SETTLED, true)->type('#reason', 'Alasan sebagian');
     $eka = calAppointment($session, 'Eka Putri', AppointmentStatus::Registered, 3);
     // Interval polling 10 dtk (POLLING_INTERVAL_SLOW_MS) > batas assertion 5 dtk: `wait(11)` = satu siklus penuh (alasan
-    // sama dengan test polling v1, 08 §3j "wait(11) beralasan"); tanpa satu siklus penuh, jeda polling tidak terbukti.
+    // sama dengan test polling v1, 06-testing-pola-browser.md §Penantian: tanpa jeda tetap (wait(11) beralasan)); tanpa satu siklus penuh, jeda polling tidak terbukti.
     $page->wait(11);
     $page->assertPresent(CAL_MOVE_DIALOG)->assertSeeIn('@calendar-count', '2 janji temu')->assertMissing(calCard($eka));
     expect($page->script('() => document.getElementById("reason").value'))->toBe('Alasan sebagian');
@@ -807,7 +807,7 @@ it('D-329, design/04 §14.9 [08 §3j, R3-REVIEW no. 8]: ponsel 390 — judul tan
     calFixture();
 
     // "Kam, 20 Agu 2026" dan "Jum, 28 Agu 2026" = judul pendek terlebar 2026–2027 (16px/600); "Min" dan "Sen" sebagai pembanding.
-    // K1 (08 §3 butir 2): satu kunjungan; `navigate` per tanggal.
+    // K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar): satu kunjungan; `navigate` per tanggal.
     $page = null;
     foreach (['2026-08-20' => 'Kam, 20 Agu 2026', '2026-08-28' => 'Jum, 28 Agu 2026', '2026-08-30' => 'Min, 30 Agu 2026', '2026-11-30' => 'Sen, 30 Nov 2026'] as $date => $title) {
         $page = calPage(390, 844, "/staff/dashboard?date={$date}", $page)->assertSeeIn('@calendar-date-title', $title);
@@ -873,7 +873,7 @@ it('D-392 (S1), design/04 §14.9 [08 §3k]: ponsel 390 — segmen Hari/Minggu be
 
 /*
  * K4 — rombak visual tanpa wadah pita (D-360 keputusan user 2 Des 2026; D-361..D-371). Harapan dari domains/08-assistant-calendar/ui-calendar-grid.md §3.1–§3.5, domains/08-assistant-calendar/ui.md §2.6–§2.7
- * dan 08 §3j; ukuran terhitung di browser nyata.
+ * dan domains/08-assistant-calendar/tests.md §2; ukuran terhitung di browser nyata.
  */
 it('D-360, D-362, D-369, design/04 §14.4 [08 §3j]: sesi tanpa permukaan — tanpa latar, garis, atau radius; label, daftar kotak, dan tombol teks tanpa tambalan latar/z-index', function () {
     [, , , $session] = calFixture(['Siti Aminah' => AppointmentStatus::Registered, 'Budi Santoso' => AppointmentStatus::Waiting]);

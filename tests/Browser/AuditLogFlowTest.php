@@ -6,10 +6,10 @@ use App\Models\User;
 use Spatie\Activitylog\Models\Activity;
 
 /**
- * OPS-05, NFR-15, PRD §11.4/§12.5; halaman `admin/audit-log` (domains/10-reports-audit/ui.md §2.2), kontrak D-218 (03-system-design §2.2; keputusan
+ * OPS-05, NFR-15, domains/10-reports-audit/ui.md §1, 04-security-privacy.md §Audit; halaman `admin/audit-log` (domains/10-reports-audit/ui.md §2.2), kontrak D-218 (domains/10-reports-audit/backend.md §1 dan §5; keputusan
  * USER K1–K6: nilai klinis tidak pernah tampil, teks alasan tampil, identitas pasien dan nama berkas disembunyikan), keputusan
  * D-219 (tampilan, jawaban orchestrator), tabel/daftar design/04-components/03-tables-lists.md §Tabel dan bingkai gulir + design/03-layout-navigation.md §6, sheet design/04-components/05-overlays-feedback.md §2, fokus D-114, nav
- * design/03-layout-navigation-sidebar.md §2.1. Hanya yang tak bisa dibuktikan Feature/Vitest (08 §3 D-111): alur ujung-ke-ujung, ukuran/posisi terhitung,
+ * design/03-layout-navigation-sidebar.md §2.1. Hanya yang tak bisa dibuktikan Feature/Vitest (06-testing-pola-browser.md §Kapan Browser dipakai, D-111): alur ujung-ke-ujung, ukuran/posisi terhitung,
  * keyboard, bahwa nilai rahasia fixture tidak ada di DOM (termasuk atribut `data-page` Inertia).
  * [D-402] Isi halaman (judul, h1, kolom, baris, filter, kalender rentang, paginasi), isi sheet per jenis log, dan menu per peran
  * dipindah ke Vitest (`pages/admin/audit-log`, `audit-log-table`, `audit-log-filters`, `audit-log-detail`, `date-range-filter`,
@@ -88,7 +88,7 @@ function alfHorizontalScroll(): string
 }
 
 /**
- * Memilih opsi filter [D-402; 08 §3 butir 6: tunggu keadaan, bukan jeda]. Radix Select menulis `data-state="closed"` pada
+ * Memilih opsi filter [D-402; 06-testing-pola-browser.md §Penantian: tanpa jeda tetap: tunggu keadaan, bukan jeda]. Radix Select menulis `data-state="closed"` pada
  * pemicu sejak dipasang, jadi syarat itu sendirian sudah benar sebelum apa pun terjadi dan tidak menunggu transisi.
  * Yang ditunggu di sini: pemicu ada, tertutup, DAN daftar pilihan (`[role="listbox"]`, dirender di portal) sudah hilang
  * dari DOM, yakni animasi keluar pilihan sebelumnya selesai. `assertScript` mengulang sampai benar. Selesainya

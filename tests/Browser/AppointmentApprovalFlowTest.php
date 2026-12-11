@@ -15,7 +15,7 @@ use Carbon\CarbonImmutable;
  * BOOK-14, BOOK-16, BOOK-17; halaman `staff/approvals/index` (domains/04-booking/ui.md §2.5, teks & pola D-122): filter dokter/cabang/tanggal,
  * grup "Sesi hari ini/berjalan" + alert warning (design/04-components/02-cards-alerts-badges.md §3), tabel design/04-components/03-tables-lists.md §Tabel dan bingkai gulir + daftar dua baris ponsel (design/03-layout-navigation.md §6),
  * sheet detail design/04-components/05-overlays-feedback.md §2, dialog tolak design/04-components/05-overlays-feedback.md §1 + design/05-ux-writing.md §8, toast D-120, badge sidebar "Persetujuan N"
- * design/03-layout-navigation-sidebar.md §2.1; kontrak D-120/D-121 (03-system-design §2.2). Waktu nyata: browser tidak memakai travelTo.
+ * design/03-layout-navigation-sidebar.md §2.1; kontrak D-120/D-121 (domains/04-booking/backend.md §1 dan §5). Waktu nyata: browser tidak memakai travelTo.
  */
 const APPROVAL_SHEET = '[data-test="approval-sheet"]';
 const REJECT_DIALOG = '[data-test="reject-dialog"]';

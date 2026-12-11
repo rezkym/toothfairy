@@ -39,7 +39,7 @@ function bottomBarDoctorWithPatients(): User
 }
 
 /**
- * Halaman `staff/patients` di `$width`. Pola K1 (08 §3 [D-111] butir 2): test yang memeriksa beberapa lebar memanggilnya dengan
+ * Halaman `staff/patients` di `$width`. Pola K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111]): test yang memeriksa beberapa lebar memanggilnya dengan
  * `$page = null` pada lebar pertama (satu `visit`), lalu menyerahkan `$page` itu kembali pada lebar berikutnya (`resize` + `navigate`).
  */
 function bottomBarPage(int $width, mixed $page = null): mixed

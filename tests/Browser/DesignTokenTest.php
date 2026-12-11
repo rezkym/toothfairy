@@ -32,7 +32,7 @@ it('D-252: latar login --background, tombol utama --primary, token warna sesuai 
     $page = visit('/login')->assertNoJavaScriptErrors();
 
     // Satu kunjungan memeriksa semuanya; selisih dikumpulkan per nama (token atau butir) agar satu kegagalan tidak menutupi yang lain
-    // dan pesan gagal menyebut ID sumber dan nama token (08 §3 [D-111] butir 3).
+    // dan pesan gagal menyebut ID sumber dan nama token (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111]).
     $selisih = [];
     $periksa = function (string $nama, string $diharapkan, string $didapat) use (&$selisih): void {
         if ($didapat !== $diharapkan) {

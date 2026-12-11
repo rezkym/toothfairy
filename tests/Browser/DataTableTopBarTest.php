@@ -107,7 +107,7 @@ function topBarDoctorWithApprovals(): User
 }
 
 /**
- * Halaman `$url` di `$width`. Pola K1 (08 §3 [D-111] butir 2): test yang memeriksa beberapa lebar memanggilnya dengan
+ * Halaman `$url` di `$width`. Pola K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111]): test yang memeriksa beberapa lebar memanggilnya dengan
  * `$page = null` pada lebar pertama (satu `visit`), lalu menyerahkan `$page` itu kembali pada lebar berikutnya: `resize` +
  * `navigate` (pemuatan ulang penuh di lebar baru dan kembali ke `$url`, sehingga fokus, centang, dan URL dari putaran
  * sebelumnya tidak terbawa; `url` boleh berbeda per putaran).

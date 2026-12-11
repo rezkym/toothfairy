@@ -10,7 +10,7 @@ use App\Models\User;
  * di sini tinggal alur tambah/ubah/galat, keyboard-fokus, dan tata letak.
  * SCHED-01, OPS-07, ACCESS-08/09; halaman `admin/branches` (domains/02-access-organization/ui.md §2.1, teks D-77), tabel & daftar
  * design/04-components/03-tables-lists.md §Tabel dan bingkai gulir + design/03-layout-navigation.md §6, sheet design/04-components/05-overlays-feedback.md §2, field design/04-components/01-buttons-forms.md §3, menu design/03-layout-navigation-sidebar.md §2.1,
- * kontrak D-76 (03-system-design §2.2).
+ * kontrak D-76 (domains/02-access-organization/backend.md §1 dan §3).
  */
 function branchAdmin(): User
 {

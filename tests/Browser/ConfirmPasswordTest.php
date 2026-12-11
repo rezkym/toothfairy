@@ -4,7 +4,7 @@ use App\Models\User;
 
 /**
  * AUTH-14; halaman kit `auth/confirm-password` berbahasa Indonesia sesuai design/05-ux-writing.md, kerangka auth (D-47),
- * teks D-69; kontrak 03-system-design §2.2 (D-68).
+ * teks D-69; kontrak domains/01-auth-account/backend.md §1 (D-68).
  * Isi halaman dan galat dibuktikan Vitest `pages/auth/confirm-password.test.tsx` + Feature `Auth/ConfirmPasswordMessageTest` [D-402];
  * file ini hanya kerangka/tata letak terhitung dan keyboard/fokus.
  */

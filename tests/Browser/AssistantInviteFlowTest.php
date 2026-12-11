@@ -12,7 +12,7 @@ use Carbon\CarbonImmutable;
 /**
  * ACCESS-03, D-23, DL-37, D-83/D-84; halaman `staff/assistants/index` (domains/02-access-organization/ui.md §2.4, teks D-84):
  * tabel design/04-components/03-tables-lists.md §Tabel dan bingkai gulir + design/03-layout-navigation.md §6, dialog design/04-components/05-overlays-feedback.md §1, field design/04-components/01-buttons-forms.md §3, menu design/03-layout-navigation-sidebar.md §2.1,
- * kontrak undangan 03-system-design §2.2 (JSON 201 + CSRF XSRF-TOKEN). Tombol cabut assignment + dialog konfirmasi
+ * kontrak undangan domains/02-access-organization/backend.md §1 dan §3 (JSON 201 + CSRF XSRF-TOKEN). Tombol cabut assignment + dialog konfirmasi
  * (MT-T2.7-01 bagian B, D-86/D-87, domains/02-access-organization/ui.md §2.4, design/04-components/05-overlays-feedback.md §1) ada di bagian akhir berkas; cabut undangan oleh dokter (MT-T10.5-02 bagian 1, D-237 butir 4) ada di bagian tengah berkas.
  */
 const FAR_FUTURE = '2036-11-15 12:00:00';

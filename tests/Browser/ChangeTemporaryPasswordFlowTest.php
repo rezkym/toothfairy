@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * AUTH-07, TC-09 (browser), NFR-01; isi halaman `auth/change-temporary-password` di domains/01-auth-account/ui.md §3
- * + teks D-63; kontrak 03-system-design §2.2 (D-62).
+ * + teks D-63; kontrak domains/01-auth-account/backend.md §1 dan §3 (D-62).
  * Isi halaman, galat, dan alert dibuktikan Vitest `pages/auth/change-temporary-password.test.tsx` + Feature
  * `Auth/TemporaryPasswordGateTest` [D-402]; file ini hanya alur, kerangka/tata letak terhitung, dan keyboard/fokus.
  */

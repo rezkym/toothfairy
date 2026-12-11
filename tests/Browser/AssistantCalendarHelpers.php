@@ -146,7 +146,7 @@ function calSessionOf(Doctor $doctor): AppointmentSession
 }
 
 /**
- * Halaman kalender `$url` di `$width`×`$height`. Pola K1 (08 §3 [D-111] butir 2): loop lebar memanggilnya dengan `$page = null`
+ * Halaman kalender `$url` di `$width`×`$height`. Pola K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111]): loop lebar memanggilnya dengan `$page = null`
  * pada putaran pertama (satu `visit`), lalu menyerahkan `$page` itu kembali pada putaran berikutnya: `resize` + `navigate`
  * (pemuatan ulang penuh di ukuran baru; `$url` boleh berbeda per putaran). Pemanggil tanpa `$page` tidak berubah.
  */

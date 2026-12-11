@@ -4,7 +4,7 @@ use App\Models\User;
 
 /**
  * AUTH-14, NFR-01; alur profil → "Ubah nomor HP" → konfirmasi password kit → `settings/phone`
- * (domains/01-auth-account/ui.md §3, alur ubah nomor HP, teks D-69); kontrak 03-system-design §2.2 (D-68).
+ * (domains/01-auth-account/ui.md §3, alur ubah nomor HP, teks D-69); kontrak domains/01-auth-account/backend.md §1 dan §3 (D-68).
  */
 function phoneUser(array $attributes = []): User
 {

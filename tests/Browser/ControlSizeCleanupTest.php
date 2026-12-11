@@ -82,12 +82,12 @@ function controlSizeRows(): void
 }
 
 /**
- * Sheet sudah diam: `[role="dialog"]` ada dan animasi bukanya (beserta turunannya) tidak berjalan lagi (08 §3 [D-111] butir 6),
+ * Sheet sudah diam: `[role="dialog"]` ada dan animasi bukanya (beserta turunannya) tidak berjalan lagi (06-testing-pola-browser.md §Penantian: tanpa jeda tetap [D-111]),
  * pengganti jeda tetap `wait(0.5)`. Berkas ini mandiri (file test lain tidak dimuat pada proses paralel).
  */
 const CONTROL_SIZE_SHEET_SETTLED = '() => { const dialog = document.querySelector(\'[role="dialog"]\'); return dialog !== null && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
 
-// Pola K1 (08 §3 [D-111] butir 2): satu `visit` per halaman, tiap lebar `resize` + `refresh`.
+// Pola K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111]): satu `visit` per halaman, tiap lebar `resize` + `refresh`.
 it('D-251 butir 7, D-265, D-266, D-291, D-292, D-294: halaman petugas (pasien, walk-in oleh asisten, persetujuan; dengan baris data) — Input, Urutkan menurut, kotak pilih, dan Button bawaan 44/40', function (string $path, string $name, bool $asAssistant) {
     controlSizeStaff($asAssistant);
     controlSizeRows();

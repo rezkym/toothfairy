@@ -16,14 +16,14 @@ require_once __DIR__.'/AssistantCalendarHelpers.php';
 beforeEach(fn () => calFreezeClock());
 
 /**
- * F2-BR: alur ujung-ke-ujung kalender dashboard asisten (D-306..D-312; 03-system-design §2.2, domains/08-assistant-calendar/ui.md §2 dan §3, domains/08-assistant-calendar/ui-calendar-grid.md §3.1–§3.7, domains/08-assistant-calendar/ui-panels.md §3.9–§3.13,
+ * F2-BR: alur ujung-ke-ujung kalender dashboard asisten (D-306..D-312; domains/08-assistant-calendar/backend.md §1, domains/08-assistant-calendar/ui.md §2 dan §3, domains/08-assistant-calendar/ui-calendar-grid.md §3.1–§3.7, domains/08-assistant-calendar/ui-panels.md §3.9–§3.13,
  * design/06-accessibility.md §Kalender asisten). Kontrak data (props, JSON detail/riwayat, Policy, query) sudah dibuktikan Feature `tests/Feature/Calendar`
  * dan komponen oleh Vitest: di sini hanya yang butuh browser nyata (tampilan terhitung, keyboard/fokus, tumpukan panel,
  * perilaku Inertia di P-LAPORAN §4). Jam test dibekukan ke 12.00 WIB hari ini untuk test dan server browser (`calFreezeClock`,
  * P3-5; dulu waktu nyata dan gagal sekitar 23.20–23.50): sesi dibuat berjalan di hari lokal cabang WIB (mulai ≤ 30 menit lalu).
  *
  * F2-BR2 (v2, D-313..D-324): test v1 yang bertentangan dengan keputusan v2 diganti di sini dengan harapan setara atau lebih
- * ketat (08-testing §3j); harapan v2 baru ada di `AssistantCalendarV2Test.php`. Helper bersama: `AssistantCalendarHelpers.php`.
+ * ketat (domains/08-assistant-calendar/tests.md §2); harapan v2 baru ada di `AssistantCalendarV2Test.php`. Helper bersama: `AssistantCalendarHelpers.php`.
  */
 it('D-307, design/04 §14 [v2 D-313, D-318, D-319]: asisten murni membuka /dashboard dan melihat kalender (toolbar dengan tanggal-judul, kolom dokter, pita sesi berlabel kecil, kotak; h1 hanya untuk pembaca layar)', function () {
     [, $doctor, , $session, $appointments] = calFixture(['Siti Aminah' => AppointmentStatus::Registered, 'Budi Santoso' => AppointmentStatus::Waiting]);
@@ -83,7 +83,7 @@ it('NFR-01, design/04 §14.2, §14.3, §14.5, §14.9 [v2 D-314, D-319 (4) (7), D
     // Satu baris toolbar = rentang vertikal tanggal-judul, Hari/Minggu, dan Dokter saling beririsan.
     $oneRow = '() => { const rects = ["calendar-date-title", "calendar-view", "calendar-filter-doctor"].map((id) => document.querySelector(`[data-test="${id}"]`).getBoundingClientRect()); return Math.max(...rects.map((r) => r.top)) < Math.min(...rects.map((r) => r.bottom)); }';
 
-    // Pola K1 (08 §3 butir 2): halaman dibuka sekali, tiap lebar `resize` + `refresh`. Sebelumnya `calPage()` per lebar
+    // Pola K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar): halaman dibuka sekali, tiap lebar `resize` + `refresh`. Sebelumnya `calPage()` per lebar
     // (kunjungan + refresh = 6 navigasi) sempat habis waktu 5 dtk saat F2 paralel berbeban tinggi (T2-LAPORAN).
     $page = visit('/dashboard');
     foreach ([390 => 844, 768 => 1024, 1440 => 900] as $width => $height) {
@@ -362,7 +362,7 @@ it('P-LAPORAN §4, 03 §2.2 "Polling": reload berkala tidak memutus panel yang t
     $page->click(calCard($appointment))->assertPresent(CAL_DETAIL)->assertScript(calHas(CAL_DETAIL, 'Siti Aminah'), true);
 
     // Pendaftaran baru muncul di server saat panel terbuka. Interval polling kalender 10 dtk (POLLING_INTERVAL_SLOW_MS)
-    // lebih lama dari batas assertion 5 dtk, jadi satu `wait(11)` menunggu satu siklus penuh (08 §3 butir 6: alasan ditulis).
+    // lebih lama dari batas assertion 5 dtk, jadi satu `wait(11)` menunggu satu siklus penuh (06-testing-pola-browser.md §Penantian: tanpa jeda tetap: alasan ditulis).
     $other = calAppointment($session, 'Budi Santoso', AppointmentStatus::Waiting, 2);
     $page->wait(11);
 
