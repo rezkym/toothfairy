@@ -23,7 +23,7 @@ import {
 } from '@/lib/format-date';
 import formatDateSource from '@/lib/format-date.ts?raw';
 
-// D-240 butir 2, D-102/D-149, design/07 §3: helper bersama menjaga tanggal dan jam tampilan di zona cabang.
+// D-240 butir 2, D-102/D-149, design/05-ux-writing.md §15.1: helper bersama menjaga tanggal dan jam tampilan di zona cabang.
 describe('formatShortDateInZone (D-102, D-240)', () => {
     it.each([
         ['Asia/Jakarta', '31 Des 2026'],
@@ -52,7 +52,7 @@ describe('formatTimeWithZone (D-149, D-240)', () => {
 });
 
 // D-73/DL-57 (b5): zona klinik datang dari shared prop `clinicTimezone`; modul tidak menyimpan literal zona.
-describe('formatLongDate (design/07 §3: EEEE, d MMMM yyyy, locale id, zona klinik dari prop)', () => {
+describe('formatLongDate (design/05-ux-writing.md §15.1: EEEE, d MMMM yyyy, locale id, zona klinik dari prop)', () => {
     it('memformat tanggal lengkap bahasa Indonesia di zona yang diberikan', () => {
         expect(
             formatLongDate('2026-11-07T09:00:00.000000Z', 'Asia/Jakarta'),
@@ -83,7 +83,7 @@ describe('formatLongDate (design/07 §3: EEEE, d MMMM yyyy, locale id, zona klin
     });
 });
 
-describe('formatLongCalendarDate (design/07 §3: EEEE, d MMMM yyyy untuk tanggal kalender Y-m-d tanpa geser zona, D-190)', () => {
+describe('formatLongCalendarDate (design/05-ux-writing.md §15.1: EEEE, d MMMM yyyy untuk tanggal kalender Y-m-d tanpa geser zona, D-190)', () => {
     it('tanggal kontrol lokal cabang tampil apa adanya, hari dan bulan bahasa Indonesia', () => {
         expect(formatLongCalendarDate('2026-11-10')).toBe(
             'Selasa, 10 November 2026',
@@ -97,7 +97,7 @@ describe('formatLongCalendarDate (design/07 §3: EEEE, d MMMM yyyy untuk tanggal
     });
 });
 
-describe('formatShortDate (design/07 §3: tanggal ringkas d MMM yyyy, locale id, D-71)', () => {
+describe('formatShortDate (design/05-ux-writing.md §15.1: tanggal ringkas d MMM yyyy, locale id, D-71)', () => {
     it('memformat tanggal kalender Y-m-d tanpa bergeser hari', () => {
         expect(formatShortDate('2010-06-08')).toBe('8 Jun 2010');
         expect(formatShortDate('2012-02-29')).toBe('29 Feb 2012');
@@ -105,7 +105,7 @@ describe('formatShortDate (design/07 §3: tanggal ringkas d MMM yyyy, locale id,
     });
 });
 
-describe('formatDateTime (design/07 §3: d MMM yyyy, HH.mm, locale id, zona klinik dari prop)', () => {
+describe('formatDateTime (design/05-ux-writing.md §15.1: d MMM yyyy, HH.mm, locale id, zona klinik dari prop)', () => {
     it('memformat tanggal ringkas dan jam 24 jam dengan titik di zona yang diberikan', () => {
         expect(
             formatDateTime('2026-11-08T03:04:05.000000Z', 'Asia/Jakarta'),
@@ -131,7 +131,7 @@ describe('formatDateTime (design/07 §3: d MMM yyyy, HH.mm, locale id, zona klin
     });
 });
 
-// D-84, design/07 §3: tenggat = tanggal lengkap + jam + singkatan zona; singkatan dari lib/branch-timezones (D-77).
+// D-84, design/05-ux-writing.md §15.1: tenggat = tanggal lengkap + jam + singkatan zona; singkatan dari lib/branch-timezones (D-77).
 describe('formatDateTimeWithZone (D-84: d MMM yyyy, HH.mm + singkatan zona cabang)', () => {
     it('menambah singkatan WIB/WITA/WIT sesuai zona cabang', () => {
         expect(
@@ -169,8 +169,8 @@ describe('formatDateTimeWithZone (D-84: d MMM yyyy, HH.mm + singkatan zona caban
     });
 });
 
-// design/07 §3 (rentang sesi `HH.mm–HH.mm` + singkatan zona), D-91: jam jadwal rutin dikirim `HH:mm` lokal cabang (D-90).
-describe('formatTimeRange (design/07 §3: rentang HH.mm–HH.mm + singkatan zona cabang, D-91)', () => {
+// design/05-ux-writing.md §15.1 (rentang sesi `HH.mm–HH.mm` + singkatan zona), D-91: jam jadwal rutin dikirim `HH:mm` lokal cabang (D-90).
+describe('formatTimeRange (design/05-ux-writing.md §15.1: rentang HH.mm–HH.mm + singkatan zona cabang, D-91)', () => {
     it('mengganti pemisah jam dengan titik dan menambah singkatan zona cabang', () => {
         expect(formatTimeRange('08:00', '12:00', 'Asia/Jakarta')).toBe(
             '08.00–12.00 WIB',
@@ -196,7 +196,7 @@ describe('formatTimeRange (design/07 §3: rentang HH.mm–HH.mm + singkatan zona
     });
 });
 
-// design/07 §3 (strip: `EEE d`) dan design/05 §3.1; tanggal kalender `Y-m-d` dibaca sebagai UTC agar hari tidak bergeser.
+// design/05-ux-writing.md §15.1 (strip: `EEE d`) dan domains/04-booking/ui.md §3.1; tanggal kalender `Y-m-d` dibaca sebagai UTC agar hari tidak bergeser.
 describe('formatWeekdayShort / formatDayOfMonth / formatMonthYear (kartu date-strip, D-106)', () => {
     it('nama hari singkat bahasa Indonesia', () => {
         expect(formatWeekdayShort('2026-11-09')).toBe('Sen');
@@ -215,8 +215,8 @@ describe('formatWeekdayShort / formatDayOfMonth / formatMonthYear (kartu date-st
     });
 });
 
-// design/05 §7 [D-118 butir 8]: ringkasan pilihan ponsel "Sel 10 Nov · 08.00–12.00 · drg. Rina".
-describe('formatWeekdayDayMonth (design/05 §7: EEE d MMM, locale id, zona cabang)', () => {
+// domains/04-booking/ui.md §2.1 [D-118 butir 8]: ringkasan pilihan ponsel "Sel 10 Nov · 08.00–12.00 · drg. Rina".
+describe('formatWeekdayDayMonth (domains/04-booking/ui.md §2.1: EEE d MMM, locale id, zona cabang)', () => {
     it('memformat hari singkat + tanggal + bulan singkat di zona yang diberikan', () => {
         expect(
             formatWeekdayDayMonth(
@@ -236,7 +236,7 @@ describe('formatWeekdayDayMonth (design/05 §7: EEE d MMM, locale id, zona caban
     });
 });
 
-describe('formatPlainTimeRange (design/05 §7: HH.mm–HH.mm tanpa zona)', () => {
+describe('formatPlainTimeRange (domains/04-booking/ui.md §2.1: HH.mm–HH.mm tanpa zona)', () => {
     it('rentang jam lokal berpemisah titik tanpa singkatan zona', () => {
         expect(formatPlainTimeRange('08:00', '12:00')).toBe('08.00–12.00');
     });
@@ -248,7 +248,7 @@ describe('formatPlainTimeRange (design/05 §7: HH.mm–HH.mm tanpa zona)', () =>
     });
 });
 
-describe('formatMonthShort (design/05 §5 kartu tanggal sheet: bulan singkat, locale id, sentence case — D-119 butir 4)', () => {
+describe('formatMonthShort (domains/04-booking/ui.md §3.4 kartu tanggal sheet: bulan singkat, locale id, sentence case — D-119 butir 4)', () => {
     it('mengembalikan bulan singkat huruf awal kapital untuk tanggal Y-m-d', () => {
         expect(formatMonthShort('2026-11-10')).toBe('Nov');
         expect(formatMonthShort('2026-05-01')).toBe('Mei');
@@ -261,8 +261,8 @@ describe('formatMonthShort (design/05 §5 kartu tanggal sheet: bulan singkat, lo
     });
 });
 
-// D-157 (MT-T5.5-01): jam saja untuk indikator kesegaran — 24 jam, titik, tanpa zona (design/07 §3 "Diperbarui 14.32.05").
-describe('formatTime dan formatTimeWithSeconds (design/07 §3: 24 jam berpemisah titik, zona dari prop — D-157)', () => {
+// D-157 (MT-T5.5-01): jam saja untuk indikator kesegaran — 24 jam, titik, tanpa zona (design/05-ux-writing.md §15.1 "Diperbarui 14.32.05").
+describe('formatTime dan formatTimeWithSeconds (design/05-ux-writing.md §15.1: 24 jam berpemisah titik, zona dari prop — D-157)', () => {
     it('formatTime memberi HH.mm di zona yang diberikan', () => {
         expect(formatTime('2026-11-11T07:31:09.000000Z', 'Asia/Jakarta')).toBe(
             '14.31',
@@ -294,9 +294,9 @@ describe('formatTime dan formatTimeWithSeconds (design/07 §3: 24 jam berpemisah
     });
 });
 
-// design/07 §3 baris "Waktu relatif (notifikasi …)": "Hari ini/Kemarin + jam" → "Hari ini, 14.32"; lebih lama dari kemarin
+// design/05-ux-writing.md §15.1 baris "Waktu relatif (notifikasi …)": "Hari ini/Kemarin + jam" → "Hari ini, 14.32"; lebih lama dari kemarin
 // = tanggal ringkas + jam (`formatDateTime`, D-160 butir 8). Hari dihitung di zona yang diberikan (`clinicTimezone`).
-describe('formatRelativeDateTime (design/07 §3 waktu relatif notifikasi, D-160)', () => {
+describe('formatRelativeDateTime (design/05-ux-writing.md §15.1 waktu relatif notifikasi, D-160)', () => {
     // 07.32Z = 14.32 WIB, 11 Nov 2026.
     const iso = '2026-11-11T07:32:00.000000Z';
 
@@ -345,7 +345,7 @@ describe('formatRelativeDateTime (design/07 §3 waktu relatif notifikasi, D-160)
 });
 
 // D-171 (a): nilai `datetime-local` dibaca sebagai jam setempat zona cabang lalu dikirim sebagai ISO ber-offset
-// (server mengonversi ke UTC, 03-system-design §2.2 D-169 `valid_until`).
+// (server mengonversi ke UTC, domains/06-clinical-records/data.md §1.5 D-169 `valid_until`).
 describe('zonedDateTimeToIso (D-171)', () => {
     it.each([
         ['Asia/Jakarta', '2026-11-20T17:00:00+07:00'],

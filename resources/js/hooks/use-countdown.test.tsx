@@ -10,7 +10,7 @@ import {
 
 import { formatCountdown, useCountdown } from '@/hooks/use-countdown';
 
-// Harapan dari design/06 §1 baris `auth/verify-otp` ("Kirim ulang dalam 0:59") dan D-201 butir (f): hitung mundur
+// Harapan dari domains/01-auth-account/ui.md §5 (verifikasi OTP, hitung mundur kirim ulang: "Kirim ulang dalam 0:59") dan D-201 butir (f): hitung mundur
 // dimulai dari `resendAfterSeconds`, turun tiap detik, berhenti di 0. Waktu dipalsukan (fake timers).
 describe('useCountdown', () => {
     beforeEach(() => {

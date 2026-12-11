@@ -5,7 +5,7 @@ import PatientLayout from '@/layouts/patient-layout';
 import PublicLayout from '@/layouts/public-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
-/** Role petugas (glosarium §3): akun yang memegang salah satunya tetap memakai kerangka petugas. */
+/** Role petugas (domains/02-access-organization/spec.md §6.2): akun yang memegang salah satunya tetap memakai kerangka petugas. */
 const STAFF_ROLES = ['doctor', 'assistant', 'admin', 'superadmin'];
 
 /** Akun berperan pasien tanpa role petugas memakai kerangka pasien di halaman pengaturan akun (D-260). */
@@ -20,7 +20,7 @@ function isPatientOnly(page: Page): boolean {
     );
 }
 
-/** Kerangka halaman dari nama halaman Inertia (design/03 §1, §3.1). */
+/** Kerangka halaman dari nama halaman Inertia (design/03-layout-navigation.md §1, §3.1). */
 export function resolveLayout(name: string, page: Page) {
     switch (true) {
         case name.startsWith('auth/'):

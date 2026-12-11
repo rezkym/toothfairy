@@ -9,7 +9,7 @@ export const BRANCH_TIMEZONES = [
     { value: 'Asia/Jayapura', label: 'WIT — Asia/Jayapura' },
 ] as const;
 
-/** Bawaan form tambah = bawaan skema `branches.timezone` (05-backend-schema §3.3). */
+/** Bawaan form tambah = bawaan skema `branches.timezone` (domains/02-access-organization/data.md §1.2). */
 export const DEFAULT_BRANCH_TIMEZONE = 'Asia/Jakarta';
 
 /**
