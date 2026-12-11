@@ -34,7 +34,7 @@ it('D-32/D-38, domains/06-clinical-records/data.md §1.6: kolom medical_edit_del
     ]);
 });
 
-it('D-32, 03-data-model.md §1/domains/06-clinical-records/data.md §1.6: index non unique dan lima FK restrict persis kontrak', function () {
+it('D-32, 03-data-model.md §1 dan domains/06-clinical-records/data.md §1.6: index non unique dan lima FK restrict persis kontrak', function () {
     $indexes = collect(Schema::getIndexes('medical_edit_delegation_requests'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();

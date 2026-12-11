@@ -213,7 +213,7 @@ function scheduleWithTimer(run: () => void, delayMs: number): void {
 
 /**
  * Menyambung ke WhatsApp dan menjaga status koneksi + QR terakhir
- * (domains/12-whatsapp-service/spec.md §4.5). Aturan reconnect: D-196.
+ * (domains/12-whatsapp-service/spec.md §A. Keadaan sekarang (kode), butir 4.5). Aturan reconnect: D-196.
  */
 export function startWhatsappConnection(
     options: StartOptions,
