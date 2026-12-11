@@ -2,7 +2,7 @@ import type { StaffAppointmentDetail } from '@/components/appointments/staff-app
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 /**
- * Alert `staff/appointments/show` (design/06 §4, design/04 §4, 03-system-design §2.2 D-141, teks D-142 butir 4): alasan
+ * Alert `staff/appointments/show` (domains/04-booking/ui.md §2.4, design/04-components/02-cards-alerts-badges.md §3, domains/04-booking/backend.md §5 D-141, teks D-142 butir 4): alasan
  * penolakan (danger), alasan pembatalan (info) — hanya bila alasan ada — dan pemberitahuan bahwa ubah jadwal ditahan selama
  * ada permintaan ubah jadwal yang menunggu (info). Tanpa satu pun, tidak merender apa pun.
  */

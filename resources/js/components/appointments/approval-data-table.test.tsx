@@ -207,7 +207,7 @@ describe('baris dan aksi (D-122 butir 5, 8)', () => {
 
         expect(onApprove).toHaveBeenCalledWith(SITI);
         expect(onOpen).not.toHaveBeenCalled();
-        // design/04 §1: "Setujui" per baris = varian outline (tanda jenis `data-variant`).
+        // design/04-components/01-buttons-forms.md §1: "Setujui" per baris = varian outline (tanda jenis `data-variant`).
         expect(
             screen
                 .getByRole('button', {

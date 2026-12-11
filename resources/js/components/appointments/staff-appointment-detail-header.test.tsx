@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { StaffAppointmentDetailHeader } from '@/components/appointments/staff-appointment-detail-header';
 import { staffAppointment } from '@/components/appointments/staff-appointment-fixture';
 
-// Harapan dari design/06 §4 baris `staff/appointments/show` (header objek: "Pendaftaran BK-…" + badge status + angka
-// kanan "Nomor antrean" atau "—"), design/03 §5, design/04 §5.1 (badge teks label server) dan keputusan USER 11 Nov 2026
+// Harapan dari domains/04-booking/ui.md §2.4 `staff/appointments/show` (header objek: "Pendaftaran BK-…" + badge status + angka
+// kanan "Nomor antrean" atau "—"), design/03-layout-navigation.md §5, design/04-components/02-cards-alerts-badges.md §8.1 (badge teks label server) dan keputusan USER 11 Nov 2026
 // (b): <1024px nomor BK lengkap tampil di badan halaman tepat di bawah judul top bar; ≥1024px h1 "Pendaftaran BK-…".
 afterEach(() => cleanup());
 

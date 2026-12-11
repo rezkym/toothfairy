@@ -11,8 +11,8 @@ vi.mock('@inertiajs/react', async (importOriginal) => ({
     router: { post: vi.fn() },
 }));
 
-// Harapan dari design/06 §4 baris `staff/appointments/show` (aksi sekunder "Batalkan pendaftaran" = outline merah →
-// dialog alasan wajib; hanya untuk status yang boleh dibatalkan petugas), design/04 §1 (`destructive` hanya di dalam
+// Harapan dari domains/04-booking/ui.md §2.4 `staff/appointments/show` (aksi sekunder "Batalkan pendaftaran" = outline merah →
+// dialog alasan wajib; hanya untuk status yang boleh dibatalkan petugas), domains/04-booking/ui.md §2.4 (`destructive` hanya di dalam
 // dialog; pemicu di halaman = outline bertuliskan merah), 03-system-design §2.2 D-141 (`can_cancel`) dan D-142 butir 1
 // (blok setelah kartu info, penuh lebar <768px, tidak sticky).
 afterEach(() => cleanup());
@@ -79,7 +79,7 @@ describe('StaffAppointmentActions (D-141, D-142 butir 1)', () => {
         },
     );
 
-    // MT-T4.7-02, D-143 butir 1: "Ubah jadwal" sekunder (outline, design/06 §4) sebelum "Batalkan pendaftaran", tautan GET
+    // MT-T4.7-02, D-143 butir 1: "Ubah jadwal" sekunder (outline, domains/04-booking/ui.md §2.4) sebelum "Batalkan pendaftaran", tautan GET
     // ke walk-in mode ubah jadwal (03-system-design §2.2 D-141/D-131), bila `can_reschedule`.
     it.each(['registered', 'late'])(
         '%s + can_reschedule → tautan outline "Ubah jadwal" ke walk-in mode ubah jadwal, sebelum tombol batal',
@@ -98,7 +98,7 @@ describe('StaffAppointmentActions (D-141, D-142 butir 1)', () => {
                 'reschedule-appointment-link',
             );
             expect(link.getAttribute('data-variant')).toBe('outline');
-            // Teks bukan merah (terhitung): Browser StaffAppointmentShowTest (it "BOOK-10, design/06 §4 … tombol outline \"Ubah jadwal\"").
+            // Teks bukan merah (terhitung): Browser StaffAppointmentShowTest (it "BOOK-10, domains/04-booking/ui.md §2.4 … tombol outline \"Ubah jadwal\"").
             expect(link.className).toContain('w-full');
             expect(link.className).toContain('md:w-auto');
             expect(

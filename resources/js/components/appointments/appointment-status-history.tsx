@@ -5,10 +5,10 @@ import { formatDateTimeWithZone } from '@/lib/format-date';
 import { Card } from '@/components/ui/card';
 
 /**
- * Seksi "Riwayat status" `patient/appointments/show` (design/06 §3, design/04 §7.2 daftar baris, teks D-139 butir 4):
+ * Seksi "Riwayat status" `patient/appointments/show` (domains/04-booking/ui.md §2.3, design/04-components/03-tables-lists.md §Daftar baris dan ringkasan, teks D-139 butir 4):
  * satu baris per perubahan status dalam urutan server (terlama di atas), badge `to_status_label`, alasan bila ada,
- * waktu di zona cabang (design/07 §3). Aktor tidak ditampilkan (D-138). Kosong: bingkai dan judul tetap + satu kalimat
- * (design/04 §10).
+ * waktu di zona cabang (design/05-ux-writing.md §15.1). Aktor tidak ditampilkan (D-138). Kosong: bingkai dan judul tetap + satu kalimat
+ * (design/04-components/05-overlays-feedback.md §8).
  */
 export function AppointmentStatusHistory({
     events,

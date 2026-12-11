@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { isQueueToday } from '@/components/appointments/queue-today';
 
-// Harapan dari design/06 §3 (kartu "Antrean hari ini" bila ada pendaftaran hari ini; blok antrean detail "bila hari
-// ini"), design/07 §3 (tanggal di zona cabang) dan D-158 butir 1: hanya penyaring tampilan, status yang punya nomor
+// Harapan dari domains/05-queue/ui.md §3 (kartu "Antrean hari ini" bila ada pendaftaran hari ini; blok antrean detail "bila hari
+// ini"), design/05-ux-writing.md §15.1 (tanggal di zona cabang) dan D-158 butir 1: hanya penyaring tampilan, status yang punya nomor
 // antrean aktif (registered/waiting/in_service/late).
 const TODAY_WIB = {
     // 01.00Z = 08.00 WIB, 11 Nov 2026.

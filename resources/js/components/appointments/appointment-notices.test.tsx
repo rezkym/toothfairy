@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { AppointmentNotices } from '@/components/appointments/appointment-notices';
 import type { PatientAppointmentDetail } from '@/components/appointments/appointment-detail';
 
-// Harapan dari design/06 §3 ("alasan penolakan/pembatalan bila ada (alert)"), design/04 §4 (varian alert, danger
+// Harapan dari domains/04-booking/ui.md §2.3 ("alasan penolakan/pembatalan bila ada (alert)"), design/04-components/02-cards-alerts-badges.md §3 (varian alert, danger
 // role="alert", lainnya role="status"; judul + kalimat), 03-system-design §2.2 D-138 (has_pending_reschedule: teks
 // UI ditentukan bagian B) dan jawaban orchestrator D-139 butir 3 (teks persis).
 afterEach(() => cleanup());

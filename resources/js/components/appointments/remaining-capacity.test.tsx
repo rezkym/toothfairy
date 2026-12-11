@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import { RemainingCapacity } from '@/components/appointments/remaining-capacity';
 
-// Harapan dari design/05 §3.3 (kolom kanan kartu sesi) dan D-107 butir 3d (sisa negatif dijepit 0 hanya di tampilan).
+// Harapan dari domains/04-booking/ui.md §3.1 (kolom kanan kartu sesi) dan D-107 butir 3d (sisa negatif dijepit 0 hanya di tampilan).
 afterEach(() => cleanup());
 
 describe('RemainingCapacity (design/05 §3.3)', () => {

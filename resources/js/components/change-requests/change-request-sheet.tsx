@@ -181,10 +181,10 @@ function ChangeRequestSheetBody({
 }
 
 /**
- * Sheet detail permintaan perubahan (design/06 §4, design/04 §8.2, teks D-177 b/c): judul pasien, deskripsi cabang, badge
+ * Sheet detail permintaan perubahan (domains/06-clinical-records/ui.md §2.5, design/04-components/05-overlays-feedback.md §2, teks D-177 b/c): judul pasien, deskripsi cabang, badge
  * status; baris No. RM/Dokter/Cabang/Pengaju/Diajukan/Diputuskan, perbandingan Sebelum/Sesudah, alasan, catatan penolakan
  * (asisten melihat alasan penolakan), tautan "Buka kunjungan" (Wayfinder `staff.visits.show(visit_id)`, D-176). Footer
- * "Setujui" (utama) + "Tolak" (outline merah → dialog) hanya bila `can.approve/reject`. 422 = alert danger (design/04 §9.4).
+ * "Setujui" (utama) + "Tolak" (outline merah → dialog) hanya bila `can.approve/reject`. 422 = alert danger (design/04-components/05-overlays-feedback.md §7).
  */
 export function ChangeRequestSheet({
     changeRequest,

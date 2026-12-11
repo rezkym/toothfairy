@@ -15,7 +15,7 @@ import {
     type DateStripDate,
 } from '@/components/booking/date-strip';
 
-// Harapan dari design/05 §3.1 dan D-106 (jawaban Orca atas ask MT-T3.5-02), bukan dari perilaku kode.
+// Harapan dari domains/04-booking/ui.md §3.1 dan D-106 (jawaban Orca atas ask MT-T3.5-02), bukan dari perilaku kode.
 // Horizon [PRD Q46]: hari ini 2026-11-09 (Senin) s.d. 2027-11-09, tanggal lokal cabang.
 const WINDOW: BookingWindow = {
     min_date: '2026-11-09',

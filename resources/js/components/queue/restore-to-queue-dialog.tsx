@@ -75,7 +75,7 @@ function RestoreBody({
         );
     }
 
-    // Galat selain posisi (key `status`, D-48) = alert danger di dalam dialog (design/04 §9.4).
+    // Galat selain posisi (key `status`, D-48) = alert danger di dalam dialog (design/04-components/05-overlays-feedback.md §7).
     const otherError = Object.entries(errors).find(
         ([key]) => key !== FIELD,
     )?.[1];
@@ -104,7 +104,7 @@ function RestoreBody({
                         ref={fieldRef}
                         id={FIELD}
                         // Nama panjang dibungkus, bukan melebarkan dialog di ponsel (pola pemilih sesi D-149; `text-clip` menimpa `truncate` kit D-334); `md:py-1.5` agar satu baris
-                        // tetap 40px di ≥768px (design/04 §2.1).
+                        // tetap 40px di ≥768px (design/04-components/01-buttons-forms.md §4).
                         className={`${SELECT_TRIGGER_WRAP} md:py-1.5`}
                         {...errorProps(errors, FIELD)}
                     >

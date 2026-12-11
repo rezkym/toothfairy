@@ -23,7 +23,7 @@ describe('DAY_NAMES (D-91: ISO 1–7 → Senin..Minggu)', () => {
     });
 });
 
-// D-91 (4), design/03 §7: tab dibaca dari query `?tab=`; bawaan dan nilai tak dikenal = routine.
+// D-91 (4), design/03-layout-navigation-tab.md §7: tab dibaca dari query `?tab=`; bawaan dan nilai tak dikenal = routine.
 describe('scheduleTab (D-91: tab ber-URL)', () => {
     it('membaca tab exceptions dari URL halaman', () => {
         expect(scheduleTab('/staff/schedules?tab=exceptions')).toBe(
@@ -44,7 +44,7 @@ describe('scheduleTab (D-91: tab ber-URL)', () => {
     });
 });
 
-// D-91 (7), design/07 §3: tanggal lengkap dari tanggal kalender Y-m-d lokal cabang, tanpa bergeser hari.
+// D-91 (7), design/05-ux-writing.md §15.1: tanggal lengkap dari tanggal kalender Y-m-d lokal cabang, tanpa bergeser hari.
 describe('formatExceptionDate (design/07 §3 tanggal lengkap)', () => {
     it('memformat Y-m-d menjadi tanggal lengkap tanpa geser hari', () => {
         expect(formatExceptionDate('2036-11-10')).toBe(

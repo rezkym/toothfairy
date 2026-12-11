@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import { SelectedAppointmentsBar } from '@/components/appointments/selected-appointments-bar';
 
-// Sumber harapan: D-271 (bilah aksi muncul saat ada baris terpilih: teks "{n} dipilih" + tombol aksi), design/07 §5
+// Sumber harapan: D-271 (bilah aksi muncul saat ada baris terpilih: teks "{n} dipilih" + tombol aksi), design/04-components/04-data-table.md §Aksi massal
 // (ringkasan pilihan bukan live region agar polling tidak mengganggu, D-158), jawaban orchestrator jalur H.
 afterEach(() => cleanup());
 

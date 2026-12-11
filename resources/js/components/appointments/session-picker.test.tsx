@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { SessionPicker } from '@/components/appointments/session-picker';
 import type { SessionPickerSession } from '@/components/appointments/session-picker';
 
-// Harapan dari design/04 §11 (komposisi date-strip + doctor-chip + daftar session-card), design/05 §2/§7 (urutan
-// desktop strip→chip, ponsel chip→strip), design/06 baris `public/schedule` (teks kosong) dan D-107 butir 2/3e.
+// Harapan dari domains/04-booking/ui.md §3.1 (komposisi date-strip + doctor-chip + daftar session-card), domains/04-booking/ui.md §2 dan §6 (urutan
+// desktop strip→chip, ponsel chip→strip), domains/03-schedule-sessions/ui.md §2 `public/schedule` (teks kosong) dan D-107 butir 2/3e.
 const DATES = [
     { date: '2036-11-09', has_sessions: true, remaining_capacity: 5 },
     { date: '2036-11-10', has_sessions: true, remaining_capacity: 2 },

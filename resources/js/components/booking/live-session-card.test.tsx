@@ -8,9 +8,9 @@ import {
 import type { SessionSummary } from '@/components/booking/session-summary';
 import type { PollingResult } from '@/hooks/use-polling';
 
-// Harapan dari design/05 §3.3 (sisa kuota kartu terpilih ter-poll 2 dtk + indikator kesegaran), §9 (perubahan sisa kuota
-// diumumkan hanya untuk sesi terpilih lewat `aria-live="polite"`, "Sisa kuota sekarang 2"), design/06 §2 (jadwal publik
-// "sisa kuota ter-poll"), design/07 §5 dan D-158 butir 2/5/6: kartu publik di-poll per kartu tanpa live region.
+// Harapan dari domains/04-booking/ui.md §3.1 (sisa kuota kartu terpilih ter-poll 2 dtk + indikator kesegaran), §9 (perubahan sisa kuota
+// diumumkan hanya untuk sesi terpilih lewat `aria-live="polite"`, "Sisa kuota sekarang 2"), domains/03-schedule-sessions/ui.md §2 (jadwal publik
+// "sisa kuota ter-poll"), design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis dan D-158 butir 2/5/6: kartu publik di-poll per kartu tanpa live region.
 const SESSION = {
     id: 7,
     branch_name: 'Cabang Utama',

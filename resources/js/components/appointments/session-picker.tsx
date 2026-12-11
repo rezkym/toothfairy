@@ -28,7 +28,7 @@ type SessionPickerProps<S extends SessionPickerSession> = {
     selectedSessionId?: number | null;
     /** Tanpa callback ini kartu sesi hanya-baca (halaman publik, D-107 butir 2). */
     onSelectSession?: (id: number) => void;
-    /** Nama pasien terpilih yang sudah terdaftar di sesi itu (state "Sudah terdaftar" design/05 §3.3, D-118 butir 4). */
+    /** Nama pasien terpilih yang sudah terdaftar di sesi itu (state "Sudah terdaftar" domains/04-booking/ui.md §3.1, D-118 butir 4). */
     registeredPatientName?: (sessionId: number) => string | null;
     /** Isi tepat setelah kartu terpilih, di luar tombol kartu (indikator + live region sisa kuota booking, D-158). */
     selectedFooter?: ReactNode;
@@ -37,8 +37,8 @@ type SessionPickerProps<S extends SessionPickerSession> = {
 };
 
 /**
- * Pemilih sesi (design/04 §11): strip tanggal + chip dokter + daftar kartu sesi. Urutan DOM mengikuti urutan tampil
- * agar urutan fokus sama: ≥1024px strip lalu chip (design/05 §2), <1024px chip lalu strip (design/05 §7).
+ * Pemilih sesi (domains/04-booking/ui.md §3.1): strip tanggal + chip dokter + daftar kartu sesi. Urutan DOM mengikuti urutan tampil
+ * agar urutan fokus sama: ≥1024px strip lalu chip (domains/04-booking/ui.md §2), <1024px chip lalu strip (domains/04-booking/ui.md §6).
  */
 export function SessionPicker<S extends SessionPickerSession>({
     dates,

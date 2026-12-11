@@ -14,7 +14,7 @@ import {
 } from '@/components/sessions/session-options';
 import type { SessionDoctor } from '@/components/sessions/session-options';
 
-// 03-system-design §2.2 (D-100): waktu sesi ISO-8601 UTC; UI memformat di `branch_timezone` (design/07 §3, D-102).
+// 03-system-design §2.2 (D-100): waktu sesi ISO-8601 UTC; UI memformat di `branch_timezone` (design/05-ux-writing.md §15.1, D-102).
 describe('sessionLocalDate / sessionLocalTime (D-102: nilai awal sheet Ubah dalam zona cabang)', () => {
     it('mengubah UTC ke tanggal Y-m-d dan jam HH:mm lokal cabang WIB', () => {
         expect(
@@ -41,7 +41,7 @@ describe('sessionLocalDate / sessionLocalTime (D-102: nilai awal sheet Ubah dala
     });
 });
 
-// design/07 §3: tanggal ringkas tabel `d MMM yyyy`; rentang sesi `HH.mm–HH.mm` + singkatan zona (D-102 butir 5).
+// design/05-ux-writing.md §15.1: tanggal ringkas tabel `d MMM yyyy`; rentang sesi `HH.mm–HH.mm` + singkatan zona (D-102 butir 5).
 describe('formatSessionDate / formatSessionTime (D-102 butir 5)', () => {
     it('tanggal ringkas di zona cabang', () => {
         expect(
@@ -60,7 +60,7 @@ describe('formatSessionDate / formatSessionTime (D-102 butir 5)', () => {
     });
 });
 
-// design/04 §5.2: SessionState open → success, closed → neutral, cancelled → danger.
+// design/04-components/02-cards-alerts-badges.md §8.2: SessionState open → success, closed → neutral, cancelled → danger.
 describe('SESSION_STATE_TONE (design/04 §5.2)', () => {
     it('memetakan tiga state ke tone badge', () => {
         expect(SESSION_STATE_TONE).toEqual({
@@ -116,7 +116,7 @@ describe('branchOptions (D-102 butir 3)', () => {
     });
 });
 
-// design/04 §5.1 (AppointmentStatus → tone), dipakai daftar terdampak sheet Ubah sesi (D-104).
+// design/04-components/02-cards-alerts-badges.md §8.1 (AppointmentStatus → tone), dipakai daftar terdampak sheet Ubah sesi (D-104).
 describe('APPOINTMENT_STATUS_TONE / appointmentStatusTone (design/04 §5.1, D-104)', () => {
     it('memetakan setiap AppointmentStatus ke tone design/04 §5.1', () => {
         expect(APPOINTMENT_STATUS_TONE).toEqual({

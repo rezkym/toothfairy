@@ -116,7 +116,7 @@ const COLUMNS = columnHelper.columns([
 ]);
 
 /**
- * Tabel permintaan perubahan (D-265, design/06 §4, design/04 §7.1a, teks D-177 b/c): pasien + "No. RM" baris 2, field
+ * Tabel permintaan perubahan (D-265, domains/06-clinical-records/ui.md §2.5, design/04-components/04-data-table.md §Pemakaian dan fitur, teks D-177 b/c): pasien + "No. RM" baris 2, field
  * (chip neutral berlabel server), pengaju, waktu (zona cabang), badge `ChangeRequestStatus`; baris Ditolak menampilkan
  * "Catatan penolakan: …". Urut di server pada Pasien, Pengaju, dan Waktu. Nama pasien = tombol pembuka sheet dan klik
  * baris juga membukanya (pola D-174). Ponsel: daftar baris.

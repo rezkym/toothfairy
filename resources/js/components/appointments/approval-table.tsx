@@ -27,11 +27,11 @@ export function useApprovalTable(
 }
 
 /**
- * Tabel persetujuan = Data Table (D-265; design/04 §7.1, design/06 §4, D-122 butir 5). Halaman memasang dua tabel
+ * Tabel persetujuan = Data Table (D-265; design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, domains/04-booking/ui.md §2.5, D-122 butir 5). Halaman memasang dua tabel
  * (prioritas dan lainnya) dengan kolom yang sama dan urutan dari URL yang sama; pilihan baris terpisah per tabel dan
  * digabung halaman untuk aksi massal (D-271). Klik
  * baris atau nama pasien (tombol, untuk keyboard) membuka sheet detail; kotak pilih dan tombol di dalam baris tidak.
- * Ponsel: daftar dua baris (design/03 §6).
+ * Ponsel: daftar dua baris (design/03-layout-navigation.md §6).
  */
 export function ApprovalTable({
     testId,

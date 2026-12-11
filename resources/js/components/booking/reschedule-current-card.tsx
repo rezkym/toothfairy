@@ -25,8 +25,8 @@ export type RescheduleAppointment = {
 };
 
 /**
- * Kartu "Jadwal saat ini" di header mode ubah jadwal (design/05 §6, D-143 butir 3): sumur key-value hanya-baca Pasien,
- * Dokter, Cabang, Jadwal (tanggal lengkap + jam + zona cabang, design/07 §3), No. referensi.
+ * Kartu "Jadwal saat ini" di header mode ubah jadwal (domains/04-booking/ui.md §2.1, D-143 butir 3): sumur key-value hanya-baca Pasien,
+ * Dokter, Cabang, Jadwal (tanggal lengkap + jam + zona cabang, design/05-ux-writing.md §15.1), No. referensi.
  */
 export function RescheduleCurrentCard({
     appointment,

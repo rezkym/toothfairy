@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { StaffAppointmentInfoCards } from '@/components/appointments/staff-appointment-info-cards';
 import { staffAppointment } from '@/components/appointments/staff-appointment-fixture';
 
-// Harapan dari design/06 §4 (kartu info: pasien + No. RM, dokter, cabang, sesi, sumber), design/04 §3 (kartu info:
-// kotak ikon netral 40px + judul 16px/600 + deskripsi 14px; grid 2 kolom / 1 kolom ponsel), design/07 §3 (jadwal di
+// Harapan dari domains/04-booking/ui.md §2.4 (kartu info: pasien + No. RM, dokter, cabang, sesi, sumber), design/04-components/02-cards-alerts-badges.md §4 (kartu info:
+// kotak ikon netral 40px + judul 16px/600 + deskripsi 14px; grid 2 kolom / 1 kolom ponsel), design/05-ux-writing.md §15.1 (jadwal di
 // zona cabang) dan keputusan USER 11 Nov 2026 (a): nilai berwarna teks utama (--foreground) 14px; D-142 butir 2
 // (lima kartu, kartu ke-5 melebar dua kolom ≥768px).
 afterEach(() => cleanup());

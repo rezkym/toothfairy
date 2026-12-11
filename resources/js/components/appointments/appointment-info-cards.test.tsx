@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { AppointmentInfoCards } from '@/components/appointments/appointment-info-cards';
 import type { PatientAppointmentDetail } from '@/components/appointments/appointment-detail';
 
-// Harapan dari design/04 §3 "Kartu info" (kotak ikon 40px + judul 16/600 + deskripsi 14px abu; 2 kolom desktop,
-// 1 kolom ponsel), design/06 §3 (kartu info: pasien, dokter, cabang, sesi), design/07 §3 (tanggal lengkap + rentang
+// Harapan dari design/04-components/02-cards-alerts-badges.md §4 Kartu info (kotak ikon 40px + judul 16/600 + deskripsi 14px abu; 2 kolom desktop,
+// 1 kolom ponsel), domains/04-booking/ui.md §2.3 (kartu info: pasien, dokter, cabang, sesi), design/05-ux-writing.md §15.1 (tanggal lengkap + rentang
 // jam + singkatan zona cabang) dan jawaban orchestrator D-139 butir 2 (label dan urutan).
 afterEach(() => cleanup());
 

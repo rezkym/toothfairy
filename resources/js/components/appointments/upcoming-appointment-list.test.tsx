@@ -20,8 +20,8 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
-// Harapan dari design/06 §3 baris patient/dashboard, design/04 §5 (badge: teks label server + tone), §7.1 (tanpa
-// "Lihat semua" [D-36]), §10 (kosong), design/07 §3 (tanggal/jam zona cabang) dan jawaban orchestrator D-137 butir 1b.
+// Harapan dari domains/04-booking/ui.md §2.2 patient/dashboard, design/04-components/02-cards-alerts-badges.md §7 (badge: teks label server + tone), design/04-components/03-tables-lists.md §Daftar baris dan ringkasan (tanpa
+// "Lihat semua" [D-36]), §8 (kosong), design/05-ux-writing.md §15.1 (tanggal/jam zona cabang) dan jawaban orchestrator D-137 butir 1b.
 afterEach(() => cleanup());
 
 /** Baris berdasarkan `data-test` (proyek memakai atribut `data-test`, bukan `data-testid`). */

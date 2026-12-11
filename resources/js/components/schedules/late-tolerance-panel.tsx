@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-/** Fokus pindah ke field yang galat setelah submit gagal (design/04 §2.1); id field unik per dokter. */
+/** Fokus pindah ke field yang galat setelah submit gagal (design/04-components/01-buttons-forms.md §5); id field unik per dokter. */
 function FocusOnError({
     fieldId,
     hasError,
@@ -31,7 +31,7 @@ function FocusOnError({
 }
 
 /**
- * Isi tab "Toleransi keterlambatan" (design/06 §4, teks & pola D-96, PRD §16.1 R-03): satu blok per dokter
+ * Isi tab "Toleransi keterlambatan" (domains/03-schedule-sessions/ui.md §2, teks & pola D-96, domains/03-schedule-sessions/spec.md §Toleransi pasien terlambat): satu blok per dokter
  * berisi nilai aktif, pengubah terakhir (hanya bila ada riwayat), dan form ke PATCH
  * `staff.doctors.late-tolerance.update` (D-85). Tanggal di zona klinik karena toleransi melekat pada dokter.
  */

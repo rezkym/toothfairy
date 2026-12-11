@@ -14,10 +14,10 @@ const post = vi.hoisted(() => vi.fn());
 
 vi.mock('@inertiajs/react', () => ({ router: { post } }));
 
-// Harapan dari design/04 §7.3 (mode "Atur urutan": tombol naik/turun per baris, bisa keyboard, alasan wajib sebelum
+// Harapan dari domains/05-queue/ui.md §3 (mode "Atur urutan": tombol naik/turun per baris, bisa keyboard, alasan wajib sebelum
 // simpan, tanpa drag-and-drop), 03-system-design §2.2 D-153 (body `{ordered_appointment_ids, reason}` seluruh daftar,
 // frontend tidak menghitung sort_order; galat `reason` di field, `ordered_appointment_ids`/`.N` di mode reorder; toast
-// sukses dari server), design/04 §2.1 (label, galat di bawah field + fokus), design/07 §2 ("Kembali", bukan "Batal") dan
+// sukses dari server), design/04-components/01-buttons-forms.md §5 (label, galat di bawah field + fokus), design/05-ux-writing.md §4 ("Kembali", bukan "Batal") dan
 // teks D-154 butir 5–6.
 const onClose = vi.fn();
 

@@ -45,7 +45,7 @@ export type ChangeRequestFilters = {
     q: string | null;
 };
 
-/** design/04 §5.2: `ChangeRequestStatus` → tone badge. */
+/** design/04-components/02-cards-alerts-badges.md §8.2: `ChangeRequestStatus` → tone badge. */
 export const CHANGE_REQUEST_STATUS_TONE: Record<
     ChangeRequestStatus,
     BadgeTone
@@ -56,7 +56,7 @@ export const CHANGE_REQUEST_STATUS_TONE: Record<
     conflict: 'danger',
 };
 
-/** Nilai perbandingan: null/kosong/spasi = "—" (design/04 §7.1, D-177 c). */
+/** Nilai perbandingan: null/kosong/spasi = "—" (design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, D-177 c). */
 export function comparisonValueText(value: string | null | undefined): string {
     return value === null || value === undefined || value.trim() === ''
         ? '—'

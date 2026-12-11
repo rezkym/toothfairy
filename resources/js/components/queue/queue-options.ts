@@ -79,7 +79,7 @@ export function restorePositionOptions(
     ];
 }
 
-/** Label tombol aksi baris (design/07 §2) dan `aria-label` bernama pasien (D-149 butir 7). */
+/** Label tombol aksi baris (design/05-ux-writing.md §4) dan `aria-label` bernama pasien (D-149 butir 7). */
 export const QUEUE_ACTIONS: {
     key: QueueAction;
     label: string;
@@ -94,7 +94,7 @@ export const QUEUE_ACTIONS: {
     },
 ];
 
-/** Kartu angka kecil (design/06 §4) berurutan Terdaftar, Menunggu, Terlambat, Selesai. */
+/** Kartu angka kecil (domains/05-queue/ui.md §2) berurutan Terdaftar, Menunggu, Terlambat, Selesai. */
 export const QUEUE_COUNT_CARDS: { key: keyof QueueCounts; label: string }[] = [
     { key: 'registered', label: 'Terdaftar' },
     { key: 'waiting', label: 'Menunggu' },

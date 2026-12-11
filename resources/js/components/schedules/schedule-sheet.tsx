@@ -32,7 +32,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 
-/** Urut seperti tampilan; dipakai untuk fokus ke field galat pertama (design/04 §2.1). */
+/** Urut seperti tampilan; dipakai untuk fokus ke field galat pertama (design/04-components/01-buttons-forms.md §5). */
 const FIELDS = [
     'doctor_id',
     'branch_id',
@@ -140,7 +140,7 @@ export function TimeField({
 }
 
 /**
- * Sheet "Tambah jadwal"/"Ubah jadwal" (design/04 §8.2, teks D-91). `schedule` kosong = POST
+ * Sheet "Tambah jadwal"/"Ubah jadwal" (design/04-components/05-overlays-feedback.md §2, teks D-91). `schedule` kosong = POST
  * `staff.schedules.store`; terisi = PATCH `staff.schedules.update` tanpa field dokter/cabang (D-90).
  */
 export function ScheduleSheet({
@@ -239,7 +239,7 @@ export function ScheduleSheet({
                                 />
                             </div>
 
-                            {/* design/04 §2.2: field pendek berpasangan boleh dua kolom di desktop. */}
+                            {/* design/04-components/01-buttons-forms.md §11: field pendek berpasangan boleh dua kolom di desktop. */}
                             <div className="grid gap-4 md:grid-cols-2">
                                 <TimeField
                                     id="start_time"

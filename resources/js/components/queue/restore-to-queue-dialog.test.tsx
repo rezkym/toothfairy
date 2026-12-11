@@ -17,8 +17,8 @@ vi.mock('@inertiajs/react', () => ({ router: { post } }));
 
 // Harapan dari 03-system-design §2.2/§5.3 D-152 (POST staff.appointments.restore body `{after_appointment_id}`, null =
 // paling akhir; acuan = baris lain berstatus registered/waiting/in_service/late; galat 422 `after_appointment_id` dan
-// `status`; toast sukses dari flash server), design/04 §2.1 (galat di bawah field + aria-describedby + fokus), §8.1,
-// §9.4, design/07 §2 ("Pulihkan ke antrean", "Kembali") dan teks D-154 butir 3 (opsi "Setelah nomor N · nama").
+// `status`; toast sukses dari flash server), design/04-components/01-buttons-forms.md §5 (galat di bawah field + aria-describedby + fokus), design/04-components/05-overlays-feedback.md §1,
+// design/04-components/05-overlays-feedback.md §7, design/05-ux-writing.md §4 ("Pulihkan ke antrean", "Kembali") dan teks D-154 butir 3 (opsi "Setelah nomor N · nama").
 const onOpenChange = vi.fn();
 
 afterEach(() => {

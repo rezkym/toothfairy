@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { FreshnessIndicator } from '@/components/live/freshness-indicator';
 
-// Harapan dari design/04 §6 (tiga keadaan + teks persis), §4 (alert warning role="status"), §10 (memuat pertama =
-// balok `--muted` tanpa lompat layout), design/07 §3 (jam 24 jam berpemisah titik, zona dari prop), design/07 §5
+// Harapan dari design/04-components/02-cards-alerts-badges.md §9 (tiga keadaan + teks persis), design/04-components/02-cards-alerts-badges.md §3 (alert warning role="status"), design/04-components/05-overlays-feedback.md §8 (memuat pertama =
+// balok `--muted` tanpa lompat layout), design/05-ux-writing.md §15.1 (jam 24 jam berpemisah titik, zona dari prop), design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis
 // (jangan umumkan tiap 2 dtk), PRD LIVE-06 (tidak mengklaim real-time saat basi) dan D-157.
 // 2026-11-11T07:32:05Z = 14.32.05 WIB.
 const FRESH_AT = '2026-11-11T07:32:05.000000Z';
@@ -158,7 +158,7 @@ describe('FreshnessIndicator — className', () => {
     });
 });
 
-// Harapan: design/04 §6 "Varian inline khusus kalender asisten" (D-319 (4)), design/07 §2d v2 (teks sebaris).
+// Harapan: design/04-components/02-cards-alerts-badges.md §9 "Varian inline khusus kalender asisten" (D-319 (4)), design/05-ux-writing.md §12 (teks sebaris).
 describe('FreshnessIndicator — varian bawaan tidak berubah (D-319 (4))', () => {
     it.each([
         ['segar', { isStale: false }],

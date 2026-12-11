@@ -15,8 +15,8 @@ import type {
     WalkInQueueEntry,
 } from '@/components/booking/booking-summary-sheet';
 
-// Harapan dari design/05 §5 (isi sheet varian pasien), §9 (fokus ke judul saat terbuka), design/04 §8.2 (sheet),
-// design/04 §5.1 (badge `pending_approval` = warning, label dari server), design/07 §1/§3 (teks, format jam),
+// Harapan dari domains/04-booking/ui.md §3.4 (isi sheet varian pasien), §2.1 (fokus saat sheet ditutup), design/04-components/05-overlays-feedback.md §2 (sheet),
+// design/04-components/02-cards-alerts-badges.md §8.1 (badge `pending_approval` = warning, label dari server), design/05-ux-writing.md §2 dan §15.1 (teks, format jam),
 // kontrak flash D-117 (03-system-design §2.2) dan D-119 (footer satu tombol, tutup = onOpenChange(false)).
 const BOOKING: BookingSummary = {
     id: 41,
@@ -192,7 +192,7 @@ describe('BookingSummarySheet (design/05 §5, varian pasien)', () => {
     });
 });
 
-// Varian petugas (design/05 §5 kolom Petugas, 03-system-design §2.2 kontrak `walkInBooking` D-128, 07-security §2.1
+// Varian petugas (domains/04-booking/ui.md §3.4 kolom Petugas, domains/04-booking/backend.md §5 kontrak `walkInBooking` D-128, 07-security §2.1
 // butir 5, D-129 butir 1B/2g): "Pasien terdaftar", No. RM, badge Terdaftar + nomor antrean, "Antrean sesi ini" dengan
 // baris baru disorot + badge brand "Baru", pesan akun sementara, footer "Daftarkan pasien lain" + "Selesai".
 const WALK_IN: WalkInBookingSummary = {
@@ -300,7 +300,7 @@ describe('BookingSummarySheet (design/05 §5, varian petugas, D-129)', () => {
 
         expect(badge.textContent).toBe('Terdaftar');
 
-        // design/04 §5.1: `registered` → tone info.
+        // design/04-components/02-cards-alerts-badges.md §8.1: `registered` → tone info.
         expect(badge.getAttribute('data-tone')).toBe('info');
         expect(number.textContent).toBe('7');
         expect(number.getAttribute('class')).toContain('text-2xl');
@@ -394,7 +394,7 @@ describe('BookingSummarySheet (design/05 §5, varian petugas, D-129)', () => {
     });
 });
 
-// Mode ubah jadwal (design/05 §6 "Sheet sukses sama dengan §5", 03-system-design §2.2 D-131, D-143 butir 7): judul per
+// Mode ubah jadwal (domains/04-booking/ui.md §3.4 "mode ubah jadwal", domains/04-booking/backend.md §5 D-131, D-143 butir 7): judul per
 // mode; pasien footer "Lihat pendaftaran" (utama) ke pendaftaran LAMA menggantikan "Daftar lagi"; petugas subjudul
 // "Dipindahkan oleh …", footer tetap.
 describe('BookingSummarySheet mode ubah jadwal (design/05 §6, D-143)', () => {

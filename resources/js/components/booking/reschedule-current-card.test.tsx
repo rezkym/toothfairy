@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { RescheduleCurrentCard } from '@/components/booking/reschedule-current-card';
 import { rescheduleAppointment } from '@/components/booking/reschedule-fixture';
 
-// Harapan dari design/05 §6 (header berisi kartu "Jadwal saat ini", sumur key-value hanya-baca), design/07 §3 (tanggal
+// Harapan dari domains/04-booking/ui.md §2.1 (header berisi kartu "Jadwal saat ini", sumur key-value hanya-baca), design/05-ux-writing.md §15.1 (tanggal
 // lengkap + jam + zona cabang), prop `rescheduleAppointment` 03-system-design §2.2 D-131, teks D-143 butir 3.
 afterEach(() => cleanup());
 

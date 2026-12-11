@@ -8,9 +8,9 @@ import {
 } from '@/components/appointments/queue-today-card';
 import type { PollingResult } from '@/hooks/use-polling';
 
-// Harapan dari design/06 §3 (kartu "Antrean hari ini": latar `--brand-pink-soft`, "Nomor Anda" + "Sedang dilayani"
-// 32px/700, nama pasien, status, indikator kesegaran), design/02 (32px/40px 700 `tabular-nums`, satu-satunya ukuran
-// > 24px), design/04 §6/§10 (memuat pertama = balok skeleton, basi = alert + angka lama tetap), design/07 §5
+// Harapan dari domains/05-queue/ui.md §3 (kartu "Antrean hari ini": latar `--brand-pink-soft`, "Nomor Anda" + "Sedang dilayani"
+// 32px/700, nama pasien, status, indikator kesegaran), design/02-design-tokens.md §6.2 (32px/40px 700 `tabular-nums`, satu-satunya ukuran
+// > 24px), design/04-components/02-cards-alerts-badges.md §9 dan design/04-components/05-overlays-feedback.md §8 (memuat pertama = balok skeleton, basi = alert + angka lama tetap), design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis
 // (`aria-live="polite"` hanya nilai penting) dan D-158 butir 1/3/6/7. PRD §11.5: tanpa identitas pasien lain.
 const APPOINTMENT = {
     id: 42,

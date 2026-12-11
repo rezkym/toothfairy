@@ -28,9 +28,9 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
-// Harapan: design/06 §4 (sheet perbandingan sebelum/sesudah dua kolom — lama `--danger-soft`, baru `--success-soft`,
+// Harapan: domains/06-clinical-records/ui.md §2.5 (sheet perbandingan sebelum/sesudah dua kolom — lama `--danger-soft`, baru `--success-soft`,
 // label teks "Sebelum"/"Sesudah"; alasan; dokter "Setujui" di sheet + "Tolak" outline merah; asisten melihat alasan
-// penolakan), design/04 §8.2, §9.4 (422 = alert danger di sheet), kontrak D-176 (`can.approve/reject`, tautan kunjungan
+// penolakan), design/04-components/05-overlays-feedback.md §2 dan §7 (422 = alert danger di sheet), kontrak D-176 (`can.approve/reject`, tautan kunjungan
 // lewat `visit_id`), teks D-177 b/c (judul pasien, deskripsi "Permintaan perubahan catatan medis · {cabang}", baris
 // No. RM/Dokter/Cabang/Pengaju/Diajukan/Diputuskan, "Perbandingan", "Alasan", "Catatan penolakan", "Buka kunjungan";
 // kosong = "—").

@@ -60,7 +60,7 @@ export const DAY_NAMES: Record<number, string> = {
 };
 
 /**
- * Tab aktif dari query `?tab=` (design/03 §7, D-91, D-96). Bawaan dan nilai tak dikenal = `routine`.
+ * Tab aktif dari query `?tab=` (design/03-layout-navigation-tab.md §7, D-91, D-96). Bawaan dan nilai tak dikenal = `routine`.
  */
 export function scheduleTab(url: string): ScheduleTab {
     const tab = new URL(url, 'http://localhost').searchParams.get('tab');
@@ -89,7 +89,7 @@ export function lateToleranceChangeText(
 }
 
 /**
- * Tanggal lengkap (design/07 §3) untuk tanggal kalender `Y-m-d` yang sudah lokal cabang:
+ * Tanggal lengkap (design/05-ux-writing.md §15.1) untuk tanggal kalender `Y-m-d` yang sudah lokal cabang:
  * dibaca sebagai tengah malam UTC dan diformat di UTC agar hari tidak bergeser.
  */
 export function formatExceptionDate(date: string): string {

@@ -29,12 +29,12 @@ type Props = {
 };
 
 /**
- * Seksi "Pendaftaran mendatang" Beranda pasien (design/06 §3 `patient/dashboard`, D-137): semua pendaftaran seluruh
- * anggota keluarga dalam urutan server, tanpa link "Lihat semua" [D-36]. Baris = daftar baris design/04 §7.2:
+ * Seksi "Pendaftaran mendatang" Beranda pasien (domains/04-booking/ui.md §2.2 `patient/dashboard`, D-137): semua pendaftaran seluruh
+ * anggota keluarga dalam urutan server, tanpa link "Lihat semua" [D-36]. Baris = daftar baris design/04-components/03-tables-lists.md §Daftar baris dan ringkasan:
  * avatar inisial, nama pasien (selalu disebut), "dokter · cabang", tanggal + rentang jam + zona cabang, badge status
- * (teks `status_label` dari server, tone design/04 §5.1). Tiap baris satu tautan ke `patient/appointments/show`
+ * (teks `status_label` dari server, tone design/04-components/02-cards-alerts-badges.md §8.1). Tiap baris satu tautan ke `patient/appointments/show`
  * (D-139 butir 6, kontrak tertunda D-137 dipenuhi MT-T4.9-02).
- * Kosong: bingkai dan judul tetap + satu kalimat (design/04 §10).
+ * Kosong: bingkai dan judul tetap + satu kalimat (design/04-components/05-overlays-feedback.md §8).
  */
 export function UpcomingAppointmentList({ appointments }: Props) {
     const getInitials = useInitials();

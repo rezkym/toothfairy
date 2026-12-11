@@ -24,7 +24,7 @@ type BookingChecklistProps = {
 export const IDENTITY_CHECKBOX_ID = 'booking-identity-verified';
 
 /**
- * "Sebelum mendaftar" (design/05 §3.4 butir 4, meniru "Before you book" MP4): baris 32px berikon 16px. Varian pasien:
+ * "Sebelum mendaftar" (domains/04-booking/ui.md §3.1 (booking-checklist), meniru "Before you book" MP4): baris 32px berikon 16px. Varian pasien:
  * pasien, persetujuan petugas, batas pembatalan. Varian petugas [PRD §5.2, D-129 butir 1A]: pasien, batas pembatalan,
  * checkbox wajib "Identitas pasien sudah dicek".
  */

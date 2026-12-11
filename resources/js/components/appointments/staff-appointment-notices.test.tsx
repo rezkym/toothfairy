@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { StaffAppointmentNotices } from '@/components/appointments/staff-appointment-notices';
 import { staffAppointment } from '@/components/appointments/staff-appointment-fixture';
 
-// Harapan dari design/06 §4 (alasan penolakan/pembatalan bila ada = alert), design/04 §4 (alert inline), 03-system-design
+// Harapan dari domains/04-booking/ui.md §2.4 (alasan penolakan/pembatalan bila ada = alert), design/04-components/02-cards-alerts-badges.md §3 (alert inline), domains/04-booking/backend.md
 // §2.2 D-141 (alasan dari `rejection_reason`/`cancellation_reason`; `has_pending_reschedule` memberi tahu ubah jadwal
 // ditahan) dan teks D-142 butir 4.
 afterEach(() => cleanup());

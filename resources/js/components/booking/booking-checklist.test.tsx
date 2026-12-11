@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { BookingChecklist } from '@/components/booking/booking-checklist';
 
-// Harapan dari design/05 §3.4 butir 4 (varian pasien, baris 32px berikon 16px), PRD BR-04 (batas pembatalan dari
-// prop `bookingRules`, kontrak D-117) dan design/07 (teks persis).
+// Harapan dari domains/04-booking/ui.md §3.1 (booking-checklist) (varian pasien, baris 32px berikon 16px), PRD BR-04 (batas pembatalan dari
+// prop `bookingRules`, kontrak D-117) dan domains/04-booking/ui.md §4.1 (teks persis).
 afterEach(() => {
     cleanup();
 });
@@ -84,7 +84,7 @@ describe('BookingChecklist (design/05 §3.4, varian pasien)', () => {
     });
 });
 
-// Varian petugas (design/05 §3.4 butir 4, PRD §5.2, D-129 butir 1A): baris "perlu disetujui" hanya varian pasien;
+// Varian petugas (domains/04-booking/ui.md §3.1 (booking-checklist), domains/04-booking/spec.md §4.8, D-129 butir 1A): baris "perlu disetujui" hanya varian pasien;
 // checkbox wajib "Identitas pasien sudah dicek".
 describe('BookingChecklist (design/05 §3.4, varian petugas, D-129)', () => {
     it('baris pasien, aturan batal, lalu checkbox wajib; tanpa baris persetujuan', () => {

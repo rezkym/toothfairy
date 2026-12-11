@@ -117,7 +117,7 @@ function useDirectorySearch<T>(url: (q: string) => string) {
 
 type WalkInPatientFieldProps = {
     selectedPatient: WalkInPatient | null;
-    /** Mode ubah jadwal (design/05 §6, D-143 butir 4): pasien terkunci, tanpa "Ganti pasien". */
+    /** Mode ubah jadwal (domains/04-booking/ui.md §2.1, D-143 butir 4): pasien terkunci, tanpa "Ganti pasien". */
     locked?: boolean;
     mode: WalkInPatientMode;
     newPatient: WalkInNewPatient;
