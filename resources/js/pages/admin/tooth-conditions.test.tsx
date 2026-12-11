@@ -44,7 +44,7 @@ describe('admin/tooth-conditions (ODONTO-02, D-215)', () => {
         ).toBe('Tambah kondisi');
     });
 
-    it('design/04 §10: daftar kosong menampilkan kalimat state kosong dan tombol utama tetap ada', () => {
+    it('design/04-components/05-overlays-feedback.md §8: daftar kosong menampilkan kalimat state kosong dan tombol utama tetap ada', () => {
         render(<ToothConditions toothConditions={[]} />);
 
         expect(

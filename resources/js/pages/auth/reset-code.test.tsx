@@ -56,7 +56,7 @@ function onlyAlert(): Element {
 }
 
 describe('auth/reset-code (AUTH-14, D-36, D-205)', () => {
-    it('AUTH-14, design/06, D-205: halaman kode reset berisi deskripsi, Nomor HP, Kode reset dengan bantuan, dan satu tombol Lanjutkan', () => {
+    it('AUTH-14, domains/01-auth-account/ui.md §4, D-205: halaman kode reset berisi deskripsi, Nomor HP, Kode reset dengan bantuan, dan satu tombol Lanjutkan', () => {
         render(<ResetCode />);
 
         expect(document.querySelector('title')?.textContent).toBe(
@@ -93,7 +93,7 @@ describe('auth/reset-code (AUTH-14, D-36, D-205)', () => {
         expect(document.querySelector('[data-slot="alert"]')).toBeNull();
     });
 
-    it('design/06, D-205: kode reset menjadi huruf besar otomatis tanpa spasi dan maksimal 8 karakter', () => {
+    it('domains/01-auth-account/backend.md §2, D-205: kode reset menjadi huruf besar otomatis tanpa spasi dan maksimal 8 karakter', () => {
         render(<ResetCode />);
 
         const code = screen.getByLabelText('Kode reset') as HTMLInputElement;
@@ -102,7 +102,7 @@ describe('auth/reset-code (AUTH-14, D-36, D-205)', () => {
         expect(code.value).toBe('K7M2QX9P');
     });
 
-    it('D-37, design/06: lebih dari 5 percobaan per menit menampilkan alert warning batas percobaan dengan sisa detik', () => {
+    it('D-37, domains/01-auth-account/backend.md §7: lebih dari 5 percobaan per menit menampilkan alert warning batas percobaan dengan sisa detik', () => {
         state.errors = {
             throttle: 'Terlalu banyak percobaan. Coba lagi dalam 43 detik.',
         };

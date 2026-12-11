@@ -96,7 +96,7 @@ describe('settings/phone (AUTH-14, D-68, D-69)', () => {
         expect(phone.getAttribute('aria-invalid')).toBeNull();
     });
 
-    it('AUTH-14, D-49, design/04 §2.1: format salah menampilkan galat di bawah field dan menandai field', () => {
+    it('AUTH-14, D-49, design/04-components/01-buttons-forms.md §5: format salah menampilkan galat di bawah field dan menandai field', () => {
         state.errors = {
             phone: 'Nomor HP tidak valid. Contoh: 0812 3456 7890.',
         };

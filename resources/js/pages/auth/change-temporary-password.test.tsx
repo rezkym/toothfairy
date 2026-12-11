@@ -73,7 +73,7 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe('auth/change-temporary-password (AUTH-07, D-62, D-63)', () => {
-    it('AUTH-07, design/06: halaman berisi alert info, dua field password, tombol utama, dan link Keluar', () => {
+    it('AUTH-07, domains/01-auth-account/ui.md §3: halaman berisi alert info, dua field password, tombol utama, dan link Keluar', () => {
         renderPage();
 
         expect(document.querySelector('title')?.textContent).toBe(

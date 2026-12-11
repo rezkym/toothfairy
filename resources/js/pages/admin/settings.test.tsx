@@ -116,7 +116,7 @@ describe('admin/settings (OPS-07, D-109)', () => {
         ).toBe('default_session_capacity');
     });
 
-    it('design/04 §2.1: tanpa galat, field tidak ditandai invalid dan menunjuk bantuan', () => {
+    it('design/04-components/01-buttons-forms.md §5: tanpa galat, field tidak ditandai invalid dan menunjuk bantuan', () => {
         renderPage();
         const field = document.querySelector('#default_session_capacity');
 
@@ -133,7 +133,7 @@ describe('admin/settings (OPS-07, D-109)', () => {
         'Kuota default maksimal 65535.',
         'Kuota default harus berupa bilangan bulat.',
     ])(
-        'design/04 §2.1, D-108: galat "%s" di bawah field dengan aria-invalid, aria-describedby, dan fokus ke field',
+        'design/04-components/01-buttons-forms.md §5, D-108: galat "%s" di bawah field dengan aria-invalid, aria-describedby, dan fokus ke field',
         (message) => {
             state.errors = { value: message };
             renderPage();
@@ -149,7 +149,7 @@ describe('admin/settings (OPS-07, D-109)', () => {
     );
 
     // design/04-components/01-buttons-forms.md §5: perpindahan "galat tampil -> nilai diperbaiki -> galat hilang" pada halaman YANG SAMA (bukan instans baru): server mengirim `errors` kosong setelah simpan berhasil.
-    it('design/04 §2.1: galat value hilang dari halaman yang sama setelah nilai diperbaiki; aria kembali ke bantuan', () => {
+    it('design/04-components/01-buttons-forms.md §5: galat value hilang dari halaman yang sama setelah nilai diperbaiki; aria kembali ke bantuan', () => {
         state.errors = { value: 'Kuota default minimal 1.' };
         renderPage();
         const field = () => document.querySelector('#default_session_capacity');
@@ -172,7 +172,7 @@ describe('admin/settings (OPS-07, D-109)', () => {
         );
     });
 
-    it('design/04 §2.1: galat key tampil di atas tombol dan hilang dari halaman yang sama setelah diperbaiki', () => {
+    it('design/04-components/01-buttons-forms.md §5: galat key tampil di atas tombol dan hilang dari halaman yang sama setelah diperbaiki', () => {
         state.errors = { key: 'Pengaturan ini tidak tersedia.' };
         renderPage();
 

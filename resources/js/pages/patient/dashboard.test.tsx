@@ -68,8 +68,8 @@ function row(id: number): HTMLElement {
     )!;
 }
 
-describe('patient/dashboard (design/06 §3, D-137)', () => {
-    it('BOOK-06, BOOK-19, design/06 §3 [D-137]: judul, h1, sapaan, seksi, baris seluruh keluarga berurutan, tombol Daftar ke dokter', () => {
+describe('patient/dashboard (domains/04-booking/ui.md §2.2, D-137)', () => {
+    it('BOOK-06, BOOK-19, domains/04-booking/ui.md §2.2 [D-137]: judul, h1, sapaan, seksi, baris seluruh keluarga berurutan, tombol Daftar ke dokter', () => {
         render(
             <Dashboard
                 upcomingAppointments={[SOONER, LATER]}
@@ -137,7 +137,7 @@ describe('patient/dashboard (design/06 §3, D-137)', () => {
         expect(register.getAttribute('href')).toBe('/booking');
     });
 
-    it('BOOK-06, design/06 §3, design/04 §10 [D-137]: tanpa pendaftaran → kalimat kosong persis, bingkai tetap, tombol utama tetap', () => {
+    it('BOOK-06, domains/04-booking/ui.md §2.2, design/04-components/05-overlays-feedback.md §8 [D-137]: tanpa pendaftaran → kalimat kosong persis, bingkai tetap, tombol utama tetap', () => {
         render(<Dashboard upcomingAppointments={[]} nextFollowUp={null} />);
 
         expect(
@@ -169,7 +169,7 @@ describe('patient/dashboard (design/06 §3, D-137)', () => {
         ).toHaveLength(0);
     });
 
-    it('MED-07, design/03 §2.1/§3, design/06 §3 butir 4 [D-189, D-190 a/c]: kartu "Kontrol berikutnya" tanpa jadwal → kalimat kosong dan tautan "Lihat jadwal kontrol" ke /follow-ups', () => {
+    it('MED-07, design/03-layout-navigation-sidebar.md §2.1, design/03-layout-navigation.md §3, domains/06-clinical-records/ui.md §2.7 [D-189, D-190 a/c]: kartu "Kontrol berikutnya" tanpa jadwal → kalimat kosong dan tautan "Lihat jadwal kontrol" ke /follow-ups', () => {
         render(<Dashboard upcomingAppointments={[]} nextFollowUp={null} />);
 
         const card = document.querySelector('[data-test="next-follow-up"]')!;
@@ -190,7 +190,7 @@ describe('patient/dashboard (design/06 §3, D-137)', () => {
         ).toBe('Lihat jadwal kontrol');
     });
 
-    it('MED-07, design/06 §3 butir 4 [D-189, D-190 a/c]: kartu "Kontrol berikutnya" berisi anggota, tanggal, badge, tautan; tampil sesudah "Pendaftaran mendatang"', () => {
+    it('MED-07, domains/06-clinical-records/ui.md §2.7 [D-189, D-190 a/c]: kartu "Kontrol berikutnya" berisi anggota, tanggal, badge, tautan; tampil sesudah "Pendaftaran mendatang"', () => {
         render(
             <Dashboard
                 upcomingAppointments={[LATER]}

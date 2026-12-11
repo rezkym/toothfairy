@@ -171,8 +171,8 @@ const text = (selector: string) =>
 const submitDisabled = () =>
     (byTest('booking-submit') as HTMLButtonElement).disabled;
 
-describe('staff/walk-in/create (design/06 §4, design/05, D-129)', () => {
-    it('design/06 §4, design/05 §3.4, PRD §5.2 [D-129 butir 2a]: judul, h1, kalimat pengantar, dua panel "Pilih sesi" dan "Detail pendaftaran", kolom cari pasien di panel detail', () => {
+describe('staff/walk-in/create (domains/04-booking/ui.md §2.1, §2.6, D-129)', () => {
+    it('domains/04-booking/ui.md §2.1, §2.6, domains/04-booking/spec.md §4.8 [D-129 butir 2a]: judul, h1, kalimat pengantar, dua panel "Pilih sesi" dan "Detail pendaftaran", kolom cari pasien di panel detail', () => {
         render(<WalkInCreate {...props()} />);
 
         expect(text('title')).toBe('Daftar walk-in');
@@ -192,7 +192,7 @@ describe('staff/walk-in/create (design/06 §4, design/05, D-129)', () => {
         expect(document.body.textContent).not.toContain('Add to waitlist');
     });
 
-    it('PRD §5.2, design/05 §3.4 [D-129 butir 2a/2e]: checklist petugas — "Pasien: —", batas batal dari bookingRules, tanpa persetujuan petugas, dengan "Identitas pasien sudah dicek"', () => {
+    it('domains/04-booking/spec.md §4.8, domains/04-booking/ui.md §2.1, §3.1 [D-129 butir 2a/2e]: checklist petugas — "Pasien: —", batas batal dari bookingRules, tanpa persetujuan petugas, dengan "Identitas pasien sudah dicek"', () => {
         render(
             <WalkInCreate
                 {...props({
@@ -212,7 +212,7 @@ describe('staff/walk-in/create (design/06 §4, design/05, D-129)', () => {
         expect(checklist).toContain('Identitas pasien sudah dicek');
     });
 
-    it('PRD §5.2, design/05 §3.4 [D-129 butir 2e]: "Daftarkan pasien" nonaktif beralasan bertahap — pasien, sesi, centang identitas — lalu aktif', () => {
+    it('domains/04-booking/spec.md §4.8, domains/04-booking/ui.md §2.1, §4.1 [D-129 butir 2e]: "Daftarkan pasien" nonaktif beralasan bertahap — pasien, sesi, centang identitas — lalu aktif', () => {
         const { rerender } = render(<WalkInCreate {...props()} />);
 
         expect(byTest('booking-submit').textContent).toBe('Daftarkan pasien');
@@ -252,7 +252,7 @@ describe('staff/walk-in/create (design/06 §4, design/05, D-129)', () => {
         expect(submitDisabled()).toBe(false);
     });
 
-    it('design/06 §4, design/05 §3.4, PRD §5.2 [D-129 butir 2a/2b]: memilih hasil cari mengunjungi halaman dengan patient_id pasien itu dan filter yang sama', async () => {
+    it('domains/04-booking/ui.md §2.6, domains/04-booking/spec.md §4.8 [D-129 butir 2a/2b]: memilih hasil cari mengunjungi halaman dengan patient_id pasien itu dan filter yang sama', async () => {
         vi.stubGlobal(
             'fetch',
             vi.fn().mockResolvedValueOnce({
@@ -276,7 +276,7 @@ describe('staff/walk-in/create (design/06 §4, design/05, D-129)', () => {
         );
     });
 
-    it('design/05 §3.4 [D-129 butir 2a/2b]: "Ganti pasien" melepas pasien lewat kunjungan tanpa patient_id dengan filter yang sama', () => {
+    it('domains/04-booking/ui.md §2.6 [D-129 butir 2a/2b]: "Ganti pasien" melepas pasien lewat kunjungan tanpa patient_id dengan filter yang sama', () => {
         render(<WalkInCreate {...props({ selectedPatient: PATIENT })} />);
 
         fireEvent.click(byTest('walk-in-change-patient'));
@@ -288,7 +288,7 @@ describe('staff/walk-in/create (design/06 §4, design/05, D-129)', () => {
     });
 });
 
-describe('staff/walk-in/create — pasien sudah terdaftar (design/05 §3.3/§4, D-129 butir 2f)', () => {
+describe('staff/walk-in/create — pasien sudah terdaftar (domains/04-booking/ui.md §3.1, §4.1, D-129 butir 2f)', () => {
     function registeredProps(selectedPatient: PageProps['selectedPatient']) {
         return props({
             sessions: [session(11, ...MORNING), session(12, ...EVENING)],
@@ -305,7 +305,7 @@ describe('staff/walk-in/create — pasien sudah terdaftar (design/05 §3.3/§4, 
         });
     }
 
-    it('design/05 §3.3/§4: sesi dipilih lalu pasien yang sudah terdaftar di sesi itu dipilih → kartu bertanda, alert danger "(Terdaftar)", alasan nonaktif', () => {
+    it('domains/04-booking/ui.md §3.1, §4.1: sesi dipilih lalu pasien yang sudah terdaftar di sesi itu dipilih → kartu bertanda, alert danger "(Terdaftar)", alasan nonaktif', () => {
         const { rerender } = render(
             <WalkInCreate {...registeredProps(null)} />,
         );
@@ -338,7 +338,7 @@ describe('staff/walk-in/create — pasien sudah terdaftar (design/05 §3.3/§4, 
     // alternatif" dan Feature `WalkInTest` (422 + `alternativeSessions` kosong) [D-402].
 });
 
-describe('staff/walk-in/create — mode ubah jadwal petugas (design/05 §6, D-131, D-143 butir 2–4/6)', () => {
+describe('staff/walk-in/create — mode ubah jadwal petugas (domains/04-booking/ui.md §2.1, D-131, D-143 butir 2–4/6)', () => {
     function rescheduleProps() {
         return props({
             // Dua dokter: hanya dokter sesi lama yang terpilih (domains/04-booking/ui.md §2.1).

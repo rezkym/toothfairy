@@ -105,7 +105,7 @@ describe('admin/audit-log (OPS-05, D-219)', () => {
         ).toBe('Audit log');
     });
 
-    it('design/06 §5: tanpa tombol utama di halaman', () => {
+    it('domains/10-reports-audit/ui.md §2.2: tanpa tombol utama di halaman', () => {
         renderPage([ENTRY]);
 
         const primary = Array.from(

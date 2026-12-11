@@ -71,7 +71,7 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe('auth/verify-otp (AUTH-11, D-200, D-201)', () => {
-    it('AUTH-10, design/06: halaman verifikasi berisi nomor tersamar, satu input OTP, sisa percobaan, hitung mundur, dan satu tombol', () => {
+    it('AUTH-10, domains/01-auth-account/ui.md §5: halaman verifikasi berisi nomor tersamar, satu input OTP, sisa percobaan, hitung mundur, dan satu tombol', () => {
         renderPage();
 
         expect(document.querySelector('title')?.textContent).toBe(
@@ -110,7 +110,7 @@ describe('auth/verify-otp (AUTH-11, D-200, D-201)', () => {
         expect(document.querySelector('[data-slot="alert"]')).toBeNull();
     });
 
-    it('AUTH-11, design/06: nomor tidak terdaftar mendapat tampilan yang sama (sisa percobaan 5, nomor tersamar dari server)', () => {
+    it('AUTH-11, domains/01-auth-account/ui.md §5: nomor tidak terdaftar mendapat tampilan yang sama (sisa percobaan 5, nomor tersamar dari server)', () => {
         renderPage({ maskedPhone: '0899••••2222' });
 
         expect(state.setLayoutProps).toHaveBeenCalledWith({
@@ -121,7 +121,7 @@ describe('auth/verify-otp (AUTH-11, D-200, D-201)', () => {
         );
     });
 
-    it('AUTH-11, D-200, design/06: sisa percobaan 0 mengunci verifikasi dengan alert danger dan tombol Minta kode baru', () => {
+    it('AUTH-11, D-200, domains/01-auth-account/ui.md §5: sisa percobaan 0 mengunci verifikasi dengan alert danger dan tombol Minta kode baru', () => {
         renderPage({ remainingAttempts: 0 });
 
         const alert = document.querySelector('[data-slot="alert"]');
@@ -140,7 +140,7 @@ describe('auth/verify-otp (AUTH-11, D-200, D-201)', () => {
         expect(again.getAttribute('href')).toBe('/forgot-password');
     });
 
-    it('AUTH-11, D-200, design/06: batas percobaan dari server (errors.throttle) menampilkan pesannya di alert danger', () => {
+    it('AUTH-11, D-200, domains/01-auth-account/ui.md §5: batas percobaan dari server (errors.throttle) menampilkan pesannya di alert danger', () => {
         state.errors = {
             throttle: 'Terlalu banyak percobaan. Minta kode baru.',
         };
@@ -159,7 +159,7 @@ describe('auth/verify-otp (AUTH-11, D-200, D-201)', () => {
         ).toBe('/forgot-password');
     });
 
-    it('AUTH-11, D-200, design/06: kode kedaluwarsa menampilkan alert danger dan tombol Minta kode baru', () => {
+    it('AUTH-11, D-200, domains/01-auth-account/ui.md §5: kode kedaluwarsa menampilkan alert danger dan tombol Minta kode baru', () => {
         renderPage({ codeExpired: true, remainingAttempts: 0 });
 
         const alert = document.querySelector('[data-slot="alert"]');
@@ -177,7 +177,7 @@ describe('auth/verify-otp (AUTH-11, D-200, D-201)', () => {
         ).toBe('/forgot-password');
     });
 
-    it('design/06, D-201: setelah hitung mundur habis muncul link Kirim ulang kode menuju halaman lupa password', () => {
+    it('domains/01-auth-account/ui.md §5, D-201: setelah hitung mundur habis muncul link Kirim ulang kode menuju halaman lupa password', () => {
         renderPage({ resendAfterSeconds: 0 });
 
         expect(

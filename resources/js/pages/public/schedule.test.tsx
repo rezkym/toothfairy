@@ -119,7 +119,7 @@ afterEach(() => {
 });
 
 describe('public/schedule (BOOK-01, D-105, D-107)', () => {
-    it('BOOK-01, design/06 §2: judul tab, h1, tombol utama ke login, pemilih cabang, strip tanggal, chip dokter, dan kartu sesi hanya-baca', () => {
+    it('BOOK-01, domains/03-schedule-sessions/ui.md §2: judul tab, h1, tombol utama ke login, pemilih cabang, strip tanggal, chip dokter, dan kartu sesi hanya-baca', () => {
         renderPage();
 
         expect(document.querySelector('title')?.textContent).toBe(
@@ -172,7 +172,7 @@ describe('public/schedule (BOOK-01, D-105, D-107)', () => {
         ).toContain('Ditutup');
     });
 
-    it('design/06 §2: tanggal tanpa sesi menampilkan "Belum ada sesi pada tanggal ini."', () => {
+    it('domains/03-schedule-sessions/ui.md §2: tanggal tanpa sesi menampilkan "Belum ada sesi pada tanggal ini."', () => {
         renderPage([]);
 
         expect(

@@ -68,7 +68,7 @@ describe('auth/confirm-password (AUTH-14, D-69)', () => {
         expect(screen.queryByText(/secure area/)).toBeNull();
     });
 
-    it('AUTH-14, design/04 §2.1: password salah menampilkan galat di bawah field dengan aria-describedby', () => {
+    it('AUTH-14, design/04-components/01-buttons-forms.md §5: password salah menampilkan galat di bawah field dengan aria-describedby', () => {
         state.errors = { password: 'Password salah.' };
         render(<ConfirmPassword />);
 

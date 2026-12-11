@@ -25,7 +25,7 @@ const byTest = (testId: string) =>
     document.querySelector(`[data-test="${testId}"]`);
 
 describe('staff/appointments/show isi halaman (BOOK-10, D-142)', () => {
-    it('BOOK-10, design/06 §4 [D-28, D-142]: judul, h1, breadcrumb, badge, nomor antrean, lima kartu info zona cabang, riwayat berurutan', () => {
+    it('BOOK-10, domains/04-booking/ui.md §2.4 [D-28, D-142]: judul, h1, breadcrumb, badge, nomor antrean, lima kartu info zona cabang, riwayat berurutan', () => {
         render(
             <StaffAppointmentShow
                 appointment={staffAppointment({
@@ -130,7 +130,7 @@ describe('staff/appointments/show isi halaman (BOOK-10, D-142)', () => {
         );
     });
 
-    it('BOOK-10, design/06 §4, design/04 §10: menunggu persetujuan → nomor antrean "—" dan tombol batal; tanpa riwayat → kalimat kosong, bingkai tetap', () => {
+    it('BOOK-10, domains/04-booking/ui.md §2.4, design/04-components/05-overlays-feedback.md §8: menunggu persetujuan → nomor antrean "—" dan tombol batal; tanpa riwayat → kalimat kosong, bingkai tetap', () => {
         render(
             <StaffAppointmentShow
                 appointment={staffAppointment({
@@ -164,7 +164,7 @@ describe('staff/appointments/show isi halaman (BOOK-10, D-142)', () => {
         ).toBeNull();
     });
 
-    it('BOOK-10, design/04 §4 [D-142 butir 4]: alasan ditolak (danger), alasan dibatalkan (info), permintaan ubah jadwal menunggu (info) lengkap dengan teks', () => {
+    it('BOOK-10, design/04-components/02-cards-alerts-badges.md §3 [D-142 butir 4]: alasan ditolak (danger), alasan dibatalkan (info), permintaan ubah jadwal menunggu (info) lengkap dengan teks', () => {
         render(
             <StaffAppointmentShow
                 appointment={staffAppointment({

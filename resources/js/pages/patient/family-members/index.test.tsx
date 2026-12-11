@@ -97,7 +97,7 @@ function renderPage(familyMembers: FamilyMember[]) {
 const ONLY_SELF_SENTENCE =
     'Tambahkan anggota keluarga agar bisa didaftarkan dari akun ini.';
 
-describe('patient/family-members/index (design/06 §3, D-71)', () => {
+describe('patient/family-members/index (domains/01-auth-account/ui.md §2, D-71)', () => {
     it('AUTH-16, D-71: h1, judul halaman, tombol utama, dan baris diri sendiri', () => {
         renderPage([member()]);
 
@@ -124,13 +124,13 @@ describe('patient/family-members/index (design/06 §3, D-71)', () => {
         expect(row.textContent).not.toContain('Lahir');
     });
 
-    it('AUTH-16, design/06 §3: hanya diri sendiri menampilkan kalimat state kosong', () => {
+    it('AUTH-16, domains/01-auth-account/ui.md §5: hanya diri sendiri menampilkan kalimat state kosong', () => {
         renderPage([member()]);
 
         expect(screen.getByText(ONLY_SELF_SENTENCE)).not.toBeNull();
     });
 
-    it('AUTH-16, design/06 §3: anggota tampil dengan label hubungan server dan tanggal lahir ringkas, tanpa state kosong', () => {
+    it('AUTH-16, domains/01-auth-account/ui.md §2: anggota tampil dengan label hubungan server dan tanggal lahir ringkas, tanpa state kosong', () => {
         renderPage([member(), BUDI]);
 
         const row = document.querySelector<HTMLElement>(

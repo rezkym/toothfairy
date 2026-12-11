@@ -133,7 +133,7 @@ describe('staff/patients/index (D-255)', () => {
         ).toBeNull();
     });
 
-    it('design/06 §4, AUTH-18: judul tab "Pasien", h1 "Pasien", label "Cari pasien" dan placeholder kolom cari', () => {
+    it('domains/01-auth-account/ui.md §4, AUTH-18: judul tab "Pasien", h1 "Pasien", label "Cari pasien" dan placeholder kolom cari', () => {
         renderPage(null, [SITI]);
 
         expect(document.querySelector('title')?.textContent).toBe('Pasien');

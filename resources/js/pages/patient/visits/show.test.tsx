@@ -98,8 +98,8 @@ function renderVisible() {
     );
 }
 
-describe('patient/visits/show (design/06 §3, D-192 d)', () => {
-    it('MED-07, MED-12 batas, FILE-05, ODONTO-07, design/06 §3, design/07 §6 [D-181, D-191 a, D-192 d/f]: detail — judul, h1, breadcrumb, header, kartu field terlihat saja, odontogram hanya-baca, lampiran terlihat + "Unduh", jadwal kontrol', () => {
+describe('patient/visits/show (domains/06-clinical-records/ui.md §2.7, D-192 d)', () => {
+    it('MED-07, MED-12 batas, FILE-05, ODONTO-07, domains/06-clinical-records/ui.md §2.7, 04-security-privacy.md §Privasi (medis) [D-181, D-191 a, D-192 d/f]: detail — judul, h1, breadcrumb, header, kartu field terlihat saja, odontogram hanya-baca, lampiran terlihat + "Unduh", jadwal kontrol', () => {
         renderVisible();
 
         expect(document.querySelector('title')!.textContent).toBe(
@@ -170,7 +170,7 @@ describe('patient/visits/show (design/06 §3, D-192 d)', () => {
         // (`PatientVisit`) tidak punya tempat untuk nilai itu, jadi asersi "tidak ada di DOM" di sini tidak bisa gagal [D-402].
     });
 
-    it('ODONTO-07, design/06 §3 [D-36, D-192 d]: odontogram yang tidak ditandai terlihat tidak disebut sama sekali; ponsel memakai judul "Kunjungan" dan tombol Kembali ke Riwayat', () => {
+    it('ODONTO-07, domains/06-clinical-records/ui.md §2.7, domains/07-odontogram/ui.md §3.8 [D-36, D-192 d]: odontogram yang tidak ditandai terlihat tidak disebut sama sekali; ponsel memakai judul "Kunjungan" dan tombol Kembali ke Riwayat', () => {
         const { container } = render(
             <VisitShow
                 visit={patientVisit({
@@ -200,7 +200,7 @@ describe('patient/visits/show (design/06 §3, D-192 d)', () => {
         expect(layout.backHref.url).toBe('/visits');
     });
 
-    it('MED-12, OQ-10, design/06 §3 `patient/visits/show`, design/04 §4, design/07 §5 [D-36, D-194]: alert info "Untuk informasi medis lengkap, silakan minta ke petugas klinik." di bawah header, sebelum kartu pertama; role status, tanpa tombol/tautan/alur permintaan data', () => {
+    it('MED-12, OQ-10, domains/06-clinical-records/ui.md §2.7 (`patient/visits/show`), design/04-components/02-cards-alerts-badges.md §3, design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis [D-36, D-194]: alert info "Untuk informasi medis lengkap, silakan minta ke petugas klinik." di bawah header, sebelum kartu pertama; role status, tanpa tombol/tautan/alur permintaan data', () => {
         renderVisible();
 
         const notice = document.querySelector<HTMLElement>(NOTICE)!;

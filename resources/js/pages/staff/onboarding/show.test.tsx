@@ -295,7 +295,7 @@ describe('staff/onboarding/show — isi halaman (ACCESS-05, D-94)', () => {
         ).toBe(true);
     });
 
-    it('ACCESS-04, D-83, design/04 §2.1: kode undangan salah tampil di bawah field, menandai field, dan fokus pindah ke sana', () => {
+    it('ACCESS-04, D-83, design/04-components/01-buttons-forms.md §5: kode undangan salah tampil di bawah field, menandai field, dan fokus pindah ke sana', () => {
         mocks.codeErrors = {
             code: 'Kode undangan tidak dapat digunakan. Silakan minta kode baru kepada dokter.',
         };

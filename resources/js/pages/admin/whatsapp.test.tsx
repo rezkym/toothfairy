@@ -119,7 +119,7 @@ describe('admin/whatsapp (OPS-02, OPS-04, D-202, D-203)', () => {
         expect(document.querySelector('[data-test="whatsapp-qr"]')).toBeNull();
     });
 
-    it('design/06 §5: tanpa tombol utama di halaman (Pairing ulang berupa outline)', () => {
+    it('domains/11-admin-settings/ui.md §2: tanpa tombol utama di halaman (Pairing ulang berupa outline)', () => {
         renderPage();
 
         const primary = Array.from(

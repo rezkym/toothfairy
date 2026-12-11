@@ -53,7 +53,7 @@ const CASES = [
     ],
 ] as const;
 
-describe('errors/show (OQ-35, design/03 §8)', () => {
+describe('errors/show (OQ-35, design/03-layout-navigation.md §8)', () => {
     it.each(CASES)(
         'status %i: judul, satu kalimat, dan tombol "Kembali ke Beranda"',
         (status, title, message) => {

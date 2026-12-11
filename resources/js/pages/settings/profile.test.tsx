@@ -94,7 +94,7 @@ describe('settings/profile (AUTH-14, D-66, D-67, D-69)', () => {
         expect(change?.getAttribute('href')).toBe('/settings/phone');
     });
 
-    it('D-66, design/04 §2.1: galat nama tampil di bawah field dan menandai field', () => {
+    it('D-66, design/04-components/01-buttons-forms.md §5: galat nama tampil di bawah field dan menandai field', () => {
         state.errors = { name: 'Nama wajib diisi.' };
         render(<Profile />);
 
@@ -106,7 +106,7 @@ describe('settings/profile (AUTH-14, D-66, D-67, D-69)', () => {
         expect(name.getAttribute('aria-describedby')).toBe('name-error');
     });
 
-    it('DL-01 (TRD §3): halaman profil tidak menampilkan aksi hapus akun', () => {
+    it('DL-01 (05-code-style.md §6, 08-roadmap-status.md §Yang ditunda): halaman profil tidak menampilkan aksi hapus akun', () => {
         render(<Profile />);
 
         expect(screen.queryByText(/Delete account/i)).toBeNull();

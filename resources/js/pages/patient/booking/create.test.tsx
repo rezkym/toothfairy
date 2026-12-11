@@ -173,8 +173,8 @@ function choosePatient(name: string) {
     fireEvent.click(screen.getByRole('option', { name: new RegExp(name) }));
 }
 
-describe('patient/booking/create (design/06 §3, design/05, D-118)', () => {
-    it('design/06 §3, design/05 §2/§3.4, BOOK-01/14 [D-118 butir 1/2/7/8]: judul, dua panel, pasien default, ringkasan, checklist, "Daftar" nonaktif beralasan; memilih sesi mengaktifkannya', () => {
+describe('patient/booking/create (domains/04-booking/ui.md §2.1, §3.1, D-118)', () => {
+    it('domains/04-booking/ui.md §2.1, §3.1, BOOK-01/14 [D-118 butir 1/2/7/8]: judul, dua panel, pasien default, ringkasan, checklist, "Daftar" nonaktif beralasan; memilih sesi mengaktifkannya', () => {
         render(<BookingCreate {...props()} />);
 
         expect(text('title')).toBe('Daftar ke dokter');
@@ -249,7 +249,7 @@ describe('patient/booking/create (design/06 §3, design/05, D-118)', () => {
         ).toBeNull();
     });
 
-    it('BOOK-19, design/05 §3.4: memilih anggota keluarga mengganti baris pasien di checklist', () => {
+    it('BOOK-19, domains/04-booking/ui.md §2.1, §3.1: memilih anggota keluarga mengganti baris pasien di checklist', () => {
         render(<BookingCreate {...props()} />);
 
         choosePatient('Dodi Aminah');
@@ -263,7 +263,7 @@ describe('patient/booking/create (design/06 §3, design/05, D-118)', () => {
         );
     });
 
-    it('BOOK-03, design/05 §3.3/§4 [D-118 butir 2/4]: pasien terpilih sudah terdaftar → kartu bertanda, alert danger, "Daftar" nonaktif; ganti pasien kembali menghapusnya', () => {
+    it('BOOK-03, domains/04-booking/ui.md §3.1, §4.1 [D-118 butir 2/4]: pasien terpilih sudah terdaftar → kartu bertanda, alert danger, "Daftar" nonaktif; ganti pasien kembali menghapusnya', () => {
         render(
             <BookingCreate
                 {...props({
@@ -312,7 +312,7 @@ describe('patient/booking/create (design/06 §3, design/05, D-118)', () => {
         expect(submitDisabled()).toBe(false);
     });
 
-    it('design/05 §4, design/04 §4: kuota tinggal 1 → alert warning (role status) yang tidak memblokir', () => {
+    it('domains/04-booking/ui.md §4.1, design/04-components/02-cards-alerts-badges.md §3: kuota tinggal 1 → alert warning (role status) yang tidak memblokir', () => {
         render(
             <BookingCreate
                 {...props({
@@ -336,7 +336,7 @@ describe('patient/booking/create (design/06 §3, design/05, D-118)', () => {
         expect(submitDisabled()).toBe(false);
     });
 
-    it('design/05 §2, D-118 butir 1 [D-137]: tombol Kembali di header ≥1024px bertuliskan "Kembali" menuju Beranda; di ponsel tidak ada (gaya outline: warna terhitung di Browser K1) ', () => {
+    it('domains/04-booking/ui.md §2.1, D-118 butir 1 [D-137]: tombol Kembali di header ≥1024px bertuliskan "Kembali" menuju Beranda; di ponsel tidak ada (gaya outline: warna terhitung di Browser K1) ', () => {
         const desktop = render(<BookingCreate {...props()} />);
 
         expect(byTest('booking-back').textContent).toBe('Kembali');
@@ -348,7 +348,7 @@ describe('patient/booking/create (design/06 §3, design/05, D-118)', () => {
         expect(document.querySelector('[data-test="booking-back"]')).toBeNull();
     });
 
-    it('design/05 §6, D-131, D-143 butir 2–6: mode ubah jadwal — judul, breadcrumb, kartu "Jadwal saat ini", pasien terkunci, dokter/cabang terisi, alert info + "Aturan sementara", tombol "Ubah jadwal"', () => {
+    it('domains/04-booking/ui.md §2.1, D-131, D-143 butir 2–6: mode ubah jadwal — judul, breadcrumb, kartu "Jadwal saat ini", pasien terkunci, dokter/cabang terisi, alert info + "Aturan sementara", tombol "Ubah jadwal"', () => {
         render(
             <BookingCreate
                 {...props({

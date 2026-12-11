@@ -94,7 +94,7 @@ describe('auth/login (AUTH-02, AUTH-03, AUTH-13, D-61)', () => {
         expect(document.querySelector('[data-slot="alert"]')).toBeNull();
     });
 
-    it('AUTH-02, design/06: gagal login menampilkan alert danger netral di atas field', () => {
+    it('AUTH-02, domains/01-auth-account/ui.md §5: gagal login menampilkan alert danger netral di atas field', () => {
         state.errors = { credentials: 'Nomor HP atau password salah.' };
         render(<Login />);
 
@@ -110,7 +110,7 @@ describe('auth/login (AUTH-02, AUTH-03, AUTH-13, D-61)', () => {
         ).toBeTruthy();
     });
 
-    it('AUTH-13, design/06: percobaan keenam menampilkan alert warning dengan sisa waktu', () => {
+    it('AUTH-13, domains/01-auth-account/ui.md §5: percobaan keenam menampilkan alert warning dengan sisa waktu', () => {
         state.errors = {
             throttle:
                 'Terlalu banyak percobaan masuk. Coba lagi dalam 43 detik.',
@@ -128,7 +128,7 @@ describe('auth/login (AUTH-02, AUTH-03, AUTH-13, D-61)', () => {
         expect(document.querySelector('[role="alert"]')).toBeNull();
     });
 
-    it('DL-57 (b3), design/04 §2.1: nomor HP berformat tidak valid menampilkan galat di bawah field, bukan alert kredensial', () => {
+    it('DL-57 (b3), design/04-components/01-buttons-forms.md §5: nomor HP berformat tidak valid menampilkan galat di bawah field, bukan alert kredensial', () => {
         state.errors = {
             phone: 'Nomor HP tidak valid. Contoh: 0812 3456 7890.',
         };

@@ -135,7 +135,7 @@ function rows(table: string): string[][] {
 // h1, label bar atas, dua kelompok kartu, tiga tabel), D-208 (tanpa bagian tindakan bila `can_view_treatments` false),
 // D-212 (menu "Ekspor" hanya bila izin `reports.export`), design/04-components/05-overlays-feedback.md §8 (kosong). Angka dari server = hasil Action:
 // Feature `ReportPageTest`; tampilan angka dari Action asli tetap di Browser (`StaffReportsIndexTest`).
-describe('staff/reports/index (design/06 §4, D-210)', () => {
+describe('staff/reports/index (domains/10-reports-audit/ui.md §2.1, D-210)', () => {
     it('judul halaman, satu h1 "Laporan", label Periode, rentang berlaku, dan tanpa pilihan Periode aktif untuk rentang manual', () => {
         renderPage();
 
@@ -160,7 +160,7 @@ describe('staff/reports/index (design/06 §4, D-210)', () => {
         ).toEqual(['Hari', 'Minggu', 'Bulan']);
     });
 
-    it('dua kelompok kartu berjudul Pendaftaran dan Pasien; tujuh kartu urut design/06 dengan angka = props (pemisah ribuan id-ID)', () => {
+    it('dua kelompok kartu berjudul Pendaftaran dan Pasien; tujuh kartu urut domains/10-reports-audit/ui.md §2.1 dengan angka = props (pemisah ribuan id-ID)', () => {
         renderPage();
 
         expect(text('#report-group-registrations-title')).toBe('Pendaftaran');
@@ -221,7 +221,7 @@ describe('staff/reports/index (design/06 §4, D-210)', () => {
         ]);
     });
 
-    it('REPORT-07, design/04 §10: tanpa data kartu bernilai 0, tabel dokter/cabang berkalimat kosong, tindakan "Tidak ada data"', () => {
+    it('REPORT-07, design/04-components/05-overlays-feedback.md §8: tanpa data kartu bernilai 0, tabel dokter/cabang berkalimat kosong, tindakan "Tidak ada data"', () => {
         renderPage(EMPTY);
 
         expect(

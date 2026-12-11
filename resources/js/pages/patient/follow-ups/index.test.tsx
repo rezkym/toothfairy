@@ -75,7 +75,7 @@ afterEach(() => {
 // bawah, paginasi.
 describe('patient/follow-ups/index (D-255)', () => {
     // Isi halaman dibuktikan di sini, bukan di Browser [D-402]. Tanggal tetap (2036): 18 Nov = Selasa, jadi 21 Nov = Jumat.
-    it('MED-07, design/06 §3, design/07 §6 [D-189, D-190 d], D-289: judul, h1, baris tabel seluruh keluarga urut server dengan nama pasien, tanggal, dokter, cabang, saran, badge; "Daftar ke dokter" ke pendaftaran', () => {
+    it('MED-07, domains/06-clinical-records/ui.md §2.7, 04-security-privacy.md §Privasi (medis) [D-189, D-190 d], D-289: judul, h1, baris tabel seluruh keluarga urut server dengan nama pasien, tanggal, dokter, cabang, saran, badge; "Daftar ke dokter" ke pendaftaran', () => {
         render(
             <FollowUpIndex
                 followUps={singlePage([
@@ -164,7 +164,7 @@ describe('patient/follow-ups/index (D-255)', () => {
         expect(register.getAttribute('href')).toBe('/booking');
     });
 
-    it('design/04 §10, design/06 §3 [D-190 d], D-273, D-289: tanpa jadwal → "Belum ada jadwal kontrol." di satu baris tabel, tombol utama tetap', () => {
+    it('design/04-components/05-overlays-feedback.md §8, domains/06-clinical-records/ui.md §2.7 [D-190 d], D-273, D-289: tanpa jadwal → "Belum ada jadwal kontrol." di satu baris tabel, tombol utama tetap', () => {
         render(
             <FollowUpIndex followUps={singlePage([])} filters={{ q: null }} />,
         );
@@ -183,7 +183,7 @@ describe('patient/follow-ups/index (D-255)', () => {
         ).toBe('Daftar ke dokter');
     });
 
-    it('design/06 §3 `patient/follow-ups/index` [D-36, D-192 a/b]: tab "Kontrol" aktif (aria-current="page") di halaman Kontrol; tab "Kunjungan" tanpa aria-current menuju Riwayat', () => {
+    it('domains/06-clinical-records/ui.md §2.7 (`patient/follow-ups/index`) [D-36, D-192 a/b]: tab "Kontrol" aktif (aria-current="page") di halaman Kontrol; tab "Kunjungan" tanpa aria-current menuju Riwayat', () => {
         render(
             <FollowUpIndex
                 followUps={singlePage([patientFollowUp()])}

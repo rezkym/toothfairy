@@ -67,7 +67,7 @@ function onlyAlert(): Element {
 }
 
 describe('auth/forgot-password (AUTH-10, D-201)', () => {
-    it('AUTH-10, design/06: halaman lupa password berisi teks WhatsApp, field Nomor HP, tombol Kirim kode, dan link kode reset (D-205)', () => {
+    it('AUTH-10, domains/01-auth-account/ui.md §4: halaman lupa password berisi teks WhatsApp, field Nomor HP, tombol Kirim kode, dan link kode reset (D-205)', () => {
         render(<ForgotPassword />);
 
         expect(document.querySelector('title')?.textContent).toBe(
@@ -102,7 +102,7 @@ describe('auth/forgot-password (AUTH-10, D-201)', () => {
         ).toBe('/reset-code');
     });
 
-    it('OPS-08, design/06: layanan WhatsApp bermasalah menampilkan alert warning di halaman lupa password', () => {
+    it('OPS-08, domains/01-auth-account/ui.md §5: layanan WhatsApp bermasalah menampilkan alert warning di halaman lupa password', () => {
         state.flash = { deliveryProblem: true };
         render(<ForgotPassword />);
 
