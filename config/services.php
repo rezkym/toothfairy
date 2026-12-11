@@ -28,7 +28,7 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
-    // Layanan WhatsApp internal (whatsapp-service/). Kontrak: project_doc/domains/12-whatsapp-service/backend.md.
+    // Layanan WhatsApp internal (whatsapp-service/). Kontrak: domains/12-whatsapp-service/backend.md.
     // Timeout (detik) bukan env, nilai keputusan D-198: kirim = SEND_TIMEOUT service (20 dtk) + 5 dtk margin.
     'whatsapp' => [
         'url' => env('WHATSAPP_SERVICE_URL', 'http://127.0.0.1:3001'),

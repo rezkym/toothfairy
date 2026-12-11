@@ -2,7 +2,7 @@
 
 /*
 | Aturan bisnis tetap klinik (bukan setting UI). Daftar dan nilainya mengikuti
-| dokumen pemilik tiap aturan (peta: project_doc/README.md); menambah key wajib update dokumen pemilik itu.
+| dokumen pemilik tiap aturan (peta: README.md); menambah key wajib update dokumen pemilik itu.
 */
 
 return [
