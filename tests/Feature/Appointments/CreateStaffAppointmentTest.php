@@ -317,7 +317,7 @@ it('D-126: ID pasien atau sesi hilang ditolak dan pasien dibaca ulang', function
     $this->assertDatabaseCount('appointments', 0);
 })->with(['pasien', 'sesi']);
 
-it('schema §5.1, D-126: SELECT pertama mengunci sesi sebelum seluruh pembacaan scope dan validasi', function () {
+it('domains/04-booking/data.md §3, D-126: SELECT pertama mengunci sesi sebelum seluruh pembacaan scope dan validasi', function () {
     $queries = [];
     DB::listen(function (QueryExecuted $query) use (&$queries): void {
         if (str_starts_with(strtolower($query->sql), 'select')) {
@@ -328,7 +328,7 @@ it('schema §5.1, D-126: SELECT pertama mengunci sesi sebelum seluruh pembacaan 
     expect($queries[0])->toContain('`appointment_sessions`')->toContain('for update');
 });
 
-it('TC-54, schema §5.1/5.2, D-126: kegagalan event atau versi membatalkan pendaftaran antrean referensi dan seluruh efek', function (string $failure) {
+it('TC-54, domains/04-booking/data.md §3, D-126: kegagalan event atau versi membatalkan pendaftaran antrean referensi dan seluruh efek', function (string $failure) {
     Notification::fake();
     $eventName = $failure === 'event' ? 'eloquent.created: '.AppointmentEvent::class : 'eloquent.updated: '.AppointmentSession::class;
     Event::listen($eventName, fn () => throw new RuntimeException('Penyimpanan gagal.'));

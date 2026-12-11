@@ -25,7 +25,7 @@ it('PRD Q62: ownsPatient mengikuti perpindahan akun tanpa menyimpan izin lama', 
         ->and($newOwner->ownsPatient($patient))->toBeTrue();
 });
 
-it('D-29, 03 §4: ownsPatient membandingkan ID secara ketat', function () {
+it('D-29, 04-security-privacy.md §Otorisasi berlapis: ownsPatient membandingkan ID secara ketat', function () {
     $owner = User::factory()->create();
     $patient = new Patient(['account_user_id' => (string) $owner->id]);
 

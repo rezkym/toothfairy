@@ -69,7 +69,7 @@ it('MED-09, TC-30, D-181: internal_note (key dan nilai) tidak pernah ada, walau 
         ->and(array_column($data['fields'], 'key'))->not->toContain('internal_note');
 });
 
-it('MED-08, DL-26, glossary §7: tanpa baris visibilitas hanya summary dan recommendation terlihat, urut glossary, field tersembunyi tidak ikut', function () {
+it('MED-08, DL-26, domains/06-clinical-records/spec.md §6: tanpa baris visibilitas hanya summary dan recommendation terlihat, urut domains/06-clinical-records/spec.md §6, field tersembunyi tidak ikut', function () {
     $data = ($this->serialize)();
     expect($data['fields'])->toBe([
         ['key' => 'summary', 'label' => 'Ringkasan pemeriksaan', 'value' => 'Ringkasan fiktif'],
@@ -81,7 +81,7 @@ it('MED-08, DL-26, glossary §7: tanpa baris visibilitas hanya summary dan recom
     }
 });
 
-it('MED-08: baris visibilitas menimpa default, field yang ditandai terlihat ikut sesuai urutan glossary', function () {
+it('MED-08: baris visibilitas menimpa default, field yang ditandai terlihat ikut sesuai urutan domains/06-clinical-records/spec.md §6', function () {
     ($this->show)('diagnosis', true);
     ($this->show)('complaint', true);
     ($this->show)('summary', false);
@@ -101,7 +101,7 @@ it('MED-08: field terlihat yang kosong tetap muncul dengan value null, baris dar
     ]);
 });
 
-it('MED-02, glossary §7: kunjungan tanpa catatan medis tetap menampilkan data selalu-terlihat dengan fields kosong dan odontogram null', function () {
+it('MED-02, domains/06-clinical-records/spec.md §6: kunjungan tanpa catatan medis tetap menampilkan data selalu-terlihat dengan fields kosong dan odontogram null', function () {
     $this->record->delete();
     $data = ($this->serialize)();
     expect($data['fields'])->toBe([])->and($data['odontogram'])->toBeNull()

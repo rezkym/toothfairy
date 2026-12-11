@@ -116,7 +116,7 @@ it('FILE-02, D-186: patients/show mengirim lampiran lintas kunjungan dalam scope
     expect(array_keys($props['files']['data'][0]))->toBe(['id', 'name', 'size', 'mime_type', 'created_at', 'uploaded_by_name', 'visible_to_patient', 'download_url', 'visit_id', 'visit_started_at', 'doctor_name']);
 });
 
-it('FILE-02, D-186, 03 §4: patients/show tidak memuat lampiran kunjungan dokter lain atau pasien lain', function () {
+it('FILE-02, D-186, domains/06-clinical-records/backend.md §4.1: patients/show tidak memuat lampiran kunjungan dokter lain atau pasien lain', function () {
     $otherDoctor = User::factory()->doctor()->withCurrentConsent()->create();
     $foreignVisit = ($this->makeVisit)($otherDoctor, Branch::factory()->create());
     ($this->makeFile)($foreignVisit, 'Milik Dokter Lain', '2036-01-01 01:00:00');

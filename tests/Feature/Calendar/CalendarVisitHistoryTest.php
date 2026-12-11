@@ -82,7 +82,7 @@ it('D-311 (3), D-167: hanya kunjungan dalam scope praktik asisten; milik pasien 
     expect(($this->history)()['total'])->toBe(1);
 });
 
-it('NFR-08, 03 §2.2: query riwayat konstan terhadap jumlah kunjungan dan ≤ 8 di luar middleware dan otorisasi route', function () {
+it('NFR-08, domains/08-assistant-calendar/data.md §2 (Anggaran query): query riwayat konstan terhadap jumlah kunjungan dan ≤ 8 di luar middleware dan otorisasi route', function () {
     $measure = function (): array {
         $this->actingAs($this->assistant)->getJson("/staff/calendar/appointments/{$this->current->id}/visit-history")->assertOk();
         DB::enableQueryLog();

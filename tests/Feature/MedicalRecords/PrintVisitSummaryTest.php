@@ -183,7 +183,7 @@ it('ODONTO-09, D-193: tamu diarahkan login tanpa PDF', function () {
     $this->assertDatabaseCount('activity_log', 0);
 });
 
-it('ODONTO-09, 07 §7, D-28, D-193 (d): setiap cetak tercatat satu baris medical-records print_visit_summary (kunjungan, pencetak, patient_id), tanpa dedup dan tanpa isi klinis', function () {
+it('ODONTO-09, 04-security-privacy.md §Audit, D-28, D-193 (d): setiap cetak tercatat satu baris medical-records print_visit_summary (kunjungan, pencetak, patient_id), tanpa dedup dan tanpa isi klinis', function () {
     ($this->print)($this->owner)->assertOk();
 
     $log = Activity::query()->sole();
@@ -238,7 +238,7 @@ it('ODONTO-09, D-193: cetak tidak mengubah catatan medis, odontogram, atau data 
     expect([$this->record->refresh()->getRawOriginal(), OdontogramEntry::query()->count(), MedicalRecord::query()->count()])->toBe($before);
 });
 
-it('ODONTO-09, 07 §4: dokter tanpa permission medical-records.view mendapat 403', function () {
+it('ODONTO-09, 04-security-privacy.md §Otorisasi berlapis: dokter tanpa permission medical-records.view mendapat 403', function () {
     Role::findByName('doctor')->revokePermissionTo('medical-records.view');
     app()->make(PermissionRegistrar::class)->forgetCachedPermissions();
     ($this->print)($this->owner)->assertForbidden();

@@ -183,7 +183,7 @@ it('QUEUE-06: schedule:list menampilkan cron tiap menit tanpa menjalankan Action
         ->and($appointment->refresh()->status)->toBe(AppointmentStatus::Registered);
 });
 
-it('PRD §7.5, D-150: membuka halaman antrean mengevaluasi sesi terpilih lebih dulu — baris, hitungan, dan versi mutakhir', function () {
+it('domains/05-queue/spec.md §Evaluasi Terlambat dalam aplikasi, D-150: membuka halaman antrean mengevaluasi sesi terpilih lebih dulu — baris, hitungan, dan versi mutakhir', function () {
     $appointment = ($this->makeAppointment)(['queue_number' => 1]);
     $this->actingAs($this->staff);
 

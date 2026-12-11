@@ -231,7 +231,7 @@ it('D-116: memuat ulang state waktu dan kapasitas sesi tanpa mengubah model masu
     'kuota baru nol' => ['capacity', 0, 'Kuota sesi ini sudah penuh. Silakan pilih sesi lain.'],
 ]);
 
-it('system design §5.1, D-116: berhenti pada pelanggaran pertama sesuai urutan validasi', function (string $first) {
+it('domains/04-booking/backend.md §3, D-116: berhenti pada pelanggaran pertama sesuai urutan validasi', function (string $first) {
     $this->session->update(['starts_at' => '2028-11-20 08:00:00', 'ends_at' => '2028-11-20 08:30:00', 'capacity' => 1]);
     Appointment::factory()->for($this->session, 'session')->create(['patient_id' => $this->patient->id]);
     if ($first === 'ownership') {
@@ -258,7 +258,7 @@ it('system design §5.1, D-116: berhenti pada pelanggaran pertama sesuai urutan 
     expect($this->session->fresh()->queue_version)->toBe(7);
 })->with(['ownership', 'state', 'horizon', 'duplicate']);
 
-it('schema §5.1/5.2, D-116: gagal mencatat event atau versi membatalkan booking event dan reservasi referensi', function (string $failure) {
+it('domains/04-booking/data.md §3, D-116: gagal mencatat event atau versi membatalkan booking event dan reservasi referensi', function (string $failure) {
     $eventName = $failure === 'event' ? 'eloquent.created: '.AppointmentEvent::class : 'eloquent.updated: '.AppointmentSession::class;
     Event::listen($eventName, fn () => throw new RuntimeException('Penyimpanan gagal.'));
 

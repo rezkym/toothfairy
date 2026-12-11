@@ -167,7 +167,7 @@ it('REPORT-06, D-211 (f): PDF memakai view dengan bagian yang sama, judul, penan
         ->assertSee('Dibuat oleh Rina Wijaya pada Senin, 10 November 2036 08.00 WIB');
 });
 
-it('REPORT-06, design/07 §3, D-211 (f): PDF memberi pemisah ribuan titik, angka rata kanan dan baris kosong bertuliskan alasannya', function () {
+it('REPORT-06, design/05-ux-writing.md §15.3, D-211 (f): PDF memberi pemisah ribuan titik, angka rata kanan dan baris kosong bertuliskan alasannya', function () {
     $this->view('pdf.operational-report', ['sections' => [
         ['title' => 'Ringkasan', 'rows' => [['Terdaftar', 1250]]],
         ['title' => 'Kunjungan per dokter', 'rows' => [['Belum ada kunjungan selesai pada rentang ini.', null]]],

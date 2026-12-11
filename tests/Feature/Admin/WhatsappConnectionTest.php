@@ -81,7 +81,7 @@ it('OPS-04, D-202: status terputus — label Terputus, QR tidak diminta dan tida
     expect(wacQrRequests())->toBe(0);
 });
 
-it('OPS-04, §10.5, D-202: perlu pairing — QR data URL dikirim hanya ke halaman ini; belum ada QR → null', function (?string $serviceQr) {
+it('OPS-04, domains/12-whatsapp-service/backend.md §1, D-202: perlu pairing — QR data URL dikirim hanya ke halaman ini; belum ada QR → null', function (?string $serviceQr) {
     wacFake([200, ['connection' => 'needs_pairing']], [200, ['qr' => $serviceQr]]);
 
     $this->withoutVite()->actingAs($this->superadmin)->get('/admin/whatsapp')->assertOk()
@@ -181,7 +181,7 @@ it('OPS-03, D-20, D-202: label seluruh WhatsappDeliveryState tampil tanpa kata T
     [WhatsappDeliveryState::ConnectionDisconnected, 'WhatsApp terputus'],
 ]);
 
-it('OPS-03, 07 §3, D-202: props tidak memuat OTP, hash, nomor penuh, request_id, atau id challenge', function () {
+it('OPS-03, 04-security-privacy.md §Privasi (di layar), D-202: props tidak memuat OTP, hash, nomor penuh, request_id, atau id challenge', function () {
     wacFake([200, ['connection' => 'needs_pairing']], [200, ['qr' => WAC_QR]]);
     $challenge = OtpChallenge::factory()->create(['phone' => '6281234567890', 'reset_token_hash' => str_repeat('a', 64)]);
     $attempt = WhatsappDeliveryAttempt::factory()->create(['otp_challenge_id' => $challenge->id]);
@@ -322,7 +322,7 @@ it('OPS-04, D-202: secret kosong — not_configured, tanpa request, audit failed
     expect(Activity::query()->sole()->properties->all())->toEqual(['result' => 'failed', 'device_unlinked' => null, 'error_code' => 'not_configured']);
 });
 
-it('PRD §10.5, 07 §7, D-202: audit reset tidak memuat QR, nomor, URL, atau secret; tidak menulis tabel pengiriman', function () {
+it('domains/12-whatsapp-service/backend.md §1, 04-security-privacy.md §Audit, D-202: audit reset tidak memuat QR, nomor, URL, atau secret; tidak menulis tabel pengiriman', function () {
     wacFakeReset([200, ['connection' => 'needs_pairing', 'device_unlinked' => true]]);
 
     $this->actingAs($this->superadmin)->post('/admin/whatsapp/pairing-reset');

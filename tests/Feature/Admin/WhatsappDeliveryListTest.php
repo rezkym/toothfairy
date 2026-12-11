@@ -74,7 +74,7 @@ it('D-255: q mencocokkan kode galat (potongan) dan label status D-20, tanpa memb
     }
 });
 
-it('D-255, 07-security §3: q tidak mencari nomor tujuan OTP (nomor penuh maupun potongan tersamar)', function (string $keyword) {
+it('D-255, 04-security-privacy.md §Privasi (OTP): q tidak mencari nomor tujuan OTP (nomor penuh maupun potongan tersamar)', function (string $keyword) {
     $challenge = OtpChallenge::factory()->create(['phone' => '6281234567890']);
     deliveryAttempt(['otp_challenge_id' => $challenge->id]);
 
@@ -105,7 +105,7 @@ it('D-255: otorisasi halaman tidak berubah: tanpa izin whatsapp.manage 403', fun
     $this->actingAs($user)->get('/admin/whatsapp?q=gagal')->assertForbidden();
 });
 
-it('D-255, 07-security §3: baris hasil cari tetap memuat nomor tersamar saja, tanpa nomor penuh', function () {
+it('D-255, 04-security-privacy.md §Privasi (OTP): baris hasil cari tetap memuat nomor tersamar saja, tanpa nomor penuh', function () {
     $challenge = OtpChallenge::factory()->create(['phone' => '6281234567890']);
     deliveryAttempt(['otp_challenge_id' => $challenge->id, 'error_code' => 'send_failed']);
 

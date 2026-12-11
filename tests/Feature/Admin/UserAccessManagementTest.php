@@ -132,7 +132,7 @@ it('D-213: isian sisipan (id, status, password, isi role) diabaikan', function (
     expect($this->target->refresh()->getRawOriginal())->toBe($before);
 });
 
-it('07 §4 butir 5, D-213: cache izin Spatie di-reset sehingga izin langsung berlaku pada request target berikutnya', function () {
+it('04-security-privacy.md §Otorisasi berlapis, D-213: cache izin Spatie di-reset sehingga izin langsung berlaku pada request target berikutnya', function () {
     // D-244 (3): Admin tanpa cabang ditolak gerbang; target memakai role asisten (penugasan aktif) agar izin langsung yang teruji.
     $this->target->assignRole('assistant');
     DoctorAssistantAssignment::factory()->create(['assistant_user_id' => $this->target->id, 'status' => AssignmentStatus::Active, 'configured_at' => now()]);
@@ -147,7 +147,7 @@ it('07 §4 butir 5, D-213: cache izin Spatie di-reset sehingga izin langsung ber
     $this->actingAs(User::query()->findOrFail($targetId))->get('/admin/branches')->assertForbidden();
 });
 
-it('07 §4 butir 5, D-213: cache izin di-reset saat role superadmin diberikan', function () {
+it('04-security-privacy.md §Otorisasi berlapis, D-213: cache izin di-reset saat role superadmin diberikan', function () {
     $targetId = $this->target->id;
     $this->actingAs(User::query()->findOrFail($targetId))->get('/admin/branches')->assertForbidden();
 

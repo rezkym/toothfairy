@@ -119,7 +119,7 @@ it('D-255, Q6: cari jadwal kontrol lewat nama anggota, dokter, atau cabang; Sara
     expect(($this->get)('/follow-ups?q=Kenanga')->inertiaProps('filters'))->toBe(['q' => 'Kenanga']);
 });
 
-it('D-255, 06-code-style F3: query tidak tumbuh seiring jumlah baris di Riwayat dan Jadwal kontrol (preventLazyLoading aktif)', function (string $url) {
+it('D-255, 05-code-style.md §7.3: query tidak tumbuh seiring jumlah baris di Riwayat dan Jadwal kontrol (preventLazyLoading aktif)', function (string $url) {
     $seed = function (int $count) {
         foreach (range(1, $count) as $number) {
             ($this->followUp)($number % 2 === 0 ? $this->self : $this->child, ['due_on' => '2036-04-'.str_pad((string) $number, 2, '0', STR_PAD_LEFT)], Branch::factory()->create());

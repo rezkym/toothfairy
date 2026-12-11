@@ -41,7 +41,7 @@ dataset('endpoint polling', [
     'jumlah belum dibaca' => [fn () => route('polling.notifications.unread-count', absolute: false)],
 ]);
 
-it('D-166, D-48, design/04 §9.4: galat 422 Tidak Hadir tetap sampai ke halaman walau polling diproses sebelum GET redirect, lalu tidak muncul lagi', function (Closure $pollingUrl) {
+it('D-166, D-48, design/04-components/05-overlays-feedback.md §7: galat 422 Tidak Hadir tetap sampai ke halaman walau polling diproses sebelum GET redirect, lalu tidak muncul lagi', function (Closure $pollingUrl) {
     $completed = ($this->makeRow)(AppointmentStatus::Completed, 1);
     $url = $pollingUrl->call($this);
 

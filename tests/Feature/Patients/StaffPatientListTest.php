@@ -120,7 +120,7 @@ it('D-244 butir 4, jawaban Q2: tanpa hak baca klinis kolom dan datanya tidak dik
     $this->actingAs($this->staff)->get(route('staff.patients.index'))->assertInertia(fn (Assert $page) => $page->where('can_view_clinical', true));
 });
 
-it('D-255, 06-code-style F3: jumlah query halaman pasien tidak tumbuh seiring jumlah baris (preventLazyLoading aktif)', function () {
+it('D-255, 05-code-style.md §7.3: jumlah query halaman pasien tidak tumbuh seiring jumlah baris (preventLazyLoading aktif)', function () {
     $this->actingAs($this->staff)->get(route('staff.patients.index'))->assertOk(); // pemanasan: cache izin/role dimuat sekali
     $countQueries = function (): int {
         DB::flushQueryLog();

@@ -67,7 +67,7 @@ it('AUTH-19, Q62: petugas memindahkan pasien ke akun baru, No. RM dan riwayat ik
         ->hasFlash('temporaryAccountMessage', 'Minta pasien login dan mengganti password sekarang di klinik.'));
 });
 
-it('D-127, 07 §2.1: akun baru Active role patient, password hash konstanta sementara, wajib ganti, tanpa login, consent, atau pasien self baru', function () {
+it('D-127, 04-security-privacy.md §Sandi awal bersama: akun baru Active role patient, password hash konstanta sementara, wajib ganti, tanpa login, consent, atau pasien self baru', function () {
     $patients = Patient::query()->count();
     $sequences = DB::table('number_sequences')->count();
     ($this->move)()->assertRedirect();
@@ -109,7 +109,7 @@ it('D-134, D-145: pasien dipindahkan tanpa mengubah HP nama NIK alamat atau pemb
     expect($registered->refresh()->getRawOriginal())->toBe($appointmentBefore)->and($registered->session->queue_version)->toBe(0);
 });
 
-it('Q62, 07 §7: tiga audit dalam satu langkah — pembuatan akun, pemberian role, dan pindah — tanpa data pribadi atau rahasia', function () {
+it('Q62, 04-security-privacy.md §Audit: tiga audit dalam satu langkah — pembuatan akun, pemberian role, dan pindah — tanpa data pribadi atau rahasia', function () {
     Log::spy();
     ($this->move)(['reason' => '  Anak sudah dewasa  '])->assertRedirect();
     $account = ($this->newAccount)();
@@ -162,7 +162,7 @@ it('D-145: field sisipan (role, password, status, akun tujuan, nama pasien) diab
         ->and($this->child->account_user_id)->toBe($account->id);
 });
 
-it('Q62, 07 §2.2: permission patients.move-account wajib, tanpa itu 403 tanpa akun, perubahan, atau audit', function (string $case) {
+it('Q62, 04-security-privacy.md §Aksi sensitif akun: permission patients.move-account wajib, tanpa itu 403 tanpa akun, perubahan, atau audit', function (string $case) {
     $actor = match ($case) {
         'dokter tanpa izin' => tap($this->staff, fn () => Role::findByName('doctor')->revokePermissionTo('patients.move-account')),
         'superadmin tanpa izin' => tap(User::factory()->withCurrentConsent()->create()->assignRole('superadmin'), fn () => Role::findByName('superadmin')->revokePermissionTo('patients.move-account')),
@@ -318,7 +318,7 @@ it('Q62: Action mengembalikan pasien terbaru dengan akun baru', function () {
     $this->assertDatabaseCount('activity_log', 3);
 });
 
-it('07 §7, D-145: kegagalan salah satu audit atau pembaruan pasien membatalkan akun, role, dan pindah sekaligus', function (string $failure) {
+it('04-security-privacy.md §Audit, D-145: kegagalan salah satu audit atau pembaruan pasien membatalkan akun, role, dan pindah sekaligus', function (string $failure) {
     $before = $this->child->refresh()->getRawOriginal();
     $counts = ($this->counts)();
     $event = $failure === 'pasien' ? 'eloquent.updating: '.Patient::class : 'eloquent.created: '.Activity::class;

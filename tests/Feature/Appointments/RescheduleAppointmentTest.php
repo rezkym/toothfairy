@@ -224,7 +224,7 @@ it('Q61, D-131: pengganti ditolak membuat booking lama tidak berubah', function 
     Notification::assertNotSentTo($this->owner, AppointmentRescheduled::class);
 });
 
-it('Q61, glossary §5.1, D-131: pengganti disetujui membatalkan booking lama dengan alasan Dipindahkan ke BK-…', function (string $oldStatus) {
+it('Q61, domains/04-booking/spec.md §4.2, D-131: pengganti disetujui membatalkan booking lama dengan alasan Dipindahkan ke BK-…', function (string $oldStatus) {
     Notification::fake();
     requestPatientReschedule($this)->assertRedirect();
     // Booking lama dapat menjadi Terlambat setelah permintaan dikirim.
@@ -383,7 +383,7 @@ it('D-131: kegagalan pembatalan booking lama saat persetujuan membatalkan perset
     Notification::assertNothingSent();
 });
 
-it('schema §5.1, D-131: SELECT pertama mengunci kedua sesi urut id', function (bool $targetFirst, string $operation) {
+it('domains/04-booking/data.md §3, D-131: SELECT pertama mengunci kedua sesi urut id', function (bool $targetFirst, string $operation) {
     if ($targetFirst) {
         // Sesi lama dibuat ulang agar id-nya lebih besar dari sesi target.
         $this->oldSession = AppointmentSession::factory()->create([

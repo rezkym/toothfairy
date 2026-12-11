@@ -58,7 +58,7 @@ function otpFakeSend(array $response): void
     Http::fake([OTP_JOB_SEND_URL => Http::response($response[1], $response[0])]);
 }
 
-it('OPS-03, 07 §3: job antrean terenkripsi, tries 3, backoff 10 lalu 30 detik', function () {
+it('OPS-03, domains/12-whatsapp-service/backend.md §6: job antrean terenkripsi, tries 3, backoff 10 lalu 30 detik', function () {
     $job = otpJob($this->challenge);
 
     expect($job)->toBeInstanceOf(ShouldQueue::class)
@@ -67,7 +67,7 @@ it('OPS-03, 07 §3: job antrean terenkripsi, tries 3, backoff 10 lalu 30 detik',
         ->and($job->backoff())->toBe([10, 30]);
 });
 
-it('DL-28, 07 §3: payload job di tabel jobs terenkripsi, OTP asli tidak terbaca', function () {
+it('DL-28, 04-security-privacy.md §Privasi (OTP): payload job di tabel jobs terenkripsi, OTP asli tidak terbaca', function () {
     config(['queue.default' => 'database']);
 
     dispatch(otpJob($this->challenge));
@@ -140,7 +140,7 @@ it('AUTH-11, TC-32: kegagalan sementara di-retry dua kali dengan backoff 10 lalu
     'send_timeout' => [504, ['state' => 'failed', 'error_code' => 'send_timeout'], WhatsappDeliveryState::Failed, 'send_timeout'],
 ]);
 
-it('PRD §8.4, TC-32: kegagalan permanen tidak di-retry, tercatat satu baris, tanpa fail()', function (int $status, array $body, WhatsappDeliveryState $state, string $errorCode) {
+it('domains/12-whatsapp-service/backend.md §7, TC-32: kegagalan permanen tidak di-retry, tercatat satu baris, tanpa fail()', function (int $status, array $body, WhatsappDeliveryState $state, string $errorCode) {
     otpFakeSend([$status, $body + ['request_id' => OTP_JOB_REQUEST_ID]]);
 
     $job = otpRunAttempt(otpJob($this->challenge));
@@ -199,7 +199,7 @@ it('A6: exception tak terduga tidak ditelan (dibiarkan naik agar Laravel menjala
     expect(WhatsappDeliveryAttempt::query()->count())->toBe(0);
 });
 
-it('05 §4.10: request_id sama di semua percobaan dan attempt_number naik, juga di request ke service', function () {
+it('domains/12-whatsapp-service/data.md §1: request_id sama di semua percobaan dan attempt_number naik, juga di request ke service', function () {
     Http::fakeSequence(OTP_JOB_SEND_URL)
         ->push(['request_id' => OTP_JOB_REQUEST_ID, 'state' => 'failed', 'error_code' => 'send_failed'], 502)
         ->push(['request_id' => OTP_JOB_REQUEST_ID, 'state' => 'accepted_by_client'], 200);
@@ -216,7 +216,7 @@ it('05 §4.10: request_id sama di semua percobaan dan attempt_number naik, juga 
     Http::assertSent(fn (Request $request): bool => $request->data()['request_id'] === OTP_JOB_REQUEST_ID);
 });
 
-it('07 §3: baris percobaan, error_code, dan log tidak pernah memuat kode OTP', function () {
+it('04-security-privacy.md §Privasi (OTP): baris percobaan, error_code, dan log tidak pernah memuat kode OTP', function () {
     Log::spy();
     Http::fakeSequence(OTP_JOB_SEND_URL)
         ->push(['request_id' => OTP_JOB_REQUEST_ID, 'state' => 'failed', 'error_code' => 'send_failed'], 502)

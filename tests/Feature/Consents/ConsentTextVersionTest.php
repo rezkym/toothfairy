@@ -18,7 +18,7 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-08 10:00:00', 'UTC'));
 });
 
-it('TC-53, PRD §12.7: seluruh route web lain memerlukan persetujuan versi aktif', function (string $method, string $path) {
+it('TC-53, domains/01-auth-account/spec.md §Registrasi, sesi dan persetujuan: seluruh route web lain memerlukan persetujuan versi aktif', function (string $method, string $path) {
     ConsentText::factory()->create(['version' => 1, 'is_active' => true]);
     $user = User::factory()->create();
 
@@ -31,7 +31,7 @@ it('TC-53, PRD §12.7: seluruh route web lain memerlukan persetujuan versi aktif
     ['GET', '/user/confirmed-password-status'],
 ]);
 
-it('TC-53, system design §3: urutan gerbang adalah auth lalu password lalu persetujuan', function () {
+it('TC-53, 02-architecture.md §Gerbang middleware: urutan gerbang adalah auth lalu password lalu persetujuan', function () {
     $this->get('/dashboard')->assertRedirect(route('login'));
     $middleware = app('router')->gatherRouteMiddleware(Route::getRoutes()->getByName('dashboard'));
 
@@ -80,7 +80,7 @@ it('TC-53: persetujuan milik akun lain tidak membuka akses', function () {
     $this->actingAs(User::factory()->create())->get('/dashboard')->assertRedirect('/consent');
 });
 
-it('TC-53, D-64, design/06 §1: halaman mengirim teks aktif dan penanda persetujuan sebelumnya tanpa rahasia', function (bool $hasPreviousConsent, ?string $publishedAt) {
+it('TC-53, D-64, domains/01-auth-account/ui.md §1: halaman mengirim teks aktif dan penanda persetujuan sebelumnya tanpa rahasia', function (bool $hasPreviousConsent, ?string $publishedAt) {
     $user = User::factory()->create();
     if ($hasPreviousConsent) {
         $old = ConsentText::factory()->create(['version' => 1, 'is_active' => false]);
@@ -113,7 +113,7 @@ it('AUTH-15, D-64: versi dua tanpa riwayat penerimaan tetap merupakan persetujua
             ->where('hasPreviousConsent', false));
 });
 
-it('AUTH-15, PRD §12.7, D-64: setuju mencatat akun versi waktu dan IP lalu membuka akses', function (string $ipAddress) {
+it('AUTH-15, domains/01-auth-account/spec.md §Registrasi, sesi dan persetujuan, D-64: setuju mencatat akun versi waktu dan IP lalu membuka akses', function (string $ipAddress) {
     $user = User::factory()->create();
     $active = ConsentText::factory()->create(['version' => 2, 'is_active' => true]);
     $other = User::factory()->create();
@@ -265,7 +265,7 @@ it('TC-53, OPS-09, D-216: Superadmin menyimpan lalu mengaktifkan versi baru; pen
         ->toBe('2026-11-07 08:00:00');
 });
 
-it('TC-53, PRD §12.7, D-216: login berikutnya sesudah versi baru aktif berakhir di persetujuan', function () {
+it('TC-53, domains/01-auth-account/spec.md §Registrasi, sesi dan persetujuan, D-216: login berikutnya sesudah versi baru aktif berakhir di persetujuan', function () {
     $v1 = ConsentText::factory()->create(['version' => 1, 'is_active' => true]);
     $user = User::factory()->create();
     Consent::factory()->create(['user_id' => $user->id, 'consent_text_id' => $v1->id]);

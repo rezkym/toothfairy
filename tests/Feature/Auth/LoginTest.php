@@ -21,7 +21,7 @@ it('AUTH-02, AUTH-03, TC-06: login dengan variasi nomor HP dan password yang ben
     $this->assertAuthenticatedAs($user);
 })->with(['0812 3456-7890', '+62 (812) 3456 7890']);
 
-it('AUTH-02, security §2: D-73: kredensial salah selalu mendapat pesan netral pada credentials', function (bool $hasAccount) {
+it('AUTH-02, 04-security-privacy.md §Auth: D-73: kredensial salah selalu mendapat pesan netral pada credentials', function (bool $hasAccount) {
     if ($hasAccount) {
         User::factory()->create(['phone' => '6281234567890']);
     }
@@ -94,7 +94,7 @@ it('AUTH-13, D-278 (5c): batas percobaan login dibaca dari config clinic.login_a
         ->assertJsonValidationErrors(['throttle' => 'Terlalu banyak percobaan masuk. Coba lagi dalam 60 detik.']);
 });
 
-it('AUTH-13, security §2: login kembali diizinkan tepat setelah satu menit', function () {
+it('AUTH-13, 04-security-privacy.md §Pembatas laju: login kembali diizinkan tepat setelah satu menit', function () {
     $user = User::factory()->create(['phone' => '6281234567890']);
     for ($attempt = 0; $attempt < 5; $attempt++) {
         $this->postJson(route('login.store'), ['phone' => '081234567890', 'password' => 'salah']);
@@ -107,7 +107,7 @@ it('AUTH-13, security §2: login kembali diizinkan tepat setelah satu menit', fu
     $this->assertAuthenticatedAs($user);
 });
 
-it('AUTH-13, security §2: batas login terpisah untuk nomor atau IP berbeda', function (string $phone, string $ipAddress) {
+it('AUTH-13, 04-security-privacy.md §Pembatas laju: batas login terpisah untuk nomor atau IP berbeda', function (string $phone, string $ipAddress) {
     User::factory()->create(['phone' => '6281234567890']);
     User::factory()->create(['phone' => '6281234567891']);
     for ($attempt = 0; $attempt < 5; $attempt++) {
@@ -124,7 +124,7 @@ it('AUTH-13, security §2: batas login terpisah untuk nomor atau IP berbeda', fu
     ['6281234567890', '192.0.2.43'],
 ]);
 
-it('security §2, schema §3.1: login berhasil memperbarui last_login_at', function () {
+it('04-security-privacy.md §Auth, domains/01-auth-account/data.md §1: login berhasil memperbarui last_login_at', function () {
     $user = User::factory()->create(['last_login_at' => now()->subDay()]);
 
     $this->post(route('login.store'), ['phone' => $user->phone, 'password' => 'password']);
@@ -132,7 +132,7 @@ it('security §2, schema §3.1: login berhasil memperbarui last_login_at', funct
     expect($user->refresh()->last_login_at?->equalTo(now()))->toBeTrue();
 });
 
-it('security §2: login gagal mempertahankan last_login_at sebelumnya', function () {
+it('04-security-privacy.md §Auth: login gagal mempertahankan last_login_at sebelumnya', function () {
     $previousLoginAt = now()->subDay();
     $user = User::factory()->create(['last_login_at' => $previousLoginAt]);
 
@@ -141,7 +141,7 @@ it('security §2: login gagal mempertahankan last_login_at sebelumnya', function
     expect($user->refresh()->last_login_at?->equalTo($previousLoginAt))->toBeTrue();
 });
 
-it('security §7, D-60: audit login berhasil hanya menyimpan identitas hasil metode dan aktor', function () {
+it('04-security-privacy.md §Audit, D-60: audit login berhasil hanya menyimpan identitas hasil metode dan aktor', function () {
     $user = User::factory()->create();
 
     $this->post(route('login.store'), ['phone' => $user->phone, 'password' => 'password']);
@@ -159,7 +159,7 @@ it('security §7, D-60: audit login berhasil hanya menyimpan identitas hasil met
     expect($activity->toJson())->not->toContain($user->phone, $user->password, '"password"', 'remember_token');
 });
 
-it('security §7, D-60: audit login gagal anonim tanpa kredensial untuk nomor dikenal maupun tidak', function (bool $hasAccount) {
+it('04-security-privacy.md §Audit, D-60: audit login gagal anonim tanpa kredensial untuk nomor dikenal maupun tidak', function (bool $hasAccount) {
     $user = $hasAccount ? User::factory()->create(['phone' => '6281234567890']) : null;
 
     $this->post(route('login.store'), ['phone' => '081234567890', 'password' => 'SandiRahasia!927']);
@@ -177,7 +177,7 @@ it('security §7, D-60: audit login gagal anonim tanpa kredensial untuk nomor di
     expect($activity->toJson())->not->toContain('081234567890', '6281234567890', 'SandiRahasia!927', '"password"');
 })->with([true, false]);
 
-it('AUTH-13, security §2: login mengganti ID sesi tamu', function () {
+it('AUTH-13, 04-security-privacy.md §Auth: login mengganti ID sesi tamu', function () {
     config(['session.driver' => 'database']);
     $user = User::factory()->create();
     $this->get(route('login'));

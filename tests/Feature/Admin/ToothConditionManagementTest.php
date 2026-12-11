@@ -34,7 +34,7 @@ it('ODONTO-02, D-215: kontrak route dan daftar kosong halaman kondisi gigi', fun
         ->and(route('admin.tooth-conditions.update', 123, absolute: false))->toBe('/admin/tooth-conditions/123');
 });
 
-it('ODONTO-02, glossary §6.2, D-215: daftar memuat 15 kondisi bawaan urut sort_order dengan whitelist Resource', function () {
+it('ODONTO-02, domains/07-odontogram/spec.md §6.7, D-215: daftar memuat 15 kondisi bawaan urut sort_order dengan whitelist Resource', function () {
     $this->seed(ToothConditionSeeder::class);
 
     $this->actingAs($this->admin)->get('/admin/tooth-conditions')->assertOk()->assertInertia(fn (Assert $page) => $page

@@ -206,7 +206,7 @@ it('AUTH-14, D-24: cara verifikasi dan alasan wajib (kosong 422) untuk semua pel
     ['doctor', 'patient'], ['assistant', 'patient'], ['superadmin', 'patient'], ['superadmin', 'user'],
 ]);
 
-it('AUTH-14, D-24, 07 §7: activitylog auth mencatat pelaku, target, cara verifikasi, alasan — tanpa kode, hash, nomor, IP', function () {
+it('AUTH-14, D-24, 04-security-privacy.md §Audit: activitylog auth mencatat pelaku, target, cara verifikasi, alasan — tanpa kode, hash, nomor, IP', function () {
     $response = mrIssueForPatient($this->doctorUser, $this->patient)->assertCreated();
     $code = $response->json('code');
 
@@ -219,7 +219,7 @@ it('AUTH-14, D-24, 07 §7: activitylog auth mencatat pelaku, target, cara verifi
         ])->and($activity->toJson())->not->toContain($code, hash('sha256', $code), MR_PHONE, '127.0.0.1');
 });
 
-it('AUTH-14, D-36, 07 §3a: kode asli hanya di respons pembuatan — tidak di DB, log, activitylog, notifikasi, session', function () {
+it('AUTH-14, D-36, 04-security-privacy.md §Privasi (OTP): kode asli hanya di respons pembuatan — tidak di DB, log, activitylog, notifikasi, session', function () {
     Log::spy();
     $response = mrIssueForPatient($this->doctorUser, $this->patient)->assertCreated();
     $code = $response->json('code');
@@ -277,7 +277,7 @@ it('AUTH-14, D-204: kegagalan audit membatalkan kode baru, pembatalan kode lama 
 
 // ---------------------------------------------------------------- notifikasi
 
-it('AUTH-14, D-36, 03 §9: notifikasi ManualPasswordResetIssued ke pemilik akun — waktu dan peran pembuat, tanpa kode, nama, nomor, URL', function (string $actorKey, string $roleLabel, string $role) {
+it('AUTH-14, D-36, domains/09-notifications/backend.md §6.2: notifikasi ManualPasswordResetIssued ke pemilik akun — waktu dan peran pembuat, tanpa kode, nama, nomor, URL', function (string $actorKey, string $roleLabel, string $role) {
     // D-244 (3): Admin tanpa cabang ditolak gerbang; pemegang users.manage non-Admin tanpa role tetap diberi label peran `admin` (D-221).
     $admin = User::factory()->withCurrentConsent()->create();
     $admin->givePermissionTo('users.manage');

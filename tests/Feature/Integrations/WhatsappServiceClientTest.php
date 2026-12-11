@@ -65,7 +65,7 @@ function waExpectedSignature(string $timestamp, string $rawBody): string
     return hash_hmac('sha256', $timestamp.'.'.$rawBody, WA_SECRET);
 }
 
-it('OPS-01, 03 §8: send-otp menandatangani byte body yang persis terkirim (X-Timestamp + X-Signature)', function () {
+it('OPS-01, 04-security-privacy.md §Service WhatsApp: tanda tangan HMAC: send-otp menandatangani byte body yang persis terkirim (X-Timestamp + X-Signature)', function () {
     Http::fake([WA_URL.'/*' => Http::response(['request_id' => WA_REQUEST_ID, 'state' => 'accepted_by_client'])]);
 
     waSend();
@@ -123,7 +123,7 @@ it('D-198: nilai timeout config sesuai keputusan (connect 2, kirim 25, status 5 
         ->and(config('services.whatsapp.status_timeout'))->toBe(5);
 });
 
-it('OPS-01, 03 §8 D-196: respons send-otp dipetakan ke state, errorCode, dan retryable; tanpa retry otomatis', function (
+it('OPS-01, domains/12-whatsapp-service/backend.md §7 D-196: respons send-otp dipetakan ke state, errorCode, dan retryable; tanpa retry otomatis', function (
     int $status,
     array $body,
     WhatsappDeliveryState $state,
@@ -178,7 +178,7 @@ it('OPS-01, A6, D-198: jawaban yang tidak dipahami atau masalah integrasi melemp
     '502 bukan JSON' => [[502, '<html>Bad Gateway</html>'], 'unexpected_response'],
 ]);
 
-it('OPS-01, 03 §8: health dipetakan ke WhatsappConnectionState', function (string $connection, WhatsappConnectionState $expected) {
+it('OPS-01, domains/12-whatsapp-service/backend.md §1: health dipetakan ke WhatsappConnectionState', function (string $connection, WhatsappConnectionState $expected) {
     Http::fake([WA_URL.'/internal/health' => Http::response(['connection' => $connection])]);
 
     expect(waClient()->health())->toBe($expected);
@@ -200,7 +200,7 @@ it('OPS-01, D-198: health yang gagal atau tidak valid melempar WhatsappServiceUn
     'tanpa connection' => [[200, []], 'unexpected_response'],
 ]);
 
-it('OPS-04, 03 §8: pairing-qr mengembalikan data URL PNG apa adanya atau null', function () {
+it('OPS-04, domains/12-whatsapp-service/backend.md §1: pairing-qr mengembalikan data URL PNG apa adanya atau null', function () {
     $dataUrl = 'data:image/png;base64,iVBORw0KGgo=';
 
     Http::fake([WA_URL.'/internal/pairing-qr' => Http::sequence()
@@ -239,7 +239,7 @@ it('OPS-01, D-198: secret atau URL kosong ditolak sebelum request keluar (not_co
     'url null' => ['url', null],
 ]);
 
-it('PRD §10.5, 07-security §3: pesan exception dan log tidak memuat secret, OTP, atau nomor lengkap', function (string|array $fake) {
+it('domains/12-whatsapp-service/backend.md §7, 04-security-privacy.md §Privasi (WhatsApp): pesan exception dan log tidak memuat secret, OTP, atau nomor lengkap', function (string|array $fake) {
     Log::spy();
     waFake($fake);
 
