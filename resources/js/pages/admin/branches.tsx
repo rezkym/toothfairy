@@ -19,8 +19,8 @@ type Props = {
 };
 
 /**
- * `admin/branches` (design/06 §5, SCHED-01, OPS-07; teks D-77): tabel nama, alamat, zona waktu (+ status);
- * di ponsel menjadi daftar dua baris (design/03 §6): baris 1 nama + status, baris 2 alamat · zona waktu.
+ * `admin/branches` (domains/02-access-organization/ui.md §2.1, SCHED-01, OPS-07; teks D-77): tabel nama, alamat, zona waktu (+ status);
+ * di ponsel menjadi daftar dua baris (design/03-layout-navigation.md §6): baris 1 nama + status, baris 2 alamat · zona waktu.
  */
 export default function Branches({ branches, filters, can_manage_all }: Props) {
     const rows = branches.data;

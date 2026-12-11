@@ -22,7 +22,7 @@ function describedBy(...ids: Array<string | false | undefined>) {
     return value === '' ? undefined : value;
 }
 
-/** Setelah submit gagal, fokus pindah ke field Nomor HP bila formatnya tidak valid (design/04 §2.1). */
+/** Setelah submit gagal, fokus pindah ke field Nomor HP bila formatnya tidak valid (design/04-components/01-buttons-forms.md §5). */
 function FocusPhoneError({
     error,
     processing,
@@ -131,7 +131,7 @@ export default function ForgotPassword() {
                             </Button>
                         </div>
 
-                        {/* Jalur reset manual [D-36, design/06]: pemilik akun yang menerima kode dari petugas klinik. */}
+                        {/* Jalur reset manual [D-36, domains/01-auth-account/ui.md §4]: pemilik akun yang menerima kode dari petugas klinik. */}
                         <div className="text-center text-sm">
                             <TextLink href={manualCode()}>
                                 Punya kode reset dari klinik?

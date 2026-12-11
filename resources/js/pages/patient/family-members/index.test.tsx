@@ -43,8 +43,8 @@ afterEach(() => {
 });
 
 /**
- * Isi halaman `patient/family-members/index` dibuktikan di sini, bukan di Browser [D-402]. Harapan dari design/06 §3 (teks D-71),
- * daftar baris design/04 §7.2, sheet design/04 §8.2, field design/04 §2.1, kontrak D-70, format tanggal design/07 §3.
+ * Isi halaman `patient/family-members/index` dibuktikan di sini, bukan di Browser [D-402]. Harapan dari domains/01-auth-account/ui.md §2 (teks D-71),
+ * daftar baris design/04-components/03-tables-lists.md §Daftar baris dan ringkasan, sheet design/04-components/05-overlays-feedback.md §2, field design/04-components/01-buttons-forms.md §3, kontrak D-70, format tanggal design/05-ux-writing.md §15.1.
  */
 const RELATIONSHIPS = [
     { value: 'child', label: 'Anak' },

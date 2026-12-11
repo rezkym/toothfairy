@@ -11,7 +11,7 @@ import {
 
 import PublicSchedule from '@/pages/public/schedule';
 
-// Harapan dari design/06 §2 (`public/schedule`), BOOK-01, D-105 (kontrak props), D-107 (butir 2 tanpa panel kanan, butir 4 pemilih
+// Harapan dari domains/03-schedule-sessions/ui.md §2 (`public/schedule`), BOOK-01, D-105 (kontrak props), D-107 (butir 2 tanpa panel kanan, butir 4 pemilih
 // cabang memuat ulang lewat GET filter). Kerangka publik, keyboard, dan ukuran diuji lewat Browser; filter server lewat Feature.
 const mocks = vi.hoisted(() => ({ get: vi.fn() }));
 

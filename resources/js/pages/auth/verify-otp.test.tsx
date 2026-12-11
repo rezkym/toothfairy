@@ -11,8 +11,8 @@ import {
 
 import VerifyOtp from '@/pages/auth/verify-otp';
 
-// Harapan dari design/06 §1 baris `auth/verify-otp`, D-201 (teks), D-199/D-200 (props), AUTH-11 (kode OTP, sisa percobaan,
-// terkunci, kedaluwarsa), design/07 §3 (nomor tersamar). Kerangka (h1 dari layout) diuji lewat Browser.
+// Harapan dari domains/01-auth-account/ui.md §1, §5 (baris `auth/verify-otp`), D-201 (teks), D-199/D-200 (props), AUTH-11 (kode OTP, sisa percobaan,
+// terkunci, kedaluwarsa), design/05-ux-writing.md §15.3 (nomor tersamar). Kerangka (h1 dari layout) diuji lewat Browser.
 const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,
     setLayoutProps: vi.fn(),

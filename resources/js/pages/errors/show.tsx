@@ -13,7 +13,7 @@ type Props = {
 };
 
 /**
- * `errors/show` (design/03 §8, design/07 §4): halaman galat 403/404/500/503 — kode kecil, h1, satu kalimat, dan satu
+ * `errors/show` (design/03-layout-navigation.md §8, design/05-ux-writing-galat.md §9): halaman galat 403/404/500/503 — kode kecil, h1, satu kalimat, dan satu
  * tombol utama "Kembali ke Beranda" ke `/` (rute masuk yang sudah ada: tamu → login, pengguna login → beranda sesuai peran).
  */
 export default function ErrorPage({ status, title, message }: Props) {

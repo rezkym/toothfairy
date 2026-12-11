@@ -29,7 +29,7 @@ beforeAll(() => {
 afterEach(cleanup);
 
 // Dipindah dari Browser (D-402): ODONTO-02, D-215 — judul halaman, h1 (≥1024px, D-46), tombol utama "Tambah kondisi", dan
-// kalimat state kosong (design/04 §10) dengan tombol utama tetap ada.
+// kalimat state kosong (design/04-components/05-overlays-feedback.md §8) dengan tombol utama tetap ada.
 describe('admin/tooth-conditions (ODONTO-02, D-215)', () => {
     it('judul halaman, h1, dan tombol utama "Tambah kondisi"', () => {
         render(<ToothConditions toothConditions={[]} />);

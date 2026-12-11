@@ -69,7 +69,7 @@ afterEach(() => {
 });
 
 // Isi halaman `staff/queue/show` dibuktikan di sini, bukan di Browser [D-402] (dulu `StaffQueueShowTest`, ID sumber sama).
-// Harapan dari design/06 §4, design/04 §3 (kartu angka), §7.3 (tabel antrean), design/07 §3 (jam zona cabang), PRD QUEUE-01,
+// Harapan dari domains/05-queue/ui.md §2 (tabel antrean) dan §3, design/04-components/02-cards-alerts-badges.md §5 (kartu angka), design/05-ux-writing.md §15.1 (jam zona cabang), PRD QUEUE-01,
 // D-148, D-149 butir 3/4/6. Isi tiap baris (nomor, No. RM, badge, waktu, aksi) dibuktikan `queue-table.test.tsx`; di sini
 // penyambungan halaman. Sesi Senin 10 November 2036 pukul 08.00–11.00 WIB (tanggal tetap, bukan hari ini).
 const NO_ACTIONS = {

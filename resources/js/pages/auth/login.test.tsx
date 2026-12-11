@@ -11,7 +11,7 @@ import {
 
 import Login from '@/pages/auth/login';
 
-// Harapan dari design/06 §1 baris `auth/login` dan D-61 (teks), D-73/DL-57 b3 (galat nomor tidak valid di bawah field),
+// Harapan dari domains/01-auth-account/ui.md §1 (baris `auth/login`) dan D-61 (teks), D-73/DL-57 b3 (galat nomor tidak valid di bawah field),
 // D-201 (link "Lupa password?"), AUTH-13 (terkunci rate limit). Kerangka (h1 dari layout) diuji lewat Browser.
 const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,
@@ -121,7 +121,7 @@ describe('auth/login (AUTH-02, AUTH-03, AUTH-13, D-61)', () => {
         expect(alert?.textContent).toBe(
             'Terlalu banyak percobaan masuk. Coba lagi dalam 43 detik.',
         );
-        // Nada warning (design/04 §4): role status (bukan alert) dan tepi warning.
+        // Nada warning (design/04-components/02-cards-alerts-badges.md §3): role status (bukan alert) dan tepi warning.
         expect(alert?.getAttribute('role')).toBe('status');
         expect(alert?.getAttribute('data-variant')).toBe('warning');
         expect(screen.queryByText('Nomor HP atau password salah.')).toBeNull();

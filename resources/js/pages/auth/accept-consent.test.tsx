@@ -11,7 +11,7 @@ import {
 
 import AcceptConsent from '@/pages/auth/accept-consent';
 
-// Harapan dari design/06 §1 baris `auth/accept-consent`, D-65 (teks halaman), D-64 (kontrak galat), D-73/DL-57 b5 (zona klinik
+// Harapan dari domains/01-auth-account/ui.md §1 (baris `auth/accept-consent`), D-65 (teks halaman), D-64 (kontrak galat), D-73/DL-57 b5 (zona klinik
 // dari shared prop), TC-53 (alert versi baru). Kerangka (h1 dari layout, tanpa nav) diuji lewat Browser.
 const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,

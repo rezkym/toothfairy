@@ -21,10 +21,10 @@ type Props = {
 };
 
 /**
- * `patient/dashboard` (Beranda, design/06 §3, BOOK-06, BOOK-19; teks D-137): sapaan nama pemilik akun tanpa emoji,
+ * `patient/dashboard` (Beranda, domains/04-booking/ui.md §2.2, BOOK-06, BOOK-19; teks D-137): sapaan nama pemilik akun tanpa emoji,
  * "Pendaftaran mendatang" seluruh keluarga, tombol utama "Daftar ke dokter". Kartu "Antrean hari ini" (MT-T5.5-02,
  * D-158) paling atas setelah sapaan: satu kartu ter-poll per pendaftaran hari ini yang bernomor aktif. Kartu "Kontrol
- * berikutnya" (butir 4, D-190 c) sesudah "Pendaftaran mendatang", selalu tampil (jalan masuk ke halaman Kontrol, design/03 §3).
+ * berikutnya" (butir 4, D-190 c) sesudah "Pendaftaran mendatang", selalu tampil (jalan masuk ke halaman Kontrol, design/03-layout-navigation.md §3).
  */
 export default function Dashboard({
     upcomingAppointments,

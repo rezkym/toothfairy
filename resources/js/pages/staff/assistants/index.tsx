@@ -39,7 +39,7 @@ type Props = {
 };
 
 /**
- * `staff/assistants/index` (design/06 §4, ACCESS-03; teks D-84): tabel asisten (nama, cabang, badge
+ * `staff/assistants/index` (domains/02-access-organization/ui.md §2.4, ACCESS-03; teks D-84): tabel asisten (nama, cabang, badge
  * `AssignmentStatus`, sejak) dan seksi "Undangan" (kode tersamar, cabang, badge `InviteStatus`, kedaluwarsa).
  * Mulai 768px keduanya berdampingan di bawah satu bar cari, tiap kolom dengan judul, tabel, dan paginasinya sendiri; bentuk
  * tabel mengikuti lebar kolom (layout container, D-330). Di ponsel satu daftar sekali waktu lewat segmen (`?tab=undangan`). Tombol "Buat undangan" membuka dialog yang menampilkan kode

@@ -11,7 +11,7 @@ import {
 
 import ForgotPassword from '@/pages/auth/forgot-password';
 
-// Harapan dari design/06 §1 baris `auth/forgot-password` dan D-201 (teks), D-199 (jeda/batas permintaan), D-200 (token tidak
+// Harapan dari domains/01-auth-account/ui.md §1, §4 (baris `auth/forgot-password`) dan D-201 (teks), D-199 (jeda/batas permintaan), D-200 (token tidak
 // berlaku), D-205 (link kode reset), OPS-08 (WhatsApp bermasalah). Kerangka (h1 dari layout) diuji lewat Browser.
 const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,

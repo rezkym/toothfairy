@@ -70,7 +70,7 @@ afterEach(() => {
 });
 
 // D-255, jawaban orchestrator Q4/Q6: Jadwal kontrol + kolom cari (anggota, dokter, cabang; Saran kontrol tidak dicari) +
-// paginasi bersama; tombol utama "Daftar ke dokter" tetap satu-satunya tombol utama (design/04). D-289: daftar = Data Table
+// paginasi bersama; tombol utama "Daftar ke dokter" tetap satu-satunya tombol utama (design/04-components/01-buttons-forms.md §1). D-289: daftar = Data Table
 // bergaris (`PatientFollowUpTable`, bukan daftar baris); D-287: cari otomatis (Enter langsung); D-291, D-294: rentang di baris
 // bawah, paginasi.
 describe('patient/follow-ups/index (D-255)', () => {

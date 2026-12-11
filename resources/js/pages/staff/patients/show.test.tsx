@@ -19,7 +19,7 @@ vi.mock('@inertiajs/react', async (importOriginal) => ({
     Head: ({ title }: { title?: string }) => <title>{title}</title>,
 }));
 
-// D-402: isi halaman `staff/patients/show` (design/06 §4, D-133 butir 8–12, D-266, D-134/D-135) dibuktikan di sini (dulu
+// D-402: isi halaman `staff/patients/show` (domains/01-auth-account/ui.md §2, D-133 butir 8–12, D-266, D-134/D-135) dibuktikan di sini (dulu
 // Browser `StaffPatientShowTest`, ID sumber sama); tiap komponen punya test sendiri (`patient-profile-panel`,
 // `patient-info-list`, `patient-tabs`), props: Feature `Patients/StaffPatientShowTest`.
 beforeAll(() => {

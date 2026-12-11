@@ -22,7 +22,7 @@ type Props = {
 };
 
 /**
- * `patient/follow-ups/index` (design/06 §3, MED-07, PRD §11.1 Tindak lanjut, D-189, teks D-190 d): h1 "Jadwal kontrol",
+ * `patient/follow-ups/index` (domains/06-clinical-records/ui.md §2.7, MED-07, PRD §11.1 Tindak lanjut, D-189, teks D-190 d): h1 "Jadwal kontrol",
  * tombol utama "Daftar ke dokter" (→ `patient.booking.create` tanpa prefill, D-189 c), daftar jadwal kontrol seluruh
  * keluarga berupa Data Table dengan cari otomatis (anggota, dokter, cabang; D-255) dan paginasi bawaan TanStack (D-265). Tab tautan `Kunjungan | Kontrol` (MT-T6.9-02, D-36,
  * D-192 b) di bawah header.

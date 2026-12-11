@@ -34,7 +34,7 @@ type Props = {
 };
 
 /**
- * `staff/delegations/index` (design/06 §4, ACCESS-10, D-32). Audiens dokter = role `doctor` + `assistants.manage` (sama
+ * `staff/delegations/index` (domains/06-clinical-records/ui.md §2.6, ACCESS-10, D-32). Audiens dokter = role `doctor` + `assistants.manage` (sama
  * dengan jalur dokter Policy `viewAny`, D-170/D-173; multi-role memakai audiens dokter); selain itu audiens asisten.
  * Hanya pemilihan tampilan: server tetap mengirim props sesuai Policy.
  */

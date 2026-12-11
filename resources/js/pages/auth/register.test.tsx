@@ -11,8 +11,8 @@ import {
 
 import Register from '@/pages/auth/register';
 
-// Harapan dari design/06 §1 baris `auth/register` + teks D-59, TC-06 (isi halaman), AUTH-15 (persetujuan, dialog teks aktif),
-// design/04 §2.1 (galat di bawah field + aria-describedby) dan D-58 (pesan konfirmasi password). Alur kirim, fokus ke field galat,
+// Harapan dari domains/01-auth-account/ui.md §1 (baris `auth/register`) + teks D-59, TC-06 (isi halaman), AUTH-15 (persetujuan, dialog teks aktif),
+// design/04-components/01-buttons-forms.md §5 (galat di bawah field + aria-describedby) dan D-58 (pesan konfirmasi password). Alur kirim, fokus ke field galat,
 // Esc pada dialog, dan fokus keyboard diuji lewat Browser.
 const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,

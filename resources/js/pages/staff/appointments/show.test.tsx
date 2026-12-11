@@ -13,7 +13,7 @@ vi.mock('@inertiajs/react', async (importOriginal) => ({
     Head: ({ title }: { title?: string }) => <title>{title}</title>,
 }));
 
-// D-402: isi halaman `staff/appointments/show` (design/06 §4 [D-28, D-142]) dibuktikan di sini (dulu Browser
+// D-402: isi halaman `staff/appointments/show` (domains/04-booking/ui.md §2.4 [D-28, D-142]) dibuktikan di sini (dulu Browser
 // `StaffAppointmentShowTest`, ID sumber sama); tiap komponen punya test sendiri (`staff-appointment-*.test.tsx`), props
 // dan whitelist: Feature `Appointments/StaffAppointmentShowTest` (D-141).
 afterEach(() => {

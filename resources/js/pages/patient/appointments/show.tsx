@@ -28,7 +28,7 @@ type Props = {
 };
 
 /**
- * `patient/appointments/show` (design/06 §3, BOOK-06, PRD §11.1 Detail booking; teks D-139): header objek
+ * `patient/appointments/show` (domains/04-booking/ui.md §2.3, BOOK-06, PRD §11.1 Detail booking; teks D-139): header objek
  * "Pendaftaran BK-…" + badge + "Nomor antrean", alert alasan/ubah jadwal, kartu info, blok aksi "Ubah jadwal" (MT-T4.7-02,
  * D-143) + batal/tarik (MT-T4.6-02, D-140), riwayat status. Blok "Antrean hari ini" ter-poll (MT-T5.5-02, D-158) di
  * antara kartu info dan blok aksi bila sesi hari ini dan bernomor aktif; badge + "Nomor antrean" header ikut status
@@ -56,7 +56,7 @@ export default function AppointmentShow({
 
     // Breadcrumb "Beranda › Pendaftaran"; h1 <1024px di top bar = judul breadcrumb terakhir (D-46), jadi cukup
     // "Pendaftaran" — nomor BK lengkap ada di badan halaman (keputusan USER 11 Nov 2026, D-144) — dengan tombol
-    // Kembali ke Beranda (design/03 §3).
+    // Kembali ke Beranda (design/03-layout-navigation.md §3).
     setLayoutProps({
         breadcrumbs: [
             { title: 'Beranda', href: dashboard() },

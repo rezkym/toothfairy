@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import ErrorPage from '@/pages/errors/show';
 
-// Harapan dari design/03 §8 (halaman 403/404/500/503: judul, satu kalimat, tombol "Kembali ke Beranda"), design/07 §4
-// (teks galat berbahasa Indonesia, netral), design/07 §5 (satu h1, judul halaman, fokus terlihat), design/04 §1 (satu tombol utama).
+// Harapan dari design/03-layout-navigation.md §8 dan design/04-components/05-overlays-feedback.md §9 (halaman 403/404/500/503: judul, satu kalimat, tombol "Kembali ke Beranda"), design/05-ux-writing-galat.md §9
+// (teks galat berbahasa Indonesia, netral), design/06-accessibility.md §Bahasa dan judul halaman, §Fokus keyboard (satu h1, judul halaman, fokus terlihat), design/04-components/01-buttons-forms.md §1 (satu tombol utama).
 vi.mock('@inertiajs/react', () => ({
     Head: ({ title }: { title?: string }) => <title>{title}</title>,
     Link: ({

@@ -62,7 +62,7 @@ function text(selector: string): string | null | undefined {
 const SECTION = '[data-test="settings-section-default-session-capacity"]';
 
 // Harapan dipindah dari Browser (D-402): OPS-07, D-109 (teks halaman: judul, h1, seksi "Kuota default sesi" dengan label dan
-// deskripsi kiri, field kanan, bantuan, satu tombol Simpan, inputmode numerik) dan design/04 §2.1 (galat di bawah field,
+// deskripsi kiri, field kanan, bantuan, satu tombol Simpan, inputmode numerik) dan design/04-components/01-buttons-forms.md §5 (galat di bawah field,
 // `aria-invalid`, `aria-describedby`, fokus ke field; galat hilang saat nilai diperbaiki). Pesan galat Indonesia dari server dibuktikan
 // Feature `SystemSettingManagementTest`.
 describe('admin/settings (OPS-07, D-109)', () => {
@@ -148,7 +148,7 @@ describe('admin/settings (OPS-07, D-109)', () => {
         },
     );
 
-    // design/04 §2.1: perpindahan "galat tampil -> nilai diperbaiki -> galat hilang" pada halaman YANG SAMA (bukan instans baru): server mengirim `errors` kosong setelah simpan berhasil.
+    // design/04-components/01-buttons-forms.md §5: perpindahan "galat tampil -> nilai diperbaiki -> galat hilang" pada halaman YANG SAMA (bukan instans baru): server mengirim `errors` kosong setelah simpan berhasil.
     it('design/04 §2.1: galat value hilang dari halaman yang sama setelah nilai diperbaiki; aria kembali ke bantuan', () => {
         state.errors = { value: 'Kuota default minimal 1.' };
         renderPage();

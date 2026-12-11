@@ -29,9 +29,9 @@ vi.mock('@inertiajs/react', () => ({
 afterEach(() => cleanup());
 
 /**
- * Isi halaman `patient/dashboard` (Beranda) dibuktikan di sini, bukan di Browser [D-402]. Harapan dari design/06 §3
+ * Isi halaman `patient/dashboard` (Beranda) dibuktikan di sini, bukan di Browser [D-402]. Harapan dari domains/04-booking/ui.md §2.2
  * (judul, h1, sapaan, "Pendaftaran mendatang" seluruh keluarga, tombol utama, butir 4 kartu "Kontrol berikutnya"),
- * design/04 §5.1 (badge), §10 (kosong), design/07 §3 (format tanggal "Hari, d Bulan yyyy · jam–jam zona") dan teks D-137, D-190.
+ * design/04-components/02-cards-alerts-badges.md §8.1 (badge), design/04-components/05-overlays-feedback.md §8 (kosong), design/05-ux-writing.md §15.1 (format tanggal "Hari, d Bulan yyyy · jam–jam zona") dan teks D-137, D-190.
  * Tanggal dipilih tetap (2036): Selasa 11 Nov, Kamis 13 Nov; jam WIB = UTC+7.
  */
 function appointment(
@@ -220,7 +220,7 @@ describe('patient/dashboard (design/06 §3, D-137)', () => {
                 .getAttribute('href'),
         ).toBe('/follow-ups');
 
-        // design/06 §3: urutan butir 3 (Pendaftaran mendatang) → butir 4 (Kontrol berikutnya).
+        // domains/04-booking/ui.md §2.2: urutan butir 2 (Pendaftaran mendatang) → butir 3 (Kontrol berikutnya).
         const upcoming = document.querySelector(
             '[data-test="upcoming-appointments"]',
         )!;

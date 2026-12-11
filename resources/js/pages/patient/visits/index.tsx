@@ -24,7 +24,7 @@ type Props = {
 };
 
 /**
- * `patient/visits/index` (Riwayat, design/06 §3, MED-11, PRD §11.1; teks D-192 f): h1 "Riwayat kunjungan", tab tautan
+ * `patient/visits/index` (Riwayat, domains/06-clinical-records/ui.md §2.7, MED-11, PRD §11.1; teks D-192 f): h1 "Riwayat kunjungan", tab tautan
  * `Kunjungan | Kontrol`, chip anggota keluarga (>1 anggota), kolom cari (anggota, dokter, cabang), daftar baris seluruh
  * keluarga berupa Data Table (D-255, D-265) dengan cari otomatis dan paginasi bawaan TanStack, kosong. Tanpa tombol utama.
  */

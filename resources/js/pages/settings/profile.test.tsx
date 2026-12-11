@@ -11,7 +11,7 @@ import {
 
 import Profile from '@/pages/settings/profile';
 
-// Harapan dari design/06 §6 (profil), D-66/D-67 (props dan teks), D-69 (tombol "Ubah nomor HP"), D-282 (format tampil nomor).
+// Harapan dari domains/01-auth-account/ui.md §1 (baris `settings/profile`), D-66/D-67 (props dan teks), D-69 (tombol "Ubah nomor HP"), D-282 (format tampil nomor).
 // Alur ubah nama dan perpindahan halaman diuji lewat Browser.
 const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,

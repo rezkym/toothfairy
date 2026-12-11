@@ -42,7 +42,7 @@ type Props = {
 };
 
 /**
- * `staff/patients/show` (design/06 §4, AUTH-18, D-28, D-132, teks & pola D-133, tata letak dua kolom D-340, D-343): panel kiri
+ * `staff/patients/show` (domains/01-auth-account/ui.md §2, AUTH-18, D-28, D-132, teks & pola D-133, tata letak dua kolom D-340, D-343): panel kiri
  * (`PatientProfilePanel`: profil, menu tegak bagian, Identitas, Kontak & akun) dan kolom kanan isi bagian. Menu "Lainnya" →
  * "Ubah identitas" (sheet), "Pindahkan ke akun lain" / "Tautkan ke akun" (dialog, D-134/D-135), tombol utama "Daftarkan ke
  * sesi" (→ walk-in dengan `patient_id`). Tab Ringkasan (D-341): kartu "Pendaftaran mendatang" + "Kunjungan terakhir". Tab Lampiran (`?tab=files`, D-187): daftar lampiran pasien lintas kunjungan dalam scope, hanya-baca

@@ -115,7 +115,7 @@ describe('admin/consent-texts/index (D-255)', () => {
         ).not.toBeNull();
     });
 
-    // Dipindah dari Browser (D-402): design/06 §5 baris admin/consent-texts/index, teks D-217 (a).
+    // Dipindah dari Browser (D-402): domains/11-admin-settings/ui.md §2 (baris admin/consent-texts/index), teks D-217 (a).
     it('judul halaman, h1, dan kalimat penjelas di atas tabel', () => {
         renderPage(7);
 

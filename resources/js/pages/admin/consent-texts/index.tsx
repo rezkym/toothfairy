@@ -20,7 +20,7 @@ type Props = {
 };
 
 /**
- * `admin/consent-texts/index` (design/06 §5, OPS-09; teks D-217): daftar versi teks persetujuan, urut versi terbesar dulu,
+ * `admin/consent-texts/index` (domains/11-admin-settings/ui.md §2, OPS-09; teks D-217): daftar versi teks persetujuan, urut versi terbesar dulu,
  * dengan tombol utama "Buat versi baru" menuju versi aktif (editor di halaman detail, tanpa halaman create terpisah).
  */
 export default function ConsentTextsIndex({

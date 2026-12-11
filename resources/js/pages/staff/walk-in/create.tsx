@@ -128,7 +128,7 @@ type Query = Partial<
 
 type Problem = { variant: 'danger' | 'warning'; message: string };
 
-/** Teks D-118 butir 5 (pola design/07 §4 "Gagal teknis"), dipakai juga varian petugas [D-129 butir 2h]. */
+/** Teks D-118 butir 5 (pola design/05-ux-writing.md §8 "Gagal teknis"), dipakai juga varian petugas [D-129 butir 2h]. */
 const SUBMIT_FAILED =
     'Gagal mengirim pendaftaran. Periksa koneksi lalu coba lagi.';
 
@@ -188,12 +188,12 @@ function payload(data: WalkInForm, patientId: number | null) {
 }
 
 /**
- * `staff/walk-in/create` (design/06 §4, design/05 varian petugas, BOOK-18, PRD §5.2/§11.2, D-15, D-128, D-129):
+ * `staff/walk-in/create` (domains/04-booking/ui.md §2.1, §2.6 (varian petugas), BOOK-18, PRD §5.2/§11.2, D-15, D-128, D-129):
  * ≥1024px dua panel "Pilih sesi" + "Detail pendaftaran" (§2), <1024px satu kolom dengan pilih pasien paling atas dan
  * tombol menempel di bawah (§7). Pasien: cari seluruh pasien klinik atau "Pasien baru" (tiga mode); checkbox wajib
  * "Identitas pasien sudah dicek". Kuota penuh = alert + sesi alternatif dari flash `walkInAlternatives`; sukses =
- * flash `walkInBooking` → sheet varian petugas tanpa toast (design/05 §5).
- * Mode ubah jadwal (design/05 §6, D-131, teks D-143): judul "Ubah jadwal", kartu "Jadwal saat ini", pasien terkunci, tombol
+ * flash `walkInBooking` → sheet varian petugas tanpa toast (domains/04-booking/ui.md §3.4).
+ * Mode ubah jadwal (domains/04-booking/ui.md §2.1, D-131, teks D-143): judul "Ubah jadwal", kartu "Jadwal saat ini", pasien terkunci, tombol
  * "Ubah jadwal" → dialog konfirmasi pindah [D-35] → POST `staff.appointments.reschedule`; galat 422 (termasuk kuota penuh +
  * sesi alternatif) di panel; query `reschedule_appointment_id` ikut di setiap kunjungan filter agar mode bertahan.
  */
@@ -309,7 +309,7 @@ export default function WalkInCreate({
         );
     }
 
-    /** Urutan design/05 §4: pesan server lebih dulu (DL-35), lalu deteksi dini klien. */
+    /** Urutan domains/04-booking/ui.md §4.1, domains/04-booking/backend.md §3: pesan server lebih dulu (DL-35), lalu deteksi dini klien. */
     function currentProblem(): Problem | null {
         // `patient_id` bukan isian form (dikirim lewat transform), jadi galatnya dibaca sebagai kunci bebas.
         const errors: Partial<Record<string, string>> = form.errors;
@@ -728,7 +728,7 @@ export default function WalkInCreate({
     );
 
     if (isMobile) {
-        // design/05 §7: pasien → dokter → tanggal → sesi → (alert) detail → tombol menempel di bawah layar.
+        // domains/04-booking/ui.md §2.1: pasien → dokter → tanggal → sesi → (alert) detail → tombol menempel di bawah layar.
         return (
             <>
                 <Head title={title} />

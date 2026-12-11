@@ -19,14 +19,14 @@ type Props = {
     filters: ChangeRequestFilters;
 };
 
-/** Teks kosong per tab (design/04 §10, D-177 b). */
+/** Teks kosong per tab (design/04-components/05-overlays-feedback.md §8, D-177 b). */
 const EMPTY_TEXT: Record<ChangeRequestFilters['status'], string> = {
     pending: 'Tidak ada permintaan perubahan yang menunggu persetujuan.',
     completed: 'Belum ada permintaan perubahan yang selesai.',
 };
 
 /**
- * Sheet/dialog dibuka lewat state, jadi fokus dikembalikan manual ke pemicu (design/04 §8.1, design/07 §5). Bila
+ * Sheet/dialog dibuka lewat state, jadi fokus dikembalikan manual ke pemicu (design/04-components/05-overlays-feedback.md §1, design/06-accessibility.md §Fokus keyboard). Bila
  * pemicunya hilang (permintaan sudah diputuskan), fokus ke daftar (`change-request-list`, menggantikan total di atas daftar).
  */
 function focusTriggerOrList(event: Event, testId: string): void {
@@ -40,7 +40,7 @@ function focusTriggerOrList(event: Event, testId: string): void {
 }
 
 /**
- * `staff/change-requests/index` (design/06 §4, MED-03..05, PRD §11.3 Approval klinis, kontrak D-176, teks D-177): tab
+ * `staff/change-requests/index` (domains/06-clinical-records/ui.md §2.5, MED-03..05, PRD §11.3 Approval klinis, kontrak D-176, teks D-177): tab
  * tautan `Menunggu | Selesai`, tabel → daftar baris di ponsel, sheet perbandingan sebelum/sesudah, dokter "Setujui"
  * (di sheet) + "Tolak" (outline merah → dialog catatan); asisten hanya melihat pengajuannya beserta alasan penolakan.
  * Toast dari flash server (termasuk warning konflik, D-175); redirect memperbarui daftar dan hitungan sidebar.
@@ -80,7 +80,7 @@ export default function ChangeRequests({ changeRequests, filters }: Props) {
                 // Toast success/warning (konflik) dari flash server (D-175); keduanya keputusan sah.
                 onSuccess: () =>
                     setSheet((state) => ({ ...state, open: false })),
-                // 422 `change_request` (sudah diputuskan, D-175) → alert danger di sheet (design/04 §9.4).
+                // 422 `change_request` (sudah diputuskan, D-175) → alert danger di sheet (design/04-components/05-overlays-feedback.md §7).
                 onError: (received) =>
                     setApproveError(Object.values(received)[0] ?? null),
                 onFinish: () => setProcessing(false),

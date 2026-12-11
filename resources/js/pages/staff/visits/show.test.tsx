@@ -57,7 +57,7 @@ vi.mock('@/components/odontogram/odontogram-panel', () => ({
     },
 }));
 
-// Harapan: design/06 §4 (tab pill ber-URL, tab strip bertema D-252 memakai token jalur A `bg-tab-strip`, `rounded-tab-strip`,
+// Harapan: domains/06-clinical-records/ui.md §2.1 dan design/03-layout-navigation-tab.md §7 (tab pill ber-URL, tab strip bertema D-252 memakai token jalur A `bg-tab-strip`, `rounded-tab-strip`,
 // `shadow-tab`) dan kontrak props server `odontogram_detail`/`odontogram_dentition` (jalur B) diteruskan ke panel odontogram.
 afterEach(() => {
     cleanup();

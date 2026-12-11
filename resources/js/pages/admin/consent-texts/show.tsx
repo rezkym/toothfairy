@@ -89,7 +89,7 @@ function ConsentTextShowContent({
 }
 
 /**
- * `admin/consent-texts/show` (design/06 §5, OPS-09; teks D-217): editor draf versi baru dari versi yang dibuka, pratinjau
+ * `admin/consent-texts/show` (domains/11-admin-settings/ui.md §2, OPS-09; teks D-217): editor draf versi baru dari versi yang dibuka, pratinjau
  * seperti yang dilihat pasien (dua kolom ≥1280px, bertumpuk di bawahnya), tombol utama "Simpan sebagai versi baru" dan
  * "Aktifkan" (dialog) untuk versi yang tidak aktif — termasuk rollback ke versi lama (D-216).
  */

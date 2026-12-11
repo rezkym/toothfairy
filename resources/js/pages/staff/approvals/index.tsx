@@ -39,7 +39,7 @@ type Props = {
 };
 
 /**
- * Sheet/dialog dibuka lewat state, jadi fokus dikembalikan manual ke pemicu (design/04 §8.1, design/07 §5). Bila
+ * Sheet/dialog dibuka lewat state, jadi fokus dikembalikan manual ke pemicu (design/04-components/05-overlays-feedback.md §1, design/06-accessibility.md §Fokus keyboard). Bila
  * pemicunya hilang (baris sudah diputuskan), fokus ke daftar (`approval-list`, menggantikan total di atas daftar).
  */
 function focusTriggerOrList(event: Event, testId: string): void {
@@ -51,7 +51,7 @@ function focusTriggerOrList(event: Event, testId: string): void {
 }
 
 /**
- * `staff/approvals/index` (design/06 §4, BOOK-14/16/17, teks & pola D-122): filter dokter/cabang/tanggal, grup
+ * `staff/approvals/index` (domains/04-booking/ui.md §2.5, BOOK-14/16/17, teks & pola D-122): filter dokter/cabang/tanggal, grup
  * "Sesi hari ini/berjalan" di atas (alert warning) per halaman, tabel → daftar dua baris di ponsel, sheet detail,
  * "Setujui" (outline sm per baris; utama di sheet) dan "Tolak" (outline merah → dialog alasan). Toast dari flash
  * server (D-120); redirect GET memperbarui daftar dan badge sidebar.
@@ -101,7 +101,7 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                 // Toast sukses datang dari flash server (`page.flash.toast`, D-120).
                 onSuccess: () =>
                     setSheet((state) => ({ ...state, open: false })),
-                // 422 aturan bisnis (sesi ditutup/keputusan ulang, D-120) → alert danger di sheet (design/04 §9.4).
+                // 422 aturan bisnis (sesi ditutup/keputusan ulang, D-120) → alert danger di sheet (design/04-components/05-overlays-feedback.md §7).
                 onError: (received) => {
                     setApproveError({
                         id: approval.id,

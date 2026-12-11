@@ -32,10 +32,10 @@ type Props = {
 };
 
 /**
- * `admin/whatsapp` (design/06 §5, OPS-02, OPS-04, D-202, teks D-203): kartu status koneksi lalu kartu pengiriman terakhir.
+ * `admin/whatsapp` (domains/11-admin-settings/ui.md §2, OPS-02, OPS-04, D-202, teks D-203): kartu status koneksi lalu kartu pengiriman terakhir.
  * Tanpa polling; "Muat ulang" = `router.reload`. Tanpa tombol utama: "Pairing ulang" (outline merah) membuka dialog
  * konfirmasi. Fokus setelah dialog ditutup: kembali ke pemicu, atau ke judul kartu status bila pemicu sudah hilang
- * (status berubah menjadi Perlu pairing), agar fokus tidak jatuh ke body (design/04 §8.1).
+ * (status berubah menjadi Perlu pairing), agar fokus tidak jatuh ke body (design/04-components/05-overlays-feedback.md §1).
  */
 export default function Whatsapp({
     connection,

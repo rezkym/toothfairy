@@ -28,8 +28,8 @@ beforeEach(() => setLayoutProps.mockReset());
 afterEach(cleanup);
 
 /**
- * Isi halaman `patient/appointments/show` dibuktikan di sini, bukan di Browser [D-402]. Harapan dari design/06 §3, design/03 §3,
- * teks D-139 (judul, breadcrumb, urutan blok) dan D-144 (judul breadcrumb terakhir "Pendaftaran"), design/07 §3 (tanggal dan
+ * Isi halaman `patient/appointments/show` dibuktikan di sini, bukan di Browser [D-402]. Harapan dari domains/04-booking/ui.md §2.3, design/03-layout-navigation.md §3,
+ * teks D-139 (judul, breadcrumb, urutan blok) dan D-144 (judul breadcrumb terakhir "Pendaftaran"), design/05-ux-writing.md §15.1 (tanggal dan
  * jam zona cabang). Sesi 10 November 2036 (Senin) pukul 08.00–12.00 WIB; bukan hari ini, jadi blok antrean ter-poll tidak muncul.
  */
 function appointment(

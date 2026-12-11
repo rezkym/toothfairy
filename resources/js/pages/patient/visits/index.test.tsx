@@ -165,7 +165,7 @@ describe('patient/visits/index (D-255)', () => {
             '/visits/32',
         );
 
-        // Tanpa tombol utama (design/06 §3 Aksi utama "—"): tombol aksi baris, kolom cari, dan paginasi tidak dihitung.
+        // Tanpa tombol utama (domains/06-clinical-records/ui.md §2.7): tombol aksi baris, kolom cari, dan paginasi tidak dihitung.
         expect(
             [
                 ...document.querySelectorAll<HTMLElement>(

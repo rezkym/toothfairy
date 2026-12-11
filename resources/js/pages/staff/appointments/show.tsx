@@ -20,10 +20,10 @@ type Props = {
 };
 
 /**
- * `staff/appointments/show` (design/06 §4, BOOK-10, PRD §11.2, D-28, teks dan pola D-142): header objek "Pendaftaran BK-…"
+ * `staff/appointments/show` (domains/04-booking/ui.md §2.4, BOOK-10, PRD §11.2, D-28, teks dan pola D-142): header objek "Pendaftaran BK-…"
  * + badge + "Nomor antrean", alert alasan/ubah jadwal ditahan, kartu info, blok aksi "Batalkan pendaftaran" (dialog alasan
  * wajib), riwayat status (komponen riwayat pasien dipakai ulang, D-139). Dibuka dari persetujuan; tidak ada di menu sidebar
- * (design/03 §2.1). Blok aksi memuat "Ubah jadwal" (MT-T4.7-02, D-143); tautan dari baris antrean (MT-T5.1-03) di tiketnya.
+ * (design/03-layout-navigation-sidebar.md §2.1). Blok aksi memuat "Ubah jadwal" (MT-T4.7-02, D-143); tautan dari baris antrean (MT-T5.1-03) di tiketnya.
  */
 export default function StaffAppointmentShow({ appointment, events }: Props) {
     // Sasaran fokus bila pemicu aksi hilang setelah status berubah.

@@ -185,7 +185,7 @@ export default function AcceptConsent({
     );
 }
 
-/** Setelah submit gagal, fokus pindah ke centang (design/04 §2.1); menunggu form selesai memproses. */
+/** Setelah submit gagal, fokus pindah ke centang (design/04-components/01-buttons-forms.md §5); menunggu form selesai memproses. */
 function FocusConsentError({
     error,
     processing,

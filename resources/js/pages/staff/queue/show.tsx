@@ -85,7 +85,7 @@ const REORDERING_REASON =
     'Simpan atau tinggalkan pengaturan urutan dulu untuk memanggil pasien.';
 
 /**
- * Dialog baris yang terbuka + `data-test` pemicunya (fokus kembali ke sana, design/04 §8.1). Baris dan daftar antrean
+ * Dialog baris yang terbuka + `data-test` pemicunya (fokus kembali ke sana, design/04-components/05-overlays-feedback.md §1). Baris dan daftar antrean
  * disalin saat dialog dibuka agar polling tidak menggeser isi dialog (D-158 butir 4).
  */
 type RowDialog = {
@@ -102,10 +102,10 @@ type ReorderSnapshot = {
 };
 
 /**
- * `staff/queue/show` (design/06 §4, QUEUE-01/03/04/10; teks dan pola D-149): header objek sesi + "Sedang dilayani" + tombol
+ * `staff/queue/show` (domains/05-queue/ui.md §2, QUEUE-01/03/04/10; teks dan pola D-149): header objek sesi + "Sedang dilayani" + tombol
  * utama "Panggil berikutnya" (nonaktif dengan alasan dari server, DL-36), pemilih sesi bila > 1, kartu angka kecil, tabel
- * antrean (design/04 §7.3). Sukses = toast flash server (D-148); galat 422 `status` = alert danger di atas tabel (design/04
- * §9.4). Tidak Hadir dan Pulihkan lewat dialog dari menu baris/rekomendasi (D-152, D-154 butir 1–3); mode "Atur urutan"
+ * antrean (domains/05-queue/ui.md §3). Sukses = toast flash server (D-148); galat 422 `status` = alert danger di atas tabel (design/04-components/05-overlays-feedback.md
+ * §7). Tidak Hadir dan Pulihkan lewat dialog dari menu baris/rekomendasi (D-152, D-154 butir 1–3); mode "Atur urutan"
  * mengganti tabel dengan panel naik/turun + alasan dan menonaktifkan "Panggil berikutnya" beralasan (D-153, D-154 butir
  * 4–7). Polling 2 dtk (MT-T5.5-02, D-158): header, kartu angka, dan tabel memakai data `polling.staff.sessions.queue` yang
  * versinya tidak lebih lama dari props (aksi sendiri langsung tampil, LIVE-04); indikator kesegaran di atas tabel; polling
@@ -240,7 +240,7 @@ export default function QueueShow({
                     setActionError(null);
                     pendingFocus.current = focus;
                 },
-                // 422 aturan bisnis (D-147/D-148) → alert danger di atas tabel, tanpa toast ganda (design/04 §9.4).
+                // 422 aturan bisnis (D-147/D-148) → alert danger di atas tabel, tanpa toast ganda (design/04-components/05-overlays-feedback.md §7).
                 onError: (errors) =>
                     setActionError(
                         errors.status ?? Object.values(errors)[0] ?? null,
@@ -297,7 +297,7 @@ export default function QueueShow({
                                 </div>
                             </div>
 
-                            {/* Ponsel: angka + tombol di bawah judul, tombol penuh lebar (design/03 §5 butir 5). */}
+                            {/* Ponsel: angka + tombol di bawah judul, tombol penuh lebar (design/03-layout-navigation.md §5). */}
                             <div className="flex flex-col gap-3 md:items-end">
                                 <NowServingNumber
                                     value={session.now_serving_number}
@@ -355,7 +355,7 @@ export default function QueueShow({
                         >
                             <SelectTrigger
                                 id="queue-session"
-                                // Teks opsi panjang dibungkus, bukan melebarkan halaman di ponsel (design/03 §6). Pengecualian disengaja dari kit D-334:
+                                // Teks opsi panjang dibungkus, bukan melebarkan halaman di ponsel (design/03-layout-navigation.md §6). Pengecualian disengaja dari kit D-334:
                                 // `text-clip` menimpa `truncate` kit pada elemen nilai (twMerge, satu grup text-overflow) sehingga tanpa "…".
                                 className={SELECT_TRIGGER_WRAP}
                             >
@@ -376,7 +376,7 @@ export default function QueueShow({
                     </div>
                 )}
 
-                {/* Kartu angka (design/04 §3): 4 kolom ≥768px, 2×2 ponsel. */}
+                {/* Kartu angka (design/04-components/02-cards-alerts-badges.md §5): 4 kolom ≥768px, 2×2 ponsel. */}
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                     {QUEUE_COUNT_CARDS.map(({ key, label }) => (
                         <Card

@@ -11,7 +11,7 @@ import {
 
 import ResetCode from '@/pages/auth/reset-code';
 
-// Harapan dari design/06 §1 baris `auth/reset-code` dan D-205 (teks, kode huruf besar tanpa spasi maksimal 8 karakter),
+// Harapan dari domains/01-auth-account/ui.md §1, §4 (baris `auth/reset-code`) dan D-205 (teks, kode huruf besar tanpa spasi maksimal 8 karakter),
 // D-204 (kontrak galat), D-37 (batas 5 percobaan per menit, alert warning), AUTH-14. Ukuran huruf 24px dan kerangka diuji
 // lewat Browser.
 const state = vi.hoisted(() => ({

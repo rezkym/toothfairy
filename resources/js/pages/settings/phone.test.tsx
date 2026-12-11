@@ -11,8 +11,8 @@ import {
 
 import Phone from '@/pages/settings/phone';
 
-// Harapan dari design/06 §6 (alur ubah nomor HP, teks D-69), D-68 (kontrak PATCH `phone`, error key `phone`), D-282 (format tampil
-// 0812 3456 7890), design/04 §2.1 (galat di bawah field + aria-describedby). Alur lengkap, fokus, dan keyboard diuji lewat Browser.
+// Harapan dari domains/01-auth-account/ui.md §1, §3 (alur ubah nomor HP, teks D-69), D-68 (kontrak PATCH `phone`, error key `phone`), D-282 (format tampil
+// 0812 3456 7890), design/04-components/01-buttons-forms.md §5 (galat di bawah field + aria-describedby). Alur lengkap, fokus, dan keyboard diuji lewat Browser.
 const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,
     phone: '6281234567890',

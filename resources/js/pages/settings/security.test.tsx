@@ -11,8 +11,8 @@ import {
 
 import Security from '@/pages/settings/security';
 
-// Harapan dari design/06 §6 baris `settings/security` + teks D-67, D-66/D-73 (kontrak galat: current_password, password, throttle),
-// DL-57 b4 (alert warning terkunci, di atas field), design/04 §2.1 (galat di bawah field + fokus ke field galat pertama).
+// Harapan dari domains/01-auth-account/ui.md §1 (baris `settings/security`) + teks D-67, D-66/D-73 (kontrak galat: current_password, password, throttle),
+// DL-57 b4 (alert warning terkunci, di atas field), design/04-components/01-buttons-forms.md §5 (galat di bawah field + fokus ke field galat pertama).
 // Alur kirim, keyboard, dan ukuran diuji lewat Browser; pesan galat dari server lewat Feature `SecurityUpdateTest`.
 const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,

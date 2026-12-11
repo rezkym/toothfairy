@@ -20,7 +20,7 @@ type Props = {
 };
 
 /**
- * `staff/patients/index` (design/06 §4, AUTH-18, D-132, D-255): tabel seluruh pasien klinik langsung tampil, berpaginasi di
+ * `staff/patients/index` (domains/01-auth-account/ui.md §2, AUTH-18, D-132, D-255): tabel seluruh pasien klinik langsung tampil, berpaginasi di
  * server, kolom cari `q` (nama, HP, No. RM, NIK). Tombol "Daftar walk-in" di kepala halaman bagi yang berhak membukanya.
  */
 export default function PatientsIndex({

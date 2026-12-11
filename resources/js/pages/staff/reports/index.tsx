@@ -50,7 +50,7 @@ type Props = {
 
 type CountCard = { key: keyof ReportCounts; label: string };
 
-/** Kartu angka design/06 §4 dalam dua kelompok (D-210 a); "Terlambat" = `ever_late` (D-208 b). */
+/** Kartu angka domains/10-reports-audit/ui.md §2.1 dalam dua kelompok (D-210 a); "Terlambat" = `ever_late` (D-208 b). */
 const REGISTRATION_CARDS: CountCard[] = [
     { key: 'registered', label: 'Terdaftar' },
     { key: 'completed', label: 'Selesai' },
@@ -67,7 +67,7 @@ const VISIT_NOTE = 'Dihitung dari kunjungan yang selesai.';
 const VISIT_EMPTY = 'Belum ada kunjungan selesai pada rentang ini.';
 
 /**
- * `staff/reports/index` (design/06 §4, REPORT-01..05/07/08, kontrak D-209, susunan & teks D-210): bar filter yang langsung
+ * `staff/reports/index` (domains/10-reports-audit/ui.md §2.1, REPORT-01..05/07/08, kontrak D-209, susunan & teks D-210): bar filter yang langsung
  * diterapkan, tujuh kartu angka dua kelompok ("Pendaftaran", "Pasien"), tabel kunjungan per dokter/cabang dan
  * "Tindakan terbanyak" (tidak dirender bila `can_view_treatments=false`, D-208). Tanpa grafik. Aksi utama halaman = menu
  * "Ekspor" (D-212), hanya bila `auth.user.permissions` memuat `reports.export`.
@@ -83,7 +83,7 @@ export default function Reports({ filters, report, options }: Props) {
             <Head title="Laporan" />
 
             <div className="space-y-6 md:space-y-8">
-                {/* <1024px h1 ada di top bar (D-46); h1 ini hanya ≥1024px. Ekspor = aksi utama di kanan header (design/03 §5);
+                {/* <1024px h1 ada di top bar (D-46); h1 ini hanya ≥1024px. Ekspor = aksi utama di kanan header (design/03-layout-navigation.md §5);
                     di ponsel baris sendiri selebar penuh (D-212 a). */}
                 <div className="flex justify-end lg:justify-between">
                     <h1 className="hidden text-2xl font-semibold lg:block">
@@ -104,7 +104,7 @@ export default function Reports({ filters, report, options }: Props) {
                     errors={props.errors}
                 />
 
-                {/* Kartu angka (design/04 §3): ≥1024px kedua kelompok satu baris (5:2), tanpa kartu yatim. */}
+                {/* Kartu angka (design/04-components/02-cards-alerts-badges.md §5): ≥1024px kedua kelompok satu baris (5:2), tanpa kartu yatim. */}
                 <div className="grid gap-6 lg:grid-cols-[5fr_2fr] lg:gap-4">
                     <CountGroup
                         testId="report-group-registrations"

@@ -33,7 +33,7 @@ type Props = {
     scheduleSettings: { default_session_capacity: number };
 };
 
-/** Tiga tab design/06 §4; "Toleransi keterlambatan" ditambahkan MT-T2.6-02 (D-96). */
+/** Tiga tab domains/03-schedule-sessions/ui.md §2; "Toleransi keterlambatan" ditambahkan MT-T2.6-02 (D-96). */
 const TABS: { value: ScheduleTab; label: string; icon: typeof CalendarDays }[] =
     [
         { value: 'routine', label: 'Jadwal rutin', icon: CalendarDays },
@@ -45,12 +45,12 @@ const TABS: { value: ScheduleTab; label: string; icon: typeof CalendarDays }[] =
         },
     ];
 
-/** Cincin fokus design/07 §5 (2px `--ring` berjarak 2px), sama dengan tombol password D-73. */
+/** Cincin fokus design/06-accessibility.md §Fokus keyboard (2px `--ring` berjarak 2px), sama dengan tombol password D-73. */
 const FOCUS_RING =
     'outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 /**
- * `staff/schedules/index` (design/06 §4, SCHED-03/04, teks & pola D-91): tab ber-URL `?tab=` (design/03 §7)
+ * `staff/schedules/index` (domains/03-schedule-sessions/ui.md §2, SCHED-03/04, teks & pola D-91): tab ber-URL `?tab=` (design/03-layout-navigation-tab.md §7)
  * "Jadwal rutin" (Data Table hari, jam, durasi, cabang, kuota default, status) dan "Pengecualian" (Data Table tanggal,
  * alasan, cabang), dan "Toleransi keterlambatan" (nilai aktif, pengubah terakhir, form per dokter, D-96). Satu kolom cari
  * untuk kedua daftar; tiap daftar punya halaman dan jumlah baris per halaman sendiri (D-265).
@@ -133,7 +133,7 @@ export default function Schedules({
                     </div>
                 </header>
 
-                {/* design/03 §7: tab pill berikon, tiap tab punya URL; di ponsel bergulir di barisnya sendiri. */}
+                {/* design/03-layout-navigation-tab.md §7: tab pill berikon, tiap tab punya URL; di ponsel bergulir di barisnya sendiri. */}
                 <nav
                     aria-label="Bagian jadwal"
                     className="-mx-1 overflow-x-auto"

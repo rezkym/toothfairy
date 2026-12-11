@@ -80,7 +80,7 @@ function byTest(id: string): HTMLElement | null {
     return document.querySelector<HTMLElement>(`[data-test="${id}"]`);
 }
 
-// Dipindah dari Browser (D-402): design/06 §5 baris admin/consent-texts/show, teks D-217 (b): judul "Teks persetujuan versi {n}", badge status,
+// Dipindah dari Browser (D-402): domains/11-admin-settings/ui.md §2 (baris admin/consent-texts/show), teks D-217 (b): judul "Teks persetujuan versi {n}", badge status,
 // meta dibuat/diterbitkan zona klinik, editor dan pratinjau terisi dari versi yang dibuka, "Simpan sebagai versi baru" nonaktif
 // selama draf sama, "Aktifkan" hanya untuk versi tidak aktif dan nonaktif (dengan alasan) selama editor berubah.
 describe('admin/consent-texts/show (OPS-09, D-217)', () => {

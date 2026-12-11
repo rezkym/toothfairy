@@ -13,7 +13,7 @@ type Props = {
     passwordRules: string;
 };
 
-/** Urutan field di layar; dipakai untuk memfokuskan field error pertama (design/04 §2.1). */
+/** Urutan field di layar; dipakai untuk memfokuskan field error pertama (design/04-components/01-buttons-forms.md §5). */
 const FIELD_ORDER = ['password', 'password_confirmation'] as const;
 
 function describedBy(...ids: Array<string | false | undefined>) {

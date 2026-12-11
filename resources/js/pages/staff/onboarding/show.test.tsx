@@ -17,7 +17,7 @@ import {
 
 import OnboardingShow from '@/pages/staff/onboarding/show';
 
-// Harapan dari design/06 §4 (`staff/onboarding/show`), D-94 (teks & pola), D-92 (kontrak props & satu POST complete), D-91 (sheet jadwal),
+// Harapan dari domains/02-access-organization/ui.md §2.5 (`staff/onboarding/show`), D-94 (teks & pola), D-92 (kontrak props & satu POST complete), D-91 (sheet jadwal),
 // D-93 (galat baris jadwal), TC-13. Alur lewat server (redirect, DB, toast), fokus, keyboard, dan ukuran diuji lewat Browser;
 // gerbang dan pesan server lewat Feature `AssignmentOnboardingTest`.
 const mocks = vi.hoisted(() => ({

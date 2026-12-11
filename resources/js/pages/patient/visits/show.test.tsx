@@ -56,8 +56,8 @@ afterEach(() => {
 });
 
 /**
- * Isi halaman `patient/visits/show` dibuktikan di sini, bukan di Browser [D-402]. Harapan dari design/06 §3 (header objek,
- * kartu field terlihat, odontogram hanya-baca bila terlihat, lampiran + "Unduh", jadwal kontrol), design/07 §6 (field
+ * Isi halaman `patient/visits/show` dibuktikan di sini, bukan di Browser [D-402]. Harapan dari domains/06-clinical-records/ui.md §2.7, domains/07-odontogram/ui.md §3.8 (header objek,
+ * kartu field terlihat, odontogram hanya-baca bila terlihat, lampiran + "Unduh", jadwal kontrol), 04-security-privacy.md §Privasi (medis) (field
  * tersembunyi: sisi server di `VisitHistoryPrivacyTest`), D-181, D-191 a, D-192 d/f, D-194 (MED-12). Waktu tetap: 2036-11-10 03:00 UTC = Senin,
  * 10 November 2036 10.00 WIB; 24 Nov 2036 = Senin.
  */
@@ -165,7 +165,7 @@ describe('patient/visits/show (design/06 §3, D-192 d)', () => {
                 .textContent,
         ).toContain('Kontrol Senin, 24 November 2036');
 
-        // design/07 §6 (field tersembunyi dan catatan internal tidak pernah ada di DOM) dibuktikan sisi server oleh
+        // 04-security-privacy.md §Privasi (medis) (field tersembunyi dan catatan internal tidak pernah ada di DOM) dibuktikan sisi server oleh
         // `Feature/Patient/VisitHistoryPrivacyTest` (MED-09, TC-30, D-194): server tidak mengirimnya, dan bentuk props halaman
         // (`PatientVisit`) tidak punya tempat untuk nilai itu, jadi asersi "tidak ada di DOM" di sini tidak bisa gagal [D-402].
     });

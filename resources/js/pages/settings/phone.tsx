@@ -15,7 +15,7 @@ type PageProps = {
     auth: { user: { phone: string } };
 };
 
-/** Setelah submit gagal, fokus pindah ke field error (design/04 §2.1); menunggu form selesai memproses. */
+/** Setelah submit gagal, fokus pindah ke field error (design/04-components/01-buttons-forms.md §5); menunggu form selesai memproses. */
 function FocusFirstError({
     errors,
     processing,

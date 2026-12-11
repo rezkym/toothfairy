@@ -66,8 +66,8 @@ afterEach(() => {
 });
 
 /**
- * Isi halaman `patient/booking/create` dibuktikan di sini, bukan di Browser [D-402]. Harapan dari design/06 §3, design/05
- * §2/§3.3/§3.4/§4/§6 (dua panel, checklist, alert, mode ubah jadwal), design/04 §4 (varian alert), D-118 butir 1/2/4/7/8,
+ * Isi halaman `patient/booking/create` dibuktikan di sini, bukan di Browser [D-402]. Harapan dari domains/04-booking/ui.md §2.1, §3.1, §4.1
+ * (dua panel, checklist, alert, mode ubah jadwal), design/04-components/02-cards-alerts-badges.md §3 (varian alert), D-118 butir 1/2/4/7/8,
  * teks D-143. Sesi Senin 10 November 2036 pukul 08.00–12.00 WIB dan 16.00–20.00 WIB (tanggal tetap, bukan hari ini).
  */
 const BRANCH = { id: 2, name: 'Cabang Utama', timezone: 'Asia/Jakarta' };
@@ -227,7 +227,7 @@ describe('patient/booking/create (design/06 §3, design/05, D-118)', () => {
         expect(byTest('booking-submit-reason').textContent).toBe(
             'Pilih sesi dulu',
         );
-        // Alasan nonaktif terhubung ke tombol (design/07 §5): pembaca layar mendengar alasannya.
+        // Alasan nonaktif terhubung ke tombol (design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis): pembaca layar mendengar alasannya.
         expect(
             document.getElementById(
                 byTest('booking-submit').getAttribute('aria-describedby')!,

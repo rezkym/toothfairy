@@ -20,7 +20,7 @@ import type {
 } from '@/types/assistant-calendar';
 
 /**
- * Ponsel (<768px) Hari = satu dokter per layar (design/04 §14.9, D-319 (7)): tanpa dokter terpilih, kolom disaring di klien ke
+ * Ponsel (<768px) Hari = satu dokter per layar (domains/08-assistant-calendar/ui.md §6.2, D-319 (7)): tanpa dokter terpilih, kolom disaring di klien ke
  * dokter pertama (tafsiran disetujui orchestrator: tanpa perubahan URL otomatis saat ukuran layar berubah).
  */
 function visibleCalendar(
@@ -42,7 +42,7 @@ function visibleCalendar(
 }
 
 /**
- * `staff/assistant-dashboard` (design/04 §14 v2, D-306, D-307, D-313..D-319; props 03-system-design §2.2): h1 sr-only →
+ * `staff/assistant-dashboard` (domains/08-assistant-calendar/ui.md §1 (v2), D-306, D-307, D-313..D-319; props 03-system-design §2.2): h1 sr-only →
  * toolbar + kesegaran sebaris → bingkai kalender per jam. Panel bertumpuk, dialog Pindahkan (satu instans), dan dialog tolak
  * dimiliki halaman ini; kalender dimuat ulang tiap 10 detik dan dijeda selama panel menyimpan, drag, atau dialog terbuka.
  */
@@ -139,7 +139,7 @@ export default function AssistantDashboard({
                                 setPendingFocusId(null);
                                 card.scrollIntoView({ block: 'nearest' });
 
-                                // Pengecualian design/04 §16.3 khusus walk-in/pindah sesi sukses: fokus ke kotak baru, bukan ke
+                                // Pengecualian domains/08-assistant-calendar/ui.md §3.8 khusus walk-in/pindah sesi sukses: fokus ke kotak baru, bukan ke
                                 // pemicu. Panel masih terbuka: kotak menjadi pemicu fokus-kembali; sudah tertutup: langsung.
                                 if (panels.state.stack.length === 0) {
                                     card.focus();
@@ -175,7 +175,7 @@ export default function AssistantDashboard({
                         const movedId = move.props?.appointment.id;
 
                         move.close(false);
-                        // Sukses (design/04 §14.11, BR2 F1): kotak hasil disorot "Baru" dan menerima fokus — pengganti pada
+                        // Sukses (domains/08-assistant-calendar/ui-calendar-grid.md §3.7, BR2 F1): kotak hasil disorot "Baru" dan menerima fokus — pengganti pada
                         // pindah sesi, kotak yang sama pada urut ulang.
                         changed(
                             result.kind === 'reschedule'

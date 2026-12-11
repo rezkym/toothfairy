@@ -131,9 +131,9 @@ function rows(table: string): string[][] {
     );
 }
 
-// Harapan dipindah dari Browser (D-402): REPORT-01..05, REPORT-07, REPORT-08, REPORT-10; design/06 §4, D-210 (susunan dan teks:
+// Harapan dipindah dari Browser (D-402): REPORT-01..05, REPORT-07, REPORT-08, REPORT-10; domains/10-reports-audit/ui.md §2.1, D-210 (susunan dan teks:
 // h1, label bar atas, dua kelompok kartu, tiga tabel), D-208 (tanpa bagian tindakan bila `can_view_treatments` false),
-// D-212 (menu "Ekspor" hanya bila izin `reports.export`), design/04 §10 (kosong). Angka dari server = hasil Action:
+// D-212 (menu "Ekspor" hanya bila izin `reports.export`), design/04-components/05-overlays-feedback.md §8 (kosong). Angka dari server = hasil Action:
 // Feature `ReportPageTest`; tampilan angka dari Action asli tetap di Browser (`StaffReportsIndexTest`).
 describe('staff/reports/index (design/06 §4, D-210)', () => {
     it('judul halaman, satu h1 "Laporan", label Periode, rentang berlaku, dan tanpa pilihan Periode aktif untuk rentang manual', () => {
