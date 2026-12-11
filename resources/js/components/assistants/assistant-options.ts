@@ -25,7 +25,7 @@ export type Invite = {
 
 type Tone = 'success' | 'warning' | 'neutral';
 
-// Nada badge design/04 §5.2; teks label selalu dari server.
+// Nada badge design/04-components/02-cards-alerts-badges.md §8.2; teks label selalu dari server.
 export const ASSIGNMENT_TONE: Record<Assistant['status'], Tone> = {
     pending_configuration: 'warning',
     active: 'success',

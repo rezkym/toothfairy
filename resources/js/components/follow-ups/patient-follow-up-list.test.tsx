@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { patientFollowUp } from '@/components/follow-ups/follow-up-fixture';
 import { PatientFollowUpRow } from '@/components/follow-ups/patient-follow-up-list';
 
-// Harapan: design/06 §3 (baris kontrol: tanggal kontrol, pasien, rekomendasi singkat, badge `FollowUpStatus`), design/04
-// §7.2 (baris: avatar inisial, judul + deskripsi abu, kanan badge), design/07 §3 (tanggal lengkap) + §6 (nama pasien selalu
+// Harapan: domains/06-clinical-records/ui.md §2.7 (baris kontrol: tanggal kontrol, pasien, rekomendasi singkat, badge `FollowUpStatus`), design/04-components/03-tables-lists.md §Daftar baris dan ringkasan
+// (baris: avatar inisial, judul + deskripsi abu, kanan badge), design/05-ux-writing.md §15.1 (tanggal lengkap) + design/05-ux-writing.md §17 (nama pasien selalu
 // disebut), kontrak D-189 (`due_on` tanggal lokal cabang tanpa konversi, `note` = Saran kontrol), teks D-190 (d).
 // D-289 (1): `PatientFollowUpList` dihapus; `patient/follow-ups` memakai `PatientFollowUpTable` (Data Table), sedangkan
 // `PatientFollowUpRow` tetap dipakai kartu kontrak berikutnya dan detail kunjungan pasien. Karena itu test ini kini menguji

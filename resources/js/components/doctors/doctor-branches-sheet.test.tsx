@@ -26,7 +26,7 @@ vi.mock('sonner', () => ({ toast }));
 // /admin/doctors/{doctor}/branches` body {branch_ids} = himpunan LENGKAP cabang aktif, `[]` boleh (harus terkirim sebagai
 // JSON), 422 key `branch_ids` (satu pesan) atau `branch_ids.<i>`; D-231 (a)/(d): judul "Ubah cabang praktik {nama tampil}",
 // legend "Cabang praktik", nilai awal = cabang dokter, "Simpan" + "Kembali", tanpa cabang aktif memakai kalimat D-79;
-// design/04 §2.1 (galat di bawah grup + fokus ke kotak pertama), §9.4 (galat bisnis bukan toast).
+// design/04-components/01-buttons-forms.md §5 (galat di bawah grup + fokus ke kotak pertama), design/04-components/05-overlays-feedback.md §7 (galat bisnis bukan toast).
 const BRANCHES = [
     { id: 1, name: 'Cabang Cempaka' },
     { id: 2, name: 'Cabang Melati' },

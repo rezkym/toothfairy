@@ -19,7 +19,7 @@ export type Doctor = {
 };
 
 /**
- * Daftar dokter `admin/doctors` (design/06 §5, SCHED-02, OPS-07; teks D-79, D-231, D-255, D-265): kolom cari otomatis dan Data
+ * Daftar dokter `admin/doctors` (domains/02-access-organization/ui.md §2.2, SCHED-02, OPS-07; teks D-79, D-231, D-255, D-265): kolom cari otomatis dan Data
  * Table berpaginasi (`AdminListSection`) dengan kolom di `doctor-columns`. Dialog dan sheet aksinya dimiliki halaman.
  */
 export function DoctorTable({

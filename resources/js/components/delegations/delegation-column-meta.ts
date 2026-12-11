@@ -1,10 +1,10 @@
 import type { DataTableColumnMeta } from '@/components/data-table/data-table-features';
 
 /**
- * Penempatan sel grid ponsel yang sama di keempat tabel delegasi (design/03 §6, D-171): baris 1 nama + status, baris 2 cabang
+ * Penempatan sel grid ponsel yang sama di keempat tabel delegasi (design/03-layout-navigation.md §6, D-171): baris 1 nama + status, baris 2 cabang
  * + aksi, baris 3 chip field, baris 4 berlaku sampai, baris 5 alasan. Kelas Tailwind harus string utuh.
  */
-/** Tombol urut judul kolom boleh membungkus ("Berlaku sampai") agar tabel tujuh kolom muat di 768px (design/03 §6, K1). */
+/** Tombol urut judul kolom boleh membungkus ("Berlaku sampai") agar tabel tujuh kolom muat di 768px (design/03-layout-navigation.md §6, K1). */
 const SORT_HEAD =
     '[&_button]:h-auto [&_button]:py-1 [&_button]:text-left [&_button]:whitespace-normal';
 

@@ -17,7 +17,7 @@ const sources = readdirSync(directory)
     }));
 
 // Berkas bar atas bersama yang hidup di luar folder `data-table`. Sintaks properti arbitrer yang nilainya dari skala
-// spacing (`[--cell-size:--spacing(11)]` di `ui/calendar.tsx`, design/02 §sel kalender) tidak berunit mentah sehingga lolos.
+// spacing (`[--cell-size:--spacing(11)]` di `ui/calendar.tsx`, design/02-design-tokens-ukuran.md §7.2) tidak berunit mentah sehingga lolos.
 const SHARED_FILES = [
     'components/search-field.tsx',
     'components/date-range-filter.tsx',

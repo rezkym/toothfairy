@@ -47,7 +47,7 @@ export type WhatsappStatusCardProps = {
     onPairingReset: () => void;
 };
 
-// Tone per WhatsappConnectionState = design/04 §5.2 (satu sumber).
+// Tone per WhatsappConnectionState = design/04-components/02-cards-alerts-badges.md §8.2 (satu sumber).
 const toneByState: Record<WhatsappConnection['state'], BadgeTone> = {
     connected: 'success',
     disconnected: 'danger',
@@ -66,7 +66,7 @@ const PAIRING_STEPS = [
 ];
 
 /**
- * Kartu "Status koneksi" `admin/whatsapp` (design/06 §5, D-202, teks D-203): badge `WhatsappConnectionState` + "Diperiksa
+ * Kartu "Status koneksi" `admin/whatsapp` (domains/11-admin-settings/ui.md §2, D-202, teks D-203): badge `WhatsappConnectionState` + "Diperiksa
  * pada", "Muat ulang" (ghost) dan "Pairing ulang" (outline merah, hanya bila status Terhubung/Terputus). Galat layanan =
  * alert danger in-place berisi pesan server apa adanya. Saat perlu pairing: gambar QR (data URL dari props, tidak disimpan)
  * + langkah. Judul `#whatsapp-status-title` menjadi tujuan fokus bila tombol pemicu dialog sudah hilang.

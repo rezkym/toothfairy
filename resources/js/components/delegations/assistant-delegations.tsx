@@ -22,7 +22,7 @@ import type { Paginated } from '@/components/paginated';
 import { Button } from '@/components/ui/button';
 
 /**
- * Tampilan asisten `staff/delegations/index` (design/06 §4, teks D-174, D-333): tombol utama "Minta izin edit" (form di sheet),
+ * Tampilan asisten `staff/delegations/index` (domains/06-clinical-records/ui.md §2.6, teks D-174, D-333): tombol utama "Minta izin edit" (form di sheet),
  * tab Delegasi (tabel delegasi miliknya, tanpa Cabut) dan Permintaan (status + catatan penolakan) lewat
  * `DelegationsLayout`, masing-masing dengan kata cari dan paginasi sendiri. Prefill
  * dari tab Visibilitas (D-173) membuka sheet saat halaman dimuat; `router.post` mempertahankan state sehingga sheet tidak

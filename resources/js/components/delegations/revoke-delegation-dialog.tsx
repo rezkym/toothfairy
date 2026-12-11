@@ -92,7 +92,7 @@ function RevokeDelegationBody({
 }
 
 /**
- * Dialog konfirmasi cabut delegasi (design/04 §8.1, teks D-171): judul menyebut asisten, satu kalimat akibat,
+ * Dialog konfirmasi cabut delegasi (design/04-components/05-overlays-feedback.md §1, teks D-171): judul menyebut asisten, satu kalimat akibat,
  * "Kembali" (outline, fokus awal) + "Cabut delegasi" (destructive); 422 tampil sebagai alert di dalam dialog.
  * Fokus kembali ke pemicu diurus `onCloseAutoFocus` milik halaman.
  */
@@ -113,7 +113,7 @@ export function RevokeDelegationDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 onOpenAutoFocus={(event) => {
-                    // Aksi merusak: fokus awal di "Kembali" (design/04 §8.1).
+                    // Aksi merusak: fokus awal di "Kembali" (design/04-components/05-overlays-feedback.md §1).
                     event.preventDefault();
                     cancelRef.current?.focus();
                 }}

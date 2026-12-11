@@ -4,10 +4,10 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { ConsentTextPreview } from '@/components/admin/consent-text-preview';
 import ConsentTextBody from '@/components/consents/consent-text-body';
 
-// Harapan: design/06 §5 baris `admin/consent-texts` ("pratinjau teks seperti yang dilihat pasien"), keputusan D-217 (b)
+// Harapan: domains/11-admin-settings/ui.md §2 baris `admin/consent-texts` ("pratinjau teks seperti yang dilihat pasien"), keputusan D-217 (b)
 // (pratinjau memakai komponen yang sama dengan halaman pasien, `ConsentTextBody` [D-59]: paragraf, daftar "1. ", **tebal];
 // h2 judul, meta "Versi baru" tanpa nomor dan tanpa "Berlaku sejak"; bingkai bergulir `max-h-80` seperti
-// `auth/accept-consent` [D-65]; judul/isi kosong = teks abu penjelas; HTML mentah tampil apa adanya) dan design/07 §5
+// `auth/accept-consent` [D-65]; judul/isi kosong = teks abu penjelas; HTML mentah tampil apa adanya) dan design/06-accessibility.md §Fokus keyboard
 // (wadah bergulir dapat difokus dengan keyboard).
 afterEach(cleanup);
 

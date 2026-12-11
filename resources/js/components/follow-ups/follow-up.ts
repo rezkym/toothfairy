@@ -1,10 +1,10 @@
 import type { BadgeTone } from '@/components/ui/badge';
 
-/** Nilai `FollowUpStatus` (glossary §5.4); label tampil selalu dari server (`status_label`). */
+/** Nilai `FollowUpStatus` (domains/06-clinical-records/spec.md §6); label tampil selalu dari server (`status_label`). */
 export type FollowUpStatus = 'scheduled' | 'completed' | 'cancelled';
 
 /**
- * Whitelist `PatientFollowUpResource` (03-system-design §2.2 "Data kontrol", D-189). `due_on` = tanggal kalender lokal
+ * Whitelist `PatientFollowUpResource` (domains/06-clinical-records/backend.md §5.2 (kontrol pasien), D-189). `due_on` = tanggal kalender lokal
  * cabang 'Y-m-d' (tanpa konversi zona) atau null; `note` = Saran kontrol.
  */
 export type PatientFollowUp = {
@@ -36,7 +36,7 @@ export type StaffPatientFollowUp = StaffFollowUp & {
     doctor_name: string;
 };
 
-/** Tone badge `FollowUpStatus` (design/04 §5.2): Terjadwal info, Selesai success, Dibatalkan neutral. */
+/** Tone badge `FollowUpStatus` (design/04-components/02-cards-alerts-badges.md §8.2): Terjadwal info, Selesai success, Dibatalkan neutral. */
 const STATUS_TONE: Record<FollowUpStatus, BadgeTone> = {
     scheduled: 'info',
     completed: 'success',

@@ -5,7 +5,7 @@ import { AppTopBar } from '@/components/app-top-bar';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
-// Harapan dari D-278 (3) dan design/03 §2.2: top bar desktop memuat satu nama klinik dari shared prop `name`.
+// Harapan dari D-278 (3) dan design/03-layout-navigation.md §2.2: top bar desktop memuat satu nama klinik dari shared prop `name`.
 const mocks = vi.hoisted(() => ({
     isMobile: false,
     user: null as null | { id: number; name: string; roles: string[] },
@@ -62,7 +62,7 @@ describe('AppTopBar — merek desktop (D-278 butir 3)', () => {
         expect(bar?.textContent).not.toContain('Edrizal Anis');
     });
 
-    // Pengganti Browser AppShellTest "D-252: top bar desktop ..." (bagian teks): nama user ada di top bar desktop (design/03 §2.2).
+    // Pengganti Browser AppShellTest "D-252: top bar desktop ..." (bagian teks): nama user ada di top bar desktop (design/03-layout-navigation.md §2.2).
     it('desktop: menu user menampilkan nama user di top bar', () => {
         mocks.user = { id: 1, name: 'Siti Aminah', roles: ['patient'] };
         renderBar();

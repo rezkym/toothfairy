@@ -8,7 +8,7 @@ afterEach(cleanup);
 
 // Harapan: kontrak halaman audit log D-218 (03-system-design §2.2 baris 793-815: `detail` {restricted, info, before, after,
 // changed_fields}, `property_labels`, kunci tanpa label tampil apa adanya, nilai enum apa adanya, `restricted=true` = sembunyikan
-// before/after + catatan design/06 §5 "Isi klinis tetap butuh izin eksplisit" + nama field berubah), keputusan D-219 (b) (jawaban
+// before/after + catatan domains/10-reports-audit/ui.md §4.2 "Isi klinis tetap butuh izin eksplisit" + nama field berubah), keputusan D-219 (b) (jawaban
 // orchestrator): bagian "Keterangan", blok "Sebelum"/"Sesudah" bertumpuk (token danger-soft/success-soft, label teks), render nilai
 // (boolean Ya/Tidak, null/kosong "—", array = daftar, objek bersarang, angka polos, ISO tetap mentah), "Bagian yang berubah",
 // "Tidak ada rincian tambahan.", dan 07-security §7 (teks alasan tampil, nilai klinis tidak pernah dirender).

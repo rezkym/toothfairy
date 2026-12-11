@@ -16,7 +16,7 @@ import { Label } from '@/components/ui/label';
 import { formatPhone } from '@/lib/format-phone';
 import { update } from '@/routes/admin/users/phone';
 
-/** `id` elemen sekaligus kunci galat, urut seperti tampilan (design/04 §2.1: fokus ke galat pertama). */
+/** `id` elemen sekaligus kunci galat, urut seperti tampilan (design/04-components/01-buttons-forms.md §5: fokus ke galat pertama). */
 const FIELDS = ['phone', 'reason'];
 
 /** Bagian AdminUserResource yang dipakai sheet. */
@@ -151,7 +151,7 @@ function PhoneForm({
 }
 
 /**
- * Sheet "Ganti nomor HP {nama}" (design/04 §8.2, D-237 butir 2, D-220 butir 3, D-248): `PATCH /admin/users/{user}/phone` body
+ * Sheet "Ganti nomor HP {nama}" (design/04-components/05-overlays-feedback.md §2, D-237 butir 2, D-220 butir 3, D-248): `PATCH /admin/users/{user}/phone` body
  * {phone, reason}; galat 422 key `phone`/`reason` di bawah field, `account_status` sebagai alert di dalam sheet.
  */
 export function UserPhoneSheet({

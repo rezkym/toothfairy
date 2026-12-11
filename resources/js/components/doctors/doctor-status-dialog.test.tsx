@@ -16,7 +16,7 @@ vi.mock('@inertiajs/react', () => ({ router: { patch } }));
 vi.mock('sonner', () => ({ toast }));
 
 // Harapan: kontrak D-229 (`PATCH /admin/doctors/{doctor}/status` body {is_active: boolean}; 422 key `is_active` tampil
-// DI DALAM dialog), design/04 §8.1 (judul menyebut objek, satu kalimat akibat, "Kembali" outline + aksi destructive hanya
+// DI DALAM dialog), design/04-components/05-overlays-feedback.md §1 (judul menyebut objek, satu kalimat akibat, "Kembali" outline + aksi destructive hanya
 // untuk nonaktifkan, fokus awal "Kembali"), §9.4 (galat bisnis = alert inline tanpa toast ganda) dan teks baru D-231 (b).
 const onOpenChange = vi.fn();
 

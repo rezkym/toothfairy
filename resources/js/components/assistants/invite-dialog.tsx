@@ -265,7 +265,7 @@ function InviteDialogBody({
 }
 
 /**
- * Dialog "Buat undangan asisten" (design/04 §8.1, teks D-84). Fokus kembali ke tombol pemicu lewat
+ * Dialog "Buat undangan asisten" (design/04-components/05-overlays-feedback.md §1, teks D-84). Fokus kembali ke tombol pemicu lewat
  * `onCloseAutoFocus` milik halaman. Tahap 1 form (cabang wajib eksplisit + masa berlaku, D-23), tahap 2 kode sekali.
  */
 export function InviteDialog({

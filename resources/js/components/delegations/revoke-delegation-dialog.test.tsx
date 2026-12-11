@@ -13,7 +13,7 @@ const destroy = vi.hoisted(() => vi.fn());
 
 vi.mock('@inertiajs/react', () => ({ router: { delete: destroy } }));
 
-// Harapan: design/04 §8.1 (cabut delegasi wajib dialog; judul menyebut objek, satu kalimat akibat, "Kembali" outline kiri +
+// Harapan: design/04-components/05-overlays-feedback.md §1 (cabut delegasi wajib dialog; judul menyebut objek, satu kalimat akibat, "Kembali" outline kiri +
 // aksi destructive kanan, fokus awal "Kembali"), kontrak D-169 (DELETE staff.delegations.destroy; 422 key `delegation`
 // "Delegasi ini sudah dicabut."; toast dari flash server), teks D-171 (c) (pola D-87).
 const onOpenChange = vi.fn();

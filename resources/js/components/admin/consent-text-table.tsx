@@ -47,7 +47,7 @@ function PublishedCell({ text }: { text: ConsentTextRow }) {
 const columnHelper = createDataTableColumnHelper<ConsentTextRow>();
 
 /**
- * Kolom daftar versi teks persetujuan (design/06 §5, teks D-217 a; D-265): Versi, Judul, Dibuat, Diterbitkan (tanggal + jam zona
+ * Kolom daftar versi teks persetujuan (domains/11-admin-settings/ui.md §2, teks D-217 a; D-265): Versi, Judul, Dibuat, Diterbitkan (tanggal + jam zona
  * klinik, "—" bila belum pernah diterbitkan), Status (badge Aktif/Nonaktif) dan "Buka". Tanpa urut kolom (urutan server: versi
  * terbesar dulu). Ponsel: baris 1 versi + judul + status + "Buka", baris 2-3 tanggal berlabel.
  */
@@ -115,7 +115,7 @@ const consentTextColumns = columnHelper.columns([
 ]);
 
 /**
- * Daftar versi teks persetujuan `admin/consent-texts` (design/06 §5, OPS-09; D-255, D-265): kolom cari otomatis dan Data Table
+ * Daftar versi teks persetujuan `admin/consent-texts` (domains/11-admin-settings/ui.md §2, OPS-09; D-255, D-265): kolom cari otomatis dan Data Table
  * berpaginasi (`AdminListSection`).
  */
 export function ConsentTextTable({

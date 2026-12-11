@@ -8,7 +8,7 @@ export function isValidConditionColor(value: string): boolean {
 }
 
 /**
- * Kotak warna 16px. Warna kondisi adalah NILAI DATA klinik (D-12, design/04 §12), bukan gaya UI: satu-satunya nilai
+ * Kotak warna 16px. Warna kondisi adalah NILAI DATA klinik (D-12, domains/07-odontogram/ui.md §3.2), bukan gaya UI: satu-satunya nilai
  * tak-token adalah variabel CSS `--condition-color` dari DB, sudah divalidasi `#RRGGBB` di server dan dicek ulang di
  * sini oleh pemanggil (pengecualian terbatas aturan token, D-215). Tepi `border-input` menjaga warna pucat tetap terlihat.
  */
@@ -25,7 +25,7 @@ export function ToothConditionSwatch({ color }: { color: string }) {
 
 /**
  * Sel warna tabel/daftar: kotak + nilai hex tertulis (warna tidak berdiri sendiri, WCAG 1.4.1); kosong = "Belum diatur"
- * (design/06 §5); nilai tidak sah hanya tampil sebagai teks tanpa kotak.
+ * (domains/07-odontogram/ui.md §3.9); nilai tidak sah hanya tampil sebagai teks tanpa kotak.
  */
 export function ToothConditionColor({ color }: { color: string | null }) {
     if (!color) {

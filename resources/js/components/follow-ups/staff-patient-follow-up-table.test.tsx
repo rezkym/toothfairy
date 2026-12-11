@@ -90,7 +90,7 @@ function byTest(id: string): HTMLElement {
     return document.querySelector<HTMLElement>(`[data-test="${id}"]`)!;
 }
 
-// Harapan: design/06 `staff/patients/show` tab Kontrol (D-285, D-288, D-289, D-297, D-299 j8): `<section>`
+// Harapan: domains/06-clinical-records/ui.md §2.8 `staff/patients/show` tab Kontrol (D-285, D-288, D-289, D-297, D-299 j8): `<section>`
 // `staff-follow-up-list` berjudul h2 "Jadwal kontrol" tanpa teks jumlah; Data Table `staff-follow-up-table`; baris
 // `staff-follow-up-{id}`; kolom Tanggal kontrol ("Tanpa tanggal kontrol" bila kosong), Status, Saran kontrol utuh ("—" bila
 // kosong), Kunjungan (asal dan dokternya), "Lihat kunjungan" ke tab Kontrol kunjungan (`follow-up-visit-{id}`, `h-11 md:h-8`);
@@ -180,7 +180,7 @@ describe('StaffPatientFollowUpTable (D-285, D-288, D-289, D-297)', () => {
     });
 });
 
-// Harapan: D-290/D-291/D-294, design/07 §2a: baris bawah paginasi "Halaman jadwal kontrol pasien" (rentang di kiri), selalu tampil;
+// Harapan: D-290/D-291/D-294, design/05-ux-writing.md §5: baris bawah paginasi "Halaman jadwal kontrol pasien" (rentang di kiri), selalu tampil;
 // kosong di dalam tabel (D-273).
 describe('StaffPatientFollowUpTable paginasi dan kosong (D-290, D-294)', () => {
     it('rentang baris bawah "1–10 dari 24"; paginasi `staff-follow-up-pagination`; pindah halaman membawa tab dan q', () => {

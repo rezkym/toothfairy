@@ -25,9 +25,9 @@ function BranchEditCell({ branch }: { branch: Branch }) {
 const columnHelper = createDataTableColumnHelper<Branch>();
 
 /**
- * Kolom tabel cabang `admin/branches` (design/06 §5, SCHED-01, OPS-07; teks D-77, D-255, D-265): nama, alamat ("Tampilkan
+ * Kolom tabel cabang `admin/branches` (domains/02-access-organization/ui.md §2.1, SCHED-01, OPS-07; teks D-77, D-255, D-265): nama, alamat ("Tampilkan
  * selengkapnya" bila panjang), zona waktu, badge Aktif/Nonaktif, dan satu tombol ghost "Ubah". Tanpa urut kolom. Ponsel:
- * daftar dua baris (design/03 §6): baris 1 nama + status, baris 2 alamat · zona waktu.
+ * daftar dua baris (design/03-layout-navigation.md §6): baris 1 nama + status, baris 2 alamat · zona waktu.
  */
 export const branchColumns = columnHelper.columns([
     columnHelper.accessor('name', {

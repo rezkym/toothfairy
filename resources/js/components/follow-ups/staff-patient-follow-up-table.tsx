@@ -40,7 +40,7 @@ function FollowUpActionCell({ followUp }: { followUp: StaffPatientFollowUp }) {
 }
 
 /**
- * Kolom tab Kontrol `staff/patients/show` (design/06 §4, MED-07; D-189, D-190 d, D-255, D-265), diturunkan dari daftar baris
+ * Kolom tab Kontrol `staff/patients/show` (domains/06-clinical-records/ui.md §2.8, MED-07; D-189, D-190 d, D-255, D-265), diturunkan dari daftar baris
  * lama: tanggal kontrol lengkap ("Tanpa tanggal kontrol" bila kosong), status, Saran kontrol utuh ("—" bila kosong), kunjungan
  * asal dan dokternya, "Lihat kunjungan" ke tab Kontrol kunjungan. Hanya-baca dari halaman pasien (aksi ubah ada di
  * `staff/visits/show`); tanpa urut kolom.

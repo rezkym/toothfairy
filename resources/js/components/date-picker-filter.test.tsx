@@ -62,7 +62,7 @@ function day(date: string): HTMLButtonElement {
     })[0] as HTMLButtonElement;
 }
 
-// Harapan: D-292 (2) dan design/04 §7.5b: satu tanggal; teks tombol = nama pilihan cepat atau tanggal ringkas ("Tanggal:
+// Harapan: D-292 (2) dan design/04-components/04-data-table.md §Pemilih tanggal: satu tanggal; teks tombol = nama pilihan cepat atau tanggal ringkas ("Tanggal:
 // 12 Nov 2026"); tanpa nilai "Tanggal: Semua tanggal" (Persetujuan, D-121).
 describe('DatePickerFilter label tombol (D-292 (2))', () => {
     it.each([

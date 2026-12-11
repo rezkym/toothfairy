@@ -75,9 +75,9 @@ function byTest(id: string): HTMLElement {
     return document.querySelector<HTMLElement>(`[data-test="${id}"]`)!;
 }
 
-// Harapan: design/06 `patient/follow-ups/index` (D-285, D-289, D-299 j8): Data Table bergaris, wadah `patient-follow-ups`, baris
+// Harapan: domains/06-clinical-records/ui.md §2.7 `patient/follow-ups/index` (D-285, D-289, D-299 j8): Data Table bergaris, wadah `patient-follow-ups`, baris
 // `patient-follow-up-{id}`; kolom Pasien, Kontrol (tanggal kontrol), Dokter, Cabang, Saran kontrol (utuh), Status (badge
-// `FollowUpStatus`); tanpa urut kolom. design/07 §3: tanggal lengkap `EEEE, d MMMM yyyy`.
+// `FollowUpStatus`); tanpa urut kolom. design/05-ux-writing.md §15.1: tanggal lengkap `EEEE, d MMMM yyyy`.
 describe('PatientFollowUpTable (D-285, D-289, D-299 j8)', () => {
     it('tabel `patient-follow-ups`: judul kolom Pasien, Kontrol, Dokter, Cabang, Saran kontrol, Status; baris <tr> patient-follow-up-{id}', () => {
         renderTable(
@@ -147,7 +147,7 @@ describe('PatientFollowUpTable (D-285, D-289, D-299 j8)', () => {
     });
 });
 
-// Harapan: D-290/D-291/D-294 dan design/06: baris bawah paginasi "Halaman jadwal kontrol" di bawah, selalu
+// Harapan: D-290/D-291/D-294 dan domains/06-clinical-records/ui.md §2.7: baris bawah paginasi "Halaman jadwal kontrol" di bawah, selalu
 // tampil; keadaan kosong di dalam tabel (D-273).
 describe('PatientFollowUpTable paginasi dan kosong (D-290, D-294)', () => {
     it('rentang baris bawah "1–10 dari 24" di atas; paginasi `patient-follow-ups-pagination` berlabel; pindah halaman membawa q', () => {

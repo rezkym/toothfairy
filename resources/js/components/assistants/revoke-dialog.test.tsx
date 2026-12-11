@@ -20,7 +20,7 @@ const del = vi.hoisted(() => vi.fn());
 
 vi.mock('@inertiajs/react', () => ({ router: { delete: del } }));
 
-// Harapan: ACCESS-06, ACCESS-07, D-86, D-87, design/04 §8.1 (dialog konfirmasi cabut assignment): judul menyebut nama asisten
+// Harapan: ACCESS-06, ACCESS-07, D-86, D-87, design/04-components/05-overlays-feedback.md §1 (dialog konfirmasi cabut assignment): judul menyebut nama asisten
 // (bukan "Apakah Anda yakin?"), satu kalimat akibat, "Kembali" (fokus awal) dan "Cabut asisten"; DELETE tanpa body ke
 // `staff/assistant-assignments/{id}` (id = ID assignment). Dipindah dari `AssistantInviteFlowTest` (D-402): teks dan panggilan
 // router dibuktikan di sini; warna terhitung, fokus nyata, dan galat 422 dari server tetap di Browser.

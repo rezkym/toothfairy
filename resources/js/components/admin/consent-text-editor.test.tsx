@@ -34,7 +34,7 @@ vi.mock('@inertiajs/react', () => ({
 }));
 
 // Harapan: kontrak D-216 (a) (`POST /admin/consent-texts` body {consent_type, title, body}; galat key `consent_type`/
-// `title`/`body`), design/04 §2.1 (label di atas field, galat di bawah field + `aria-invalid` + `aria-describedby`, fokus ke
+// `title`/`body`), design/04-components/01-buttons-forms.md §3, §5 (label di atas field, galat di bawah field + `aria-invalid` + `aria-describedby`, fokus ke
 // galat pertama, textarea 16px), §1 (nonaktif harus ada alasan terlihat), §2.2 (tombol utama di bawah form) dan keputusan
 // D-217 (b)/(d): Alert info immutable, label "Judul" + "Isi teks", bantuan format, tombol utama "Simpan sebagai versi
 // baru" NONAKTIF + bantuan "Ubah judul atau isi untuk menyimpan versi baru." selama judul/isi sama dengan versi dibuka.

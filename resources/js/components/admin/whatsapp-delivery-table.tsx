@@ -24,7 +24,7 @@ export type WhatsappDelivery = {
     error_code: string | null;
 };
 
-// Tone per WhatsappDeliveryState = design/04 §5.2 (satu sumber).
+// Tone per WhatsappDeliveryState = design/04-components/02-cards-alerts-badges.md §8.2 (satu sumber).
 const toneByState: Record<WhatsappDelivery['delivery_state'], BadgeTone> = {
     queued: 'neutral',
     attempted: 'info',
@@ -42,7 +42,7 @@ function AttemptedAtCell({ delivery }: { delivery: WhatsappDelivery }) {
 }
 
 /**
- * Kolom daftar pengiriman OTP (design/06 §5, D-202, D-203; D-265): waktu (zona klinik), nomor tersamar, percobaan ke-n, badge
+ * Kolom daftar pengiriman OTP (domains/11-admin-settings/ui.md §2, D-202, D-203; D-265): waktu (zona klinik), nomor tersamar, percobaan ke-n, badge
  * `WhatsappDeliveryState` (label server D-20), kode galat ("—" bila kosong). Ponsel: baris 1 nomor + status, baris 2 waktu +
  * percobaan, baris 3 kode galat. Tanpa urut kolom.
  */
@@ -109,7 +109,7 @@ const deliveryColumns = columnHelper.columns([
 ]);
 
 /**
- * Kartu "Pengiriman terakhir" `admin/whatsapp` (design/06 §5, D-202, teks D-203, D-255, D-265): pengiriman OTP terbaru dulu,
+ * Kartu "Pengiriman terakhir" `admin/whatsapp` (domains/11-admin-settings/ui.md §2, D-202, teks D-203, D-255, D-265): pengiriman OTP terbaru dulu,
  * berpaginasi server dan bisa dicari (kode galat dan label status; nomor tujuan tersamar tidak dicari) lewat
  * `AdminListSection`. Kosong: kartu dan tabel tetap tampil, kalimat kosong berada di satu baris yang menjangkau semua kolom
  * (D-273).

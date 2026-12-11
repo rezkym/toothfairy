@@ -13,9 +13,9 @@ import { useInitials } from '@/hooks/use-initials';
 import type { BreadcrumbItem } from '@/types';
 
 /**
- * Top bar kerangka aplikasi (design/03 §2.2, §4; D-46).
+ * Top bar kerangka aplikasi (design/03-layout-navigation.md §2.2, §3.2; D-46).
  * Desktop: nama klinik satu baris [D-278 butir 3] + lonceng + menu user. <1024px: tombol menu, h1 nama halaman, lonceng, menu user.
- * Lonceng (design/04 §8.3, D-160) hanya untuk user login.
+ * Lonceng (design/04-components/05-overlays-feedback.md §6, D-160) hanya untuk user login.
  */
 export function AppTopBar({
     breadcrumbs = [],

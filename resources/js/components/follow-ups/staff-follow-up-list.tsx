@@ -135,7 +135,7 @@ const noteColumn = columnHelper.accessor('note', {
 });
 
 /**
- * Kolom tab Kontrol `staff/visits/show` (design/06 §4, MED-07; D-189, D-190, D-265), diturunkan dari daftar baris lama:
+ * Kolom tab Kontrol `staff/visits/show` (domains/06-clinical-records/ui.md §2.3, MED-07; D-189, D-190, D-265), diturunkan dari daftar baris lama:
  * tanggal kontrol lengkap ("Tanpa tanggal kontrol" bila kosong), status, dan Saran kontrol utuh ("—" bila kosong). Kolom
  * aksi ("Ubah" + menu titik tiga) hanya ada bila halaman memberi `actions` (dokter pemilik). Tanpa urut kolom.
  */
@@ -161,7 +161,7 @@ const actionColumns = columnHelper.columns([
 ]);
 
 /**
- * Tabel tab Kontrol petugas (design/06 §4, design/04 §7.1/§10, MED-07, D-189, D-190, D-265, D-273): judul "Jadwal kontrol" +
+ * Tabel tab Kontrol petugas (domains/06-clinical-records/ui.md §2.3, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, design/04-components/05-overlays-feedback.md §8, MED-07, D-189, D-190, D-265, D-273): judul "Jadwal kontrol" +
  * Data Table bergaris tanpa cari dan tanpa paginasi (dimuat utuh), tanpa teks jumlah. Dengan `actions`, baris `can_update`
  * mendapat ghost "Ubah" dan menu titik tiga ("Tandai selesai", "Batalkan jadwal kontrol") di kolom aksi. Tanpa baris, tabel
  * tetap tampil dan `emptyText` ada di dalamnya. Dipakai tab Kontrol `staff/visits/show`; tab Kontrol `staff/patients/show`

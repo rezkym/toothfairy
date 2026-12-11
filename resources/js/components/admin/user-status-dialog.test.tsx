@@ -15,8 +15,8 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('@inertiajs/react', () => ({ router: { patch } }));
 vi.mock('sonner', () => ({ toast }));
 
-// Harapan: design/06 §5 ("Nonaktifkan = dialog", aktifkan kembali lewat route status yang sama, D-213), kontrak D-213
-// (`PATCH /admin/users/{user}/status` body {account_status}; 422 key `account_status` tampil DI DALAM dialog), design/04 §8.1
+// Harapan: domains/02-access-organization/ui.md §2.3 ("Nonaktifkan = dialog", aktifkan kembali lewat route status yang sama, D-213), kontrak D-213
+// (`PATCH /admin/users/{user}/status` body {account_status}; 422 key `account_status` tampil DI DALAM dialog), design/04-components/05-overlays-feedback.md §1
 // (judul menyebut objek, satu kalimat akibat, "Kembali" outline + aksi destructive hanya untuk nonaktifkan, fokus awal
 // "Kembali", galat bisnis = alert inline tanpa toast ganda §9.4) dan teks baru D-214 (e) butir 6–7.
 const onOpenChange = vi.fn();

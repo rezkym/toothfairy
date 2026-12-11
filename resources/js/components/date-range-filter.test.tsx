@@ -92,9 +92,9 @@ function isOpen(): boolean {
     return document.querySelector('[role="dialog"]') !== null;
 }
 
-// Harapan: D-292 (1) dan design/04 §7.5b: satu tombol "Tanggal: {nilai}"; nilai = nama pilihan cepat bila rentang sama persis,
+// Harapan: D-292 (1) dan design/04-components/04-data-table.md §Pemilih tanggal: satu tombol "Tanggal: {nilai}"; nilai = nama pilihan cepat bila rentang sama persis,
 // selain itu "1 Nov – 12 Nov 2026" (satu hari "12 Nov 2026", tahun berbeda "28 Des 2026 – 3 Jan 2027"), tanpa nilai "Semua
-// tanggal". design/07 §2b memuat teks yang sama.
+// tanggal". design/05-ux-writing.md §7 memuat teks yang sama.
 describe('DateRangeFilter label tombol (D-292 (1))', () => {
     it.each([
         ['tanpa nilai', null, 'Tanggal: Semua tanggal'],
@@ -156,7 +156,7 @@ describe('DateRangeFilter label tombol (D-292 (1))', () => {
     });
 });
 
-// Harapan: D-292 (1), design/04 §7.5b dan design/07 §2b: grup "Pilihan cepat" berisi Hari ini, 7, 14, 30, 90 hari terakhir,
+// Harapan: D-292 (1), design/04-components/04-data-table.md §Pemilih tanggal dan design/05-ux-writing.md §7: grup "Pilihan cepat" berisi Hari ini, 7, 14, 30, 90 hari terakhir,
 // Kustom; N hari terakhir = hari ini − (N−1) … hari ini menurut zona klinik; langsung berlaku dan menutup popover; nilai yang
 // sama tidak dikirim ulang.
 describe('DateRangeFilter pilihan cepat (D-292 (1), (3))', () => {
@@ -263,7 +263,7 @@ describe('DateRangeFilter pilihan cepat (D-292 (1), (3))', () => {
     });
 });
 
-// Harapan: D-292 (1) dan design/04 §7.5b: kalender mode `range`; klik X lalu Y = rentang X–Y (urutan dibalik otomatis); klik
+// Harapan: D-292 (1) dan design/04-components/04-data-table.md §Pemilih tanggal: kalender mode `range`; klik X lalu Y = rentang X–Y (urutan dibalik otomatis); klik
 // tanggal yang sama dua kali = satu hari; kalimat bantuan `aria-live="polite"` setelah tanggal pertama; Senin di awal pekan,
 // locale Indonesia; dua bulan mulai 768px, satu bulan di ponsel.
 describe('DateRangeFilter kalender (D-292 (1))', () => {
@@ -374,7 +374,7 @@ describe('DateRangeFilter kalender (D-292 (1))', () => {
     });
 });
 
-// Harapan: D-292 (1) dan design/04 §7.5b: "Hapus tanggal" hanya bila ada nilai dan filter tidak `required`; Esc menutup dan
+// Harapan: D-292 (1) dan design/04-components/04-data-table.md §Pemilih tanggal: "Hapus tanggal" hanya bila ada nilai dan filter tidak `required`; Esc menutup dan
 // fokus kembali ke tombol.
 describe('DateRangeFilter hapus tanggal, required, Esc (D-292 (1))', () => {
     const VALUE = { from: '2026-11-12', to: '2026-11-20' };
@@ -418,7 +418,7 @@ describe('DateRangeFilter hapus tanggal, required, Esc (D-292 (1))', () => {
     });
 });
 
-// Harapan: D-292 (1) dan design/04 §7.5b: `maxDays`: pilihan cepat yang lebih panjang dari `maxDays` nonaktif; kalender
+// Harapan: D-292 (1) dan design/04-components/04-data-table.md §Pemilih tanggal: `maxDays`: pilihan cepat yang lebih panjang dari `maxDays` nonaktif; kalender
 // membatasi pilihan ±(maxDays−1) hari dari tanggal pertama (Laporan: 366).
 describe('DateRangeFilter maxDays (D-292 (1), D-295)', () => {
     it('maxDays 30: "90 hari terakhir" nonaktif; Hari ini, 7, 14, 30 hari tetap aktif', () => {

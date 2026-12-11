@@ -39,8 +39,8 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
-// Harapan: design/06 §4 (tab Kontrol `staff/visits/show` dan `staff/patients/show`), design/04 §7.1 (total di atas daftar;
-// satu aksi baris terlihat, aksi lain di menu titik tiga; nilai kosong "—"), §7.2 (daftar baris), §10 (kosong), kontrak
+// Harapan: domains/06-clinical-records/ui.md §2.3, §2.8 (tab Kontrol `staff/visits/show` dan `staff/patients/show`), design/04-components/03-tables-lists.md §Tabel dan bingkai gulir (total di atas daftar;
+// satu aksi baris terlihat, aksi lain di menu titik tiga; nilai kosong "—"), design/04-components/03-tables-lists.md §Daftar baris dan ringkasan (daftar baris), design/04-components/05-overlays-feedback.md §8 (kosong), kontrak
 // D-189 (`can_update` per baris), teks D-190 (d). D-289 (2): `StaffFollowUpList` = Data Table bergaris tanpa cari dan tanpa
 // paginasi; tanpa prop `variant`/`timeZone`; kasus varian pasien (baris kunjungan + "Lihat kunjungan") pindah ke
 // `StaffPatientFollowUpTable` (tab Kontrol `staff/patients/show`). D-288: tanpa judul/total "{n} jadwal kontrol".

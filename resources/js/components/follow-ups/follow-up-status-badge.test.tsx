@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import { FollowUpStatusBadge } from '@/components/follow-ups/follow-up-status-badge';
 
-// Harapan: design/04 §5 (status = teks dari server + warna), §5.2 `FollowUpStatus`: scheduled → info, completed → success,
-// cancelled → neutral; label glossary §5.4 dari `status_label`.
+// Harapan: design/04-components/02-cards-alerts-badges.md §7 (status = teks dari server + warna), design/04-components/02-cards-alerts-badges.md §8.2 `FollowUpStatus`: scheduled → info, completed → success,
+// cancelled → neutral; label domains/06-clinical-records/spec.md §6 dari `status_label`.
 afterEach(() => cleanup());
 
 describe('FollowUpStatusBadge (design/04 §5.2, glossary §5.4)', () => {

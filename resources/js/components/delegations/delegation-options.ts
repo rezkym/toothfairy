@@ -24,7 +24,7 @@ export type DelegationAssistantOption = {
     branch_timezone: string;
 };
 
-/** design/04 §5.2: `DelegationStatus` → tone badge (kedaluwarsa dihitung dari `valid_until`, D-170). */
+/** design/04-components/02-cards-alerts-badges.md §8.2: `DelegationStatus` → tone badge (kedaluwarsa dihitung dari `valid_until`, D-170). */
 export const DELEGATION_STATUS_TONE: Record<
     Delegation['status'],
     'success' | 'neutral'
@@ -80,7 +80,7 @@ export type DelegationRequestPrefill = {
     can_manage_visibility: boolean;
 };
 
-/** design/04 §5.2: `DelegationRequestStatus` → tone badge (D-32, D-36). */
+/** design/04-components/02-cards-alerts-badges.md §8.2: `DelegationRequestStatus` → tone badge (D-32, D-36). */
 export const DELEGATION_REQUEST_STATUS_TONE: Record<
     DelegationRequest['status'],
     'warning' | 'success' | 'danger'

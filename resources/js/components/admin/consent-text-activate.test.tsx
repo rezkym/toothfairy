@@ -16,7 +16,7 @@ vi.mock('@inertiajs/react', () => ({ router: { post } }));
 vi.mock('sonner', () => ({ toast }));
 
 // Harapan: kontrak D-216 (a) (`POST /admin/consent-texts/{id}/activate` tanpa body; sukses redirect `index` + toast server;
-// tanpa key galat), design/06 §5 (dialog "Semua pengguna akan diminta menyetujui ulang"), design/04 §8.1 (judul menyebut
+// tanpa key galat), domains/11-admin-settings/ui.md §4 (dialog "Semua pengguna akan diminta menyetujui ulang"), design/04-components/05-overlays-feedback.md §1 (judul menyebut
 // objek, "Kembali" outline fokus awal, aksi `default` bukan destructive, fokus kembali ke pemicu, galat di dalam dialog,
 // tanpa toast ganda §9.4), §1 (tombol nonaktif punya alasan terlihat) dan keputusan D-217 (b)/(c): tombol outline "Aktifkan"
 // di header; NONAKTIF + alasan "Simpan perubahan sebagai versi baru dahulu. Yang diaktifkan hanya versi yang sudah

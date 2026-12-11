@@ -114,7 +114,7 @@ function ActiveField({
 }
 
 /**
- * Sheet tambah/ubah kondisi gigi (design/04 §8.2, teks D-215): pola BranchSheet. `condition` kosong = tambah (POST),
+ * Sheet tambah/ubah kondisi gigi (design/04-components/05-overlays-feedback.md §2, teks D-215): pola BranchSheet. `condition` kosong = tambah (POST),
  * terisi = ubah (PATCH); `code` tidak pernah diisi/diubah di sini (dibuat server dari label).
  */
 export function ToothConditionSheet({

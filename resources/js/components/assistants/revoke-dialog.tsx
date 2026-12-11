@@ -92,7 +92,7 @@ function RevokeDialogBody({
 }
 
 /**
- * Dialog konfirmasi cabut assignment (design/04 §8.1, teks D-87): judul menyebut nama asisten, satu kalimat
+ * Dialog konfirmasi cabut assignment (design/04-components/05-overlays-feedback.md §1, teks D-87): judul menyebut nama asisten, satu kalimat
  * akibat, "Kembali" (outline, kiri; fokus awal) dan "Cabut asisten" (destructive, kanan). Dibuka lewat state
  * halaman, jadi fokus kembali ke pemicu diurus `onCloseAutoFocus` milik halaman.
  */
@@ -119,7 +119,7 @@ export function RevokeDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 onOpenAutoFocus={(event) => {
-                    // Aksi merusak: fokus awal di "Kembali", bukan di tombol aksi (design/04 §8.1).
+                    // Aksi merusak: fokus awal di "Kembali", bukan di tombol aksi (design/04-components/05-overlays-feedback.md §1).
                     event.preventDefault();
                     cancelRef.current?.focus();
                 }}
