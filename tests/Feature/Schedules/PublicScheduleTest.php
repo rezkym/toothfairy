@@ -177,7 +177,7 @@ it('D-105: galat filter Inertia dikembalikan pada field tanpa mengubah pilihan',
     $this->from('/jadwal')->get('/jadwal?date=2037-11-10')->assertRedirect('/jadwal')->assertSessionHasErrors('date');
 });
 
-it('Q46, D-98/105: horizon lokal inklusif memakai config dan menjepit akhir bulan serta tahun kabisat', function (string $utcNow, string $minDate, string $maxDate, int $months) {
+it('domains/04-booking/spec.md §4.1 (dulu Q46), D-98/105: horizon lokal inklusif memakai config dan menjepit akhir bulan serta tahun kabisat', function (string $utcNow, string $minDate, string $maxDate, int $months) {
     $this->travelTo(CarbonImmutable::parse($utcNow, 'UTC'));
     config(['clinic.booking_horizon_months' => $months]);
     $this->branch->update(['timezone' => 'Asia/Jayapura']);

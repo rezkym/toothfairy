@@ -55,7 +55,7 @@ it('TC-24/QUEUE-06: registered yang melewati batas menjadi late dengan event akt
     $this->assertDatabaseCount('activity_log', 0);
 });
 
-it('TC-24, Q43: tepat di batas belum terlambat; satu detik sesudahnya terlambat', function () {
+it('TC-24, domains/05-queue/spec.md §Evaluasi Terlambat dalam aplikasi (dulu Q43): tepat di batas belum terlambat; satu detik sesudahnya terlambat', function () {
     $appointment = ($this->makeAppointment)();
 
     $this->travelTo(CarbonImmutable::parse('2036-11-10 01:15:00', 'UTC'));
@@ -90,7 +90,7 @@ it('TC-43/BR-18: disetujui saat sesi berjalan → batas dihitung dari waktu pers
         ->and($appointment->refresh()->status)->toBe(AppointmentStatus::Late);
 });
 
-it('TC-24/Q44: Tidak Hadir tidak pernah berubah otomatis dan status lain tidak disentuh', function (AppointmentStatus $status) {
+it('TC-24, domains/05-queue/spec.md §3 QUEUE-12 (dulu Q44): Tidak Hadir tidak pernah berubah otomatis dan status lain tidak disentuh', function (AppointmentStatus $status) {
     $appointment = ($this->makeAppointment)(['status' => $status]);
     $this->travelTo(CarbonImmutable::parse('2036-11-10 05:00:00', 'UTC'));
 

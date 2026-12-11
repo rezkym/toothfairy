@@ -84,7 +84,7 @@ it('TC-30, TC-36: pasien tidak bisa mengunduh lampiran terlihat milik pasien aku
     ($this->assertNoDownloadAudit)();
 });
 
-it('Q62, TC-30: pasien dipindah ke akun lain, pemilik lama langsung kehilangan akses dan pemilik baru mendapat akses', function () {
+it('domains/01-auth-account/spec.md §3 AUTH-19 (dulu Q62), TC-30: pasien dipindah ke akun lain, pemilik lama langsung kehilangan akses dan pemilik baru mendapat akses', function () {
     $media = ($this->makeFile)(true);
     $newOwner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
     $this->patient->update(['account_user_id' => $newOwner->id]);

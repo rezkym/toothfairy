@@ -51,7 +51,7 @@ beforeEach(function () {
     ];
 });
 
-it('AUTH-19, Q62: petugas memindahkan pasien ke akun baru, No. RM dan riwayat ikut, redirect ke detail dengan toast dan pesan wajib', function () {
+it('domains/01-auth-account/spec.md §3 AUTH-19 (dulu Q62): petugas memindahkan pasien ke akun baru, No. RM dan riwayat ikut, redirect ke detail dengan toast dan pesan wajib', function () {
     $response = $this->actingAs($this->staff)->post(route('staff.patients.move-new-account', $this->child), $this->payload);
 
     $response->assertSessionHasNoErrors()->assertRedirect(route('staff.patients.show', $this->child));
@@ -86,7 +86,7 @@ it('D-127, 04-security-privacy.md §Sandi awal bersama: akun baru Active role pa
     $this->actingAs($account)->get(route('patient.family-members.index'))->assertRedirect(route('temporary-password.edit'));
 });
 
-it('Q62, AUTH-19: akun lama langsung kehilangan akses dan akun baru memiliki pasien beserta riwayatnya', function () {
+it('domains/01-auth-account/spec.md §3 AUTH-19 (dulu Q62): akun lama langsung kehilangan akses dan akun baru memiliki pasien beserta riwayatnya', function () {
     ($this->move)(['relationship_to_account' => 'other'])->assertRedirect();
     $account = ($this->newAccount)();
 
@@ -109,7 +109,7 @@ it('D-134, D-145: pasien dipindahkan tanpa mengubah HP nama NIK alamat atau pemb
     expect($registered->refresh()->getRawOriginal())->toBe($appointmentBefore)->and($registered->session->queue_version)->toBe(0);
 });
 
-it('Q62, 04-security-privacy.md §Audit: tiga audit dalam satu langkah — pembuatan akun, pemberian role, dan pindah — tanpa data pribadi atau rahasia', function () {
+it('domains/01-auth-account/spec.md §3 AUTH-19 (dulu Q62), 04-security-privacy.md §Audit: tiga audit dalam satu langkah — pembuatan akun, pemberian role, dan pindah — tanpa data pribadi atau rahasia', function () {
     Log::spy();
     ($this->move)(['reason' => '  Anak sudah dewasa  '])->assertRedirect();
     $account = ($this->newAccount)();
@@ -162,7 +162,7 @@ it('D-145: field sisipan (role, password, status, akun tujuan, nama pasien) diab
         ->and($this->child->account_user_id)->toBe($account->id);
 });
 
-it('Q62, 04-security-privacy.md §Aksi sensitif akun: permission patients.move-account wajib, tanpa itu 403 tanpa akun, perubahan, atau audit', function (string $case) {
+it('domains/01-auth-account/spec.md §3 AUTH-19 (dulu Q62), 04-security-privacy.md §Aksi sensitif akun: permission patients.move-account wajib, tanpa itu 403 tanpa akun, perubahan, atau audit', function (string $case) {
     $actor = match ($case) {
         'dokter tanpa izin' => tap($this->staff, fn () => Role::findByName('doctor')->revokePermissionTo('patients.move-account')),
         'superadmin tanpa izin' => tap(User::factory()->withCurrentConsent()->create()->assignRole('superadmin'), fn () => Role::findByName('superadmin')->revokePermissionTo('patients.move-account')),
@@ -298,7 +298,7 @@ it('D-145: validasi Inertia kembali dengan errors tanpa toast', function () {
     $this->assertDatabaseCount('activity_log', 0);
 });
 
-it('Q62: Action menolak aktor di luar aturan tanpa membuat akun dan membaca ulang pasien terkunci', function () {
+it('domains/01-auth-account/spec.md §3 AUTH-19 (dulu Q62): Action menolak aktor di luar aturan tanpa membuat akun dan membaca ulang pasien terkunci', function () {
     $action = app(MovePatientToNewAccount::class);
     $outsider = User::factory()->doctor()->withCurrentConsent()->create();
     $counts = ($this->counts)();
@@ -312,7 +312,7 @@ it('Q62: Action menolak aktor di luar aturan tanpa membuat akun dan membaca ulan
     expect(($this->counts)())->toBe($counts);
 });
 
-it('Q62: Action mengembalikan pasien terbaru dengan akun baru', function () {
+it('domains/01-auth-account/spec.md §3 AUTH-19 (dulu Q62): Action mengembalikan pasien terbaru dengan akun baru', function () {
     $patient = app(MovePatientToNewAccount::class)->handle($this->child, 'Akun Baru Anak', '081240009876', 'Alasan sah', FamilyRelationship::Spouse, $this->staff);
     expect($patient->account_user_id)->toBe(($this->newAccount)()->id)->and($patient->relationship_to_account)->toBe(FamilyRelationship::Spouse);
     $this->assertDatabaseCount('activity_log', 3);

@@ -237,7 +237,7 @@ function queueRowOrder(mixed $page, string $selector = '[data-test="queue-table"
     return $page->script("() => [...document.querySelectorAll('{$selector}')].map((el) => el.dataset.test)");
 }
 
-it('QUEUE-05/07, Q44, D-152, D-154 butir 2, D-114: Tandai Tidak Hadir dari rekomendasi (keyboard) — dialog bernama pasien, fokus awal Kembali, Esc kembali ke pemicu, konfirmasi → toast, status, DB, fokus ke menu baris', function () {
+it('QUEUE-05/07, domains/05-queue/spec.md §3 QUEUE-12 (dulu Q44), D-152, D-154 butir 2, D-114: Tandai Tidak Hadir dari rekomendasi (keyboard) — dialog bernama pasien, fokus awal Kembali, Esc kembali ke pemicu, konfirmasi → toast, status, DB, fokus ke menu baris', function () {
     $session = queueSession(queueFixture());
     $lina = queueRow($session, AppointmentStatus::Late, 1, 'Lina Marlina');
     $budi = queueRow($session, AppointmentStatus::Waiting, 2, 'Budi Santoso', ['checked_in_at' => now()]);

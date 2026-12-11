@@ -725,7 +725,7 @@ it('TC-36, D-70: identitas pasien tidak ditemukan tetap 404', function (string $
     $this->actingAs($owner)->{$method}(route($routeName, $missingId), $payload)->assertNotFound();
 })->with('route keluarga berparameter');
 
-it('TC-36, PRD Q62: akun asal kehilangan daftar dan akses ubah segera setelah pasien pindah', function () {
+it('TC-36, domains/01-auth-account/spec.md §3 AUTH-19 (dulu Q62): akun asal kehilangan daftar dan akses ubah segera setelah pasien pindah', function () {
     $owner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
     $newOwner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
     $patient = Patient::factory()->create(['account_user_id' => $owner->id]);

@@ -297,7 +297,7 @@ it('MED-07, D-189, D-191 (a): detail memuat tindak lanjut kunjungan itu dengan s
         ]);
 });
 
-it('MED-11, TC-36, Q62, D-191 (a): kunjungan akun lain, tanpa akun, atau hilang 404 tanpa isi klinis; akses hilang setelah pasien pindah akun', function () {
+it('MED-11, TC-36, domains/01-auth-account/spec.md §3 AUTH-19 (dulu Q62), D-191 (a): kunjungan akun lain, tanpa akun, atau hilang 404 tanpa isi klinis; akses hilang setelah pasien pindah akun', function () {
     $this->withoutVite();
     [$parent, $self, , $visitFor] = portalHistoryFixture($this);
     $mine = $visitFor($self, '2036-01-01 03:00:00');

@@ -20,7 +20,7 @@ use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
-// TC-51 [MED-11, ACCESS-12, PRD Q54, D-191]: dokter membaca riwayat pasien yang pernah ia tangani dari dokter lain, tidak bisa mengubah,
+// TC-51 [MED-11, domains/06-clinical-records/spec.md §3 ACCESS-12 (dulu Q54), D-191]: dokter membaca riwayat pasien yang pernah ia tangani dari dokter lain, tidak bisa mengubah,
 // setiap pembukaan tercatat activitylog `medical-records` / `view_cross_doctor_history`.
 const HISTORY_ROW_KEYS = ['id', 'started_at', 'doctor_name', 'branch_name', 'branch_timezone'];
 
@@ -63,7 +63,7 @@ beforeEach(function () {
     ];
 });
 
-it('TC-51, ACCESS-12, Q54: dokter yang pernah menangani pasien membaca kunjungan dokter lain dengan isi, tanpa catatan internal, tanpa hak ubah', function () {
+it('TC-51, domains/06-clinical-records/spec.md §3 ACCESS-12 (dulu Q54): dokter yang pernah menangani pasien membaca kunjungan dokter lain dengan isi, tanpa catatan internal, tanpa hak ubah', function () {
     ($this->visitBy)($this->reader, '2036-01-01 03:00:00');
     $theirs = ($this->visitBy)($this->other, '2036-02-01 03:00:00');
     MedicalRecord::factory()->create(['visit_id' => $theirs->id, 'diagnosis' => 'Diagnosis dokter lain', 'internal_note' => 'Catatan internal dokter lain', 'version' => 2]);

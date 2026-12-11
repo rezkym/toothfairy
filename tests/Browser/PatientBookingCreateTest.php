@@ -249,7 +249,7 @@ function bookingReschedulePage(Appointment $appointment, int $width = 1440): mix
     return visit("/booking?reschedule_appointment_id={$appointment->id}")->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('BOOK-09, PRD Q61, domains/04-booking/ui.md §3.4 dan §2.1, D-143 butir 7: kirim → sheet "Permintaan ubah jadwal terkirim" tanpa toast; jadwal lama tetap; "Lihat pendaftaran" ke pendaftaran lama tanpa tombol Ubah jadwal', function () {
+it('BOOK-09, domains/04-booking/spec.md §4.7 (dulu Q61), domains/04-booking/ui.md §3.4 dan §2.1, D-143 butir 7: kirim → sheet "Permintaan ubah jadwal terkirim" tanpa toast; jadwal lama tetap; "Lihat pendaftaran" ke pendaftaran lama tanpa tombol Ubah jadwal', function () {
     [$self, $appointment, , $target] = bookingRescheduleFixture();
 
     $page = bookingReschedulePage($appointment)
