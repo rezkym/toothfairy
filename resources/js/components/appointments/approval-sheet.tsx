@@ -28,7 +28,7 @@ import { useIsPhone } from '@/hooks/use-is-phone';
 import { formatDateTimeWithZone } from '@/lib/format-date';
 import { show } from '@/routes/staff/appointments';
 
-/** Pemicu "Tolak" di halaman biasa: outline bertuliskan merah (design/04 §1). */
+/** Pemicu "Tolak" di halaman biasa: outline bertuliskan merah (design/04-components/01-buttons-forms.md §1). */
 export const REJECT_TRIGGER =
     'text-danger-foreground hover:text-danger-foreground';
 

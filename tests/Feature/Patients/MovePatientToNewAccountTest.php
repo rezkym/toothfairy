@@ -209,7 +209,7 @@ it('D-132: pasien hilang 404 dan pencabutan praktik menutup akses seketika tanpa
     expect($this->child->refresh()->account_user_id)->toBe($this->mother->id)->and(($this->counts)())->toBe($counts);
 });
 
-it('07 §2.2: izin diperiksa sebelum cek HP — aktor tanpa hak tidak bisa menebak HP terdaftar lewat galat 422', function () {
+it('domains/01-auth-account/backend.md §4: izin diperiksa sebelum cek HP — aktor tanpa hak tidak bisa menebak HP terdaftar lewat galat 422', function () {
     $outsider = User::factory()->doctor()->withCurrentConsent()->create();
     $this->actingAs($outsider)->postJson(route('staff.patients.move-new-account', $this->child), [...$this->payload, 'phone' => $this->mother->phone])
         ->assertNotFound()->assertJsonMissingValidationErrors(['phone']);

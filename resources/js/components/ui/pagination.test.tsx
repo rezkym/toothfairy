@@ -18,7 +18,7 @@ afterEach(() => {
 // Harapan: D-294 (4) dan design/04-components/04-data-table.md §Paginasi: `ui/pagination` hadir lagi sebagai primitif shadcn (teks Indonesia;
 // `PaginationLink` berupa `<button type="button">`, bukan tautan; halaman diganti lewat TanStack Table, bukan `href`);
 // tipe `PaginationMeta`/`PaginationLinks` tetap di `components/paginated.ts`. Menggantikan harapan lama komponen tautan
-// server (props `meta`/`links`/`label`, rentang "1–20 dari 21", hanya tampil bila > 1 halaman; design/04 §7.1 lama, D-255).
+// server (props `meta`/`links`/`label`, rentang "1–20 dari 21", hanya tampil bila > 1 halaman; diganti baris bawah Data Table, design/04-components/04-data-table.md §Paginasi, D-255).
 // Perilaku yang masih berlaku dipertahankan: nav berlabel, target sentuh 44px di ponsel, nonaktif bila tidak berlaku,
 // tanpa warna mentah, fokus terlihat (design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal). Baris bawah Data Table (rentang, "Baris per halaman", «‹›»,
 // tampil-selalu) diuji di `data-table-pagination` (D-290, D-304); primitif ini tidak berubah.

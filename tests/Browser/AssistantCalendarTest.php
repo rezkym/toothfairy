@@ -121,7 +121,7 @@ it('NFR-01, domains/08-assistant-calendar/ui.md §2.2 dan §2.4, domains/08-assi
     }
 });
 
-it('design/06-accessibility.md §Kalender asisten, domains/08-assistant-calendar/ui-calendar-grid.md §3.4, design/04 §16.4: Tab ke kartu, panah antar-kartu, Enter membuka detail; Esc menutup panel teratas saja dan fokus kembali ke kartu', function () {
+it('design/06-accessibility.md §Kalender asisten, domains/08-assistant-calendar/ui-calendar-grid.md §3.4, domains/08-assistant-calendar/ui.md §3.8: Tab ke kartu, panah antar-kartu, Enter membuka detail; Esc menutup panel teratas saja dan fokus kembali ke kartu', function () {
     [, , , , $appointments] = calFixture(['Siti Aminah' => AppointmentStatus::InService, 'Budi Santoso' => AppointmentStatus::Waiting]);
     $first = $appointments['Siti Aminah'];
     $second = $appointments['Budi Santoso'];

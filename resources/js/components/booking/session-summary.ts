@@ -12,7 +12,7 @@ export type SessionSummary = {
 
 /**
  * Sesi props + sisa kuota hasil polling [D-158 butir 3]. Summary sesi lain atau versi lebih lama dari props (aksi sendiri
- * sudah tampil, LIVE-04/05) diabaikan. `is_full`/`can_book` diturunkan dengan rumus server 03 §2.2 agar kartu dan tombol
+ * sudah tampil, LIVE-04/05) diabaikan. `is_full`/`can_book` diturunkan dengan rumus server domains/03-schedule-sessions/backend.md §5 agar kartu dan tombol
  * Daftar mengikuti; server tetap memutuskan saat kirim (422).
  */
 export function withSummary<

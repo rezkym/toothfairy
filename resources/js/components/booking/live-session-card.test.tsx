@@ -108,7 +108,7 @@ describe('LiveSessionCard — kartu publik (domains/03-schedule-sessions/ui.md �
         );
     });
 
-    it('penuh dari polling → badge "Penuh" (rumus 03 §2.2)', () => {
+    it('penuh dari polling → badge "Penuh" (rumus domains/03-schedule-sessions/backend.md §5)', () => {
         mocks.result = polling({
             data: { ...SUMMARY, remaining_capacity: 0 },
         });

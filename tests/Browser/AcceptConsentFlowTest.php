@@ -97,7 +97,7 @@ it('NFR-01, domains/01-auth-account/ui.md §2, D-65: kerangka auth tanpa nav/men
             ->assertMissing('[data-test="user-menu-trigger"]')
             ->assertMissing('nav');
 
-        // Wadah teks bergulir, lebar maks prose, 16px (design/06 §1).
+        // Wadah teks bergulir, lebar maks prose, 16px (domains/01-auth-account/ui.md §3).
         expect($page->script('() => { const el = document.querySelector(\'[data-test="consent-body"]\'); const s = getComputedStyle(el); return [s.overflowY, s.fontSize]; }'))
             ->toBe(['auto', '16px'], "lebar {$width}");
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");
