@@ -12,7 +12,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 
 /**
- * D-150, MT-T5.2-01 (QUEUE-06, QUEUE-12; TC-24, TC-43; BR-18; DL-16): `registered` → `late` oleh sistem.
+ * D-150, MT-T5.2-01 (QUEUE-06, QUEUE-12; TC-24, TC-43; domains/05-queue/spec.md §Evaluasi Terlambat dalam aplikasi (dulu BR-18); DL-16): `registered` → `late` oleh sistem.
  * Sesi 01:00–02:00 UTC, toleransi dokter 15 menit → batas biasa 01:15.
  */
 beforeEach(function () {
@@ -75,7 +75,7 @@ it('TC-24: sebelum sesi dimulai tidak ada yang terlambat', function () {
         ->and($appointment->refresh()->status)->toBe(AppointmentStatus::Registered);
 });
 
-it('TC-43/BR-18: disetujui saat sesi berjalan → batas dihitung dari waktu persetujuan', function () {
+it('TC-43, domains/05-queue/spec.md §Evaluasi Terlambat dalam aplikasi (dulu BR-18): disetujui saat sesi berjalan → batas dihitung dari waktu persetujuan', function () {
     // Disetujui 01:10 + 15 = 01:25. Pada 01:20 belum terlambat, pada 01:25:01 terlambat.
     $appointment = ($this->makeAppointment)(['approved_at' => '2036-11-10 01:10:00']);
 

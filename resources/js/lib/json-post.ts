@@ -53,7 +53,7 @@ export function firstErrors(
     return errors;
 }
 
-/** 419 atau cookie XSRF hilang: toast error tetap tampil lalu muat ulang halaman (D-84). */
+/** 419 atau cookie XSRF hilang: toast error tetap tampil lalu muat ulang halaman (05-code-style-react.md §4.6, D-84). */
 export function sessionExpired(): void {
     toast.error(SESSION_EXPIRED, { duration: Infinity });
     router.reload();

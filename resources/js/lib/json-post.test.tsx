@@ -83,7 +83,7 @@ describe('firstErrors', () => {
 });
 
 describe('sessionExpired', () => {
-    it('menampilkan toast error tetap tampil lalu memuat ulang halaman (D-84)', () => {
+    it('menampilkan toast error tetap tampil lalu memuat ulang halaman (05-code-style-react.md §4.6, D-84)', () => {
         sessionExpired();
 
         expect(SESSION_EXPIRED).toBe(

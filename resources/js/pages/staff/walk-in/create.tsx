@@ -390,7 +390,7 @@ export default function WalkInCreate({
         visit(query, onSuccess);
     }
 
-    /** Ganti pasien: props `selectedPatient`/`activeAppointments` dari server; cek identitas diulang [PRD §5.2]. */
+    /** Ganti pasien: props `selectedPatient`/`activeAppointments` dari server; cek identitas diulang [domains/04-booking/spec.md §4.8]. */
     function changePatient(patientId: number | null): void {
         form.setData('identity_verified', false);
         form.clearErrors();

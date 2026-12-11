@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * `registered` → `late` oleh sistem [PRD §7.5, domains/05-queue/spec.md §5, D-150]. Dipanggil command tiap menit (tanpa argumen = semua sesi)
+ * `registered` → `late` oleh sistem [domains/05-queue/spec.md §Evaluasi Terlambat dalam aplikasi, domains/05-queue/spec.md §5, D-150]. Dipanggil command tiap menit (tanpa argumen = semua sesi)
  * dan saat halaman antrean dibaca (satu sesi). Dokter tanpa toleransi (null) tidak dievaluasi.
  */
 class MarkLateAppointments
