@@ -1,7 +1,7 @@
-/** Opsi `{value, label}` EnumOptionResource `MedicalRecordField` tanpa `internal_note` (03-system-design §2.2, D-170). */
+/** Opsi `{value, label}` EnumOptionResource `MedicalRecordField` tanpa `internal_note` (domains/06-clinical-records/backend.md §5.2, D-170). */
 export type DelegationFieldOption = { value: string; label: string };
 
-/** Bentuk StaffDelegationResource (03-system-design §2.2, D-170); `valid_until` ISO UTC, diformat di `branch_timezone`. */
+/** Bentuk StaffDelegationResource (domains/06-clinical-records/backend.md §5.2, D-170); `valid_until` ISO UTC, diformat di `branch_timezone`. */
 export type Delegation = {
     id: number;
     assistant_name: string;

@@ -24,7 +24,7 @@ import {
     DEFAULT_BRANCH_TIMEZONE,
 } from '@/lib/branch-timezones';
 
-/** Bentuk BranchResource (03-system-design §2.2, D-76). */
+/** Bentuk BranchResource (domains/02-access-organization/backend.md §5, D-76). */
 export type Branch = {
     id: number;
     name: string;

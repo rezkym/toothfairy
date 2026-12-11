@@ -25,7 +25,7 @@ const put = vi.hoisted(() => vi.fn());
 
 vi.mock('@inertiajs/react', () => ({ router: { put } }));
 
-// Harapan: kontrak D-213 ("Kontrak kelola role, izin langsung, dan status akun", 03-system-design §2.2): `PUT
+// Harapan: kontrak D-213 ("Kontrak kelola role, izin langsung, dan status akun", domains/02-access-organization/backend.md §1.1): `PUT
 // /admin/users/{user}/access` body {roles, permissions} — kedua key WAJIB hadir (boleh []), roles hanya role assignable,
 // permissions ⊂ 13 izin non-klinis dari `permission_options`, 422 key roles/permissions(.N) dengan pesan server;
 // design/04-components/01-buttons-forms.md §5 (galat di bawah field + fokus ke galat pertama), design/04-components/05-overlays-feedback.md §2 (sheet); keputusan D-214 (c): judul "Ubah role dan

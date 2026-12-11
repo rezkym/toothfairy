@@ -6,7 +6,7 @@ import { doctorColumns } from '@/components/doctors/doctor-columns';
 import type { Paginated } from '@/components/paginated';
 import { index } from '@/routes/admin/doctors';
 
-/** Bentuk DoctorResource (03-system-design §2.2, D-78). */
+/** Bentuk DoctorResource (domains/02-access-organization/backend.md §5, D-78). */
 export type Doctor = {
     id: number;
     name: string;

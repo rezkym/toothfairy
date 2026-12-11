@@ -4,7 +4,7 @@ import InputError from '@/components/input-error';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 
-/** Bentuk BranchOptionResource (03-system-design §2.2, D-78): pilihan cabang aktif dan chip. */
+/** Bentuk BranchOptionResource (domains/02-access-organization/backend.md §5, D-78): pilihan cabang aktif dan chip. */
 export type BranchOption = { id: number; name: string };
 
 /**

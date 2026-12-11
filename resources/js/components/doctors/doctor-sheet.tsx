@@ -28,7 +28,7 @@ function helpProps(errors: Errors, field: string) {
 
 /**
  * Sheet "Tambah dokter" (design/04-components/05-overlays-feedback.md §2, teks D-79): POST /admin/doctors (D-78). Password sementara
- * tidak ditampilkan di sini maupun di mana pun di UI (07-security §2.1).
+ * tidak ditampilkan di sini maupun di mana pun di UI (04-security-privacy.md §Sandi awal bersama).
  */
 export function DoctorSheet({
     branches,

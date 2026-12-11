@@ -1,4 +1,4 @@
-/** Bentuk StaffAssistantResource (03-system-design §2.2, D-83). */
+/** Bentuk StaffAssistantResource (domains/02-access-organization/backend.md §5, D-83). */
 export type Assistant = {
     id: number;
     name: string;
@@ -10,7 +10,7 @@ export type Assistant = {
     created_at: string | null;
 };
 
-/** Bentuk AssistantInviteResource (03-system-design §2.2, D-83). */
+/** Bentuk AssistantInviteResource (domains/02-access-organization/backend.md §5, D-83). */
 export type Invite = {
     id: number;
     masked_code: string;

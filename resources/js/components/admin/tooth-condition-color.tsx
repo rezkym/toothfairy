@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 
-/** Format `tooth_conditions.color` (schema §4.8.6, D-215): hanya `#RRGGBB`; regex sama dengan server. */
+/** Format `tooth_conditions.color` (domains/07-odontogram/data.md §1.1, D-215): hanya `#RRGGBB`; regex sama dengan server. */
 const COLOR_PATTERN = /^#[0-9A-Fa-f]{6}$/;
 
 export function isValidConditionColor(value: string): boolean {

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { WhatsappStatusCard } from '@/components/admin/whatsapp-status-card';
 import type { WhatsappStatusCardProps } from '@/components/admin/whatsapp-status-card';
 
-// Harapan: kontrak 03-system-design §2.2 "Kontrak halaman status WhatsApp dan pairing ulang" (D-202: tombol "Pairing
+// Harapan: kontrak domains/11-admin-settings/backend.md §1 dan §5 (status WhatsApp dan pairing ulang) (D-202: tombol "Pairing
 // ulang" hanya bila connection !== null dan state connected/disconnected; QR hanya saat needs_pairing; serviceError =
 // pesan server apa adanya), design/04-components/02-cards-alerts-badges.md §8.2 (WhatsappConnectionState: connected success, disconnected danger,
 // needs_pairing warning), design/04 §1 (pemicu aksi merusak = outline bertuliskan merah), design/04-components/02-cards-alerts-badges.md §3 (alert),

@@ -59,7 +59,7 @@ function byTest(id: string): HTMLElement {
 
 // Harapan: domains/06-clinical-records/ui.md §2.6 baris `staff/delegations/index` (tabel asisten, field chip neutral, cabang, berlaku sampai,
 // badge; cabut = dialog), design/04-components/02-cards-alerts-badges.md §8.2 (DelegationStatus: active success, kedaluwarsa/dicabut neutral), design/05-ux-writing.md §15.1
-// (tanggal + jam + zona cabang), kontrak StaffDelegationResource D-170 (03-system-design §2.2; Cabut bila status ≠ revoked),
+// (tanggal + jam + zona cabang), kontrak StaffDelegationResource D-170 (domains/06-clinical-records/backend.md §5.2; Cabut bila status ≠ revoked),
 // teks D-171 (c) (kolom, kosong, chip izin tampilan = teks D-25, aria-label Cabut).
 const ACTIVE: Delegation = {
     id: 5,

@@ -18,7 +18,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-/** Bentuk ToothConditionResource (03-system-design §2.2, D-215). */
+/** Bentuk ToothConditionResource (domains/07-odontogram/backend.md §5.3, D-215). */
 export type ToothCondition = {
     id: number;
     code: string;

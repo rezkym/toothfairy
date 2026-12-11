@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vite-plus/test';
 
-// Sumber: D-265 (token + komponen kit), 06-code-style.md §A2, §C2, §C6, §F3, D-303 (R1 #6). Memindai berkas produksi
+// Sumber: D-265 (token + komponen kit), 05-code-style.md §6, 05-code-style-react.md §4.2 dan §4.3, 05-code-style.md §7.3, D-303 (R1 #6). Memindai berkas produksi
 // `components/data-table` (bukan test) dan berkas bar atas bersama di luarnya (kolom cari, pemilih tanggal, kalender,
 // popover): tanpa elemen native yang punya padanan kit, tanpa nilai mentah, tanpa sisa debug.
 const root = join(process.cwd(), 'resources/js');

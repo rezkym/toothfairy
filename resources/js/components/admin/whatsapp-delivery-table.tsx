@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card';
 import { formatDateTime } from '@/lib/format-date';
 import { show } from '@/routes/admin/whatsapp';
 
-/** Bentuk WhatsappDeliveryAttemptResource (03-system-design §2.2, D-202). */
+/** Bentuk WhatsappDeliveryAttemptResource (domains/12-whatsapp-service/backend.md §5, D-202). */
 export type WhatsappDelivery = {
     id: number;
     attempted_at: string;

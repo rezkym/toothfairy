@@ -13,7 +13,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { destroy } from '@/routes/staff/assistant-assignments';
 
-/** Bagian StaffAssistantResource yang dipakai dialog; `id` = ID assignment (03-system-design §2.2, D-86). */
+/** Bagian StaffAssistantResource yang dipakai dialog; `id` = ID assignment (domains/02-access-organization/backend.md §5, D-86). */
 export type RevokeTarget = { id: number; name: string; branch_name: string };
 
 /**

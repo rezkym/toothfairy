@@ -223,7 +223,7 @@ function cell(id: number, name: string): HTMLElement {
 
 // Harapan dipindah dari Browser [D-402]: ACCESS-08, D-80, D-81 (domains/02-access-organization/ui.md §2.3 `admin/users`: nama, nomor HP, role sebagai chip,
 // badge AccountStatus, login terakhir), design/04-components/02-cards-alerts-badges.md §8.2 (tone badge: `AccountStatus` active → success, inactive → neutral; latar
-// success-soft dan muted), formatPhone (07 §: "0812 3456 7890"), tanggal zona klinik (Asia/Jakarta, UTC+7).
+// success-soft dan muted), formatPhone (design/05-ux-writing.md §15.3: "0812 3456 7890"), tanggal zona klinik (Asia/Jakarta, UTC+7).
 describe('UserTable isi baris (ACCESS-08, D-80, D-81)', () => {
     it('nomor HP diformat lokal berspasi (bukan 62…) dan login terakhir memakai zona klinik', () => {
         renderTable([

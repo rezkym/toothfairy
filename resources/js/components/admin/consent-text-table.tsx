@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/format-date';
 import { index, show } from '@/routes/admin/consent-texts';
 
-/** Bentuk `ConsentTextResource` (03-system-design §2.2, D-216): tanpa `body`. */
+/** Bentuk `ConsentTextResource` (domains/11-admin-settings/backend.md §5, D-216): tanpa `body`. */
 export type ConsentTextRow = {
     id: number;
     consent_type: string;

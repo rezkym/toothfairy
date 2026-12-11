@@ -28,7 +28,7 @@ vi.mock('@inertiajs/react', () => ({
 
 beforeEach(() => {
     get.mockReset();
-    // `ExpandableText` mengukur teks lewat ResizeObserver (08 §3a butir 2).
+    // `ExpandableText` mengukur teks lewat ResizeObserver (06-testing-konvensi.md §Vitest).
     vi.stubGlobal(
         'ResizeObserver',
         class {

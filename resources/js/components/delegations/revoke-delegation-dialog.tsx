@@ -14,7 +14,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { destroy } from '@/routes/staff/delegations';
 
-/** Bagian StaffDelegationResource yang dipakai dialog (03-system-design §2.2, D-170). */
+/** Bagian StaffDelegationResource yang dipakai dialog (domains/06-clinical-records/backend.md §5.2, D-170). */
 export type RevokeDelegationTarget = Pick<
     Delegation,
     'id' | 'assistant_name' | 'branch_name'
