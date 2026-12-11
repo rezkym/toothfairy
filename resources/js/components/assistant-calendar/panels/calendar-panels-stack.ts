@@ -19,7 +19,7 @@ export function appointmentIdOf(stack: CalendarPanelEntry[]): number | null {
     return null;
 }
 
-/** Sesi entri `session-list` dari props kalender terbaru (03 §2.2); null bila tidak lagi tampil. */
+/** Sesi entri `session-list` dari props kalender terbaru (domains/08-assistant-calendar/ui-panels.md §3.9); null bila tidak lagi tampil. */
 export function sessionOf(
     calendar: AssistantCalendar | undefined,
     entry: CalendarSessionListEntry,
@@ -32,7 +32,7 @@ export function sessionOf(
     );
 }
 
-/** Klik di atas intip panel lama tidak menutup apa pun (design/04 §16.2: intip tidak interaktif). */
+/** Klik di atas intip panel lama tidak menutup apa pun (domains/08-assistant-calendar/ui.md §3.8: intip tidak interaktif). */
 export function isOnLowerPanel(event: Event): boolean {
     const pointer = (event as CustomEvent<{ originalEvent: PointerEvent }>)
         .detail.originalEvent;

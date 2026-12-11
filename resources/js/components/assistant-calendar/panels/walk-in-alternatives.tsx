@@ -6,7 +6,7 @@ import { formatWeekdayDayMonth } from '@/lib/format-date';
 import type { CalendarWalkInAlternative } from '@/types/assistant-calendar';
 
 /**
- * Sesi alternatif pada 422 kuota penuh (DL-42, design/04 §19; tampilan sama `staff/walk-in/create`): maks 5 tombol
+ * Sesi alternatif pada 422 kuota penuh (DL-42, domains/08-assistant-calendar/ui-panels.md §3.13; tampilan sama `staff/walk-in/create`): maks 5 tombol
  * dari server. Memilih satu mengganti sesi entri panel (tidak pindah tanggal di kalender).
  */
 export function WalkInAlternatives({

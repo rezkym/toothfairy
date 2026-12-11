@@ -49,9 +49,9 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('sonner', () => ({ toast }));
 
-// Harapan dari design/04 §14.13 dan §14.11 (D-316), 03 §2.2 "Route lama yang dipakai ulang" (urut ulang = `router.post`
-// seluruh id yang bisa diurutkan + `reason`; pindah = `postJson` 201 `{booking}` / 422 + `alternativeSessions`), design/07
-// §2d "Dialog Pindahkan" dan §5a (fokus), kontrak `MoveAppointmentDialogProps`. Toast sukses pindah sesi dari klien
+// Harapan dari domains/08-assistant-calendar/ui-calendar-grid.md §3.7 dan §3.6 (D-316), domains/08-assistant-calendar/backend.md §1 (urut ulang = `router.post`
+// seluruh id yang bisa diurutkan + `reason`; pindah = `postJson` 201 `{booking}` / 422 + `alternativeSessions`), domains/08-assistant-calendar/ui.md
+// §4 "Dialog Pindahkan" dan design/06-accessibility.md §Kalender asisten (fokus), kontrak `MoveAppointmentDialogProps`. Toast sukses pindah sesi dari klien
 // (jawaban orchestrator msg_654afe766f3e Q1); 403/404 = tutup + toast error (Q3). Putaran perbaikan (R2 + V5): `onMoved`
 // membawa hasil `MoveResult` (B8), isi dialog bergulir dengan judul/akibat/kaki tetap (B10), kotak Menunggu hanya urut
 // ulang (C5, D-316 (3)), galat klien setelah 201 tidak ditelan (R6).
@@ -115,7 +115,7 @@ function typeReason(label: string, value: string): void {
     });
 }
 
-describe('MoveAppointmentDialog: urut ulang dari drag (design/04 §14.13)', () => {
+describe('MoveAppointmentDialog: urut ulang dari drag (domains/08-assistant-calendar/ui-calendar-grid.md §3.7)', () => {
     const intent = {
         kind: 'reorder' as const,
         session_id: 10,

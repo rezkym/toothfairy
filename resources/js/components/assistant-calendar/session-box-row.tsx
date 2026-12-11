@@ -38,7 +38,7 @@ type SessionBoxRowProps = {
 };
 
 /**
- * Satu baris kotak di pita sesi (design/04 §14.4, §14.11): garis sisip drag, label kiri (kotak pertama), kotak menunggu atau
+ * Satu baris kotak di pita sesi (domains/08-assistant-calendar/ui-calendar-grid.md §3.1, §3.6): garis sisip drag, label kiri (kotak pertama), kotak menunggu atau
  * kotak berantrean yang bisa di-drag, dan tombol teks sebaris (kotak terakhir).
  */
 export function SessionBoxRow({

@@ -31,7 +31,7 @@ type ChainStep = {
 export const REASON_FIELD = 'reason';
 
 /**
- * Rantai Simpan wizard (03 §2.2 "Penyimpanan wizard", design/04 §15.5, D-312 U2): PATCH → permintaan perubahan → PUT
+ * Rantai Simpan wizard (domains/08-assistant-calendar/ui-panels.md §3.11, domains/08-assistant-calendar/backend.md §1, D-312 U2): PATCH → permintaan perubahan → PUT
  * visibilitas, satu per satu (langkah berikutnya dimulai di `onSuccess` langkah sebelumnya; kunjungan Inertia non-async
  * memutus kunjungan sync yang sedang berjalan, jadi tidak boleh paralel). `onSavingChange(true)` di awal dan `false` di
  * akhir (jeda reload kalender). Gagal di tengah: berhenti, galat di tempat, detail dimuat ulang bila sebagian sudah
@@ -166,7 +166,7 @@ export function useWizardSave({
                 setChainError(received.change_request);
             }
         };
-        // Langkah berakhir tanpa onSuccess/onError (mis. 500, 419; R1 #2): alert galat teknis (design/07 §2d, §4).
+        // Langkah berakhir tanpa onSuccess/onError (mis. 500, 419; R1 #2): alert galat teknis (domains/08-assistant-calendar/ui.md §4, design/05-ux-writing.md §8).
         const failUnexpected = (kind: StepKind) => {
             const message = PANEL_TEXT.wizard.saveFailed;
 

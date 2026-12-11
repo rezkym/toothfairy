@@ -10,7 +10,7 @@ export type NowTime = {
     minute: number;
 };
 
-/** Jam sekarang di zona sumbu, diperbarui per menit di sisi klien (design/04 §14.7). */
+/** Jam sekarang di zona sumbu, diperbarui per menit di sisi klien (domains/08-assistant-calendar/ui.md §2.6). */
 export function useNowTime(timeZone: string): NowTime {
     const [now, setNow] = useState(() => new Date());
 

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vite-plus/test';
 
-// Penjaga token kalender asisten (design/02 §12 butir 6, 06-code-style §C2, ATURAN-F1 §3): berkas milik worker K
+// Penjaga token kalender asisten (design/02-design-tokens.md §12 butir 6, 05-code-style-react.md §4.4, ATURAN-F1 §3): berkas milik worker K
 // tanpa hex/`rgb(`, tanpa kelas varian gelap, tanpa nilai arbitrer `[…px]`/`[calc(…)]`, dan `style` hanya untuk variabel `--slot-*`.
 const jsDir = join(process.cwd(), 'resources/js');
 const calendarDir = join(jsDir, 'components/assistant-calendar');

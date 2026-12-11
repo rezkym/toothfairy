@@ -46,7 +46,7 @@ type WalkInPanelProps = {
 };
 
 /**
- * Panel walk-in (design/04 §19, D-309, R0 W5): ringkasan sesi dari entri (hanya-baca) → pilih pasien
+ * Panel walk-in (domains/08-assistant-calendar/ui-panels.md §3.13, D-309, R0 W5): ringkasan sesi dari entri (hanya-baca) → pilih pasien
  * (`WalkInPatientField`) → alert masalah (+ sesi alternatif DL-42) → checklist petugas → "Daftarkan pasien". Simpan =
  * `POST staff/walk-in` lewat `postJson`; 201 = ringkasan sukses di panel yang sama + `onChanged(id baru)` (sorot).
  */

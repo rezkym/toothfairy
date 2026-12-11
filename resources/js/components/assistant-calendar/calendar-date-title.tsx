@@ -27,7 +27,7 @@ type CalendarDateTitleProps = {
 };
 
 /**
- * Tanggal sebagai judul toolbar (design/04 §14.2, D-319 (4)): `Button` `ghost` 20px/600 + `ChevronDown` yang membuka
+ * Tanggal sebagai judul toolbar (domains/08-assistant-calendar/ui.md §2.2, D-319 (4)): `Button` `ghost` 20px/600 + `ChevronDown` yang membuka
  * popover kalender yang sama dengan `DatePickerFilter` (`required`, mode `single`, Senin di depan, locale Indonesia).
  * Esc menutup dan fokus kembali ke tombol (Radix Popover).
  */

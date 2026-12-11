@@ -6,7 +6,7 @@ import type { Errors } from '@/components/form-sheet';
 import { reorder } from '@/routes/staff/queue';
 
 /**
- * Mode "Atur urutan" panel daftar sesi (design/04 §14.12, D-317 (iv)): salinan urutan saat dibuka, alasan wajib, polling
+ * Mode "Atur urutan" panel daftar sesi (domains/08-assistant-calendar/ui-panels.md §3.9, D-317 (iv)): salinan urutan saat dibuka, alasan wajib, polling
  * dijeda lewat `onSavingChange` selama mode aktif, dan `POST staff/queue/{session}/reorder` seluruh id `can_reorder`.
  */
 export function useSessionReorder({

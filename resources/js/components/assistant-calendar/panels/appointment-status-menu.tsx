@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import type { CalendarAppointmentActions } from '@/types/assistant-calendar';
 
-/** Aksi dropdown (urutan design/07 §2d); "Selesai" tombol terpisah di kaki panel (D-312 U3 (3)). */
+/** Aksi dropdown (urutan domains/08-assistant-calendar/ui.md §4); "Selesai" tombol terpisah di kaki panel (D-312 U3 (3)). */
 export type StatusActionKind =
     | 'check_in'
     | 'call'
@@ -31,7 +31,7 @@ const MENU_ORDER: StatusActionKind[] = [
 const MENU_ITEM = 'min-h-11 text-base md:min-h-10';
 
 /**
- * Dropdown Status di kartu pasien panel detail (design/04 §17): pemicu = badge status (label server) + chevron, berisi
+ * Dropdown Status di kartu pasien panel detail (domains/08-assistant-calendar/ui-panels.md §3.10): pemicu = badge status (label server) + chevron, berisi
  * hanya aksi yang diizinkan server (`actions`). Tanpa aksi: badge saja.
  */
 export function AppointmentStatusMenu({

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 const HTTP_NOT_FOUND = 404;
 
 export type PanelJson<T> = {
-    /** `loading` = belum ada data (skeleton); muat ulang mempertahankan data lama tanpa skeleton (design/04 §10). */
+    /** `loading` = belum ada data (skeleton); muat ulang mempertahankan data lama tanpa skeleton (design/04-components/05-overlays-feedback.md §8). */
     status: 'loading' | 'error' | 'ready';
     data: T | null;
     reload: () => void;

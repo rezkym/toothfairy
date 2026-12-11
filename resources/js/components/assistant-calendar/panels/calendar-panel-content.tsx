@@ -39,7 +39,7 @@ type CalendarPanelContentProps = Pick<
     onAccessLost: (message: string) => void;
 };
 
-/** Isi satu lapisan panel menurut jenis entri tumpukan (design/04 §16): detail, wizard, riwayat, daftar sesi, atau walk-in. */
+/** Isi satu lapisan panel menurut jenis entri tumpukan (domains/08-assistant-calendar/ui.md §2.8, §3.8): detail, wizard, riwayat, daftar sesi, atau walk-in. */
 export function CalendarPanelContent({
     layer: { entry, index },
     detail,
@@ -141,7 +141,7 @@ export function CalendarPanelContent({
                         )
                     }
                     // Jalur walk-in sama dengan ruang kosong: entri `{type: 'walk-in', session}` (R0 W5) tepat di
-                    // atas daftar sesi; fokus kembali ke tombol "Daftarkan pasien" (§16.3).
+                    // atas daftar sesi; fokus kembali ke tombol "Daftarkan pasien" (domains/08-assistant-calendar/ui.md §3.8).
                     onOpenWalkIn={(session, trigger) =>
                         push({ type: 'walk-in', session }, trigger)
                     }

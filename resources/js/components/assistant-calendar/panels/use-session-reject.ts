@@ -5,7 +5,7 @@ import type { RejectTarget } from '@/components/appointments/reject-dialog';
 type Rejecting = { target: RejectTarget; opener: HTMLElement };
 
 /**
- * Dialog Tolak panel daftar sesi: polling kalender dijeda selama terbuka (03 §2.2 D-316 (7); R2-REVIEW R4), dan fokus
+ * Dialog Tolak panel daftar sesi: polling kalender dijeda selama terbuka (domains/08-assistant-calendar/ui.md §5 D-316 (7); R2-REVIEW R4), dan fokus
  * kembali ke tombol "Tolak" pembukanya, atau ke judul panel bila tombol itu sudah hilang.
  */
 export function useSessionReject(onSavingChange: (saving: boolean) => void) {
@@ -13,7 +13,7 @@ export function useSessionReject(onSavingChange: (saving: boolean) => void) {
     // Tombol "Tolak" yang membuka dialog; dibaca saat dialog sudah tertutup (state `rejecting` sudah null).
     const rejectOpenerRef = useRef<HTMLElement | null>(null);
 
-    /** Dialog Tolak dibuka/ditutup: polling kalender dijeda selama terbuka (03 §2.2 D-316 (7); R2-REVIEW R4). */
+    /** Dialog Tolak dibuka/ditutup: polling kalender dijeda selama terbuka (domains/08-assistant-calendar/ui.md §5 D-316 (7); R2-REVIEW R4). */
     function setRejectTarget(next: Rejecting | null): void {
         if (next !== null) {
             rejectOpenerRef.current = next.opener;

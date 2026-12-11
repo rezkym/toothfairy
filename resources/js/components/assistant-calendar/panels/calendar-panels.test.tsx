@@ -38,7 +38,7 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
-// Harapan dari design/04 §16 (D-310 butir 8–9, D-312 U5), design/07 §5 baris "Panel bertumpuk", 02 §7.5/§10:
+// Harapan dari domains/08-assistant-calendar/ui.md §2.8, §3.8 (D-310 butir 8–9, D-312 U5), design/06-accessibility.md §Kalender asisten (Fokus panel), design/02-design-tokens-ukuran.md §7.5 dan design/02-design-tokens.md §10:
 // Esc dan `>` hanya menutup panel teratas; "×" dan klik overlay menutup seluruh tumpukan; fokus ke judul panel saat
 // terbuka dan kembali ke pemicu saat tertutup; panel lama tetap terpasang, `inert`, terdorong ke kanan sisa intip `w-28`;
 // gerak memakai `--motion-panel-*` dan mengikuti reduced motion.
@@ -81,7 +81,7 @@ function panel(kind: string): HTMLElement | null {
 const DETAIL: CalendarPanelEntry = { type: 'detail', appointment_id: 12 };
 const HISTORY: CalendarPanelEntry = { type: 'history', appointment_id: 12 };
 
-describe('CalendarPanels: tumpukan (design/04 §16)', () => {
+describe('CalendarPanels: tumpukan (domains/08-assistant-calendar/ui.md §2.8, §3.8)', () => {
     it('panel pertama = dialog berjudul, di dalam data-test="calendar-panels", fokus awal di judul h2', async () => {
         renderStack([DETAIL]);
 
@@ -192,7 +192,7 @@ describe('CalendarPanels: tumpukan (design/04 §16)', () => {
             expect(lower).toContain(className);
         }
 
-        // D-321 (10), design/04 §16.2: panel lama terdorong ke kanan hingga sisa intip w-28 (112px, tetap); panel teratas
+        // D-321 (10), domains/08-assistant-calendar/ui.md §3.8: panel lama terdorong ke kanan hingga sisa intip w-28 (112px, tetap); panel teratas
         // bergeser ke kiri selebar intip + celah 12px (`--spacing(3)`): 28 + 3 = 31 satuan skala (124px), sehingga tepi
         // kanan panel teratas berjarak 12px dari tepi kiri intip (v1 -translate-x-28 membuat keduanya bersentuhan).
         expect(top).toContain('md:-translate-x-31');
@@ -217,7 +217,7 @@ describe('CalendarPanels: tumpukan (design/04 §16)', () => {
     });
 });
 
-describe('CalendarPanels: fokus kembali tertunda tidak menimpa fokus yang dipindah aplikasi (design/04 §16.3, D-399)', () => {
+describe('CalendarPanels: fokus kembali tertunda tidak menimpa fokus yang dipindah aplikasi (domains/08-assistant-calendar/ui.md §3.8, D-399)', () => {
     it('kartu baru difokus setelah "×" tetapi sebelum fokus-kembali Radix datang: fokus tetap di kartu, bukan di pemicu lama', async () => {
         const { trigger } = renderStack([DETAIL]);
         await screen.findByRole('dialog', { name: 'Detail Pendaftaran' });
