@@ -28,7 +28,7 @@ import {
 import { show as patientAppointment } from '@/routes/patient/appointments';
 import { dashboard as staffDashboard } from '@/routes/staff';
 
-/** `flash.booking.appointment` (kontrak D-117, 03-system-design §2.2); waktu ISO-8601 UTC, tanpa nomor antrean. */
+/** `flash.booking.appointment` (kontrak D-117, domains/04-booking/backend.md §5); waktu ISO-8601 UTC, tanpa nomor antrean. */
 export type BookingSummary = {
     id: number;
     reference_number: string;
@@ -44,7 +44,7 @@ export type BookingSummary = {
     status_label: string;
 };
 
-/** `flash.walkInBooking.appointment` (kontrak D-128, 03-system-design §2.2): ringkasan + No. RM, nomor antrean, pembuat. */
+/** `flash.walkInBooking.appointment` (kontrak D-128, domains/04-booking/backend.md §5): ringkasan + No. RM, nomor antrean, pembuat. */
 export type WalkInBookingSummary = BookingSummary & {
     medical_record_number: string;
     queue_number: number;
@@ -78,9 +78,9 @@ type BookingSummarySheetProps = {
           variant: 'staff';
           appointment: WalkInBookingSummary;
           queue: WalkInQueueEntry[];
-          /** `temporary_account_message` dari server (07-security §2.1 butir 5); null untuk mode lain. */
+          /** `temporary_account_message` dari server (04-security-privacy.md §Sandi awal bersama butir 5); null untuk mode lain. */
           temporaryAccountMessage: string | null;
-          /** "Daftarkan pasien lain": pemanggil membersihkan pilihan (03-system-design §2.2, D-128). */
+          /** "Daftarkan pasien lain": pemanggil membersihkan pilihan (domains/04-booking/ui.md §2.1, D-128). */
           onRegisterAnother: () => void;
       }
 );

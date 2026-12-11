@@ -8,7 +8,7 @@ import {
     scheduleTab,
 } from '@/components/schedules/schedule-options';
 
-// D-91 (6): nama hari ISO 1–7 (schema §4.1 `day_of_week`) dalam bahasa Indonesia.
+// D-91 (6): nama hari ISO 1–7 (domains/03-schedule-sessions/data.md §practice_schedules `day_of_week`) dalam bahasa Indonesia.
 describe('DAY_NAMES (D-91: ISO 1–7 → Senin..Minggu)', () => {
     it('memetakan ISO 1 sampai 7 berurutan', () => {
         expect([1, 2, 3, 4, 5, 6, 7].map((day) => DAY_NAMES[day])).toEqual([

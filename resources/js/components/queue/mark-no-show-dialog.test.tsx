@@ -13,7 +13,7 @@ const post = vi.hoisted(() => vi.fn());
 
 vi.mock('@inertiajs/react', () => ({ router: { post } }));
 
-// Harapan dari 03-system-design §2.2 D-152 (POST staff.appointments.no-show body kosong; galat 422 key `status`; toast
+// Harapan dari domains/05-queue/backend.md §1 dan §7 D-152 (POST staff.appointments.no-show body kosong; galat 422 key `status`; toast
 // sukses dari flash server), design/04-components/05-overlays-feedback.md §1 (judul menyebut objek, satu kalimat akibat, "Kembali" outline + aksi
 // destructive, fokus awal "Kembali"), design/04-components/05-overlays-feedback.md §7 (galat bisnis = alert inline tanpa toast), design/05-ux-writing.md §4 (kata baku
 // "Tandai Tidak Hadir") dan teks D-154 butir 2.

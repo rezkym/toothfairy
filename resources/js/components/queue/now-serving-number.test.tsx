@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { NowServingNumber } from '@/components/queue/now-serving-number';
 
 // Harapan dari domains/05-queue/ui.md §2 `staff/queue/show` (angka kanan "Sedang dilayani N"), design/03-layout-navigation.md §5 butir 4 (label
-// 14px abu + nilai 20–24px/700 `tabular-nums`), 03-system-design §2.2 D-148 (`now_serving_number` null → "—") dan
+// 14px abu + nilai 20–24px/700 `tabular-nums`), domains/05-queue/backend.md §5 D-148 (`now_serving_number` null → "—") dan
 // D-149 butir 2.
 afterEach(() => cleanup());
 

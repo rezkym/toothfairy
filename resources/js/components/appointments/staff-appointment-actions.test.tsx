@@ -13,7 +13,7 @@ vi.mock('@inertiajs/react', async (importOriginal) => ({
 
 // Harapan dari domains/04-booking/ui.md §2.4 `staff/appointments/show` (aksi sekunder "Batalkan pendaftaran" = outline merah →
 // dialog alasan wajib; hanya untuk status yang boleh dibatalkan petugas), domains/04-booking/ui.md §2.4 (`destructive` hanya di dalam
-// dialog; pemicu di halaman = outline bertuliskan merah), 03-system-design §2.2 D-141 (`can_cancel`) dan D-142 butir 1
+// dialog; pemicu di halaman = outline bertuliskan merah), domains/04-booking/backend.md §5 D-141 (`can_cancel`) dan D-142 butir 1
 // (blok setelah kartu info, penuh lebar <768px, tidak sticky).
 afterEach(() => cleanup());
 
@@ -80,7 +80,7 @@ describe('StaffAppointmentActions (D-141, D-142 butir 1)', () => {
     );
 
     // MT-T4.7-02, D-143 butir 1: "Ubah jadwal" sekunder (outline, domains/04-booking/ui.md §2.4) sebelum "Batalkan pendaftaran", tautan GET
-    // ke walk-in mode ubah jadwal (03-system-design §2.2 D-141/D-131), bila `can_reschedule`.
+    // ke walk-in mode ubah jadwal (domains/04-booking/backend.md §5 D-141/D-131), bila `can_reschedule`.
     it.each(['registered', 'late'])(
         '%s + can_reschedule → tautan outline "Ubah jadwal" ke walk-in mode ubah jadwal, sebelum tombol batal',
         (status) => {

@@ -1,6 +1,6 @@
 import { formatShortDateInZone, formatTimeRange } from '@/lib/format-date';
 
-/** Bentuk AffectedAppointmentResource (03-system-design §2.2, D-103): whitelist booking terdampak, tanpa HP/klinis. */
+/** Bentuk AffectedAppointmentResource (domains/03-schedule-sessions/backend.md §5, D-103): whitelist booking terdampak, tanpa HP/klinis. */
 export type AffectedAppointment = {
     id: number;
     reference_number: string;
@@ -10,7 +10,7 @@ export type AffectedAppointment = {
     status_label: string;
 };
 
-/** Bentuk SessionResource (03-system-design §2.2, D-100/D-103); waktu ISO-8601 UTC, diformat di `branch_timezone`. */
+/** Bentuk SessionResource (domains/03-schedule-sessions/backend.md §5, D-100/D-103); waktu ISO-8601 UTC, diformat di `branch_timezone`. */
 export type Session = {
     id: number;
     doctor_id: number;

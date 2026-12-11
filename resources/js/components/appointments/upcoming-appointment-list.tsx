@@ -10,7 +10,7 @@ import { formatLongDate } from '@/lib/format-date';
 import { show } from '@/routes/patient/appointments';
 import { Card } from '@/components/ui/card';
 
-/** Whitelist `upcomingAppointments[]` (03-system-design §2.2, D-136); waktu ISO-8601 UTC, ditampilkan di zona cabang. */
+/** Whitelist `upcomingAppointments[]` (domains/04-booking/backend.md §5, D-136); waktu ISO-8601 UTC, ditampilkan di zona cabang. */
 export type PatientDashboardAppointment = {
     id: number;
     reference_number: string;

@@ -1,7 +1,7 @@
 import { formatSessionTime } from '@/components/sessions/session-options';
 import { formatTimeWithZone } from '@/lib/format-date';
 
-/** Aksi baris antrean = kunci `actions` dari server (03-system-design §2.2, D-148). */
+/** Aksi baris antrean = kunci `actions` dari server (domains/05-queue/backend.md §5, D-148). */
 export type QueueAction = 'check_in' | 'call' | 'complete';
 
 /** Baris `appointments` props `staff/queue/show` (D-148, whitelist DL-32). */
@@ -53,7 +53,7 @@ export type QueueCallNext = { enabled: boolean; reason: string | null };
 /** Prop `reorder` (D-153): mode "Atur urutan" aktif bila ≥ 2 ID; `appointment_ids` = baris yang boleh dipindah. */
 export type QueueReorder = { enabled: boolean; appointment_ids: number[] };
 
-/** Status baris yang sah menjadi acuan posisi Pulihkan (03-system-design §2.2, D-152). */
+/** Status baris yang sah menjadi acuan posisi Pulihkan (domains/05-queue/backend.md §3, D-152). */
 const RESTORE_ANCHOR_STATUSES = ['registered', 'waiting', 'in_service', 'late'];
 
 /**

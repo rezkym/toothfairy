@@ -22,7 +22,7 @@ import type {
 } from '@/components/booking/walk-in-patient-field';
 
 // Harapan dari domains/04-booking/ui.md §2.6 (petugas: kolom cari + hasil baris + "Pasien baru": akun sementara / tanpa
-// akun / tambah ke akun keluarga), kontrak JSON pencarian D-128 (03-system-design §2.2: q min 2, `{data: [...]}`,
+// akun / tambah ke akun keluarga), kontrak JSON pencarian D-128 (domains/04-booking/backend.md §5: q min 2, `{data: [...]}`,
 // whitelist identitas), teks D-129 butir 2b/2c/2d.
 const SITI: WalkInPatient = {
     id: 7,

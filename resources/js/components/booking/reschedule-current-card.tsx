@@ -4,7 +4,7 @@ import { formatLongDate } from '@/lib/format-date';
 import { Card } from '@/components/ui/card';
 
 /**
- * Prop `rescheduleAppointment` halaman booking/walk-in mode ubah jadwal (03-system-design §2.2, D-131): pendaftaran
+ * Prop `rescheduleAppointment` halaman booking/walk-in mode ubah jadwal (domains/04-booking/backend.md §5, D-131): pendaftaran
  * LAMA; waktu ISO-8601 UTC; `reschedule_deadline_at` = batas sementara DL-45 untuk pasien, null untuk petugas.
  */
 export type RescheduleAppointment = {

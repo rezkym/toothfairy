@@ -1,4 +1,4 @@
-/** Respons `polling.my-appointments.show` (03-system-design §7, D-155): sembilan field datar, tanpa identitas pasien lain. */
+/** Respons `polling.my-appointments.show` (domains/04-booking/backend.md §1.3, D-155): sembilan field datar, tanpa identitas pasien lain. */
 export type MyAppointmentStatus = {
     session_id: number;
     queue_version: number;
@@ -11,7 +11,7 @@ export type MyAppointmentStatus = {
     queue_number: number | null;
 };
 
-/** Status yang punya nomor antrean aktif (glossary §5.1); kartu/blok antrean hanya untuk status ini [D-158 butir 1]. */
+/** Status yang punya nomor antrean aktif (domains/04-booking/spec.md §5); kartu/blok antrean hanya untuk status ini [D-158 butir 1]. */
 const QUEUE_TODAY_STATUSES = ['registered', 'waiting', 'in_service', 'late'];
 
 /** Tanggal kalender `Y-m-d` di zona yang diberikan. */

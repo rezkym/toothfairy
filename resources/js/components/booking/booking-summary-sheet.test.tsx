@@ -17,7 +17,7 @@ import type {
 
 // Harapan dari domains/04-booking/ui.md §3.4 (isi sheet varian pasien), §2.1 (fokus saat sheet ditutup), design/04-components/05-overlays-feedback.md §2 (sheet),
 // design/04-components/02-cards-alerts-badges.md §8.1 (badge `pending_approval` = warning, label dari server), design/05-ux-writing.md §2 dan §15.1 (teks, format jam),
-// kontrak flash D-117 (03-system-design §2.2) dan D-119 (footer satu tombol, tutup = onOpenChange(false)).
+// kontrak flash D-117 (domains/04-booking/backend.md §5) dan D-119 (footer satu tombol, tutup = onOpenChange(false)).
 const BOOKING: BookingSummary = {
     id: 41,
     reference_number: 'BK-2026-000041',
@@ -192,7 +192,7 @@ describe('BookingSummarySheet (design/05 §5, varian pasien)', () => {
     });
 });
 
-// Varian petugas (domains/04-booking/ui.md §3.4 kolom Petugas, domains/04-booking/backend.md §5 kontrak `walkInBooking` D-128, 07-security §2.1
+// Varian petugas (domains/04-booking/ui.md §3.4 kolom Petugas, domains/04-booking/backend.md §5 kontrak `walkInBooking` D-128, 04-security-privacy.md §Sandi awal bersama
 // butir 5, D-129 butir 1B/2g): "Pasien terdaftar", No. RM, badge Terdaftar + nomor antrean, "Antrean sesi ini" dengan
 // baris baru disorot + badge brand "Baru", pesan akun sementara, footer "Daftarkan pasien lain" + "Selesai".
 const WALK_IN: WalkInBookingSummary = {

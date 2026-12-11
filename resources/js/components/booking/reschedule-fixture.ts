@@ -1,6 +1,6 @@
 import type { RescheduleAppointment } from '@/components/booking/reschedule-current-card';
 
-/** Prop `rescheduleAppointment` contoh untuk test komponen (03-system-design §2.2 D-131); sesi Sel 10 Nov 08.00 WIB. */
+/** Prop `rescheduleAppointment` contoh untuk test komponen (domains/04-booking/backend.md §5 D-131); sesi Sel 10 Nov 08.00 WIB. */
 export function rescheduleAppointment(
     overrides: Partial<RescheduleAppointment> = {},
 ): RescheduleAppointment {

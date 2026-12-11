@@ -14,7 +14,7 @@ import {
 } from '@/components/sessions/session-options';
 import type { SessionDoctor } from '@/components/sessions/session-options';
 
-// 03-system-design §2.2 (D-100): waktu sesi ISO-8601 UTC; UI memformat di `branch_timezone` (design/05-ux-writing.md §15.1, D-102).
+// domains/03-schedule-sessions/backend.md §5 (D-100): waktu sesi ISO-8601 UTC; UI memformat di `branch_timezone` (design/05-ux-writing.md §15.1, D-102).
 describe('sessionLocalDate / sessionLocalTime (D-102: nilai awal sheet Ubah dalam zona cabang)', () => {
     it('mengubah UTC ke tanggal Y-m-d dan jam HH:mm lokal cabang WIB', () => {
         expect(
@@ -138,7 +138,7 @@ describe('APPOINTMENT_STATUS_TONE / appointmentStatusTone (design/04 §5.1, D-10
     });
 });
 
-// 03-system-design §2.2 (D-103): badge warning diturunkan dari `affected_appointments.length > 0`.
+// domains/03-schedule-sessions/backend.md §5 (D-103): badge warning diturunkan dari `affected_appointments.length > 0`.
 describe('isAffected (D-103, D-104)', () => {
     const affected = {
         id: 1,

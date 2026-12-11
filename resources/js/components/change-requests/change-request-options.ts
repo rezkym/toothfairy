@@ -5,14 +5,14 @@ import type {
     MedicalRecordFieldKey,
 } from '@/components/visits/staff-visit';
 
-/** Nilai `ChangeRequestStatus` (glossary §5.4); label dari server (`status_label`). */
+/** Nilai `ChangeRequestStatus` (domains/06-clinical-records/spec.md §6); label dari server (`status_label`). */
 export type ChangeRequestStatus =
     | 'pending'
     | 'approved'
     | 'rejected'
     | 'conflict';
 
-/** Item `changeRequests.data` = StaffMedicalChangeRequestResource (03-system-design §2.2, D-176); waktu ISO UTC. */
+/** Item `changeRequests.data` = StaffMedicalChangeRequestResource (domains/06-clinical-records/backend.md §5.2, D-176); waktu ISO UTC. */
 export type ChangeRequest = {
     id: number;
     visit_id: number;

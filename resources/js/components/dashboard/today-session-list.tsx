@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { index as schedules } from '@/routes/staff/schedules';
 import { Card } from '@/components/ui/card';
 
-/** Butir `todaySessions[]` props `staff/dashboard` (03-system-design §2.2, D-161); waktu ISO-8601 UTC, tampil di zona cabang. */
+/** Butir `todaySessions[]` props `staff/dashboard` (domains/04-booking/backend.md §5, D-161); waktu ISO-8601 UTC, tampil di zona cabang. */
 export type DashboardSession = {
     id: number;
     doctor_name: string;

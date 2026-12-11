@@ -27,7 +27,7 @@ import {
 import { formatPhone } from '@/lib/format-phone';
 import { accounts, patients } from '@/routes/staff/walk-in';
 
-/** `WalkInPatientResource` (kontrak D-128, 03-system-design §2.2): identitas saja, tanpa NIK/klinis. */
+/** `WalkInPatientResource` (kontrak D-128, domains/04-booking/backend.md §5): identitas saja, tanpa NIK/klinis. */
 export type WalkInPatient = {
     id: number;
     name: string;

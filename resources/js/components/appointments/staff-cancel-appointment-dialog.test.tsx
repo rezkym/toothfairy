@@ -13,7 +13,7 @@ const post = vi.hoisted(() => vi.fn());
 
 vi.mock('@inertiajs/react', () => ({ router: { post } }));
 
-// Harapan dari 03-system-design §2.2 D-141 (POST staff.appointments.cancel body `{cancellation_reason}` string max255;
+// Harapan dari domains/04-booking/backend.md §2 D-141 (POST staff.appointments.cancel body `{cancellation_reason}` string max255;
 // 422 `cancellation_reason`/`status`; toast sukses dari flash server), design/04-components/05-overlays-feedback.md §1 (judul menyebut objek, satu
 // kalimat akibat, field alasan wajib, "Kembali" outline kiri + aksi destructive kanan, fokus awal "Kembali"), design/04-components/05-overlays-feedback.md
 // §7 (galat bisnis = alert inline), design/05-ux-writing.md §8 dan teks D-142 butir 1 (jawaban orchestrator `msg_5f538fee7bb0`).

@@ -130,7 +130,7 @@ export function QueueTodayCard({
     );
 }
 
-/** Polling status pendaftaran milik akun tiap 2 dtk (03 §7); `enabled` false = tanpa request. */
+/** Polling status pendaftaran milik akun tiap 2 dtk (domains/04-booking/backend.md §1.3); `enabled` false = tanpa request. */
 export function useMyAppointmentStatus(
     appointmentId: number,
     enabled = true,
