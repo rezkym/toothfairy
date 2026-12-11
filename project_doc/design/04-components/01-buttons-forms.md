@@ -13,7 +13,7 @@ Kerangka tiap komponen: Kapan dipakai / tidak · Anatomi · Varian & semua keada
 
 ## 1. Button
 
-**Kapan dipakai / tidak.** Dipakai untuk setiap aksi yang mengubah keadaan atau membuka sesuatu (simpan, kirim, tutup, buka panel). Tautan ke halaman lain memakai `asChild` agar elemennya tetap `<a>` (`button.tsx:41,47`). Tautan di dalam kalimat memakai TextLink (§10), bukan Button varian `link`. Aksi yang menghapus atau menolak memakai varian `destructive` dan selalu lewat dialog konfirmasi ([05-overlays-feedback.md](05-overlays-feedback.md) §1).
+**Kapan dipakai / tidak.** Dipakai untuk setiap aksi yang mengubah keadaan atau membuka sesuatu (simpan, kirim, tutup, buka panel). Tautan ke halaman lain memakai `asChild` agar elemennya tetap `<a>` (`button.tsx:41,47`). Tautan di dalam kalimat memakai TextLink (§10), bukan Button varian `link`. Aksi yang menghapus atau menolak memakai varian `destructive` dan selalu lewat dialog konfirmasi ([05-overlays-feedback.md](05-overlays-feedback.md) §1). Di halaman biasa, pemicu aksi merusak atau menolak itu berupa `outline` bertuliskan merah (`danger-foreground`).
 
 **Anatomi.** Satu elemen `<button>` (atau elemen anak bila `asChild`), isi teks dan/atau ikon lucide. Ikon tanpa ukuran eksplisit mendapat `size-4` dan tidak menerima klik (`button.tsx:8`). Jarak ikon-teks `gap-2`. Tombol hanya-ikon wajib memberi `aria-label` (§Aksesibilitas).
 
@@ -32,7 +32,7 @@ Aturan warna: gradien `primary` hanya untuk aksi utama (`default`), satu per tam
 
 Ukuran: `default` `h-11 px-4 py-2 md:h-10` (`:24`); `sm` `h-8` (`:25`); `lg` `h-10` (`:26`); `icon` `size-11 md:size-10` (`:27`). Tombol di baris tabel dan di bar kecil menimpa tinggi menjadi `h-11 md:h-8` agar sasaran sentuh ponsel tetap 44 px (mis. `notifications/notification-bell.tsx:198` "Tandai semua dibaca", `live/freshness-indicator.tsx:68` "Muat ulang").
 
-Keadaan: fokus = garis luar solid 2 px, offset 2 px, warna `ring` (`:8`); `disabled` = opasitas 50% dan tidak menerima pointer (`:8`); tidak sah = tepi `destructive` lewat `aria-invalid` (`:8`); memproses = tombol `disabled` dengan Spinner ([05-overlays-feedback.md](05-overlays-feedback.md) §8) di depan label, label tidak berubah (`form-sheet.tsx:132–135`).
+Keadaan: fokus = garis luar solid 2 px, offset 2 px, warna `ring` (`:8`); `disabled` = opasitas 50% dan tidak menerima pointer (`:8`); tidak sah = tepi `destructive` lewat `aria-invalid` (`:8`); memproses = tombol `disabled` dengan Spinner ([05-overlays-feedback.md](05-overlays-feedback.md) §8) di depan label, label tidak berubah (`form-sheet.tsx:132–135`). Alasan tombol nonaktif harus terlihat di dekatnya (alert atau teks bantuan); contoh tombol "Daftar" di alur pendaftaran: [../01-principles-brand.md](../01-principles-brand.md) §Dari video alur pendaftaran.
 
 **Token.** Warna `primary`, `primary-foreground`, `destructive`, `accent`, `secondary`, `input`, `card`, `ring`; gradien `primary-gradient`; bayangan `shadow-primary`; radius kontrol. Nama dan nilai: [../02-design-tokens.md](../02-design-tokens.md); radius: [../02-design-tokens-ukuran.md](../02-design-tokens-ukuran.md) §7.3 Radius.
 
@@ -71,7 +71,7 @@ Keadaan: fokus = garis luar solid 2 px, offset 2 px, warna `ring` (`:8`); `disab
 
 ## 3. Label, Input, Textarea
 
-**Kapan dipakai / tidak.** Setiap isian teks punya Label yang terlihat dan terhubung (`htmlFor`/`id`). Pengecualian satu-satunya: kolom cari tabel yang memakai label `sr-only` (§8). Placeholder bukan pengganti label. Isian satu baris memakai Input, beberapa baris memakai Textarea. Kata sandi memakai PasswordInput (§7), bukan Input.
+**Kapan dipakai / tidak.** Setiap isian teks punya Label yang terlihat dan terhubung (`htmlFor`/`id`). Pengecualian satu-satunya: kolom cari tabel yang memakai label `sr-only` (§8). Placeholder bukan pengganti label. Isian opsional ditandai "(opsional)" di label; isian wajib tanpa tanda, karena kebanyakan isian wajib. Isian satu baris memakai Input, beberapa baris memakai Textarea. Kata sandi memakai PasswordInput (§7), bukan Input.
 
 **Anatomi.** Label di atas isian; isian; pesan galat di bawah (InputError (§5)). Input berisi satu `<input>` (`input.tsx:7`). Textarea satu `<textarea>` dengan tinggi minimum `min-h-24` (`textarea.tsx:14`).
 

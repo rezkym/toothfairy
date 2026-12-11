@@ -58,7 +58,7 @@ Garis penghubung 2 px antar-lingkaran: belum dilalui `--table-border`; selesai `
 
 **Kotak info** (`Alert` `info`, `rounded-lg`, di semua langkah, tidak bergulir; teks per mode di [ui.md](ui.md) §4): mode `unavailable` memakai `Alert` `warning` berisi alasan + tautan "Buka halaman kunjungan" (`visit_url`).
 
-**Isi tiap langkah:** satu kolom; label di atas field; field `Textarea` (16 px di ponsel); nilai awal = `wizard.record`. Tiga keadaan field menurut mode: field di `wizard.direct_fields` = simpan langsung (tanpa penanda); field di `wizard.request_fields` = dikirim sebagai permintaan (bantuan 14 px "Dikirim ke dokter sebagai permintaan." dan `Badge` `warning` "Menunggu dokter" bila nilainya berubah); di luar kedua daftar = `readOnly`, latar `--muted`, bantuan "Hanya-baca."
+**Isi tiap langkah:** satu kolom; label di atas field; field `Textarea` (16 px di ponsel); nilai awal = `wizard.record`. Field berubah dihitung dengan membandingkan isian dengan `wizard.record`; null dan string kosong sama dengan "tidak ada". Tiga keadaan field menurut mode: field di `wizard.direct_fields` = simpan langsung (tanpa penanda); field di `wizard.request_fields` = dikirim sebagai permintaan (bantuan 14 px "Dikirim ke dokter sebagai permintaan." dan `Badge` `warning` "Menunggu dokter" bila nilainya berubah); di luar kedua daftar = `readOnly`, latar `--muted`, bantuan "Hanya-baca."
 
 | Langkah | Isi |
 |---|---|
