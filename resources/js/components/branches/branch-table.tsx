@@ -6,7 +6,7 @@ import type { Paginated } from '@/components/paginated';
 import { index } from '@/routes/admin/branches';
 
 /**
- * Daftar cabang `admin/branches` (design/06 §5, SCHED-01, OPS-07; teks D-77, D-255, D-265): kolom cari otomatis dan Data Table
+ * Daftar cabang `admin/branches` (domains/02-access-organization/ui.md §2.1, SCHED-01, OPS-07; teks D-77, D-255, D-265): kolom cari otomatis dan Data Table
  * berpaginasi (`AdminListSection`) dengan kolom di `branch-columns`. Sheet ubah dimiliki halaman.
  */
 export function BranchTable({

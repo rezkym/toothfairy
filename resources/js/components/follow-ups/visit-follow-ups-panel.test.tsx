@@ -20,8 +20,8 @@ vi.mock('@inertiajs/react', () => ({
     }),
 }));
 
-// Harapan: design/06 §4 tab Kontrol `staff/visits/show`, kontrak D-188/D-189 (hanya dokter pemilik membuat/mengubah:
-// `can_update_follow_ups`, `can_update` per baris; asisten hanya-baca), design/04 §1 (satu tombol utama; alasan tidak ada
+// Harapan: domains/06-clinical-records/ui.md §2.3 tab Kontrol `staff/visits/show`, kontrak D-188/D-189 (hanya dokter pemilik membuat/mengubah:
+// `can_update_follow_ups`, `can_update` per baris; asisten hanya-baca), design/04-components/01-buttons-forms.md §1 (satu tombol utama), design/04 §1 lama (alasan tidak ada
 // aksi terlihat di dekatnya), keputusan D-190 (b)(d): "Tambah jadwal kontrol" membuka sheet, alert info bagi yang tidak berhak.
 const READONLY =
     'Hanya dokter kunjungan yang dapat menambah atau mengubah jadwal kontrol.';
@@ -59,7 +59,7 @@ function renderPanel(canUpdate: boolean) {
     );
 }
 
-describe('VisitFollowUpsPanel (design/06 §4, D-189, D-190)', () => {
+describe('VisitFollowUpsPanel (domains/06-clinical-records/ui.md §2.3, D-189, D-190)', () => {
     it('dokter pemilik: tombol utama "Tambah jadwal kontrol" membuka sheet tambah; aksi baris tersedia; tanpa alert hanya-baca', () => {
         renderPanel(true);
 

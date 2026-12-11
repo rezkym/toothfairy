@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { formatDateTime } from '@/lib/format-date';
 import { formatPhone } from '@/lib/format-phone';
 
-/** Bentuk props `connection` / `serviceError` halaman `admin/whatsapp` (03-system-design §2.2, D-202). */
+/** Bentuk props `connection` / `serviceError` halaman `admin/whatsapp` (domains/11-admin-settings/backend.md §5, D-202). */
 export type WhatsappConnection = {
     state: 'connected' | 'disconnected' | 'needs_pairing';
     label: string;
@@ -15,7 +15,7 @@ export type WhatsappConnection = {
 
 export type WhatsappServiceError = { code: string; message: string };
 
-/** Akun pengirim (D-241 butir 2): `phone` format glossary §8 atau null bila tidak diketahui; null seluruhnya bila tidak terhubung. */
+/** Akun pengirim (D-241 butir 2): `phone` format domains/12-whatsapp-service/spec.md §6 atau null bila tidak diketahui; null seluruhnya bila tidak terhubung. */
 export type WhatsappAccount = { phone: string | null; name: string | null };
 
 /** Ringkasan Sehat/Bermasalah dari server (MT-T11.2-02); `label` dan `reason_label` dipakai apa adanya. */
@@ -47,7 +47,7 @@ export type WhatsappStatusCardProps = {
     onPairingReset: () => void;
 };
 
-// Tone per WhatsappConnectionState = design/04 §5.2 (satu sumber).
+// Tone per WhatsappConnectionState = design/04-components/02-cards-alerts-badges.md §8.2 (satu sumber).
 const toneByState: Record<WhatsappConnection['state'], BadgeTone> = {
     connected: 'success',
     disconnected: 'danger',
@@ -66,7 +66,7 @@ const PAIRING_STEPS = [
 ];
 
 /**
- * Kartu "Status koneksi" `admin/whatsapp` (design/06 §5, D-202, teks D-203): badge `WhatsappConnectionState` + "Diperiksa
+ * Kartu "Status koneksi" `admin/whatsapp` (domains/11-admin-settings/ui.md §2, D-202, teks D-203): badge `WhatsappConnectionState` + "Diperiksa
  * pada", "Muat ulang" (ghost) dan "Pairing ulang" (outline merah, hanya bila status Terhubung/Terputus). Galat layanan =
  * alert danger in-place berisi pesan server apa adanya. Saat perlu pairing: gambar QR (data URL dari props, tidak disimpan)
  * + langkah. Judul `#whatsapp-status-title` menjadi tujuan fokus bila tombol pemicu dialog sudah hilang.
@@ -224,7 +224,7 @@ function SummaryStatus({ summary }: { summary: WhatsappSummary }) {
 
 const UNKNOWN = 'tidak diketahui';
 
-/** Nomor pengirim terformat `formatPhone` (D-282; nomor klinik sendiri, simpan `62…` glossary §8) dan nama akun; null → "tidak diketahui". */
+/** Nomor pengirim terformat `formatPhone` (D-282; nomor klinik sendiri, simpan `62…` domains/12-whatsapp-service/spec.md §6) dan nama akun; null → "tidak diketahui". */
 function SenderAccount({ account }: { account: WhatsappAccount }) {
     return (
         <dl

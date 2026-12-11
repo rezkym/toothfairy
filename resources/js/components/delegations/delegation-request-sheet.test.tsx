@@ -11,8 +11,8 @@ import {
 import type { DelegationRequest } from '@/components/delegations/delegation-options';
 import { DelegationRequestSheet } from '@/components/delegations/delegation-request-sheet';
 
-// Harapan: design/06 §4 (Dokter: detail permintaan di sheet dengan "Setujui" (isi apa adanya, tanpa form ubah) + "Tolak"
-// (outline merah → dialog catatan)), design/04 §8.2 (sheet: judul, isi bergulir, footer menempel), §5.2 (pending warning),
+// Harapan: domains/06-clinical-records/ui.md §2.6 (Dokter: detail permintaan di sheet dengan "Setujui" (isi apa adanya, tanpa form ubah) + "Tolak"
+// (outline merah → dialog catatan)), design/04-components/05-overlays-feedback.md §2 (sheet: judul, isi bergulir, footer menempel), design/04-components/02-cards-alerts-badges.md §8.2 (pending warning),
 // §9.4 (422 aturan bisnis = alert danger di tempat), kontrak item `requests` D-173, teks D-174 (judul = nama asisten,
 // deskripsi "Permintaan delegasi edit · {cabang}", label baris, "Izin tampilan", "Alasan").
 const PENDING: DelegationRequest = {

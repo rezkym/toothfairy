@@ -21,7 +21,7 @@ const patch = vi.hoisted(() => vi.fn());
 
 vi.mock('@inertiajs/react', () => ({ router: { patch } }));
 
-// MT-T10.7-02 (jalur M11, D-248; D-237 butir 2, D-220 butir 3, design/04 §2.1/§8.2): sheet "Ganti nomor HP {nama}" —
+// MT-T10.7-02 (jalur M11, D-248; D-237 butir 2, D-220 butir 3, design/04-components/01-buttons-forms.md §5, design/04-components/05-overlays-feedback.md §2): sheet "Ganti nomor HP {nama}" —
 // `PATCH /admin/users/{user}/phone` body {phone, reason}; 422 key phone/reason/account_status tampil di bawah field
 // (account_status = alert di dalam sheet); fokus ke galat pertama; petunjuk D-220 (3) terhubung ke kolom alasan.
 function user(overrides: Partial<AdminUser> = {}): AdminUser {
@@ -188,7 +188,7 @@ describe('UserPhoneSheet (D-237 butir 2, D-220 butir 3)', () => {
         expect(screen.getByRole('alert')).not.toBeNull();
     });
 
-    // Dipindah dari Browser (D-402), design/04 §2.1: fokus pengguna ada di tombol Simpan saat galat tiba, lalu pindah ke field galat.
+    // Dipindah dari Browser (D-402), design/04-components/01-buttons-forms.md §5: fokus pengguna ada di tombol Simpan saat galat tiba, lalu pindah ke field galat.
     it('galat phone memindahkan fokus dari tombol Simpan ke kolom nomor', () => {
         renderSheet();
         fill('12345', 'Uji');

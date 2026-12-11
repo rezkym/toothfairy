@@ -47,11 +47,11 @@ afterEach(() => {
     get.mockClear();
 });
 
-// Harapan: design/06 §5 baris `admin/audit-log` (tabel: waktu, pengguna, aksi, objek; tanpa tombol utama), kontrak D-218 (`logs.data[]`:
+// Harapan: domains/10-reports-audit/ui.md §2.2 baris `admin/audit-log` (tabel: waktu, pengguna, aksi, objek; tanpa tombol utama), kontrak D-218 (`logs.data[]`:
 // `causer` null = "Tanpa pengguna (tamu)", `subject` {type_label, id}), keputusan D-219 (a)/(b): Waktu `d MMM yyyy, HH.mm` zona klinik
-// (design/07 §3, D-73); Aksi = action_label + subline log_label; Objek "{type_label} #{id}" / "—"; tombol ghost "Detail" ber-aria-label
-// "Lihat detail {aksi}, {waktu}" sebagai pemicu keyboard, baris juga bisa diklik; hanya tombol Detail (tanpa ubah/hapus); design/03 §6
-// (ponsel: field pindah ke baris 2, tidak hilang). D-265 / design/04 §7.1a: urut kolom Waktu dan Pengguna (id kolom `time`, `causer`),
+// (design/05-ux-writing.md §15.1, D-73); Aksi = action_label + subline log_label; Objek "{type_label} #{id}" / "—"; tombol ghost "Detail" ber-aria-label
+// "Lihat detail {aksi}, {waktu}" sebagai pemicu keyboard, baris juga bisa diklik; hanya tombol Detail (tanpa ubah/hapus); design/03-layout-navigation.md §6
+// (ponsel: field pindah ke baris 2, tidak hilang). D-265 / design/04-components/04-data-table.md §Pemakaian dan fitur: urut kolom Waktu dan Pengguna (id kolom `time`, `causer`),
 // `aria-sort`, filter lain terbawa saat urut, pilih baris, paginasi `audit-log-pagination`, keadaan kosong milik halaman.
 function entry(overrides: Partial<AuditLogEntry> = {}): AuditLogEntry {
     return {

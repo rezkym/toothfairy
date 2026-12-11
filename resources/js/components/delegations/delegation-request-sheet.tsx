@@ -157,9 +157,9 @@ function DelegationRequestSheetBody({
 }
 
 /**
- * Sheet detail permintaan delegasi (design/06 §4, design/04 §8.2, teks D-174): judul nama asisten, cabang, badge status;
+ * Sheet detail permintaan delegasi (domains/06-clinical-records/ui.md §2.6, design/04-components/05-overlays-feedback.md §2, teks D-174): judul nama asisten, cabang, badge status;
  * isi permintaan apa adanya tanpa form ubah [D-32] (cabang, berlaku sampai, field, izin tampilan, alasan). Footer "Setujui"
- * (utama) + "Tolak" (outline merah → dialog catatan). 422 approve = alert danger di sheet (design/04 §9.4).
+ * (utama) + "Tolak" (outline merah → dialog catatan). 422 approve = alert danger di sheet (design/04-components/05-overlays-feedback.md §7).
  */
 export function DelegationRequestSheet({
     request,

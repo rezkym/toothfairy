@@ -6,7 +6,7 @@ type Block = { type: 'paragraph' | 'list'; lines: string[] };
 const LIST_ITEM = /^\d+\.\s+/;
 
 /**
- * Isi teks persetujuan berformat Markdown sederhana (schema §4.9, D-59): paragraf,
+ * Isi teks persetujuan berformat Markdown sederhana (domains/11-admin-settings/data.md §1, D-59): paragraf,
  * daftar bernomor, dan **tebal**. Semua teks dirender sebagai node React, jadi HTML
  * mentah tampil apa adanya dan tidak pernah dijalankan.
  */

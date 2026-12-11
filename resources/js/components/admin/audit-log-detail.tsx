@@ -98,7 +98,7 @@ function Entries({
     );
 }
 
-/** Blok "Sebelum"/"Sesudah": latar token status + label teks (design/06 §4 change-requests, token `--danger-soft`/`--success-soft`). */
+/** Blok "Sebelum"/"Sesudah": latar token status + label teks (domains/06-clinical-records/ui.md §2.5 change-requests, token `--danger-soft`/`--success-soft`). */
 function ValueBlock({
     testId,
     label,
@@ -136,7 +136,7 @@ function ValueBlock({
 }
 
 /**
- * Isi sheet detail audit log (design/06 §5, kontrak D-218, D-219 b): "Keterangan" (`info`), blok "Sebelum"/"Sesudah"
+ * Isi sheet detail audit log (domains/10-reports-audit/ui.md §2.2, kontrak D-218, D-219 b): "Keterangan" (`info`), blok "Sebelum"/"Sesudah"
  * bertumpuk bila log non-klinis, dan untuk `restricted=true` catatan tetap "Isi klinis tetap butuh izin eksplisit." beserta
  * "Bagian yang berubah" (nama field saja). Server sudah menyaring; komponen hanya merender yang dikirim, dan `before`/`after`
  * tidak pernah dirender untuk log `restricted`.

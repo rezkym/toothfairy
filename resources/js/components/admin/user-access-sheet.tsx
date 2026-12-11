@@ -20,7 +20,7 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { update } from '@/routes/admin/users/access';
 
-/** `id` elemen sekaligus kunci galat, urut seperti tampilan (design/04 §2.1: fokus ke galat pertama). */
+/** `id` elemen sekaligus kunci galat, urut seperti tampilan (design/04-components/01-buttons-forms.md §5: fokus ke galat pertama). */
 const FIELDS = ['roles', 'branch_ids', 'permissions'];
 
 /** Teks persis dari server (`lang/id/users.php`, MT-T10.2-01) untuk validasi klien "minimal satu cabang". */
@@ -40,7 +40,7 @@ function toggle(current: string[], value: string, checked: boolean): string[] {
         : current.filter((item) => item !== value);
 }
 
-/** Satu baris kotak centang + label; label tetap terbaca saat kotak terkunci (design/04 §1 "nonaktif"). */
+/** Satu baris kotak centang + label; label tetap terbaca saat kotak terkunci (design/04-components/01-buttons-forms.md §6 "Checkbox dan Switch", kotak terkunci). */
 function OptionRow({
     id,
     testId,
@@ -71,7 +71,7 @@ function OptionRow({
                 disabled={disabled}
                 onCheckedChange={(state) => onChange(state === true)}
                 data-test={testId}
-                // Terkunci tetap terbaca (design/04 §1 "nonaktif"): isi abu token penuh, bukan opacity 50%.
+                // Terkunci tetap terbaca (design/04-components/01-buttons-forms.md §6 "Checkbox dan Switch", kotak terkunci): isi abu token penuh, bukan opacity 50%.
                 className={cn(
                     'size-5',
                     disabled &&
@@ -408,7 +408,7 @@ function AccessForm({
 }
 
 /**
- * Sheet "Ubah role dan izin {nama}" (design/06 §5, D-213, teks D-214 c): role assignable dapat dicentang, Dokter dan
+ * Sheet "Ubah role dan izin {nama}" (domains/02-access-organization/ui.md §2.3, D-213, teks D-214 c): role assignable dapat dicentang, Dokter dan
  * Pasien terkunci bila dimiliki; 13 izin langsung dari server. `PUT admin.users.access.update` dengan set pengganti;
  * 422 per key di bawah fieldset-nya. Isi form di-remount per pembukaan dan per akun, jadi tidak membawa state lama.
  */

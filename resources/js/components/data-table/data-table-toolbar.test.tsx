@@ -256,7 +256,7 @@ describe('DataTableToolbar bar atas (D-291)', () => {
 // ---- D-331 (keputusan user 2 Des 2026): bar atas dua baris --------------------------------------------------------------
 // Baris 1 = filter halaman + "Reset" (hanya bila halaman punya filter). Baris 2 = "Baris per halaman" di kiri, "Cari" di
 // kanan (di baris atas tabel). Tanpa filter, "Reset" di kiri kolom cari. Ponsel (<768px): kolom cari dirender SATU kali di
-// baris sendiri sesudah filter dan sebelum "Urutkan menurut | Baris" (urutan DOM = urutan tampilan, design/07 §5).
+// baris sendiri sesudah filter dan sebelum "Urutkan menurut | Baris" (urutan DOM = urutan tampilan, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal).
 type Person = { id: number; name: string };
 
 const columnHelper = createDataTableColumnHelper<Person>();

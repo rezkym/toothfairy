@@ -30,8 +30,8 @@ function ToothConditionEditCell({ condition }: { condition: ToothCondition }) {
 const columnHelper = createDataTableColumnHelper<ToothCondition>();
 
 /**
- * Kolom tabel kondisi gigi (design/06 §5, D-215; D-265): kode (abu kecil), label, simbol, warna, status. Tanpa urut kolom.
- * Ponsel: daftar empat baris (design/03 §6): label + status, kode, simbol, lalu warna.
+ * Kolom tabel kondisi gigi (domains/07-odontogram/ui.md §3.9, D-215; D-265): kode (abu kecil), label, simbol, warna, status. Tanpa urut kolom.
+ * Ponsel: daftar empat baris (design/03-layout-navigation.md §6): label + status, kode, simbol, lalu warna.
  */
 const toothConditionColumns = columnHelper.columns([
     columnHelper.accessor('code', {
@@ -101,7 +101,7 @@ const toothConditionColumns = columnHelper.columns([
 ]);
 
 /**
- * Tabel kondisi gigi (design/06 §5, D-215; D-265): Data Table bergaris tanpa kolom cari dan tanpa paginasi, karena daftarnya
+ * Tabel kondisi gigi (domains/07-odontogram/ui.md §3.9, D-215; D-265): Data Table bergaris tanpa kolom cari dan tanpa paginasi, karena daftarnya
  * referensi kecil yang dimuat utuh. Tanpa baris tabel tetap tampil dan `emptyState` berada di satu baris yang menjangkau
  * semua kolom (D-273).
  */

@@ -108,7 +108,7 @@ function renderSidebar(user: {
     return result;
 }
 
-// DL-57 (a), D-73, design/03 §2.1 (grup "Pasien (desktop)"), 03-system-design §2.2.
+// DL-57 (a), D-73, design/03-layout-navigation-sidebar.md §2.1 (grup "Pasien (desktop)"), domains/04-booking/backend.md §4.
 describe('AppSidebar grup Pasien (DL-57 a, D-73)', () => {
     it('pasien dengan izin appointments.book-own melihat grup Pasien berisi Beranda, Daftar, lalu Keluarga', () => {
         renderSidebar({
@@ -122,7 +122,7 @@ describe('AppSidebar grup Pasien (DL-57 a, D-73)', () => {
 
         expect(link.getAttribute('href')).toBe('/family-members');
 
-        // D-118 butir 6: "Daftar" (patient/booking/create) sebelum Keluarga, urutan design/03 §2.1.
+        // D-118 butir 6: "Daftar" (patient/booking/create) sebelum Keluarga, urutan design/03-layout-navigation-sidebar.md §2.1.
         const booking = screen.getByRole('link', { name: 'Daftar' });
 
         expect(booking.getAttribute('href')).toBe('/booking');
@@ -155,7 +155,7 @@ describe('AppSidebar grup Pasien (DL-57 a, D-73)', () => {
         ).toBeTruthy();
 
         // D-192 (a) [harapan lama "Riwayat tidak tampil" diubah atas izin D-192 g]: "Riwayat" (patient/visits/index,
-        // /visits) sesudah Keluarga, sebelum Kontrol (design/03 §2.1).
+        // /visits) sesudah Keluarga, sebelum Kontrol (design/03-layout-navigation-sidebar.md §2.1).
         const visits = screen.getByRole('link', { name: 'Riwayat' });
 
         expect(visits.getAttribute('href')).toBe('/visits');
@@ -194,7 +194,7 @@ describe('AppSidebar grup Pasien (DL-57 a, D-73)', () => {
     });
 });
 
-// ACCESS-08, ACCESS-09, design/03 §2.1 (grup "Administrasi"), D-77, D-79, D-81: grup tampil bila branches.manage ATAU
+// ACCESS-08, ACCESS-09, design/03-layout-navigation-sidebar.md §2.1 (grup "Administrasi"), D-77, D-79, D-81: grup tampil bila branches.manage ATAU
 // users.manage; tiap item sesuai izinnya sendiri (Pengguna = users.manage; Cabang, Dokter = branches.manage);
 // urutan Pengguna, Cabang, Dokter.
 describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
@@ -232,7 +232,7 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
         }
     });
 
-    // design/03 §2.1, D-109: "Pengaturan sistem" (admin/settings, settings.manage) menyusul Dokter.
+    // design/03-layout-navigation-sidebar.md §2.1, D-109: "Pengaturan sistem" (admin/settings, settings.manage) menyusul Dokter.
     it('izin settings.manage menampilkan Pengaturan sistem sesudah Dokter', () => {
         renderSidebar({
             roles: ['superadmin'],
@@ -305,7 +305,7 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
         expect(screen.queryByRole('link', { name: 'Dokter' })).toBeNull();
     });
 
-    // design/03 §2.1, D-215: "Kondisi gigi" (admin/tooth-conditions, settings.manage) menyusul Pengaturan sistem.
+    // design/03-layout-navigation-sidebar.md §2.1, D-215: "Kondisi gigi" (admin/tooth-conditions, settings.manage) menyusul Pengaturan sistem.
     it('izin settings.manage menampilkan Kondisi gigi sesudah Pengaturan sistem dan sebelum WhatsApp', () => {
         renderSidebar({
             roles: ['superadmin'],
@@ -350,7 +350,7 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
         expect(screen.queryByText('Kondisi gigi')).toBeNull();
     });
 
-    // design/03 §2.1, D-217: "Teks persetujuan" (admin/consent-texts, consent-texts.manage) sesudah Kondisi gigi, sebelum WhatsApp.
+    // design/03-layout-navigation-sidebar.md §2.1, D-217: "Teks persetujuan" (admin/consent-texts, consent-texts.manage) sesudah Kondisi gigi, sebelum WhatsApp.
     it('izin consent-texts.manage menampilkan Teks persetujuan sesudah Kondisi gigi dan sebelum WhatsApp', () => {
         renderSidebar({
             roles: ['superadmin'],
@@ -406,7 +406,7 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
         expect(screen.queryByText('Teks persetujuan')).toBeNull();
     });
 
-    // design/03 §2.1, D-219: "Audit log" (admin/audit-log, audit-log.view) sesudah Teks persetujuan, sebelum WhatsApp.
+    // design/03-layout-navigation-sidebar.md §2.1, D-219: "Audit log" (admin/audit-log, audit-log.view) sesudah Teks persetujuan, sebelum WhatsApp.
     // D-262 [harapan lama "Audit log sebelum WhatsApp" diubah atas izin D-254 c]: WhatsApp kini anak Pengaturan sistem,
     // sehingga Audit log (item tingkat atas terakhir) berada sesudah Teks persetujuan dan sesudah WhatsApp.
     it('izin audit-log.view menampilkan Audit log sesudah Teks persetujuan dan sesudah WhatsApp', () => {
@@ -454,7 +454,7 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
         expect(screen.queryByText('Audit log')).toBeNull();
     });
 
-    // design/03 §2.1, D-203 (c): "WhatsApp" (admin/whatsapp, whatsapp.manage) item terakhir grup Administrasi.
+    // design/03-layout-navigation-sidebar.md §2.1, D-203 (c): "WhatsApp" (admin/whatsapp, whatsapp.manage) item terakhir grup Administrasi.
     it('izin whatsapp.manage menampilkan WhatsApp sesudah Pengaturan sistem', () => {
         renderSidebar({
             roles: ['superadmin'],
@@ -501,7 +501,7 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
     });
 });
 
-// ACCESS-03, design/03 §2.1 (grup "Dokter", item Asisten → staff/assistants/index, role doctor), D-84:
+// ACCESS-03, design/03-layout-navigation-sidebar.md §2.1 (grup "Dokter", item Asisten → staff/assistants/index, role doctor), D-84:
 // tampil bila role doctor DAN izin assistants.manage; hanya untuk menu, server tetap memeriksa Policy.
 describe('AppSidebar grup Dokter (D-84)', () => {
     // D-171 (d): harapan lama "berisi hanya Asisten" + `queryByText('Delegasi')` null bersifat sementara (D-84);
@@ -577,7 +577,7 @@ describe('AppSidebar grup Dokter (D-84)', () => {
     });
 });
 
-// design/03 §2.1 (grup "Praktik", item Jadwal → staff/schedules/index, Sesi → staff/sessions/index, role assistant/doctor),
+// design/03-layout-navigation-sidebar.md §2.1 (grup "Praktik", item Jadwal → staff/schedules/index, Sesi → staff/sessions/index, role assistant/doctor),
 // D-91, D-102: tampil bila role doctor ATAU assistant DAN izin schedules.manage; hanya untuk menu, server tetap memeriksa Policy.
 // D-102 butir 2 menambah "Sesi" di bawah "Jadwal" (D-91 menyatakan Sesi ditambahkan di tiket yang membuat halamannya).
 describe('AppSidebar grup Praktik (D-91, D-102)', () => {
@@ -626,7 +626,7 @@ describe('AppSidebar grup Praktik (D-91, D-102)', () => {
         expect(hasGroup('Praktik')).toBe(false);
     });
 
-    it('urutan grup: Pasien, Praktik, lalu Dokter (design/03 §2.1)', () => {
+    it('urutan grup: Pasien, Praktik, lalu Dokter (design/03-layout-navigation-sidebar.md §2.1)', () => {
         renderSidebar({
             roles: ['doctor', 'patient'],
             permissions: [
@@ -652,7 +652,7 @@ describe('AppSidebar grup Praktik (D-91, D-102)', () => {
     });
 });
 
-// design/03 §2.1, 03-system-design §10 [D-209 f], D-210: item "Laporan" (staff/reports/index) di grup Praktik setelah
+// design/03-layout-navigation-sidebar.md §2.1, domains/10-reports-audit/backend.md §4 [D-209 f], D-210: item "Laporan" (staff/reports/index) di grup Praktik setelah
 // "Sesi", tampil berdasarkan izin `reports.view` saja (tanpa syarat role; Superadmin berizin ikut melihat). Hanya untuk
 // menu; server tetap memeriksa Gate. Baris lama "tanpa reports.view → tanpa Laporan" di blok D-91/D-102 tetap berlaku.
 describe('AppSidebar item Laporan (D-209, D-210)', () => {
@@ -701,9 +701,9 @@ describe('AppSidebar item Laporan (D-209, D-210)', () => {
     });
 });
 
-// design/03 §8, D-94 A1: kerangka onboarding — sidebar hanya "Onboarding". [Lama: + "Keluar" di bawah sidebar (D-94 A2);
+// design/03-layout-navigation.md §8, D-94 A1: kerangka onboarding — sidebar hanya "Onboarding". [Lama: + "Keluar" di bawah sidebar (D-94 A2);
 // baru: "Keluar" lewat menu avatar, D-262/D-259 atas izin D-254 c.]
-describe('AppSidebar kerangka onboarding (design/03 §8, D-94)', () => {
+describe('AppSidebar kerangka onboarding (design/03-layout-navigation.md §8, D-94)', () => {
     it('di halaman staff/onboarding/show hanya menampilkan Onboarding, tanpa Keluar di sidebar', () => {
         mocks.component = 'staff/onboarding/show';
         renderSidebar({
@@ -743,8 +743,8 @@ describe('AppSidebar kerangka onboarding (design/03 §8, D-94)', () => {
     });
 });
 
-// design/03 §2.1, D-121, D-122 butir 2: item "Persetujuan" di grup "Hari ini" di bawah Dashboard, badge neutral hitungan.
-describe('AppSidebar item Persetujuan (design/03 §2.1, D-122)', () => {
+// design/03-layout-navigation-sidebar.md §2.1, D-121, D-122 butir 2: item "Persetujuan" di grup "Hari ini" di bawah Dashboard, badge neutral hitungan.
+describe('AppSidebar item Persetujuan (design/03-layout-navigation-sidebar.md §2.1, D-122)', () => {
     it.each(['doctor', 'assistant'])(
         '%s dengan izin appointments.manage melihat Persetujuan di bawah Dashboard',
         (role) => {
@@ -810,7 +810,7 @@ describe('AppSidebar item Persetujuan (design/03 §2.1, D-122)', () => {
         ).toEqual(['nav-approvals']);
     });
 
-    // D-402 (dulu Browser `StaffQueueShowTest` QUEUE-01): item Antrean aktif di halaman antrean (design/03 §2.1, D-149 butir 11).
+    // D-402 (dulu Browser `StaffQueueShowTest` QUEUE-01): item Antrean aktif di halaman antrean (design/03-layout-navigation-sidebar.md §2.1, D-149 butir 11).
     it('QUEUE-01, D-149 butir 11: Antrean aktif di halamannya (/staff/queue) dan satu-satunya item menu yang aktif', () => {
         mocks.url = '/staff/queue';
         renderSidebar({
@@ -833,8 +833,8 @@ describe('AppSidebar item Persetujuan (design/03 §2.1, D-122)', () => {
     });
 
     // D-402 (dulu Browser `StaffAppointmentShowTest` BOOK-10): halaman detail pendaftaran tidak ada di menu sidebar
-    // (design/03 §2.1), jadi tidak ada item menu yang aktif di sana.
-    it('BOOK-10, design/03 §2.1: halaman detail pendaftaran (/staff/appointments/7) tidak punya item menu yang aktif', () => {
+    // (design/03-layout-navigation-sidebar.md §2.1), jadi tidak ada item menu yang aktif di sana.
+    it('BOOK-10, design/03-layout-navigation-sidebar.md §2.1: halaman detail pendaftaran (/staff/appointments/7) tidak punya item menu yang aktif', () => {
         mocks.url = '/staff/appointments/7';
         mocks.pendingApprovalsCount = 2;
         renderSidebar({
@@ -983,10 +983,10 @@ describe('AppSidebar item Dashboard (D-124)', () => {
     });
 });
 
-// design/03 §2.1 (grup "Hari ini": Daftar walk-in → staff/walk-in/create, asisten/admin klinik), D-266: kemampuan datang dari
+// design/03-layout-navigation-sidebar.md §2.1 (grup "Hari ini": Daftar walk-in → staff/walk-in/create, asisten/admin klinik), D-266: kemampuan datang dari
 // server (`auth.user.can_walk_in` = izin appointments.manage + patients.manage + bukan dokter murni); dokter tidak melihatnya.
 // Lama (D-129 butir 3): doctor/assistant + dua izin → baru: peran harian + `can_walk_in`, dokter dikecualikan [D-266, D-267 a].
-describe('AppSidebar item Daftar walk-in (design/03 §2.1, D-129, D-266)', () => {
+describe('AppSidebar item Daftar walk-in (design/03-layout-navigation-sidebar.md §2.1, D-129, D-266)', () => {
     it.each(['assistant', 'admin'])(
         '%s dengan can_walk_in melihat "Daftar walk-in" setelah Persetujuan',
         (role) => {
@@ -1063,9 +1063,9 @@ describe('AppSidebar item Daftar walk-in (design/03 §2.1, D-129, D-266)', () =>
     });
 });
 
-// design/03 §2.1 (grup "Pasien": Pasien → staff/patients/index, assistant/doctor), D-132 (halaman memerlukan
+// design/03-layout-navigation-sidebar.md §2.1 (grup "Pasien": Pasien → staff/patients/index, assistant/doctor), D-132 (halaman memerlukan
 // patients.manage), D-133 butir 14: ikon Users, satu grup "Pasien" bersama item pasien-akun (urutan D-112 tetap).
-describe('AppSidebar item Pasien petugas (design/03 §2.1, D-133)', () => {
+describe('AppSidebar item Pasien petugas (design/03-layout-navigation-sidebar.md §2.1, D-133)', () => {
     it.each(['doctor', 'assistant'])(
         '%s dengan izin patients.manage melihat grup Pasien berisi item "Pasien"',
         (role) => {
@@ -1138,10 +1138,10 @@ describe('AppSidebar item Pasien petugas (design/03 §2.1, D-133)', () => {
     });
 });
 
-// design/03 §2.1 (grup "Hari ini": Antrean → staff/queue/show, assistant/doctor, setelah Persetujuan dan sebelum Daftar
-// walk-in), 03-system-design §2.2 D-148 (halaman memerlukan `queue.manage`; `appointments.manage` tidak menggantikan),
+// design/03-layout-navigation-sidebar.md §2.1 (grup "Hari ini": Antrean → staff/queue/show, assistant/doctor, setelah Persetujuan dan sebelum Daftar
+// walk-in), domains/05-queue/backend.md §4 D-148 (halaman memerlukan `queue.manage`; `appointments.manage` tidak menggantikan),
 // D-149 butir 11: ikon ListOrdered, data-test nav-queue, tanpa badge.
-describe('AppSidebar item Antrean (design/03 §2.1, D-149)', () => {
+describe('AppSidebar item Antrean (design/03-layout-navigation-sidebar.md §2.1, D-149)', () => {
     it.each(['assistant', 'admin'])(
         '%s dengan izin queue.manage melihat "Antrean" setelah Persetujuan dan sebelum Daftar walk-in',
         (role) => {
@@ -1203,7 +1203,7 @@ describe('AppSidebar item Antrean (design/03 §2.1, D-149)', () => {
     });
 });
 
-// design/03 §2.1 (tabel "Isi menu per role": Delegasi → staff/delegations/index untuk assistant dan doctor; hitungan
+// design/03-layout-navigation-sidebar.md §2.1 (tabel "Isi menu per role": Delegasi → staff/delegations/index untuk assistant dan doctor; hitungan
 // "Delegasi N" = permintaan delegasi pending untuk dokter, badge neutral), D-173 (viewAny asisten = role assistant +
 // medical-records.request-change; shared `pendingDelegationRequestsCount`), D-174 (grup Dokter asisten hanya berisi Delegasi,
 // data-test sama, badge hanya jalur dokter, tidak tampil bila 0; pola badge D-122).
@@ -1300,7 +1300,7 @@ describe('AppSidebar item Delegasi asisten dan hitungan Delegasi N (D-173, D-174
     });
 });
 
-// design/03 §2.1 (item "Permintaan perubahan" grup Pasien, role assistant/doctor; hitungan "Permintaan perubahan N" =
+// design/03-layout-navigation-sidebar.md §2.1 (item "Permintaan perubahan" grup Pasien, role assistant/doctor; hitungan "Permintaan perubahan N" =
 // `pending` untuk dokter, badge neutral), kontrak D-176 (Policy viewAny: dokter view+edit ATAU asisten
 // view+request-change; shared `pendingMedicalChangeRequestsCount`), D-177 d (setelah "Pasien", ikon FilePenLine,
 // `nav-change-requests`, badge hanya jalur dokter, multi-role satu item).

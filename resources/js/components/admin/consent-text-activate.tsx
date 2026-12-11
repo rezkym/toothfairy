@@ -97,7 +97,7 @@ function ActivateBody({
 }
 
 /**
- * Tombol "Aktifkan" (outline; bukan tombol utama layar, D-217 b) + dialog konfirmasi (design/04 §8.1, teks D-217 c).
+ * Tombol "Aktifkan" (outline; bukan tombol utama layar, D-217 b) + dialog konfirmasi (design/04-components/05-overlays-feedback.md §1, teks D-217 c).
  * Aktivasi bekerja pada versi yang TERSIMPAN, bukan isi editor: bila `disabled` (editor berubah) tombol nonaktif dan alasannya
  * terlihat (design/04 §1). Fokus awal dialog di "Kembali"; fokus kembali ke tombol saat dialog ditutup (DialogTrigger).
  */
@@ -134,7 +134,7 @@ export function ConsentTextActivate({
                 </DialogTrigger>
                 <DialogContent
                     onOpenAutoFocus={(event) => {
-                        // Fokus awal di "Kembali", bukan di tombol aksi (design/04 §8.1).
+                        // Fokus awal di "Kembali", bukan di tombol aksi (design/04-components/05-overlays-feedback.md §1).
                         event.preventDefault();
                         cancelRef.current?.focus();
                     }}

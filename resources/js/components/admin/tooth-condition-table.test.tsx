@@ -22,7 +22,7 @@ vi.mock('@inertiajs/react', () => ({
 
 afterEach(cleanup);
 
-// Harapan: design/06 §5 baris `admin/tooth-conditions` (kolom Kode, Label, Simbol, Warna, Status, "Ubah"; "Belum diatur" bila
+// Harapan: domains/07-odontogram/ui.md §3.9 baris `admin/tooth-conditions` (kolom Kode, Label, Simbol, Warna, Status, "Ubah"; "Belum diatur" bila
 // simbol kosong), D-215, D-255 (daftar kecil: hanya komponen tabel bersama, tanpa paginasi/cari). D-285 (1)(2): Data Table
 // tanpa paginator (tanpa baris bawah paginasi).
 function condition(overrides: Partial<ToothCondition> = {}): ToothCondition {

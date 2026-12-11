@@ -22,11 +22,11 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('@inertiajs/react', () => ({ router: { put } }));
 vi.mock('sonner', () => ({ toast }));
 
-// Harapan: kontrak D-229 (03-system-design §2.2 "Kontrak ubah cabang praktik dan status dokter"): `PUT
+// Harapan: kontrak D-229 (domains/02-access-organization/backend.md §1.1 dan §2 (ubah cabang praktik dan status dokter)): `PUT
 // /admin/doctors/{doctor}/branches` body {branch_ids} = himpunan LENGKAP cabang aktif, `[]` boleh (harus terkirim sebagai
 // JSON), 422 key `branch_ids` (satu pesan) atau `branch_ids.<i>`; D-231 (a)/(d): judul "Ubah cabang praktik {nama tampil}",
 // legend "Cabang praktik", nilai awal = cabang dokter, "Simpan" + "Kembali", tanpa cabang aktif memakai kalimat D-79;
-// design/04 §2.1 (galat di bawah grup + fokus ke kotak pertama), §9.4 (galat bisnis bukan toast).
+// design/04-components/01-buttons-forms.md §5 (galat di bawah grup + fokus ke kotak pertama), design/04-components/05-overlays-feedback.md §7 (galat bisnis bukan toast).
 const BRANCHES = [
     { id: 1, name: 'Cabang Cempaka' },
     { id: 2, name: 'Cabang Melati' },
@@ -175,7 +175,7 @@ describe('DoctorBranchesSheet (D-229, D-231)', () => {
         expect(onOpenChange).not.toHaveBeenCalled();
     });
 
-    it('design/04 §2.1 (dipindah dari Browser, D-402): galat branch_ids memindahkan fokus dari tombol Simpan ke kotak centang pertama', () => {
+    it('design/04-components/01-buttons-forms.md §5 (dipindah dari Browser, D-402): galat branch_ids memindahkan fokus dari tombol Simpan ke kotak centang pertama', () => {
         renderSheet();
         submit();
         const save = screen.getByRole('button', { name: 'Simpan' });

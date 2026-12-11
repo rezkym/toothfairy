@@ -69,7 +69,7 @@ export function DataTablePagination<TData extends RowData>({
     const pageCount = Math.max(instance.getPageCount(), 1);
     const canPrevious = instance.getCanPreviousPage();
     const canNext = instance.getCanNextPage();
-    // Dari halaman di luar batas (mis. ?page=99) "Ke halaman terakhir" tetap aktif sebagai jalan kembali (design/04 §7.4, D-290).
+    // Dari halaman di luar batas (mis. ?page=99) "Ke halaman terakhir" tetap aktif sebagai jalan kembali (design/04-components/04-data-table.md §Paginasi, D-290).
     const canLast = current !== pageCount;
 
     return (

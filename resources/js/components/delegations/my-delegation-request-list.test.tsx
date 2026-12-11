@@ -53,8 +53,8 @@ function byTest(id: string): HTMLElement {
     return element;
 }
 
-// Harapan: design/06 §4 (Asisten: daftar permintaannya — status, catatan penolakan), design/04 §5.2
-// (DelegationRequestStatus: Menunggu warning, Disetujui success, Ditolak danger), design/07 §3, kontrak `myRequests` D-173,
+// Harapan: domains/06-clinical-records/ui.md §2.6 (Asisten: daftar permintaannya — status, catatan penolakan), design/04-components/02-cards-alerts-badges.md §8.2
+// (DelegationRequestStatus: Menunggu warning, Disetujui success, Ditolak danger), design/05-ux-writing.md §15.1, kontrak `myRequests` D-173,
 // teks D-174 (kolom, "Catatan penolakan: …", teks kosong).
 const BASE: DelegationRequest = {
     id: 3,

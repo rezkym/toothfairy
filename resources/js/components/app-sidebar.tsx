@@ -17,7 +17,7 @@ import {
 import { index as onboarding } from '@/routes/staff/onboarding';
 
 /**
- * Kerangka onboarding (design/03 §8, D-94 A1): selama di `staff/onboarding/show` sidebar hanya berisi
+ * Kerangka onboarding (design/03-layout-navigation.md §8, D-94 A1): selama di `staff/onboarding/show` sidebar hanya berisi
  * "Onboarding" (selalu aktif, tanpa judul grup); "Keluar" lewat menu avatar (D-262). Gerbang D-92 tetap menjaga
  * akses di server.
  */
@@ -49,7 +49,7 @@ function OnboardingNav() {
     );
 }
 
-/** Isi menu per grup mengikuti design/03 §2.1 dan pohon D-262 (`nav-groups.ts`). */
+/** Isi menu per grup mengikuti design/03-layout-navigation-sidebar.md §2.1 dan pohon D-262 (`nav-groups.ts`). */
 function GroupedNav() {
     return useNavGroups().map((group) => (
         <NavMain key={group.label} label={group.label} items={group.items} />

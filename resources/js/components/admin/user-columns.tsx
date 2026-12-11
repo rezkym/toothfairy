@@ -11,7 +11,7 @@ import { formatPhone } from '@/lib/format-phone';
 const columnHelper = createDataTableColumnHelper<AdminUser>();
 
 /**
- * Kolom tabel pengguna `admin/users` (design/06 §5, teks D-81; D-265): nama, nomor HP, role (chip), badge `AccountStatus`,
+ * Kolom tabel pengguna `admin/users` (domains/02-access-organization/ui.md §2.3, teks D-81; D-265): nama, nomor HP, role (chip), badge `AccountStatus`,
  * login terakhir, dan menu baris. Tanpa urut kolom. Ponsel: baris 1 nama + status + menu, baris 2 nomor HP + role, baris 3
  * login terakhir.
  */

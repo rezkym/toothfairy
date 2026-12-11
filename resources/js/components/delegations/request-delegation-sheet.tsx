@@ -38,7 +38,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { zonedDateTimeToIso } from '@/lib/format-date';
 import { store } from '@/routes/staff/delegation-requests';
 
-/** `id` elemen sekaligus kunci galat tampilan, urut seperti tampilan (design/04 §2.1: fokus ke galat pertama). */
+/** `id` elemen sekaligus kunci galat tampilan, urut seperti tampilan (design/04-components/01-buttons-forms.md §5: fokus ke galat pertama). */
 const FIELDS = [
     'doctor_option',
     'requested_fields',
@@ -231,7 +231,7 @@ function RequestDelegationForm({
 }
 
 /**
- * Sheet "Minta izin edit" asisten (design/06 §4, design/04 §8.2, teks D-174): pemilih dokter dan cabang dari assignment aktif
+ * Sheet "Minta izin edit" asisten (domains/06-clinical-records/ui.md §2.6, design/04-components/05-overlays-feedback.md §2, teks D-174): pemilih dokter dan cabang dari assignment aktif
  * (`doctorOptions` D-173), checklist field tanpa Catatan internal [D-36], centang izin tampilan [D-25], berlaku sampai wajib
  * [D-38] dalam jam setempat cabang, alasan wajib. Prefill (D-173) hanya mengisi dokter + cabang + centang. POST
  * `staff.delegation-requests.store` (D-172); galat 422 di bawah field, fokus ke galat pertama.

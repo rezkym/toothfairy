@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 const ADD_BUTTON = 'add-follow-up-button';
 
 /**
- * Sheet/dialog dibuka lewat state, jadi fokus dikembalikan manual ke pemicunya (design/04 §8.1, design/07 §5). Bila pemicu
+ * Sheet/dialog dibuka lewat state, jadi fokus dikembalikan manual ke pemicunya (design/04-components/05-overlays-feedback.md §1, design/06-accessibility.md §Fokus keyboard). Bila pemicu
  * sudah hilang (baris menjadi final setelah selesai/batal), fokus ke "Tambah jadwal kontrol".
  */
 function returnFocus(event: Event, testId: string) {
@@ -24,7 +24,7 @@ function returnFocus(event: Event, testId: string) {
 }
 
 /**
- * Tab Kontrol `staff/visits/show` (design/06 §4, MED-07, D-188, D-189, D-190 b/d): dokter pemilik (`can_update_follow_ups`)
+ * Tab Kontrol `staff/visits/show` (domains/06-clinical-records/ui.md §2.3, MED-07, D-188, D-189, D-190 b/d): dokter pemilik (`can_update_follow_ups`)
  * mendapat tombol utama "Tambah jadwal kontrol" (sheet) dan aksi baris ("Ubah" sheet, "Tandai selesai"/"Batalkan jadwal
  * kontrol" dialog) pada baris `can_update`; selain itu hanya-baca + alert info alasan (design/04 §1). Daftar dari props;
  * sukses = props baru + toast server.

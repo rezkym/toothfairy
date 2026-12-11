@@ -25,7 +25,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /**
- * Sheet detail audit log (design/04 §8.2, D-219 b), read-only tanpa footer/tombol aksi: judul = `action_label`, deskripsi =
+ * Sheet detail audit log (design/04-components/05-overlays-feedback.md §2, D-219 b), read-only tanpa footer/tombol aksi: judul = `action_label`, deskripsi =
  * `log_label`; baris Waktu (zona klinik + singkatan), Pengguna, Objek; lalu isi `AuditLogDetail`. Kanan 440px, ponsel penuh
  * layar dari bawah. Dibuka lewat state halaman, jadi fokus dikembalikan manual (`onCloseAutoFocus`, D-114).
  */
