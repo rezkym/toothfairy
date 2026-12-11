@@ -12,12 +12,12 @@ use Illuminate\Support\Str;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
- * FILE-02, FILE-05; tab Lampiran `staff/visits/show` (design/06 §4) — MT-T6.7-03 bagian B, D-187: tab ber-URL `?tab=files`
- * (design/03 §7), unggah multi-file (isi permintaan multipart, lihat keterbatasan server uji di bawah), galat 422 nyata di
- * bawah field (design/04 §2.1), switch visibilitas per lampiran → toast + status (pola D-183), tautan unduh terotorisasi, pengguna tanpa
+ * FILE-02, FILE-05; tab Lampiran `staff/visits/show` (domains/06-clinical-records/ui.md §2.2) — MT-T6.7-03 bagian B, D-187: tab ber-URL `?tab=files`
+ * (design/03-layout-navigation-tab.md §Tab ber-URL), unggah multi-file (isi permintaan multipart, lihat keterbatasan server uji di bawah), galat 422 nyata di
+ * bawah field (design/04-components/01-buttons-forms.md §5), switch visibilitas per lampiran → toast + status (pola D-183), tautan unduh terotorisasi, pengguna tanpa
  * `medical-files.manage` → alert tanpa unggah/daftar/switch, keyboard + fokus D-114, K1 390/768/1440. Kontrak HTTP (props,
  * izin, validasi, audit) sudah dibuktikan `tests/Feature/MedicalFiles/*`; isi komponen per elemen di Vitest
- * `resources/js/components/medical-files/*.test.tsx`: tidak diulang di sini (08 §3 [D-111]).
+ * `resources/js/components/medical-files/*.test.tsx`: tidak diulang di sini (06-testing-pola-browser.md §Kapan Browser dipakai [D-111]).
  */
 beforeEach(fn () => Storage::fake('medical'));
 
@@ -80,7 +80,7 @@ function tinyPdf(): string
 
 /**
  * Merekam permintaan unggah di browser: bagian FormData (nama → nama file) dan URL tiap XHR/fetch, serta apakah tombol
- * "Unggah lampiran" sempat memuat (nonaktif + spinner, design/04 §1).
+ * "Unggah lampiran" sempat memuat (nonaktif + spinner, design/04-components/01-buttons-forms.md §1).
  */
 const UPLOAD_RECORDER_JS = <<<'JS'
     () => {
@@ -113,7 +113,7 @@ const UPLOAD_RECORDER_JS = <<<'JS'
  * multi-file + toast sukses dibuktikan Feature `UploadMedicalFileTest`, urutan pesan `files.N` di Vitest
  * `medical-file-upload.test.tsx`, dan unggah nyata dicek manual saat UAT.
  */
-it('FILE-02, design/06 §4, design/03 §7 [D-187 a/d/e]: tab "Lampiran" ber-URL, kosong; dua file dipilih sekaligus → "Unggah lampiran" memuat dan mengirim multipart files[0]/files[1] bernama asli ke staff.visits.files.store', function () {
+it('FILE-02, domains/06-clinical-records/ui.md §2.2, design/03-layout-navigation-tab.md §Tab ber-URL [D-187 a/d/e]: tab "Lampiran" ber-URL, kosong; dua file dipilih sekaligus → "Unggah lampiran" memuat dan mengirim multipart files[0]/files[1] bernama asli ke staff.visits.files.store', function () {
     [$doctorUser, $visit] = filesVisitFixture();
     test()->actingAs($doctorUser);
 
@@ -138,7 +138,7 @@ it('FILE-02, design/06 §4, design/03 §7 [D-187 a/d/e]: tab "Lampiran" ber-URL,
         ->assertScript('window.location.search', '?tab=files');
 });
 
-it('design/04 §2.1 [D-187 a]: galat 422 nyata dari server tampil di bawah field, aria-invalid/aria-describedby, fokus ke field, tanpa toast, tanpa lampiran tersimpan', function () {
+it('design/04-components/01-buttons-forms.md §5 [D-187 a]: galat 422 nyata dari server tampil di bawah field, aria-invalid/aria-describedby, fokus ke field, tanpa toast, tanpa lampiran tersimpan', function () {
     [$doctorUser, $visit] = filesVisitFixture();
     test()->actingAs($doctorUser);
 
@@ -155,7 +155,7 @@ it('design/04 §2.1 [D-187 a]: galat 422 nyata dari server tampil di bawah field
     expect(Media::query()->count())->toBe(0);
 });
 
-it('FILE-05, design/06 §4 [D-187 c]: switch per lampiran → toast server, status "Terlihat pasien", nilai tersimpan; kembali tersembunyi', function () {
+it('FILE-05, domains/06-clinical-records/ui.md §2.2 [D-187 c]: switch per lampiran → toast server, status "Terlihat pasien", nilai tersimpan; kembali tersembunyi', function () {
     [$doctorUser, $visit] = filesVisitFixture();
     $file = storedMedicalFile($visit, $doctorUser);
     test()->actingAs($doctorUser);
@@ -183,7 +183,7 @@ it('FILE-05, design/06 §4 [D-187 c]: switch per lampiran → toast server, stat
         ->assertScript("fetch('/files/{$file->id}/download').then((r) => r.status)", 200);
 });
 
-it('08-testing §5A, design/07 §5, D-114 [D-187]: alur keyboard — Tab ke tab "Lampiran" + Enter, Tab ke field file, tombol nonaktif dilewati, Spasi pada switch menyimpan, Tab ke "Unduh"; fokus terlihat', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard, D-114 [D-187]: alur keyboard — Tab ke tab "Lampiran" + Enter, Tab ke field file, tombol nonaktif dilewati, Spasi pada switch menyimpan, Tab ke "Unduh"; fokus terlihat', function () {
     [$doctorUser, $visit] = filesVisitFixture();
     $file = storedMedicalFile($visit, $doctorUser);
     test()->actingAs($doctorUser);
@@ -217,7 +217,7 @@ it('08-testing §5A, design/07 §5, D-114 [D-187]: alur keyboard — Tab ke tab 
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §5/§7, design/04 §2.2/§7.2 (K1) [D-187], D-297: kartu unggah dan daftar lampiran rapi di 390/768/1440 tanpa scroll horizontal; kontrol 44/40px, tombol baris tabel 44/32px; tombol unggah penuh lebar di ponsel', function () {
+it('NFR-01, design/03-layout-navigation.md §5, design/03-layout-navigation-tab.md §7, design/04-components/01-buttons-forms.md §11, design/04-components/03-tables-lists.md §Daftar baris dan ringkasan (K1) [D-187], D-297: kartu unggah dan daftar lampiran rapi di 390/768/1440 tanpa scroll horizontal; kontrol 44/40px, tombol baris tabel 44/32px; tombol unggah penuh lebar di ponsel', function () {
     [$doctorUser, $visit] = filesVisitFixture();
     $file = storedMedicalFile($visit, $doctorUser, 'Rontgen panoramik rahang atas dan bawah sebelum perawatan saluran akar');
     test()->actingAs($doctorUser);

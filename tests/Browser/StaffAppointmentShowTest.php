@@ -11,13 +11,13 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 
 /**
- * BOOK-10, PRD §11.2; halaman `staff/appointments/show` (design/06 §4 [D-28], design/03 §2.1/§5, design/04
- * §1/§3/§4/§5.1/§8.1/§9.4, design/07 §2/§3/§4/§5; teks dan pola D-142 + Keputusan USER 11 Nov 2026 (a) nilai kartu
+ * BOOK-10, domains/04-booking/ui.md §1; halaman `staff/appointments/show` (domains/04-booking/ui.md §2.4 [D-28], design/03-layout-navigation-sidebar.md §2.1, design/03-layout-navigation.md §5,
+ * design/04-components/01-buttons-forms.md §1, design/04-components/02-cards-alerts-badges.md §4/§3/§8.1, design/04-components/05-overlays-feedback.md §1/§7, design/05-ux-writing.md §4/§15/§8, design/06-accessibility.md §Fokus keyboard; teks dan pola D-142 + Keputusan USER 11 Nov 2026 (a) nilai kartu
  * berwarna teks utama 14px, (b) <1024px judul top bar "Pendaftaran" dan nomor BK lengkap di badan halaman). Props, 403/404,
  * dan whitelist sudah dibuktikan `Feature/Appointments/StaffAppointmentShowTest` (D-141) dan tiap komponen oleh Vitest
  * (`staff-appointment-*.test.tsx`, `staff-cancel-appointment-dialog.test.tsx`); di sini hanya yang butuh browser: judul,
  * h1, breadcrumb, isi di zona cabang, alert, state kosong, alur batal + dialog alasan wajib, keputusan (a)/(b), keyboard
- * D-114, K1 390/768/1440 (08 §3 [D-111]). Tombol "Ubah jadwal" = MT-T4.7-02; tautan dari antrean = MT-T5.1-03: tidak diuji
+ * D-114, K1 390/768/1440 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111]). Tombol "Ubah jadwal" = MT-T4.7-02; tautan dari antrean = MT-T5.1-03: tidak diuji
  * di sini. Tautan dari sheet persetujuan diuji di `AppointmentApprovalFlowTest`.
  */
 const STAFF_DETAIL_HEADER = '[data-test="appointment-detail-header"]';
@@ -69,8 +69,8 @@ function staffDetailPage(Appointment $appointment, int $width = 1440, int $heigh
     return visit("/staff/appointments/{$appointment->id}")->resize($width, $height)->refresh()->assertNoJavaScriptErrors();
 }
 
-/** "Selasa, 10 November 2026" untuk sesi `$daysAhead` hari lagi (design/07 §3). */
-it('design/06 §4 [Keputusan USER (a) 11 Nov 2026]: nilai kartu info berwarna teks utama (--foreground) 14px; label tetap 16px/600', function () {
+/** "Selasa, 10 November 2026" untuk sesi `$daysAhead` hari lagi (design/05-ux-writing.md §15.1). */
+it('domains/04-booking/ui.md §2.4 [Keputusan USER (a) 11 Nov 2026]: nilai kartu info berwarna teks utama (--foreground) 14px; label tetap 16px/600', function () {
     $practice = staffDetailFixture();
     $appointment = staffDetailBooking($practice, AppointmentStatus::Registered);
 
@@ -95,7 +95,7 @@ it('design/06 §4 [Keputusan USER (a) 11 Nov 2026]: nilai kartu info berwarna te
     expect($style)->toBe(array_fill(0, 5, [true, '14px', '16px', '600']));
 });
 
-it('design/03 §4, design/06 §4 [Keputusan USER (b) 11 Nov 2026]: <1024px judul top bar "Pendaftaran" dan nomor BK lengkap tepat di bawahnya; ≥1024px h1 di badan halaman', function () {
+it('design/03-layout-navigation.md §3.2, domains/04-booking/ui.md §2.4 [Keputusan USER (b) 11 Nov 2026]: <1024px judul top bar "Pendaftaran" dan nomor BK lengkap tepat di bawahnya; ≥1024px h1 di badan halaman', function () {
     $practice = staffDetailFixture();
     $appointment = staffDetailBooking($practice, AppointmentStatus::Registered, ['reference_number' => 'BK-20261110-0042']);
 
@@ -133,14 +133,14 @@ it('design/03 §4, design/06 §4 [Keputusan USER (b) 11 Nov 2026]: <1024px judul
         ->and($m['bodyH1Visible'])->toBeTrue();
 });
 
-it('BOOK-10, D-142 butir 1, design/04 §1/§8.1: Terdaftar — tombol outline merah, dialog menyebut pasien, alasan wajib (galat di bawah field), sukses → toast + status Dibatalkan + alasan tampil + fokus ke wadah konten', function () {
+it('BOOK-10, D-142 butir 1, design/04-components/01-buttons-forms.md §1, design/04-components/05-overlays-feedback.md §1: Terdaftar — tombol outline merah, dialog menyebut pasien, alasan wajib (galat di bawah field), sukses → toast + status Dibatalkan + alasan tampil + fokus ke wadah konten', function () {
     $practice = staffDetailFixture();
     $appointment = staffDetailBooking($practice, AppointmentStatus::Registered);
 
     $page = staffDetailPage($appointment)
         ->assertSeeIn(STAFF_DETAIL_TRIGGER, 'Batalkan pendaftaran');
 
-    // Pemicu di halaman = outline bertuliskan merah (--danger-foreground), bukan isi merah (design/04 §1).
+    // Pemicu di halaman = outline bertuliskan merah (--danger-foreground), bukan isi merah (design/04-components/01-buttons-forms.md §1).
     $style = $page->script(<<<'JS'
         () => {
             const probe = document.createElement('span');
@@ -190,7 +190,7 @@ it('BOOK-10, D-142 butir 1, design/04 §1/§8.1: Terdaftar — tombol outline me
         ->and($fresh->cancellation_reason)->toBe('Dokter berhalangan hadir');
 });
 
-it('BOOK-10, design/04 §9.4: galat 422 status tampil sebagai alert di dalam dialog (tanpa toast), dialog tetap terbuka; setelah ditutup halaman memuat ulang keadaan terbaru dan fokus ke wadah konten', function () {
+it('BOOK-10, design/04-components/05-overlays-feedback.md §7: galat 422 status tampil sebagai alert di dalam dialog (tanpa toast), dialog tetap terbuka; setelah ditutup halaman memuat ulang keadaan terbaru dan fokus ke wadah konten', function () {
     $practice = staffDetailFixture();
     $appointment = staffDetailBooking($practice, AppointmentStatus::Registered);
 
@@ -215,7 +215,7 @@ it('BOOK-10, design/04 §9.4: galat 422 status tampil sebagai alert di dalam dia
         ->assertScript('document.activeElement.dataset.test', 'appointment-content');
 });
 
-it('D-114, design/04 §8.1, design/07 §5: keyboard — pemicu fokus + cincin, Enter membuka dialog, fokus awal "Kembali" dan terkurung, Esc menutup dan fokus kembali ke pemicu tanpa mengubah data', function () {
+it('D-114, design/04-components/05-overlays-feedback.md §1, design/06-accessibility.md §Fokus keyboard: keyboard — pemicu fokus + cincin, Enter membuka dialog, fokus awal "Kembali" dan terkurung, Esc menutup dan fokus kembali ke pemicu tanpa mengubah data', function () {
     $practice = staffDetailFixture();
     $appointment = staffDetailBooking($practice, AppointmentStatus::Registered);
 
@@ -249,7 +249,7 @@ it('D-114, design/04 §8.1, design/07 §5: keyboard — pemicu fokus + cincin, E
     expect($appointment->fresh()->status)->toBe(AppointmentStatus::Registered);
 });
 
-it('NFR-01, design/03 §4/§5, design/04 §1/§3/§7.2/§8.1 K1: 390/768/1440 — tanpa scroll horizontal, satu h1 terlihat, kartu 1/2 kolom (kartu ke-5 selebar baris di ≥768px), angka antrean, tombol 44/40px, baris riwayat, dialog muat dengan nama panjang', function () {
+it('NFR-01, design/03-layout-navigation.md §3.2, §5, design/04-components/01-buttons-forms.md §1, design/04-components/02-cards-alerts-badges.md §4, design/04-components/03-tables-lists.md §Daftar baris dan ringkasan, design/04-components/05-overlays-feedback.md §1 K1: 390/768/1440 — tanpa scroll horizontal, satu h1 terlihat, kartu 1/2 kolom (kartu ke-5 selebar baris di ≥768px), angka antrean, tombol 44/40px, baris riwayat, dialog muat dengan nama panjang', function () {
     $practice = staffDetailFixture('drg. Rina Wijaya, Sp.KG(K) Konservasi Gigi dan Endodonsi', 'Cabang Utama Jalan Merdeka Raya Nomor Seratus Dua Puluh Tiga');
     $appointment = staffDetailBooking($practice, AppointmentStatus::Registered, [], 2, 'Muhammad Abdurrahman Al-Fatih Prasetyo Wicaksono Nugraha Santoso');
     staffDetailEvent($appointment, AppointmentStatus::PendingApproval, '2026-11-09 03:15:00');
@@ -335,12 +335,12 @@ it('NFR-01, design/03 §4/§5, design/04 §1/§3/§7.2/§8.1 K1: 390/768/1440 �
 });
 
 /*
- * Tombol "Ubah jadwal" petugas (MT-T4.7-02): design/06 §4 ("Ubah jadwal" sekunder → halaman booking mode ubah jadwal
- * [D-35]), 03-system-design §2.2 D-141 (`can_reschedule` = registered/late tanpa pengganti menunggu), D-143 butir 1.
+ * Tombol "Ubah jadwal" petugas (MT-T4.7-02): domains/04-booking/ui.md §2.4 ("Ubah jadwal" sekunder → halaman booking mode ubah jadwal
+ * [D-35]), domains/04-booking/backend.md §5 D-141 (`can_reschedule` = registered/late tanpa pengganti menunggu), D-143 butir 1.
  */
 const STAFF_RESCHEDULE_LINK = '[data-test="reschedule-appointment-link"]';
 
-it('BOOK-10, design/06 §4, D-141, D-143 butir 1: Terdaftar → tombol outline "Ubah jadwal" (border dan warna terhitung) ke walk-in mode ubah jadwal; status, penahanan, dan peran dibuktikan Vitest/Feature [aktor dokter → asisten, D-266/D-267 a]', function () {
+it('BOOK-10, domains/04-booking/ui.md §2.4, D-141, D-143 butir 1: Terdaftar → tombol outline "Ubah jadwal" (border dan warna terhitung) ke walk-in mode ubah jadwal; status, penahanan, dan peran dibuktikan Vitest/Feature [aktor dokter → asisten, D-266/D-267 a]', function () {
     $practice = staffDetailFixture(asAssistant: true);
     $appointment = staffDetailBooking($practice, AppointmentStatus::Registered);
 
@@ -366,7 +366,7 @@ it('BOOK-10, design/06 §4, D-141, D-143 butir 1: Terdaftar → tombol outline "
         ->assertScript("document.querySelector('main h1').textContent", 'Ubah jadwal');
 });
 
-it('D-114, design/07 §5: keyboard — "Ubah jadwal" fokus + cincin, Tab berikutnya ke tombol batal, Enter membuka halaman ubah jadwal [aktor dokter → asisten, D-266/D-267 a]', function () {
+it('D-114, design/06-accessibility.md §Fokus keyboard: keyboard — "Ubah jadwal" fokus + cincin, Tab berikutnya ke tombol batal, Enter membuka halaman ubah jadwal [aktor dokter → asisten, D-266/D-267 a]', function () {
     $practice = staffDetailFixture(asAssistant: true);
     $appointment = staffDetailBooking($practice, AppointmentStatus::Registered);
 
@@ -381,7 +381,7 @@ it('D-114, design/07 §5: keyboard — "Ubah jadwal" fokus + cincin, Tab berikut
         ->assertSeeIn('@reschedule-current', $appointment->reference_number);
 });
 
-it('NFR-01, design/06 §4 K1, D-142 butir 1, D-143 butir 1: 390/768/1440 — ponsel dua tombol bertumpuk penuh lebar; ≥768px satu baris selebar isinya; tinggi 44/40px; tidak menempel [aktor dokter → asisten, D-266/D-267 a]', function () {
+it('NFR-01, domains/04-booking/ui.md §2.4 K1, D-142 butir 1, D-143 butir 1: 390/768/1440 — ponsel dua tombol bertumpuk penuh lebar; ≥768px satu baris selebar isinya; tinggi 44/40px; tidak menempel [aktor dokter → asisten, D-266/D-267 a]', function () {
     $practice = staffDetailFixture(asAssistant: true);
     $appointment = staffDetailBooking($practice, AppointmentStatus::Registered);
 

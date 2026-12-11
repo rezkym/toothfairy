@@ -11,7 +11,7 @@ use App\Models\Visit;
 use Carbon\CarbonImmutable;
 
 /**
- * D-340, D-341, D-342, D-343, D-344 (design/03 §7, design/06 §4): `staff/patients/show` dua kolom ≥1280px (D-343, dulu
+ * D-340, D-341, D-342, D-343, D-344 (design/03-layout-navigation-tab.md §7a, domains/01-auth-account/ui.md §2): `staff/patients/show` dua kolom ≥1280px (D-343, dulu
  * 1024px) — panel kiri satu Card (profil, menu tegak bagian, blok Identitas dan Kontak & akun, garis seksi selebar
  * kartu), kolom kanan isi bagian; Ringkasan = kartu "Pendaftaran mendatang" + "Kunjungan terakhir". Di bawah 1280px satu
  * kolom: panel di atas, menu bagian menjadi baris geser dan pil aktif digulir ke tampilan (D-344 butir 3).
@@ -65,7 +65,7 @@ function profileLayoutFixture(): array
 }
 
 /**
- * Halaman profil `$patient` di `$width`. Pola K1 (08 §3 [D-111] butir 2): loop lebar memanggilnya dengan `$page = null` pada
+ * Halaman profil `$patient` di `$width`. Pola K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111] butir 2): loop lebar memanggilnya dengan `$page = null` pada
  * lebar pertama (satu `visit`), lalu menyerahkan `$page` itu kembali pada lebar berikutnya (`resize` + `navigate`).
  */
 function profileLayoutPage(Patient $patient, int $width = 1440, mixed $page = null): mixed
@@ -89,7 +89,7 @@ function profileBox(mixed $page, string $selector): array
         JS);
 }
 
-it('D-340 NFR-01, D-343, D-46, design/03 §7a: ≥1280px (1440 dan 1280) panel kiri dan isi kanan berdampingan, sejajar di atas, panel 320px bukan separuh layar; <1280px (1024, 768, dan 390) satu kolom, panel di atas isi, selebar kolom yang sama; di 390/768/1024/1280/1440 tanpa scroll horizontal dan tepat satu h1 terlihat (top bar <1024px, panel ≥1024px)', function () {
+it('D-340 NFR-01, D-343, D-46, design/03-layout-navigation-tab.md §7a: ≥1280px (1440 dan 1280) panel kiri dan isi kanan berdampingan, sejajar di atas, panel 320px bukan separuh layar; <1280px (1024, 768, dan 390) satu kolom, panel di atas isi, selebar kolom yang sama; di 390/768/1024/1280/1440 tanpa scroll horizontal dan tepat satu h1 terlihat (top bar <1024px, panel ≥1024px)', function () {
     [, $patient] = profileLayoutFixture();
 
     $page = null;
@@ -115,7 +115,7 @@ it('D-340 NFR-01, D-343, D-46, design/03 §7a: ≥1280px (1440 dan 1280) panel k
     }
 });
 
-it('D-343, design/03 §7a, design/07 §5: menu bagian tegak di ≥1280px (kiri sama, atas bertambah) dan satu baris geser di <1280px (pita pil tanpa chevron); target sentuh 44px ponsel / 40px mulai 768px', function () {
+it('D-343, design/03-layout-navigation-tab.md §7a, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh: menu bagian tegak di ≥1280px (kiri sama, atas bertambah) dan satu baris geser di <1280px (pita pil tanpa chevron); target sentuh 44px ponsel / 40px mulai 768px', function () {
     [, $patient] = profileLayoutFixture();
     $links = <<<'JS'
         () => [...document.querySelectorAll('[data-test="patient-tabs"] a')].map((a) => {
@@ -170,7 +170,7 @@ it('D-341, D-342: "Lihat semua kunjungan" membuka tab Kunjungan (isi dan urutan 
         ->assertMissing('@patient-upcoming');
 });
 
-it('08-testing §5A, design/07 §5, D-114, D-340: urutan Tab = urutan visual — "Lainnya", "Daftarkan ke sesi", lalu menu bagian; fokus terlihat', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard, D-114, D-340: urutan Tab = urutan visual — "Lainnya", "Daftarkan ke sesi", lalu menu bagian; fokus terlihat', function () {
     [, $patient] = profileLayoutFixture();
 
     $page = profileLayoutPage($patient);
@@ -187,7 +187,7 @@ it('08-testing §5A, design/07 §5, D-114, D-340: urutan Tab = urutan visual —
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('D-343, D-340 butir (1), design/03 §6 (temuan W4 W-1): di 1024px tabel Kunjungan muat di bingkainya dan "Lihat kunjungan" terlihat penuh di dalam layar', function () {
+it('D-343, D-340 butir (1), design/03-layout-navigation.md §6 (temuan W4 W-1): di 1024px tabel Kunjungan muat di bingkainya dan "Lihat kunjungan" terlihat penuh di dalam layar', function () {
     [, $patient] = profileLayoutFixture();
 
     $page = visit("/staff/patients/{$patient->id}?tab=visits")->resize(1024, 900)->refresh()->assertNoJavaScriptErrors()
