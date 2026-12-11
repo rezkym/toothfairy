@@ -5,7 +5,7 @@ import { Spinner } from '@/components/ui/spinner';
 const BUTTON = 'w-full md:w-auto';
 
 /**
- * Satu tombol utama tab Odontogram (design/04 §12, D-180 f): "Simpan" bila boleh menyimpan, selain itu "Ajukan
+ * Satu tombol utama tab Odontogram (domains/07-odontogram/ui.md §3.7, D-180 f): "Simpan" bila boleh menyimpan, selain itu "Ajukan
  * perubahan"; rata kanan desktop, penuh lebar ponsel (pola form Pemeriksaan). Status draf "Ada perubahan yang belum
  * disimpan." dan alert "Tidak ada perubahan odontogram yang diajukan." (D-180 g).
  */

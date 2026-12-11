@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { moveAccount, moveNewAccount } from '@/routes/staff/patients';
 
-/** Teks bantuan field (design/04 §2.1), pola `tooth-condition-sheet.tsx`. */
+/** Teks bantuan field (design/04-components/01-buttons-forms.md §3), pola `tooth-condition-sheet.tsx`. */
 const HELP = 'text-sm text-muted-foreground';
 
 /**

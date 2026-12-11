@@ -20,7 +20,7 @@ const DETAIL_CELL =
     'col-start-1 min-w-0 text-sm break-words text-muted-foreground';
 
 /**
- * Kolom tab Kunjungan `staff/patients/show` dan kartu riwayat `staff/visits/show` (`StaffVisitHistoryList`) (design/06 §4, D-191 e, D-255, D-265), diturunkan dari daftar baris lama:
+ * Kolom tab Kunjungan `staff/patients/show` dan kartu riwayat `staff/visits/show` (`StaffVisitHistoryList`) (domains/06-clinical-records/ui.md §2.8, D-191 e, D-255, D-265), diturunkan dari daftar baris lama:
  * tanggal lengkap menurut zona cabang kunjungan, dokter, cabang, dan "Lihat kunjungan" → `staff/visits/show`. Hanya
  * isi yang sudah tampil sebelumnya (tanpa isi klinis, D-128/D-132). Tanpa urut kolom.
  */
@@ -64,7 +64,7 @@ export const visitColumns = columnHelper.columns([
 ]);
 
 /**
- * Tab Kunjungan `staff/patients/show` (design/06 §4, D-255, D-265): Data Table dengan paginasi bawaan TanStack
+ * Tab Kunjungan `staff/patients/show` (domains/06-clinical-records/ui.md §2.8, D-255, D-265): Data Table dengan paginasi bawaan TanStack
  * (`per_page`, kunci `page`) di bawah judul "Kunjungan" tanpa teks jumlah. Tanpa baris, tabel tetap tampil dan
  * `emptyState` ada di dalamnya (D-273).
  */

@@ -13,8 +13,8 @@ import {
 } from '@/components/odontogram/odontogram-options';
 
 // Harapan: PRD ODONTO-01 (FDI permanen 11-18/21-28/31-38/41-48, susu 51-55/61-65/71-75/81-85, tampilan beralih/
-// menggabungkan), design/04 §12 (empat kuadran dua baris 18→11 | 21→28 / 48→41 | 31→38; aria-label "Gigi 36, Karies,
-// permukaan oklusal"; singkatan selama simbol kosong), glossary §6.2, keputusan D-180 a/b/g (Campuran 4 baris, mode awal
+// menggabungkan), domains/07-odontogram/ui.md §2.4 (empat kuadran dua baris 18→11 | 21→28 / 48→41 | 31→38; aria-label "Gigi 36, Karies,
+// permukaan oklusal"; singkatan selama simbol kosong), domains/07-odontogram/spec.md §6.7, keputusan D-180 a/b/g (Campuran 4 baris, mode awal
 // dari data, 15 singkatan, sheet diff hanya baris berbeda).
 describe('odontogramLayout', () => {
     const teeth = (mode: Parameters<typeof odontogramLayout>[0]) =>
@@ -26,7 +26,7 @@ describe('odontogramLayout', () => {
             ]),
         }));
 
-    it('Permanen: dua baris empat kuadran FDI urut design/04 §12', () => {
+    it('Permanen: dua baris empat kuadran FDI urut domains/07-odontogram/ui.md §2.4', () => {
         expect(teeth('permanent')).toEqual([
             {
                 jaw: 'upper',
@@ -92,7 +92,7 @@ describe('initialOdontogramMode', () => {
 });
 
 describe('conditionAbbreviation', () => {
-    it('15 singkatan per code glossary §6.2 (D-180 b)', () => {
+    it('15 singkatan per code domains/07-odontogram/spec.md §6.7 (D-180 b)', () => {
         expect(CONDITION_ABBREVIATIONS).toEqual({
             healthy: 'SOU',
             caries: 'CAR',
@@ -152,7 +152,7 @@ describe('teks gigi', () => {
         condition_label: 'Tambalan',
     });
 
-    it('aria-label pola design/04 §12: tiap entri "kondisi, permukaan …" dipisah titik koma', () => {
+    it('aria-label pola domains/07-odontogram/ui.md §3.2: tiap entri "kondisi, permukaan …" dipisah titik koma', () => {
         expect(toothAriaLabel(36, [caries, filling])).toBe(
             'Gigi 36, Karies (berlubang), permukaan oklusal/insisal; Tambalan, seluruh gigi',
         );

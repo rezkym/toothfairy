@@ -14,7 +14,7 @@ const post = vi.hoisted(() => vi.fn());
 vi.mock('@inertiajs/react', () => ({ router: { post } }));
 
 // Harapan: kontrak D-175 (body `{proposed_values, reason}`, reason wajib; 422 `reason` di bawah field, `change_request`/
-// `proposed_values` sebagai alert, toast dari flash server), design/04 §2.1/§8.1/§9.4, teks D-177 a (judul "Ajukan
+// `proposed_values` sebagai alert, toast dari flash server), design/04-components/01-buttons-forms.md §5, design/04-components/05-overlays-feedback.md §1, §7, teks D-177 a (judul "Ajukan
 // perubahan catatan medis {pasien}?", deskripsi, "Field yang diubah", "Alasan perubahan", "Kembali" + "Ajukan
 // perubahan"; fokus awal di isian Alasan).
 const onOpenChange = vi.fn();

@@ -74,9 +74,9 @@ const FULL: PatientSummaryData = {
     ],
 };
 
-// D-341, D-342 (design/06 §4): kolom kanan Ringkasan = kartu "Pendaftaran mendatang" lalu kartu "Kunjungan terakhir"
+// D-341, D-342 (domains/01-auth-account/ui.md §3): kolom kanan Ringkasan = kartu "Pendaftaran mendatang" lalu kartu "Kunjungan terakhir"
 // (3 terbaru, garis kiri berwarna, "Lihat semua kunjungan" → `?tab=visits`). Tanpa hak klinis kartu kunjungan tidak
-// dirender (`recent_visits` null). Status = teks + warna (design/04 §5.1).
+// dirender (`recent_visits` null). Status = teks + warna (design/04-components/02-cards-alerts-badges.md §8.1).
 describe('PatientSummary (D-341, D-342)', () => {
     it('dua kartu berurutan, masing-masing berjudul h2: "Pendaftaran mendatang" lalu "Kunjungan terakhir"', () => {
         render(

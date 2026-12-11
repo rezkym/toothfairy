@@ -108,7 +108,7 @@ function LineNotes({
 }
 
 /**
- * Legenda "Keterangan" di bawah grafik (design/04 §12, D-12, D-180 b): singkatan + label lengkap semua kondisi aktif,
+ * Legenda "Keterangan" di bawah grafik (domains/07-odontogram/ui.md §3.5, D-12, D-180 b): singkatan + label lengkap semua kondisi aktif,
  * ditambah kondisi tidak tersedia yang masih tampil di grafik ("(tidak tersedia)", D-180 e). Warna klinik (D-220 (7), D-228 e):
  * penanda warna di depan singkatan bila minimal satu kondisi bewarna sah, agar kolom singkatan tetap sejajar. Kolom singkatan
  * `w-12` (48px) agar simbol 4 karakter (D-227) tidak menempel ke label (D-230 butir 2).

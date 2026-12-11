@@ -84,8 +84,8 @@ function byTest(id: string): HTMLElement {
     return element;
 }
 
-// design/06 §4 baris `staff/patients/index` (tabel: nama + No. RM, akun), design/04 §7.1 (nilai kosong "—"), design/07 §3
-// (HP dikelompokkan), kontrak `StaffPatientListResource` D-132 (03-system-design §2.2), teks D-133 butir 6/7.
+// domains/01-auth-account/ui.md §2 baris `staff/patients/index` (tabel: nama + No. RM, akun), design/04-components/03-tables-lists.md §Tabel dan bingkai gulir (nilai kosong "—"), design/05-ux-writing.md §15.3
+// (HP dikelompokkan), kontrak `StaffPatientListResource` D-132 (domains/01-auth-account/backend.md §5), teks D-133 butir 6/7.
 const SITI: StaffPatientListItem = {
     id: 7,
     name: 'Siti Aminah',
@@ -151,7 +151,7 @@ describe('PatientTable (D-133 butir 6/7)', () => {
         expect(cell?.className).toContain('col-start-1 row-start-2');
     });
 
-    it('D-255, design/06 §4: kolom Kunjungan terakhir berisi tanggal lengkap zona cabang, "—" bila belum ada atau di luar scope', () => {
+    it('D-255, domains/01-auth-account/ui.md §2: kolom Kunjungan terakhir berisi tanggal lengkap zona cabang, "—" bila belum ada atau di luar scope', () => {
         renderTable([SITI, ASING], true);
 
         expect(
@@ -208,7 +208,7 @@ describe('PatientTable (D-133 butir 6/7)', () => {
         expect(within(row).getByText('Detail tidak tersedia')).not.toBeNull();
     });
 
-    it('tanpa HP pasien → "—"; tanpa akun → "Tanpa akun" (design/04 §7.1 nilai kosong "—")', () => {
+    it('tanpa HP pasien → "—"; tanpa akun → "Tanpa akun" (design/04-components/03-tables-lists.md §Tabel dan bingkai gulir nilai kosong "—")', () => {
         renderTable([ASING], false);
 
         const row = byTest('patient-9');

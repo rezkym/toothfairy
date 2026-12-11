@@ -1,6 +1,6 @@
 import type { OdontogramPayloadEntry } from '@/components/odontogram/odontogram-options';
 
-/** Props `staff/visits/show` (03-system-design §2.2, D-167). */
+/** Props `staff/visits/show` (domains/06-clinical-records/backend.md §5, D-167). */
 export type StaffVisit = {
     id: number;
     patient_name: string;
@@ -11,7 +11,7 @@ export type StaffVisit = {
     started_at: string;
 };
 
-/** Kunci field catatan medis tanpa odontogram, urut glossary §7. */
+/** Kunci field catatan medis tanpa odontogram, urut domains/06-clinical-records/spec.md §6. */
 export type MedicalRecordFieldKey =
     | 'complaint'
     | 'findings'
@@ -29,7 +29,7 @@ export type StaffMedicalRecord = Record<
     version: number | null;
 };
 
-/** Label dari server (glossary §7); `internal_note` selalu `false` (D-167). */
+/** Label dari server (domains/06-clinical-records/spec.md §6); `internal_note` selalu `false` (D-167). */
 export type MedicalRecordFieldVisibility = {
     key: MedicalRecordFieldKey;
     label: string;
@@ -68,7 +68,7 @@ export type VisibilityFieldKey =
     | Exclude<MedicalRecordFieldKey, 'internal_note'>
     | 'odontogram';
 
-/** Props `visibility` tab Visibilitas (03-system-design §2.2, D-182). */
+/** Props `visibility` tab Visibilitas (domains/06-clinical-records/backend.md §5, D-182). */
 export type StaffVisibility = {
     fields: {
         key: VisibilityFieldKey;
