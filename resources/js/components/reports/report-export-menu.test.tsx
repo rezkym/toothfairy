@@ -81,7 +81,7 @@ describe('ReportExportMenu (design/06 §4, design/07 §2)', () => {
         expect(trigger.getAttribute('data-test')).toBe('report-export');
     });
 
-    // Dipindah dari Browser (D-402): REPORT-06, design/07 §2, D-211 — teks baku tiga item, tautan biasa dengan atribut download
+    // Dipindah dari Browser (D-402): REPORT-06, design/05-ux-writing.md §4, D-211 — teks baku tiga item, tautan biasa dengan atribut download
     // (bukan kunjungan Inertia), tanpa teks "Download", dan href = filter terpakai + format. Pembukaan menu lewat papan ketik.
     it('menu terbuka berisi tiga tautan unduh berteks baku, ber-download, dengan href = exportUrl filter terpakai', () => {
         render(<ReportExportMenu filters={FILTERS} manualRange={false} />);

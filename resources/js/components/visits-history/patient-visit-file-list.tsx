@@ -8,9 +8,9 @@ import { formatFileSize } from '@/lib/format-file-size';
 import { Card } from '@/components/ui/card';
 
 /**
- * Lampiran terlihat pasien (design/06 §3 `patient/visits/show`, FILE-05, D-191 a, D-192 d/f): judul "Lampiran" + total,
+ * Lampiran terlihat pasien (domains/06-clinical-records/ui.md §2.7 `patient/visits/show`, FILE-05, D-191 a, D-192 d/f): judul "Lampiran" + total,
  * baris kotak ikon netral, nama, "{JENIS} · {ukuran} · {tanggal jam zona cabang}" (pola D-187 d tanpa pengunggah dan tanpa
- * penanda visibilitas), ghost "Unduh" ke route unduh terotorisasi (D-185). Kosong: bingkai + kalimat (design/04 §10).
+ * penanda visibilitas), ghost "Unduh" ke route unduh terotorisasi (D-185). Kosong: bingkai + kalimat (design/04-components/05-overlays-feedback.md §8).
  */
 export function PatientVisitFileList({
     files,

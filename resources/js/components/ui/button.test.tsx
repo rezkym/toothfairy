@@ -34,7 +34,7 @@ describe('Button (D-37)', () => {
         expect(document.activeElement).toBe(button);
     });
 
-    // DL-57 (b7), design/04 §1: outline = latar putih (--card), border --input.
+    // DL-57 (b7), design/04-components/01-buttons-forms.md §1: outline = latar putih (--card), border --input.
     it('varian outline berlatar --card (putih), bukan --background (mint)', () => {
         render(<Button variant="outline">Batal</Button>);
         const { className } = screen.getByRole('button', { name: 'Batal' });
@@ -45,7 +45,7 @@ describe('Button (D-37)', () => {
     });
 });
 
-// D-238 butir 3, design/04 §1, DL-52: ukuran bawaan tombol = 44px di ponsel, 40px ≥768px (bawaan kit 36px diperbaiki).
+// D-238 butir 3, design/04-components/01-buttons-forms.md §1, DL-52: ukuran bawaan tombol = 44px di ponsel, 40px ≥768px (bawaan kit 36px diperbaiki).
 describe('Button ukuran bawaan (D-238 butir 3)', () => {
     it('size default memuat h-11 md:h-10, bukan h-9', () => {
         render(<Button>Masuk</Button>);
@@ -69,7 +69,7 @@ describe('Button ukuran bawaan (D-238 butir 3)', () => {
     });
 });
 
-// D-245 (dasar design/04 §1 dan DESIGN.md aturan 10): tombol ikon 44×44 di ponsel, 40×40 mulai 768px (bawaan kit size-9 = 36px).
+// D-245 (dasar design/04-components/01-buttons-forms.md §1 dan DESIGN.md aturan 10): tombol ikon 44×44 di ponsel, 40×40 mulai 768px (bawaan kit size-9 = 36px).
 describe('Button size icon (D-245)', () => {
     it('size icon memuat size-11 dan md:size-10, bukan size-9', () => {
         render(<Button size="icon" aria-label="Menu" />);
@@ -81,7 +81,7 @@ describe('Button size icon (D-245)', () => {
     });
 });
 
-// D-404 (dasar 06 §E, 08 §3 D-385 (2)): jenis tombol (design/04 §1) terbaca dari `data-variant`, bukan dari kelas warna.
+// D-404 (dasar 06 §E, 08 §3 D-385 (2)): jenis tombol (design/04-components/01-buttons-forms.md §1) terbaca dari `data-variant`, bukan dari kelas warna.
 describe('Button tanda jenis (D-404)', () => {
     it.each(variants)('variant %s merender data-variant="%s"', (variant) => {
         render(<Button variant={variant}>Aksi</Button>);

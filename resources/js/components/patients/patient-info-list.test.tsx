@@ -20,7 +20,7 @@ function byTest(id: string): HTMLElement {
 // D-340 (menggantikan harapan kartu D-133 butir 10 / D-144): informasi pasien di panel kiri berupa dua blok label–nilai
 // yang tidak bisa dilipat — "Identitas" (NIK, Tanggal lahir, Jenis kelamin) dan "Kontak & akun" (Nomor HP, Alamat, Akun
 // keluarga). Format nilai tidak berubah dari kartu lama: HP berkelompok, tanggal lahir d MMM yyyy, kosong "—", pasien
-// tanpa akun "Tanpa akun" (design/07 §3).
+// tanpa akun "Tanpa akun" (design/05-ux-writing.md §15.3).
 const SITI: StaffPatient = {
     id: 7,
     name: 'Siti Aminah',

@@ -35,9 +35,9 @@ afterEach(() => {
 });
 
 // Harapan: D-255 (kolom cari `q`), jawaban orchestrator Q1/Q2 (q tetap, maxLength lewat prop, galat server lewat prop
-// `error` dengan aria-invalid/aria-describedby/fokus, tanpa tombol hapus), design/04 §2.1, design/07 §5.
+// `error` dengan aria-invalid/aria-describedby/fokus, tanpa tombol hapus), design/04-components/01-buttons-forms.md §8, design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis.
 // D-287 (cari otomatis 300 ms setelah berhenti mengetik, Enter mengirim langsung, tanpa tombol "Cari", `replace: true`,
-// `minLength` halaman pasien, label `sr-only`, spinner "Memuat hasil" di dalam kolom), design/04 §7.5, design/07 §2.
+// `minLength` halaman pasien, label `sr-only`, spinner "Memuat hasil" di dalam kolom), design/04-components/04-data-table.md §Bar atas, pencarian, dan Reset, design/05-ux-writing.md §5.
 function renderField(props: Partial<Parameters<typeof SearchField>[0]> = {}) {
     return render(
         <SearchField

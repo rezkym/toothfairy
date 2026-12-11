@@ -13,8 +13,8 @@ type Item = {
 };
 
 /**
- * Satu blok label–nilai di panel profil (design/04 §3 "Daftar label–nilai", D-340): judul h2 + `dl`, tidak bisa dilipat.
- * Nilai 14px berwarna teks utama, label abu; nilai kosong "—" (design/06 §4).
+ * Satu blok label–nilai di panel profil (design/04-components/02-cards-alerts-badges.md §6 "Daftar label–nilai", D-340): judul h2 + `dl`, tidak bisa dilipat.
+ * Nilai 14px berwarna teks utama, label abu; nilai kosong "—" (domains/01-auth-account/ui.md §3).
  */
 function InfoBlock({
     id,

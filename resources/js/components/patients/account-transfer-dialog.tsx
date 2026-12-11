@@ -46,7 +46,7 @@ const PHONE_FIELD = 'phone';
 /** Akun tujuan: akun yang sudah ada (pemilih akun) atau akun baru (nama + HP pemilik, butir tambahan D-145 AUTH19-B). */
 type Target = 'existing' | 'new';
 
-/** Segmented control (design/04 §12): trek `muted`, pilihan aktif = warna tab aktif (pola tab pill design/03 §7). */
+/** Segmented control (domains/07-odontogram/ui.md §3.1): trek `muted`, pilihan aktif = warna tab aktif (pola tab pill design/03-layout-navigation-tab.md §Tab pil). */
 const SEGMENT =
     'h-11 flex-1 px-2 text-sm first:rounded-full last:rounded-full rounded-full hover:bg-card hover:text-foreground data-[state=on]:bg-tab-active data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-tab-active data-[state=on]:hover:text-primary-foreground md:h-10';
 
@@ -173,7 +173,7 @@ function AccountTransferBody<T extends Extra>({
         );
     }
 
-    // Galat selain field (mis. pasien sudah/belum punya akun, izin) tampil sebagai alert danger (design/04 §9.4).
+    // Galat selain field (mis. pasien sudah/belum punya akun, izin) tampil sebagai alert danger (design/04-components/05-overlays-feedback.md §7).
     const otherError = Object.entries(errors).find(
         ([key]) => !fields.includes(key),
     )?.[1];
@@ -359,7 +359,7 @@ type DialogProps<T extends Extra> = Omit<BodyProps<T>, 'onOpenChange'> & {
 };
 
 /**
- * Kerangka dialog pindah/tautkan akun pasien (design/04 §8.1, design/07 §4, D-135): judul menyebut pasien, satu kalimat
+ * Kerangka dialog pindah/tautkan akun pasien (design/04-components/05-overlays-feedback.md §1, design/05-ux-writing.md §8.2, D-135): judul menyebut pasien, satu kalimat
  * akibat, pemilih akun tujuan (`staff.walk-in.accounts`, D-128/D-129), hubungan, isian tambahan, "Kembali" + aksi.
  * Fokus awal di kolom cari akun (aksi bukan merusak); tidak ada saran akun dari kesamaan HP [OQ-12].
  */

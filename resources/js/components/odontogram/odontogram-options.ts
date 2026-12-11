@@ -58,7 +58,7 @@ export type OdontogramDiffEntry = {
 
 export type OdontogramMode = 'permanent' | 'primary' | 'mixed';
 
-/** Pengalih "Jenis gigi" [PRD ODONTO-01, design/04 §12]. */
+/** Pengalih "Jenis gigi" [PRD ODONTO-01, domains/07-odontogram/ui.md §2.3]. */
 export const ODONTOGRAM_MODES: { value: OdontogramMode; label: string }[] = [
     { value: 'permanent', label: 'Permanen' },
     { value: 'primary', label: 'Susu' },
@@ -166,7 +166,7 @@ const PRIMARY_UPPER = row('upper', [55, 51], [61, 65]);
 const PRIMARY_LOWER = row('lower', [85, 81], [71, 75]);
 
 /**
- * Baris grafik FDI per mode (design/04 §12, D-180 a): Permanen/Susu dua baris empat kuadran; Campuran empat baris —
+ * Baris grafik FDI per mode (domains/07-odontogram/ui.md §2.4, D-180 a): Permanen/Susu dua baris empat kuadran; Campuran empat baris —
  * permanen atas, susu atas, susu bawah, permanen bawah.
  */
 export function odontogramLayout(mode: OdontogramMode): OdontogramJawRow[] {
@@ -200,7 +200,7 @@ export function initialOdontogramMode(teeth: number[]): OdontogramMode {
     return primary ? 'primary' : 'permanent';
 }
 
-/** aria-label tombol gigi (design/04 §12): "Gigi 36, Karies (berlubang), permukaan oklusal/insisal; Tambalan, seluruh gigi". */
+/** aria-label tombol gigi (domains/07-odontogram/ui.md §3.2): "Gigi 36, Karies (berlubang), permukaan oklusal/insisal; Tambalan, seluruh gigi". */
 export function toothAriaLabel(
     tooth: number,
     entries: Pick<

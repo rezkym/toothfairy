@@ -14,10 +14,10 @@ const COLUMN_COUNT = 2;
 export type ReportRow = { key: string | number; name: string; count: number };
 
 /**
- * Tabel ringkas laporan dua kolom (design/04 §7.1, design/03 §6, D-210 a): kartu dasar berjudul, opsional satu catatan,
+ * Tabel ringkas laporan dua kolom (design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, design/03-layout-navigation.md §6, D-210 a): kartu dasar berjudul, opsional satu catatan,
  * kolom identitas lalu "Kunjungan" rata kanan `tabular-nums`; tetap tabel di semua lebar, bergulir di bingkainya sendiri
  * dengan kolom pertama menempel; bingkai `ui/table` adalah kontainer gulirnya (D-273). Kosong: tabel dan judul tetap
- * tampil, kalimat kosong di satu baris yang menjangkau kedua kolom (D-273, design/04 §10).
+ * tampil, kalimat kosong di satu baris yang menjangkau kedua kolom (D-273, design/04-components/05-overlays-feedback.md §8).
  */
 export function ReportTable({
     testId,

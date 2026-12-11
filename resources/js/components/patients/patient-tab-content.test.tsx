@@ -325,7 +325,7 @@ function renderOnlyTab(tab: (typeof TAB_CASES)[number][0]) {
     });
 }
 
-// D-392 (S5, design/03 §7a, design/04 §3.1): urutan DOM = urutan tampilan; judul tab paling atas di semua lebar, bar atas dan
+// D-392 (S5, design/03-layout-navigation-tab.md §7a, design/03-layout-navigation-tab.md §7a): urutan DOM = urutan tampilan; judul tab paling atas di semua lebar, bar atas dan
 // tabel di dalam `<section>` sesudah judul. Layar lebar tidak berubah (judul, lalu "Baris per halaman" kiri dan cari kanan).
 describe.each(TAB_CASES)(
     'PatientTabContent urutan judul → cari → tabel, tab %s (D-392 S5)',

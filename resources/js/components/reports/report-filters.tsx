@@ -52,7 +52,7 @@ const PERIODS: { value: ReportPeriod; label: string }[] = [
     { value: 'month', label: 'Bulan' },
 ];
 
-/** Segmented control (design/04 §12): trek `muted`, pilihan aktif = warna tab aktif (pola tab pill design/03 §7). */
+/** Segmented control (domains/07-odontogram/ui.md §3.1): trek `muted`, pilihan aktif = warna tab aktif (pola tab pill design/03-layout-navigation-tab.md §Tab pil). */
 const SEGMENT =
     'h-11 flex-1 rounded-full px-3 text-sm first:rounded-full last:rounded-full hover:bg-card hover:text-foreground data-[state=on]:bg-tab-active data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-tab-active data-[state=on]:hover:text-primary-foreground md:h-10';
 
@@ -100,7 +100,7 @@ export function reportsUrl(
 }
 
 /**
- * Bar atas laporan (design/06 §4, D-210 a/b; tata letak "satu bar atas" 25 Nov 2026): Periode (Hari|Minggu|Bulan) +
+ * Bar atas laporan (domains/10-reports-audit/ui.md §2.1, D-210 a/b; tata letak "satu bar atas" 25 Nov 2026): Periode (Hari|Minggu|Bulan) +
  * satu tombol rentang tanggal (`DateRangeFilter`: pilihan cepat + kalender) + Cabang, Dokter, Status, Sumber (label di dalam
  * pemicu, "Cabang: Semua") + Reset, memakai `DataTableToolbar` yang sama dengan semua daftar tetapi tanpa kolom cari (laporan
  * bukan Data Table: tanpa baris bawah paginasi). Langsung diterapkan saat berubah, tanpa tombol Terapkan. Memilih Periode

@@ -37,7 +37,7 @@ const fresh = {
     default_capacity: 9,
 };
 
-// design/03 §8, D-94 A1: kerangka onboarding dikenali dari nama komponen halaman Inertia.
+// design/03-layout-navigation.md §8, D-94 A1: kerangka onboarding dikenali dari nama komponen halaman Inertia.
 describe('isOnboardingPage (D-94 A1)', () => {
     it('benar hanya untuk staff/onboarding/show', () => {
         expect(isOnboardingPage('staff/onboarding/show')).toBe(true);

@@ -17,7 +17,7 @@ import {
 import { patientOdontogramEntry } from '@/components/visits-history/patient-visit-fixture';
 import { PatientVisitOdontogram } from '@/components/visits-history/patient-visit-odontogram';
 
-// Harapan: design/06 §3 `patient/visits/show` (odontogram chart hanya-baca bila ditandai terlihat, ODONTO-07), design/04 §12
+// Harapan: domains/07-odontogram/ui.md §3.8 `patient/visits/show` (odontogram chart hanya-baca bila ditandai terlihat, ODONTO-07), domains/07-odontogram/ui.md §3.8
 // (grafik FDI, mode "Jenis gigi", legenda "Keterangan", daftar baris), keputusan USER D-180 (b) singkatan glossary §6.2
 // (`symbol` klinik menang), D-192 (d2: `condition_code`/`symbol` dari server; tanpa dialog, tanpa tepi warning).
 afterEach(() => cleanup());

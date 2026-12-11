@@ -84,7 +84,7 @@ function openMenu() {
     fireEvent.keyDown(byTest('patient-menu'), { key: 'Enter' });
 }
 
-// D-340 (design/03 §7, design/06 §4): panel kiri `staff/patients/show` = SATU Card berisi profil (avatar inisial, nama,
+// D-340 (design/03-layout-navigation-tab.md §7a, domains/01-auth-account/ui.md §3): panel kiri `staff/patients/show` = SATU Card berisi profil (avatar inisial, nama,
 // meta "umur · jenis kelamin", badge No. RM, aksi "Lainnya" + "Daftarkan ke sesi"), menu tegak bagian, lalu blok
 // Identitas dan Kontak & akun. Izin, data identitas, dan isi menu "Lainnya" tidak berubah dari header lama.
 describe('PatientProfilePanel (D-340)', () => {
@@ -319,7 +319,7 @@ describe('PatientProfilePanel (D-340)', () => {
     });
 });
 
-/** Utas kelas `order-*` di panel (mengacak urutan visual tanpa mengubah DOM, dilarang design/07 §5). */
+/** Utas kelas `order-*` di panel (mengacak urutan visual tanpa mengubah DOM, dilarang design/06-accessibility.md §Fokus keyboard). */
 function panelHasOrderClass(): boolean {
     return [...byTest('patient-profile-panel').querySelectorAll('*')].some(
         (element) =>

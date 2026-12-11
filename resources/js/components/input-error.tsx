@@ -3,7 +3,7 @@ import type { HTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
 
 /**
- * Pesan error di bawah field (design/04 §2.1): 14px `--danger-foreground` + ikon 16px.
+ * Pesan error di bawah field (design/04-components/01-buttons-forms.md §5): 14px `--danger-foreground` + ikon 16px.
  * Beri `id` agar field bisa menautkannya lewat `aria-describedby`.
  */
 export default function InputError({

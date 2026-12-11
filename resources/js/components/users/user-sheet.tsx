@@ -24,7 +24,7 @@ function helpProps(errors: Errors, field: string) {
 }
 
 /**
- * Sheet "Tambah pengguna" (design/04 §8.2, teks D-81): POST /admin/users membuat akun ber-role Asisten
+ * Sheet "Tambah pengguna" (design/04-components/05-overlays-feedback.md §2, teks D-81): POST /admin/users membuat akun ber-role Asisten
  * (D-80). Password sementara tidak ditampilkan di sini maupun di mana pun di UI (07-security §2.1).
  */
 export function UserSheet({

@@ -31,8 +31,8 @@ vi.mock('@inertiajs/react', () => ({
     }) => <form {...props}>{children({ processing: false, errors: {} })}</form>,
 }));
 
-// Harapan: design/06 §4 baris `staff/visits/show` ("Dokter/delegasi: Simpan. Asisten tanpa delegasi: Ajukan perubahan"),
-// design/04 §2.2 (satu tombol utama), kontrak D-175/D-176 (POST `staff.visits.medical-record.change-requests.store` body
+// Harapan: domains/06-clinical-records/ui.md §2.1 baris `staff/visits/show` ("Dokter/delegasi: Simpan. Asisten tanpa delegasi: Ajukan perubahan"),
+// design/04-components/01-buttons-forms.md §11 (satu tombol utama), kontrak D-175/D-176 (POST `staff.visits.medical-record.change-requests.store` body
 // `{proposed_values, reason}`; `can.update_medical_record` dan `can.request_change` bisa sama-sama true), D-177 a1/a2
 // (asisten tanpa delegasi: form + "Ajukan perubahan" utama → dialog alasan, body hanya field yang berubah, tanpa
 // perubahan → alert danger teks lang "Tidak ada perubahan catatan medis yang diajukan." tanpa dialog, sukses → form

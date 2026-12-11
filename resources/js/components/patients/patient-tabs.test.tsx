@@ -77,9 +77,9 @@ describe('PatientTabs (can_view_clinical)', () => {
     });
 });
 
-// D-340, D-343 (design/03 §7a): menu bagian = daftar tegak di panel kiri ≥1280px (menggantikan tab pill; dulu 1024px); di
+// D-340, D-343 (design/03-layout-navigation-tab.md §7a): menu bagian = daftar tegak di panel kiri ≥1280px (menggantikan tab pill; dulu 1024px); di
 // <1280px tetap satu baris yang bisa digeser. Tautan, nama, dan `aria-current` tidak berubah; target sentuh ≥44px di ponsel
-// (design/07 §5).
+// (design/06-accessibility.md §Fokus keyboard).
 describe('PatientTabs (menu tegak, D-340, D-343)', () => {
     it('daftar tegak mulai 1280px dan baris geser di bawahnya (tanpa urutan visual yang diacak)', () => {
         render(<PatientTabs patientId={5} active="summary" canViewClinical />);

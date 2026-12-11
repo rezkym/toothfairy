@@ -5,8 +5,8 @@ import { PatientVisitFields } from '@/components/visits-history/patient-visit-fi
 
 afterEach(() => cleanup());
 
-// Harapan: design/06 §3 `patient/visits/show` (kartu per field yang ditandai terlihat pasien; field tersembunyi tidak disebut
-// sama sekali), glossary §7 (label + urutan dari server), design/07 §6 (`internal_note` tidak pernah dirender), D-192 (d).
+// Harapan: domains/06-clinical-records/ui.md §2.7 `patient/visits/show` (kartu per field yang ditandai terlihat pasien; field tersembunyi tidak disebut
+// sama sekali), glossary §7 (label + urutan dari server), 04-security-privacy.md §Privasi (di layar) (`internal_note` tidak pernah dirender), D-192 (d).
 describe('PatientVisitFields (design/06 §3, glossary §7, D-192 d)', () => {
     it('satu kartu per field dari server, judul = label, isi utuh; nilai kosong "—"; tidak ada field lain', () => {
         render(

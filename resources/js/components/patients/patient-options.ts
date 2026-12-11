@@ -41,7 +41,7 @@ export function accountText(
 
 /**
  * Kalimat "{awalan} {nama}." dengan satu titik penutup: nama yang sudah berakhir titik (gelar, "S.E.") tidak ditambah titik lagi
- * (design/07 §2a, D-392 S3).
+ * (design/05-ux-writing.md §5, D-392 S3).
  */
 export function sentenceEndingWithName(
     beforeName: string,

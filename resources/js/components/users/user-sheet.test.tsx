@@ -54,7 +54,7 @@ function text(selector: string): string | null | undefined {
 }
 
 // Harapan dipindah dari Browser (D-402): ACCESS-08, D-81 (teks sheet "Tambah pengguna": judul, label, bantuan "Contoh: 0812 3456 7890",
-// keterangan role Asisten, Simpan + Kembali, Tutup, tanpa password sementara, 07-security §2.1), design/04 §2.1 dan §8.2
+// keterangan role Asisten, Simpan + Kembali, Tutup, tanpa password sementara, 07-security §2.1), design/04-components/01-buttons-forms.md §3, §5 dan design/04-components/05-overlays-feedback.md §2
 // (galat di bawah field, `aria-invalid`, `aria-describedby` bantuan lalu galat, fokus ke field galat pertama).
 describe('UserSheet "Tambah pengguna" (ACCESS-08, D-81)', () => {
     it('ACCESS-08, D-81: judul, label field, bantuan nomor HP, keterangan role Asisten, Simpan + Kembali, Tutup', () => {

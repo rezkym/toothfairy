@@ -91,7 +91,7 @@ function FileActionsCell({ file }: { file: StaffPatientMedicalFile }) {
 }
 
 /**
- * Kolom tab Lampiran `staff/patients/show` (design/04 §7.1a, FILE-02/05; D-186, D-187, D-255, D-265), diturunkan dari daftar
+ * Kolom tab Lampiran `staff/patients/show` (design/04-components/04-data-table.md §Pemakaian dan fitur, FILE-02/05; D-186, D-187, D-255, D-265), diturunkan dari daftar
  * baris lama: nama + jenis dan ukuran, status "Terlihat pasien"/"Tersembunyi" (D-168), tanggal unggah dan pengunggah, kunjungan
  * dan dokternya, "Unduh" (`<a download>` ke route unduh terotorisasi D-185) dan "Lihat kunjungan". Hanya-baca; tanpa urut kolom.
  */

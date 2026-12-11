@@ -30,10 +30,10 @@ function uploadErrors(errors: Record<string, string>): string[] {
 }
 
 /**
- * Kartu "Unggah lampiran" tab Lampiran `staff/visits/show` (design/06 §4, FILE-01/02, D-184, D-187 a/d): input multi-file
+ * Kartu "Unggah lampiran" tab Lampiran `staff/visits/show` (domains/06-clinical-records/ui.md §2.2, FILE-01/02, D-184, D-187 a/d): input multi-file
  * berlabel + teks bantuan dari PRD FILE-01 + catatan penggantian (FILE-07); tombol utama nonaktif sampai ada file dipilih;
- * memuat = spinner + nonaktif (design/04 §1). Sukses: pilihan dikosongkan, toast + baris baru dari server. Galat 422
- * per file di bawah field + `aria-invalid` + fokus ke field (design/04 §2.1), tanpa toast. Tanpa drag-and-drop.
+ * memuat = spinner + nonaktif (design/04-components/01-buttons-forms.md §1). Sukses: pilihan dikosongkan, toast + baris baru dari server. Galat 422
+ * per file di bawah field + `aria-invalid` + fokus ke field (design/04-components/01-buttons-forms.md §5), tanpa toast. Tanpa drag-and-drop.
  */
 export function MedicalFileUpload({ visitId }: { visitId: number }) {
     const input = useRef<HTMLInputElement>(null);

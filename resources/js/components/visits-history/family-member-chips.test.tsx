@@ -28,7 +28,7 @@ const members = [
     { id: 4, name: 'Dodi Pemilik' },
 ];
 
-// Harapan: design/06 §3 `patient/visits/index` filter anggota keluarga (chip); kontrak `members` + `filters.patient`
+// Harapan: domains/06-clinical-records/ui.md §2.7 `patient/visits/index` filter anggota keluarga (chip); kontrak `members` + `filters.patient`
 // (`?patient={id}`, D-191 a); D-192 (c): tampil hanya bila >1 anggota, "Semua" pertama, terpilih `--primary-soft`.
 describe('FamilyMemberChips (design/06 §3, D-191 a, D-192 c)', () => {
     it('chip "Semua" lalu per anggota; tautan ke ?patient={id}; "Semua" aktif tanpa filter', () => {

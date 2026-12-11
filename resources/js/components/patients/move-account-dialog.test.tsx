@@ -22,7 +22,7 @@ const post = vi.hoisted(() => vi.fn());
 vi.mock('@inertiajs/react', () => ({ router: { post } }));
 
 // Harapan dari D-134 (kontrak 03-system-design §2.2: body move `account_user_id`, `reason`, `relationship_to_account`,
-// galat 422 per field, toast dari server) dan teks/pola D-135 (design/04 §8.1, design/07 §2/§4): dialog bernama pasien,
+// galat 422 per field, toast dari server) dan teks/pola D-135 (design/04-components/05-overlays-feedback.md §1, design/05-ux-writing.md §4, §8.2): dialog bernama pasien,
 // satu kalimat akibat, pencarian akun (komponen walk-in D-129), hubungan, alasan wajib, "Kembali" + "Pindahkan pasien".
 // Tidak ada saran/penautan akun berdasarkan kesamaan HP [OQ-12].
 const RELATIONSHIPS = [

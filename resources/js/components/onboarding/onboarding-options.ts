@@ -53,7 +53,7 @@ const SCHEDULE_FIELDS = [
     'is_active',
 ] as const;
 
-/** Kerangka onboarding design/03 §8 berlaku di halaman ini saja (D-94 A1). */
+/** Kerangka onboarding design/03-layout-navigation.md §8 berlaku di halaman ini saja (D-94 A1). */
 export function isOnboardingPage(component: string | undefined): boolean {
     return component === 'staff/onboarding/show';
 }

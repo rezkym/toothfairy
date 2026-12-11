@@ -50,7 +50,7 @@ export const FILL_FOCUS = 0.96;
 export const MOBILE_MM = 5;
 export const MOBILE_GAP_MM = 2.4;
 
-/** Lebar layar di bawah ini = ponsel (design/02 §11; sama dengan `hooks/use-is-phone.ts`), px. */
+/** Lebar layar di bawah ini = ponsel (design/02-design-tokens.md §11; sama dengan `hooks/use-is-phone.ts`), px. */
 export const PHONE_BREAKPOINT_PX = 768;
 
 /** Bantalan kiri-kanan bingkai grafik di desktop: dua sisi `--odo-inner-pad` 16px (px). */

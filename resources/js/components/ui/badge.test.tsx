@@ -7,7 +7,7 @@ afterEach(() => {
     cleanup();
 });
 
-// Latar / teks tiap tone = design/04-components.md §5 (tabel "Nada").
+// Latar / teks tiap tone = design/04-components/02-cards-alerts-badges.md §7 dan §8 (peta tone).
 const toneClasses: Record<BadgeTone, string[]> = {
     neutral: ['bg-muted', 'text-neutral-foreground'],
     info: ['bg-info-soft', 'text-info-foreground'],
@@ -49,7 +49,7 @@ describe('Badge tone (D-37, design/04 §5)', () => {
     });
 });
 
-// design/04 §5 (spesifikasi umum): pill 24px, teks 12px/500, padding 8–10px, nowrap (D-139 butir 7 jawaban orchestrator).
+// design/04-components/02-cards-alerts-badges.md §7 (spesifikasi umum): pill 24px, teks 12px/500, padding 8–10px, nowrap (D-139 butir 7 jawaban orchestrator).
 describe('Badge bentuk (design/04 §5)', () => {
     it.each(tones)('tone %s: pill 24px, teks 12px/500, padding 8px, tidak membungkus', (tone) => {
         render(<Badge tone={tone}>Label</Badge>);
