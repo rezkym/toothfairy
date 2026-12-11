@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vite-plus/test';
 
 // Sumber: D-252 (tema UI eksperimen menggantikan aturan warna lama), DESIGN.md,
-// design/02-design-tokens.md §12, 06-code-style.md §C6.
+// design/02-design-tokens.md §12, 05-code-style-react.md §4.3.
 const cssDir = join(process.cwd(), 'resources/css');
 const jsDir = join(process.cwd(), 'resources/js');
 
@@ -86,7 +86,7 @@ const externalVariables = [
     /^--radix-/,
     /^--tw-/,
     /^--condition-color$/,
-    // Variabel hasil hitung kalender asisten, dipasang lewat `style` (06-code-style §C2, D-310 butir 10; D-312 U6).
+    // Variabel hasil hitung kalender asisten, dipasang lewat `style` (05-code-style-react.md §4.4, D-310 butir 10; D-312 U6).
     /^--slot-/,
 ];
 

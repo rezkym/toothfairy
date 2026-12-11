@@ -5,7 +5,7 @@ import PatientLayout from '@/layouts/patient-layout';
 import PublicLayout from '@/layouts/public-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
-/** Role petugas (glosarium §3): akun yang memegang salah satunya tetap memakai kerangka petugas. */
+/** Role petugas (domains/02-access-organization/spec.md §6.2): akun yang memegang salah satunya tetap memakai kerangka petugas. */
 const STAFF_ROLES = ['doctor', 'assistant', 'admin', 'superadmin'];
 
 /** Akun berperan pasien tanpa role petugas memakai kerangka pasien di halaman pengaturan akun (D-260). */

@@ -23,7 +23,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@inertiajs/react', () => ({ router: { reload: mocks.reload } }));
 vi.mock('sonner', () => ({ toast: { error: mocks.error } }));
 
-// Harapan dari kontrak POST JSON 03-system-design §2.2 (D-83: header X-XSRF-TOKEN = cookie XSRF-TOKEN yang di-decode,
+// Harapan dari kontrak POST JSON 05-code-style-react.md §4.6 (D-83: header X-XSRF-TOKEN = cookie XSRF-TOKEN yang di-decode,
 // tanpa X-Inertia, no-store) dan teks galat sesi D-84; dipakai bersama dialog undangan dan dialog reset manual (D-205).
 const fetchMock = vi.fn();
 

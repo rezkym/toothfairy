@@ -301,7 +301,7 @@
 /*
  * Centang tergambar stepper wizard (domains/08-assistant-calendar/ui-panels.md §3.11, D-320; izin orchestrator P2 msg_cfac8d13ef19): path SVG
  * `pathLength="1"`; `data-drawn="true"` = tergambar penuh. Durasi/kurva dari token gerak stepper; jeda lewat kelas
- * `delay-*`; reduced motion lewat kelas `motion-reduce:transition-none` di komponen (02 §7.5). Tanpa nilai warna.
+ * `delay-*`; reduced motion lewat kelas `motion-reduce:transition-none` di komponen (design/02-design-tokens-ukuran.md §7.5). Tanpa nilai warna.
  */
 @utility stroke-draw {
     stroke-dasharray: 1;

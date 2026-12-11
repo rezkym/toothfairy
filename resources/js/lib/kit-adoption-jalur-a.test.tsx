@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 
 import { describe, expect, it } from 'vite-plus/test';
 
-// Sumber: D-252 (kit dipakai semestinya), design/04-components/02-cards-alerts-badges.md §1 (Card), 06-code-style.md §C2 dan §C6,
+// Sumber: D-252 (kit dipakai semestinya), design/04-components/02-cards-alerts-badges.md §1 (Card), 05-code-style-react.md §4.5 dan §4.3,
 // m12-fase-3.md MT-T12.1-03. Memindai berkas milik jalur A (tabel "Kepemilikan berkas").
 const jsDir = join(process.cwd(), 'resources/js');
 

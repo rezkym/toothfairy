@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { formatPatientAge } from '@/lib/patient-age';
 
-// D-133 butir 8 (design/03-layout-navigation.md §5 contoh "34 th"; 03-system-design §2.2 D-132: umur dihitung UI dari `birth_date`
+// D-133 butir 8 (design/03-layout-navigation.md §5 contoh "34 th"; domains/01-auth-account/backend.md §5 D-132: umur dihitung UI dari `birth_date`
 // `YYYY-MM-DD` tanpa zona + shared `clinicTimezone`): "{n} th" bila >= 1 tahun, "{n} bln" bila < 1 tahun.
 const JAKARTA = 'Asia/Jakarta';
 

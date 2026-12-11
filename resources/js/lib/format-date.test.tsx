@@ -345,7 +345,7 @@ describe('formatRelativeDateTime (design/07 §3 waktu relatif notifikasi, D-160)
 });
 
 // D-171 (a): nilai `datetime-local` dibaca sebagai jam setempat zona cabang lalu dikirim sebagai ISO ber-offset
-// (server mengonversi ke UTC, 03-system-design §2.2 D-169 `valid_until`).
+// (server mengonversi ke UTC, domains/06-clinical-records/data.md §1.5 D-169 `valid_until`).
 describe('zonedDateTimeToIso (D-171)', () => {
     it.each([
         ['Asia/Jakarta', '2026-11-20T17:00:00+07:00'],
