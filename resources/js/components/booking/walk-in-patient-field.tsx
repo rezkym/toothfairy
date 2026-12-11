@@ -130,7 +130,7 @@ type WalkInPatientFieldProps = {
 };
 
 /**
- * Bagian "Pasien" varian petugas (design/05 §1, §3.4 butir 1, PRD §5.2): kolom cari (nama, HP, No. RM, NIK) + hasil
+ * Bagian "Pasien" varian petugas (domains/04-booking/ui.md §2.6, domains/04-booking/spec.md §4.8): kolom cari (nama, HP, No. RM, NIK) + hasil
  * berupa daftar baris + tombol "Pasien baru" (buat akun sementara / tanpa akun / tambah ke akun keluarga). Teks D-129
  * butir 2b–2d. Pencarian seluruh pasien klinik, identitas saja [D-128].
  */

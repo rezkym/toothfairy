@@ -25,7 +25,7 @@ function calendarDate(date: Date, timeZone: string): string {
 }
 
 /**
- * Kartu "Antrean hari ini" / blok antrean detail (design/06 §3) tampil bila sesi berlangsung hari ini di zona cabang dan
+ * Kartu "Antrean hari ini" / blok antrean detail (domains/05-queue/ui.md §3) tampil bila sesi berlangsung hari ini di zona cabang dan
  * status props bernomor aktif. Hanya penyaring tampilan (jam perangkat); nilai kartu tetap dari endpoint polling [D-158].
  */
 export function isQueueToday(
