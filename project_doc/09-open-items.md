@@ -389,7 +389,6 @@ Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua b
 - Bersih-bersih T-C: copot paket tak terpakai (T-C020); pindahkan fixture, harness, dan golden test ke folder fixture (T-C022); copot Chisel (T-C028); hapus perintah `inspire` (T-C029); perbaiki komentar PHPStan di `tests.yml` (T-C030); hapus `.gitattributes` usang (T-C031); samakan identitas `composer.json` dan `package-lock` serta tinjau SQLite (T-C032). Keputusan terkait: D-470.
 - Buktikan `not->toContain` bernilai banyak lalu pecah test kebocoran (T-C060); lepas `component(…, false)` di 32 pemakaian pada 19 berkas (T-C061). Keputusan terkait: D-471.
 - Seeder (termasuk `NearNowScheduleSeeder`) mematuhi aturan sesi, pendaftaran, dan jam buka cabang; database development, testing, dan staging diisi ulang; dibuktikan test. Keputusan terkait: D-508, D-489, D-491, D-503, D-515.
-- Betulkan rujukan dokumen lama di komentar dan judul test (sekitar 3.500 kejadian) ke format [05-code-style.md](05-code-style.md#14-komentar) §1.4. Keputusan terkait: D-549. Pemilik: [05-code-style.md](05-code-style.md). Butir ini dihapus setelah semua rujukan dibetulkan.
 
 ## Keputusan teknis saat tiket (bukan OQ)
 
