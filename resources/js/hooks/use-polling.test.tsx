@@ -14,8 +14,8 @@ import {
     usePolling,
 } from '@/hooks/use-polling';
 
-// Harapan dari 02-architecture.md §Polling (tabel interval, paragraf hook, kontrak JSON D-155/D-156), PRD LIVE-02/04/05/06,
-// butir Penjadwalan, design/04-components/02-cards-alerts-badges.md §9 dan keputusan D-157 (jawaban Orca msg_42ba7a11b9d0). Waktu dipalsukan (fake timers),
+// Harapan dari 02-architecture.md §Polling (tabel interval, paragraf hook, butir Penjadwalan), PRD LIVE-02/04/05/06,
+// kontrak JSON D-155/D-156 (domains/05-queue/backend.md §5), design/04-components/02-cards-alerts-badges.md §9 dan keputusan D-157 (jawaban Orca msg_42ba7a11b9d0). Waktu dipalsukan (fake timers),
 // `fetch` diganti stub; tidak ada jaringan.
 type Payload = {
     queue_version?: number;
@@ -183,7 +183,7 @@ describe('usePolling — fetch pertama dan interval', () => {
         expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
-    it('LIVE-05/02-architecture.md §Polling (Penjadwalan): tidak ada request baru selama request sebelumnya belum selesai', async () => {
+    it('LIVE-05, 02-architecture.md §Polling (Penjadwalan): tidak ada request baru selama request sebelumnya belum selesai', async () => {
         const pending = deferred<StubResponse>();
 
         fetchMock.mockReturnValueOnce(pending.promise);
