@@ -15,7 +15,7 @@ use Carbon\CarbonImmutable;
  * TC-01 (alur pilih dokter → sesi → konfirmasi), BOOK-06, BOOK-14, LIVE-04; sheet sukses `booking-summary-sheet`
  * domains/04-booking/ui.md §2.1 dan §3.4, design/04-components/05-overlays-feedback.md §2, design/06-accessibility.md §Fokus keyboard; keputusan D-119. Tampilan halaman dan alasan nonaktif sudah dibuktikan
  * `PatientBookingCreateTest`, isi sheet per elemen `booking-summary-sheet.test.tsx` (Vitest), kontrak HTTP
- * `OnlineBookingHttpTest`: tidak diulang di sini (08 §3 [D-111]). Durasi ≤ 4 menit (TC-01) diukur saat UAT.
+ * `OnlineBookingHttpTest`: tidak diulang di sini (06-testing-pola-browser.md §Kapan Browser dipakai [D-111]). Durasi ≤ 4 menit (TC-01) diukur saat UAT.
  */
 const FLOW_SHEET = '[role="dialog"]';
 

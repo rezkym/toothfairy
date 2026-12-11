@@ -12,14 +12,14 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 
 /**
- * BOOK-06, PRD §11.1 Detail booking; halaman `patient/appointments/show` (domains/04-booking/ui.md §2.3, design/03-layout-navigation.md §3 dan §5, design/04-components/02-cards-alerts-badges.md §3, §4 dan §8.1,
+ * BOOK-06, domains/04-booking/ui.md §1 Detail booking; halaman `patient/appointments/show` (domains/04-booking/ui.md §2.3, design/03-layout-navigation.md §3 dan §5, design/04-components/02-cards-alerts-badges.md §3, §4 dan §8.1,
  * design/04-components/03-tables-lists.md §Daftar baris dan ringkasan, design/04-components/05-overlays-feedback.md §8, design/05-ux-writing.md §15.1, design/06-accessibility.md §Fokus keyboard, teks D-139). Props (whitelist, 404/403, boolean tombol) sudah dibuktikan
  * `Feature/Appointments/PatientAppointmentShowTest` dan tiap komponen oleh Vitest (`appointment-*.test.tsx`,
  * `patient-top-bar.test.tsx`); isi halaman (judul/h1/breadcrumb, badge, nomor antrean, kartu info zona cabang, riwayat,
  * alert, keadaan kosong) oleh `pages/patient/appointments/show.test.tsx`, dan teks/tombol "Tarik pendaftaran" oleh
  * `cancel-appointment-dialog.test.tsx` + `Feature/Appointments/CancelAppointmentTest` [D-402]. Di sini hanya yang butuh
  * browser: ukuran/warna terhitung, tautan dari Beranda, keyboard D-114, alur batal sampai server, K1 390/768/1440
- * (08 §3 [D-111]). Tombol "Batalkan pendaftaran"/"Tarik
+ * (06-testing-pola-browser.md §Kapan Browser dipakai [D-111]). Tombol "Batalkan pendaftaran"/"Tarik
  * pendaftaran" + dialognya (BOOK-07/08, D-130, teks D-140; MT-T4.6-02) diuji di bagian bawah file ini. Tombol ubah
  * jadwal = MT-T4.7-02, blok antrean ter-poll = T5.5: tidak diuji di sini.
  */
@@ -482,7 +482,7 @@ it('NFR-01, design/06 §3, design/04 §1/§8.1 K1 [D-140]: 390/768/1440 — tomb
 
 /*
  * Tombol "Ubah jadwal" (MT-T4.7-02): domains/04-booking/ui.md §2.3 (aksi utama, registered sebelum cutoff; aksi lain sekunder), domains/04-booking/ui.md
- * §6 (pintu masuk), 03-system-design §2.2 D-138 (`can_reschedule`, `has_pending_reschedule`), D-143 butir 1.
+ * §3.3 (pintu masuk), domains/04-booking/backend.md §5 D-138 (`can_reschedule`, `has_pending_reschedule`), D-143 butir 1.
  */
 const RESCHEDULE_LINK = '[data-test="reschedule-appointment-link"]';
 

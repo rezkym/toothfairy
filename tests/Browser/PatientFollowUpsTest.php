@@ -13,7 +13,7 @@ use App\Models\Visit;
 use Carbon\CarbonImmutable;
 
 /**
- * MED-07, PRD §11.1 Tindak lanjut; halaman `patient/follow-ups/index` (domains/06-clinical-records/ui.md §2.7) dan kartu "Kontrol berikutnya" Beranda
+ * MED-07, domains/06-clinical-records/ui.md §1 Tindak lanjut; halaman `patient/follow-ups/index` (domains/06-clinical-records/ui.md §2.7) dan kartu "Kontrol berikutnya" Beranda
  * (domains/04-booking/ui.md §2.2) — MT-T6.8-02 bagian B, D-190. Isi halaman (judul, h1, baris tabel seluruh keluarga, badge, kosong,
  * tombol "Daftar ke dokter", kartu Beranda) dibuktikan Vitest `pages/patient/follow-ups/index.test.tsx` dan
  * `pages/patient/dashboard.test.tsx`; menu sidebar/bottom nav oleh `app-sidebar*.test.tsx` dan `patient-bottom-nav.test.tsx`

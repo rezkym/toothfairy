@@ -4,7 +4,7 @@ use App\Models\ConsentText;
 use App\Models\User;
 
 /**
- * TC-06 (browser), AUTH-01, AUTH-15, NFR-02; 08-testing §5A (error di bawah field + aria-describedby);
+ * TC-06 (browser), AUTH-01, AUTH-15, NFR-02; 06-testing-pola-browser.md §Keyboard saja (error di bawah field + aria-describedby);
  * isi halaman domains/01-auth-account/ui.md §1 baris `auth/register.tsx` + teks D-59 dibuktikan Vitest `pages/auth/register.test.tsx`.
  */
 beforeEach(function () {

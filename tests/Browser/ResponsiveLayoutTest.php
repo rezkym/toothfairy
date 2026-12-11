@@ -11,7 +11,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 
 /**
- * 08-testing.md §5A + design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh dan §Fokus keyboard (Reflow 1.4.10, Fokus terlihat 2.4.7).
+ * 06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar + design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh dan §Fokus keyboard (Reflow 1.4.10, Fokus terlihat 2.4.7).
  * Lebar uji wajib 390, 768, 1440px (design/02-design-tokens.md §11). Ukuran layar diatur dengan
  * `resize(lebar, tinggi)` Pest Browser (pestphp.com/docs/browser-testing, bagian Element Interactions).
  * Dibuat di MT-T0.9-06 untuk login dan dashboard kosong; diperluas di microtask tiap halaman.

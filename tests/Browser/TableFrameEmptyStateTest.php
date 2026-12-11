@@ -51,7 +51,7 @@ function frameDoctorWithPatients(): User
 }
 
 /**
- * Halaman `$url` di `$width`. Pola K1 (08 §3 [D-111] butir 2): test yang memeriksa banyak URL dan lebar memanggilnya dengan
+ * Halaman `$url` di `$width`. Pola K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111]): test yang memeriksa banyak URL dan lebar memanggilnya dengan
  * `$page = null` pada putaran pertama (satu `visit`), lalu menyerahkan `$page` itu kembali (`resize` + `navigate`: pemuatan ulang
  * penuh, jadi fokus dan gulir tidak terbawa). Ganti aktor (`actingAs`) berarti `$page = null` lagi.
  */

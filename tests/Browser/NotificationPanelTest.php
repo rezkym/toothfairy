@@ -15,11 +15,11 @@ use Illuminate\Support\Str;
 
 /**
  * Lonceng + panel notifikasi di tempat: domains/09-notifications/ui.md §2 dan §3.1 (termasuk kerapian D-31), design/03-layout-navigation.md §2.2 dan §3,
- * 08 §5A baris lonceng, PRD LIVE-01/03/04, D-19, DL-53, D-159 (kontrak backend), D-160 (keputusan tampilan).
+ * domains/09-notifications/tests.md §2 baris lonceng, PRD LIVE-01/03/04, D-19, DL-53, D-159 (kontrak backend), D-160 (keputusan tampilan).
  * Isi prop/URL/flash sudah dibuktikan Feature `Notifications/MarkNotificationReadTest`, isi komponen (state, teks,
  * kelas) oleh Vitest `notification-bell.test.tsx`; di sini hanya yang butuh browser: panel di tempat (URL dan penanda
  * `window` tetap), partial reload nyata, fokus/Tab/Esc/klik luar + cincin D-114, angka dari respons POST tanpa
- * menunggu polling, membuka objek, dan posisi/ukuran panel di 390/768/1440 (K1, 08 §3 [D-111]).
+ * menunggu polling, membuka objek, dan posisi/ukuran panel di 390/768/1440 (K1, 06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111]).
  */
 const BELL = '[data-test="notification-bell"]';
 const BELL_PANEL = '[data-test="notification-panel"]';

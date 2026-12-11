@@ -9,7 +9,7 @@ use App\Support\TemporaryPassword;
  * alur tambah/galat server, keyboard-fokus, dan tata letak.
  * ACCESS-08/09, DL-38; halaman `admin/users` versi awal (domains/02-access-organization/ui.md §2.3, teks D-81): tabel & daftar
  * design/04-components/03-tables-lists.md §Tabel dan bingkai gulir + design/03-layout-navigation.md §6, sheet design/04-components/05-overlays-feedback.md §2, field design/04-components/01-buttons-forms.md §3, menu design/03-layout-navigation-sidebar.md §2.1,
- * kontrak D-80 (03-system-design §2.2). Cari/filter/paginasi/ubah role/nonaktif diuji di UserAccessManagementFlowTest (D-214), reset password di
+ * kontrak D-80 (domains/02-access-organization/backend.md §1). Cari/filter/paginasi/ubah role/nonaktif diuji di UserAccessManagementFlowTest (D-214), reset password di
  * ManualPasswordResetFlowTest.
  */
 function userAdmin(array $attributes = []): User

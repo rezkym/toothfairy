@@ -3,7 +3,7 @@
 use App\Models\User;
 
 /**
- * Pemeriksaan lebar memakai pola K1 (satu `it()`, resize + refresh per lebar; 08 §3 butir 2) [D-111, D-402].
+ * Pemeriksaan lebar memakai pola K1 (satu `it()`, resize + refresh per lebar; 06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar) [D-111, D-402].
  *
  * Kerangka auth: design/03-layout-navigation.md §Kerangka auth dan keputusan D-47 butir (4) — kartu putih maks 440px di tengah
  * layar mint, merek teks D-46 di atas kartu (tanpa ikon), radius 16px, border, tanpa bayangan,

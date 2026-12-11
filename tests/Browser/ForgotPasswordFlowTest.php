@@ -6,11 +6,11 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
 /**
- * AUTH-10, AUTH-11, OPS-08, PRD §5.7; isi halaman domains/01-auth-account/ui.md §1 baris `auth/forgot-password`, `auth/verify-otp`,
+ * AUTH-10, AUTH-11, OPS-08, domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP; isi halaman domains/01-auth-account/ui.md §1 baris `auth/forgot-password`, `auth/verify-otp`,
  * `auth/reset-password`; design/04-components/01-buttons-forms.md §3 (field) dan §7 (OTP satu input); design/05-ux-writing.md §15.3 (nomor tersamar); design/06-accessibility.md §Fokus keyboard (fokus);
- * kontrak backend 03-system-design §2.2 (D-199, D-200); teks dan keputusan tampilan D-201.
+ * kontrak backend domains/01-auth-account/backend.md §1 dan §5 (D-199, D-200); teks dan keputusan tampilan D-201.
  * Feature test kontrak (props/flash/status) sudah ada di tests/Feature/Otp/PasswordResetOtpTest.php dan tidak diulang
- * di sini (08 §3 D-111). Isi halaman dan alert dibuktikan Vitest pages/auth/{forgot-password,verify-otp,reset-password}.test.tsx
+ * di sini (06-testing-pola-browser.md §Kapan Browser dipakai, D-111). Isi halaman dan alert dibuktikan Vitest pages/auth/{forgot-password,verify-otp,reset-password}.test.tsx
  * [D-402]; file ini memeriksa alur ujung-ke-ujung, tata letak terhitung, dan keyboard/fokus.
  */
 const FORGOT_FLOW_WA_URL = 'http://whatsapp.test:3001';

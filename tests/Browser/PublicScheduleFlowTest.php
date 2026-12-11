@@ -7,7 +7,7 @@ use App\Models\DoctorBranch;
 use Carbon\CarbonImmutable;
 
 /**
- * BOOK-01, PRD §11.1, DL-43; halaman `public/schedule` (domains/03-schedule-sessions/ui.md §2). Isi halaman, kosong "Belum ada sesi pada tanggal ini.", tombol
+ * BOOK-01, domains/03-schedule-sessions/ui.md §1, DL-43; halaman `public/schedule` (domains/03-schedule-sessions/ui.md §2). Isi halaman, kosong "Belum ada sesi pada tanggal ini.", tombol
  * "Masuk untuk mendaftar" dan pemilih cabang dibuktikan Vitest `pages/public/schedule.test.tsx`; filter server (D-105) dibuktikan Feature
  * `PublicScheduleTest`. Di sini hanya alur keyboard (§5A) dan ukuran/target sentuh.
  */

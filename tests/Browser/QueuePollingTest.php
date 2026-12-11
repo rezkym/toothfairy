@@ -11,11 +11,11 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 
 /**
- * QUEUE-03, QUEUE-09, LIVE-02/04/06, TC-21 (bagian browser), TC-31 (bagian browser), 08 §5A "Polling tidak memindah
+ * QUEUE-03, QUEUE-09, LIVE-02/04/06, TC-21 (bagian browser), TC-31 (bagian browser), 06-testing-pola-browser.md §Polling di Browser "Polling tidak memindah
  * fokus/scroll"; pemasangan MT-T5.5-02 [D-158]. Perubahan dibuat langsung di database saat halaman terbuka, lalu
  * assertion Pest Browser (diulang otomatis, batas 5 dtk > satu siklus 2 dtk) menunggu nilai baru tampil. Tanpa reload
  * dibuktikan dengan penanda `window.__queuePollingMark` yang tetap ada. Dua perubahan berturut-turut yang masing-masing
- * ditunggu = ≥ 2 siklus polling (tanpa `->wait()`, 08 §3 [D-111]). Isi JSON endpoint sudah dibuktikan Feature
+ * ditunggu = ≥ 2 siklus polling (tanpa `->wait()`, 06-testing-pola-browser.md §Penantian: tanpa jeda tetap [D-111]). Isi JSON endpoint sudah dibuktikan Feature
  * (`Feature/Polling/*`), hook dan komponen oleh Vitest; di sini hanya integrasi di halaman nyata. Waktu nyata (browser
  * tidak memakai travelTo).
  */
@@ -92,7 +92,7 @@ function pollingPatientOwner(): array
 }
 
 /**
- * Elemen fokus + posisinya di layar. "Tidak memindah scroll" (PRD §11.5) diukur sebagai posisi elemen fokus di viewport
+ * Elemen fokus + posisinya di layar. "Tidak memindah scroll" (02-architecture.md §Polling) diukur sebagai posisi elemen fokus di viewport
  * yang tetap: bila isi di atasnya berubah tinggi, scroll anchoring browser boleh menggeser `scrollY` justru agar
  * elemen itu tidak melompat [D-158].
  */

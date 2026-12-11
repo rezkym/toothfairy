@@ -6,7 +6,7 @@ use Spatie\Activitylog\Models\Activity;
 
 /**
  * TC-06 (login HP, browser), AUTH-02, AUTH-03, AUTH-13, NFR-02;
- * isi halaman domains/01-auth-account/ui.md §1 baris `auth/login.tsx` + teks D-61; kontrak login 03-system-design §2.2 (D-60).
+ * isi halaman domains/01-auth-account/ui.md §1 baris `auth/login.tsx` + teks D-61; kontrak login domains/01-auth-account/backend.md §1 dan §3 (D-60).
  * Isi halaman, galat, dan alert dibuktikan Vitest `resources/js/pages/auth/login.test.tsx` + Feature `Auth/LoginTest` [D-402];
  * file ini hanya alur, tata letak terhitung, dan keyboard/fokus.
  */

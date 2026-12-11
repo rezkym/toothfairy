@@ -46,7 +46,7 @@ it('D-237 butir 2: Superadmin mengganti nomor akun nonaktif lewat menu baris —
 
 /**
  * Wadah gulir isi sheet (ancestor ber-`overflow-y: auto|scroll` dari kolom nomor) tidak bergulir ke samping dan kolom nomor tidak
- * melewati tepi sheet; 08 §3h [D-334]. Satu string JS karena `$page->script()` hanya menerima itu.
+ * melewati tepi sheet; 06-testing-pola-browser.md §Sheet dan dialog: tanpa gulir samping [D-334]. Satu string JS karena `$page->script()` hanya menerima itu.
  */
 const PHONE_SHEET_PROBE = <<<'JS'
 () => {

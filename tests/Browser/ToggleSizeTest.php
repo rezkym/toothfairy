@@ -58,12 +58,12 @@ function assertToggleLayout(mixed $page, string $name, int $width): void
 }
 
 /**
- * Dialog sudah diam: `[role="dialog"]` ada dan animasi bukanya (beserta turunannya) tidak berjalan lagi (08 §3 [D-111] butir 6),
+ * Dialog sudah diam: `[role="dialog"]` ada dan animasi bukanya (beserta turunannya) tidak berjalan lagi (06-testing-pola-browser.md §Penantian: tanpa jeda tetap [D-111]),
  * pengganti jeda tetap `wait(0.5)`. Berkas ini mandiri (file test lain tidak dimuat pada proses paralel).
  */
 const TOGGLE_DIALOG_SETTLED = '() => { const dialog = document.querySelector(\'[role="dialog"]\'); return dialog !== null && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
 
-// Pola K1 (08 §3 [D-111] butir 2): satu `visit` per test, tiap lebar `resize` + `refresh` (dialog tertutup lagi) lalu seluruh pemeriksaan.
+// Pola K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111]): satu `visit` per test, tiap lebar `resize` + `refresh` (dialog tertutup lagi) lalu seluruh pemeriksaan.
 it('D-251 butir 4: dialog "Pindahkan ke akun lain" — segmented Akun tujuan 44px di ponsel, 40px ≥768px', function () {
     [$patient] = toggleFixture();
 

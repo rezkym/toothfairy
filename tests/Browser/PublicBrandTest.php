@@ -6,7 +6,7 @@
  * horizontal, tombol "Masuk" dan "Daftar akun" tidak berubah (44px di ponsel <768px, 40px di atasnya), tautan beranda memenuhi area
  * sentuh yang sama (design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh, DESIGN.md aturan 10: ≥44px di <768px, ≥40px di atasnya), nama paling banyak satu baris di 390/768/1440 dan
  * paling banyak dua baris di 360 (design/03-layout-navigation.md §Kerangka publik, hitungan baris diukur pada elemen teks nama), fokus tautan beranda terlihat.
- * Pola K1 (08-testing §3): satu `it()`, lebar berurutan 360/390/768/1440.
+ * Pola K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar): satu `it()`, lebar berurutan 360/390/768/1440.
  */
 const PUBLIC_BRAND_WIDTHS = [360, 390, 768, 1440];
 

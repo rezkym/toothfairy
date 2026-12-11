@@ -6,7 +6,7 @@ use App\Models\User;
 /**
  * ODONTO-02, D-12, D-215; halaman `admin/tooth-conditions` (domains/07-odontogram/ui.md §3.9), tabel & daftar design/04-components/03-tables-lists.md §Tabel dan bingkai gulir + design/03-layout-navigation.md §6,
  * sheet design/04-components/05-overlays-feedback.md §2, field design/04-components/01-buttons-forms.md §3, kosong design/04-components/05-overlays-feedback.md §8, fokus D-114, menu design/03-layout-navigation-sidebar.md §2.1.
- * Hanya yang tak bisa dibuktikan Feature/Vitest (08 §3 D-111): alur ujung-ke-ujung, ukuran/warna terhitung, keyboard.
+ * Hanya yang tak bisa dibuktikan Feature/Vitest (06-testing-pola-browser.md §Kapan Browser dipakai, D-111): alur ujung-ke-ujung, ukuran/warna terhitung, keyboard.
  * [D-402] Isi tabel, teks sheet, galat, dan menu dipindah ke Vitest (`pages/admin/tooth-conditions`, `tooth-condition-sheet`,
  * `tooth-condition-table`, `app-sidebar*`) dan Feature `ToothConditionManagementTest`; menu per peran ada di test menu gabungan.
  * Warna terhitung kotak (rgb) tetap di sini karena jsdom tidak menghitung variabel CSS.

@@ -10,12 +10,12 @@ use App\Models\Patient;
 use App\Models\User;
 
 /**
- * AUTH-14, PRD §12.3, D-24, D-36; isi halaman domains/01-auth-account/ui.md §1 baris `auth/forgot-password` (link kode reset), `auth/reset-code`,
+ * AUTH-14, domains/01-auth-account/spec.md §Pemulihan dengan kode reset dari klinik, D-24, D-36; isi halaman domains/01-auth-account/ui.md §1 baris `auth/forgot-password` (link kode reset), `auth/reset-code`,
  * `auth/reset-password`; §4 `staff/patients/show` (menu "Lainnya" → "Reset password") dan §5 `admin/users` (menu baris);
- * design/04-components/01-buttons-forms.md §3 dan §5, design/04-components/02-cards-alerts-badges.md §3, design/04-components/05-overlays-feedback.md §1; design/06-accessibility.md §Fokus keyboard; kontrak backend 03-system-design §2.2 [D-204]; teks & aturan tampil D-205.
+ * design/04-components/01-buttons-forms.md §3 dan §5, design/04-components/02-cards-alerts-badges.md §3, design/04-components/05-overlays-feedback.md §1; design/06-accessibility.md §Fokus keyboard; kontrak backend domains/01-auth-account/backend.md §1 dan §3 [D-204]; teks & aturan tampil D-205.
  * Kontrak status/data/otorisasi sudah di tests/Feature/Auth/ManualPasswordResetTest.php dan isi/galat dialog di Vitest
  * `manual-reset-dialog.test.tsx`; isi halaman `auth/reset-code` dan alert-nya di Vitest `pages/auth/reset-code.test.tsx` [D-402];
- * file ini memeriksa alur ujung-ke-ujung, tata letak terhitung, dan keyboard/fokus (08 §3 D-111).
+ * file ini memeriksa alur ujung-ke-ujung, tata letak terhitung, dan keyboard/fokus (06-testing-pola-browser.md §Kapan Browser dipakai, D-111).
  */
 const MRF_PHONE = '6281234567890';
 const MRF_CODE = 'K7M2QX9P';

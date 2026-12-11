@@ -21,7 +21,7 @@ it('D-238 butir 3: Masuk dan Daftar — kolom isian dan tombol kirim >= 44px di 
 }
 JS;
 
-    // Pola K1 (08 §3 [D-111] butir 2): satu `visit`, tiap lebar `resize` + `refresh`.
+    // Pola K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111]): satu `visit`, tiap lebar `resize` + `refresh`.
     $page = visit($path);
     foreach ([[390, 44], [768, 40], [1440, 40]] as [$width, $expected]) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();

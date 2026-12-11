@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
 /**
  * BOOK-01, BOOK-11, BOOK-14, BOOK-19, D-15, DL-50; halaman `patient/booking/create` (domains/04-booking/ui.md §2.1) varian pasien
  * domains/04-booking/ui.md §2.1, §3, §4.1, §5 dan §6, serta design/06-accessibility.md §Fokus keyboard; alert design/04-components/02-cards-alerts-badges.md §3; teks dan keputusan D-118. Kontrak props/422 D-116/D-117 sudah
- * dibuktikan `tests/Feature/Appointments/OnlineBookingHttpTest.php`, tidak diulang di sini (08 §3 [D-111]). Isi halaman
+ * dibuktikan `tests/Feature/Appointments/OnlineBookingHttpTest.php`, tidak diulang di sini (06-testing-pola-browser.md §Kapan Browser dipakai [D-111]). Isi halaman
  * (judul, panel, checklist, alert sudah terdaftar/kuota tinggal 1, tombol Kembali, seluruh mode ubah jadwal) dibuktikan
  * Vitest `pages/patient/booking/create.test.tsx` [D-402]; di sini hanya 422 dari server sungguhan, gagal jaringan,
  * keyboard, ukuran/posisi terhitung (K1), dan alur kirim sampai server.
@@ -226,7 +226,7 @@ it('design/05 §2, D-118 butir 1 [D-137]: tombol Kembali di header ≥1024px set
 /*
  * Mode ubah jadwal (MT-T4.7-02): domains/04-booking/ui.md §2.1 (pasien terkunci, dokter/cabang terisi, kartu "Jadwal saat ini", alert info
  * jadwal lama tetap berlaku + "Aturan sementara" [DL-45, OQ-05 TERBUKA]), design/05-ux-writing.md §4 dan §15.1, kontrak GET/POST D-131
- * (03-system-design §2.2), teks D-143. Props/422/Policy sudah dibuktikan `Feature/Appointments/RescheduleAppointmentTest`
+ * (domains/04-booking/backend.md §1 dan §2), teks D-143. Props/422/Policy sudah dibuktikan `Feature/Appointments/RescheduleAppointmentTest`
  * (MT-T4.7-01); di sini hanya yang butuh browser.
  */
 const RESCHEDULE_SHEET = '[role="dialog"]';

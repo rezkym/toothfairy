@@ -8,7 +8,7 @@ use Spatie\Activitylog\Models\Activity;
 /**
  * ACCESS-08, ACCESS-09, OPS-05; halaman `admin/users` bagian B MT-T8.3-01 (D-214): cari (nama/HP) + filter role + paginasi
  * 20/halaman (kontrak D-213 g), chip role, sheet "Ubah role dan izin", dialog nonaktifkan/aktifkan kembali. Harapan dari
- * domains/02-access-organization/ui.md §2.3 (+ catatan D-213), design/04-components/01-buttons-forms.md §3, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, design/04-components/05-overlays-feedback.md §1 dan §2, design/05-ux-writing.md §4 dan §8, design/06-accessibility.md §Fokus keyboard, kontrak D-213 (03-system-design §2.2) dan
+ * domains/02-access-organization/ui.md §2.3 (+ catatan D-213), design/04-components/01-buttons-forms.md §3, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, design/04-components/05-overlays-feedback.md §1 dan §2, design/05-ux-writing.md §4 dan §8, design/06-accessibility.md §Fokus keyboard, kontrak D-213 (domains/02-access-organization/backend.md §1) dan
  * jawaban orchestrator D-214 (a)–(g). Fitur halaman versi awal tetap di UserManagementFlowTest (D-111: file baru).
  * [D-402] Bar atas, chip role, isi menu baris, galat klien di sheet akses, dan alert dialog nonaktifkan dipindah ke Vitest
  * (`pages/admin/users`, `user-table`, `user-access-branches`, `user-access-sheet`, `user-status-dialog`) dan Feature.
@@ -51,7 +51,7 @@ function uamRowNames(mixed $page): array
 }
 
 /**
- * Memilih opsi filter [D-402; 08 §3 butir 6: tunggu keadaan, bukan jeda]. Radix Select menulis `data-state="closed"` pada
+ * Memilih opsi filter [D-402; 06-testing-pola-browser.md §Penantian: tanpa jeda tetap: tunggu keadaan, bukan jeda]. Radix Select menulis `data-state="closed"` pada
  * pemicu sejak dipasang, jadi syarat itu sendirian sudah benar sebelum apa pun terjadi dan tidak menunggu transisi.
  * Yang ditunggu di sini: pemicu ada, tertutup, DAN daftar pilihan (`[role="listbox"]`, dirender di portal) sudah hilang
  * dari DOM, yakni animasi keluar pilihan sebelumnya selesai. `assertScript` mengulang sampai benar. Selesainya
