@@ -20,7 +20,7 @@ type DashboardCounts = {
     completed_today: number;
 };
 
-/** Props `staff/dashboard` (03-system-design §2.2, D-123 pengingat + D-161 kartu/sesi/praktik). */
+/** Props `staff/dashboard` (domains/04-booking/backend.md §5, D-123 pengingat + D-161 kartu/sesi/praktik). */
 type Props = {
     pendingApprovalsReminderCount: number;
     dashboardCounts: DashboardCounts;
@@ -29,7 +29,7 @@ type Props = {
     nextQueueSessionId: number | null;
 };
 
-/** Kartu angka design/06 §4 butir (2), urutan dan definisi D-161. */
+/** Kartu angka domains/04-booking/ui.md §2.7 butir (2), urutan dan definisi D-161. */
 const COUNT_CARDS: { key: keyof DashboardCounts; label: string }[] = [
     { key: 'pending_approval', label: 'Menunggu persetujuan' },
     { key: 'registered_today', label: 'Terdaftar hari ini' },
@@ -38,7 +38,7 @@ const COUNT_CARDS: { key: keyof DashboardCounts; label: string }[] = [
 ];
 
 /**
- * `staff/dashboard` (design/06 §4, REPORT-01, BOOK-17, PRD §11.2; teks D-124, D-162): (1) alert pengingat "N pendaftaran
+ * `staff/dashboard` (domains/04-booking/ui.md §2.7, REPORT-01, BOOK-17, domains/04-booking/ui.md §1; teks D-124, D-162): (1) alert pengingat "N pendaftaran
  * menunggu untuk sesi hari ini" + "Tinjau" (D-124, tanpa alert bila 0); (2) kartu angka 4 kolom (2×2 ponsel); (3) "Sesi
  * hari ini"; (4) "Dokter & cabang yang Anda tangani" (chip cabang). Tombol utama "Buka antrean" = sesi pilihan server
  * `nextQueueSessionId`. Tanpa izin `queue.manage` seksi (3) dan tombol utama tidak dirender (D-162 Q5). Tanpa polling.
@@ -65,7 +65,7 @@ export default function Dashboard({
                         Dashboard
                     </h1>
 
-                    {/* Ponsel: tombol utama penuh lebar di bawah judul (design/03 §5 butir 5). */}
+                    {/* Ponsel: tombol utama penuh lebar di bawah judul (design/03-layout-navigation.md §5). */}
                     {canManageQueue && nextQueueSessionId !== null && (
                         <Button
                             asChild
@@ -110,7 +110,7 @@ export default function Dashboard({
                     </Alert>
                 )}
 
-                {/* Kartu angka (design/04 §3): 4 kolom ≥768px, 2×2 ponsel. */}
+                {/* Kartu angka (design/04-components/02-cards-alerts-badges.md §5): 4 kolom ≥768px, 2×2 ponsel. */}
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
                     {COUNT_CARDS.map(({ key, label }) => (
                         <Card
@@ -148,7 +148,7 @@ export default function Dashboard({
 }
 
 /**
- * Seksi "Dokter & cabang yang Anda tangani" (design/06 §4 butir (4), PRD §11.2, D-162 Q7): daftar baris design/04 §7.2,
+ * Seksi "Dokter & cabang yang Anda tangani" (domains/04-booking/ui.md §2.7 butir (4), domains/04-booking/ui.md §1, D-162 Q7): daftar baris design/04-components/03-tables-lists.md §Daftar baris dan ringkasan,
  * avatar inisial + nama dokter + chip cabang (Badge neutral, pola `admin/doctors`). Kosong: bingkai + judul + satu kalimat.
  */
 function HandledDoctorList({ doctors }: { doctors: SessionDoctor[] }) {

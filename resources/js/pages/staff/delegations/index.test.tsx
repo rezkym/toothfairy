@@ -750,11 +750,11 @@ describe('staff/delegations — prefill sheet Minta izin edit untuk asisten (D-1
     });
 });
 
-// D-172 + design/04 §9.4 (dipindah dari `StaffDelegationsIndexTest`, D-402): permintaan yang sudah diputuskan di tempat lain
+// D-172 + design/04-components/05-overlays-feedback.md §7 (dipindah dari `StaffDelegationsIndexTest`, D-402): permintaan yang sudah diputuskan di tempat lain
 // dijawab 422 oleh server saat dokter menekan Setujui. Halaman meneruskan galat itu ke sheet sebagai alert (role="alert")
 // dan sheet tetap terbuka. Server dan teks galatnya dibuktikan Feature `MedicalEditDelegationRequestTest`; di sini hanya
 // sambungan halaman (`onError` router -> prop `error` sheet).
-describe('staff/delegations — 422 saat Setujui tampil sebagai alert di sheet yang tetap terbuka (D-172, design/04 §9.4)', () => {
+describe('staff/delegations — 422 saat Setujui tampil sebagai alert di sheet yang tetap terbuka (D-172, design/04-components/05-overlays-feedback.md §7)', () => {
     it('onError router menampilkan "Permintaan delegasi ini sudah diputuskan." sebagai alert, sheet tidak menutup, dan POST ke rute approve', async () => {
         pageState.url = '/staff/delegations?tab=permintaan';
         pageWith();

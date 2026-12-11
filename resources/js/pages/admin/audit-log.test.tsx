@@ -93,7 +93,7 @@ function renderPage(
     );
 }
 
-// Harapan dipindah dari Browser (D-402): design/06 §5 baris admin/audit-log (h1, tanpa tombol utama, tabel), D-219 (a), D-288
+// Harapan dipindah dari Browser (D-402): domains/10-reports-audit/ui.md §2.2 (baris admin/audit-log) (h1, tanpa tombol utama, tabel), D-219 (a), D-288
 // (jumlah di rentang baris bawah), D-273 (kosong tetap berbentuk tabel; kalimat "belum ada" vs "tidak cocok").
 describe('admin/audit-log (OPS-05, D-219)', () => {
     it('judul halaman dan h1 "Audit log"', () => {
@@ -105,7 +105,7 @@ describe('admin/audit-log (OPS-05, D-219)', () => {
         ).toBe('Audit log');
     });
 
-    it('design/06 §5: tanpa tombol utama di halaman', () => {
+    it('domains/10-reports-audit/ui.md §2.2: tanpa tombol utama di halaman', () => {
         renderPage([ENTRY]);
 
         const primary = Array.from(

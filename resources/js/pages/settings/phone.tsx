@@ -15,7 +15,7 @@ type PageProps = {
     auth: { user: { phone: string } };
 };
 
-/** Setelah submit gagal, fokus pindah ke field error (design/04 §2.1); menunggu form selesai memproses. */
+/** Setelah submit gagal, fokus pindah ke field error (design/04-components/01-buttons-forms.md §5); menunggu form selesai memproses. */
 function FocusFirstError({
     errors,
     processing,
@@ -33,7 +33,7 @@ function FocusFirstError({
 }
 
 /**
- * Kontrak [D-68, 03-system-design §2.2]: PATCH `phone`, error key `phone`, sukses → profil + toast.
+ * Kontrak [D-68, domains/01-auth-account/backend.md §1, §2]: PATCH `phone`, error key `phone`, sukses → profil + toast.
  * Dibuka setelah konfirmasi password kit. Teks halaman D-69.
  */
 export default function Phone() {

@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { index } from '@/routes/admin/settings';
 
-/** Props kontrak D-108 (03-system-design §2.2): hanya key terdaftar. */
+/** Props kontrak D-108 (domains/11-admin-settings/backend.md §5): hanya key terdaftar. */
 type Props = {
     systemSettings: { default_session_capacity: number };
 };
@@ -17,7 +17,7 @@ type Props = {
 const FIELDS = ['default_session_capacity'];
 
 /**
- * `admin/settings` (design/06 §5, OPS-07, SCHED-07; teks D-109): satu seksi "Kuota default sesi" berisi satu field
+ * `admin/settings` (domains/11-admin-settings/ui.md §2, OPS-07, SCHED-07; teks D-109): satu seksi "Kuota default sesi" berisi satu field
  * dan satu tombol Simpan. Galat server `value` ditautkan ke field, galat `key` tampil di atas tombol.
  */
 export default function Settings({ systemSettings }: Props) {
@@ -47,7 +47,7 @@ export default function Settings({ systemSettings }: Props) {
                         className="space-y-6"
                     >
                         {({ processing, errors }) => {
-                            // Galat server memakai kunci `value`; id field dipakai untuk fokus & aria (design/04 §2.1).
+                            // Galat server memakai kunci `value`; id field dipakai untuk fokus & aria (design/04-components/01-buttons-forms.md §5).
                             const fieldErrors = {
                                 default_session_capacity: errors.value,
                             };

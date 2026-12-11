@@ -17,7 +17,7 @@ import {
 
 import OnboardingShow from '@/pages/staff/onboarding/show';
 
-// Harapan dari design/06 §4 (`staff/onboarding/show`), D-94 (teks & pola), D-92 (kontrak props & satu POST complete), D-91 (sheet jadwal),
+// Harapan dari domains/02-access-organization/ui.md §2.5 (`staff/onboarding/show`), D-94 (teks & pola), D-92 (kontrak props & satu POST complete), D-91 (sheet jadwal),
 // D-93 (galat baris jadwal), TC-13. Alur lewat server (redirect, DB, toast), fokus, keyboard, dan ukuran diuji lewat Browser;
 // gerbang dan pesan server lewat Feature `AssignmentOnboardingTest`.
 const mocks = vi.hoisted(() => ({
@@ -116,7 +116,7 @@ function byTest(id: string): HTMLElement {
     return element;
 }
 
-/** Pilih opsi Radix Select di jsdom (08 §3a). */
+/** Pilih opsi Radix Select di jsdom (06-testing-konvensi.md §Vitest Data Table). */
 function pick(field: string, label: string) {
     fireEvent.keyDown(document.getElementById(field) as HTMLElement, {
         key: 'ArrowDown',
@@ -295,7 +295,7 @@ describe('staff/onboarding/show — isi halaman (ACCESS-05, D-94)', () => {
         ).toBe(true);
     });
 
-    it('ACCESS-04, D-83, design/04 §2.1: kode undangan salah tampil di bawah field, menandai field, dan fokus pindah ke sana', () => {
+    it('ACCESS-04, D-83, design/04-components/01-buttons-forms.md §5: kode undangan salah tampil di bawah field, menandai field, dan fokus pindah ke sana', () => {
         mocks.codeErrors = {
             code: 'Kode undangan tidak dapat digunakan. Silakan minta kode baru kepada dokter.',
         };

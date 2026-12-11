@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { dashboard } from '@/routes';
 import { edit } from '@/routes/profile';
 
-/** Props halaman keterangan (OQ-28, 03-system-design §2.2): alasan dan teks dari server (`lang/id/dashboard.php`). */
+/** Props halaman keterangan (OQ-28, domains/02-access-organization/backend.md §5): alasan dan teks dari server (`lang/id/dashboard.php`). */
 type Props = {
     reason: 'no_branch' | 'no_role' | 'no_access';
     title: string;

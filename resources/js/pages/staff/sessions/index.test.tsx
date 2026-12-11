@@ -170,8 +170,8 @@ function dialog(): HTMLElement {
     return screen.getByRole('dialog');
 }
 
-// Harapan: SCHED-06, SCHED-08, SCHED-09, SCHED-12; design/06 §4 baris `staff/sessions/index`, design/04 §5.2 (badge SessionState),
-// design/04 §8.2 (sheet), teks dan pola D-102, D-288/D-291/D-292 (filter berlabel di pemicu, rentang di baris bawah), D-103/D-104
+// Harapan: SCHED-06, SCHED-08, SCHED-09, SCHED-12; domains/03-schedule-sessions/ui.md §2 (baris `staff/sessions/index`), design/04-components/02-cards-alerts-badges.md §8.2 (badge SessionState),
+// design/04-components/05-overlays-feedback.md §2 (sheet), teks dan pola D-102, D-288/D-291/D-292 (filter berlabel di pemicu, rentang di baris bawah), D-103/D-104
 // (pendaftar terdampak). Dipindah dari `SessionManagementFlowTest` (D-402): isi halaman dibuktikan di sini; simpan ke server dan
 // fokus nyata tetap di Browser, kontrak props dan filter server di Feature.
 describe('staff/sessions — isi halaman (SCHED-08, D-102, D-288, D-291, D-292)', () => {

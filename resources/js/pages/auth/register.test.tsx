@@ -11,8 +11,8 @@ import {
 
 import Register from '@/pages/auth/register';
 
-// Harapan dari design/06 §1 baris `auth/register` + teks D-59, TC-06 (isi halaman), AUTH-15 (persetujuan, dialog teks aktif),
-// design/04 §2.1 (galat di bawah field + aria-describedby) dan D-58 (pesan konfirmasi password). Alur kirim, fokus ke field galat,
+// Harapan dari domains/01-auth-account/ui.md §1 (baris `auth/register`) + teks D-59, TC-06 (isi halaman), AUTH-15 (persetujuan, dialog teks aktif),
+// design/04-components/01-buttons-forms.md §5 (galat di bawah field + aria-describedby) dan D-58 (pesan konfirmasi password). Alur kirim, fokus ke field galat,
 // Esc pada dialog, dan fokus keyboard diuji lewat Browser.
 const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,
@@ -66,7 +66,7 @@ function renderPage() {
 }
 
 beforeEach(() => {
-    // Radix Checkbox memakai ResizeObserver, yang tidak ada di jsdom (08 §3a butir 2).
+    // Radix Checkbox memakai ResizeObserver, yang tidak ada di jsdom (06-testing-konvensi.md §Vitest).
     vi.stubGlobal(
         'ResizeObserver',
         class {
@@ -148,7 +148,7 @@ describe('auth/register (AUTH-01, AUTH-15, D-59)', () => {
         ).toBeNull();
     });
 
-    it('AUTH-15, design/04 §8.1: "Baca selengkapnya" membuka dialog dengan judul, versi, isi bernomor, dan tombol Kembali', () => {
+    it('AUTH-15, domains/01-auth-account/ui.md §3: "Baca selengkapnya" membuka dialog dengan judul, versi, isi bernomor, dan tombol Kembali', () => {
         renderPage();
 
         expect(screen.queryByRole('dialog')).toBeNull();
@@ -175,7 +175,7 @@ describe('auth/register (AUTH-01, AUTH-15, D-59)', () => {
         ).toBe('false');
     });
 
-    it('D-58, design/04 §2.1: konfirmasi password berbeda tampil di bawah field password, menandai field dan terhubung aria-describedby', () => {
+    it('D-58, design/04-components/01-buttons-forms.md §5: konfirmasi password berbeda tampil di bawah field password, menandai field dan terhubung aria-describedby', () => {
         state.errors = { password: 'Konfirmasi password tidak sama.' };
         renderPage();
 
@@ -196,7 +196,7 @@ describe('auth/register (AUTH-01, AUTH-15, D-59)', () => {
         ).toBeNull();
     });
 
-    it('TC-07, design/04 §2.1: nomor HP sudah dipakai tampil di bawah field Nomor HP bersama bantuan contoh', () => {
+    it('TC-07, design/04-components/01-buttons-forms.md §5: nomor HP sudah dipakai tampil di bawah field Nomor HP bersama bantuan contoh', () => {
         state.errors = { phone: 'Nomor HP sudah dipakai.' };
         renderPage();
 

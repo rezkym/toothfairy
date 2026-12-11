@@ -15,7 +15,7 @@ type PageProps = {
 };
 
 /**
- * Kontrak [D-66, 03-system-design §2.2]: `auth.user.name`/`phone`; hanya `name` yang dikirim.
+ * Kontrak [D-66, domains/01-auth-account/backend.md §2, domains/02-access-organization/backend.md §5]: `auth.user.name`/`phone`; hanya `name` yang dikirim.
  * Teks halaman D-67; tombol "Ubah nomor HP" D-69 menuju konfirmasi password kit lalu `settings/phone` (D-68).
  */
 export default function Profile() {

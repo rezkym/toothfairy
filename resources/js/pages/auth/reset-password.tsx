@@ -7,12 +7,12 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/password/new';
 
-/** Props tepat dari `OtpPasswordResetController::showReset` (03-system-design §2.2, D-200). */
+/** Props tepat dari `OtpPasswordResetController::showReset` (domains/01-auth-account/backend.md §5, D-200). */
 type Props = {
     passwordRules: string;
 };
 
-/** Urutan field di layar; dipakai untuk memfokuskan field error pertama (design/04 §2.1). */
+/** Urutan field di layar; dipakai untuk memfokuskan field error pertama (design/04-components/01-buttons-forms.md §5). */
 const FIELD_ORDER = ['password', 'password_confirmation'] as const;
 
 function describedBy(...ids: Array<string | false | undefined>) {
@@ -55,7 +55,7 @@ function FocusFirstError({
 }
 
 /**
- * Kontrak [D-200, 03-system-design §2.2]: `errors.password` = aturan password/konfirmasi; sukses → login + toast
+ * Kontrak [D-200, domains/01-auth-account/backend.md §2, §5]: `errors.password` = aturan password/konfirmasi; sukses → login + toast
  * success; token tidak berlaku → `auth/forgot-password` dengan alert `resetExpired`. Teks D-201 (pola D-63).
  * Dipakai ulang alur kode reset manual (D-204): kode tidak berlaku saat disimpan → `auth/reset-code` + `resetExpired`.
  */

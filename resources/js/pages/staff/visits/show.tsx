@@ -37,7 +37,7 @@ import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes/staff';
 import { show } from '@/routes/staff/visits';
 
-/** Props `staff/visits/show` (03-system-design §2.2, D-167, D-176, D-182, D-186, D-189, D-191 e). */
+/** Props `staff/visits/show` (domains/06-clinical-records/backend.md §5.1, D-167, D-176, D-182, D-186, D-189, D-191 e). */
 type Props = {
     visit: StaffVisit;
     medicalRecord: StaffMedicalRecord;
@@ -67,21 +67,21 @@ const TABS = [
 
 type VisitTab = (typeof TABS)[number]['value'];
 
-/** Tab aktif dari query `?tab=` (design/03 §7); kosong/tak dikenal → tab pertama "Pemeriksaan". */
+/** Tab aktif dari query `?tab=` (design/03-layout-navigation-tab.md §7); kosong/tak dikenal → tab pertama "Pemeriksaan". */
 function visitTab(url: string): VisitTab {
     const value = new URL(url, 'http://localhost').searchParams.get('tab');
 
     return TABS.find((item) => item.value === value)?.value ?? 'examination';
 }
 
-/** Cincin fokus design/07 §5 (2px `--ring` berjarak 2px, D-114). */
+/** Cincin fokus design/06-accessibility.md §Fokus keyboard (2px `--ring` berjarak 2px, D-114). */
 const FOCUS_RING =
     'outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 /**
- * `staff/visits/show` (design/06 §4, MED-02, MED-09, D-167, D-168): header objek kunjungan, tab pill ber-URL
+ * `staff/visits/show` (domains/06-clinical-records/ui.md §2.1, MED-02, MED-09, D-167, D-168): header objek kunjungan, tab pill ber-URL
  * "Pemeriksaan" | "Odontogram" (`?tab=odontogram`, D-180) | "Lampiran" (`?tab=files`, D-187) | "Kontrol"
- * (`?tab=follow-ups`, D-190: `VisitFollowUpsPanel`) | "Visibilitas" (`?tab=visibility`, D-183). Tab Odontogram = `OdontogramPanel` (design/04 §12,
+ * (`?tab=follow-ups`, D-190: `VisitFollowUpsPanel`) | "Visibilitas" (`?tab=visibility`, D-183). Tab Odontogram = `OdontogramPanel` (domains/07-odontogram/ui.md §2.1,
  * D-178); tab Lampiran = `VisitFilesPanel` (D-186, D-187); tab Visibilitas = `VisibilityPanel` (D-182, D-183). Tab Pemeriksaan: kartu per field. Dokter
  * pemilik/asisten berdelegasi: form + "Simpan"; asisten dengan `can.request_change`: form + "Ajukan perubahan" (utama bila
  * tanpa hak simpan, + alert info; outline sekunder bila berdelegasi) dan alert danger bila permintaan terakhirnya konflik
@@ -132,7 +132,7 @@ export default function StaffVisitShow({
             <div className="space-y-6">
                 <VisitDetailHeader visit={visit} />
 
-                {/* design/03 §7: tab pill ber-URL; di ponsel bergulir di barisnya sendiri. */}
+                {/* design/03-layout-navigation-tab.md §7: tab pill ber-URL; di ponsel bergulir di barisnya sendiri. */}
                 <nav
                     aria-label="Bagian kunjungan"
                     data-test="visit-tabs"

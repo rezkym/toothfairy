@@ -31,7 +31,7 @@ type Filters = {
     date: string;
 };
 
-/** Props `public/schedule` (03-system-design §2.2, kontrak D-105). */
+/** Props `public/schedule` (domains/03-schedule-sessions/backend.md §5, kontrak D-105). */
 type Props = {
     branches: { id: number; name: string; timezone: string }[];
     doctors: DoctorChipDoctor[];
@@ -47,7 +47,7 @@ type Props = {
     server_time: string;
 };
 
-/** Kunjungan GET filter (D-107 butir 4): tanpa memindah scroll/fokus (design/04 §10), mengganti entri riwayat. */
+/** Kunjungan GET filter (D-107 butir 4): tanpa memindah scroll/fokus (design/04-components/05-overlays-feedback.md §8), mengganti entri riwayat. */
 function visit(query: Partial<Record<keyof Filters, number | string>>): void {
     router.get(
         schedule({ query }).url,
@@ -57,7 +57,7 @@ function visit(query: Partial<Record<keyof Filters, number | string>>): void {
 }
 
 /**
- * `public/schedule` (design/06 §2, BOOK-01, DL-43): kerangka publik, h1 "Jadwal dokter", pemilih cabang + session-picker
+ * `public/schedule` (domains/03-schedule-sessions/ui.md §2, BOOK-01, DL-43): kerangka publik, h1 "Jadwal dokter", pemilih cabang + session-picker
  * tanpa panel kanan, kartu sesi hanya-baca, tombol "Masuk untuk mendaftar" ke login (D-107 butir 2). Tanpa data pasien.
  * Sisa kuota tiap kartu ter-poll 2 dtk dengan indikator kesegaran per kartu (MT-T5.5-02, D-158 butir 2).
  */

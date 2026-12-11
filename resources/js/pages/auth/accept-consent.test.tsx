@@ -11,7 +11,7 @@ import {
 
 import AcceptConsent from '@/pages/auth/accept-consent';
 
-// Harapan dari design/06 §1 baris `auth/accept-consent`, D-65 (teks halaman), D-64 (kontrak galat), D-73/DL-57 b5 (zona klinik
+// Harapan dari domains/01-auth-account/ui.md §1 (baris `auth/accept-consent`), D-65 (teks halaman), D-64 (kontrak galat), D-73/DL-57 b5 (zona klinik
 // dari shared prop), TC-53 (alert versi baru). Kerangka (h1 dari layout, tanpa nav) diuji lewat Browser.
 const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,
@@ -86,7 +86,7 @@ function renderPage(
 }
 
 beforeEach(() => {
-    // Radix Checkbox memakai ResizeObserver, yang tidak ada di jsdom (08 §3a butir 2).
+    // Radix Checkbox memakai ResizeObserver, yang tidak ada di jsdom (06-testing-konvensi.md §Vitest).
     vi.stubGlobal(
         'ResizeObserver',
         class {
@@ -101,7 +101,7 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe('auth/accept-consent (AUTH-15, OPS-09, D-65)', () => {
-    it('AUTH-15, design/06, D-65: judul tab dan judul kerangka "Persetujuan data" tanpa deskripsi', () => {
+    it('AUTH-15, domains/01-auth-account/ui.md §3, D-65: judul tab dan judul kerangka "Persetujuan data" tanpa deskripsi', () => {
         renderPage();
 
         expect(
@@ -110,7 +110,7 @@ describe('auth/accept-consent (AUTH-15, OPS-09, D-65)', () => {
         expect(AcceptConsent.layout).toEqual({ title: 'Persetujuan data' });
     });
 
-    it('AUTH-15, design/06, D-65: halaman berisi judul teks, versi, teks bergulir, centang, tombol utama, dan Keluar', () => {
+    it('AUTH-15, domains/01-auth-account/ui.md §3, D-65: halaman berisi judul teks, versi, teks bergulir, centang, tombol utama, dan Keluar', () => {
         renderPage();
 
         expect(
@@ -167,7 +167,7 @@ describe('auth/accept-consent (AUTH-15, OPS-09, D-65)', () => {
         ).toBe('Versi 2 · Berlaku sejak Minggu, 8 November 2026');
     });
 
-    it('AUTH-15, design/06, D-65: published_at null tidak menampilkan baris tanggal berlaku', () => {
+    it('AUTH-15, domains/01-auth-account/ui.md §3, D-65: published_at null tidak menampilkan baris tanggal berlaku', () => {
         renderPage();
 
         expect(
@@ -182,7 +182,7 @@ describe('auth/accept-consent (AUTH-15, OPS-09, D-65)', () => {
         expect(document.querySelector('[data-slot="alert"]')).toBeNull();
     });
 
-    it('TC-53, design/06, D-65: versi baru dengan tanggal menampilkan alert info bertanggal', () => {
+    it('TC-53, domains/01-auth-account/ui.md §3, D-65: versi baru dengan tanggal menampilkan alert info bertanggal', () => {
         renderPage({ published_at: '2026-11-07T09:00:00.000000Z' }, true);
 
         const alert = document.querySelector('[data-slot="alert"]');

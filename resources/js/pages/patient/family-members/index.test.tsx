@@ -43,8 +43,8 @@ afterEach(() => {
 });
 
 /**
- * Isi halaman `patient/family-members/index` dibuktikan di sini, bukan di Browser [D-402]. Harapan dari design/06 §3 (teks D-71),
- * daftar baris design/04 §7.2, sheet design/04 §8.2, field design/04 §2.1, kontrak D-70, format tanggal design/07 §3.
+ * Isi halaman `patient/family-members/index` dibuktikan di sini, bukan di Browser [D-402]. Harapan dari domains/01-auth-account/ui.md §2 (teks D-71),
+ * daftar baris design/04-components/03-tables-lists.md §Daftar baris dan ringkasan, sheet design/04-components/05-overlays-feedback.md §2, field design/04-components/01-buttons-forms.md §3, kontrak D-70, format tanggal design/05-ux-writing.md §15.1.
  */
 const RELATIONSHIPS = [
     { value: 'child', label: 'Anak' },
@@ -97,7 +97,7 @@ function renderPage(familyMembers: FamilyMember[]) {
 const ONLY_SELF_SENTENCE =
     'Tambahkan anggota keluarga agar bisa didaftarkan dari akun ini.';
 
-describe('patient/family-members/index (design/06 §3, D-71)', () => {
+describe('patient/family-members/index (domains/01-auth-account/ui.md §2, D-71)', () => {
     it('AUTH-16, D-71: h1, judul halaman, tombol utama, dan baris diri sendiri', () => {
         renderPage([member()]);
 
@@ -124,13 +124,13 @@ describe('patient/family-members/index (design/06 §3, D-71)', () => {
         expect(row.textContent).not.toContain('Lahir');
     });
 
-    it('AUTH-16, design/06 §3: hanya diri sendiri menampilkan kalimat state kosong', () => {
+    it('AUTH-16, domains/01-auth-account/ui.md §4: hanya diri sendiri menampilkan kalimat state kosong', () => {
         renderPage([member()]);
 
         expect(screen.getByText(ONLY_SELF_SENTENCE)).not.toBeNull();
     });
 
-    it('AUTH-16, design/06 §3: anggota tampil dengan label hubungan server dan tanggal lahir ringkas, tanpa state kosong', () => {
+    it('AUTH-16, domains/01-auth-account/ui.md §2: anggota tampil dengan label hubungan server dan tanggal lahir ringkas, tanpa state kosong', () => {
         renderPage([member(), BUDI]);
 
         const row = document.querySelector<HTMLElement>(
@@ -188,7 +188,7 @@ describe('patient/family-members/index (design/06 §3, D-71)', () => {
         )!;
         expect(menu.getAttribute('aria-label')).toBe('Menu Budi Santoso');
 
-        // Radix DropdownMenu dibuka lewat pointerdown (08 §3a butir 8 untuk pola Radix di jsdom).
+        // Radix DropdownMenu dibuka lewat pointerdown (06-testing-konvensi.md §Vitest Data Table untuk pola Radix di jsdom).
         fireEvent.pointerDown(menu, { button: 0, ctrlKey: false });
         fireEvent.click(screen.getByText('Lengkapi identitas'));
 

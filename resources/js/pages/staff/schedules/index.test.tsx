@@ -168,7 +168,7 @@ function dialog(): HTMLElement {
     return screen.getByRole('dialog');
 }
 
-// Harapan: SCHED-03, SCHED-04, design/06 §4 baris `staff/schedules/index`, design/03 §7 (tab ber-URL), D-91 (teks), D-96 (tab
+// Harapan: SCHED-03, SCHED-04, domains/03-schedule-sessions/ui.md §2 (baris `staff/schedules/index`), design/03-layout-navigation-tab.md §7 (tab ber-URL), D-91 (teks), D-96 (tab
 // Toleransi), D-289 (tabel). Dipindah dari `ScheduleManagementFlowTest` (D-402): isi halaman dibuktikan di sini; simpan ke
 // server dan fokus nyata tetap di Browser, kontrak props di Feature.
 describe('staff/schedules — tab Jadwal rutin (SCHED-03, D-91, D-96)', () => {
