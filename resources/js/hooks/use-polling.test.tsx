@@ -107,7 +107,7 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
-describe('usePolling — konstanta interval (03 §7 tabel)', () => {
+describe('usePolling — konstanta interval (02-architecture.md §Polling, tabel)', () => {
     it('LIVE-02/03: 2 dtk untuk antrean/kuota/status, 10 dtk untuk notifikasi', () => {
         expect(POLLING_INTERVAL_FAST_MS).toBe(2000);
         expect(POLLING_INTERVAL_SLOW_MS).toBe(10000);
@@ -183,7 +183,7 @@ describe('usePolling — fetch pertama dan interval', () => {
         expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
-    it('LIVE-05/PRD §8.3 butir 4: tidak ada request baru selama request sebelumnya belum selesai', async () => {
+    it('LIVE-05/02-architecture.md §Polling (Penjadwalan): tidak ada request baru selama request sebelumnya belum selesai', async () => {
         const pending = deferred<StubResponse>();
 
         fetchMock.mockReturnValueOnce(pending.promise);
@@ -322,7 +322,7 @@ describe('usePolling — versi (LIVE-05, D-157 butir 2)', () => {
     });
 });
 
-describe('usePolling — tab tersembunyi (PRD §8.3 butir 6)', () => {
+describe('usePolling — tab tersembunyi (02-architecture.md §Polling, Penjadwalan)', () => {
     it('berhenti saat document.hidden, lalu fetch sekali segera saat terlihat dan interval berlanjut', async () => {
         fetchMock.mockResolvedValue(reply({ queue_version: 1 }));
 
@@ -369,7 +369,7 @@ describe('usePolling — tab tersembunyi (PRD §8.3 butir 6)', () => {
     });
 });
 
-describe('usePolling — basi dan galat (LIVE-06, 03 §7)', () => {
+describe('usePolling — basi dan galat (LIVE-06, 02-architecture.md §Polling)', () => {
     it('isStale setelah gagal 2 kali berturut-turut, bukan 1 kali; error terisi', async () => {
         fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
 

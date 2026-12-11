@@ -35,9 +35,9 @@ function renderAt(url: string) {
 }
 
 // design/03-layout-navigation.md §3 (DL-49) dan D-47 butir (1) dan (3).
-describe('PatientBottomNav (DL-49, design/03 §3, D-47)', () => {
+describe('PatientBottomNav (DL-49, design/03-layout-navigation.md §3, D-47)', () => {
     // D-192 (a) [harapan lama "Beranda, Daftar, Keluarga, Akun" + "Riwayat tidak ada" diubah atas izin D-192 g]: lima tujuan.
-    it('lima tujuan urutan design/03 §3: Beranda, Daftar, Keluarga, Riwayat, Akun', () => {
+    it('lima tujuan urutan design/03-layout-navigation.md §3: Beranda, Daftar, Keluarga, Riwayat, Akun', () => {
         renderAt('/settings/profile');
 
         const links = screen.getAllByRole('link');

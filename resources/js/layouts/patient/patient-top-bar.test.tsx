@@ -46,7 +46,7 @@ describe('PatientTopBar pemicu menu akun (D-252, MT-T12.1-03)', () => {
     });
 });
 
-describe('PatientTopBar tombol kembali (design/03 §3, D-139)', () => {
+describe('PatientTopBar tombol kembali (design/03-layout-navigation.md §3, D-139)', () => {
     it('tanpa backHref: tidak ada tautan kembali (halaman pasien lain tidak berubah)', () => {
         render(<PatientTopBar title="Beranda" />);
 

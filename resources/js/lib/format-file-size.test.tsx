@@ -4,7 +4,7 @@ import { formatFileSize } from '@/lib/format-file-size';
 
 // D-187 (f): basis 1024 (sama dengan server: 10240 KB = 10 MB, D-184 b); < 1 MB → "{n} KB" dibulatkan ke atas (min 1 KB);
 // ≥ 1 MB → satu desimal berkoma locale id tanpa ",0"; pemisah ribuan titik (design/05-ux-writing.md §15.3).
-describe('formatFileSize (design/07 §3, D-187 f)', () => {
+describe('formatFileSize (design/05-ux-writing.md §15.3, D-187 f)', () => {
     it('di bawah 1 MB → KB dibulatkan ke atas, minimal 1 KB', () => {
         expect(formatFileSize(0)).toBe('1 KB');
         expect(formatFileSize(1)).toBe('1 KB');

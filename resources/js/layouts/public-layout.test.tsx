@@ -31,7 +31,7 @@ vi.mock('@inertiajs/react', () => ({
 
 afterEach(() => cleanup());
 
-describe('PublicLayout (design/03 §1)', () => {
+describe('PublicLayout (design/03-layout-navigation.md §1)', () => {
     it('top bar berisi merek ke beranda, "Masuk" dan "Daftar akun"', () => {
         render(
             <PublicLayout>

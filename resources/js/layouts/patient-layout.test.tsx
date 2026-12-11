@@ -68,7 +68,7 @@ function renderLayout(isMobile: boolean) {
 }
 
 // design/03-layout-navigation.md §1 dan §3 (DL-49), D-46 butir (3), D-47 butir (1) dan (3).
-describe('PatientLayout (DL-49, design/03 §3, D-47)', () => {
+describe('PatientLayout (DL-49, design/03-layout-navigation.md §3, D-47)', () => {
     it('<1024px: top bar 56px berisi h1 nama halaman 20px/600 tanpa merek, menu akun, isi, dan bottom nav', () => {
         renderLayout(true);
 
@@ -97,7 +97,7 @@ describe('PatientLayout (DL-49, design/03 §3, D-47)', () => {
         expect(document.querySelector('[data-sidebar="sidebar"]')).toBeNull();
     });
 
-    it('≥1024px: memakai kerangka aplikasi (design/03 §2) tanpa bottom nav', () => {
+    it('≥1024px: memakai kerangka aplikasi (design/03-layout-navigation.md §2) tanpa bottom nav', () => {
         renderLayout(false);
 
         expect(
@@ -114,7 +114,7 @@ describe('PatientLayout (DL-49, design/03 §3, D-47)', () => {
 });
 
 // D-139 butir 7b: `backHref` opsional diteruskan layout ke top bar ponsel; kerangka desktop tidak memakainya.
-describe('PatientLayout backHref (design/03 §3, D-139)', () => {
+describe('PatientLayout backHref (design/03-layout-navigation.md §3, D-139)', () => {
     function renderWithBack(isMobile: boolean) {
         mocks.isMobile = isMobile;
 

@@ -110,7 +110,7 @@ describe('Kit dipakai semestinya pada berkas jalur A (D-252, MT-T12.1-03)', () =
         expect(files.length).toBeGreaterThan(50);
     });
 
-    it('tidak ada <label> native: pakai Label kit (design/04 §2)', () => {
+    it('tidak ada <label> native: pakai Label kit (design/04-components/01-buttons-forms.md §3)', () => {
         expect(filesWhere((code) => /<label[\s>]/.test(code))).toEqual([]);
     });
 
@@ -137,7 +137,7 @@ describe('Kit dipakai semestinya pada berkas jalur A (D-252, MT-T12.1-03)', () =
         expect(manual).toEqual([]);
     });
 
-    it('tidak ada warna mentah: text-white dan palet neutral-* (design/02 §12)', () => {
+    it('tidak ada warna mentah: text-white dan palet neutral-* (design/02-design-tokens.md §12; 05-code-style-react.md §4.3)', () => {
         const raw = [
             ...filesWhere((code) =>
                 /(?<![\w-])text-white\b|neutral-\d/.test(code),
