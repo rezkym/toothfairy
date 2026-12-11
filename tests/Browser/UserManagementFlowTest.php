@@ -70,7 +70,7 @@ it('ACCESS-08, D-49: nomor HP yang sudah dipakai ditolak dengan pesan di bawah f
     expect(User::query()->where('name', 'Sari Anisa')->exists())->toBeFalse();
 });
 
-it('design/07 §5: sheet mengurung fokus, Esc menutup, dan fokus kembali ke tombol Tambah pengguna', function () {
+it('design/06-accessibility.md §Fokus keyboard: sheet mengurung fokus, Esc menutup, dan fokus kembali ke tombol Tambah pengguna', function () {
     userAdmin();
 
     $page = userPage();
@@ -87,7 +87,7 @@ it('design/07 §5: sheet mengurung fokus, Esc menutup, dan fokus kembali ke tomb
         ->assertScript('document.activeElement.dataset.test', 'add-user-button');
 });
 
-it('08-testing §5A: keyboard — Enter di field mengirim form, fokus kembali ke pemicu dengan cincin fokus', function () {
+it('06-testing-pola-browser.md §Keyboard saja: keyboard — Enter di field mengirim form, fokus kembali ke pemicu dengan cincin fokus', function () {
     userAdmin();
 
     $page = userPage();
@@ -104,7 +104,7 @@ it('08-testing §5A: keyboard — Enter di field mengirim form, fokus kembali ke
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, field tetap terlihat, target sentuh sesuai lebar', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1: tanpa scroll horizontal, satu h1, field tetap terlihat, target sentuh sesuai lebar', function () {
     userAdmin();
     $long = User::factory()->create([
         'name' => 'Nama Pengguna Yang Sangat Panjang Sekali Untuk Menguji Tata Letak Baris Daftar Pengguna',

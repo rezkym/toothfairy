@@ -134,7 +134,7 @@ it('D-158, keputusan user 23 Nov 2026: posisi tabel antrean tidak bergeser saat 
     }
 });
 
-it('TC-21, TC-31, QUEUE-09, 08 §5A [D-158]: antrean petugas — nomor dilayani, status, dan kartu angka berubah tanpa reload; fokus dan scroll tetap setelah ≥ 2 siklus', function () {
+it('TC-21, TC-31, QUEUE-09, 06-testing-pola-browser.md §Polling di Browser [D-158]: antrean petugas — nomor dilayani, status, dan kartu angka berubah tanpa reload; fokus dan scroll tetap setelah ≥ 2 siklus', function () {
     $staff = User::factory()->doctor()->withCurrentConsent()->create();
     test()->actingAs($staff);
     $session = pollingSessionToday(pollingPractice($staff->doctor->id));
@@ -201,7 +201,7 @@ it('D-154, D-158 butir 4: mode "Atur urutan" tidak dibuang polling — urutan ya
     expect($page->script($order))->toBe($expected);
 });
 
-it('QUEUE-03, QUEUE-09, design/06 §3 [D-158]: Beranda — kartu "Antrean hari ini" berlatar pink, Nomor Anda + Sedang dilayani berubah tanpa reload, tanpa identitas pasien lain, fokus tetap', function () {
+it('QUEUE-03, QUEUE-09, domains/04-booking/ui.md §2.2 dan domains/05-queue/ui.md §3 [D-158]: Beranda — kartu "Antrean hari ini" berlatar pink, Nomor Anda + Sedang dilayani berubah tanpa reload, tanpa identitas pasien lain, fokus tetap', function () {
     [, $child] = pollingPatientOwner();
     $session = pollingSessionToday(pollingPractice());
     $other = pollingRow($session, AppointmentStatus::InService, 4, 'Pasien Lain Rahasia');
@@ -248,7 +248,7 @@ it('QUEUE-03, QUEUE-09, design/06 §3 [D-158]: Beranda — kartu "Antrean hari i
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('QUEUE-09, design/06 §3 [D-158]: detail pendaftaran hari ini — blok antrean ter-poll + badge header ikut status terbaru tanpa reload; pendaftaran hari lain tanpa blok', function () {
+it('QUEUE-09, domains/04-booking/ui.md §2.3 [D-158]: detail pendaftaran hari ini — blok antrean ter-poll + badge header ikut status terbaru tanpa reload; pendaftaran hari lain tanpa blok', function () {
     [, $child] = pollingPatientOwner();
     $practice = pollingPractice();
     $session = pollingSessionToday($practice);
@@ -275,7 +275,7 @@ it('QUEUE-09, design/06 §3 [D-158]: detail pendaftaran hari ini — blok antrea
         ->assertMissing('@queue-today');
 });
 
-it('LIVE-02, BOOK-04, design/05 §3.3/§9 [D-158]: booking — sisa kuota kartu terpilih ter-poll + diumumkan, fokus tetap pada kartu, penuh menonaktifkan Daftar', function () {
+it('LIVE-02, BOOK-04, domains/04-booking/ui.md §2.1 dan §3.1 [D-158]: booking — sisa kuota kartu terpilih ter-poll + diumumkan, fokus tetap pada kartu, penuh menonaktifkan Daftar', function () {
     pollingPatientOwner();
     $session = pollingSessionTomorrow(pollingPractice());
     pollingRow($session, AppointmentStatus::Registered, 1, 'Pasien Satu');
@@ -314,7 +314,7 @@ it('LIVE-02, BOOK-04, design/05 §3.3/§9 [D-158]: booking — sisa kuota kartu 
     expect($page->script('() => document.querySelectorAll(\'[data-test="freshness-indicator"]\').length'))->toBe(1);
 });
 
-it('design/06 §2, DL-43 [D-158 butir 2]: jadwal publik — sisa kuota tiap kartu ter-poll untuk tamu tanpa reload, tanpa live region', function () {
+it('domains/03-schedule-sessions/ui.md §2, DL-43 [D-158 butir 2]: jadwal publik — sisa kuota tiap kartu ter-poll untuk tamu tanpa reload, tanpa live region', function () {
     $practice = pollingPractice();
     $session = pollingSessionTomorrow($practice);
     pollingRow($session, AppointmentStatus::Registered, 1, 'Pasien Satu');
@@ -335,7 +335,7 @@ it('design/06 §2, DL-43 [D-158 butir 2]: jadwal publik — sisa kuota tiap kart
     expect($page->script('() => document.querySelectorAll("main [aria-live]").length'))->toBe(0);
 });
 
-it('NFR-01, design/02 §11 [D-158]: kartu "Antrean hari ini" (Beranda) dan blok antrean detail tanpa scroll horizontal di 390/768/1440', function () {
+it('NFR-01, design/02-design-tokens.md §11 [D-158]: kartu "Antrean hari ini" (Beranda) dan blok antrean detail tanpa scroll horizontal di 390/768/1440', function () {
     [, $child] = pollingPatientOwner();
     $session = pollingSessionToday(pollingPractice());
     $own = pollingRow($session, AppointmentStatus::Registered, 12, $child);

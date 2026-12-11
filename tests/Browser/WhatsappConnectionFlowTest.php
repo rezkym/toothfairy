@@ -52,7 +52,7 @@ function waFlowResetRequests(): int
     return Http::recorded(fn (Request $request) => $request->url() === WA_FLOW_URL.'/internal/pairing/reset')->count();
 }
 
-it('OPS-04, PRD §10.5, D-203: perlu pairing — QR dari service dengan alt dan langkah, tanpa Pairing ulang; layanan mati → alert in-place', function () {
+it('OPS-04, domains/12-whatsapp-service/backend.md §1, D-203: perlu pairing — QR dari service dengan alt dan langkah, tanpa Pairing ulang; layanan mati → alert in-place', function () {
     $this->waHealth = 'needs_pairing';
 
     waFlowPage()
@@ -84,7 +84,7 @@ it('D-202: Muat ulang membaca status terbaru tanpa pindah halaman', function () 
         ->assertPathIs('/admin/whatsapp');
 });
 
-it('OPS-04, D-202, design/04 §8.1, design/07 §5: dialog Paksa pairing ulang — keyboard, Escape, fokus kembali, konfirmasi POST → toast + QR', function () {
+it('OPS-04, D-202, design/04-components/05-overlays-feedback.md §1, design/06-accessibility.md §Fokus keyboard: dialog Paksa pairing ulang — keyboard, Escape, fokus kembali, konfirmasi POST → toast + QR', function () {
     $page = waFlowPage();
 
     // Tulisan "Pairing ulang" merah = warna terhitung sama dengan token --danger-foreground, bukan sekadar nama kelas [D-404].
@@ -134,7 +134,7 @@ it('D-202: pairing ulang gagal → toast galat dari server, status tetap tampil'
         ->assertPresent('[data-test="whatsapp-connection-badge"]');
 });
 
-it('NFR-01, design/03 §4 §6, design/04 §1, D-111 K1: 390/768/1440 tanpa scroll horizontal, satu h1, tabel ↔ daftar, QR muat, target sentuh', function () {
+it('NFR-01, design/03-layout-navigation.md §3.2 dan §6, design/04-components/01-buttons-forms.md §1, D-111 K1: 390/768/1440 tanpa scroll horizontal, satu h1, tabel ↔ daftar, QR muat, target sentuh', function () {
     $this->waHealth = 'needs_pairing';
     WhatsappDeliveryAttempt::factory()->create([
         'delivery_state' => WhatsappDeliveryState::ConnectionDisconnected, 'error_code' => 'needs_pairing',

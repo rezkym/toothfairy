@@ -21,7 +21,7 @@ function nestedDoctor(): User
     return User::factory()->doctor()->withCurrentConsent()->create();
 }
 
-it('D-262, D-114, design/07 §5: anak menu tersembunyi sampai induk dibuka dengan keyboard, induk membawa aria-expanded dan tombol pembukanya bercincin fokus terlihat', function () {
+it('D-262, D-114, design/06-accessibility.md §Fokus keyboard: anak menu tersembunyi sampai induk dibuka dengan keyboard, induk membawa aria-expanded dan tombol pembukanya bercincin fokus terlihat', function () {
     $page = nestedVisit('/staff/dashboard', nestedDoctor());
 
     $page->assertMissing(NESTED_SESSIONS)

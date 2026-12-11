@@ -180,7 +180,7 @@ it('D-273: tabel kosong tetap tabel — judul kolom tampil (≥768px) dan pesan 
     }
 });
 
-it('D-273, design/07 §5 kriteria 2.4.7: cincin fokus tombol, tautan, dan kotak di tabel tidak terpotong bingkai', function () {
+it('D-273, design/06-accessibility.md §Fokus keyboard kriteria 2.4.7: cincin fokus tombol, tautan, dan kotak di tabel tidak terpotong bingkai', function () {
     frameDoctorWithPatients();
 
     $page = null;
@@ -436,7 +436,7 @@ it('D-273, D-210 a (K2): tabel laporan lebar bergulir di bingkainya, kolom perta
     }
 });
 
-it('D-273, design/07 §5 kriteria 2.4.7 (K2): cincin fokus di Cabang, Dokter, dan Jadwal tidak terpotong bingkai', function () {
+it('D-273, design/06-accessibility.md §Fokus keyboard kriteria 2.4.7 (K2): cincin fokus di Cabang, Dokter, dan Jadwal tidak terpotong bingkai', function () {
     otherTablesSuperadmin();
     $branch = Branch::factory()->create(['name' => 'Cabang Melati']);
     DoctorBranch::factory()->create(['doctor_id' => User::factory()->doctor()->create()->doctor->id, 'branch_id' => $branch->id]);

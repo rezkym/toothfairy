@@ -67,7 +67,7 @@ function bookingCreateSubmitDisabled(): string
     return "document.querySelector('[data-test=\"booking-submit\"]').disabled";
 }
 
-it('BOOK-04, DL-35, design/05 §4 [D-118 butir 2/3]: 422 server tampil di tempat tanpa toast; pilih sesi lain menghapusnya', function () {
+it('BOOK-04, DL-35, domains/04-booking/ui.md §5 [D-118 butir 2/3]: 422 server tampil di tempat tanpa toast; pilih sesi lain menghapusnya', function () {
     [, , , $practice] = bookingCreateFixture();
     $session = bookingCreateSession($practice, '08:00', ['capacity' => 1]);
     $other = bookingCreateSession($practice, '16:00');
@@ -90,7 +90,7 @@ it('BOOK-04, DL-35, design/05 §4 [D-118 butir 2/3]: 422 server tampil di tempat
         ->assertScript(bookingCreateSubmitDisabled(), false);
 });
 
-it('design/05 §4, design/04 §9.4 [D-118 butir 5]: gagal jaringan → toast error tetap, isian tidak hilang, tombol aktif lagi', function () {
+it('domains/04-booking/ui.md §5, design/04-components/05-overlays-feedback.md §7 [D-118 butir 5]: gagal jaringan → toast error tetap, isian tidak hilang, tombol aktif lagi', function () {
     [, , $child, $practice] = bookingCreateFixture();
     $session = bookingCreateSession($practice, '08:00');
 
@@ -125,7 +125,7 @@ it('design/05 §4, design/04 §9.4 [D-118 butir 5]: gagal jaringan → toast err
     expect(Appointment::query()->count())->toBe(0);
 });
 
-it('08-testing §5A, design/05 §9, design/07 §5, D-114: alur keyboard — fokus terlihat, Spasi memilih sesi, Tab ke pasien lalu "Daftar"', function () {
+it('06-testing-pola-browser.md §Keyboard saja, domains/04-booking/ui.md §3.1, design/06-accessibility.md §Fokus keyboard, D-114: alur keyboard — fokus terlihat, Spasi memilih sesi, Tab ke pasien lalu "Daftar"', function () {
     [, , , $practice] = bookingCreateFixture();
     $first = bookingCreateSession($practice, '08:00');
     $second = bookingCreateSession($practice, '16:00');
@@ -145,7 +145,7 @@ it('08-testing §5A, design/05 §9, design/07 §5, D-114: alur keyboard — foku
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §6, design/05 §2/§7: dua panel ≥1024px, satu kolom + tombol menempel di atas bottom nav <1024px, tanpa scroll horizontal', function () {
+it('NFR-01, design/03-layout-navigation.md §6, domains/04-booking/ui.md §2.1 dan §6: dua panel ≥1024px, satu kolom + tombol menempel di atas bottom nav <1024px, tanpa scroll horizontal', function () {
     [, , , $practice] = bookingCreateFixture();
     $session = bookingCreateSession($practice, '08:00');
 
@@ -212,7 +212,7 @@ it('NFR-01, design/03 §6, design/05 §2/§7: dua panel ≥1024px, satu kolom + 
     }
 });
 
-it('design/05 §2, D-118 butir 1 [D-137]: tombol Kembali di header ≥1024px setinggi ≥40px dan benar-benar membuka Beranda (outline terhitung ada di K1 NFR-01)', function () {
+it('domains/04-booking/ui.md §2.1, D-118 butir 1 [D-137]: tombol Kembali di header ≥1024px setinggi ≥40px dan benar-benar membuka Beranda (outline terhitung ada di K1 NFR-01)', function () {
     bookingCreateFixture();
 
     $page = bookingCreatePage();
@@ -249,7 +249,7 @@ function bookingReschedulePage(Appointment $appointment, int $width = 1440): mix
     return visit("/booking?reschedule_appointment_id={$appointment->id}")->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('BOOK-09, PRD Q61, design/05 §5/§6, D-143 butir 7: kirim → sheet "Permintaan ubah jadwal terkirim" tanpa toast; jadwal lama tetap; "Lihat pendaftaran" ke pendaftaran lama tanpa tombol Ubah jadwal', function () {
+it('BOOK-09, PRD Q61, domains/04-booking/ui.md §3.4 dan §2.1, D-143 butir 7: kirim → sheet "Permintaan ubah jadwal terkirim" tanpa toast; jadwal lama tetap; "Lihat pendaftaran" ke pendaftaran lama tanpa tombol Ubah jadwal', function () {
     [$self, $appointment, , $target] = bookingRescheduleFixture();
 
     $page = bookingReschedulePage($appointment)
@@ -275,7 +275,7 @@ it('BOOK-09, PRD Q61, design/05 §5/§6, D-143 butir 7: kirim → sheet "Permint
         ->assertMissing('@reschedule-appointment-link');
 });
 
-it('DL-35, DL-45, design/05 §4, D-143 butir 6: 422 server (batas ubah jadwal lewat setelah halaman dimuat) tampil di tempat tanpa toast', function () {
+it('DL-35, DL-45, domains/04-booking/ui.md §5, D-143 butir 6: 422 server (batas ubah jadwal lewat setelah halaman dimuat) tampil di tempat tanpa toast', function () {
     [, $appointment, $old, $target] = bookingRescheduleFixture();
 
     $page = bookingReschedulePage($appointment)->click("@session-card-{$target->id}");
@@ -291,7 +291,7 @@ it('DL-35, DL-45, design/05 §4, D-143 butir 6: 422 server (batas ubah jadwal le
     expect(Appointment::query()->where('rescheduled_from_appointment_id', $appointment->id)->exists())->toBeFalse();
 });
 
-it('08-testing §5A, design/05 §9, D-114: mode ubah jadwal — keyboard saja, Spasi memilih sesi, Tab ke "Ubah jadwal", Enter mengirim, fokus ke judul sheet', function () {
+it('06-testing-pola-browser.md §Keyboard saja, domains/04-booking/ui.md §3.1, D-114: mode ubah jadwal — keyboard saja, Spasi memilih sesi, Tab ke "Ubah jadwal", Enter mengirim, fokus ke judul sheet', function () {
     [, $appointment, , $target] = bookingRescheduleFixture();
 
     $page = bookingReschedulePage($appointment);
@@ -312,7 +312,7 @@ it('08-testing §5A, design/05 §9, D-114: mode ubah jadwal — keyboard saja, S
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §6, design/05 §6/§7 K1: mode ubah jadwal 390/768/1440 — tanpa scroll horizontal, satu h1 (top bar "Ubah jadwal" <1024px), kartu jadwal saat ini paling atas, pasien terkunci di atas sesi, tombol menempel', function () {
+it('NFR-01, design/03-layout-navigation.md §6, domains/04-booking/ui.md §2.1 dan §6 K1: mode ubah jadwal 390/768/1440 — tanpa scroll horizontal, satu h1 (top bar "Ubah jadwal" <1024px), kartu jadwal saat ini paling atas, pasien terkunci di atas sesi, tombol menempel', function () {
     [, $appointment, , $target] = bookingRescheduleFixture();
 
     $page = visit("/booking?reschedule_appointment_id={$appointment->id}");

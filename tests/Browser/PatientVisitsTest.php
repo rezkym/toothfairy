@@ -77,7 +77,7 @@ function patientVisitsPage(string $path = '/visits', int $width = 1440): mixed
     return visit($path)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('08-testing §5A, design/07 §5, D-114 [D-192], D-287, D-289, D-291: keyboard saja — tab "Kontrol", chip, baris kunjungan bercincin fokus; Enter membuka detail; di detail Tab ke gigi dan "Unduh"', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard, D-114 [D-192], D-287, D-289, D-291: keyboard saja — tab "Kontrol", chip, baris kunjungan bercincin fokus; Enter membuka detail; di detail Tab ke gigi dan "Unduh"', function () {
     [, $self, $child, $mine] = patientVisitsFixture();
     patientVisitRecord($mine, $self, true);
     $file = $mine->getMedia('medical_files')->firstWhere('name', 'Rontgen panoramik');
@@ -122,7 +122,7 @@ it('08-testing §5A, design/07 §5, D-114 [D-192], D-287, D-289, D-291: keyboard
     expect($child->name)->toBe('Dodi Pemilik');
 });
 
-it('NFR-01, design/03 §6/§7, design/04 §7.2 (K1) [D-192], D-298: daftar dan detail rapi di 390/768/1440 tanpa scroll horizontal; chip, tab, "Unduh" ≥ 44px ponsel / 40px; baris tabel ≥ 64px ponsel / 48px mulai 768px', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/03-layout-navigation-tab.md §7, design/04-components/03-tables-lists.md §Daftar baris dan ringkasan (K1) [D-192], D-298: daftar dan detail rapi di 390/768/1440 tanpa scroll horizontal; chip, tab, "Unduh" ≥ 44px ponsel / 40px; baris tabel ≥ 64px ponsel / 48px mulai 768px', function () {
     [, $self, , $mine] = patientVisitsFixture();
     patientVisitRecord($mine, $self, true);
     $file = $mine->getMedia('medical_files')->firstWhere('name', 'Rontgen panoramik');

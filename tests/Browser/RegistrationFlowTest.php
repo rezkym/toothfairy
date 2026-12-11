@@ -39,7 +39,7 @@ it('TC-06, AUTH-01, AUTH-15: pasien mendaftar dengan nama, nomor HP, password, d
     $this->assertDatabaseCount('consents', 1);
 });
 
-it('AUTH-15, design/04 §8.1: link "Baca selengkapnya" membuka dialog teks persetujuan aktif dan Esc menutupnya', function () {
+it('AUTH-15, design/04-components/05-overlays-feedback.md §1: link "Baca selengkapnya" membuka dialog teks persetujuan aktif dan Esc menutupnya', function () {
     $page = visit('/register')->assertNoJavaScriptErrors();
 
     $page->click('Baca selengkapnya')
@@ -56,7 +56,7 @@ it('AUTH-15, design/04 §8.1: link "Baca selengkapnya" membuka dialog teks perse
         ->assertNotChecked('#consent_accepted');
 });
 
-it('08-testing §5A, design/07 §5: error validasi tampil di bawah field dan terhubung aria-describedby', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: error validasi tampil di bawah field dan terhubung aria-describedby', function () {
     User::factory()->create(['phone' => '6281234567890']);
 
     $page = visit('/register')->assertNoJavaScriptErrors();
@@ -107,7 +107,7 @@ function errorSitsBelowField(string $field): string
         JS;
 }
 
-it('NFR-01, design/07 §5: halaman registrasi tanpa scroll horizontal dan fokus keyboard terlihat di 390/768/1440', function () {
+it('NFR-01, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh dan §Fokus keyboard: halaman registrasi tanpa scroll horizontal dan fokus keyboard terlihat di 390/768/1440', function () {
     $page = visit('/register');
 
     foreach ([390, 768, 1440] as $width) {

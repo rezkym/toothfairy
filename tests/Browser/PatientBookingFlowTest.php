@@ -81,7 +81,7 @@ function bookingFlowSubmitDisabled(): string
     return "document.querySelector('[data-test=\"booking-submit\"]').disabled";
 }
 
-it('TC-01, BOOK-06/14, LIVE-04, 08 §5A, design/05 §9, D-114, D-119: alur keyboard saja — dokter → sesi → "Daftar" → sheet; fokus ke judul, terkurung, kembali ke "Daftar"', function () {
+it('TC-01, BOOK-06/14, LIVE-04, 06-testing-pola-browser.md §Keyboard saja, domains/04-booking/ui.md §2.1, D-114, D-119: alur keyboard saja — dokter → sesi → "Daftar" → sheet; fokus ke judul, terkurung, kembali ke "Daftar"', function () {
     [$self, , $anna, $rina] = bookingFlowFixture();
     bookingFlowSession($anna, '08:00');
     $session = bookingFlowSession($rina, '08:00');
@@ -149,7 +149,7 @@ it('TC-01, BOOK-06/14, LIVE-04, 08 §5A, design/05 §9, D-114, D-119: alur keybo
     expect($page->script("() => document.querySelector('[data-test=\"booking-submit-reason\"]').getAttribute('tabindex')"))->toBe('-1');
 });
 
-it('BOOK-06, design/05 §9, D-119 butir 2/3: Esc menutup sheet — pasien dan filter dokter/tanggal tetap, sesi dikosongkan, fokus ke alasan', function () {
+it('BOOK-06, domains/04-booking/ui.md §2.1, D-119 butir 2/3: Esc menutup sheet — pasien dan filter dokter/tanggal tetap, sesi dikosongkan, fokus ke alasan', function () {
     [, $child, , $rina] = bookingFlowFixture();
     $session = bookingFlowSession($rina, '08:00');
 

@@ -93,7 +93,7 @@ function detailPage(Appointment $appointment, int $width = 1440, int $height = 9
     return $page;
 }
 
-it('design/04 §3 "varian kartu data" [Keputusan USER 11 Nov 2026, D-144]: nilai kartu info berwarna teks utama (--foreground) 14px; label tetap 16px/600', function () {
+it('design/04-components/02-cards-alerts-badges.md §4 "varian kartu data" [Keputusan USER 11 Nov 2026, D-144]: nilai kartu info berwarna teks utama (--foreground) 14px; label tetap 16px/600', function () {
     [, , $child, $practice] = detailFixture();
     $appointment = detailBooking($practice, $child, AppointmentStatus::Registered);
 
@@ -117,7 +117,7 @@ it('design/04 §3 "varian kartu data" [Keputusan USER 11 Nov 2026, D-144]: nilai
     expect($style)->toBe(array_fill(0, 4, [true, '14px', '16px', '600']));
 });
 
-it('design/03 §3, design/06 §3 [Keputusan USER 11 Nov 2026, D-144]: <1024px judul top bar "Pendaftaran" dan nomor BK lengkap tepat di bawahnya; ≥1024px h1 di badan halaman', function () {
+it('design/03-layout-navigation.md §3, domains/04-booking/ui.md §2.3 [Keputusan USER 11 Nov 2026, D-144]: <1024px judul top bar "Pendaftaran" dan nomor BK lengkap tepat di bawahnya; ≥1024px h1 di badan halaman', function () {
     [, , $child, $practice] = detailFixture();
     $appointment = detailBooking($practice, $child, AppointmentStatus::Registered, ['reference_number' => 'BK-20261110-0042']);
 
@@ -192,7 +192,7 @@ it('D-114, D-139 butir 6/7: keyboard saja — Tab ke baris Beranda + cincin foku
     $page->assertPathIs('/dashboard');
 });
 
-it('NFR-01, design/03 §3/§5, design/04 §3/§7.2 K1 [D-139]: 390/768/1440 — tanpa scroll horizontal, satu h1, tombol Kembali ponsel/tablet, bottom nav, kartu 1/2 kolom, angka antrean, baris riwayat', function () {
+it('NFR-01, design/03-layout-navigation.md §3 dan §5, design/04-components/02-cards-alerts-badges.md §4, design/04-components/03-tables-lists.md §Daftar baris dan ringkasan K1 [D-139]: 390/768/1440 — tanpa scroll horizontal, satu h1, tombol Kembali ponsel/tablet, bottom nav, kartu 1/2 kolom, angka antrean, baris riwayat', function () {
     [, $self, , $practice] = detailFixture('drg. Rina Wijaya, Sp.KG(K) Konservasi Gigi dan Endodonsi', 'Cabang Utama Jalan Merdeka Raya Nomor Seratus Dua Puluh Tiga');
     $self->update(['name' => 'Muhammad Abdurrahman Al-Fatih Prasetyo Wicaksono Nugraha Santoso']);
     $appointment = detailBooking($practice, $self, AppointmentStatus::Registered);
@@ -291,7 +291,7 @@ function cancelBookingAt(DoctorBranch $practice, Patient $patient, AppointmentSt
     ]);
 }
 
-it('BOOK-07, D-130, D-140, design/06 §3, design/04 §1/§8.1: Registered sebelum cutoff — tombol outline merah, dialog menyebut pasien, sukses → toast + status Dibatalkan + fokus ke wadah konten', function () {
+it('BOOK-07, D-130, D-140, domains/04-booking/ui.md §2.3, design/04-components/01-buttons-forms.md §1, design/04-components/05-overlays-feedback.md §1: Registered sebelum cutoff — tombol outline merah, dialog menyebut pasien, sukses → toast + status Dibatalkan + fokus ke wadah konten', function () {
     [, , $child, $practice] = detailFixture();
     $appointment = detailBooking($practice, $child, AppointmentStatus::Registered);
 
@@ -336,7 +336,7 @@ it('BOOK-07, D-130, D-140, design/06 §3, design/04 §1/§8.1: Registered sebelu
         ->and($fresh->cancellation_reason)->toBeNull();
 });
 
-it('BOOK-07, design/06 §3 [D-138, D-140]: lewat cutoff di ponsel — tombol tidak tampil, teks persis tampil, tanpa scroll horizontal', function () {
+it('BOOK-07, domains/04-booking/ui.md §2.3 [D-138, D-140]: lewat cutoff di ponsel — tombol tidak tampil, teks persis tampil, tanpa scroll horizontal', function () {
     [, $self, , $practice] = detailFixture();
     $late = cancelBookingAt($practice, $self, AppointmentStatus::Registered, CarbonImmutable::now('UTC')->addMinutes(30));
 
@@ -347,7 +347,7 @@ it('BOOK-07, design/06 §3 [D-138, D-140]: lewat cutoff di ponsel — tombol tid
         ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
 });
 
-it('BOOK-07, D-130, design/04 §9.4 [D-140 butir 5]: galat 422 tampil sebagai alert di dalam dialog (tanpa toast), dialog tetap terbuka; setelah ditutup halaman memuat ulang keadaan terbaru dan fokus ke wadah konten', function () {
+it('BOOK-07, D-130, design/04-components/05-overlays-feedback.md §7 [D-140 butir 5]: galat 422 tampil sebagai alert di dalam dialog (tanpa toast), dialog tetap terbuka; setelah ditutup halaman memuat ulang keadaan terbaru dan fokus ke wadah konten', function () {
     [, , $child, $practice] = detailFixture();
     $appointment = detailBooking($practice, $child, AppointmentStatus::Registered);
 
@@ -374,7 +374,7 @@ it('BOOK-07, D-130, design/04 §9.4 [D-140 butir 5]: galat 422 tampil sebagai al
         ->assertScript('document.activeElement.dataset.test', 'appointment-content');
 });
 
-it('D-114, design/04 §8.1, design/07 §5: keyboard — pemicu fokus + cincin, Enter membuka dialog, fokus awal "Kembali" dan terkurung, Esc menutup dan fokus kembali ke pemicu tanpa mengubah data', function () {
+it('D-114, design/04-components/05-overlays-feedback.md §1, design/06-accessibility.md §Fokus keyboard: keyboard — pemicu fokus + cincin, Enter membuka dialog, fokus awal "Kembali" dan terkurung, Esc menutup dan fokus kembali ke pemicu tanpa mengubah data', function () {
     [, , $child, $practice] = detailFixture();
     $appointment = detailBooking($practice, $child, AppointmentStatus::Registered);
 
@@ -407,7 +407,7 @@ it('D-114, design/04 §8.1, design/07 §5: keyboard — pemicu fokus + cincin, E
     expect($appointment->fresh()->status)->toBe(AppointmentStatus::Registered);
 });
 
-it('NFR-01, design/06 §3, design/04 §1/§8.1 K1 [D-140]: 390/768/1440 — tombol 44/40px, bar menempel di atas bottom nav hanya <768px, dialog muat tanpa scroll horizontal, nama panjang, tombol dialog 44/40px', function () {
+it('NFR-01, domains/04-booking/ui.md §2.3, design/04-components/01-buttons-forms.md §1, design/04-components/05-overlays-feedback.md §1 K1 [D-140]: 390/768/1440 — tombol 44/40px, bar menempel di atas bottom nav hanya <768px, dialog muat tanpa scroll horizontal, nama panjang, tombol dialog 44/40px', function () {
     [, $self, , $practice] = detailFixture('drg. Rina Wijaya, Sp.KG(K) Konservasi Gigi dan Endodonsi', 'Cabang Utama Jalan Merdeka Raya Nomor Seratus Dua Puluh Tiga');
     $self->update(['name' => 'Muhammad Abdurrahman Al-Fatih Prasetyo Wicaksono Nugraha Santoso']);
     $appointment = detailBooking($practice, $self, AppointmentStatus::Registered);
@@ -486,7 +486,7 @@ it('NFR-01, design/06 §3, design/04 §1/§8.1 K1 [D-140]: 390/768/1440 — tomb
  */
 const RESCHEDULE_LINK = '[data-test="reschedule-appointment-link"]';
 
-it('BOOK-09, D-114, design/07 §5: keyboard — "Ubah jadwal" berwarna primer menuju booking mode ubah jadwal, fokus + cincin, Tab berikutnya ke tombol batal, Enter membuka halaman ubah jadwal', function () {
+it('BOOK-09, D-114, design/06-accessibility.md §Fokus keyboard: keyboard — "Ubah jadwal" berwarna primer menuju booking mode ubah jadwal, fokus + cincin, Tab berikutnya ke tombol batal, Enter membuka halaman ubah jadwal', function () {
     [, $self, , $practice] = detailFixture();
     $appointment = detailBooking($practice, $self, AppointmentStatus::Registered);
 
@@ -516,7 +516,7 @@ it('BOOK-09, D-114, design/07 §5: keyboard — "Ubah jadwal" berwarna primer me
         ->assertSeeIn('@reschedule-current', $appointment->reference_number);
 });
 
-it('NFR-01, design/06 §3 K1, D-143 butir 1: 390/768/1440 — ponsel dua tombol bertumpuk penuh lebar di bar menempel; ≥768px satu baris selebar isinya; tinggi 44/40px', function () {
+it('NFR-01, domains/04-booking/ui.md §3.3 K1, D-143 butir 1: 390/768/1440 — ponsel dua tombol bertumpuk penuh lebar di bar menempel; ≥768px satu baris selebar isinya; tinggi 44/40px', function () {
     [, $self, , $practice] = detailFixture();
     $appointment = detailBooking($practice, $self, AppointmentStatus::Registered);
 

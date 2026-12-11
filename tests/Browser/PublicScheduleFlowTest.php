@@ -44,7 +44,7 @@ function publicPage(string $query = '', int $width = 1440): mixed
     return visit('/jadwal'.$query)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('08-testing §5A, design/07 §5: alur keyboard — Tab berurutan, fokus terlihat, panah memilih tanggal', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard: alur keyboard — Tab berurutan, fokus terlihat, panah memilih tanggal', function () {
     $practice = publicPractice();
     publicSession($practice, '08:00');
     publicSession($practice, '13:00', days: 2);
@@ -64,7 +64,7 @@ it('08-testing §5A, design/07 §5: alur keyboard — Tab berurutan, fokus terli
         ->assertSeeIn(PUBLIC_SESSION_LIST, '13.00–17.00 WIB');
 });
 
-it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function () {
     $practice = publicPractice('Cabang Dengan Nama Yang Cukup Panjang Sekali Untuk Menguji Tata Letak');
     $session = publicSession($practice, '08:00');
 

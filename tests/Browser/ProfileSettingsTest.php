@@ -14,7 +14,7 @@ function profileUser(): User
     return $user;
 }
 
-it('08-testing §5A, design/07 §5, AUTH-05, AUTH-14: keyboard — nama → HP hanya-baca bisa difokus → Ubah nomor HP → Simpan; Enter di nama menyimpan dengan toast', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard, AUTH-05, AUTH-14: keyboard — nama → HP hanya-baca bisa difokus → Ubah nomor HP → Simpan; Enter di nama menyimpan dengan toast', function () {
     $user = profileUser();
 
     $page = visit('/settings/profile')->assertNoJavaScriptErrors();
@@ -36,7 +36,7 @@ it('08-testing §5A, design/07 §5, AUTH-05, AUTH-14: keyboard — nama → HP h
     expect($user->fresh()->name)->toBe('Lewat Keyboard');
 });
 
-it('NFR-01, D-283, design/04 §2.1: profil — satu h1 terlihat, tanpa gulir horizontal, isian hanya-baca berlatar --muted dan teks --foreground, isian Nama tidak', function () {
+it('NFR-01, D-283, design/04-components/01-buttons-forms.md §3: profil — satu h1 terlihat, tanpa gulir horizontal, isian hanya-baca berlatar --muted dan teks --foreground, isian Nama tidak', function () {
     profileUser();
 
     $page = visit('/settings/profile');

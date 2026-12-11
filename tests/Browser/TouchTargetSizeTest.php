@@ -34,7 +34,7 @@ JS;
     }
 })->with(['/login', '/register']);
 
-it('D-238 butir 3, design/04 §2: trigger Select (filter Role di admin/users) sejajar dengan kolom isian — 44px di 390px, 40px di >= 768px', function () {
+it('D-238 butir 3, design/04-components/01-buttons-forms.md §4: trigger Select (filter Role di admin/users) sejajar dengan kolom isian — 44px di 390px, 40px di >= 768px', function () {
     $superadmin = User::factory()->withCurrentConsent()->create();
     $superadmin->assignRole('superadmin');
     $this->actingAs($superadmin);

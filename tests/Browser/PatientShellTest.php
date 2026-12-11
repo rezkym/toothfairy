@@ -42,7 +42,7 @@ function authShellStyle(string $selector, string $property): string
     return "() => getComputedStyle(document.querySelector('{$selector}')).{$property}";
 }
 
-it('D-252, DL-49, D-47, D-281, D-46, D-278 (3) K1: kerangka auth 1440/768/390/360 — latar --background, kartu putih 440px di tengah (ponsel selebar layar − gutter 16px), radius 16px, border --border, tanpa bayangan, padding 20px (ponsel 16px), merek teks di atas kartu tanpa ikon dengan area sentuh ≥44px (<768px) / ≥40px, h1 24px/600 (ponsel 20px), form login di kartu (design/06 §1)', function () {
+it('D-252, DL-49, D-47, D-281, D-46, D-278 (3) K1: kerangka auth 1440/768/390/360 — latar --background, kartu putih 440px di tengah (ponsel selebar layar − gutter 16px), radius 16px, border --border, tanpa bayangan, padding 20px (ponsel 16px), merek teks di atas kartu tanpa ikon dengan area sentuh ≥44px (<768px) / ≥40px, h1 24px/600 (ponsel 20px), form login di kartu (domains/01-auth-account/ui.md §1)', function () {
     $page = visit('/login');
 
     foreach ([1440, 768, 390, 360] as $width) {

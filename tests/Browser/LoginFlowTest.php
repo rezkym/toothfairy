@@ -21,7 +21,7 @@ it('TC-06, AUTH-02, AUTH-03: login dengan nomor HP berformat lokal dan password 
         ->assertNoJavaScriptErrors();
 });
 
-it('08-testing §5A, design/07 §5: login bisa diselesaikan dengan keyboard saja dan fokus berurutan', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard: login bisa diselesaikan dengan keyboard saja dan fokus berurutan', function () {
     User::factory()->withCurrentConsent()->create(['phone' => '6281234567890']);
 
     $page = visit('/login')->assertNoJavaScriptErrors();
@@ -69,7 +69,7 @@ it('NFR-01: halaman login dengan alert gagal tidak bergulir horizontal', functio
     }
 });
 
-it('DL-57 (b1), design/04: tombol tampil password bisa ditekan lewat keyboard, membuka isi password, dan fokusnya terlihat (cincin fokus, bukan outline dimatikan tanpa pengganti)', function () {
+it('DL-57 (b1), design/04-components/01-buttons-forms.md §7: tombol tampil password bisa ditekan lewat keyboard, membuka isi password, dan fokusnya terlihat (cincin fokus, bukan outline dimatikan tanpa pengganti)', function () {
     $page = visit('/login')->assertNoJavaScriptErrors();
 
     $page->type('#password', 'rahasia-banget')
