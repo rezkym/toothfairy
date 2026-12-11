@@ -15,7 +15,7 @@ import { PatientVisitOdontogram } from '@/components/visits-history/patient-visi
 import { formatLongDate } from '@/lib/format-date';
 import { index, show } from '@/routes/patient/visits';
 
-/** Props `patient/visits/show` (03-system-design §2.2 "Riwayat kunjungan", D-181, D-191 a, D-192 d2). */
+/** Props `patient/visits/show` (domains/06-clinical-records/backend.md §5.2 (`patient/visits/show`), D-181, D-191 a, D-192 d2). */
 type Props = {
     visit: PatientVisit;
     /** Data periodontal kunjungan; hanya ada bila odontogram kunjungan terlihat. */
@@ -25,10 +25,10 @@ type Props = {
 };
 
 /**
- * `patient/visits/show` (design/06 §3, MED-07, FILE-05, ODONTO-07, D-192 d): header objek (tanggal kunjungan + pasien ·
+ * `patient/visits/show` (domains/06-clinical-records/ui.md §2.7, MED-07, FILE-05, ODONTO-07, D-192 d): header objek (tanggal kunjungan + pasien ·
  * dokter · cabang), kartu per field yang ditandai terlihat pasien, odontogram hanya-baca bila terlihat, lampiran terlihat
  * + "Unduh", jadwal kontrol kunjungan ini. Field tersembunyi tidak disebut sama sekali; `internal_note` tidak pernah dikirim
- * (design/07 §6). Alert info MED-12 di bawah header (MT-T6.11-01, D-194). Tanpa tombol utama.
+ * (04-security-privacy.md §Privasi (medis)). Alert info MED-12 di bawah header (MT-T6.11-01, D-194). Tanpa tombol utama.
  */
 export default function VisitShow({
     visit,

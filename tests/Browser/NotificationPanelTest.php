@@ -14,12 +14,12 @@ use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Str;
 
 /**
- * Lonceng + panel notifikasi di tempat: design/04 §8.3 (termasuk kerapian D-31), design/03 §2.2 butir 1 dan §3,
- * 08 §5A baris lonceng, PRD LIVE-01/03/04, D-19, DL-53, D-159 (kontrak backend), D-160 (keputusan tampilan).
+ * Lonceng + panel notifikasi di tempat: domains/09-notifications/ui.md §2 dan §3.1 (termasuk kerapian D-31), design/03-layout-navigation.md §2.2 dan §3,
+ * domains/09-notifications/tests.md §2 baris lonceng, PRD LIVE-01/03/04, D-19, DL-53, D-159 (kontrak backend), D-160 (keputusan tampilan).
  * Isi prop/URL/flash sudah dibuktikan Feature `Notifications/MarkNotificationReadTest`, isi komponen (state, teks,
  * kelas) oleh Vitest `notification-bell.test.tsx`; di sini hanya yang butuh browser: panel di tempat (URL dan penanda
  * `window` tetap), partial reload nyata, fokus/Tab/Esc/klik luar + cincin D-114, angka dari respons POST tanpa
- * menunggu polling, membuka objek, dan posisi/ukuran panel di 390/768/1440 (K1, 08 §3 [D-111]).
+ * menunggu polling, membuka objek, dan posisi/ukuran panel di 390/768/1440 (K1, 06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111]).
  */
 const BELL = '[data-test="notification-bell"]';
 const BELL_PANEL = '[data-test="notification-panel"]';
@@ -81,7 +81,7 @@ function bellOpen(mixed $page): mixed
     return $page->assertPresent(BELL_PANEL)->assertScript(bellActiveTest(), 'notification-panel-title');
 }
 
-it('D-19, LIVE-01, design/04 §8.3: lonceng membuka panel di tempat lewat partial reload; fokus ke judul, Tab tetap di panel, Esc menutup dan fokus kembali ke lonceng (D-114)', function () {
+it('D-19, LIVE-01, domains/09-notifications/ui.md §3.1: lonceng membuka panel di tempat lewat partial reload; fokus ke judul, Tab tetap di panel, Esc menutup dan fokus kembali ke lonceng (D-114)', function () {
     $user = User::factory()->withCurrentConsent()->create();
     bellNotification($user, 'Siti Aminah');
     bellNotification($user, 'Budi Santoso');
@@ -89,7 +89,7 @@ it('D-19, LIVE-01, design/04 §8.3: lonceng membuka panel di tempat lewat partia
 
     $page = visit('/dashboard')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
 
-    // design/03 §2.2: angka belum dibaca di aria-label (jumlah dari polling unread-count).
+    // domains/09-notifications/ui.md §3.1: angka belum dibaca di aria-label (jumlah dari polling unread-count).
     $page->assertScript(bellLabel(), 'Notifikasi, 2 belum dibaca')
         ->assertScript("() => document.querySelector('".BELL."').getAttribute('aria-haspopup')", 'dialog')
         ->assertPresent('[data-test="notification-bell-dot"]')
@@ -105,7 +105,7 @@ it('D-19, LIVE-01, design/04 §8.3: lonceng membuka panel di tempat lewat partia
         ->assertScript(BELL_MARK, 'tetap')
         ->assertScript("() => document.querySelector('".BELL."').getAttribute('aria-expanded')", 'true');
 
-    // design/04 §8.3: "Tab bergerak di dalam panel" (fokus terkurung, design/07 §5).
+    // domains/09-notifications/ui.md §3.1: "Tab bergerak di dalam panel" (fokus terkurung, design/06-accessibility.md §Fokus keyboard).
     $focusables = $page->script("() => document.querySelectorAll('".BELL_PANEL." button').length");
     for ($press = 0; $press <= $focusables; $press++) {
         $page->keys('html > body', 'Tab');
@@ -123,7 +123,7 @@ it('D-19, LIVE-01, design/04 §8.3: lonceng membuka panel di tempat lewat partia
         ->assertScript(BELL_MARK, 'tetap');
 });
 
-it('LIVE-04, D-159, design/04 §8.3: tandai satu (tanpa objek) memperbarui angka dari respons tanpa menunggu polling, panel tetap terbuka; tandai semua; tanpa toast', function () {
+it('LIVE-04, D-159, domains/09-notifications/ui.md §3.1: tandai satu (tanpa objek) memperbarui angka dari respons tanpa menunggu polling, panel tetap terbuka; tandai semua; tanpa toast', function () {
     $user = User::factory()->withCurrentConsent()->create();
     $older = bellNotification($user, 'Budi Santoso', null, ['created_at' => now()->subMinutes(5)]);
     $newest = bellNotification($user, 'Siti Aminah');
@@ -168,7 +168,7 @@ it('LIVE-04, D-159, design/04 §8.3: tandai satu (tanpa objek) memperbarui angka
 
 // Teks kosong "Belum ada notifikasi.", label lonceng tanpa angka, tanpa titik, dan tanpa "Tandai semua dibaca" dibuktikan Vitest
 // `notification-bell.test.tsx` ("kosong") [D-402]; di sini hanya klik di luar dan fokus kembali.
-it('D-31, design/04 §8.3: klik di luar menutup panel dan fokus kembali ke lonceng', function () {
+it('D-31, domains/09-notifications/ui.md §3.1: klik di luar menutup panel dan fokus kembali ke lonceng', function () {
     $this->actingAs(User::factory()->withCurrentConsent()->create());
 
     $page = visit('/dashboard')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
@@ -190,7 +190,7 @@ it('D-31, design/04 §8.3: klik di luar menutup panel dan fokus kembali ke lonce
     $page->assertMissing(BELL_PANEL)->assertScript(bellActiveTest(), 'notification-bell');
 });
 
-it('D-31, K1, design/04 §8.3: panel 380px rata kanan 8px di bawah lonceng (768/1440), ponsel selebar layar margin 8px tepat di bawah top bar (390), tidak keluar layar', function () {
+it('D-31, K1, domains/09-notifications/ui.md §6: panel 380px rata kanan 8px di bawah lonceng (768/1440), ponsel selebar layar margin 8px tepat di bawah top bar (390), tidak keluar layar', function () {
     $user = User::factory()->withCurrentConsent()->create();
     foreach (range(1, 20) as $minutes) {
         bellNotification($user, "Pasien {$minutes}", null, ['created_at' => now()->subMinutes($minutes)]);
@@ -230,7 +230,7 @@ it('D-31, K1, design/04 §8.3: panel 380px rata kanan 8px di bawah lonceng (768/
     }
 });
 
-it('D-19, design/03 §3, design/04 §8.3: pasien ponsel — lonceng di top bar pasien, klik notifikasi ber-objek menandai dibaca lalu membuka detail pendaftaran', function () {
+it('D-19, design/03-layout-navigation.md §3, domains/09-notifications/ui.md §2: pasien ponsel — lonceng di top bar pasien, klik notifikasi ber-objek menandai dibaca lalu membuka detail pendaftaran', function () {
     $owner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create(['name' => 'Budi Pemilik']);
     $self = Patient::query()->where('account_user_id', $owner->id)->sole();
     $branch = Branch::factory()->create(['timezone' => 'Asia/Jakarta']);

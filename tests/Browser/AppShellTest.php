@@ -3,8 +3,9 @@
 use App\Models\User;
 
 /**
- * Harapan diambil dari project_doc/design/03-layout-navigation.md §2 (kerangka desktop ≥1024px),
- * §4 (sheet <1024px), keputusan D-46, dan nilai token design/02 (§2, §4, §7.2, §7.3, §9).
+ * Harapan diambil dari design/03-layout-navigation.md §2 (kerangka desktop ≥1024px),
+ * design/03-layout-navigation-sidebar.md §2.1 dan design/03-layout-navigation.md §3.2 (sheet <1024px), keputusan D-46, dan nilai token
+ * design/02-design-tokens.md (§2, §4, §9) serta design/02-design-tokens-ukuran.md (§7.2, §7.3).
  * [D-402] Isi halaman dibuktikan lapisan bawah: `lang="id"` di Feature `Ui/AppLayoutTest`; isi menu user (`user-menu-content.test.tsx`)
  * dan isi menu sidebar (`app-sidebar-nested.test.tsx`) di Vitest. Di sini hanya ukuran, warna, keyboard/fokus, dan cookie.
  */
@@ -46,7 +47,7 @@ function visitDashboardAt(int $width, int $height = 900): mixed
 }
 
 // Teks top bar (nama klinik satu baris, tanpa "Poli Gigi", nama user; D-278 (3)) dibuktikan Vitest `app-top-bar.test.tsx` [D-402].
-it('D-252: top bar desktop 64px berlatar --background (bersama gradien) tanpa garis bawah (design/03 §2.2, D-46)', function () {
+it('D-252: top bar desktop 64px berlatar --background (bersama gradien) tanpa garis bawah (design/03-layout-navigation.md §2.2, D-46)', function () {
     $page = visitDashboardAt(1440);
 
     expect($page->script(appShellBox(APP_SHELL_TOP_BAR, 'height')))->toBe(64)
@@ -54,7 +55,7 @@ it('D-252: top bar desktop 64px berlatar --background (bersama gradien) tanpa ga
         ->and($page->script(appShellStyle(APP_SHELL_TOP_BAR, 'borderBottomWidth')))->toBe('0px');
 });
 
-it('D-252: sidebar desktop 248px transparan di atas latar gradien tanpa garis pemisah (design/03 §2.1)', function () {
+it('D-252: sidebar desktop 248px transparan di atas latar gradien tanpa garis pemisah (design/03-layout-navigation-sidebar.md §2.1)', function () {
     $page = visitDashboardAt(1440);
 
     expect($page->script(appShellBox(APP_SHELL_SIDEBAR, 'width')))->toBe(248)
@@ -63,7 +64,7 @@ it('D-252: sidebar desktop 248px transparan di atas latar gradien tanpa garis pe
         ->and($page->script(appShellStyle('[data-slot="sidebar-container"]', 'borderRightWidth')))->toBe('0px');
 });
 
-it('D-252: item aktif berbentuk pil berlatar --card dengan bayangan lembut, label 600, tinggi 40px, ikon 18px (design/03 §2.1, design/02 §9)', function () {
+it('D-252: item aktif berbentuk pil berlatar --card dengan bayangan lembut, label 600, tinggi 40px, ikon 18px (design/03-layout-navigation-sidebar.md §2.1, design/02-design-tokens.md §9)', function () {
     $page = visitDashboardAt(1440);
     $item = "document.querySelector('".APP_SHELL_DASHBOARD_ITEM."')";
 
@@ -77,7 +78,7 @@ it('D-252: item aktif berbentuk pil berlatar --card dengan bayangan lembut, labe
         ->and($page->script("() => Math.round({$item}.querySelector('svg').getBoundingClientRect().width)"))->toBe(18);
 });
 
-it('D-16: sidebar diciutkan ke 72px dan dibuka lagi ke 248px dengan keyboard (design/03 §2.1, D-46)', function () {
+it('D-16: sidebar diciutkan ke 72px dan dibuka lagi ke 248px dengan keyboard (design/03-layout-navigation-sidebar.md §2.1, D-46)', function () {
     $page = visitDashboardAt(1440);
 
     $page->keys('[aria-label="Ciutkan menu"]', 'Enter')
@@ -89,7 +90,7 @@ it('D-16: sidebar diciutkan ke 72px dan dibuka lagi ke 248px dengan keyboard (de
     $page->assertPresent('[aria-label="Ciutkan menu"]');
 });
 
-it('D-16: saat diciutkan setiap ikon menu punya aria-label dan tooltip (design/03 §2.1)', function () {
+it('D-16: saat diciutkan setiap ikon menu punya aria-label dan tooltip (design/03-layout-navigation-sidebar.md §2.1)', function () {
     $page = visitDashboardAt(1440);
 
     $page->keys('[aria-label="Ciutkan menu"]', 'Enter');
@@ -103,7 +104,7 @@ it('D-16: saat diciutkan setiap ikon menu punya aria-label dan tooltip (design/0
         ->assertSeeIn('[data-slot="tooltip-content"]', 'Dashboard');
 });
 
-it('D-16: status ciut disimpan per perangkat (cookie sidebar shadcn) setelah halaman dimuat ulang (design/03 §2.1)', function () {
+it('D-16: status ciut disimpan per perangkat (cookie sidebar shadcn) setelah halaman dimuat ulang (design/03-layout-navigation-sidebar.md §2.1)', function () {
     $page = visitDashboardAt(1440);
 
     $page->keys('[aria-label="Ciutkan menu"]', 'Enter');
@@ -111,7 +112,7 @@ it('D-16: status ciut disimpan per perangkat (cookie sidebar shadcn) setelah hal
         ->assertScript(appShellBox(APP_SHELL_SIDEBAR, 'width'), 72);
 });
 
-it('D-252: lembar konten putih radius 28px tanpa border dengan bayangan lembut (design/03 §2.3)', function () {
+it('D-252: lembar konten putih radius 28px tanpa border dengan bayangan lembut (design/03-layout-navigation.md §2.3)', function () {
     $page = visitDashboardAt(1440);
     $sheet = "document.querySelector('[data-test=content-sheet]')";
 
@@ -121,7 +122,7 @@ it('D-252: lembar konten putih radius 28px tanpa border dengan bayangan lembut (
         ->and($page->script("() => getComputedStyle({$sheet}).boxShadow !== 'none'"))->toBeTrue();
 });
 
-it('D-16: di bawah 1024px sidebar menjadi sheet dari kiri 248px, top bar 56px dengan tombol "Buka menu" dan h1 nama halaman (design/03 §4, D-46)', function () {
+it('D-16: di bawah 1024px sidebar menjadi sheet dari kiri 248px, top bar 56px dengan tombol "Buka menu" dan h1 nama halaman (design/03-layout-navigation.md §3.2, D-46)', function () {
     test()->actingAs(User::factory()->withCurrentConsent()->create(['name' => 'Siti Aminah']));
 
     $page = visit('/dashboard');
@@ -148,7 +149,7 @@ it('D-16: di bawah 1024px sidebar menjadi sheet dari kiri 248px, top bar 56px de
     }
 });
 
-it('D-16: saat sheet dibuka fokus pertama di item menu paling atas, bukan "Keluar" (design/07 §5 urutan fokus)', function () {
+it('D-16: saat sheet dibuka fokus pertama di item menu paling atas, bukan "Keluar" (design/06-accessibility.md §Fokus keyboard, urutan fokus)', function () {
     $page = visitDashboardAt(390);
 
     $page->keys('[aria-label="Buka menu"]', 'Enter')

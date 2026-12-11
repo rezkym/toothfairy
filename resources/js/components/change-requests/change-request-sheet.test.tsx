@@ -28,9 +28,9 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
-// Harapan: design/06 §4 (sheet perbandingan sebelum/sesudah dua kolom — lama `--danger-soft`, baru `--success-soft`,
+// Harapan: domains/06-clinical-records/ui.md §2.5 (sheet perbandingan sebelum/sesudah dua kolom — lama `--danger-soft`, baru `--success-soft`,
 // label teks "Sebelum"/"Sesudah"; alasan; dokter "Setujui" di sheet + "Tolak" outline merah; asisten melihat alasan
-// penolakan), design/04 §8.2, §9.4 (422 = alert danger di sheet), kontrak D-176 (`can.approve/reject`, tautan kunjungan
+// penolakan), design/04-components/05-overlays-feedback.md §2 dan §7 (422 = alert danger di sheet), kontrak D-176 (`can.approve/reject`, tautan kunjungan
 // lewat `visit_id`), teks D-177 b/c (judul pasien, deskripsi "Permintaan perubahan catatan medis · {cabang}", baris
 // No. RM/Dokter/Cabang/Pengaju/Diajukan/Diputuskan, "Perbandingan", "Alasan", "Catatan penolakan", "Buka kunjungan";
 // kosong = "—").
@@ -271,7 +271,7 @@ describe('ChangeRequestSheet (D-176, D-177)', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'Setujui' }));
         const reject = screen.getByRole('button', { name: 'Tolak' });
-        // Warna merah tulisan dibuktikan Browser sebagai warna terhitung dari token --danger-foreground: StaffChangeRequestsIndexTest "MED-05, PRD §7.4, … Tolak → dialog" [D-404].
+        // Warna merah tulisan dibuktikan Browser sebagai warna terhitung dari token --danger-foreground: StaffChangeRequestsIndexTest "MED-05, domains/06-clinical-records/spec.md §4.5, … Tolak → dialog" [D-404].
         fireEvent.click(reject);
 
         expect(onApprove).toHaveBeenCalledTimes(1);

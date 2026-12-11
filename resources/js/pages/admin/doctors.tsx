@@ -16,7 +16,7 @@ import type { Paginated } from '@/components/paginated';
 import { Button } from '@/components/ui/button';
 import { index } from '@/routes/admin/doctors';
 
-/** Props kontrak D-78 (03-system-design §2.2, D-255): daftar berpaginasi server dan bisa dicari (`q`). */
+/** Props kontrak D-78 (domains/02-access-organization/backend.md §5, D-255): daftar berpaginasi server dan bisa dicari (`q`). */
 type Props = {
     doctors: Paginated<Doctor>;
     filters: SearchFilter;
@@ -26,8 +26,8 @@ type Props = {
 };
 
 /**
- * `admin/doctors` (design/06 §5, SCHED-02, OPS-07; teks D-79, D-231): tabel nama, cabang (chip), toleransi
- * keterlambatan, jumlah asisten, status (badge); di ponsel menjadi daftar tiga baris (design/03 §6): baris 1 nama +
+ * `admin/doctors` (domains/02-access-organization/ui.md §2.2, SCHED-02, OPS-07; teks D-79, D-231): tabel nama, cabang (chip), toleransi
+ * keterlambatan, jumlah asisten, status (badge); di ponsel menjadi daftar tiga baris (design/03-layout-navigation.md §6): baris 1 nama +
  * status + menu, baris 2 cabang + toleransi, baris 3 jumlah asisten. Menu "Menu {nama tampil}" (pola `UserTable`, D-214):
  * "Ubah cabang praktik" (sheet) lalu "Nonaktifkan"/"Aktifkan kembali" (dialog); izin halaman = izin aksi (D-229).
  */

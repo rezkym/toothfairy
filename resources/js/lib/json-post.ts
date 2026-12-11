@@ -4,13 +4,13 @@ import type { Errors } from '@/components/form-sheet';
 
 /**
  * POST JSON untuk respons yang tidak boleh lewat Inertia (kode sekali tampil D-83/D-204): asal yang sama,
- * `X-XSRF-TOKEN` dari cookie, tanpa `X-Inertia`, `no-store` (kontrak 03-system-design §2.2). Dipakai dialog undangan
+ * `X-XSRF-TOKEN` dari cookie, tanpa `X-Inertia`, `no-store` (kontrak 05-code-style-react.md §4.6). Dipakai dialog undangan
  * asisten dan dialog reset password manual (D-205).
  */
 export const SESSION_EXPIRED =
     'Sesi Anda berakhir. Halaman dimuat ulang, silakan coba lagi.';
 
-// Durasi toast klien sama dengan hook flash (design/04 §9.1): success 4 dtk, error tetap tampil.
+// Durasi toast klien sama dengan hook flash (design/04-components/05-overlays-feedback.md §7): success 4 dtk, error tetap tampil.
 export const SUCCESS_TOAST_MS = 4000;
 
 /** Nilai cookie `XSRF-TOKEN` yang di-decode; null bila tidak ada. */
@@ -53,7 +53,7 @@ export function firstErrors(
     return errors;
 }
 
-/** 419 atau cookie XSRF hilang: toast error tetap tampil lalu muat ulang halaman (D-84). */
+/** 419 atau cookie XSRF hilang: toast error tetap tampil lalu muat ulang halaman (05-code-style-react.md §4.6, D-84). */
 export function sessionExpired(): void {
     toast.error(SESSION_EXPIRED, { duration: Infinity });
     router.reload();

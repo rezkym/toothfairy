@@ -11,7 +11,7 @@ import { MedicalFileUpload } from '@/components/medical-files/medical-file-uploa
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 /**
- * Tab Lampiran `staff/visits/show` (design/06 §4, FILE-02/05, D-185, D-186, D-187): kartu unggah + daftar lampiran dengan
+ * Tab Lampiran `staff/visits/show` (domains/06-clinical-records/ui.md §2.2, FILE-02/05, D-185, D-186, D-187): kartu unggah + daftar lampiran dengan
  * switch visibilitas per file. Klik switch = PUT `staff.files.visibility.update` satu file, menunggu respons (tidak
  * optimistic); selama proses switch lain nonaktif; status baru dari props + toast server; galat 422 = alert danger
  * (pola D-183). Tanpa `can_manage_files`: alert info saja (D-187 b).

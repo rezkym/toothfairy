@@ -19,7 +19,7 @@ beforeEach(function () {
     $this->url = '/staff/doctors/'.$this->doctor->id.'/late-tolerance';
 });
 
-it('TC-14, SCHED-14, Q42: asisten A mengisi 15 dan B mengganti 30 untuk semua cabang dengan audit aktor lama baru', function () {
+it('TC-14, SCHED-14 (dulu Q42): asisten A mengisi 15 dan B mengganti 30 untuk semua cabang dengan audit aktor lama baru', function () {
     $this->travelTo(now()->startOfSecond());
     $branches = Branch::factory()->count(2)->create();
     foreach ($branches as $branch) {

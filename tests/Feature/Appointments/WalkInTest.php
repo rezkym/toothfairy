@@ -192,7 +192,7 @@ it('D-128: empat jalur memanggil Action dengan aktor dan sesi tanpa membocorkan 
     Notification::assertNothingSent();
 })->with(['existing', 'temporary_account', 'offline', 'family_member']);
 
-it('design05§5, D-128: flash sukses memuat antrean termasuk cancelled dan hanya baris baru disorot tanpa toast', function () {
+it('domains/04-booking/ui.md §3.4, D-128: flash sukses memuat antrean termasuk cancelled dan hanya baris baru disorot tanpa toast', function () {
     $oldPatient = Patient::factory()->create(['name' => 'Pasien Antrean']);
     $old = Appointment::factory()->registered()->create(['patient_id' => $oldPatient->id, 'appointment_session_id' => $this->session->id,
         'queue_number' => 1, 'sort_order' => 1, 'status' => AppointmentStatus::Cancelled]);
@@ -230,7 +230,7 @@ it('BOOK-18, D-128: kuota penuh JSON422 membawa alternatif dan Inertia flash val
     $this->assertDatabaseCount('appointments', 0);
 });
 
-it('BOOK-18, D-128, design/05 §4: kuota penuh tanpa sesi alternatif — 422 memuat pesan persis, daftar alternatif kosong di JSON dan di flash Inertia', function () {
+it('BOOK-18, D-128, domains/04-booking/backend.md §7: kuota penuh tanpa sesi alternatif — 422 memuat pesan persis, daftar alternatif kosong di JSON dan di flash Inertia', function () {
     $this->session->update(['capacity' => 0]);
     $message = 'Kuota sesi ini sudah penuh. Silakan pilih sesi lain.';
     $this->actingAs($this->staff)->postJson('/staff/walk-in', $this->payload)->assertUnprocessable()
@@ -245,6 +245,8 @@ it('BOOK-18, D-128, design/05 §4: kuota penuh tanpa sesi alternatif — 422 mem
 it('D-127/128: kegagalan booking membatalkan akun pasien nomor dan audit pada semua mode baru', function (string $mode, string $failure) {
     $owner = User::factory()->create()->assignRole('patient');
     $counts = [User::query()->count(), Patient::query()->count()];
+    // D-547: pasien factory di persiapan ikut memesan No. RM; yang dijaga: booking gagal tidak mengubah deret nomor.
+    $sequences = DB::table('number_sequences')->orderBy('key')->get()->toJson();
     $payload = ['appointment_session_id' => $this->session->id, 'identity_verified' => true, 'patient_mode' => $mode, 'name' => 'Pasien rollback'];
     $payload += $mode === 'family_member' ? ['account_user_id' => $owner->id] : ['phone' => '081255551111'];
     if ($failure === 'full') {
@@ -263,7 +265,8 @@ it('D-127/128: kegagalan booking membatalkan akun pasien nomor dan audit pada se
         ->and($this->session->fresh()->queue_version)->toBe(0);
     $this->assertDatabaseCount('appointments', 0);
     $this->assertDatabaseCount('activity_log', 0);
-    $this->assertDatabaseCount('number_sequences', 0);
+    // domains/04-booking/data.md §2 butir 5, domains/06-clinical-records/data.md §2 (No. RM): nomor ikut batal bila booking gagal.
+    expect(DB::table('number_sequences')->orderBy('key')->get()->toJson())->toBe($sequences);
 })->with(['temporary_account', 'offline', 'family_member'])->with(['full', 'event']);
 
 it('D-128: input wajib format dan identitas checked divalidasi sebelum penulisan', function (array $changes, string $field) {
@@ -299,7 +302,7 @@ it('D-128: validasi mode baru mengikuti D-127 dan ID akun bukan pasien aktif dit
 })->with([['inactive', 404, ''], ['role', 404, ''], ['missing', 404, ''], ['self', 422, 'relationship_to_account'],
     ['nik', 422, 'nik'], ['birth_date', 422, 'birth_date'], ['phone', 422, 'phone'], ['name', 422, 'name']]);
 
-it('schema§5.1, D-128: SELECT pertama dalam transaksi HTTP mengunci sesi sebelum membaca pasien', function () {
+it('domains/04-booking/data.md §3, D-128: SELECT pertama dalam transaksi HTTP mengunci sesi sebelum membaca pasien', function () {
     $queries = [];
     $baselineLevel = DB::transactionLevel();
     DB::listen(function (QueryExecuted $query) use (&$queries, $baselineLevel): void {

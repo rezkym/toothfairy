@@ -13,7 +13,7 @@ it('D-29, AUTH-16: ownsPatient hanya menerima pasien dengan account_user_id yang
         ->and($owner->ownsPatient(Patient::factory()->create()))->toBeFalse();
 });
 
-it('PRD Q62: ownsPatient mengikuti perpindahan akun tanpa menyimpan izin lama', function () {
+it('domains/01-auth-account/spec.md §3 AUTH-19 (dulu Q62): ownsPatient mengikuti perpindahan akun tanpa menyimpan izin lama', function () {
     $owner = User::factory()->create();
     $newOwner = User::factory()->create();
     $patient = Patient::factory()->create(['account_user_id' => $owner->id]);
@@ -25,7 +25,7 @@ it('PRD Q62: ownsPatient mengikuti perpindahan akun tanpa menyimpan izin lama', 
         ->and($newOwner->ownsPatient($patient))->toBeTrue();
 });
 
-it('D-29, 03 §4: ownsPatient membandingkan ID secara ketat', function () {
+it('D-29, 04-security-privacy.md §Otorisasi berlapis: ownsPatient membandingkan ID secara ketat', function () {
     $owner = User::factory()->create();
     $patient = new Patient(['account_user_id' => (string) $owner->id]);
 

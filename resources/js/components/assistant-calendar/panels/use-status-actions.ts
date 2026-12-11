@@ -27,11 +27,11 @@ const ROUTE_BY_ACTION: Record<ActionKind, { url: (id: number) => string }> = {
     cancel,
 };
 
-/** Aksi yang wajib lewat dialog konfirmasi (design/04 §8.1, §17). */
+/** Aksi yang wajib lewat dialog konfirmasi (design/04-components/05-overlays-feedback.md §1, domains/08-assistant-calendar/ui-panels.md §3.10). */
 const CONFIRMED: ActionKind[] = ['cancel', 'mark_no_show'];
 
 /**
- * Aksi status panel detail lewat route lama (03 §2.2): `router.post` Inertia (redirect + flash toast, bukan JSON). Sukses
+ * Aksi status panel detail lewat route lama (domains/08-assistant-calendar/backend.md §1): `router.post` Inertia (redirect + flash toast, bukan JSON). Sukses
  * = dialog ditutup, detail dimuat ulang, kalender `onChanged`; 422 = galat di dialog atau alert panel; 403/404 = tutup
  * tumpukan + toast. `restore` tanpa `after_appointment_id` (kosong = paling akhir).
  */

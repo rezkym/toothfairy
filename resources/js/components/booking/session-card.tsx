@@ -39,7 +39,7 @@ type SessionCardProps = {
 
 /**
  * Badge kartu dengan prioritas D-107 butir 3c: ditutup/dibatalkan (label server) > Selesai > Penuh > Sedang berjalan;
- * tone mengikuti design/04 §5.2.
+ * tone mengikuti design/04-components/02-cards-alerts-badges.md §8.2.
  */
 function sessionBadge(
     session: SessionCardSession,
@@ -67,7 +67,7 @@ function sessionBadge(
 }
 
 /**
- * Kartu sesi (design/05 §3.3): jam di zona cabang + cabang, sisa kuota di kanan, dan state
+ * Kartu sesi (domains/04-booking/ui.md §3.1): jam di zona cabang + cabang, sisa kuota di kanan, dan state
  * Tersedia/Terpilih/Tinggal 1/Penuh/Ditutup-dibatalkan-selesai/Sudah terdaftar/Sedang berjalan.
  */
 export function SessionCard({

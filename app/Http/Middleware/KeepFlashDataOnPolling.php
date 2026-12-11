@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Permintaan polling (03 §7) memakai sesi web tetapi tidak "memakai" flash (galat 422, toast) milik redirect Inertia yang
+ * Permintaan polling (02-architecture.md §Alur request, butir 5) memakai sesi web tetapi tidak "memakai" flash (galat 422, toast) milik redirect Inertia yang
  * GET-nya belum tiba [D-166]. `reflash()` sebelum `$next` agar berlaku juga untuk 403/404/429.
  */
 class KeepFlashDataOnPolling

@@ -68,7 +68,7 @@ export function SearchField({
         },
     });
 
-    // Galat validasi: fokus kembali ke kolom (design/04 §2.1).
+    // Galat validasi: fokus kembali ke kolom (design/04-components/01-buttons-forms.md §8).
     useEffect(() => {
         if (error) {
             inputRef.current?.focus();

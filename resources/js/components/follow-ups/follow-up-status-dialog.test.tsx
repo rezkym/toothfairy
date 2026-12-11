@@ -14,7 +14,7 @@ const patch = vi.hoisted(() => vi.fn());
 
 vi.mock('@inertiajs/react', () => ({ router: { patch } }));
 
-// Harapan: design/04 §8.1 (judul menyebut objek, satu kalimat akibat, "Kembali" outline + aksi; destructive untuk batal;
+// Harapan: design/04-components/05-overlays-feedback.md §1 (judul menyebut objek, satu kalimat akibat, "Kembali" outline + aksi; destructive untuk batal;
 // fokus awal "Kembali"; 422 di dalam dialog), kontrak D-188 (PATCH `staff.follow-ups.update` {status}; completed/cancelled
 // final; 422 key `status`), teks D-190 (b)(d).
 const onOpenChange = vi.fn();

@@ -2,7 +2,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 
 /**
- * Rekomendasi Tidak Hadir di bawah baris `late` (design/04 §7.3, PRD Q44/QUEUE-12; teks D-151): alert `warning` kecil
+ * Rekomendasi Tidak Hadir di bawah baris `late` (domains/05-queue/ui.md §3, domains/05-queue/spec.md §3 QUEUE-12 (dulu Q44); teks D-151): alert `warning` kecil
  * tanpa angka menit (props baris tidak memuat batas) + tombol `outline` "Tandai Tidak Hadir" **hanya bila** `onMarkNoShow`
  * dipasang. Aksi dan dialog konfirmasi = MT-T5.3-01/03; sistem sebatas merekomendasikan, status berubah setelah petugas
  * mengonfirmasi.

@@ -10,7 +10,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 
 /**
- * MT-T11.4-02 (OQ-38, D-246 butir 1; design/06 `staff/approvals/index`): permintaan ubah jadwal yang pendaftaran asalnya sudah
+ * MT-T11.4-02 (OQ-38, D-246 butir 1; domains/04-booking/ui.md §2.5 `staff/approvals/index`): permintaan ubah jadwal yang pendaftaran asalnya sudah
  * Dibatalkan/Tidak Hadir tetap menunggu dan diberi catatan teks di baris dan sheet; Setujui tetap bekerja. Data: Feature
  * `ApprovalOriginEndedTest`; isi komponen: Vitest `approval-table`/`approval-sheet`. Waktu nyata (browser tanpa travelTo).
  */
@@ -60,7 +60,7 @@ it('D-246: asal Dibatalkan — catatan di baris dan di sheet; permintaan tetap b
     expect($replacement->refresh()->status)->toBe(AppointmentStatus::Registered);
 });
 
-it('design/07 §5: kontras teks catatan di baris dan sheet >= 4,5:1; catatan = teks (bukan warna saja)', function () {
+it('design/06-accessibility.md §Kontras dan penanda status: kontras teks catatan di baris dan sheet >= 4,5:1; catatan = teks (bukan warna saja)', function () {
     $replacement = endedOriginFixture(AppointmentStatus::Cancelled);
     $contrast = <<<'JS'
 (selector) => {

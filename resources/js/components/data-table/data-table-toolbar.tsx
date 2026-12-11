@@ -136,7 +136,7 @@ function StandaloneToolbar(props: DataTableToolbarProps) {
 
 /**
  * Dengan tabel di dalamnya: kolom cari dirender di SATU tempat menurut lebar layar (urutan DOM = urutan tampilan di kedua
- * lebar, design/07 §5): ≥768px di baris atas tabel lewat context (sejajar "Baris per halaman"); <768px di baris sendiri
+ * lebar, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal): ≥768px di baris atas tabel lewat context (sejajar "Baris per halaman"); <768px di baris sendiri
  * sesudah baris filter dan sebelum "Urutkan menurut | Baris". Melewati 768px di tengah mengetik memasang ulang kolom cari
  * (isian yang belum terkirim hilang; diterima, D-331).
  */

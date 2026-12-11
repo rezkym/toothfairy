@@ -75,7 +75,7 @@ export function visitFilters(filters: Filters, sort: Query): void {
 }
 
 /**
- * Filter "Tanggal", "Dokter", "Cabang" (design/06 §4, D-102 butir 3) untuk slot `filters` `DataTableToolbar`: label di
+ * Filter "Tanggal", "Dokter", "Cabang" (domains/03-schedule-sessions/ui.md §2, D-102 butir 3) untuk slot `filters` `DataTableToolbar`: label di
  * dalam pemicu ("Dokter: Semua"), langsung diterapkan saat berubah, tanpa tombol Terapkan. Tanggal = `DatePickerFilter`
  * wajib (Hari ini/Besok/kalender; selalu ada satu tanggal, tanpa "Hapus tanggal") menurut zona klinik. Opsi Cabang mengikuti
  * dokter terpilih; ganti dokter mengosongkan cabang yang tidak cocok. Urutan dan jumlah baris terbawa (`sort`).

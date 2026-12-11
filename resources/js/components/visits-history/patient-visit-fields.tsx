@@ -2,8 +2,8 @@ import type { PatientVisitField } from '@/components/visits-history/patient-visi
 import { Card } from '@/components/ui/card';
 
 /**
- * Kartu per field catatan medis yang terlihat pasien (design/06 §3 `patient/visits/show`, MED-07, D-181, D-192 d): urutan
- * dan label dari server (glossary §7), isi utuh (baris baru dipertahankan), kosong "—". Field tersembunyi tidak dikirim server
+ * Kartu per field catatan medis yang terlihat pasien (domains/06-clinical-records/ui.md §2.7 `patient/visits/show`, MED-07, D-181, D-192 d): urutan
+ * dan label dari server (domains/06-clinical-records/spec.md §6), isi utuh (baris baru dipertahankan), kosong "—". Field tersembunyi tidak dikirim server
  * dan tidak disebut sama sekali; tanpa field terlihat komponen tidak merender apa pun.
  */
 export function PatientVisitFields({

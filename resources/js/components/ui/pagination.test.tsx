@@ -15,12 +15,12 @@ afterEach(() => {
     cleanup();
 });
 
-// Harapan: D-294 (4) dan design/04 §7.4: `ui/pagination` hadir lagi sebagai primitif shadcn (teks Indonesia;
+// Harapan: D-294 (4) dan design/04-components/04-data-table.md §Paginasi: `ui/pagination` hadir lagi sebagai primitif shadcn (teks Indonesia;
 // `PaginationLink` berupa `<button type="button">`, bukan tautan; halaman diganti lewat TanStack Table, bukan `href`);
 // tipe `PaginationMeta`/`PaginationLinks` tetap di `components/paginated.ts`. Menggantikan harapan lama komponen tautan
-// server (props `meta`/`links`/`label`, rentang "1–20 dari 21", hanya tampil bila > 1 halaman; design/04 §7.1 lama, D-255).
+// server (props `meta`/`links`/`label`, rentang "1–20 dari 21", hanya tampil bila > 1 halaman; diganti baris bawah Data Table, design/04-components/04-data-table.md §Paginasi, D-255).
 // Perilaku yang masih berlaku dipertahankan: nav berlabel, target sentuh 44px di ponsel, nonaktif bila tidak berlaku,
-// tanpa warna mentah, fokus terlihat (design/07 §5). Baris bawah Data Table (rentang, "Baris per halaman", «‹›»,
+// tanpa warna mentah, fokus terlihat (design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal). Baris bawah Data Table (rentang, "Baris per halaman", «‹›»,
 // tampil-selalu) diuji di `data-table-pagination` (D-290, D-304); primitif ini tidak berubah.
 function renderPagination(
     props: { onPrevious?: () => void; onNext?: () => void } = {},
@@ -51,7 +51,7 @@ function renderPagination(
     );
 }
 
-describe('Pagination primitif (design/04 §7.4, D-294 (4))', () => {
+describe('Pagination primitif (design/04-components/04-data-table.md §Paginasi, D-294 (4))', () => {
     it('D-294: nav berlabel dari aria-label berisi daftar (ul/li); atribut pemanggil (data-test) diteruskan ke nav', () => {
         const { container } = render(
             <Pagination
@@ -155,7 +155,7 @@ describe('Pagination primitif (design/04 §7.4, D-294 (4))', () => {
         );
     });
 
-    it('target sentuh (design/07 §5): tombol nomor 44px di ponsel dan 40px mulai 768px; sebelumnya/berikutnya min lebar 44/40px, tinggi 44/40px', () => {
+    it('target sentuh (design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh): tombol nomor 44px di ponsel dan 40px mulai 768px; sebelumnya/berikutnya min lebar 44/40px, tinggi 44/40px', () => {
         renderPagination();
 
         const number = screen.getByRole('button', { name: '2' });
@@ -183,7 +183,7 @@ describe('Pagination primitif (design/04 §7.4, D-294 (4))', () => {
     });
 });
 
-// design/07 §5 (2.4.7): "tidak ada `outline: none` tanpa pengganti" — elemen ber-`outline-none` wajib punya outline fokus.
+// design/06-accessibility.md §Fokus keyboard (2.4.7): "tidak ada `outline: none` tanpa pengganti" — elemen ber-`outline-none` wajib punya outline fokus.
 function outlineRemovedWithoutReplacement(elements: Element[]): Element[] {
     return elements.filter(
         (element) =>
@@ -192,7 +192,7 @@ function outlineRemovedWithoutReplacement(elements: Element[]): Element[] {
     );
 }
 
-describe('Pagination token dan fokus (06-code-style C6, design/07 §5)', () => {
+describe('Pagination token dan fokus (05-code-style-react.md §4.3, design/06-accessibility.md §Fokus keyboard)', () => {
     it('tanpa warna mentah atau hex', () => {
         const { container } = renderPagination();
         const tokens = [

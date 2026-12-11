@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { index } from '@/routes/staff/patients';
 import { create as walkIn } from '@/routes/staff/walk-in';
 
-/** Props `staff/patients/index` (03-system-design §2.2, D-132, D-255): paginator Resource; `filters.q === null` = tanpa kata kunci. */
+/** Props `staff/patients/index` (domains/01-auth-account/backend.md §5, D-132, D-255): paginator Resource; `filters.q === null` = tanpa kata kunci. */
 type Props = {
     filters: { q: string | null };
     /** Kolom "Kunjungan terakhir" hanya bagi petugas berhak baca klinis (D-255, jawaban orchestrator Q2). */
@@ -20,7 +20,7 @@ type Props = {
 };
 
 /**
- * `staff/patients/index` (design/06 §4, AUTH-18, D-132, D-255): tabel seluruh pasien klinik langsung tampil, berpaginasi di
+ * `staff/patients/index` (domains/01-auth-account/ui.md §2, AUTH-18, D-132, D-255): tabel seluruh pasien klinik langsung tampil, berpaginasi di
  * server, kolom cari `q` (nama, HP, No. RM, NIK). Tombol "Daftar walk-in" di kepala halaman bagi yang berhak membukanya.
  */
 export default function PatientsIndex({

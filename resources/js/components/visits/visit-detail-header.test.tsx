@@ -4,12 +4,12 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { staffVisit } from '@/components/visits/staff-visit-fixture';
 import { VisitDetailHeader } from '@/components/visits/visit-detail-header';
 
-// Harapan dari design/06 §4 baris `staff/visits/show` (header objek kunjungan: pasien, dokter, tanggal), design/03 §5
-// (kotak ikon netral, h1, badge netral No. RM, baris meta), design/07 §3 (tanggal lengkap zona cabang) dan D-168 butir
-// (h) (pola D-142: <1024px nama pasien sebagai paragraf karena top bar berjudul "Kunjungan") serta tombol sekunder "Cetak PDF" di kanan header (design/06 §4, ODONTO-09, D-193).
+// Harapan dari domains/06-clinical-records/ui.md §2.1 baris `staff/visits/show` (header objek kunjungan: pasien, dokter, tanggal), design/03-layout-navigation.md §5
+// (kotak ikon netral, h1, badge netral No. RM, baris meta), design/05-ux-writing.md §15.1 (tanggal lengkap zona cabang) dan D-168 butir
+// (h) (pola D-142: <1024px nama pasien sebagai paragraf karena top bar berjudul "Kunjungan") serta tombol sekunder "Cetak PDF" di kanan header (domains/06-clinical-records/ui.md §2.1, ODONTO-09, D-193).
 afterEach(() => cleanup());
 
-describe('VisitDetailHeader (design/06 §4, design/03 §5, D-168)', () => {
+describe('VisitDetailHeader (domains/06-clinical-records/ui.md §2.1, design/03-layout-navigation.md §5, D-168)', () => {
     it('h1 nama pasien hanya ≥1024px; <1024px nama pasien tampil sebagai paragraf', () => {
         render(<VisitDetailHeader visit={staffVisit()} />);
 

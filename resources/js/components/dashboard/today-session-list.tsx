@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { index as schedules } from '@/routes/staff/schedules';
 import { Card } from '@/components/ui/card';
 
-/** Butir `todaySessions[]` props `staff/dashboard` (03-system-design §2.2, D-161); waktu ISO-8601 UTC, tampil di zona cabang. */
+/** Butir `todaySessions[]` props `staff/dashboard` (domains/04-booking/backend.md §5, D-161); waktu ISO-8601 UTC, tampil di zona cabang. */
 export type DashboardSession = {
     id: number;
     doctor_name: string;
@@ -35,10 +35,10 @@ type Props = {
 };
 
 /**
- * Seksi "Sesi hari ini" `staff/dashboard` (design/06 §4 butir (3), D-161, D-162): daftar baris design/04 §7.2 urut
+ * Seksi "Sesi hari ini" `staff/dashboard` (domains/04-booking/ui.md §2.7 butir (3), D-161, D-162): daftar baris design/04-components/03-tables-lists.md §Daftar baris dan ringkasan urut
  * server — kotak ikon netral, "dokter · cabang", rentang jam + zona cabang · terisi/kapasitas · nomor dilayani ("—" bila
  * null) · "Sedang berjalan" (teks, satu badge per baris), badge `state_label` dan tombol outline "Buka antrean" ke
- * `queue_url` server. Kosong: bingkai + judul tetap, "Tidak ada sesi hari ini." + link "Lihat jadwal" (design/04 §10).
+ * `queue_url` server. Kosong: bingkai + judul tetap, "Tidak ada sesi hari ini." + link "Lihat jadwal" (design/04-components/05-overlays-feedback.md §8).
  */
 export function TodaySessionList({ sessions, canManageSchedules }: Props) {
     return (

@@ -57,7 +57,7 @@ vi.mock('@/components/odontogram/odontogram-panel', () => ({
     },
 }));
 
-// Harapan: design/06 §4 (tab pill ber-URL, tab strip bertema D-252 memakai token jalur A `bg-tab-strip`, `rounded-tab-strip`,
+// Harapan: domains/06-clinical-records/ui.md §2.1 dan design/03-layout-navigation-tab.md §7 (tab pill ber-URL, tab strip bertema D-252 memakai token jalur A `bg-tab-strip`, `rounded-tab-strip`,
 // `shadow-tab`) dan kontrak props server `odontogram_detail`/`odontogram_dentition` (jalur B) diteruskan ke panel odontogram.
 afterEach(() => {
     cleanup();
@@ -148,7 +148,7 @@ describe('halaman kunjungan staf, tab Pemeriksaan', () => {
         usePage.mockReturnValue({ url: '/staff/visits/7?tab=odontogram' });
     });
 
-    it('design/06 §4, design/03 §5/§7 [D-168 butir a/h; harapan tab diubah atas izin D-180 h, D-183 f, D-187 g dan D-190 f]: header objek kunjungan, breadcrumb "Beranda › Kunjungan", tab "Pemeriksaan" aktif + "Odontogram" + "Lampiran" + "Kontrol" + "Visibilitas"; harapan "tanpa Cetak PDF" dihapus atas izin D-193', () => {
+    it('domains/06-clinical-records/ui.md §2.1, design/03-layout-navigation.md §5, design/03-layout-navigation-tab.md §7 [D-168 butir a/h; harapan tab diubah atas izin D-180 h, D-183 f, D-187 g dan D-190 f]: header objek kunjungan, breadcrumb "Beranda › Kunjungan", tab "Pemeriksaan" aktif + "Odontogram" + "Lampiran" + "Kontrol" + "Visibilitas"; harapan "tanpa Cetak PDF" dihapus atas izin D-193', () => {
         openExaminationTab();
         renderPage();
 
@@ -193,7 +193,7 @@ describe('halaman kunjungan staf, tab Pemeriksaan', () => {
         ).toBe('Pemeriksaan');
     });
 
-    it('D-167, design/06 §4 [D-168 butir c; fixture diubah atas izin D-177 → kasus a3]: asisten dalam scope pada kunjungan tanpa catatan medis melihat isi hanya-baca "—" termasuk kartu catatan internal, tanpa isian, tanpa "Simpan" dan tanpa "Ajukan perubahan"', () => {
+    it('D-167, domains/06-clinical-records/ui.md §2.1 [D-168 butir c; fixture diubah atas izin D-177 → kasus a3]: asisten dalam scope pada kunjungan tanpa catatan medis melihat isi hanya-baca "—" termasuk kartu catatan internal, tanpa isian, tanpa "Simpan" dan tanpa "Ajukan perubahan"', () => {
         openExaminationTab();
         usePage.mockReturnValue({ url: '/staff/visits/12' });
         render(
@@ -236,7 +236,7 @@ describe('halaman kunjungan staf, tab Pemeriksaan', () => {
         expect(screen.queryByText('Ajukan perubahan')).toBeNull();
     });
 
-    it('MED-04, D-167, design/06 §4, D-177 a1: asisten tanpa delegasi — form terisi catatan aktif termasuk catatan internal, alert info, satu tombol utama "Ajukan perubahan", tanpa "Simpan"', () => {
+    it('MED-04, D-167, domains/06-clinical-records/ui.md §2.1, D-177 a1: asisten tanpa delegasi — form terisi catatan aktif termasuk catatan internal, alert info, satu tombol utama "Ajukan perubahan", tanpa "Simpan"', () => {
         openExaminationTab();
         renderPage({ update_medical_record: false, request_change: true });
 

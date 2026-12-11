@@ -9,7 +9,7 @@ use Spatie\Activitylog\Models\Activity;
  * MT-T10.4-01, D-244 (2) dan P2: Admin cabang di `admin/branches` — form ubah hanya nama dan alamat (zona waktu/status baca-saja);
  * perubahan tercatat. [D-402] Isi halaman (hanya cabangnya, tanpa "Tambah cabang", menu Cabang dan Dokter) dipindah ke Feature
  * `AdminBranchOwnManagementTest`, Vitest `pages/admin/branches.test.tsx` dan `app-sidebar.test.tsx`.
- * Cek tampilan 390/768/1440 (design/03 §6, design/04 §8, design/07 §5).
+ * Cek tampilan 390/768/1440 (design/03-layout-navigation.md §6, design/04-components/05-overlays-feedback.md §2, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh).
  */
 function adminBranchFixture(): array
 {
@@ -41,7 +41,7 @@ it('P2: Admin mengubah nama dan alamat lewat sheet terbatas; zona waktu dan stat
     expect($a->refresh()->name)->toBe('Alpha Baru')->and(Activity::query()->where('log_name', 'branches')->sole()->description)->toBe('update_branch');
 });
 
-it('NFR-01, design/03 §6, design/04 §8, design/07 §5: admin/branches Admin di 390/768/1440 tanpa scroll horizontal, sheet muat layar', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/05-overlays-feedback.md §2, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh: admin/branches Admin di 390/768/1440 tanpa scroll horizontal, sheet muat layar', function () {
     [$a] = adminBranchFixture();
     $page = visit('/admin/branches');
 

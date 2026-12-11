@@ -13,7 +13,7 @@ const post = vi.hoisted(() => vi.fn());
 
 vi.mock('@inertiajs/react', () => ({ router: { post } }));
 
-// Harapan: design/06 §4 ("Tolak" outline merah → dialog), design/04 §8.1 (judul menyebut objek, satu kalimat akibat,
+// Harapan: domains/06-clinical-records/ui.md §2.5 ("Tolak" outline merah → dialog), design/04-components/05-overlays-feedback.md §1 (judul menyebut objek, satu kalimat akibat,
 // alasan wajib, "Kembali" fokus awal + aksi destructive), kontrak D-175 (POST staff.change-requests.reject, `review_note`
 // wajib; 422 `review_note` di bawah field, `change_request` = alert), teks D-177 b.
 const onOpenChange = vi.fn();

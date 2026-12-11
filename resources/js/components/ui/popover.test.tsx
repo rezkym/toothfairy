@@ -22,7 +22,7 @@ function renderPopover() {
     return screen.getByRole('button', { name: 'Tanggal' });
 }
 
-// Harapan: D-292 (4), D-293 dan design/04 §7.5b: popover shadcn dengan bayangan melayang dari token (`--shadow-float`,
+// Harapan: D-292 (4), D-293 dan design/04-components/04-data-table.md §Pemilih tanggal: popover shadcn dengan bayangan melayang dari token (`--shadow-float`,
 // DESIGN.md aturan 7); Esc menutup dan fokus kembali ke pemicu (Radix Popover).
 describe('Popover (D-292 (4), D-293)', () => {
     it('tertutup sampai pemicu diklik; isinya memakai bayangan token shadow-float dan latar --popover', () => {

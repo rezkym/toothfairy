@@ -11,7 +11,7 @@ import { summary } from '@/routes/polling/sessions';
 
 type LiveSession = SessionCardSession & { queue_version: number };
 
-/** Polling ringkasan sesi tiap 2 dtk (03 §7); `sessionId` null = tanpa request. */
+/** Polling ringkasan sesi tiap 2 dtk (02-architecture.md §Polling); `sessionId` null = tanpa request. */
 export function useSessionSummary(
     sessionId: number | null,
 ): PollingResult<SessionSummary> {
@@ -23,7 +23,7 @@ export function useSessionSummary(
 }
 
 /**
- * Kartu sesi jadwal publik ter-poll (design/06 §2, D-158 butir 2): tiap kartu yang tampil memakai summary-nya sendiri,
+ * Kartu sesi jadwal publik ter-poll (domains/03-schedule-sessions/ui.md §2, D-158 butir 2): tiap kartu yang tampil memakai summary-nya sendiri,
  * indikator kesegaran di kaki kartu (kartu publik bukan tombol), tanpa live region. Sebelum respons pertama nilai props
  * tetap tampil. Keterbatasan diterima: limiter bersama 120/menit/IP, jadi > 4 kartu dapat terkena 429 lalu tampil basi.
  */
@@ -46,7 +46,7 @@ export function LiveSessionCard({ session }: { session: LiveSession }) {
 }
 
 /**
- * Isi tepat di bawah kartu sesi terpilih booking (design/05 §3.3/§9, D-158 butir 5/6): indikator kesegaran (di luar
+ * Isi tepat di bawah kartu sesi terpilih booking (domains/04-booking/ui.md §3.1, D-158 butir 5/6): indikator kesegaran (di luar
  * tombol kartu) + live region polite yang mengumumkan "Sisa kuota sekarang N" hanya saat nilainya berubah.
  */
 export function SelectedSessionLive({

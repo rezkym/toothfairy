@@ -8,13 +8,13 @@ import { focusTrigger } from '@/components/form-sheet';
 import { Button } from '@/components/ui/button';
 import { index } from '@/routes/admin/tooth-conditions';
 
-/** Props kontrak D-215 (03-system-design §2.2). */
+/** Props kontrak D-215 (domains/07-odontogram/backend.md §5.3). */
 type Props = {
     toothConditions: ToothCondition[];
 };
 
 /**
- * `admin/tooth-conditions` (design/06 §5, ODONTO-02, D-12; teks D-215): tabel kondisi gigi, tambah/ubah di sheet.
+ * `admin/tooth-conditions` (domains/07-odontogram/ui.md §3.9, ODONTO-02, D-12; teks D-215): tabel kondisi gigi, tambah/ubah di sheet.
  * Kondisi tidak pernah dihapus: nonaktif = `is_active` false.
  */
 export default function ToothConditions({ toothConditions }: Props) {

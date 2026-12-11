@@ -17,7 +17,7 @@ use Illuminate\Queue\Attributes\Queue;
 use Illuminate\Queue\InteractsWithQueue;
 
 /**
- * Kirim OTP pemulihan password lewat whatsapp-service (03-system-design.md §5.6, §8; D-199).
+ * Kirim OTP pemulihan password lewat whatsapp-service (domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP dan domains/12-whatsapp-service/backend.md §6; D-199).
  * Kode OTP hanya ada di payload job yang terenkripsi (ShouldBeEncrypted); tidak di database lain, log, atau error_code.
  * `request_id` dibuat sekali oleh Action dan sama untuk semua percobaan. Satu baris percobaan ditulis setelah tiap
  * panggilan. Kegagalan sementara di-release dengan backoff; kegagalan permanen atau percobaan terakhir berhenti
@@ -30,7 +30,7 @@ class SendPasswordResetOtp implements ShouldBeEncrypted, ShouldQueue
 
     private const int TRIES = 3;
 
-    /** @var list<int> Jeda detik sebelum percobaan ke-2 dan ke-3 (PRD §5.7: maks 2 retry). */
+    /** @var list<int> Jeda detik sebelum percobaan ke-2 dan ke-3 (domains/12-whatsapp-service/backend.md §6: maks 2 retry). */
     private const array BACKOFF_SECONDS = [10, 30];
 
     /** Kegagalan klien yang sementara (di luar `retryable` dari jawaban service, D-199). */

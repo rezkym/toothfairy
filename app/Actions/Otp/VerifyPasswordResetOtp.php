@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Verifikasi OTP pemulihan password (03-system-design.md §5.6, D-200). Berhasil → mengembalikan token reset asli
+ * Verifikasi OTP pemulihan password (domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP, D-200). Berhasil → mengembalikan token reset asli
  * (hanya hash SHA-256 yang disimpan). Semua kegagalan memakai satu pesan netral; perubahan status/percobaan
  * di-commit dulu baru exception dilempar agar `attempt_count` tidak ikut rollback.
  */

@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
 
 // D-233 (keputusan user 15 Nov 2026): alat uji visual, bukan fitur aplikasi. Senin 2026-11-16 07:10 UTC = 14:10 WIB.
 // D-393 (keputusan user 4 Des 2026): sesi 60 menit kapasitas 1, maksimal 5 sesi per dokter per hari, pola mingguan per dokter
-// (08 §2.3a butir 4): hari ini 5 sesi dekat jam sekarang (14:00–19:00 WIB = 07:00–12:00 UTC), 17/11–22/11 mengikuti pola.
+// (domains/03-schedule-sessions/data.md §NearNowScheduleSeeder): hari ini 5 sesi dekat jam sekarang (14:00–19:00 WIB = 07:00–12:00 UTC), 17/11–22/11 mengikuti pola.
 beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-16 07:10:00', 'UTC'));
 });
@@ -45,7 +45,7 @@ function nearNowDoctorWithPair(?Branch $branch = null): Doctor
 }
 
 /**
- * Pola mingguan D-393 (08 §2.3a butir 4): profil = doctor_id % 3; per hari ISO daftar blok [jam mulai lokal, jumlah sesi].
+ * Pola mingguan D-393 (domains/03-schedule-sessions/data.md §NearNowScheduleSeeder): profil = doctor_id % 3; per hari ISO daftar blok [jam mulai lokal, jumlah sesi].
  *
  * @return array{label: string, days: array<int, list<array{string, int}>>}
  */

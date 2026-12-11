@@ -14,7 +14,7 @@ import type {
 } from '@/types/assistant-calendar';
 
 /**
- * Anatomi kotak §14.5 versi lebar panel daftar sesi (design/04 §14.12): latar `-soft` tone status, ikon tanpa kotak,
+ * Anatomi kotak (domains/08-assistant-calendar/ui-calendar-grid.md §3.4) versi lebar panel daftar sesi (domains/08-assistant-calendar/ui-panels.md §3.9): latar `-soft` tone status, ikon tanpa kotak,
  * titik `-solid` + teks status. Peta warna sama dengan kotak di grid (`statusStyle`, D-363/D-364).
  */
 function lookOf(status: CalendarAppointmentStatus): {
@@ -40,7 +40,7 @@ const ROW_ACTIONS = 'ml-auto flex shrink-0 items-center gap-1';
 const ROW_BUTTON =
     'flex min-h-11 basis-full md:basis-0 min-w-0 flex-1 items-center gap-2 rounded-sm px-2 py-1.5 text-left outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid';
 
-/** `aria-label` kotak (design/07 §2d "Kotak"). */
+/** `aria-label` kotak (domains/08-assistant-calendar/ui.md §4 "Kotak"). */
 export function boxLabel(box: CalendarAppointment): string {
     return `No. ${box.queue_number}, ${box.patient_name}, ${box.status_label}, ${box.source_label}`;
 }
@@ -115,8 +115,8 @@ export function QueuedRow({
 }
 
 /**
- * Baris kotak menunggu persetujuan (§14.5a): latar `--card`, border putus-putus `--input`, tanpa nomor, badge
- * "Belum disetujui", label "Pindah jadwal" (D-323); di panel Setujui/Tolak selalu tampak (§14.12).
+ * Baris kotak menunggu persetujuan (domains/08-assistant-calendar/ui-calendar-grid.md §3.5): latar `--card`, border putus-putus `--input`, tanpa nomor, badge
+ * "Belum disetujui", label "Pindah jadwal" (D-323); di panel Setujui/Tolak selalu tampak (domains/08-assistant-calendar/ui-panels.md §3.9).
  */
 export function PendingRow({
     box,

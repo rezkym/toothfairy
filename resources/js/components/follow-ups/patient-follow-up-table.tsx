@@ -34,8 +34,8 @@ const DETAIL_CELL =
     'col-start-1 min-w-0 text-sm break-words text-muted-foreground';
 
 /**
- * Kolom `patient/follow-ups/index` (design/06 §3, MED-07; D-189, D-190 d, D-255, D-265), diturunkan dari baris lama: avatar
- * dan nama pasien (selalu disebut, design/07 §6), "Kontrol {tanggal lengkap}" (tanggal lokal cabang tanpa konversi) atau
+ * Kolom `patient/follow-ups/index` (domains/06-clinical-records/ui.md §2.7, MED-07; D-189, D-190 d, D-255, D-265), diturunkan dari baris lama: avatar
+ * dan nama pasien (selalu disebut, design/05-ux-writing.md §17), "Kontrol {tanggal lengkap}" (tanggal lokal cabang tanpa konversi) atau
  * "Tanggal kontrol belum ditentukan", dokter, cabang, Saran kontrol utuh (kolom kosong bila tidak ada), dan status. Bukan
  * tautan: tidak ada route detail kontrol (D-189). Tanpa urut kolom.
  */

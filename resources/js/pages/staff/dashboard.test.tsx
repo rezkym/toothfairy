@@ -29,7 +29,7 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
-// D-402: isi halaman `staff/dashboard` bagian pengingat (BOOK-17, D-123, D-124, design/06 §4) dibuktikan di sini (dulu
+// D-402: isi halaman `staff/dashboard` bagian pengingat (BOOK-17, D-123, D-124, domains/04-booking/ui.md §2.7) dibuktikan di sini (dulu
 // Browser `StaffDashboardTest`, ID sumber sama). Pengalihan `/dashboard` → `/staff/dashboard`: Feature
 // `Appointments/DashboardEntryTest`; menu Dashboard aktif: `app-sidebar.test.tsx`.
 afterEach(cleanup);
@@ -102,7 +102,7 @@ describe('staff/dashboard pengingat persetujuan (BOOK-17, D-123, D-124)', () => 
     });
 });
 
-// D-402: isi halaman kartu angka, sesi hari ini, dokter & cabang, dan tombol utama (design/06 §4 baris `staff/dashboard`,
+// D-402: isi halaman kartu angka, sesi hari ini, dokter & cabang, dan tombol utama (domains/04-booking/ui.md §2.7 (baris `staff/dashboard`),
 // D-161, D-162) dibuktikan di sini; dulu bagian data Browser `ResponsiveLayoutTest` (dashboard petugas). Browser tetap
 // memegang ukuran, kolom, tabular-nums, di dalam layar, tinggi sentuh, tombol utama terisi, h1 terlihat, dan Tab.
 function dashboardSession(id: number, branchName: string): DashboardSession {

@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { AppointmentStatusHistory } from '@/components/appointments/appointment-status-history';
 import type { PatientAppointmentEvent } from '@/components/appointments/appointment-detail';
 
-// Harapan dari design/06 §3 ("riwayat status (daftar baris dari appointment_events)"), design/04 §7.2 (daftar
-// baris), §5 (badge teks label server + tone), §10 (kosong: bingkai + judul tetap + satu kalimat), design/07 §3
+// Harapan dari domains/04-booking/ui.md §2.3 ("riwayat status (daftar baris dari appointment_events)"), design/04-components/03-tables-lists.md §Daftar baris dan ringkasan (daftar
+// baris), design/04-components/02-cards-alerts-badges.md §7 (badge teks label server + tone), design/04-components/05-overlays-feedback.md §8 (kosong: bingkai + judul tetap + satu kalimat), design/05-ux-writing.md §15.1
 // (tanggal ringkas + jam titik + zona cabang) dan jawaban orchestrator D-139 butir 4 (teks persis).
 afterEach(() => cleanup());
 
@@ -26,7 +26,7 @@ const events: PatientAppointmentEvent[] = [
     },
 ];
 
-describe('AppointmentStatusHistory (design/06 §3, D-139)', () => {
+describe('AppointmentStatusHistory (domains/04-booking/ui.md §2.3, D-139)', () => {
     it('seksi bertajuk h2 "Riwayat status" dalam bingkai kartu', () => {
         render(
             <AppointmentStatusHistory

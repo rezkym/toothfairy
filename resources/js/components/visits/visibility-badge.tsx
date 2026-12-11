@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react';
 import { Badge } from '@/components/ui/badge';
 
 /**
- * Status visibilitas untuk pasien (design/06 §4, D-168 butir c): "Terlihat pasien" (info, ikon Eye) / "Tersembunyi"
+ * Status visibilitas untuk pasien (domains/06-clinical-records/ui.md §2.4, D-168 butir c): "Terlihat pasien" (info, ikon Eye) / "Tersembunyi"
  * (neutral, ikon EyeOff). Dipakai kartu tab Pemeriksaan dan baris tab Visibilitas (D-183 c).
  */
 export function VisibilityBadge({

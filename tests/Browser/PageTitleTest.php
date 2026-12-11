@@ -3,12 +3,12 @@
 use App\Models\User;
 
 /**
- * DL-57 (b2), D-278 (3), design/07 §5 baris "Judul halaman 2.4.2": `<title>` = "{h1} · Klinik Gigi Dr. Edrizal".
+ * DL-57 (b2), D-278 (3), design/06-accessibility.md §Bahasa dan judul halaman baris "Judul halaman 2.4.2": `<title>` = "{h1} · Klinik Gigi Dr. Edrizal".
  * Teks h1 dibaca dari layar, bukan disalin dari kode.
  */
 const PAGE_TITLE_SUFFIX = 'Klinik Gigi Dr. Edrizal';
 
-it('design/07 §5: judul tab login = "{h1} · Klinik Gigi Dr. Edrizal"', function () {
+it('design/06-accessibility.md §Bahasa dan judul halaman: judul tab login = "{h1} · Klinik Gigi Dr. Edrizal"', function () {
     $page = visit('/login')->resize(1440, 900)->refresh()->assertTitleContains('Masuk')->assertNoJavaScriptErrors();
 
     $h1 = $page->script('() => document.querySelector(\'[data-test="auth-card"] h1\').textContent.trim()');
@@ -19,7 +19,7 @@ it('design/07 §5: judul tab login = "{h1} · Klinik Gigi Dr. Edrizal"', functio
 
 // Profil dan anggota keluarga dalam satu test; aktor tiap halaman tetap seperti semula (profil: akun tanpa peran di kerangka petugas;
 // anggota keluarga: akun pasien), jadi tiap halaman memakai `visit` baru. Judul diperiksa per halaman.
-it('design/07 §5: judul tab profil dan anggota keluarga = "{h1} · Klinik Gigi Dr. Edrizal"', function () {
+it('design/06-accessibility.md §Bahasa dan judul halaman: judul tab profil dan anggota keluarga = "{h1} · Klinik Gigi Dr. Edrizal"', function () {
     $actors = [
         '/settings/profile' => ['Profil', fn () => User::factory()->withCurrentConsent()->create()],
         '/family-members' => ['Anggota keluarga', fn () => User::factory()->patientWithSelfProfile()->withCurrentConsent()->create()],

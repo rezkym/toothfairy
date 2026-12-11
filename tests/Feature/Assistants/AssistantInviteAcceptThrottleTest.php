@@ -8,7 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\RateLimiter;
 
 /*
-| MT-T10.5-01 (jalur M11, D-249; D-238 butir 1, PRD §12.1, D-83): `POST staff/assistant-invites/accept` dibatasi 5 percobaan per
+| MT-T10.5-01 (jalur M11, D-249; D-238 butir 1, 04-security-privacy.md §Pembatas laju, D-83): `POST staff/assistant-invites/accept` dibatasi 5 percobaan per
 | menit PER AKUN; percobaan keenam ditolak dengan galat throttle `Terlalu banyak percobaan. Coba lagi dalam :seconds detik.`;
 | semua request yang sampai ke limiter terhitung (kode benar maupun salah); pulih setelah 60 detik; akun lain tidak terpengaruh.
 */

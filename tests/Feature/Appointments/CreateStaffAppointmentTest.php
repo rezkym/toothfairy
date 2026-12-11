@@ -164,6 +164,8 @@ it('TC-45, D-126: alternatif terdekat sesudah sesi diminta disaring sebelum bata
         Appointment::factory()->for($candidate, 'session')->create(['status' => AppointmentStatus::Cancelled]);
         $valid->push($candidate);
     }
+    // D-547: pendaftaran factory ikut memesan nomor di tanggal ini; yang dijaga: pendaftaran ditolak tidak mengubah deret nomor.
+    $sequences = DB::table('number_sequences')->orderBy('key')->get()->toJson();
     $queries = [];
     DB::listen(function (QueryExecuted $query) use (&$queries): void {
         $queries[] = strtolower($query->sql);
@@ -179,7 +181,8 @@ it('TC-45, D-126: alternatif terdekat sesudah sesi diminta disaring sebelum bata
     }
     expect(collect($queries)->filter(fn (string $sql) => str_starts_with($sql, 'insert') || str_starts_with($sql, 'update')))->toHaveCount(0);
     $this->assertDatabaseCount('appointment_events', 0);
-    $this->assertDatabaseMissing('number_sequences', ['key' => 'appointment_reference:20361120']);
+    // domains/04-booking/data.md §2 butir 5 dan 03-data-model.md §5: nomor ikut batal bila pendaftaran gagal, jadi isi number_sequences tidak berubah.
+    expect(DB::table('number_sequences')->orderBy('key')->get()->toJson())->toBe($sequences);
     expect($this->session->fresh()->queue_version)->toBe(7);
 })->with(['default lima' => 5, 'config dua' => 2]);
 
@@ -314,7 +317,7 @@ it('D-126: ID pasien atau sesi hilang ditolak dan pasien dibaca ulang', function
     $this->assertDatabaseCount('appointments', 0);
 })->with(['pasien', 'sesi']);
 
-it('schema §5.1, D-126: SELECT pertama mengunci sesi sebelum seluruh pembacaan scope dan validasi', function () {
+it('domains/04-booking/data.md §3, D-126: SELECT pertama mengunci sesi sebelum seluruh pembacaan scope dan validasi', function () {
     $queries = [];
     DB::listen(function (QueryExecuted $query) use (&$queries): void {
         if (str_starts_with(strtolower($query->sql), 'select')) {
@@ -325,7 +328,7 @@ it('schema §5.1, D-126: SELECT pertama mengunci sesi sebelum seluruh pembacaan 
     expect($queries[0])->toContain('`appointment_sessions`')->toContain('for update');
 });
 
-it('TC-54, schema §5.1/5.2, D-126: kegagalan event atau versi membatalkan pendaftaran antrean referensi dan seluruh efek', function (string $failure) {
+it('TC-54, domains/04-booking/data.md §3, D-126: kegagalan event atau versi membatalkan pendaftaran antrean referensi dan seluruh efek', function (string $failure) {
     Notification::fake();
     $eventName = $failure === 'event' ? 'eloquent.created: '.AppointmentEvent::class : 'eloquent.updated: '.AppointmentSession::class;
     Event::listen($eventName, fn () => throw new RuntimeException('Penyimpanan gagal.'));

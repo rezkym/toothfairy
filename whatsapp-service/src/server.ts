@@ -9,7 +9,7 @@ import { maskPhone } from './mask-phone.ts';
 import { verifySignature } from './signature.ts';
 import type { Log, WhatsappConnection } from './whatsapp-connection.ts';
 
-// Kontrak endpoint: 03-system-design.md §8 [DL-23]. Status HTTP, error_code,
+// Kontrak endpoint: domains/12-whatsapp-service/backend.md §1 [DL-23]. Status HTTP, error_code (§7),
 // batas dan perilaku idempotensi: D-196.
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_PORT = 3001;
@@ -256,7 +256,7 @@ export function createRequestHandler(
         renderQr = renderQrDataUrl,
         sendTimeoutMs = SEND_TIMEOUT_MS,
     } = deps;
-    // Idempotensi in-memory (03 §8): hanya sukses yang disimpan; kegagalan
+    // Idempotensi in-memory (domains/12-whatsapp-service/spec.md §A. Keadaan sekarang (kode), butir 4.2): hanya sukses yang disimpan; kegagalan
     // melepas kunci karena percobaan ulang memakai request_id yang sama.
     const entries = new Map<string, IdempotencyEntry>();
 
@@ -539,7 +539,7 @@ async function main(): Promise<void> {
         return;
     }
 
-    // File sesi dibuat hanya-pemilik (07-security.md §8).
+    // File sesi dibuat hanya-pemilik (04-security-privacy.md §Secret).
     process.umask(0o077);
 
     // Baileys baru dimuat setelah konfigurasi lolos; test server tidak memuatnya.

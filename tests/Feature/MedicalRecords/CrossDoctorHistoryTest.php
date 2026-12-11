@@ -20,7 +20,7 @@ use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
-// TC-51 [MED-11, ACCESS-12, PRD Q54, D-191]: dokter membaca riwayat pasien yang pernah ia tangani dari dokter lain, tidak bisa mengubah,
+// TC-51 [MED-11, domains/06-clinical-records/spec.md §3 ACCESS-12 (dulu Q54), D-191]: dokter membaca riwayat pasien yang pernah ia tangani dari dokter lain, tidak bisa mengubah,
 // setiap pembukaan tercatat activitylog `medical-records` / `view_cross_doctor_history`.
 const HISTORY_ROW_KEYS = ['id', 'started_at', 'doctor_name', 'branch_name', 'branch_timezone'];
 
@@ -63,7 +63,7 @@ beforeEach(function () {
     ];
 });
 
-it('TC-51, ACCESS-12, Q54: dokter yang pernah menangani pasien membaca kunjungan dokter lain dengan isi, tanpa catatan internal, tanpa hak ubah', function () {
+it('TC-51, domains/06-clinical-records/spec.md §3 ACCESS-12 (dulu Q54): dokter yang pernah menangani pasien membaca kunjungan dokter lain dengan isi, tanpa catatan internal, tanpa hak ubah', function () {
     ($this->visitBy)($this->reader, '2036-01-01 03:00:00');
     $theirs = ($this->visitBy)($this->other, '2036-02-01 03:00:00');
     MedicalRecord::factory()->create(['visit_id' => $theirs->id, 'diagnosis' => 'Diagnosis dokter lain', 'internal_note' => 'Catatan internal dokter lain', 'version' => 2]);
@@ -82,7 +82,7 @@ it('TC-51, ACCESS-12, Q54: dokter yang pernah menangani pasien membaca kunjungan
         ->and($props['can_update_follow_ups'])->toBeFalse();
 });
 
-it('ACCESS-12, 03 §4 butir 4: dokter yang belum pernah menangani pasien itu 404 tanpa isi klinis dan tanpa log, walau pernah menangani pasien lain', function () {
+it('ACCESS-12, domains/06-clinical-records/backend.md §4.1: dokter yang belum pernah menangani pasien itu 404 tanpa isi klinis dan tanpa log, walau pernah menangani pasien lain', function () {
     $theirs = ($this->visitBy)($this->other, '2036-02-01 03:00:00');
     MedicalRecord::factory()->create(['visit_id' => $theirs->id, 'diagnosis' => 'Diagnosis dokter lain']);
     ($this->visitBy)($this->reader, '2036-01-01 03:00:00', null, Patient::factory()->create());
@@ -114,7 +114,7 @@ it('D-191 (c): setiap pembukaan kunjungan dokter lain dicatat satu baris, tanpa 
     expect(($this->logs)())->toHaveCount(3);
 });
 
-it('ACCESS-12, 07 §7, D-191 (c): bentuk log tepat, tanpa isi klinis', function () {
+it('ACCESS-12, 04-security-privacy.md §Audit, D-191 (c): bentuk log tepat, tanpa isi klinis', function () {
     ($this->visitBy)($this->reader, '2036-01-01 03:00:00');
     $theirs = ($this->visitBy)($this->other, '2036-02-01 03:00:00');
     MedicalRecord::factory()->create(['visit_id' => $theirs->id, 'diagnosis' => 'Diagnosis dokter lain', 'summary' => 'Ringkasan dokter lain']);
@@ -271,7 +271,7 @@ it('MED-11, D-191 (e): history tidak memuat isi klinis, ID dokter, ID pasien, at
         ->not->toContain($this->patient->medical_record_number);
 });
 
-it('ACCESS-12, 03 §4 butir 4: asisten tetap hanya dalam scope praktiknya: tanpa lintas dokter, history kosong, tanpa log', function () {
+it('ACCESS-12, domains/06-clinical-records/backend.md §4.1: asisten tetap hanya dalam scope praktiknya: tanpa lintas dokter, history kosong, tanpa log', function () {
     $assistant = User::factory()->assistantOf($this->readerDoctor, $this->branch)->withCurrentConsent()->create();
     $mine = ($this->visitBy)($this->reader, '2036-01-01 03:00:00');
     $theirs = ($this->visitBy)($this->other, '2036-02-01 03:00:00');

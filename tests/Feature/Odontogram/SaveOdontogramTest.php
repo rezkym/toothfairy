@@ -256,7 +256,7 @@ it('TC-36, D-178: kunjungan hilang 404 dan sisipan metode atau delegasi dari inp
     expect(Activity::query()->sole()->properties->all())->toEqual(['old' => [], 'new' => [($this->entry)(16, null)], 'method' => 'direct']);
 });
 
-it('D-179, schema §1: simpan ulang menandai entri lama diganti tanpa menghapus baris; yang aktif hanya set baru', function () {
+it('D-179, 03-data-model.md §1: simpan ulang menandai entri lama diganti tanpa menghapus baris; yang aktif hanya set baru', function () {
     $otherVisit = Visit::factory()->create();
     $otherEntry = OdontogramEntry::factory()->create(['visit_id' => $otherVisit->id, 'tooth_number' => 11]);
     $this->actingAs($this->owner)->putJson($this->url, ['entries' => [($this->entry)(16, 'occlusal'), ($this->entry)(26, null)]])->assertRedirect();

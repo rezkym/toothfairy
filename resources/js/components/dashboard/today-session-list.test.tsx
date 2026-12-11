@@ -20,8 +20,8 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
-// Harapan dari design/06 §4 baris staff/dashboard butir (3) + kosong, kontrak todaySessions 03 §2.2 [D-161], design/04
-// §5.2 (tone SessionState), §7.2 (daftar baris), §10 (kosong: bingkai + judul tetap), design/07 §3 (rentang + zona
+// Harapan dari domains/04-booking/ui.md §2.7 staff/dashboard butir (3) + kosong, kontrak todaySessions domains/04-booking/backend.md §5 [D-161],
+// design/04-components/02-cards-alerts-badges.md §8.2 (tone SessionState), design/04-components/03-tables-lists.md §Daftar baris dan ringkasan (daftar baris), design/04-components/05-overlays-feedback.md §8 (kosong: bingkai + judul tetap), design/05-ux-writing.md §15.1 (rentang + zona
 // cabang) dan keputusan D-162 (Q3, Q5, Q6, Q9).
 afterEach(() => cleanup());
 
@@ -57,7 +57,7 @@ function session(overrides: Partial<DashboardSession> = {}): DashboardSession {
     };
 }
 
-describe('TodaySessionList (design/06 §4 staff/dashboard butir (3), D-161, D-162)', () => {
+describe('TodaySessionList (domains/04-booking/ui.md §2.7 staff/dashboard butir (3), D-161, D-162)', () => {
     it('seksi bertajuk h2 "Sesi hari ini"', () => {
         render(<TodaySessionList sessions={[session()]} canManageSchedules />);
 

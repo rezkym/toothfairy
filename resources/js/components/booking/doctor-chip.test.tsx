@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { DoctorChips } from '@/components/booking/doctor-chip';
 
-// Harapan dari design/05 §3.2 dan D-106 butir 1/3: radiogroup + role=radio + aria-checked (bukan aria-pressed).
+// Harapan dari domains/04-booking/ui.md §3.1 dan D-106 butir 1/3: radiogroup + role=radio + aria-checked (bukan aria-pressed).
 const DOCTORS = [
     { id: 1, display_name: 'drg. Rina Wijaya', remaining_capacity: 5 },
     { id: 2, display_name: 'drg. Budi', remaining_capacity: 0 },
@@ -52,7 +52,7 @@ function chip(name: RegExp | string): HTMLElement {
     return screen.getByRole('radio', { name });
 }
 
-describe('DoctorChips — tampilan (design/05 §3.2)', () => {
+describe('DoctorChips — tampilan (domains/04-booking/ui.md §3.1)', () => {
     it('berupa radiogroup bernama "Pilih dokter" dengan satu radio per dokter', () => {
         renderChips();
 

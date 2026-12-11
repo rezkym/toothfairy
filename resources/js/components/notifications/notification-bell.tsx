@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
 import { read, readAll } from '@/routes/notifications';
 import { unreadCount } from '@/routes/polling/notifications';
 
-/** Item prop opsional `notifications` (`NotificationResource`, 03 §9, D-159). */
+/** Item prop opsional `notifications` (`NotificationResource`, domains/09-notifications/backend.md §5.3, D-159). */
 export type NotificationItem = {
     id: string;
     patient_name: string | null;
@@ -34,11 +34,11 @@ type PanelStatus = 'loading' | 'ready' | 'error';
 /** Jumlah dari flash respons tandai dibaca + kapan diterima (ms), untuk dibandingkan dengan polling. */
 type FlashCount = { count: number; receivedAt: number };
 
-// design/04 §8.3 State "Memuat": 3 baris skeleton setinggi baris asli.
+// domains/09-notifications/ui.md §5 State "Memuat": 3 baris skeleton setinggi baris asli.
 const SKELETON_ROWS = [1, 2, 3];
 
 /**
- * Lonceng + panel notifikasi di tempat (design/04 §8.3, design/03 §2.2 butir 1, D-19, DL-53, D-31, D-160).
+ * Lonceng + panel notifikasi di tempat (domains/09-notifications/ui.md §3.1, design/03-layout-navigation.md §2.2 butir 1, D-19, DL-53, D-31, D-160).
  * - Jumlah belum dibaca dari polling 10 dtk (LIVE-03); setelah tandai dibaca langsung dari flash `unread_count` respons
  *   (LIVE-04). Nilai yang diterima paling akhir yang tampil.
  * - Panel = Radix Dialog modal tanpa Portal/Overlay (tanpa paket popover baru, D-160 butir 1), diposisikan di bawah
@@ -110,7 +110,7 @@ export function NotificationBell() {
             return;
         }
 
-        // Tanpa objek tujuan: hanya ditandai dibaca, panel tetap terbuka (design/04 §8.3).
+        // Tanpa objek tujuan: hanya ditandai dibaca, panel tetap terbuka (domains/09-notifications/ui.md §3.1).
         router.post(
             read(item.id).url,
             {},
@@ -315,7 +315,7 @@ function PanelBody({
     );
 }
 
-/** Baris dua tingkat 64px: judul menyebut nama pasien (PRD §11.5), kalimat abu, waktu relatif di kanan. */
+/** Baris dua tingkat 64px: judul menyebut nama pasien (domains/09-notifications/ui.md §2), kalimat abu, waktu relatif di kanan. */
 function NotificationRow({
     item,
     timeZone,

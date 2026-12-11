@@ -39,7 +39,7 @@ export function DelegationChipsCell({
 }
 
 /**
- * Tanggal + jam + singkatan zona cabang; di ponsel diberi awalan "Berlaku sampai:" (design/07 §3). Mulai 768px baris boleh
+ * Tanggal + jam + singkatan zona cabang; di ponsel diberi awalan "Berlaku sampai:" (design/05-ux-writing.md §15.1). Mulai 768px baris boleh
  * terpotong di antara tanggal dan jam ("20 Nov 2036," / "17.00 WITA"), tidak di antara jam dan zona (R5 P3): masing-masing
  * dibungkus `md:whitespace-nowrap`. Teks sel identik dengan `formatDateTimeWithZone` (helper tidak diubah).
  */

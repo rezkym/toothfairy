@@ -1,7 +1,7 @@
 /** Cabang pada `branch_options` (aktif) dan `users[].branches` (semua kaitan Admin) [D-244 butir 1]. */
 export type AdminBranch = { id: number; name: string };
 
-/** Bentuk AdminUserResource (03-system-design §2.2, D-80, D-213, D-220 1): satu baris `admin/users`. */
+/** Bentuk AdminUserResource (domains/02-access-organization/backend.md §5, D-80, D-213, D-220 1): satu baris `admin/users`. */
 export type AdminUser = {
     id: number;
     name: string;

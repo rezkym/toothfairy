@@ -14,14 +14,14 @@ use App\Models\User;
 use App\Models\Visit;
 
 /**
- * MED-02, MED-09; halaman `staff/visits/show` tab Pemeriksaan (design/06 §4) — MT-T6.2-02 bagian B, D-168: header objek
+ * MED-02, MED-09; halaman `staff/visits/show` tab Pemeriksaan (domains/06-clinical-records/ui.md §2.1) — MT-T6.2-02 bagian B, D-168: header objek
  * kunjungan (pasien, No. RM, tanggal lengkap zona cabang, dokter, cabang; pola D-142), tab pill tunggal "Pemeriksaan" (tab
  * lain dirender tiketnya, pola D-133), kartu per field dengan label "Terlihat pasien"/"Tersembunyi" dari `fields`, kartu
  * catatan internal berlatar `--muted`, satu "Simpan" untuk dokter → PATCH `staff.visits.medical-record.update` → toast
  * server; asisten hanya-baca; galat 422 nyata di bawah field (payload `complaint[]`, D-168 butir i); keyboard D-114; K1
  * 390/768/1440. Kontrak HTTP (props, izin, scope, read-only) sudah dibuktikan
  * `tests/Feature/MedicalRecords/StaffVisitShowTest.php` dan `SaveMedicalRecordTest.php`; isi kartu per elemen di Vitest
- * `resources/js/components/visits/*.test.tsx`: tidak diulang di sini (08 §3 [D-111]).
+ * `resources/js/components/visits/*.test.tsx`: tidak diulang di sini (06-testing-pola-browser.md §Kapan Browser dipakai [D-111]).
  */
 
 /** Dokter "drg. Rina" di Cabang Utama (WIB); kunjungan "Siti Aminah" mulai 10 Nov 2036 10.00 WIB. */
@@ -47,7 +47,7 @@ function staffVisitPage(Visit $visit, int $width = 1440): mixed
 
 const VISIT_FIELD_KEYS = ['complaint', 'findings', 'diagnosis', 'treatment', 'medication', 'summary', 'recommendation', 'internal_note'];
 
-it('ODONTO-09, design/06 §4, design/04 §1, design/07 §2, D-114 [D-193 f] (K1): "Cetak PDF" tombol sekunder di kanan header (ponsel: baris sendiri penuh lebar), tautan PDF di tab baru, tanpa scroll horizontal, fokus terlihat, urutan Tab header → tab', function () {
+it('ODONTO-09, domains/06-clinical-records/ui.md §2.1, design/04-components/01-buttons-forms.md §1, design/05-ux-writing.md §4, D-114 [D-193 f] (K1): "Cetak PDF" tombol sekunder di kanan header (ponsel: baris sendiri penuh lebar), tautan PDF di tab baru, tanpa scroll horizontal, fokus terlihat, urutan Tab header → tab', function () {
     [$doctorUser, $visit] = staffVisitFixture();
     test()->actingAs($doctorUser);
 
@@ -82,13 +82,13 @@ it('ODONTO-09, design/06 §4, design/04 §1, design/07 §2, D-114 [D-193 f] (K1)
     expect($page->script('() => getComputedStyle(document.querySelector(\'[data-test="visit-print-button"]\')).backgroundColor'))->not->toBe($primaryBackground)
         ->and($page->script('() => getComputedStyle(document.querySelector(\'[data-test="visit-print-button"]\')).borderTopWidth'))->toBe('1px');
 
-    // Keyboard (design/07 §5, D-114): fokus terlihat, Tab berikutnya ke tab "Pemeriksaan".
+    // Keyboard (design/06-accessibility.md §Fokus keyboard, D-114): fokus terlihat, Tab berikutnya ke tab "Pemeriksaan".
     $page->script("() => document.querySelector('[data-test=\"visit-print-button\"]').focus()");
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys('@visit-print-button', ['Tab'])->assertScript('document.activeElement.textContent', 'Pemeriksaan');
 });
 
-it('MED-09, DL-26, design/06 §4 [D-168 butir c]: kartu per field urut fields dengan label visibilitas dari server, catatan internal berlatar --muted + labelnya', function () {
+it('MED-09, DL-26, domains/06-clinical-records/ui.md §2.1 [D-168 butir c]: kartu per field urut fields dengan label visibilitas dari server, catatan internal berlatar --muted + labelnya', function () {
     [$doctorUser, $visit] = staffVisitFixture();
     $record = MedicalRecord::factory()->create(['visit_id' => $visit->id]);
     // Override tabel membuktikan label tidak ditulis tetap di frontend.
@@ -155,7 +155,7 @@ it('MED-02, D-165 [D-168 butir b]: dokter mengisi field lalu "Simpan" → toast 
     $page->refresh()->assertValue('#complaint', 'Gigi geraham kiri nyeri');
 });
 
-it('design/04 §2.1, design/07 §5 [D-168 butir i]: galat 422 nyata tampil di bawah field, aria-invalid/aria-describedby, fokus ke field, tanpa toast', function () {
+it('design/04-components/01-buttons-forms.md §5, design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis [D-168 butir i]: galat 422 nyata tampil di bawah field, aria-invalid/aria-describedby, fokus ke field, tanpa toast', function () {
     [$doctorUser, $visit] = staffVisitFixture();
     test()->actingAs($doctorUser);
 
@@ -173,7 +173,7 @@ it('design/04 §2.1, design/07 §5 [D-168 butir i]: galat 422 nyata tampil di ba
     $this->assertDatabaseCount('medical_records', 0);
 });
 
-it('08-testing §5A, design/07 §5, D-114 [langkah tab Odontogram ditambah atas izin D-180]: alur keyboard — Tab dari tab "Pemeriksaan" lewat tab "Odontogram" ke field pertama, fokus terlihat, Enter pada "Simpan" menyimpan', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard, D-114 [langkah tab Odontogram ditambah atas izin D-180]: alur keyboard — Tab dari tab "Pemeriksaan" lewat tab "Odontogram" ke field pertama, fokus terlihat, Enter pada "Simpan" menyimpan', function () {
     [$doctorUser, $visit] = staffVisitFixture();
     test()->actingAs($doctorUser);
 
@@ -198,7 +198,7 @@ it('08-testing §5A, design/07 §5, D-114 [langkah tab Odontogram ditambah atas 
     expect(MedicalRecord::query()->where('visit_id', $visit->id)->sole()->complaint)->toBe('Gigi nyeri');
 });
 
-it('NFR-01, design/03 §5/§7, design/04 §2.2 (K1): header, tab, kartu dan "Simpan" rapi di 390/768/1440 tanpa scroll horizontal; tombol penuh lebar di ponsel', function () {
+it('NFR-01, design/03-layout-navigation.md §5, design/03-layout-navigation-tab.md §7, design/04-components/01-buttons-forms.md §11 (K1): header, tab, kartu dan "Simpan" rapi di 390/768/1440 tanpa scroll horizontal; tombol penuh lebar di ponsel', function () {
     [$doctorUser, $visit] = staffVisitFixture();
     test()->actingAs($doctorUser);
 
@@ -215,7 +215,7 @@ it('NFR-01, design/03 §5/§7, design/04 §2.2 (K1): header, tab, kartu dan "Sim
         expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
             ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
             ->and($buttonHeight)->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
-            // design/04 §2.2: form satu kolom di semua lebar.
+            // design/04-components/01-buttons-forms.md §11: form satu kolom di semua lebar.
             ->and($findingsLeft)->toBe($complaintLeft, "lebar {$width}");
 
         if ($width < 768) {
@@ -311,7 +311,7 @@ it('D-175, D-176 f, D-177 a2: asisten berdelegasi — "Simpan" utama + "Ajukan p
     expect(MedicalChangeRequest::query()->sole()->proposed_values)->toBe(['internal_note' => 'Pasien cemas, jelaskan pelan-pelan']);
 });
 
-it('PRD §7.4, design/06 §4 (konflik versi → alert danger), D-176, D-177 a4: permintaan terakhir Konflik → alert danger; hilang setelah mengajukan ulang', function () {
+it('domains/06-clinical-records/spec.md §4.5, §5, domains/06-clinical-records/ui.md §2.1 (konflik versi → alert danger), D-176, D-177 a4: permintaan terakhir Konflik → alert danger; hilang setelah mengajukan ulang', function () {
     [$visit, $assistant, $record] = changeRequestVisitFixture();
     MedicalChangeRequest::factory()->create([
         'medical_record_id' => $record->id, 'requested_by_user_id' => $assistant->id, 'base_version' => 1,
@@ -331,7 +331,7 @@ it('PRD §7.4, design/06 §4 (konflik versi → alert danger), D-176, D-177 a4: 
         ->assertNoJavaScriptErrors();
 });
 
-it('08-testing §5A, design/07 §5, D-114, D-177 a1: keyboard asisten — Tab ke "Ajukan perubahan", Enter membuka dialog dengan fokus di Alasan, Esc menutup dan fokus kembali ke tombol bercincin fokus', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard, D-114, D-177 a1: keyboard asisten — Tab ke "Ajukan perubahan", Enter membuka dialog dengan fokus di Alasan, Esc menutup dan fokus kembali ke tombol bercincin fokus', function () {
     [$visit] = changeRequestVisitFixture();
 
     $page = staffVisitPage($visit);
@@ -353,7 +353,7 @@ it('08-testing §5A, design/07 §5, D-114, D-177 a1: keyboard asisten — Tab ke
     expect(MedicalChangeRequest::query()->count())->toBe(0);
 });
 
-it('NFR-01, design/04 §2.2/§8.1 (K1), D-177 a1: tampilan asisten — alert, "Ajukan perubahan" dan dialog rapi di 390/768/1440 tanpa scroll horizontal; tombol penuh lebar di ponsel', function () {
+it('NFR-01, design/04-components/01-buttons-forms.md §11, design/04-components/05-overlays-feedback.md §1 (K1), D-177 a1: tampilan asisten — alert, "Ajukan perubahan" dan dialog rapi di 390/768/1440 tanpa scroll horizontal; tombol penuh lebar di ponsel', function () {
     [$visit] = changeRequestVisitFixture();
 
     $page = visit("/staff/visits/{$visit->id}");
@@ -376,7 +376,7 @@ it('NFR-01, design/04 §2.2/§8.1 (K1), D-177 a1: tampilan asisten — alert, "A
     }
 });
 
-it('ACCESS-12, MED-11, TC-51, design/06 §4 [D-191 b/e, D-192 e/f], D-289: dokter melihat "Riwayat kunjungan dari dokter lain" di tab Pemeriksaan (tanggal zona cabang, dokter, cabang) dan membukanya; asisten dan dokter tanpa riwayat lain tidak melihat kartunya', function () {
+it('ACCESS-12, MED-11, TC-51, domains/06-clinical-records/ui.md §2.1 [D-191 b/e, D-192 e/f], D-289: dokter melihat "Riwayat kunjungan dari dokter lain" di tab Pemeriksaan (tanggal zona cabang, dokter, cabang) dan membukanya; asisten dan dokter tanpa riwayat lain tidak melihat kartunya', function () {
     [$doctorUser, $visit, $doctor, $branch] = staffVisitFixture();
     $otherUser = User::factory()->doctor()->create();
     $other = $otherUser->doctor()->sole();

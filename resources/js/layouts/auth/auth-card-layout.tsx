@@ -4,7 +4,7 @@ import type { AuthLayoutProps } from '@/types';
 import { Card } from '@/components/ui/card';
 
 /**
- * Kerangka auth (design/06 §1, D-47 butir 4, D-278 butir 3): merek teks satu nama klinik di atas kartu putih maks 440px
+ * Kerangka auth (design/03-layout-navigation.md §Kerangka auth, D-47 butir 4, D-278 butir 3): merek teks satu nama klinik di atas kartu putih maks 440px
  * di tengah layar berlatar `bg-app`. Kartu tanpa bayangan; padding 20px (ponsel 16px), gutter layar 16px.
  */
 export default function AuthCardLayout({

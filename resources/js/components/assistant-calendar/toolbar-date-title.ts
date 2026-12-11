@@ -21,7 +21,7 @@ export function shortDateTitle(
     return `${formatWeekdayShort(filters.date)}, ${formatShortDate(filters.date)}`;
 }
 
-/** Judul tanggal: lengkap (Hari) atau rentang kolom (Week), design/04 §14.2. */
+/** Judul tanggal: lengkap (Hari) atau rentang kolom (Week), domains/08-assistant-calendar/ui.md §2.2. */
 export function dateTitle(
     calendar: AssistantCalendar,
     filters: CalendarFilters,

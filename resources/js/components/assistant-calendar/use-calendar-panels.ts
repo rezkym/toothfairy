@@ -23,7 +23,7 @@ type CalendarPanels = {
      * pendaftaran pengganti, sehingga panel memuat detail baru (bukan data basi).
      */
     replaceAppointment: (oldId: number, newId: number) => void;
-    /** Menutup seluruh tumpukan dan mengembalikan fokus ke pemicu panel pertama (design/04 §16.3). */
+    /** Menutup seluruh tumpukan dan mengembalikan fokus ke pemicu panel pertama (domains/08-assistant-calendar/ui.md §3.8). */
     close: () => void;
 };
 
@@ -33,7 +33,7 @@ function appointmentIdOf(entry: CalendarPanelEntry | undefined): number | null {
         : null;
 }
 
-/** State tumpukan panel yang dimiliki halaman kalender (`CalendarPanelsState`, 03 §2.2) beserta pemicunya. */
+/** State tumpukan panel yang dimiliki halaman kalender (`CalendarPanelsState`, domains/08-assistant-calendar/ui.md §2.8, §3.8) beserta pemicunya. */
 export function useCalendarPanels(): CalendarPanels {
     const [state, setState] = useState<CalendarPanelsState>(CLOSED);
     const [saving, setSaving] = useState(false);
@@ -46,7 +46,7 @@ export function useCalendarPanels(): CalendarPanels {
             }),
         openWalkIn: (session, trigger = null) =>
             setState({ stack: [{ type: 'walk-in', session }], trigger }),
-        // Chip "+N pasien" (D-313): panel daftar pasien sesi selalu paling bawah tumpukan (design/04 §16).
+        // Chip "+N pasien" (D-313): panel daftar pasien sesi selalu paling bawah tumpukan (domains/08-assistant-calendar/ui.md §2.8).
         openSessionList: (session, columnKey, trigger = null) =>
             setState({
                 stack: [

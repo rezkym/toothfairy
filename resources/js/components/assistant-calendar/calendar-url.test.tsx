@@ -6,8 +6,8 @@ import {
 } from '@/components/assistant-calendar/calendar-url';
 import type { CalendarFilters } from '@/types/assistant-calendar';
 
-// Harapan: design/04 §14.2 (query `date`, `view`, `doctor_id`; panah ±1 hari / ±7 hari), D-286 (1) dan D-301: nilai bawaan
-// tidak ditulis ke URL; 03 §2.2 (bawaan `date` = hari ini di zona sumbu; `week` tanpa `doctor_id` = dokter pertama).
+// Harapan: domains/08-assistant-calendar/ui.md §2.2 (query `date`, `view`, `doctor_id`; panah ±1 hari / ±7 hari), D-286 (1) dan D-301: nilai bawaan
+// tidak ditulis ke URL; domains/08-assistant-calendar/backend.md §2 (bawaan `date` = hari ini di zona sumbu; `week` tanpa `doctor_id` = dokter pertama).
 const CONTEXT = { today: '2026-11-30', firstDoctorId: 3 };
 const DAY: CalendarFilters = {
     date: '2026-11-30',

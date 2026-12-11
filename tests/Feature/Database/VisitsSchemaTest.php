@@ -11,7 +11,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-it('MED-01: kolom visits persis schema §4.8.1', function () {
+it('MED-01: kolom visits persis domains/06-clinical-records/data.md §1.1', function () {
     $columns = collect(Schema::getColumns('visits'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -29,7 +29,7 @@ it('MED-01: kolom visits persis schema §4.8.1', function () {
     ]);
 });
 
-it('MED-01: unique appointment_id, indeks pasien dan dokter, FK restrict sesuai schema §1 §4.8.1', function () {
+it('MED-01: unique appointment_id, indeks pasien dan dokter, FK restrict sesuai 03-data-model.md §1 dan domains/06-clinical-records/data.md §1.1', function () {
     $indexes = collect(Schema::getIndexes('visits'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -53,7 +53,7 @@ it('MED-01: unique appointment_id, indeks pasien dan dokter, FK restrict sesuai 
     ], $foreignKeys);
 });
 
-it('schema §4.8.1: finished_at null saat kunjungan dimulai, waktu tersimpan UTC immutable', function () {
+it('domains/06-clinical-records/data.md §1.1: finished_at null saat kunjungan dimulai, waktu tersimpan UTC immutable', function () {
     $visit = Visit::factory()->create()->refresh();
 
     expect($visit->finished_at)->toBeNull()
@@ -65,7 +65,7 @@ it('schema §4.8.1: finished_at null saat kunjungan dimulai, waktu tersimpan UTC
     expect($visit->refresh()->finished_at)->toEqual($finishedAt);
 });
 
-it('schema §4.8.1: factory membuat kunjungan valid dengan pasien dokter cabang disalin dari pendaftaran', function () {
+it('domains/06-clinical-records/data.md §1.1: factory membuat kunjungan valid dengan pasien dokter cabang disalin dari pendaftaran', function () {
     $visit = Visit::factory()->create()->refresh();
     $appointment = $visit->appointment()->sole();
 
@@ -77,21 +77,21 @@ it('schema §4.8.1: factory membuat kunjungan valid dengan pasien dokter cabang 
         ->and($visit->branch()->sole())->toBeInstanceOf(Branch::class);
 });
 
-it('schema §4.8.1: satu pendaftaran maksimal satu kunjungan', function () {
+it('domains/06-clinical-records/data.md §1.1: satu pendaftaran maksimal satu kunjungan', function () {
     $visit = Visit::factory()->create();
 
     expect(fn () => Visit::factory()->create(['appointment_id' => $visit->appointment_id]))
         ->toThrow(UniqueConstraintViolationException::class);
 });
 
-it('schema §1 §4.8.1: FK kunjungan menolak referensi yang tidak ada', function (string $column, string $table) {
+it('03-data-model.md §1 dan domains/06-clinical-records/data.md §1.1: FK kunjungan menolak referensi yang tidak ada', function (string $column, string $table) {
     $attributes = Visit::factory()->raw();
     $attributes[$column] = (int) DB::table($table)->max('id') + 1;
 
     expect(fn () => Visit::query()->create($attributes))->toThrow(QueryException::class);
 })->with([['appointment_id', 'appointments'], ['patient_id', 'patients'], ['doctor_id', 'doctors'], ['branch_id', 'branches']]);
 
-it('schema §1 §4.8.1: FK kunjungan melindungi induk (tanpa hard delete data medis)', function (string $column, string $model) {
+it('03-data-model.md §1 dan domains/06-clinical-records/data.md §1.1: FK kunjungan melindungi induk (tanpa hard delete data medis)', function (string $column, string $model) {
     $visit = Visit::factory()->create();
     $parent = $model::query()->findOrFail($visit->{$column});
 

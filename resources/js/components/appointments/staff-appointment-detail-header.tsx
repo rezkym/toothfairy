@@ -5,8 +5,8 @@ import { appointmentStatusTone } from '@/components/sessions/session-options';
 import { Badge } from '@/components/ui/badge';
 
 /**
- * Header objek `staff/appointments/show` (design/06 §4, design/03 §5, D-142): kotak ikon netral, h1 "Pendaftaran {nomor
- * BK}" + badge `status_label` (tone design/04 §5.1) dan angka kanan "Nomor antrean" ("—" bila belum disetujui). Keputusan
+ * Header objek `staff/appointments/show` (domains/04-booking/ui.md §2.4, design/03-layout-navigation.md §5, D-142): kotak ikon netral, h1 "Pendaftaran {nomor
+ * BK}" + badge `status_label` (tone design/04-components/02-cards-alerts-badges.md §8.1) dan angka kanan "Nomor antrean" ("—" bila belum disetujui). Keputusan
  * USER (b) 11 Nov 2026: <1024px judul ada di top bar ("Pendaftaran", D-46) dan nomor BK lengkap tampil sebagai paragraf
  * tepat di bawahnya, tanpa dipotong; ≥1024px h1 ada di sini dan paragraf itu disembunyikan.
  */
@@ -42,7 +42,7 @@ export function StaffAppointmentDetailHeader({
                 </div>
             </div>
 
-            {/* Ponsel: di bawah judul (design/03 §5 butir 5); ≥768px: kanan header, rata kanan. */}
+            {/* Ponsel: di bawah judul (design/03-layout-navigation.md §5 butir 5); ≥768px: kanan header, rata kanan. */}
             <div data-test="queue-number" className="md:text-right">
                 <p className="text-sm text-muted-foreground">Nomor antrean</p>
                 <p

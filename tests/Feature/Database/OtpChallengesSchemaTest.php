@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 
-it('AUTH-11: kolom otp_challenges persis schema §4.10', function () {
+it('AUTH-11: kolom otp_challenges persis domains/01-auth-account/data.md §1', function () {
     $columns = collect(Schema::getColumns('otp_challenges'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -31,7 +31,7 @@ it('AUTH-11: kolom otp_challenges persis schema §4.10', function () {
     ]);
 });
 
-it('AUTH-11: indeks dan FK restrict otp_challenges persis schema §4.10 dan §1', function () {
+it('AUTH-11: indeks dan FK restrict otp_challenges persis domains/01-auth-account/data.md §1 dan 03-data-model.md §1', function () {
     $indexes = collect(Schema::getIndexes('otp_challenges'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -51,7 +51,7 @@ it('AUTH-11: indeks dan FK restrict otp_challenges persis schema §4.10 dan §1'
     ]);
 });
 
-it('schema §1: FK OtpChallenge menolak user yang tidak ada dan melindungi user', function () {
+it('03-data-model.md §1: FK OtpChallenge menolak user yang tidak ada dan melindungi user', function () {
     $attributes = OtpChallenge::factory()->raw();
     $attributes['user_id'] = (int) DB::table('users')->max('id') + 1;
     expect(fn () => OtpChallenge::query()->create($attributes))->toThrow(QueryException::class);

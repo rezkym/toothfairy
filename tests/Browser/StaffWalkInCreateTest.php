@@ -11,10 +11,10 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 
 /**
- * BOOK-18, PRD §5.2/§11.2 (pendaftaran walk-in), D-15; halaman `staff/walk-in/create` (design/06 §4) varian petugas
- * design/05 §1, §3.4, §4, §5, §7, §9; pesan akun sementara 07-security §2.1 butir 5; teks dan pola D-129. Kontrak HTTP
+ * BOOK-18, domains/04-booking/spec.md §4.8, domains/04-booking/ui.md §1 (pendaftaran walk-in), D-15; halaman `staff/walk-in/create` (domains/04-booking/ui.md §2.1) varian petugas
+ * domains/04-booking/ui.md §2.1, §3.4, §4, §5, §6, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal; pesan akun sementara 04-security-privacy.md §Sandi awal bersama butir 5; teks dan pola D-129. Kontrak HTTP
  * (props, JSON pencarian, 422, flash) sudah dibuktikan `tests/Feature/Appointments/WalkInTest.php`, isi sheet & checklist
- * per elemen di Vitest `booking-summary-sheet.test.tsx`/`booking-checklist.test.tsx`: tidak diulang di sini (08 §3 [D-111]).
+ * per elemen di Vitest `booking-summary-sheet.test.tsx`/`booking-checklist.test.tsx`: tidak diulang di sini (06-testing-pola-browser.md §Kapan Browser dipakai [D-111]).
  * Isi halaman (judul, h1, kalimat, checklist, alasan tombol nonaktif, kartu terdaftar, mode ubah jadwal) oleh Vitest halaman
  * `pages/staff/walk-in/create.test.tsx` [D-402]. Waktu nyata: browser tidak memakai travelTo, jadi sesi dibuat untuk esok hari lokal cabang.
  */
@@ -84,7 +84,7 @@ function walkInNewPatient(mixed $page, string $mode): void
     $page->click('@walk-in-new-patient')->click("[role=\"menuitem\"]:has-text(\"{$mode}\")");
 }
 
-it('BOOK-18, PRD Q61, design/05 §5/§9 [D-129 butir 1B/2h]: pasien lama → sheet "Pasien terdaftar" dengan nomor antrean dan antrean sesi; "Daftarkan pasien lain" membersihkan pilihan', function () {
+it('BOOK-18, domains/04-booking/spec.md §4.8 (dulu Q61), domains/04-booking/ui.md §3.4, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal [D-129 butir 1B/2h]: pasien lama → sheet "Pasien terdaftar" dengan nomor antrean dan antrean sesi; "Daftarkan pasien lain" membersihkan pilihan', function () {
     [, $practice, $patient] = walkInFixture();
     $session = walkInSession($practice, '08:00');
     $earlier = Appointment::factory()->registered()->create([
@@ -114,7 +114,7 @@ it('BOOK-18, PRD Q61, design/05 §5/§9 [D-129 butir 1B/2h]: pasien lama → she
         ->and($earlier->fresh()->queue_number)->toBe(1);
     $page->assertSeeIn(WALK_IN_SHEET, $appointment->reference_number);
 
-    // Hanya baris baru yang disorot + badge "Baru" (design/05 §5).
+    // Hanya baris baru yang disorot + badge "Baru" (domains/04-booking/ui.md §3.4).
     expect($page->script("() => [...document.querySelectorAll('[aria-labelledby=\"booking-summary-queue-title\"] li')].map((li) => [li.textContent.includes('Baru'), li.className.includes('bg-primary-soft')])"))
         ->toBe([[false, false], [true, true]]);
 
@@ -152,7 +152,7 @@ it('BOOK-18, PRD Q61, design/05 §5/§9 [D-129 butir 1B/2h]: pasien lama → she
     expect($page->script('() => new URL(location.href).searchParams.get("patient_id")'))->toBeNull();
 });
 
-it('07-security §2.1 butir 5, AUTH-08, PRD §5.2 [D-129 butir 2c/2g]: "Buat akun sementara" → sheet menampilkan pesan wajib ganti password', function () {
+it('04-security-privacy.md §Sandi awal bersama butir 5, AUTH-08, domains/04-booking/spec.md §4.8 [D-129 butir 2c/2g]: "Buat akun sementara" → sheet menampilkan pesan wajib ganti password', function () {
     [, $practice] = walkInFixture();
     $session = walkInSession($practice, '08:00');
 
@@ -179,7 +179,7 @@ it('07-security §2.1 butir 5, AUTH-08, PRD §5.2 [D-129 butir 2c/2g]: "Buat aku
         ->and(Appointment::query()->sole()->patient->account_user_id)->toBe($account->id);
 });
 
-it('PRD §5.2, AUTH-09 [D-129 butir 2c/2d]: "Pasien tanpa akun" dan "Tambah ke akun keluarga" mendaftarkan pasien baru; "Batal" kembali ke pencarian', function () {
+it('domains/04-booking/spec.md §4.8, AUTH-09 [D-129 butir 2c/2d]: "Pasien tanpa akun" dan "Tambah ke akun keluarga" mendaftarkan pasien baru; "Batal" kembali ke pencarian', function () {
     [, $practice] = walkInFixture();
     $session = walkInSession($practice, '08:00');
     $owner = User::factory()->create(['name' => 'Hendra Gunawan', 'phone' => '6281311112222'])->assignRole('patient');
@@ -222,7 +222,7 @@ it('PRD §5.2, AUTH-09 [D-129 butir 2c/2d]: "Pasien tanpa akun" dan "Tambah ke a
         ->and(Appointment::query()->where('patient_id', $child->id)->sole()->status)->toBe(AppointmentStatus::Registered);
 });
 
-it('BOOK-04, BOOK-18, DL-42, design/05 §4 [D-129 butir 2f]: kuota penuh → alert + tombol sesi alternatif; klik memilih sesi itu dan pendaftaran berhasil', function () {
+it('BOOK-04, BOOK-18, DL-42, domains/04-booking/ui.md §2.1, §4.1 [D-129 butir 2f]: kuota penuh → alert + tombol sesi alternatif; klik memilih sesi itu dan pendaftaran berhasil', function () {
     [, $practice, $patient] = walkInFixture();
     $session = walkInSession($practice, '08:00', ['capacity' => 1]);
 
@@ -234,7 +234,7 @@ it('BOOK-04, BOOK-18, DL-42, design/05 §4 [D-129 butir 2f]: kuota penuh → ale
     Appointment::factory()->registered()->create(['appointment_session_id' => $session->id, 'queue_number' => 1]);
     $page->click('@booking-submit');
 
-    // Belum ada sesi lain berkuota: alert memuat pesan 422 server dan kalimat jalan keluar, tanpa daftar alternatif (design/05 §4, "Tidak ada sesi alternatif").
+    // Belum ada sesi lain berkuota: alert memuat pesan 422 server dan kalimat jalan keluar, tanpa daftar alternatif (domains/04-booking/ui.md §4.1, "Tidak ada sesi alternatif").
     $page->assertSeeIn(WALK_IN_DETAIL.' [role="alert"]', 'Kuota sesi ini sudah penuh. Silakan pilih sesi lain.')
         ->assertSeeIn(WALK_IN_DETAIL.' [role="alert"]', 'Belum ada sesi lain dengan kuota untuk dokter ini. Coba pilih dokter atau tanggal lain.')
         ->assertScript('document.querySelector(\'[data-test="walk-in-alternatives"]\') === null', true)
@@ -271,7 +271,7 @@ it('BOOK-04, BOOK-18, DL-42, design/05 §4 [D-129 butir 2f]: kuota penuh → ale
     expect(Appointment::query()->where('patient_id', $patient->id)->sole()->appointment_session_id)->toBe($alternative->id);
 });
 
-it('design/05 §4 [D-118 butir 5, D-129 butir 2h]: gagal jaringan → toast error tetap, isian pasien baru tidak hilang', function () {
+it('domains/04-booking/ui.md §4.1 [D-118 butir 5, D-129 butir 2h]: gagal jaringan → toast error tetap, isian pasien baru tidak hilang', function () {
     [, $practice] = walkInFixture();
     $session = walkInSession($practice, '08:00');
 
@@ -306,7 +306,7 @@ it('design/05 §4 [D-118 butir 5, D-129 butir 2h]: gagal jaringan → toast erro
     expect(Patient::query()->where('name', 'Wati Lestari')->exists())->toBeFalse();
 });
 
-it('08-testing §5A, design/05 §9, design/07 §5, D-114: alur keyboard saja — cari, pilih pasien, sesi, centang, "Daftarkan pasien", sheet, Esc', function () {
+it('domains/04-booking/tests.md §2, design/06-accessibility.md §Fokus keyboard, §Tabel, kontrol, dan pemilih tanggal, D-114: alur keyboard saja — cari, pilih pasien, sesi, centang, "Daftarkan pasien", sheet, Esc', function () {
     [, $practice, $patient] = walkInFixture();
     $session = walkInSession($practice, '08:00');
 
@@ -355,7 +355,7 @@ it('08-testing §5A, design/05 §9, design/07 §5, D-114: alur keyboard saja —
         ->assertScript("['booking-submit', 'booking-submit-reason'].includes(document.activeElement.dataset.test)", true);
 });
 
-it('NFR-01, design/03 §6, design/05 §2/§7: dua panel ≥1024px, satu kolom + tombol menempel di bawah <1024px, tanpa scroll horizontal', function () {
+it('NFR-01, design/03-layout-navigation.md §6, domains/04-booking/ui.md §2.1, §6: dua panel ≥1024px, satu kolom + tombol menempel di bawah <1024px, tanpa scroll horizontal', function () {
     [, $practice, $patient] = walkInFixture();
     $session = walkInSession($practice, '08:00');
 
@@ -375,13 +375,13 @@ it('NFR-01, design/03 §6, design/05 §2/§7: dua panel ≥1024px, satu kolom + 
         $detail = $page->script("() => { const r = document.querySelector('".WALK_IN_DETAIL."').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.top)]; }");
 
         if ($width >= 1024) {
-            // design/05 §2: kolom `1fr 380px` berjarak 16px, panel kanan menempel; cari pasien di panel kanan (§3.4).
+            // domains/04-booking/ui.md §2.1: kolom `1fr 380px` berjarak 16px, panel kanan menempel; cari pasien di panel kanan (§2.6).
             expect($detail[1])->toBe(380, "lebar {$width}")
                 ->and($detail[0] - $picker[1])->toBe(16, "lebar {$width}")
                 ->and($page->script("() => getComputedStyle(document.querySelector('".WALK_IN_DETAIL."')).position"))->toBe('sticky', "lebar {$width}")
                 ->and($page->script("() => document.querySelector('".WALK_IN_DETAIL."').contains(document.querySelector('".WALK_IN_PATIENT."'))"))->toBeTrue("lebar {$width}");
         } else {
-            // design/05 §7: pilih pasien paling atas, lalu sesi, lalu detail; tombol menempel di bawah layar (petugas
+            // domains/04-booking/ui.md §6: pilih pasien paling atas, lalu sesi, lalu detail; tombol menempel di bawah layar (petugas
             // tanpa bottom nav) dengan ringkasan pilihan 12px di atasnya.
             expect($page->script("() => document.querySelector('".WALK_IN_PATIENT."').getBoundingClientRect().top < document.querySelector('".WALK_IN_PICKER."').getBoundingClientRect().top"))->toBeTrue("lebar {$width}")
                 ->and($picker[2])->toBeLessThan($detail[2], "lebar {$width}")
@@ -397,8 +397,8 @@ it('NFR-01, design/03 §6, design/05 §2/§7: dua panel ≥1024px, satu kolom + 
 });
 
 /*
- * Mode ubah jadwal petugas (MT-T4.7-02): design/05 §6 (pasien terkunci, dokter/cabang terisi, kartu "Jadwal saat ini",
- * dialog konfirmasi "Pindahkan … ke …?" [D-35]), design/04 §8.1, kontrak GET/POST D-131 (03-system-design §2.2, kuota
+ * Mode ubah jadwal petugas (MT-T4.7-02): domains/04-booking/ui.md §2.1 (pasien terkunci, dokter/cabang terisi, kartu "Jadwal saat ini",
+ * dialog konfirmasi "Pindahkan … ke …?" [D-35]), design/04-components/05-overlays-feedback.md §1, kontrak GET/POST D-131 (domains/04-booking/backend.md §1, §2, kuota
  * penuh pola D-128), teks D-143. Props/422/scope sudah dibuktikan Feature MT-T4.7-01; di sini hanya yang butuh browser.
  */
 const RESCHEDULE_DIALOG = '[data-test="reschedule-confirm-dialog"]';
@@ -420,13 +420,13 @@ function walkInReschedulePage(Appointment $appointment, int $width = 1440, int $
     return visit("/staff/walk-in/create?reschedule_appointment_id={$appointment->id}")->resize($width, $height)->refresh()->assertNoJavaScriptErrors();
 }
 
-/** "Sel 10 Nov" sesi esok (design/05 §6). */
+/** "Sel 10 Nov" sesi esok (domains/04-booking/ui.md §2.1). */
 function walkInShortDate(int $days = 1): string
 {
     return CarbonImmutable::parse(walkInDate($days), 'Asia/Jakarta')->locale('id')->isoFormat('ddd D MMM');
 }
 
-it('BOOK-10, PRD Q61, D-35, design/04 §8.1, D-143 butir 6/7: "Ubah jadwal" → dialog pindah (fokus "Kembali", Esc tanpa perubahan) → konfirmasi → sheet "Jadwal dipindahkan"; jadwal lama dibatalkan', function () {
+it('BOOK-10, domains/04-booking/spec.md §4.7 (dulu Q61), D-35, design/04-components/05-overlays-feedback.md §1, D-143 butir 6/7: "Ubah jadwal" → dialog pindah (fokus "Kembali", Esc tanpa perubahan) → konfirmasi → sheet "Jadwal dipindahkan"; jadwal lama dibatalkan', function () {
     [, $patient, $appointment, , $target] = walkInRescheduleFixture();
 
     $page = walkInReschedulePage($appointment)
@@ -484,7 +484,7 @@ it('BOOK-04, DL-42, D-128, D-143 butir 6: kuota penuh saat konfirmasi → dialog
         ->and(Appointment::query()->where('rescheduled_from_appointment_id', $appointment->id)->exists())->toBeFalse();
 });
 
-it('NFR-01, design/03 §6, design/04 §8.1, design/05 §6/§7 K1: mode ubah jadwal 390/768/1440 — tanpa scroll horizontal, satu h1, kartu jadwal saat ini di atas, dialog muat ≤480px, tombol dialog 44/40px', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/05-overlays-feedback.md §1, domains/04-booking/ui.md §2.1, §6 K1: mode ubah jadwal 390/768/1440 — tanpa scroll horizontal, satu h1, kartu jadwal saat ini di atas, dialog muat ≤480px, tombol dialog 44/40px', function () {
     [, , $appointment, , $target] = walkInRescheduleFixture();
     $appointment->patient->update(['name' => 'Muhammad Abdurrahman Al-Fatih Prasetyo Wicaksono Nugraha Santoso']);
 

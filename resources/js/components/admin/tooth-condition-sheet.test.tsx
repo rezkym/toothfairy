@@ -82,7 +82,7 @@ const WARNING =
     'Perubahan label dan simbol juga tampil pada catatan odontogram lama.';
 
 // Harapan dipindah dari Browser (D-402): ODONTO-02, D-215 (teks sheet tambah/ubah: judul, label, bantuan, status aktif bawaan,
-// Simpan + Kembali, Tutup, peringatan surut hanya saat ubah, nilai saat ini), pratinjau warna mengikuti isian, dan design/04 §2.1
+// Simpan + Kembali, Tutup, peringatan surut hanya saat ubah, nilai saat ini), pratinjau warna mengikuti isian, dan design/04-components/01-buttons-forms.md §5
 // (galat di bawah field, `aria-invalid`, `aria-describedby`, fokus ke field galat pertama). Pesan galat Indonesia dari server:
 // Feature `ToothConditionManagementTest`. Rupa piksel kotak warna (rgb terhitung) tetap di Browser.
 describe('ToothConditionSheet tambah (ODONTO-02, D-215)', () => {
@@ -172,7 +172,7 @@ describe('ToothConditionSheet ubah (ODONTO-02, D-12, D-215)', () => {
     });
 });
 
-describe('ToothConditionSheet galat (design/04 §2.1)', () => {
+describe('ToothConditionSheet galat (design/04-components/01-buttons-forms.md §5)', () => {
     it('galat di bawah field, aria-invalid, aria-describedby, fokus ke field galat pertama', () => {
         state.errors = {
             label: 'Label sudah dipakai kondisi lain.',

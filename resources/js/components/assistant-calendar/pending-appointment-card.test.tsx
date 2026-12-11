@@ -8,7 +8,7 @@ vi.mock('@inertiajs/react', () => ({ router: { post: vi.fn() } }));
 
 afterEach(() => cleanup());
 
-// Harapan: design/04 §14.5a (aksi cepat 28px desktop, D-315; label "Pindah jadwal" D-323), temuan V5 B9 (tombol 40px
+// Harapan: domains/08-assistant-calendar/ui-calendar-grid.md §3.5 (aksi cepat 28px desktop, D-315; label "Pindah jadwal" D-323), temuan V5 B9 (tombol 40px
 // karena `md:size-10` varian icon), dan D-375/D-377 (penanda menunggu tidak pernah terpotong, diputuskan per lebar kotak).
 function renderCard(isRescheduleRequest = true) {
     render(
@@ -46,7 +46,7 @@ describe('PendingAppointmentCard — ukuran aksi cepat (V5 B9)', () => {
     });
 });
 
-// D-375 (R4 putaran 2, P2-1) + D-377: penanda tidak pernah menyusut di tengah huruf (design/04 §5). Nama satu-satunya yang
+// D-375 (R4 putaran 2, P2-1) + D-377: penanda tidak pernah menyusut di tengah huruf (design/04-components/02-cards-alerts-badges.md §7). Nama satu-satunya yang
 // menyusut; badge dan teks "Pindah jadwal" utuh atau tidak tampak. Tampak/tidaknya diputuskan per lebar kotak perkiraan
 // (`cardPx`, angka terukur D-377: dasar 58 titik / 68 pindah jadwal, badge +100 / +114, teks "Pindah jadwal" +83) agar nama
 // ≥ 48px, bukan ambang tetap 16rem/24rem. Saat sempit tampak SATU penanda utuh: titik warning tanpa pil (menunggu biasa) atau

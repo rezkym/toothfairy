@@ -8,7 +8,7 @@ beforeEach(function () {
     DB::table('tooth_conditions')->delete();
 });
 
-it('ODONTO-02, D-12, D-164: seed 15 kondisi persis glossary §6.2 tanpa simbol warna dan idempoten', function () {
+it('ODONTO-02, D-12, D-164: seed 15 kondisi persis domains/07-odontogram/spec.md §6.7 tanpa simbol warna dan idempoten', function () {
     $expectedConditions = [
         ['healthy', 'Sehat/normal'],
         ['caries', 'Karies (berlubang)'],

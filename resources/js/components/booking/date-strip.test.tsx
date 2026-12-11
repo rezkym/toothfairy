@@ -15,8 +15,8 @@ import {
     type DateStripDate,
 } from '@/components/booking/date-strip';
 
-// Harapan dari design/05 §3.1 dan D-106 (jawaban Orca atas ask MT-T3.5-02), bukan dari perilaku kode.
-// Horizon [PRD Q46]: hari ini 2026-11-09 (Senin) s.d. 2027-11-09, tanggal lokal cabang.
+// Harapan dari domains/04-booking/ui.md §3.1 dan D-106 (jawaban Orca atas ask MT-T3.5-02), bukan dari perilaku kode.
+// Horizon [domains/04-booking/spec.md §4.1 (dulu Q46)]: hari ini 2026-11-09 (Senin) s.d. 2027-11-09, tanggal lokal cabang.
 const WINDOW: BookingWindow = {
     min_date: '2026-11-09',
     max_date: '2027-11-09',
@@ -122,7 +122,7 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-describe('DateStrip — tampilan kartu (design/05 §3.1)', () => {
+describe('DateStrip — tampilan kartu (domains/04-booking/ui.md §3.1)', () => {
     it('berupa radiogroup bernama "Pilih tanggal" berisi tujuh kartu mulai hari ini', () => {
         renderStrip();
 
@@ -225,7 +225,7 @@ describe('DateStrip — memilih dengan klik', () => {
     });
 });
 
-describe('DateStrip — keyboard (design/05 §3.1)', () => {
+describe('DateStrip — keyboard (domains/04-booking/ui.md §3.1)', () => {
     it('hanya kartu terpilih yang ada di urutan Tab (roving tabindex)', () => {
         renderStrip({ value: '2026-11-12' });
 
@@ -302,7 +302,7 @@ describe('DateStrip — keyboard (design/05 §3.1)', () => {
     });
 });
 
-describe('DateStrip — panah geser 7 hari dan batas 12 bulan (PRD Q46)', () => {
+describe('DateStrip — panah geser 7 hari dan batas 12 bulan (domains/04-booking/spec.md §4.1 (dulu Q46))', () => {
     const PREVIOUS = 'Pekan sebelumnya';
     const NEXT = 'Pekan berikutnya';
     const LIMIT_TEXT = 'Pendaftaran paling jauh 12 bulan ke depan';
@@ -377,7 +377,7 @@ describe('DateStrip — panah geser 7 hari dan batas 12 bulan (PRD Q46)', () => 
     });
 });
 
-describe('DateStrip — pemilih bulan (design/05 §3.1)', () => {
+describe('DateStrip — pemilih bulan (domains/04-booking/ui.md §3.1)', () => {
     it('berlabel "Bulan" dan menampilkan bulan kartu pertama', () => {
         renderStrip();
 

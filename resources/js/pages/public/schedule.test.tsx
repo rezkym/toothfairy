@@ -11,7 +11,7 @@ import {
 
 import PublicSchedule from '@/pages/public/schedule';
 
-// Harapan dari design/06 §2 (`public/schedule`), BOOK-01, D-105 (kontrak props), D-107 (butir 2 tanpa panel kanan, butir 4 pemilih
+// Harapan dari domains/03-schedule-sessions/ui.md §2 (`public/schedule`), BOOK-01, D-105 (kontrak props), D-107 (butir 2 tanpa panel kanan, butir 4 pemilih
 // cabang memuat ulang lewat GET filter). Kerangka publik, keyboard, dan ukuran diuji lewat Browser; filter server lewat Feature.
 const mocks = vi.hoisted(() => ({ get: vi.fn() }));
 
@@ -99,7 +99,7 @@ function renderPage(sessions = [base]) {
 }
 
 beforeEach(() => {
-    // Radix Select di jsdom (08 §3a).
+    // Radix Select di jsdom (06-testing-konvensi.md §Vitest Data Table).
     Element.prototype.scrollIntoView = vi.fn();
     Element.prototype.hasPointerCapture = vi.fn(() => false);
     Element.prototype.releasePointerCapture = vi.fn();
@@ -119,7 +119,7 @@ afterEach(() => {
 });
 
 describe('public/schedule (BOOK-01, D-105, D-107)', () => {
-    it('BOOK-01, design/06 §2: judul tab, h1, tombol utama ke login, pemilih cabang, strip tanggal, chip dokter, dan kartu sesi hanya-baca', () => {
+    it('BOOK-01, domains/03-schedule-sessions/ui.md §2: judul tab, h1, tombol utama ke login, pemilih cabang, strip tanggal, chip dokter, dan kartu sesi hanya-baca', () => {
         renderPage();
 
         expect(document.querySelector('title')?.textContent).toBe(
@@ -172,7 +172,7 @@ describe('public/schedule (BOOK-01, D-105, D-107)', () => {
         ).toContain('Ditutup');
     });
 
-    it('design/06 §2: tanggal tanpa sesi menampilkan "Belum ada sesi pada tanggal ini."', () => {
+    it('domains/03-schedule-sessions/ui.md §2: tanggal tanpa sesi menampilkan "Belum ada sesi pada tanggal ini."', () => {
         renderPage([]);
 
         expect(

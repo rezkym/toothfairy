@@ -37,7 +37,7 @@ function focusMoveButton(id: number, direction: Direction): void {
 }
 
 /**
- * Mode "Atur urutan" (PRD QUEUE-02, design/04 §7.3; kontrak D-153; teks/pola D-154 butir 5–6): hanya baris
+ * Mode "Atur urutan" (PRD QUEUE-02, domains/05-queue/ui.md §3; kontrak D-153; teks/pola D-154 butir 5–6): hanya baris
  * `reorder.appointment_ids` (registered/waiting/late) dengan tombol naik/turun per baris (bisa keyboard, tanpa seret-lepas),
  * fokus mengikuti baris yang dipindah + pengumuman posisi; alasan wajib (dicek server) lalu "Simpan urutan" mengirim
  * seluruh daftar ID. "Kembali" membuang perubahan. Frontend tidak menghitung `sort_order`.
@@ -74,7 +74,7 @@ export function QueueReorderPanel({
         focusMoveButton(appointmentIds[0], 'down');
     }, [appointmentIds]);
 
-    // Fokus mengikuti baris yang baru dipindah (design/07 §5), setelah DOM-nya diperbarui.
+    // Fokus mengikuti baris yang baru dipindah (design/06-accessibility.md §Fokus keyboard), setelah DOM-nya diperbarui.
     useEffect(() => {
         const target = pendingFocus.current;
 
@@ -124,7 +124,7 @@ export function QueueReorderPanel({
         );
     }
 
-    // Galat daftar (`ordered_appointment_ids` atau item `.N`) = alert danger di panel (design/04 §9.4, D-153).
+    // Galat daftar (`ordered_appointment_ids` atau item `.N`) = alert danger di panel (design/04-components/05-overlays-feedback.md §7, D-153).
     const listError = Object.entries(errors).find(
         ([key]) => key !== REASON,
     )?.[1];
@@ -247,7 +247,7 @@ export function QueueReorderPanel({
                     />
                 </div>
 
-                {/* Ponsel: bertumpuk penuh lebar, utama paling atas; ≥768px rata kanan, utama paling kanan (design/04 §2.2). */}
+                {/* Ponsel: bertumpuk penuh lebar, utama paling atas; ≥768px rata kanan, utama paling kanan (design/04-components/01-buttons-forms.md §11). */}
                 <div className="flex flex-col-reverse gap-2 md:flex-row md:justify-end">
                     <Button
                         type="button"

@@ -1,6 +1,6 @@
 import type { SessionCardSession } from '@/components/booking/session-card';
 
-/** Respons `polling.sessions.summary` (03-system-design §7, D-155): enam field datar. */
+/** Respons `polling.sessions.summary` (domains/05-queue/backend.md §5, D-155): enam field datar. */
 export type SessionSummary = {
     session_id: number;
     queue_version: number;
@@ -12,7 +12,7 @@ export type SessionSummary = {
 
 /**
  * Sesi props + sisa kuota hasil polling [D-158 butir 3]. Summary sesi lain atau versi lebih lama dari props (aksi sendiri
- * sudah tampil, LIVE-04/05) diabaikan. `is_full`/`can_book` diturunkan dengan rumus server 03 §2.2 agar kartu dan tombol
+ * sudah tampil, LIVE-04/05) diabaikan. `is_full`/`can_book` diturunkan dengan rumus server domains/03-schedule-sessions/backend.md §5 agar kartu dan tombol
  * Daftar mengikuti; server tetap memutuskan saat kirim (422).
  */
 export function withSummary<

@@ -14,10 +14,10 @@ const post = vi.hoisted(() => vi.fn());
 
 vi.mock('@inertiajs/react', () => ({ router: { post } }));
 
-// Harapan dari 03-system-design §2.2 (D-130: POST patient.appointments.cancel tanpa input klien, galat 422 key
-// `appointment_session_id`/`status`, toast sukses dari flash server), design/04 §8.1 (judul menyebut objek, satu kalimat
-// akibat, "Kembali" outline kiri + aksi destructive kanan, fokus awal "Kembali"), design/04 §9.4 (galat bisnis = alert
-// inline, bukan toast), design/07 §2/§4 dan teks D-140 (jawaban orchestrator `msg_1984376d0145`).
+// Harapan dari domains/04-booking/backend.md §2 (D-130: POST patient.appointments.cancel tanpa input klien, galat 422 key
+// `appointment_session_id`/`status`, toast sukses dari flash server), design/04-components/05-overlays-feedback.md §1 (judul menyebut objek, satu kalimat
+// akibat, "Kembali" outline kiri + aksi destructive kanan, fokus awal "Kembali"), design/04-components/05-overlays-feedback.md §7 (galat bisnis = alert
+// inline, bukan toast), design/05-ux-writing.md §4 dan §8 serta teks D-140 (jawaban orchestrator `msg_1984376d0145`).
 const onOpenChange = vi.fn();
 const onCancelled = vi.fn();
 
@@ -88,7 +88,7 @@ describe('CancelAppointmentDialog (D-130, D-140)', () => {
         ).toBeNull();
     });
 
-    it('tombol aksi berupa varian destructive, "Kembali" outline (design/04 §1, §8.1)', () => {
+    it('tombol aksi berupa varian destructive, "Kembali" outline (design/04-components/01-buttons-forms.md §1, design/04-components/05-overlays-feedback.md §1)', () => {
         renderDialog();
 
         expect(
@@ -103,7 +103,7 @@ describe('CancelAppointmentDialog (D-130, D-140)', () => {
         ).toBe('outline');
     });
 
-    it('fokus awal di "Kembali" (aksi merusak, design/04 §8.1)', async () => {
+    it('fokus awal di "Kembali" (aksi merusak, design/04-components/05-overlays-feedback.md §1)', async () => {
         renderDialog();
 
         await vi.waitFor(() =>

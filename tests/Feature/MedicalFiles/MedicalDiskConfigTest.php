@@ -1,8 +1,8 @@
 <?php
 
-// Tanpa Storage::fake: file ini memeriksa konfigurasi disk medical yang sebenarnya [07 §6, FILE-04].
+// Tanpa Storage::fake: file ini memeriksa konfigurasi disk medical yang sebenarnya [04-security-privacy.md §File, FILE-04].
 
-it('FILE-04, 07 §6: disk medical privat di storage/app/private/medical, tanpa URL, tanpa storage:link', function () {
+it('FILE-04, 04-security-privacy.md §File: disk medical privat di storage/app/private/medical, tanpa URL, tanpa storage:link', function () {
     $disk = config('filesystems.disks.medical');
 
     expect($disk)->toBeArray()
@@ -14,7 +14,7 @@ it('FILE-04, 07 §6: disk medical privat di storage/app/private/medical, tanpa U
         ->and(array_key_exists('serve', $disk) ? $disk['serve'] : false)->toBeFalse();
 });
 
-it('FILE-04, 07 §6: root disk medical tidak berada di public dan tidak ada tautan simbolik ke sana', function () {
+it('FILE-04, 04-security-privacy.md §File: root disk medical tidak berada di public dan tidak ada tautan simbolik ke sana', function () {
     $root = (string) config('filesystems.disks.medical.root');
 
     expect($root)->not->toStartWith(public_path())

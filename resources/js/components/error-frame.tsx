@@ -5,7 +5,7 @@ import AppLayout from '@/layouts/app-layout';
 import PublicLayout from '@/layouts/public-layout';
 
 /**
- * Kerangka halaman galat (design/03 §8): pengguna login → kerangka aplikasi, selain itu kerangka publik. Alamat yang
+ * Kerangka halaman galat (design/03-layout-navigation.md §8): pengguna login → kerangka aplikasi, selain itu kerangka publik. Alamat yang
  * tidak punya rute tidak melewati middleware `web`, jadi pengguna dianggap tamu (batasan OQ-35); tombol "Kembali ke
  * Beranda" tetap mengikuti sesi saat diklik.
  */

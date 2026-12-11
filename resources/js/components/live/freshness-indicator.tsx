@@ -15,17 +15,17 @@ type FreshnessIndicatorProps = {
     onRetry: () => void;
     className?: string;
     /**
-     * `inline` khusus kalender asisten (design/04 §6, D-319 (4)): basi tampil sebaris tanpa `Alert` dan tanpa mengubah
+     * `inline` khusus kalender asisten (design/04-components/02-cards-alerts-badges.md §9, D-319 (4)): basi tampil sebaris tanpa `Alert` dan tanpa mengubah
      * tinggi. Bawaan `default` tidak berubah untuk pemakaian lain.
      */
     variant?: 'default' | 'inline';
 };
 
 /**
- * Indikator kesegaran data ter-poll (design/04 §6, PRD LIVE-06, D-157). Keadaan diturunkan dari props: memuat pertama
+ * Indikator kesegaran data ter-poll (design/04-components/02-cards-alerts-badges.md §9, PRD LIVE-06, D-157). Keadaan diturunkan dari props: memuat pertama
  * (`lastUpdatedAt` null dan tidak basi) = balok skeleton setinggi teks; basi = alert warning + "Muat ulang" (data lama
  * tetap tampil di blok halaman); selain itu segar. Teks "Diperbarui" sengaja bukan live region (berubah tiap 2 dtk,
- * design/07 §5); alert basi `role="status"` hanya diumumkan sekali saat muncul. Tidak pernah mengklaim real-time.
+ * design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis); alert basi `role="status"` hanya diumumkan sekali saat muncul. Tidak pernah mengklaim real-time.
  */
 export function FreshnessIndicator({
     lastUpdatedAt,

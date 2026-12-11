@@ -69,7 +69,7 @@ function RejectDelegationRequestBody({
     }
 
     const fieldError = errors.review_note;
-    // Galat selain field (`delegation_request` keputusan ulang, D-172) tampil sebagai alert danger (design/04 §9.4).
+    // Galat selain field (`delegation_request` keputusan ulang, D-172) tampil sebagai alert danger (design/04-components/05-overlays-feedback.md §7).
     const otherError = Object.entries(errors).find(
         ([key]) => key !== 'review_note',
     )?.[1];
@@ -136,7 +136,7 @@ function RejectDelegationRequestBody({
 }
 
 /**
- * Dialog tolak permintaan delegasi (design/06 §4 "dialog catatan", design/04 §8.1, teks D-174): judul menyebut asisten,
+ * Dialog tolak permintaan delegasi (domains/06-clinical-records/ui.md §2.6 "dialog catatan", design/04-components/05-overlays-feedback.md §1, teks D-174): judul menyebut asisten,
  * satu kalimat akibat, "Catatan penolakan" wajib (D-172; galat di bawah field + fokus), "Kembali" (fokus awal) + "Tolak"
  * (destructive). POST `staff.delegation-requests.reject`.
  */
@@ -160,7 +160,7 @@ export function RejectDelegationRequestDialog({
             <DialogContent
                 data-test="reject-delegation-request-dialog"
                 onOpenAutoFocus={(event) => {
-                    // Aksi merusak: fokus awal di "Kembali" (design/04 §8.1).
+                    // Aksi merusak: fokus awal di "Kembali" (design/04-components/05-overlays-feedback.md §1).
                     event.preventDefault();
                     cancelRef.current?.focus();
                 }}

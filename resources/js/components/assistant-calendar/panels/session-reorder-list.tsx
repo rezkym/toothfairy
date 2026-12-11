@@ -25,7 +25,7 @@ import type { CalendarAppointment } from '@/types/assistant-calendar';
 
 type Direction = 'up' | 'down';
 
-/** Kotak yang ikut urut ulang (`can_reorder`); kotak lain tetap di posisinya (design/04 §14.12). */
+/** Kotak yang ikut urut ulang (`can_reorder`); kotak lain tetap di posisinya (domains/08-assistant-calendar/ui-panels.md §3.9). */
 export function isReorderable(box: CalendarAppointment): boolean {
     return box.can_reorder;
 }
@@ -65,7 +65,7 @@ function focusMoveButton(id: number, direction: Direction): void {
 }
 
 /**
- * Daftar mode "Atur urutan" panel daftar sesi (design/04 §14.12, D-317 (iv); pola §7.3 antrean): pegangan drag
+ * Daftar mode "Atur urutan" panel daftar sesi (domains/08-assistant-calendar/ui-panels.md §3.9, D-317 (iv); pola antrean di domains/05-queue/ui.md §3): pegangan drag
  * `@dnd-kit/sortable` (pointer + keyboard) dan tombol "Naikkan/Turunkan {nama}"; fokus mengikuti baris yang dipindah;
  * pengumuman `aria-live` sama dengan antrean. Nilai `transform`/`transition` dari `@dnd-kit` lewat `style` (D-316 (d)).
  */
@@ -159,7 +159,7 @@ export function SessionReorderList({
                             : PANEL_TEXT.sessionList.dragOver(
                                   positionOf(over.id),
                               ),
-                    // Urutan baru diumumkan `onAnnounce` (wilayah aria-live panel, sama antrean §7.3).
+                    // Urutan baru diumumkan `onAnnounce` (wilayah aria-live panel, sama antrean, domains/05-queue/ui.md §3).
                     onDragEnd: () => undefined,
                     onDragCancel: ({ active }) =>
                         PANEL_TEXT.sessionList.dragCancel(nameOf(active.id)),
@@ -232,7 +232,7 @@ function SortableRow({
         <li
             ref={setNodeRef}
             data-appointment-id={box.id}
-            // Pengecualian 06 §C2 (D-316 (d)): hanya transform/transition hasil @dnd-kit.
+            // Pengecualian 05-code-style-react.md §4.4 (D-316 (d)): hanya transform/transition hasil @dnd-kit.
             style={{ transform: CSS.Transform.toString(transform), transition }}
             className={cn(
                 'flex min-h-11 items-center gap-1 rounded-sm border border-border bg-card py-1 pr-1 text-sm',

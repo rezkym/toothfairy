@@ -58,7 +58,7 @@ class MedicalEditDelegation extends Model
 
     /**
      * Delegasi yang berlaku untuk asisten pada praktik (dokter, cabang) tertentu. Kedaluwarsa dihitung dari
-     * valid_until, bukan disimpan sebagai status [glossary §5]; tepat di valid_until masih berlaku [D-38, D-169].
+     * valid_until, bukan disimpan sebagai status [domains/06-clinical-records/spec.md §4.7]; tepat di valid_until masih berlaku [D-38, D-169].
      *
      * @param  Builder<MedicalEditDelegation>  $query
      */

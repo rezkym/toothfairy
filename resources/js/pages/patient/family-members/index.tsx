@@ -24,7 +24,7 @@ import { useInitials } from '@/hooks/use-initials';
 import { formatShortDate } from '@/lib/format-date';
 import { index } from '@/routes/patient/family-members';
 
-/** Props kontrak D-70 (03-system-design §2.2). */
+/** Props kontrak D-70 (domains/01-auth-account/backend.md §2, §5). */
 type Props = {
     familyMembers: FamilyMember[];
     familyRelationships: EnumOption[];
@@ -32,8 +32,8 @@ type Props = {
 };
 
 /**
- * `patient/family-members/index` (design/06 §3, AUTH-16, AUTH-18; teks D-71): daftar baris
- * anggota (design/04 §7.2), menu baris "Lengkapi identitas" (sheet), tombol utama "Tambah anggota".
+ * `patient/family-members/index` (domains/01-auth-account/ui.md §2, AUTH-16, AUTH-18; teks D-71): daftar baris
+ * anggota (design/04-components/03-tables-lists.md §Daftar baris dan ringkasan), menu baris "Lengkapi identitas" (sheet), tombol utama "Tambah anggota".
  */
 export default function FamilyMembers({
     familyMembers,
@@ -47,7 +47,7 @@ export default function FamilyMembers({
     );
     const [isIdentityOpen, setIdentityOpen] = useState(false);
 
-    // Hanya diri sendiri → kalimat state kosong (design/06 §3).
+    // Hanya diri sendiri → kalimat state kosong (domains/01-auth-account/ui.md §4).
     const hasOnlySelf = familyMembers.length <= 1;
 
     return (

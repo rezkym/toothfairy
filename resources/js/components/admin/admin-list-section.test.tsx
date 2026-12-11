@@ -43,9 +43,9 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
-// Harapan: D-255 (kolom cari `q`, paginasi server, state kosong), D-285 (1) dan design/04 §7.7 (`AdminListSection` =
+// Harapan: D-255 (kolom cari `q`, paginasi server, state kosong), D-285 (1) dan design/04-components/04-data-table.md §Pola halaman daftar (`AdminListSection` =
 // bar atas + hook + Data Table + kalimat kosong + paginasi; props `list`, `columns`, `getRowId`, bukan lagi `children`/
-// `meta`/`links`), design/04 §10 (kosong = satu kalimat, D-273). D-287 (cari otomatis 300 ms, tanpa tombol "Cari"),
+// `meta`/`links`), design/04-components/05-overlays-feedback.md §8 (kosong = satu kalimat, D-273). D-287 (cari otomatis 300 ms, tanpa tombol "Cari"),
 // D-288 (tanpa teks jumlah `{id}-count`), D-290 (paginasi selalu tampil), D-291 (bar atas), D-304 (baris bawah
 // paginasi).
 type Branch = { id: number; name: string };

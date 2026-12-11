@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { QueueAppointment } from '@/components/queue/queue-options';
 import { QueueTable } from '@/components/queue/queue-table';
 
-// D-255 + design/04 §7.3: tabel antrean memakai ui/table; baris `in_service` berlatar --primary-soft dan kolom grid ponsel
+// D-255 + domains/05-queue/ui.md §2: tabel antrean memakai ui/table; baris `in_service` berlatar --primary-soft dan kolom grid ponsel
 // (nomor | pasien | status) tetap lewat className.
 vi.mock('@inertiajs/react', () => ({
     router: { get: vi.fn() },

@@ -11,8 +11,8 @@ import {
 
 import Phone from '@/pages/settings/phone';
 
-// Harapan dari design/06 §6 (alur ubah nomor HP, teks D-69), D-68 (kontrak PATCH `phone`, error key `phone`), D-282 (format tampil
-// 0812 3456 7890), design/04 §2.1 (galat di bawah field + aria-describedby). Alur lengkap, fokus, dan keyboard diuji lewat Browser.
+// Harapan dari domains/01-auth-account/ui.md §1, §3 (alur ubah nomor HP, teks D-69), D-68 (kontrak PATCH `phone`, error key `phone`), D-282 (format tampil
+// 0812 3456 7890), design/04-components/01-buttons-forms.md §5 (galat di bawah field + aria-describedby). Alur lengkap, fokus, dan keyboard diuji lewat Browser.
 const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,
     phone: '6281234567890',
@@ -96,7 +96,7 @@ describe('settings/phone (AUTH-14, D-68, D-69)', () => {
         expect(phone.getAttribute('aria-invalid')).toBeNull();
     });
 
-    it('AUTH-14, D-49, design/04 §2.1: format salah menampilkan galat di bawah field dan menandai field', () => {
+    it('AUTH-14, D-49, design/04-components/01-buttons-forms.md §5: format salah menampilkan galat di bawah field dan menandai field', () => {
         state.errors = {
             phone: 'Nomor HP tidak valid. Contoh: 0812 3456 7890.',
         };

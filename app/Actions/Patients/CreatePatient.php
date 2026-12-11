@@ -2,12 +2,10 @@
 
 namespace App\Actions\Patients;
 
-use App\Actions\Numbering\ReserveNextNumber;
 use App\Enums\Gender;
 use App\Models\AppointmentSession;
 use App\Models\Patient;
 use App\Models\User;
-use App\Support\ClinicClock;
 use App\Support\PhoneNumber;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Arr;
@@ -19,7 +17,7 @@ use Illuminate\Validation\Rule;
 class CreatePatient
 {
     public function __construct(
-        private readonly ReserveNextNumber $reserveNextNumber,
+        private readonly GenerateMedicalRecordNumber $generateMedicalRecordNumber,
     ) {}
 
     /** @param array<string, mixed> $attributes */
@@ -32,12 +30,10 @@ class CreatePatient
         return DB::transaction(function () use ($attributes, $actor, $session): Patient {
             $patientAttributes = $actor !== null && $session !== null
                 ? $this->offlineAttributes($attributes, $actor, $session) : $attributes;
-            $year = ClinicClock::toBranchTimezone(now(), config('clinic.timezone'))->year;
-            $number = $this->reserveNextNumber->handle('medical_record:'.$year);
 
             return Patient::query()->create([
                 ...$patientAttributes,
-                'medical_record_number' => sprintf('RM-%d-%05d', $year, $number),
+                'medical_record_number' => $this->generateMedicalRecordNumber->handle(),
             ]);
         });
     }

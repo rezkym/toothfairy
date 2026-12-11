@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 
 /**
  * Seksi baca-saja "Pendaftar terdampak" di sheet Ubah sesi (SCHED-12, kontrak D-103, tampilan D-104). Baris pola
- * design/04 §7.2 tanpa ikon: nama pasien, nomor referensi, badge status (tone design/04 §5.1). Tanpa tautan/aksi:
+ * design/04-components/03-tables-lists.md §Daftar baris dan ringkasan tanpa ikon: nama pasien, nomor referensi, badge status (tone design/04-components/02-cards-alerts-badges.md §8.1). Tanpa tautan/aksi:
  * pemindahan massal masih OQ-07 dan halaman detail booking belum ada.
  */
 export function AffectedAppointments({

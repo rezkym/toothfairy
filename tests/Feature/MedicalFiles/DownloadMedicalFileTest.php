@@ -84,7 +84,7 @@ it('TC-30, TC-36: pasien tidak bisa mengunduh lampiran terlihat milik pasien aku
     ($this->assertNoDownloadAudit)();
 });
 
-it('Q62, TC-30: pasien dipindah ke akun lain, pemilik lama langsung kehilangan akses dan pemilik baru mendapat akses', function () {
+it('domains/01-auth-account/spec.md §3 AUTH-19 (dulu Q62), TC-30: pasien dipindah ke akun lain, pemilik lama langsung kehilangan akses dan pemilik baru mendapat akses', function () {
     $media = ($this->makeFile)(true);
     $newOwner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
     $this->patient->update(['account_user_id' => $newOwner->id]);
@@ -163,7 +163,7 @@ it('FILE-04: file fisik hilang dijawab 404 tanpa audit unduhan', function () {
     ($this->assertNoDownloadAudit)();
 });
 
-it('07 §6, D-185: PDF = attachment, gambar = inline; nosniff, tanpa cache; nama unduhan nama asli + ekstensi, bukan nama acak disk', function (string $type, string $mime, string $disposition) {
+it('04-security-privacy.md §File, D-185: PDF = attachment, gambar = inline; nosniff, tanpa cache; nama unduhan nama asli + ekstensi, bukan nama acak disk', function (string $type, string $mime, string $disposition) {
     $media = ($this->makeFile)(true, 'Hasil Lab Budi', $type);
 
     $response = $this->actingAs($this->owner)->get(($this->downloadUrl)($media))->assertOk();
@@ -178,7 +178,7 @@ it('07 §6, D-185: PDF = attachment, gambar = inline; nosniff, tanpa cache; nama
     'png' => ['png', 'image/png', 'inline'],
 ]);
 
-it('07 §6: nama asli dengan karakter sulit tetap menjadi header sah dan tidak membuka header lain', function () {
+it('04-security-privacy.md §File: nama asli dengan karakter sulit tetap menjadi header sah dan tidak membuka header lain', function () {
     $media = ($this->makeFile)(true, 'Rontgen "gigi" \\ kiri/kanan');
 
     $response = $this->actingAs($this->owner)->get(($this->downloadUrl)($media))->assertOk();
@@ -186,7 +186,7 @@ it('07 §6: nama asli dengan karakter sulit tetap menjadi header sah dan tidak m
     expect($response->headers->get('Content-Disposition'))->not->toContain('/');
 });
 
-it('FILE-07, 07 §7: setiap unduhan staf dan pasien tercatat medical-files/download_medical_file tanpa isi dan tanpa nama acak', function () {
+it('FILE-07, 04-security-privacy.md §Audit: setiap unduhan staf dan pasien tercatat medical-files/download_medical_file tanpa isi dan tanpa nama acak', function () {
     $media = ($this->makeFile)(true);
     $this->actingAs($this->owner)->get(($this->downloadUrl)($media))->assertOk();
     $this->actingAs($this->patientUser)->get(($this->downloadUrl)($media))->assertOk();
@@ -231,7 +231,7 @@ it('FILE-04, NFR-13: file medis tidak dapat diakses dari URL publik dan path dis
     $this->get(($this->downloadUrl)($media))->assertRedirect(route('login'));
 });
 
-it('FILE-07, schema §1 butir 7: tidak ada route penghapusan atau penggantian media; hanya unggah, unduh, dan visibilitas', function () {
+it('FILE-07, 03-data-model.md §1: tidak ada route penghapusan atau penggantian media; hanya unggah, unduh, dan visibilitas', function () {
     $fileRoutes = collect(Route::getRoutes()->getRoutes())->filter(fn ($route) => str_contains($route->uri(), 'files') || str_contains($route->uri(), '{media}'));
 
     expect($fileRoutes->map(fn ($route) => implode('|', array_diff($route->methods(), ['HEAD'])).' '.$route->uri())->sort()->values()->all())->toBe([

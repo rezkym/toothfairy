@@ -9,7 +9,7 @@ import {
 import { approve as approveRoute } from '@/routes/staff/appointments';
 
 /**
- * Setujui pendaftaran menunggu dari kalender (design/04 §14.5a, §14.12, §17; R2-REVIEW R5): satu perilaku untuk kotak
+ * Setujui pendaftaran menunggu dari kalender (domains/08-assistant-calendar/ui-calendar-grid.md §3.5, domains/08-assistant-calendar/ui-panels.md §3.9, §3.10; R2-REVIEW R5): satu perilaku untuk kotak
  * kalender, panel detail, dan panel daftar sesi. `POST approve` tanpa body lewat `router` (flash toast sukses dari
  * server); 422 (sesi ditutup/berakhir) = toast error pesan server yang tetap tampil + `onDone` (muat ulang); 403/404 =
  * `onAccessLost` bila ada (panel menutup tumpukan), selain itu toast akses hilang + `onDone`; galat jaringan = toast

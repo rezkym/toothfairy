@@ -5,7 +5,7 @@ import type { StaffVisitHistoryItem } from '@/components/visits-history/patient-
 import { visitColumns } from '@/components/visits-history/staff-visit-history-table';
 
 /**
- * Tabel kunjungan petugas (design/06 §4, design/04 §7.1/§10, D-191 e, D-192 e/f, D-265, D-273): kartu "Riwayat kunjungan
+ * Tabel kunjungan petugas (domains/06-clinical-records/ui.md §2.1, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, design/04-components/05-overlays-feedback.md §8, D-191 e, D-192 e/f, D-265, D-273): kartu "Riwayat kunjungan
  * dari dokter lain" di `staff/visits/show` (ACCESS-12). Judul + Data Table bergaris tanpa cari dan tanpa paginasi (dimuat
  * utuh), tanpa teks jumlah; kolom sama dengan tab Kunjungan `staff/patients/show` (`visitColumns`): tanggal lengkap zona
  * cabang kunjungan, dokter, cabang, dan "Lihat kunjungan" → `staff/visits/show`. Tanpa baris, tabel tetap tampil dan

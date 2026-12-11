@@ -88,7 +88,7 @@ function delegationsTabsRequestTable(string $audience): string
 }
 
 /**
- * Halaman `staff/delegations` di `$width`. Pola K1 (08 §3 [D-111] butir 2): test yang memeriksa beberapa lebar memanggilnya
+ * Halaman `staff/delegations` di `$width`. Pola K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111] butir 2): test yang memeriksa beberapa lebar memanggilnya
  * dengan `$page = null` pada lebar pertama (satu `visit`), lalu menyerahkan `$page` itu kembali pada lebar berikutnya:
  * `resize` + `navigate` (pemuatan ulang penuh di lebar baru dan kembali ke URL awal `$query`, sehingga keadaan tab/URL dari
  * putaran sebelumnya tidak terbawa).
@@ -479,7 +479,7 @@ it('D-333 (B3): kunci tab=permintaan bertahan setelah Beri delegasi dari tab Per
         ->assertNoConsoleLogs();
 });
 
-it('D-333, design/07 §5: keyboard — Tab dari tab aktif menuju kolom cari panelnya (panel tanpa tabindex; id kolom cari tepat); cincin fokus 2px pada tab', function (string $audience) {
+it('D-333, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal: keyboard — Tab dari tab aktif menuju kolom cari panelnya (panel tanpa tabindex; id kolom cari tepat); cincin fokus 2px pada tab', function (string $audience) {
     delegationsTabsFixture($audience);
 
     $page = delegationsTabsPage(1440);

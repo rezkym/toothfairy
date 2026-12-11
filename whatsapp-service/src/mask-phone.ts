@@ -4,7 +4,7 @@ const VISIBLE_DIGITS = 4;
 
 /**
  * Menyamarkan nomor untuk log: 6281234567890 -> 6281****7890
- * (03-system-design.md §8). Input bukan hanya digit atau kurang dari 10 digit
+ * (04-security-privacy.md §Privasi (WhatsApp)). Input bukan hanya digit atau kurang dari 10 digit
  * disembunyikan seluruhnya (D-195); tidak pernah melempar error.
  */
 export function maskPhone(phone: string): string {

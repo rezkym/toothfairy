@@ -67,7 +67,7 @@ function TabSearch({
 }
 
 /**
- * Isi tab `staff/patients/show` (design/06 §4, D-255, D-265): salah satu daftar riwayat
+ * Isi tab `staff/patients/show` (domains/06-clinical-records/ui.md §2.8, D-255, D-265): salah satu daftar riwayat
  * (Kunjungan, Lampiran, Kontrol) berupa Data Table dengan kolom cari otomatis `q` dan paginasi bawaan TanStack (`per_page`).
  * Hanya tab aktif yang dimuat server; tab klinis tanpa hak tidak pernah sampai ke sini (D-244 butir 4). Tanpa teks jumlah.
  */

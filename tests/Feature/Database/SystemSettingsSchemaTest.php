@@ -8,7 +8,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Schema;
 
-it('OPS-07: menyimpan kolom system_settings persis schema §4.12', function () {
+it('OPS-07: menyimpan kolom system_settings persis domains/11-admin-settings/data.md §A. Keadaan sekarang: `system_settings`', function () {
     $columns = collect(Schema::getColumns('system_settings'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -56,7 +56,7 @@ it('OPS-07, D-52: mencari dan memperbarui setting lewat primary key string tanpa
     $this->assertDatabaseHas('system_settings', ['key' => $key]);
 });
 
-it('schema §4.12: melakukan cast nilai JSON tanpa kehilangan tipe', function (mixed $value) {
+it('domains/11-admin-settings/data.md §A. Keadaan sekarang: `system_settings`: melakukan cast nilai JSON tanpa kehilangan tipe', function (mixed $value) {
     $setting = SystemSetting::factory()->create(['value' => $value])->refresh();
 
     expect($setting->value)->toBe($value);
@@ -81,7 +81,7 @@ it('OPS-07: menyimpan akun pengubah setting', function () {
     $this->assertDatabaseHas('system_settings', ['key' => $setting->key, 'updated_by_user_id' => $user->id]);
 });
 
-it('schema §1, §4.12: menolak akun pengubah yang tidak ada', function () {
+it('03-data-model.md §1 dan domains/11-admin-settings/data.md §A. Keadaan sekarang: `system_settings`: menolak akun pengubah yang tidak ada', function () {
     $user = User::factory()->create();
     $userId = $user->id;
     $user->delete();
@@ -89,7 +89,7 @@ it('schema §1, §4.12: menolak akun pengubah yang tidak ada', function () {
     expect(fn () => SystemSetting::factory()->create(['updated_by_user_id' => $userId]))->toThrow(QueryException::class);
 });
 
-it('schema §1, §4.12: menolak penghapusan akun yang masih dirujuk setting', function () {
+it('03-data-model.md §1 dan domains/11-admin-settings/data.md §A. Keadaan sekarang: `system_settings`: menolak penghapusan akun yang masih dirujuk setting', function () {
     $user = User::factory()->create();
     $setting = SystemSetting::factory()->create(['updated_by_user_id' => $user->id]);
 
@@ -97,7 +97,7 @@ it('schema §1, §4.12: menolak penghapusan akun yang masih dirujuk setting', fu
     $this->assertDatabaseHas('system_settings', ['key' => $setting->key, 'updated_by_user_id' => $user->id]);
 });
 
-it('OPS-07, 08 §2.3: factory membuat setting valid menggunakan key enum yang diizinkan', function () {
+it('OPS-07, domains/11-admin-settings/data.md §5: factory membuat setting valid menggunakan key enum yang diizinkan', function () {
     $setting = SystemSetting::factory()->create()->refresh();
 
     expect($setting->key)->toBe(SystemSettingKey::DefaultSessionCapacity->value)

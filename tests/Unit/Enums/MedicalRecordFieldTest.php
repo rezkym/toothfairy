@@ -5,7 +5,7 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-it('memiliki nilai sesuai glossary §7', function () {
+it('memiliki nilai sesuai domains/06-clinical-records/spec.md §6', function () {
     expect(array_map(fn (MedicalRecordField $case) => $case->value, MedicalRecordField::cases()))
         ->toEqualCanonicalizing([
             'complaint',
@@ -20,7 +20,7 @@ it('memiliki nilai sesuai glossary §7', function () {
         ]);
 });
 
-it('menampilkan label UI sesuai glossary §7', function (MedicalRecordField $case, string $label) {
+it('menampilkan label UI sesuai domains/06-clinical-records/spec.md §6', function (MedicalRecordField $case, string $label) {
     expect($case->label())->toBe($label);
 })->with([
     [MedicalRecordField::Complaint, 'Keluhan'],
@@ -34,7 +34,7 @@ it('menampilkan label UI sesuai glossary §7', function (MedicalRecordField $cas
     [MedicalRecordField::InternalNote, 'Catatan internal'],
 ]);
 
-it('DL-26: menentukan default terlihat pasien sesuai glossary §7', function (MedicalRecordField $field, bool $visible) {
+it('DL-26: menentukan default terlihat pasien sesuai domains/06-clinical-records/spec.md §6', function (MedicalRecordField $field, bool $visible) {
     expect($field->isVisibleToPatientByDefault())->toBe($visible);
 })->with([
     [MedicalRecordField::Complaint, false],

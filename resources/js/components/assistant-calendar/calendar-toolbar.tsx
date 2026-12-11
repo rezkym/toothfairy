@@ -36,8 +36,8 @@ type CalendarToolbarProps = {
 };
 
 /**
- * Toolbar kalender asisten (design/04 §14.2 v2, D-315, D-319): satu baris di ≥1280px (dua baris di bawahnya; ponsel urutan
- * sendiri §14.9), tanggal sebagai judul yang membuka pemilih tanggal, tombol "N menunggu", dan baris kesegaran kecil di
+ * Toolbar kalender asisten (domains/08-assistant-calendar/ui.md §2.2, D-315, D-319): satu baris di ≥1280px (dua baris di bawahnya; ponsel urutan
+ * sendiri domains/08-assistant-calendar/ui.md §6.2), tanggal sebagai judul yang membuka pemilih tanggal, tombol "N menunggu", dan baris kesegaran kecil di
  * bawah toolbar (varian `inline`). Tiap perubahan = kunjungan Inertia ke `staff.dashboard` (`date`, `view`, `doctor_id`;
  * nilai bawaan tidak ditulis ke URL, D-286 (1), D-301) tanpa memindah scroll dan mengganti entri riwayat.
  */

@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils"
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state"
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
-// design/03 §2.1 + D-46: 248px terbuka, 72px diciutkan, sheet <1024px 248px (skala spacing Tailwind).
+// design/03-layout-navigation-sidebar.md §2.1 + D-46: 248px terbuka, 72px diciutkan, sheet <1024px 248px (skala spacing Tailwind).
 const SIDEBAR_WIDTH = "calc(var(--spacing) * 62)"
 const SIDEBAR_WIDTH_MOBILE = SIDEBAR_WIDTH
 const SIDEBAR_WIDTH_ICON = "calc(var(--spacing) * 18)"
@@ -187,7 +187,7 @@ function Sidebar({
           aria-describedby={undefined}
           onOpenAutoFocus={(event) => {
             returnFocusRef.current = document.activeElement as HTMLElement | null
-            // Radix melewati link saat memilih fokus awal; fokus ke item menu teratas (design/07 §5).
+            // Radix melewati link saat memilih fokus awal; fokus ke item menu teratas (design/06-accessibility.md §Fokus keyboard).
             const firstItem = (event.target as HTMLElement).querySelector<HTMLElement>(
               '[data-sidebar="menu-button"]'
             )
@@ -198,7 +198,7 @@ function Sidebar({
           }}
           onCloseAutoFocus={(event) => {
             // Sheet dibuka dari tombol "Buka menu" (bukan Dialog.Trigger Radix), jadi fokus
-            // dikembalikan manual ke elemen pemicunya (design/07 §5).
+            // dikembalikan manual ke elemen pemicunya (design/06-accessibility.md §Fokus keyboard).
             if (returnFocusRef.current?.isConnected) {
               event.preventDefault()
               returnFocusRef.current.focus()
@@ -243,7 +243,7 @@ function Sidebar({
       />
       <div
         className={cn(
-          // design/03 §2: sidebar di bawah top bar 64px.
+          // design/03-layout-navigation.md §2: sidebar di bawah top bar 64px.
           "fixed top-16 bottom-0 z-10 hidden w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear lg:flex",
           side === "left"
             ? "left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
@@ -511,7 +511,7 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
   )
 }
 
-// design/03 §2.1: item berbentuk tombol bulat; aktif = latar --card + bayangan soft, label 600;
+// design/03-layout-navigation-sidebar.md §2.1: item berbentuk tombol bulat; aktif = latar --card + bayangan soft, label 600;
 // hover --sidebar-hover.
 // Lingkaran kaca di belakang ikon digambar oleh ::before tombol, BUKAN oleh <svg>. Bila <svg> diberi
 // rounded-full + padding, area gambarnya terklip menjadi lingkaran seukuran kotak isi (18px) sehingga sudut

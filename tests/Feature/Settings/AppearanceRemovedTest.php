@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
 // D-17: hanya mode terang. Tidak ada halaman pengaturan tampilan, toggle tema,
-// blok `.dark`, maupun kelas `dark:` (design/02 §1, §12 butir 2; TRD §3; design/06 §6).
+// blok `.dark`, maupun kelas `dark:` (design/02-design-tokens.md §1 dan §12 butir 2; 05-code-style-react.md §4.3; domains/01-auth-account/ui.md §1).
 
 it('D-17: route appearance kit tidak terdaftar', function () {
     expect(Route::has('appearance.edit'))->toBeFalse();

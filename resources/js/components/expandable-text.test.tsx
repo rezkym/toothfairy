@@ -42,7 +42,7 @@ afterEach(() => {
 
 // Harapan: D-255 (aksi "Tampilkan selengkapnya" aksesibel untuk sel panjang), jawaban orchestrator Q7 (dipotong 2 baris,
 // tombol hanya bila benar-benar terpotong, aria-expanded + aria-controls, teks "Tampilkan selengkapnya"/"Tampilkan lebih
-// sedikit"), design/07 §5 (keyboard, target sentuh 44px, fokus terlihat), design/07 §2 (bahasa Indonesia).
+// sedikit"), design/06-accessibility.md §Fokus keyboard, §Tabel, kontrol, dan pemilih tanggal (keyboard, target sentuh 44px, fokus terlihat), design/05-ux-writing.md §4 (bahasa Indonesia).
 describe('ExpandableText teks terpotong', () => {
     it('teks dipotong dua baris (line-clamp-2) dan tombol muncul bila terpotong', () => {
         mockHeights(80, 40);
@@ -133,7 +133,7 @@ describe('ExpandableText dibuka dan ditutup', () => {
     });
 });
 
-// design/07 §5 (2.4.7): "tidak ada `outline: none` tanpa pengganti" — elemen ber-`outline-none` wajib punya outline fokus.
+// design/06-accessibility.md §Fokus keyboard (2.4.7): "tidak ada `outline: none` tanpa pengganti" — elemen ber-`outline-none` wajib punya outline fokus.
 function outlineRemovedWithoutReplacement(elements: Element[]): Element[] {
     return elements.filter(
         (element) =>

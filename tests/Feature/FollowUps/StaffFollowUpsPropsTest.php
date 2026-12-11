@@ -100,7 +100,7 @@ it('MED-07, D-189: patients/show mengirim follow_ups lintas kunjungan dalam scop
     expect(array_keys($props['follow_ups']['data'][0]))->toBe([...STAFF_FOLLOW_UP_KEYS, 'visit_id', 'visit_started_at', 'doctor_name']);
 });
 
-it('D-189, 03 §4: patients/show tidak memuat tindak lanjut dokter lain atau pasien lain (lintas dokter ditunda MT-T6.9-01)', function () {
+it('D-189, domains/06-clinical-records/backend.md §4: patients/show tidak memuat tindak lanjut dokter lain atau pasien lain (lintas dokter ditunda MT-T6.9-01)', function () {
     $otherDoctor = User::factory()->doctor()->withCurrentConsent()->create();
     ($this->followUp)(($this->makeVisit)($otherDoctor, Branch::factory()->create()), ['note' => 'Milik Dokter Lain']);
     ($this->followUp)(($this->makeVisit)(patient: Patient::factory()->create()), ['note' => 'Pasien Lain']);

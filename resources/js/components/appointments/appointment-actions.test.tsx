@@ -11,10 +11,10 @@ vi.mock('@inertiajs/react', async (importOriginal) => ({
     router: { post: vi.fn() },
 }));
 
-// Harapan dari design/06 §3 baris `patient/appointments/show` (aksi sekunder "Batalkan pendaftaran"/"Tarik
-// pendaftaran" = outline merah + dialog; lewat cutoff tombol TIDAK tampil, diganti teks persis), design/04 §1
-// (`destructive` hanya di dalam dialog; pemicu di halaman = outline bertuliskan merah), design/07 §2 (kata baku
-// tombol), 03-system-design §2.2 D-138 (boolean `can_cancel`, `cancellation_cutoff_passed`; menit cutoff dari
+// Harapan dari domains/04-booking/ui.md §2.3 `patient/appointments/show` (aksi sekunder "Batalkan pendaftaran"/"Tarik
+// pendaftaran" = outline merah + dialog; lewat cutoff tombol TIDAK tampil, diganti teks persis), domains/04-booking/ui.md §3.3
+// (`destructive` hanya di dalam dialog; pemicu di halaman = outline bertuliskan merah), design/05-ux-writing.md §4 (kata baku
+// tombol), domains/04-booking/backend.md §5 D-138 (boolean `can_cancel`, `cancellation_cutoff_passed`; menit cutoff dari
 // `bookingRules`, bukan angka tertulis) dan teks D-140 (jawaban orchestrator `msg_1984376d0145`).
 afterEach(() => cleanup());
 
@@ -53,7 +53,7 @@ function renderActions(value: PatientAppointmentDetail, cutoffMinutes = 60) {
     );
 }
 
-describe('AppointmentActions (design/06 §3, D-138, D-140)', () => {
+describe('AppointmentActions (domains/04-booking/ui.md §2.3, D-138, D-140)', () => {
     it('registered + can_cancel → tombol "Batalkan pendaftaran" berupa outline bertuliskan merah, bukan destructive', () => {
         renderActions(appointment());
 
@@ -148,8 +148,8 @@ describe('AppointmentActions (design/06 §3, D-138, D-140)', () => {
         expect(screen.queryByText(/Batas pembatalan sudah lewat/)).toBeNull();
     });
 
-    // MT-T4.7-02, D-143 butir 1: "Ubah jadwal" = tombol UTAMA (design/06 §3: aksi lain sekunder), tautan GET ke
-    // halaman booking mode ubah jadwal (03-system-design §2.2 D-138/D-131), tampil bila `can_reschedule`.
+    // MT-T4.7-02, D-143 butir 1: "Ubah jadwal" = tombol UTAMA (domains/04-booking/ui.md §3.3: aksi lain sekunder), tautan GET ke
+    // halaman booking mode ubah jadwal (domains/04-booking/backend.md §5 D-138/D-131), tampil bila `can_reschedule`.
     it('registered + can_reschedule → tautan utama "Ubah jadwal" ke /booking?reschedule_appointment_id, sebelum tombol batal', () => {
         renderActions(appointment({ can_reschedule: true }));
 

@@ -93,7 +93,7 @@ afterEach(() => {
     cleanup();
 });
 
-// Harapan: D-265 dan design/07 §5 (aria-sort sesuai WCAG 4.1.2): setelah navigasi Inertia di halaman yang sama
+// Harapan: D-265 dan design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal (aria-sort sesuai WCAG 4.1.2): setelah navigasi Inertia di halaman yang sama
 // (`preserveState`, komponen tidak dipasang ulang) URL berubah dan judul kolom, ikon, serta pilihan urut ponsel harus
 // mengikuti URL itu, bukan hanya saat halaman dimuat ulang. Temuan jalur F, 23 Nov 2026.
 describe('urut kolom mengikuti perubahan URL pada komponen yang sama', () => {

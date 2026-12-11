@@ -7,7 +7,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Schema;
 
-it('SCHED-02, SCHED-14: menyimpan kolom doctors persis schema §1 dan §3.4', function () {
+it('SCHED-02, SCHED-14: menyimpan kolom doctors persis 03-data-model.md §1 dan domains/02-access-organization/data.md §1.3', function () {
     $columns = collect(Schema::getColumns('doctors'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -24,7 +24,7 @@ it('SCHED-02, SCHED-14: menyimpan kolom doctors persis schema §1 dan §3.4', fu
     ]);
 });
 
-it('SCHED-02, ERD §1: doctors memiliki unique user_id dan foreign key restrict ke users', function () {
+it('SCHED-02, domains/02-access-organization/data.md §4: doctors memiliki unique user_id dan foreign key restrict ke users', function () {
     $indexes = collect(Schema::getIndexes('doctors'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -76,7 +76,7 @@ it('SCHED-14: toleransi dapat dikembalikan menjadi belum dikonfigurasi', functio
     expect($doctor->refresh()->late_after_minutes)->toBeNull();
 });
 
-it('ERD §1 dan §4, D-74: profil dokter terhubung dua arah dengan satu user', function () {
+it('domains/02-access-organization/data.md §4 dan §1.3, D-74: profil dokter terhubung dua arah dengan satu user', function () {
     $doctor = Doctor::factory()->create();
     $otherDoctor = Doctor::factory()->create();
     $user = $doctor->user()->firstOrFail();
@@ -86,14 +86,14 @@ it('ERD §1 dan §4, D-74: profil dokter terhubung dua arah dengan satu user', f
         ->and(User::factory()->create()->doctor()->first())->toBeNull();
 });
 
-it('ERD §4: menolak profil dokter kedua untuk user yang sama', function () {
+it('domains/02-access-organization/data.md §1.3: menolak profil dokter kedua untuk user yang sama', function () {
     $doctor = Doctor::factory()->create();
 
     expect(fn () => Doctor::factory()->create(['user_id' => $doctor->user_id]))
         ->toThrow(UniqueConstraintViolationException::class);
 });
 
-it('schema §1 dan §3.4: menolak profil dokter dengan user yang tidak ada', function () {
+it('03-data-model.md §1 dan domains/02-access-organization/data.md §1.3: menolak profil dokter dengan user yang tidak ada', function () {
     $user = User::factory()->create();
     $userId = $user->id;
     $user->delete();
@@ -101,7 +101,7 @@ it('schema §1 dan §3.4: menolak profil dokter dengan user yang tidak ada', fun
     expect(fn () => Doctor::factory()->create(['user_id' => $userId]))->toThrow(QueryException::class);
 });
 
-it('schema §1 dan §3.4: menolak penghapusan user yang masih memiliki profil dokter', function () {
+it('03-data-model.md §1 dan domains/02-access-organization/data.md §1.3: menolak penghapusan user yang masih memiliki profil dokter', function () {
     $doctor = Doctor::factory()->create();
     $user = $doctor->user()->firstOrFail();
 
@@ -110,7 +110,7 @@ it('schema §1 dan §3.4: menolak penghapusan user yang masih memiliki profil do
     $this->assertDatabaseHas('doctors', ['id' => $doctor->id, 'user_id' => $user->id]);
 });
 
-it('08 §2.3, D-74: DoctorFactory membuat dokter valid dan user ber-role doctor tanpa profil ganda', function () {
+it('domains/02-access-organization/data.md §5, D-74: DoctorFactory membuat dokter valid dan user ber-role doctor tanpa profil ganda', function () {
     $doctors = Doctor::factory()->count(2)->create();
 
     foreach ($doctors as $doctor) {
@@ -130,7 +130,7 @@ it('08 §2.3, D-74: DoctorFactory membuat dokter valid dan user ber-role doctor 
     $this->assertDatabaseCount('consents', 0);
 });
 
-it('08 §2.3, D-74: state doctor membuat satu profil dan role tanpa cabang atau persetujuan otomatis', function () {
+it('domains/02-access-organization/data.md §5, D-74: state doctor membuat satu profil dan role tanpa cabang atau persetujuan otomatis', function () {
     $user = User::factory()->doctor()->create();
     $doctor = $user->doctor()->sole();
 
@@ -144,7 +144,7 @@ it('08 §2.3, D-74: state doctor membuat satu profil dan role tanpa cabang atau 
     $this->assertDatabaseCount('consents', 0);
 });
 
-it('08 §2.3, D-74: state doctor dapat digabung dengan akun sementara dan persetujuan terkini', function () {
+it('domains/02-access-organization/data.md §5, D-74: state doctor dapat digabung dengan akun sementara dan persetujuan terkini', function () {
     $user = User::factory()->doctor()->temporaryAccount()->withCurrentConsent()->create();
 
     expect($user->hasRole('doctor'))->toBeTrue()

@@ -47,7 +47,7 @@ return [
             'report' => false,
         ],
 
-        // Lampiran medis [FILE-04, 07 §6]: privat, tanpa URL, tidak ditautkan lewat storage:link, selalu diunduh lewat otorisasi.
+        // Lampiran medis [FILE-04, 04-security-privacy.md §File]: privat, tanpa URL, tidak ditautkan lewat storage:link, selalu diunduh lewat otorisasi.
         'medical' => [
             'driver' => 'local',
             'root' => storage_path('app/private/medical'),

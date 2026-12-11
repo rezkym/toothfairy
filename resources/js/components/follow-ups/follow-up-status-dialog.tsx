@@ -114,7 +114,7 @@ function FollowUpStatusBody({
 }
 
 /**
- * Dialog konfirmasi "Tandai selesai" / "Batalkan jadwal kontrol" (design/04 §8.1, D-188 final, D-190 b/d): judul menyebut
+ * Dialog konfirmasi "Tandai selesai" / "Batalkan jadwal kontrol" (design/04-components/05-overlays-feedback.md §1, D-188 final, D-190 b/d): judul menyebut
  * pasien, satu kalimat akibat, "Kembali" (outline, fokus awal — kedua aksi tidak dapat diurungkan) + aksi (default /
  * destructive) → PATCH `staff.follow-ups.update` {status}; 422 = alert di dalam dialog. Fokus kembali ke pemicu diurus
  * `onCloseAutoFocus` milik panel.

@@ -37,7 +37,7 @@ const fresh = {
     default_capacity: 9,
 };
 
-// design/03 §8, D-94 A1: kerangka onboarding dikenali dari nama komponen halaman Inertia.
+// design/03-layout-navigation.md §8, D-94 A1: kerangka onboarding dikenali dari nama komponen halaman Inertia.
 describe('isOnboardingPage (D-94 A1)', () => {
     it('benar hanya untuk staff/onboarding/show', () => {
         expect(isOnboardingPage('staff/onboarding/show')).toBe(true);
@@ -64,7 +64,7 @@ describe('draftsFrom (D-94 B)', () => {
     });
 });
 
-// 03-system-design §2.2 (D-92) + D-94 B: hanya baris baru (tanpa id) dan baris yang diubah (dengan id) dikirim.
+// domains/02-access-organization/backend.md §5 (D-92) + D-94 B: hanya baris baru (tanpa id) dan baris yang diubah (dengan id) dikirim.
 describe('schedulePayload (D-92, D-94 B)', () => {
     it('tanpa perubahan tidak mengirim baris apa pun', () => {
         expect(schedulePayload([existing], draftsFrom([existing]))).toEqual({

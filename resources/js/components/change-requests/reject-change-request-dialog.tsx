@@ -71,7 +71,7 @@ function RejectChangeRequestBody({
     }
 
     const fieldError = errors.review_note;
-    // Galat selain field (`change_request` keputusan ulang, D-175) tampil sebagai alert danger (design/04 §9.4).
+    // Galat selain field (`change_request` keputusan ulang, D-175) tampil sebagai alert danger (design/04-components/05-overlays-feedback.md §7).
     const otherError = Object.entries(errors).find(
         ([key]) => key !== 'review_note',
     )?.[1];
@@ -135,7 +135,7 @@ function RejectChangeRequestBody({
 }
 
 /**
- * Dialog tolak permintaan perubahan (design/06 §4, design/04 §8.1, teks D-177 b): judul menyebut pasien, satu kalimat
+ * Dialog tolak permintaan perubahan (domains/06-clinical-records/ui.md §2.5, design/04-components/05-overlays-feedback.md §1, teks D-177 b): judul menyebut pasien, satu kalimat
  * akibat (pengaju membaca catatan), "Catatan penolakan" wajib (D-175; galat di bawah field + fokus), "Kembali" (fokus awal)
  * + "Tolak" (destructive). POST `staff.change-requests.reject`.
  */
@@ -159,7 +159,7 @@ export function RejectChangeRequestDialog({
             <DialogContent
                 data-test="reject-change-request-dialog"
                 onOpenAutoFocus={(event) => {
-                    // Aksi merusak: fokus awal di "Kembali" (design/04 §8.1).
+                    // Aksi merusak: fokus awal di "Kembali" (design/04-components/05-overlays-feedback.md §1).
                     event.preventDefault();
                     cancelRef.current?.focus();
                 }}

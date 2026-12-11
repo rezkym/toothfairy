@@ -101,7 +101,7 @@ it('MED-02, D-165/D-167: dokter pemilik tetap 200 untuk kunjungan selesai, prakt
     ($this->open)(($this->actor))->assertOk()->assertInertia(fn (Assert $page) => ($this->contract)($page));
 });
 
-it('D-167, D-191 (d)1, 03 §4 butir 4: dokter yang tidak pernah menangani pasien itu 404 tanpa isi klinis dan tanpa log', function () {
+it('D-167, D-191 (d)1, domains/06-clinical-records/backend.md §4.1: dokter yang tidak pernah menangani pasien itu 404 tanpa isi klinis dan tanpa log', function () {
     MedicalRecord::factory()->create(['visit_id' => $this->visit->id, 'diagnosis' => 'Diagnosis privat']);
     $other = User::factory()->doctor()->withCurrentConsent()->create();
     ($this->open)(($other))->assertNotFound()->assertDontSee('Diagnosis privat');

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 
-// Interval polling (03-system-design §7 tabel): antrean/kuota/status 2 dtk, notifikasi 10 dtk.
+// Interval polling (02-architecture.md §Polling, tabel): antrean/kuota/status 2 dtk, notifikasi 10 dtk.
 export const POLLING_INTERVAL_FAST_MS = 2000;
 export const POLLING_INTERVAL_SLOW_MS = 10000;
 
-// LIVE-06 / 03 §7: basi bila gagal >= 2 kali berturut-turut atau data lebih tua dari 3x interval.
+// LIVE-06 / 02-architecture.md §Polling: basi bila gagal >= 2 kali berturut-turut atau data lebih tua dari 3x interval.
 const STALE_AFTER_FAILURES = 2;
 const STALE_AFTER_INTERVALS = 3;
 
@@ -46,10 +46,10 @@ type PollerHandlers = {
 };
 
 /**
- * Polling data JSON dengan interval tetap (03-system-design §7, PRD LIVE-02..06, D-157).
+ * Polling data JSON dengan interval tetap (02-architecture.md §Polling, PRD LIVE-02..06, D-157).
  *
  * - Tidak mengirim request baru selama request sebelumnya berjalan; berhenti saat tab tersembunyi dan fetch sekali
- *   saat terlihat lagi (PRD §8.3 butir 4 dan 6).
+ *   saat terlihat lagi (02-architecture.md §Polling, butir Penjadwalan).
  * - Respons dengan `queue_version` (atau `session.queue_version`) lebih kecil dari data yang tampil diabaikan (LIVE-05).
  * - `isStale` bila gagal >= 2 kali berturut-turut, data > 3x interval, atau sesi berakhir (401/419/redirect gerbang).
  * - `initialData` yang berubah (respons Inertia setelah aksi sendiri, LIVE-04) diadopsi bila versinya tidak lebih lama.

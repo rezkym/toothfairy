@@ -19,7 +19,7 @@ import type {
 } from '@/types/assistant-calendar';
 
 /**
- * Panel bertumpuk kalender asisten (design/04 §16, D-310 butir 8–9, D-312 U5): detail → wizard → riwayat, atau walk-in.
+ * Panel bertumpuk kalender asisten (domains/08-assistant-calendar/ui.md §2.8, §3.8, D-310 butir 8–9, D-312 U5): detail → wizard → riwayat, atau walk-in.
  * Tumpukan dimiliki halaman (`state`); Esc dan `>` menutup panel teratas, "×" dan overlay menutup seluruhnya; wizard
  * berisi perubahan meminta konfirmasi buang. Detail JSON dimuat sekali untuk detail dan wizard; 404 menutup tumpukan.
  */

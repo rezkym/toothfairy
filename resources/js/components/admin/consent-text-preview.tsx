@@ -2,7 +2,7 @@ import ConsentTextBody from '@/components/consents/consent-text-body';
 import { Card } from '@/components/ui/card';
 
 /**
- * Pratinjau teks persetujuan "seperti yang dilihat pasien" (design/06 §5, D-217 b). Isi dirender oleh komponen yang sama
+ * Pratinjau teks persetujuan "seperti yang dilihat pasien" (domains/11-admin-settings/ui.md §2, D-217 b). Isi dirender oleh komponen yang sama
  * dengan halaman pasien (`ConsentTextBody`, D-59); bingkainya meniru `auth/accept-consent` (D-65): kartu selebar 440px
  * (agar pemenggalan baris sama dengan kartu auth pasien), judul h2, meta, dan kotak isi bergulir `max-h-80` yang dapat
  * difokus keyboard. Meta "Versi baru" tanpa nomor (nomor versi berikutnya tidak ada di props) dan tanpa "Berlaku sejak".

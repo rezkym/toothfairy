@@ -15,7 +15,7 @@ import type { CalendarAppointment } from '@/types/assistant-calendar';
 const REASON = 'reason';
 
 /**
- * Formulir mode "Atur urutan" (design/04 §14.12): galat daftar dengan "Muat ulang", daftar urutan yang bisa digeser, alasan
+ * Formulir mode "Atur urutan" (domains/08-assistant-calendar/ui-panels.md §3.9): galat daftar dengan "Muat ulang", daftar urutan yang bisa digeser, alasan
  * wajib, "Kembali" dan "Simpan urutan".
  */
 export function SessionReorderForm({

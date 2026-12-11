@@ -7,7 +7,7 @@ afterEach(() => {
     cleanup();
 });
 
-// DL-57 (b1), design/04 §2.1 (tombol tampil/sembunyikan), design/07 §5 (Keyboard 2.1.1), design/02 (--ring, 2px, jarak 2px).
+// DL-57 (b1), design/04-components/01-buttons-forms.md §7 (tombol tampil/sembunyikan), design/06-accessibility.md §Fokus keyboard (Keyboard 2.1.1), design/02-design-tokens.md §4 (--ring, 2px, jarak 2px).
 describe('PasswordInput (DL-57 b1)', () => {
     it('tombol tampil/sembunyikan terjangkau Tab (tanpa tabindex negatif)', () => {
         render(<PasswordInput aria-label="Password" />);

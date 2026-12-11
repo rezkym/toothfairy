@@ -38,7 +38,7 @@ function focusFirst(event: Event, testIds: string[]): void {
 }
 
 /**
- * Tampilan dokter `staff/delegations/index` (design/06 §4, D-333): tab Delegasi dan Permintaan (selalu ada) lewat
+ * Tampilan dokter `staff/delegations/index` (domains/06-clinical-records/ui.md §2.6, D-333): tab Delegasi dan Permintaan (selalu ada) lewat
  * `DelegationsLayout`, masing-masing dengan kata cari dan paginasi sendiri.
  * - Detail permintaan: sheet dari nama/baris; "Setujui" apa adanya atau "Tolak" → dialog catatan (D-172, D-174).
  * - "Beri delegasi" (form di sheet) dan "Cabut" per baris → dialog (D-171).
@@ -100,7 +100,7 @@ export function DoctorDelegations({
                 // Toast sukses datang dari flash server (`page.flash.toast`, D-172).
                 onSuccess: () =>
                     setSheet((state) => ({ ...state, open: false })),
-                // 422 `delegation_request`/`requested_valid_until` (D-172) → alert danger di sheet (design/04 §9.4).
+                // 422 `delegation_request`/`requested_valid_until` (D-172) → alert danger di sheet (design/04-components/05-overlays-feedback.md §7).
                 onError: (received) =>
                     setApproveError(Object.values(received)[0] ?? null),
                 onFinish: () => setProcessing(false),

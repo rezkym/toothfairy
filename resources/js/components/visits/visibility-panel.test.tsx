@@ -37,7 +37,7 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
-// Harapan: design/06 §4 baris `staff/visits/show` tab Visibilitas (switch per field termasuk "Odontogram", bukan
+// Harapan: domains/06-clinical-records/ui.md §2.4 baris `staff/visits/show` tab Visibilitas (switch per field termasuk "Odontogram", bukan
 // `internal_note`; aktif hanya bila boleh; tanpa izin: switch hanya-baca + alert info "Anda belum punya izin mengatur apa
 // yang dilihat pasien." + tombol sekunder "Minta izin ke dokter"), kontrak D-181/D-182 (props `visibility`, PUT satu field
 // `{field, is_visible_to_patient}`, 422 key `field`), keputusan D-183 (b) PUT per klik menunggu respons, switch lain
@@ -62,7 +62,7 @@ function renderPanel(overrides: Parameters<typeof staffVisibility>[0] = {}) {
     );
 }
 
-describe('VisibilityPanel (design/06 §4, D-182, D-183)', () => {
+describe('VisibilityPanel (domains/06-clinical-records/ui.md §2.4, D-182, D-183)', () => {
     it('judul, deskripsi bernama pasien, delapan switch berlabel urut server tanpa catatan internal, status teks', () => {
         renderPanel();
 

@@ -73,7 +73,7 @@ function renderPage(canManageAll: boolean, rows = [BRANCH]) {
     );
 }
 
-// Harapan dipindah dari Browser (D-402): design/06 §5 baris admin/branches, D-77, D-242 (3a), D-244 (2).
+// Harapan dipindah dari Browser (D-402): domains/02-access-organization/ui.md §2.1 (baris admin/branches), D-77, D-242 (3a), D-244 (2).
 describe('admin/branches (SCHED-01, D-77)', () => {
     it('SCHED-01, D-77: judul halaman, h1, dan tombol utama "Tambah cabang"', () => {
         renderPage(true);

@@ -121,9 +121,9 @@ vi.mock('@/components/assistant-calendar/panels/calendar-panels', async () => {
     };
 });
 
-// Harapan: design/04 §14.1 v2 (h1 sr-only, tanpa banner BOOK-17, toolbar, kesegaran, bingkai; D-315, D-319), §14.10
-// (keadaan kosong), §14.9 (ponsel satu dokter), §14.12/§14.13 (chip → panel daftar sesi; dialog Pindahkan dirender halaman),
-// §16.3 (fokus kembali ke pemicu), 03 §2.2 (props halaman; polling dijeda saat menyimpan, drag, dialog Pindahkan, dialog
+// Harapan: domains/08-assistant-calendar/ui.md §2.1 (h1 sr-only, tanpa banner BOOK-17, toolbar, kesegaran, bingkai; D-315, D-319), domains/08-assistant-calendar/ui.md §5
+// (keadaan kosong), domains/08-assistant-calendar/ui.md §6.2 (ponsel satu dokter), domains/08-assistant-calendar/ui-panels.md §3.9, domains/08-assistant-calendar/ui-calendar-grid.md §3.7 (chip → panel daftar sesi; dialog Pindahkan dirender halaman),
+// domains/08-assistant-calendar/ui.md §3.8 (fokus kembali ke pemicu), domains/08-assistant-calendar/backend.md §5 dan domains/08-assistant-calendar/ui.md §5 (props halaman; polling dijeda saat menyimpan, drag, dialog Pindahkan, dialog
 // tolak; `onChanged` memuat ulang), D-312 U5 (kartu baru disorot), D-307 (tanpa kartu angka/daftar sesi lama).
 const scrollIntoView = vi.fn();
 let phone = false;
@@ -186,7 +186,7 @@ const card = (id: number): HTMLElement =>
         `[data-test="calendar-card-${id}"]`,
     ) as HTMLElement;
 
-describe('assistant-dashboard — susunan halaman (design/04 §14.1)', () => {
+describe('assistant-dashboard — susunan halaman (domains/08-assistant-calendar/ui.md §2.1)', () => {
     it('h1 "Dashboard" sr-only di semua lebar (D-319 (5)), toolbar dan bingkai kalender; tanpa kartu angka lama (D-307)', () => {
         render(<AssistantDashboard {...props()} />);
 
@@ -269,7 +269,7 @@ describe('assistant-dashboard — susunan halaman (design/04 §14.1)', () => {
     });
 });
 
-describe('assistant-dashboard — panel dan fokus (design/04 §16.3)', () => {
+describe('assistant-dashboard — panel dan fokus (domains/08-assistant-calendar/ui.md §3.8)', () => {
     it('klik kartu membuka panel detail dengan state { detail, trigger kartu }; kartu ber-aria-expanded', () => {
         render(<AssistantDashboard {...props()} />);
 
@@ -482,7 +482,7 @@ describe('assistant-dashboard — sorot "Baru" hanya dari panel (keputusan orche
     });
 });
 
-describe('assistant-dashboard — walk-in sukses: fokus ke kartu baru (N2, pengecualian 04 §16.3)', () => {
+describe('assistant-dashboard — walk-in sukses: fokus ke kartu baru (N2, pengecualian domains/08-assistant-calendar/ui.md §3.8)', () => {
     const withThird = (): AssistantDashboardProps =>
         props({
             calendar: makeCalendar({
@@ -613,7 +613,7 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
 
         act(() => panelProps.current?.onMoveRequest?.(2, card(2)));
 
-        // design/04 §14.13: dari tombol sebelum memilih, judul "Pindahkan {nama}"; "Kembali" fokus awal.
+        // domains/08-assistant-calendar/ui-calendar-grid.md §3.7: dari tombol sebelum memilih, judul "Pindahkan {nama}"; "Kembali" fokus awal.
         const dialog = screen.getByRole('dialog', { name: 'Pindahkan Citra' });
 
         expect(dialog.getAttribute('data-test')).toBe(
@@ -1075,7 +1075,7 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
         expect(panelProps.current?.state.stack).toEqual([]);
     });
 
-    // BR2 F1 (design/04 §14.11 "Sukses", 07 §5a "Fokus 2.4.3"): setelah urut ulang berhasil, kotak yang dipindah disorot
+    // BR2 F1 (domains/08-assistant-calendar/ui-calendar-grid.md §3.6 "Sukses" dan §3.7 "Sukses", design/06-accessibility.md §Fokus keyboard (kriteria WCAG 2.4.3)): setelah urut ulang berhasil, kotak yang dipindah disorot
     // "Baru" dan menerima fokus.
     it('F1: urut ulang berhasil dari drag menyorot kotak "Baru" dan memfokuskannya', async () => {
         vi.useFakeTimers();

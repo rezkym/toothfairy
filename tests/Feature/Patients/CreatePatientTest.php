@@ -33,7 +33,7 @@ it('AUTH-17: memberi No. RM pertama berformat RM-YYYY-NNNNN pada pasien offline'
     $this->assertDatabaseHas('number_sequences', ['key' => 'medical_record:2026', 'last_number' => 1]);
 });
 
-it('PRD §6.6B: mempertahankan lima digit dan menambah digit setelah 99.999', function (int $lastNumber, string $expectedNumber) {
+it('domains/06-clinical-records/spec.md §4.13: mempertahankan lima digit dan menambah digit setelah 99.999', function (int $lastNumber, string $expectedNumber) {
     NumberSequence::factory()->create(['key' => 'medical_record:2026', 'last_number' => $lastNumber]);
 
     $patient = app(CreatePatient::class)->handle(['name' => 'Pasien Fiktif']);
@@ -46,7 +46,7 @@ it('PRD §6.6B: mempertahankan lima digit dan menambah digit setelah 99.999', fu
     'nomor enam digit pertama' => [99999, 'RM-2026-100000'],
 ]);
 
-it('D-56, PRD §6.6B: mengganti tahun tepat pukul 00.00 WIB tanpa mengubah No. RM lama', function () {
+it('D-56, domains/06-clinical-records/spec.md §4.13: mengganti tahun tepat pukul 00.00 WIB tanpa mengubah No. RM lama', function () {
     NumberSequence::factory()->create(['key' => 'medical_record:2026', 'last_number' => 41]);
     $this->travelTo(CarbonImmutable::parse('2026-12-31 16:59:59', 'UTC'));
     $previousPatient = app(CreatePatient::class)->handle(['name' => 'Pasien Sebelum Tahun Baru']);
@@ -60,7 +60,7 @@ it('D-56, PRD §6.6B: mengganti tahun tepat pukul 00.00 WIB tanpa mengubah No. R
     $this->assertDatabaseHas('number_sequences', ['key' => 'medical_record:2027', 'last_number' => 1]);
 });
 
-it('AUTH-17, schema §4.7: menyimpan identitas pasien dari nilai tervalidasi', function () {
+it('AUTH-17, domains/01-auth-account/data.md §1: menyimpan identitas pasien dari nilai tervalidasi', function () {
     $owner = User::factory()->create();
     $creator = User::factory()->create();
     $attributes = [
@@ -98,7 +98,7 @@ it('AUTH-17: selalu memakai No. RM otomatis meskipun ada nomor dalam masukan', f
     $this->assertDatabaseMissing('patients', ['medical_record_number' => 'RM-2026-54321']);
 });
 
-it('schema §5.2: membatalkan reservasi nomor ketika insert pasien gagal', function (?int $lastNumber) {
+it('domains/06-clinical-records/data.md §2: membatalkan reservasi nomor ketika insert pasien gagal', function (?int $lastNumber) {
     if ($lastNumber !== null) {
         NumberSequence::factory()->create(['key' => 'medical_record:2026', 'last_number' => $lastNumber]);
     }

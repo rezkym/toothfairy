@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Verifikasi kode reset manual (03-system-design.md §5.6 "Reset manual" butir 3, D-36, D-204). Berhasil → id reset
+ * Verifikasi kode reset manual (domains/01-auth-account/spec.md §Pemulihan dengan kode reset dari klinik, D-36, D-204). Berhasil → id reset
  * (disimpan pemanggil di session). Semua kegagalan memakai satu pesan netral; perubahan percobaan di-commit dulu baru
  * exception dilempar agar `attempt_count` tidak ikut rollback (pola D-200).
  */

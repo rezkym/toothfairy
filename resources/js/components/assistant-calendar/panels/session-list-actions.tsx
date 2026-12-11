@@ -4,7 +4,7 @@ import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
 import { Button } from '@/components/ui/button';
 import type { CalendarSession } from '@/types/assistant-calendar';
 
-/** Aksi bawah panel daftar sesi (design/04 §14.12): "Daftarkan pasien" atau alasan walk-in, dan "Atur urutan". */
+/** Aksi bawah panel daftar sesi (domains/08-assistant-calendar/ui-panels.md §3.9): "Daftarkan pasien" atau alasan walk-in, dan "Atur urutan". */
 export function SessionListActions({
     session,
     canReorder,

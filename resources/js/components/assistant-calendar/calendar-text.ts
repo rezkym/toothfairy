@@ -2,7 +2,7 @@ import type { SessionChip } from '@/components/assistant-calendar/calendar-geome
 import type { CalendarView } from '@/types/assistant-calendar';
 
 /**
- * Teks UI kalender asisten (design/07 §2d, baris toolbar sampai "Galat memuat"; teks panel ada di `panels/panel-text.ts`
+ * Teks UI kalender asisten (domains/08-assistant-calendar/ui.md §4, baris toolbar sampai "Galat memuat"; teks panel ada di `panels/panel-text.ts`
  * milik worker panel). Teks server (`status_label`, `source_short_label`, `walk_in.reason`) tidak ditulis ulang di sini.
  */
 export const CALENDAR_TEXT = {
@@ -38,7 +38,7 @@ export function nextLabel(view: CalendarView): string {
     return view === 'week' ? 'Pekan berikutnya' : 'Hari berikutnya';
 }
 
-/** Tombol toolbar "N menunggu" (D-315, design/07 §2d). */
+/** Tombol toolbar "N menunggu" (D-315, domains/08-assistant-calendar/ui.md §4). */
 export function pendingButtonText(count: number): string {
     return `${count} menunggu`;
 }
@@ -65,7 +65,7 @@ export function weekHeaderPatients(count: number): string {
     return `${count} pasien`;
 }
 
-/** Label kepala sesi "09.30–10.00 · 5/5" (design/04 §14.4, D-318 (1), D-362). */
+/** Label kepala sesi "09.30–10.00 · 5/5" (domains/08-assistant-calendar/ui-calendar-grid.md §3.1, D-318 (1), D-362). */
 export function sessionShortLabel(
     range: string,
     filled: number,
@@ -100,7 +100,7 @@ type SessionLabelParts = {
     walkInReason: string | null;
 };
 
-/** `aria-label` dan `title` pita (design/07 §2d v2); `range` = jam + singkatan zona cabang (R0 S7). */
+/** `aria-label` dan `title` pita (domains/08-assistant-calendar/ui.md §4); `range` = jam + singkatan zona cabang (R0 S7). */
 export function sessionLabel(parts: SessionLabelParts): string {
     return [
         `Sesi ${parts.range}`,
@@ -118,7 +118,7 @@ export function sessionLabel(parts: SessionLabelParts): string {
         .join(', ');
 }
 
-/** `aria-label` kotak janji temu (design/07 §2d v2). */
+/** `aria-label` kotak janji temu (domains/08-assistant-calendar/ui.md §4). */
 export function appointmentLabel(
     queueNumber: number,
     patientName: string,
@@ -155,9 +155,9 @@ export type SessionChipDetail = {
 };
 
 /**
- * Teks tombol teks sesi: "+N lainnya", "N pasien", atau "Daftarkan" (design/04 §14.4, design/07 §2d, D-366). Ringkasan "N pasien"
+ * Teks tombol teks sesi: "+N lainnya", "N pasien", atau "Daftarkan" (domains/08-assistant-calendar/ui-calendar-grid.md §3.2, domains/08-assistant-calendar/ui.md §4, D-366). Ringkasan "N pasien"
  * SELALU menyebut jumlah (D-377; dulu "Belum disetujui" menggantikannya, D-372); bila ada pending dan muat (`showPending`,
- * aturan muat) ditambah " · Belum disetujui" (teks 07 §2d yang ada); bila tidak muat, pending hanya di nama aksesibel.
+ * aturan muat) ditambah " · Belum disetujui" (teks domains/08-assistant-calendar/ui.md §4 yang ada); bila tidak muat, pending hanya di nama aksesibel.
  */
 export function chipText(
     chip: SessionChip,
@@ -203,7 +203,7 @@ export function chipLabel(
     }
 }
 
-// Drag (design/07 §2d "Drag: pengumuman" dan "teks di hantu"); `range` = jam sesi.
+// Drag (domains/08-assistant-calendar/ui.md §4 "Drag: pengumuman" dan "Drag: hantu"); `range` = jam sesi.
 export function dragPickedText(
     patientName: string,
     range: string,

@@ -82,7 +82,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Hak baca klinis tingkat role [03 §4 butir 4, D-244 butir 4]: dokter atau asisten berizin `medical-records.view`, bukan
+     * Hak baca klinis tingkat role [domains/06-clinical-records/backend.md §4.1, D-244 butir 4]: dokter atau asisten berizin `medical-records.view`, bukan
      * Superadmin dan bukan Admin (kecuali akun itu juga dokter/asisten). Scope per kunjungan tetap diperiksa Policy/query.
      */
     public function mayViewClinicalRecords(): bool

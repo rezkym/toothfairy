@@ -11,7 +11,7 @@ import {
 
 import ConfirmPassword from '@/pages/auth/confirm-password';
 
-// Harapan dari D-69 (teks halaman kit berbahasa Indonesia), design/04 §2.1 (galat di bawah field, aria-describedby), AUTH-14.
+// Harapan dari D-69 (teks halaman kit berbahasa Indonesia), design/04-components/01-buttons-forms.md §5 (galat di bawah field, aria-describedby), AUTH-14.
 // Kerangka auth (auth-shell, h1 dari layout) diuji lewat Browser.
 const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,
@@ -68,7 +68,7 @@ describe('auth/confirm-password (AUTH-14, D-69)', () => {
         expect(screen.queryByText(/secure area/)).toBeNull();
     });
 
-    it('AUTH-14, design/04 §2.1: password salah menampilkan galat di bawah field dengan aria-describedby', () => {
+    it('AUTH-14, design/04-components/01-buttons-forms.md §5: password salah menampilkan galat di bawah field dengan aria-describedby', () => {
         state.errors = { password: 'Password salah.' };
         render(<ConfirmPassword />);
 

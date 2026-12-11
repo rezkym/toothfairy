@@ -3,7 +3,7 @@
 use App\Models\User;
 
 /**
- * DL-57 (b7), design/04 §1: tombol outline berlatar putih (--card #FFFFFF), border --input.
+ * DL-57 (b7), design/04-components/01-buttons-forms.md §1: tombol outline berlatar putih (--card #FFFFFF), border --input.
  * Dicek di halaman pemakai komponen bersama (profil, ubah nomor HP) agar halaman lain tetap benar.
  */
 function outlineButtonHex(string $selector): string

@@ -8,7 +8,7 @@ use Spatie\Activitylog\Models\Activity;
 /**
  * ACCESS-08, ACCESS-09, OPS-05; halaman `admin/users` bagian B MT-T8.3-01 (D-214): cari (nama/HP) + filter role + paginasi
  * 20/halaman (kontrak D-213 g), chip role, sheet "Ubah role dan izin", dialog nonaktifkan/aktifkan kembali. Harapan dari
- * design/06 §5 (+ catatan D-213), design/04 §2.1/§7.1/§8, design/07 §2/§4/§5, kontrak D-213 (03-system-design §2.2) dan
+ * domains/02-access-organization/ui.md §2.3 (+ catatan D-213), design/04-components/01-buttons-forms.md §3, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, design/04-components/05-overlays-feedback.md §1 dan §2, design/05-ux-writing.md §4 dan §8, design/06-accessibility.md §Fokus keyboard, kontrak D-213 (domains/02-access-organization/backend.md §1) dan
  * jawaban orchestrator D-214 (a)–(g). Fitur halaman versi awal tetap di UserManagementFlowTest (D-111: file baru).
  * [D-402] Bar atas, chip role, isi menu baris, galat klien di sheet akses, dan alert dialog nonaktifkan dipindah ke Vitest
  * (`pages/admin/users`, `user-table`, `user-access-branches`, `user-access-sheet`, `user-status-dialog`) dan Feature.
@@ -51,7 +51,7 @@ function uamRowNames(mixed $page): array
 }
 
 /**
- * Memilih opsi filter [D-402; 08 §3 butir 6: tunggu keadaan, bukan jeda]. Radix Select menulis `data-state="closed"` pada
+ * Memilih opsi filter [D-402; 06-testing-pola-browser.md §Penantian: tanpa jeda tetap: tunggu keadaan, bukan jeda]. Radix Select menulis `data-state="closed"` pada
  * pemicu sejak dipasang, jadi syarat itu sendirian sudah benar sebelum apa pun terjadi dan tidak menunggu transisi.
  * Yang ditunggu di sini: pemicu ada, tertutup, DAN daftar pilihan (`[role="listbox"]`, dirender di portal) sudah hilang
  * dari DOM, yakni animasi keluar pilihan sebelumnya selesai. `assertScript` mengulang sampai benar. Selesainya
@@ -193,7 +193,7 @@ it('ACCESS-08, ACCESS-09, D-213, D-214 c: sheet role dan izin — dokter/pasien 
     expect($log->properties['after']['branches'])->toBe([['id' => $branchA->id, 'name' => 'Cabang Alpha'], ['id' => $branchB->id, 'name' => 'Cabang Beta']]);
 });
 
-it('NFR-01, design/03 §6, design/04 §8, design/07 §5: sheet Admin + cabang dan chip cabang tanpa scroll horizontal di 390/768/1440, kotak cabang bertarget sentuh, fokus keyboard bercincin', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/05-overlays-feedback.md §2, design/06-accessibility.md §Fokus keyboard: sheet Admin + cabang dan chip cabang tanpa scroll horizontal di 390/768/1440, kotak cabang bertarget sentuh, fokus keyboard bercincin', function () {
     uamSuperadmin();
     $branches = collect(['Cabang Alpha Dengan Nama Sangat Panjang Untuk Menguji Tata Letak Sheet', 'Cabang Beta'])
         ->map(fn (string $name): Branch => Branch::factory()->create(['name' => $name]));
@@ -248,7 +248,7 @@ it('ACCESS-08, OPS-05, D-213, D-214 d: dialog nonaktifkan mengubah badge dan men
     expect($target->refresh()->account_status)->toBe(AccountStatus::Active);
 });
 
-it('08-testing §5A, design/07 §5, D-114: menu, sheet, dan dialog bisa dikerjakan dengan keyboard; fokus kembali ke menu baris dengan cincin fokus', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard, D-114: menu, sheet, dan dialog bisa dikerjakan dengan keyboard; fokus kembali ke menu baris dengan cincin fokus', function () {
     uamSuperadmin();
     $target = uamUser('Citra Petugas', 'assistant', '628136666002');
 
@@ -278,7 +278,7 @@ it('08-testing §5A, design/07 §5, D-114: menu, sheet, dan dialog bisa dikerjak
     expect($target->refresh()->account_status)->toBe(AccountStatus::Active);
 });
 
-it('NFR-01, design/03 §6, design/04 §1/§7.1/§8, D-286, D-294: tanpa scroll horizontal, satu h1, kontrol cari/filter/paginasi/menu bertarget sentuh, sheet dan dialog muat layar di 390/768/1440', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, design/04-components/05-overlays-feedback.md §1 dan §2, D-286, D-294: tanpa scroll horizontal, satu h1, kontrol cari/filter/paginasi/menu bertarget sentuh, sheet dan dialog muat layar di 390/768/1440', function () {
     uamSuperadmin();
     $long = uamUser('Nama Pengguna Yang Sangat Panjang Sekali Untuk Menguji Tata Letak Baris Daftar Pengguna', ['doctor', 'assistant'], '628136666002'); // D-244: Admin diuji di tes sheet Admin + cabang (kotak izin disembunyikan untuk Admin)
     User::factory()->count(22)->create();

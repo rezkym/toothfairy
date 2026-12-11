@@ -32,10 +32,10 @@ beforeAll(() => {
     stubMatchMedia();
 });
 
-// Harapan: kontrak 03-system-design §2.2 (D-202: nomor tersamar; D-255: `deliveries` berpaginasi server dan bisa dicari, label D-20 dari server, kode galat
-// atau null, bisa kosong), design/04 §5.2 (WhatsappDeliveryState: queued neutral, attempted info, accepted_by_client
-// success, failed danger, connection_disconnected danger), design/04 §7.1 (nilai kosong "—", angka tabular rata kanan),
-// design/04 §10 (kosong: judul tetap + satu kalimat), design/07 §3, teks D-203 (a). D-288: tanpa teks jumlah
+// Harapan: kontrak domains/12-whatsapp-service/backend.md §5 (D-202: nomor tersamar; D-255: `deliveries` berpaginasi server dan bisa dicari, label D-20 dari server, kode galat
+// atau null, bisa kosong), design/04-components/02-cards-alerts-badges.md §8.2 (WhatsappDeliveryState: queued neutral, attempted info, accepted_by_client
+// success, failed danger, connection_disconnected danger), design/04-components/03-tables-lists.md §Tabel dan bingkai gulir (nilai kosong "—", angka tabular rata kanan),
+// design/04-components/05-overlays-feedback.md §8 (kosong: judul tetap + satu kalimat), design/05-ux-writing.md §15.1, teks D-203 (a). D-288: tanpa teks jumlah
 // `whatsapp-deliveries-count` (rentang "1–10 dari N" di baris bawah, D-291); D-285/D-289: sel waktu membaca zona klinik dari
 // `usePage().props.clinicTimezone`, prop `timeZone` dihapus.
 beforeEach(() => {
@@ -137,7 +137,7 @@ describe('WhatsappDeliveryTable (D-20, D-202, D-203)', () => {
         expect(byTest('delivery-8-attempt')?.textContent).toContain('ke-3');
     });
 
-    it('tone badge per WhatsappDeliveryState sesuai design/04 §5.2', () => {
+    it('tone badge per WhatsappDeliveryState sesuai design/04-components/02-cards-alerts-badges.md §8.2', () => {
         const tones = {
             queued: 'neutral',
             attempted: 'info',

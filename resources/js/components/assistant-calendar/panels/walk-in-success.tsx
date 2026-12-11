@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import type { CalendarWalkInBooking } from '@/types/assistant-calendar';
 
 /**
- * Ringkasan sukses walk-in di dalam panel (design/04 §19, isi mengikuti sheet petugas `05` §5; jawaban orchestrator
+ * Ringkasan sukses walk-in di dalam panel (domains/08-assistant-calendar/ui-panels.md §3.13, isi mengikuti sheet petugas domains/04-booking/ui.md §3.4; jawaban orchestrator
  * P-Q2): "Pasien terdaftar", nama + No. RM, badge status server, "Nomor antrean N", pesan akun sementara bila ada;
  * "Daftarkan pasien lain" (form kosong, sesi sama) dan "Selesai" (menutup panel). Fokus pindah ke judul sukses.
  */

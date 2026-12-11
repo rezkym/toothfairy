@@ -27,7 +27,7 @@ function query(url: string): Record<string, string> {
     return Object.fromEntries(parsed.searchParams);
 }
 
-// 03-system-design §10 [D-211]: query ekspor = filter TERPAKAI (aturan sama dengan URL halaman, D-210 b) + `format`.
+// domains/10-reports-audit/backend.md §2.2 [D-211]: query ekspor = filter TERPAKAI (aturan sama dengan URL halaman, D-210 b) + `format`.
 // Mode periode mengirim `period` saja; rentang manual mengirim date_from/date_to tanpa `period`; null tidak dikirim.
 describe('exportUrl (D-211, D-212)', () => {
     it('mode periode mengirim period saja beserta filter aktif, tanpa tanggal, lalu format', () => {
@@ -70,7 +70,7 @@ describe('exportUrl (D-211, D-212)', () => {
     });
 });
 
-describe('ReportExportMenu (design/06 §4, design/07 §2)', () => {
+describe('ReportExportMenu (domains/10-reports-audit/ui.md §3.1, design/05-ux-writing.md §4)', () => {
     it('menampilkan pemicu "Ekspor" yang menutup menu (aria-haspopup menu)', () => {
         render(<ReportExportMenu filters={FILTERS} manualRange={false} />);
 
@@ -81,7 +81,7 @@ describe('ReportExportMenu (design/06 §4, design/07 §2)', () => {
         expect(trigger.getAttribute('data-test')).toBe('report-export');
     });
 
-    // Dipindah dari Browser (D-402): REPORT-06, design/07 §2, D-211 — teks baku tiga item, tautan biasa dengan atribut download
+    // Dipindah dari Browser (D-402): REPORT-06, design/05-ux-writing.md §4, D-211 — teks baku tiga item, tautan biasa dengan atribut download
     // (bukan kunjungan Inertia), tanpa teks "Download", dan href = filter terpakai + format. Pembukaan menu lewat papan ketik.
     it('menu terbuka berisi tiga tautan unduh berteks baku, ber-download, dengan href = exportUrl filter terpakai', () => {
         render(<ReportExportMenu filters={FILTERS} manualRange={false} />);

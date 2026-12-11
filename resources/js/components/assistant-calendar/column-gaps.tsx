@@ -32,7 +32,7 @@ function gapText(gap: ColumnGap, branches: string): string {
 }
 
 /**
- * Celah di luar sesi (design/04 §14.6, D-370): blok `bg-unavailable` selebar kolom tanpa radius, label teks kecil 12/500
+ * Celah di luar sesi (domains/08-assistant-calendar/ui.md §2.7, D-370): blok `bg-unavailable` selebar kolom tanpa radius, label teks kecil 12/500
  * `--muted-foreground` di tengah atas tanpa chip berlatar, alasan Cuti di bawahnya. Bukan kontrol; arti ada pada teks dan
  * `aria-label`, pola dekoratif.
  */

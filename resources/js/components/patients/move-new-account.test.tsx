@@ -22,7 +22,7 @@ const post = vi.hoisted(() => vi.fn());
 
 vi.mock('@inertiajs/react', () => ({ router: { post } }));
 
-// Harapan dari D-145 (kontrak 03-system-design §2.2: POST `staff.patients.move-new-account`, body `name`, `phone`, `reason`,
+// Harapan dari D-145 (kontrak domains/01-auth-account/backend.md §2: POST `staff.patients.move-new-account`, body `name`, `phone`, `reason`,
 // `relationship_to_account`; galat 422 per field) dan butir tambahan D-145 AUTH19-B (jawaban orchestrator `msg_8ea91d4289f6`):
 // pilihan "Akun tujuan" (segmented) "Akun yang sudah ada" (default) / "Buat akun baru"; mode baru = judul kecil "Pemilik akun
 // baru", "Nama lengkap" + "Nomor HP" (teks walk-in D-129) menggantikan pencarian akun, baris bantu tanpa menyebut password;

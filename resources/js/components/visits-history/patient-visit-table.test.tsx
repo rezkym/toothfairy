@@ -73,7 +73,7 @@ function byTest(id: string): HTMLElement {
     return document.querySelector<HTMLElement>(`[data-test="${id}"]`)!;
 }
 
-// Harapan: design/06 `patient/visits/index` (D-285, D-289, D-297, D-298): Data Table bergaris, wadah `patient-visits`, baris `tr`
+// Harapan: domains/06-clinical-records/ui.md §2.7 `patient/visits/index` (D-285, D-289, D-297, D-298): Data Table bergaris, wadah `patient-visits`, baris `tr`
 // `patient-visit-{id}`, kolom Pasien (inisial + nama, selalu disebut), Tanggal (lengkap, zona cabang), Dokter, Cabang, "Lihat
 // kunjungan" `h-11 md:h-8` → `patient/visits/show`; tanpa urut kolom.
 describe('PatientVisitTable (D-285, D-289, D-297)', () => {
@@ -115,7 +115,7 @@ describe('PatientVisitTable (D-285, D-289, D-297)', () => {
         expect(row.getByText('Cabang Utama')).toBeTruthy();
     });
 
-    // design/06 `patient/visits/index` + D-73/D-192: tanggal mengikuti zona cabang. 17.30 UTC = 01.30 WITA tanggal berikutnya.
+    // domains/06-clinical-records/ui.md §2.7 `patient/visits/index` + D-73/D-192: tanggal mengikuti zona cabang. 17.30 UTC = 01.30 WITA tanggal berikutnya.
     it('tanggal lintas hari mengikuti zona cabang: 2036-11-09 17.30 UTC di Asia/Makassar = Senin, 10 November 2036', () => {
         renderTable(
             visits([
@@ -137,7 +137,7 @@ describe('PatientVisitTable (D-285, D-289, D-297)', () => {
         expect(row.getByText('Cabang Timur')).toBeTruthy();
     });
 
-    it('"Lihat kunjungan" ke /visits/{id} (portal pasien, 03 §Riwayat), bernama aksesibel lengkap, tinggi h-11 md:h-8 (D-297)', () => {
+    it('"Lihat kunjungan" ke /visits/{id} (portal pasien, domains/06-clinical-records/ui.md §2.7), bernama aksesibel lengkap, tinggi h-11 md:h-8 (D-297)', () => {
         renderTable(visits([patientVisitListItem()]));
 
         const link = within(byTest('patient-visit-5')).getByRole('link', {
@@ -157,7 +157,7 @@ describe('PatientVisitTable (D-285, D-289, D-297)', () => {
     });
 });
 
-// Harapan: D-290/D-291/D-294 dan design/06: rentang baris bawah "1–10 dari N" di atas dan paginasi "Halaman riwayat kunjungan"
+// Harapan: D-290/D-291/D-294 dan domains/06-clinical-records/ui.md §2.7: rentang baris bawah "1–10 dari N" di atas dan paginasi "Halaman riwayat kunjungan"
 // di bawah, selalu tampil; keadaan kosong di dalam tabel (D-273); tanpa teks jumlah (D-288).
 describe('PatientVisitTable paginasi dan kosong (D-288, D-290, D-294)', () => {
     it('baris bawah paginasi `patient-visits-pagination` di bawah tabel; pindah halaman membawa q', () => {

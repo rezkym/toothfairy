@@ -25,7 +25,7 @@ import type {
 } from '../src/whatsapp-connection.ts';
 
 // Harapan diambil dari keputusan D-196 (pemetaan event → state, aturan
-// reconnect, loggedOut → pindahkan sesi, sesi 700) dan 07-security.md §8.
+// reconnect, loggedOut → pindahkan sesi, sesi 700) dan 04-security-privacy.md §Secret.
 // Socket selalu palsu: tidak ada Baileys sungguhan dan tidak ada jaringan.
 const phone = '6281234567890';
 const message = 'Kode OTP RAHASIA-123456';
@@ -186,7 +186,7 @@ function mode(path: string): number {
     return statSync(path).mode & 0o777;
 }
 
-void describe('OPS-02, OPS-04, 07-security §8: folder sesi', () => {
+void describe('OPS-02, OPS-04, 04-security-privacy.md §Secret: folder sesi', () => {
     void test('prepareAuthDirectory membuat folder 700 dan memperbaiki folder lama yang lebih longgar', (t) => {
         const root = createRoot(t);
         const fresh = join(root, 'baru', 'auth');
@@ -660,7 +660,7 @@ void describe('OPS-01, OPS-03: kirim teks', () => {
     });
 });
 
-void describe('OPS-01, PRD §10.5: log koneksi tidak memuat QR, pesan, atau nomor', () => {
+void describe('OPS-01, domains/12-whatsapp-service/backend.md §1: log koneksi tidak memuat QR, pesan, atau nomor', () => {
     void test('semua kejadian koneksi tercatat tanpa data sensitif', async (t) => {
         const h = await start(t);
         const socket = h.sockets[0];
@@ -790,7 +790,7 @@ void describe('OPS-02, D-241: identitas akun pengirim di koneksi', () => {
         assert.equal(h.connection.getAccount(), null);
     });
 
-    void test('07-security: nomor, JID, dan nama akun tidak pernah masuk log', async (t) => {
+    void test('04-security-privacy.md §Privasi (WhatsApp): nomor, JID, dan nama akun tidak pernah masuk log', async (t) => {
         const h = await start(t);
 
         open(h, { id: jid, notify: accountName });

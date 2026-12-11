@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
- * D-152, MT-T5.3-01 (QUEUE-08; TC-23; PRD Q44; 03 §5.3): `late`/`no_show` → `waiting`,
+ * D-152, MT-T5.3-01 (QUEUE-08; TC-23; domains/05-queue/spec.md §Tidak Hadir dan pemulihan (dulu Q44); domains/05-queue/backend.md §3): `late`/`no_show` → `waiting`,
  * posisi = pilihan petugas (`after_appointment_id`), default paling akhir.
  */
 beforeEach(function () {
@@ -128,7 +128,7 @@ it('QUEUE-08, D-152: posisi sesudah pasien yang sedang diperiksa sah dan pemerik
         ->and($this->session->refresh()->current_appointment_id)->toBe($serving->id);
 });
 
-it('glossary §5.1, QUEUE-08: pulihkan tidak mengubah pemakaian kuota', function () {
+it('domains/04-booking/spec.md §4.2, QUEUE-08: pulihkan tidak mengubah pemakaian kuota', function () {
     ($this->makeRow)(AppointmentStatus::Waiting, 1);
     $target = ($this->makeRow)(AppointmentStatus::NoShow, 2);
     $count = fn (): int => Appointment::query()->consumingCapacity()->where('appointment_session_id', $this->session->id)->count();

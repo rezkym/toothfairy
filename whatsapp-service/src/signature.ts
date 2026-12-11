@@ -14,7 +14,7 @@ type VerifySignatureInput = {
 };
 
 /**
- * Memeriksa header `X-Timestamp` dan `X-Signature` (03-system-design.md §8):
+ * Memeriksa header `X-Timestamp` dan `X-Signature` (domains/12-whatsapp-service/backend.md §1):
  * signature = hex HMAC-SHA256(secret, timestamp + "." + rawBody), dihitung atas
  * byte mentah body. Hanya mengembalikan benar/salah agar penyebab penolakan
  * tidak bocor ke pemanggil.

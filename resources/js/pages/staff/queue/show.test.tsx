@@ -69,7 +69,7 @@ afterEach(() => {
 });
 
 // Isi halaman `staff/queue/show` dibuktikan di sini, bukan di Browser [D-402] (dulu `StaffQueueShowTest`, ID sumber sama).
-// Harapan dari design/06 §4, design/04 §3 (kartu angka), §7.3 (tabel antrean), design/07 §3 (jam zona cabang), PRD QUEUE-01,
+// Harapan dari domains/05-queue/ui.md §2 (tabel antrean) dan §3, design/04-components/02-cards-alerts-badges.md §5 (kartu angka), design/05-ux-writing.md §15.1 (jam zona cabang), PRD QUEUE-01,
 // D-148, D-149 butir 3/4/6. Isi tiap baris (nomor, No. RM, badge, waktu, aksi) dibuktikan `queue-table.test.tsx`; di sini
 // penyambungan halaman. Sesi Senin 10 November 2036 pukul 08.00–11.00 WIB (tanggal tetap, bukan hari ini).
 const NO_ACTIONS = {
@@ -154,7 +154,7 @@ const byTest = (testId: string) =>
     document.querySelector(`[data-test="${testId}"]`);
 
 describe('staff/queue/show — isi halaman (QUEUE-01, D-148, D-149)', () => {
-    it('QUEUE-01, design/06 §4 [D-148, D-149]: judul Antrean dan h1 Antrean', () => {
+    it('QUEUE-01, domains/05-queue/ui.md §2 [D-148, D-149]: judul Antrean dan h1 Antrean', () => {
         render(<QueueShow {...props()} />);
 
         expect(document.querySelector('title')?.textContent).toBe('Antrean');
@@ -179,7 +179,7 @@ describe('staff/queue/show — isi halaman (QUEUE-01, D-148, D-149)', () => {
         expect(byTest('now-serving-value')?.textContent).toBe('1');
     });
 
-    it('design/06 §4, design/04 §3: empat kartu angka berurutan Terdaftar, Menunggu, Terlambat, Selesai dengan nilainya', () => {
+    it('domains/05-queue/ui.md §2, design/04-components/02-cards-alerts-badges.md §5: empat kartu angka berurutan Terdaftar, Menunggu, Terlambat, Selesai dengan nilainya', () => {
         render(
             <QueueShow
                 {...props({
@@ -219,7 +219,7 @@ describe('staff/queue/show — isi halaman (QUEUE-01, D-148, D-149)', () => {
         ]);
     });
 
-    it('design/04 §7.3, D-148: baris tabel berurutan sesuai urutan dari server', () => {
+    it('domains/05-queue/ui.md §2, D-148: baris tabel berurutan sesuai urutan dari server', () => {
         render(<QueueShow {...props()} />);
 
         expect(
@@ -255,7 +255,7 @@ describe('staff/queue/show — isi halaman (QUEUE-01, D-148, D-149)', () => {
         );
     });
 
-    it('design/04 §1: satu tombol utama per layar — hanya "Panggil berikutnya"; aksi baris bukan utama', () => {
+    it('design/04-components/01-buttons-forms.md §1: satu tombol utama per layar — hanya "Panggil berikutnya"; aksi baris bukan utama', () => {
         render(<QueueShow {...props()} />);
 
         expect(

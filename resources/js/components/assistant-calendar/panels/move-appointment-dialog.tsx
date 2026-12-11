@@ -25,7 +25,7 @@ import { Textarea } from '@/components/ui/textarea';
 import type { MoveAppointmentDialogProps } from '@/types/assistant-calendar';
 
 /**
- * Dialog Pindahkan (design/04 §14.13, D-316; kontrak `MoveAppointmentDialogProps`): satu komponen untuk lepas drag
+ * Dialog Pindahkan (domains/08-assistant-calendar/ui-calendar-grid.md §3.7, D-316; kontrak `MoveAppointmentDialogProps`): satu komponen untuk lepas drag
  * (`initialIntent` terisi) dan tombol "Pindahkan…" (pilihan di dialog). Pilihan: posisi di sesi yang sama (urut ulang,
  * bila kotak dan sesi boleh diurutkan), sesi tujuan dari tampilan yang terbuka (bila boleh dipindah), atau tautan
  * "Pilih tanggal lain". Alasan wajib; "Kembali" fokus awal; Esc/Kembali menutup tanpa request. Halaman menjeda polling
@@ -49,7 +49,7 @@ export function MoveAppointmentDialog(props: MoveAppointmentDialogProps) {
                 // Tinggi maksimum; hanya isi tengah yang bergulir, judul + akibat + kaki tetap terlihat (V5 B10).
                 className="flex max-h-11/12 flex-col overflow-hidden"
                 onOpenAutoFocus={(event) => {
-                    // Pindah sesi membatalkan jadwal lama: fokus awal di "Kembali" (design/04 §8.1, §14.13).
+                    // Pindah sesi membatalkan jadwal lama: fokus awal di "Kembali" (design/04-components/05-overlays-feedback.md §1, domains/08-assistant-calendar/ui-calendar-grid.md §3.7).
                     event.preventDefault();
                     backRef.current?.focus();
                 }}

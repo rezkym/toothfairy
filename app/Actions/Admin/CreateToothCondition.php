@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 
 class CreateToothCondition
 {
-    /** Panjang kolom `tooth_conditions.code` (schema §4.8.6). */
+    /** Panjang kolom `tooth_conditions.code` (domains/07-odontogram/data.md §1.1). */
     private const CODE_MAX_LENGTH = 40;
 
     /** Dasar `code` bila label tidak menyisakan huruf/angka [D-215]. */

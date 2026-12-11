@@ -4,7 +4,7 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 
 // Tab bergaris bawah gaya shadcn (D-333): aktif berteks foreground dengan garis bawah tebal, tidak aktif berteks muted,
-// tanpa kotak atau latar. Target 44px di ponsel, 40px mulai 768px (`md:h-10`, design/04 §7.8). Berat huruf sama di
+// tanpa kotak atau latar. Target 44px di ponsel, 40px mulai 768px (`md:h-10`, design/03-layout-navigation-tab.md §Tab bergaris). Berat huruf sama di
 // kedua keadaan agar lebar tab tidak berubah saat berpindah. Hanya token dan skala Tailwind.
 function Tabs({
   className,

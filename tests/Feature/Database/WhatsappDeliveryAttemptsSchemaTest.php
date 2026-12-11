@@ -7,7 +7,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-it('OPS-03: kolom whatsapp_delivery_attempts persis schema §4.10', function () {
+it('OPS-03: kolom whatsapp_delivery_attempts persis domains/12-whatsapp-service/data.md §A. Keadaan sekarang: `whatsapp_delivery_attempts`', function () {
     $columns = collect(Schema::getColumns('whatsapp_delivery_attempts'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -24,7 +24,7 @@ it('OPS-03: kolom whatsapp_delivery_attempts persis schema §4.10', function () 
     ]);
 });
 
-it('OPS-03: indeks, unique (request_id, attempt_number) dan FK restrict persis schema §4.10 dan §1', function () {
+it('OPS-03: indeks, unique (request_id, attempt_number) dan FK restrict persis domains/12-whatsapp-service/data.md §A. Keadaan sekarang: `whatsapp_delivery_attempts` dan 03-data-model.md §1', function () {
     $indexes = collect(Schema::getIndexes('whatsapp_delivery_attempts'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -43,7 +43,7 @@ it('OPS-03: indeks, unique (request_id, attempt_number) dan FK restrict persis s
     ]);
 });
 
-it('schema §1: FK WhatsappDeliveryAttempt menolak challenge yang tidak ada dan melindungi challenge', function () {
+it('03-data-model.md §1: FK WhatsappDeliveryAttempt menolak challenge yang tidak ada dan melindungi challenge', function () {
     $attributes = WhatsappDeliveryAttempt::factory()->raw();
     $attributes['otp_challenge_id'] = (int) DB::table('otp_challenges')->max('id') + 1;
     expect(fn () => WhatsappDeliveryAttempt::query()->create($attributes))->toThrow(QueryException::class);

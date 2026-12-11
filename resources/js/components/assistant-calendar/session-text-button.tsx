@@ -60,7 +60,7 @@ function textButtonPlace(
 }
 
 /**
- * Tombol teks sesi "+N lainnya" / "N pasien" / "Daftarkan" (design/04 §14.4, design/07 §2d, D-366): `Button` ghost tanpa
+ * Tombol teks sesi "+N lainnya" / "N pasien" / "Daftarkan" (domains/08-assistant-calendar/ui-calendar-grid.md §3.2, domains/08-assistant-calendar/ui.md §4, D-366): `Button` ghost tanpa
  * border, latar, atau pil; membuka panel daftar pasien sesi. "Daftarkan" di kepala/sebaris tampak saat hover/fokus di desktop.
  */
 export function SessionTextButton({

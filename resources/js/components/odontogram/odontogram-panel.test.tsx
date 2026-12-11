@@ -32,8 +32,8 @@ const { put, post } = vi.hoisted(() => ({ put: vi.fn(), post: vi.fn() }));
 
 vi.mock('@inertiajs/react', () => ({ router: { put, post } }));
 
-// Harapan: design/04 §12 (pengalih Permanen/Susu/Campuran, singkatan + legenda, dokter "Simpan", asisten tanpa delegasi
-// "Ajukan perubahan"), design/06 §4 (alert info "Perubahan perlu persetujuan dokter"), PRD ODONTO-04 (kondisi terakhir
+// Harapan: domains/07-odontogram/ui.md §2.1 (pengalih Permanen/Susu/Campuran, singkatan + legenda, dokter "Simpan", asisten tanpa delegasi
+// "Ajukan perubahan"), domains/07-odontogram/ui.md §3.7 (alert info "Perubahan perlu persetujuan dokter"), PRD ODONTO-04 (kondisi terakhir
 // sebagai titik awal), kontrak D-178 (PUT body `{entries}` set lengkap; change request `proposed_values.odontogram` daftar
 // lengkap; 422 `entries.N.*`), D-177 (dialog alasan), keputusan D-180 c/d/e/f/g (teks baru).
 afterEach(() => {

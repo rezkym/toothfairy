@@ -84,7 +84,7 @@ type BookingSession = SessionPickerSession & {
     queue_version: number;
 };
 
-/** Props `patient/booking/create` (03-system-design §2.2, kontrak D-105 + D-117 + D-131 `rescheduleAppointment`). */
+/** Props `patient/booking/create` (domains/04-booking/backend.md §5, kontrak D-105 + D-117 + D-131 `rescheduleAppointment`). */
 type Props = {
     branches: { id: number; name: string; timezone: string }[];
     doctors: DoctorChipDoctor[];
@@ -108,7 +108,7 @@ type BookingForm = {
 
 type Problem = { variant: 'danger' | 'warning'; message: string };
 
-/** Teks D-118 butir 5 (pola design/07 §4 "Gagal teknis"). */
+/** Teks D-118 butir 5 (pola design/05-ux-writing.md §8 "Gagal teknis"). */
 const SUBMIT_FAILED =
     'Gagal mengirim pendaftaran. Periksa koneksi lalu coba lagi.';
 
@@ -130,7 +130,7 @@ function selection(filters: Filters): Query {
     };
 }
 
-/** "Siti Aminah (Diri sendiri) · RM-2026-00012" (design/05 §3.4 butir 1). */
+/** "Siti Aminah (Diri sendiri) · RM-2026-00012" (domains/04-booking/ui.md §4.1). */
 function patientOptionLabel(member: FamilyMember): string {
     const relationship = member.relationship_label
         ? ` (${member.relationship_label})`
@@ -140,14 +140,14 @@ function patientOptionLabel(member: FamilyMember): string {
 }
 
 /**
- * `patient/booking/create` (design/06 §3, design/05 varian pasien, BOOK-01/11/14/19, D-15, DL-50, D-118):
+ * `patient/booking/create` (domains/04-booking/ui.md §2.1 (varian pasien), BOOK-01/11/14/19, D-15, DL-50, D-118):
  * ≥1024px dua panel "Pilih sesi" + "Detail pendaftaran" (§2), <1024px satu kolom dengan tombol menempel di atas
  * bottom nav (§7). Masalah 422 server tampil di tempat yang sama (§4, DL-35); gagal jaringan = toast error.
- * Sukses = flash `booking` (D-117) → sheet `booking-summary-sheet` tanpa toast (design/05 §5); sisa kuota kartu mengikuti
+ * Sukses = flash `booking` (D-117) → sheet `booking-summary-sheet` tanpa toast (domains/04-booking/ui.md §3.4); sisa kuota kartu mengikuti
  * props hasil redirect (LIVE-04). Menutup sheet mengosongkan sesi terpilih (D-119). Sisa kuota kartu terpilih ter-poll
- * 2 dtk (design/05 §3.3, MT-T5.5-02, D-158): kartu, alert "Kuota tinggal 1", dan tombol Daftar memakai sesi + summary;
+ * 2 dtk (domains/04-booking/ui.md §2.1, §3.1, MT-T5.5-02, D-158): kartu, alert "Kuota tinggal 1", dan tombol Daftar memakai sesi + summary;
  * indikator + pengumuman "Sisa kuota sekarang N" tepat di bawah kartu terpilih.
- * Mode ubah jadwal (design/05 §6, D-131, teks D-143): judul "Ubah jadwal", kartu "Jadwal saat ini", pasien terkunci, alert
+ * Mode ubah jadwal (domains/04-booking/ui.md §2.1, D-131, teks D-143): judul "Ubah jadwal", kartu "Jadwal saat ini", pasien terkunci, alert
  * info + "Aturan sementara" [DL-45, OQ-05 TERBUKA], tombol "Ubah jadwal" → POST `patient.appointments.reschedule`; query
  * `reschedule_appointment_id` ikut di setiap kunjungan filter agar mode bertahan.
  */
@@ -249,7 +249,7 @@ export default function BookingCreate({
                 ? 'Pilih sesi lain atau ganti pasien dulu'
                 : null;
 
-    /** Urutan design/05 §4: pesan server lebih dulu (server yang memutuskan, DL-35), lalu deteksi dini klien. */
+    /** Urutan domains/04-booking/ui.md §4.1, domains/04-booking/backend.md §3: pesan server lebih dulu (server yang memutuskan, DL-35), lalu deteksi dini klien. */
     function currentProblem(): Problem | null {
         // `status` = galat bisnis ubah jadwal (D-131), bukan isian form, jadi dibaca sebagai kunci bebas.
         const errors: Partial<Record<string, string>> = form.errors;
@@ -347,7 +347,7 @@ export default function BookingCreate({
         (member) => member.id === reschedule?.patient_id,
     );
 
-    // Mode ubah jadwal: pasien terkunci (design/05 §6, D-143 butir 4), teks hanya-baca.
+    // Mode ubah jadwal: pasien terkunci (domains/04-booking/ui.md §2.1, D-143 butir 4), teks hanya-baca.
     const patientField = reschedule ? (
         <div className="grid grid-cols-1 gap-2">
             <p className="text-sm font-medium">Pasien</p>
@@ -545,7 +545,7 @@ export default function BookingCreate({
                         : 'Pilih pasien, dokter, dan sesi. Pendaftaran dikirim ke petugas untuk disetujui.'}
                 </p>
             </div>
-            {/* design/05 §2 (tata letak desktop), D-118 butir 1, D-137: tombol Kembali ke Beranda; ponsel memakai bottom nav. */}
+            {/* domains/04-booking/ui.md §2.1 (tata letak desktop), D-118 butir 1, D-137: tombol Kembali ke Beranda; ponsel memakai bottom nav. */}
             {!isMobile && (
                 <Button asChild variant="outline" className="h-10 shrink-0">
                     <Link
@@ -579,7 +579,7 @@ export default function BookingCreate({
     );
 
     if (isMobile) {
-        // design/05 §7: pasien → dokter → tanggal → sesi → (alert tepat di bawah kartu sesi) detail → tombol menempel.
+        // domains/04-booking/ui.md §2.1: pasien → dokter → tanggal → sesi → (alert tepat di bawah kartu sesi) detail → tombol menempel.
         return (
             <>
                 <Head title={title} />

@@ -176,7 +176,7 @@ it('ACCESS-10, ACCESS-07, D-169: asisten tanpa assignment aktif di cabang itu, u
     ($this->assertNothingChanged)();
 })->with(['cabang lain tanpa assignment', 'assignment pending', 'assignment dicabut', 'asisten dokter lain', 'user hilang', 'cabang hilang', 'praktik nonaktif', 'cabang nonaktif']);
 
-it('ACCESS-10, ACCESS-07, 07 §4: hanya dokter ber-permission yang bisa memberi, Superadmin admin asisten pasien ditolak 403 walau diberi permission', function (string $role) {
+it('ACCESS-10, ACCESS-07, 04-security-privacy.md §Otorisasi berlapis: hanya dokter ber-permission yang bisa memberi, Superadmin admin asisten pasien ditolak 403 walau diberi permission', function (string $role) {
     $actor = match ($role) {
         'asisten' => $this->assistant,
         'pasien' => User::factory()->patientWithSelfProfile()->withCurrentConsent()->create(),
@@ -292,7 +292,7 @@ it('MED-06, D-169: field di luar delegasi yang berubah menolak seluruh simpan 42
     $this->assertDatabaseCount('activity_log', 0);
 });
 
-it('MED-06, 03 §5.4, D-169: field tak berubah di luar delegasi diabaikan sehingga form penuh tetap sukses', function () {
+it('MED-06, domains/06-clinical-records/backend.md §3.1, D-169: field tak berubah di luar delegasi diabaikan sehingga form penuh tetap sukses', function () {
     $delegation = ($this->delegate)(['diagnosis']);
     $record = MedicalRecord::factory()->for($this->visit)->create([
         'complaint' => 'Keluhan', 'summary' => 'Ringkasan', 'internal_note' => 'Catatan privat', 'diagnosis' => 'Awal',
@@ -380,7 +380,7 @@ it('ACCESS-06, D-86: pencabutan delegasi langsung menutup akses simpan pada requ
     expect(MedicalRecord::query()->sole()->diagnosis)->toBe('Sebelum cabut');
 });
 
-it('ACCESS-10, 03 §4 butir 4: asisten berdelegasi wajib punya role assistant dan medical-records.view', function () {
+it('ACCESS-10, domains/06-clinical-records/backend.md §4.1: asisten berdelegasi wajib punya role assistant dan medical-records.view', function () {
     ($this->delegate)(['diagnosis']);
     Role::findByName('assistant')->revokePermissionTo('medical-records.view');
     $this->actingAs($this->assistant)->patchJson($this->saveUrl, ['diagnosis' => 'Ditolak'])->assertForbidden();

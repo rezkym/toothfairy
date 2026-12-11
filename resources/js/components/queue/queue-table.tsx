@@ -15,7 +15,7 @@ import { show } from '@/routes/staff/queue';
 const ROW_CLASS =
     'grid-cols-[3rem_minmax(0,1fr)_auto_auto] gap-x-2 px-2 md:px-0';
 
-/** Baris `in_service` berlatar `--primary-soft` (design/04 §7.3). */
+/** Baris `in_service` berlatar `--primary-soft` (domains/05-queue/ui.md §2). */
 function queueRowProps(appointment: QueueAppointment): DataTableRowProps {
     return {
         'data-test': `queue-row-${appointment.id}`,
@@ -30,7 +30,7 @@ function queueRowProps(appointment: QueueAppointment): DataTableRowProps {
 /**
  * Tabel antrean petugas = Data Table (D-265) tanpa urut kolom, paginasi, dan cari; tanpa sesi tabel tetap tampil kosong (`noSession`); pilih baris memakai id janji, jadi
  * pilihan bertahan saat polling mengganti data; baris terpilih dapat ditandai tidak hadir sekaligus (D-271). Kolom: `queue-columns`; teks dan pola D-149 butir 6–8. Ponsel (<768px):
- * daftar dua baris (design/03 §6).
+ * daftar dua baris (design/03-layout-navigation.md §6).
  */
 export function QueueTable({
     appointments,

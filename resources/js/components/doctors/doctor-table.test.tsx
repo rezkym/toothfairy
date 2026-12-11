@@ -29,7 +29,7 @@ beforeAll(() => {
 
 afterEach(cleanup);
 
-// Harapan: design/06 §5 baris `admin/doctors` (kolom Nama (nama tampil + nama akun), Cabang (chip), Toleransi keterlambatan,
+// Harapan: domains/02-access-organization/ui.md §2.2 baris `admin/doctors` (kolom Nama (nama tampil + nama akun), Cabang (chip), Toleransi keterlambatan,
 // Asisten, Status, sr-only "Aksi"; ponsel = daftar tiga baris), D-79, D-231, D-244 P6 ("(nonaktif)" pada chip praktik nonaktif),
 // D-255 (Table bersama). D-285: props `doctors: Paginated` + `q`; kalimat kosong D-79 milik `AdminListSection`.
 function doctor(overrides: Partial<Doctor> = {}): Doctor {

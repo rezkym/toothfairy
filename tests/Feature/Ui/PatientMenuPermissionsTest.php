@@ -6,7 +6,7 @@ use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
- * DL-57 (a), D-73, D-133, design/03 §2.1: grup "Pasien" dengan item pasien-akun (Beranda pasien, Daftar, Keluarga) hanya untuk role
+ * DL-57 (a), D-73, D-133, design/03-layout-navigation-sidebar.md §2.1: grup "Pasien" dengan item pasien-akun (Beranda pasien, Daftar, Keluarga) hanya untuk role
  * `patient` yang punya izin `appointments.book-own`. Sisi server dibuktikan di sini: izin yang dikirim ke menu untuk asisten dan
  * dokter tidak memuat `appointments.book-own`, jadi menu Keluarga/Daftar tidak muncul (tampilan menu per izin: Vitest
  * `app-sidebar.test.tsx`). Pindahan dari Browser `PatientSidebarTest` [D-402].

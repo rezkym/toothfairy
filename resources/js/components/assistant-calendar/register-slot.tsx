@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import type { CalendarSession } from '@/types/assistant-calendar';
 
 /**
- * Slot "Daftarkan" (design/04 §14.4 "Ruang kosong", D-367): baris tipis 24px di sisa ruang sesi di bawah kotak. Desktop tampak hanya saat
+ * Slot "Daftarkan" (domains/08-assistant-calendar/ui-calendar-grid.md §3.3, D-367): baris tipis 24px di sisa ruang sesi di bawah kotak. Desktop tampak hanya saat
  * hover/fokus di rentang sesi (garis putus-putus 1px `--input`); ponsel selalu tampak sebagai "+ Daftarkan" tanpa garis,
  * minimal 44px. Selalu fokusabel dengan nama lengkap.
  */

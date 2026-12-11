@@ -32,7 +32,7 @@ class StaffQueueData
     public function buildProps(Request $request, ?AppointmentSession $session): array
     {
         if ($session !== null) {
-            // D-150 (PRD §7.5): evaluasi Terlambat sebelum baris dan props disusun; refresh agar queue_version mutakhir.
+            // D-150 (domains/05-queue/spec.md §Evaluasi Terlambat dalam aplikasi): evaluasi Terlambat sebelum baris dan props disusun; refresh agar queue_version mutakhir.
             $this->markLateAppointments->handle($session);
             $session->refresh();
         }

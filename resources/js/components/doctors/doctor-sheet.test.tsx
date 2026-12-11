@@ -59,7 +59,7 @@ function text(selector: string): string | null | undefined {
 }
 
 // Harapan dipindah dari Browser (D-402): SCHED-02, D-79 (teks sheet "Tambah dokter": judul, label, bantuan, daftar cabang aktif,
-// Simpan + Kembali, Tutup, tanpa password sementara, 07-security §2.1) dan pesan "Belum ada cabang aktif" (D-78). Hanya cabang
+// Simpan + Kembali, Tutup, tanpa password sementara, 04-security-privacy.md §Sandi awal bersama) dan pesan "Belum ada cabang aktif" (D-78). Hanya cabang
 // aktif yang dikirim sebagai pilihan: Feature `DoctorManagementTest` ("pilihan cabang kosong bila tidak ada cabang aktif").
 describe('DoctorSheet "Tambah dokter" (SCHED-02, D-79)', () => {
     it('SCHED-02, D-79: judul, label field, bantuan, inputmode, daftar cabang, Simpan + Kembali, Tutup', () => {
@@ -95,7 +95,7 @@ describe('DoctorSheet "Tambah dokter" (SCHED-02, D-79)', () => {
         expect(text('label[for="name"]')).not.toContain('(opsional)');
     });
 
-    it('07-security §2.1, D-78: sheet tidak memuat isian atau teks "Password"', () => {
+    it('04-security-privacy.md §Sandi awal bersama, D-78: sheet tidak memuat isian atau teks "Password"', () => {
         renderSheet();
 
         expect(text('[role="dialog"]')).not.toContain('Password');

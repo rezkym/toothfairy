@@ -32,7 +32,7 @@ function whsFlowPage(int $width = 1440): mixed
     return visit('/admin/whatsapp')->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('design/07 §5: ringkasan dan akun tanpa scroll horizontal di 390/768/1440', function () {
+it('design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh: ringkasan dan akun tanpa scroll horizontal di 390/768/1440', function () {
     $page = visit('/admin/whatsapp');
 
     foreach ([390, 768, 1440] as $width) {
@@ -42,7 +42,7 @@ it('design/07 §5: ringkasan dan akun tanpa scroll horizontal di 390/768/1440', 
     }
 });
 
-it('design/07 §5: kontras teks status Sehat dan Bermasalah >= 4,5:1 pada kartu putih; status dibaca sebagai teks tanpa live region', function () {
+it('design/06-accessibility.md §Kontras dan penanda status: kontras teks status Sehat dan Bermasalah >= 4,5:1 pada kartu putih; status dibaca sebagai teks tanpa live region', function () {
     $contrast = <<<'JS'
 () => {
     const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });

@@ -7,7 +7,7 @@ import type { Paginated } from '@/components/paginated';
 import { index } from '@/routes/staff/delegations';
 
 /**
- * Tabel delegasi milik asisten (design/06 §4, D-173, D-174; D-265): kolom "Dokter" menggantikan "Asisten", urut kolom (dokter,
+ * Tabel delegasi milik asisten (domains/06-clinical-records/ui.md §2.6, D-173, D-174; D-265): kolom "Dokter" menggantikan "Asisten", urut kolom (dokter,
  * cabang, berlaku sampai), paginasi `my_delegations_page`; tanpa "Cabut" dan tanpa kolom aksi.
  */
 export function AssistantDelegationTable({

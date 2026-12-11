@@ -67,7 +67,7 @@ it('AUTH-07, TC-09: route web baru ikut terkunci sebelum handler membaca data', 
         ->assertDontSee('data medis');
 });
 
-it('AUTH-07, system design §3: middleware auth berjalan sebelum gerbang password', function () {
+it('AUTH-07, 02-architecture.md §Gerbang middleware: middleware auth berjalan sebelum gerbang password', function () {
     $this->get('/dashboard')->assertRedirect(route('login'));
     $route = Route::getRoutes()->getByName('dashboard');
     $middleware = app('router')->gatherRouteMiddleware($route);
@@ -189,7 +189,7 @@ it('AUTH-07, TC-08, D-62: password baru tidak boleh sama dengan password sementa
     $this->assertDatabaseCount('activity_log', 0);
 });
 
-it('AUTH-07, security §2.1: Action juga menolak nilai password sementara', function () {
+it('AUTH-07, 04-security-privacy.md §Sandi awal bersama: Action juga menolak nilai password sementara', function () {
     $user = User::factory()->temporaryAccount()->create();
 
     expect(fn () => app(ChangeTemporaryPassword::class)->handle($user, '12345678', 'sesi-aktif'))
@@ -255,7 +255,7 @@ it('TC-09, D-62: perubahan password diaudit dengan identitas hasil metode tanpa 
         ->and($activity->toJson())->not->toContain('12345678', 'SandiBaru!927', $user->password, $user->phone);
 });
 
-it('security §2, D-62: ganti password menghapus sesi lain sambil mempertahankan sesi aktif dan akun lain', function () {
+it('04-security-privacy.md §Auth, D-62: ganti password menghapus sesi lain sambil mempertahankan sesi aktif dan akun lain', function () {
     config(['session.driver' => 'database']);
     $user = User::factory()->temporaryAccount()->create();
     $otherUser = User::factory()->create();
@@ -281,7 +281,7 @@ it('security §2, D-62: ganti password menghapus sesi lain sambil mempertahankan
     $this->assertAuthenticatedAs($user);
 });
 
-it('security §2: InvalidateOtherSessions menghapus semua sesi akun bila tidak ada sesi aktif tersimpan', function () {
+it('04-security-privacy.md §Auth: InvalidateOtherSessions menghapus semua sesi akun bila tidak ada sesi aktif tersimpan', function () {
     $user = User::factory()->temporaryAccount()->create();
     DB::table('sessions')->insert([
         'id' => 'sesi-lain', 'user_id' => $user->id, 'payload' => '', 'last_activity' => now()->timestamp,
@@ -324,7 +324,7 @@ it('TC-09, D-62: JSON pembatasan memakai 422 dan key throttle', function () {
         ->assertJsonMissingValidationErrors('password');
 });
 
-it('TC-09, security §2.1: batas pulih tepat setelah satu menit', function () {
+it('TC-09, 04-security-privacy.md §Pembatas laju: batas pulih tepat setelah satu menit', function () {
     $user = User::factory()->temporaryAccount()->create();
     $this->actingAs($user);
     for ($attempt = 0; $attempt < 5; $attempt++) {

@@ -93,7 +93,7 @@ function renderPage(
     );
 }
 
-// Harapan dipindah dari Browser (D-402): design/06 §5 baris admin/users, D-81 (judul, tombol utama "Tambah pengguna"), D-214 (a),
+// Harapan dipindah dari Browser (D-402): domains/02-access-organization/ui.md §2.3 (baris admin/users), D-81 (judul, tombol utama "Tambah pengguna"), D-214 (a),
 // D-242 (3c) dan D-244 (2) (Admin cabang: tanpa tombol, kalimat lingkup), D-273 (kosong tetap berbentuk tabel), D-291.
 describe('admin/users (ACCESS-08, D-81)', () => {
     it('ACCESS-08, D-81: judul halaman, h1, dan tombol utama "Tambah pengguna"', () => {

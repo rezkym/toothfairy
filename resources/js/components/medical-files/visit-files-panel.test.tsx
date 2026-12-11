@@ -36,7 +36,7 @@ vi.mock('@inertiajs/react', () => ({
     }),
 }));
 
-// Harapan: design/06 §4 `staff/visits/show` tab Lampiran (unggah multi-file, daftar baris, atur visibilitas; switch per
+// Harapan: domains/06-clinical-records/ui.md §2.2 `staff/visits/show` tab Lampiran (unggah multi-file, daftar baris, atur visibilitas; switch per
 // lampiran mengikuti `medical-files.manage`), kontrak D-185/D-186 (PUT `staff.files.visibility.update` body
 // `{is_visible_to_patient}`, `can_manage_files`), keputusan D-187 (b) tanpa izin: alert info tanpa unggah/daftar/switch;
 // (c) PUT per klik menunggu respons, switch lain nonaktif, yang diklik aria-disabled + spinner, 422 = alert danger.
@@ -98,7 +98,7 @@ function byTest(id: string): HTMLElement {
     return element;
 }
 
-describe('VisitFilesPanel (design/06 §4, D-186, D-187)', () => {
+describe('VisitFilesPanel (domains/06-clinical-records/ui.md §2.2, D-186, D-187)', () => {
     it('berizin: kartu unggah + daftar "Lampiran kunjungan" dengan switch per lampiran', () => {
         renderPanel();
 

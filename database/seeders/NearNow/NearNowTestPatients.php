@@ -36,7 +36,7 @@ class NearNowTestPatients
     /** Umur pasien tanpa akun bergilir: anak, dewasa, lansia. @var list<array{int, int}> */
     private const OFFLINE_AGE_RANGES = [[4, 11], [18, 55], [60, 80]];
 
-    /** Umur keluarga terhadap pemilik akun (08 §2.3a butir 2). */
+    /** Umur keluarga terhadap pemilik akun (domains/03-schedule-sessions/data.md §NearNowScheduleSeeder). */
     private const CHILD_AGE_GAP = [22, 38];
 
     private const MIN_CHILD_AGE = 3;

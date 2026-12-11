@@ -29,12 +29,12 @@ import {
 /** Isian wajib D-24 (teks bebas, tanpa contoh agar tidak terbaca sebagai SOP — D-205). */
 const FIELDS = ['verification_method', 'reason'];
 const NO_ACCESS = 'Anda tidak memiliki akses untuk mereset password akun ini.';
-/** Teks bantuan field (design/04 §2.1), pola `tooth-condition-sheet.tsx`. */
+/** Teks bantuan field (design/04-components/01-buttons-forms.md §3), pola `tooth-condition-sheet.tsx`. */
 const HELP = 'text-sm text-muted-foreground';
 const CREATE_FAILED =
     'Gagal membuat kode reset. Periksa koneksi lalu coba lagi.';
 
-/** Respons 201 kontrak 03-system-design §2.2 [D-204]. */
+/** Respons 201 kontrak domains/01-auth-account/backend.md §5 [D-204]. */
 type IssuedCode = {
     code: string;
     valid_minutes: number;
@@ -109,7 +109,7 @@ function IssuedCodeView({ issued }: { issued: IssuedCode }) {
 
 /**
  * Isi dialog. Seluruh state (termasuk kode polos) hidup di sini; Radix membuang isi saat dialog tertutup, jadi menutup
- * dialog membuang kode dari memori. Kode tidak masuk props Inertia, URL, history, storage, maupun console (07 §3a, D-83).
+ * dialog membuang kode dari memori. Kode tidak masuk props Inertia, URL, history, storage, maupun console (04-security-privacy.md §Privasi (OTP), D-83).
  */
 function ManualResetBody({
     url,
@@ -193,7 +193,7 @@ function ManualResetBody({
                 </DialogDescription>
             </DialogHeader>
 
-            {/* Aturan bisnis 422 `account` dan 403/404: alert danger di tempat, tanpa toast dobel (design/04 §9.4). */}
+            {/* Aturan bisnis 422 `account` dan 403/404: alert danger di tempat, tanpa toast dobel (design/04-components/05-overlays-feedback.md §7). */}
             {blocked !== null && (
                 <Alert variant="danger">
                     <AlertDescription>{blocked}</AlertDescription>

@@ -11,7 +11,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-it('D-32/D-38, schema §4.8.4a: kolom medical_edit_delegation_requests persis kontrak', function () {
+it('D-32/D-38, domains/06-clinical-records/data.md §1.6: kolom medical_edit_delegation_requests persis kontrak', function () {
     $columns = collect(Schema::getColumns('medical_edit_delegation_requests'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -34,7 +34,7 @@ it('D-32/D-38, schema §4.8.4a: kolom medical_edit_delegation_requests persis ko
     ]);
 });
 
-it('D-32, schema §1/§4.8.4a: index non unique dan lima FK restrict persis kontrak', function () {
+it('D-32, 03-data-model.md §1 dan domains/06-clinical-records/data.md §1.6: index non unique dan lima FK restrict persis kontrak', function () {
     $indexes = collect(Schema::getIndexes('medical_edit_delegation_requests'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -59,7 +59,7 @@ it('D-32, schema §1/§4.8.4a: index non unique dan lima FK restrict persis kont
     ], $foreignKeys);
 });
 
-it('D-32, schema §1: FK permintaan delegasi menolak referensi hilang', function (string $column, string $table) {
+it('D-32, 03-data-model.md §1: FK permintaan delegasi menolak referensi hilang', function (string $column, string $table) {
     $attributes = MedicalEditDelegationRequest::factory()->raw();
     $attributes[$column] = (int) DB::table($table)->max('id') + 1000;
     expect(fn () => MedicalEditDelegationRequest::query()->create($attributes))->toThrow(QueryException::class);
@@ -68,7 +68,7 @@ it('D-32, schema §1: FK permintaan delegasi menolak referensi hilang', function
     ['reviewed_by_user_id', 'users'], ['medical_edit_delegation_id', 'medical_edit_delegations'],
 ]);
 
-it('D-32/D-38: factory cast relasi dan default permintaan cocok schema dan glossary §5.4', function () {
+it('D-32/D-38: factory cast relasi dan default permintaan cocok domains/06-clinical-records/data.md §1.6 dan domains/06-clinical-records/spec.md §6', function () {
     $request = MedicalEditDelegationRequest::factory()->create()->refresh();
     expect($request->doctor()->sole())->toBeInstanceOf(Doctor::class)
         ->and($request->assistantUser()->sole()->hasRole('assistant'))->toBeTrue()
@@ -98,11 +98,11 @@ it('D-32/D-38: factory cast relasi dan default permintaan cocok schema dan gloss
         ->toBe([['pending', 'Menunggu'], ['approved', 'Disetujui'], ['rejected', 'Ditolak']]);
 });
 
-it('D-32/D-38, schema §4.8.4a: kolom wajib menolak null', function (string $column) {
+it('D-32/D-38, domains/06-clinical-records/data.md §1.6: kolom wajib menolak null', function (string $column) {
     expect(fn () => MedicalEditDelegationRequest::factory()->create([$column => null]))->toThrow(QueryException::class);
 })->with(['doctor_id', 'assistant_user_id', 'branch_id', 'requested_fields', 'requested_valid_until', 'can_manage_visibility', 'reason', 'status']);
 
-it('D-32, schema §1: FK permintaan melindungi induknya', function (string $relation) {
+it('D-32, 03-data-model.md §1: FK permintaan melindungi induknya', function (string $relation) {
     $request = MedicalEditDelegationRequest::factory()->create([
         'reviewed_by_user_id' => User::factory()->create()->id, 'medical_edit_delegation_id' => MedicalEditDelegation::factory()->create()->id,
     ]);

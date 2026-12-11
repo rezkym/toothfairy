@@ -267,7 +267,7 @@ it('AUTH-18, D-70: UpdatePatientIdentity hanya menulis identitas meskipun Action
         ->and($updated->name)->toBe($name);
 });
 
-it('PRD Q62, D-70: Action update memeriksa kepemilikan terbaru sesudah pasien dipindah', function () {
+it('domains/01-auth-account/spec.md §3 AUTH-19 (dulu Q62), D-70: Action update memeriksa kepemilikan terbaru sesudah pasien dipindah', function () {
     $patient = Patient::query()->where('account_user_id', $this->owner->id)->firstOrFail();
     Patient::query()->whereKey($patient->id)->update(['account_user_id' => User::factory()->create()->id]);
     $before = $patient->fresh()->getRawOriginal();

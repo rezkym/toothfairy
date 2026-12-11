@@ -12,11 +12,11 @@ import { store } from '@/routes/admin/consent-texts';
 const FIELDS = ['title', 'body'];
 
 /**
- * Editor draf versi baru (design/06 §5, teks D-217 b/d): isian Judul + Isi teks (terkendali; keadaannya dimiliki halaman
+ * Editor draf versi baru (domains/11-admin-settings/ui.md §2, teks D-217 b/d): isian Judul + Isi teks (terkendali; keadaannya dimiliki halaman
  * agar pratinjau berubah saat mengetik) dan satu tombol utama "Simpan sebagai versi baru". Versi yang dibuka tidak pernah
  * diubah (immutable, D-216): `POST /admin/consent-texts` selalu membuat versi baru. Tombol nonaktif + alasan terlihat
  * selama judul dan isi sama dengan versi yang dibuka (`changed` = false). Galat `title`/`body` di bawah field
- * (design/04 §2.1) dan `consent_type` sebagai alert.
+ * (design/04-components/01-buttons-forms.md §5) dan `consent_type` sebagai alert.
  */
 export function ConsentTextEditor({
     consentType,

@@ -56,9 +56,9 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('sonner', () => ({ toast }));
 
-// Harapan dari design/04 §15 (D-308, D-312 U1/U2/U4 (e)), 03 §2.2 "Penyimpanan wizard" (rantai PATCH → permintaan →
+// Harapan dari domains/08-assistant-calendar/ui-panels.md §3.11 (D-308, D-312 U1/U2/U4 (e)), domains/08-assistant-calendar/ui-panels.md §3.11 dan domains/08-assistant-calendar/backend.md §1 (rantai PATCH → permintaan →
 // visibilitas, berurutan lewat onSuccess; alasan hanya bila ada perubahan `request_fields`; gagal sebagian; jeda polling;
-// 403/404), design/07 §2d (teks), §5 (stepper, kotak info `role="status"`).
+// 403/404), domains/08-assistant-calendar/ui.md §4 (teks), design/06-accessibility.md §Kalender asisten (stepper, kotak info `role="status"`).
 const spies = {
     onClose: vi.fn(),
     onStateChange: vi.fn(),
@@ -134,7 +134,7 @@ function lastCall(mock: ReturnType<typeof vi.fn>): VisitCall {
     return mock.mock.calls.at(-1) as VisitCall;
 }
 
-describe('ExamWizardPanel: susunan dan navigasi (design/04 §15.1, §15.5)', () => {
+describe('ExamWizardPanel: susunan dan navigasi (domains/08-assistant-calendar/ui.md §2.10, domains/08-assistant-calendar/ui-panels.md §3.11)', () => {
     it('keputusan orchestrator P-#4: pergantian langkah memakai --motion-step-duration (150ms; keluar + masuk = 300ms), bukan durasi panel', async () => {
         const panel = await openWizard();
         const content = panel.querySelector('[role="region"] > div');
@@ -580,7 +580,7 @@ describe('ExamWizardPanel: mode simpan (D-308, D-312 U2)', () => {
         });
     });
 
-    it('galat 422 field di langkah lain: pindah ke langkah itu dan fokus ke field galat pertama (§15.4)', async () => {
+    it('galat 422 field di langkah lain: pindah ke langkah itu dan fokus ke field galat pertama (domains/08-assistant-calendar/ui-panels.md §3.11)', async () => {
         await openWizard();
         type('Keluhan', 'Ngilu');
         await goToStep(4);
@@ -703,7 +703,7 @@ describe('ExamWizardPanel: mode simpan (D-308, D-312 U2)', () => {
     });
 });
 
-describe('ExamWizardPanel: buang isian (design/04 §15.5, §16.3)', () => {
+describe('ExamWizardPanel: buang isian (domains/08-assistant-calendar/ui-panels.md §3.11, domains/08-assistant-calendar/ui.md §3.8)', () => {
     it('tanpa perubahan: Batal menutup wizard tanpa dialog', async () => {
         await openWizard();
 
@@ -762,7 +762,7 @@ describe('ExamWizardPanel: buang isian (design/04 §15.5, §16.3)', () => {
         expect(panelElement('detail')).not.toBeNull();
     });
 
-    it('BR2 putaran 3 (design/04 §8.1): "Kembali" pada dialog buang isian mengembalikan fokus ke tombol Batal pemicunya, bukan BODY', async () => {
+    it('BR2 putaran 3 (design/04-components/05-overlays-feedback.md §1): "Kembali" pada dialog buang isian mengembalikan fokus ke tombol Batal pemicunya, bukan BODY', async () => {
         await openWizard();
         type('Keluhan', 'Ngilu');
         const cancel = button('Batal');
@@ -861,9 +861,9 @@ async function goToStepFrom(from: number, to: number) {
     }
 }
 
-// V4 T6 (design/04 §16.3): fokus kembali ke tombol pemicu, juga bila klik tidak memberi fokus ke tombol (Safari, klik
+// V4 T6 (domains/08-assistant-calendar/ui.md §3.8): fokus kembali ke tombol pemicu, juga bila klik tidak memberi fokus ke tombol (Safari, klik
 // lewat alat bantu; `fireEvent.click` di jsdom juga tidak memfokuskan).
-describe('ExamWizardPanel: fokus kembali ke pemicu (V4 T6, design/04 §16.3)', () => {
+describe('ExamWizardPanel: fokus kembali ke pemicu (V4 T6, domains/08-assistant-calendar/ui.md §3.8)', () => {
     async function openWizardFromDetail() {
         renderPanels([{ type: 'detail', appointment_id: 12 }], spies);
         const fill = await screen.findByRole('button', {

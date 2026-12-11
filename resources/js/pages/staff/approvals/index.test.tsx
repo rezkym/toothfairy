@@ -366,7 +366,7 @@ describe('staff/approvals isi halaman (D-122, D-288, D-291, D-292)', () => {
         ).toBeTruthy();
     });
 
-    it('D-121, D-122, D-286, D-294, design/04 §7.4: rentang 10 per halaman, paginasi membuka halaman berikut dan terakhir', () => {
+    it('D-121, D-122, D-286, D-294, design/04-components/04-data-table.md §Paginasi: rentang 10 per halaman, paginasi membuka halaman berikut dan terakhir', () => {
         const rows = Array.from({ length: 10 }, (_, index) =>
             row(100 + index, `Pasien ${index + 1}`, false),
         );

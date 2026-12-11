@@ -21,7 +21,7 @@ import { SessionTable } from '@/components/sessions/session-table';
 import { Button } from '@/components/ui/button';
 import { index } from '@/routes/staff/sessions';
 
-/** Props `staff/sessions/index` (03-system-design §2.2, D-100). */
+/** Props `staff/sessions/index` (domains/03-schedule-sessions/backend.md §5, D-100). */
 type Props = {
     sessions: Paginated<Session>;
     doctors: SessionDoctor[];
@@ -31,8 +31,8 @@ type Props = {
 };
 
 /**
- * `staff/sessions/index` (design/06 §4, SCHED-06/08/09, teks & pola D-102): bar atas (cari, tanggal, dokter, cabang, Reset;
- * semuanya langsung berlaku), tabel tanggal/jam/dokter/cabang/terisi/status (ponsel: daftar dua baris, design/03 §6),
+ * `staff/sessions/index` (domains/03-schedule-sessions/ui.md §2, SCHED-06/08/09, teks & pola D-102): bar atas (cari, tanggal, dokter, cabang, Reset;
+ * semuanya langsung berlaku), tabel tanggal/jam/dokter/cabang/terisi/status (ponsel: daftar dua baris, design/03-layout-navigation.md §6),
  * tombol utama "Buat sesi manual" dan "Ubah" per baris yang membuka sheet. Badge warning "Terdampak" di sel Status bila
  * daftar terdampak tidak kosong; daftarnya tampil di sheet Ubah sesi (SCHED-12, D-103, D-104).
  */

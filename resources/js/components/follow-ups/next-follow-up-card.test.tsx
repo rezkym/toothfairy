@@ -20,7 +20,7 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
-// Harapan: design/06 §3 `patient/dashboard` butir (4) kartu "Kontrol berikutnya", design/03 §3 (Kontrol dicapai dari kartu
+// Harapan: domains/06-clinical-records/ui.md §2.7 (`patient/dashboard`) kartu "Kontrol berikutnya", design/03-layout-navigation.md §3 (Kontrol dicapai dari kartu
 // pengingat Beranda), kontrak D-189 (`nextFollowUp` atau null), keputusan D-190 (a)(c): kartu selalu tampil, h2 "Kontrol
 // berikutnya", satu baris (nama pasien, tanggal lengkap, dokter · cabang, saran, badge), tautan "Lihat jadwal kontrol" ke
 // `/follow-ups`; null → "Belum ada jadwal kontrol berikutnya."; tanpa tombol utama kedua.
@@ -30,7 +30,7 @@ function card(): HTMLElement {
     return document.querySelector<HTMLElement>('[data-test="next-follow-up"]')!;
 }
 
-describe('NextFollowUpCard (design/06 §3 butir 4, D-189, D-190)', () => {
+describe('NextFollowUpCard (domains/06-clinical-records/ui.md §2.7, D-189, D-190)', () => {
     it('ada kontrol: judul, satu baris lengkap, badge, tautan ke halaman Kontrol', () => {
         render(<NextFollowUpCard followUp={patientFollowUp()} />);
 

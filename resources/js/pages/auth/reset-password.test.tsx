@@ -11,8 +11,8 @@ import {
 
 import ResetPassword from '@/pages/auth/reset-password';
 
-// Harapan dari design/06 §1 baris `auth/reset-password` dan D-201 (h1 "Buat password baru" tanpa deskripsi, label, bantuan
-// "Minimal {n} karakter." dari `passwordRules`), design/04 §2.1 (field, galat di bawah field). Kerangka diuji lewat Browser.
+// Harapan dari domains/01-auth-account/ui.md §1 (baris `auth/reset-password`) dan D-201 (h1 "Buat password baru" tanpa deskripsi, label, bantuan
+// "Minimal {n} karakter." dari `passwordRules`), design/04-components/01-buttons-forms.md §3, §5 (field, galat di bawah field). Kerangka diuji lewat Browser.
 const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,
 }));
@@ -45,7 +45,7 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe('auth/reset-password (AUTH-10, D-200, D-201)', () => {
-    it('AUTH-10, D-200, design/06: halaman password baru berisi dua field, bantuan minimal 8 karakter, dan tombol Simpan password', () => {
+    it('AUTH-10, D-200, domains/01-auth-account/ui.md §3: halaman password baru berisi dua field, bantuan minimal 8 karakter, dan tombol Simpan password', () => {
         render(<ResetPassword passwordRules="minlength: 8;" />);
 
         expect(document.querySelector('title')?.textContent).toBe(

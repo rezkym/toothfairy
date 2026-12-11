@@ -14,7 +14,7 @@ import {
 import type { CalendarAppointment } from '@/types/assistant-calendar';
 
 /**
- * Pemilih "Posisi di antrean" urut ulang (design/04 §14.13): "Paling depan" atau "Setelah nomor {n} · {nama}" untuk kotak lain
+ * Pemilih "Posisi di antrean" urut ulang (domains/08-assistant-calendar/ui-calendar-grid.md §3.7): "Paling depan" atau "Setelah nomor {n} · {nama}" untuk kotak lain
  * yang bisa diurutkan. Nilai panjang dibungkus (pengecualian D-334 (5), D-387).
  */
 export function MovePositionSelect({

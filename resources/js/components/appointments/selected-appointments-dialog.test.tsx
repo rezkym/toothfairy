@@ -15,7 +15,7 @@ const post = vi.hoisted(() => vi.fn());
 vi.mock('@inertiajs/react', () => ({ router: { post } }));
 
 // Sumber harapan: D-271 butir 2-3 (konfirmasi Batal/Lanjutkan sebelum aksi, sebagian gagal dilaporkan lewat toast flash
-// server), design/04 §8.1 (judul menyebut objek, satu kalimat akibat, "Kembali" + aksi, fokus awal "Kembali"), §9.4
+// server), design/04-components/05-overlays-feedback.md §1 (judul menyebut objek, satu kalimat akibat, "Kembali" + aksi, fokus awal "Kembali"), §7
 // (galat bisnis/validasi = alert inline), jawaban orchestrator jalur H.
 const ACTION: SelectedAction = {
     buttonLabel: 'Setujui yang dipilih',

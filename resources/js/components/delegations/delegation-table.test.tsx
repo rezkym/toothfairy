@@ -57,9 +57,9 @@ function byTest(id: string): HTMLElement {
     return element;
 }
 
-// Harapan: design/06 §4 baris `staff/delegations/index` (tabel asisten, field chip neutral, cabang, berlaku sampai,
-// badge; cabut = dialog), design/04 §5.2 (DelegationStatus: active success, kedaluwarsa/dicabut neutral), design/07 §3
-// (tanggal + jam + zona cabang), kontrak StaffDelegationResource D-170 (03-system-design §2.2; Cabut bila status ≠ revoked),
+// Harapan: domains/06-clinical-records/ui.md §2.6 baris `staff/delegations/index` (tabel asisten, field chip neutral, cabang, berlaku sampai,
+// badge; cabut = dialog), design/04-components/02-cards-alerts-badges.md §8.2 (DelegationStatus: active success, kedaluwarsa/dicabut neutral), design/05-ux-writing.md §15.1
+// (tanggal + jam + zona cabang), kontrak StaffDelegationResource D-170 (domains/06-clinical-records/backend.md §5.2; Cabut bila status ≠ revoked),
 // teks D-171 (c) (kolom, kosong, chip izin tampilan = teks D-25, aria-label Cabut).
 const ACTIVE: Delegation = {
     id: 5,
@@ -307,7 +307,7 @@ describe('DelegationTable (D-170, D-171)', () => {
     });
 });
 
-// Harapan: design/06 §4 (Asisten: tabel delegasi miliknya), kontrak AssistantDelegationResource D-173 (+ doctor_id,
+// Harapan: domains/06-clinical-records/ui.md §2.6 (Asisten: tabel delegasi miliknya), kontrak AssistantDelegationResource D-173 (+ doctor_id,
 // doctor_name; asisten tidak punya hak Cabut), teks D-174 (kolom "Dokter", teks kosong asisten), D-265 (kunci `my_delegations_*`;
 // Dokter, Cabang, Berlaku sampai dapat diurutkan; pilih baris).
 describe('AssistantDelegationTable (D-173, D-174, D-265)', () => {
@@ -347,7 +347,7 @@ describe('AssistantDelegationTable (D-173, D-174, D-265)', () => {
         expect(byTest('delegation-5-status').textContent).toBe('Aktif');
     });
 
-    it('baris milik asisten: chip field, cabang, berlaku sampai di zona cabang + singkatan, badge Aktif dan Dicabut (design/06 §4, design/07 §3)', () => {
+    it('baris milik asisten: chip field, cabang, berlaku sampai di zona cabang + singkatan, badge Aktif dan Dicabut (domains/06-clinical-records/ui.md §2.6, design/05-ux-writing.md §15.1)', () => {
         renderMine([
             MINE,
             { ...MINE, id: 6, status: 'revoked', status_label: 'Dicabut' },

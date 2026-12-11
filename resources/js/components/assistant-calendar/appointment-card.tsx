@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 import type { CalendarAppointment } from '@/types/assistant-calendar';
 
 /**
- * Kontrol tunggal setinggi pita 40px di ponsel: area sentuh diperluas 2px atas-bawah menjadi 44px (design/04 §14.9). Satu
+ * Kontrol tunggal setinggi pita 40px di ponsel: area sentuh diperluas 2px atas-bawah menjadi 44px (domains/08-assistant-calendar/ui.md §6.2). Satu
  * konstanta untuk kotak, chip, dan area "Daftarkan" (R2 R12).
  */
 export const SINGLE_CONTROL =
@@ -45,7 +45,7 @@ type AppointmentCardProps = {
      * `aria-label`, sr-only). Tanpa nilai = hanya aturan per kotak.
      */
     showStatus?: boolean;
-    /** Kontrol tunggal setinggi pita (ponsel, pita < 52px; design/04 §14.4): tinggi mengikuti pita. */
+    /** Kontrol tunggal setinggi pita (ponsel, pita < 52px; domains/08-assistant-calendar/ui-calendar-grid.md §3.1): tinggi mengikuti pita. */
     fill?: boolean;
     /** Kotak sedang diambil (drag) atau menunggu dialog pindah: tampil sebagai bayangan di tempatnya. */
     isDragSource?: boolean;
@@ -55,10 +55,10 @@ type AppointmentCardProps = {
 };
 
 /**
- * Kotak janji temu satu baris (design/04 §14.5, D-313, D-360, D-363): satu-satunya permukaan di grid kalender. Latar lembut per
+ * Kotak janji temu satu baris (domains/08-assistant-calendar/ui-calendar-grid.md §3.4, D-313, D-360, D-363): satu-satunya permukaan di grid kalender. Latar lembut per
  * status, ikon status kecil tanpa kotak, nomor antrean, nama, titik + teks status senada. No. RM dan sumber hanya di
  * `aria-label`/panel. Kotak `can_drag` bisa diambil dengan pointer atau Spasi
- * (design/07 §5a); Spasi tidak membuka panel, Enter membuka panel.
+ * (design/06-accessibility.md §Kalender asisten); Spasi tidak membuka panel, Enter membuka panel.
  */
 export function AppointmentCard({
     appointment,

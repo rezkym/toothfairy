@@ -11,7 +11,7 @@ import { formatShortDateInZone } from '@/lib/format-date';
 import type { CalendarSession } from '@/types/assistant-calendar';
 
 /**
- * Grup radio "Tujuan" dialog Pindahkan (design/04 §14.13): "Tetap di sesi ini" (urut ulang), sesi tujuan dari tampilan yang
+ * Grup radio "Tujuan" dialog Pindahkan (domains/08-assistant-calendar/ui-calendar-grid.md §3.7): "Tetap di sesi ini" (urut ulang), sesi tujuan dari tampilan yang
  * terbuka (nonaktif + alasan server bila tidak tersedia), dan tautan "Pilih tanggal lain".
  */
 export function MoveDestinationOptions({

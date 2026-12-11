@@ -10,10 +10,10 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 
 /**
- * ACCESS-03, D-23, DL-37, D-83/D-84; halaman `staff/assistants/index` (design/06 §4, teks D-84):
- * tabel design/04 §7.1 + design/03 §6, dialog design/04 §8.1, field design/04 §2.1, menu design/03 §2.1,
- * kontrak undangan 03-system-design §2.2 (JSON 201 + CSRF XSRF-TOKEN). Tombol cabut assignment + dialog konfirmasi
- * (MT-T2.7-01 bagian B, D-86/D-87, design/06 §4, design/04 §8.1) ada di bagian akhir berkas; cabut undangan oleh dokter (MT-T10.5-02 bagian 1, D-237 butir 4) ada di bagian tengah berkas.
+ * ACCESS-03, D-23, DL-37, D-83/D-84; halaman `staff/assistants/index` (domains/02-access-organization/ui.md §2.4, teks D-84):
+ * tabel design/04-components/03-tables-lists.md §Tabel dan bingkai gulir + design/03-layout-navigation.md §6, dialog design/04-components/05-overlays-feedback.md §1, field design/04-components/01-buttons-forms.md §3, menu design/03-layout-navigation-sidebar.md §2.1,
+ * kontrak undangan domains/02-access-organization/backend.md §1 dan §3 (JSON 201 + CSRF XSRF-TOKEN). Tombol cabut assignment + dialog konfirmasi
+ * (MT-T2.7-01 bagian B, D-86/D-87, domains/02-access-organization/ui.md §2.4, design/04-components/05-overlays-feedback.md §1) ada di bagian akhir berkas; cabut undangan oleh dokter (MT-T10.5-02 bagian 1, D-237 butir 4) ada di bagian tengah berkas.
  */
 const FAR_FUTURE = '2036-11-15 12:00:00';
 
@@ -113,7 +113,7 @@ it('ACCESS-03, D-83, D-84: tabel undangan berisi kode tersamar, cabang, badge In
         ->toBe(["invite-{$revoked->id}", "invite-{$accepted->id}", "invite-{$expired->id}", "invite-{$pending->id}"]); // D-255: terbaru dulu
 });
 
-it('D-237 butir 4, design/04 §8.1: dialog Batalkan undangan menyebut cabang dan kedaluwarsa tanpa kode; fokus awal di Kembali; Kembali tidak mengubah apa pun', function () {
+it('D-237 butir 4, design/04-components/05-overlays-feedback.md §1: dialog Batalkan undangan menyebut cabang dan kedaluwarsa tanpa kode; fokus awal di Kembali; Kembali tidak mengubah apa pun', function () {
     $owner = inviteDoctor();
     $invite = DoctorAssistantInvite::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $owner->doctor->branches()->value('branches.id'), 'expires_at' => FAR_FUTURE]);
 
@@ -154,7 +154,7 @@ it('D-237 butir 4, D-241 butir 1: konfirmasi membatalkan undangan — toast serv
     $this->assertDatabaseHas('doctor_assistant_invites', ['id' => $target->id]);
 });
 
-it('NFR-01, design/03 §6, design/04 §1/§8.1: tombol Batalkan dan dialognya tanpa scroll horizontal di 390/768/1440; target sentuh sesuai lebar', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1, design/04-components/05-overlays-feedback.md §1: tombol Batalkan dan dialognya tanpa scroll horizontal di 390/768/1440; target sentuh sesuai lebar', function () {
     $branch = Branch::factory()->create(['name' => 'Cabang Dengan Nama Yang Sangat Panjang Sekali Untuk Menguji Tata Letak']);
     $owner = inviteDoctor([$branch]);
     $invite = DoctorAssistantInvite::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'expires_at' => FAR_FUTURE]);
@@ -259,7 +259,7 @@ it('DL-37: Esc menutup dialog yang menampilkan kode dan membuangnya; membuka lag
     $page->click('@create-invite-button')->assertMissing('@invite-code')->assertValue('#valid_days', '7');
 });
 
-it('ACCESS-03, D-83, design/04 §2.1: galat 422 tampil di bawah field dengan aria-describedby dan fokus ke field pertama', function () {
+it('ACCESS-03, D-83, design/04-components/01-buttons-forms.md §5: galat 422 tampil di bawah field dengan aria-describedby dan fokus ke field pertama', function () {
     inviteDoctor();
 
     $page = invitePage();
@@ -288,7 +288,7 @@ it('ACCESS-03, D-83, design/04 §2.1: galat 422 tampil di bawah field dengan ari
         ->assertScript('document.activeElement.id', 'valid_days');
 });
 
-it('design/07 §5: dialog mengurung fokus, fokus masuk ke dialog, Esc menutup, fokus kembali ke tombol Buat undangan', function () {
+it('design/06-accessibility.md §Fokus keyboard: dialog mengurung fokus, fokus masuk ke dialog, Esc menutup, fokus kembali ke tombol Buat undangan', function () {
     inviteDoctor();
 
     $page = invitePage();
@@ -308,7 +308,7 @@ it('design/07 §5: dialog mengurung fokus, fokus masuk ke dialog, Esc menutup, f
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('design/07 §5: alur keyboard penuh — pilih cabang dengan papan ketik, Enter membuat kode, Tutup mengembalikan fokus ke pemicu', function () {
+it('design/06-accessibility.md §Fokus keyboard: alur keyboard penuh — pilih cabang dengan papan ketik, Enter membuat kode, Tutup mengembalikan fokus ke pemicu', function () {
     inviteDoctor();
 
     $page = invitePage();
@@ -324,7 +324,7 @@ it('design/07 §5: alur keyboard penuh — pilih cabang dengan papan ketik, Ente
     expect(DoctorAssistantInvite::query()->count())->toBe(1);
 });
 
-it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar, dialog dan kode muat di layar', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar, dialog dan kode muat di layar', function () {
     $branch = Branch::factory()->create(['name' => 'Cabang Dengan Nama Yang Sangat Panjang Sekali Untuk Menguji Tata Letak']);
     $owner = inviteDoctor([$branch]);
     $assignment = DoctorAssistantAssignment::factory()->create([
@@ -348,7 +348,7 @@ it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, targ
             ->and($page->script('() => Math.round(document.querySelector(\'[data-test="create-invite-button"]\').getBoundingClientRect().height)'))
             ->toBeGreaterThanOrEqual($minTarget, "lebar {$width}");
 
-        // design/03 §6: di ponsel tabel menjadi daftar — header tidak terlihat (position: absolute) dan tiap baris ≥ 64px.
+        // design/03-layout-navigation.md §6: di ponsel tabel menjadi daftar — header tidak terlihat (position: absolute) dan tiap baris ≥ 64px.
         if ($width === 390) {
             expect($page->script('() => getComputedStyle(document.querySelector("[data-test=\"assistant-table\"] thead")).position'))->toBe('absolute', "lebar {$width}")
                 ->and($page->script("() => document.querySelector('[data-test=\"assistant-{$assignment->id}\"]').getBoundingClientRect().height"))->toBeGreaterThanOrEqual(64, "lebar {$width}");
@@ -359,7 +359,7 @@ it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, targ
             ->and($page->script('() => document.querySelector("#branch_id").offsetHeight'))->toBeGreaterThanOrEqual($minTarget, "lebar {$width}")
             ->and($page->script('() => document.querySelector("#valid_days").offsetHeight'))->toBeGreaterThanOrEqual($minTarget, "lebar {$width}");
 
-        // design/04 §2.2: tombol utama paling atas di ponsel, paling kanan di desktop.
+        // design/04-components/01-buttons-forms.md §11: tombol utama paling atas di ponsel, paling kanan di desktop.
         expect($page->script('() => { const a = document.querySelector(\'[data-test="submit-invite-button"]\').getBoundingClientRect(); const b = document.querySelector(\'[data-test="cancel-invite-button"]\').getBoundingClientRect(); return window.innerWidth < 640 ? a.top < b.top : a.left > b.left; }'))->toBeTrue("lebar {$width}");
 
         $page->click('#branch_id')->click('[role="option"]')->press('@submit-invite-button')->assertPresent('@invite-code');
@@ -402,25 +402,25 @@ function revokeFixture(): array
     return [$owner, $make('Sari Asisten', AssignmentStatus::Active), $make('Budi Baru', AssignmentStatus::PendingConfiguration), $make('Citra Lama', AssignmentStatus::Revoked)];
 }
 
-it('ACCESS-06, D-87, design/04 §1: tombol Cabut di halaman biasa berupa outline bertuliskan merah --danger-foreground, bukan tombol merah solid', function () {
+it('ACCESS-06, D-87, design/04-components/01-buttons-forms.md §1: tombol Cabut di halaman biasa berupa outline bertuliskan merah --danger-foreground, bukan tombol merah solid', function () {
     [, $active] = revokeFixture();
 
     $page = invitePage();
 
-    // design/04 §1: di halaman biasa pemicu berupa outline bertuliskan merah --danger-foreground (#991B1B), bukan tombol merah solid.
+    // design/04-components/01-buttons-forms.md §1: di halaman biasa pemicu berupa outline bertuliskan merah --danger-foreground (#991B1B), bukan tombol merah solid.
     expect($page->script(revokeColorHex("[data-test=\"revoke-assignment-{$active->id}\"]", 'color')))->toBe('#991B1B')
         ->and($page->script(revokeColorHex("[data-test=\"revoke-assignment-{$active->id}\"]", 'backgroundColor')))->toBe('#FFFFFF')
         ->and($page->script("() => getComputedStyle(document.querySelector('[data-test=\"revoke-assignment-{$active->id}\"]')).borderTopWidth"))->toBe('1px');
 });
 
-it('ACCESS-06, D-87, design/04 §8.1: dialog konfirmasi — fokus awal di Kembali, tombol aksi destructive solid --danger-solid, Kembali outline putih', function () {
+it('ACCESS-06, D-87, design/04-components/05-overlays-feedback.md §1: dialog konfirmasi — fokus awal di Kembali, tombol aksi destructive solid --danger-solid, Kembali outline putih', function () {
     [, $active] = revokeFixture();
 
     $page = invitePage();
     $page->click("@revoke-assignment-{$active->id}")
         ->assertPresent('[role="dialog"]')
         ->assertScript('document.activeElement.dataset.test', 'cancel-revoke-button');
-    // Tombol aksi destructive solid --danger-solid (#DC2626), Kembali outline putih (design/04 §8.1).
+    // Tombol aksi destructive solid --danger-solid (#DC2626), Kembali outline putih (design/04-components/05-overlays-feedback.md §1).
     expect($page->script(revokeColorHex('[data-test="confirm-revoke-button"]', 'backgroundColor')))->toBe('#DC2626')
         ->and($page->script(revokeColorHex('[data-test="confirm-revoke-button"]', 'color')))->toBe('#FFFFFF')
         ->and($page->script(revokeColorHex('[data-test="cancel-revoke-button"]', 'backgroundColor')))->toBe('#FFFFFF');
@@ -470,7 +470,7 @@ it('ACCESS-06, ACCESS-07, D-86, D-87: konfirmasi mencabut — toast server, badg
         ->not->toBe($page->script("() => getComputedStyle(document.querySelector('[data-test=\"assistant-{$other->id}-status\"] [data-slot=\"badge\"]')).backgroundColor"));
 })->with(['aktif' => ['active'], 'perlu konfigurasi' => ['pending']]);
 
-it('ACCESS-06, D-87, design/07 §5: alur keyboard — Enter membuka dialog, fokus masuk dan terkurung, Esc menutup dan fokus kembali ke tombol pemicu', function () {
+it('ACCESS-06, D-87, design/06-accessibility.md §Fokus keyboard: alur keyboard — Enter membuka dialog, fokus masuk dan terkurung, Esc menutup dan fokus kembali ke tombol pemicu', function () {
     [, $active] = revokeFixture();
 
     $page = invitePage();
@@ -491,7 +491,7 @@ it('ACCESS-06, D-87, design/07 §5: alur keyboard — Enter membuka dialog, foku
     expect($active->refresh()->status)->toBe(AssignmentStatus::Active);
 });
 
-it('ACCESS-06, D-87, design/07 §5: konfirmasi lewat papan ketik — Tab ke Cabut asisten lalu Enter mencabut', function () {
+it('ACCESS-06, D-87, design/06-accessibility.md §Fokus keyboard: konfirmasi lewat papan ketik — Tab ke Cabut asisten lalu Enter mencabut', function () {
     [, $active] = revokeFixture();
 
     $page = invitePage();
@@ -531,7 +531,7 @@ it('ACCESS-06, D-86, D-87: galat 422 `assignment` (sudah dicabut di tempat lain)
         ->assertScript('document.activeElement.dataset.test', 'assistants-heading');
 });
 
-it('NFR-01, design/03 §6, design/04 §1/§8.1, D-87: tombol Cabut dan dialog tanpa scroll horizontal di 390/768/1440; target sentuh dan urutan tombol sesuai lebar', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1, design/04-components/05-overlays-feedback.md §1, D-87: tombol Cabut dan dialog tanpa scroll horizontal di 390/768/1440; target sentuh dan urutan tombol sesuai lebar', function () {
     $branch = Branch::factory()->create(['name' => 'Cabang Dengan Nama Yang Sangat Panjang Sekali Untuk Menguji Tata Letak']);
     $owner = inviteDoctor([$branch]);
     $assignment = DoctorAssistantAssignment::factory()->create([
@@ -545,14 +545,14 @@ it('NFR-01, design/03 §6, design/04 §1/§8.1, D-87: tombol Cabut dan dialog ta
         // refresh() memuat ulang halaman sehingga dialog Cabut dari lebar sebelumnya tertutup; dialog dibuka ulang di tiap lebar.
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         $trigger = "[data-test=\"revoke-assignment-{$assignment->id}\"]";
-        $minTrigger = $width < 768 ? 44 : 32; // design/04 §1: tombol di dalam baris tabel desktop boleh 32px
+        $minTrigger = $width < 768 ? 44 : 32; // design/04-components/01-buttons-forms.md §1: tombol di dalam baris tabel desktop boleh 32px
         $minDialog = $width < 768 ? 44 : 40;
 
         expect($page->script(inviteHorizontalScroll()))->toBeFalse("lebar {$width}")
             ->and($page->script("() => Math.round(document.querySelector('{$trigger}').getBoundingClientRect().height)"))->toBeGreaterThanOrEqual($minTrigger, "lebar {$width}")
             ->and($page->script("() => { const b = document.querySelector('{$trigger}').getBoundingClientRect(); return b.left >= 0 && b.right <= window.innerWidth; }"))->toBeTrue("lebar {$width}");
 
-        // design/03 §6, D-87: di ponsel baris tetap berupa daftar dan tombol Cabut berada di dalam baris.
+        // design/03-layout-navigation.md §6, D-87: di ponsel baris tetap berupa daftar dan tombol Cabut berada di dalam baris.
         if ($width === 390) {
             expect($page->script("() => { const row = document.querySelector('[data-test=\"assistant-{$assignment->id}\"]').getBoundingClientRect(); const b = document.querySelector('{$trigger}').getBoundingClientRect(); return b.top >= row.top && b.bottom <= row.bottom && b.right <= row.right; }"))->toBeTrue("lebar {$width}");
         }
@@ -562,7 +562,7 @@ it('NFR-01, design/03 §6, design/04 §1/§8.1, D-87: tombol Cabut dan dialog ta
             ->and($page->script('() => document.querySelector(\'[data-test="confirm-revoke-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($minDialog, "lebar {$width}")
             ->and($page->script('() => document.querySelector(\'[data-test="cancel-revoke-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($minDialog, "lebar {$width}")
             ->and($page->script('() => { const r = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth && r.width <= 480; }'))->toBeTrue("lebar {$width}")
-            // design/04 §8.1: kiri Kembali, kanan aksi; ponsel bertumpuk dengan aksi utama di atas (design/04 §2.2).
+            // design/04-components/05-overlays-feedback.md §1: kiri Kembali, kanan aksi; ponsel bertumpuk dengan aksi utama di atas (design/04-components/01-buttons-forms.md §11).
             ->and($page->script('() => { const a = document.querySelector(\'[data-test="confirm-revoke-button"]\').getBoundingClientRect(); const b = document.querySelector(\'[data-test="cancel-revoke-button"]\').getBoundingClientRect(); return window.innerWidth < 640 ? a.top < b.top : a.left > b.left; }'))->toBeTrue("lebar {$width}");
     }
 });
