@@ -610,7 +610,7 @@ export function axisStyle(axis: CalendarAxis): CSSProperties {
 
 /**
  * Sumbu tampilan Hari dihitung di klien dari kolom yang TAMPIL (D-378 (c)): jam penuh floor(awal sesi pertama) ..
- * ceil(akhir sesi terakhir), aturan yang sama dengan server (domains/08-assistant-calendar/backend.md §3) tanpa jam tambahan, termasuk sesi kosong yang
+ * ceil(akhir sesi terakhir), aturan yang sama dengan server (domains/08-assistant-calendar/ui.md §2.5, domains/08-assistant-calendar/spec.md §4.3) tanpa jam tambahan, termasuk sesi kosong yang
  * disembunyikan saat diam (pita samar saat drag tetap di dalam sumbu, D-328/D-329). Memperbaiki ponsel satu dokter (kolom
  * difilter di klien, sumbu server dari semua dokter). Tanpa sesi = sumbu server (pola "Tidak ada sesi"/Cuti tetap tampil).
  */

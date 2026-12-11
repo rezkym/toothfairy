@@ -14,7 +14,7 @@ import type {
 } from '@/types/assistant-calendar';
 
 /**
- * Anatomi kotak §14.5 versi lebar panel daftar sesi (domains/08-assistant-calendar/ui-panels.md §3.9): latar `-soft` tone status, ikon tanpa kotak,
+ * Anatomi kotak (domains/08-assistant-calendar/ui-calendar-grid.md §3.4) versi lebar panel daftar sesi (domains/08-assistant-calendar/ui-panels.md §3.9): latar `-soft` tone status, ikon tanpa kotak,
  * titik `-solid` + teks status. Peta warna sama dengan kotak di grid (`statusStyle`, D-363/D-364).
  */
 function lookOf(status: CalendarAppointmentStatus): {

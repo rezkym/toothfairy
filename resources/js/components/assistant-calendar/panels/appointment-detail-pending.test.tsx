@@ -152,7 +152,7 @@ describe('Panel detail pendaftaran menunggu persetujuan (domains/08-assistant-ca
         expect(approve.className).toContain('h-11');
         const reject = within(footer).getByRole('button', { name: 'Tolak' });
         expect(reject.getAttribute('data-variant')).toBe('outline');
-        // Warna merah tulisan dibuktikan Browser sebagai warna terhitung dari token --danger-foreground: AssistantCalendarV2Test "D-315, D-323, …" [D-404].
+        // Warna merah tulisan dibuktikan Browser sebagai warna terhitung dari token --danger-foreground: AssistantCalendarV2Test "D-315, D-323, design/04 §14.2, …" [D-404].
 
         expect(
             within(footer).queryByRole('button', { name: 'Selesai' }),

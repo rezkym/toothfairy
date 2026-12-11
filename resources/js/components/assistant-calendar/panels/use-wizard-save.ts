@@ -166,7 +166,7 @@ export function useWizardSave({
                 setChainError(received.change_request);
             }
         };
-        // Langkah berakhir tanpa onSuccess/onError (mis. 500, 419; R1 #2): alert galat teknis (domains/08-assistant-calendar/ui.md §4, design/05-ux-writing-galat.md §9).
+        // Langkah berakhir tanpa onSuccess/onError (mis. 500, 419; R1 #2): alert galat teknis (domains/08-assistant-calendar/ui.md §4, design/05-ux-writing.md §8).
         const failUnexpected = (kind: StepKind) => {
             const message = PANEL_TEXT.wizard.saveFailed;
 

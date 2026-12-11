@@ -1075,7 +1075,7 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
         expect(panelProps.current?.state.stack).toEqual([]);
     });
 
-    // BR2 F1 (domains/08-assistant-calendar/ui-calendar-grid.md §3.6 "Sukses", design/06-accessibility.md §Fokus keyboard (2.4.3)): setelah urut ulang berhasil, kotak yang dipindah disorot
+    // BR2 F1 (domains/08-assistant-calendar/ui-calendar-grid.md §3.6 "Sukses" dan §3.7 "Sukses", design/06-accessibility.md §Fokus keyboard (kriteria WCAG 2.4.3)): setelah urut ulang berhasil, kotak yang dipindah disorot
     // "Baru" dan menerima fokus.
     it('F1: urut ulang berhasil dari drag menyorot kotak "Baru" dan memfokuskannya', async () => {
         vi.useFakeTimers();
