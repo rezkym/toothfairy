@@ -81,7 +81,7 @@ function panel(kind: string): HTMLElement | null {
 const DETAIL: CalendarPanelEntry = { type: 'detail', appointment_id: 12 };
 const HISTORY: CalendarPanelEntry = { type: 'history', appointment_id: 12 };
 
-describe('CalendarPanels: tumpukan (design/04 §16)', () => {
+describe('CalendarPanels: tumpukan (domains/08-assistant-calendar/ui.md §2.8, §3.8)', () => {
     it('panel pertama = dialog berjudul, di dalam data-test="calendar-panels", fokus awal di judul h2', async () => {
         renderStack([DETAIL]);
 
@@ -217,7 +217,7 @@ describe('CalendarPanels: tumpukan (design/04 §16)', () => {
     });
 });
 
-describe('CalendarPanels: fokus kembali tertunda tidak menimpa fokus yang dipindah aplikasi (design/04 §16.3, D-399)', () => {
+describe('CalendarPanels: fokus kembali tertunda tidak menimpa fokus yang dipindah aplikasi (domains/08-assistant-calendar/ui.md §3.8, D-399)', () => {
     it('kartu baru difokus setelah "×" tetapi sebelum fokus-kembali Radix datang: fokus tetap di kartu, bukan di pemicu lama', async () => {
         const { trigger } = renderStack([DETAIL]);
         await screen.findByRole('dialog', { name: 'Detail Pendaftaran' });

@@ -160,7 +160,7 @@ describe('dropIntent — arti lepas (D-316 (2))', () => {
     });
 });
 
-describe('keyboard: atas/bawah = urutan, kiri/kanan = sesi (design/07 §5a)', () => {
+describe('keyboard: atas/bawah = urutan, kiri/kanan = sesi (design/06-accessibility.md §Kalender asisten)', () => {
     it('berhenti kiri/kanan hanya pita asal + tujuan sah, urut kolom lalu jam; terlarang dilewati', () => {
         expect(
             keyboardStops(columns, state()).map(
@@ -216,7 +216,7 @@ describe('keyboard: atas/bawah = urutan, kiri/kanan = sesi (design/07 §5a)', ()
     });
 });
 
-describe('dropDurationMs — token --motion-drop-duration (design/02 §7.5)', () => {
+describe('dropDurationMs — token --motion-drop-duration (design/02-design-tokens-ukuran.md §7.5)', () => {
     it('membaca token saat jalan; cadangan 200 bila tidak terbaca', () => {
         vi.stubGlobal('matchMedia', () => ({ matches: false }));
         document.documentElement.style.setProperty(

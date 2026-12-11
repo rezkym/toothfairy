@@ -99,7 +99,7 @@ function openStatusMenu() {
     fireEvent.keyDown(trigger, { key: 'Enter' });
 }
 
-describe('AppointmentDetailPanel: memuat dan isi (design/04 §17)', () => {
+describe('AppointmentDetailPanel: memuat dan isi (domains/08-assistant-calendar/ui.md §2.9, domains/08-assistant-calendar/ui-panels.md §3.10)', () => {
     it('memuat GET staff/calendar/appointments/{id} saat dibuka dengan skeleton bg-muted', async () => {
         let resolve: (response: Response) => void = () => {};
         fetchMock.mockImplementationOnce(

@@ -50,7 +50,7 @@ function items() {
     return within(list).getAllByRole('listitem');
 }
 
-describe('ExamStepper (design/04 §15.2)', () => {
+describe('ExamStepper (domains/08-assistant-calendar/ui-panels.md §3.11)', () => {
     it('menampilkan empat langkah berurutan: label "Langkah n" kapital lalu judul', () => {
         render(<ExamStepper currentStep={1} />);
 
@@ -206,7 +206,7 @@ describe('ExamStepper (design/04 §15.2)', () => {
         expect(document.body.innerHTML).not.toContain('transition-all');
     });
 
-    it('urutan Lanjut 1→2 (04 §15.2): lingkaran 1 0ms, garis 1→2 mengisi 100ms lalu warna selesai 400ms, lingkaran 2 dan garis 2→3 250ms + scale 0,92→1', () => {
+    it('urutan Lanjut 1→2 (domains/08-assistant-calendar/ui-panels.md §3.11): lingkaran 1 0ms, garis 1→2 mengisi 100ms lalu warna selesai 400ms, lingkaran 2 dan garis 2→3 250ms + scale 0,92→1', () => {
         const { rerender } = render(<ExamStepper currentStep={1} />);
         // Panel baru dibuka: tanpa jeda dan tanpa scale masuk.
         expect(classes(circleOf(items()[0]))).not.toContain('zoom-in-92');

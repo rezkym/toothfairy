@@ -115,7 +115,7 @@ function typeReason(label: string, value: string): void {
     });
 }
 
-describe('MoveAppointmentDialog: urut ulang dari drag (design/04 §14.13)', () => {
+describe('MoveAppointmentDialog: urut ulang dari drag (domains/08-assistant-calendar/ui-calendar-grid.md §3.7)', () => {
     const intent = {
         kind: 'reorder' as const,
         session_id: 10,

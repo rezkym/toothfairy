@@ -69,7 +69,7 @@ function openHistory() {
     );
 }
 
-describe('VisitHistoryPanel (design/04 §18)', () => {
+describe('VisitHistoryPanel (domains/08-assistant-calendar/ui-panels.md §3.12)', () => {
     it('memuat GET …/visit-history saat dibuka dengan skeleton bg-muted', async () => {
         let resolve: (response: Response) => void = () => {};
         historyResponse = () =>

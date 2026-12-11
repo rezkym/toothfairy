@@ -44,7 +44,7 @@ function returnFocusWithEmptyStack(): void {
     result.current.returnFocus('0-walk-in', null);
 }
 
-describe('usePanelStack.returnFocus — tumpukan kosong (design/04 §16.3, D-399)', () => {
+describe('usePanelStack.returnFocus — tumpukan kosong (domains/08-assistant-calendar/ui.md §3.8, D-399)', () => {
     it('fokus di body: kembali ke pemicu', () => {
         (document.activeElement as HTMLElement | null)?.blur();
 

@@ -75,7 +75,7 @@ describe('slotStyle (D-310 butir 10)', () => {
     });
 });
 
-describe('assignLanes — sesi beririsan di satu kolom (design/04 §14.4)', () => {
+describe('assignLanes — sesi beririsan di satu kolom (domains/08-assistant-calendar/ui-calendar-grid.md §3.1)', () => {
     it('sesi tidak beririsan: satu lajur penuh', () => {
         const a = makeSession({ id: 1, start_minute: 480, end_minute: 600 });
         const b = makeSession({ id: 2, start_minute: 600, end_minute: 720 });
@@ -111,7 +111,7 @@ describe('assignLanes — sesi beririsan di satu kolom (design/04 §14.4)', () =
     });
 });
 
-describe('columnGaps (design/04 §14.6)', () => {
+describe('columnGaps (domains/08-assistant-calendar/ui.md §2.7)', () => {
     it('kolom tanpa sesi dan tanpa Cuti: satu celah "Tidak ada sesi" seluruh sumbu', () => {
         expect(columnGaps(makeColumn(), AXIS)).toEqual([
             {

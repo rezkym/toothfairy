@@ -150,7 +150,7 @@ const liveText = () =>
         .map((region) => region.textContent)
         .join(' ');
 
-describe('drag keyboard (design/04 §14.11, design/07 §5a)', () => {
+describe('drag keyboard (domains/08-assistant-calendar/ui-calendar-grid.md §3.6, design/06-accessibility.md §Kalender asisten)', () => {
     it('Spasi pada kotak (user-event) tidak membuka panel; Spasi mengambil dan menjeda polling', async () => {
         // user-event memakai timer nyata; penantian berikut berbasis kondisi (R2b W1), bukan jeda tetap.
         vi.useRealTimers();

@@ -186,7 +186,7 @@ const card = (id: number): HTMLElement =>
         `[data-test="calendar-card-${id}"]`,
     ) as HTMLElement;
 
-describe('assistant-dashboard — susunan halaman (design/04 §14.1)', () => {
+describe('assistant-dashboard — susunan halaman (domains/08-assistant-calendar/ui.md §2.1)', () => {
     it('h1 "Dashboard" sr-only di semua lebar (D-319 (5)), toolbar dan bingkai kalender; tanpa kartu angka lama (D-307)', () => {
         render(<AssistantDashboard {...props()} />);
 
@@ -269,7 +269,7 @@ describe('assistant-dashboard — susunan halaman (design/04 §14.1)', () => {
     });
 });
 
-describe('assistant-dashboard — panel dan fokus (design/04 §16.3)', () => {
+describe('assistant-dashboard — panel dan fokus (domains/08-assistant-calendar/ui.md §3.8)', () => {
     it('klik kartu membuka panel detail dengan state { detail, trigger kartu }; kartu ber-aria-expanded', () => {
         render(<AssistantDashboard {...props()} />);
 
@@ -482,7 +482,7 @@ describe('assistant-dashboard — sorot "Baru" hanya dari panel (keputusan orche
     });
 });
 
-describe('assistant-dashboard — walk-in sukses: fokus ke kartu baru (N2, pengecualian 04 §16.3)', () => {
+describe('assistant-dashboard — walk-in sukses: fokus ke kartu baru (N2, pengecualian domains/08-assistant-calendar/ui.md §3.8)', () => {
     const withThird = (): AssistantDashboardProps =>
         props({
             calendar: makeCalendar({

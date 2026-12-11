@@ -88,7 +88,7 @@ function renderCard(
 const byTest = (card: HTMLElement, id: string) =>
     card.querySelector<HTMLElement>(`[data-test="${id}"]`);
 
-describe('AppointmentCard — isi dan aksesibilitas (design/04 §14.5)', () => {
+describe('AppointmentCard — isi dan aksesibilitas (domains/08-assistant-calendar/ui-calendar-grid.md §3.4)', () => {
     it('aria-label "No. 3, Budi Santoso, Terdaftar, Online"; nomor tanpa "No.", nama, teks status tampak; tanpa No. RM dan chip sumber', () => {
         const { card } = renderCard();
 
@@ -197,7 +197,7 @@ describe('AppointmentCard — isi dan aksesibilitas (design/04 §14.5)', () => {
     });
 });
 
-describe('AppointmentCard — warna per status (design/04 §14.5)', () => {
+describe('AppointmentCard — warna per status (domains/08-assistant-calendar/ui-calendar-grid.md §3.4)', () => {
     it.each(STATUS_CASES)(
         '%s: latar %s, ikon tanpa kotak + teks status %s, titik %s (D-363)',
         (status, label, background, iconColor, dot) => {
@@ -327,7 +327,7 @@ describe('AppointmentCard — varian sempit (Week 160px, lajur beririsan)', () =
     });
 });
 
-describe('AppointmentCard — asal drag (design/04 §14.11 "Mulai")', () => {
+describe('AppointmentCard — asal drag (domains/08-assistant-calendar/ui-calendar-grid.md §3.6 "Mulai")', () => {
     it('kotak asal menjadi bayangan: latar --muted, border putus-putus --input, teks tetap penuh (tanpa opacity)', () => {
         const { card } = renderCard({ isDragSource: true });
 

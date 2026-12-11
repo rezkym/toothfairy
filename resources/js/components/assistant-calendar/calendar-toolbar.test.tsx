@@ -309,7 +309,7 @@ describe('CalendarToolbar — "N menunggu" (D-315)', () => {
     });
 });
 
-describe('CalendarToolbar — tata letak (design/04 §14.2, §14.9)', () => {
+describe('CalendarToolbar — tata letak (domains/08-assistant-calendar/ui.md §2.2, §6.2)', () => {
     it('satu baris di ≥1280px (xl:flex-row), dua baris di bawahnya; kesegaran di bawah toolbar rata kanan', () => {
         renderToolbar();
 

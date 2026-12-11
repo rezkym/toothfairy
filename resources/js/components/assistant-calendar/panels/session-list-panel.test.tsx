@@ -146,7 +146,7 @@ function lastPost(): [string, Record<string, unknown>, VisitOptions] {
     ];
 }
 
-describe('SessionListPanel: isi (design/04 §14.12)', () => {
+describe('SessionListPanel: isi (domains/08-assistant-calendar/ui-panels.md §3.9)', () => {
     it('panel pertama bertanda calendar-panel-session-list: judul h2, meta dokter · cabang · tanggal, badge sesi, "Terisi n/m", tombol "×"', async () => {
         const panel = await openList();
 

@@ -156,7 +156,7 @@ async function fillAndSubmit() {
     fireEvent.click(submitButton());
 }
 
-describe('WalkInPanel (design/04 §19)', () => {
+describe('WalkInPanel (domains/08-assistant-calendar/ui-panels.md §3.13)', () => {
     it('ringkasan sesi terisi dan hanya-baca dari entri (dokter, cabang, sesi, tanggal, sisa kuota)', async () => {
         await openWalkIn();
         const summary = panel().querySelector(

@@ -141,7 +141,7 @@ function lastPost(): [string, Record<string, unknown>, VisitOptions] {
     ];
 }
 
-describe('Panel detail pendaftaran menunggu persetujuan (design/04 §17, D-315)', () => {
+describe('Panel detail pendaftaran menunggu persetujuan (domains/08-assistant-calendar/ui-panels.md §3.10, D-315)', () => {
     it('kaki: "Setujui" tombol utama penuh lebar dan "Tolak" outline merah menggantikan catatan pemeriksaan dan "Selesai"; No. antrean "—"', async () => {
         const panel = await openDetail();
         const footer = panel.querySelector('footer') as HTMLElement;
@@ -183,7 +183,7 @@ describe('Panel detail pendaftaran menunggu persetujuan (design/04 §17, D-315)'
         );
     });
 
-    it('Setujui gagal 422: toast error berisi pesan server dan kalender dimuat ulang (§14.5a)', async () => {
+    it('Setujui gagal 422: toast error berisi pesan server dan kalender dimuat ulang (domains/08-assistant-calendar/ui-calendar-grid.md §3.5)', async () => {
         await openDetail();
         fireEvent.click(screen.getByRole('button', { name: 'Setujui' }));
 
@@ -343,7 +343,7 @@ describe('Jadwal lama permintaan pindah jadwal (D-323)', () => {
     });
 });
 
-describe('Tombol "Pindahkan…" (D-316 (6), design/04 §17)', () => {
+describe('Tombol "Pindahkan…" (D-316 (6), domains/08-assistant-calendar/ui-panels.md §3.10)', () => {
     it('tampil bila actions.reorder atau actions.reschedule; memanggil onMoveRequest(id, tombol)', async () => {
         detail = detailFixture({
             status: 'registered',
