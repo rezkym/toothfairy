@@ -12,7 +12,7 @@ import type {
     WhatsappConnection,
 } from '../src/whatsapp-connection.ts';
 
-// Harapan diambil dari 03-system-design.md §8 (kontrak endpoint, HMAC,
+// Harapan diambil dari domains/12-whatsapp-service/backend.md §1 (kontrak endpoint, HMAC,
 // idempotensi 10 menit, log tanpa message/nomor lengkap) dan keputusan D-196.
 // Koneksi WhatsApp selalu palsu: tidak ada Baileys dan tidak ada jaringan.
 const secret = 'rahasia-uji-server';

@@ -8,7 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Notifications\Notification;
 
 /**
- * Kode reset manual dibuat untuk akun penerima (03 §9, D-24, D-204). Tanpa kode, nama pembuat, nomor HP, atau URL.
+ * Kode reset manual dibuat untuk akun penerima (domains/09-notifications/backend.md §6.2, D-24, D-204). Tanpa kode, nama pembuat, nomor HP, atau URL.
  * Pembuat selain Superadmin, dokter, dan asisten adalah pemegang `users.manage` (Admin dan lainnya) → peran `admin` [D-220 (1), D-221].
  */
 class ManualPasswordResetIssued extends Notification

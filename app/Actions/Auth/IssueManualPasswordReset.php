@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Membuat kode reset manual untuk satu akun (03-system-design.md §5.6 "Reset manual" butir 1, D-24, D-36, D-204).
+ * Membuat kode reset manual untuk satu akun (domains/01-auth-account/spec.md §Pemulihan dengan kode reset dari klinik, D-24, D-36, D-204).
  * Hanya hash SHA-256 yang disimpan; kode asli dikembalikan sekali ke pemanggil. Kode lama yang belum dipakai dibatalkan
  * lewat `revoked_at` (UPDATE, tanpa hapus). Otorisasi diperiksa pemanggil (Policy).
  */

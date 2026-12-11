@@ -25,7 +25,7 @@ import type {
 } from '../src/whatsapp-connection.ts';
 
 // Harapan diambil dari keputusan D-196 (pemetaan event → state, aturan
-// reconnect, loggedOut → pindahkan sesi, sesi 700) dan 07-security.md §8.
+// reconnect, loggedOut → pindahkan sesi, sesi 700) dan 04-security-privacy.md §Secret.
 // Socket selalu palsu: tidak ada Baileys sungguhan dan tidak ada jaringan.
 const phone = '6281234567890';
 const message = 'Kode OTP RAHASIA-123456';
