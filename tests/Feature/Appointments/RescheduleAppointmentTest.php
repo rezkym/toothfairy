@@ -224,7 +224,7 @@ it('Q61, D-131: pengganti ditolak membuat booking lama tidak berubah', function 
     Notification::assertNotSentTo($this->owner, AppointmentRescheduled::class);
 });
 
-it('Q61, domains/04-booking/spec.md §4.2, D-131: pengganti disetujui membatalkan booking lama dengan alasan Dipindahkan ke BK-…', function (string $oldStatus) {
+it('Q61, domains/04-booking/spec.md §4.7 dan domains/04-booking/backend.md §3, D-131: pengganti disetujui membatalkan booking lama dengan alasan Dipindahkan ke BK-…', function (string $oldStatus) {
     Notification::fake();
     requestPatientReschedule($this)->assertRedirect();
     // Booking lama dapat menjadi Terlambat setelah permintaan dikirim.

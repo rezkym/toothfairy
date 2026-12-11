@@ -26,7 +26,7 @@ it('TC-05, NFR-11: menyimpan password registrasi sebagai hash yang cocok tanpa t
     $this->assertDatabaseMissing('users', ['password' => 'SandiFiktif!927']);
 });
 
-it('TC-05, 04-security-privacy.md §Auth: tidak mengirim password dalam respons atau mencatatnya di log saat registrasi', function () {
+it('TC-05, 04-security-privacy.md §Auth dan §Privasi: tidak mengirim password dalam respons atau mencatatnya di log saat registrasi', function () {
     $handler = new TestHandler;
     Log::getLogger()->pushHandler($handler);
 
@@ -38,7 +38,7 @@ it('TC-05, 04-security-privacy.md §Auth: tidak mengirim password dalam respons 
         ->and(json_encode($handler->getRecords(), JSON_THROW_ON_ERROR))->not->toContain('SandiFiktif!927');
 });
 
-it('TC-05, 04-security-privacy.md §Auth: tidak mengembalikan atau mencatat password ketika validasi registrasi gagal', function () {
+it('TC-05, 04-security-privacy.md §Auth dan §Privasi: tidak mengembalikan atau mencatat password ketika validasi registrasi gagal', function () {
     $handler = new TestHandler;
     Log::getLogger()->pushHandler($handler);
 

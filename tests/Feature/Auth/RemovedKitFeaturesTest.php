@@ -73,12 +73,12 @@ it('DL-01: tabel passkeys tidak ada (08-roadmap-status.md §Yang ditunda)', func
     expect(Schema::hasTable('passkeys'))->toBeFalse();
 });
 
-it('DL-01: fitur Fortify verifikasi email dan reset password lewat email tidak aktif (05-code-style.md §6)', function () {
+it('DL-01: fitur Fortify verifikasi email dan reset password lewat email tidak aktif (08-roadmap-status.md §Yang ditunda; 05-code-style.md §6)', function () {
     expect(Features::enabled(Features::emailVerification()))->toBeFalse()
         ->and(Features::enabled(Features::resetPasswords()))->toBeFalse();
 });
 
-it('DL-01: model User tidak memakai verifikasi email (05-code-style.md §6)', function () {
+it('DL-01: model User tidak memakai verifikasi email (08-roadmap-status.md §Yang ditunda; 05-code-style.md §6)', function () {
     expect(new User)->not->toBeInstanceOf(MustVerifyEmail::class);
 });
 
@@ -133,7 +133,7 @@ it('DL-01: route dashboard dan pengaturan tidak memakai middleware verifikasi em
     'user-password.update',
 ]);
 
-it('DL-01: halaman login tidak mengirim data reset password lewat email (05-code-style.md §6)', function () {
+it('DL-01: halaman login tidak mengirim data reset password lewat email (08-roadmap-status.md §Yang ditunda; 05-code-style.md §6)', function () {
     $this->get(route('login'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -143,7 +143,7 @@ it('DL-01: halaman login tidak mengirim data reset password lewat email (05-code
         );
 });
 
-it('DL-01: halaman profil tidak mengirim data verifikasi email (05-code-style.md §6)', function () {
+it('DL-01: halaman profil tidak mengirim data verifikasi email (08-roadmap-status.md §Yang ditunda; 05-code-style.md §6)', function () {
     $user = User::factory()->withCurrentConsent()->create();
 
     $this->actingAs($user)
