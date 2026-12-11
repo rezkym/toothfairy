@@ -56,7 +56,7 @@ it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fok
     $page->keys('@login-to-book', ['Tab'])->assertScript('document.activeElement.id', 'branch');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 
-    // Hari ini tanpa sesi, jadi kartu esok yang bisa di-Tab (domains/04-booking/ui.md §3.1); panah kanan pindah ke lusa yang bersesi.
+    // Hari ini tanpa sesi, jadi kartu esok yang bisa di-Tab (domains/04-booking/ui.md §3.1, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal); panah kanan pindah ke lusa yang bersesi.
     $page->script('() => document.querySelector(\'[role="radiogroup"][aria-label="Pilih tanggal"] [tabindex="0"]\').focus()');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys('[role="radiogroup"][aria-label="Pilih tanggal"] [tabindex="0"]', ['ArrowRight'])

@@ -291,7 +291,7 @@ function cancelBookingAt(DoctorBranch $practice, Patient $patient, AppointmentSt
     ]);
 }
 
-it('BOOK-07, D-130, D-140, domains/04-booking/ui.md §2.3, design/04-components/01-buttons-forms.md §1, design/04-components/05-overlays-feedback.md §1: Registered sebelum cutoff — tombol outline merah, dialog menyebut pasien, sukses → toast + status Dibatalkan + fokus ke wadah konten', function () {
+it('BOOK-07, D-130, D-140, domains/04-booking/ui.md §2.3 dan §3.3, design/04-components/05-overlays-feedback.md §1: Registered sebelum cutoff — tombol outline merah, dialog menyebut pasien, sukses → toast + status Dibatalkan + fokus ke wadah konten', function () {
     [, , $child, $practice] = detailFixture();
     $appointment = detailBooking($practice, $child, AppointmentStatus::Registered);
 
@@ -299,7 +299,7 @@ it('BOOK-07, D-130, D-140, domains/04-booking/ui.md §2.3, design/04-components/
         ->assertSeeIn(CANCEL_TRIGGER, 'Batalkan pendaftaran')
         ->assertMissing('@appointment-cutoff-notice');
 
-    // Pemicu di halaman = outline bertuliskan merah (--danger-foreground), bukan isi merah (design/04-components/01-buttons-forms.md §1).
+    // Pemicu di halaman = outline bertuliskan merah (--danger-foreground), bukan isi merah (domains/04-booking/ui.md §3.3).
     $style = $page->script(<<<'JS'
         () => {
             const probe = document.createElement('span');

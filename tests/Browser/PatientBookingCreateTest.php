@@ -13,7 +13,7 @@ use Carbon\CarbonImmutable;
 
 /**
  * BOOK-01, BOOK-11, BOOK-14, BOOK-19, D-15, DL-50; halaman `patient/booking/create` (domains/04-booking/ui.md §2.1) varian pasien
- * domains/04-booking/ui.md §2.1, §3, §4.1, §5 dan §6, serta design/06-accessibility.md §Fokus keyboard; alert design/04-components/02-cards-alerts-badges.md §3; teks dan keputusan D-118. Kontrak props/422 D-116/D-117 sudah
+ * domains/04-booking/ui.md §2.1, §3, §4.1, §5 dan §6, serta design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal; alert design/04-components/02-cards-alerts-badges.md §3; teks dan keputusan D-118. Kontrak props/422 D-116/D-117 sudah
  * dibuktikan `tests/Feature/Appointments/OnlineBookingHttpTest.php`, tidak diulang di sini (06-testing-pola-browser.md §Kapan Browser dipakai [D-111]). Isi halaman
  * (judul, panel, checklist, alert sudah terdaftar/kuota tinggal 1, tombol Kembali, seluruh mode ubah jadwal) dibuktikan
  * Vitest `pages/patient/booking/create.test.tsx` [D-402]; di sini hanya 422 dari server sungguhan, gagal jaringan,
@@ -125,7 +125,7 @@ it('domains/04-booking/ui.md §5, design/04-components/05-overlays-feedback.md �
     expect(Appointment::query()->count())->toBe(0);
 });
 
-it('06-testing-pola-browser.md §Keyboard saja, domains/04-booking/ui.md §3.1, design/06-accessibility.md §Fokus keyboard, D-114: alur keyboard — fokus terlihat, Spasi memilih sesi, Tab ke pasien lalu "Daftar"', function () {
+it('06-testing-pola-browser.md §Keyboard saja, domains/04-booking/ui.md §3.1, design/06-accessibility.md §Fokus keyboard, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal, D-114: alur keyboard — fokus terlihat, Spasi memilih sesi, Tab ke pasien lalu "Daftar"', function () {
     [, , , $practice] = bookingCreateFixture();
     $first = bookingCreateSession($practice, '08:00');
     $second = bookingCreateSession($practice, '16:00');
@@ -291,7 +291,7 @@ it('DL-35, DL-45, domains/04-booking/ui.md §5, D-143 butir 6: 422 server (batas
     expect(Appointment::query()->where('rescheduled_from_appointment_id', $appointment->id)->exists())->toBeFalse();
 });
 
-it('06-testing-pola-browser.md §Keyboard saja, domains/04-booking/ui.md §3.1, D-114: mode ubah jadwal — keyboard saja, Spasi memilih sesi, Tab ke "Ubah jadwal", Enter mengirim, fokus ke judul sheet', function () {
+it('06-testing-pola-browser.md §Keyboard saja, domains/04-booking/ui.md §3.1, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal, D-114: mode ubah jadwal — keyboard saja, Spasi memilih sesi, Tab ke "Ubah jadwal", Enter mengirim, fokus ke judul sheet', function () {
     [, $appointment, , $target] = bookingRescheduleFixture();
 
     $page = bookingReschedulePage($appointment);

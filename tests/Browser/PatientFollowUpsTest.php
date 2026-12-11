@@ -81,7 +81,7 @@ it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fok
     $home->keys('@next-follow-up-link', ['Enter'])->assertPathIs('/follow-ups');
 });
 
-it('NFR-01, design/03-layout-navigation.md §3 dan §6, design/04-components/03-tables-lists.md §Daftar baris dan ringkasan (K1) [D-190]: halaman Kontrol dan kartu Beranda rapi di 390/768/1440 tanpa scroll horizontal; tombol utama 44/40px, penuh lebar di ponsel; badge tidak terpotong', function () {
+it('NFR-01, design/03-layout-navigation.md §3 dan §6, design/04-components/04-data-table.md §Pemakaian dan fitur (K1) [D-190]: halaman Kontrol dan kartu Beranda rapi di 390/768/1440 tanpa scroll horizontal; tombol utama 44/40px, penuh lebar di ponsel; badge tidak terpotong', function () {
     [, $self, , $visits] = followUpsFixture();
     $followUp = patientFollowUpOf($visits[$self->id], 7, str_repeat('Kontrol tambalan gigi geraham kiri dan pembersihan karang gigi. ', 3));
 

@@ -38,7 +38,7 @@ function historyListsFixture(): void
     }
 }
 
-it('D-255, design/04-components/03-tables-lists.md §Daftar baris dan ringkasan, D-286, D-287, D-291, D-294: Riwayat kunjungan berpaginasi dan bisa dicari — rentang di baris bawah, tombol paginasi, cari otomatis menyaring, tidak ditemukan, tanpa scroll horizontal', function (string $path, string $searchId, string $nav, string $info, string $notFound) {
+it('D-255, design/04-components/04-data-table.md §Pemakaian dan fitur, D-286, D-287, D-291, D-294: Riwayat kunjungan berpaginasi dan bisa dicari — rentang di baris bawah, tombol paginasi, cari otomatis menyaring, tidak ditemukan, tanpa scroll horizontal', function (string $path, string $searchId, string $nav, string $info, string $notFound) {
     historyListsFixture();
     $page = visit($path);
     // D-291: rentang "1–10 dari N" di baris bawah `{tabel}-pagination` di baris bawah tabel, bukan di nav paginasi.
