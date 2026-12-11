@@ -709,7 +709,7 @@ void describe('OPS-01, DL-23: idempotensi request_id (Map in-memory, TTL 10 meni
     });
 });
 
-void describe('OPS-01, PRD §10.5: log tidak memuat isi pesan, nomor lengkap, atau rahasia', () => {
+void describe('OPS-01, domains/12-whatsapp-service/backend.md §1: log tidak memuat isi pesan, nomor lengkap, atau rahasia', () => {
     void test('semua jalur (sukses, ulang, 401, 422, 503, 502) tidak membocorkan data sensitif', async (t) => {
         const ctx = await startTestServer(t);
         ctx.connection.qr = '2@string-qr-rahasia,kunci-publik,kunci-privat';
