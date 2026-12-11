@@ -54,7 +54,7 @@ it('SCHED-01, D-76, D-77: tambah cabang menampilkan toast bernama cabang dan bar
         ->assertDontSee('Belum ada cabang.');
 });
 
-it('SCHED-01, design/04 §2.1: galat tampil di bawah field dengan aria-describedby dan fokus ke field pertama', function () {
+it('SCHED-01, design/04-components/01-buttons-forms.md §5: galat tampil di bawah field dengan aria-describedby dan fokus ke field pertama', function () {
     branchAdmin();
     Clinic::factory()->create();
 
@@ -98,7 +98,7 @@ it('OPS-07, D-77: ubah cabang membuka sheet berisi nilai saat ini, menyimpan, la
         ->assertSeeIn("@branch-{$branch->id}", 'Alamat baru');
 });
 
-it('design/07 §5: sheet mengurung fokus, Esc menutup, dan fokus kembali ke tombol Ubah', function () {
+it('design/06-accessibility.md §Fokus keyboard: sheet mengurung fokus, Esc menutup, dan fokus kembali ke tombol Ubah', function () {
     branchAdmin();
     $branch = Branch::factory()->create();
 
@@ -116,7 +116,7 @@ it('design/07 §5: sheet mengurung fokus, Esc menutup, dan fokus kembali ke tomb
         ->assertScript('document.activeElement.dataset.test', "edit-branch-{$branch->id}");
 });
 
-it('08-testing §5A: keyboard — Enter pada tombol utama membuka sheet, Enter di field mengirim form, fokus kembali ke pemicu', function () {
+it('06-testing-pola-browser.md §Keyboard saja: keyboard — Enter pada tombol utama membuka sheet, Enter di field mengirim form, fokus kembali ke pemicu', function () {
     branchAdmin();
     Clinic::factory()->create();
 
@@ -136,7 +136,7 @@ it('08-testing §5A: keyboard — Enter pada tombol utama membuka sheet, Enter d
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, field tetap terlihat, target sentuh sesuai lebar', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1: tanpa scroll horizontal, satu h1, field tetap terlihat, target sentuh sesuai lebar', function () {
     branchAdmin();
     $branch = Branch::factory()->create([
         'name' => 'Cabang Dengan Nama Yang Cukup Panjang Sekali Untuk Menguji Tata Letak',

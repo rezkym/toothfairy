@@ -223,7 +223,7 @@ it('D-331: halaman tanpa filter (staff/patients) — hanya baris 2: "Baris per h
     }
 });
 
-it('D-392 (S6), design/04 §7.4: ponsel 390 — "Baris per halaman" selalu di kanan, juga tanpa "Urutkan menurut" (tabel kosong) dan dengannya; ≥768px tetap di kiri sejajar bingkai (D-331)', function () {
+it('D-392 (S6), design/04-components/04-data-table.md §Baris per halaman: ponsel 390 — "Baris per halaman" selalu di kanan, juga tanpa "Urutkan menurut" (tabel kosong) dan dengannya; ≥768px tetap di kiri sejajar bingkai (D-331)', function () {
     topBarDoctorWithPatients();
 
     $page = null;
@@ -382,7 +382,7 @@ it('D-331: staff/approvals — susunan sama; ringkasan pilihan tetap ada di bari
     }
 });
 
-it('D-331, R4, design/07 §5: urutan Tab dengan Reset (1440, 768, 390) — ≥768px: filter → Reset → Baris per halaman → Cari → tabel; 390px: filter → Reset → Cari → "Urutkan menurut" → "Baris per halaman" → tabel; cincin fokus terlihat di tiap perhentian', function () {
+it('D-331, R4, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal: urutan Tab dengan Reset (1440, 768, 390) — ≥768px: filter → Reset → Baris per halaman → Cari → tabel; 390px: filter → Reset → Cari → "Urutkan menurut" → "Baris per halaman" → tabel; cincin fokus terlihat di tiap perhentian', function () {
     topBarAuditLogAdmin();
 
     $page = null;
@@ -552,7 +552,7 @@ it('D-331, D-333: staff/delegations — tiap tab punya bar atas sendiri: "Baris 
     }
 })->with(['dokter', 'asisten']);
 
-it('D-331, D-333, design/07 §5: staff/delegations 390px (tab Delegasi lalu Permintaan) — urutan Tab cari → "Urutkan menurut" → "Baris per halaman" → perhentian berikutnya di bawah bar atas, cincin fokus di tiap perhentian; tab bercincin fokus', function (string $role) {
+it('D-331, D-333, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal: staff/delegations 390px (tab Delegasi lalu Permintaan) — urutan Tab cari → "Urutkan menurut" → "Baris per halaman" → perhentian berikutnya di bawah bar atas, cincin fokus di tiap perhentian; tab bercincin fokus', function (string $role) {
     $perPageKeys = topBarDelegations($role);
 
     // Fixture dibuat sekali per peran; tab hanya mengubah URL (K1: satu `visit`, `navigate` per tab).

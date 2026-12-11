@@ -51,7 +51,7 @@ it('AUTH-07, D-62: password sama dengan password sementara ditolak dengan pesan 
     $page->assertScript('document.activeElement.id', 'password');
 });
 
-it('08-testing §5A, design/07 §5: alur keyboard berurutan dan dapat disubmit dengan Enter', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard: alur keyboard berurutan dan dapat disubmit dengan Enter', function () {
     $user = User::factory()->temporaryAccount()->withCurrentConsent()->create();
     $this->actingAs($user);
 
@@ -73,7 +73,7 @@ it('08-testing §5A, design/07 §5: alur keyboard berurutan dan dapat disubmit d
     expect($user->fresh()->must_change_password)->toBeFalse();
 });
 
-it('NFR-01, design/06: kerangka auth tanpa nav/menu pengguna dan halaman dengan error tidak bergulir horizontal', function () {
+it('NFR-01, domains/01-auth-account/ui.md §2: kerangka auth tanpa nav/menu pengguna dan halaman dengan error tidak bergulir horizontal', function () {
     temporaryAccountLoggedIn();
 
     $page = visit('/password/change-temporary');

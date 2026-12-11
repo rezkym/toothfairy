@@ -31,7 +31,7 @@ it('OQ-35: dokter login membuka halaman yang tidak ada — "Kembali ke Beranda" 
         ->assertPathIs('/staff/dashboard');
 });
 
-it('OQ-35, design/07 §5: fokus keyboard terlihat pada tombol, dan tanpa scroll horizontal di 390/768/1440', function () {
+it('OQ-35, design/06-accessibility.md §Fokus keyboard, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh: fokus keyboard terlihat pada tombol, dan tanpa scroll horizontal di 390/768/1440', function () {
     $page = visit('/tidak-ada-halaman-ini');
 
     foreach ([390, 768, 1440] as $width) {

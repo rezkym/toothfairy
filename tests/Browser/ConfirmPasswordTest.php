@@ -19,7 +19,7 @@ it('AUTH-14: kolom password langsung difokuskan', function () {
     confirmPasswordPage()->assertScript('document.activeElement.id', 'password');
 });
 
-it('08-testing §5A: Enter di kolom password mengirim konfirmasi', function () {
+it('06-testing-pola-browser.md §Keyboard saja: Enter di kolom password mengirim konfirmasi', function () {
     $user = User::factory()->withCurrentConsent()->create();
     $this->actingAs($user);
 

@@ -33,7 +33,7 @@ function adminWorkFixture(): array
     return [$branch, $doctor, $appointment];
 }
 
-it('D-244 P5, P6, design/03 §2, design/07 §5: peringatan toleransi lintas cabang tanpa menyebut cabang lain, tanpa scroll horizontal di 390/768/1440', function () {
+it('D-244 P5, P6, design/03-layout-navigation.md §2, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh: peringatan toleransi lintas cabang tanpa menyebut cabang lain, tanpa scroll horizontal di 390/768/1440', function () {
     [$branch, $doctor] = adminWorkFixture();
     $admin = User::factory()->withCurrentConsent()->adminOf($branch)->create();
     test()->actingAs($admin);

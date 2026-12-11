@@ -94,7 +94,7 @@ it('OPS-07, D-229, D-231 b: dialog nonaktifkan mengubah badge dan menampilkan to
     expect($doctor->refresh()->is_active)->toBeTrue();
 });
 
-it('08-testing §5A, design/07 §5, D-114: menu, sheet, dan dialog bisa dikerjakan dengan keyboard; fokus kembali ke menu baris dengan cincin fokus', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard, D-114: menu, sheet, dan dialog bisa dikerjakan dengan keyboard; fokus kembali ke menu baris dengan cincin fokus', function () {
     dsbSuperadmin();
     $branch = Branch::factory()->create();
     $doctor = dsbDoctor('drg. Heidi Mariska');
@@ -131,7 +131,7 @@ it('08-testing §5A, design/07 §5, D-114: menu, sheet, dan dialog bisa dikerjak
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §6, design/04 §1/§7.1/§8: tanpa scroll horizontal, satu h1, menu bertarget sentuh, status tetap terlihat, sheet dan dialog muat layar di 390/768/1440', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, design/04-components/05-overlays-feedback.md §1 dan §2: tanpa scroll horizontal, satu h1, menu bertarget sentuh, status tetap terlihat, sheet dan dialog muat layar di 390/768/1440', function () {
     dsbSuperadmin();
     $branch = Branch::factory()->create(['name' => 'Cabang Dengan Nama Yang Cukup Panjang Sekali Untuk Menguji Tata Letak']);
     $doctor = dsbDoctor('drg. Nama Tampil Yang Sangat Panjang Sekali Untuk Menguji Tata Letak Baris', ['late_after_minutes' => 15]);

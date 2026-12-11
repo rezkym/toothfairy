@@ -48,7 +48,7 @@ function aldtSortButton(string $title): string
     return 'button[aria-label="Urutkan '.$title.'"]';
 }
 
-it('NFR-01, design/04 §7.1a, design/07 §5: tanpa scroll horizontal di 390/768/1440; urut dan Detail terjangkau', function (string $viewer) {
+it('NFR-01, design/04-components/04-data-table.md §Urut kolom, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal: tanpa scroll horizontal di 390/768/1440; urut dan Detail terjangkau', function (string $viewer) {
     $viewer === 'superadmin' ? aldtSuperadmin() : aldtBranchAdmin();
     $page = visit('/admin/audit-log?sort=causer&direction=desc');
 
@@ -71,7 +71,7 @@ it('NFR-01, design/04 §7.1a, design/07 §5: tanpa scroll horizontal di 390/768/
     expect($detail)->toBe(['height' => 44, 'inside' => true]);
 })->with(['superadmin' => ['superadmin'], 'admin cabang' => ['admin']]);
 
-it('design/07 §5: cincin fokus terlihat pada tombol urut dan Detail', function () {
+it('design/06-accessibility.md §Fokus keyboard: cincin fokus terlihat pada tombol urut dan Detail', function () {
     aldtSuperadmin();
     $page = visit('/admin/audit-log')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
 

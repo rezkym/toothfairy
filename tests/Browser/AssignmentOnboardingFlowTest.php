@@ -189,7 +189,7 @@ it('D-91/D-94: sheet Ubah jadwal — kuota dan Aktif diubah, perubahan terkirim 
         ->and($assignment->refresh()->status)->toBe(AssignmentStatus::Active);
 });
 
-it('design/07 §5, 08-testing §5A: keyboard — Spasi mencentang, Enter membuka sheet, Esc mengembalikan fokus, Enter mengirim', function () {
+it('design/06-accessibility.md §Fokus keyboard, 06-testing-pola-browser.md §Keyboard saja: keyboard — Spasi mencentang, Enter membuka sheet, Esc mengembalikan fokus, Enter mengirim', function () {
     $assignment = onboardingAssistant(15);
     onboardingSchedule($assignment);
 
@@ -221,7 +221,7 @@ it('design/07 §5, 08-testing §5A: keyboard — Spasi mencentang, Enter membuka
     expect($assignment->refresh()->status)->toBe(AssignmentStatus::Active);
 });
 
-it('NFR-01, design/04 §1: tanpa scroll horizontal, satu h1 terlihat, target sentuh sesuai lebar', function () {
+it('NFR-01, design/04-components/01-buttons-forms.md §1: tanpa scroll horizontal, satu h1 terlihat, target sentuh sesuai lebar', function () {
     $assignment = onboardingAssistant(15);
     $assignment->branch->update(['name' => 'Cabang Dengan Nama Yang Cukup Panjang Sekali Untuk Menguji Tata Letak']);
     $schedule = onboardingSchedule($assignment, ['day_of_week' => 3, 'start_time' => '08:00', 'end_time' => '12:00']);

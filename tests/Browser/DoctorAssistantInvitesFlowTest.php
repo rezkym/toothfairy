@@ -57,7 +57,7 @@ it('D-241 butir 1: Batalkan lewat dialog — toast, daftar diperbarui tanpa unda
     expect($inviteA->refresh()->status)->toBe(InviteStatus::Revoked);
 });
 
-it('NFR-01, design/03 §6, design/07 §5: sheet dan dialog Batalkan tanpa scroll horizontal di 390/768/1440; fokus kembali ke menu', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh, design/06-accessibility.md §Fokus keyboard: sheet dan dialog Batalkan tanpa scroll horizontal di 390/768/1440; fokus kembali ke menu', function () {
     [, , $doctor] = inviteListFixture('superadmin');
     $page = visit('/admin/doctors');
 

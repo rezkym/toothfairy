@@ -150,7 +150,7 @@ it('BOOK-14, D-120, D-122: Setujui di sheet menyimpan, toast menyebut nama dan n
         ->and($appointment->fresh()->queue_number)->toBe(1);
 });
 
-it('BOOK-14, D-120, D-122, design/04 §8.1: Tolak membuka dialog alasan wajib; galat di bawah field; sukses toast dan tersimpan', function () {
+it('BOOK-14, D-120, D-122, design/04-components/05-overlays-feedback.md §1: Tolak membuka dialog alasan wajib; galat di bawah field; sukses toast dan tersimpan', function () {
     $owner = approvalDoctor();
     $appointment = pendingApproval(approvalSession($owner), 'Siti Aminah', 'RM-2036-00007');
 
@@ -190,7 +190,7 @@ it('BOOK-14, D-120, D-122, design/04 §8.1: Tolak membuka dialog alasan wajib; g
         ->and($appointment->fresh()->rejection_reason)->toBe('Dokter berhalangan');
 });
 
-it('D-120, D-122, design/04 §1: sesi ditutup — Setujui nonaktif di baris dan sheet dengan alasan terlihat; Tolak tetap ada', function () {
+it('D-120, D-122, design/04-components/01-buttons-forms.md §1: sesi ditutup — Setujui nonaktif di baris dan sheet dengan alasan terlihat; Tolak tetap ada', function () {
     $owner = approvalDoctor();
     $appointment = pendingApproval(approvalSession($owner, attributes: ['state' => SessionState::Closed]), 'Siti Aminah', 'RM-2036-00007');
 
@@ -204,7 +204,7 @@ it('D-120, D-122, design/04 §1: sesi ditutup — Setujui nonaktif di baris dan 
         ->assertPresent('@sheet-reject-button');
 });
 
-it('08-testing §5A, D-114, design/04 §8.1: keyboard — fokus terlihat, Enter membuka sheet, fokus terkurung, Esc kembali; dialog tolak fokus awal Kembali dan Esc kembali ke Tolak', function () {
+it('06-testing-pola-browser.md §Keyboard saja, D-114, design/04-components/05-overlays-feedback.md §1: keyboard — fokus terlihat, Enter membuka sheet, fokus terkurung, Esc kembali; dialog tolak fokus awal Kembali dan Esc kembali ke Tolak', function () {
     $owner = approvalDoctor();
     $appointment = pendingApproval(approvalSession($owner), 'Siti Aminah', 'RM-2036-00007');
 
@@ -240,7 +240,7 @@ it('08-testing §5A, D-114, design/04 §8.1: keyboard — fokus terlihat, Enter 
         ->assertScript('document.activeElement.dataset.test', "view-approval-{$appointment->id}");
 });
 
-it('design/04 §7.1a, NFR-01: nama pasien panjang yang patah baris tidak menimpa No. RM di sel Pasien (390/768/1024/1440)', function () {
+it('design/04-components/03-tables-lists.md §Aksi baris, NFR-01: nama pasien panjang yang patah baris tidak menimpa No. RM di sel Pasien (390/768/1024/1440)', function () {
     $owner = approvalDoctor();
     $appointment = pendingApproval(approvalSession($owner), 'Siti Aminah Binti Abdullah Rahman', 'RM-2036-00007');
 
@@ -257,7 +257,7 @@ it('design/04 §7.1a, NFR-01: nama pasien panjang yang patah baris tidak menimpa
     }
 });
 
-it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, target sentuh, daftar dua baris di ponsel, sheet tanpa scroll horizontal', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1: tanpa scroll horizontal, satu h1, target sentuh, daftar dua baris di ponsel, sheet tanpa scroll horizontal', function () {
     $owner = approvalDoctor('Cabang Dengan Nama Yang Cukup Panjang Sekali Untuk Menguji Tata Letak');
     $running = pendingApproval(runningApprovalSession($owner), 'Siti Aminah Binti Abdullah Rahman', 'RM-2036-00007');
     $later = pendingApproval(approvalSession($owner), 'Budi Santoso', 'RM-2036-00008');

@@ -127,7 +127,7 @@ it('D-304, D-297, D-331: baris bawah di 390, 768, dan 1440px — rentang kiri da
     }
 });
 
-it('D-304, D-331, design/07 §5: keyboard — dari kontrol terakhir tabel Tab mendarat di "Ke halaman berikutnya" (« ‹ nonaktif terlewati), lalu "Ke halaman terakhir"; cincin fokus terlihat', function () {
+it('D-304, D-331, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal: keyboard — dari kontrol terakhir tabel Tab mendarat di "Ke halaman berikutnya" (« ‹ nonaktif terlewati), lalu "Ke halaman terakhir"; cincin fokus terlihat', function () {
     bottomBarDoctorWithPatients();
 
     $page = bottomBarPage(1440);

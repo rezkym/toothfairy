@@ -28,7 +28,7 @@ function probeWithStyle(string $style): string
     return "(() => { const probe = document.createElement('div'); probe.style.cssText = '{$style}'; document.body.appendChild(probe); return probe; })()";
 }
 
-it('D-252: latar login --background, tombol utama --primary, token warna sesuai keputusan tema (status dan brand pink sesuai design/02 §5), radius dasar 12px', function () {
+it('D-252: latar login --background, tombol utama --primary, token warna sesuai keputusan tema (status dan brand pink sesuai design/02-design-tokens.md §5), radius dasar 12px', function () {
     $page = visit('/login')->assertNoJavaScriptErrors();
 
     // Satu kunjungan memeriksa semuanya; selisih dikumpulkan per nama (token atau butir) agar satu kegagalan tidak menutupi yang lain
@@ -102,14 +102,14 @@ it('D-252: latar login --background, tombol utama --primary, token warna sesuai 
     expect($selisih)->toBe([], 'nilai yang tidak sesuai keputusan tema D-252');
 });
 
-it('DL-47: bayangan melayang --shadow-float = 0 8px 24px rgb(17 24 39 / 0.12) (design/02 §8)', function () {
+it('DL-47: bayangan melayang --shadow-float = 0 8px 24px rgb(17 24 39 / 0.12) (design/02-design-tokens.md §8)', function () {
     $page = visit('/login')->assertNoJavaScriptErrors();
     $probe = probeWithStyle('box-shadow: var(--shadow-float)');
 
     expect($page->script("() => getComputedStyle({$probe}).boxShadow"))->toBe('rgba(17, 24, 39, 0.12) 0px 8px 24px 0px');
 });
 
-it('DL-46: teks halaman memakai Plus Jakarta Sans dan hanya font itu yang dimuat; angka tabular-nums punya lebar sama, "111" selebar "888" (design/02 §6.1)', function () {
+it('DL-46: teks halaman memakai Plus Jakarta Sans dan hanya font itu yang dimuat; angka tabular-nums punya lebar sama, "111" selebar "888" (design/02-design-tokens.md §6.1)', function () {
     $page = visit('/login')->assertNoJavaScriptErrors();
 
     $hasil = $page->script(<<<'JS'

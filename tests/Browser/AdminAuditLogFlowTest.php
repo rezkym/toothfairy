@@ -29,7 +29,7 @@ function adminAuditFixture(): array
     return [$a, $b];
 }
 
-it('NFR-01, design/03 §6, design/04 §8, design/07 §5: audit log Admin di 390/768/1440 tanpa scroll horizontal', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/05-overlays-feedback.md §1 dan §2, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh: audit log Admin di 390/768/1440 tanpa scroll horizontal', function () {
     adminAuditFixture();
     $page = visit('/admin/audit-log');
 

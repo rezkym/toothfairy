@@ -40,7 +40,7 @@ function practiceAuditFixture(string $role): Doctor
     return $mine;
 }
 
-it('NFR-01, design/03 §6, design/07 §5: Audit log dokter dan asisten di 390/768/1440 tanpa scroll horizontal; fokus keyboard ke menu dan filter', function (string $role) {
+it('NFR-01, design/03-layout-navigation.md §6, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh, design/06-accessibility.md §Fokus keyboard: Audit log dokter dan asisten di 390/768/1440 tanpa scroll horizontal; fokus keyboard ke menu dan filter', function (string $role) {
     practiceAuditFixture($role);
     $page = visit('/admin/audit-log');
 

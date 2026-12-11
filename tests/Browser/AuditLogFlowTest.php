@@ -164,7 +164,7 @@ it('NFR-15, D-218 K4/K5, D-219 b: identitas pasien dan nama berkas asli tidak pe
     }
 });
 
-it('08-testing §5A, design/07 §5, D-114, D-219 b: tombol Detail, sheet, dan penutupan bisa dengan keyboard; fokus kembali ke tombol dengan cincin fokus', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard, D-114, D-219 b: tombol Detail, sheet, dan penutupan bisa dengan keyboard; fokus kembali ke tombol dengan cincin fokus', function () {
     $logs = alfFixtures();
     $id = $logs['tooth']->id;
 
@@ -197,7 +197,7 @@ it('08-testing §5A, design/07 §5, D-114, D-219 b: tombol Detail, sheet, dan pe
         ->assertQueryStringHas('causer', 'rina');
 });
 
-it('NFR-01, design/03 §6, design/04 §1/§7.1/§8.2, D-219 a, D-300: tanpa scroll horizontal, satu h1, target sentuh, daftar di ponsel, sheet muat layar di 390/768/1440', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, design/04-components/05-overlays-feedback.md §2, D-219 a, D-300: tanpa scroll horizontal, satu h1, target sentuh, daftar di ponsel, sheet muat layar di 390/768/1440', function () {
     $logs = alfFixtures();
     $id = $logs['tooth']->id;
 
@@ -248,7 +248,7 @@ it('NFR-01, design/03 §6, design/04 §1/§7.1/§8.2, D-219 a, D-300: tanpa scro
  * cabang mendapat izin kosong, D-244 (3)), serta `app-sidebar*.test.tsx` (izin → menu). Induk yang tertutup dibuka dulu (D-262);
  * urutan superadmin = design/03-layout-navigation-sidebar.md §2.1.
  */
-it('ACCESS-08, ACCESS-09, design/03 §2.1, D-262, D-244 (3): menu Administrasi per peran — pasien tanpa; asisten dan dokter hanya Audit log; Admin cabang Pengguna, Cabang, Dokter, Audit log; Admin tanpa cabang berizin eksplisit tanpa; Superadmin delapan item berurut', function () {
+it('ACCESS-08, ACCESS-09, design/03-layout-navigation-sidebar.md §2.1, D-262, D-244 (3): menu Administrasi per peran — pasien tanpa; asisten dan dokter hanya Audit log; Admin cabang Pengguna, Cabang, Dokter, Audit log; Admin tanpa cabang berizin eksplisit tanpa; Superadmin delapan item berurut', function () {
     $doctor = Doctor::factory()->create();
     $branch = Branch::factory()->create();
     $unfold = '() => document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test$="-toggle"][aria-expanded="false"]\').forEach((button) => button.click())';

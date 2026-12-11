@@ -113,7 +113,7 @@ it('ACCESS-03, D-83, D-84: tabel undangan berisi kode tersamar, cabang, badge In
         ->toBe(["invite-{$revoked->id}", "invite-{$accepted->id}", "invite-{$expired->id}", "invite-{$pending->id}"]); // D-255: terbaru dulu
 });
 
-it('D-237 butir 4, design/04 §8.1: dialog Batalkan undangan menyebut cabang dan kedaluwarsa tanpa kode; fokus awal di Kembali; Kembali tidak mengubah apa pun', function () {
+it('D-237 butir 4, design/04-components/05-overlays-feedback.md §1: dialog Batalkan undangan menyebut cabang dan kedaluwarsa tanpa kode; fokus awal di Kembali; Kembali tidak mengubah apa pun', function () {
     $owner = inviteDoctor();
     $invite = DoctorAssistantInvite::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $owner->doctor->branches()->value('branches.id'), 'expires_at' => FAR_FUTURE]);
 
@@ -154,7 +154,7 @@ it('D-237 butir 4, D-241 butir 1: konfirmasi membatalkan undangan — toast serv
     $this->assertDatabaseHas('doctor_assistant_invites', ['id' => $target->id]);
 });
 
-it('NFR-01, design/03 §6, design/04 §1/§8.1: tombol Batalkan dan dialognya tanpa scroll horizontal di 390/768/1440; target sentuh sesuai lebar', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1, design/04-components/05-overlays-feedback.md §1: tombol Batalkan dan dialognya tanpa scroll horizontal di 390/768/1440; target sentuh sesuai lebar', function () {
     $branch = Branch::factory()->create(['name' => 'Cabang Dengan Nama Yang Sangat Panjang Sekali Untuk Menguji Tata Letak']);
     $owner = inviteDoctor([$branch]);
     $invite = DoctorAssistantInvite::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'expires_at' => FAR_FUTURE]);
@@ -259,7 +259,7 @@ it('DL-37: Esc menutup dialog yang menampilkan kode dan membuangnya; membuka lag
     $page->click('@create-invite-button')->assertMissing('@invite-code')->assertValue('#valid_days', '7');
 });
 
-it('ACCESS-03, D-83, design/04 §2.1: galat 422 tampil di bawah field dengan aria-describedby dan fokus ke field pertama', function () {
+it('ACCESS-03, D-83, design/04-components/01-buttons-forms.md §5: galat 422 tampil di bawah field dengan aria-describedby dan fokus ke field pertama', function () {
     inviteDoctor();
 
     $page = invitePage();
@@ -288,7 +288,7 @@ it('ACCESS-03, D-83, design/04 §2.1: galat 422 tampil di bawah field dengan ari
         ->assertScript('document.activeElement.id', 'valid_days');
 });
 
-it('design/07 §5: dialog mengurung fokus, fokus masuk ke dialog, Esc menutup, fokus kembali ke tombol Buat undangan', function () {
+it('design/06-accessibility.md §Fokus keyboard: dialog mengurung fokus, fokus masuk ke dialog, Esc menutup, fokus kembali ke tombol Buat undangan', function () {
     inviteDoctor();
 
     $page = invitePage();
@@ -308,7 +308,7 @@ it('design/07 §5: dialog mengurung fokus, fokus masuk ke dialog, Esc menutup, f
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('design/07 §5: alur keyboard penuh — pilih cabang dengan papan ketik, Enter membuat kode, Tutup mengembalikan fokus ke pemicu', function () {
+it('design/06-accessibility.md §Fokus keyboard: alur keyboard penuh — pilih cabang dengan papan ketik, Enter membuat kode, Tutup mengembalikan fokus ke pemicu', function () {
     inviteDoctor();
 
     $page = invitePage();
@@ -324,7 +324,7 @@ it('design/07 §5: alur keyboard penuh — pilih cabang dengan papan ketik, Ente
     expect(DoctorAssistantInvite::query()->count())->toBe(1);
 });
 
-it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar, dialog dan kode muat di layar', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar, dialog dan kode muat di layar', function () {
     $branch = Branch::factory()->create(['name' => 'Cabang Dengan Nama Yang Sangat Panjang Sekali Untuk Menguji Tata Letak']);
     $owner = inviteDoctor([$branch]);
     $assignment = DoctorAssistantAssignment::factory()->create([
@@ -402,7 +402,7 @@ function revokeFixture(): array
     return [$owner, $make('Sari Asisten', AssignmentStatus::Active), $make('Budi Baru', AssignmentStatus::PendingConfiguration), $make('Citra Lama', AssignmentStatus::Revoked)];
 }
 
-it('ACCESS-06, D-87, design/04 §1: tombol Cabut di halaman biasa berupa outline bertuliskan merah --danger-foreground, bukan tombol merah solid', function () {
+it('ACCESS-06, D-87, design/04-components/01-buttons-forms.md §1: tombol Cabut di halaman biasa berupa outline bertuliskan merah --danger-foreground, bukan tombol merah solid', function () {
     [, $active] = revokeFixture();
 
     $page = invitePage();
@@ -413,7 +413,7 @@ it('ACCESS-06, D-87, design/04 §1: tombol Cabut di halaman biasa berupa outline
         ->and($page->script("() => getComputedStyle(document.querySelector('[data-test=\"revoke-assignment-{$active->id}\"]')).borderTopWidth"))->toBe('1px');
 });
 
-it('ACCESS-06, D-87, design/04 §8.1: dialog konfirmasi — fokus awal di Kembali, tombol aksi destructive solid --danger-solid, Kembali outline putih', function () {
+it('ACCESS-06, D-87, design/04-components/05-overlays-feedback.md §1: dialog konfirmasi — fokus awal di Kembali, tombol aksi destructive solid --danger-solid, Kembali outline putih', function () {
     [, $active] = revokeFixture();
 
     $page = invitePage();
@@ -470,7 +470,7 @@ it('ACCESS-06, ACCESS-07, D-86, D-87: konfirmasi mencabut — toast server, badg
         ->not->toBe($page->script("() => getComputedStyle(document.querySelector('[data-test=\"assistant-{$other->id}-status\"] [data-slot=\"badge\"]')).backgroundColor"));
 })->with(['aktif' => ['active'], 'perlu konfigurasi' => ['pending']]);
 
-it('ACCESS-06, D-87, design/07 §5: alur keyboard — Enter membuka dialog, fokus masuk dan terkurung, Esc menutup dan fokus kembali ke tombol pemicu', function () {
+it('ACCESS-06, D-87, design/06-accessibility.md §Fokus keyboard: alur keyboard — Enter membuka dialog, fokus masuk dan terkurung, Esc menutup dan fokus kembali ke tombol pemicu', function () {
     [, $active] = revokeFixture();
 
     $page = invitePage();
@@ -491,7 +491,7 @@ it('ACCESS-06, D-87, design/07 §5: alur keyboard — Enter membuka dialog, foku
     expect($active->refresh()->status)->toBe(AssignmentStatus::Active);
 });
 
-it('ACCESS-06, D-87, design/07 §5: konfirmasi lewat papan ketik — Tab ke Cabut asisten lalu Enter mencabut', function () {
+it('ACCESS-06, D-87, design/06-accessibility.md §Fokus keyboard: konfirmasi lewat papan ketik — Tab ke Cabut asisten lalu Enter mencabut', function () {
     [, $active] = revokeFixture();
 
     $page = invitePage();
@@ -531,7 +531,7 @@ it('ACCESS-06, D-86, D-87: galat 422 `assignment` (sudah dicabut di tempat lain)
         ->assertScript('document.activeElement.dataset.test', 'assistants-heading');
 });
 
-it('NFR-01, design/03 §6, design/04 §1/§8.1, D-87: tombol Cabut dan dialog tanpa scroll horizontal di 390/768/1440; target sentuh dan urutan tombol sesuai lebar', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1, design/04-components/05-overlays-feedback.md §1, D-87: tombol Cabut dan dialog tanpa scroll horizontal di 390/768/1440; target sentuh dan urutan tombol sesuai lebar', function () {
     $branch = Branch::factory()->create(['name' => 'Cabang Dengan Nama Yang Sangat Panjang Sekali Untuk Menguji Tata Letak']);
     $owner = inviteDoctor([$branch]);
     $assignment = DoctorAssistantAssignment::factory()->create([

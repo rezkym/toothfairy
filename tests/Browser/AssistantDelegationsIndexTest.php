@@ -37,7 +37,7 @@ function assistantDelegationPage(int $width = 1440, string $query = ''): mixed
     return visit('/staff/delegations'.$query)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('ACCESS-10, design/06 §4, D-174: h1, judul, tombol utama Minta izin edit, dua tab Delegasi lalu Permintaan dengan teks kosong per tab; tanpa tombol Beri delegasi', function () {
+it('ACCESS-10, domains/06-clinical-records/ui.md §2.6, D-174: h1, judul, tombol utama Minta izin edit, dua tab Delegasi lalu Permintaan dengan teks kosong per tab; tanpa tombol Beri delegasi', function () {
     assistantDelegationSetup();
 
     $page = assistantDelegationPage()
@@ -56,7 +56,7 @@ it('ACCESS-10, design/06 §4, D-174: h1, judul, tombol utama Minta izin edit, du
     expect($page->script('() => { const d = document.querySelector(\'[data-test="delegations-tab-delegasi"]\'); const r = document.querySelector(\'[data-test="delegations-tab-permintaan"]\'); return Boolean(d.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING); }'))->toBeTrue();
 });
 
-it('design/03 §2.1, D-174: item Delegasi tampil untuk asisten di grup Dokter tanpa Asisten dan tanpa badge, aktif di halamannya', function () {
+it('design/03-layout-navigation-sidebar.md §2.1, D-174: item Delegasi tampil untuk asisten di grup Dokter tanpa Asisten dan tanpa badge, aktif di halamannya', function () {
     [$owner, $branch, $assistant] = assistantDelegationSetup();
     MedicalEditDelegationRequest::factory()->create([
         'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'assistant_user_id' => $assistant->id,
@@ -118,7 +118,7 @@ it('ACCESS-10, D-36, D-38, D-172, D-174: Minta izin edit — sheet berisi dokter
         ->assertSeeIn("@my-delegation-request-{$request->id}-fields", 'Diagnosis');
 });
 
-it('D-36, D-38, D-172, design/04 §2.1: galat 422 (field kosong tanpa izin tampilan, tanggal lampau, alasan kosong) di bawah field, fokus ke galat pertama, sheet tetap terbuka', function () {
+it('D-36, D-38, D-172, design/04-components/01-buttons-forms.md §5: galat 422 (field kosong tanpa izin tampilan, tanggal lampau, alasan kosong) di bawah field, fokus ke galat pertama, sheet tetap terbuka', function () {
     assistantDelegationSetup();
 
     $page = assistantDelegationPage();
@@ -136,7 +136,7 @@ it('D-36, D-38, D-172, design/04 §2.1: galat 422 (field kosong tanpa izin tampi
     expect(MedicalEditDelegationRequest::query()->count())->toBe(0);
 });
 
-it('D-114, design/07 §5: alur keyboard — Enter membuka sheet, fokus terkurung, Esc menutup dan fokus kembali ke pemicu bercincin fokus', function () {
+it('D-114, design/06-accessibility.md §Fokus keyboard: alur keyboard — Enter membuka sheet, fokus terkurung, Esc menutup dan fokus kembali ke pemicu bercincin fokus', function () {
     assistantDelegationSetup();
 
     $page = assistantDelegationPage();
@@ -156,7 +156,7 @@ it('D-114, design/07 §5: alur keyboard — Enter membuka sheet, fokus terkurung
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §6, design/04 §1/§8.2, K1: tanpa scroll horizontal di 390/768/1440 dengan nama panjang, termasuk sheet terbuka; target sentuh ponsel', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1, design/04-components/05-overlays-feedback.md §2, K1: tanpa scroll horizontal di 390/768/1440 dengan nama panjang, termasuk sheet terbuka; target sentuh ponsel', function () {
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
     $owner->doctor->update(['display_name' => 'drg. Nama Dokter Yang Sangat Panjang Sekali Untuk Menguji Tata Letak']);
     $branch = Branch::factory()->create(['name' => 'Cabang Dengan Nama Yang Sangat Panjang Sekali Untuk Menguji Tata Letak']);

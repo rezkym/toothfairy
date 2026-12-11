@@ -60,7 +60,7 @@ it('D-246: asal Dibatalkan — catatan di baris dan di sheet; permintaan tetap b
     expect($replacement->refresh()->status)->toBe(AppointmentStatus::Registered);
 });
 
-it('design/07 §5: kontras teks catatan di baris dan sheet >= 4,5:1; catatan = teks (bukan warna saja)', function () {
+it('design/06-accessibility.md §Kontras dan penanda status: kontras teks catatan di baris dan sheet >= 4,5:1; catatan = teks (bukan warna saja)', function () {
     $replacement = endedOriginFixture(AppointmentStatus::Cancelled);
     $contrast = <<<'JS'
 (selector) => {

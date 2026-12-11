@@ -50,7 +50,7 @@ it('P9, D-222: Admin menonaktifkan lalu mengaktifkan kembali praktik di cabangny
     expect($pairA->refresh()->is_active)->toBeTrue();
 });
 
-it('NFR-01, design/03 §6, design/04 §8, design/07 §5: admin/doctors Admin di 390/768/1440 tanpa scroll horizontal, dialog muat layar', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/05-overlays-feedback.md §1, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh: admin/doctors Admin di 390/768/1440 tanpa scroll horizontal, dialog muat layar', function () {
     [, , $doctor] = adminDoctorFixture();
     $page = visit('/admin/doctors');
 

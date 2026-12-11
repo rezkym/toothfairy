@@ -107,7 +107,7 @@ it('OPS-09, D-216, D-217: simpan membuat versi baru nonaktif, toast, pindah ke d
         ->assertAttributeMissing('@activate-consent-text-button', 'disabled');
 });
 
-it('OPS-09, TC-53, D-217 c: dialog Aktifkan berisi kalimat design/06, fokus awal Kembali, Esc mengembalikan fokus; konfirmasi mengganti versi aktif dan pelaku diminta setuju ulang', function () {
+it('OPS-09, TC-53, D-217 c: dialog Aktifkan berisi kalimat domains/11-admin-settings/ui.md §4, fokus awal Kembali, Esc mengembalikan fokus; konfirmasi mengganti versi aktif dan pelaku diminta setuju ulang', function () {
     ['v2' => $v2, 'v3' => $v3, 'admin' => $admin] = consentFixtures();
 
     $page = consentShowPage($v3)
@@ -133,7 +133,7 @@ it('OPS-09, TC-53, D-217 c: dialog Aktifkan berisi kalimat design/06, fokus awal
         ->and(ConsentText::query()->where('is_active', true)->count())->toBe(1);
 });
 
-it('08-testing §5A, D-114: keyboard — Tab dari Judul ke Isi teks lalu Simpan, Enter menyimpan; Enter membuka dialog; cincin fokus', function () {
+it('06-testing-pola-browser.md §Keyboard saja, D-114: keyboard — Tab dari Judul ke Isi teks lalu Simpan, Enter menyimpan; Enter membuka dialog; cincin fokus', function () {
     ['v3' => $v3] = consentFixtures();
 
     $page = consentShowPage($v3);
@@ -164,7 +164,7 @@ it('08-testing §5A, D-114: keyboard — Tab dari Judul ke Isi teks lalu Simpan,
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §6, design/04 §1: daftar versi tanpa scroll horizontal, satu h1, target sentuh, daftar dua baris di ponsel', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1: daftar versi tanpa scroll horizontal, satu h1, target sentuh, daftar dua baris di ponsel', function () {
     ['v3' => $v3] = consentFixtures();
     $v3->update(['title' => 'Judul Draf Yang Cukup Panjang Sekali Untuk Menguji Tata Letak Halaman Pada Layar Kecil']);
 
@@ -193,7 +193,7 @@ it('NFR-01, design/03 §6, design/04 §1: daftar versi tanpa scroll horizontal, 
     }
 });
 
-it('NFR-01, design/03 §6, D-217 b: detail versi — dua kolom mulai 1280px, bertumpuk di bawahnya; tanpa scroll horizontal; kontrol 44/40px; dialog muat', function () {
+it('NFR-01, design/03-layout-navigation.md §6, D-217 b: detail versi — dua kolom mulai 1280px, bertumpuk di bawahnya; tanpa scroll horizontal; kontrol 44/40px; dialog muat', function () {
     ['v3' => $v3] = consentFixtures();
     $v3->update(['body' => str_repeat('Kalimat panjang untuk menguji pemenggalan baris pada pratinjau dan editor. ', 30)]);
 

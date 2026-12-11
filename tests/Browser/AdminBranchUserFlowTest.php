@@ -30,7 +30,7 @@ function adminUserFixture(): void
     test()->actingAs(User::factory()->withCurrentConsent()->adminOf($a)->create(['name' => 'Admin Alpha']));
 }
 
-it('NFR-01, design/03 §6, design/04 §8, design/07 §5: admin/users Admin di 390/768/1440 tanpa scroll horizontal', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/05-overlays-feedback.md §1 dan §2, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh: admin/users Admin di 390/768/1440 tanpa scroll horizontal', function () {
     adminUserFixture();
     $page = visit('/admin/users');
 

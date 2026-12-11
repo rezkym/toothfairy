@@ -41,7 +41,7 @@ it('P2: Admin mengubah nama dan alamat lewat sheet terbatas; zona waktu dan stat
     expect($a->refresh()->name)->toBe('Alpha Baru')->and(Activity::query()->where('log_name', 'branches')->sole()->description)->toBe('update_branch');
 });
 
-it('NFR-01, design/03 §6, design/04 §8, design/07 §5: admin/branches Admin di 390/768/1440 tanpa scroll horizontal, sheet muat layar', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/05-overlays-feedback.md §2, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh: admin/branches Admin di 390/768/1440 tanpa scroll horizontal, sheet muat layar', function () {
     [$a] = adminBranchFixture();
     $page = visit('/admin/branches');
 

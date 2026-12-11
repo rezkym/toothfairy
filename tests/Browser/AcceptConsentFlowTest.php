@@ -64,7 +64,7 @@ it('AUTH-15, D-64: error centang dari server tampil di bawah centang dan fokus p
     $page->assertScript('document.activeElement.id', 'consent_accepted');
 });
 
-it('08-testing §5A, design/07 §5: alur keyboard — Space mencentang lalu Enter mengirim', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard: alur keyboard — Space mencentang lalu Enter mengirim', function () {
     $text = activeConsentText();
     $user = consentUser();
 
@@ -82,7 +82,7 @@ it('08-testing §5A, design/07 §5: alur keyboard — Space mencentang lalu Ente
     expect(Consent::query()->where('user_id', $user->id)->where('consent_text_id', $text->id)->exists())->toBeTrue();
 });
 
-it('NFR-01, design/06 §1, D-65: kerangka auth tanpa nav/menu pengguna, teks bergulir 16px, dan halaman tidak bergulir horizontal', function () {
+it('NFR-01, domains/01-auth-account/ui.md §2, D-65: kerangka auth tanpa nav/menu pengguna, teks bergulir 16px, dan halaman tidak bergulir horizontal', function () {
     activeConsentText(['published_at' => '2026-11-07 09:00:00']);
     consentUser(previous: true);
 
