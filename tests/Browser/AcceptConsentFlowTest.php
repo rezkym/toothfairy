@@ -5,8 +5,8 @@ use App\Models\ConsentText;
 use App\Models\User;
 
 /**
- * AUTH-15, OPS-09, TC-53 (browser), NFR-01; isi halaman design/06 §1 baris `auth/accept-consent`
- * + teks D-65; kontrak 03-system-design §2.2 (D-64).
+ * AUTH-15, OPS-09, TC-53 (browser), NFR-01; isi halaman `auth/accept-consent` di domains/01-auth-account/ui.md §3
+ * + teks D-65; kontrak domains/01-auth-account/backend.md §1 dan §3 (D-64).
  * Isi halaman (teks, tanggal, alert, tombol) dibuktikan Vitest `resources/js/pages/auth/accept-consent.test.tsx` + Feature
  * `Consents/ConsentTextVersionTest` [D-402]; file ini hanya alur, kerangka/tata letak terhitung, dan keyboard/fokus.
  */
@@ -64,7 +64,7 @@ it('AUTH-15, D-64: error centang dari server tampil di bawah centang dan fokus p
     $page->assertScript('document.activeElement.id', 'consent_accepted');
 });
 
-it('08-testing §5A, design/07 §5: alur keyboard — Space mencentang lalu Enter mengirim', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard: alur keyboard — Space mencentang lalu Enter mengirim', function () {
     $text = activeConsentText();
     $user = consentUser();
 
@@ -82,7 +82,7 @@ it('08-testing §5A, design/07 §5: alur keyboard — Space mencentang lalu Ente
     expect(Consent::query()->where('user_id', $user->id)->where('consent_text_id', $text->id)->exists())->toBeTrue();
 });
 
-it('NFR-01, design/06 §1, D-65: kerangka auth tanpa nav/menu pengguna, teks bergulir 16px, dan halaman tidak bergulir horizontal', function () {
+it('NFR-01, domains/01-auth-account/ui.md §2, D-65: kerangka auth tanpa nav/menu pengguna, teks bergulir 16px, dan halaman tidak bergulir horizontal', function () {
     activeConsentText(['published_at' => '2026-11-07 09:00:00']);
     consentUser(previous: true);
 

@@ -10,9 +10,9 @@ use App\Models\SystemSetting;
 use App\Models\User;
 
 /**
- * ACCESS-05, TC-13, PRD §11.2 Onboarding; halaman `staff/onboarding/show` (design/06 §4, teks & pola D-94):
- * kerangka onboarding design/03 §8 (sidebar hanya "Onboarding" + "Keluar"), langkah bernomor `<ol>`, status ikon + teks,
- * tombol "Selesaikan onboarding", tidak bisa dilewati; kontrak D-92 (03-system-design §2.2), gerbang global D-92,
+ * ACCESS-05, TC-13, domains/02-access-organization/ui.md §2.5 Onboarding; halaman `staff/onboarding/show` (domains/02-access-organization/ui.md §2.5, teks & pola D-94):
+ * kerangka onboarding design/03-layout-navigation.md §8 (sidebar hanya "Onboarding" + "Keluar"), langkah bernomor `<ol>`, status ikon + teks,
+ * tombol "Selesaikan onboarding", tidak bisa dilewati; kontrak D-92 (domains/02-access-organization/backend.md §1 dan §3), gerbang global D-92,
  * penerimaan kode D-83, sheet jadwal D-91 yang hanya mengubah state lokal (D-94 B).
  */
 
@@ -189,7 +189,7 @@ it('D-91/D-94: sheet Ubah jadwal — kuota dan Aktif diubah, perubahan terkirim 
         ->and($assignment->refresh()->status)->toBe(AssignmentStatus::Active);
 });
 
-it('design/07 §5, 08-testing §5A: keyboard — Spasi mencentang, Enter membuka sheet, Esc mengembalikan fokus, Enter mengirim', function () {
+it('design/06-accessibility.md §Fokus keyboard, 06-testing-pola-browser.md §Keyboard saja: keyboard — Spasi mencentang, Enter membuka sheet, Esc mengembalikan fokus, Enter mengirim', function () {
     $assignment = onboardingAssistant(15);
     onboardingSchedule($assignment);
 
@@ -221,7 +221,7 @@ it('design/07 §5, 08-testing §5A: keyboard — Spasi mencentang, Enter membuka
     expect($assignment->refresh()->status)->toBe(AssignmentStatus::Active);
 });
 
-it('NFR-01, design/04 §1: tanpa scroll horizontal, satu h1 terlihat, target sentuh sesuai lebar', function () {
+it('NFR-01, design/04-components/01-buttons-forms.md §1: tanpa scroll horizontal, satu h1 terlihat, target sentuh sesuai lebar', function () {
     $assignment = onboardingAssistant(15);
     $assignment->branch->update(['name' => 'Cabang Dengan Nama Yang Cukup Panjang Sekali Untuk Menguji Tata Letak']);
     $schedule = onboardingSchedule($assignment, ['day_of_week' => 3, 'start_time' => '08:00', 'end_time' => '12:00']);

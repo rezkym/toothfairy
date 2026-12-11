@@ -17,7 +17,7 @@ use App\Models\User;
  */
 const BOTTOM_BAR = '[data-test="patient-table-pagination"]';
 
-/** Lebar uji (ponsel, tablet, desktop; design/02 §11). */
+/** Lebar uji (ponsel, tablet, desktop; design/02-design-tokens.md §11). */
 const BOTTOM_BAR_WIDTHS = [390, 768, 1440];
 
 /** Dokter dengan 12 pasien di sesinya: halaman 1 berisi 10 baris, paginator selalu dua halaman. */
@@ -39,7 +39,7 @@ function bottomBarDoctorWithPatients(): User
 }
 
 /**
- * Halaman `staff/patients` di `$width`. Pola K1 (08 §3 [D-111] butir 2): test yang memeriksa beberapa lebar memanggilnya dengan
+ * Halaman `staff/patients` di `$width`. Pola K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111]): test yang memeriksa beberapa lebar memanggilnya dengan
  * `$page = null` pada lebar pertama (satu `visit`), lalu menyerahkan `$page` itu kembali pada lebar berikutnya (`resize` + `navigate`).
  */
 function bottomBarPage(int $width, mixed $page = null): mixed
@@ -127,7 +127,7 @@ it('D-304, D-297, D-331: baris bawah di 390, 768, dan 1440px — rentang kiri da
     }
 });
 
-it('D-304, D-331, design/07 §5: keyboard — dari kontrol terakhir tabel Tab mendarat di "Ke halaman berikutnya" (« ‹ nonaktif terlewati), lalu "Ke halaman terakhir"; cincin fokus terlihat', function () {
+it('D-304, D-331, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal: keyboard — dari kontrol terakhir tabel Tab mendarat di "Ke halaman berikutnya" (« ‹ nonaktif terlewati), lalu "Ke halaman terakhir"; cincin fokus terlihat', function () {
     bottomBarDoctorWithPatients();
 
     $page = bottomBarPage(1440);

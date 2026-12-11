@@ -16,20 +16,20 @@ require_once __DIR__.'/AssistantCalendarHelpers.php';
 beforeEach(fn () => calFreezeClock());
 
 /**
- * F2-BR: alur ujung-ke-ujung kalender dashboard asisten (D-306..D-312; 03-system-design §2.2, design/04 §14–§19,
- * design/07 §5). Kontrak data (props, JSON detail/riwayat, Policy, query) sudah dibuktikan Feature `tests/Feature/Calendar`
+ * F2-BR: alur ujung-ke-ujung kalender dashboard asisten (D-306..D-312; domains/08-assistant-calendar/backend.md §1, domains/08-assistant-calendar/ui.md §2 dan §3, domains/08-assistant-calendar/ui-calendar-grid.md §3.1–§3.7, domains/08-assistant-calendar/ui-panels.md §3.9–§3.13,
+ * design/06-accessibility.md §Kalender asisten). Kontrak data (props, JSON detail/riwayat, Policy, query) sudah dibuktikan Feature `tests/Feature/Calendar`
  * dan komponen oleh Vitest: di sini hanya yang butuh browser nyata (tampilan terhitung, keyboard/fokus, tumpukan panel,
  * perilaku Inertia di P-LAPORAN §4). Jam test dibekukan ke 12.00 WIB hari ini untuk test dan server browser (`calFreezeClock`,
  * P3-5; dulu waktu nyata dan gagal sekitar 23.20–23.50): sesi dibuat berjalan di hari lokal cabang WIB (mulai ≤ 30 menit lalu).
  *
  * F2-BR2 (v2, D-313..D-324): test v1 yang bertentangan dengan keputusan v2 diganti di sini dengan harapan setara atau lebih
- * ketat (08-testing §3j); harapan v2 baru ada di `AssistantCalendarV2Test.php`. Helper bersama: `AssistantCalendarHelpers.php`.
+ * ketat (domains/08-assistant-calendar/tests.md §2); harapan v2 baru ada di `AssistantCalendarV2Test.php`. Helper bersama: `AssistantCalendarHelpers.php`.
  */
-it('D-307, design/04 §14 [v2 D-313, D-318, D-319]: asisten murni membuka /dashboard dan melihat kalender (toolbar dengan tanggal-judul, kolom dokter, pita sesi berlabel kecil, kotak; h1 hanya untuk pembaca layar)', function () {
+it('D-307, domains/08-assistant-calendar/ui.md §1, domains/08-assistant-calendar/ui-calendar-grid.md §3.1 [v2 D-313, D-318, D-319]: asisten murni membuka /dashboard dan melihat kalender (toolbar dengan tanggal-judul, kolom dokter, pita sesi berlabel kecil, kotak; h1 hanya untuk pembaca layar)', function () {
     [, $doctor, , $session, $appointments] = calFixture(['Siti Aminah' => AppointmentStatus::Registered, 'Budi Santoso' => AppointmentStatus::Waiting]);
     $range = $session->starts_at->setTimezone('Asia/Jakarta')->format('H.i').'–'.$session->ends_at->setTimezone('Asia/Jakarta')->format('H.i');
 
-    // v1 "@calendar-filter-date" (pemilih berbingkai) diganti tanggal sebagai judul yang juga pemicu pemilih [D-319 (4), design/04 §14.2].
+    // v1 "@calendar-filter-date" (pemilih berbingkai) diganti tanggal sebagai judul yang juga pemicu pemilih [D-319 (4), domains/08-assistant-calendar/ui.md §2.2].
     $page = calPage()
         ->assertTitleContains('Dashboard')
         ->assertPresent(CAL_FRAME)
@@ -42,7 +42,7 @@ it('D-307, design/04 §14 [v2 D-313, D-318, D-319]: asisten murni membuka /dashb
         ->assertSeeIn("@calendar-column-header-doctor-{$doctor->id}", 'drg. Rina Wijaya')
         ->assertPresent("@calendar-session-{$session->id}")
         // v1 header blok ("Cabang Utama", "Terisi 2/5") diganti label kecil "{jam}–{jam} · 2/5"; cabang dan terisi pindah ke
-        // `aria-label`/`title` pita [D-318 (1), design/04 §14.4, 07 §2d].
+        // `aria-label`/`title` pita [D-318 (1), domains/08-assistant-calendar/ui-calendar-grid.md §3.1, domains/08-assistant-calendar/ui.md §4].
         ->assertSeeIn("@calendar-session-label-{$session->id}", "{$range} · 2/5")
         ->assertAttributeContains("@calendar-session-{$session->id}", 'aria-label', 'Cabang Utama')
         ->assertAttributeContains("@calendar-session-{$session->id}", 'aria-label', 'terisi 2 dari 5')
@@ -76,14 +76,14 @@ it('D-307: dokter dan admin tetap melihat dashboard lama, bukan kalender', funct
     expect($page->script('() => document.querySelector("main h1").textContent'))->toBe('Dashboard');
 })->with(['doctor', 'admin']);
 
-it('NFR-01, design/04 §14.2, §14.3, §14.5, §14.9 [v2 D-314, D-319 (4) (7), D-324 (9); D-360]: 390/768/1440 tanpa scroll horizontal halaman; di 390 tampilan Hari satu dokter selebar bingkai tanpa "Semua dokter"; kotak 32px desktop dan ≥44px ponsel; toolbar satu baris hanya ≥1280', function () {
+it('NFR-01, domains/08-assistant-calendar/ui.md §2.2 dan §2.4, domains/08-assistant-calendar/ui-calendar-grid.md §3.4, domains/08-assistant-calendar/ui.md §6.2 [v2 D-314, D-319 (4) (7), D-324 (9); D-360]: 390/768/1440 tanpa scroll horizontal halaman; di 390 tampilan Hari satu dokter selebar bingkai tanpa "Semua dokter"; kotak 32px desktop dan ≥44px ponsel; toolbar satu baris hanya ≥1280', function () {
     [$assistant, $doctor, $branch, $session] = calFixture(['Siti Aminah' => AppointmentStatus::Registered, 'Budi Santoso' => AppointmentStatus::Waiting]);
     calSecondDoctor($assistant, $branch, $session);
 
     // Satu baris toolbar = rentang vertikal tanggal-judul, Hari/Minggu, dan Dokter saling beririsan.
     $oneRow = '() => { const rects = ["calendar-date-title", "calendar-view", "calendar-filter-doctor"].map((id) => document.querySelector(`[data-test="${id}"]`).getBoundingClientRect()); return Math.max(...rects.map((r) => r.top)) < Math.min(...rects.map((r) => r.bottom)); }';
 
-    // Pola K1 (08 §3 butir 2): halaman dibuka sekali, tiap lebar `resize` + `refresh`. Sebelumnya `calPage()` per lebar
+    // Pola K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar): halaman dibuka sekali, tiap lebar `resize` + `refresh`. Sebelumnya `calPage()` per lebar
     // (kunjungan + refresh = 6 navigasi) sempat habis waktu 5 dtk saat F2 paralel berbeban tinggi (T2-LAPORAN).
     $page = visit('/dashboard');
     foreach ([390 => 844, 768 => 1024, 1440 => 900] as $width => $height) {
@@ -121,7 +121,7 @@ it('NFR-01, design/04 §14.2, §14.3, §14.5, §14.9 [v2 D-314, D-319 (4) (7), D
     }
 });
 
-it('design/07 §5, design/04 §14.5, §16.4: Tab ke kartu, panah antar-kartu, Enter membuka detail; Esc menutup panel teratas saja dan fokus kembali ke kartu', function () {
+it('design/06-accessibility.md §Kalender asisten, domains/08-assistant-calendar/ui-calendar-grid.md §3.4, design/04 §16.4: Tab ke kartu, panah antar-kartu, Enter membuka detail; Esc menutup panel teratas saja dan fokus kembali ke kartu', function () {
     [, , , , $appointments] = calFixture(['Siti Aminah' => AppointmentStatus::InService, 'Budi Santoso' => AppointmentStatus::Waiting]);
     $first = $appointments['Siti Aminah'];
     $second = $appointments['Budi Santoso'];
@@ -167,7 +167,7 @@ it('design/07 §5, design/04 §14.5, §16.4: Tab ke kartu, panah antar-kartu, En
         ->assertAttribute(calCard($first), 'aria-expanded', 'false');
 });
 
-it('design/04 §15–§17, D-312 U2/U3: klik kartu → detail (skeleton lalu isi) → wizard langkah 1 → Lanjut → langkah 2 → riwayat bertumpuk → ">" → Batal/Esc + dialog buang isian', function () {
+it('domains/08-assistant-calendar/ui-panels.md §3.10–§3.11, domains/08-assistant-calendar/ui.md §3.8, D-312 U2/U3: klik kartu → detail (skeleton lalu isi) → wizard langkah 1 → Lanjut → langkah 2 → riwayat bertumpuk → ">" → Batal/Esc + dialog buang isian', function () {
     [, , , , $appointments] = calFixture(['Siti Aminah' => AppointmentStatus::InService]);
     $appointment = $appointments['Siti Aminah'];
     // Wizard aktif: kunjungan + catatan ada; tanpa delegasi asisten hanya mengirim permintaan (request_change).
@@ -224,7 +224,7 @@ it('design/04 §15–§17, D-312 U2/U3: klik kartu → detail (skeleton lalu isi
     expect(MedicalRecord::query()->where('visit_id', $visit->id)->value('complaint'))->toBe('Sakit gigi');
 });
 
-it('03 §2.2 "Penyimpanan wizard", D-308, D-312 U2: simpan wizard direct sebagian → PATCH lalu permintaan perubahan; DB berubah; tombol menjadi "Edit catatan pemeriksaan ✓"', function () {
+it('domains/08-assistant-calendar/backend.md §1 (rantai simpan wizard), D-308, D-312 U2: simpan wizard direct sebagian → PATCH lalu permintaan perubahan; DB berubah; tombol menjadi "Edit catatan pemeriksaan ✓"', function () {
     [$assistant, $doctor, , , $appointments] = calFixture(['Siti Aminah' => AppointmentStatus::InService]);
     $appointment = $appointments['Siti Aminah'];
     // Delegasi hanya keluhan + hasil pemeriksaan (langsung); diagnosis dkk. lewat permintaan perubahan.
@@ -264,7 +264,7 @@ it('03 §2.2 "Penyimpanan wizard", D-308, D-312 U2: simpan wizard direct sebagia
         ->and($request->reason)->toBe('Hasil pemeriksaan ulang');
 });
 
-it('design/04 §17, 03 §2.2: aksi status dari dropdown (check-in) mengubah status kartu tanpa pindah halaman', function () {
+it('domains/08-assistant-calendar/ui-panels.md §3.10, domains/08-assistant-calendar/backend.md §1: aksi status dari dropdown (check-in) mengubah status kartu tanpa pindah halaman', function () {
     [, , , , $appointments] = calFixture(['Siti Aminah' => AppointmentStatus::Registered]);
     $appointment = $appointments['Siti Aminah'];
 
@@ -284,14 +284,14 @@ it('design/04 §17, 03 §2.2: aksi status dari dropdown (check-in) mengubah stat
     expect($appointment->fresh()->status)->toBe(AppointmentStatus::Waiting);
 });
 
-it('N2, design/04 §14.4, §16.3, §19, D-309, D-312 U5 [v2 D-318 (6)]: "Daftarkan" di pita tampak saat hover/fokus → panel walk-in → daftar pasien → ringkasan sukses → "Selesai" → kotak baru tersorot "Baru"', function () {
+it('N2, domains/08-assistant-calendar/ui-calendar-grid.md §3.3, domains/08-assistant-calendar/ui.md §3.8, domains/08-assistant-calendar/ui-panels.md §3.13, D-309, D-312 U5 [v2 D-318 (6)]: "Daftarkan" di pita tampak saat hover/fokus → panel walk-in → daftar pasien → ringkasan sukses → "Selesai" → kotak baru tersorot "Baru"', function () {
     [, , , $session] = calFixture(['Budi Santoso' => AppointmentStatus::Registered]);
     $patient = Patient::factory()->create(['name' => 'Siti Aminah', 'phone' => '6281234567890']);
     $range = $session->starts_at->setTimezone('Asia/Jakarta')->format('H.i').'–'.$session->ends_at->setTimezone('Asia/Jakarta')->format('H.i');
     $opacity = '() => getComputedStyle(document.querySelector(\'[data-test="calendar-free-space"]\')).opacity';
 
     // v1 "Daftarkan pasien (sisa 4)" selalu tampak diganti "Daftarkan" yang tampak saat hover pita atau fokus, dengan nama
-    // lengkap di `aria-label` [D-318 (6), design/04 §14.4, 07 §2d]. Kuota tetap disebut di nama aksesibel.
+    // lengkap di `aria-label` [D-318 (6), domains/08-assistant-calendar/ui-calendar-grid.md §3.3, domains/08-assistant-calendar/ui.md §4]. Kuota tetap disebut di nama aksesibel.
     $page = calPage()->assertPresent('@calendar-free-space')
         ->assertAttribute('@calendar-free-space', 'aria-label', "Daftarkan pasien walk-in di sesi {$range} WIB, sisa kuota 4")
         ->assertScript($opacity, '0');
@@ -333,12 +333,12 @@ it('N2, design/04 §14.4, §16.3, §19, D-309, D-312 U5 [v2 D-318 (6)]: "Daftark
     expect($page->script('() => [...document.querySelectorAll(\'[data-test^="calendar-card-"]\')].filter((card) => card.textContent.includes("Baru")).length'))->toBe(1);
 });
 
-it('D-309, 03 §2.2 [v2 D-318, keputusan user R2a T4]: kuota penuh — alasan server tampak hanya saat hover/fokus pita dan selalu ada di title/aria-label pita; tidak bisa membuka walk-in', function () {
+it('D-309, domains/08-assistant-calendar/backend.md §5 [v2 D-318, keputusan user R2a T4]: kuota penuh — alasan server tampak hanya saat hover/fokus pita dan selalu ada di title/aria-label pita; tidak bisa membuka walk-in', function () {
     [, , , $session] = calFixture(['Siti Aminah' => AppointmentStatus::Registered, 'Budi Santoso' => AppointmentStatus::Waiting], 2);
     $opacity = '() => getComputedStyle(document.querySelector(\'[data-test="calendar-free-space"]\')).opacity';
 
     // v1 header blok "Penuh" + alasan selalu tampak diganti: "penuh" dan alasan di `aria-label`/`title` pita, teks alasan
-    // tampak saat hover di tempat "Daftarkan" (D-318 mengganti sebagian D-309; design/04 §14.4, 07 §2d).
+    // tampak saat hover di tempat "Daftarkan" (D-318 mengganti sebagian D-309; domains/08-assistant-calendar/ui-calendar-grid.md §3.3, domains/08-assistant-calendar/ui.md §4).
     $page = calPage()
         ->assertAttributeContains("@calendar-session-{$session->id}", 'aria-label', ', penuh')
         ->assertAttributeContains("@calendar-session-{$session->id}", 'aria-label', 'Kuota penuh.')
@@ -353,7 +353,7 @@ it('D-309, 03 §2.2 [v2 D-318, keputusan user R2a T4]: kuota penuh — alasan se
     $page->click('@calendar-free-space')->assertMissing(CAL_WALK_IN);
 });
 
-it('P-LAPORAN §4, 03 §2.2 "Polling": reload berkala tidak memutus panel yang terbuka dan kartu di belakangnya diperbarui', function () {
+it('P-LAPORAN §4, domains/08-assistant-calendar/ui.md §5 (memuat ulang): reload berkala tidak memutus panel yang terbuka dan kartu di belakangnya diperbarui', function () {
     [, , , $session, $appointments] = calFixture(['Siti Aminah' => AppointmentStatus::Registered]);
     $appointment = $appointments['Siti Aminah'];
 
@@ -362,7 +362,7 @@ it('P-LAPORAN §4, 03 §2.2 "Polling": reload berkala tidak memutus panel yang t
     $page->click(calCard($appointment))->assertPresent(CAL_DETAIL)->assertScript(calHas(CAL_DETAIL, 'Siti Aminah'), true);
 
     // Pendaftaran baru muncul di server saat panel terbuka. Interval polling kalender 10 dtk (POLLING_INTERVAL_SLOW_MS)
-    // lebih lama dari batas assertion 5 dtk, jadi satu `wait(11)` menunggu satu siklus penuh (08 §3 butir 6: alasan ditulis).
+    // lebih lama dari batas assertion 5 dtk, jadi satu `wait(11)` menunggu satu siklus penuh (06-testing-pola-browser.md §Penantian: tanpa jeda tetap: alasan ditulis).
     $other = calAppointment($session, 'Budi Santoso', AppointmentStatus::Waiting, 2);
     $page->wait(11);
 
@@ -377,7 +377,7 @@ it('P-LAPORAN §4, 03 §2.2 "Polling": reload berkala tidak memutus panel yang t
     expect($page->script('() => document.querySelector(\'[data-test="calendar-panel-detail"]\').inert'))->toBeFalse();
 });
 
-it('N2, design/04 §14.4, §14.12, §16, §19 [v2 D-313, D-314, msg_1cfa6db3f688]: sesi 30 menit — pita tanpa region gulir, 1 kotak + tombol teks "+N lainnya" [D-366] membuka panel daftar sesi; walk-in dari panel itu menambah pasien dan tombol menjadi "+N+1 lainnya"', function () {
+it('N2, domains/08-assistant-calendar/ui-calendar-grid.md §3.1–§3.2, domains/08-assistant-calendar/ui-panels.md §3.9 dan §3.13, domains/08-assistant-calendar/ui.md §3.8 [v2 D-313, D-314, msg_1cfa6db3f688]: sesi 30 menit — pita tanpa region gulir, 1 kotak + tombol teks "+N lainnya" [D-366] membuka panel daftar sesi; walk-in dari panel itu menambah pasien dan tombol menjadi "+N+1 lainnya"', function () {
     [, , , $session, $appointments] = calFixture([
         'Budi Santoso' => AppointmentStatus::Registered, 'Dewi Lestari' => AppointmentStatus::Waiting, 'Rahmat Hidayat' => AppointmentStatus::Registered,
     ], 6, 30);

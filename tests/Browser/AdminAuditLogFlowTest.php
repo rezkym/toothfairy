@@ -10,7 +10,7 @@ use App\Models\User;
  * MT-T10.4-04, D-242 butir 3d, D-244 butir 5 + P7: Admin cabang di `admin/audit-log`. [D-402] Isi halaman (hanya catatan cabangnya,
  * tanpa medical-*, kalimat penjelas lingkup, pilihan jenis log) dipindah ke Feature `AuditLogBranchScopeTest`, Vitest
  * `audit-log-scope-note`/`audit-log-table`; menu Audit log per peran ada di test menu gabungan.
- * Cek tampilan 390/768/1440 (design/03 §6, design/04 §8, design/07 §5).
+ * Cek tampilan 390/768/1440 (design/03-layout-navigation.md §6, design/04-components/05-overlays-feedback.md §1 dan §2, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh).
  */
 function adminAuditFixture(): array
 {
@@ -29,7 +29,7 @@ function adminAuditFixture(): array
     return [$a, $b];
 }
 
-it('NFR-01, design/03 §6, design/04 §8, design/07 §5: audit log Admin di 390/768/1440 tanpa scroll horizontal', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/05-overlays-feedback.md §1 dan §2, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh: audit log Admin di 390/768/1440 tanpa scroll horizontal', function () {
     adminAuditFixture();
     $page = visit('/admin/audit-log');
 

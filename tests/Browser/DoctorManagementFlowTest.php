@@ -7,9 +7,9 @@ use App\Models\User;
 use App\Support\TemporaryPassword;
 
 /**
- * SCHED-02, ACCESS-08/09; halaman `admin/doctors` (design/06 §5, teks D-79), tabel & daftar
- * design/04 §7.1 + design/03 §6, sheet design/04 §8.2, field design/04 §2.1, menu design/03 §2.1,
- * kontrak D-78 (03-system-design §2.2). [D-402] Isi tabel, teks sheet "Tambah dokter" dan pesan tanpa cabang dipindah ke Vitest
+ * SCHED-02, ACCESS-08/09; halaman `admin/doctors` (domains/02-access-organization/ui.md §2.2, teks D-79), tabel & daftar
+ * design/04-components/03-tables-lists.md §Tabel dan bingkai gulir + design/03-layout-navigation.md §6, sheet design/04-components/05-overlays-feedback.md §2, field design/04-components/01-buttons-forms.md §3, menu design/03-layout-navigation-sidebar.md §2.1,
+ * kontrak D-78 (domains/02-access-organization/backend.md §1 dan §3). [D-402] Isi tabel, teks sheet "Tambah dokter" dan pesan tanpa cabang dipindah ke Vitest
  * (`pages/admin/doctors`, `doctor-table`, `doctor-sheet`) dan Feature `DoctorManagementTest`; menu Dokter ada di `app-sidebar*`
  * dan test menu gabungan.
  */
@@ -67,7 +67,7 @@ it('SCHED-02, D-78, D-79: tambah dokter menampilkan toast, baris baru dengan chi
     expect($page->script('() => document.documentElement.outerHTML.includes('.json_encode(TemporaryPassword::VALUE).')'))->toBeFalse();
 });
 
-it('SCHED-02, design/04 §2.1: galat tampil di bawah field dengan aria-describedby dan fokus ke field pertama', function () {
+it('SCHED-02, design/04-components/01-buttons-forms.md §5: galat tampil di bawah field dengan aria-describedby dan fokus ke field pertama', function () {
     doctorAdmin();
     Branch::factory()->create();
 
@@ -90,7 +90,7 @@ it('SCHED-02, design/04 §2.1: galat tampil di bawah field dengan aria-described
     expect(Doctor::query()->count())->toBe(0);
 });
 
-it('SCHED-02, design/04 §2.1: galat cabang saja memindahkan fokus ke kotak centang cabang pertama', function () {
+it('SCHED-02, design/04-components/01-buttons-forms.md §5: galat cabang saja memindahkan fokus ke kotak centang cabang pertama', function () {
     doctorAdmin();
     $branch = Branch::factory()->create();
 
@@ -124,7 +124,7 @@ it('SCHED-02, D-49: nomor HP yang sudah dipakai ditolak dengan pesan di bawah fi
     expect(Doctor::query()->count())->toBe(0);
 });
 
-it('design/07 §5: sheet mengurung fokus, Esc menutup, dan fokus kembali ke tombol Tambah dokter', function () {
+it('design/06-accessibility.md §Fokus keyboard: sheet mengurung fokus, Esc menutup, dan fokus kembali ke tombol Tambah dokter', function () {
     doctorAdmin();
     Branch::factory()->create();
 
@@ -142,7 +142,7 @@ it('design/07 §5: sheet mengurung fokus, Esc menutup, dan fokus kembali ke tomb
         ->assertScript('document.activeElement.dataset.test', 'add-doctor-button');
 });
 
-it('08-testing §5A: keyboard — Spasi memilih cabang, Enter di field mengirim form, fokus kembali ke pemicu', function () {
+it('06-testing-pola-browser.md §Keyboard saja: keyboard — Spasi memilih cabang, Enter di field mengirim form, fokus kembali ke pemicu', function () {
     doctorAdmin();
     $branch = Branch::factory()->create(['name' => 'Cabang Papan Ketik']);
 
@@ -164,7 +164,7 @@ it('08-testing §5A: keyboard — Spasi memilih cabang, Enter di field mengirim 
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, field tetap terlihat, target sentuh sesuai lebar', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1: tanpa scroll horizontal, satu h1, field tetap terlihat, target sentuh sesuai lebar', function () {
     doctorAdmin();
     $branch = Branch::factory()->create(['name' => 'Cabang Dengan Nama Yang Cukup Panjang Sekali Untuk Menguji Tata Letak']);
     $doctor = Doctor::factory()->create([
