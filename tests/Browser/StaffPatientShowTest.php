@@ -632,7 +632,7 @@ it('design/04-components/05-overlays-feedback.md §8, FILE-03, D-186 c [D-187 b/
         ->assertDontSee('Belum ada lampiran');
 });
 
-it('domains/06-clinical-records/tests.md §2, design/06-accessibility.md §Fokus keyboard, D-114 [D-187], D-287, D-291: alur keyboard tab Lampiran — Tab dari "Ringkasan" ke "Lampiran" + Enter, lalu Tab ke "Unduh" dan "Lihat kunjungan" dengan fokus terlihat', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard, D-114 [D-187], D-287, D-291: alur keyboard tab Lampiran — Tab dari "Ringkasan" ke "Lampiran" + Enter, lalu Tab ke "Unduh" dan "Lihat kunjungan" dengan fokus terlihat', function () {
     [, $patient, , $files] = patientFilesFixture();
 
     $page = patientShowPage($patient);

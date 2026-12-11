@@ -170,7 +170,7 @@ it('D-341, D-342: "Lihat semua kunjungan" membuka tab Kunjungan (isi dan urutan 
         ->assertMissing('@patient-upcoming');
 });
 
-it('domains/01-auth-account/tests.md §2, design/06-accessibility.md §Fokus keyboard, D-114, D-340: urutan Tab = urutan visual — "Lainnya", "Daftarkan ke sesi", lalu menu bagian; fokus terlihat', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard, D-114, D-340: urutan Tab = urutan visual — "Lainnya", "Daftarkan ke sesi", lalu menu bagian; fokus terlihat', function () {
     [, $patient] = profileLayoutFixture();
 
     $page = profileLayoutPage($patient);

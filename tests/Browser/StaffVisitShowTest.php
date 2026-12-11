@@ -173,7 +173,7 @@ it('design/04-components/01-buttons-forms.md §5, design/06-accessibility.md §N
     $this->assertDatabaseCount('medical_records', 0);
 });
 
-it('domains/06-clinical-records/tests.md §2, design/06-accessibility.md §Fokus keyboard, D-114 [langkah tab Odontogram ditambah atas izin D-180]: alur keyboard — Tab dari tab "Pemeriksaan" lewat tab "Odontogram" ke field pertama, fokus terlihat, Enter pada "Simpan" menyimpan', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard, D-114 [langkah tab Odontogram ditambah atas izin D-180]: alur keyboard — Tab dari tab "Pemeriksaan" lewat tab "Odontogram" ke field pertama, fokus terlihat, Enter pada "Simpan" menyimpan', function () {
     [$doctorUser, $visit] = staffVisitFixture();
     test()->actingAs($doctorUser);
 
@@ -331,7 +331,7 @@ it('domains/06-clinical-records/spec.md §4.5, §5, domains/06-clinical-records/
         ->assertNoJavaScriptErrors();
 });
 
-it('domains/06-clinical-records/tests.md §2, design/06-accessibility.md §Fokus keyboard, D-114, D-177 a1: keyboard asisten — Tab ke "Ajukan perubahan", Enter membuka dialog dengan fokus di Alasan, Esc menutup dan fokus kembali ke tombol bercincin fokus', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard, D-114, D-177 a1: keyboard asisten — Tab ke "Ajukan perubahan", Enter membuka dialog dengan fokus di Alasan, Esc menutup dan fokus kembali ke tombol bercincin fokus', function () {
     [$visit] = changeRequestVisitFixture();
 
     $page = staffVisitPage($visit);

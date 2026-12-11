@@ -155,7 +155,7 @@ it('MED-07, design/04-components/03-tables-lists.md §Aksi baris, design/04-comp
         ->and($cancelled->refresh()->status)->toBe(FollowUpStatus::Cancelled);
 });
 
-it('domains/06-clinical-records/tests.md §2, design/04-components/05-overlays-feedback.md §2, design/06-accessibility.md §Fokus keyboard, D-114 [D-190]: keyboard — Tab dari tab "Lampiran" ke "Kontrol" + Enter, Tab ke "Tambah jadwal kontrol" bercincin fokus, Enter membuka sheet, Esc mengembalikan fokus', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/04-components/05-overlays-feedback.md §2, design/06-accessibility.md §Fokus keyboard, D-114 [D-190]: keyboard — Tab dari tab "Lampiran" ke "Kontrol" + Enter, Tab ke "Tambah jadwal kontrol" bercincin fokus, Enter membuka sheet, Esc mengembalikan fokus', function () {
     [$doctorUser, $visit] = followUpVisitFixture();
     test()->actingAs($doctorUser);
 

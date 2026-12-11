@@ -69,7 +69,7 @@ it('AUTH-18, D-132 [D-133 butir 5–7], D-287, D-288: hasil cari seluruh klinik 
     $page->click("@view-patient-{$own->id}")->assertPathIs("/staff/patients/{$own->id}");
 });
 
-it('domains/01-auth-account/tests.md §2, design/06-accessibility.md §Fokus keyboard, D-114, D-287, D-304: alur keyboard saja — cari dengan Enter, Tab dari "Baris per halaman" lewat Reset dan kolom cari ke tombol urut, tautan nama, dan "Lihat"; Enter membuka detail', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard, D-114, D-287, D-304: alur keyboard saja — cari dengan Enter, Tab dari "Baris per halaman" lewat Reset dan kolom cari ke tombol urut, tautan nama, dan "Lihat"; Enter membuka detail', function () {
     [, $own] = patientIndexFixture();
 
     $page = patientIndexPage();

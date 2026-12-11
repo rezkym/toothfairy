@@ -183,7 +183,7 @@ it('FILE-05, domains/06-clinical-records/ui.md §2.2 [D-187 c]: switch per lampi
         ->assertScript("fetch('/files/{$file->id}/download').then((r) => r.status)", 200);
 });
 
-it('domains/06-clinical-records/tests.md §2, design/06-accessibility.md §Fokus keyboard, D-114 [D-187]: alur keyboard — Tab ke tab "Lampiran" + Enter, Tab ke field file, tombol nonaktif dilewati, Spasi pada switch menyimpan, Tab ke "Unduh"; fokus terlihat', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard, D-114 [D-187]: alur keyboard — Tab ke tab "Lampiran" + Enter, Tab ke field file, tombol nonaktif dilewati, Spasi pada switch menyimpan, Tab ke "Unduh"; fokus terlihat', function () {
     [$doctorUser, $visit] = filesVisitFixture();
     $file = storedMedicalFile($visit, $doctorUser);
     test()->actingAs($doctorUser);

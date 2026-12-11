@@ -166,7 +166,7 @@ it('D-181 (422 internal_note), design/04-components/02-cards-alerts-badges.md §
     expect(MedicalRecordVisibility::query()->count())->toBe(0);
 });
 
-it('domains/06-clinical-records/tests.md §2, design/06-accessibility.md §Fokus keyboard, D-114: alur keyboard — Tab dari tab "Visibilitas" ke switch pertama bercincin fokus, Spasi mengubah, Tab ke switch berikutnya', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard, D-114: alur keyboard — Tab dari tab "Visibilitas" ke switch pertama bercincin fokus, Spasi mengubah, Tab ke switch berikutnya', function () {
     [$doctorUser, $visit] = visibilityVisitFixture();
     test()->actingAs($doctorUser);
 
