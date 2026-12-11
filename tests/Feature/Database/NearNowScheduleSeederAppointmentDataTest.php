@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
 // D-274 (keputusan user 23 Nov 2026): seeder uji jadwal juga membuat pendaftaran dan kunjungan uji. Senin 2026-11-16 07:10 UTC = 14:10 WIB.
-// D-393 (keputusan user 4 Des 2026, 08 §2.3a): nama seperti asli dengan penanda nomor HP demo, identitas lengkap, sesi kuota 1,
+// D-393 (keputusan user 4 Des 2026, domains/03-schedule-sessions/data.md §NearNowScheduleSeeder): nama seperti asli dengan penanda nomor HP demo, identitas lengkap, sesi kuota 1,
 // rekam medis lengkap + odontogram, dan 1 Tidak Hadir riwayat per dokter (keputusan orchestrator turunan D-393).
 // Hari ini lokal (WIB) = 2026-11-15 17:00 s.d. 2026-11-16 17:00 UTC; riwayat 1–6 hari lalu (10–15 Nov) di hari praktik pola.
 const NEAR_NOW_DATA_TODAY_START = '2026-11-15 17:00:00';
@@ -65,7 +65,7 @@ function nearNowDataDoctor(?Branch $branch = null, bool $active = true): Doctor
     return $doctor;
 }
 
-/** Hari ISO yang merupakan hari praktik pola D-393 (08 §2.3a butir 4; profil = doctor_id % 3), tanpa hari ini (Senin). */
+/** Hari ISO yang merupakan hari praktik pola D-393 (domains/03-schedule-sessions/data.md §NearNowScheduleSeeder; profil = doctor_id % 3), tanpa hari ini (Senin). */
 function nearNowDataPracticeIsoDays(Doctor $doctor): array
 {
     return [[2, 3, 4, 5], [3, 4, 5, 6], [2, 4, 5, 6]][$doctor->id % 3];
@@ -271,7 +271,7 @@ it('D-393: pasien uji punya NIK fiktif 16 digit berformat benar, tanggal lahir, 
     }
     expect($new->pluck('nik')->duplicates()->all())->toBe([]);
 
-    // Pemilik akun 40 tahun, perempuan (08 §2.3a butir 2).
+    // Pemilik akun 40 tahun, perempuan (domains/03-schedule-sessions/data.md §NearNowScheduleSeeder).
     $byRelationship = $new->whereNotNull('account_user_id')->keyBy(fn (Patient $patient): string => $patient->relationship_to_account->value);
     expect($byRelationship['child']->birth_date->age)->toBeGreaterThanOrEqual(3)->toBeLessThanOrEqual(18)
         ->and($byRelationship['spouse']->birth_date->age)->toBeGreaterThanOrEqual(35)->toBeLessThanOrEqual(45)

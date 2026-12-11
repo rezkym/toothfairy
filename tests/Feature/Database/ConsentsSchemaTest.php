@@ -8,7 +8,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Schema;
 
-it('AUTH-15: menyimpan kolom consents tanpa timestamps persis schema §4.9', function () {
+it('AUTH-15: menyimpan kolom consents tanpa timestamps persis domains/01-auth-account/data.md §1', function () {
     $columns = collect(Schema::getColumns('consents'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -78,7 +78,7 @@ it('AUTH-15, OPS-09: akun boleh menyetujui versi berbeda dan teks boleh disetuju
     $this->assertDatabaseCount('consents', 3);
 });
 
-it('schema §1, §4.9: menolak referensi persetujuan yang tidak ada', function (string $column, string $modelClass) {
+it('03-data-model.md §1 dan domains/01-auth-account/data.md §1: menolak referensi persetujuan yang tidak ada', function (string $column, string $modelClass) {
     $parent = $modelClass::factory()->create();
     $parentId = $parent->getKey();
     $parent->delete();
@@ -89,7 +89,7 @@ it('schema §1, §4.9: menolak referensi persetujuan yang tidak ada', function (
     ['consent_text_id', ConsentText::class],
 ]);
 
-it('schema §1, §4.9: menolak penghapusan akun atau teks yang masih dirujuk persetujuan', function (string $column, string $modelClass) {
+it('03-data-model.md §1 dan domains/01-auth-account/data.md §1: menolak penghapusan akun atau teks yang masih dirujuk persetujuan', function (string $column, string $modelClass) {
     $parent = $modelClass::factory()->create();
     $consent = Consent::factory()->create([$column => $parent->getKey()]);
 
@@ -100,7 +100,7 @@ it('schema §1, §4.9: menolak penghapusan akun atau teks yang masih dirujuk per
     ['consent_text_id', ConsentText::class],
 ]);
 
-it('AUTH-15, 08 §2.3: factory membuat persetujuan valid beserta akun dan teksnya', function () {
+it('AUTH-15, domains/01-auth-account/data.md §5: factory membuat persetujuan valid beserta akun dan teksnya', function () {
     $consents = Consent::factory()->count(2)->create();
 
     foreach ($consents as $consent) {

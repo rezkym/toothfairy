@@ -10,7 +10,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-it('MED-07: kolom follow_ups persis schema §4.8 dan aturan umum §1', function () {
+it('MED-07: kolom follow_ups persis domains/06-clinical-records/data.md §1.7 dan 03-data-model.md §1', function () {
     $columns = collect(Schema::getColumns('follow_ups'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -29,7 +29,7 @@ it('MED-07: kolom follow_ups persis schema §4.8 dan aturan umum §1', function 
     ]);
 });
 
-it('MED-07: indeks dan FK restrict follow_ups persis schema §4.8', function () {
+it('MED-07: indeks dan FK restrict follow_ups persis domains/06-clinical-records/data.md §1.7', function () {
     $indexes = collect(Schema::getIndexes('follow_ups'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -53,7 +53,7 @@ it('MED-07: indeks dan FK restrict follow_ups persis schema §4.8', function () 
     ], $foreignKeys);
 });
 
-it('schema §1: FK FollowUp menolak referensi yang tidak ada', function (string $column, string $table) {
+it('03-data-model.md §1: FK FollowUp menolak referensi yang tidak ada', function (string $column, string $table) {
     $attributes = FollowUp::factory()->raw();
     $attributes[$column] = (int) DB::table($table)->max('id') + 1;
 
@@ -80,7 +80,7 @@ it('MED-07, D-164: factory mengikuti kunjungan, default scheduled dan tanggal ko
     }
 });
 
-it('schema §1: FK FollowUp melindungi induknya', function (string $relation) {
+it('03-data-model.md §1: FK FollowUp melindungi induknya', function (string $relation) {
     $record = FollowUp::factory()->create();
     $parent = $record->{$relation}()->sole();
     expect(fn () => $parent->delete())->toThrow(QueryException::class);

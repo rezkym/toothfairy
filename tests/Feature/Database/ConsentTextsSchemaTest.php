@@ -8,7 +8,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Schema;
 
-it('AUTH-15, OPS-09: menyimpan kolom consent_texts persis schema §4.9', function () {
+it('AUTH-15, OPS-09: menyimpan kolom consent_texts persis domains/11-admin-settings/data.md §A. Keadaan sekarang: `consent_texts`', function () {
     $columns = collect(Schema::getColumns('consent_texts'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -88,7 +88,7 @@ it('OPS-09: mengizinkan versi berbeda untuk jenis persetujuan yang sama', functi
     $this->assertDatabaseCount('consent_texts', 2);
 });
 
-it('schema §1, §4.9: menolak penerbit yang tidak ada', function () {
+it('03-data-model.md §1 dan domains/11-admin-settings/data.md §A. Keadaan sekarang: `consent_texts`: menolak penerbit yang tidak ada', function () {
     $publisher = User::factory()->create();
     $publisherId = $publisher->id;
     $publisher->delete();
@@ -96,7 +96,7 @@ it('schema §1, §4.9: menolak penerbit yang tidak ada', function () {
     expect(fn () => ConsentText::factory()->create(['published_by_user_id' => $publisherId]))->toThrow(QueryException::class);
 });
 
-it('schema §1, §4.9: menolak penghapusan penerbit yang masih dirujuk', function () {
+it('03-data-model.md §1 dan domains/11-admin-settings/data.md §A. Keadaan sekarang: `consent_texts`: menolak penghapusan penerbit yang masih dirujuk', function () {
     $publisher = User::factory()->create();
     $text = ConsentText::factory()->create(['published_by_user_id' => $publisher->id]);
 
@@ -104,7 +104,7 @@ it('schema §1, §4.9: menolak penghapusan penerbit yang masih dirujuk', functio
     $this->assertDatabaseHas('consent_texts', ['id' => $text->id, 'published_by_user_id' => $publisher->id]);
 });
 
-it('OPS-09, 08 §2.3: factory membuat teks persetujuan valid dengan versi unik', function () {
+it('OPS-09, domains/11-admin-settings/data.md §5: factory membuat teks persetujuan valid dengan versi unik', function () {
     $texts = ConsentText::factory()->count(2)->create();
 
     expect($texts->pluck('version')->unique())->toHaveCount(2);

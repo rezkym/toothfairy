@@ -6,7 +6,7 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-it('AUTH-03/TC-07: menormalisasi variasi nomor HP sesuai security §2', function (string $phone, string $expected) {
+it('AUTH-03/TC-07: menormalisasi variasi nomor HP sesuai domains/01-auth-account/spec.md §6', function (string $phone, string $expected) {
     expect(PhoneNumber::normalize($phone))->toBe($expected);
 })->with([
     'format tersimpan' => ['6281234567890', '6281234567890'],
@@ -54,7 +54,7 @@ it('AUTH-03/TC-07/D-49: menolak nomor tidak valid dengan pesan field phone', fun
     'tab' => ["0812\t34567890"],
 ]);
 
-it('D-202, design/07 §3: mask menyamarkan nomor ternormalisasi menjadi 4 digit awal bentuk lokal + •••• + 4 digit akhir', function (string $normalized, string $expected) {
+it('D-202, design/05-ux-writing.md §15.3: mask menyamarkan nomor ternormalisasi menjadi 4 digit awal bentuk lokal + •••• + 4 digit akhir', function (string $normalized, string $expected) {
     expect(PhoneNumber::mask($normalized))->toBe($expected);
 })->with([
     'nomor 12 digit' => ['6281234567890', '0812••••7890'],

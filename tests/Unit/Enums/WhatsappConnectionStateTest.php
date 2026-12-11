@@ -5,7 +5,7 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-it('memiliki nilai sesuai glossary §5.4 (D-36)', function () {
+it('memiliki nilai sesuai domains/12-whatsapp-service/spec.md §6 (D-36)', function () {
     expect(array_map(fn (WhatsappConnectionState $case) => $case->value, WhatsappConnectionState::cases()))
         ->toEqualCanonicalizing([
             'connected',
@@ -14,7 +14,7 @@ it('memiliki nilai sesuai glossary §5.4 (D-36)', function () {
         ]);
 });
 
-it('menampilkan label UI sesuai glossary §5.4 (D-36)', function (WhatsappConnectionState $case, string $label) {
+it('menampilkan label UI sesuai domains/12-whatsapp-service/spec.md §6 (D-36)', function (WhatsappConnectionState $case, string $label) {
     expect($case->label())->toBe($label);
 })->with([
     [WhatsappConnectionState::Connected, 'Terhubung'],

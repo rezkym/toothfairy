@@ -5,7 +5,7 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-it('memiliki nilai sesuai glossary §5.4', function () {
+it('memiliki nilai sesuai domains/06-clinical-records/spec.md §6', function () {
     expect(array_map(fn (FollowUpStatus $case) => $case->value, FollowUpStatus::cases()))
         ->toEqualCanonicalizing([
             'scheduled',
@@ -14,7 +14,7 @@ it('memiliki nilai sesuai glossary §5.4', function () {
         ]);
 });
 
-it('menampilkan label UI sesuai glossary §5.4', function (FollowUpStatus $case, string $label) {
+it('menampilkan label UI sesuai domains/06-clinical-records/spec.md §6', function (FollowUpStatus $case, string $label) {
     expect($case->label())->toBe($label);
 })->with([
     [FollowUpStatus::Scheduled, 'Terjadwal'],

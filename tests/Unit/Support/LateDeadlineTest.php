@@ -3,7 +3,7 @@
 use App\Support\ClinicClock;
 use Carbon\CarbonImmutable;
 
-/** PRD §7.5 [Q43], BR-18, TC-24, TC-43, D-150: batas terlambat = max(starts_at, approved_at) + late_after_minutes. */
+/** domains/05-queue/spec.md §Evaluasi Terlambat dalam aplikasi [Q43], BR-18, TC-24, TC-43, D-150: batas terlambat = max(starts_at, approved_at) + late_after_minutes. */
 it('Q43: disetujui sebelum sesi dimulai → batas dihitung dari waktu mulai sesi', function () {
     $startsAt = CarbonImmutable::parse('2036-11-10 01:00:00', 'UTC');
     $approvedAt = CarbonImmutable::parse('2036-11-09 10:00:00', 'UTC');

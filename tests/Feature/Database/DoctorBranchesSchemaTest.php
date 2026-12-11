@@ -8,7 +8,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Schema;
 
-it('SCHED-02: menyimpan kolom doctor_branches persis schema §1 dan §3.5', function () {
+it('SCHED-02: menyimpan kolom doctor_branches persis 03-data-model.md §1 dan domains/02-access-organization/data.md §1.4', function () {
     $columns = collect(Schema::getColumns('doctor_branches'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -23,7 +23,7 @@ it('SCHED-02: menyimpan kolom doctor_branches persis schema §1 dan §3.5', func
     ]);
 });
 
-it('SCHED-02, ERD §1: doctor_branches memiliki unique pasangan dan foreign key restrict', function () {
+it('SCHED-02, domains/02-access-organization/data.md §4: doctor_branches memiliki unique pasangan dan foreign key restrict', function () {
     $indexes = collect(Schema::getIndexes('doctor_branches'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -56,7 +56,7 @@ it('SCHED-02: praktik dokter pada cabang aktif secara default', function () {
     $this->assertDatabaseHas('doctor_branches', ['id' => $doctorBranch->id, 'doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
 });
 
-it('08 §2.3, D-74: factory membuat praktik dokter valid beserta dokter dan cabangnya', function () {
+it('domains/02-access-organization/data.md §5, D-74: factory membuat praktik dokter valid beserta dokter dan cabangnya', function () {
     $doctorBranch = DoctorBranch::factory()->create()->refresh();
 
     expect($doctorBranch->doctor()->firstOrFail())->toBeInstanceOf(Doctor::class)
@@ -109,7 +109,7 @@ it('SCHED-02, D-74: relasi many-to-many menulis timestamp pivot dari kedua arah'
     $this->assertDatabaseHas('doctor_branches', ['doctor_id' => $doctor->id, 'branch_id' => $branches[1]->id, 'is_active' => false]);
 });
 
-it('schema §3.5: menolak pasangan dokter dan cabang yang sama termasuk praktik nonaktif', function (bool $isActive) {
+it('domains/02-access-organization/data.md §1.4: menolak pasangan dokter dan cabang yang sama termasuk praktik nonaktif', function (bool $isActive) {
     $doctorBranch = DoctorBranch::factory()->create(['is_active' => $isActive]);
 
     expect(fn () => DoctorBranch::factory()->create([
@@ -118,7 +118,7 @@ it('schema §3.5: menolak pasangan dokter dan cabang yang sama termasuk praktik 
     ]))->toThrow(UniqueConstraintViolationException::class);
 })->with([true, false]);
 
-it('SCHED-02, ERD §1: mengizinkan banyak cabang per dokter dan banyak dokter per cabang', function () {
+it('SCHED-02, domains/02-access-organization/data.md §4: mengizinkan banyak cabang per dokter dan banyak dokter per cabang', function () {
     $doctorBranch = DoctorBranch::factory()->create();
     $otherBranch = DoctorBranch::factory()->create(['doctor_id' => $doctorBranch->doctor_id]);
     $otherDoctor = DoctorBranch::factory()->create(['branch_id' => $doctorBranch->branch_id]);
@@ -130,7 +130,7 @@ it('SCHED-02, ERD §1: mengizinkan banyak cabang per dokter dan banyak dokter pe
     $this->assertDatabaseCount('doctor_branches', 3);
 });
 
-it('schema §1 dan §3.5: menolak praktik dengan dokter yang tidak ada', function () {
+it('03-data-model.md §1 dan domains/02-access-organization/data.md §1.4: menolak praktik dengan dokter yang tidak ada', function () {
     $doctor = Doctor::factory()->create();
     $doctorId = $doctor->id;
     $doctor->delete();
@@ -138,7 +138,7 @@ it('schema §1 dan §3.5: menolak praktik dengan dokter yang tidak ada', functio
     expect(fn () => DoctorBranch::factory()->create(['doctor_id' => $doctorId]))->toThrow(QueryException::class);
 });
 
-it('schema §1 dan §3.5: menolak praktik dengan cabang yang tidak ada', function () {
+it('03-data-model.md §1 dan domains/02-access-organization/data.md §1.4: menolak praktik dengan cabang yang tidak ada', function () {
     $branch = Branch::factory()->create();
     $branchId = $branch->id;
     $branch->delete();
@@ -146,7 +146,7 @@ it('schema §1 dan §3.5: menolak praktik dengan cabang yang tidak ada', functio
     expect(fn () => DoctorBranch::factory()->create(['branch_id' => $branchId]))->toThrow(QueryException::class);
 });
 
-it('schema §1 dan §3.5: menolak penghapusan dokter yang masih memiliki praktik di cabang', function () {
+it('03-data-model.md §1 dan domains/02-access-organization/data.md §1.4: menolak penghapusan dokter yang masih memiliki praktik di cabang', function () {
     $doctorBranch = DoctorBranch::factory()->create();
     $doctor = $doctorBranch->doctor()->firstOrFail();
 
@@ -155,7 +155,7 @@ it('schema §1 dan §3.5: menolak penghapusan dokter yang masih memiliki praktik
     $this->assertDatabaseHas('doctor_branches', ['id' => $doctorBranch->id]);
 });
 
-it('schema §1 dan §3.5: menolak penghapusan cabang yang masih memiliki praktik dokter', function () {
+it('03-data-model.md §1 dan domains/02-access-organization/data.md §1.4: menolak penghapusan cabang yang masih memiliki praktik dokter', function () {
     $doctorBranch = DoctorBranch::factory()->create();
     $branch = $doctorBranch->branch()->firstOrFail();
 

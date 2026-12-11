@@ -9,7 +9,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-it('MED-08: kolom medical_record_visibilities persis schema §4.8.3', function () {
+it('MED-08: kolom medical_record_visibilities persis domains/06-clinical-records/data.md §1.3', function () {
     $columns = collect(Schema::getColumns('medical_record_visibilities'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -25,7 +25,7 @@ it('MED-08: kolom medical_record_visibilities persis schema §4.8.3', function (
     ]);
 });
 
-it('MED-08: unique catatan field dan FK restrict sesuai schema §1 §4.8.3', function () {
+it('MED-08: unique catatan field dan FK restrict sesuai 03-data-model.md §1 dan domains/06-clinical-records/data.md §1.3', function () {
     $indexes = collect(Schema::getIndexes('medical_record_visibilities'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -57,7 +57,7 @@ it('D-163, MED-08: factory visibilitas valid dengan diagnosis tersembunyi dan pe
     $this->assertDatabaseCount('doctor_assistant_assignments', 0);
 });
 
-it('MED-08, glossary §7: cast field enum dan kedua nilai boolean tersimpan', function () {
+it('MED-08, domains/06-clinical-records/spec.md §6: cast field enum dan kedua nilai boolean tersimpan', function () {
     $visibility = MedicalRecordVisibility::factory()->create([
         'field_key' => MedicalRecordField::Summary, 'is_visible_to_patient' => true,
     ])->refresh();
@@ -91,14 +91,14 @@ it('MED-08: field boolean dan pengubah wajib diisi', function (string $column) {
     expect(fn () => MedicalRecordVisibility::factory()->create([$column => null]))->toThrow(QueryException::class);
 })->with(['field_key', 'is_visible_to_patient', 'changed_by_user_id']);
 
-it('MED-08, schema §1: FK visibilitas menolak referensi yang tidak ada', function (string $column, string $table) {
+it('MED-08, 03-data-model.md §1: FK visibilitas menolak referensi yang tidak ada', function (string $column, string $table) {
     $attributes = MedicalRecordVisibility::factory()->raw();
     $attributes[$column] = (int) DB::table($table)->max('id') + 1;
 
     expect(fn () => MedicalRecordVisibility::query()->create($attributes))->toThrow(QueryException::class);
 })->with([['medical_record_id', 'medical_records'], ['changed_by_user_id', 'users']]);
 
-it('MED-08, schema §1: FK visibilitas melindungi induknya', function (string $relation) {
+it('MED-08, 03-data-model.md §1: FK visibilitas melindungi induknya', function (string $relation) {
     $visibility = MedicalRecordVisibility::factory()->create();
     $parent = $visibility->{$relation}()->sole();
 

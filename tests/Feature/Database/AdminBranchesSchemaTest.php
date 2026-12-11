@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 
 /*
 | Tabel penghubung Admin–cabang (MT-T10.1-02). Harapan dari D-244 butir 1 dan D-242 butir 1: kolom, unik pasangan,
-| FK restrict, tanpa is_active dan tanpa model penghubung; schema `05` §1 (FK ke users berperan = <peran>_user_id).
+| FK restrict, tanpa is_active dan tanpa model penghubung; 03-data-model.md §1 (FK ke users berperan = <peran>_user_id).
 */
 
 it('D-244 (1): admin_branches memuat kolom persis id, admin_user_id, branch_id, timestamps', function () {
@@ -55,7 +55,7 @@ it('D-244 (1): pasangan ganda ditolak database', function () {
         ->toThrow(UniqueConstraintViolationException::class);
 });
 
-it('D-244 (1), 05 §1 butir 8: akun atau cabang yang masih terhubung tidak bisa dihapus (restrict)', function () {
+it('D-244 (1), 03-data-model.md §1: akun atau cabang yang masih terhubung tidak bisa dihapus (restrict)', function () {
     $admin = User::factory()->create();
     $branch = Branch::factory()->create();
     DB::table('admin_branches')->insert(['admin_user_id' => $admin->id, 'branch_id' => $branch->id]);
