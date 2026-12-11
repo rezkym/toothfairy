@@ -19,7 +19,7 @@ use Carbon\CarbonImmutable;
 /**
  * D-273 (T13.10, tahap 1 dan 2): semua tabel berbingkai bersudut membulat, judul berlatar halus, garis antar baris, tanpa garis tegak;
  * keadaan kosong tetap berbentuk tabel (judul kolom tetap, pesan di dalam bingkai); tanpa scroll horizontal di
- * 390/768/1440 dan cincin fokus (D-114, design/07 §5 kriteria 2.4.7) tidak terpotong tepi bingkai. Komponen dan teks
+ * 390/768/1440 dan cincin fokus (D-114, design/06-accessibility.md §Fokus keyboard kriteria 2.4.7) tidak terpotong tepi bingkai. Komponen dan teks
  * dibuktikan di Vitest (`table.test.tsx`, `data-table.test.tsx`); di sini hanya yang butuh peramban sungguhan.
  */
 const FRAME_WIDTHS = [390, 768, 1440];

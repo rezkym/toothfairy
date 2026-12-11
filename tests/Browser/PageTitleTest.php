@@ -3,7 +3,7 @@
 use App\Models\User;
 
 /**
- * DL-57 (b2), D-278 (3), design/07 §5 baris "Judul halaman 2.4.2": `<title>` = "{h1} · Klinik Gigi Dr. Edrizal".
+ * DL-57 (b2), D-278 (3), design/06-accessibility.md §Bahasa dan judul halaman baris "Judul halaman 2.4.2": `<title>` = "{h1} · Klinik Gigi Dr. Edrizal".
  * Teks h1 dibaca dari layar, bukan disalin dari kode.
  */
 const PAGE_TITLE_SUFFIX = 'Klinik Gigi Dr. Edrizal';

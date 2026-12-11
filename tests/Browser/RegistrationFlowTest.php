@@ -5,7 +5,7 @@ use App\Models\User;
 
 /**
  * TC-06 (browser), AUTH-01, AUTH-15, NFR-02; 08-testing §5A (error di bawah field + aria-describedby);
- * isi halaman design/06 §1 baris `auth/register` + teks D-59 dibuktikan Vitest `pages/auth/register.test.tsx`.
+ * isi halaman domains/01-auth-account/ui.md §1 baris `auth/register.tsx` + teks D-59 dibuktikan Vitest `pages/auth/register.test.tsx`.
  */
 beforeEach(function () {
     ConsentText::factory()->create([
@@ -74,7 +74,7 @@ it('08-testing §5A, design/07 §5: error validasi tampil di bawah field dan ter
         ->assertAttributeContains('#password', 'aria-describedby', 'password-error');
 
     expect($page->script(errorSitsBelowField('password')))->toBeTrue()
-        // design/04 §2.1: setelah submit gagal, fokus pindah ke field error pertama.
+        // design/04-components/01-buttons-forms.md §5: setelah submit gagal, fokus pindah ke field error pertama.
         ->and($page->script('() => document.activeElement?.id'))->toBe('password');
 
     // Kiriman 2: nomor HP sudah dipakai (TC-07).

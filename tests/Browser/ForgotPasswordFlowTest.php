@@ -6,8 +6,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
 /**
- * AUTH-10, AUTH-11, OPS-08, PRD §5.7; isi halaman design/06 §1 baris `auth/forgot-password`, `auth/verify-otp`,
- * `auth/reset-password`; design/04 §2.1 (field, OTP satu input); design/07 §3 (nomor tersamar), §5 (fokus);
+ * AUTH-10, AUTH-11, OPS-08, PRD §5.7; isi halaman domains/01-auth-account/ui.md §1 baris `auth/forgot-password`, `auth/verify-otp`,
+ * `auth/reset-password`; design/04-components/01-buttons-forms.md §3 (field) dan §7 (OTP satu input); design/05-ux-writing.md §15.3 (nomor tersamar); design/06-accessibility.md §Fokus keyboard (fokus);
  * kontrak backend 03-system-design §2.2 (D-199, D-200); teks dan keputusan tampilan D-201.
  * Feature test kontrak (props/flash/status) sudah ada di tests/Feature/Otp/PasswordResetOtpTest.php dan tidak diulang
  * di sini (08 §3 D-111). Isi halaman dan alert dibuktikan Vitest pages/auth/{forgot-password,verify-otp,reset-password}.test.tsx

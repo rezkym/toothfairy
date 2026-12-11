@@ -3,7 +3,7 @@
 use App\Models\User;
 
 /**
- * AUTH-05; isi halaman design/06 §6 baris `settings/profile` + teks D-67 dibuktikan Vitest `settings/profile.test.tsx`;
+ * AUTH-05; isi halaman domains/01-auth-account/ui.md §1 baris `settings/profile.tsx` + teks D-67 dibuktikan Vitest `settings/profile.test.tsx`;
  * simpan nama dan pesan galat dibuktikan Feature `ProfileUpdateTest`. Di sini hanya alur keyboard dan ukuran/warna terhitung.
  */
 function profileUser(): User

@@ -8,10 +8,10 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 
 /**
- * OPS-02, OPS-04, TC-32 (bagian status); halaman `admin/whatsapp` (design/06 §5 baris admin/whatsapp, D-202 kontrak
+ * OPS-02, OPS-04, TC-32 (bagian status); halaman `admin/whatsapp` (domains/11-admin-settings/ui.md §1 baris admin/whatsapp, D-202 kontrak
  * 03-system-design §2.2, teks D-203): status koneksi + "Diperiksa pada", QR + langkah saat perlu pairing, alert galat
  * in-place (aturan emas #8), tabel pengiriman, "Muat ulang" (router.reload, tanpa polling), "Pairing ulang" → dialog
- * konfirmasi (design/04 §8.1) → POST → toast (design/04 §9), menu design/03 §2.1, fokus design/07 §5 + D-114, K1 D-111.
+ * konfirmasi (design/04-components/05-overlays-feedback.md §1) → POST → toast (design/04-components/05-overlays-feedback.md §7), menu design/03-layout-navigation-sidebar.md §2.1, fokus design/06-accessibility.md §Fokus keyboard + D-114, K1 D-111.
  * Isi per state/tone sudah dibuktikan Vitest komponen; [D-402] isi halaman keadaan Terhubung (judul, h1, badge, "Diperiksa pada",
  * tabel pengiriman, tanpa tombol utama) kini di `pages/admin/whatsapp.test.tsx`; di sini hanya alur ujung-ke-ujung, keyboard, dan tata letak.
  */

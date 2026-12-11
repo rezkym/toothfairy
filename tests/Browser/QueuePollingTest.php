@@ -166,7 +166,7 @@ it('TC-21, TC-31, QUEUE-09, 08 §5A [D-158]: antrean petugas — nomor dilayani,
 
     expect($page->script(pollingFocusState()))->toBe($before)
         ->and($before['focus'])->toBe("queue-menu-{$budi->id}")
-        // Petugas: tabel berubah tiap 2 dtk, jadi tanpa live region (design/07 §5, D-158 butir 6).
+        // Petugas: tabel berubah tiap 2 dtk, jadi tanpa live region (design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis, D-158 butir 6).
         ->and($page->script('() => document.querySelectorAll("main [aria-live]").length'))->toBe(0);
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
@@ -224,7 +224,7 @@ it('QUEUE-03, QUEUE-09, design/06 §3 [D-158]: Beranda — kartu "Antrean hari i
         ->assertDontSee('Pasien Kedua Rahasia');
     $page->script(POLLING_MARK_SET);
 
-    // Kartu antrean paling atas setelah sapaan, sebelum "Pendaftaran mendatang" (design/06 §3).
+    // Kartu antrean paling atas setelah sapaan, sebelum "Pendaftaran mendatang" (domains/04-booking/ui.md §2.2).
     expect($page->script('() => document.querySelector(\'[data-test="queue-today"]\').compareDocumentPosition(document.querySelector(\'[data-test="upcoming-appointments"]\')) & Node.DOCUMENT_POSITION_FOLLOWING'))
         ->toBeGreaterThan(0)
         ->and($page->script("() => getComputedStyle(document.querySelector('{$card}')).backgroundColor"))
@@ -310,7 +310,7 @@ it('LIVE-02, BOOK-04, design/05 §3.3/§9 [D-158]: booking — sisa kuota kartu 
         ->assertSeeIn('@booking-submit-reason', 'Pilih sesi lain atau ganti pasien dulu')
         ->assertScript(POLLING_MARK, 'tetap');
 
-    // Kartu yang tidak terpilih tidak di-poll dan tidak punya indikator (design/05 §3.3).
+    // Kartu yang tidak terpilih tidak di-poll dan tidak punya indikator (domains/04-booking/ui.md §2.1).
     expect($page->script('() => document.querySelectorAll(\'[data-test="freshness-indicator"]\').length'))->toBe(1);
 });
 

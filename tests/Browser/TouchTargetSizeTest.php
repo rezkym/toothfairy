@@ -5,7 +5,7 @@ use App\Models\Patient;
 use App\Models\User;
 
 /**
- * MT-T11.6-01 (D-238 butir 3, DL-52, design/04 §1, DESIGN.md aturan 10): tombol dan kolom isian bawaan (`ui/button`,
+ * MT-T11.6-01 (D-238 butir 3, DL-52, design/04-components/01-buttons-forms.md §1, DESIGN.md aturan 10): tombol dan kolom isian bawaan (`ui/button`,
  * `ui/input`) bertinggi 44px di ponsel (390px) dan 40px di ≥768px. Dibuktikan pada halaman Masuk dan Daftar akun.
  */
 beforeEach(function () {

@@ -11,7 +11,7 @@ use App\Models\Visit;
 use Database\Seeders\ToothConditionSeeder;
 
 /**
- * MT-T11.10-03 (D-251 butir 4, D-238 butir 3, D-245; design/04 §1, design/07 §5): pemakai toggle/segmented — dialog pindah akun
+ * MT-T11.10-03 (D-251 butir 4, D-238 butir 3, D-245; design/04-components/01-buttons-forms.md §2, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh): pemakai toggle/segmented — dialog pindah akun
  * pasien, saklar mode odontogram, dan filter laporan — memakai item 44px di ponsel dan 40px mulai 768px, tanpa scroll horizontal
  * dan tanpa meluap dari layar di 390/768/1440. Fixture mandiri (file test lain tidak dimuat pada proses paralel).
  */

@@ -6,7 +6,7 @@ use Spatie\Activitylog\Models\Activity;
 
 /**
  * TC-06 (login HP, browser), AUTH-02, AUTH-03, AUTH-13, NFR-02;
- * isi halaman design/06 §1 baris `auth/login` + teks D-61; kontrak login 03-system-design §2.2 (D-60).
+ * isi halaman domains/01-auth-account/ui.md §1 baris `auth/login.tsx` + teks D-61; kontrak login 03-system-design §2.2 (D-60).
  * Isi halaman, galat, dan alert dibuktikan Vitest `resources/js/pages/auth/login.test.tsx` + Feature `Auth/LoginTest` [D-402];
  * file ini hanya alur, tata letak terhitung, dan keyboard/fokus.
  */
@@ -91,7 +91,7 @@ it('DL-57 (b3): galat nomor HP tidak bergulir horizontal di 390/768/1440', funct
             ->fill('password', 'sandi-apa-saja')
             ->press('@login-button')
             ->assertSeeIn('#phone-error', 'Nomor HP tidak valid.')
-            // design/04 §2.1: setelah kirim gagal, fokus pindah ke field Nomor HP (dipindah dari test galat lama [D-402]).
+            // design/04-components/01-buttons-forms.md §5: setelah kirim gagal, fokus pindah ke field Nomor HP (dipindah dari test galat lama [D-402]).
             ->assertScript('document.activeElement.id', 'phone');
 
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");

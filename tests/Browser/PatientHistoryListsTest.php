@@ -12,7 +12,7 @@ use App\Models\Visit;
 use Carbon\CarbonImmutable;
 
 /**
- * D-255, jawaban orchestrator Q4–Q6; `patient/visits/index` dan `patient/follow-ups/index` (design/06 §3) — tabel
+ * D-255, jawaban orchestrator Q4–Q6; `patient/visits/index` dan `patient/follow-ups/index` (domains/06-clinical-records/ui.md §2.7) — tabel
  * berpaginasi 10 per halaman (D-286, D-289), kolom cari `q` otomatis (anggota, dokter, cabang; D-287), kosong "tidak ditemukan",
  * tanpa scroll horizontal di 390/768/1440. Kontrak HTTP (urutan, cari, N+1) sudah dibuktikan
  * `tests/Feature/Patient/PatientHistoryListsTest.php`, komponen di Vitest `pages/patient/{visits,follow-ups}/index.test.tsx`: tidak diulang di sini.

@@ -12,8 +12,8 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 
 /**
- * BOOK-01, BOOK-11, BOOK-14, BOOK-19, D-15, DL-50; halaman `patient/booking/create` (design/06 §3) varian pasien
- * design/05 §1–§4, §7, §9; alert design/04 §4; teks dan keputusan D-118. Kontrak props/422 D-116/D-117 sudah
+ * BOOK-01, BOOK-11, BOOK-14, BOOK-19, D-15, DL-50; halaman `patient/booking/create` (domains/04-booking/ui.md §2.1) varian pasien
+ * domains/04-booking/ui.md §2.1, §3, §4.1, §5 dan §6, serta design/06-accessibility.md §Fokus keyboard; alert design/04-components/02-cards-alerts-badges.md §3; teks dan keputusan D-118. Kontrak props/422 D-116/D-117 sudah
  * dibuktikan `tests/Feature/Appointments/OnlineBookingHttpTest.php`, tidak diulang di sini (08 §3 [D-111]). Isi halaman
  * (judul, panel, checklist, alert sudah terdaftar/kuota tinggal 1, tombol Kembali, seluruh mode ubah jadwal) dibuktikan
  * Vitest `pages/patient/booking/create.test.tsx` [D-402]; di sini hanya 422 dari server sungguhan, gagal jaringan,
@@ -137,7 +137,7 @@ it('08-testing §5A, design/05 §9, design/07 §5, D-114: alur keyboard — foku
     $page->keys("@session-card-{$first->id}", ['Space'])
         ->assertAttribute("@session-card-{$first->id}", 'aria-checked', 'true');
 
-    // Desktop: urutan visual panel kiri lalu panel kanan (design/05 §2): sesi terakhir → pasien → "Daftar".
+    // Desktop: urutan visual panel kiri lalu panel kanan (domains/04-booking/ui.md §2.1): sesi terakhir → pasien → "Daftar".
     $page->keys("@session-card-{$first->id}", ['Tab'])->assertScript('document.activeElement.dataset.test', "session-card-{$second->id}");
     $page->keys("@session-card-{$second->id}", ['Tab'])->assertScript('document.activeElement.id', 'patient');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
@@ -165,13 +165,13 @@ it('NFR-01, design/03 §6, design/05 §2/§7: dua panel ≥1024px, satu kolom + 
         $detail = $page->script("() => { const r = document.querySelector('".BOOKING_DETAIL."').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.top)]; }");
 
         if ($width >= 1024) {
-            // design/05 §2: kolom `1fr 380px` berjarak 16px, panel kanan menempel saat digulir.
+            // domains/04-booking/ui.md §2.1: kolom `1fr 380px` berjarak 16px, panel kanan menempel saat digulir.
             expect($detail[1])->toBe(380, "lebar {$width}")
                 ->and($detail[0] - $picker[1])->toBe(16, "lebar {$width}")
                 ->and($page->script("() => getComputedStyle(document.querySelector('".BOOKING_DETAIL."')).position"))->toBe('sticky', "lebar {$width}")
                 ->and($page->script("() => document.querySelector('".BOOKING_DETAIL."').contains(document.querySelector('[data-test=\"booking-submit\"]'))"))->toBeTrue("lebar {$width}");
 
-            // design/05 §2, design/04 §1: tombol Kembali bergaya outline (garis --input, latar kartu), bukan isi primer [D-137].
+            // domains/04-booking/ui.md §2.1, design/04-components/01-buttons-forms.md §1: tombol Kembali bergaya outline (garis --input, latar kartu), bukan isi primer [D-137].
             // Warna terhitung dibandingkan dengan probe token (pola `bg-primary` di PatientAppointmentShowTest), bukan nama kelas.
             $outline = $page->script(<<<'JS'
                 () => {
@@ -196,7 +196,7 @@ it('NFR-01, design/03 §6, design/05 §2/§7: dua panel ≥1024px, satu kolom + 
                 JS);
             expect($outline)->toBe([true, true, false, '1px'], "lebar {$width}: tombol Kembali outline");
         } else {
-            // design/05 §7: pasien paling atas, lalu sesi, lalu detail; tombol menempel tepat di atas bottom nav (56px)
+            // domains/04-booking/ui.md §2.1: pasien paling atas, lalu sesi, lalu detail; tombol menempel tepat di atas bottom nav (56px)
             // dengan ringkasan pilihan 12px di atasnya.
             expect($page->script("() => document.getElementById('patient').getBoundingClientRect().top < document.querySelector('".BOOKING_PICKER."').getBoundingClientRect().top"))->toBeTrue("lebar {$width}")
                 ->and($picker[2])->toBeLessThan($detail[2], "lebar {$width}")
@@ -224,8 +224,8 @@ it('design/05 §2, D-118 butir 1 [D-137]: tombol Kembali di header ≥1024px set
 });
 
 /*
- * Mode ubah jadwal (MT-T4.7-02): design/05 §6 (pasien terkunci, dokter/cabang terisi, kartu "Jadwal saat ini", alert info
- * jadwal lama tetap berlaku + "Aturan sementara" [DL-45, OQ-05 TERBUKA]), design/07 §2/§3, kontrak GET/POST D-131
+ * Mode ubah jadwal (MT-T4.7-02): domains/04-booking/ui.md §2.1 (pasien terkunci, dokter/cabang terisi, kartu "Jadwal saat ini", alert info
+ * jadwal lama tetap berlaku + "Aturan sementara" [DL-45, OQ-05 TERBUKA]), design/05-ux-writing.md §4 dan §15.1, kontrak GET/POST D-131
  * (03-system-design §2.2), teks D-143. Props/422/Policy sudah dibuktikan `Feature/Appointments/RescheduleAppointmentTest`
  * (MT-T4.7-01); di sini hanya yang butuh browser.
  */

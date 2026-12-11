@@ -5,12 +5,12 @@ use App\Models\User;
 /**
  * Pemeriksaan lebar memakai pola K1 (satu `it()`, resize + refresh per lebar; 08 §3 butir 2) [D-111, D-402].
  *
- * Kerangka auth: design/06 §1 dan keputusan D-47 butir (4) — kartu putih maks 440px di tengah
+ * Kerangka auth: design/03-layout-navigation.md §Kerangka auth dan keputusan D-47 butir (4) — kartu putih maks 440px di tengah
  * layar mint, merek teks D-46 di atas kartu (tanpa ikon), radius 16px, border, tanpa bayangan,
  * padding 20px (ponsel <768px 16px), h1 24px (ponsel 20px)/600, gutter layar 16px.
- * Nilai warna dari design/02 §2 (D-252: --background #DBE2DA, --card #FFFFFF, --border #EBEBEA).
+ * Nilai warna dari design/02-design-tokens.md §2 dan §4 (D-252: --background #DBE2DA, --card #FFFFFF, --border #EBEBEA).
  *
- * Kerangka pasien ponsel (bottom nav, design/03 §3, D-47) dipasang untuk halaman `patient/*` sejak
+ * Kerangka pasien ponsel (bottom nav, design/03-layout-navigation.md §3, D-47) dipasang untuk halaman `patient/*` sejak
  * MT-T1.9-02; halaman pasien pertama = `patient/family-members/index`.
  */
 const AUTH_SHELL = '[data-test="auth-shell"]';
@@ -124,7 +124,7 @@ it('DL-49, D-47, D-252 K1: bottom nav pasien — ponsel/tablet tinggi 56px menem
             ->assertAttribute(PATIENT_BOTTOM_NAV.' a[href$="/family-members"]', 'aria-current', 'page')
             ->assertAttributeMissing(PATIENT_BOTTOM_NAV.' a[href$="/settings/profile"]', 'aria-current');
 
-        // Urutan design/03 §3, lima tujuan (Beranda [D-137], Daftar [D-118 butir 6], Keluarga, Riwayat [D-192 a; harapan lama
+        // Urutan design/03-layout-navigation.md §3, lima tujuan (Beranda [D-137], Daftar [D-118 butir 6], Keluarga, Riwayat [D-192 a; harapan lama
         // tanpa Riwayat diubah atas izin D-192 g], Akun).
         expect($page->script("() => [...document.querySelectorAll('".PATIENT_BOTTOM_NAV." a')].map((a) => a.textContent.trim())"))
             ->toBe(['Beranda', 'Daftar', 'Keluarga', 'Riwayat', 'Akun'], "lebar {$width}")

@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
 
 /**
  * MED-07, MED-11, MED-12, FILE-05, ODONTO-07, PRD §11.1 Riwayat kunjungan; halaman `patient/visits/index` dan `patient/visits/show`
- * (design/06 §3) — D-192, D-194. Isi halaman (judul, h1, tab, chip, baris, kosong, kartu field, odontogram, lampiran, kontrol,
+ * (domains/06-clinical-records/ui.md §2.7) — D-192, D-194. Isi halaman (judul, h1, tab, chip, baris, kosong, kartu field, odontogram, lampiran, kontrol,
  * alert MED-12, data tersembunyi tidak ada di DOM) dibuktikan Vitest `pages/patient/visits/{index,show}.test.tsx` dan komponen
  * `components/visits-history/*.test.tsx` [D-402]; kontrak HTTP (izin, whitelist, filter 404, urutan) oleh
  * `tests/Feature/Patient/VisitHistoryPrivacyTest.php`. Di sini hanya yang butuh browser: keyboard D-114 dan K1 390/768/1440.

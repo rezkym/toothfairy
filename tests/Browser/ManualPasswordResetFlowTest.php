@@ -10,9 +10,9 @@ use App\Models\Patient;
 use App\Models\User;
 
 /**
- * AUTH-14, PRD §12.3, D-24, D-36; isi halaman design/06 §1 baris `auth/forgot-password` (link kode reset), `auth/reset-code`,
+ * AUTH-14, PRD §12.3, D-24, D-36; isi halaman domains/01-auth-account/ui.md §1 baris `auth/forgot-password` (link kode reset), `auth/reset-code`,
  * `auth/reset-password`; §4 `staff/patients/show` (menu "Lainnya" → "Reset password") dan §5 `admin/users` (menu baris);
- * design/04 §2.1, §4, §8.1; design/07 §5; kontrak backend 03-system-design §2.2 [D-204]; teks & aturan tampil D-205.
+ * design/04-components/01-buttons-forms.md §3 dan §5, design/04-components/02-cards-alerts-badges.md §3, design/04-components/05-overlays-feedback.md §1; design/06-accessibility.md §Fokus keyboard; kontrak backend 03-system-design §2.2 [D-204]; teks & aturan tampil D-205.
  * Kontrak status/data/otorisasi sudah di tests/Feature/Auth/ManualPasswordResetTest.php dan isi/galat dialog di Vitest
  * `manual-reset-dialog.test.tsx`; isi halaman `auth/reset-code` dan alert-nya di Vitest `pages/auth/reset-code.test.tsx` [D-402];
  * file ini memeriksa alur ujung-ke-ujung, tata letak terhitung, dan keyboard/fokus (08 §3 D-111).

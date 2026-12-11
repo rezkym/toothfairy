@@ -13,7 +13,7 @@ use App\Models\User;
  * layar dan item panjang tampil utuh (membungkus). Fixture memakai nama ±60 karakter. Fixture mandiri (file test lain tidak dimuat
  * pada proses paralel).
  */
-/** Lebar uji (ponsel, tablet, desktop; design/02 §11). */
+/** Lebar uji (ponsel, tablet, desktop; design/02-design-tokens.md §11). */
 const LONG_SELECT_WIDTHS = [390, 768, 1440];
 
 const LONG_DOCTOR = 'drg. Demo Fiktif Ani Hastuti Wulandari Setiawan M.Kom. Sp.KG';

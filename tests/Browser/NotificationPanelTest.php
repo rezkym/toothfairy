@@ -14,7 +14,7 @@ use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Str;
 
 /**
- * Lonceng + panel notifikasi di tempat: design/04 §8.3 (termasuk kerapian D-31), design/03 §2.2 butir 1 dan §3,
+ * Lonceng + panel notifikasi di tempat: domains/09-notifications/ui.md §2 dan §3.1 (termasuk kerapian D-31), design/03-layout-navigation.md §2.2 dan §3,
  * 08 §5A baris lonceng, PRD LIVE-01/03/04, D-19, DL-53, D-159 (kontrak backend), D-160 (keputusan tampilan).
  * Isi prop/URL/flash sudah dibuktikan Feature `Notifications/MarkNotificationReadTest`, isi komponen (state, teks,
  * kelas) oleh Vitest `notification-bell.test.tsx`; di sini hanya yang butuh browser: panel di tempat (URL dan penanda
@@ -89,7 +89,7 @@ it('D-19, LIVE-01, design/04 §8.3: lonceng membuka panel di tempat lewat partia
 
     $page = visit('/dashboard')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
 
-    // design/03 §2.2: angka belum dibaca di aria-label (jumlah dari polling unread-count).
+    // domains/09-notifications/ui.md §3.1: angka belum dibaca di aria-label (jumlah dari polling unread-count).
     $page->assertScript(bellLabel(), 'Notifikasi, 2 belum dibaca')
         ->assertScript("() => document.querySelector('".BELL."').getAttribute('aria-haspopup')", 'dialog')
         ->assertPresent('[data-test="notification-bell-dot"]')
@@ -105,7 +105,7 @@ it('D-19, LIVE-01, design/04 §8.3: lonceng membuka panel di tempat lewat partia
         ->assertScript(BELL_MARK, 'tetap')
         ->assertScript("() => document.querySelector('".BELL."').getAttribute('aria-expanded')", 'true');
 
-    // design/04 §8.3: "Tab bergerak di dalam panel" (fokus terkurung, design/07 §5).
+    // domains/09-notifications/ui.md §3.1: "Tab bergerak di dalam panel" (fokus terkurung, design/06-accessibility.md §Fokus keyboard).
     $focusables = $page->script("() => document.querySelectorAll('".BELL_PANEL." button').length");
     for ($press = 0; $press <= $focusables; $press++) {
         $page->keys('html > body', 'Tab');

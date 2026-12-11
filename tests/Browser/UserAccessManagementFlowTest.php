@@ -8,7 +8,7 @@ use Spatie\Activitylog\Models\Activity;
 /**
  * ACCESS-08, ACCESS-09, OPS-05; halaman `admin/users` bagian B MT-T8.3-01 (D-214): cari (nama/HP) + filter role + paginasi
  * 20/halaman (kontrak D-213 g), chip role, sheet "Ubah role dan izin", dialog nonaktifkan/aktifkan kembali. Harapan dari
- * design/06 §5 (+ catatan D-213), design/04 §2.1/§7.1/§8, design/07 §2/§4/§5, kontrak D-213 (03-system-design §2.2) dan
+ * domains/02-access-organization/ui.md §2.3 (+ catatan D-213), design/04-components/01-buttons-forms.md §3, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, design/04-components/05-overlays-feedback.md §1 dan §2, design/05-ux-writing.md §4 dan §8, design/06-accessibility.md §Fokus keyboard, kontrak D-213 (03-system-design §2.2) dan
  * jawaban orchestrator D-214 (a)–(g). Fitur halaman versi awal tetap di UserManagementFlowTest (D-111: file baru).
  * [D-402] Bar atas, chip role, isi menu baris, galat klien di sheet akses, dan alert dialog nonaktifkan dipindah ke Vitest
  * (`pages/admin/users`, `user-table`, `user-access-branches`, `user-access-sheet`, `user-status-dialog`) dan Feature.
