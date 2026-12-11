@@ -129,7 +129,7 @@ describe('DelegationRequestSheet (D-172, D-173, D-174)', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'Setujui' }));
         const reject = screen.getByRole('button', { name: 'Tolak' });
-        // Warna merah tulisan dibuktikan Browser sebagai warna terhitung dari token --danger-foreground: StaffDelegationsIndexTest "PRD §4.4 butir 7, D-172, … Tolak → dialog" [D-404].
+        // Warna merah tulisan dibuktikan Browser sebagai warna terhitung dari token --danger-foreground: StaffDelegationsIndexTest "domains/06-clinical-records/spec.md §4.8, D-172, … Tolak → dialog" [D-404].
         fireEvent.click(reject);
 
         expect(onApprove).toHaveBeenCalledTimes(1);
