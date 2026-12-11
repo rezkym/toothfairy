@@ -17,9 +17,9 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Permission\Models\Role;
 
 /**
- * AUTH-18, PRD §5.2, PRD §11.2 (Catatan & lampiran), D-28; halaman `staff/patients/show` (design/06 §4) — header objek
+ * AUTH-18, domains/04-booking/spec.md §4.8, domains/01-auth-account/ui.md §1 (Catatan & lampiran), D-28; halaman `staff/patients/show` (domains/01-auth-account/ui.md §2) — header objek
  * pasien, tab Ringkasan (kartu info, kosong "—"), menu "Lainnya" → "Ubah identitas" (sheet, galat di bawah field, toast),
- * tombol utama "Daftarkan ke sesi"; design/03 §5/§7, design/04 §3/§8.2; teks dan pola D-133 butir 8–13. Kontrak HTTP
+ * tombol utama "Daftarkan ke sesi"; design/03-layout-navigation.md §5, design/03-layout-navigation-tab.md §7, design/04-components/02-cards-alerts-badges.md §4, design/04-components/05-overlays-feedback.md §2; teks dan pola D-133 butir 8–13. Kontrak HTTP
  * (props, 404 di luar aturan D-132, validasi D-70, audit before/after) sudah dibuktikan
  * `tests/Feature/Patients/StaffPatientShowTest.php` dan `StaffPatientIdentityUpdateTest.php`, kartu per elemen di Vitest
  * `patient-info-list.test.tsx` (D-340; menggantikan `patient-info-cards.test.tsx`): tidak diulang di sini (08 §3 [D-111]). Tidak ada tab Odontogram [D-36].
@@ -194,7 +194,7 @@ it('NFR-01, design/03 §5/§6/§7a [D-340, D-343]: panel profil, dua blok inform
                 }
                 JS);
 
-            // design/03 §5 butir 5: tombol utama mengisi sisa baris setelah "Lainnya".
+            // design/03-layout-navigation.md §5 butir 5: tombol utama mengisi sisa baris setelah "Lainnya".
             expect($remainingActionWidth['buttonRight'])->toBe($remainingActionWidth['rowRight'], "lebar {$width}");
         }
 

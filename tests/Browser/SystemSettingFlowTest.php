@@ -4,9 +4,9 @@ use App\Models\SystemSetting;
 use App\Models\User;
 
 /**
- * OPS-07, SCHED-07, ACCESS-08/09; halaman `admin/settings` (design/06 §5: baris label kiri + panel field kanan,
- * satu tombol Simpan per seksi [TASTE §8.2]; teks D-109), field & galat design/04 §2.1–§2.2, menu design/03 §2.1,
- * fokus design/07 §5, kontrak D-108 (03-system-design §2.2). [D-402] Teks halaman, pesan galat per jenis, dan menu dipindah ke
+ * OPS-07, SCHED-07, ACCESS-08/09; halaman `admin/settings` (domains/11-admin-settings/ui.md §2: baris label kiri + panel field kanan,
+ * satu tombol Simpan per seksi [TASTE §8.2]; teks D-109), field & galat design/04-components/01-buttons-forms.md §3, §5, §11, menu design/03-layout-navigation-sidebar.md §2.1,
+ * fokus design/06-accessibility.md §Fokus keyboard, kontrak D-108 (domains/11-admin-settings/backend.md §1, §2, §5). [D-402] Teks halaman, pesan galat per jenis, dan menu dipindah ke
  * Vitest (`pages/admin/settings`, `app-sidebar*`) dan Feature `SystemSettingManagementTest`; menu per peran ada di test menu gabungan.
  */
 const SETTING_NAV = '[data-sidebar="sidebar"] [data-test="nav-admin-settings"]';

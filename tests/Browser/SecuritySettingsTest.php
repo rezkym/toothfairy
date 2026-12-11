@@ -4,7 +4,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
- * AUTH-05; isi halaman design/06 §6 baris `settings/security` + teks D-67, galat di bawah field, fokus ke field galat, dan alert
+ * AUTH-05; isi halaman domains/01-auth-account/ui.md §1 baris `security.edit` + teks D-67, galat di bawah field, fokus ke field galat, dan alert
  * warning terkunci (DL-57 b4, D-73) dibuktikan Vitest `settings/security.test.tsx`; pesan dan batas server dibuktikan Feature
  * `SecurityUpdateTest`. Halaman memakai RequirePassword kit (butir 3 D-67): test mengonfirmasi password lewat halaman kit lebih dulu.
  */

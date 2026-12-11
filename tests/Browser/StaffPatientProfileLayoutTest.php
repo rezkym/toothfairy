@@ -11,7 +11,7 @@ use App\Models\Visit;
 use Carbon\CarbonImmutable;
 
 /**
- * D-340, D-341, D-342, D-343, D-344 (design/03 §7, design/06 §4): `staff/patients/show` dua kolom ≥1280px (D-343, dulu
+ * D-340, D-341, D-342, D-343, D-344 (design/03-layout-navigation-tab.md §7a, domains/01-auth-account/ui.md §2): `staff/patients/show` dua kolom ≥1280px (D-343, dulu
  * 1024px) — panel kiri satu Card (profil, menu tegak bagian, blok Identitas dan Kontak & akun, garis seksi selebar
  * kartu), kolom kanan isi bagian; Ringkasan = kartu "Pendaftaran mendatang" + "Kunjungan terakhir". Di bawah 1280px satu
  * kolom: panel di atas, menu bagian menjadi baris geser dan pil aktif digulir ke tampilan (D-344 butir 3).

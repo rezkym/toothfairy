@@ -12,9 +12,9 @@ use Illuminate\Support\Str;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
- * FILE-02, FILE-05; tab Lampiran `staff/visits/show` (design/06 §4) — MT-T6.7-03 bagian B, D-187: tab ber-URL `?tab=files`
- * (design/03 §7), unggah multi-file (isi permintaan multipart, lihat keterbatasan server uji di bawah), galat 422 nyata di
- * bawah field (design/04 §2.1), switch visibilitas per lampiran → toast + status (pola D-183), tautan unduh terotorisasi, pengguna tanpa
+ * FILE-02, FILE-05; tab Lampiran `staff/visits/show` (domains/06-clinical-records/ui.md §2.2) — MT-T6.7-03 bagian B, D-187: tab ber-URL `?tab=files`
+ * (design/03-layout-navigation-tab.md §Tab ber-URL), unggah multi-file (isi permintaan multipart, lihat keterbatasan server uji di bawah), galat 422 nyata di
+ * bawah field (design/04-components/01-buttons-forms.md §5), switch visibilitas per lampiran → toast + status (pola D-183), tautan unduh terotorisasi, pengguna tanpa
  * `medical-files.manage` → alert tanpa unggah/daftar/switch, keyboard + fokus D-114, K1 390/768/1440. Kontrak HTTP (props,
  * izin, validasi, audit) sudah dibuktikan `tests/Feature/MedicalFiles/*`; isi komponen per elemen di Vitest
  * `resources/js/components/medical-files/*.test.tsx`: tidak diulang di sini (08 §3 [D-111]).
@@ -80,7 +80,7 @@ function tinyPdf(): string
 
 /**
  * Merekam permintaan unggah di browser: bagian FormData (nama → nama file) dan URL tiap XHR/fetch, serta apakah tombol
- * "Unggah lampiran" sempat memuat (nonaktif + spinner, design/04 §1).
+ * "Unggah lampiran" sempat memuat (nonaktif + spinner, design/04-components/01-buttons-forms.md §1).
  */
 const UPLOAD_RECORDER_JS = <<<'JS'
     () => {

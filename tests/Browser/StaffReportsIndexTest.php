@@ -13,7 +13,7 @@ use App\Models\Visit;
 use Carbon\CarbonImmutable;
 
 /**
- * REPORT-01..03, REPORT-07, REPORT-08; halaman `staff/reports/index` (design/06 §4, kontrak 03 §10 [D-209], susunan &
+ * REPORT-01..03, REPORT-07, REPORT-08; halaman `staff/reports/index` (domains/10-reports-audit/ui.md §2.1, kontrak domains/10-reports-audit/backend.md §5.1 [D-209], susunan &
  * teks D-210): h1 "Laporan", bar filter (Periode Hari|Minggu|Bulan, Tanggal mulai/akhir, Cabang, Dokter, Status, Sumber)
  * yang langsung diterapkan, tujuh kartu dua kelompok, tabel per dokter/cabang/tindakan (angka rata kanan), kosong,
  * galat rentang, Superadmin tanpa bagian tindakan, keyboard D-114, K1 390/768/1440 (08 §3, D-111; bar filter dua baris di bawah 1536px, keputusan USER D-210). Angka layar

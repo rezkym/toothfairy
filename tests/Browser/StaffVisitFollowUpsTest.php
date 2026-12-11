@@ -12,9 +12,9 @@ use App\Models\Visit;
 use Carbon\CarbonImmutable;
 
 /**
- * MED-07, PRD §11.1 Tindak lanjut; tab Kontrol `staff/visits/show` (design/06 §4) — MT-T6.8-02 bagian B, D-190: tab ber-URL
- * `?tab=follow-ups` (design/03 §7) sebelum Visibilitas, dokter pemilik menambah jadwal di sheet (galat 422 "tanggal lampau"
- * nyata di bawah field, design/04 §2.1), mengubah, menandai selesai dan membatalkan lewat dialog (design/04 §8.1) → toast
+ * MED-07, domains/06-clinical-records/ui.md §2.7 Tindak lanjut; tab Kontrol `staff/visits/show` (domains/06-clinical-records/ui.md §2.3) — MT-T6.8-02 bagian B, D-190: tab ber-URL
+ * `?tab=follow-ups` (design/03-layout-navigation-tab.md §Tab ber-URL) sebelum Visibilitas, dokter pemilik menambah jadwal di sheet (galat 422 "tanggal lampau"
+ * nyata di bawah field, design/04-components/01-buttons-forms.md §5), mengubah, menandai selesai dan membatalkan lewat dialog (design/04-components/05-overlays-feedback.md §1) → toast
  * server; asisten hanya-baca (D-188); keyboard + fokus D-114; K1 390/768/1440. Kontrak HTTP (izin, validasi, audit,
  * notifikasi, props) sudah dibuktikan `tests/Feature/FollowUps/*`; isi komponen per elemen di Vitest
  * `resources/js/components/follow-ups/*.test.tsx`: tidak diulang di sini (08 §3 [D-111]). Waktu nyata (browser tanpa travelTo).
@@ -45,7 +45,7 @@ function scheduledFollowUp(Visit $visit, User $creator, int $daysAhead = 7, ?str
     ]);
 }
 
-/** "Selasa, 10 November 2026" (design/07 §3) untuk `$daysAhead` hari lagi WIB. */
+/** "Selasa, 10 November 2026" (design/05-ux-writing.md §15.1) untuk `$daysAhead` hari lagi WIB. */
 function followUpDateText(int $daysAhead): string
 {
     return CarbonImmutable::now('Asia/Jakarta')->addDays($daysAhead)->locale('id')->translatedFormat('l, j F Y');
@@ -146,7 +146,7 @@ it('MED-07, design/04 §7.1/§8.1 [D-188 final, D-190 b/d]: menu baris → "Tand
         ->press('@confirm-follow-up-status-button')
         ->assertSee('Jadwal kontrol Siti Aminah berhasil disimpan.')
         ->assertSeeIn("[data-test=\"staff-follow-up-{$cancelled->id}\"] [data-slot=\"badge\"]", 'Dibatalkan')
-        // Saran kosong tampil "—" (design/04 §7.1).
+        // Saran kosong tampil "—" (design/04-components/03-tables-lists.md §Tabel dan bingkai gulir).
         ->assertSeeIn("@staff-follow-up-{$cancelled->id}", '—')
         ->assertMissing("@follow-up-menu-{$cancelled->id}")
         ->assertNoJavaScriptErrors();

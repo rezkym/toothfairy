@@ -9,7 +9,7 @@ use App\Models\Patient;
 use App\Models\User;
 
 /**
- * AUTH-18, PRD §5.2 butir 2, PRD §11.2 (Catatan); halaman `staff/patients/index` (design/06 §4) — kolom cari, tabel →
+ * AUTH-18, domains/04-booking/spec.md §4.8, domains/01-auth-account/ui.md §1 (Catatan); halaman `staff/patients/index` (domains/01-auth-account/ui.md §2) — kolom cari, tabel →
  * daftar dua baris, tabel langsung tampil dan berpaginasi (D-255, menggantikan "belum mencari" D-133 butir 3), tidak ditemukan; D-132 (cari seluruh klinik, identitas saja; baris tanpa
  * `can_view_detail` tidak bisa dibuka); teks dan pola D-133 butir 1–7. Kontrak HTTP (props, whitelist, batas 20, 422,
  * `can_view_detail`) sudah dibuktikan `tests/Feature/Patients/StaffPatientSearchTest.php`, komponen tabel di Vitest

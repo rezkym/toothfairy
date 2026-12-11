@@ -5,7 +5,7 @@ use App\Models\DoctorBranch;
 use App\Models\User;
 
 /**
- * Menu "Ekspor" di `staff/reports/index` (REPORT-06, REPORT-10, TC-35 bagian tampilan; design/06 §4, design/07 §2,
+ * Menu "Ekspor" di `staff/reports/index` (REPORT-06, REPORT-10, TC-35 bagian tampilan; domains/10-reports-audit/ui.md §2.1, design/05-ux-writing.md §4,
  * kontrak 03 §10 [D-211], keputusan D-212): pemicu utama "Ekspor" di kanan header, tiga tautan unduh dengan kata baku,
  * `href` = filter terpakai + `format` (mengikuti filter yang berubah), hanya untuk pemegang `reports.export`, keyboard
  * D-114, K1 390/768/1440 (08 §3, D-111). Berkas unduhan TIDAK diuji di sini: isi, header, dan log sudah dibuktikan

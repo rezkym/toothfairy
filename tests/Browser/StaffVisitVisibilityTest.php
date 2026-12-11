@@ -13,8 +13,8 @@ use App\Models\User;
 use App\Models\Visit;
 
 /**
- * MED-08, ODONTO-07, PRD §11.3 Visibilitas data; tab Visibilitas `staff/visits/show` (design/06 §4) — MT-T6.6-02 bagian B,
- * D-183: tab ber-URL `?tab=visibility` (design/03 §7), delapan switch berlabel termasuk "Odontogram" (tanpa catatan
+ * MED-08, ODONTO-07, domains/06-clinical-records/ui.md §1 Visibilitas data; tab Visibilitas `staff/visits/show` (domains/06-clinical-records/ui.md §2.4) — MT-T6.6-02 bagian B,
+ * D-183: tab ber-URL `?tab=visibility` (design/03-layout-navigation-tab.md §Tab ber-URL), delapan switch berlabel termasuk "Odontogram" (tanpa catatan
  * internal) + status teks "Terlihat pasien"/"Tersembunyi"; dokter: klik → PUT D-181 → toast server → status dan badge tab
  * Pemeriksaan ikut (reload props, D-183 e); asisten berizin aktif; asisten tanpa izin: switch hanya-baca + alert info +
  * "Minta izin ke dokter" → sheet permintaan delegasi terisi (D-173/D-174); catatan belum ada → petunjuk; galat 422 nyata;
@@ -204,7 +204,7 @@ it('NFR-01, design/03 §7, design/04 §1/§4 (K1): tab Visibilitas rapi di 390/7
             ->and(min($rows))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
             ->and($button[1])->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
         if ($width < 768) {
-            // Penuh lebar di dalam alert (design/04 §2.2 tombol penuh lebar di ponsel).
+            // Penuh lebar di dalam alert (design/04-components/01-buttons-forms.md §11 tombol penuh lebar di ponsel).
             expect($button[0])->toBe($button[2], "lebar {$width}");
         } else {
             expect($button[0])->toBeLessThan($button[2], "lebar {$width}");

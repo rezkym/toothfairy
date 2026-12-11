@@ -16,8 +16,8 @@ use App\Models\Visit;
 use Database\Seeders\ToothConditionSeeder;
 
 /**
- * ODONTO-01..06, ODONTO-08, D-12; tab Odontogram `staff/visits/show` (design/06 §4, design/04 §12) — MT-T6.5-02, D-180:
- * tab ber-URL `?tab=odontogram` (design/03 §7), empat kuadran FDI + pengalih Permanen/Susu/Campuran, tombol gigi
+ * ODONTO-01..06, ODONTO-08, D-12; tab Odontogram `staff/visits/show` (domains/07-odontogram/ui.md §2.1, §3) — MT-T6.5-02, D-180:
+ * tab ber-URL `?tab=odontogram` (design/03-layout-navigation-tab.md §Tab ber-URL), empat kuadran FDI + pengalih Permanen/Susu/Campuran, tombol gigi
  * ber-`aria-label`, singkatan + teks lengkap saat hover/fokus (keputusan user D-180 b), legenda "Keterangan", kondisi
  * terakhir sebagai titik awal, dokter/asisten berdelegasi "Simpan" → toast, asisten tanpa delegasi "Ajukan perubahan"
  * lewat dialog D-177, galat 422 kondisi nonaktif, keyboard D-114 (panah kiri/kanan), K1 390/768/1440 (ponsel: grafik
@@ -136,7 +136,7 @@ it('design/06 §4, design/03 §7, design/04 §12, ODONTO-01 [D-180 a/b/g]: tab "
         ->click('[data-test="odontogram-mode"] button:has-text("Campuran")')
         ->assertCount('[data-test^="tooth-"][aria-label^="Gigi "]', 52);
 
-    // Tombol Kembali browser memulihkan tab pertama (design/03 §7).
+    // Tombol Kembali browser memulihkan tab pertama (design/03-layout-navigation-tab.md §Tab ber-URL).
     $page->back()->assertSeeIn('[data-test="visit-tabs"] a[aria-current="page"]', 'Pemeriksaan');
 });
 
@@ -270,7 +270,7 @@ it('08-testing §5A, design/04 §12, design/07 §5, D-114, D-180 a/b, D-252: key
 /**
  * Ukuran tombol gigi di grafik (ditulis ulang D-254 a, keputusan orchestrator berdasarkan D-252): tombol selebar gigi
  * (LAPORAN eksperimen R3 butir 1, R3c butir 5) menggantikan tombol tetap 44×44/40×40. Batas: ponsel lebar dan tinggi ≥ 44
- * (design/07 §5); tablet/desktop tinggi ≥ 40 dan lebar ≥ 24 (WCAG 2.2 butir 2.5.8 Target Size Minimum).
+ * (design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal); tablet/desktop tinggi ≥ 40 dan lebar ≥ 24 (WCAG 2.2 butir 2.5.8 Target Size Minimum).
  */
 it('ODONTO-08, NFR-01, design/04 §12, design/03 §7 (K1) [D-252, D-254 a]: 390 grafik bergulir di bingkainya sendiri tanpa scroll halaman, gigi ≥ 44×44; 768/1440 tanpa gulir, gigi tinggi ≥ 40 dan lebar ≥ 24; "Simpan" penuh lebar ponsel', function () {
     [$doctorUser, $visit] = odontogramVisitFixture();

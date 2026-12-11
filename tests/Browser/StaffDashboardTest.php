@@ -8,7 +8,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 
 /**
- * BOOK-17; halaman `staff/dashboard` bagian pengingat (design/06 §4 butir (1), kontrak D-123, teks D-124): alert warning
+ * BOOK-17; halaman `staff/dashboard` bagian pengingat (domains/04-booking/ui.md §2.7 butir 1, kontrak D-123, teks D-124): alert warning
  * "N pendaftaran menunggu untuk sesi hari ini" + "Tinjau" ke `staff.approvals.index`, h1/judul "Dashboard", tanpa
  * alert pada 0, pengalihan `/dashboard` untuk staf, menu Dashboard aktif, keyboard D-114, K1 390/768/1440 (08 §3, D-111).
  * Waktu nyata: browser tidak memakai travelTo. Isi lain (kartu angka, sesi hari ini) adalah T5.7, bukan di sini.
@@ -86,7 +86,7 @@ it('BOOK-17, D-124, design/06 §4, K1: alert dan tombol Tinjau rapi di 390/768/1
             ->and($box['buttonHeight'])->toBeGreaterThanOrEqual($width === 390 ? 44 : 40, "lebar {$width}: tinggi tombol");
 
         if ($width === 390) {
-            // Ponsel: tombol utama melebar mengikuti isi alert (design/06 §4 butir ponsel).
+            // Ponsel: tombol utama melebar mengikuti isi alert (domains/04-booking/ui.md §2.7 butir 1, ponsel).
             expect($box['buttonWidth'])->toBeGreaterThan(200, "lebar {$width}: tombol tidak melebar");
         }
     }

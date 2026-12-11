@@ -11,8 +11,8 @@ use Carbon\CarbonImmutable;
 
 /**
  * ACCESS-10, PRD §11.3 Delegasi; halaman `staff/delegations/index` untuk dokter (MT-T6.3-02 bagian B):
- * design/06 §4 (tabel asisten, field chip neutral, cabang, berlaku sampai, badge; "Beri delegasi" form di sheet;
- * cabut = dialog), design/04 §5.2/§8.1/§8.2, design/03 §2.1 (item "Delegasi" grup Dokter), design/07 §3/§5,
+ * domains/06-clinical-records/ui.md §2.6 (tabel asisten, field chip neutral, cabang, berlaku sampai, badge; "Beri delegasi" form di sheet;
+ * cabut = dialog), design/04-components/02-cards-alerts-badges.md §8.2, design/04-components/05-overlays-feedback.md §1, §2, design/03-layout-navigation-sidebar.md §2.1 (item "Delegasi" grup Dokter), design/05-ux-writing.md §15.1, design/06-accessibility.md §Fokus keyboard,
  * kontrak D-169/D-170 (03-system-design §2.2), teks dan bentuk D-171. Status/otorisasi sudah di Feature
  * (`DelegationIndexTest`, `MedicalEditDelegationTest`); di sini hanya alur ujung-ke-ujung, tampilan, keyboard (D-111).
  */
@@ -255,9 +255,9 @@ it('NFR-01, design/03 §6, design/04 §1/§8.2, K1: tanpa scroll horizontal di 3
 });
 
 /*
- * MT-T6.3a-02 bagian B (D-172, D-173, D-174): seksi "Permintaan" dokter (design/06 §4: daftar baris asisten, field diminta chip
+ * MT-T6.3a-02 bagian B (D-172, D-173, D-174): seksi "Permintaan" dokter (domains/06-clinical-records/ui.md §2.6: daftar baris asisten, field diminta chip
  * neutral, cabang, berlaku sampai, centang visibilitas, alasan, badge DelegationRequestStatus; detail di sheet dengan
- * "Setujui" apa adanya + "Tolak" → dialog catatan) dan hitungan "Delegasi N" di sidebar (design/03 §2.1). Props/otorisasi
+ * "Setujui" apa adanya + "Tolak" → dialog catatan) dan hitungan "Delegasi N" di sidebar (design/03-layout-navigation-sidebar.md §2.1). Props/otorisasi
  * sudah di Feature `DelegationIndexTest`/`MedicalEditDelegationRequestTest`; di sini tampilan, alur dan keyboard (D-111).
  */
 const DELEGATION_REQUEST_SHEET = '[data-test="delegation-request-sheet"]';

@@ -11,8 +11,8 @@ use App\Models\Visit;
 use Carbon\CarbonImmutable;
 
 /**
- * QUEUE-01, QUEUE-03 (sisi petugas), QUEUE-04, QUEUE-10; halaman `staff/queue/show` (design/06 §4, design/04 §3 kartu
- * angka, §5.1, §7.1, §7.3, §9.4, §10; design/03 §2.1/§5/§6; design/07 §2–§5; teks dan pola D-149). Props, izin, dan
+ * QUEUE-01, QUEUE-03 (sisi petugas), QUEUE-04, QUEUE-10; halaman `staff/queue/show` (domains/05-queue/ui.md §2, design/04-components/02-cards-alerts-badges.md §5 kartu
+ * angka, §8.1, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, domains/05-queue/ui.md §3, design/04-components/05-overlays-feedback.md §7, §8; design/03-layout-navigation-sidebar.md §2.1, design/03-layout-navigation.md §5, §6; design/05-ux-writing.md §4, §8, §15, design/06-accessibility.md §Fokus keyboard; teks dan pola D-149). Props, izin, dan
  * aksi server sudah dibuktikan `Feature/Queue/QueuePageTest` dan `QueueActionHttpTest` (D-148); komponen oleh Vitest
  * (`queue-table.test.tsx`, `now-serving-number.test.tsx`, `app-sidebar.test.tsx`); isi halaman (judul, header, kartu angka,
  * alasan Panggil berikutnya, keadaan tanpa sesi) oleh Vitest halaman `pages/staff/queue/show.test.tsx` [D-402]. Di sini hanya
@@ -66,7 +66,7 @@ function queueRow(AppointmentSession $session, AppointmentStatus $status, int $n
     return $appointment;
 }
 
-/** Jam `HH.mm` di zona cabang (design/07 §3). */
+/** Jam `HH.mm` di zona cabang (design/05-ux-writing.md §15.1). */
 function queueClock(CarbonImmutable|string $utc): string
 {
     return CarbonImmutable::parse($utc, 'UTC')->setTimezone('Asia/Jakarta')->format('H.i');
@@ -209,8 +209,8 @@ it('design/03 §6, design/04 §7.1a [D-265]: kolom pilih baris tidak membuat tab
 });
 
 /*
- * MT-T5.3-03 — dialog Tidak Hadir, Pulihkan, dan mode "Atur urutan" (QUEUE-02/05/08; design/04 §7.3, §8.1, §9.4;
- * design/07 §2, §5; kontrak 03 §2.2 D-152/D-153; teks dan pola D-154). Alur ujung-ke-ujung + DB + toast + fokus/keyboard
+ * MT-T5.3-03 — dialog Tidak Hadir, Pulihkan, dan mode "Atur urutan" (QUEUE-02/05/08; domains/05-queue/ui.md §3, design/04-components/05-overlays-feedback.md §1, §7;
+ * design/05-ux-writing.md §4, design/06-accessibility.md §Fokus keyboard; kontrak domains/05-queue/backend.md §3 D-152/D-153; teks dan pola D-154). Alur ujung-ke-ujung + DB + toast + fokus/keyboard
  * D-114 + K1; isi komponen sudah dibuktikan Vitest.
  */
 const NO_SHOW_DIALOG = '[data-test="mark-no-show-dialog"]';
@@ -421,7 +421,7 @@ it('QUEUE-02, D-153, D-154 butir 4–7, design/04 §7.3, D-114: mode "Atur uruta
 
     expect(queueRowOrder($page, '[data-test^="reorder-row-"]'))
         ->toBe(["reorder-row-{$budi->id}", "reorder-row-{$ani->id}", "reorder-row-{$dodi->id}"])
-        // Satu tombol utama aktif: "Simpan urutan" (design/04 §1).
+        // Satu tombol utama aktif: "Simpan urutan" (design/04-components/01-buttons-forms.md §1).
         ->and($page->script('() => [...document.querySelectorAll("main button")].filter((b) => !b.disabled && b.dataset.variant === "default").map((b) => b.textContent)'))
         ->toBe(['Simpan urutan']);
 

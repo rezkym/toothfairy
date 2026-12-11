@@ -14,7 +14,7 @@ use App\Models\User;
 use App\Models\Visit;
 
 /**
- * MED-02, MED-09; halaman `staff/visits/show` tab Pemeriksaan (design/06 §4) — MT-T6.2-02 bagian B, D-168: header objek
+ * MED-02, MED-09; halaman `staff/visits/show` tab Pemeriksaan (domains/06-clinical-records/ui.md §2.1) — MT-T6.2-02 bagian B, D-168: header objek
  * kunjungan (pasien, No. RM, tanggal lengkap zona cabang, dokter, cabang; pola D-142), tab pill tunggal "Pemeriksaan" (tab
  * lain dirender tiketnya, pola D-133), kartu per field dengan label "Terlihat pasien"/"Tersembunyi" dari `fields`, kartu
  * catatan internal berlatar `--muted`, satu "Simpan" untuk dokter → PATCH `staff.visits.medical-record.update` → toast
@@ -82,7 +82,7 @@ it('ODONTO-09, design/06 §4, design/04 §1, design/07 §2, D-114 [D-193 f] (K1)
     expect($page->script('() => getComputedStyle(document.querySelector(\'[data-test="visit-print-button"]\')).backgroundColor'))->not->toBe($primaryBackground)
         ->and($page->script('() => getComputedStyle(document.querySelector(\'[data-test="visit-print-button"]\')).borderTopWidth'))->toBe('1px');
 
-    // Keyboard (design/07 §5, D-114): fokus terlihat, Tab berikutnya ke tab "Pemeriksaan".
+    // Keyboard (design/06-accessibility.md §Fokus keyboard, D-114): fokus terlihat, Tab berikutnya ke tab "Pemeriksaan".
     $page->script("() => document.querySelector('[data-test=\"visit-print-button\"]').focus()");
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys('@visit-print-button', ['Tab'])->assertScript('document.activeElement.textContent', 'Pemeriksaan');
@@ -215,7 +215,7 @@ it('NFR-01, design/03 §5/§7, design/04 §2.2 (K1): header, tab, kartu dan "Sim
         expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
             ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
             ->and($buttonHeight)->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
-            // design/04 §2.2: form satu kolom di semua lebar.
+            // design/04-components/01-buttons-forms.md §11: form satu kolom di semua lebar.
             ->and($findingsLeft)->toBe($complaintLeft, "lebar {$width}");
 
         if ($width < 768) {

@@ -13,11 +13,11 @@ use App\Models\User;
 use App\Models\Visit;
 
 /**
- * MED-04, MED-05, PRD §7.4/§11.3 Approval klinis; halaman `staff/change-requests/index` (MT-T6.4-02 bagian B): design/06 §4
+ * MED-04, MED-05, domains/06-clinical-records/spec.md §4.5 dan domains/06-clinical-records/ui.md §1 Approval klinis; halaman `staff/change-requests/index` (MT-T6.4-02 bagian B): domains/06-clinical-records/ui.md §2.5
  * (tab tautan `Menunggu | Selesai`; tabel pasien, field, pengaju, waktu, badge; sheet perbandingan "Sebelum"/"Sesudah"
  * berlatar `--danger-soft`/`--success-soft`, alasan; dokter "Setujui" di sheet + "Tolak" outline merah → dialog; asisten
- * melihat pengajuannya beserta alasan penolakan), design/03 §2.1 (item "Permintaan perubahan" + hitungan dokter),
- * design/04 §5.2/§7.1/§8.1/§8.2/§9.4, design/07 §5, kontrak D-175/D-176, teks D-177. Props, scope, filter 422 dan
+ * melihat pengajuannya beserta alasan penolakan), design/03-layout-navigation-sidebar.md §2.1 (item "Permintaan perubahan" + hitungan dokter),
+ * design/04-components/02-cards-alerts-badges.md §8.2, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, design/04-components/05-overlays-feedback.md §1, §2, §7, design/06-accessibility.md §Fokus keyboard, kontrak D-175/D-176, teks D-177. Props, scope, filter 422 dan
  * otorisasi sudah dibuktikan Feature (`ChangeRequestIndexTest`, `ReviewMedicalChangeRequestTest`); isi komponen per elemen
  * di Vitest `resources/js/components/change-requests/*.test.tsx`. Di sini hanya alur ujung-ke-ujung, warna terhitung,
  * keyboard dan K1 (08 §3 [D-111]).

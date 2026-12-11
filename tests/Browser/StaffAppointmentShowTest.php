@@ -11,8 +11,8 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 
 /**
- * BOOK-10, PRD §11.2; halaman `staff/appointments/show` (design/06 §4 [D-28], design/03 §2.1/§5, design/04
- * §1/§3/§4/§5.1/§8.1/§9.4, design/07 §2/§3/§4/§5; teks dan pola D-142 + Keputusan USER 11 Nov 2026 (a) nilai kartu
+ * BOOK-10, domains/04-booking/ui.md §1; halaman `staff/appointments/show` (domains/04-booking/ui.md §2.4 [D-28], design/03-layout-navigation-sidebar.md §2.1, design/03-layout-navigation.md §5,
+ * design/04-components/01-buttons-forms.md §1, design/04-components/02-cards-alerts-badges.md §4/§3/§8.1, design/04-components/05-overlays-feedback.md §1/§7, design/05-ux-writing.md §4/§15/§8, design/06-accessibility.md §Fokus keyboard; teks dan pola D-142 + Keputusan USER 11 Nov 2026 (a) nilai kartu
  * berwarna teks utama 14px, (b) <1024px judul top bar "Pendaftaran" dan nomor BK lengkap di badan halaman). Props, 403/404,
  * dan whitelist sudah dibuktikan `Feature/Appointments/StaffAppointmentShowTest` (D-141) dan tiap komponen oleh Vitest
  * (`staff-appointment-*.test.tsx`, `staff-cancel-appointment-dialog.test.tsx`); di sini hanya yang butuh browser: judul,
@@ -69,7 +69,7 @@ function staffDetailPage(Appointment $appointment, int $width = 1440, int $heigh
     return visit("/staff/appointments/{$appointment->id}")->resize($width, $height)->refresh()->assertNoJavaScriptErrors();
 }
 
-/** "Selasa, 10 November 2026" untuk sesi `$daysAhead` hari lagi (design/07 §3). */
+/** "Selasa, 10 November 2026" untuk sesi `$daysAhead` hari lagi (design/05-ux-writing.md §15.1). */
 it('design/06 §4 [Keputusan USER (a) 11 Nov 2026]: nilai kartu info berwarna teks utama (--foreground) 14px; label tetap 16px/600', function () {
     $practice = staffDetailFixture();
     $appointment = staffDetailBooking($practice, AppointmentStatus::Registered);
@@ -140,7 +140,7 @@ it('BOOK-10, D-142 butir 1, design/04 §1/§8.1: Terdaftar — tombol outline me
     $page = staffDetailPage($appointment)
         ->assertSeeIn(STAFF_DETAIL_TRIGGER, 'Batalkan pendaftaran');
 
-    // Pemicu di halaman = outline bertuliskan merah (--danger-foreground), bukan isi merah (design/04 §1).
+    // Pemicu di halaman = outline bertuliskan merah (--danger-foreground), bukan isi merah (design/04-components/01-buttons-forms.md §1).
     $style = $page->script(<<<'JS'
         () => {
             const probe = document.createElement('span');
@@ -335,7 +335,7 @@ it('NFR-01, design/03 §4/§5, design/04 §1/§3/§7.2/§8.1 K1: 390/768/1440 �
 });
 
 /*
- * Tombol "Ubah jadwal" petugas (MT-T4.7-02): design/06 §4 ("Ubah jadwal" sekunder → halaman booking mode ubah jadwal
+ * Tombol "Ubah jadwal" petugas (MT-T4.7-02): domains/04-booking/ui.md §2.4 ("Ubah jadwal" sekunder → halaman booking mode ubah jadwal
  * [D-35]), 03-system-design §2.2 D-141 (`can_reschedule` = registered/late tanpa pengganti menunggu), D-143 butir 1.
  */
 const STAFF_RESCHEDULE_LINK = '[data-test="reschedule-appointment-link"]';

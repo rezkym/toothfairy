@@ -13,9 +13,9 @@ use App\Notifications\SessionChanged;
 use Spatie\Activitylog\Models\Activity;
 
 /**
- * SCHED-06, SCHED-08, SCHED-09; halaman `staff/sessions/index` (design/06 §4, teks & pola D-102): filter tanggal/dokter/cabang,
- * tabel design/04 §7.1 + design/03 §6, badge SessionState design/04 §5.2, sheet design/04 §8.2, field design/04 §2.1,
- * menu "Sesi" design/03 §2.1; kontrak D-100 (03-system-design §2.2). SCHED-12: badge "Terdampak" + daftar baca-saja di sheet Ubah sesi
+ * SCHED-06, SCHED-08, SCHED-09; halaman `staff/sessions/index` (domains/03-schedule-sessions/ui.md §2, teks & pola D-102): filter tanggal/dokter/cabang,
+ * tabel design/04-components/03-tables-lists.md §Tabel dan bingkai gulir + design/03-layout-navigation.md §6, badge SessionState design/04-components/02-cards-alerts-badges.md §8.2, sheet design/04-components/05-overlays-feedback.md §2, field design/04-components/01-buttons-forms.md §3,
+ * menu "Sesi" design/03-layout-navigation-sidebar.md §2.1; kontrak D-100 (domains/03-schedule-sessions/backend.md §1, §5). SCHED-12: badge "Terdampak" + daftar baca-saja di sheet Ubah sesi
  * (MT-T3.4-02, kontrak D-103, tampilan D-104).
  */
 const SESSION_TABLE = '[data-test="session-table"]';
@@ -338,7 +338,7 @@ it('NFR-01, design/03 §6, design/04 §1, D-104: tanpa scroll horizontal, satu h
             ->toBeGreaterThanOrEqual($width < 768 ? 44 : 32, "lebar {$width}");
 
         if ($width === 390) {
-            // design/03 §6 (digabung dari tes ponsel, D-402): header tabel disembunyikan dan baris setinggi daftar.
+            // design/03-layout-navigation.md §6 (digabung dari tes ponsel, D-402): header tabel disembunyikan dan baris setinggi daftar.
             expect($page->script('() => getComputedStyle(document.querySelector("main table thead")).position'))->toBe('absolute', "lebar {$width}")
                 ->and($page->script("() => document.querySelector('[data-test=\"session-{$session->id}\"]').getBoundingClientRect().height"))
                 ->toBeGreaterThanOrEqual(64, "lebar {$width}");
@@ -350,7 +350,7 @@ it('NFR-01, design/03 §6, design/04 §1, D-104: tanpa scroll horizontal, satu h
             ->assertVisible("@affected-appointment-{$appointment->id}")
             ->assertSeeIn("[data-test=\"affected-appointment-{$appointment->id}\"] [data-slot=\"badge\"]", 'Menunggu Persetujuan')
             ->assertSeeIn("[data-test=\"affected-appointment-{$registered->id}\"] [data-slot=\"badge\"]", 'Terdaftar');
-        // design/02 §5 (D-104 butir 4): Menunggu Persetujuan = warning-soft (#FFFBEB), Terdaftar = info-soft (#EFF6FF), sebagai warna terhitung.
+        // design/02-design-tokens.md §5 (D-104 butir 4): Menunggu Persetujuan = warning-soft (#FFFBEB), Terdaftar = info-soft (#EFF6FF), sebagai warna terhitung.
         expect($page->script(sessionColorHex("[data-test=\"affected-appointment-{$appointment->id}\"] [data-slot=\"badge\"]", 'backgroundColor')))->toBe('#FFFBEB', "lebar {$width}")
             ->and($page->script(sessionColorHex("[data-test=\"affected-appointment-{$registered->id}\"] [data-slot=\"badge\"]", 'backgroundColor')))->toBe('#EFF6FF', "lebar {$width}");
         expect($page->script(sessionHorizontalScroll()))->toBeFalse("lebar {$width}")
@@ -390,7 +390,7 @@ it('08-testing §5A, design/07 §5, D-104: keyboard — Tab dari awal halaman me
     [$appointment] = affectSession($session, [['Siti Aminah', 'BK-20361110-0001', AppointmentStatus::Registered]]);
 
     $page = sessionPage();
-    // design/07 §5 (digabung dari tes sheet mengurung fokus, D-402): dibuka dengan klik, 12 kali Tab tetap di dalam sheet, Esc mengembalikan fokus.
+    // design/06-accessibility.md §Fokus keyboard (digabung dari tes sheet mengurung fokus, D-402): dibuka dengan klik, 12 kali Tab tetap di dalam sheet, Esc mengembalikan fokus.
     $page->click("@edit-session-{$session->id}")->assertPresent('[role="dialog"]');
 
     for ($i = 0; $i < 12; $i++) {

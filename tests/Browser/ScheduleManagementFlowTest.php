@@ -10,9 +10,9 @@ use App\Models\SystemSetting;
 use App\Models\User;
 
 /**
- * SCHED-03, SCHED-04, PRD §11.2/§11.3; halaman `staff/schedules/index` (design/06 §4, teks & pola D-91):
- * tab ber-URL design/03 §7, tabel design/04 §7.1 + design/03 §6, daftar baris design/04 §7.2, sheet design/04 §8.2,
- * field design/04 §2.1, alert warning design/06 §4, menu "Jadwal" design/03 §2.1; kontrak D-90 (03-system-design §2.2).
+ * SCHED-03, SCHED-04, domains/03-schedule-sessions/ui.md §1; halaman `staff/schedules/index` (domains/03-schedule-sessions/ui.md §2, teks & pola D-91):
+ * tab ber-URL design/03-layout-navigation-tab.md §Tab ber-URL, tabel design/04-components/03-tables-lists.md §Tabel dan bingkai gulir + design/03-layout-navigation.md §6, daftar baris design/04-components/03-tables-lists.md §Daftar baris dan ringkasan, sheet design/04-components/05-overlays-feedback.md §2,
+ * field design/04-components/01-buttons-forms.md §3, alert warning domains/03-schedule-sessions/ui.md §4, menu "Jadwal" design/03-layout-navigation-sidebar.md §2.1; kontrak D-90 (domains/03-schedule-sessions/backend.md §1, §5).
  */
 const SCHEDULE_TABS = 'main nav[aria-label="Bagian jadwal"]';
 
@@ -352,7 +352,7 @@ it('NFR-01, design/03 §6/§7, design/04 §1: tanpa scroll horizontal, satu h1, 
             ->toBeGreaterThanOrEqual($width < 768 ? 44 : 32, "lebar {$width}");
 
         if ($width === 390) {
-            // design/03 §6 (digabung dari tes ponsel, D-402): header tabel disembunyikan dan baris setinggi daftar.
+            // design/03-layout-navigation.md §6 (digabung dari tes ponsel, D-402): header tabel disembunyikan dan baris setinggi daftar.
             expect($page->script('() => getComputedStyle(document.querySelector("main table thead")).position'))->toBe('absolute', "lebar {$width}")
                 ->and($page->script("() => document.querySelector('[data-test=\"schedule-{$schedule->id}\"]').getBoundingClientRect().height"))
                 ->toBeGreaterThanOrEqual(64, "lebar {$width}");
