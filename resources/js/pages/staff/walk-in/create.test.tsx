@@ -334,8 +334,8 @@ describe('staff/walk-in/create — pasien sudah terdaftar (domains/04-booking/ui
 
     // "Tidak ada sesi alternatif" (pesan 422 server + kalimat jalan keluar tanpa daftar) tidak diuji di sini: skenarionya butuh kirim ke
     // sesi yang kuotanya habis, sedangkan pasien yang sudah terdaftar (keadaan test ini) tidak bisa mengirim. Dibuktikan server sungguhan
-    // oleh Browser StaffWalkInCreateTest "BOOK-04, BOOK-18, DL-42, design/05 §4 [D-129 butir 2f]: kuota penuh → alert + tombol sesi
-    // alternatif" dan Feature `WalkInTest` (422 + `alternativeSessions` kosong) [D-402].
+    // oleh Browser StaffWalkInCreateTest "BOOK-04, BOOK-18, DL-42, domains/04-booking/ui.md §2.1, §4.1 [D-129 butir 2f]: kuota penuh →
+    // alert + tombol sesi alternatif" dan Feature `WalkInTest` (422 + `alternativeSessions` kosong) [D-402].
 });
 
 describe('staff/walk-in/create — mode ubah jadwal petugas (domains/04-booking/ui.md §2.1, D-131, D-143 butir 2–4/6)', () => {

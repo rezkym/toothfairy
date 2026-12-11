@@ -19,7 +19,7 @@ use Spatie\Permission\Models\Role;
 /**
  * AUTH-18, domains/04-booking/spec.md §4.8, domains/01-auth-account/ui.md §1 (Catatan & lampiran), D-28; halaman `staff/patients/show` (domains/01-auth-account/ui.md §2) — header objek
  * pasien, tab Ringkasan (kartu info, kosong "—"), menu "Lainnya" → "Ubah identitas" (sheet, galat di bawah field, toast),
- * tombol utama "Daftarkan ke sesi"; design/03-layout-navigation.md §5, design/03-layout-navigation-tab.md §7, design/04-components/02-cards-alerts-badges.md §4, design/04-components/05-overlays-feedback.md §2; teks dan pola D-133 butir 8–13. Kontrak HTTP
+ * tombol utama "Daftarkan ke sesi"; design/03-layout-navigation.md §5, design/03-layout-navigation-tab.md §7a, design/04-components/02-cards-alerts-badges.md §6, design/04-components/05-overlays-feedback.md §2; teks dan pola D-133 butir 8–13. Kontrak HTTP
  * (props, 404 di luar aturan D-132, validasi D-70, audit before/after) sudah dibuktikan
  * `tests/Feature/Patients/StaffPatientShowTest.php` dan `StaffPatientIdentityUpdateTest.php`, kartu per elemen di Vitest
  * `patient-info-list.test.tsx` (D-340; menggantikan `patient-info-cards.test.tsx`): tidak diulang di sini (06-testing-pola-browser.md §Kapan Browser dipakai [D-111]). Tidak ada tab Odontogram [D-36].
@@ -70,7 +70,7 @@ function patientShowPage(Patient $patient, int $width = 1440): mixed
     return visit("/staff/patients/{$patient->id}")->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('domains/01-auth-account/ui.md §2, design/03-layout-navigation.md §5, design/03-layout-navigation-tab.md §7, design/04-components/02-cards-alerts-badges.md §4 [D-133 butir 8–11; harapan tab diubah atas izin D-187 g, D-190 f dan D-192 g]: header objek pasien, tab Ringkasan aktif + Kunjungan + Lampiran + Kontrol, kartu identitas (isi dibuktikan Vitest), tombol utama "Daftarkan ke sesi" membuka walk-in dengan patient_id [aktor dokter → asisten, D-266/D-267 a]', function () {
+it('domains/01-auth-account/ui.md §2, design/03-layout-navigation.md §5, design/03-layout-navigation-tab.md §7a, design/04-components/02-cards-alerts-badges.md §6 [D-133 butir 8–11; harapan tab diubah atas izin D-187 g, D-190 f dan D-192 g]: header objek pasien, tab Ringkasan aktif + Kunjungan + Lampiran + Kontrol, kartu identitas (isi dibuktikan Vitest), tombol utama "Daftarkan ke sesi" membuka walk-in dengan patient_id [aktor dokter → asisten, D-266/D-267 a]', function () {
     [, $patient] = patientShowFixture(asAssistant: true);
 
     patientShowPage($patient)->click('@register-session-button')->assertPathIs('/staff/walk-in/create')

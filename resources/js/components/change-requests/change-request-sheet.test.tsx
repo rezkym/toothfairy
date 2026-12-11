@@ -271,7 +271,7 @@ describe('ChangeRequestSheet (D-176, D-177)', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'Setujui' }));
         const reject = screen.getByRole('button', { name: 'Tolak' });
-        // Warna merah tulisan dibuktikan Browser sebagai warna terhitung dari token --danger-foreground: StaffChangeRequestsIndexTest "MED-05, PRD §7.4, … Tolak → dialog" [D-404].
+        // Warna merah tulisan dibuktikan Browser sebagai warna terhitung dari token --danger-foreground: StaffChangeRequestsIndexTest "MED-05, domains/06-clinical-records/spec.md §4.5, … Tolak → dialog" [D-404].
         fireEvent.click(reject);
 
         expect(onApprove).toHaveBeenCalledTimes(1);

@@ -256,7 +256,7 @@ export function createRequestHandler(
         renderQr = renderQrDataUrl,
         sendTimeoutMs = SEND_TIMEOUT_MS,
     } = deps;
-    // Idempotensi in-memory (domains/12-whatsapp-service/spec.md §4.2): hanya sukses yang disimpan; kegagalan
+    // Idempotensi in-memory (domains/12-whatsapp-service/spec.md §A. Keadaan sekarang (kode), butir 4.2): hanya sukses yang disimpan; kegagalan
     // melepas kunci karena percobaan ulang memakai request_id yang sama.
     const entries = new Map<string, IdempotencyEntry>();
 

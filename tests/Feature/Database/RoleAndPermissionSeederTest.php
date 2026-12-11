@@ -123,7 +123,7 @@ it('ACCESS-09: seed ulang mempertahankan permission admin yang sudah dikonfigura
     ], Role::findByName('admin', 'web')->permissions()->pluck('name')->all());
 });
 
-it('04-security-privacy.md §Otorisasi berlapis: seed memperbarui cache permission meskipun model events dinonaktifkan', function () {
+it('domains/02-access-organization/data.md §1.8, 04-security-privacy.md §Otorisasi berlapis: seed memperbarui cache permission meskipun model events dinonaktifkan', function () {
     app(PermissionRegistrar::class)->getPermissions();
 
     Model::withoutEvents(fn () => $this->seed(RoleAndPermissionSeeder::class));
