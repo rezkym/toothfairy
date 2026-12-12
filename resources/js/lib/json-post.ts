@@ -5,7 +5,7 @@ import type { Errors } from '@/components/form-sheet';
 /**
  * POST JSON untuk respons yang tidak boleh lewat Inertia (kode sekali tampil D-83/D-204): asal yang sama,
  * `X-XSRF-TOKEN` dari cookie, tanpa `X-Inertia`, `no-store` (kontrak 05-code-style-react.md §4.6). Dipakai dialog undangan
- * asisten dan dialog reset password manual (D-205).
+ * asisten, dialog reset password manual (D-205), dan dua alur kalender asisten (walk-in dan pindah jadwal).
  */
 export const SESSION_EXPIRED =
     'Sesi Anda berakhir. Halaman dimuat ulang, silakan coba lagi.';
