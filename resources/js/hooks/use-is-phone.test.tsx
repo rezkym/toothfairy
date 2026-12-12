@@ -39,7 +39,7 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-// design/02 §11: ponsel = di bawah 768px; design/04 §8.2: sheet penuh layar dari bawah.
+// design/02-design-tokens.md §11: ponsel = di bawah 768px; design/04-components/05-overlays-feedback.md §2: sheet penuh layar dari bawah.
 describe('useIsPhone', () => {
     it('false di lebar tablet ke atas, memakai batas 767px', () => {
         const { result } = renderHook(() => useIsPhone());

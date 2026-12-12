@@ -38,7 +38,7 @@ beforeEach(function () {
     $this->show = fn (string $field, bool $visible) => MedicalRecordVisibility::factory()->create([
         'medical_record_id' => $this->record->id, 'field_key' => $field, 'is_visible_to_patient' => $visible,
     ]);
-    // D-192 (d2): `code` dan `symbol` kondisi ikut ke entri pasien agar singkatan portal sama dengan D-180 b (glossary §6.2);
+    // D-192 (d2): `code` dan `symbol` kondisi ikut ke entri pasien agar singkatan portal sama dengan D-180 b (domains/07-odontogram/spec.md §6.7);
     // D-228 (f): `color` klinik ikut untuk garis penanda tombol gigi dan kotak legenda (D-220 (7)).
     $this->caries = ToothCondition::factory()->create(['label' => 'Karies (berlubang)', 'code' => 'caries', 'symbol' => null, 'color' => null]);
     $this->filling = ToothCondition::factory()->create(['label' => 'Tambalan', 'code' => 'filling', 'symbol' => 'TB', 'color' => '#D97706']);
@@ -69,7 +69,7 @@ it('MED-09, TC-30, D-181: internal_note (key dan nilai) tidak pernah ada, walau 
         ->and(array_column($data['fields'], 'key'))->not->toContain('internal_note');
 });
 
-it('MED-08, DL-26, glossary §7: tanpa baris visibilitas hanya summary dan recommendation terlihat, urut glossary, field tersembunyi tidak ikut', function () {
+it('MED-08, DL-26, domains/06-clinical-records/spec.md §6: tanpa baris visibilitas hanya summary dan recommendation terlihat, urut domains/06-clinical-records/spec.md §6, field tersembunyi tidak ikut', function () {
     $data = ($this->serialize)();
     expect($data['fields'])->toBe([
         ['key' => 'summary', 'label' => 'Ringkasan pemeriksaan', 'value' => 'Ringkasan fiktif'],
@@ -81,7 +81,7 @@ it('MED-08, DL-26, glossary §7: tanpa baris visibilitas hanya summary dan recom
     }
 });
 
-it('MED-08: baris visibilitas menimpa default, field yang ditandai terlihat ikut sesuai urutan glossary', function () {
+it('MED-08: baris visibilitas menimpa default, field yang ditandai terlihat ikut sesuai urutan domains/06-clinical-records/spec.md §6', function () {
     ($this->show)('diagnosis', true);
     ($this->show)('complaint', true);
     ($this->show)('summary', false);
@@ -101,7 +101,7 @@ it('MED-08: field terlihat yang kosong tetap muncul dengan value null, baris dar
     ]);
 });
 
-it('MED-02, glossary §7: kunjungan tanpa catatan medis tetap menampilkan data selalu-terlihat dengan fields kosong dan odontogram null', function () {
+it('MED-02, domains/06-clinical-records/spec.md §6: kunjungan tanpa catatan medis tetap menampilkan data selalu-terlihat dengan fields kosong dan odontogram null', function () {
     $this->record->delete();
     $data = ($this->serialize)();
     expect($data['fields'])->toBe([])->and($data['odontogram'])->toBeNull()
@@ -297,7 +297,7 @@ it('MED-07, D-189, D-191 (a): detail memuat tindak lanjut kunjungan itu dengan s
         ]);
 });
 
-it('MED-11, TC-36, Q62, D-191 (a): kunjungan akun lain, tanpa akun, atau hilang 404 tanpa isi klinis; akses hilang setelah pasien pindah akun', function () {
+it('MED-11, TC-36, domains/01-auth-account/spec.md §3 AUTH-19 (dulu Q62), D-191 (a): kunjungan akun lain, tanpa akun, atau hilang 404 tanpa isi klinis; akses hilang setelah pasien pindah akun', function () {
     $this->withoutVite();
     [$parent, $self, , $visitFor] = portalHistoryFixture($this);
     $mine = $visitFor($self, '2036-01-01 03:00:00');

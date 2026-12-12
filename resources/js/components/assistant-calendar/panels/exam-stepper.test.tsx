@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import { ExamStepper } from '@/components/assistant-calendar/panels/exam-stepper';
 
-// Harapan dari design/04 §15.2 (D-312 U1; warna dan gerak D-320 "Stepper lembut v2", 02 §7.5) dan design/07 §2d/§5a:
+// Harapan dari domains/08-assistant-calendar/ui-panels.md §3.11 (D-312 U1; warna dan gerak D-320 "Stepper lembut v2", design/02-design-tokens-ukuran.md §7.5) dan domains/08-assistant-calendar/ui.md §4 dan design/06-accessibility.md §Kalender asisten:
 // empat kolom lingkaran → "LANGKAH n" (kapital lewat `uppercase`, 12px) → judul; aktif `--primary-soft` + border
 // `--primary` + cincin putus-putus `--primary`; selesai `--success-soft` + border `--success-border` + centang
 // `--success-solid` tergambar; garis `scaleX` (tafsiran A, jawaban orchestrator msg_b31c959ead58: kanan langkah aktif
@@ -50,7 +50,7 @@ function items() {
     return within(list).getAllByRole('listitem');
 }
 
-describe('ExamStepper (design/04 §15.2)', () => {
+describe('ExamStepper (domains/08-assistant-calendar/ui-panels.md §3.11)', () => {
     it('menampilkan empat langkah berurutan: label "Langkah n" kapital lalu judul', () => {
         render(<ExamStepper currentStep={1} />);
 
@@ -200,13 +200,13 @@ describe('ExamStepper (design/04 §15.2)', () => {
         ]) {
             expect(classes(colorOf(line))).toContain(className);
         }
-        // Tanpa animasi lebar (04 §15.2: tanpa width).
+        // Tanpa animasi lebar (domains/08-assistant-calendar/ui-panels.md §3.11: tanpa width).
         expect(document.body.innerHTML).not.toContain('transition-[');
         expect(document.body.innerHTML).not.toContain('[stroke-');
         expect(document.body.innerHTML).not.toContain('transition-all');
     });
 
-    it('urutan Lanjut 1→2 (04 §15.2): lingkaran 1 0ms, garis 1→2 mengisi 100ms lalu warna selesai 400ms, lingkaran 2 dan garis 2→3 250ms + scale 0,92→1', () => {
+    it('urutan Lanjut 1→2 (domains/08-assistant-calendar/ui-panels.md §3.11): lingkaran 1 0ms, garis 1→2 mengisi 100ms lalu warna selesai 400ms, lingkaran 2 dan garis 2→3 250ms + scale 0,92→1', () => {
         const { rerender } = render(<ExamStepper currentStep={1} />);
         // Panel baru dibuka: tanpa jeda dan tanpa scale masuk.
         expect(classes(circleOf(items()[0]))).not.toContain('zoom-in-92');

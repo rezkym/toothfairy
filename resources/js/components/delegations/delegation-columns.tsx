@@ -22,7 +22,7 @@ import type { DataTableFeatures } from '@/components/data-table/data-table-featu
 import { Badge } from '@/components/ui/badge';
 
 /**
- * Kolom setelah nama pada tabel delegasi dokter dan asisten (design/06 §4, D-171, D-265). `id` kolom yang dapat diurutkan =
+ * Kolom setelah nama pada tabel delegasi dokter dan asisten (domains/06-clinical-records/ui.md §2.6, D-171, D-265). `id` kolom yang dapat diurutkan =
  * kunci whitelist `DelegationIndexRequest`.
  */
 function delegationColumns<Row extends Delegation>(

@@ -93,7 +93,7 @@ function query(url: string): Record<string, string> {
     return Object.fromEntries(parsed.searchParams);
 }
 
-// design/06 §4 + D-210 (b): segmented mengirim `period` saja (server menghitung rentang), tanggal mengirim rentang
+// domains/10-reports-audit/ui.md §2.1 + D-210 (b): segmented mengirim `period` saja (server menghitung rentang), tanggal mengirim rentang
 // tanpa `period`, pilihan "Semua …" (null) menghapus param; filter lain yang aktif selalu ikut.
 describe('reportsUrl (D-210 b)', () => {
     it('memilih periode mengirim period saja beserta filter lain, tanggal dibuang', () => {
@@ -168,7 +168,7 @@ describe('isManualRange (D-210 b)', () => {
     });
 });
 
-describe('ReportFilters segmented Periode (design/06 §4, D-210)', () => {
+describe('ReportFilters segmented Periode (domains/10-reports-audit/ui.md §2.1, D-210)', () => {
     it('periode terpakai menjadi pilihan aktif bila bukan rentang manual', () => {
         render(
             <ReportFilters

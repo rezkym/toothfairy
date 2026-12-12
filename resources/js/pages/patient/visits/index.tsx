@@ -15,7 +15,7 @@ import type {
 import { PatientVisitTable } from '@/components/visits-history/patient-visit-table';
 import { index } from '@/routes/patient/visits';
 
-/** Props `patient/visits/index` (03-system-design §2.2 "Riwayat kunjungan", D-191 a). */
+/** Props `patient/visits/index` (domains/06-clinical-records/backend.md §5.2 (`patient/visits/index`), D-191 a). */
 type Props = {
     visits: Paginated<PatientVisitListItem>;
     members: PatientVisitMember[];
@@ -24,7 +24,7 @@ type Props = {
 };
 
 /**
- * `patient/visits/index` (Riwayat, design/06 §3, MED-11, PRD §11.1; teks D-192 f): h1 "Riwayat kunjungan", tab tautan
+ * `patient/visits/index` (Riwayat, domains/06-clinical-records/ui.md §2.7, MED-11, domains/06-clinical-records/ui.md §1; teks D-192 f): h1 "Riwayat kunjungan", tab tautan
  * `Kunjungan | Kontrol`, chip anggota keluarga (>1 anggota), kolom cari (anggota, dokter, cabang), daftar baris seluruh
  * keluarga berupa Data Table (D-255, D-265) dengan cari otomatis dan paginasi bawaan TanStack, kosong. Tanpa tombol utama.
  */

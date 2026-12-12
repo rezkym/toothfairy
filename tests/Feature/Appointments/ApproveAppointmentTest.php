@@ -175,7 +175,7 @@ it('AUTH-07, TC-53, D-120: setiap keputusan mengikuti login password sementara d
     $this->assertDatabaseCount('appointment_events', 0);
 })->with('aksi keputusan pendaftaran');
 
-it('schema §5.1, D-120: SELECT pertama Action mengunci sesi sebelum pembacaan validasi', function (string $operation, string $action) {
+it('domains/04-booking/data.md §3, D-120: SELECT pertama Action mengunci sesi sebelum pembacaan validasi', function (string $operation, string $action) {
     $queries = [];
     DB::listen(function (QueryExecuted $query) use (&$queries): void {
         if (str_starts_with(strtolower($query->sql), 'select')) {

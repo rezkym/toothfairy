@@ -23,7 +23,7 @@ use Illuminate\Support\Collection as SupportCollection;
  * @phpstan-type ExceptionEntry array{branch_name: string, reason: string|null, start_minute: int, end_minute: int}
  * @phpstan-type Column array{key: string, date: string, doctor: Doctor, patient_count: int, sessions: list<SessionEntry>, exceptions: list<ExceptionEntry>}
  *
- * Penyusun data kalender dashboard asisten (D-306..D-311, v2 D-313..D-317, 03-system-design §2.2). Baca-saja dan jumlah query
+ * Penyusun data kalender dashboard asisten (D-306..D-311, v2 D-313..D-317, domains/08-assistant-calendar/backend.md §5). Baca-saja dan jumlah query
  * tetap (praktik+dokter+cabang, sesi, pendaftaran+pending+pasien dengan penanda pengganti tertunda, pengecualian, pengingat BOOK-17); tidak
  * membaca `visits` atau data klinis.
  * Hanya menyusun model dan angka; bentuk JSON milik `AssistantCalendarResource`.

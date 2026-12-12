@@ -25,11 +25,11 @@ const post = vi.hoisted(() => vi.fn());
 
 vi.mock('@inertiajs/react', () => ({ router: { post } }));
 
-// Harapan: design/06 §4 baris `staff/delegations/index` (Asisten: "Minta izin edit" → form di sheet: dokter + cabang dari
+// Harapan: domains/06-clinical-records/ui.md §2.6 baris `staff/delegations/index` (Asisten: "Minta izin edit" → form di sheet: dokter + cabang dari
 // assignment aktif, field checklist tanpa Catatan internal (boleh kosong bila centang izin tampilan), berlaku sampai wajib
 // [D-38], centang "Boleh mengatur apa yang dilihat pasien", alasan wajib), kontrak D-172 (POST staff.delegation-requests.store
 // body doctor_id, branch_id, requested_fields[] selalu hadir, requested_valid_until, can_manage_visibility, reason; 422 per key),
-// kontrak D-173 (`doctorOptions`, `prefill` mengisi hanya dokter + cabang + centang), design/04 §2.1 (galat di bawah field +
+// kontrak D-173 (`doctorOptions`, `prefill` mengisi hanya dokter + cabang + centang), design/04-components/01-buttons-forms.md §5 (galat di bawah field +
 // fokus ke galat pertama), teks D-174 (judul/deskripsi/label/tombol "Ajukan permintaan") dan helper zona D-171.
 const FIELDS: DelegationFieldOption[] = [
     { value: 'complaint', label: 'Keluhan' },

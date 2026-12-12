@@ -20,7 +20,7 @@ import { zoneAbbreviation } from '@/lib/format-date';
 import { update } from '@/routes/staff/follow-ups';
 import { store } from '@/routes/staff/visits/follow-ups';
 
-/** `id` elemen sekaligus kunci galat, urut tampilan (design/04 §2.1: fokus ke galat pertama). */
+/** `id` elemen sekaligus kunci galat, urut tampilan (design/04-components/01-buttons-forms.md §5: fokus ke galat pertama). */
 const FIELDS = ['due_on', 'note'];
 
 /** Isian kosong dikirim `null` (D-188: `null`/kosong = tanpa nilai). */
@@ -127,7 +127,7 @@ function FollowUpForm({
 }
 
 /**
- * Sheet tambah/ubah jadwal kontrol (design/04 §8.2, D-188, D-190 b/d): judul "Tambah/Ubah jadwal kontrol {nama}", field
+ * Sheet tambah/ubah jadwal kontrol (design/04-components/05-overlays-feedback.md §2, D-188, D-190 b/d): judul "Tambah/Ubah jadwal kontrol {nama}", field
  * "Tanggal kontrol (opsional)" (input date, tanggal lokal cabang) dan "Saran kontrol (opsional)"; tambah = POST
  * `staff.visits.follow-ups.store`, ubah = PATCH `staff.follow-ups.update` {due_on, note}. Galat 422 di bawah field, fokus ke
  * galat pertama; sukses = sheet tertutup + toast server. Isi form dibuang saat tertutup (Radix), jadi membuka lagi selalu bersih.

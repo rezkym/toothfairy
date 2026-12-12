@@ -1,6 +1,6 @@
 import { SURFACE_KEYS, toothInfo } from '@/components/odontogram/tooth-anatomy';
 
-/** Baris `entries` props `odontogram` (StaffOdontogramResource, 03-system-design §2.2, D-178). */
+/** Baris `entries` props `odontogram` (StaffOdontogramResource, domains/07-odontogram/backend.md §5, D-178). */
 export type OdontogramRow = {
     tooth_number: number;
     surface: string | null;
@@ -13,7 +13,7 @@ export type OdontogramRow = {
 /** Baris `latest`: kondisi terakhir dari kunjungan sebelumnya; `recorded_on` = ISO UTC kunjungan sumber (D-178). */
 export type OdontogramLatestRow = OdontogramRow & { recorded_on: string };
 
-/** Kondisi aktif (`tooth_conditions`, glossary §6.2); simbol/warna diisi klinik, boleh null [D-12]. */
+/** Kondisi aktif (`tooth_conditions`, domains/07-odontogram/spec.md §6.7); simbol/warna diisi klinik, boleh null [D-12]. */
 export type ToothConditionOption = {
     id: number;
     code: string;
@@ -22,7 +22,7 @@ export type ToothConditionOption = {
     color: string | null;
 };
 
-/** Permukaan `ToothSurface` + label (glossary §6.1). */
+/** Permukaan `ToothSurface` + label (domains/07-odontogram/spec.md §6.3). */
 export type ToothSurfaceOption = { value: string; label: string };
 
 /** Props `odontogram` halaman `staff/visits/show` (D-178). */
@@ -58,18 +58,18 @@ export type OdontogramDiffEntry = {
 
 export type OdontogramMode = 'permanent' | 'primary' | 'mixed';
 
-/** Pengalih "Jenis gigi" [PRD ODONTO-01, design/04 §12]. */
+/** Pengalih "Jenis gigi" [PRD ODONTO-01, domains/07-odontogram/ui.md §2.3]. */
 export const ODONTOGRAM_MODES: { value: OdontogramMode; label: string }[] = [
     { value: 'permanent', label: 'Permanen' },
     { value: 'primary', label: 'Susu' },
     { value: 'mixed', label: 'Campuran' },
 ];
 
-/** Label `surface = null` (glossary §6.1, D-178). */
+/** Label `surface = null` (domains/07-odontogram/spec.md §6.3, D-178). */
 export const WHOLE_TOOTH_LABEL = 'Seluruh gigi';
 
 /**
- * Singkatan kondisi per `code` (keputusan user D-180 b; glossary §6.2): tampil di grafik selama `symbol` klinik kosong.
+ * Singkatan kondisi per `code` (keputusan user D-180 b; domains/07-odontogram/spec.md §6.7): tampil di grafik selama `symbol` klinik kosong.
  */
 export const CONDITION_ABBREVIATIONS: Record<string, string> = {
     healthy: 'SOU',
@@ -166,7 +166,7 @@ const PRIMARY_UPPER = row('upper', [55, 51], [61, 65]);
 const PRIMARY_LOWER = row('lower', [85, 81], [71, 75]);
 
 /**
- * Baris grafik FDI per mode (design/04 §12, D-180 a): Permanen/Susu dua baris empat kuadran; Campuran empat baris —
+ * Baris grafik FDI per mode (domains/07-odontogram/ui.md §2.4, D-180 a): Permanen/Susu dua baris empat kuadran; Campuran empat baris —
  * permanen atas, susu atas, susu bawah, permanen bawah.
  */
 export function odontogramLayout(mode: OdontogramMode): OdontogramJawRow[] {
@@ -200,7 +200,7 @@ export function initialOdontogramMode(teeth: number[]): OdontogramMode {
     return primary ? 'primary' : 'permanent';
 }
 
-/** aria-label tombol gigi (design/04 §12): "Gigi 36, Karies (berlubang), permukaan oklusal/insisal; Tambalan, seluruh gigi". */
+/** aria-label tombol gigi (domains/07-odontogram/ui.md §3.2): "Gigi 36, Karies (berlubang), permukaan oklusal/insisal; Tambalan, seluruh gigi". */
 export function toothAriaLabel(
     tooth: number,
     entries: Pick<

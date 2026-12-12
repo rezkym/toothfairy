@@ -167,7 +167,7 @@ it('FILE-06, DL-18: metadata mencatat uploader, kunjungan, nama asli, ukuran, MI
         ->and($media->created_at->equalTo(now('UTC')))->toBeTrue();
 });
 
-it('FILE-08, 07 §6: nama file tersimpan acak dengan ekstensi dari isi, tanpa nama asli; konversi tidak dibuat', function () {
+it('FILE-08, 04-security-privacy.md §File: nama file tersimpan acak dengan ekstensi dari isi, tanpa nama asli; konversi tidak dibuat', function () {
     $file = ($this->realFile)('rontgen-budi.jpg', ($this->pngBytes)());
     $this->actingAs($this->owner)->post($this->url, ['files' => [$file]])->assertSessionHasNoErrors();
 
@@ -179,7 +179,7 @@ it('FILE-08, 07 §6: nama file tersimpan acak dengan ekstensi dari isi, tanpa na
         ->and(Storage::disk('medical')->allFiles())->toBe([$media->id.'/'.$media->file_name]);
 });
 
-it('07 §6: nama asli disanitasi (karakter kontrol dibuang) dan dipotong 255 karakter', function () {
+it('04-security-privacy.md §File: nama asli disanitasi (karakter kontrol dibuang) dan dipotong 255 karakter', function () {
     $this->actingAs($this->owner)->post($this->url, ['files' => [
         ($this->realFile)("ron\x07tgen\x00.pdf", ($this->pdfBytes)()),
         ($this->realFile)(str_repeat('a', 300).'.pdf', ($this->pdfBytes)()),
@@ -198,7 +198,7 @@ it('FILE-04, NFR-13: file hanya di disk medical dan tidak pernah di disk public,
     }
 });
 
-it('FILE-06, 07 §6-§7: audit medical-files per file dengan kunjungan, nama, ukuran, MIME, tanpa isi dan tanpa nama acak', function () {
+it('FILE-06, 04-security-privacy.md §File dan §Audit: audit medical-files per file dengan kunjungan, nama, ukuran, MIME, tanpa isi dan tanpa nama acak', function () {
     $this->actingAs($this->owner)->post($this->url, ['files' => ($this->validFiles)()])->assertSessionHasNoErrors();
 
     $media = ($this->mediaRows)();
@@ -317,7 +317,7 @@ it('D-184: Action mengotorisasi ulang setelah mengunci kunjungan', function () {
     ($this->assertNothingStored)();
 });
 
-it('D-184, schema §1 butir 7: audit gagal di file kedua membatalkan semua baris, audit, dan membersihkan file fisik panggilan itu', function () {
+it('D-184, 03-data-model.md §1: audit gagal di file kedua membatalkan semua baris, audit, dan membersihkan file fisik panggilan itu', function () {
     $event = 'eloquent.creating: '.Activity::class;
     $count = 0;
     Event::listen($event, function () use (&$count) {
@@ -335,7 +335,7 @@ it('D-184, schema §1 butir 7: audit gagal di file kedua membatalkan semua baris
     ($this->assertNothingStored)();
 });
 
-it('D-184, schema §1 butir 7: kegagalan tidak membersihkan file lampiran yang sudah tercatat dari unggahan sebelumnya', function () {
+it('D-184, 03-data-model.md §1: kegagalan tidak membersihkan file lampiran yang sudah tercatat dari unggahan sebelumnya', function () {
     app(UploadMedicalFile::class)->handle($this->visit, [($this->realFile)('lama.pdf', ($this->pdfBytes)())], $this->owner);
     $old = ($this->mediaRows)()->sole();
 

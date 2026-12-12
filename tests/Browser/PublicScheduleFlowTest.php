@@ -7,7 +7,7 @@ use App\Models\DoctorBranch;
 use Carbon\CarbonImmutable;
 
 /**
- * BOOK-01, PRD §11.1, DL-43; halaman `public/schedule` (design/06 §2). Isi halaman, kosong "Belum ada sesi pada tanggal ini.", tombol
+ * BOOK-01, domains/03-schedule-sessions/ui.md §1, DL-43; halaman `public/schedule` (domains/03-schedule-sessions/ui.md §2). Isi halaman, kosong "Belum ada sesi pada tanggal ini.", tombol
  * "Masuk untuk mendaftar" dan pemilih cabang dibuktikan Vitest `pages/public/schedule.test.tsx`; filter server (D-105) dibuktikan Feature
  * `PublicScheduleTest`. Di sini hanya alur keyboard (§5A) dan ukuran/target sentuh.
  */
@@ -44,7 +44,7 @@ function publicPage(string $query = '', int $width = 1440): mixed
     return visit('/jadwal'.$query)->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('08-testing §5A, design/07 §5: alur keyboard — Tab berurutan, fokus terlihat, panah memilih tanggal', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard: alur keyboard — Tab berurutan, fokus terlihat, panah memilih tanggal', function () {
     $practice = publicPractice();
     publicSession($practice, '08:00');
     publicSession($practice, '13:00', days: 2);
@@ -56,7 +56,7 @@ it('08-testing §5A, design/07 §5: alur keyboard — Tab berurutan, fokus terli
     $page->keys('@login-to-book', ['Tab'])->assertScript('document.activeElement.id', 'branch');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 
-    // Hari ini tanpa sesi, jadi kartu esok yang bisa di-Tab (design/05 §3.1); panah kanan pindah ke lusa yang bersesi.
+    // Hari ini tanpa sesi, jadi kartu esok yang bisa di-Tab (domains/04-booking/ui.md §3.1, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal); panah kanan pindah ke lusa yang bersesi.
     $page->script('() => document.querySelector(\'[role="radiogroup"][aria-label="Pilih tanggal"] [tabindex="0"]\').focus()');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys('[role="radiogroup"][aria-label="Pilih tanggal"] [tabindex="0"]', ['ArrowRight'])
@@ -64,7 +64,7 @@ it('08-testing §5A, design/07 §5: alur keyboard — Tab berurutan, fokus terli
         ->assertSeeIn(PUBLIC_SESSION_LIST, '13.00–17.00 WIB');
 });
 
-it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function () {
     $practice = publicPractice('Cabang Dengan Nama Yang Cukup Panjang Sekali Untuk Menguji Tata Letak');
     $session = publicSession($practice, '08:00');
 

@@ -11,7 +11,7 @@ import {
 import type { Errors } from '@/components/form-sheet';
 import { update } from '@/routes/admin/doctors/branches';
 
-/** `id` elemen sekaligus kunci galat (design/04 §2.1: fokus ke galat pertama). */
+/** `id` elemen sekaligus kunci galat (design/04-components/01-buttons-forms.md §5: fokus ke galat pertama). */
 const FIELDS = ['branch_ids'];
 
 /** Bagian DoctorResource yang dipakai sheet: `branches` = nilai awal kotak centang. */
@@ -65,7 +65,7 @@ function BranchesForm({
                 },
                 // Toast sukses datang dari flash server (`page.flash.toast`, D-229).
                 onSuccess: () => onOpenChange(false),
-                // Aturan bisnis 422 (jadwal rutin aktif / pendaftaran belum selesai): di bawah grup, tanpa toast (design/04 §9.4).
+                // Aturan bisnis 422 (jadwal rutin aktif / pendaftaran belum selesai): di bawah grup, tanpa toast (design/04-components/05-overlays-feedback.md §7).
                 onError: (received) =>
                     setErrors({ branch_ids: branchError(received) }),
                 onFinish: () => setProcessing(false),
@@ -108,7 +108,7 @@ function BranchesForm({
 }
 
 /**
- * Sheet "Ubah cabang praktik {nama tampil}" (design/06 §5, kontrak D-229, teks D-231): kotak centang cabang aktif dengan
+ * Sheet "Ubah cabang praktik {nama tampil}" (domains/02-access-organization/ui.md §2.2, kontrak D-229, teks D-231): kotak centang cabang aktif dengan
  * nilai awal = cabang dokter itu; `PUT admin.doctors.branches.update` dengan himpunan pengganti. Isi form di-remount per
  * dokter, jadi tidak membawa state lama.
  */

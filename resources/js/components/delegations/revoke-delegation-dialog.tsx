@@ -14,7 +14,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { destroy } from '@/routes/staff/delegations';
 
-/** Bagian StaffDelegationResource yang dipakai dialog (03-system-design §2.2, D-170). */
+/** Bagian StaffDelegationResource yang dipakai dialog (domains/06-clinical-records/backend.md §5.2, D-170). */
 export type RevokeDelegationTarget = Pick<
     Delegation,
     'id' | 'assistant_name' | 'branch_name'
@@ -92,7 +92,7 @@ function RevokeDelegationBody({
 }
 
 /**
- * Dialog konfirmasi cabut delegasi (design/04 §8.1, teks D-171): judul menyebut asisten, satu kalimat akibat,
+ * Dialog konfirmasi cabut delegasi (design/04-components/05-overlays-feedback.md §1, teks D-171): judul menyebut asisten, satu kalimat akibat,
  * "Kembali" (outline, fokus awal) + "Cabut delegasi" (destructive); 422 tampil sebagai alert di dalam dialog.
  * Fokus kembali ke pemicu diurus `onCloseAutoFocus` milik halaman.
  */
@@ -113,7 +113,7 @@ export function RevokeDelegationDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 onOpenAutoFocus={(event) => {
-                    // Aksi merusak: fokus awal di "Kembali" (design/04 §8.1).
+                    // Aksi merusak: fokus awal di "Kembali" (design/04-components/05-overlays-feedback.md §1).
                     event.preventDefault();
                     cancelRef.current?.focus();
                 }}

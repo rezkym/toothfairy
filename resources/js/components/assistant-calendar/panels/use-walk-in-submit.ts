@@ -73,7 +73,7 @@ function walkInPayload(
 }
 
 /**
- * Kirim walk-in panel (R1 no. 9; pola `use-wizard-save.ts`): `POST staff/walk-in` lewat `postJson` (03 §2.2). 201 →
+ * Kirim walk-in panel (R1 no. 9; pola `use-wizard-save.ts`): `POST staff/walk-in` lewat `postJson` (domains/08-assistant-calendar/backend.md §1). 201 →
  * `onBooked`; 422 → galat field pasien baru + alert masalah (dengan sesi alternatif bila kuota penuh, DL-42); 419 atau
  * XSRF hilang → `sessionExpired()`; galat lain/jaringan → toast error tetap tampil. Sesi entri berganti (alternatif
  * dipilih) → galat dan masalah lama dihapus.

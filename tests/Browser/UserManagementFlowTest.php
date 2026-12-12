@@ -7,9 +7,9 @@ use App\Support\TemporaryPassword;
  * [D-402] Isi halaman (h1, judul, kolom, chip role, badge, login terakhir), isi sheet tambah (label, bantuan, galat ber-aria) dan
  * menu per peran ada di Vitest (`pages/admin/users`, `user-table`, `user-sheet`, `app-sidebar*`) dan Feature; di sini tinggal
  * alur tambah/galat server, keyboard-fokus, dan tata letak.
- * ACCESS-08/09, DL-38; halaman `admin/users` versi awal (design/06 §5, teks D-81): tabel & daftar
- * design/04 §7.1 + design/03 §6, sheet design/04 §8.2, field design/04 §2.1, menu design/03 §2.1,
- * kontrak D-80 (03-system-design §2.2). Cari/filter/paginasi/ubah role/nonaktif diuji di UserAccessManagementFlowTest (D-214), reset password di
+ * ACCESS-08/09, DL-38; halaman `admin/users` versi awal (domains/02-access-organization/ui.md §2.3, teks D-81): tabel & daftar
+ * design/04-components/03-tables-lists.md §Tabel dan bingkai gulir + design/03-layout-navigation.md §6, sheet design/04-components/05-overlays-feedback.md §2, field design/04-components/01-buttons-forms.md §3, menu design/03-layout-navigation-sidebar.md §2.1,
+ * kontrak D-80 (domains/02-access-organization/backend.md §1). Cari/filter/paginasi/ubah role/nonaktif diuji di UserAccessManagementFlowTest (D-214), reset password di
  * ManualPasswordResetFlowTest.
  */
 function userAdmin(array $attributes = []): User
@@ -70,7 +70,7 @@ it('ACCESS-08, D-49: nomor HP yang sudah dipakai ditolak dengan pesan di bawah f
     expect(User::query()->where('name', 'Sari Anisa')->exists())->toBeFalse();
 });
 
-it('design/07 §5: sheet mengurung fokus, Esc menutup, dan fokus kembali ke tombol Tambah pengguna', function () {
+it('design/06-accessibility.md §Fokus keyboard: sheet mengurung fokus, Esc menutup, dan fokus kembali ke tombol Tambah pengguna', function () {
     userAdmin();
 
     $page = userPage();
@@ -87,7 +87,7 @@ it('design/07 §5: sheet mengurung fokus, Esc menutup, dan fokus kembali ke tomb
         ->assertScript('document.activeElement.dataset.test', 'add-user-button');
 });
 
-it('08-testing §5A: keyboard — Enter di field mengirim form, fokus kembali ke pemicu dengan cincin fokus', function () {
+it('06-testing-pola-browser.md §Keyboard saja: keyboard — Enter di field mengirim form, fokus kembali ke pemicu dengan cincin fokus', function () {
     userAdmin();
 
     $page = userPage();
@@ -104,7 +104,7 @@ it('08-testing §5A: keyboard — Enter di field mengirim form, fokus kembali ke
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, field tetap terlihat, target sentuh sesuai lebar', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1: tanpa scroll horizontal, satu h1, field tetap terlihat, target sentuh sesuai lebar', function () {
     userAdmin();
     $long = User::factory()->create([
         'name' => 'Nama Pengguna Yang Sangat Panjang Sekali Untuk Menguji Tata Letak Baris Daftar Pengguna',

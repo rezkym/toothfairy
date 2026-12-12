@@ -51,7 +51,7 @@ function Fields({
     );
 }
 
-// design/04 §2.1: setelah submit gagal, fokus pindah ke field error pertama (urutan tampilan).
+// design/04-components/01-buttons-forms.md §5: setelah submit gagal, fokus pindah ke field error pertama (urutan tampilan).
 describe('FocusFirstError', () => {
     it('memfokuskan field error pertama menurut urutan fields, bukan urutan error', () => {
         render(<Fields errors={{ phone: 'salah', name: 'salah' }} />);
@@ -131,7 +131,7 @@ describe('SheetActions', () => {
     });
 });
 
-// design/04 §8.2: sheet berjudul; deskripsi opsional.
+// design/04-components/05-overlays-feedback.md §2: sheet berjudul; deskripsi opsional.
 describe('FormSheet', () => {
     it('menampilkan judul dan deskripsi di dalam dialog', () => {
         render(
@@ -179,7 +179,7 @@ describe('FormSheet', () => {
     });
 });
 
-// design/04 §8.1, design/07 §5: sheet dibuka lewat state, jadi fokus dikembalikan manual ke pemicu.
+// design/04-components/05-overlays-feedback.md §1, design/06-accessibility.md §Fokus keyboard: sheet dibuka lewat state, jadi fokus dikembalikan manual ke pemicu.
 describe('focusTrigger', () => {
     it('mencegah fokus otomatis Radix dan memfokuskan pemicu berdasarkan data-test', () => {
         render(<button data-test="add-x">Tambah</button>);

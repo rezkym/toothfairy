@@ -11,8 +11,8 @@ use Carbon\CarbonImmutable;
 
 /**
  * D-271 butir 1-3, T13.8 (MT-T13.8-02): aksi massal kotak centang di `staff/approvals` ("Setujui yang dipilih") dan
- * `staff/queue` ("Tandai tidak hadir"): bilah, dialog konfirmasi, toast ringkasan, fokus, target sentuh (design/07 §5),
- * tanpa scroll horizontal di 390/768/1440 (design/04 §7.1a). Waktu nyata (browser tidak memakai travelTo); pola K1 [D-111].
+ * `staff/queue` ("Tandai tidak hadir"): bilah, dialog konfirmasi, toast ringkasan, fokus, target sentuh (design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh),
+ * tanpa scroll horizontal di 390/768/1440 (design/04-components/04-data-table.md §Pemakaian dan fitur). Waktu nyata (browser tidak memakai travelTo); pola K1 [D-111].
  */
 const SELECTED_BAR = '[data-test="selected-appointments-bar"]';
 const SELECTED_DIALOG = '[data-test="selected-appointments-dialog"]';
@@ -46,7 +46,7 @@ function selectedActionsRow(AppointmentSession $session, string $name, Appointme
     ]);
 }
 
-/** Tinggi kontrol minimal: 44px di ponsel (<768px), 40px mulai 768px (design/07 §5). */
+/** Tinggi kontrol minimal: 44px di ponsel (<768px), 40px mulai 768px (design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh). */
 function selectedActionsTargetScript(string $selector): string
 {
     return '() => { const box = document.querySelector('.json_encode($selector).').getBoundingClientRect(); return box.height >= (window.innerWidth < 768 ? 44 : 40); }';

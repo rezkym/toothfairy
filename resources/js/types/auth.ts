@@ -2,7 +2,7 @@ export type User = {
     id: number;
     name: string;
     avatar?: string;
-    /** Nama role glossary §3 (D-73); untuk visibilitas menu, server tetap memeriksa Policy. */
+    /** Nama role domains/02-access-organization/spec.md §6.2 (D-73); untuk visibilitas menu, server tetap memeriksa Policy. */
     roles: string[];
     /** Izin efektif (langsung + role, tanpa duplikasi) [D-73]. */
     permissions: string[];

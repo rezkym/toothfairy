@@ -3,7 +3,7 @@ import type { OdontogramDraftEntry } from '@/components/odontogram/odontogram-op
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 /**
- * Alert tab Odontogram (design/04 §4 + §9.4, D-180 c/e): danger = galat 422 server; info = kondisi terakhir dipakai
+ * Alert tab Odontogram (design/04-components/02-cards-alerts-badges.md §3 + design/04-components/05-overlays-feedback.md §7, D-180 c/e): danger = galat 422 server; info = kondisi terakhir dipakai
  * sebagai titik awal (kalimat simpan hanya bila bisa diubah); warning = entri berkondisi tidak tersedia.
  */
 export function OdontogramAlerts({

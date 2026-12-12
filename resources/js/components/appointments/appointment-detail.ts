@@ -1,5 +1,5 @@
 /**
- * Whitelist `appointment` halaman `patient/appointments/show` (03-system-design §2.2, D-138, DL-32); waktu ISO-8601 UTC,
+ * Whitelist `appointment` halaman `patient/appointments/show` (domains/04-booking/backend.md §5, D-138, DL-32); waktu ISO-8601 UTC,
  * ditampilkan di zona cabang. Boolean tombol (`can_*`, `cancellation_cutoff_passed`) dipakai MT-T4.6-02/MT-T4.7-02.
  */
 export type PatientAppointmentDetail = {

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Validator;
 
 // Sumber: D-265 (urut kolom di server: whitelist kolom per halaman, kolom di luar whitelist ditolak oleh validasi,
 // urutan bawaan tetap menjadi kunci terakhir, tanpa N+1), D-255 (urutan deterministik), jawaban orchestrator Q1
-// (tanpa trait: `ListSort::rules()`; whitelist dipakai bersama FormRequest dan controller), 06-code-style.md §B7a.
+// (tanpa trait: `ListSort::rules()`; whitelist dipakai bersama FormRequest dan controller), 05-code-style-laravel.md §3.9.
 
 /** Contoh pola pemakaian untuk halaman: FormRequest memegang whitelist, controller memanggil `apply()`. */
 class ListSortProbeRequest extends SearchListRequest

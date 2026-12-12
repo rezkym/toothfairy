@@ -1,5 +1,5 @@
 /**
- * Angka kanan header antrean "Sedang dilayani N" (design/06 §4, design/03 §5 butir 4, D-148, D-149 butir 2): label 14px
+ * Angka kanan header antrean "Sedang dilayani N" (domains/05-queue/ui.md §2, design/03-layout-navigation.md §5 butir 4, D-148, D-149 butir 2): label 14px
  * abu + nilai 24px/700 `tabular-nums`; belum ada pasien yang diperiksa = "—".
  */
 export function NowServingNumber({ value }: { value: number | null }) {

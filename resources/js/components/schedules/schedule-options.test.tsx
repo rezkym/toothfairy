@@ -8,7 +8,7 @@ import {
     scheduleTab,
 } from '@/components/schedules/schedule-options';
 
-// D-91 (6): nama hari ISO 1–7 (schema §4.1 `day_of_week`) dalam bahasa Indonesia.
+// D-91 (6): nama hari ISO 1–7 (domains/03-schedule-sessions/data.md §practice_schedules `day_of_week`) dalam bahasa Indonesia.
 describe('DAY_NAMES (D-91: ISO 1–7 → Senin..Minggu)', () => {
     it('memetakan ISO 1 sampai 7 berurutan', () => {
         expect([1, 2, 3, 4, 5, 6, 7].map((day) => DAY_NAMES[day])).toEqual([
@@ -23,7 +23,7 @@ describe('DAY_NAMES (D-91: ISO 1–7 → Senin..Minggu)', () => {
     });
 });
 
-// D-91 (4), design/03 §7: tab dibaca dari query `?tab=`; bawaan dan nilai tak dikenal = routine.
+// D-91 (4), design/03-layout-navigation-tab.md §7: tab dibaca dari query `?tab=`; bawaan dan nilai tak dikenal = routine.
 describe('scheduleTab (D-91: tab ber-URL)', () => {
     it('membaca tab exceptions dari URL halaman', () => {
         expect(scheduleTab('/staff/schedules?tab=exceptions')).toBe(
@@ -44,8 +44,8 @@ describe('scheduleTab (D-91: tab ber-URL)', () => {
     });
 });
 
-// D-91 (7), design/07 §3: tanggal lengkap dari tanggal kalender Y-m-d lokal cabang, tanpa bergeser hari.
-describe('formatExceptionDate (design/07 §3 tanggal lengkap)', () => {
+// D-91 (7), design/05-ux-writing.md §15.1: tanggal lengkap dari tanggal kalender Y-m-d lokal cabang, tanpa bergeser hari.
+describe('formatExceptionDate (design/05-ux-writing.md §15.1 tanggal lengkap)', () => {
     it('memformat Y-m-d menjadi tanggal lengkap tanpa geser hari', () => {
         expect(formatExceptionDate('2036-11-10')).toBe(
             'Senin, 10 November 2036',

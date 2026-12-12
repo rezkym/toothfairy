@@ -22,7 +22,7 @@ import { UserSheet } from '@/components/users/user-sheet';
 import { index } from '@/routes/admin/users';
 import { store as passwordReset } from '@/routes/admin/users/password-reset';
 
-/** Props `admin/users` (03-system-design §2.2, D-80, D-213 g, D-255): `users` = Resource collection berpaginasi `{data, links, meta}`. */
+/** Props `admin/users` (domains/02-access-organization/backend.md §5, D-80, D-213 g, D-255): `users` = Resource collection berpaginasi `{data, links, meta}`. */
 type Props = {
     users: Paginated<AdminUser>;
     filters: UserFilterValues;
@@ -35,7 +35,7 @@ type Props = {
 };
 
 /**
- * `admin/users` (design/06 §5, ACCESS-08/09; teks D-81, D-205, D-214): Data Table + sheet "Tambah pengguna", cari otomatis (`q`)
+ * `admin/users` (domains/02-access-organization/ui.md §2.3, ACCESS-08/09; teks D-81, D-205, D-214): Data Table + sheet "Tambah pengguna", cari otomatis (`q`)
  * + filter role + paginasi dengan jumlah baris per halaman (`per_page`), menu baris "Ubah role dan izin" / "Reset password" / "Nonaktifkan" atau "Aktifkan
  * kembali" (dua aksi pertama dan terakhir hanya Superadmin lewat `can_update_*`, D-213). Satu tombol utama: "Tambah
  * pengguna". Tanpa halaman role terpisah. Hasil cari kosong menampilkan tabel dengan judul tetap dan satu baris kalimat (D-273);

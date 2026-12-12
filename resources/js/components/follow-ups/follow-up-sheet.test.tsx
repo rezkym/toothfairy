@@ -24,8 +24,8 @@ vi.mock('@inertiajs/react', () => ({ router: { post, patch } }));
 
 // Harapan: kontrak D-188 (POST `staff.visits.follow-ups.store` body {due_on, note}; PATCH `staff.follow-ups.update` {due_on?,
 // note?}; 422 key `due_on` "Tanggal kontrol tidak boleh sebelum hari ini." / "Isi tanggal kontrol atau saran kontrol."; toast
-// dari flash server), design/04 §2.1 (label di atas, "(opsional)", galat di bawah field + aria-invalid/aria-describedby, fokus
-// ke galat pertama), §8.2 (sheet; "Kembali" + "Simpan"), design/07 §3 (zona cabang), keputusan D-190 (b)(d): judul
+// dari flash server), design/04-components/01-buttons-forms.md §3, §5 (label di atas, "(opsional)", galat di bawah field + aria-invalid/aria-describedby, fokus
+// ke galat pertama), design/04-components/05-overlays-feedback.md §2 (sheet; "Kembali" + "Simpan"), design/05-ux-writing.md §15.1 (zona cabang), keputusan D-190 (b)(d): judul
 // "Tambah/Ubah jadwal kontrol {nama}", input date tanpa `min`, teks bantuan menyebut zona, tanpa validasi klien.
 const onOpenChange = vi.fn();
 

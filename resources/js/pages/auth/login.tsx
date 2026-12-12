@@ -12,7 +12,7 @@ import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 
-/** Setelah submit gagal, fokus pindah ke field Nomor HP bila formatnya tidak valid (design/04 §2.1). */
+/** Setelah submit gagal, fokus pindah ke field Nomor HP bila formatnya tidak valid (design/04-components/01-buttons-forms.md §5). */
 function FocusPhoneError({
     error,
     processing,
@@ -30,7 +30,7 @@ function FocusPhoneError({
 }
 
 /**
- * Kontrak login [D-60/D-73, 03-system-design §2.2]: `errors.credentials` = kredensial salah;
+ * Kontrak login [D-60/D-73, domains/01-auth-account/backend.md §7]: `errors.credentials` = kredensial salah;
  * `errors.phone` = nomor tidak valid; `errors.throttle` = terkunci rate limit (sisa detik sudah di dalam pesan).
  */
 export default function Login() {
@@ -91,7 +91,7 @@ export default function Login() {
                             </div>
 
                             <div className="grid gap-2">
-                                {/* Link di kanan label Password (design/06 baris login, D-201). */}
+                                {/* Link di kanan label Password (domains/01-auth-account/ui.md §3, D-201). */}
                                 <div className="flex items-center justify-between gap-2">
                                     <Label htmlFor="password">Password</Label>
                                     <TextLink

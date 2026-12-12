@@ -30,7 +30,7 @@ import type {
 // selama dialog Pindahkan terbuka. D-329 (keputusan orchestrator turunan D-328, R3-REVIEW): garis pita samar putus-putus
 // `--input` 1px di semua sisi; lajur saat diam hanya dari sesi yang tampil (pita berisi lebar penuh), saat drag dari semua
 // pita yang dirender; pada pindah sesi sukses pita tujuan tetap ditahan sampai kalender baru tiba (tanpa kedip), batal =
-// lepas seketika. design/04 §14.4, §14.11; design/07 §5a.
+// lepas seketika. domains/08-assistant-calendar/ui-calendar-grid.md §3.1, §3.6; design/06-accessibility.md §Kalender asisten.
 let phone = false;
 
 beforeEach(() => {

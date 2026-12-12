@@ -24,7 +24,7 @@ type State =
     | { kind: 'ready'; invites: Invite[] };
 
 /**
- * Sheet "Undangan asisten {dokter}" di `admin/doctors` (D-241 butir 1, D-242 butir 5, D-249; design/04 §8.2, §10):
+ * Sheet "Undangan asisten {dokter}" di `admin/doctors` (D-241 butir 1, D-242 butir 5, D-249; design/04-components/05-overlays-feedback.md §2, design/04-components/05-overlays-feedback.md §8):
  * daftar undangan tertunda dimuat dari `GET admin/doctors/{doctor}/assistant-invites` (JSON; Admin hanya cabangnya).
  * "Batalkan" hanya bila `can_revoke` (aturan dari server), lewat dialog konfirmasi; sesudah batal daftar dimuat ulang.
  */

@@ -10,8 +10,8 @@ import type {
 import { index } from '@/routes/staff/sessions';
 
 /**
- * Tabel sesi (design/06 §4, SCHED-06/08; teks D-102; D-265): Data Table dengan urut kolom (tanggal, dokter, cabang),
- * paginasi server, dan "Ubah" per baris. Ponsel: daftar dua baris (design/03 §6).
+ * Tabel sesi (domains/03-schedule-sessions/ui.md §2, SCHED-06/08; teks D-102; D-265): Data Table dengan urut kolom (tanggal, dokter, cabang),
+ * paginasi server, dan "Ubah" per baris. Ponsel: daftar dua baris (design/03-layout-navigation.md §6).
  */
 export function SessionTable({
     sessions,

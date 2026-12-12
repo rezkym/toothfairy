@@ -4,7 +4,7 @@ type RemainingCapacityProps = {
 };
 
 /**
- * Sisa kuota kartu sesi (design/05 §3.3): "3 dari 5" 16px/600 `tabular-nums` + label "sisa kuota" 12px abu.
+ * Sisa kuota kartu sesi (domains/04-booking/ui.md §3.1): "3 dari 5" 16px/600 `tabular-nums` + label "sisa kuota" 12px abu.
  * Sisa negatif (data terlanjur melebihi kapasitas, D-105) dijepit 0 hanya di tampilan [D-107 butir 3d].
  */
 export function RemainingCapacity({

@@ -11,7 +11,7 @@ import {
 
 afterEach(() => cleanup());
 
-// D-238 butir 3, design/04 §2 (kolom isian 40px, ponsel 44px): trigger Select default sejajar dengan Input; sm tidak berubah.
+// D-238 butir 3, design/04-components/01-buttons-forms.md §4 (kolom isian 40px, ponsel 44px): trigger Select default sejajar dengan Input; sm tidak berubah.
 function renderTrigger(size?: 'sm' | 'default') {
     render(
         <Select>

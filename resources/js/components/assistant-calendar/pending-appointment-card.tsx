@@ -43,7 +43,7 @@ type PendingAppointmentCardProps = {
 };
 
 /**
- * Kotak menunggu persetujuan (design/04 §14.5a, D-315, D-323): latar putih, border putus-putus, tanpa nomor antrean,
+ * Kotak menunggu persetujuan (domains/08-assistant-calendar/ui-calendar-grid.md §3.5, D-315, D-323): latar putih, border putus-putus, tanpa nomor antrean,
  * badge "Belum disetujui", tanpa `opacity` pada teks. Saat hover/fokus (desktop) badge berganti tombol ikon Setujui/Tolak;
  * di ponsel aksi ada di kaki panel detail. Tidak bisa di-drag.
  */
@@ -166,7 +166,7 @@ export function PendingAppointmentCard({
                     />
                 )}
                 {variant !== 'tiny' && (
-                    // Pil utuh atau tidak tampak sama sekali (design/04 §5: tidak pernah terpotong; D-375, D-377).
+                    // Pil utuh atau tidak tampak sama sekali (design/04-components/02-cards-alerts-badges.md §7: tidak pernah terpotong; D-375, D-377).
                     <Badge
                         tone="warning"
                         className={cn(

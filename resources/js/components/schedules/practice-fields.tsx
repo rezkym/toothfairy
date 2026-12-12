@@ -16,7 +16,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 
-/** Kelas pemicu Select setinggi kontrol form (design/04 §2.1: 44px ponsel, 40px tablet+), teks 16px. */
+/** Kelas pemicu Select setinggi kontrol form (design/04-components/01-buttons-forms.md §11: 44px ponsel, 40px tablet+), teks 16px. */
 export const SELECT_TRIGGER =
     'w-full bg-card text-base data-[size=default]:h-11 md:data-[size=default]:h-10';
 /**
@@ -27,7 +27,7 @@ export const SELECT_TRIGGER =
 export const SELECT_TRIGGER_WRAP = `${SELECT_TRIGGER} min-h-11 py-2 text-left whitespace-normal data-[size=default]:h-auto *:data-[slot=select-value]:text-clip *:data-[slot=select-value]:whitespace-normal md:min-h-10 md:data-[size=default]:h-auto`;
 export const SELECT_ITEM = 'min-h-11 text-base md:min-h-10';
 
-/** Alert warning design/06 §4 untuk perubahan yang dapat memengaruhi sesi berpendaftar (D-91 butir 10). */
+/** Alert warning domains/03-schedule-sessions/ui.md §2 untuk perubahan yang dapat memengaruhi sesi berpendaftar (D-91 butir 10). */
 export function SessionsUnchangedAlert() {
     return (
         <Alert variant="warning" data-test="sessions-unchanged-alert">

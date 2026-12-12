@@ -50,7 +50,7 @@ it('D-62/64/132: gerbang password dan consent tetap berlaku', function (string $
         ->assertRedirect(route($gate === 'password' ? 'temporary-password.edit' : 'consent.edit'));
 })->with(['password', 'consent'])->with([['GET', 'staff.patients.index'], ['GET', 'staff.patients.show'], ['PATCH', 'staff.patients.update']]);
 
-it('D-132, glossary §4: tanpa patients.manage 403 termasuk Superadmin dan role pasien atau admin', function (string $role, string $routeName) {
+it('D-132, domains/02-access-organization/spec.md §6.3: tanpa patients.manage 403 termasuk Superadmin dan role pasien atau admin', function (string $role, string $routeName) {
     if ($role === 'superadmin') {
         Role::findByName('superadmin')->revokePermissionTo('patients.manage');
     }

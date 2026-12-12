@@ -46,7 +46,7 @@ afterEach(() => {
     cleanup();
 });
 
-describe('useFlashToast (DL-48, design/04 §9)', () => {
+describe('useFlashToast (DL-48, design/04-components/05-overlays-feedback.md §7)', () => {
     it.each([
         ['success', 4000],
         ['info', 5000],

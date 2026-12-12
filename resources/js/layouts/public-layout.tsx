@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { home, login, register } from '@/routes';
 
 /**
- * Kerangka publik (design/03 §1, DL-43, D-107 butir 1, D-281): top bar sederhana — merek (teks nama klinik) ke beranda, "Masuk", "Daftar akun" —
+ * Kerangka publik (design/03-layout-navigation.md §1, DL-43, D-107 butir 1, D-281): top bar sederhana — merek (teks nama klinik) ke beranda, "Masuk", "Daftar akun" —
  * lalu lembar konten. Sama untuk tamu maupun pengguna yang sudah login.
  */
 export default function PublicLayout({ children }: { children: ReactNode }) {

@@ -58,7 +58,7 @@ it('D-138/155, TC-36: akun lain offline dan ID hilang mendapat 404 sebelum evalu
     $this->assertDatabaseCount('appointment_events', 0);
 });
 
-it('PRD Q62, D-155: pemindahan pasien segera menutup akses akun asal dan membuka akun baru', function () {
+it('domains/01-auth-account/spec.md §3 AUTH-19 (dulu Q62), D-155: pemindahan pasien segera menutup akses akun asal dan membuka akun baru', function () {
     $newOwner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
     $this->actingAs($this->owner)->getJson($this->statusUrl)->assertOk();
     $this->patient->update(['account_user_id' => $newOwner->id]);

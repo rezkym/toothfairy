@@ -33,7 +33,7 @@ class RescheduleAppointment
     public function handle(Appointment $appointment, User $actor, AppointmentSession $target, bool $byStaff, ?string $reason = null): Appointment
     {
         return DB::transaction(function () use ($appointment, $actor, $target, $byStaff, $reason): Appointment {
-            // Schema §5.1: kedua sesi dikunci dalam satu SELECT urut id agar tidak deadlock.
+            // domains/04-booking/data.md §3: kedua sesi dikunci dalam satu SELECT urut id agar tidak deadlock.
             $sessions = AppointmentSession::query()->with(['doctor', 'branch'])
                 ->whereKey([$appointment->appointment_session_id, $target->id])->orderBy('id')->lockForUpdate()->get();
             $originalSession = $sessions->findOrFail($appointment->appointment_session_id);
@@ -62,7 +62,7 @@ class RescheduleAppointment
     }
 
     /**
-     * Membatalkan booking lama karena pengganti sudah berlaku [glossary §5.1]. Pemanggil wajib sudah
+     * Membatalkan booking lama karena pengganti sudah berlaku [domains/04-booking/spec.md §5]. Pemanggil wajib sudah
      * mengunci kedua sesi di transaksi yang sama (handle petugas dan ApproveAppointment).
      */
     public function replaceOriginal(Appointment $original, Appointment $replacement, User $actor, AppointmentSession $originalSession, string $method, ?string $staffReason = null): void

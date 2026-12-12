@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import type { CalendarColumn, CalendarView } from '@/types/assistant-calendar';
 
 /**
- * Lima gradien avatar dokter (design/02 §8, D-312 U4 (b)), dipilih deterministik `doctor_id % 5`. Kelas ditulis utuh agar
+ * Lima gradien avatar dokter (design/02-design-tokens.md §8, D-312 U4 (b)), dipilih deterministik `doctor_id % 5`. Kelas ditulis utuh agar
  * terdeteksi Tailwind; semua dari token yang ada, inisial `--foreground` di atasnya (kontras ≥14:1).
  */
 const AVATAR_GRADIENTS = [
@@ -33,7 +33,7 @@ type ColumnHeaderProps = {
 };
 
 /**
- * Header kolom (design/04 §14.3): Day = avatar gradien + nama dokter + "Pasien hari ini: N"; Week = hari + tanggal + "N
+ * Header kolom (domains/08-assistant-calendar/ui.md §2.4): Day = avatar gradien + nama dokter + "Pasien hari ini: N"; Week = hari + tanggal + "N
  * pasien", hari ini berisian `--brand-pink-soft` bertuliskan `--foreground` (bukan teks pink).
  */
 export function ColumnHeader({ column, view, today }: ColumnHeaderProps) {

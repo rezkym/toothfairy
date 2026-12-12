@@ -4,7 +4,7 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-// Nilai harapan dari tabel 05-backend-schema.md §4.12 (config/clinic.php).
+// Nilai harapan dari dokumen pemilik tiap aturan (README.md §Pemilik topik; config/clinic.php).
 dataset('aturan bisnis klinik', [
     'booking_horizon_months' => ['booking_horizon_months', 12],
     'self_cancellation_cutoff_minutes' => ['self_cancellation_cutoff_minutes', 60],
@@ -34,7 +34,7 @@ it('menyediakan aturan bisnis tetap klinik', function (string $key, int $value) 
     expect(config("clinic.{$key}"))->toBe($value);
 })->with('aturan bisnis klinik');
 
-it('hanya berisi key yang tercantum di tabel schema', function () {
+it('hanya berisi key yang dimiliki dokumen pemilik aturannya (README.md §Pemilik topik)', function () {
     expect(array_keys(config('clinic')))->toEqualCanonicalizing([
         'pilot_branch_name',
         'timezone',

@@ -4,8 +4,8 @@ import type { SessionCardSession } from '@/components/booking/session-card';
 import { withSummary } from '@/components/booking/session-summary';
 import type { SessionSummary } from '@/components/booking/session-summary';
 
-// Harapan dari 03-system-design §2.2 (rumus `is_full = remaining_capacity <= 0`, `can_book = state Open && !is_finished
-// && remaining_capacity > 0`, sisa negatif tidak dijepit), §7 (enam field summary), PRD LIVE-04/LIVE-05 (respons lama
+// Harapan dari domains/03-schedule-sessions/backend.md §5 (rumus `is_full = remaining_capacity <= 0`, `can_book = state Open && !is_finished
+// && remaining_capacity > 0`, sisa negatif tidak dijepit), domains/05-queue/backend.md §5 (enam field summary), PRD LIVE-04/LIVE-05 (respons lama
 // tidak menimpa data versi lebih baru) dan D-158 butir 3.
 const SESSION: SessionCardSession & { queue_version: number } = {
     id: 7,
@@ -32,7 +32,7 @@ const SUMMARY: SessionSummary = {
     server_time: '2036-11-09T01:00:00.000000Z',
 };
 
-describe('withSummary (03 §2.2/§7, D-158 butir 3)', () => {
+describe('withSummary (domains/03-schedule-sessions/backend.md §5, domains/05-queue/backend.md §5, D-158 butir 3)', () => {
     it('tanpa summary → sesi props apa adanya', () => {
         expect(withSummary(SESSION, null)).toBe(SESSION);
     });

@@ -8,7 +8,7 @@ import type {
 } from '@/types/assistant-calendar';
 
 /**
- * Pemilih dokter toolbar (design/04 §14.2, §14.9): ponsel = `PhoneDoctorSelect` tanpa "Semua dokter"; lainnya = filter
+ * Pemilih dokter toolbar (domains/08-assistant-calendar/ui.md §2.2, §6.2): ponsel = `PhoneDoctorSelect` tanpa "Semua dokter"; lainnya = filter
  * bersama dengan "Semua dokter". Minggu wajib satu dokter: "Semua dokter" kembali ke dokter bawaan server (dokter pertama).
  */
 export function ToolbarDoctorFilter({

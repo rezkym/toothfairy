@@ -46,7 +46,7 @@ it('D-237 butir 2: Superadmin mengganti nomor akun nonaktif lewat menu baris —
 
 /**
  * Wadah gulir isi sheet (ancestor ber-`overflow-y: auto|scroll` dari kolom nomor) tidak bergulir ke samping dan kolom nomor tidak
- * melewati tepi sheet; 08 §3h [D-334]. Satu string JS karena `$page->script()` hanya menerima itu.
+ * melewati tepi sheet; 06-testing-pola-browser.md §Sheet dan dialog: tanpa gulir samping [D-334]. Satu string JS karena `$page->script()` hanya menerima itu.
  */
 const PHONE_SHEET_PROBE = <<<'JS'
 () => {
@@ -70,7 +70,7 @@ JS;
 
 const PHONE_SHEET_SETTLED = '() => { const dialog = document.querySelector(\'[role="dialog"]\'); return dialog !== null && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
 
-it('design/07 §5, 08-testing §3h: sheet Ganti nomor HP (nama panjang) tanpa gulir samping di dokumen dan wadah isi di 390/768/1440; fokus keyboard terlihat pada kolom nomor', function () {
+it('design/06-accessibility.md §Fokus keyboard, 06-testing-pola-browser.md §Sheet dan dialog: tanpa gulir samping: sheet Ganti nomor HP (nama panjang) tanpa gulir samping di dokumen dan wadah isi di 390/768/1440; fokus keyboard terlihat pada kolom nomor', function () {
     phoneFlowAdmin();
     $name = 'Budi Pasien Dengan Nama Yang Panjang Sekali Untuk Menguji Tata Letak Sheet';
     $target = phoneFlowPatient(AccountStatus::Inactive, $name);

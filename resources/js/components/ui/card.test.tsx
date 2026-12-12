@@ -23,8 +23,8 @@ beforeAll(() => {
 
 afterEach(() => cleanup());
 
-describe('Card (design/04 §3, D-240)', () => {
-    it('D-240: default radius, padding responsif, dan tanpa bayangan sesuai design/04 §3', () => {
+describe('Card (design/04-components/02-cards-alerts-badges.md §1, D-240)', () => {
+    it('D-240: default radius, padding responsif, dan tanpa bayangan sesuai design/04-components/02-cards-alerts-badges.md §1', () => {
         const { container } = render(<Card />);
         const classes = container.firstElementChild?.classList;
 

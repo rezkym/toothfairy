@@ -11,8 +11,8 @@ use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
- * D-166: permintaan polling (03 §7) memakai sesi web tetapi tidak "memakai" flash milik redirect Inertia. Bila satu tick
- * polling diproses di antara POST aksi dan GET redirect-nya, galat 422 (D-48, design/04 §9.4) dan toast sukses (DL-48)
+ * D-166: permintaan polling (02-architecture.md §Polling) memakai sesi web tetapi tidak "memakai" flash milik redirect Inertia. Bila satu tick
+ * polling diproses di antara POST aksi dan GET redirect-nya, galat 422 (D-48, design/04-components/05-overlays-feedback.md §7) dan toast sukses (DL-48)
  * tetap sampai ke halaman; flash yang sudah tampil tidak muncul lagi. Integrasi dialog di browser:
  * `Browser/StaffQueueShowTest` (D-166) — dua level karena Feature membuktikan kontrak server keempat endpoint, Browser
  * membuktikan dialog Tidak Hadir tetap terbuka (D-111 butir 5).
@@ -33,7 +33,7 @@ beforeEach(function () {
     $this->actingAs($this->staff);
 });
 
-/** Keempat endpoint polling (03 §7); my-appointments untuk dokter = 403, tetap tidak boleh memakai flash. */
+/** Keempat endpoint polling (02-architecture.md §Polling); my-appointments untuk dokter = 403, tetap tidak boleh memakai flash. */
 dataset('endpoint polling', [
     'summary' => [fn () => route('polling.sessions.summary', $this->session, false)],
     'status saya' => [fn () => route('polling.my-appointments.show', Appointment::factory()->registered()->create(), false)],
@@ -41,7 +41,7 @@ dataset('endpoint polling', [
     'jumlah belum dibaca' => [fn () => route('polling.notifications.unread-count', absolute: false)],
 ]);
 
-it('D-166, D-48, design/04 §9.4: galat 422 Tidak Hadir tetap sampai ke halaman walau polling diproses sebelum GET redirect, lalu tidak muncul lagi', function (Closure $pollingUrl) {
+it('D-166, D-48, design/04-components/05-overlays-feedback.md §7: galat 422 Tidak Hadir tetap sampai ke halaman walau polling diproses sebelum GET redirect, lalu tidak muncul lagi', function (Closure $pollingUrl) {
     $completed = ($this->makeRow)(AppointmentStatus::Completed, 1);
     $url = $pollingUrl->call($this);
 

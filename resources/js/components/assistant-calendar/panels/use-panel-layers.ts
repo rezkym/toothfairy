@@ -15,7 +15,7 @@ function keyOf(entry: CalendarPanelEntry, index: number): string {
 }
 
 /**
- * Lapisan yang dirender: isi tumpukan (terbuka) + panel yang baru ditutup (beranimasi keluar, design/04 §16.2). Panel
+ * Lapisan yang dirender: isi tumpukan (terbuka) + panel yang baru ditutup (beranimasi keluar, domains/08-assistant-calendar/ui.md §3.8). Panel
  * pada posisi dan jenis yang sama dianggap panel yang sama, sehingga state-nya (isian wizard) tidak hilang.
  */
 export function usePanelLayers(stack: CalendarPanelEntry[]) {

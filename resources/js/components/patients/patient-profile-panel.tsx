@@ -38,9 +38,9 @@ type Props = {
 const MENU_ITEM = 'min-h-11 text-base md:min-h-10';
 
 /**
- * Panel kiri `staff/patients/show` (D-340, D-343, design/03 §7a): SATU Card berisi profil (avatar inisial, nama h1 ≥1024px, meta
+ * Panel kiri `staff/patients/show` (D-340, D-343, design/03-layout-navigation-tab.md §7a): SATU Card berisi profil (avatar inisial, nama h1 ≥1024px, meta
  * "umur · jenis kelamin", badge No. RM), aksi ("Lainnya" lalu tombol utama "Daftarkan ke sesi"), menu tegak bagian, dan blok
- * Identitas + Kontak & akun. Urutan DOM = urutan visual (design/07 §5); izin dan isi menu "Lainnya" sama dengan header lama.
+ * Identitas + Kontak & akun. Urutan DOM = urutan visual (design/06-accessibility.md §Fokus keyboard); izin dan isi menu "Lainnya" sama dengan header lama.
  */
 export function PatientProfilePanel({
     patient,
@@ -112,7 +112,7 @@ export function PatientProfilePanel({
                     </div>
                 </div>
 
-                {/* Urutan DOM = urutan visual: "Lainnya" di kiri tombol utama (design/03 §5 butir 4). */}
+                {/* Urutan DOM = urutan visual: "Lainnya" di kiri tombol utama (design/03-layout-navigation.md §5). */}
                 <div className="flex gap-2 md:items-center">
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>

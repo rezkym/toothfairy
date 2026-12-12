@@ -12,14 +12,14 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 
 /**
- * BOOK-06, PRD §11.1 Detail booking; halaman `patient/appointments/show` (design/06 §3, design/03 §3/§5, design/04
- * §3/§4/§5.1/§7.2/§10, design/07 §3/§5, teks D-139). Props (whitelist, 404/403, boolean tombol) sudah dibuktikan
+ * BOOK-06, domains/04-booking/ui.md §1 Detail booking; halaman `patient/appointments/show` (domains/04-booking/ui.md §2.3, design/03-layout-navigation.md §3 dan §5, design/04-components/02-cards-alerts-badges.md §3, §4 dan §8.1,
+ * design/04-components/03-tables-lists.md §Daftar baris dan ringkasan, design/04-components/05-overlays-feedback.md §8, design/05-ux-writing.md §15.1, design/06-accessibility.md §Fokus keyboard, teks D-139). Props (whitelist, 404/403, boolean tombol) sudah dibuktikan
  * `Feature/Appointments/PatientAppointmentShowTest` dan tiap komponen oleh Vitest (`appointment-*.test.tsx`,
  * `patient-top-bar.test.tsx`); isi halaman (judul/h1/breadcrumb, badge, nomor antrean, kartu info zona cabang, riwayat,
  * alert, keadaan kosong) oleh `pages/patient/appointments/show.test.tsx`, dan teks/tombol "Tarik pendaftaran" oleh
  * `cancel-appointment-dialog.test.tsx` + `Feature/Appointments/CancelAppointmentTest` [D-402]. Di sini hanya yang butuh
  * browser: ukuran/warna terhitung, tautan dari Beranda, keyboard D-114, alur batal sampai server, K1 390/768/1440
- * (08 §3 [D-111]). Tombol "Batalkan pendaftaran"/"Tarik
+ * (06-testing-pola-browser.md §Kapan Browser dipakai [D-111]). Tombol "Batalkan pendaftaran"/"Tarik
  * pendaftaran" + dialognya (BOOK-07/08, D-130, teks D-140; MT-T4.6-02) diuji di bagian bawah file ini. Tombol ubah
  * jadwal = MT-T4.7-02, blok antrean ter-poll = T5.5: tidak diuji di sini.
  */
@@ -93,7 +93,7 @@ function detailPage(Appointment $appointment, int $width = 1440, int $height = 9
     return $page;
 }
 
-it('design/04 §3 "varian kartu data" [Keputusan USER 11 Nov 2026, D-144]: nilai kartu info berwarna teks utama (--foreground) 14px; label tetap 16px/600', function () {
+it('design/04-components/02-cards-alerts-badges.md §4 "varian kartu data" [Keputusan USER 11 Nov 2026, D-144]: nilai kartu info berwarna teks utama (--foreground) 14px; label tetap 16px/600', function () {
     [, , $child, $practice] = detailFixture();
     $appointment = detailBooking($practice, $child, AppointmentStatus::Registered);
 
@@ -117,7 +117,7 @@ it('design/04 §3 "varian kartu data" [Keputusan USER 11 Nov 2026, D-144]: nilai
     expect($style)->toBe(array_fill(0, 4, [true, '14px', '16px', '600']));
 });
 
-it('design/03 §3, design/06 §3 [Keputusan USER 11 Nov 2026, D-144]: <1024px judul top bar "Pendaftaran" dan nomor BK lengkap tepat di bawahnya; ≥1024px h1 di badan halaman', function () {
+it('design/03-layout-navigation.md §3, domains/04-booking/ui.md §2.3 [Keputusan USER 11 Nov 2026, D-144]: <1024px judul top bar "Pendaftaran" dan nomor BK lengkap tepat di bawahnya; ≥1024px h1 di badan halaman', function () {
     [, , $child, $practice] = detailFixture();
     $appointment = detailBooking($practice, $child, AppointmentStatus::Registered, ['reference_number' => 'BK-20261110-0042']);
 
@@ -192,7 +192,7 @@ it('D-114, D-139 butir 6/7: keyboard saja — Tab ke baris Beranda + cincin foku
     $page->assertPathIs('/dashboard');
 });
 
-it('NFR-01, design/03 §3/§5, design/04 §3/§7.2 K1 [D-139]: 390/768/1440 — tanpa scroll horizontal, satu h1, tombol Kembali ponsel/tablet, bottom nav, kartu 1/2 kolom, angka antrean, baris riwayat', function () {
+it('NFR-01, design/03-layout-navigation.md §3 dan §5, design/04-components/02-cards-alerts-badges.md §4, design/04-components/03-tables-lists.md §Daftar baris dan ringkasan K1 [D-139]: 390/768/1440 — tanpa scroll horizontal, satu h1, tombol Kembali ponsel/tablet, bottom nav, kartu 1/2 kolom, angka antrean, baris riwayat', function () {
     [, $self, , $practice] = detailFixture('drg. Rina Wijaya, Sp.KG(K) Konservasi Gigi dan Endodonsi', 'Cabang Utama Jalan Merdeka Raya Nomor Seratus Dua Puluh Tiga');
     $self->update(['name' => 'Muhammad Abdurrahman Al-Fatih Prasetyo Wicaksono Nugraha Santoso']);
     $appointment = detailBooking($practice, $self, AppointmentStatus::Registered);
@@ -204,7 +204,7 @@ it('NFR-01, design/03 §3/§5, design/04 §3/§7.2 K1 [D-139]: 390/768/1440 — 
         () => {
             const box = (selector) => document.querySelector(selector).getBoundingClientRect();
             const items = [...document.querySelectorAll('[data-test^="appointment-info-"]:not([data-test*="value"])')];
-            // Kartu yang terlihat = Card di dalam tiap <li> (design/04 §3 "Kartu info"); <li> selalu meregang oleh grid.
+            // Kartu yang terlihat = Card di dalam tiap <li> (design/04-components/02-cards-alerts-badges.md §4 "Kartu info"); <li> selalu meregang oleh grid.
             const cards = items.map((item) => item.querySelector('[data-slot="card"]'));
             const rowsByTop = new Map();
             for (const card of cards) {
@@ -257,7 +257,7 @@ it('NFR-01, design/03 §3/§5, design/04 §3/§7.2 K1 [D-139]: 390/768/1440 — 
             ->and($m['navVisible'])->toBe($phone, "lebar {$width}: bottom nav")
             ->and($m['cardCount'])->toBe(4, "lebar {$width}: empat kartu")
             ->and($m['columns'])->toBe($wide ? 2 : 1, "lebar {$width}: kolom kartu")
-            // design/04 §3 "Kartu info": kartu dalam satu baris sama tinggi. Di satu kolom (390) tiap kartu sendirian di barisnya,
+            // design/04-components/02-cards-alerts-badges.md §4 "Kartu info": kartu dalam satu baris sama tinggi. Di satu kolom (390) tiap kartu sendirian di barisnya,
             // jadi tidak ada perbandingan tinggi; di 768/1440 setiap baris berisi dua kartu dan semua baris diperiksa [D-398 butir 3].
             ->and($m['cardRowSizes'])->toBe($wide ? [2, 2] : [1, 1, 1, 1], "lebar {$width}: kartu per baris")
             ->and($m['sameRowSameHeight'])->toBeTrue("lebar {$width}: kartu sebaris sama tinggi")
@@ -291,7 +291,7 @@ function cancelBookingAt(DoctorBranch $practice, Patient $patient, AppointmentSt
     ]);
 }
 
-it('BOOK-07, D-130, D-140, design/06 §3, design/04 §1/§8.1: Registered sebelum cutoff — tombol outline merah, dialog menyebut pasien, sukses → toast + status Dibatalkan + fokus ke wadah konten', function () {
+it('BOOK-07, D-130, D-140, domains/04-booking/ui.md §2.3 dan §3.3, design/04-components/05-overlays-feedback.md §1: Registered sebelum cutoff — tombol outline merah, dialog menyebut pasien, sukses → toast + status Dibatalkan + fokus ke wadah konten', function () {
     [, , $child, $practice] = detailFixture();
     $appointment = detailBooking($practice, $child, AppointmentStatus::Registered);
 
@@ -299,7 +299,7 @@ it('BOOK-07, D-130, D-140, design/06 §3, design/04 §1/§8.1: Registered sebelu
         ->assertSeeIn(CANCEL_TRIGGER, 'Batalkan pendaftaran')
         ->assertMissing('@appointment-cutoff-notice');
 
-    // Pemicu di halaman = outline bertuliskan merah (--danger-foreground), bukan isi merah (design/04 §1).
+    // Pemicu di halaman = outline bertuliskan merah (--danger-foreground), bukan isi merah (domains/04-booking/ui.md §3.3).
     $style = $page->script(<<<'JS'
         () => {
             const probe = document.createElement('span');
@@ -336,7 +336,7 @@ it('BOOK-07, D-130, D-140, design/06 §3, design/04 §1/§8.1: Registered sebelu
         ->and($fresh->cancellation_reason)->toBeNull();
 });
 
-it('BOOK-07, design/06 §3 [D-138, D-140]: lewat cutoff di ponsel — tombol tidak tampil, teks persis tampil, tanpa scroll horizontal', function () {
+it('BOOK-07, domains/04-booking/ui.md §2.3 [D-138, D-140]: lewat cutoff di ponsel — tombol tidak tampil, teks persis tampil, tanpa scroll horizontal', function () {
     [, $self, , $practice] = detailFixture();
     $late = cancelBookingAt($practice, $self, AppointmentStatus::Registered, CarbonImmutable::now('UTC')->addMinutes(30));
 
@@ -347,7 +347,7 @@ it('BOOK-07, design/06 §3 [D-138, D-140]: lewat cutoff di ponsel — tombol tid
         ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
 });
 
-it('BOOK-07, D-130, design/04 §9.4 [D-140 butir 5]: galat 422 tampil sebagai alert di dalam dialog (tanpa toast), dialog tetap terbuka; setelah ditutup halaman memuat ulang keadaan terbaru dan fokus ke wadah konten', function () {
+it('BOOK-07, D-130, design/04-components/05-overlays-feedback.md §7 [D-140 butir 5]: galat 422 tampil sebagai alert di dalam dialog (tanpa toast), dialog tetap terbuka; setelah ditutup halaman memuat ulang keadaan terbaru dan fokus ke wadah konten', function () {
     [, , $child, $practice] = detailFixture();
     $appointment = detailBooking($practice, $child, AppointmentStatus::Registered);
 
@@ -374,7 +374,7 @@ it('BOOK-07, D-130, design/04 §9.4 [D-140 butir 5]: galat 422 tampil sebagai al
         ->assertScript('document.activeElement.dataset.test', 'appointment-content');
 });
 
-it('D-114, design/04 §8.1, design/07 §5: keyboard — pemicu fokus + cincin, Enter membuka dialog, fokus awal "Kembali" dan terkurung, Esc menutup dan fokus kembali ke pemicu tanpa mengubah data', function () {
+it('D-114, design/04-components/05-overlays-feedback.md §1, design/06-accessibility.md §Fokus keyboard: keyboard — pemicu fokus + cincin, Enter membuka dialog, fokus awal "Kembali" dan terkurung, Esc menutup dan fokus kembali ke pemicu tanpa mengubah data', function () {
     [, , $child, $practice] = detailFixture();
     $appointment = detailBooking($practice, $child, AppointmentStatus::Registered);
 
@@ -407,14 +407,14 @@ it('D-114, design/04 §8.1, design/07 §5: keyboard — pemicu fokus + cincin, E
     expect($appointment->fresh()->status)->toBe(AppointmentStatus::Registered);
 });
 
-it('NFR-01, design/06 §3, design/04 §1/§8.1 K1 [D-140]: 390/768/1440 — tombol 44/40px, bar menempel di atas bottom nav hanya <768px, dialog muat tanpa scroll horizontal, nama panjang, tombol dialog 44/40px', function () {
+it('NFR-01, domains/04-booking/ui.md §2.3, design/04-components/01-buttons-forms.md §1, design/04-components/05-overlays-feedback.md §1 K1 [D-140]: 390/768/1440 — tombol 44/40px, bar menempel di atas bottom nav hanya <768px, dialog muat tanpa scroll horizontal, nama panjang, tombol dialog 44/40px', function () {
     [, $self, , $practice] = detailFixture('drg. Rina Wijaya, Sp.KG(K) Konservasi Gigi dan Endodonsi', 'Cabang Utama Jalan Merdeka Raya Nomor Seratus Dua Puluh Tiga');
     $self->update(['name' => 'Muhammad Abdurrahman Al-Fatih Prasetyo Wicaksono Nugraha Santoso']);
     $appointment = detailBooking($practice, $self, AppointmentStatus::Registered);
     detailEvent($appointment, AppointmentStatus::PendingApproval, '2026-11-09 03:15:00');
     detailEvent($appointment, AppointmentStatus::Registered, '2026-11-09 05:30:00', 'Disetujui petugas setelah pemeriksaan kuota sesi dan jadwal dokter pada hari yang sama.');
 
-    // Toleransi 1px pada `barAboveNav`: bottom nav punya garis atas 1px (design/03 §3) yang menimpa tepi bar.
+    // Toleransi 1px pada `barAboveNav`: bottom nav punya garis atas 1px (design/03-layout-navigation.md §3) yang menimpa tepi bar.
     $measure = <<<'JS'
         () => {
             const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
@@ -481,18 +481,18 @@ it('NFR-01, design/06 §3, design/04 §1/§8.1 K1 [D-140]: 390/768/1440 — tomb
 });
 
 /*
- * Tombol "Ubah jadwal" (MT-T4.7-02): design/06 §3 (aksi utama, registered sebelum cutoff; aksi lain sekunder), design/05
- * §6 (pintu masuk), 03-system-design §2.2 D-138 (`can_reschedule`, `has_pending_reschedule`), D-143 butir 1.
+ * Tombol "Ubah jadwal" (MT-T4.7-02): domains/04-booking/ui.md §2.3 (aksi utama, registered sebelum cutoff; aksi lain sekunder), domains/04-booking/ui.md
+ * §3.3 (pintu masuk), domains/04-booking/backend.md §5 D-138 (`can_reschedule`, `has_pending_reschedule`), D-143 butir 1.
  */
 const RESCHEDULE_LINK = '[data-test="reschedule-appointment-link"]';
 
-it('BOOK-09, D-114, design/07 §5: keyboard — "Ubah jadwal" berwarna primer menuju booking mode ubah jadwal, fokus + cincin, Tab berikutnya ke tombol batal, Enter membuka halaman ubah jadwal', function () {
+it('BOOK-09, D-114, design/06-accessibility.md §Fokus keyboard: keyboard — "Ubah jadwal" berwarna primer menuju booking mode ubah jadwal, fokus + cincin, Tab berikutnya ke tombol batal, Enter membuka halaman ubah jadwal', function () {
     [, $self, , $practice] = detailFixture();
     $appointment = detailBooking($practice, $self, AppointmentStatus::Registered);
 
     $page = detailPage($appointment)
         ->assertAttribute(RESCHEDULE_LINK, 'href', "/booking?reschedule_appointment_id={$appointment->id}");
-    // Tombol utama = isi warna primer (bukan outline), bagian ukuran-terhitung dari BOOK-09 [design/06 §3, D-143 butir 1].
+    // Tombol utama = isi warna primer (bukan outline), bagian ukuran-terhitung dari BOOK-09 [domains/04-booking/ui.md §3.3, D-143 butir 1].
     $isPrimary = $page->script(<<<'JS'
         () => {
             const probe = document.createElement('span');
@@ -516,7 +516,7 @@ it('BOOK-09, D-114, design/07 §5: keyboard — "Ubah jadwal" berwarna primer me
         ->assertSeeIn('@reschedule-current', $appointment->reference_number);
 });
 
-it('NFR-01, design/06 §3 K1, D-143 butir 1: 390/768/1440 — ponsel dua tombol bertumpuk penuh lebar di bar menempel; ≥768px satu baris selebar isinya; tinggi 44/40px', function () {
+it('NFR-01, domains/04-booking/ui.md §3.3 K1, D-143 butir 1: 390/768/1440 — ponsel dua tombol bertumpuk penuh lebar di bar menempel; ≥768px satu baris selebar isinya; tinggi 44/40px', function () {
     [, $self, , $practice] = detailFixture();
     $appointment = detailBooking($practice, $self, AppointmentStatus::Registered);
 

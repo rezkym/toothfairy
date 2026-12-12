@@ -30,7 +30,7 @@ vi.mock('sonner', () => ({
     toast: { success: mocks.success, error: mocks.error },
 }));
 
-// Harapan: ACCESS-03, D-23, DL-37, D-83, D-84, design/04 §8.1, design/04 §9.4 dan kontrak POST JSON 03-system-design §2.2
+// Harapan: ACCESS-03, D-23, DL-37, D-83, D-84, design/04-components/05-overlays-feedback.md §1, design/04-components/05-overlays-feedback.md §7 dan kontrak POST JSON domains/02-access-organization/backend.md §1.2
 // (D-83: header X-XSRF-TOKEN = cookie XSRF-TOKEN yang di-decode, tanpa X-Inertia, no-store; cookie hilang atau 419 = toast
 // "Sesi Anda berakhir…" tanpa kode; galat server/jaringan = toast "Gagal membuat undangan…" tanpa kode). Dipindah dari
 // `AssistantInviteFlowTest` (D-402): isi dialog dan perilaku klien dibuktikan di sini; kode asli, DB, dan CSRF server tetap di

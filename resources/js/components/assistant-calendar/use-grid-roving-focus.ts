@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import type { FocusEvent, KeyboardEvent } from 'react';
 
 /**
- * Roving tabindex grid kalender (design/07 §5): satu kotak dalam urutan Tab; panah atas/bawah dalam kolom, kiri/kanan ke
+ * Roving tabindex grid kalender (design/06-accessibility.md §Kalender asisten): satu kotak dalam urutan Tab; panah atas/bawah dalam kolom, kiri/kanan ke
  * kolom tetangga (kolom tanpa kotak dilewati), Home/End ke ujung kolom. `keysByColumn` = kunci kotak tampil per kolom.
  */
 export function useGridRovingFocus(keysByColumn: string[][]) {

@@ -24,7 +24,7 @@ import {
     DEFAULT_BRANCH_TIMEZONE,
 } from '@/lib/branch-timezones';
 
-/** Bentuk BranchResource (03-system-design §2.2, D-76). */
+/** Bentuk BranchResource (domains/02-access-organization/backend.md §5, D-76). */
 export type Branch = {
     id: number;
     name: string;
@@ -76,7 +76,7 @@ function ActiveField({
 }
 
 /**
- * Sheet tambah/ubah cabang (design/04 §8.2, teks D-77): 440px dari kanan (radius 16 sisi dalam),
+ * Sheet tambah/ubah cabang (design/04-components/05-overlays-feedback.md §2, teks D-77): 440px dari kanan (radius 16 sisi dalam),
  * ponsel penuh layar dari bawah. `branch` kosong = tambah (POST), terisi = ubah (PATCH).
  */
 export function BranchSheet({

@@ -4,7 +4,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 /**
- * MT-T11.10-02 (D-251 butir 2-3, D-245; design/03 §6/§8, design/07 §5): halaman 419 "Halaman kedaluwarsa" di 390/768/1440 untuk
+ * MT-T11.10-02 (D-251 butir 2-3, D-245; design/03-layout-navigation.md §6 dan §8, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh): halaman 419 "Halaman kedaluwarsa" di 390/768/1440 untuk
  * tamu (PublicLayout) dan pengguna masuk (AppLayout). Logo publik dan judul tab memakai APP_NAME lewat shared prop `name` (D-278 (3)).
  */
 beforeEach(function () {

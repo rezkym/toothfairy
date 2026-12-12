@@ -7,7 +7,7 @@ afterEach(() => {
     cleanup();
 });
 
-// Harapan: D-292 (4), D-299 (i1, i3), design/04 §7.5b dan design/02: sel 44px di ponsel dan 36px mulai 768px
+// Harapan: D-292 (4), D-299 (i1, i3), design/04-components/04-data-table.md §Pemilih tanggal, design/02-design-tokens-ukuran.md §7.2: sel 44px di ponsel dan 36px mulai 768px
 // (`--cell-size: --spacing(11)` / `md:--cell-size: --spacing(9)`); penanda hari ini isian `--brand-pink-soft` bertuliskan
 // teks gelap `--foreground` (bukan teks pink); ujung rentang `--primary` + `--primary-foreground`, tengah rentang
 // `--primary-soft` + `--foreground`; hanya token, tanpa warna mentah.

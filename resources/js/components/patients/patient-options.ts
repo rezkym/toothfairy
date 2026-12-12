@@ -1,4 +1,4 @@
-/** Bentuk `StaffPatientListResource` (03-system-design §2.2, D-132): identitas saja + `can_view_detail`. */
+/** Bentuk `StaffPatientListResource` (domains/01-auth-account/backend.md §5, D-132): identitas saja + `can_view_detail`. */
 export type StaffPatientListItem = {
     id: number;
     name: string;
@@ -41,7 +41,7 @@ export function accountText(
 
 /**
  * Kalimat "{awalan} {nama}." dengan satu titik penutup: nama yang sudah berakhir titik (gelar, "S.E.") tidak ditambah titik lagi
- * (design/07 §2a, D-392 S3).
+ * (design/05-ux-writing.md §5, D-392 S3).
  */
 export function sentenceEndingWithName(
     beforeName: string,

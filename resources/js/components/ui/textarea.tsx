@@ -3,7 +3,7 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 
 /**
- * Isian teks panjang (design/04 §2.1, D-168): shadcn standar dengan token yang sama dengan `ui/input` — latar putih,
+ * Isian teks panjang (design/04-components/01-buttons-forms.md §3, D-168): shadcn standar dengan token yang sama dengan `ui/input` — latar putih,
  * border `--input`, radius kontrol, teks 16px, placeholder `--placeholder`, fokus outline D-114, galat border danger.
  */
 function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {

@@ -16,7 +16,7 @@ const body = [
     '2. Isi dua.',
 ].join('\n');
 
-describe('ConsentTextBody (schema §4.9: Markdown sederhana, D-59)', () => {
+describe('ConsentTextBody (domains/11-admin-settings/data.md §1: Markdown sederhana, D-59)', () => {
     it('merender paragraf dan teks tebal', () => {
         const { container } = render(<ConsentTextBody body={body} />);
 

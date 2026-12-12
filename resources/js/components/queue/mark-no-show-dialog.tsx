@@ -49,7 +49,7 @@ function MarkNoShowBody({
         );
     }
 
-    // Galat bisnis (key `status`, D-48) = alert danger di dalam dialog, tanpa toast ganda (design/04 §9.4).
+    // Galat bisnis (key `status`, D-48) = alert danger di dalam dialog, tanpa toast ganda (design/04-components/05-overlays-feedback.md §7).
     const error = Object.values(errors)[0];
 
     return (
@@ -95,7 +95,7 @@ function MarkNoShowBody({
 }
 
 /**
- * Dialog konfirmasi "Tandai Tidak Hadir" (design/04 §8.1, design/07 §2/§4; kontrak D-152, teks D-154 butir 2): judul
+ * Dialog konfirmasi "Tandai Tidak Hadir" (design/04-components/05-overlays-feedback.md §1, design/05-ux-writing.md §4 dan §8; kontrak D-152, teks D-154 butir 2): judul
  * menyebut nama pasien, satu kalimat akibat, "Kembali" (fokus awal) + aksi destructive. POST `staff.appointments.no-show`.
  */
 export function MarkNoShowDialog({
@@ -116,7 +116,7 @@ export function MarkNoShowDialog({
             <DialogContent
                 data-test="mark-no-show-dialog"
                 onOpenAutoFocus={(event) => {
-                    // Aksi merusak: fokus awal di "Kembali" (design/04 §8.1).
+                    // Aksi merusak: fokus awal di "Kembali" (design/04-components/05-overlays-feedback.md §1).
                     event.preventDefault();
                     backRef.current?.focus();
                 }}

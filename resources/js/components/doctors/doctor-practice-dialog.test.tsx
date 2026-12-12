@@ -16,7 +16,7 @@ vi.mock('@inertiajs/react', () => ({ router: { patch } }));
 // Harapan: MT-T10.4-02, D-242 butir 3b, D-222 butir 1, P9: `PATCH /admin/doctors/{doctor}/branches/{branch}/status` body
 // {is_active}; judul menyebut dokter dan cabang; nonaktifkan memperingatkan bahwa Admin tidak dapat mengoperasikan praktik itu
 // sampai diaktifkan lagi (P9); "Kembali" fokus awal + aksi destructive hanya untuk nonaktifkan; 422 `is_active` = alert di dalam
-// dialog tanpa toast (design/04 §9.4).
+// dialog tanpa toast (design/04-components/05-overlays-feedback.md §7).
 const onOpenChange = vi.fn();
 
 afterEach(() => {

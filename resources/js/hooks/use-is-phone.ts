@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-// Ponsel (<768px, design/02 §11): sheet penuh layar dari bawah (design/04 §8.2).
+// Ponsel (<768px, design/02-design-tokens.md §11): sheet penuh layar dari bawah (design/04-components/05-overlays-feedback.md §2).
 const PHONE_QUERY = '(max-width: 767px)';
 
 function subscribePhone(callback: () => void) {

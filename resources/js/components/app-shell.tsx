@@ -17,7 +17,7 @@ export function AppShell({ children, variant = 'sidebar' }: Props) {
         );
     }
 
-    // design/03 §2: top bar di atas, sidebar + lembar konten di bawahnya.
+    // design/03-layout-navigation.md §2: top bar di atas, sidebar + lembar konten di bawahnya.
     return (
         <SidebarProvider defaultOpen={isOpen} className="flex-col">
             {children}

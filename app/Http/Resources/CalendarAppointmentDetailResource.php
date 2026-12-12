@@ -123,7 +123,7 @@ class CalendarAppointmentDetailResource extends JsonResource
         ];
     }
 
-    /** Kunci `queue.calendar.complete_reason.*` (03 §2.2): `in_service` yang sampai sini berarti Policy menolak. */
+    /** Kunci `queue.calendar.complete_reason.*` (domains/08-assistant-calendar/backend.md §7): `in_service` yang sampai sini berarti Policy menolak. */
     private function completeReasonKey(): string
     {
         return match ($this->status) {

@@ -11,7 +11,7 @@ use App\Models\User;
  * MT-T10.4-02, D-242 butir 3b, D-222, P6, P9: Admin cabang di `admin/doctors` — aksi "Nonaktifkan/Aktifkan kembali di {cabang}" dengan
  * dialog dan galat penolakan jelas. [D-402] Isi daftar (hanya dokter dan cabang miliknya, tanpa "Tambah dokter", menu Dokter) dipindah
  * ke Feature `AdminDoctorPracticeTest`, Vitest `pages/admin/doctors.test.tsx` dan `app-sidebar*`.
- * Cek tampilan 390/768/1440 (design/03 §6, design/04 §8, design/07 §5).
+ * Cek tampilan 390/768/1440 (design/03-layout-navigation.md §6, design/04-components/05-overlays-feedback.md §1, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh).
  */
 function adminDoctorFixture(): array
 {
@@ -50,7 +50,7 @@ it('P9, D-222: Admin menonaktifkan lalu mengaktifkan kembali praktik di cabangny
     expect($pairA->refresh()->is_active)->toBeTrue();
 });
 
-it('NFR-01, design/03 §6, design/04 §8, design/07 §5: admin/doctors Admin di 390/768/1440 tanpa scroll horizontal, dialog muat layar', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/05-overlays-feedback.md §1, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh: admin/doctors Admin di 390/768/1440 tanpa scroll horizontal, dialog muat layar', function () {
     [, , $doctor] = adminDoctorFixture();
     $page = visit('/admin/doctors');
 

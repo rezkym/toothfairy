@@ -15,10 +15,10 @@ import type {
 import { index } from '@/routes/staff/schedules';
 
 /**
- * Tabel jadwal rutin (design/06 §4, SCHED-03; teks D-91; D-265): Data Table dengan hari, jam, durasi sesi, cabang, dokter
+ * Tabel jadwal rutin (domains/03-schedule-sessions/ui.md §2, SCHED-03; teks D-91; D-265): Data Table dengan hari, jam, durasi sesi, cabang, dokter
  * (hanya bila lebih dari satu dokter), kuota default (rata kanan), badge status, dan "Ubah" per baris. Paginasi
  * `schedules_page`/`schedules_per_page`; urutan dari server (hari, jam mulai, id), tanpa urut kolom. Ponsel: daftar dua baris
- * (design/03 §6). Tanpa baris tabel tetap tampil dan `emptyState` berada di satu baris yang menjangkau semua kolom (D-273).
+ * (design/03-layout-navigation.md §6). Tanpa baris tabel tetap tampil dan `emptyState` berada di satu baris yang menjangkau semua kolom (D-273).
  */
 export function ScheduleTable({
     schedules,

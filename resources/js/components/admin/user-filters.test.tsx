@@ -28,8 +28,8 @@ vi.mock('@inertiajs/react', () => ({
     usePage: () => ({ url: pageState.url, props: { errors: {} } }),
 }));
 
-// Harapan: design/06 §5 baris `admin/users` (cari + filter role), kontrak D-213 (g) (`GET /admin/users?q=&role=`; D-255:
-// `search` → `q`; `page` dibuang saat cari/filter berubah), design/04 §2.1 (tinggi 44px ponsel / 40px) dan pola
+// Harapan: domains/02-access-organization/ui.md §2.3 baris `admin/users` (cari + filter role), kontrak D-213 (g) (`GET /admin/users?q=&role=`; D-255:
+// `search` → `q`; `page` dibuang saat cari/filter berubah), design/04-components/01-buttons-forms.md §3 (tinggi 44px ponsel / 40px) dan pola
 // staff/patients/index (D-132/133) + ReportFilters (D-210). Diganti sebagian: D-214 butir (a) "cari lewat tombol/Enter tanpa
 // debounce, tombol Cari" → D-287 (cari otomatis 300 ms, Enter langsung, tanpa tombol "Cari"); D-289 (4) (`UserFilters`
 // menerima `role` dan membaca `q`/`per_page` dari URL; `usersUrl` dan `UserPagination` dihapus, jadi test `usersUrl` tidak ada

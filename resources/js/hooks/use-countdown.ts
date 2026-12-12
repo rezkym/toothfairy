@@ -23,7 +23,7 @@ export function useCountdown(initialSeconds: number): number {
     return seconds;
 }
 
-/** Detik → "m:ss" (design/06 baris `auth/verify-otp`: "Kirim ulang dalam 0:59"). */
+/** Detik → "m:ss" (domains/01-auth-account/ui.md §5, verifikasi OTP: "Kirim ulang dalam 0:59"). */
 export function formatCountdown(totalSeconds: number): string {
     const minutes = Math.floor(totalSeconds / 60);
     const seconds = totalSeconds % 60;

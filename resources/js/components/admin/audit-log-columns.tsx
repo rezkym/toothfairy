@@ -50,7 +50,7 @@ function AuditLogDetailButton({ log }: { log: AuditLogEntry }) {
 }
 
 /**
- * Kolom `admin/audit-log` (design/06 §5, D-219 a, D-265). `id` kolom yang dapat diurutkan (`time`, `causer`) = whitelist
+ * Kolom `admin/audit-log` (domains/10-reports-audit/ui.md §2.2, D-219 a, D-265). `id` kolom yang dapat diurutkan (`time`, `causer`) = whitelist
  * `IndexAuditLogRequest::listSort()`. Penempatan ponsel: baris 1 aksi + Detail, baris 2 objek, baris 3 waktu · pengguna.
  */
 export const auditLogColumns = columnHelper.columns([

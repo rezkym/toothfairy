@@ -97,7 +97,7 @@ const RANGE =
     '[data-test="change-request-pagination"] [data-slot="pagination-range"]';
 
 describe('staff/change-requests isi halaman (D-176, D-177, D-288)', () => {
-    it('MED-04, design/06 §4, design/03 §2.1/§7, D-177 b/d, D-288: dokter — judul, tab Menunggu aktif, tabel baris pending', () => {
+    it('MED-04, domains/06-clinical-records/ui.md §2.5, design/03-layout-navigation-sidebar.md §2.1, design/03-layout-navigation-tab.md §7, D-177 b/d, D-288: dokter — judul, tab Menunggu aktif, tabel baris pending', () => {
         renderPage([
             changeRequest({ id: 9 }),
             changeRequest({
@@ -146,7 +146,7 @@ describe('staff/change-requests isi halaman (D-176, D-177, D-288)', () => {
         );
     });
 
-    it('MED-05, design/06 §4, design/04 §10, D-176, D-177 b: tab Selesai ber-URL menampilkan Disetujui/Ditolak/Konflik, catatan penolakan, dan teks kosong tiap tab', () => {
+    it('MED-05, domains/06-clinical-records/ui.md §2.5, design/04-components/05-overlays-feedback.md §8, D-176, D-177 b: tab Selesai ber-URL menampilkan Disetujui/Ditolak/Konflik, catatan penolakan, dan teks kosong tiap tab', () => {
         renderPage(
             [
                 changeRequest({
@@ -197,7 +197,7 @@ describe('staff/change-requests isi halaman (D-176, D-177, D-288)', () => {
         );
     });
 
-    it('D-175, design/04 §9.4, D-177 b: 422 saat Setujui (sudah diputuskan di tempat lain) tampil sebagai alert di sheet yang tetap terbuka', () => {
+    it('D-175, design/04-components/05-overlays-feedback.md §7, D-177 b: 422 saat Setujui (sudah diputuskan di tempat lain) tampil sebagai alert di sheet yang tetap terbuka', () => {
         renderPage([changeRequest({ id: 9 })]);
 
         fireEvent.click(
@@ -225,7 +225,7 @@ describe('staff/change-requests isi halaman (D-176, D-177, D-288)', () => {
         });
     });
 
-    it('design/04 §7.4, D-176 b, D-177 b/f, D-286, D-294: paginator bawaan 10 — rentang "1–10 dari 21" di baris bawah, "Ke halaman berikutnya" dan "terakhir" membawa status di URL', () => {
+    it('design/04-components/04-data-table.md §Paginasi, D-176 b, D-177 b/f, D-286, D-294: paginator bawaan 10 — rentang "1–10 dari 21" di baris bawah, "Ke halaman berikutnya" dan "terakhir" membawa status di URL', () => {
         const rows = Array.from({ length: 10 }, (_, index) =>
             changeRequest({ id: 100 + index }),
         );

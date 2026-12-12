@@ -132,7 +132,7 @@ it('D-265, D-286: tautan halaman membawa filter, urutan, dan arah; halaman berik
     expect([...$first, ...$second])->toBe($expected)->and($second)->toHaveCount(5);
 });
 
-it('D-255, 06-code-style F3: jumlah query halaman tidak tumbuh seiring jumlah baris, dengan atau tanpa urut Pengguna (preventLazyLoading aktif)', function () {
+it('D-255, 05-code-style.md §7.3: jumlah query halaman tidak tumbuh seiring jumlah baris, dengan atau tanpa urut Pengguna (preventLazyLoading aktif)', function () {
     $this->actingAs($this->viewer)->get('/admin/audit-log')->assertOk(); // pemanasan: cache izin/role dimuat sekali
     $countQueries = function (string $query): int {
         DB::flushQueryLog();

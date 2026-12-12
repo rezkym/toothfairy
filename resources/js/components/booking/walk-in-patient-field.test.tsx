@@ -21,8 +21,8 @@ import type {
     WalkInPatientMode,
 } from '@/components/booking/walk-in-patient-field';
 
-// Harapan dari design/05 §1/§3.4 butir 1 (petugas: kolom cari + hasil baris + "Pasien baru": akun sementara / tanpa
-// akun / tambah ke akun keluarga), kontrak JSON pencarian D-128 (03-system-design §2.2: q min 2, `{data: [...]}`,
+// Harapan dari domains/04-booking/ui.md §2.6 (petugas: kolom cari + hasil baris + "Pasien baru": akun sementara / tanpa
+// akun / tambah ke akun keluarga), kontrak JSON pencarian D-128 (domains/04-booking/backend.md §5: q min 2, `{data: [...]}`,
 // whitelist identitas), teks D-129 butir 2b/2c/2d.
 const SITI: WalkInPatient = {
     id: 7,
@@ -114,7 +114,7 @@ function search(query: string): void {
     fireEvent.click(screen.getByRole('button', { name: 'Cari' }));
 }
 
-describe('WalkInPatientField pencarian (design/05 §3.4, D-128, D-129)', () => {
+describe('WalkInPatientField pencarian (domains/04-booking/ui.md §2.6, D-128, D-129)', () => {
     it('kolom "Cari pasien" berplaceholder, tombol "Cari", tombol "Pasien baru"', () => {
         renderField();
 
@@ -149,7 +149,7 @@ describe('WalkInPatientField pencarian (design/05 §3.4, D-128, D-129)', () => {
 
         const rows = screen.getAllByRole('button', { name: /Aminah/ });
 
-        // D-280 (2), design/07 §3: nomor HP pasien terkelompok (lama: "…RM-2026-000126281234567890 · Tanpa akun"); null tetap "—".
+        // D-280 (2), design/05-ux-writing.md §15.3: nomor HP pasien terkelompok (lama: "…RM-2026-000126281234567890 · Tanpa akun"); null tetap "—".
         expect(rows.map((row) => row.textContent)).toEqual([
             'Siti AminahRM-2026-000120812 3456 7890 · Tanpa akun',
             'Dodi AminahRM-2026-00013— · Akun Hendra Gunawan (Anak)',
@@ -218,7 +218,7 @@ describe('WalkInPatientField pencarian (design/05 §3.4, D-128, D-129)', () => {
     });
 });
 
-describe('WalkInPatientField pasien baru (PRD §5.2, D-129 butir 2c/2d)', () => {
+describe('WalkInPatientField pasien baru (domains/04-booking/spec.md §4.8, D-129 butir 2c/2d)', () => {
     it('menu "Pasien baru" berisi tiga mode berurutan; memilih memanggil onModeChange', async () => {
         const onModeChange = vi.fn();
         renderField({ onModeChange });
@@ -291,7 +291,7 @@ describe('WalkInPatientField pasien baru (PRD §5.2, D-129 butir 2c/2d)', () => 
         expect(fetchMock.mock.calls[0][0]).toBe(
             '/staff/walk-in/accounts?q=Hendra',
         );
-        // D-278 (1), design/07 §3: nomor HP dikelompokkan dan diawali 0 (lama: "Hendra Gunawan6281311112222").
+        // D-278 (1), design/05-ux-writing.md §15.3: nomor HP dikelompokkan dan diawali 0 (lama: "Hendra Gunawan6281311112222").
         expect(row.textContent).toBe('Hendra Gunawan0813 1111 2222');
 
         fireEvent.click(row);
@@ -334,8 +334,8 @@ describe('WalkInPatientField pasien baru (PRD §5.2, D-129 butir 2c/2d)', () => 
     });
 });
 
-// Mode ubah jadwal petugas (design/05 §6 "pasien terkunci", D-143 butir 4): pasien terpilih tampil tanpa "Ganti pasien".
-describe('WalkInPatientField terkunci (design/05 §6, D-143)', () => {
+// Mode ubah jadwal petugas (domains/04-booking/ui.md §2.1 "pasien terkunci", D-143 butir 4): pasien terpilih tampil tanpa "Ganti pasien".
+describe('WalkInPatientField terkunci (domains/04-booking/ui.md §2.1, D-143)', () => {
     it('locked → kartu pasien terpilih tampil, tanpa tombol "Ganti pasien" dan tanpa pencarian/"Pasien baru"', () => {
         render(
             <WalkInPatientField

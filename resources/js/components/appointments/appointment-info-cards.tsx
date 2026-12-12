@@ -15,10 +15,10 @@ type Card = {
 };
 
 /**
- * Kartu info `patient/appointments/show` (design/04 §3 "Kartu info", design/06 §3, teks D-139 butir 2): kotak ikon
+ * Kartu info `patient/appointments/show` (design/04-components/02-cards-alerts-badges.md §4 Kartu info, domains/04-booking/ui.md §2.3, teks D-139 butir 2): kotak ikon
  * netral 40px + judul 16px/600 (label) + nilai 14px berwarna teks utama (varian kartu data, keputusan USER 11 Nov 2026, D-144); grid 2 kolom ≥768px, 1 kolom ponsel; kartu sebaris
  * sama tinggi. Urutan Pasien, Dokter, Cabang, Jadwal; jadwal = tanggal lengkap + rentang jam dengan zona cabang
- * (design/07 §3).
+ * (design/05-ux-writing.md §15.1).
  */
 export function AppointmentInfoCards({
     appointment,

@@ -49,7 +49,7 @@ function StatusDialogBody({
                 },
                 // Toast sukses datang dari flash server (`page.flash.toast`, D-229).
                 onSuccess: () => onOpenChange(false),
-                // 422 key `is_active` (aturan bisnis D-229): alert di dalam dialog, tanpa toast (design/04 §9.4).
+                // 422 key `is_active` (aturan bisnis D-229): alert di dalam dialog, tanpa toast (design/04-components/05-overlays-feedback.md §7).
                 onError: (errors) => setError(Object.values(errors)[0] ?? null),
                 onFinish: () => setProcessing(false),
             },
@@ -103,7 +103,7 @@ function StatusDialogBody({
 }
 
 /**
- * Dialog nonaktifkan/aktifkan kembali dokter (design/04 §8.1, teks D-231 b): judul menyebut nama tampil, satu kalimat
+ * Dialog nonaktifkan/aktifkan kembali dokter (design/04-components/05-overlays-feedback.md §1, teks D-231 b): judul menyebut nama tampil, satu kalimat
  * akibat, "Kembali" (outline, fokus awal) dan aksi di kanan (destructive hanya untuk nonaktifkan). Dibuka lewat state
  * halaman, jadi fokus kembali ke pemicu diurus `onCloseAutoFocus` milik halaman.
  */
@@ -124,7 +124,7 @@ export function DoctorStatusDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 onOpenAutoFocus={(event) => {
-                    // Fokus awal di "Kembali", bukan di tombol aksi (design/04 §8.1).
+                    // Fokus awal di "Kembali", bukan di tombol aksi (design/04-components/05-overlays-feedback.md §1).
                     event.preventDefault();
                     cancelRef.current?.focus();
                 }}

@@ -72,7 +72,7 @@ enum AppointmentStatus: string
     }
 
     /**
-     * Transisi sah, persis diagram 03-system-design.md §5.3.
+     * Transisi sah, persis tabel transisi domains/04-booking/spec.md §5.
      *
      * @return list<self>
      */

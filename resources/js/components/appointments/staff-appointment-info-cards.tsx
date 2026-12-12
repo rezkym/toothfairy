@@ -19,14 +19,14 @@ type Card = {
     label: string;
     icon: LucideIcon;
     value: ReactNode;
-    /** Kartu terakhir melebar dua kolom ≥768px agar tidak yatim (design/04 §3, D-142 butir 2). */
+    /** Kartu terakhir melebar dua kolom ≥768px agar tidak yatim (design/04-components/02-cards-alerts-badges.md §4, D-142 butir 2). */
     wide?: boolean;
 };
 
 /**
- * Kartu info `staff/appointments/show` (design/04 §3 "Kartu info", design/06 §4, D-142 butir 2): kotak ikon netral 40px +
+ * Kartu info `staff/appointments/show` (design/04-components/02-cards-alerts-badges.md §4 Kartu info, domains/04-booking/ui.md §2.4, D-142 butir 2): kotak ikon netral 40px +
  * judul 16px/600 (label) + nilai. Keputusan USER (a) 11 Nov 2026: nilai berwarna teks utama (--foreground) 14px, bukan abu.
- * Lima kartu: Pasien (nama + No. RM), Dokter, Cabang, Sesi (tanggal lengkap + rentang jam zona cabang, design/07 §3),
+ * Lima kartu: Pasien (nama + No. RM), Dokter, Cabang, Sesi (tanggal lengkap + rentang jam zona cabang, design/05-ux-writing.md §15.1),
  * Sumber; grid 2 kolom ≥768px, 1 kolom ponsel.
  */
 export function StaffAppointmentInfoCards({

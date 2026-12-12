@@ -9,7 +9,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Schema;
 
-it('AUTH-16..18: menyimpan kolom patients persis schema §4.7', function () {
+it('AUTH-16..18: menyimpan kolom patients persis domains/01-auth-account/data.md §1', function () {
     $columns = collect(Schema::getColumns('patients'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -57,7 +57,7 @@ it('AUTH-17, DL-41: patients memiliki unique No. RM, indeks pencarian, dan FK re
     ], $foreignKeys);
 });
 
-it('AUTH-18, schema §4.7: menyimpan pasien tanpa akun dan tanpa identitas opsional', function () {
+it('AUTH-18, domains/01-auth-account/data.md §1: menyimpan pasien tanpa akun dan tanpa identitas opsional', function () {
     $patient = Patient::query()->create(['medical_record_number' => 'RM-2026-00001', 'name' => 'Pasien Uji'])->refresh();
 
     foreach (['account_user_id', 'phone', 'relationship_to_account', 'nik', 'birth_date', 'gender', 'address', 'created_by_user_id'] as $column) {
@@ -79,7 +79,7 @@ it('AUTH-16: beberapa pasien memiliki pemilik akun yang sama melalui accountUser
     }
 });
 
-it('AUTH-18, glossary §5.4: melakukan cast gender dan tanggal lahir tanpa kehilangan identitas', function (Gender $gender) {
+it('AUTH-18, domains/01-auth-account/spec.md §6: melakukan cast gender dan tanggal lahir tanpa kehilangan identitas', function (Gender $gender) {
     $creator = User::factory()->create();
     $patient = Patient::factory()->create([
         'nik' => '1301010101900001',
@@ -97,7 +97,7 @@ it('AUTH-18, glossary §5.4: melakukan cast gender dan tanggal lahir tanpa kehil
     $this->assertDatabaseHas('patients', ['id' => $patient->id, 'gender' => $gender->value, 'created_by_user_id' => $creator->id]);
 })->with([Gender::Male, Gender::Female]);
 
-it('AUTH-16, glossary §5.4: melakukan cast hubungan keluarga', function (FamilyRelationship $relationship) {
+it('AUTH-16, domains/01-auth-account/spec.md §6: melakukan cast hubungan keluarga', function (FamilyRelationship $relationship) {
     $patient = Patient::factory()->create(['account_user_id' => User::factory(), 'relationship_to_account' => $relationship])->refresh();
 
     expect($patient->relationship_to_account)->toBe($relationship);
@@ -119,7 +119,7 @@ it('DL-41: mengizinkan NIK, nama, dan kontak yang sama pada pasien berbeda', fun
     $this->assertDatabaseCount('patients', 2);
 });
 
-it('schema §1, §4.7: menolak FK pasien ke akun yang tidak ada', function (string $column) {
+it('03-data-model.md §1 dan domains/01-auth-account/data.md §1: menolak FK pasien ke akun yang tidak ada', function (string $column) {
     $user = User::factory()->create();
     $userId = $user->id;
     $user->delete();
@@ -127,7 +127,7 @@ it('schema §1, §4.7: menolak FK pasien ke akun yang tidak ada', function (stri
     expect(fn () => Patient::factory()->create([$column => $userId]))->toThrow(QueryException::class);
 })->with(['account_user_id', 'created_by_user_id']);
 
-it('schema §1, §4.7: menolak penghapusan akun yang masih dirujuk pasien', function (string $column) {
+it('03-data-model.md §1 dan domains/01-auth-account/data.md §1: menolak penghapusan akun yang masih dirujuk pasien', function (string $column) {
     $user = User::factory()->create();
     $patient = Patient::factory()->create([$column => $user->id]);
 
@@ -136,7 +136,7 @@ it('schema §1, §4.7: menolak penghapusan akun yang masih dirujuk pasien', func
     $this->assertDatabaseHas('users', ['id' => $user->id]);
 })->with(['account_user_id', 'created_by_user_id']);
 
-it('AUTH-17, glossary §8, 08 §2.3: factory membuat pasien valid dengan No. RM unik berformat benar', function () {
+it('AUTH-17, domains/06-clinical-records/spec.md §4.13, domains/01-auth-account/data.md §5: factory membuat pasien valid dengan No. RM unik berformat benar', function () {
     $patients = Patient::factory()->count(2)->create();
 
     expect($patients->pluck('medical_record_number')->unique())->toHaveCount(2);

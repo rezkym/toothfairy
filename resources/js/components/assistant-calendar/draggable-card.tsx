@@ -10,13 +10,13 @@ type DraggableCardProps = Omit<
 > & {
     dragId: string;
     dragData: DragTarget;
-    /** Kontrol tunggal setinggi pita 40px di ponsel (design/04 §14.9). */
+    /** Kontrol tunggal setinggi pita 40px di ponsel (domains/08-assistant-calendar/ui.md §6.2). */
     fillHeight: boolean;
     ref: Ref<HTMLButtonElement>;
 };
 
 /**
- * Kotak janji temu yang bisa diambil (design/04 §14.11): sensor `@dnd-kit` hanya untuk kotak `can_drag`. Kotak asal tidak
+ * Kotak janji temu yang bisa diambil (domains/08-assistant-calendar/ui-calendar-grid.md §3.6): sensor `@dnd-kit` hanya untuk kotak `can_drag`. Kotak asal tidak
  * bergerak (tanpa `transform`); yang bergerak adalah hantu `DragOverlay` di grid. Dari atribut `@dnd-kit` hanya
  * `aria-describedby` (instruksi) yang dipakai: peran dan `tabIndex` tetap milik tombol (roving), tanpa `aria-roledescription`
  * berbahasa Inggris.

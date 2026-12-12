@@ -10,7 +10,7 @@ import { focusTrigger } from '@/components/form-sheet';
 import { Button } from '@/components/ui/button';
 import { index } from '@/routes/admin/branches';
 
-/** Props kontrak D-76 (03-system-design §2.2, D-255): daftar berpaginasi server dan bisa dicari (`q`). */
+/** Props kontrak D-76 (domains/02-access-organization/backend.md §5, D-255): daftar berpaginasi server dan bisa dicari (`q`). */
 type Props = {
     branches: Paginated<Branch>;
     filters: SearchFilter;
@@ -19,8 +19,8 @@ type Props = {
 };
 
 /**
- * `admin/branches` (design/06 §5, SCHED-01, OPS-07; teks D-77): tabel nama, alamat, zona waktu (+ status);
- * di ponsel menjadi daftar dua baris (design/03 §6): baris 1 nama + status, baris 2 alamat · zona waktu.
+ * `admin/branches` (domains/02-access-organization/ui.md §2.1, SCHED-01, OPS-07; teks D-77): tabel nama, alamat, zona waktu (+ status);
+ * di ponsel menjadi daftar dua baris (design/03-layout-navigation.md §6): baris 1 nama + status, baris 2 alamat · zona waktu.
  */
 export default function Branches({ branches, filters, can_manage_all }: Props) {
     const rows = branches.data;

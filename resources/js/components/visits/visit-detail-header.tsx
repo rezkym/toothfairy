@@ -7,9 +7,9 @@ import { formatLongDate } from '@/lib/format-date';
 import { summaryPdf } from '@/routes/staff/visits';
 
 /**
- * Header objek `staff/visits/show` (design/06 §4, design/03 §5, D-168 butir h, pola D-142): kotak ikon netral, h1 nama
+ * Header objek `staff/visits/show` (domains/06-clinical-records/ui.md §2.1, design/03-layout-navigation.md §5, D-168 butir h, pola D-142): kotak ikon netral, h1 nama
  * pasien + badge netral No. RM, meta "tanggal lengkap zona cabang · dokter · cabang". <1024px judul top bar "Kunjungan"
- * (D-46), jadi nama pasien tampil sebagai paragraf di sini. Tombol sekunder "Cetak PDF" di kanan (design/06 §4, ODONTO-09,
+ * (D-46), jadi nama pasien tampil sebagai paragraf di sini. Tombol sekunder "Cetak PDF" di kanan (domains/06-clinical-records/ui.md §2.1, ODONTO-09,
  * D-193 f): tautan biasa (respons PDF, bukan halaman Inertia) ke tab baru; ponsel turun ke baris sendiri penuh lebar.
  */
 export function VisitDetailHeader({ visit }: { visit: StaffVisit }) {

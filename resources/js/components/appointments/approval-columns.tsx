@@ -121,7 +121,7 @@ function ApprovalActionsCell({ approval }: { approval: Approval }) {
 const columnHelper = createDataTableColumnHelper<Approval>();
 
 /**
- * Kolom persetujuan (D-265, design/04 §7.1, D-122 butir 5), dipakai kedua tabel (prioritas dan lainnya). Id kolom yang
+ * Kolom persetujuan (D-265, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, D-122 butir 5), dipakai kedua tabel (prioritas dan lainnya). Id kolom yang
  * dapat diurutkan = whitelist `AppointmentApprovalIndexRequest::listSort()`; Sumber, Status, dan Aksi tidak dapat diurutkan.
  */
 export const APPROVAL_COLUMNS = columnHelper.columns([

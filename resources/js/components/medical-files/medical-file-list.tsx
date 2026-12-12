@@ -90,7 +90,7 @@ function FileActionsCell({ file }: { file: StaffMedicalFile }) {
 }
 
 /**
- * Kolom tab Lampiran `staff/visits/show` (design/04 §7.1a, FILE-02/05; D-186, D-187, D-265), diturunkan dari daftar baris
+ * Kolom tab Lampiran `staff/visits/show` (design/04-components/04-data-table.md §Pemakaian dan fitur, FILE-02/05; D-186, D-187, D-265), diturunkan dari daftar baris
  * lama: berkas (ikon PDF/gambar, nama, jenis · ukuran), status "Terlihat pasien"/"Tersembunyi" (D-168), tanggal unggah dan
  * pengunggah, lalu sakelar visibilitas (pola D-183) dan "Unduh" (`<a download>` ke route unduh terotorisasi D-185). Sel
  * "Berkas" dipakai bersama tab Lampiran `staff/patients/show`. Tanpa urut kolom.
@@ -134,7 +134,7 @@ const fileColumns = columnHelper.columns([
 ]);
 
 /**
- * Tabel lampiran tab Lampiran `staff/visits/show` (design/04 §7.1/§10, FILE-02/05; D-186, D-187, D-265, D-273): judul + Data
+ * Tabel lampiran tab Lampiran `staff/visits/show` (design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, design/04-components/05-overlays-feedback.md §8, FILE-02/05; D-186, D-187, D-265, D-273): judul + Data
  * Table bergaris tanpa cari dan tanpa paginasi (dimuat utuh), tanpa teks jumlah. Tanpa baris, tabel tetap tampil dan
  * `emptyText` ada di dalamnya. Tab Lampiran `staff/patients/show` adalah Data Table berpaginasi (`PatientMedicalFileTable`).
  */

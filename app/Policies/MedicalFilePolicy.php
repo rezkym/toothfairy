@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Gate;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
- * Policy lampiran medis (media collection `medical_files` milik kunjungan) [D-185, 07 §6].
+ * Policy lampiran medis (media collection `medical_files` milik kunjungan) [D-185, 04-security-privacy.md §File].
  * Didaftarkan eksplisit karena `Media` milik paket (AppServiceProvider).
  */
 class MedicalFilePolicy

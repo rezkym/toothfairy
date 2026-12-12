@@ -73,7 +73,7 @@ const MEMBERS = [
 
 describe('patient/visits/index (D-255)', () => {
     // Isi halaman dibuktikan di sini, bukan di Browser [D-402]. 10 Nov 2036 = Senin, jadi 1 Okt 2036 = Rabu (40 hari sebelumnya).
-    it('MED-11, design/06 §3, design/03 §2.1/§7 [D-191 a, D-192 a/b/c/f], D-289: judul, h1, tab tautan Kunjungan aktif, chip anggota, baris tabel seluruh keluarga urut server, tanpa tombol utama; chip dan baris menaut ke saringan/detail', () => {
+    it('MED-11, domains/06-clinical-records/ui.md §2.7, design/03-layout-navigation-sidebar.md §2.1, design/03-layout-navigation-tab.md §7 [D-191 a, D-192 a/b/c/f], D-289: judul, h1, tab tautan Kunjungan aktif, chip anggota, baris tabel seluruh keluarga urut server, tanpa tombol utama; chip dan baris menaut ke saringan/detail', () => {
         pageState.url = '/visits?patient=2';
         render(
             <VisitIndex
@@ -165,7 +165,7 @@ describe('patient/visits/index (D-255)', () => {
             '/visits/32',
         );
 
-        // Tanpa tombol utama (design/06 §3 Aksi utama "—"): tombol aksi baris, kolom cari, dan paginasi tidak dihitung.
+        // Tanpa tombol utama (domains/06-clinical-records/ui.md §2.7): tombol aksi baris, kolom cari, dan paginasi tidak dihitung.
         expect(
             [
                 ...document.querySelectorAll<HTMLElement>(
@@ -180,7 +180,7 @@ describe('patient/visits/index (D-255)', () => {
         ).toHaveLength(0);
     });
 
-    it('design/04 §10, design/06 §3 [D-192 c/f], D-273, D-289: akun satu anggota tanpa kunjungan → "Belum ada riwayat kunjungan." di satu baris tabel, tanpa chip, tab tetap ada', () => {
+    it('design/04-components/05-overlays-feedback.md §8, domains/06-clinical-records/ui.md §2.7 [D-192 c/f], D-273, D-289: akun satu anggota tanpa kunjungan → "Belum ada riwayat kunjungan." di satu baris tabel, tanpa chip, tab tetap ada', () => {
         render(
             <VisitIndex
                 visits={singlePage([])}

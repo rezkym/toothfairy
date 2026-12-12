@@ -54,9 +54,9 @@ function byTest(id: string): HTMLElement {
     return element;
 }
 
-// Harapan: design/06 §4 baris `staff/delegations/index` (Dokter: seksi "Permintaan" — daftar baris asisten, field diminta
+// Harapan: domains/06-clinical-records/ui.md §2.6 baris `staff/delegations/index` (Dokter: seksi "Permintaan" — daftar baris asisten, field diminta
 // (chip neutral), cabang, berlaku sampai, centang visibilitas, alasan, badge `DelegationRequestStatus`; detail di sheet),
-// design/04 §5.2 (pending warning), design/07 §3 (tanggal + jam + zona cabang), kontrak item `requests` D-173, teks D-174
+// design/04-components/02-cards-alerts-badges.md §8.2 (pending warning), design/05-ux-writing.md §15.1 (tanggal + jam + zona cabang), kontrak item `requests` D-173, teks D-174
 // (kolom, chip izin tampilan = teks D-25, pembuka sheet "Lihat permintaan {nama}" tanpa Setujui per baris).
 const PENDING: DelegationRequest = {
     id: 7,

@@ -5,8 +5,8 @@ use App\Models\Patient;
 use App\Models\User;
 
 /**
- * AUTH-16, AUTH-18; halaman `patient/family-members/index` (design/06 §3, teks D-71),
- * daftar baris design/04 §7.2, sheet design/04 §8.2, field design/04 §2.1, kontrak D-70.
+ * AUTH-16, AUTH-18; halaman `patient/family-members/index` (domains/01-auth-account/ui.md §1 dan §2, teks D-71),
+ * daftar baris design/04-components/03-tables-lists.md §Daftar baris dan ringkasan, sheet design/04-components/05-overlays-feedback.md §2, field design/04-components/01-buttons-forms.md §3, kontrak D-70.
  * Isi halaman (judul, h1, tombol, baris, state kosong, label dan nilai sheet) dibuktikan Vitest
  * `pages/patient/family-members/index.test.tsx` [D-402]; di sini hanya alur simpan ke server, galat, fokus, dan ukuran.
  */
@@ -49,7 +49,7 @@ it('AUTH-16, TC-39 bagian data: tambah anggota menampilkan toast, baris baru, da
         ->assertDontSee('Tambahkan anggota keluarga agar bisa didaftarkan dari akun ini.');
 });
 
-it('AUTH-16, design/04 §2.1: galat tampil di bawah field dengan aria-describedby dan fokus ke field pertama', function () {
+it('AUTH-16, design/04-components/01-buttons-forms.md §5: galat tampil di bawah field dengan aria-describedby dan fokus ke field pertama', function () {
     $owner = familyOwner();
 
     familyPage()
@@ -84,7 +84,7 @@ it('AUTH-18, D-70: menyimpan identitas menampilkan toast dan mengubah data pasie
     expect($self->refresh()->address)->toBe('Jl. Melati 5')->and($self->nik)->toBe('0012345678901234');
 });
 
-it('design/07 §5: sheet mengurung fokus, Esc menutup, dan fokus kembali ke pemicu', function () {
+it('design/06-accessibility.md §Fokus keyboard: sheet mengurung fokus, Esc menutup, dan fokus kembali ke pemicu', function () {
     $self = familySelf(familyOwner());
 
     $page = familyPage()
@@ -102,7 +102,7 @@ it('design/07 §5: sheet mengurung fokus, Esc menutup, dan fokus kembali ke pemi
         ->assertScript('document.activeElement.dataset.test', "family-member-menu-{$self->id}");
 });
 
-it('08-testing §5A: keyboard — Enter pada tombol utama membuka sheet tambah, form terkirim dengan Enter, fokus kembali ke pemicu', function () {
+it('06-testing-pola-browser.md §Keyboard saja: keyboard — Enter pada tombol utama membuka sheet tambah, form terkirim dengan Enter, fokus kembali ke pemicu', function () {
     $owner = familyOwner();
 
     $page = familyPage();
@@ -116,13 +116,13 @@ it('08-testing §5A: keyboard — Enter pada tombol utama membuka sheet tambah, 
 
     expect(Patient::query()->where('account_user_id', $owner->id)->where('name', 'Dodi Aminah')->exists())->toBeTrue();
 
-    // Sheet tertutup setelah sukses; fokus kembali ke pemicu dengan cincin fokus terlihat (design/04 §8.1, design/07 §5).
+    // Sheet tertutup setelah sukses; fokus kembali ke pemicu dengan cincin fokus terlihat (design/04-components/05-overlays-feedback.md §1 dan §2, design/06-accessibility.md §Fokus keyboard).
     $page->assertMissing('[role="dialog"]')
         ->assertScript('document.activeElement.dataset.test', 'add-family-member-button');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §3: halaman keluarga tanpa scroll horizontal dan tepat satu h1 terlihat', function () {
+it('NFR-01, design/03-layout-navigation.md §3: halaman keluarga tanpa scroll horizontal dan tepat satu h1 terlihat', function () {
     $owner = familyOwner();
     Patient::factory()->create(['account_user_id' => $owner->id, 'name' => 'Anggota Dengan Nama Yang Cukup Panjang Sekali', 'birth_date' => '2010-06-08']);
 
@@ -136,7 +136,7 @@ it('NFR-01, design/03 §3: halaman keluarga tanpa scroll horizontal dan tepat sa
         expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
             ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
             ->and($page->script('() => Math.round(document.querySelector(\'[data-test="add-family-member-button"]\').getBoundingClientRect().height)'))
-            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}"); // design/04 §1: ponsel (<768px, design/02 §11) 44px
+            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}"); // design/04-components/01-buttons-forms.md §1: ponsel (<768px, design/02-design-tokens.md §11) 44px
 
         $page->click('@add-family-member-button')->assertPresent('[role="dialog"]');
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");

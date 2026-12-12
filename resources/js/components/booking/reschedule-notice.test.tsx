@@ -3,15 +3,15 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import { RescheduleNotice } from '@/components/booking/reschedule-notice';
 
-// Harapan dari design/05 §6 (alert info pasien: kalimat persis + penanda "Aturan sementara" [DL-45, OQ-05 TERBUKA]),
-// design/04 §4 (alert info, role status), design/07 §3 (tanggal lengkap + jam + zona), 03-system-design §2.2 D-131
+// Harapan dari domains/04-booking/ui.md §3.1 (alert info pasien: kalimat persis + penanda "Aturan sementara" [DL-45, OQ-05 TERBUKA]),
+// design/04-components/02-cards-alerts-badges.md §3 (alert info, role status), design/05-ux-writing.md §15.1 (tanggal lengkap + jam + zona), domains/04-booking/backend.md §5 D-131
 // (`reschedule_deadline_at`), teks D-143 butir 5 (menit dari `bookingRules`, bukan angka tertulis).
 afterEach(() => cleanup());
 
 const DEADLINE = '2026-11-10T00:00:00.000000Z';
 
-describe('RescheduleNotice (design/05 §6, DL-45, D-143 butir 5)', () => {
-    it('alert info: judul kalimat design/05 §6 persis + "Aturan sementara" dengan menit dan batas waktu zona cabang', () => {
+describe('RescheduleNotice (domains/04-booking/ui.md §3.1, DL-45, D-143 butir 5)', () => {
+    it('alert info: judul kalimat domains/04-booking/ui.md §3.1 persis + "Aturan sementara" dengan menit dan batas waktu zona cabang', () => {
         render(
             <RescheduleNotice
                 deadlineAt={DEADLINE}

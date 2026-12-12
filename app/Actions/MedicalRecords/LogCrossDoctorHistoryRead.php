@@ -8,7 +8,7 @@ use App\Models\Visit;
 use Illuminate\Support\Collection;
 
 /**
- * Audit pembacaan riwayat lintas dokter [PRD ACCESS-12, 07 §7, D-191 (c)]: satu baris `medical-records` / `view_cross_doctor_history`
+ * Audit pembacaan riwayat lintas dokter [PRD ACCESS-12, domains/10-reports-audit/spec-audit-aksi.md §4.3, D-191 (c)]: satu baris `medical-records` / `view_cross_doctor_history`
  * setiap pembukaan halaman kunjungan oleh dokter yang membuka data dokter lain, yaitu kunjungan milik dokter lain (`visit`) atau
  * kondisi terakhir odontogram yang memuat entri dokter lain (`odontogram_latest`). Tanpa isi klinis, tanpa dedup; asisten tidak dicatat
  * (tidak pernah membaca lintas dokter). Pemanggil menulisnya sebelum merender, jadi gagal menulis log = permintaan gagal.

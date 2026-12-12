@@ -49,7 +49,7 @@ it('D-36, BOOK-19: semua pendaftaran mendatang seluruh anggota keluarga terkirim
             ->where('upcomingAppointments.7.id', $extra->last()->id)->etc());
 });
 
-it('D-136, design/06: tiap baris menyebut nama pasien dan memakai field whitelist tanpa identitas lain', function () {
+it('D-136, domains/04-booking/ui.md §2.2: tiap baris menyebut nama pasien dan memakai field whitelist tanpa identitas lain', function () {
     $child = Patient::factory()->create(['account_user_id' => $this->owner->id, 'name' => 'Anak Pertama']);
     $booking = dashboardBooking($child, AppointmentStatus::PendingApproval);
     $session = $booking->session->load(['doctor', 'branch']);
@@ -84,7 +84,7 @@ it('D-136: sesi yang sedang berjalan tampil, sesi yang sudah selesai tidak', fun
         ->assertInertia(fn (Assert $page) => $page->has('upcomingAppointments', 1)->etc());
 });
 
-it('PRD §11.5, 07-security §5: booking pasien akun lain tidak ikut terkirim', function () {
+it('04-security-privacy.md §Privasi: booking pasien akun lain tidak ikut terkirim', function () {
     $other = User::factory()->withCurrentConsent()->patientWithSelfProfile()->create();
     $otherPatient = Patient::query()->where('account_user_id', $other->id)->sole();
     dashboardBooking($otherPatient, AppointmentStatus::Registered);

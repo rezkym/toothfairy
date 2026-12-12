@@ -24,7 +24,7 @@ const MIN_COLUMN_PX = { day: 256, week: 144 } as const;
 const TINY_BOX_PX = 120;
 
 /**
- * Varian kotak menurut lebar lajur (design/04 §14.5 "Sempit"): lebar minimum kolom (`min-w-64` Hari, `min-w-36` Week) ÷
+ * Varian kotak menurut lebar lajur (domains/08-assistant-calendar/ui-calendar-grid.md §3.4 "Sempit"): lebar minimum kolom (`min-w-64` Hari, `min-w-36` Week) ÷
  * banyak lajur; < 120px = nomor + inisial. Tafsiran deterministik (tanpa container query), disetujui orchestrator.
  */
 export function boxVariant(view: CalendarView, lanes: number): BoxVariant {
@@ -153,7 +153,7 @@ export function cardKeys(
     );
 }
 
-/** Lebar minimum kolom (design/02 §7.4); ponsel Hari = satu dokter selebar bingkai (design/04 §14.9, D-319 (7)). */
+/** Lebar minimum kolom (design/02-design-tokens-ukuran.md §7.4); ponsel Hari = satu dokter selebar bingkai (domains/08-assistant-calendar/ui.md §6.2, D-319 (7)). */
 export function columnWidthClass(view: CalendarView, phone: boolean): string {
     if (view === 'week') {
         return 'min-w-36';

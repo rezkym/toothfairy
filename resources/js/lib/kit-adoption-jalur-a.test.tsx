@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 
 import { describe, expect, it } from 'vite-plus/test';
 
-// Sumber: D-252 (kit dipakai semestinya), design/04 §3 (Card), 06-code-style.md §C2 dan §C6,
+// Sumber: D-252 (kit dipakai semestinya), design/04-components/02-cards-alerts-badges.md §1 (Card), 05-code-style-react.md §4.5 dan §4.3,
 // m12-fase-3.md MT-T12.1-03. Memindai berkas milik jalur A (tabel "Kepemilikan berkas").
 const jsDir = join(process.cwd(), 'resources/js');
 
@@ -48,7 +48,7 @@ const OWNED_COMPONENT_PREFIXES = [
     'form-sheet',
 ];
 
-// Tidak ada padanan kit: tombol pilihan `role="radio"` (design/04 §8.2 dan §8.4).
+// Tidak ada padanan kit: tombol pilihan `role="radio"` (domains/04-booking/ui.md §3.1).
 const RADIO_TILE_FILES = [
     'components/booking/date-strip.tsx',
     'components/booking/doctor-chip.tsx',
@@ -110,7 +110,7 @@ describe('Kit dipakai semestinya pada berkas jalur A (D-252, MT-T12.1-03)', () =
         expect(files.length).toBeGreaterThan(50);
     });
 
-    it('tidak ada <label> native: pakai Label kit (design/04 §2)', () => {
+    it('tidak ada <label> native: pakai Label kit (design/04-components/01-buttons-forms.md §3)', () => {
         expect(filesWhere((code) => /<label[\s>]/.test(code))).toEqual([]);
     });
 
@@ -137,7 +137,7 @@ describe('Kit dipakai semestinya pada berkas jalur A (D-252, MT-T12.1-03)', () =
         expect(manual).toEqual([]);
     });
 
-    it('tidak ada warna mentah: text-white dan palet neutral-* (design/02 §12)', () => {
+    it('tidak ada warna mentah: text-white dan palet neutral-* (design/02-design-tokens.md §12; 05-code-style-react.md §4.3)', () => {
         const raw = [
             ...filesWhere((code) =>
                 /(?<![\w-])text-white\b|neutral-\d/.test(code),

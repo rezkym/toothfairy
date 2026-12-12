@@ -33,7 +33,7 @@ const RECORD_ORDER: MedicalRecordTextField[] = [
 ];
 
 /**
- * Panel riwayat kunjungan (design/04 §18; D-308, D-311 butir 3): dimuat saat dibuka dari `GET …/visit-history`
+ * Panel riwayat kunjungan (domains/08-assistant-calendar/ui-panels.md §3.12; D-308, D-311 butir 3): dimuat saat dibuka dari `GET …/visit-history`
  * (skeleton tiga entri), kartu per kunjungan di atas latar `--muted` terbaru dulu (D-321 (9)) (maks 10 dari server, "{n} dari {total}"), bagian catatan yang
  * berisi saja (tanpa `internal_note`), tautan "Buka kunjungan" bila `visit_url` ada.
  */
@@ -193,7 +193,7 @@ function HistorySkeleton() {
             className="space-y-3"
         >
             <span className="sr-only">{PANEL_TEXT.history.loading}</span>
-            {/* Skeleton `bg-muted` (§10) di dalam bingkai kartu putih agar terlihat di atas latar `--muted`. */}
+            {/* Skeleton `bg-muted` (design/04-components/05-overlays-feedback.md §8) di dalam bingkai kartu putih agar terlihat di atas latar `--muted`. */}
             {[0, 1, 2].map((index) => (
                 <div
                     key={index}

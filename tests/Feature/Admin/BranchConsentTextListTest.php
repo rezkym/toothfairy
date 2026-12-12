@@ -15,6 +15,9 @@ use Inertia\Testing\AssertableInertia as Assert;
  * tanpa N+1; `new_version_target_id` dihitung server (versi aktif, bila tidak ada versi terbesar) agar tidak bergantung pada halaman.
  */
 beforeEach(function () {
+    // D-547: teks persetujuan factory berversi sesuai urutan aplikasi (1, 2, ...). Teks milik fixture pengguna diberi versi
+    // eksplisit tinggi agar tidak bentrok dengan versi eksplisit rendah yang dibuat tiap test di bawah.
+    ConsentText::factory()->create(['version' => 900, 'is_active' => true]);
     $this->superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
     $this->clinic = Clinic::factory()->create();
 });

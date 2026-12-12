@@ -29,8 +29,8 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
-// Harapan dari design/04 §18 (D-308, D-311 butir 3), 03 §2.2 (GET …/visit-history, maks 10 + `total`, tanpa
-// `internal_note`), design/07 §2d (teks), §10 (skeleton).
+// Harapan dari domains/08-assistant-calendar/ui-panels.md §3.12 (D-308, D-311 butir 3), domains/08-assistant-calendar/backend.md §5 (GET …/visit-history, maks 10 + `total`, tanpa
+// `internal_note`), domains/08-assistant-calendar/ui.md §4 (teks), design/04-components/05-overlays-feedback.md §8 (skeleton).
 const spies = {
     onClose: vi.fn(),
     onStateChange: vi.fn(),
@@ -69,7 +69,7 @@ function openHistory() {
     );
 }
 
-describe('VisitHistoryPanel (design/04 §18)', () => {
+describe('VisitHistoryPanel (domains/08-assistant-calendar/ui-panels.md §3.12)', () => {
     it('memuat GET …/visit-history saat dibuka dengan skeleton bg-muted', async () => {
         let resolve: (response: Response) => void = () => {};
         historyResponse = () =>

@@ -38,7 +38,7 @@ it('AUTH-05, D-66: simpan nama saja lalu kirim toast bahasa Indonesia', function
     ]));
 });
 
-it('AUTH-05, schema §3.1: nama 150 karakter diterima', function () {
+it('AUTH-05, domains/01-auth-account/data.md §1: nama 150 karakter diterima', function () {
     $user = User::factory()->withCurrentConsent()->create();
     $name = str_repeat('a', 150);
     $this->actingAs($user)->patch(route('profile.update'), ['name' => $name])
@@ -46,7 +46,7 @@ it('AUTH-05, schema §3.1: nama 150 karakter diterima', function () {
     expect($user->refresh()->name)->toBe($name);
 });
 
-it('AUTH-05, D-66, design/04 §2.1: nama 151 karakter ditolak dengan pesan galat bahasa Indonesia di kunci name', function () {
+it('AUTH-05, D-66, design/04-components/01-buttons-forms.md §5: nama 151 karakter ditolak dengan pesan galat bahasa Indonesia di kunci name', function () {
     $user = User::factory()->withCurrentConsent()->create();
     $this->actingAs($user)->from(route('profile.edit'))->patch(route('profile.update'), ['name' => str_repeat('a', 151)])
         ->assertRedirect(route('profile.edit'))

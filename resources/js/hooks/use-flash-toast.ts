@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { toast } from 'sonner';
 import type { FlashToast } from '@/types/ui';
 
-// Durasi per jenis (design/04 §9.1). Error tetap tampil sampai ditutup.
+// Durasi per jenis (design/04-components/05-overlays-feedback.md §7). Error tetap tampil sampai ditutup.
 const DURATION_MS: Record<FlashToast['type'], number> = {
     success: 4000,
     info: 5000,

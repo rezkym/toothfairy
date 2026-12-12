@@ -17,12 +17,12 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Permission\Models\Role;
 
 /**
- * AUTH-18, PRD §5.2, PRD §11.2 (Catatan & lampiran), D-28; halaman `staff/patients/show` (design/06 §4) — header objek
+ * AUTH-18, domains/04-booking/spec.md §4.8, domains/01-auth-account/ui.md §1 (Catatan & lampiran), D-28; halaman `staff/patients/show` (domains/01-auth-account/ui.md §2) — header objek
  * pasien, tab Ringkasan (kartu info, kosong "—"), menu "Lainnya" → "Ubah identitas" (sheet, galat di bawah field, toast),
- * tombol utama "Daftarkan ke sesi"; design/03 §5/§7, design/04 §3/§8.2; teks dan pola D-133 butir 8–13. Kontrak HTTP
+ * tombol utama "Daftarkan ke sesi"; design/03-layout-navigation.md §5, design/03-layout-navigation-tab.md §7a, design/04-components/02-cards-alerts-badges.md §6, design/04-components/05-overlays-feedback.md §2; teks dan pola D-133 butir 8–13. Kontrak HTTP
  * (props, 404 di luar aturan D-132, validasi D-70, audit before/after) sudah dibuktikan
  * `tests/Feature/Patients/StaffPatientShowTest.php` dan `StaffPatientIdentityUpdateTest.php`, kartu per elemen di Vitest
- * `patient-info-list.test.tsx` (D-340; menggantikan `patient-info-cards.test.tsx`): tidak diulang di sini (08 §3 [D-111]). Tidak ada tab Odontogram [D-36].
+ * `patient-info-list.test.tsx` (D-340; menggantikan `patient-info-cards.test.tsx`): tidak diulang di sini (06-testing-pola-browser.md §Kapan Browser dipakai [D-111]). Tidak ada tab Odontogram [D-36].
  *
  * MT-T4.8-02 (AUTH-09, AUTH-19, AUTH-12, D-134, teks/pola D-135): item menu "Lainnya" "Pindahkan ke akun lain" dan
  * "Tautkan ke akun" (dialog: pencarian akun walk-in D-129, hubungan, alasan wajib / kotak centang identitas), tampil menurut
@@ -70,14 +70,14 @@ function patientShowPage(Patient $patient, int $width = 1440): mixed
     return visit("/staff/patients/{$patient->id}")->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('design/06 §4, design/03 §5/§7, design/04 §3 [D-133 butir 8–11; harapan tab diubah atas izin D-187 g, D-190 f dan D-192 g]: header objek pasien, tab Ringkasan aktif + Kunjungan + Lampiran + Kontrol, kartu identitas (isi dibuktikan Vitest), tombol utama "Daftarkan ke sesi" membuka walk-in dengan patient_id [aktor dokter → asisten, D-266/D-267 a]', function () {
+it('domains/01-auth-account/ui.md §2, design/03-layout-navigation.md §5, design/03-layout-navigation-tab.md §7a, design/04-components/02-cards-alerts-badges.md §6 [D-133 butir 8–11; harapan tab diubah atas izin D-187 g, D-190 f dan D-192 g]: header objek pasien, tab Ringkasan aktif + Kunjungan + Lampiran + Kontrol, kartu identitas (isi dibuktikan Vitest), tombol utama "Daftarkan ke sesi" membuka walk-in dengan patient_id [aktor dokter → asisten, D-266/D-267 a]', function () {
     [, $patient] = patientShowFixture(asAssistant: true);
 
     patientShowPage($patient)->click('@register-session-button')->assertPathIs('/staff/walk-in/create')
         ->assertScript('new URL(location.href).searchParams.get("patient_id")', (string) $patient->id);
 });
 
-it('design/04 §3.1 [D-340, menggantikan "varian kartu data" D-144]: label dan nilai sejajar dalam satu baris dengan nilai rata kanan [D-342]', function () {
+it('design/04-components/02-cards-alerts-badges.md §6 [D-340, menggantikan "varian kartu data" D-144]: label dan nilai sejajar dalam satu baris dengan nilai rata kanan [D-342]', function () {
     [, $patient] = patientShowFixture();
 
     $style = patientShowPage($patient)->script(<<<'JS'
@@ -102,7 +102,7 @@ it('design/04 §3.1 [D-340, menggantikan "varian kartu data" D-144]: label dan n
     expect($style)->toBe(array_fill(0, 6, [true, '14px', '14px', '400', 'flex', 'right']));
 });
 
-it('AUTH-18, design/04 §2.1/§8.2, D-71 [D-133 butir 11–12]: menu "Lainnya" → sheet "Ubah identitas" berisi nilai saat ini; galat di bawah field; simpan → toast, daftar identitas diperbarui, fokus kembali ke "Lainnya"', function () {
+it('AUTH-18, design/04-components/01-buttons-forms.md §5, design/04-components/05-overlays-feedback.md §2, D-71 [D-133 butir 11–12]: menu "Lainnya" → sheet "Ubah identitas" berisi nilai saat ini; galat di bawah field; simpan → toast, daftar identitas diperbarui, fokus kembali ke "Lainnya"', function () {
     [, $patient] = patientShowFixture();
 
     $page = patientShowPage($patient)
@@ -142,7 +142,7 @@ it('AUTH-18, design/04 §2.1/§8.2, D-71 [D-133 butir 11–12]: menu "Lainnya" �
     expect($patient->refresh())->nik->toBe('0012345678901234')->address->toBe('Jalan Baru 2');
 });
 
-it('08-testing §5A, design/04 §8.2, design/07 §5, D-114: alur keyboard saja — menu "Lainnya" (kiri), sheet, Esc mengembalikan fokus, Tab ke "Daftarkan ke sesi" (urutan fokus = urutan visual) [aktor dokter → asisten, D-266/D-267 a]', function () {
+it('domains/01-auth-account/tests.md §2, design/04-components/05-overlays-feedback.md §2, design/06-accessibility.md §Fokus keyboard, D-114: alur keyboard saja — menu "Lainnya" (kiri), sheet, Esc mengembalikan fokus, Tab ke "Daftarkan ke sesi" (urutan fokus = urutan visual) [aktor dokter → asisten, D-266/D-267 a]', function () {
     [, $patient] = patientShowFixture(asAssistant: true);
 
     $page = patientShowPage($patient);
@@ -161,7 +161,7 @@ it('08-testing §5A, design/04 §8.2, design/07 §5, D-114: alur keyboard saja �
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §5/§6/§7a [D-340, D-343]: panel profil, dua blok informasi sejajar hanya pada 768–1279px, tombol utama penuh lebar di ponsel, tanpa scroll horizontal [aktor dokter → asisten, D-266/D-267 a]', function () {
+it('NFR-01, design/03-layout-navigation.md §5, §6, design/03-layout-navigation-tab.md §7a [D-340, D-343]: panel profil, dua blok informasi sejajar hanya pada 768–1279px, tombol utama penuh lebar di ponsel, tanpa scroll horizontal [aktor dokter → asisten, D-266/D-267 a]', function () {
     [, $patient] = patientShowFixture(asAssistant: true);
 
     $page = visit("/staff/patients/{$patient->id}");
@@ -194,7 +194,7 @@ it('NFR-01, design/03 §5/§6/§7a [D-340, D-343]: panel profil, dua blok inform
                 }
                 JS);
 
-            // design/03 §5 butir 5: tombol utama mengisi sisa baris setelah "Lainnya".
+            // design/03-layout-navigation.md §5 butir 5: tombol utama mengisi sisa baris setelah "Lainnya".
             expect($remainingActionWidth['buttonRight'])->toBe($remainingActionWidth['rowRight'], "lebar {$width}");
         }
 
@@ -331,7 +331,7 @@ it('AUTH-12, AUTH-19, D-134 [D-135 butir C/D], OQ-12: "Tautkan ke akun" → dial
     expect($offline->refresh())->account_user_id->toBe($target->id)->relationship_to_account->toBe(FamilyRelationship::Child);
 });
 
-it('08-testing §5A, design/04 §8.1, design/07 §5, D-114 [D-135 butir D]: alur keyboard saja — menu → "Pindahkan ke akun lain", fokus awal kolom cari, Tab berurutan, Esc mengembalikan fokus ke "Lainnya"', function () {
+it('domains/01-auth-account/tests.md §2, design/04-components/05-overlays-feedback.md §1, design/06-accessibility.md §Fokus keyboard, D-114 [D-135 butir D]: alur keyboard saja — menu → "Pindahkan ke akun lain", fokus awal kolom cari, Tab berurutan, Esc mengembalikan fokus ke "Lainnya"', function () {
     [, $patient] = patientShowFixture();
 
     $page = patientShowPage($patient);
@@ -362,7 +362,7 @@ it('08-testing §5A, design/04 §8.1, design/07 §5, D-114 [D-135 butir D]: alur
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/04 §8.1, design/03 §6: dialog pindah/tautkan muat di 390/768/1440 (lebar maks 480px, tanpa scroll horizontal, kontrol 44/40px)', function () {
+it('NFR-01, design/04-components/05-overlays-feedback.md §1, design/03-layout-navigation.md §6: dialog pindah/tautkan muat di 390/768/1440 (lebar maks 480px, tanpa scroll horizontal, kontrol 44/40px)', function () {
     [$staff, $patient] = patientShowFixture();
     $offline = offlinePatient($staff);
 
@@ -491,7 +491,7 @@ it('AUTH-19, TC-52, D-145 [AUTH19-B]: "Buat akun baru" → nama + HP menggantika
     $page->click('@temporary-account-close')->assertMissing('@temporary-account-message')->assertSeeIn('@patient-info-value-account', 'Rina Anak Siti (Anak)');
 });
 
-it('08-testing §5A, design/04 §8.1, design/07 §5, D-114 [AUTH19-B]: alur keyboard saja — pilih "Buat akun baru" lewat pilihan, fokus ke Nama lengkap, Tab berurutan, Esc mengembalikan fokus ke "Lainnya"', function () {
+it('domains/01-auth-account/tests.md §2, design/04-components/05-overlays-feedback.md §1, design/06-accessibility.md §Fokus keyboard, D-114 [AUTH19-B]: alur keyboard saja — pilih "Buat akun baru" lewat pilihan, fokus ke Nama lengkap, Tab berurutan, Esc mengembalikan fokus ke "Lainnya"', function () {
     [, $patient] = patientShowFixture();
 
     $page = patientShowPage($patient);
@@ -527,7 +527,7 @@ it('08-testing §5A, design/04 §8.1, design/07 §5, D-114 [AUTH19-B]: alur keyb
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/04 §8.1, design/03 §6 [AUTH19-B]: mode "Buat akun baru" dan pesan akun sementara muat di 390/768/1440 (dialog ≤480px, tanpa scroll horizontal, kontrol 44/40px, "Tutup" 44/40px)', function () {
+it('NFR-01, design/04-components/05-overlays-feedback.md §1, design/03-layout-navigation.md §6 [AUTH19-B]: mode "Buat akun baru" dan pesan akun sementara muat di 390/768/1440 (dialog ≤480px, tanpa scroll horizontal, kontrol 44/40px, "Tutup" 44/40px)', function () {
     [, $patient] = patientShowFixture();
 
     $page = visit("/staff/patients/{$patient->id}");
@@ -589,7 +589,7 @@ function patientFilesFixture(): array
     return [$staff, $patient, $visits, $files];
 }
 
-it('FILE-02, FILE-05, design/06 §4, design/03 §7 [D-186, D-187 c/d/e], D-288, D-289: tab "Lampiran" ber-URL — lampiran lintas kunjungan dengan kunjungan + dokter, status, "Unduh"; tanpa unggah/switch; "Lihat kunjungan" membuka tab Lampiran kunjungan', function () {
+it('FILE-02, FILE-05, domains/06-clinical-records/ui.md §2.8, design/03-layout-navigation-tab.md §Tab ber-URL [D-186, D-187 c/d/e], D-288, D-289: tab "Lampiran" ber-URL — lampiran lintas kunjungan dengan kunjungan + dokter, status, "Unduh"; tanpa unggah/switch; "Lihat kunjungan" membuka tab Lampiran kunjungan', function () {
     [, $patient, $visits, $files] = patientFilesFixture();
 
     $page = patientShowPage($patient)
@@ -616,7 +616,7 @@ it('FILE-02, FILE-05, design/06 §4, design/03 §7 [D-186, D-187 c/d/e], D-288, 
         ->assertSeeIn("@medical-file-{$files[0]->id}", 'Rontgen panoramik');
 });
 
-it('design/04 §10, FILE-03, D-186 c [D-187 b/d]: tab "Lampiran" kosong → satu kalimat bernama pasien; tanpa medical-files.manage → alert saja', function () {
+it('design/04-components/05-overlays-feedback.md §8, FILE-03, D-186 c [D-187 b/d]: tab "Lampiran" kosong → satu kalimat bernama pasien; tanpa medical-files.manage → alert saja', function () {
     [, $patient] = patientShowFixture();
 
     $page = visit("/staff/patients/{$patient->id}?tab=files")->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
@@ -632,7 +632,7 @@ it('design/04 §10, FILE-03, D-186 c [D-187 b/d]: tab "Lampiran" kosong → satu
         ->assertDontSee('Belum ada lampiran');
 });
 
-it('08-testing §5A, design/07 §5, D-114 [D-187], D-287, D-291: alur keyboard tab Lampiran — Tab dari "Ringkasan" ke "Lampiran" + Enter, lalu Tab ke "Unduh" dan "Lihat kunjungan" dengan fokus terlihat', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard, D-114 [D-187], D-287, D-291: alur keyboard tab Lampiran — Tab dari "Ringkasan" ke "Lampiran" + Enter, lalu Tab ke "Unduh" dan "Lihat kunjungan" dengan fokus terlihat', function () {
     [, $patient, , $files] = patientFilesFixture();
 
     $page = patientShowPage($patient);
@@ -669,7 +669,7 @@ it('08-testing §5A, design/07 §5, D-114 [D-187], D-287, D-291: alur keyboard t
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §7, design/04 §7.2 (K1) [D-187], D-297: daftar lampiran pasien rapi di 390/768/1440 tanpa scroll horizontal; "Unduh" dan "Lihat kunjungan" di baris tabel 44px ponsel / 32px mulai 768px', function () {
+it('NFR-01, design/03-layout-navigation-tab.md §7, design/04-components/03-tables-lists.md §Daftar baris dan ringkasan (K1) [D-187], D-297: daftar lampiran pasien rapi di 390/768/1440 tanpa scroll horizontal; "Unduh" dan "Lihat kunjungan" di baris tabel 44px ponsel / 32px mulai 768px', function () {
     [, $patient, , $files] = patientFilesFixture();
 
     $page = visit("/staff/patients/{$patient->id}?tab=files");
@@ -691,7 +691,7 @@ it('NFR-01, design/03 §7, design/04 §7.2 (K1) [D-187], D-297: daftar lampiran 
  * dalam scope baca klinis, hanya-baca (ubah lewat "Lihat kunjungan" ke tab Kontrol kunjungan), kosong bernama pasien. Props
  * sudah dibuktikan `tests/Feature/FollowUps/*`; baris per elemen di Vitest `staff-follow-up-list.test.tsx`.
  */
-it('MED-07, design/06 §4, design/03 §7 [D-189, D-190 d/e], D-288: tab "Kontrol" — jadwal lintas kunjungan dengan kunjungan + dokter, badge, hanya-baca; "Lihat kunjungan" membuka tab Kontrol kunjungan; 390px tanpa scroll horizontal', function () {
+it('MED-07, domains/06-clinical-records/ui.md §2.8, design/03-layout-navigation-tab.md §Tab ber-URL [D-189, D-190 d/e], D-288: tab "Kontrol" — jadwal lintas kunjungan dengan kunjungan + dokter, badge, hanya-baca; "Lihat kunjungan" membuka tab Kontrol kunjungan; 390px tanpa scroll horizontal', function () {
     [$staff, $patient, $visits] = patientFilesFixture();
     $first = FollowUp::factory()->create(['visit_id' => $visits[0]->id, 'created_by_user_id' => $staff->id, 'due_on' => null, 'note' => 'Kontrol tambalan gigi geraham kiri.']);
     $second = FollowUp::factory()->create([
@@ -727,7 +727,7 @@ it('MED-07, design/06 §4, design/03 §7 [D-189, D-190 d/e], D-288: tab "Kontrol
         ->assertPresent("@follow-up-edit-{$first->id}");
 });
 
-it('MED-11, design/06 §4, design/03 §7, design/04 §7.1/§7.2/§10 [D-36, D-191 e, D-192 e/f], D-288, D-289: tab "Kunjungan" ber-URL — kunjungan pasien dalam scope (tanggal, dokter, cabang) terbaru dulu; "Lihat kunjungan" membuka staff/visits/show; kosong bernama pasien; 390px tanpa scroll horizontal', function () {
+it('MED-11, domains/06-clinical-records/ui.md §2.8, design/03-layout-navigation-tab.md §Tab ber-URL, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, §Daftar baris dan ringkasan, design/04-components/05-overlays-feedback.md §8 [D-36, D-191 e, D-192 e/f], D-288, D-289: tab "Kunjungan" ber-URL — kunjungan pasien dalam scope (tanggal, dokter, cabang) terbaru dulu; "Lihat kunjungan" membuka staff/visits/show; kosong bernama pasien; 390px tanpa scroll horizontal', function () {
     [, $patient, $visits] = patientFilesFixture();
 
     $page = patientShowPage($patient)
@@ -753,7 +753,7 @@ it('MED-11, design/06 §4, design/03 §7, design/04 §7.1/§7.2/§10 [D-36, D-19
         ->assertSeeIn('[data-test="visit-tabs"] a[aria-current="page"]', 'Pemeriksaan');
 });
 
-it('D-392 (S5), design/03 §7a, design/04 §3.1 [08 §3k]: tab Kunjungan, Lampiran, Kontrol — di 390px urutan tampilan judul → kolom cari → "Baris per halaman" → tabel; di 1440px judul lalu "Baris per halaman" kiri dan cari kanan sebaris (tidak berubah)', function () {
+it('D-392 (S5), design/03-layout-navigation-tab.md §7a [06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar]: tab Kunjungan, Lampiran, Kontrol — di 390px urutan tampilan judul → kolom cari → "Baris per halaman" → tabel; di 1440px judul lalu "Baris per halaman" kiri dan cari kanan sebaris (tidak berubah)', function () {
     [, $patient] = patientFilesFixture();
     $tabs = [
         'visits' => ['section' => 'patient-visit-history', 'table' => 'patient-visit-history-table', 'title' => 'Kunjungan'],
@@ -818,7 +818,7 @@ it('D-392 (S5), design/03 §7a, design/04 §3.1 [08 §3k]: tab Kunjungan, Lampir
     }
 });
 
-it('D-392 (S6), design/04 §7.4: tab Kunjungan (tanpa kolom urut) — di 390px "Baris per halaman" di kanan rata dengan bingkai tabel; di 1440px tetap di kiri sejajar bingkai', function () {
+it('D-392 (S6), design/04-components/04-data-table.md §Baris per halaman: tab Kunjungan (tanpa kolom urut) — di 390px "Baris per halaman" di kanan rata dengan bingkai tabel; di 1440px tetap di kiri sejajar bingkai', function () {
     [, $patient] = patientFilesFixture();
 
     $page = null;
@@ -849,7 +849,7 @@ it('D-392 (S6), design/04 §7.4: tab Kunjungan (tanpa kolom urut) — di 390px "
     }
 });
 
-it('D-255, design/04 §7.1/§7.2, D-286, D-287, D-288, D-291, D-294: tab Kunjungan berpaginasi dan bisa dicari — rentang di baris bawah, "Ke halaman berikutnya" membawa tab, cari dokter otomatis menyaring, tanpa scroll horizontal di 390/768/1440', function () {
+it('D-255, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, §Daftar baris dan ringkasan, D-286, D-287, D-288, D-291, D-294: tab Kunjungan berpaginasi dan bisa dicari — rentang di baris bawah, "Ke halaman berikutnya" membawa tab, cari dokter otomatis menyaring, tanpa scroll horizontal di 390/768/1440', function () {
     [$staff, $patient] = patientShowFixture();
     $staff->doctor->update(['display_name' => 'drg. Rina']);
     $branchId = $staff->doctor->branches()->value('branches.id');

@@ -41,7 +41,7 @@ function allClassTokens(root: Element): string[] {
     );
 }
 
-describe('Table semantik (design/04 §7.1, design/07 §5 kriteria 1.3.1)', () => {
+describe('Table semantik (design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal kriteria 1.3.1)', () => {
     it('D-255: memakai elemen table, thead, tbody, th, dan td asli', () => {
         const { container } = renderTable();
 
@@ -50,7 +50,7 @@ describe('Table semantik (design/04 §7.1, design/07 §5 kriteria 1.3.1)', () =>
         expect(screen.getByRole('table')).toBeTruthy();
     });
 
-    it('design/07 §5: kepala kolom berperan columnheader dengan scope="col"', () => {
+    it('design/04-components/03-tables-lists.md §Tabel dan bingkai gulir: kepala kolom berperan columnheader dengan scope="col"', () => {
         renderTable();
         const headers = screen.getAllByRole('columnheader');
 
@@ -99,7 +99,7 @@ describe('Table semantik (design/04 §7.1, design/07 §5 kriteria 1.3.1)', () =>
     });
 });
 
-describe('Table responsif satu varian (DESIGN aturan 10, design/03 §6)', () => {
+describe('Table responsif satu varian (DESIGN aturan 10, design/03-layout-navigation.md §6)', () => {
     it('tabel ≥768px, blok di ponsel', () => {
         renderTable();
         const classes = screen.getByRole('table').classList;
@@ -165,7 +165,7 @@ describe('Table responsif satu varian (DESIGN aturan 10, design/03 §6)', () => 
 // Harapan: D-273 (bingkai bersudut membulat, judul berlatar halus, garis antar baris, tanpa garis tegak; satu sumber gaya)
 // dan keputusan orchestrator K1 (token garis `--table-border`; bingkai menjadi kontainer gulir supaya tabel laporan
 // D-210 a tetap bergulir di bingkainya). Menggantikan D-255 "tanpa pembungkus overflow".
-describe('Table bergaris dan berbingkai (D-273, design/04 §7.1)', () => {
+describe('Table bergaris dan berbingkai (D-273, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir)', () => {
     it('tabel dibungkus bingkai bersudut membulat berborder token garis tabel', () => {
         const { container } = renderTable();
         const frame = container.firstElementChild;
@@ -229,7 +229,7 @@ describe('Table bergaris dan berbingkai (D-273, design/04 §7.1)', () => {
     });
 });
 
-describe('Cincin fokus tidak terpotong bingkai (D-114, design/07 §5 kriteria 2.4.7)', () => {
+describe('Cincin fokus tidak terpotong bingkai (D-114, design/06-accessibility.md §Fokus keyboard (kriteria 2.4.7))', () => {
     it('kolom pertama (judul dan sel) bernapas 12px dari tepi bingkai mulai 768px: tombol urut -ml-2 + cincin 4px muat', () => {
         const { container } = renderTable();
 
@@ -315,7 +315,7 @@ describe('TableEmpty — baris kosong yang tetap berbentuk tabel (D-273)', () =>
     });
 });
 
-describe('Table ukuran sesuai design/04 §7.1 dan target sentuh', () => {
+describe('Table ukuran sesuai design/04-components/03-tables-lists.md §Tabel dan bingkai gulir dan target sentuh', () => {
     it('kepala 14px/500 abu, tinggi 40px (h-10)', () => {
         renderTable();
         const classes = screen.getByRole('columnheader', { name: 'Pasien' })
@@ -342,7 +342,7 @@ describe('Table ukuran sesuai design/04 §7.1 dan target sentuh', () => {
         ).toEqual([]);
     });
 
-    it('design/02 §7.2: baris ponsel min-h-16 (64px) ≥ target sentuh 44px', () => {
+    it('design/02-design-tokens-ukuran.md §7.2: baris ponsel min-h-16 (64px) ≥ target sentuh 44px', () => {
         const { container } = renderTable({ interactive: true });
 
         expect(
@@ -377,7 +377,7 @@ describe('Table ukuran sesuai design/04 §7.1 dan target sentuh', () => {
     });
 });
 
-describe('Table fokus keyboard dan token (design/07 §5, 06-code-style C6)', () => {
+describe('Table fokus keyboard dan token (design/06-accessibility.md §Fokus keyboard, 05-code-style-react.md §4.3)', () => {
     it('tidak ada kelas yang menghilangkan outline fokus', () => {
         const { container } = renderTable({ interactive: true });
 

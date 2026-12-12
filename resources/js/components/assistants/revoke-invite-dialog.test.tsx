@@ -20,7 +20,7 @@ const del = vi.hoisted(() => vi.fn());
 
 vi.mock('@inertiajs/react', () => ({ router: { delete: del } }));
 
-// MT-T10.5-02 bagian 1 (jalur M11, D-249; D-237 butir 4, D-241 butir 1, design/04 §8.1): dialog "Batalkan undangan?" —
+// MT-T10.5-02 bagian 1 (jalur M11, D-249; D-237 butir 4, D-241 butir 1, design/04-components/05-overlays-feedback.md §1): dialog "Batalkan undangan?" —
 // menyebut cabang dan kedaluwarsa tanpa kode; DELETE staff/assistant-invites/{id} tanpa body; galat `invite` tampil di dalam dialog.
 const TARGET = {
     id: 12,

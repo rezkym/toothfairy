@@ -9,7 +9,7 @@ use Illuminate\Support\Arr;
 use Spatie\Activitylog\Models\Activity;
 
 /**
- * Satu baris audit log untuk Superadmin dan pemegang `audit-log.view` [D-218, NFR-15, 07 §7].
+ * Satu baris audit log untuk Superadmin dan pemegang `audit-log.view` [D-218, NFR-15, domains/10-reports-audit/spec.md §4.2].
  *
  * Whitelist per `log_name` (dan per description untuk log klinis), tolak secara bawaan: properti yang tidak terdaftar,
  * description klinis yang tidak dikenal, dan log yang tidak dikenal tidak pernah dikirim. Nilai klinis, nilai identitas

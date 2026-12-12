@@ -8,7 +8,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | Terjemahan pesan bawaan validator Laravel. Pola pesan dan nama atribut
-    | mengikuti project_doc/design/07-ux-writing-accessibility.md §4.
+    | mengikuti 05-code-style.md §2.4 dan design/05-ux-writing-galat.md §11.
     |
     */
 
@@ -191,7 +191,7 @@ return [
     | Nama atribut
     |--------------------------------------------------------------------------
     |
-    | Nama field yang tampil di pesan, dalam bahasa Indonesia (design/07 §4).
+    | Nama field yang tampil di pesan, dalam bahasa Indonesia (design/05-ux-writing-galat.md §11).
     |
     */
 

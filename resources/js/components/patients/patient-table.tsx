@@ -153,9 +153,9 @@ const PATIENT_COLUMNS_WITH_LAST_VISIT = columnHelper.columns([
 ]);
 
 /**
- * Tabel pasien petugas (D-265, design/04 §7.1a, design/06 §4, D-255): Pasien (nama + No. RM), Nomor HP, Akun, Kunjungan
+ * Tabel pasien petugas (D-265, design/04-components/04-data-table.md §Pemakaian dan fitur, domains/01-auth-account/ui.md §2, D-255): Pasien (nama + No. RM), Nomor HP, Akun, Kunjungan
  * terakhir (hanya bila `showLastVisit`), Aksi. Hanya kolom Pasien yang dapat diurutkan di server. Ponsel: daftar baris
- * (design/03 §6). Baris `can_view_detail=false` tanpa tautan/tombol (D-132).
+ * (design/03-layout-navigation.md §6). Baris `can_view_detail=false` tanpa tautan/tombol (D-132).
  */
 export function PatientTable({
     patients,

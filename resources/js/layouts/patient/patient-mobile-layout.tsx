@@ -3,8 +3,8 @@ import { PatientTopBar } from '@/layouts/patient/patient-top-bar';
 import type { AppLayoutProps } from '@/types';
 
 /**
- * Kerangka pasien ponsel <1024px (design/03 §3, DL-49): top bar 56px, lembar putih berjarak 8px dari tepi layar
- * (tablet 16px) dengan padding 16px (tablet 24px, design/02 §7.1), bottom nav menempel di bawah.
+ * Kerangka pasien ponsel <1024px (design/03-layout-navigation.md §3, DL-49): top bar 56px, lembar putih berjarak 8px dari tepi layar
+ * (tablet 16px) dengan padding 16px (tablet 24px, design/02-design-tokens-ukuran.md §7.1), bottom nav menempel di bawah.
  * Padding bawah isi = tinggi bar 56px + jarak lembar 8px + safe-area agar isi tidak tertutup bottom nav.
  */
 export default function PatientMobileLayout({

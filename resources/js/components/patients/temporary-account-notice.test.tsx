@@ -48,10 +48,10 @@ afterEach(() => {
     cleanup();
 });
 
-// Harapan dari 07-security §2.1 butir 5 (pesan wajib setelah akun sementara dibuat), D-145 butir 9 (flash terpisah
+// Harapan dari 04-security-privacy.md §Sandi awal bersama (pesan wajib setelah akun sementara dibuat), D-145 butir 9 (flash terpisah
 // `temporaryAccountMessage`, bukan digabung ke toast) dan butir tambahan D-145 AUTH19-B (jawaban orchestrator
 // `msg_8ea91d4289f6`): alert warning di atas halaman, teks server persis, tombol "Tutup", tidak hilang otomatis.
-describe('TemporaryAccountNotice (07 §2.1 butir 5, D-145 AUTH19-B)', () => {
+describe('TemporaryAccountNotice (04-security-privacy.md §Sandi awal bersama, D-145 AUTH19-B)', () => {
     it('tidak menampilkan apa pun sebelum ada flash temporaryAccountMessage', () => {
         render(<TemporaryAccountNotice />);
 

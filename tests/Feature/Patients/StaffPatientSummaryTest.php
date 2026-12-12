@@ -201,7 +201,7 @@ it('D-341 Q6: can_view per baris = Gate viewForStaff; Admin cabang dan Superadmi
     }
 })->with(['dokter', 'admin', 'superadmin']);
 
-it('D-341, 06-code-style F3: query Ringkasan tidak tumbuh seiring jumlah baris (eager loading, preventLazyLoading aktif)', function () {
+it('D-341, 05-code-style.md §7.3: query Ringkasan tidak tumbuh seiring jumlah baris (eager loading, preventLazyLoading aktif)', function () {
     $seed = function (int $from, int $to) {
         foreach (range($from, $to) as $number) {
             ($this->makeAppointment)(($this->makeSession)(CarbonImmutable::parse('2036-04-01 01:00:00', 'UTC')->addDays($number)->toDateTimeString()));

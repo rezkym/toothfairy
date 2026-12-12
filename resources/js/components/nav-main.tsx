@@ -47,7 +47,7 @@ function useIsNavActive() {
 const ariaLabelOf = (title: string, badge: number) =>
     badge > 0 ? `${title}, ${badge} menunggu` : title;
 
-// Hitungan antrean pekerjaan: badge neutral, bukan merah (design/03 §2.1, D-122).
+// Hitungan antrean pekerjaan: badge neutral, bukan merah (design/03-layout-navigation-sidebar.md §2.1, D-122).
 function NavBadge({
     testId,
     count,

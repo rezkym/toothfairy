@@ -5,7 +5,7 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-it('memiliki nilai sesuai glossary §5.4', function () {
+it('memiliki nilai sesuai domains/01-auth-account/spec.md §6', function () {
     expect(array_map(fn (Gender $case) => $case->value, Gender::cases()))
         ->toEqualCanonicalizing([
             'male',
@@ -13,7 +13,7 @@ it('memiliki nilai sesuai glossary §5.4', function () {
         ]);
 });
 
-it('menampilkan label UI sesuai glossary §5.4', function (Gender $case, string $label) {
+it('menampilkan label UI sesuai domains/01-auth-account/spec.md §6', function (Gender $case, string $label) {
     expect($case->label())->toBe($label);
 })->with([
     [Gender::Male, 'Laki-laki'],

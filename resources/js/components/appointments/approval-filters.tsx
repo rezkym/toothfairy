@@ -33,7 +33,7 @@ function visitFilters(
 }
 
 /**
- * Filter "Dokter", "Cabang", "Tanggal" halaman persetujuan (design/06 §4, D-122 butir 3) untuk slot `filters`
+ * Filter "Dokter", "Cabang", "Tanggal" halaman persetujuan (domains/04-booking/ui.md §2.5, D-122 butir 3) untuk slot `filters`
  * `DataTableToolbar`: label di dalam pemicu ("Dokter: Semua"), langsung diterapkan, memakai ulang `branchOptions` sesi.
  * Tanggal = `DatePickerFilter` tidak wajib (Hari ini/Besok/kalender; kosong = semua tanggal, D-121) menurut zona klinik.
  */

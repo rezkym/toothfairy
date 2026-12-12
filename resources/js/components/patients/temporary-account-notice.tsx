@@ -4,7 +4,7 @@ import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 
 /**
- * Pesan wajib setelah akun sementara dibuat petugas (07-security §2.1 butir 5, D-145 butir 9, butir tambahan UI AUTH19-B):
+ * Pesan wajib setelah akun sementara dibuat petugas (04-security-privacy.md §Sandi awal bersama, D-145 butir 9, butir tambahan UI AUTH19-B):
  * server mengirimnya sebagai flash terpisah `temporaryAccountMessage` (bukan bagian toast). Toast hilang dalam beberapa
  * detik, padahal pesan ini wajib dibaca, jadi tampil sebagai alert warning di atas halaman dan tetap ada sampai petugas
  * menekan "Tutup" atau berpindah halaman (komponen ikut terlepas). Teks datang dari server apa adanya.

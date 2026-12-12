@@ -30,9 +30,9 @@ import type {
     CalendarView,
 } from '@/types/assistant-calendar';
 
-// Harapan: design/04 §14.3–§14.8 (header kolom, sumbu, pita sesi, kotak, ruang kosong, Tidak tersedia/Cuti, garis waktu,
-// Week), design/07 §2d v2 (teks dan aria-label), §5/§5a (roving tabindex), design/02 §7.4/§8 (variabel `--slot-*`, skala
-// tetap 80px), 03 §2.2 (menit di zona sumbu, `walk_in {available, reason}`), D-309, D-311, D-313..D-318.
+// Harapan: domains/08-assistant-calendar/ui.md §2.4–§2.7, domains/08-assistant-calendar/ui-calendar-grid.md §3.1, §3.4–§3.5 (header kolom, sumbu, pita sesi, kotak, ruang kosong, Tidak tersedia/Cuti, garis waktu,
+// Week), domains/08-assistant-calendar/ui.md §4 (teks dan aria-label), design/06-accessibility.md §Kalender asisten (roving tabindex), design/02-design-tokens-ukuran.md §7.4 dan design/02-design-tokens.md §8 (variabel `--slot-*`, skala
+// tetap 80px), domains/08-assistant-calendar/backend.md §3 dan §5 (menit di zona sumbu, `walk_in {available, reason}`), D-309, D-311, D-313..D-318.
 let phone = false;
 
 beforeEach(() => {
@@ -110,7 +110,7 @@ const cards = (): HTMLElement[] =>
 const slot = (element: HTMLElement, name: '--slot-top' | '--slot-height') =>
     element.style.getPropertyValue(name);
 
-describe('CalendarGrid — header kolom dan sumbu (design/04 §14.3)', () => {
+describe('CalendarGrid — header kolom dan sumbu (domains/08-assistant-calendar/ui.md §2.4)', () => {
     it('sudut kiri memuat singkatan zona sumbu; label jam penuh "08.00" dst. tabular-nums', () => {
         renderGrid(makeCalendar());
 
@@ -246,7 +246,7 @@ describe('CalendarGrid — header kolom dan sumbu (design/04 §14.3)', () => {
     });
 });
 
-describe('CalendarGrid — pita sesi (design/04 §14.4, D-313, D-318)', () => {
+describe('CalendarGrid — pita sesi (domains/08-assistant-calendar/ui-calendar-grid.md §3.1, D-313, D-318)', () => {
     const session = makeSession({
         appointments: [
             makeAppointment({
@@ -298,7 +298,7 @@ describe('CalendarGrid — pita sesi (design/04 §14.4, D-313, D-318)', () => {
         expect(band.className).toContain('py-1');
     });
 
-    it('aria-label dan title pita: jam + zona, dokter, cabang, status sesi, kuota (design/07 §2d v2)', () => {
+    it('aria-label dan title pita: jam + zona, dokter, cabang, status sesi, kuota (domains/08-assistant-calendar/ui.md §4)', () => {
         renderGrid(calendar);
 
         const band = byTest('calendar-session-10');
@@ -548,7 +548,7 @@ describe('CalendarGrid — skala jam tetap 80px (D-314)', () => {
     });
 });
 
-describe('CalendarGrid — aturan muat dan tombol teks "+N lainnya" (design/04 §14.4, D-366, D-371)', () => {
+describe('CalendarGrid — aturan muat dan tombol teks "+N lainnya" (domains/08-assistant-calendar/ui-calendar-grid.md §3.1, §3.2, D-366, D-371)', () => {
     const fiveIn = (minutes: number, walkIn: boolean) =>
         makeCalendar({
             columns: [
@@ -983,7 +983,7 @@ describe('CalendarGrid — kotak menunggu persetujuan (D-315, D-323)', () => {
         );
     });
 });
-describe('CalendarGrid — Tidak tersedia dan Cuti (design/04 §14.6, W3)', () => {
+describe('CalendarGrid — Tidak tersedia dan Cuti (domains/08-assistant-calendar/ui.md §2.7, W3)', () => {
     // D-370: blok selebar kolom tanpa radius, label teks kecil di tengah atas tanpa chip berlatar.
     it('celah di luar sesi: blok bg-unavailable selebar kolom tanpa radius, label teks "Tidak tersedia" di atas tanpa chip', () => {
         // D-378 (c): Hari kini menghitung sumbu dari sesi kolom (09–12 di fixture ini); sumbu server 08–17 dipakai Minggu, jadi
@@ -1120,7 +1120,7 @@ describe('CalendarGrid — Hari: celah "Tidak tersedia" dan Cuti dipotong ke sum
     });
 });
 
-describe('CalendarGrid — kotak sempit di Week (design/04 §14.5 "Sempit")', () => {
+describe('CalendarGrid — kotak sempit di Week (domains/08-assistant-calendar/ui-calendar-grid.md §3.4 "Sempit")', () => {
     const session = makeSession({
         appointments: [makeAppointment({ status_label: 'Terdaftar' })],
     });
@@ -1196,7 +1196,7 @@ describe('CalendarGrid — "+N" ringkas di kolom sempit (D-366)', () => {
 // Harapan D-372 (keputusan orchestrator msg_50bdb47600b9 atas usulan K4r2; R4 no. 1, 2, 6, 12): setiap sesi menyebut jam +
 // kuota. Hari: sesi yang kepalanya tidak muat memakai label kiri "09.00 · 3/5" sebaris dengan kotak pertama. Kolom sempit
 // (Week, lajur beririsan saat diam): label di atas + tombol teks "N pasien" tanpa kotak; ada pending → "Belum disetujui"
-// (teks 07 §2d yang ada); nama aksesibel memuat jam, kuota, jumlah pasien, dan pending. "Daftarkan" tersembunyi bertumpuk di
+// (teks domains/08-assistant-calendar/ui.md §4 yang ada); nama aksesibel memuat jam, kuota, jumlah pasien, dan pending. "Daftarkan" tersembunyi bertumpuk di
 // sel label (tidak memakan lebar). Ponsel: "+N" ringkas agar nama mendapat ruang (R4 no. 12).
 describe('CalendarGrid — label jam + kuota di setiap sesi (D-372)', () => {
     const sessionOf = (
@@ -1391,7 +1391,7 @@ describe('CalendarGrid — label jam + kuota di setiap sesi (D-372)', () => {
         );
     });
 
-    // D-390 (keputusan user 3 Des 2026, V1 W1), design/04 §14.9, design/07 §5a: "+N" di ponsel setidaknya 44px lebar
+    // D-390 (keputusan user 3 Des 2026, V1 W1), domains/08-assistant-calendar/ui.md §6.2, design/06-accessibility.md §Kalender asisten: "+N" di ponsel setidaknya 44px lebar
     // (`min-w-11`); tinggi 44px tetap dari kotak sebaris atau `after:` kontrol tunggal. Desktop tidak berubah.
     it('D-390: ponsel — tombol "+N" memuat min-w-11 di pita 30 menit (kontrol tunggal) dan di pita 1 jam (sebaris); desktop tanpa min-w-11', () => {
         phone = true;
@@ -1434,7 +1434,7 @@ describe('CalendarGrid — label jam + kuota di setiap sesi (D-372)', () => {
     });
 });
 
-describe('CalendarGrid — label jam sumbu dekat bubble (A1 #15, D-379, design/04 §14.3)', () => {
+describe('CalendarGrid — label jam sumbu dekat bubble (A1 #15, D-379, domains/08-assistant-calendar/ui.md §2.5)', () => {
     beforeEach(() => vi.useFakeTimers());
 
     it('label jam yang teksnya ditimpa bubble disembunyikan (invisible, tetap di DOM)', () => {
@@ -1676,7 +1676,7 @@ describe('CalendarGrid — bingkai di bawah top bar (N3)', () => {
     });
 });
 
-describe('CalendarGrid — kotak di lajur sempit (sesi beririsan, design/04 §14.5)', () => {
+describe('CalendarGrid — kotak di lajur sempit (sesi beririsan, domains/08-assistant-calendar/ui-calendar-grid.md §3.4)', () => {
     const overlapping = (view: CalendarView, lanes: number) =>
         makeCalendar({
             columns: [
@@ -1724,7 +1724,7 @@ describe('CalendarGrid — kotak di lajur sempit (sesi beririsan, design/04 §14
     });
 });
 
-describe('CalendarGrid — Week view (design/04 §14.8)', () => {
+describe('CalendarGrid — Week view (domains/08-assistant-calendar/ui.md §2.4)', () => {
     const week = makeCalendar({
         columns: [
             makeColumn({
@@ -1768,7 +1768,7 @@ describe('CalendarGrid — Week view (design/04 §14.8)', () => {
     });
 });
 
-describe('CalendarGrid — garis waktu sekarang (design/04 §14.7)', () => {
+describe('CalendarGrid — garis waktu sekarang (domains/08-assistant-calendar/ui.md §2.6)', () => {
     beforeEach(() => vi.useFakeTimers());
 
     it('hari ini di rentang sumbu: garis --now-line + bubble jam zona sumbu, dekoratif', () => {
@@ -1815,7 +1815,7 @@ describe('CalendarGrid — garis waktu sekarang (design/04 §14.7)', () => {
     });
 });
 
-describe('CalendarGrid — keyboard (design/07 §5)', () => {
+describe('CalendarGrid — keyboard (design/06-accessibility.md §Kalender asisten)', () => {
     const calendar = makeCalendar({
         columns: [
             makeColumn({
@@ -1918,7 +1918,7 @@ describe('CalendarGrid — keyboard (design/07 §5)', () => {
         expect(all[0].getAttribute('aria-expanded')).toBe('false');
     });
 
-    it('Spasi pada kotak tidak membuka panel; Enter pada kotak diam membuka panel (design/07 §5a)', () => {
+    it('Spasi pada kotak tidak membuka panel; Enter pada kotak diam membuka panel (design/06-accessibility.md §Kalender asisten)', () => {
         const { onOpenAppointment } = renderGrid(calendar);
         const [first] = cards();
 

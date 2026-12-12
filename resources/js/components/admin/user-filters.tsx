@@ -16,7 +16,7 @@ const ROLE_KEY = 'role';
 const USER_FILTER_KEYS = [ROLE_KEY];
 
 /**
- * Bar atas `admin/users` (design/06 §5, D-214 a, D-255): kolom cari otomatis `q` (jeda lalu kirim, Enter langsung, tanpa
+ * Bar atas `admin/users` (domains/02-access-organization/ui.md §2.3, D-214 a, D-255): kolom cari otomatis `q` (jeda lalu kirim, Enter langsung, tanpa
  * tombol "Cari"), filter "Role" berlabel di dalam pemicu ("Role: Semua") yang berlaku langsung, dan "Reset" bila cari atau
  * role aktif. Role membawa kata cari dan jumlah baris yang sedang berlaku dari URL; halaman kembali ke 1.
  */

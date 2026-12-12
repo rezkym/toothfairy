@@ -52,9 +52,9 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('sonner', () => ({ toast }));
 
-// Harapan dari design/04 §17 (D-310 butir 2, 5, 6; D-312 U3), 03 §2.2 (JSON detail, `actions`, `complete_reason`,
-// route lama lewat `router` Inertia, 403/404 menutup tumpukan), design/04 §8.1 (dialog batal), §10 (skeleton `bg-muted`),
-// design/07 §2d (teks).
+// Harapan dari domains/08-assistant-calendar/ui.md §2.9, domains/08-assistant-calendar/ui-panels.md §3.10 (D-310 butir 2, 5, 6; D-312 U3), domains/08-assistant-calendar/backend.md §1 dan §5 (JSON detail, `actions`, `complete_reason`,
+// route lama lewat `router` Inertia, 403/404 menutup tumpukan), design/04-components/05-overlays-feedback.md §1 (dialog batal), design/04-components/05-overlays-feedback.md §8 (skeleton `bg-muted`),
+// domains/08-assistant-calendar/ui.md §4 (teks).
 const spies = {
     onClose: vi.fn(),
     onStateChange: vi.fn(),
@@ -99,7 +99,7 @@ function openStatusMenu() {
     fireEvent.keyDown(trigger, { key: 'Enter' });
 }
 
-describe('AppointmentDetailPanel: memuat dan isi (design/04 §17)', () => {
+describe('AppointmentDetailPanel: memuat dan isi (domains/08-assistant-calendar/ui.md §2.9, domains/08-assistant-calendar/ui-panels.md §3.10)', () => {
     it('memuat GET staff/calendar/appointments/{id} saat dibuka dengan skeleton bg-muted', async () => {
         let resolve: (response: Response) => void = () => {};
         fetchMock.mockImplementationOnce(
@@ -486,7 +486,7 @@ describe('AppointmentDetailPanel: kaki panel (D-312 U3)', () => {
 });
 
 // V4 T4/T5: jsdom tidak mengukur tata letak, jadi test mengunci kelas yang menjamin muat (kolom `minmax(0,1fr)` lewat
-// `grid-cols-*`, `min-w-0`, teks boleh terbungkus) sesuai design/04 §17 dan DESIGN.md aturan 10 (tanpa scroll
+// `grid-cols-*`, `min-w-0`, teks boleh terbungkus) sesuai domains/08-assistant-calendar/ui.md §2.9 dan DESIGN.md aturan 10 (tanpa scroll
 // horizontal), tanpa nilai arbitrer.
 describe('AppointmentDetailPanel: tata letak sempit (V4 T4, T5)', () => {
     it('T4: kaki panel satu kolom minmax(0,1fr); dua tombol putus-putus bertumpuk di ponsel, berdampingan mulai sm; teks boleh terbungkus', async () => {

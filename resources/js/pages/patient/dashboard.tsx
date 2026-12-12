@@ -14,17 +14,17 @@ import { Button } from '@/components/ui/button';
 import { dashboard } from '@/routes';
 import { create as booking } from '@/routes/patient/booking';
 
-/** Props `patient/dashboard` (03-system-design §2.2, D-136, D-189): pendaftaran mendatang + kontrol berikutnya; sapaan dari `auth.user.name`. */
+/** Props `patient/dashboard` (domains/04-booking/backend.md §5, domains/06-clinical-records/backend.md §5.2, D-136, D-189): pendaftaran mendatang + kontrol berikutnya; sapaan dari `auth.user.name`. */
 type Props = {
     upcomingAppointments: PatientDashboardAppointment[];
     nextFollowUp: PatientFollowUp | null;
 };
 
 /**
- * `patient/dashboard` (Beranda, design/06 §3, BOOK-06, BOOK-19; teks D-137): sapaan nama pemilik akun tanpa emoji,
+ * `patient/dashboard` (Beranda, domains/04-booking/ui.md §2.2, BOOK-06, BOOK-19; teks D-137): sapaan nama pemilik akun tanpa emoji,
  * "Pendaftaran mendatang" seluruh keluarga, tombol utama "Daftar ke dokter". Kartu "Antrean hari ini" (MT-T5.5-02,
  * D-158) paling atas setelah sapaan: satu kartu ter-poll per pendaftaran hari ini yang bernomor aktif. Kartu "Kontrol
- * berikutnya" (butir 4, D-190 c) sesudah "Pendaftaran mendatang", selalu tampil (jalan masuk ke halaman Kontrol, design/03 §3).
+ * berikutnya" (butir 4, D-190 c) sesudah "Pendaftaran mendatang", selalu tampil (jalan masuk ke halaman Kontrol, design/03-layout-navigation.md §3).
  */
 export default function Dashboard({
     upcomingAppointments,

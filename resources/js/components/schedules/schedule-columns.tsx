@@ -98,7 +98,7 @@ const actionsColumn = columnHelper.display({
 });
 
 /**
- * Kolom tabel jadwal rutin (design/06 §4, SCHED-03; D-265). Tanpa urut kolom. Dua susunan dengan referensi tetap (TanStack
+ * Kolom tabel jadwal rutin (domains/03-schedule-sessions/ui.md §2, SCHED-03; D-265). Tanpa urut kolom. Dua susunan dengan referensi tetap (TanStack
  * butuh kolom stabil): kolom Dokter hanya tampil bila pemirsa punya lebih dari satu dokter.
  */
 export const scheduleColumns = columnHelper.columns([

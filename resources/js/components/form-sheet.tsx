@@ -15,10 +15,10 @@ import { useIsPhone } from '@/hooks/use-is-phone';
 
 export type Errors = Partial<Record<string, string>>;
 
-/** Tinggi kontrol 44px di ponsel, 40px mulai tablet (design/04 §1, §2.1). */
+/** Tinggi kontrol 44px di ponsel, 40px mulai tablet (design/04-components/01-buttons-forms.md §1, §11). */
 export const CONTROL_SIZE = 'h-11 md:h-10';
 
-/** Atribut field yang menautkan pesan error (design/04 §2.1): `aria-invalid` + `aria-describedby`. */
+/** Atribut field yang menautkan pesan error (design/04-components/01-buttons-forms.md §5): `aria-invalid` + `aria-describedby`. */
 export function errorProps(errors: Errors, field: string) {
     return {
         'aria-invalid': errors[field] ? true : undefined,
@@ -28,7 +28,7 @@ export function errorProps(errors: Errors, field: string) {
 
 /**
  * Sheet dibuka lewat state (bukan SheetTrigger), jadi Radix tidak tahu pemicunya: fokus dikembalikan
- * manual ke tombol pemicu (`data-test`) setelah sheet tertutup (design/04 §8.1, design/07 §5).
+ * manual ke tombol pemicu (`data-test`) setelah sheet tertutup (design/04-components/05-overlays-feedback.md §1, design/06-accessibility.md §Fokus keyboard).
  */
 export function focusTrigger(event: Event, testId: string) {
     event.preventDefault();
@@ -36,7 +36,7 @@ export function focusTrigger(event: Event, testId: string) {
 }
 
 /**
- * Setelah submit gagal, fokus pindah ke field error pertama (design/04 §2.1). `fields` berisi `id`
+ * Setelah submit gagal, fokus pindah ke field error pertama (design/04-components/01-buttons-forms.md §5). `fields` berisi `id`
  * elemen sekaligus kunci error, urut seperti tampilan; berikan array konstan agar efek tidak berulang.
  */
 export function FocusFirstError({
@@ -64,7 +64,7 @@ export function FocusFirstError({
 }
 
 /**
- * Sheet samping design/04 §8.2: 440px dari kanan (radius 16 sisi dalam), ponsel penuh layar dari
+ * Sheet samping design/04-components/05-overlays-feedback.md §2: 440px dari kanan (radius 16 sisi dalam), ponsel penuh layar dari
  * bawah; judul 20px/600; isi bergulir; footer tombol menempel di bawah (D-71).
  */
 export function FormSheet({
@@ -113,7 +113,7 @@ export function FormSheet({
 }
 
 /**
- * Tombol footer: penuh lebar & bertumpuk di ponsel (utama di atas), rata kanan di desktop (design/04 §2.2).
+ * Tombol footer: penuh lebar & bertumpuk di ponsel (utama di atas), rata kanan di desktop (design/04-components/01-buttons-forms.md §11).
  * `saveLabel` bawaan "Simpan"; dipakai "Ajukan permintaan" oleh sheet permintaan delegasi (D-174).
  */
 export function SheetActions({

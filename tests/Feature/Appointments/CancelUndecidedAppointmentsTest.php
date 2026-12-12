@@ -197,7 +197,7 @@ it('D-125: kegagalan event kedua membatalkan seluruh batch sesi beserta callback
     Notification::assertNothingSent();
 });
 
-it('schema §5.1, D-125: SELECT pertama setiap transaksi mengunci sesi sebelum membaca appointment', function () {
+it('domains/04-booking/data.md §3, D-125: SELECT pertama setiap transaksi mengunci sesi sebelum membaca appointment', function () {
     $baseLevel = DB::transactionLevel();
     $queries = [];
     DB::listen(function (QueryExecuted $query) use ($baseLevel, &$queries): void {

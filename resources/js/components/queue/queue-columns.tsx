@@ -88,7 +88,7 @@ function QueueActionsCell({ appointment }: { appointment: QueueAppointment }) {
 const columnHelper = createDataTableColumnHelper<QueueAppointment>();
 
 /**
- * Kolom antrean (D-265, design/04 §7.3): tidak ada yang dapat diurutkan karena urutan antrean = `sort_order` dari server
+ * Kolom antrean (D-265, domains/05-queue/ui.md §2): tidak ada yang dapat diurutkan karena urutan antrean = `sort_order` dari server
  * (ada panel "Atur urutan"). Penempatan sel di grid ponsel: nomor | pasien + waktu | status + aksi.
  */
 export const QUEUE_COLUMNS = columnHelper.columns([

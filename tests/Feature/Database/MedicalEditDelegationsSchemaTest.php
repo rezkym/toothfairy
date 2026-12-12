@@ -10,7 +10,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Schema;
 
-it('ACCESS-10, D-25, D-38: menyimpan kolom medical_edit_delegations persis schema §4.8.4', function () {
+it('ACCESS-10, D-25, D-38: menyimpan kolom medical_edit_delegations persis domains/06-clinical-records/data.md §1.5', function () {
     $columns = collect(Schema::getColumns('medical_edit_delegations'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -52,7 +52,7 @@ it('ACCESS-10: delegasi memiliki index assistant doctor status dan foreign key r
     ], $foreignKeys);
 });
 
-it('D-25, schema §4.8.4: delegasi baru aktif tanpa izin visibilitas dari default database', function () {
+it('D-25, domains/06-clinical-records/data.md §1.5: delegasi baru aktif tanpa izin visibilitas dari default database', function () {
     $validUntil = CarbonImmutable::parse('2026-12-01 10:00:00', 'UTC');
     $delegation = MedicalEditDelegation::query()->create([
         'doctor_id' => Doctor::factory()->create()->id, 'assistant_user_id' => User::factory()->create()->id,
@@ -68,7 +68,7 @@ it('D-25, schema §4.8.4: delegasi baru aktif tanpa izin visibilitas dari defaul
         ->and($delegation->updated_at)->toBeInstanceOf(CarbonImmutable::class);
 });
 
-it('D-75, 08 §2.3: factory delegasi menghasilkan diagnosis besok dan asisten tanpa assignment otomatis', function () {
+it('D-75, domains/06-clinical-records/data.md §5: factory delegasi menghasilkan diagnosis besok dan asisten tanpa assignment otomatis', function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-08 10:00:00', 'UTC'));
     $delegation = MedicalEditDelegation::factory()->create()->refresh();
 
@@ -83,7 +83,7 @@ it('D-75, 08 §2.3: factory delegasi menghasilkan diagnosis besok dan asisten ta
     $this->assertDatabaseCount('doctor_assistant_assignments', 0);
 });
 
-it('glossary §5.4, D-25: cast semua status delegasi tanggal pencabutan dan boolean', function (DelegationStatus $status) {
+it('domains/06-clinical-records/spec.md §6, D-25: cast semua status delegasi tanggal pencabutan dan boolean', function (DelegationStatus $status) {
     $revokedAt = CarbonImmutable::parse('2026-11-08 10:00:00', 'UTC');
     $delegation = MedicalEditDelegation::factory()->create([
         'status' => $status, 'can_manage_visibility' => true, 'revoked_at' => $revokedAt,
@@ -95,7 +95,7 @@ it('glossary §5.4, D-25: cast semua status delegasi tanggal pencabutan dan bool
     $this->assertDatabaseHas('medical_edit_delegations', ['id' => $delegation->id, 'status' => $status->value]);
 })->with(DelegationStatus::cases());
 
-it('D-36, schema §4.8.4: cast allowed_fields sebagai array JSON termasuk odontogram dan izin tampilan saja', function (array $fields, bool $canManageVisibility) {
+it('D-36, domains/06-clinical-records/data.md §1.5: cast allowed_fields sebagai array JSON termasuk odontogram dan izin tampilan saja', function (array $fields, bool $canManageVisibility) {
     $delegation = MedicalEditDelegation::factory()->create([
         'allowed_fields' => $fields, 'can_manage_visibility' => $canManageVisibility,
     ])->refresh();
@@ -107,11 +107,11 @@ it('D-36, schema §4.8.4: cast allowed_fields sebagai array JSON termasuk odonto
     'izin tampilan saja' => [[], true],
 ]);
 
-it('D-38, schema §4.8.4: menolak delegasi tanpa tanggal berakhir', function () {
+it('D-38, domains/06-clinical-records/data.md §1.5: menolak delegasi tanpa tanggal berakhir', function () {
     expect(fn () => MedicalEditDelegation::factory()->create(['valid_until' => null]))->toThrow(QueryException::class);
 });
 
-it('schema §4.8.4: delegasi pada scope yang sama tidak diberi unique tambahan', function () {
+it('domains/06-clinical-records/data.md §1.5: delegasi pada scope yang sama tidak diberi unique tambahan', function () {
     $delegation = MedicalEditDelegation::factory()->create();
     MedicalEditDelegation::factory()->create([
         'doctor_id' => $delegation->doctor_id, 'assistant_user_id' => $delegation->assistant_user_id, 'branch_id' => $delegation->branch_id,
@@ -120,7 +120,7 @@ it('schema §4.8.4: delegasi pada scope yang sama tidak diberi unique tambahan',
     $this->assertDatabaseCount('medical_edit_delegations', 2);
 });
 
-it('schema §1 dan §4.8.4: menolak foreign key delegasi yang tidak ada', function (string $column) {
+it('03-data-model.md §1 dan domains/06-clinical-records/data.md §1.5: menolak foreign key delegasi yang tidak ada', function (string $column) {
     $parent = match ($column) {
         'doctor_id' => Doctor::factory()->create(),
         'branch_id' => Branch::factory()->create(),
@@ -132,7 +132,7 @@ it('schema §1 dan §4.8.4: menolak foreign key delegasi yang tidak ada', functi
     expect(fn () => MedicalEditDelegation::factory()->create([$column => $parentId]))->toThrow(QueryException::class);
 })->with(['doctor_id', 'branch_id', 'assistant_user_id']);
 
-it('schema §1 dan §4.8.4: mencegah penghapusan induk delegasi', function (string $relation) {
+it('03-data-model.md §1 dan domains/06-clinical-records/data.md §1.5: mencegah penghapusan induk delegasi', function (string $relation) {
     $delegation = MedicalEditDelegation::factory()->create();
     $parent = $delegation->{$relation}()->sole();
 

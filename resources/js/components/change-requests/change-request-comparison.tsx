@@ -3,7 +3,7 @@ import type { ChangeRequest } from '@/components/change-requests/change-request-
 import { OdontogramDiff } from '@/components/odontogram/odontogram-diff';
 import { cn } from '@/lib/utils';
 
-/** Satu kolom nilai: label teks + isi; latar token status (design/06 §4), teks `--foreground` (kontras ≥ 16:1). */
+/** Satu kolom nilai: label teks + isi; latar token status (domains/06-clinical-records/ui.md §2.5), teks `--foreground` (kontras ≥ 16:1). */
 function ValueColumn({
     testId,
     label,
@@ -49,7 +49,7 @@ function ValueColumn({
 }
 
 /**
- * Perbandingan sebelum/sesudah per field yang diubah (design/06 §4, D-176, D-177 c): label field dari server, dua kolom
+ * Perbandingan sebelum/sesudah per field yang diubah (domains/06-clinical-records/ui.md §2.5, D-176, D-177 c): label field dari server, dua kolom
  * berdampingan di semua lebar — "Sebelum" `--danger-soft`, "Sesudah" `--success-soft`; nilai kosong "—" abu. Field
  * `odontogram` memakai `OdontogramDiff` (hanya baris berbeda, D-180 g).
  */

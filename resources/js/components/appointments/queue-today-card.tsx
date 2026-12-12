@@ -22,7 +22,7 @@ export type QueueTodayAppointment = {
     queue_number?: number | null;
 };
 
-/** Nomor besar portal pasien: 32px/40px 700 (design/02, satu-satunya ukuran > 24px), dari fungsi spasi tema [D-158 butir 7]. */
+/** Nomor besar portal pasien: 32px/40px 700 (design/02-design-tokens.md §6.2, satu-satunya ukuran > 24px), dari fungsi spasi tema [D-158 butir 7]. */
 const BIG_NUMBER =
     'text-[length:--spacing(8)] leading-10 font-bold tabular-nums';
 
@@ -30,12 +30,12 @@ function numberText(value: number | null): string {
     return value === null ? '—' : String(value);
 }
 
-/** Balok skeleton seukuran angka 32px (design/04 §10), tanpa lompat layout. */
+/** Balok skeleton seukuran angka 32px (design/04-components/05-overlays-feedback.md §8), tanpa lompat layout. */
 function NumberSkeleton() {
     return <Skeleton className="h-10 w-12 bg-muted" />;
 }
 
-/** Seksi "Antrean hari ini" (design/06 §3) di Beranda dan detail pendaftaran. */
+/** Seksi "Antrean hari ini" (domains/05-queue/ui.md §3) di Beranda dan detail pendaftaran. */
 export function QueueTodaySection({ children }: { children: ReactNode }) {
     const titleId = useId();
 
@@ -54,9 +54,9 @@ export function QueueTodaySection({ children }: { children: ReactNode }) {
 }
 
 /**
- * Kartu "Antrean hari ini" (design/06 §3, QUEUE-03/09, D-158): latar `--brand-pink-soft` tanpa border/bayangan, nama
- * pasien + badge status, "Nomor Anda" dan "Sedang dilayani" 32px/700, indikator kesegaran di kaki (design/04 §6). Nilai
- * dari `polling.my-appointments.show`; hanya "Sedang dilayani" yang live region (design/07 §5). Tanpa identitas pasien lain.
+ * Kartu "Antrean hari ini" (domains/05-queue/ui.md §3, QUEUE-03/09, D-158): latar `--brand-pink-soft` tanpa border/bayangan, nama
+ * pasien + badge status, "Nomor Anda" dan "Sedang dilayani" 32px/700, indikator kesegaran di kaki (design/04-components/02-cards-alerts-badges.md §9). Nilai
+ * dari `polling.my-appointments.show`; hanya "Sedang dilayani" yang live region (design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis). Tanpa identitas pasien lain.
  */
 export function QueueTodayCard({
     appointment,
@@ -130,7 +130,7 @@ export function QueueTodayCard({
     );
 }
 
-/** Polling status pendaftaran milik akun tiap 2 dtk (03 §7); `enabled` false = tanpa request. */
+/** Polling status pendaftaran milik akun tiap 2 dtk (02-architecture.md §Polling); `enabled` false = tanpa request. */
 export function useMyAppointmentStatus(
     appointmentId: number,
     enabled = true,

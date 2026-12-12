@@ -21,7 +21,7 @@ type DoctorChipsProps = {
 };
 
 /**
- * Pilihan dokter (design/05 §3.2): `radiogroup` berisi satu chip per dokter. Bila hanya ada satu dokter,
+ * Pilihan dokter (domains/04-booking/ui.md §3.1): `radiogroup` berisi satu chip per dokter. Bila hanya ada satu dokter,
  * chip tetap tampil sebagai informasi dan otomatis terpilih.
  */
 export function DoctorChips({

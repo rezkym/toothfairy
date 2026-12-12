@@ -7,7 +7,7 @@ afterEach(() => {
     cleanup();
 });
 
-// Latar / teks tiap tone = design/04-components.md §5 (tabel "Nada").
+// Latar / teks tiap tone = design/04-components/02-cards-alerts-badges.md §7 dan §8 (peta tone).
 const toneClasses: Record<BadgeTone, string[]> = {
     neutral: ['bg-muted', 'text-neutral-foreground'],
     info: ['bg-info-soft', 'text-info-foreground'],
@@ -21,7 +21,7 @@ const toneClasses: Record<BadgeTone, string[]> = {
 const tones = Object.keys(toneClasses) as BadgeTone[];
 const variants = ['default', 'secondary', 'destructive', 'outline'] as const;
 
-describe('Badge tone (D-37, design/04 §5)', () => {
+describe('Badge tone (D-37, design/04-components/02-cards-alerts-badges.md §7)', () => {
     it.each(tones)('tone %s menampilkan teks label', (tone) => {
         render(<Badge tone={tone}>Menunggu Persetujuan</Badge>);
 
@@ -49,8 +49,8 @@ describe('Badge tone (D-37, design/04 §5)', () => {
     });
 });
 
-// design/04 §5 (spesifikasi umum): pill 24px, teks 12px/500, padding 8–10px, nowrap (D-139 butir 7 jawaban orchestrator).
-describe('Badge bentuk (design/04 §5)', () => {
+// design/04-components/02-cards-alerts-badges.md §7 (spesifikasi umum): pill 24px, teks 12px/500, padding 8–10px, nowrap (D-139 butir 7 jawaban orchestrator).
+describe('Badge bentuk (design/04-components/02-cards-alerts-badges.md §7)', () => {
     it.each(tones)('tone %s: pill 24px, teks 12px/500, padding 8px, tidak membungkus', (tone) => {
         render(<Badge tone={tone}>Label</Badge>);
         const badge = screen.getByText('Label');
@@ -68,7 +68,7 @@ describe('Badge bentuk (design/04 §5)', () => {
     });
 });
 
-// D-404 (dasar 06 §E, 08 §3 D-385 (2)): jenis badge terbaca dari `data-tone` (bila tone dipakai) atau `data-variant`
+// D-404 (dasar 06-testing-konvensi.md §Vitest, 05-code-style.md §8 D-385 (2)): jenis badge terbaca dari `data-tone` (bila tone dipakai) atau `data-variant`
 // (bila tidak), mencerminkan kelas yang dirender; keduanya tidak muncul bersama (varian bawaan dimatikan saat tone ada).
 describe('Badge tanda jenis (D-404)', () => {
     it.each(tones)('tone %s merender data-tone dan tanpa data-variant', (tone) => {

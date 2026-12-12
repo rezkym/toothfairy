@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import { ChangeRequestAlerts } from '@/components/visits/change-request-alerts';
 
-// Harapan: design/06 §4 baris `staff/visits/show` (asisten tanpa delegasi: alert info "Perubahan perlu persetujuan dokter";
-// konflik versi → alert danger), design/04 §4 (info `role="status"`, danger `role="alert"`), kontrak D-176
+// Harapan: domains/06-clinical-records/ui.md §2.1 baris `staff/visits/show` (asisten tanpa delegasi: alert info "Perubahan perlu persetujuan dokter";
+// konflik versi → alert danger), design/04-components/02-cards-alerts-badges.md §3 (info `role="status"`, danger `role="alert"`), kontrak D-176
 // (`latestChangeRequest`; danger hanya bila status `conflict`, teks lang `change_request_conflict_notification`), teks
 // D-177 a1/a4 (titik ditambah; judul "Permintaan perubahan konflik").
 afterEach(() => cleanup());

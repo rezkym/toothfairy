@@ -21,7 +21,7 @@ import type { StaffVisitHistoryItem } from '@/components/visits-history/patient-
 import { index, show } from '@/routes/staff/patients';
 import { store as passwordReset } from '@/routes/staff/patients/password-reset';
 
-/** Props `staff/patients/show` (03-system-design §2.2, D-132, D-186, D-189, D-191 e). */
+/** Props `staff/patients/show` (domains/01-auth-account/backend.md §5, domains/06-clinical-records/backend.md §5.2, D-132, D-186, D-189, D-191 e). */
 type Props = {
     patient: StaffPatient;
     genders: EnumOption[];
@@ -42,7 +42,7 @@ type Props = {
 };
 
 /**
- * `staff/patients/show` (design/06 §4, AUTH-18, D-28, D-132, teks & pola D-133, tata letak dua kolom D-340, D-343): panel kiri
+ * `staff/patients/show` (domains/01-auth-account/ui.md §2, AUTH-18, D-28, D-132, teks & pola D-133, tata letak dua kolom D-340, D-343): panel kiri
  * (`PatientProfilePanel`: profil, menu tegak bagian, Identitas, Kontak & akun) dan kolom kanan isi bagian. Menu "Lainnya" →
  * "Ubah identitas" (sheet), "Pindahkan ke akun lain" / "Tautkan ke akun" (dialog, D-134/D-135), tombol utama "Daftarkan ke
  * sesi" (→ walk-in dengan `patient_id`). Tab Ringkasan (D-341): kartu "Pendaftaran mendatang" + "Kunjungan terakhir". Tab Lampiran (`?tab=files`, D-187): daftar lampiran pasien lintas kunjungan dalam scope, hanya-baca

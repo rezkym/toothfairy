@@ -59,8 +59,8 @@ type CalendarGridProps = {
 };
 
 /**
- * Bingkai kalender (design/04 §14.3–§14.8, §14.11): satu-satunya kontainer gulir mendatar, sumbu jam menempel di kiri, skala
- * tetap 80px/jam. Kolom = dokter (Day) atau hari (Week). Satu kotak dalam urutan Tab (roving tabindex, design/07 §5): panah
+ * Bingkai kalender (domains/08-assistant-calendar/ui.md §2.4–§2.7, domains/08-assistant-calendar/ui-calendar-grid.md §3.6): satu-satunya kontainer gulir mendatar, sumbu jam menempel di kiri, skala
+ * tetap 80px/jam. Kolom = dokter (Day) atau hari (Week). Satu kotak dalam urutan Tab (roving tabindex, design/06-accessibility.md §Kalender asisten): panah
  * atas/bawah dalam kolom, kiri/kanan ke kolom tetangga, Home/End ke ujung kolom; selama drag panah milik sensor drag.
  */
 export function CalendarGrid({
@@ -157,7 +157,7 @@ export function CalendarGrid({
                 data-test="calendar-frame"
                 role="region"
                 aria-label={CALENDAR_TEXT.calendarLabel}
-                // Selama drag panah milik sensor drag (design/07 §5).
+                // Selama drag panah milik sensor drag (design/06-accessibility.md §Kalender asisten).
                 onKeyDown={(event) => {
                     if (drag.state === null) {
                         roving.onKeyDown(event);

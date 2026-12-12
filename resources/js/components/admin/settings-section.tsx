@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import { Card } from '@/components/ui/card';
 
 /**
- * Satu seksi halaman pengaturan (design/06 §5, TASTE §8.2, teks D-109): baris label di kiri (judul + deskripsi abu)
- * dan panel field di kanan (kartu design/04 §3: radius 16, padding 20, ponsel 16, tanpa bayangan). Mulai 768px dua
+ * Satu seksi halaman pengaturan (domains/11-admin-settings/ui.md §2, TASTE §8.2, teks D-109): baris label di kiri (judul + deskripsi abu)
+ * dan panel field di kanan (kartu design/04-components/02-cards-alerts-badges.md §1: radius 16, padding 20, ponsel 16, tanpa bayangan). Mulai 768px dua
  * kolom, di bawahnya bertumpuk. `id` membentuk `data-test` dan id judul; isi panel (field + satu tombol Simpan) dari pemanggil.
  */
 export function SettingsSection({

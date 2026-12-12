@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { Switch } from '@/components/ui/switch';
 
 // Harapan: D-183 (a) — switch tanpa paket = `<button type="button" role="switch" aria-checked>`; warna aktif `--primary`
-// (DESIGN.md "teal untuk aksi"), mati berlatar kartu + tepi `--input` (≥3:1, design/02 §4), nonaktif berlatar `--muted`;
-// fokus D-114 (design/04 "Aturan fokus"); keyboard bawaan tombol (design/07 §5).
+// (DESIGN.md "teal untuk aksi"), mati berlatar kartu + tepi `--input` (≥3:1, design/02-design-tokens.md §4), nonaktif berlatar `--muted`;
+// fokus D-114 (design/06-accessibility.md §Fokus keyboard); keyboard bawaan tombol (design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis).
 afterEach(() => cleanup());
 
 describe('Switch (D-183 a)', () => {

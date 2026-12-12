@@ -12,7 +12,7 @@ use App\Models\User;
 use App\Support\ListPagination;
 
 /**
- * D-265 (T13.5, jalur E): tabel sesi, asisten, dan delegasi memakai Data Table. Pola K1 (08 §3 butir 2): 390/768/1440 tanpa
+ * D-265 (T13.5, jalur E): tabel sesi, asisten, dan delegasi memakai Data Table. Pola K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar butir 2): 390/768/1440 tanpa
  * scroll horizontal halaman, urut kolom (query dan aria-sort), pilihan urut ponsel, tanpa kotak pilih (D-271 (4)), fokus
  * keyboard. Isi props, urutan server, dan N+1 dibuktikan Feature; komponen oleh Vitest.
  */

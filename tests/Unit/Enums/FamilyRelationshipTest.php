@@ -5,7 +5,7 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-it('memiliki nilai sesuai glossary §5.4', function () {
+it('memiliki nilai sesuai domains/01-auth-account/spec.md §6', function () {
     expect(array_map(fn (FamilyRelationship $case) => $case->value, FamilyRelationship::cases()))
         ->toEqualCanonicalizing([
             'self',
@@ -16,7 +16,7 @@ it('memiliki nilai sesuai glossary §5.4', function () {
         ]);
 });
 
-it('menampilkan label UI sesuai glossary §5.4', function (FamilyRelationship $case, string $label) {
+it('menampilkan label UI sesuai domains/01-auth-account/spec.md §6', function (FamilyRelationship $case, string $label) {
     expect($case->label())->toBe($label);
 })->with([
     [FamilyRelationship::Self, 'Diri sendiri'],

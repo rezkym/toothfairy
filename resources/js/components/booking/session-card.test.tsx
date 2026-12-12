@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { SessionCard } from '@/components/booking/session-card';
 import type { SessionCardSession } from '@/components/booking/session-card';
 
-// Harapan dari design/05 §3.3 (isi + tabel state kartu sesi), design/04 §5.2 (tone SessionState & hitungan),
+// Harapan dari domains/04-booking/ui.md §3.1 (isi + tabel state kartu sesi), design/04-components/02-cards-alerts-badges.md §8.2 (tone SessionState & hitungan),
 // D-107 butir 2 (kartu publik baca-saja; Terpilih/Sudah terdaftar untuk M4) dan 3b–3d.
 // 01.00Z–05.00Z = 08.00–12.00 WIB.
 const OPEN: SessionCardSession = {
@@ -43,7 +43,7 @@ function badge(): HTMLElement | null {
     return card().querySelector('[data-slot="badge"]');
 }
 
-describe('SessionCard — isi (design/05 §3.3)', () => {
+describe('SessionCard — isi (domains/04-booking/ui.md §3.1)', () => {
     it('jam di zona cabang, cabang, dan sisa kuota', () => {
         render(<SessionCard session={OPEN} />);
 
@@ -58,7 +58,7 @@ describe('SessionCard — isi (design/05 §3.3)', () => {
     });
 });
 
-describe('SessionCard — state (design/05 §3.3, D-107 3c)', () => {
+describe('SessionCard — state (domains/04-booking/ui.md §3.1, D-107 3c)', () => {
     it('Tersedia: latar kartu + border, tanpa badge', () => {
         render(<SessionCard session={OPEN} />);
 
@@ -196,7 +196,7 @@ describe('SessionCard — baca-saja (D-107 butir 2)', () => {
     });
 });
 
-describe('SessionCard — dapat dipilih (untuk M4, design/05 §3.3)', () => {
+describe('SessionCard — dapat dipilih (untuk M4, domains/04-booking/ui.md §3.1)', () => {
     it('Tersedia: radio, klik memilih', () => {
         const onSelect = vi.fn();
         render(<SessionCard session={OPEN} onSelect={onSelect} />);
@@ -279,7 +279,7 @@ describe('SessionCard — dapat dipilih (untuk M4, design/05 §3.3)', () => {
     });
 });
 
-describe('SessionCard — kaki kartu publik (design/06 §2, D-158 butir 5)', () => {
+describe('SessionCard — kaki kartu publik (domains/03-schedule-sessions/ui.md §2, D-158 butir 5)', () => {
     it('footer tampil di dalam kartu baca-saja pada baris tersendiri', () => {
         render(
             <SessionCard

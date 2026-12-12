@@ -48,7 +48,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureMedicalFiles();
 
         DevCommands::artisan('schedule:work', 'scheduler');
-        // Antrean `otp` dibaca lebih dulu (02-trd.md §4, DL-56); nama `queue` menimpa proses bawaan framework.
+        // Antrean `otp` dibaca lebih dulu (02-architecture.md §Queue, DL-56); nama `queue` menimpa proses bawaan framework.
         DevCommands::artisan('queue:listen --queue=otp,default --tries=1 --timeout=0', 'queue');
     }
 
@@ -92,7 +92,7 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
-        // D-395: minimal 8 karakter tanpa syarat tambahan di semua mode (07-security.md §2 "Aturan password").
+        // D-395: minimal 8 karakter tanpa syarat tambahan di semua mode (04-security-privacy.md §Auth, baris "Aturan sandi").
         Password::defaults(Password::min(8));
     }
 }

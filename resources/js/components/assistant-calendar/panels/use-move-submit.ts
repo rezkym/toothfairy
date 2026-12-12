@@ -42,9 +42,9 @@ const ACCESS_LOST = {
 };
 
 /**
- * Kirim dialog Pindahkan (03 §2.2 "Route lama yang dipakai ulang"): urut ulang lewat `router.post` reorder (redirect +
+ * Kirim dialog Pindahkan (domains/08-assistant-calendar/backend.md §1): urut ulang lewat `router.post` reorder (redirect +
  * flash toast server); pindah sesi lewat `postJson` reschedule (201 `{booking}` / 422 + `alternativeSessions`). 403/404
- * = `onAccessLost` (dialog ditutup + toast error, 04 §14.13); 419 = muat ulang halaman; galat lain = toast error.
+ * = `onAccessLost` (dialog ditutup + toast error, domains/08-assistant-calendar/ui-calendar-grid.md §3.7); 419 = muat ulang halaman; galat lain = toast error.
  */
 export function useMoveSubmit({
     patientName,

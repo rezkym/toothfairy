@@ -13,7 +13,7 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-10 10:00:00', 'UTC'));
 });
 
-it('BOOK-06, glossary §8: memakai tanggal sesi zona cabang dan urut global per tanggal', function () {
+it('BOOK-06, domains/04-booking/data.md §2 butir 5: memakai tanggal sesi zona cabang dan urut global per tanggal', function () {
     $jakarta = Branch::factory()->create(['timezone' => 'Asia/Jakarta']);
     $jayapura = Branch::factory()->create(['timezone' => 'Asia/Jayapura']);
     $sessions = [
@@ -31,7 +31,7 @@ it('BOOK-06, glossary §8: memakai tanggal sesi zona cabang dan urut global per 
     $this->assertDatabaseHas('number_sequences', ['key' => 'appointment_reference:20261121', 'last_number' => 2]);
 });
 
-it('BOOK-06, glossary §8: mempertahankan empat digit dan bertambah digit setelah 9.999', function (int $lastNumber, string $expected) {
+it('BOOK-06, domains/04-booking/data.md §2 butir 5: mempertahankan empat digit dan bertambah digit setelah 9.999', function (int $lastNumber, string $expected) {
     $session = AppointmentSession::factory()->for(Branch::factory()->state(['timezone' => 'Asia/Jakarta']))
         ->create(['starts_at' => '2026-11-20 08:00:00']);
     NumberSequence::factory()->create(['key' => 'appointment_reference:20261120', 'last_number' => $lastNumber]);
@@ -45,7 +45,7 @@ it('BOOK-06, glossary §8: mempertahankan empat digit dan bertambah digit setela
     'lima digit pertama' => [9999, 'BK-20261120-10000'],
 ]);
 
-it('schema §5.2, D-115: reservasi dan insert memakai transaksi pemanggil tanpa transaksi tambahan', function () {
+it('03-data-model.md §5, D-115: reservasi dan insert memakai transaksi pemanggil tanpa transaksi tambahan', function () {
     $session = AppointmentSession::factory()->create();
     $session->load('branch');
     $callerLevel = DB::transactionLevel() + 1;
@@ -67,7 +67,7 @@ it('schema §5.2, D-115: reservasi dan insert memakai transaksi pemanggil tanpa 
     $this->assertDatabaseHas('appointments', ['id' => $appointment->id, 'reference_number' => $appointment->reference_number]);
 });
 
-it('schema §5.2: rollback membatalkan insert dan reservasi referensi', function () {
+it('03-data-model.md §5: rollback membatalkan insert dan reservasi referensi', function () {
     $session = AppointmentSession::factory()->for(Branch::factory()->state(['timezone' => 'Asia/Jakarta']))
         ->create(['starts_at' => '2026-11-20 08:00:00']);
 
@@ -84,7 +84,7 @@ it('schema §5.2: rollback membatalkan insert dan reservasi referensi', function
         ->toBe('BK-20261120-0001');
 });
 
-it('schema §5.2, D-115: menolak pemanggilan di luar transaksi', function () {
+it('03-data-model.md §5, D-115: menolak pemanggilan di luar transaksi', function () {
     $session = AppointmentSession::factory()->make(['starts_at' => '2026-11-20 08:00:00']);
     $session->setRelation('branch', Branch::factory()->make(['timezone' => 'Asia/Jakarta']));
     DB::rollBack();

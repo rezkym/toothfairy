@@ -3,7 +3,7 @@ import { PatientFollowUpRow } from '@/components/follow-ups/patient-follow-up-li
 import { Card } from '@/components/ui/card';
 
 /**
- * Jadwal kontrol kunjungan ini (design/06 §3 `patient/visits/show` "kontrol berikutnya", MED-07, D-191 a, D-192 d/f): judul
+ * Jadwal kontrol kunjungan ini (domains/06-clinical-records/ui.md §2.7 `patient/visits/show` "kontrol berikutnya", MED-07, D-191 a, D-192 d/f): judul
  * "Jadwal kontrol", baris `PatientFollowUpRow` (D-190 d) dalam urutan server (D-189). Kosong: bingkai + kalimat.
  */
 export function PatientVisitFollowUps({

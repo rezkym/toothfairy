@@ -39,8 +39,8 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
-// Harapan: design/04 §7.2 (daftar baris: kotak ikon netral 40px, judul + deskripsi abu, kanan badge/aksi), §7.1 (total
-// di atas daftar), §10 (kosong: bingkai + satu kalimat), design/07 §3 (tanggal + jam + zona), kontrak D-186 (item
+// Harapan: design/04-components/03-tables-lists.md §Daftar baris dan ringkasan (daftar baris: kotak ikon netral 40px, judul + deskripsi abu, kanan badge/aksi), design/04-components/04-data-table.md §Pola halaman daftar dan
+// design/05-ux-writing.md §5 (tanpa teks jumlah di atas daftar), design/04-components/05-overlays-feedback.md §8 (kosong: bingkai + satu kalimat), design/05-ux-writing.md §15.1 (tanggal + jam + zona), kontrak D-186 (item
 // `files`), teks D-187 (d)/(f): deskripsi "{JENIS} · {ukuran} · {tanggal jam zona} · {pengunggah}" (pengunggah null
 // dilewati), "Unduh" (<a download>, aria-label "Unduh {nama}"), status badge D-168. D-289 (2): `MedicalFileList` = Data Table
 // bergaris tanpa cari dan tanpa paginasi, tanpa prop `variant`; kasus varian pasien (baris kunjungan + "Lihat kunjungan"
@@ -72,7 +72,7 @@ function byTest(id: string): HTMLElement {
     return element;
 }
 
-describe('MedicalFileList (design/04 §7.2, D-186, D-187)', () => {
+describe('MedicalFileList (design/04-components/03-tables-lists.md §Daftar baris dan ringkasan, D-186, D-187)', () => {
     it('D-288, D-289: baris kunjungan: judul tanpa total, nama, jenis · ukuran · tanggal jam zona · pengunggah, status, tautan "Unduh"', () => {
         render(
             <MedicalFileList

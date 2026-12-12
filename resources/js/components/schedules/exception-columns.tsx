@@ -56,7 +56,7 @@ const actionsColumn = columnHelper.display({
 });
 
 /**
- * Kolom tabel pengecualian jadwal (design/06 §4, SCHED-04; D-265), diturunkan dari daftar baris lama: tanggal lengkap, alasan
+ * Kolom tabel pengecualian jadwal (domains/03-schedule-sessions/ui.md §2, SCHED-04; D-265), diturunkan dari daftar baris lama: tanggal lengkap, alasan
  * ("Tampilkan selengkapnya" bila panjang, "Tanpa alasan" bila kosong), cabang, dokter (hanya bila lebih dari satu dokter), dan
  * "Ubah". Tanpa urut kolom. Dua susunan dengan referensi tetap (TanStack butuh kolom stabil).
  */

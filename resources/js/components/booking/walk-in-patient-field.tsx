@@ -27,7 +27,7 @@ import {
 import { formatPhone } from '@/lib/format-phone';
 import { accounts, patients } from '@/routes/staff/walk-in';
 
-/** `WalkInPatientResource` (kontrak D-128, 03-system-design §2.2): identitas saja, tanpa NIK/klinis. */
+/** `WalkInPatientResource` (kontrak D-128, domains/04-booking/backend.md §5): identitas saja, tanpa NIK/klinis. */
 export type WalkInPatient = {
     id: number;
     name: string;
@@ -117,7 +117,7 @@ function useDirectorySearch<T>(url: (q: string) => string) {
 
 type WalkInPatientFieldProps = {
     selectedPatient: WalkInPatient | null;
-    /** Mode ubah jadwal (design/05 §6, D-143 butir 4): pasien terkunci, tanpa "Ganti pasien". */
+    /** Mode ubah jadwal (domains/04-booking/ui.md §2.1, D-143 butir 4): pasien terkunci, tanpa "Ganti pasien". */
     locked?: boolean;
     mode: WalkInPatientMode;
     newPatient: WalkInNewPatient;
@@ -130,7 +130,7 @@ type WalkInPatientFieldProps = {
 };
 
 /**
- * Bagian "Pasien" varian petugas (design/05 §1, §3.4 butir 1, PRD §5.2): kolom cari (nama, HP, No. RM, NIK) + hasil
+ * Bagian "Pasien" varian petugas (domains/04-booking/ui.md §2.6, domains/04-booking/spec.md §4.8): kolom cari (nama, HP, No. RM, NIK) + hasil
  * berupa daftar baris + tombol "Pasien baru" (buat akun sementara / tanpa akun / tambah ke akun keluarga). Teks D-129
  * butir 2b–2d. Pencarian seluruh pasien klinik, identitas saja [D-128].
  */

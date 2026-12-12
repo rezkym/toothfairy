@@ -13,7 +13,7 @@ use App\Models\User;
  * layar dan item panjang tampil utuh (membungkus). Fixture memakai nama ±60 karakter. Fixture mandiri (file test lain tidak dimuat
  * pada proses paralel).
  */
-/** Lebar uji (ponsel, tablet, desktop; design/02 §11). */
+/** Lebar uji (ponsel, tablet, desktop; design/02-design-tokens.md §11). */
 const LONG_SELECT_WIDTHS = [390, 768, 1440];
 
 const LONG_DOCTOR = 'drg. Demo Fiktif Ani Hastuti Wulandari Setiawan M.Kom. Sp.KG';
@@ -62,7 +62,7 @@ JS;
 
 /**
  * Sheet sudah diam: `[role="dialog"]` ada dan animasi bukanya (beserta turunannya) tidak berjalan lagi. Penantian berkondisi
- * (08 §3 [D-111] butir 6) pengganti jeda tetap: Select baru dibuka sesudah sheet selesai bergeser. Pola `CAL_DIALOG_SETTLED`
+ * (06-testing-pola-browser.md §Penantian: tanpa jeda tetap [D-111]) pengganti jeda tetap: Select baru dibuka sesudah sheet selesai bergeser. Pola `CAL_DIALOG_SETTLED`
  * (`AssistantCalendarHelpers.php`), tetapi berkas ini mandiri (file test lain tidak dimuat pada proses paralel).
  */
 const LONG_SELECT_SHEET_SETTLED = '() => { const dialog = document.querySelector(\'[role="dialog"]\'); return dialog !== null && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
@@ -108,7 +108,7 @@ it('D-334, D-385: nilai Select panjang di sheet dipotong "…", wadah gulir shee
     [$url, $button, , $triggers, $setup] = longSelectCases()[$case];
     $setup();
 
-    // Pola K1 (08 §3 [D-111] butir 2): halaman dan fixture dibuat sekali; tiap lebar `resize` + `refresh` (sheet tertutup lagi),
+    // Pola K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111]): halaman dan fixture dibuat sekali; tiap lebar `resize` + `refresh` (sheet tertutup lagi),
     // lalu sheet dibuka dan seluruh probe dijalankan. Isian sheet tidak dikirim, jadi tidak ada data yang berubah.
     $page = visit($url);
     foreach (LONG_SELECT_WIDTHS as $width) {

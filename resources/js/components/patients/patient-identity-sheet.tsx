@@ -12,7 +12,7 @@ import type { StaffPatient } from '@/components/patients/patient-options';
 const IDENTITY_FIELDS = ['nik', 'birth_date', 'gender', 'address'];
 
 /**
- * Sheet "Ubah identitas {nama}" (design/06 §4, AUTH-18, D-133 butir 12): PATCH `staff.patients.update` hanya empat field
+ * Sheet "Ubah identitas {nama}" (domains/01-auth-account/ui.md §3, AUTH-18, D-133 butir 12): PATCH `staff.patients.update` hanya empat field
  * identitas (D-132/D-70), field sama dengan sheet keluarga (`IdentityFields`). Toast sukses dari flash server.
  */
 export function PatientIdentitySheet({

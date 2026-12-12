@@ -93,7 +93,7 @@ it('DL-15, D-57: mengunci lewat upsert pada level transaksi pemanggil', function
     $this->assertDatabaseHas('number_sequences', ['key' => 'medical_record:2026', 'last_number' => 1]);
 });
 
-it('DL-15, schema §5.2: membatalkan baris baru saat transaksi pemanggil gagal', function () {
+it('DL-15, 03-data-model.md §5: membatalkan baris baru saat transaksi pemanggil gagal', function () {
     expect(fn () => DB::transaction(function (): void {
         app(ReserveNextNumber::class)->handle('medical_record:2026');
 
@@ -103,7 +103,7 @@ it('DL-15, schema §5.2: membatalkan baris baru saat transaksi pemanggil gagal',
     $this->assertDatabaseMissing('number_sequences', ['key' => 'medical_record:2026']);
 });
 
-it('DL-15, schema §5.2: membatalkan kenaikan angka saat transaksi pemanggil gagal', function () {
+it('DL-15, 03-data-model.md §5: membatalkan kenaikan angka saat transaksi pemanggil gagal', function () {
     NumberSequence::factory()->create(['key' => 'medical_record:2026', 'last_number' => 41]);
 
     expect(fn () => DB::transaction(function (): void {

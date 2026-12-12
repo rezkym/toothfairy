@@ -5,7 +5,7 @@ import type {
     ToothConditionOption,
 } from '@/components/odontogram/odontogram-options';
 
-/** 15 kondisi seed glossary §6.2 (id 1..15, urut `sort_order`), simbol/warna kosong [D-12]. */
+/** 15 kondisi seed domains/07-odontogram/spec.md §6.7 (id 1..15, urut `sort_order`), simbol/warna kosong [D-12]. */
 export const toothConditions: ToothConditionOption[] = [
     ['healthy', 'Sehat/normal'],
     ['caries', 'Karies (berlubang)'],
@@ -46,7 +46,7 @@ export function draftEntry(
     };
 }
 
-/** Baris props `entries` (StaffOdontogramResource, 03-system-design §2.2, D-178). */
+/** Baris props `entries` (StaffOdontogramResource, domains/07-odontogram/backend.md §5, D-178). */
 export function odontogramRow(
     overrides: Partial<OdontogramRow> = {},
 ): OdontogramRow {

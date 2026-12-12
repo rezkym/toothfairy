@@ -25,9 +25,9 @@ import {
 import { CalendarGrid } from '@/components/assistant-calendar/calendar-grid';
 import type { AssistantCalendar } from '@/types/assistant-calendar';
 
-// Harapan: design/04 §14.11 (drag: Spasi ambil, panah atas/bawah urutan, kiri/kanan sesi, Enter lepas → dialog, Esc/Tab batal,
-// Enter pada kotak diam = buka panel; hanya `can_drag`), design/07 §5a (wajib test: Spasi tidak membuka panel, Enter tidak
-// memulai drag, Tab membatalkan) dan §2d (teks pengumuman), 03 §2.2 (polling dijeda selama drag).
+// Harapan: domains/08-assistant-calendar/ui-calendar-grid.md §3.6 (drag: Spasi ambil, panah atas/bawah urutan, kiri/kanan sesi, Enter lepas → dialog, Esc/Tab batal,
+// Enter pada kotak diam = buka panel; hanya `can_drag`), design/06-accessibility.md §Kalender asisten (wajib test: Spasi tidak membuka panel, Enter tidak
+// memulai drag, Tab membatalkan) dan domains/08-assistant-calendar/ui.md §4 (teks pengumuman), domains/08-assistant-calendar/ui.md §5 (polling dijeda selama drag).
 // Timer palsu (R2b W1): penyangga tombol awal (F4) dan pendengar sensor `@dnd-kit` memakai `setTimeout(0)`; test memajukan
 // timer secara pasti alih-alih menunggu jeda nyata.
 beforeEach(() => {
@@ -52,7 +52,7 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-/** Lebih panjang dari animasi kembali hantu (`--motion-drop-duration` 200ms, `02` §7.5). */
+/** Lebih panjang dari animasi kembali hantu (`--motion-drop-duration` 200ms, design/02-design-tokens-ukuran.md §7.5). */
 const DROP_ANIMATION_MS = 250;
 
 /** Jalankan semua timer 0ms yang tertunda (sensor siap, penyangga tombol awal dikirim ulang). */
@@ -150,7 +150,7 @@ const liveText = () =>
         .map((region) => region.textContent)
         .join(' ');
 
-describe('drag keyboard (design/04 §14.11, design/07 §5a)', () => {
+describe('drag keyboard (domains/08-assistant-calendar/ui-calendar-grid.md §3.6, design/06-accessibility.md §Kalender asisten)', () => {
     it('Spasi pada kotak (user-event) tidak membuka panel; Spasi mengambil dan menjeda polling', async () => {
         // user-event memakai timer nyata; penantian berikut berbasis kondisi (R2b W1), bukan jeda tetap.
         vi.useRealTimers();

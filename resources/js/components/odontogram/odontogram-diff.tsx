@@ -88,7 +88,7 @@ function DiffColumn({
 }
 
 /**
- * Perbandingan odontogram di sheet permintaan perubahan (design/06 §4, D-178, D-180 g): hanya baris yang berbeda —
+ * Perbandingan odontogram di sheet permintaan perubahan (domains/07-odontogram/ui.md §3.7, D-178, D-180 g): hanya baris yang berbeda —
  * "Sebelum" `--danger-soft`, "Sesudah" `--success-soft`, dua kolom berdampingan (D-177 c); kosong "—"; jumlah baris yang
  * tidak berubah sebagai keterangan.
  */

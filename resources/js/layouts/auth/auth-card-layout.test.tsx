@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import AuthCardLayout from '@/layouts/auth/auth-card-layout';
 
-// Harapan dari D-278 (3) dan design/06 §1: merek di atas kartu = satu nama klinik dari shared prop `name`.
+// Harapan dari D-278 (3) dan design/03-layout-navigation.md §Kerangka auth: merek di atas kartu = satu nama klinik dari shared prop `name`.
 vi.mock('@inertiajs/react', () => ({
     usePage: () => ({
         url: '/login',

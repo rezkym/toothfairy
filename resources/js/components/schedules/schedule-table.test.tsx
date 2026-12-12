@@ -6,8 +6,8 @@ import type { ScheduleDoctor } from '@/components/schedules/schedule-options';
 import { ScheduleTable } from '@/components/schedules/schedule-table';
 import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
 
-// Harapan: design/04 §7.1 + D-273 (keadaan kosong tetap berbentuk tabel: judul semua kolom tetap, satu baris isi memuat
-// kalimat halaman, sel menjangkau semua kolom); kolom "Dokter" hanya bila lebih dari satu dokter (design/06 §4, D-91).
+// Harapan: design/04-components/03-tables-lists.md §Tabel dan bingkai gulir + D-273 (keadaan kosong tetap berbentuk tabel: judul semua kolom tetap, satu baris isi memuat
+// kalimat halaman, sel menjangkau semua kolom); kolom "Dokter" hanya bila lebih dari satu dokter (domains/03-schedule-sessions/ui.md §2, D-91).
 // D-285: jadwal rutin kini Data Table dengan paginator; `useDataTable` membaca `usePage().url`.
 vi.mock('@inertiajs/react', () => ({
     router: { get: vi.fn() },

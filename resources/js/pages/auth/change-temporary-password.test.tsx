@@ -11,7 +11,7 @@ import {
 
 import ChangeTemporaryPassword from '@/pages/auth/change-temporary-password';
 
-// Harapan dari design/06 §1 baris `auth/change-temporary-password`, D-63 (teks), D-62 (kontrak galat), AUTH-07, TC-09 (alert
+// Harapan dari domains/01-auth-account/ui.md §1 (baris `auth/change-temporary-password`), D-63 (teks), D-62 (kontrak galat), AUTH-07, TC-09 (alert
 // warning percobaan ke-6). Kerangka (h1 dari layout, tanpa nav/menu pengguna) diuji lewat Browser.
 const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,
@@ -73,7 +73,7 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe('auth/change-temporary-password (AUTH-07, D-62, D-63)', () => {
-    it('AUTH-07, design/06: halaman berisi alert info, dua field password, tombol utama, dan link Keluar', () => {
+    it('AUTH-07, domains/01-auth-account/ui.md §3: halaman berisi alert info, dua field password, tombol utama, dan link Keluar', () => {
         renderPage();
 
         expect(document.querySelector('title')?.textContent).toBe(

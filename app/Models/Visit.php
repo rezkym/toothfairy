@@ -22,7 +22,7 @@ class Visit extends Model implements HasMedia
 
     use InteractsWithMedia;
 
-    /** Lampiran medis kunjungan; disk `medical` [DL-18, schema §4.8.9]. */
+    /** Lampiran medis kunjungan; disk `medical` [DL-18, domains/06-clinical-records/data.md §1.8]. */
     public const MEDICAL_FILES_COLLECTION = 'medical_files';
 
     /** @return array{started_at: 'datetime', finished_at: 'datetime'} */

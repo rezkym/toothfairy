@@ -8,7 +8,7 @@ import type { Paginated } from '@/components/paginated';
 import { index } from '@/routes/staff/delegations';
 
 /**
- * Tabel delegasi dokter (design/06 §4, design/04 §7.1, teks D-171; D-265): Data Table dengan urut kolom (asisten, cabang,
+ * Tabel delegasi dokter (domains/06-clinical-records/ui.md §2.6, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, teks D-171; D-265): Data Table dengan urut kolom (asisten, cabang,
  * berlaku sampai), paginasi `delegations_page`, dan "Cabut" per baris yang belum Dicabut (D-170); dialognya
  * diurus halaman lewat `onRevoke`. Ponsel: daftar baris (pola `staff/assistants/index`, D-84).
  */

@@ -162,7 +162,7 @@ afterEach(() => {
 });
 
 // Harapan: D-265 (Data Table server-driven: urut kolom, pilih baris, kunci query per daftar, data-test dan semantik
-// tabel dipertahankan), design/04 §7.1 (tabel, ponsel = daftar dua baris), design/07 §5 (aria-sort sesuai WCAG,
+// tabel dipertahankan), design/04-components/03-tables-lists.md §Tabel dan bingkai gulir (tabel, ponsel = daftar dua baris), design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal (aria-sort sesuai WCAG,
 // target sentuh 44px di ponsel, fokus terlihat), jawaban orchestrator Q1–Q9.
 describe('struktur dan semantik', () => {
     it('data-test pada tabel, thead/th scope="col", baris dan sel dari rowProps/meta', () => {

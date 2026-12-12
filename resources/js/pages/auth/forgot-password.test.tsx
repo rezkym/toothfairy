@@ -11,7 +11,7 @@ import {
 
 import ForgotPassword from '@/pages/auth/forgot-password';
 
-// Harapan dari design/06 §1 baris `auth/forgot-password` dan D-201 (teks), D-199 (jeda/batas permintaan), D-200 (token tidak
+// Harapan dari domains/01-auth-account/ui.md §1, §4 (baris `auth/forgot-password`) dan D-201 (teks), D-199 (jeda/batas permintaan), D-200 (token tidak
 // berlaku), D-205 (link kode reset), OPS-08 (WhatsApp bermasalah). Kerangka (h1 dari layout) diuji lewat Browser.
 const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,
@@ -67,7 +67,7 @@ function onlyAlert(): Element {
 }
 
 describe('auth/forgot-password (AUTH-10, D-201)', () => {
-    it('AUTH-10, design/06: halaman lupa password berisi teks WhatsApp, field Nomor HP, tombol Kirim kode, dan link kode reset (D-205)', () => {
+    it('AUTH-10, domains/01-auth-account/ui.md §4: halaman lupa password berisi teks WhatsApp, field Nomor HP, tombol Kirim kode, dan link kode reset (D-205)', () => {
         render(<ForgotPassword />);
 
         expect(document.querySelector('title')?.textContent).toBe(
@@ -102,7 +102,7 @@ describe('auth/forgot-password (AUTH-10, D-201)', () => {
         ).toBe('/reset-code');
     });
 
-    it('OPS-08, design/06: layanan WhatsApp bermasalah menampilkan alert warning di halaman lupa password', () => {
+    it('OPS-08, domains/01-auth-account/ui.md §5: layanan WhatsApp bermasalah menampilkan alert warning di halaman lupa password', () => {
         state.flash = { deliveryProblem: true };
         render(<ForgotPassword />);
 

@@ -21,7 +21,7 @@ import { store as storeFiles } from '@/routes/staff/visits/files';
 const INPUT_ID = 'wizard-files-input';
 
 /**
- * Lampiran langkah 3 wizard (design/04 §15.4, D-308 (e)): daftar berkas kunjungan (nama, ukuran, tampil/tidak ke
+ * Lampiran langkah 3 wizard (domains/08-assistant-calendar/ui-panels.md §3.11, D-308 (e)): daftar berkas kunjungan (nama, ukuran, tampil/tidak ke
  * pasien) dan input unggah yang langsung mengirim ke route lampiran lama saat berkas dipilih (di luar rantai Simpan).
  * Hanya bila `can_manage_files`; selain itu keterangan tanpa izin.
  */

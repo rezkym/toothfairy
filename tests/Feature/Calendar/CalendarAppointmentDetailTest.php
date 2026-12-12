@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\Permission\PermissionRegistrar;
 
-// 03-system-design §2.2 `GET /staff/calendar/appointments/{appointment}` (D-308, D-310, D-312 U2/U3). Harapan dari kontrak.
+// domains/08-assistant-calendar/backend.md §5 (JSON detail) `GET /staff/calendar/appointments/{appointment}` (D-308, D-310, D-312 U2/U3). Harapan dari kontrak.
 const DELEGABLE = ['complaint', 'findings', 'diagnosis', 'treatment', 'medication', 'summary', 'recommendation'];
 
 beforeEach(function () {
@@ -91,7 +91,7 @@ it('D-311: detail pendaftaran praktik nonaktif 404', function () {
     $this->actingAs($this->assistant)->getJson("/staff/calendar/appointments/{$this->appointment->id}")->assertNotFound();
 });
 
-it('03 §2.2: actions per status mengikuti aturan status dan Policy; complete_reason dari server', function (AppointmentStatus $status, array $flags, ?string $reason) {
+it('domains/08-assistant-calendar/backend.md §5 (JSON detail): actions per status mengikuti aturan status dan Policy; complete_reason dari server', function (AppointmentStatus $status, array $flags, ?string $reason) {
     $appointment = ($this->make)($status, null, 2);
     $actions = ($this->detail)($appointment)['actions'];
     // D-315/D-316 (v2): approve/reject (pending) dan reorder/reschedule (sama flag kotak) ditambahkan; harapan lama tetap.
@@ -110,7 +110,7 @@ it('03 §2.2: actions per status mengikuti aturan status dan Policy; complete_re
     'cancelled' => [AppointmentStatus::Cancelled, [], 'Pendaftaran dibatalkan.'],
 ]);
 
-it('03 §2.2: call false bila ada pasien lain in_service di sesi yang sama', function () {
+it('domains/08-assistant-calendar/backend.md §5 (JSON detail): call false bila ada pasien lain in_service di sesi yang sama', function () {
     ($this->make)(AppointmentStatus::InService, null, 2);
     $waiting = ($this->make)(AppointmentStatus::Waiting, null, 3);
     expect(($this->detail)($waiting)['actions'])->toMatchArray(['call' => false, 'mark_no_show' => true, 'cancel' => true]);
@@ -237,7 +237,7 @@ it('D-308: files hanya bila can_manage_files, bentuk StaffMedicalFile', function
         'uploaded_by_name' => $this->assistant->name, 'download_url' => '/files/'.$media->id.'/download']);
 });
 
-it('D-382: wizard aktif hanya memuat key kontrak 03 §2.2, tanpa record_version dan latest_change_request', function () {
+it('D-382: wizard aktif hanya memuat key kontrak domains/08-assistant-calendar/backend.md §5 (JSON wizard), tanpa record_version dan latest_change_request', function () {
     $visit = ($this->visitOf)($this->appointment);
     MedicalRecord::factory()->create(['visit_id' => $visit->id, 'complaint' => 'Sakit gigi']);
 
@@ -247,7 +247,7 @@ it('D-382: wizard aktif hanya memuat key kontrak 03 §2.2, tanpa record_version 
     ]);
 });
 
-it('NFR-08, 03 §2.2, keputusan orchestrator (opsi A): query detail konstan terhadap lampiran, permintaan, dan delegasi, tanpa N+1, ≤ 40', function () {
+it('NFR-08, domains/08-assistant-calendar/data.md §2 (Anggaran query), keputusan orchestrator (opsi A): query detail konstan terhadap lampiran, permintaan, dan delegasi, tanpa N+1, ≤ 40', function () {
     $visit = ($this->visitOf)($this->appointment);
     $record = MedicalRecord::factory()->create(['visit_id' => $visit->id, 'complaint' => 'x']);
     ($this->delegate)(['diagnosis'], true);
@@ -272,6 +272,6 @@ it('NFR-08, 03 §2.2, keputusan orchestrator (opsi A): query detail konstan terh
         ($this->delegate)(['complaint']);
     }
     $large = $measure();
-    // Batas "≤ 15" di 03 §2.2 diganti keputusan orchestrator: konstan, tanpa N+1, ≤ 40 (tiap flag memanggil Policy yang memeriksa scope praktik sendiri).
+    // Batas "≤ 15" di kontrak lama diganti keputusan orchestrator (batas berlaku: domains/08-assistant-calendar/data.md §2): konstan, tanpa N+1, ≤ 40 (tiap flag memanggil Policy yang memeriksa scope praktik sendiri).
     expect($large)->toBe($small)->and($large)->toBeLessThanOrEqual(40);
 });

@@ -11,7 +11,7 @@ import { formatCountdown, useCountdown } from '@/hooks/use-countdown';
 import { request } from '@/routes/password';
 import { store } from '@/routes/password/otp/verify';
 
-/** Props tepat dari `OtpPasswordResetController::showVerify` (03-system-design §2.2, D-199/D-200). */
+/** Props tepat dari `OtpPasswordResetController::showVerify` (domains/01-auth-account/backend.md §5, D-199/D-200). */
 type Props = {
     maskedPhone: string;
     resendAfterSeconds: number;
@@ -25,7 +25,7 @@ function describedBy(...ids: Array<string | false | undefined>) {
     return value === '' ? undefined : value;
 }
 
-/** Setelah kode salah, fokus kembali ke field kode (design/04 §2.1). */
+/** Setelah kode salah, fokus kembali ke field kode (design/04-components/01-buttons-forms.md §5). */
 function FocusCodeError({
     error,
     processing,
@@ -43,7 +43,7 @@ function FocusCodeError({
 }
 
 /**
- * Terkunci/kedaluwarsa (design/06): alert danger + "Minta kode baru" sebagai satu-satunya aksi. Kirim ulang tanpa
+ * Terkunci/kedaluwarsa (domains/01-auth-account/ui.md §5): alert danger + "Minta kode baru" sebagai satu-satunya aksi. Kirim ulang tanpa
  * mengetik nomor tidak didukung backend (props hanya nomor tersamar), jadi tombol menuju `auth/forgot-password` [D-201].
  */
 function CodeUnavailable({ message }: { message: string }) {
@@ -61,7 +61,7 @@ function CodeUnavailable({ message }: { message: string }) {
     );
 }
 
-/** "Kirim ulang dalam 0:59" lalu link "Kirim ulang kode" ke `auth/forgot-password` (design/06, D-201). */
+/** "Kirim ulang dalam 0:59" lalu link "Kirim ulang kode" ke `auth/forgot-password` (domains/01-auth-account/ui.md §5, D-201). */
 function ResendCode({ initialSeconds }: { initialSeconds: number }) {
     const seconds = useCountdown(initialSeconds);
 
@@ -79,7 +79,7 @@ function ResendCode({ initialSeconds }: { initialSeconds: number }) {
 }
 
 /**
- * Kontrak [D-199/D-200, 03-system-design §2.2]: `errors.code` = kode salah/format salah (pesan netral);
+ * Kontrak [D-199/D-200, domains/01-auth-account/backend.md §2, §7]: `errors.code` = kode salah/format salah (pesan netral);
  * `errors.throttle` = batas percobaan; sukses → `auth/reset-password`. Teks D-201.
  */
 export default function VerifyOtp({
@@ -88,7 +88,7 @@ export default function VerifyOtp({
     remainingAttempts,
     codeExpired,
 }: Props) {
-    // Deskripsi kartu memuat nomor tersamar dari server (design/07 §3); nomor asli tidak pernah dikirim ke halaman.
+    // Deskripsi kartu memuat nomor tersamar dari server (design/05-ux-writing.md §15.3); nomor asli tidak pernah dikirim ke halaman.
     setLayoutProps({ description: `Kode dikirim ke ${maskedPhone}.` });
 
     return (

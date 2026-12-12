@@ -18,7 +18,7 @@ class SaveFollowUp
 
     /**
      * Membuat ($followUp null) atau mengubah tindak lanjut/kontrol [MED-07, MED-10, D-188]. Hanya dokter pemilik kunjungan.
-     * Batal = status `cancelled`, tidak pernah menghapus baris (schema §1 butir 7). Nilai lama/baru tercatat di activitylog
+     * Batal = status `cancelled`, tidak pernah menghapus baris (03-data-model.md §Hapus permanen). Nilai lama/baru tercatat di activitylog
      * `medical-records` (MED-10, D-28); perubahan yang tidak nyata sukses tanpa tulis, audit, dan notifikasi.
      * Mengembalikan FollowUp dengan relasi `patient` untuk toast.
      *

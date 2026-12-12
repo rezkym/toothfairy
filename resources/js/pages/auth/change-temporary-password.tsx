@@ -13,7 +13,7 @@ type Props = {
     passwordRules: string;
 };
 
-/** Urutan field di layar; dipakai untuk memfokuskan field error pertama (design/04 §2.1). */
+/** Urutan field di layar; dipakai untuk memfokuskan field error pertama (design/04-components/01-buttons-forms.md §5). */
 const FIELD_ORDER = ['password', 'password_confirmation'] as const;
 
 function describedBy(...ids: Array<string | false | undefined>) {
@@ -46,7 +46,7 @@ function FocusFirstError({
 }
 
 /**
- * Kontrak [D-62, 03-system-design §2.2]: `errors.password` = aturan password / sama dengan password
+ * Kontrak [D-62, domains/01-auth-account/backend.md §2, §7]: `errors.password` = aturan password / sama dengan password
  * sementara; `errors.throttle` = terkunci rate limit (sisa detik sudah di dalam pesan). Teks D-63.
  */
 export default function ChangeTemporaryPassword({ passwordRules }: Props) {

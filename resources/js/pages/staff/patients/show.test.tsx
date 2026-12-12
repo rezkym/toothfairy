@@ -19,7 +19,7 @@ vi.mock('@inertiajs/react', async (importOriginal) => ({
     Head: ({ title }: { title?: string }) => <title>{title}</title>,
 }));
 
-// D-402: isi halaman `staff/patients/show` (design/06 §4, D-133 butir 8–12, D-266, D-134/D-135) dibuktikan di sini (dulu
+// D-402: isi halaman `staff/patients/show` (domains/01-auth-account/ui.md §2, D-133 butir 8–12, D-266, D-134/D-135) dibuktikan di sini (dulu
 // Browser `StaffPatientShowTest`, ID sumber sama); tiap komponen punya test sendiri (`patient-profile-panel`,
 // `patient-info-list`, `patient-tabs`), props: Feature `Patients/StaffPatientShowTest`.
 beforeAll(() => {
@@ -98,7 +98,7 @@ function menuItems(): (string | null)[] {
 }
 
 describe('staff/patients/show isi halaman (D-133, D-266, D-134)', () => {
-    it('design/06 §4, design/03 §5/§7, design/04 §3 [D-133 butir 8–11; harapan tab diubah atas izin D-187 g, D-190 f dan D-192 g]: header objek pasien, tab Ringkasan aktif + Kunjungan + Lampiran + Kontrol, kartu identitas, tombol utama "Daftarkan ke sesi" [aktor asisten]', () => {
+    it('domains/01-auth-account/ui.md §2, design/03-layout-navigation.md §5, design/03-layout-navigation-tab.md §7a, design/04-components/02-cards-alerts-badges.md §6 [D-133 butir 8–11; harapan tab diubah atas izin D-187 g, D-190 f dan D-192 g]: header objek pasien, tab Ringkasan aktif + Kunjungan + Lampiran + Kontrol, kartu identitas, tombol utama "Daftarkan ke sesi" [aktor asisten]', () => {
         renderShow();
 
         expect(document.querySelector('title')?.textContent).toBe(

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * Kondisi gigi terakhir pasien sebagai titik awal kunjungan ini [PRD ODONTO-04, schema §4.8.7, D-178]. Hanya entri aktif
+ * Kondisi gigi terakhir pasien sebagai titik awal kunjungan ini [PRD ODONTO-04, domains/07-odontogram/spec.md §4.2, D-178]. Hanya entri aktif
  * yang dihitung, dan penyaringannya sebelum ROW_NUMBER agar entri yang sudah diganti tidak memenangkan peringkat [D-179].
  */
 class LatestOdontogram

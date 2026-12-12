@@ -8,7 +8,7 @@ import { formatDateTime } from '@/lib/format-date';
 const columnHelper = createDataTableColumnHelper<Assistant>();
 
 /**
- * Kolom tabel asisten (design/06 §4, ACCESS-03; D-265). `id` kolom yang dapat diurutkan = kunci whitelist
+ * Kolom tabel asisten (domains/02-access-organization/ui.md §2.4, ACCESS-03; D-265). `id` kolom yang dapat diurutkan = kunci whitelist
  * `AssistantInviteIndexRequest::assistantListSort()`.
  */
 export const assistantColumns = columnHelper.columns([

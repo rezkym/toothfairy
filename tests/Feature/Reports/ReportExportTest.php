@@ -133,7 +133,7 @@ it('REPORT-06, TC-35, D-211 (b)(e): CSV bertitik koma dan BOM berisi tabel datar
     $rows = ($this->csvRows)(($this->export)($this->staff, 'csv', $this->query)->assertOk()->getContent());
 
     expect($rows)->toBe(($this->expected)());
-    // Angka ekspor = angka layar: sama dengan hasil Action untuk filter yang sama (REPORT-06, design/06).
+    // Angka ekspor = angka layar: sama dengan hasil Action untuk filter yang sama (REPORT-06, domains/10-reports-audit/ui.md §2.1).
     $report = app(BuildOperationalReport::class)->handle([...$this->query, 'period' => 'week', 'branch_id' => null, 'doctor_id' => null, 'status' => null, 'source' => null], $this->staff);
     $counts = $report['counts'];
     expect(array_slice($rows, 10, 7))->toBe(($this->rowsOf)([
@@ -167,7 +167,7 @@ it('REPORT-06, D-211 (f): PDF memakai view dengan bagian yang sama, judul, penan
         ->assertSee('Dibuat oleh Rina Wijaya pada Senin, 10 November 2036 08.00 WIB');
 });
 
-it('REPORT-06, design/07 §3, D-211 (f): PDF memberi pemisah ribuan titik, angka rata kanan dan baris kosong bertuliskan alasannya', function () {
+it('REPORT-06, design/05-ux-writing.md §15.3, D-211 (f): PDF memberi pemisah ribuan titik, angka rata kanan dan baris kosong bertuliskan alasannya', function () {
     $this->view('pdf.operational-report', ['sections' => [
         ['title' => 'Ringkasan', 'rows' => [['Terdaftar', 1250]]],
         ['title' => 'Kunjungan per dokter', 'rows' => [['Belum ada kunjungan selesai pada rentang ini.', null]]],

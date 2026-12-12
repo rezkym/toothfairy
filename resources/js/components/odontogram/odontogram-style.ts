@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 
-/** Cincin fokus design/07 §5 (2px `--ring` berjarak 2px, D-114) untuk kontrol native odontogram. */
+/** Cincin fokus design/06-accessibility.md §Fokus keyboard (2px `--ring` berjarak 2px, D-114) untuk kontrol native odontogram. */
 export const FOCUS_RING =
     'outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid';
 

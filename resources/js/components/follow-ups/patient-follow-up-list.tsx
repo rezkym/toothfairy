@@ -5,7 +5,7 @@ import { useInitials } from '@/hooks/use-initials';
 import { formatLongCalendarDate } from '@/lib/format-date';
 
 /**
- * Satu baris jadwal kontrol pasien (design/04 §7.2, teks D-190 d): avatar inisial, nama pasien (selalu disebut, design/07 §6),
+ * Satu baris jadwal kontrol pasien (design/04-components/03-tables-lists.md §Daftar baris dan ringkasan, teks D-190 d): avatar inisial, nama pasien (selalu disebut, design/05-ux-writing.md §17),
  * "Kontrol {tanggal lengkap}" (tanggal lokal cabang tanpa konversi, D-189) atau "Tanggal kontrol belum ditentukan",
  * "dokter · cabang", Saran kontrol utuh, badge status. Bukan tautan: tidak ada route detail kontrol (D-189).
  */

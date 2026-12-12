@@ -7,8 +7,8 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 afterEach(() => cleanup());
 
-// D-251 butir 4, D-238 butir 3, D-245, design/04 §1: ukuran bawaan toggle = 44px di ponsel, 40px mulai 768px (bawaan kit 36px
-// diperbaiki), pola `ui/button.tsx`; `sm` dan `lg` tidak berubah; fokus keyboard tetap terlihat (design/07 §5).
+// D-251 butir 4, D-238 butir 3, D-245, design/04-components/01-buttons-forms.md §2: ukuran bawaan toggle = 44px di ponsel, 40px mulai 768px (bawaan kit 36px
+// diperbaiki), pola `ui/button.tsx`; `sm` dan `lg` tidak berubah; fokus keyboard tetap terlihat (design/06-accessibility.md §Fokus keyboard).
 describe('Toggle ukuran bawaan (D-251 butir 4)', () => {
     it('size default memuat h-11 md:h-10 dan min-w-11 md:min-w-10, bukan h-9/min-w-9', () => {
         render(<Toggle>Aktif</Toggle>);

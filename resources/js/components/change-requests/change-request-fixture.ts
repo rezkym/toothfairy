@@ -1,6 +1,6 @@
 import type { ChangeRequest } from '@/components/change-requests/change-request-options';
 
-/** Data contoh fiktif item `changeRequests.data` (StaffMedicalChangeRequestResource, 03-system-design §2.2, D-176). */
+/** Data contoh fiktif item `changeRequests.data` (StaffMedicalChangeRequestResource, domains/06-clinical-records/backend.md §5.2, D-176). */
 export function changeRequest(
     overrides: Partial<ChangeRequest> = {},
 ): ChangeRequest {

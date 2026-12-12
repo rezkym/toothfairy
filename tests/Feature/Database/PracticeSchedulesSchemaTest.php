@@ -7,7 +7,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Schema;
 
-it('SCHED-03: menyimpan kolom practice_schedules persis schema §1 dan §4.1', function () {
+it('SCHED-03: menyimpan kolom practice_schedules persis 03-data-model.md §1 dan domains/03-schedule-sessions/data.md §practice_schedules', function () {
     $columns = collect(Schema::getColumns('practice_schedules'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -27,7 +27,7 @@ it('SCHED-03: menyimpan kolom practice_schedules persis schema §1 dan §4.1', f
     ]);
 });
 
-it('schema §4.1: indeks scope dan FK practice_schedules memakai restrict', function () {
+it('domains/03-schedule-sessions/data.md §practice_schedules: indeks scope dan FK practice_schedules memakai restrict', function () {
     $indexes = collect(Schema::getIndexes('practice_schedules'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -66,7 +66,7 @@ it('SCHED-03: default database jadwal aktif dan timestamp immutable', function (
         ->and($schedule->updated_at)->toBeInstanceOf(CarbonImmutable::class);
 });
 
-it('08 §2.3, D-89: factory jadwal membuat baris valid dengan relasi ERD dua arah', function () {
+it('domains/03-schedule-sessions/data.md §Pengaturan dan factory, D-89: factory jadwal membuat baris valid dengan relasi dua arah sesuai domains/03-schedule-sessions/data.md §4', function () {
     $schedule = PracticeSchedule::factory()->create()->refresh();
     $doctor = $schedule->doctor()->sole();
     $branch = $schedule->branch()->sole();
@@ -88,7 +88,7 @@ it('SCHED-11: cast jadwal nonaktif tetap false', function () {
     expect(PracticeSchedule::factory()->create(['is_active' => false])->refresh()->is_active)->toBeFalse();
 });
 
-it('schema §4.1: beberapa blok jadwal pada hari dan scope sama diperbolehkan', function () {
+it('domains/03-schedule-sessions/data.md §practice_schedules: beberapa blok jadwal pada hari dan scope sama diperbolehkan', function () {
     $schedule = PracticeSchedule::factory()->create();
     PracticeSchedule::factory()->create([
         'doctor_id' => $schedule->doctor_id, 'branch_id' => $schedule->branch_id, 'day_of_week' => $schedule->day_of_week,
@@ -98,7 +98,7 @@ it('schema §4.1: beberapa blok jadwal pada hari dan scope sama diperbolehkan', 
     $this->assertDatabaseCount('practice_schedules', 2);
 });
 
-it('schema §1 dan §4.1: FK jadwal menolak referensi yang tidak ada', function (string $column, string $model) {
+it('03-data-model.md §1 dan domains/03-schedule-sessions/data.md §practice_schedules: FK jadwal menolak referensi yang tidak ada', function (string $column, string $model) {
     $missing = $model::factory()->create();
     $missingId = $missing->id;
     $missing->delete();
@@ -106,7 +106,7 @@ it('schema §1 dan §4.1: FK jadwal menolak referensi yang tidak ada', function 
     expect(fn () => PracticeSchedule::factory()->create([$column => $missingId]))->toThrow(QueryException::class);
 })->with(['dokter' => ['doctor_id', Doctor::class], 'cabang' => ['branch_id', Branch::class]]);
 
-it('schema §1 dan §4.1: FK jadwal melindungi dokter dan cabang', function (string $relation) {
+it('03-data-model.md §1 dan domains/03-schedule-sessions/data.md §practice_schedules: FK jadwal melindungi dokter dan cabang', function (string $relation) {
     $schedule = PracticeSchedule::factory()->create();
     $parent = $schedule->{$relation}()->sole();
 

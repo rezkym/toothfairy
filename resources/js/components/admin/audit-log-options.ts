@@ -7,7 +7,7 @@ import { formatDateTime } from '@/lib/format-date';
 import { index } from '@/routes/admin/audit-log';
 
 /**
- * `detail` satu baris audit log (03-system-design §2.2 kontrak D-218): `restricted=true` = isi sengaja tidak dikirim (log klinis/
+ * `detail` satu baris audit log (domains/10-reports-audit/backend.md §5.3, kontrak D-218): `restricted=true` = isi sengaja tidak dikirim (log klinis/
  * pribadi atau tak dikenal), `before`/`after` selalu null untuk log itu; `info` kosong dikirim `[]`, bukan objek.
  */
 export type AuditLogDetailData = {

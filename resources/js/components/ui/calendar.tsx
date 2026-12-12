@@ -6,10 +6,10 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 /**
- * Calendar shadcn (new-york v4, MIT) di atas `react-day-picker`. Penyesuaian proyek: hanya token (`design/02`): rentang
+ * Calendar shadcn (new-york v4, MIT) di atas `react-day-picker`. Penyesuaian proyek: hanya token (`design/02-design-tokens-ukuran.md §7.2`): rentang
  * terpilih ujung `--primary`, tengah `--primary-soft` dengan teks `--foreground` (teks primer di atas primer-lembut di bawah
  * 4.5:1); penanda hari ini isian `--brand-pink-soft` bertuliskan teks gelap (DESIGN.md aturan 3, SOUL B1); fokus = cincin
- * `--ring` bawaan `Button` (D-114); sel 44px di ponsel dan 36px mulai 768px (target sentuh, design/07 §5).
+ * `--ring` bawaan `Button` (D-114); sel 44px di ponsel dan 36px mulai 768px (target sentuh, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh).
  */
 function Calendar({
   className,

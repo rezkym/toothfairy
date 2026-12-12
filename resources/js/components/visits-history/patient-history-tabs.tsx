@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { index as followUps } from '@/routes/patient/follow-ups';
 import { index as visits } from '@/routes/patient/visits';
 
-/** Cincin fokus design/07 §5 (2px `--ring` berjarak 2px, D-114). */
+/** Cincin fokus design/06-accessibility.md §Fokus keyboard (2px `--ring` berjarak 2px, D-114). */
 export const HISTORY_FOCUS_RING =
     'outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
@@ -25,8 +25,8 @@ const TABS = [
 ] as const;
 
 /**
- * Tab tautan `Kunjungan | Kontrol` (design/06 §3 `patient/visits/index` dan `patient/follow-ups/index` [D-36], D-192 b): dua
- * halaman terpisah, tampilan tab pill design/03 §7 (aktif `--tab-active` teks putih), markup nav berisi tautan
+ * Tab tautan `Kunjungan | Kontrol` (domains/06-clinical-records/ui.md §2.7 `patient/visits/index` dan `patient/follow-ups/index` [D-36], D-192 b): dua
+ * halaman terpisah, tampilan tab pill design/03-layout-navigation-tab.md §Tab pil (aktif `--tab-active` teks putih), markup nav berisi tautan
  * `aria-current="page"` (pola D-91). Ponsel: bergulir di barisnya sendiri.
  */
 export function PatientHistoryTabs({

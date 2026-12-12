@@ -19,7 +19,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 
-/** Bentuk PatientResource (03-system-design §2.2, D-70). */
+/** Bentuk PatientResource (domains/01-auth-account/backend.md §5, D-70). */
 export type FamilyMember = {
     id: number;
     name: string;
@@ -94,7 +94,7 @@ function SelectField({
     );
 }
 
-/** Field identitas opsional (PRD §9.4, D-70): NIK, tanggal lahir, jenis kelamin, alamat. */
+/** Field identitas opsional (domains/01-auth-account/spec.md §Identitas, penautan, dan pemindahan, D-70): NIK, tanggal lahir, jenis kelamin, alamat. */
 export function IdentityFields({
     errors,
     genders,

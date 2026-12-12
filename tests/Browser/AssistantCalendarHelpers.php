@@ -64,7 +64,7 @@ function calFreezeClock(): void
 /** Fokus saat ini: `data-test` elemen aktif (atau tag). */
 const CAL_ACTIVE = '() => document.activeElement?.dataset?.test ?? document.activeElement?.tagName';
 
-/** Teks wilayah `aria-live` milik `@dnd-kit` (pengumuman drag, design/07 §5a). */
+/** Teks wilayah `aria-live` milik `@dnd-kit` (pengumuman drag, design/06-accessibility.md §Kalender asisten). */
 const CAL_DND_LIVE = '() => [...document.querySelectorAll(\'[id^="DndLiveRegion"]\')].map((el) => el.textContent).join(" ")';
 
 /**
@@ -146,7 +146,7 @@ function calSessionOf(Doctor $doctor): AppointmentSession
 }
 
 /**
- * Halaman kalender `$url` di `$width`×`$height`. Pola K1 (08 §3 [D-111] butir 2): loop lebar memanggilnya dengan `$page = null`
+ * Halaman kalender `$url` di `$width`×`$height`. Pola K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111]): loop lebar memanggilnya dengan `$page = null`
  * pada putaran pertama (satu `visit`), lalu menyerahkan `$page` itu kembali pada putaran berikutnya: `resize` + `navigate`
  * (pemuatan ulang penuh di ukuran baru; `$url` boleh berbeda per putaran). Pemanggil tanpa `$page` tidak berubah.
  */
@@ -236,7 +236,7 @@ function calPointerUp(mixed $webpage): void
 }
 
 /**
- * Ekspresi JS: daftar pelanggaran "tanpa gulir di dalam pita" [D-313, design/04 §14.4] untuk pita sesi `$sessionId`: elemen
+ * Ekspresi JS: daftar pelanggaran "tanpa gulir di dalam pita" [D-313, domains/08-assistant-calendar/ui-calendar-grid.md §3.1] untuk pita sesi `$sessionId`: elemen
  * pita atau turunannya yang `overflow-y` auto/scroll, yang isinya melebihi tingginya, atau region `tabindex="0"` non-kontrol.
  */
 function calBandScroll(int $sessionId): string

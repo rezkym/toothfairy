@@ -33,13 +33,13 @@ import { Spinner } from '@/components/ui/spinner';
 import { formatTimeRange } from '@/lib/format-date';
 import { complete, index } from '@/routes/staff/onboarding';
 
-/** Props `staff/onboarding/show` (03-system-design §2.2, D-92). */
+/** Props `staff/onboarding/show` (domains/02-access-organization/backend.md §5, D-92). */
 type Props = {
     onboarding: Onboarding;
     scheduleSettings: { default_session_capacity: number };
 };
 
-/** Urut tampilan; fokus ke galat pertama setelah "Selesaikan onboarding" (design/04 §2.1). */
+/** Urut tampilan; fokus ke galat pertama setelah "Selesaikan onboarding" (design/04-components/01-buttons-forms.md §5). */
 const COMPLETE_FIELDS = [
     'late_after_minutes',
     'late_tolerance_confirmed',
@@ -48,7 +48,7 @@ const COMPLETE_FIELDS = [
 const CODE_FIELDS = ['code'];
 const LOCKED_HINT = 'Masukkan kode undangan lebih dulu.';
 const HINT = 'text-sm text-muted-foreground';
-/** Cincin fokus design/07 §5 (2px `--ring` berjarak 2px), sama dengan halaman jadwal D-91. */
+/** Cincin fokus design/06-accessibility.md §Fokus keyboard (2px `--ring` berjarak 2px), sama dengan halaman jadwal D-91. */
 const FOCUS_RING =
     'outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
@@ -102,7 +102,7 @@ function scheduleTexts(schedule: ScheduleFields, timeZone: string) {
 }
 
 /**
- * `staff/onboarding/show` (design/06 §4, PRD §11.2, teks & pola D-94): kerangka onboarding design/03 §8,
+ * `staff/onboarding/show` (domains/02-access-organization/ui.md §2.5, domains/02-access-organization/ui.md §1, teks & pola D-94): kerangka onboarding design/03-layout-navigation.md §8,
  * langkah bernomor `<ol>` (1) kode undangan → endpoint D-83, (2) toleransi keterlambatan dokter, (3) jadwal
  * praktik (daftar lokal, sheet D-91); satu POST `staff.onboarding.complete` (D-92). Tidak bisa dilewati.
  */

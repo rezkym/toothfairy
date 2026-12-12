@@ -23,7 +23,7 @@ const REASON_FIELD = 'cancellation_reason';
 const REASON_MAX_LENGTH = 255;
 
 /**
- * Dialog konfirmasi aksi status dari panel detail (design/04 §8.1, §17; design/07 §2d): "Batalkan pendaftaran" dengan
+ * Dialog konfirmasi aksi status dari panel detail (design/04-components/05-overlays-feedback.md §1, domains/08-assistant-calendar/ui-panels.md §3.10; domains/08-assistant-calendar/ui.md §4): "Batalkan pendaftaran" dengan
  * alasan wajib, atau "Tandai Tidak Hadir". Fokus awal "Kembali" (aksi merusak). Galat field di bawah isian; galat lain
  * alert danger di dalam dialog. Pemanggil menjalankan kunjungan Inertia.
  */

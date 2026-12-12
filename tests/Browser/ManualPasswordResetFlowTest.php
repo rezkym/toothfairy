@@ -10,12 +10,12 @@ use App\Models\Patient;
 use App\Models\User;
 
 /**
- * AUTH-14, PRD §12.3, D-24, D-36; isi halaman design/06 §1 baris `auth/forgot-password` (link kode reset), `auth/reset-code`,
+ * AUTH-14, domains/01-auth-account/spec.md §Pemulihan dengan kode reset dari klinik, D-24, D-36; isi halaman domains/01-auth-account/ui.md §1 baris `auth/forgot-password` (link kode reset), `auth/reset-code`,
  * `auth/reset-password`; §4 `staff/patients/show` (menu "Lainnya" → "Reset password") dan §5 `admin/users` (menu baris);
- * design/04 §2.1, §4, §8.1; design/07 §5; kontrak backend 03-system-design §2.2 [D-204]; teks & aturan tampil D-205.
+ * design/04-components/01-buttons-forms.md §3 dan §5, design/04-components/02-cards-alerts-badges.md §3, design/04-components/05-overlays-feedback.md §1; design/06-accessibility.md §Fokus keyboard; kontrak backend domains/01-auth-account/backend.md §1 dan §3 [D-204]; teks & aturan tampil D-205.
  * Kontrak status/data/otorisasi sudah di tests/Feature/Auth/ManualPasswordResetTest.php dan isi/galat dialog di Vitest
  * `manual-reset-dialog.test.tsx`; isi halaman `auth/reset-code` dan alert-nya di Vitest `pages/auth/reset-code.test.tsx` [D-402];
- * file ini memeriksa alur ujung-ke-ujung, tata letak terhitung, dan keyboard/fokus (08 §3 D-111).
+ * file ini memeriksa alur ujung-ke-ujung, tata letak terhitung, dan keyboard/fokus (06-testing-pola-browser.md §Kapan Browser dipakai, D-111).
  */
 const MRF_PHONE = '6281234567890';
 const MRF_CODE = 'K7M2QX9P';
@@ -80,7 +80,7 @@ function mrfHorizontalScroll(): string
 
 // ---------------------------------------------------------------- auth/forgot-password → auth/reset-code
 
-it('D-36, design/06: lupa password memuat link "Punya kode reset dari klinik?" di bawah tombol, menuju halaman kode reset', function () {
+it('D-36, domains/01-auth-account/ui.md §1: lupa password memuat link "Punya kode reset dari klinik?" di bawah tombol, menuju halaman kode reset', function () {
     $page = visit('/forgot-password')->assertNoJavaScriptErrors()->assertSeeLink('Punya kode reset dari klinik?');
 
     expect($page->script(<<<'JS'
@@ -95,7 +95,7 @@ it('D-36, design/06: lupa password memuat link "Punya kode reset dari klinik?" d
     $page->click('Punya kode reset dari klinik?')->assertPathIs('/reset-code')->assertNoJavaScriptErrors();
 });
 
-it('AUTH-14, design/06, design/04 §2.1: kode salah dan nomor tak terdaftar memakai pesan netral di bawah field Kode reset, fokus ke field', function () {
+it('AUTH-14, domains/01-auth-account/ui.md §1, design/04-components/01-buttons-forms.md §5: kode salah dan nomor tak terdaftar memakai pesan netral di bawah field Kode reset, fokus ke field', function () {
     mrfOwnerWithCode();
 
     foreach (['0812 3456 7890', '0899 1111 2222'] as $phone) {
@@ -112,7 +112,7 @@ it('AUTH-14, design/06, design/04 §2.1: kode salah dan nomor tak terdaftar mema
     }
 });
 
-it('D-73, design/04 §2.1: nomor HP berformat salah menampilkan galat di bawah field Nomor HP dan fokus ke field', function () {
+it('D-73, design/04-components/01-buttons-forms.md §5: nomor HP berformat salah menampilkan galat di bawah field Nomor HP dan fokus ke field', function () {
     $page = visit('/reset-code')->type('#phone', 'abc')->type('#code', MRF_CODE)
         ->press('@verify-reset-code-button')
         ->assertPathIs('/reset-code')
@@ -146,7 +146,7 @@ it('AUTH-14, TC-34, D-36: HP + kode benar → buat password baru → masuk ke da
     expect(ManualPasswordReset::query()->sole()->used_at)->not->toBeNull();
 });
 
-it('08-testing §5A, design/07 §5, D-114: halaman kode reset bisa dikerjakan dengan keyboard, fokus terlihat', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard, D-114: halaman kode reset bisa dikerjakan dengan keyboard, fokus terlihat', function () {
     mrfOwnerWithCode();
 
     $page = visit('/reset-code')->assertNoJavaScriptErrors();
@@ -166,7 +166,7 @@ it('08-testing §5A, design/07 §5, D-114: halaman kode reset bisa dikerjakan de
         ->assertNoJavaScriptErrors();
 });
 
-it('NFR-01, design/06: halaman kode reset dan lupa password (dengan link) tidak bergulir horizontal di 390/768/1440', function () {
+it('NFR-01, domains/01-auth-account/ui.md §1: halaman kode reset dan lupa password (dengan link) tidak bergulir horizontal di 390/768/1440', function () {
     $page = visit('/reset-code');
 
     foreach ([390, 768, 1440] as $width) {
@@ -174,7 +174,7 @@ it('NFR-01, design/06: halaman kode reset dan lupa password (dengan link) tidak 
 
         expect($page->script(mrfHorizontalScroll()))->toBeFalse("reset-code lebar {$width}")
             ->and($page->script('() => document.querySelector("#code").offsetHeight'))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
-            // design/06, D-205: kode reset 24px tabular-nums (ukuran huruf terhitung; penormalan nilai ada di Vitest reset-code).
+            // domains/01-auth-account/ui.md §3, D-205: kode reset 24px tabular-nums (ukuran huruf terhitung; penormalan nilai ada di Vitest reset-code).
             ->and($page->script('() => getComputedStyle(document.querySelector("#code")).fontSize'))->toBe('24px', "lebar {$width}")
             ->and(str_contains($page->script('() => getComputedStyle(document.querySelector("#code")).fontVariantNumeric'), 'tabular-nums'))->toBeTrue("lebar {$width}");
     }
@@ -232,7 +232,7 @@ it('AUTH-14, TC-34, D-36, D-205: dialog reset di halaman pasien — isian wajib,
         ->not->toContain($code);
 });
 
-it('08-testing §5A, design/07 §5, D-114: dialog reset bisa dikerjakan dengan keyboard — fokus masuk ke isian, Enter membuat kode, fokus ke Salin, Esc kembali ke pemicu', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard, D-114: dialog reset bisa dikerjakan dengan keyboard — fokus masuk ke isian, Enter membuat kode, fokus ke Salin, Esc kembali ke pemicu', function () {
     [, $patient] = mrfPatientFixture();
 
     $page = visit("/staff/patients/{$patient->id}")->assertNoJavaScriptErrors();
@@ -277,7 +277,7 @@ it('AUTH-14, D-24, D-205: admin/users — menu baris "Reset password" untuk akun
     $page->click('@manual-reset-close')->assertScript('document.activeElement.dataset.test', "user-{$doctor->id}-menu");
 });
 
-it('NFR-01, design/03 §6, design/04 §1/§8.1: admin/users dan halaman pasien dengan menu reset — tanpa scroll horizontal, target sentuh, dialog dan kode muat di layar', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1, design/04-components/05-overlays-feedback.md §1: admin/users dan halaman pasien dengan menu reset — tanpa scroll horizontal, target sentuh, dialog dan kode muat di layar', function () {
     [, $other] = mrfAdminFixture();
 
     $page = visit('/admin/users');

@@ -12,7 +12,7 @@ import type {
     WhatsappConnection,
 } from '../src/whatsapp-connection.ts';
 
-// Harapan diambil dari 03-system-design.md §8 (kontrak endpoint, HMAC,
+// Harapan diambil dari domains/12-whatsapp-service/backend.md §1 (kontrak endpoint, HMAC,
 // idempotensi 10 menit, log tanpa message/nomor lengkap) dan keputusan D-196.
 // Koneksi WhatsApp selalu palsu: tidak ada Baileys dan tidak ada jaringan.
 const secret = 'rahasia-uji-server';
@@ -709,7 +709,7 @@ void describe('OPS-01, DL-23: idempotensi request_id (Map in-memory, TTL 10 meni
     });
 });
 
-void describe('OPS-01, PRD §10.5: log tidak memuat isi pesan, nomor lengkap, atau rahasia', () => {
+void describe('OPS-01, domains/12-whatsapp-service/backend.md §1: log tidak memuat isi pesan, nomor lengkap, atau rahasia', () => {
     void test('semua jalur (sukses, ulang, 401, 422, 503, 502) tidak membocorkan data sensitif', async (t) => {
         const ctx = await startTestServer(t);
         ctx.connection.qr = '2@string-qr-rahasia,kunci-publik,kunci-privat';

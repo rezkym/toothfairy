@@ -4,7 +4,7 @@ import { describe, test } from 'node:test';
 
 import { verifySignature } from '../src/signature.ts';
 
-// Harapan dihitung dari rumus 03-system-design.md §8 [DL-23]:
+// Harapan dihitung dari rumus domains/12-whatsapp-service/backend.md §1 [DL-23]:
 // hex HMAC-SHA256(secret, timestamp + "." + rawBody), toleransi 300 detik.
 const secret = 'rahasia-uji-bersama';
 const now = 1_800_000_000;

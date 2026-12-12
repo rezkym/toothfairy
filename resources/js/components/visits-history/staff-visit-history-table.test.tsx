@@ -74,7 +74,7 @@ function byTest(id: string): HTMLElement {
     return document.querySelector<HTMLElement>(`[data-test="${id}"]`)!;
 }
 
-// Harapan: design/06 `staff/patients/show` tab Kunjungan (D-285, D-288, D-289, D-297): wadah `<section>`
+// Harapan: domains/06-clinical-records/ui.md §2.8 `staff/patients/show` tab Kunjungan (D-285, D-288, D-289, D-297): wadah `<section>`
 // `patient-visit-history` berjudul h2 "Kunjungan" tanpa teks jumlah; Data Table `patient-visit-history-table`; baris
 // `patient-visit-history-{id}`; kolom Tanggal (lengkap, zona cabang kunjungan), Dokter, Cabang, "Lihat kunjungan" `h-11 md:h-8`
 // → `staff/visits/show`; tanpa isi klinis (D-128/D-132); tanpa urut kolom.
@@ -147,7 +147,7 @@ describe('StaffVisitHistoryTable (D-285, D-288, D-289, D-297)', () => {
     });
 });
 
-// Harapan: D-290/D-291/D-294, design/07 §2a: baris bawah paginasi "Halaman kunjungan pasien" (rentang di kiri), selalu tampil;
+// Harapan: D-290/D-291/D-294, design/05-ux-writing.md §5: baris bawah paginasi "Halaman kunjungan pasien" (rentang di kiri), selalu tampil;
 // kosong di dalam tabel (D-273).
 describe('StaffVisitHistoryTable paginasi dan kosong (D-290, D-294)', () => {
     it('rentang baris bawah "11–20 dari 24", paginasi `patient-visit-history-pagination`; pindah halaman ke /staff/patients/9 membawa tab dan q', () => {

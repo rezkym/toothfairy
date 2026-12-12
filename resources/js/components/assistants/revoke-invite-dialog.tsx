@@ -103,7 +103,7 @@ function RevokeInviteBody({
     );
 }
 
-/** Dialog konfirmasi batalkan undangan (design/04 §8.1; D-237 butir 4): fokus awal di "Kembali" (aksi merusak). */
+/** Dialog konfirmasi batalkan undangan (design/04-components/05-overlays-feedback.md §1; D-237 butir 4): fokus awal di "Kembali" (aksi merusak). */
 export function RevokeInviteDialog({
     target,
     open,

@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 /**
- * Satu langkah `<ol>` onboarding (design/06 §4, D-94 C2/C3): nomor di lingkaran, judul, status ikon + teks
- * ("Selesai" success / "Belum selesai" muted; warna hanya pelengkap teks, PRD §11.5).
+ * Satu langkah `<ol>` onboarding (domains/02-access-organization/ui.md §2.5, D-94 C2/C3): nomor di lingkaran, judul, status ikon + teks
+ * ("Selesai" success / "Belum selesai" muted; warna hanya pelengkap teks, design/06-accessibility.md §Kontras dan penanda status).
  */
 export function OnboardingStep({
     number,

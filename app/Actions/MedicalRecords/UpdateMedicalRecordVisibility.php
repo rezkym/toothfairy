@@ -17,7 +17,7 @@ class UpdateMedicalRecordVisibility
 {
     /**
      * Mengatur satu field catatan agar terlihat atau tersembunyi bagi pasien [D-25, D-181]. Perubahan = upsert nilai baris,
-     * tidak pernah menghapus baris (schema §1 butir 7). Nilai efektif yang sudah sama: tanpa tulis dan tanpa audit.
+     * tidak pernah menghapus baris (03-data-model.md §Hapus permanen). Nilai efektif yang sudah sama: tanpa tulis dan tanpa audit.
      * Mengembalikan Visit dengan relasi `patient` untuk toast.
      */
     public function handle(Visit $visit, MedicalRecordField $field, bool $visible, User $actor): Visit

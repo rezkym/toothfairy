@@ -34,11 +34,11 @@ beforeAll(() => {
     stubMatchMedia();
 });
 
-// Harapan: design/06 §5 baris `admin/consent-texts` (daftar versi: versi, tanggal, badge "Aktif"/neutral), kontrak D-216
+// Harapan: domains/11-admin-settings/ui.md §2 baris `admin/consent-texts` (daftar versi: versi, tanggal, badge "Aktif"/neutral), kontrak D-216
 // (a) (props `consentTexts` urut versi terbesar dulu; `GET /admin/consent-texts/{id}`), keputusan D-217 (a) (kolom Versi,
 // Judul, Dibuat, Diterbitkan, Status, sr-only "Aksi"; "Nonaktif" neutral; "—" bila belum pernah diterbitkan; "Buka"
 // ber-aria-label "Buka versi {n}"; kosong "Belum ada versi teks persetujuan."; "Buat versi baru" menuju versi aktif atau
-// versi pertama), design/04 §5 (badge, label teks), §7.1 (kosong "—" abu) dan design/07 §3 (tanggal zona klinik).
+// versi pertama), design/04-components/02-cards-alerts-badges.md §7 (badge, label teks), design/04-components/03-tables-lists.md §Tabel dan bingkai gulir (kosong "—" abu) dan design/05-ux-writing.md §15.1 (tanggal zona klinik).
 // D-285 (1): tabel versi = Data Table lewat `AdminListSection` (props `texts: Paginated`, `q`; kalimat kosong milik
 // `AdminListSection`, bukan prop `emptyState`; `usePage` memberi `url`).
 afterEach(cleanup);

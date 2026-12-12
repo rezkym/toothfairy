@@ -5,7 +5,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Schema;
 
-it('DL-15: menyimpan kolom number_sequences persis schema §4.6', function () {
+it('DL-15: menyimpan kolom number_sequences persis 03-data-model.md §5', function () {
     $columns = collect(Schema::getColumns('number_sequences'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -47,7 +47,7 @@ it('DL-15: menolak key urutan yang sama', function () {
         ->toThrow(UniqueConstraintViolationException::class);
 });
 
-it('DL-15, 08 §2.3: factory membuat urutan valid tanpa reservasi nomor', function () {
+it('DL-15, 06-testing-konvensi.md §Factory dan data uji: factory membuat urutan valid tanpa reservasi nomor', function () {
     $sequences = NumberSequence::factory()->count(2)->create();
 
     expect($sequences->pluck('key')->unique())->toHaveCount(2);

@@ -49,12 +49,12 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-// Harapan: design/06 §4 `staff/visits/show` (riwayat dari dokter lain di daftar baris, ACCESS-12) dan `staff/patients/show`
-// tab Kunjungan (daftar baris tanggal, dokter, cabang → `staff/visits/show`), design/04 §7.1/§7.2/§10, kontrak
+// Harapan: domains/06-clinical-records/ui.md §2.1 `staff/visits/show` (riwayat dari dokter lain di daftar baris, ACCESS-12) dan `staff/patients/show`
+// tab Kunjungan (daftar baris tanggal, dokter, cabang → `staff/visits/show`), design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, §Daftar baris dan ringkasan, design/04-components/05-overlays-feedback.md §8, kontrak
 // `StaffVisitHistoryResource` (D-191 e, tanggal di zona `branch_timezone`), teks D-192 (e/f). D-289 (2)(3): Data Table
 // bergaris tanpa cari dan tanpa paginasi (`<section>` berisi `<table>`, baris `<tr>` dengan `data-test` lama); "dokter ·
 // cabang" kini dua kolom (Dokter, Cabang); D-288: tanpa total "{n} kunjungan".
-describe('StaffVisitHistoryList (design/06 §4, D-191 e, D-192)', () => {
+describe('StaffVisitHistoryList (domains/06-clinical-records/ui.md §2.1, D-191 e, D-192)', () => {
     it('D-288, D-289: judul tanpa total, baris tanggal lengkap zona cabang, kolom dokter dan cabang, "Lihat kunjungan" ke staff/visits/{id}', () => {
         render(
             <StaffVisitHistoryList

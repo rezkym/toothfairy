@@ -18,8 +18,8 @@ import type { NotificationItem } from '@/components/notifications/notification-b
 import { NotificationBell } from '@/components/notifications/notification-bell';
 import type { PollingResult } from '@/hooks/use-polling';
 
-// Harapan dari design/04 §8.3 (panel, isi, state, perilaku), design/03 §2.2 butir 1 (titik `--danger-solid`, angka di
-// `aria-label` "Notifikasi, 3 belum dibaca", polling 10 dtk), design/07 §3 ("Hari ini, 14.32"), PRD LIVE-03/04,
+// Harapan dari domains/09-notifications/ui.md §2, §3.1, §5 (panel, isi, state, perilaku), design/03-layout-navigation.md §2.2 butir 1 (titik `--danger-solid`, angka di
+// `aria-label` "Notifikasi, 3 belum dibaca", polling 10 dtk), design/05-ux-writing.md §14.2 ("Hari ini, 14.32"), PRD LIVE-03/04,
 // D-159 (prop opsional `notifications`, POST read/read-all + flash `unread_count`) dan D-160 butir 1–10.
 type VisitOptions = Record<string, (...args: unknown[]) => unknown> & {
     only?: string[];
@@ -136,7 +136,7 @@ afterEach(() => {
     vi.clearAllMocks();
 });
 
-describe('NotificationBell — lonceng (design/03 §2.2 butir 1, design/04 §8.3 Perilaku)', () => {
+describe('NotificationBell — lonceng (design/03-layout-navigation.md §2.2 butir 1, domains/09-notifications/ui.md §3.1)', () => {
     it('LIVE-03: jumlah dari polling unread-count tiap 10 dtk', () => {
         render(<NotificationBell />);
 
@@ -158,7 +158,7 @@ describe('NotificationBell — lonceng (design/03 §2.2 butir 1, design/04 §8.3
             'bg-danger-solid',
         );
         expect(byTest('notification-bell-dot').className).toContain('size-2');
-        // design/02 §5: tanpa badge saturasi penuh berteks putih — angka tidak tampil di lonceng.
+        // design/02-design-tokens.md §5: tanpa badge saturasi penuh berteks putih — angka tidak tampil di lonceng.
         expect(bell().textContent).not.toContain('3');
     });
 
@@ -208,7 +208,7 @@ describe('NotificationBell — komponen kit (D-252, MT-T12.1-03)', () => {
     });
 });
 
-describe('NotificationBell — panel memuat, kosong, gagal (design/04 §8.3 State, D-160 butir 5)', () => {
+describe('NotificationBell — panel memuat, kosong, gagal (domains/09-notifications/ui.md §5, D-160 butir 5)', () => {
     it('buka = partial reload `notifications` (async), 3 skeleton, fokus ke judul panel', () => {
         render(<NotificationBell />);
 
@@ -281,7 +281,7 @@ describe('NotificationBell — panel memuat, kosong, gagal (design/04 §8.3 Stat
     });
 });
 
-describe('NotificationBell — isi panel (design/04 §8.3 Isi panel)', () => {
+describe('NotificationBell — isi panel (domains/09-notifications/ui.md §2)', () => {
     it('header: badge jumlah + "Tandai semua dibaca" hanya bila ada belum dibaca', () => {
         const { rerender } = render(<NotificationBell />);
 

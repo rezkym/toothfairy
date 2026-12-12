@@ -77,7 +77,7 @@ function field(label: string): string | null | undefined {
 }
 
 // Harapan dipindah dari Browser (D-402; semula AuditLogFlowTest "OPS-05, D-219 b" dan "NFR-15, D-218 K1/K6"): sheet detail
-// audit log (design/04 §8.2, D-219 b) read-only: judul = nama aksi, deskripsi = jenis log, baris Waktu (zona klinik + singkatan),
+// audit log (design/04-components/05-overlays-feedback.md §2, D-219 b) read-only: judul = nama aksi, deskripsi = jenis log, baris Waktu (zona klinik + singkatan),
 // Pengguna, Objek; log tamu "Tanpa pengguna (tamu)"; tanpa tombol selain Tutup dan tanpa isian. Isi Keterangan/Sebelum/Sesudah:
 // `audit-log-detail.test.tsx`.
 describe('AuditLogSheet (OPS-05, D-219 b)', () => {

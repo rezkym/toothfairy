@@ -13,7 +13,7 @@ class ListWhatsappDeliveries
 {
     /**
      * Pengiriman OTP terbaru dulu, ID sebagai penentu akhir [D-202, D-255]. Kata kunci dicocokkan hanya ke kolom yang tampil dan
-     * bukan data pasien: kode galat dan label status (D-20). Nomor tujuan tidak dicari (tampil tersamar, 07-security §3). Nomor
+     * bukan data pasien: kode galat dan label status (D-20). Nomor tujuan tidak dicari (tampil tersamar, 04-security-privacy.md §Privasi (WhatsApp)). Nomor
      * tujuan dimuat bersama (`otpChallenge`) agar Resource dapat menyamarkannya tanpa query per baris.
      *
      * @return LengthAwarePaginator<int, WhatsappDeliveryAttempt>

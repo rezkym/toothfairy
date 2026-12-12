@@ -13,14 +13,14 @@ use App\Models\User;
 use App\Models\Visit;
 
 /**
- * MED-04, MED-05, PRD §7.4/§11.3 Approval klinis; halaman `staff/change-requests/index` (MT-T6.4-02 bagian B): design/06 §4
+ * MED-04, MED-05, domains/06-clinical-records/spec.md §4.5 dan domains/06-clinical-records/ui.md §1 Approval klinis; halaman `staff/change-requests/index` (MT-T6.4-02 bagian B): domains/06-clinical-records/ui.md §2.5
  * (tab tautan `Menunggu | Selesai`; tabel pasien, field, pengaju, waktu, badge; sheet perbandingan "Sebelum"/"Sesudah"
  * berlatar `--danger-soft`/`--success-soft`, alasan; dokter "Setujui" di sheet + "Tolak" outline merah → dialog; asisten
- * melihat pengajuannya beserta alasan penolakan), design/03 §2.1 (item "Permintaan perubahan" + hitungan dokter),
- * design/04 §5.2/§7.1/§8.1/§8.2/§9.4, design/07 §5, kontrak D-175/D-176, teks D-177. Props, scope, filter 422 dan
+ * melihat pengajuannya beserta alasan penolakan), design/03-layout-navigation-sidebar.md §2.1 (item "Permintaan perubahan" + hitungan dokter),
+ * design/04-components/02-cards-alerts-badges.md §8.2, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, design/04-components/05-overlays-feedback.md §1, §2, §7, design/06-accessibility.md §Fokus keyboard, kontrak D-175/D-176, teks D-177. Props, scope, filter 422 dan
  * otorisasi sudah dibuktikan Feature (`ChangeRequestIndexTest`, `ReviewMedicalChangeRequestTest`); isi komponen per elemen
  * di Vitest `resources/js/components/change-requests/*.test.tsx`. Di sini hanya alur ujung-ke-ujung, warna terhitung,
- * keyboard dan K1 (08 §3 [D-111]).
+ * keyboard dan K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111]).
  */
 const CHANGE_REQUEST_SHEET = '[data-test="change-request-sheet"]';
 const REJECT_CHANGE_REQUEST_DIALOG = '[data-test="reject-change-request-dialog"]';
@@ -76,7 +76,7 @@ function changeRequestHorizontalScroll(): string
     return '() => document.documentElement.scrollWidth > window.innerWidth';
 }
 
-it('MED-04, MED-05, design/06 §4, D-175, D-177 b/c, D-288: sheet perbandingan Sebelum/Sesudah berlatar token → Setujui → toast, catatan aktif berubah, baris dan hitungan hilang', function () {
+it('MED-04, MED-05, domains/06-clinical-records/ui.md §2.5, D-175, D-177 b/c, D-288: sheet perbandingan Sebelum/Sesudah berlatar token → Setujui → toast, catatan aktif berubah, baris dan hitungan hilang', function () {
     [$doctorUser, $assistant, $record] = changeRequestFixture();
     $request = changeRequestFor($record, $assistant);
     test()->actingAs($doctorUser);
@@ -126,7 +126,7 @@ it('MED-04, MED-05, design/06 §4, D-175, D-177 b/c, D-288: sheet perbandingan S
         ->and($record->version)->toBe(2);
 });
 
-it('MT-T6.5-02, D-178, D-180 g, design/06 §4: sheet perbandingan Odontogram — hanya baris berbeda di "Sebelum"/"Sesudah" berlatar token + "N entri lain tidak berubah."', function () {
+it('MT-T6.5-02, D-178, D-180 g, domains/06-clinical-records/ui.md §2.5: sheet perbandingan Odontogram — hanya baris berbeda di "Sebelum"/"Sesudah" berlatar token + "N entri lain tidak berubah."', function () {
     [$doctorUser, $assistant, $record] = changeRequestFixture();
     $caries = ToothCondition::factory()->create(['code' => 'caries', 'label' => 'Karies (berlubang)']);
     $filling = ToothCondition::factory()->create(['code' => 'filling', 'label' => 'Tambalan']);
@@ -171,7 +171,7 @@ it('MT-T6.5-02, D-178, D-180 g, design/06 §4: sheet perbandingan Odontogram —
     expect($colors)->toBe(['before' => true, 'after' => true, 'scroll' => false]);
 });
 
-it('MED-05, PRD §7.4, design/04 §8.1, D-177 b: Tolak → dialog bernama pasien, fokus awal Kembali, catatan wajib (galat + fokus) → toast, baris hilang', function () {
+it('MED-05, domains/06-clinical-records/spec.md §4.5, design/04-components/05-overlays-feedback.md §1, D-177 b: Tolak → dialog bernama pasien, fokus awal Kembali, catatan wajib (galat + fokus) → toast, baris hilang', function () {
     [$doctorUser, $assistant, $record] = changeRequestFixture();
     $request = changeRequestFor($record, $assistant);
     test()->actingAs($doctorUser);
@@ -198,7 +198,7 @@ it('MED-05, PRD §7.4, design/04 §8.1, D-177 b: Tolak → dialog bernama pasien
         ->and($record->refresh()->complaint)->toBe('Gigi nyeri');
 });
 
-it('D-114, design/07 §5: keyboard — tab tautan bercincin fokus, Enter membuka sheet, fokus terkurung, Tolak → dialog lalu Esc kembali ke sheet, Esc menutup sheet dan fokus kembali ke pemicu', function () {
+it('D-114, design/06-accessibility.md §Fokus keyboard: keyboard — tab tautan bercincin fokus, Enter membuka sheet, fokus terkurung, Tolak → dialog lalu Esc kembali ke sheet, Esc menutup sheet dan fokus kembali ke pemicu', function () {
     [$doctorUser, $assistant, $record] = changeRequestFixture();
     $request = changeRequestFor($record, $assistant);
     $trigger = "view-change-request-{$request->id}";
@@ -235,7 +235,7 @@ it('D-114, design/07 §5: keyboard — tab tautan bercincin fokus, Enter membuka
     expect($request->refresh()->status)->toBe(ChangeRequestStatus::Pending);
 });
 
-it('NFR-01, design/03 §6/§7, design/04 §1/§8.2, design/06 §4 (dua kolom), K1: tabel dan sheet tanpa scroll horizontal di 390/768/1440 dengan teks panjang; Sebelum/Sesudah berdampingan; target sentuh', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/03-layout-navigation-tab.md §7, design/04-components/01-buttons-forms.md §1, design/04-components/05-overlays-feedback.md §2, domains/06-clinical-records/ui.md §2.5 (dua kolom), K1: tabel dan sheet tanpa scroll horizontal di 390/768/1440 dengan teks panjang; Sebelum/Sesudah berdampingan; target sentuh', function () {
     [$doctorUser, $assistant, $record] = changeRequestFixture('Nama Pasien Yang Sangat Panjang Sekali Untuk Menguji Tata Letak Baris');
     $long = str_repeat('Keluhan panjang untuk menguji pembungkusan teks di sheet perbandingan. ', 6);
     $request = changeRequestFor($record, $assistant, [

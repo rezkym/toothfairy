@@ -18,7 +18,7 @@ const badgeVariants = cva(
         outline:
           "text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
       },
-      // Latar / teks tiap tone = design/04-components.md §5.
+      // Latar / teks tiap tone = design/04-components/02-cards-alerts-badges.md §8.
       tone: {
         neutral: "border-transparent bg-muted text-neutral-foreground",
         info: "border-transparent bg-info-soft text-info-foreground",

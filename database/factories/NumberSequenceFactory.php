@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Models\NumberSequence;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 /** @extends Factory<NumberSequence> */
 class NumberSequenceFactory extends Factory
@@ -12,7 +13,8 @@ class NumberSequenceFactory extends Factory
     public function definition(): array
     {
         return [
-            'key' => 'medical_record:'.fake('id_ID')->unique()->numberBetween(1000, 9999),
+            // D-547: wilayah nama factory:, tidak pernah dipakai aplikasi, jadi tidak mungkin sama dengan kunci aplikasi.
+            'key' => 'factory:'.Str::lower(Str::ulid()),
             'last_number' => 0,
         ];
     }

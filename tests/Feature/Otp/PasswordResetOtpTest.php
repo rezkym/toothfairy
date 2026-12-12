@@ -25,8 +25,8 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 
 /*
-| Bagian "minta OTP" alur lupa password (MT-T7.3-01). Harapan dari: PRD §5.7 (butir 2, 4, 7), AUTH-10, AUTH-11,
-| 03-system-design.md §5.6, 07-security.md §3 dan §7, 08-testing.md TC-33, serta keputusan D-199.
+| Bagian "minta OTP" alur lupa password (MT-T7.3-01). Harapan dari: domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP, AUTH-10, AUTH-11,
+| domains/01-auth-account/backend.md §3, 04-security-privacy.md §Privasi (OTP) dan §Audit, domains/01-auth-account/tests.md §1 TC-33, serta keputusan D-199.
 | Bagian verifikasi OTP dan reset password ditambahkan MT-T7.3-02 ke file ini (harapan bagian ini tidak diubah).
 */
 
@@ -78,7 +78,7 @@ it('AUTH-10: pengguna yang sudah login tidak bisa membuka halaman lupa password 
     Queue::assertNothingPushed();
 });
 
-it('PRD §5.7 butir 7, 07 §3: respons sama persis untuk nomor terdaftar, tidak terdaftar, dan akun nonaktif', function (string $scenario) {
+it('domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP, 04-security-privacy.md §Privasi (OTP): respons sama persis untuk nomor terdaftar, tidak terdaftar, dan akun nonaktif', function (string $scenario) {
     if ($scenario === 'terdaftar') {
         User::factory()->create(['phone' => OTP_TEST_PHONE]);
     }
@@ -159,7 +159,7 @@ it('OPS-03, DL-28: job dikirim ke queue otp membawa ID challenge dan request_id 
     Queue::assertPushed(SendPasswordResetOtp::class, 1);
 });
 
-it('PRD §5.7: nomor tidak terdaftar atau akun nonaktif tidak membuat challenge atau job', function (bool $inactive) {
+it('domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP: nomor tidak terdaftar atau akun nonaktif tidak membuat challenge atau job', function (bool $inactive) {
     if ($inactive) {
         User::factory()->create(['phone' => OTP_TEST_PHONE, 'account_status' => AccountStatus::Inactive]);
     }
@@ -200,7 +200,7 @@ it('AUTH-11: challenge lama (pending dan verified) menjadi expired, status lain 
         ->and(OtpChallenge::query()->where('status', OtpStatus::Pending)->where('user_id', $user->id)->count())->toBe(1);
 });
 
-it('07 §3: kode OTP asli tidak ada di database, activitylog, session, respons, maupun props halaman', function () {
+it('04-security-privacy.md §Privasi (OTP): kode OTP asli tidak ada di database, activitylog, session, respons, maupun props halaman', function () {
     User::factory()->create(['phone' => OTP_TEST_PHONE]);
 
     $response = otpRequest();
@@ -221,7 +221,7 @@ it('07 §3: kode OTP asli tidak ada di database, activitylog, session, respons, 
     }
 });
 
-it('07 §7: audit auth hanya untuk nomor terdaftar dan aktif, tanpa nomor, OTP, request_id, atau IP', function () {
+it('04-security-privacy.md §Audit: audit auth hanya untuk nomor terdaftar dan aktif, tanpa nomor, OTP, request_id, atau IP', function () {
     $user = User::factory()->create(['phone' => OTP_TEST_PHONE]);
 
     otpRequest();
@@ -412,14 +412,14 @@ it('AUTH-10: pengguna login diarahkan dari halaman verify-otp ke dashboard', fun
         ->assertRedirect(route('dashboard'));
 });
 
-it('DL-01, 03 §5.6: route reset password lewat email tetap tidak ada', function () {
+it('DL-01, domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP: route reset password lewat email tetap tidak ada', function () {
     expect(Route::has('password.email'))->toBeFalse()
         ->and(Route::has('password.reset'))->toBeFalse();
 });
 
 /*
 | Bagian "verifikasi OTP" dan "reset password dengan token" (MT-T7.3-02, keputusan D-200). Harapan dari: AUTH-10,
-| AUTH-11 (maks 5 kesalahan), PRD §5.7 butir 4 dan 7, 03 §5.6, 07 §2 (Sesi), §3, §7, TC-33 (OTP expired, percobaan
+| AUTH-11 (maks 5 kesalahan), domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP, domains/01-auth-account/backend.md §3, 04-security-privacy.md §Auth (Sesi), §Privasi (OTP), §Audit, TC-33 (OTP expired, percobaan
 | ke-6). Bagian di atas (minta OTP) tidak diubah.
 */
 
@@ -497,7 +497,7 @@ it('AUTH-10: verifikasi tanpa nomor di session diarahkan ke forgot-password tanp
     expect(OtpChallenge::query()->sole()->status)->toBe(OtpStatus::Pending);
 });
 
-it('AUTH-10, AUTH-11, 07 §3: kode benar → token 64 hex di session, hanya SHA-256 di database, berlaku 15 menit, status verified', function () {
+it('AUTH-10, AUTH-11, 04-security-privacy.md §Privasi (OTP): kode benar → token 64 hex di session, hanya SHA-256 di database, berlaku 15 menit, status verified', function () {
     [$user, $otp] = otpStartedFlow();
     $sessionIdBefore = session()->getId();
 
@@ -524,7 +524,7 @@ it('AUTH-10, AUTH-11, 07 §3: kode benar → token 64 hex di session, hanya SHA-
         ->and($activity->properties->toArray())->toEqual(['user_id' => $user->id, 'result' => 'success', 'method' => 'whatsapp_otp']);
 });
 
-it('07 §3: OTP dan token reset tidak ada di activity_log, database (selain hash), log, props, atau flash', function () {
+it('04-security-privacy.md §Privasi (OTP): OTP dan token reset tidak ada di activity_log, database (selain hash), log, props, atau flash', function () {
     Log::spy();
     [, $otp] = otpStartedFlow(temporaryAccount: true);
 
@@ -757,7 +757,7 @@ it('AUTH-10, D-200: GET /reset-password dengan token di session menampilkan auth
     expect($response->getContent())->not->toContain($token, OTP_TEST_PHONE);
 });
 
-it('AUTH-10, AUTH-14, 07 §2: reset sukses — hash password baru, must_change_password false, status used, sesi dirotasi, sesi lain dan remember_token dibersihkan, login otomatis, audit', function () {
+it('AUTH-10, AUTH-14, 04-security-privacy.md §Auth: reset sukses — hash password baru, must_change_password false, status used, sesi dirotasi, sesi lain dan remember_token dibersihkan, login otomatis, audit', function () {
     $user = User::factory()->temporaryAccount()->withCurrentConsent()->create(['phone' => OTP_TEST_PHONE]);
     $user->forceFill(['remember_token' => 'token-ingat-lama'])->save();
     [$challenge, $token] = otpVerifiedChallenge($user);
@@ -812,7 +812,7 @@ it('AUTH-10, TC-33: alur lengkap — minta OTP, verifikasi, reset, lalu login de
     $this->assertGuest();
 });
 
-it('AUTH-10, 07 §3: token kedaluwarsa/dipakai/diganti/salah/akun nonaktif ditolak netral tanpa mengubah data', function (string $scenario) {
+it('AUTH-10, 04-security-privacy.md §Privasi (OTP): token kedaluwarsa/dipakai/diganti/salah/akun nonaktif ditolak netral tanpa mengubah data', function (string $scenario) {
     $user = User::factory()->temporaryAccount()->create([
         'phone' => OTP_TEST_PHONE,
         'account_status' => $scenario === 'akun nonaktif' ? AccountStatus::Inactive : AccountStatus::Active,
@@ -898,7 +898,7 @@ it('D-62: password sementara ditolak dengan pesan khusus', function () {
         ->assertSessionHasErrors(['password' => 'Buat password baru yang berbeda dari password sementara.']);
 });
 
-it('07 §2, D-66: kegagalan invalidasi sesi membatalkan password, status used, dan audit', function () {
+it('04-security-privacy.md §Auth, D-66: kegagalan invalidasi sesi membatalkan password, status used, dan audit', function () {
     $user = User::factory()->temporaryAccount()->create(['phone' => OTP_TEST_PHONE]);
     $previousPassword = $user->password;
     [$challenge, $token] = otpVerifiedChallenge($user);
@@ -913,7 +913,7 @@ it('07 §2, D-66: kegagalan invalidasi sesi membatalkan password, status used, d
     $this->assertDatabaseCount('activity_log', 0);
 });
 
-it('AUTH-11, 05 §1: verifikasi dan reset tidak menghapus baris otp_challenges maupun user (tanpa hard delete)', function () {
+it('AUTH-11, 03-data-model.md §1: verifikasi dan reset tidak menghapus baris otp_challenges maupun user (tanpa hard delete)', function () {
     [$user, $otp] = otpStartedFlow(temporaryAccount: true);
     otpVerify($otp);
     $this->post(route('password.new.store'), ['password' => OTP_TEST_NEW_PASSWORD, 'password_confirmation' => OTP_TEST_NEW_PASSWORD]);

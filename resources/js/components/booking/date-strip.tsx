@@ -46,7 +46,7 @@ type DateStripProps = {
 const VISIBLE_CARDS = 7;
 
 /**
- * Strip tanggal (design/05 §3.1): tujuh kartu, panah geser tujuh hari, pemilih bulan, `radiogroup`.
+ * Strip tanggal (domains/04-booking/ui.md §3.1): tujuh kartu, panah geser tujuh hari, pemilih bulan, `radiogroup`.
  * `dates` memuat satu entri per hari berurutan dalam horizon, jadi jendela dipegang sebagai indeks awal.
  */
 export function DateStrip({
@@ -317,7 +317,7 @@ function DateCard({
     );
 }
 
-// design/05 §3.1: hanya tiga keterangan; hari bersesi tanpa sisa kuota disebut "Penuh" [D-106 butir 5].
+// domains/04-booking/ui.md §3.1: hanya tiga keterangan; hari bersesi tanpa sisa kuota disebut "Penuh" [D-106 butir 5].
 function availabilityText(day: DateStripDate): string {
     if (!day.has_sessions) {
         return 'Tidak ada sesi';

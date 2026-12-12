@@ -8,7 +8,7 @@ import { formatDateTimeWithZone } from '@/lib/format-date';
 const columnHelper = createDataTableColumnHelper<Invite>();
 
 /**
- * Kolom tabel undangan (design/06 §4, ACCESS-03; D-249, D-265). `id` kolom yang dapat diurutkan = kunci whitelist
+ * Kolom tabel undangan (domains/02-access-organization/ui.md §2.4, ACCESS-03; D-249, D-265). `id` kolom yang dapat diurutkan = kunci whitelist
  * `AssistantInviteIndexRequest::inviteListSort()`.
  */
 export const inviteColumns = columnHelper.columns([

@@ -52,7 +52,7 @@ import { create as walkIn } from '@/routes/staff/walk-in';
 export type PermissionNavLeaf = NavLeaf & { permission: string };
 
 /**
- * Definisi item menu (design/03 §2.1, D-262). Susunan induk-anak dan syarat tampil ada di `nav-groups.ts`;
+ * Definisi item menu (design/03-layout-navigation-sidebar.md §2.1, D-262). Susunan induk-anak dan syarat tampil ada di `nav-groups.ts`;
  * hanya visibilitas menu, server tetap memeriksa Policy.
  */
 export const dashboardNavItem: NavLeaf = {

@@ -32,9 +32,9 @@ function DoctorMenuCell({ doctor }: { doctor: Doctor }) {
 const columnHelper = createDataTableColumnHelper<Doctor>();
 
 /**
- * Kolom tabel dokter `admin/doctors` (design/06 §5, SCHED-02, OPS-07; teks D-79, D-231, D-255, D-265): nama tampil + nama
+ * Kolom tabel dokter `admin/doctors` (domains/02-access-organization/ui.md §2.2, SCHED-02, OPS-07; teks D-79, D-231, D-255, D-265): nama tampil + nama
  * akun, cabang (chip), toleransi keterlambatan, jumlah asisten, status (badge), dan menu baris. Tanpa urut kolom. Ponsel:
- * daftar tiga baris (design/03 §6): baris 1 nama + status + menu, baris 2 cabang + toleransi, baris 3 jumlah asisten.
+ * daftar tiga baris (design/03-layout-navigation.md §6): baris 1 nama + status + menu, baris 2 cabang + toleransi, baris 3 jumlah asisten.
  */
 export const doctorColumns = columnHelper.columns([
     columnHelper.accessor('display_name', {

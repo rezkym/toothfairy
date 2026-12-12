@@ -43,7 +43,7 @@ type StepState = 'pending' | 'active' | 'done';
 type ConnectorState = 'pending' | 'running' | 'done';
 type Snapshot = { step: WizardStep; allDone: boolean };
 
-// Warna D-320 (design/04 §15.2 "Stepper lembut v2", A1 §5): satu sumber per keadaan; border Selesai dan cincin Aktif 1px
+// Warna D-320 (domains/08-assistant-calendar/ui-panels.md §3.11 "Stepper lembut v2", A1 §5): satu sumber per keadaan; border Selesai dan cincin Aktif 1px
 // (kelas skala; 1.5px dokumen tidak ada di skala, jawaban orchestrator msg_cfac8d13ef19).
 const CIRCLE: Record<StepState, string> = {
     pending: 'border border-input bg-card text-muted-foreground',
@@ -51,7 +51,7 @@ const CIRCLE: Record<StepState, string> = {
     done: 'border border-success-border bg-success-soft text-success-solid',
 };
 // Gerak: hanya warna/transform/stroke-dashoffset dengan token `--motion-stepper-*` + `--motion-panel-ease`; reduced
-// motion = langsung (02 §7.5, §10).
+// motion = langsung (design/02-design-tokens-ukuran.md §7.5, design/02-design-tokens.md §10).
 const CIRCLE_MOTION =
     'transition-colors duration-(--motion-stepper-duration) ease-(--motion-panel-ease) motion-reduce:animate-none motion-reduce:transition-none';
 const FILL_MOTION =
@@ -73,7 +73,7 @@ const FILL_COLOR: Record<ConnectorState, string> = {
 };
 
 /**
- * Jeda per perubahan keadaan (urutan design/04 §15.2, total ±450ms). Lanjut: lingkaran lama 0ms, garis lama mengisi
+ * Jeda per perubahan keadaan (urutan domains/08-assistant-calendar/ui-panels.md §3.11, total ±450ms). Lanjut: lingkaran lama 0ms, garis lama mengisi
  * 100ms lalu berwarna selesai 400ms, lingkaran baru (+ `scale` 0,92→1) dan garis berikutnya 250ms. Sebelumnya: kebalikan
  * (lingkaran/garis yang mundur 0ms, garis lama berwarna kembali 0ms lalu menyusut 100ms, lingkaran tujuan 250ms).
  */
@@ -116,7 +116,7 @@ function connectorState(
 }
 
 /**
- * Stepper wizard pemeriksaan (design/04 §15.2; D-312 U1, warna dan gerak D-320): empat kolom sama lebar, tiap kolom
+ * Stepper wizard pemeriksaan (domains/08-assistant-calendar/ui-panels.md §3.11; D-312 U1, warna dan gerak D-320): empat kolom sama lebar, tiap kolom
  * lingkaran → "LANGKAH n" → judul. Keadaan sebelumnya diingat agar transisi maju/mundur memakai urutan dokumen; panel
  * yang baru dibuka tampil tanpa jeda. `allDone` = sesaat sesudah Simpan.
  */

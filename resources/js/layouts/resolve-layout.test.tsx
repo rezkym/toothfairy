@@ -16,7 +16,7 @@ function pageOf(roles: string[] | null): Page {
     } as unknown as Page;
 }
 
-// design/03 §1, §3.1 dan D-260: halaman settings/* milik akun pasien memakai kerangka pasien (bottom nav tetap tampil);
+// design/03-layout-navigation.md §1, §3.1 dan D-260: halaman settings/* milik akun pasien memakai kerangka pasien (bottom nav tetap tampil);
 // akun yang juga petugas tetap memakai kerangka petugas agar sidebar petugas tidak hilang di ponsel (jawaban orchestrator, Q8).
 describe('resolveLayout (D-260)', () => {
     it.each([

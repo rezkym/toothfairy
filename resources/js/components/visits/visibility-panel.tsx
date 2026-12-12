@@ -15,7 +15,7 @@ import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 
 /**
- * Tab Visibilitas `staff/visits/show` (design/06 §4, MED-08, ODONTO-07, D-25, D-36; kontrak D-181/D-182; keputusan D-183):
+ * Tab Visibilitas `staff/visits/show` (domains/06-clinical-records/ui.md §2.4, MED-08, ODONTO-07, D-25, D-36; kontrak D-181/D-182; keputusan D-183):
  * switch per field termasuk "Odontogram" (tanpa catatan internal) + status teks. Klik = PUT satu field, menunggu respons
  * (tidak optimistic); selama proses semua switch nonaktif; status baru datang dari props + toast server. Tanpa izin:
  * switch hanya-baca + alert info (+ "Minta izin ke dokter" bila server memberi URL prefill D-173). Catatan medis belum

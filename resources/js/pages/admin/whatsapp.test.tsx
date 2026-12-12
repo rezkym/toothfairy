@@ -85,7 +85,7 @@ function renderPage(overrides: Partial<ComponentProps<typeof Whatsapp>> = {}) {
     );
 }
 
-// Harapan dipindah dari Browser (D-402): design/06 §5 baris admin/whatsapp, D-202 dan D-203 (judul, h1; kartu status lalu kartu
+// Harapan dipindah dari Browser (D-402): domains/11-admin-settings/ui.md §2 (baris admin/whatsapp), D-202 dan D-203 (judul, h1; kartu status lalu kartu
 // pengiriman; "Diperiksa pada" zona klinik; nomor tujuan tersamar; QR hanya saat perlu pairing; tanpa tombol utama —
 // "Pairing ulang" berupa outline merah).
 describe('admin/whatsapp (OPS-02, OPS-04, D-202, D-203)', () => {
@@ -119,7 +119,7 @@ describe('admin/whatsapp (OPS-02, OPS-04, D-202, D-203)', () => {
         expect(document.querySelector('[data-test="whatsapp-qr"]')).toBeNull();
     });
 
-    it('design/06 §5: tanpa tombol utama di halaman (Pairing ulang berupa outline)', () => {
+    it('domains/11-admin-settings/ui.md §2: tanpa tombol utama di halaman (Pairing ulang berupa outline)', () => {
         renderPage();
 
         const primary = Array.from(

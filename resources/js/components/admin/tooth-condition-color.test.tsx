@@ -6,8 +6,8 @@ import {
     ToothConditionColor,
 } from '@/components/admin/tooth-condition-color';
 
-// Harapan: D-215 (d) — warna kondisi = nilai data klinik `#RRGGBB` (schema §4.8.6); kotak 16px hanya bila nilai sah,
-// nilai hex selalu tertulis di sampingnya (WCAG 1.4.1, design/07 §5), kosong = teks "Belum diatur" (design/06 §5).
+// Harapan: D-215 (d) — warna kondisi = nilai data klinik `#RRGGBB` (domains/07-odontogram/data.md §1.1); kotak 16px hanya bila nilai sah,
+// nilai hex selalu tertulis di sampingnya (WCAG 1.4.1, design/06-accessibility.md §Kontras dan penanda status), kosong = teks "Belum diatur" (domains/07-odontogram/ui.md §3.9).
 afterEach(cleanup);
 
 function swatch(): HTMLElement | null {

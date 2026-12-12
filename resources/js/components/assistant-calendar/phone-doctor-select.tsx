@@ -21,7 +21,7 @@ type PhoneDoctorSelectProps = {
 };
 
 /**
- * Pemilih dokter di ponsel (<768px) tanpa pilihan "Semua dokter" (design/04 §14.9, D-319 (7); tafsiran disetujui
+ * Pemilih dokter di ponsel (<768px) tanpa pilihan "Semua dokter" (domains/08-assistant-calendar/ui.md §6.2, D-319 (7); tafsiran disetujui
  * orchestrator): satu dokter per layar. `DataTableFilterSelect` selalu memuat pilihan "Semua", jadi dipakai `ui/select`
  * dengan kelas pemicu/item yang sama; pemicu hanya menampilkan nama dokter (lebar sempit), nama aksesibel "Dokter".
  */

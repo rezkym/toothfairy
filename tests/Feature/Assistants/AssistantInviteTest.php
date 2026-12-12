@@ -320,7 +320,7 @@ it('D-83: hanya undangan pending belum kedaluwarsa belum terpakai dapat dicabut'
     $this->assertDatabaseCount('activity_log', 0);
 })->with(['accepted', 'revoked', 'expired', 'waktu']);
 
-it('D-83, design/06: props tabel dibatasi dokter pemilik dan whitelist Resource termasuk status expired efektif', function () {
+it('D-83, domains/02-access-organization/ui.md §2.4: props tabel dibatasi dokter pemilik dan whitelist Resource termasuk status expired efektif', function () {
     $assignment = DoctorAssistantAssignment::factory()->create([
         'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'assistant_user_id' => $this->assistant->id,
     ]);

@@ -11,7 +11,7 @@ import { FOCUS_RING } from '@/components/patients/patient-link-styles';
 import { cn } from '@/lib/utils';
 import { show } from '@/routes/staff/patients';
 
-/** Tab ber-URL (design/03 §7): Ringkasan | Kunjungan (D-192 e) | Lampiran | Kontrol, tanpa Odontogram [D-36]. */
+/** Tab ber-URL (design/03-layout-navigation-tab.md §Tab ber-URL): Ringkasan | Kunjungan (D-192 e) | Lampiran | Kontrol, tanpa Odontogram [D-36]. */
 const TABS = [
     { value: 'summary', label: 'Ringkasan', icon: LayoutGrid, clinical: false },
     {
@@ -47,7 +47,7 @@ export function patientTab(url: string, canViewClinical: boolean): PatientTab {
 }
 
 /**
- * Menu bagian `staff/patients/show` (design/03 §7a, D-340, D-342, D-343): daftar tegak di panel kiri mulai 1280px; di
+ * Menu bagian `staff/patients/show` (design/03-layout-navigation-tab.md §7a, D-340, D-342, D-343): daftar tegak di panel kiri mulai 1280px; di
  * bawahnya tab pil yang bisa digeser. Tanpa hak klinis hanya "Ringkasan" yang tersisa, sehingga menu tidak dirender sama
  * sekali (Admin, Superadmin) [D-242 butir 2].
  */

@@ -21,7 +21,7 @@ use App\Support\ListPagination;
 use Carbon\CarbonImmutable;
 
 /**
- * D-255 (T12.7b, MT-T12.7b-02): halaman operasional berpaginasi, bisa dicari, dan responsif. Per halaman (pola K1, 08 §3):
+ * D-255 (T12.7b, MT-T12.7b-02): halaman operasional berpaginasi, bisa dicari, dan responsif. Per halaman (pola K1, 06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar):
  * 390/768/1440 tanpa scroll horizontal halaman, rentang "1–10 dari 11" di baris bawah tabel (bawaan 10 per halaman D-286,
  * baris bawah D-304), cari `q` otomatis setelah mengetik (D-287) menampilkan kalimat "cocok", fokus keyboard pada tombol tabel
  * dan "Ke halaman berikutnya" (D-294), dan potret di tests/Browser/Screenshots (disalin ke

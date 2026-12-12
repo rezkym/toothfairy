@@ -54,7 +54,7 @@ dataset('aksi antrean', [
     'pulihkan' => ['restore', RestoreAppointmentToQueue::class, AppointmentStatus::NoShow, AppointmentStatus::Waiting],
 ]);
 
-it('glossary §4, D-147: permission queue.manage wajib, termasuk Superadmin, dan appointments.manage tidak menggantikannya', function (string $ability, string $action, AppointmentStatus $from) {
+it('domains/02-access-organization/spec.md §6.3, D-147: permission queue.manage wajib, termasuk Superadmin, dan appointments.manage tidak menggantikannya', function (string $ability, string $action, AppointmentStatus $from) {
     $appointment = ($this->prepare)($this->session, $from);
     Role::findByName('doctor')->revokePermissionTo('queue.manage');
     try {
@@ -129,7 +129,7 @@ it('D-120/147: dokter nonaktif ditolak 404 tetapi Superadmin berizin tetap boleh
     expect($appointment->refresh()->status)->toBe($to);
 })->with('aksi antrean');
 
-it('schema §5.1, D-147: SELECT pertama Action mengunci baris sesi', function (string $ability, string $action, AppointmentStatus $from) {
+it('domains/05-queue/data.md §3, D-147: SELECT pertama Action mengunci baris sesi', function (string $ability, string $action, AppointmentStatus $from) {
     $appointment = ($this->prepare)($this->session, $from);
     $queries = [];
     DB::listen(function (QueryExecuted $query) use (&$queries): void {

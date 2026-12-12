@@ -33,7 +33,7 @@ import {
 } from '@/lib/json-post';
 import { store } from '@/routes/staff/assistant-invites';
 
-/** Bentuk BranchOptionResource dan `inviteSettings` (03-system-design §2.2, D-83). */
+/** Bentuk BranchOptionResource dan `inviteSettings` (domains/02-access-organization/backend.md §5, D-83). */
 export type BranchOption = { id: number; name: string };
 export type InviteSettings = {
     valid_days_default: number;
@@ -265,7 +265,7 @@ function InviteDialogBody({
 }
 
 /**
- * Dialog "Buat undangan asisten" (design/04 §8.1, teks D-84). Fokus kembali ke tombol pemicu lewat
+ * Dialog "Buat undangan asisten" (design/04-components/05-overlays-feedback.md §1, teks D-84). Fokus kembali ke tombol pemicu lewat
  * `onCloseAutoFocus` milik halaman. Tahap 1 form (cabang wajib eksplisit + masa berlaku, D-23), tahap 2 kode sekali.
  */
 export function InviteDialog({

@@ -19,7 +19,7 @@ class ReorderQueue
 
     public const MIN_APPOINTMENTS = 2;
 
-    /** Batas unsignedSmallInteger appointments.sort_order (schema §4.4). */
+    /** Batas unsignedSmallInteger appointments.sort_order (domains/04-booking/data.md §1.1). */
     private const MAX_SORT_ORDER = 65535;
 
     public function __construct(private readonly RecordAppointmentEvent $recordAppointmentEvent) {}

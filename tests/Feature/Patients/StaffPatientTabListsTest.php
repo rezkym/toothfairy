@@ -176,7 +176,7 @@ it('D-128/D-191: cakupan data tab tidak melebar — kunjungan dokter lain tidak 
         ->and(($this->open)(['tab' => 'files', 'q' => 'Berkas Dokter Lain'])->inertiaProps('files.data'))->toBe([]);
 });
 
-it('D-255, 06-code-style F3: query tiap tab tidak tumbuh seiring jumlah baris (eager loading, preventLazyLoading aktif)', function (string $tab) {
+it('D-255, 05-code-style.md §7.3: query tiap tab tidak tumbuh seiring jumlah baris (eager loading, preventLazyLoading aktif)', function (string $tab) {
     $seed = function (int $count) {
         foreach (range(1, $count) as $unused) {
             $visit = ($this->makeVisit)(null, Branch::factory()->create());

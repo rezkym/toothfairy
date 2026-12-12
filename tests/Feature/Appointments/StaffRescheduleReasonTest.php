@@ -11,7 +11,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Spatie\Activitylog\Models\Activity;
 
-// 03-system-design §2.2 "Field `reason` reschedule (B2)" [D-316 (a), OQ-72]. Test lama RescheduleAppointmentTest tidak diubah.
+// domains/04-booking/backend.md §2 (field `reason` ubah jadwal petugas) [D-316 (a), OQ-72]. Test lama RescheduleAppointmentTest tidak diubah.
 beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2036-11-10 00:00:00', 'UTC'));
     $doctor = User::factory()->doctor()->withCurrentConsent()->create()->doctor()->sole();

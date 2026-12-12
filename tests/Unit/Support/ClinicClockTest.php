@@ -6,7 +6,7 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-it('PRD §9.3/D-50: mengonversi UTC ke zona cabang tanpa mengubah input', function (string $utcTime, string $timezone, string $expected) {
+it('03-data-model.md §Waktu, D-50: mengonversi UTC ke zona cabang tanpa mengubah input', function (string $utcTime, string $timezone, string $expected) {
     $utc = CarbonImmutable::parse($utcTime, 'UTC');
 
     $local = ClinicClock::toBranchTimezone($utc, $timezone);
@@ -23,7 +23,7 @@ it('PRD §9.3/D-50: mengonversi UTC ke zona cabang tanpa mengubah input', functi
     'zona eksplisit UTC' => ['2026-11-07 03:15:00.123456', 'UTC', '2026-11-07 03:15:00.123456'],
 ]);
 
-it('PRD §9.3/D-50: mengonversi waktu cabang ke UTC tanpa mengubah input', function (string $localTime, string $timezone, string $expected) {
+it('03-data-model.md §Waktu, D-50: mengonversi waktu cabang ke UTC tanpa mengubah input', function (string $localTime, string $timezone, string $expected) {
     $local = CarbonImmutable::parse($localTime, $timezone);
 
     $utc = ClinicClock::toUtc($local);

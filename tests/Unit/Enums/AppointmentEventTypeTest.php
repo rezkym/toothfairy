@@ -5,7 +5,7 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-it('memiliki nilai sesuai glossary §5.4', function () {
+it('memiliki nilai sesuai domains/04-booking/spec.md §6', function () {
     expect(array_map(fn (AppointmentEventType $case) => $case->value, AppointmentEventType::cases()))
         ->toEqualCanonicalizing([
             'status_changed',
@@ -13,7 +13,7 @@ it('memiliki nilai sesuai glossary §5.4', function () {
         ]);
 });
 
-it('menampilkan label UI sesuai glossary §5.4', function (AppointmentEventType $case, string $label) {
+it('menampilkan label UI sesuai domains/04-booking/spec.md §6', function (AppointmentEventType $case, string $label) {
     expect($case->label())->toBe($label);
 })->with([
     [AppointmentEventType::StatusChanged, 'Status berubah'],

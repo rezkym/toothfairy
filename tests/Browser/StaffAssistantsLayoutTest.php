@@ -44,7 +44,7 @@ function assistantsLayoutDoctor(): User
 }
 
 /**
- * Halaman `staff/assistants` di `$width`. Pola K1 (08 §3 [D-111] butir 2): loop lebar memanggilnya dengan `$page = null` pada
+ * Halaman `staff/assistants` di `$width`. Pola K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111] butir 2): loop lebar memanggilnya dengan `$page = null` pada
  * lebar pertama (satu `visit`), lalu menyerahkan `$page` itu kembali pada lebar berikutnya: `resize` + `navigate` (pemuatan ulang
  * penuh; `$query` boleh berbeda per putaran).
  */
@@ -209,7 +209,7 @@ it('D-330: 390px — segmen "Asisten (n) | Undangan (n)" di bawah bar cari, satu
     $page->assertNoConsoleLogs();
 });
 
-it('D-330, design/07 §5: keyboard — Tab dari kolom cari ke segmen (item aktif), cincin fokus 2px; panah memindah fokus dan Enter memilih', function () {
+it('D-330, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal: keyboard — Tab dari kolom cari ke segmen (item aktif), cincin fokus 2px; panah memindah fokus dan Enter memilih', function () {
     assistantsLayoutDoctor();
 
     $page = assistantsLayoutPage(390);

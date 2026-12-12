@@ -44,7 +44,7 @@ type AppointmentDetailPanelProps = {
 };
 
 /**
- * Panel detail pendaftaran (design/04 §17; D-310 butir 2, 5, 6; D-312 U3): dimuat saat dibuka (skeleton `bg-muted`),
+ * Panel detail pendaftaran (domains/08-assistant-calendar/ui.md §2.9, domains/08-assistant-calendar/ui-panels.md §3.10; D-310 butir 2, 5, 6; D-312 U3): dimuat saat dibuka (skeleton `bg-muted`),
  * rel ikon kiri, header (No. Referensi + `source_label`), kartu pasien + dropdown Status, baris info Sesi · No. antrean ·
  * Dokter & cabang, alasan, ringkasan simpan wizard, informasi umum whitelist, dan kaki panel.
  */
@@ -157,7 +157,7 @@ function DetailContent({
     // Dibaca saat dialog sudah tertutup (state `rejectOpener` sudah null).
     const rejectOpenerRef = useRef<HTMLElement | null>(null);
 
-    /** Dialog Tolak dibuka/ditutup: polling kalender dijeda selama terbuka (03 §2.2 D-316 (7); R2-REVIEW R4). */
+    /** Dialog Tolak dibuka/ditutup: polling kalender dijeda selama terbuka (domains/08-assistant-calendar/ui.md §5 D-316 (7); R2-REVIEW R4). */
     function setRejecting(opener: HTMLElement | null): void {
         if (opener !== null) {
             rejectOpenerRef.current = opener;
@@ -336,7 +336,7 @@ function InfoRows({ detail }: { detail: CalendarAppointmentDetail }) {
 }
 
 /**
- * Jadwal lama permintaan pindah jadwal pasien (D-323, design/04 §17): sumur `--muted` dengan kotak ikon `CalendarClock`;
+ * Jadwal lama permintaan pindah jadwal pasien (D-323, domains/08-assistant-calendar/ui-panels.md §3.10): sumur `--muted` dengan kotak ikon `CalendarClock`;
  * `note` server ditampilkan apa adanya dan tidak dirender bila null.
  */
 function RescheduleFrom({ origin }: { origin: CalendarRescheduleFrom }) {
@@ -446,7 +446,7 @@ function GeneralInfo({ detail }: { detail: CalendarAppointmentDetail }) {
     );
 }
 
-/** Skeleton seukuran isi: kartu pasien, tiga baris info, grid umum (design/04 §17, §10). */
+/** Skeleton seukuran isi: kartu pasien, tiga baris info, grid umum (domains/08-assistant-calendar/ui-panels.md §3.10, design/04-components/05-overlays-feedback.md §8). */
 function DetailSkeleton() {
     return (
         <div

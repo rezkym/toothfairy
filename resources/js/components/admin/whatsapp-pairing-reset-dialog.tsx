@@ -13,7 +13,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { pairingReset } from '@/routes/admin/whatsapp';
 
 /**
- * Dialog "Paksa pairing ulang?" (design/04 §8.1, teks D-202): "Kembali" (outline, fokus awal karena aksi merusak) +
+ * Dialog "Paksa pairing ulang?" (design/04-components/05-overlays-feedback.md §1, teks D-202): "Kembali" (outline, fokus awal karena aksi merusak) +
  * "Paksa pairing ulang" (destructive) → POST `admin.whatsapp.pairing-reset` (body kosong). Server selalu redirect ke
  * halaman status dengan toast hasil (sukses/peringatan/galat), jadi dialog ditutup saat permintaan selesai.
  * Fokus kembali diurus `onCloseAutoFocus` milik halaman.

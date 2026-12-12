@@ -10,7 +10,7 @@ import type {
 /** Pita tujuan drag: sesi pada kolom tertentu (sesi lintas tengah malam bisa tampil di dua kolom Week). */
 export type DragTarget = { columnKey: string; session: CalendarSession };
 
-/** Keadaan drag yang dipegang kalender (design/04 §14.11). */
+/** Keadaan drag yang dipegang kalender (domains/08-assistant-calendar/ui-calendar-grid.md §3.6). */
 export type DragState = {
     appointment: CalendarAppointment;
     source: DragTarget;
@@ -72,7 +72,7 @@ export function isSameSession(state: DragState, target: DragTarget): boolean {
 }
 
 /**
- * Tujuan sah (design/04 §14.11, D-316 (3)/(4)): sesi sama = `can_reorder` kotak dan sesi; sesi lain = `can_reschedule` kotak
+ * Tujuan sah (domains/08-assistant-calendar/ui-calendar-grid.md §3.6, D-316 (3)/(4)): sesi sama = `can_reorder` kotak dan sesi; sesi lain = `can_reschedule` kotak
  * dan `move_target.available` sesi tujuan.
  */
 export function isValidTarget(state: DragState, target: DragTarget): boolean {
@@ -104,7 +104,7 @@ export function initialPosition(
 
 /**
  * Niat pindah saat dilepas; null bila tujuan terlarang/di luar pita atau urutan tidak berubah. Urut ulang mengirim urutan
- * baru **lengkap** id `can_reorder` sesi itu (`03` §2.2); pindah sesi = akhir antrean sesi tujuan.
+ * baru **lengkap** id `can_reorder` sesi itu (domains/08-assistant-calendar/backend.md §1); pindah sesi = akhir antrean sesi tujuan.
  */
 export function dropIntent(state: DragState): MoveIntent | null {
     const { over } = state;
@@ -141,7 +141,7 @@ export function dropIntent(state: DragState): MoveIntent | null {
 }
 
 /**
- * Berhenti keyboard kiri/kanan (design/04 §14.11, `07` §5a): pita sesi asal dan pita tujuan sah saja, urut kolom lalu jam
+ * Berhenti keyboard kiri/kanan (domains/08-assistant-calendar/ui-calendar-grid.md §3.6, design/06-accessibility.md §Kalender asisten): pita sesi asal dan pita tujuan sah saja, urut kolom lalu jam
  * mulai; terlarang dilewati.
  */
 export function keyboardStops(
@@ -209,7 +209,7 @@ export function nextKeyboardState(
     return null;
 }
 
-/** Cadangan durasi `dropAnimation` bila token tidak terbaca (mis. jsdom): sama token `--motion-drop-duration` (`02` §7.5). */
+/** Cadangan durasi `dropAnimation` bila token tidak terbaca (mis. jsdom): sama token `--motion-drop-duration` (design/02-design-tokens-ukuran.md §7.5). */
 const DROP_DURATION_FALLBACK_MS = 200;
 
 /** Durasi kotak kembali ke asal (ms) dari token `--motion-drop-duration`; 0 bila pengguna meminta kurangi gerak. */

@@ -38,7 +38,7 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
-// Harapan: design/06 §4 baris `staff/assistants/index` (kolom, badge AssignmentStatus/InviteStatus, "Cabut"/"Batalkan"
+// Harapan: domains/02-access-organization/ui.md §2.4 baris `staff/assistants/index` (kolom, badge AssignmentStatus/InviteStatus, "Cabut"/"Batalkan"
 // per aturan), D-84, D-86, D-87, D-249 (can_revoke dari server), D-265 + spec jalur E MT-T13.5-02 (dua tabel dengan dua
 // kumpulan kunci query `assistants_*` dan `invites_*`; asisten: Nama, Cabang, Sejak dapat diurutkan; undangan: Cabang,
 // Kedaluwarsa; pilih baris; satu `q` bersama), jawaban orchestrator (label baris: nama asisten, `undangan {cabang}`).

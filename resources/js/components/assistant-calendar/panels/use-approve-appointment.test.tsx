@@ -19,9 +19,9 @@ const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock('@inertiajs/react', () => ({ router }));
 vi.mock('sonner', () => ({ toast }));
 
-// Harapan R2-REVIEW R5: satu perilaku Setujui untuk kotak kalender, panel detail, dan panel daftar sesi (design/04
-// §14.5a: POST approve tanpa body, galat 422 = toast error pesan server + kalender dimuat ulang; 03 §2.2: 403/404 seperti
-// `panelVisitOptions`, teks akses hilang 07 §2d).
+// Harapan R2-REVIEW R5: satu perilaku Setujui untuk kotak kalender, panel detail, dan panel daftar sesi (domains/08-assistant-calendar/ui-calendar-grid.md
+// §3.5: POST approve tanpa body, galat 422 = toast error pesan server + kalender dimuat ulang; domains/08-assistant-calendar/ui.md §3.8: 403/404 seperti
+// `panelVisitOptions`, teks akses hilang domains/08-assistant-calendar/ui.md §4).
 afterEach(() => vi.clearAllMocks());
 
 function lastOptions(): VisitOptions {

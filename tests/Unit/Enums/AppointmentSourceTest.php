@@ -5,7 +5,7 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-it('memiliki nilai sesuai glossary §5.2', function () {
+it('memiliki nilai sesuai domains/04-booking/spec.md §6', function () {
     expect(array_map(fn (AppointmentSource $case) => $case->value, AppointmentSource::cases()))
         ->toEqualCanonicalizing([
             'online',
@@ -13,7 +13,7 @@ it('memiliki nilai sesuai glossary §5.2', function () {
         ]);
 });
 
-it('menampilkan label UI sesuai glossary §5.2', function (AppointmentSource $case, string $label) {
+it('menampilkan label UI sesuai domains/04-booking/spec.md §6', function (AppointmentSource $case, string $label) {
     expect($case->label())->toBe($label);
 })->with([
     [AppointmentSource::Online, 'Online'],

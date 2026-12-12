@@ -4,9 +4,9 @@ use App\Models\ToothCondition;
 use App\Models\User;
 
 /**
- * ODONTO-02, D-12, D-215; halaman `admin/tooth-conditions` (design/06 §5), tabel & daftar design/04 §7.1 + design/03 §6,
- * sheet design/04 §8.2, field design/04 §2.1, kosong design/04 §10, fokus D-114, menu design/03 §2.1.
- * Hanya yang tak bisa dibuktikan Feature/Vitest (08 §3 D-111): alur ujung-ke-ujung, ukuran/warna terhitung, keyboard.
+ * ODONTO-02, D-12, D-215; halaman `admin/tooth-conditions` (domains/07-odontogram/ui.md §3.9), tabel & daftar design/04-components/03-tables-lists.md §Tabel dan bingkai gulir + design/03-layout-navigation.md §6,
+ * sheet design/04-components/05-overlays-feedback.md §2, field design/04-components/01-buttons-forms.md §3, kosong design/04-components/05-overlays-feedback.md §8, fokus D-114, menu design/03-layout-navigation-sidebar.md §2.1.
+ * Hanya yang tak bisa dibuktikan Feature/Vitest (06-testing-pola-browser.md §Kapan Browser dipakai, D-111): alur ujung-ke-ujung, ukuran/warna terhitung, keyboard.
  * [D-402] Isi tabel, teks sheet, galat, dan menu dipindah ke Vitest (`pages/admin/tooth-conditions`, `tooth-condition-sheet`,
  * `tooth-condition-table`, `app-sidebar*`) dan Feature `ToothConditionManagementTest`; menu per peran ada di test menu gabungan.
  * Warna terhitung kotak (rgb) tetap di sini karena jsdom tidak menghitung variabel CSS.
@@ -121,7 +121,7 @@ it('ODONTO-02, D-215: kotak centang Kondisi aktif menonaktifkan dan mengaktifkan
     expect($condition->refresh()->is_active)->toBeTrue();
 });
 
-it('design/07 §5: sheet mengurung fokus, Esc menutup, dan fokus kembali ke tombol Ubah', function () {
+it('design/06-accessibility.md §Fokus keyboard: sheet mengurung fokus, Esc menutup, dan fokus kembali ke tombol Ubah', function () {
     toothConditionAdmin();
     $condition = ToothCondition::factory()->create();
 
@@ -139,7 +139,7 @@ it('design/07 §5: sheet mengurung fokus, Esc menutup, dan fokus kembali ke tomb
         ->assertScript('document.activeElement.dataset.test', "edit-tooth-condition-{$condition->id}");
 });
 
-it('08-testing §5A, D-114: keyboard — Enter membuka sheet, Enter di field mengirim form, fokus kembali ke pemicu dengan cincin fokus', function () {
+it('06-testing-pola-browser.md §Keyboard saja, D-114: keyboard — Enter membuka sheet, Enter di field mengirim form, fokus kembali ke pemicu dengan cincin fokus', function () {
     toothConditionAdmin();
 
     $page = toothConditionPage();
@@ -158,7 +158,7 @@ it('08-testing §5A, D-114: keyboard — Enter membuka sheet, Enter di field men
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §6, design/04 §1: tanpa scroll horizontal, satu h1, kotak warna 16px, target sentuh, daftar dua baris di ponsel', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1: tanpa scroll horizontal, satu h1, kotak warna 16px, target sentuh, daftar dua baris di ponsel', function () {
     toothConditionAdmin();
     $condition = ToothCondition::factory()->create([
         'code' => str_repeat('kode', 10),

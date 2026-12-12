@@ -4,7 +4,7 @@ import type {
     StaffPatientFollowUp,
 } from '@/components/follow-ups/follow-up';
 
-/** Data contoh fiktif item kontrol pasien (03-system-design §2.2 "Data kontrol", D-189) untuk Vitest. */
+/** Data contoh fiktif item kontrol pasien (domains/06-clinical-records/backend.md §5.2 (kontrol pasien), D-189) untuk Vitest. */
 export function patientFollowUp(
     overrides: Partial<PatientFollowUp> = {},
 ): PatientFollowUp {

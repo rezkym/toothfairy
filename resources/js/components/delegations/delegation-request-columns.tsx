@@ -23,7 +23,7 @@ import { Badge } from '@/components/ui/badge';
 const columnHelper = createDataTableColumnHelper<DelegationRequest>();
 
 /**
- * Kolom permintaan delegasi dokter dan asisten (design/06 §4, D-174, D-265): sama kecuali kolom nama dan "Alasan" (hanya
+ * Kolom permintaan delegasi dokter dan asisten (domains/06-clinical-records/ui.md §2.6, D-174, D-265): sama kecuali kolom nama dan "Alasan" (hanya
  * dokter). `id` kolom yang dapat diurutkan = kunci whitelist `DelegationIndexRequest`.
  */
 function requestColumns(

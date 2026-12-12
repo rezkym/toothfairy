@@ -21,7 +21,7 @@ const del = vi.hoisted(() => vi.fn());
 
 vi.mock('@inertiajs/react', () => ({ router: { delete: del } }));
 
-// MT-T10.5-02 bagian 2 (jalur M11, D-249; D-241 butir 1, D-242 butir 5, design/04 §10): sheet "Undangan asisten {dokter}" di
+// MT-T10.5-02 bagian 2 (jalur M11, D-249; D-241 butir 1, D-242 butir 5, design/04-components/05-overlays-feedback.md §8): sheet "Undangan asisten {dokter}" di
 // admin/doctors — daftar undangan tertunda dimuat dari GET admin/doctors/{doctor}/assistant-invites (JSON); state memuat/kosong/galat;
 // "Batalkan" hanya bila can_revoke dengan dialog konfirmasi; sesudah batal daftar dimuat ulang.
 const INVITE = {

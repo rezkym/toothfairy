@@ -16,7 +16,7 @@ export const AUDIT_LOG_SEARCH_KEY = 'causer';
 export const AUDIT_LOG_FILTER_KEYS = ['log_name', 'date_from', 'date_to'];
 
 /**
- * Filter pilihan `admin/audit-log` (design/06 §5, D-219 a) untuk slot `filters` `DataTableToolbar`, tanpa tombol
+ * Filter pilihan `admin/audit-log` (domains/10-reports-audit/ui.md §2.2, D-219 a) untuk slot `filters` `DataTableToolbar`, tanpa tombol
  * "Cari"/"Terapkan": "Jenis log" (label di dalam pemicu, "Jenis log: Semua") dan rentang tanggal satu tombol
  * (`DateRangeFilter`: pilihan cepat + kalender, zona klinik) langsung berlaku saat berubah. Rentang dikirim sebagai pasangan
  * `date_from`/`date_to` (server mewajibkan keduanya, D-218); "Hapus tanggal" membuang keduanya. Semua perubahan kembali ke

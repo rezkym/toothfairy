@@ -8,7 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Notifications\Notification;
 
 /**
- * Kode reset manual dibuat untuk akun penerima (03 §9, D-24, D-204). Tanpa kode, nama pembuat, nomor HP, atau URL.
+ * Kode reset manual dibuat untuk akun penerima (domains/09-notifications/backend.md §6.2, D-24, D-204). Tanpa kode, nama pembuat, nomor HP, atau URL.
  * Pembuat selain Superadmin, dokter, dan asisten adalah pemegang `users.manage` (Admin dan lainnya) → peran `admin` [D-220 (1), D-221].
  */
 class ManualPasswordResetIssued extends Notification
@@ -32,7 +32,7 @@ class ManualPasswordResetIssued extends Notification
             'issued_at' => $issuedAt->toISOString(),
             'message' => trans('manual-reset.issued_notification', [
                 'role' => trans('manual-reset.role_'.$role),
-                // design/07 §3: tanggal ringkas `d MMM yyyy`, jam 24 jam dengan pemisah titik, zona klinik [D-56].
+                // design/05-ux-writing.md §15.1: tanggal ringkas `d MMM yyyy`, jam 24 jam dengan pemisah titik, zona klinik [D-56].
                 'time' => ClinicClock::toBranchTimezone($issuedAt, config()->string('clinic.timezone'))->translatedFormat('j M Y, H.i'),
             ]),
         ];

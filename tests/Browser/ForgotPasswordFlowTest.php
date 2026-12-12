@@ -6,11 +6,11 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
 /**
- * AUTH-10, AUTH-11, OPS-08, PRD §5.7; isi halaman design/06 §1 baris `auth/forgot-password`, `auth/verify-otp`,
- * `auth/reset-password`; design/04 §2.1 (field, OTP satu input); design/07 §3 (nomor tersamar), §5 (fokus);
- * kontrak backend 03-system-design §2.2 (D-199, D-200); teks dan keputusan tampilan D-201.
+ * AUTH-10, AUTH-11, OPS-08, domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP; isi halaman domains/01-auth-account/ui.md §1 baris `auth/forgot-password`, `auth/verify-otp`,
+ * `auth/reset-password`; design/04-components/01-buttons-forms.md §3 (field) dan §7 (OTP satu input); design/05-ux-writing.md §15.3 (nomor tersamar); design/06-accessibility.md §Fokus keyboard (fokus);
+ * kontrak backend domains/01-auth-account/backend.md §1 dan §5 (D-199, D-200); teks dan keputusan tampilan D-201.
  * Feature test kontrak (props/flash/status) sudah ada di tests/Feature/Otp/PasswordResetOtpTest.php dan tidak diulang
- * di sini (08 §3 D-111). Isi halaman dan alert dibuktikan Vitest pages/auth/{forgot-password,verify-otp,reset-password}.test.tsx
+ * di sini (06-testing-pola-browser.md §Kapan Browser dipakai, D-111). Isi halaman dan alert dibuktikan Vitest pages/auth/{forgot-password,verify-otp,reset-password}.test.tsx
  * [D-402]; file ini memeriksa alur ujung-ke-ujung, tata letak terhitung, dan keyboard/fokus.
  */
 const FORGOT_FLOW_WA_URL = 'http://whatsapp.test:3001';
@@ -41,7 +41,7 @@ function forgotFlowRequestCode(string $localPhone = '0812 3456 7890'): mixed
         ->assertPathIs('/verify-otp');
 }
 
-it('AUTH-10, design/06: login menampilkan link "Lupa password?" di kanan label Password menuju halaman lupa password', function () {
+it('AUTH-10, domains/01-auth-account/ui.md §1: login menampilkan link "Lupa password?" di kanan label Password menuju halaman lupa password', function () {
     $page = visit('/login')->assertNoJavaScriptErrors();
 
     $page->assertSeeLink('Lupa password?');
@@ -61,7 +61,7 @@ it('AUTH-10, design/06: login menampilkan link "Lupa password?" di kanan label P
         ->assertNoJavaScriptErrors();
 });
 
-it('AUTH-10, PRD §5.7 butir 7: kirim kode menuju verifikasi dengan pesan netral dan nomor tersamar', function () {
+it('AUTH-10, domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP (respons netral): kirim kode menuju verifikasi dengan pesan netral dan nomor tersamar', function () {
     User::factory()->create(['phone' => '6281234567890']);
 
     forgotFlowRequestCode()
@@ -73,7 +73,7 @@ it('AUTH-10, PRD §5.7 butir 7: kirim kode menuju verifikasi dengan pesan netral
         ->assertDontSee('0812 3456 7890');
 });
 
-it('D-73, design/04 §2.1: nomor HP berformat tidak valid menampilkan galat di bawah field dan fokus pindah ke field', function () {
+it('D-73, design/04-components/01-buttons-forms.md §5: nomor HP berformat tidak valid menampilkan galat di bawah field dan fokus pindah ke field', function () {
     $page = visit('/forgot-password')
         ->fill('phone', 'abc')
         ->press('@request-otp-button')
@@ -87,7 +87,7 @@ it('D-73, design/04 §2.1: nomor HP berformat tidak valid menampilkan galat di b
     $page->assertScript('document.activeElement.id', 'phone');
 });
 
-it('AUTH-11, design/06: kode salah menampilkan pesan di bawah field dan sisa percobaan berkurang', function () {
+it('AUTH-11, domains/01-auth-account/ui.md §1: kode salah menampilkan pesan di bawah field dan sisa percobaan berkurang', function () {
     User::factory()->create(['phone' => '6281234567890']);
 
     $page = forgotFlowRequestCode()
@@ -104,7 +104,7 @@ it('AUTH-11, design/06: kode salah menampilkan pesan di bawah field dan sisa per
     $page->assertScript('document.activeElement.id', 'code');
 });
 
-it('AUTH-10, D-200, design/06: kode benar menuju halaman password baru, lalu simpan masuk ke dashboard dengan toast', function () {
+it('AUTH-10, D-200, domains/01-auth-account/ui.md §1: kode benar menuju halaman password baru, lalu simpan masuk ke dashboard dengan toast', function () {
     $user = User::factory()->withCurrentConsent()->create(['phone' => '6281234567890']);
 
     forgotFlowRequestCode()
@@ -123,7 +123,7 @@ it('AUTH-10, D-200, design/06: kode benar menuju halaman password baru, lalu sim
     $this->assertAuthenticatedAs($user);
 });
 
-it('design/04 §2.1: password baru terlalu pendek menampilkan galat di bawah field dan fokus pindah ke field', function () {
+it('design/04-components/01-buttons-forms.md §5: password baru terlalu pendek menampilkan galat di bawah field dan fokus pindah ke field', function () {
     User::factory()->create(['phone' => '6281234567890']);
 
     $page = forgotFlowRequestCode()
@@ -142,7 +142,7 @@ it('design/04 §2.1: password baru terlalu pendek menampilkan galat di bawah fie
     $page->assertScript('document.activeElement.id', 'password');
 });
 
-it('08-testing §5A, design/07 §5, D-114: alur lupa password dan verifikasi bisa dikerjakan dengan keyboard, fokus terlihat', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard, D-114: alur lupa password dan verifikasi bisa dikerjakan dengan keyboard, fokus terlihat', function () {
     User::factory()->create(['phone' => '6281234567890']);
 
     $page = visit('/forgot-password')->assertNoJavaScriptErrors();
@@ -167,7 +167,7 @@ it('08-testing §5A, design/07 §5, D-114: alur lupa password dan verifikasi bis
         ->assertNoJavaScriptErrors();
 });
 
-it('NFR-01, design/06: tiga halaman pemulihan password tidak bergulir horizontal di 390/768/1440', function () {
+it('NFR-01, domains/01-auth-account/ui.md §1: tiga halaman pemulihan password tidak bergulir horizontal di 390/768/1440', function () {
     User::factory()->create(['phone' => '6281234567890']);
 
     $page = forgotFlowRequestCode();

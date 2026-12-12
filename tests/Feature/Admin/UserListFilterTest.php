@@ -130,7 +130,7 @@ it('D-286: per_page pilihan dipakai; di luar pilihan jatuh ke 10 tanpa galat; bu
     }
 });
 
-it('ACCESS-08, D-213: opsi role dan opsi izin untuk sheet persis glossary', function () {
+it('ACCESS-08, D-213: opsi role dan opsi izin untuk sheet persis domains/02-access-organization/spec.md §6.2 dan §6.3', function () {
     $this->actingAs($this->admin)->get('/admin/users')->assertInertia(fn (Assert $page) => $page
         ->where('role_options', [
             ['name' => 'patient', 'label' => 'Pasien', 'assignable' => false],

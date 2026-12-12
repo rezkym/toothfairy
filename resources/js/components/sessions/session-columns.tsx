@@ -18,7 +18,7 @@ const DETAIL_CELL =
     'col-span-2 col-start-1 min-w-0 text-sm break-words text-muted-foreground';
 
 /**
- * Kolom tabel sesi (design/06 §4, D-102; D-265). `id` kolom yang dapat diurutkan = kunci whitelist
+ * Kolom tabel sesi (domains/03-schedule-sessions/ui.md §2, D-102; D-265). `id` kolom yang dapat diurutkan = kunci whitelist
  * `SessionIndexRequest::listSort()`.
  */
 export const sessionColumns = columnHelper.columns([

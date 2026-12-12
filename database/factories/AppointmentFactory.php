@@ -2,17 +2,23 @@
 
 namespace Database\Factories;
 
+use App\Actions\Appointments\GenerateAppointmentReference;
 use App\Enums\AppointmentSource;
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Patient;
 use App\Models\User;
+use Database\Factories\Concerns\ReservesNumberOnStore;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Model;
 
 /** @extends Factory<Appointment> */
 class AppointmentFactory extends Factory
 {
+    /** @use ReservesNumberOnStore<Appointment> */
+    use ReservesNumberOnStore;
+
     /** @return array<string, mixed> */
     public function definition(): array
     {
@@ -20,13 +26,8 @@ class AppointmentFactory extends Factory
             'created_by_user_id' => User::factory(),
             'patient_id' => fn (array $attributes): int => Patient::factory()->create(['account_user_id' => $attributes['created_by_user_id']])->id,
             'appointment_session_id' => AppointmentSession::factory(),
-            // T4.1-02 menyediakan penomoran produksi; factory memakai empat digit fiktif unik.
-            'reference_number' => function (array $attributes): string {
-                $session = AppointmentSession::query()->with('branch')->whereKey($attributes['appointment_session_id'])->firstOrFail();
-                $date = $session->starts_at->setTimezone($session->branch->timezone)->format('Ymd');
-
-                return 'BK-'.$date.'-'.fake('id_ID')->unique()->numerify('####');
-            },
+            // D-547: bernomor saat disimpan lewat GenerateAppointmentReference (ReservesNumberOnStore).
+            'reference_number' => null,
             'source' => AppointmentSource::Online,
             'status' => AppointmentStatus::PendingApproval,
             'approved_by_user_id' => null,
@@ -65,5 +66,12 @@ class AppointmentFactory extends Factory
     public function late(): static
     {
         return $this->registered()->state(['status' => AppointmentStatus::Late]);
+    }
+
+    /** @param  Appointment  $model */
+    protected function reserveNumber(Model $model): void
+    {
+        $model->reference_number ??= app(GenerateAppointmentReference::class)
+            ->handle(AppointmentSession::query()->findOrFail($model->appointment_session_id));
     }
 }

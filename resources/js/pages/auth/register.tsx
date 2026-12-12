@@ -31,7 +31,7 @@ type Props = {
     };
 };
 
-/** Urutan field di layar; dipakai untuk memfokuskan field error pertama (design/04 §2.1). */
+/** Urutan field di layar; dipakai untuk memfokuskan field error pertama (design/04-components/01-buttons-forms.md §5). */
 const FIELD_ORDER = [
     'name',
     'phone',
@@ -47,7 +47,7 @@ function describedBy(...ids: Array<string | false | undefined>) {
 }
 
 /**
- * Setelah submit gagal, fokus pindah ke field error pertama (design/04 §2.1).
+ * Setelah submit gagal, fokus pindah ke field error pertama (design/04-components/01-buttons-forms.md §5).
  * Dijalankan setelah form selesai memproses karena form `inert` selama memproses.
  */
 function FocusFirstError({

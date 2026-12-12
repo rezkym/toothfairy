@@ -5,10 +5,10 @@ use App\Models\DoctorBranch;
 use App\Models\User;
 
 /**
- * Menu "Ekspor" di `staff/reports/index` (REPORT-06, REPORT-10, TC-35 bagian tampilan; design/06 §4, design/07 §2,
- * kontrak 03 §10 [D-211], keputusan D-212): pemicu utama "Ekspor" di kanan header, tiga tautan unduh dengan kata baku,
+ * Menu "Ekspor" di `staff/reports/index` (REPORT-06, REPORT-10, TC-35 bagian tampilan; domains/10-reports-audit/ui.md §2.1, design/05-ux-writing.md §4,
+ * kontrak domains/10-reports-audit/backend.md §5.2 [D-211], keputusan D-212): pemicu utama "Ekspor" di kanan header, tiga tautan unduh dengan kata baku,
  * `href` = filter terpakai + `format` (mengikuti filter yang berubah), hanya untuk pemegang `reports.export`, keyboard
- * D-114, K1 390/768/1440 (08 §3, D-111). Berkas unduhan TIDAK diuji di sini: isi, header, dan log sudah dibuktikan
+ * D-114, K1 390/768/1440 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar, D-111). Berkas unduhan TIDAK diuji di sini: isi, header, dan log sudah dibuktikan
  * `tests/Feature/Reports/ReportExportTest.php`; di Browser cukup `href`. Angka/tabel/filter halaman = `StaffReportsIndexTest`.
  * Rentang manual 2036 agar tidak bergantung tanggal hari ini.
  */
@@ -72,7 +72,7 @@ function assertExportHrefs(mixed $page, array $query): void
 }
 
 /**
- * Memilih opsi filter [D-402; 08 §3 butir 6: tunggu keadaan, bukan jeda]. Radix Select menulis `data-state="closed"` pada
+ * Memilih opsi filter [D-402; 06-testing-pola-browser.md §Penantian: tanpa jeda tetap: tunggu keadaan, bukan jeda]. Radix Select menulis `data-state="closed"` pada
  * pemicu sejak dipasang, jadi syarat itu sendirian sudah benar sebelum apa pun terjadi dan tidak menunggu transisi.
  * Yang ditunggu di sini: pemicu ada, tertutup, DAN daftar pilihan (`[role="listbox"]`, dirender di portal) sudah hilang
  * dari DOM, yakni animasi keluar pilihan sebelumnya selesai. `assertScript` mengulang sampai benar. Selesainya
@@ -114,7 +114,7 @@ it('REPORT-06, D-211, D-212, D-295: href tiga tautan unduh = filter terpakai + f
     $page->assertNoJavaScriptErrors();
 });
 
-it('D-114, design/07 §5, D-212: keyboard saja — Tab ke "Ekspor" dengan cincin fokus, Enter/Space membuka, panah memindah item, Esc menutup dan fokus kembali ke pemicu', function () {
+it('D-114, design/06-accessibility.md §Fokus keyboard, D-212: keyboard saja — Tab ke "Ekspor" dengan cincin fokus, Enter/Space membuka, panah memindah item, Esc menutup dan fokus kembali ke pemicu', function () {
     exportReportDoctor();
     $page = exportPage('/staff/reports');
 
@@ -144,7 +144,7 @@ it('D-114, design/07 §5, D-212: keyboard saja — Tab ke "Ekspor" dengan cincin
     $page->keys('html > body', ['Escape'])->assertMissing(EXPORT_MENU);
 });
 
-it('design/03 §5, design/04 §1, design/06 §4, K1, D-212: 390/768/1440 tanpa scroll horizontal; tombol utama kanan sebaris h1 di 1440, kanan di 768, penuh lebar ≥44px di 390; menu tetap di dalam layar', function () {
+it('design/03-layout-navigation.md §5, design/04-components/01-buttons-forms.md §1, domains/10-reports-audit/ui.md §2.1, K1, D-212: 390/768/1440 tanpa scroll horizontal; tombol utama kanan sebaris h1 di 1440, kanan di 768, penuh lebar ≥44px di 390; menu tetap di dalam layar', function () {
     exportReportDoctor();
     $page = visit(EXPORT_PAGE_URL);
 

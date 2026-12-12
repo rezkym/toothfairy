@@ -11,7 +11,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Schema;
 
-it('ACCESS-04: menyimpan kolom doctor_assistant_assignments persis schema §1 dan §3.7', function () {
+it('ACCESS-04: menyimpan kolom doctor_assistant_assignments persis 03-data-model.md §1 dan domains/02-access-organization/data.md §1.7', function () {
     $columns = collect(Schema::getColumns('doctor_assistant_assignments'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -54,7 +54,7 @@ it('ACCESS-04: assignment memiliki unique tiga kolom dan semua foreign key restr
     ], $foreignKeys);
 });
 
-it('schema §3.7: assignment baru pending_configuration tanpa undangan dan waktu konfigurasi atau pencabutan', function () {
+it('domains/02-access-organization/data.md §1.7: assignment baru pending_configuration tanpa undangan dan waktu konfigurasi atau pencabutan', function () {
     $assignment = DoctorAssistantAssignment::query()->create([
         'doctor_id' => Doctor::factory()->create()->id,
         'assistant_user_id' => User::factory()->create()->id,
@@ -70,7 +70,7 @@ it('schema §3.7: assignment baru pending_configuration tanpa undangan dan waktu
         ->and($assignment->updated_at)->toBeInstanceOf(CarbonImmutable::class);
 });
 
-it('glossary §5.4, schema §3.7: cast semua status assignment dan tanggal', function (AssignmentStatus $status) {
+it('domains/02-access-organization/spec.md §6.4, domains/02-access-organization/data.md §1.7: cast semua status assignment dan tanggal', function (AssignmentStatus $status) {
     $configuredAt = CarbonImmutable::parse('2026-11-08 10:00:00', 'UTC');
     $revokedAt = $configuredAt->addDay();
     $assignment = DoctorAssistantAssignment::factory()->create([
@@ -96,7 +96,7 @@ it('D-75: factory assignment menghasilkan asisten dan relasi induk valid tanpa u
     $this->assertDatabaseCount('doctor_assistant_invites', 0);
 });
 
-it('D-75, ERD §1: assignment dapat menunjuk undangan yang dipakai', function () {
+it('D-75, domains/02-access-organization/data.md §4: assignment dapat menunjuk undangan yang dipakai', function () {
     $invite = DoctorAssistantInvite::factory()->create();
     $assignment = DoctorAssistantAssignment::factory()->create([
         'doctor_id' => $invite->doctor_id, 'branch_id' => $invite->branch_id,
@@ -106,7 +106,7 @@ it('D-75, ERD §1: assignment dapat menunjuk undangan yang dipakai', function ()
     expect($assignment->invite()->sole()->is($invite))->toBeTrue();
 });
 
-it('D-75, 08 §2.3: assistantOf membuat satu assignment aktif tanpa konfigurasi praktik otomatis', function () {
+it('D-75, domains/02-access-organization/data.md §5: assistantOf membuat satu assignment aktif tanpa konfigurasi praktik otomatis', function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-08 10:00:00', 'UTC'));
     $doctor = Doctor::factory()->create();
     $branch = Branch::factory()->create();
@@ -149,7 +149,7 @@ it('ACCESS-04: mengizinkan banyak dokter dan asisten serta cabang berbeda', func
     $this->assertDatabaseCount('doctor_assistant_assignments', 4);
 });
 
-it('ACCESS-04, schema §3.7: menolak duplikat assignment termasuk yang dicabut', function (AssignmentStatus $status) {
+it('ACCESS-04, domains/02-access-organization/data.md §1.7: menolak duplikat assignment termasuk yang dicabut', function (AssignmentStatus $status) {
     $assignment = DoctorAssistantAssignment::factory()->create(['status' => $status]);
 
     expect(fn () => DoctorAssistantAssignment::factory()->create([
@@ -157,7 +157,7 @@ it('ACCESS-04, schema §3.7: menolak duplikat assignment termasuk yang dicabut',
     ]))->toThrow(UniqueConstraintViolationException::class);
 })->with(AssignmentStatus::cases());
 
-it('schema §1 dan §3.7: menolak foreign key assignment yang tidak ada', function (string $column) {
+it('03-data-model.md §1 dan domains/02-access-organization/data.md §1.7: menolak foreign key assignment yang tidak ada', function (string $column) {
     $parent = match ($column) {
         'doctor_id' => Doctor::factory()->create(),
         'branch_id' => Branch::factory()->create(),
@@ -170,7 +170,7 @@ it('schema §1 dan §3.7: menolak foreign key assignment yang tidak ada', functi
     expect(fn () => DoctorAssistantAssignment::factory()->create([$column => $parentId]))->toThrow(QueryException::class);
 })->with(['doctor_id', 'branch_id', 'assistant_user_id', 'doctor_assistant_invite_id']);
 
-it('schema §1 dan §3.7: mencegah penghapusan induk assignment', function (string $relation) {
+it('03-data-model.md §1 dan domains/02-access-organization/data.md §1.7: mencegah penghapusan induk assignment', function (string $relation) {
     $invite = DoctorAssistantInvite::factory()->create();
     $assignment = DoctorAssistantAssignment::factory()->create(['doctor_assistant_invite_id' => $invite->id]);
     $parent = $assignment->{$relation}()->sole();

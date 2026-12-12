@@ -4,7 +4,7 @@ use App\Enums\SystemSettingKey;
 use App\Models\SystemSetting;
 use Database\Seeders\SystemSettingSeeder;
 
-it('SCHED-07, PRD §15.3: membuat kapasitas sesi bawaan lima', function () {
+it('SCHED-07, domains/11-admin-settings/data.md §5: membuat kapasitas sesi bawaan lima', function () {
     $this->seed(SystemSettingSeeder::class);
 
     $this->assertDatabaseCount('system_settings', 1);

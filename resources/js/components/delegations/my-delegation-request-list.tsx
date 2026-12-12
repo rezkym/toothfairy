@@ -7,7 +7,7 @@ import type { Paginated } from '@/components/paginated';
 import { index } from '@/routes/staff/delegations';
 
 /**
- * Daftar permintaan delegasi milik asisten (design/06 §4: status, catatan penolakan; teks D-174; D-265): Data Table dengan
+ * Daftar permintaan delegasi milik asisten (domains/06-clinical-records/ui.md §2.6: status, catatan penolakan; teks D-174; D-265): Data Table dengan
  * urut kolom (dokter, cabang, berlaku sampai), paginasi `my_requests_page`. Permintaan Ditolak menampilkan
  * "Catatan penolakan: …" di bawah nama dokter.
  */

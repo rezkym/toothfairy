@@ -16,7 +16,7 @@ import { TableCell, TableHead } from '@/components/ui/table';
 const SELECT_CELL_CLASS =
     'max-md:-col-start-2 max-md:row-span-2 max-md:row-start-1 max-md:self-center md:w-10 md:pr-0';
 
-/** Area sentuh 44px di ponsel dan 40px mulai md (design/07 §5); kotak visualnya tetap kecil. */
+/** Area sentuh 44px di ponsel dan 40px mulai md (design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal); kotak visualnya tetap kecil. */
 function SelectCheckbox({
     checked,
     label,

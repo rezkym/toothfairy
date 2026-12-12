@@ -5,7 +5,7 @@ use App\Models\Patient;
 use App\Models\User;
 
 /**
- * MT-T11.6-01 (D-238 butir 3, DL-52, design/04 §1, DESIGN.md aturan 10): tombol dan kolom isian bawaan (`ui/button`,
+ * MT-T11.6-01 (D-238 butir 3, DL-52, design/04-components/01-buttons-forms.md §1, DESIGN.md aturan 10): tombol dan kolom isian bawaan (`ui/button`,
  * `ui/input`) bertinggi 44px di ponsel (390px) dan 40px di ≥768px. Dibuktikan pada halaman Masuk dan Daftar akun.
  */
 beforeEach(function () {
@@ -21,7 +21,7 @@ it('D-238 butir 3: Masuk dan Daftar — kolom isian dan tombol kirim >= 44px di 
 }
 JS;
 
-    // Pola K1 (08 §3 [D-111] butir 2): satu `visit`, tiap lebar `resize` + `refresh`.
+    // Pola K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111]): satu `visit`, tiap lebar `resize` + `refresh`.
     $page = visit($path);
     foreach ([[390, 44], [768, 40], [1440, 40]] as [$width, $expected]) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
@@ -34,7 +34,7 @@ JS;
     }
 })->with(['/login', '/register']);
 
-it('D-238 butir 3, design/04 §2: trigger Select (filter Role di admin/users) sejajar dengan kolom isian — 44px di 390px, 40px di >= 768px', function () {
+it('D-238 butir 3, design/04-components/01-buttons-forms.md §4: trigger Select (filter Role di admin/users) sejajar dengan kolom isian — 44px di 390px, 40px di >= 768px', function () {
     $superadmin = User::factory()->withCurrentConsent()->create();
     $superadmin->assignRole('superadmin');
     $this->actingAs($superadmin);

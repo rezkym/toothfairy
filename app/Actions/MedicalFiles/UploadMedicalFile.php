@@ -52,7 +52,7 @@ class UploadMedicalFile
 
     private function store(Visit $visit, UploadedFile $file, User $actor): Media
     {
-        // Nama di disk acak dengan ekstensi dari ISI file; nama asli hanya metadata [07 §6, FILE-08].
+        // Nama di disk acak dengan ekstensi dari ISI file; nama asli hanya metadata [04-security-privacy.md §File, FILE-08].
         $extension = $file->guessExtension() ?? throw new UnexpectedValueException('Ekstensi lampiran tidak dapat ditentukan dari isi file.');
 
         return $visit->addMedia($file)
@@ -78,7 +78,7 @@ class UploadMedicalFile
 
     /**
      * Baris media panggilan yang gagal sudah di-rollback sehingga file fisiknya tidak pernah tercatat; hanya file itu
-     * yang dibersihkan. Lampiran yang sudah tersimpan tidak pernah dihapus (schema §1 butir 7, D-184).
+     * yang dibersihkan. Lampiran yang sudah tersimpan tidak pernah dihapus (03-data-model.md §Hapus permanen, D-184).
      *
      * @param  list<Media>  $created
      */

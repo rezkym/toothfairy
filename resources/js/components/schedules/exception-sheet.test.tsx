@@ -23,7 +23,7 @@ vi.mock('@inertiajs/react', () => ({
 vi.mock('@/hooks/use-is-phone', () => ({ useIsPhone: () => false }));
 
 // Harapan dari D-220 butir 3 (keputusan user, 14 Nov 2026) dan D-225: petunjuk di bawah "Alasan (opsional)" sheet
-// pengecualian, tertaut aria-describedby; galat server tetap tertaut (design/04 §2.1).
+// pengecualian, tertaut aria-describedby; galat server tetap tertaut (design/04-components/01-buttons-forms.md §5).
 const HINT = 'Jangan menulis NIK, alamat, atau data medis.';
 
 afterEach(() => {

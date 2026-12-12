@@ -7,7 +7,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-it('AUTH-14, D-36: kolom manual_password_resets persis schema §4.10a', function () {
+it('AUTH-14, D-36: kolom manual_password_resets persis domains/01-auth-account/data.md §1', function () {
     $columns = collect(Schema::getColumns('manual_password_resets'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -26,7 +26,7 @@ it('AUTH-14, D-36: kolom manual_password_resets persis schema §4.10a', function
     ]);
 });
 
-it('AUTH-14, D-36: indeks (user_id, used_at), code_hash dan FK restrict ke users persis schema §4.10a dan §1', function () {
+it('AUTH-14, D-36: indeks (user_id, used_at), code_hash dan FK restrict ke users persis domains/01-auth-account/data.md §1 dan 03-data-model.md §1', function () {
     $indexes = collect(Schema::getIndexes('manual_password_resets'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -48,7 +48,7 @@ it('AUTH-14, D-36: indeks (user_id, used_at), code_hash dan FK restrict ke users
     ], $foreignKeys);
 });
 
-it('schema §1: FK ManualPasswordReset menolak user yang tidak ada dan melindungi kedua user dari hapus', function () {
+it('03-data-model.md §1: FK ManualPasswordReset menolak user yang tidak ada dan melindungi kedua user dari hapus', function () {
     $attributes = ManualPasswordReset::factory()->raw();
     $attributes['user_id'] = (int) DB::table('users')->max('id') + 1000;
     expect(fn () => ManualPasswordReset::query()->create($attributes))->toThrow(QueryException::class);

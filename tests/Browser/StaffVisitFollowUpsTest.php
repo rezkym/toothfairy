@@ -12,12 +12,12 @@ use App\Models\Visit;
 use Carbon\CarbonImmutable;
 
 /**
- * MED-07, PRD §11.1 Tindak lanjut; tab Kontrol `staff/visits/show` (design/06 §4) — MT-T6.8-02 bagian B, D-190: tab ber-URL
- * `?tab=follow-ups` (design/03 §7) sebelum Visibilitas, dokter pemilik menambah jadwal di sheet (galat 422 "tanggal lampau"
- * nyata di bawah field, design/04 §2.1), mengubah, menandai selesai dan membatalkan lewat dialog (design/04 §8.1) → toast
+ * MED-07, domains/06-clinical-records/ui.md §2.7 Tindak lanjut; tab Kontrol `staff/visits/show` (domains/06-clinical-records/ui.md §2.3) — MT-T6.8-02 bagian B, D-190: tab ber-URL
+ * `?tab=follow-ups` (design/03-layout-navigation-tab.md §Tab ber-URL) sebelum Visibilitas, dokter pemilik menambah jadwal di sheet (galat 422 "tanggal lampau"
+ * nyata di bawah field, design/04-components/01-buttons-forms.md §5), mengubah, menandai selesai dan membatalkan lewat dialog (design/04-components/05-overlays-feedback.md §1) → toast
  * server; asisten hanya-baca (D-188); keyboard + fokus D-114; K1 390/768/1440. Kontrak HTTP (izin, validasi, audit,
  * notifikasi, props) sudah dibuktikan `tests/Feature/FollowUps/*`; isi komponen per elemen di Vitest
- * `resources/js/components/follow-ups/*.test.tsx`: tidak diulang di sini (08 §3 [D-111]). Waktu nyata (browser tanpa travelTo).
+ * `resources/js/components/follow-ups/*.test.tsx`: tidak diulang di sini (06-testing-pola-browser.md §Kapan Browser dipakai [D-111]). Waktu nyata (browser tanpa travelTo).
  */
 
 /** Dokter "drg. Rina" di Cabang Utama (WIB); kunjungan "Siti Aminah" 10 Nov 2036 10.00 WIB. */
@@ -45,7 +45,7 @@ function scheduledFollowUp(Visit $visit, User $creator, int $daysAhead = 7, ?str
     ]);
 }
 
-/** "Selasa, 10 November 2026" (design/07 §3) untuk `$daysAhead` hari lagi WIB. */
+/** "Selasa, 10 November 2026" (design/05-ux-writing.md §15.1) untuk `$daysAhead` hari lagi WIB. */
 function followUpDateText(int $daysAhead): string
 {
     return CarbonImmutable::now('Asia/Jakarta')->addDays($daysAhead)->locale('id')->translatedFormat('l, j F Y');
@@ -56,7 +56,7 @@ function followUpTab(Visit $visit, int $width = 1440): mixed
     return visit("/staff/visits/{$visit->id}?tab=follow-ups")->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('MED-07, design/06 §4, design/03 §7, design/04 §2.1 [D-188, D-190 b/d/e], D-288, D-289: tab "Kontrol" ber-URL, kosong; tambah di sheet → 422 tanggal lampau di bawah field + fokus, lalu tersimpan → toast + baris; "Ubah" menyimpan saran', function () {
+it('MED-07, domains/06-clinical-records/ui.md §2.3, design/03-layout-navigation-tab.md §Tab ber-URL, design/04-components/01-buttons-forms.md §5 [D-188, D-190 b/d/e], D-288, D-289: tab "Kontrol" ber-URL, kosong; tambah di sheet → 422 tanggal lampau di bawah field + fokus, lalu tersimpan → toast + baris; "Ubah" menyimpan saran', function () {
     [$doctorUser, $visit] = followUpVisitFixture();
     test()->actingAs($doctorUser);
 
@@ -111,7 +111,7 @@ it('MED-07, design/06 §4, design/03 §7, design/04 §2.1 [D-188, D-190 b/d/e], 
     expect($followUp->refresh()->note)->toBe('Kontrol tambalan dan pembersihan karang gigi.');
 });
 
-it('MED-07, design/04 §7.1/§8.1 [D-188 final, D-190 b/d]: menu baris → "Tandai selesai" dan "Batalkan jadwal kontrol" lewat dialog → toast, badge berubah, baris final tanpa aksi, fokus kembali ke menu', function () {
+it('MED-07, design/04-components/03-tables-lists.md §Aksi baris, design/04-components/05-overlays-feedback.md §1 [D-188 final, D-190 b/d]: menu baris → "Tandai selesai" dan "Batalkan jadwal kontrol" lewat dialog → toast, badge berubah, baris final tanpa aksi, fokus kembali ke menu', function () {
     [$doctorUser, $visit] = followUpVisitFixture();
     test()->actingAs($doctorUser);
     $done = scheduledFollowUp($visit, $doctorUser, 3);
@@ -146,7 +146,7 @@ it('MED-07, design/04 §7.1/§8.1 [D-188 final, D-190 b/d]: menu baris → "Tand
         ->press('@confirm-follow-up-status-button')
         ->assertSee('Jadwal kontrol Siti Aminah berhasil disimpan.')
         ->assertSeeIn("[data-test=\"staff-follow-up-{$cancelled->id}\"] [data-slot=\"badge\"]", 'Dibatalkan')
-        // Saran kosong tampil "—" (design/04 §7.1).
+        // Saran kosong tampil "—" (design/04-components/03-tables-lists.md §Tabel dan bingkai gulir).
         ->assertSeeIn("@staff-follow-up-{$cancelled->id}", '—')
         ->assertMissing("@follow-up-menu-{$cancelled->id}")
         ->assertNoJavaScriptErrors();
@@ -155,7 +155,7 @@ it('MED-07, design/04 §7.1/§8.1 [D-188 final, D-190 b/d]: menu baris → "Tand
         ->and($cancelled->refresh()->status)->toBe(FollowUpStatus::Cancelled);
 });
 
-it('08-testing §5A, design/04 §8.2, design/07 §5, D-114 [D-190]: keyboard — Tab dari tab "Lampiran" ke "Kontrol" + Enter, Tab ke "Tambah jadwal kontrol" bercincin fokus, Enter membuka sheet, Esc mengembalikan fokus', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/04-components/05-overlays-feedback.md §2, design/06-accessibility.md §Fokus keyboard, D-114 [D-190]: keyboard — Tab dari tab "Lampiran" ke "Kontrol" + Enter, Tab ke "Tambah jadwal kontrol" bercincin fokus, Enter membuka sheet, Esc mengembalikan fokus', function () {
     [$doctorUser, $visit] = followUpVisitFixture();
     test()->actingAs($doctorUser);
 
@@ -168,7 +168,7 @@ it('08-testing §5A, design/04 §8.2, design/07 §5, D-114 [D-190]: keyboard —
         ->assertScript('window.location.search', '?tab=follow-ups')
         ->assertPresent('@add-follow-up-button');
 
-    // Tab sampai "Tambah jadwal kontrol" terfokus (batas atas 80, berhenti begitu tercapai; 08 §5A, D-114).
+    // Tab sampai "Tambah jadwal kontrol" terfokus (batas atas 80, berhenti begitu tercapai; 06-testing-pola-browser.md §Keyboard saja, D-114).
     tabUntilFocused($page, 'add-follow-up-button');
     $page->assertScript('document.activeElement.dataset.test', 'add-follow-up-button')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
@@ -182,7 +182,7 @@ it('08-testing §5A, design/04 §8.2, design/07 §5, D-114 [D-190]: keyboard —
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §7, design/04 §7.2/§8.2 (K1) [D-190]: tab Kontrol, baris, "Tambah jadwal kontrol" dan sheet rapi di 390/768/1440 tanpa scroll horizontal; kontrol 44/40px, tombol utama penuh lebar di ponsel', function () {
+it('NFR-01, design/03-layout-navigation-tab.md §7, design/04-components/03-tables-lists.md §Daftar baris dan ringkasan, design/04-components/05-overlays-feedback.md §2 (K1) [D-190]: tab Kontrol, baris, "Tambah jadwal kontrol" dan sheet rapi di 390/768/1440 tanpa scroll horizontal; kontrol 44/40px, tombol utama penuh lebar di ponsel', function () {
     [$doctorUser, $visit] = followUpVisitFixture();
     test()->actingAs($doctorUser);
     $followUp = scheduledFollowUp($visit, $doctorUser, 7, str_repeat('Kontrol tambalan gigi geraham kiri dan pembersihan. ', 4));

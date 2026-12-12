@@ -48,7 +48,7 @@ it('AUTH-09, AUTH-12: petugas menautkan pasien offline ke akun setelah konfirmas
         ->where('familyMembers', fn ($members) => collect($members)->contains(fn ($member) => $member['id'] === $this->offline->id)));
 });
 
-it('AUTH-12, 07 §7: audit patients before/after tanpa alasan dan tanpa data pribadi', function () {
+it('AUTH-12, 04-security-privacy.md §Audit: audit patients before/after tanpa alasan dan tanpa data pribadi', function () {
     ($this->link)(['relationship_to_account' => 'child'])->assertRedirect();
 
     $audit = Activity::query()->sole();
@@ -92,7 +92,7 @@ it('AUTH-09: izin patients.manage cukup, patients.move-account tidak diperlukan,
     expect($this->offline->refresh()->account_user_id)->toBe($this->account->id);
 });
 
-it('07 §2.2: tanpa patients.manage 403 tanpa perubahan, termasuk Superadmin tanpa izin, pasien dan admin', function (string $case) {
+it('04-security-privacy.md §Aksi sensitif akun: tanpa patients.manage 403 tanpa perubahan, termasuk Superadmin tanpa izin, pasien dan admin', function (string $case) {
     $actor = match ($case) {
         'dokter' => tap($this->staff, fn () => Role::findByName('doctor')->revokePermissionTo('patients.manage')),
         'superadmin' => tap(User::factory()->withCurrentConsent()->create()->assignRole('superadmin'), fn () => Role::findByName('superadmin')->revokePermissionTo('patients.manage')),
@@ -177,7 +177,7 @@ it('AUTH-12: Action menolak aktor di luar aturan dan membaca ulang pasien terkun
     $this->assertDatabaseCount('activity_log', 0);
 });
 
-it('07 §7: kegagalan audit membatalkan penautan', function () {
+it('04-security-privacy.md §Audit: kegagalan audit membatalkan penautan', function () {
     Event::listen('eloquent.creating: '.Activity::class, fn () => throw new RuntimeException('Pencatatan gagal'));
     expect(fn () => app(LinkPatientToAccount::class)->handle($this->offline, $this->account, FamilyRelationship::Self, $this->staff))
         ->toThrow(RuntimeException::class);

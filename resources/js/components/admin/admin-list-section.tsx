@@ -31,7 +31,7 @@ type AdminListSectionProps<Row extends RowData> = {
 };
 
 /**
- * Kerangka daftar admin berpaginasi dan bisa dicari (D-255, D-265, design/04 §7.1a, §7.7): kolom cari otomatis `q`
+ * Kerangka daftar admin berpaginasi dan bisa dicari (D-255, D-265, design/04-components/04-data-table.md §Pemakaian dan fitur, §Pola halaman daftar): kolom cari otomatis `q`
  * (`DataTableToolbar`) lalu Data Table dengan paginasi bawaan TanStack (`DataTablePagination`, jumlah baris per halaman
  * `per_page`). Tanpa teks jumlah. Tabel tidak hilang saat kosong (D-273): kalimat kosong ("Belum ada …" atau "Tidak ada …
  * yang cocok") dibuat di sini. Dipakai dokter, cabang, teks persetujuan, dan pengiriman WhatsApp; aksi baris lewat context

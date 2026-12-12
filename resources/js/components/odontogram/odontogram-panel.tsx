@@ -32,7 +32,7 @@ const STAGE_CLASS =
     'odo-stage odo-surface grid scroll-mt-20 gap-4 rounded-sheet p-4 md:p-6 lg:scroll-mt-18';
 
 /**
- * Isi tab Odontogram `staff/visits/show` (design/04 §12, design/06 §4, D-178, D-180): alert, grafik (pil tampilan dan lapisan,
+ * Isi tab Odontogram `staff/visits/show` (domains/07-odontogram/ui.md §2.1, D-178, D-180): alert, grafik (pil tampilan dan lapisan,
  * rahang, jenis gigi), layar detail gigi, panel probing periodontal, legenda "Keterangan", daftar "Entri kunjungan ini", lalu
  * satu tombol utama — `can.update`: "Simpan" (PUT set lengkap); selain itu bila `canRequestChange`: "Ajukan perubahan" (dialog
  * alasan D-177); selain itu hanya-baca. Toast hasil dari flash server.

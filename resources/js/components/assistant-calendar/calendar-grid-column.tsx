@@ -70,7 +70,7 @@ const HOUR_LINES =
     'h-(--calendar-hour-height) border-t border-border first:border-t-0';
 
 /**
- * Satu kolom kalender (design/04 §14.3–§14.5): kepala kolom, garis jam, celah Tidak tersedia/Cuti, garis sekarang, dan sesi
+ * Satu kolom kalender (domains/08-assistant-calendar/ui.md §2.4, §2.6, §2.7; domains/08-assistant-calendar/ui-calendar-grid.md §3.1, §3.4): kepala kolom, garis jam, celah Tidak tersedia/Cuti, garis sekarang, dan sesi
  * berlajur. Lajur hanya dari pita yang dirender (D-329).
  */
 export function CalendarGridColumn({

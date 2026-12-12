@@ -7,7 +7,7 @@ use App\Models\DoctorBranch;
 use App\Models\User;
 use Spatie\Permission\PermissionRegistrar;
 
-// 03-system-design §2.2 "Kontrak kalender dashboard asisten": route JSON detail dan riwayat, D-311.
+// domains/08-assistant-calendar/backend.md §1: route JSON detail dan riwayat, D-311.
 beforeEach(function () {
     $this->withoutVite();
     $this->doctorUser = User::factory()->doctor()->withCurrentConsent()->create();

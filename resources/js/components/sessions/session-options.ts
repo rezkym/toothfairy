@@ -1,6 +1,6 @@
 import { formatShortDateInZone, formatTimeRange } from '@/lib/format-date';
 
-/** Bentuk AffectedAppointmentResource (03-system-design §2.2, D-103): whitelist booking terdampak, tanpa HP/klinis. */
+/** Bentuk AffectedAppointmentResource (domains/03-schedule-sessions/backend.md §5, D-103): whitelist booking terdampak, tanpa HP/klinis. */
 export type AffectedAppointment = {
     id: number;
     reference_number: string;
@@ -10,7 +10,7 @@ export type AffectedAppointment = {
     status_label: string;
 };
 
-/** Bentuk SessionResource (03-system-design §2.2, D-100/D-103); waktu ISO-8601 UTC, diformat di `branch_timezone`. */
+/** Bentuk SessionResource (domains/03-schedule-sessions/backend.md §5, D-100/D-103); waktu ISO-8601 UTC, diformat di `branch_timezone`. */
 export type Session = {
     id: number;
     doctor_id: number;
@@ -45,7 +45,7 @@ export type SessionFilters = {
 /** EnumOptionResource SessionState (D-100). */
 export type SessionStateOption = { value: string; label: string };
 
-/** design/04 §5.2: SessionState → tone badge. */
+/** design/04-components/02-cards-alerts-badges.md §8.2: SessionState → tone badge. */
 export const SESSION_STATE_TONE: Record<
     string,
     'success' | 'neutral' | 'danger'
@@ -55,7 +55,7 @@ export const SESSION_STATE_TONE: Record<
     cancelled: 'danger',
 };
 
-/** design/04 §5.1: AppointmentStatus → tone badge (daftar terdampak, D-104). */
+/** design/04-components/02-cards-alerts-badges.md §8.1: AppointmentStatus → tone badge (daftar terdampak, D-104). */
 export const APPOINTMENT_STATUS_TONE: Record<
     string,
     | 'warning'
@@ -130,12 +130,12 @@ export function sessionLocalTime(iso: string, timeZone: string): string {
     return `${parts.hour}:${parts.minute}`;
 }
 
-/** Tanggal ringkas tabel `d MMM yyyy` di zona cabang (design/07 §3, D-102 butir 5). */
+/** Tanggal ringkas tabel `d MMM yyyy` di zona cabang (design/05-ux-writing.md §15.1, D-102 butir 5). */
 export function formatSessionDate(iso: string, timeZone: string): string {
     return formatShortDateInZone(iso, timeZone);
 }
 
-/** Rentang `HH.mm–HH.mm` + singkatan zona cabang (design/07 §3), memakai ulang `formatTimeRange`. */
+/** Rentang `HH.mm–HH.mm` + singkatan zona cabang (design/05-ux-writing.md §15.1), memakai ulang `formatTimeRange`. */
 export function formatSessionTime(
     session: Pick<Session, 'starts_at' | 'ends_at' | 'branch_timezone'>,
 ): string {

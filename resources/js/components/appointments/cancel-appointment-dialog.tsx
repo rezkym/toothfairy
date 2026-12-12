@@ -21,7 +21,7 @@ export type CancelTarget = {
     status: 'pending_approval' | 'registered';
 };
 
-/** Teks dialog per status (design/07 §2/§4, D-140): menarik pendaftaran menunggu vs membatalkan yang terdaftar. */
+/** Teks dialog per status (design/05-ux-writing.md §4 dan §8, D-140): menarik pendaftaran menunggu vs membatalkan yang terdaftar. */
 const COPY = {
     pending_approval: {
         title: 'Tarik pendaftaran',
@@ -75,7 +75,7 @@ function CancelDialogBody({
     }
 
     // Galat bisnis (lewat cutoff, status, sesi selesai; key `appointment_session_id`/`status`) = alert danger di
-    // dalam dialog, tanpa toast ganda (design/04 §9.4).
+    // dalam dialog, tanpa toast ganda (design/04-components/05-overlays-feedback.md §7).
     const error = Object.values(errors)[0];
 
     return (
@@ -118,7 +118,7 @@ function CancelDialogBody({
 }
 
 /**
- * Dialog konfirmasi "Batalkan pendaftaran"/"Tarik pendaftaran" pasien (design/04 §8.1, design/07 §4, D-140): judul
+ * Dialog konfirmasi "Batalkan pendaftaran"/"Tarik pendaftaran" pasien (design/04-components/05-overlays-feedback.md §1, design/05-ux-writing.md §8, D-140): judul
  * menyebut nama pasien, satu kalimat akibat, "Kembali" (fokus awal) + aksi destructive.
  */
 export function CancelAppointmentDialog({
@@ -141,7 +141,7 @@ export function CancelAppointmentDialog({
             <DialogContent
                 data-test="cancel-appointment-dialog"
                 onOpenAutoFocus={(event) => {
-                    // Aksi merusak: fokus awal di "Kembali" (design/04 §8.1).
+                    // Aksi merusak: fokus awal di "Kembali" (design/04-components/05-overlays-feedback.md §1).
                     event.preventDefault();
                     backRef.current?.focus();
                 }}

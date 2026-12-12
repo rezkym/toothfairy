@@ -9,7 +9,7 @@ import type { Paginated } from '@/components/paginated';
 import { index } from '@/routes/admin/users';
 
 /**
- * Tabel pengguna `admin/users` (design/06 §5, teks D-81; menu D-205, D-214 b; D-265): Data Table dengan paginasi server
+ * Tabel pengguna `admin/users` (domains/02-access-organization/ui.md §2.3, teks D-81; menu D-205, D-214 b; D-265): Data Table dengan paginasi server
  * (`page`, `per_page`), tanpa urut kolom dan tanpa kotak pilih. Menu dan kolom di `user-columns`/`user-cells`; dialog dan
  * sheet-nya dimiliki halaman. Tanpa baris tabel tetap tampil dan `emptyState` (kalimat kosong halaman) berada di satu baris
  * yang menjangkau semua kolom (D-273).

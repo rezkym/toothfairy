@@ -2,7 +2,7 @@ import { useFlashToast } from '@/hooks/use-flash-toast';
 import { CircleAlert, CircleCheck, Info, TriangleAlert } from 'lucide-react';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 
-// Konfigurasi design/04 §9.1. CSS bawaan Sonner tidak berlapis (unlayered),
+// Konfigurasi design/04-components/05-overlays-feedback.md §7. CSS bawaan Sonner tidak berlapis (unlayered),
 // jadi kelas Tailwind memakai `!` agar nilai token yang berlaku.
 function Toaster({ ...props }: ToasterProps) {
     useFlashToast();

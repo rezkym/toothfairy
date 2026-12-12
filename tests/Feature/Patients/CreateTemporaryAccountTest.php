@@ -54,7 +54,7 @@ it('AUTH-06, TC-08, D-127: membuat akun patient aktif dengan hash konstanta dan 
     Notification::assertNothingSent();
 });
 
-it('TC-08, security §7, D-127: mencatat pelaku auth dan pemberian role tanpa rahasia di audit serialisasi atau log', function () {
+it('TC-08, 04-security-privacy.md §Audit, D-127: mencatat pelaku auth dan pemberian role tanpa rahasia di audit serialisasi atau log', function () {
     Log::spy();
     $user = app(CreateTemporaryAccount::class)->handle($this->attributes, $this->staff, $this->session);
     $auth = Activity::query()->where('log_name', 'auth')->sole();
@@ -151,7 +151,7 @@ it('AUTH-06, D-127: bentrok unique DB sesudah validasi juga menjadi galat HP tan
     $this->assertDatabaseCount('activity_log', 0);
 });
 
-it('TC-08, schema §5.2, D-127: kegagalan pasien atau salah satu audit membatalkan akun role profil dan nomor', function (string $failure) {
+it('TC-08, 03-data-model.md §5, D-127: kegagalan pasien atau salah satu audit membatalkan akun role profil dan nomor', function (string $failure) {
     $count = User::query()->count();
     $roles = DB::table('model_has_roles')->count();
     $event = $failure === 'pasien' ? 'eloquent.created: '.Patient::class : 'eloquent.created: '.Activity::class;

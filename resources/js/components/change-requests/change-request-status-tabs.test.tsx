@@ -21,7 +21,7 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
-// Harapan: design/06 §4 (filter status = tab tautan `Menunggu | Selesai`), design/03 §7 (tab ber-URL, `<nav>` +
+// Harapan: domains/06-clinical-records/ui.md §2.5 (filter status = tab tautan `Menunggu | Selesai`), design/03-layout-navigation-tab.md §7 (tab ber-URL, `<nav>` +
 // `aria-current="page"`, pill aktif `--tab-active`), kontrak D-176 (`status=pending|completed`), teks D-177 b.
 afterEach(() => cleanup());
 

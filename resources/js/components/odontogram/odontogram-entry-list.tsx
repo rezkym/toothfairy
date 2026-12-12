@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { formatLongDate } from '@/lib/format-date';
 
 /**
- * Daftar baris "Entri kunjungan ini" (design/04 §7.2 + §12, D-180 d): kotak nomor gigi, "Gigi 36 · permukaan", kondisi,
+ * Daftar baris "Entri kunjungan ini" (design/04-components/03-tables-lists.md §Daftar baris dan ringkasan + domains/07-odontogram/ui.md §3.6, D-180 d): kotak nomor gigi, "Gigi 36 · permukaan", kondisi,
  * catatan, asal "Kondisi terakhir · {tanggal}" untuk titik awal (D-180 c), badge "Tidak tersedia" untuk kondisi nonaktif
  * dan galat 422 server per baris (D-180 e).
  */

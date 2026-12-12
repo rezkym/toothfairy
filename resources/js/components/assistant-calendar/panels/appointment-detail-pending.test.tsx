@@ -54,9 +54,9 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('sonner', () => ({ toast }));
 
-// Harapan dari design/04 §17 (pending D-315, jadwal lama D-323, "Pindahkan…" D-316 (6)), §14.5a (Setujui langsung,
-// Tolak = RejectDialog apa adanya, galat approve = toast error + muat ulang), 03 §2.2 (route approve/reject lewat
-// `router` Inertia, `actions.approve/reject/reorder/reschedule`, `reschedule_from`), design/07 §2d (teks v2).
+// Harapan dari domains/08-assistant-calendar/ui.md §2.9, domains/08-assistant-calendar/ui-panels.md §3.10 (pending D-315, jadwal lama D-323, "Pindahkan…" D-316 (6)), domains/08-assistant-calendar/ui-calendar-grid.md §3.5 (Setujui langsung,
+// Tolak = RejectDialog apa adanya, galat approve = toast error + muat ulang), domains/08-assistant-calendar/backend.md §1 (route approve/reject lewat
+// `router` Inertia, `actions.approve/reject/reorder/reschedule`, `reschedule_from`), domains/08-assistant-calendar/ui.md §4 (teks).
 let detail: CalendarAppointmentDetail;
 let fetchMock: ReturnType<typeof vi.fn>;
 const onMoveRequest =
@@ -141,7 +141,7 @@ function lastPost(): [string, Record<string, unknown>, VisitOptions] {
     ];
 }
 
-describe('Panel detail pendaftaran menunggu persetujuan (design/04 §17, D-315)', () => {
+describe('Panel detail pendaftaran menunggu persetujuan (domains/08-assistant-calendar/ui-panels.md §3.10, D-315)', () => {
     it('kaki: "Setujui" tombol utama penuh lebar dan "Tolak" outline merah menggantikan catatan pemeriksaan dan "Selesai"; No. antrean "—"', async () => {
         const panel = await openDetail();
         const footer = panel.querySelector('footer') as HTMLElement;
@@ -152,7 +152,7 @@ describe('Panel detail pendaftaran menunggu persetujuan (design/04 §17, D-315)'
         expect(approve.className).toContain('h-11');
         const reject = within(footer).getByRole('button', { name: 'Tolak' });
         expect(reject.getAttribute('data-variant')).toBe('outline');
-        // Warna merah tulisan dibuktikan Browser sebagai warna terhitung dari token --danger-foreground: AssistantCalendarV2Test "D-315, D-323, design/04 §14.2, …" [D-404].
+        // Warna merah tulisan dibuktikan Browser sebagai warna terhitung dari token --danger-foreground: AssistantCalendarV2Test "D-315, D-323, domains/08-assistant-calendar/ui.md §2.2, …" [D-404].
 
         expect(
             within(footer).queryByRole('button', { name: 'Selesai' }),
@@ -183,7 +183,7 @@ describe('Panel detail pendaftaran menunggu persetujuan (design/04 §17, D-315)'
         );
     });
 
-    it('Setujui gagal 422: toast error berisi pesan server dan kalender dimuat ulang (§14.5a)', async () => {
+    it('Setujui gagal 422: toast error berisi pesan server dan kalender dimuat ulang (domains/08-assistant-calendar/ui-calendar-grid.md §3.5)', async () => {
         await openDetail();
         fireEvent.click(screen.getByRole('button', { name: 'Setujui' }));
 
@@ -343,7 +343,7 @@ describe('Jadwal lama permintaan pindah jadwal (D-323)', () => {
     });
 });
 
-describe('Tombol "Pindahkan…" (D-316 (6), design/04 §17)', () => {
+describe('Tombol "Pindahkan…" (D-316 (6), domains/08-assistant-calendar/ui-panels.md §3.10)', () => {
     it('tampil bila actions.reorder atau actions.reschedule; memanggil onMoveRequest(id, tombol)', async () => {
         detail = detailFixture({
             status: 'registered',

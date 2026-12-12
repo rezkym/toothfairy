@@ -4,7 +4,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
- * AUTH-05; isi halaman design/06 §6 baris `settings/security` + teks D-67, galat di bawah field, fokus ke field galat, dan alert
+ * AUTH-05; isi halaman domains/01-auth-account/ui.md §1 baris `security.edit` + teks D-67, galat di bawah field, fokus ke field galat, dan alert
  * warning terkunci (DL-57 b4, D-73) dibuktikan Vitest `settings/security.test.tsx`; pesan dan batas server dibuktikan Feature
  * `SecurityUpdateTest`. Halaman memakai RequirePassword kit (butir 3 D-67): test mengonfirmasi password lewat halaman kit lebih dulu.
  */
@@ -20,7 +20,7 @@ function securityPage()
         ->navigate('/settings/security');
 }
 
-it('08-testing §5A, design/07 §5, AUTH-05, DL-57 (b1): keyboard — tombol tampil password terjangkau Tab sebelum field berikutnya, Enter mengirim form dan toast sukses', function () {
+it('domains/01-auth-account/tests.md §2, design/06-accessibility.md §Fokus keyboard, AUTH-05, DL-57 (b1): keyboard — tombol tampil password terjangkau Tab sebelum field berikutnya, Enter mengirim form dan toast sukses', function () {
     $page = securityPage()->assertNoJavaScriptErrors();
 
     $page->click('#current_password')

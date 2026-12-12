@@ -58,14 +58,14 @@ function renderMenu(props: { showSettings?: boolean } = {}) {
     );
 }
 
-// design/03 §2.2 menu user + §8, D-94 A3: saat onboarding "Pengaturan akun" disembunyikan, "Keluar" tetap.
-describe('UserMenuContent (design/03 §8, D-94 A3)', () => {
+// design/03-layout-navigation.md §2.2 menu user + §8, D-94 A3: saat onboarding "Pengaturan akun" disembunyikan, "Keluar" tetap.
+describe('UserMenuContent (design/03-layout-navigation.md §8, D-94 A3)', () => {
     it('di luar onboarding berisi Pengaturan akun dan Keluar', () => {
         renderMenu();
 
         expect(screen.getByText('Pengaturan akun')).not.toBeNull();
         expect(screen.getByText('Keluar')).not.toBeNull();
-        // Pengganti Browser AppShellTest "D-16: menu user ...": label bahasa Indonesia, bukan bawaan kit Inggris (design/03 §2.2).
+        // Pengganti Browser AppShellTest "D-16: menu user ...": label bahasa Indonesia, bukan bawaan kit Inggris (design/03-layout-navigation.md §2.2).
         expect(screen.queryByText('Settings')).toBeNull();
         expect(screen.queryByText('Log out')).toBeNull();
     });
@@ -79,7 +79,7 @@ describe('UserMenuContent (design/03 §8, D-94 A3)', () => {
     });
 });
 
-// design/03 §2.2 + usulan menu Opsi 1b (D-259, D-264): di kerangka pasien ponsel "Akun" sudah ada di bottom nav,
+// design/03-layout-navigation.md §2.2 + usulan menu Opsi 1b (D-259, D-264): di kerangka pasien ponsel "Akun" sudah ada di bottom nav,
 // jadi kerangka itu meminta menu avatar tanpa "Pengaturan akun".
 describe('UserMenuContent tanpa Pengaturan akun (kerangka pasien ponsel)', () => {
     it('showSettings=false: hanya nama dan Keluar', () => {

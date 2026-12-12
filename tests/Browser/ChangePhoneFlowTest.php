@@ -4,7 +4,7 @@ use App\Models\User;
 
 /**
  * AUTH-14, NFR-01; alur profil → "Ubah nomor HP" → konfirmasi password kit → `settings/phone`
- * (design/06 §6 baris alur ubah nomor HP, teks D-69); kontrak 03-system-design §2.2 (D-68).
+ * (domains/01-auth-account/ui.md §3, alur ubah nomor HP, teks D-69); kontrak domains/01-auth-account/backend.md §1 dan §3 (D-68).
  */
 function phoneUser(array $attributes = []): User
 {
@@ -40,7 +40,7 @@ it('AUTH-14, D-68: tombol "Ubah nomor HP" → konfirmasi password → nomor vali
     expect($user->fresh()->phone)->toBe('6281234567891');
 });
 
-it('AUTH-14, D-49, design/04 §2.1: format salah menampilkan galat di bawah field, aria-describedby, fokus ke field', function () {
+it('AUTH-14, D-49, design/04-components/01-buttons-forms.md §5: format salah menampilkan galat di bawah field, aria-describedby, fokus ke field', function () {
     $user = phoneUser();
 
     phoneFormPage()
@@ -56,7 +56,7 @@ it('AUTH-14, D-49, design/04 §2.1: format salah menampilkan galat di bawah fiel
     expect($user->fresh()->phone)->toBe('6281234567890');
 });
 
-it('08-testing §5A, design/07 §5: keyboard — Tab dari field ke tombol lalu ke Batal, Enter mengirim form', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard: keyboard — Tab dari field ke tombol lalu ke Batal, Enter mengirim form', function () {
     $user = phoneUser();
 
     $page = phoneFormPage()->click('#phone')->keys('#phone', ['Tab']);

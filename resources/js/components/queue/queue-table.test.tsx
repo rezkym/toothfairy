@@ -5,9 +5,9 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { QueueAppointment } from '@/components/queue/queue-options';
 import { QueueTable } from '@/components/queue/queue-table';
 
-// Harapan dari design/04 §7.3 (kolom nomor 24px/700 `tabular-nums`, nama + No. RM, badge, waktu check-in/approve, aksi
-// utama per status; baris `in_service` berlatar `--primary-soft`), design/04 §5.1 (tone badge, label dari server),
-// design/04 §7.1 (aksi `outline` sm, menu titik tiga), design/03 §6 (ponsel: daftar dua baris), 03-system-design §2.2
+// Harapan dari domains/05-queue/ui.md §2 (kolom nomor 24px/700 `tabular-nums`, nama + No. RM, badge, waktu check-in/approve, aksi
+// utama per status; baris `in_service` berlatar `--primary-soft`), design/04-components/02-cards-alerts-badges.md §8.1 (tone badge, label dari server),
+// design/04-components/03-tables-lists.md §Aksi baris (aksi `outline` sm, menu titik tiga), design/03-layout-navigation.md §6 (ponsel: daftar dua baris), domains/05-queue/backend.md §5
 // D-148 (`actions.*` dari server) dan D-149 butir 6–8 (judul kolom, teks waktu, label aksi, menu "Menu {nama}").
 vi.mock('@inertiajs/react', () => ({
     router: { get: vi.fn() },
@@ -70,7 +70,7 @@ function renderTable(
     return onAction;
 }
 
-describe('QueueTable kolom dan isi (design/04 §7.3, D-149)', () => {
+describe('QueueTable kolom dan isi (domains/05-queue/ui.md §2, D-149)', () => {
     it('judul kolom No., Pasien, Status, Waktu, dan Aksi (hanya pembaca layar)', () => {
         renderTable([row()]);
 
@@ -133,7 +133,7 @@ describe('QueueTable kolom dan isi (design/04 §7.3, D-149)', () => {
         ).toBe('—');
     });
 
-    it('tone badge mengikuti design/04 §5.1 dan baris in_service berlatar --primary-soft', () => {
+    it('tone badge mengikuti design/04-components/02-cards-alerts-badges.md §8.1 dan baris in_service berlatar --primary-soft', () => {
         renderTable([
             row({
                 id: 1,
@@ -149,7 +149,7 @@ describe('QueueTable kolom dan isi (design/04 §7.3, D-149)', () => {
 
         expect(inService?.className).toContain('bg-primary-soft');
         expect(late?.className).not.toContain('bg-primary-soft');
-        // Tone badge (ui/badge, design/04 §5.1): sedang diperiksa = brand-solid, terlambat = warning.
+        // Tone badge (ui/badge, design/04-components/02-cards-alerts-badges.md §8.1): sedang diperiksa = brand-solid, terlambat = warning.
         expect(
             inService
                 ?.querySelector('[data-slot="badge"]')
@@ -176,7 +176,7 @@ describe('QueueTable kolom dan isi (design/04 §7.3, D-149)', () => {
     });
 });
 
-describe('QueueTable aksi baris (design/04 §7.3, D-148, D-149 butir 7–8)', () => {
+describe('QueueTable aksi baris (domains/05-queue/ui.md §2, D-148, D-149 butir 7–8)', () => {
     it('tombol aksi outline sm hanya untuk actions yang true, dengan aria-label bernama pasien', () => {
         const onAction = renderTable([
             row({ id: 1, patient_name: 'Ani' }),
@@ -205,7 +205,7 @@ describe('QueueTable aksi baris (design/04 §7.3, D-148, D-149 butir 7–8)', ()
         expect(checkIn.textContent).toBe('Check-in');
         expect(call.textContent).toBe('Panggil');
         expect(complete.textContent).toBe('Selesai');
-        // outline (border --input, latar putih) ukuran sm 32px di desktop (design/04 §1, §7.1).
+        // outline (border --input, latar putih) ukuran sm 32px di desktop (design/04-components/01-buttons-forms.md §1, design/04-components/03-tables-lists.md §Aksi baris).
         expect(checkIn.getAttribute('data-variant')).toBe('outline');
         expect(checkIn.className).toContain('md:h-8');
 
@@ -304,7 +304,7 @@ describe('QueueTable aksi baris (design/04 §7.3, D-148, D-149 butir 7–8)', ()
     });
 });
 
-describe('QueueTable rekomendasi Tidak Hadir (design/04 §7.3, D-151)', () => {
+describe('QueueTable rekomendasi Tidak Hadir (domains/05-queue/ui.md §3, D-151)', () => {
     it('hanya baris late memuat alert rekomendasi (di bawah No. RM, dalam barisnya sendiri); baris lain tidak', () => {
         renderTable([
             row({ id: 1, status: 'registered' }),

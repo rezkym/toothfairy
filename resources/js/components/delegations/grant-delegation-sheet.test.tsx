@@ -24,10 +24,10 @@ const post = vi.hoisted(() => vi.fn());
 
 vi.mock('@inertiajs/react', () => ({ router: { post } }));
 
-// Harapan: design/06 §4 baris `staff/delegations/index` (form di sheet: asisten, field checklist tanpa Catatan internal
+// Harapan: domains/06-clinical-records/ui.md §2.6 baris `staff/delegations/index` (form di sheet: asisten, field checklist tanpa Catatan internal
 // [D-36], centang "Boleh mengatur apa yang dilihat pasien" [D-25], cabang, berlaku sampai wajib [D-38]), kontrak D-169
 // (POST staff.delegations.store body assistant_user_id, branch_id, allowed_fields[] selalu hadir, can_manage_visibility,
-// valid_until; 422 per key), opsi `assistants`/`fields` D-170 (+ branch_timezone D-171 a1), design/04 §2.1 (galat di bawah
+// valid_until; 422 per key), opsi `assistants`/`fields` D-170 (+ branch_timezone D-171 a1), design/04-components/01-buttons-forms.md §5 (galat di bawah
 // field + aria-describedby + fokus ke galat pertama), teks dan bentuk D-171 (a)(b)(c).
 const FIELDS: DelegationFieldOption[] = [
     { value: 'complaint', label: 'Keluhan' },
@@ -103,7 +103,7 @@ function lastOptions() {
 }
 
 describe('GrantDelegationSheet (D-169, D-170, D-171)', () => {
-    it('judul, deskripsi, label field sesuai urutan design/06, tanpa Catatan internal, tombol Simpan + Kembali', () => {
+    it('judul, deskripsi, label field sesuai urutan domains/06-clinical-records/ui.md §2.6, tanpa Catatan internal, tombol Simpan + Kembali', () => {
         renderSheet([SARI, BUDI]);
 
         expect(

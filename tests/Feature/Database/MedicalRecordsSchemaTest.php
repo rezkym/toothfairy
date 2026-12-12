@@ -9,7 +9,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-it('MED-02, DL-13: kolom medical_records persis schema §4.8.2', function () {
+it('MED-02, DL-13: kolom medical_records persis domains/06-clinical-records/data.md §1.2', function () {
     $columns = collect(Schema::getColumns('medical_records'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -32,7 +32,7 @@ it('MED-02, DL-13: kolom medical_records persis schema §4.8.2', function () {
     ]);
 });
 
-it('MED-01: unique visit_id dan FK restrict sesuai schema §1 §4.8.2', function () {
+it('MED-01: unique visit_id dan FK restrict sesuai 03-data-model.md §1 dan domains/06-clinical-records/data.md §1.2', function () {
     $indexes = collect(Schema::getIndexes('medical_records'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -98,14 +98,14 @@ it('MED-01: satu kunjungan maksimal satu catatan medis', function () {
         ->toThrow(UniqueConstraintViolationException::class);
 });
 
-it('MED-01, schema §1: FK catatan menolak referensi yang tidak ada', function (string $column, string $table) {
+it('MED-01, 03-data-model.md §1: FK catatan menolak referensi yang tidak ada', function (string $column, string $table) {
     $attributes = MedicalRecord::factory()->raw();
     $attributes[$column] = (int) DB::table($table)->max('id') + 1;
 
     expect(fn () => MedicalRecord::query()->create($attributes))->toThrow(QueryException::class);
 })->with([['visit_id', 'visits'], ['updated_by_user_id', 'users']]);
 
-it('MED-01, schema §1: FK catatan melindungi induknya', function (string $relation) {
+it('MED-01, 03-data-model.md §1: FK catatan melindungi induknya', function (string $relation) {
     $record = MedicalRecord::factory()->create(['updated_by_user_id' => User::factory()->create()->id]);
     $parent = $record->{$relation}()->sole();
 

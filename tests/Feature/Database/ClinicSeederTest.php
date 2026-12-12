@@ -4,7 +4,7 @@ use App\Models\Branch;
 use App\Models\Clinic;
 use Database\Seeders\ClinicSeeder;
 
-it('SCHED-01, schema §3.2–3.3: membuat klinik dan cabang pilot dari config', function () {
+it('SCHED-01, domains/02-access-organization/data.md §1.1, §1.2 dan §5: membuat klinik dan cabang pilot dari config', function () {
     config(['clinic.pilot_branch_name' => 'Cabang Uji']);
 
     $this->seed(ClinicSeeder::class);

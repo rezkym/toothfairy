@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { SessionPicker } from '@/components/appointments/session-picker';
 import type { SessionPickerSession } from '@/components/appointments/session-picker';
 
-// Harapan dari design/04 §11 (komposisi date-strip + doctor-chip + daftar session-card), design/05 §2/§7 (urutan
-// desktop strip→chip, ponsel chip→strip), design/06 baris `public/schedule` (teks kosong) dan D-107 butir 2/3e.
+// Harapan dari domains/04-booking/ui.md §3.1 (komposisi date-strip + doctor-chip + daftar session-card), domains/04-booking/ui.md §2 dan §6 (urutan
+// desktop strip→chip, ponsel chip→strip), domains/03-schedule-sessions/ui.md §2 `public/schedule` (teks kosong) dan D-107 butir 2/3e.
 const DATES = [
     { date: '2036-11-09', has_sessions: true, remaining_capacity: 5 },
     { date: '2036-11-10', has_sessions: true, remaining_capacity: 2 },
@@ -85,7 +85,7 @@ function renderPicker(
     );
 }
 
-describe('SessionPicker — komposisi (design/04 §11)', () => {
+describe('SessionPicker — komposisi (domains/04-booking/ui.md §3.1)', () => {
     it('memuat strip tanggal, chip dokter, dan satu kartu per sesi', () => {
         renderPicker();
 
@@ -119,7 +119,7 @@ describe('SessionPicker — komposisi (design/04 §11)', () => {
         [true, ['Pilih dokter', 'Pilih tanggal']],
         [false, ['Pilih tanggal', 'Pilih dokter']],
     ])(
-        'design/05 §2/§7: urutan DOM (= urutan fokus) ponsel chip→strip, desktop strip→chip (ponsel=%s)',
+        'domains/04-booking/ui.md §2 dan §6: urutan DOM (= urutan fokus) ponsel chip→strip, desktop strip→chip (ponsel=%s)',
         (isMobile, order) => {
             mocks.isMobile = isMobile;
             renderPicker();
@@ -149,7 +149,7 @@ describe('SessionPicker — komposisi (design/04 §11)', () => {
         expect(onSelectSession).toHaveBeenCalledWith(7);
     });
 
-    it('design/05 §3.3 "Sudah terdaftar" [D-118 butir 4]: registeredPatientName diteruskan per sesi ke kartu', () => {
+    it('domains/04-booking/ui.md §3.1 "Sudah terdaftar" [D-118 butir 4]: registeredPatientName diteruskan per sesi ke kartu', () => {
         const onSelectSession = vi.fn();
         renderPicker({
             onSelectSession,
@@ -170,7 +170,7 @@ describe('SessionPicker — komposisi (design/04 §11)', () => {
     });
 });
 
-describe('SessionPicker — isi polling (design/05 §3.3, design/06 §2, D-158 butir 2/5)', () => {
+describe('SessionPicker — isi polling (domains/04-booking/ui.md §3.1, domains/03-schedule-sessions/ui.md §2, D-158 butir 2/5)', () => {
     it('selectedFooter tampil tepat setelah kartu terpilih saja, di luar tombol kartu', () => {
         renderPicker({
             selectedSessionId: 8,
@@ -215,7 +215,7 @@ describe('SessionPicker — isi polling (design/05 §3.3, design/06 §2, D-158 b
     });
 });
 
-describe('SessionPicker — kosong (design/06 `public/schedule`, D-107 3e)', () => {
+describe('SessionPicker — kosong (domains/03-schedule-sessions/ui.md §2 `public/schedule`, D-107 3e)', () => {
     it('tanpa sesi pada tanggal terpilih: "Belum ada sesi pada tanggal ini."', () => {
         renderPicker({ sessions: [] });
 

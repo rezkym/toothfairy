@@ -8,10 +8,10 @@ import {
 } from '@/components/appointments/queue-today-card';
 import type { PollingResult } from '@/hooks/use-polling';
 
-// Harapan dari design/06 §3 (kartu "Antrean hari ini": latar `--brand-pink-soft`, "Nomor Anda" + "Sedang dilayani"
-// 32px/700, nama pasien, status, indikator kesegaran), design/02 (32px/40px 700 `tabular-nums`, satu-satunya ukuran
-// > 24px), design/04 §6/§10 (memuat pertama = balok skeleton, basi = alert + angka lama tetap), design/07 §5
-// (`aria-live="polite"` hanya nilai penting) dan D-158 butir 1/3/6/7. PRD §11.5: tanpa identitas pasien lain.
+// Harapan dari domains/05-queue/ui.md §3 (kartu "Antrean hari ini": latar `--brand-pink-soft`, "Nomor Anda" + "Sedang dilayani"
+// 32px/700, nama pasien, status, indikator kesegaran), design/02-design-tokens.md §6.2 (32px/40px 700 `tabular-nums`, satu-satunya ukuran
+// > 24px), design/04-components/02-cards-alerts-badges.md §9 dan design/04-components/05-overlays-feedback.md §8 (memuat pertama = balok skeleton, basi = alert + angka lama tetap), design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis
+// (`aria-live="polite"` hanya nilai penting) dan D-158 butir 1/3/6/7. 04-security-privacy.md §Privasi (di layar): tanpa identitas pasien lain.
 const APPOINTMENT = {
     id: 42,
     patient_name: 'Dodi Pemilik',
@@ -57,7 +57,7 @@ function byTest(id: string): HTMLElement {
 
 afterEach(() => cleanup());
 
-describe('QueueTodayCard — isi (design/06 §3)', () => {
+describe('QueueTodayCard — isi (domains/05-queue/ui.md §3)', () => {
     it('latar pink lembut tanpa border/bayangan; nama pasien, badge status dari polling, Nomor Anda + Sedang dilayani 32px/700 tabular-nums', () => {
         render(
             <QueueTodayCard appointment={APPOINTMENT} polling={polling()} />,
@@ -91,7 +91,7 @@ describe('QueueTodayCard — isi (design/06 §3)', () => {
         }
     });
 
-    it('design/07 §5: hanya "Sedang dilayani" yang live region polite; indikator kesegaran segar di kaki kartu', () => {
+    it('design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: hanya "Sedang dilayani" yang live region polite; indikator kesegaran segar di kaki kartu', () => {
         render(
             <QueueTodayCard appointment={APPOINTMENT} polling={polling()} />,
         );
@@ -130,7 +130,7 @@ describe('QueueTodayCard — isi (design/06 §3)', () => {
         expect(byTest('queue-today-serving-42').textContent).toBe('—');
     });
 
-    it('design/04 §10: memuat pertama — angka berupa balok skeleton, badge dari props, indikator memuat; Nomor Anda dari props bila ada', () => {
+    it('design/04-components/05-overlays-feedback.md §8: memuat pertama — angka berupa balok skeleton, badge dari props, indikator memuat; Nomor Anda dari props bila ada', () => {
         render(
             <QueueTodayCard
                 appointment={{ ...APPOINTMENT, queue_number: 7 }}
@@ -170,7 +170,7 @@ describe('QueueTodayCard — isi (design/06 §3)', () => {
     });
 });
 
-describe('QueueTodaySection (design/06 §3)', () => {
+describe('QueueTodaySection (domains/05-queue/ui.md §3)', () => {
     it('seksi berjudul h2 "Antrean hari ini" berisi kartu', () => {
         render(
             <QueueTodaySection>

@@ -48,7 +48,7 @@ function PracticeDialogBody({
                 },
                 // Toast sukses datang dari flash server (`page.flash.toast`).
                 onSuccess: () => onOpenChange(false),
-                // 422 key `is_active` (aturan D-222 butir 1): alert di dalam dialog, tanpa toast (design/04 §9.4).
+                // 422 key `is_active` (aturan D-222 butir 1): alert di dalam dialog, tanpa toast (design/04-components/05-overlays-feedback.md §7).
                 onError: (errors) => setError(Object.values(errors)[0] ?? null),
                 onFinish: () => setProcessing(false),
             },
@@ -102,7 +102,7 @@ function PracticeDialogBody({
 }
 
 /**
- * Dialog aktif/nonaktif praktik dokter di satu cabang (design/04 §8.1; pola `DoctorStatusDialog`, D-231): judul menyebut
+ * Dialog aktif/nonaktif praktik dokter di satu cabang (design/04-components/05-overlays-feedback.md §1; pola `DoctorStatusDialog`, D-231): judul menyebut
  * dokter dan cabang, satu kalimat akibat (termasuk bahwa Admin tidak dapat mengoperasikan praktik nonaktif, P9), "Kembali"
  * (outline, fokus awal) dan aksi di kanan (destructive hanya untuk nonaktifkan).
  */
@@ -123,7 +123,7 @@ export function DoctorPracticeDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 onOpenAutoFocus={(event) => {
-                    // Fokus awal di "Kembali", bukan di tombol aksi (design/04 §8.1).
+                    // Fokus awal di "Kembali", bukan di tombol aksi (design/04-components/05-overlays-feedback.md §1).
                     event.preventDefault();
                     cancelRef.current?.focus();
                 }}

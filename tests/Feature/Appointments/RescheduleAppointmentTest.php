@@ -72,7 +72,7 @@ function replacementOf(Appointment $old): ?Appointment
     return Appointment::query()->where('rescheduled_from_appointment_id', $old->id)->first();
 }
 
-it('BOOK-09, Q61, D-131: pasien mengubah jadwal dari Terdaftar membuat booking baru Menunggu Persetujuan dan booking lama tetap', function () {
+it('BOOK-09, domains/04-booking/spec.md §4.7 (dulu Q61), D-131: pasien mengubah jadwal dari Terdaftar membuat booking baru Menunggu Persetujuan dan booking lama tetap', function () {
     Notification::fake();
     $before = $this->old->refresh()->getRawOriginal();
     $this->actingAs($this->owner)->post(route('patient.appointments.reschedule', $this->old), [
@@ -212,7 +212,7 @@ it('TC-20: target hampir penuh — slot terakhir dipakai sekali dan booking lama
         ->and($this->oldSession->refresh()->queue_version)->toBe(4);
 });
 
-it('Q61, D-131: pengganti ditolak membuat booking lama tidak berubah', function () {
+it('domains/04-booking/spec.md §4.7 (dulu Q61), D-131: pengganti ditolak membuat booking lama tidak berubah', function () {
     Notification::fake();
     requestPatientReschedule($this)->assertRedirect();
     $before = $this->old->refresh()->getRawOriginal();
@@ -224,7 +224,7 @@ it('Q61, D-131: pengganti ditolak membuat booking lama tidak berubah', function 
     Notification::assertNotSentTo($this->owner, AppointmentRescheduled::class);
 });
 
-it('Q61, glossary §5.1, D-131: pengganti disetujui membatalkan booking lama dengan alasan Dipindahkan ke BK-…', function (string $oldStatus) {
+it('domains/04-booking/spec.md §4.7 (dulu Q61) dan domains/04-booking/backend.md §3, D-131: pengganti disetujui membatalkan booking lama dengan alasan Dipindahkan ke BK-…', function (string $oldStatus) {
     Notification::fake();
     requestPatientReschedule($this)->assertRedirect();
     // Booking lama dapat menjadi Terlambat setelah permintaan dikirim.
@@ -383,7 +383,7 @@ it('D-131: kegagalan pembatalan booking lama saat persetujuan membatalkan perset
     Notification::assertNothingSent();
 });
 
-it('schema §5.1, D-131: SELECT pertama mengunci kedua sesi urut id', function (bool $targetFirst, string $operation) {
+it('domains/04-booking/data.md §3, D-131: SELECT pertama mengunci kedua sesi urut id', function (bool $targetFirst, string $operation) {
     if ($targetFirst) {
         // Sesi lama dibuat ulang agar id-nya lebih besar dari sesi target.
         $this->oldSession = AppointmentSession::factory()->create([

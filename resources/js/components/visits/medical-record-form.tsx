@@ -46,7 +46,7 @@ function collectChanges(
 }
 
 /**
- * Form tab Pemeriksaan (design/06 §4, design/04 §2.2): satu kartu per field lalu tombol aksi (rata kanan desktop, penuh
+ * Form tab Pemeriksaan (domains/06-clinical-records/ui.md §2.1, design/04-components/01-buttons-forms.md §11): satu kartu per field lalu tombol aksi (rata kanan desktop, penuh
  * lebar ponsel).
  * - `canSave` (dokter/asisten berdelegasi, D-165/D-168/D-169): PATCH `staff.visits.medical-record.update` lewat "Simpan"
  *   (utama); galat 422 di bawah field + fokus ke field galat pertama; toast dari flash server.

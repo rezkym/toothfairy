@@ -12,7 +12,7 @@ class UpdateMedicalFileVisibility
 {
     /**
      * Mengatur satu lampiran terlihat atau tersembunyi bagi pasien [FILE-05, D-25, D-185]. Hanya `visible_to_patient` di
-     * `custom_properties` yang berubah; lampiran tidak pernah dihapus (schema §1 butir 7, FILE-07: penggantian = unggah baru
+     * `custom_properties` yang berubah; lampiran tidak pernah dihapus (03-data-model.md §Hapus permanen, FILE-07: penggantian = unggah baru
      * + sembunyikan yang lama). Nilai efektif yang sudah sama: tanpa tulis dan tanpa audit [D-181]. Mengembalikan Visit
      * dengan relasi `patient` untuk toast.
      */

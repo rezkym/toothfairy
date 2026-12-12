@@ -12,7 +12,7 @@ use App\Models\Visit;
 use Carbon\CarbonImmutable;
 
 /**
- * D-255, jawaban orchestrator Q4–Q6; `patient/visits/index` dan `patient/follow-ups/index` (design/06 §3) — tabel
+ * D-255, jawaban orchestrator Q4–Q6; `patient/visits/index` dan `patient/follow-ups/index` (domains/06-clinical-records/ui.md §2.7) — tabel
  * berpaginasi 10 per halaman (D-286, D-289), kolom cari `q` otomatis (anggota, dokter, cabang; D-287), kosong "tidak ditemukan",
  * tanpa scroll horizontal di 390/768/1440. Kontrak HTTP (urutan, cari, N+1) sudah dibuktikan
  * `tests/Feature/Patient/PatientHistoryListsTest.php`, komponen di Vitest `pages/patient/{visits,follow-ups}/index.test.tsx`: tidak diulang di sini.
@@ -38,7 +38,7 @@ function historyListsFixture(): void
     }
 }
 
-it('D-255, design/04 §7.2, D-286, D-287, D-291, D-294: Riwayat kunjungan berpaginasi dan bisa dicari — rentang di baris bawah, tombol paginasi, cari otomatis menyaring, tidak ditemukan, tanpa scroll horizontal', function (string $path, string $searchId, string $nav, string $info, string $notFound) {
+it('D-255, design/04-components/04-data-table.md §Pemakaian dan fitur, D-286, D-287, D-291, D-294: Riwayat kunjungan berpaginasi dan bisa dicari — rentang di baris bawah, tombol paginasi, cari otomatis menyaring, tidak ditemukan, tanpa scroll horizontal', function (string $path, string $searchId, string $nav, string $info, string $notFound) {
     historyListsFixture();
     $page = visit($path);
     // D-291: rentang "1–10 dari N" di baris bawah `{tabel}-pagination` di baris bawah tabel, bukan di nav paginasi.

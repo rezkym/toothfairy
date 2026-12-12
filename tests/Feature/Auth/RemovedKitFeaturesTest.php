@@ -63,22 +63,22 @@ it('DL-01: alamat two-factor authentication dan passkeys kit menjawab 404', func
     ['GET', '/.well-known/passkey-endpoints'],
 ]);
 
-it('DL-01: kolom two_factor_* dan email_verified_at tidak ada di tabel users (schema §2, §3.1)', function () {
+it('DL-01: kolom two_factor_* dan email_verified_at tidak ada di tabel users (domains/01-auth-account/data.md §1, 08-roadmap-status.md §Yang ditunda)', function () {
     foreach (['two_factor_secret', 'two_factor_recovery_codes', 'two_factor_confirmed_at', 'email_verified_at'] as $column) {
         expect(Schema::hasColumn('users', $column), "Kolom users.{$column} tidak boleh ada.")->toBeFalse();
     }
 });
 
-it('DL-01: tabel passkeys tidak ada (schema §2)', function () {
+it('DL-01: tabel passkeys tidak ada (08-roadmap-status.md §Yang ditunda)', function () {
     expect(Schema::hasTable('passkeys'))->toBeFalse();
 });
 
-it('DL-01: fitur Fortify verifikasi email dan reset password lewat email tidak aktif (TRD §3)', function () {
+it('DL-01: fitur Fortify verifikasi email dan reset password lewat email tidak aktif (08-roadmap-status.md §Yang ditunda; 05-code-style.md §6)', function () {
     expect(Features::enabled(Features::emailVerification()))->toBeFalse()
         ->and(Features::enabled(Features::resetPasswords()))->toBeFalse();
 });
 
-it('DL-01: model User tidak memakai verifikasi email (TRD §3)', function () {
+it('DL-01: model User tidak memakai verifikasi email (08-roadmap-status.md §Yang ditunda; 05-code-style.md §6)', function () {
     expect(new User)->not->toBeInstanceOf(MustVerifyEmail::class);
 });
 
@@ -112,7 +112,7 @@ it('DL-01: alamat verifikasi email dan link reset password email kit menjawab 40
     ['GET', '/reset-password/contoh-token'],
 ]);
 
-it('DL-01: link reset password tidak dikirim lewat email (PRD §5.7)', function () {
+it('DL-01: link reset password tidak dikirim lewat email (domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP)', function () {
     Notification::fake();
     $user = User::factory()->create();
 
@@ -121,7 +121,7 @@ it('DL-01: link reset password tidak dikirim lewat email (PRD §5.7)', function 
     Notification::assertNotSentTo($user, ResetPassword::class);
 });
 
-it('DL-01: tabel password_reset_tokens tidak ada (schema §2)', function () {
+it('DL-01: tabel password_reset_tokens tidak ada (08-roadmap-status.md §Yang ditunda)', function () {
     expect(Schema::hasTable('password_reset_tokens'))->toBeFalse();
 });
 
@@ -133,7 +133,7 @@ it('DL-01: route dashboard dan pengaturan tidak memakai middleware verifikasi em
     'user-password.update',
 ]);
 
-it('DL-01: halaman login tidak mengirim data reset password lewat email (TRD §3)', function () {
+it('DL-01: halaman login tidak mengirim data reset password lewat email (08-roadmap-status.md §Yang ditunda; 05-code-style.md §6)', function () {
     $this->get(route('login'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -143,7 +143,7 @@ it('DL-01: halaman login tidak mengirim data reset password lewat email (TRD §3
         );
 });
 
-it('DL-01: halaman profil tidak mengirim data verifikasi email (TRD §3)', function () {
+it('DL-01: halaman profil tidak mengirim data verifikasi email (08-roadmap-status.md §Yang ditunda; 05-code-style.md §6)', function () {
     $user = User::factory()->withCurrentConsent()->create();
 
     $this->actingAs($user)
@@ -156,11 +156,11 @@ it('DL-01: halaman profil tidak mengirim data verifikasi email (TRD §3)', funct
         );
 });
 
-it('DL-01: route hapus akun sendiri tidak terdaftar (TRD §3)', function () {
+it('DL-01: route hapus akun sendiri tidak terdaftar (08-roadmap-status.md §Yang ditunda)', function () {
     expect(Route::has('profile.destroy'))->toBeFalse();
 });
 
-it('DL-01: permintaan hapus akun sendiri tidak menghapus akun (PRD §9.3)', function () {
+it('DL-01: permintaan hapus akun sendiri tidak menghapus akun (08-roadmap-status.md §Yang ditunda)', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)

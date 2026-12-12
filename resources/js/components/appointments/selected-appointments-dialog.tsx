@@ -85,7 +85,7 @@ function SelectedAppointmentsBody({
         );
     }
 
-    // Galat validasi (design/04 §9.4): alert danger di dalam dialog, tanpa toast ganda.
+    // Galat validasi (design/04-components/05-overlays-feedback.md §7): alert danger di dalam dialog, tanpa toast ganda.
     const error = Object.values(errors)[0];
 
     return (
@@ -130,7 +130,7 @@ function SelectedAppointmentsBody({
 }
 
 /**
- * Dialog konfirmasi aksi massal untuk baris terpilih (D-271 butir 3; design/04 §8.1): judul menyebut jumlah, satu kalimat
+ * Dialog konfirmasi aksi massal untuk baris terpilih (D-271 butir 3; design/04-components/05-overlays-feedback.md §1): judul menyebut jumlah, satu kalimat
  * akibat, "Kembali" (fokus awal) + aksi. POST `{ ids }`; backend memproses satu per satu dan melaporkan yang dilewati.
  */
 export function SelectedAppointmentsDialog({
@@ -156,7 +156,7 @@ export function SelectedAppointmentsDialog({
             <DialogContent
                 data-test="selected-appointments-dialog"
                 onOpenAutoFocus={(event) => {
-                    // Aksi untuk banyak baris sekaligus: fokus awal di "Kembali" (design/04 §8.1).
+                    // Aksi untuk banyak baris sekaligus: fokus awal di "Kembali" (design/04-components/05-overlays-feedback.md §1).
                     event.preventDefault();
                     backRef.current?.focus();
                 }}

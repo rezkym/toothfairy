@@ -7,7 +7,7 @@ uses(TestCase::class);
 
 // Sumber: D-286 (bawaan 10; pilihan 10/20/25/30/40/50; maksimum 50 = pilihan terakhir; `per_page` di luar pilihan jatuh ke
 // bawaan tanpa galat; bukan bilangan bulat ditolak validasi, D-299 j13, j14), D-255 (satu nilai untuk semua halaman daftar),
-// design/04 §7.4 (pilihan "Baris per halaman" sama dengan `PAGE_SIZE_OPTIONS` frontend).
+// design/04-components/04-data-table.md §Baris per halaman (pilihan "Baris per halaman" sama dengan `PAGE_SIZE_OPTIONS` frontend).
 it('D-286: jumlah baris per halaman daftar adalah 10, satu nilai untuk semua halaman', function () {
     expect(ListPagination::PER_PAGE)->toBe(10);
 });

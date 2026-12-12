@@ -2,9 +2,9 @@ import type { PatientAppointmentDetail } from '@/components/appointments/appoint
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 /**
- * Alert `patient/appointments/show` (design/06 §3, design/04 §4, teks D-139 butir 3): alasan penolakan (danger),
+ * Alert `patient/appointments/show` (domains/04-booking/ui.md §2.3, design/04-components/02-cards-alerts-badges.md §3, teks D-139 butir 3): alasan penolakan (danger),
  * alasan pembatalan (info) — hanya bila alasan ada — dan permintaan ubah jadwal yang menunggu (info; teks diserahkan
- * ke bagian B oleh 03-system-design §2.2 D-138). Tanpa satu pun, tidak merender apa pun.
+ * ke bagian B oleh domains/04-booking/backend.md §5 D-138). Tanpa satu pun, tidak merender apa pun.
  */
 export function AppointmentNotices({
     appointment,

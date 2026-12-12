@@ -1,5 +1,5 @@
 /**
- * Teks panel bertumpuk kalender asisten (design/07 §2d baris "Panel detail" sampai "Tombol tutup panel"; R0 S1).
+ * Teks panel bertumpuk kalender asisten (domains/08-assistant-calendar/ui.md §4 baris "Panel detail" sampai "Tombol tutup panel"; R0 S1).
  * Teks server (`status_label`, `source_label`, `actions.complete_reason`, label bagian catatan) tidak ditulis ulang di
  * sini. Teks kalender (toolbar, kartu, blok) ada di `calendar-text.ts` milik worker kalender.
  */
@@ -33,7 +33,7 @@ export const PANEL_TEXT = {
         railFiles: 'Lampiran',
         railProfile: 'Profil pasien',
         statusMenu: (statusLabel: string) => `Status: ${statusLabel}`,
-        // v2 (design/07 §2d "Teks v2", D-315, D-316, D-323).
+        // v2 (domains/08-assistant-calendar/ui.md §4, D-315, D-316, D-323).
         approve: 'Setujui',
         reject: 'Tolak',
         move: 'Pindahkan…',
@@ -113,7 +113,7 @@ export const PANEL_TEXT = {
         ]
             .filter((part) => part !== null)
             .join(' '),
-    /** Label bagian catatan di panel riwayat (JSON riwayat tanpa label; sama `MedicalRecordField::label`, 07 §2d). */
+    /** Label bagian catatan di panel riwayat (JSON riwayat tanpa label; sama `MedicalRecordField::label`, domains/08-assistant-calendar/ui.md §4). */
     recordFields: {
         complaint: 'Keluhan',
         findings: 'Hasil pemeriksaan',
@@ -132,7 +132,7 @@ export const PANEL_TEXT = {
         openVisit: 'Buka kunjungan',
         count: (shown: number, total: number) => `${shown} dari ${total}`,
     },
-    /** Dialog Pindahkan (design/07 §2d "Dialog Pindahkan", D-316; toast sukses: jawaban orchestrator Q1 P2). */
+    /** Dialog Pindahkan (domains/08-assistant-calendar/ui.md §4 "Dialog Pindahkan", D-316; toast sukses: jawaban orchestrator Q1 P2). */
     move: {
         titleButton: (name: string) => `Pindahkan ${name}`,
         titleReorder: (name: string) => `Ubah urutan ${name}?`,
@@ -163,13 +163,13 @@ export const PANEL_TEXT = {
         reload: 'Muat ulang',
         accessLost: 'Anda tidak lagi punya akses ke pendaftaran ini.',
         failed: 'Gagal menyimpan. Periksa koneksi lalu coba lagi.',
-        // Putaran perbaikan R6 (teks baru, belum di 07 §2d): 201 diterima tetapi respons tidak terbaca di klien.
+        // Putaran perbaikan R6 (teks baru, belum di domains/08-assistant-calendar/ui.md §4): 201 diterima tetapi respons tidak terbaca di klien.
         movedReload: (name: string) =>
             `${name} sudah dipindah. Kalender dimuat ulang.`,
         moved: (name: string, session: string, queueNumber: number) =>
             `${name} dipindah ke sesi ${session}, nomor antrean ${queueNumber}.`,
     },
-    /** Panel daftar pasien sesi (design/07 §2d "Panel daftar pasien sesi", D-313, D-317 (iv)). */
+    /** Panel daftar pasien sesi (domains/08-assistant-calendar/ui.md §4 "Panel daftar sesi", D-313, D-317 (iv)). */
     sessionList: {
         title: (time: string) => `Pasien sesi ${time}`,
         meta: (doctor: string, branch: string, date: string) =>
@@ -192,10 +192,10 @@ export const PANEL_TEXT = {
         reject: (name: string) => `Tolak ${name}`,
         pendingLabel: (name: string, time: string, isReschedule: boolean) =>
             `${name}, menunggu persetujuan, sesi ${time}${isReschedule ? ', permintaan pindah jadwal' : ''}`,
-        // Pengumuman urutan sama antrean §7.3 (`queue-reorder-panel.tsx`).
+        // Pengumuman urutan sama antrean, domains/05-queue/ui.md §3 (`queue-reorder-panel.tsx`).
         moved: (name: string, position: number, count: number) =>
             `${name} dipindah ke posisi ${position} dari ${count}.`,
-        // Teks baru P2 (belum di 07 §2d; dicatat di laporan): pegangan drag dan pengumuman @dnd-kit/sortable.
+        // Teks baru P2 (belum di domains/08-assistant-calendar/ui.md §4; dicatat di laporan): pegangan drag dan pengumuman @dnd-kit/sortable.
         dragHandle: (name: string) => `Seret ${name}`,
         dragInstructions:
             'Tekan Spasi untuk mengambil. Panah atas dan bawah mengubah urutan. Tekan Spasi atau Enter untuk melepas, atau Esc untuk membatalkan.',

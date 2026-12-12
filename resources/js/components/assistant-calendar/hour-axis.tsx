@@ -22,7 +22,7 @@ type HourAxisProps = {
 
 /**
  * Label jam disembunyikan (tetap di DOM) bila gelembung jam sekarang menimpa TEKS label, bukan garisnya (R5 temuan 2, D-379;
- * A1 #15, design/04 §14.3): teks label jam biasa 4–20px di bawah garis, label penutup 4–20px di atas garis akhir.
+ * A1 #15, domains/08-assistant-calendar/ui.md §2.5): teks label jam biasa 4–20px di bawah garis, label penutup 4–20px di atas garis akhir.
  */
 function nearNow(
     hour: number,
@@ -44,7 +44,7 @@ function hourLabel(hour: number): string {
 }
 
 /**
- * Sumbu jam (design/04 §14.3): kolom `w-14` yang menempel di kiri bingkai; sudut atas berisi singkatan zona sumbu,
+ * Sumbu jam (domains/08-assistant-calendar/ui.md §2.5): kolom `w-14` yang menempel di kiri bingkai; sudut atas berisi singkatan zona sumbu,
  * lalu label jam penuh tiap `--calendar-hour-height` (skala tetap 80px, D-314). Penanda jam sekarang (titik + bubble) bila `now` ada.
  */
 export function HourAxis({ axis, timezone, now }: HourAxisProps) {

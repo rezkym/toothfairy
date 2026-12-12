@@ -18,6 +18,7 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-02 12:00:00', 'UTC'));
     $this->owner = User::factory()->doctor()->withCurrentConsent()->create();
     $this->doctor = $this->owner->doctor()->sole();
+    $this->doctor->update(['display_name' => 'drg. Pemilik Uji']); // nama tetap: nama dokter dicocokkan pencarian asisten, nama Faker acak bisa memuat kata cari [D-548]
     $this->branch = Branch::factory()->create(['name' => 'Cabang Utama']);
     DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
     $this->assistant = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create(['name' => 'Asisten Satu']);

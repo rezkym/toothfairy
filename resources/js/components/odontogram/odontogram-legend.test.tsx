@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { toothConditions } from '@/components/odontogram/odontogram-fixture';
 import { OdontogramLegend } from '@/components/odontogram/odontogram-legend';
 
-// Harapan: design/04 §12 legenda "Keterangan" (singkatan + label, "(tidak tersedia)"), D-220 (7) + D-228 (e): kotak warna
+// Harapan: domains/07-odontogram/ui.md §3.5 legenda "Keterangan" (singkatan + label, "(tidak tersedia)"), D-220 (7) + D-228 (e): kotak warna
 // klinik (`ToothConditionSwatch`, D-215) di depan singkatan untuk kondisi bewarna sah; slot hanya bila ada warna sah; tanpa
 // teks "Belum diatur"; kondisi tidak tersedia tanpa kotak.
 afterEach(cleanup);

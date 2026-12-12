@@ -63,7 +63,7 @@ it('MED-08, DL-26: menyembunyikan field yang terlihat secara default membuat bar
     ]));
 });
 
-it('MED-08, schema §1 butir 7: mengubah visibilitas berulang memperbarui baris yang sama tanpa menghapus atau menggandakan', function () {
+it('MED-08, 03-data-model.md §1: mengubah visibilitas berulang memperbarui baris yang sama tanpa menghapus atau menggandakan', function () {
     $this->actingAs($this->owner);
     $this->putJson($this->url, ($this->body)('diagnosis', true))->assertRedirect();
     $first = ($this->rows)()->sole();

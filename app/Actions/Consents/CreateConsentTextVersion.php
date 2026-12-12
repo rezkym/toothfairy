@@ -9,6 +9,10 @@ use Illuminate\Support\Facades\DB;
 
 class CreateConsentTextVersion
 {
+    public function __construct(
+        private readonly ResolveNextConsentTextVersion $resolveNextConsentTextVersion,
+    ) {}
+
     /**
      * Menyimpan teks sebagai versi baru (versi terbesar + 1 per jenis) dan tidak mengaktifkannya [D-216].
      * Isi disimpan apa adanya; versi yang sudah ada tidak pernah diubah. Versi dan audit satu transaksi.
@@ -16,10 +20,9 @@ class CreateConsentTextVersion
     public function handle(ConsentType $consentType, string $title, string $body, User $actor): ConsentText
     {
         return DB::transaction(function () use ($consentType, $title, $body, $actor): ConsentText {
-            $latestVersion = ConsentText::query()->where('consent_type', $consentType)->lockForUpdate()->max('version');
             $consentText = ConsentText::query()->create([
                 'consent_type' => $consentType,
-                'version' => $latestVersion === null ? 1 : (int) $latestVersion + 1,
+                'version' => $this->resolveNextConsentTextVersion->handle($consentType),
                 'title' => $title,
                 'body' => $body,
                 'is_active' => false,

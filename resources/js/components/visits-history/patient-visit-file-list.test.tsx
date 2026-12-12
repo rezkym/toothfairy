@@ -6,9 +6,9 @@ import { PatientVisitFileList } from '@/components/visits-history/patient-visit-
 
 afterEach(() => cleanup());
 
-// Harapan: design/06 §3 `patient/visits/show` (lampiran yang terlihat: daftar baris + tombol unduh), FILE-05, kontrak
+// Harapan: domains/06-clinical-records/ui.md §2.7 `patient/visits/show` (lampiran yang terlihat: daftar baris + tombol unduh), FILE-05, kontrak
 // `PatientMedicalFileResource` (D-191 a: tanpa pengunggah/penanda visibilitas), pola baris D-187 (d), D-192 (d/f).
-describe('PatientVisitFileList (design/06 §3, FILE-05, D-191, D-192)', () => {
+describe('PatientVisitFileList (domains/06-clinical-records/ui.md §2.7, FILE-05, D-191, D-192)', () => {
     it('judul "Lampiran" + total, baris nama + "{JENIS} · {ukuran} · {tanggal jam zona}", "Unduh" ke download_url', () => {
         render(
             <PatientVisitFileList

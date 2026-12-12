@@ -3,7 +3,7 @@
 use App\Models\User;
 
 /**
- * AUTH-05; isi halaman design/06 §6 baris `settings/profile` + teks D-67 dibuktikan Vitest `settings/profile.test.tsx`;
+ * AUTH-05; isi halaman domains/01-auth-account/ui.md §1 baris `settings/profile.tsx` + teks D-67 dibuktikan Vitest `settings/profile.test.tsx`;
  * simpan nama dan pesan galat dibuktikan Feature `ProfileUpdateTest`. Di sini hanya alur keyboard dan ukuran/warna terhitung.
  */
 function profileUser(): User
@@ -14,7 +14,7 @@ function profileUser(): User
     return $user;
 }
 
-it('08-testing §5A, design/07 §5, AUTH-05, AUTH-14: keyboard — nama → HP hanya-baca bisa difokus → Ubah nomor HP → Simpan; Enter di nama menyimpan dengan toast', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard, AUTH-05, AUTH-14: keyboard — nama → HP hanya-baca bisa difokus → Ubah nomor HP → Simpan; Enter di nama menyimpan dengan toast', function () {
     $user = profileUser();
 
     $page = visit('/settings/profile')->assertNoJavaScriptErrors();
@@ -36,7 +36,7 @@ it('08-testing §5A, design/07 §5, AUTH-05, AUTH-14: keyboard — nama → HP h
     expect($user->fresh()->name)->toBe('Lewat Keyboard');
 });
 
-it('NFR-01, D-283, design/04 §2.1: profil — satu h1 terlihat, tanpa gulir horizontal, isian hanya-baca berlatar --muted dan teks --foreground, isian Nama tidak', function () {
+it('NFR-01, D-283, design/04-components/01-buttons-forms.md §3: profil — satu h1 terlihat, tanpa gulir horizontal, isian hanya-baca berlatar --muted dan teks --foreground, isian Nama tidak', function () {
     profileUser();
 
     $page = visit('/settings/profile');

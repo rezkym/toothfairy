@@ -28,8 +28,8 @@ pest()->extend(TestCase::class)
 | Cincin fokus keyboard [D-114]
 |--------------------------------------------------------------------------
 |
-| Harapan dari design/02 baris 52 (2px, jarak 2px; warna `--ring` = `--primary` oranye #C94500 sejak D-252) dan design/04 aturan
-| fokus. Cincin dibuat dengan outline, sehingga jaraknya transparan di atas latar apa pun.
+| Harapan dari design/02-design-tokens.md §4 (2px, jarak 2px; warna `--ring` = `--primary` oranye #C94500 sejak D-252) dan aturan fokus di
+| design/06-accessibility.md §Fokus keyboard. Cincin dibuat dengan outline, sehingga jaraknya transparan di atas latar apa pun.
 | Warna dibaca lewat canvas 1×1 agar format browser (oklch/rgb) tidak berpengaruh.
 |
 */
@@ -38,7 +38,7 @@ const DESIGN_FOCUS_RING = ['style' => 'solid', 'width' => '2px', 'offset' => '2p
 
 /**
  * Ekspresi JS: apakah warna tulisan elemen `$selector` (warna terhitung) sama dengan token `--danger-foreground`, yaitu tulisan
- * merah tombol outline pemicu aksi merusak di halaman biasa (`design/04-components.md` §1) [D-404]. Pembanding = elemen probe
+ * merah tombol outline pemicu aksi merusak di halaman biasa (`design/04-components/01-buttons-forms.md` §1) [D-404]. Pembanding = elemen probe
  * sementara berwarna `var(--danger-foreground)`, jadi bukti memakai token, bukan nama kelas. Pakai bersama assertScript, yang
  * diulang otomatis karena tombol memakai transition-colors: `$page->assertScript(textColorIsDangerForeground('@tombol'), true)`.
  */
@@ -90,7 +90,7 @@ function activeElementFocusRing(): string
 
 /**
  * Tab dari keadaan fokus sekarang sampai `[data-test="{$dataTest}"]` terfokus, dengan batas atas tetap `$max` penekanan.
- * Membuktikan sasaran bisa dicapai hanya dengan keyboard (08 §5A, D-114). Deterministik: tidak memakai wait atau timeout,
+ * Membuktikan sasaran bisa dicapai hanya dengan keyboard (06-testing-pola-browser.md §Keyboard saja, D-114). Deterministik: tidak memakai wait atau timeout,
  * berhenti begitu sasaran terfokus; bila tidak tercapai, pesan gagal menyebut elemen terakhir yang terfokus.
  */
 function tabUntilFocused(mixed $page, string $dataTest, int $max = 80): mixed

@@ -3,7 +3,7 @@
 use App\Models\User;
 
 /**
- * BOOK-06; halaman `patient/dashboard` (Beranda) design/06 §3, design/03 §3, teks D-137. Isi halaman (judul, h1, sapaan,
+ * BOOK-06; halaman `patient/dashboard` (Beranda) domains/04-booking/ui.md §2.2, design/03-layout-navigation.md §3, teks D-137. Isi halaman (judul, h1, sapaan,
  * baris keluarga berurutan, keadaan kosong, tombol utama, kartu Kontrol berikutnya) dibuktikan Vitest
  * `pages/patient/dashboard.test.tsx` dan menu Beranda di sidebar/bottom nav oleh `app-sidebar*.test.tsx` dan
  * `patient-bottom-nav.test.tsx` [D-402]; props oleh `Feature/Patients/PatientDashboardTest`. Di sini hanya yang butuh browser:

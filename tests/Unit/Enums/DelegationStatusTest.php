@@ -5,7 +5,7 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-it('memiliki nilai sesuai glossary §5.4', function () {
+it('memiliki nilai sesuai domains/06-clinical-records/spec.md §6', function () {
     expect(array_map(fn (DelegationStatus $case) => $case->value, DelegationStatus::cases()))
         ->toEqualCanonicalizing([
             'active',
@@ -13,7 +13,7 @@ it('memiliki nilai sesuai glossary §5.4', function () {
         ]);
 });
 
-it('menampilkan label UI sesuai glossary §5.4', function (DelegationStatus $case, string $label) {
+it('menampilkan label UI sesuai domains/06-clinical-records/spec.md §6', function (DelegationStatus $case, string $label) {
     expect($case->label())->toBe($label);
 })->with([
     [DelegationStatus::Active, 'Aktif'],

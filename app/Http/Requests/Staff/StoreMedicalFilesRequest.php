@@ -16,7 +16,7 @@ class StoreMedicalFilesRequest extends FormRequest
     }
 
     /**
-     * Tipe dinilai dari ISI file (`mimes` dan `mimetypes` membaca isi, bukan ekstensi klien) [07 §6, FILE-08].
+     * Tipe dinilai dari ISI file (`mimes` dan `mimetypes` membaca isi, bukan ekstensi klien) [04-security-privacy.md §File, FILE-08].
      *
      * @return array<string, list<string>>
      */

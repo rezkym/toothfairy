@@ -6,7 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Schema;
 
-it('SCHED-01: menyimpan kolom branches persis schema §1 dan §3.3', function () {
+it('SCHED-01: menyimpan kolom branches persis 03-data-model.md §1 dan domains/02-access-organization/data.md §1.2', function () {
     $columns = collect(Schema::getColumns('branches'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -23,7 +23,7 @@ it('SCHED-01: menyimpan kolom branches persis schema §1 dan §3.3', function ()
     ]);
 });
 
-it('SCHED-01, ERD §1: branches memiliki indeks clinic_id dan foreign key restrict ke clinics', function () {
+it('SCHED-01, domains/02-access-organization/data.md §4: branches memiliki indeks clinic_id dan foreign key restrict ke clinics', function () {
     $indexes = collect(Schema::getIndexes('branches'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -55,7 +55,7 @@ it('SCHED-01: membuat cabang tanpa alamat dengan default zona Jakarta dan aktif'
     $this->assertDatabaseHas('branches', ['id' => $branch->id, 'clinic_id' => $clinic->id]);
 });
 
-it('SCHED-01, 08 §2.3: factory membuat cabang valid beserta kliniknya', function () {
+it('SCHED-01, domains/02-access-organization/data.md §5: factory membuat cabang valid beserta kliniknya', function () {
     $branch = Branch::factory()->create()->refresh();
 
     expect($branch->clinic()->firstOrFail())->toBeInstanceOf(Clinic::class)
@@ -82,7 +82,7 @@ it('SCHED-01: model menyimpan alamat, zona cabang, dan cast boolean nonaktif', f
         ->and($branch->clinic()->firstOrFail()->is($clinic))->toBeTrue();
 });
 
-it('SCHED-01, schema §1: menolak cabang yang mengacu ke klinik yang tidak ada', function () {
+it('SCHED-01, 03-data-model.md §1: menolak cabang yang mengacu ke klinik yang tidak ada', function () {
     $clinic = Clinic::factory()->create();
     $clinicId = $clinic->id;
     $clinic->delete();
@@ -90,7 +90,7 @@ it('SCHED-01, schema §1: menolak cabang yang mengacu ke klinik yang tidak ada',
     expect(fn () => Branch::factory()->create(['clinic_id' => $clinicId]))->toThrow(QueryException::class);
 });
 
-it('SCHED-01, schema §1: menolak penghapusan klinik yang masih memiliki cabang', function () {
+it('SCHED-01, 03-data-model.md §1: menolak penghapusan klinik yang masih memiliki cabang', function () {
     $branch = Branch::factory()->create();
     $clinic = $branch->clinic()->firstOrFail();
 

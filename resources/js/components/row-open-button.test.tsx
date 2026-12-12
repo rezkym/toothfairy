@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import { RowOpenButton } from '@/components/row-open-button';
 
-// Sumber harapan: D-255 (nama baris = Button kit, target sentuh 44px di ponsel) dan design/04 §7.1a: tinggi mengikuti isi di
+// Sumber harapan: D-255 (nama baris = Button kit, target sentuh 44px di ponsel) dan design/04-components/03-tables-lists.md §Aksi baris: tinggi mengikuti isi di
 // semua lebar, karena ukuran bawaan kit memberi `md:h-10` yang membuat nama panjang menimpa baris di bawahnya.
 afterEach(() => cleanup());
 

@@ -70,7 +70,7 @@ function RequestChangeBody({
     }
 
     const fieldError = errors.reason;
-    // `change_request` (tercakup delegasi/tanpa diff/record belum ada) dan `proposed_values` → alert danger (design/04 §9.4).
+    // `change_request` (tercakup delegasi/tanpa diff/record belum ada) dan `proposed_values` → alert danger (design/04-components/05-overlays-feedback.md §7).
     const otherError = Object.entries(errors).find(
         ([key]) => key !== 'reason',
     )?.[1];
@@ -144,7 +144,7 @@ function RequestChangeBody({
 }
 
 /**
- * Dialog "Ajukan perubahan" (design/06 §4, design/04 §8.1, kontrak D-175, teks D-177 a): judul menyebut pasien, akibat,
+ * Dialog "Ajukan perubahan" (domains/06-clinical-records/ui.md §2.1, design/04-components/05-overlays-feedback.md §1, kontrak D-175, teks D-177 a): judul menyebut pasien, akibat,
  * chip field yang diubah, "Alasan perubahan" wajib (fokus awal; galat di bawah field), "Kembali" + "Ajukan perubahan".
  * POST `staff.visits.medical-record.change-requests.store` body `{proposed_values, reason}`. Dipakai juga tab Odontogram
  * (chip "Odontogram", `proposed_values.odontogram` = daftar entri lengkap, D-178, D-180 f).

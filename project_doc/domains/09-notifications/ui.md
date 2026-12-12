@@ -1,0 +1,163 @@
+# 09-notifications · ui
+
+| Kunci | Isi |
+|---|---|
+| Tujuan | Menjawab: bagaimana lonceng dan panel notifikasi tersusun, teks apa yang tampil, dan bagaimana keadaan memuat, kosong, galat, serta ukuran di 390, 768, dan 1440 px; juga tampilan pop-up petugas yang disepakati. |
+| Sumber kebenaran | `resources/js/components/notifications/notification-bell.tsx`, `resources/js/components/app-top-bar.tsx`, `resources/js/layouts/patient/patient-top-bar.tsx`, `resources/js/lib/format-date.ts`, `resources/js/hooks/use-polling.ts` |
+| Diselaraskan pada | `52c8d6b` |
+| Baca bersama | [spec.md](spec.md) §4.3, [backend.md](backend.md) §5, [tests.md](tests.md), [design/03-layout-navigation.md](../../design/03-layout-navigation.md) (top bar), [design/04-components/05-overlays-feedback.md](../../design/04-components/05-overlays-feedback.md), [design/02-design-tokens.md](../../design/02-design-tokens.md), [design/05-ux-writing.md](../../design/05-ux-writing.md) |
+
+## 1. Halaman
+
+Tidak ada halaman notifikasi dan tidak ada route Inertia untuk notifikasi. Notifikasi hanya tampil sebagai panel yang terbuka dari lonceng di top bar.
+
+| Tempat | Berkas | Syarat |
+|---|---|---|
+| Top bar aplikasi (kerangka dengan sidebar) | `resources/js/components/app-top-bar.tsx:58-62` (`TopBarBell`) dipasang oleh `resources/js/layouts/app/app-sidebar-layout.tsx:18` | hanya bila `auth.user` |
+| Top bar pasien ponsel | `resources/js/layouts/patient/patient-top-bar.tsx:57-59`, dipasang oleh `resources/js/layouts/patient/patient-mobile-layout.tsx` | hanya bila `auth.user` |
+
+- Kebutuhan portal pasien "Notifikasi" (daftar pesan dalam aplikasi yang ditandai telah dibaca) dipenuhi oleh panel lonceng untuk semua peran, bukan halaman tersendiri.
+- Lonceng tidak ada di kerangka publik dan kerangka auth (tamu tidak punya notifikasi).
+- Tidak ada tombol pesan atau chat di top bar; aplikasi tidak punya fitur chat.
+- Pembagian kerangka menurut lebar layar dan peran: [design/03-layout-navigation.md](../../design/03-layout-navigation.md) (top bar dan kerangka pasien ponsel).
+- Pop-up petugas untuk pemberitahuan WhatsApp (§3.3) tidak punya halaman sendiri; muncul di halaman aksi milik domain lain (persetujuan, antrean, kalender, sesi).
+
+## 2. Susunan
+
+**Lonceng** (di top bar, sisi kanan, sebelum menu avatar):
+
+- tombol ikon bulat bergaya kaca, 44 px di semua lebar, ikon `Bell` 20 px;
+- bila ada notifikasi belum dibaca, titik kecil di sudut kanan atas (10 px menurut kode: `size-2.5`, `notification-bell.tsx:157`; warna `--danger-solid`, bercincin 2 px `--glass-border`), tanpa angka. aturan yang diputuskan menyebut 8 px (lihat [spec.md](spec.md) §7); selisihnya di [spec.md](spec.md) §8 butir 9;
+- tooltip "Notifikasi".
+
+**Panel** (terbuka langsung di bawah lonceng), dari atas ke bawah:
+
+1. **Header:** judul "Notifikasi" (16 px, tebal 600). Bila ada belum dibaca, di sebelahnya lencana netral berisi jumlah belum dibaca, dan di kanan tombol ghost kecil "Tandai semua dibaca". Tanpa belum dibaca: hanya judul.
+2. **Daftar** notifikasi terbaru (paling banyak 20, [spec.md](spec.md) §4.3), bergulir di dalam panel.
+3. Tidak ada footer dan tidak ada tautan "Lihat semua".
+
+**Baris notifikasi** (tombol ghost selebar panel, tinggi minimum 64 px, dua tingkat):
+
+| Bagian | Isi |
+|---|---|
+| Titik kiri | titik `--brand-pink` 8 px bila belum dibaca (pengecualian kontras untuk titik kecil; artinya juga disampaikan lewat huruf tebal dan teks tersembunyi "Belum dibaca"); kosong bila sudah dibaca |
+| Judul | nama pasien (`patient_name`), 14 px, tebal 600 bila belum dibaca dan 400 bila sudah |
+| Kalimat | isi `message`, 14 px abu; tidak tampil bila `patient_name` kosong |
+| Waktu | waktu relatif 12 px abu di kanan, angka tabular (§4) |
+
+Bila `patient_name` kosong, kalimat `message` menjadi judul dan baris kedua tidak ada (notifikasi delegasi dan kode reset).
+
+Sumber: `notification-bell.tsx:49-225,318-375`.
+
+## 3. Komponen domain
+
+### 3.1 `NotificationBell` (`components/notifications/notification-bell.tsx`)
+
+Satu komponen memuat lonceng, panel, dan baris. Tipe item `NotificationItem` = enam field `NotificationResource` ([backend.md](backend.md) §5.1).
+
+| Aspek | Perilaku | Sumber |
+|---|---|---|
+| Primitive panel | `Root`, `Trigger`, `Content`, `Title` dari `@radix-ui/react-dialog` dalam mode modal, tanpa Portal dan tanpa Overlay, diletakkan di pembungkus `relative` lonceng. Tidak memakai `ui/popover`, walau `resources/js/components/ui/popover.tsx` kini ada di kit (dipakai pemilih tanggal) | `notification-bell.tsx:2,137-173` |
+| Jumlah belum dibaca | `usePolling` ke `polling.notifications.unread-count` tiap 10 detik; setelah tandai dibaca memakai `unread_count` dari flash respons lewat callback per-visit `onFlash`. Yang diterima paling akhir yang tampil: polling yang lebih baru dari flash menggantikan angka flash | `notification-bell.tsx:51-59,83-97,227-242` |
+| Membuka panel | `router.reload({ only: ['notifications'], async: true })`; galat HTTP atau jaringan menampilkan keadaan galat di dalam panel (modal galat Inertia dicegah) | `notification-bell.tsx:63-81` |
+| Klik baris belum dibaca | `POST notifications.read`; bila baris punya `url`: setelah selesai panel ditutup dan halaman `url` dibuka; bila tanpa `url`: hanya ditandai dibaca, panel tetap terbuka | `notification-bell.tsx:104-126` |
+| Klik baris sudah dibaca | Bila punya `url`: langsung dibuka tanpa POST; tanpa `url`: tidak ada aksi | `notification-bell.tsx:104-111` |
+| Tandai semua dibaca | `POST notifications.read-all` | `notification-bell.tsx:199-205` |
+| Opsi kunjungan tandai dibaca | `only: ['notifications']`, `preserveScroll`, `preserveState`, `async`; respons redirect `back()` membawa daftar terbaru dan flash dalam satu request | `notification-bell.tsx:83-97` |
+| Fokus | Saat panel terbuka fokus pindah ke judul panel (`tabIndex=-1`); Esc atau klik di luar menutup panel dan fokus kembali ke lonceng; Tab bergerak di dalam panel | `notification-bell.tsx:169-172` |
+| Atribut lonceng | `aria-haspopup="dialog"`, `aria-expanded`, `aria-label` "Notifikasi" atau "Notifikasi, N belum dibaca" | `notification-bell.tsx:60-61,148`; `tests/Browser/NotificationPanelTest.php:94-121` |
+| Tanpa toast | Notifikasi baru dan tandai dibaca tidak memunculkan toast | [spec.md](spec.md) §4.3 butir 5 |
+
+Atribut `data-test`: `notification-bell`, `notification-bell-dot`, `notification-panel`, `notification-panel-title`, `notification-panel-count`, `notification-item` (dengan `data-state` `unread` atau `read`), `notification-item-title`, `notification-item-message`, `notification-item-time`, `notification-skeleton`, `notification-mark-all`, `notification-retry`.
+
+Komponen kit yang dipakai: `Button` (ghost), `Badge` (tone netral), `Skeleton`, `Tooltip` (`resources/js/components/ui/`). Aturan umum komponen: [design/04-components/05-overlays-feedback.md](../../design/04-components/05-overlays-feedback.md).
+
+### 3.2 Waktu relatif
+
+`formatRelativeDateTime(iso, timeZone)` (`resources/js/lib/format-date.ts:152-169`), zona dari shared prop `clinicTimezone` (`config('clinic.timezone')`):
+
+| Waktu notifikasi | Tampil |
+|---|---|
+| Hari yang sama di zona klinik | `Hari ini, 14.32` |
+| Sehari sebelumnya | `Kemarin, 14.32` |
+| Lebih lama | `9 Nov 2026, 14.32` (`formatDateTime`: tanggal, bulan singkat, tahun, jam dan menit 24 jam) |
+
+### 3.3 Pop-up petugas pemberitahuan WhatsApp (aturan disetujui, belum ada di kode)
+
+Komponen dan nama berkasnya belum ada dan belum ditetapkan `[VERIFIKASI]`. Isi yang disepakati ([spec.md](spec.md) §4.4):
+
+- muncul saat petugas menyimpan aksi yang memicu pesan (setujui, tolak, pindah jadwal atau ubah jam sesi, batalkan, tandai Tidak Hadir, batalkan sesi);
+- bertanya apakah perubahan diberitahukan ke pasien lewat WhatsApp;
+- pilihan bawaan "Kirim"; pilihan lain "Jangan kirim";
+- menampilkan nama pasien dan nomor tujuan;
+- bila penerima anggota keluarga ber-HP: pilihan "anggota saja" atau "anggota dan akun induk" ([01-auth-account/spec.md](../01-auth-account/spec.md) §4);
+- saat membatalkan sesi: pilihan berlaku untuk semua pasien terdampak; untuk ubah jam sesi dan aksi massal belum diputuskan ([spec.md](spec.md) §8 butir 2);
+- fokus keyboard, urutan Tab, dan Esc mengikuti aturan dialog di [design/04-components/05-overlays-feedback.md](../../design/04-components/05-overlays-feedback.md).
+
+Tindakan massal dan ubah jam sesi: lihat [spec.md](spec.md) §8 butir 2 (belum diputuskan).
+
+**Pop-up pemberitahuan jadwal mundur** (aturan disetujui, belum ada di kode; aturan di [spec.md](spec.md) §4.11). Memakai komponen pop-up yang sama dengan pop-up di atas; rincian tampilan ditetapkan di tiket `[VERIFIKASI]`. Isi yang disepakati:
+
+- muncul setelah petugas menyimpan tanda jadwal mundur di halaman antrean ([05-queue/ui.md](../05-queue/ui.md));
+- bertanya "Kirim pemberitahuan ke N pasien yang belum dilayani?";
+- pilihan bawaan "Kirim"; petugas boleh memilih tidak mengirim;
+- muncul lagi saat petugas mengubah angka menit;
+- N adalah jumlah pendaftaran berstatus Terdaftar, Terlambat, atau Menunggu pada sesi yang diberi tanda (dan sesi berikutnya bila tanda diterapkan ke sana);
+- fokus keyboard, urutan Tab, dan Esc mengikuti aturan dialog yang sama.
+
+## 4. Teks UI khusus domain
+
+Teks baku umum (tombol, tanggal, dan sebagainya): [design/05-ux-writing.md](../../design/05-ux-writing.md).
+
+**Panel notifikasi (keadaan sekarang)**
+
+| Tempat | Teks | Sumber |
+|---|---|---|
+| Judul panel | `Notifikasi` | `notification-bell.tsx:182` |
+| Tooltip lonceng | `Notifikasi` | `notification-bell.tsx:163` |
+| `aria-label` lonceng | `Notifikasi` atau `Notifikasi, N belum dibaca` | `notification-bell.tsx:60-61` |
+| Tombol header | `Tandai semua dibaca` | `notification-bell.tsx:207` |
+| Teks tersembunyi baris belum dibaca | `Belum dibaca` | `notification-bell.tsx:348` |
+| Kosong | `Belum ada notifikasi.` | `notification-bell.tsx:298` |
+| Galat | `Gagal memuat notifikasi.` dan tombol `Coba lagi` | `notification-bell.tsx:279,289` |
+| Teks tersembunyi saat memuat | `Memuat notifikasi` | `notification-bell.tsx:270` |
+
+**Kalimat isi notifikasi** (kolom `message`): 12 kelas, teks lengkap dan berkas bahasanya di [backend.md](backend.md) §6.2. Judul baris selalu nama pasien bila ada, agar anggota keluarga tidak tertukar.
+
+**Teks pemberitahuan WhatsApp dan petunjuk (aturan disetujui, belum ada di kode)**
+
+| Tempat | Teks |
+|---|---|
+| Petunjuk di bawah kolom Alasan, hanya bila pesan WhatsApp akan dikirim | "Alasan ini ikut dikirim ke WhatsApp pasien. Jangan tulis keluhan atau hal medis." |
+| Lonceng gagal kirim | "Pesan WhatsApp ke :nama gagal terkirim. Silakan hubungi pasien." |
+| Lonceng sambungan bermasalah | "WhatsApp <nomor utama / Cabang X> terputus sejak <jam>. <Kode OTP / Pemberitahuan cabang> tidak terkirim. Buka halaman WhatsApp." |
+| Lonceng sambungan pulih | "WhatsApp <nomor utama / Cabang X> tersambung kembali." |
+| Pop-up jadwal mundur | "Kirim pemberitahuan ke N pasien yang belum dilayani?" |
+
+Isi pesan WhatsApp ke pasien (pola dan contoh): [backend.md](backend.md) §7.2. Teks tombol pop-up ("Kirim", "Jangan kirim") dan pilihan penerima dikutip dari kesepakatan; kata persis di layar ditetapkan saat implementasi `[VERIFIKASI]`.
+
+## 5. Keadaan
+
+| Keadaan | Tampilan | Sumber |
+|---|---|---|
+| Memuat (panel baru dibuka) | Tiga baris skeleton setinggi baris asli (tinggi minimum 64 px) di daftar; `aria-busy` pada daftar; teks tersembunyi "Memuat notifikasi" | `notification-bell.tsx:257-273` |
+| Kosong | "Belum ada notifikasi." di tengah panel | `notification-bell.tsx:295-301` |
+| Galat memuat (HTTP atau jaringan) | "Gagal memuat notifikasi." (`role="alert"`) dan tombol ghost "Coba lagi" yang memuat ulang di dalam panel | `notification-bell.tsx:275-293` |
+| Ada belum dibaca | Titik di lonceng, `aria-label` memuat jumlah, lencana jumlah dan tombol "Tandai semua dibaca" di header | `notification-bell.tsx:153-159,184-210` |
+| Nol belum dibaca atau polling belum menjawab | `aria-label` "Notifikasi" tanpa titik; header hanya judul | `notification-bell.tsx:59-61` |
+| Polling gagal atau data basi | Penanganan umum polling ada di [02-architecture.md](../../02-architecture.md) §Polling; lonceng sendiri tidak menampilkan penanda basi khusus `[VERIFIKASI]` | `use-polling.ts` |
+
+## 6. Responsif (390 / 768 / 1440)
+
+Ukuran dari token dan kelas skala (tanpa piksel mentah, kecuali satu nilai persen tinggi layar):
+
+| Lebar | Posisi dan ukuran panel | Kelas |
+|---|---|---|
+| ≥ 768 px (768, 1440) | Lebar 380 px, tinggi maksimum 480 px (isi bergulir di dalam), rata kanan dengan lonceng, jarak 8 px di bawah lonceng, radius 16 px, bayangan `shadow-float`, latar `bg-popover` tanpa garis tepi | `md:absolute md:inset-x-auto md:top-full md:right-0 md:mt-2 md:max-h-120 md:w-95 rounded-2xl shadow-float` |
+| < 768 px (390) | Selebar layar dengan margin 8 px kiri dan kanan, tepat di bawah top bar (56 px), tinggi maksimum 70% tinggi layar | `fixed inset-x-2 top-14 max-h-[70svh]` |
+
+- Header panel: padding 16 px (20 px di ≥ 768); daftar padding 8 px; baris `px-2 py-3` (`md:px-3`), jarak titik, teks, dan waktu `gap-3`; garis bawah header `border-rule`.
+- Tombol "Tandai semua dibaca" dan "Coba lagi": tinggi 44 px di ponsel dan 32 px di ≥ 768 (`h-11 md:h-8`) agar target sentuh ≥ 44 px.
+- Panel tidak pernah keluar layar dan tidak ada gulir horizontal di ketiga lebar; terukur oleh `tests/Browser/NotificationPanelTest.php:193-231` ([tests.md](tests.md) §2).
+- Pasien di ponsel memakai lonceng di top bar pasien; ukuran lonceng tetap 44 px.
+- Cincin fokus mengikuti aturan umum ([design/06-accessibility.md](../../design/06-accessibility.md)).

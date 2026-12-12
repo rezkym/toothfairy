@@ -33,8 +33,8 @@ vi.mock('@inertiajs/react', () => ({
     usePage: () => ({ props: { clinicTimezone: 'Asia/Jakarta' } }),
 }));
 
-// Harapan: kontrak D-218 (03-system-design §2.2: `GET /admin/audit-log?log_name=&causer=&date_from=&date_to=&page=`; rentang
-// WAJIB berpasangan, galat 422 per key), design/06 §5 baris `admin/audit-log` (filter jenis log, pengguna, rentang), keputusan
+// Harapan: kontrak D-218 (domains/10-reports-audit/backend.md §2.3: `GET /admin/audit-log?log_name=&causer=&date_from=&date_to=&page=`; rentang
+// WAJIB berpasangan, galat 422 per key), domains/10-reports-audit/ui.md §2.2 baris `admin/audit-log` (filter jenis log, pengguna, rentang), keputusan
 // D-219 (a) (jawaban orchestrator): "Jenis log" ("Semua jenis log") langsung berlaku; galat server di bawah kontrol; TIDAK ada
 // tombol "Hapus filter"; semua perubahan kembali ke halaman 1. Diganti sebagian: D-287 (kolom "Pengguna" = kolom cari bar atas
 // halaman, kunci `causer`, otomatis 300 ms, tanpa tombol "Cari"; diuji di `search-field.test.tsx`), D-291 (filter berlabel di
@@ -345,7 +345,7 @@ describe('AuditLogFilters (D-219 a, D-291, D-292)', () => {
         ).toBeNull();
     });
 
-    it('galat server tampil di bawah kontrol terkait dengan aria-invalid dan aria-describedby (design/04 §2.1)', () => {
+    it('galat server tampil di bawah kontrol terkait dengan aria-invalid dan aria-describedby (design/04-components/01-buttons-forms.md §5)', () => {
         renderFilters({
             errors: {
                 date_to: 'Tanggal akhir tidak boleh sebelum tanggal mulai.',

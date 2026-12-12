@@ -13,7 +13,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 /**
  * D-255 (menggantikan D-133 butir 3 dan 5): `/staff/patients` langsung memuat tabel seluruh pasien klinik, berpaginasi di
- * server; cakupan data tetap D-128/D-132 (identitas saja). Kolom "Kunjungan terakhir" (design/06 §4) hanya dari kunjungan
+ * server; cakupan data tetap D-128/D-132 (identitas saja). Kolom "Kunjungan terakhir" (domains/01-auth-account/ui.md §2) hanya dari kunjungan
  * dalam scope baca klinis petugas (`Visit::clinicallyViewableBy`, jawaban orchestrator Q2), tanpa N+1.
  */
 beforeEach(function () {
@@ -120,7 +120,7 @@ it('D-244 butir 4, jawaban Q2: tanpa hak baca klinis kolom dan datanya tidak dik
     $this->actingAs($this->staff)->get(route('staff.patients.index'))->assertInertia(fn (Assert $page) => $page->where('can_view_clinical', true));
 });
 
-it('D-255, 06-code-style F3: jumlah query halaman pasien tidak tumbuh seiring jumlah baris (preventLazyLoading aktif)', function () {
+it('D-255, 05-code-style.md §7.3: jumlah query halaman pasien tidak tumbuh seiring jumlah baris (preventLazyLoading aktif)', function () {
     $this->actingAs($this->staff)->get(route('staff.patients.index'))->assertOk(); // pemanasan: cache izin/role dimuat sekali
     $countQueries = function (): int {
         DB::flushQueryLog();

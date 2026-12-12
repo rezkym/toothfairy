@@ -68,7 +68,7 @@ function RejectDialogBody({
     }
 
     const fieldError = errors.rejection_reason;
-    // Galat selain field (mis. `status` keputusan ulang, D-120) tampil sebagai alert danger (design/04 §9.4).
+    // Galat selain field (mis. `status` keputusan ulang, D-120) tampil sebagai alert danger (design/04-components/05-overlays-feedback.md §7).
     const otherError = Object.entries(errors).find(
         ([key]) => key !== 'rejection_reason',
     )?.[1];
@@ -133,7 +133,7 @@ function RejectDialogBody({
 }
 
 /**
- * Dialog tolak pendaftaran (design/04 §8.1, design/07 §4, D-122 butir 9): judul menyebut nama pasien, satu kalimat
+ * Dialog tolak pendaftaran (design/04-components/05-overlays-feedback.md §1, design/05-ux-writing.md §8, D-122 butir 9): judul menyebut nama pasien, satu kalimat
  * akibat, field "Alasan penolakan" wajib (galat di bawah field), "Kembali" (fokus awal) + "Tolak" (destructive).
  */
 export function RejectDialog({
@@ -156,7 +156,7 @@ export function RejectDialog({
             <DialogContent
                 data-test="reject-dialog"
                 onOpenAutoFocus={(event) => {
-                    // Aksi merusak: fokus awal di "Kembali" (design/04 §8.1).
+                    // Aksi merusak: fokus awal di "Kembali" (design/04-components/05-overlays-feedback.md §1).
                     event.preventDefault();
                     cancelRef.current?.focus();
                 }}

@@ -119,7 +119,7 @@ function headings(): (string | null)[] {
     );
 }
 
-// Harapan: design/06 `staff/schedules/index` (D-285, D-289, D-299 j1): pengecualian = Data Table `exception-table` (bukan
+// Harapan: domains/03-schedule-sessions/ui.md §2 `staff/schedules/index` (D-285, D-289, D-299 j1): pengecualian = Data Table `exception-table` (bukan
 // daftar baris `exception-list`); kolom Tanggal (lengkap), Alasan (`ExpandableText`; "Tanpa alasan" bila kosong), Cabang,
 // Dokter (hanya bila lebih dari satu dokter), "Ubah" per baris; baris `exception-{id}`; tanpa urut kolom.
 describe('ExceptionTable (D-285, D-289, D-299 j1)', () => {
@@ -202,7 +202,7 @@ describe('ExceptionTable (D-285, D-289, D-299 j1)', () => {
     });
 });
 
-// Harapan: D-286 (4), D-290, D-294, design/04 §7.7, design/07 §2a: kunci `exceptions_page`/`exceptions_per_page`; baris bawah
+// Harapan: D-286 (4), D-290, D-294, design/04-components/04-data-table.md §Pemakaian dan fitur, design/05-ux-writing.md §5: kunci `exceptions_page`/`exceptions_per_page`; baris bawah
 // paginasi "Halaman daftar pengecualian" (`exception-pagination`, rentang di kiri), selalu tampil; kosong di dalam tabel
 // (D-273).
 describe('ExceptionTable paginasi dan kosong (D-286 (4), D-290, D-294)', () => {

@@ -11,7 +11,7 @@ use App\Models\Visit;
 use Database\Seeders\ToothConditionSeeder;
 
 /**
- * MT-T11.10-03 (D-251 butir 4, D-238 butir 3, D-245; design/04 §1, design/07 §5): pemakai toggle/segmented — dialog pindah akun
+ * MT-T11.10-03 (D-251 butir 4, D-238 butir 3, D-245; design/04-components/01-buttons-forms.md §2, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh): pemakai toggle/segmented — dialog pindah akun
  * pasien, saklar mode odontogram, dan filter laporan — memakai item 44px di ponsel dan 40px mulai 768px, tanpa scroll horizontal
  * dan tanpa meluap dari layar di 390/768/1440. Fixture mandiri (file test lain tidak dimuat pada proses paralel).
  */
@@ -58,12 +58,12 @@ function assertToggleLayout(mixed $page, string $name, int $width): void
 }
 
 /**
- * Dialog sudah diam: `[role="dialog"]` ada dan animasi bukanya (beserta turunannya) tidak berjalan lagi (08 §3 [D-111] butir 6),
+ * Dialog sudah diam: `[role="dialog"]` ada dan animasi bukanya (beserta turunannya) tidak berjalan lagi (06-testing-pola-browser.md §Penantian: tanpa jeda tetap [D-111]),
  * pengganti jeda tetap `wait(0.5)`. Berkas ini mandiri (file test lain tidak dimuat pada proses paralel).
  */
 const TOGGLE_DIALOG_SETTLED = '() => { const dialog = document.querySelector(\'[role="dialog"]\'); return dialog !== null && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
 
-// Pola K1 (08 §3 [D-111] butir 2): satu `visit` per test, tiap lebar `resize` + `refresh` (dialog tertutup lagi) lalu seluruh pemeriksaan.
+// Pola K1 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111]): satu `visit` per test, tiap lebar `resize` + `refresh` (dialog tertutup lagi) lalu seluruh pemeriksaan.
 it('D-251 butir 4: dialog "Pindahkan ke akun lain" — segmented Akun tujuan 44px di ponsel, 40px ≥768px', function () {
     [$patient] = toggleFixture();
 

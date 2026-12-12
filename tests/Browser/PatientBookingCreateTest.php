@@ -12,9 +12,9 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 
 /**
- * BOOK-01, BOOK-11, BOOK-14, BOOK-19, D-15, DL-50; halaman `patient/booking/create` (design/06 §3) varian pasien
- * design/05 §1–§4, §7, §9; alert design/04 §4; teks dan keputusan D-118. Kontrak props/422 D-116/D-117 sudah
- * dibuktikan `tests/Feature/Appointments/OnlineBookingHttpTest.php`, tidak diulang di sini (08 §3 [D-111]). Isi halaman
+ * BOOK-01, BOOK-11, BOOK-14, BOOK-19, D-15, DL-50; halaman `patient/booking/create` (domains/04-booking/ui.md §2.1) varian pasien
+ * domains/04-booking/ui.md §2.1, §3, §4.1, §5 dan §6, serta design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal; alert design/04-components/02-cards-alerts-badges.md §3; teks dan keputusan D-118. Kontrak props/422 D-116/D-117 sudah
+ * dibuktikan `tests/Feature/Appointments/OnlineBookingHttpTest.php`, tidak diulang di sini (06-testing-pola-browser.md §Kapan Browser dipakai [D-111]). Isi halaman
  * (judul, panel, checklist, alert sudah terdaftar/kuota tinggal 1, tombol Kembali, seluruh mode ubah jadwal) dibuktikan
  * Vitest `pages/patient/booking/create.test.tsx` [D-402]; di sini hanya 422 dari server sungguhan, gagal jaringan,
  * keyboard, ukuran/posisi terhitung (K1), dan alur kirim sampai server.
@@ -67,7 +67,7 @@ function bookingCreateSubmitDisabled(): string
     return "document.querySelector('[data-test=\"booking-submit\"]').disabled";
 }
 
-it('BOOK-04, DL-35, design/05 §4 [D-118 butir 2/3]: 422 server tampil di tempat tanpa toast; pilih sesi lain menghapusnya', function () {
+it('BOOK-04, DL-35, domains/04-booking/ui.md §5 [D-118 butir 2/3]: 422 server tampil di tempat tanpa toast; pilih sesi lain menghapusnya', function () {
     [, , , $practice] = bookingCreateFixture();
     $session = bookingCreateSession($practice, '08:00', ['capacity' => 1]);
     $other = bookingCreateSession($practice, '16:00');
@@ -90,7 +90,7 @@ it('BOOK-04, DL-35, design/05 §4 [D-118 butir 2/3]: 422 server tampil di tempat
         ->assertScript(bookingCreateSubmitDisabled(), false);
 });
 
-it('design/05 §4, design/04 §9.4 [D-118 butir 5]: gagal jaringan → toast error tetap, isian tidak hilang, tombol aktif lagi', function () {
+it('domains/04-booking/ui.md §5, design/04-components/05-overlays-feedback.md §7 [D-118 butir 5]: gagal jaringan → toast error tetap, isian tidak hilang, tombol aktif lagi', function () {
     [, , $child, $practice] = bookingCreateFixture();
     $session = bookingCreateSession($practice, '08:00');
 
@@ -125,7 +125,7 @@ it('design/05 §4, design/04 §9.4 [D-118 butir 5]: gagal jaringan → toast err
     expect(Appointment::query()->count())->toBe(0);
 });
 
-it('08-testing §5A, design/05 §9, design/07 §5, D-114: alur keyboard — fokus terlihat, Spasi memilih sesi, Tab ke pasien lalu "Daftar"', function () {
+it('06-testing-pola-browser.md §Keyboard saja, domains/04-booking/ui.md §3.1, design/06-accessibility.md §Fokus keyboard, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal, D-114: alur keyboard — fokus terlihat, Spasi memilih sesi, Tab ke pasien lalu "Daftar"', function () {
     [, , , $practice] = bookingCreateFixture();
     $first = bookingCreateSession($practice, '08:00');
     $second = bookingCreateSession($practice, '16:00');
@@ -137,7 +137,7 @@ it('08-testing §5A, design/05 §9, design/07 §5, D-114: alur keyboard — foku
     $page->keys("@session-card-{$first->id}", ['Space'])
         ->assertAttribute("@session-card-{$first->id}", 'aria-checked', 'true');
 
-    // Desktop: urutan visual panel kiri lalu panel kanan (design/05 §2): sesi terakhir → pasien → "Daftar".
+    // Desktop: urutan visual panel kiri lalu panel kanan (domains/04-booking/ui.md §2.1): sesi terakhir → pasien → "Daftar".
     $page->keys("@session-card-{$first->id}", ['Tab'])->assertScript('document.activeElement.dataset.test', "session-card-{$second->id}");
     $page->keys("@session-card-{$second->id}", ['Tab'])->assertScript('document.activeElement.id', 'patient');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
@@ -145,7 +145,7 @@ it('08-testing §5A, design/05 §9, design/07 §5, D-114: alur keyboard — foku
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §6, design/05 §2/§7: dua panel ≥1024px, satu kolom + tombol menempel di atas bottom nav <1024px, tanpa scroll horizontal', function () {
+it('NFR-01, design/03-layout-navigation.md §6, domains/04-booking/ui.md §2.1 dan §6: dua panel ≥1024px, satu kolom + tombol menempel di atas bottom nav <1024px, tanpa scroll horizontal', function () {
     [, , , $practice] = bookingCreateFixture();
     $session = bookingCreateSession($practice, '08:00');
 
@@ -165,13 +165,13 @@ it('NFR-01, design/03 §6, design/05 §2/§7: dua panel ≥1024px, satu kolom + 
         $detail = $page->script("() => { const r = document.querySelector('".BOOKING_DETAIL."').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.top)]; }");
 
         if ($width >= 1024) {
-            // design/05 §2: kolom `1fr 380px` berjarak 16px, panel kanan menempel saat digulir.
+            // domains/04-booking/ui.md §2.1: kolom `1fr 380px` berjarak 16px, panel kanan menempel saat digulir.
             expect($detail[1])->toBe(380, "lebar {$width}")
                 ->and($detail[0] - $picker[1])->toBe(16, "lebar {$width}")
                 ->and($page->script("() => getComputedStyle(document.querySelector('".BOOKING_DETAIL."')).position"))->toBe('sticky', "lebar {$width}")
                 ->and($page->script("() => document.querySelector('".BOOKING_DETAIL."').contains(document.querySelector('[data-test=\"booking-submit\"]'))"))->toBeTrue("lebar {$width}");
 
-            // design/05 §2, design/04 §1: tombol Kembali bergaya outline (garis --input, latar kartu), bukan isi primer [D-137].
+            // domains/04-booking/ui.md §2.1, design/04-components/01-buttons-forms.md §1: tombol Kembali bergaya outline (garis --input, latar kartu), bukan isi primer [D-137].
             // Warna terhitung dibandingkan dengan probe token (pola `bg-primary` di PatientAppointmentShowTest), bukan nama kelas.
             $outline = $page->script(<<<'JS'
                 () => {
@@ -196,7 +196,7 @@ it('NFR-01, design/03 §6, design/05 §2/§7: dua panel ≥1024px, satu kolom + 
                 JS);
             expect($outline)->toBe([true, true, false, '1px'], "lebar {$width}: tombol Kembali outline");
         } else {
-            // design/05 §7: pasien paling atas, lalu sesi, lalu detail; tombol menempel tepat di atas bottom nav (56px)
+            // domains/04-booking/ui.md §2.1: pasien paling atas, lalu sesi, lalu detail; tombol menempel tepat di atas bottom nav (56px)
             // dengan ringkasan pilihan 12px di atasnya.
             expect($page->script("() => document.getElementById('patient').getBoundingClientRect().top < document.querySelector('".BOOKING_PICKER."').getBoundingClientRect().top"))->toBeTrue("lebar {$width}")
                 ->and($picker[2])->toBeLessThan($detail[2], "lebar {$width}")
@@ -212,7 +212,7 @@ it('NFR-01, design/03 §6, design/05 §2/§7: dua panel ≥1024px, satu kolom + 
     }
 });
 
-it('design/05 §2, D-118 butir 1 [D-137]: tombol Kembali di header ≥1024px setinggi ≥40px dan benar-benar membuka Beranda (outline terhitung ada di K1 NFR-01)', function () {
+it('domains/04-booking/ui.md §2.1, D-118 butir 1 [D-137]: tombol Kembali di header ≥1024px setinggi ≥40px dan benar-benar membuka Beranda (outline terhitung ada di K1 NFR-01)', function () {
     bookingCreateFixture();
 
     $page = bookingCreatePage();
@@ -224,9 +224,9 @@ it('design/05 §2, D-118 butir 1 [D-137]: tombol Kembali di header ≥1024px set
 });
 
 /*
- * Mode ubah jadwal (MT-T4.7-02): design/05 §6 (pasien terkunci, dokter/cabang terisi, kartu "Jadwal saat ini", alert info
- * jadwal lama tetap berlaku + "Aturan sementara" [DL-45, OQ-05 TERBUKA]), design/07 §2/§3, kontrak GET/POST D-131
- * (03-system-design §2.2), teks D-143. Props/422/Policy sudah dibuktikan `Feature/Appointments/RescheduleAppointmentTest`
+ * Mode ubah jadwal (MT-T4.7-02): domains/04-booking/ui.md §2.1 (pasien terkunci, dokter/cabang terisi, kartu "Jadwal saat ini", alert info
+ * jadwal lama tetap berlaku + "Aturan sementara" [DL-45, OQ-05 TERBUKA]), design/05-ux-writing.md §4 dan §15.1, kontrak GET/POST D-131
+ * (domains/04-booking/backend.md §1 dan §2), teks D-143. Props/422/Policy sudah dibuktikan `Feature/Appointments/RescheduleAppointmentTest`
  * (MT-T4.7-01); di sini hanya yang butuh browser.
  */
 const RESCHEDULE_SHEET = '[role="dialog"]';
@@ -249,7 +249,7 @@ function bookingReschedulePage(Appointment $appointment, int $width = 1440): mix
     return visit("/booking?reschedule_appointment_id={$appointment->id}")->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
 }
 
-it('BOOK-09, PRD Q61, design/05 §5/§6, D-143 butir 7: kirim → sheet "Permintaan ubah jadwal terkirim" tanpa toast; jadwal lama tetap; "Lihat pendaftaran" ke pendaftaran lama tanpa tombol Ubah jadwal', function () {
+it('BOOK-09, domains/04-booking/spec.md §4.7 (dulu Q61), domains/04-booking/ui.md §3.4 dan §2.1, D-143 butir 7: kirim → sheet "Permintaan ubah jadwal terkirim" tanpa toast; jadwal lama tetap; "Lihat pendaftaran" ke pendaftaran lama tanpa tombol Ubah jadwal', function () {
     [$self, $appointment, , $target] = bookingRescheduleFixture();
 
     $page = bookingReschedulePage($appointment)
@@ -275,7 +275,7 @@ it('BOOK-09, PRD Q61, design/05 §5/§6, D-143 butir 7: kirim → sheet "Permint
         ->assertMissing('@reschedule-appointment-link');
 });
 
-it('DL-35, DL-45, design/05 §4, D-143 butir 6: 422 server (batas ubah jadwal lewat setelah halaman dimuat) tampil di tempat tanpa toast', function () {
+it('DL-35, DL-45, domains/04-booking/ui.md §5, D-143 butir 6: 422 server (batas ubah jadwal lewat setelah halaman dimuat) tampil di tempat tanpa toast', function () {
     [, $appointment, $old, $target] = bookingRescheduleFixture();
 
     $page = bookingReschedulePage($appointment)->click("@session-card-{$target->id}");
@@ -291,7 +291,7 @@ it('DL-35, DL-45, design/05 §4, D-143 butir 6: 422 server (batas ubah jadwal le
     expect(Appointment::query()->where('rescheduled_from_appointment_id', $appointment->id)->exists())->toBeFalse();
 });
 
-it('08-testing §5A, design/05 §9, D-114: mode ubah jadwal — keyboard saja, Spasi memilih sesi, Tab ke "Ubah jadwal", Enter mengirim, fokus ke judul sheet', function () {
+it('06-testing-pola-browser.md §Keyboard saja, domains/04-booking/ui.md §3.1, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal, D-114: mode ubah jadwal — keyboard saja, Spasi memilih sesi, Tab ke "Ubah jadwal", Enter mengirim, fokus ke judul sheet', function () {
     [, $appointment, , $target] = bookingRescheduleFixture();
 
     $page = bookingReschedulePage($appointment);
@@ -312,7 +312,7 @@ it('08-testing §5A, design/05 §9, D-114: mode ubah jadwal — keyboard saja, S
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('NFR-01, design/03 §6, design/05 §6/§7 K1: mode ubah jadwal 390/768/1440 — tanpa scroll horizontal, satu h1 (top bar "Ubah jadwal" <1024px), kartu jadwal saat ini paling atas, pasien terkunci di atas sesi, tombol menempel', function () {
+it('NFR-01, design/03-layout-navigation.md §6, domains/04-booking/ui.md §2.1 dan §6 K1: mode ubah jadwal 390/768/1440 — tanpa scroll horizontal, satu h1 (top bar "Ubah jadwal" <1024px), kartu jadwal saat ini paling atas, pasien terkunci di atas sesi, tombol menempel', function () {
     [, $appointment, , $target] = bookingRescheduleFixture();
 
     $page = visit("/booking?reschedule_appointment_id={$appointment->id}");

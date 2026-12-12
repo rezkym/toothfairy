@@ -32,7 +32,7 @@ class SaveOdontogram
     }
 
     /**
-     * Mengganti seluruh entri aktif kunjungan (03 §5.4): entri lama ditandai `superseded_at`, bukan dihapus [D-179],
+     * Mengganti seluruh entri aktif kunjungan (domains/07-odontogram/backend.md §3.1): entri lama ditandai `superseded_at`, bukan dihapus [D-179],
      * lalu set baru ditulis. Visit harus sudah terkunci dan pemanggil sudah mengotorisasi.
      * Mengembalikan false bila himpunan entri tidak berubah: tanpa tulis dan tanpa audit.
      *

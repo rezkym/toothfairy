@@ -145,7 +145,7 @@ function nav(): HTMLElement {
     return screen.getByRole('navigation', { name: 'Halaman daftar pasien' });
 }
 
-// Harapan: D-304 (1) dan design/04 §7.4 (pola bawaan Data Table shadcn): wadah di bawah tabel ber-`data-test`; kiri rentang
+// Harapan: D-304 (1) dan design/04-components/04-data-table.md §Paginasi (pola bawaan Data Table shadcn): wadah di bawah tabel ber-`data-test`; kiri rentang
 // "1–10 dari 46"; kanan "Halaman 2 dari 5" dan empat tombol ikon. Tanpa nomor halaman, tanpa elipsis, tanpa tulisan
 // "Sebelumnya"/"Berikutnya". D-331 (keputusan user 2 Des 2026): "Baris per halaman" TIDAK ada lagi di baris bawah (pindah ke
 // baris atas tabel, `DataTablePerPage`); baris bawah hanya rentang di kiri dan navigasi di kanan.
@@ -359,7 +359,7 @@ describe('DataTablePagination pindah halaman (D-286, D-294)', () => {
     });
 });
 
-// Harapan: D-290 dan design/04 §7.4 "Selalu tampil": paginasi tampil setiap kali tabel punya paginator (satu halaman, nol
+// Harapan: D-290 dan design/04-components/04-data-table.md §Paginasi "Selalu tampil": paginasi tampil setiap kali tabel punya paginator (satu halaman, nol
 // baris, halaman di luar batas); tombol yang tidak berlaku nonaktif.
 describe('DataTablePagination selalu tampil (D-290)', () => {
     it('halaman pertama: "pertama" dan "sebelumnya" nonaktif, "berikutnya" dan "terakhir" aktif', () => {
@@ -415,7 +415,7 @@ describe('DataTablePagination selalu tampil (D-290)', () => {
         }
     });
 
-    // Jalan kembali dari halaman di luar batas (D-290 (1), design/04 §7.4): tombol "Ke halaman terakhir" (tanpa nomor halaman, D-304).
+    // Jalan kembali dari halaman di luar batas (D-290 (1), design/04-components/04-data-table.md §Paginasi): tombol "Ke halaman terakhir" (tanpa nomor halaman, D-304).
     it('halaman di luar batas (?page=99 dari 12): "Ke halaman terakhir" aktif dan mengembalikan ke halaman 12', () => {
         renderAt('/staff/people?page=99', {
             current_page: 99,

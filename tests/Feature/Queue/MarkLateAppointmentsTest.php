@@ -12,7 +12,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 
 /**
- * D-150, MT-T5.2-01 (QUEUE-06, QUEUE-12; TC-24, TC-43; BR-18; DL-16): `registered` → `late` oleh sistem.
+ * D-150, MT-T5.2-01 (QUEUE-06, QUEUE-12; TC-24, TC-43; domains/05-queue/spec.md §Evaluasi Terlambat dalam aplikasi (dulu BR-18); DL-16): `registered` → `late` oleh sistem.
  * Sesi 01:00–02:00 UTC, toleransi dokter 15 menit → batas biasa 01:15.
  */
 beforeEach(function () {
@@ -55,7 +55,7 @@ it('TC-24/QUEUE-06: registered yang melewati batas menjadi late dengan event akt
     $this->assertDatabaseCount('activity_log', 0);
 });
 
-it('TC-24, Q43: tepat di batas belum terlambat; satu detik sesudahnya terlambat', function () {
+it('TC-24, domains/05-queue/spec.md §Evaluasi Terlambat dalam aplikasi (dulu Q43): tepat di batas belum terlambat; satu detik sesudahnya terlambat', function () {
     $appointment = ($this->makeAppointment)();
 
     $this->travelTo(CarbonImmutable::parse('2036-11-10 01:15:00', 'UTC'));
@@ -75,7 +75,7 @@ it('TC-24: sebelum sesi dimulai tidak ada yang terlambat', function () {
         ->and($appointment->refresh()->status)->toBe(AppointmentStatus::Registered);
 });
 
-it('TC-43/BR-18: disetujui saat sesi berjalan → batas dihitung dari waktu persetujuan', function () {
+it('TC-43, domains/05-queue/spec.md §Evaluasi Terlambat dalam aplikasi (dulu BR-18): disetujui saat sesi berjalan → batas dihitung dari waktu persetujuan', function () {
     // Disetujui 01:10 + 15 = 01:25. Pada 01:20 belum terlambat, pada 01:25:01 terlambat.
     $appointment = ($this->makeAppointment)(['approved_at' => '2036-11-10 01:10:00']);
 
@@ -90,7 +90,7 @@ it('TC-43/BR-18: disetujui saat sesi berjalan → batas dihitung dari waktu pers
         ->and($appointment->refresh()->status)->toBe(AppointmentStatus::Late);
 });
 
-it('TC-24/Q44: Tidak Hadir tidak pernah berubah otomatis dan status lain tidak disentuh', function (AppointmentStatus $status) {
+it('TC-24, domains/05-queue/spec.md §3 QUEUE-12 (dulu Q44): Tidak Hadir tidak pernah berubah otomatis dan status lain tidak disentuh', function (AppointmentStatus $status) {
     $appointment = ($this->makeAppointment)(['status' => $status]);
     $this->travelTo(CarbonImmutable::parse('2036-11-10 05:00:00', 'UTC'));
 
@@ -183,7 +183,7 @@ it('QUEUE-06: schedule:list menampilkan cron tiap menit tanpa menjalankan Action
         ->and($appointment->refresh()->status)->toBe(AppointmentStatus::Registered);
 });
 
-it('PRD §7.5, D-150: membuka halaman antrean mengevaluasi sesi terpilih lebih dulu — baris, hitungan, dan versi mutakhir', function () {
+it('domains/05-queue/spec.md §Evaluasi Terlambat dalam aplikasi, D-150: membuka halaman antrean mengevaluasi sesi terpilih lebih dulu — baris, hitungan, dan versi mutakhir', function () {
     $appointment = ($this->makeAppointment)(['queue_number' => 1]);
     $this->actingAs($this->staff);
 

@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 
 import { describe, expect, it } from 'vite-plus/test';
 
-// Sumber: D-252 dan D-255 (kit dan tabel bersama dipakai semestinya), design/04 §3 dan §7.1, 06-code-style.md §C2 dan §C6,
+// Sumber: D-252 dan D-255 (kit dan tabel bersama dipakai semestinya), design/04-components/02-cards-alerts-badges.md §1 dan design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, 05-code-style-react.md §4.5 dan §4.3,
 // m12-fase-3.md MT-T12.7b-01. Memindai berkas milik jalur F2a (area admin; `lib/kit-adoption-jalur-a.test.tsx` adalah
 // padanan untuk jalur A).
 const jsDir = join(process.cwd(), 'resources/js');

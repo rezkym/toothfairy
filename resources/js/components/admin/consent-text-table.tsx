@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/format-date';
 import { index, show } from '@/routes/admin/consent-texts';
 
-/** Bentuk `ConsentTextResource` (03-system-design §2.2, D-216): tanpa `body`. */
+/** Bentuk `ConsentTextResource` (domains/11-admin-settings/backend.md §5, D-216): tanpa `body`. */
 export type ConsentTextRow = {
     id: number;
     consent_type: string;
@@ -47,7 +47,7 @@ function PublishedCell({ text }: { text: ConsentTextRow }) {
 const columnHelper = createDataTableColumnHelper<ConsentTextRow>();
 
 /**
- * Kolom daftar versi teks persetujuan (design/06 §5, teks D-217 a; D-265): Versi, Judul, Dibuat, Diterbitkan (tanggal + jam zona
+ * Kolom daftar versi teks persetujuan (domains/11-admin-settings/ui.md §2, teks D-217 a; D-265): Versi, Judul, Dibuat, Diterbitkan (tanggal + jam zona
  * klinik, "—" bila belum pernah diterbitkan), Status (badge Aktif/Nonaktif) dan "Buka". Tanpa urut kolom (urutan server: versi
  * terbesar dulu). Ponsel: baris 1 versi + judul + status + "Buka", baris 2-3 tanggal berlabel.
  */
@@ -115,7 +115,7 @@ const consentTextColumns = columnHelper.columns([
 ]);
 
 /**
- * Daftar versi teks persetujuan `admin/consent-texts` (design/06 §5, OPS-09; D-255, D-265): kolom cari otomatis dan Data Table
+ * Daftar versi teks persetujuan `admin/consent-texts` (domains/11-admin-settings/ui.md §2, OPS-09; D-255, D-265): kolom cari otomatis dan Data Table
  * berpaginasi (`AdminListSection`).
  */
 export function ConsentTextTable({

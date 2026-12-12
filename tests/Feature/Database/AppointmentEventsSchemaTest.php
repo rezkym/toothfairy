@@ -10,7 +10,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-it('QUEUE-10: kolom appointment_events persis schema §4.5 tanpa timestamps', function () {
+it('QUEUE-10: kolom appointment_events persis domains/04-booking/data.md §1.2 tanpa timestamps', function () {
     $columns = collect(Schema::getColumns('appointment_events'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -29,7 +29,7 @@ it('QUEUE-10: kolom appointment_events persis schema §4.5 tanpa timestamps', fu
     ]);
 });
 
-it('QUEUE-10: indeks appointment_id occurred_at dan FK restrict sesuai schema §4.5', function () {
+it('QUEUE-10: indeks appointment_id occurred_at dan FK restrict sesuai domains/04-booking/data.md §1.2', function () {
     $indexes = collect(Schema::getIndexes('appointment_events'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -50,7 +50,7 @@ it('QUEUE-10: indeks appointment_id occurred_at dan FK restrict sesuai schema §
     ], $foreignKeys);
 });
 
-it('schema §4.5: kolom opsional null dengan occurred_at tanpa waktu otomatis', function () {
+it('domains/04-booking/data.md §1.2: kolom opsional null dengan occurred_at tanpa waktu otomatis', function () {
     $event = AppointmentEvent::query()->create([
         'appointment_id' => Appointment::factory()->create()->id,
         'event_type' => 'reordered', 'occurred_at' => now(),
@@ -63,14 +63,14 @@ it('schema §4.5: kolom opsional null dengan occurred_at tanpa waktu otomatis', 
         ->and($event->getAttributes())->not->toHaveKeys(['created_at', 'updated_at']);
 });
 
-it('glossary §5.4: cast semua jenis event', function (string $value, AppointmentEventType $type) {
+it('domains/04-booking/spec.md §6: cast semua jenis event', function (string $value, AppointmentEventType $type) {
     $event = AppointmentEvent::factory()->create(['event_type' => $value])->refresh();
 
     expect($event->event_type)->toBe($type);
     $this->assertDatabaseHas('appointment_events', ['id' => $event->id, 'event_type' => $value]);
 })->with([['status_changed', AppointmentEventType::StatusChanged], ['reordered', AppointmentEventType::Reordered]]);
 
-it('glossary §5.1: cast semua nilai status asal dan tujuan event', function (string $value, AppointmentStatus $status) {
+it('domains/04-booking/spec.md §6: cast semua nilai status asal dan tujuan event', function (string $value, AppointmentStatus $status) {
     $event = AppointmentEvent::factory()->create(['from_status' => $value, 'to_status' => $value])->refresh();
 
     expect($event->from_status)->toBe($status)->and($event->to_status)->toBe($status);
@@ -98,7 +98,7 @@ it('D-97: factory event valid mencatat status awal aktor sistem dan waktu immuta
         ->and($appointment->events()->sole()->is($event))->toBeTrue();
 });
 
-it('schema §4.5: menyimpan urutan aktor alasan dan beberapa event waktu sama', function () {
+it('domains/04-booking/data.md §1.2: menyimpan urutan aktor alasan dan beberapa event waktu sama', function () {
     $appointment = Appointment::factory()->create();
     $actor = User::factory()->create();
     $events = AppointmentEvent::factory()->count(2)->create([
@@ -115,14 +115,14 @@ it('schema §4.5: menyimpan urutan aktor alasan dan beberapa event waktu sama', 
     expect($appointment->events()->count())->toBe(2);
 });
 
-it('schema §1 §4.5: FK event menolak referensi yang tidak ada', function (string $column, string $table) {
+it('03-data-model.md §1 dan domains/04-booking/data.md §1.2: FK event menolak referensi yang tidak ada', function (string $column, string $table) {
     $attributes = AppointmentEvent::factory()->raw();
     $attributes[$column] = (int) DB::table($table)->max('id') + 1;
 
     expect(fn () => AppointmentEvent::query()->create($attributes))->toThrow(QueryException::class);
 })->with([['appointment_id', 'appointments'], ['actor_user_id', 'users']]);
 
-it('schema §1 §4.5: FK event melindungi induk pendaftaran dan aktor', function (string $column, string $model) {
+it('03-data-model.md §1 dan domains/04-booking/data.md §1.2: FK event melindungi induk pendaftaran dan aktor', function (string $column, string $model) {
     $parent = $model::factory()->create();
     $event = AppointmentEvent::factory()->create([$column => $parent->id]);
 

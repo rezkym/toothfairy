@@ -8,15 +8,15 @@ import type { CancelTarget } from '@/components/appointments/cancel-appointment-
 import { Button } from '@/components/ui/button';
 import { create as createBooking } from '@/routes/patient/booking';
 
-/** Pemicu di halaman biasa = outline bertuliskan merah, bukan isi merah (design/04 §1). */
+/** Pemicu di halaman biasa = outline bertuliskan merah, bukan isi merah (domains/04-booking/ui.md §3.3). */
 const DANGER_OUTLINE = 'text-danger-foreground hover:text-danger-foreground';
 
 /**
- * Blok aksi `patient/appointments/show` (design/06 §3, D-138, D-140): "Batalkan pendaftaran" (`registered`) atau "Tarik
+ * Blok aksi `patient/appointments/show` (domains/04-booking/ui.md §2.3, D-138, D-140): "Batalkan pendaftaran" (`registered`) atau "Tarik
  * pendaftaran" (`pending_approval`) bila `can_cancel`, dengan dialog konfirmasi; lewat cutoff tombol diganti teks
  * (menit dari `bookingRules`, bukan angka tertulis). Ponsel: bar menempel di atas bottom nav; ≥768px: baris biasa.
  * Dialog tetap terpasang selama terbuka walau props baru (mis. galat 422) mematikan `can_cancel`. Fokus saat dialog
- * ditutup: kembali ke pemicu (design/04 §8.1); bila pemicu sudah hilang (pendaftaran berubah status) ke
+ * ditutup: kembali ke pemicu (design/04-components/05-overlays-feedback.md §1); bila pemicu sudah hilang (pendaftaran berubah status) ke
  * `contentRef`, agar fokus tidak jatuh ke body. "Ubah jadwal" (MT-T4.7-02, D-143 butir 1) = tombol utama sebelum tombol batal,
  * tautan ke booking mode ubah jadwal bila `registered` + `can_reschedule` (false saat ada permintaan menunggu, D-138);
  * ponsel bertumpuk penuh lebar, ≥768px satu baris.

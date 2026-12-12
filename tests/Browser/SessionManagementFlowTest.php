@@ -13,9 +13,9 @@ use App\Notifications\SessionChanged;
 use Spatie\Activitylog\Models\Activity;
 
 /**
- * SCHED-06, SCHED-08, SCHED-09; halaman `staff/sessions/index` (design/06 §4, teks & pola D-102): filter tanggal/dokter/cabang,
- * tabel design/04 §7.1 + design/03 §6, badge SessionState design/04 §5.2, sheet design/04 §8.2, field design/04 §2.1,
- * menu "Sesi" design/03 §2.1; kontrak D-100 (03-system-design §2.2). SCHED-12: badge "Terdampak" + daftar baca-saja di sheet Ubah sesi
+ * SCHED-06, SCHED-08, SCHED-09; halaman `staff/sessions/index` (domains/03-schedule-sessions/ui.md §2, teks & pola D-102): filter tanggal/dokter/cabang,
+ * tabel design/04-components/03-tables-lists.md §Tabel dan bingkai gulir + design/03-layout-navigation.md §6, badge SessionState design/04-components/02-cards-alerts-badges.md §8.2, sheet design/04-components/05-overlays-feedback.md §2, field design/04-components/01-buttons-forms.md §3,
+ * menu "Sesi" design/03-layout-navigation-sidebar.md §2.1; kontrak D-100 (domains/03-schedule-sessions/backend.md §1, §5). SCHED-12: badge "Terdampak" + daftar baca-saja di sheet Ubah sesi
  * (MT-T3.4-02, kontrak D-103, tampilan D-104).
  */
 const SESSION_TABLE = '[data-test="session-table"]';
@@ -94,7 +94,7 @@ function pickSessionOption(mixed $page, string $field, string $label): mixed
     return $page->click("#{$field}")->click('[role="option"]:has-text("'.$label.'")');
 }
 
-it('design/07 §3, design/04 §5.2/§7.1, D-288: terisi rata kanan tabular-nums, badge tone per state, urut props, zona cabang', function () {
+it('design/05-ux-writing.md §15.1, §15.3, design/04-components/02-cards-alerts-badges.md §8.2, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, D-288: terisi rata kanan tabular-nums, badge tone per state, urut props, zona cabang', function () {
     $owner = sessionDoctor('Cabang Timur', 'Asia/Makassar');
     $cancelled = ownerSession($owner, '2036-11-10 05:00:00', ['state' => SessionState::Cancelled]);
     $open = ownerSession($owner, '2036-11-10 00:00:00');
@@ -180,7 +180,7 @@ it('SCHED-06, D-100, D-102, D-292: buat sesi manual menyimpan, toast, dan tetap 
         ->assertNoJavaScriptErrors();
 });
 
-it('SCHED-06, SCHED-10, design/04 §2.1: galat buat sesi di bawah field dengan aria dan fokus ke field pertama', function () {
+it('SCHED-06, SCHED-10, design/04-components/01-buttons-forms.md §5: galat buat sesi di bawah field dengan aria dan fokus ke field pertama', function () {
     $owner = sessionDoctor();
     ownerSession($owner); // 08.00–08.30 WIB
 
@@ -270,7 +270,7 @@ it('SCHED-12, D-103: pembatalan sesi berpendaftar berhasil tanpa mengubah bookin
     expect($appointment->patient->accountUser->notifications()->sole()->type)->toBe(SessionChanged::class);
 });
 
-it('08-testing §5A: keyboard — fokus terlihat, Enter membuka sheet, Enter di field mengirim, fokus kembali ke pemicu', function () {
+it('domains/03-schedule-sessions/tests.md §2: keyboard — fokus terlihat, Enter membuka sheet, Enter di field mengirim, fokus kembali ke pemicu', function () {
     sessionDoctor();
 
     $page = sessionPage();
@@ -309,7 +309,7 @@ function sessionColorHex(string $selector, string $property): string
         JS;
 }
 
-it('NFR-01, design/03 §6, design/04 §1, D-104: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar; di ponsel tabel menjadi daftar tanpa header terlihat; badge dan daftar terdampak tidak melebar', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1, D-104: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar; di ponsel tabel menjadi daftar tanpa header terlihat; badge dan daftar terdampak tidak melebar', function () {
     $owner = sessionDoctor('Cabang Dengan Nama Yang Cukup Panjang Sekali Untuk Menguji Tata Letak');
     $session = ownerSession($owner);
     [$appointment, $registered] = affectSession($session, [
@@ -338,7 +338,7 @@ it('NFR-01, design/03 §6, design/04 §1, D-104: tanpa scroll horizontal, satu h
             ->toBeGreaterThanOrEqual($width < 768 ? 44 : 32, "lebar {$width}");
 
         if ($width === 390) {
-            // design/03 §6 (digabung dari tes ponsel, D-402): header tabel disembunyikan dan baris setinggi daftar.
+            // design/03-layout-navigation.md §6 (digabung dari tes ponsel, D-402): header tabel disembunyikan dan baris setinggi daftar.
             expect($page->script('() => getComputedStyle(document.querySelector("main table thead")).position'))->toBe('absolute', "lebar {$width}")
                 ->and($page->script("() => document.querySelector('[data-test=\"session-{$session->id}\"]').getBoundingClientRect().height"))
                 ->toBeGreaterThanOrEqual(64, "lebar {$width}");
@@ -350,7 +350,7 @@ it('NFR-01, design/03 §6, design/04 §1, D-104: tanpa scroll horizontal, satu h
             ->assertVisible("@affected-appointment-{$appointment->id}")
             ->assertSeeIn("[data-test=\"affected-appointment-{$appointment->id}\"] [data-slot=\"badge\"]", 'Menunggu Persetujuan')
             ->assertSeeIn("[data-test=\"affected-appointment-{$registered->id}\"] [data-slot=\"badge\"]", 'Terdaftar');
-        // design/02 §5 (D-104 butir 4): Menunggu Persetujuan = warning-soft (#FFFBEB), Terdaftar = info-soft (#EFF6FF), sebagai warna terhitung.
+        // design/02-design-tokens.md §5 (D-104 butir 4): Menunggu Persetujuan = warning-soft (#FFFBEB), Terdaftar = info-soft (#EFF6FF), sebagai warna terhitung.
         expect($page->script(sessionColorHex("[data-test=\"affected-appointment-{$appointment->id}\"] [data-slot=\"badge\"]", 'backgroundColor')))->toBe('#FFFBEB', "lebar {$width}")
             ->and($page->script(sessionColorHex("[data-test=\"affected-appointment-{$registered->id}\"] [data-slot=\"badge\"]", 'backgroundColor')))->toBe('#EFF6FF', "lebar {$width}");
         expect($page->script(sessionHorizontalScroll()))->toBeFalse("lebar {$width}")
@@ -384,13 +384,13 @@ it('SCHED-12, D-103, D-104: mengubah status sesi berpendaftar lewat sheet memunc
         ->assertNoJavaScriptErrors();
 });
 
-it('08-testing §5A, design/07 §5, D-104: keyboard — Tab dari awal halaman mencapai Ubah, Enter atau klik membuka sheet berisi daftar terdampak, fokus terkurung, Esc kembali ke pemicu', function () {
+it('domains/03-schedule-sessions/tests.md §2, design/06-accessibility.md §Fokus keyboard, D-104: keyboard — Tab dari awal halaman mencapai Ubah, Enter atau klik membuka sheet berisi daftar terdampak, fokus terkurung, Esc kembali ke pemicu', function () {
     $owner = sessionDoctor();
     $session = ownerSession($owner);
     [$appointment] = affectSession($session, [['Siti Aminah', 'BK-20361110-0001', AppointmentStatus::Registered]]);
 
     $page = sessionPage();
-    // design/07 §5 (digabung dari tes sheet mengurung fokus, D-402): dibuka dengan klik, 12 kali Tab tetap di dalam sheet, Esc mengembalikan fokus.
+    // design/06-accessibility.md §Fokus keyboard (digabung dari tes sheet mengurung fokus, D-402): dibuka dengan klik, 12 kali Tab tetap di dalam sheet, Esc mengembalikan fokus.
     $page->click("@edit-session-{$session->id}")->assertPresent('[role="dialog"]');
 
     for ($i = 0; $i < 12; $i++) {
@@ -402,7 +402,7 @@ it('08-testing §5A, design/07 §5, D-104: keyboard — Tab dari awal halaman me
         ->assertMissing('[role="dialog"]')
         ->assertScript('document.activeElement.dataset.test', "edit-session-{$session->id}");
 
-    // Dari awal halaman: Tab sampai tombol Ubah (batas atas tetap, 08 §5A), fokus terlihat, lalu Enter membuka sheet.
+    // Dari awal halaman: Tab sampai tombol Ubah (batas atas tetap, 06-testing-pola-browser.md §Keyboard saja), fokus terlihat, lalu Enter membuka sheet.
     $page->refresh()->assertNoJavaScriptErrors();
     tabUntilFocused($page, "edit-session-{$session->id}");
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);

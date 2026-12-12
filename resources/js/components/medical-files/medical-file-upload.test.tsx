@@ -22,8 +22,8 @@ const { post } = vi.hoisted(() => ({ post: vi.fn() }));
 
 vi.mock('@inertiajs/react', () => ({ router: { post } }));
 
-// Harapan: design/06 §4 `staff/visits/show` (unggah multi-file), kontrak D-184 (POST `staff.visits.files.store` body
-// `files[]`, 422 key `files` / `files.N`), design/04 §1 (memuat: spinner, nonaktif) dan §2.1 (galat di bawah field,
+// Harapan: domains/06-clinical-records/ui.md §2.2 `staff/visits/show` (unggah multi-file), kontrak D-184 (POST `staff.visits.files.store` body
+// `files[]`, 422 key `files` / `files.N`), design/04-components/01-buttons-forms.md §1 (memuat: spinner, nonaktif) dan design/04-components/01-buttons-forms.md §5 (galat di bawah field,
 // aria-invalid + aria-describedby, fokus ke field), teks D-187 (a)/(d).
 afterEach(() => {
     cleanup();

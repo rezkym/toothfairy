@@ -9,11 +9,11 @@ use App\Models\Patient;
 use App\Models\User;
 
 /**
- * AUTH-18, PRD §5.2 butir 2, PRD §11.2 (Catatan); halaman `staff/patients/index` (design/06 §4) — kolom cari, tabel →
+ * AUTH-18, domains/04-booking/spec.md §4.8, domains/01-auth-account/ui.md §1 (Catatan); halaman `staff/patients/index` (domains/01-auth-account/ui.md §2) — kolom cari, tabel →
  * daftar dua baris, tabel langsung tampil dan berpaginasi (D-255, menggantikan "belum mencari" D-133 butir 3), tidak ditemukan; D-132 (cari seluruh klinik, identitas saja; baris tanpa
  * `can_view_detail` tidak bisa dibuka); teks dan pola D-133 butir 1–7. Kontrak HTTP (props, whitelist, batas 20, 422,
  * `can_view_detail`) sudah dibuktikan `tests/Feature/Patients/StaffPatientSearchTest.php`, komponen tabel di Vitest
- * `patient-table.test.tsx`: tidak diulang di sini (08 §3 [D-111]).
+ * `patient-table.test.tsx`: tidak diulang di sini (06-testing-pola-browser.md §Kapan Browser dipakai [D-111]).
  */
 
 /** Dokter di Cabang Utama; "Siti Aminah" pasien praktiknya (akun Budi), "Siti Rahma" pasien praktik lain (tanpa detail). */
@@ -69,7 +69,7 @@ it('AUTH-18, D-132 [D-133 butir 5–7], D-287, D-288: hasil cari seluruh klinik 
     $page->click("@view-patient-{$own->id}")->assertPathIs("/staff/patients/{$own->id}");
 });
 
-it('08-testing §5A, design/07 §5, D-114, D-287, D-304: alur keyboard saja — cari dengan Enter, Tab dari "Baris per halaman" lewat Reset dan kolom cari ke tombol urut, tautan nama, dan "Lihat"; Enter membuka detail', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard, D-114, D-287, D-304: alur keyboard saja — cari dengan Enter, Tab dari "Baris per halaman" lewat Reset dan kolom cari ke tombol urut, tautan nama, dan "Lihat"; Enter membuka detail', function () {
     [, $own] = patientIndexFixture();
 
     $page = patientIndexPage();
@@ -105,7 +105,7 @@ it('08-testing §5A, design/07 §5, D-114, D-287, D-304: alur keyboard saja — 
     $page->keys("@view-patient-{$own->id}", ['Enter'])->assertPathIs("/staff/patients/{$own->id}");
 });
 
-it('NFR-01, design/03 §6, design/04 §7, D-287, D-297: tabel ≥768px, daftar dua baris <768px, tanpa scroll horizontal, kolom cari 44/40px, tombol baris 44/32px', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/04-components/04-data-table.md §Pemakaian dan fitur, D-287, D-297: tabel ≥768px, daftar dua baris <768px, tanpa scroll horizontal, kolom cari 44/40px, tombol baris 44/32px', function () {
     patientIndexFixture();
 
     $page = visit('/staff/patients?q=Siti');
@@ -125,7 +125,7 @@ it('NFR-01, design/03 §6, design/04 §7, D-287, D-297: tabel ≥768px, daftar d
     }
 });
 
-it('D-255, D-286, D-291, D-294, design/04 §7.4: lebih dari 10 hasil berpaginasi — rentang di baris bawah, "Ke halaman berikutnya" membawa kata kunci, tanpa scroll horizontal di 390/768/1440', function () {
+it('D-255, D-286, D-291, D-294, design/04-components/04-data-table.md §Paginasi: lebih dari 10 hasil berpaginasi — rentang di baris bawah, "Ke halaman berikutnya" membawa kata kunci, tanpa scroll horizontal di 390/768/1440', function () {
     patientIndexFixture();
     foreach (range(1, 22) as $number) {
         Patient::factory()->create(['name' => 'Daftar Panjang '.str_pad((string) $number, 2, '0', STR_PAD_LEFT)]);

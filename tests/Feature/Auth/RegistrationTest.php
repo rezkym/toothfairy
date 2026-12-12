@@ -178,7 +178,7 @@ it('D-58, AUTH-15: penerimaan ulang versi yang sama mempertahankan bukti waktu d
     ]);
 });
 
-it('D-58, 08-testing §2.3: factory pemilik akun membuat role patient dan profil self dengan No. RM sendiri', function () {
+it('D-58, 06-testing-konvensi.md §Factory dan data uji: factory pemilik akun membuat role patient dan profil self dengan No. RM sendiri', function () {
     $owners = User::factory()->count(2)->patientWithSelfProfile()->create();
 
     foreach ($owners as $owner) {

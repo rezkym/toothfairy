@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
- * Permintaan OTP pemulihan password (03-system-design.md §5.6, D-199). Hasilnya sengaja tidak memberi tahu apakah
+ * Permintaan OTP pemulihan password (domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP, D-199). Hasilnya sengaja tidak memberi tahu apakah
  * nomor terdaftar: `true` = permintaan diproses, `false` = layanan pengiriman bermasalah (status global, OPS-08).
  */
 class RequestPasswordResetOtp

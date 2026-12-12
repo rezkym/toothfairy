@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-// design/03 §4: di bawah 1024px sidebar menjadi sheet.
+// design/03-layout-navigation.md §3.2: di bawah 1024px sidebar menjadi sheet.
 const MOBILE_BREAKPOINT = 1024;
 
 const mql =

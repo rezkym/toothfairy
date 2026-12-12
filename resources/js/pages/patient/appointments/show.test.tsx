@@ -28,8 +28,8 @@ beforeEach(() => setLayoutProps.mockReset());
 afterEach(cleanup);
 
 /**
- * Isi halaman `patient/appointments/show` dibuktikan di sini, bukan di Browser [D-402]. Harapan dari design/06 §3, design/03 §3,
- * teks D-139 (judul, breadcrumb, urutan blok) dan D-144 (judul breadcrumb terakhir "Pendaftaran"), design/07 §3 (tanggal dan
+ * Isi halaman `patient/appointments/show` dibuktikan di sini, bukan di Browser [D-402]. Harapan dari domains/04-booking/ui.md §2.3, design/03-layout-navigation.md §3,
+ * teks D-139 (judul, breadcrumb, urutan blok) dan D-144 (judul breadcrumb terakhir "Pendaftaran"), design/05-ux-writing.md §15.1 (tanggal dan
  * jam zona cabang). Sesi 10 November 2036 (Senin) pukul 08.00–12.00 WIB; bukan hari ini, jadi blok antrean ter-poll tidak muncul.
  */
 function appointment(
@@ -90,8 +90,8 @@ function renderPage(
 const text = (selector: string) =>
     document.querySelector(selector)!.textContent;
 
-describe('patient/appointments/show (design/06 §3, D-139, D-144)', () => {
-    it('BOOK-06, design/06 §3 [D-139, D-144]: judul, h1, breadcrumb "Beranda › Pendaftaran" + Kembali ke Beranda, badge, nomor antrean, kartu info zona cabang, riwayat berurutan, tanpa alert', () => {
+describe('patient/appointments/show (domains/04-booking/ui.md §2.3, D-139, D-144)', () => {
+    it('BOOK-06, domains/04-booking/ui.md §2.3 [D-139, D-144]: judul, h1, breadcrumb "Beranda › Pendaftaran" + Kembali ke Beranda, badge, nomor antrean, kartu info zona cabang, riwayat berurutan, tanpa alert', () => {
         renderPage(appointment(), EVENTS);
 
         expect(text('title')).toBe('Pendaftaran BK-20361110-0042');
@@ -163,7 +163,7 @@ describe('patient/appointments/show (design/06 §3, D-139, D-144)', () => {
         );
     });
 
-    it('BOOK-06, design/06 §3, design/04 §10 [D-139]: menunggu persetujuan → nomor antrean "—"; tanpa riwayat → kalimat kosong, bingkai tetap', () => {
+    it('BOOK-06, domains/04-booking/ui.md §2.3, design/04-components/05-overlays-feedback.md §8 [D-139]: menunggu persetujuan → nomor antrean "—"; tanpa riwayat → kalimat kosong, bingkai tetap', () => {
         renderPage(
             appointment({
                 status: 'pending_approval',
@@ -188,7 +188,7 @@ describe('patient/appointments/show (design/06 §3, D-139, D-144)', () => {
         ).toBeNull();
     });
 
-    it('BOOK-06, design/04 §4 [D-139]: alasan ditolak (danger, role alert), alasan dibatalkan (info, role status), permintaan ubah jadwal menunggu (info) tampil di halaman dengan teks lengkap', () => {
+    it('BOOK-06, design/04-components/02-cards-alerts-badges.md §3 [D-139]: alasan ditolak (danger, role alert), alasan dibatalkan (info, role status), permintaan ubah jadwal menunggu (info) tampil di halaman dengan teks lengkap', () => {
         const rejected = renderPage(
             appointment({
                 status: 'rejected',

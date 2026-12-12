@@ -8,7 +8,7 @@ use App\Models\DoctorBranch;
 use App\Models\User;
 
 /**
- * MT-T10.5-02 bagian 2 (jalur M11, D-249; D-241 butir 1, D-242 butir 5, design/04 §8.2/§10): menu baris "Undangan asisten" di
+ * MT-T10.5-02 bagian 2 (jalur M11, D-249; D-241 butir 1, D-242 butir 5, design/04-components/05-overlays-feedback.md §2 dan §8): menu baris "Undangan asisten" di
  * `admin/doctors` untuk Admin cabang dan Superadmin; sheet daftar undangan tertunda (JSON), "Batalkan" dengan dialog konfirmasi.
  */
 const FAR_FUTURE_INVITE = '2036-11-15 12:00:00';
@@ -57,7 +57,7 @@ it('D-241 butir 1: Batalkan lewat dialog — toast, daftar diperbarui tanpa unda
     expect($inviteA->refresh()->status)->toBe(InviteStatus::Revoked);
 });
 
-it('NFR-01, design/03 §6, design/07 §5: sheet dan dialog Batalkan tanpa scroll horizontal di 390/768/1440; fokus kembali ke menu', function () {
+it('NFR-01, design/03-layout-navigation.md §6, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh, design/06-accessibility.md §Fokus keyboard: sheet dan dialog Batalkan tanpa scroll horizontal di 390/768/1440; fokus kembali ke menu', function () {
     [, , $doctor] = inviteListFixture('superadmin');
     $page = visit('/admin/doctors');
 

@@ -14,7 +14,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 // Sumber harapan: D-265 (urut kolom di server: whitelist per halaman, kolom di luar whitelist ditolak, urutan bawaan tetap
 // kunci terakhir; persetujuan tetap mengurutkan `is_priority` lebih dulu), D-121 (urutan bawaan: prioritas, awal sesi,
 // pengajuan), m13-fase-4.md MT-T13.3-02 (kolom dapat diurutkan: patient, session, submitted; sumber/status/aksi tidak),
-// jawaban orchestrator 23 Nov (alias `session_starts_at` = orderBy lama; tanpa N+1), 08-testing.md §3a butir 1.
+// jawaban orchestrator 23 Nov (alias `session_starts_at` = orderBy lama; tanpa N+1), 06-testing-konvensi.md §Bukti tanpa N+1.
 
 beforeEach(function () {
     $this->withoutVite();

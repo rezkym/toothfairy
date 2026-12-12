@@ -19,14 +19,14 @@ import type {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-/** Teks bantuan field (design/04 §2.1), pola `tooth-condition-sheet.tsx`. */
+/** Teks bantuan field (design/04-components/01-buttons-forms.md §3), pola `tooth-condition-sheet.tsx`. */
 const HELP = 'text-sm text-muted-foreground';
 
 const FIELDS = ['doctor_id', 'branch_id', 'date', 'reason'];
 
 /**
- * Sheet "Tambah pengecualian"/"Ubah pengecualian" (design/04 §8.2, teks D-91), selalu dengan alert warning
- * design/06 §4. `exception` kosong = POST `staff.schedule-exceptions.store`; terisi = PATCH
+ * Sheet "Tambah pengecualian"/"Ubah pengecualian" (design/04-components/05-overlays-feedback.md §2, teks D-91), selalu dengan alert warning
+ * domains/03-schedule-sessions/ui.md §2. `exception` kosong = POST `staff.schedule-exceptions.store`; terisi = PATCH
  * `staff.schedule-exceptions.update` hanya tanggal/alasan (D-90). `onSuccess` dipanggil setelah sheet tertutup.
  */
 export function ExceptionSheet({

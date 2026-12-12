@@ -6,9 +6,9 @@ import { PatientVisitFollowUps } from '@/components/visits-history/patient-visit
 
 afterEach(() => cleanup());
 
-// Harapan: design/06 §3 `patient/visits/show` (kontrol berikutnya), kontrak `follow_ups` (D-191 a, urutan D-189), baris
+// Harapan: domains/06-clinical-records/ui.md §2.7 `patient/visits/show` (kontrol berikutnya), kontrak `follow_ups` (D-191 a, urutan D-189), baris
 // `PatientFollowUpRow` D-190 (d), teks kosong D-192 (f).
-describe('PatientVisitFollowUps (design/06 §3, D-191, D-192)', () => {
+describe('PatientVisitFollowUps (domains/06-clinical-records/ui.md §2.7, D-191, D-192)', () => {
     it('judul "Jadwal kontrol" + baris dalam urutan server', () => {
         render(
             <PatientVisitFollowUps

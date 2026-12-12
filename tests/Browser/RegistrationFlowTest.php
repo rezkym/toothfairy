@@ -4,8 +4,8 @@ use App\Models\ConsentText;
 use App\Models\User;
 
 /**
- * TC-06 (browser), AUTH-01, AUTH-15, NFR-02; 08-testing §5A (error di bawah field + aria-describedby);
- * isi halaman design/06 §1 baris `auth/register` + teks D-59 dibuktikan Vitest `pages/auth/register.test.tsx`.
+ * TC-06 (browser), AUTH-01, AUTH-15, NFR-02; 06-testing-pola-browser.md §Keyboard saja (error di bawah field + aria-describedby);
+ * isi halaman domains/01-auth-account/ui.md §1 baris `auth/register.tsx` + teks D-59 dibuktikan Vitest `pages/auth/register.test.tsx`.
  */
 beforeEach(function () {
     ConsentText::factory()->create([
@@ -39,7 +39,7 @@ it('TC-06, AUTH-01, AUTH-15: pasien mendaftar dengan nama, nomor HP, password, d
     $this->assertDatabaseCount('consents', 1);
 });
 
-it('AUTH-15, design/04 §8.1: link "Baca selengkapnya" membuka dialog teks persetujuan aktif dan Esc menutupnya', function () {
+it('AUTH-15, design/04-components/05-overlays-feedback.md §1: link "Baca selengkapnya" membuka dialog teks persetujuan aktif dan Esc menutupnya', function () {
     $page = visit('/register')->assertNoJavaScriptErrors();
 
     $page->click('Baca selengkapnya')
@@ -56,7 +56,7 @@ it('AUTH-15, design/04 §8.1: link "Baca selengkapnya" membuka dialog teks perse
         ->assertNotChecked('#consent_accepted');
 });
 
-it('08-testing §5A, design/07 §5: error validasi tampil di bawah field dan terhubung aria-describedby', function () {
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: error validasi tampil di bawah field dan terhubung aria-describedby', function () {
     User::factory()->create(['phone' => '6281234567890']);
 
     $page = visit('/register')->assertNoJavaScriptErrors();
@@ -74,7 +74,7 @@ it('08-testing §5A, design/07 §5: error validasi tampil di bawah field dan ter
         ->assertAttributeContains('#password', 'aria-describedby', 'password-error');
 
     expect($page->script(errorSitsBelowField('password')))->toBeTrue()
-        // design/04 §2.1: setelah submit gagal, fokus pindah ke field error pertama.
+        // design/04-components/01-buttons-forms.md §5: setelah submit gagal, fokus pindah ke field error pertama.
         ->and($page->script('() => document.activeElement?.id'))->toBe('password');
 
     // Kiriman 2: nomor HP sudah dipakai (TC-07).
@@ -107,7 +107,7 @@ function errorSitsBelowField(string $field): string
         JS;
 }
 
-it('NFR-01, design/07 §5: halaman registrasi tanpa scroll horizontal dan fokus keyboard terlihat di 390/768/1440', function () {
+it('NFR-01, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh dan §Fokus keyboard: halaman registrasi tanpa scroll horizontal dan fokus keyboard terlihat di 390/768/1440', function () {
     $page = visit('/register');
 
     foreach ([390, 768, 1440] as $width) {

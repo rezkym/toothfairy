@@ -1,0 +1,126 @@
+# Teks galat, peringatan, dan validasi
+
+| Kunci | Isi |
+|---|---|
+| Tujuan | Menetapkan teks umum untuk keadaan gagal, peringatan yang memungkinkan aksi dilanjutkan, dan pesan validasi. |
+| Sumber kebenaran | `lang/id/errors.php`, `lang/id/validation.php`, `resources/js/components/live/freshness-indicator.tsx`, `app/Http/Requests/` |
+| Diselaraskan pada | `52c8d6b` |
+| Baca bersama | [05-ux-writing.md](05-ux-writing.md) §Pola pesan · [06-accessibility.md](06-accessibility.md) §Nama aksesibel, field, dan perubahan dinamis · [06-testing.md](../06-testing.md) §Konvensi |
+
+## 9. Pola pesan dan halaman galat
+
+### 9.1 Halaman galat
+
+Halaman galat 403, 404, 419, 500, dan 503 merender satu halaman Inertia (`errors/show`) dengan kode HTTP yang sama dan props hanya `{status, title, message}`; satu tombol utama **"Kembali ke Beranda"**. Teks dari `lang/id/errors.php`; tanpa detail teknis, tanpa data. Alur dan layout (kerangka aplikasi untuk pengguna login, kerangka publik selain itu; mode pemeliharaan memakai halaman yang sama): [../02-architecture.md](../02-architecture.md) §Alur request dan [03-layout-navigation.md](03-layout-navigation.md).
+
+| Status | Judul (h1, juga `<title>`) | Kalimat | Sumber |
+|---|---|---|---|
+| 403 | Akses ditolak | Anda tidak memiliki akses ke halaman ini. | `lang/id/errors.php:5` |
+| 404 | Halaman tidak ditemukan | Halaman yang Anda cari tidak ada atau sudah dipindahkan. | `lang/id/errors.php:6` |
+| 419 | Halaman kedaluwarsa | Halaman ini sudah terlalu lama dibuka. Muat ulang halaman, lalu coba lagi. | `lang/id/errors.php:7` |
+| 500 | Terjadi kesalahan | Terjadi kesalahan pada server kami. Coba lagi beberapa saat lagi. | `lang/id/errors.php:8` |
+| 503 | Layanan sedang tidak tersedia | Layanan sedang dalam pemeliharaan. Coba lagi beberapa saat lagi. | `lang/id/errors.php:9` |
+
+- Aturan umum akses: tanpa izin atau peran = 403; data di luar lingkup (pengguna tidak berhak tahu keberadaannya) = 404. Kalimat 404 sama untuk alamat yang tidak ada dan data di luar lingkup, sehingga keberadaan data tidak bocor. Aturan otorisasinya: [../04-security-privacy.md](../04-security-privacy.md) §Otorisasi berlapis.
+- Respons JSON 419 tidak berubah (bukan halaman). Handler halaman galat hanya memproses status 403, 404, 419, 500, dan 503; permintaan JSON dan status lain (kode menyebut 405 sebagai contoh) tidak diubah (`bootstrap/app.php:47,52`), sehingga teks halaman untuk status itu tidak diatur di dokumen ini. `[VERIFIKASI]` status lain yang mungkin muncul, seperti 401 dan 429, dan bahasa halaman bawaannya: belum dicek.
+- Test: `tests/Feature/Errors/ErrorPagesTest.php`, `resources/js/pages/errors/show.test.tsx`, `tests/Browser/ErrorPagesFlowTest.php`, `tests/Browser/ExpiredPageErrorTest.php`. Test mode pemeliharaan (503) memakai driver cache `array` per proses: [../06-testing.md](../06-testing.md) §Konvensi.
+
+### 9.2 Galat global
+
+Keadaan halaman global di kerangka: password sementara (wajib ganti), perubahan persetujuan, onboarding, dan galat terlokalisasi. Tata letak dan pengecualian kerangka (alamat tanpa route, status bawaan): [03-layout-navigation.md](03-layout-navigation.md) §Keadaan halaman global; teks per keadaan: [../domains/01-auth-account/ui.md](../domains/01-auth-account/ui.md) §5 Keadaan dan [../domains/02-access-organization/ui.md](../domains/02-access-organization/ui.md) §5. Pola teks galat terlokalisasi: halaman galat §9.1; tampilan komponen: [04-components/05-overlays-feedback.md](04-components/05-overlays-feedback.md) §8 Memuat, kosong, dan galat dan §9 Halaman galat global.
+
+Peringatan batas percobaan (throttle) memakai kalimat dengan hitung mundur dan tampil sebagai alert warning, contoh: "Terlalu banyak percobaan masuk. Coba lagi dalam :seconds detik." (`lang/id/auth.php:6`) dan "Terlalu banyak percobaan mengganti password. Coba lagi dalam :seconds detik." (`lang/id/auth.php:4`). Komponen alert: [04-components/02-cards-alerts-badges.md](04-components/02-cards-alerts-badges.md).
+
+### 9.3 Pola galat sebaris
+
+Galat dan data basi pada komponen yang tampil terus (kalender, kartu antrean) ditulis sebaris dengan indikator kesegaran, bukan alert yang mengubah tinggi ([05-ux-writing.md](05-ux-writing.md) §Pesan kesegaran). Teks galat kalender yang berlaku: "Data belum dapat dimuat" (belum pernah berhasil) dan "Belum diperbarui sejak {HH.MM}" (data basi) (`resources/js/components/live/freshness-indicator.tsx:120–125`). Varian sebaris juga memiliki satu tautan aksi ulang di samping teks (`onRetry`, `freshness-indicator.tsx:139–147`; dipasang kalender di `resources/js/components/assistant-calendar/calendar-toolbar.tsx:176–182`); label tautan itu tidak dicatat sebagai teks galat kalender. Rincian pemakaian di kalender: [../domains/08-assistant-calendar/ui.md](../domains/08-assistant-calendar/ui.md) §5 Keadaan.
+
+## 10. Rujukan aturan galat yang disetujui
+
+Pesan berikut belum diterapkan di kode. Pekerjaan terpisah dicatat di [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah). Aturan lengkap ada di domain pemilik.
+
+**Pola umum pesan galat aturan bisnis:** (1) menyebut **penyebab** dengan kata sehari-hari; (2) menyebut **langkah berikutnya** bila ada; (3) **tanpa data medis** dan tanpa nama pasien lain yang bukan milik akun pengguna (kecuali pesan petugas yang memang perlu menyebut pasien terkait: nama pasien dan janji yang bentrok); (4) tampil di tempatnya (alert di dalam dialog atau panel), bukan hanya toast.
+
+| Aturan | Teks persis atau ketentuan pesan | Pemilik dan keadaan kode |
+|---|---|---|
+| Simpan catatan klinis ditolak karena sudah diubah orang lain | "Catatan sudah diubah orang lain, muat ulang" | [../domains/06-clinical-records/spec.md](../domains/06-clinical-records/spec.md) §4. Simpanan belum membandingkan versi klien di `app/Actions/MedicalRecords/SaveMedicalRecord.php:27–48`. Lihat juga [../domains/07-odontogram/spec.md](../domains/07-odontogram/spec.md) dan [../domains/08-assistant-calendar/spec.md](../domains/08-assistant-calendar/spec.md) (wizard) |
+| Geser jam atau tanggal sesi ditolak karena membuat pasien terdaftar bentrok dengan pendaftaran aktif lain miliknya | Teks menyebut nama pasien dan janji yang bentrok. Teks final `[VERIFIKASI saat tiket]` | [../domains/03-schedule-sessions/spec.md](../domains/03-schedule-sessions/spec.md) §4 dan [../domains/04-booking/spec.md](../domains/04-booking/spec.md) §4. Pemeriksaan sesi di `app/Actions/Schedules/SaveSession.php:95–104,175–205` belum memeriksa irisan pendaftaran pasien. |
+| Pindah jadwal (mandiri maupun petugas) ditolak karena pendaftaran aktif lain pasien beririsan | Teks pesan penolakan satu pasien satu waktu `[VERIFIKASI saat tiket]` | [../domains/04-booking/spec.md](../domains/04-booking/spec.md) §4. Simpan pindah di `app/Actions/Appointments/RescheduleAppointment.php:35–75` belum memeriksa irisan dengan pendaftaran aktif lain. |
+| Permintaan izin edit baru ditolak karena masih ada permintaan Menunggu untuk asisten + dokter + cabang yang sama | "Permintaan Anda masih menunggu jawaban dokter" | [../domains/06-clinical-records/spec.md](../domains/06-clinical-records/spec.md) §4 (delegasi edit). `app/Actions/Assistants/RequestMedicalEditDelegation.php:23–47` belum menolak permintaan ganda yang masih menunggu. |
+| Panggil ditolak karena pasien sedang diperiksa di sesi lain | Menyebut cabangnya, mis. "Pasien sedang diperiksa di cabang Padang" (contoh di keputusan; teks final `[VERIFIKASI saat tiket]`) | [../domains/05-queue/spec.md](../domains/05-queue/spec.md) §4. `app/Actions/Queue/StartAppointmentService.php:46–53` memeriksa kondisi di sesi sasaran. |
+
+Keputusan lain yang memakai pola yang sama dan teksnya ditulis di domain pemilik: pasien tidak boleh punya pendaftaran aktif beririsan di semua jalur ([../domains/04-booking/spec.md](../domains/04-booking/spec.md)); Panggil ditolak selama dokter masih punya pasien Sedang Diperiksa ([../domains/05-queue/spec.md](../domains/05-queue/spec.md)); sesi dokter yang sama tidak boleh bentrok ([../domains/03-schedule-sessions/spec.md](../domains/03-schedule-sessions/spec.md)); lama sesi tidak boleh melebihi jam praktik jadwal, toleransi pasien terlambat tidak boleh melebihi batasnya, dan menit jadwal mundur tidak boleh melebihi jam praktik hari itu ([../domains/03-schedule-sessions/spec.md](../domains/03-schedule-sessions/spec.md)); teks kirim kode OTP gagal milik [../domains/01-auth-account/ui.md](../domains/01-auth-account/ui.md) dan [../domains/12-whatsapp-service/ui.md](../domains/12-whatsapp-service/ui.md).
+
+### Peringatan bentrok tugas asisten
+
+Tampilkan **"Asisten X juga bertugas untuk dokter Y di cabang Z pada jam ini"** sebagai peringatan. Simpan sesi tetap dapat dilanjutkan.
+- Peringatan hanya untuk bentrok di **cabang lain**; bentrok di cabang yang sama tanpa peringatan.
+- Saat asisten sendiri menerima undangan yang menimbulkan bentrok, peringatan tampil kepada asisten itu (pihak yang menyimpan).
+
+Aturan milik [03-schedule-sessions/spec.md](../domains/03-schedule-sessions/spec.md) §4 dan [02-access-organization/spec.md](../domains/02-access-organization/spec.md). Penyimpanan jadwal dan sesi di `app/Actions/Schedules/SavePracticeSchedule.php:20–53` dan `app/Actions/Schedules/SaveSession.php:25–55` belum menyediakan pesan ini. Pekerjaan terpisah, lihat [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah).
+
+Untuk jalur pasien sendiri dan aturan privasi pesannya, lihat [01-auth-account/ui.md](../domains/01-auth-account/ui.md) dan [04-booking/ui.md](../domains/04-booking/ui.md).
+
+## 11. Pesan validasi
+
+Pesan validasi (JSON 422 dan `errors.<field>` Inertia) dirakit dari tiga bahan: kalimat dasar per aturan di `lang/id/validation.php`, label atribut di bagian `attributes` file yang sama (bahasa Indonesia), dan parameter aturan di FormRequest (`:min`, `:max`, `:digits`, `:format`).
+
+- **Kalimat dasar** diambil dari kunci aturan. Aturan bervarian tipe (`min`, `max`, `size`, `between`) memakai varian sesuai tipe nilai: `numeric`, `string`, `array`, `file`.
+- **`:Attribute`** (huruf awal kapital) diganti label atribut, jadi pesan selalu diawali huruf besar ("Toleransi keterlambatan wajib diisi."). Kunci `confirmed` memakai `:attribute` setelah kata "Konfirmasi".
+- **Atribut khusus FormRequest** lewat `attributes()`: `StoreBranchRequest` dan `UpdateBranchRequest` memetakan field `name` ke `validation.attributes.branch_name` ("nama cabang"), agar tidak menjadi "nama lengkap".
+- **Pesan khusus satu fitur** (kalimat yang tidak bisa dirakit dari pola) berada di `lang/id/<modul>.php` atau di `messages()`/`attributes()` FormRequest, dan dikutip di kontrak fiturnya. Contoh: `UpdateSystemSettingRequest::messages()` → `system-settings.*`; `CompleteAssignmentOnboardingRequest::messages()` → `schedules.end_time_after_start`; `AcceptConsentRequest::messages()` → `auth.consent_text_updated`; `StoreAssistantInviteRequest::messages()` → `assistants.unavailable_branch`; `AcceptAssistantInviteRequest::messages()` → `assistants.invalid_code`.
+- **Pengecualian teks literal di kode:** `app/Support/PhoneNumber.php` ("Nomor HP tidak valid. Contoh: 0812 3456 7890.") dan `app/Enums/AppointmentStatus.php` ("Status pendaftaran tidak dapat diubah dari … ke ….").
+- Nama atribut field memakai bahasa Indonesia, misalnya "nomor HP". Validasi pencarian ada di [05-ux-writing.md](05-ux-writing.md) §Aturan pencarian.
+- Contoh validasi keterlambatan mengikuti label dan aturan sekarang di `lang/id/validation.php:266` dan `app/Http/Requests/Staff/UpdateDoctorLateToleranceRequest.php:21`. Batas toleransi yang disetujui (belum di kode; pekerjaan terpisah): melebihi batas ditolak dengan pesan yang menyebut batasnya; teks final ditetapkan di tiket `[VERIFIKASI]`. Aturan: [03-schedule-sessions/spec.md](../domains/03-schedule-sessions/spec.md) §4.
+
+**Pola aturan** (teks persis dari `lang/id/validation.php`; hanya aturan yang dipakai fitur dan test):
+
+| Aturan | Pola persis | Baris | Contoh hasil |
+|---|---|---|---|
+| `required` | `:Attribute wajib diisi.` | 144 | Toleransi keterlambatan wajib diisi. |
+| `min` (numeric) | `:Attribute minimal :min.` | 112 | Toleransi keterlambatan minimal 1. |
+| `min` (string) | `:Attribute minimal :min karakter.` | 113 | Password minimal 8 karakter. |
+| `max` (string) | `:Attribute tidak boleh lebih dari :max karakter.` | 104 | Nama lengkap tidak boleh lebih dari 150 karakter. |
+| `integer` | `:Attribute harus berupa bilangan bulat.` | 80 | Kuota default harus berupa bilangan bulat. |
+| `string` | `:Attribute harus berupa teks.` | 162 | Nama lengkap harus berupa teks. |
+| `confirmed` | `Konfirmasi :attribute tidak sama.` | 38 | Konfirmasi password tidak sama. |
+| `accepted` | `:Attribute wajib disetujui.` | 15 | Persetujuan penyimpanan dan pemrosesan data wajib disetujui. |
+| `in` / `exists` / `enum` | `:Attribute yang dipilih tidak valid.` | 77 / 59 / 58 | Hubungan keluarga yang dipilih tidak valid. |
+| `timezone` | `:Attribute harus berupa zona waktu yang valid.` | 163 | Zona waktu harus berupa zona waktu yang valid. |
+| `unique` | `:Attribute sudah dipakai.` | 164 | Nomor HP sudah dipakai. |
+| `digits` | `:Attribute harus terdiri dari :digits digit.` | 48 | NIK harus terdiri dari 16 digit. |
+| `date_format` | `:Attribute harus sesuai format :format.` | 43 | Tanggal lahir harus sesuai format Y-m-d. |
+
+**Atribut** (kunci → label, dari bagian `attributes` di `lang/id/validation.php`):
+
+| Kunci | Label | Baris |
+|---|---|---|
+| `late_after_minutes` | toleransi keterlambatan | 266 |
+| `valid_days` | masa berlaku | 295 |
+| `branch_id` | cabang | 285 |
+| `branch_ids`, `branch_ids.*` | cabang | 283, 284 |
+| `branch_name` (dipakai `attributes()` cabang untuk field `name`) | nama cabang | 278 |
+| `day_of_week`, `practice_schedules.*.day_of_week` | hari | 259, 252 |
+| `password` | password | 269 |
+| `display_name` | nama tampil dokter | 281 |
+| `timezone` | zona waktu | 279 |
+| `default_capacity`, `practice_schedules.*.default_capacity` | kuota default | 263, 256 |
+| `name` | nama lengkap | 267 |
+| `phone` | nomor HP | 268 |
+
+**Aturan rujukan:** teks yang dirakit dari satu baris tabel pola + satu label tabel atribut dianggap tertulis di dokumen ini, sehingga test boleh memeriksa teks lengkapnya tanpa kutipan tambahan. Pesan khusus fitur tetap dikutip di kontrak fiturnya. Pesan "Kuota default minimal 1." punya dua sumber dengan kalimat sama: kunci `system-settings.value.min` (`lang/id/system-settings.php`) dan pola `min` numeric + atribut `default_capacity` (jadwal rutin). Aturan di sisi test: [../06-testing.md](../06-testing.md) §Konvensi; aturan bahasa di kode: [../05-code-style.md](../05-code-style.md) §2 Bahasa dan penamaan.
+
+Teks validasi khusus satu domain: ganti nomor HP admin dan undangan asisten di [../domains/02-access-organization/ui.md](../domains/02-access-organization/ui.md) §4; ringkasan status WhatsApp di [../domains/11-admin-settings/ui.md](../domains/11-admin-settings/ui.md) §4 dan [../domains/12-whatsapp-service/ui.md](../domains/12-whatsapp-service/ui.md).
+
+## Keputusan & alasan
+
+- D-444 — tanpa izin atau peran = 403 dan di luar lingkup = 404 sebagai aturan umum aplikasi, sesuai pola Policy yang ada dan praktik OWASP.
+- D-495 — simpan klinis yang tertimpa ditolak dengan pesan "Catatan sudah diubah orang lain, muat ulang"; teks final ikut dokumen ini saat tiket.
+- D-498 — geser sesi ditolak bila membuat pasien terdaftar bentrok; pesan menyebut nama pasien dan janji yang bentrok.
+- D-500 — pada pindah jadwal pendaftaran asal tidak dihitung bentrok; teks pesan penolakan ikut dokumen ini saat tiket.
+- D-516 — asisten yang bentrok dengan dokter lain di cabang lain tidak ditolak, hanya diberi peringatan "Asisten X juga bertugas untuk dokter Y di cabang Z pada jam ini"; asisten melihat kedua sesi dan memilih sendiri. Kutipan user: "seharusnya sesi dokter ga di tolak, dokter tetap bisa praktek tanpa asisten."
+- D-531 — rincian D-516: peringatan bentrok asisten hanya untuk bentrok di cabang lain (cabang sama tanpa peringatan), dan saat asisten sendiri menerima undangan yang menimbulkan bentrok, peringatan tampil ke asisten itu (pihak yang menyimpan); alasan tidak tertulis di sumber.
+- D-505 — permintaan izin edit ganda ditolak dengan "Permintaan Anda masih menunggu jawaban dokter".
+- D-509 — Panggil ditolak bila pasien sedang diperiksa di sesi lain, dengan pesan yang menyebut cabangnya.
+- D-113 — pesan validasi dirakit dari kalimat dasar, label atribut, dan parameter FormRequest.
+- D-245, D-251 — teks halaman galat 403/404/500/503 dan 419 berbahasa Indonesia, netral, tanpa detail teknis, satu tombol "Kembali ke Beranda"; D-251 butir 2 menetapkan teks 419 (keputusan user).

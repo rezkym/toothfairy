@@ -169,7 +169,7 @@ it('D-244: Action menolak cabang nonaktif atau kosong untuk role admin walau dip
 
 // ---------------------------------------------------------------- audit
 
-it('D-244 (1), 07 §7: audit update_user_access memuat cabang sebelum dan sesudah (id dan nama) hanya bila role admin terlibat', function () {
+it('D-244 (1), 04-security-privacy.md §Audit: audit update_user_access memuat cabang sebelum dan sesudah (id dan nama) hanya bila role admin terlibat', function () {
     abaPut($this->superadmin, $this->target, ['roles' => ['admin'], 'permissions' => [], 'branch_ids' => [$this->branchA->id]])->assertRedirect();
     abaPut($this->superadmin, $this->target, ['roles' => ['admin'], 'permissions' => [], 'branch_ids' => [$this->branchB->id, $this->branchA->id]])->assertRedirect();
     abaPut($this->superadmin, $this->target, ['roles' => [], 'permissions' => []])->assertRedirect();
@@ -187,7 +187,7 @@ it('D-244 (1), 07 §7: audit update_user_access memuat cabang sebelum dan sesuda
         ->and($logs[2]->properties['after'])->toEqual(['roles' => ['patient'], 'permissions' => [], 'branches' => []]);
 });
 
-it('07 §7: audit perubahan akses non-Admin tidak memuat kunci branches (bentuk lama tetap)', function () {
+it('04-security-privacy.md §Audit: audit perubahan akses non-Admin tidak memuat kunci branches (bentuk lama tetap)', function () {
     abaPut($this->superadmin, $this->target, ['roles' => ['assistant'], 'permissions' => ['reports.view']])->assertRedirect();
 
     $log = Activity::query()->where('description', 'update_user_access')->sole();

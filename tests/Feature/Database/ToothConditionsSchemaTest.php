@@ -4,7 +4,7 @@ use App\Models\ToothCondition;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Schema;
 
-it('ODONTO-02: kolom tooth_conditions persis schema §4.8 dan aturan umum §1', function () {
+it('ODONTO-02: kolom tooth_conditions persis domains/07-odontogram/data.md §1.1 dan 03-data-model.md §1', function () {
     $columns = collect(Schema::getColumns('tooth_conditions'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -22,7 +22,7 @@ it('ODONTO-02: kolom tooth_conditions persis schema §4.8 dan aturan umum §1', 
     ]);
 });
 
-it('ODONTO-02: indeks dan FK restrict tooth_conditions persis schema §4.8', function () {
+it('ODONTO-02: indeks dan FK restrict tooth_conditions persis domains/07-odontogram/data.md §1.1', function () {
     $indexes = collect(Schema::getIndexes('tooth_conditions'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();

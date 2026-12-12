@@ -211,7 +211,7 @@ function RecentVisitsCard({
 /**
  * Isi tab Ringkasan `staff/patients/show` di kolom kanan (D-341, D-342): kartu "Pendaftaran mendatang" lalu "Kunjungan
  * terakhir" (3 terbaru, garis kiri `border-l-input`, "Lihat semua kunjungan" → `?tab=visits`). Tanpa hak baca klinis
- * (`recent_visits` null) kartu kunjungan tidak dirender. Status = teks + warna badge (design/04 §5.1).
+ * (`recent_visits` null) kartu kunjungan tidak dirender. Status = teks + warna badge (design/04-components/02-cards-alerts-badges.md §8.1).
  */
 export function PatientSummary({
     patientId,

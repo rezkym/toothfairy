@@ -74,7 +74,7 @@ it('FILE-05, TC-30: lampiran yang ditandai terlihat dapat diunduh pasien, setela
     $this->actingAs($this->patientUser)->get('/files/'.$this->media->id.'/download')->assertNotFound();
 });
 
-it('FILE-07, 07 §6-§7: perubahan tercatat medical-files/update_medical_file_visibility {visit_id, name, old, new}, tanpa nama acak', function () {
+it('FILE-07, 04-security-privacy.md §File dan §Audit: perubahan tercatat medical-files/update_medical_file_visibility {visit_id, name, old, new}, tanpa nama acak', function () {
     $this->actingAs($this->assistant)->put(($this->url)(), ['is_visible_to_patient' => true])->assertSessionHasNoErrors();
     $this->actingAs($this->owner)->put(($this->url)(), ['is_visible_to_patient' => false])->assertSessionHasNoErrors();
 
@@ -201,7 +201,7 @@ it('D-185: Action mengotorisasi ulang setelah mengunci media (kunjungan sudah pi
     $this->assertDatabaseCount('activity_log', 0);
 });
 
-it('D-185, schema §1 butir 7: audit gagal membatalkan perubahan visibilitas dan lampiran tetap ada', function () {
+it('D-185, 03-data-model.md §1: audit gagal membatalkan perubahan visibilitas dan lampiran tetap ada', function () {
     $event = 'eloquent.creating: '.Activity::class;
     Event::listen($event, fn () => throw new RuntimeException('Audit gagal.'));
     try {

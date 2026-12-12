@@ -34,7 +34,7 @@ function onlyToast(): HTMLElement {
     return element;
 }
 
-describe('Toaster (DL-48, design/04 §9.1)', () => {
+describe('Toaster (DL-48, design/04-components/05-overlays-feedback.md §7)', () => {
     it('tampil di kanan atas', async () => {
         await show(() => toast.success('Profil tersimpan.'));
 

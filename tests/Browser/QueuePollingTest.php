@@ -11,11 +11,11 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 
 /**
- * QUEUE-03, QUEUE-09, LIVE-02/04/06, TC-21 (bagian browser), TC-31 (bagian browser), 08 §5A "Polling tidak memindah
+ * QUEUE-03, QUEUE-09, LIVE-02/04/06, TC-21 (bagian browser), TC-31 (bagian browser), 06-testing-pola-browser.md §Polling di Browser "Polling tidak memindah
  * fokus/scroll"; pemasangan MT-T5.5-02 [D-158]. Perubahan dibuat langsung di database saat halaman terbuka, lalu
  * assertion Pest Browser (diulang otomatis, batas 5 dtk > satu siklus 2 dtk) menunggu nilai baru tampil. Tanpa reload
  * dibuktikan dengan penanda `window.__queuePollingMark` yang tetap ada. Dua perubahan berturut-turut yang masing-masing
- * ditunggu = ≥ 2 siklus polling (tanpa `->wait()`, 08 §3 [D-111]). Isi JSON endpoint sudah dibuktikan Feature
+ * ditunggu = ≥ 2 siklus polling (tanpa `->wait()`, 06-testing-pola-browser.md §Penantian: tanpa jeda tetap [D-111]). Isi JSON endpoint sudah dibuktikan Feature
  * (`Feature/Polling/*`), hook dan komponen oleh Vitest; di sini hanya integrasi di halaman nyata. Waktu nyata (browser
  * tidak memakai travelTo).
  */
@@ -92,7 +92,7 @@ function pollingPatientOwner(): array
 }
 
 /**
- * Elemen fokus + posisinya di layar. "Tidak memindah scroll" (PRD §11.5) diukur sebagai posisi elemen fokus di viewport
+ * Elemen fokus + posisinya di layar. "Tidak memindah scroll" (02-architecture.md §Polling) diukur sebagai posisi elemen fokus di viewport
  * yang tetap: bila isi di atasnya berubah tinggi, scroll anchoring browser boleh menggeser `scrollY` justru agar
  * elemen itu tidak melompat [D-158].
  */
@@ -134,7 +134,7 @@ it('D-158, keputusan user 23 Nov 2026: posisi tabel antrean tidak bergeser saat 
     }
 });
 
-it('TC-21, TC-31, QUEUE-09, 08 §5A [D-158]: antrean petugas — nomor dilayani, status, dan kartu angka berubah tanpa reload; fokus dan scroll tetap setelah ≥ 2 siklus', function () {
+it('TC-21, TC-31, QUEUE-09, 06-testing-pola-browser.md §Polling di Browser [D-158]: antrean petugas — nomor dilayani, status, dan kartu angka berubah tanpa reload; fokus dan scroll tetap setelah ≥ 2 siklus', function () {
     $staff = User::factory()->doctor()->withCurrentConsent()->create();
     test()->actingAs($staff);
     $session = pollingSessionToday(pollingPractice($staff->doctor->id));
@@ -166,7 +166,7 @@ it('TC-21, TC-31, QUEUE-09, 08 §5A [D-158]: antrean petugas — nomor dilayani,
 
     expect($page->script(pollingFocusState()))->toBe($before)
         ->and($before['focus'])->toBe("queue-menu-{$budi->id}")
-        // Petugas: tabel berubah tiap 2 dtk, jadi tanpa live region (design/07 §5, D-158 butir 6).
+        // Petugas: tabel berubah tiap 2 dtk, jadi tanpa live region (design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis, D-158 butir 6).
         ->and($page->script('() => document.querySelectorAll("main [aria-live]").length'))->toBe(0);
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
@@ -201,7 +201,7 @@ it('D-154, D-158 butir 4: mode "Atur urutan" tidak dibuang polling — urutan ya
     expect($page->script($order))->toBe($expected);
 });
 
-it('QUEUE-03, QUEUE-09, design/06 §3 [D-158]: Beranda — kartu "Antrean hari ini" berlatar pink, Nomor Anda + Sedang dilayani berubah tanpa reload, tanpa identitas pasien lain, fokus tetap', function () {
+it('QUEUE-03, QUEUE-09, domains/04-booking/ui.md §2.2 dan domains/05-queue/ui.md §3 [D-158]: Beranda — kartu "Antrean hari ini" berlatar pink, Nomor Anda + Sedang dilayani berubah tanpa reload, tanpa identitas pasien lain, fokus tetap', function () {
     [, $child] = pollingPatientOwner();
     $session = pollingSessionToday(pollingPractice());
     $other = pollingRow($session, AppointmentStatus::InService, 4, 'Pasien Lain Rahasia');
@@ -224,7 +224,7 @@ it('QUEUE-03, QUEUE-09, design/06 §3 [D-158]: Beranda — kartu "Antrean hari i
         ->assertDontSee('Pasien Kedua Rahasia');
     $page->script(POLLING_MARK_SET);
 
-    // Kartu antrean paling atas setelah sapaan, sebelum "Pendaftaran mendatang" (design/06 §3).
+    // Kartu antrean paling atas setelah sapaan, sebelum "Pendaftaran mendatang" (domains/04-booking/ui.md §2.2).
     expect($page->script('() => document.querySelector(\'[data-test="queue-today"]\').compareDocumentPosition(document.querySelector(\'[data-test="upcoming-appointments"]\')) & Node.DOCUMENT_POSITION_FOLLOWING'))
         ->toBeGreaterThan(0)
         ->and($page->script("() => getComputedStyle(document.querySelector('{$card}')).backgroundColor"))
@@ -248,7 +248,7 @@ it('QUEUE-03, QUEUE-09, design/06 §3 [D-158]: Beranda — kartu "Antrean hari i
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
 
-it('QUEUE-09, design/06 §3 [D-158]: detail pendaftaran hari ini — blok antrean ter-poll + badge header ikut status terbaru tanpa reload; pendaftaran hari lain tanpa blok', function () {
+it('QUEUE-09, domains/04-booking/ui.md §2.3 [D-158]: detail pendaftaran hari ini — blok antrean ter-poll + badge header ikut status terbaru tanpa reload; pendaftaran hari lain tanpa blok', function () {
     [, $child] = pollingPatientOwner();
     $practice = pollingPractice();
     $session = pollingSessionToday($practice);
@@ -275,7 +275,7 @@ it('QUEUE-09, design/06 §3 [D-158]: detail pendaftaran hari ini — blok antrea
         ->assertMissing('@queue-today');
 });
 
-it('LIVE-02, BOOK-04, design/05 §3.3/§9 [D-158]: booking — sisa kuota kartu terpilih ter-poll + diumumkan, fokus tetap pada kartu, penuh menonaktifkan Daftar', function () {
+it('LIVE-02, BOOK-04, domains/04-booking/ui.md §2.1 dan §3.1 [D-158]: booking — sisa kuota kartu terpilih ter-poll + diumumkan, fokus tetap pada kartu, penuh menonaktifkan Daftar', function () {
     pollingPatientOwner();
     $session = pollingSessionTomorrow(pollingPractice());
     pollingRow($session, AppointmentStatus::Registered, 1, 'Pasien Satu');
@@ -310,11 +310,11 @@ it('LIVE-02, BOOK-04, design/05 §3.3/§9 [D-158]: booking — sisa kuota kartu 
         ->assertSeeIn('@booking-submit-reason', 'Pilih sesi lain atau ganti pasien dulu')
         ->assertScript(POLLING_MARK, 'tetap');
 
-    // Kartu yang tidak terpilih tidak di-poll dan tidak punya indikator (design/05 §3.3).
+    // Kartu yang tidak terpilih tidak di-poll dan tidak punya indikator (domains/04-booking/ui.md §2.1).
     expect($page->script('() => document.querySelectorAll(\'[data-test="freshness-indicator"]\').length'))->toBe(1);
 });
 
-it('design/06 §2, DL-43 [D-158 butir 2]: jadwal publik — sisa kuota tiap kartu ter-poll untuk tamu tanpa reload, tanpa live region', function () {
+it('domains/03-schedule-sessions/ui.md §2, DL-43 [D-158 butir 2]: jadwal publik — sisa kuota tiap kartu ter-poll untuk tamu tanpa reload, tanpa live region', function () {
     $practice = pollingPractice();
     $session = pollingSessionTomorrow($practice);
     pollingRow($session, AppointmentStatus::Registered, 1, 'Pasien Satu');
@@ -335,7 +335,7 @@ it('design/06 §2, DL-43 [D-158 butir 2]: jadwal publik — sisa kuota tiap kart
     expect($page->script('() => document.querySelectorAll("main [aria-live]").length'))->toBe(0);
 });
 
-it('NFR-01, design/02 §11 [D-158]: kartu "Antrean hari ini" (Beranda) dan blok antrean detail tanpa scroll horizontal di 390/768/1440', function () {
+it('NFR-01, design/02-design-tokens.md §11 [D-158]: kartu "Antrean hari ini" (Beranda) dan blok antrean detail tanpa scroll horizontal di 390/768/1440', function () {
     [, $child] = pollingPatientOwner();
     $session = pollingSessionToday(pollingPractice());
     $own = pollingRow($session, AppointmentStatus::Registered, 12, $child);

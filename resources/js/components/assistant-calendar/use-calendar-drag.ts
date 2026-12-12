@@ -45,7 +45,7 @@ import type {
     MoveIntent,
 } from '@/types/assistant-calendar';
 
-/** Tombol keyboard drag eksplisit (design/04 §14.11, `07` §5a, D-316 (f)); bawaan `@dnd-kit` juga memulai dengan Enter. */
+/** Tombol keyboard drag eksplisit (domains/08-assistant-calendar/ui-calendar-grid.md §3.6, design/06-accessibility.md §Kalender asisten, D-316 (f)); bawaan `@dnd-kit` juga memulai dengan Enter. */
 export const KEYBOARD_CODES = {
     start: ['Space'],
     end: ['Space', 'Enter'],
@@ -78,7 +78,7 @@ function rangeOf(session: CalendarSession): string {
     return formatSessionTime(session);
 }
 
-/** Teks pengumuman posisi/tujuan saat ini (design/07 §2d "Drag: pengumuman"); null bila tidak ada yang diumumkan. */
+/** Teks pengumuman posisi/tujuan saat ini (domains/08-assistant-calendar/ui.md §4 "Drag: pengumuman"); null bila tidak ada yang diumumkan. */
 function overText(state: DragState): string | null {
     const { over } = state;
 
@@ -187,7 +187,7 @@ function focusNextTabbable(from: HTMLElement, backwards: boolean): void {
 }
 
 /**
- * Drag kotak janji temu (design/04 §14.11, D-316, D-317): sensor mouse (≥4px), sentuh (tekan-tahan 250ms, toleransi 5px),
+ * Drag kotak janji temu (domains/08-assistant-calendar/ui-calendar-grid.md §3.6, D-316, D-317): sensor mouse (≥4px), sentuh (tekan-tahan 250ms, toleransi 5px),
  * dan keyboard (Spasi/panah/Enter/Esc/Tab). Keadaan drag adalah model sendiri (bukan geometri `@dnd-kit` saja) agar
  * keyboard bisa melompat antar-pita sah dan urutan; pointer mengisi model dari pita di bawah pointer.
  */
@@ -391,7 +391,7 @@ export function useCalendarDrag({
 
         onDraggingChange(false);
 
-        // Tab membatalkan lalu fokus berpindah normal (design/07 §5a); sensor menahan Tab, jadi fokus dipindah di sini.
+        // Tab membatalkan lalu fokus berpindah normal (design/06-accessibility.md §Kalender asisten); sensor menahan Tab, jadi fokus dipindah di sini.
         if (current !== null && lastKey?.code === 'Tab') {
             const card = cardElement(
                 `${current.source.columnKey}:${current.appointment.id}`,

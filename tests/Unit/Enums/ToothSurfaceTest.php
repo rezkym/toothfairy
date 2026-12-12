@@ -5,7 +5,7 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-it('memiliki nilai sesuai glossary §6.1', function () {
+it('memiliki nilai sesuai domains/07-odontogram/spec.md §6.3', function () {
     expect(array_map(fn (ToothSurface $case) => $case->value, ToothSurface::cases()))
         ->toEqualCanonicalizing([
             'mesial',
@@ -16,7 +16,7 @@ it('memiliki nilai sesuai glossary §6.1', function () {
         ]);
 });
 
-it('menampilkan label UI sesuai glossary §6.1', function (ToothSurface $case, string $label) {
+it('menampilkan label UI sesuai domains/07-odontogram/spec.md §6.3', function (ToothSurface $case, string $label) {
     expect($case->label())->toBe($label);
 })->with([
     [ToothSurface::Mesial, 'Mesial'],

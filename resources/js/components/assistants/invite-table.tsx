@@ -8,7 +8,7 @@ import type { Paginated } from '@/components/paginated';
 import { index } from '@/routes/staff/assistants';
 
 /**
- * Tabel undangan (design/06 §4, ACCESS-03; teks D-84, D-249; D-265): Data Table dengan urut kolom (cabang, kedaluwarsa),
+ * Tabel undangan (domains/02-access-organization/ui.md §2.4, ACCESS-03; teks D-84, D-249; D-265): Data Table dengan urut kolom (cabang, kedaluwarsa),
  * paginasi `invites_page`, dan "Batalkan" untuk undangan `can_revoke`. Ponsel dan kolom sempit: daftar dua baris (layout container, D-330).
  */
 export function InviteTable({

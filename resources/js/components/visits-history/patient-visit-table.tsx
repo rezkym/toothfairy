@@ -38,8 +38,8 @@ const DETAIL_CELL =
     'col-start-1 min-w-0 text-sm break-words text-muted-foreground';
 
 /**
- * Kolom `patient/visits/index` (design/06 §3, MED-11; D-191 a, D-192 f, D-255, D-265), diturunkan dari daftar baris lama:
- * avatar inisial dan nama pasien (selalu disebut, design/07 §6), tanggal lengkap zona cabang, dokter, cabang, dan
+ * Kolom `patient/visits/index` (domains/06-clinical-records/ui.md §2.7, MED-11; D-191 a, D-192 f, D-255, D-265), diturunkan dari daftar baris lama:
+ * avatar inisial dan nama pasien (selalu disebut, 04-security-privacy.md §Privasi (di layar)), tanggal lengkap zona cabang, dokter, cabang, dan
  * "Lihat kunjungan" → `patient/visits/show`. Hanya isi yang sudah tampil sebelumnya. Tanpa urut kolom.
  */
 const visitColumns = columnHelper.columns([

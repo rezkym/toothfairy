@@ -9,7 +9,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Schema;
 
-it('SCHED-04: menyimpan kolom schedule_exceptions persis schema §1 dan §4.2 tanpa kind', function () {
+it('SCHED-04: menyimpan kolom schedule_exceptions persis 03-data-model.md §1 dan domains/03-schedule-sessions/data.md §schedule_exceptions tanpa kind', function () {
     $columns = collect(Schema::getColumns('schedule_exceptions'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -26,7 +26,7 @@ it('SCHED-04: menyimpan kolom schedule_exceptions persis schema §1 dan §4.2 ta
     ]);
 });
 
-it('schema §4.2: pengecualian unique per dokter cabang tanggal dan FK restrict', function () {
+it('domains/03-schedule-sessions/data.md §schedule_exceptions: pengecualian unique per dokter cabang tanggal dan FK restrict', function () {
     $indexes = collect(Schema::getIndexes('schedule_exceptions'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -63,7 +63,7 @@ it('SCHED-04: alasan boleh kosong dan tanggal serta timestamp immutable', functi
         ->and($exception->updated_at)->toBeInstanceOf(CarbonImmutable::class);
 });
 
-it('08 §2.3, D-89: factory pengecualian valid dengan pembuat dokter dan relasi scope dua arah', function () {
+it('domains/03-schedule-sessions/data.md §Pengaturan dan factory, D-89: factory pengecualian valid dengan pembuat dokter dan relasi scope dua arah', function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-09 03:00:00', 'UTC'));
     $exception = ScheduleException::factory()->create()->refresh();
     $doctor = $exception->doctor()->sole();
@@ -78,7 +78,7 @@ it('08 §2.3, D-89: factory pengecualian valid dengan pembuat dokter dan relasi 
     $this->assertDatabaseHas('schedule_exceptions', ['id' => $exception->id]);
 });
 
-it('schema §4.2: menolak tanggal duplikat pada scope dokter cabang yang sama', function () {
+it('domains/03-schedule-sessions/data.md §schedule_exceptions: menolak tanggal duplikat pada scope dokter cabang yang sama', function () {
     $exception = ScheduleException::factory()->create();
 
     expect(fn () => ScheduleException::factory()->create([
@@ -86,7 +86,7 @@ it('schema §4.2: menolak tanggal duplikat pada scope dokter cabang yang sama', 
     ]))->toThrow(UniqueConstraintViolationException::class);
 });
 
-it('schema §4.2: mengizinkan tanggal sama di scope lain dan tanggal berbeda pada scope sama', function () {
+it('domains/03-schedule-sessions/data.md §schedule_exceptions: mengizinkan tanggal sama di scope lain dan tanggal berbeda pada scope sama', function () {
     $exception = ScheduleException::factory()->create();
     ScheduleException::factory()->create(['branch_id' => $exception->branch_id, 'date' => $exception->date]);
     ScheduleException::factory()->create(['doctor_id' => $exception->doctor_id, 'date' => $exception->date]);
@@ -99,7 +99,7 @@ it('schema §4.2: mengizinkan tanggal sama di scope lain dan tanggal berbeda pad
     $this->assertDatabaseHas('schedule_exceptions', ['reason' => 'Cuti']);
 });
 
-it('schema §1 dan §4.2: FK pengecualian menolak referensi yang tidak ada', function (string $column, string $model) {
+it('03-data-model.md §1 dan domains/03-schedule-sessions/data.md §schedule_exceptions: FK pengecualian menolak referensi yang tidak ada', function (string $column, string $model) {
     $missing = $model::factory()->create();
     $missingId = $missing->id;
     $missing->delete();
@@ -111,7 +111,7 @@ it('schema §1 dan §4.2: FK pengecualian menolak referensi yang tidak ada', fun
     'dokter' => ['doctor_id', Doctor::class], 'cabang' => ['branch_id', Branch::class], 'pembuat' => ['created_by_user_id', User::class],
 ]);
 
-it('schema §1 dan §4.2: FK pengecualian melindungi dokter cabang dan pembuat', function (string $relation) {
+it('03-data-model.md §1 dan domains/03-schedule-sessions/data.md §schedule_exceptions: FK pengecualian melindungi dokter cabang dan pembuat', function (string $relation) {
     $exception = ScheduleException::factory()->create(['created_by_user_id' => User::factory()]);
     $parent = $exception->{$relation}()->sole();
 

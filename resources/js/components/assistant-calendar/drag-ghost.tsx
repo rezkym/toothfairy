@@ -11,7 +11,7 @@ import {
 import { formatSessionTime } from '@/components/sessions/session-options';
 import { cn } from '@/lib/utils';
 
-/** Teks bantu kecil di hantu (design/07 §2d "Drag: teks di hantu"); null bila di luar pita tanpa alasan. */
+/** Teks bantu kecil di hantu (domains/08-assistant-calendar/ui.md §4 "Drag: hantu"); null bila di luar pita tanpa alasan. */
 function helperText(state: DragState): string | null {
     const { over } = state;
 
@@ -32,7 +32,7 @@ function helperText(state: DragState): string | null {
 }
 
 /**
- * Hantu drag di `DragOverlay` (design/04 §14.11 "Mulai"): kotak yang sama dengan `--shadow-float` dan `scale` 1,02 tanpa
+ * Hantu drag di `DragOverlay` (domains/08-assistant-calendar/ui-calendar-grid.md §3.6 "Mulai"): kotak yang sama dengan `--shadow-float` dan `scale` 1,02 tanpa
  * rotasi; tujuan terlarang diberi border `--destructive` + alasan server dan kursor terlarang. Dekoratif (pengumuman
  * lewat `aria-live` `@dnd-kit`).
  */

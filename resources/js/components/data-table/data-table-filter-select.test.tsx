@@ -38,9 +38,9 @@ afterEach(() => {
     cleanup();
 });
 
-// Harapan: D-291 (2) dan design/04 §7.5a: label di dalam pemicu "{label}: {nilai}" ("Dokter: Semua"), nama aksesibel =
+// Harapan: D-291 (2) dan design/04-components/04-data-table.md §Filter pilihan: label di dalam pemicu "{label}: {nilai}" ("Dokter: Semua"), nama aksesibel =
 // `aria-label` = label, daftar pilihan "Semua dokter" lebih dulu, tanpa `Label` terlihat, galat server di bawah pemicu.
-describe('DataTableFilterSelect (D-291 (2), design/04 §7.5a)', () => {
+describe('DataTableFilterSelect (D-291 (2), design/04-components/04-data-table.md §Filter pilihan)', () => {
     it('tanpa nilai: pemicu "Dokter: Semua"; nama aksesibel "Dokter"; id dan data-test pada pemicu', () => {
         const { trigger } = renderFilter();
 

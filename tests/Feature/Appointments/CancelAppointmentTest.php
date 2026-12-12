@@ -246,7 +246,7 @@ it('AUTH-07, TC-53, D-130: kedua endpoint mengikuti login password dan persetuju
     $this->assertDatabaseCount('activity_log', 0);
 })->with([false, true]);
 
-it('schema §5.1, D-130: SELECT pertama mengunci sesi dan Action membaca status serta waktu terbaru tanpa mutasi input', function () {
+it('domains/04-booking/data.md §3, D-130: SELECT pertama mengunci sesi dan Action membaca status serta waktu terbaru tanpa mutasi input', function () {
     $stale = $this->appointment->fresh();
     $this->appointment->update(['status' => AppointmentStatus::Registered]);
     $this->session->update(['starts_at' => now()->addMinutes(30)]);

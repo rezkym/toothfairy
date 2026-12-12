@@ -4,7 +4,7 @@ import type { StaffPatientListItem } from '@/components/patients/patient-options
 import TextLink from '@/components/text-link';
 import { create as walkIn } from '@/routes/staff/walk-in';
 
-/** Kalimat kosong (design/04 §10): tanpa kata kunci = klinik belum punya pasien yang boleh dicari; dengan kata kunci = tidak ditemukan (D-133 butir 4). */
+/** Kalimat kosong (design/04-components/05-overlays-feedback.md §8): tanpa kata kunci = klinik belum punya pasien yang boleh dicari; dengan kata kunci = tidak ditemukan (D-133 butir 4). */
 function EmptyState({
     searched,
     canWalkIn,
@@ -36,7 +36,7 @@ function EmptyState({
 }
 
 /**
- * Isi halaman pasien petugas (D-255, D-265): tabel Data Table (paginasi di dalamnya, design/04 §7.1a);
+ * Isi halaman pasien petugas (D-255, D-265): tabel Data Table (paginasi di dalamnya, design/04-components/04-data-table.md §Pemakaian dan fitur);
  * catatan detail terbatas (D-132) bila ada baris yang tidak bisa dibuka.
  */
 export function PatientList({

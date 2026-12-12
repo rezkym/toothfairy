@@ -8,7 +8,7 @@ import type { Paginated } from '@/components/paginated';
 import { index } from '@/routes/staff/delegations';
 
 /**
- * Seksi "Permintaan" dokter (design/06 §4, design/04 §7.1, teks D-174; D-265): Data Table dengan urut kolom (asisten, cabang,
+ * Seksi "Permintaan" dokter (domains/06-clinical-records/ui.md §2.6, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, teks D-174; D-265): Data Table dengan urut kolom (asisten, cabang,
  * berlaku sampai), paginasi `requests_page`. Nama asisten = tombol pembuka sheet detail; klik baris juga
  * membukanya (pola approval-table D-122). Tanpa Setujui per baris: keputusan diambil di sheet setelah alasan dibaca. Kosong tanpa cari =
  * "Belum ada permintaan delegasi." (seksi selalu tampil, mengganti D-174 (a)).

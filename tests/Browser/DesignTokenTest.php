@@ -28,11 +28,11 @@ function probeWithStyle(string $style): string
     return "(() => { const probe = document.createElement('div'); probe.style.cssText = '{$style}'; document.body.appendChild(probe); return probe; })()";
 }
 
-it('D-252: latar login --background, tombol utama --primary, token warna sesuai keputusan tema (status dan brand pink sesuai design/02 §5), radius dasar 12px', function () {
+it('D-252: latar login --background, tombol utama --primary, token warna sesuai keputusan tema (status dan brand pink sesuai design/02-design-tokens.md §5), radius dasar 12px', function () {
     $page = visit('/login')->assertNoJavaScriptErrors();
 
     // Satu kunjungan memeriksa semuanya; selisih dikumpulkan per nama (token atau butir) agar satu kegagalan tidak menutupi yang lain
-    // dan pesan gagal menyebut ID sumber dan nama token (08 §3 [D-111] butir 3).
+    // dan pesan gagal menyebut ID sumber dan nama token (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar [D-111]).
     $selisih = [];
     $periksa = function (string $nama, string $diharapkan, string $didapat) use (&$selisih): void {
         if ($didapat !== $diharapkan) {
@@ -40,15 +40,15 @@ it('D-252: latar login --background, tombol utama --primary, token warna sesuai 
         }
     };
 
-    // design/02 §2: latar halaman (html) memakai --background.
+    // design/02-design-tokens.md §2: latar halaman (html) memakai --background.
     $periksa('D-252 html background', '#DBE2DA', $page->script(hexOfComputedColor('document.documentElement', 'backgroundColor')));
 
-    // design/02 §2: tombol utama login memakai --primary dengan teks putih.
+    // design/02-design-tokens.md §2: tombol utama login memakai --primary dengan teks putih.
     $button = "document.querySelector('[data-test=\"login-button\"]')";
     $periksa('D-252 tombol login background', '#C94500', $page->script(hexOfComputedColor($button, 'backgroundColor')));
     $periksa('D-252 tombol login color', '#FFFFFF', $page->script(hexOfComputedColor($button, 'color')));
 
-    // design/02 §7.3: radius dasar --radius = 12px.
+    // design/02-design-tokens-ukuran.md §7.3: radius dasar --radius = 12px.
     $periksa('D-252 --radius', '12px', $page->script('() => getComputedStyle('.probeWithStyle('border-radius: var(--radius)').').borderTopLeftRadius'));
 
     $tokens = [
@@ -102,14 +102,14 @@ it('D-252: latar login --background, tombol utama --primary, token warna sesuai 
     expect($selisih)->toBe([], 'nilai yang tidak sesuai keputusan tema D-252');
 });
 
-it('DL-47: bayangan melayang --shadow-float = 0 8px 24px rgb(17 24 39 / 0.12) (design/02 §8)', function () {
+it('DL-47: bayangan melayang --shadow-float = 0 8px 24px rgb(17 24 39 / 0.12) (design/02-design-tokens.md §8)', function () {
     $page = visit('/login')->assertNoJavaScriptErrors();
     $probe = probeWithStyle('box-shadow: var(--shadow-float)');
 
     expect($page->script("() => getComputedStyle({$probe}).boxShadow"))->toBe('rgba(17, 24, 39, 0.12) 0px 8px 24px 0px');
 });
 
-it('DL-46: teks halaman memakai Plus Jakarta Sans dan hanya font itu yang dimuat; angka tabular-nums punya lebar sama, "111" selebar "888" (design/02 §6.1)', function () {
+it('DL-46: teks halaman memakai Plus Jakarta Sans dan hanya font itu yang dimuat; angka tabular-nums punya lebar sama, "111" selebar "888" (design/02-design-tokens.md §6.1)', function () {
     $page = visit('/login')->assertNoJavaScriptErrors();
 
     $hasil = $page->script(<<<'JS'

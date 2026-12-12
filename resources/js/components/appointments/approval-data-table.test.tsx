@@ -13,7 +13,7 @@ import { ApprovalTableHarness } from '@/components/appointments/approval-table-h
 
 // Sumber harapan: D-265 (Data Table: urut kolom di server, pilih baris, kunci query bawaan, dua tabel berbagi urutan dari URL
 // dengan pilihan terpisah), m13-fase-4.md MT-T13.3-02 (kolom dapat diurutkan: Pasien, Sesi, Diajukan; Sumber, Status, Aksi
-// tidak; kotak pilih tidak membuka sheet; Setujui nonaktif bila !canApprove), design/04 §7.1a, D-122 butir 5 dan 8.
+// tidak; kotak pilih tidak membuka sheet; Setujui nonaktif bila !canApprove), design/04-components/04-data-table.md §Pemakaian dan fitur, D-122 butir 5 dan 8.
 const { get, pageState } = vi.hoisted(() => ({
     get: vi.fn(),
     pageState: { url: '/staff/approvals' },
@@ -207,7 +207,7 @@ describe('baris dan aksi (D-122 butir 5, 8)', () => {
 
         expect(onApprove).toHaveBeenCalledWith(SITI);
         expect(onOpen).not.toHaveBeenCalled();
-        // design/04 §1: "Setujui" per baris = varian outline (tanda jenis `data-variant`).
+        // design/04-components/03-tables-lists.md §Aksi baris: "Setujui" per baris = varian outline (tanda jenis `data-variant`).
         expect(
             screen
                 .getByRole('button', {

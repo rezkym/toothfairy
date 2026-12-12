@@ -60,7 +60,7 @@ it('OQ-25: dokter memanggil pasien dari antrean lalu menu "Menu {nama}" → "Buk
     $page->assertPathIs("/staff/visits/{$visit->id}");
 });
 
-it('OQ-25, design/07 §5: tautan nama pasien dan tombol "Buka pemeriksaan" — fokus keyboard terlihat, kontras teks tautan >= 4,5:1, tanpa scroll horizontal di 390/768/1440', function () {
+it('OQ-25, design/06-accessibility.md §Kontras dan penanda status, §Fokus keyboard: tautan nama pasien dan tombol "Buka pemeriksaan" — fokus keyboard terlihat, kontras teks tautan >= 4,5:1, tanpa scroll horizontal di 390/768/1440', function () {
     $session = shortcutSession(shortcutPractice());
     $budi = shortcutWaiting($session, 'Budi Santoso');
     $budi->update(['status' => AppointmentStatus::InService]);

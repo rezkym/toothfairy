@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import PublicLayout from '@/layouts/public-layout';
 
-// Harapan dari design/03 §1 (kerangka publik: top bar merek teks + "Masuk" + "Daftar akun" + lembar konten, D-281) dan D-107 butir 1.
+// Harapan dari design/03-layout-navigation.md §1 (kerangka publik: top bar merek teks + "Masuk" + "Daftar akun" + lembar konten, D-281) dan D-107 butir 1.
 vi.mock('@inertiajs/react', () => ({
     usePage: () => ({
         url: '/jadwal',
@@ -31,7 +31,7 @@ vi.mock('@inertiajs/react', () => ({
 
 afterEach(() => cleanup());
 
-describe('PublicLayout (design/03 §1)', () => {
+describe('PublicLayout (design/03-layout-navigation.md §1)', () => {
     it('top bar berisi merek ke beranda, "Masuk" dan "Daftar akun"', () => {
         render(
             <PublicLayout>

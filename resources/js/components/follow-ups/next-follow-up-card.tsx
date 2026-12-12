@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { index as followUps } from '@/routes/patient/follow-ups';
 
 /**
- * Kartu "Kontrol berikutnya" Beranda pasien (design/06 §3 butir 4, design/03 §3 "kartu pengingat", D-189 `nextFollowUp`,
+ * Kartu "Kontrol berikutnya" Beranda pasien (domains/06-clinical-records/ui.md §2.7, design/03-layout-navigation.md §3 "kartu pengingat", D-189 `nextFollowUp`,
  * D-190 a/c): selalu tampil — satu baris kontrol terdekat seluruh keluarga, atau "Belum ada jadwal kontrol berikutnya.";
  * tautan ghost "Lihat jadwal kontrol" ke `patient/follow-ups/index` di kepala kartu. Tanpa tombol utama (satu per layar:
  * "Daftar ke dokter" sudah di header Beranda).

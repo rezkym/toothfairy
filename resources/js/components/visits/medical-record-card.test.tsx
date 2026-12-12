@@ -4,17 +4,17 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { MedicalRecordCard } from '@/components/visits/medical-record-card';
 import { medicalRecordFields } from '@/components/visits/staff-visit-fixture';
 
-// Harapan dari design/06 §4 baris `staff/visits/show` (form field medis per kartu; tiap field berlabel "Terlihat
+// Harapan dari domains/06-clinical-records/ui.md §2.1 baris `staff/visits/show` (form field medis per kartu; tiap field berlabel "Terlihat
 // pasien"/"Tersembunyi"; catatan internal berlatar `--muted` + label "Catatan internal — tidak pernah terlihat
-// pasien"), design/04 §2.1 (label di atas field, galat di bawah field + aria-invalid/aria-describedby), §3 (kartu
-// dasar), glossary §7 (label dari server `fields[].label`) dan D-168 butir (c) (badge info/neutral + ikon; asisten teks
+// pasien"), design/04-components/01-buttons-forms.md §3 (label di atas field, galat di bawah field + aria-invalid/aria-describedby), design/04-components/02-cards-alerts-badges.md §1 (kartu
+// dasar), domains/06-clinical-records/spec.md §6 (label dari server `fields[].label`) dan D-168 butir (c) (badge info/neutral + ikon; asisten teks
 // hanya-baca, kosong "—"; tanpa placeholder).
 afterEach(() => cleanup());
 
 const fields = medicalRecordFields();
 const field = (key: string) => fields.find((item) => item.key === key)!;
 
-describe('MedicalRecordCard (design/06 §4, D-168)', () => {
+describe('MedicalRecordCard (domains/06-clinical-records/ui.md §2.1, D-168)', () => {
     it('dapat diubah: label server di atas textarea bernama key, nilai awal, tanpa placeholder', () => {
         render(
             <MedicalRecordCard

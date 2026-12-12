@@ -520,8 +520,8 @@ describe('staff/assistants — segmen Undangan bertahan pada paginasi, cari, dan
     });
 });
 
-// Harapan: ACCESS-03, design/06 §4 baris `staff/assistants/index`, teks D-84 (judul, tombol utama, judul dua seksi, alasan
-// tombol nonaktif tanpa cabang praktik, design/04 §1). Dipindah dari `AssistantInviteFlowTest` (D-402): isi halaman dibuktikan di
+// Harapan: ACCESS-03, domains/02-access-organization/ui.md §2.4 (baris `staff/assistants/index`), teks D-84 (judul, tombol utama, judul dua seksi, alasan
+// tombol nonaktif tanpa cabang praktik, design/04-components/01-buttons-forms.md §1). Dipindah dari `AssistantInviteFlowTest` (D-402): isi halaman dibuktikan di
 // sini; judul kolom per tabel ada di `assistant-table.test.tsx`, kontrak props di Feature.
 describe('staff/assistants — isi halaman (ACCESS-03, D-84)', () => {
     function renderContent(branches: { id: number; name: string }[]) {

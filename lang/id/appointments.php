@@ -36,7 +36,7 @@ return [
     'approval_origin_no_show' => 'Pasien tidak hadir di pendaftaran asal.',
     'rescheduled_notification' => 'Jadwal pendaftaran :previous_reference_number untuk :name dipindahkan ke :reference_number. Nomor antrean :number.',
 
-    // D-309, design/07 §2d: alasan ruang kosong kalender asisten tidak bisa diklik untuk walk-in.
+    // D-309, domains/08-assistant-calendar/ui.md §4: alasan ruang kosong kalender asisten tidak bisa diklik untuk walk-in.
     'calendar' => [
         'walk_in' => [
             'full' => 'Kuota penuh.',
@@ -44,14 +44,14 @@ return [
             'finished' => 'Sesi sudah selesai.',
             'forbidden' => 'Anda tidak punya izin mendaftarkan pasien langsung.',
         ],
-        // D-316, design/07 §2d: alasan sesi tidak bisa menjadi tujuan pindah jadwal (`move_target.reason`).
+        // D-316, domains/08-assistant-calendar/ui.md §4: alasan sesi tidak bisa menjadi tujuan pindah jadwal (`move_target.reason`).
         'move' => [
             'forbidden' => 'Anda tidak punya izin memindah jadwal.',
             'closed' => 'Sesi sudah ditutup.',
             'finished' => 'Sesi sudah selesai.',
             'full' => 'Kuota penuh.',
         ],
-        // D-323, design/07 §2d: akibat persetujuan bagi jadwal lama yang masih Terdaftar/Terlambat (`reschedule_from.note`).
+        // D-323, domains/08-assistant-calendar/ui.md §4: akibat persetujuan bagi jadwal lama yang masih Terdaftar/Terlambat (`reschedule_from.note`).
         'reschedule_from' => [
             'replaced' => 'Jadwal lama dibatalkan bila permintaan ini disetujui.',
         ],

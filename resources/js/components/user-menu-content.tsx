@@ -15,7 +15,7 @@ import type { User } from '@/types';
 
 type Props = {
     user: User;
-    /** Kerangka pasien ponsel menyembunyikannya karena "Akun" sudah ada di bottom nav (design/03 §3, D-264). */
+    /** Kerangka pasien ponsel menyembunyikannya karena "Akun" sudah ada di bottom nav (design/03-layout-navigation.md §3, D-264). */
     showSettings?: boolean;
 };
 
@@ -24,7 +24,7 @@ export function UserMenuContent({
     showSettings: allowSettings = true,
 }: Props) {
     const cleanup = useMobileNavigation();
-    // Kerangka onboarding (design/03 §8, D-94 A3): "Pengaturan akun" disembunyikan, hanya "Keluar".
+    // Kerangka onboarding (design/03-layout-navigation.md §8, D-94 A3): "Pengaturan akun" disembunyikan, hanya "Keluar".
     const showSettings =
         allowSettings && !isOnboardingPage(usePage().component);
 

@@ -17,7 +17,7 @@ return new class extends Migration
             $table->dateTime('ends_at');
             $table->unsignedSmallInteger('capacity');
             $table->string('state', 20)->default('open');
-            // FK sirkular ke appointments ditambahkan di T4.1 (schema §4.11).
+            // FK sirkular ke appointments ditambahkan di T4.1 (03-data-model.md §4).
             $table->unsignedBigInteger('current_appointment_id')->nullable();
             $table->unsignedInteger('queue_version')->default(0);
             $table->timestamps();

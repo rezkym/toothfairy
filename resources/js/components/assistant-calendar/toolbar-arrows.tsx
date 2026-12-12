@@ -6,7 +6,7 @@ import {
 import { Button } from '@/components/ui/button';
 import type { CalendarView } from '@/types/assistant-calendar';
 
-/** Panah tanggal sebelumnya/berikutnya (design/04 §14.2): satu hari (Hari) atau satu minggu (Week). */
+/** Panah tanggal sebelumnya/berikutnya (domains/08-assistant-calendar/ui.md §2.2): satu hari (Hari) atau satu minggu (Week). */
 export function ToolbarArrows({
     view,
     onShift,

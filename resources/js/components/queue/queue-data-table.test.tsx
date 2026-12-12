@@ -6,7 +6,7 @@ import type { QueueAppointment } from '@/components/queue/queue-options';
 import { QueueTable } from '@/components/queue/queue-table';
 
 // Sumber harapan: D-265 (antrean = Data Table tanpa urut kolom, paginasi, dan cari; pilih baris dengan getRowId = id
-// janji; polling tidak menghilangkan pilihan), m13-fase-4.md MT-T13.3-01, design/04 §7.1a dan §7.3.
+// janji; polling tidak menghilangkan pilihan), m13-fase-4.md MT-T13.3-01, design/04-components/04-data-table.md §Pemakaian dan fitur dan domains/05-queue/ui.md §2.
 vi.mock('@inertiajs/react', () => ({
     router: { get: vi.fn() },
     usePage: () => ({ url: '/staff/queue' }),

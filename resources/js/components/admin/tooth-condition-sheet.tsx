@@ -18,7 +18,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-/** Bentuk ToothConditionResource (03-system-design §2.2, D-215). */
+/** Bentuk ToothConditionResource (domains/07-odontogram/backend.md §5.3, D-215). */
 export type ToothCondition = {
     id: number;
     code: string;
@@ -114,7 +114,7 @@ function ActiveField({
 }
 
 /**
- * Sheet tambah/ubah kondisi gigi (design/04 §8.2, teks D-215): pola BranchSheet. `condition` kosong = tambah (POST),
+ * Sheet tambah/ubah kondisi gigi (design/04-components/05-overlays-feedback.md §2, teks D-215): pola BranchSheet. `condition` kosong = tambah (POST),
  * terisi = ubah (PATCH); `code` tidak pernah diisi/diubah di sini (dibuat server dari label).
  */
 export function ToothConditionSheet({

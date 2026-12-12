@@ -36,7 +36,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 
-/** Urut seperti tampilan; dipakai untuk fokus ke field galat pertama (design/04 §2.1). */
+/** Urut seperti tampilan; dipakai untuk fokus ke field galat pertama (design/04-components/01-buttons-forms.md §5). */
 const FIELDS = [
     'doctor_id',
     'branch_id',
@@ -91,7 +91,7 @@ function CapacityField({
 }
 
 /**
- * Sheet "Buat sesi manual"/"Ubah sesi" (design/04 §8.2, design/06 §4, teks D-102 butir 7–8). `session` kosong =
+ * Sheet "Buat sesi manual"/"Ubah sesi" (design/04-components/05-overlays-feedback.md §2, domains/03-schedule-sessions/ui.md §2, teks D-102 butir 7–8). `session` kosong =
  * POST `staff.sessions.store`; terisi = PATCH `staff.sessions.update` tanpa field dokter/cabang (D-100).
  * Nilai tanggal/jam = lokal cabang. Sheet Ubah menampilkan daftar pendaftar terdampak bila ada (D-104). Setelah sukses, `onSaved` mengembalikan filter aktif (D-102 butir 9).
  */
@@ -192,7 +192,7 @@ export function SessionSheet({
                                 />
                             </div>
 
-                            {/* design/04 §2.2: field pendek berpasangan boleh dua kolom di desktop. */}
+                            {/* design/04-components/01-buttons-forms.md §11: field pendek berpasangan boleh dua kolom di desktop. */}
                             <div className="grid gap-4 md:grid-cols-2">
                                 <TimeField
                                     id="start_time"

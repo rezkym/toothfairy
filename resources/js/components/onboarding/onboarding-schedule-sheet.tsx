@@ -142,7 +142,7 @@ export function OnboardingScheduleSheet({
                         />
                     </div>
 
-                    {/* design/04 §2.2: field pendek berpasangan boleh dua kolom di desktop. */}
+                    {/* design/04-components/01-buttons-forms.md §11: field pendek berpasangan boleh dua kolom di desktop. */}
                     <div className="grid gap-4 md:grid-cols-2">
                         <TimeField
                             id="start_time"

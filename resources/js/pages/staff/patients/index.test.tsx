@@ -66,8 +66,8 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-// D-255 (menggantikan D-133 butir 3 dan 5): tabel langsung tampil, paginasi di bawah (design/04 §7.1), kata kunci memakai
-// SearchField (`q`), kosong sesuai design/04 §10. Jawaban orchestrator Q3: tabel kosong "Belum ada pasien.". D-288: tanpa
+// D-255 (menggantikan D-133 butir 3 dan 5): tabel langsung tampil, paginasi di bawah (design/04-components/04-data-table.md §Paginasi), kata kunci memakai
+// SearchField (`q`), kosong sesuai design/04-components/05-overlays-feedback.md §8. Jawaban orchestrator Q3: tabel kosong "Belum ada pasien.". D-288: tanpa
 // teks total "{n} pasien" (rentang "1–10 dari N" di baris bawah, D-291); D-294: paginasi berupa tombol (router.get).
 const SITI: StaffPatientListItem = {
     id: 7,
@@ -133,7 +133,7 @@ describe('staff/patients/index (D-255)', () => {
         ).toBeNull();
     });
 
-    it('design/06 §4, AUTH-18: judul tab "Pasien", h1 "Pasien", label "Cari pasien" dan placeholder kolom cari', () => {
+    it('domains/01-auth-account/ui.md §4, AUTH-18: judul tab "Pasien", h1 "Pasien", label "Cari pasien" dan placeholder kolom cari', () => {
         renderPage(null, [SITI]);
 
         expect(document.querySelector('title')?.textContent).toBe('Pasien');

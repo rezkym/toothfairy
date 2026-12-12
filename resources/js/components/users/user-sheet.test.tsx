@@ -54,7 +54,7 @@ function text(selector: string): string | null | undefined {
 }
 
 // Harapan dipindah dari Browser (D-402): ACCESS-08, D-81 (teks sheet "Tambah pengguna": judul, label, bantuan "Contoh: 0812 3456 7890",
-// keterangan role Asisten, Simpan + Kembali, Tutup, tanpa password sementara, 07-security §2.1), design/04 §2.1 dan §8.2
+// keterangan role Asisten, Simpan + Kembali, Tutup, tanpa password sementara, 04-security-privacy.md §Sandi awal bersama), design/04-components/01-buttons-forms.md §3, §5 dan design/04-components/05-overlays-feedback.md §2
 // (galat di bawah field, `aria-invalid`, `aria-describedby` bantuan lalu galat, fokus ke field galat pertama).
 describe('UserSheet "Tambah pengguna" (ACCESS-08, D-81)', () => {
     it('ACCESS-08, D-81: judul, label field, bantuan nomor HP, keterangan role Asisten, Simpan + Kembali, Tutup', () => {
@@ -75,14 +75,14 @@ describe('UserSheet "Tambah pengguna" (ACCESS-08, D-81)', () => {
         expect(text('[role="dialog"] button .sr-only')).toBe('Tutup');
     });
 
-    it('07-security §2.1, D-81: sheet tidak memuat isian atau teks "Password"', () => {
+    it('04-security-privacy.md §Sandi awal bersama, D-81: sheet tidak memuat isian atau teks "Password"', () => {
         renderSheet();
 
         expect(text('[role="dialog"]')).not.toContain('Password');
         expect(document.querySelector('[name="password"]')).toBeNull();
     });
 
-    it('design/04 §2.1: tanpa galat, field tidak ditandai invalid dan hanya menunjuk bantuan', () => {
+    it('design/04-components/01-buttons-forms.md §5: tanpa galat, field tidak ditandai invalid dan hanya menunjuk bantuan', () => {
         renderSheet();
 
         expect(
@@ -93,7 +93,7 @@ describe('UserSheet "Tambah pengguna" (ACCESS-08, D-81)', () => {
         ).toBe('phone-help');
     });
 
-    it('design/04 §2.1: galat tampil di bawah field, aria-invalid, aria-describedby (nomor HP: bantuan lalu galat), fokus ke field pertama', () => {
+    it('design/04-components/01-buttons-forms.md §5: galat tampil di bawah field, aria-invalid, aria-describedby (nomor HP: bantuan lalu galat), fokus ke field pertama', () => {
         state.errors = {
             name: 'Nama lengkap wajib diisi.',
             phone: 'Nomor HP wajib diisi.',
@@ -117,7 +117,7 @@ describe('UserSheet "Tambah pengguna" (ACCESS-08, D-81)', () => {
         expect(document.activeElement?.id).toBe('name');
     });
 
-    it('design/04 §2.1: bila hanya nomor HP yang galat, fokus pindah ke Nomor HP (bukan field pertama)', () => {
+    it('design/04-components/01-buttons-forms.md §5: bila hanya nomor HP yang galat, fokus pindah ke Nomor HP (bukan field pertama)', () => {
         state.errors = { phone: 'Nomor HP wajib diisi.' };
         renderSheet();
 

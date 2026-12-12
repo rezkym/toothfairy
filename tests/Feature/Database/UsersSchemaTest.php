@@ -7,7 +7,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 
-it('DL-20, D-29: menyimpan kolom users persis schema §1 dan §3.1', function () {
+it('DL-20, D-29: menyimpan kolom users persis 03-data-model.md §1 dan domains/01-auth-account/data.md §1', function () {
     $columns = collect(Schema::getColumns('users'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -27,7 +27,7 @@ it('DL-20, D-29: menyimpan kolom users persis schema §1 dan §3.1', function ()
     ]);
 });
 
-it('DL-20, D-29: memberi primary key dan unique phone sesuai schema §3.1', function () {
+it('DL-20, D-29: memberi primary key dan unique phone sesuai domains/01-auth-account/data.md §1', function () {
     $indexes = collect(Schema::getIndexes('users'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -84,7 +84,7 @@ it('DL-04: melakukan cast enum status akun, boolean, dan waktu login saat disimp
     ]);
 });
 
-it('DL-14, 08 §2.3: factory membuat akun valid dengan nomor HP unik dalam format 62', function () {
+it('DL-14, domains/01-auth-account/data.md §5: factory membuat akun valid dengan nomor HP unik dalam format 62', function () {
     $users = User::factory()->count(2)->create();
 
     expect($users->pluck('phone')->unique())->toHaveCount(2);
@@ -96,7 +96,7 @@ it('DL-14, 08 §2.3: factory membuat akun valid dengan nomor HP unik dalam forma
     }
 });
 
-it('AUTH-06, 08 §2.3: state temporaryAccount mewajibkan penggantian password', function () {
+it('AUTH-06, domains/01-auth-account/data.md §5: state temporaryAccount mewajibkan penggantian password', function () {
     $user = User::factory()->temporaryAccount()->create()->refresh();
 
     expect($user->must_change_password)->toBeTrue()

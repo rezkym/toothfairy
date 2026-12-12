@@ -67,7 +67,7 @@ vi.mock('@/components/assistant-calendar/panels/walk-in-panel', () => ({
     ),
 }));
 
-// Harapan: design/04 §16.3 (fokus dikembalikan ke pemicu hanya bila fokus hilang; perpindahan fokus yang disengaja aplikasi
+// Harapan: domains/08-assistant-calendar/ui.md §3.8 (fokus dikembalikan ke pemicu hanya bila fokus hilang; perpindahan fokus yang disengaja aplikasi
 // tidak ditimpa) dan pengecualian walk-in sukses N2 (fokus akhir = kartu baru, tidak bergantung kapan reload tiba), keputusan
 // user 5 Des 2026 (D-399). Urutan dikunci dengan timer palsu hanya untuk `setTimeout` (pengirim `onCloseAutoFocus` Radix
 // setelah animasi keluar): S = klik "Selesai", R = props kalender baru tiba (reload), F = fokus-kembali Radix.

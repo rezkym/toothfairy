@@ -35,8 +35,8 @@ beforeAll(() => {
     stubMatchMedia();
 });
 
-// Harapan: design/06 §5 baris `admin/branches` (tabel nama, alamat, zona waktu, status; satu tombol ghost "Ubah" per baris;
-// ponsel = daftar dua baris), D-77, D-255 (Table bersama; alamat panjang = "Tampilkan selengkapnya"), design/04 §7.1.
+// Harapan: domains/02-access-organization/ui.md §2.1 baris `admin/branches` (tabel nama, alamat, zona waktu, status; satu tombol ghost "Ubah" per baris;
+// ponsel = daftar dua baris), D-77, D-255 (Table bersama; alamat panjang = "Tampilkan selengkapnya"), design/04-components/03-tables-lists.md §Tabel dan bingkai gulir.
 // D-285: props `branches: Paginated` + `q` (kalimat kosong D-77 milik `AdminListSection`, bukan prop `emptyState`).
 beforeEach(() => {
     vi.stubGlobal(

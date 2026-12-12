@@ -36,8 +36,8 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
-// Harapan: design/06 §4 (tabel: pasien, field, pengaju, waktu, badge; asisten melihat alasan penolakan), design/04 §5.2
-// (`ChangeRequestStatus` pending warning, approved success, rejected/conflict danger), §7.1 (header, identitas paling
+// Harapan: domains/06-clinical-records/ui.md §2.5 (tabel: pasien, field, pengaju, waktu, badge; asisten melihat alasan penolakan), design/04-components/02-cards-alerts-badges.md §8.2
+// (`ChangeRequestStatus` pending warning, approved success, rejected/conflict danger), design/04-components/03-tables-lists.md §Tabel dan bingkai gulir (header, identitas paling
 // tegas), kontrak item D-176, teks D-177 b/c (kolom "Pasien" + baris "No. RM", "Field" chip neutral, "Pengaju", "Waktu"
 // di zona cabang, "Status"; nama = tombol "Lihat permintaan {pasien}"; "Catatan penolakan: {catatan}"), D-265 (Data Table:
 // urut kolom di server pada Pasien, Pengaju, Waktu; pilih baris; paginasi di dalam tabel).
@@ -141,21 +141,24 @@ describe('ChangeRequestTable (D-176, D-177)', () => {
         ['approved', 'Disetujui', 'success'],
         ['rejected', 'Ditolak', 'danger'],
         ['conflict', 'Konflik', 'danger'],
-    ] as const)('tone badge %s = design/04 §5.2', (status, label, tone) => {
-        renderTable([
-            changeRequest({
-                status,
-                status_label: label,
-                can: { approve: false, reject: false },
-            }),
-        ]);
+    ] as const)(
+        'tone badge %s = design/04-components/02-cards-alerts-badges.md §8.2',
+        (status, label, tone) => {
+            renderTable([
+                changeRequest({
+                    status,
+                    status_label: label,
+                    can: { approve: false, reject: false },
+                }),
+            ]);
 
-        const badge = byTest('change-request-9-status').querySelector(
-            '[data-slot="badge"]',
-        );
-        expect(badge?.textContent).toBe(label);
-        expect(badge?.getAttribute('data-tone')).toBe(tone);
-    });
+            const badge = byTest('change-request-9-status').querySelector(
+                '[data-slot="badge"]',
+            );
+            expect(badge?.textContent).toBe(label);
+            expect(badge?.getAttribute('data-tone')).toBe(tone);
+        },
+    );
 
     it('baris Ditolak menampilkan "Catatan penolakan: {catatan}"; status lain tidak', () => {
         renderTable([

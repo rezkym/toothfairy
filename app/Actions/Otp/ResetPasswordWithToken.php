@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Password baru lewat token reset sekali pakai (03-system-design.md §5.6, D-200). Mengembalikan pemilik akun,
+ * Password baru lewat token reset sekali pakai (domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP, D-200). Mengembalikan pemilik akun,
  * atau null bila token tidak berlaku (salah, kedaluwarsa, sudah dipakai, diganti permintaan baru, akun nonaktif)
  * — satu hasil netral tanpa menulis apa pun.
  */

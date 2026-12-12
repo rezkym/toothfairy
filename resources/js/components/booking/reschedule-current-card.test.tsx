@@ -4,11 +4,11 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { RescheduleCurrentCard } from '@/components/booking/reschedule-current-card';
 import { rescheduleAppointment } from '@/components/booking/reschedule-fixture';
 
-// Harapan dari design/05 §6 (header berisi kartu "Jadwal saat ini", sumur key-value hanya-baca), design/07 §3 (tanggal
-// lengkap + jam + zona cabang), prop `rescheduleAppointment` 03-system-design §2.2 D-131, teks D-143 butir 3.
+// Harapan dari domains/04-booking/ui.md §2.1 (header berisi kartu "Jadwal saat ini", sumur key-value hanya-baca), design/05-ux-writing.md §15.1 (tanggal
+// lengkap + jam + zona cabang), prop `rescheduleAppointment` domains/04-booking/backend.md §5 D-131, teks D-143 butir 3.
 afterEach(() => cleanup());
 
-describe('RescheduleCurrentCard (design/05 §6, D-143 butir 3)', () => {
+describe('RescheduleCurrentCard (domains/04-booking/ui.md §2.1, D-143 butir 3)', () => {
     it('h2 "Jadwal saat ini" + sumur key-value Pasien, Dokter, Cabang, Jadwal, No. referensi — urut dan persis', () => {
         render(<RescheduleCurrentCard appointment={rescheduleAppointment()} />);
 

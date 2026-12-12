@@ -178,7 +178,7 @@ describe('UserAccessSheet — cabang Admin (D-244)', () => {
         expect(first.getAttribute('aria-invalid')).toBe('true');
     });
 
-    it('design/04 §2.1 [dipindah dari Browser, D-402]: Admin tanpa cabang — fokus pindah ke kotak cabang pertama dan sheet tidak menyimpan', () => {
+    it('design/04-components/01-buttons-forms.md §5 [dipindah dari Browser, D-402]: Admin tanpa cabang — fokus pindah ke kotak cabang pertama dan sheet tidak menyimpan', () => {
         renderSheet();
         fireEvent.click(screen.getByLabelText('Admin'));
         submit();

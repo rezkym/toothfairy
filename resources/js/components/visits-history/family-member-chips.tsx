@@ -6,9 +6,9 @@ import { cn } from '@/lib/utils';
 import { index as visits } from '@/routes/patient/visits';
 
 /**
- * Filter anggota keluarga (design/06 §3 `patient/visits/index`, D-191 a, D-192 c): chip tautan "Semua" lalu satu per anggota
+ * Filter anggota keluarga (domains/06-clinical-records/ui.md §2.7 `patient/visits/index`, D-191 a, D-192 c): chip tautan "Semua" lalu satu per anggota
  * (`?patient={id}`, disaring server); tampil hanya bila akun punya >1 anggota. Chip terpilih `--primary-soft` + tepi
- * `--primary` (token "chip dokter terpilih", design/02), radius chip, 44px ponsel / 40px; ponsel bergulir di barisnya.
+ * `--primary` (token "chip dokter terpilih", design/02-design-tokens.md §2), radius chip, 44px ponsel / 40px; ponsel bergulir di barisnya.
  */
 export function FamilyMemberChips({
     members,

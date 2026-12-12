@@ -28,7 +28,7 @@ export type PanelLayerProps = {
     children: ReactNode;
 };
 
-// Ukuran dan gerak design/04 §16.1–§16.2, 02 §7.5/§10: 540px (`w-135`) di ≥768px, penuh layar di ponsel; ±300ms dengan
+// Ukuran dan gerak domains/08-assistant-calendar/ui.md §2.8, §3.8, design/02-design-tokens-ukuran.md §7.5 dan design/02-design-tokens.md §10: 540px (`w-135`) di ≥768px, penuh layar di ponsel; ±300ms dengan
 // `--motion-panel-*`; reduced motion mematikan geser dan memudar.
 const BASE =
     'fixed inset-0 z-50 flex flex-col overflow-hidden bg-card text-card-foreground shadow-float outline-none md:inset-auto md:top-4 md:right-4 md:bottom-4 md:w-135 md:rounded-2xl';
@@ -42,7 +42,7 @@ const STACKED_ENTER =
     'data-[state=open]:slide-in-from-right-full data-[state=closed]:slide-out-to-right-full md:data-[state=open]:slide-in-from-left-full md:data-[state=closed]:slide-out-to-left-full';
 // Posisi ≥768px: panel tepat di bawah teratas terdorong ke kanan 428px (540 + 16 − 128) sehingga hanya tepi kiri
 // 112px (`w-28`) terlihat; panel lebih dalam keluar layar (540 + 16 = 556px). Teratas bergeser ke kiri selebar intip +
-// celah 12px (`--spacing(3)`, D-321 (10), design/04 §16.2): 28 + 3 = 31 satuan (124px), jadi tepinya tidak bersentuhan.
+// celah 12px (`--spacing(3)`, D-321 (10), domains/08-assistant-calendar/ui.md §3.8): 28 + 3 = 31 satuan (124px), jadi tepinya tidak bersentuhan.
 const POSITION_BY_DEPTH = [
     'md:-translate-x-31',
     'md:translate-x-107',
@@ -58,7 +58,7 @@ function positionClass(index: number, depth: number): string | null {
 }
 
 /**
- * Satu panel tumpukan (design/04 §16): satu `Dialog` Radix modal per panel; overlay `--overlay` hanya dipasang panel
+ * Satu panel tumpukan (domains/08-assistant-calendar/ui.md §2.8, §3.8): satu `Dialog` Radix modal per panel; overlay `--overlay` hanya dipasang panel
  * pertama. Panel di bawah panel teratas tetap terpasang tetapi `inert` (intip tidak interaktif). Fokus awal ke judul `h2`.
  */
 export function PanelLayer({
@@ -138,7 +138,7 @@ export function PanelLayer({
 }
 
 /**
- * Kepala panel (design/04 §15.1, §16.3): judul `h2` (`tabIndex=-1`, nama dialog) + tombol tutup. Panel pertama: "×"
+ * Kepala panel (domains/08-assistant-calendar/ui.md §2.10, §3.8): judul `h2` (`tabIndex=-1`, nama dialog) + tombol tutup. Panel pertama: "×"
  * "Tutup" (seluruh tumpukan); panel bertumpuk: `>` "Tutup panel" (hanya panel teratas).
  */
 export function PanelHeader({

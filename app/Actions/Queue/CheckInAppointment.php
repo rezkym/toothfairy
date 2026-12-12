@@ -35,7 +35,7 @@ class CheckInAppointment
         });
     }
 
-    /** D-147: no_show -> waiting hanya lewat RestoreAppointmentToQueue (03 §5.3), bukan check-in; pesan sama D-48. */
+    /** D-147: no_show -> waiting hanya lewat RestoreAppointmentToQueue (domains/05-queue/spec.md §5), bukan check-in; pesan sama D-48. */
     private function ensureCheckInSource(AppointmentStatus $from): void
     {
         if (! in_array($from, [AppointmentStatus::Registered, AppointmentStatus::Late], true)) {

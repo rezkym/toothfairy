@@ -7,12 +7,12 @@ use Carbon\CarbonImmutable;
 use Spatie\Activitylog\Models\Activity;
 
 /**
- * MT-T13.6-02, D-265, D-267 (b), design/04 §7.1a, design/07 §5: `admin/audit-log` sebagai Data Table — urut Waktu dan Pengguna,
+ * MT-T13.6-02, D-265, D-267 (b), design/04-components/04-data-table.md §Urut kolom, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal: `admin/audit-log` sebagai Data Table — urut Waktu dan Pengguna,
  * `aria-sort`, filter dan urutan saling terbawa, tanpa kotak pilih (D-271 (4)), tanpa scroll horizontal di 390/768/1440,
  * "Urutkan menurut" di ponsel, "Detail" terjangkau di layar, dan cincin fokus tombol urut/aksi baris.
  * [D-402] Siklus urut Pengguna, filter dan urutan saling terbawa, dan tanpa kotak pilih dipindah ke Vitest (`audit-log-table`,
  * `audit-log-filters`) dan Feature (`AuditLogSortTest`). Asersi hampa `... || true` dibuang (tidak ada harapan tertulis di
- * design/04 §7.1a untuk `display` judul ber-aria-sort selain tombol urut yang sudah diperiksa).
+ * design/04-components/04-data-table.md §Urut kolom untuk `display` judul ber-aria-sort selain tombol urut yang sudah diperiksa).
  */
 const ALDT_ROWS = 22;
 
@@ -48,7 +48,7 @@ function aldtSortButton(string $title): string
     return 'button[aria-label="Urutkan '.$title.'"]';
 }
 
-it('NFR-01, design/04 §7.1a, design/07 §5: tanpa scroll horizontal di 390/768/1440; urut dan Detail terjangkau', function (string $viewer) {
+it('NFR-01, design/04-components/04-data-table.md §Urut kolom, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal: tanpa scroll horizontal di 390/768/1440; urut dan Detail terjangkau', function (string $viewer) {
     $viewer === 'superadmin' ? aldtSuperadmin() : aldtBranchAdmin();
     $page = visit('/admin/audit-log?sort=causer&direction=desc');
 
@@ -71,7 +71,7 @@ it('NFR-01, design/04 §7.1a, design/07 §5: tanpa scroll horizontal di 390/768/
     expect($detail)->toBe(['height' => 44, 'inside' => true]);
 })->with(['superadmin' => ['superadmin'], 'admin cabang' => ['admin']]);
 
-it('design/07 §5: cincin fokus terlihat pada tombol urut dan Detail', function () {
+it('design/06-accessibility.md §Fokus keyboard: cincin fokus terlihat pada tombol urut dan Detail', function () {
     aldtSuperadmin();
     $page = visit('/admin/audit-log')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
 

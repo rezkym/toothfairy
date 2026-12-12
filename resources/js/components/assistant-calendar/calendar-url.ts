@@ -7,7 +7,7 @@ const DAYS_PER_WEEK = 7;
 type CalendarUrlContext = {
     /** `calendar.today`: hari ini di zona sumbu (bawaan `date` di server). */
     today: string;
-    /** Dokter pertama di `calendarDoctors`: bawaan server untuk `view=week` tanpa `doctor_id` (03 §2.2). */
+    /** Dokter pertama di `calendarDoctors`: bawaan server untuk `view=week` tanpa `doctor_id` (domains/08-assistant-calendar/backend.md §2). */
     firstDoctorId: number | null;
 };
 

@@ -10,7 +10,7 @@ import { zoneAbbreviation } from '@/lib/format-date';
 
 /**
  * Blok form bersama sheet "Beri delegasi" (D-171) dan "Minta izin edit" (D-174): checklist field tanpa Catatan internal
- * [D-36], centang izin tampilan [D-25], "Berlaku sampai" dalam jam setempat cabang [D-38]. Galat di bawah field (design/04 §2.1).
+ * [D-36], centang izin tampilan [D-25], "Berlaku sampai" dalam jam setempat cabang [D-38]. Galat di bawah field (design/04-components/01-buttons-forms.md §5).
  */
 
 /** Galat item array (`name.N`, mis. `allowed_fields.0`) dari server, ditampilkan di checklist. */

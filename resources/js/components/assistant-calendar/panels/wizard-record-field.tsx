@@ -12,9 +12,9 @@ const HELP_BY_MODE: Record<FieldMode, string | null> = {
 };
 
 /**
- * Satu field catatan di wizard (design/04 §15.4, D-312 U2): `direct` = simpan langsung tanpa penanda; `request` = teks
+ * Satu field catatan di wizard (domains/08-assistant-calendar/ui-panels.md §3.11, D-312 U2): `direct` = simpan langsung tanpa penanda; `request` = teks
  * bantuan "Dikirim ke dokter sebagai permintaan." + badge `warning` "Menunggu dokter" bila nilainya berubah; `readonly`
- * = hanya-baca berlatar `--muted`. Galat server di bawah field (§2.1).
+ * = hanya-baca berlatar `--muted`. Galat server di bawah field (design/04-components/01-buttons-forms.md §5).
  */
 export function WizardRecordField({
     id,

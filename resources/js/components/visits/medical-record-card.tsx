@@ -14,8 +14,8 @@ type MedicalRecordCardProps = {
 };
 
 /**
- * Satu kartu field catatan medis (design/06 §4 "form field medis per kartu", design/04 §2.1/§3, D-168 butir c): label dari
- * server (glossary §7) + badge "Terlihat pasien" (info, ikon Eye) / "Tersembunyi" (neutral, ikon EyeOff). Catatan internal
+ * Satu kartu field catatan medis (domains/06-clinical-records/ui.md §2.1 "form field medis per kartu", design/04-components/01-buttons-forms.md §3, design/04-components/02-cards-alerts-badges.md §1, D-168 butir c): label dari
+ * server (domains/06-clinical-records/spec.md §6) + badge "Terlihat pasien" (info, ikon Eye) / "Tersembunyi" (neutral, ikon EyeOff). Catatan internal
  * berlatar `--muted` dengan label "<label> — tidak pernah terlihat pasien", tanpa badge. Dokter: textarea bernama `key`
  * (tanpa placeholder), galat di bawah field. Hanya-baca: teks, kosong "—".
  */

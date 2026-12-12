@@ -4,7 +4,7 @@ use App\Enums\ConsentType;
 use App\Models\ConsentText;
 use Database\Seeders\ConsentTextSeeder;
 
-it('OPS-09, PRD §12.7: membuat draf persetujuan versi satu aktif apa adanya', function () {
+it('OPS-09, domains/11-admin-settings/spec.md §4: membuat draf persetujuan versi satu aktif apa adanya', function () {
     $expectedBody = <<<'MARKDOWN'
 **Pemberitahuan Privasi dan Persetujuan Penggunaan Data Pribadi**
 
