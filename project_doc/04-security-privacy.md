@@ -16,6 +16,7 @@ Berkas ini pemilik aturan keamanan dan privasi lintas domain. Aturan khusus satu
 - [Otorisasi berlapis](#otorisasi-berlapis)
 - [Privasi](#privasi)
 - [File](#file)
+- [Header keamanan global](#header-keamanan-global)
 - [Audit](#audit)
 - [Secret](#secret)
 - [Checklist](04-security-privacy-checklist.md#checklist) (berkas terpisah)
@@ -98,19 +99,6 @@ Aturan wajib: aplikasi membaca alamat asli pengunjung hanya dari perantara yang 
 Pengaturan ini ada di kode repo: nginx staging di repo juga diberi pengaturan `real_ip` yang sesuai, dan ada test bahwa header palsu dari sumber yang tidak tepercaya diabaikan. Nama variabel env ditetapkan saat tiket dan dicatat di [07-environments-env.md](07-environments-env.md).
 
 Keadaan repo: `docker/staging/nginx.conf` belum memuat `real_ip`, dan `bootstrap/app.php` belum mengatur proxy tepercaya Laravel (tidak ada `trustProxies`). Rincian server pengembangan sementara tidak dicatat. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Pengaturan untuk server nyata tetap menjadi syarat sebelum data nyata ([Checklist](04-security-privacy-checklist.md#checklist) butir 11). Bukti susunan server baru boleh menyusul saat server disiapkan tanpa mengubah aturan ini.
-
-### Header keamanan global
-
-Aturan: header keamanan global dipasang di aplikasi (middleware Laravel) dan tidak dipasang ganda di nginx atau web server, karena aturan ganda bisa bertabrakan. Pemasangan di aplikasi ikut terbawa ke hosting mana pun (hosting produksi belum dipilih, [OQ-14](09-open-items.md#oq-14)) dan dapat diuji otomatis (Pest). Isinya:
-
-- HSTS hanya di produksi yang sudah HTTPS.
-- Kebijakan sumber konten (CSP) mulai dalam mode laporan saja (Report-Only), karena skrip analitik pihak ketiga yang direncanakan bisa terblokir diam-diam.
-- Anti-pembingkaian (`X-Frame-Options` atau `frame-ancestors`).
-- `Referrer-Policy`.
-
-`X-Content-Type-Options: nosniff` tidak termasuk header global; header itu tetap dipasang per respons (lihat [File](#file)). Pemeriksaan header respons akhir tetap masuk daftar periksa sebelum data nyata ([Checklist](04-security-privacy-checklist.md#checklist) butir 10; [07-environments.md](07-environments.md#produksi-sebelum-data-nyata)).
-
-Keadaan repo: `bootstrap/app.php` dan `docker/staging/nginx.conf` tidak menetapkan header keamanan global. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Nilai persis tiap kebijakan ditetapkan saat tiket.
 
 ### Sandi awal bersama
 
@@ -269,6 +257,19 @@ Aturan tampilan privasi di layar: antrean publik tidak menampilkan identitas pas
 | Penyimpanan | Lampiran tetap di disk privat server, tanpa URL publik dan tanpa penyimpanan awan; unduh hanya lewat otorisasi. Cadangan wajib saat produksi ([07-environments.md](07-environments.md#produksi-sebelum-data-nyata)) |
 
 Route bawaan Laravel `storage/{path}` melayani disk `local` (default kit, `serve` true, root `storage/app/private`) yang memuat folder `medical/`. Tanpa URL bertanda tangan jawabannya 403 (development) atau 404 (production), jadi lampiran tidak terbuka. Kode yang kelak membuat `Storage::disk('local')->temporaryUrl()` untuk path `medical/` akan menghasilkan URL valid; hal itu dilarang. Aturan unggah dan unduh per domain di [06-clinical-records](domains/06-clinical-records/spec.md).
+
+## Header keamanan global
+
+Aturan: header keamanan global dipasang di aplikasi (middleware Laravel) dan tidak dipasang ganda di nginx atau web server, karena aturan ganda bisa bertabrakan. Pemasangan di aplikasi ikut terbawa ke hosting mana pun (hosting produksi belum dipilih, [OQ-14](09-open-items.md#oq-14)) dan dapat diuji otomatis (Pest). Isinya:
+
+- HSTS hanya di produksi yang sudah HTTPS.
+- Kebijakan sumber konten (CSP) mulai dalam mode laporan saja (Report-Only), karena skrip analitik pihak ketiga yang direncanakan bisa terblokir diam-diam.
+- Anti-pembingkaian (`X-Frame-Options` atau `frame-ancestors`).
+- `Referrer-Policy`.
+
+`X-Content-Type-Options: nosniff` tidak termasuk header global; header itu tetap dipasang per respons (lihat [File](#file)). Pemeriksaan header respons akhir tetap masuk daftar periksa sebelum data nyata ([Checklist](04-security-privacy-checklist.md#checklist) butir 10; [07-environments.md](07-environments.md#produksi-sebelum-data-nyata)).
+
+Keadaan repo: `bootstrap/app.php` dan `docker/staging/nginx.conf` tidak menetapkan header keamanan global. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Nilai persis tiap kebijakan ditetapkan saat tiket.
 
 ## Audit
 
