@@ -156,6 +156,23 @@ describe('auth/reset-password (AUTH-10, D-200, D-201)', () => {
         vi.useRealTimers();
     });
 
+    it('D-593, design/06-accessibility.md: isi peringatan satu paragraf yang diumumkan sekali lewat role status, hanya span angka yang aria-live off', () => {
+        const message =
+            'Terlalu banyak percobaan membuat password baru. Coba lagi dalam 43 detik.';
+        state.errors = { throttle: message };
+        render(<ResetPassword passwordRules="minlength: 8;" />);
+
+        const description = document.querySelector(
+            '[data-slot="alert-description"]',
+        );
+        expect(description?.hasAttribute('aria-live')).toBe(false);
+        expect(description?.children).toHaveLength(1);
+        expect(description?.children[0].tagName).toBe('P');
+        const nowrap = description?.querySelector('.whitespace-nowrap');
+        expect(nowrap?.getAttribute('aria-live')).toBe('off');
+        expect(description?.textContent).toBe(message);
+    });
+
     it('D-593: kalimat tanpa angka tetap tampil apa adanya tanpa hitung mundur', () => {
         state.errors = { throttle: 'Terlalu banyak percobaan.' };
         render(<ResetPassword passwordRules="minlength: 8;" />);

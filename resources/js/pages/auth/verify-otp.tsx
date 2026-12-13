@@ -84,7 +84,7 @@ function ResendCode({ initialSeconds }: { initialSeconds: number }) {
 
 /**
  * Peringatan batas per menit: angka detik dari kalimat server berjalan mundur tiap detik dan peringatan hilang di 0 (D-593, domains/01-auth-account/ui.md §5).
- * Teks tetap satu sumber (`lang/id/otp.php`); "{n} detik." tidak terpecah baris. Bukan live region agar angka tidak diumumkan tiap detik (pola D-157).
+ * Teks tetap satu sumber (`lang/id/otp.php`); "{n} detik." tidak terpecah baris. Isi dibungkus satu paragraf agar kalimat mengalir; kalimat diumumkan sekali saat peringatan muncul lewat `role="status"`, sedangkan span angka `aria-live="off"` agar angka yang berubah tiap detik tidak diumumkan.
  */
 function MinuteThrottleAlert({ message }: { message: string }) {
     const parts = splitSecondsMessage(message);
@@ -96,15 +96,15 @@ function MinuteThrottleAlert({ message }: { message: string }) {
 
     return (
         <Alert variant="warning">
-            <AlertDescription aria-live="off">
+            <AlertDescription>
                 {parts ? (
-                    <>
+                    <p>
                         {parts.before}
-                        <span className="whitespace-nowrap">
+                        <span className="whitespace-nowrap" aria-live="off">
                             {seconds}
                             {parts.after}
                         </span>
-                    </>
+                    </p>
                 ) : (
                     message
                 )}

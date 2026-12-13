@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 /**
  * Hitung mundur per detik dari `initialSeconds` sampai 0, lalu timer berhenti (D-201 butir f).
- * Dipakai `auth/verify-otp` untuk "Kirim ulang dalam 0:59" dari prop `resendAfterSeconds` (D-199).
+ * Dipakai `auth/verify-otp` untuk "Kirim ulang dalam 0:59" dari prop `resendAfterSeconds` (D-199), serta peringatan batas per menit di `auth/verify-otp` dan `auth/reset-password` (D-593).
  */
 export function useCountdown(initialSeconds: number): number {
     const [seconds, setSeconds] = useState(Math.max(0, initialSeconds));
