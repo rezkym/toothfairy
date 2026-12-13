@@ -42,7 +42,7 @@ flowchart TB
 ```
 
 - Pengguna memakai browser. Tidak ada aplikasi seluler dan tidak ada SPA terpisah: semua halaman dirender lewat Inertia dari aplikasi Laravel yang sama, dan tidak ada route `api/*`.
-- Perantara di depan server (mis. Cloudflare) boleh ada. Aturan alamat asli pengunjung di belakang perantara ada di [keamanan §Alamat asli pengunjung](04-security-privacy.md#alamat-asli-pengunjung); rincian server pengembangan tidak dicatat. Konfigurasi `nginx` di repo (`docker/staging/nginx.conf`) belum memuat pengaturan alamat asli.
+- Perantara di depan server (mis. Cloudflare) boleh ada. Aturan alamat asli pengunjung di belakang perantara ada di [keamanan §Alamat asli pengunjung](04-security-privacy.md#alamat-asli-pengunjung); rincian server pengembangan tidak dicatat. Konfigurasi `nginx` di repo (`docker/staging/nginx.conf`) memulihkan alamat asli dari jaringan Docker, dan Laravel membaca perantara tepercaya dari env `TRUSTED_PROXIES` (`config/trustedproxy.php`).
 - `whatsapp-service/` adalah proses Node terpisah. Aplikasi memanggilnya lewat HTTP dengan tanda tangan HMAC. Service tidak menyimpan rekam medis. Menurut aturan yang diputuskan, isi pesan hanya disimpan selama antre lalu dikosongkan saat terkirim atau gagal final ([12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md)). Kontrak endpoint: [12-whatsapp-service/backend](domains/12-whatsapp-service/backend.md).
 - Tidak ada WebSocket (tanpa Reverb/Pusher). Pembaruan data langsung memakai polling HTTP ([Polling](#polling)).
 
