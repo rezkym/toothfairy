@@ -96,17 +96,18 @@ Aturan user; wajib diikuti tanpa pengecualian. Bila sebuah butir tidak bisa dipe
 
 | Pekerjaan | Model (Orca `--agent` / `--model` / `--effort`) |
 |---|---|
-| Menulis kode, biasa | GPT Sol 6.2 medium (`codex` / `gpt-6.2-sol` / `medium`) **atau** Claude Sonnet 5.5 medium (`claude` / `claude-sonnet-5-5` / `medium`) |
+| Menulis kode, biasa | Prioritas: GPT Astra 6.3 medium atau high (`codex` / `gpt-6.3-astra` / `medium` atau `high`). Cadangan bila kuota Codex habis: Claude Sonnet 5.5 medium (`claude` / `claude-sonnet-5-5` / `medium`) |
 | Menulis kode, kompleks | Claude Sonnet 5.5 high (`claude` / `claude-sonnet-5-5` / `high`) |
 | Menulis kode, sangat kompleks | Claude Opus 5.5 medium (`claude` / `claude-opus-5-5` / `medium`) |
-| Menelusuri berkas/folder dan menjalankan test | Claude Haiku 5.5 (`claude` / `claude-haiku-5-5` / effort sesuai kebutuhan, **maksimal `high`**) **atau** GPT Terra 6.1 (`codex` / `gpt-6.1-terra` / effort sesuai kebutuhan, **maksimal `high`**) |
+| Menelusuri berkas/folder dan menjalankan test | Prioritas: GPT Astra 6.3 low atau medium (`codex` / `gpt-6.3-astra` / `low` atau `medium`). Cadangan bila kuota Codex habis: Claude Haiku 5.5 (`claude` / `claude-haiku-5-5` / effort sesuai kebutuhan, **maksimal `high`**) |
 | Meninjau (baca-saja, mis. sebelum merge ke `staging`) | Claude Opus 5.5 medium (`claude` / `claude-opus-5-5` / `medium`) |
 | Menganalisa gambar/video (tangkapan layar, video referensi, cek visual hasil UI) | Claude Opus 5.5 medium (`claude` / `claude-opus-5-5` / `medium`) |
 
+- Codex dipakai lebih dulu sampai kuota pemakaiannya habis (worker gagal dimulai atau berhenti karena batas pemakaian); selanjutnya model cadangan Claude pada baris yang sama, dan kembali ke Codex setelah kuota pulih. Baris lain tidak berubah.
 - "Menulis kode" mencakup setiap pekerjaan yang mengubah berkas di repo (kode, test, dokumen).
 - Worker penelusur/test **tidak memperbaiki** kode. Hasil test selalu dilaporkan ke orchestrator; orchestrator yang meneruskannya ke worker penulis bila masih perlu perbaikan.
 - Worker peninjau hanya membaca dan menulis laporannya sendiri; temuan diteruskan orchestrator ke worker penulis.
-- Haiku 5.5 dan GPT Terra 6.1 **tidak dipakai** untuk menganalisa gambar/video. Bila hasil analisa visual sudah terlanjur dibuat model lain, hasil itu diverifikasi ulang oleh Opus 5.5 medium sebelum dipakai.
+- Haiku 5.5 dan GPT Astra 6.3 **tidak dipakai** untuk menganalisa gambar/video. Bila hasil analisa visual sudah terlanjur dibuat model lain, hasil itu diverifikasi ulang oleh Opus 5.5 medium sebelum dipakai.
 
 **Selalu memakai skill Orca**
 
@@ -141,6 +142,7 @@ Rujukan D-xx hanya di bagian ini.
 - D-397 — halaman depan GitHub berisi tujuan proyek dan hal lain kecuali cara setup; alasan tidak tertulis di sumber.
 - D-401 — di Mac hanya test terkait dan suite penuh hanya di GitHub Actions, dengan alur PR → CI hijau → merge `--no-ff`; alasan: suite penuh membuat Mac 8 GB panas dan test Browser mendominasi waktu proses.
 - D-474 — satu pemilik per topik; bila dokumen bertentangan berhenti dan lapor, tanpa urutan menang otomatis; alasan: user menilai dokumen yang tidak sinkron sebagai masalah serius.
-- D-537 — penelusur/test Codex memakai `gpt-6.1-terra`; alasan: `gpt-6.2-terra` tidak ada di daftar model Codex mesin ini, sedangkan `gpt-6.1-terra` ada.
+- D-537 — penelusur/test Codex memakai `gpt-6.1-terra`; alasan: `gpt-6.2-terra` tidak ada di daftar model Codex mesin ini, sedangkan `gpt-6.1-terra` ada; diganti D-574.
 - DL-51 — berkas aturan akar bernama huruf besar dan `CLAUDE.md` memuat `@AGENTS.md`; alasan: alat mencari `AGENTS.md` secara otomatis.
 - D-543 — Berkas ini tanpa header metadata dan dibentuk ringkas (judul dan butir, tebal hanya untuk larangan keras), karena dimuat otomatis setiap sesi AI; rumusan aturan dokumen dimiliki README dan di sini hanya diringkas dan ditautkan.
+- D-574 — penulis kode biasa dan penelusur/test memakai Codex `gpt-6.3-astra` lebih dulu sampai kuotanya habis lalu model cadangan Claude pada baris yang sama, menggantikan D-537 dan `gpt-6.2-sol`; alasan: keputusan user 13 Des 2026, dan `gpt-6.3-astra` ada di daftar model Codex mesin ini.
