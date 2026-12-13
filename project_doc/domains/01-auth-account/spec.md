@@ -221,7 +221,7 @@ Tampilan komponen panel profil, menu bagian dan ringkasan ada di [desain kompone
 - D-510 — Penulisan ulang sesi login database tanpa kunci hanya berisiko pada flash dan tidak menyentuh data medis, sehingga frekuensinya diukur dulu ([OQ-111](../../09-open-items.md#oq-111)) sebelum ada perubahan kode.
 - D-517 — NIK yang persis sama menandakan orang yang sama, jadi petugas hanya boleh memakai data lama atau mengosongkan NIK, sedangkan "tetap buat" untuk pemicu yang lebih lemah (No. HP atau nama dengan tanggal lahir).
 - D-518 — Pasien sendiri tidak boleh melihat data pasien lain, jadi pesan peringatannya netral dan hanya NIK persis sama yang menghentikan pendaftaran dan mengarahkan pasien ke klinik.
-- D-555 — Harapan tiga test lama (`ProfileUpdateTest`: semua pasien tidak berubah; `FamilyMemberTest`: NIK tidak unik dan HP anggota `null`) dicatat akan diganti mengikuti D-486, D-493/D-517/D-518, dan D-480 saat tiketnya dikerjakan, dengan bagian yang masih berlaku dipertahankan dan tanpa mengurangi test (keputusan user, 13 Des 2026). Alasan: harapan test diambil dari keputusan tertulis (TDD), bukan dari kode, supaya worker tidak "memperbaiki" kode kembali ke aturan lama atau berhenti karena ragu. Catatan test: [tests.md](tests.md#1-tc-prd--berkas-test).
+- D-555 — Harapan tiga test lama yang masih mengunci aturan lama diganti mengikuti keputusan tertulis saat tiketnya dikerjakan, tanpa mengurangi test (keputusan user, 13 Des 2026); alasan: harapan test diambil dari dokumen (TDD), bukan dari kode. Catatan test: [tests.md](tests.md#1-tc-prd--berkas-test).
 
 ## 8. Hal terbuka
 
