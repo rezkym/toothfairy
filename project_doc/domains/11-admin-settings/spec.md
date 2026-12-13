@@ -39,7 +39,7 @@ Jangan menulis atau membaca rancangan seolah kodenya sudah berubah.
 
 ## 2. Peran yang terlibat
 
-**Keadaan sekarang:** ketiga halaman hanya dapat dibuka pemegang izin `settings.manage`, `consent-texts.manage`, dan `whatsapp.manage`. Seeder memberi ketiganya **hanya** kepada role `superadmin` (`database/seeders/RoleAndPermissionSeeder.php:36,37,39`). Tidak ada pintasan role: Superadmin yang izinnya dicabut mendapat 403 ([backend.md](backend.md) §4). Pasien, dokter, asisten, dan Admin (cabang) tidak punya akses ke halaman ini.
+**Keadaan sekarang:** ketiga halaman hanya dapat dibuka role `superadmin` yang memegang izin `settings.manage`, `consent-texts.manage`, dan `whatsapp.manage`. Seeder memberi ketiganya **hanya** kepada role `superadmin` (`database/seeders/RoleAndPermissionSeeder.php:36,37,39`). Tidak ada pintasan role: Superadmin yang izinnya dicabut mendapat 403 ([backend.md](backend.md) §4). Pasien, dokter, asisten, dan Admin (cabang) tidak punya akses ke halaman ini.
 
 | Layar | Superadmin | Admin (cabang) | Dokter, asisten, pasien |
 |---|---|---|---|
@@ -74,7 +74,7 @@ Catatan ID: OPS-06 dihapus. Kasus uji TC-32 (Baileys disconnected) dan TC-53 (Su
 
 ### A. Keadaan sekarang (kode)
 
-**4.A.1 Hak halaman.** Pengaturan sistem: `settings.manage` lewat `SystemSettingPolicy` (`app/Policies/SystemSettingPolicy.php:9-17`). Teks persetujuan: `consent-texts.manage` lewat `ConsentTextPolicy` (`app/Policies/ConsentTextPolicy.php:10-28`). WhatsApp: `can:whatsapp.manage` di route (`routes/admin.php:48-49`). Ketiganya hanya milik role Superadmin; tanpa pintasan role; tamu diarahkan ke login. Aksi tulis memakai FormRequest yang mengulang otorisasi ([backend.md](backend.md) §2, §4).
+**4.A.1 Hak halaman.** Pengaturan sistem: `settings.manage` lewat `SystemSettingPolicy` (`app/Policies/SystemSettingPolicy.php:9-17`). Teks persetujuan: `consent-texts.manage` lewat `ConsentTextPolicy` (`app/Policies/ConsentTextPolicy.php:10-28`). WhatsApp: ability `manage-whatsapp` lewat `WhatsappConnectionPolicy` (role `superadmin` dan izin `whatsapp.manage`) yang dipanggil `ShowWhatsappConnectionRequest` dan `ResetWhatsappPairingRequest` [D-583]. Ketiganya hanya milik role Superadmin; tanpa pintasan role; tamu diarahkan ke login. Aksi tulis memakai FormRequest yang mengulang otorisasi ([backend.md](backend.md) §2, §4).
 
 **4.A.2 Pengaturan sistem (kuota default sesi).**
 - Hanya satu kunci terdaftar: `default_session_capacity`; nilai bawaan seeder 5 (`SystemSettingSeeder.php:15`).
@@ -216,7 +216,7 @@ Tidak ada transisi ke "terhapus" atau "nonaktif tanpa pengganti".
 - D-53 — Seeder memakai `firstOrCreate`: seed ulang mempertahankan pengaturan dan versi aktif pilihan admin; teks versi 1 berisi draf pemberitahuan PRD §12.7 apa adanya.
 - D-108 — `admin/settings` hanya mengirim kunci terdaftar, memvalidasi `key` lewat enum dan `value` 1..65535, tanpa bypass role, audit tanpa `subject` karena kunci primer string sedangkan `subject_id` bigint.
 - D-109 — Teks dan susunan halaman pengaturan (seksi "Kuota default sesi", galat di bawah field, toast dari flash server) ditetapkan satu kali agar seksi berikutnya memakai komponen yang sama.
-- D-202 — Halaman status WhatsApp dijaga `can:whatsapp.manage`, tanpa polling dan tanpa endpoint JSON, dan "Paksa pairing ulang" benar-benar memutus sesi lama: muat ulang saja tidak memulihkan koneksi yang tertaut ke perangkat lama.
+- D-202 — Halaman status WhatsApp dijaga izin `whatsapp.manage` (caranya diganti ability `manage-whatsapp` oleh D-583), tanpa polling dan tanpa endpoint JSON, dan "Paksa pairing ulang" benar-benar memutus sesi lama: muat ulang saja tidak memulihkan koneksi yang tertaut ke perangkat lama.
 - D-203 — Langkah memindai QR memakai versi aman dari panduan resmi WhatsApp (https://faq.whatsapp.com/1317564962315842/: buka WhatsApp di ponsel klinik, ketuk menu Lainnya atau Pengaturan lalu Perangkat tertaut, ketuk Tautkan perangkat, arahkan ponsel ke kode QR): frasa khusus iPhone tidak terverifikasi.
 - D-216 — Versi teks persetujuan tidak pernah berubah, nomor = versi terbesar + 1 dengan kunci baris, aktivasi mengunci semua versi jenis itu, dan aktivasi versi lama (rollback) boleh karena keputusan user.
 - D-217 — Editor, pratinjau seperti yang dilihat pasien, dan dialog Aktifkan berada di halaman detail versi; "Buat versi baru" menuju versi aktif karena versi aktif bisa berada di halaman daftar lain.

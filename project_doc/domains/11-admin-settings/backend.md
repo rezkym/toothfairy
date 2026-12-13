@@ -23,8 +23,8 @@ Semua route berada di grup `Route::middleware(['auth'])->prefix('admin')->name('
 | `admin.consent-texts.show` | `GET /admin/consent-texts/{consentText}` (`:24`) | `auth`; `Gate::authorize('view', $consentText)` (`ConsentTextController.php:36`) | `ConsentTextController@show` | `admin/consent-texts/show` |
 | `admin.consent-texts.store` | `POST /admin/consent-texts` (`:25`) | `auth`; `StoreConsentTextRequest::authorize()` memanggil `can('create', ConsentText::class)` | `ConsentTextController@store` | redirect ke `admin.consent-texts.show` versi baru |
 | `admin.consent-texts.activate` | `POST /admin/consent-texts/{consentText}/activate` (`:26`) | `auth`; `Gate::authorize('publish', $consentText)` (`ConsentTextController.php:59`) | `ConsentTextController@activate` | redirect ke `admin.consent-texts.index` |
-| `admin.whatsapp.show` | `GET /admin/whatsapp` (`:48`) | `auth`, `can:whatsapp.manage` (route middleware, tanpa Policy) | `WhatsappConnectionController@show` | `admin/whatsapp` |
-| `admin.whatsapp.pairing-reset` | `POST /admin/whatsapp/pairing-reset` (`:49`) | `auth`, `can:whatsapp.manage` | `WhatsappConnectionController@resetPairing` | redirect ke `admin.whatsapp.show` |
+| `admin.whatsapp.show` | `GET /admin/whatsapp` (`:48`) | `auth`; `ShowWhatsappConnectionRequest` → ability `manage-whatsapp` (`WhatsappConnectionPolicy::manage`) | `WhatsappConnectionController@show` | `admin/whatsapp` |
+| `admin.whatsapp.pairing-reset` | `POST /admin/whatsapp/pairing-reset` (`:49`) | `auth`; `ResetWhatsappPairingRequest` → ability `manage-whatsapp` | `WhatsappConnectionController@resetPairing` | redirect ke `admin.whatsapp.show` |
 
 Tidak ada route ubah, hapus, atau nonaktifkan teks persetujuan; tidak ada halaman "buat" terpisah (editor ada di halaman detail); tidak ada endpoint JSON status WhatsApp dan tidak ada polling (penyegaran = muat ulang halaman). `{consentText}` memakai pengikatan model biasa: id yang tidak ada menghasilkan 404.
 
@@ -49,7 +49,7 @@ Route baru untuk layar yang belum ada (nama dan URL `[VERIFIKASI saat tiket]`):
 | `UpdateSystemSettingRequest` (`app/Http/Requests/Admin/UpdateSystemSettingRequest.php`) | `admin.settings.update` | `Gate::allows('update', SystemSetting::class)` (`:14-17`) | `key`: `bail`, `required`, `Rule::enum(SystemSettingKey::class)`; `value`: `bail`, `required`, `integer`, `min:1`, `max:65535` (`:23-24`) |
 | `StoreConsentTextRequest` | `admin.consent-texts.store` | `user()->can('create', ConsentText::class)` (`:15-18`) | `consent_type`: `required`, `Rule::enum(ConsentType::class)`; `title`: `required`, `string`, `max:200`; `body`: `required`, `string`, `max:20000` (`BODY_MAX_LENGTH`, `:13`, `:23-27`) |
 | `IndexConsentTextRequest` | `admin.consent-texts.index` | `Gate::authorize('viewAny', ConsentText::class)->allowed()` (`:10-13`) | turunan `PagedSearchListRequest`: `q` (boleh kosong, maksimal 100 karakter), `page` (`nullable`, `integer`, `min:1`), `per_page` (aturan `ListPagination::rules()`); `app/Http/Requests/SearchListRequest.php:29-35`, `Admin/PagedSearchListRequest.php:15-18` |
-| `PagedSearchListRequest` | `admin.whatsapp.show` | `true`; izin dijaga `can:whatsapp.manage` di route (`SearchListRequest.php:23-26`) | sama seperti di atas |
+| `PagedSearchListRequest` | `admin.whatsapp.show` | `ShowWhatsappConnectionRequest` memanggil ability `manage-whatsapp` di `authorize()` | sama seperti di atas |
 
 Pesan galat Indonesia (`messages()`/`attributes()`), semuanya dari `lang/id/`:
 
@@ -124,15 +124,15 @@ Action baru (nama `[VERIFIKASI saat tiket]`): menyimpan kuota per cabang dan men
 
 | Policy | Metode | Aturan | Sumber |
 |---|---|---|---|
-| `SystemSettingPolicy` | `viewAny`, `update` | `user->can('settings.manage')`; `update` memanggil `viewAny` | `app/Policies/SystemSettingPolicy.php:9-17` |
-| `ConsentTextPolicy` | `viewAny`, `view`, `create`, `publish` | semuanya `user->can('consent-texts.manage')` | `app/Policies/ConsentTextPolicy.php:10-28` |
-| (tanpa Policy) | `admin.whatsapp.*` | route middleware `can:whatsapp.manage` | `routes/admin.php:48-49` |
+| `SystemSettingPolicy` | `viewAny`, `update` | role `superadmin` dan izin `settings.manage`; `update` memanggil `viewAny` | `app/Policies/SystemSettingPolicy.php:9-17` |
+| `ConsentTextPolicy` | `viewAny`, `view`, `create`, `publish` | semuanya role `superadmin` dan izin `consent-texts.manage` | `app/Policies/ConsentTextPolicy.php:10-28` |
+| `WhatsappConnectionPolicy` | `manage` (ability `manage-whatsapp`) | role `superadmin` dan izin `whatsapp.manage`; didaftarkan `Gate::define` di `AppServiceProvider::boot()` karena halaman tanpa model [D-583] | `app/Policies/WhatsappConnectionPolicy.php` |
 
-Policy ditemukan lewat konvensi nama (tidak didaftarkan di `AppServiceProvider`; di sana hanya `Media`). Ketiga izin dipegang **hanya oleh role `superadmin`** (`database/seeders/RoleAndPermissionSeeder.php:36,37,39`). **Tidak ada pintasan role**: Superadmin yang izinnya dicabut mendapat 403 pada ketiga layar (`SystemSettingManagementTest.php:113`, `ConsentTextManagementTest.php:302`, `WhatsappConnectionTest.php:231`). Role lain tanpa izin mendapat 403 (dataset `patient`, `doctor`, `assistant`, `admin`: `SystemSettingManagementTest.php:92-103`, `ConsentTextManagementTest.php:267-285`, `WhatsappConnectionTest.php:211`); tamu diarahkan ke login (`ConsentTextManagementTest.php:260`).
+Policy model ditemukan lewat konvensi nama (di `AppServiceProvider` hanya `Media` dan ability `manage-whatsapp`). Ketiga izin dipegang **hanya oleh role `superadmin`** (`database/seeders/RoleAndPermissionSeeder.php:36,37,39`). **Tidak ada pintasan role**: Superadmin yang izinnya dicabut mendapat 403 pada ketiga layar (`SystemSettingManagementTest.php:113`, `ConsentTextManagementTest.php:302`, `WhatsappConnectionTest.php:231`). Role lain tanpa izin mendapat 403 (dataset `patient`, `doctor`, `assistant`, `admin`: `SystemSettingManagementTest.php:92-103`, `ConsentTextManagementTest.php:267-285`, `WhatsappConnectionTest.php:211`); tamu diarahkan ke login (`ConsentTextManagementTest.php:260`).
 
 Gerbang pusat `Gate::before` menolak semua kemampuan Admin yang tidak punya cabang (`app/Providers/AppServiceProvider.php:74-79`); dimiliki [02-access-organization](../02-access-organization/backend.md). Tidak berpengaruh pada layar domain ini karena izinnya milik Superadmin.
 
-**Gerbang role Superadmin.** Pengaturan sistem, teks persetujuan, kondisi gigi, dan WhatsApp hanya untuk Superadmin lewat role: `SystemSettingPolicy`, `ToothConditionPolicy`, `ConsentTextPolicy` memeriksa role `superadmin` dan izinnya; route `admin.whatsapp.show` dan `admin.whatsapp.pairing-reset` memeriksanya di `ShowWhatsappConnectionRequest` dan `ResetWhatsappPairingRequest` (D-577, D-578). Izin langsung per akun tidak ada, sehingga pemegang izin non-Admin tanpa role Superadmin ditolak 403 (diuji di `SystemSettingManagementTest`, `ConsentTextManagementTest`, `WhatsappConnectionTest`). Pemilik model hak akses: [02-access-organization](../02-access-organization/spec.md).
+**Gerbang role Superadmin.** Pengaturan sistem, teks persetujuan, kondisi gigi, dan WhatsApp hanya untuk Superadmin lewat role: `SystemSettingPolicy`, `ToothConditionPolicy`, `ConsentTextPolicy` memeriksa role `superadmin` dan izinnya; route `admin.whatsapp.show` dan `admin.whatsapp.pairing-reset` memeriksanya lewat ability `manage-whatsapp` yang dipanggil `ShowWhatsappConnectionRequest` dan `ResetWhatsappPairingRequest` (D-577, D-578, D-583). Izin langsung per akun tidak ada, sehingga pemegang izin non-Admin tanpa role Superadmin ditolak 403 (diuji di `SystemSettingManagementTest`, `ConsentTextManagementTest`, `WhatsappConnectionTest`). Pemilik model hak akses: [02-access-organization](../02-access-organization/spec.md).
 
 Izin `settings.manage`, `consent-texts.manage`, dan `whatsapp.manage` hanya dipegang role `superadmin` (`RoleAndPermissionSeeder.php:36,37,39`), dan gerbang role di atas melapisinya.
 

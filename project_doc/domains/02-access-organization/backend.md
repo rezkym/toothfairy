@@ -9,7 +9,7 @@
 
 ## 1. Route
 
-Semua route di bawah memakai middleware grup `auth`. Gerbang global (wajib ganti sandi, persetujuan data, onboarding asisten) dipasang di grup `web`; letak dan urutannya dijelaskan di [../../02-architecture.md](../../02-architecture.md). Otorisasi per route dilakukan di `authorize()` FormRequest atau `Gate::authorize` di controller (bukan `can:` di route), kecuali dua route WhatsApp.
+Semua route di bawah memakai middleware grup `auth`. Gerbang global (wajib ganti sandi, persetujuan data, onboarding asisten) dipasang di grup `web`; letak dan urutannya dijelaskan di [../../02-architecture.md](../../02-architecture.md). Otorisasi per route dilakukan di `authorize()` FormRequest atau `Gate::authorize` di controller (bukan `can:` di route).
 
 ### 1.1 Admin (`routes/admin.php`, prefix `/admin`, nama `admin.*`)
 
@@ -71,7 +71,7 @@ Belum ada route, FormRequest, Action, maupun Policy untuk jam buka cabang; semua
 | `Admin\UpdateDoctorBranchStatusRequest`, `UpdateDoctorStatusRequest` | `is_active` wajib boolean |
 | `Admin\StoreUserRequest` | `name` wajib maks 150; `phone` dinormalisasi, wajib, unik. Hanya membuat akun asisten |
 | `Admin\UpdateUserAccessRequest` | `roles` (harus ada, array; nilai dari lima role), `branch_ids` (opsional; cabang aktif). Tidak ada isian `permissions`: izin langsung per akun tidak ada, isian itu bila tetap dikirim diabaikan dan tidak membuat izin apa pun. Aturan tambahan: role `doctor`/`patient` ditolak; `admin` wajib ≥ 1 cabang; cabang hanya untuk `admin`; `admin` tidak boleh digabung `superadmin` |
-| `Admin\ShowWhatsappConnectionRequest`, `Admin\ResetWhatsappPairingRequest` | `authorize()`: role `superadmin` dan izin `whatsapp.manage` (halaman status dan "paksa pairing ulang"); yang pertama memakai aturan query `PagedSearchListRequest` |
+| `Admin\ShowWhatsappConnectionRequest`, `Admin\ResetWhatsappPairingRequest` | `authorize()` memanggil `Gate::inspect('manage-whatsapp')` (ability di `WhatsappConnectionPolicy::manage`: role `superadmin` dan izin `whatsapp.manage`; halaman status dan "paksa pairing ulang"); yang pertama memakai aturan query `PagedSearchListRequest` |
 | `Admin\UpdateUserStatusRequest` | `account_status` wajib, nilai enum `AccountStatus` |
 | `Admin\UpdateUserPhoneRequest` | `phone` dinormalisasi, wajib, tidak sama dengan nomor sekarang, unik (mengabaikan akun target); `reason` wajib, maks 255 |
 | `Staff\AssistantInviteIndexRequest` | `q`, `tab` (hanya nilai `undangan`), `assistants_*` dan `invites_*` (`page`, `per_page`, `sort`, `direction`); urut asisten: `name`, `branch`, `since`; urut undangan: `branch`, `expires`; bawaan asisten nama asisten A–Z lalu `id`, bawaan undangan `id` turun |
@@ -124,6 +124,7 @@ Aturan umum otorisasi berlapis (peran → izin → lingkup → kepemilikan) dan 
 ### 4.1 Gerbang terpusat
 
 - **Admin tanpa cabang:** `Gate::before` (`AppServiceProvider::configureAdminWithoutBranchGate`) mengembalikan `false` untuk akun yang `isAdminWithoutBranch()` (role `admin`, bukan Superadmin/dokter/asisten, tanpa baris `admin_branches`). Didaftarkan di `register()` agar berjalan sebelum `before` milik Spatie. Tidak pernah mengembalikan `true`. Props bersama memberi daftar izin kosong untuk akun ini.
+- **Halaman WhatsApp:** ability `manage-whatsapp` didaftarkan lewat `Gate::define` di `AppServiceProvider::boot()` dan dijawab `WhatsappConnectionPolicy::manage` (role `superadmin` dan izin `whatsapp.manage`; tanpa model karena halaman tidak punya model). `ShowWhatsappConnectionRequest` dan `ResetWhatsappPairingRequest` memanggilnya lewat `Gate::inspect`, sehingga penolakan tetap 403 [D-583].
 - **Admin cabang:** `User::isBranchScopedAdmin()` = role `admin` dan bukan `superadmin`. Lingkupnya dibaca dari `admin_branches` (`administersBranch`).
 - **Operasi praktik:** `User::canOperatePractice(doctor, branch)`: Superadmin selalu; selain itu praktik harus aktif dan pelaku adalah dokter pemilik, Admin pemegang cabang itu, atau asisten dengan penugasan `active` untuk pasangan dokter+cabang itu. Praktik aktif berarti pasangan, dokter, dan cabang aktif, diperiksa lewat satu query `DoctorBranch` dan sama dengan scope `DoctorBranch::scopeOperableBy`; dokter nonaktif menutup praktiknya, kecuali bagi Superadmin.
 - **Dokter murni:** `User::isClinicalOnlyDoctor()` = role `doctor` tanpa `assistant`, `admin`, `superadmin` (tidak walk-in dan tidak mengubah jadwal janji). Aturan walk-in dan ubah jadwal milik [../04-booking/spec.md](../04-booking/spec.md).
@@ -194,14 +195,14 @@ Keadaan sekarang: membuat undangan hanya dokter pemilik; Superadmin dan Admin ti
 
 ### 4.8 Keadaan sekarang yang belum sesuai aturan yang diputuskan
 
-Gerbang role Superadmin yang berlaku: `BranchPolicy::create`, `DoctorPolicy::create/updateBranches/updateStatus`, `UserPolicy::create/updateAccess/changePhone`, `SystemSettingPolicy`, `ToothConditionPolicy`, `ConsentTextPolicy`, dan route `admin.whatsapp.*` (FormRequest di §2) mensyaratkan role `superadmin` **dan** izinnya; Superadmin yang izinnya dicabut tetap ditolak 403 (D-577, D-578). `viewAny` Policy cabang, dokter, dan pengguna hanya untuk Superadmin atau Admin cabang yang memegang izinnya; `AuditLogViewerScope::for` memberi lingkup `all` hanya kepada Superadmin dan `IndexAuditLogRequest` menolak (403) akun yang tidak berrole `superadmin`, `admin`, `doctor`, atau `assistant`. Izin langsung dilepas satu kali oleh migration `2026_12_13_120000_release_all_direct_permissions_from_accounts` (D-579).
+Gerbang role Superadmin yang berlaku: `BranchPolicy::create`, `DoctorPolicy::create/updateBranches/updateStatus`, `UserPolicy::create/updateAccess/changePhone`, `SystemSettingPolicy`, `ToothConditionPolicy`, `ConsentTextPolicy`, dan route `admin.whatsapp.*` (ability `manage-whatsapp`, §4.1) mensyaratkan role `superadmin` **dan** izinnya; Superadmin yang izinnya dicabut tetap ditolak 403 (D-577, D-578). `viewAny` Policy cabang, dokter, dan pengguna hanya untuk Superadmin atau Admin cabang yang memegang izinnya; `AuditLogViewerScope::for` memberi lingkup `all` hanya kepada Superadmin dan `IndexAuditLogRequest` menolak (403) akun yang tidak berrole `superadmin`, `admin`, `doctor`, atau `assistant`. Izin langsung dilepas satu kali oleh migration `2026_12_13_120000_release_all_direct_permissions_from_accounts` (D-579).
 
 Aturan lain yang diputuskan belum diikuti aplikasi: Admin cabang boleh membuat akun dokter dan asisten, menambah dokter dan menghubungkannya ke cabangnya, mengubah zona waktu, status, dan jam buka cabangnya, dan mengundang asisten, hanya untuk cabangnya ([spec.md §4.3](spec.md#43-admin-cabang)). Keadaan aplikasi:
 
 | Lokasi | Keadaan sekarang |
 |---|---|
 | Hak Admin cabang atas cabangnya ([spec.md §4.3](spec.md#43-admin-cabang)) | `BranchPolicy::create`, `DoctorPolicy::create`, dan `UserPolicy::create` menolak Admin cabang (`isBranchScopedAdmin`); `UpdateBranch` hanya menulis `name` dan `address` untuk Admin cabang dan `UpdateBranchRequest` menolak `timezone` serta `is_active` darinya; `DoctorPolicy::updateBranches` dan `updateStatus` serta `DoctorAssistantInvitePolicy::create` tidak mengizinkannya. Aturan: Admin cabang boleh, hanya untuk cabangnya (dan hanya hubungan dokter dengan cabangnya bila dokter juga praktik di cabang lain). |
-| Hak Admin cabang untuk WhatsApp cabangnya | Route `admin.whatsapp.*` hanya untuk role `superadmin` dengan izin `whatsapp.manage` (FormRequest, §2); Admin cabang belum boleh. |
+| Hak Admin cabang untuk WhatsApp cabangnya | Route `admin.whatsapp.*` hanya untuk role `superadmin` dengan izin `whatsapp.manage` (ability `manage-whatsapp`, §4.1); Admin cabang belum boleh. |
 | Batas kuota per cabang | Belum ada (validasi kuota 1–65535 di lima FormRequest). |
 | `StoreBranchRequest.php:21`, `UpdateBranchRequest.php:23`, `UpdateBranch.php:13,25` | Zona waktu menerima zona IANA mana pun yang valid dan diganti tanpa memeriksa sesi cabang. Aturan: hanya `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`; penggantian ditolak dengan penjelasan bila cabang punya sesi mendatang, termasuk yang Dibatalkan ([spec-aturan-operasional.md §4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)). |
 | `AcceptAssistantInvite::handle` (`app/Actions/Assistants/AcceptAssistantInvite.php:20–36`) | Tidak memeriksa penugasan atau sesi asisten di cabang lain. Aturan: bentrok lintas cabang tidak menolak penerimaan tetapi menampilkan peringatan ([spec-aturan-operasional.md §4.10](spec-aturan-operasional.md#410-penugasan-asisten-dan-onboarding)); `CompleteAssignmentOnboarding` menyimpan jadwal lewat `SavePracticeSchedule` milik domain 03, yang tunduk pada aturan jalur yang sama. |
@@ -276,8 +277,8 @@ Status HTTP: tanpa izin/peran 403; di luar lingkup 404; validasi 422; kode undan
 | Controller | `app/Http/Controllers/Admin/{BranchController, DoctorController, UserController, UserPasswordResetController, DoctorAssistantInviteController}.php`, `app/Http/Controllers/Staff/{AssistantInviteController, AssistantAssignmentController, AssignmentOnboardingController, DashboardController}.php` |
 | FormRequest | `app/Http/Requests/Admin/`, `app/Http/Requests/Staff/` (nama di §2) |
 | Action | `app/Actions/Admin/`, `app/Actions/Assistants/` |
-| Policy | `app/Policies/{BranchPolicy, DoctorPolicy, UserPolicy, DoctorAssistantInvitePolicy, DoctorAssistantAssignmentPolicy}.php` |
-| Gerbang | `app/Providers/AppServiceProvider.php` (`configureAdminWithoutBranchGate`), `app/Http/Middleware/EnsureAssignmentOnboardingIsComplete.php` |
+| Policy | `app/Policies/{BranchPolicy, DoctorPolicy, UserPolicy, DoctorAssistantInvitePolicy, DoctorAssistantAssignmentPolicy, WhatsappConnectionPolicy}.php` |
+| Gerbang | `app/Providers/AppServiceProvider.php` (`configureAdminWithoutBranchGate`; `Gate::define('manage-whatsapp')` di `boot()`), `app/Http/Middleware/EnsureAssignmentOnboardingIsComplete.php` |
 | Model | `app/Models/{User, Clinic, Branch, Doctor, DoctorBranch, DoctorAssistantInvite, DoctorAssistantAssignment}.php` (relasi: `User::doctor`, `adminBranches`, `assistantAssignments`; `Doctor::branches`, `activeBranches`; `Branch::admins`, `doctors`; scope `DoctorBranch::operableBy`) |
 | Enum | `app/Enums/{InviteStatus, AssignmentStatus}.php` (`AccountStatus` milik 01) |
 | Resource | `app/Http/Resources/{AdminUserResource, AdminAccessOptionResource, BranchResource, BranchOptionResource, BranchAdminDoctorResource, DoctorResource, StaffAssistantResource, AssistantInviteResource, AssistantInviteListResource, AssignmentOnboardingResource, UserResource}.php` |

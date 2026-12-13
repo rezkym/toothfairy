@@ -240,7 +240,7 @@ Aturan penulisan dan katalog aksi ada di [spec-audit-aksi.md](spec-audit-aksi.md
 
 Tidak ada tombol untuk OTP dan kode OTP tidak pernah tampil. Pembacaan status dan antrean tidak diaudit. Hak lihat kelompok `whatsapp` sekarang: hanya lingkup `all` (Superadmin); `whatsapp` tidak ada di `BranchAuditScope::ADMIN_LOG_NAMES` (`BranchAuditScope.php:17`) maupun di jenis praktik (`PracticeAuditScope.php:16–26`), sehingga Admin cabang tidak melihat jejak aksi WhatsApp cabangnya sendiri. Apakah itu berubah belum diputuskan (§8). Hak aksi (Superadmin semua; Admin cabang untuk cabangnya, tanpa nomor utama dan tanpa OTP): [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) dan [11-admin-settings/spec.md](../11-admin-settings/spec.md).
 
-Keadaan kode: hanya `reset_whatsapp_pairing` yang diaudit (`app/Actions/Admin/ResetWhatsappPairing.php:39–43`). Admin cabang belum punya akses WhatsApp (`routes/admin.php:48–49`, `can:whatsapp.manage` hanya Superadmin menurut `RoleAndPermissionSeeder.php`).
+Keadaan kode: hanya `reset_whatsapp_pairing` yang diaudit (`app/Actions/Admin/ResetWhatsappPairing.php:39–43`). Admin cabang belum punya akses WhatsApp (route `admin.whatsapp.*` dijaga ability `manage-whatsapp`: role `superadmin` dan izin `whatsapp.manage`).
 
 ### 4.7 Audit pembatalan sesi otomatis; riwayat jadwal mundur bukan catatan aktivitas
 
