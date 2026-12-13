@@ -366,6 +366,7 @@ Keputusan lama yang masih berlaku:
 - DL-37, DL-38 — kode undangan 8 karakter tampil sekali dan disimpan SHA-256; Superadmin membuat akun dokter/asisten, asisten bergabung lewat kode.
 - DL-59 — Superadmin utama dilindungi, aturan aksi pengguna menurut pelaku; Superadmin mengubah cabang praktik dan status dokter.
 - D-473 — dokumen mengikuti aplikasi saat ini: jumlah izin role Admin dan perilaku test Browser kelola pengguna ditulis sesuai kode, bukan sesuai rancangan lama.
+- D-560 — Aturan dan isi layar hak Admin cabang (akun dokter dan asisten, dokter, zona waktu dan status cabang, undangan asisten) dan layar jam buka cabang disetujui user, dan susunan layar serta menunya dibuat mengikuti design system saat tiket lalu diperiksa user saat meninjau hasil paket; alasan: keputusan user 13 Des 2026 (rancangan tidak perlu dibahas dua kali).
 - D-540 — Istilah “Toleransi pasien terlambat (pengaturan dokter)” didefinisikan di domain 03; domain ini hanya menautkannya, karena kolomnya milik tabel dokter dan arti istilahnya milik jadwal dan sesi.
 
 ## 8. Hal terbuka
