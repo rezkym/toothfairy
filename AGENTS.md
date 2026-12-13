@@ -59,7 +59,7 @@ Pekerjaan UI tambahan:
 - Menjalankan suite test penuh di Mac atau membebani CPU dengan beban buatan.
 - Yang sudah diizinkan: `git init`, commit, membuat branch, dan push branch kerja untuk membuka PR. Nama dan asal branch, tujuan PR, dan siapa yang menggabungkan: [`05-code-style.md`](project_doc/05-code-style.md#75-branch-dan-alur-menuju-staging) (lihat aturan commit di bawah).
 - Menggabungkan paket ke `pre-staging` hanya setelah user menyetujui hasil paket; menggabungkan `pre-staging` ke `staging` hanya atas izin user. Tidak ada paket yang langsung masuk `staging`.
-- Menambah fitur, halaman, atau layar di luar dokumen, mengubah aturan atau keputusan yang sudah disetujui, menghapus data, menambah paket Composer/npm, dan teks yang terlihat pasien yang belum tertulis di dokumen: naik ke user ([`§7`](#7-orkestrasi-ai-dan-pembagian-model-aturan-ketat), rantai bertanya).
+- Hal yang wajib naik ke user: daftar di [§7](#7-orkestrasi-ai-dan-pembagian-model-aturan-ketat) (rantai bertanya).
 - Menyalin nilai `.env` ke dokumen, menampilkannya ke user/laporan, atau meng-commit `.env`. Membaca `.env` boleh selama tahap pengembangan. Contoh variabel ada di `.env.example`; aturan secret: [`04-security-privacy.md`](project_doc/04-security-privacy.md#secret), nama variabel: [`07-environments.md`](project_doc/07-environments.md#env).
 - Membaca isi folder `reference/` **selain**:
   - `reference/main_dashboard_ui_reference.png`;
@@ -106,7 +106,7 @@ Aturan user; wajib diikuti tanpa pengecualian. Bila sebuah butir tidak bisa dipe
 | Meninjau (baca-saja, mis. sebelum merge ke `staging`) | Claude Opus 5.5 medium (`claude` / `claude-opus-5-5` / `medium`) |
 | Menganalisa gambar/video (tangkapan layar, video referensi, cek visual hasil UI) | Claude Opus 5.5 medium (`claude` / `claude-opus-5-5` / `medium`) |
 
-- Codex dipakai lebih dulu sampai kuota pemakaiannya habis (worker gagal dimulai atau berhenti karena batas pemakaian); selanjutnya model cadangan Claude pada baris yang sama, dan kembali ke Codex setelah kuota pulih. Baris lain tidak berubah.
+- Codex dipakai lebih dulu sampai kuota pemakaiannya habis (worker gagal dimulai atau berhenti karena batas pemakaian); selanjutnya model cadangan Claude pada baris yang sama, dan kembali ke Codex setelah kuota pulih. Baris lain memakai model yang tertulis dan tidak punya cadangan.
 - "Menulis kode" mencakup setiap pekerjaan yang mengubah berkas di repo (kode, test, dokumen).
 - Worker penelusur/test **tidak memperbaiki** kode. Hasil test dilaporkan ke yang menjalankannya (mandor); mandor meneruskannya ke tukang penulis bila masih perlu perbaikan.
 - Worker peninjau hanya membaca dan menulis laporannya sendiri; temuan diteruskan mandor ke tukang penulis.
@@ -122,6 +122,8 @@ Aturan user; wajib diikuti tanpa pengecualian. Bila sebuah butir tidak bisa dipe
 
 - Spec sesuai besar pekerjaan: pekerjaan kecil cukup satu berkas spec yang menunjuk dokumen pemilik; pekerjaan besar memakai folder rancangan di `storage/logs/orca/<paket>/` yang tidak di-commit. Aturan dan kontrak hanya ditulis di `project_doc/`, tidak di spec.
 - Paling banyak 2 mandor bersamaan, dan hanya bila berkas yang diubah tidak bertabrakan; paling banyak 2 proses test di seluruh mesin; suite penuh hanya di GitHub.
+- Orchestrator utama memberi tiap paket rentang nomor D di brief; "Nomor berikutnya" di [`09-open-items.md`](project_doc/09-open-items.md) hanya diubah PR status akhir gelombang ([`08-roadmap-status.md`](project_doc/08-roadmap-status.md#pelacakan-pekerjaan-kode-terpisah)).
+- Bila user meminta perubahan atas hasil paket, PR tetap terbuka dan catatan user dikirim ke mandor yang sama; mandor dilepas hanya setelah paketnya digabung atau dibatalkan. Bila user membatalkan paket, PR ditutup tanpa merge dan status di tabel pelacakan tetap `belum`.
 - Laporan mandor memuat: ringkasan perilaku dalam bahasa sederhana; tangkapan layar 390 / 768 / 1440px bila ada UI; nomor run CI hijau; hasil peninjau; daftar keputusan kecil; status baru di tabel pelacakan.
 
 **Selalu memakai skill Orca**
@@ -152,7 +154,7 @@ Rujukan D-xx hanya di bagian ini.
 - D-14 — karakter AI dan produk ditulis di `SOUL.md` bersama `AGENTS.md` dan `DESIGN.md` di akar repo; alasan: user memintanya sebelum pengembangan dimulai.
 - D-21 — `.env` boleh dibaca selama pengembangan, nilainya tidak boleh masuk Git atau dokumen; alasan tidak tertulis di sumber.
 - D-22 — commit hanya atas nama user, tanpa atribusi AI; alasan tidak tertulis di sumber.
-- D-35 — membuat branch dan merge branch tiket ke `staging` diizinkan; push ke `main` tetap hanya atas izin user; alasan tidak tertulis di sumber; dipersempit D-575.
+- D-35 — membuat branch dan merge branch tiket ke `staging` diizinkan; push ke `main` tetap hanya atas izin user; alasan tidak tertulis di sumber; dipersempit D-575 dan D-576.
 - D-36 — TDD: test ditulis lebih dulu dari dokumen dan harapannya tidak diubah agar cocok dengan kode; alasan tidak tertulis di sumber.
 - D-380 — `pre-staging` adalah branch tetap untuk menggabung beberapa workspace, dan merge-nya ke `staging` hanya atas izin user; alasan tidak tertulis di sumber; diperjelas D-575 dan D-576.
 - D-397 — halaman depan GitHub berisi tujuan proyek dan hal lain kecuali cara setup; alasan tidak tertulis di sumber.

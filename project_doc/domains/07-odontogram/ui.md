@@ -119,7 +119,7 @@ Pil tampilan/lapisan, pengalih rahang, kartu kondisi, kotak permukaan, serta kon
 - Daftar baris tiga kolom (gigi · permukaan; kondisi; catatan), bersumber dari draf di layar. Judul "Entri kunjungan ini". Kosong: "Belum ada kondisi gigi yang dicatat."
 - Baris yang berasal dari titik awal diberi "Kondisi terakhir · {tanggal lengkap zona cabang}".
 - Entri bernilai kondisi nonaktif diberi badge "Tidak tersedia"; baris yang ditolak server tampil dengan pesan galat di barisnya.
-- Daftar ini adalah satu-satunya tampilan "riwayat" saat ini: hanya entri kunjungan itu. Perbandingan riwayat satu gigi antarkunjungan belum ada kodenya; perilakunya disetujui: panel samping "Riwayat gigi NN" yang terbuka saat sebuah gigi diklik, berisi kunjungan terbaru di atas dengan tanggal, dokter, kondisi dan permukaan, dan catatan singkat, hanya-baca, tidak ada di portal pasien ([spec.md](spec.md) §3 ODONTO-04, D-572). Susunan kolom rinci `[VERIFIKASI saat tiket]`.
+- Daftar ini adalah satu-satunya tampilan "riwayat" saat ini: hanya entri kunjungan itu. Perbandingan riwayat satu gigi antarkunjungan belum ada kodenya; perilakunya disetujui: panel samping "Riwayat gigi NN" yang terbuka saat sebuah gigi diklik, berisi kunjungan terbaru di atas dengan tanggal, dokter, kondisi dan permukaan, dan catatan singkat, hanya-baca, tidak ada di portal pasien ([spec.md](spec.md) §3 ODONTO-04). Susunan kolom rinci `[VERIFIKASI saat tiket]`.
 
 ### 3.7 Tombol tab dan permintaan perubahan
 - **Satu tombol utama:** "Simpan" (dokter atau asisten berdelegasi `odontogram`) memanggil PUT set lengkap; "Ajukan perubahan" (asisten tanpa delegasi) membuka dialog alasan dengan chip "Odontogram" (`OdontogramRequestDialog`); lainnya tanpa tombol.

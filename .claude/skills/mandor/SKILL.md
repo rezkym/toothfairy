@@ -21,11 +21,11 @@ Skill ini hanya prosedur. Aturan ada di dokumen pemiliknya; skill ini menautkann
 3. **Jalankan tukang** menurut tabel model di AGENTS §7 (Codex lebih dulu, cadangan Claude pada baris yang sama; kompleks dan sangat kompleks sesuai tabel). Spec tukang sangat rinci: bacaan wajib dan bukti baca di pesan pertamanya, berkas yang boleh diubah, bukti selesai, larangan. Tukang berurutan di workspacemu, atau `new-child` bila bersamaan dan berkasnya tidak bertabrakan; gabungkan ke branch paket dengan merge biasa.
 4. **Rantai bertanya** (AGENTS §7): jawab tukang dari dokumen; hal yang tidak terjawab atau termasuk daftar "wajib naik ke user" kamu `ask` ke orchestrator utama dengan contoh konkret. Keputusan kecil di dalam aturan diputuskan sendiri, dicatat, dan dimasukkan ke laporan.
 5. **Kapasitas:** paling banyak 2 proses test di seluruh mesin; suite penuh hanya di GitHub.
-6. **Dokumen:** perbarui dokumen pemilik, status di tabel 08, dan nomor D/PK di branch paket pada perubahan yang sama.
+6. **Dokumen:** perbarui dokumen pemilik dan ubah baris PK paketmu di tabel 08 menjadi `di pre-staging`, pada perubahan yang sama di branch paket. Nomor D hanya dari rentang di brief; jangan mengubah "Nomor berikutnya" di 09.
 7. **Peninjau wajib:** jalankan peninjau (Opus 5.5 medium, baca-saja) atas diff paket; teruskan temuan ke tukang penulis; ulangi sampai bersih sebelum melapor.
-8. **PR:** branch paket dari `origin/pre-staging` (nama dan alur: [`05-code-style.md`](../../../project_doc/05-code-style.md#75-branch-dan-alur-menuju-staging)), push, PR ke `pre-staging`, tunggu CI hijau dan catat nomor run. Jangan merge.
+8. **PR:** branch paket dari `origin/pre-staging`. Nama branch menurut [`05-code-style.md`](../../../project_doc/05-code-style.md#75-branch-dan-alur-menuju-staging) (`<tipe>/<paket-kebab-case>`): buat dengan `git switch -c <nama>` di workspacemu sebelum commit pertama bila nama workspace dari `--name` belum sesuai. Push, PR ke `pre-staging`, tunggu CI hijau dan catat nomor run. Bila `pre-staging` berubah sesudahnya, gabungkan ke branch paket dan ulangi sesuai §7.5. Jangan merge.
 9. **Lapor** dengan satu `worker_done` memuat laporan menurut AGENTS §7 (ringkasan perilaku dalam bahasa sederhana, tangkapan layar 390 / 768 / 1440px bila ada UI, nomor run CI, hasil peninjau, keputusan kecil, status baru di tabel).
-10. **Lepas tukang** (`worker-release`) segera setelah `worker_done` mereka.
+10. **Lepas tukang** (`worker-release`) segera setelah `worker_done` mereka. Bila user meminta perubahan atas paketmu, kamu tetap aktif sampai paketnya digabung atau dibatalkan.
 
 ## Larangan
 

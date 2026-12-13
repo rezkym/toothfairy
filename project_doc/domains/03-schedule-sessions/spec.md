@@ -97,7 +97,7 @@ SCHED-01 dan SCHED-02 milik [Organisasi](../02-access-organization/spec.md#3-keb
 
 ### Kuota
 
-- Kuota awal ([istilah](#6-istilah--enum)) ditetapkan per cabang, bukan satu angka untuk semua cabang; nilai bawaan seeder 5 untuk tiap cabang (BR-02) dan dapat diubah lewat aplikasi (D-108). Form tambah sesi manual, jadwal praktik, dan onboarding memakai kuota awal cabang sesi atau jadwal itu. Kuota awal tidak boleh melebihi batas maksimal kuota cabang itu. Generator menyalin kuota jadwal. Kuota sesi tersimpan dapat disunting dan pengubahan kuota awal tidak mengubah data sesi atau jadwal yang tersimpan. Bentuk simpan dan nilai kuota awal untuk cabang yang baru dibuat ditetapkan saat tiket.
+- Kuota awal ([istilah](#6-istilah--enum)) ditetapkan per cabang, bukan satu angka untuk semua cabang; nilai bawaan seeder 5 untuk tiap cabang (BR-02) dan dapat diubah lewat aplikasi. Form tambah sesi manual, jadwal praktik, dan onboarding memakai kuota awal cabang sesi atau jadwal itu. Kuota awal tidak boleh melebihi batas maksimal kuota cabang itu. Generator menyalin kuota jadwal. Kuota sesi tersimpan dapat disunting dan pengubahan kuota awal tidak mengubah data sesi atau jadwal yang tersimpan. Bentuk simpan dan nilai kuota awal untuk cabang yang baru dibuat ditetapkan saat tiket.
 - Sisa kuota adalah kapasitas dikurangi jumlah pendaftaran yang [memakai kuota](../04-booking/spec.md). Nilai dapat negatif di respons agregat. Penurunan kapasitas di bawah pemakaian ditolak. Penerimaan pendaftaran dan penguncian untuk mencegah kelebihan kuota dimiliki [Pendaftaran](../04-booking/data.md).
 - Batas bisnis bawaan adalah 10 pasien per sesi dan dapat diubah lewat [tabel kuota per cabang](../11-admin-settings/ui.md), yang memuat kuota awal dan batas maksimal tiap cabang. Superadmin menetapkan nilai itu, menerapkannya massal ke semua cabang atau ke satu cabang, serta melihat nilai beserta siapa dan kapan terakhir mengubahnya. Admin cabang hanya mengubah kuota cabangnya sesuai [hak akses](../02-access-organization/spec.md). Validasi memakai batas yang berlaku pada simpanan baru di lima isian kuota. Data tersimpan tidak diubah otomatis. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
@@ -194,7 +194,7 @@ Enum `SystemSettingKey` dan pengelolaan `system_settings` dimiliki [Pengaturan s
 - D-105 — Jadwal umum memilih praktik aktif, menghitung kapasitas di SQL dan mengirim daftar field publik.
 - D-106 — Pemilih dokter dan tanggal dapat dioperasikan dengan keyboard, dan teks horizon mengikuti konfigurasi.
 - D-107 — Jadwal umum membuka login dari aksi utama dan mempertahankan posisi saat filter berganti.
-- D-108 — Kuota awal dapat diatur lewat aplikasi sehingga perubahan operasional tidak memerlukan edit basis data.
+- D-108 — Kuota awal dapat diatur lewat aplikasi sehingga perubahan operasional tidak memerlukan edit basis data; diperjelas D-564.
 - D-155 — Ringkasan publik dibatasi pada angka sesi tanpa identitas pasien.
 - D-158 — Kartu yang tampil memperbarui ringkasan sesinya sendiri dan menunjukkan kesegaran data.
 - D-206 — Data demo hanya dijalankan di lingkungan yang diizinkan.
@@ -223,7 +223,7 @@ Enum `SystemSettingKey` dan pengelolaan `system_settings` dimiliki [Pengaturan s
 - D-444 — Penolakan di luar lingkup memakai 404 agar keberadaan data tidak terungkap.
 - D-452 — Ringkasan publik hanya membaca agar akses tamu tidak memutasi pendaftaran.
 - D-453 — Pemberitahuan perubahan sesi dan daftar pasien terdampak mendukung tindak lanjut petugas dan pasien.
-- D-466 — Batas kuota dapat berbeda antarcabang dan Superadmin memerlukan visibilitas semua perubahan.
+- D-466 — Batas kuota dapat berbeda antarcabang dan Superadmin memerlukan visibilitas semua perubahan; diperjelas D-564.
 - D-469 — Jam generator mengikuti UTC dan tanggal sesi mengikuti cabang agar acuan masing-masing jelas.
 - D-471 — Cakupan uji dan data seeder jadwal dimiliki domain ini agar rujukan tetap dekat dengan perubahan jadwal.
 - D-473 — Contoh teknis mengikuti bentuk Resource yang dipakai dan batas alat uji ditulis sesuai kode.

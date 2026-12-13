@@ -61,8 +61,8 @@ Tabel `consents` (bukti persetujuan per akun dan versi: `user_id`, `consent_text
 ### B. Rancangan disetujui: kuota maksimal 10 per sesi, per cabang
 
 Aturan yang disetujui user:
-- Batas bisnis kuota awal adalah **maksimal 10 pasien per sesi**, dapat diubah.
-- Kuota awal dan batas maksimal ada per cabang dan ditampilkan sebagai tabel (satu baris per cabang); kuota awal tidak boleh melebihi batas maksimal cabang itu. Bentuk simpan di basis data dan nilai kuota awal cabang baru ditetapkan saat tiket `[VERIFIKASI saat tiket]`.
+- Batas bisnis bawaan (batas maksimal kuota per sesi) adalah **maksimal 10 pasien per sesi** per cabang, dapat diubah.
+- Kuota awal dan batas maksimal ada per cabang dan ditampilkan sebagai tabel (satu baris per cabang); aturan kuota awal dan batas maksimalnya dimiliki [03-schedule-sessions](../03-schedule-sessions/spec.md). Bentuk simpan di basis data dan nilai kuota awal cabang baru ditetapkan saat tiket `[VERIFIKASI saat tiket]`.
 - Superadmin menetapkan nilai, menerapkannya ke **semua cabang** atau **satu cabang**, dan melihat kuota semua cabang. Tiap baris menyimpan atau menurunkan siapa dan kapan terakhir mengubah; riwayat lengkap di catatan aktivitas.
 - Admin cabang hanya mengubah kuota cabangnya sendiri.
 - Data jadwal dan sesi yang sudah ada tidak diubah otomatis.

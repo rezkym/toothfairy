@@ -72,7 +72,7 @@ Kolom: Cabang, Nomor WhatsApp, Nama akun, Status (Tersambung, Terputus, Perlu sc
 - Aksi "Kirim sekarang": memajukan pesan ke depan antrean nomor itu, tetap lewat jeda minimal antarpesan.
 - Aksi "Kirim ulang": untuk pesan gagal final.
 - Pesan OTP tampil hanya untuk Superadmin dan tanpa tombol; kode OTP tidak pernah tampil.
-- Sumber data: daftar antrean dari service ([backend.md](backend.md) §1, `GET /internal/queue`). Kontrak itu tidak memuat nama pasien dan nama cabang; aplikasi utama mengisi kedua kolom itu dari data pendaftaran lewat `request_id` dan service tidak menyimpan nama (D-571).
+- Sumber data: daftar antrean dari service ([backend.md](backend.md) §1, `GET /internal/queue`). Kontrak itu tidak memuat nama pasien dan nama cabang; aplikasi utama mengisi kedua kolom itu dari data pendaftaran lewat `request_id` dan service tidak menyimpan nama.
 - Cara data diperbarui dan menghitung mundur (polling, muat ulang manual) `[VERIFIKASI saat tiket]`.
 
 ## 3. Komponen domain
@@ -99,7 +99,7 @@ Teks baku umum ada di [design/05-ux-writing.md](../../design/05-ux-writing.md).
 
 Aturan: label tidak memakai "Terkirim" atau "Sampai", karena sistem hanya tahu pesan diterima klien WhatsApp, bukan sampai atau dibaca.
 
-**Label status sambungan** (`WhatsappConnectionState::label()`, `app/Enums/WhatsappConnectionState.php:14-16`): keadaan kode sekarang Terhubung, Terputus, Perlu pairing. Label yang disetujui untuk semua layar: Tersambung, Terputus, Perlu scan QR, dan Belum diatur untuk cabang tanpa nomor sendiri (D-569, [spec.md](spec.md) §6); label enum diganti saat pekerjaan kode terpisah dikerjakan.
+**Label status sambungan** (`WhatsappConnectionState::label()`, `app/Enums/WhatsappConnectionState.php:14-16`): keadaan kode sekarang Terhubung, Terputus, Perlu pairing. Label yang disetujui untuk semua layar: Tersambung, Terputus, Perlu scan QR, dan Belum diatur untuk cabang tanpa nomor sendiri ([spec.md](spec.md) §6); label enum diganti saat pekerjaan kode terpisah dikerjakan.
 
 **Teks lain milik layar status** (toast pairing ulang, ringkasan Sehat dan Bermasalah, alasan, teks kosong): `lang/id/whatsapp.php` dan [11-admin-settings/ui.md](../11-admin-settings/ui.md) §4.
 

@@ -225,7 +225,7 @@ Catatan ID: OPS-06 dihapus. OPS-07 dan OPS-09 dimiliki [11-admin-settings](../11
 
 **Status pengiriman (`WhatsappDeliveryState`)**: `queued` → `attempted` → `accepted_by_client` | `failed` | `connection_disconnected`. Keadaan sekarang: Laravel hanya menulis hasil tiap panggilan job (`accepted_by_client`, `failed`, `connection_disconnected`) di `whatsapp_delivery_attempts`; `queued` dan `attempted` ada di enum dan label tetapi tidak ditulis job.
 
-**Rancangan disetujui:** status pesan di service `queued`, `sending`, `accepted_by_client`, `failed`, `connection_disconnected`. Nama `sending` dan `attempted` disatukan menjadi satu istilah saat tiket (D-570). Gagal final bisa diantre ulang lewat "Kirim ulang" (kecuali OTP).
+**Rancangan disetujui:** status pesan di service `queued`, `sending`, `accepted_by_client`, `failed`, `connection_disconnected`. Nama `sending` dan `attempted` disatukan menjadi satu istilah saat tiket. Gagal final bisa diantre ulang lewat "Kirim ulang" (kecuali OTP).
 
 ## 6. Istilah & enum
 
@@ -247,7 +247,7 @@ Catatan ID: OPS-06 dihapus. OPS-07 dan OPS-09 dimiliki [11-admin-settings](../11
 | `disconnected` | Terputus |
 | `needs_pairing` | Perlu pairing |
 
-Label tampilan yang disetujui untuk semua layar WhatsApp (tabel nomor, kartu status, ringkasan): `connected` → "Tersambung", `disconnected` → "Terputus", `needs_pairing` → "Perlu scan QR", dan "Belum diatur" untuk cabang yang belum punya nomor sendiri (D-569). Label "Terhubung" dan "Perlu pairing" di tabel di atas adalah keadaan kode sekarang dan diganti saat pekerjaan kode terpisah dikerjakan ([ui.md](ui.md) §3).
+Label tampilan yang disetujui untuk semua layar WhatsApp (tabel nomor, kartu status, ringkasan): `connected` → "Tersambung", `disconnected` → "Terputus", `needs_pairing` → "Perlu scan QR", dan "Belum diatur" untuk cabang yang belum punya nomor sendiri. Label "Terhubung" dan "Perlu pairing" di tabel di atas adalah keadaan kode sekarang dan diganti saat pekerjaan kode terpisah dikerjakan ([ui.md](ui.md) §4).
 
 **`WhatsappDeliveryState`** (`app/Enums/WhatsappDeliveryState.php`; kolom `whatsapp_delivery_attempts.delivery_state`)
 

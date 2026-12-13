@@ -121,8 +121,8 @@ Catatan ID: OPS-06 dihapus. Kasus uji TC-32 (Baileys disconnected) dan TC-53 (Su
 ### B. Rancangan disetujui user (belum di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md))
 
 **4.B.1 Kuota per cabang (maksimal 10 pasien per sesi).**
-- Batas bisnis kuota awal: **maksimal 10 pasien per sesi**, dapat diubah.
-- Tampilan: **tabel per cabang** (satu baris per cabang) di layar, dengan kolom **kuota awal** di samping **batas maksimal** ([istilah kuota awal](../03-schedule-sessions/spec.md#6-istilah--enum)). Kuota awal tidak boleh melebihi batas maksimal cabang itu. Tabel ini menggantikan seksi global "Kuota default sesi". Bentuk simpan di basis data dan nilai kuota awal untuk cabang yang baru dibuat ditetapkan saat tiket ([data.md](data.md) §1.B). Superadmin menetapkan nilai, menerapkannya ke semua cabang atau ke satu cabang, dan melihat kuota semua cabang. Admin cabang hanya mengubah kuota cabangnya sendiri (rancangan disetujui yang belum diterapkan di kode).
+- Batas bisnis bawaan (batas maksimal kuota per sesi): **maksimal 10 pasien per sesi** per cabang, dapat diubah.
+- Tampilan: **tabel per cabang** (satu baris per cabang) di layar, dengan kolom **kuota awal** di samping **batas maksimal** ([istilah kuota awal](../03-schedule-sessions/spec.md#6-istilah--enum)). Aturan kuota awal dan batas maksimalnya dimiliki [03-schedule-sessions](../03-schedule-sessions/spec.md). Tabel ini menggantikan seksi global "Kuota default sesi". Bentuk simpan di basis data dan nilai kuota awal untuk cabang yang baru dibuat ditetapkan saat tiket ([data.md](data.md) §1.B). Superadmin menetapkan nilai, menerapkannya ke semua cabang atau ke satu cabang, dan melihat kuota semua cabang. Admin cabang hanya mengubah kuota cabangnya sendiri (rancangan disetujui yang belum diterapkan di kode).
 - Tiap baris menampilkan siapa dan kapan terakhir mengubah nilainya, mis. "Diubah Admin cabang Bukittinggi, 12 Des 10.15". Riwayat lengkap ada di catatan aktivitas. Tidak ada notifikasi lonceng untuk perubahan kuota.
 - Data jadwal dan sesi yang sudah ada tidak diubah otomatis.
 - Keadaan kode sekarang: satu nilai global, batas 65535 di lima FormRequest ([backend.md](backend.md) §2), pesan "Kuota default maksimal 65535." (`lang/id/system-settings.php:13`), bawaan seeder 5 (`SystemSettingSeeder.php:15`). Test yang mengunci 65535: [tests.md](tests.md) §3.
@@ -177,7 +177,7 @@ Tidak ada transisi ke "terhapus" atau "nonaktif tanpa pengganti".
 | `needs_pairing` | `problem` | `needs_pairing` ("Perlu pairing") |
 | layanan tidak terjangkau (`connection` null) | `problem` | `unreachable` ("Layanan tidak dapat dihubungi") |
 
-(`WhatsappStatusData.php:22-40`; `lang/id/whatsapp.php:7-11`.) Label yang disetujui untuk semua layar WhatsApp ("Tersambung", "Terputus", "Perlu scan QR") menggantikan label kode ini saat pekerjaan kode terpisah dikerjakan: [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §6 (D-569).
+(`WhatsappStatusData.php:22-40`; `lang/id/whatsapp.php:7-11`.) Label yang disetujui untuk semua layar WhatsApp ("Tersambung", "Terputus", "Perlu scan QR") menggantikan label kode ini saat pekerjaan kode terpisah dikerjakan: [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §6.
 
 **Pengaturan sistem:** tidak ada status; satu nilai yang ditimpa.
 
