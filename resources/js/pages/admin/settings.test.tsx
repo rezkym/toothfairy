@@ -10,6 +10,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
+import type { AuditRetentionRow } from '@/components/admin/audit-retention-section';
 import Settings from '@/pages/admin/settings';
 
 const state = vi.hoisted(() => ({
@@ -20,6 +21,7 @@ const state = vi.hoisted(() => ({
 // `Form` tiruan berlangganan ke `state.errors`: halaman dikompilasi dengan memoisasi, jadi `rerender` dengan props sama tidak
 // merender ulang anak `Form`. Berlangganan meniru Inertia yang mendorong `errors` baru ke form yang sama setelah server menjawab.
 vi.mock('@inertiajs/react', () => ({
+    router: { patch: vi.fn() },
     Head: ({ title }: { title?: string }) => <title>{title}</title>,
     Form: ({ children }: { children: (state: object) => ReactNode }) => {
         const errors = useSyncExternalStore(
@@ -49,9 +51,28 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
+const AUDIT_RETENTION: AuditRetentionRow[] = [
+    {
+        log_name: 'medical-records',
+        label: 'Rekam medis',
+        locked: true,
+        retention: 'forever',
+    },
+    {
+        log_name: 'auth',
+        label: 'Akun & login',
+        locked: false,
+        retention: 5,
+        estimates: { '1': 120, '2': 40, '3': 0 },
+    },
+];
+
 function renderPage(capacity = 5) {
     return render(
-        <Settings systemSettings={{ default_session_capacity: capacity }} />,
+        <Settings
+            systemSettings={{ default_session_capacity: capacity }}
+            auditRetention={AUDIT_RETENTION}
+        />,
     );
 }
 
@@ -183,5 +204,31 @@ describe('admin/settings (OPS-07, D-109)', () => {
 
         expect(screen.queryByText('Pengaturan ini tidak tersedia.')).toBeNull();
         expect(document.querySelector('#key-error')).toBeNull();
+    });
+
+    // D-605, domains/11-admin-settings/ui.md §2.B: seksi "Masa simpan catatan aktivitas" ada di bawah seksi kuota; seksi kuota tidak berubah.
+    it('D-605, ui.md §2.B: seksi masa simpan catatan aktivitas tampil di bawah seksi kuota dari prop auditRetention', () => {
+        renderPage();
+
+        const sections = [
+            ...document.querySelectorAll<HTMLElement>(
+                '[data-test^="settings-section-"]:not([data-test="settings-section-label"]):not([data-test="settings-section-panel"])',
+            ),
+        ].map((element) => element.dataset.test);
+        expect(sections).toEqual([
+            'settings-section-default-session-capacity',
+            'settings-section-audit-retention',
+        ]);
+        expect(
+            document.querySelectorAll('[data-test^="audit-retention-row-"]'),
+        ).toHaveLength(2);
+    });
+
+    it('D-605: tombol Simpan kuota tetap satu-satunya tombol submit di halaman', () => {
+        renderPage();
+
+        expect(document.querySelectorAll('button[type="submit"]').length).toBe(
+            1,
+        );
     });
 });
