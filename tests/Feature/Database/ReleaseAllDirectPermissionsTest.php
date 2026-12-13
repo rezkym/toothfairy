@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Branch;
+use App\Models\Doctor;
+use App\Models\DoctorBranch;
 use App\Models\User;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
@@ -114,4 +116,41 @@ it('D-579: aman di database tanpa akun berizin langsung (tidak ada audit) dan do
     radAllMigration()->down();
 
     expect(radAllDirect($user))->toBe([]);
+});
+
+it('D-579, 10-reports-audit §4.2: catatan pelepasan punya tautan cabang dan praktik yang sama dengan update_user_access dari UI, tanpa pelaku', function () {
+    $branch = Branch::factory()->create();
+    $doctorUser = User::factory()->create()->assignRole('doctor');
+    $doctor = Doctor::factory()->for($doctorUser)->create();
+    DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'is_active' => true]);
+    $assistant = User::factory()->assistantOf($doctor, $branch)->create()->assignRole('assistant');
+    $admin = User::factory()->adminOf($branch)->create();
+    $accounts = [$doctorUser, $assistant, $admin];
+    foreach ($accounts as $account) {
+        $account->givePermissionTo('reports.view');
+    }
+
+    // Pembanding: catatan yang ditulis aplikasi (bentuk sama dengan UpdateUserAccess) untuk akun yang sama, sebelum migration.
+    $reference = [];
+    foreach ($accounts as $account) {
+        activity('access')->performedOn($account)->withProperties([
+            'giver_user_id' => null, 'receiver_user_id' => $account->id, 'scope' => ['assignment_ids' => []],
+            'before' => ['roles' => $account->getRoleNames()->all(), 'permissions' => ['reports.view']],
+            'after' => ['roles' => $account->getRoleNames()->all(), 'permissions' => []],
+        ])->log('update_user_access');
+        $reference[$account->id] = Activity::query()->latest('id')->firstOrFail();
+    }
+    $linksOf = fn (Activity $log): array => [
+        DB::table('activity_log_branches')->where('activity_log_id', $log->id)->pluck('branch_id')->sort()->values()->all(),
+        DB::table('activity_log_practices')->where('activity_log_id', $log->id)->get(['doctor_id', 'branch_id'])->map(fn (object $row): array => [$row->doctor_id, $row->branch_id])->all(),
+    ];
+
+    radAllMigration()->up();
+
+    foreach ($accounts as $account) {
+        $released = Activity::query()->where('subject_id', $account->id)->where('id', '>', $reference[$account->id]->id)->sole();
+        expect($released->causer_id)->toBeNull()
+            ->and($linksOf($reference[$account->id])[0])->toBe([$branch->id])
+            ->and($linksOf($released))->toBe($linksOf($reference[$account->id]));
+    }
 });
