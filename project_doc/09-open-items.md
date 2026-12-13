@@ -362,7 +362,7 @@ Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua b
 
 ### Klinis dan odontogram
 
-- Penguncian optimistis untuk semua simpanan klinis, dimulai dari test lost update. Keputusan terkait: D-495.
+- Penguncian optimistis untuk semua simpanan klinis, dimulai dari test lost update; bentuk penanda sudah ditetapkan (odontogram per kunjungan, periodontal per gigi), nama kolom atau tabel ditetapkan saat tiket. Keputusan terkait: D-495, D-554.
 - Test Browser tombol Spasi pada kotak tanpa `can_drag`. Keputusan terkait: D-487.
 - Fitur perbandingan riwayat gigi, setelah [OQ-118](#oq-118) disetujui. Keputusan terkait: D-445.
 - Laporan dan ekspor menandai angka tindakan "dari teks bebas, belum sah" sampai katalog tindakan ada. Keputusan terkait: D-476.
