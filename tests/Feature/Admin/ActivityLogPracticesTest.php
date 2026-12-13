@@ -82,8 +82,12 @@ dataset('pemetaan jenis log ke praktik', function () {
     $cases['appointments cancel_appointment'] = ['appointments', 'cancel_appointment', fn ($t) => ['appointment_session_id' => $sessionOf($t)->id], null, $pair];
     $cases['appointments reschedule_appointment (before/after)'] = ['appointments', 'reschedule_appointment', fn ($t) => ['before' => ['appointment_session_id' => $sessionOf($t)->id], 'after' => ['appointment_session_id' => null]], null, $pair];
     $cases['doctor-settings update_late_tolerance (cabang NULL)'] = ['doctor-settings', 'update_late_tolerance', fn ($t) => ['doctor_id' => $t->docA->id], null, fn ($t) => [$t->docA->id.':-']];
-    foreach (['update_doctor_branch_status', 'create_assistant_invite', 'revoke_assistant_invite', 'accept_assistant_invite', 'complete_assignment_onboarding', 'revoke_assignment', 'grant_medical_edit_delegation', 'revoke_medical_edit_delegation', 'request_medical_edit_delegation', 'approve_medical_edit_delegation_request', 'reject_medical_edit_delegation_request'] as $d) {
+    foreach (['update_doctor_branch_status', 'create_assistant_invite', 'revoke_assistant_invite', 'accept_assistant_invite', 'complete_assignment_onboarding', 'revoke_assignment'] as $d) {
         $cases["access {$d}"] = ['access', $d, fn ($t) => $scope($t), null, $pair];
+    }
+    // D-600: lima aksi delegasi edit kini kelompok `medical-edit-rights` (pemetaan praktik sama dengan `access`).
+    foreach (['grant_medical_edit_delegation', 'revoke_medical_edit_delegation', 'request_medical_edit_delegation', 'approve_medical_edit_delegation_request', 'reject_medical_edit_delegation_request'] as $d) {
+        $cases["medical-edit-rights {$d}"] = ['medical-edit-rights', $d, fn ($t) => $scope($t), null, $pair];
     }
     $cases['access update_doctor_branches (before/after.branch_ids)'] = ['access', 'update_doctor_branches', fn ($t) => ['scope' => ['doctor_id' => $t->docA->id], 'before' => ['branch_ids' => [$t->a->id]], 'after' => ['branch_ids' => [$t->a->id, $t->b->id]]], null, fn ($t) => [$t->docA->id.':'.$t->a->id, $t->docA->id.':'.$t->b->id]];
 

@@ -123,7 +123,7 @@ function practiceLogs(Doctor $doctor, Branch $branch): array
         'status praktik cabang' => scopeLog('access', 'update_doctor_branch_status', ['scope' => $scope, 'before' => ['is_active' => true], 'after' => ['is_active' => false]], $doctor->user),
         'undangan asisten' => scopeLog('access', 'create_assistant_invite', ['scope' => [...$scope, 'invite_id' => 1, 'assignment_id' => null]]),
         'penugasan asisten' => scopeLog('access', 'revoke_assignment', ['scope' => [...$scope, 'assignment_id' => 1]]),
-        'delegasi edit' => scopeLog('access', 'grant_medical_edit_delegation', ['scope' => [...$scope, 'delegation_id' => 1]]),
+        'delegasi edit' => scopeLog('medical-edit-rights', 'grant_medical_edit_delegation', ['scope' => [...$scope, 'delegation_id' => 1]]),
     ];
 }
 
@@ -226,7 +226,7 @@ it('D-250 (2): dokter melihat siapa membaca riwayat lintas dokter miliknya (doct
 
 it('D-250 (1): filter jenis log dokter hanya menawarkan jenis yang boleh dilihat; log_name di luar lingkup ditolak (422)', function () {
     $this->actingAs($this->userA)->get('/admin/audit-log')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('options.log_names', fn ($names) => collect($names)->pluck('value')->sort()->values()->all() === ['access', 'appointments', 'doctor-settings', 'medical-files', 'medical-records', 'schedules']));
+        ->where('options.log_names', fn ($names) => collect($names)->pluck('value')->sort()->values()->all() === ['access', 'appointments', 'doctor-settings', 'medical-edit-rights', 'medical-files', 'medical-records', 'schedules']));
 
     foreach (['auth', 'system-settings', 'whatsapp', 'reports', 'patients', 'branches', 'consents', 'tooth-conditions'] as $logName) {
         $this->actingAs($this->userA)->get('/admin/audit-log?log_name='.$logName)->assertSessionHasErrors('log_name');
@@ -266,7 +266,7 @@ it('D-250 (2): asisten tidak pernah melihat medical-*, juga untuk kunjungan dokt
     expect($seen)->toEqualCanonicalizing(array_values($mine))->and($seen)->not->toContain(...array_values($medical));
     $this->actingAs($this->assistant)->get('/admin/audit-log?log_name=medical-records')->assertSessionHasErrors('log_name');
     $this->actingAs($this->assistant)->get('/admin/audit-log')->assertInertia(fn (Assert $page) => $page
-        ->where('options.log_names', fn ($names) => collect($names)->pluck('value')->sort()->values()->all() === ['access', 'appointments', 'doctor-settings', 'schedules']));
+        ->where('options.log_names', fn ($names) => collect($names)->pluck('value')->sort()->values()->all() === ['access', 'appointments', 'doctor-settings', 'medical-edit-rights', 'schedules']));
 });
 
 it('D-250 (1): assignment Pending atau Revoked tidak memberi lingkup apa pun', function () {

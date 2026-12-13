@@ -25,9 +25,11 @@ function agedActivityLogRow(?string $logName, int $days, int $extraSeconds = 0):
     ]);
 }
 
+// D-451, D-602, 10-reports-audit/tests.md: `system-settings` terkunci selamanya, jadi bukan lagi kelompok yang dibersihkan;
+// yang tersisa = sebelas kelompok yang dapat diatur (bawaan 365 hari) + `default` (log_name tak dikenal, tetap 365 hari).
 const CLEANABLE_LOG_NAMES = [
     'auth', 'access', 'schedules', 'appointments', 'patients', 'consents', 'reports',
-    'system-settings', 'tooth-conditions', 'doctor-settings', 'whatsapp', 'default',
+    'tooth-conditions', 'doctor-settings', 'whatsapp', 'branches', 'default',
 ];
 
 it('OPS-05, D-220 (4): audit log lebih tua dari 365 hari terhapus untuk semua log selain medis', function (string $logName) {
@@ -72,8 +74,8 @@ it('D-220 (4): log medical-records dan medical-files tetap disimpan selamanya', 
     $this->assertDatabaseHas('activity_log', ['id' => $id]);
 })->with(['medical-records', 'medical-files'])->with([366, 1100, 5000]);
 
-it('D-220 (4): daftar log yang dikecualikan satu tempat', function () {
-    expect(CleanAuditLogs::RETAINED_LOG_NAMES)->toBe(['medical-records', 'medical-files']);
+it('D-451, D-602: daftar kelompok terkunci (tidak pernah dibersihkan) satu tempat, empat kelompok', function () {
+    expect(CleanAuditLogs::RETAINED_LOG_NAMES)->toBe(['medical-records', 'medical-files', 'medical-edit-rights', 'system-settings']);
 });
 
 it('D-220 (4): activitylog:clean manual selalu mengecualikan log medis, dengan argumen log maupun --days', function () {

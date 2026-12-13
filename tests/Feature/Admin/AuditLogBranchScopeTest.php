@@ -164,13 +164,13 @@ it('Q3, D-244 (6): catatan hak akses akun Admin lain di cabang yang sama tampil,
 
 // ---------------------------------------------------------------- filter jenis log
 
-it('P7, D-439, D-555, D-581: opsi filter jenis log Admin hanya jenis P7 tanpa medical-*; Superadmin tetap 14 jenis; pemegang non-Admin 403', function () {
+it('P7, D-439, D-555, D-581: opsi filter jenis log Admin hanya jenis P7 tanpa medical-*; Superadmin kini 15 jenis (D-600); pemegang non-Admin 403', function () {
     $holder = User::factory()->withCurrentConsent()->create()->givePermissionTo('audit-log.view');
 
     $admin = collect($this->actingAs($this->adminA)->get('/admin/audit-log')->inertiaProps('options')['log_names'])->pluck('value')->all();
 
-    expect($admin)->toEqualCanonicalizing(['access', 'schedules', 'appointments', 'doctor-settings', 'branches', 'auth'])
-        ->and(collect($this->actingAs($this->superadmin)->get('/admin/audit-log')->inertiaProps('options')['log_names']))->toHaveCount(14)
+    expect($admin)->toEqualCanonicalizing(['access', 'medical-edit-rights', 'schedules', 'appointments', 'doctor-settings', 'branches', 'auth'])
+        ->and(collect($this->actingAs($this->superadmin)->get('/admin/audit-log')->inertiaProps('options')['log_names']))->toHaveCount(15)
         ->and($this->actingAs($holder)->get('/admin/audit-log')->status())->toBe(403);
 });
 

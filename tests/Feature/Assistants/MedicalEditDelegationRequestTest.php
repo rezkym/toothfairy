@@ -68,7 +68,7 @@ it('ACCESS-10, D-32/D-172: asisten mengajukan pending ke dokter assignment aktif
         ->and($request->reason)->toBe('Alasan permintaan fiktif')->and($request->review_note)->toBeNull()
         ->and($request->reviewed_by_user_id)->toBeNull()->and($request->reviewed_at)->toBeNull()->and($request->medical_edit_delegation_id)->toBeNull();
     $audit = Activity::query()->sole();
-    expect($audit->log_name)->toBe('access')->and($audit->description)->toBe('request_medical_edit_delegation')
+    expect($audit->log_name)->toBe('medical-edit-rights')->and($audit->description)->toBe('request_medical_edit_delegation')
         ->and($audit->causer_id)->toBe($this->assistant->id)->and($audit->subject_type)->toBe(MedicalEditDelegationRequest::class)
         ->and($audit->subject_id)->toBe($request->id)->and($audit->properties->all())->toEqual(($this->auditProperties)($request, null));
     $notification = $this->owner->notifications()->sole();
@@ -280,7 +280,7 @@ it('D-32/D-172: tolak wajib catatan, tanpa delegasi, audit access, notifikasi da
         ->and($request->reviewed_by_user_id)->toBe($this->owner->id)->and($request->reviewed_at->equalTo(now()))->toBeTrue()
         ->and($request->medical_edit_delegation_id)->toBeNull();
     $audit = Activity::query()->sole();
-    expect($audit->log_name)->toBe('access')->and($audit->description)->toBe('reject_medical_edit_delegation_request')
+    expect($audit->log_name)->toBe('medical-edit-rights')->and($audit->description)->toBe('reject_medical_edit_delegation_request')
         ->and($audit->causer_id)->toBe($this->owner->id)->and($audit->subject_id)->toBe($request->id)
         ->and($audit->properties->all())->toEqual(($this->auditProperties)($request, 'pending'));
     $notification = $this->assistant->notifications()->sole();

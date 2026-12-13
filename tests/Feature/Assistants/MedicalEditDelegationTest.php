@@ -57,7 +57,7 @@ it('ACCESS-10, TC-28, D-169: dokter memberi delegasi dengan audit access dan toa
         ->and($delegation->can_manage_visibility)->toBeFalse()->and($delegation->status)->toBe(DelegationStatus::Active)
         ->and($delegation->revoked_at)->toBeNull()->and($delegation->valid_until->equalTo($this->validUntil))->toBeTrue();
     $audit = Activity::query()->sole();
-    expect($audit->log_name)->toBe('access')->and($audit->description)->toBe('grant_medical_edit_delegation')
+    expect($audit->log_name)->toBe('medical-edit-rights')->and($audit->description)->toBe('grant_medical_edit_delegation')
         ->and($audit->causer_id)->toBe($this->owner->id)->and($audit->subject_type)->toBe(MedicalEditDelegation::class)
         ->and($audit->subject_id)->toBe($delegation->id)->and($audit->properties->all())->toEqual([
             'giver_user_id' => $this->owner->id, 'receiver_user_id' => $this->assistant->id,
@@ -221,7 +221,7 @@ it('ACCESS-10, TC-28, D-86/D-169: dokter mencabut delegasi dengan audit access d
     expect($delegation->status)->toBe(DelegationStatus::Revoked)->and($delegation->revoked_at->equalTo(now('UTC')))->toBeTrue()
         ->and($delegation->allowed_fields)->toBe($beforeFields);
     $audit = Activity::query()->sole();
-    expect($audit->log_name)->toBe('access')->and($audit->description)->toBe('revoke_medical_edit_delegation')
+    expect($audit->log_name)->toBe('medical-edit-rights')->and($audit->description)->toBe('revoke_medical_edit_delegation')
         ->and($audit->causer_id)->toBe($this->owner->id)->and($audit->subject_id)->toBe($delegation->id)
         ->and($audit->properties->all())->toEqual([
             'giver_user_id' => $this->owner->id, 'receiver_user_id' => $this->assistant->id,
