@@ -189,7 +189,7 @@ Tidak ada transisi ke "terhapus" atau "nonaktif tanpa pengganti".
 | Versi | Nomor urut teks per jenis (1, 2, 3, ...), tidak pernah berubah isinya. Tampil "Versi n". |
 | Versi aktif | Versi yang berlaku bagi semua pengguna; tepat satu per jenis. |
 | Rollback | Mengaktifkan kembali versi lama. |
-| Kuota default sesi | Nilai bawaan jumlah pasien per sesi untuk jadwal atau sesi baru (`system_settings.default_session_capacity`). Arti dan penegakannya dimiliki [03-schedule-sessions](../03-schedule-sessions/spec.md). |
+| Kuota default sesi | Nilai bawaan jumlah pasien per sesi untuk jadwal atau sesi baru (`system_settings.default_session_capacity`). Arti dan penegakannya dimiliki [03-schedule-sessions](../03-schedule-sessions/spec.md). Bukan batas bisnis bawaan, yaitu angka maksimum yang boleh diisi ([03-schedule-sessions §6](../03-schedule-sessions/spec.md#6-istilah--enum)). |
 | Ringkasan status WhatsApp | `summary.status` di props `admin/whatsapp` (bukan enum database): `healthy` → "Sehat" bila layanan terjangkau dan Terhubung; `problem` → "Bermasalah" dengan alasan `disconnected` → "Terputus", `needs_pairing` → "Perlu pairing", `unreachable` → "Layanan tidak dapat dihubungi". Nomor pengirim tidak diketahui dan kegagalan OTP tidak mengubahnya (§4.A.5). |
 | Kontak bantuan | Nomor bantuan klinik (dan jam layanan opsional) yang diatur Superadmin; rancangan (§4.B.2). |
 | Masa simpan | Didefinisikan di [Laporan dan audit](../10-reports-audit/spec.md#62-istilah); layar pengaturannya di §4.B.3. |

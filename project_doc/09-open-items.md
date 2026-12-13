@@ -12,8 +12,8 @@
 - OQ terbuka tidak boleh diisi dengan tebakan. Bila sebuah pekerjaan membutuhkan jawabannya, tanyakan ke user.
 - Setiap OQ punya anchor `oq-NNN` dan satu dokumen pemilik. Dokumen lain hanya menautkan ke sini dan tidak menyalin isinya.
 - Rumusan "opsi" dan "rekomendasi" hanya ada bila bahan sumber merumuskannya; bila tidak ada, OQ ditulis tanpa opsi.
-- Nomor berikutnya: **D-552**, **DL-61**, **OQ-162**.
-- Cara menambah OQ: pakai nomor berikutnya (**OQ-162**), buat anchor bernama `oq-162` (elemen `a` dengan atribut `id`), tulis pertanyaan, dokumen pemilik, dan batas waktu bila ada. Satu OQ untuk satu pertanyaan.
+- Nomor berikutnya: **D-559**, **DL-61**, **OQ-163**.
+- Cara menambah OQ: pakai nomor berikutnya (**OQ-163**), buat anchor bernama `oq-163` (elemen `a` dengan atribut `id`), tulis pertanyaan, dokumen pemilik, dan batas waktu bila ada. Satu OQ untuk satu pertanyaan.
 - OQ yang sudah dijawab user dihapus dari sini; jawabannya menjadi aturan di dokumen pemilik dan baris di "Keputusan & alasan" dokumen itu.
 - Sebagian OQ lama dan OQ baru membahas hal yang berdekatan (kontras, tab, tabel). Tiap nomor tetap berdiri sendiri; tautan "lihat juga" menunjukkan keterkaitannya.
 
@@ -97,6 +97,9 @@
 <a id="oq-136"></a>
 **OQ-136 — Kuota bawaan global atau per cabang.** Pemilik: [domains/03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md). Keputusan terkait: D-466.
 
+<a id="oq-162"></a>
+**OQ-162 — Acuan batas lama sesi manual di luar blok jadwal.** Lama sesi dibatasi jam praktik jadwal (blok), dan untuk sesi manual aturan menyebut batas menurut blok praktik tetap berlaku, padahal sesi manual tidak selalu berada di dalam blok jadwal mingguan. Acuan jam praktik untuk sesi manual hanya tertulis untuk batas menit jadwal mundur. Acuan batas lama untuk sesi manual di luar blok tidak tertulis. Pemilik: [domains/03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md). Keputusan terkait: D-488.
+
 ### Pendaftaran dan antrean (domain 04 dan 05)
 
 <a id="oq-05"></a>
@@ -107,9 +110,6 @@
 
 <a id="oq-90"></a>
 **OQ-90 — Tidak Hadir di Pendaftaran mendatang.** Status Tidak Hadir belum ikut daftar pendaftaran mendatang; revisi menunggu penjelasan PRD. Pemilik: [domains/04-booking/spec.md](domains/04-booking/spec.md). Keputusan terkait: belum ada.
-
-<a id="oq-140"></a>
-**OQ-140 — Waktu kuota kembali pada Tidak Hadir.** Kapan tepatnya kuota kembali setelah pasien ditandai Tidak Hadir. Pemilik: [domains/05-queue/spec.md](domains/05-queue/spec.md). Keputusan terkait: D-475.
 
 ### Klinis, odontogram, dan kalender asisten (domain 06, 07, 08)
 
@@ -315,10 +315,10 @@ Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua b
 ### Keamanan dan konfigurasi
 
 - Cookie sesi aman: `SESSION_SECURE_COOKIE` ditambahkan di contoh konfigurasi (`.env.example`, `.env.staging.example`) dan diperiksa bersama HTTPS. Keputusan terkait: D-415.
-- Header keamanan (HSTS, CSP, anti-clickjacking, referrer) dipasang di `docker/staging/nginx.conf` dan `bootstrap/app.php`. Keputusan terkait: D-416.
+- Header keamanan global (HSTS hanya di produksi HTTPS, CSP mode laporan saja, anti-pembingkaian, referrer) dipasang di aplikasi sebagai middleware Laravel, tidak dobel di nginx, dan diuji dengan Pest; aturan: [04-security-privacy.md](04-security-privacy.md#header-keamanan-global). Keputusan terkait: D-416, D-552.
 - `LOG_LEVEL` di contoh konfigurasi: lokal `debug`, staging `info`, produksi `info`. Keputusan terkait: D-417, D-427.
 - Pembatas laju untuk `POST /verify-otp` dan `POST /reset-password`. Keputusan terkait: D-506.
-- Aturan alamat asli pengunjung masuk daftar periksa Produksi (bukan perubahan kode repo). Keputusan terkait: D-472.
+- Alamat asli pengunjung di kode repo: proxy tepercaya Laravel dari env (bukan semua perantara; daftar kosong = tanpa perantara), pengaturan `real_ip` di `docker/staging/nginx.conf`, dan test bahwa header palsu dari sumber tidak tepercaya diabaikan; nama variabel env ditetapkan saat tiket dan dicatat di [07-environments-env.md](07-environments-env.md). Daftar periksa Produksi tetap berlaku. Keputusan terkait: D-472, D-553.
 
 ### Akses dan organisasi
 
@@ -357,7 +357,7 @@ Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua b
 - Alasan wajib saat petugas memindahkan jadwal. Keputusan terkait: D-434.
 - Aksi antrean hanya pada hari sesi dan menolak sesi batal. Keputusan terkait: D-494.
 - Satu pasien per dokter dan menolak Panggil di sesi lain. Keputusan terkait: D-496, D-509.
-- Tidak Hadir mengembalikan kuota (`AppointmentStatus.php`, `RestoreAppointmentToQueue`). Keputusan terkait: D-475.
+- Tidak Hadir mengembalikan kuota saat itu juga, dalam transaksi yang sama dengan perubahan status (`AppointmentStatus.php`, `RestoreAppointmentToQueue`). Keputusan terkait: D-475, D-556.
 - Ringkasan antrean publik hanya-baca (`SessionSummaryController.php`; ganti harapan `SessionSummaryTest.php`). Keputusan terkait: D-452.
 - Rumus Terlambat, lewat jam praktik, tampilan per peran, dan sesi lintas tengah malam beserta kartunya. Keputusan terkait: D-521, D-523, D-524, D-536.
 - Pasien Terdaftar, Terlambat, atau Menunggu yang tersisa setelah sesi lewat hanya punya Tandai Tidak Hadir dan Pindah jadwal di kartu "perlu ditangani", kalender asisten, dan halaman detail pendaftaran; Batalkan tidak ditawarkan. Keputusan terkait: D-536, D-539.
@@ -365,7 +365,7 @@ Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua b
 
 ### Klinis dan odontogram
 
-- Penguncian optimistis untuk semua simpanan klinis, dimulai dari test lost update. Keputusan terkait: D-495.
+- Penguncian optimistis untuk semua simpanan klinis, dimulai dari test lost update; bentuk penanda sudah ditetapkan (odontogram per kunjungan, periodontal per gigi), nama kolom atau tabel ditetapkan saat tiket. Keputusan terkait: D-495, D-554.
 - Test Browser tombol Spasi pada kotak tanpa `can_drag`. Keputusan terkait: D-487.
 - Fitur perbandingan riwayat gigi, setelah [OQ-118](#oq-118) disetujui. Keputusan terkait: D-445.
 - Laporan dan ekspor menandai angka tindakan "dari teks bebas, belum sah" sampai katalog tindakan ada. Keputusan terkait: D-476.
@@ -373,13 +373,13 @@ Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua b
 ### WhatsApp dan notifikasi
 
 - Urutan empat belas butir kesepakatan WhatsApp: test balapan OTP; database dan antrean service; multi-sesi; kontrak endpoint dan callback HMAC; catatan pengiriman di Laravel; alur OTP; kontak bantuan; pengirim per cabang dan penerima; teks pesan dan petunjuk Alasan; tabel WhatsApp dan hak Admin cabang; halaman Antrean pesan; peringatan sambungan lebih dari 3 menit; masa simpan "Pengiriman WhatsApp"; dokumen serta `app:whatsapp-setup`, `.env.example`, dan compose. Keputusan terkait: D-453, D-480, D-481, D-482, D-483.
-- Pemberitahuan WhatsApp "jadwal mundur", setelah tiket pengirim per cabang. Keputusan terkait: D-525.
+- Pemberitahuan WhatsApp "jadwal mundur", dikerjakan setelah paket WhatsApp per cabang selesai. Keputusan terkait: D-525.
 
 ### Desain dan engineering
 
 - Hapus primitif paginasi yang tidak terpakai. Keputusan terkait: D-420.
 - Hapus varian Badge `secondary`, `destructive`, `outline`, `SidebarRail`, dan test khususnya; varian Button `secondary` dipertahankan. Keputusan terkait: D-422, D-532.
-- Ganti ukuran arbitrer di komponen kit dengan token (`tooltip.tsx`, `checkbox.tsx`, `select.tsx`, `dropdown-menu.tsx`, `sidebar.tsx`). Keputusan terkait: D-423.
+- Ganti ukuran arbitrer di komponen kit dengan token (`tooltip.tsx`, `checkbox.tsx`, `select.tsx`, dan `dropdown-menu.tsx`; `w-[2px]` di `sidebar.tsx:329` dihapus bersama `SidebarRail`, bukan diganti token; ukuran arbitrer lain di `sidebar.tsx` (`:240,249,250,253`) tidak termasuk pekerjaan ini dan menunggu [OQ-154](#oq-154)). Keputusan terkait: D-423, D-558.
 - Beri nama pada transisi tinggi odontogram. Keputusan terkait: D-425.
 - Ganti grid arbitrer (`alert.tsx`, `table.tsx`, `tooth-detail-line-guide.tsx`, `tooth-inspector-levels.tsx`, `tooth-inspector.tsx`, `tooth-detail.tsx`, `walk-in-panel.tsx`) dan pasang penjaga token kalender di `panels/`. Keputusan terkait: D-426, D-457.
 - Hapus cadangan nama "Laravel" ganda. Keputusan terkait: D-433.
@@ -404,7 +404,8 @@ Hal berikut bukan pertanyaan untuk user. Keputusannya diambil tim teknis saat ti
 ## Keputusan & alasan
 
 - D-415 — cookie sesi diberi tanda aman agar tidak terkirim lewat HTTP biasa.
-- D-416 — header keamanan dipasang di lapisan web server dan aplikasi.
+- D-416 — header keamanan dipasang di lapisan web server dan aplikasi; lapisan pemasangan diganti D-552 (aplikasi saja).
+- D-552 — header keamanan global dipasang di aplikasi dan tidak dobel di nginx; menggantikan lapisan pemasangan pada D-416.
 - D-417 — tingkat log dibedakan per lingkungan; D-427 menetapkan nilainya.
 - D-439 — izin langsung per akun dihapus; hak ditentukan role.
 - D-440 — Admin cabang diarahkan boleh mengelola cabangnya sendiri; dirinci dan menjadi aturan lewat D-546.
@@ -415,7 +416,8 @@ Hal berikut bukan pertanyaan untuk user. Keputusannya diambil tim teknis saat ti
 - D-544 — riwayat jadwal mundur adalah data domain sesi, tidak ikut pembersihan otomatis, dan hanya tunduk pada [OQ-10](#oq-10).
 - D-545 — Admin cabang boleh memasang, mengubah, dan menghapus jadwal mundur hanya di cabangnya.
 - D-546 — hak Admin cabang atas cabangnya menjadi aturan; rekam medis, menambah cabang, dan mengatur akun Admin lain tetap di luar hak Admin cabang.
-- D-472 — aturan alamat asli pengunjung masuk daftar periksa Produksi.
+- D-472 — aturan alamat asli pengunjung masuk daftar periksa Produksi; dilengkapi D-553.
+- D-553 — alamat asli pengunjung dibaca hanya dari proxy tepercaya yang terdaftar, dan pengaturannya menjadi pekerjaan kode repo.
 - D-473 — pemeriksaan teknis dan uji beban dicatat sebagai hal terbuka.
 - D-477 — cadangan produksi wajib ada sebelum data nyata.
 - D-462 — tabel status WhatsApp disamakan dengan kontrak endpoint; kalimatnya disunting lagi saat endpoint D-453 ditambahkan.
@@ -428,4 +430,5 @@ Hal berikut bukan pertanyaan untuk user. Keputusannya diambil tim teknis saat ti
 - D-495 — simpanan klinis memakai penguncian optimistis.
 - D-510 — risiko sesi `database` pada permintaan paralel dicatat sebagai OQ-111 dan diukur dulu.
 - D-532 — varian Button `secondary` dipertahankan (merevisi D-422).
-- D-413 sampai D-543 lainnya yang dirujuk di butir di atas — alasan tertulis di berkas pemilik domain masing-masing.
+- D-556 — kuota pasien Tidak Hadir kembali saat itu juga dalam transaksi yang sama dengan perubahan status; OQ-140 ditutup.
+- D-413 sampai D-558 lainnya yang dirujuk di butir di atas — alasan tertulis di berkas pemilik domain masing-masing.

@@ -33,9 +33,11 @@ Format: `D-xx — alasan satu kalimat`. Keputusan di bagian ini jangan "diperbai
 - D-238 — Percobaan kode undangan asisten dibatasi 5 per menit per akun.
 - D-428 — Pengecualian sempit "operasi pada akun sendiri" (profil dan sandi) cukup dijaga login dan akun sesi, ditambah sandi lama untuk ganti sandi, tanpa Policy.
 - D-478 — OTP menampilkan hasil kirim nyata dengan pesan dan waktu seragam (anti-enumerasi), kirim ulang bertahap 30 → 60 → 120 detik dan 5 per jam per nomor serta per IP.
-- D-472 — Setiap server di balik perantara wajib mengatur alamat asli pengunjung dari perantara tepercaya; rincian server pengembangan sementara tidak dicatat.
+- D-472 — Setiap server di balik perantara wajib mengatur alamat asli pengunjung dari perantara tepercaya; rincian server pengembangan sementara tidak dicatat; dilengkapi D-553.
 - D-415 — `SESSION_SECURE_COOKIE` dicantumkan di contoh konfigurasi dan prosedur deploy, respons HTTPS diperiksa.
-- D-416 — Header keamanan belum ada di repo; pemeriksaannya masuk checklist sebelum data nyata dan diterapkan di lapisan deploy.
+- D-416 — Header keamanan belum ada di repo; pemeriksaannya masuk checklist sebelum data nyata dan diterapkan di lapisan deploy; lapisan pemasangan diganti D-552 (pemeriksaan di checklist tetap berlaku).
+- D-552 — Header keamanan global dipasang di aplikasi dan tidak dobel di nginx, menggantikan lapisan pemasangan pada D-416 (keputusan user, 13 Des 2026); alasan: aturan ganda bisa bertabrakan, dan pemasangan di aplikasi terbawa ke hosting mana pun serta dapat diuji otomatis. Aturan: [04-security-privacy.md](04-security-privacy.md#header-keamanan-global).
+- D-553 — Alamat asli pengunjung dibaca hanya dari proxy tepercaya yang terdaftar dan pengaturannya menjadi pekerjaan kode repo, melengkapi D-472 (keputusan user, 13 Des 2026); alasan: bila semua perantara dipercaya, header palsu melewati pembatas berbasis IP. Aturan: [04-security-privacy.md](04-security-privacy.md#alamat-asli-pengunjung).
 
 **Otorisasi**
 
