@@ -144,7 +144,7 @@ Paket yang dipakai domain ini: `barryvdh/laravel-dompdf` untuk PDF, `maatwebsite
 Sumber: `app/Http/Controllers/Admin/AuditLogController.php`, `app/Actions/Admin/ListAuditLogs.php`, `app/Support/Audit/AuditLogViewerScope.php`, `BranchAuditScope.php`, `PracticeAuditScope.php`, `app/Http/Resources/AuditLogResource.php`.
 
 **Akses dan bentuk**
-- Halaman baca-saja: satu route GET; membuka halaman tidak menulis log. Izin `audit-log.view` diperiksa di `IndexAuditLogRequest::authorize()` (`app/Http/Requests/Admin/IndexAuditLogRequest.php:17–20`), tanpa Policy.
+- Halaman baca-saja: satu route GET; membuka halaman tidak menulis log. Gerbang halaman adalah ability `view-audit-log` di `AuditLogPolicy` (izin `audit-log.view` dan salah satu role superadmin, admin, doctor, assistant; D-581, D-584), dipanggil `IndexAuditLogRequest::authorize()` lewat Gate (`app/Http/Requests/Admin/IndexAuditLogRequest.php:17–20`) tanpa logika izin sendiri.
 - Daftar terbaru dulu (`created_at`, lalu `id` menurun). Pelaku dimuat sebagai nama akun saja; subjek tidak dimuat, objek tampil tipe berlabel + ID.
 
 **Lingkup lihat** (`AuditLogViewerScope`, ditentukan role dan hubungan; izin langsung tidak ada):
@@ -321,6 +321,7 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 - D-475 — Tempat pasien Tidak Hadir dikembalikan ke kuota; kodenya terpisah dan berdampak pada metrik `registered` (§8).
 - D-444 — Tanpa izin atau peran 403, di luar lingkup 404, supaya keberadaan data yang tidak berhak diketahui tidak bocor.
 - D-439 — Hak hanya dari role dan lingkup, izin langsung dihapus, Superadmin tanpa akses rekam medis.
+- D-584 — gerbang halaman audit adalah ability `view-audit-log` di `AuditLogPolicy` (izin `audit-log.view` dan role petugas, D-581) yang dipanggil `IndexAuditLogRequest` lewat Gate, karena 05-code-style-laravel §3.6 melarang logika izin ditulis di FormRequest; perilaku tidak berubah.
 - D-581 — akun tanpa role petugas yang memegang izin lihat audit mendapat 403, dan lingkup lihatnya gagal-tertutup sebagai lapis kedua; alasan: hak hanya dari role (D-439) dan tanpa peran berarti 403 (D-444).
 - D-441 — Riwayat jenis gigi disimpan di jejak medis permanen karena jenis gigi adalah bagian rekam medis.
 - D-208 — Laporan membaca tanggal sesi di zona klinik dengan definisi metrik tertulis; klasifikasi pasien baru atau ulang memakai riwayat seluruh klinik dan hanya berupa angka (keputusan user).

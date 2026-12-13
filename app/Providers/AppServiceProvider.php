@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Models\Visit;
+use App\Policies\AuditLogPolicy;
 use App\Policies\MedicalFilePolicy;
 use App\Policies\WhatsappConnectionPolicy;
 use Carbon\CarbonImmutable;
@@ -50,6 +51,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Halaman WhatsApp tidak punya model, jadi gerbangnya ability bernama [D-583].
         Gate::define('manage-whatsapp', [WhatsappConnectionPolicy::class, 'manage']);
+        // Halaman audit log juga tanpa model: ability bernama [D-584].
+        Gate::define('view-audit-log', [AuditLogPolicy::class, 'view']);
 
         DevCommands::artisan('schedule:work', 'scheduler');
         // Antrean `otp` dibaca lebih dulu (02-architecture.md §Queue, DL-56); nama `queue` menimpa proses bawaan framework.

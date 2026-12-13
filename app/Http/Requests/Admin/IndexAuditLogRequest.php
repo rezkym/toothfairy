@@ -11,12 +11,12 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
-/** D-218: query filter halaman audit log, termasuk jumlah baris per halaman `per_page` (D-286); izin `audit-log.view` (tanpa bypass role) dan salah satu role petugas [D-439, D-581]. */
+/** D-218: query filter halaman audit log, termasuk jumlah baris per halaman `per_page` (D-286); ability `view-audit-log` (izin `audit-log.view` dan salah satu role petugas) [D-439, D-581, D-584]. */
 class IndexAuditLogRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return Gate::authorize('audit-log.view')->allowed() && $this->user()?->hasAnyRole(['superadmin', 'admin', 'doctor', 'assistant']) === true;
+        return Gate::inspect('view-audit-log')->allowed();
     }
 
     /** @return array<string, list<mixed>> */

@@ -17,7 +17,7 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 |---|---|---|---|---|
 | `staff.reports.index` | GET | `/staff/reports` | `auth` (grup `routes/staff.php:37`); izin `reports.view` diperiksa `ReportIndexRequest::authorize()` | `ReportController@index` (`routes/staff.php:86`) |
 | `staff.reports.export` | GET | `/staff/reports/export` | `auth`; izin `reports.view` dan `reports.export` diperiksa `ReportExportRequest::authorize()` | `ReportController@export` (`routes/staff.php:87`) |
-| `admin.audit-log.index` | GET | `/admin/audit-log` | `auth` (grup `routes/admin.php:15`); izin `audit-log.view` diperiksa `IndexAuditLogRequest::authorize()` | `AuditLogController@index` (`routes/admin.php:46`) |
+| `admin.audit-log.index` | GET | `/admin/audit-log` | `auth` (grup `routes/admin.php:15`); ability `view-audit-log` (`AuditLogPolicy`, D-584) dipanggil `IndexAuditLogRequest::authorize()` | `AuditLogController@index` (`routes/admin.php:46`) |
 
 - Tidak memakai middleware `can:` pada route-nya; pemeriksaan izin ada di FormRequest (§2).
 - Ekspor memakai GET: respons berupa berkas (`attachment`), tautan unduh biasa, bukan kunjungan Inertia. Tidak ada tabel `export_jobs` dan tidak ada antrean ekspor.
@@ -143,7 +143,7 @@ Domain ini **tidak punya Policy**. Otorisasi memakai izin Spatie (Gate) dan ling
 | `practice` | Dokter dan/atau asisten | Jenis praktik (`PracticeAuditScope`) |
 | `branches_practice` | Admin digabung dokter/asisten | Gabungan; `medical-*` hanya dari lingkup dokter |
 
-- Akun tanpa role admin/dokter/asisten/superadmin yang memegang `audit-log.view`: `IndexAuditLogRequest::authorize()` menolak 403 (izin `audit-log.view` **dan** salah satu dari empat role itu), dan bila `for()` tetap dipanggil akun itu tidak mendapat klausul lingkup apa pun sehingga kueri kosong (D-581). Aturan akses: [02-access-organization/spec.md](../02-access-organization/spec.md).
+- Akun tanpa role admin/dokter/asisten/superadmin yang memegang `audit-log.view`: `IndexAuditLogRequest::authorize()` menolak 403 lewat ability `view-audit-log` di `AuditLogPolicy` (izin `audit-log.view` **dan** salah satu dari empat role itu, D-584), dan bila `for()` tetap dipanggil akun itu tidak mendapat klausul lingkup apa pun sehingga kueri kosong (D-581). Aturan akses: [02-access-organization/spec.md](../02-access-organization/spec.md).
 - `constrain()` (`:138–172`): satu kueri dengan `OR` antar `EXISTS` (cabang, praktik dokter, praktik asisten), tanpa kueri per baris. Tanpa klausul apa pun → `whereRaw('1 = 0')` (gagal-tertutup, `:171`). Role dokter tanpa profil dokter tidak punya lingkup dokter dan tidak punya akses `medical-*` (`:55–56`, `canViewMedicalLogs` `:77–80`).
 - Lingkup asisten: penugasan berstatus aktif saat halaman dibuka; baris praktik dengan cabang NULL berlaku di semua cabang penugasan dokter itu (`:159–167`).
 - `allowedLogNames()` (`:93–107`): Superadmin `null` (semua); lainnya gabungan `BranchAuditScope::adminFilterLogNames()`, `PracticeAuditScope::doctorFilterLogNames()`, `operationalFilterLogNames()`. Dipakai validasi `log_name` dan opsi filter.
@@ -255,7 +255,7 @@ Aturan umum: tanpa izin atau peran 403; di luar lingkup (data yang tidak berhak 
 |---|---|
 | Route | `routes/staff.php:86–87`, `routes/admin.php:46`, `routes/console.php:18` |
 | Controller | `app/Http/Controllers/Staff/ReportController.php`, `app/Http/Controllers/Admin/AuditLogController.php` |
-| FormRequest | `app/Http/Requests/Staff/ReportIndexRequest.php`, `ReportExportRequest.php`; `app/Http/Requests/Admin/IndexAuditLogRequest.php` |
+| FormRequest | `app/Http/Requests/Staff/ReportIndexRequest.php`, `ReportExportRequest.php`; `app/Http/Requests/Admin/IndexAuditLogRequest.php`; Policy `app/Policies/AuditLogPolicy.php` |
 | Action laporan | `app/Actions/Reports/BuildOperationalReport.php`, `ExportOperationalReport.php` |
 | Ekspor | `app/Exports/OperationalReportExport.php`, `resources/views/pdf/operational-report.blade.php` |
 | Action audit | `app/Actions/Admin/ListAuditLogs.php`, `app/Actions/Admin/CleanAuditLogs.php`, `app/Actions/Audit/` (`ResolveActivityBranchIds`, `ResolveActivityPracticePairs`, `BackfillActivityLogBranches`, `BackfillActivityLogPractices`) |
