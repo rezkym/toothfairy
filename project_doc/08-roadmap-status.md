@@ -97,7 +97,7 @@ Urutan jalan gelombang 1 (paling banyak dua mandor bersamaan): paket `G1-hak-aks
 | PK-06 | Perluasan hak Admin cabang | Akses dan organisasi | G2 | ditetapkan sebelum gelombang dimulai | PK-09 (bagian zona waktu) | belum |
 | PK-07 | Hapus izin langsung per akun | Akses dan organisasi | G1 | G1-hak-akses | — | belum |
 | PK-08 | Kebijakan WhatsApp per cabang untuk Admin cabang (digabung dengan PK-44.10) | Akses dan organisasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.3, PK-07 | belum |
-| PK-09 | Zona waktu cabang hanya WIB, WITA, WIT | Akses dan organisasi | G1 | G1-cabang | — | belum |
+| PK-09 | Zona waktu cabang hanya WIB, WITA, WIT | Akses dan organisasi | G1 | G1-cabang | — | di pre-staging |
 | PK-10 | Peringatan asisten bentrok lintas cabang | Akses dan organisasi | G2 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-11 | Dokter nonaktif menutup praktik | Akses dan organisasi | G1 | G1-hak-akses | — | belum |
 | PK-12 | Izin edit rekam medis paling lama 30 hari | Akses dan organisasi | G1 | G1-rekam-medis | — | belum |

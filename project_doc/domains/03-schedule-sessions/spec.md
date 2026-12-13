@@ -85,7 +85,6 @@ SCHED-01 dan SCHED-02 milik [Organisasi](../02-access-organization/spec.md#3-keb
 
 - Jam sesi disimpan dalam UTC dan dihitung serta ditampilkan menurut zona cabang. Pilihan zona cabang hanya Asia/Jakarta, Asia/Makassar, dan Asia/Jayapura, dan zona hanya boleh diubah bila cabang belum punya sesi mendatang. Aturan data cabang ini dimiliki [Organisasi](../02-access-organization/spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik).
 - Dampaknya di domain ini: selama ada sesi mendatang, jam lokal sesi yang sudah terbit tidak bergeser dan generator tidak menerbitkan sesi di jam lama.
-- Saat ini zona cabang dapat diubah Superadmin ke zona IANA mana pun kapan saja (`UpdateBranchRequest.php:23`, `UpdateBranch.php:13,25`). Sesi tersimpan UTC sehingga jam lokal sesi yang sudah terbit bergeser. Generator menghitung jam dari zona baru (`GenerateSessions.php:39,59–62`) sehingga sesi di jam baru dapat beririsan dengan sesi lama selama horizon, dan tanggal pengecualian dibaca menurut zona baru. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
 ### Asisten dan sesi di dua cabang
 

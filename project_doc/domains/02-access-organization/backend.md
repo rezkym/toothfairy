@@ -64,8 +64,8 @@ Belum ada route, FormRequest, Action, maupun Policy untuk jam buka cabang; semua
 |---|---|
 | `Admin\IndexBranchRequest`, `IndexDoctorRequest` | turunan `PagedSearchListRequest`: `q` (batas `SearchListRequest`), `page` ≥ 1, `per_page` (nilai dari `ListPagination::PER_PAGE_OPTIONS`) |
 | `Admin\IndexUserRequest` | seperti di atas + `role` opsional, harus salah satu dari `patient`, `assistant`, `doctor`, `admin`, `superadmin` |
-| `Admin\StoreBranchRequest` | `name` wajib, string, maks 150; `address` boleh kosong; `timezone` (jika ada) wajib, maks 64, zona waktu valid (keadaan sekarang: zona IANA mana pun; aturan yang diputuskan hanya `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`, lihat §4.8); `is_active` (jika ada) boolean |
-| `Admin\UpdateBranchRequest` | semua isian `sometimes`; selain itu sama (`timezone` di `UpdateBranchRequest.php:23`; aturan yang diputuskan menolak pergantian zona bila cabang punya sesi mendatang, lihat §4.8). Admin cabang yang mengirim `timezone` atau `is_active` mendapat galat validasi (ditolak, bukan diabaikan) |
+| `Admin\StoreBranchRequest` | `name` wajib, string, maks 150; `address` boleh kosong; `timezone` (jika ada) wajib, maks 64, zona waktu valid, dan salah satu nilai enum `BranchTimezone` (`Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`); zona valid di luar tiga mendapat pesan `branches.timezone_unsupported`; `is_active` (jika ada) boolean |
+| `Admin\UpdateBranchRequest` | semua isian `sometimes`; selain itu sama (aturan `timezone` sama dengan `StoreBranchRequest`; pergantian zona ditolak di `UpdateBranch` bila cabang punya sesi mendatang, lihat §3.1). Admin cabang yang mengirim `timezone` atau `is_active` mendapat galat validasi (ditolak, bukan diabaikan) |
 | `Admin\StoreDoctorRequest` | `name` wajib maks 150; `phone` dinormalisasi `PhoneNumber::normalize`, wajib, unik di `users.phone`; `display_name` wajib maks 150; `speciality` boleh kosong maks 100; `branch_ids` wajib, array, minimal 1; tiap id integer, berbeda, ada di `branches` dan aktif |
 | `Admin\UpdateDoctorBranchesRequest` | `branch_ids` harus ada (boleh array kosong), tiap id integer, berbeda, cabang aktif |
 | `Admin\UpdateDoctorBranchStatusRequest`, `UpdateDoctorStatusRequest` | `is_active` wajib boolean |
@@ -90,7 +90,7 @@ Setiap Action memakai transaksi dan menulis audit (kelompok log di dalam kurung)
 | Action | Perilaku |
 |---|---|
 | `CreateBranch` | Membuat cabang pada klinik tunggal (`Clinic::sole()`); mengisi `name`, `address`, `timezone`, `is_active`. Audit `create_branch` (`branches`) dengan `before` null dan `after`. |
-| `UpdateBranch` | Mengunci cabang; bidang yang boleh diubah `name`, `address`, `timezone`, `is_active`; Admin cabang hanya `name` dan `address`. Audit `update_branch` hanya bila ada perubahan. |
+| `UpdateBranch` | Mengunci cabang; bidang yang boleh diubah `name`, `address`, `timezone`, `is_active`; Admin cabang hanya `name` dan `address`. Setelah kunci, zona yang berbeda dari yang tersimpan ditolak (`ValidationException` pada `timezone`, `branches.timezone_locked`) bila cabang punya sesi dengan `ends_at` belum lewat, status apa pun termasuk Dibatalkan; zona sama tidak diperiksa. Audit `update_branch` hanya bila ada perubahan. |
 | `CreateDoctor` | Satu transaksi: akun `users` (sandi sementara, `must_change_password` true), role `doctor`, profil `doctors`, cabang praktik aktif. Audit `create_temporary_account` (`auth`, `method` `admin_doctor`) dan `assign_role` (`access`). |
 | `UpdateDoctorBranches` | Menerima himpunan cabang **aktif** yang diinginkan. Melepas = `doctor_branches.is_active=false`; menghubungkan kembali = mengaktifkan baris lama atau membuat baris baru. Pasangan ke cabang nonaktif tidak disentuh. Penolakan melepas lewat `EnsureDoctorBranchCanBeReleased`. Audit `update_doctor_branches` (`access`) dengan `before.branch_ids` dan `after.branch_ids`. Tanpa perubahan: tidak menulis. |
 | `UpdateDoctorBranchStatus` | Aktif/nonaktif satu pasangan praktik. Nonaktifkan melewati `EnsureDoctorBranchCanBeReleased`. Nilai sama: tanpa tulis dan tanpa audit. Audit `update_doctor_branch_status` (`access`) dengan `scope.branch_id`. |
@@ -206,7 +206,6 @@ Aturan yang diputuskan: izin langsung per akun tidak ada; operasi khusus Superad
 | Hak Admin cabang untuk WhatsApp cabangnya | Route `admin.whatsapp.*` dijaga `can:whatsapp.manage` dan hanya role `superadmin` yang memegangnya. |
 | Batas kuota per cabang | Belum ada (validasi kuota 1–65535 di lima FormRequest). |
 | `User::canOperatePractice` (`app/Models/User.php:126`) | Tidak memeriksa `doctors.is_active`, sedangkan `DoctorBranch::scopeOperableBy` (`app/Models/DoctorBranch.php:21`) memeriksanya. Aturan: dokter nonaktif menutup praktik di semua jalur; kedua jalur disamakan. Daftar pemakai `canOperatePractice` dan Policy yang menambah `doctor.is_active` sendiri ada di [spec-aturan-operasional.md §4.5](spec-aturan-operasional.md#45-dokter-asisten-dan-akun-berperan-ganda). |
-| `StoreBranchRequest.php:21`, `UpdateBranchRequest.php:23`, `UpdateBranch.php:13,25` | Zona waktu menerima zona IANA mana pun yang valid dan diganti tanpa memeriksa sesi cabang. Aturan: hanya `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`; penggantian ditolak dengan penjelasan bila cabang punya sesi mendatang, termasuk yang Dibatalkan ([spec-aturan-operasional.md §4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)). |
 | `AcceptAssistantInvite::handle` (`app/Actions/Assistants/AcceptAssistantInvite.php:20–36`) | Tidak memeriksa penugasan atau sesi asisten di cabang lain. Aturan: bentrok lintas cabang tidak menolak penerimaan tetapi menampilkan peringatan ([spec-aturan-operasional.md §4.10](spec-aturan-operasional.md#410-penugasan-asisten-dan-onboarding)); `CompleteAssignmentOnboarding` menyimpan jadwal lewat `SavePracticeSchedule` milik domain 03, yang tunduk pada aturan jalur yang sama. |
 | Jam buka cabang | Belum ada route, Policy, Action, maupun pemeriksaan jam buka ([spec-aturan-operasional.md §4.14](spec-aturan-operasional.md#414-jam-buka-cabang)). |
 
@@ -254,6 +253,8 @@ Pesan validasi dan galat berasal dari `lang/id/`. Galat bisnis dilempar sebagai 
 | `phone` | "Nomor baru sama dengan nomor sekarang." | `users.phone_unchanged` |
 | `account_status` | "Nomor HP hanya dapat diganti untuk akun yang nonaktif." | `users.phone_requires_inactive` |
 | `timezone` | "Zona waktu cabang hanya dapat diubah Superadmin." | `branches.timezone_superadmin_only` |
+| `timezone` | "Pilih zona waktu WIB, WITA, atau WIT." | `branches.timezone_unsupported` (zona valid di luar `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`) |
+| `timezone` | "Zona waktu tidak dapat diganti karena cabang ini masih punya sesi yang belum berakhir." | `branches.timezone_locked` (cabang punya sesi dengan `ends_at` belum lewat, status apa pun) |
 | `is_active` | "Status cabang hanya dapat diubah Superadmin." | `branches.status_superadmin_only` |
 | `branch_ids`, `is_active` | "Cabang :branch masih memiliki jadwal rutin aktif untuk dokter ini. Nonaktifkan jadwalnya lebih dulu." | `doctors.branch_has_active_schedule` |
 | `branch_ids`, `is_active` | "Cabang :branch masih memiliki pendaftaran pada sesi yang belum selesai. Batalkan atau pindahkan pendaftarannya lebih dulu." | `doctors.branch_has_open_appointments` |

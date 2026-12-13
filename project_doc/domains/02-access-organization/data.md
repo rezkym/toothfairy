@@ -29,7 +29,7 @@ Tidak ada kolom status. Indeks: hanya PK. Dirujuk oleh `branches.clinic_id`.
 | `clinic_id` | bigint unsigned | tidak | | FK `clinics.id`, restrict. |
 | `name` | varchar(150) | tidak | | Tidak unik di basis data. |
 | `address` | text | ya | | |
-| `timezone` | varchar(64) | tidak | `Asia/Jakarta` | Nama zona IANA. Nilai yang diterima aturan: `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`; zona hanya boleh diganti bila cabang belum punya sesi mendatang ([spec-aturan-operasional.md §4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)). Kolom tidak membatasi nilai di basis data; keadaan sekarang: validasi aplikasi menerima zona IANA mana pun yang valid (`UpdateBranchRequest.php:23`, `StoreBranchRequest.php:21`). Dipakai untuk jam sesi cabang (lihat [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md)). |
+| `timezone` | varchar(64) | tidak | `Asia/Jakarta` | Nama zona IANA. Nilai yang diterima aturan: `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`; zona hanya boleh diganti bila cabang belum punya sesi mendatang ([spec-aturan-operasional.md §4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)). Kolom tidak membatasi nilai di basis data; validasi aplikasi (`StoreBranchRequest`, `UpdateBranchRequest`, enum `BranchTimezone`) hanya menerima tiga zona itu. Dipakai untuk jam sesi cabang (lihat [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md)). |
 | `is_active` | boolean | tidak | `true` | Cabang nonaktif tidak muncul di pilihan cabang aktif. |
 | `created_at`, `updated_at` | timestamp | ya | | |
 
