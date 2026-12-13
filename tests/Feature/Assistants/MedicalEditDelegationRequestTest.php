@@ -249,7 +249,7 @@ it('D-32/D-38/D-172: setujui persis permintaan dengan Grant, FK reviewer audit g
     $audit = Activity::query()->where('description', 'approve_medical_edit_delegation_request')->sole();
     $properties = ($this->auditProperties)($request, 'pending');
     $properties['after']['requested_fields'] = $visibilityOnly ? [] : ['diagnosis', 'odontogram'];
-    expect($audit->log_name)->toBe('access')->and($audit->causer_id)->toBe($this->owner->id)
+    expect($audit->log_name)->toBe('medical-edit-rights')->and($audit->causer_id)->toBe($this->owner->id)
         ->and($audit->subject_type)->toBe(MedicalEditDelegationRequest::class)->and($audit->subject_id)->toBe($request->id)
         ->and($audit->properties->all())->toEqual($properties)
         ->and(Activity::query()->where('description', 'grant_medical_edit_delegation')->sole()->subject_id)->toBe($delegation->id);

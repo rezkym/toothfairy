@@ -65,7 +65,7 @@ it('D-602, D-603: superadmin menyimpan satu kelompok; baris dibuat bila belum ad
 it('D-602: kelompok lain di peta tidak berubah; nilai sebelumnya diaudit apa adanya (Selamanya = forever)', function () {
     seedRetention(['auth' => 3, 'schedules' => null]);
 
-    $this->actingAs($this->admin)->patch(AUDIT_RETENTION_URL, ['log_name' => 'schedules', 'retention' => 5])->assertSessionHasNoErrors();
+    $this->actingAs($this->admin)->patch(AUDIT_RETENTION_URL, ['log_name' => 'schedules', 'retention' => 5, 'confirm_shorten' => true])->assertSessionHasNoErrors();
 
     expect(storedRetention())->toBe(['auth' => 3, 'schedules' => 5]);
     expect(Activity::query()->sole()->properties->all())->toEqual([
@@ -157,7 +157,7 @@ it('D-603: log_name di luar sebelas kelompok yang dapat diatur ditolak 422', fun
 
     $this->assertDatabaseMissing('system_settings', ['key' => 'audit_retention']);
     $this->assertDatabaseCount('activity_log', 0);
-})->with(['default', 'log-masa-depan', '', null, ['auth'], 'AUTH', ' auth']);
+})->with(['default', 'log-masa-depan', '', null, 'array' => [['auth']], 'AUTH']);
 
 it('D-602, D-603: pilihan tetap saja (1, 2, 3, 5, 10, forever); 30 hari, 400 hari, nol, pecahan, teks lain ditolak 422', function (mixed $retention) {
     $this->actingAs($this->admin)->patchJson(AUDIT_RETENTION_URL, ['log_name' => 'auth', 'retention' => $retention, 'confirm_shorten' => true])
@@ -165,7 +165,7 @@ it('D-602, D-603: pilihan tetap saja (1, 2, 3, 5, 10, forever); 30 hari, 400 har
 
     $this->assertDatabaseMissing('system_settings', ['key' => 'audit_retention']);
     $this->assertDatabaseCount('activity_log', 0);
-})->with([30, 365, 400, 0, -1, 4, 11, 1.5, '1.5', 'Forever', 'selamanya', 'null', '', null, [2], true]);
+})->with([30, 365, 400, 0, -1, 4, 11, 1.5, '1.5', 'Forever', 'selamanya', 'null', '', null, 'array' => [[2]], true]);
 
 it('D-603: retention wajib ada dan confirm_shorten harus boolean bila dikirim', function () {
     $this->actingAs($this->admin)->patchJson(AUDIT_RETENTION_URL, ['log_name' => 'auth'])
