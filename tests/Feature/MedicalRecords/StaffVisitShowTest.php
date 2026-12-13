@@ -149,7 +149,10 @@ it('MED-02, D-167: asisten dalam scope 200 dengan internal_note dan tanpa hak si
 
     $outside = User::factory()->assistantOf($this->doctor, Branch::factory()->create())->withCurrentConsent()->create();
     ($this->open)(($outside))->assertNotFound()->assertDontSee('Diagnosis privat');
+    // D-511, D-582: dokter nonaktif menutup praktiknya, jadi detail kunjungan tertutup bagi asisten; aktif lagi membukanya.
     $this->doctor->update(['is_active' => false]);
+    ($this->open)(($assistant))->assertNotFound()->assertDontSee('Diagnosis privat');
+    $this->doctor->update(['is_active' => true]);
     ($this->open)(($assistant))->assertOk();
 });
 
