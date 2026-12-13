@@ -103,7 +103,7 @@ Kolom "Diuji di" menautkan ke [tests.md §1](tests.md#1-tc-prd--berkas-test), ya
 
 1. Dokter pemilik kunjungan: diizinkan.
 2. Dokter lain: diizinkan hanya bila ia punya paling sedikit satu kunjungan dengan pasien yang sama (tanpa batas cabang, tanggal, atau status kunjungan). Selain itu 404.
-3. Asisten: diizinkan bila penugasan aktif pada pasangan dokter+cabang kunjungan dan praktik aktif (`canOperatePractice`, lihat [02](../02-access-organization/spec.md)). Selain itu 404.
+3. Asisten: diizinkan bila penugasan aktif pada pasangan dokter+cabang kunjungan dan praktik aktif, yaitu pasangan, dokter, dan cabang aktif (`canOperatePractice`, lihat [02](../02-access-organization/spec.md)). Selain itu 404.
 4. Superadmin dan role lain: 403.
 5. Syarat tambahan: permission `medical-records.view`.
 
@@ -152,7 +152,7 @@ Keputusan (dokter pemilik, `medical-records.edit`; kunjungan dokter lain 404; Su
 - Setujui: dalam satu transaksi (kunci kunjungan, catatan, permintaan). Bila `medical_records.version` sama dengan `base_version` dan snapshot odontogram (bila ada) masih sama dengan entri kunjungan saat ini, status menjadi `approved` dan perubahan diterapkan atomik: field teks dengan versi naik satu dan audit `save_medical_record` (`method: approval`), odontogram lewat aksi milik 07. Bila tidak, status menjadi `conflict`, tidak ada perubahan klinis, audit `conflict_medical_change_request`, dan asisten perlu mengajukan ulang. Bila kondisi gigi pada usulan odontogram sudah tidak aktif: 422 `change_request_condition_unavailable`, tidak ada perubahan.
 - Tolak: `review_note` wajib; status `rejected`; catatan aktif tidak berubah; audit `reject_medical_change_request`.
 - `reviewed_by_user_id` dan `reviewed_at` diisi pada ketiga hasil. Pengaju menerima notifikasi keputusan (tanpa nilai klinis).
-- Daftar permintaan: dokter melihat semua permintaan atas kunjungannya (riwayat tidak dibatasi praktik aktif); asisten melihat permintaan yang ia ajukan sendiri, hanya pada kunjungan yang masih dalam lingkup bacanya; Superadmin dan role lain tidak (403).
+- Daftar permintaan: dokter melihat semua permintaan atas kunjungannya (riwayat tidak dibatasi praktik aktif); asisten melihat permintaan yang ia ajukan sendiri, hanya pada kunjungan yang masih dalam lingkup bacanya (penugasan aktif pada praktik sah: pasangan, dokter, dan cabang aktif); Superadmin dan role lain tidak (403).
 
 ### 4.6 Visibilitas catatan ke pasien
 
