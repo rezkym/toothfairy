@@ -168,7 +168,7 @@ Keputusan (dokter pemilik, `medical-records.edit`; kunjungan dokter lain 404; Su
 - Pemberi: dokter dengan `assistants.manage` dan profil dokter. Penerima: asisten dengan penugasan `Active` pada pasangan dokter+cabang yang dipilih dan praktik aktif; bila tidak: 422 generik `assistant_unavailable`.
 - Isi delegasi: `allowed_fields` (nilai `MedicalRecordField` tanpa duplikat; `odontogram` boleh; `internal_note` ditolak), `can_manage_visibility`, `valid_until`, dan cabang. `allowed_fields` boleh kosong hanya bila `can_manage_visibility` benar (izin tampilan saja).
 - `valid_until` wajib, harus di masa depan, dan paling lama 30 hari dari saat delegasi dibuat; perlu lebih lama berarti dokter memberi delegasi baru. Tepat pada `valid_until` delegasi masih berlaku; sesudahnya kedaluwarsa (dihitung, tidak disimpan sebagai status).
-- Keadaan aplikasi: `GrantMedicalEditDelegationRequest.php:29` hanya mewajibkan `after:` waktu sekarang, sehingga masa berlaku tanpa batas atas diterima (mis. 30 tahun). Aplikasi belum mengikuti batas 30 hari; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+- Batas 30 hari dihitung dari waktu server saat permintaan diterima. Satu konstanta (`MedicalEditDelegation::MAX_VALIDITY_DAYS`, batas akhir dari `MedicalEditDelegation::maxValidUntil()`) dipakai `GrantMedicalEditDelegationRequest` (`before_or_equal`), `RequestMedicalEditDelegationRequest` (§4.8), dan prop `maxDelegationValidUntil` untuk sheet. Teks galat: "Berlaku sampai paling lama 30 hari dari sekarang." ([backend.md §7.5](backend.md#75-pesan-langiddelegationsphp)).
 - Delegasi hanya berlaku untuk dokter pemberi dan cabangnya; tidak berlaku otomatis untuk dokter lain. Beberapa delegasi berlaku untuk (asisten, dokter, cabang) yang sama digabung.
 - Cabut: hanya delegasi milik dokter itu, tanpa syarat penugasan atau praktik aktif, termasuk yang sudah kedaluwarsa. Mencabut delegasi yang sudah dicabut: 422 `already_revoked`. Pencabutan penugasan asisten mencabut semua delegasi aktif pada pasangan itu dalam transaksi yang sama (aksi milik 02).
 - Audit lima aksi delegasi: lihat §4.14.
@@ -178,8 +178,8 @@ Keputusan (dokter pemilik, `medical-records.edit`; kunjungan dokter lain 404; Su
 
 - Pengaju: asisten dengan `medical-records.request-change` dan penugasan aktif pada dokter+cabang yang dipilih (selain itu 422 `request_assignment_unavailable`).
 - Isi: dokter, cabang, `requested_fields` (aturan field sama dengan delegasi), `requested_valid_until` (wajib, di masa depan, paling lama 30 hari dari saat permintaan dibuat; batas sama dengan §4.7), `can_manage_visibility`, dan `reason` wajib.
-- Permintaan baru ditolak bila masih ada permintaan `pending` untuk asisten, dokter, dan cabang yang sama; pesannya "Permintaan Anda masih menunggu jawaban dokter". Dokter pemilik menerima notifikasi tiap permintaan yang diterima.
-- Keadaan aplikasi: `RequestMedicalEditDelegationRequest.php:26` hanya mewajibkan `after:` waktu sekarang (tanpa batas atas) dan `RequestMedicalEditDelegation.php:23–47` hanya memeriksa penugasan aktif, tidak memeriksa permintaan `pending` yang sudah ada; dua pengajuan berturut-turut sama-sama diterima. Aplikasi belum mengikuti kedua aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+- Permintaan baru ditolak bila masih ada permintaan `pending` untuk asisten, dokter, dan cabang yang sama, walau tanggal permintaan lama sudah lewat; pesannya "Permintaan Anda masih menunggu jawaban dokter." (422 pada `doctor_id`, kunci `delegations.request_pending_exists`). Pemeriksaan ada di `RequestMedicalEditDelegation` dalam transaksi, setelah penugasan dikunci, tanpa audit dan tanpa notifikasi. Dokter pemilik menerima notifikasi tiap permintaan yang diterima.
+- Batas 30 hari pada `requested_valid_until` diperiksa `RequestMedicalEditDelegationRequest` saat pengajuan; persetujuan hanya memeriksa ulang bahwa masa berlaku masih di masa depan.
 - Setujui (dokter yang diminta dengan `assistants.manage`): hanya `pending`; masa berlaku diperiksa lagi; delegasi dibentuk persis seperti isi permintaan lewat aksi pemberian delegasi dalam transaksi yang sama (termasuk audit pemberian); bila penugasan sudah tidak aktif: 422 `review_assignment_unavailable` dan semua perubahan dibatalkan. Dokter tidak dapat mengubah isi permintaan, hanya menyetujui apa adanya.
 - Tolak: `review_note` wajib; status `rejected`.
 - Keputusan hanya sekali (422 `request_already_reviewed`). Pengaju menerima notifikasi keputusan.
@@ -400,8 +400,10 @@ Delegasi dan permintaan:
 - D-473 (butir 12.9) — Masa berlaku permintaan izin edit wajib dan harus di masa depan (`RequestMedicalEditDelegationRequest.php`, `required` dan `after:now`); batas atasnya ditetapkan D-502.
 - D-175 — Asisten boleh mengusulkan perubahan catatan internal dengan persetujuan dokter per kunjungan; beberapa permintaan perubahan `pending` diperbolehkan, dan persetujuan kedua atas versi lama menjadi `conflict`.
 - D-172 — Persetujuan permintaan delegasi memakai aksi pemberian delegasi apa adanya dalam transaksi luar; pengaju tidak bisa diintip lewat pesan 422 generik.
-- D-502 — Masa berlaku izin edit (diberi maupun diminta) paling lama 30 hari dari saat dibuat dan perlu lebih lama berarti izin baru, karena hak mengubah data medis seharusnya sementara; aplikasi belum mengikuti (kode terpisah).
-- D-505 — Permintaan izin edit baru ditolak bila masih ada permintaan Menunggu untuk asisten, dokter, dan cabang yang sama, agar dokter tidak menerima notifikasi dan baris ganda; aplikasi belum mengikuti (kode terpisah).
+- D-502 — Masa berlaku izin edit (diberi maupun diminta) paling lama 30 hari dari saat dibuat dan perlu lebih lama berarti izin baru, karena hak mengubah data medis seharusnya sementara.
+- D-505 — Permintaan izin edit baru ditolak bila masih ada permintaan Menunggu untuk asisten, dokter, dan cabang yang sama, agar dokter tidak menerima notifikasi dan baris ganda.
+- D-597 — Batas 30 hari dihitung dari waktu server saat izin atau permintaan dibuat dan memakai satu konstanta untuk kedua FormRequest dan sheet; persetujuan tidak memeriksa batas itu lagi karena isi permintaan sudah dibatasi saat diajukan; alasan: satu sumber angka dan tidak ada penolakan ganda atas permintaan yang sudah sah.
+- D-598 — Permintaan ganda ditolak di Action `RequestMedicalEditDelegation` dalam transaksi setelah penugasan dikunci, tanpa audit dan notifikasi; alasan: kunci penugasan yang sudah ada mencegah dua pengajuan bersamaan sama-sama lolos.
 - D-333 — Halaman Delegasi memakai dua tab bergaris (Delegasi, Permintaan) dengan pencarian sendiri; penanda "segera berakhir" menghitung delegasi aktif yang berakhir dalam 24 jam ke depan dan tidak ikut pencarian.
 
 Data, audit, dan penyimpanan:
@@ -435,4 +437,4 @@ Tampilan dan keluaran:
 | Akun dokter sekaligus asisten pada kalender dan dashboard | [09-open-items](../../09-open-items.md#oq) ([OQ-68](../../09-open-items.md#oq-68)) |
 | Katalog tindakan (pengelola, wajib atau teks bebas tambahan, perlakuan data lama) | [OQ-160](../../09-open-items.md#oq-160) |
 | Apakah asisten boleh mengajukan perubahan data periodontal, dan definisi klinis "resesi" (milik 07) | [07-odontogram](../07-odontogram/spec.md#8-hal-terbuka) |
-| Pekerjaan kode terpisah: audit jenis gigi ke kelompok medis, kelompok baru "Hak ubah rekam medis", jalur dokter sekaligus asisten, cek versi simpanan klinis (§4.18), batas 30 hari masa berlaku izin edit (§4.7, §4.8), tolak permintaan izin edit ganda (§4.8) | [09-open-items](../../09-open-items.md) |
+| Pekerjaan kode terpisah: audit jenis gigi ke kelompok medis, kelompok baru "Hak ubah rekam medis", jalur dokter sekaligus asisten, cek versi simpanan klinis (§4.18) | [09-open-items](../../09-open-items.md) |

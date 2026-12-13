@@ -107,7 +107,7 @@ Satu halaman, dua tab bergaris di semua lebar layar, dikendalikan URL: "Delegasi
 
 Pencarian tanpa hasil di semua tab: "Tidak ada delegasi yang cocok. Periksa kata kunci."
 
-Aturan yang diputuskan: kolom "Berlaku sampai" pada sheet "Beri delegasi" dan "Minta izin edit" menerima paling lama 30 hari dari saat dibuat ([spec.md §4.7](spec.md#47-delegasi-edit-medis)). Keadaan sekarang: kedua sheet tidak membatasi tanggal ke depan. Teks galat dan keterangan batas ikut [design/05-ux-writing](../../design/05-ux-writing.md). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+Kolom "Berlaku sampai" pada sheet "Beri delegasi" dan "Minta izin edit" menerima paling lama 30 hari dari saat dibuat ([spec.md §4.7](spec.md#47-delegasi-edit-medis)): `ValidUntilField` (`components/delegations/delegation-form-fields.tsx`) memasang atribut `max` dari prop `maxDelegationValidUntil` (batas dari server, dibaca dalam jam setempat cabang terpilih; tanpa pilihan memakai zona klinik). Isian di atas batas tetap ditolak server dan galatnya tampil di bawah field ("Berlaku sampai paling lama 30 hari dari sekarang."). Teks galat ikut [design/05-ux-writing](../../design/05-ux-writing.md).
 
 ### 2.7 Portal pasien
 
@@ -168,7 +168,8 @@ Teks umum (tombol "Simpan", "Batal", "Kembali", label kolom bersama) ada di [des
 | Info medis lengkap (pasien) | Untuk informasi medis lengkap, silakan minta ke petugas klinik. |
 | Tanpa izin visibilitas | Anda belum punya izin mengatur apa yang dilihat |
 | Simpanan klinis tertimpa (aturan yang diputuskan, belum ada di aplikasi; [spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)) | Catatan sudah diubah orang lain, muat ulang (teks final ikut [design/05-ux-writing](../../design/05-ux-writing.md)) |
-| Permintaan izin edit ganda (aturan yang diputuskan, belum ada di aplikasi; [spec.md §4.8](spec.md#48-permintaan-delegasi-asisten)) | Permintaan Anda masih menunggu jawaban dokter |
+| Permintaan izin edit ganda ([spec.md §4.8](spec.md#48-permintaan-delegasi-asisten)) | Permintaan Anda masih menunggu jawaban dokter. |
+| Masa berlaku izin edit lebih dari 30 hari ([spec.md §4.7](spec.md#47-delegasi-edit-medis)) | Berlaku sampai paling lama 30 hari dari sekarang. |
 | Tanpa catatan untuk visibilitas | Catatan medis kunjungan ini belum tersedia. Simpan catatan medis di tab Pemeriksaan terlebih dahulu agar pengaturan tampilan dapat disimpan. |
 
 ## 5. Keadaan memuat, kosong, dan galat
