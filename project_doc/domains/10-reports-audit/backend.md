@@ -118,13 +118,13 @@ Domain ini **tidak punya Policy**. Otorisasi memakai izin Spatie (Gate) dan ling
 
 | Lapisan | Aturan | Sumber |
 |---|---|---|
-| Gerbang pusat | Admin tanpa cabang ditolak untuk semua kemampuan, sebelum izin lain diperiksa | `app/Providers/AppServiceProvider.php:75–80`; `User::isAdminWithoutBranch()` (`app/Models/User.php:77`) |
+| Gerbang pusat | Admin tanpa cabang ditolak untuk semua kemampuan, sebelum izin lain diperiksa | `app/Providers/AppServiceProvider.php:82–87`; `User::isAdminWithoutBranch()` (`app/Models/User.php:78`) |
 | Izin halaman | `reports.view`, `reports.export`, `audit-log.view`; keempat peran petugas memilikinya (asisten, dokter, admin, superadmin), pasien tidak | `database/seeders/RoleAndPermissionSeeder.php:32,33,38` |
 | FormRequest | `Gate::authorize(...)` → 403 bila tanpa izin | §2 |
 | Action | `Gate::forUser($actor)->authorize(...)` ulang di `BuildOperationalReport:32` dan `ExportOperationalReport:37` | §3 |
 | Lingkup data laporan | `Appointment::operableBy($actor, 'reports.view')` dan `DoctorBranch::operableBy` | `app/Models/Appointment.php:113–128`, `app/Models/DoctorBranch.php:21–51` |
 | Lingkup audit | `AuditLogViewerScope` (menentukan peran), `BranchAuditScope`, `PracticeAuditScope` | §4.2 |
-| Hak baca klinis | `User::mayViewClinicalRecords()` (bukan Superadmin, role dokter atau asisten, dan `medical-records.view`) | `app/Models/User.php:88–91` |
+| Hak baca klinis | `User::mayViewClinicalRecords()` (bukan Superadmin, role dokter atau asisten, dan `medical-records.view`) | `app/Models/User.php:89–92` |
 
 ### 4.1 Lingkup laporan
 
@@ -239,7 +239,7 @@ Aturan umum: tanpa izin atau peran 403; di luar lingkup (data yang tidak berhak 
 | Kode | Kapan | Sumber |
 |---|---|---|
 | 302 ke `login` | Tamu membuka salah satu route | middleware `auth` |
-| 403 | Pasien atau akun tanpa `reports.view` / `reports.export` / `audit-log.view`; izin Superadmin dicabut (tanpa bypass role); Admin tanpa cabang | FormRequest, `AppServiceProvider.php:75–80` |
+| 403 | Pasien atau akun tanpa `reports.view` / `reports.export` / `audit-log.view`; izin Superadmin dicabut (tanpa bypass role); Admin tanpa cabang | FormRequest, `AppServiceProvider.php:82–87` |
 | 405 | Metode selain GET ke `/admin/audit-log` | tidak ada route lain |
 | 422 | Kunci query tidak sah: `period`, tanggal tidak berpasangan atau tidak berformat, `date_to` sebelum `date_from`, rentang > 366 hari (laporan), enum `status`/`source`, `format` kosong atau asing (ekspor), `log_name` di luar lingkup pemirsa, `sort`/`direction` di luar whitelist, `per_page` bukan bilangan bulat | FormRequest |
 | 404 | `doctor_id` atau `branch_id` di luar lingkup, tidak ada, atau silang (dokter bukan praktik di cabang itu); Superadmin hanya 404 untuk ID yang tidak ada | `ReportIndexRequest::ensureWithinScope` (`:119–135`) |
@@ -266,4 +266,4 @@ Aturan umum: tanpa izin atau peran 403; di luar lingkup (data yang tidak berhak 
 | Bahasa | `lang/id/reports.php` (teks berkas ekspor), `lang/id/audit-log.php` (label kelompok, aksi, objek, properti) |
 | Migrasi | `database/migrations/2026_11_07_112110_create_activity_log_table.php` dan empat migrasi audit lain ([data.md](data.md) §1) |
 | Seeder | `database/seeders/RoleAndPermissionSeeder.php` |
-| Gerbang | `app/Providers/AppServiceProvider.php:75–80` |
+| Gerbang | `app/Providers/AppServiceProvider.php:82–87` |

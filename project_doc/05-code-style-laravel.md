@@ -23,14 +23,14 @@ Berkas tambahan dari [05-code-style.md](05-code-style.md) (pecahan karena batas 
 
 ### 3.2 Konfigurasi default model, tanggal, dan password
 
-Satu tempat: `AppServiceProvider::configureDefaults()` (`app/Providers/AppServiceProvider.php:85–96`):
+Satu tempat: `AppServiceProvider::configureDefaults()` (`app/Providers/AppServiceProvider.php:92–103`):
 
 | Pengaturan | Efek |
 |---|---|
-| `Date::use(CarbonImmutable::class)` (`:87`) | Semua tanggal tidak dapat diubah (tanpa mutasi tak sengaja) |
-| `Model::preventLazyLoading(! app()->isProduction())` (`:89`) | N+1 terdeteksi sejak dini di selain produksi |
-| `DB::prohibitDestructiveCommands(app()->isProduction())` (`:91`) | Perintah destruktif database dilarang di produksi |
-| `Password::defaults(Password::min(8))` (`:96`) | Sandi minimal 8 karakter tanpa syarat tambahan di semua mode |
+| `Date::use(CarbonImmutable::class)` (`:94`) | Semua tanggal tidak dapat diubah (tanpa mutasi tak sengaja) |
+| `Model::preventLazyLoading(! app()->isProduction())` (`:96`) | N+1 terdeteksi sejak dini di selain produksi |
+| `DB::prohibitDestructiveCommands(app()->isProduction())` (`:98`) | Perintah destruktif database dilarang di produksi |
+| `Password::defaults(Password::min(8))` (`:103`) | Sandi minimal 8 karakter tanpa syarat tambahan di semua mode |
 
 ### 3.3 Route
 
@@ -148,7 +148,7 @@ public function createForStaff(User $user, AppointmentSession $session): Respons
 }
 ```
 
-- Superadmin tidak di-bypass global lewat `Gate::before`, karena akses medis Superadmin harus tetap ditolak. `Gate::before` yang didaftarkan aplikasi memblokir Admin tanpa cabang: mengembalikan `false` atau `null`, tidak pernah `true` (`app/Providers/AppServiceProvider.php:69–80`).
+- Superadmin tidak di-bypass global lewat `Gate::before`, karena akses medis Superadmin harus tetap ditolak. `Gate::before` yang didaftarkan aplikasi memblokir Admin tanpa cabang: mengembalikan `false` atau `null`, tidak pernah `true` (`app/Providers/AppServiceProvider.php:76–87`).
 - Aturan keamanan (apa yang 403 dan apa yang 404) milik [04-security-privacy.md](04-security-privacy.md) §Otorisasi berlapis; pola test milik [06-testing-konvensi.md](06-testing-konvensi.md) §Status HTTP penolakan: 403 dan 404; matriks akses milik [domains/02-access-organization/spec.md](domains/02-access-organization/spec.md).
 
 ### 3.8 Model Eloquent

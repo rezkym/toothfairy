@@ -200,7 +200,7 @@ Bentuk respons service dan hasil klien (kontrak data; props halaman `admin/whats
 - Pesan: `trans('otp.message', ['clinic' => config('app.name'), 'code' => $otp, 'minutes' => config('clinic.otp_valid_minutes')])` (`:81-88`, teks di `lang/id/otp.php:9`).
 - Satu baris `whatsapp_delivery_attempts` per panggilan: `otp_challenge_id`, `request_id`, `attempt_number` = `attempts()`, `delivery_state`, `error_code` (`:90-99`). Kode OTP tidak pernah masuk baris, log, atau `error_code`.
 - Kegagalan permanen atau percobaan terakhir berhenti tanpa `fail()` agar payload tidak tertinggal di `failed_jobs`.
-- Worker dev: `queue:listen --queue=otp,default --tries=1 --timeout=0` (`app/Providers/AppServiceProvider.php:52`). Arsitektur queue: [02-architecture.md](../../02-architecture.md) §Queue.
+- Worker dev: `queue:listen --queue=otp,default --tries=1 --timeout=0` (`app/Providers/AppServiceProvider.php:59`). Arsitektur queue: [02-architecture.md](../../02-architecture.md) §Queue.
 
 **Command `app:whatsapp-setup {--force}`** (`app/Console/Commands/WhatsappSetupCommand.php`)
 - Deskripsi: "Siapkan kunci bersama untuk aplikasi dan layanan WhatsApp".

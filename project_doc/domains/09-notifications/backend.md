@@ -46,7 +46,7 @@ Action pembuat notifikasi (setiap Action bisnis yang memanggil `notify()`) milik
 - Tamu: 302 ke login (JSON 401). Gerbang password atau persetujuan: 302 ke halamannya. Asisten yang belum menyelesaikan onboarding: 403 pada kedua POST (`tests/Feature/Notifications/MarkNotificationReadTest.php:106-131`) dan redirect ke halaman onboarding pada polling (`tests/Feature/Polling/NotificationUnreadCountTest.php:59-70`).
 - UUID milik pengguna lain, UUID yang tidak ada, dan baris bertipe morph lain: 404, `read_at` tidak berubah (`MarkNotificationReadTest.php:98-104`, `MarkNotificationAsReadTest.php:33-43`). Aturan 403/404 umum aplikasi ada di [04-security-privacy.md](../../04-security-privacy.md) §Otorisasi berlapis.
 - `unread-count` tersedia untuk semua peran yang sudah login tanpa permission tambahan; hitungan hanya milik pengguna sesi, tidak membaca `user_id` dari input (`NotificationUnreadCountTest.php:19-57`).
-- Pembatas laju polling: `throttle:polling`, 120 permintaan per menit per `user:{id}` atau `ip:{IP}` (`app/Providers/AppServiceProvider.php:41-45`, `config/clinic.php:60`). Melebihi batas: 429 dengan `Retry-After` (`NotificationUnreadCountTest.php:72-82`).
+- Pembatas laju polling: `throttle:polling`, 120 permintaan per menit per `user:{id}` atau `ip:{IP}` (`app/Providers/AppServiceProvider.php:43-47`, `config/clinic.php:60`). Melebihi batas: 429 dengan `Retry-After` (`NotificationUnreadCountTest.php:72-82`).
 - Otorisasi tujuan klik: URL tujuan dihitung server dengan memeriksa izin pengguna saat membaca (§5). Policy halaman tujuan tetap memeriksa lingkup saat halaman dibuka.
 
 ## 5. Resource & props Inertia
@@ -84,7 +84,7 @@ Dihitung server dari `type` dan izin pengguna; tidak pernah diambil dari `data` 
 
 - Dibagikan oleh `HandleInertiaRequests::share` sebagai `Inertia::optional(...)`: tidak ikut respons pertama dan tidak membaca tabel `notifications` pada request biasa atau partial reload prop lain; hanya terisi bila diminta eksplisit lewat `only: ['notifications']` (`app/Http/Middleware/HandleInertiaRequests.php:56-58`).
 - Isi: array datar `NotificationResource` milik pengguna sesi, dibatasi `config('clinic.notification_panel_limit')` = 20 (`config/clinic.php:58`), baik sudah maupun belum dibaca. Tamu atau pengguna tanpa notifikasi: `[]`.
-- Urutan: `created_at` menurun, seri dipecah `id` menurun. Kode menulis `$user->notifications()->orderByDesc('id')` (`HandleInertiaRequests.php:57`); `created_at` menurun berasal dari relasi `notifications()` milik `User` (trait `Notifiable`, `app/Models/User.php:37`), sehingga `id` hanya memecah seri. Bukti: test membuat 22 notifikasi ber-`created_at` sama dengan `id` berurutan, lalu satu notifikasi `created_at = now()->subDay()` ber-`id` UUID acak, dan mengharapkan hasil 20 teratas berisi `id` 22 sampai 3 dan tidak memuat notifikasi lama itu (`tests/Feature/Notifications/MarkNotificationReadTest.php:146-172`, khususnya `:164-166`; pembuat baris `:28-37`).
+- Urutan: `created_at` menurun, seri dipecah `id` menurun. Kode menulis `$user->notifications()->orderByDesc('id')` (`HandleInertiaRequests.php:57`); `created_at` menurun berasal dari relasi `notifications()` milik `User` (trait `Notifiable`, `app/Models/User.php:38`), sehingga `id` hanya memecah seri. Bukti: test membuat 22 notifikasi ber-`created_at` sama dengan `id` berurutan, lalu satu notifikasi `created_at = now()->subDay()` ber-`id` UUID acak, dan mengharapkan hasil 20 teratas berisi `id` 22 sampai 3 dan tidak memuat notifikasi lama itu (`tests/Feature/Notifications/MarkNotificationReadTest.php:146-172`, khususnya `:164-166`; pembuat baris `:28-37`).
 - Tidak ada paginasi; panel hanya memuat 20 terbaru. Informasi lengkap ada di halaman objeknya.
 
 ### 5.4 Jumlah belum dibaca
@@ -256,7 +256,7 @@ Teks persetujuan data (consent) tidak diubah oleh fitur ini; dampak privasinya d
 | Resource | `app/Http/Resources/NotificationResource.php`, `app/Http/Resources/NotificationUnreadCountResource.php` |
 | Kelas Notification | `app/Notifications/` (12 kelas, §6.2) |
 | Prop opsional | `app/Http/Middleware/HandleInertiaRequests.php:56-58` |
-| Middleware polling | `app/Http/Middleware/KeepFlashDataOnPolling.php`; limiter `app/Providers/AppServiceProvider.php:41-45` |
+| Middleware polling | `app/Http/Middleware/KeepFlashDataOnPolling.php`; limiter `app/Providers/AppServiceProvider.php:43-47` |
 | Route | `routes/web.php:53-54`, `routes/polling.php:17-18` |
 | Konfigurasi | `config/clinic.php:58` (`notification_panel_limit` = 20), `config/clinic.php:60` (`polling_requests_per_minute` = 120) |
 | Teks notifikasi | `lang/id/appointments.php`, `lang/id/sessions.php`, `lang/id/follow-ups.php`, `lang/id/delegations.php`, `lang/id/medical-records.php`, `lang/id/manual-reset.php` |
