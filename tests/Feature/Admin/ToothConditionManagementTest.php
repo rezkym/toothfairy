@@ -266,18 +266,18 @@ it('ACCESS-08, D-215: role bawaan selain superadmin ditolak tanpa perubahan atau
     $this->assertDatabaseCount('activity_log', 0);
 })->with(['patient', 'assistant', 'doctor', 'admin']);
 
-it('ACCESS-09, D-215, D-244 (P4): pemegang settings.manage eksplisit non-Admin dapat mengelola kondisi gigi', function () {
-    // D-244 (3): Admin tanpa cabang ditolak gerbang, jadi pemegang izin eksplisit memakai akun non-Admin (maksud: izin = lingkup, tanpa bypass role; P4).
+it('ACCESS-09, D-215, D-244 (P4), D-439, D-555: pemegang settings.manage eksplisit non-Admin ditolak mengelola kondisi gigi (403)', function () {
+    // D-244 (3): Admin tanpa cabang ditolak gerbang; D-439, D-577: izin langsung tanpa role Superadmin tidak membuka kondisi gigi.
     $user = User::factory()->withCurrentConsent()->create();
     $user->givePermissionTo('settings.manage');
+    $condition = ToothCondition::factory()->create(['label' => 'Kondisi Awal']);
 
-    $this->actingAs($user)->get('/admin/tooth-conditions')->assertOk();
-    $this->post('/admin/tooth-conditions', ['label' => 'Kondisi Admin'])->assertSessionHasNoErrors()->assertRedirect('/admin/tooth-conditions');
-    $condition = ToothCondition::query()->sole();
-    $this->patch('/admin/tooth-conditions/'.$condition->id, ['label' => 'Kondisi Admin Baru'])->assertSessionHasNoErrors();
+    $this->actingAs($user)->get('/admin/tooth-conditions')->assertForbidden();
+    $this->post('/admin/tooth-conditions', ['label' => 'Kondisi Admin'])->assertForbidden();
+    $this->patch('/admin/tooth-conditions/'.$condition->id, ['label' => 'Kondisi Admin Baru'])->assertForbidden();
 
-    expect($condition->refresh()->label)->toBe('Kondisi Admin Baru')
-        ->and(Activity::query()->where('causer_id', $user->id)->count())->toBe(2);
+    expect($condition->refresh()->label)->toBe('Kondisi Awal')->and(ToothCondition::query()->count())->toBe(1)
+        ->and(Activity::query()->where('causer_id', $user->id)->count())->toBe(0);
 });
 
 it('ACCESS-08, D-215: superadmin tanpa settings.manage tidak mendapat bypass', function () {

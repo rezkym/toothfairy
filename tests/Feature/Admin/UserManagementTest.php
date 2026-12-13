@@ -34,14 +34,14 @@ it('ACCESS-08, D-80, D-289: daftar semua akun memakai whitelist Resource urut ID
         ->assertInertia(fn (Assert $page) => $page->component('admin/users')->where('users.data', [
             [
                 'id' => $this->admin->id, 'name' => 'Z Superadmin', 'phone' => $this->admin->phone,
-                'roles' => [['name' => 'superadmin', 'label' => 'Superadmin']], 'permissions' => [], 'branches' => [],
+                'roles' => [['name' => 'superadmin', 'label' => 'Superadmin']], 'branches' => [],
                 'account_status' => 'active', 'account_status_label' => 'Aktif',
                 'last_login_at' => '2026-11-08T03:04:05.000000Z',
                 'can_update_access' => false, 'can_update_status' => false, 'can_reset_password' => false, 'can_change_phone' => false,
             ],
             [
                 'id' => $patient->id, 'name' => $patient->name, 'phone' => $patient->phone,
-                'roles' => [['name' => 'patient', 'label' => 'Pasien']], 'permissions' => [], 'branches' => [], // D-244 (1): kunci baru
+                'roles' => [['name' => 'patient', 'label' => 'Pasien']], 'branches' => [], // D-244 (1): kunci baru
                 'account_status' => 'inactive', 'account_status_label' => 'Nonaktif', 'last_login_at' => null,
                 'can_update_access' => true, 'can_update_status' => true, 'can_reset_password' => true, 'can_change_phone' => true, // D-237 butir 2: hanya target nonaktif
             ],
@@ -51,13 +51,13 @@ it('ACCESS-08, D-80, D-289: daftar semua akun memakai whitelist Resource urut ID
                     ['name' => 'admin', 'label' => 'Admin'], ['name' => 'assistant', 'label' => 'Asisten'],
                     ['name' => 'doctor', 'label' => 'Dokter'],
                 ],
-                'permissions' => [], 'branches' => [], // admin tanpa cabang di fixture ini
+                'branches' => [], // admin tanpa cabang di fixture ini
                 'account_status' => 'active', 'account_status_label' => 'Aktif', 'last_login_at' => null,
                 'can_update_access' => true, 'can_update_status' => true, 'can_reset_password' => true, 'can_change_phone' => false,
             ],
             [
                 'id' => $withoutRole->id, 'name' => $withoutRole->name, 'phone' => $withoutRole->phone,
-                'roles' => [], 'permissions' => [], 'branches' => [], 'account_status' => 'active', 'account_status_label' => 'Aktif',
+                'roles' => [], 'branches' => [], 'account_status' => 'active', 'account_status_label' => 'Aktif',
                 'last_login_at' => null, 'can_update_access' => true, 'can_update_status' => true, 'can_reset_password' => true, 'can_change_phone' => false,
             ],
         ])->missing('users.data.0.password')->missing('users.data.0.remember_token')
@@ -181,13 +181,13 @@ it('ACCESS-08/09, D-80: branches.manage atau nama role saja tidak membuka pengel
     $this->assertDatabaseCount('activity_log', 0);
 })->with([null, 'patient', 'assistant', 'doctor', 'admin']);
 
-it('ACCESS-09, D-80, D-244 (P4): pemegang users.manage eksplisit non-Admin boleh daftar dan tambah akun asisten', function () {
-    // D-244 (3): Admin tanpa cabang ditolak gerbang; pemegang izin non-Admin (tanpa role) menjaga maksud 'izin = lingkup' (P4).
+it('ACCESS-09, D-80, D-244 (P4), D-439, D-555: pemegang users.manage eksplisit non-Admin ditolak daftar dan tambah akun asisten', function () {
+    // D-244 (3): Admin tanpa cabang ditolak gerbang; D-439: izin langsung tanpa role Superadmin tidak membuka pengelolaan pengguna.
     $user = User::factory()->withCurrentConsent()->create();
     $user->givePermissionTo('users.manage');
-    $this->actingAs($user)->get('/admin/users')->assertOk();
-    $this->post('/admin/users', $this->attributes)->assertSessionHasNoErrors()->assertRedirect('/admin/users');
-    expect(Activity::query()->where('log_name', 'access')->sole()->causer_id)->toBe($user->id);
+    $this->actingAs($user)->get('/admin/users')->assertForbidden();
+    $this->post('/admin/users', $this->attributes)->assertForbidden();
+    expect(Activity::query()->where('log_name', 'access')->exists())->toBeFalse();
 });
 
 it('ACCESS-08, D-80: superadmin tetap ditolak saat users.manage dicabut', function () {

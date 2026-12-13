@@ -164,14 +164,14 @@ it('Q3, D-244 (6): catatan hak akses akun Admin lain di cabang yang sama tampil,
 
 // ---------------------------------------------------------------- filter jenis log
 
-it('P7: opsi filter jenis log Admin hanya jenis P7 tanpa medical-*; Superadmin dan pemegang non-Admin tetap 14 jenis', function () {
+it('P7, D-439, D-555, D-581: opsi filter jenis log Admin hanya jenis P7 tanpa medical-*; Superadmin tetap 14 jenis; pemegang non-Admin 403', function () {
     $holder = User::factory()->withCurrentConsent()->create()->givePermissionTo('audit-log.view');
 
     $admin = collect($this->actingAs($this->adminA)->get('/admin/audit-log')->inertiaProps('options')['log_names'])->pluck('value')->all();
 
     expect($admin)->toEqualCanonicalizing(['access', 'schedules', 'appointments', 'doctor-settings', 'branches', 'auth'])
         ->and(collect($this->actingAs($this->superadmin)->get('/admin/audit-log')->inertiaProps('options')['log_names']))->toHaveCount(14)
-        ->and(collect($this->actingAs($holder)->get('/admin/audit-log')->inertiaProps('options')['log_names']))->toHaveCount(14);
+        ->and($this->actingAs($holder)->get('/admin/audit-log')->status())->toBe(403);
 });
 
 it('P7: Admin yang memfilter log_name di luar P7 (medical-records, patients) ditolak 422; filter P7 bekerja', function () {
@@ -185,7 +185,7 @@ it('P7: Admin yang memfilter log_name di luar P7 (medical-records, patients) dit
 
 // ---------------------------------------------------------------- tidak berubah untuk non-Admin (P4)
 
-it('P4: Superadmin dan pemegang audit-log.view non-Admin tetap melihat semua catatan, termasuk tanpa cabang dan medis', function () {
+it('P4, D-439, D-555, D-581: Superadmin tetap melihat semua catatan, termasuk tanpa cabang dan medis; pemegang audit-log.view non-Admin tidak melihat apa pun (403)', function () {
     $holder = User::factory()->withCurrentConsent()->create()->givePermissionTo('audit-log.view');
     $ids = [
         logRow('schedules', 'update_session', ['branch_id' => $this->a->id]),
@@ -195,7 +195,8 @@ it('P4: Superadmin dan pemegang audit-log.view non-Admin tetap melihat semua cat
         Activity::query()->create(['log_name' => 'consents', 'description' => 'publish_consent_text', 'properties' => []])->id,
     ];
 
-    expect(viewerLogIds($this->superadmin))->toEqualCanonicalizing($ids)->and(viewerLogIds($holder))->toEqualCanonicalizing($ids);
+    expect(viewerLogIds($this->superadmin))->toEqualCanonicalizing($ids)
+        ->and($this->actingAs($holder)->get('/admin/audit-log')->status())->toBe(403);
 });
 
 // ---------------------------------------------------------------- performa

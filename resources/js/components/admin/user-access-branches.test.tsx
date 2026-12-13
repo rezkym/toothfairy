@@ -11,11 +11,7 @@ import {
 import { UserAccessSheet } from '@/components/admin/user-access-sheet';
 import { UserTable } from '@/components/admin/user-table';
 import { singlePage } from '@/components/paginated';
-import type {
-    AdminUser,
-    PermissionOption,
-    RoleOption,
-} from '@/components/admin/user-options';
+import type { AdminUser, RoleOption } from '@/components/admin/user-options';
 
 const put = vi.hoisted(() => vi.fn());
 
@@ -30,7 +26,7 @@ vi.mock('@inertiajs/react', () => ({
 
 // Harapan: D-242 butir 1–2, D-244 butir 1–2 dan kontrak MT-T10.2-01: grup "Cabang" (kotak centang `branch_options`) muncul
 // saat role Admin dicentang; `branch_ids` selalu dikirim ([] bila bukan Admin); minimal satu cabang (pesan persis server
-// "Pilih minimal satu cabang untuk Admin."); Admin tidak menerima izin tambahan (kotak izin disembunyikan, permissions []);
+// "Pilih minimal satu cabang untuk Admin."); tanpa izin tambahan sama sekali dan tanpa key permissions di PUT (D-439);
 // Admin + Superadmin dicegah di UI; cabang nonaktif yang masih terkait tampil terkunci dan tidak dikirim.
 const ROLE_OPTIONS: RoleOption[] = [
     { name: 'patient', label: 'Pasien', assignable: false },
@@ -38,10 +34,6 @@ const ROLE_OPTIONS: RoleOption[] = [
     { name: 'doctor', label: 'Dokter', assignable: false },
     { name: 'admin', label: 'Admin', assignable: true },
     { name: 'superadmin', label: 'Superadmin', assignable: true },
-];
-const PERMISSION_OPTIONS: PermissionOption[] = [
-    { name: 'reports.view', label: 'Lihat laporan' },
-    { name: 'queue.manage', label: 'Kelola antrean' },
 ];
 const BRANCH_OPTIONS = [
     { id: 1, name: 'Cabang Alpha' },
@@ -54,7 +46,6 @@ function user(overrides: Partial<AdminUser> = {}): AdminUser {
         name: 'Citra Petugas',
         phone: '6281234567890',
         roles: [{ name: 'assistant', label: 'Asisten' }],
-        permissions: ['reports.view'],
         branches: [],
         account_status: 'active',
         account_status_label: 'Aktif',
@@ -94,7 +85,6 @@ function renderSheet(target: AdminUser = user()) {
         <UserAccessSheet
             user={target}
             roleOptions={ROLE_OPTIONS}
-            permissionOptions={PERMISSION_OPTIONS}
             branchOptions={BRANCH_OPTIONS}
             open
             onOpenChange={() => {}}
@@ -118,12 +108,11 @@ describe('UserAccessSheet — cabang Admin (D-244)', () => {
 
         expect(put.mock.calls[0][1]).toEqual({
             roles: ['assistant'],
-            permissions: ['reports.view'],
             branch_ids: [],
         });
     });
 
-    it('mencentang Admin menampilkan grup Cabang berisi cabang aktif dan petunjuk, menyembunyikan Izin tambahan', () => {
+    it('mencentang Admin menampilkan grup Cabang berisi cabang aktif dan petunjuk, tanpa Izin tambahan maupun catatannya', () => {
         renderSheet();
         fireEvent.click(screen.getByLabelText('Admin'));
 
@@ -143,13 +132,13 @@ describe('UserAccessSheet — cabang Admin (D-244)', () => {
             screen.queryByRole('group', { name: 'Izin tambahan' }),
         ).toBeNull();
         expect(
-            screen.getByText(
+            screen.queryByText(
                 'Admin tidak menerima izin tambahan. Izin Admin mengikuti paket role dan cabangnya.',
             ),
-        ).not.toBeNull();
+        ).toBeNull();
     });
 
-    it('kirim Admin + cabang terpilih: permissions [] dan branch_ids urut opsi', () => {
+    it('kirim Admin + cabang terpilih: tanpa key permissions dan branch_ids urut opsi', () => {
         renderSheet();
         fireEvent.click(screen.getByLabelText('Admin'));
         fireEvent.click(screen.getByLabelText('Cabang Beta'));
@@ -158,7 +147,6 @@ describe('UserAccessSheet — cabang Admin (D-244)', () => {
 
         expect(put.mock.calls[0][1]).toEqual({
             roles: ['assistant', 'admin'],
-            permissions: [],
             branch_ids: [1, 2],
         });
     });
@@ -204,18 +192,23 @@ describe('UserAccessSheet — cabang Admin (D-244)', () => {
         expect(put).toHaveBeenCalledTimes(1);
     });
 
-    it('izin tambahan kembali kosong saat Admin dicentang lalu dilepas', () => {
+    it('tanpa izin tambahan: grup tidak ada sebelum, saat, dan sesudah Admin dicentang lalu dilepas, dan PUT tanpa key permissions', () => {
         renderSheet();
-        expect(checked('Lihat laporan')).toBe('true');
+        expect(
+            screen.queryByRole('group', { name: 'Izin tambahan' }),
+        ).toBeNull();
 
         fireEvent.click(screen.getByLabelText('Admin'));
         fireEvent.click(screen.getByLabelText('Admin'));
+        submit();
 
         expect(
-            screen.getByRole('group', { name: 'Izin tambahan' }),
-        ).not.toBeNull();
-        expect(checked('Lihat laporan')).toBe('false');
-        expect(checked('Kelola antrean')).toBe('false');
+            screen.queryByRole('group', { name: 'Izin tambahan' }),
+        ).toBeNull();
+        expect(put.mock.calls[0][1]).toEqual({
+            roles: ['assistant'],
+            branch_ids: [],
+        });
     });
 
     it('Admin dan Superadmin saling mencegah; dua-duanya sudah tercentang (data lama) tidak dikunci', () => {
@@ -251,7 +244,6 @@ describe('UserAccessSheet — cabang Admin (D-244)', () => {
         renderSheet(
             user({
                 roles: [{ name: 'admin', label: 'Admin' }],
-                permissions: [],
                 branches: [
                     { id: 2, name: 'Cabang Beta' },
                     { id: 9, name: 'Cabang Tutup' },
@@ -278,7 +270,6 @@ describe('UserAccessSheet — cabang Admin (D-244)', () => {
 
         expect(put.mock.calls[0][1]).toEqual({
             roles: ['admin'],
-            permissions: [],
             branch_ids: [2],
         });
     });

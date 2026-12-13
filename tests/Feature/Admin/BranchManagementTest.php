@@ -166,17 +166,16 @@ it('ACCESS-08, D-76: role bawaan selain superadmin ditolak tanpa perubahan', fun
     expect($branch->refresh()->getRawOriginal())->toBe($before)->and(Branch::query()->count())->toBe(1);
 })->with(['patient', 'assistant', 'doctor', 'admin']);
 
-it('ACCESS-09, D-76, D-244 (P4): pemegang permission eksplisit non-Admin dapat mengelola cabang', function () {
-    // D-244 (3): Admin tanpa cabang ditolak gerbang; pemegang izin non-Admin (tanpa role) menjaga maksud 'izin = lingkup' (P4).
+it('ACCESS-09, D-76, D-244 (P4), D-439, D-555: pemegang permission eksplisit non-Admin tidak dapat mengelola cabang (403)', function () {
+    // D-244 (3): Admin tanpa cabang ditolak gerbang; D-439: izin langsung tanpa role Superadmin/Admin tidak membuka pengelolaan cabang.
     Clinic::factory()->create();
     $user = User::factory()->withCurrentConsent()->create();
     $user->givePermissionTo('branches.manage');
-    $this->actingAs($user)->get('/admin/branches')->assertOk();
-    $this->post('/admin/branches', ['name' => 'Cabang Admin'])->assertSessionHasNoErrors()->assertRedirect('/admin/branches');
-    $branch = Branch::query()->sole();
-    $this->patch('/admin/branches/'.$branch->id, ['name' => 'Cabang Admin Baru'])
-        ->assertSessionHasNoErrors()->assertRedirect('/admin/branches');
-    expect($branch->refresh()->name)->toBe('Cabang Admin Baru');
+    $branch = Branch::factory()->create(['name' => 'Cabang Awal']);
+    $this->actingAs($user)->get('/admin/branches')->assertForbidden();
+    $this->post('/admin/branches', ['name' => 'Cabang Admin'])->assertForbidden();
+    $this->patch('/admin/branches/'.$branch->id, ['name' => 'Cabang Admin Baru'])->assertForbidden();
+    expect($branch->refresh()->name)->toBe('Cabang Awal')->and(Branch::query()->count())->toBe(1);
 });
 
 it('ACCESS-08, D-76: superadmin tanpa permission tidak mendapatkan bypass', function () {

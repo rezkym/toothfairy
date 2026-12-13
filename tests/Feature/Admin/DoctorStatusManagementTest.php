@@ -186,17 +186,17 @@ it('ACCESS-08, ACCESS-09, D-222: akun tanpa branches.manage ditolak walaupun pun
     $this->assertDatabaseCount('activity_log', 0);
 })->with([null, 'patient', 'assistant', 'doctor', 'admin']);
 
-it('ACCESS-09, D-222, D-244 (P4): pemegang izin branches.manage eksplisit non-Admin boleh dan superadmin tanpa izin ditolak', function () {
-    // D-244 (3): Admin tanpa cabang ditolak gerbang; pemegang izin non-Admin (tanpa role) menjaga maksud 'izin = lingkup' (P4).
+it('ACCESS-09, D-222, D-244 (P4), D-439, D-555: pemegang izin branches.manage eksplisit non-Admin ditolak dan superadmin tanpa izin ditolak', function () {
+    // D-244 (3): Admin tanpa cabang ditolak gerbang; D-439: izin langsung tanpa role Superadmin tidak membuka ubah status dokter.
     $admin = User::factory()->withCurrentConsent()->create();
     $admin->givePermissionTo('branches.manage');
-    dstPatch($admin, $this->doctor, false)->assertRedirect();
-    expect(Activity::query()->sole()->causer_id)->toBe($admin->id);
+    dstPatch($admin, $this->doctor, false)->assertForbidden();
+    expect(Activity::query()->count())->toBe(0)->and($this->doctor->refresh()->is_active)->toBeTrue();
 
     Role::findByName('superadmin', 'web')->revokePermissionTo('branches.manage');
     $this->superadmin->unsetRelation('roles');
-    dstPatch($this->superadmin, $this->doctor, true)->assertForbidden();
-    expect($this->doctor->refresh()->is_active)->toBeFalse();
+    dstPatch($this->superadmin, $this->doctor, false)->assertForbidden();
+    expect($this->doctor->refresh()->is_active)->toBeTrue();
 });
 
 it('ACCESS-08, D-222: tamu tidak dapat mengubah status dokter', function () {

@@ -102,12 +102,13 @@ it('OPS-07, D-108: role lain tanpa permission ditolak sebelum validasi', functio
     $this->assertDatabaseCount('activity_log', 0);
 })->with(['patient', 'doctor', 'assistant', 'admin']);
 
-it('ACCESS-09, D-108, D-244 (P4): pemegang permission eksplisit non-Admin boleh membaca dan menyimpan', function () {
-    // D-244 (3): Admin tanpa cabang ditolak gerbang, jadi pemegang izin eksplisit memakai akun non-Admin (maksud: izin = lingkup, tanpa bypass role; P4).
+it('ACCESS-09, D-108, D-244 (P4), D-439, D-555: pemegang permission eksplisit non-Admin ditolak membaca dan menyimpan (403)', function () {
+    // D-244 (3): Admin tanpa cabang ditolak gerbang; D-439, D-577: izin langsung tanpa role Superadmin tidak membuka pengaturan sistem.
     $user = User::factory()->withCurrentConsent()->create()->givePermissionTo('settings.manage');
-    $this->actingAs($user)->get('/admin/settings')->assertOk();
-    $this->patch('/admin/settings', $this->payload)->assertRedirect('/admin/settings')->assertSessionHasNoErrors();
-    expect($this->setting->refresh()->updated_by_user_id)->toBe($user->id)->and($this->setting->value)->toBe(12);
+    $this->actingAs($user)->get('/admin/settings')->assertForbidden();
+    $this->patch('/admin/settings', $this->payload)->assertForbidden();
+    expect($this->setting->refresh()->updated_by_user_id)->not->toBe($user->id)->and($this->setting->value)->toBe(5);
+    $this->assertDatabaseCount('activity_log', 0);
 });
 
 it('OPS-07, D-108: superadmin tanpa permission tidak mendapat bypass', function () {

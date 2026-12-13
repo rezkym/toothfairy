@@ -49,12 +49,12 @@ it('OPS-05, D-218: tamu ke login; pasien dan Admin tanpa cabang 403 tanpa isi lo
     $this->get('/admin/audit-log')->assertRedirect(route('login'));
 });
 
-it('OPS-05, D-218, D-244 (P4): Superadmin dan pemegang audit-log.view eksplisit non-Admin boleh; izin Superadmin dicabut 403 tanpa bypass role', function () {
+it('OPS-05, D-218, D-244 (P4), D-439, D-555, D-581: Superadmin boleh; pemegang audit-log.view eksplisit tanpa role petugas 403; izin Superadmin dicabut 403 tanpa bypass role', function () {
     $this->actingAs($this->admin)->get('/admin/audit-log')->assertOk()->assertInertia(fn (Assert $page) => $page->component('admin/audit-log'));
 
     $granted = User::factory()->withCurrentConsent()->create(); // D-244 (3): non-Admin; Admin tanpa cabang ditolak gerbang (P4).
     $granted->givePermissionTo('audit-log.view');
-    $this->actingAs($granted)->get('/admin/audit-log')->assertOk();
+    $this->actingAs($granted)->get('/admin/audit-log')->assertForbidden();
 
     Role::findByName('superadmin')->revokePermissionTo('audit-log.view');
     $this->actingAs($this->admin->fresh())->get('/admin/audit-log')->assertForbidden();
@@ -310,19 +310,20 @@ it('NFR-15, OPS-05, D-218 (K1/K4/K5): log klinis dan data pribadi hanya metadata
     });
 })->with('log klinis atau pribadi yang dibatasi');
 
-it('NFR-15, D-218 (K1/K6): nilai klinis tetap tersembunyi walau pemegang audit-log.view juga punya izin klinis', function () {
+it('NFR-15, D-218 (K1/K6), D-439, D-555, D-581: nilai klinis tetap tersembunyi walau Superadmin juga punya izin klinis; pemegang izin langsung tanpa role petugas 403', function () {
     auditLogRow('medical-records', 'save_medical_record', ['old' => ['diagnosis' => 'RAHASIA-LAMA'], 'new' => ['diagnosis' => 'RAHASIA-BARU'], 'version' => 2, 'method' => 'direct'],
         subjectType: 'App\Models\MedicalRecord', subjectId: 3);
     $this->admin->givePermissionTo(['medical-records.view', 'medical-records.edit']);
     $assistantWithBoth = User::factory()->withCurrentConsent()->create(); // D-244 (3): non-Admin (Admin tanpa cabang ditolak gerbang).
     $assistantWithBoth->givePermissionTo(['audit-log.view', 'medical-records.view']);
 
-    foreach ([$this->admin, $assistantWithBoth] as $viewer) {
+    foreach ([$this->admin] as $viewer) {
         $this->actingAs($viewer)->get('/admin/audit-log')->assertOk()->assertInertia(function (Assert $page) {
             $page->where('logs.data.0.detail.changed_fields', ['diagnosis'])->where('logs.data.0.detail.restricted', true);
             expect(json_encode(auditLogProps($page)))->not->toContain('RAHASIA');
         });
     }
+    $this->actingAs($assistantWithBoth)->get('/admin/audit-log')->assertForbidden();
 });
 
 dataset('log non-klinis dengan detail sebelum dan sesudah', [
