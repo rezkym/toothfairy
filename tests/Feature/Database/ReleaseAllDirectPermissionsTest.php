@@ -154,3 +154,21 @@ it('D-579, 10-reports-audit §4.2: catatan pelepasan punya tautan cabang dan pra
             ->and($linksOf($released))->toBe($linksOf($reference[$account->id]));
     }
 });
+
+it('D-579: baris izin tanpa akun tetap dilepas dan dicatat satu update_user_access tanpa subjek dan tanpa pelaku', function () {
+    $orphanId = (User::query()->max('id') ?? 0) + 1000;
+    $permissionId = DB::table('permissions')->where('name', 'reports.view')->value('id');
+    DB::table('model_has_permissions')->insert(['permission_id' => $permissionId, 'model_type' => 'App\\Models\\User', 'model_id' => $orphanId]);
+
+    radAllMigration()->up();
+
+    expect(DB::table('model_has_permissions')->where('model_id', $orphanId)->count())->toBe(0);
+    $log = Activity::query()->sole();
+    expect($log->log_name)->toBe('access')
+        ->and($log->description)->toBe('update_user_access')
+        ->and($log->subject_id)->toBeNull()
+        ->and($log->causer_id)->toBeNull()
+        ->and($log->properties['receiver_user_id'])->toBe($orphanId)
+        ->and($log->properties['before']['permissions'])->toBe(['reports.view'])
+        ->and($log->properties['after']['permissions'])->toBe([]);
+});
