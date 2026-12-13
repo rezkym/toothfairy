@@ -18,6 +18,7 @@ import {
     formatTimeWithZone,
     formatWeekdayDayMonth,
     formatWeekdayShort,
+    isoToZonedDateTimeLocal,
     zonedDateTimeToIso,
     zoneAbbreviation,
 } from '@/lib/format-date';
@@ -361,6 +362,28 @@ describe('zonedDateTimeToIso (D-171)', () => {
 
         expect(new Date(iso).toISOString()).toBe('2026-12-31T15:30:00.000Z');
         expect(formatDateTime(iso, 'Asia/Makassar')).toBe('31 Des 2026, 23.30');
+    });
+});
+
+// D-597: batas atas "Berlaku sampai" dari server (ISO UTC) dibaca sebagai jam setempat cabang untuk atribut `max` datetime-local.
+describe('isoToZonedDateTimeLocal (D-597)', () => {
+    it.each([
+        ['Asia/Jakarta', '2026-12-01T23:15'],
+        ['Asia/Makassar', '2026-12-02T00:15'],
+        ['Asia/Jayapura', '2026-12-02T01:15'],
+        ['UTC', '2026-12-01T16:15'],
+    ])('instan 16.15 UTC → jam setempat %s', (zone, expected) => {
+        expect(
+            isoToZonedDateTimeLocal('2026-12-01T16:15:00.000000Z', zone),
+        ).toBe(expected);
+    });
+
+    it('kebalikan zonedDateTimeToIso', () => {
+        const iso = zonedDateTimeToIso('2026-12-31T23:30', 'Asia/Makassar');
+
+        expect(isoToZonedDateTimeLocal(iso, 'Asia/Makassar')).toBe(
+            '2026-12-31T23:30',
+        );
     });
 });
 
