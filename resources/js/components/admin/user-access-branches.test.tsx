@@ -149,6 +149,7 @@ describe('UserAccessSheet — cabang Admin (D-244)', () => {
             roles: ['assistant', 'admin'],
             branch_ids: [1, 2],
         });
+        expect(put.mock.calls[0][1]).not.toHaveProperty('permissions');
     });
 
     it('Admin tanpa cabang: galat klien dengan teks server, aria-describedby, fokus ke kotak cabang pertama, tidak mengirim', () => {

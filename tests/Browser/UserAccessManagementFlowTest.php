@@ -170,6 +170,7 @@ it('ACCESS-08, ACCESS-09, D-213, D-214 c, D-439, D-580: sheet role dan izin tanp
     $page->click('@role-option-admin')
         ->assertSeeIn('[role="dialog"] fieldset:nth-of-type(2) legend', 'Cabang')
         ->assertSeeIn('[role="dialog"]', 'Admin hanya mengelola cabang yang dipilih. Pilih minimal satu cabang.')
+        ->assertDontSeeIn('[role="dialog"]', 'Izin tambahan')
         ->assertDontSeeIn('[role="dialog"]', 'Admin tidak menerima izin tambahan. Izin Admin mengikuti paket role dan cabangnya.')
         ->assertCount('[role="dialog"] [data-test^="permission-option-"]', 0)
         ->assertAttribute('@role-option-superadmin', 'data-disabled', '')
