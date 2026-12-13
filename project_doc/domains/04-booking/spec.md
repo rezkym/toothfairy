@@ -125,7 +125,7 @@ ID kebutuhan lama dipertahankan. Kolom "Diuji di" menautkan peta test di [tests.
 
    Contoh: pasien yang sudah Selesai di sesi 09.00–10.00 boleh mendaftar di sesi 09.30–10.30 cabang lain.
 
-   Tabel ini hanya untuk jam beririsan **antar** sesi. Cek sesi yang **sama** (BOOK-03) tetap memakai definisi pemakai kuota di kolom kanan: pasien yang sudah Selesai atau Tidak Hadir di sesi itu tetap ditolak mendaftar lagi di sesi yang sama, apa pun hasil pendaftarannya. Perilaku kode sekarang sudah sesuai (`EnsureAppointmentSessionAvailable.php:31`); tidak ada pekerjaan kode.
+   Tabel ini hanya untuk jam beririsan **antar** sesi. Cek sesi yang **sama** (BOOK-03) tetap memakai definisi pemakai kuota di kolom kanan: pasien yang sudah Selesai atau Tidak Hadir di sesi itu tetap ditolak mendaftar lagi di sesi yang sama, apa pun hasil pendaftarannya. Perilaku kode sekarang sudah sesuai (`EnsureAppointmentSessionAvailable.php:31`). Aturan ini harus tetap berlaku saat pengembalian kuota pasien Tidak Hadir dikerjakan (PK-35, [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)).
 6. **Pindah jadwal (mandiri dan petugas).** Pendaftaran asal yang sedang dipindah tidak dihitung saat memeriksa pengganti, sehingga pasien dapat pindah ke sesi yang jamnya beririsan dengan asalnya. Pendaftaran aktif lain milik pasien tetap dihitung.
 7. Teks pesan penolakan ditetapkan saat tiket mengikuti [../../design/05-ux-writing.md](../../design/05-ux-writing.md).
 8. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).

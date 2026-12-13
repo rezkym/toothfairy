@@ -303,7 +303,7 @@ Definisi lain: `request_id` = UUID satu permintaan kirim (sama untuk semua perco
 
 Tautan: [09-open-items.md](../../09-open-items.md) §OQ.
 
-**Urutan usulan pekerjaan kode** (TDD, PR ke `staging`; rincian dan nomor di 09):
+**Urutan usulan pekerjaan kode** (TDD; rincian di 09, nomor `PK-44.N` mengikuti urutan ini dan bagian P bernomor `PK-44.P`; alur pengerjaan dan penggabungan: [AGENTS.md](../../../AGENTS.md) §3):
 1. Tes balapan verifikasi OTP (tes Concurrency; dua verifikasi serentak kode benar menghasilkan satu token, dua salah serentak menaikkan `attempt_count` tepat atau mengunci tepat di batas). Independen, bisa duluan.
 2. Database dan antrean service (skema antrean, idempotensi, percobaan; paket penyambung MySQL).
 3. Multi-sesi service.
@@ -312,6 +312,7 @@ Tautan: [09-open-items.md](../../09-open-items.md) §OQ.
 6. Alur OTP baru (§4.11).
 7. Kontak bantuan dan "Nomor kontak cabang".
 8. Pengirim per cabang dan penerima pemberitahuan.
+P. Pemicu dan pop-up "Kirim WhatsApp" di enam aksi petugas serta kiriman otomatis ([09-notifications/spec.md](../09-notifications/spec.md#44-pemberitahuan-whatsapp-perubahan-pendaftaran-pemicu-dan-pop-up-petugas) butir 3 sampai 8); dikerjakan setelah bagian 8.
 9. Teks pesan dan petunjuk kolom Alasan.
 10. Tabel WhatsApp dan hak Admin cabang.
 11. Halaman Antrean pesan.
