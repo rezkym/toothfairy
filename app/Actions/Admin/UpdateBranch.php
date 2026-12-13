@@ -11,10 +11,10 @@ use Illuminate\Validation\ValidationException;
 
 class UpdateBranch
 {
-    /** Field yang dapat diubah; Admin cabang hanya nama dan alamat [D-244 P2]. */
-    public const FIELDS = ['name', 'address', 'timezone', 'is_active'];
+    /** Field yang dapat diubah; Admin cabang hanya nama, alamat, dan nomor kontak [D-244 P2, D-611]. */
+    public const FIELDS = ['name', 'address', 'contact_phone', 'timezone', 'is_active'];
 
-    public const ADMIN_FIELDS = ['name', 'address'];
+    public const ADMIN_FIELDS = ['name', 'address', 'contact_phone'];
 
     /** @param array<string, mixed> $attributes */
     public function handle(Branch $branch, array $attributes, User $actor): Branch
@@ -27,11 +27,14 @@ class UpdateBranch
             $this->ensureTimezoneUnlocked($locked, Arr::only($attributes, $allowed));
 
             $locked->update(Arr::only($attributes, $allowed));
+            $contactPhoneChanged = $locked->wasChanged('contact_phone');
             $after = $locked->refresh()->auditValues();
 
-            if ($before !== $after) {
+            if ($before !== $after || $contactPhoneChanged) {
                 activity('branches')->causedBy($actor)->performedOn($locked)->withProperties([
                     'branch_id' => $locked->id, 'before' => $before, 'after' => $after,
+                    // D-612: nomor tidak pernah masuk audit; hanya penanda bahwa nomor berubah.
+                    ...($contactPhoneChanged ? ['contact_phone_changed' => true] : []),
                 ])->log('update_branch');
             }
 

@@ -6,6 +6,7 @@ use App\Actions\Admin\UpdateSystemSetting;
 use App\Enums\SystemSettingKey;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateSystemSettingRequest;
+use App\Http\Resources\HelpContactResource;
 use App\Http\Resources\SystemSettingResource;
 use App\Models\SystemSetting;
 use Illuminate\Http\RedirectResponse;
@@ -23,6 +24,9 @@ class SystemSettingController extends Controller
         return Inertia::render('admin/settings', [
             'systemSettings' => (new SystemSettingResource(SystemSetting::query()
                 ->findOrFail(SystemSettingKey::DefaultSessionCapacity->value)))->resolve($request),
+            'helpContact' => (new HelpContactResource(SystemSetting::query()
+                ->whereIn('key', [SystemSettingKey::HelpContactPhone->value, SystemSettingKey::HelpContactHours->value])
+                ->get()->keyBy('key')))->resolve($request),
         ]);
     }
 

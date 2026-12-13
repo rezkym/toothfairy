@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\ConsentTextController;
 use App\Http\Controllers\Admin\DoctorAssistantInviteController;
 use App\Http\Controllers\Admin\DoctorController;
+use App\Http\Controllers\Admin\HelpContactController;
 use App\Http\Controllers\Admin\SystemSettingController;
 use App\Http\Controllers\Admin\ToothConditionController;
 use App\Http\Controllers\Admin\UserController;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('settings', [SystemSettingController::class, 'index'])->name('settings.index');
     Route::patch('settings', [SystemSettingController::class, 'update'])->name('settings.update');
+    Route::patch('settings/help-contact', [HelpContactController::class, 'update'])->name('settings.help-contact.update');
 
     Route::get('tooth-conditions', [ToothConditionController::class, 'index'])->name('tooth-conditions.index');
     Route::post('tooth-conditions', [ToothConditionController::class, 'store'])->name('tooth-conditions.store');

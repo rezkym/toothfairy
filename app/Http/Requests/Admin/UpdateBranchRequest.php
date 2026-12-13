@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Enums\BranchTimezone;
+use App\Rules\ContactPhone;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -16,12 +17,13 @@ class UpdateBranchRequest extends FormRequest
         return Gate::inspect('update', $this->route('branch'));
     }
 
-    /** @return array<string, array<int, string>> */
+    /** @return array<string, array<int, string|ContactPhone>> */
     public function rules(): array
     {
         return [
             'name' => ['sometimes', 'required', 'string', 'max:150'],
             'address' => ['sometimes', 'nullable', 'string'],
+            'contact_phone' => ['bail', 'sometimes', 'nullable', 'string', new ContactPhone],
             'timezone' => ['bail', 'sometimes', 'required', 'string', 'max:64', 'timezone', Rule::in(BranchTimezone::values())],
             'is_active' => ['sometimes', 'required', 'boolean'],
         ];

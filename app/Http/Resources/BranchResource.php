@@ -18,6 +18,7 @@ class BranchResource extends JsonResource
             'address' => $this->address,
             'timezone' => $this->timezone,
             'is_active' => $this->is_active,
+            'contact_phone' => $this->contact_phone,
         ];
     }
 }

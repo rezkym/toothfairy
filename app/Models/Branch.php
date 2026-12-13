@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['clinic_id', 'name', 'address', 'timezone', 'is_active'])]
+#[Fillable(['clinic_id', 'name', 'address', 'contact_phone', 'timezone', 'is_active'])]
 class Branch extends Model
 {
     /** @use HasFactory<BranchFactory> */
@@ -23,7 +23,7 @@ class Branch extends Model
     }
 
     /**
-     * Nilai yang dicatat audit tambah/ubah cabang [D-241, OQ-31].
+     * Nilai yang dicatat audit tambah/ubah cabang [D-241, OQ-31]; nomor kontak sengaja tidak termasuk [D-612].
      *
      * @return array{name: string, address: string|null, timezone: string, is_active: bool}
      */

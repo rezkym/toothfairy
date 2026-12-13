@@ -21,6 +21,8 @@ class CreateBranch
 
             activity('branches')->causedBy($actor)->performedOn($branch)->withProperties([
                 'branch_id' => $branch->id, 'before' => null, 'after' => $branch->auditValues(),
+                // D-612: nomor tidak pernah masuk audit; hanya penanda bahwa nomor diisi.
+                ...($branch->contact_phone !== null ? ['contact_phone_changed' => true] : []),
             ])->log('create_branch');
 
             return $branch;

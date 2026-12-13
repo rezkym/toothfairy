@@ -20,7 +20,7 @@ class UpdateSystemSettingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'key' => ['bail', 'required', Rule::enum(SystemSettingKey::class)],
+            'key' => ['bail', 'required', Rule::enum(SystemSettingKey::class)->only([SystemSettingKey::DefaultSessionCapacity])],
             'value' => ['bail', 'required', 'integer', 'min:1', 'max:65535'],
         ];
     }
