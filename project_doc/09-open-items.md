@@ -376,7 +376,7 @@ Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua b
 
 - Hapus primitif paginasi yang tidak terpakai. Keputusan terkait: D-420.
 - Hapus varian Badge `secondary`, `destructive`, `outline`, `SidebarRail`, dan test khususnya; varian Button `secondary` dipertahankan. Keputusan terkait: D-422, D-532.
-- Ganti ukuran arbitrer di komponen kit dengan token (`tooltip.tsx`, `checkbox.tsx`, `select.tsx`, `dropdown-menu.tsx`, `sidebar.tsx`). Keputusan terkait: D-423.
+- Ganti ukuran arbitrer di komponen kit dengan token (`tooltip.tsx`, `checkbox.tsx`, `select.tsx`, `dropdown-menu.tsx`, dan `sidebar.tsx` di luar `SidebarRail`; `w-[2px]` di `sidebar.tsx:329` dihapus bersama `SidebarRail`, bukan diganti token). Keputusan terkait: D-423, D-558.
 - Beri nama pada transisi tinggi odontogram. Keputusan terkait: D-425.
 - Ganti grid arbitrer (`alert.tsx`, `table.tsx`, `tooth-detail-line-guide.tsx`, `tooth-inspector-levels.tsx`, `tooth-inspector.tsx`, `tooth-detail.tsx`, `walk-in-panel.tsx`) dan pasang penjaga token kalender di `panels/`. Keputusan terkait: D-426, D-457.
 - Hapus cadangan nama "Laravel" ganda. Keputusan terkait: D-433.
