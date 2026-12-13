@@ -1,5 +1,5 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import {
     afterEach,
     beforeEach,
@@ -15,6 +15,7 @@ import ResetPassword from '@/pages/auth/reset-password';
 // "Minimal {n} karakter." dari `passwordRules`), design/04-components/01-buttons-forms.md §3, §5 (field, galat di bawah field). Kerangka diuji lewat Browser.
 const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,
+    listeners: new Set<() => void>(),
 }));
 
 vi.mock('@inertiajs/react', () => ({
@@ -32,11 +33,22 @@ vi.mock('@inertiajs/react', () => ({
         action?: string;
         method?: string;
         className?: string;
-    }) => (
-        <form action={action} data-method={method} className={className}>
-            {children({ processing: false, errors: state.errors })}
-        </form>
-    ),
+    }) => {
+        const errors = useSyncExternalStore(
+            (listener) => {
+                state.listeners.add(listener);
+
+                return () => state.listeners.delete(listener);
+            },
+            () => state.errors,
+        );
+
+        return (
+            <form action={action} data-method={method} className={className}>
+                {children({ processing: false, errors })}
+            </form>
+        );
+    },
 }));
 
 beforeEach(() => {
@@ -65,6 +77,92 @@ describe('auth/reset-password (AUTH-10, D-200, D-201)', () => {
             screen.getByRole('button', { name: 'Simpan password' }),
         ).not.toBeNull();
         expect(screen.queryByText('Minta kode baru')).toBeNull();
+    });
+
+    it('D-593, domains/01-auth-account/ui.md §5: angka detik di peringatan batas per menit berjalan mundur tiap detik, kalimat tetap persis, hilang di 0, form tetap ada', () => {
+        vi.useFakeTimers();
+        const sentence = (seconds: number) =>
+            `Terlalu banyak percobaan membuat password baru. Coba lagi dalam ${seconds} detik.`;
+        state.errors = { throttle: sentence(3) };
+        render(<ResetPassword passwordRules="minlength: 8;" />);
+
+        const formKept = () => {
+            for (const label of ['Password baru', 'Ulangi password']) {
+                expect(
+                    screen.getByLabelText(label).closest('form'),
+                ).not.toBeNull();
+            }
+            expect(
+                screen.getByRole('button', { name: 'Simpan password' }),
+            ).not.toBeNull();
+        };
+
+        expect(screen.getByRole('status').textContent).toBe(sentence(3));
+        formKept();
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+        expect(screen.getByRole('status').textContent).toBe(sentence(2));
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+        expect(screen.getByRole('status').textContent).toBe(sentence(1));
+        formKept();
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+        expect(document.querySelector('[data-slot="alert"]')).toBeNull();
+        formKept();
+        vi.useRealTimers();
+    });
+
+    it('D-593: "60 detik." satu rangkaian tanpa pecah baris dan tanpa mengubah teks', () => {
+        state.errors = {
+            throttle:
+                'Terlalu banyak percobaan membuat password baru. Coba lagi dalam 60 detik.',
+        };
+        render(<ResetPassword passwordRules="minlength: 8;" />);
+
+        const nowrap = document.querySelector(
+            '[data-slot="alert"] .whitespace-nowrap',
+        );
+        expect(nowrap?.textContent).toBe('60 detik.');
+    });
+
+    it('D-593: kalimat baru dari server memulai hitungan dari angka barunya', () => {
+        vi.useFakeTimers();
+        state.errors = {
+            throttle:
+                'Terlalu banyak percobaan membuat password baru. Coba lagi dalam 5 detik.',
+        };
+        render(<ResetPassword passwordRules="minlength: 8;" />);
+        act(() => {
+            vi.advanceTimersByTime(2000);
+        });
+        expect(screen.getByRole('status').textContent).toContain(
+            'dalam 3 detik',
+        );
+
+        act(() => {
+            state.errors = {
+                throttle:
+                    'Terlalu banyak percobaan membuat password baru. Coba lagi dalam 41 detik.',
+            };
+            state.listeners.forEach((listener) => listener());
+        });
+        expect(screen.getByRole('status').textContent).toContain(
+            'dalam 41 detik',
+        );
+        vi.useRealTimers();
+    });
+
+    it('D-593: kalimat tanpa angka tetap tampil apa adanya tanpa hitung mundur', () => {
+        state.errors = { throttle: 'Terlalu banyak percobaan.' };
+        render(<ResetPassword passwordRules="minlength: 8;" />);
+
+        expect(screen.getByRole('status').textContent).toBe(
+            'Terlalu banyak percobaan.',
+        );
     });
 
     it('AUTH-10, D-200, domains/01-auth-account/ui.md §3: halaman password baru berisi dua field, bantuan minimal 8 karakter, dan tombol Simpan password', () => {

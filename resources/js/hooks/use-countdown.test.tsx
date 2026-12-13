@@ -8,7 +8,11 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { formatCountdown, useCountdown } from '@/hooks/use-countdown';
+import {
+    formatCountdown,
+    splitSecondsMessage,
+    useCountdown,
+} from '@/hooks/use-countdown';
 
 // Harapan dari domains/01-auth-account/ui.md §5 (verifikasi OTP, hitung mundur kirim ulang: "Kirim ulang dalam 0:59") dan D-201 butir (f): hitung mundur
 // dimulai dari `resendAfterSeconds`, turun tiap detik, berhenti di 0. Waktu dipalsukan (fake timers).
@@ -74,5 +78,32 @@ describe('formatCountdown', () => {
         [125, '2:05'],
     ])('%i detik → %s', (seconds, text) => {
         expect(formatCountdown(seconds)).toBe(text);
+    });
+});
+
+// D-593: peringatan batas per menit menurunkan angka detik dari kalimat server; kalimat tetap satu sumber di lang/id.
+describe('splitSecondsMessage', () => {
+    it('memecah kalimat server pada deret angka pertama: awal, detik, akhir', () => {
+        expect(
+            splitSecondsMessage(
+                'Terlalu banyak percobaan memasukkan Kode OTP. Coba lagi dalam 43 detik.',
+            ),
+        ).toEqual({
+            before: 'Terlalu banyak percobaan memasukkan Kode OTP. Coba lagi dalam ',
+            seconds: 43,
+            after: ' detik.',
+        });
+    });
+
+    it('angka 60 dibaca utuh, bukan per digit', () => {
+        expect(
+            splitSecondsMessage(
+                'Terlalu banyak percobaan membuat password baru. Coba lagi dalam 60 detik.',
+            )?.seconds,
+        ).toBe(60);
+    });
+
+    it('kalimat tanpa angka tidak dipecah (null)', () => {
+        expect(splitSecondsMessage('Terlalu banyak percobaan.')).toBeNull();
     });
 });

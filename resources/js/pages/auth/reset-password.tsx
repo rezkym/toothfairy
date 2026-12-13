@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { splitSecondsMessage, useCountdown } from '@/hooks/use-countdown';
 import { store } from '@/routes/password/new';
 
 /** Props tepat dari `OtpPasswordResetController::showReset` (domains/01-auth-account/backend.md §5, D-200). */
@@ -56,6 +57,37 @@ function FocusFirstError({
 }
 
 /**
+ * Peringatan batas per menit: angka detik dari kalimat server berjalan mundur tiap detik dan peringatan hilang di 0 (D-593, domains/01-auth-account/ui.md §5).
+ * Teks tetap satu sumber (`lang/id/auth.php`); "{n} detik." tidak terpecah baris. Bukan live region agar angka tidak diumumkan tiap detik (pola D-157).
+ */
+function MinuteThrottleAlert({ message }: { message: string }) {
+    const parts = splitSecondsMessage(message);
+    const seconds = useCountdown(parts?.seconds ?? 0);
+
+    if (parts && seconds === 0) {
+        return null;
+    }
+
+    return (
+        <Alert variant="warning">
+            <AlertDescription aria-live="off">
+                {parts ? (
+                    <>
+                        {parts.before}
+                        <span className="whitespace-nowrap">
+                            {seconds}
+                            {parts.after}
+                        </span>
+                    </>
+                ) : (
+                    message
+                )}
+            </AlertDescription>
+        </Alert>
+    );
+}
+
+/**
  * Kontrak [D-200, domains/01-auth-account/backend.md §2, §5]: `errors.password` = aturan password/konfirmasi; sukses → sesi akun dibuka (Auth::login), ke dashboard dengan toast
  * success (domains/01-auth-account/ui.md §5); token OTP tidak berlaku → `auth/forgot-password` dengan alert `resetExpired`. Teks D-201 (pola D-63).
  * Dipakai ulang alur kode reset manual (D-204): kode tidak berlaku saat disimpan → `auth/reset-code` + `resetExpired`.
@@ -82,11 +114,10 @@ export default function ResetPassword({ passwordRules }: Props) {
                         />
                         <div className="grid gap-4">
                             {errors.throttle && (
-                                <Alert variant="warning">
-                                    <AlertDescription>
-                                        {errors.throttle}
-                                    </AlertDescription>
-                                </Alert>
+                                <MinuteThrottleAlert
+                                    key={errors.throttle}
+                                    message={errors.throttle}
+                                />
                             )}
                             <div className="grid gap-2">
                                 <Label htmlFor="password">Password baru</Label>

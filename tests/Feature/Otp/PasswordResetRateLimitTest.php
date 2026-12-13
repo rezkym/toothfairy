@@ -103,3 +103,13 @@ it('D-506, D-591, domains/01-auth-account/spec.md §4: hanya dua POST publik mem
         $this->postJson(route($name))->assertUnprocessable()->assertJsonValidationErrors($field);
     }
 });
+
+it('D-593, domains/01-auth-account/ui.md §5: kalimat batas per menit memuat tepat satu angka, sisa detik di akhir, agar halaman dapat menghitung mundur dari angka server', function () {
+    foreach (['otp.verify_minute_throttle', 'auth.password_reset_throttle'] as $key) {
+        $sentence = trans($key, ['seconds' => 43]);
+
+        expect(preg_match_all('/\d+/', $sentence, $numbers))->toBe(1)
+            ->and($numbers[0])->toBe(['43'])
+            ->and($sentence)->toEndWith(' 43 detik.');
+    }
+});
