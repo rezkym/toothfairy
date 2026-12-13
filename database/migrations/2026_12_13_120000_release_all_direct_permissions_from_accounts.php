@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -11,8 +12,8 @@ return new class extends Migration
 
     /**
      * Pembersihan sekali [D-439, D-579]: hak akses hanya dari role, jadi SEMUA izin langsung per akun (13 izin non-klinis maupun
-     * klinis, akun role apa pun atau tanpa role) dilepas. Tiap akun yang dilepas dicatat satu `update_user_access` (kelompok
-     * `access`, tanpa pelaku) berisi nama izin yang dilepas dan role akun saat itu; tanpa nomor HP, kode, atau data klinis.
+     * klinis, akun role apa pun atau tanpa role) dilepas. Tiap akun yang dilepas dicatat satu `update_user_access` lewat pencatat aplikasi (kelompok
+     * `access`, tanpa pelaku; tautan cabang/praktik ikut dibuat) berisi nama izin yang dilepas dan role akun saat itu; tanpa nomor HP, kode, atau data klinis.
      * Izin milik role, role akun, dan data lain tidak disentuh. Aman diulang dan aman di database kosong.
      */
     public function up(): void
@@ -32,6 +33,11 @@ return new class extends Migration
                 ->groupBy('model_id');
 
             foreach ($released as $userId => $rows) {
+                $user = User::query()->find($userId);
+                if ($user === null) {
+                    continue; // baris izin tanpa akun tidak punya objek audit; tetap dilepas di bawah.
+                }
+
                 $roles = DB::table('model_has_roles')->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
                     ->where('model_has_roles.model_type', self::USER_TYPE)->where('model_has_roles.model_id', $userId)
                     ->pluck('roles.name')->all();
@@ -39,21 +45,14 @@ return new class extends Migration
                 sort($roles, SORT_STRING);
                 sort($permissions, SORT_STRING);
 
-                DB::table('activity_log')->insert([
-                    'log_name' => 'access',
-                    'description' => 'update_user_access',
-                    'subject_type' => self::USER_TYPE,
-                    'subject_id' => $userId,
-                    'properties' => json_encode([
-                        'giver_user_id' => null,
-                        'receiver_user_id' => (int) $userId,
-                        'scope' => ['assignment_ids' => []],
-                        'before' => ['roles' => $roles, 'permissions' => $permissions],
-                        'after' => ['roles' => $roles, 'permissions' => []],
-                    ], JSON_THROW_ON_ERROR),
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
+                // Lewat pencatat aplikasi agar tautan cabang/praktik ikut dibuat (`LogActivityWithBranches`); tanpa `causedBy` (migration tanpa login).
+                activity('access')->performedOn($user)->withProperties([
+                    'giver_user_id' => null,
+                    'receiver_user_id' => (int) $userId,
+                    'scope' => ['assignment_ids' => []],
+                    'before' => ['roles' => $roles, 'permissions' => $permissions],
+                    'after' => ['roles' => $roles, 'permissions' => []],
+                ])->log('update_user_access');
             }
 
             DB::table('model_has_permissions')->where('model_type', self::USER_TYPE)->delete();
