@@ -36,16 +36,25 @@ class SetSecurityHeaders
                 ."style-src 'unsafe-inline' https://fonts.bunny.net; font-src https://fonts.bunny.net";
         }
 
-        $policy = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'";
+        $directives = [
+            'default-src' => ["'self'"],
+            'img-src' => ["'self'", 'data:'],
+            'style-src' => ["'self'", "'unsafe-inline'"],
+        ];
+
         $server = app()->isLocal() ? Vite::devServerUrl() : null;
-        if ($server === null) {
-            return $policy;
+        if ($server !== null) {
+            // React Refresh menyisipkan modul sebaris dan Vite memakai WebSocket untuk HMR.
+            $socket = Str::replaceStart('http', 'ws', $server);
+
+            $directives['style-src'][] = $server;
+            $directives['script-src'] = ["'self'", "'unsafe-inline'", $server];
+            $directives['font-src'] = ["'self'", $server];
+            $directives['connect-src'] = ["'self'", $server, $socket];
         }
 
-        // React Refresh menyisipkan modul sebaris dan Vite memakai WebSocket untuk HMR.
-        $socket = Str::replaceStart('http', 'ws', $server);
-
-        return "{$policy} {$server}; script-src 'self' 'unsafe-inline' {$server}; "
-            ."font-src 'self' {$server}; connect-src 'self' {$server} {$socket}";
+        return collect($directives)
+            ->map(fn (array $sources, string $directive): string => $directive.' '.implode(' ', $sources))
+            ->implode('; ');
     }
 }
