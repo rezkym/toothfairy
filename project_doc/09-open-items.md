@@ -108,9 +108,6 @@
 <a id="oq-90"></a>
 **OQ-90 — Tidak Hadir di Pendaftaran mendatang.** Status Tidak Hadir belum ikut daftar pendaftaran mendatang; revisi menunggu penjelasan PRD. Pemilik: [domains/04-booking/spec.md](domains/04-booking/spec.md). Keputusan terkait: belum ada.
 
-<a id="oq-140"></a>
-**OQ-140 — Waktu kuota kembali pada Tidak Hadir.** Kapan tepatnya kuota kembali setelah pasien ditandai Tidak Hadir. Pemilik: [domains/05-queue/spec.md](domains/05-queue/spec.md). Keputusan terkait: D-475.
-
 ### Klinis, odontogram, dan kalender asisten (domain 06, 07, 08)
 
 <a id="oq-26"></a>
@@ -357,7 +354,7 @@ Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua b
 - Alasan wajib saat petugas memindahkan jadwal. Keputusan terkait: D-434.
 - Aksi antrean hanya pada hari sesi dan menolak sesi batal. Keputusan terkait: D-494.
 - Satu pasien per dokter dan menolak Panggil di sesi lain. Keputusan terkait: D-496, D-509.
-- Tidak Hadir mengembalikan kuota (`AppointmentStatus.php`, `RestoreAppointmentToQueue`). Keputusan terkait: D-475.
+- Tidak Hadir mengembalikan kuota saat itu juga, dalam transaksi yang sama dengan perubahan status (`AppointmentStatus.php`, `RestoreAppointmentToQueue`). Keputusan terkait: D-475, D-556.
 - Ringkasan antrean publik hanya-baca (`SessionSummaryController.php`; ganti harapan `SessionSummaryTest.php`). Keputusan terkait: D-452.
 - Rumus Terlambat, lewat jam praktik, tampilan per peran, dan sesi lintas tengah malam beserta kartunya. Keputusan terkait: D-521, D-523, D-524, D-536.
 - Pasien Terdaftar, Terlambat, atau Menunggu yang tersisa setelah sesi lewat hanya punya Tandai Tidak Hadir dan Pindah jadwal di kartu "perlu ditangani", kalender asisten, dan halaman detail pendaftaran; Batalkan tidak ditawarkan. Keputusan terkait: D-536, D-539.
@@ -430,4 +427,5 @@ Hal berikut bukan pertanyaan untuk user. Keputusannya diambil tim teknis saat ti
 - D-495 — simpanan klinis memakai penguncian optimistis.
 - D-510 — risiko sesi `database` pada permintaan paralel dicatat sebagai OQ-111 dan diukur dulu.
 - D-532 — varian Button `secondary` dipertahankan (merevisi D-422).
+- D-556 — kuota pasien Tidak Hadir kembali saat itu juga dalam transaksi yang sama dengan perubahan status; OQ-140 ditutup.
 - D-413 sampai D-543 lainnya yang dirujuk di butir di atas — alasan tertulis di berkas pemilik domain masing-masing.
