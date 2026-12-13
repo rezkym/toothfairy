@@ -241,7 +241,7 @@ revoked ──terima undangan baru (baris sama)──► pending_configuration
 | Lingkup cabang | Batas data/aksi Admin cabang: praktik di cabang yang dipegang; di luar lingkup 404. |
 | Akun di cabangnya | Bagi Admin cabang: dokter dengan pasangan aktif di cabangnya atau asisten dengan penugasan `active` di cabangnya; bukan Admin, Superadmin, atau pasien. |
 | Akun ganda | Satu akun memegang beberapa role. |
-| Nomor kontak cabang | Kolom opsional data cabang untuk kontak di teks pemberitahuan; belum ada di aplikasi ([§4.11](spec-aturan-operasional.md#411-hak-khusus-kuota-per-cabang-whatsapp-cabang-nomor-kontak-cabang)). |
+| Nomor kontak cabang | Kolom opsional data cabang (`branches.contact_phone`) untuk kontak di teks pemberitahuan; kosong = kontak bantuan klinik ([§4.11](spec-aturan-operasional.md#411-hak-khusus-kuota-per-cabang-whatsapp-cabang-nomor-kontak-cabang)). |
 
 Istilah "nomor utama", "nomor cabang", "kontak bantuan", dan "antrean pesan" didefinisikan di [../12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) dan [../11-admin-settings/spec.md](../11-admin-settings/spec.md).
 
@@ -306,6 +306,7 @@ Keputusan terbaru (berlaku):
 - D-466 — batas kuota maksimum per sesi dibuat per cabang dalam tabel; Superadmin semua/satu cabang, Admin cabang hanya cabangnya (pengecualian atas aturan Superadmin-saja).
 - D-481 — Admin cabang boleh status, scan QR, sambung ulang, hapus sesi, dan antrean pemberitahuan WhatsApp cabangnya; nomor utama hanya Superadmin; keputusan ini sendiri tidak memberi hak di luar WhatsApp.
 - D-479 — kolom opsional "Nomor kontak cabang" diisi Admin cabang atau Superadmin untuk teks pemberitahuan.
+- D-611, D-612, D-613 — format, kerahasiaan di audit, dan sifat opsional Nomor kontak cabang diputuskan bersama Kontak bantuan; alasan dan rumusan ada di [../11-admin-settings/spec.md](../11-admin-settings/spec.md) §7.
 - D-429 — akun Superadmin pertama dibuat dengan `app:create-superadmin` saat instalasi; seeder hanya peran dan akun demo.
 - D-414 — seeder demo hanya di local, testing, staging, tidak di production.
 - D-413 — sandi awal bersama untuk akun buatan petugas dan akun demo adalah risiko yang diterima user.
@@ -378,4 +379,4 @@ Keputusan lama yang masih berlaku:
 |---|---|
 | Pendekatan persetujuan setelah penerimaan undangan (approval dokter atas asisten yang bergabung) | [OQ-08](../../09-open-items.md#oq-08) |
 | Kalender dan dashboard akun yang sekaligus dokter dan asisten | [OQ-68](../../09-open-items.md#oq-68) |
-| Pekerjaan kode terpisah yang menunggu: perluasan hak Admin cabang; hilangkan izin langsung; syarat role pada Policy Superadmin; hak WhatsApp cabang; batas kuota per cabang; kolom nomor kontak cabang; jalur edit rekam medis akun dokter-sekaligus-asisten; batas durasi sesi dan larangan bentrok pada onboarding; peringatan bentrok asisten lintas cabang saat menerima undangan; tabel, layar, dan hak jam buka cabang; penyamaan `canOperatePractice` dengan `scopeOperableBy` | [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah) |
+| Pekerjaan kode terpisah yang menunggu: perluasan hak Admin cabang; hilangkan izin langsung; syarat role pada Policy Superadmin; hak WhatsApp cabang; batas kuota per cabang; jalur edit rekam medis akun dokter-sekaligus-asisten; batas durasi sesi dan larangan bentrok pada onboarding; peringatan bentrok asisten lintas cabang saat menerima undangan; tabel, layar, dan hak jam buka cabang; penyamaan `canOperatePractice` dengan `scopeOperableBy` | [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah) |

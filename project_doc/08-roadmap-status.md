@@ -102,7 +102,7 @@ Urutan jalan gelombang 1 (paling banyak dua mandor bersamaan): paket `G1-hak-aks
 | PK-11 | Dokter nonaktif menutup praktik | Akses dan organisasi | G1 | G1-hak-akses | — | belum |
 | PK-12 | Izin edit rekam medis paling lama 30 hari | Akses dan organisasi | G1 | G1-rekam-medis | — | belum |
 | PK-13 | Dokter dan asisten menyunting lewat izin edit | Akses dan organisasi | G1 | G1-rekam-medis | — | belum |
-| PK-14 | Kontak bantuan dan nomor kontak cabang (digabung dengan PK-44.7) | Akses dan organisasi | G1 | G1-cabang | — | belum |
+| PK-14 | Kontak bantuan dan nomor kontak cabang (digabung dengan PK-44.7) | Akses dan organisasi | G1 | G1-cabang | — | di pre-staging |
 | PK-15 | Jam buka cabang | Akses dan organisasi | G2 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-16 | Hak ubah rekam medis dan masa simpan audit | Akses dan organisasi | G1 | G1-rekam-medis | — | belum |
 | PK-17a | Jeda kirim ulang OTP dan teks gagal (sama dengan PK-44.1) | Auth dan akun | G3 | ditetapkan sebelum gelombang dimulai | PK-14 (bagian teks gagal dengan nomor) | belum |
@@ -141,7 +141,7 @@ Urutan jalan gelombang 1 (paling banyak dua mandor bersamaan): paket `G1-hak-aks
 | PK-44.4 | Kontrak endpoint dan callback HMAC | WhatsApp dan notifikasi | G4 | ditetapkan sebelum gelombang dimulai | PK-44.2 | belum |
 | PK-44.5 | Catatan pengiriman di Laravel | WhatsApp dan notifikasi | G4 | ditetapkan sebelum gelombang dimulai | PK-44.4 | belum |
 | PK-44.6 | Alur OTP baru (sama dengan PK-17b) | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.2, PK-44.4, PK-44.5 | belum |
-| PK-44.7 | Kontak bantuan dan nomor kontak cabang (sama dengan PK-14) | WhatsApp dan notifikasi | G1 | G1-cabang | — | belum |
+| PK-44.7 | Kontak bantuan dan nomor kontak cabang (sama dengan PK-14) | WhatsApp dan notifikasi | G1 | G1-cabang | — | di pre-staging |
 | PK-44.8 | Pengirim per cabang dan penerima | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.3, PK-44.4, PK-21 (bagian penerima anggota ber-HP) | belum |
 | PK-44.P | Pemicu dan pop-up Kirim WhatsApp | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.8 | belum |
 | PK-44.9 | Teks pesan dan petunjuk Alasan (teks JADWAL MUNDUR ikut di PK-45) | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.8, PK-14 | belum |

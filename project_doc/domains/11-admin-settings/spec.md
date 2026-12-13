@@ -16,11 +16,11 @@ Jangan menulis atau membaca rancangan seolah kodenya sudah berubah.
 ## 1. Batas domain
 
 **Termasuk**
-- Halaman `admin/settings` (pengaturan sistem; saat ini satu pengaturan: kuota default sesi) dan penyimpanan nilainya (`system_settings`).
+- Halaman `admin/settings` (pengaturan sistem; saat ini dua seksi: kuota default sesi dan Kontak bantuan) dan penyimpanan nilainya (`system_settings`).
 - Teks persetujuan data berversi: daftar versi, simpan versi baru, aktifkan, rollback, dan data `consent_texts`; enum `ConsentType`.
 - Halaman `admin/whatsapp` sisi Laravel: status koneksi, QR pairing, ringkasan Sehat/Bermasalah, akun pengirim, tabel pengiriman OTP, dan aksi Pairing ulang.
 - Izin `settings.manage`, `consent-texts.manage`, `whatsapp.manage` sebagai penjaga ketiga halaman.
-- Rancangan: kuota per cabang, pengaturan Kontak bantuan, pengaturan masa simpan catatan aktivitas, hak WhatsApp per nomor.
+- Rancangan: kuota per cabang, pengaturan masa simpan catatan aktivitas, hak WhatsApp per nomor.
 
 **Tidak termasuk (hanya ditautkan)**
 
@@ -85,6 +85,14 @@ Catatan ID: OPS-06 dihapus. Kasus uji TC-32 (Baileys disconnected) dan TC-53 (Su
 - Baris pengaturan yang hilang menghasilkan 404, tanpa nilai cadangan dan tanpa membuat baris (`SystemSettingController.php:25`).
 - Aturan kuota per sesi dan jadwal dimiliki [03-schedule-sessions](../03-schedule-sessions/spec.md); domain ini tidak menegakkannya.
 
+**4.A.2a Kontak bantuan.**
+- Dua pengaturan milik Superadmin di seksi "Kontak bantuan" pada `admin/settings`: **"Nomor bantuan klinik"** (`help_contact_phone`) dan **"Jam layanan"** (`help_contact_hours`, opsional). Dipakai di halaman Lupa sandi dan di pesan gagal kirim OTP: "Sistem gagal mengirim Kode OTP. Hubungi bantuan klinik: <nomor>."; bila nomor bantuan kosong: "Hubungi petugas klinik." Teks pemakaian dan pemakaiannya dimiliki [01-auth-account](../01-auth-account/spec.md); kolom "Nomor kontak cabang" (opsional, diisi Admin cabang atau Superadmin; dipakai di teks pemberitahuan, kosong = kontak bantuan) dimiliki [02-access-organization](../02-access-organization/spec.md).
+- **Penyimpanan.** Dua kunci di `system_settings`, tanpa tabel baru dan tanpa seeder. Baris yang belum ada berarti "belum diisi": props `helpContact` menampilkan `null` untuk kunci itu (tidak 404, berbeda dengan kuota). Disimpan lewat route sendiri `PATCH /admin/settings/help-contact` dengan `SystemSettingPolicy` yang sama; `UpdateSystemSettingRequest` tetap hanya untuk kuota dan menolak kunci kontak dengan pesan `key.enum` ([backend.md](backend.md) §1, §2).
+- **Format nomor.** Disimpan apa adanya setelah dipangkas spasi tepi (tanpa normalisasi ke `62…`); hanya angka, spasi, tanda hubung, dan satu tanda `+` di depan; 8 sampai 15 angka; maksimal 30 karakter. Satu aturan bersama `App\Rules\ContactPhone` dipakai Nomor bantuan klinik dan Nomor kontak cabang. Jam layanan: teks bebas, maksimal 100 karakter.
+- **Kosong.** Nomor bantuan klinik **wajib** saat seksi disimpan. Jam layanan boleh dikosongkan (tersimpan sebagai tidak ada). Nilai kosong atau hanya spasi diperlakukan kosong; jam layanan dipangkas.
+- **Audit.** Satu baris `update_system_setting` kelompok `system-settings` dengan properti `keys` (daftar nama kunci yang berubah), tanpa nilai sebelum dan sesudah. Nomor tidak pernah masuk audit, log, atau pesan galat. Menyimpan nilai yang sama tidak menulis apa pun. Audit dan nilai ditulis dalam satu transaksi.
+- **Tidak termasuk:** pemakaian nomor di Lupa sandi dan pesan gagal OTP ([01-auth-account](../01-auth-account/spec.md)) dan di pesan WhatsApp ([12-whatsapp-service](../12-whatsapp-service/spec.md)).
+
 **4.A.3 Teks persetujuan berversi (OPS-09).**
 - Saat ini hanya satu jenis: `privacy_notice` ("Pemberitahuan Privasi dan Persetujuan Penggunaan Data Pribadi", §6).
 - **Simpan = versi baru.** Setiap penyimpanan membuat versi baru dengan nomor versi terbesar jenis itu + 1, nonaktif, tanpa penerbit dan waktu terbit. Versi yang sudah tersimpan tidak pernah diubah atau dihapus; tidak ada route ubah, hapus, atau nonaktifkan (`CreateConsentTextVersion.php:16-37`; `routes/admin.php:23-26`).
@@ -128,11 +136,6 @@ Catatan ID: OPS-06 dihapus. Kasus uji TC-32 (Baileys disconnected) dan TC-53 (Su
 - Keadaan kode sekarang: satu nilai global, batas 65535 di lima FormRequest ([backend.md](backend.md) §2), pesan "Kuota default maksimal 65535." (`lang/id/system-settings.php:13`), bawaan seeder 5 (`SystemSettingSeeder.php:15`). Test yang mengunci 65535: [tests.md](tests.md) §3.
 - Pemilik aturan kuota dan jadwal: [03-schedule-sessions](../03-schedule-sessions/spec.md). Pemilik layar tabel: [ui.md](ui.md) §1.B.
 
-**4.B.2 Kontak bantuan.**
-- Dua pengaturan baru, hanya Superadmin: **"Nomor bantuan klinik"** dan **"Jam layanan"** (opsional).
-- Dipakai di halaman Lupa sandi dan di pesan gagal kirim OTP: "Sistem gagal mengirim Kode OTP. Hubungi bantuan klinik: <nomor>."; bila nomor bantuan kosong: "Hubungi petugas klinik." Teks pemakaian dimiliki [01-auth-account](../01-auth-account/spec.md); kolom "Nomor kontak cabang" (opsional, diisi Admin cabang atau Superadmin; dipakai di teks pemberitahuan, kosong = kontak bantuan) dimiliki [02-access-organization](../02-access-organization/spec.md).
-- Nomor bantuan tampil sebagai tautan telepon dan sebaiknya bukan nomor WhatsApp yang dipakai sistem; penerima telepon membantu lewat reset manual yang sudah ada (pemeriksaan identitas; [01-auth-account](../01-auth-account/spec.md)). Hak mengisi: Nomor bantuan klinik dan Jam layanan hanya Superadmin; Nomor kontak cabang Superadmin dan Admin cabang untuk cabangnya.
-- Belum ada di kode; tidak ada pengaturan, kolom, maupun teks ini sekarang. Bentuk simpan dan format nomor `[VERIFIKASI saat tiket]` ([data.md](data.md) §1.B).
 
 **4.B.3 Masa simpan catatan aktivitas.**
 - Aturan masa simpan dimiliki [10-reports-audit/spec.md](../10-reports-audit/spec.md) §4.4: kelompok yang diatur, empat kelompok terkunci selamanya, bawaan, pilihan durasi, baris "Pengiriman WhatsApp", pemindahan catatan hak ubah rekam medis, audit perubahan, dan penghapusan yang hanya terjadi di pekerjaan harian. Daftar kelompok dan labelnya: berkas yang sama §6.1. Domain ini tidak mengulangnya.
@@ -191,7 +194,7 @@ Tidak ada transisi ke "terhapus" atau "nonaktif tanpa pengganti".
 | Rollback | Mengaktifkan kembali versi lama. |
 | Kuota default sesi | Nilai bawaan jumlah pasien per sesi untuk jadwal atau sesi baru (`system_settings.default_session_capacity`). Arti dan penegakannya dimiliki [03-schedule-sessions](../03-schedule-sessions/spec.md). Bukan batas bisnis bawaan, yaitu angka maksimum yang boleh diisi ([03-schedule-sessions §6](../03-schedule-sessions/spec.md#6-istilah--enum)). Aturan yang diputuskan menggantikan nilai global ini dengan kuota awal per cabang (§4.B.1). |
 | Ringkasan status WhatsApp | `summary.status` di props `admin/whatsapp` (bukan enum database): `healthy` → "Sehat" bila layanan terjangkau dan Terhubung; `problem` → "Bermasalah" dengan alasan `disconnected` → "Terputus", `needs_pairing` → "Perlu pairing", `unreachable` → "Layanan tidak dapat dihubungi". Nomor pengirim tidak diketahui dan kegagalan OTP tidak mengubahnya (§4.A.5). |
-| Kontak bantuan | Nomor bantuan klinik (dan jam layanan opsional) yang diatur Superadmin; rancangan (§4.B.2). |
+| Kontak bantuan | Nomor bantuan klinik (dan jam layanan opsional) yang diatur Superadmin (§4.A.2a). |
 | Masa simpan | Didefinisikan di [Laporan dan audit](../10-reports-audit/spec.md#62-istilah); layar pengaturannya di §4.B.3. |
 | Kelompok terkunci | Didefinisikan di [Laporan dan audit](../10-reports-audit/spec.md#62-istilah). |
 
@@ -206,6 +209,8 @@ Tidak ada transisi ke "terhapus" atau "nonaktif tanpa pengganti".
 | Nilai | Arti |
 |---|---|
 | `default_session_capacity` | kuota default sesi (nilai bilangan bulat; bawaan 5) |
+| `help_contact_phone` | Nomor bantuan klinik (nilai teks; tanpa baris = belum diisi) |
+| `help_contact_hours` | Jam layanan (nilai teks; tanpa baris atau `null` = tidak diisi) |
 
 `WhatsappConnectionState` dan `WhatsappDeliveryState` (nilai, label, status) didefinisikan di [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §6; halaman ini memakainya apa adanya (`connection.label`, `delivery_state_label`).
 
@@ -241,6 +246,10 @@ Tidak ada transisi ke "terhapus" atau "nonaktif tanpa pengganti".
 - D-483 — Service WhatsApp memiliki antrean dan database sendiri: pemilik kontraknya 12; halaman admin menyesuaikan.
 - D-488 — Kolom lama sesi (menit) dan toleransi pasien terlambat dimiliki domain 03 ([03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md); batas toleransi: D-522 di sana): domain ini hanya menautkan.
 - D-565 — Tabel kuota per cabang menampilkan kolom kuota awal di samping batas maksimal, menggantikan seksi global "Kuota default sesi", dan tiap baris menunjukkan siapa dan kapan terakhir mengubah dengan riwayat lengkap di catatan aktivitas tanpa lonceng; alasan: keputusan user 13 Des 2026 (Superadmin cukup melihat tanda perubahan di tabel, lonceng akan mengganggu). Aturan kuota awal per cabang milik D-564 di [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md).
+- D-610 — Kontak bantuan disimpan sebagai dua kunci `system_settings` (`help_contact_phone`, `help_contact_hours`) tanpa tabel dan seeder baru, baris hilang berarti belum diisi, disimpan lewat route PATCH sendiri dengan `SystemSettingPolicy` yang sama dan diaudit `update_system_setting` di `system-settings`; alasan: kuota tetap satu kunci wajib (404 bila hilang) sehingga `UpdateSystemSettingRequest` tidak dicampur.
+- D-611 — Nomor kontak disimpan apa adanya setelah dipangkas, hanya angka, spasi, tanda hubung, dan `+` di depan, 8–15 angka, maksimal 30 karakter, memakai satu `ContactPhone` bersama; jam layanan teks bebas maksimal 100; alasan: nomor dibaca dan dihubungi manusia, bukan dicocokkan, sehingga tidak dinormalkan ke `62…`.
+- D-612 — Nomor kontak tidak pernah masuk audit, log, atau pesan galat; audit kontak bantuan hanya memuat nama kunci yang berubah, audit cabang memuat penanda `contact_phone_changed` tanpa nilai, dan perubahan nomor saja tetap menulis audit; alasan: nomor itu data kontak yang tidak perlu tersebar di catatan aktivitas.
+- D-613 — Nomor bantuan klinik wajib saat seksi disimpan, sedangkan Jam layanan dan Nomor kontak cabang opsional dan boleh dikosongkan; alasan: tanpa nomor bantuan pasien hanya mendapat "Hubungi petugas klinik", sehingga seksi tanpa nomor tidak berarti.
 - D-538 — Pertanyaan terbuka OQ-137 dihapus: Admin cabang hanya mengubah kuota cabangnya sendiri, ditulis sebagai rancangan disetujui yang belum diterapkan di kode (kode sekarang satu kuota bawaan global), karena user memutuskan arah itu.
 
 ## 8. Hal terbuka
@@ -255,13 +264,11 @@ Terbuka yang sudah bernomor (dirujuk apa adanya):
 **Daftar pekerjaan kode** (TDD, PR menurut [05-code-style.md](../../05-code-style.md#75-branch-dan-alur-menuju-staging); tanpa urutan mengikat, urutan tiket dan nomor di [09-open-items.md](../../09-open-items.md)):
 - Menyelaraskan hak akses pengaturan sistem, teks persetujuan, kondisi gigi, dan WhatsApp ke role saja (hapus jalur izin langsung dan sesuaikan tiga test pemegang izin langsung non-Admin).
 - Batas kuota maksimal 10 dan tabel kuota per cabang (lima FormRequest, `lang/id/system-settings.php:13`, tes).
-- Pengaturan Kontak bantuan (Nomor bantuan klinik, Jam layanan); satu pekerjaan dengan butir 7 di [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §8.
 - Pengaturan masa simpan per kelompok dan baris "Pengiriman WhatsApp"; baris itu satu pekerjaan dengan butir 13 di [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §8.
 - Mengganti teks persetujuan versi 1 sebelum data nyata.
 
 **Terbuka teknis** (diputuskan saat tiket, `[VERIFIKASI saat tiket]`):
 - nama `log_name` kelompok "Hak ubah rekam medis", bentuk simpan masa simpan per kelompok, perlakuan catatan tanpa nama kelompok, dan batas aksi `revoke_assignment` (§4.B.3; aturan di [10-reports-audit/spec.md](../10-reports-audit/spec.md) §4.4);
-- bentuk simpan pengaturan Kontak bantuan (kunci baru di `SystemSettingKey` bernilai teks, atau tabel lain), format nomor, dan batas panjang (§4.B.2);
 - bentuk simpan kuota per cabang (§4.B.1).
 
 **Hal terbuka bernomor** (daftar tetap di [09-open-items.md](../../09-open-items.md) §OQ)
