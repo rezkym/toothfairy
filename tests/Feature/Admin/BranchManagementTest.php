@@ -176,6 +176,8 @@ it('ACCESS-09, D-76, D-244 (P4), D-439, D-555: pemegang permission eksplisit non
     $this->post('/admin/branches', ['name' => 'Cabang Admin'])->assertForbidden();
     $this->patch('/admin/branches/'.$branch->id, ['name' => 'Cabang Admin Baru'])->assertForbidden();
     expect($branch->refresh()->name)->toBe('Cabang Awal')->and(Branch::query()->count())->toBe(1);
+    $this->assertDatabaseMissing('branches', ['name' => 'Cabang Admin']);
+    $this->assertDatabaseMissing('branches', ['name' => 'Cabang Admin Baru']);
 });
 
 it('ACCESS-08, D-76: superadmin tanpa permission tidak mendapatkan bypass', function () {

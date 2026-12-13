@@ -121,7 +121,7 @@ Indeks unik `doctor_assistant_assignments_scope_unique` pada `(doctor_id, assist
 
 Isi `roles` dan `permissions` ditetapkan seeder (lihat §5). Daftar role dan permission serta artinya ada di [spec.md §6](spec.md#6-istilah--enum). Cache izin Spatie dibersihkan oleh seeder dan oleh paket saat role/izin berubah.
 
-`model_has_permissions` untuk `App\Models\User` selalu kosong: izin langsung per akun tidak ada dan tidak ada kode yang menulisnya. Baris yang dulu ada dilepas sekali oleh migration `2026_12_13_120000_release_all_direct_permissions_from_accounts` dengan satu audit `update_user_access` per akun tanpa pelaku (D-579). Lihat [spec.md §4.1](spec.md#41-model-hak-akses).
+`model_has_permissions` untuk `App\Models\User` selalu kosong: izin langsung per akun tidak ada dan tidak ada kode yang menulisnya. Baris yang dulu ada dilepas sekali oleh migration `2026_12_13_120000_release_all_direct_permissions_from_accounts` dengan satu audit `update_user_access` per akun tanpa pelaku, ditulis lewat pencatat aplikasi sehingga tautan cabang dan praktik ikut dibuat seperti catatan dari UI (D-579). Lihat [spec.md §4.1](spec.md#41-model-hak-akses).
 
 ### 1.9 Kolom `users` yang dipakai domain ini (tabel milik domain 01)
 

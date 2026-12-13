@@ -188,6 +188,7 @@ it('ACCESS-09, D-80, D-244 (P4), D-439, D-555: pemegang users.manage eksplisit n
     $this->actingAs($user)->get('/admin/users')->assertForbidden();
     $this->post('/admin/users', $this->attributes)->assertForbidden();
     expect(Activity::query()->where('log_name', 'access')->exists())->toBeFalse();
+    $this->assertDatabaseMissing('users', ['name' => 'Sari Anisa']);
 });
 
 it('ACCESS-08, D-80: superadmin tetap ditolak saat users.manage dicabut', function () {

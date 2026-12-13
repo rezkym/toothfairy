@@ -278,6 +278,7 @@ it('ACCESS-09, D-215, D-244 (P4), D-439, D-555: pemegang settings.manage eksplis
 
     expect($condition->refresh()->label)->toBe('Kondisi Awal')->and(ToothCondition::query()->count())->toBe(1)
         ->and(Activity::query()->where('causer_id', $user->id)->count())->toBe(0);
+    $this->assertDatabaseMissing('tooth_conditions', ['label' => 'Kondisi Admin']);
 });
 
 it('ACCESS-08, D-215: superadmin tanpa settings.manage tidak mendapat bypass', function () {
