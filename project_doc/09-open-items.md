@@ -370,7 +370,7 @@ Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua b
 ### WhatsApp dan notifikasi
 
 - Urutan empat belas butir kesepakatan WhatsApp: test balapan OTP; database dan antrean service; multi-sesi; kontrak endpoint dan callback HMAC; catatan pengiriman di Laravel; alur OTP; kontak bantuan; pengirim per cabang dan penerima; teks pesan dan petunjuk Alasan; tabel WhatsApp dan hak Admin cabang; halaman Antrean pesan; peringatan sambungan lebih dari 3 menit; masa simpan "Pengiriman WhatsApp"; dokumen serta `app:whatsapp-setup`, `.env.example`, dan compose. Keputusan terkait: D-453, D-480, D-481, D-482, D-483.
-- Pemberitahuan WhatsApp "jadwal mundur", setelah tiket pengirim per cabang. Keputusan terkait: D-525.
+- Pemberitahuan WhatsApp "jadwal mundur", dikerjakan setelah paket WhatsApp per cabang selesai. Keputusan terkait: D-525.
 
 ### Desain dan engineering
 

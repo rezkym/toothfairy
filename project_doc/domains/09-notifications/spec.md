@@ -346,7 +346,7 @@ Seluruh aturan penerima pesan WhatsApp dimiliki [01-auth-account/spec.md](../01-
 
 - Tidak ada pemberitahuan keterlambatan dalam bentuk apa pun: `app/Actions/Queue/MarkLateAppointments.php` tidak memanggil `notify()` dan tidak ada kelas Notification untuk keterlambatan.
 - Ringkasan polling hanya membawa nomor sedang dilayani, sisa kuota, dan waktu server (`app/Http/Resources/SessionSummaryResource.php:24-31`; `MyAppointmentStatusResource.php:20-25` menambah status dan nomor sendiri); tidak ada tanda atau menit jadwal mundur.
-- Sisi WhatsApp untuk pemberitahuan belum ada sama sekali (§4.4 keadaan kode sekarang); jenis "jadwal mundur" dikerjakan setelah tiket pengirim per cabang.
+- Sisi WhatsApp untuk pemberitahuan belum ada sama sekali (§4.4 keadaan kode sekarang); jenis "jadwal mundur" dikerjakan setelah paket WhatsApp per cabang selesai.
 
 ## 5. Status & transisi
 
