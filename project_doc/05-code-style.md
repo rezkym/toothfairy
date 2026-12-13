@@ -215,7 +215,7 @@ Aturan perilaku AI ada di [AGENTS.md](../AGENTS.md).
 
 ### 7.2 Pemeriksaan lokal sebelum menyatakan selesai
 
-Di Mac hanya test yang berkaitan dengan perubahan yang dijalankan, paling banyak 2 proses; suite penuh hanya di GitHub Actions lewat PR ke `staging`. Perintah menjalankan test, daftar larangan di Mac, dan cara membaca hasil CI: [06-testing.md](06-testing.md) §Cara menjalankan dan §CI.
+Di Mac hanya test yang berkaitan dengan perubahan yang dijalankan, paling banyak 2 proses; suite penuh hanya di GitHub Actions lewat PR (§7.5). Perintah menjalankan test, daftar larangan di Mac, dan cara membaca hasil CI: [06-testing.md](06-testing.md) §Cara menjalankan dan §CI.
 
 Pemeriksaan statis (semua wajib hijau sebelum push):
 
@@ -263,19 +263,23 @@ Rujukan standar tersedia di [Conventional Commits 1.0.0](https://www.conventiona
 
 ### 7.5 Branch dan alur menuju `staging`
 
-Branch dibuat dari `staging`, satu branch per tiket. Format nama: `<tipe>/<id-tiket>-<ringkasan-kebab-case>`.
+Satu branch per paket pekerjaan di [tabel pelacakan](08-roadmap-status.md#pelacakan-pekerjaan-kode-terpisah), dibuat dari `pre-staging` terbaru dengan nama `<tipe>/<paket-kebab-case>` (mis. `feat/g1-hak-akses`). Pekerjaan di luar paket pelacakan (mis. dokumen) memakai satu branch per tiket dari `staging`. Format nama tiket: `<tipe>/<id-tiket>-<ringkasan-kebab-case>`.
 
 - Tipe sama dengan commit (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`).
 - ID tiket huruf kecil; titik pada ID tiket diganti tanda hubung. Contoh: `feat/t1-5-registrasi-hp` (tiket T1.5). Branch lama yang memakai titik di ID (mis. `docs/t8.6-seeder-sesi-uji`) tetap sah menurut Git dan tidak diganti nama; branch baru memakai tanda hubung.
-- Branch tetap: `main`, `staging`, dan `pre-staging`. `pre-staging` adalah tempat menggabungkan beberapa workspace sekaligus beserta penyelesaian konfliknya sebelum masuk `staging` (merge `--no-ff` berurutan, gerbang pemeriksaan per langkah).
+- Branch tetap: `main`, `staging`, dan `pre-staging`. `pre-staging` adalah tempat transit: dibuat dari `staging` dan sama dengan `staging` pada awal tiap gelombang (bila tidak sama, berhenti dan lapor); paket digabung ke sana satu per satu beserta penyelesaian konfliknya sebelum masuk `staging`.
+- Merge selalu `--no-ff`. Tanpa rebase, force, atau amend. Membangun merge tanpa checkout dengan `git merge-tree` dan `git commit-tree` diperbolehkan.
 
 Alur:
 
 | Situasi | Alur | Izin |
 |---|---|---|
-| Satu branch kerja menuju `staging` | Push branch kerja, buka PR ke `staging`, tunggu CI GitHub hijau (run dipantau), orchestrator merge `--no-ff` ke `staging` lalu push `staging` ([AGENTS.md](../AGENTS.md)) | Membuat branch, push branch kerja, dan merge branch tiket ke `staging` diizinkan |
-| Beberapa workspace sekaligus | Branch fitur atau experimental, `pre-staging` (merge `--no-ff` berurutan, gerbang per langkah), `staging` (`--no-ff`), `main` | Merge `pre-staging` ke `staging` hanya atas izin user; tiket biasa tidak wajib lewat `pre-staging` |
+| Paket di tabel pelacakan | Branch paket dari `pre-staging`, push, PR ke `pre-staging`, CI GitHub hijau (run dipantau), user menyetujui hasil paket, orchestrator merge `--no-ff` ke `pre-staging` | Membuat branch dan push branch paket diizinkan; merge ke `pre-staging` hanya setelah user menyetujui hasil paket |
+| Akhir gelombang | Tinjauan gabungan oleh peninjau dan CI hijau pada PR `pre-staging` ke `staging`, lalu merge `--no-ff` | Hanya atas izin user; tidak ada paket yang langsung ke `staging` |
+| Pekerjaan di luar paket pelacakan | Branch dari `staging`, push, PR ke `staging`, CI hijau, orchestrator merge `--no-ff` ke `staging` | Membuat branch, push, dan merge diizinkan |
 | Ke `main` | Hanya atas izin user | Push dan merge ke `main` hanya atas izin user |
+
+CI berjalan pada PR ke `pre-staging` (memeriksa hasil gabungan) dan pada PR `pre-staging` ke `staging`; push langsung ke `pre-staging` tidak menjalankan CI ([07-environments.md](07-environments.md#ci-github)), karena itu menggabung ke `pre-staging` dan dari `pre-staging` ke `staging` selalu lewat PR dengan CI hijau. Peran dan rantai kerja: [AGENTS.md](../AGENTS.md) §7.
 
 Tidak ada tanpa izin user: mengubah riwayat git (rebase, force, amend commit yang sudah ada). Pemeriksaan lokal sebelum push: §7.2.
 
@@ -353,7 +357,8 @@ Git memeriksa bentuk nama ref menurut [aturan nama ref Git](https://git-scm.com/
 **Git dan alur kerja**
 
 - D-22 — commit hanya atas nama user, tanpa trailer atau penyebutan AI (alasan tidak tertulis di sumber).
-- D-35 — membuat branch dan merge branch tiket ke `staging` diizinkan, branch dibuat dari `staging` dengan nama `<tipe>/<id-tiket>-<ringkasan>`, dan mengubah riwayat tetap perlu izin (alasan tidak tertulis di sumber).
-- D-380 — `pre-staging` sebagai tempat menggabungkan beberapa workspace sekaligus; merge `pre-staging` ke `staging` hanya atas izin user, agar konflik diselesaikan sebelum masuk `staging`.
-- D-401 — pemeriksaan lokal ringan di Mac (hanya test yang berkaitan, maksimal 2 proses) dan suite penuh hanya di GitHub Actions; push branch kerja diizinkan untuk PR ke `staging`; alasan: Mac 8 GB menjadi panas bila suite penuh dijalankan.
+- D-35 — membuat branch dan merge branch tiket ke `staging` diizinkan, branch dibuat dari `staging` dengan nama `<tipe>/<id-tiket>-<ringkasan>`, dan mengubah riwayat tetap perlu izin (alasan tidak tertulis di sumber); dipersempit D-576 untuk paket pelacakan.
+- D-380 — `pre-staging` sebagai tempat menggabungkan beberapa workspace sekaligus; merge `pre-staging` ke `staging` hanya atas izin user, agar konflik diselesaikan sebelum masuk `staging`; diperjelas D-576.
+- D-401 — pemeriksaan lokal ringan di Mac (hanya test yang berkaitan, maksimal 2 proses) dan suite penuh hanya di GitHub Actions; push branch kerja diizinkan untuk PR (tujuan PR: §7.5); alasan: Mac 8 GB menjadi panas bila suite penuh dijalankan.
 - D-474 — tiap topik punya satu dokumen pemilik dan bila dua sumber bertentangan AI berhenti dan melapor tanpa urutan menang otomatis, karena user menilai dokumen yang tidak sinkron sebagai masalah serius; aturan lengkap di [README.md](README.md) §Aturan dokumen.
+- D-576 — Paket dikerjakan di branch paket dari `pre-staging`, digabung ke sana lewat PR dengan CI hijau setelah user menyetujui hasilnya, dan `pre-staging` masuk `staging` lewat PR di akhir gelombang atas izin user; ini mempersempit D-35, memperjelas D-380, dan mengganti tujuan PR `staging` pada D-401 untuk paket; alasan: keputusan user 13 Des 2026 (hasil tiap paket diperiksa user, gabungan diuji di `pre-staging` sebelum `staging`, dan push langsung ke `pre-staging` tidak menjalankan CI).

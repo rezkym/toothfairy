@@ -252,7 +252,7 @@ Terbuka yang sudah bernomor (dirujuk apa adanya):
 - [OQ-10](../../09-open-items.md#oq-10) — kebijakan retensi catatan aktivitas (§4.B.3).
 - [OQ-47](../../09-open-items.md#oq-47) butir (e) — service WhatsApp dihubungi setiap kali halaman `admin/whatsapp` berganti halaman daftar atau dicari, tanpa cache (§4.A.5).
 
-**Daftar pekerjaan kode** (TDD, PR ke `staging`; tanpa urutan mengikat, urutan tiket dan nomor di [09-open-items.md](../../09-open-items.md)):
+**Daftar pekerjaan kode** (TDD, PR menurut [05-code-style.md](../../05-code-style.md#75-branch-dan-alur-menuju-staging); tanpa urutan mengikat, urutan tiket dan nomor di [09-open-items.md](../../09-open-items.md)):
 - Menyelaraskan hak akses pengaturan sistem, teks persetujuan, kondisi gigi, dan WhatsApp ke role saja (hapus jalur izin langsung dan sesuaikan tiga test pemegang izin langsung non-Admin).
 - Batas kuota maksimal 10 dan tabel kuota per cabang (lima FormRequest, `lang/id/system-settings.php:13`, tes).
 - Pengaturan Kontak bantuan (Nomor bantuan klinik, Jam layanan); satu pekerjaan dengan butir 7 di [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §8.

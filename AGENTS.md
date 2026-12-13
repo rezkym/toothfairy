@@ -44,7 +44,7 @@ Arti label dan cara memakainya: [`README.md`](project_doc/README.md) §Label sum
 2. Implementasi sesuai code style sampai test hijau. **Dilarang** mengubah harapan test agar cocok dengan kode, dan test yang sudah ada tidak dikurangi (bila ragu, dipertahankan); bila dokumen keliru/tidak jelas, tanya user ([`06-testing.md`](project_doc/06-testing.md#alur-tdd)).
 3. Jalankan pemeriksaan lokal ringan sampai hijau: pemeriksaan statis di [`05-code-style.md`](project_doc/05-code-style.md#72-pemeriksaan-lokal-sebelum-menyatakan-selesai), test di [`06-testing.md`](project_doc/06-testing.md#cara-menjalankan). Di Mac hanya test yang berkaitan dengan perubahan; **suite penuh hanya di GitHub Actions**. Perintahnya tertulis di dokumen itu, tidak disalin ke sini agar tidak berbeda.
 4. Perbarui dokumen pemilik bila kontrak berubah (lihat Aturan dokumen).
-5. Dorong (push) branch kerja, buka PR ke `staging`, dan tunggu CI GitHub hijau sebelum orchestrator merge ([`05-code-style.md`](project_doc/05-code-style.md#75-branch-dan-alur-menuju-staging); CI: [`07-environments.md`](project_doc/07-environments.md#ci-github)).
+5. Dorong (push) branch paket, buka PR ke `pre-staging`, dan tunggu CI GitHub hijau; orchestrator menggabungkannya setelah user menyetujui hasil paket ([`05-code-style.md`](project_doc/05-code-style.md#75-branch-dan-alur-menuju-staging); CI: [`07-environments.md`](project_doc/07-environments.md#ci-github)). Pekerjaan di luar paket pelacakan (mis. dokumen) memakai PR ke `staging` menurut berkas yang sama.
 6. Lapor ke user dengan bahasa sederhana.
 
 Pekerjaan UI tambahan:
@@ -57,9 +57,9 @@ Pekerjaan UI tambahan:
 
 - Push ke `main` dan merge ke `main` (hanya atas izin user), serta mengubah riwayat git (rebase, force, amend commit yang sudah ada).
 - Menjalankan suite test penuh di Mac atau membebani CPU dengan beban buatan.
-- Yang sudah diizinkan: `git init`, commit, membuat branch, dan merge branch tiket ke `staging`. Branch tiket dibuat dari `staging`, nama mengikuti [`05-code-style.md`](project_doc/05-code-style.md#75-branch-dan-alur-menuju-staging) (lihat aturan commit di bawah).
-- Push branch kerja diizinkan untuk membuka PR ke `staging`. Alurnya: branch kerja di-push → PR ke `staging` → CI GitHub hijau (run dipantau) → orchestrator merge `--no-ff` ke `staging` lalu push `staging`.
-- Penggabungan beberapa workspace sekaligus dilakukan di branch tetap `pre-staging` (aturan yang sama). Merge `pre-staging` → `staging` hanya atas izin user; izin merge branch tiket → `staging` tidak berubah.
+- Yang sudah diizinkan: `git init`, commit, membuat branch, dan push branch kerja untuk membuka PR. Nama dan asal branch, tujuan PR, dan siapa yang menggabungkan: [`05-code-style.md`](project_doc/05-code-style.md#75-branch-dan-alur-menuju-staging) (lihat aturan commit di bawah).
+- Menggabungkan paket ke `pre-staging` hanya setelah user menyetujui hasil paket; menggabungkan `pre-staging` ke `staging` hanya atas izin user. Tidak ada paket yang langsung masuk `staging`.
+- Menambah fitur, halaman, atau layar di luar dokumen, mengubah aturan atau keputusan yang sudah disetujui, menghapus data, menambah paket Composer/npm, dan teks yang terlihat pasien yang belum tertulis di dokumen: naik ke user ([`§7`](#7-orkestrasi-ai-dan-pembagian-model-aturan-ketat), rantai bertanya).
 - Menyalin nilai `.env` ke dokumen, menampilkannya ke user/laporan, atau meng-commit `.env`. Membaca `.env` boleh selama tahap pengembangan. Contoh variabel ada di `.env.example`; aturan secret: [`04-security-privacy.md`](project_doc/04-security-privacy.md#secret), nama variabel: [`07-environments.md`](project_doc/07-environments.md#env).
 - Membaca isi folder `reference/` **selain**:
   - `reference/main_dashboard_ui_reference.png`;
@@ -89,8 +89,11 @@ Aturan user; wajib diikuti tanpa pengecualian. Bila sebuah butir tidak bisa dipe
 
 **Orchestrator**
 
-- Orchestrator selalu memakai Claude Opus 5.5, effort high (`claude-opus-5-5`). Ini berlaku juga untuk orchestrator pengganti saat handoff orchestrator: sesi pengganti dimulai dengan model dan effort yang sama.
-- Orchestrator hanya merencanakan, menulis spec, meninjau, merge ke `staging`, mencatat, dan melapor ke user. Pekerjaan diserahkan ke worker.
+- Orchestrator utama dan mandor selalu memakai Claude Opus 5.5, effort high (`claude-opus-5-5`). Ini berlaku juga untuk pengganti saat handoff: sesi pengganti dimulai dengan model dan effort yang sama.
+- Orchestrator utama hanya merencanakan gelombang, memulai mandor, memeriksa silang hasilnya, menggabungkan ke `pre-staging` dan `staging` sesuai izin, mencatat status, dan melapor ke user. Pekerjaan diserahkan ke mandor.
+- Mandor memegang satu paket pekerjaan dari tabel pelacakan ([`08-roadmap-status.md`](project_doc/08-roadmap-status.md#pelacakan-pekerjaan-kode-terpisah)): membaca dokumen, menulis spec kerja, menjalankan tukang, memastikan TDD, memperbarui dokumen pemilik dan status, membuka PR paket, dan melapor. Mandor tidak menulis kode sendiri.
+- Tukang adalah worker yang dijalankan mandor menurut tabel di bawah; peninjau (Opus 5.5 medium, baca-saja) wajib meninjau hasil paket sebelum mandor melapor.
+- Prosedur rinci: skill [`mulai-gelombang`](.claude/skills/mulai-gelombang/SKILL.md) (orchestrator utama) dan [`mandor`](.claude/skills/mandor/SKILL.md) (mandor).
 
 **Pembagian model worker**
 
@@ -105,9 +108,21 @@ Aturan user; wajib diikuti tanpa pengecualian. Bila sebuah butir tidak bisa dipe
 
 - Codex dipakai lebih dulu sampai kuota pemakaiannya habis (worker gagal dimulai atau berhenti karena batas pemakaian); selanjutnya model cadangan Claude pada baris yang sama, dan kembali ke Codex setelah kuota pulih. Baris lain tidak berubah.
 - "Menulis kode" mencakup setiap pekerjaan yang mengubah berkas di repo (kode, test, dokumen).
-- Worker penelusur/test **tidak memperbaiki** kode. Hasil test selalu dilaporkan ke orchestrator; orchestrator yang meneruskannya ke worker penulis bila masih perlu perbaikan.
-- Worker peninjau hanya membaca dan menulis laporannya sendiri; temuan diteruskan orchestrator ke worker penulis.
+- Worker penelusur/test **tidak memperbaiki** kode. Hasil test dilaporkan ke yang menjalankannya (mandor); mandor meneruskannya ke tukang penulis bila masih perlu perbaikan.
+- Worker peninjau hanya membaca dan menulis laporannya sendiri; temuan diteruskan mandor ke tukang penulis.
 - Haiku 5.5 dan GPT Astra 6.3 **tidak dipakai** untuk menganalisa gambar/video. Bila hasil analisa visual sudah terlanjur dibuat model lain, hasil itu diverifikasi ulang oleh Opus 5.5 medium sebelum dipakai.
+
+**Rantai bertanya dan yang wajib naik ke user**
+
+- Pertanyaan naik berurutan: tukang → mandor → dokumen → orchestrator utama → user. Tiap tingkat menjawab dari dokumen pemilik lebih dulu dan hanya meneruskan yang tidak terjawab.
+- Wajib naik ke user (tidak diputuskan di bawah): mengubah aturan atau keputusan yang sudah disetujui; menambah fitur, halaman, atau layar yang tidak ada di dokumen; menghapus data; menambah paket Composer/npm; hal yang menyangkut privasi data pasien; teks yang terlihat pasien yang belum tertulis di dokumen.
+- Keputusan kecil di dalam aturan yang sudah ada diputuskan mandor, dicatat, dan dimasukkan ke laporan.
+
+**Spec, kapasitas, dan laporan**
+
+- Spec sesuai besar pekerjaan: pekerjaan kecil cukup satu berkas spec yang menunjuk dokumen pemilik; pekerjaan besar memakai folder rancangan di `storage/logs/orca/<paket>/` yang tidak di-commit. Aturan dan kontrak hanya ditulis di `project_doc/`, tidak di spec.
+- Paling banyak 2 mandor bersamaan, dan hanya bila berkas yang diubah tidak bertabrakan; paling banyak 2 proses test di seluruh mesin; suite penuh hanya di GitHub.
+- Laporan mandor memuat: ringkasan perilaku dalam bahasa sederhana; tangkapan layar 390 / 768 / 1440px bila ada UI; nomor run CI hijau; hasil peninjau; daftar keputusan kecil; status baru di tabel pelacakan.
 
 **Selalu memakai skill Orca**
 
@@ -118,7 +133,8 @@ Aturan user; wajib diikuti tanpa pengecualian. Bila sebuah butir tidak bisa dipe
 **Workspace baru untuk setiap perubahan berkas**
 
 - Pekerjaan yang mengubah berkas selalu dikerjakan di workspace (worktree) baru buatan Orca, tidak di folder utama:
-  `orca orchestration worker-start --environment local --worktree new-child --name <nama> --base-branch staging --agent <agent> --model <model> --effort <effort> --spec-file <spec>`.
+  `orca orchestration worker-start --environment local --worktree new-child --name <nama> --base-branch <branch-asal> --agent <agent> --model <model> --effort <effort> --spec-file <spec>`; `<branch-asal>` adalah `origin/pre-staging` untuk mandor paket dan `staging` untuk pekerjaan di luar paket.
+- Orchestrator utama membuat mandor. Tukang bekerja berurutan di workspace mandor, atau sebagai `new-child` bila berjalan bersamaan dan berkasnya tidak bertabrakan; mandor menggabungkannya ke branch paket dengan merge biasa.
 - Jangan membuat checkout sendiri (`git worktree add`); biarkan Orca yang membuatnya.
 - Worker yang hanya membaca atau menjalankan test tanpa mengubah berkas boleh memakai `--worktree current`.
 
@@ -136,9 +152,9 @@ Rujukan D-xx hanya di bagian ini.
 - D-14 — karakter AI dan produk ditulis di `SOUL.md` bersama `AGENTS.md` dan `DESIGN.md` di akar repo; alasan: user memintanya sebelum pengembangan dimulai.
 - D-21 — `.env` boleh dibaca selama pengembangan, nilainya tidak boleh masuk Git atau dokumen; alasan tidak tertulis di sumber.
 - D-22 — commit hanya atas nama user, tanpa atribusi AI; alasan tidak tertulis di sumber.
-- D-35 — membuat branch dan merge branch tiket ke `staging` diizinkan; push ke `main` tetap hanya atas izin user; alasan tidak tertulis di sumber.
+- D-35 — membuat branch dan merge branch tiket ke `staging` diizinkan; push ke `main` tetap hanya atas izin user; alasan tidak tertulis di sumber; dipersempit D-575.
 - D-36 — TDD: test ditulis lebih dulu dari dokumen dan harapannya tidak diubah agar cocok dengan kode; alasan tidak tertulis di sumber.
-- D-380 — `pre-staging` adalah branch tetap untuk menggabung beberapa workspace, dan merge-nya ke `staging` hanya atas izin user; alasan tidak tertulis di sumber.
+- D-380 — `pre-staging` adalah branch tetap untuk menggabung beberapa workspace, dan merge-nya ke `staging` hanya atas izin user; alasan tidak tertulis di sumber; diperjelas D-575 dan D-576.
 - D-397 — halaman depan GitHub berisi tujuan proyek dan hal lain kecuali cara setup; alasan tidak tertulis di sumber.
 - D-401 — di Mac hanya test terkait dan suite penuh hanya di GitHub Actions, dengan alur PR → CI hijau → merge `--no-ff`; alasan: suite penuh membuat Mac 8 GB panas dan test Browser mendominasi waktu proses.
 - D-474 — satu pemilik per topik; bila dokumen bertentangan berhenti dan lapor, tanpa urutan menang otomatis; alasan: user menilai dokumen yang tidak sinkron sebagai masalah serius.
@@ -146,3 +162,4 @@ Rujukan D-xx hanya di bagian ini.
 - DL-51 — berkas aturan akar bernama huruf besar dan `CLAUDE.md` memuat `@AGENTS.md`; alasan: alat mencari `AGENTS.md` secara otomatis.
 - D-543 — Berkas ini tanpa header metadata dan dibentuk ringkas (judul dan butir, tebal hanya untuk larangan keras), karena dimuat otomatis setiap sesi AI; rumusan aturan dokumen dimiliki README dan di sini hanya diringkas dan ditautkan.
 - D-574 — penulis kode biasa dan penelusur/test memakai Codex `gpt-6.3-astra` lebih dulu sampai kuotanya habis lalu model cadangan Claude pada baris yang sama, menggantikan D-537 dan `gpt-6.2-sol`; alasan: keputusan user 13 Des 2026, dan `gpt-6.3-astra` ada di daftar model Codex mesin ini.
+- D-575 — Pekerjaan kode dikerjakan per paket oleh mandor dengan tukang, hasil tiap paket diperiksa user sebelum digabung, rantai bertanya naik berurutan sampai user, dan prosedurnya ditulis di dua skill; ini mempersempit D-35 (merge ke `staging` tidak lagi langsung dari branch kerja) dan memperjelas D-380; alasan: keputusan user 13 Des 2026 (rencana tidak berubah, pekerjaan terpisah per paket, user memeriksa tiap hasil, dan gabungan diuji di `pre-staging` sebelum `staging`).
