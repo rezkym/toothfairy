@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\AuditRetentionController;
 use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\ConsentTextController;
 use App\Http\Controllers\Admin\DoctorAssistantInviteController;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('settings', [SystemSettingController::class, 'index'])->name('settings.index');
     Route::patch('settings', [SystemSettingController::class, 'update'])->name('settings.update');
+    Route::patch('settings/audit-retention', [AuditRetentionController::class, 'update'])->name('settings.audit-retention.update');
 
     Route::get('tooth-conditions', [ToothConditionController::class, 'index'])->name('tooth-conditions.index');
     Route::post('tooth-conditions', [ToothConditionController::class, 'store'])->name('tooth-conditions.store');

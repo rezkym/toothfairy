@@ -48,7 +48,7 @@ class RequestMedicalEditDelegation
             $request->setRelation('doctor', $doctor)->setRelation('assistantUser', $actor);
             $request->ensureFutureValidity();
             $request->save();
-            activity('access')->causedBy($actor)->performedOn($request)->withProperties($request->accessAuditProperties(null))
+            activity('medical-edit-rights')->causedBy($actor)->performedOn($request)->withProperties($request->accessAuditProperties(null))
                 ->log('request_medical_edit_delegation');
             $recipient = $doctor->user;
             $notification = new DelegationRequestSubmitted($request);

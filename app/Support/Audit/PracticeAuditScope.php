@@ -13,16 +13,14 @@ use Spatie\Activitylog\Models\Activity;
 final class PracticeAuditScope
 {
     /** Log yang seluruh aksinya operasional praktik. */
-    public const OPERATIONAL_LOG_NAMES = ['schedules', 'appointments', 'doctor-settings'];
+    public const OPERATIONAL_LOG_NAMES = ['medical-edit-rights', 'schedules', 'appointments', 'doctor-settings'];
 
-    /** Log `access` yang tampil hanya untuk aksi ini (undangan/penugasan asisten, delegasi edit, status/cabang praktik). */
+    /** Log `access` yang tampil hanya untuk aksi ini (undangan/penugasan asisten, status/cabang praktik); delegasi edit ada di `medical-edit-rights` [D-600]. */
     public const ACCESS_LOG_NAME = 'access';
 
     public const ACCESS_ACTIONS = [
         'update_doctor_branch_status', 'update_doctor_branches',
         'create_assistant_invite', 'revoke_assistant_invite', 'accept_assistant_invite', 'complete_assignment_onboarding', 'revoke_assignment',
-        'grant_medical_edit_delegation', 'revoke_medical_edit_delegation',
-        'request_medical_edit_delegation', 'approve_medical_edit_delegation_request', 'reject_medical_edit_delegation_request',
     ];
 
     /**

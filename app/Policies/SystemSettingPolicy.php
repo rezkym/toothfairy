@@ -16,4 +16,10 @@ class SystemSettingPolicy
     {
         return $this->viewAny($user);
     }
+
+    /** Masa simpan catatan audit [D-603]: hanya Superadmin pemegang `settings.manage`. */
+    public function updateAuditRetention(User $user): bool
+    {
+        return $this->viewAny($user);
+    }
 }

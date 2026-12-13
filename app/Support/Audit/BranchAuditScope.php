@@ -14,7 +14,7 @@ use Spatie\Activitylog\Models\Activity;
 final class BranchAuditScope
 {
     /** Log operasional yang tampil bagi Admin cabang (semua aksinya). */
-    public const ADMIN_LOG_NAMES = ['access', 'schedules', 'appointments', 'doctor-settings', 'branches'];
+    public const ADMIN_LOG_NAMES = ['access', 'medical-edit-rights', 'schedules', 'appointments', 'doctor-settings', 'branches'];
 
     /** Log `auth` yang tampil bagi Admin hanya untuk tindakan petugas ini. */
     public const AUTH_LOG_NAME = 'auth';
