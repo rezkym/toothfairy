@@ -38,8 +38,8 @@ it('SCHED-01, D-76: daftar memuat seluruh cabang urut ID dan whitelist Resource'
 
     $this->actingAs($this->admin)->get('/admin/branches')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('admin/branches')->where('branches.data', [
-            ['id' => $first->id, 'name' => 'Z Cabang', 'address' => null, 'timezone' => 'Asia/Jakarta', 'is_active' => false],
-            ['id' => $second->id, 'name' => 'A Cabang', 'address' => $second->address, 'timezone' => 'Asia/Makassar', 'is_active' => true],
+            ['id' => $first->id, 'name' => 'Z Cabang', 'address' => null, 'timezone' => 'Asia/Jakarta', 'is_active' => false, 'contact_phone' => null],
+            ['id' => $second->id, 'name' => 'A Cabang', 'address' => $second->address, 'timezone' => 'Asia/Makassar', 'is_active' => true, 'contact_phone' => null],
         ])->missing('branches.data.0.clinic_id')->missing('branches.data.0.created_at')->missing('branches.data.0.doctors'));
 });
 
