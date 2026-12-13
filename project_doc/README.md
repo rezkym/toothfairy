@@ -309,7 +309,7 @@ Isi indeks (306 baris):
 
 | Jenis | Jumlah |
 |---|---|
-| istilah | 146 |
+| istilah | 147 |
 | enum | 29 |
 | istilah komponen | 25 |
 | izin | 19 |
