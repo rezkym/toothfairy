@@ -3,13 +3,14 @@
 namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 
-/** "Paksa pairing ulang" WhatsApp: role Superadmin dan izin `whatsapp.manage` [D-439, D-577, D-578]. */
+/** "Paksa pairing ulang" WhatsApp: ability `manage-whatsapp` (role Superadmin dan izin `whatsapp.manage`) [D-439, D-583]. */
 class ResetWhatsappPairingRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasRole('superadmin') === true && $this->user()->can('whatsapp.manage');
+        return Gate::inspect('manage-whatsapp')->allowed();
     }
 
     /** @return array<string, never> */
