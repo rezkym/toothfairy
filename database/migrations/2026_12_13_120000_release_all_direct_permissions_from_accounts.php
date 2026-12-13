@@ -13,7 +13,7 @@ return new class extends Migration
     /**
      * Pembersihan sekali [D-439, D-579]: hak akses hanya dari role, jadi SEMUA izin langsung per akun (13 izin non-klinis maupun
      * klinis, akun role apa pun atau tanpa role) dilepas. Tiap akun yang dilepas dicatat satu `update_user_access` lewat pencatat aplikasi (kelompok
-     * `access`, tanpa pelaku; tautan cabang/praktik ikut dibuat) berisi nama izin yang dilepas dan role akun saat itu; tanpa nomor HP, kode, atau data klinis.
+     * `access`, tanpa pelaku; tautan cabang/praktik ikut dibuat; baris izin yatim, akunnya sudah tidak ada, dicatat tanpa subjek) berisi nama izin yang dilepas dan role akun saat itu; tanpa nomor HP, kode, atau data klinis.
      * Izin milik role, role akun, dan data lain tidak disentuh. Aman diulang dan aman di database kosong.
      */
     public function up(): void
@@ -33,10 +33,7 @@ return new class extends Migration
                 ->groupBy('model_id');
 
             foreach ($released as $userId => $rows) {
-                $user = User::query()->find($userId);
-                if ($user === null) {
-                    continue; // baris izin tanpa akun tidak punya objek audit; tetap dilepas di bawah.
-                }
+                $user = User::query()->find($userId); // null untuk baris izin yatim (akun sudah tidak ada): tetap dicatat tanpa subjek.
 
                 $roles = DB::table('model_has_roles')->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
                     ->where('model_has_roles.model_type', self::USER_TYPE)->where('model_has_roles.model_id', $userId)
@@ -46,7 +43,11 @@ return new class extends Migration
                 sort($permissions, SORT_STRING);
 
                 // Lewat pencatat aplikasi agar tautan cabang/praktik ikut dibuat (`LogActivityWithBranches`); tanpa `causedBy` (migration tanpa login).
-                activity('access')->performedOn($user)->withProperties([
+                $activity = activity('access');
+                if ($user !== null) {
+                    $activity->performedOn($user);
+                }
+                $activity->withProperties([
                     'giver_user_id' => null,
                     'receiver_user_id' => (int) $userId,
                     'scope' => ['assignment_ids' => []],
