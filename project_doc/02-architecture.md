@@ -374,7 +374,7 @@ Tiga sumber zona dipakai, masing-masing untuk satu kegunaan:
 
 - Cara memeriksa: lihat nilai `LOG_LEVEL` di konfigurasi server; picu satu galat uji dan pastikan muncul di log, serta pastikan pesan tingkat `debug` tidak muncul.
 - Aplikasi tidak menulis log sendiri (tidak ada pemanggilan `Log::` atau `logger()` di `app/`). Audit disimpan di database (tabel `activity_log`) dan tidak dipengaruhi level log.
-- Nilai `LOG_LEVEL` di `config/logging.php` bawaan `debug` bila variabel tidak diisi. Contoh `.env.example` dan `.env.staging.example` masih berisi `debug`; menyelaraskannya dengan tabel di atas adalah pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah).
+- Nilai `LOG_LEVEL` di `config/logging.php` bawaan `debug` bila variabel tidak diisi. Contoh konfigurasi mengikuti tabel di atas. Lihat [cara memeriksa level log](07-environments.md#cek-level-log).
 - Nilai `.env` tidak pernah ditulis di dokumen; hanya nama variabel.
 - Larangan data sensitif di log (OTP, sandi, isi pesan): [keamanan §Privasi](04-security-privacy.md#privasi).
 
@@ -418,5 +418,5 @@ Keputusan dan alasannya ada di berkas terpisah: [02-architecture-keputusan.md](0
 
 - [OQ-15](09-open-items.md#oq-15) — Kontrak API final (versi paket sudah terkunci di manifest): [09-open-items](09-open-items.md#oq).
 - [OQ-111](09-open-items.md#oq-111) — Risiko sesi login database pada permintaan paralel (ukur frekuensinya dulu, lalu putuskan): [09-open-items](09-open-items.md#oq).
-- Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)): seeder patuh aturan jadwal dan pendaftaran baru; ringkasan publik hanya membaca; `LOG_LEVEL` contoh `.env`; service WhatsApp banyak sesi, database dan antrean sendiri, coba ulang OTP di service, pemberitahuan WhatsApp; masa simpan catatan aktivitas per kelompok; pencopotan paket tak terpakai.
+- Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)): seeder patuh aturan jadwal dan pendaftaran baru; ringkasan publik hanya membaca; service WhatsApp banyak sesi, database dan antrean sendiri, coba ulang OTP di service, pemberitahuan WhatsApp; masa simpan catatan aktivitas per kelompok; pencopotan paket tak terpakai.
 - `[VERIFIKASI saat tiket]`: nama paket npm penyambung MySQL service, nama database dan variabel env service, dan kebutuhan memori banyak sesi WhatsApp.

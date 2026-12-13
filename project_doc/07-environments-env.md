@@ -75,7 +75,7 @@ Kolom **Lingkungan** menyebut di mana variabel itu perlu diisi: `semua` = lokal,
 | `SESSION_DRIVER`, `SESSION_LIFETIME` | `config/session.php:21,35` | semua | Tidak (bawaan; sesi di database) |
 | `SESSION_ENCRYPT` | `config/session.php:50` | semua | Tidak; **produksi wajib aktif** ([07-environments.md](07-environments.md) §Produksi) |
 | `SESSION_PATH`, `SESSION_DOMAIN` | `config/session.php:146,159` | semua | Tidak |
-| `SESSION_SECURE_COOKIE` | `config/session.php:172` | produksi (HTTPS) | Ya di produksi; **tidak ada di `.env.example`** ([07-environments.md](07-environments.md) §Produksi) |
+| `SESSION_SECURE_COOKIE` | `config/session.php:172` | semua | Ya saat HTTPS aktif. Tercantum di `.env.example` dan `.env.staging.example` ([prosedur produksi](07-environments.md#transport-dan-konfigurasi-dasar)) |
 | `QUEUE_CONNECTION` | `config/queue.php:16` | semua | Tidak (bawaan; antrean di database) |
 | `CACHE_STORE` | `config/cache.php:18` | semua | Tidak (bawaan; cache di database) |
 | `CACHE_PREFIX` | `config/cache.php:121` | semua (dikomentari di contoh) | Tidak |
