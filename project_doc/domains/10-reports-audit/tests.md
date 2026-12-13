@@ -75,7 +75,7 @@ Test ini tidak boleh dimatikan atau dilonggarkan agar hijau. Bila gagal, cari ak
 | Admin atau pihak lain melihat log medis | Admin tidak pernah melihat `medical-records` dan `medical-files`, juga bila ada baris penghubung (dua lapis) | `AuditLogBranchScopeTest.php:93` |
 | Akses lintas lingkup lewat parameter | Filter dokter atau cabang di luar lingkup 404; filter `log_name` di luar kelompok yang boleh dilihat 422; urutan tidak membuka baris lain | `ReportPageTest.php:120`; `AuditLogBranchScopeTest.php:177`; `AuditLogSortTest.php:87` |
 | Lingkup salah bila data peran tidak lengkap | Gagal-tertutup: nol baris | `AuditLogFailClosedTest.php` |
-| Izin langsung membuka lingkup global | Lingkup ditentukan role, bukan izin langsung. Keadaan kode sekarang: akun tanpa role admin/dokter/asisten yang memegang `audit-log.view` tetap global dan diuji sebagai global (`AuditLogPracticeScopeTest.php:332`); perubahan disetujui, belum di kode (§3, bagian "Hak hanya dari role") | `AuditLogPracticeScopeTest.php:332`, `:354` |
+| Izin langsung membuka lingkup global | Lingkup ditentukan role; akun tanpa role petugas yang memegang `audit-log.view` mendapat 403 dan lingkupnya kosong (§3, bagian "Hak hanya dari role") | `AuditLogPracticeScopeTest.php` ("pemegang izin tanpa role 403"), `AuditLogTest.php`, `Feature/Access/SuperadminRoleGateTest.php` |
 | Ekspor membocorkan kolom sensitif | Berkas dan log tanpa identitas atau catatan klinis; Superadmin tidak punya bagian tindakan; satu baris log per unduhan tanpa isi laporan | `ReportExportTest.php:199`, `:217`, `:232` |
 | Injeksi rumus lewat sel CSV/XLSX | Sel diawali `=`, `+`, `-`, `@` diberi awalan kutip | `ReportExportTest.php:344` |
 | Ekspor tanpa jejak | Gagal menulis log menggagalkan permintaan tanpa berkas | `ReportExportTest.php:251` |
@@ -152,7 +152,7 @@ Test ditulis lebih dulu dan merah, lalu kode mengikutinya. Harapan di bawah diam
 - Test label di `AuditLogTest.php:450` memaksa label Indonesia untuk setiap aksi baru.
 
 **Hak hanya dari role** ([spec.md](spec.md) §2)
-- Akun tanpa izin `audit-log.view` mendapat 403 (tanpa izin → 403). Izin langsung per akun dihapus, sehingga akun tanpa role tidak punya izin itu. `AuditLogPracticeScopeTest.php:332` (akun tanpa role dengan izin langsung diuji sebagai global) perlu diubah mengikuti keputusan itu, dengan sumber harapan dari keputusan, bukan dari kode. Bentuk harapan untuk akun tanpa role yang tetap memegang izin dari sumber lain tidak tertulis di keputusan; tanyakan ke pemilik domain 02-access-organization bila test ditulis.
+- Akun tanpa izin `audit-log.view` mendapat 403 (tanpa izin → 403). Izin langsung per akun tidak ada, sehingga akun tanpa role tidak punya izin itu; bila izin itu tertinggal pada akun tanpa role admin, dokter, asisten, atau Superadmin, halaman audit tetap 403 dan lingkupnya kosong (D-581). Diuji di `AuditLogTest`, `AuditLogPracticeScopeTest`, `AuditLogBranchScopeTest`, `Feature/Admin/AuditLogAbilityTest` (ability `view-audit-log`, D-584), dan `Feature/Access/SuperadminRoleGateTest`.
 
 **Angka tindakan** ([spec.md](spec.md) §4.1)
 - Halaman dan ekspor menandai angka tindakan "dari teks bebas, belum sah" selama katalog tindakan belum ada.

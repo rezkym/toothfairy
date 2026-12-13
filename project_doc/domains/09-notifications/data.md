@@ -11,7 +11,7 @@
 
 ### 1.1 `notifications` (keadaan sekarang)
 
-Tabel bawaan Laravel (`php artisan make:notifications-table`), tanpa model atau kolom tambahan buatan proyek. Notifikasi dibuat lewat `User::notify()` (trait `Notifiable` pada `app/Models/User.php:37`) dan dibaca lewat relasi `notifications()` / `unreadNotifications()` milik `User`. Tidak ada model, factory, atau seeder khusus notifikasi.
+Tabel bawaan Laravel (`php artisan make:notifications-table`), tanpa model atau kolom tambahan buatan proyek. Notifikasi dibuat lewat `User::notify()` (trait `Notifiable` pada `app/Models/User.php:38`) dan dibaca lewat relasi `notifications()` / `unreadNotifications()` milik `User`. Tidak ada model, factory, atau seeder khusus notifikasi.
 
 | Kolom | Tipe | Null | Default | Keterangan |
 |---|---|---|---|---|

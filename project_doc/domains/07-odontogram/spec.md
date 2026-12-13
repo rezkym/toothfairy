@@ -107,7 +107,7 @@ Kolom "diuji di" menaut ke [tests.md](tests.md).
 5. Label dan simbol berlaku surut: perubahan juga tampil pada catatan odontogram lama. Antarmuka mengingatkan hal ini saat mengubah.
 6. Nonaktif menutup pilihan baru tetapi entri lama tetap tampil dengan label sekarang.
 7. Tambah dan ubah diaudit di log `tooth-conditions`; audit gagal membatalkan perubahan.
-8. **Hak kelola — aturan yang disetujui:** hanya Superadmin (peran `superadmin` dan izin `settings.manage` tetap diperiksa); izin langsung per akun dihapus. **Keadaan kode sekarang:** Policy hanya memeriksa izin `settings.manage`, dan izin itu masih dapat diberikan langsung ke akun non-Superadmin ([backend.md](backend.md) §4.2). Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md).
+8. **Hak kelola — aturan yang disetujui:** hanya Superadmin (peran `superadmin` dan izin `settings.manage` tetap diperiksa); izin langsung per akun dihapus. **Keadaan kode:** `ToothConditionPolicy` memeriksa role `superadmin` dan izin `settings.manage`; izin langsung per akun tidak ada, sehingga akun non-Superadmin ditolak 403 ([backend.md](backend.md) §4.2).
 9. Layar: [ui.md](ui.md) §1 dan §2; item menu admin: [design/03-layout-navigation-sidebar.md](../../design/03-layout-navigation-sidebar.md) §2.1 Sidebar (Katalog item).
 
 ### 4.8 Audit

@@ -50,9 +50,9 @@ Izin dari `database/seeders/RoleAndPermissionSeeder.php:32–38`: `reports.view`
 
 Aturan peran:
 - Tanpa izin atau peran: 403. Di luar lingkup (dokter atau cabang yang tidak berhak diketahui keberadaannya): 404. Aturan umum seluruh aplikasi, lihat [04-security-privacy.md](../../04-security-privacy.md) §Otorisasi berlapis.
-- Superadmin tanpa akses rekam medis: `User::mayViewClinicalRecords()` mensyaratkan bukan Superadmin, punya role dokter atau asisten, dan `medical-records.view` (`app/Models/User.php:88–91`).
-- Admin tanpa cabang ditolak untuk semua kemampuan oleh `Gate::before` (`app/Providers/AppServiceProvider.php:75–80`), termasuk laporan dan audit log.
-- Hak hanya dari role (plus cabang Admin, profil dokter, penugasan asisten); izin langsung per akun dihapus. **Disetujui, belum di kode.** Keadaan kode: `AuditLogViewerScope::for()` memberi lingkup `all` kepada akun tanpa role admin/dokter/asisten yang memegang `audit-log.view` (`app/Support/Audit/AuditLogViewerScope.php:40`). `Appointment::scopeOperableBy()` dan `DoctorBranch::scopeOperableBy()` memakai `$user->can($permission)` sehingga izin langsung tetap berlaku di sana (`app/Models/Appointment.php:113–128`, `app/Models/DoctorBranch.php:21–51`). Pekerjaan kode terpisah, lihat [09-open-items.md](../../09-open-items.md). Aturan akses lengkap: [02-access-organization/spec.md](../02-access-organization/spec.md).
+- Superadmin tanpa akses rekam medis: `User::mayViewClinicalRecords()` mensyaratkan bukan Superadmin, punya role dokter atau asisten, dan `medical-records.view` (`app/Models/User.php:89–92`).
+- Admin tanpa cabang ditolak untuk semua kemampuan oleh `Gate::before` (`app/Providers/AppServiceProvider.php:82–87`), termasuk laporan dan audit log.
+- Hak hanya dari role (plus cabang Admin, profil dokter, penugasan asisten); izin langsung per akun tidak ada (D-439). `AuditLogViewerScope::for()` memberi lingkup `all` hanya kepada Superadmin; akun tanpa role admin, dokter, asisten, atau Superadmin mendapat 403 di halaman audit dan lingkupnya gagal-tertutup sebagai lapis kedua (D-581). `Appointment::scopeOperableBy()` dan `DoctorBranch::scopeOperableBy()` memakai `$user->can($permission)`; karena izin langsung tidak ada, hasilnya hanya dari paket role (`app/Models/Appointment.php:113–128`, `app/Models/DoctorBranch.php:21–51`). Aturan akses lengkap: [02-access-organization/spec.md](../02-access-organization/spec.md).
 - Hak Admin cabang atas cabangnya dimiliki [02-access-organization](../02-access-organization/spec.md#43-admin-cabang); di domain ini Admin cabang hanya melihat laporan dan audit cabangnya dan tidak melihat log medis (matriks [§4.2](../02-access-organization/spec.md#42-matriks-hak-akses)).
 
 ## 3. Kebutuhan
@@ -144,14 +144,14 @@ Paket yang dipakai domain ini: `barryvdh/laravel-dompdf` untuk PDF, `maatwebsite
 Sumber: `app/Http/Controllers/Admin/AuditLogController.php`, `app/Actions/Admin/ListAuditLogs.php`, `app/Support/Audit/AuditLogViewerScope.php`, `BranchAuditScope.php`, `PracticeAuditScope.php`, `app/Http/Resources/AuditLogResource.php`.
 
 **Akses dan bentuk**
-- Halaman baca-saja: satu route GET; membuka halaman tidak menulis log. Izin `audit-log.view` diperiksa di `IndexAuditLogRequest::authorize()` (`app/Http/Requests/Admin/IndexAuditLogRequest.php:17–20`), tanpa Policy.
+- Halaman baca-saja: satu route GET; membuka halaman tidak menulis log. Gerbang halaman adalah ability `view-audit-log` di `AuditLogPolicy` (izin `audit-log.view` dan salah satu role superadmin, admin, doctor, assistant; D-581, D-584), dipanggil `IndexAuditLogRequest::authorize()` lewat Gate (`app/Http/Requests/Admin/IndexAuditLogRequest.php:17–20`) tanpa logika izin sendiri.
 - Daftar terbaru dulu (`created_at`, lalu `id` menurun). Pelaku dimuat sebagai nama akun saja; subjek tidak dimuat, objek tampil tipe berlabel + ID.
 
-**Lingkup lihat** (`AuditLogViewerScope`, ditentukan role dan hubungan, tidak oleh izin langsung):
+**Lingkup lihat** (`AuditLogViewerScope`, ditentukan role dan hubungan; izin langsung tidak ada):
 
 | Lingkup (`scope`) | Pemirsa | Yang tampil |
 |---|---|---|
-| `all` | Superadmin; akun tanpa role admin/dokter/asisten yang memegang `audit-log.view` (disetujui diubah, belum di kode, §2) | Semua kelompok dan semua catatan, termasuk catatan tanpa cabang |
+| `all` | Superadmin | Semua kelompok dan semua catatan, termasuk catatan tanpa cabang |
 | `branches` | Admin cabang | Catatan yang tertaut ke cabangnya, hanya kelompok `access`, `schedules`, `appointments`, `doctor-settings`, `branches` (semua aksi) dan kelompok `auth` hanya aksi `issue_manual_password_reset` dan `create_temporary_account` (`BranchAuditScope.php:17–22`). Login, ganti password, dan OTP pengguna tidak tampil. Catatan tanpa cabang tidak tampil |
 | `practice` | Dokter | Catatan operasional praktik sendiri (`schedules`, `appointments`, `doctor-settings`, dan `access` untuk 12 aksi di `PracticeAuditScope::ACCESS_ACTIONS`, `PracticeAuditScope.php:16,21–26`) di semua cabang praktiknya, ditambah `medical-records` dan `medical-files` kunjungan yang ia tangani (metadata saja), dan `view_cross_doctor_history` bila ia pembaca atau pemilik data yang dibaca |
 | `practice` | Asisten | Hanya catatan operasional praktik dokter yang dibantu pada penugasan berstatus aktif saat halaman dibuka; dicabut → hilang. Tidak pernah `medical-*` |
@@ -240,7 +240,7 @@ Aturan penulisan dan katalog aksi ada di [spec-audit-aksi.md](spec-audit-aksi.md
 
 Tidak ada tombol untuk OTP dan kode OTP tidak pernah tampil. Pembacaan status dan antrean tidak diaudit. Hak lihat kelompok `whatsapp` sekarang: hanya lingkup `all` (Superadmin); `whatsapp` tidak ada di `BranchAuditScope::ADMIN_LOG_NAMES` (`BranchAuditScope.php:17`) maupun di jenis praktik (`PracticeAuditScope.php:16–26`), sehingga Admin cabang tidak melihat jejak aksi WhatsApp cabangnya sendiri. Apakah itu berubah belum diputuskan (§8). Hak aksi (Superadmin semua; Admin cabang untuk cabangnya, tanpa nomor utama dan tanpa OTP): [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) dan [11-admin-settings/spec.md](../11-admin-settings/spec.md).
 
-Keadaan kode: hanya `reset_whatsapp_pairing` yang diaudit (`app/Actions/Admin/ResetWhatsappPairing.php:39–43`). Admin cabang belum punya akses WhatsApp (`routes/admin.php:48–49`, `can:whatsapp.manage` hanya Superadmin menurut `RoleAndPermissionSeeder.php`).
+Keadaan kode: hanya `reset_whatsapp_pairing` yang diaudit (`app/Actions/Admin/ResetWhatsappPairing.php:39–43`). Admin cabang belum punya akses WhatsApp (route `admin.whatsapp.*` dijaga ability `manage-whatsapp`: role `superadmin` dan izin `whatsapp.manage`).
 
 ### 4.7 Audit pembatalan sesi otomatis; riwayat jadwal mundur bukan catatan aktivitas
 
@@ -321,6 +321,8 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 - D-475 — Tempat pasien Tidak Hadir dikembalikan ke kuota; kodenya terpisah dan berdampak pada metrik `registered` (§8).
 - D-444 — Tanpa izin atau peran 403, di luar lingkup 404, supaya keberadaan data yang tidak berhak diketahui tidak bocor.
 - D-439 — Hak hanya dari role dan lingkup, izin langsung dihapus, Superadmin tanpa akses rekam medis.
+- D-584 — gerbang halaman audit adalah ability `view-audit-log` di `AuditLogPolicy` (izin `audit-log.view` dan role petugas, D-581) yang dipanggil `IndexAuditLogRequest` lewat Gate, karena 05-code-style-laravel §3.6 melarang logika izin ditulis di FormRequest; perilaku tidak berubah.
+- D-581 — akun tanpa role petugas yang memegang izin lihat audit mendapat 403, dan lingkup lihatnya gagal-tertutup sebagai lapis kedua; alasan: hak hanya dari role (D-439) dan tanpa peran berarti 403 (D-444).
 - D-441 — Riwayat jenis gigi disimpan di jejak medis permanen karena jenis gigi adalah bagian rekam medis.
 - D-208 — Laporan membaca tanggal sesi di zona klinik dengan definisi metrik tertulis; klasifikasi pasien baru atau ulang memakai riwayat seluruh klinik dan hanya berupa angka (keputusan user).
 - DL-44 — Definisi pasien baru, pasien ulang, dan terlambat memakai kunjungan selesai dan event pendaftaran (REPORT-05 meminta definisi tertulis).
@@ -363,7 +365,6 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 | Sesi login yang masih aktif ikut terhapus saat ganti atau reset password dan saat akun dinonaktifkan | Terbuka; aturan menyebut "sesi login kedaluwarsa", kode menghapus semua sesi akun (§4.5) | [01-auth-account/spec.md](../01-auth-account/spec.md); [OQ-124](../../09-open-items.md#oq-124) |
 | Pekerjaan kode terpisah: empat angka keterlambatan di laporan dan ekspor (§4.1), audit pembatalan sesi otomatis (§4.7) | Disetujui, belum dikerjakan; nama log dan nama aksi pembatalan sesi otomatis ditetapkan saat tiket | [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah); [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md), [05-queue/spec.md](../05-queue/spec.md) |
 | Pekerjaan kode masa simpan per kelompok (kelompok baru, pemindahan catatan lama, penyimpanan masa simpan, pembersihan per kelompok) | Belum dikerjakan; nama teknis ditetapkan saat implementasi | 09-open-items.md |
-| Pekerjaan kode hak hanya dari role untuk audit (lingkup `all` bagi akun tanpa role) | Belum dikerjakan | 09-open-items.md |
 | Pekerjaan kode tanda "belum sah" pada angka tindakan dan katalog tindakan | Belum dikerjakan | 09-open-items.md |
 | Pekerjaan kode audit aksi WhatsApp baru dan baris masa simpan "Pengiriman WhatsApp" | Belum dikerjakan | 09-open-items.md; [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) |
 | Dampak tempat Tidak Hadir yang kembali ke kuota pada metrik `registered` | **Disetujui, belum di kode:** tempat Tidak Hadir kembali ke kuota. Keadaan kode: `registered` memakai status pemakan kuota selain Menunggu persetujuan (`BuildOperationalReport.php:74`), dan `consumesCapacity()` hanya mengecualikan Ditolak dan Dibatalkan (`app/Enums/AppointmentStatus.php:37–40`), sehingga Tidak Hadir masih terhitung di `registered`. Bila status itu berhenti memakan kuota, angka `registered` berubah; definisi akhirnya diputuskan bersama domain booking | [04-booking/spec.md](../04-booking/spec.md), 09-open-items.md |

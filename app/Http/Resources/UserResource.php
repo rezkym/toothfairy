@@ -24,7 +24,7 @@ class UserResource extends JsonResource
             'updated_at' => $this->updated_at?->toISOString(),
             'roles' => $this->getRoleNames()->values()->all(),
             // Admin tanpa cabang menerima daftar izin kosong agar menu berbasis izin tidak tampil [D-244 butir 3].
-            'permissions' => $this->isAdminWithoutBranch() ? [] : $this->getAllPermissions()->pluck('name')->values()->all(),
+            'permissions' => $this->isAdminWithoutBranch() ? [] : $this->getPermissionsViaRoles()->pluck('name')->values()->all(),
             // D-266: kemampuan walk-in dihitung server (Policy), bukan dari peran di React.
             'can_walk_in' => $this->can('viewWalkIn', Patient::class),
         ];

@@ -95,11 +95,11 @@ Urutan jalan gelombang 1 (paling banyak dua mandor bersamaan): paket `G1-hak-aks
 | PK-04 | Pembatas laju verifikasi OTP dan reset sandi | Keamanan dan konfigurasi | G1 | G1-keamanan | — | di pre-staging |
 | PK-05 | Alamat asli pengunjung lewat proxy tepercaya | Keamanan dan konfigurasi | G1 | G1-keamanan | — | di pre-staging |
 | PK-06 | Perluasan hak Admin cabang | Akses dan organisasi | G2 | ditetapkan sebelum gelombang dimulai | PK-09 (bagian zona waktu) | belum |
-| PK-07 | Hapus izin langsung per akun | Akses dan organisasi | G1 | G1-hak-akses | — | belum |
+| PK-07 | Hapus izin langsung per akun | Akses dan organisasi | G1 | G1-hak-akses | — | di pre-staging |
 | PK-08 | Kebijakan WhatsApp per cabang untuk Admin cabang (digabung dengan PK-44.10) | Akses dan organisasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.3, PK-07 | belum |
 | PK-09 | Zona waktu cabang hanya WIB, WITA, WIT | Akses dan organisasi | G1 | G1-cabang | — | belum |
 | PK-10 | Peringatan asisten bentrok lintas cabang | Akses dan organisasi | G2 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-11 | Dokter nonaktif menutup praktik | Akses dan organisasi | G1 | G1-hak-akses | — | belum |
+| PK-11 | Dokter nonaktif menutup praktik | Akses dan organisasi | G1 | G1-hak-akses | — | di pre-staging |
 | PK-12 | Izin edit rekam medis paling lama 30 hari | Akses dan organisasi | G1 | G1-rekam-medis | — | belum |
 | PK-13 | Dokter dan asisten menyunting lewat izin edit | Akses dan organisasi | G1 | G1-rekam-medis | — | belum |
 | PK-14 | Kontak bantuan dan nomor kontak cabang (digabung dengan PK-44.7) | Akses dan organisasi | G1 | G1-cabang | — | belum |

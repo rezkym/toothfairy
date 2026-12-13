@@ -45,13 +45,13 @@ it('D-73: whitelist akun mempertahankan field lama tanpa kredensial atau atribut
             ])->where('clinicTimezone', 'Asia/Jakarta'));
 });
 
-it('D-73: izin efektif menggabungkan izin langsung dan role tanpa duplikasi', function () {
+it('D-73, D-439, D-555: izin dikirim hanya dari role, tanpa duplikasi; izin langsung yang tersisa tidak ikut', function () {
     $user = User::factory()->withCurrentConsent()->create();
     $user->assignRole('patient')->givePermissionTo(['appointments.book-own', 'patients.manage']);
 
     $this->actingAs($user)->get(route('profile.edit'))->assertInertia(fn (Assert $page) => $page
         ->where('auth.user.permissions', fn ($permissions) => $permissions->sort()->values()->all()
-            === ['appointments.book-own', 'patients.manage']));
+            === ['appointments.book-own']));
 });
 
 it('D-73: role patient tanpa izin book-own tidak menerima izin menu Keluarga', function () {

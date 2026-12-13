@@ -100,14 +100,13 @@ Satu Policy untuk tiga jalur tulis (odontogram, periodontal, jenis gigi): `Visit
 
 ### 4.2 `ToothConditionPolicy` (katalog kondisi gigi)
 
-`viewAny`, `create`, dan `update` semuanya memeriksa `$user->can('settings.manage')` (`app/Policies/ToothConditionPolicy.php:10–23`). Tanpa izin: 403. Item menu "Kondisi gigi" ditampilkan bila pengguna punya izin `settings.manage` (`resources/js/components/nav-items.ts:204–210`).
+`viewAny`, `create`, dan `update` semuanya memeriksa role `superadmin` dan izin `settings.manage` (`app/Policies/ToothConditionPolicy.php`). Tanpa role atau izin: 403. Item menu "Kondisi gigi" ditampilkan bila pengguna punya izin `settings.manage` (`resources/js/components/nav-items.ts:204–210`).
 
 **Aturan yang disetujui (kesepakatan hak akses):** mengelola kondisi gigi hanya Superadmin: peran `superadmin` dan izin `settings.manage` tetap diperiksa. Izin langsung per akun (di luar peran) dihapus; hak hanya dari peran. Izin `settings.manage` hanya dipegang peran `superadmin` di seeder (`database/seeders/RoleAndPermissionSeeder.php:36`).
 
-**Keadaan kode sekarang:**
-- Policy hanya memeriksa izin, tanpa peran (`ToothConditionPolicy.php:10–13`); Superadmin tanpa izin `settings.manage` ditolak (tidak ada bypass peran).
-- `settings.manage` masih dapat diberikan langsung kepada akun non-Superadmin lewat `UpdateUserAccess::ASSIGNABLE_PERMISSIONS` (`app/Actions/Admin/UpdateUserAccess.php:29–33`); akun seperti itu lolos Policy dan dapat mengelola kondisi gigi. Test saat ini menjaga perilaku ini (`tests/Feature/Admin/ToothConditionManagementTest.php:269–281`).
-- Belum diterapkan di kode; pekerjaan terpisah (pembersihan izin langsung, gerbang peran, perubahan harapan test), lihat [09-open-items.md](../../09-open-items.md). Pemilik aturan model hak akses: [02-access-organization/spec.md](../02-access-organization/spec.md).
+**Keadaan kode:**
+- `ToothConditionPolicy` memeriksa role `superadmin` dan izin `settings.manage`; Superadmin tanpa izin `settings.manage` ditolak (tidak ada bypass peran) dan akun non-Superadmin ditolak 403.
+- Izin langsung per akun tidak ada: `UpdateUserAccess` hanya mengatur role dan cabang Admin, dan izin yang dulu diberikan langsung dilepas satu kali oleh migration berjejak audit. Pemilik aturan model hak akses: [02-access-organization/spec.md](../02-access-organization/spec.md).
 
 ### 4.3 Kode status (aturan umum)
 Tanpa izin atau peran = 403; di luar lingkup (data yang pengguna tidak berhak tahu keberadaannya) = 404 ([04-security-privacy.md](../../04-security-privacy.md) §Otorisasi berlapis). Untuk domain ini: dokter yang bukan pemilik kunjungan → 404; asisten tanpa delegasi, Superadmin, Admin, pasien → 403; kunjungan tidak ada → 404.

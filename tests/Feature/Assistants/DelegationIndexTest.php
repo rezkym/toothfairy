@@ -191,7 +191,7 @@ it('D-32, D-173: dokter hanya menerima pending sendiri termasuk yang basi, denga
 it('D-173: opsi dokter dibatasi assignment aktif dan praktik aktif, riwayat tetap ada saat praktik nonaktif', function () {
     $delegation = ($this->delegate)();
     $other = User::factory()->doctor()->create()->doctor()->sole();
-    $other->update(['display_name' => 'Aaa Dokter', 'is_active' => false]);
+    $other->update(['display_name' => 'Aaa Dokter']);
     DoctorBranch::factory()->create(['doctor_id' => $other->id, 'branch_id' => $this->branch->id]);
     DoctorAssistantAssignment::factory()->create([
         'doctor_id' => $other->id, 'assistant_user_id' => $this->assistant->id, 'branch_id' => $this->branch->id,
@@ -205,6 +205,11 @@ it('D-173: opsi dokter dibatasi assignment aktif dan praktik aktif, riwayat teta
     DoctorBranch::query()->where('doctor_id', $this->doctor->id)->update(['is_active' => false]);
     $this->actingAs($this->assistant)->get('/staff/delegations')->assertInertia(fn (Assert $page) => $page
         ->has('doctorOptions', 1)->where('doctorOptions.0.doctor_id', $other->id)->where('myDelegations.data.0.id', $delegation->id));
+    // D-511, D-582: dokter nonaktif bukan opsi baru, riwayat delegasi tetap tampil; aktif lagi menjadi opsi kembali.
+    $other->update(['is_active' => false]);
+    $this->get('/staff/delegations')->assertInertia(fn (Assert $page) => $page->where('doctorOptions', [])->has('myDelegations.data', 1));
+    $other->update(['is_active' => true]);
+    $this->get('/staff/delegations')->assertInertia(fn (Assert $page) => $page->has('doctorOptions', 1)->where('doctorOptions.0.doctor_id', $other->id));
     DoctorAssistantAssignment::query()->where('doctor_id', $other->id)->update(['status' => AssignmentStatus::Revoked]);
     $this->get('/staff/delegations')->assertInertia(fn (Assert $page) => $page->where('doctorOptions', [])->has('myDelegations.data', 1));
 });

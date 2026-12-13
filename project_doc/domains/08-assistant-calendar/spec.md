@@ -39,7 +39,7 @@
 | Akun ganda (asisten sekaligus dokter atau admin) | Memakai `staff/dashboard`. Pilihan halaman untuk akun ganda: lihat §8 ([OQ-68](../../09-open-items.md#oq-68)). |
 | Pasien | Tidak punya akses. |
 
-Sumber pemilihan varian: `app/Models/User.php:116–119`; rincian izin dan cakupan: [backend.md](backend.md) §1 dan §4.
+Sumber pemilihan varian: `app/Models/User.php:117–120`; rincian izin dan cakupan: [backend.md](backend.md) §1 dan §4.
 
 ## 3. Kebutuhan
 

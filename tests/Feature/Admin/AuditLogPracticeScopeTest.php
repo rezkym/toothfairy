@@ -329,15 +329,15 @@ it('D-250 (3): dokter A + asisten dokter C melihat gabungan; medical-* hanya mil
 
 // ---------------------------------------------------------------- regresi
 
-it('D-250, D-244 P4: Superadmin dan pemegang izin non-Admin tanpa role tetap global; Admin tanpa cabang tetap 403', function () {
+it('D-250, D-244 P4, D-439, D-555, D-581: Superadmin tetap global; pemegang izin tanpa role 403 dan lingkupnya kosong; Admin tanpa cabang tetap 403', function () {
     $all = [...array_values(practiceLogs($this->docA, $this->alpha)), ...array_values(practiceLogs($this->docC, $this->beta)), ...array_values(medicalLogs($this->docB, $this->alpha)), ...outOfListLogs($this->userA)];
     $holder = User::factory()->withCurrentConsent()->create();
     $holder->givePermissionTo('audit-log.view');
     $adminNone = User::factory()->withCurrentConsent()->adminOf()->create();
 
     expect(scopeIds($this->superadmin))->toEqualCanonicalizing(array_values($all));
-    expect(scopeIds($holder))->toEqualCanonicalizing(array_values($all));
-    $this->actingAs($holder)->get('/admin/audit-log')->assertInertia(fn (Assert $page) => $page->where('scope', 'all'));
+    expect(scopeIdsOrBlocked($holder))->toBe([]);
+    $this->actingAs($holder)->get('/admin/audit-log')->assertForbidden();
     $this->actingAs($adminNone)->get('/admin/audit-log')->assertForbidden();
 });
 

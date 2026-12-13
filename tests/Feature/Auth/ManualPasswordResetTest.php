@@ -278,12 +278,9 @@ it('AUTH-14, D-204: kegagalan audit membatalkan kode baru, pembatalan kode lama 
 // ---------------------------------------------------------------- notifikasi
 
 it('AUTH-14, D-36, domains/09-notifications/backend.md §6.2: notifikasi ManualPasswordResetIssued ke pemilik akun — waktu dan peran pembuat, tanpa kode, nama, nomor, URL', function (string $actorKey, string $roleLabel, string $role) {
-    // D-244 (3): Admin tanpa cabang ditolak gerbang; pemegang users.manage non-Admin tanpa role tetap diberi label peran `admin` (D-221).
-    $admin = User::factory()->withCurrentConsent()->create();
-    $admin->givePermissionTo('users.manage');
-    $actor = ['doctor' => $this->doctorUser, 'assistant' => $this->assistantUser, 'superadmin' => $this->superadmin, 'admin' => $admin][$actorKey];
-    // Admin ber-users.manage membuat kode lewat admin/users (D-220 1); petugas lain lewat halaman pasien.
-    $response = $actorKey === 'admin' ? mrIssueForUser($actor, $this->owner) : mrIssueForPatient($actor, $this->patient);
+    // D-439: izin langsung `users.manage` tanpa role Superadmin/Admin tidak lagi membuat kode (lihat test penolakan di bawah); petugas membuat lewat halaman pasien.
+    $actor = ['doctor' => $this->doctorUser, 'assistant' => $this->assistantUser, 'superadmin' => $this->superadmin][$actorKey];
+    $response = mrIssueForPatient($actor, $this->patient);
     $code = $response->assertCreated()->json('code');
 
     $notification = $this->owner->notifications()->sole();
@@ -300,8 +297,20 @@ it('AUTH-14, D-36, domains/09-notifications/backend.md §6.2: notifikasi ManualP
     expect(array_keys($item))->toBe(['id', 'patient_name', 'message', 'created_at', 'read_at', 'url'])
         ->and($item['patient_name'])->toBeNull()->and($item['url'])->toBeNull()->and($item['message'])->toBe($notification->data['message']);
 })->with([
-    ['doctor', 'Dokter', 'doctor'], ['assistant', 'Asisten', 'assistant'], ['superadmin', 'Superadmin', 'superadmin'], ['admin', 'Admin', 'admin'],
+    ['doctor', 'Dokter', 'doctor'], ['assistant', 'Asisten', 'assistant'], ['superadmin', 'Superadmin', 'superadmin'],
 ]);
+
+it('AUTH-14, D-36, D-221, D-439, D-555: pemegang users.manage non-Admin tanpa role ditolak membuat kode lewat admin/users; tanpa kode dan notifikasi', function () {
+    // Sebelumnya (D-221) pemegang izin langsung diberi label peran `admin`; sejak D-439 izin langsung tidak membuka admin/users.
+    $holder = User::factory()->withCurrentConsent()->create();
+    $holder->givePermissionTo('users.manage');
+
+    mrIssueForUser($holder, $this->owner)->assertForbidden();
+
+    expect($this->owner->notifications()->count())->toBe(0);
+    $this->assertDatabaseCount('manual_password_resets', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+});
 
 it('AUTH-14, D-36: tiap kode baru satu notifikasi; penolakan (403/422) tidak mengirim notifikasi', function () {
     mrIssueForPatient($this->doctorUser, $this->patient)->assertCreated();

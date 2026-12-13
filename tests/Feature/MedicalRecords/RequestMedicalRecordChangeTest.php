@@ -188,6 +188,20 @@ it('D-167/175: assignment dicabut atau praktik nonaktif langsung menutup pengaju
     $this->assertDatabaseCount('medical_change_requests', 0);
 });
 
+it('D-511, D-582, D-175: dokter nonaktif menutup pengajuan asisten 404 tanpa permintaan, notifikasi, dan perubahan catatan; aktif lagi membukanya', function () {
+    $before = $this->record->refresh()->getRawOriginal();
+    $this->visit->doctor->update(['is_active' => false]);
+    $this->actingAs($this->assistant)->postJson($this->url, $this->payload)->assertNotFound()->assertDontSee('Diagnosis awal privat');
+    expect(fn () => app(RequestMedicalRecordChange::class)->handle($this->visit, $this->payload, $this->assistant))->toThrow(AuthorizationException::class);
+    $this->assertDatabaseCount('medical_change_requests', 0);
+    expect($this->owner->notifications()->count())->toBe(0)->and($this->record->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('activity_log', 0);
+
+    $this->visit->doctor->update(['is_active' => true]);
+    $this->actingAs($this->assistant)->from('/staff/dashboard')->post($this->url, $this->payload)->assertRedirect('/staff/dashboard')->assertSessionHasNoErrors();
+    $this->assertDatabaseCount('medical_change_requests', 1);
+});
+
 it('D-175: pengajuan mengunci Visit pertama lalu record dan memakai versi DB terbaru tanpa percaya model lama', function () {
     $this->visit->setRelation('medicalRecord', $this->record);
     MedicalRecord::query()->whereKey($this->record->id)->update(['version' => 8, 'diagnosis' => 'Diagnosis terbaru']);

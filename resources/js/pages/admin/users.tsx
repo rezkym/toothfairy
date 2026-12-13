@@ -6,7 +6,6 @@ import { UserFilters } from '@/components/admin/user-filters';
 import type {
     AdminBranch,
     AdminUser,
-    PermissionOption,
     RoleOption,
     UserFilterValues,
 } from '@/components/admin/user-options';
@@ -27,7 +26,6 @@ type Props = {
     users: Paginated<AdminUser>;
     filters: UserFilterValues;
     role_options: RoleOption[];
-    permission_options: PermissionOption[];
     /** Cabang aktif untuk sheet akses; hanya terisi bagi Superadmin (D-244 butir 1). */
     branch_options: AdminBranch[];
     /** False untuk Admin cabang: tanpa "Tambah pengguna" dan sheet akses (D-242 butir 3c, D-244 butir 2). */
@@ -45,7 +43,6 @@ export default function Users({
     users,
     filters,
     role_options: roleOptions,
-    permission_options: permissionOptions,
     branch_options: branchOptions,
     can_manage_all: canManageAll,
 }: Props) {
@@ -132,7 +129,6 @@ export default function Users({
                 <UserAccessSheet
                     user={accessUser}
                     roleOptions={roleOptions}
-                    permissionOptions={permissionOptions}
                     branchOptions={branchOptions}
                     open={isAccessOpen}
                     onOpenChange={setAccessOpen}
