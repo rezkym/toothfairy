@@ -33,6 +33,11 @@ class MedicalChangeRequestPolicy
             return Response::deny();
         }
 
+        // D-599 butir 1: akun dokter sekaligus asisten pada kunjungan miliknya memakai aturan dokter pemilik (tidak mengajukan).
+        if ($visit->doctor()->where('user_id', $user->id)->exists()) {
+            return Response::deny();
+        }
+
         return $user->canOperatePractice($visit->doctor, $visit->branch)
             ? Response::allow() : Response::denyAsNotFound();
     }

@@ -32,7 +32,7 @@ class VisitPolicy
             return Response::deny();
         }
 
-        if ($user->hasRole('doctor')) {
+        if ($this->actsAsDoctor($user, $visit)) {
             return $this->doctorMayEdit($user, $visit);
         }
 
@@ -48,7 +48,7 @@ class VisitPolicy
      */
     public function updateFollowUp(User $user, Visit $visit): Response
     {
-        if ($user->hasRole('superadmin') || ! $user->hasRole('doctor')) {
+        if ($user->hasRole('superadmin') || ! $this->actsAsDoctor($user, $visit)) {
             return Response::deny();
         }
 
@@ -62,7 +62,7 @@ class VisitPolicy
             return Response::deny();
         }
 
-        if ($user->hasRole('doctor')) {
+        if ($this->actsAsDoctor($user, $visit)) {
             return $this->doctorMayEdit($user, $visit);
         }
 
@@ -76,8 +76,28 @@ class VisitPolicy
         }
 
         // D-165: kepemilikan kunjungan tetap berlaku setelah selesai atau praktik nonaktif.
-        return $visit->doctor()->where('user_id', $user->id)->exists()
-            ? Response::allow() : Response::denyAsNotFound();
+        return $this->ownsVisit($user, $visit) ? Response::allow() : Response::denyAsNotFound();
+    }
+
+    /**
+     * D-485, D-599 (domains/06-clinical-records/spec.md §4.4): satu titik keputusan peran per kunjungan. Akun berperan asisten
+     * bertindak sebagai asisten kecuali kunjungan itu miliknya; akun yang juga dokter hanya bila ia punya penugasan aktif pada
+     * praktik sah kunjungan itu (`canOperatePractice`, D-511/D-582). Selain itu akun dokter memakai aturan dokter (pemilik atau dokter lain).
+     */
+    public function actsAsAssistant(User $user, Visit $visit): bool
+    {
+        return $user->hasRole('assistant') && ! $this->ownsVisit($user, $visit)
+            && (! $user->hasRole('doctor') || $user->canOperatePractice($visit->doctor, $visit->branch));
+    }
+
+    private function actsAsDoctor(User $user, Visit $visit): bool
+    {
+        return $user->hasRole('doctor') && ! $this->actsAsAssistant($user, $visit);
+    }
+
+    private function ownsVisit(User $user, Visit $visit): bool
+    {
+        return $visit->doctor()->where('user_id', $user->id)->exists();
     }
 
     /**
@@ -106,14 +126,17 @@ class VisitPolicy
     {
         $response = $this->inClinicalScope($user, $visit, 'medical-records.view');
 
-        return $response->status() === 404 && $user->hasRole('doctor') && Visit::query()->where('patient_id', $visit->patient_id)->handledBy($user)->exists()
+        return $response->status() === 404 && $this->actsAsDoctor($user, $visit) && Visit::query()->where('patient_id', $visit->patient_id)->handledBy($user)->exists()
             ? Response::allow() : $response;
     }
 
-    /** D-191 (b4): dokter yang membaca kunjungan milik dokter lain; catatan internal disembunyikan dan pembacaan dicatat (ACCESS-12). */
+    /**
+     * D-191 (b4), D-599: dokter yang membaca kunjungan milik dokter lain di luar praktik penugasan asistennya; catatan internal
+     * disembunyikan dan pembacaan dicatat (ACCESS-12).
+     */
     public function readsAsOtherDoctor(User $user, Visit $visit): bool
     {
-        return $user->hasRole('doctor') && ! $visit->doctor()->where('user_id', $user->id)->exists();
+        return $this->actsAsDoctor($user, $visit) && ! $this->ownsVisit($user, $visit);
     }
 
     /** D-191 (a): daftar riwayat kunjungan di portal pasien = akun pasien yang boleh mendaftar sendiri (sama `PatientPolicy::viewAny`). */
@@ -150,18 +173,19 @@ class VisitPolicy
         return $this->inClinicalScope($user, $visit, 'medical-files.manage');
     }
 
-    /** Dokter pemilik atau asisten dalam scope praktik dengan permission yang diminta; dokter lain/di luar scope 404. */
+    /**
+     * Dokter pemilik atau asisten dalam scope praktik (termasuk akun dokter sekaligus asisten, D-599) dengan permission yang diminta;
+     * dokter lain/di luar scope 404.
+     */
     private function inClinicalScope(User $user, Visit $visit, string $permission): Response
     {
-        $isDoctor = $user->hasRole('doctor');
-        if ($user->hasRole('superadmin') || ! ($isDoctor || $user->hasRole('assistant')) || ! $user->can($permission)) {
+        if ($user->hasRole('superadmin') || ! $user->hasAnyRole(['doctor', 'assistant']) || ! $user->can($permission)) {
             return Response::deny();
         }
 
         // Dokter lain/di luar scope 404; perluasan pembacaan lintas dokter hanya di `view` [D-191].
-        $allowed = $isDoctor
-            ? $visit->doctor()->where('user_id', $user->id)->exists()
-            : $user->canOperatePractice($visit->doctor, $visit->branch);
+        $allowed = ($user->hasRole('doctor') && $this->ownsVisit($user, $visit))
+            || ($user->hasRole('assistant') && $user->canOperatePractice($visit->doctor, $visit->branch));
 
         return $allowed ? Response::allow() : Response::denyAsNotFound();
     }

@@ -29,9 +29,9 @@ class SavePeriodontalTooth
                 return false;
             }
 
-            $method = $actor->hasRole('doctor')
-                ? ['method' => 'direct']
-                : ['method' => 'delegation', ...$this->saveOdontogram->delegationContext($currentVisit, $actor)];
+            $method = Gate::forUser($actor)->allows('actsAsAssistant', $currentVisit)
+                ? ['method' => 'delegation', ...$this->saveOdontogram->delegationContext($currentVisit, $actor)]
+                : ['method' => 'direct'];
             $now = now();
             $active->update(['superseded_at' => $now, 'updated_at' => $now]);
 

@@ -22,9 +22,9 @@ class SaveOdontogram
         return DB::transaction(function () use ($visit, $entries, $actor): Visit {
             $currentVisit = Visit::query()->lockForUpdate()->findOrFail($visit->id);
             Gate::forUser($actor)->authorize('updateOdontogram', $currentVisit);
-            $method = $actor->hasRole('doctor')
-                ? ['method' => 'direct']
-                : ['method' => 'delegation', ...$this->delegationContext($currentVisit, $actor)];
+            $method = Gate::forUser($actor)->allows('actsAsAssistant', $currentVisit)
+                ? ['method' => 'delegation', ...$this->delegationContext($currentVisit, $actor)]
+                : ['method' => 'direct'];
             $this->replace($currentVisit, $entries, $actor, $method);
 
             return $currentVisit->load('patient');
