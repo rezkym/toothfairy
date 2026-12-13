@@ -155,7 +155,7 @@ Test ditulis lebih dulu dan merah, lalu kode mengikutinya. Harapan di bawah diam
 - Akun tanpa izin `audit-log.view` mendapat 403 (tanpa izin → 403). Izin langsung per akun dihapus, sehingga akun tanpa role tidak punya izin itu. `AuditLogPracticeScopeTest.php:332` (akun tanpa role dengan izin langsung diuji sebagai global) perlu diubah mengikuti keputusan itu, dengan sumber harapan dari keputusan, bukan dari kode. Bentuk harapan untuk akun tanpa role yang tetap memegang izin dari sumber lain tidak tertulis di keputusan; tanyakan ke pemilik domain 02-access-organization bila test ditulis.
 
 **Angka tindakan** ([spec.md](spec.md) §4.1)
-- Halaman dan ekspor menandai angka tindakan "dari teks bebas, belum sah sampai katalog ada" selama katalog tindakan belum ada.
+- Halaman dan ekspor menandai angka tindakan "dari teks bebas, belum sah" selama katalog tindakan belum ada.
 
 **Angka keterlambatan tambahan** ([spec.md](spec.md) §4.1)
 - Perhitungan dengan data contoh untuk keempat angka: jumlah sesi ditandai jadwal mundur; rata-rata menit jadwal mundur; rata-rata lama pemeriksaan per pasien; jumlah pasien yang mulai diperiksa setelah jam praktik selesai.
