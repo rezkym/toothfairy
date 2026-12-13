@@ -81,10 +81,11 @@ class Visit extends Model implements HasMedia
             ? $scope->whereHas('doctor', fn (Builder $doctor) => $doctor->where('user_id', $user->id))
             : $scope->whereExists(DB::table('doctor_branches')->selectRaw('1')
                 ->join('branches', 'branches.id', '=', 'doctor_branches.branch_id')
+                ->join('doctors', 'doctors.id', '=', 'doctor_branches.doctor_id')
                 ->join('doctor_assistant_assignments as dsa', fn ($join) => $join
                     ->on('dsa.doctor_id', '=', 'doctor_branches.doctor_id')->on('dsa.branch_id', '=', 'doctor_branches.branch_id'))
                 ->whereColumn('doctor_branches.doctor_id', 'visits.doctor_id')->whereColumn('doctor_branches.branch_id', 'visits.branch_id')
-                ->where('doctor_branches.is_active', true)->where('branches.is_active', true)
+                ->where('doctor_branches.is_active', true)->where('branches.is_active', true)->where('doctors.is_active', true)
                 ->where('dsa.assistant_user_id', $user->id)->where('dsa.status', AssignmentStatus::Active->value)));
     }
 

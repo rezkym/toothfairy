@@ -42,7 +42,8 @@ class MedicalChangeRequest extends Model
                     ->orWhereExists(DoctorAssistantAssignment::query()->selectRaw('1')
                         ->whereColumn('doctor_assistant_assignments.doctor_id', 'visits.doctor_id')
                         ->whereColumn('doctor_assistant_assignments.branch_id', 'visits.branch_id')
-                        ->where('assistant_user_id', $user->id)->where('status', AssignmentStatus::Active));
+                        ->where('assistant_user_id', $user->id)->where('status', AssignmentStatus::Active)
+                        ->whereHas('doctor', fn (Builder $doctor) => $doctor->where('is_active', true)));
             });
         });
     }
