@@ -90,6 +90,16 @@ it('D-242 (3d), P7: Admin hanya melihat catatan operasional cabangnya; cabang la
     expect($ids)->toEqualCanonicalizing($visible)->and($ids)->not->toContain($orphan);
 });
 
+it('D-600: Admin melihat catatan Hak ubah rekam medis hanya untuk cabangnya (seperti aksi delegasi di access dulu); bukan log medis untuk aturan visibilitas', function () {
+    $doctor = Doctor::factory()->create();
+    $own = logRow('medical-edit-rights', 'grant_medical_edit_delegation', ['scope' => ['doctor_id' => $doctor->id, 'branch_id' => $this->a->id, 'delegation_id' => 1]]);
+    $other = logRow('medical-edit-rights', 'revoke_medical_edit_delegation', ['scope' => ['doctor_id' => $doctor->id, 'branch_id' => $this->b->id, 'delegation_id' => 2]]);
+
+    expect(viewerLogIds($this->adminA))->toBe([$own])
+        ->and(viewerLogIds($this->adminA, '?log_name=medical-edit-rights'))->toBe([$own])
+        ->and(viewerLogIds($this->superadmin))->toEqualCanonicalizing([$own, $other]);
+});
+
 it('D-242 (3d), P7: Admin tidak pernah melihat medical-records/medical-files, termasuk bila ada baris penghubung (pertahanan lapis kedua)', function (string $logName, string $description) {
     $medical = logRow($logName, $description, ['branch_id' => $this->a->id]);
     DB::table('activity_log_branches')->insert(['activity_log_id' => $medical, 'branch_id' => $this->a->id]);

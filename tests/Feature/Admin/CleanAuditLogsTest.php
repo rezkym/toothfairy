@@ -146,3 +146,116 @@ it('D-220 (4): jadwal harian 03:00 zona klinik, tanpa mutex tambahan', function 
         expect($event->isDue(app()))->toBeFalse();
     }
 });
+
+// ---------------------------------------------------------------- masa simpan per kelompok (PK-16a, D-451, D-602)
+
+/** Peta masa simpan `audit_retention` (D-602): tahun 1|2|3|5|10, null = Selamanya; kelompok tak ada = 1 tahun. */
+function setAuditRetention(array $map): void
+{
+    DB::table('system_settings')->updateOrInsert(['key' => 'audit_retention'], [
+        'value' => json_encode($map), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+it('D-602, spec 10 §4.4: tiap kelompok yang dapat diatur memakai masa simpannya sendiri; batas tepat tahun×365 hari tetap disimpan', function () {
+    setAuditRetention(['auth' => 3, 'access' => 2, 'schedules' => 10, 'appointments' => 5]);
+    $kept = [
+        'auth tepat 3 tahun' => agedActivityLogRow('auth', 3 * 365),
+        'auth 400 hari' => agedActivityLogRow('auth', 400),
+        'access tepat 2 tahun' => agedActivityLogRow('access', 2 * 365),
+        'schedules 9 tahun' => agedActivityLogRow('schedules', 9 * 365),
+        'appointments 4 tahun' => agedActivityLogRow('appointments', 4 * 365),
+        'patients 365 hari (bawaan)' => agedActivityLogRow('patients', 365),
+    ];
+    $deleted = [
+        'auth lewat 3 tahun' => agedActivityLogRow('auth', 3 * 365, 1),
+        'access lewat 2 tahun' => agedActivityLogRow('access', 2 * 365, 1),
+        'schedules lewat 10 tahun' => agedActivityLogRow('schedules', 10 * 365, 1),
+        'appointments lewat 5 tahun' => agedActivityLogRow('appointments', 5 * 365, 1),
+        'patients lewat 365 hari (bawaan, tak ada di peta)' => agedActivityLogRow('patients', 365, 1),
+        'reports 2 tahun (bawaan)' => agedActivityLogRow('reports', 2 * 365),
+    ];
+
+    $this->artisan('activitylog:clean', ['--force' => true])->expectsOutputToContain('Deleted 6 record(s) from the activity log.')->assertSuccessful();
+
+    foreach ($kept as $label => $id) {
+        expect(DB::table('activity_log')->where('id', $id)->exists())->toBeTrue($label);
+    }
+    foreach ($deleted as $label => $id) {
+        expect(DB::table('activity_log')->where('id', $id)->exists())->toBeFalse($label);
+    }
+});
+
+it('D-602: Selamanya (null) tidak pernah dihapus; kelompok yang tidak ada di peta memakai bawaan 365 hari', function () {
+    setAuditRetention(['auth' => null]);
+    $forever = agedActivityLogRow('auth', 20000);
+    $default = agedActivityLogRow('access', 366);
+
+    $this->artisan('activitylog:clean', ['--force' => true])->assertSuccessful();
+
+    $this->assertDatabaseHas('activity_log', ['id' => $forever]);
+    $this->assertDatabaseMissing('activity_log', ['id' => $default]);
+});
+
+it('D-451, D-602: empat kelompok terkunci tidak pernah dihapus, walau peta (diubah langsung di database) memuat angka untuk mereka', function (string $logName) {
+    setAuditRetention([$logName => 1]);
+    $id = agedActivityLogRow($logName, 20000);
+
+    $this->artisan('activitylog:clean', ['--force' => true])->assertSuccessful();
+    $this->artisan('activitylog:clean', ['log' => $logName, '--days' => 1, '--force' => true])->assertSuccessful();
+
+    $this->assertDatabaseHas('activity_log', ['id' => $id]);
+})->with(['medical-records', 'medical-files', 'medical-edit-rights', 'system-settings']);
+
+it('D-602 (T2): --days hanya berlaku untuk log_name kosong atau tak dikenal; kelompok yang dapat diatur tetap memakai pengaturannya', function () {
+    setAuditRetention(['access' => 3]);
+    $auth100 = agedActivityLogRow('auth', 100);
+    $access400 = agedActivityLogRow('access', 400);
+    $unknown100 = agedActivityLogRow('log-masa-depan', 100);
+    $default100 = agedActivityLogRow('default', 100);
+    $null100 = agedActivityLogRow(null, 100);
+    $unknown20 = agedActivityLogRow('log-masa-depan', 20);
+    $null20 = agedActivityLogRow(null, 20);
+
+    $this->artisan('activitylog:clean', ['--days' => 30, '--force' => true])->expectsOutputToContain('Deleted 3 record(s) from the activity log.')->assertSuccessful();
+
+    expect(DB::table('activity_log')->whereIn('id', [$auth100, $access400, $unknown20, $null20])->count())->toBe(4)
+        ->and(DB::table('activity_log')->whereIn('id', [$unknown100, $default100, $null100])->count())->toBe(0);
+});
+
+it('D-602 (T2): tanpa --days, log_name kosong atau tak dikenal tetap 365 hari', function () {
+    $unknown = agedActivityLogRow('log-masa-depan', 366);
+    $unknownKept = agedActivityLogRow('log-masa-depan', 365);
+    $null = agedActivityLogRow(null, 366);
+
+    $this->artisan('activitylog:clean', ['--force' => true])->assertSuccessful();
+
+    $this->assertDatabaseMissing('activity_log', ['id' => $unknown]);
+    $this->assertDatabaseMissing('activity_log', ['id' => $null]);
+    $this->assertDatabaseHas('activity_log', ['id' => $unknownKept]);
+});
+
+it('D-602 (T2): argumen log membersihkan satu kelompok memakai pengaturannya, dan log terkunci atau Selamanya menghapus nol', function () {
+    setAuditRetention(['auth' => 2, 'access' => null]);
+    $auth = agedActivityLogRow('auth', 2 * 365, 1);
+    $authKept = agedActivityLogRow('auth', 400);
+    $accessForever = agedActivityLogRow('access', 5000);
+    $schedules = agedActivityLogRow('schedules', 400);
+    $locked = agedActivityLogRow('system-settings', 5000);
+
+    $this->artisan('activitylog:clean', ['log' => 'auth', '--force' => true])->expectsOutputToContain('Deleted 1 record(s) from the activity log.')->assertSuccessful();
+    $this->artisan('activitylog:clean', ['log' => 'access', '--force' => true])->expectsOutputToContain('Deleted 0 record(s) from the activity log.')->assertSuccessful();
+    $this->artisan('activitylog:clean', ['log' => 'system-settings', '--force' => true])->expectsOutputToContain('Deleted 0 record(s) from the activity log.')->assertSuccessful();
+
+    $this->assertDatabaseMissing('activity_log', ['id' => $auth]);
+    expect(DB::table('activity_log')->whereIn('id', [$authKept, $accessForever, $schedules, $locked])->count())->toBe(4);
+});
+
+it('D-602: --days dengan argumen log kelompok yang dapat diatur tidak mengalahkan pengaturannya', function () {
+    setAuditRetention(['auth' => 3]);
+    $auth = agedActivityLogRow('auth', 400);
+
+    $this->artisan('activitylog:clean', ['log' => 'auth', '--days' => 30, '--force' => true])->expectsOutputToContain('Deleted 0 record(s) from the activity log.')->assertSuccessful();
+
+    $this->assertDatabaseHas('activity_log', ['id' => $auth]);
+});

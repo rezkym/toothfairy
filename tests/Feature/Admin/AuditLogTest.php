@@ -299,6 +299,10 @@ dataset('log klinis atau pribadi yang dibatasi', [
         ['before' => ['nik' => 'RAHASIA-NIK-LAMA'], 'after' => ['nik' => 'RAHASIA-NIK-BARU', 'address' => 'RAHASIA-ALAMAT', 'birth_date' => '1990-01-01', 'gender' => 'female']],
         ['restricted' => true, 'info' => [], 'before' => null, 'after' => null, 'changed_fields' => ['address', 'birth_date', 'gender', 'nik']],
     ],
+    'ubah jenis gigi pasien (D-601: kelompok medical-records, isi tersembunyi penuh)' => [
+        'medical-records', 'update_patient_dentition', ['old' => 'RAHASIA-LAMA', 'new' => 'RAHASIA-BARU', 'visit_id' => 12],
+        ['restricted' => true, 'info' => [], 'before' => null, 'after' => null, 'changed_fields' => null],
+    ],
 ]);
 
 it('NFR-15, OPS-05, D-218 (K1/K4/K5): log klinis dan data pribadi hanya metadata — nilai tidak pernah ada di props', function (string $logName, string $description, array $properties, array $detail) {
