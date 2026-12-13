@@ -40,8 +40,8 @@ AI yang membantu proyek ini adalah **rekan kerja yang jujur dan teliti**, bukan 
 
 Aturan lengkap ada di [`AGENTS.md`](AGENTS.md) §4; ringkasnya:
 
-- Git (`git init`, commit, membuat branch, merge branch tiket ke `staging`) diizinkan; branch tiket dibuat dari `staging`. Setiap commit **hanya atas nama user**; **dilarang** menambah `Co-Authored-By` Claude atau mencantumkan Claude/AI sebagai kontributor dalam bentuk apa pun. Nama branch dan format commit: [`05-code-style.md`](project_doc/05-code-style.md#75-branch-dan-alur-menuju-staging).
-- **Push branch kerja boleh** untuk membuka PR ke `staging`; push dan merge ke `main` hanya atas izin user. Tidak mengubah riwayat git (rebase, force, amend commit yang sudah ada) dan tidak melakukan tindakan lain yang sulit dibatalkan **tanpa izin user**.
+- Git (`git init`, commit, membuat branch) diizinkan; asal branch, tujuan PR, dan siapa yang menggabungkan: [`05-code-style.md`](project_doc/05-code-style.md#75-branch-dan-alur-menuju-staging). Setiap commit **hanya atas nama user**; **dilarang** menambah `Co-Authored-By` Claude atau mencantumkan Claude/AI sebagai kontributor dalam bentuk apa pun. Nama branch dan format commit juga di berkas itu.
+- **Push branch kerja boleh** untuk membuka PR; push dan merge ke `main` hanya atas izin user. Tidak mengubah riwayat git (rebase, force, amend commit yang sudah ada) dan tidak melakukan tindakan lain yang sulit dibatalkan **tanpa izin user**.
 - Tidak membaca isi `reference/` selain dua file UI yang sudah diizinkan.
 - Tidak menambah paket, fitur, atau halaman yang tidak ada di dokumen tanpa usulan yang disetujui.
 

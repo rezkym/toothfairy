@@ -44,7 +44,7 @@ Arti label dan cara memakainya: [`README.md`](project_doc/README.md) §Label sum
 2. Implementasi sesuai code style sampai test hijau. **Dilarang** mengubah harapan test agar cocok dengan kode, dan test yang sudah ada tidak dikurangi (bila ragu, dipertahankan); bila dokumen keliru/tidak jelas, tanya user ([`06-testing.md`](project_doc/06-testing.md#alur-tdd)).
 3. Jalankan pemeriksaan lokal ringan sampai hijau: pemeriksaan statis di [`05-code-style.md`](project_doc/05-code-style.md#72-pemeriksaan-lokal-sebelum-menyatakan-selesai), test di [`06-testing.md`](project_doc/06-testing.md#cara-menjalankan). Di Mac hanya test yang berkaitan dengan perubahan; **suite penuh hanya di GitHub Actions**. Perintahnya tertulis di dokumen itu, tidak disalin ke sini agar tidak berbeda.
 4. Perbarui dokumen pemilik bila kontrak berubah (lihat Aturan dokumen).
-5. Dorong (push) branch paket, buka PR ke `pre-staging`, dan tunggu CI GitHub hijau; orchestrator menggabungkannya setelah user menyetujui hasil paket ([`05-code-style.md`](project_doc/05-code-style.md#75-branch-dan-alur-menuju-staging); CI: [`07-environments.md`](project_doc/07-environments.md#ci-github)). Pekerjaan di luar paket pelacakan (mis. dokumen) memakai PR ke `staging` menurut berkas yang sama.
+5. Dorong (push) branch paket, buka PR ke `pre-staging`, dan tunggu CI GitHub hijau; orchestrator menggabungkannya setelah user menyetujui hasil paket ([`05-code-style.md`](project_doc/05-code-style.md#75-branch-dan-alur-menuju-staging); CI: [`07-environments.md`](project_doc/07-environments.md#ci-github)). Pekerjaan di luar paket pelacakan (perbaikan, dokumen, eksperimen) memakai alur yang sama.
 6. Lapor ke user dengan bahasa sederhana.
 
 Pekerjaan UI tambahan:
@@ -133,7 +133,7 @@ Aturan user; wajib diikuti tanpa pengecualian. Bila sebuah butir tidak bisa dipe
 **Workspace baru untuk setiap perubahan berkas**
 
 - Pekerjaan yang mengubah berkas selalu dikerjakan di workspace (worktree) baru buatan Orca, tidak di folder utama:
-  `orca orchestration worker-start --environment local --worktree new-child --name <nama> --base-branch <branch-asal> --agent <agent> --model <model> --effort <effort> --spec-file <spec>`; `<branch-asal>` adalah `origin/pre-staging` untuk mandor paket dan `staging` untuk pekerjaan di luar paket.
+  `orca orchestration worker-start --environment local --worktree new-child --name <nama> --base-branch <branch-asal> --agent <agent> --model <model> --effort <effort> --spec-file <spec>`; `<branch-asal>` adalah `origin/pre-staging` untuk semua pekerjaan baru.
 - Orchestrator utama membuat mandor. Tukang bekerja berurutan di workspace mandor, atau sebagai `new-child` bila berjalan bersamaan dan berkasnya tidak bertabrakan; mandor menggabungkannya ke branch paket dengan merge biasa.
 - Jangan membuat checkout sendiri (`git worktree add`); biarkan Orca yang membuatnya.
 - Worker yang hanya membaca atau menjalankan test tanpa mengubah berkas boleh memakai `--worktree current`.

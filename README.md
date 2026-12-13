@@ -126,7 +126,7 @@ Rincian: [`project_doc/02-architecture.md`](project_doc/02-architecture.md).
 
 ## Alur pengembangan
 
-- **Branch:** branch tiket dibuat dari `staging`, digabung ke `staging`, lalu `staging` ke `main`. Penggabungan ke `main` hanya atas izin pemilik repositori. Beberapa workspace sekaligus digabung dulu di `pre-staging` ([`project_doc/05-code-style.md`](project_doc/05-code-style.md#75-branch-dan-alur-menuju-staging); D-35, D-380).
+- **Branch:** pekerjaan masuk lewat `pre-staging`, lalu `staging`, lalu `main`. Penggabungan ke `main` hanya atas izin pemilik repositori. Alur lengkapnya: [`project_doc/05-code-style.md`](project_doc/05-code-style.md#75-branch-dan-alur-menuju-staging).
 - **TDD:** test ditulis lebih dulu dan harus sempat merah; harapan test berasal dari dokumen, bukan dari perilaku kode ([`project_doc/06-testing.md`](project_doc/06-testing.md#alur-tdd); D-36).
 - **Pemeriksaan F2:** Pint, PHPStan, `npm run check`, `types:check`, Vitest, Pest paralel, Pest Concurrency, dan typecheck serta test service WhatsApp ([`project_doc/05-code-style.md`](project_doc/05-code-style.md#72-pemeriksaan-lokal-sebelum-menyatakan-selesai)). CI juga membangun aset dan memasang Chromium sebagai prasyarat; keduanya bukan pemeriksaan F2.
 - **Keputusan:** keputusan ditulis di bagian "Keputusan & alasan" dokumen pemilik topik, dan usulan serta hal terbuka dicatat di [`project_doc/09-open-items.md`](project_doc/09-open-items.md); dokumen lain bukan tempat mengubah keputusan diam-diam.
