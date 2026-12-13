@@ -78,5 +78,5 @@ Format: `D-xx — alasan`. "Alasan tidak tertulis" berarti sumber keputusan tida
 
 - D-469 — Tiga sumber zona waktu ditulis dan UTC ditetapkan langsung di `config/app.php` (`APP_TIMEZONE` tidak dipakai); peta folder backend dilengkapi dengan contoh kelas; letak dan urutan prioritas tiga gerbang middleware ditulis; semua keputusan user untuk menghindari salah tafsir saat menambah cabang atau route.
 - D-417 dan D-427 — Level log: local `debug`, staging `info`, production `info` (user memilih production lebih rinci dari usulan `warning`), beserta cara memeriksanya.
-- D-472 — Setiap server di belakang perantara wajib mengambil alamat asli pengunjung dari perantara tepercaya, agar pembatas berbasis IP tidak menghitung alamat perantara; nginx di repo belum memuatnya dan rincian server pengembangan tidak dicatat.
+- D-472 — Setiap server di belakang perantara wajib mengambil alamat asli pengunjung dari perantara tepercaya, agar pembatas berbasis IP tidak menghitung alamat perantara; nginx di repo belum memuatnya dan rincian server pengembangan tidak dicatat; dilengkapi D-553 ([04-security-privacy-keputusan.md](04-security-privacy-keputusan.md)).
 - D-392 dan D-394 — Perilaku staging mengikuti [07-environments](07-environments.md); tidak diulang di sini.

@@ -93,9 +93,24 @@ Aturan OTP yang diputuskan: jeda kirim ulang bertahap dan batas per jam per nomo
 
 ### Alamat asli pengunjung
 
-Aturan wajib: setiap server yang berada di balik perantara (mis. Cloudflare) wajib mengatur alamat asli pengunjung dari perantara tepercaya. Tanpa itu, pembatas OTP, login, reset manual, dan polling melihat IP perantara sehingga pengunjung berbeda berbagi satu jatah.
+Aturan wajib: aplikasi membaca alamat asli pengunjung hanya dari perantara yang terdaftar (proxy tepercaya Laravel); daftarnya berasal dari env dan bukan semua perantara (`*`). Bila semua perantara dipercaya, orang dapat memalsukan header untuk lolos dari pembatas berbasis IP (OTP, login, reset, polling ringkasan antrean). Daftar kosong berarti tanpa perantara dan aplikasi bekerja biasa. Tanpa pengaturan ini di server yang berada di balik perantara (mis. Cloudflare), pembatas OTP, login, reset manual, dan polling melihat IP perantara sehingga pengunjung berbeda berbagi satu jatah.
 
-Keadaan repo: `docker/staging/nginx.conf` belum memuat `real_ip`, dan `bootstrap/app.php` belum mengatur proxy tepercaya Laravel (tidak ada `trustProxies`). Rincian server pengembangan sementara tidak dicatat. Pengaturan untuk server nyata menjadi syarat sebelum data nyata ([Checklist](04-security-privacy-checklist.md#checklist) butir 11) dan pekerjaan terpisah di lapisan deploy. Bukti susunan server baru boleh menyusul saat server disiapkan tanpa mengubah aturan ini.
+Pengaturan ini ada di kode repo: nginx staging di repo juga diberi pengaturan `real_ip` yang sesuai, dan ada test bahwa header palsu dari sumber yang tidak tepercaya diabaikan. Nama variabel env ditetapkan saat tiket dan dicatat di [07-environments-env.md](07-environments-env.md).
+
+Keadaan repo: `docker/staging/nginx.conf` belum memuat `real_ip`, dan `bootstrap/app.php` belum mengatur proxy tepercaya Laravel (tidak ada `trustProxies`). Rincian server pengembangan sementara tidak dicatat. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Pengaturan untuk server nyata tetap menjadi syarat sebelum data nyata ([Checklist](04-security-privacy-checklist.md#checklist) butir 11). Bukti susunan server baru boleh menyusul saat server disiapkan tanpa mengubah aturan ini.
+
+### Header keamanan global
+
+Aturan: header keamanan global dipasang di aplikasi (middleware Laravel) dan tidak dipasang ganda di nginx atau web server, karena aturan ganda bisa bertabrakan. Pemasangan di aplikasi ikut terbawa ke hosting mana pun (hosting produksi belum dipilih, [OQ-14](09-open-items.md#oq-14)) dan dapat diuji otomatis (Pest). Isinya:
+
+- HSTS hanya di produksi yang sudah HTTPS.
+- Kebijakan sumber konten (CSP) mulai dalam mode laporan saja (Report-Only), karena skrip analitik pihak ketiga yang direncanakan bisa terblokir diam-diam.
+- Anti-pembingkaian (`X-Frame-Options` atau `frame-ancestors`).
+- `Referrer-Policy`.
+
+`X-Content-Type-Options: nosniff` tidak termasuk header global; header itu tetap dipasang per respons (lihat [File](#file)). Pemeriksaan header respons akhir tetap masuk daftar periksa sebelum data nyata ([Checklist](04-security-privacy-checklist.md#checklist) butir 10; [07-environments.md](07-environments.md#produksi-sebelum-data-nyata)).
+
+Keadaan repo: `bootstrap/app.php` dan `docker/staging/nginx.conf` tidak menetapkan header keamanan global. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Nilai persis tiap kebijakan ditetapkan saat tiket.
 
 ### Sandi awal bersama
 
@@ -326,7 +341,7 @@ Kebijakan penghapusan data nyata ([OQ-10](09-open-items.md#oq-10)) tetap terbuka
 | Hosting, retensi log, dan biaya | [OQ-14](09-open-items.md#oq-14) |
 | Tinjauan privasi teks persetujuan: nama pasien, jadwal, dokter, cabang, dan alasan petugas dikirim lewat WhatsApp tetapi teks persetujuan tidak diubah | [OQ-161](09-open-items.md#oq-161) |
 | Telaah hukum dasar pemrosesan, hak pasien, prosedur insiden, dan risiko pihak ketiga (rujukan PDP dan Permenkes hanya baseline) | [OQ-18](09-open-items.md#oq-18) |
-| Nilai kebijakan header keamanan global (CSP, HSTS, dan lainnya); lapisan penerapannya deploy | Ditetapkan saat pekerjaan kode terpisah: [09-open-items](09-open-items.md#pekerjaan-kode-terpisah) |
+| Nilai persis kebijakan header keamanan global (CSP, HSTS, dan lainnya) | Ditetapkan saat pekerjaan kode terpisah ([Header keamanan global](#header-keamanan-global)): [09-open-items](09-open-items.md#pekerjaan-kode-terpisah) |
 | Risiko tulis ulang sesi login database pada permintaan paralel (ukur dulu, lalu putuskan) | [OQ-111](09-open-items.md#oq-111) |
 | Berkas env container `whatsapp` staging memuat seluruh `.env.staging` | Catatan teknis, bukan pertanyaan untuk user: cara pemisahan ditetapkan saat tiket database dan antrean service WhatsApp |
-| Pekerjaan kode terpisah: model hak (izin langsung dihapus, gerbang role), masa simpan audit per kelompok, polling ringkasan hanya membaca, HMAC dua arah, jeda OTP bertahap, pembatas laju `POST /verify-otp` dan `POST /reset-password`, `SESSION_SECURE_COOKIE` di contoh konfigurasi, Admin cabang WhatsApp, perluasan hak Admin cabang | [09-open-items](09-open-items.md#pekerjaan-kode-terpisah) |
+| Pekerjaan kode terpisah: model hak (izin langsung dihapus, gerbang role), masa simpan audit per kelompok, polling ringkasan hanya membaca, HMAC dua arah, jeda OTP bertahap, pembatas laju `POST /verify-otp` dan `POST /reset-password`, `SESSION_SECURE_COOKIE` di contoh konfigurasi, header keamanan global, alamat asli pengunjung, Admin cabang WhatsApp, perluasan hak Admin cabang | [09-open-items](09-open-items.md#pekerjaan-kode-terpisah) |

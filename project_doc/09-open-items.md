@@ -315,10 +315,10 @@ Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua b
 ### Keamanan dan konfigurasi
 
 - Cookie sesi aman: `SESSION_SECURE_COOKIE` ditambahkan di contoh konfigurasi (`.env.example`, `.env.staging.example`) dan diperiksa bersama HTTPS. Keputusan terkait: D-415.
-- Header keamanan (HSTS, CSP, anti-clickjacking, referrer) dipasang di `docker/staging/nginx.conf` dan `bootstrap/app.php`. Keputusan terkait: D-416.
+- Header keamanan global (HSTS hanya di produksi HTTPS, CSP mode laporan saja, anti-pembingkaian, referrer) dipasang di aplikasi sebagai middleware Laravel, tidak dobel di nginx, dan diuji dengan Pest; aturan: [04-security-privacy.md](04-security-privacy.md#header-keamanan-global). Keputusan terkait: D-416, D-552.
 - `LOG_LEVEL` di contoh konfigurasi: lokal `debug`, staging `info`, produksi `info`. Keputusan terkait: D-417, D-427.
 - Pembatas laju untuk `POST /verify-otp` dan `POST /reset-password`. Keputusan terkait: D-506.
-- Aturan alamat asli pengunjung masuk daftar periksa Produksi (bukan perubahan kode repo). Keputusan terkait: D-472.
+- Alamat asli pengunjung di kode repo: proxy tepercaya Laravel dari env (bukan semua perantara; daftar kosong = tanpa perantara), pengaturan `real_ip` di `docker/staging/nginx.conf`, dan test bahwa header palsu dari sumber tidak tepercaya diabaikan; nama variabel env ditetapkan saat tiket dan dicatat di [07-environments-env.md](07-environments-env.md). Daftar periksa Produksi tetap berlaku. Keputusan terkait: D-472, D-553.
 
 ### Akses dan organisasi
 
@@ -404,7 +404,8 @@ Hal berikut bukan pertanyaan untuk user. Keputusannya diambil tim teknis saat ti
 ## Keputusan & alasan
 
 - D-415 — cookie sesi diberi tanda aman agar tidak terkirim lewat HTTP biasa.
-- D-416 — header keamanan dipasang di lapisan web server dan aplikasi.
+- D-416 — header keamanan dipasang di lapisan web server dan aplikasi; lapisan pemasangan diganti D-552 (aplikasi saja).
+- D-552 — header keamanan global dipasang di aplikasi dan tidak dobel di nginx; menggantikan lapisan pemasangan pada D-416.
 - D-417 — tingkat log dibedakan per lingkungan; D-427 menetapkan nilainya.
 - D-439 — izin langsung per akun dihapus; hak ditentukan role.
 - D-440 — Admin cabang diarahkan boleh mengelola cabangnya sendiri; dirinci dan menjadi aturan lewat D-546.
@@ -415,7 +416,8 @@ Hal berikut bukan pertanyaan untuk user. Keputusannya diambil tim teknis saat ti
 - D-544 — riwayat jadwal mundur adalah data domain sesi, tidak ikut pembersihan otomatis, dan hanya tunduk pada [OQ-10](#oq-10).
 - D-545 — Admin cabang boleh memasang, mengubah, dan menghapus jadwal mundur hanya di cabangnya.
 - D-546 — hak Admin cabang atas cabangnya menjadi aturan; rekam medis, menambah cabang, dan mengatur akun Admin lain tetap di luar hak Admin cabang.
-- D-472 — aturan alamat asli pengunjung masuk daftar periksa Produksi.
+- D-472 — aturan alamat asli pengunjung masuk daftar periksa Produksi; dilengkapi D-553.
+- D-553 — alamat asli pengunjung dibaca hanya dari proxy tepercaya yang terdaftar, dan pengaturannya menjadi pekerjaan kode repo.
 - D-473 — pemeriksaan teknis dan uji beban dicatat sebagai hal terbuka.
 - D-477 — cadangan produksi wajib ada sebelum data nyata.
 - D-462 — tabel status WhatsApp disamakan dengan kontrak endpoint; kalimatnya disunting lagi saat endpoint D-453 ditambahkan.
