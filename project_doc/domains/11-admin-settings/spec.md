@@ -177,7 +177,7 @@ Tidak ada transisi ke "terhapus" atau "nonaktif tanpa pengganti".
 | `needs_pairing` | `problem` | `needs_pairing` ("Perlu pairing") |
 | layanan tidak terjangkau (`connection` null) | `problem` | `unreachable` ("Layanan tidak dapat dihubungi") |
 
-(`WhatsappStatusData.php:22-40`; `lang/id/whatsapp.php:7-11`.)
+(`WhatsappStatusData.php:22-40`; `lang/id/whatsapp.php:7-11`.) Label yang disetujui untuk semua layar WhatsApp ("Tersambung", "Terputus", "Perlu scan QR") menggantikan label kode ini saat pekerjaan kode terpisah dikerjakan: [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §6 (D-569).
 
 **Pengaturan sistem:** tidak ada status; satu nilai yang ditimpa.
 
@@ -251,7 +251,6 @@ Terbuka yang sudah bernomor (dirujuk apa adanya):
 - [OQ-18](../../09-open-items.md#oq-18) — teks resmi pemberitahuan privasi dan telaah hukum sebelum data nyata (§4.A.4).
 - [OQ-10](../../09-open-items.md#oq-10) — kebijakan retensi catatan aktivitas (§4.B.3).
 - [OQ-47](../../09-open-items.md#oq-47) butir (e) — service WhatsApp dihubungi setiap kali halaman `admin/whatsapp` berganti halaman daftar atau dicari, tanpa cache (§4.A.5).
-- [OQ-113](../../09-open-items.md#oq-113) — label status sambungan WhatsApp: tabel nomor rancangan berbeda dari enum sekarang; perlu satu istilah untuk dua layar ([12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §8).
 
 **Daftar pekerjaan kode** (TDD, PR ke `staging`; tanpa urutan mengikat, urutan tiket dan nomor di [09-open-items.md](../../09-open-items.md)):
 - Menyelaraskan hak akses pengaturan sistem, teks persetujuan, kondisi gigi, dan WhatsApp ke role saja (hapus jalur izin langsung dan sesuaikan tiga test pemegang izin langsung non-Admin).

@@ -27,7 +27,7 @@ Sumber: `routes/web.php:53-54`, `routes/polling.php:11,17-18`.
 
 Tidak ada. Kedua route tandai dibaca tidak menerima isi (body) dan tidak punya FormRequest.
 
-Pemberitahuan WhatsApp (aturan disetujui, belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md) §OQ): FormRequest aksi milik domain lain (setujui, tolak, pindah jadwal, batal, tidak hadir, ubah jam/batalkan sesi) menerima dua isian tambahan dari pop-up petugas: pilihan kirim atau jangan kirim, dan, hanya bila ada anggota keluarga ber-HP, pilihan penerima anggota saja atau anggota dan akun induk. Nama field belum ditetapkan `[VERIFIKASI]`. Aturan penerimanya milik [01-auth-account/spec.md](../01-auth-account/spec.md) §4.
+Pemberitahuan WhatsApp (aturan disetujui, belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md) §OQ): FormRequest aksi milik domain lain (setujui, tolak, pindah jadwal, batal, tidak hadir, ubah jam/batalkan sesi) menerima isian tambahan dari pop-up petugas: pilihan kirim atau jangan kirim (untuk aksi banyak pasien: satu pilihan dan daftar pasien yang dikecualikan), dan, hanya bila ada anggota keluarga ber-HP, pilihan penerima anggota saja atau anggota dan akun induk. Nama field belum ditetapkan `[VERIFIKASI]`. Aturan penerimanya milik [01-auth-account/spec.md](../01-auth-account/spec.md) §4.
 
 ## 3. Action
 
@@ -228,13 +228,13 @@ Jenis perubahan yang punya pesan:
 |---|---|---|
 | DISETUJUI | Pendaftaran disetujui | tidak; persetujuan tidak punya isian alasan (`ApproveAppointment::handle(Appointment, User)`) |
 | DITOLAK | Pendaftaran ditolak | ya, alasan penolakan wajib (`RejectAppointment.php:27`) |
-| DIPINDAHKAN (termasuk jam sesi berubah) | Jadwal dipindah, atau jam sesi berubah | ya untuk pindah jadwal oleh petugas (aturan disetujui: alasan wajib di semua jalur, aturannya milik [04-booking/spec.md](../04-booking/spec.md) §4; belum diterapkan di kode: parameter `?string $reason = null` opsional di `RescheduleAppointment.php:33`); perubahan jam sesi tidak punya isian alasan di kode sekarang (`SaveSession.php`) `[VERIFIKASI]` |
+| DIPINDAHKAN (termasuk jam sesi berubah) | Jadwal dipindah, atau jam sesi berubah | ya untuk pindah jadwal oleh petugas (aturan disetujui: alasan wajib di semua jalur, aturannya milik [04-booking/spec.md](../04-booking/spec.md) §4; belum diterapkan di kode: parameter `?string $reason = null` opsional di `RescheduleAppointment.php:33`); perubahan jam sesi: isian Alasan opsional (aturan disetujui; tidak ada isian alasan di kode sekarang, `SaveSession.php`) |
 | DIBATALKAN oleh petugas | Petugas membatalkan | ya, alasan wajib (`CancelAppointment.php:31-33`) |
 | DIBATALKAN karena belum disetujui sebelum batas waktu | Pembatalan otomatis sistem | tidak; aksi sistem tanpa petugas |
-| DIBATALKAN karena sesi dibatalkan | Sesi dibatalkan dan pendaftaran aktif dibatalkan | `[VERIFIKASI]` alasan yang dipakai belum ditetapkan; pembatalan sesi tidak punya isian alasan di kode sekarang |
+| DIBATALKAN karena sesi dibatalkan | Sesi dibatalkan dan pendaftaran aktif dibatalkan | ya bila petugas mengisi Alasan (opsional; aturan disetujui, tidak ada isian alasan di kode sekarang) |
 | TIDAK HADIR | Petugas menandai Tidak Hadir | tidak; `MarkAppointmentNoShow::handle(Appointment, User)` tanpa isian alasan |
 
-Teks persis tiap jenis (disetujui untuk diterapkan; kode belum ada) ada di [spec.md](spec.md) §4.6 butir 6. Letak baris hari-tanggal pada lima jenis tanpa contoh `[VERIFIKASI]`, lihat [spec.md](spec.md) §8 butir 1.
+Teks persis tiap jenis (disetujui untuk diterapkan; kode belum ada) ada di [spec.md](spec.md) §4.6 butir 6.
 
 Teks pendukung (disetujui):
 

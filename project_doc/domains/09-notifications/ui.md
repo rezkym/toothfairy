@@ -91,10 +91,8 @@ Komponen dan nama berkasnya belum ada dan belum ditetapkan `[VERIFIKASI]`. Isi y
 - pilihan bawaan "Kirim"; pilihan lain "Jangan kirim";
 - menampilkan nama pasien dan nomor tujuan;
 - bila penerima anggota keluarga ber-HP: pilihan "anggota saja" atau "anggota dan akun induk" ([01-auth-account/spec.md](../01-auth-account/spec.md) §4);
-- saat membatalkan sesi: pilihan berlaku untuk semua pasien terdampak; untuk ubah jam sesi dan aksi massal belum diputuskan ([spec.md](spec.md) §8 butir 2);
+- aksi yang mengenai banyak pasien (setujui terpilih, Tandai Tidak Hadir terpilih, ubah jam sesi, batalkan sesi): pop-up muncul sekali dengan daftar nama dan nomor semua pasien terdampak, satu pilihan Kirim atau Jangan kirim, dan cara mengecualikan pasien tertentu ([spec.md](spec.md) §4.4 butir 3);
 - fokus keyboard, urutan Tab, dan Esc mengikuti aturan dialog di [design/04-components/05-overlays-feedback.md](../../design/04-components/05-overlays-feedback.md).
-
-Tindakan massal dan ubah jam sesi: lihat [spec.md](spec.md) §8 butir 2 (belum diputuskan).
 
 **Pop-up pemberitahuan jadwal mundur** (aturan disetujui, belum ada di kode; aturan di [spec.md](spec.md) §4.11). Memakai komponen pop-up yang sama dengan pop-up di atas; rincian tampilan ditetapkan di tiket `[VERIFIKASI]`. Isi yang disepakati:
 

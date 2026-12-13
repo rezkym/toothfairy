@@ -225,7 +225,7 @@ Catatan ID: OPS-06 dihapus. OPS-07 dan OPS-09 dimiliki [11-admin-settings](../11
 
 **Status pengiriman (`WhatsappDeliveryState`)**: `queued` → `attempted` → `accepted_by_client` | `failed` | `connection_disconnected`. Keadaan sekarang: Laravel hanya menulis hasil tiap panggilan job (`accepted_by_client`, `failed`, `connection_disconnected`) di `whatsapp_delivery_attempts`; `queued` dan `attempted` ada di enum dan label tetapi tidak ditulis job.
 
-**Rancangan disetujui:** status pesan di service `queued`, `sending`, `accepted_by_client`, `failed`, `connection_disconnected` (nama `sending` dan padanannya dengan `attempted` `[VERIFIKASI saat tiket]`). Gagal final bisa diantre ulang lewat "Kirim ulang" (kecuali OTP).
+**Rancangan disetujui:** status pesan di service `queued`, `sending`, `accepted_by_client`, `failed`, `connection_disconnected`. Nama `sending` dan `attempted` disatukan menjadi satu istilah saat tiket (D-570). Gagal final bisa diantre ulang lewat "Kirim ulang" (kecuali OTP).
 
 ## 6. Istilah & enum
 
@@ -247,7 +247,7 @@ Catatan ID: OPS-06 dihapus. OPS-07 dan OPS-09 dimiliki [11-admin-settings](../11
 | `disconnected` | Terputus |
 | `needs_pairing` | Perlu pairing |
 
-Tampilan tabel rancangan memakai "Tersambung", "Terputus", "Perlu scan QR", "Belum diatur" (lihat [ui.md](ui.md) §4); teks status final `[VERIFIKASI saat tiket]`.
+Label tampilan yang disetujui untuk semua layar WhatsApp (tabel nomor, kartu status, ringkasan): `connected` → "Tersambung", `disconnected` → "Terputus", `needs_pairing` → "Perlu scan QR", dan "Belum diatur" untuk cabang yang belum punya nomor sendiri (D-569). Label "Terhubung" dan "Perlu pairing" di tabel di atas adalah keadaan kode sekarang dan diganti saat pekerjaan kode terpisah dikerjakan ([ui.md](ui.md) §3).
 
 **`WhatsappDeliveryState`** (`app/Enums/WhatsappDeliveryState.php`; kolom `whatsapp_delivery_attempts.delivery_state`)
 
@@ -294,6 +294,9 @@ Definisi lain: `request_id` = UUID satu permintaan kirim (sama untuk semua perco
 - D-481 — nomor utama (OTP, Superadmin) dan nomor per cabang (pemberitahuan); Admin cabang boleh status, scan QR, sambung ulang, hapus sesi cabangnya: setiap cabang menyiapkan nomornya sendiri.
 - D-482 — lonceng sambungan bermasalah lebih dari 3 menit dan saat pulih; halaman Antrean pesan; masa simpan "Pengiriman WhatsApp" satu tahun: petugas perlu melihat dan memaksa kirim pesan yang tertahan.
 - D-525 — pemberitahuan jadwal mundur memakai jalur kirim WhatsApp yang sama (antrean, jeda, coba ulang, lonceng gagal kirim, nomor cabang, penerima) sebagai jenis pemberitahuan baru, bukan jalur terpisah; isi dan pemicu di [09-notifications/spec.md](../09-notifications/spec.md) §4.11.
+- D-569 — Semua layar WhatsApp memakai label sambungan "Tersambung", "Terputus", "Perlu scan QR", dan "Belum diatur" (cabang tanpa nomor sendiri); alasan: keputusan user 13 Des 2026 (satu istilah untuk semua layar agar petugas tidak bingung antara dua nama untuk keadaan yang sama).
+- D-570 — Setelah jalur baru (antrean dan coba ulang di service) lulus test, jalur lama dihapus dalam pekerjaan yang sama: kirim langsung `send-otp`, queue `otp`, dan job `SendPasswordResetOtp` di Laravel; OTP ikut jalur baru; endpoint `health`, `pairing-qr`, dan `pairing/reset` dipertahankan hanya bila dipakai rute atau layar baru, dan nama `sending` dengan `attempted` disatukan menjadi satu istilah, keduanya ditetapkan saat tiket; alasan: keputusan user 13 Des 2026 (satu jalur kirim, tanpa kode mati, dan OTP tidak terkirim dua kali).
+- D-571 — Nama pasien dan cabang di halaman Antrean pesan dipetakan aplikasi utama dari data pendaftaran lewat `request_id`; service tidak menyimpan nama; alasan: keputusan user 13 Des 2026 (salinan data pribadi lebih sedikit dan nama selalu terbaru).
 - D-483 — service punya antrean dan database sendiri, idempotensi `request_id` di database, jeda per nomor, OTP didahulukan, callback ber-HMAC: idempotensi harus tahan restart dan jeda diatur di satu tempat.
 - D-484 — tanpa panduan darurat nomor diblokir, tanpa allowlist, sesi lokal tanpa cadangan: pilihan user.
 - D-471 — cakupan test WhatsApp ditulis tanpa jumlah tetap; test job kirim OTP lupa sandi di domain ini: jumlah kasus cepat usang.
@@ -325,15 +328,10 @@ P. Pemicu dan pop-up "Kirim WhatsApp" di enam aksi petugas serta kiriman otomati
 - nama paket penyambung MySQL, nama database dan variabel env service (contoh pola `WHATSAPP_DB_*`);
 - ukuran memori banyak sesi;
 - bentuk tabel catatan pengiriman (perluasan `whatsapp_delivery_attempts` atau tabel baru; FK `otp_challenge_id` wajib saat ini);
-- nama final endpoint dan status pesan di service;
-- label status di tabel WhatsApp.
+- nama final endpoint dan status pesan di service.
 
 **Hal terbuka bernomor** (daftar tetap di [09-open-items.md](../../09-open-items.md) §OQ)
-1. [OQ-113](../../09-open-items.md#oq-113): Label status sambungan: tabel nomor rancangan "Tersambung / Terputus / Perlu scan QR / Belum diatur" berbeda dari enum sekarang "Terhubung / Terputus / Perlu pairing" (§6); perlu satu istilah untuk dua layar. Lihat [ui.md](ui.md) §4.
-2. [OQ-114](../../09-open-items.md#oq-114): Nasib endpoint lama (`send-otp`, `health`, `pairing-qr`, `pairing/reset`) bila rute rancangan berjalan, dan nama status pesan service `sending` dibanding enum `attempted` (§5). Lihat [backend.md](backend.md) §1.
-3. [OQ-115](../../09-open-items.md#oq-115): Peran queue `otp` dan job `SendPasswordResetOtp` di Laravel setelah antrean dan coba ulang pindah ke service. Lihat [backend.md](backend.md) §6.
-4. [OQ-116](../../09-open-items.md#oq-116): `.npmrc` akar di folder `whatsapp-service/`: apakah npm membaca `.npmrc` akar saat `npm --prefix whatsapp-service ci`; belum diuji. Lihat [backend.md](backend.md) §8.
-5. [OQ-117](../../09-open-items.md#oq-117): Sumber nama pasien dan nama cabang di halaman Antrean pesan: kontrak antrean service tidak memuatnya; Laravel memetakan dari `request_id` atau service menyimpan nama. Lihat [ui.md](ui.md) §2 B dan [backend.md](backend.md) §1.
+1. [OQ-116](../../09-open-items.md#oq-116): `.npmrc` akar di folder `whatsapp-service/`: apakah npm membaca `.npmrc` akar saat `npm --prefix whatsapp-service ci`; belum diuji. Lihat [backend.md](backend.md) §8.
 
 **Verifikasi lain**
 - `[VERIFIKASI]` apakah npm membaca `.npmrc` akar saat dijalankan di `whatsapp-service/`: lihat [backend.md](backend.md) §8.
