@@ -45,6 +45,6 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 
     Route::get('audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');
 
-    Route::get('whatsapp', [WhatsappConnectionController::class, 'show'])->middleware('can:whatsapp.manage')->name('whatsapp.show');
-    Route::post('whatsapp/pairing-reset', [WhatsappConnectionController::class, 'resetPairing'])->middleware('can:whatsapp.manage')->name('whatsapp.pairing-reset');
+    Route::get('whatsapp', [WhatsappConnectionController::class, 'show'])->name('whatsapp.show');
+    Route::post('whatsapp/pairing-reset', [WhatsappConnectionController::class, 'resetPairing'])->name('whatsapp.pairing-reset');
 });
