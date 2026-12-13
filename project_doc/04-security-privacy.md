@@ -260,16 +260,16 @@ Route bawaan Laravel `storage/{path}` melayani disk `local` (default kit, `serve
 
 ## Header keamanan global
 
-Aturan: header keamanan global dipasang di aplikasi (middleware Laravel) dan tidak dipasang ganda di nginx atau web server, karena aturan ganda bisa bertabrakan. Pemasangan di aplikasi ikut terbawa ke hosting mana pun (hosting produksi belum dipilih, [OQ-14](09-open-items.md#oq-14)) dan dapat diuji otomatis (Pest). Isinya:
+Middleware global `App\Http\Middleware\SetSecurityHeaders` dipasang di awal urutan di `bootstrap/app.php` agar respons pemeliharaan 503 juga mendapat header. Middleware memasang header setelah menerima respons dari aplikasi. nginx dan web server tidak memasang ulang header ini agar aturannya tidak bertabrakan.
 
-- HSTS hanya di produksi yang sudah HTTPS.
-- Kebijakan sumber konten (CSP) mulai dalam mode laporan saja (Report-Only), karena skrip analitik pihak ketiga yang direncanakan bisa terblokir diam-diam.
-- Anti-pembingkaian (`X-Frame-Options` atau `frame-ancestors`).
-- `Referrer-Policy`.
+- `Strict-Transport-Security: max-age=31536000` hanya untuk permintaan HTTPS di produksi, tanpa `includeSubDomains` atau `preload`.
+- `Content-Security-Policy-Report-Only` hanya untuk pelaporan, tanpa `report-uri` atau `report-to`. Tidak ada pengiriman laporan ke server. Kebijakan dasar `default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'` mencakup aset Vite, font lokal, gambar QR WhatsApp dan gaya sebaris.
+  - Di lingkungan lokal saat server Vite aktif, sumber skrip, gaya, font dan koneksi juga mencakup alamat server Vite. Skrip sebaris diperlukan untuk React Refresh dan koneksi WebSocket untuk pembaruan langsung.
+  - Khusus HTML `/up`, halaman bawaan Laravel memakai `default-src 'self'; script-src https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4; style-src 'unsafe-inline' https://fonts.bunny.net; font-src https://fonts.bunny.net`.
+- `X-Frame-Options: DENY` mencegah pembingkaian halaman.
+- `Referrer-Policy: strict-origin-when-cross-origin` membatasi informasi alamat yang dikirim ke situs lain.
 
 `X-Content-Type-Options: nosniff` tidak termasuk header global; header itu tetap dipasang per respons (lihat [File](#file)). Pemeriksaan header respons akhir tetap masuk daftar periksa sebelum data nyata ([Checklist](04-security-privacy-checklist.md#checklist) butir 10; [07-environments.md](07-environments.md#produksi-sebelum-data-nyata)).
-
-Keadaan repo: `bootstrap/app.php` dan `docker/staging/nginx.conf` tidak menetapkan header keamanan global. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Nilai persis tiap kebijakan ditetapkan saat tiket.
 
 ## Audit
 
@@ -342,7 +342,6 @@ Kebijakan penghapusan data nyata ([OQ-10](09-open-items.md#oq-10)) tetap terbuka
 | Hosting, retensi log, dan biaya | [OQ-14](09-open-items.md#oq-14) |
 | Tinjauan privasi teks persetujuan: nama pasien, jadwal, dokter, cabang, dan alasan petugas dikirim lewat WhatsApp tetapi teks persetujuan tidak diubah | [OQ-161](09-open-items.md#oq-161) |
 | Telaah hukum dasar pemrosesan, hak pasien, prosedur insiden, dan risiko pihak ketiga (rujukan PDP dan Permenkes hanya baseline) | [OQ-18](09-open-items.md#oq-18) |
-| Nilai persis kebijakan header keamanan global (CSP, HSTS, dan lainnya) | Ditetapkan saat pekerjaan kode terpisah ([Header keamanan global](#header-keamanan-global)): [09-open-items](09-open-items.md#pekerjaan-kode-terpisah) |
 | Risiko tulis ulang sesi login database pada permintaan paralel (ukur dulu, lalu putuskan) | [OQ-111](09-open-items.md#oq-111) |
 | Berkas env container `whatsapp` staging memuat seluruh `.env.staging` | Catatan teknis, bukan pertanyaan untuk user: cara pemisahan ditetapkan saat tiket database dan antrean service WhatsApp |
-| Pekerjaan kode terpisah: model hak (izin langsung dihapus, gerbang role), masa simpan audit per kelompok, polling ringkasan hanya membaca, HMAC dua arah, jeda OTP bertahap, pembatas laju `POST /verify-otp` dan `POST /reset-password`, header keamanan global, alamat asli pengunjung, Admin cabang WhatsApp, perluasan hak Admin cabang | [09-open-items](09-open-items.md#pekerjaan-kode-terpisah) |
+| Pekerjaan kode terpisah: model hak (izin langsung dihapus, gerbang role), masa simpan audit per kelompok, polling ringkasan hanya membaca, HMAC dua arah, jeda OTP bertahap, pembatas laju `POST /verify-otp` dan `POST /reset-password`, alamat asli pengunjung, Admin cabang WhatsApp, perluasan hak Admin cabang | [09-open-items](09-open-items.md#pekerjaan-kode-terpisah) |
