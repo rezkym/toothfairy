@@ -10,6 +10,7 @@ return [
     'fields_required' => 'Pilih minimal satu field, atau izinkan mengatur apa yang dilihat pasien.',
     'request_assignment_unavailable' => 'Anda tidak memiliki penugasan aktif dengan dokter di cabang tersebut.',
     'review_assignment_unavailable' => 'Penugasan asisten di cabang ini sudah tidak aktif.',
+    'request_pending_exists' => 'Permintaan Anda masih menunggu jawaban dokter.',
     'request_already_reviewed' => 'Permintaan delegasi ini sudah diputuskan.',
     'request_submitted' => 'Permintaan delegasi edit berhasil diajukan.',
     'request_approved' => 'Permintaan delegasi edit untuk :name berhasil disetujui.',

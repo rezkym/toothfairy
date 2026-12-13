@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Staff;
 
 use App\Enums\MedicalRecordField;
+use App\Models\MedicalEditDelegation;
 use App\Models\MedicalEditDelegationRequest;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -23,7 +24,8 @@ class RequestMedicalEditDelegationRequest extends FormRequest
             'doctor_id' => ['required', 'integer'], 'branch_id' => ['required', 'integer'],
             'requested_fields' => ['present', 'array', $this->validateRequestedFields(...)],
             'requested_fields.*' => ['distinct', Rule::enum(MedicalRecordField::class)],
-            'requested_valid_until' => ['required', 'date', 'after:'.now()->toISOString()],
+            // D-502/D-597: paling lama 30 hari dari sekarang.
+            'requested_valid_until' => ['required', 'date', 'after:'.now()->toISOString(), 'before_or_equal:'.MedicalEditDelegation::maxValidUntil()->toISOString()],
             'can_manage_visibility' => ['sometimes', 'boolean'], 'reason' => ['required', 'string'],
         ];
     }
