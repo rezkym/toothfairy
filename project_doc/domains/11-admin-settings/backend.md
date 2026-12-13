@@ -19,6 +19,7 @@ Semua route berada di grup `Route::middleware(['auth'])->prefix('admin')->name('
 |---|---|---|---|---|
 | `admin.settings.index` | `GET /admin/settings` (`routes/admin.php:16`) | `auth`; `Gate::authorize('viewAny', SystemSetting::class)` di controller (`SystemSettingController.php:21`) | `SystemSettingController@index` | `admin/settings` |
 | `admin.settings.update` | `PATCH /admin/settings` (`:17`) | `auth`; `UpdateSystemSettingRequest::authorize()` memanggil `Gate::allows('update', SystemSetting::class)` | `SystemSettingController@update` | redirect ke `admin.settings.index` |
+| `admin.settings.audit-retention.update` | `PATCH /admin/settings/audit-retention` (`routes/admin.php`) | `auth`; `UpdateAuditRetentionRequest::authorize()` memanggil `Gate::allows('updateAuditRetention', SystemSetting::class)` (role Superadmin dan `settings.manage`) | `AuditRetentionController@update` | redirect ke `admin.settings.index` |
 | `admin.consent-texts.index` | `GET /admin/consent-texts` (`:23`) | `auth`; `IndexConsentTextRequest::authorize()` memanggil `Gate::authorize('viewAny', ConsentText::class)` | `ConsentTextController@index` | `admin/consent-texts/index` |
 | `admin.consent-texts.show` | `GET /admin/consent-texts/{consentText}` (`:24`) | `auth`; `Gate::authorize('view', $consentText)` (`ConsentTextController.php:36`) | `ConsentTextController@show` | `admin/consent-texts/show` |
 | `admin.consent-texts.store` | `POST /admin/consent-texts` (`:25`) | `auth`; `StoreConsentTextRequest::authorize()` memanggil `can('create', ConsentText::class)` | `ConsentTextController@store` | redirect ke `admin.consent-texts.show` versi baru |
@@ -37,7 +38,7 @@ Route lain di file yang sama (kondisi gigi `tooth-conditions.*`, cabang, dokter,
 Route baru untuk layar yang belum ada (nama dan URL `[VERIFIKASI saat tiket]`):
 - Tabel kuota per cabang: baca semua cabang (Superadmin) atau cabangnya (Admin cabang); ubah satu cabang; terapkan nilai bawaan ke semua atau satu cabang. Aturan di [spec.md](spec.md) §4 "Kuota per cabang".
 - Pengaturan "Kontak bantuan" (nomor dan jam layanan), Superadmin saja.
-- Pengaturan masa simpan catatan aktivitas per kelompok, Superadmin saja.
+- Layar pengaturan masa simpan catatan aktivitas per kelompok: backend sudah ada (§1.A); layarnya Superadmin saja.
 - Layar WhatsApp per nomor dan "Antrean pesan WhatsApp": route dan kontrak service dimiliki [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §1.B; hak per aksi di [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §2 (ringkasan: [spec.md](spec.md) §4.B.4). Route `admin.whatsapp.show` dan `admin.whatsapp.pairing-reset` di atas berubah bentuk bila layar per nomor berjalan (kode terpisah).
 
 ## 2. FormRequest
@@ -46,7 +47,8 @@ Route baru untuk layar yang belum ada (nama dan URL `[VERIFIKASI saat tiket]`):
 
 | Kelas | Dipakai oleh | Otorisasi | Aturan |
 |---|---|---|---|
-| `UpdateSystemSettingRequest` (`app/Http/Requests/Admin/UpdateSystemSettingRequest.php`) | `admin.settings.update` | `Gate::allows('update', SystemSetting::class)` (`:14-17`) | `key`: `bail`, `required`, `Rule::enum(SystemSettingKey::class)`; `value`: `bail`, `required`, `integer`, `min:1`, `max:65535` (`:23-24`) |
+| `UpdateSystemSettingRequest` (`app/Http/Requests/Admin/UpdateSystemSettingRequest.php`) | `admin.settings.update` | `Gate::allows('update', SystemSetting::class)` (`:14-17`) | `key`: `bail`, `required`, `Rule::enum(SystemSettingKey::class)->except([SystemSettingKey::AuditRetention])` (kunci masa simpan tidak lewat rute kuota; pesan galat `key.enum` sama seperti key asing); `value`: `bail`, `required`, `integer`, `min:1`, `max:65535` |
+| `UpdateAuditRetentionRequest` (`app/Http/Requests/Admin/UpdateAuditRetentionRequest.php`) | `admin.settings.audit-retention.update` | `Gate::allows('updateAuditRetention', SystemSetting::class)` | `log_name`: `bail`, `required`, `string`, `Rule::in` sebelas kelompok yang dapat diatur (kelompok terkunci 422); `retention`: `bail`, `required`, `string`, `Rule::in` `1`, `2`, `3`, `5`, `10`, `forever` (angka JSON dibandingkan sebagai teks; boolean, pecahan, array ditolak); `confirm_shorten`: `sometimes`, `boolean`. Pesan galat: `lang/id/system-settings.php` (`audit_retention.*`) |
 | `StoreConsentTextRequest` | `admin.consent-texts.store` | `user()->can('create', ConsentText::class)` (`:15-18`) | `consent_type`: `required`, `Rule::enum(ConsentType::class)`; `title`: `required`, `string`, `max:200`; `body`: `required`, `string`, `max:20000` (`BODY_MAX_LENGTH`, `:13`, `:23-27`) |
 | `IndexConsentTextRequest` | `admin.consent-texts.index` | `Gate::authorize('viewAny', ConsentText::class)->allowed()` (`:10-13`) | turunan `PagedSearchListRequest`: `q` (boleh kosong, maksimal 100 karakter), `page` (`nullable`, `integer`, `min:1`), `per_page` (aturan `ListPagination::rules()`); `app/Http/Requests/SearchListRequest.php:29-35`, `Admin/PagedSearchListRequest.php:15-18` |
 | `PagedSearchListRequest` | `admin.whatsapp.show` | `ShowWhatsappConnectionRequest` memanggil ability `manage-whatsapp` di `authorize()` | sama seperti di atas |
@@ -88,7 +90,7 @@ Batas 65535 yang sama ada pada `session_duration_minutes` (`SavePracticeSchedule
 
 - Aturan yang disetujui: batas kuota maksimal 10 pasien per sesi. Keadaan kode sekarang: batas 65535 (lima FormRequest di atas, `lang/id/system-settings.php:13`, tes). Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md).
 - Pengaturan kontak bantuan: "Nomor bantuan klinik" (nomor telepon) dan "Jam layanan" (teks opsional); aturan format `[VERIFIKASI saat tiket]`.
-- Pengaturan masa simpan: nilai yang diterima hanya 1, 2, 3, 5, 10 tahun atau Selamanya per kelompok yang tidak terkunci; kelompok terkunci menolak perubahan; tanpa angka bebas. Memendekkan masa simpan membutuhkan konfirmasi terpisah ([spec.md](spec.md) §4).
+
 
 ## 3. Action
 
@@ -99,6 +101,8 @@ Semua Action berada di `app/Actions/`, satu operasi bermakna bisnis per kelas, m
 | Action | Tugas | Audit | Sumber |
 |---|---|---|---|
 | `Admin\UpdateSystemSetting::handle(SystemSettingKey, int, User): SystemSetting` | menulis nilai di dalam transaksi dengan kunci baris; nilai sama = kembali tanpa tulis | `activity('system-settings')`, aksi `update_system_setting`, pelaku = pengubah, tanpa `subject`, properti `key`, `before.value`, `after.value` | `app/Actions/Admin/UpdateSystemSetting.php:12-29` |
+| `Admin\UpdateAuditRetention::handle(string $logName, ?int $years, bool $confirmShorten, User): void` | dalam satu transaksi: nilai sama dengan yang berlaku (termasuk bawaan 1 tahun) kembali tanpa tulis; selain itu membuat baris `audit_retention` bila belum ada (`insertOrIgnore`), mengunci baris, membaca ulang nilai lama, menolak memperpendek (termasuk dari Selamanya) tanpa `confirmShorten` dengan `ValidationException` (`confirm_shorten`), lalu menulis peta dan audit; `null` = Selamanya | `activity('system-settings')`, aksi `update_audit_retention`, pelaku = pengubah, tanpa `subject`, properti `key` (`audit_retention`), `log_name`, `before.retention`, `after.retention` (`1`, `2`, `3`, `5`, `10`, atau `forever`) | `app/Actions/Admin/UpdateAuditRetention.php` |
+| `Admin\ListAuditRetention::handle(): array` | 15 baris berurutan seperti spec 10 §6.1; untuk kelompok yang dapat diatur `estimates` = pilihan yang lebih pendek dari nilai sekarang → jumlah catatan kelompok itu yang lebih tua dari batas pilihan (`created_at <` sekarang − N × 365 hari), dihitung dengan satu query agregat (`SUM(CASE ...)` per pilihan, `GROUP BY log_name`) | - | `app/Actions/Admin/ListAuditRetention.php` |
 | `Admin\ListConsentTexts::handle(?string, int): LengthAwarePaginator` | daftar versi berpaginasi: kolom `id`, `consent_type`, `version`, `title`, `is_active`, `published_at`, `created_at` (tanpa `body`); urut `consent_type`, `version` turun, `id` turun; `q` mencocokkan `title` (`LIKE` lewat `ListSearch::pattern`), dan bila `q` hanya angka juga `version` persis | - | `app/Actions/Admin/ListConsentTexts.php:19-28` |
 | `Admin\ListConsentTexts::newVersionTargetId(): ?int` | id tujuan tombol "Buat versi baru": versi aktif; bila tidak ada, versi pertama menurut urutan daftar; daftar kosong = `null` | - | `ListConsentTexts.php:31-34` |
 | `Consents\CreateConsentTextVersion::handle(ConsentType, string, string, User): ConsentText` | membuat versi baru nonaktif, nomor dari `ResolveNextConsentTextVersion` (transaksi) | `activity('consents')`, aksi `create_consent_text`, `performedOn` versi baru, properti `consent_type`, `version` | `app/Actions/Consents/CreateConsentTextVersion.php:16-37` |
@@ -116,7 +120,7 @@ Klien service (`app/Integrations/WhatsappServiceClient.php`) dimiliki [12-whatsa
 
 ### B. Rancangan disetujui
 
-Action baru (nama `[VERIFIKASI saat tiket]`): menyimpan kuota per cabang dan menerapkan bawaan massal; menyimpan kontak bantuan; menyimpan masa simpan per kelompok (dengan hitungan perkiraan baris yang akan terhapus untuk peringatan); semuanya menulis audit di kelompok `system-settings` ([spec.md](spec.md) §4). Pembersihan tetap satu pekerjaan harian 03:00 dan kini membaca masa simpan per kelompok; pemilik pembersihan [10-reports-audit](../10-reports-audit/spec.md).
+Action baru (nama `[VERIFIKASI saat tiket]`): menyimpan kuota per cabang dan menerapkan bawaan massal; menyimpan kontak bantuan; keduanya menulis audit di kelompok `system-settings` ([spec.md](spec.md) §4). Action masa simpan per kelompok sudah ada (§3.A). Pembersihan tetap satu pekerjaan harian 03:00 dan membaca masa simpan per kelompok; pemilik pembersihan [10-reports-audit](../10-reports-audit/spec.md).
 
 ## 4. Policy & otorisasi
 
@@ -124,7 +128,7 @@ Action baru (nama `[VERIFIKASI saat tiket]`): menyimpan kuota per cabang dan men
 
 | Policy | Metode | Aturan | Sumber |
 |---|---|---|---|
-| `SystemSettingPolicy` | `viewAny`, `update` | role `superadmin` dan izin `settings.manage`; `update` memanggil `viewAny` | `app/Policies/SystemSettingPolicy.php:9-17` |
+| `SystemSettingPolicy` | `viewAny`, `update`, `updateAuditRetention` | role `superadmin` dan izin `settings.manage`; `update` dan `updateAuditRetention` memanggil `viewAny` | `app/Policies/SystemSettingPolicy.php` |
 | `ConsentTextPolicy` | `viewAny`, `view`, `create`, `publish` | semuanya role `superadmin` dan izin `consent-texts.manage` | `app/Policies/ConsentTextPolicy.php:10-28` |
 | `WhatsappConnectionPolicy` | `manage` (ability `manage-whatsapp`) | role `superadmin` dan izin `whatsapp.manage`; didaftarkan `Gate::define` di `AppServiceProvider::boot()` karena halaman tanpa model [D-583] | `app/Policies/WhatsappConnectionPolicy.php` |
 
@@ -141,14 +145,14 @@ Hak Admin cabang atas cabangnya dimiliki [02-access-organization](../02-access-o
 ### B. Rancangan disetujui
 
 - Kuota per cabang: Superadmin membaca dan mengubah semua cabang dan menerapkan massal; Admin cabang membaca dan mengubah hanya cabangnya. Cabang lain untuk Admin cabang = 404 (pola pelingkupan cabang [02-access-organization](../02-access-organization/spec.md)). Cara melingkup ditetapkan saat tiket.
-- Kontak bantuan dan masa simpan: hanya Superadmin lewat role.
+- Kontak bantuan: hanya Superadmin lewat role. (Masa simpan sudah berlaku: ability `updateAuditRetention`, §4.A.)
 - WhatsApp per nomor: tabel hak per aksi di [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §2; ringkasan di [spec.md](spec.md) §4.B.4. Nomor utama hanya Superadmin; Admin cabang hanya aksi tertentu pada nomor cabangnya. Penegakannya (Policy atau `can:` per sesi) `[VERIFIKASI saat tiket]`; pemilik kontrak service [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §4.
 
 ## 5. Resource & props Inertia
 
 ### A. Keadaan sekarang
 
-**`admin/settings`** (`SystemSettingController.php:23-26`): satu prop `systemSettings` = `SystemSettingResource` = `{ default_session_capacity: <nilai> }` (`app/Http/Resources/SystemSettingResource.php:16`). Hanya kunci terdaftar yang dikirim.
+**`admin/settings`** (`SystemSettingController::index`): prop `systemSettings` = `SystemSettingResource` = `{ default_session_capacity: <nilai> }` (`app/Http/Resources/SystemSettingResource.php`); hanya kunci kuota yang dikirim. Prop `auditRetention` = `AuditRetentionResource::collection` dari `ListAuditRetention`: 15 baris berurutan `medical-records`, `medical-files`, `medical-edit-rights`, `system-settings`, `auth`, `access`, `schedules`, `doctor-settings`, `appointments`, `patients`, `branches`, `tooth-conditions`, `consents`, `whatsapp`, `reports`. Bidang tiap baris (whitelist): `log_name`, `label` (dari `audit-log.logs`), `locked`, `retention` (`1`, `2`, `3`, `5`, `10`, atau `forever`; kelompok terkunci selalu `forever`), dan untuk kelompok yang dapat diatur `estimates` (objek JSON `{tahun: jumlah}`, kosong `{}` bila tidak ada pilihan yang lebih pendek). Contoh: `{"log_name":"system-settings","label":"Pengaturan sistem","locked":true,"retention":"forever"}` dan `{"log_name":"auth","label":"Akun & login","locked":false,"retention":5,"estimates":{"1":120,"2":40,"3":0}}`. Toast sukses dari server: "Masa simpan {label kelompok} disimpan." (`system-settings.audit_retention_saved`).
 
 **`admin/consent-texts/index`** (`ConsentTextController.php:26-31`):
 
@@ -181,7 +185,7 @@ Props bersama (`name` = `config('app.name')`, `clinicTimezone` = `config('clinic
 
 ### B. Rancangan disetujui
 
-Props layar baru (tabel kuota per cabang; kontak bantuan; masa simpan dengan perkiraan jumlah baris; tabel WhatsApp per nomor dan Antrean pesan) `[VERIFIKASI saat tiket]`. Aturan isi layar: [ui.md](ui.md) §1.B dan §2.B. Props layar WhatsApp baru dan kontrak service: [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §5.
+Props layar baru (tabel kuota per cabang; kontak bantuan; tabel WhatsApp per nomor dan Antrean pesan) `[VERIFIKASI saat tiket]`; prop masa simpan sudah ada (§5.A). Aturan isi layar: [ui.md](ui.md) §1.B dan §2.B. Props layar WhatsApp baru dan kontrak service: [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §5.
 
 ## 6. Job/Command/Notification/Scheduler
 
@@ -192,7 +196,7 @@ Domain ini tidak memiliki job, command, atau notifikasi sendiri. Satu jadwal yan
 
 ### B. Rancangan disetujui
 
-Pembersihan harian 03:00 membaca masa simpan per kelompok dan baris "Pengiriman WhatsApp" ([data.md](data.md) §1.B); penghapusan tetap hanya di pekerjaan harian itu, bukan saat pengaturan diubah. Belum diterapkan di kode; pekerjaan terpisah.
+Pembersihan harian 03:00 sudah membaca masa simpan per kelompok (`CleanAuditLogs`, [10-reports-audit/spec.md](../10-reports-audit/spec.md) §4.4); penghapusan tetap hanya di pekerjaan harian itu, bukan saat pengaturan diubah. Membaca baris "Pengiriman WhatsApp" ([data.md](data.md) §1.B) belum diterapkan di kode; pekerjaan terpisah.
 
 ## 7. Kode galat & pesan
 
@@ -203,6 +207,9 @@ Pembersihan harian 03:00 membaca masa simpan per kelompok dan baris "Pengiriman 
 | Validasi pengaturan sistem gagal | 302 balik dengan galat `key` atau `value` | tabel §2 | `UpdateSystemSettingRequest.php:29-38` |
 | Pengaturan hilang di database | 404 | halaman 404 bawaan | `SystemSettingController.php:25`; `SystemSettingManagementTest.php:135` |
 | Simpan pengaturan sukses | redirect + toast `success` | Pengaturan berhasil disimpan. | `SystemSettingController.php:36`; `lang/id/system-settings.php:4` |
+| Validasi masa simpan gagal (`log_name` terkunci atau di luar sebelas kelompok, `retention` di luar pilihan, `confirm_shorten` bukan boolean) | 302 balik (422 bila JSON) dengan galat `log_name`, `retention`, atau `confirm_shorten` | `lang/id/system-settings.php` (`audit_retention.log_name`, `.retention`, `.confirm_shorten`) | `UpdateAuditRetentionRequest.php` |
+| Memperpendek masa simpan tanpa `confirm_shorten` | 302 balik (422 bila JSON) dengan galat `confirm_shorten`; tanpa perubahan dan tanpa audit | `audit_retention.confirm_shorten` | `UpdateAuditRetention.php` |
+| Simpan masa simpan sukses (juga nilai sama) | redirect ke `admin.settings.index` + toast `success` | Masa simpan {label kelompok} disimpan. | `AuditRetentionController.php`; `lang/id/system-settings.php` (`audit_retention_saved`) |
 | Validasi teks persetujuan gagal | 302 balik dengan galat `consent_type`, `title`, `body` | tabel §2 dan pesan bawaan Laravel (bahasa Indonesia, `title` dan `body` memakai nama atribut di atas) | `StoreConsentTextRequest.php:31-43` |
 | Simpan versi baru sukses | redirect ke detail versi baru + toast `success` | Versi :version teks persetujuan berhasil disimpan. Aktifkan agar berlaku. | `ConsentTextController.php:52`; `lang/id/consent-texts.php:4` |
 | Aktifkan versi yang belum pernah diterbitkan, sukses | redirect ke daftar + toast `success` | Versi :version teks persetujuan diaktifkan. Semua pengguna akan diminta menyetujui ulang. | `ConsentTextController.php:66-69`; `lang/id/consent-texts.php:5` |

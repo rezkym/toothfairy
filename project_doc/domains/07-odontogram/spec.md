@@ -115,10 +115,10 @@ Kolom "diuji di" menaut ke [tests.md](tests.md).
 |---|---|---|---|
 | `save_odontogram` | `medical-records` | `old`, `new`, metode (`direct`, `delegation`, `approval`) | Selamanya (tidak dibersihkan) |
 | `save_periodontal` | `medical-records` | `tooth_number`, `old`, `new`, metode | Selamanya |
-| `update_patient_dentition` | `patients` (keadaan sekarang) | `old`, `new`, `visit_id` | Mengikuti pembersihan umum log `patients` (keadaan sekarang) |
+| `update_patient_dentition` | `medical-records` (jejak lama dipindah dari `patients`, D-601) | `old`, `new`, `visit_id`; isi tersembunyi penuh di halaman Audit log | Selamanya (tidak dibersihkan) |
 | `create_tooth_condition`, `update_tooth_condition` | `tooth-conditions` | `code`, `before`, `after` | Mengikuti pembersihan umum |
 
-**Aturan yang disetujui untuk jenis gigi:** riwayat perubahan jenis gigi disimpan di kelompok jejak medis yang tidak dibersihkan, termasuk jejak lama di kelompok biasa. Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md). Kelompok log dan masa simpan: [10-reports-audit](../10-reports-audit/spec.md), [04-security-privacy.md](../../04-security-privacy.md) §Audit.
+**Aturan jenis gigi (berlaku):** riwayat perubahan jenis gigi disimpan di `medical-records`, kelompok jejak medis yang tidak dibersihkan, termasuk jejak lama yang dulu di `patients` (dipindah satu kali, hanya nama kelompok). Hak lihat tidak berubah: Admin, dokter, dan asisten tidak melihatnya. Kelompok log dan masa simpan: [10-reports-audit](../10-reports-audit/spec.md) §4.4, [04-security-privacy.md](../../04-security-privacy.md) §Audit.
 
 ### 4.9 Singkatan dan warna kondisi di grafik
 Definisi tunggal singkatan, simbol, dan warna ada di §6.7 dan §6.9; [ui.md](ui.md) §3.2 hanya menaut. Aturan singkatan: simbol klinik menang; tanpa simbol dipakai singkatan bawaan per `code`; kode lain memakai tiga huruf awal label. Teks lengkap kondisi dan permukaan tampil saat hover atau fokus keyboard.

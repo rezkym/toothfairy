@@ -62,7 +62,7 @@ TC-48 milik domain odontogram ([../07-odontogram/tests.md](../07-odontogram/test
 
 | Aturan | Keterangan |
 |---|---|
-| Audit jenis gigi dan hak ubah rekam medis sebagai kelompok audit tersendiri | Aplikasi belum mengikuti aturan ini; belum ada test. Pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). |
+| Audit jenis gigi dan hak ubah rekam medis sebagai kelompok audit tersendiri | Lima aksi delegasi tercatat di `medical-edit-rights` (`MedicalEditDelegationTest.php`, `MedicalEditDelegationRequestTest.php`, `RevokeAssignmentTest.php`); jenis gigi di `medical-records` dan tersembunyi dari Admin, dokter, dan asisten (`PatientDentitionTest.php`); pemindahan catatan lama (`tests/Feature/Database/AuditLogGroupMigrationTest.php`). Rincian di [10-reports-audit/tests.md](../10-reports-audit/tests.md). |
 | Cek versi pada semua simpanan klinis ([spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)) | Aplikasi belum mengikuti aturan ini; belum ada test. Test pertama yang dibuat adalah bukti lost update: simpan A (field X), lalu simpan B dengan payload penuh berisi X lama dan Y baru. Harapan test yang akan berubah karena payload wajib membawa versi: `tests/Feature/MedicalRecords/SaveMedicalRecordTest.php:66–79` (simpan berurutan tanpa versi) dan test simpan lain di berkas itu, serta `tests/Feature/FollowUps/SaveFollowUpTest.php`. Pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). |
 | Enum `DelegationRequestStatus` | Belum ada test unit khusus enum ini di `tests/Unit/Enums`; nilainya diperiksa tidak langsung lewat test permintaan delegasi. |
 

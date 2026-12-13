@@ -260,14 +260,14 @@ Setiap aksi tulis dan pembacaan sensitif menulis audit (`activity()`), atomik de
 |---|---|
 | `medical-records` | `save_medical_record`, `update_medical_record_visibility`, `reject_medical_change_request`, `conflict_medical_change_request`, `save_follow_up`, `view_cross_doctor_history`, `print_visit_summary` |
 | `medical-files` | `upload_medical_file`, `update_medical_file_visibility`, `download_medical_file` |
-| `access` | `grant_medical_edit_delegation`, `revoke_medical_edit_delegation`, `request_medical_edit_delegation`, `approve_medical_edit_delegation_request`, `reject_medical_edit_delegation_request` |
-| `patients` | `update_patient_dentition` (jenis gigi, milik [07](../07-odontogram/spec.md)) |
+| `medical-edit-rights` | `grant_medical_edit_delegation`, `revoke_medical_edit_delegation` (termasuk pencabutan berantai dari `revoke_assignment`), `request_medical_edit_delegation`, `approve_medical_edit_delegation_request`, `reject_medical_edit_delegation_request` |
+| `medical-records` | `update_patient_dentition` (jenis gigi, milik [07](../07-odontogram/spec.md)) |
 
 Aturan isi dan jejak:
 
 - Audit delegasi memuat `giver_user_id`, `receiver_user_id`, `scope` (dokter, cabang, ID delegasi atau permintaan), dan `before`/`after`. Alasan dan catatan bebas hanya di tabel permintaan, tidak disalin ke audit.
 - Audit pembacaan tidak memuat isi klinis.
-- Aturan yang diputuskan untuk jejak medis: jejak lima aksi delegasi edit medis disimpan selamanya di kelompok baru "Hak ubah rekam medis" yang terkunci, dan catatan lama dipindahkan ke kelompok itu. Nama teknis `log_name` kelompok baru ditetapkan saat implementasi. Audit perubahan jenis gigi disimpan di kelompok `medical-records` yang tidak dibersihkan, termasuk jejak lama. Aplikasi belum mengikuti aturan ini: lima aksi delegasi masih di `access` dan audit jenis gigi masih di `patients` (keduanya ikut pembersihan 365 hari). Pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+- Jejak medis (berlaku): jejak lima aksi delegasi edit medis disimpan selamanya di kelompok `medical-edit-rights` ("Hak ubah rekam medis"), yang terkunci, dan catatan lama dipindahkan ke kelompok itu satu kali (hanya nama kelompok). `revoke_assignment` sendiri tetap di `access`. Audit perubahan jenis gigi disimpan di kelompok `medical-records` yang tidak dibersihkan, termasuk jejak lama yang dipindah dari `patients`. Rincian: [10-reports-audit/spec.md](../10-reports-audit/spec.md) §4.4.
 - Aturan masa simpan per kelompok ada di [04-security-privacy](../../04-security-privacy.md#audit). Halaman audit log: [10-reports-audit](../10-reports-audit/spec.md).
 
 ### 4.15 Privasi dan serialisasi
@@ -415,8 +415,8 @@ Delegasi dan permintaan:
 
 Data, audit, dan penyimpanan:
 
-- D-451 — Jejak lima aksi delegasi edit medis disimpan selamanya di kelompok baru "Hak ubah rekam medis" (terkunci), catatan lama dipindahkan; masa simpan per kelompok diatur di [04](../../04-security-privacy.md#audit). Nama teknis `log_name` ditetapkan saat implementasi; aplikasi belum mengikuti.
-- D-441 — Audit perubahan jenis gigi disimpan di kelompok jejak medis yang tidak dibersihkan, termasuk jejak lama, karena jenis gigi adalah bagian rekam medis; aplikasi belum mengikuti.
+- D-451 — Jejak lima aksi delegasi edit medis disimpan selamanya di kelompok "Hak ubah rekam medis" (terkunci), catatan lama dipindahkan; masa simpan per kelompok diatur di [04](../../04-security-privacy.md#audit). D-600: nama teknis `medical-edit-rights`; aplikasi sudah mengikuti.
+- D-441 — Audit perubahan jenis gigi disimpan di kelompok jejak medis yang tidak dibersihkan, termasuk jejak lama, karena jenis gigi adalah bagian rekam medis; D-601: ditulis ke `medical-records`, aplikasi sudah mengikuti.
 - D-443 — Aksi hapus FK ditulis langsung di setiap blok tabel klinis di [data.md](data.md); perilaku aplikasi tetap `restrictOnDelete`.
 - D-477 — Lampiran tetap di disk privat server, bukan penyimpanan awan; cadangan wajib diatur saat produksi.
 - D-473 (butir 12.22) — Hapus permanen hanya untuk data bukan medis; rekam medis tidak pernah dihapus permanen.
@@ -444,4 +444,4 @@ Tampilan dan keluaran:
 | Akun dokter sekaligus asisten pada kalender dan dashboard | [09-open-items](../../09-open-items.md#oq) ([OQ-68](../../09-open-items.md#oq-68)) |
 | Katalog tindakan (pengelola, wajib atau teks bebas tambahan, perlakuan data lama) | [OQ-160](../../09-open-items.md#oq-160) |
 | Apakah asisten boleh mengajukan perubahan data periodontal, dan definisi klinis "resesi" (milik 07) | [07-odontogram](../07-odontogram/spec.md#8-hal-terbuka) |
-| Pekerjaan kode terpisah: audit jenis gigi ke kelompok medis, kelompok baru "Hak ubah rekam medis", cek versi simpanan klinis (§4.18) | [09-open-items](../../09-open-items.md) |
+| Pekerjaan kode terpisah: cek versi simpanan klinis (§4.18) | [09-open-items](../../09-open-items.md) |
