@@ -12,8 +12,8 @@
 - OQ terbuka tidak boleh diisi dengan tebakan. Bila sebuah pekerjaan membutuhkan jawabannya, tanyakan ke user.
 - Setiap OQ punya anchor `oq-NNN` dan satu dokumen pemilik. Dokumen lain hanya menautkan ke sini dan tidak menyalin isinya.
 - Rumusan "opsi" dan "rekomendasi" hanya ada bila bahan sumber merumuskannya; bila tidak ada, OQ ditulis tanpa opsi.
-- Nomor berikutnya: **D-552**, **DL-61**, **OQ-162**.
-- Cara menambah OQ: pakai nomor berikutnya (**OQ-162**), buat anchor bernama `oq-162` (elemen `a` dengan atribut `id`), tulis pertanyaan, dokumen pemilik, dan batas waktu bila ada. Satu OQ untuk satu pertanyaan.
+- Nomor berikutnya: **D-559**, **DL-61**, **OQ-163**.
+- Cara menambah OQ: pakai nomor berikutnya (**OQ-163**), buat anchor bernama `oq-163` (elemen `a` dengan atribut `id`), tulis pertanyaan, dokumen pemilik, dan batas waktu bila ada. Satu OQ untuk satu pertanyaan.
 - OQ yang sudah dijawab user dihapus dari sini; jawabannya menjadi aturan di dokumen pemilik dan baris di "Keputusan & alasan" dokumen itu.
 - Sebagian OQ lama dan OQ baru membahas hal yang berdekatan (kontras, tab, tabel). Tiap nomor tetap berdiri sendiri; tautan "lihat juga" menunjukkan keterkaitannya.
 
@@ -96,6 +96,9 @@
 
 <a id="oq-136"></a>
 **OQ-136 — Kuota bawaan global atau per cabang.** Pemilik: [domains/03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md). Keputusan terkait: D-466.
+
+<a id="oq-162"></a>
+**OQ-162 — Acuan batas lama sesi manual di luar blok jadwal.** Lama sesi dibatasi jam praktik jadwal (blok), dan untuk sesi manual aturan menyebut batas menurut blok praktik tetap berlaku, padahal sesi manual tidak selalu berada di dalam blok jadwal mingguan. Acuan jam praktik untuk sesi manual hanya tertulis untuk batas menit jadwal mundur. Acuan batas lama untuk sesi manual di luar blok tidak tertulis. Pemilik: [domains/03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md). Keputusan terkait: D-488.
 
 ### Pendaftaran dan antrean (domain 04 dan 05)
 
