@@ -2,7 +2,6 @@
 
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
-use Illuminate\Support\Env;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
@@ -23,21 +22,47 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    Env::getRepository()->clear('TRUSTED_PROXIES');
     Request::setTrustedProxies([], Request::HEADER_X_FORWARDED_FOR);
 });
 
-/** Memuat ulang config/trustedproxy.php dengan nilai env sementara; `null` berarti variabel tidak diisi. */
+/**
+ * Memuat ulang config/trustedproxy.php dengan nilai env sementara; `null` berarti variabel tidak diisi.
+ * Repository env Laravel immutable (variabel dari .env, phpunit.xml, atau env job CI tidak bisa ditimpa lewat
+ * Env::getRepository()), jadi ketiga sumber yang dibaca env() dikosongkan dan diisi langsung lalu dipulihkan
+ * (pola 06-testing-konvensi.md §Test konfigurasi; sama dengan test D-53 di ClinicConfigTest).
+ */
 function trustedProxiesConfigFor(?string $env): array
 {
-    $repository = Env::getRepository();
-    $repository->clear('TRUSTED_PROXIES');
+    $name = 'TRUSTED_PROXIES';
+    $previousEnv = array_key_exists($name, $_ENV) ? $_ENV[$name] : null;
+    $previousServer = array_key_exists($name, $_SERVER) ? $_SERVER[$name] : null;
+    $previousPutenv = getenv($name);
+
+    unset($_ENV[$name], $_SERVER[$name]);
+    putenv($name);
 
     if ($env !== null) {
-        $repository->set('TRUSTED_PROXIES', $env);
+        $_ENV[$name] = $env;
+        $_SERVER[$name] = $env;
+        putenv("{$name}={$env}");
     }
 
-    return (require config_path('trustedproxy.php'))['proxies'];
+    try {
+        return (require config_path('trustedproxy.php'))['proxies'];
+    } finally {
+        unset($_ENV[$name], $_SERVER[$name]);
+        putenv($name);
+
+        if ($previousEnv !== null) {
+            $_ENV[$name] = $previousEnv;
+        }
+        if ($previousServer !== null) {
+            $_SERVER[$name] = $previousServer;
+        }
+        if ($previousPutenv !== false) {
+            putenv("{$name}={$previousPutenv}");
+        }
+    }
 }
 
 function trustedProxiesVisitorIp(string $sender, ?string $forwardedFor): string
