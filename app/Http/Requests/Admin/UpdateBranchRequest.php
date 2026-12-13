@@ -2,9 +2,11 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Enums\BranchTimezone;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class UpdateBranchRequest extends FormRequest
@@ -20,7 +22,7 @@ class UpdateBranchRequest extends FormRequest
         return [
             'name' => ['sometimes', 'required', 'string', 'max:150'],
             'address' => ['sometimes', 'nullable', 'string'],
-            'timezone' => ['sometimes', 'required', 'string', 'max:64', 'timezone'],
+            'timezone' => ['bail', 'sometimes', 'required', 'string', 'max:64', 'timezone', Rule::in(BranchTimezone::values())],
             'is_active' => ['sometimes', 'required', 'boolean'],
         ];
     }
@@ -42,6 +44,12 @@ class UpdateBranchRequest extends FormRequest
                 $validator->errors()->add('is_active', trans('branches.status_superadmin_only'));
             }
         }];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['timezone.in' => trans('branches.timezone_unsupported')];
     }
 
     /** @return array<string, string> */

@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Enums\BranchTimezone;
 use App\Models\Branch;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreBranchRequest extends FormRequest
 {
@@ -18,9 +20,15 @@ class StoreBranchRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:150'],
             'address' => ['nullable', 'string'],
-            'timezone' => ['sometimes', 'required', 'string', 'max:64', 'timezone'],
+            'timezone' => ['bail', 'sometimes', 'required', 'string', 'max:64', 'timezone', Rule::in(BranchTimezone::values())],
             'is_active' => ['sometimes', 'required', 'boolean'],
         ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['timezone.in' => trans('branches.timezone_unsupported')];
     }
 
     /** @return array<string, string> */

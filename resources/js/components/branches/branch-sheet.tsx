@@ -20,7 +20,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import {
-    branchTimezoneOptions,
+    BRANCH_TIMEZONES,
     DEFAULT_BRANCH_TIMEZONE,
 } from '@/lib/branch-timezones';
 
@@ -206,17 +206,17 @@ export function BranchSheet({
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                {branchTimezoneOptions(
-                                                    timezone,
-                                                ).map((option) => (
-                                                    <SelectItem
-                                                        key={option.value}
-                                                        value={option.value}
-                                                        className="min-h-11 text-base md:min-h-10"
-                                                    >
-                                                        {option.label}
-                                                    </SelectItem>
-                                                ))}
+                                                {BRANCH_TIMEZONES.map(
+                                                    (option) => (
+                                                        <SelectItem
+                                                            key={option.value}
+                                                            value={option.value}
+                                                            className="min-h-11 text-base md:min-h-10"
+                                                        >
+                                                            {option.label}
+                                                        </SelectItem>
+                                                    ),
+                                                )}
                                             </SelectContent>
                                         </Select>
                                         <InputError

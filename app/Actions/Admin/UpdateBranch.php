@@ -2,10 +2,12 @@
 
 namespace App\Actions\Admin;
 
+use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class UpdateBranch
 {
@@ -22,6 +24,8 @@ class UpdateBranch
             $before = $locked->auditValues();
             $allowed = $actor->isBranchScopedAdmin() ? self::ADMIN_FIELDS : self::FIELDS;
 
+            $this->ensureTimezoneUnlocked($locked, Arr::only($attributes, $allowed));
+
             $locked->update(Arr::only($attributes, $allowed));
             $after = $locked->refresh()->auditValues();
 
@@ -33,5 +37,27 @@ class UpdateBranch
 
             return $locked;
         });
+    }
+
+    /**
+     * Zona hanya boleh diganti bila cabang tidak punya sesi yang belum berakhir, status apa pun
+     * termasuk Dibatalkan [D-497, D-519, D-607]. Dipanggil setelah cabang dikunci.
+     *
+     * @param  array<string, mixed>  $changes
+     */
+    private function ensureTimezoneUnlocked(Branch $branch, array $changes): void
+    {
+        if (! isset($changes['timezone']) || $changes['timezone'] === $branch->timezone) {
+            return;
+        }
+
+        $hasUpcomingSession = AppointmentSession::query()
+            ->where('branch_id', $branch->id)
+            ->where('ends_at', '>', now('UTC'))
+            ->exists();
+
+        if ($hasUpcomingSession) {
+            throw ValidationException::withMessages(['timezone' => trans('branches.timezone_locked')]);
+        }
     }
 }
