@@ -585,6 +585,8 @@ it('AUTH-11, TC-33: kesalahan ke-5 mengunci challenge (satu audit locked); perco
             ->map(fn (Activity $activity): string => $activity->properties['result'])->all())
         ->toBe(['failed', 'failed', 'failed', 'failed', 'locked']);
 
+    // Jatah IP sudah pulih, tetapi batas per kode tetap berlaku (D-591, AUTH-11).
+    $this->travel(61)->seconds();
     otpVerify($otp)->assertSessionHasErrors(['throttle' => OTP_TEST_VERIFY_THROTTLE_MESSAGE]);
 
     $challenge = OtpChallenge::query()->sole();
@@ -601,6 +603,8 @@ it('AUTH-11, TC-33: percobaan ke-6 ditolak berbentuk 422 JSON dengan key throttl
             ->assertUnprocessable()->assertJsonValidationErrors(['code' => OTP_TEST_CODE_INVALID_MESSAGE]);
     }
 
+    // Uji galat per kode setelah jatah IP pulih (D-591, AUTH-11).
+    $this->travel(61)->seconds();
     $this->postJson(route('password.otp.verify.store'), ['code' => $otp])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['throttle' => OTP_TEST_VERIFY_THROTTLE_MESSAGE]);
@@ -690,10 +694,13 @@ it('D-200 (keputusan user): sisa percobaan dan alert terkunci/kedaluwarsa netral
         $this->get(route('password.otp.verify'))->assertInertia(fn (Assert $page) => $page->where('remainingAttempts', $remaining));
     }
 
+    // Pisahkan batas per kode dari jatah IP tanpa menggeser waktu kedaluwarsa.
+    $expiresAt = now()->addMinutes(config('clinic.otp_valid_minutes'));
+    $this->travel(61)->seconds();
     otpVerify($otp)->assertSessionHasErrors(['throttle' => OTP_TEST_VERIFY_THROTTLE_MESSAGE]);
     expect(session('password_reset.token'))->toBeNull();
 
-    $this->travel(config('clinic.otp_valid_minutes') * 60 - 1)->seconds();
+    $this->travelTo($expiresAt->subSecond());
     $this->get(route('password.otp.verify'))->assertInertia(fn (Assert $page) => $page->where('codeExpired', false));
     $this->travel(1)->seconds();
     $this->get(route('password.otp.verify'))->assertInertia(fn (Assert $page) => $page

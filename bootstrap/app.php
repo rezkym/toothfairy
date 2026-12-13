@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureAssignmentOnboardingIsComplete;
 use App\Http\Middleware\EnsureConsentIsCurrent;
 use App\Http\Middleware\EnsurePasswordIsChanged;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SetSecurityHeaders;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -22,6 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Respons 503 dapat dikembalikan sebelum middleware lain berjalan.
+        $middleware->prepend(SetSecurityHeaders::class);
+
         $middleware->encryptCookies(except: ['sidebar_state']);
 
         $middleware->web(append: [

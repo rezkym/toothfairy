@@ -7,7 +7,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { formatCountdown, useCountdown } from '@/hooks/use-countdown';
+import {
+    formatCountdown,
+    splitSecondsMessage,
+    useCountdown,
+} from '@/hooks/use-countdown';
 import { request } from '@/routes/password';
 import { store } from '@/routes/password/otp/verify';
 
@@ -79,8 +83,40 @@ function ResendCode({ initialSeconds }: { initialSeconds: number }) {
 }
 
 /**
+ * Peringatan batas per menit: angka detik dari kalimat server berjalan mundur tiap detik dan peringatan hilang di 0 (D-593, domains/01-auth-account/ui.md §5).
+ * Teks tetap satu sumber (`lang/id/otp.php`); "{n} detik." tidak terpecah baris. Isi dibungkus satu paragraf agar kalimat mengalir; kalimat diumumkan sekali saat peringatan muncul lewat `role="status"`, sedangkan span angka `aria-live="off"` agar angka yang berubah tiap detik tidak diumumkan.
+ */
+function MinuteThrottleAlert({ message }: { message: string }) {
+    const parts = splitSecondsMessage(message);
+    const seconds = useCountdown(parts?.seconds ?? 0);
+
+    if (parts && seconds === 0) {
+        return null;
+    }
+
+    return (
+        <Alert variant="warning">
+            <AlertDescription>
+                {parts ? (
+                    <p>
+                        {parts.before}
+                        <span className="whitespace-nowrap" aria-live="off">
+                            {seconds}
+                            {parts.after}
+                        </span>
+                    </p>
+                ) : (
+                    message
+                )}
+            </AlertDescription>
+        </Alert>
+    );
+}
+
+/**
  * Kontrak [D-199/D-200, domains/01-auth-account/backend.md §2, §7]: `errors.code` = kode salah/format salah (pesan netral);
- * `errors.throttle` = batas percobaan; sukses → `auth/reset-password`. Teks D-201.
+ * `errors.throttle` mengunci kode. `errors.minute_throttle` hanya membatasi IP sementara sehingga form tetap tersedia.
+ * Sukses → `auth/reset-password`. Teks D-201, D-592.
  */
 export default function VerifyOtp({
     maskedPhone,
@@ -121,6 +157,12 @@ export default function VerifyOtp({
                                     processing={processing}
                                 />
                                 <div className="grid gap-4">
+                                    {errors.minute_throttle && (
+                                        <MinuteThrottleAlert
+                                            key={errors.minute_throttle}
+                                            message={errors.minute_throttle}
+                                        />
+                                    )}
                                     <div className="grid gap-2">
                                         <Label htmlFor="code">Kode OTP</Label>
                                         <Input
