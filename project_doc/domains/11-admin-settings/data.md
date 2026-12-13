@@ -61,15 +61,15 @@ Tabel `consents` (bukti persetujuan per akun dan versi: `user_id`, `consent_text
 ### B. Rancangan disetujui: kuota maksimal 10 per sesi, per cabang
 
 Aturan yang disetujui user:
-- Batas bisnis kuota awal adalah **maksimal 10 pasien per sesi**, dapat diubah.
-- Nilai kuota ada per cabang dan ditampilkan sebagai tabel (satu baris per cabang). Bentuk simpan di basis data `[VERIFIKASI saat tiket]`.
-- Superadmin menetapkan nilai bawaan, menerapkannya ke **semua cabang** atau **satu cabang**, dan melihat kuota semua cabang beserta perubahannya.
+- Batas bisnis bawaan (batas maksimal kuota per sesi) adalah **maksimal 10 pasien per sesi** per cabang, dapat diubah.
+- Kuota awal dan batas maksimal ada per cabang dan ditampilkan sebagai tabel (satu baris per cabang); aturan kuota awal dan batas maksimalnya dimiliki [03-schedule-sessions](../03-schedule-sessions/spec.md). Bentuk simpan di basis data dan nilai kuota awal cabang baru ditetapkan saat tiket `[VERIFIKASI saat tiket]`.
+- Superadmin menetapkan nilai, menerapkannya ke **semua cabang** atau **satu cabang**, dan melihat kuota semua cabang. Tiap baris menyimpan atau menurunkan siapa dan kapan terakhir mengubah; riwayat lengkap di catatan aktivitas.
 - Admin cabang hanya mengubah kuota cabangnya sendiri.
 - Data jadwal dan sesi yang sudah ada tidak diubah otomatis.
 
-Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md). Keadaan kode sekarang: satu nilai global `default_session_capacity` (tabel di atas), batas atas 65535 pada lima FormRequest ([backend.md](backend.md) §2), seeder bawaan 5. Nama tabel dan kolom kuota per cabang `[VERIFIKASI saat tiket]`.
+Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md). Keadaan kode sekarang: satu nilai global `default_session_capacity` (tabel di atas), batas atas 65535 pada lima FormRequest ([backend.md](backend.md) §2), seeder bawaan 5. Nama tabel dan kolom kuota per cabang `[VERIFIKASI saat tiket]`; seeder mengisi kuota awal 5 untuk tiap cabang.
 
-Terbuka (ditulis di [09-open-items.md](../../09-open-items.md)): (1) bentuk "tahu perubahan" bagi Superadmin (daftar perubahan di layar, lonceng, atau cukup catatan aktivitas); (2) apakah nilai bawaan `system_settings.default_session_capacity` ikut per cabang atau tetap satu nilai global di samping tabel per cabang. Pemilik aturan kuota dan jadwal adalah [03-schedule-sessions](../03-schedule-sessions/spec.md); domain ini hanya menyimpan dan menampilkan nilainya.
+Pemilik aturan kuota dan jadwal adalah [03-schedule-sessions](../03-schedule-sessions/spec.md); domain ini hanya menyimpan dan menampilkan nilainya.
 
 ### B. Rancangan disetujui: pengaturan kontak bantuan
 

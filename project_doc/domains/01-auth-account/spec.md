@@ -220,6 +220,7 @@ Tampilan komponen panel profil, menu bagian dan ringkasan ada di [desain kompone
 - D-506 — Endpoint publik verifikasi OTP dan reset sandi dibatasi laju per menit, sedangkan penerbitan kode reset oleh staf dan admin tidak dibatasi karena hanya untuk pengguna masuk yang berizin.
 - D-510 — Penulisan ulang sesi login database tanpa kunci hanya berisiko pada flash dan tidak menyentuh data medis, sehingga frekuensinya diukur dulu ([OQ-111](../../09-open-items.md#oq-111)) sebelum ada perubahan kode.
 - D-517 — NIK yang persis sama menandakan orang yang sama, jadi petugas hanya boleh memakai data lama atau mengosongkan NIK, sedangkan "tetap buat" untuk pemicu yang lebih lemah (No. HP atau nama dengan tanggal lahir).
+- D-562 — Aturan dan isi dialog petugas "pakai data lama / tetap buat" untuk peringatan pasien mirip disetujui user, dan susunannya dibuat mengikuti design system saat tiket lalu diperiksa user saat meninjau hasil paket; alasan: keputusan user 13 Des 2026 (rancangan tidak perlu dibahas dua kali).
 - D-518 — Pasien sendiri tidak boleh melihat data pasien lain, jadi pesan peringatannya netral dan hanya NIK persis sama yang menghentikan pendaftaran dan mengarahkan pasien ke klinik.
 - D-555 — Harapan tiga test lama yang masih mengunci aturan lama diganti mengikuti keputusan tertulis saat tiketnya dikerjakan, tanpa mengurangi test (keputusan user, 13 Des 2026); alasan: harapan test diambil dari dokumen (TDD), bukan dari kode. Catatan test: [tests.md](tests.md#1-tc-prd--berkas-test).
 

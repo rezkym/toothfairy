@@ -32,7 +32,7 @@ Semua rute service berlaku HMAC (§4), termasuk `GET`. Jumlah rute akan bertamba
 | `DELETE /internal/sessions/{key}` atau `POST …/delete` | rancangan | hapus satu sesi |
 | `POST /internal/whatsapp/events` (pada Laravel) | rancangan | callback service ke Laravel |
 
-Nama final semua rute rancangan, dan nasib rute yang ada terhadap rute rancangan (mis. `send-otp` dan `health`), `[VERIFIKASI saat tiket]`.
+Nama final semua rute rancangan `[VERIFIKASI saat tiket]`. Setelah jalur baru lulus test, `send-otp` dihapus bersama queue `otp` dan job `SendPasswordResetOtp` di Laravel, dan OTP ikut `POST /internal/messages`; `health`, `pairing-qr`, dan `pairing/reset` dipertahankan hanya bila dipakai rute atau layar baru.
 
 **Dokumentasi integrasi.** Tabel di §1 dan kode galat di §7 adalah spesifikasi API internal dengan keadaan galat yang dibutuhkan artefak pengembangan produk. README setup lokal, panduan pengguna, dan prosedur pairing ulang WhatsApp: lokasi berkasnya diputuskan saat pekerjaan dimulai ([08-roadmap-status.md](../../08-roadmap-status.md) §Yang ditunda; variabel dan panduan lokal: [07-environments.md](../../07-environments.md) §Lokal, §.env).
 
@@ -215,7 +215,7 @@ Bentuk respons service dan hasil klien (kontrak data; props halaman `admin/whats
 
 ### B. Rancangan disetujui (belum di kode)
 
-- **Coba ulang pindah ke service:** OTP langsung, +5 dtk, +15 dtk (gagal ketiganya sekitar 20 dtk menghasilkan pesan gagal, selesai sebelum tombol kirim ulang pertama pada 30 dtk); pemberitahuan langsung, +1 menit, +5 menit. Pengatur coba ulang adalah service, bukan job Laravel; peran queue `otp` Laravel setelah itu `[VERIFIKASI saat tiket]`.
+- **Coba ulang pindah ke service:** OTP langsung, +5 dtk, +15 dtk (gagal ketiganya sekitar 20 dtk menghasilkan pesan gagal, selesai sebelum tombol kirim ulang pertama pada 30 dtk); pemberitahuan langsung, +1 menit, +5 menit. Pengatur coba ulang adalah service, bukan job Laravel; queue `otp` dan job `SendPasswordResetOtp` dihapus dalam pekerjaan yang sama setelah jalur baru lulus test.
 - **Idempotensi:** `request_id` di database service; satu `request_id` per (perubahan × nomor tujuan) untuk pemberitahuan.
 - **Jeda antarpesan per nomor pengirim**, OTP didahulukan di nomor utama; angka jeda `[VERIFIKASI saat tiket]`.
 - **Callback ke Laravel:** `message.final` dan `session.state`, ber-HMAC; Laravel idempoten; service mengulang laporan bila gagal.

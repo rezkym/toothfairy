@@ -11,7 +11,7 @@ Berkas tambahan dari [07-environments.md](07-environments.md) (pola pemecahan be
 
 ## CI GitHub
 
-Berkas `.github/workflows/tests.yml` (nama workflow `tests`) menjalankan pemeriksaan penuh: gaya, tipe, test, dan build. Suite penuh hanya dijalankan di sini, tidak di laptop. Alur kerja: branch kerja di-push, PR ke `staging`, dan CI hijau sebelum merge; aturan Git: `AGENTS.md` di akar repo. Sisi test (cara menjalankan, flaky): [06-testing.md](06-testing.md) §CI.
+Berkas `.github/workflows/tests.yml` (nama workflow `tests`) menjalankan pemeriksaan penuh: gaya, tipe, test, dan build. Suite penuh hanya dijalankan di sini, tidak di laptop. Alur kerja: branch di-push, PR dibuka, dan CI hijau sebelum merge; pemicu CI ada di [07-environments.md](07-environments.md#ci-github); aturan Git: [05-code-style.md](05-code-style.md#75-branch-dan-alur-menuju-staging). Sisi test (cara menjalankan, flaky): [06-testing.md](06-testing.md) §CI.
 
 ### Konfigurasi umum
 

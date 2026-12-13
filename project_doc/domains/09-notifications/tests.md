@@ -84,6 +84,8 @@ Harapan diambil dari keputusan, bukan dari kode. Test ditulis lebih dulu dan har
 |---|---|---|
 | Pop-up petugas | Aksi setujui, tolak, pindah, batal, tidak hadir, ubah jam sesi, batal sesi: bila field konfirmasi "kirim" dikirim, job WhatsApp dibuat sesuai pilihan; "jangan kirim" tidak membuat pesan; notifikasi in-app tetap dibuat | Feature |
 | Pop-up | Tampil, bawaan "Kirim", menampilkan nama dan nomor tujuan, fokus keyboard | Vitest dan Browser |
+| Pop-up banyak pasien | Aksi setujui terpilih, Tandai Tidak Hadir terpilih, ubah jam sesi, dan batal sesi menampilkan satu pop-up berisi semua pasien terdampak; pasien yang dikecualikan tidak dibuatkan job WhatsApp tetapi tetap mendapat notifikasi in-app | Feature; pop-up: Vitest dan Browser |
+| Alasan opsional | Ubah jam sesi dan batal sesi: Alasan terisi → baris Alasan ada di pesan; kosong → tanpa baris Alasan | Feature |
 | Kiriman otomatis | Batal otomatis karena belum disetujui → pesan WhatsApp otomatis; Terlambat → tidak ada pesan; pembatalan oleh pasien sendiri → tidak ada pesan | Feature |
 | Penerima | Dataset setiap kombinasi aturan penerima (milik [01-auth-account/tests.md](../01-auth-account/tests.md)); di sini hanya diuji bahwa job dibuat untuk nomor hasil aturan itu dan satu `request_id` per perubahan dan nomor | Feature |
 | Coba ulang | Gagal → ulang langsung, +1 menit, +5 menit; gagal final → lonceng "Pesan WhatsApp ke :nama gagal terkirim. Silakan hubungi pasien."; perubahan pendaftaran tetap tersimpan | Feature |
@@ -100,4 +102,4 @@ Harapan diambil dari keputusan, bukan dari kode. Test ditulis lebih dulu dan har
 | Jadwal mundur: pilihan petugas | Pilihan "Kirim" membuat job; memilih tidak mengirim tidak membuat pesan apa pun dan tanda tetap tersimpan; mengubah angka menit memunculkan pop-up lagi dengan bawaan "Kirim" | Feature; pop-up: Vitest dan Browser |
 | Jadwal mundur: jalur kirim | Pesan jadwal mundur memakai antrean, jeda, coba ulang, nomor pengirim cabang, dan lonceng gagal kirim yang sama dengan jenis pesan lain | Feature (bersama [12-whatsapp-service/tests.md](../12-whatsapp-service/tests.md)) |
 
-Hal yang belum diputuskan dan menentukan test: aksi massal dan alasan untuk perubahan jam atau pembatalan sesi ([spec.md](spec.md) §8 butir 2 dan 3).
+Aturan pop-up untuk banyak pasien (satu pop-up, pasien dikecualikan tidak dapat pesan) dan Alasan opsional pada ubah jam dan batalkan sesi: [spec.md](spec.md) §4.4 butir 3 dan §4.6 butir 3.

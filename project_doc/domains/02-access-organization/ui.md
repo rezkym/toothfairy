@@ -23,7 +23,7 @@ Judul tab (`<Head>`), judul halaman (h1) dan breadcrumb sama dengan label menu: 
 
 ## 2. Susunan
 
-Bagian ini menggambarkan layar yang ada sekarang, termasuk tombol "hanya Superadmin". Hak Admin cabang untuk membuat akun dokter dan asisten, menambah dokter, mengubah zona waktu dan status cabang, dan mengundang asisten ([spec.md §4.3](spec.md#43-admin-cabang)) belum ada di layar, dan rancangan layar atau menunya belum dibuat.
+Bagian ini menggambarkan layar yang ada sekarang, termasuk tombol "hanya Superadmin". Hak Admin cabang untuk membuat akun dokter dan asisten, menambah dokter, mengubah zona waktu dan status cabang, dan mengundang asisten ([spec.md §4.3](spec.md#43-admin-cabang)) belum ada di layar. Aturan dan isi layarnya disetujui; susunan layar dan menunya dibuat mengikuti design system saat tiketnya dikerjakan dan diperiksa user saat meninjau hasil paket.
 
 ### 2.1 `admin/branches`
 
@@ -80,7 +80,7 @@ Satu kartu: judul dan pesan dari server menurut `reason` (teks di §4), dan taut
 
 ### 2.7 Pengaturan jam buka cabang (rancangan)
 
-Status: rancangan; belum ada di aplikasi dan tidak ada layarnya di [design/](../../design/03-layout-navigation.md). Aturan dan hak di [spec-aturan-operasional.md §4.14](spec-aturan-operasional.md#414-jam-buka-cabang), tabel di [data.md §1.10](data.md#110-jam-buka-cabang-rancangan). Susunan di bawah adalah usulan yang dikonfirmasi saat tiket; hanya isi layarnya yang diputuskan (jam buka per hari dan pengecualian per tanggal).
+Status: rancangan; belum ada di aplikasi dan tidak ada layarnya di [design/](../../design/03-layout-navigation.md). Aturan dan hak di [spec-aturan-operasional.md §4.14](spec-aturan-operasional.md#414-jam-buka-cabang), tabel di [data.md §1.10](data.md#110-jam-buka-cabang-rancangan). Isi layarnya (jam buka per hari dan pengecualian per tanggal) disetujui; susunan di bawah dibuat mengikuti design system saat tiket dan diperiksa user saat meninjau hasil paket.
 
 - **Pintu masuk (usulan):** dari halaman Cabang ([§2.1](#21-adminbranches)), satu aksi per baris cabang yang membuka sheet berisi dua bagian di bawah. Aksi tampil menurut flag hak dari server, seperti flag `can_*` pada halaman Pengguna.
 - **Jam buka mingguan:** tujuh baris, Senin sampai Minggu. Tiap baris punya isian jam buka dan jam tutup dalam jam lokal cabang, dengan zona waktu cabang ditampilkan di dekatnya agar jelas jam apa yang diisi.

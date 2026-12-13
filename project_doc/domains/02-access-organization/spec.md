@@ -366,13 +366,13 @@ Keputusan lama yang masih berlaku:
 - DL-37, DL-38 — kode undangan 8 karakter tampil sekali dan disimpan SHA-256; Superadmin membuat akun dokter/asisten, asisten bergabung lewat kode.
 - DL-59 — Superadmin utama dilindungi, aturan aksi pengguna menurut pelaku; Superadmin mengubah cabang praktik dan status dokter.
 - D-473 — dokumen mengikuti aplikasi saat ini: jumlah izin role Admin dan perilaku test Browser kelola pengguna ditulis sesuai kode, bukan sesuai rancangan lama.
+- D-560 — Aturan dan isi layar hak Admin cabang (akun dokter dan asisten, dokter, zona waktu dan status cabang, undangan asisten) dan layar jam buka cabang disetujui user, dan susunan layar serta menunya dibuat mengikuti design system saat tiket lalu diperiksa user saat meninjau hasil paket; alasan: keputusan user 13 Des 2026 (rancangan tidak perlu dibahas dua kali).
 - D-540 — Istilah “Toleransi pasien terlambat (pengaturan dokter)” didefinisikan di domain 03; domain ini hanya menautkannya, karena kolomnya milik tabel dokter dan arti istilahnya milik jadwal dan sesi.
 
 ## 8. Hal terbuka
 
 | Hal | Rujukan |
 |---|---|
-| Bentuk "Superadmin tahu bila batas kuota cabang berubah" dan apakah kuota bawaan sistem ikut per cabang | [OQ-135](../../09-open-items.md#oq-135), [OQ-136](../../09-open-items.md#oq-136) |
 | Pendekatan persetujuan setelah penerimaan undangan (approval dokter atas asisten yang bergabung) | [OQ-08](../../09-open-items.md#oq-08) |
 | Kalender dan dashboard akun yang sekaligus dokter dan asisten | [OQ-68](../../09-open-items.md#oq-68) |
 | Pekerjaan kode terpisah yang menunggu: perluasan hak Admin cabang; hilangkan izin langsung; syarat role pada Policy Superadmin; hak WhatsApp cabang; batas kuota per cabang; kolom nomor kontak cabang; jalur edit rekam medis akun dokter-sekaligus-asisten; batas durasi sesi dan larangan bentrok pada onboarding; pilihan zona waktu cabang dan kunci penggantian zona; peringatan bentrok asisten lintas cabang saat menerima undangan; tabel, layar, dan hak jam buka cabang; penyamaan `canOperatePractice` dengan `scopeOperableBy` | [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah) |

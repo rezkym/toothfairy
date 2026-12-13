@@ -12,9 +12,10 @@
 - OQ terbuka tidak boleh diisi dengan tebakan. Bila sebuah pekerjaan membutuhkan jawabannya, tanyakan ke user.
 - Setiap OQ punya anchor `oq-NNN` dan satu dokumen pemilik. Dokumen lain hanya menautkan ke sini dan tidak menyalin isinya.
 - Rumusan "opsi" dan "rekomendasi" hanya ada bila bahan sumber merumuskannya; bila tidak ada, OQ ditulis tanpa opsi.
-- Nomor berikutnya: **D-559**, **DL-61**, **OQ-163**.
+- Nomor berikutnya: **D-577**, **DL-61**, **OQ-163**, **PK-59**.
 - Cara menambah OQ: pakai nomor berikutnya (**OQ-163**), buat anchor bernama `oq-163` (elemen `a` dengan atribut `id`), tulis pertanyaan, dokumen pemilik, dan batas waktu bila ada. Satu OQ untuk satu pertanyaan.
 - OQ yang sudah dijawab user dihapus dari sini; jawabannya menjadi aturan di dokumen pemilik dan baris di "Keputusan & alasan" dokumen itu.
+- Setiap butir di [Pekerjaan kode terpisah](#pekerjaan-kode-terpisah) punya nomor tetap `PK-NN` di awal butir (urutan tulis saat penomoran, bukan urutan pengerjaan). Nomor tidak dipakai ulang dan tidak dihapus walau butirnya selesai; butir yang dipecah memakai huruf (`PK-17a`) dan bagian paket WhatsApp memakai `PK-44.N`. Nomor berikutnya: **PK-59**. Status dan urutan pengerjaan tiap nomor ada di [08-roadmap-status.md](08-roadmap-status.md#pelacakan-pekerjaan-kode-terpisah); isi butir hanya ditulis di sini.
 - Sebagian OQ lama dan OQ baru membahas hal yang berdekatan (kontras, tab, tabel). Tiap nomor tetap berdiri sendiri; tautan "lihat juga" menunjukkan keterkaitannya.
 
 <a id="oq"></a>
@@ -91,15 +92,6 @@
 <a id="oq-134"></a>
 **OQ-134 — Menghapus atau menerbitkan ulang sesi kosong.** Apakah sesi kosong yang dibatalkan boleh dihapus atau diterbitkan ulang. Pemilik: [domains/03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md). Keputusan terkait: D-471, D-98.
 
-<a id="oq-135"></a>
-**OQ-135 — Bentuk pemberitahuan perubahan kuota ke Superadmin.** Bagaimana "Superadmin tahu perubahan kuota" diwujudkan. Pemilik: [domains/03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md). Keputusan terkait: D-466.
-
-<a id="oq-136"></a>
-**OQ-136 — Kuota bawaan global atau per cabang.** Pemilik: [domains/03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md). Keputusan terkait: D-466.
-
-<a id="oq-162"></a>
-**OQ-162 — Acuan batas lama sesi manual di luar blok jadwal.** Lama sesi dibatasi jam praktik jadwal (blok), dan untuk sesi manual aturan menyebut batas menurut blok praktik tetap berlaku, padahal sesi manual tidak selalu berada di dalam blok jadwal mingguan. Acuan jam praktik untuk sesi manual hanya tertulis untuk batas menit jadwal mundur. Acuan batas lama untuk sesi manual di luar blok tidak tertulis. Pemilik: [domains/03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md). Keputusan terkait: D-488.
-
 ### Pendaftaran dan antrean (domain 04 dan 05)
 
 <a id="oq-05"></a>
@@ -121,9 +113,6 @@
 
 <a id="oq-46"></a>
 **OQ-46 — Luapan detail gigi 1024×768 dan tanggal legenda.** Pemilik: [domains/07-odontogram/spec.md](domains/07-odontogram/spec.md). Keputusan terkait: belum ada.
-
-<a id="oq-118"></a>
-**OQ-118 — Rancangan perbandingan riwayat satu gigi.** Pemilik: [domains/07-odontogram/spec.md](domains/07-odontogram/spec.md). Keputusan terkait: D-445. Fitur dikerjakan setelah rancangan disetujui.
 
 <a id="oq-119"></a>
 **OQ-119 — Definisi klinis "resesi".** Pemilik: [domains/07-odontogram/spec.md](domains/07-odontogram/spec.md). Keputusan terkait: belum ada. Lihat juga [OQ-57](#oq-57).
@@ -165,23 +154,8 @@
 
 ### WhatsApp dan notifikasi (domain 09 dan 12)
 
-<a id="oq-113"></a>
-**OQ-113 — Label status sambungan WhatsApp.** Pemilik: [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md). Keputusan terkait: belum ada.
-
-<a id="oq-114"></a>
-**OQ-114 — Nasib endpoint lama service dan status `sending` versus `attempted`.** Pemilik: [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md). Keputusan terkait: D-483.
-
-<a id="oq-115"></a>
-**OQ-115 — Peran antrean `otp` dan job `SendPasswordResetOtp`.** Pemilik: [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md). Keputusan terkait: D-478.
-
 <a id="oq-116"></a>
 **OQ-116 — `.npmrc` di akar versus `npm --prefix whatsapp-service ci`.** Pemilik: [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md). Keputusan terkait: belum ada.
-
-<a id="oq-117"></a>
-**OQ-117 — Sumber nama pasien dan cabang di Antrean pesan.** Pemilik: [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md). Keputusan terkait: D-483.
-
-<a id="oq-128"></a>
-**OQ-128 — Letak baris hari-tanggal pada lima jenis pesan WhatsApp.** Teks pesan "JADWAL MUNDUR" belum disetujui. Pemilik: [domains/09-notifications/spec.md](domains/09-notifications/spec.md). Keputusan terkait: D-525.
 
 ### Desain, aksesibilitas, dan tabel
 
@@ -238,12 +212,6 @@
 
 <a id="oq-126"></a>
 **OQ-126 — Kontras teks di titik atas gradien tombol dan gaya angka KPI.** Kontras teks di titik atas gradien tombol 3,95. Lihat juga [OQ-40](#oq-40) dan [OQ-47](#oq-47). Pemilik: [design/02-design-tokens.md](design/02-design-tokens.md). Keputusan terkait: belum ada.
-
-<a id="oq-129"></a>
-**OQ-129 — Pop-up aksi banyak pasien.** Pemilik: [domains/09-notifications/spec.md](domains/09-notifications/spec.md). Keputusan terkait: belum ada.
-
-<a id="oq-130"></a>
-**OQ-130 — Isian alasan saat ubah jam atau batal sesi.** Pemilik: [domains/09-notifications/spec.md](domains/09-notifications/spec.md). Keputusan terkait: belum ada.
 
 <a id="oq-131"></a>
 **OQ-131 — LIVE-01.** Pemilik: [domains/09-notifications/spec.md](domains/09-notifications/spec.md). Keputusan terkait: belum ada.
@@ -310,85 +278,86 @@ Tidak ada. Semua usulan DL-01 sampai DL-59 sudah berstatus Disetujui. Usulan WCA
 
 ## Pekerjaan kode terpisah
 
-Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua butir memakai alur yang sama: test ditulis dulu dan merah (TDD), lalu PR ke `staging`, dan merge setelah CI GitHub hijau. Tidak ada butir yang dimulai tanpa perintah user.
+Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua butir memakai alur yang sama: test ditulis dulu dan merah (TDD), dikerjakan per paket dan gelombang menurut [08-roadmap-status.md](08-roadmap-status.md#pelacakan-pekerjaan-kode-terpisah), dan digabung lewat `pre-staging` menurut [AGENTS.md](../AGENTS.md) §3 dan §7 serta [05-code-style.md](05-code-style.md#75-branch-dan-alur-menuju-staging). Tidak ada butir yang dimulai tanpa perintah user.
 
 ### Keamanan dan konfigurasi
 
-- Cookie sesi aman: `SESSION_SECURE_COOKIE` ditambahkan di contoh konfigurasi (`.env.example`, `.env.staging.example`) dan diperiksa bersama HTTPS. Keputusan terkait: D-415.
-- Header keamanan global (HSTS hanya di produksi HTTPS, CSP mode laporan saja, anti-pembingkaian, referrer) dipasang di aplikasi sebagai middleware Laravel, tidak dobel di nginx, dan diuji dengan Pest; aturan: [04-security-privacy.md](04-security-privacy.md#header-keamanan-global). Keputusan terkait: D-416, D-552.
-- `LOG_LEVEL` di contoh konfigurasi: lokal `debug`, staging `info`, produksi `info`. Keputusan terkait: D-417, D-427.
-- Pembatas laju untuk `POST /verify-otp` dan `POST /reset-password`. Keputusan terkait: D-506.
-- Alamat asli pengunjung di kode repo: proxy tepercaya Laravel dari env (bukan semua perantara; daftar kosong = tanpa perantara), pengaturan `real_ip` di `docker/staging/nginx.conf`, dan test bahwa header palsu dari sumber tidak tepercaya diabaikan; nama variabel env ditetapkan saat tiket dan dicatat di [07-environments-env.md](07-environments-env.md). Daftar periksa Produksi tetap berlaku. Keputusan terkait: D-472, D-553.
+- **PK-01** — Cookie sesi aman: `SESSION_SECURE_COOKIE` ditambahkan di contoh konfigurasi (`.env.example`, `.env.staging.example`) dan diperiksa bersama HTTPS. Keputusan terkait: D-415.
+- **PK-02** — Header keamanan global (HSTS hanya di produksi HTTPS, CSP mode laporan saja, anti-pembingkaian, referrer) dipasang di aplikasi sebagai middleware Laravel, tidak dobel di nginx, dan diuji dengan Pest; aturan: [04-security-privacy.md](04-security-privacy.md#header-keamanan-global). Keputusan terkait: D-416, D-552.
+- **PK-03** — `LOG_LEVEL` di contoh konfigurasi: lokal `debug`, staging `info`, produksi `info`. Keputusan terkait: D-417, D-427.
+- **PK-04** — Pembatas laju untuk `POST /verify-otp` dan `POST /reset-password`. Keputusan terkait: D-506.
+- **PK-05** — Alamat asli pengunjung di kode repo: proxy tepercaya Laravel dari env (bukan semua perantara; daftar kosong = tanpa perantara), pengaturan `real_ip` di `docker/staging/nginx.conf`, dan test bahwa header palsu dari sumber tidak tepercaya diabaikan; nama variabel env ditetapkan saat tiket dan dicatat di [07-environments-env.md](07-environments-env.md). Daftar periksa Produksi tetap berlaku. Keputusan terkait: D-472, D-553.
 
 ### Akses dan organisasi
 
-- Perluasan hak Admin cabang untuk cabangnya: membuat akun dokter dan asisten, menambah dokter dan menghubungkannya ke cabangnya, mengubah zona waktu (tetap tunduk D-497 dan D-519), status, dan jam buka cabangnya, dan membuat undangan asisten; Admin cabang tetap tidak membaca atau mengubah rekam medis, tidak menambah cabang, dan tidak mengatur akun Admin lain; untuk dokter yang juga praktik di cabang lain hanya hubungan dengan cabangnya yang berubah. Menyentuh `BranchPolicy`, `DoctorPolicy`, `UserPolicy`, `DoctorAssistantInvitePolicy`, `UpdateBranch`, dan `UpdateBranchRequest`, serta route, menu, dan test yang menguji keadaan sekarang. Celah untuk tiket kode: akun asisten buatan Admin cabang belum terikat cabang sehingga belum tampil di daftar pengguna cabangnya, dan undangan selalu terikat satu dokter; mekanismenya ditetapkan saat tiket. Keputusan terkait: D-440, D-546.
-- Hapus izin langsung per akun, pembersihan teraudit, dan gerbang role Superadmin (`UpdateUserAccess.php`, `BranchPolicy`, `DoctorPolicy`, `UserPolicy`, `AuditLogViewerScope`, `UserResource.php` `getAllPermissions`, test P4). Keputusan terkait: D-439.
-- Kebijakan WhatsApp per cabang untuk Admin cabang (`routes/admin.php`; 403 atau 404 sesuai aturan). Keputusan terkait: D-481, D-444.
-- Zona waktu cabang hanya WIB, WITA, WIT, dan terkunci bila ada sesi mendatang (`UpdateBranchRequest.php`). Keputusan terkait: D-497, D-519.
-- Peringatan asisten bentrok lintas cabang. Keputusan terkait: D-516, D-531.
-- Dokter nonaktif menutup praktiknya (`User::canOperatePractice`). Keputusan terkait: D-511.
-- Izin edit rekam medis paling lama 30 hari dan permintaan izin ganda ditolak. Keputusan terkait: D-502, D-505.
-- Akun dokter dan asisten menyunting rekam medis lewat izin edit. Keputusan terkait: D-485.
-- Kontak bantuan dan "Nomor kontak cabang". Keputusan terkait: D-479.
-- Jam buka cabang (tabel baru dan layar; Admin cabang mengisi hanya cabangnya). Keputusan terkait: D-503, D-515, D-546.
-- Kelompok "Hak ubah rekam medis", masa simpan audit per kelompok (`CleanAuditLogs.php`), dan jenis gigi ke kelompok medis. Keputusan terkait: D-451, D-441.
+- **PK-06** — Perluasan hak Admin cabang untuk cabangnya: membuat akun dokter dan asisten, menambah dokter dan menghubungkannya ke cabangnya, mengubah zona waktu (tetap tunduk D-497 dan D-519), status, dan jam buka cabangnya, dan membuat undangan asisten; Admin cabang tetap tidak membaca atau mengubah rekam medis, tidak menambah cabang, dan tidak mengatur akun Admin lain; untuk dokter yang juga praktik di cabang lain hanya hubungan dengan cabangnya yang berubah. Menyentuh `BranchPolicy`, `DoctorPolicy`, `UserPolicy`, `DoctorAssistantInvitePolicy`, `UpdateBranch`, dan `UpdateBranchRequest`, serta route, menu, dan test yang menguji keadaan sekarang. Celah untuk tiket kode: akun asisten buatan Admin cabang belum terikat cabang sehingga belum tampil di daftar pengguna cabangnya, dan undangan selalu terikat satu dokter; mekanismenya ditetapkan saat tiket. Aturan dan isi rancangan disetujui; susunan layar mengikuti design system saat tiket ([02-access-organization/ui.md](domains/02-access-organization/ui.md#2-susunan)). Keputusan terkait: D-440, D-546, D-560.
+- **PK-07** — Hapus izin langsung per akun, pembersihan teraudit, dan gerbang role Superadmin (`UpdateUserAccess.php`, `BranchPolicy`, `DoctorPolicy`, `UserPolicy`, `AuditLogViewerScope`, `UserResource.php` `getAllPermissions`, test P4). Keputusan terkait: D-439.
+- **PK-08** — Kebijakan WhatsApp per cabang untuk Admin cabang (`routes/admin.php`; 403 atau 404 sesuai aturan). Keputusan terkait: D-481, D-444.
+- **PK-09** — Zona waktu cabang hanya WIB, WITA, WIT, dan terkunci bila ada sesi mendatang (`UpdateBranchRequest.php`). Keputusan terkait: D-497, D-519.
+- **PK-10** — Peringatan asisten bentrok lintas cabang di semua jalur yang bisa menimbulkannya: simpan, ubah, dan aktifkan jadwal mingguan, sesi manual, geser sesi, onboarding, dan penerimaan undangan (aturan: [03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md#asisten-dan-sesi-di-dua-cabang)). Berkas jalur simpan sama dengan PK-22 dan PK-26. Keputusan terkait: D-516, D-531.
+- **PK-11** — Dokter nonaktif menutup praktiknya (`User::canOperatePractice`). Keputusan terkait: D-511.
+- **PK-12** — Izin edit rekam medis paling lama 30 hari dan permintaan izin ganda ditolak. Keputusan terkait: D-502, D-505.
+- **PK-13** — Akun dokter dan asisten menyunting rekam medis lewat izin edit. Keputusan terkait: D-485.
+- **PK-14** — Kontak bantuan dan "Nomor kontak cabang". Keputusan terkait: D-479.
+- **PK-15** — Jam buka cabang (tabel baru dan layar; Admin cabang mengisi hanya cabangnya). Aturan dan isi layar disetujui; susunan mengikuti design system saat tiket. Keputusan terkait: D-503, D-515, D-546, D-560.
+- **PK-16** — Kelompok "Hak ubah rekam medis", masa simpan audit per kelompok (`CleanAuditLogs.php`), dan jenis gigi ke kelompok medis. Keputusan terkait: D-451, D-441.
 
 ### Auth dan akun
 
-- Alur OTP baru: jeda kirim ulang bertahap dan batas per jam (angkanya di [AUTH-11](domains/01-auth-account/spec.md#3-kebutuhan)), anti-enumerasi, teks gagal dengan kontak bantuan, test konkurensi. Keputusan terkait: D-478.
-- Nama pasien ikut berubah saat nama Profil diganti. Keputusan terkait: D-486.
-- Uji bahwa Profil tidak mengubah pendaftaran. Keputusan terkait: D-432.
-- Peringatan pasien mirip dan NIK unik. Keputusan terkait: D-493, D-517, D-518.
-- Nomor HP opsional untuk anggota keluarga. Keputusan terkait: D-480.
+- **PK-17** — Alur OTP baru, dipecah dua. **PK-17a:** jeda kirim ulang bertahap dan batas per jam (angkanya di [AUTH-11](domains/01-auth-account/spec.md#3-kebutuhan)), anti-enumerasi, teks gagal dengan kontak bantuan, dan test konkurensi; sama dengan bagian 1 paket WhatsApp (PK-44.1). **PK-17b:** coba ulang di layanan dan hasil kirim; sama dengan bagian 6 paket WhatsApp (PK-44.6), dan jalur kirim OTP lama dicopot di pekerjaan yang sama ([12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md)). Keputusan terkait: D-478, D-570.
+- **PK-18** — Nama pasien ikut berubah saat nama Profil diganti. Keputusan terkait: D-486.
+- **PK-19** — Uji bahwa Profil tidak mengubah pendaftaran. Keputusan terkait: D-432.
+- **PK-20** — Peringatan pasien mirip dan NIK unik. Dialog petugas "pakai data lama / tetap buat" aturan dan isinya disetujui; susunan mengikuti design system saat tiket. Migrasi indeks unik NIK memeriksa duplikat lebih dulu dan gagal dengan daftar duplikat, tanpa mengubah data otomatis; tidak ada fitur gabung pasien. Keputusan terkait: D-493, D-517, D-518, D-562.
+- **PK-21** — Nomor HP opsional untuk anggota keluarga. Keputusan terkait: D-480.
 
 ### Jadwal, sesi, dan pendaftaran
 
-- Sesi satu dokter tidak boleh bentrok (interval setengah terbuka, UTC, kunci per dokter). Keputusan terkait: D-489.
-- Lama sesi tidak melebihi jam praktik. Keputusan terkait: D-488.
-- Toleransi: nonaktif tanpa jadwal, wajib saat jadwal atau sesi pertama, maksimum jam praktik. Keputusan terkait: D-522, D-535.
-- Slot terbit dan generator hanya untuk sesi mendatang. Keputusan terkait: D-492, D-504.
-- Ubah jadwal membatalkan sesi kosong, membuat sesi langsung, kartu "perlu ditangani", dan audit. Keputusan terkait: D-507, D-514, D-529, D-530.
-- Sesi tidak boleh dibatalkan selama ada pasien Sedang Diperiksa. Keputusan terkait: D-512.
-- Sesi batal membatalkan pendaftaran otomatis dan memberi notifikasi. Keputusan terkait: D-436, D-453, D-480.
-- Kuota per cabang, dengan Admin cabang hanya mengubah kuota cabangnya (lima FormRequest, `lang/id/system-settings.php`, `admin/settings.tsx`). Keadaan kode sekarang: satu kuota bawaan global di `system_settings`. Keputusan terkait: D-466, D-538.
-- Jadwal mundur, pencatatan datanya, dan tampilannya. Tanda hanya dapat dipasang pada sesi yang punya pasien Terdaftar, Terlambat, Menunggu, atau Sedang Diperiksa (tombol tidak aktif dengan keterangan "Belum ada pasien di sesi ini."), dan hilang sendiri saat semua pasien selesai dilayani atau hari sesi berakhir. Riwayatnya disimpan sebagai data domain sesi tanpa pembersihan otomatis dan tanpa hapus permanen (D-544), dan Admin cabang boleh memasang, mengubah, dan menghapusnya hanya di cabangnya (D-545). Keputusan terkait: D-520, D-526, D-528, D-533, D-534, D-541, D-542, D-544, D-545.
-- Pasien tidak boleh punya pendaftaran aktif yang beririsan. Keputusan terkait: D-491, D-498, D-499, D-500.
-- Alasan wajib saat petugas memindahkan jadwal. Keputusan terkait: D-434.
-- Aksi antrean hanya pada hari sesi dan menolak sesi batal. Keputusan terkait: D-494.
-- Satu pasien per dokter dan menolak Panggil di sesi lain. Keputusan terkait: D-496, D-509.
-- Tidak Hadir mengembalikan kuota saat itu juga, dalam transaksi yang sama dengan perubahan status (`AppointmentStatus.php`, `RestoreAppointmentToQueue`). Keputusan terkait: D-475, D-556.
-- Ringkasan antrean publik hanya-baca (`SessionSummaryController.php`; ganti harapan `SessionSummaryTest.php`). Keputusan terkait: D-452.
-- Rumus Terlambat, lewat jam praktik, tampilan per peran, dan sesi lintas tengah malam beserta kartunya. Keputusan terkait: D-521, D-523, D-524, D-536.
-- Pasien Terdaftar, Terlambat, atau Menunggu yang tersisa setelah sesi lewat hanya punya Tandai Tidak Hadir dan Pindah jadwal di kartu "perlu ditangani", kalender asisten, dan halaman detail pendaftaran; Batalkan tidak ditawarkan. Keputusan terkait: D-536, D-539.
-- Laporan empat angka keterlambatan. Keputusan terkait: D-527.
+- **PK-22** — Sesi satu dokter tidak boleh bentrok (interval setengah terbuka, UTC, kunci per dokter). Keputusan terkait: D-489.
+- **PK-23** — Lama sesi tidak melebihi jam praktik: jadwal mingguan dan onboarding dibatasi blok jadwal; sesi manual di dalam blok dibatasi blok itu, dan sesi manual di luar blok jadwal mingguan dibatasi jam buka cabang hari itu tanpa batas tambahan ([03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md#jam-buka-cabang-dan-horizon-sesi)). Satu pekerjaan dengan PK-24 (FormRequest sama). Keputusan terkait: D-488, D-563.
+- **PK-24** — Toleransi: nonaktif tanpa jadwal, wajib saat jadwal atau sesi pertama, maksimum jam praktik. Satu pekerjaan dengan PK-23. Keputusan terkait: D-522, D-535.
+- **PK-25** — Slot terbit dan generator hanya untuk sesi mendatang. Keputusan terkait: D-492, D-504.
+- **PK-26** — Ubah jadwal membatalkan sesi kosong, membuat sesi langsung, kartu "perlu ditangani", dan audit. Termasuk pembatalan otomatis sesi kosong saat jam buka cabang menyempit atau tanggal ditandai tutup, dan ubah atau hapus pengecualian jam buka selama tanggalnya belum lewat ([03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md#jam-buka-cabang-dan-horizon-sesi)). Isi kartu disetujui; susunan mengikuti design system saat tiket (satu kartu dengan PK-38). Keputusan terkait: D-507, D-514, D-529, D-530, D-561.
+- **PK-27** — Sesi tidak boleh dibatalkan selama ada pasien Sedang Diperiksa. Satu pekerjaan dengan PK-28a dan PK-28b (jalur batal sama). Keputusan terkait: D-512.
+- **PK-28** — Sesi batal membatalkan pendaftaran otomatis dan memberi notifikasi; dipecah tiga. **PK-28a:** pembatalan otomatis pendaftaran aktif dan kuota kembali. **PK-28b:** notifikasi website dengan teks khusus "dibatalkan" dan daftar terdampak yang tetap menampilkan pendaftaran batal beserta nomor HP dan tanda "tanpa akun" ([09-notifications/spec.md](domains/09-notifications/spec.md#410-sesi-dibatalkan-atau-berubah-saluran-pemberitahuan)). **PK-28W:** pesan WhatsApp DIBATALKAN karena sesi dibatalkan, dikerjakan di kelompok WhatsApp (pop-up petugas yang dapat mengecualikan pasien, isian Alasan opsional). Keputusan terkait: D-436, D-453, D-480, D-567, D-568.
+- **PK-29** — Kuota per cabang: tabel dengan kolom kuota awal dan batas maksimal per cabang, tanda siapa dan kapan terakhir mengubah, dan seksi global "Kuota default sesi" diganti tabel itu; Admin cabang hanya mengubah kuota cabangnya (lima FormRequest, `lang/id/system-settings.php`, `admin/settings.tsx`, `SystemSettingSeeder.php`, form tambah sesi manual, jadwal praktik, dan onboarding). Keadaan kode sekarang: satu kuota bawaan global di `system_settings`. Bentuk simpan dan nilai kuota awal cabang baru ditetapkan saat tiket. Keputusan terkait: D-466, D-538, D-564, D-565.
+- **PK-30** — Jadwal mundur, pencatatan datanya, dan tampilannya. Tanda hanya dapat dipasang pada sesi yang punya pasien Terdaftar, Terlambat, Menunggu, atau Sedang Diperiksa (tombol tidak aktif dengan keterangan "Belum ada pasien di sesi ini."), dan hilang sendiri saat semua pasien selesai dilayani atau hari sesi berakhir. Riwayatnya disimpan sebagai data domain sesi tanpa pembersihan otomatis dan tanpa hapus permanen (D-544), dan Admin cabang boleh memasang, mengubah, dan menghapusnya hanya di cabangnya (D-545). Keputusan terkait: D-520, D-526, D-528, D-533, D-534, D-541, D-542, D-544, D-545.
+- **PK-31** — Pasien tidak boleh punya pendaftaran aktif yang beririsan. Keputusan terkait: D-491, D-498, D-499, D-500.
+- **PK-32** — Alasan wajib saat petugas memindahkan jadwal. Keputusan terkait: D-434.
+- **PK-33** — Aksi antrean hanya pada hari sesi dan menolak sesi batal. Keputusan terkait: D-494.
+- **PK-34** — Satu pasien per dokter dan menolak Panggil di sesi lain. Keputusan terkait: D-496, D-509.
+- **PK-35** — Tidak Hadir mengembalikan kuota saat itu juga, dalam transaksi yang sama dengan perubahan status (`AppointmentStatus.php`, `RestoreAppointmentToQueue`). Pemakai kuota dan "aktif satu sesi" (aturan BOOK-03 daftar ulang di sesi yang sama) dipisah menjadi dua predikat: pasien Tidak Hadir tetap ditolak mendaftar ulang di sesi yang sama. Perubahan ini memperbarui docblock `consumesCapacity()`, [04-booking/data.md](domains/04-booking/data.md), glosarium [04-booking/spec.md](domains/04-booking/spec.md), dan menambah test BOOK-03 untuk pasien Tidak Hadir. Keputusan terkait: D-475, D-556.
+- **PK-36** — Ringkasan antrean publik hanya-baca (`SessionSummaryController.php`; ganti harapan `SessionSummaryTest.php`). Keputusan terkait: D-452.
+- **PK-37** — Rumus Terlambat, lewat jam praktik, tampilan per peran, dan sesi lintas tengah malam beserta kartunya. Bagian sesi lintas tengah malam dikerjakan bersama PK-33 (PK-37d) dan bagian kartunya bersama PK-38 (PK-37e). Keputusan terkait: D-521, D-523, D-524, D-536.
+- **PK-38** — Pasien Terdaftar, Terlambat, atau Menunggu yang tersisa setelah sesi lewat hanya punya Tandai Tidak Hadir dan Pindah jadwal di kartu "perlu ditangani", kalender asisten, dan halaman detail pendaftaran; Batalkan tidak ditawarkan. Isi kartu disetujui; susunan mengikuti design system saat tiket (satu kartu dengan PK-26). Keputusan terkait: D-536, D-539, D-561.
+- **PK-39** — Laporan empat angka keterlambatan. Keputusan terkait: D-527.
+- **PK-58** — Semua jalur simpan (jadwal mingguan, sesi manual, geser sesi) ditolak di luar jam buka cabang; generator melewati dan mencatatnya; cabang tanpa jam buka berstatus "belum diatur"; tanggal sesi manual paling jauh 12 bulan. Aturan sudah diputuskan; butir ini melengkapi catatan pekerjaan ([03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md#jam-buka-cabang-dan-horizon-sesi)). Pembatalan otomatis saat jam buka menyempit dan ubah atau hapus pengecualian jam buka ada di PK-26. Keputusan terkait: D-503, D-515.
 
 ### Klinis dan odontogram
 
-- Penguncian optimistis untuk semua simpanan klinis, dimulai dari test lost update; bentuk penanda sudah ditetapkan (odontogram per kunjungan, periodontal per gigi), nama kolom atau tabel ditetapkan saat tiket. Keputusan terkait: D-495, D-554.
-- Test Browser tombol Spasi pada kotak tanpa `can_drag`. Keputusan terkait: D-487.
-- Fitur perbandingan riwayat gigi, setelah [OQ-118](#oq-118) disetujui. Keputusan terkait: D-445.
-- Laporan dan ekspor menandai angka tindakan "dari teks bebas, belum sah" sampai katalog tindakan ada. Keputusan terkait: D-476.
+- **PK-40** — Penguncian optimistis untuk semua simpanan klinis, dimulai dari test lost update; bentuk penanda sudah ditetapkan (odontogram per kunjungan, periodontal per gigi), nama kolom atau tabel ditetapkan saat tiket. Keputusan terkait: D-495, D-554.
+- **PK-41** — Test Browser tombol Spasi pada kotak tanpa `can_drag`. Keputusan terkait: D-487.
+- **PK-42** — Fitur perbandingan riwayat satu gigi: panel samping "Riwayat gigi NN" di layar odontogram kunjungan staf ([07-odontogram/spec.md](domains/07-odontogram/spec.md)); susunan kolom rinci dikonfirmasi singkat ke user saat tiket. Keputusan terkait: D-445, D-572.
+- **PK-43** — Laporan dan ekspor menandai angka tindakan "dari teks bebas, belum sah" sampai katalog tindakan ada. Keputusan terkait: D-476.
 
 ### WhatsApp dan notifikasi
 
-- Urutan empat belas butir kesepakatan WhatsApp: test balapan OTP; database dan antrean service; multi-sesi; kontrak endpoint dan callback HMAC; catatan pengiriman di Laravel; alur OTP; kontak bantuan; pengirim per cabang dan penerima; teks pesan dan petunjuk Alasan; tabel WhatsApp dan hak Admin cabang; halaman Antrean pesan; peringatan sambungan lebih dari 3 menit; masa simpan "Pengiriman WhatsApp"; dokumen serta `app:whatsapp-setup`, `.env.example`, dan compose. Keputusan terkait: D-453, D-480, D-481, D-482, D-483.
-- Pemberitahuan WhatsApp "jadwal mundur", dikerjakan setelah paket WhatsApp per cabang selesai. Keputusan terkait: D-525.
+- **PK-44** — Paket WhatsApp, empat belas bagian berurutan (daftar pemilik: [12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md) §8; nomor `PK-44.N` mengikuti urutan itu): **44.1** test balapan OTP; **44.2** database dan antrean service; **44.3** multi-sesi; **44.4** kontrak endpoint dan callback HMAC; **44.5** catatan pengiriman di Laravel; **44.6** alur OTP (= PK-17b); **44.7** kontak bantuan dan "Nomor kontak cabang" (= PK-14); **44.8** pengirim per cabang dan penerima; **44.P** pemicu dan pop-up "Kirim WhatsApp" di enam aksi petugas serta kiriman otomatis, termasuk pilihan satu kali untuk aksi banyak pasien dengan pengecualian pasien ([09-notifications/spec.md](domains/09-notifications/spec.md#44-pemberitahuan-whatsapp-perubahan-pendaftaran-pemicu-dan-pop-up-petugas) butir 3-8); **44.9** teks pesan dan petunjuk Alasan (satu pola dengan teks JADWAL MUNDUR di PK-45); **44.10** tabel WhatsApp dan hak Admin cabang (= PK-08); **44.11** halaman Antrean pesan; **44.12** peringatan sambungan lebih dari 3 menit; **44.13** masa simpan "Pengiriman WhatsApp"; **44.14** dokumen serta `app:whatsapp-setup`, `.env.example`, dan compose. Keputusan terkait: D-453, D-480, D-481, D-482, D-483, D-566 sampai D-571.
+- **PK-45** — Pemberitahuan WhatsApp "jadwal mundur", dikerjakan setelah bagian pengirim per cabang, teks pesan, dan halaman Antrean pesan paket WhatsApp (PK-44) selesai. Teks pesan disetujui ([09-notifications/spec.md](domains/09-notifications/spec.md#46-isi-pesan-whatsapp)). Keputusan terkait: D-525, D-566.
 
 ### Desain dan engineering
 
-- Hapus primitif paginasi yang tidak terpakai. Keputusan terkait: D-420.
-- Hapus varian Badge `secondary`, `destructive`, `outline`, `SidebarRail`, dan test khususnya; varian Button `secondary` dipertahankan. Keputusan terkait: D-422, D-532.
-- Ganti ukuran arbitrer di komponen kit dengan token (`tooltip.tsx`, `checkbox.tsx`, `select.tsx`, dan `dropdown-menu.tsx`; `w-[2px]` di `sidebar.tsx:329` dihapus bersama `SidebarRail`, bukan diganti token; ukuran arbitrer lain di `sidebar.tsx` (`:240,249,250,253`) tidak termasuk pekerjaan ini dan menunggu [OQ-154](#oq-154)). Keputusan terkait: D-423, D-558.
-- Beri nama pada transisi tinggi odontogram. Keputusan terkait: D-425.
-- Ganti grid arbitrer (`alert.tsx`, `table.tsx`, `tooth-detail-line-guide.tsx`, `tooth-inspector-levels.tsx`, `tooth-inspector.tsx`, `tooth-detail.tsx`, `walk-in-panel.tsx`) dan pasang penjaga token kalender di `panels/`. Keputusan terkait: D-426, D-457.
-- Hapus cadangan nama "Laravel" ganda. Keputusan terkait: D-433.
-- Bayangan 1 px dan rumus jarak gigi memakai token. Keputusan terkait: D-449.
-- Konstanta piksel kalender, tahap 1; tahap 2 (ukur lebar teks lewat DOM) menunggu persetujuan user. Keputusan terkait: D-454.
-- Format bulan pendek pindah ke `format-date.ts` (`calendar.tsx`). Keputusan terkait: D-468.
-- Bersih-bersih T-C: copot paket tak terpakai (T-C020); pindahkan fixture, harness, dan golden test ke folder fixture (T-C022); copot Chisel (T-C028); hapus perintah `inspire` (T-C029); perbaiki komentar PHPStan di `tests.yml` (T-C030); hapus `.gitattributes` usang (T-C031); samakan identitas `composer.json` dan `package-lock` serta tinjau SQLite (T-C032). Keputusan terkait: D-470.
-- Buktikan `not->toContain` bernilai banyak lalu pecah test kebocoran (T-C060); lepas `component(…, false)` di 32 pemakaian pada 19 berkas (T-C061). Keputusan terkait: D-471.
-- Seeder (termasuk `NearNowScheduleSeeder`) mematuhi aturan sesi, pendaftaran, dan jam buka cabang; database development, testing, dan staging diisi ulang; dibuktikan test. Keputusan terkait: D-508, D-489, D-491, D-503, D-515.
+- **PK-46** — Hapus primitif paginasi yang tidak terpakai. Keputusan terkait: D-420.
+- **PK-47** — Hapus varian Badge `secondary`, `destructive`, `outline`, `SidebarRail`, dan test khususnya; varian Button `secondary` dipertahankan. Keputusan terkait: D-422, D-532.
+- **PK-48** — Ganti ukuran arbitrer di komponen kit dengan token (`tooltip.tsx`, `checkbox.tsx`, `select.tsx`, dan `dropdown-menu.tsx`; `w-[2px]` di `sidebar.tsx:329` dihapus bersama `SidebarRail`, bukan diganti token; ukuran arbitrer lain di `sidebar.tsx` (`:240,249,250,253`) tidak termasuk pekerjaan ini dan menunggu [OQ-154](#oq-154)). Keputusan terkait: D-423, D-558.
+- **PK-49** — Beri nama pada transisi tinggi odontogram. Keputusan terkait: D-425.
+- **PK-50** — Ganti grid arbitrer (`alert.tsx`, `table.tsx`, `tooth-detail-line-guide.tsx`, `tooth-inspector-levels.tsx`, `tooth-inspector.tsx`, `tooth-detail.tsx`, `walk-in-panel.tsx`) dan pasang penjaga token kalender di `panels/`. Dipecah tiga: **PK-50a** kit (`alert.tsx`, `table.tsx`), **PK-50b** odontogram (`tooth-detail-line-guide.tsx`, `tooth-inspector-levels.tsx`, `tooth-inspector.tsx`, `tooth-detail.tsx`), **PK-50c** panel walk-in (`walk-in-panel.tsx`) beserta penjaga token kalender di `panels/`. Keputusan terkait: D-426, D-457.
+- **PK-51** — Hapus cadangan nama "Laravel" ganda. Keputusan terkait: D-433.
+- **PK-52** — Bayangan 1 px dan rumus jarak gigi memakai token. Keputusan terkait: D-449.
+- **PK-53** — Konstanta piksel kalender, tahap 1; tahap 2 (ukur lebar teks lewat DOM) menunggu persetujuan user. Keputusan terkait: D-454.
+- **PK-54** — Format bulan pendek pindah ke `format-date.ts` (`calendar.tsx`). Keputusan terkait: D-468.
+- **PK-55** — Bersih-bersih T-C: copot paket tak terpakai (T-C020); pindahkan fixture, harness, dan golden test ke folder fixture (T-C022); copot Chisel (T-C028); hapus perintah `inspire` (T-C029); perbaiki komentar PHPStan di `tests.yml` (T-C030); hapus `.gitattributes` usang (T-C031); samakan identitas `composer.json` dan `package-lock` serta tinjau SQLite (T-C032). Copot hanya paket yang terbukti tanpa pemakai; pin Rollup dicopot hanya bila kebutuhan lintas platform terbukti tidak ada. Keputusan terkait: D-470.
+- **PK-56** — Buktikan `not->toContain` bernilai banyak lalu pecah test kebocoran (T-C060); lepas `component(…, false)` di 32 pemakaian pada 19 berkas (T-C061). Keputusan terkait: D-471.
+- **PK-57** — Seeder (termasuk `NearNowScheduleSeeder`) mematuhi aturan sesi, pendaftaran, dan jam buka cabang; database development, testing, dan staging diisi ulang; dibuktikan test. Keputusan terkait: D-508, D-489, D-491, D-503, D-515.
 
 ## Keputusan teknis saat tiket (bukan OQ)
 
@@ -431,4 +400,5 @@ Hal berikut bukan pertanyaan untuk user. Keputusannya diambil tim teknis saat ti
 - D-510 — risiko sesi `database` pada permintaan paralel dicatat sebagai OQ-111 dan diukur dulu.
 - D-532 — varian Button `secondary` dipertahankan (merevisi D-422).
 - D-556 — kuota pasien Tidak Hadir kembali saat itu juga dalam transaksi yang sama dengan perubahan status; OQ-140 ditutup.
-- D-413 sampai D-558 lainnya yang dirujuk di butir di atas — alasan tertulis di berkas pemilik domain masing-masing.
+- D-559 — tiap butir pekerjaan kode terpisah punya nomor tetap `PK-NN` yang tidak dipakai ulang, butir besar dipecah menurut prasyaratnya (PK-17, PK-28, PK-50, dan bagian paket WhatsApp PK-44), dan butir PK-58 serta bagian PK-44.P ditambahkan agar aturan yang sudah diputuskan (jam buka cabang dan pop-up WhatsApp) punya pemilik pekerjaan; alasan: keputusan user 13 Des 2026 (rencana tidak berubah-ubah dan tiap pekerjaan dapat dilacak).
+- D-413 sampai D-576 lainnya yang dirujuk di butir di atas — alasan tertulis di berkas pemilik domain masing-masing.
