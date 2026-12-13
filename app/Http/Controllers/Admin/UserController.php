@@ -44,8 +44,6 @@ class UserController extends Controller
             'branch_options' => $request->user()?->hasRole('superadmin')
                 ? Branch::query()->where('is_active', true)->orderBy('id')->get(['id', 'name'])->map(fn (Branch $branch): array => ['id' => $branch->id, 'name' => $branch->name])->all()
                 : [],
-            'permission_options' => $scoped ? [] : AdminAccessOptionResource::collection(collect(UpdateUserAccess::ASSIGNABLE_PERMISSIONS)
-                ->map(fn (string $name): array => ['name' => $name, 'label' => trans('users.permissions')[$name]]))->resolve($request),
         ]);
     }
 
@@ -60,7 +58,7 @@ class UserController extends Controller
 
     public function updateAccess(UpdateUserAccessRequest $request, User $user, UpdateUserAccess $updateUserAccess): RedirectResponse
     {
-        $updateUserAccess->handle($user, $request->validated('roles'), $request->validated('permissions'), $request->user(), $request->validated('branch_ids') ?? []);
+        $updateUserAccess->handle($user, $request->validated('roles'), $request->user(), $request->validated('branch_ids') ?? []);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => trans('users.access_updated', ['name' => $user->name])]);
 

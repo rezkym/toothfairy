@@ -23,8 +23,6 @@ class UpdateUserAccessRequest extends FormRequest
         return [
             'roles' => ['present', 'array'],
             'roles.*' => ['string', 'distinct', Rule::in(array_keys(UpdateUserAccess::ROLE_LABELS))],
-            'permissions' => ['present', 'array'],
-            'permissions.*' => ['string', 'distinct', Rule::in(UpdateUserAccess::ASSIGNABLE_PERMISSIONS)],
             // Cabang Admin [D-242 butir 1, D-244 butir 1]: opsional (absen = kosong); hanya cabang aktif yang ada.
             'branch_ids' => ['nullable', 'array'],
             'branch_ids.*' => ['integer', 'distinct', Rule::exists('branches', 'id')->where('is_active', true)],
@@ -46,7 +44,7 @@ class UpdateUserAccessRequest extends FormRequest
     }
 
     /**
-     * D-242 butir 1–2, D-244: cabang wajib bagi Admin, tidak untuk role lain; Admin tanpa izin langsung dan tidak bersama Superadmin.
+     * D-242 butir 1–2, D-244: cabang wajib bagi Admin, tidak untuk role lain; Admin tidak bersama Superadmin.
      *
      * @param  array<array-key, mixed>  $roles
      */
@@ -66,11 +64,6 @@ class UpdateUserAccessRequest extends FormRequest
 
         if ($isAdmin && in_array('superadmin', $roles, true)) {
             $validator->errors()->add('roles', trans('users.admin_superadmin_conflict'));
-        }
-
-        $permissions = $this->input('permissions');
-        if ($isAdmin && is_array($permissions) && $permissions !== []) {
-            $validator->errors()->add('permissions', trans('users.admin_no_permissions'));
         }
     }
 }
