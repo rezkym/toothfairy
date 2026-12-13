@@ -134,9 +134,21 @@ it('D-38, D-169: pesan valid_until di masa lampau berbahasa Indonesia tanpa kata
     ($this->grant)(['valid_until' => now('UTC')->addSecond()->toISOString()])->assertRedirect();
 });
 
-it('D-38: tidak ada batas maksimal masa berlaku', function () {
-    ($this->grant)(['valid_until' => now('UTC')->addYears(30)->toISOString()])->assertRedirect()->assertSessionHasNoErrors();
-    expect(MedicalEditDelegation::query()->sole()->valid_until->equalTo(now('UTC')->addYears(30)))->toBeTrue();
+it('D-502/D-597 §4.7: delegasi tepat 30 hari diterima', function () {
+    ($this->grant)(['valid_until' => now()->addDays(30)->setTimezone('Asia/Makassar')->format('Y-m-d\TH:i:sP')])->assertRedirect()->assertSessionHasNoErrors();
+    expect(MedicalEditDelegation::query()->sole()->valid_until->equalTo(now()->addDays(30)))->toBeTrue();
+});
+
+it('D-502/D-597 §4.7: delegasi lebih dari 30 hari satu menit ditolak tanpa efek samping', function () {
+    ($this->grant)(['valid_until' => now()->addDays(30)->addMinute()->toISOString()])
+        ->assertUnprocessable()->assertJsonPath('errors.valid_until.0', 'Berlaku sampai paling lama 30 hari dari sekarang.');
+    ($this->assertNothingChanged)();
+    $this->assertDatabaseCount('notifications', 0);
+});
+
+it('D-597 §4.7: halaman delegasi menerima batas 30 hari dari server', function () {
+    $this->actingAs($this->owner)->get('/staff/delegations')
+        ->assertInertia(fn (Assert $page) => $page->where('maxDelegationValidUntil', now()->addDays(30)->toISOString()));
 });
 
 it('ACCESS-10, ACCESS-07, D-169: asisten tanpa assignment aktif di cabang itu, user hilang atau cabang hilang ditolak 422 satu pesan generik', function (string $case) {
