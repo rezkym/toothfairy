@@ -64,7 +64,7 @@ Berkas yang tidak membawa ID kebutuhan sendiri, dikelompokkan menurut perilaku.
 | Halaman pertama akun tanpa akses | `Browser/FirstPageNoAccessFlowTest` |
 | Komponen dan halaman (Vitest) | `resources/js/pages/admin/{users,branches,doctors}.test.tsx`, `pages/staff/assistants/index.test.tsx`, `pages/staff/onboarding/show.test.tsx`, `pages/dashboard.test.tsx`; komponen di `components/admin/user-*`, `components/branches/`, `components/doctors/`, `components/assistants/`, `components/onboarding/` |
 
-Catatan: `ReleaseAdminDirectPermissionsTest` menguji migration lama yang melepas izin non-klinis dari akun Admin dan tetap dipertahankan apa adanya; `ReleaseAllDirectPermissionsTest` menguji pelepasan semua izin langsung beserta auditnya (D-579). Gerbang role Superadmin dan penghapusan izin langsung diuji di `Feature/Access/SuperadminRoleGateTest` dan `DirectPermissionRemovalTest`.
+Catatan: `ReleaseAdminDirectPermissionsTest` menguji migration lama yang melepas izin non-klinis dari akun Admin dan tetap dipertahankan apa adanya; `ReleaseAllDirectPermissionsTest` menguji pelepasan semua izin langsung beserta auditnya, termasuk baris izin yang akunnya sudah tidak ada (dilepas dan dicatat tanpa subjek dan pelaku) (D-579). Gerbang role Superadmin dan penghapusan izin langsung diuji di `Feature/Access/SuperadminRoleGateTest` dan `DirectPermissionRemovalTest`.
 
 ## 2. Test wajib
 

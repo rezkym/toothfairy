@@ -152,7 +152,7 @@ Test ditulis lebih dulu dan merah, lalu kode mengikutinya. Harapan di bawah diam
 - Test label di `AuditLogTest.php:450` memaksa label Indonesia untuk setiap aksi baru.
 
 **Hak hanya dari role** ([spec.md](spec.md) §2)
-- Akun tanpa izin `audit-log.view` mendapat 403 (tanpa izin → 403). Izin langsung per akun tidak ada, sehingga akun tanpa role tidak punya izin itu; bila izin itu tertinggal pada akun tanpa role admin, dokter, asisten, atau Superadmin, halaman audit tetap 403 dan lingkupnya kosong (D-581). Diuji di `AuditLogTest`, `AuditLogPracticeScopeTest`, `AuditLogBranchScopeTest`, dan `Feature/Access/SuperadminRoleGateTest`.
+- Akun tanpa izin `audit-log.view` mendapat 403 (tanpa izin → 403). Izin langsung per akun tidak ada, sehingga akun tanpa role tidak punya izin itu; bila izin itu tertinggal pada akun tanpa role admin, dokter, asisten, atau Superadmin, halaman audit tetap 403 dan lingkupnya kosong (D-581). Diuji di `AuditLogTest`, `AuditLogPracticeScopeTest`, `AuditLogBranchScopeTest`, `Feature/Admin/AuditLogAbilityTest` (ability `view-audit-log`, D-584), dan `Feature/Access/SuperadminRoleGateTest`.
 
 **Angka tindakan** ([spec.md](spec.md) §4.1)
 - Halaman dan ekspor menandai angka tindakan "dari teks bebas, belum sah" selama katalog tindakan belum ada.
