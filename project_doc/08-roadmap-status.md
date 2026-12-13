@@ -101,7 +101,7 @@ Urutan jalan gelombang 1 (paling banyak dua mandor bersamaan): paket `G1-hak-aks
 | PK-10 | Peringatan asisten bentrok lintas cabang | Akses dan organisasi | G2 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-11 | Dokter nonaktif menutup praktik | Akses dan organisasi | G1 | G1-hak-akses | — | di pre-staging |
 | PK-12 | Izin edit rekam medis paling lama 30 hari | Akses dan organisasi | G1 | G1-rekam-medis | — | di pre-staging |
-| PK-13 | Dokter dan asisten menyunting lewat izin edit | Akses dan organisasi | G1 | G1-rekam-medis | — | belum |
+| PK-13 | Dokter dan asisten menyunting lewat izin edit | Akses dan organisasi | G1 | G1-rekam-medis | — | di pre-staging |
 | PK-14 | Kontak bantuan dan nomor kontak cabang (digabung dengan PK-44.7) | Akses dan organisasi | G1 | G1-cabang | — | belum |
 | PK-15 | Jam buka cabang | Akses dan organisasi | G2 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-16 | Hak ubah rekam medis dan masa simpan audit | Akses dan organisasi | G1 | G1-rekam-medis | — | belum |

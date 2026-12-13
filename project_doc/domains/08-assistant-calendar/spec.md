@@ -180,7 +180,7 @@ Empat jalan menuju walk-in:
 3. Simpan berjalan berantai: PATCH catatan, lalu POST permintaan perubahan, lalu PUT visibilitas per bagian. Bila satu langkah gagal, rantai berhenti; yang sudah tersimpan tetap tersimpan dan galat tampil di tempat.
 4. Alasan perubahan wajib bila ada perubahan yang dikirim sebagai permintaan.
 5. Asisten tanpa delegasi tidak dapat membuat catatan pertama (wizard `unavailable`). Pembuatan catatan pertama oleh asisten: [OQ-67](../../09-open-items.md#oq-67), lihat §8.
-6. Hak sunting klinis akun dokter sekaligus asisten melalui izin dokter pemberi (jalur asisten) disetujui, tetapi belum diterapkan di kode: lihat §8.
+6. Hak sunting klinis akun dokter sekaligus asisten melalui izin dokter pemberi (jalur asisten) disetujui dan diterapkan pada halaman kunjungan serta aksi simpan per kunjungan ([../06-clinical-records/spec.md](../06-clinical-records/spec.md) §4.4). Wizard kalender belum: `CalendarWizardResource` masih mendahulukan peran dokter (flag `direct_fields` berisi semua field), sedangkan simpanannya tetap ditolak di luar izin edit; bagian dari [OQ-68](../../09-open-items.md#oq-68), lihat §8.
 7. Aturan delegasi, permintaan perubahan, visibilitas, dan lampiran milik [../06-clinical-records/spec.md](../06-clinical-records/spec.md).
 8. **Cek versi simpanan.** Aturan yang disetujui: simpanan wizard ikut cek versi (optimistic locking); klien mengirim versi yang dibuka dan server menolak bila versi berbeda, dengan pesan "Catatan sudah diubah orang lain, muat ulang" (teks final mengikuti `design/05-ux-writing.md` saat tiket). Keadaan kode sekarang: JSON wizard tidak memuat versi catatan (`CalendarWizardResource` tanpa kunci versi; [tests.md](tests.md) §1 menjaga kunci kontrak tanpa `record_version`). Belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md). Aturan cek versi lintas simpanan klinis milik [../06-clinical-records/spec.md](../06-clinical-records/spec.md).
 
@@ -337,7 +337,7 @@ Format: `D-xx — alasan`.
 - D-471 — Cakupan dan lokasi test kalender ditulis tanpa jumlah tetap, karena jumlah cepat usang.
 - D-473 (12.17) — Kalender mengikuti aplikasi: kotak menunggu diurut menurut waktu daftar, skala 80 px, riwayat berupa kartu, dan aturan Enter/Spasi sesuai aplikasi.
 - D-475 — Tempat pasien Tidak Hadir dikembalikan ke kuota sesi (pemilik aturan: domain 04 dan 05); kalender membaca kuota terisi apa adanya dari server.
-- D-485 — Akun dokter sekaligus asisten boleh menyunting rekam medis pasien dokter lain lewat izin edit dokter itu kepada asistennya (pekerjaan kode terpisah).
+- D-485 — Akun dokter sekaligus asisten boleh menyunting rekam medis pasien dokter lain lewat izin edit dokter itu kepada asistennya (diterapkan per kunjungan lewat D-599 milik 06; wizard, kalender, dan dashboard: OQ-68).
 - D-494 — Pembatasan hari sesi dan penolakan aksi antrean pada sesi Dibatalkan menjaga agar aksi sesuai hari praktik; detail kalender mengikuti §4.7.
 - D-495 — Simpanan wizard ikut cek versi supaya catatan yang diubah orang lain tidak tertimpa.
 - D-496 — Panggil ditolak selama dokter masih punya pasien Sedang Diperiksa di sesi mana pun; pesan menyebut pasien yang tertinggal dan status tidak pernah diubah otomatis.
@@ -367,7 +367,7 @@ Tautan: [../../09-open-items.md](../../09-open-items.md).
 | [OQ-69](../../09-open-items.md#oq-69) (pembentuk payload walk-in dari panel) | Panel memakai pembentuk payload sendiri; belum diputuskan | `09-open-items.md` §OQ |
 | [OQ-70](../../09-open-items.md#oq-70) (nama pasien hilang saat dua lajur berbagi kolom Minggu) | Terbuka; tampilan di [ui-calendar-grid.md](ui-calendar-grid.md) | `09-open-items.md` §OQ |
 | [OQ-91](../../09-open-items.md#oq-91) (flag `can_view`) | Dipertahankan walau hampir selalu `true`; props di [backend.md](backend.md) §5 | `09-open-items.md` §OQ |
-| Hak sunting klinis akun dokter+asisten lewat jalur asisten | Disetujui; belum diterapkan di kode (`VisitPolicy.php:29–43,60–98,105–111`, `SaveMedicalRecord.php:27–48`, `MedicalFilePolicy.php:22–42`); pekerjaan terpisah | `09-open-items.md` |
+| Hak sunting klinis akun dokter+asisten lewat jalur asisten | Diterapkan per kunjungan (`VisitPolicy::actsAsAssistant`, [../06-clinical-records/spec.md](../06-clinical-records/spec.md) §4.4); wizard kalender, kalender, dan dashboard akun ganda belum ([OQ-68](../../09-open-items.md#oq-68)) | `09-open-items.md` |
 | Perapian konstanta piksel kalender | 27 konstanta berakhiran `_PX` di `calendar-geometry.ts`; tahap kelipatan 4 dan tahap pengukuran teks adalah pekerjaan terpisah | `09-open-items.md` |
 | Penjaga token dan grid arbitrer panel walk-in | Penjaga hanya memindai berkas langsung folder kalender; `panels/walk-in-panel.tsx:124` memuat `grid-cols-[auto_minmax(0,1fr)]`. Tidak ada kelas skala Tailwind yang setara persis dengan `auto minmax(0,1fr)`; bentuk akhir (mis. variabel bernama) ditetapkan saat spec tiket. Satu pekerjaan kode terpisah | `09-open-items.md` |
 | Test Browser Spasi pada kotak tanpa `can_drag` | Belum ada; pekerjaan test terpisah | `09-open-items.md` |
