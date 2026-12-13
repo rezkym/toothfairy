@@ -108,6 +108,9 @@ it('D-553, D-589: nilai wildcard di env tidak membuat pengirim tak terdaftar dip
     'CIDR IPv4 /0' => ['0.0.0.0/0'],
     'CIDR IPv6 /0' => ['::/0'],
     'CIDR /0 bersama alamat sah' => ['0.0.0.0/0, 198.51.100.20'],
+    'CIDR IPv4 /00' => ['0.0.0.0/00'],
+    'CIDR IPv4 /0.0' => ['0.0.0.0/0.0'],
+    'CIDR IPv4 /-0' => ['0.0.0.0/-0'],
 ]);
 
 it('D-589: nilai wildcard bersama alamat sah hanya membuang wildcard dan mempertahankan alamat sah', function () {
@@ -126,6 +129,8 @@ it('D-589: TRUSTED_PROXIES dipisah koma (boleh dengan spasi) menjadi array alama
     'beberapa entri dengan spasi' => ['10.0.0.1, 172.16.0.0/12 , 2001:db8::/32', ['10.0.0.1', '172.16.0.0/12', '2001:db8::/32']],
     'wildcard dibuang' => ['*,**,REMOTE_ADDR,10.0.0.1', ['10.0.0.1']],
     'CIDR /0 dibuang' => ['0.0.0.0/0,::/0,10.0.0.1', ['10.0.0.1']],
+    'netmask nol bentuk lain dibuang' => ['0.0.0.0/00,0.0.0.0/0.0,0.0.0.0/-0,10.0.0.1', ['10.0.0.1']],
+    'netmask sah dipertahankan' => ['10.0.0.0/10, 192.0.2.0/30', ['10.0.0.0/10', '192.0.2.0/30']],
 ]);
 
 it('D-472, D-553, D-589: pembatas otp-request per IP tidak dapat dilewati dengan mengganti X-Forwarded-For dari sumber tak tepercaya', function () {
