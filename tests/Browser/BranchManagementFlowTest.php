@@ -173,3 +173,63 @@ it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-
         expect($page->script(branchHorizontalScroll()))->toBeFalse("lebar {$width}");
     }
 });
+
+const BRANCH_SHEET_NO_SIDE_SCROLL = <<<'JS'
+() => {
+    const sheet = document.querySelector('[role="dialog"]');
+    const field = document.querySelector('[role="dialog"] #contact_phone').getBoundingClientRect();
+
+    return sheet.scrollWidth <= sheet.clientWidth && field.right <= sheet.getBoundingClientRect().right
+        && document.documentElement.scrollWidth <= window.innerWidth;
+}
+JS;
+
+it('PK-44.7, D-611: Superadmin mengisi Nomor kontak cabang saat tambah dan ubah, lalu mengosongkannya', function () {
+    branchAdmin();
+    Clinic::factory()->create();
+
+    branchPage()
+        ->click('@add-branch-button')
+        ->fill('#name', 'Klinik Cempaka')
+        ->fill('#contact_phone', '0751 300300')
+        ->press('@save-branch-button')
+        ->assertSee('Cabang Klinik Cempaka berhasil ditambahkan.')
+        ->assertNoJavaScriptErrors();
+    $branch = Branch::query()->sole();
+    expect($branch->contact_phone)->toBe('0751 300300');
+
+    branchPage()->click("@edit-branch-{$branch->id}")
+        ->assertValue('#contact_phone', '0751 300300')
+        ->fill('#contact_phone', '')
+        ->press('@save-branch-button')
+        ->assertSee('Cabang Klinik Cempaka berhasil diperbarui.');
+    expect($branch->refresh()->contact_phone)->toBeNull();
+});
+
+it('PK-44.7, design/04-components/01-buttons-forms.md §5: galat format Nomor kontak cabang tampil di bawah isian di dalam sheet', function () {
+    branchAdmin();
+    $branch = Branch::factory()->create();
+
+    branchPage()->click("@edit-branch-{$branch->id}")
+        ->fill('#contact_phone', 'abc')
+        ->press('@save-branch-button')
+        ->assertSeeIn('#contact_phone-error', 'Nomor kontak cabang hanya boleh berisi angka, spasi, tanda hubung, dan tanda + di depan, dengan 8–15 angka.')
+        ->assertAttribute('#contact_phone', 'aria-invalid', 'true')
+        ->assertScript('document.activeElement.id', 'contact_phone')
+        ->assertNoJavaScriptErrors();
+});
+
+it('PK-44.7, 06-testing-pola-browser.md §Sheet dan dialog: isian Nomor kontak cabang di sheet tanpa gulir samping di 390/768/1440', function () {
+    branchAdmin();
+    $branch = Branch::factory()->create(['name' => str_repeat('Cabang Nama Sangat Panjang ', 2), 'contact_phone' => '+62 751 123456']);
+    $page = visit('/admin/branches');
+
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $page->click("@edit-branch-{$branch->id}")->assertPresent('[role="dialog"] #contact_phone');
+        $page->assertScript(BRANCH_SHEET_NO_SIDE_SCROLL, true);
+        expect($page->script('() => Math.round(document.querySelector("[role=\"dialog\"] #contact_phone").getBoundingClientRect().height)'))
+            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
+        $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
+    }
+});
