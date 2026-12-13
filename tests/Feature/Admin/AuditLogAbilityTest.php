@@ -3,6 +3,8 @@
 use App\Models\Branch;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 /** D-581, D-584: ability `view-audit-log` = izin `audit-log.view` DAN salah satu role petugas (superadmin, admin, doctor, assistant). */
 it('D-584: ability view-audit-log mengizinkan tiap role petugas yang berizin', function (string $role) {
@@ -20,9 +22,11 @@ it('D-584: ability view-audit-log menolak pemegang izin tanpa role petugas dan r
     $patient = User::factory()->create()->assignRole('patient');
     $patient->givePermissionTo('audit-log.view');
     $roleWithoutPermission = User::factory()->create()->assignRole('doctor');
-    $roleWithoutPermission->revokePermissionTo('audit-log.view');
+    Role::findByName('doctor')->revokePermissionTo('audit-log.view');
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
 
     expect(Gate::forUser($permissionOnly)->allows('view-audit-log'))->toBeFalse()
         ->and(Gate::forUser($patient)->allows('view-audit-log'))->toBeFalse()
+        ->and(Gate::forUser($roleWithoutPermission)->allows('view-audit-log'))->toBeFalse()
         ->and(Gate::forUser(User::factory()->create())->allows('view-audit-log'))->toBeFalse();
 });
