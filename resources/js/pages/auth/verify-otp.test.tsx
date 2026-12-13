@@ -1,5 +1,5 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import {
     afterEach,
     beforeEach,
@@ -15,6 +15,7 @@ import VerifyOtp from '@/pages/auth/verify-otp';
 // terkunci, kedaluwarsa), design/05-ux-writing.md §15.3 (nomor tersamar). Kerangka (h1 dari layout) diuji lewat Browser.
 const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,
+    listeners: new Set<() => void>(),
     setLayoutProps: vi.fn(),
 }));
 
@@ -34,11 +35,22 @@ vi.mock('@inertiajs/react', () => ({
         action?: string;
         method?: string;
         className?: string;
-    }) => (
-        <form action={action} data-method={method} className={className}>
-            {children({ processing: false, errors: state.errors })}
-        </form>
-    ),
+    }) => {
+        const errors = useSyncExternalStore(
+            (listener) => {
+                state.listeners.add(listener);
+
+                return () => state.listeners.delete(listener);
+            },
+            () => state.errors,
+        );
+
+        return (
+            <form action={action} data-method={method} className={className}>
+                {children({ processing: false, errors })}
+            </form>
+        );
+    },
     Link: ({
         href,
         children,
@@ -71,6 +83,129 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe('auth/verify-otp (AUTH-11, D-200, D-201)', () => {
+    it('D-592, D-593, domains/01-auth-account/ui.md §5: batas per menit menampilkan peringatan di atas isian tanpa meminta kode baru', () => {
+        const message =
+            'Terlalu banyak percobaan memasukkan Kode OTP. Coba lagi dalam 43 detik.';
+        state.errors = { minute_throttle: message };
+        renderPage({ remainingAttempts: 2 });
+
+        const alert = screen.getByRole('status');
+        expect(alert.getAttribute('data-variant')).toBe('warning');
+        expect(alert.textContent).toBe(message);
+        const code = screen.getByLabelText('Kode OTP');
+        expect(alert.compareDocumentPosition(code)).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+        expect(code.closest('form')).not.toBeNull();
+        expect(screen.getByText('Sisa percobaan: 2.')).not.toBeNull();
+        expect(
+            screen.getByRole('button', { name: 'Verifikasi' }),
+        ).not.toBeNull();
+        expect(screen.queryByText('Minta kode baru')).toBeNull();
+    });
+
+    it('D-593, domains/01-auth-account/ui.md §5: angka detik di peringatan batas per menit berjalan mundur tiap detik, kalimat tetap persis, hilang di 0, form tetap ada', () => {
+        vi.useFakeTimers();
+        const sentence = (seconds: number) =>
+            `Terlalu banyak percobaan memasukkan Kode OTP. Coba lagi dalam ${seconds} detik.`;
+        state.errors = { minute_throttle: sentence(3) };
+        renderPage({ remainingAttempts: 2 });
+
+        const formKept = () => {
+            expect(
+                screen.getByLabelText('Kode OTP').closest('form'),
+            ).not.toBeNull();
+            expect(
+                screen.getByRole('button', { name: 'Verifikasi' }),
+            ).not.toBeNull();
+        };
+
+        expect(screen.getByRole('status').textContent).toBe(sentence(3));
+        formKept();
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+        expect(screen.getByRole('status').textContent).toBe(sentence(2));
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+        expect(screen.getByRole('status').textContent).toBe(sentence(1));
+        formKept();
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+        expect(document.querySelector('[data-slot="alert"]')).toBeNull();
+        formKept();
+        expect(screen.getByText('Sisa percobaan: 2.')).not.toBeNull();
+        vi.useRealTimers();
+    });
+
+    it('D-593: "60 detik." satu rangkaian tanpa pecah baris dan tanpa mengubah teks', () => {
+        state.errors = {
+            minute_throttle:
+                'Terlalu banyak percobaan memasukkan Kode OTP. Coba lagi dalam 60 detik.',
+        };
+        renderPage({ remainingAttempts: 2 });
+
+        const nowrap = document.querySelector(
+            '[data-slot="alert"] .whitespace-nowrap',
+        );
+        expect(nowrap?.textContent).toBe('60 detik.');
+    });
+
+    it('D-593: kalimat baru dari server memulai hitungan dari angka barunya', () => {
+        vi.useFakeTimers();
+        state.errors = {
+            minute_throttle:
+                'Terlalu banyak percobaan memasukkan Kode OTP. Coba lagi dalam 5 detik.',
+        };
+        renderPage({ remainingAttempts: 2 });
+        act(() => {
+            vi.advanceTimersByTime(2000);
+        });
+        expect(screen.getByRole('status').textContent).toContain(
+            'dalam 3 detik',
+        );
+
+        act(() => {
+            state.errors = {
+                minute_throttle:
+                    'Terlalu banyak percobaan memasukkan Kode OTP. Coba lagi dalam 41 detik.',
+            };
+            state.listeners.forEach((listener) => listener());
+        });
+        expect(screen.getByRole('status').textContent).toContain(
+            'dalam 41 detik',
+        );
+        vi.useRealTimers();
+    });
+
+    it('D-593, design/06-accessibility.md: isi peringatan satu paragraf yang diumumkan sekali lewat role status, hanya span angka yang aria-live off', () => {
+        const message =
+            'Terlalu banyak percobaan memasukkan Kode OTP. Coba lagi dalam 43 detik.';
+        state.errors = { minute_throttle: message };
+        renderPage({ remainingAttempts: 2 });
+
+        const description = document.querySelector(
+            '[data-slot="alert-description"]',
+        );
+        expect(description?.hasAttribute('aria-live')).toBe(false);
+        expect(description?.children).toHaveLength(1);
+        expect(description?.children[0].tagName).toBe('P');
+        const nowrap = description?.querySelector('.whitespace-nowrap');
+        expect(nowrap?.getAttribute('aria-live')).toBe('off');
+        expect(description?.textContent).toBe(message);
+    });
+
+    it('D-593: kalimat tanpa angka tetap tampil apa adanya tanpa hitung mundur', () => {
+        state.errors = { minute_throttle: 'Terlalu banyak percobaan.' };
+        renderPage({ remainingAttempts: 2 });
+
+        expect(screen.getByRole('status').textContent).toBe(
+            'Terlalu banyak percobaan.',
+        );
+    });
+
     it('AUTH-10, domains/01-auth-account/ui.md §5: halaman verifikasi berisi nomor tersamar, satu input OTP, sisa percobaan, hitung mundur, dan satu tombol', () => {
         renderPage();
 

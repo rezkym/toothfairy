@@ -11,4 +11,5 @@ return [
     'phone_changed' => 'Nomor HP Anda berhasil diubah.',
     'consent_text_updated' => 'Teks persetujuan telah diperbarui. Muat ulang halaman dan baca versi terbaru.',
     'consent_accepted' => 'Persetujuan Anda berhasil disimpan.',
+    'password_reset_throttle' => 'Terlalu banyak percobaan membuat password baru. Coba lagi dalam :seconds detik.',
 ];

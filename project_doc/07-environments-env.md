@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: variabel `.env` apa yang ada, dipakai di mana, untuk lingkungan mana, dan wajib atau tidak (nama saja, tanpa nilai) |
-| Sumber kebenaran | `.env.example`, `whatsapp-service/.env.example`, `config/` (`app.php`, `database.php`, `session.php`, `queue.php`, `cache.php`, `filesystems.php`, `logging.php`, `services.php`, `clinic.php`), `phpunit.xml`, `docker-compose.yml`, `docker-compose.staging.yml`, `.github/workflows/tests.yml` |
+| Sumber kebenaran | `.env.example`, `whatsapp-service/.env.example`, `config/` (`app.php`, `trustedproxy.php`, `database.php`, `session.php`, `queue.php`, `cache.php`, `filesystems.php`, `logging.php`, `services.php`, `clinic.php`), `phpunit.xml`, `docker-compose.yml`, `docker-compose.staging.yml`, `.github/workflows/tests.yml` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [07-environments.md](07-environments.md) §.env, §Produksi (sebelum data nyata); [07-environments-docker-staging.md](07-environments-docker-staging.md); [02-architecture.md](02-architecture.md); [03-data-model.md](03-data-model.md) §Aturan DB umum; [04-security-privacy.md](04-security-privacy.md) §Secret |
 
@@ -31,6 +31,7 @@ Kolom **Lingkungan** menyebut di mana variabel itu perlu diisi: `semua` = lokal,
 | `PHP_CLI_SERVER_WORKERS` | `.env.example:21` (dikomentari); tidak dibaca kode repo, `[VERIFIKASI]` dibaca server pengembangan bawaan | lokal | Tidak |
 | `BCRYPT_ROUNDS` | tidak ada pembaca di `app/`, `config/`, `routes/`, `bootstrap/`; hanya contoh env dan `phpunit.xml:31` | semua | Tidak. Repo tidak punya `config/hashing.php`; `[VERIFIKASI]` pembacaan oleh konfigurasi bawaan framework (folder `vendor/` tidak dibaca untuk dokumen ini). Kode OTP memakai cost bcrypt tetap, tidak dari variabel ini (`VerifyPasswordResetOtp.php:21`) |
 | `BROADCAST_CONNECTION` | tidak ada pembaca di repo; tidak ada `config/broadcasting.php` dan tidak ada paket siaran di manifest; hanya contoh env dan `phpunit.xml:32` | semua | Tidak `[VERIFIKASI]` sama seperti `BCRYPT_ROUNDS` |
+| `TRUSTED_PROXIES` | `config/trustedproxy.php:14` | semua; kosong di lokal dan staging (nginx staging memulihkan alamat asli, [docker staging](07-environments-docker-staging.md)); diisi di server di belakang perantara HTTP | Tidak (kosong = tanpa perantara). Alamat atau CIDR dipisah koma. `*`, `**`, dan `REMOTE_ADDR` tidak berlaku (dibuang); CIDR dengan netmask nol (mis. `0.0.0.0/0`, `::/0`) setara `*` sehingga juga dibuang. Aturan: [04-security-privacy.md](04-security-privacy.md#alamat-asli-pengunjung) |
 | `CLINIC_PILOT_BRANCH_NAME` | `config/clinic.php:10`, `ClinicSeeder.php:14` | semua yang menjalankan seeder inti | Tidak (bawaan); nama cabang awal |
 
 **Dampak `APP_NAME`.** `APP_NAME` adalah satu sumber nama klinik di layar: `config('app.name')` menjadi shared prop Inertia `name` (`HandleInertiaRequests.php:54`) yang dipakai judul tab ("{judul} · {nama klinik}", `resources/js/app.tsx:8–11`), merek kerangka publik, merek halaman Masuk dan Daftar serta bar atas aplikasi, kalimat persetujuan di halaman Daftar, dan pesan WhatsApp kode pemulihan (`lang/id/otp.php:9`, parameter `:clinic`). Aturan penulisan nama di layar: [design/05-ux-writing.md](design/05-ux-writing.md). Nama cookie sesi (`config/session.php:130–132`) dan prefix cache (`config/cache.php:121`) diturunkan dari `APP_NAME` lewat `Str::slug`; mengganti `APP_NAME` membuat pengguna yang sedang masuk keluar satu kali dan cache lama tidak terbaca. `phpunit.xml:30` memasang nama yang sama dengan bawaan `config/app.php:16` agar test tidak bergantung `.env`. Tidak ikut berubah: teks persetujuan versi 1 (teks hukum di `ConsentTextSeeder`) dan nama klinik di database (`ClinicSeeder.php:12`); tabel `clinics` milik [domains/02-access-organization/data.md](domains/02-access-organization/data.md). **Keadaan kode sekarang:** `resources/views/app.blade.php:24` masih memakai cadangan `config('app.name', 'Laravel')`, nama "Laravel" ganda yang belum dihapus; belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md).
@@ -75,7 +76,7 @@ Kolom **Lingkungan** menyebut di mana variabel itu perlu diisi: `semua` = lokal,
 | `SESSION_DRIVER`, `SESSION_LIFETIME` | `config/session.php:21,35` | semua | Tidak (bawaan; sesi di database) |
 | `SESSION_ENCRYPT` | `config/session.php:50` | semua | Tidak; **produksi wajib aktif** ([07-environments.md](07-environments.md) §Produksi) |
 | `SESSION_PATH`, `SESSION_DOMAIN` | `config/session.php:146,159` | semua | Tidak |
-| `SESSION_SECURE_COOKIE` | `config/session.php:172` | produksi (HTTPS) | Ya di produksi; **tidak ada di `.env.example`** ([07-environments.md](07-environments.md) §Produksi) |
+| `SESSION_SECURE_COOKIE` | `config/session.php:172` | semua | Ya saat HTTPS aktif. Tercantum di `.env.example` dan `.env.staging.example` ([prosedur produksi](07-environments.md#transport-dan-konfigurasi-dasar)) |
 | `QUEUE_CONNECTION` | `config/queue.php:16` | semua | Tidak (bawaan; antrean di database) |
 | `CACHE_STORE` | `config/cache.php:18` | semua | Tidak (bawaan; cache di database) |
 | `CACHE_PREFIX` | `config/cache.php:121` | semua (dikomentari di contoh) | Tidak |

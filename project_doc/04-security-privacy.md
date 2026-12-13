@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab kontrol keamanan dan privasi apa yang berlaku di seluruh aplikasi (ancaman, auth, otorisasi, privasi, file, audit, secret) dan apa yang harus beres sebelum data nyata. |
-| Sumber kebenaran | `bootstrap/app.php`, `app/Http/Middleware/`, `app/Providers/FortifyServiceProvider.php`, `app/Providers/AppServiceProvider.php`, `app/Policies/`, `app/Support/Audit/`, `app/Actions/Admin/CleanAuditLogs.php`, `config/session.php`, `config/clinic.php`, `config/filesystems.php`, `config/activitylog.php`, `whatsapp-service/src/signature.ts`, `whatsapp-service/src/server.ts`, `docker/staging/nginx.conf`, `docker-compose.staging.yml` |
+| Sumber kebenaran | `bootstrap/app.php`, `app/Http/Middleware/`, `app/Providers/FortifyServiceProvider.php`, `app/Providers/AppServiceProvider.php`, `app/Policies/`, `app/Support/Audit/`, `app/Actions/Admin/CleanAuditLogs.php`, `config/session.php`, `config/trustedproxy.php`, `config/clinic.php`, `config/filesystems.php`, `config/activitylog.php`, `whatsapp-service/src/signature.ts`, `whatsapp-service/src/server.ts`, `docker/staging/nginx.conf`, `docker-compose.staging.yml` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [02-architecture.md](02-architecture.md), [03-data-model.md](03-data-model.md), [07-environments.md](07-environments.md#produksi-sebelum-data-nyata), [09-open-items.md](09-open-items.md#oq), [01-auth-account](domains/01-auth-account/spec.md), [02-access-organization](domains/02-access-organization/spec.md), [06-clinical-records](domains/06-clinical-records/spec.md), [10-reports-audit](domains/10-reports-audit/spec.md), [12-whatsapp-service](domains/12-whatsapp-service/spec.md) |
 
@@ -69,7 +69,7 @@ Aturan alur (registrasi, login, pemulihan sandi, pengaturan akun) ada di [01-aut
 | Akun nonaktif | `App\Actions\Fortify\AttemptToAuthenticate` hanya menerima `account_status = active`. Menonaktifkan akun menghapus semua baris `sessions` akun itu dan memutar `remember_token` |
 | Sesi | Driver `database`, masa berlaku `SESSION_LIFETIME`; ID sesi dibuat ulang saat login; setelah ganti atau reset sandi, sesi lain akun itu dihapus lewat `App\Actions\Auth\InvalidateOtherSessions` (sesi aktif tetap). Payload sesi ditulis ulang tiap permintaan tanpa kunci sehingga permintaan paralel dapat saling menimpa; frekuensinya diukur dulu: [OQ-111](09-open-items.md#oq-111), rincian di [02-architecture §Alur request](02-architecture.md#alur-request) butir 9 |
 | CSRF | Bawaan middleware `web` dan Inertia; kegagalan menampilkan halaman 419 netral ([Otorisasi berlapis](#otorisasi-berlapis)) |
-| Cookie | `http_only` true, `same_site` `lax`. Atribut `Secure` wajib saat HTTPS aktif lewat `SESSION_SECURE_COOKIE`; `config/session.php` membaca variabel itu tanpa nilai bawaan eksplisit dan `.env.example` serta `.env.staging.example` belum memuat namanya. Pekerjaan kode terpisah: cantumkan di contoh konfigurasi dan prosedur deploy, lalu periksa respons HTTPS ([Checklist](04-security-privacy-checklist.md#checklist) butir 7) |
+| Cookie | `http_only` true, `same_site` `lax`. Saat HTTPS aktif, atribut `Secure` wajib lewat `SESSION_SECURE_COOKIE`. Kedua [contoh konfigurasi](07-environments-env.md#sesi-antrean-cache-disk) memuat variabel ini. Ikuti [prosedur deploy](07-environments.md#transport-dan-konfigurasi-dasar) dan periksa respons HTTPS ([Checklist](04-security-privacy-checklist.md#checklist) butir 7) |
 | Logout | Fortify menghapus sesi |
 | Cookie terenkripsi | `encryptCookies` aktif kecuali `sidebar_state` (`bootstrap/app.php`) |
 | Penahan flash | `$exceptions->dontFlash(['code'])` melindungi semua field bernama `code` (OTP, kode undangan, kode reset) dari `_old_input` |
@@ -84,11 +84,13 @@ Nilai di `config/clinic.php`; limiter didaftarkan di `FortifyServiceProvider` da
 | `settings-password` | `PUT settings/password` | 6 per menit | akun |
 | `temporary-password` | `POST password/change-temporary` | 5 per menit | akun |
 | `otp-request` | `POST forgot-password` | jeda 60 detik per nomor, 5 per jam per nomor, 5 per jam per IP | nomor, IP |
+| `otp-verify` | `POST verify-otp` | 5 per menit | IP |
+| `password-reset` | `POST reset-password` | 5 per menit | IP |
 | `manual-reset-code` | `POST reset-code` | 5 per menit | nomor + IP |
 | `assistant-invite-accept` | `POST staff/assistant-invites/accept` | 5 per menit | akun (IP bila tamu) |
 | `polling` | grup `polling.*` | 120 per menit | akun, atau IP untuk tamu |
 
-Aturan pembatas endpoint reset yang diputuskan: endpoint publik `POST /verify-otp` dan `POST /reset-password` dibatasi per menit; angka batas ditetapkan saat tiket mengikuti limiter yang ada. Endpoint staf dan admin pembuat kode reset manual (`POST /staff/patients/{patient}/password-reset`, `POST /admin/users/{user}/password-reset`) tidak dibatasi, karena hanya dapat dipakai pengguna login berizin dan tiap pembuatan tercatat di audit. Keadaan sekarang: kedua endpoint publik tidak punya pembatas laju sendiri (`routes/web.php:31` dan `routes/web.php:33` tanpa `throttle:`); token reset 64 heksadesimal acak dan sekali pakai, dan verifikasi OTP dibatasi jumlah salah. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Belum ada test ([Checklist](04-security-privacy-checklist.md#checklist) butir 36).
+Setiap permintaan yang mencapai `otp-verify` atau `password-reset` memakai jatah IP untuk rute itu. Kedua jatah terpisah. Batas kesalahan per Kode OTP tetap berlaku [selama masa berlaku kode](domains/01-auth-account/spec.md#pemulihan-dengan-kode-otp). Penerbitan kode reset manual oleh staf dan admin tetap tanpa pembatas laju karena memerlukan login dan izin serta tercatat di audit. Bukti pengujian ada di [checklist butir 36](04-security-privacy-checklist.md#checklist).
 
 Aturan OTP yang diputuskan: jeda kirim ulang bertahap dan batas per jam per nomor serta per IP, dengan `RateLimiter` Laravel (angkanya: [01-auth-account AUTH-11](domains/01-auth-account/spec.md#3-kebutuhan)). Aplikasi belum mengikuti bagian jeda bertahap (jeda tetap `clinic.otp_resend_seconds`); pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Alur rinci OTP ada di [01-auth-account](domains/01-auth-account/spec.md).
 
@@ -96,9 +98,13 @@ Aturan OTP yang diputuskan: jeda kirim ulang bertahap dan batas per jam per nomo
 
 Aturan wajib: aplikasi membaca alamat asli pengunjung hanya dari perantara yang terdaftar (proxy tepercaya Laravel); daftarnya berasal dari env dan bukan semua perantara (`*`). Bila semua perantara dipercaya, orang dapat memalsukan header untuk lolos dari pembatas berbasis IP (OTP, login, reset, polling ringkasan antrean). Daftar kosong berarti tanpa perantara dan aplikasi bekerja biasa. Tanpa pengaturan ini di server yang berada di balik perantara (mis. Cloudflare), pembatas OTP, login, reset manual, dan polling melihat IP perantara sehingga pengunjung berbeda berbagi satu jatah.
 
-Pengaturan ini ada di kode repo: nginx staging di repo juga diberi pengaturan `real_ip` yang sesuai, dan ada test bahwa header palsu dari sumber yang tidak tepercaya diabaikan. Nama variabel env ditetapkan saat tiket dan dicatat di [07-environments-env.md](07-environments-env.md).
+Pengaturan ini ada di kode repo:
 
-Keadaan repo: `docker/staging/nginx.conf` belum memuat `real_ip`, dan `bootstrap/app.php` belum mengatur proxy tepercaya Laravel (tidak ada `trustProxies`). Rincian server pengembangan sementara tidak dicatat. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Pengaturan untuk server nyata tetap menjadi syarat sebelum data nyata ([Checklist](04-security-privacy-checklist.md#checklist) butir 11). Bukti susunan server baru boleh menyusul saat server disiapkan tanpa mengubah aturan ini.
+- `config/trustedproxy.php` membaca env `TRUSTED_PROXIES` (alamat atau CIDR dipisah koma; nama variabel dan tabel: [07-environments-env.md](07-environments-env.md#aplikasi)) menjadi daftar yang dibaca middleware `TrustProxies` bawaan Laravel. Kosong berarti tanpa perantara. Entri `*`, `**`, `REMOTE_ADDR`, dan CIDR dengan netmask nol (mis. `0.0.0.0/0`, `::/0`) dibuang karena semuanya membuat semua pengirim dipercaya. `bootstrap/app.php` tidak mengatur proxy tepercaya dan memakai header bawaan Laravel.
+- `docker/staging/nginx.conf` memulihkan alamat asli dari jaringan Docker (`set_real_ip_from 172.16.0.0/12`, `real_ip_header X-Forwarded-For`, `real_ip_recursive on`) sebelum meneruskan ke PHP-FPM lewat FastCGI. Port web staging hanya terbuka di `127.0.0.1` laptop, sehingga pengirim yang sampai ke nginx adalah proses di host; syarat port ada di [07-environments-docker-staging.md](07-environments-docker-staging.md). Karena `REMOTE_ADDR` di PHP sudah hasil pemulihan nginx, `TRUSTED_PROXIES` di staging kosong.
+- Test: `tests/Feature/Security/TrustedProxiesTest.php` (header palsu dari sumber tak tepercaya diabaikan, perantara terdaftar dipercaya, wildcard tidak berlaku, pembatas OTP per IP tidak dapat dilewati dengan mengganti `X-Forwarded-For`) dan `tests/Feature/Security/EnvironmentExamplesTest.php` (contoh env).
+
+Rincian server pengembangan sementara tidak dicatat. Pengaturan untuk server nyata tetap menjadi syarat sebelum data nyata ([Checklist](04-security-privacy-checklist.md#checklist) butir 11): isi `TRUSTED_PROXIES` dengan alamat perantara yang sebenarnya dan periksa alamat yang tercatat pada request dari luar. Bukti susunan server baru boleh menyusul saat server disiapkan tanpa mengubah aturan ini.
 
 ### Sandi awal bersama
 
@@ -260,16 +266,16 @@ Route bawaan Laravel `storage/{path}` melayani disk `local` (default kit, `serve
 
 ## Header keamanan global
 
-Aturan: header keamanan global dipasang di aplikasi (middleware Laravel) dan tidak dipasang ganda di nginx atau web server, karena aturan ganda bisa bertabrakan. Pemasangan di aplikasi ikut terbawa ke hosting mana pun (hosting produksi belum dipilih, [OQ-14](09-open-items.md#oq-14)) dan dapat diuji otomatis (Pest). Isinya:
+Middleware global `App\Http\Middleware\SetSecurityHeaders` dipasang di awal urutan di `bootstrap/app.php` agar respons pemeliharaan 503 juga mendapat header. Middleware memasang header setelah menerima respons dari aplikasi. nginx dan web server tidak memasang ulang header ini agar aturannya tidak bertabrakan.
 
-- HSTS hanya di produksi yang sudah HTTPS.
-- Kebijakan sumber konten (CSP) mulai dalam mode laporan saja (Report-Only), karena skrip analitik pihak ketiga yang direncanakan bisa terblokir diam-diam.
-- Anti-pembingkaian (`X-Frame-Options` atau `frame-ancestors`).
-- `Referrer-Policy`.
+- `Strict-Transport-Security: max-age=31536000` hanya untuk permintaan HTTPS di produksi, tanpa `includeSubDomains` atau `preload`.
+- `Content-Security-Policy-Report-Only` hanya untuk pelaporan, tanpa `report-uri` atau `report-to`. Tidak ada pengiriman laporan ke server. Kebijakan dasar `default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'` mencakup aset Vite, font lokal, gambar QR WhatsApp dan gaya sebaris.
+  - Di lingkungan lokal saat server Vite aktif, sumber skrip, gaya, font dan koneksi juga mencakup alamat server Vite. Skrip sebaris diperlukan untuk React Refresh dan koneksi WebSocket untuk pembaruan langsung.
+  - Khusus HTML `/up`, halaman bawaan Laravel memakai `default-src 'self'; script-src https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4; style-src 'unsafe-inline' https://fonts.bunny.net; font-src https://fonts.bunny.net`.
+- `X-Frame-Options: DENY` mencegah pembingkaian halaman.
+- `Referrer-Policy: strict-origin-when-cross-origin` membatasi informasi alamat yang dikirim ke situs lain.
 
 `X-Content-Type-Options: nosniff` tidak termasuk header global; header itu tetap dipasang per respons (lihat [File](#file)). Pemeriksaan header respons akhir tetap masuk daftar periksa sebelum data nyata ([Checklist](04-security-privacy-checklist.md#checklist) butir 10; [07-environments.md](07-environments.md#produksi-sebelum-data-nyata)).
-
-Keadaan repo: `bootstrap/app.php` dan `docker/staging/nginx.conf` tidak menetapkan header keamanan global. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Nilai persis tiap kebijakan ditetapkan saat tiket.
 
 ## Audit
 
@@ -342,7 +348,6 @@ Kebijakan penghapusan data nyata ([OQ-10](09-open-items.md#oq-10)) tetap terbuka
 | Hosting, retensi log, dan biaya | [OQ-14](09-open-items.md#oq-14) |
 | Tinjauan privasi teks persetujuan: nama pasien, jadwal, dokter, cabang, dan alasan petugas dikirim lewat WhatsApp tetapi teks persetujuan tidak diubah | [OQ-161](09-open-items.md#oq-161) |
 | Telaah hukum dasar pemrosesan, hak pasien, prosedur insiden, dan risiko pihak ketiga (rujukan PDP dan Permenkes hanya baseline) | [OQ-18](09-open-items.md#oq-18) |
-| Nilai persis kebijakan header keamanan global (CSP, HSTS, dan lainnya) | Ditetapkan saat pekerjaan kode terpisah ([Header keamanan global](#header-keamanan-global)): [09-open-items](09-open-items.md#pekerjaan-kode-terpisah) |
 | Risiko tulis ulang sesi login database pada permintaan paralel (ukur dulu, lalu putuskan) | [OQ-111](09-open-items.md#oq-111) |
 | Berkas env container `whatsapp` staging memuat seluruh `.env.staging` | Catatan teknis, bukan pertanyaan untuk user: cara pemisahan ditetapkan saat tiket database dan antrean service WhatsApp |
-| Pekerjaan kode terpisah: masa simpan audit per kelompok, polling ringkasan hanya membaca, HMAC dua arah, jeda OTP bertahap, pembatas laju `POST /verify-otp` dan `POST /reset-password`, `SESSION_SECURE_COOKIE` di contoh konfigurasi, header keamanan global, alamat asli pengunjung, Admin cabang WhatsApp, perluasan hak Admin cabang | [09-open-items](09-open-items.md#pekerjaan-kode-terpisah) |
+| Pekerjaan kode terpisah: masa simpan audit per kelompok, polling ringkasan hanya membaca, HMAC dua arah, jeda OTP bertahap, Admin cabang WhatsApp, perluasan hak Admin cabang | [09-open-items](09-open-items.md#pekerjaan-kode-terpisah) |
