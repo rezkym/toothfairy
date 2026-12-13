@@ -134,16 +134,16 @@ Domain ini **tidak punya Policy**. Otorisasi memakai izin Spatie (Gate) dan ling
 
 ### 4.2 Lingkup audit log
 
-`AuditLogViewerScope::for($viewer)` (`app/Support/Audit/AuditLogViewerScope.php:38–59`) menentukan lingkup dari role, bukan dari izin langsung:
+`AuditLogViewerScope::for($viewer)` (`app/Support/Audit/AuditLogViewerScope.php:38–59`) menentukan lingkup dari role (izin langsung tidak ada):
 
 | `kind` | Kondisi | Yang boleh dilihat |
 |---|---|---|
-| `all` | Superadmin, atau akun tanpa role admin, dokter, asisten (`:40`) | Semua |
+| `all` | Superadmin (`:40`) | Semua |
 | `branches` | Role admin saja | Jenis operasional cabangnya (`BranchAuditScope`) |
 | `practice` | Dokter dan/atau asisten | Jenis praktik (`PracticeAuditScope`) |
 | `branches_practice` | Admin digabung dokter/asisten | Gabungan; `medical-*` hanya dari lingkup dokter |
 
-- "Akun tanpa role admin/dokter/asisten yang memegang `audit-log.view` mendapat `all`" adalah keadaan kode sekarang; aturan yang disetujui: hak hanya dari role, izin langsung dihapus. **Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md).** Aturan akses: [02-access-organization/spec.md](../02-access-organization/spec.md).
+- Akun tanpa role admin/dokter/asisten/superadmin yang memegang `audit-log.view`: `IndexAuditLogRequest::authorize()` menolak 403 (izin `audit-log.view` **dan** salah satu dari empat role itu), dan bila `for()` tetap dipanggil akun itu tidak mendapat klausul lingkup apa pun sehingga kueri kosong (D-581). Aturan akses: [02-access-organization/spec.md](../02-access-organization/spec.md).
 - `constrain()` (`:138–172`): satu kueri dengan `OR` antar `EXISTS` (cabang, praktik dokter, praktik asisten), tanpa kueri per baris. Tanpa klausul apa pun → `whereRaw('1 = 0')` (gagal-tertutup, `:171`). Role dokter tanpa profil dokter tidak punya lingkup dokter dan tidak punya akses `medical-*` (`:55–56`, `canViewMedicalLogs` `:77–80`).
 - Lingkup asisten: penugasan berstatus aktif saat halaman dibuka; baris praktik dengan cabang NULL berlaku di semua cabang penugasan dokter itu (`:159–167`).
 - `allowedLogNames()` (`:93–107`): Superadmin `null` (semua); lainnya gabungan `BranchAuditScope::adminFilterLogNames()`, `PracticeAuditScope::doctorFilterLogNames()`, `operationalFilterLogNames()`. Dipakai validasi `log_name` dan opsi filter.

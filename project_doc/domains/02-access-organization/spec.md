@@ -110,7 +110,7 @@ Keputusan diskusi (ID lama dipertahankan):
 4. Dokter tetap mengurus praktik sendiri di cabang tempat ia praktik (tanpa walk-in); asisten hanya pasangan dokter + cabang dari undangan; Superadmin dan Admin tanpa rekam medis.
 5. Tabel role/permission dan label ada di §6; pemetaan role→permission ditetapkan `RoleAndPermissionSeeder`.
 
-**Keadaan aplikasi:** aplikasi masih memungkinkan pemberian izin langsung per akun non-Admin (sheet "Ubah role dan izin", 13 izin yang dapat ditetapkan), dan beberapa Policy memeriksa izin, bukan role (daftar di [backend.md §4.8](backend.md#48-keadaan-sekarang-yang-belum-sesuai-aturan-yang-diputuskan)). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md): hilangkan pemberian izin langsung (aksi, request, props, UI, test), lepaskan izin langsung yang ada satu kali dengan audit, pasang syarat role pada Policy operasi khusus Superadmin, dan hapus lingkup audit `all` bagi pemegang izin tanpa role.
+Gerbang role Superadmin diperiksa di Policy dan FormRequest: role `superadmin` **dan** izinnya (Superadmin yang izinnya dicabut tetap ditolak 403); akun tanpa role atau berrole lain yang memegang izin tidak lolos. Daftar pemeriksanya ada di [backend.md §4.8](backend.md#48-keadaan-sekarang-yang-belum-sesuai-aturan-yang-diputuskan). Lingkup audit `all` hanya milik Superadmin; akun tanpa role petugas mendapat 403 di halaman audit.
 
 ### 4.2 Matriks hak akses
 
@@ -145,9 +145,8 @@ Catatan matriks:
 - Cakupan Admin cabang ("cabangnya") sama dengan lingkup di §4.3.
 - Masa simpan per kelompok milik [../../04-security-privacy.md](../../04-security-privacy.md#kelompok-dan-masa-simpan); hak lihat audit per kelompok milik [../10-reports-audit/spec.md](../10-reports-audit/spec.md); hak lihat tidak berubah oleh aturan masa simpan.
 - Cari pasien walk-in memakai cakupan seluruh klinik dengan identitas saja; aturan milik [../04-booking/spec.md](../04-booking/spec.md).
-- Baris WhatsApp: halaman, tabel, dan antrean pesan milik [../12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md). Aplikasi belum mengikuti baris WhatsApp cabang (route memeriksa izin `whatsapp.manage` lewat `can:`, bukan role: `routes/admin.php:48-49`; di seeder izin itu hanya dipegang role `superadmin`, `RoleAndPermissionSeeder.php:39`, sehingga hasilnya sama); pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+- Baris WhatsApp: halaman, tabel, dan antrean pesan milik [../12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md). Route `admin.whatsapp.show` dan `admin.whatsapp.pairing-reset` hanya untuk role `superadmin` dengan izin `whatsapp.manage` (FormRequest `ShowWhatsappConnectionRequest` dan `ResetWhatsappPairingRequest`). Aplikasi belum mengikuti baris WhatsApp cabang (Admin cabang belum boleh); pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 - Baris "Batas kuota per cabang": validasi dan bentuk tabel milik [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md). Aplikasi belum memiliki batas per cabang; pekerjaan kode terpisah.
-- Keadaan sekarang untuk baris yang menyebut Superadmin saja: pemegang izin (`branches.manage`, `users.manage`, dan sebagainya) non-Admin masih lolos Policy (lihat §4.1).
 - Baris Admin cabang untuk membuat akun, menambah dokter, mengubah data cabang (zona waktu dan status), mengisi jam buka cabang, dan mengundang asisten adalah aturan yang disetujui; aplikasi belum menerapkannya (§4.3). Admin cabang tidak mengatur akun Admin lain dan tidak membaca atau mengubah rekam medis.
 - Baris jadwal mundur: aturan pasangnya milik [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md#jadwal-mundur); izin dasarnya sama dengan baris antrean. Aplikasi belum memiliki jadwal mundur.
 - Zona waktu cabang diubah Superadmin atau Admin cabang (cabangnya) dan hanya bila cabang belum punya sesi mendatang, termasuk sesi Dibatalkan ([§4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)).
@@ -155,7 +154,7 @@ Catatan matriks:
 
 ### 4.3 Admin cabang
 
-1. **Penetapan:** hanya Superadmin menetapkan satu atau lebih cabang aktif untuk akun ber-role `admin` lewat sheet "Ubah role dan izin" (`admin/users`). Admin wajib punya ≥ 1 cabang; cabang hanya berlaku untuk role `admin`; Admin tidak boleh digabung `superadmin`; Admin tidak menerima izin tambahan. Kaitan ke cabang yang kemudian dinonaktifkan dipertahankan.
+1. **Penetapan:** hanya Superadmin menetapkan satu atau lebih cabang aktif untuk akun ber-role `admin` lewat sheet "Ubah role dan izin" (`admin/users`). Admin wajib punya ≥ 1 cabang; cabang hanya berlaku untuk role `admin`; Admin tidak boleh digabung `superadmin`; izin Admin hanya dari paket role (butir 2). Kaitan ke cabang yang kemudian dinonaktifkan dipertahankan.
 2. **Paket izin role `admin`** (10): `appointments.manage`, `patients.manage`, `patients.move-account`, `schedules.manage`, `queue.manage`, `reports.view`, `reports.export`, `users.manage`, `branches.manage`, `audit-log.view`. Tanpa izin klinis.
 3. **Lingkup cabang:** praktik (dokter × cabang) aktif di cabang yang dipegang. Objek di luar lingkup mendapat 404.
 4. **Yang boleh:** ubah nama, alamat, zona waktu (tunduk aturan zona waktu di [§4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)), dan status cabangnya; membuat akun dokter dan asisten ([§4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik), [§4.8](spec-aturan-operasional.md#48-kelola-pengguna-adminusers)); menambah dokter dan menghubungkannya ke cabangnya; mengisi dan mengubah jam buka cabangnya ([§4.14](spec-aturan-operasional.md#414-jam-buka-cabang)); membuat undangan asisten di cabangnya ([§4.9](spec-aturan-operasional.md#49-undangan-asisten)); aktifkan/nonaktifkan praktik dokter di cabangnya (aturan penolakan sama dengan Superadmin, [§4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)); reset sandi dan nonaktif/aktif akun dokter/asisten di cabangnya; membatalkan undangan asisten di cabangnya; melihat daftar dokter dan pengguna di cabangnya; operasional jadwal, sesi, persetujuan, antrean, walk-in, ubah jadwal janji, jadwal mundur, laporan di cabangnya (aturan milik 03, 04, 05, 10); melihat audit cabangnya tanpa log medis; mengubah batas kuota cabangnya ([§4.11](spec-aturan-operasional.md#411-hak-khusus-kuota-per-cabang-whatsapp-cabang-nomor-kontak-cabang)); mengelola WhatsApp cabangnya ([§4.11](spec-aturan-operasional.md#411-hak-khusus-kuota-per-cabang-whatsapp-cabang-nomor-kontak-cabang)).
@@ -259,29 +258,29 @@ Label di `UpdateUserAccess::ROLE_LABELS`; role yang dapat diubah dari halaman pe
 
 ### 6.3 Permission (19, `RoleAndPermissionSeeder`)
 
-Nama `sumber.aksi`; Policy memeriksa batas data. Kolom "Role bawaan" adalah pemetaan seeder. Artinya mengikuti penggunaan di kode; label UI (kolom 4) hanya ada untuk 13 izin yang muncul di sheet akses.
+Nama `sumber.aksi`; Policy memeriksa batas data. Kolom "Role bawaan" adalah pemetaan seeder dan satu-satunya sumber hak: izin tidak diberikan langsung per akun, jadi tidak ada label izin di layar. Artinya mengikuti penggunaan di kode.
 
-| Izin | Mengizinkan | Role bawaan | Label UI |
-|---|---|---|---|
-| `appointments.book-own` | Pendaftaran pasien dalam akun sendiri | patient | — |
-| `appointments.manage` | Pendaftaran orang lain, persetujuan, penolakan, pembatalan, ubah jadwal oleh petugas | assistant, doctor, admin, superadmin | Mengelola pendaftaran pasien |
-| `patients.manage` | Identitas dan akun pasien, reset manual | assistant, doctor, admin, superadmin | Mengelola data pasien |
-| `patients.move-account` | Memindahkan pasien ke akun lain | assistant, doctor, admin, superadmin | Memindahkan pasien ke akun lain |
-| `schedules.manage` | Jadwal, pengecualian, sesi, kuota, durasi, toleransi | assistant, doctor, admin, superadmin | Mengelola jadwal dan sesi |
-| `queue.manage` | Check-in, panggil, status, urutan, tidak hadir, pemulihan antrean | assistant, doctor, admin, superadmin | Mengelola antrean |
-| `medical-records.view` | Membaca catatan medis dalam lingkup | assistant, doctor | — |
-| `medical-records.edit` | Menyunting langsung catatan medis dan odontogram | doctor | — |
-| `medical-records.request-change` | Mengajukan perubahan medis dan permintaan delegasi | assistant | — |
-| `medical-files.manage` | Unggah, visibilitas, dan unduh lampiran | assistant, doctor | — |
-| `assistants.manage` | Undangan, penugasan, delegasi, keputusan permintaan delegasi | doctor | — |
-| `reports.view` | Membaca dasbor laporan dalam lingkup | assistant, doctor, admin, superadmin | Melihat laporan |
-| `reports.export` | Ekspor PDF, CSV, XLSX | assistant, doctor, admin, superadmin | Mengekspor laporan |
-| `users.manage` | Pengelolaan akun sesuai batas peran, lingkup, dan status Superadmin utama | admin, superadmin | Mengelola pengguna |
-| `branches.manage` | Pengelolaan klinik, cabang, dan dokter sesuai batas Superadmin/Admin cabang | admin, superadmin | Mengelola cabang dan dokter |
-| `settings.manage` | Pengaturan sistem dan kondisi gigi | superadmin | Mengelola pengaturan sistem |
-| `consent-texts.manage` | Teks persetujuan | superadmin | Mengelola teks persetujuan |
-| `audit-log.view` | Membaca audit log menurut peran dan lingkup | assistant, doctor, admin, superadmin | Melihat log audit |
-| `whatsapp.manage` | Status dan pemasangan ulang WhatsApp | superadmin | Mengelola koneksi WhatsApp |
+| Izin | Mengizinkan | Role bawaan |
+|---|---|---|
+| `appointments.book-own` | Pendaftaran pasien dalam akun sendiri | patient |
+| `appointments.manage` | Pendaftaran orang lain, persetujuan, penolakan, pembatalan, ubah jadwal oleh petugas | assistant, doctor, admin, superadmin |
+| `patients.manage` | Identitas dan akun pasien, reset manual | assistant, doctor, admin, superadmin |
+| `patients.move-account` | Memindahkan pasien ke akun lain | assistant, doctor, admin, superadmin |
+| `schedules.manage` | Jadwal, pengecualian, sesi, kuota, durasi, toleransi | assistant, doctor, admin, superadmin |
+| `queue.manage` | Check-in, panggil, status, urutan, tidak hadir, pemulihan antrean | assistant, doctor, admin, superadmin |
+| `medical-records.view` | Membaca catatan medis dalam lingkup | assistant, doctor |
+| `medical-records.edit` | Menyunting langsung catatan medis dan odontogram | doctor |
+| `medical-records.request-change` | Mengajukan perubahan medis dan permintaan delegasi | assistant |
+| `medical-files.manage` | Unggah, visibilitas, dan unduh lampiran | assistant, doctor |
+| `assistants.manage` | Undangan, penugasan, delegasi, keputusan permintaan delegasi | doctor |
+| `reports.view` | Membaca dasbor laporan dalam lingkup | assistant, doctor, admin, superadmin |
+| `reports.export` | Ekspor PDF, CSV, XLSX | assistant, doctor, admin, superadmin |
+| `users.manage` | Pengelolaan akun sesuai batas peran, lingkup, dan status Superadmin utama | admin, superadmin |
+| `branches.manage` | Pengelolaan klinik, cabang, dan dokter sesuai batas Superadmin/Admin cabang | admin, superadmin |
+| `settings.manage` | Pengaturan sistem dan kondisi gigi | superadmin |
+| `consent-texts.manage` | Teks persetujuan | superadmin |
+| `audit-log.view` | Membaca audit log menurut peran dan lingkup | assistant, doctor, admin, superadmin |
+| `whatsapp.manage` | Status dan pemasangan ulang WhatsApp | superadmin |
 
 Catatan: izin `users.manage` dan `branches.manage` dipegang role `admin` dan `superadmin`, tetapi operasi khusus Superadmin mensyaratkan role (§4.1). Admin tidak mewarisi izin klinis. Perubahan izin tidak pernah mengubah data klinis.
 
@@ -301,6 +300,10 @@ Label persis seperti di `app/Enums/`.
 Keputusan terbaru (berlaku):
 
 - D-439 — izin langsung per akun dihapus; hak hanya dari role, lingkup cabang/profil/penugasan; operasi khusus Superadmin mensyaratkan role; matriks §4.2 disepakati user (membatalkan pilihan "pemegang izin non-Admin tetap global").
+- D-577 — gerbang role Superadmin pada paket PK-07 juga mencakup pengaturan sistem, kondisi gigi, teks persetujuan, dan route WhatsApp (hanya Superadmin); perluasan ke Admin cabang menyusul di paket lain; alasan: brief paket menetapkan batas itu dan menolak melonggarkan Admin cabang sebelum waktunya.
+- D-578 — gerbang memeriksa role `superadmin` DAN izinnya, sehingga Superadmin yang izinnya dicabut tetap ditolak; alasan: aturan lama "Superadmin tanpa izin tidak mendapat bypass" dipertahankan.
+- D-579 — izin langsung yang masih ada dilepas satu kali lewat migration data berjejak audit (satu `update_user_access` per akun tanpa pelaku), idempoten, dan `down()` tidak mengembalikan; alasan: mengembalikan izin langsung melanggar D-439 dan jejak pelepasan harus bisa diperiksa.
+- D-580 — judul sheet "Ubah role dan izin" dan toast "Role dan izin :name berhasil disimpan." dipertahankan walau sheet hanya mengubah role dan cabang Admin; yang hilang hanya bagian "Izin tambahan" dan props `permission_options`; alasan: teks yang terlihat pengguna tidak diubah tanpa keputusan user.
 - D-440 — Admin cabang diarahkan boleh mengelola cabangnya sendiri; rinciannya menjadi aturan lewat D-546, dengan kutipan user bahwa Admin cabang "seharusnya boleh melakukan apapun di sistem cabangnya".
 - D-546 — Admin cabang boleh membuat akun dokter dan asisten, menambah dokter dan menghubungkannya ke cabangnya, mengubah zona waktu, status, dan jam buka cabangnya, dan mengundang asisten, tetapi tidak membaca atau mengubah rekam medis, tidak menambah cabang, dan tidak mengatur akun Admin lain; alasan: user memilih "Ya, dengan batas", dan akun Admin hanya diatur Superadmin supaya Admin cabang tidak dapat menaikkan haknya sendiri, sedangkan untuk dokter yang praktik di banyak cabang Admin cabang hanya mengatur hubungan dengan cabangnya karena data akunnya dipakai cabang lain.
 - D-466 — batas kuota maksimum per sesi dibuat per cabang dalam tabel; Superadmin semua/satu cabang, Admin cabang hanya cabangnya (pengecualian atas aturan Superadmin-saja).
@@ -375,4 +378,4 @@ Keputusan lama yang masih berlaku:
 |---|---|
 | Pendekatan persetujuan setelah penerimaan undangan (approval dokter atas asisten yang bergabung) | [OQ-08](../../09-open-items.md#oq-08) |
 | Kalender dan dashboard akun yang sekaligus dokter dan asisten | [OQ-68](../../09-open-items.md#oq-68) |
-| Pekerjaan kode terpisah yang menunggu: perluasan hak Admin cabang; hilangkan izin langsung; syarat role pada Policy Superadmin; hak WhatsApp cabang; batas kuota per cabang; kolom nomor kontak cabang; jalur edit rekam medis akun dokter-sekaligus-asisten; batas durasi sesi dan larangan bentrok pada onboarding; pilihan zona waktu cabang dan kunci penggantian zona; peringatan bentrok asisten lintas cabang saat menerima undangan; tabel, layar, dan hak jam buka cabang; penyamaan `canOperatePractice` dengan `scopeOperableBy` | [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah) |
+| Pekerjaan kode terpisah yang menunggu: perluasan hak Admin cabang; hak WhatsApp cabang; batas kuota per cabang; kolom nomor kontak cabang; jalur edit rekam medis akun dokter-sekaligus-asisten; batas durasi sesi dan larangan bentrok pada onboarding; pilihan zona waktu cabang dan kunci penggantian zona; peringatan bentrok asisten lintas cabang saat menerima undangan; tabel, layar, dan hak jam buka cabang; penyamaan `canOperatePractice` dengan `scopeOperableBy` | [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah) |

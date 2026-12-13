@@ -47,7 +47,7 @@ Jangan menulis atau membaca rancangan seolah kodenya sudah berubah.
 | Teks persetujuan (`admin/consent-texts`) | lihat, simpan versi baru, aktifkan | tidak | tidak |
 | WhatsApp (`admin/whatsapp`) | lihat status, Pairing ulang | tidak | tidak |
 
-**Rancangan disetujui:** pengaturan sistem, teks persetujuan, kondisi gigi, dan WhatsApp hanya untuk Superadmin lewat role; izin langsung per akun dihapus (model hak akses dimiliki [02-access-organization](../02-access-organization/spec.md)). Pengecualian yang sudah disetujui: kuota per cabang dan WhatsApp per nomor dapat diubah Admin cabang untuk cabangnya (§4.B). Keadaan kode sekarang masih mengizinkan pemegang izin langsung non-Admin ([backend.md](backend.md) §4); belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md).
+**Rancangan disetujui:** pengaturan sistem, teks persetujuan, kondisi gigi, dan WhatsApp hanya untuk Superadmin lewat role; izin langsung per akun dihapus (model hak akses dimiliki [02-access-organization](../02-access-organization/spec.md)). Pengecualian yang sudah disetujui: kuota per cabang dan WhatsApp per nomor dapat diubah Admin cabang untuk cabangnya (§4.B). Keadaan kode: `SystemSettingPolicy`, `ToothConditionPolicy`, `ConsentTextPolicy`, dan route `admin.whatsapp.*` mensyaratkan role `superadmin` dan izinnya; izin langsung per akun tidak ada ([backend.md](backend.md) §4).
 
 Hak Admin cabang atas cabangnya (akun dokter dan asisten, dokter dan hubungannya ke cabang, zona waktu, status, dan jam buka cabang, undangan asisten) dan batasnya dimiliki [02-access-organization](../02-access-organization/spec.md#43-admin-cabang); pengaturan sistem, teks persetujuan, dan kondisi gigi tetap hanya Superadmin, kecuali pengecualian kuota dan WhatsApp di atas.
 
@@ -228,7 +228,7 @@ Tidak ada transisi ke "terhapus" atau "nonaktif tanpa pengganti".
 - D-257 — Harapan ukuran tampilan ponsel mengikuti lembar inset: tombol dan bar aksi selebar lembar, bukan layar penuh.
 - D-278 — Satu nama klinik di layar dari `APP_NAME`: teks persetujuan versi 1 dan nama klinik di database tidak diubah karena sudah disetujui pasien.
 - D-433 — Judul tab mengikuti `APP_NAME` sesuai kode, dan cadangan "Laravel" ganda dikerjakan terpisah.
-- D-439 — Hak akses hanya dari role (izin langsung per akun dihapus) dan operasi khusus Superadmin mensyaratkan role, termasuk pengaturan sistem, teks persetujuan, kondisi gigi, dan WhatsApp: kode dikerjakan terpisah.
+- D-439 — Hak akses hanya dari role (izin langsung per akun dihapus) dan operasi khusus Superadmin mensyaratkan role, termasuk pengaturan sistem, teks persetujuan, kondisi gigi, dan WhatsApp: sudah di kode (D-577, D-578 di [02-access-organization/spec.md](../02-access-organization/spec.md#7-keputusan--alasan)).
 - D-440 — Admin cabang diarahkan boleh mengelola cabangnya sendiri; rinciannya (D-546) dimiliki domain 02 dan tidak mengubah layar pengaturan di domain ini.
 - D-546 — Hak Admin cabang atas cabangnya dimiliki domain 02, sedangkan pengaturan sistem, teks persetujuan, dan kondisi gigi tetap hanya Superadmin; alasan: D-546 tidak memberi Admin cabang hak atas ketiganya.
 - D-451 — Masa simpan catatan aktivitas diatur Superadmin per kelompok dengan empat kelompok terkunci selamanya, sebelas kelompok bawaan 365 hari, peringatan saat memendekkan, dan penghapusan tetap di jadwal 03:00.
@@ -253,7 +253,6 @@ Terbuka yang sudah bernomor (dirujuk apa adanya):
 - [OQ-47](../../09-open-items.md#oq-47) butir (e) — service WhatsApp dihubungi setiap kali halaman `admin/whatsapp` berganti halaman daftar atau dicari, tanpa cache (§4.A.5).
 
 **Daftar pekerjaan kode** (TDD, PR menurut [05-code-style.md](../../05-code-style.md#75-branch-dan-alur-menuju-staging); tanpa urutan mengikat, urutan tiket dan nomor di [09-open-items.md](../../09-open-items.md)):
-- Menyelaraskan hak akses pengaturan sistem, teks persetujuan, kondisi gigi, dan WhatsApp ke role saja (hapus jalur izin langsung dan sesuaikan tiga test pemegang izin langsung non-Admin).
 - Batas kuota maksimal 10 dan tabel kuota per cabang (lima FormRequest, `lang/id/system-settings.php:13`, tes).
 - Pengaturan Kontak bantuan (Nomor bantuan klinik, Jam layanan); satu pekerjaan dengan butir 7 di [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §8.
 - Pengaturan masa simpan per kelompok dan baris "Pengiriman WhatsApp"; baris itu satu pekerjaan dengan butir 13 di [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §8.

@@ -121,7 +121,7 @@ Indeks unik `doctor_assistant_assignments_scope_unique` pada `(doctor_id, assist
 
 Isi `roles` dan `permissions` ditetapkan seeder (lihat §5). Daftar role dan permission serta artinya ada di [spec.md §6](spec.md#6-istilah--enum). Cache izin Spatie dibersihkan oleh seeder dan oleh paket saat role/izin berubah.
 
-Aplikasi masih menulis baris `model_has_permissions` untuk akun non-Admin (izin langsung per akun) lewat sheet akses pengguna. Aturan yang diputuskan melarang izin langsung; aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah (termasuk pembersihan sekali baris izin langsung yang ada) tercatat di [09-open-items](../../09-open-items.md). Lihat [spec.md §4.1](spec.md#41-model-hak-akses).
+`model_has_permissions` untuk `App\Models\User` selalu kosong: izin langsung per akun tidak ada dan tidak ada kode yang menulisnya. Baris yang dulu ada dilepas sekali oleh migration `2026_12_13_120000_release_all_direct_permissions_from_accounts` dengan satu audit `update_user_access` per akun tanpa pelaku (D-579). Lihat [spec.md §4.1](spec.md#41-model-hak-akses).
 
 ### 1.9 Kolom `users` yang dipakai domain ini (tabel milik domain 01)
 
@@ -177,7 +177,7 @@ Hari tanpa baris jam buka berarti tutup, dan cabang tanpa baris jam buka sama se
 6. Selalu ada paling sedikit satu Superadmin aktif: perubahan yang menghabiskan Superadmin aktif ditolak.
 7. Kode undangan: 8 karakter dari alfabet `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, hanya hash SHA-256 yang disimpan; `used_count` tidak melebihi `max_uses`.
 8. Pelepasan cabang praktik atau penonaktifan dokter ditolak bila masih ada jadwal rutin aktif di cabang itu (hanya pelepasan cabang) atau pendaftaran belum selesai pada sesi yang belum berakhir (status `PendingApproval`, `Registered`, `Waiting`, `InService`, `Late`).
-9. Penghapusan baris: tidak ada penghapusan cabang, dokter, cabang praktik, undangan, atau penugasan. Pengecualian tunggal: baris `admin_branches` dihapus saat cabang dilepas dari Admin, dan baris izin langsung Spatie dilepas saat izin dicabut.
+9. Penghapusan baris: tidak ada penghapusan cabang, dokter, cabang praktik, undangan, atau penugasan. Pengecualian tunggal: baris `admin_branches` dihapus saat cabang dilepas dari Admin (baris izin langsung Spatie dilepas sekali oleh migration pada butir `model_has_permissions` di atas).
 
 ## 3. Transaksi & locking
 

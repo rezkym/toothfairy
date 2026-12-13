@@ -86,7 +86,7 @@ Dikunci `app-sidebar-nested.test.tsx` (pohon, buka-tutup, aktif, izin) dan `test
 - Dokter dan asisten memegang `audit-log.view` (lingkup praktik), sehingga "Audit log" tampil bagi mereka sebagai item terakhir. Superadmin tidak punya menu kerja harian (Persetujuan, Antrean dan seterusnya).
 - Akun ganda mendapat satu item per jalur: dokter dan asisten mendapat satu "Permintaan perubahan" dan satu "Delegasi" (jalur dokter); pasien dan petugas mendapat satu grup "Pasien" berurutan: item pasien-akun lalu "Pasien" petugas.
 - Daftar persis (tertutup dan terbuka) dikunci `app-sidebar-nested.test.tsx`. Jadwal publik `/jadwal` tidak masuk menu pasien login (pasien ke jadwal lewat "Daftar").
-- **Keadaan kode ≠ aturan hak:** hak menu berasal dari role dan lingkupnya, bukan dari izin langsung per akun. `auth.user.permissions` dari `app/Http/Resources/UserResource.php:27` masih memakai `getAllPermissions()` (termasuk izin langsung), sehingga menu masih bisa tampil karena izin langsung. Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah); dokumen ini tidak ditulis ulang menunggu kode.
+- **Keadaan kode ≠ aturan hak:** hak menu berasal dari role dan lingkupnya, bukan dari izin langsung per akun. `auth.user.permissions` dari `UserResource` memakai `getPermissionsViaRoles()`, sehingga menu tidak lagi muncul karena izin langsung (D-439).
 
 **Katalog item** (definisi: `nav-items.ts`; syarat dan susunan: `nav-groups.ts`). "Harian" = role doctor, assistant atau admin. Kolom "Tampil bila" hanya mengatur visibilitas; pemeriksaan di server tetap berlaku.
 
@@ -148,7 +148,6 @@ Item Administrasi dan Laporan hanya memeriksa hak pada `auth.user.permissions`. 
 
 | Hal | Rujukan |
 |---|---|
-| Izin langsung per akun masih memengaruhi `auth.user.permissions` di kode | pekerjaan kode terpisah, [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah); §2.1 Pohon menu |
 | Menu WhatsApp untuk Admin cabang: aturan disetujui, kode belum | pekerjaan kode terpisah, [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah); §2.1 Pohon menu |
 | Pencopotan bagian kit tak terpakai (Badge secondary/destructive/outline, SidebarRail) | pekerjaan kode terpisah, [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah); §2.1 Komponen sidebar |
 
@@ -174,5 +173,5 @@ Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan nom
 - D-532 — varian Button secondary dipertahankan karena varian terdaftar di kit dan masih dipakai (penanda pilihan cepat aktif di Pemilih tanggal).
 - D-440 — arah user: Admin cabang "seharusnya boleh melakukan apa pun di sistem cabangnya"; dirinci di D-546, tetapi belum diterapkan di kode, sehingga daftar menu Admin cabang tetap mengikuti kode (untuk WhatsApp ada aturan: D-481).
 - D-546 — hak Admin cabang atas cabangnya dimiliki domain 02 dan menu untuknya belum dirancang; alasan: yang disetujui user hanya hak, bukan menu atau layar baru.
-- D-439 — hak berasal dari role dan lingkup, izin langsung per akun dihapus (disepakati user di sesi diskusi hak akses); alasan tidak tertulis. Pekerjaan kode terpisah (lihat §2.1 "Keadaan kode ≠ aturan hak").
+- D-439 — hak berasal dari role dan lingkup, izin langsung per akun dihapus (disepakati user di sesi diskusi hak akses); alasan tidak tertulis. Sudah di kode (§2.1 "Keadaan kode ≠ aturan hak").
 - D-481 — Admin cabang boleh melihat status, memindai QR, menyambung ulang, menghapus sesi dan melihat antrean pemberitahuan WhatsApp cabangnya, sebagai pengecualian atas "WhatsApp hanya Superadmin"; keputusan ini sendiri tidak memberi hak di luar WhatsApp (hak lain: D-546); alasan: user ingin setiap cabang menyiapkan nomor WhatsApp-nya sendiri. Aturan disetujui, kode belum berubah (pekerjaan kode terpisah; lihat §2.1 "Hak Admin cabang untuk WhatsApp").

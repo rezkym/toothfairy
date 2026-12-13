@@ -39,7 +39,7 @@ Test berikut **belum ada** dan ditulis bersama kodenya (pekerjaan terpisah, liha
 |---|---|
 | Kuota maksimal 10 per sesi | nilai 10 diterima dan 11 ditolak di kelima FormRequest ([backend.md](backend.md) §2); pesan galat baru; dataset `1, 12, 65535` dan `terlalu besar` (65536) di `SystemSettingManagementTest.php:53,81` berubah mengikuti batas baru (kasus `terlalu besar` 65536 ada di `:81`) |
 | Tabel kuota per cabang | Superadmin melihat semua cabang dan menerapkan bawaan ke semua atau satu cabang; Admin cabang hanya cabangnya (cabang lain 404); data jadwal dan sesi lama tidak berubah; perubahan diaudit; layar di 390/768/1440 px |
-| Hak hanya dari role | pemegang izin langsung non-Admin **ditolak** pada pengaturan sistem, teks persetujuan, dan WhatsApp; tiga test pemegang izin langsung non-Admin yang sekarang mengizinkan (`SystemSettingManagementTest.php:105`, `ConsentTextManagementTest.php:287`, `WhatsappConnectionTest.php:223`) diganti. Pemilik tes model hak: [02-access-organization/tests.md](../02-access-organization/tests.md) |
+| Hak hanya dari role | pemegang izin langsung non-Admin **ditolak** pada pengaturan sistem, teks persetujuan, dan WhatsApp; tiga test yang dulu mengizinkannya (di `SystemSettingManagementTest`, `ConsentTextManagementTest`, `WhatsappConnectionTest`) sudah diganti menjadi kasus ditolak 403. Pemilik tes model hak: [02-access-organization/tests.md](../02-access-organization/tests.md) |
 | Kontak bantuan | Superadmin menyimpan nomor dan jam layanan; role lain ditolak; tampil di Lupa sandi dan pesan gagal OTP; kosong memakai "Hubungi petugas klinik." (tes tampilan dimiliki [01-auth-account/tests.md](../01-auth-account/tests.md)) |
 | Masa simpan per kelompok | empat kelompok terkunci menolak perubahan; pilihan di luar 1/2/3/5/10 tahun/Selamanya ditolak; memendekkan memberi peringatan dengan perkiraan jumlah dan butuh konfirmasi; penghapusan hanya di pekerjaan harian 03:00; perubahan diaudit di `system-settings` |
 | Hak Admin cabang pada WhatsApp | Admin cabang boleh status, QR, sambung ulang, hapus sesi, antrean cabangnya; nomor utama hanya Superadmin; cabang lain 404 (pemilik tes layar: [12-whatsapp-service/tests.md](../12-whatsapp-service/tests.md) §3.B) |
@@ -73,7 +73,7 @@ Test berikut **belum ada** dan ditulis bersama kodenya (pekerjaan terpisah, liha
 | Skema dan seeder: kolom, indeks unik, FK `restrict`, seed ulang mempertahankan pilihan admin | `ConsentTextsSchemaTest.php`, `SystemSettingsSchemaTest.php`, `ConsentTextSeederTest.php:45`, `SystemSettingSeederTest.php:27`, `tests/Feature/Database/DatabaseSeederTest.php:18-22` |
 | Enum | `tests/Unit/Enums/ConsentTypeTest.php` (nilai dan label), `tests/Unit/Enums/SystemSettingKeyTest.php` |
 
-Tiga test yang memakai izin langsung (`SystemSettingManagementTest.php:105`, `ConsentTextManagementTest.php:287`, `WhatsappConnectionTest.php:223`) mengunci keadaan kode sekarang. Aturan yang disetujui adalah hak hanya dari role; harapan tes itu mengikuti model hak akses yang dimiliki [02-access-organization](../02-access-organization/spec.md) dan berubah bersama pekerjaan kodenya (§1.B).
+Tiga test yang memakai izin langsung di `SystemSettingManagementTest`, `ConsentTextManagementTest`, dan `WhatsappConnectionTest` kini menguji bahwa pemegang izin langsung tanpa role Superadmin ditolak 403 (D-439, D-577). Model hak akses dimiliki [02-access-organization](../02-access-organization/spec.md).
 
 ### A. Keadaan sekarang — tampilan
 
