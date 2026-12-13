@@ -379,7 +379,7 @@ Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua b
 
 - Hapus primitif paginasi yang tidak terpakai. Keputusan terkait: D-420.
 - Hapus varian Badge `secondary`, `destructive`, `outline`, `SidebarRail`, dan test khususnya; varian Button `secondary` dipertahankan. Keputusan terkait: D-422, D-532.
-- Ganti ukuran arbitrer di komponen kit dengan token (`tooltip.tsx`, `checkbox.tsx`, `select.tsx`, `dropdown-menu.tsx`, dan `sidebar.tsx` di luar `SidebarRail`; `w-[2px]` di `sidebar.tsx:329` dihapus bersama `SidebarRail`, bukan diganti token). Keputusan terkait: D-423, D-558.
+- Ganti ukuran arbitrer di komponen kit dengan token (`tooltip.tsx`, `checkbox.tsx`, `select.tsx`, dan `dropdown-menu.tsx`; `w-[2px]` di `sidebar.tsx:329` dihapus bersama `SidebarRail`, bukan diganti token; ukuran arbitrer lain di `sidebar.tsx` (`:240,249,250,253`) tidak termasuk pekerjaan ini dan menunggu [OQ-154](#oq-154)). Keputusan terkait: D-423, D-558.
 - Beri nama pada transisi tinggi odontogram. Keputusan terkait: D-425.
 - Ganti grid arbitrer (`alert.tsx`, `table.tsx`, `tooth-detail-line-guide.tsx`, `tooth-inspector-levels.tsx`, `tooth-inspector.tsx`, `tooth-detail.tsx`, `walk-in-panel.tsx`) dan pasang penjaga token kalender di `panels/`. Keputusan terkait: D-426, D-457.
 - Hapus cadangan nama "Laravel" ganda. Keputusan terkait: D-433.
@@ -431,4 +431,4 @@ Hal berikut bukan pertanyaan untuk user. Keputusannya diambil tim teknis saat ti
 - D-510 — risiko sesi `database` pada permintaan paralel dicatat sebagai OQ-111 dan diukur dulu.
 - D-532 — varian Button `secondary` dipertahankan (merevisi D-422).
 - D-556 — kuota pasien Tidak Hadir kembali saat itu juga dalam transaksi yang sama dengan perubahan status; OQ-140 ditutup.
-- D-413 sampai D-543 lainnya yang dirujuk di butir di atas — alasan tertulis di berkas pemilik domain masing-masing.
+- D-413 sampai D-558 lainnya yang dirujuk di butir di atas — alasan tertulis di berkas pemilik domain masing-masing.
