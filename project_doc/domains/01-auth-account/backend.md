@@ -108,7 +108,7 @@ Pencarian akun untuk dialog pindah atau tautkan memakai endpoint bersama `staff.
 | Versi persetujuan tidak aktif | `auth.consent_text_updated` pada `consent_text_id`; halaman perlu dimuat ulang. |
 | Akses | Ikuti §4. Validasi respons JSON memakai 422. Form Inertia memakai galat field dan pengalihan. |
 
-Terjemahan autentikasi dan OTP ada di `lang/id/{auth,otp,manual-reset,validation,patients}.php`. Teks pasien untuk kedua peringatan memuat sisa detik dari `Retry-After` dan ada di [UI §4](ui.md#4-teks-ui-khusus-domain).
+Terjemahan autentikasi dan OTP ada di `lang/id/{auth,otp,manual-reset,validation,patients}.php`. Teks pasien untuk kedua peringatan memuat sisa detik dari `Retry-After` dan ada di [UI §4](ui.md#4-teks-ui-khusus-domain). Kontrak ke halaman tidak berubah: satu kalimat jadi di `errors.minute_throttle` / `errors.throttle` dengan tepat satu angka (angka awal); halaman menurunkannya tiap detik ([D-593](spec.md#7-keputusan--alasan)).
 
 ## 8. Path kode
 
