@@ -182,7 +182,7 @@ describe('BranchSheet mode ubah (OPS-07, D-77)', () => {
         expect(hiddenValue('is_active')).toBe('1');
     });
 
-    it('OPS-07, D-77: zona waktu di luar tiga pilihan tetap tampil sebagai opsi dan dikirim apa adanya', () => {
+    it('OPS-07, D-497, D-608: zona lama di luar tiga zona Indonesia tidak ditawarkan', () => {
         render(
             <BranchSheet
                 branch={{ ...BRANCH, timezone: 'Europe/London' }}
@@ -192,9 +192,18 @@ describe('BranchSheet mode ubah (OPS-07, D-77)', () => {
             />,
         );
 
-        expect(document.querySelector('#timezone')?.textContent).toContain(
-            'Europe/London',
-        );
-        expect(hiddenValue('timezone')).toBe('Europe/London');
+        fireEvent.keyDown(document.querySelector('#timezone') as HTMLElement, {
+            key: 'Enter',
+        });
+        expect(
+            screen.getAllByRole('option').map((option) => option.textContent),
+        ).toEqual([
+            'WIB — Asia/Jakarta',
+            'WITA — Asia/Makassar',
+            'WIT — Asia/Jayapura',
+        ]);
+
+        fireEvent.click(screen.getByRole('option', { name: /WITA —/ }));
+        expect(hiddenValue('timezone')).toBe('Asia/Makassar');
     });
 });
