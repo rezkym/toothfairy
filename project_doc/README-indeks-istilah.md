@@ -143,6 +143,7 @@ Jumlah baris: 307.
 | Kunjungan | istilah | [06-clinical-records/spec 6. Istilah & enum](domains/06-clinical-records/spec.md#6-istilah--enum) |
 | Kunjungan terakhir | istilah | [01-auth-account/spec 6. Istilah & enum](domains/01-auth-account/spec.md#6-istilah--enum) |
 | Kuota / kapasitas | istilah | [03-schedule-sessions/spec 6. Istilah & enum](domains/03-schedule-sessions/spec.md#6-istilah--enum) |
+| Kuota awal cabang | istilah | [03-schedule-sessions/spec 6. Istilah & enum](domains/03-schedule-sessions/spec.md#6-istilah--enum) |
 | Kuota default sesi | istilah | [11-admin-settings/spec 6. Istilah & enum](domains/11-admin-settings/spec.md#6-istilah--enum) |
 | Label kiri sesi | istilah | [08-assistant-calendar/spec 6. Istilah & enum](domains/08-assistant-calendar/spec.md#6-istilah--enum) |
 | Label status | label UI | [design/05-ux-writing 13. Label status](design/05-ux-writing.md#13-label-status) |

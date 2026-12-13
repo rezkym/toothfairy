@@ -122,11 +122,11 @@ Catatan ID: OPS-06 dihapus. Kasus uji TC-32 (Baileys disconnected) dan TC-53 (Su
 
 **4.B.1 Kuota per cabang (maksimal 10 pasien per sesi).**
 - Batas bisnis kuota awal: **maksimal 10 pasien per sesi**, dapat diubah.
-- Tampilan: **tabel per cabang** (satu baris per cabang) di layar. Bentuk simpan di basis data belum ditetapkan `[VERIFIKASI saat tiket]` ([data.md](data.md) §1.B). Superadmin menetapkan nilai bawaan, menerapkannya ke semua cabang atau ke satu cabang, dan melihat kuota semua cabang beserta perubahannya. Admin cabang hanya mengubah kuota cabangnya sendiri (rancangan disetujui yang belum diterapkan di kode).
+- Tampilan: **tabel per cabang** (satu baris per cabang) di layar, dengan kolom **kuota awal** di samping **batas maksimal** ([istilah kuota awal](../03-schedule-sessions/spec.md#6-istilah--enum)). Kuota awal tidak boleh melebihi batas maksimal cabang itu. Tabel ini menggantikan seksi global "Kuota default sesi". Bentuk simpan di basis data dan nilai kuota awal untuk cabang yang baru dibuat ditetapkan saat tiket ([data.md](data.md) §1.B). Superadmin menetapkan nilai, menerapkannya ke semua cabang atau ke satu cabang, dan melihat kuota semua cabang. Admin cabang hanya mengubah kuota cabangnya sendiri (rancangan disetujui yang belum diterapkan di kode).
+- Tiap baris menampilkan siapa dan kapan terakhir mengubah nilainya, mis. "Diubah Admin cabang Bukittinggi, 12 Des 10.15". Riwayat lengkap ada di catatan aktivitas. Tidak ada notifikasi lonceng untuk perubahan kuota.
 - Data jadwal dan sesi yang sudah ada tidak diubah otomatis.
 - Keadaan kode sekarang: satu nilai global, batas 65535 di lima FormRequest ([backend.md](backend.md) §2), pesan "Kuota default maksimal 65535." (`lang/id/system-settings.php:13`), bawaan seeder 5 (`SystemSettingSeeder.php:15`). Test yang mengunci 65535: [tests.md](tests.md) §3.
 - Pemilik aturan kuota dan jadwal: [03-schedule-sessions](../03-schedule-sessions/spec.md). Pemilik layar tabel: [ui.md](ui.md) §1.B.
-- Terbuka (ditulis di [09-open-items.md](../../09-open-items.md)): bentuk "tahu perubahan" untuk Superadmin; apakah nilai bawaan `system_settings` ikut per cabang.
 
 **4.B.2 Kontak bantuan.**
 - Dua pengaturan baru, hanya Superadmin: **"Nomor bantuan klinik"** dan **"Jam layanan"** (opsional).
@@ -189,7 +189,7 @@ Tidak ada transisi ke "terhapus" atau "nonaktif tanpa pengganti".
 | Versi | Nomor urut teks per jenis (1, 2, 3, ...), tidak pernah berubah isinya. Tampil "Versi n". |
 | Versi aktif | Versi yang berlaku bagi semua pengguna; tepat satu per jenis. |
 | Rollback | Mengaktifkan kembali versi lama. |
-| Kuota default sesi | Nilai bawaan jumlah pasien per sesi untuk jadwal atau sesi baru (`system_settings.default_session_capacity`). Arti dan penegakannya dimiliki [03-schedule-sessions](../03-schedule-sessions/spec.md). Bukan batas bisnis bawaan, yaitu angka maksimum yang boleh diisi ([03-schedule-sessions §6](../03-schedule-sessions/spec.md#6-istilah--enum)). |
+| Kuota default sesi | Nilai bawaan jumlah pasien per sesi untuk jadwal atau sesi baru (`system_settings.default_session_capacity`). Arti dan penegakannya dimiliki [03-schedule-sessions](../03-schedule-sessions/spec.md). Bukan batas bisnis bawaan, yaitu angka maksimum yang boleh diisi ([03-schedule-sessions §6](../03-schedule-sessions/spec.md#6-istilah--enum)). Aturan yang diputuskan menggantikan nilai global ini dengan kuota awal per cabang (§4.B.1). |
 | Ringkasan status WhatsApp | `summary.status` di props `admin/whatsapp` (bukan enum database): `healthy` → "Sehat" bila layanan terjangkau dan Terhubung; `problem` → "Bermasalah" dengan alasan `disconnected` → "Terputus", `needs_pairing` → "Perlu pairing", `unreachable` → "Layanan tidak dapat dihubungi". Nomor pengirim tidak diketahui dan kegagalan OTP tidak mengubahnya (§4.A.5). |
 | Kontak bantuan | Nomor bantuan klinik (dan jam layanan opsional) yang diatur Superadmin; rancangan (§4.B.2). |
 | Masa simpan | Didefinisikan di [Laporan dan audit](../10-reports-audit/spec.md#62-istilah); layar pengaturannya di §4.B.3. |
@@ -240,6 +240,7 @@ Tidak ada transisi ke "terhapus" atau "nonaktif tanpa pengganti".
 - D-482 — Peringatan sambungan, baris masa simpan "Pengiriman WhatsApp" (bawaan 1 tahun, bukan kelompok terkunci), dan halaman "Antrean pesan WhatsApp".
 - D-483 — Service WhatsApp memiliki antrean dan database sendiri: pemilik kontraknya 12; halaman admin menyesuaikan.
 - D-488 — Kolom lama sesi (menit) dan toleransi pasien terlambat dimiliki domain 03 ([03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md); batas toleransi: D-522 di sana): domain ini hanya menautkan.
+- D-565 — Tabel kuota per cabang menampilkan kolom kuota awal di samping batas maksimal, menggantikan seksi global "Kuota default sesi", dan tiap baris menunjukkan siapa dan kapan terakhir mengubah dengan riwayat lengkap di catatan aktivitas tanpa lonceng; alasan: keputusan user 13 Des 2026 (Superadmin cukup melihat tanda perubahan di tabel, lonceng akan mengganggu). Aturan kuota awal per cabang milik D-564 di [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md).
 - D-538 — Pertanyaan terbuka OQ-137 dihapus: Admin cabang hanya mengubah kuota cabangnya sendiri, ditulis sebagai rancangan disetujui yang belum diterapkan di kode (kode sekarang satu kuota bawaan global), karena user memutuskan arah itu.
 
 ## 8. Hal terbuka
@@ -265,6 +266,4 @@ Terbuka yang sudah bernomor (dirujuk apa adanya):
 - bentuk simpan kuota per cabang (§4.B.1).
 
 **Hal terbuka bernomor** (daftar tetap di [09-open-items.md](../../09-open-items.md) §OQ)
-1. [OQ-135](../../09-open-items.md#oq-135): Bentuk "tahu perubahan" kuota untuk Superadmin: daftar perubahan di layar, lonceng, atau cukup catatan aktivitas (§4.B.1).
-2. [OQ-136](../../09-open-items.md#oq-136): Apakah nilai bawaan `system_settings.default_session_capacity` ikut per cabang atau tetap satu nilai global (§4.B.1).
-3. [OQ-138](../../09-open-items.md#oq-138): Cara penggantian teks persetujuan versi 1 (nonaktif atau khusus server uji, atau isi data klinik) sebelum data nyata (§4.A.4; telaah hukum tetap [OQ-18](../../09-open-items.md#oq-18)).
+1. [OQ-138](../../09-open-items.md#oq-138): Cara penggantian teks persetujuan versi 1 (nonaktif atau khusus server uji, atau isi data klinik) sebelum data nyata (§4.A.4; telaah hukum tetap [OQ-18](../../09-open-items.md#oq-18)).

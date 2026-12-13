@@ -32,7 +32,7 @@ Domain ini tidak memiliki halaman pendaftaran atau Lupa sandi. Halaman Lupa sand
 
 | Layar | Siapa melihat | Isi | Route dan berkas page |
 |---|---|---|---|
-| Kuota per cabang (di Pengaturan sistem) | Superadmin: semua cabang. Admin cabang: cabangnya. | Tabel satu baris per cabang dengan kuota maksimal 10; Superadmin menetapkan bawaan, menerapkan ke semua cabang atau satu cabang, dan melihat perubahan; Admin cabang hanya mengubah cabangnya. Nasib seksi "Kuota default sesi" mengikuti jawaban hal terbuka ([spec.md](spec.md) §8). | `[VERIFIKASI saat tiket]` |
+| Kuota per cabang (di Pengaturan sistem) | Superadmin: semua cabang. Admin cabang: cabangnya. | Tabel satu baris per cabang dengan kolom kuota awal dan batas maksimal (maksimal 10), menggantikan seksi global "Kuota default sesi"; tiap baris menampilkan siapa dan kapan terakhir mengubah, mis. "Diubah Admin cabang Bukittinggi, 12 Des 10.15", tanpa lonceng. Superadmin menetapkan nilai, menerapkan ke semua cabang atau satu cabang; Admin cabang hanya mengubah cabangnya ([spec.md](spec.md) §4.B.1). | `[VERIFIKASI saat tiket]` |
 | Kontak bantuan (di Pengaturan sistem) | Superadmin | "Nomor bantuan klinik" dan "Jam layanan" (opsional). | `[VERIFIKASI saat tiket]` |
 | Masa simpan catatan aktivitas (di Pengaturan sistem) | Superadmin | Satu baris per kelompok catatan aktivitas dengan pilihan masa simpan; empat kelompok terkunci; baris "Pengiriman WhatsApp". | `[VERIFIKASI saat tiket]` |
 
@@ -60,7 +60,7 @@ Tidak ada tombol utama di halaman WhatsApp: "Pairing ulang" adalah tombol outlin
 
 ### B. Rancangan disetujui
 
-- **Kuota per cabang:** tabel di dalam halaman Pengaturan sistem; kolom cabang dan kuota, dan bagi Superadmin juga tindakan terapkan ke semua atau satu cabang serta tanda perubahan. Susunan rinci `[VERIFIKASI saat tiket]`; bentuk "tahu perubahan" masih terbuka ([spec.md](spec.md) §4.B.1).
+- **Kuota per cabang:** tabel di dalam halaman Pengaturan sistem; kolom cabang, kuota awal, batas maksimal, dan tanda "Diubah <siapa>, <kapan>", dan bagi Superadmin juga tindakan terapkan ke semua atau satu cabang. Susunan rinci `[VERIFIKASI saat tiket]` ([spec.md](spec.md) §4.B.1).
 - **Kontak bantuan:** satu seksi dengan dua field (nomor, jam layanan opsional) memakai `SettingsSection` yang sama.
 - **Masa simpan:** satu seksi dengan satu baris per kelompok: label kelompok, pilihan masa simpan (1, 2, 3, 5, 10 tahun, Selamanya; tanpa angka bebas), dan penanda terkunci untuk empat kelompok. Memendekkan memunculkan dialog konfirmasi dengan perkiraan jumlah catatan yang akan terhapus. Baris "Pengiriman WhatsApp" ditambahkan.
 - Susunan layar WhatsApp baru: [12-whatsapp-service/ui.md](../12-whatsapp-service/ui.md) §2.B.
