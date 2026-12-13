@@ -28,7 +28,8 @@ Format: `D-xx — alasan satu kalimat`. Keputusan di bagian ini jangan "diperbai
 - D-36 (butir 2) — Kode reset manual tidak pernah masuk log, activitylog, atau respons selain dialog sekali tampil.
 - D-37 (butir 4) — `POST reset-code` (route `password.manual-code.store`) dibatasi 5 per menit per nomor + IP.
 - D-204 — Reset sandi akun sendiri ditolak 403 untuk semua pelaku agar kode tidak jatuh ke tangan pembuatnya.
-- D-506 — Endpoint publik `POST /verify-otp` dan `POST /reset-password` dibatasi per menit (angka saat tiket) karena dapat dipanggil siapa pun tanpa login; endpoint kode reset manual staf dan admin tidak dibatasi karena hanya untuk pengguna login berizin; aplikasi belum mengikuti (kode terpisah).
+- D-506 — `POST /verify-otp` dan `POST /reset-password` dibatasi per menit karena dapat dipanggil tanpa login, sedangkan penerbitan kode reset manual oleh staf dan admin memerlukan login dan izin.
+- D-591 — Masing-masing rute publik mendapat jatah 5 percobaan per menit per IP mengikuti batas `manual-reset-code`, dengan jatah terpisah agar verifikasi tidak mengurangi kesempatan membuat password baru.
 - D-510 — Risiko tulis ulang sesi login database pada permintaan paralel dicatat sebagai [OQ-111](09-open-items.md#oq-111) dan diukur dulu sebelum diputuskan, karena data medis tidak terdampak dan frekuensinya belum diketahui.
 - D-238 — Percobaan kode undangan asisten dibatasi 5 per menit per akun.
 - D-428 — Pengecualian sempit "operasi pada akun sendiri" (profil dan sandi) cukup dijaga login dan akun sesi, ditambah sandi lama untuk ganti sandi, tanpa Policy.

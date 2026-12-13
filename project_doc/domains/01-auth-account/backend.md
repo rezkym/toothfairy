@@ -20,8 +20,8 @@ Baris dengan dua metode memasangkan nama dan metode sesuai urutan. Semua memakai
 | `dashboard` | GET | `/dashboard` | `auth`. `Staff\DashboardController::entry` memilih dashboard petugas, dashboard pasien atau halaman tanpa akses. |
 | `password.confirm`, `password.confirm.store` | GET, POST | `/user/confirm-password` | Fortify, `auth`. |
 | `password.request`, `password.otp.request` | GET, POST | `/forgot-password` | `guest`, POST `throttle:otp-request`. |
-| `password.otp.verify`, `password.otp.verify.store` | GET, POST | `/verify-otp` | `guest`; sesi permintaan dan penghitung percobaan per tantangan. POST wajib dibatasi laju per menit (aturan yang diputuskan; belum terpasang, lihat di bawah tabel). |
-| `password.new`, `password.new.store` | GET, POST | `/reset-password` | `guest`; bukti verifikasi dari sesi server. POST wajib dibatasi laju per menit (aturan yang diputuskan; belum terpasang, lihat di bawah tabel). |
+| `password.otp.verify`, `password.otp.verify.store` | GET, POST | `/verify-otp` | `guest`, POST `throttle:otp-verify`. Sesi permintaan dan penghitung percobaan per tantangan. |
+| `password.new`, `password.new.store` | GET, POST | `/reset-password` | `guest`, POST `throttle:password-reset`. Bukti verifikasi dari sesi server. |
 | `password.manual-code`, `password.manual-code.store` | GET, POST | `/reset-code` | `guest`, POST `throttle:manual-reset-code`. |
 | `consent.edit`, `consent.store` | GET, POST | `/consent` | `auth`; bukti untuk akun sesi. |
 | `temporary-password.edit`, `temporary-password.update` | GET, POST | `/password/change-temporary` | `auth`; POST `throttle:temporary-password`. |
@@ -39,7 +39,7 @@ Baris dengan dua metode memasangkan nama dan metode sesuai urutan. Semua memakai
 | `staff.patients.link-account` | POST | `/staff/patients/{patient}/link-account` | `auth`; Policy `linkAccountForStaff`. |
 | `staff.patients.password-reset.store` | POST | `/staff/patients/{patient}/password-reset` | `auth`; Policy `resetPasswordForStaff`. |
 
-Pembatas laju per menit untuk dua route publik `POST /verify-otp` dan `POST /reset-password` adalah aturan yang diputuskan; angka batas ditetapkan saat tiket mengikuti limiter yang ada, dan daftar pembatas ada di [keamanan autentikasi](../../04-security-privacy.md#auth). Kode saat ini: kedua route tanpa middleware `throttle` (`routes/web.php:31,33`). Route penerbitan kode reset staf dan admin (`staff.patients.password-reset.store`, `admin.users.password-reset.store`) tidak dibatasi laju. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+Batas per IP pada [dua rute publik](../../04-security-privacy.md#pembatas-laju) dibaca dari `clinic.otp_verify_attempts_per_minute` dan `clinic.password_reset_attempts_per_minute`. Rute penerbitan kode reset `staff.patients.password-reset.store` dan `admin.users.password-reset.store` tidak dibatasi laju.
 
 Pencarian akun untuk dialog pindah atau tautkan memakai endpoint bersama `staff.walk-in.accounts` dengan gerbang pencarian akun. Pencarian pasien dan penyimpanan walk-in dibahas di [backend pendaftaran](../04-booking/backend.md). Fortify mengaktifkan registrasi dan menggunakan `phone` sebagai username. Reset bawaan melalui surel, verifikasi email, dua faktor dan halaman pengaturan penampilan bawaan tidak tersedia.
 
@@ -76,8 +76,8 @@ Pencarian akun untuk dialog pindah atau tautkan memakai endpoint bersama `staff.
 - Pindah memerlukan `patients.move-account` serta akses detail. Pada pindah ke akun baru, izin diperiksa sebelum cek HP unik agar HP terdaftar tidak bisa ditebak. Tautkan memerlukan akses detail. Pencarian akun tujuan memerlukan `appointments.manage`, `patients.manage` dan praktik operabel. Gerbang khusus peran walk-in berlaku pada aksi walk-in.
 - Penerbitan reset mengikuti cakupan detail terlebih dulu, kemudian menolak akun sendiri. Akun pemilik berperan staf juga tunduk pada `UserPolicy::resetPassword` di [akses dan organisasi](../02-access-organization/backend.md).
 - Status akses mengikuti [aturan 403 dan 404](../../04-security-privacy.md#otorisasi-berlapis). Mutasi web tunduk pada CSRF. Penyimpanan, penyamaran, sesi dan cookie mengikuti [keamanan dan privasi](../../04-security-privacy.md).
-- Pembatas laju per menit untuk `POST /verify-otp` dan `POST /reset-password` wajib dipasang pada route publik itu ([aturan](spec.md#pemulihan-dengan-kode-otp)); belum terpasang saat ini (§1). Endpoint penerbitan kode reset staf dan admin tetap tanpa pembatas laju karena di balik login dan izin.
-- Pembatas masuk, permintaan OTP, dan verifikasi kode reset klinik membaca IP dari request Laravel. Aturan memperoleh alamat pengunjung dari proxy tepercaya dan keadaan konfigurasi penerapan dijelaskan di [keamanan autentikasi](../../04-security-privacy.md#auth).
+- Pembatas IP memeriksa setiap POST verifikasi OTP dan pembuatan password sebelum validasi isian. Bila ditolak, pengguna kembali ke halaman yang sama dengan [galat validasi](#7-kode-galat--pesan). Nomor HP, waktu permintaan dan bukti verifikasi di sesi tetap utuh. Batas per kode mengikuti [aturan OTP](spec.md#pemulihan-dengan-kode-otp).
+- Pembatas masuk, permintaan dan verifikasi OTP, pembuatan password baru, serta verifikasi kode reset klinik membaca IP dari request Laravel. Aturan memperoleh alamat pengunjung dari proxy tepercaya dan keadaan konfigurasi penerapan dijelaskan di [keamanan autentikasi](../../04-security-privacy.md#auth).
 
 ## 5. Resource & props Inertia
 
@@ -100,14 +100,15 @@ Pencarian akun untuk dialog pindah atau tautkan memakai endpoint bersama `staff.
 |---|---|
 | Masuk gagal atau akun nonaktif | `auth.failed`, dipasang sebagai galat autentikasi. Pembatas masuk memakai pasangan HP normal dan IP, dengan 5 percobaan per menit. |
 | Ubah sandi terlalu cepat | Galat `throttle`; masing-masing 5 per menit per akun untuk sandi sementara dan 6 per menit per akun untuk keamanan. |
-| OTP | Saat ini `otp.resend_throttle` pada jeda 60 detik dan `otp.request_throttle` pada 5 per jam per HP dan per IP. Verifikasi salah atau kedaluwarsa memakai `otp.code_invalid`. Galat penghitung percobaan verifikasi memakai `otp.verify_throttle`. Pembatas laju per menit pada `POST /verify-otp` dan `POST /reset-password` belum ada, sehingga belum ada kunci galat untuknya; teks ditetapkan saat tiket mengikuti [aturan pembatas](spec.md#pemulihan-dengan-kode-otp). |
+| OTP | Saat ini `otp.resend_throttle` pada jeda 60 detik dan `otp.request_throttle` pada 5 per jam per HP dan per IP. Verifikasi salah atau kedaluwarsa memakai `otp.code_invalid`. Batas per kode memakai `otp.verify_throttle` pada `errors.throttle`. Batas per menit memakai `otp.verify_minute_throttle` pada `errors.minute_throttle`. |
+| Buat password baru | Batas per menit memakai `auth.password_reset_throttle` pada `errors.throttle` untuk jalur OTP dan kode reset klinik. |
 | Kode manual | `manual-reset.code_invalid` untuk kode tak dapat dipakai. Limiter 5 per menit memakai pasangan HP dan IP. Penerbitan untuk pasien offline atau akun nonaktif memberi galat bidang akun. |
 | Format HP tidak valid | `PhoneNumber::normalize` melempar `ValidationException` pada bidang `phone` dengan pesan "Nomor HP tidak valid. Contoh: 0812 3456 7890." (`app/Support/PhoneNumber.php`). |
 | Profil, HP, dan perpindahan | Galat validasi pada bidang terkait. Keunikan HP berlaku lintas status. Tujuan tidak sah, hubungan yang bentrok dan konfirmasi identitas yang tidak ada ditolak. |
 | Versi persetujuan tidak aktif | `auth.consent_text_updated` pada `consent_text_id`; halaman perlu dimuat ulang. |
 | Akses | Ikuti §4. Validasi respons JSON memakai 422. Form Inertia memakai galat field dan pengalihan. |
 
-Terjemahan autentikasi dan OTP ada di `lang/id/{auth,otp,manual-reset,validation,patients}.php`. Teks pasien pada layar OTP ada di [UI §4](ui.md#4-teks-ui-khusus-domain).
+Terjemahan autentikasi dan OTP ada di `lang/id/{auth,otp,manual-reset,validation,patients}.php`. Teks pasien untuk kedua peringatan memuat sisa detik dari `Retry-After` dan ada di [UI §4](ui.md#4-teks-ui-khusus-domain).
 
 ## 8. Path kode
 

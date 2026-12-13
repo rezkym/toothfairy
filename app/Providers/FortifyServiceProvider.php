@@ -153,6 +153,14 @@ class FortifyServiceProvider extends ServiceProvider
             return $limits;
         });
 
+        RateLimiter::for('otp-verify', fn (Request $request): Limit => Limit::perMinute(config('clinic.otp_verify_attempts_per_minute'))
+            ->by('otp-verify|'.$request->ip())
+            ->response($this->throttleResponse('otp.verify_minute_throttle', 'minute_throttle')));
+
+        RateLimiter::for('password-reset', fn (Request $request): Limit => Limit::perMinute(config('clinic.password_reset_attempts_per_minute'))
+            ->by('password-reset|'.$request->ip())
+            ->response($this->throttleResponse('auth.password_reset_throttle')));
+
         // 5/menit per nomor + IP untuk halaman auth/reset-code [D-37]; semua request yang sampai ke limiter terhitung.
         RateLimiter::for('manual-reset-code', function (Request $request): Limit {
             $phone = $this->normalizedPhoneOrNull($request->input('phone'));
@@ -195,11 +203,11 @@ class FortifyServiceProvider extends ServiceProvider
     }
 
     /** @return Closure(Request, array<string, mixed>): never */
-    private function throttleResponse(string $messageKey): Closure
+    private function throttleResponse(string $messageKey, string $field = 'throttle'): Closure
     {
-        return function (Request $request, array $headers) use ($messageKey): never {
+        return function (Request $request, array $headers) use ($messageKey, $field): never {
             throw ValidationException::withMessages([
-                'throttle' => trans($messageKey, ['seconds' => $headers['Retry-After']]),
+                $field => trans($messageKey, ['seconds' => $headers['Retry-After']]),
             ]);
         };
     }

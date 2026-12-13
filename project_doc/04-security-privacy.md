@@ -84,11 +84,13 @@ Nilai di `config/clinic.php`; limiter didaftarkan di `FortifyServiceProvider` da
 | `settings-password` | `PUT settings/password` | 6 per menit | akun |
 | `temporary-password` | `POST password/change-temporary` | 5 per menit | akun |
 | `otp-request` | `POST forgot-password` | jeda 60 detik per nomor, 5 per jam per nomor, 5 per jam per IP | nomor, IP |
+| `otp-verify` | `POST verify-otp` | 5 per menit | IP |
+| `password-reset` | `POST reset-password` | 5 per menit | IP |
 | `manual-reset-code` | `POST reset-code` | 5 per menit | nomor + IP |
 | `assistant-invite-accept` | `POST staff/assistant-invites/accept` | 5 per menit | akun (IP bila tamu) |
 | `polling` | grup `polling.*` | 120 per menit | akun, atau IP untuk tamu |
 
-Aturan pembatas endpoint reset yang diputuskan: endpoint publik `POST /verify-otp` dan `POST /reset-password` dibatasi per menit; angka batas ditetapkan saat tiket mengikuti limiter yang ada. Endpoint staf dan admin pembuat kode reset manual (`POST /staff/patients/{patient}/password-reset`, `POST /admin/users/{user}/password-reset`) tidak dibatasi, karena hanya dapat dipakai pengguna login berizin dan tiap pembuatan tercatat di audit. Keadaan sekarang: kedua endpoint publik tidak punya pembatas laju sendiri (`routes/web.php:31` dan `routes/web.php:33` tanpa `throttle:`); token reset 64 heksadesimal acak dan sekali pakai, dan verifikasi OTP dibatasi jumlah salah. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Belum ada test ([Checklist](04-security-privacy-checklist.md#checklist) butir 36).
+Setiap permintaan yang mencapai `otp-verify` atau `password-reset` memakai jatah IP untuk rute itu. Kedua jatah terpisah. Batas kesalahan per Kode OTP tetap berlaku [selama masa berlaku kode](domains/01-auth-account/spec.md#pemulihan-dengan-kode-otp). Penerbitan kode reset manual oleh staf dan admin tetap tanpa pembatas laju karena memerlukan login dan izin serta tercatat di audit. Bukti pengujian ada di [checklist butir 36](04-security-privacy-checklist.md#checklist).
 
 Aturan OTP yang diputuskan: jeda kirim ulang bertahap dan batas per jam per nomor serta per IP, dengan `RateLimiter` Laravel (angkanya: [01-auth-account AUTH-11](domains/01-auth-account/spec.md#3-kebutuhan)). Aplikasi belum mengikuti bagian jeda bertahap (jeda tetap `clinic.otp_resend_seconds`); pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Alur rinci OTP ada di [01-auth-account](domains/01-auth-account/spec.md).
 
@@ -348,4 +350,4 @@ Kebijakan penghapusan data nyata ([OQ-10](09-open-items.md#oq-10)) tetap terbuka
 | Telaah hukum dasar pemrosesan, hak pasien, prosedur insiden, dan risiko pihak ketiga (rujukan PDP dan Permenkes hanya baseline) | [OQ-18](09-open-items.md#oq-18) |
 | Risiko tulis ulang sesi login database pada permintaan paralel (ukur dulu, lalu putuskan) | [OQ-111](09-open-items.md#oq-111) |
 | Berkas env container `whatsapp` staging memuat seluruh `.env.staging` | Catatan teknis, bukan pertanyaan untuk user: cara pemisahan ditetapkan saat tiket database dan antrean service WhatsApp |
-| Pekerjaan kode terpisah: model hak (izin langsung dihapus, gerbang role), masa simpan audit per kelompok, polling ringkasan hanya membaca, HMAC dua arah, jeda OTP bertahap, pembatas laju `POST /verify-otp` dan `POST /reset-password`, Admin cabang WhatsApp, perluasan hak Admin cabang | [09-open-items](09-open-items.md#pekerjaan-kode-terpisah) |
+| Pekerjaan kode terpisah: model hak (izin langsung dihapus, gerbang role), masa simpan audit per kelompok, polling ringkasan hanya membaca, HMAC dua arah, jeda OTP bertahap, Admin cabang WhatsApp, perluasan hak Admin cabang | [09-open-items](09-open-items.md#pekerjaan-kode-terpisah) |

@@ -92,7 +92,7 @@ Urutan jalan gelombang 1 (paling banyak dua mandor bersamaan): paket `G1-hak-aks
 | PK-01 | Cookie sesi aman di contoh konfigurasi (digabung dengan PK-03) | Keamanan dan konfigurasi | G1 | G1-keamanan | — | di pre-staging |
 | PK-02 | Header keamanan global di aplikasi | Keamanan dan konfigurasi | G1 | G1-keamanan | — | di pre-staging |
 | PK-03 | Level log per lingkungan (digabung dengan PK-01) | Keamanan dan konfigurasi | G1 | G1-keamanan | — | di pre-staging |
-| PK-04 | Pembatas laju verifikasi OTP dan reset sandi | Keamanan dan konfigurasi | G1 | G1-keamanan | — | belum |
+| PK-04 | Pembatas laju verifikasi OTP dan reset sandi | Keamanan dan konfigurasi | G1 | G1-keamanan | — | di pre-staging |
 | PK-05 | Alamat asli pengunjung lewat proxy tepercaya | Keamanan dan konfigurasi | G1 | G1-keamanan | — | di pre-staging |
 | PK-06 | Perluasan hak Admin cabang | Akses dan organisasi | G2 | ditetapkan sebelum gelombang dimulai | PK-09 (bagian zona waktu) | belum |
 | PK-07 | Hapus izin langsung per akun | Akses dan organisasi | G1 | G1-hak-akses | — | belum |

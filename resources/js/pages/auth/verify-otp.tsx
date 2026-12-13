@@ -80,7 +80,8 @@ function ResendCode({ initialSeconds }: { initialSeconds: number }) {
 
 /**
  * Kontrak [D-199/D-200, domains/01-auth-account/backend.md §2, §7]: `errors.code` = kode salah/format salah (pesan netral);
- * `errors.throttle` = batas percobaan; sukses → `auth/reset-password`. Teks D-201.
+ * `errors.throttle` mengunci kode. `errors.minute_throttle` hanya membatasi IP sementara sehingga form tetap tersedia.
+ * Sukses → `auth/reset-password`. Teks D-201, D-592.
  */
 export default function VerifyOtp({
     maskedPhone,
@@ -121,6 +122,13 @@ export default function VerifyOtp({
                                     processing={processing}
                                 />
                                 <div className="grid gap-4">
+                                    {errors.minute_throttle && (
+                                        <Alert variant="warning">
+                                            <AlertDescription>
+                                                {errors.minute_throttle}
+                                            </AlertDescription>
+                                        </Alert>
+                                    )}
                                     <div className="grid gap-2">
                                         <Label htmlFor="code">Kode OTP</Label>
                                         <Input

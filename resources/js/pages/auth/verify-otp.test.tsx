@@ -71,6 +71,27 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe('auth/verify-otp (AUTH-11, D-200, D-201)', () => {
+    it('D-592, D-593, domains/01-auth-account/ui.md §5: batas per menit menampilkan peringatan di atas isian tanpa meminta kode baru', () => {
+        const message =
+            'Terlalu banyak percobaan memasukkan Kode OTP. Coba lagi dalam 43 detik.';
+        state.errors = { minute_throttle: message };
+        renderPage({ remainingAttempts: 2 });
+
+        const alert = screen.getByRole('status');
+        expect(alert.getAttribute('data-variant')).toBe('warning');
+        expect(alert.textContent).toBe(message);
+        const code = screen.getByLabelText('Kode OTP');
+        expect(alert.compareDocumentPosition(code)).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+        expect(code.closest('form')).not.toBeNull();
+        expect(screen.getByText('Sisa percobaan: 2.')).not.toBeNull();
+        expect(
+            screen.getByRole('button', { name: 'Verifikasi' }),
+        ).not.toBeNull();
+        expect(screen.queryByText('Minta kode baru')).toBeNull();
+    });
+
     it('AUTH-10, domains/01-auth-account/ui.md §5: halaman verifikasi berisi nomor tersamar, satu input OTP, sisa percobaan, hitung mundur, dan satu tombol', () => {
         renderPage();
 

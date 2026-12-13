@@ -45,6 +45,28 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe('auth/reset-password (AUTH-10, D-200, D-201)', () => {
+    it('D-592, D-593, domains/01-auth-account/ui.md §5: batas per menit menampilkan peringatan di atas kedua isian tanpa meminta kode baru', () => {
+        const message =
+            'Terlalu banyak percobaan membuat password baru. Coba lagi dalam 43 detik.';
+        state.errors = { throttle: message };
+        render(<ResetPassword passwordRules="minlength: 8;" />);
+
+        const alert = screen.getByRole('status');
+        expect(alert.getAttribute('data-variant')).toBe('warning');
+        expect(alert.textContent).toBe(message);
+        for (const label of ['Password baru', 'Ulangi password']) {
+            const field = screen.getByLabelText(label);
+            expect(alert.compareDocumentPosition(field)).toBe(
+                Node.DOCUMENT_POSITION_FOLLOWING,
+            );
+            expect(field.closest('form')).not.toBeNull();
+        }
+        expect(
+            screen.getByRole('button', { name: 'Simpan password' }),
+        ).not.toBeNull();
+        expect(screen.queryByText('Minta kode baru')).toBeNull();
+    });
+
     it('AUTH-10, D-200, domains/01-auth-account/ui.md §3: halaman password baru berisi dua field, bantuan minimal 8 karakter, dan tombol Simpan password', () => {
         render(<ResetPassword passwordRules="minlength: 8;" />);
 

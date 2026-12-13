@@ -2,6 +2,7 @@ import { Form, Head } from '@inertiajs/react';
 import { useEffect } from 'react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
@@ -58,6 +59,7 @@ function FocusFirstError({
  * Kontrak [D-200, domains/01-auth-account/backend.md §2, §5]: `errors.password` = aturan password/konfirmasi; sukses → sesi akun dibuka (Auth::login), ke dashboard dengan toast
  * success (domains/01-auth-account/ui.md §5); token OTP tidak berlaku → `auth/forgot-password` dengan alert `resetExpired`. Teks D-201 (pola D-63).
  * Dipakai ulang alur kode reset manual (D-204): kode tidak berlaku saat disimpan → `auth/reset-code` + `resetExpired`.
+ * `errors.throttle` membatasi IP sementara pada kedua jalur tanpa menutup form (domains/01-auth-account/backend.md §7).
  */
 export default function ResetPassword({ passwordRules }: Props) {
     const help = passwordHelp(passwordRules);
@@ -79,6 +81,13 @@ export default function ResetPassword({ passwordRules }: Props) {
                             processing={processing}
                         />
                         <div className="grid gap-4">
+                            {errors.throttle && (
+                                <Alert variant="warning">
+                                    <AlertDescription>
+                                        {errors.throttle}
+                                    </AlertDescription>
+                                </Alert>
+                            )}
                             <div className="grid gap-2">
                                 <Label htmlFor="password">Password baru</Label>
                                 <PasswordInput
