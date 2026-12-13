@@ -108,7 +108,7 @@ Test wajib untuk layar dan hak baru (tabel nomor, Antrean pesan, hak Admin caban
 - `WhatsappDeliveryAttemptsSchemaTest.php` mengunci kolom, indeks unik `(request_id, attempt_number)`, dan FK `restrict` ([data.md](data.md) §1).
 
 **Belum ada: tes balapan verifikasi OTP**
-- Dua verifikasi serentak belum punya test; `tests/Concurrency/` hanya memuat Booking, AssistantInvite, MedicalRecordNumber, PatientDentition, SelectedAppointments. Kuncinya ada di `app/Actions/Otp/VerifyPasswordResetOtp.php:26,31-38`. Satu tes baru adalah pekerjaan terpisah dan dimiliki [01-auth-account/tests.md](../01-auth-account/tests.md) (urutan: [spec.md](spec.md) §8 butir 1).
+- Dua verifikasi serentak belum punya test; `tests/Concurrency/` memuat enam berkas: `FactoryNumberingTest`, `ParallelAssistantInviteTest`, `ParallelBookingTest`, `ParallelMedicalRecordNumberTest`, `ParallelPatientDentitionTest`, dan `ParallelSelectedAppointmentsTest`; tidak satu pun menguji OTP. Kuncinya ada di `app/Actions/Otp/VerifyPasswordResetOtp.php:26,31-38`. Satu tes baru adalah pekerjaan terpisah dan dimiliki [01-auth-account/tests.md](../01-auth-account/tests.md) (urutan: [spec.md](spec.md) §8 butir 1).
 
 ### B. Rancangan disetujui: test yang diharapkan tiket (belum ada)
 
@@ -124,10 +124,11 @@ Urutan mengikuti [spec.md](spec.md) §8. Harapan diambil dari rancangan yang dis
 | 6. Alur OTP baru | limiter bertahap 30, 60, 120 dtk dan 5 per jam; halaman verifikasi sebelum hasil kirim ada; anti-enumerasi (dataset nomor terdaftar dan tidak, sambungan sehat dan putus, teks dan status sama); teks gagal dan kontak bantuan; Vitest dan Browser untuk halaman |
 | 7. Kontak bantuan dan nomor kontak cabang | tampil dan kosong; hak isi (pemilik 11 dan 02) |
 | 8. Pengirim per cabang dan penerima | cabang pendaftaran menentukan pengirim; cabang belum diatur memakai nomor utama; aturan penerima dan nomor sama sekali kirim (aturan penerima milik [01-auth-account](../01-auth-account/spec.md); diuji di [01-auth-account/tests.md](../01-auth-account/tests.md)) |
+| 9. Teks pesan dan petunjuk kolom Alasan | tidak ada test service; diuji di [09-notifications/tests.md](../09-notifications/tests.md) (urutan: [spec.md](spec.md) §8 butir 9) |
 | 10. Tabel WhatsApp dan hak Admin cabang | policy per cabang; 403 dan 404; audit; Admin cabang lain ditolak; Admin cabang tidak menyentuh nomor utama |
 | 11. Antrean pesan | hitung mundur; "Kirim sekarang" tetap lewat jeda minimal; "Kirim ulang"; Admin cabang tanpa OTP; audit |
 | 12. Peringatan sambungan | ambang 3 menit; satu lonceng per kejadian dan satu saat pulih; penerima (nomor utama ke Superadmin; nomor cabang ke Admin cabang itu dan Superadmin) |
 | 13. Masa simpan | baris "Pengiriman WhatsApp", bawaan satu tahun, pembersihan jadwal 03:00 (pemilik 11 dan 10) |
 | 14. Setup | `app:whatsapp-setup` dan contoh `.env` untuk variabel database service |
 
-Butir 9 (teks pesan) diuji di [09-notifications/tests.md](../09-notifications/tests.md). Pemberitahuan jadwal mundur lewat jalur kirim yang sama (butir 2, 8, 12): tidak ada test service tambahan; harapan isi pesan, penerima, dan pilihan petugas ada di [09-notifications/tests.md](../09-notifications/tests.md) §3.2. Tes tampilan dua layar baru ditulis saat tiket butir 10 dan 11. Test yang memakai MySQL service memerlukan database testing tersendiri ([07-environments.md](../../07-environments.md)); test tidak pernah menyambung ke WhatsApp sungguhan.
+Pemberitahuan jadwal mundur lewat jalur kirim yang sama (butir 2, 8, 12): tidak ada test service tambahan; harapan isi pesan, penerima, dan pilihan petugas ada di [09-notifications/tests.md](../09-notifications/tests.md) §3.2. Tes tampilan dua layar baru ditulis saat tiket butir 10 dan 11. Test yang memakai MySQL service memerlukan database testing tersendiri ([07-environments.md](../../07-environments.md)); test tidak pernah menyambung ke WhatsApp sungguhan.
