@@ -68,7 +68,7 @@ ID lama dipertahankan. Kolom "Diuji di" menaut ke [tests.md](tests.md).
 | (baru, tanpa ID lama) | Laporan dan ekspor menambah empat angka keterlambatan: sesi pernah ditandai jadwal mundur, rata-rata menit jadwal mundur, rata-rata lama pemeriksaan per pasien, pasien mulai diperiksa setelah jam praktik selesai. | **Disetujui, belum di kode** (§4.1) | tests.md §3 |
 | REPORT-05 | Pasien baru, kunjungan ulang, kunjungan per dokter dan per cabang. | Terpenuhi | tests.md §1 TC-04 |
 | REPORT-06 | Ekspor PDF, CSV, XLSX; angka dan filter sama dengan layar. | Terpenuhi | tests.md §1 TC-35 |
-| REPORT-07 | Analitik jenis tindakan terbanyak bila data tindakan ada; tidak menghitung isian kosong; "Tidak ada data" bila kosong. | Berjalan dari teks bebas; angka belum sah sampai katalog tindakan ada (§4.1) | tests.md §1 TC-35 |
+| REPORT-07 | Analitik jenis tindakan terbanyak bila data tindakan ada; tidak menghitung isian kosong; "Tidak ada data" bila kosong. | Berjalan dari teks bebas; angka ditandai "dari teks bebas, belum sah" sampai katalog tindakan ada (§4.1) | tests.md §1 TC-35 |
 | REPORT-08 | Asisten dan dokter hanya melihat lingkup kerja; URL tidak membuka data lintas lingkup. | Terpenuhi | tests.md §2 |
 | REPORT-09 | Rekap harian tampil ≤ 5 detik; pekerjaan rekap ≤ 30 menit. | **Belum terbukti** (§4.1, §8) | Tidak ada uji (tests.md §3) |
 | REPORT-10 | Ekspor data sensitif dibatasi kolomnya dan unduhan dicatat. | Terpenuhi | tests.md §2 |

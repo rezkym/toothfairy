@@ -289,7 +289,7 @@ Format: `D-xx — alasan satu kalimat`. Alasan yang tidak tertulis di sumber din
 
 **Penguncian versi simpanan**
 - D-495 — Simpanan klinis, termasuk odontogram dan periodontal, memakai penguncian optimistis karena simpanan dari layar lama dapat menimpa perubahan orang lain tanpa terdeteksi; penerapannya pekerjaan kode terpisah (§4.11).
-- D-554 — Versi odontogram per kunjungan dan versi periodontal per gigi, dengan pesan "Catatan sudah diubah orang lain, muat ulang" bagi orang kedua; jalur permintaan perubahan asisten tetap memakai snapshot entri; melengkapi D-495 dan mempersempit dasar "tanpa versi" pada D-178 (keputusan user, 13 Des 2026). Alasan: sekali simpan odontogram mengganti seluruh set aktif kunjungan, sekali simpan periodontal hanya satu gigi sehingga dua orang yang mengisi gigi berbeda tidak saling menolak, dan snapshot entri berjalan baik sebagai dasar konflik permintaan perubahan.
+- D-554 — Versi odontogram dipegang per kunjungan dan versi periodontal per gigi, melengkapi D-495 dan mempersempit dasar "tanpa versi" pada D-178 (keputusan user, 13 Des 2026); alasan: sekali simpan odontogram mengganti seluruh set aktif kunjungan, sedangkan periodontal hanya satu gigi. Aturan: [§4.11](#411-simpanan-yang-tertimpa-penguncian-versi).
 
 **Berkas pendukung test**
 - D-470 — Berkas pendukung test yang masih dipakai (fixture, harness, data golden) dipindah ke folder fixture khusus test dan tetap di git, supaya batas berkas pendukung test jelas dan data golden yang masih dipakai tetap dipertahankan; pemindahan adalah pekerjaan kode terpisah ([tests.md](tests.md) §3.6).

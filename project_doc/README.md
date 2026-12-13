@@ -305,7 +305,7 @@ Daftar lengkap ada di [README-indeks-istilah.md](README-indeks-istilah.md) (berk
 
 Cara memakai: cari istilah di indeks, buka tautannya, baca definisinya di sana. Istilah yang tidak ada di indeks tidak punya definisi tertulis: jangan menebak artinya; tanyakan ke user dan ikuti aturan "Istilah didefinisikan sekali" di [Aturan dokumen](#aturan-dokumen).
 
-Isi indeks (306 baris):
+Isi indeks (307 baris):
 
 | Jenis | Jumlah |
 |---|---|

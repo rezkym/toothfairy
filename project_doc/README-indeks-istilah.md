@@ -11,7 +11,7 @@ Berkas tambahan dari [README.md](README.md) (pola pemecahan berkas melewati seki
 
 ## Daftar istilah
 
-Jumlah baris: 306.
+Jumlah baris: 307.
 
 | Istilah | Jenis | Definisi di |
 |---|---|---|
