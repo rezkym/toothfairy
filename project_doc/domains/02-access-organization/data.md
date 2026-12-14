@@ -134,6 +134,7 @@ Definisi tabel `users` ada di [../01-auth-account/data.md](../01-auth-account/da
 | `is_primary_superadmin` (boolean, default `false`) | Penanda Superadmin utama; hanya diisi `app:create-superadmin` dan `DemoDataSeeder`. Tidak ada di `#[Fillable]`. |
 | `must_change_password` | `true` untuk akun yang dibuat Superadmin/Admin (sandi sementara). |
 | `phone` | Superadmin mengganti nomor HP akun **nonaktif** (keunikan global dijaga basis data). |
+| `created_for_branch_id` (bigint unsigned, null) | Cabang pembuat akun asisten buatan Admin cabang (D-627). FK `branches.id`, restrict; akun lama dan akun buatan Superadmin berisi null. Dipakai `UserPolicy::inBranchScope` dan `ListUsers` sebagai satu-satunya penanda lingkup bagi asisten yang belum punya penugasan. Definisi kolom lengkap ada di [../01-auth-account/data.md](../01-auth-account/data.md). |
 
 ### 1.10 Jam buka cabang
 
@@ -178,7 +179,8 @@ Hari tanpa baris jam buka berarti tutup, dan cabang tanpa baris jam buka minggua
 6. Selalu ada paling sedikit satu Superadmin aktif: perubahan yang menghabiskan Superadmin aktif ditolak.
 7. Kode undangan: 8 karakter dari alfabet `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, hanya hash SHA-256 yang disimpan; `used_count` tidak melebihi `max_uses`.
 8. Pelepasan cabang praktik atau penonaktifan dokter ditolak bila masih ada jadwal rutin aktif di cabang itu (hanya pelepasan cabang) atau pendaftaran belum selesai pada sesi yang belum berakhir (status `PendingApproval`, `Registered`, `Waiting`, `InService`, `Late`).
-9. Penghapusan baris: tidak ada penghapusan cabang, dokter, cabang praktik, undangan, atau penugasan. Pengecualian tunggal: baris `admin_branches` dihapus saat cabang dilepas dari Admin (baris izin langsung Spatie dilepas sekali oleh migration pada butir `model_has_permissions` di atas).
+9. `users.created_for_branch_id` hanya menjadi lingkup akun asisten yang belum pernah punya baris `doctor_assistant_assignments` (status apa pun) di cabang mana pun; begitu ada satu baris penugasan penanda itu tidak dipakai lagi selamanya, akun yang semua penugasannya `revoked` tidak kembali ke cabang pembuat, dan kolom tidak dikosongkan (D-627).
+10. Penghapusan baris: tidak ada penghapusan cabang, dokter, cabang praktik, undangan, atau penugasan. Pengecualian tunggal: baris `admin_branches` dihapus saat cabang dilepas dari Admin (baris izin langsung Spatie dilepas sekali oleh migration pada butir `model_has_permissions` di atas).
 
 ## 3. Transaksi & locking
 

@@ -174,7 +174,7 @@ Sumber: `app/Http/Controllers/Admin/AuditLogController.php`, `app/Actions/Admin/
 
 | Kelompok | Tampil | Disembunyikan |
 |---|---|---|
-| `auth` | `user_id`, `result`, `method`, `verification_method`, `reason` | properti lain |
+| `auth` | `user_id`, `result`, `method`, `verification_method`, `reason`, `branch_id` (hanya `create_temporary_account` untuk akun asisten buatan Admin cabang, D-627) | properti lain |
 | `branches` | `branch_id`, `contact_phone_changed` (penanda tanpa nomor, D-617), `before`, `after` (untuk aksi jam buka cabang: peta `monday` … `sunday` ke `HH:MM-HH:MM` atau kosong bila tutup, atau isi pengecualian `date`, `is_closed`, `opens_at`, `closes_at`, `reason`; D-620) | nomor kontak cabang tidak pernah disimpan di catatan (D-612) |
 | `access` | `giver_user_id`, `receiver_user_id`, `scope`, `before`, `after` | tidak ada |
 | `schedules` | `doctor_id`, `branch_id`, `affected_appointment_ids`, `before`, `after` | tidak ada |

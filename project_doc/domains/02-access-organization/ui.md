@@ -23,7 +23,7 @@ Judul tab (`<Head>`), judul halaman (h1) dan breadcrumb sama dengan label menu: 
 
 ## 2. Susunan
 
-Bagian ini menggambarkan layar yang ada sekarang, termasuk tombol "hanya Superadmin". Hak Admin cabang untuk membuat akun dokter dan asisten, menambah dokter, mengubah zona waktu dan status cabang, dan mengundang asisten ([spec.md §4.3](spec.md#43-admin-cabang)) belum ada di layar. Aturan dan isi layarnya disetujui; susunan layar dan menunya dibuat mengikuti design system saat tiketnya dikerjakan dan diperiksa user saat meninjau hasil paket.
+Bagian ini menggambarkan layar yang ada sekarang. Hak Admin cabang untuk membuat akun dokter dan asisten, menambah dokter, mengubah zona waktu dan status cabang, dan mengundang asisten ([spec.md §4.3](spec.md#43-admin-cabang), D-627, D-628) memakai halaman, sheet, dan dialog yang sudah ada tanpa halaman atau menu baru; tombol dan isian untuk hak itu tampil menurut flag dari server.
 
 ### 2.1 `admin/branches`
 
@@ -31,20 +31,20 @@ Header: h1 "Cabang" dan tombol utama "Tambah cabang" (hanya Superadmin). Di bawa
 
 ### 2.2 `admin/doctors`
 
-Header: h1 "Dokter" dan tombol utama "Tambah dokter" (hanya Superadmin). Tabel kolom: "Nama" (baris 1 nama tampil, baris 2 nama akun abu-abu), "Cabang" (satu chip netral per cabang praktik), "Toleransi keterlambatan" ("Belum diatur" bila null), "Asisten" (jumlah), "Status", "Aksi" (menu titik tiga `aria-label` "Menu {nama tampil}"). Pencarian: "Cari dokter", placeholder "Nama dokter".
+Header: h1 "Dokter" dan tombol utama "Tambah dokter" (Superadmin dan Admin cabang; flag `can_create`; pilihan cabang di sheet bagi Admin cabang hanya cabang yang ia pegang). Tabel kolom: "Nama" (baris 1 nama tampil, baris 2 nama akun abu-abu), "Cabang" (satu chip netral per cabang praktik), "Toleransi keterlambatan" ("Belum diatur" bila null), "Asisten" (jumlah), "Status", "Aksi" (menu titik tiga `aria-label` "Menu {nama tampil}"). Pencarian: "Cari dokter", placeholder "Nama dokter".
 
 Menu baris:
 
 | Pelaku | Isi menu |
 |---|---|
 | Superadmin | "Ubah cabang praktik"; pemisah; "Nonaktifkan" / "Aktifkan kembali" (status dokter); "Undangan asisten" |
-| Admin cabang | Satu butir per cabang di baris: "Nonaktifkan di {cabang}" / "Aktifkan kembali di {cabang}"; "Undangan asisten" |
+| Admin cabang | "Ubah cabang praktik"; pemisah; satu butir per cabang di baris: "Nonaktifkan di {cabang}" / "Aktifkan kembali di {cabang}"; "Undangan asisten" |
 
 "Undangan asisten" hanya tampil bila dokter punya cabang di baris. Admin cabang hanya melihat dokter yang berpraktik di cabangnya dan chip cabangnya sendiri.
 
 ### 2.3 `admin/users`
 
-Header: h1 "Pengguna" dan tombol utama "Tambah pengguna" (hanya Superadmin). Di bawah header, bagi Admin cabang, satu catatan: "Menampilkan akun dokter dan asisten di cabang Anda." Filter: pencarian "Cari pengguna" (placeholder "Nama atau nomor HP") dan filter "Role" (pilihan "Semua role" + role; Admin cabang hanya Dokter dan Asisten). Tabel kolom: "Nama", "Nomor HP" (format tampil `0812 3456 7890`), "Role" (satu chip per role; untuk Admin ditambah chip cabang, "Belum ada cabang" bila kosong), "Status" (badge), "Login terakhir" ("Belum pernah masuk" bila kosong; di ponsel diawali "Login terakhir: "), "Aksi" (menu titik tiga `aria-label` "Menu {nama}").
+Header: h1 "Pengguna" dan tombol utama "Tambah pengguna" (Superadmin dan Admin cabang; flag `can_create`). Di bawah header, bagi Admin cabang, satu catatan: "Menampilkan akun dokter dan asisten di cabang Anda." Filter: pencarian "Cari pengguna" (placeholder "Nama atau nomor HP") dan filter "Role" (pilihan "Semua role" + role; Admin cabang hanya Dokter dan Asisten). Tabel kolom: "Nama", "Nomor HP" (format tampil `0812 3456 7890`), "Role" (satu chip per role; untuk Admin ditambah chip cabang, "Belum ada cabang" bila kosong), "Status" (badge), "Login terakhir" ("Belum pernah masuk" bila kosong; di ponsel diawali "Login terakhir: "), "Aksi" (menu titik tiga `aria-label` "Menu {nama}").
 
 Menu baris (butir tampil menurut flag dari server `can_update_access`, `can_reset_password`, `can_change_phone`, `can_update_status`):
 
@@ -95,19 +95,20 @@ Pola umum Data Table, sheet, dan dialog milik [../../design/04-components/README
 
 | Komponen | Berkas | Fungsi |
 |---|---|---|
-| `BranchTable`, `BranchSheet`, `branch-columns` | `components/branches/` | Tabel cabang; sheet tambah/ubah. Sheet berisi "Nama cabang", "Alamat", "Nomor kontak cabang (opsional)" (bantuan "Kosongkan bila cabang tidak punya nomor sendiri. Contoh: 0751 123456."; galat format "Nomor kontak cabang hanya boleh berisi angka, spasi, tanda hubung, dan tanda + di depan, dengan 8–15 angka." dan "Nomor kontak cabang maksimal 30 karakter."; kolom tidak ada di tabel daftar), pemilih "Zona waktu" ("WIB — Asia/Jakarta", "WITA — Asia/Makassar", "WIT — Asia/Jayapura") dan kotak centang "Cabang aktif". Pilihan zona hanya tiga zona itu; zona lain yang tersimpan pada cabang tidak ditambahkan sebagai pilihan. Pergantian zona yang ditolak karena cabang punya sesi mendatang tampil sebagai galat di bawah isian Zona waktu saat menyimpan ([spec-aturan-operasional.md §4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)); tidak ada tampilan kunci tambahan. Untuk Admin cabang sheet terbatas: nama, alamat, dan nomor kontak dapat diubah; zona waktu dan status tampil hanya-baca dengan keterangan "Zona waktu dan status cabang hanya dapat diubah Superadmin." |
+| `BranchTable`, `BranchSheet`, `branch-columns` | `components/branches/` | Tabel cabang; sheet tambah/ubah. Sheet berisi "Nama cabang", "Alamat", "Nomor kontak cabang (opsional)" (bantuan "Kosongkan bila cabang tidak punya nomor sendiri. Contoh: 0751 123456."; galat format "Nomor kontak cabang hanya boleh berisi angka, spasi, tanda hubung, dan tanda + di depan, dengan 8–15 angka." dan "Nomor kontak cabang maksimal 30 karakter."; kolom tidak ada di tabel daftar), pemilih "Zona waktu" ("WIB — Asia/Jakarta", "WITA — Asia/Makassar", "WIT — Asia/Jayapura") dan kotak centang "Cabang aktif". Pilihan zona hanya tiga zona itu; zona lain yang tersimpan pada cabang tidak ditambahkan sebagai pilihan. Pergantian zona yang ditolak karena cabang punya sesi mendatang tampil sebagai galat di bawah isian Zona waktu saat menyimpan ([spec-aturan-operasional.md §4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)); tidak ada tampilan kunci tambahan. Sheet ubah sama untuk Superadmin dan Admin cabang (cabangnya): zona waktu dan status dapat diubah keduanya (D-628). |
 | `DoctorTable`, `doctor-columns`, `DoctorRowMenu` | `components/doctors/` | Tabel dan menu baris dokter (§2.2). |
-| `DoctorSheet`, `BranchField` | `components/doctors/` | Sheet "Tambah dokter": "Nama lengkap", "Nomor HP" (bantuan "Contoh: 0812 3456 7890"), "Nama tampil" (bantuan "Nama yang dilihat pasien, mis. drg. Heidi"), "Spesialisasi", "Cabang praktik" (kotak centang cabang aktif; "Belum ada cabang aktif. Tambah cabang dulu." bila kosong). Sandi sementara tidak ditampilkan. |
-| `DoctorBranchesSheet` | `components/doctors/` | Sheet "Ubah cabang praktik {nama tampil}" (himpunan cabang aktif). |
+| `DoctorSheet`, `BranchField` | `components/doctors/` | Sheet "Tambah dokter": "Nama lengkap", "Nomor HP" (bantuan "Contoh: 0812 3456 7890"), "Nama tampil" (bantuan "Nama yang dilihat pasien, mis. drg. Heidi"), "Spesialisasi", "Cabang praktik" (kotak centang cabang aktif; bagi Admin cabang hanya cabang yang ia pegang; "Belum ada cabang aktif. Tambah cabang dulu." bila kosong). Sandi sementara tidak ditampilkan. |
+| `DoctorBranchesSheet` | `components/doctors/` | Sheet "Ubah cabang praktik {nama tampil}" (himpunan cabang aktif; bagi Admin cabang hanya cabang yang ia pegang, dan pilihan awal hanya pasangan yang aktif; hubungan dengan cabang lain tidak tampil dan tidak berubah). |
 | `DoctorPracticeDialog` | `components/doctors/` | Dialog konfirmasi aktif/nonaktif praktik satu cabang (§4). |
 | `DoctorStatusDialog` | `components/doctors/` | Dialog konfirmasi status dokter global (§4). |
-| `DoctorInvitesSheet` | `components/doctors/` | Sheet "Undangan asisten {nama tampil}" berisi undangan tertunda dari JSON (§4, §5). |
+| `DoctorInvitesSheet` | `components/doctors/` | Sheet "Undangan asisten {nama tampil}" berisi undangan tertunda dari JSON (§4, §5); bagi Admin cabang (flag `can_invite`) di footer ada tombol "Buat undangan" yang membuka `InviteDialog` untuk dokter itu (D-628). |
 | `UserTable`, `user-columns`, `user-cells`, `UserFilters`, `UserScopeNote` | `components/admin/` | Tabel, sel (chip role/cabang, menu baris), filter, catatan lingkup Admin cabang. |
+| `UserSheet` | `components/users/` | Sheet "Tambah pengguna" (asisten): "Nama lengkap", "Nomor HP"; bagi Admin cabang yang memegang lebih dari satu cabang aktif ditambah Select "Cabang" (wajib; hanya cabang yang ia pegang; bantuan "Pilih cabang yang Anda kelola."; galat dan bantuan terhubung lewat `aria-describedby`); satu cabang → tanpa isian, terisi otomatis (D-627). |
 | `UserAccessSheet` | `components/admin/` | Sheet "Ubah role dan izin {nama}": role (kotak centang role yang dapat diubah; Dokter dan Pasien terkunci/tersembunyi), pilihan cabang untuk Admin, tanpa bagian izin tambahan (catatan di bawah). |
 | `UserStatusDialog` | `components/admin/` | Dialog konfirmasi status akun (§4); galat 422 tampil di dalam dialog tanpa toast. |
 | `UserPhoneSheet`, `user-phone-menu` | `components/admin/` | Sheet "Ganti nomor HP {nama}" (isian "Nomor HP baru" dan "Alasan"). |
 | `AssistantTable`, `InviteTable`, `assistant-columns`, `invite-columns`, `AssistantsViewSwitch` | `components/assistants/` | Dua tabel dan segmen "Asisten (n)" / "Undangan (n)". |
-| `InviteDialog` | `components/assistants/` | Dialog "Buat undangan asisten" lalu dialog "Kode undangan" (tampil sekali). |
+| `InviteDialog` | `components/assistants/` | Dialog "Buat undangan asisten" lalu dialog "Kode undangan" (tampil sekali). Dipakai dokter (halaman Asisten) dan Admin cabang (sheet undangan dokter; isian "Cabang" disembunyikan bila hanya satu cabang yang dapat dipilih). |
 | `RevokeDialog`, `RevokeInviteDialog` | `components/assistants/` | Dialog cabut asisten dan pembatalan undangan. |
 | `BranchOpeningHoursSheet`, `OpeningExceptionDialog`, `DeleteOpeningExceptionDialog`, `opening-hours-types` | `components/branches/` | Sheet "Jam buka {cabang}" (§2.7) dengan editor tujuh hari dan daftar pengecualian; dialog tambah/ubah pengecualian; dialog konfirmasi hapus. Memuat data lewat `fetch` JSON dan menyimpan lewat Inertia (`router.put/post/patch/delete`); tipe bentuk JSON di `opening-hours-types.ts`. |
 | `OnboardingStep`, `OnboardingScheduleSheet`, `onboarding-options` | `components/onboarding/` | Langkah onboarding dan sheet "Tambah jadwal"/"Ubah jadwal" (isian "Hari", "Jam mulai", "Jam selesai", "Durasi sesi (menit)", "Kuota default"). |
