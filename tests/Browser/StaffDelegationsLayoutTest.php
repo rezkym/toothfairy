@@ -52,7 +52,7 @@ function delegationsTabsDoctor(int $endingSoon = 2): User
 }
 
 /** Asisten dengan 11 delegasi dan 11 permintaan Menunggu (satu cabang berbeda tiap pasangan; satu dokter); `$endingSoon` seperti dokter. */
-function delegationsTabsAssistant(int $endingSoon = 2): User
+function delegationsTabsAssistant(int $endingSoon = 2, bool $pendingOnAssignedPractice = true): User
 {
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
     $owner->doctor->update(['display_name' => 'drg. Rina']);
@@ -65,6 +65,10 @@ function delegationsTabsAssistant(int $endingSoon = 2): User
             'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'assistant_user_id' => $assistant->id,
             'allowed_fields' => ['complaint', 'diagnosis'], 'valid_until' => $number <= $endingSoon ? now()->addHours(2) : '2036-11-20 09:00:00',
         ]);
+        // Penugasan aktif asisten hanya cabang pertama; `$pendingOnAssignedPractice = false` melewatkan permintaan Menunggu di sana.
+        if ($number === 1 && ! $pendingOnAssignedPractice) {
+            continue;
+        }
         MedicalEditDelegationRequest::factory()->create([
             'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'assistant_user_id' => $assistant->id,
             'requested_fields' => ['complaint'], 'requested_valid_until' => '2036-11-20 09:00:00',
@@ -464,7 +468,8 @@ it('D-333 (B3): kunci tab=permintaan bertahan setelah Beri delegasi dari tab Per
         ->assertAttribute('@delegations-tab-permintaan', 'aria-selected', 'true')
         ->assertNoConsoleLogs();
 
-    delegationsTabsAssistant();
+    // D-598: permintaan Menunggu di praktik asisten menolak pengajuan baru, jadi praktik itu dibuat tanpa permintaan Menunggu.
+    delegationsTabsAssistant(pendingOnAssignedPractice: false);
     $page = delegationsTabsPage(390, '?tab=permintaan', '@delegations-tab-permintaan');
     $page->assertAttribute('@delegations-tab-permintaan', 'aria-selected', 'true')
         ->click('@request-delegation-button')->assertPresent('[role="dialog"]')
