@@ -19,6 +19,7 @@ class BranchResource extends JsonResource
             'timezone' => $this->timezone,
             'is_active' => $this->is_active,
             'contact_phone' => $this->contact_phone,
+            'can_manage_opening_hours' => $request->user()->can('manageOpeningHours', $this->resource),
         ];
     }
 }

@@ -3,6 +3,8 @@
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\AuditRetentionController;
 use App\Http\Controllers\Admin\BranchController;
+use App\Http\Controllers\Admin\BranchOpeningExceptionController;
+use App\Http\Controllers\Admin\BranchOpeningHoursController;
 use App\Http\Controllers\Admin\ConsentTextController;
 use App\Http\Controllers\Admin\DoctorAssistantInviteController;
 use App\Http\Controllers\Admin\DoctorController;
@@ -32,6 +34,13 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::get('branches', [BranchController::class, 'index'])->name('branches.index');
     Route::post('branches', [BranchController::class, 'store'])->name('branches.store');
     Route::patch('branches/{branch}', [BranchController::class, 'update'])->name('branches.update');
+    Route::get('branches/{branch}/opening-hours', [BranchOpeningHoursController::class, 'show'])->name('branches.opening-hours.show');
+    Route::put('branches/{branch}/opening-hours', [BranchOpeningHoursController::class, 'update'])->name('branches.opening-hours.update');
+    Route::scopeBindings()->group(function () {
+        Route::post('branches/{branch}/opening-exceptions', [BranchOpeningExceptionController::class, 'store'])->name('branches.opening-exceptions.store');
+        Route::patch('branches/{branch}/opening-exceptions/{opening_exception}', [BranchOpeningExceptionController::class, 'update'])->name('branches.opening-exceptions.update');
+        Route::delete('branches/{branch}/opening-exceptions/{opening_exception}', [BranchOpeningExceptionController::class, 'destroy'])->name('branches.opening-exceptions.destroy');
+    });
 
     Route::get('doctors', [DoctorController::class, 'index'])->name('doctors.index');
     Route::post('doctors', [DoctorController::class, 'store'])->name('doctors.store');
