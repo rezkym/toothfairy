@@ -15,7 +15,7 @@ import { index } from '@/routes/admin/branches';
 type Props = {
     branches: Paginated<Branch>;
     filters: SearchFilter;
-    /** False untuk Admin cabang: tanpa "Tambah cabang", sheet ubah terbatas nama, alamat, dan nomor kontak (P2, D-244). */
+    /** False untuk Admin cabang: tanpa "Tambah cabang" (membuat cabang tetap Superadmin, D-628); sheet ubah sama untuk keduanya. */
     can_manage_all: boolean;
 };
 
@@ -83,7 +83,6 @@ export default function Branches({ branches, filters, can_manage_all }: Props) {
 
             <BranchSheet
                 branch={editBranch}
-                limited={!can_manage_all}
                 open={isEditOpen && editBranch !== null}
                 onOpenChange={setEditOpen}
                 onCloseAutoFocus={(event) =>

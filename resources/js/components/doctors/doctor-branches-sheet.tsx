@@ -18,7 +18,8 @@ const FIELDS = ['branch_ids'];
 export type DoctorBranchesTarget = {
     id: number;
     display_name: string;
-    branches: BranchOption[];
+    /** Admin cabang: pasangan nonaktif ikut dikirim dengan `practice_active: false` dan tidak tercentang awal (D-628). */
+    branches: (BranchOption & { practice_active?: boolean })[];
 };
 
 /** Galat `branch_ids` (satu pesan) atau item arraynya (`branch_ids.<i>`) dari server (D-229). */
@@ -41,7 +42,9 @@ function BranchesForm({
     onOpenChange: (open: boolean) => void;
 }) {
     const [selected, setSelected] = useState(() =>
-        doctor.branches.map((branch) => branch.id),
+        doctor.branches
+            .filter((branch) => branch.practice_active !== false)
+            .map((branch) => branch.id),
     );
     const [processing, setProcessing] = useState(false);
     // Disimpan sudah dipetakan agar objeknya stabil antar-render (FocusFirstError hanya bereaksi pada galat baru).

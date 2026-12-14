@@ -43,9 +43,14 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-function renderSheet() {
+function renderSheet(branchOptions: { id: number; name: string }[] = []) {
     return render(
-        <UserSheet open onOpenChange={() => {}} onCloseAutoFocus={() => {}} />,
+        <UserSheet
+            open
+            onOpenChange={() => {}}
+            onCloseAutoFocus={() => {}}
+            branchOptions={branchOptions}
+        />,
     );
 }
 
@@ -122,5 +127,60 @@ describe('UserSheet "Tambah pengguna" (ACCESS-08, D-81)', () => {
         renderSheet();
 
         expect(document.activeElement?.id).toBe('phone');
+    });
+});
+
+// Harapan: D-627 — Admin yang memegang lebih dari satu cabang aktif wajib memilih cabang asisten baru; satu cabang atau Superadmin
+// (opsi kosong) tanpa isian (server memilih otomatis / tidak memakai cabang). Teks bantuan "Pilih cabang yang Anda kelola."; urutan
+// aria-describedby: galat lalu bantuan (design/04-components/01-buttons-forms.md §5).
+describe('UserSheet isian Cabang (D-627)', () => {
+    const TWO = [
+        { id: 1, name: 'Cabang Alpha' },
+        { id: 2, name: 'Cabang Beta' },
+    ];
+
+    it('tanpa isian Cabang untuk Superadmin (opsi kosong) dan Admin satu cabang', () => {
+        renderSheet([]);
+        expect(document.getElementById('created_for_branch_id')).toBeNull();
+        cleanup();
+        renderSheet([TWO[0]]);
+
+        expect(document.getElementById('created_for_branch_id')).toBeNull();
+    });
+
+    it('Admin dua cabang: label "Cabang", bantuan, kontrol 44/40 px, nama created_for_branch_id', () => {
+        renderSheet(TWO);
+
+        const trigger = document.getElementById('created_for_branch_id');
+
+        expect(text('label[for="created_for_branch_id"]')).toBe('Cabang');
+        expect(text('#created_for_branch_id-help')).toBe(
+            'Pilih cabang yang Anda kelola.',
+        );
+        expect(trigger?.className).toContain('data-[size=default]:h-11');
+        expect(trigger?.className).toContain('md:data-[size=default]:h-10');
+        expect(trigger?.getAttribute('aria-describedby')).toBe(
+            'created_for_branch_id-help',
+        );
+        expect(
+            document.querySelector('[name="created_for_branch_id"]'),
+        ).not.toBeNull();
+    });
+
+    it('galat cabang: aria-invalid, aria-describedby galat lalu bantuan, fokus ke Cabang bila hanya itu yang galat', () => {
+        state.errors = { created_for_branch_id: 'Cabang wajib diisi.' };
+        renderSheet(TWO);
+
+        const trigger = document.getElementById('created_for_branch_id');
+
+        expect(text('#created_for_branch_id-error')).toBe(
+            'Cabang wajib diisi.',
+        );
+        expect(trigger?.getAttribute('aria-invalid')).toBe('true');
+        expect(trigger?.getAttribute('aria-describedby')?.split(' ')).toEqual([
+            'created_for_branch_id-error',
+            'created_for_branch_id-help',
+        ]);
+        expect(document.activeElement?.id).toBe('created_for_branch_id');
     });
 });

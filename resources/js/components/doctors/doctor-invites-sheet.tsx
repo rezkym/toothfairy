@@ -1,5 +1,10 @@
 import { CircleAlert } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { InviteDialog } from '@/components/assistants/invite-dialog';
+import type {
+    BranchOption,
+    InviteSettings,
+} from '@/components/assistants/invite-dialog';
 import { RevokeInviteDialog } from '@/components/assistants/revoke-invite-dialog';
 import type { RevokeInviteTarget } from '@/components/assistants/revoke-invite-dialog';
 import { FormSheet } from '@/components/form-sheet';
@@ -8,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { SheetFooter } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDateTimeWithZone } from '@/lib/format-date';
-import { index } from '@/routes/admin/doctors/assistant-invites';
+import { index, store } from '@/routes/admin/doctors/assistant-invites';
 
 /** Bentuk AssistantInviteListResource (kontrak MT-T10.5-01): tanpa kode, hash, atau pembuat. */
 type Invite = RevokeInviteTarget & {
@@ -26,22 +31,32 @@ type State =
 /**
  * Sheet "Undangan asisten {dokter}" di `admin/doctors` (D-241 butir 1, D-242 butir 5, D-249; design/04-components/05-overlays-feedback.md §2, design/04-components/05-overlays-feedback.md §8):
  * daftar undangan tertunda dimuat dari `GET admin/doctors/{doctor}/assistant-invites` (JSON; Admin hanya cabangnya).
- * "Batalkan" hanya bila `can_revoke` (aturan dari server), lewat dialog konfirmasi; sesudah batal daftar dimuat ulang.
+ * "Batalkan" hanya bila `can_revoke` (aturan dari server), lewat dialog konfirmasi; sesudah batal daftar dimuat ulang. "Buat undangan"
+ * (Admin cabang, `canCreate` dari server) membuka dialog undangan yang sama dengan jalur dokter dan memuat ulang daftar [D-628 butir 1].
  */
 export function DoctorInvitesSheet({
     doctor,
     open,
     onOpenChange,
     onCloseAutoFocus,
+    canCreate,
+    branches,
+    settings,
 }: {
     doctor: { id: number; display_name: string };
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onCloseAutoFocus?: (event: Event) => void;
+    /** Server mengizinkan "Buat undangan" (Admin cabang; Superadmin tidak) [D-628 butir 1 dan 5]. */
+    canCreate: boolean;
+    /** Cabang kandidat undangan: cabang yang dipegang Admin dengan praktik dokter aktif. */
+    branches: BranchOption[];
+    settings: InviteSettings;
 }) {
     const [state, setState] = useState<State>({ kind: 'loading' });
     const [revokeId, setRevokeId] = useState<number | null>(null);
     const [isRevokeOpen, setRevokeOpen] = useState(false);
+    const [isCreateOpen, setCreateOpen] = useState(false);
 
     const load = useCallback(() => {
         setState({ kind: 'loading' });
@@ -171,6 +186,16 @@ export function DoctorInvitesSheet({
                 </div>
 
                 <SheetFooter className="mt-0 border-t border-border p-4 md:p-6">
+                    {canCreate && branches.length > 0 && (
+                        <Button
+                            type="button"
+                            data-test="create-doctor-invite-button"
+                            className="h-11 md:h-10"
+                            onClick={() => setCreateOpen(true)}
+                        >
+                            Buat undangan
+                        </Button>
+                    )}
                     <Button
                         type="button"
                         variant="outline"
@@ -182,6 +207,24 @@ export function DoctorInvitesSheet({
                     </Button>
                 </SheetFooter>
             </FormSheet>
+
+            <InviteDialog
+                open={isCreateOpen}
+                onOpenChange={setCreateOpen}
+                onCloseAutoFocus={(event) => {
+                    event.preventDefault();
+                    document
+                        .querySelector<HTMLElement>(
+                            '[data-test="create-doctor-invite-button"]',
+                        )
+                        ?.focus();
+                }}
+                branches={branches}
+                settings={settings}
+                url={store.url(doctor.id)}
+                onCreated={load}
+                autoSelectSingleBranch
+            />
 
             <RevokeInviteDialog
                 target={revokeTarget}

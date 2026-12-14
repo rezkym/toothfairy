@@ -164,7 +164,8 @@ it('D-628 butir 1: jalur dokter tidak berubah — dokter tetap membuat undangan 
     expect(DoctorAssistantInvite::query()->sole()->created_by_user_id)->toBe($this->owner->id);
 });
 
-it('D-628 butir 5: flag can_invite pada halaman Dokter hanya untuk Admin berlingkup', function () {
-    $this->actingAs($this->adminA)->get('/admin/doctors')->assertInertia(fn (Assert $page) => $page->where('can_invite', true));
+it('D-628 butir 5: flag can_invite pada halaman Dokter hanya untuk Admin berlingkup; pengaturan masa berlaku dari config', function () {
+    $this->actingAs($this->adminA)->get('/admin/doctors')->assertInertia(fn (Assert $page) => $page->where('can_invite', true)
+        ->where('invite_settings', ['valid_days_default' => 7, 'valid_days_min' => 1, 'valid_days_max' => 30]));
     $this->actingAs($this->superadmin)->get('/admin/doctors')->assertInertia(fn (Assert $page) => $page->where('can_invite', false));
 });

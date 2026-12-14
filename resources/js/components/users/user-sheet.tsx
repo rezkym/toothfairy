@@ -10,8 +10,15 @@ import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 
-const FIELDS = ['name', 'phone'];
+const FIELDS = ['name', 'phone', 'created_for_branch_id'];
 
 /** `aria-describedby` field dengan teks bantuan: bantuan lebih dulu, lalu pesan error bila ada. */
 function helpProps(errors: Errors, field: string) {
@@ -31,10 +38,13 @@ export function UserSheet({
     open,
     onOpenChange,
     onCloseAutoFocus,
+    branchOptions,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onCloseAutoFocus: (event: Event) => void;
+    /** Cabang yang dipegang Admin; isian "Cabang" tampil hanya bila lebih dari satu (satu = otomatis di server, kosong = Superadmin) [D-627]. */
+    branchOptions: { id: number; name: string }[];
 }) {
     return (
         <FormSheet
@@ -93,6 +103,53 @@ export function UserSheet({
                                     message={errors.phone}
                                 />
                             </div>
+
+                            {branchOptions.length > 1 && (
+                                <div className="grid gap-2">
+                                    <Label htmlFor="created_for_branch_id">
+                                        Cabang
+                                    </Label>
+                                    <Select name="created_for_branch_id">
+                                        <SelectTrigger
+                                            id="created_for_branch_id"
+                                            className="w-full bg-card text-base data-[size=default]:h-11 md:data-[size=default]:h-10"
+                                            aria-invalid={
+                                                errors.created_for_branch_id
+                                                    ? true
+                                                    : undefined
+                                            }
+                                            aria-describedby={
+                                                errors.created_for_branch_id
+                                                    ? 'created_for_branch_id-error created_for_branch_id-help'
+                                                    : 'created_for_branch_id-help'
+                                            }
+                                        >
+                                            <SelectValue placeholder="Pilih cabang" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {branchOptions.map((branch) => (
+                                                <SelectItem
+                                                    key={branch.id}
+                                                    value={String(branch.id)}
+                                                    className="min-h-11 text-base md:min-h-10"
+                                                >
+                                                    {branch.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <p
+                                        id="created_for_branch_id-help"
+                                        className="text-sm text-muted-foreground"
+                                    >
+                                        Pilih cabang yang Anda kelola.
+                                    </p>
+                                    <InputError
+                                        id="created_for_branch_id-error"
+                                        message={errors.created_for_branch_id}
+                                    />
+                                </div>
+                            )}
 
                             <p className="text-sm text-muted-foreground">
                                 Pengguna baru akan berperan sebagai Asisten.

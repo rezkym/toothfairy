@@ -42,6 +42,12 @@ export type InviteSettings = {
 };
 
 const FIELDS = ['branch_id', 'valid_days'];
+const STAFF_URL = store.url();
+
+/** Setelah undangan dokter dibuat lewat halaman asisten dokter: daftar undangan dimuat ulang. */
+function reloadInvites() {
+    router.reload({ only: ['invites'] });
+}
 const CREATE_FAILED = 'Gagal membuat undangan. Periksa koneksi lalu coba lagi.';
 
 /**
@@ -52,10 +58,18 @@ const CREATE_FAILED = 'Gagal membuat undangan. Periksa koneksi lalu coba lagi.';
 function InviteDialogBody({
     branches,
     settings,
+    url,
+    onCreated,
+    autoSelectSingleBranch,
 }: {
     branches: BranchOption[];
     settings: InviteSettings;
+    url: string;
+    onCreated: () => void;
+    autoSelectSingleBranch: boolean;
 }) {
+    // Satu cabang kandidat dan server memilihnya sendiri: isian tidak ditampilkan dan `branch_id` tidak dikirim (D-628 butir 1).
+    const hideBranch = autoSelectSingleBranch && branches.length === 1;
     const [branchId, setBranchId] = useState('');
     const [validDays, setValidDays] = useState(
         String(settings.valid_days_default),
@@ -90,9 +104,14 @@ function InviteDialogBody({
         try {
             const days = validDays.trim();
             const response = await postJson(
-                store.url(),
+                url,
                 {
-                    branch_id: branchId === '' ? null : Number(branchId),
+                    ...(hideBranch
+                        ? {}
+                        : {
+                              branch_id:
+                                  branchId === '' ? null : Number(branchId),
+                          }),
                     valid_days: /^\d+$/.test(days) ? Number(days) : days,
                 },
                 token,
@@ -108,7 +127,7 @@ function InviteDialogBody({
                 toast.success(payload.toast.message, {
                     duration: SUCCESS_TOAST_MS,
                 });
-                router.reload({ only: ['invites'] });
+                onCreated();
             } else if (response.status === 422) {
                 setErrors(firstErrors(await response.json()));
             } else if (response.status === 419) {
@@ -189,30 +208,35 @@ function InviteDialogBody({
                 <DialogTitle>Buat undangan asisten</DialogTitle>
             </DialogHeader>
 
-            <div className="grid gap-2">
-                <Label htmlFor="branch_id">Cabang praktik</Label>
-                <Select value={branchId} onValueChange={setBranchId}>
-                    <SelectTrigger
-                        id="branch_id"
-                        className="w-full bg-card text-base data-[size=default]:h-11 md:data-[size=default]:h-10"
-                        {...errorProps(errors, 'branch_id')}
-                    >
-                        <SelectValue placeholder="Pilih cabang" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {branches.map((branch) => (
-                            <SelectItem
-                                key={branch.id}
-                                value={String(branch.id)}
-                                className="min-h-11 text-base md:min-h-10"
-                            >
-                                {branch.name}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-                <InputError id="branch_id-error" message={errors.branch_id} />
-            </div>
+            {!hideBranch && (
+                <div className="grid gap-2">
+                    <Label htmlFor="branch_id">Cabang praktik</Label>
+                    <Select value={branchId} onValueChange={setBranchId}>
+                        <SelectTrigger
+                            id="branch_id"
+                            className="w-full bg-card text-base data-[size=default]:h-11 md:data-[size=default]:h-10"
+                            {...errorProps(errors, 'branch_id')}
+                        >
+                            <SelectValue placeholder="Pilih cabang" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {branches.map((branch) => (
+                                <SelectItem
+                                    key={branch.id}
+                                    value={String(branch.id)}
+                                    className="min-h-11 text-base md:min-h-10"
+                                >
+                                    {branch.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <InputError
+                        id="branch_id-error"
+                        message={errors.branch_id}
+                    />
+                </div>
+            )}
 
             <div className="grid gap-2">
                 <Label htmlFor="valid_days">Masa berlaku (hari)</Label>
@@ -266,7 +290,8 @@ function InviteDialogBody({
 
 /**
  * Dialog "Buat undangan asisten" (design/04-components/05-overlays-feedback.md §1, teks D-84). Fokus kembali ke tombol pemicu lewat
- * `onCloseAutoFocus` milik halaman. Tahap 1 form (cabang wajib eksplisit + masa berlaku, D-23), tahap 2 kode sekali.
+ * `onCloseAutoFocus` milik halaman. Tahap 1 form (cabang wajib eksplisit + masa berlaku, D-23), tahap 2 kode sekali. Dialog yang sama
+ * dipakai Admin cabang dari sheet undangan dokter lewat `url` dan `onCreated` (D-628 butir 1).
  */
 export function InviteDialog({
     open,
@@ -274,12 +299,21 @@ export function InviteDialog({
     onCloseAutoFocus,
     branches,
     settings,
+    url = STAFF_URL,
+    onCreated = reloadInvites,
+    autoSelectSingleBranch = false,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onCloseAutoFocus: (event: Event) => void;
     branches: BranchOption[];
     settings: InviteSettings;
+    /** Endpoint pembuat undangan; bawaan: jalur dokter pemilik. Admin cabang memakai endpoint per dokter (D-628 butir 1). */
+    url?: string;
+    /** Dipanggil setelah kode tampil; bawaan memuat ulang daftar undangan halaman asisten dokter. */
+    onCreated?: () => void;
+    /** Admin cabang: satu cabang kandidat dipilih server, isian cabang disembunyikan. */
+    autoSelectSingleBranch?: boolean;
 }) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -287,7 +321,13 @@ export function InviteDialog({
                 onCloseAutoFocus={onCloseAutoFocus}
                 aria-describedby={undefined}
             >
-                <InviteDialogBody branches={branches} settings={settings} />
+                <InviteDialogBody
+                    branches={branches}
+                    settings={settings}
+                    url={url}
+                    onCreated={onCreated}
+                    autoSelectSingleBranch={autoSelectSingleBranch}
+                />
             </DialogContent>
         </Dialog>
     );

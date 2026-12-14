@@ -39,6 +39,10 @@ class DoctorController extends Controller
             'can_manage_all' => ! $scoped,
             'can_create' => $user->can('create', Doctor::class),
             'can_invite' => $scoped,
+            'invite_settings' => [
+                'valid_days_default' => config('clinic.invite_valid_days_default'),
+                'valid_days_min' => config('clinic.invite_valid_days_min'), 'valid_days_max' => config('clinic.invite_valid_days_max'),
+            ],
         ]);
     }
 
