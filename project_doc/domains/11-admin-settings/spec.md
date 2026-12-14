@@ -20,7 +20,7 @@ Jangan menulis atau membaca rancangan seolah kodenya sudah berubah.
 - Teks persetujuan data berversi: daftar versi, simpan versi baru, aktifkan, rollback, dan data `consent_texts`; enum `ConsentType`.
 - Halaman `admin/whatsapp` sisi Laravel: status koneksi, QR pairing, ringkasan Sehat/Bermasalah, akun pengirim, tabel pengiriman OTP, dan aksi Pairing ulang.
 - Izin `settings.manage`, `consent-texts.manage`, `whatsapp.manage` sebagai penjaga ketiga halaman.
-- Rancangan: kuota per cabang, pengaturan masa simpan catatan aktivitas, hak WhatsApp per nomor.
+- Rancangan: kuota per cabang, hak WhatsApp per nomor.
 
 **Tidak termasuk (hanya ditautkan)**
 
