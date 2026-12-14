@@ -355,7 +355,7 @@ describe('admin/settings: seksi Kontak bantuan (D-610, D-613)', () => {
             expect(text(`#${field}-error`)).toBe(message);
             expect(element?.getAttribute('aria-invalid')).toBe('true');
             expect(element?.getAttribute('aria-describedby')).toBe(
-                `${field}-error`,
+                `${field}-error ${field}-help`,
             );
         },
     );

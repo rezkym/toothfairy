@@ -12,9 +12,11 @@ import {
 import { BranchSheet } from '@/components/branches/branch-sheet';
 import type { Branch } from '@/components/branches/branch-sheet';
 
+const formState = vi.hoisted(() => ({ errors: {} as Record<string, string> }));
+
 vi.mock('@inertiajs/react', () => ({
     Form: ({ children }: { children: (state: object) => ReactNode }) => (
-        <form>{children({ processing: false, errors: {} })}</form>
+        <form>{children({ processing: false, errors: formState.errors })}</form>
     ),
 }));
 
@@ -44,6 +46,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    formState.errors = {};
     cleanup();
     vi.unstubAllGlobals();
 });
@@ -238,6 +241,20 @@ describe('BranchSheet Nomor kontak cabang (PK-44.7)', () => {
             );
         },
     );
+
+    // design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: bila ada galat dan bantuan, urutan deskripsi adalah galat lalu bantuan.
+    it('D-610: nomor kontak bergalat menunjuk galat lalu bantuan lewat aria-describedby', () => {
+        formState.errors = {
+            contact_phone: 'Nomor kontak cabang tidak valid.',
+        };
+        renderSheet();
+
+        expect(
+            document
+                .querySelector('[name="contact_phone"]')
+                ?.getAttribute('aria-describedby'),
+        ).toBe('contact_phone-error contact_phone-help');
+    });
 
     it('PK-44.7: nilai null tampil sebagai isian kosong dan mode tambah kosong', () => {
         render(
