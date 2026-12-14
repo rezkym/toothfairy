@@ -229,7 +229,7 @@ export function AuditRetentionSection({ rows }: { rows: AuditRetentionRow[] }) {
                                                 }
                                                 className={cn(
                                                     CONTROL_SIZE,
-                                                    'w-full bg-card',
+                                                    'w-full bg-card tabular-nums',
                                                 )}
                                             >
                                                 <SelectValue />
@@ -246,7 +246,7 @@ export function AuditRetentionSection({ rows }: { rows: AuditRetentionRow[] }) {
                                                     <SelectItem
                                                         key={option}
                                                         value={String(option)}
-                                                        className="min-h-11 md:min-h-10"
+                                                        className="min-h-11 tabular-nums md:min-h-10"
                                                     >
                                                         {optionLabel(option)}
                                                     </SelectItem>
