@@ -206,8 +206,8 @@ describe('admin/settings (OPS-07, D-109)', () => {
         expect(document.querySelector('#key-error')).toBeNull();
     });
 
-    // D-605, domains/11-admin-settings/ui.md §2.B: seksi "Masa simpan catatan aktivitas" ada di bawah seksi kuota; seksi kuota tidak berubah.
-    it('D-605, ui.md §2.B: seksi masa simpan catatan aktivitas tampil di bawah seksi kuota dari prop auditRetention', () => {
+    // D-605, domains/11-admin-settings/ui.md §2.A: seksi "Masa simpan catatan aktivitas" ada di bawah seksi kuota; seksi kuota tidak berubah.
+    it('D-605, ui.md §2.A: seksi masa simpan catatan aktivitas tampil di bawah seksi kuota dari prop auditRetention', () => {
         renderPage();
 
         const sections = [

@@ -71,7 +71,7 @@ function assertEstimates(row: AuditRetentionRow) {
 }
 
 /**
- * Seksi "Masa simpan catatan aktivitas" di `admin/settings` (domains/11-admin-settings/ui.md §4.B, D-605): satu baris per kelompok
+ * Seksi "Masa simpan catatan aktivitas" di `admin/settings` (domains/11-admin-settings/ui.md §2.A, §4.A, D-605): satu baris per kelompok
  * menurut urutan prop. Kelompok terkunci menampilkan "Selamanya" + badge "Terkunci"; lainnya Select enam pilihan. Memperpanjang
  * langsung terkirim; memperpendek (termasuk dari Selamanya) membuka dialog konfirmasi dan baru terkirim dengan `confirm_shorten`.
  * Menyimpan tidak menghapus apa pun; penghapusan hanya di pembersihan harian pukul 03.00. Toast dari flash server, tanpa toast klien.

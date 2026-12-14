@@ -38,7 +38,7 @@ Route lain di file yang sama (kondisi gigi `tooth-conditions.*`, cabang, dokter,
 Route baru untuk layar yang belum ada (nama dan URL `[VERIFIKASI saat tiket]`):
 - Tabel kuota per cabang: baca semua cabang (Superadmin) atau cabangnya (Admin cabang); ubah satu cabang; terapkan nilai bawaan ke semua atau satu cabang. Aturan di [spec.md](spec.md) §4 "Kuota per cabang".
 - Pengaturan "Kontak bantuan" (nomor dan jam layanan), Superadmin saja.
-- Layar pengaturan masa simpan catatan aktivitas per kelompok: backend sudah ada (§1.A); layarnya Superadmin saja.
+- Layar pengaturan masa simpan catatan aktivitas per kelompok: backend (§1.A) dan layar ([ui.md](ui.md) §2.A) sudah ada; layarnya Superadmin saja.
 - Layar WhatsApp per nomor dan "Antrean pesan WhatsApp": route dan kontrak service dimiliki [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §1.B; hak per aksi di [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §2 (ringkasan: [spec.md](spec.md) §4.B.4). Route `admin.whatsapp.show` dan `admin.whatsapp.pairing-reset` di atas berubah bentuk bila layar per nomor berjalan (kode terpisah).
 
 ## 2. FormRequest

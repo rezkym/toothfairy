@@ -22,7 +22,7 @@ export type ShortenTarget = {
 const NUMBER = new Intl.NumberFormat('id-ID');
 
 /**
- * Dialog "Perpendek masa simpan {kelompok}?" (domains/11-admin-settings/ui.md §4.B, D-605, design/04-components/05-overlays-feedback.md §1): judul
+ * Dialog "Perpendek masa simpan {kelompok}?" (domains/11-admin-settings/ui.md §2.A, §4.A, D-605, design/04-components/05-overlays-feedback.md §1): judul
  * menyebut kelompok, dua kalimat akibat dengan perkiraan jumlah (kalimat kedua = jalan keluar, design/05-ux-writing.md §2), "Kembali" (fokus awal)
  * dan aksi destructive. Menyimpan tidak menghapus apa pun; penghapusan hanya di pembersihan harian pukul 03.00.
  */

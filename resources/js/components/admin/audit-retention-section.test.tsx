@@ -23,7 +23,7 @@ const patch = vi.hoisted(() => vi.fn());
 
 vi.mock('@inertiajs/react', () => ({ router: { patch } }));
 
-// Harapan dari domains/11-admin-settings/ui.md §4.B (seksi "Masa simpan catatan aktivitas": 15 baris menurut urutan prop, empat
+// Harapan dari domains/11-admin-settings/ui.md §2.A, §4.A (seksi "Masa simpan catatan aktivitas": 15 baris menurut urutan prop, empat
 // kelompok terkunci = "Selamanya" + badge "Terkunci" tanpa Select, sebelas lainnya Select dengan enam pilihan; memperpanjang
 // langsung terkirim, memperpendek (termasuk dari Selamanya) membuka dialog dan baru terkirim dengan `confirm_shorten`),
 // kontrak PK-16a (PATCH admin/settings/audit-retention; `estimates` objek per tahun) dan D-605 (teks akhir).
@@ -129,7 +129,7 @@ function choose(logName: string, option: string) {
     });
 }
 
-describe('AuditRetentionSection: tampilan (D-605, ui.md §4.B)', () => {
+describe('AuditRetentionSection: tampilan (D-605, ui.md §2.A, §4.A)', () => {
     it('D-605: judul dan deskripsi seksi memakai teks akhir; id seksi audit-retention', () => {
         render(<AuditRetentionSection rows={buildRows()} />);
 
@@ -147,7 +147,7 @@ describe('AuditRetentionSection: tampilan (D-605, ui.md §4.B)', () => {
         );
     });
 
-    it('ui.md §4.B: 15 baris dalam urutan prop, daftar <ul>/<li>', () => {
+    it('ui.md §2.A, §4.A: 15 baris dalam urutan prop, daftar <ul>/<li>', () => {
         const { container } = render(
             <AuditRetentionSection rows={buildRows()} />,
         );

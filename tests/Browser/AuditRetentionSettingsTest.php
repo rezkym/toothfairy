@@ -4,7 +4,7 @@ use App\Models\SystemSetting;
 use App\Models\User;
 
 /**
- * Seksi "Masa simpan catatan aktivitas" di `admin/settings` (domains/11-admin-settings/ui.md §4.B, D-605): tata letak tiga lebar,
+ * Seksi "Masa simpan catatan aktivitas" di `admin/settings` (domains/11-admin-settings/ui.md §2.A, §4.A, D-605): tata letak tiga lebar,
  * target sentuh (design/02-design-tokens-ukuran.md §7.2) dan alur keyboard saja (design/06-accessibility.md §Fokus keyboard,
  * 06-testing-pola-browser.md §Keyboard saja). Teks seksi dan dialog dibuktikan Vitest (`audit-retention-section.test.tsx`,
  * `audit-retention-shorten-dialog.test.tsx`); di sini hanya pengukuran, fokus, dan hasil di server.
@@ -38,7 +38,7 @@ function retentionBox(string $selector, string $property): string
     return "() => Math.round(document.querySelector('{$selector}').getBoundingClientRect().{$property})";
 }
 
-it('D-605, ui.md §4.B, design/02-design-tokens-ukuran.md §7.2: tanpa scroll horizontal, satu h1, 15 baris (11 Select + 4 terkunci), Select setinggi 44/40, label di kiri atau di atas kontrol (390/768/1440)', function () {
+it('D-605, ui.md §2.A, §4.A, design/02-design-tokens-ukuran.md §7.2: tanpa scroll horizontal, satu h1, 15 baris (11 Select + 4 terkunci), Select setinggi 44/40, label di kiri atau di atas kontrol (390/768/1440)', function () {
     retentionAdmin();
 
     $page = visit('/admin/settings');

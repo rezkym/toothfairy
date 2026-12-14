@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { AuditRetentionShortenDialog } from '@/components/admin/audit-retention-shorten-dialog';
 import type { ShortenTarget } from '@/components/admin/audit-retention-shorten-dialog';
 
-// Harapan dari domains/11-admin-settings/ui.md §4.B dan D-605 (dialog "Perpendek masa simpan {kelompok}?": judul menyebut
+// Harapan dari domains/11-admin-settings/ui.md §2.A, §4.A dan D-605 (dialog "Perpendek masa simpan {kelompok}?": judul menyebut
 // kelompok, dua kalimat akibat dengan perkiraan jumlah format id-ID, n=0 punya teks sendiri; "Kembali" outline dengan fokus awal +
 // aksi destructive "Perpendek masa simpan"; galat server = alert danger di dalam dialog), design/04-components/05-overlays-feedback.md §1
 // (dialog konfirmasi merusak) dan design/05-ux-writing.md §2 (kalimat kedua = jalan keluar).
@@ -55,7 +55,7 @@ function renderDialog(
 }
 
 describe('AuditRetentionShortenDialog (D-605)', () => {
-    it('D-605, ui.md §4.B: judul menyebut kelompok dan pilihan baru', () => {
+    it('D-605, ui.md §2.A, §4.A: judul menyebut kelompok dan pilihan baru', () => {
         renderDialog();
 
         expect(screen.getByRole('dialog')).not.toBeNull();
