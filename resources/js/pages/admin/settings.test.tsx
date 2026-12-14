@@ -253,6 +253,10 @@ describe('admin/settings (OPS-07, D-109)', () => {
                 document.querySelectorAll(`${section} button[type="submit"]`),
             ).toHaveLength(count);
         }
+
+        expect(document.querySelectorAll('button[type="submit"]')).toHaveLength(
+            2,
+        );
     });
 });
 
