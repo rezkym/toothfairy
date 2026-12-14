@@ -97,7 +97,7 @@ it('D-255: Superadmin tanpa N+1: cabang aktif per dokter dan jumlah asisten tida
     expect(doctorListQueryCount($this->superadmin))->toBe($few);
 });
 
-it('D-255, D-244 P6, D-286: Admin cabang: berpaginasi, hanya dokter dan cabang miliknya, jumlah asisten hanya cabangnya', function () {
+it('D-255, D-244 P6, D-286, D-628: Admin cabang: berpaginasi, hanya dokter dan cabang miliknya, jumlah asisten hanya cabangnya', function () {
     $doctors = collect(range(1, ListPagination::PER_PAGE + 2))->map(fn () => doctorWithPairs([$this->own, $this->other]));
     doctorWithPairs([$this->other], ['display_name' => 'drg. Hanya Cabang Lain']);
     DoctorAssistantAssignment::factory()->for($doctors[0])->for($this->own)->create(['status' => AssignmentStatus::Active, 'configured_at' => now()]);
@@ -107,7 +107,9 @@ it('D-255, D-244 P6, D-286: Admin cabang: berpaginasi, hanya dokter dan cabang m
         ->assertInertia(fn (Assert $page) => $page->has('doctors.data', ListPagination::PER_PAGE)
             ->where('doctors.meta.total', ListPagination::PER_PAGE + 2)->where('doctors.data.0.id', $doctors[0]->id)->where('doctors.data.0.assistants_count', 1)
             ->where('doctors.data.0.branches', [['id' => $this->own->id, 'name' => 'Cabang Milik Admin', 'practice_active' => true]])
-            ->where('doctors.links.next', fn (string $url) => str_contains($url, 'page=2'))->where('can_manage_all', false)->where('branches', []));
+            ->where('doctors.links.next', fn (string $url) => str_contains($url, 'page=2'))->where('can_manage_all', false)
+            // D-628: pilihan cabang Admin = cabang aktif yang ia pegang (dulu kosong); cabang lain tidak bocor.
+            ->where('branches', [['id' => $this->own->id, 'name' => 'Cabang Milik Admin']]));
 
     expect($response->getContent())->not->toContain('Cabang Lain')->not->toContain('Hanya Cabang Lain');
     $this->get('/admin/doctors?page=2')->assertInertia(fn (Assert $page) => $page->has('doctors.data', 2));

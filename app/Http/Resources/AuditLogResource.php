@@ -34,7 +34,7 @@ class AuditLogResource extends JsonResource
      * @var array<string, array<string, array{restricted?: bool, info: list<string>, diff?: bool, fields?: string|null}>>
      */
     private const RULES = [
-        'auth' => ['*' => ['info' => ['user_id', 'result', 'method', 'verification_method', 'reason']]],
+        'auth' => ['*' => ['info' => ['user_id', 'result', 'method', 'verification_method', 'reason', 'branch_id']]],
         'branches' => ['*' => ['info' => ['branch_id', 'contact_phone_changed'], 'diff' => true]],
         'access' => ['*' => ['info' => ['giver_user_id', 'receiver_user_id', 'scope'], 'diff' => true]],
         'medical-edit-rights' => ['*' => ['info' => ['giver_user_id', 'receiver_user_id', 'scope'], 'diff' => true]],

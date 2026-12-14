@@ -614,6 +614,7 @@ it('TC-36, D-83: akun tanpa hak kelola tidak dapat mencabut dan ID hilang member
 
 dataset('route daftar undangan dokter berparameter', [
     'daftar undangan tertunda dokter' => ['admin.doctors.assistant-invites.index', 'get', []],
+    'buat undangan asisten oleh Admin' => ['admin.doctors.assistant-invites.store', 'post', ['valid_days' => 7]],
 ]);
 
 it('TC-36, D-241 butir 1, D-242 butir 5: daftar undangan dokter — ID dokter hilang 404 untuk Superadmin; dokter, asisten, pasien, dan tamu ditolak tanpa data', function (string $routeName, string $method, array $payload) {

@@ -11,10 +11,8 @@ use Illuminate\Validation\ValidationException;
 
 class UpdateBranch
 {
-    /** Field yang dapat diubah; Admin cabang hanya nama, alamat, dan nomor kontak [D-244 P2, D-611]. */
+    /** Field yang dapat diubah, sama bagi Superadmin dan Admin pemegang cabang [D-244 P2, D-611, D-628]. */
     public const FIELDS = ['name', 'address', 'contact_phone', 'timezone', 'is_active'];
-
-    public const ADMIN_FIELDS = ['name', 'address', 'contact_phone'];
 
     /** @param array<string, mixed> $attributes */
     public function handle(Branch $branch, array $attributes, User $actor): Branch
@@ -22,11 +20,11 @@ class UpdateBranch
         return DB::transaction(function () use ($branch, $attributes, $actor): Branch {
             $locked = Branch::query()->lockForUpdate()->findOrFail($branch->id);
             $before = $locked->auditValues();
-            $allowed = $actor->isBranchScopedAdmin() ? self::ADMIN_FIELDS : self::FIELDS;
+            $changes = Arr::only($attributes, self::FIELDS);
 
-            $this->ensureTimezoneUnlocked($locked, Arr::only($attributes, $allowed));
+            $this->ensureTimezoneUnlocked($locked, $changes);
 
-            $locked->update(Arr::only($attributes, $allowed));
+            $locked->update($changes);
             $contactPhoneChanged = $locked->wasChanged('contact_phone');
             $after = $locked->refresh()->auditValues();
 

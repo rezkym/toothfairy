@@ -33,9 +33,12 @@ class DoctorController extends Controller
         return Inertia::render('admin/doctors', [
             'doctors' => $scoped ? BranchAdminDoctorResource::collection($doctors) : DoctorResource::collection($doctors),
             'filters' => ['q' => $request->validated('q')],
-            // Admin cabang tidak memilih cabang praktik: pilihan cabang hanya untuk sheet yang tidak dipakainya.
-            'branches' => $scoped ? [] : BranchOptionResource::collection(Branch::query()->where('is_active', true)->orderBy('id')->get())->resolve($request),
+            // Pilihan cabang sheet tambah dokter dan cabang praktik: Admin cabang hanya cabang aktif yang ia pegang [D-628].
+            'branches' => BranchOptionResource::collection($scoped ? $user->activeAdminBranches() : Branch::query()->where('is_active', true)->orderBy('id')->get())->resolve($request),
+            // `can_manage_all` = status global dokter (Superadmin); `can_create` memuat Admin cabang; `can_invite` = tombol "Buat undangan" Admin [D-628].
             'can_manage_all' => ! $scoped,
+            'can_create' => $user->can('create', Doctor::class),
+            'can_invite' => $scoped,
         ]);
     }
 

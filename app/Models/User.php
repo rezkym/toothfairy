@@ -9,6 +9,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -25,12 +26,13 @@ use Spatie\Permission\Traits\HasRoles;
  * @property bool $must_change_password
  * @property AccountStatus $account_status
  * @property bool $is_primary_superadmin Penanda Superadmin utama; tidak fillable, diisi eksplisit [D-220 (1), D-221]
+ * @property int|null $created_for_branch_id Cabang pembuat akun asisten buatan Admin cabang; null untuk akun lain [D-627]
  * @property CarbonImmutable|null $last_login_at
  * @property string|null $remember_token
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['name', 'phone', 'password', 'must_change_password', 'account_status', 'last_login_at'])]
+#[Fillable(['name', 'phone', 'password', 'must_change_password', 'account_status', 'last_login_at', 'created_for_branch_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -57,6 +59,26 @@ class User extends Authenticatable
     public function adminBranches(): BelongsToMany
     {
         return $this->belongsToMany(Branch::class, 'admin_branches', 'admin_user_id', 'branch_id')->withTimestamps();
+    }
+
+    /**
+     * Cabang AKTIF yang dipegang Admin, urut ID [D-627, D-628]: pilihan cabang isian baru dan batas id yang diterima server.
+     *
+     * @return Collection<int, Branch>
+     */
+    public function activeAdminBranches(): Collection
+    {
+        return $this->loadMissing('adminBranches')->adminBranches->where('is_active', true)->sortBy('id')->values();
+    }
+
+    /**
+     * Id cabang aktif yang dipegang Admin, urut ID [D-627, D-628]: batas id yang diterima server pada isian cabang.
+     *
+     * @return list<int>
+     */
+    public function activeAdminBranchIds(): array
+    {
+        return array_values($this->activeAdminBranches()->map(fn (Branch $branch): int => $branch->id)->all());
     }
 
     /**

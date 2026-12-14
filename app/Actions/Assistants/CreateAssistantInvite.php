@@ -3,6 +3,7 @@
 namespace App\Actions\Assistants;
 
 use App\Enums\InviteStatus;
+use App\Models\Doctor;
 use App\Models\DoctorAssistantInvite;
 use App\Models\DoctorBranch;
 use App\Models\User;
@@ -15,11 +16,15 @@ class CreateAssistantInvite
 
     public const CODE_LENGTH = 8;
 
-    /** @param array{branch_id: int, valid_days: int} $attributes */
-    public function handle(array $attributes, User $actor): string
+    /**
+     * Tanpa `$doctor`: dokter pemilik `$actor` (jalur dokter); dengan `$doctor`: undangan untuk dokter itu oleh Admin cabang [D-628 butir 1].
+     *
+     * @param  array{branch_id: int, valid_days: int}  $attributes
+     */
+    public function handle(array $attributes, User $actor, ?Doctor $doctor = null): string
     {
-        return DB::transaction(function () use ($attributes, $actor): string {
-            $doctor = $actor->doctor()->firstOrFail();
+        return DB::transaction(function () use ($attributes, $actor, $doctor): string {
+            $doctor = $doctor === null ? $actor->doctor()->firstOrFail() : Doctor::query()->findOrFail($doctor->id);
             $practice = DoctorBranch::query()->where('doctor_id', $doctor->id)
                 ->where('branch_id', $attributes['branch_id'])->lockForUpdate()->first();
             if (! $doctor->is_active || ! $practice?->is_active || ! $practice->branch()->where('is_active', true)->exists()) {

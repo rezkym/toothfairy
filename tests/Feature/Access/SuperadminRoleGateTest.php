@@ -2,6 +2,7 @@
 
 use App\Models\Branch;
 use App\Models\Doctor;
+use App\Models\DoctorBranch;
 use App\Models\User;
 use App\Support\Audit\AuditLogViewerScope;
 use Illuminate\Support\Facades\Http;
@@ -10,7 +11,7 @@ use Spatie\Permission\Models\Role;
 /*
 | Operasi khusus Superadmin mensyaratkan role `superadmin` DAN izinnya (D-439, D-577, D-578; domains/02-access-organization/spec.md §4.1 butir 3,
 | §4.2, §4.4 butir 5). Akun tanpa role (atau berrole non-Superadmin) yang memegang izin kelola tidak lulus gerbang mana pun; Superadmin yang
-| izinnya dicabut tetap ditolak; Admin cabang tetap tidak membuat cabang, dokter, dan akun.
+| izinnya dicabut tetap ditolak; Admin cabang tetap tidak membuat cabang dan tidak mengubah status dokter global (membuat dokter dan akun asisten dalam lingkup cabangnya: D-628).
 */
 
 /** Setiap route khusus Superadmin beserta izin yang dulu cukup untuk membukanya: [izin, metode, nama route, parameter]. */
@@ -75,16 +76,18 @@ it('D-439, D-578: Superadmin yang izinnya dicabut tetap ditolak (tanpa pintasan 
     $this->postJson(route('admin.users.store'))->assertForbidden();
 });
 
-it('D-439, ACCESS-09: Admin cabang tetap tidak membuat cabang, dokter, dan akun, tidak mengubah status dokter global dan himpunan cabang praktik', function () {
+it('D-439, ACCESS-09, D-628: Admin cabang tetap tidak membuat cabang dan tidak mengubah status dokter global; membuat dokter dan akun asisten kini dalam lingkup cabangnya', function () {
     $branch = Branch::factory()->create();
     $admin = User::factory()->withCurrentConsent()->adminOf($branch)->create();
     $doctor = Doctor::factory()->create();
+    DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
 
     $this->actingAs($admin)->postJson(route('admin.branches.store'), ['name' => 'Cabang X'])->assertForbidden();
-    $this->postJson(route('admin.doctors.store'))->assertForbidden();
-    $this->postJson(route('admin.users.store'))->assertForbidden();
     $this->patchJson(route('admin.doctors.status.update', $doctor), ['is_active' => false])->assertForbidden();
-    $this->putJson(route('admin.doctors.branches.update', $doctor), ['branch_ids' => [$branch->id]])->assertForbidden();
+    // Dulu 403 (hanya Superadmin); kini sampai ke validasi karena hak Admin cabang diperluas [D-628].
+    $this->postJson(route('admin.doctors.store'))->assertUnprocessable();
+    $this->postJson(route('admin.users.store'))->assertUnprocessable();
+    $this->putJson(route('admin.doctors.branches.update', $doctor), ['branch_ids' => [$branch->id]])->assertRedirect();
 });
 
 it('D-439, D-577: Admin cabang tetap tidak membuka pengaturan sistem, kondisi gigi, teks persetujuan, dan WhatsApp', function () {
