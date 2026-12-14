@@ -200,22 +200,22 @@ it('D-213: status akun hilang dari kiriman ditolak', function () {
         ->assertUnprocessable()->assertJsonValidationErrors('account_status');
 });
 
-it('ACCESS-08, ACCESS-09, D-220 (1): pemegang users.manage non-Superadmin boleh nonaktifkan/aktifkan akun non-Superadmin; tanpa users.manage 403; Superadmin mana pun 403', function (?string $role) {
+it('ACCESS-08, ACCESS-09, D-220 (1), D-439, D-555: pemegang users.manage non-Superadmin ditolak nonaktifkan/aktifkan akun, termasuk Superadmin; tanpa users.manage juga 403', function (?string $role) {
     $actor = User::factory()->withCurrentConsent()->create();
     if ($role !== null) {
         $actor->assignRole($role);
     }
     $actor->givePermissionTo('users.manage');
 
-    usPatch($actor, $this->target, 'inactive')->assertRedirect();
-    expect(usStatus($this->target))->toBe('inactive');
-    usPatch($actor, $this->target, 'active')->assertRedirect();
+    usPatch($actor, $this->target, 'inactive')->assertForbidden();
     expect(usStatus($this->target))->toBe('active');
-    $this->assertDatabaseCount('activity_log', 2);
+    usPatch($actor, $this->target, 'active')->assertForbidden();
+    expect(usStatus($this->target))->toBe('active');
+    $this->assertDatabaseCount('activity_log', 0);
 
     usPatch($actor, $this->superadmin, 'inactive')->assertForbidden();
     expect(usStatus($this->superadmin))->toBe('active');
-    $this->assertDatabaseCount('activity_log', 2);
+    $this->assertDatabaseCount('activity_log', 0);
 })->with([null, 'patient', 'doctor']); // D-244 (3): 'admin' dikeluarkan — Admin tanpa cabang ditolak gerbang (lihat AdminWithoutBranchGateTest); pemegang non-Admin tetap teruji (P4).
 
 it('ACCESS-08, ACCESS-09, D-213: tanpa users.manage 403 walau berperan staf', function (?string $role) {

@@ -54,7 +54,7 @@ Pemetaan TC dan ID kebutuhan untuk rancangan ditulis saat tiket. Test yang dihar
 | Payload job OTP terenkripsi; kode asli tidak terbaca di tabel `jobs` | `SendPasswordResetOtpJobTest.php` |
 | Props halaman status tanpa OTP, hash, nomor penuh, `request_id`, id tantangan; props ringkasan berupa whitelist | `WhatsappConnectionTest.php`, `WhatsappHealthSummaryTest.php` |
 | Halaman status dan reset hanya-baca atau diaudit sesuai aturan; audit reset tanpa QR, nomor, URL, secret | `WhatsappConnectionTest.php` |
-| Role lain ditolak 403 dan service tidak dihubungi; Superadmin tanpa izin tidak mendapat bypass; tamu, sandi sementara, dan tanpa persetujuan digerbang | `WhatsappConnectionTest.php` (pemilik [11-admin-settings/tests.md](../11-admin-settings/tests.md) §2). Satu test di berkas itu memeriksa izin langsung `whatsapp.manage` pada non-Admin; model hak akses dimiliki [02-access-organization](../02-access-organization/spec.md) dan harapan test itu mengikuti model tersebut |
+| Role lain ditolak 403 dan service tidak dihubungi; Superadmin tanpa izin tidak mendapat bypass; tamu, sandi sementara, dan tanpa persetujuan digerbang | `WhatsappConnectionTest.php` (pemilik [11-admin-settings/tests.md](../11-admin-settings/tests.md) §2). Satu test di berkas itu memastikan pemegang izin langsung `whatsapp.manage` tanpa role Superadmin ditolak 403; model hak akses dimiliki [02-access-organization](../02-access-organization/spec.md) |
 | Perintah kunci bersama tidak mencetak kunci; galat tidak membocorkan secret; rollback bila penulisan kedua gagal | `tests/Feature/Console/WhatsappSetupCommandTest.php` |
 | Service menolak start bila secret kosong; port dan `HOST` divalidasi | `server.test.ts` (kelompok konfigurasi saat start dan `HOST`) |
 | Klien menolak secret atau URL kosong sebelum request keluar (`not_configured`) | `WhatsappServiceClientTest.php`, `WhatsappConnectionTest.php` |
@@ -122,7 +122,7 @@ Urutan mengikuti [spec.md](spec.md) §8. Harapan diambil dari rancangan yang dis
 | 4. Kontrak endpoint dan callback | HMAC di semua rute baru; 401 seragam; callback ditandatangani; Laravel menerima event ganda tanpa menggandakan catatan |
 | 5. Catatan pengiriman diperluas | event ganda aman; tanpa hapus permanen data medis |
 | 6. Alur OTP baru | limiter bertahap 30, 60, 120 dtk dan 5 per jam; halaman verifikasi sebelum hasil kirim ada; anti-enumerasi (dataset nomor terdaftar dan tidak, sambungan sehat dan putus, teks dan status sama); teks gagal dan kontak bantuan; Vitest dan Browser untuk halaman |
-| 7. Kontak bantuan dan nomor kontak cabang | tampil dan kosong; hak isi (pemilik 11 dan 02) |
+| 7. Pemakaian Kontak bantuan dan nomor kontak cabang di pesan | tampil dan kosong; pengaturan, kolom, dan hak isi sudah diuji di 11 dan 02 |
 | 8. Pengirim per cabang dan penerima | cabang pendaftaran menentukan pengirim; cabang belum diatur memakai nomor utama; aturan penerima dan nomor sama sekali kirim (aturan penerima milik [01-auth-account](../01-auth-account/spec.md); diuji di [01-auth-account/tests.md](../01-auth-account/tests.md)) |
 | 9. Teks pesan dan petunjuk kolom Alasan | diuji di [09-notifications/tests.md](../09-notifications/tests.md) (urutan: [spec.md](spec.md) §8 butir 9) |
 | 10. Tabel WhatsApp dan hak Admin cabang | policy per cabang; 403 dan 404; audit; Admin cabang lain ditolak; Admin cabang tidak menyentuh nomor utama |

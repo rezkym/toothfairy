@@ -30,7 +30,7 @@ class ApproveMedicalEditDelegationRequest
                 'status' => DelegationRequestStatus::Approved, 'medical_edit_delegation_id' => $delegation->id,
                 'reviewed_by_user_id' => $actor->id, 'reviewed_at' => now(),
             ]);
-            activity('access')->causedBy($actor)->performedOn($current)->withProperties($current->accessAuditProperties(DelegationRequestStatus::Pending))
+            activity('medical-edit-rights')->causedBy($actor)->performedOn($current)->withProperties($current->accessAuditProperties(DelegationRequestStatus::Pending))
                 ->log('approve_medical_edit_delegation_request');
             $recipient = $current->assistantUser;
             $notification = new DelegationRequestReviewed($current);

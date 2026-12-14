@@ -28,7 +28,7 @@ function uarUser(array $roles = [], array $permissions = []): User
     return $user;
 }
 
-/** Pelaku menurut kunci tabel D-220 (1); pemegang izin langsung users.manage non-Admin diperlakukan seperti Admin (D-221). */
+/** Pelaku menurut kunci tabel D-220 (1); pemegang izin langsung users.manage non-Admin tidak lagi berwenang (D-439, D-555). */
 function uarActor(string $key): User
 {
     return match ($key) {
@@ -80,8 +80,8 @@ dataset('matriks aksi pengguna D-220 (1)', function () {
         $rows["$holder → Superadmin utama"] = [$holder, 'primary', [false, false, false]];
         $rows["$holder → Superadmin lain"] = [$holder, 'superadmin', [false, false, false]];
         $rows["$holder → diri sendiri"] = [$holder, 'self', [false, false, false]];
-        $rows["$holder → admin"] = [$holder, 'admin', [true, false, true]];
-        $rows["$holder → patient"] = [$holder, 'patient', [true, false, true]];
+        $rows["$holder → admin"] = [$holder, 'admin', [false, false, false]]; // D-439: izin langsung tanpa role Superadmin ditolak
+        $rows["$holder → patient"] = [$holder, 'patient', [false, false, false]];
     }
     foreach (['primary', 'superadmin', ...$nonSuperadmin] as $target) {
         $rows["dokter tanpa users.manage → $target"] = ['plain-doctor', $target, [false, false, false]];
@@ -203,14 +203,14 @@ it('D-220 (1), D-244 (3): Admin tanpa cabang ber-users.manage ditolak gerbang un
         ->and(User::query()->findOrFail($target->id)->getRoleNames()->all())->toBe([$targetRole]);
 })->with(['admin', 'assistant', 'patient']);
 
-it('D-220 (1), D-221: pemegang users.manage tanpa role Admin (pasien atau tanpa role) boleh reset akun non-Superadmin; notifikasi menyebut peran Admin', function (string $actorKey) {
+it('D-220 (1), D-221, D-439, D-555: pemegang users.manage tanpa role Superadmin atau Admin (pasien atau tanpa role) ditolak reset akun; tanpa kode dan notifikasi', function (string $actorKey) {
     $actor = uarActor($actorKey);
     $target = uarUser(['patient']);
 
-    uarSend($actor, 'reset', $target)->assertCreated();
+    uarSend($actor, 'reset', $target)->assertForbidden();
 
-    expect($target->notifications()->sole()->data['issued_by_role'])->toBe('admin')
-        ->and($target->notifications()->sole()->data['message'])->toContain('dibuat oleh Admin pada');
+    expect($target->notifications()->count())->toBe(0);
+    test()->assertDatabaseCount('manual_password_resets', 0);
 })->with(['holder-patient', 'holder-norole']);
 
 it('D-220 (1): Superadmin utama boleh R, A, S terhadap Superadmin lain; Superadmin lain terhadap Superadmin lain juga', function (string $actorKey) {

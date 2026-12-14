@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { MANAGE_VISIBILITY_LABEL } from '@/components/delegations/delegation-options';
 import type { DelegationFieldOption } from '@/components/delegations/delegation-options';
 import { errorProps } from '@/components/form-sheet';
@@ -6,7 +7,7 @@ import InputError from '@/components/input-error';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { zoneAbbreviation } from '@/lib/format-date';
+import { isoToZonedDateTimeLocal, zoneAbbreviation } from '@/lib/format-date';
 
 /**
  * Blok form bersama sheet "Beri delegasi" (D-171) dan "Minta izin edit" (D-174): checklist field tanpa Catatan internal
@@ -158,7 +159,16 @@ export function ValidUntilField({
     timeZone: string | null;
     errors: Errors;
 }) {
+    const { maxDelegationValidUntil, clinicTimezone } = usePage<{
+        maxDelegationValidUntil: string;
+        clinicTimezone: string;
+    }>().props;
     const abbreviation = timeZone ? zoneAbbreviation(timeZone) : undefined;
+    // Batas 30 hari dari server (D-597), dibaca dalam jam setempat cabang; tanpa pilihan cabang memakai zona klinik.
+    const max = isoToZonedDateTimeLocal(
+        maxDelegationValidUntil,
+        timeZone ?? clinicTimezone,
+    );
 
     return (
         <div className="grid gap-2">
@@ -167,6 +177,7 @@ export function ValidUntilField({
                 id={id}
                 type="datetime-local"
                 value={value}
+                max={max}
                 onChange={(event) => onChange(event.target.value)}
                 className="bg-card tabular-nums"
                 {...describedBy(errors, id, timeZone !== null)}

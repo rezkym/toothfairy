@@ -1,5 +1,9 @@
 import { Form, Head } from '@inertiajs/react';
 import SystemSettingController from '@/actions/App/Http/Controllers/Admin/SystemSettingController';
+import { AuditRetentionSection } from '@/components/admin/audit-retention-section';
+import type { AuditRetentionRow } from '@/components/admin/audit-retention-section';
+import { HelpContactSection } from '@/components/admin/help-contact-section';
+import type { HelpContact } from '@/components/admin/help-contact-section';
 import { SettingsSection } from '@/components/admin/settings-section';
 import { errorProps, FocusFirstError } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
@@ -12,15 +16,22 @@ import { index } from '@/routes/admin/settings';
 /** Props kontrak D-108 (domains/11-admin-settings/backend.md §5): hanya key terdaftar. */
 type Props = {
     systemSettings: { default_session_capacity: number };
+    /** 15 baris menurut urutan server (kontrak PK-16a, domains/11-admin-settings/backend.md §5). */
+    auditRetention: AuditRetentionRow[];
+    helpContact: HelpContact;
 };
 
 const FIELDS = ['default_session_capacity'];
 
 /**
- * `admin/settings` (domains/11-admin-settings/ui.md §2, OPS-07, SCHED-07; teks D-109): satu seksi "Kuota default sesi" berisi satu field
- * dan satu tombol Simpan. Galat server `value` ditautkan ke field, galat `key` tampil di atas tombol.
+ * `admin/settings` (domains/11-admin-settings/ui.md §2, OPS-07, SCHED-07; teks D-109): seksi "Kuota default sesi" (satu field, satu tombol
+ * Simpan), seksi "Masa simpan catatan aktivitas" (D-605), dan seksi "Kontak bantuan" (D-610, D-614). Galat server `value` ditautkan ke field, galat `key` tampil di atas tombol.
  */
-export default function Settings({ systemSettings }: Props) {
+export default function Settings({
+    systemSettings,
+    auditRetention,
+    helpContact,
+}: Props) {
     const capacity = systemSettings.default_session_capacity;
 
     return (
@@ -118,6 +129,10 @@ export default function Settings({ systemSettings }: Props) {
                         }}
                     </Form>
                 </SettingsSection>
+
+                <AuditRetentionSection rows={auditRetention} />
+
+                <HelpContactSection helpContact={helpContact} />
             </div>
         </>
     );

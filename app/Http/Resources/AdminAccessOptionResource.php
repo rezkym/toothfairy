@@ -7,9 +7,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Arr;
 
 /**
- * Opsi role atau izin untuk sheet `admin/users`; `assignable` hanya ada pada opsi role [D-213].
+ * Opsi role untuk sheet dan filter `admin/users` [D-213].
  *
- * @property array{name: string, label: string, assignable?: bool} $resource
+ * @property array{name: string, label: string, assignable: bool} $resource
  */
 class AdminAccessOptionResource extends JsonResource
 {

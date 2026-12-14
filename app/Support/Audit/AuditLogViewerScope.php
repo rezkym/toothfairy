@@ -9,10 +9,10 @@ use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Activity;
 
 /**
- * Lingkup riwayat perubahan yang boleh dilihat satu pemirsa [D-250, D-244 butir 6, P4, P7]. Ditentukan ROLE, bukan izin langsung:
- * Superadmin dan pemegang izin tanpa role Admin/dokter/asisten (P4) = `all`; Admin = catatan cabangnya (P7); dokter = praktik
- * sendiri + `medical-*` kunjungannya; asisten = operasional praktik dokter yang ia bantu (assignment Active saat dibaca, tidak
- * pernah `medical-*`); akun ganda = gabungan (`medical-*` hanya dari lingkup dokter).
+ * Lingkup riwayat perubahan yang boleh dilihat satu pemirsa [D-250, D-244 butir 6, P7, D-439, D-581]. Ditentukan ROLE, bukan izin langsung:
+ * Superadmin = `all`; Admin = catatan cabangnya (P7); dokter = praktik sendiri + `medical-*` kunjungannya; asisten = operasional
+ * praktik dokter yang ia bantu (assignment Active saat dibaca, tidak pernah `medical-*`); akun ganda = gabungan (`medical-*`
+ * hanya dari lingkup dokter). Akun tanpa satu pun role itu tidak melihat apa pun (gagal-tertutup; halamannya sudah 403).
  */
 final class AuditLogViewerScope
 {
@@ -37,7 +37,7 @@ final class AuditLogViewerScope
 
     public static function for(User $viewer): self
     {
-        if ($viewer->hasRole('superadmin') || ! $viewer->hasAnyRole(['admin', 'doctor', 'assistant'])) {
+        if ($viewer->hasRole('superadmin')) {
             return new self($viewer, self::ALL, false, false, false, []);
         }
 

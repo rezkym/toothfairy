@@ -266,12 +266,13 @@ it('ACCESS-08, ACCESS-09, D-222: akun tanpa branches.manage ditolak walaupun pun
     $this->assertDatabaseCount('activity_log', 0);
 })->with([null, 'patient', 'assistant', 'doctor', 'admin']);
 
-it('ACCESS-09, D-222, D-244 (P4): pemegang izin branches.manage eksplisit non-Admin boleh, superadmin tanpa izin ditolak', function () {
-    // D-244 (3): Admin tanpa cabang ditolak gerbang; pemegang izin non-Admin (tanpa role) menjaga maksud 'izin = lingkup' (P4).
+it('ACCESS-09, D-222, D-244 (P4), D-439, D-555: pemegang izin branches.manage eksplisit non-Admin ditolak, superadmin tanpa izin juga ditolak', function () {
+    // D-244 (3): Admin tanpa cabang ditolak gerbang; D-439: izin langsung tanpa role Superadmin tidak membuka ubah cabang praktik dokter.
+    dbmLink($this->doctor, $this->branchA);
     $admin = User::factory()->withCurrentConsent()->create();
     $admin->givePermissionTo('branches.manage');
-    dbmPut($admin, $this->doctor, ['branch_ids' => [$this->branchA->id]])->assertRedirect();
-    expect(Activity::query()->sole()->causer_id)->toBe($admin->id);
+    dbmPut($admin, $this->doctor, ['branch_ids' => []])->assertForbidden();
+    expect(Activity::query()->count())->toBe(0)->and(dbmActiveBranchIds($this->doctor))->toBe([$this->branchA->id]);
 
     Role::findByName('superadmin', 'web')->revokePermissionTo('branches.manage');
     $this->superadmin->unsetRelation('roles');

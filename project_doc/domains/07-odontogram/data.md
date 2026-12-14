@@ -94,7 +94,7 @@ Sumber: `2026_11_20_120000_create_patient_dentition_preferences_table.php:11–1
 
 ### 2.2 Baris aktif dan riwayat
 - Baris aktif = `superseded_at IS NULL`. Scope `active()` di `OdontogramEntry.php:35–38` dan `PeriodontalMeasurement.php:44–47` mengualifikasi kolom agar aman bersama join.
-- Semua pembaca isi odontogram dan ukuran periodontal wajib lewat baris aktif. Relasi `Visit::odontogramEntries()` hanya memuat entri aktif (`app/Models/Visit.php:120–123`); `Visit::periodontalMeasurements()` hanya ukuran aktif, urut `tooth_number` lalu `id` (`Visit.php:126–129`).
+- Semua pembaca isi odontogram dan ukuran periodontal wajib lewat baris aktif. Relasi `Visit::odontogramEntries()` hanya memuat entri aktif (`app/Models/Visit.php:121–124`); `Visit::periodontalMeasurements()` hanya ukuran aktif, urut `tooth_number` lalu `id` (`Visit.php:127–130`).
 - Simpan = ganti set: baris aktif lama diberi `superseded_at` dan `updated_at` = waktu simpan, lalu baris baru ditulis (`SaveOdontogram.php:50–55`; periodontal `SavePeriodontalTooth.php:35–46`). Tidak ada `DELETE` pada keempat tabel.
 - Kiriman yang sama dengan set aktif (urutan diabaikan) tidak menulis apa pun dan tidak mengaudit (`SaveOdontogram.php:44–48`; `SavePeriodontalTooth.php:28–30`). Pengecualian: simpan jenis gigi selalu menulis dan mengaudit (§2.5).
 - Set kosong (`[]`) sah: semua baris aktif ditandai diganti tanpa baris baru. Untuk periodontal, set kosong per gigi mengakhiri ukuran aktif gigi itu.
@@ -117,11 +117,11 @@ Sumber: `2026_11_20_120000_create_patient_dentition_preferences_table.php:11–1
 ### 2.6 Audit dan retensi
 - Simpan odontogram: log `medical-records`, aksi `save_odontogram`, properti `old`, `new`, `method` (`direct`, `delegation` + `delegation_ids` + `giver_user_id`, atau `approval` + `change_request_id`) (`SaveOdontogram.php:56–58`).
 - Simpan periodontal: log `medical-records`, aksi `save_periodontal` (`SavePeriodontalTooth.php:48–50`).
-- Simpan jenis gigi: log `patients`, aksi `update_patient_dentition`, properti `old`, `new`, `visit_id` (`SetPatientDentition.php:33–35`).
+- Simpan jenis gigi: log `medical-records`, aksi `update_patient_dentition`, properti `old`, `new`, `visit_id` (`SetPatientDentition.php`).
 - Kondisi gigi: log `tooth-conditions`, aksi `create_tooth_condition` dan `update_tooth_condition`, properti `code`, `before`, `after` (`CreateToothCondition.php:34–36`, `UpdateToothCondition.php:34–36`).
-- Di tampilan audit, aksi `save_odontogram`, `save_periodontal`, dan `update_patient_dentition` bertanda terbatas (`restricted`): isi `old`/`new` tidak ditampilkan kepada pembaca yang tidak berhak, dan hanya properti info yang diizinkan yang tampil (`app/Http/Resources/AuditLogResource.php:50,56,57`); log `tooth-conditions` tampil dengan diff (`AuditLogResource.php:42`). Pembatasan tampilan dimiliki [10-reports-audit](../10-reports-audit/spec.md).
-- Pembersihan audit lama tidak menghapus log `medical-records` dan `medical-files` (`app/Actions/Admin/CleanAuditLogs.php:16`); log `patients` ikut pembersihan umum.
-- **Aturan yang disetujui:** riwayat perubahan jenis gigi disimpan di kelompok jejak medis yang tidak dibersihkan, termasuk penanganan jejak lama yang masih ada di kelompok biasa. **Keadaan kode sekarang:** aksi `update_patient_dentition` masih ditulis ke log `patients` (`SetPatientDentition.php:33`), yang tidak termasuk `RETAINED_LOG_NAMES` (`CleanAuditLogs.php:16`). Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md). Aturan retensi dan kelompok log: [04-security-privacy.md](../../04-security-privacy.md) §Audit dan [10-reports-audit](../10-reports-audit/spec.md).
+- Di tampilan audit, aksi `save_odontogram`, `save_periodontal`, dan `update_patient_dentition` bertanda terbatas (`restricted`): isi `old`/`new` tidak ditampilkan kepada pembaca yang tidak berhak, dan hanya properti info yang diizinkan yang tampil (`app/Http/Resources/AuditLogResource.php`); log `tooth-conditions` tampil dengan diff (`AuditLogResource.php:42`). Pembatasan tampilan dimiliki [10-reports-audit](../10-reports-audit/spec.md).
+- Pembersihan audit lama tidak menghapus empat kelompok terkunci, termasuk `medical-records` (`CleanAuditLogs::RETAINED_LOG_NAMES`).
+- Riwayat perubahan jenis gigi disimpan di `medical-records` (tidak dibersihkan); jejak lama dipindah dari `patients` satu kali oleh migrasi `2026_12_14_100000_move_audit_log_groups_for_medical_edit_rights_and_dentition` (hanya `log_name`). Isi tersembunyi penuh di halaman Audit log; Admin, dokter, dan asisten tidak melihatnya. Aturan retensi dan kelompok log: [04-security-privacy.md](../../04-security-privacy.md) §Audit dan [10-reports-audit](../10-reports-audit/spec.md).
 
 ## 3. Transaksi & locking
 

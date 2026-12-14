@@ -48,7 +48,7 @@ whatsapp-service -(callback HMAC: hasil akhir, status sambungan)-> Laravel
 
 ## 2. Peran yang terlibat
 
-**Keadaan sekarang:** hak `whatsapp.manage` dipegang role Superadmin (`database/seeders/RoleAndPermissionSeeder.php:39`); rute `admin/whatsapp` dijaga `can:whatsapp.manage` (`routes/admin.php:48-49`). Pasien hanya menerima OTP dan tidak berinteraksi dengan service. Model hak akses milik [02-access-organization](../02-access-organization/spec.md).
+**Keadaan sekarang:** hak `whatsapp.manage` dipegang role Superadmin (`database/seeders/RoleAndPermissionSeeder.php:39`); rute `admin/whatsapp` dijaga FormRequest dengan ability `manage-whatsapp` (role `superadmin` dan izin `whatsapp.manage`). Pasien hanya menerima OTP dan tidak berinteraksi dengan service. Model hak akses milik [02-access-organization](../02-access-organization/spec.md).
 
 **Rancangan disetujui:** hak per nomor.
 
@@ -167,7 +167,7 @@ Catatan ID: OPS-06 dihapus. OPS-07 dan OPS-09 dimiliki [11-admin-settings](../11
    - tak terdaftar: bila nomor utama sanggup mengirim selama jendela itu, teks netral yang sama; bila tidak (terputus atau kiriman OTP lain di jendela itu gagal karena sambungan), pesan gagal yang sama;
    - sisa yang diterima: kegagalan khusus satu nomor saat sambungan sehat (jarang) hanya terlihat pada nomor terdaftar.
 6. Pesan dan waktu respons seragam untuk nomor terdaftar dan tidak.
-7. Tanpa nomor bantuan di pengaturan: "Hubungi petugas klinik." (satu teks yang sama di semua tempat). Teks cek awal sekarang "Hubungi asisten klinik." (§4.4) diganti teks kontak bantuan ini; belum diterapkan di kode, pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md). Pengaturan kontak bantuan dimiliki [11-admin-settings](../11-admin-settings/spec.md); teks pemakaiannya di halaman OTP dimiliki [01-auth-account](../01-auth-account/ui.md).
+7. Tanpa nomor bantuan di pengaturan: "Hubungi petugas klinik." (satu teks yang sama di semua tempat). Teks cek awal sekarang "Hubungi asisten klinik." (§4.4) diganti teks kontak bantuan ini; belum diterapkan di kode, pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md). Pengaturan Kontak bantuan (Nomor bantuan klinik dan Jam layanan) sudah ada di `admin/settings` dan dimiliki [11-admin-settings](../11-admin-settings/spec.md); pemakaiannya di pesan dan halaman OTP belum diterapkan. Teks pemakaiannya di halaman OTP dimiliki [01-auth-account](../01-auth-account/ui.md).
 8. Tombol "Kirim ulang kode" muncul sesuai jeda bertahap. Permintaan baru membuat kode lama kedaluwarsa dan percobaan kirim kode lama berhenti; mekanisme tepatnya `[VERIFIKASI saat tiket]` (Laravel menandai atau service mengecek).
 9. Verifikasi kode tetap: berlaku 5 menit, salah maksimum 5, token 15 menit. Dua verifikasi bersamaan dilindungi `lockForUpdate` (`app/Actions/Otp/VerifyPasswordResetOtp.php:26,31-38`); satu tes balapan baru adalah pekerjaan terpisah (§8 butir 1, pemilik [01-auth-account/tests.md](../01-auth-account/tests.md)).
 - Coba ulang kirim OTP di service: langsung, +5 dtk, +15 dtk; gagal ketiganya (sekitar 20 dtk) menghasilkan pesan gagal. Selesai sebelum tombol kirim ulang pertama (30 dtk).
@@ -313,7 +313,7 @@ Tautan: [09-open-items.md](../../09-open-items.md) §OQ.
 4. Kontrak endpoint baru dan callback.
 5. Laravel: catatan pengiriman diperluas dan penerima event.
 6. Alur OTP baru (§4.11).
-7. Kontak bantuan dan "Nomor kontak cabang".
+7. Pemakaian Kontak bantuan dan "Nomor kontak cabang" di pesan (pengaturan dan kolomnya sudah ada).
 8. Pengirim per cabang dan penerima pemberitahuan.
 P. Pemicu dan pop-up "Kirim WhatsApp" di enam aksi petugas serta kiriman otomatis ([09-notifications/spec.md](../09-notifications/spec.md#44-pemberitahuan-whatsapp-perubahan-pendaftaran-pemicu-dan-pop-up-petugas) butir 3 sampai 8); dikerjakan setelah bagian 8.
 9. Teks pesan dan petunjuk kolom Alasan.

@@ -26,7 +26,11 @@ Indeks: kunci primer `key`; indeks FK `updated_by_user_id` (otomatis dari FK).
 
 Model `App\Models\SystemSetting`: `fillable` `key`, `value`, `updated_by_user_id`; atribut `#[Table(key: 'key', keyType: 'string', incrementing: false)]` (`app/Models/SystemSetting.php:12-13`). Kunci primer tidak diberi cast enum (Laravel melarang cast kunci primer); validasi kunci lewat enum dilakukan di FormRequest ([backend.md](backend.md) §2).
 
-Satu kunci terdaftar: `default_session_capacity` (enum `App\Enums\SystemSettingKey::DefaultSessionCapacity`, `app/Enums/SystemSettingKey.php:7`). Nilai bawaan seeder **5** (`database/seeders/SystemSettingSeeder.php:15`). Nilai yang boleh disimpan lewat layar: bilangan bulat 1 sampai 65535 ([backend.md](backend.md) §2). Arti kuota (dipakai form jadwal, sesi, dan onboarding sebagai isian awal) dimiliki [03-schedule-sessions](../03-schedule-sessions/spec.md); domain ini hanya menyimpan nilainya.
+Empat kunci terdaftar di enum `App\Enums\SystemSettingKey`: `default_session_capacity` (`DefaultSessionCapacity`), `audit_retention` (`AuditRetention`, di bawah), `help_contact_phone` (`HelpContactPhone`), dan `help_contact_hours` (`HelpContactHours`). Nilai bawaan seeder **5** (`database/seeders/SystemSettingSeeder.php:15`). Nilai yang boleh disimpan lewat layar: bilangan bulat 1 sampai 65535 ([backend.md](backend.md) §2). Arti kuota (dipakai form jadwal, sesi, dan onboarding sebagai isian awal) dimiliki [03-schedule-sessions](../03-schedule-sessions/spec.md); domain ini hanya menyimpan nilainya.
+
+Kunci `audit_retention` (D-602): `value` berupa peta JSON `log_name` → `1`, `2`, `3`, `5`, `10`, atau `null` (Selamanya), hanya untuk sebelas kelompok yang dapat diatur ([10-reports-audit/spec.md](../10-reports-audit/spec.md) §4.4). Tanpa seeder: baris dibuat oleh `UpdateAuditRetention` saat pertama kali ada perubahan; tanpa baris atau tanpa kelompok di peta, masa simpannya 1 tahun (365 hari). Satu baris dibaca `AuditRetention::stored()` oleh pembersihan harian, `ListAuditRetention`, dan `UpdateAuditRetention`; nilai di luar pilihan dianggap tidak ada. Kunci ini tidak boleh ditulis lewat `admin.settings.update`.
+
+**Kunci Kontak bantuan** ([spec.md](spec.md) §4.A.2a): `help_contact_phone` dan `help_contact_hours` bernilai JSON teks. Tidak ada seeder dan tidak ada migrasi: baris yang belum ada berarti belum diisi. Pengosongan jam layanan disimpan sebagai literal JSON `null` (kolom `value` NOT NULL, sehingga bukan SQL NULL) dan dibaca sebagai `null` seperti baris yang tidak ada. Kolom opsional "Nomor kontak cabang" pada data cabang dimiliki [02-access-organization/data.md](../02-access-organization/data.md).
 
 Pembaca nilai di domain lain: `app/Http/Controllers/Staff/SessionController.php:55`, `app/Http/Controllers/Staff/PracticeScheduleController.php:47`, `app/Http/Controllers/Staff/AssignmentOnboardingController.php:62` (semua `findOrFail('default_session_capacity')->value`).
 
@@ -71,15 +75,11 @@ Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-
 
 Pemilik aturan kuota dan jadwal adalah [03-schedule-sessions](../03-schedule-sessions/spec.md); domain ini hanya menyimpan dan menampilkan nilainya.
 
-### B. Rancangan disetujui: pengaturan kontak bantuan
-
-Dua pengaturan baru milik Superadmin: "Nomor bantuan klinik" dan "Jam layanan" (opsional). Dipakai di halaman Lupa sandi dan di pesan gagal kirim OTP (teks pemakaian dimiliki [01-auth-account](../01-auth-account/spec.md)). Kolom opsional "Nomor kontak cabang" pada data cabang dimiliki [02-access-organization/data.md](../02-access-organization/data.md). Bentuk simpan (kunci baru di `SystemSettingKey` dengan nilai json teks, atau tabel lain), format nomor, dan batas panjang `[VERIFIKASI saat tiket]`; keadaan kode sekarang hanya mengizinkan satu kunci bernilai bilangan bulat (§1.A).
-
 ### B. Rancangan disetujui: pengaturan masa simpan catatan aktivitas
 
 Masa simpan diatur Superadmin per kelompok catatan aktivitas, ditambah satu baris "Pengiriman WhatsApp". Aturan, daftar kelompok, kelompok terkunci, nilai bawaan, dan pembersihan dimiliki [10-reports-audit/spec.md](../10-reports-audit/spec.md) §4.4 dan §6.1; baris "Pengiriman WhatsApp" mengatur catatan `whatsapp_delivery_attempts` ([12-whatsapp-service/data.md](../12-whatsapp-service/data.md) §1). Domain ini hanya menyimpan nilai pilihan Superadmin; aturan layar dan validasinya di [spec.md](spec.md) §4.B.3 dan [ui.md](ui.md).
 
-Bentuk simpan masa simpan per kelompok (di `system_settings` atau tabel lain), nama `log_name` kelompok baru, perlakuan catatan tanpa nama kelompok, dan batas aksi `revoke_assignment` `[VERIFIKASI saat tiket]`. Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md). Keadaan pembersihan sekarang: [10-reports-audit/spec.md](../10-reports-audit/spec.md) §4.4. Aturan retensi umum: [04-security-privacy.md](../../04-security-privacy.md).
+Keadaan kode sekarang: bentuk simpan masa simpan per kelompok ada di §1.A (kunci `audit_retention`); nama kelompok baru `medical-edit-rights`, perlakuan catatan tanpa nama kelompok (365 hari), dan batas aksi `revoke_assignment` (tetap di `access`) ditetapkan di [10-reports-audit/spec.md](../10-reports-audit/spec.md) §4.4. Baris "Pengiriman WhatsApp" belum ada di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md). Aturan retensi umum: [04-security-privacy.md](../../04-security-privacy.md).
 
 ## 2. Invarian
 
@@ -87,7 +87,7 @@ Bentuk simpan masa simpan per kelompok (di `system_settings` atau tabel lain), n
 |---|---|---|
 | `(consent_type, version)` unik | indeks unik basis data | migrasi `consent_texts` `:24` |
 | Nomor versi baru = versi terbesar jenis itu + 1 (1 bila belum ada), meski ada lubang atau versi nonaktif yang lebih tinggi | `ResolveNextConsentTextVersion`, dipakai `CreateConsentTextVersion` dan `ConsentTextFactory` | `app/Actions/Consents/ResolveNextConsentTextVersion.php:13-15`; `CreateConsentTextVersion.php:25` |
-| Versi yang sudah tersimpan tidak pernah berubah isinya (`title`, `body`) dan tidak pernah dihapus; tidak ada route ubah, hapus, atau nonaktifkan | tidak adanya route; hanya `is_active`, `published_by_user_id`, `published_at` yang ditulis ulang saat aktivasi | `routes/admin.php:23-26`; `tests/Feature/Admin/ConsentTextManagementTest.php:245` |
+| Versi yang sudah tersimpan tidak pernah berubah isinya (`title`, `body`) dan tidak pernah dihapus; tidak ada route ubah, hapus, atau nonaktifkan | tidak adanya route; hanya `is_active`, `published_by_user_id`, `published_at` yang ditulis ulang saat aktivasi | `routes/admin.php:27-30`; `tests/Feature/Admin/ConsentTextManagementTest.php:245` |
 | Versi baru selalu `is_active = false`, tanpa penerbit dan tanpa waktu terbit | `CreateConsentTextVersion` | `CreateConsentTextVersion.php:28` |
 | Paling banyak satu versi aktif per jenis | `PublishConsentText` (transaksi, bukan batasan basis data; migrasi tidak punya indeks unik `is_active`) | `app/Actions/Consents/PublishConsentText.php:19-30`; data lama dengan dua aktif dirapikan jadi satu: `ConsentTextManagementTest.php:141` |
 | Mengaktifkan versi yang sudah menjadi satu-satunya aktif = tanpa tulis dan tanpa audit | `PublishConsentText` | `PublishConsentText.php:24-26`; `ConsentTextManagementTest.php:195` |
@@ -96,8 +96,8 @@ Bentuk simpan masa simpan per kelompok (di `system_settings` atau tabel lain), n
 | `title` maksimal 200 karakter; `body` maksimal 20000 karakter | FormRequest (kolom `body` longText tidak membatasi) | `StoreConsentTextRequest.php:13,25-26` |
 | `body` disimpan apa adanya (tanpa `strip_tags`); HTML mentah tampil sebagai teks | `CreateConsentTextVersion` dan komponen render | `ConsentTextManagementTest.php:100`; `resources/js/components/consents/consent-text-body.tsx:4-11` |
 | Versi `consent_texts` yang sudah dirujuk `consents` tidak dapat dihapus | FK `restrictOnDelete` | migrasi `consents` `:17` |
-| `system_settings.key` unik (kunci primer) dan hanya kunci terdaftar yang dapat ditulis lewat layar | kunci primer; `Rule::enum(SystemSettingKey::class)` | `UpdateSystemSettingRequest.php:23` |
-| Baris pengaturan yang hilang menghasilkan 404 tanpa nilai cadangan dan tanpa membuat baris | `findOrFail` | `SystemSettingController.php:25`; `UpdateSystemSetting.php:15`; `tests/Feature/Admin/SystemSettingManagementTest.php:135` |
+| `system_settings.key` unik (kunci primer) dan hanya kunci terdaftar yang dapat ditulis lewat layar | kunci primer; `Rule::enum(SystemSettingKey::class)` | `UpdateSystemSettingRequest.php:24` |
+| Baris pengaturan yang hilang menghasilkan 404 tanpa nilai cadangan dan tanpa membuat baris | `findOrFail` | `SystemSettingController.php:28`; `UpdateSystemSetting.php:15`; `tests/Feature/Admin/SystemSettingManagementTest.php:135` |
 | Nilai sama dengan nilai tersimpan = tanpa tulis ulang, tanpa ubah `updated_by_user_id`, tanpa audit | `UpdateSystemSetting` | `UpdateSystemSetting.php:16-18`; `SystemSettingManagementTest.php:55` |
 | Akun yang masih dirujuk `updated_by_user_id` atau `published_by_user_id` tidak dapat dihapus | FK `restrictOnDelete` | kedua migrasi |
 

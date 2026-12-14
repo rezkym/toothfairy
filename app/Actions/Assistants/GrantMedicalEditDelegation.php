@@ -34,7 +34,7 @@ class GrantMedicalEditDelegation
                 'allowed_fields' => $attributes['allowed_fields'], 'can_manage_visibility' => $attributes['can_manage_visibility'],
                 'valid_until' => Date::parse($attributes['valid_until'])->utc(), 'status' => DelegationStatus::Active,
             ]);
-            activity('access')->causedBy($actor)->performedOn($delegation)->withProperties([
+            activity('medical-edit-rights')->causedBy($actor)->performedOn($delegation)->withProperties([
                 'giver_user_id' => $actor->id, 'receiver_user_id' => $assistant->id,
                 'scope' => ['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'delegation_id' => $delegation->id],
                 'before' => ['status' => null],

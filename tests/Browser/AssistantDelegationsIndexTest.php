@@ -6,7 +6,6 @@ use App\Models\DoctorBranch;
 use App\Models\MedicalEditDelegation;
 use App\Models\MedicalEditDelegationRequest;
 use App\Models\User;
-use Carbon\CarbonImmutable;
 
 /**
  * ACCESS-10, domains/06-clinical-records/ui.md §1 Delegasi, D-32; halaman `staff/delegations/index` untuk asisten (MT-T6.3a-02 bagian B): domains/06-clinical-records/ui.md §2.6
@@ -80,6 +79,8 @@ it('D-173, D-174: tanpa pasangan dokter–cabang aktif tombol Minta izin edit no
 
 it('ACCESS-10, D-36, D-38, D-172, D-174: Minta izin edit — sheet berisi dokter dan cabang terpilih, 8 field tanpa Catatan internal, izin tampilan, berlaku sampai, alasan; ajukan → toast, baris Menunggu, sheet tertutup, fokus kembali', function () {
     [$owner, $branch, $assistant] = assistantDelegationSetup();
+    // D-502: dalam batas 30 hari; jam setempat cabang (WITA) 17.00.
+    $validUntil = now('Asia/Makassar')->addDays(10)->setTime(17, 0);
 
     $page = assistantDelegationPage();
     $page->click('@request-delegation-button')
@@ -96,7 +97,7 @@ it('ACCESS-10, D-36, D-38, D-172, D-174: Minta izin edit — sheet berisi dokter
         ->assertSeeIn('@save-delegation-request-button', 'Ajukan permintaan')
         ->assertSeeIn('@cancel-delegation-request-button', 'Kembali')
         ->click('@field-option-diagnosis')
-        ->fill('#requested_valid_until', '2036-11-20T17:00')
+        ->fill('#requested_valid_until', $validUntil->format('Y-m-d\TH:i'))
         ->fill('#reason', 'Membantu melengkapi diagnosis.')
         ->press('@save-delegation-request-button')
         ->assertSee('Permintaan delegasi edit berhasil diajukan.')
@@ -111,7 +112,7 @@ it('ACCESS-10, D-36, D-38, D-172, D-174: Minta izin edit — sheet berisi dokter
         ->and($request->requested_fields)->toBe(['diagnosis'])
         ->and($request->can_manage_visibility)->toBeFalse()
         ->and($request->reason)->toBe('Membantu melengkapi diagnosis.')
-        ->and($request->requested_valid_until->equalTo(CarbonImmutable::parse('2036-11-20 09:00:00', 'UTC')))->toBeTrue();
+        ->and($request->requested_valid_until->equalTo($validUntil))->toBeTrue();
     $page->assertSeeIn('@delegations-tab-permintaan-pill', '1')
         ->click('@delegations-tab-permintaan')
         ->assertSeeIn("@my-delegation-request-{$request->id}-status", 'Menunggu')

@@ -20,7 +20,8 @@ class UpdateSystemSettingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'key' => ['bail', 'required', Rule::enum(SystemSettingKey::class)],
+            // D-602, D-610: masa simpan catatan audit dan Kontak bantuan punya rute dan bentuk nilainya sendiri; lewat rute kuota ditolak seperti key asing.
+            'key' => ['bail', 'required', Rule::enum(SystemSettingKey::class)->only([SystemSettingKey::DefaultSessionCapacity])],
             'value' => ['bail', 'required', 'integer', 'min:1', 'max:65535'],
         ];
     }

@@ -34,7 +34,7 @@ class StaffMedicalRecordResource extends JsonResource
         $medicalRecord['version'] = $record?->version;
 
         $canRequestChange = $request->user()->can('create', [MedicalChangeRequest::class, $this->resource]);
-        $latest = $record && $request->user()->hasRole('assistant') && ! $request->user()->can('reviewAny', MedicalChangeRequest::class)
+        $latest = $record && $request->user()->can('actsAsAssistant', $this->resource)
             ? MedicalChangeRequest::query()->where('medical_record_id', $record->id)->where('requested_by_user_id', $request->user()->id)
                 ->orderByDesc('created_at')->orderByDesc('id')->first() : null;
 

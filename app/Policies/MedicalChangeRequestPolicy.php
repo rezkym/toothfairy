@@ -9,6 +9,8 @@ use Illuminate\Auth\Access\Response;
 
 class MedicalChangeRequestPolicy
 {
+    public function __construct(private readonly VisitPolicy $visitPolicy) {}
+
     public function viewAny(User $user): bool
     {
         if ($user->hasRole('superadmin') || ! $user->can('medical-records.view')) {
@@ -30,6 +32,11 @@ class MedicalChangeRequestPolicy
     {
         if ($user->hasRole('superadmin') || ! $user->hasRole('assistant')
             || ! $user->can('medical-records.request-change') || ! $user->can('medical-records.view')) {
+            return Response::deny();
+        }
+
+        // D-599 butir 1: akun dokter sekaligus asisten pada kunjungan miliknya memakai aturan dokter pemilik (tidak mengajukan).
+        if ($this->visitPolicy->ownsVisit($user, $visit)) {
             return Response::deny();
         }
 

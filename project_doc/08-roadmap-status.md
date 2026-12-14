@@ -87,47 +87,49 @@ Berkas ini memiliki **status** tiap pekerjaan; **isi** tiap butir (apa yang dike
 
 Urutan jalan gelombang 1 (paling banyak dua mandor bersamaan): paket `G1-hak-akses` bersama `G1-keamanan`, lalu `G1-rekam-medis` bersama `G1-cabang`. Urutan dalam paket: `G1-hak-akses` PK-07 lalu PK-11; `G1-rekam-medis` PK-12, PK-13, lalu PK-16 (PK-16 memakai hasil PK-07 dan PK-12, jadi dimulai setelah `G1-hak-akses` masuk `pre-staging`); `G1-keamanan` PK-01 dan PK-03, PK-02 lalu PK-05, PK-04; `G1-cabang` PK-09 lalu PK-14.
 
+Urutan jalan gelombang 2 (paling banyak dua mandor bersamaan): paket `G2-cabang` bersama `G2-antrean`, lalu `G2-sesi` setelah keduanya masuk `pre-staging`, karena PK-22, PK-27, dan PK-31 sama-sama menyentuh `SaveSession.php`, PK-23 dan PK-24 berbagi lima FormRequest dengan PK-29, dan batas sesi manual PK-23 memakai jam buka PK-15. Urutan dalam paket: `G2-cabang` PK-15, PK-06, PK-29, lalu PK-59; `G2-antrean` PK-31, PK-32, PK-33 (termasuk PK-37 bagian d), PK-34, PK-35, lalu PK-36; `G2-sesi` PK-22, PK-25, PK-27 (dengan PK-28a dan PK-28b), PK-23 (dengan PK-24), lalu PK-10.
+
 | No | Pekerjaan | Kelompok | Gelombang | Paket | Prasyarat keras | Status |
 |---|---|---|---|---|---|---|
-| PK-01 | Cookie sesi aman di contoh konfigurasi (digabung dengan PK-03) | Keamanan dan konfigurasi | G1 | G1-keamanan | — | belum |
-| PK-02 | Header keamanan global di aplikasi | Keamanan dan konfigurasi | G1 | G1-keamanan | — | belum |
-| PK-03 | Level log per lingkungan (digabung dengan PK-01) | Keamanan dan konfigurasi | G1 | G1-keamanan | — | belum |
-| PK-04 | Pembatas laju verifikasi OTP dan reset sandi | Keamanan dan konfigurasi | G1 | G1-keamanan | — | belum |
-| PK-05 | Alamat asli pengunjung lewat proxy tepercaya | Keamanan dan konfigurasi | G1 | G1-keamanan | — | belum |
-| PK-06 | Perluasan hak Admin cabang | Akses dan organisasi | G2 | ditetapkan sebelum gelombang dimulai | PK-09 (bagian zona waktu) | belum |
-| PK-07 | Hapus izin langsung per akun | Akses dan organisasi | G1 | G1-hak-akses | — | belum |
+| PK-01 | Cookie sesi aman di contoh konfigurasi (digabung dengan PK-03) | Keamanan dan konfigurasi | G1 | G1-keamanan | — | di staging |
+| PK-02 | Header keamanan global di aplikasi | Keamanan dan konfigurasi | G1 | G1-keamanan | — | di staging |
+| PK-03 | Level log per lingkungan (digabung dengan PK-01) | Keamanan dan konfigurasi | G1 | G1-keamanan | — | di staging |
+| PK-04 | Pembatas laju verifikasi OTP dan reset sandi | Keamanan dan konfigurasi | G1 | G1-keamanan | — | di staging |
+| PK-05 | Alamat asli pengunjung lewat proxy tepercaya | Keamanan dan konfigurasi | G1 | G1-keamanan | — | di staging |
+| PK-06 | Perluasan hak Admin cabang | Akses dan organisasi | G2 | G2-cabang | PK-09 (bagian zona waktu) | belum |
+| PK-07 | Hapus izin langsung per akun | Akses dan organisasi | G1 | G1-hak-akses | — | di staging |
 | PK-08 | Kebijakan WhatsApp per cabang untuk Admin cabang (digabung dengan PK-44.10) | Akses dan organisasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.3, PK-07 | belum |
-| PK-09 | Zona waktu cabang hanya WIB, WITA, WIT | Akses dan organisasi | G1 | G1-cabang | — | belum |
-| PK-10 | Peringatan asisten bentrok lintas cabang | Akses dan organisasi | G2 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-11 | Dokter nonaktif menutup praktik | Akses dan organisasi | G1 | G1-hak-akses | — | belum |
-| PK-12 | Izin edit rekam medis paling lama 30 hari | Akses dan organisasi | G1 | G1-rekam-medis | — | belum |
-| PK-13 | Dokter dan asisten menyunting lewat izin edit | Akses dan organisasi | G1 | G1-rekam-medis | — | belum |
-| PK-14 | Kontak bantuan dan nomor kontak cabang (digabung dengan PK-44.7) | Akses dan organisasi | G1 | G1-cabang | — | belum |
-| PK-15 | Jam buka cabang | Akses dan organisasi | G2 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-16 | Hak ubah rekam medis dan masa simpan audit | Akses dan organisasi | G1 | G1-rekam-medis | — | belum |
+| PK-09 | Zona waktu cabang hanya WIB, WITA, WIT | Akses dan organisasi | G1 | G1-cabang | — | di staging |
+| PK-10 | Peringatan asisten bentrok lintas cabang | Akses dan organisasi | G2 | G2-sesi | — | belum |
+| PK-11 | Dokter nonaktif menutup praktik | Akses dan organisasi | G1 | G1-hak-akses | — | di staging |
+| PK-12 | Izin edit rekam medis paling lama 30 hari | Akses dan organisasi | G1 | G1-rekam-medis | — | di staging |
+| PK-13 | Dokter dan asisten menyunting lewat izin edit | Akses dan organisasi | G1 | G1-rekam-medis | — | di staging |
+| PK-14 | Kontak bantuan dan nomor kontak cabang (digabung dengan PK-44.7) | Akses dan organisasi | G1 | G1-cabang | — | di staging |
+| PK-15 | Jam buka cabang | Akses dan organisasi | G2 | G2-cabang | — | belum |
+| PK-16 | Hak ubah rekam medis dan masa simpan audit | Akses dan organisasi | G1 | G1-rekam-medis | — | di staging |
 | PK-17a | Jeda kirim ulang OTP dan teks gagal (sama dengan PK-44.1) | Auth dan akun | G3 | ditetapkan sebelum gelombang dimulai | PK-14 (bagian teks gagal dengan nomor) | belum |
 | PK-17b | Coba ulang OTP di layanan dan hasil kirim (sama dengan PK-44.6) | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.2, PK-44.4, PK-44.5 | belum |
 | PK-18 | Nama pasien ikut nama Profil (digabung dengan PK-19) | Auth dan akun | G3 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-19 | Uji Profil tidak mengubah pendaftaran (digabung dengan PK-18) | Auth dan akun | G3 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-20 | Peringatan pasien mirip dan NIK unik | Auth dan akun | G3 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-21 | Nomor HP opsional anggota keluarga | Auth dan akun | G3 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-22 | Sesi satu dokter tidak boleh bentrok | Jadwal, sesi, dan pendaftaran | G2 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-23 | Lama sesi tidak melebihi jam praktik (digabung dengan PK-24) | Jadwal, sesi, dan pendaftaran | G2 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-24 | Aturan toleransi pasien terlambat (digabung dengan PK-23) | Jadwal, sesi, dan pendaftaran | G2 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-25 | Slot terbit dan generator hanya sesi mendatang | Jadwal, sesi, dan pendaftaran | G2 | ditetapkan sebelum gelombang dimulai | — | belum |
+| PK-22 | Sesi satu dokter tidak boleh bentrok | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | belum |
+| PK-23 | Lama sesi tidak melebihi jam praktik (digabung dengan PK-24) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | belum |
+| PK-24 | Aturan toleransi pasien terlambat (digabung dengan PK-23) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | belum |
+| PK-25 | Slot terbit dan generator hanya sesi mendatang | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | belum |
 | PK-26 | Ubah jadwal membatalkan sesi kosong | Jadwal, sesi, dan pendaftaran | G3 | ditetapkan sebelum gelombang dimulai | PK-22, PK-25, PK-15 (bagian pembatalan saat jam buka menyempit), PK-58 (bagian syarat di dalam jam buka) | belum |
-| PK-27 | Sesi tidak batal bila ada pasien diperiksa (digabung dengan PK-28a dan PK-28b) | Jadwal, sesi, dan pendaftaran | G2 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-28a | Sesi batal membatalkan pendaftaran otomatis (digabung dengan PK-27) | Jadwal, sesi, dan pendaftaran | G2 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-28b | Notifikasi website dan daftar terdampak sesi batal (digabung dengan PK-27) | Jadwal, sesi, dan pendaftaran | G2 | ditetapkan sebelum gelombang dimulai | — | belum |
+| PK-27 | Sesi tidak batal bila ada pasien diperiksa (digabung dengan PK-28a dan PK-28b) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | belum |
+| PK-28a | Sesi batal membatalkan pendaftaran otomatis (digabung dengan PK-27) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | belum |
+| PK-28b | Notifikasi website dan daftar terdampak sesi batal (digabung dengan PK-27) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | belum |
 | PK-28W | Pesan WhatsApp karena sesi dibatalkan | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.8, PK-44.9, PK-44.P | belum |
-| PK-29 | Kuota awal dan batas per cabang | Jadwal, sesi, dan pendaftaran | G2 | ditetapkan sebelum gelombang dimulai | — | belum |
+| PK-29 | Kuota awal dan batas per cabang | Jadwal, sesi, dan pendaftaran | G2 | G2-cabang | — | belum |
 | PK-30 | Jadwal mundur dan tampilannya | Jadwal, sesi, dan pendaftaran | G3 | ditetapkan sebelum gelombang dimulai | PK-15 (bagian batas menit sesi manual) | belum |
-| PK-31 | Tidak ada pendaftaran aktif beririsan | Jadwal, sesi, dan pendaftaran | G2 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-32 | Alasan wajib saat pindah jadwal | Jadwal, sesi, dan pendaftaran | G2 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-33 | Aksi antrean hanya pada hari sesi (termasuk PK-37 bagian d) | Jadwal, sesi, dan pendaftaran | G2 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-34 | Satu pasien per dokter, tolak Panggil | Jadwal, sesi, dan pendaftaran | G2 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-35 | Tidak Hadir mengembalikan kuota seketika | Jadwal, sesi, dan pendaftaran | G2 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-36 | Ringkasan antrean publik hanya-baca | Jadwal, sesi, dan pendaftaran | G2 | ditetapkan sebelum gelombang dimulai | — | belum |
+| PK-31 | Tidak ada pendaftaran aktif beririsan | Jadwal, sesi, dan pendaftaran | G2 | G2-antrean | — | belum |
+| PK-32 | Alasan wajib saat pindah jadwal | Jadwal, sesi, dan pendaftaran | G2 | G2-antrean | — | belum |
+| PK-33 | Aksi antrean hanya pada hari sesi (termasuk PK-37 bagian d) | Jadwal, sesi, dan pendaftaran | G2 | G2-antrean | — | belum |
+| PK-34 | Satu pasien per dokter, tolak Panggil | Jadwal, sesi, dan pendaftaran | G2 | G2-antrean | — | belum |
+| PK-35 | Tidak Hadir mengembalikan kuota seketika | Jadwal, sesi, dan pendaftaran | G2 | G2-antrean | — | belum |
+| PK-36 | Ringkasan antrean publik hanya-baca | Jadwal, sesi, dan pendaftaran | G2 | G2-antrean | — | belum |
 | PK-37 | Rumus Terlambat dan lewat jam praktik (bagian d ke PK-33, bagian e ke PK-38) | Jadwal, sesi, dan pendaftaran | G4 | ditetapkan sebelum gelombang dimulai | PK-30 (bagian rumus Terlambat dan tampilan jadwal mundur), PK-33 (bagian tanda Melewati jam praktik) | belum |
 | PK-38 | Pasien tersisa setelah sesi lewat (termasuk PK-37 bagian e) | Jadwal, sesi, dan pendaftaran | G3 | ditetapkan sebelum gelombang dimulai | PK-33 | belum |
 | PK-39 | Laporan empat angka keterlambatan | Jadwal, sesi, dan pendaftaran | G4 | ditetapkan sebelum gelombang dimulai | PK-30 (bagian dua angka jadwal mundur) | belum |
@@ -141,7 +143,7 @@ Urutan jalan gelombang 1 (paling banyak dua mandor bersamaan): paket `G1-hak-aks
 | PK-44.4 | Kontrak endpoint dan callback HMAC | WhatsApp dan notifikasi | G4 | ditetapkan sebelum gelombang dimulai | PK-44.2 | belum |
 | PK-44.5 | Catatan pengiriman di Laravel | WhatsApp dan notifikasi | G4 | ditetapkan sebelum gelombang dimulai | PK-44.4 | belum |
 | PK-44.6 | Alur OTP baru (sama dengan PK-17b) | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.2, PK-44.4, PK-44.5 | belum |
-| PK-44.7 | Kontak bantuan dan nomor kontak cabang (sama dengan PK-14) | WhatsApp dan notifikasi | G1 | G1-cabang | — | belum |
+| PK-44.7 | Kontak bantuan dan nomor kontak cabang (sama dengan PK-14) | WhatsApp dan notifikasi | G1 | G1-cabang | — | di staging |
 | PK-44.8 | Pengirim per cabang dan penerima | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.3, PK-44.4, PK-21 (bagian penerima anggota ber-HP) | belum |
 | PK-44.P | Pemicu dan pop-up Kirim WhatsApp | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.8 | belum |
 | PK-44.9 | Teks pesan dan petunjuk Alasan (teks JADWAL MUNDUR ikut di PK-45) | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.8, PK-14 | belum |
@@ -166,6 +168,8 @@ Urutan jalan gelombang 1 (paling banyak dua mandor bersamaan): paket `G1-hak-aks
 | PK-56 | Pecah test kebocoran, lepas component | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-57 | Seeder patuh aturan dan isi ulang basis data | Desain dan engineering | Terakhir | ditetapkan sebelum gelombang dimulai | PK-15, PK-58, PK-22, PK-24, PK-31 | belum |
 | PK-58 | Sesi wajib di dalam jam buka cabang | Jadwal, sesi, dan pendaftaran | G3 | ditetapkan sebelum gelombang dimulai | PK-15 | belum |
+| PK-59 | Urutan aria-describedby galat lalu bantuan di form delegasi dan isian kuota | Desain dan engineering | G2 | G2-cabang | — | belum |
+| PK-60 | Policy persetujuan perubahan rekam medis memakai titik keputusan peran VisitPolicy | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
 
 ### Catatan butir
 

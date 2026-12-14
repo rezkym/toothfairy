@@ -55,6 +55,7 @@ const BRANCH = {
     id: 4,
     name: 'Cabang Cempaka',
     address: 'Jl. Cempaka 12',
+    contact_phone: null,
     timezone: 'Asia/Makassar',
     is_active: true,
 };

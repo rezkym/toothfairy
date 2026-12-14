@@ -123,7 +123,7 @@ function practiceLogs(Doctor $doctor, Branch $branch): array
         'status praktik cabang' => scopeLog('access', 'update_doctor_branch_status', ['scope' => $scope, 'before' => ['is_active' => true], 'after' => ['is_active' => false]], $doctor->user),
         'undangan asisten' => scopeLog('access', 'create_assistant_invite', ['scope' => [...$scope, 'invite_id' => 1, 'assignment_id' => null]]),
         'penugasan asisten' => scopeLog('access', 'revoke_assignment', ['scope' => [...$scope, 'assignment_id' => 1]]),
-        'delegasi edit' => scopeLog('access', 'grant_medical_edit_delegation', ['scope' => [...$scope, 'delegation_id' => 1]]),
+        'delegasi edit' => scopeLog('medical-edit-rights', 'grant_medical_edit_delegation', ['scope' => [...$scope, 'delegation_id' => 1]]),
     ];
 }
 
@@ -226,7 +226,7 @@ it('D-250 (2): dokter melihat siapa membaca riwayat lintas dokter miliknya (doct
 
 it('D-250 (1): filter jenis log dokter hanya menawarkan jenis yang boleh dilihat; log_name di luar lingkup ditolak (422)', function () {
     $this->actingAs($this->userA)->get('/admin/audit-log')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('options.log_names', fn ($names) => collect($names)->pluck('value')->sort()->values()->all() === ['access', 'appointments', 'doctor-settings', 'medical-files', 'medical-records', 'schedules']));
+        ->where('options.log_names', fn ($names) => collect($names)->pluck('value')->sort()->values()->all() === ['access', 'appointments', 'doctor-settings', 'medical-edit-rights', 'medical-files', 'medical-records', 'schedules']));
 
     foreach (['auth', 'system-settings', 'whatsapp', 'reports', 'patients', 'branches', 'consents', 'tooth-conditions'] as $logName) {
         $this->actingAs($this->userA)->get('/admin/audit-log?log_name='.$logName)->assertSessionHasErrors('log_name');
@@ -266,7 +266,7 @@ it('D-250 (2): asisten tidak pernah melihat medical-*, juga untuk kunjungan dokt
     expect($seen)->toEqualCanonicalizing(array_values($mine))->and($seen)->not->toContain(...array_values($medical));
     $this->actingAs($this->assistant)->get('/admin/audit-log?log_name=medical-records')->assertSessionHasErrors('log_name');
     $this->actingAs($this->assistant)->get('/admin/audit-log')->assertInertia(fn (Assert $page) => $page
-        ->where('options.log_names', fn ($names) => collect($names)->pluck('value')->sort()->values()->all() === ['access', 'appointments', 'doctor-settings', 'schedules']));
+        ->where('options.log_names', fn ($names) => collect($names)->pluck('value')->sort()->values()->all() === ['access', 'appointments', 'doctor-settings', 'medical-edit-rights', 'schedules']));
 });
 
 it('D-250 (1): assignment Pending atau Revoked tidak memberi lingkup apa pun', function () {
@@ -329,15 +329,15 @@ it('D-250 (3): dokter A + asisten dokter C melihat gabungan; medical-* hanya mil
 
 // ---------------------------------------------------------------- regresi
 
-it('D-250, D-244 P4: Superadmin dan pemegang izin non-Admin tanpa role tetap global; Admin tanpa cabang tetap 403', function () {
+it('D-250, D-244 P4, D-439, D-555, D-581: Superadmin tetap global; pemegang izin tanpa role 403 dan lingkupnya kosong; Admin tanpa cabang tetap 403', function () {
     $all = [...array_values(practiceLogs($this->docA, $this->alpha)), ...array_values(practiceLogs($this->docC, $this->beta)), ...array_values(medicalLogs($this->docB, $this->alpha)), ...outOfListLogs($this->userA)];
     $holder = User::factory()->withCurrentConsent()->create();
     $holder->givePermissionTo('audit-log.view');
     $adminNone = User::factory()->withCurrentConsent()->adminOf()->create();
 
     expect(scopeIds($this->superadmin))->toEqualCanonicalizing(array_values($all));
-    expect(scopeIds($holder))->toEqualCanonicalizing(array_values($all));
-    $this->actingAs($holder)->get('/admin/audit-log')->assertInertia(fn (Assert $page) => $page->where('scope', 'all'));
+    expect(scopeIdsOrBlocked($holder))->toBe([]);
+    $this->actingAs($holder)->get('/admin/audit-log')->assertForbidden();
     $this->actingAs($adminNone)->get('/admin/audit-log')->assertForbidden();
 });
 

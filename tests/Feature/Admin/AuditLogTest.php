@@ -49,12 +49,12 @@ it('OPS-05, D-218: tamu ke login; pasien dan Admin tanpa cabang 403 tanpa isi lo
     $this->get('/admin/audit-log')->assertRedirect(route('login'));
 });
 
-it('OPS-05, D-218, D-244 (P4): Superadmin dan pemegang audit-log.view eksplisit non-Admin boleh; izin Superadmin dicabut 403 tanpa bypass role', function () {
+it('OPS-05, D-218, D-244 (P4), D-439, D-555, D-581: Superadmin boleh; pemegang audit-log.view eksplisit tanpa role petugas 403; izin Superadmin dicabut 403 tanpa bypass role', function () {
     $this->actingAs($this->admin)->get('/admin/audit-log')->assertOk()->assertInertia(fn (Assert $page) => $page->component('admin/audit-log'));
 
     $granted = User::factory()->withCurrentConsent()->create(); // D-244 (3): non-Admin; Admin tanpa cabang ditolak gerbang (P4).
     $granted->givePermissionTo('audit-log.view');
-    $this->actingAs($granted)->get('/admin/audit-log')->assertOk();
+    $this->actingAs($granted)->get('/admin/audit-log')->assertForbidden();
 
     Role::findByName('superadmin')->revokePermissionTo('audit-log.view');
     $this->actingAs($this->admin->fresh())->get('/admin/audit-log')->assertForbidden();
@@ -104,7 +104,7 @@ it('OPS-05, D-218, D-286: kontrak props — urut terbaru (created_at lalu id), b
         ->where('logs.meta.current_page', 1)->where('logs.meta.last_page', 1)->where('logs.meta.per_page', 10)->where('logs.meta.total', 3)->where('logs.meta.from', 1)->where('logs.meta.to', 3)
         ->where('options.log_names', collect([
             'auth' => 'Akun & login', 'medical-files' => 'Berkas medis', 'branches' => 'Cabang', 'patients' => 'Data pasien', 'access' => 'Hak akses',
-            'schedules' => 'Jadwal & sesi', 'tooth-conditions' => 'Kondisi gigi', 'reports' => 'Laporan', 'appointments' => 'Pendaftaran',
+            'medical-edit-rights' => 'Hak ubah rekam medis', 'schedules' => 'Jadwal & sesi', 'tooth-conditions' => 'Kondisi gigi', 'reports' => 'Laporan', 'appointments' => 'Pendaftaran',
             'doctor-settings' => 'Pengaturan dokter', 'system-settings' => 'Pengaturan sistem', 'medical-records' => 'Rekam medis',
             'consents' => 'Teks persetujuan', 'whatsapp' => 'WhatsApp',
         ])->map(fn (string $label, string $value): array => ['value' => $value, 'label' => $label])->values()->all())
@@ -299,6 +299,10 @@ dataset('log klinis atau pribadi yang dibatasi', [
         ['before' => ['nik' => 'RAHASIA-NIK-LAMA'], 'after' => ['nik' => 'RAHASIA-NIK-BARU', 'address' => 'RAHASIA-ALAMAT', 'birth_date' => '1990-01-01', 'gender' => 'female']],
         ['restricted' => true, 'info' => [], 'before' => null, 'after' => null, 'changed_fields' => ['address', 'birth_date', 'gender', 'nik']],
     ],
+    'ubah jenis gigi pasien (D-601: kelompok medical-records, isi tersembunyi penuh)' => [
+        'medical-records', 'update_patient_dentition', ['old' => 'RAHASIA-LAMA', 'new' => 'RAHASIA-BARU', 'visit_id' => 12],
+        ['restricted' => true, 'info' => [], 'before' => null, 'after' => null, 'changed_fields' => null],
+    ],
 ]);
 
 it('NFR-15, OPS-05, D-218 (K1/K4/K5): log klinis dan data pribadi hanya metadata — nilai tidak pernah ada di props', function (string $logName, string $description, array $properties, array $detail) {
@@ -310,19 +314,20 @@ it('NFR-15, OPS-05, D-218 (K1/K4/K5): log klinis dan data pribadi hanya metadata
     });
 })->with('log klinis atau pribadi yang dibatasi');
 
-it('NFR-15, D-218 (K1/K6): nilai klinis tetap tersembunyi walau pemegang audit-log.view juga punya izin klinis', function () {
+it('NFR-15, D-218 (K1/K6), D-439, D-555, D-581: nilai klinis tetap tersembunyi walau Superadmin juga punya izin klinis; pemegang izin langsung tanpa role petugas 403', function () {
     auditLogRow('medical-records', 'save_medical_record', ['old' => ['diagnosis' => 'RAHASIA-LAMA'], 'new' => ['diagnosis' => 'RAHASIA-BARU'], 'version' => 2, 'method' => 'direct'],
         subjectType: 'App\Models\MedicalRecord', subjectId: 3);
     $this->admin->givePermissionTo(['medical-records.view', 'medical-records.edit']);
     $assistantWithBoth = User::factory()->withCurrentConsent()->create(); // D-244 (3): non-Admin (Admin tanpa cabang ditolak gerbang).
     $assistantWithBoth->givePermissionTo(['audit-log.view', 'medical-records.view']);
 
-    foreach ([$this->admin, $assistantWithBoth] as $viewer) {
+    foreach ([$this->admin] as $viewer) {
         $this->actingAs($viewer)->get('/admin/audit-log')->assertOk()->assertInertia(function (Assert $page) {
             $page->where('logs.data.0.detail.changed_fields', ['diagnosis'])->where('logs.data.0.detail.restricted', true);
             expect(json_encode(auditLogProps($page)))->not->toContain('RAHASIA');
         });
     }
+    $this->actingAs($assistantWithBoth)->get('/admin/audit-log')->assertForbidden();
 });
 
 dataset('log non-klinis dengan detail sebelum dan sesudah', [
@@ -343,6 +348,17 @@ dataset('log non-klinis dengan detail sebelum dan sesudah', [
         'system-settings', 'update_system_setting',
         ['key' => 'default_capacity', 'before' => ['value' => 10], 'after' => ['value' => 12]],
         ['restricted' => false, 'info' => ['key' => 'default_capacity'], 'before' => ['value' => 10], 'after' => ['value' => 12], 'changed_fields' => null],
+    ],
+    'ubah Kontak bantuan (D-617: daftar kunci tampil, tanpa nomor)' => [
+        'system-settings', 'update_system_setting',
+        ['keys' => ['help_contact_phone', 'help_contact_hours']],
+        ['restricted' => false, 'info' => ['keys' => ['help_contact_phone', 'help_contact_hours']], 'before' => null, 'after' => null, 'changed_fields' => null],
+    ],
+    'ubah cabang dengan penanda nomor kontak (D-617)' => [
+        'branches', 'update_branch',
+        ['branch_id' => 3, 'before' => ['name' => 'Cabang A'], 'after' => ['name' => 'Cabang A'], 'contact_phone_changed' => true],
+        ['restricted' => false, 'info' => ['branch_id' => 3, 'contact_phone_changed' => true],
+            'before' => ['name' => 'Cabang A'], 'after' => ['name' => 'Cabang A'], 'changed_fields' => null],
     ],
     'ubah kondisi gigi' => [
         'tooth-conditions', 'update_tooth_condition',
@@ -394,6 +410,26 @@ it('OPS-05, D-218: log non-klinis menampilkan detail sebelum dan sesudah serta p
 
     $this->actingAs($this->admin)->get('/admin/audit-log')->assertInertia(fn (Assert $page) => $page->where('logs.data.0.detail', $detail));
 })->with('log non-klinis dengan detail sebelum dan sesudah');
+
+it('D-612, D-617: nomor kontak tidak pernah tampil; kunci tak terdaftar dibuang; keys hanya lolos di pengaturan sistem selain masa simpan', function () {
+    auditLogRow('branches', 'update_branch', ['branch_id' => 3, 'contact_phone' => '6281200000001', 'contact_phone_changed' => true, 'keys' => ['x']], at: '2026-11-14 02:00:00');
+    auditLogRow('system-settings', 'update_system_setting', ['keys' => ['help_contact_phone'], 'help_contact_phone' => '6281200000002', 'contact_phone_changed' => true], at: '2026-11-14 02:00:01');
+    auditLogRow('system-settings', 'update_audit_retention', ['key' => 'retention', 'log_name' => 'auth', 'keys' => ['x']], at: '2026-11-14 02:00:02');
+
+    $this->actingAs($this->admin)->get('/admin/audit-log')->assertInertia(function (Assert $page) {
+        expect(json_encode(auditLogProps($page)))->not->toContain('6281200000001')->not->toContain('6281200000002');
+        $page->where('logs.data.0.detail.info', ['key' => 'retention', 'log_name' => 'auth'])
+            ->where('logs.data.1.detail.info', ['keys' => ['help_contact_phone']])
+            ->where('logs.data.2.detail.info', ['branch_id' => 3, 'contact_phone_changed' => true]);
+    });
+});
+
+it('D-617: label Indonesia untuk penanda audit Kontak bantuan dan nomor kontak cabang', function () {
+    auditLogRow('system-settings', 'update_system_setting', ['keys' => ['help_contact_hours']]);
+
+    $this->actingAs($this->admin)->get('/admin/audit-log')->assertInertia(fn (Assert $page) => $page
+        ->where('property_labels.keys', 'Pengaturan yang berubah')->where('property_labels.contact_phone_changed', 'Nomor kontak cabang berubah'));
+});
 
 it('NFR-15, D-218: password, OTP, token, kode, dan hash tidak pernah tampil — kunci tak terdaftar, penyapu rekursif, log asing', function () {
     $secrets = ['SECRET-PASSWORD', 'SECRET-OTP', 'SECRET-TOKEN', 'SECRET-KODE', 'SECRET-HASH', 'SECRET-DALAM', 'SECRET-MASA-DEPAN'];
@@ -476,8 +512,8 @@ it('OPS-05, D-218: setiap log_name yang ditulis aplikasi punya label jenis log',
     $names = array_values(array_unique($names));
     sort($names);
 
-    // D-241 (OQ-31): 14 jenis log (+ branches)
-    expect($names)->toHaveCount(14)->and(array_values(array_diff($names, array_keys(trans('audit-log.logs')))))->toBe([]);
+    // D-241 (OQ-31), D-600: 15 jenis log (14 lama + Hak ubah rekam medis)
+    expect($names)->toHaveCount(15)->and(array_values(array_diff($names, array_keys(trans('audit-log.logs')))))->toBe([]);
 });
 
 it('OPS-05, D-218: jumlah query tetap saat log bertambah (tanpa N+1; subjek tidak dimuat)', function () {

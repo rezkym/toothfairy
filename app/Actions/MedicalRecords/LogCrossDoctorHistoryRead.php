@@ -6,6 +6,7 @@ use App\Models\OdontogramEntry;
 use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Audit pembacaan riwayat lintas dokter [PRD ACCESS-12, domains/10-reports-audit/spec-audit-aksi.md §4.3, D-191 (c)]: satu baris `medical-records` / `view_cross_doctor_history`
@@ -24,7 +25,8 @@ class LogCrossDoctorHistoryRead
      */
     public function handle(User $reader, Visit $visit, Collection $latest): void
     {
-        if (! $reader->hasRole('doctor')) {
+        // D-599: akun dokter yang membaca sebagai asisten (praktik penugasannya) tidak membaca lintas dokter.
+        if (! $reader->hasRole('doctor') || Gate::forUser($reader)->allows('actsAsAssistant', $visit)) {
             return;
         }
 

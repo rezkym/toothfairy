@@ -16,6 +16,7 @@ it('SCHED-01: menyimpan kolom branches persis 03-data-model.md §1 dan domains/0
         'clinic_id' => ['bigint unsigned', false, null, false],
         'name' => ['varchar(150)', false, null, false],
         'address' => ['text', true, null, false],
+        'contact_phone' => ['varchar(30)', true, null, false],
         'timezone' => ['varchar(64)', false, 'Asia/Jakarta', false],
         'is_active' => ['tinyint(1)', false, '1', false],
         'created_at' => ['timestamp', true, null, false],

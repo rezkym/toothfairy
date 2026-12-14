@@ -78,7 +78,13 @@ it('D-244 (5) A: scope.branch_id (undangan, praktik dokter di cabang) menjadi ca
     $log = writeLog('access', $description, ['scope' => ['branch_id' => $this->b->id]], null, $this->actor);
 
     expect(branchesOfLog($log))->toBe([$this->b->id]);
-})->with(['create_assistant_invite', 'revoke_assistant_invite', 'revoke_assignment', 'update_doctor_branch_status', 'grant_medical_edit_delegation']);
+})->with(['create_assistant_invite', 'revoke_assistant_invite', 'revoke_assignment', 'update_doctor_branch_status']);
+
+it('D-600, D-244 (5) A: lima aksi delegasi edit di kelompok medical-edit-rights memakai scope.branch_id sebagai cabang catatan, sama seperti dulu di access', function (string $description) {
+    $log = writeLog('medical-edit-rights', $description, ['scope' => ['branch_id' => $this->b->id]], null, $this->actor);
+
+    expect(branchesOfLog($log))->toBe([$this->b->id]);
+})->with(['grant_medical_edit_delegation', 'revoke_medical_edit_delegation', 'request_medical_edit_delegation', 'approve_medical_edit_delegation_request', 'reject_medical_edit_delegation_request']);
 
 it('D-244 (5) A: scope.branch_ids (dokter baru di beberapa cabang) = satu baris per cabang', function () {
     $user = User::factory()->create();

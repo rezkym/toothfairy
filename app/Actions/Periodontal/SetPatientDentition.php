@@ -22,7 +22,7 @@ class SetPatientDentition
 
             // D-253: kunjungan berbeda berbagi kunci pasien, termasuk sebelum baris preferensi ada.
             $patient = Patient::query()->lockForUpdate()->findOrFail($currentVisit->patient_id);
-            if (! $actor->hasRole('doctor')) {
+            if (Gate::forUser($actor)->allows('actsAsAssistant', $currentVisit)) {
                 $this->saveOdontogram->delegationContext($currentVisit, $actor);
             }
 
@@ -30,7 +30,7 @@ class SetPatientDentition
             $old = $preference->dentition?->value;
             $preference->fill(['dentition' => $dentition, 'set_by_user_id' => $actor->id])->save();
 
-            activity('patients')->causedBy($actor)->performedOn($patient)->withProperties([
+            activity('medical-records')->causedBy($actor)->performedOn($patient)->withProperties([
                 'old' => $old, 'new' => $dentition?->value, 'visit_id' => $currentVisit->id,
             ])->log('update_patient_dentition');
         });

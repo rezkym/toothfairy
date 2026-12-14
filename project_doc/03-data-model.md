@@ -47,9 +47,9 @@ Berkas ini tidak memuat kolom tabel, kecuali satu pengecualian: `number_sequence
 
 - Data medis tidak pernah dihapus permanen. Perubahan dilakukan dengan menambah versi, riwayat, atau status, bukan menghapus baris.
 - Hapus permanen hanya berlaku untuk data bukan medis:
-  - catatan aktivitas yang melewati masa simpan per kelompok (perintah `activitylog:clean`; log `medical-records` dan `medical-files` dikecualikan dari pembersihan oleh `CleanAuditLogs::RETAINED_LOG_NAMES`);
+  - catatan aktivitas yang melewati masa simpan per kelompok (perintah `activitylog:clean`; empat kelompok terkunci `medical-records`, `medical-files`, `medical-edit-rights`, `system-settings` dikecualikan dari pembersihan oleh `CleanAuditLogs::RETAINED_LOG_NAMES`);
   - baris `sessions` yang kedaluwarsa dan sesi lain milik pengguna yang mengganti sandi (`InvalidateOtherSessions`).
-- Keadaan sekarang untuk masa simpan catatan aktivitas: kode memakai satu batas 365 hari (`config/activitylog.php`). Aturan masa simpan per kelompok ada di [keamanan §Kelompok dan masa simpan](04-security-privacy.md#kelompok-dan-masa-simpan). Aplikasi belum mengikuti aturan per kelompok itu; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah).
+- Keadaan sekarang untuk masa simpan catatan aktivitas: kode memakai masa simpan per kelompok (bawaan 365 hari, diatur lewat kunci `audit_retention` di `system_settings`). Aturan dan keadaan aplikasi ada di [keamanan §Kelompok dan masa simpan](04-security-privacy.md#kelompok-dan-masa-simpan).
 - Perintah destruktif database (mis. `migrate:fresh`) dilarang di production (`DB::prohibitDestructiveCommands`); staging masih mengizinkannya untuk mengisi ulang database demo (seeder demo berjalan di local, testing, dan staging, tidak di production). Lihat [02-architecture §Perilaku bawaan aplikasi](02-architecture.md#perilaku-bawaan-aplikasi).
 
 ### Migrasi
@@ -290,4 +290,4 @@ Format: `D-xx — alasan`. "Alasan tidak tertulis" berarti sumber keputusan tida
 
 - [OQ-10](09-open-items.md#oq-10) — Kebijakan retensi data nyata (lama simpan data pasien dan rekam medis): [09-open-items](09-open-items.md#oq).
 - [OQ-111](09-open-items.md#oq-111) — Risiko sesi `database` pada permintaan paralel (dua permintaan bersamaan dari satu sesi dapat saling menimpa data sesi karena tidak ada kunci pada baca-ubah-tulis sesi; ukur frekuensinya dulu, lalu putuskan): [09-open-items](09-open-items.md#oq).
-- Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)): masa simpan catatan aktivitas per kelompok, database dan antrean service WhatsApp, tabel jam buka cabang, seeder patuh aturan data baru.
+- Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)): database dan antrean service WhatsApp, tabel jam buka cabang, seeder patuh aturan data baru.

@@ -46,7 +46,7 @@ class VisitController extends Controller
             'odontogram' => $odontogram,
             'odontogram_detail' => (new OdontogramDetailResource($visit, $canUpdateOdontogram))->resolve($request),
             'odontogram_dentition' => (new OdontogramDentitionResource($visit, $canUpdateOdontogram))->resolve($request),
-            'history' => $user->hasRole('doctor') ? StaffVisitHistoryResource::listFor(
+            'history' => $user->hasRole('doctor') && Gate::denies('actsAsAssistant', $visit) ? StaffVisitHistoryResource::listFor(
                 Visit::query()->where('patient_id', $visit->patient_id)->whereKeyNot($visit->id)->whereNot(fn ($own) => $own->handledBy($user)),
                 $request,
             ) : [],

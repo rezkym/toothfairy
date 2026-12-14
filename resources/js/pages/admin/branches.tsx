@@ -14,7 +14,7 @@ import { index } from '@/routes/admin/branches';
 type Props = {
     branches: Paginated<Branch>;
     filters: SearchFilter;
-    /** False untuk Admin cabang: tanpa "Tambah cabang", sheet ubah terbatas nama dan alamat (P2, D-244). */
+    /** False untuk Admin cabang: tanpa "Tambah cabang", sheet ubah terbatas nama, alamat, dan nomor kontak (P2, D-244). */
     can_manage_all: boolean;
 };
 

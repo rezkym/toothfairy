@@ -22,7 +22,15 @@ import { GrantDelegationSheet } from '@/components/delegations/grant-delegation-
 
 const post = vi.hoisted(() => vi.fn());
 
-vi.mock('@inertiajs/react', () => ({ router: { post } }));
+vi.mock('@inertiajs/react', () => ({
+    router: { post },
+    usePage: () => ({
+        props: {
+            maxDelegationValidUntil: '2026-11-30T16:15:00.000000Z',
+            clinicTimezone: 'Asia/Jakarta',
+        },
+    }),
+}));
 
 // Harapan: domains/06-clinical-records/ui.md §2.6 baris `staff/delegations/index` (form di sheet: asisten, field checklist tanpa Catatan internal
 // [D-36], centang "Boleh mengatur apa yang dilihat pasien" [D-25], cabang, berlaku sampai wajib [D-38]), kontrak D-169
@@ -103,6 +111,29 @@ function lastOptions() {
 }
 
 describe('GrantDelegationSheet (D-169, D-170, D-171)', () => {
+    it('D-502/D-597 §4.7: batas 30 hari mengikuti waktu cabang Makassar', () => {
+        renderSheet();
+        const input = screen.getByLabelText('Berlaku sampai');
+        expect(input.getAttribute('max')).toBe('2026-12-01T00:15');
+    });
+
+    it('D-597 §4.7: galat batas dari server terhubung ke Berlaku sampai', () => {
+        renderSheet();
+        submit();
+        const message = 'Berlaku sampai paling lama 30 hari dari sekarang.';
+        act(() => {
+            lastOptions().onError({ valid_until: message });
+        });
+        expect(document.getElementById('valid_until-error')?.textContent).toBe(
+            message,
+        );
+        expect(
+            screen
+                .getByLabelText('Berlaku sampai')
+                .getAttribute('aria-describedby'),
+        ).toContain('valid_until-error');
+    });
+
     it('judul, deskripsi, label field sesuai urutan domains/06-clinical-records/ui.md §2.6, tanpa Catatan internal, tombol Simpan + Kembali', () => {
         renderSheet([SARI, BUDI]);
 

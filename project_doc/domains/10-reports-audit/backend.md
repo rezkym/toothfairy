@@ -17,12 +17,12 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 |---|---|---|---|---|
 | `staff.reports.index` | GET | `/staff/reports` | `auth` (grup `routes/staff.php:37`); izin `reports.view` diperiksa `ReportIndexRequest::authorize()` | `ReportController@index` (`routes/staff.php:86`) |
 | `staff.reports.export` | GET | `/staff/reports/export` | `auth`; izin `reports.view` dan `reports.export` diperiksa `ReportExportRequest::authorize()` | `ReportController@export` (`routes/staff.php:87`) |
-| `admin.audit-log.index` | GET | `/admin/audit-log` | `auth` (grup `routes/admin.php:15`); izin `audit-log.view` diperiksa `IndexAuditLogRequest::authorize()` | `AuditLogController@index` (`routes/admin.php:46`) |
+| `admin.audit-log.index` | GET | `/admin/audit-log` | `auth` (grup `routes/admin.php:17`); ability `view-audit-log` (`AuditLogPolicy`, D-584) dipanggil `IndexAuditLogRequest::authorize()` | `AuditLogController@index` (`routes/admin.php:50`) |
 
 - Tidak memakai middleware `can:` pada route-nya; pemeriksaan izin ada di FormRequest (§2).
 - Ekspor memakai GET: respons berupa berkas (`attachment`), tautan unduh biasa, bukan kunjungan Inertia. Tidak ada tabel `export_jobs` dan tidak ada antrean ekspor.
 - Halaman audit log baca-saja: satu route GET; metode lain (ubah, hapus) tidak terdaftar sehingga 405; tidak ada route detail berparameter (detail diambil dari baris daftar).
-- Tidak ada route untuk mengatur masa simpan audit. Layar dan route pengaturan masa simpan (Disetujui, belum di kode) milik [11-admin-settings/backend.md](../11-admin-settings/backend.md).
+- Route pengaturan masa simpan audit (`PATCH admin/settings/audit-retention`) milik [11-admin-settings/backend.md](../11-admin-settings/backend.md) §2.B; halaman audit log tetap baca-saja.
 - Daftar WhatsApp untuk audit aksi baru (Disetujui, belum di kode): route aksi scan QR, sambung ulang, hapus sesi cabang, dan "Kirim sekarang"/"Kirim ulang" milik [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md); domain ini hanya mencatat auditnya (spec.md §4.6).
 
 ## 2. FormRequest
@@ -109,8 +109,9 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 
 ### 3.4 Pembersihan (`CleanAuditLogs`)
 
-- **Keadaan kode sekarang:** `RETAINED_LOG_NAMES = ['medical-records', 'medical-files']` (`:16`); `deleteOldActivities` menghapus baris `activity_log` yang `created_at < $cutOffDate` kecuali kelompok itu, dan log tanpa nama ikut terhapus (`:18–26`). Batas tunggal `clean_after_days = 365` (`config/activitylog.php:13`).
-- **Aturan yang disetujui, belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md):** pembersihan per kelompok sesuai masa simpan yang diatur Superadmin; empat kelompok terkunci (Rekam medis, Berkas medis, Hak ubah rekam medis, Pengaturan sistem) dan nilai "Selamanya" tidak pernah dihapus; baris masa simpan "Pengiriman WhatsApp" membersihkan catatan pengiriman, bukan `activity_log`. Perintah manual `activitylog:clean` tetap tidak bisa menghapus kelompok terkunci. Nama teknis kelompok baru, bentuk penyimpanan masa simpan, perlakuan catatan tanpa nama kelompok, dan batas aksi `revoke_assignment`: **nama teknis ditetapkan saat implementasi**. Aturan lengkap: [spec.md](spec.md) §4.4; layar dan penyimpanan pengaturan: [11-admin-settings/backend.md](../11-admin-settings/backend.md).
+- **Keadaan kode sekarang:** `execute($maxAgeInDays, $logName)` menghapus per kelompok. `RETAINED_LOG_NAMES` (= `AuditRetention::LOCKED`: `medical-records`, `medical-files`, `medical-edit-rights`, `system-settings`) tidak pernah dihapus. Tiap kelompok yang dapat diatur (`AuditRetention::CONFIGURABLE`, sebelas) dihapus bila `created_at` lebih tua dari N × 365 hari menurut masa simpannya di baris `system_settings` `audit_retention` (kelompok atau baris tak ada = 1 tahun; `null` = Selamanya, tidak dihapus). `$maxAgeInDays` (`--days` atau `clean_after_days = 365` di `config/activitylog.php`) hanya berlaku untuk `log_name` kosong atau tak dikenal (`NULL` ikut). Argumen `log` membatasi ke satu kelompok dengan aturan yang sama. Keluaran perintah bawaan menyebut jumlah total yang dihapus.
+- Bentuk simpan, daftar kelompok, dan simpan masa simpan: [spec.md](spec.md) §4.4 "Keadaan kode sekarang"; pembaca peta ada di `app/Support/Audit/AuditRetention.php`, penyimpan di `app/Actions/Admin/UpdateAuditRetention.php` ([11-admin-settings/backend.md](../11-admin-settings/backend.md) §2.B).
+- **Disetujui, belum di kode:** baris masa simpan "Pengiriman WhatsApp" membersihkan catatan pengiriman, bukan `activity_log` (pekerjaan terpisah; [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md)).
 
 ## 4. Policy & otorisasi
 
@@ -118,13 +119,13 @@ Domain ini **tidak punya Policy**. Otorisasi memakai izin Spatie (Gate) dan ling
 
 | Lapisan | Aturan | Sumber |
 |---|---|---|
-| Gerbang pusat | Admin tanpa cabang ditolak untuk semua kemampuan, sebelum izin lain diperiksa | `app/Providers/AppServiceProvider.php:75–80`; `User::isAdminWithoutBranch()` (`app/Models/User.php:77`) |
+| Gerbang pusat | Admin tanpa cabang ditolak untuk semua kemampuan, sebelum izin lain diperiksa | `app/Providers/AppServiceProvider.php:82–87`; `User::isAdminWithoutBranch()` (`app/Models/User.php:78`) |
 | Izin halaman | `reports.view`, `reports.export`, `audit-log.view`; keempat peran petugas memilikinya (asisten, dokter, admin, superadmin), pasien tidak | `database/seeders/RoleAndPermissionSeeder.php:32,33,38` |
 | FormRequest | `Gate::authorize(...)` → 403 bila tanpa izin | §2 |
 | Action | `Gate::forUser($actor)->authorize(...)` ulang di `BuildOperationalReport:32` dan `ExportOperationalReport:37` | §3 |
 | Lingkup data laporan | `Appointment::operableBy($actor, 'reports.view')` dan `DoctorBranch::operableBy` | `app/Models/Appointment.php:113–128`, `app/Models/DoctorBranch.php:21–51` |
 | Lingkup audit | `AuditLogViewerScope` (menentukan peran), `BranchAuditScope`, `PracticeAuditScope` | §4.2 |
-| Hak baca klinis | `User::mayViewClinicalRecords()` (bukan Superadmin, role dokter atau asisten, dan `medical-records.view`) | `app/Models/User.php:88–91` |
+| Hak baca klinis | `User::mayViewClinicalRecords()` (bukan Superadmin, role dokter atau asisten, dan `medical-records.view`) | `app/Models/User.php:89–92` |
 
 ### 4.1 Lingkup laporan
 
@@ -134,16 +135,16 @@ Domain ini **tidak punya Policy**. Otorisasi memakai izin Spatie (Gate) dan ling
 
 ### 4.2 Lingkup audit log
 
-`AuditLogViewerScope::for($viewer)` (`app/Support/Audit/AuditLogViewerScope.php:38–59`) menentukan lingkup dari role, bukan dari izin langsung:
+`AuditLogViewerScope::for($viewer)` (`app/Support/Audit/AuditLogViewerScope.php:38–59`) menentukan lingkup dari role (izin langsung tidak ada):
 
 | `kind` | Kondisi | Yang boleh dilihat |
 |---|---|---|
-| `all` | Superadmin, atau akun tanpa role admin, dokter, asisten (`:40`) | Semua |
+| `all` | Superadmin (`:40`) | Semua |
 | `branches` | Role admin saja | Jenis operasional cabangnya (`BranchAuditScope`) |
 | `practice` | Dokter dan/atau asisten | Jenis praktik (`PracticeAuditScope`) |
 | `branches_practice` | Admin digabung dokter/asisten | Gabungan; `medical-*` hanya dari lingkup dokter |
 
-- "Akun tanpa role admin/dokter/asisten yang memegang `audit-log.view` mendapat `all`" adalah keadaan kode sekarang; aturan yang disetujui: hak hanya dari role, izin langsung dihapus. **Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md).** Aturan akses: [02-access-organization/spec.md](../02-access-organization/spec.md).
+- Akun tanpa role admin/dokter/asisten/superadmin yang memegang `audit-log.view`: `IndexAuditLogRequest::authorize()` menolak 403 lewat ability `view-audit-log` di `AuditLogPolicy` (izin `audit-log.view` **dan** salah satu dari empat role itu, D-584), dan bila `for()` tetap dipanggil akun itu tidak mendapat klausul lingkup apa pun sehingga kueri kosong (D-581). Aturan akses: [02-access-organization/spec.md](../02-access-organization/spec.md).
 - `constrain()` (`:138–172`): satu kueri dengan `OR` antar `EXISTS` (cabang, praktik dokter, praktik asisten), tanpa kueri per baris. Tanpa klausul apa pun → `whereRaw('1 = 0')` (gagal-tertutup, `:171`). Role dokter tanpa profil dokter tidak punya lingkup dokter dan tidak punya akses `medical-*` (`:55–56`, `canViewMedicalLogs` `:77–80`).
 - Lingkup asisten: penugasan berstatus aktif saat halaman dibuka; baris praktik dengan cabang NULL berlaku di semua cabang penugasan dokter itu (`:159–167`).
 - `allowedLogNames()` (`:93–107`): Superadmin `null` (semua); lainnya gabungan `BranchAuditScope::adminFilterLogNames()`, `PracticeAuditScope::doctorFilterLogNames()`, `operationalFilterLogNames()`. Dipakai validasi `log_name` dan opsi filter.
@@ -153,13 +154,13 @@ Domain ini **tidak punya Policy**. Otorisasi memakai izin Spatie (Gate) dan ling
 
 | Lingkup | Jenis yang tampil | Sumber |
 |---|---|---|
-| Admin cabang | Semua aksi `access`, `schedules`, `appointments`, `doctor-settings`, `branches`; `auth` hanya `issue_manual_password_reset` dan `create_temporary_account`; tidak pernah `medical-records`/`medical-files` | `BranchAuditScope.php:17–25,59–64` |
-| Dokter | Semua aksi `schedules`, `appointments`, `doctor-settings`; `access` hanya 12 aksi di `ACCESS_ACTIONS`; ditambah `medical-records` dan `medical-files` (metadata) | `PracticeAuditScope.php:16–26,79–82` |
-| Asisten | Sama dengan dokter tanpa `medical-*` | `PracticeAuditScope.php:68–73` |
+| Admin cabang | Semua aksi `access`, `medical-edit-rights`, `schedules`, `appointments`, `doctor-settings`, `branches`; `auth` hanya `issue_manual_password_reset` dan `create_temporary_account`; tidak pernah `medical-records`/`medical-files` | `BranchAuditScope.php` (`ADMIN_LOG_NAMES`) |
+| Dokter | Semua aksi `medical-edit-rights`, `schedules`, `appointments`, `doctor-settings`; `access` hanya 7 aksi di `ACCESS_ACTIONS`; ditambah `medical-records` dan `medical-files` (metadata; `update_patient_dentition` tidak tampil karena subjeknya pasien, tanpa baris praktik) | `PracticeAuditScope.php` (`OPERATIONAL_LOG_NAMES`, `ACCESS_ACTIONS`) |
+| Asisten | Sama dengan dokter tanpa `medical-*` | `PracticeAuditScope.php` |
 
-Dua belas aksi `access` untuk dokter dan asisten: `update_doctor_branch_status`, `update_doctor_branches`, `create_assistant_invite`, `revoke_assistant_invite`, `accept_assistant_invite`, `complete_assignment_onboarding`, `revoke_assignment`, `grant_medical_edit_delegation`, `revoke_medical_edit_delegation`, `request_medical_edit_delegation`, `approve_medical_edit_delegation_request`, `reject_medical_edit_delegation_request` (`PracticeAuditScope.php:21–26`).
+Tujuh aksi `access` untuk dokter dan asisten: `update_doctor_branch_status`, `update_doctor_branches`, `create_assistant_invite`, `revoke_assistant_invite`, `accept_assistant_invite`, `complete_assignment_onboarding`, `revoke_assignment` (`PracticeAuditScope::ACCESS_ACTIONS`).
 
-Kelompok baru "Hak ubah rekam medis" (Disetujui, belum di kode): memakai hak lihat yang sama dengan lima aksi delegasi di `access` sekarang; bukan log medis untuk aturan visibilitas. Lima aksi tersebut sudah ada di `ACCESS_ACTIONS`; batas aksi `revoke_assignment` ditetapkan saat implementasi.
+Kelompok `medical-edit-rights` (lima aksi delegasi edit; D-600): hak lihat sama dengan aksi delegasi di `access` sebelum dipindah (Admin cabang, dokter, dan asisten untuk praktiknya; Superadmin semua), dan bukan log medis untuk aturan visibilitas. Ia ada di `BranchAuditScope::ADMIN_LOG_NAMES` dan `PracticeAuditScope::OPERATIONAL_LOG_NAMES`; penentu cabang dan pasangan praktiknya memakai jalur bawaan (`scope.branch_id`, `scope.doctor_id`).
 
 ### 4.3 Superadmin dan rekam medis
 
@@ -210,7 +211,8 @@ Superadmin melihat catatan `medical-*` hanya sebagai metadata (siapa, kapan, apa
 | `detail` | `{restricted, info, before, after, changed_fields}` |
 
 Aturan `detail` (whitelist, tolak secara bawaan):
-- `RULES` (`:36–69`) per `log_name` dan per `description` (kunci `*` = aksi lain di kelompok itu); entri: `restricted`, `info` (kunci properti tingkat atas yang boleh tampil), `diff` (boleh menampilkan `before`/`after`), `fields` (kunci properti yang **nama**-nya, bukan nilainya, tampil sebagai `changed_fields`).
+- `RULES` per `log_name` dan per `description` (kunci `*` = aksi lain di kelompok itu); entri: `restricted`, `info` (kunci properti tingkat atas yang boleh tampil), `diff` (boleh menampilkan `before`/`after`), `fields` (kunci properti yang **nama**-nya, bukan nilainya, tampil sebagai `changed_fields`).
+- `medical-records` memuat aturan `update_patient_dentition` (terbatas, `info` kosong: isi tersembunyi penuh, D-601); `system-settings` memuat aturan `update_audit_retention` (`info` `key` dan `log_name`, `diff` tampil); `medical-edit-rights` memakai aturan yang sama dengan `access`; `info` `keys` (`system-settings`, selain `update_audit_retention`) dan `contact_phone_changed` (`branches`) tampil tanpa nomor telepon (D-617, D-612).
 - Kelompok atau aksi tak terdaftar: `DENY_ALL` (`:26`): `restricted = true`, tanpa properti.
 - Kunci yang namanya memuat `password`, `otp`, `token`, `secret`, atau `hash` (tanpa membedakan huruf) dibuang di kedalaman berapa pun (`SECRET_KEY_PATTERN`, `:23`; `sweep`, `:188–199`).
 - `before`/`after` hanya bila `diff` benar, selain itu `null`. Nama field diurutkan agar hasil stabil (`sortedNames`, `:171–177`).
@@ -239,7 +241,7 @@ Aturan umum: tanpa izin atau peran 403; di luar lingkup (data yang tidak berhak 
 | Kode | Kapan | Sumber |
 |---|---|---|
 | 302 ke `login` | Tamu membuka salah satu route | middleware `auth` |
-| 403 | Pasien atau akun tanpa `reports.view` / `reports.export` / `audit-log.view`; izin Superadmin dicabut (tanpa bypass role); Admin tanpa cabang | FormRequest, `AppServiceProvider.php:75–80` |
+| 403 | Pasien atau akun tanpa `reports.view` / `reports.export` / `audit-log.view`; izin Superadmin dicabut (tanpa bypass role); Admin tanpa cabang | FormRequest, `AppServiceProvider.php:82–87` |
 | 405 | Metode selain GET ke `/admin/audit-log` | tidak ada route lain |
 | 422 | Kunci query tidak sah: `period`, tanggal tidak berpasangan atau tidak berformat, `date_to` sebelum `date_from`, rentang > 366 hari (laporan), enum `status`/`source`, `format` kosong atau asing (ekspor), `log_name` di luar lingkup pemirsa, `sort`/`direction` di luar whitelist, `per_page` bukan bilangan bulat | FormRequest |
 | 404 | `doctor_id` atau `branch_id` di luar lingkup, tidak ada, atau silang (dokter bukan praktik di cabang itu); Superadmin hanya 404 untuk ID yang tidak ada | `ReportIndexRequest::ensureWithinScope` (`:119–135`) |
@@ -253,9 +255,9 @@ Aturan umum: tanpa izin atau peran 403; di luar lingkup (data yang tidak berhak 
 
 | Peran | Path |
 |---|---|
-| Route | `routes/staff.php:86–87`, `routes/admin.php:46`, `routes/console.php:18` |
+| Route | `routes/staff.php:86–87`, `routes/admin.php:50`, `routes/console.php:18` |
 | Controller | `app/Http/Controllers/Staff/ReportController.php`, `app/Http/Controllers/Admin/AuditLogController.php` |
-| FormRequest | `app/Http/Requests/Staff/ReportIndexRequest.php`, `ReportExportRequest.php`; `app/Http/Requests/Admin/IndexAuditLogRequest.php` |
+| FormRequest | `app/Http/Requests/Staff/ReportIndexRequest.php`, `ReportExportRequest.php`; `app/Http/Requests/Admin/IndexAuditLogRequest.php`; Policy `app/Policies/AuditLogPolicy.php` |
 | Action laporan | `app/Actions/Reports/BuildOperationalReport.php`, `ExportOperationalReport.php` |
 | Ekspor | `app/Exports/OperationalReportExport.php`, `resources/views/pdf/operational-report.blade.php` |
 | Action audit | `app/Actions/Admin/ListAuditLogs.php`, `app/Actions/Admin/CleanAuditLogs.php`, `app/Actions/Audit/` (`ResolveActivityBranchIds`, `ResolveActivityPracticePairs`, `BackfillActivityLogBranches`, `BackfillActivityLogPractices`) |
@@ -266,4 +268,4 @@ Aturan umum: tanpa izin atau peran 403; di luar lingkup (data yang tidak berhak 
 | Bahasa | `lang/id/reports.php` (teks berkas ekspor), `lang/id/audit-log.php` (label kelompok, aksi, objek, properti) |
 | Migrasi | `database/migrations/2026_11_07_112110_create_activity_log_table.php` dan empat migrasi audit lain ([data.md](data.md) §1) |
 | Seeder | `database/seeders/RoleAndPermissionSeeder.php` |
-| Gerbang | `app/Providers/AppServiceProvider.php:75–80` |
+| Gerbang | `app/Providers/AppServiceProvider.php:82–87` |

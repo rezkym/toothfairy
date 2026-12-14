@@ -48,7 +48,6 @@ function user(id: number, name: string): AdminUser {
         name,
         phone: '6281234567890',
         roles: [{ name: 'assistant', label: 'Asisten' }],
-        permissions: [],
         branches: [],
         account_status: 'active',
         account_status_label: 'Aktif',
@@ -86,7 +85,6 @@ function renderPage(
             role_options={[
                 { name: 'assistant', label: 'Asisten', assignable: true },
             ]}
-            permission_options={[]}
             branch_options={[]}
             can_manage_all={canManageAll}
         />,

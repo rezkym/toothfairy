@@ -180,9 +180,11 @@ return [
     'custom' => [
         'valid_until' => [
             'after' => 'Berlaku sampai harus di masa depan.',
+            'before_or_equal' => 'Berlaku sampai paling lama :days hari dari sekarang.',
         ],
         'requested_valid_until' => [
             'after' => 'Berlaku sampai harus di masa depan.',
+            'before_or_equal' => 'Berlaku sampai paling lama :days hari dari sekarang.',
         ],
     ],
 
@@ -276,6 +278,9 @@ return [
         'gender' => 'jenis kelamin',
         'address' => 'alamat',
         'branch_name' => 'nama cabang',
+        'contact_phone' => 'nomor kontak cabang',
+        'help_contact_phone' => 'nomor bantuan klinik',
+        'help_contact_hours' => 'jam layanan',
         'timezone' => 'zona waktu',
         'is_active' => 'status aktif',
         'display_name' => 'nama tampil dokter',

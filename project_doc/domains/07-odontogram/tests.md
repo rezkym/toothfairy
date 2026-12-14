@@ -56,7 +56,7 @@ TC lain yang menyentuh odontogram dimiliki domain lain: TC-25/TC-26 (permintaan 
 | TC-30 (bagian odontogram): odontogram tersembunyi secara bawaan, tampil di portal hanya bila ditandai terlihat; data periodontal portal mewarisi visibilitas | `VisitHistoryPrivacyTest`; `OdontogramDetailPropsTest` (rincian: §1.1) |
 | TC-51 (bagian odontogram): dokter membaca kondisi terakhir lintas dokter dan cabang, tercatat; asisten tetap dokter + cabang sama tanpa log | `LatestOdontogramTest`; dataset `Access/IdorTest.php` dan `Access/SuperadminMedicalAccessTest.php` ("simpan odontogram") (rincian: §1.1) |
 | Audit gagal membatalkan perubahan (satu transaksi) | `SaveOdontogramTest`; `ToothConditionManagementTest` |
-| Riwayat jenis gigi di jejak medis permanen | Belum ada test: aturan disetujui, belum diterapkan di kode ([spec.md](spec.md) §4.8). |
+| Riwayat jenis gigi di jejak medis permanen | `PatientDentitionTest` (aksi `update_patient_dentition` ditulis ke kelompok `medical-records`, isinya tersembunyi penuh); `Database/AuditLogGroupMigrationTest` (catatan lama dipindah dari `patients`); `Admin/AuditLogTest` (tampilan tersembunyi penuh) ([spec.md](spec.md) §4.8) |
 
 ### 2.2 Test tampilan (Browser, Pest)
 | Hal | Test | Lebar |
@@ -120,7 +120,6 @@ Test props staf dan portal mengunci jumlah query yang tidak bertambah menurut ju
 | Celah | Keterangan |
 |---|---|
 | Hak kelola kondisi gigi hanya Superadmin | Test sekarang mengharapkan pemegang `settings.manage` non-Admin boleh mengelola; disesuaikan bersama perubahan kode (§2.1). |
-| Riwayat jenis gigi di jejak medis permanen | Belum ada test. |
 | Simpanan odontogram dan periodontal tertimpa (penguncian versi) | Belum ada test; aturan disetujui, belum diterapkan di kode ([spec.md](spec.md) §4.11). Test pertama pekerjaan itu membuktikan simpanan tertimpa. |
 | Perbandingan riwayat satu gigi antarkunjungan | Belum ada fitur dan test; rancangan hal terbuka ([spec.md](spec.md) §8). |
 | Pengajuan perubahan periodontal oleh asisten | Belum ada jalur dan test ([spec.md](spec.md) §8). |

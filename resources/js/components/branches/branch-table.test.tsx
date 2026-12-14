@@ -71,6 +71,7 @@ function branch(overrides: Partial<Branch> = {}): Branch {
         id: 4,
         name: 'Cabang Melati',
         address: 'Jl. Melati No. 9',
+        contact_phone: null,
         timezone: 'Asia/Jakarta',
         is_active: true,
         ...overrides,

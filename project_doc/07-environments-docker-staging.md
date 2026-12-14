@@ -37,8 +37,8 @@ Satu grup Compose `toothfairy_staging` (`name: toothfairy_staging`, `docker-comp
 | `docker-compose.staging.yml` | grup, container, volume (di atas) |
 | `docker/staging/app.Dockerfile` | stage `php-base`, `vendor`, `assets`, target `app` dan `web` |
 | `docker/staging/entrypoint.sh` | migrasi dan cache (hanya proses `php-fpm`) |
-| `docker/staging/php.ini` | `upload_max_filesize` dan `post_max_size` 12M (lampiran maksimum 10 MB, NFR-13, aturan aplikasi 10240 KB di `config/clinic.php:46`), `memory_limit` 256M, `expose_php` Off, opcache aktif tanpa cek waktu berkas |
-| `docker/staging/nginx.conf` | `client_max_body_size 12m`; `resolver 127.0.0.11 valid=10s ipv6=off` dan `set $php_upstream app:9000` agar alamat `app` ditanyakan ulang bila container dibuat ulang; buffer FastCGI 32k dan 16×16k karena header `Link` preload aset Vite lebih besar dari buffer bawaan |
+| `docker/staging/php.ini` | `upload_max_filesize` dan `post_max_size` 12M (lampiran maksimum 10 MB, NFR-13, aturan aplikasi 10240 KB di `config/clinic.php:52`), `memory_limit` 256M, `expose_php` Off, opcache aktif tanpa cek waktu berkas |
+| `docker/staging/nginx.conf` | `client_max_body_size 12m`; `resolver 127.0.0.11 valid=10s ipv6=off` dan `set $php_upstream app:9000` agar alamat `app` ditanyakan ulang bila container dibuat ulang; buffer FastCGI 32k dan 16×16k karena header `Link` preload aset Vite lebih besar dari buffer bawaan; `set_real_ip_from 172.16.0.0/12`, `real_ip_header X-Forwarded-For`, dan `real_ip_recursive on` memulihkan alamat asli pengunjung dari jaringan Docker (port `web` hanya di `127.0.0.1`), sehingga PHP-FPM menerima `REMOTE_ADDR` yang benar dan `TRUSTED_PROXIES` staging kosong ([04-security-privacy.md](04-security-privacy.md#alamat-asli-pengunjung)); tidak ada header keamanan di nginx. Syarat: port `web` staging wajib tetap terikat ke `127.0.0.1`; bila dibuka ke jaringan lain, `set_real_ip_from` di `docker/staging/nginx.conf` wajib dipersempit ke alamat perantara |
 | `whatsapp-service/Dockerfile` | `node:24-slim`, `storage/auth` izin 700 milik `node`, `CMD node src/server.ts` |
 | `.dockerignore` | konteks build tanpa rahasia (`.env`, `.env.*`), `node_modules`, `vendor`, `storage/*`, `tests`, `reference/`, `project_doc` |
 
@@ -68,10 +68,10 @@ docker compose -f docker-compose.staging.yml exec app php artisan db:seed --clas
 
 ### Beda staging dan production
 
-Penjaga perilaku di `AppServiceProvider.php:89–96`:
+Penjaga perilaku di `AppServiceProvider.php:96–103`:
 - `DB::prohibitDestructiveCommands` aktif hanya di production; di staging (dan lokal) data demo boleh dikosongkan dan diisi ulang.
 - `Model::preventLazyLoading` aktif di semua mode selain production, jadi menyala di staging dan lokal.
-- Aturan kata sandi sama di semua mode (`AppServiceProvider.php:96`); isinya: [04-security-privacy.md](04-security-privacy.md) §Auth.
+- Aturan kata sandi sama di semua mode (`AppServiceProvider.php:103`); isinya: [04-security-privacy.md](04-security-privacy.md) §Auth.
 - Seeder demo berjalan di staging, tidak di production ([07-environments.md](07-environments.md) §Lokal, "Seeder per lingkungan").
 
 ### Variabel `.env.staging`

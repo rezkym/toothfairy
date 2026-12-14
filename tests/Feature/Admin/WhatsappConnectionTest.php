@@ -220,12 +220,13 @@ it('OPS-04, ACCESS-09, D-202: role lain tanpa permission ditolak 403 dan service
     Http::assertNothingSent();
 })->with(['patient', 'doctor', 'assistant', 'admin']);
 
-it('OPS-04, D-202, D-244 (P4): pemegang permission eksplisit whatsapp.manage non-Admin boleh membuka', function () {
+it('OPS-04, D-202, D-244 (P4), D-439, D-555: pemegang permission eksplisit whatsapp.manage non-Admin ditolak 403 dan service tidak dihubungi', function () {
     wacFake([200, ['connection' => 'connected']]);
-    // D-244 (3): Admin tanpa cabang ditolak gerbang; pelaku non-Admin menjaga maksud 'izin = lingkup'.
+    // D-244 (3): Admin tanpa cabang ditolak gerbang; D-439, D-577: izin langsung tanpa role Superadmin tidak membuka halaman WhatsApp.
     $user = User::factory()->withCurrentConsent()->create()->givePermissionTo('whatsapp.manage');
 
-    $this->withoutVite()->actingAs($user)->get('/admin/whatsapp')->assertOk();
+    $this->withoutVite()->actingAs($user)->get('/admin/whatsapp')->assertForbidden();
+    Http::assertNothingSent();
 });
 
 it('OPS-04, D-202: Superadmin tanpa permission tidak mendapat bypass role', function () {

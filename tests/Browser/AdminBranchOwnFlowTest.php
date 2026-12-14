@@ -54,3 +54,37 @@ it('NFR-01, design/03-layout-navigation.md §6, design/04-components/05-overlays
         $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
     }
 });
+
+it('PK-44.7, D-611: Admin cabang mengisi Nomor kontak cabangnya lewat sheet terbatas; audit tanpa nomor', function () {
+    [$a] = adminBranchFixture();
+
+    visit('/admin/branches')->resize(1440, 900)->refresh()
+        ->click("@edit-branch-{$a->id}")
+        ->assertPresent('[role="dialog"] #contact_phone')
+        ->assertMissing('[role="dialog"] #timezone')
+        ->fill('#contact_phone', '0751 111222')
+        ->press('@save-branch-button')
+        ->assertSee('Cabang Cabang Alpha berhasil diperbarui.')
+        ->assertNoJavaScriptErrors();
+
+    expect($a->refresh()->contact_phone)->toBe('0751 111222');
+    $log = Activity::query()->where('log_name', 'branches')->sole();
+    expect($log->properties->get('contact_phone_changed'))->toBeTrue()->and(json_encode($log->properties))->not->toContain('111222');
+});
+
+it('PK-44.7, 06-testing-pola-browser.md §Sheet dan dialog: Nomor kontak cabang di sheet Admin cabang tanpa gulir samping di 390', function () {
+    [$a] = adminBranchFixture();
+    $a->update(['contact_phone' => '+62 751 123456']);
+    $page = visit('/admin/branches')->resize(390, 900)->refresh()->assertNoJavaScriptErrors();
+
+    $page->click("@edit-branch-{$a->id}")->assertPresent('[role="dialog"] #contact_phone');
+    $page->assertScript(<<<'JS'
+() => {
+    const sheet = document.querySelector('[role="dialog"]');
+    const field = document.querySelector('[role="dialog"] #contact_phone').getBoundingClientRect();
+
+    return sheet.scrollWidth <= sheet.clientWidth && field.right <= sheet.getBoundingClientRect().right
+        && document.documentElement.scrollWidth <= window.innerWidth;
+}
+JS, true);
+});

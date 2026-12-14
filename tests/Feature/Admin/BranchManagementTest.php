@@ -3,6 +3,8 @@
 use App\Actions\Admin\CreateBranch;
 use App\Actions\Admin\UpdateBranch;
 use App\Enums\AssignmentStatus;
+use App\Enums\SessionState;
+use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\Clinic;
 use App\Models\Consent;
@@ -12,6 +14,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\MultipleRecordsFoundException;
 use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
@@ -35,8 +38,8 @@ it('SCHED-01, D-76: daftar memuat seluruh cabang urut ID dan whitelist Resource'
 
     $this->actingAs($this->admin)->get('/admin/branches')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('admin/branches')->where('branches.data', [
-            ['id' => $first->id, 'name' => 'Z Cabang', 'address' => null, 'timezone' => 'Asia/Jakarta', 'is_active' => false],
-            ['id' => $second->id, 'name' => 'A Cabang', 'address' => $second->address, 'timezone' => 'Asia/Makassar', 'is_active' => true],
+            ['id' => $first->id, 'name' => 'Z Cabang', 'address' => null, 'timezone' => 'Asia/Jakarta', 'is_active' => false, 'contact_phone' => null],
+            ['id' => $second->id, 'name' => 'A Cabang', 'address' => $second->address, 'timezone' => 'Asia/Makassar', 'is_active' => true, 'contact_phone' => null],
         ])->missing('branches.data.0.clinic_id')->missing('branches.data.0.created_at')->missing('branches.data.0.doctors'));
 });
 
@@ -56,7 +59,7 @@ it('ACCESS-08, SCHED-01, D-76: superadmin menambah cabang dengan default dari sk
         ]));
 });
 
-it('SCHED-01, OPS-07, D-76: tambah menerima batas nama 150 zona IANA dan status nonaktif', function (string $timezone) {
+it('SCHED-01, OPS-07, D-76, D-497: tambah menerima batas nama 150, tiga zona Indonesia dan status nonaktif', function (string $timezone) {
     $clinic = Clinic::factory()->create();
     $this->actingAs($this->admin)->post('/admin/branches', [
         'name' => str_repeat('a', 150), 'address' => 'Alamat fiktif', 'timezone' => $timezone, 'is_active' => false,
@@ -68,7 +71,72 @@ it('SCHED-01, OPS-07, D-76: tambah menerima batas nama 150 zona IANA dan status 
         ->and($branch->timezone)->toBe($timezone)->and($branch->is_active)->toBeFalse()
         ->and($branch->clinic_id)->toBe($clinic->id)->and($branch->id)->not->toBe(999999)
         ->and($branch->created_at->year)->not->toBe(2000);
-})->with(['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura', 'Europe/London', 'UTC']);
+})->with(['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura']);
+
+it('D-497: tambah menolak zona IANA di luar tiga zona Indonesia', function (string $timezone) {
+    Clinic::factory()->create();
+
+    $this->actingAs($this->admin)->post('/admin/branches', ['name' => 'Cabang Baru', 'timezone' => $timezone])
+        ->assertSessionHasErrors(['timezone' => 'Pilih zona waktu WIB, WITA, atau WIT.']);
+
+    expect(Branch::query()->exists())->toBeFalse();
+})->with(['Europe/London', 'UTC']);
+
+it('D-608: ubah menolak zona di luar tiga pilihan termasuk nilai lama', function (string $stored, string $submitted) {
+    $branch = Branch::factory()->create(['timezone' => $stored]);
+
+    $this->actingAs($this->admin)->patch('/admin/branches/'.$branch->id, ['timezone' => $submitted])
+        ->assertSessionHasErrors(['timezone' => 'Pilih zona waktu WIB, WITA, atau WIT.']);
+
+    expect($branch->refresh()->timezone)->toBe($stored);
+})->with([['Asia/Jakarta', 'UTC'], ['Europe/London', 'Europe/London']]);
+
+it('D-497, D-519, D-607: sesi yang belum berakhir menolak perubahan zona tanpa audit', function (SessionState $state, int $startMinutes) {
+    $branch = Branch::factory()->create();
+    AppointmentSession::factory()->for($branch)->create([
+        'state' => $state,
+        'starts_at' => now('UTC')->addMinutes($startMinutes),
+        'ends_at' => now('UTC')->addMinutes($startMinutes + 30),
+    ]);
+
+    $this->actingAs($this->admin)->patch('/admin/branches/'.$branch->id, ['timezone' => 'Asia/Makassar'])
+        ->assertSessionHasErrors(['timezone' => 'Zona waktu tidak dapat diganti karena cabang ini masih punya sesi yang belum berakhir.']);
+
+    expect($branch->refresh()->timezone)->toBe('Asia/Jakarta')
+        ->and(Activity::query()->where('description', 'update_branch')->exists())->toBeFalse();
+})->with([
+    'dibuka' => [SessionState::Open, 60],
+    'ditutup' => [SessionState::Closed, 60],
+    'dibatalkan' => [SessionState::Cancelled, 60],
+    'sedang berlangsung' => [SessionState::Open, -15],
+]);
+
+it('D-607: sesi yang berakhir tepat sekarang dan sesi mendatang cabang lain tidak mengunci zona', function () {
+    $this->freezeSecond();
+    $branch = Branch::factory()->create();
+    $other = Branch::factory()->for($branch->clinic)->create();
+    AppointmentSession::factory()->for($branch)->create([
+        'starts_at' => now('UTC')->subMinutes(30), 'ends_at' => now('UTC'),
+    ]);
+    AppointmentSession::factory()->for($other)->create();
+
+    $this->actingAs($this->admin)->patch('/admin/branches/'.$branch->id, ['timezone' => 'Asia/Makassar'])
+        ->assertSessionHasNoErrors();
+
+    expect($branch->refresh()->timezone)->toBe('Asia/Makassar')
+        ->and(Activity::query()->where('description', 'update_branch')->sole()->subject_id)->toBe($branch->id);
+});
+
+it('D-607: nama dapat diubah sambil mengirim zona yang sama saat ada sesi mendatang', function () {
+    $branch = Branch::factory()->create();
+    AppointmentSession::factory()->for($branch)->create();
+
+    $this->actingAs($this->admin)->patch('/admin/branches/'.$branch->id, [
+        'name' => 'Cabang Timur', 'timezone' => $branch->timezone,
+    ])->assertSessionHasNoErrors();
+
+    expect($branch->refresh()->name)->toBe('Cabang Timur')->and($branch->timezone)->toBe('Asia/Jakarta');
+});
 
 it('ACCESS-08, OPS-07, D-76: superadmin mengubah hanya cabang target dan empat field yang diizinkan', function () {
     $branch = Branch::factory()->create();
@@ -166,17 +234,18 @@ it('ACCESS-08, D-76: role bawaan selain superadmin ditolak tanpa perubahan', fun
     expect($branch->refresh()->getRawOriginal())->toBe($before)->and(Branch::query()->count())->toBe(1);
 })->with(['patient', 'assistant', 'doctor', 'admin']);
 
-it('ACCESS-09, D-76, D-244 (P4): pemegang permission eksplisit non-Admin dapat mengelola cabang', function () {
-    // D-244 (3): Admin tanpa cabang ditolak gerbang; pemegang izin non-Admin (tanpa role) menjaga maksud 'izin = lingkup' (P4).
+it('ACCESS-09, D-76, D-244 (P4), D-439, D-555: pemegang permission eksplisit non-Admin tidak dapat mengelola cabang (403)', function () {
+    // D-244 (3): Admin tanpa cabang ditolak gerbang; D-439: izin langsung tanpa role Superadmin/Admin tidak membuka pengelolaan cabang.
     Clinic::factory()->create();
     $user = User::factory()->withCurrentConsent()->create();
     $user->givePermissionTo('branches.manage');
-    $this->actingAs($user)->get('/admin/branches')->assertOk();
-    $this->post('/admin/branches', ['name' => 'Cabang Admin'])->assertSessionHasNoErrors()->assertRedirect('/admin/branches');
-    $branch = Branch::query()->sole();
-    $this->patch('/admin/branches/'.$branch->id, ['name' => 'Cabang Admin Baru'])
-        ->assertSessionHasNoErrors()->assertRedirect('/admin/branches');
-    expect($branch->refresh()->name)->toBe('Cabang Admin Baru');
+    $branch = Branch::factory()->create(['name' => 'Cabang Awal']);
+    $this->actingAs($user)->get('/admin/branches')->assertForbidden();
+    $this->post('/admin/branches', ['name' => 'Cabang Admin'])->assertForbidden();
+    $this->patch('/admin/branches/'.$branch->id, ['name' => 'Cabang Admin Baru'])->assertForbidden();
+    expect($branch->refresh()->name)->toBe('Cabang Awal')->and(Branch::query()->count())->toBe(1);
+    $this->assertDatabaseMissing('branches', ['name' => 'Cabang Admin']);
+    $this->assertDatabaseMissing('branches', ['name' => 'Cabang Admin Baru']);
 });
 
 it('ACCESS-08, D-76: superadmin tanpa permission tidak mendapatkan bypass', function () {

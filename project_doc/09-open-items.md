@@ -12,10 +12,10 @@
 - OQ terbuka tidak boleh diisi dengan tebakan. Bila sebuah pekerjaan membutuhkan jawabannya, tanyakan ke user.
 - Setiap OQ punya anchor `oq-NNN` dan satu dokumen pemilik. Dokumen lain hanya menautkan ke sini dan tidak menyalin isinya.
 - Rumusan "opsi" dan "rekomendasi" hanya ada bila bahan sumber merumuskannya; bila tidak ada, OQ ditulis tanpa opsi.
-- Nomor berikutnya: **D-577**, **DL-61**, **OQ-163**, **PK-59**.
+- Nomor berikutnya: **D-618**, **DL-61**, **OQ-163**, **PK-61**. Nomor D sampai D-617 sudah dijatahkan (gelombang 1 sampai D-616, D-617 untuk perbaikan tabel pembatasan isi audit) dan tidak dipakai ulang.
 - Cara menambah OQ: pakai nomor berikutnya (**OQ-163**), buat anchor bernama `oq-163` (elemen `a` dengan atribut `id`), tulis pertanyaan, dokumen pemilik, dan batas waktu bila ada. Satu OQ untuk satu pertanyaan.
 - OQ yang sudah dijawab user dihapus dari sini; jawabannya menjadi aturan di dokumen pemilik dan baris di "Keputusan & alasan" dokumen itu.
-- Setiap butir di [Pekerjaan kode terpisah](#pekerjaan-kode-terpisah) punya nomor tetap `PK-NN` di awal butir (urutan tulis saat penomoran, bukan urutan pengerjaan). Nomor tidak dipakai ulang dan tidak dihapus walau butirnya selesai; butir yang dipecah memakai huruf (`PK-17a`) dan bagian paket WhatsApp memakai `PK-44.N`. Nomor berikutnya: **PK-59**. Status dan urutan pengerjaan tiap nomor ada di [08-roadmap-status.md](08-roadmap-status.md#pelacakan-pekerjaan-kode-terpisah); isi butir hanya ditulis di sini.
+- Setiap butir di [Pekerjaan kode terpisah](#pekerjaan-kode-terpisah) punya nomor tetap `PK-NN` di awal butir (urutan tulis saat penomoran, bukan urutan pengerjaan). Nomor tidak dipakai ulang dan tidak dihapus walau butirnya selesai; butir yang dipecah memakai huruf (`PK-17a`) dan bagian paket WhatsApp memakai `PK-44.N`. Nomor berikutnya: **PK-61**. Status dan urutan pengerjaan tiap nomor ada di [08-roadmap-status.md](08-roadmap-status.md#pelacakan-pekerjaan-kode-terpisah); isi butir hanya ditulis di sini.
 - Sebagian OQ lama dan OQ baru membahas hal yang berdekatan (kontras, tab, tabel). Tiap nomor tetap berdiri sendiri; tautan "lihat juga" menunjukkan keterkaitannya.
 
 <a id="oq"></a>
@@ -358,6 +358,8 @@ Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua b
 - **PK-55** — Bersih-bersih T-C: copot paket tak terpakai (T-C020); pindahkan fixture, harness, dan golden test ke folder fixture (T-C022); copot Chisel (T-C028); hapus perintah `inspire` (T-C029); perbaiki komentar PHPStan di `tests.yml` (T-C030); hapus `.gitattributes` usang (T-C031); samakan identitas `composer.json` dan `package-lock` serta tinjau SQLite (T-C032). Copot hanya paket yang terbukti tanpa pemakai; pin Rollup dicopot hanya bila kebutuhan lintas platform terbukti tidak ada. Keputusan terkait: D-470.
 - **PK-56** — Buktikan `not->toContain` bernilai banyak lalu pecah test kebocoran (T-C060); lepas `component(…, false)` di 32 pemakaian pada 19 berkas (T-C061). Keputusan terkait: D-471.
 - **PK-57** — Seeder (termasuk `NearNowScheduleSeeder`) mematuhi aturan sesi, pendaftaran, dan jam buka cabang; database development, testing, dan staging diisi ulang; dibuktikan test. Keputusan terkait: D-508, D-489, D-491, D-503, D-515.
+- **PK-59** — Urutan `aria-describedby` "galat lalu bantuan" diterapkan di helper bersama `errorProps` (`resources/js/components/form-sheet.tsx`), yang sekarang membuang teks bantuan dari `aria-describedby` bila ada galat, dan di semua pemakainya yang punya teks bantuan, termasuk isian form delegasi (`resources/js/components/delegations/delegation-form-fields.tsx`) dan isian kuota Pengaturan sistem (`resources/js/pages/admin/settings.tsx`). Bila PK-29 mengganti seksi kuota itu, isian penggantinya wajib ikut aturan yang sama. Aturan pemilik: [design/06-accessibility.md](design/06-accessibility.md) (galat lalu bantuan).
+- **PK-60** — `MedicalChangeRequestPolicy::approve` memakai titik keputusan peran yang sama dengan `VisitPolicy` (`actsAsAssistant` dan pemilik kunjungan) dan tidak lagi punya kueri pemilik sendiri. Perilaku tidak berubah; ini perapian dari temuan peninjau paket rekam medis. Keputusan terkait: D-599.
 
 ## Keputusan teknis saat tiket (bukan OQ)
 

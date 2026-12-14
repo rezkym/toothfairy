@@ -42,7 +42,7 @@ flowchart TB
 ```
 
 - Pengguna memakai browser. Tidak ada aplikasi seluler dan tidak ada SPA terpisah: semua halaman dirender lewat Inertia dari aplikasi Laravel yang sama, dan tidak ada route `api/*`.
-- Perantara di depan server (mis. Cloudflare) boleh ada. Aturan alamat asli pengunjung di belakang perantara ada di [keamanan §Alamat asli pengunjung](04-security-privacy.md#alamat-asli-pengunjung); rincian server pengembangan tidak dicatat. Konfigurasi `nginx` di repo (`docker/staging/nginx.conf`) belum memuat pengaturan alamat asli.
+- Perantara di depan server (mis. Cloudflare) boleh ada. Aturan alamat asli pengunjung di belakang perantara ada di [keamanan §Alamat asli pengunjung](04-security-privacy.md#alamat-asli-pengunjung); rincian server pengembangan tidak dicatat. Konfigurasi `nginx` di repo (`docker/staging/nginx.conf`) memulihkan alamat asli dari jaringan Docker, dan Laravel membaca perantara tepercaya dari env `TRUSTED_PROXIES` (`config/trustedproxy.php`).
 - `whatsapp-service/` adalah proses Node terpisah. Aplikasi memanggilnya lewat HTTP dengan tanda tangan HMAC. Service tidak menyimpan rekam medis. Menurut aturan yang diputuskan, isi pesan hanya disimpan selama antre lalu dikosongkan saat terkirim atau gagal final ([12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md)). Kontrak endpoint: [12-whatsapp-service/backend](domains/12-whatsapp-service/backend.md).
 - Tidak ada WebSocket (tanpa Reverb/Pusher). Pembaruan data langsung memakai polling HTTP ([Polling](#polling)).
 
@@ -324,12 +324,12 @@ Jadwal didefinisikan di `routes/console.php`. Tugas tanpa `->timezone()` mengiku
 | `GenerateSessionsCommand` | harian 01.00 (UTC = 08.00 WIB) | Menerbitkan sesi dari jadwal praktik sampai batas 12 bulan; hanya menambah sesi, aman diulang | [03-schedule-sessions/backend](domains/03-schedule-sessions/backend.md) |
 | `CancelUndecidedAppointmentsCommand` | tiap menit | Membatalkan pendaftaran `pending_approval` pada sesi yang sudah selesai | [04-booking/backend](domains/04-booking/backend.md) |
 | `MarkLateAppointmentsCommand` | tiap menit | Mengubah `registered` menjadi `late` setelah batas terlambat; dokter tanpa toleransi (`late_after_minutes` kosong) tidak dievaluasi | [05-queue/backend](domains/05-queue/backend.md) |
-| `activitylog:clean --force` | harian 03.00 zona klinik (`Asia/Jakarta`) | Menghapus catatan aktivitas lama sesuai masa simpan; log medis tidak pernah dihapus | [keamanan §Kelompok dan masa simpan](04-security-privacy.md#kelompok-dan-masa-simpan) |
+| `activitylog:clean --force` | harian 03.00 zona klinik (`Asia/Jakarta`) | Menghapus catatan aktivitas lama sesuai masa simpan per kelompok; empat kelompok terkunci dan Selamanya tidak pernah dihapus | [keamanan §Kelompok dan masa simpan](04-security-privacy.md#kelompok-dan-masa-simpan) |
 
 - Ada tiga hal yang berlaku bersama: command idempoten, command memanggil Action (tidak menggandakan logika), dan perubahan status oleh sistem dicatat sebagai event dengan aktor kosong.
 - Penandaan Terlambat tiap menit berjalan terpisah dari halaman berlogin (antrean petugas dan status pasien) yang juga mengevaluasinya. Rumus batas Terlambat, termasuk menit jadwal mundur yang aktif, milik [05-queue/spec](domains/05-queue/spec.md#evaluasi-terlambat-dalam-aplikasi); dokumen ini hanya menjelaskan pemicunya. Aplikasi belum memakai jadwal mundur di rumus itu; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah).
 - Lokal: `php artisan dev` menjalankan scheduler lewat `DevCommands::artisan('schedule:work', 'scheduler')` di `AppServiceProvider::boot()`. Staging: service `scheduler` di `docker-compose.staging.yml` menjalankan `php artisan schedule:work`. Cara menjalankan: [07-environments](07-environments.md).
-- Masa simpan catatan aktivitas per kelompok dan jadwal pembersihan: [keamanan §Kelompok dan masa simpan](04-security-privacy.md#kelompok-dan-masa-simpan). Keadaan sekarang kode memakai satu batas 365 hari (`config/activitylog.php`) dan mengecualikan dua kelompok medis (`CleanAuditLogs::RETAINED_LOG_NAMES`); aturan per kelompok yang diputuskan belum diikuti aplikasi dan menjadi pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Jadwal 03.00 tidak berubah.
+- Masa simpan catatan aktivitas per kelompok dan jadwal pembersihan: [keamanan §Kelompok dan masa simpan](04-security-privacy.md#kelompok-dan-masa-simpan). Keadaan sekarang kode memakai masa simpan per kelompok (kunci `audit_retention`, bawaan 365 hari) dan mengecualikan empat kelompok terkunci (`CleanAuditLogs::RETAINED_LOG_NAMES`). Jadwal 03.00 tidak berubah.
 
 ### Queue
 
@@ -374,7 +374,7 @@ Tiga sumber zona dipakai, masing-masing untuk satu kegunaan:
 
 - Cara memeriksa: lihat nilai `LOG_LEVEL` di konfigurasi server; picu satu galat uji dan pastikan muncul di log, serta pastikan pesan tingkat `debug` tidak muncul.
 - Aplikasi tidak menulis log sendiri (tidak ada pemanggilan `Log::` atau `logger()` di `app/`). Audit disimpan di database (tabel `activity_log`) dan tidak dipengaruhi level log.
-- Nilai `LOG_LEVEL` di `config/logging.php` bawaan `debug` bila variabel tidak diisi. Contoh `.env.example` dan `.env.staging.example` masih berisi `debug`; menyelaraskannya dengan tabel di atas adalah pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah).
+- Nilai `LOG_LEVEL` di `config/logging.php` bawaan `debug` bila variabel tidak diisi. Contoh konfigurasi mengikuti tabel di atas. Lihat [cara memeriksa level log](07-environments.md#cek-level-log).
 - Nilai `.env` tidak pernah ditulis di dokumen; hanya nama variabel.
 - Larangan data sensitif di log (OTP, sandi, isi pesan): [keamanan §Privasi](04-security-privacy.md#privasi).
 
@@ -418,5 +418,5 @@ Keputusan dan alasannya ada di berkas terpisah: [02-architecture-keputusan.md](0
 
 - [OQ-15](09-open-items.md#oq-15) — Kontrak API final (versi paket sudah terkunci di manifest): [09-open-items](09-open-items.md#oq).
 - [OQ-111](09-open-items.md#oq-111) — Risiko sesi login database pada permintaan paralel (ukur frekuensinya dulu, lalu putuskan): [09-open-items](09-open-items.md#oq).
-- Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)): seeder patuh aturan jadwal dan pendaftaran baru; ringkasan publik hanya membaca; `LOG_LEVEL` contoh `.env`; service WhatsApp banyak sesi, database dan antrean sendiri, coba ulang OTP di service, pemberitahuan WhatsApp; masa simpan catatan aktivitas per kelompok; pencopotan paket tak terpakai.
+- Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)): seeder patuh aturan jadwal dan pendaftaran baru; ringkasan publik hanya membaca; service WhatsApp banyak sesi, database dan antrean sendiri, coba ulang OTP di service, pemberitahuan WhatsApp; masa simpan catatan aktivitas per kelompok; pencopotan paket tak terpakai.
 - `[VERIFIKASI saat tiket]`: nama paket npm penyambung MySQL service, nama database dan variabel env service, dan kebutuhan memori banyak sesi WhatsApp.

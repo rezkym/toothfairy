@@ -284,19 +284,19 @@ it('ACCESS-08, D-216: role bawaan selain superadmin ditolak tanpa perubahan atau
     $this->assertDatabaseCount('activity_log', 0);
 })->with(['patient', 'assistant', 'doctor', 'admin']);
 
-it('ACCESS-09, D-216, D-244 (P4): pemegang consent-texts.manage eksplisit non-Admin dapat mengelola teks persetujuan', function () {
-    // D-244 (3): Admin tanpa cabang ditolak gerbang, jadi pemegang izin eksplisit memakai akun non-Admin (maksud: izin = lingkup, tanpa bypass role; P4).
+it('ACCESS-09, D-216, D-244 (P4), D-439, D-555: pemegang consent-texts.manage eksplisit non-Admin ditolak mengelola teks persetujuan (403)', function () {
+    // D-244 (3): Admin tanpa cabang ditolak gerbang; D-439, D-577: izin langsung tanpa role Superadmin tidak membuka teks persetujuan.
     $user = User::factory()->withCurrentConsent()->create();
     $user->givePermissionTo('consent-texts.manage');
+    $v2 = ConsentText::factory()->create(['version' => 2, 'is_active' => false]);
 
-    $this->actingAs($user)->get('/admin/consent-texts')->assertOk();
-    $this->post('/admin/consent-texts', $this->payload)->assertSessionHasNoErrors();
-    $new = ConsentText::query()->where('version', 2)->sole();
-    $this->get('/admin/consent-texts/'.$new->id)->assertOk();
-    $this->post('/admin/consent-texts/'.$new->id.'/activate')->assertSessionHasNoErrors();
+    $this->actingAs($user)->get('/admin/consent-texts')->assertForbidden();
+    $this->post('/admin/consent-texts', $this->payload)->assertForbidden();
+    $this->get('/admin/consent-texts/'.$v2->id)->assertForbidden();
+    $this->post('/admin/consent-texts/'.$v2->id.'/activate')->assertForbidden();
 
-    expect($new->refresh()->is_active)->toBeTrue()->and($new->published_by_user_id)->toBe($user->id)
-        ->and(Activity::query()->where('causer_id', $user->id)->count())->toBe(2);
+    expect(ConsentText::query()->count())->toBe(2)->and($v2->refresh()->is_active)->toBeFalse()->and($this->v1->refresh()->is_active)->toBeTrue()
+        ->and(Activity::query()->where('causer_id', $user->id)->count())->toBe(0);
 });
 
 it('ACCESS-08, D-216: superadmin tanpa consent-texts.manage tidak mendapat bypass', function () {

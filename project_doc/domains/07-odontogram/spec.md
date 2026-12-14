@@ -107,7 +107,7 @@ Kolom "diuji di" menaut ke [tests.md](tests.md).
 5. Label dan simbol berlaku surut: perubahan juga tampil pada catatan odontogram lama. Antarmuka mengingatkan hal ini saat mengubah.
 6. Nonaktif menutup pilihan baru tetapi entri lama tetap tampil dengan label sekarang.
 7. Tambah dan ubah diaudit di log `tooth-conditions`; audit gagal membatalkan perubahan.
-8. **Hak kelola — aturan yang disetujui:** hanya Superadmin (peran `superadmin` dan izin `settings.manage` tetap diperiksa); izin langsung per akun dihapus. **Keadaan kode sekarang:** Policy hanya memeriksa izin `settings.manage`, dan izin itu masih dapat diberikan langsung ke akun non-Superadmin ([backend.md](backend.md) §4.2). Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md).
+8. **Hak kelola — aturan yang disetujui:** hanya Superadmin (peran `superadmin` dan izin `settings.manage` tetap diperiksa); izin langsung per akun dihapus. **Keadaan kode:** `ToothConditionPolicy` memeriksa role `superadmin` dan izin `settings.manage`; izin langsung per akun tidak ada, sehingga akun non-Superadmin ditolak 403 ([backend.md](backend.md) §4.2).
 9. Layar: [ui.md](ui.md) §1 dan §2; item menu admin: [design/03-layout-navigation-sidebar.md](../../design/03-layout-navigation-sidebar.md) §2.1 Sidebar (Katalog item).
 
 ### 4.8 Audit
@@ -115,10 +115,10 @@ Kolom "diuji di" menaut ke [tests.md](tests.md).
 |---|---|---|---|
 | `save_odontogram` | `medical-records` | `old`, `new`, metode (`direct`, `delegation`, `approval`) | Selamanya (tidak dibersihkan) |
 | `save_periodontal` | `medical-records` | `tooth_number`, `old`, `new`, metode | Selamanya |
-| `update_patient_dentition` | `patients` (keadaan sekarang) | `old`, `new`, `visit_id` | Mengikuti pembersihan umum log `patients` (keadaan sekarang) |
+| `update_patient_dentition` | `medical-records` (jejak lama dipindah dari `patients`, D-601) | `old`, `new`, `visit_id`; isi tersembunyi penuh di halaman Audit log | Selamanya (tidak dibersihkan) |
 | `create_tooth_condition`, `update_tooth_condition` | `tooth-conditions` | `code`, `before`, `after` | Mengikuti pembersihan umum |
 
-**Aturan yang disetujui untuk jenis gigi:** riwayat perubahan jenis gigi disimpan di kelompok jejak medis yang tidak dibersihkan, termasuk jejak lama di kelompok biasa. Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md). Kelompok log dan masa simpan: [10-reports-audit](../10-reports-audit/spec.md), [04-security-privacy.md](../../04-security-privacy.md) §Audit.
+**Aturan jenis gigi (berlaku):** riwayat perubahan jenis gigi disimpan di `medical-records`, kelompok jejak medis yang tidak dibersihkan, termasuk jejak lama yang dulu di `patients` (dipindah satu kali, hanya nama kelompok). Hak lihat tidak berubah: Admin, dokter, dan asisten tidak melihatnya. Kelompok log dan masa simpan: [10-reports-audit](../10-reports-audit/spec.md) §4.4, [04-security-privacy.md](../../04-security-privacy.md) §Audit.
 
 ### 4.9 Singkatan dan warna kondisi di grafik
 Definisi tunggal singkatan, simbol, dan warna ada di §6.7 dan §6.9; [ui.md](ui.md) §3.2 hanya menaut. Aturan singkatan: simbol klinik menang; tanpa simbol dipakai singkatan bawaan per `code`; kode lain memakai tiga huruf awal label. Teks lengkap kondisi dan permukaan tampil saat hover atau fokus keyboard.
@@ -319,4 +319,4 @@ Tautan: [09-open-items.md](../../09-open-items.md) §OQ.
 | Tinggi pil odontogram 32 px di layar ≥1024 px | Dipakai kode ([ui.md](ui.md) §2.2); belum dibakukan terhadap tinggi kontrol 40 px. | [OQ-121](../../09-open-items.md#oq-121) |
 | Luapan detail gigi pada 1024×768 dan tanggal legenda | Belum diputuskan; tampilan ada di [ui.md](ui.md). | [OQ-46](../../09-open-items.md#oq-46) |
 
-Pekerjaan kode terpisah yang terkait domain ini (bukan hal terbuka; dicatat di 09-open-items.md): penerapan hak kelola kondisi gigi hanya Superadmin (§4.7); pencatatan riwayat jenis gigi di kelompok jejak medis (§4.8); penguncian versi pada simpan odontogram dan periodontal (§4.11); pembuatan fitur perbandingan riwayat satu gigi setelah rancangannya disetujui (§8); transisi tinggi dan token bayangan/jarak grafik ([ui.md](ui.md) §3); notasi kelas tata letak ([ui.md](ui.md) §3.10); pemindahan berkas pendukung test ke folder fixture khusus test ([tests.md](tests.md) §3.6); pemeriksaan collation per lingkungan ([07-environments.md](../../07-environments.md)).
+Pekerjaan kode terpisah yang terkait domain ini (bukan hal terbuka; dicatat di 09-open-items.md): penerapan hak kelola kondisi gigi hanya Superadmin (§4.7); penguncian versi pada simpan odontogram dan periodontal (§4.11); pembuatan fitur perbandingan riwayat satu gigi setelah rancangannya disetujui (§8); transisi tinggi dan token bayangan/jarak grafik ([ui.md](ui.md) §3); notasi kelas tata letak ([ui.md](ui.md) §3.10); pemindahan berkas pendukung test ke folder fixture khusus test ([tests.md](tests.md) §3.6); pemeriksaan collation per lingkungan ([07-environments.md](../../07-environments.md)).

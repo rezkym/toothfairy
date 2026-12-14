@@ -23,7 +23,6 @@ class AdminUserResource extends JsonResource
                 'name' => $role,
                 'label' => UpdateUserAccess::ROLE_LABELS[$role] ?? throw new LogicException('Role pengguna tidak dikenal.'),
             ])->all(),
-            'permissions' => $this->getDirectPermissions()->pluck('name')->sort()->values()->all(),
             // Cabang Admin [D-244 butir 1]: hanya akun ber-role admin; whitelist id dan nama.
             'branches' => $this->hasRole('admin')
                 ? $this->adminBranches->sortBy('id')->map(fn (Branch $branch): array => ['id' => $branch->id, 'name' => $branch->name])->values()->all()

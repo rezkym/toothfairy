@@ -80,21 +80,21 @@ it('D-242 (1): cabang hanya berlaku untuk role admin', function () {
         ->assertUnprocessable()->assertJsonValidationErrors(['branch_ids' => 'Cabang hanya berlaku untuk role Admin.']);
 });
 
-it('D-242 (2): akun ber-role admin tidak menerima izin langsung (422)', function () {
+it('D-242 (2), D-439, D-555: akun ber-role admin tidak menerima izin langsung; isian permissions diabaikan, bukan 422', function () {
     abaPut($this->superadmin, $this->target, ['roles' => ['admin'], 'permissions' => ['reports.view'], 'branch_ids' => [$this->branchA->id]])
-        ->assertUnprocessable()->assertJsonValidationErrors(['permissions' => 'Admin tidak menerima izin tambahan; izin Admin mengikuti paket role dan cabangnya.']);
+        ->assertRedirect()->assertSessionHasNoErrors();
 
-    expect(abaRoles($this->target))->toBe(['patient'])->and($this->target->fresh()->getDirectPermissions())->toHaveCount(0);
+    expect(abaRoles($this->target))->toBe(['admin', 'patient'])->and($this->target->fresh()->getDirectPermissions())->toHaveCount(0);
 });
 
-it('D-242 (2), D-244 P8: izin langsung lama akun Admin dilepas saat disimpan, izin klinis di luar 13 izin tidak disentuh', function () {
+it('D-242 (2), D-244 P8, D-439, D-555: menyimpan akun Admin tidak menyentuh izin langsung yang masih ada (dilepas sekali lewat migration D-579)', function () {
     $this->target->assignRole('admin');
     $this->target->adminBranches()->attach($this->branchA->id);
     $this->target->givePermissionTo(['reports.view', 'queue.manage', 'medical-records.view']);
 
     abaPut($this->superadmin, $this->target, ['roles' => ['admin'], 'permissions' => [], 'branch_ids' => [$this->branchA->id]])->assertRedirect();
 
-    expect(User::query()->findOrFail($this->target->id)->getDirectPermissions()->pluck('name')->all())->toBe(['medical-records.view']);
+    expect(User::query()->findOrFail($this->target->id)->getDirectPermissions()->pluck('name')->sort()->values()->all())->toBe(['medical-records.view', 'queue.manage', 'reports.view']);
 });
 
 it('D-244 (1): role admin dicabut → semua kaitan cabang dilepas (baris admin_branches dihapus, bukan data medis)', function () {
@@ -161,8 +161,8 @@ it('D-213, D-244: hanya Superadmin yang boleh; Admin ber-cabang dan pemegang use
 it('D-244: Action menolak cabang nonaktif atau kosong untuk role admin walau dipanggil langsung', function () {
     $inactive = Branch::factory()->create(['is_active' => false]);
 
-    expect(fn () => app(UpdateUserAccess::class)->handle($this->target, ['admin'], [], $this->superadmin, []))->toThrow(ValidationException::class)
-        ->and(fn () => app(UpdateUserAccess::class)->handle($this->target, ['admin'], [], $this->superadmin, [$inactive->id]))->toThrow(ValidationException::class);
+    expect(fn () => app(UpdateUserAccess::class)->handle($this->target, ['admin'], $this->superadmin, []))->toThrow(ValidationException::class)
+        ->and(fn () => app(UpdateUserAccess::class)->handle($this->target, ['admin'], $this->superadmin, [$inactive->id]))->toThrow(ValidationException::class);
 
     expect(abaRoles($this->target))->toBe(['patient'])->and(abaBranchIds($this->target))->toBe([]);
 });
@@ -179,19 +179,19 @@ it('D-244 (1), 04-security-privacy.md §Audit: audit update_user_access memuat c
     $b = ['id' => $this->branchB->id, 'name' => 'Cabang Beta'];
 
     expect($logs)->toHaveCount(3)
-        ->and($logs[0]->properties['before'])->toEqual(['roles' => ['patient'], 'permissions' => [], 'branches' => []])
-        ->and($logs[0]->properties['after'])->toEqual(['roles' => ['admin', 'patient'], 'permissions' => [], 'branches' => [$a]])
+        ->and($logs[0]->properties['before'])->toEqual(['roles' => ['patient'], 'branches' => []])
+        ->and($logs[0]->properties['after'])->toEqual(['roles' => ['admin', 'patient'], 'branches' => [$a]])
         ->and($logs[1]->properties['before']['branches'])->toBe([$a])
         ->and($logs[1]->properties['after']['branches'])->toBe([$a, $b])
         ->and($logs[2]->properties['before']['branches'])->toBe([$a, $b])
-        ->and($logs[2]->properties['after'])->toEqual(['roles' => ['patient'], 'permissions' => [], 'branches' => []]);
+        ->and($logs[2]->properties['after'])->toEqual(['roles' => ['patient'], 'branches' => []]);
 });
 
 it('04-security-privacy.md §Audit: audit perubahan akses non-Admin tidak memuat kunci branches (bentuk lama tetap)', function () {
     abaPut($this->superadmin, $this->target, ['roles' => ['assistant'], 'permissions' => ['reports.view']])->assertRedirect();
 
     $log = Activity::query()->where('description', 'update_user_access')->sole();
-    expect(array_keys($log->properties['before']))->toBe(['roles', 'permissions'])->and(array_keys($log->properties['after']))->toBe(['roles', 'permissions']);
+    expect(array_keys($log->properties['before']))->toBe(['roles'])->and(array_keys($log->properties['after']))->toBe(['roles']);
 });
 
 it('OPS-05, D-218, D-244 (1): halaman audit menampilkan cabang sebelum/sesudah dengan label Cabang', function () {
@@ -216,14 +216,14 @@ it('D-244 (1), D-289: AdminUserResource memuat cabang Admin (id dan nama), koson
     });
 });
 
-it('D-244 (1): props admin/users memuat branch_options (cabang aktif saja) untuk Superadmin dan kosong bagi pemegang users.manage non-Superadmin', function () {
+it('D-244 (1), D-439, D-555: props admin/users memuat branch_options (cabang aktif saja) untuk Superadmin dan kosong bagi Admin cabang', function () {
     Branch::factory()->create(['is_active' => false, 'name' => 'Cabang Tutup']);
 
     $this->actingAs($this->superadmin)->get('/admin/users')->assertInertia(fn (Assert $page) => $page
         ->where('branch_options', [['id' => $this->branchA->id, 'name' => 'Cabang Alpha'], ['id' => $this->branchB->id, 'name' => 'Cabang Beta']]));
 
-    $holder = User::factory()->withCurrentConsent()->create()->givePermissionTo('users.manage');
-    $this->actingAs($holder)->get('/admin/users')->assertInertia(fn (Assert $page) => $page->where('branch_options', []));
+    $admin = User::factory()->withCurrentConsent()->adminOf($this->branchA)->create();
+    $this->actingAs($admin)->get('/admin/users')->assertInertia(fn (Assert $page) => $page->where('branch_options', []));
 });
 
 it('D-244: pengguna ber-role asisten bersama admin tetap dapat dikelola tanpa melanggar gerbang', function () {

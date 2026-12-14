@@ -4,7 +4,6 @@ import type { FormEvent } from 'react';
 import type {
     AdminBranch,
     AdminUser,
-    PermissionOption,
     RoleOption,
 } from '@/components/admin/user-options';
 import {
@@ -21,12 +20,12 @@ import { cn } from '@/lib/utils';
 import { update } from '@/routes/admin/users/access';
 
 /** `id` elemen sekaligus kunci galat, urut seperti tampilan (design/04-components/01-buttons-forms.md §5: fokus ke galat pertama). */
-const FIELDS = ['roles', 'branch_ids', 'permissions'];
+const FIELDS = ['roles', 'branch_ids'];
 
 /** Teks persis dari server (`lang/id/users.php`, MT-T10.2-01) untuk validasi klien "minimal satu cabang". */
 const BRANCH_REQUIRED = 'Pilih minimal satu cabang untuk Admin.';
 
-/** Galat kunci itu sendiri atau item arraynya (`roles.0`, `permissions.3`) dari server (D-213 g). */
+/** Galat kunci itu sendiri atau item arraynya (`roles.0`, `branch_ids.1`) dari server (D-213 g). */
 function firstError(errors: Errors, name: string): string | undefined {
     return (
         errors[name] ??
@@ -95,13 +94,11 @@ function OptionRow({
 function AccessForm({
     user,
     roleOptions,
-    permissionOptions,
     branchOptions,
     onOpenChange,
 }: {
     user: AdminUser;
     roleOptions: RoleOption[];
-    permissionOptions: PermissionOption[];
     branchOptions: AdminBranch[];
     onOpenChange: (open: boolean) => void;
 }) {
@@ -119,17 +116,6 @@ function AccessForm({
     );
     const isAdmin = roles.includes('admin');
     const isSuperadmin = roles.includes('superadmin');
-    // Izin langsung di luar 13 opsi tidak disentuh server, jadi tidak dikirim. Admin tidak menerima izin langsung
-    // (D-242 butir 2): nilai awal akun Admin kosong.
-    const [permissions, setPermissions] = useState(() =>
-        ownedRoles.includes('admin')
-            ? []
-            : permissionOptions
-                  .filter((permission) =>
-                      user.permissions.includes(permission.name),
-                  )
-                  .map((permission) => permission.name),
-    );
     // Cabang aktif yang terkait = irisan `users[].branches` dan `branch_options`; yang nonaktif dipertahankan server.
     const [branchIds, setBranchIds] = useState(() =>
         branchOptions
@@ -147,11 +133,6 @@ function AccessForm({
 
     function changeRole(name: string, checked: boolean) {
         setRoles((current) => toggle(current, name, checked));
-
-        // Admin tidak menerima izin tambahan: pilihan izin dikosongkan, dan tetap kosong saat Admin dilepas.
-        if (name === 'admin' && checked) {
-            setPermissions([]);
-        }
     }
 
     function submit(event: FormEvent) {
@@ -166,15 +147,10 @@ function AccessForm({
         router.put(
             update.url(user.id),
             {
-                // Ketiga key selalu hadir walau kosong (D-213, D-244); urut seperti opsi server.
+                // Kedua key selalu hadir walau kosong (D-213, D-244); urut seperti opsi server. Tanpa izin langsung (D-439).
                 roles: roleOptions
                     .map((role) => role.name)
                     .filter((name) => roles.includes(name)),
-                permissions: isAdmin
-                    ? []
-                    : permissionOptions
-                          .map((permission) => permission.name)
-                          .filter((name) => permissions.includes(name)),
                 branch_ids: isAdmin
                     ? branchOptions
                           .map((branch) => branch.id)
@@ -193,7 +169,6 @@ function AccessForm({
                     setErrors({
                         roles: firstError(received, 'roles'),
                         branch_ids: firstError(received, 'branch_ids'),
-                        permissions: firstError(received, 'permissions'),
                     }),
                 onFinish: () => setProcessing(false),
             },
@@ -346,57 +321,6 @@ function AccessForm({
                         />
                     </fieldset>
                 )}
-
-                {isAdmin ? (
-                    <p
-                        id="permissions-admin-note"
-                        className="text-sm text-muted-foreground"
-                    >
-                        Admin tidak menerima izin tambahan. Izin Admin mengikuti
-                        paket role dan cabangnya.
-                    </p>
-                ) : (
-                    <fieldset className="grid gap-1">
-                        <legend className="mb-1 text-sm leading-none font-medium">
-                            Izin tambahan
-                        </legend>
-                        <p
-                            id="permissions-help"
-                            className="mb-1 text-sm text-muted-foreground"
-                        >
-                            Izin di luar izin bawaan role. Izin klinis tidak
-                            dapat diberikan dari halaman ini.
-                        </p>
-                        {permissionOptions.map((permission, index) => (
-                            <OptionRow
-                                key={permission.name}
-                                id={
-                                    index === 0
-                                        ? 'permissions'
-                                        : `permission-${permission.name}`
-                                }
-                                testId={`permission-option-${permission.name}`}
-                                label={permission.label}
-                                checked={permissions.includes(permission.name)}
-                                errors={errors}
-                                group="permissions"
-                                onChange={(checked) =>
-                                    setPermissions((current) =>
-                                        toggle(
-                                            current,
-                                            permission.name,
-                                            checked,
-                                        ),
-                                    )
-                                }
-                            />
-                        ))}
-                        <InputError
-                            id="permissions-error"
-                            message={errors.permissions}
-                        />
-                    </fieldset>
-                )}
             </div>
             <SheetActions
                 processing={processing}
@@ -409,13 +333,12 @@ function AccessForm({
 
 /**
  * Sheet "Ubah role dan izin {nama}" (domains/02-access-organization/ui.md §2.3, D-213, teks D-214 c): role assignable dapat dicentang, Dokter dan
- * Pasien terkunci bila dimiliki; 13 izin langsung dari server. `PUT admin.users.access.update` dengan set pengganti;
- * 422 per key di bawah fieldset-nya. Isi form di-remount per pembukaan dan per akun, jadi tidak membawa state lama.
+ * Pasien terkunci bila dimiliki; tanpa izin langsung (D-439), judul tetap (D-580). `PUT admin.users.access.update` dengan set
+ * pengganti {roles, branch_ids}; 422 per key di bawah fieldset-nya. Isi form di-remount per pembukaan dan per akun, jadi tidak membawa state lama.
  */
 export function UserAccessSheet({
     user,
     roleOptions,
-    permissionOptions,
     branchOptions,
     open,
     onOpenChange,
@@ -423,7 +346,6 @@ export function UserAccessSheet({
 }: {
     user: AdminUser;
     roleOptions: RoleOption[];
-    permissionOptions: PermissionOption[];
     branchOptions: AdminBranch[];
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -440,7 +362,6 @@ export function UserAccessSheet({
                 key={user.id}
                 user={user}
                 roleOptions={roleOptions}
-                permissionOptions={permissionOptions}
                 branchOptions={branchOptions}
                 onOpenChange={onOpenChange}
             />

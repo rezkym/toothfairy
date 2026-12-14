@@ -29,13 +29,14 @@ Tidak ada kolom status. Indeks: hanya PK. Dirujuk oleh `branches.clinic_id`.
 | `clinic_id` | bigint unsigned | tidak | | FK `clinics.id`, restrict. |
 | `name` | varchar(150) | tidak | | Tidak unik di basis data. |
 | `address` | text | ya | | |
-| `timezone` | varchar(64) | tidak | `Asia/Jakarta` | Nama zona IANA. Nilai yang diterima aturan: `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`; zona hanya boleh diganti bila cabang belum punya sesi mendatang ([spec-aturan-operasional.md §4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)). Kolom tidak membatasi nilai di basis data; keadaan sekarang: validasi aplikasi menerima zona IANA mana pun yang valid (`UpdateBranchRequest.php:23`, `StoreBranchRequest.php:21`). Dipakai untuk jam sesi cabang (lihat [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md)). |
+| `contact_phone` | varchar(30) | ya | null | "Nomor kontak cabang": opsional, diisi Admin cabang (cabangnya) atau Superadmin. Disimpan seperti diketik setelah pangkas spasi tepi; hanya angka, spasi, tanda hubung, dan `+` di depan, 8–15 angka (aturan `App\Rules\ContactPhone`, [../11-admin-settings/spec.md](../11-admin-settings/spec.md) §4.A.2a). Kosong = cabang memakai kontak bantuan klinik. Nomornya tidak masuk audit. Penambahan: migrasi `2026_12_14_100000_add_contact_phone_to_branches.php`. |
+| `timezone` | varchar(64) | tidak | `Asia/Jakarta` | Nama zona IANA. Nilai yang diterima aturan: `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`; zona hanya boleh diganti bila cabang belum punya sesi mendatang ([spec-aturan-operasional.md §4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)). Kolom tidak membatasi nilai di basis data; validasi aplikasi (`StoreBranchRequest`, `UpdateBranchRequest`, enum `BranchTimezone`) hanya menerima tiga zona itu. Dipakai untuk jam sesi cabang (lihat [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md)). |
 | `is_active` | boolean | tidak | `true` | Cabang nonaktif tidak muncul di pilihan cabang aktif. |
 | `created_at`, `updated_at` | timestamp | ya | | |
 
 Indeks: PK dan indeks FK `clinic_id`. Dirujuk oleh `doctor_branches`, `admin_branches`, `doctor_assistant_invites`, `doctor_assistant_assignments`, dan tabel jadwal/sesi milik domain 03.
 
-**Kolom yang diputuskan tetapi belum ada:** "Nomor kontak cabang" (opsional, diisi Admin cabang atau Superadmin; dipakai di teks pemberitahuan WhatsApp, kosong berarti memakai kontak bantuan aplikasi). Nama dan tipe kolom belum ditetapkan; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Aplikasi belum memiliki kolom ini. Istilah ini didefinisikan di [spec.md §6](spec.md#6-istilah--enum); aturan penggunaan di pemberitahuan milik [../12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md).
+**Nomor kontak cabang** (`contact_phone`) adalah kolom opsional untuk kontak yang dipakai di teks pemberitahuan WhatsApp; kosong berarti memakai kontak bantuan klinik ([../11-admin-settings/spec.md](../11-admin-settings/spec.md) §4.A.2a). Istilah ini didefinisikan di [spec.md §6](spec.md#6-istilah--enum); pemakaian di pemberitahuan (pekerjaan terpisah) milik [../12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md).
 
 ### 1.3 `doctors`
 
@@ -121,7 +122,7 @@ Indeks unik `doctor_assistant_assignments_scope_unique` pada `(doctor_id, assist
 
 Isi `roles` dan `permissions` ditetapkan seeder (lihat §5). Daftar role dan permission serta artinya ada di [spec.md §6](spec.md#6-istilah--enum). Cache izin Spatie dibersihkan oleh seeder dan oleh paket saat role/izin berubah.
 
-Aplikasi masih menulis baris `model_has_permissions` untuk akun non-Admin (izin langsung per akun) lewat sheet akses pengguna. Aturan yang diputuskan melarang izin langsung; aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah (termasuk pembersihan sekali baris izin langsung yang ada) tercatat di [09-open-items](../../09-open-items.md). Lihat [spec.md §4.1](spec.md#41-model-hak-akses).
+`model_has_permissions` untuk `App\Models\User` selalu kosong: izin langsung per akun tidak ada dan tidak ada kode yang menulisnya. Baris yang dulu ada dilepas sekali oleh migration `2026_12_13_120000_release_all_direct_permissions_from_accounts` dengan satu audit `update_user_access` per akun tanpa pelaku, ditulis lewat pencatat aplikasi sehingga tautan cabang dan praktik ikut dibuat seperti catatan dari UI (D-579). Baris izin yang akunnya sudah tidak ada (yatim) tetap dilepas dan tetap dicatat satu `update_user_access` tanpa subjek dan tanpa pelaku, sehingga tanpa tautan cabang dan hanya terlihat Superadmin (D-579). Lihat [spec.md §4.1](spec.md#41-model-hak-akses).
 
 ### 1.9 Kolom `users` yang dipakai domain ini (tabel milik domain 01)
 
@@ -171,13 +172,13 @@ Hari tanpa baris jam buka berarti tutup, dan cabang tanpa baris jam buka sama se
 
 1. Satu akun paling banyak satu profil `doctors` (`user_id` unik).
 2. Satu pasangan dokter–cabang paling banyak satu baris `doctor_branches`; satu Admin–cabang paling banyak satu baris `admin_branches`; satu `(dokter, asisten, cabang)` paling banyak satu penugasan.
-3. Cabang praktik dokter, status dokter, dan status cabang adalah tiga bendera terpisah. Praktik sah bila ketiganya aktif (`doctor_branches.is_active`, `doctors.is_active`, `branches.is_active`); dokter nonaktif menutup praktiknya di semua jalur, dan predikat `User::canOperatePractice` disamakan dengan scope `DoctorBranch::scopeOperableBy`. Superadmin dikecualikan di kedua jalur. Kode saat ini: `scopeOperableBy` (`app/Models/DoctorBranch.php:21`) menuntut ketiganya aktif, sedangkan `canOperatePractice` (`app/Models/User.php:126`) hanya menuntut pasangan dan cabang aktif. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Rincian jalur di [spec-aturan-operasional.md §4.5](spec-aturan-operasional.md#45-dokter-asisten-dan-akun-berperan-ganda).
+3. Cabang praktik dokter, status dokter, dan status cabang adalah tiga bendera terpisah. Praktik sah bila ketiganya aktif (`doctor_branches.is_active`, `doctors.is_active`, `branches.is_active`); dokter nonaktif menutup praktiknya di semua jalur, dan predikat `User::canOperatePractice` disamakan dengan scope `DoctorBranch::scopeOperableBy`. Superadmin dikecualikan di kedua jalur. Rincian jalur di [spec-aturan-operasional.md §4.5](spec-aturan-operasional.md#45-dokter-asisten-dan-akun-berperan-ganda).
 4. Admin tanpa baris `admin_branches` (dan tanpa role lain) ditolak semua kemampuan (lihat [spec.md §4.3](spec.md#43-admin-cabang)).
 5. Role `doctor` dan `patient` tidak diubah dari `admin/users`: dijaga oleh data terkait (profil dokter, profil pasien). Role `assistant` tidak dapat dicabut dari akun yang masih memiliki penugasan `active` atau `pending_configuration`.
 6. Selalu ada paling sedikit satu Superadmin aktif: perubahan yang menghabiskan Superadmin aktif ditolak.
 7. Kode undangan: 8 karakter dari alfabet `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, hanya hash SHA-256 yang disimpan; `used_count` tidak melebihi `max_uses`.
 8. Pelepasan cabang praktik atau penonaktifan dokter ditolak bila masih ada jadwal rutin aktif di cabang itu (hanya pelepasan cabang) atau pendaftaran belum selesai pada sesi yang belum berakhir (status `PendingApproval`, `Registered`, `Waiting`, `InService`, `Late`).
-9. Penghapusan baris: tidak ada penghapusan cabang, dokter, cabang praktik, undangan, atau penugasan. Pengecualian tunggal: baris `admin_branches` dihapus saat cabang dilepas dari Admin, dan baris izin langsung Spatie dilepas saat izin dicabut.
+9. Penghapusan baris: tidak ada penghapusan cabang, dokter, cabang praktik, undangan, atau penugasan. Pengecualian tunggal: baris `admin_branches` dihapus saat cabang dilepas dari Admin (baris izin langsung Spatie dilepas sekali oleh migration pada butir `model_has_permissions` di atas).
 
 ## 3. Transaksi & locking
 

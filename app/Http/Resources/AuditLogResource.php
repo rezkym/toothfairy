@@ -35,10 +35,14 @@ class AuditLogResource extends JsonResource
      */
     private const RULES = [
         'auth' => ['*' => ['info' => ['user_id', 'result', 'method', 'verification_method', 'reason']]],
-        'branches' => ['*' => ['info' => ['branch_id'], 'diff' => true]],
+        'branches' => ['*' => ['info' => ['branch_id', 'contact_phone_changed'], 'diff' => true]],
         'access' => ['*' => ['info' => ['giver_user_id', 'receiver_user_id', 'scope'], 'diff' => true]],
+        'medical-edit-rights' => ['*' => ['info' => ['giver_user_id', 'receiver_user_id', 'scope'], 'diff' => true]],
         'schedules' => ['*' => ['info' => ['doctor_id', 'branch_id', 'affected_appointment_ids'], 'diff' => true]],
-        'system-settings' => ['*' => ['info' => ['key'], 'diff' => true]],
+        'system-settings' => [
+            'update_audit_retention' => ['info' => ['key', 'log_name'], 'diff' => true],
+            '*' => ['info' => ['key', 'keys'], 'diff' => true],
+        ],
         'tooth-conditions' => ['*' => ['info' => ['code'], 'diff' => true]],
         'doctor-settings' => ['*' => ['info' => ['doctor_id'], 'diff' => true]],
         'consents' => ['*' => ['info' => ['consent_type', 'version', 'previous_version']]],
@@ -47,10 +51,10 @@ class AuditLogResource extends JsonResource
         'appointments' => ['*' => ['info' => ['source', 'appointment_session_id', 'method', 'cancellation_reason'], 'diff' => true]],
         'patients' => [
             'update_patient_identity' => ['restricted' => true, 'info' => [], 'fields' => 'after'],
-            'update_patient_dentition' => ['restricted' => true, 'info' => []],
             '*' => ['info' => ['reason'], 'diff' => true],
         ],
         'medical-records' => [
+            'update_patient_dentition' => ['restricted' => true, 'info' => []],
             'save_medical_record' => ['restricted' => true, 'info' => ['version', 'method', 'delegation_ids', 'giver_user_id', 'change_request_id'], 'fields' => 'new'],
             'save_follow_up' => ['restricted' => true, 'info' => ['method'], 'fields' => 'new'],
             'save_odontogram' => ['restricted' => true, 'info' => ['method', 'delegation_ids', 'giver_user_id', 'change_request_id']],
@@ -120,7 +124,7 @@ class AuditLogResource extends JsonResource
 
     /**
      * Cabang dalam lingkup pemirsa (Admin: cabangnya; dokter: cabang praktiknya; asisten: cabang penugasan Active) [D-244 butir 5 (6), D-250];
-     * null = tidak disaring (Superadmin, pemegang tanpa role).
+     * null = tidak disaring (hanya Superadmin); akun tanpa role petugas mendapat 403 dan `[]` [D-581].
      *
      * @return list<int>|null
      */

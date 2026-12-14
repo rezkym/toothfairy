@@ -63,8 +63,15 @@ it('P9, D-242 (3b): pasangan nonaktif di cabang Admin tetap tampil (agar dapat d
         ->where('doctors.data.0.branches', [['id' => $this->branchA->id, 'name' => 'Cabang Alpha', 'practice_active' => false]]));
 });
 
-it('P4: Superadmin dan pemegang non-Admin melihat semua dokter dengan bentuk lama dan can_manage_all true', function (string $who) {
+it('P4, D-439, D-555: Superadmin melihat semua dokter dengan bentuk lama dan can_manage_all true; pemegang izin non-Admin ditolak 403', function (string $who) {
     $actor = $who === 'superadmin' ? $this->superadmin : $this->holder;
+
+    if ($who === 'holder') {
+        $this->actingAs($actor)->get('/admin/doctors')->assertForbidden();
+        $this->getJson('/admin/doctors')->assertForbidden();
+
+        return;
+    }
 
     $this->actingAs($actor)->get('/admin/doctors')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->has('doctors.data', 3)->where('can_manage_all', true)->missing('doctors.data.0.branches.0.practice_active'));
@@ -187,13 +194,14 @@ it('TC-36, D-242 (3b): praktik di cabang lain atau dokter tanpa pasangan di caba
     $this->assertDatabaseCount('activity_log', 0);
 });
 
-it('P4, D-222: Superadmin dan pemegang non-Admin tetap memakai set penuh dan status global; route per cabang juga dapat dipakai Superadmin', function () {
+it('P4, D-222, D-439, D-555: Superadmin memakai set penuh dan status global (route per cabang juga); pemegang izin non-Admin ditolak 403', function () {
     $this->actingAs($this->superadmin)->putJson("/admin/doctors/{$this->doctorA->id}/branches", ['branch_ids' => [$this->branchA->id, $this->branchB->id]])->assertRedirect();
     $this->patchJson("/admin/doctors/{$this->doctorB->id}/status", ['is_active' => false])->assertRedirect();
     $this->patchJson(($this->practiceUrl)($this->doctorBoth, $this->branchB), ['is_active' => false])->assertRedirect();
     expect($this->bothB->refresh()->is_active)->toBeFalse();
 
-    $this->actingAs($this->holder)->patchJson("/admin/doctors/{$this->doctorB->id}/status", ['is_active' => true])->assertRedirect();
+    $this->actingAs($this->holder)->patchJson("/admin/doctors/{$this->doctorB->id}/status", ['is_active' => true])->assertForbidden();
+    expect($this->doctorB->refresh()->is_active)->toBeFalse();
 });
 
 it('D-85, P5: toleransi keterlambatan tidak berubah — Admin tetap boleh mengubah dokter di cabangnya, tidak di cabang lain', function () {

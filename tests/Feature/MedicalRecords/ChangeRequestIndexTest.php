@@ -101,8 +101,12 @@ it('D-167/176: asisten kehilangan scope klinis sesudah pencabutan atau praktik n
     $assignment->update(['status' => AssignmentStatus::Revoked]);
     $this->actingAs($this->assistant)->get('/staff/change-requests')->assertInertia(fn (Assert $page) => $page->has('changeRequests.data', 0));
     $assignment->update(['status' => AssignmentStatus::Active]);
+    // D-511, D-582: dokter nonaktif menutup praktiknya, jadi daftar asisten kosong; dokter pemilik tetap membaca histori; aktif lagi membuka kembali.
     $this->visit->doctor->update(['is_active' => false]);
-    $this->get('/staff/change-requests')->assertInertia(fn (Assert $page) => $page->has('changeRequests.data', 1));
+    $this->get('/staff/change-requests')->assertInertia(fn (Assert $page) => $page->has('changeRequests.data', 0));
+    $this->actingAs($this->owner)->get('/staff/change-requests')->assertInertia(fn (Assert $page) => $page->has('changeRequests.data', 1));
+    $this->visit->doctor->update(['is_active' => true]);
+    $this->actingAs($this->assistant)->get('/staff/change-requests')->assertInertia(fn (Assert $page) => $page->has('changeRequests.data', 1));
     DoctorBranch::query()->where('doctor_id', $this->visit->doctor_id)->update(['is_active' => false]);
     $this->get('/staff/change-requests')->assertInertia(fn (Assert $page) => $page->has('changeRequests.data', 0));
     DoctorBranch::query()->where('doctor_id', $this->visit->doctor_id)->update(['is_active' => true]);

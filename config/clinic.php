@@ -34,6 +34,12 @@ return [
     // Berlaku per nomor dan per IP.
     'otp_requests_per_hour' => 5,
 
+    // Per IP, terpisah dari batas kesalahan per Kode OTP [D-506, D-591].
+    'otp_verify_attempts_per_minute' => 5,
+
+    // Per IP untuk kedua jalur pemulihan password [D-506, D-591].
+    'password_reset_attempts_per_minute' => 5,
+
     'otp_reset_token_valid_minutes' => 15,
 
     'manual_reset_valid_minutes' => 15,

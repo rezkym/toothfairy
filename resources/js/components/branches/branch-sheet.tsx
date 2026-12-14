@@ -20,7 +20,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import {
-    branchTimezoneOptions,
+    BRANCH_TIMEZONES,
     DEFAULT_BRANCH_TIMEZONE,
 } from '@/lib/branch-timezones';
 
@@ -29,11 +29,12 @@ export type Branch = {
     id: number;
     name: string;
     address: string | null;
+    contact_phone: string | null;
     timezone: string;
     is_active: boolean;
 };
 
-const FIELDS = ['name', 'address', 'timezone', 'is_active'];
+const FIELDS = ['name', 'address', 'contact_phone', 'timezone', 'is_active'];
 
 /**
  * Kotak centang "Cabang aktif". Radix Checkbox bukan input native, jadi nilainya dikirim lewat
@@ -77,7 +78,8 @@ function ActiveField({
 
 /**
  * Sheet tambah/ubah cabang (design/04-components/05-overlays-feedback.md §2, teks D-77): 440px dari kanan (radius 16 sisi dalam),
- * ponsel penuh layar dari bawah. `branch` kosong = tambah (POST), terisi = ubah (PATCH).
+ * ponsel penuh layar dari bawah. `branch` kosong = tambah (POST), terisi = ubah (PATCH). Nomor kontak cabang opsional dan dapat
+ * diisi di semua mode, termasuk Admin cabang (PK-44.7, D-611).
  */
 export function BranchSheet({
     branch,
@@ -90,7 +92,7 @@ export function BranchSheet({
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onCloseAutoFocus: (event: Event) => void;
-    /** Admin cabang (P2, D-244): hanya nama dan alamat yang dapat diubah; zona waktu dan status baca-saja. */
+    /** Admin cabang (P2, D-244): hanya nama, alamat, dan nomor kontak yang dapat diubah; zona waktu dan status baca-saja. */
     limited?: boolean;
 }) {
     const timezone = branch?.timezone ?? DEFAULT_BRANCH_TIMEZONE;
@@ -157,6 +159,40 @@ export function BranchSheet({
                                 />
                             </div>
 
+                            <div className="grid gap-2">
+                                <Label htmlFor="contact_phone">
+                                    Nomor kontak cabang{' '}
+                                    <span className="font-normal text-muted-foreground">
+                                        (opsional)
+                                    </span>
+                                </Label>
+                                <Input
+                                    id="contact_phone"
+                                    name="contact_phone"
+                                    inputMode="tel"
+                                    autoComplete="off"
+                                    defaultValue={branch?.contact_phone ?? ''}
+                                    className="bg-card"
+                                    {...errorProps(errors, 'contact_phone')}
+                                    aria-describedby={
+                                        errors.contact_phone
+                                            ? 'contact_phone-error contact_phone-help'
+                                            : 'contact_phone-help'
+                                    }
+                                />
+                                <p
+                                    id="contact_phone-help"
+                                    className="text-sm text-muted-foreground"
+                                >
+                                    Kosongkan bila cabang tidak punya nomor
+                                    sendiri. Contoh: 0751 123456.
+                                </p>
+                                <InputError
+                                    id="contact_phone-error"
+                                    message={errors.contact_phone}
+                                />
+                            </div>
+
                             {limited && branch ? (
                                 <div className="grid gap-2">
                                     <dl className="grid gap-1 text-sm">
@@ -206,17 +242,17 @@ export function BranchSheet({
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                {branchTimezoneOptions(
-                                                    timezone,
-                                                ).map((option) => (
-                                                    <SelectItem
-                                                        key={option.value}
-                                                        value={option.value}
-                                                        className="min-h-11 text-base md:min-h-10"
-                                                    >
-                                                        {option.label}
-                                                    </SelectItem>
-                                                ))}
+                                                {BRANCH_TIMEZONES.map(
+                                                    (option) => (
+                                                        <SelectItem
+                                                            key={option.value}
+                                                            value={option.value}
+                                                            className="min-h-11 text-base md:min-h-10"
+                                                        >
+                                                            {option.label}
+                                                        </SelectItem>
+                                                    ),
+                                                )}
                                             </SelectContent>
                                         </Select>
                                         <InputError

@@ -130,7 +130,7 @@ it('D-286: per_page pilihan dipakai; di luar pilihan jatuh ke 10 tanpa galat; bu
     }
 });
 
-it('ACCESS-08, D-213: opsi role dan opsi izin untuk sheet persis domains/02-access-organization/spec.md §6.2 dan §6.3', function () {
+it('ACCESS-08, D-213, D-439, D-555: opsi role untuk sheet persis domains/02-access-organization/spec.md §6.2 dan tanpa opsi izin', function () {
     $this->actingAs($this->admin)->get('/admin/users')->assertInertia(fn (Assert $page) => $page
         ->where('role_options', [
             ['name' => 'patient', 'label' => 'Pasien', 'assignable' => false],
@@ -139,48 +139,30 @@ it('ACCESS-08, D-213: opsi role dan opsi izin untuk sheet persis domains/02-acce
             ['name' => 'admin', 'label' => 'Admin', 'assignable' => true],
             ['name' => 'superadmin', 'label' => 'Superadmin', 'assignable' => true],
         ])
-        ->where('permission_options', [
-            ['name' => 'appointments.manage', 'label' => 'Mengelola pendaftaran pasien'],
-            ['name' => 'patients.manage', 'label' => 'Mengelola data pasien'],
-            ['name' => 'patients.move-account', 'label' => 'Memindahkan pasien ke akun lain'],
-            ['name' => 'schedules.manage', 'label' => 'Mengelola jadwal dan sesi'],
-            ['name' => 'queue.manage', 'label' => 'Mengelola antrean'],
-            ['name' => 'reports.view', 'label' => 'Melihat laporan'],
-            ['name' => 'reports.export', 'label' => 'Mengekspor laporan'],
-            ['name' => 'users.manage', 'label' => 'Mengelola pengguna'],
-            ['name' => 'branches.manage', 'label' => 'Mengelola cabang dan dokter'],
-            ['name' => 'settings.manage', 'label' => 'Mengelola pengaturan sistem'],
-            ['name' => 'consent-texts.manage', 'label' => 'Mengelola teks persetujuan'],
-            ['name' => 'audit-log.view', 'label' => 'Melihat log audit'],
-            ['name' => 'whatsapp.manage', 'label' => 'Mengelola koneksi WhatsApp'],
-        ]));
+        ->missing('permission_options'));
 });
 
-it('ACCESS-08, D-213, D-289: tiap baris memuat izin langsung urut abjad dan flag kewenangan per baris', function () {
+it('ACCESS-08, D-213, D-289, D-439, D-555: tiap baris tanpa izin langsung dan memuat flag kewenangan per baris', function () {
     $user = ulUser('Admin Berizin', '6281211110001', ['admin']);
     $user->givePermissionTo(['reports.view', 'audit-log.view']);
 
     $this->actingAs($this->admin)->get('/admin/users?role=admin')->assertInertia(fn (Assert $page) => $page
-        ->where('users.data.0.permissions', ['audit-log.view', 'reports.view'])
+        ->missing('users.data.0.permissions')
         ->where('users.data.0.can_update_access', true)->where('users.data.0.can_update_status', true)->where('users.data.0.can_reset_password', true));
     $this->get('/admin/users?role=superadmin')->assertInertia(fn (Assert $page) => $page
         ->where('users.data.0.id', $this->admin->id)->where('users.data.0.can_update_access', false)->where('users.data.0.can_update_status', false)
         ->where('users.data.0.can_reset_password', false));
 });
 
-it('D-213, D-220 (1), D-244 (P4), D-289: pemegang users.manage non-Admin melihat daftar; flag ubah role selalu false, nonaktif dan reset hanya untuk akun non-Superadmin', function () {
-    $patient = ulUser('Pasien Uji', '6281211110009');
-    // D-244 (3): Admin tanpa cabang ditolak gerbang; pemegang izin langsung non-Admin (tanpa role) tetap global.
+it('D-213, D-220 (1), D-244 (P4), D-289, D-439, D-555: pemegang users.manage tanpa role Superadmin atau Admin ditolak 403 di daftar, walau punya izin langsung', function () {
+    ulUser('Pasien Uji', '6281211110009');
+    // D-244 (3): Admin tanpa cabang ditolak gerbang; D-439: izin langsung tanpa role Superadmin/Admin tidak membuka daftar.
     $actor = User::factory()->withCurrentConsent()->create();
     $actor->givePermissionTo('users.manage');
 
-    $this->actingAs($actor)->get('/admin/users')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('users.data.0.id', $this->admin->id)
-        ->where('users.data.0.can_update_access', false)->where('users.data.0.can_update_status', false)->where('users.data.0.can_reset_password', false)
-        ->where('users.data.1.id', $patient->id)
-        ->where('users.data.1.can_update_access', false)->where('users.data.1.can_update_status', true)->where('users.data.1.can_reset_password', true)
-        ->where('users.data.2.id', $actor->id)
-        ->where('users.data.2.can_update_access', false)->where('users.data.2.can_update_status', false)->where('users.data.2.can_reset_password', false));
+    $this->actingAs($actor)->get('/admin/users')->assertForbidden();
+    $this->getJson('/admin/users')->assertForbidden();
+    expect($actor->can('users.manage'))->toBeTrue();
 });
 
 it('ACCESS-08, D-213: cari dan filter tetap memerlukan users.manage', function () {
