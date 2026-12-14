@@ -62,7 +62,7 @@ export function HelpContactSection({
                                 {...errorProps(errors, 'help_contact_phone')}
                                 aria-describedby={
                                     errors.help_contact_phone
-                                        ? 'help_contact_phone-error'
+                                        ? 'help_contact_phone-error help_contact_phone-help'
                                         : 'help_contact_phone-help'
                                 }
                             />
@@ -96,7 +96,7 @@ export function HelpContactSection({
                                 {...errorProps(errors, 'help_contact_hours')}
                                 aria-describedby={
                                     errors.help_contact_hours
-                                        ? 'help_contact_hours-error'
+                                        ? 'help_contact_hours-error help_contact_hours-help'
                                         : 'help_contact_hours-help'
                                 }
                             />

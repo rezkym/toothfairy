@@ -171,7 +171,7 @@ it('design/04-components/01-buttons-forms.md §5, D-613: galat kontak bantuan di
         ->press('@save-help-contact-button')
         ->assertSeeIn('#help_contact_phone-error', 'Isi nomor bantuan klinik.')
         ->assertAttribute(HELP_PHONE, 'aria-invalid', 'true')
-        ->assertAttribute(HELP_PHONE, 'aria-describedby', 'help_contact_phone-error')
+        ->assertAttribute(HELP_PHONE, 'aria-describedby', 'help_contact_phone-error help_contact_phone-help')
         ->assertScript('document.activeElement.id', 'help_contact_phone')
         ->assertDontSee('Pengaturan berhasil disimpan.')
         ->assertNoJavaScriptErrors();

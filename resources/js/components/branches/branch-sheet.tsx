@@ -176,7 +176,7 @@ export function BranchSheet({
                                     {...errorProps(errors, 'contact_phone')}
                                     aria-describedby={
                                         errors.contact_phone
-                                            ? 'contact_phone-error'
+                                            ? 'contact_phone-error contact_phone-help'
                                             : 'contact_phone-help'
                                     }
                                 />
