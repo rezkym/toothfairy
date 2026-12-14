@@ -35,13 +35,13 @@ class AuditLogResource extends JsonResource
      */
     private const RULES = [
         'auth' => ['*' => ['info' => ['user_id', 'result', 'method', 'verification_method', 'reason']]],
-        'branches' => ['*' => ['info' => ['branch_id'], 'diff' => true]],
+        'branches' => ['*' => ['info' => ['branch_id', 'contact_phone_changed'], 'diff' => true]],
         'access' => ['*' => ['info' => ['giver_user_id', 'receiver_user_id', 'scope'], 'diff' => true]],
         'medical-edit-rights' => ['*' => ['info' => ['giver_user_id', 'receiver_user_id', 'scope'], 'diff' => true]],
         'schedules' => ['*' => ['info' => ['doctor_id', 'branch_id', 'affected_appointment_ids'], 'diff' => true]],
         'system-settings' => [
             'update_audit_retention' => ['info' => ['key', 'log_name'], 'diff' => true],
-            '*' => ['info' => ['key'], 'diff' => true],
+            '*' => ['info' => ['key', 'keys'], 'diff' => true],
         ],
         'tooth-conditions' => ['*' => ['info' => ['code'], 'diff' => true]],
         'doctor-settings' => ['*' => ['info' => ['doctor_id'], 'diff' => true]],
@@ -124,7 +124,7 @@ class AuditLogResource extends JsonResource
 
     /**
      * Cabang dalam lingkup pemirsa (Admin: cabangnya; dokter: cabang praktiknya; asisten: cabang penugasan Active) [D-244 butir 5 (6), D-250];
-     * null = tidak disaring (Superadmin, pemegang tanpa role).
+     * null = tidak disaring (hanya Superadmin); akun tanpa role petugas mendapat 403 dan `[]` [D-581].
      *
      * @return list<int>|null
      */

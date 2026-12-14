@@ -19,7 +19,7 @@ class ListAuditLogs
      *
      * Lingkup pemirsa [D-250, D-244 butir 5, P4, P7] ada di `AuditLogViewerScope`: Admin cabang (jenis P7 di cabangnya), dokter
      * (praktik sendiri + `medical-*` kunjungannya), asisten (operasional praktik dokter yang ia bantu), gabungan untuk akun ganda;
-     * Superadmin dan pemegang izin tanpa role (P4) melihat semua.
+     * Superadmin melihat semua; akun tanpa role petugas mendapat 403 dan lingkup kosong [D-581, D-244 P4].
      *
      * @param  array{log_name: ?string, causer: ?string, date_from: ?string, date_to: ?string}  $filters
      * @param  array<string, mixed>  $validated  hasil `IndexAuditLogRequest::validated()` (kunci `sort`, `direction`, dan `per_page`)

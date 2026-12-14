@@ -349,6 +349,17 @@ dataset('log non-klinis dengan detail sebelum dan sesudah', [
         ['key' => 'default_capacity', 'before' => ['value' => 10], 'after' => ['value' => 12]],
         ['restricted' => false, 'info' => ['key' => 'default_capacity'], 'before' => ['value' => 10], 'after' => ['value' => 12], 'changed_fields' => null],
     ],
+    'ubah Kontak bantuan (D-617: daftar kunci tampil, tanpa nomor)' => [
+        'system-settings', 'update_system_setting',
+        ['keys' => ['help_contact_phone', 'help_contact_hours']],
+        ['restricted' => false, 'info' => ['keys' => ['help_contact_phone', 'help_contact_hours']], 'before' => null, 'after' => null, 'changed_fields' => null],
+    ],
+    'ubah cabang dengan penanda nomor kontak (D-617)' => [
+        'branches', 'update_branch',
+        ['branch_id' => 3, 'before' => ['name' => 'Cabang A'], 'after' => ['name' => 'Cabang A'], 'contact_phone_changed' => true],
+        ['restricted' => false, 'info' => ['branch_id' => 3, 'contact_phone_changed' => true],
+            'before' => ['name' => 'Cabang A'], 'after' => ['name' => 'Cabang A'], 'changed_fields' => null],
+    ],
     'ubah kondisi gigi' => [
         'tooth-conditions', 'update_tooth_condition',
         ['code' => 'caries', 'before' => ['label' => 'Karies'], 'after' => ['label' => 'Karies gigi']],
@@ -399,6 +410,26 @@ it('OPS-05, D-218: log non-klinis menampilkan detail sebelum dan sesudah serta p
 
     $this->actingAs($this->admin)->get('/admin/audit-log')->assertInertia(fn (Assert $page) => $page->where('logs.data.0.detail', $detail));
 })->with('log non-klinis dengan detail sebelum dan sesudah');
+
+it('D-612, D-617: nomor kontak tidak pernah tampil; kunci tak terdaftar dibuang; keys hanya lolos di pengaturan sistem selain masa simpan', function () {
+    auditLogRow('branches', 'update_branch', ['branch_id' => 3, 'contact_phone' => '6281200000001', 'contact_phone_changed' => true, 'keys' => ['x']], at: '2026-11-14 02:00:00');
+    auditLogRow('system-settings', 'update_system_setting', ['keys' => ['help_contact_phone'], 'help_contact_phone' => '6281200000002', 'contact_phone_changed' => true], at: '2026-11-14 02:00:01');
+    auditLogRow('system-settings', 'update_audit_retention', ['key' => 'retention', 'log_name' => 'auth', 'keys' => ['x']], at: '2026-11-14 02:00:02');
+
+    $this->actingAs($this->admin)->get('/admin/audit-log')->assertInertia(function (Assert $page) {
+        expect(json_encode(auditLogProps($page)))->not->toContain('6281200000001')->not->toContain('6281200000002');
+        $page->where('logs.data.0.detail.info', ['key' => 'retention', 'log_name' => 'auth'])
+            ->where('logs.data.1.detail.info', ['keys' => ['help_contact_phone']])
+            ->where('logs.data.2.detail.info', ['branch_id' => 3, 'contact_phone_changed' => true]);
+    });
+});
+
+it('D-617: label Indonesia untuk penanda audit Kontak bantuan dan nomor kontak cabang', function () {
+    auditLogRow('system-settings', 'update_system_setting', ['keys' => ['help_contact_hours']]);
+
+    $this->actingAs($this->admin)->get('/admin/audit-log')->assertInertia(fn (Assert $page) => $page
+        ->where('property_labels.keys', 'Pengaturan yang berubah')->where('property_labels.contact_phone_changed', 'Nomor kontak cabang berubah'));
+});
 
 it('NFR-15, D-218: password, OTP, token, kode, dan hash tidak pernah tampil — kunci tak terdaftar, penyapu rekursif, log asing', function () {
     $secrets = ['SECRET-PASSWORD', 'SECRET-OTP', 'SECRET-TOKEN', 'SECRET-KODE', 'SECRET-HASH', 'SECRET-DALAM', 'SECRET-MASA-DEPAN'];

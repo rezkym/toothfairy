@@ -170,6 +170,8 @@ return [
         'size' => 'Ukuran (byte)',
         'mime_type' => 'Jenis berkas',
         'key' => 'Pengaturan',
+        'keys' => 'Pengaturan yang berubah',
+        'contact_phone_changed' => 'Nomor kontak cabang berubah',
         'log_name' => 'Kelompok catatan',
         'retention' => 'Masa simpan',
         'value' => 'Nilai',

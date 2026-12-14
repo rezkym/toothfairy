@@ -212,7 +212,7 @@ Superadmin melihat catatan `medical-*` hanya sebagai metadata (siapa, kapan, apa
 
 Aturan `detail` (whitelist, tolak secara bawaan):
 - `RULES` per `log_name` dan per `description` (kunci `*` = aksi lain di kelompok itu); entri: `restricted`, `info` (kunci properti tingkat atas yang boleh tampil), `diff` (boleh menampilkan `before`/`after`), `fields` (kunci properti yang **nama**-nya, bukan nilainya, tampil sebagai `changed_fields`).
-- `medical-records` memuat aturan `update_patient_dentition` (terbatas, `info` kosong: isi tersembunyi penuh, D-601); `system-settings` memuat aturan `update_audit_retention` (`info` `key` dan `log_name`, `diff` tampil); `medical-edit-rights` memakai aturan yang sama dengan `access`.
+- `medical-records` memuat aturan `update_patient_dentition` (terbatas, `info` kosong: isi tersembunyi penuh, D-601); `system-settings` memuat aturan `update_audit_retention` (`info` `key` dan `log_name`, `diff` tampil); `medical-edit-rights` memakai aturan yang sama dengan `access`; `info` `keys` (`system-settings`, selain `update_audit_retention`) dan `contact_phone_changed` (`branches`) tampil tanpa nomor telepon (D-617, D-612).
 - Kelompok atau aksi tak terdaftar: `DENY_ALL` (`:26`): `restricted = true`, tanpa properti.
 - Kunci yang namanya memuat `password`, `otp`, `token`, `secret`, atau `hash` (tanpa membedakan huruf) dibuang di kedalaman berapa pun (`SECRET_KEY_PATTERN`, `:23`; `sweep`, `:188–199`).
 - `before`/`after` hanya bila `diff` benar, selain itu `null`. Nama field diurutkan agar hasil stabil (`sortedNames`, `:171–177`).
