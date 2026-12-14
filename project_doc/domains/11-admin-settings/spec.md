@@ -78,11 +78,11 @@ Catatan ID: OPS-06 dihapus. Kasus uji TC-32 (Baileys disconnected) dan TC-53 (Su
 
 **4.A.2 Pengaturan sistem (kuota default sesi).**
 - Empat kunci terdaftar: `default_session_capacity` (nilai bawaan seeder 5, `SystemSettingSeeder.php:15`), `audit_retention` (masa simpan catatan aktivitas per kelompok; tanpa seeder, baris dibuat saat pertama kali diubah; lewat rute tersendiri, §4.B.3), serta `help_contact_phone` dan `help_contact_hours` (Kontak bantuan, §4.A.2a; juga lewat rute tersendiri).
-- Nilai: bilangan bulat 1 sampai 65535 (`UpdateSystemSettingRequest.php:24`). Kunci selain yang terdaftar ditolak (`:23`).
+- Nilai: bilangan bulat 1 sampai 65535 (`UpdateSystemSettingRequest.php:25`). Kunci selain yang terdaftar ditolak (`:23`).
 - Menyimpan nilai yang sama dengan nilai tersimpan tidak menulis apa pun (tanpa ubah waktu, pengubah, audit) (`UpdateSystemSetting.php:16-18`).
 - Nilai berbeda: ditulis bersama `updated_by_user_id` dan satu baris audit `update_system_setting` dalam satu transaksi; audit gagal membatalkan nilai (`UpdateSystemSetting.php:14-28`).
 - Perubahan hanya memengaruhi isian awal saat jadwal atau sesi **baru** dibuat; jadwal dan sesi yang sudah ada tidak berubah (teks deskripsi: `resources/js/pages/admin/settings.tsx:52`; pembaca nilai: `SessionController.php:55`, `PracticeScheduleController.php:47`, `AssignmentOnboardingController.php:62`).
-- Baris pengaturan yang hilang menghasilkan 404, tanpa nilai cadangan dan tanpa membuat baris (`SystemSettingController.php:25`).
+- Baris pengaturan yang hilang menghasilkan 404, tanpa nilai cadangan dan tanpa membuat baris (`SystemSettingController.php:28`).
 - Aturan kuota per sesi dan jadwal dimiliki [03-schedule-sessions](../03-schedule-sessions/spec.md); domain ini tidak menegakkannya.
 
 **4.A.2a Kontak bantuan.**
@@ -95,7 +95,7 @@ Catatan ID: OPS-06 dihapus. Kasus uji TC-32 (Baileys disconnected) dan TC-53 (Su
 
 **4.A.3 Teks persetujuan berversi (OPS-09).**
 - Saat ini hanya satu jenis: `privacy_notice` ("Pemberitahuan Privasi dan Persetujuan Penggunaan Data Pribadi", §6).
-- **Simpan = versi baru.** Setiap penyimpanan membuat versi baru dengan nomor versi terbesar jenis itu + 1, nonaktif, tanpa penerbit dan waktu terbit. Versi yang sudah tersimpan tidak pernah diubah atau dihapus; tidak ada route ubah, hapus, atau nonaktifkan (`CreateConsentTextVersion.php:16-37`; `routes/admin.php:23-26`).
+- **Simpan = versi baru.** Setiap penyimpanan membuat versi baru dengan nomor versi terbesar jenis itu + 1, nonaktif, tanpa penerbit dan waktu terbit. Versi yang sudah tersimpan tidak pernah diubah atau dihapus; tidak ada route ubah, hapus, atau nonaktifkan (`CreateConsentTextVersion.php:16-37`; `routes/admin.php:27-30`).
 - **Aktifkan.** Mengaktifkan satu versi menonaktifkan versi aktif lain pada jenis itu; `published_by_user_id` dan `published_at` diisi (ditimpa pada aktivasi ulang; riwayatnya di audit). Versi yang sudah menjadi satu-satunya aktif: tanpa tulis dan tanpa audit (`PublishConsentText.php:16-37`).
 - **Rollback.** Mengaktifkan kembali versi lama boleh (keputusan user). Tidak ada cara menonaktifkan tanpa pengganti; tanpa versi aktif, halaman persetujuan dan gerbang menjawab 404 (`EnsureConsentIsCurrent.php:24-26`).
 - **Aktivasi bekerja pada versi yang tersimpan**, bukan isi editor: bila judul atau isi di editor diubah dan belum disimpan, tombol Aktifkan nonaktif (`consent-text-activate.tsx:151-158`).
@@ -133,7 +133,7 @@ Catatan ID: OPS-06 dihapus. Kasus uji TC-32 (Baileys disconnected) dan TC-53 (Su
 - Tampilan: **tabel per cabang** (satu baris per cabang) di layar, dengan kolom **kuota awal** di samping **batas maksimal** ([istilah kuota awal](../03-schedule-sessions/spec.md#6-istilah--enum)). Aturan kuota awal dan batas maksimalnya dimiliki [03-schedule-sessions](../03-schedule-sessions/spec.md). Tabel ini menggantikan seksi global "Kuota default sesi". Bentuk simpan di basis data dan nilai kuota awal untuk cabang yang baru dibuat ditetapkan saat tiket ([data.md](data.md) §1.B). Superadmin menetapkan nilai, menerapkannya ke semua cabang atau ke satu cabang, dan melihat kuota semua cabang. Admin cabang hanya mengubah kuota cabangnya sendiri (rancangan disetujui yang belum diterapkan di kode).
 - Tiap baris menampilkan siapa dan kapan terakhir mengubah nilainya, mis. "Diubah Admin cabang Bukittinggi, 12 Des 10.15". Riwayat lengkap ada di catatan aktivitas. Tidak ada notifikasi lonceng untuk perubahan kuota.
 - Data jadwal dan sesi yang sudah ada tidak diubah otomatis.
-- Keadaan kode sekarang: satu nilai global, batas 65535 di lima FormRequest ([backend.md](backend.md) §2), pesan "Kuota default maksimal 65535." (`lang/id/system-settings.php:13`), bawaan seeder 5 (`SystemSettingSeeder.php:15`). Test yang mengunci 65535: [tests.md](tests.md) §3.
+- Keadaan kode sekarang: satu nilai global, batas 65535 di lima FormRequest ([backend.md](backend.md) §2), pesan "Kuota default maksimal 65535." (`lang/id/system-settings.php:23`), bawaan seeder 5 (`SystemSettingSeeder.php:15`). Test yang mengunci 65535: [tests.md](tests.md) §3.
 - Pemilik aturan kuota dan jadwal: [03-schedule-sessions](../03-schedule-sessions/spec.md). Pemilik layar tabel: [ui.md](ui.md) §1.B.
 
 
@@ -266,7 +266,7 @@ Terbuka yang sudah bernomor (dirujuk apa adanya):
 - [OQ-47](../../09-open-items.md#oq-47) butir (e) — service WhatsApp dihubungi setiap kali halaman `admin/whatsapp` berganti halaman daftar atau dicari, tanpa cache (§4.A.5).
 
 **Daftar pekerjaan kode** (TDD, PR menurut [05-code-style.md](../../05-code-style.md#75-branch-dan-alur-menuju-staging); tanpa urutan mengikat, urutan tiket dan nomor di [09-open-items.md](../../09-open-items.md)):
-- Batas kuota maksimal 10 dan tabel kuota per cabang (lima FormRequest, `lang/id/system-settings.php:13`, tes).
+- Batas kuota maksimal 10 dan tabel kuota per cabang (lima FormRequest, `lang/id/system-settings.php:23`, tes).
 - Baris "Pengiriman WhatsApp" di seksi masa simpan (backend dan layar seksi sudah ada, §4.B.3); baris itu satu pekerjaan dengan butir 13 di [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §8.
 - Mengganti teks persetujuan versi 1 sebelum data nyata.
 

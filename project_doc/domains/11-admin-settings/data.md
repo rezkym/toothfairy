@@ -87,7 +87,7 @@ Keadaan kode sekarang: bentuk simpan masa simpan per kelompok ada di §1.A (kunc
 |---|---|---|
 | `(consent_type, version)` unik | indeks unik basis data | migrasi `consent_texts` `:24` |
 | Nomor versi baru = versi terbesar jenis itu + 1 (1 bila belum ada), meski ada lubang atau versi nonaktif yang lebih tinggi | `ResolveNextConsentTextVersion`, dipakai `CreateConsentTextVersion` dan `ConsentTextFactory` | `app/Actions/Consents/ResolveNextConsentTextVersion.php:13-15`; `CreateConsentTextVersion.php:25` |
-| Versi yang sudah tersimpan tidak pernah berubah isinya (`title`, `body`) dan tidak pernah dihapus; tidak ada route ubah, hapus, atau nonaktifkan | tidak adanya route; hanya `is_active`, `published_by_user_id`, `published_at` yang ditulis ulang saat aktivasi | `routes/admin.php:23-26`; `tests/Feature/Admin/ConsentTextManagementTest.php:245` |
+| Versi yang sudah tersimpan tidak pernah berubah isinya (`title`, `body`) dan tidak pernah dihapus; tidak ada route ubah, hapus, atau nonaktifkan | tidak adanya route; hanya `is_active`, `published_by_user_id`, `published_at` yang ditulis ulang saat aktivasi | `routes/admin.php:27-30`; `tests/Feature/Admin/ConsentTextManagementTest.php:245` |
 | Versi baru selalu `is_active = false`, tanpa penerbit dan tanpa waktu terbit | `CreateConsentTextVersion` | `CreateConsentTextVersion.php:28` |
 | Paling banyak satu versi aktif per jenis | `PublishConsentText` (transaksi, bukan batasan basis data; migrasi tidak punya indeks unik `is_active`) | `app/Actions/Consents/PublishConsentText.php:19-30`; data lama dengan dua aktif dirapikan jadi satu: `ConsentTextManagementTest.php:141` |
 | Mengaktifkan versi yang sudah menjadi satu-satunya aktif = tanpa tulis dan tanpa audit | `PublishConsentText` | `PublishConsentText.php:24-26`; `ConsentTextManagementTest.php:195` |
@@ -96,8 +96,8 @@ Keadaan kode sekarang: bentuk simpan masa simpan per kelompok ada di §1.A (kunc
 | `title` maksimal 200 karakter; `body` maksimal 20000 karakter | FormRequest (kolom `body` longText tidak membatasi) | `StoreConsentTextRequest.php:13,25-26` |
 | `body` disimpan apa adanya (tanpa `strip_tags`); HTML mentah tampil sebagai teks | `CreateConsentTextVersion` dan komponen render | `ConsentTextManagementTest.php:100`; `resources/js/components/consents/consent-text-body.tsx:4-11` |
 | Versi `consent_texts` yang sudah dirujuk `consents` tidak dapat dihapus | FK `restrictOnDelete` | migrasi `consents` `:17` |
-| `system_settings.key` unik (kunci primer) dan hanya kunci terdaftar yang dapat ditulis lewat layar | kunci primer; `Rule::enum(SystemSettingKey::class)` | `UpdateSystemSettingRequest.php:23` |
-| Baris pengaturan yang hilang menghasilkan 404 tanpa nilai cadangan dan tanpa membuat baris | `findOrFail` | `SystemSettingController.php:25`; `UpdateSystemSetting.php:15`; `tests/Feature/Admin/SystemSettingManagementTest.php:135` |
+| `system_settings.key` unik (kunci primer) dan hanya kunci terdaftar yang dapat ditulis lewat layar | kunci primer; `Rule::enum(SystemSettingKey::class)` | `UpdateSystemSettingRequest.php:24` |
+| Baris pengaturan yang hilang menghasilkan 404 tanpa nilai cadangan dan tanpa membuat baris | `findOrFail` | `SystemSettingController.php:28`; `UpdateSystemSetting.php:15`; `tests/Feature/Admin/SystemSettingManagementTest.php:135` |
 | Nilai sama dengan nilai tersimpan = tanpa tulis ulang, tanpa ubah `updated_by_user_id`, tanpa audit | `UpdateSystemSetting` | `UpdateSystemSetting.php:16-18`; `SystemSettingManagementTest.php:55` |
 | Akun yang masih dirujuk `updated_by_user_id` atau `published_by_user_id` tidak dapat dihapus | FK `restrictOnDelete` | kedua migrasi |
 

@@ -19,7 +19,7 @@ Aturan penulisan: nilai `.env` (kata sandi, kunci, alamat) tidak pernah ditulis 
 | CI GitHub | `testing` (dari `phpunit.xml`) | `toothfairy_poli_gigi_testing` di service `mysql:8.4` per job | `.github/workflows/tests.yml` | dipakai oleh test | tidak diatur |
 | Produksi | `production` | belum ditentukan (hosting belum dipilih; [OQ-14](09-open-items.md#oq-14)) | belum ada | tidak pernah | info |
 
-Level log per lingkungan ada di [07-environments-env.md](07-environments-env.md) §Log (baris `LOG_LEVEL`) dan cara cek di §Lokal ("Cek level log"). Aturan penjaga perilaku per `APP_ENV`: `AppServiceProvider.php:89–96` (lihat [07-environments-docker-staging.md](07-environments-docker-staging.md) "Beda staging dan production").
+Level log per lingkungan ada di [07-environments-env.md](07-environments-env.md) §Log (baris `LOG_LEVEL`) dan cara cek di §Lokal ("Cek level log"). Aturan penjaga perilaku per `APP_ENV`: `AppServiceProvider.php:96–103` (lihat [07-environments-docker-staging.md](07-environments-docker-staging.md) "Beda staging dan production").
 
 ## Lokal
 
@@ -110,8 +110,8 @@ Berkas yang diabaikan Git (`.gitignore`): `.env`, `.env.backup`, `.env.productio
 | Proses | Perintah | Catatan |
 |---|---|---|
 | Server, queue, log, Vite, scheduler | `composer run dev` (menjalankan `php artisan dev`, `composer.json:59–62`) | `php artisan dev:list` menampilkan lima proses: `scheduler`, `server`, `queue`, `logs`, `vite` |
-| Queue | di `composer run dev`: `php artisan queue:listen --queue=otp,default --tries=1 --timeout=0` (`AppServiceProvider.php:52`). Manual: `php artisan queue:work --queue=otp,default` | antrean `otp` dibaca lebih dulu; job dapat menentukan jumlah percobaan sendiri (contoh `SendPasswordResetOtp::tries()`, `app/Jobs/SendPasswordResetOtp.php:45–48`) |
-| Scheduler | di `composer run dev`: `php artisan schedule:work` (`AppServiceProvider.php:50`) | daftar tugas dan jamnya ada di `routes/console.php:14–18`; penjelasan di [02-architecture.md](02-architecture.md) §Scheduler |
+| Queue | di `composer run dev`: `php artisan queue:listen --queue=otp,default --tries=1 --timeout=0` (`AppServiceProvider.php:59`). Manual: `php artisan queue:work --queue=otp,default` | antrean `otp` dibaca lebih dulu; job dapat menentukan jumlah percobaan sendiri (contoh `SendPasswordResetOtp::tries()`, `app/Jobs/SendPasswordResetOtp.php:45–48`) |
+| Scheduler | di `composer run dev`: `php artisan schedule:work` (`AppServiceProvider.php:57`) | daftar tugas dan jamnya ada di `routes/console.php:14–18`; penjelasan di [02-architecture.md](02-architecture.md) §Scheduler |
 | Log langsung | proses `logs` (Pail) | hanya bila ekstensi `pcntl` dan Pail tersedia |
 | WhatsApp | `npm --prefix whatsapp-service run start` | dinyalakan manual di terminal kedua; tidak ikut `composer run dev` |
 | MySQL | `docker compose up -d` | lihat "Database lokal" |
@@ -142,7 +142,7 @@ Tugas terjadwal di `routes/console.php`: generator sesi harian `01:00` (zona apl
 - Seeder inti berjalan juga di produksi, termasuk teks persetujuan versi 1 yang aktif dengan tempat kosong (lihat §Produksi).
 - Superadmin pertama dibuat dengan perintah interaktif `php artisan app:create-superadmin` (`CreateSuperadminCommand.php:18`) saat instalasi di lingkungan mana pun; seeder inti hanya membuat peran. Akun Superadmin demo hanya dari `DemoDataSeeder`. Nama cabang awal diatur `CLINIC_PILOT_BRANCH_NAME` (`config/clinic.php:10`, dipakai `ClinicSeeder.php:14`). Aturan Superadmin utama: [domains/02-access-organization/spec.md](domains/02-access-organization/spec.md) §4.
 - Aturan lingkungan dengan data: tanpa data pasien nyata di lokal, testing, dan staging; data demo fiktif. Migrasi bersih harus dapat diulang. Data nyata hanya dipindah dengan kontrol (lihat §Produksi).
-- **Isi ulang database (aturan disetujui).** Tidak ada migrasi data lama. Setelah perbaikan aturan jadwal dan pendaftaran, database development, testing, dan staging diisi ulang dari migrasi dan seeder, dan semua seeder (termasuk `NearNowScheduleSeeder`) wajib mematuhi aturan baru: sesi dokter tidak bentrok, satu pasien tidak punya pendaftaran aktif yang beririsan, dan sesi berada di dalam jam buka cabang. Bentrok tugas asisten lintas cabang hanya peringatan, tidak ditolak ([domains/03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md)). Dibuktikan dengan test. **Keadaan kode sekarang:** aturan-aturan itu belum ada di kode, jadi seeder belum memeriksanya; belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md). Aturan rinci: [domains/03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md) dan [domains/04-booking/spec.md](domains/04-booking/spec.md). Perintah isi ulang development `php artisan migrate:fresh --seed` `[VERIFIKASI]` belum dijalankan; perintah penghapus basis data hanya diblokir di produksi (`AppServiceProvider.php:91–93`).
+- **Isi ulang database (aturan disetujui).** Tidak ada migrasi data lama. Setelah perbaikan aturan jadwal dan pendaftaran, database development, testing, dan staging diisi ulang dari migrasi dan seeder, dan semua seeder (termasuk `NearNowScheduleSeeder`) wajib mematuhi aturan baru: sesi dokter tidak bentrok, satu pasien tidak punya pendaftaran aktif yang beririsan, dan sesi berada di dalam jam buka cabang. Bentrok tugas asisten lintas cabang hanya peringatan, tidak ditolak ([domains/03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md)). Dibuktikan dengan test. **Keadaan kode sekarang:** aturan-aturan itu belum ada di kode, jadi seeder belum memeriksanya; belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md). Aturan rinci: [domains/03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md) dan [domains/04-booking/spec.md](domains/04-booking/spec.md). Perintah isi ulang development `php artisan migrate:fresh --seed` `[VERIFIKASI]` belum dijalankan; perintah penghapus basis data hanya diblokir di produksi (`AppServiceProvider.php:98–100`).
 
 ### Cek collation database
 
@@ -210,7 +210,7 @@ Belum ada lingkungan produksi; hosting belum dipilih ([OQ-14](09-open-items.md#o
 - Saat deploy produksi HTTPS, isi `SESSION_SECURE_COOKIE=true` dan periksa atribut `Secure` pada cookie sesi di header `Set-Cookie` respons HTTPS. Kedua contoh konfigurasi memakai `false` untuk HTTP di laptop. Isi `true` juga bila staging memakai HTTPS.
 - Periksa [header keamanan global](04-security-privacy.md#header-keamanan-global) pada respons akhir HTTPS produksi. Middleware `SetSecurityHeaders` memasangnya di Laravel. Pastikan hosting atau perantara tidak menghapus atau menggandakannya.
 - Pengaturan aplikasi produksi: `LOG_LEVEL` diisi eksplisit (level log produksi `info`, [07-environments-env.md](07-environments-env.md) §Log); `SESSION_ENCRYPT` diaktifkan karena token reset kata sandi disimpan di sesi; `APP_KEY`, kata sandi database, dan `WHATSAPP_SERVICE_SECRET` acak khusus produksi. Seeder demo tidak berjalan di produksi (§Lokal).
-- Pengaman: `DB::prohibitDestructiveCommands` aktif hanya di production (`AppServiceProvider.php:91–93`).
+- Pengaman: `DB::prohibitDestructiveCommands` aktif hanya di production (`AppServiceProvider.php:98–100`).
 - Proses yang harus berjalan terus: queue worker `php artisan queue:work --queue=otp,default` dan scheduler `php artisan schedule:work` (contoh susunan di [07-environments-docker-staging.md](07-environments-docker-staging.md) §Container); service WhatsApp sebagai proses terpisah.
 - Collation database produksi tidak peka huruf besar/kecil (§Lokal, "Cek collation database").
 
@@ -223,11 +223,11 @@ Aturan wajib: setiap server yang berada di belakang perantara (mis. Cloudflare) 
 ### Pengaturan PHP produksi
 
 - `zend.exception_ignore_args` diatur `On`. Bila `Off`, jejak tumpukan yang tersimpan di `failed_jobs` dapat memuat argumen (mis. kode OTP) dan menjadi risiko. `docker/staging/php.ini` tidak mengatur direktif ini.
-- Batas unggah PHP: bawaan PHP (`upload_max_filesize` 2M, `post_max_size` 8M) lebih kecil dari batas lampiran aplikasi 10 MB (`config/clinic.php:46`, 10240 KB). Produksi wajib menaikkannya, dan batas server web ikut (referensi staging: 12M di `docker/staging/php.ini:3–4` dan `client_max_body_size 12m` di `docker/staging/nginx.conf:13`).
+- Batas unggah PHP: bawaan PHP (`upload_max_filesize` 2M, `post_max_size` 8M) lebih kecil dari batas lampiran aplikasi 10 MB (`config/clinic.php:52`, 10240 KB). Produksi wajib menaikkannya, dan batas server web ikut (referensi staging: 12M di `docker/staging/php.ini:3–4` dan `client_max_body_size 12m` di `docker/staging/nginx.conf:13`).
 
 ### Cadangan lampiran pasien
 
-Lampiran pasien tetap disimpan di disk privat server: disk `medical`, `storage/app/private/medical`, visibilitas privat, tanpa URL publik dan tidak ditautkan lewat `storage:link`, selalu diunduh lewat otorisasi (`config/filesystems.php:51–58`; `Visit.php:133`). Penyimpanan awan tidak dipakai. Aturan unggah dan unduh: [domains/06-clinical-records/spec.md](domains/06-clinical-records/spec.md) dan [domains/06-clinical-records/backend.md](domains/06-clinical-records/backend.md) §1 Route.
+Lampiran pasien tetap disimpan di disk privat server: disk `medical`, `storage/app/private/medical`, visibilitas privat, tanpa URL publik dan tidak ditautkan lewat `storage:link`, selalu diunduh lewat otorisasi (`config/filesystems.php:51–58`; `Visit.php:134`). Penyimpanan awan tidak dipakai. Aturan unggah dan unduh: [domains/06-clinical-records/spec.md](domains/06-clinical-records/spec.md) dan [domains/06-clinical-records/backend.md](domains/06-clinical-records/backend.md) §1 Route.
 
 Cadangan (backup) wajib diatur saat produksi. Keadaan: di staging folder ini ada di volume `toothfairy_staging-storage-app`, yang bertahan antar restart tetapi bukan cadangan. Prosedur cadangan lampiran (cakupan, frekuensi, tempat penyimpanan, uji pulih) belum ditetapkan; rincian masih terbuka (§Hal terbuka). Database MySQL dan database service WhatsApp ikut cadangan database biasa. Sesi WhatsApp disimpan lokal tanpa cadangan.
 
