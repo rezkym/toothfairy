@@ -27,6 +27,7 @@ class RestoreAppointmentToQueue
     public function __construct(
         private readonly RecordAppointmentEvent $recordAppointmentEvent,
         private readonly EnsureNoOverlappingAppointment $ensureNoOverlappingAppointment,
+        private readonly EnsureSessionAllowsQueueAction $ensureSessionAllowsQueueAction,
     ) {}
 
     public function handle(Appointment $appointment, User $actor, ?int $afterAppointmentId = null): Appointment
@@ -39,7 +40,9 @@ class RestoreAppointmentToQueue
             $currentAppointment = Appointment::query()->findOrFail($appointment->id);
             $currentAppointment->setRelation('session', $session);
             Gate::forUser($actor)->authorize('restore', $currentAppointment);
+            $this->ensureSessionAllowsQueueAction->ensureNotCancelled($session);
             $this->ensureRestorable($currentAppointment->status);
+            $this->ensureSessionAllowsQueueAction->ensureOnSessionDay($session);
             // Tidak Hadir tidak dihitung sebagai berjalan, jadi pemulihan mengaktifkannya lagi dan tunduk pada aturan jam beririsan
             // (spec 04 §4.3, 05-queue §Tidak Hadir dan pemulihan). Terlambat sudah dihitung: tidak ada yang berubah.
             if ($currentAppointment->status === AppointmentStatus::NoShow) {

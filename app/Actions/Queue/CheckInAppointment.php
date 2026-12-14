@@ -13,7 +13,10 @@ use Illuminate\Validation\ValidationException;
 
 class CheckInAppointment
 {
-    public function __construct(private readonly RecordAppointmentEvent $recordAppointmentEvent) {}
+    public function __construct(
+        private readonly RecordAppointmentEvent $recordAppointmentEvent,
+        private readonly EnsureSessionAllowsQueueAction $ensureSessionAllowsQueueAction,
+    ) {}
 
     public function handle(Appointment $appointment, User $actor): Appointment
     {
@@ -23,8 +26,10 @@ class CheckInAppointment
             $currentAppointment = Appointment::query()->findOrFail($appointment->id);
             $currentAppointment->setRelation('session', $session);
             Gate::forUser($actor)->authorize('checkIn', $currentAppointment);
+            $this->ensureSessionAllowsQueueAction->ensureNotCancelled($session);
             $currentAppointment->status->ensureCanTransitionTo(AppointmentStatus::Waiting);
             $this->ensureCheckInSource($currentAppointment->status);
+            $this->ensureSessionAllowsQueueAction->ensureOnSessionDay($session);
 
             $from = $currentAppointment->status;
             $currentAppointment->update(['status' => AppointmentStatus::Waiting, 'checked_in_at' => now('UTC')]);

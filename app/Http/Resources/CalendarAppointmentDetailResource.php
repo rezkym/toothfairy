@@ -3,8 +3,10 @@
 namespace App\Http\Resources;
 
 use App\Actions\Appointments\RescheduleAppointment;
+use App\Actions\Queue\EnsureSessionAllowsQueueAction;
 use App\Actions\Queue\ReorderQueue;
 use App\Enums\AppointmentStatus;
+use App\Enums\SessionState;
 use App\Models\Appointment;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -72,24 +74,28 @@ class CalendarAppointmentDetailResource extends JsonResource
         $groups = ['checkIn' => 'queue', 'startService' => 'queue', 'complete' => 'queue', 'markNoShow' => 'queue', 'restore' => 'queue',
             'reorder' => 'queue', 'cancelForStaff' => 'approve', 'approve' => 'approve', 'reject' => 'approve'];
         $allowedBy = fn (bool $rule, string $ability): bool => $rule && $policy($groups[$ability]);
-        $complete = $allowedBy($status === AppointmentStatus::InService, 'complete');
+        // D-636: hari sesi dan sesi Dibatalkan memakai predikat yang sama dengan penjaga di Action antrean (D-635), tanpa query tambahan.
+        $guard = app(EnsureSessionAllowsQueueAction::class);
+        $queueOpen = $guard->allowsQueueActions($this->session);
+        $onQueueDay = $guard->allowsDayBoundAction($this->session);
+        $complete = $allowedBy($status === AppointmentStatus::InService && $queueOpen, 'complete');
         // Satu pemeriksaan "ada pasien in_service di sesi ini", hanya bila status waiting.
         $someoneInService = $status === AppointmentStatus::Waiting && Appointment::query()
             ->where('appointment_session_id', $this->appointment_session_id)->where('status', AppointmentStatus::InService)->exists();
 
         return [
-            'check_in' => $allowedBy(in_array($status, [AppointmentStatus::Registered, AppointmentStatus::Late], true), 'checkIn'),
-            'call' => $allowedBy($status === AppointmentStatus::Waiting && ! $someoneInService, 'startService'),
+            'check_in' => $allowedBy($onQueueDay && in_array($status, [AppointmentStatus::Registered, AppointmentStatus::Late], true), 'checkIn'),
+            'call' => $allowedBy($onQueueDay && $status === AppointmentStatus::Waiting && ! $someoneInService, 'startService'),
             'complete' => $complete,
             'complete_reason' => $complete ? null : Lang::string('queue.calendar.complete_reason.'.$this->completeReasonKey()),
-            'mark_no_show' => $allowedBy(in_array(AppointmentStatus::NoShow, $status->allowedTransitions(), true), 'markNoShow'),
-            'restore' => $allowedBy(in_array($status, [AppointmentStatus::Late, AppointmentStatus::NoShow], true), 'restore'),
+            'mark_no_show' => $allowedBy(in_array(AppointmentStatus::NoShow, $status->allowedTransitions(), true) && $guard->allowsNoShow($this->session, $status), 'markNoShow'),
+            'restore' => $allowedBy($onQueueDay && in_array($status, [AppointmentStatus::Late, AppointmentStatus::NoShow], true), 'restore'),
             'cancel' => $allowedBy(in_array(AppointmentStatus::Cancelled, $status->allowedTransitions(), true), 'cancelForStaff'),
             // D-315: sama `can_approve`/`can_reject` kotak menunggu (aturan sesi `AppointmentSession::isOpenForApproval`).
             'approve' => $allowedBy($status === AppointmentStatus::PendingApproval && $this->session->isOpenForApproval(), 'approve'),
             'reject' => $allowedBy($status === AppointmentStatus::PendingApproval, 'reject'),
             // D-316: sama `can_reorder`/`can_reschedule` kotak; pengganti pending_approval menghalangi pindah (`Appointment::pendingReplacement`).
-            'reorder' => $allowedBy(in_array($status, ReorderQueue::REORDERABLE_STATUSES, true), 'reorder'),
+            'reorder' => $allowedBy($queueOpen && in_array($status, ReorderQueue::REORDERABLE_STATUSES, true), 'reorder'),
             'reschedule' => $allowedBy(in_array($status, RescheduleAppointment::STAFF_MOVABLE_STATUSES, true), 'approve') && ! $user->isClinicalOnlyDoctor()
                 && ! $this->pendingReplacement()->exists(),
         ];
@@ -126,6 +132,12 @@ class CalendarAppointmentDetailResource extends JsonResource
     /** Kunci `queue.calendar.complete_reason.*` (domains/08-assistant-calendar/backend.md §7): `in_service` yang sampai sini berarti Policy menolak. */
     private function completeReasonKey(): string
     {
+        // D-636: pada sesi Dibatalkan, pasien yang belum selesai mendapat alasan sesi dibatalkan; status akhir tetap memakai alasan pendaftarannya.
+        $unfinished = in_array($this->status, [AppointmentStatus::Registered, AppointmentStatus::Late, AppointmentStatus::Waiting, AppointmentStatus::InService], true);
+        if ($unfinished && $this->session->state === SessionState::Cancelled) {
+            return 'session_cancelled';
+        }
+
         return match ($this->status) {
             AppointmentStatus::InService => 'forbidden',
             AppointmentStatus::Waiting => 'waiting',

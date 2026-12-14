@@ -3,6 +3,9 @@
 return [
     'another_in_service' => 'Pasien nomor :number masih diperiksa. Selesaikan pemeriksaan itu sebelum memanggil pasien berikutnya.',
     'no_waiting' => 'Belum ada pasien yang menunggu di sesi ini.',
+    // D-635: penjaga sesi (domains/05-queue/spec.md §Hari sesi dan sesi Dibatalkan); :date = tanggal mulai sesi di zona cabang.
+    'session_cancelled' => 'Sesi ini sudah dibatalkan. Aksi antrean tidak bisa dilakukan.',
+    'outside_session_day' => 'Aksi ini hanya bisa dilakukan pada hari sesi, :date.',
     'checked_in' => 'Pasien :name (nomor :number) sudah check-in.',
     'called' => 'Memanggil pasien :name (nomor :number).',
     'completed' => 'Pemeriksaan pasien :name (nomor :number) selesai.',
@@ -37,6 +40,7 @@ return [
             'pending_approval' => 'Pendaftaran belum disetujui.',
             'rejected' => 'Pendaftaran ditolak.',
             'cancelled' => 'Pendaftaran dibatalkan.',
+            'session_cancelled' => 'Sesi ini sudah dibatalkan.',
         ],
     ],
 ];

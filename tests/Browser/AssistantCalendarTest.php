@@ -2,6 +2,7 @@
 
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
+use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\MedicalChangeRequest;
@@ -9,6 +10,7 @@ use App\Models\MedicalRecord;
 use App\Models\Patient;
 use App\Models\User;
 use App\Models\Visit;
+use Carbon\CarbonImmutable;
 
 require_once __DIR__.'/AssistantCalendarHelpers.php';
 
@@ -282,6 +284,24 @@ it('domains/08-assistant-calendar/ui-panels.md §3.10, domains/08-assistant-cale
         ->assertScript('() => window.__calendarMark ?? null', 'tetap')
         ->assertScript('() => location.pathname', '/staff/dashboard');
     expect($appointment->fresh()->status)->toBe(AppointmentStatus::Waiting);
+});
+
+it('D-494, D-636, domains/08-assistant-calendar/ui-panels.md §3.10: dropdown Status tidak menawarkan Check-in dan Tandai Tidak Hadir untuk pendaftaran di luar hari sesi', function () {
+    [$assistant, $doctor, $branch] = calFixture();
+    $startsAt = CarbonImmutable::parse(CarbonImmutable::now('Asia/Jakarta')->addDay()->toDateString().' 08:00:00', 'Asia/Jakarta')->utc();
+    $tomorrow = AppointmentSession::factory()->create([
+        'doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'capacity' => 5, 'starts_at' => $startsAt, 'ends_at' => $startsAt->addHours(4),
+    ]);
+    $appointment = calAppointment($tomorrow, 'Siti Aminah', AppointmentStatus::Registered, 1);
+
+    $page = calPage();
+    $page->click('button[aria-label="Hari berikutnya"]')->assertPresent(calCard($appointment))
+        ->click(calCard($appointment))->assertPresent(CAL_DETAIL)
+        ->click(CAL_DETAIL.' button[aria-label="Status: Terdaftar"]')
+        ->assertPresent('[role="menu"]')
+        ->assertDontSeeIn('[role="menu"]', 'Check-in')
+        ->assertDontSeeIn('[role="menu"]', 'Tandai Tidak Hadir');
+    expect($appointment->fresh()->status)->toBe(AppointmentStatus::Registered);
 });
 
 it('N2, domains/08-assistant-calendar/ui-calendar-grid.md §3.3, domains/08-assistant-calendar/ui.md §3.8, domains/08-assistant-calendar/ui-panels.md §3.13, D-309, D-312 U5 [v2 D-318 (6)]: "Daftarkan" di pita tampak saat hover/fokus → panel walk-in → daftar pasien → ringkasan sukses → "Selesai" → kotak baru tersorot "Baru"', function () {

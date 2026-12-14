@@ -50,11 +50,25 @@ it('QUEUE-04/10, D-147: check-in registered atau late menjadi waiting dengan che
     $this->assertDatabaseCount('activity_log', 0);
 })->with(['registered', 'late']);
 
-it('D-147: check-in tidak dibatasi waktu sesi — sebelum mulai, saat berjalan, dan sesudah berakhir', function (string $time) {
-    $this->travelTo(CarbonImmutable::parse('2036-11-10 '.$time, 'UTC'));
+it('D-494, D-635: check-in diterima di dalam hari sesi — sebelum mulai, saat berjalan, dan sesudah berakhir pada hari yang sama', function (string $time) {
+    $this->travelTo(CarbonImmutable::parse($time, 'UTC'));
     app(CheckInAppointment::class)->handle($this->appointment, $this->staff);
     expect($this->appointment->refresh()->status)->toBe(AppointmentStatus::Waiting);
-})->with(['00:00:00', '01:30:00', '02:30:00']);
+})->with(['2036-11-09 17:00:00', '2036-11-10 00:00:00', '2036-11-10 01:30:00', '2036-11-10 02:30:00', '2036-11-10 16:59:59']);
+
+it('D-494, D-635: check-in di luar hari sesi (zona Asia/Jakarta, hari sesi 10 November 2036) ditolak 422 tanpa efek samping', function (string $time) {
+    $this->travelTo(CarbonImmutable::parse($time, 'UTC'));
+
+    try {
+        app(CheckInAppointment::class)->handle($this->appointment, $this->staff);
+        $this->fail('Check-in di luar hari sesi harus ditolak.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors())->toBe(['status' => ['Aksi ini hanya bisa dilakukan pada hari sesi, Senin, 10 November 2036.']]);
+    }
+
+    expect($this->appointment->refresh()->status)->toBe(AppointmentStatus::Registered)->and($this->session->refresh()->queue_version)->toBe(4);
+    $this->assertDatabaseCount('appointment_events', 0);
+})->with(['2036-11-09 16:59:59', '2036-11-10 17:00:00']);
 
 it('QUEUE-04, D-48: check-in dari status selain registered/late ditolak 422 tanpa efek samping', function (AppointmentStatus $status) {
     $this->appointment->update(['status' => $status]);

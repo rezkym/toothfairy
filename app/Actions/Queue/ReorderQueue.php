@@ -22,7 +22,10 @@ class ReorderQueue
     /** Batas unsignedSmallInteger appointments.sort_order (domains/04-booking/data.md §1.1). */
     private const MAX_SORT_ORDER = 65535;
 
-    public function __construct(private readonly RecordAppointmentEvent $recordAppointmentEvent) {}
+    public function __construct(
+        private readonly RecordAppointmentEvent $recordAppointmentEvent,
+        private readonly EnsureSessionAllowsQueueAction $ensureSessionAllowsQueueAction,
+    ) {}
 
     /** @param list<int> $orderedAppointmentIds */
     public function handle(AppointmentSession $session, array $orderedAppointmentIds, User $actor, string $reason): AppointmentSession
@@ -30,6 +33,7 @@ class ReorderQueue
         return DB::transaction(function () use ($session, $orderedAppointmentIds, $actor, $reason): AppointmentSession {
             $currentSession = AppointmentSession::query()->with(['doctor', 'branch'])->lockForUpdate()->findOrFail($session->id);
             Gate::forUser($actor)->authorize('reorder', $currentSession);
+            $this->ensureSessionAllowsQueueAction->ensureNotCancelled($currentSession);
             $appointments = $currentSession->appointments()->whereIn('status', self::REORDERABLE_STATUSES)->get();
             $this->ensureCompleteOrder($orderedAppointmentIds, $appointments);
             $sortOrders = $this->availableSortOrders($currentSession, count($orderedAppointmentIds));
