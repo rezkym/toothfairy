@@ -5,7 +5,7 @@ return [
     'audit_retention_saved' => 'Masa simpan :group disimpan.',
     'audit_retention' => [
         'log_name' => 'Pilih kelompok catatan yang dapat diatur.',
-        'retention' => 'Pilih masa simpan: 1, 2, 3, 5, 10 tahun atau Selamanya.',
+        'retention' => 'Pilih masa simpan: :years tahun atau Selamanya.',
         'confirm_shorten' => 'Konfirmasi dulu: memperpendek masa simpan membuat catatan lama terhapus pada pembersihan berikutnya dan tidak bisa dikembalikan.',
     ],
     'key' => [

@@ -30,6 +30,14 @@ class GrantMedicalEditDelegationRequest extends FormRequest
         ];
     }
 
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'valid_until.before_or_equal' => trans('validation.custom.valid_until.before_or_equal', ['days' => MedicalEditDelegation::MAX_VALIDITY_DAYS]),
+        ];
+    }
+
     private function validateAllowedFields(string $attribute, mixed $fields, Closure $fail): void
     {
         if (! is_array($fields)) {

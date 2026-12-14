@@ -38,13 +38,15 @@ class UpdateAuditRetentionRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
+        $retention = trans('system-settings.audit_retention.retention', ['years' => implode(', ', AuditRetention::YEARS)]);
+
         return [
             'log_name.required' => trans('system-settings.audit_retention.log_name'),
             'log_name.string' => trans('system-settings.audit_retention.log_name'),
             'log_name.in' => trans('system-settings.audit_retention.log_name'),
-            'retention.required' => trans('system-settings.audit_retention.retention'),
-            'retention.string' => trans('system-settings.audit_retention.retention'),
-            'retention.in' => trans('system-settings.audit_retention.retention'),
+            'retention.required' => $retention,
+            'retention.string' => $retention,
+            'retention.in' => $retention,
             'confirm_shorten.boolean' => trans('system-settings.audit_retention.confirm_shorten'),
         ];
     }
