@@ -33,9 +33,10 @@ class SaveMedicalRecord
             $before = $isNew ? null : $record->only(self::FIELDS);
             $record->fill(Arr::only($attributes, self::FIELDS));
             $changes = Arr::only($record->getDirty(), self::FIELDS);
-            $method = $actor->hasRole('doctor')
-                ? ['method' => 'direct']
-                : ['method' => 'delegation', ...$this->authorizeDelegatedChanges($currentVisit, $actor, $changes, $before ?? [])];
+            // D-599: jalur dicatat menurut peran akun pada kunjungan ini (akun dokter sekaligus asisten = jalur asisten di praktik penugasannya).
+            $method = Gate::forUser($actor)->allows('actsAsAssistant', $currentVisit)
+                ? ['method' => 'delegation', ...$this->authorizeDelegatedChanges($currentVisit, $actor, $changes, $before ?? [])]
+                : ['method' => 'direct'];
 
             if ($isNew || $changes !== []) {
                 $record->visit_id = $currentVisit->id;

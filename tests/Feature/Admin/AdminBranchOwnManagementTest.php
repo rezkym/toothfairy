@@ -40,12 +40,13 @@ it('D-244 (2): role admin mendapat branches.manage (+ audit-log.view MT-T10.4-04
         ->and($admin->hasPermissionTo('audit-log.view', 'web'))->toBeTrue(); // MT-T10.4-04
 });
 
-it('D-242 (3a): daftar cabang Admin hanya cabangnya; Superadmin dan pemegang non-Admin melihat semua; flag can_manage_all', function () {
+it('D-242 (3a), D-439, D-555: daftar cabang Admin hanya cabangnya; Superadmin melihat semua dan pemegang izin langsung non-Admin ditolak; flag can_manage_all', function () {
     $this->actingAs($this->adminA)->get('/admin/branches')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->has('branches.data', 1)->where('branches.data.0.id', $this->branchA->id)->where('can_manage_all', false));
-    foreach ([$this->superadmin, $this->holder] as $actor) {
+    foreach ([$this->superadmin] as $actor) {
         $this->actingAs($actor)->get('/admin/branches')->assertInertia(fn (Assert $page) => $page->has('branches.data', 2)->where('can_manage_all', true));
     }
+    $this->actingAs($this->holder)->get('/admin/branches')->assertForbidden();
 });
 
 it('D-244 (3): Admin tanpa cabang ditolak 403 di semua aksi cabang', function () {
@@ -96,8 +97,18 @@ it('D-242 (3a): Admin membuat cabang → 403; cabang lain → 404 tanpa perubaha
     expect($this->branchB->refresh()->getRawOriginal())->toBe($before)->and(Branch::query()->count())->toBe(2);
 });
 
-it('P4, D-76: Superadmin dan pemegang izin non-Admin tetap membuat dan mengubah semua field', function (string $who) {
+it('P4, D-76, D-439, D-555: Superadmin membuat dan mengubah semua field; pemegang izin non-Admin ditolak 403 tanpa perubahan', function (string $who) {
     $actor = $who === 'superadmin' ? $this->superadmin : $this->holder;
+    $before = $this->branchB->refresh()->getRawOriginal();
+
+    if ($who === 'holder') {
+        $this->actingAs($actor)->post('/admin/branches', ['name' => 'Cabang Gamma', 'timezone' => 'Asia/Makassar', 'is_active' => true])->assertForbidden();
+        $this->patch('/admin/branches/'.$this->branchB->id, ['timezone' => 'Asia/Jayapura', 'is_active' => false])->assertForbidden();
+
+        expect(Branch::query()->where('name', 'Cabang Gamma')->exists())->toBeFalse()->and($this->branchB->refresh()->getRawOriginal())->toBe($before);
+
+        return;
+    }
 
     $this->actingAs($actor)->post('/admin/branches', ['name' => 'Cabang Gamma', 'timezone' => 'Asia/Makassar', 'is_active' => true])->assertSessionHasNoErrors();
     $this->patch('/admin/branches/'.$this->branchB->id, ['timezone' => 'Asia/Jayapura', 'is_active' => false])->assertSessionHasNoErrors();
@@ -108,7 +119,7 @@ it('P4, D-76: Superadmin dan pemegang izin non-Admin tetap membuat dan mengubah 
 
 // ---------------------------------------------------------------- halaman Dokter tetap tertutup bagi Admin (sampai MT-T10.4-02)
 
-it('D-244 (2), MT-T10.4-02: halaman Dokter terbuka terbatas bagi Admin; tambah dokter, set penuh, dan status global tetap 403; pemegang non-Admin tidak berubah', function () {
+it('D-244 (2), MT-T10.4-02: halaman Dokter terbuka terbatas bagi Admin; tambah dokter, set penuh, dan status global tetap 403; pemegang izin langsung non-Admin juga 403 (D-439, D-555)', function () {
     // Lama (MT-T10.4-01): GET admin/doctors 403 (penahanan sementara) → baru: 200 terbatas cabangnya (D-242 butir 3b).
     $doctor = Doctor::factory()->create();
     DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $this->branchA->id]);
@@ -119,7 +130,7 @@ it('D-244 (2), MT-T10.4-02: halaman Dokter terbuka terbatas bagi Admin; tambah d
     $this->patchJson("/admin/doctors/{$doctor->id}/status", ['is_active' => false])->assertForbidden();
     expect($doctor->refresh()->is_active)->toBeTrue();
 
-    $this->actingAs($this->holder)->get('/admin/doctors')->assertOk();
+    $this->actingAs($this->holder)->get('/admin/doctors')->assertForbidden();
 });
 
 // ---------------------------------------------------------------- audit log branches

@@ -20,7 +20,7 @@ class RevokeMedicalEditDelegation
             $before = ['status' => $lockedDelegation->status->value, 'revoked_at' => $lockedDelegation->revoked_at?->toISOString()];
             $lockedDelegation->update(['status' => DelegationStatus::Revoked, 'revoked_at' => now()]);
             // Kedaluwarsa tetap boleh dicabut (D-86); bentuk sama dengan pencabutan lewat assignment, tanpa assignment_id.
-            activity('access')->causedBy($actor)->performedOn($lockedDelegation)->withProperties([
+            activity('medical-edit-rights')->causedBy($actor)->performedOn($lockedDelegation)->withProperties([
                 'giver_user_id' => $lockedDelegation->doctor->user_id, 'receiver_user_id' => $lockedDelegation->assistant_user_id,
                 'scope' => ['doctor_id' => $lockedDelegation->doctor_id, 'branch_id' => $lockedDelegation->branch_id, 'delegation_id' => $lockedDelegation->id],
                 'before' => $before,

@@ -68,7 +68,7 @@ it('ACCESS-10, D-32/D-172: asisten mengajukan pending ke dokter assignment aktif
         ->and($request->reason)->toBe('Alasan permintaan fiktif')->and($request->review_note)->toBeNull()
         ->and($request->reviewed_by_user_id)->toBeNull()->and($request->reviewed_at)->toBeNull()->and($request->medical_edit_delegation_id)->toBeNull();
     $audit = Activity::query()->sole();
-    expect($audit->log_name)->toBe('access')->and($audit->description)->toBe('request_medical_edit_delegation')
+    expect($audit->log_name)->toBe('medical-edit-rights')->and($audit->description)->toBe('request_medical_edit_delegation')
         ->and($audit->causer_id)->toBe($this->assistant->id)->and($audit->subject_type)->toBe(MedicalEditDelegationRequest::class)
         ->and($audit->subject_id)->toBe($request->id)->and($audit->properties->all())->toEqual(($this->auditProperties)($request, null));
     $notification = $this->owner->notifications()->sole();
@@ -90,14 +90,17 @@ it('ACCESS-10, D-32/D-172: asisten mengajukan pending ke dokter assignment aktif
     ]));
 });
 
-it('D-36/D-172: field kosong hanya sah dengan izin tampilan dan default visibility false', function () {
+it('D-36/D-172: field kosong hanya sah dengan izin tampilan', function () {
     ($this->submit)(['requested_fields' => [], 'can_manage_visibility' => false])->assertUnprocessable()->assertJsonValidationErrors('requested_fields')
         ->assertJsonPath('errors.requested_fields.0', 'Pilih minimal satu field, atau izinkan mengatur apa yang dilihat pasien.');
     ($this->submit)(['requested_fields' => []])->assertRedirect()->assertSessionHasNoErrors();
     expect(MedicalEditDelegationRequest::query()->sole()->requested_fields)->toBe([]);
+});
+
+it('D-36/D-172: izin tampilan bernilai false bila tidak dikirim', function () {
     $payload = ($this->payload)();
     unset($payload['can_manage_visibility']);
-    $this->postJson('/staff/delegation-requests', $payload)->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($this->assistant)->postJson('/staff/delegation-requests', $payload)->assertRedirect()->assertSessionHasNoErrors();
     expect(MedicalEditDelegationRequest::query()->orderByDesc('id')->firstOrFail()->can_manage_visibility)->toBeFalse();
 });
 
@@ -119,7 +122,7 @@ it('D-36/D-172: internal_note enum ganda dan field tidak hadir ditolak sebelum t
     [['requested_fields' => 'diagnosis'], 'requested_fields', 'Field delegasi harus berupa daftar.'],
 ]);
 
-it('D-38/D-172: alasan tanggal dokter cabang dan boolean wajib valid tanpa batas maksimum tanggal', function () {
+it('D-38/D-172: alasan tanggal dokter cabang dan boolean wajib valid', function () {
     foreach (['doctor_id', 'branch_id', 'reason', 'requested_valid_until'] as $key) {
         $payload = ($this->payload)();
         unset($payload[$key]);
@@ -134,8 +137,24 @@ it('D-38/D-172: alasan tanggal dokter cabang dan boolean wajib valid tanpa batas
     ($this->submit)(['requested_valid_until' => now()->toISOString()])->assertJsonPath('errors.requested_valid_until.0', 'Berlaku sampai harus di masa depan.');
     $this->assertDatabaseCount('medical_edit_delegation_requests', 0);
     $this->assertDatabaseCount('activity_log', 0);
-    ($this->submit)(['requested_valid_until' => now()->addYears(30)->setTimezone('Asia/Makassar')->format('Y-m-d\TH:i:sP')])->assertRedirect()->assertSessionHasNoErrors();
-    expect(MedicalEditDelegationRequest::query()->sole()->requested_valid_until->equalTo(now()->addYears(30)))->toBeTrue();
+});
+
+it('D-502/D-597 §4.8: permintaan tepat 30 hari diterima', function () {
+    ($this->submit)(['requested_valid_until' => now()->addDays(30)->setTimezone('Asia/Makassar')->format('Y-m-d\TH:i:sP')])->assertRedirect()->assertSessionHasNoErrors();
+    expect(MedicalEditDelegationRequest::query()->sole()->requested_valid_until->equalTo(now()->addDays(30)))->toBeTrue();
+});
+
+it('D-502/D-597 §4.8: permintaan lebih dari 30 hari satu menit ditolak tanpa efek samping', function () {
+    ($this->submit)(['requested_valid_until' => now()->addDays(30)->addMinute()->toISOString()])
+        ->assertUnprocessable()->assertJsonPath('errors.requested_valid_until.0', 'Berlaku sampai paling lama 30 hari dari sekarang.');
+    $this->assertDatabaseCount('medical_edit_delegation_requests', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+    $this->assertDatabaseCount('notifications', 0);
+});
+
+it('D-597 §4.8: halaman permintaan menerima batas 30 hari dari server', function () {
+    $this->actingAs($this->assistant)->get('/staff/delegations')
+        ->assertInertia(fn (Assert $page) => $page->where('maxDelegationValidUntil', now()->addDays(30)->toISOString()));
 });
 
 it('ACCESS-10, D-172: hanya assignment aktif pada dokter dan cabang yang diminta boleh mengajukan', function (string $case) {
@@ -187,13 +206,31 @@ it('ACCESS-10, D-172: pengajuan wajib assistant dan permission, tanpa bypass per
     $this->assertDatabaseCount('notifications', 0);
 });
 
-it('D-172: pengajuan pending ganda dibolehkan, masing-masing notifikasi dan audit sendiri', function () {
+it('D-505/D-598 §4.8: pending menghalangi permintaan ganda tanpa audit atau notifikasi baru', function (bool $expired) {
     ($this->submit)()->assertRedirect()->assertSessionHasNoErrors();
+    if ($expired) {
+        $this->travelTo($this->validUntil->addMinute());
+    }
+
+    ($this->submit)(['requested_valid_until' => now()->addDay()->toISOString()])
+        ->assertUnprocessable()->assertJsonPath('errors.doctor_id.0', 'Permintaan Anda masih menunggu jawaban dokter.');
+    $this->assertDatabaseCount('medical_edit_delegation_requests', 1);
+    $this->assertDatabaseCount('notifications', 1);
+    $this->assertDatabaseCount('activity_log', 1);
+})->with(['belum lewat' => false, 'sudah lewat' => true]);
+
+it('D-505/D-598 §4.8: permintaan lain atau yang sudah diputuskan tidak menghalangi pengajuan', function (string $case) {
+    ($this->pending)(match ($case) {
+        'cabang lain' => ['branch_id' => Branch::factory()->create()->id],
+        'dokter lain' => ['doctor_id' => Doctor::factory()->create()->id],
+        'asisten lain' => ['assistant_user_id' => User::factory()->create()->id],
+        'approved' => ['status' => DelegationRequestStatus::Approved],
+        'rejected' => ['status' => DelegationRequestStatus::Rejected],
+    });
+
     ($this->submit)()->assertRedirect()->assertSessionHasNoErrors();
     $this->assertDatabaseCount('medical_edit_delegation_requests', 2);
-    $this->assertDatabaseCount('notifications', 2);
-    $this->assertDatabaseCount('activity_log', 2);
-});
+})->with(['cabang lain', 'dokter lain', 'asisten lain', 'approved', 'rejected']);
 
 it('D-32/D-38/D-172: setujui persis permintaan dengan Grant, FK reviewer audit ganda notifikasi dan toast', function (bool $visibilityOnly) {
     $request = ($this->pending)($visibilityOnly ? ['requested_fields' => []] : []);
@@ -212,7 +249,7 @@ it('D-32/D-38/D-172: setujui persis permintaan dengan Grant, FK reviewer audit g
     $audit = Activity::query()->where('description', 'approve_medical_edit_delegation_request')->sole();
     $properties = ($this->auditProperties)($request, 'pending');
     $properties['after']['requested_fields'] = $visibilityOnly ? [] : ['diagnosis', 'odontogram'];
-    expect($audit->log_name)->toBe('access')->and($audit->causer_id)->toBe($this->owner->id)
+    expect($audit->log_name)->toBe('medical-edit-rights')->and($audit->causer_id)->toBe($this->owner->id)
         ->and($audit->subject_type)->toBe(MedicalEditDelegationRequest::class)->and($audit->subject_id)->toBe($request->id)
         ->and($audit->properties->all())->toEqual($properties)
         ->and(Activity::query()->where('description', 'grant_medical_edit_delegation')->sole()->subject_id)->toBe($delegation->id);
@@ -243,7 +280,7 @@ it('D-32/D-172: tolak wajib catatan, tanpa delegasi, audit access, notifikasi da
         ->and($request->reviewed_by_user_id)->toBe($this->owner->id)->and($request->reviewed_at->equalTo(now()))->toBeTrue()
         ->and($request->medical_edit_delegation_id)->toBeNull();
     $audit = Activity::query()->sole();
-    expect($audit->log_name)->toBe('access')->and($audit->description)->toBe('reject_medical_edit_delegation_request')
+    expect($audit->log_name)->toBe('medical-edit-rights')->and($audit->description)->toBe('reject_medical_edit_delegation_request')
         ->and($audit->causer_id)->toBe($this->owner->id)->and($audit->subject_id)->toBe($request->id)
         ->and($audit->properties->all())->toEqual(($this->auditProperties)($request, 'pending'));
     $notification = $this->assistant->notifications()->sole();

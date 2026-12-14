@@ -29,7 +29,6 @@ function user(overrides: Partial<AdminUser> = {}): AdminUser {
         name: 'Budi Pasien',
         phone: '6281234567890',
         roles: [{ name: 'patient', label: 'Pasien' }],
-        permissions: [],
         branches: [],
         account_status: 'inactive',
         account_status_label: 'Nonaktif',

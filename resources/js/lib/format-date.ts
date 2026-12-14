@@ -267,6 +267,18 @@ export function zonedDateTimeToIso(local: string, timeZone: string): string {
     return `${date}T${pad(hour)}:${pad(minute)}:00${sign}${pad(Math.floor(absolute / 60))}:${pad(absolute % 60)}`;
 }
 
+/**
+ * Kebalikan `zonedDateTimeToIso`: instan ISO-8601 dibaca sebagai jam dinding `timeZone` dalam bentuk nilai
+ * `datetime-local` (`YYYY-MM-DDTHH:mm`), mis. untuk atribut `max` (D-597).
+ */
+export function isoToZonedDateTimeLocal(iso: string, timeZone: string): string {
+    const epochMs = new Date(iso).getTime();
+
+    return new Date(epochMs + offsetMinutes(epochMs, timeZone) * 60_000)
+        .toISOString()
+        .slice(0, 16);
+}
+
 /** Selisih menit jam dinding `timeZone` terhadap UTC pada instan `epochMs`. */
 function offsetMinutes(epochMs: number, timeZone: string): number {
     const parts = Object.fromEntries(

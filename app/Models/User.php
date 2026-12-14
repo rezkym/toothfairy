@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -129,8 +130,10 @@ class User extends Authenticatable
             return true;
         }
 
-        if (! $doctor->branches()->whereKey($branch->id)
-            ->wherePivot('is_active', true)->where('branches.is_active', true)->exists()) {
+        // Praktik sah = pasangan, dokter, dan cabang aktif [D-511]; syarat yang sama dengan `DoctorBranch::scopeOperableBy`.
+        if (! DoctorBranch::query()->where('doctor_id', $doctor->id)->where('branch_id', $branch->id)->where('is_active', true)
+            ->whereHas('doctor', fn (Builder $query) => $query->where('is_active', true))
+            ->whereHas('branch', fn (Builder $query) => $query->where('is_active', true))->exists()) {
             return false;
         }
 

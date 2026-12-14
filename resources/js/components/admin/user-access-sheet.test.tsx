@@ -15,21 +15,17 @@ import {
 } from 'vite-plus/test';
 
 import { UserAccessSheet } from '@/components/admin/user-access-sheet';
-import type {
-    AdminUser,
-    PermissionOption,
-    RoleOption,
-} from '@/components/admin/user-options';
+import type { AdminUser, RoleOption } from '@/components/admin/user-options';
 
 const put = vi.hoisted(() => vi.fn());
 
 vi.mock('@inertiajs/react', () => ({ router: { put } }));
 
-// Harapan: kontrak D-213 ("Kontrak kelola role, izin langsung, dan status akun", domains/02-access-organization/backend.md §1.1): `PUT
-// /admin/users/{user}/access` body {roles, permissions} — kedua key WAJIB hadir (boleh []), roles hanya role assignable,
-// permissions ⊂ 13 izin non-klinis dari `permission_options`, 422 key roles/permissions(.N) dengan pesan server;
-// design/04-components/01-buttons-forms.md §5 (galat di bawah field + fokus ke galat pertama), design/04-components/05-overlays-feedback.md §2 (sheet); keputusan D-214 (c): judul "Ubah role dan
-// izin {nama}", legend "Role" dan "Izin tambahan", role dokter/pasien tercentang + disabled bila dimiliki dan disembunyikan
+// Harapan: kontrak D-213 dan D-439 ("Kontrak kelola role dan status akun", domains/02-access-organization/backend.md §1.1): `PUT
+// /admin/users/{user}/access` body {roles, branch_ids} — key roles WAJIB hadir (boleh []), roles hanya role assignable, tanpa
+// key permissions (izin langsung per akun tidak ada), 422 key roles(.N) dengan pesan server;
+// design/04-components/01-buttons-forms.md §5 (galat di bawah field + fokus ke galat pertama), design/04-components/05-overlays-feedback.md §2 (sheet); keputusan D-214 (c) dan D-580: judul "Ubah role dan
+// izin {nama}" tetap, satu legend "Role" tanpa "Izin tambahan", role dokter/pasien tercentang + disabled bila dimiliki dan disembunyikan
 // bila tidak, kalimat server "Role Dokter dan Pasien tidak dapat diubah dari halaman ini.", "Simpan" + "Kembali".
 const ROLE_OPTIONS: RoleOption[] = [
     { name: 'patient', label: 'Pasien', assignable: false },
@@ -39,19 +35,12 @@ const ROLE_OPTIONS: RoleOption[] = [
     { name: 'superadmin', label: 'Superadmin', assignable: true },
 ];
 
-const PERMISSION_OPTIONS: PermissionOption[] = [
-    { name: 'appointments.manage', label: 'Kelola pendaftaran' },
-    { name: 'reports.view', label: 'Lihat laporan' },
-    { name: 'reports.export', label: 'Ekspor laporan' },
-];
-
 function user(overrides: Partial<AdminUser> = {}): AdminUser {
     return {
         id: 7,
         name: 'Citra Petugas',
         phone: '6281234567890',
         roles: [{ name: 'assistant', label: 'Asisten' }],
-        permissions: ['reports.view'],
         branches: [],
         account_status: 'active',
         account_status_label: 'Aktif',
@@ -94,7 +83,6 @@ function renderSheet(target: AdminUser = user()) {
         <UserAccessSheet
             user={target}
             roleOptions={ROLE_OPTIONS}
-            permissionOptions={PERMISSION_OPTIONS}
             branchOptions={[]}
             open
             onOpenChange={onOpenChange}
@@ -116,7 +104,7 @@ function checked(label: string): string | null {
 }
 
 describe('UserAccessSheet (D-213, D-214 c)', () => {
-    it('judul memuat nama, dua fieldset berlegend, "Simpan" + "Kembali"', () => {
+    it('judul memuat nama, satu fieldset berlegend Role tanpa Izin tambahan, "Simpan" + "Kembali"', () => {
         renderSheet();
 
         expect(
@@ -126,8 +114,8 @@ describe('UserAccessSheet (D-213, D-214 c)', () => {
         ).not.toBeNull();
         expect(screen.getByRole('group', { name: 'Role' })).not.toBeNull();
         expect(
-            screen.getByRole('group', { name: 'Izin tambahan' }),
-        ).not.toBeNull();
+            screen.queryByRole('group', { name: 'Izin tambahan' }),
+        ).toBeNull();
         expect(screen.getByRole('button', { name: 'Simpan' })).not.toBeNull();
         expect(screen.getByRole('button', { name: 'Kembali' })).not.toBeNull();
     });
@@ -174,71 +162,56 @@ describe('UserAccessSheet (D-213, D-214 c)', () => {
         ).not.toBeNull();
     });
 
-    it('13 izin tambahan: label dari server, urut server, tercentang sesuai izin langsung, dengan bantuan', () => {
+    it('tanpa izin tambahan: tidak ada grup, kotak, maupun bantuan izin, hanya satu grup Role', () => {
         renderSheet();
 
         expect(
-            screen.getByText(
+            screen.queryByText(
                 'Izin di luar izin bawaan role. Izin klinis tidak dapat diberikan dari halaman ini.',
             ),
-        ).not.toBeNull();
-        const group = screen.getByRole('group', { name: 'Izin tambahan' });
-        const boxes = group.querySelectorAll('[role="checkbox"]');
-
+        ).toBeNull();
         expect(
-            [...boxes].map((box) => box.getAttribute('aria-checked')),
-        ).toEqual(['false', 'true', 'false']);
-        expect(checked('Kelola pendaftaran')).toBe('false');
-        expect(checked('Lihat laporan')).toBe('true');
-        expect(checked('Ekspor laporan')).toBe('false');
+            screen.queryByRole('group', { name: 'Izin tambahan' }),
+        ).toBeNull();
+        expect(screen.getAllByRole('group')).toHaveLength(1);
+        expect(screen.queryByLabelText('Lihat laporan')).toBeNull();
     });
 
-    it('kirim PUT access dengan roles hanya yang assignable dan permissions urut opsi, bukan izin di luar opsi', () => {
+    it('kirim PUT access dengan roles hanya yang assignable dan tanpa key permissions', () => {
         renderSheet(
             user({
                 roles: [
                     { name: 'doctor', label: 'Dokter' },
                     { name: 'assistant', label: 'Asisten' },
                 ],
-                // `medical-records.view` izin langsung di luar 13 opsi: tidak dikirim (server tidak menyentuhnya).
-                permissions: ['medical-records.view', 'reports.view'],
             }),
         );
 
         fireEvent.click(screen.getByLabelText('Superadmin'));
-        fireEvent.click(screen.getByLabelText('Ekspor laporan'));
-        fireEvent.click(screen.getByLabelText('Kelola pendaftaran'));
         submit();
 
         expect(put).toHaveBeenCalledTimes(1);
         expect(put.mock.calls[0][0]).toBe('/admin/users/7/access');
         expect(put.mock.calls[0][1]).toEqual({
             roles: ['assistant', 'superadmin'],
-            permissions: [
-                'appointments.manage',
-                'reports.view',
-                'reports.export',
-            ],
             branch_ids: [],
         });
         expect(lastOptions()).toMatchObject({ preserveScroll: true });
     });
 
-    it('mencabut semua tetap mengirim kedua key sebagai array kosong', () => {
+    it('mencabut semua tetap mengirim roles dan branch_ids sebagai array kosong', () => {
         renderSheet();
 
         fireEvent.click(screen.getByLabelText('Asisten'));
-        fireEvent.click(screen.getByLabelText('Lihat laporan'));
         submit();
 
         expect(put.mock.calls[0][1]).toEqual({
             roles: [],
-            permissions: [],
             branch_ids: [],
         });
     });
 
-    it('422: galat roles di bawah fieldset Role dan permissions.N di fieldset Izin tambahan, aria + fokus ke kotak pertama yang bergalat', () => {
+    it('422: galat roles di bawah fieldset Role; tanpa fieldset Izin tambahan, aria + fokus ke kotak pertama yang bergalat', () => {
         renderSheet();
         submit();
 
@@ -246,7 +219,6 @@ describe('UserAccessSheet (D-213, D-214 c)', () => {
             lastOptions().onStart();
             lastOptions().onError({
                 roles: 'Tidak dapat dilakukan karena ini Superadmin aktif terakhir.',
-                'permissions.0': 'Izin yang dipilih tidak valid.',
             });
             lastOptions().onFinish();
         });
@@ -254,9 +226,7 @@ describe('UserAccessSheet (D-213, D-214 c)', () => {
         expect(document.getElementById('roles-error')?.textContent).toBe(
             'Tidak dapat dilakukan karena ini Superadmin aktif terakhir.',
         );
-        expect(document.getElementById('permissions-error')?.textContent).toBe(
-            'Izin yang dipilih tidak valid.',
-        );
+        expect(document.getElementById('permissions-error')).toBeNull();
         const firstRole = screen.getByLabelText('Asisten');
         expect(firstRole.getAttribute('id')).toBe('roles');
         expect(firstRole.getAttribute('aria-invalid')).toBe('true');
@@ -267,7 +237,7 @@ describe('UserAccessSheet (D-213, D-214 c)', () => {
         expect(onOpenChange).not.toHaveBeenCalled();
     });
 
-    it('galat hanya permissions memindahkan fokus ke izin pertama', () => {
+    it('galat permissions dari server tidak punya field: tidak ada pesan izin dan kotak role tidak ditandai', () => {
         renderSheet();
         submit();
 
@@ -279,9 +249,10 @@ describe('UserAccessSheet (D-213, D-214 c)', () => {
             lastOptions().onFinish();
         });
 
-        expect(document.activeElement).toBe(
-            screen.getByLabelText('Kelola pendaftaran'),
-        );
+        expect(document.getElementById('permissions-error')).toBeNull();
+        expect(
+            screen.getByLabelText('Asisten').getAttribute('aria-invalid'),
+        ).not.toBe('true');
     });
 
     it('sukses menutup sheet; toast dari flash server (tanpa toast klien)', () => {

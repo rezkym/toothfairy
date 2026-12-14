@@ -10,15 +10,16 @@ use Illuminate\Auth\Access\Response;
 
 class DoctorPolicy
 {
+    /** Daftar dokter: Superadmin atau Admin cabang, dengan izin `branches.manage` [D-439]. */
     public function viewAny(User $user): bool
     {
-        return $user->can('branches.manage');
+        return $user->hasAnyRole(['superadmin', 'admin']) && $user->can('branches.manage');
     }
 
-    /** Tambah dokter, hubungkan cabang (set penuh), dan status global: khusus Superadmin/pemegang non-Admin [D-242 butir 3b, D-244 P4]. */
+    /** Tambah dokter, hubungkan cabang (set penuh), dan status global: khusus role Superadmin dan izinnya [D-242 butir 3b, D-439, D-578]. */
     public function create(User $user): bool
     {
-        return $this->viewAny($user) && ! $user->isBranchScopedAdmin();
+        return $user->hasRole('superadmin') && $user->can('branches.manage');
     }
 
     public function updateBranches(User $user, Doctor $doctor): bool
@@ -32,7 +33,7 @@ class DoctorPolicy
     }
 
     /**
-     * Aktif/nonaktif praktik di satu cabang [D-242 butir 3b]: pasangan harus ada; Admin hanya di cabangnya (lainnya 404).
+     * Aktif/nonaktif praktik di satu cabang [D-242 butir 3b, D-439]: pasangan harus ada; Superadmin semua cabang, Admin hanya di cabangnya (lainnya 404).
      */
     public function updatePractice(User $user, Doctor $doctor, Branch $branch): Response
     {
@@ -44,7 +45,7 @@ class DoctorPolicy
             return Response::denyAsNotFound();
         }
 
-        return ! $user->isBranchScopedAdmin() || $user->administersBranch($branch) ? Response::allow() : Response::denyAsNotFound();
+        return $user->hasRole('superadmin') || $user->administersBranch($branch) ? Response::allow() : Response::denyAsNotFound();
     }
 
     public function updateLateTolerance(User $user, Doctor $doctor): Response

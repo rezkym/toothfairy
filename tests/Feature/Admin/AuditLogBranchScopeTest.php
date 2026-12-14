@@ -90,6 +90,16 @@ it('D-242 (3d), P7: Admin hanya melihat catatan operasional cabangnya; cabang la
     expect($ids)->toEqualCanonicalizing($visible)->and($ids)->not->toContain($orphan);
 });
 
+it('D-600: Admin melihat catatan Hak ubah rekam medis hanya untuk cabangnya (seperti aksi delegasi di access dulu); bukan log medis untuk aturan visibilitas', function () {
+    $doctor = Doctor::factory()->create();
+    $own = logRow('medical-edit-rights', 'grant_medical_edit_delegation', ['scope' => ['doctor_id' => $doctor->id, 'branch_id' => $this->a->id, 'delegation_id' => 1]]);
+    $other = logRow('medical-edit-rights', 'revoke_medical_edit_delegation', ['scope' => ['doctor_id' => $doctor->id, 'branch_id' => $this->b->id, 'delegation_id' => 2]]);
+
+    expect(viewerLogIds($this->adminA))->toBe([$own])
+        ->and(viewerLogIds($this->adminA, '?log_name=medical-edit-rights'))->toBe([$own])
+        ->and(viewerLogIds($this->superadmin))->toEqualCanonicalizing([$own, $other]);
+});
+
 it('D-242 (3d), P7: Admin tidak pernah melihat medical-records/medical-files, termasuk bila ada baris penghubung (pertahanan lapis kedua)', function (string $logName, string $description) {
     $medical = logRow($logName, $description, ['branch_id' => $this->a->id]);
     DB::table('activity_log_branches')->insert(['activity_log_id' => $medical, 'branch_id' => $this->a->id]);
@@ -164,14 +174,14 @@ it('Q3, D-244 (6): catatan hak akses akun Admin lain di cabang yang sama tampil,
 
 // ---------------------------------------------------------------- filter jenis log
 
-it('P7: opsi filter jenis log Admin hanya jenis P7 tanpa medical-*; Superadmin dan pemegang non-Admin tetap 14 jenis', function () {
+it('P7, D-439, D-555, D-581: opsi filter jenis log Admin hanya jenis P7 tanpa medical-*; Superadmin kini 15 jenis (D-600); pemegang non-Admin 403', function () {
     $holder = User::factory()->withCurrentConsent()->create()->givePermissionTo('audit-log.view');
 
     $admin = collect($this->actingAs($this->adminA)->get('/admin/audit-log')->inertiaProps('options')['log_names'])->pluck('value')->all();
 
-    expect($admin)->toEqualCanonicalizing(['access', 'schedules', 'appointments', 'doctor-settings', 'branches', 'auth'])
-        ->and(collect($this->actingAs($this->superadmin)->get('/admin/audit-log')->inertiaProps('options')['log_names']))->toHaveCount(14)
-        ->and(collect($this->actingAs($holder)->get('/admin/audit-log')->inertiaProps('options')['log_names']))->toHaveCount(14);
+    expect($admin)->toEqualCanonicalizing(['access', 'medical-edit-rights', 'schedules', 'appointments', 'doctor-settings', 'branches', 'auth'])
+        ->and(collect($this->actingAs($this->superadmin)->get('/admin/audit-log')->inertiaProps('options')['log_names']))->toHaveCount(15)
+        ->and($this->actingAs($holder)->get('/admin/audit-log')->status())->toBe(403);
 });
 
 it('P7: Admin yang memfilter log_name di luar P7 (medical-records, patients) ditolak 422; filter P7 bekerja', function () {
@@ -185,7 +195,7 @@ it('P7: Admin yang memfilter log_name di luar P7 (medical-records, patients) dit
 
 // ---------------------------------------------------------------- tidak berubah untuk non-Admin (P4)
 
-it('P4: Superadmin dan pemegang audit-log.view non-Admin tetap melihat semua catatan, termasuk tanpa cabang dan medis', function () {
+it('P4, D-439, D-555, D-581: Superadmin tetap melihat semua catatan, termasuk tanpa cabang dan medis; pemegang audit-log.view non-Admin tidak melihat apa pun (403)', function () {
     $holder = User::factory()->withCurrentConsent()->create()->givePermissionTo('audit-log.view');
     $ids = [
         logRow('schedules', 'update_session', ['branch_id' => $this->a->id]),
@@ -195,7 +205,8 @@ it('P4: Superadmin dan pemegang audit-log.view non-Admin tetap melihat semua cat
         Activity::query()->create(['log_name' => 'consents', 'description' => 'publish_consent_text', 'properties' => []])->id,
     ];
 
-    expect(viewerLogIds($this->superadmin))->toEqualCanonicalizing($ids)->and(viewerLogIds($holder))->toEqualCanonicalizing($ids);
+    expect(viewerLogIds($this->superadmin))->toEqualCanonicalizing($ids)
+        ->and($this->actingAs($holder)->get('/admin/audit-log')->status())->toBe(403);
 });
 
 // ---------------------------------------------------------------- performa

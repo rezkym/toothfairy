@@ -9,33 +9,34 @@ use Illuminate\Auth\Access\Response;
 
 class UserPolicy
 {
+    /** Daftar pengguna: Superadmin atau Admin cabang, dengan izin `users.manage` [D-439]. */
     public function viewAny(User $user): bool
     {
-        return $user->can('users.manage');
+        return $user->hasAnyRole(['superadmin', 'admin']) && $user->can('users.manage');
     }
 
-    /** Membuat akun: Superadmin atau pemegang izin non-Admin; Admin cabang tidak [D-242 3c, D-244 butir 2]. */
+    /** Membuat akun: role Superadmin dan izinnya [D-439, D-578]; Admin cabang tidak [D-242 3c, D-244 butir 2]. */
     public function create(User $user): bool
     {
-        return $this->viewAny($user) && ! $user->isBranchScopedAdmin();
+        return $user->hasRole('superadmin') && $user->can('users.manage');
     }
 
     /**
-     * Reset password manual [D-24, D-204, D-220 (1)]: pemegang `users.manage` (Superadmin atau izin langsung) terhadap akun
-     * lain; akun sendiri ditolak; Superadmin sebagai sasaran hanya oleh Superadmin lain (lihat `canManage`).
+     * Reset password manual [D-24, D-204, D-220 (1)]: Superadmin (role + `users.manage`) terhadap akun lain; akun sendiri
+     * ditolak; Superadmin sebagai sasaran hanya oleh Superadmin lain (lihat `canManage`).
      */
     public function resetPassword(User $user, User $target): Response|bool
     {
         return $this->manageTarget($user, $target);
     }
 
-    /** Ubah role dan izin langsung: hanya Superadmin, dengan batas sasaran yang sama [D-213, D-220 (1)]. */
+    /** Ubah role dan cabang Admin: hanya Superadmin, dengan batas sasaran yang sama [D-213, D-220 (1), D-439]. */
     public function updateAccess(User $user, User $target): bool
     {
         return $user->hasRole('superadmin') && $this->canManage($user, $target);
     }
 
-    /** Nonaktifkan/aktifkan akun: aturan sama dengan reset password, termasuk pemegang `users.manage` non-Superadmin [D-220 (1)]. */
+    /** Nonaktifkan/aktifkan akun: aturan sama dengan reset password [D-220 (1)]. */
     public function updateStatus(User $user, User $target): Response|bool
     {
         return $this->manageTarget($user, $target);

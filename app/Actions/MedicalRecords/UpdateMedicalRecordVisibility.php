@@ -34,9 +34,9 @@ class UpdateMedicalRecordVisibility
                 throw ValidationException::withMessages(['field' => trans('medical-records.visibility_record_unavailable')]);
             }
 
-            $method = $actor->hasRole('doctor')
-                ? ['method' => 'direct']
-                : ['method' => 'delegation', ...$this->delegationContext($currentVisit, $actor)];
+            $method = Gate::forUser($actor)->allows('actsAsAssistant', $currentVisit)
+                ? ['method' => 'delegation', ...$this->delegationContext($currentVisit, $actor)]
+                : ['method' => 'direct'];
             $row = MedicalRecordVisibility::query()->where('medical_record_id', $record->id)->where('field_key', $field->value)->lockForUpdate()->first();
             $old = $row->is_visible_to_patient ?? $field->isVisibleToPatientByDefault();
 

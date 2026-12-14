@@ -41,6 +41,8 @@ class DelegationController extends Controller
             'delegations' => StaffDelegationResource::collection($emptyPage()), 'assistants' => [], 'requests' => StaffDelegationRequestResource::collection($emptyPage()),
             'myDelegations' => AssistantDelegationResource::collection($emptyPage()), 'myRequests' => StaffDelegationRequestResource::collection($emptyPage()),
             'doctorOptions' => [], 'prefill' => null,
+            // D-597: batas atas "Berlaku sampai" untuk kedua sheet, dari satu konstanta server.
+            'maxDelegationValidUntil' => MedicalEditDelegation::maxValidUntil()->toISOString(),
             'fields' => EnumOptionResource::collection($fields)->resolve($request),
             'filters' => array_combine(DelegationIndexRequest::SEARCH_KEYS, array_map($request->termFor(...), DelegationIndexRequest::SEARCH_KEYS)),
             'attention' => ['delegations' => 0, 'requests' => 0],
@@ -93,6 +95,7 @@ class DelegationController extends Controller
             ->tap(fn (Builder $query) => $request->myRequestListSort()->apply($query, $request->validated()))
             ->paginate($request->perPage('my_requests_per_page'), pageName: 'my_requests_page')->withQueryString();
         $assignments = DoctorAssistantAssignment::query()->where('assistant_user_id', $assistantId)->where('status', AssignmentStatus::Active)
+            ->whereHas('doctor', fn (Builder $query) => $query->where('is_active', true))
             ->whereHas('doctor.branches', fn (Builder $query) => $query->whereColumn('branches.id', 'doctor_assistant_assignments.branch_id')
                 ->where('doctor_branches.is_active', true)->where('branches.is_active', true))
             ->with(['doctor', 'branch'])->get()->sortBy([['doctor.display_name', 'asc'], ['branch_id', 'asc']])->values();

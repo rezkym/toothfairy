@@ -101,7 +101,7 @@ Pola umum Data Table, sheet, dan dialog milik [../../design/04-components/README
 | `DoctorStatusDialog` | `components/doctors/` | Dialog konfirmasi status dokter global (§4). |
 | `DoctorInvitesSheet` | `components/doctors/` | Sheet "Undangan asisten {nama tampil}" berisi undangan tertunda dari JSON (§4, §5). |
 | `UserTable`, `user-columns`, `user-cells`, `UserFilters`, `UserScopeNote` | `components/admin/` | Tabel, sel (chip role/cabang, menu baris), filter, catatan lingkup Admin cabang. |
-| `UserAccessSheet` | `components/admin/` | Sheet "Ubah role dan izin {nama}": role (kotak centang role yang dapat diubah; Dokter dan Pasien terkunci/tersembunyi), pilihan cabang untuk Admin, bagian "Izin tambahan" (lihat catatan di bawah). |
+| `UserAccessSheet` | `components/admin/` | Sheet "Ubah role dan izin {nama}": role (kotak centang role yang dapat diubah; Dokter dan Pasien terkunci/tersembunyi), pilihan cabang untuk Admin, tanpa bagian izin tambahan (catatan di bawah). |
 | `UserStatusDialog` | `components/admin/` | Dialog konfirmasi status akun (§4); galat 422 tampil di dalam dialog tanpa toast. |
 | `UserPhoneSheet`, `user-phone-menu` | `components/admin/` | Sheet "Ganti nomor HP {nama}" (isian "Nomor HP baru" dan "Alasan"). |
 | `AssistantTable`, `InviteTable`, `assistant-columns`, `invite-columns`, `AssistantsViewSwitch` | `components/assistants/` | Dua tabel dan segmen "Asisten (n)" / "Undangan (n)". |
@@ -110,7 +110,7 @@ Pola umum Data Table, sheet, dan dialog milik [../../design/04-components/README
 | (rancangan) komponen jam buka cabang | belum ada | Editor jam per hari dan daftar pengecualian per tanggal memakai pola sheet, Data Table, dan isian waktu dari [komponen](../../design/04-components/README.md). Bila pola ini baru, polanya ditambahkan di sana dan di sini hanya ditautkan; nama komponen ditetapkan saat tiket. |
 | `OnboardingStep`, `OnboardingScheduleSheet`, `onboarding-options` | `components/onboarding/` | Langkah onboarding dan sheet "Tambah jadwal"/"Ubah jadwal" (isian "Hari", "Jam mulai", "Jam selesai", "Durasi sesi (menit)", "Kuota default"). |
 
-Sheet akses pengguna: bagian "Izin tambahan" (daftar kotak centang izin non-klinis dengan label dari `lang/id/users.php`) masih ada di aplikasi dan tampil bagi akun non-Admin. Aturan yang diputuskan melarang izin langsung per akun; aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Setelah itu bagian ini dan prop `permission_options` dihapus.
+Sheet akses pengguna: hanya role dan (bagi Admin) cabang; tidak ada bagian "Izin tambahan" dan tidak ada prop `permission_options`, karena izin langsung per akun tidak ada ([spec.md §4.1](spec.md#41-model-hak-akses)). Judul "Ubah role dan izin {nama}" dan toast "Role dan izin {nama} berhasil disimpan." tidak berubah (D-580). PUT hanya mengirim `roles` dan `branch_ids`.
 
 ## 4. Teks UI khusus domain
 
@@ -135,7 +135,7 @@ Teks baku umum (tombol, tanggal, kalimat kosong umum) ada di [../../design/05-ux
 | Dialog status akun (nonaktifkan) | judul "Nonaktifkan akun {nama}?"; isi "Akun ini tidak akan bisa masuk dan semua sesi masuknya diakhiri. Data dan riwayatnya tetap tersimpan."; tombol "Nonaktifkan akun" |
 | Dialog status akun (aktifkan) | judul "Aktifkan kembali akun {nama}?"; isi "Akun ini dapat masuk lagi dengan password yang sama."; tombol "Aktifkan kembali akun" |
 | Sheet ganti HP | bantuan alasan "Jangan menulis NIK, alamat, atau data medis." |
-| Sheet akses | "Admin hanya mengelola cabang yang dipilih. Pilih …"; "Admin tidak dapat digabung dengan Superadmin."; "Admin tidak menerima izin tambahan. Izin Admin mengikuti …"; cabang nonaktif tampil "{cabang} (nonaktif)" dengan keterangan bahwa kaitan tetap dipertahankan; "Pilih minimal satu cabang untuk Admin."; "Belum ada cabang aktif. Tambah cabang dulu." |
+| Sheet akses | "Admin hanya mengelola cabang yang dipilih. Pilih …"; "Admin tidak dapat digabung dengan Superadmin."; cabang nonaktif tampil "{cabang} (nonaktif)" dengan keterangan bahwa kaitan tetap dipertahankan; "Pilih minimal satu cabang untuk Admin."; "Belum ada cabang aktif. Tambah cabang dulu." |
 | Dialog undangan | judul "Buat undangan asisten"; isian "Cabang praktik" (placeholder "Pilih cabang") dan "Masa berlaku (hari)"; tombol "Buat undangan"; galat jaringan "Gagal membuat undangan. Periksa koneksi lalu coba lagi." |
 | Dialog kode undangan | judul "Kode undangan"; "Kode hanya ditampilkan sekali." dan "Kode hanya untuk satu asisten."; pemberitahuan layar-baca "Kode disalin." |
 | Dialog batalkan undangan | judul "Batalkan undangan?"; isi menyebut cabang dan batas berlaku undangan; tombol "Batalkan undangan" |

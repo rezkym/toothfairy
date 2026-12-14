@@ -143,37 +143,36 @@ it('ACCESS-08, D-213 g, D-214 a, D-286, D-294: paginasi bawaan 10 per halaman de
     expect(uamRowNames(visit('/admin/users?role=superadmin')->resize(1440, 900)->refresh()))->toHaveCount(1);
 });
 
-it('ACCESS-08, ACCESS-09, D-213, D-214 c: sheet role dan izin — dokter/pasien tercentang tapi terkunci, simpan menampilkan toast, chip dan izin berubah', function () {
+it('ACCESS-08, ACCESS-09, D-213, D-214 c, D-439, D-580: sheet role dan izin tanpa izin tambahan — dokter/pasien tercentang tapi terkunci, simpan menampilkan toast, chip dan cabang berubah', function () {
     uamSuperadmin();
     // Cabang dibuat sebelum halaman dimuat: `branch_options` datang dari props.
     $branchA = Branch::factory()->create(['name' => 'Cabang Alpha']);
     $branchB = Branch::factory()->create(['name' => 'Cabang Beta']);
     $target = uamUser('Citra Petugas', ['patient', 'assistant'], '628136666002');
-    $target->givePermissionTo('reports.view');
 
     $page = uamPage()
         ->click("@user-{$target->id}-menu")->click('Ubah role dan izin')
         ->assertSeeIn('[role="dialog"]', 'Ubah role dan izin Citra Petugas')
         ->assertSeeIn('[role="dialog"] fieldset:nth-of-type(1) legend', 'Role')
-        ->assertSeeIn('[role="dialog"] fieldset:nth-of-type(2) legend', 'Izin tambahan')
+        ->assertDontSeeIn('[role="dialog"]', 'Izin tambahan')
         ->assertSeeIn('[role="dialog"]', 'Role Dokter dan Pasien tidak dapat diubah dari halaman ini.')
-        ->assertSeeIn('[role="dialog"]', 'Izin klinis tidak dapat diberikan dari halaman ini.')
+        ->assertDontSeeIn('[role="dialog"]', 'Izin klinis tidak dapat diberikan dari halaman ini.')
         ->assertAttribute('@role-option-patient', 'aria-checked', 'true')
         ->assertAttribute('@role-option-patient', 'data-disabled', '')
         ->assertAttribute('@role-option-assistant', 'aria-checked', 'true')
         ->assertAttribute('@role-option-admin', 'aria-checked', 'false')
         ->assertMissing('@role-option-doctor')
-        ->assertCount('[role="dialog"] [data-test^="permission-option-"]', 13)
-        ->assertAttribute('[data-test="permission-option-reports.view"]', 'aria-checked', 'true')
+        ->assertCount('[role="dialog"] [data-test^="permission-option-"]', 0)
         ->assertSeeIn('@save-access-button', 'Simpan')
         ->assertSeeIn('@cancel-access-button', 'Kembali');
 
-    // D-242 butir 1–2, D-244: Admin dicentang → grup Cabang muncul, Izin tambahan diganti catatan, izin lama dilepas saat simpan.
+    // D-242 butir 1–2, D-244, D-439: Admin dicentang → grup Cabang muncul sebagai fieldset kedua; tanpa izin tambahan dan tanpa catatan izin.
     $page->click('@role-option-admin')
         ->assertSeeIn('[role="dialog"] fieldset:nth-of-type(2) legend', 'Cabang')
         ->assertSeeIn('[role="dialog"]', 'Admin hanya mengelola cabang yang dipilih. Pilih minimal satu cabang.')
-        ->assertSeeIn('[role="dialog"]', 'Admin tidak menerima izin tambahan. Izin Admin mengikuti paket role dan cabangnya.')
-        ->assertMissing('[data-test="permission-option-reports.view"]')
+        ->assertDontSeeIn('[role="dialog"]', 'Izin tambahan')
+        ->assertDontSeeIn('[role="dialog"]', 'Admin tidak menerima izin tambahan. Izin Admin mengikuti paket role dan cabangnya.')
+        ->assertCount('[role="dialog"] [data-test^="permission-option-"]', 0)
         ->assertAttribute('@role-option-superadmin', 'data-disabled', '')
         ->click("@branch-option-{$branchB->id}")->click("@branch-option-{$branchA->id}")
         ->press('@save-access-button')
@@ -280,7 +279,7 @@ it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fok
 
 it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, design/04-components/05-overlays-feedback.md §1 dan §2, D-286, D-294: tanpa scroll horizontal, satu h1, kontrol cari/filter/paginasi/menu bertarget sentuh, sheet dan dialog muat layar di 390/768/1440', function () {
     uamSuperadmin();
-    $long = uamUser('Nama Pengguna Yang Sangat Panjang Sekali Untuk Menguji Tata Letak Baris Daftar Pengguna', ['doctor', 'assistant'], '628136666002'); // D-244: Admin diuji di tes sheet Admin + cabang (kotak izin disembunyikan untuk Admin)
+    $long = uamUser('Nama Pengguna Yang Sangat Panjang Sekali Untuk Menguji Tata Letak Baris Daftar Pengguna', ['doctor', 'assistant'], '628136666002'); // D-244: Admin diuji di tes sheet Admin + cabang (Admin ber-cabang diuji di sana)
     User::factory()->count(22)->create();
 
     // D-286: bawaan 10 per halaman; `per_page=50` (pilihan resmi) menjaga baris nama panjang tetap di halaman yang dibuka.
@@ -304,7 +303,7 @@ it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-
         $page->click("@user-{$long->id}-menu")->click('Ubah role dan izin')->assertPresent('[role="dialog"]');
         expect($page->script(uamHorizontalScroll()))->toBeFalse("lebar {$width} sheet")
             ->and($page->script('() => document.querySelector(\'[data-test="save-access-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($touch, "lebar {$width} sheet")
-            ->and($page->script('() => Math.round(document.querySelector(\'[data-test="permission-option-reports.view"]\').closest("div").getBoundingClientRect().height)'))->toBeGreaterThanOrEqual(44, "lebar {$width} sheet");
+            ->and($page->script('() => Math.round(document.querySelector(\'[data-test="role-option-assistant"]\').closest("div").getBoundingClientRect().height)'))->toBeGreaterThanOrEqual(44, "lebar {$width} sheet");
         // assertScript diulang otomatis: sheet dari kanan masih bergeser (animasi) sesaat setelah muncul.
         $page->assertScript('() => { const r = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }', true);
         $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');

@@ -1,6 +1,8 @@
 <?php
 
 use App\Enums\AssignmentStatus;
+use App\Models\Appointment;
+use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\Consent;
 use App\Models\Doctor;
@@ -10,6 +12,7 @@ use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
 use App\Models\SystemSetting;
 use App\Models\User;
+use App\Models\Visit;
 use Inertia\Testing\AssertableInertia as Assert;
 
 it('TC-11, D-90: daftar dan ubah jadwal dibatasi pasangan dokter cabang tanpa kebocoran silang', function () {
@@ -194,3 +197,56 @@ it('domains/02-access-organization/backend.md §4.1, D-82: superadmin mendapat s
         ->and($superadmin->canOperatePractice($this->firstDoctor, $this->secondBranch))->toBeTrue()
         ->and($superadmin->canOperatePractice($this->secondDoctor, $this->firstBranch))->toBeTrue();
 })->with(['aktif' => true, 'nonaktif' => false]);
+
+// D-511, D-582: praktik sah bila pasangan, dokter, dan cabang aktif; dokter nonaktif menutup praktiknya di semua jalur.
+it('D-511, domains/02-access-organization/spec-aturan-operasional.md §4.5 butir 3: dokter nonaktif menutup praktik bagi dokter pemilik, asisten, dan Admin pemegang cabang, aktif lagi membukanya', function (string $actor) {
+    $user = match ($actor) {
+        'dokter pemilik' => $this->firstDoctor->user()->firstOrFail(),
+        'asisten' => User::factory()->assistantOf($this->firstDoctor, $this->firstBranch)->create(),
+        'Admin pemegang cabang' => User::factory()->adminOf($this->firstBranch)->create(),
+    };
+    $operableByScope = fn (): bool => DoctorBranch::query()->operableBy($user)
+        ->where('doctor_id', $this->firstDoctor->id)->where('branch_id', $this->firstBranch->id)->exists();
+
+    expect($user->canOperatePractice($this->firstDoctor, $this->firstBranch))->toBeTrue()->and($operableByScope())->toBeTrue();
+
+    Doctor::query()->whereKey($this->firstDoctor->id)->update(['is_active' => false]);
+
+    // Model argumen masih aktif: predikat wajib membaca status dokter dari database, sama dengan scope.
+    expect($this->firstDoctor->is_active)->toBeTrue()
+        ->and($user->canOperatePractice($this->firstDoctor, $this->firstBranch))->toBeFalse()
+        ->and($operableByScope())->toBeFalse();
+
+    Doctor::query()->whereKey($this->firstDoctor->id)->update(['is_active' => true]);
+
+    expect($user->canOperatePractice($this->firstDoctor, $this->firstBranch))->toBeTrue()->and($operableByScope())->toBeTrue();
+})->with(['dokter pemilik', 'asisten', 'Admin pemegang cabang']);
+
+it('D-511, D-82: Superadmin tetap mengoperasikan praktik dokter nonaktif untuk pemulihan operasional', function () {
+    $superadmin = User::factory()->create();
+    $superadmin->assignRole('superadmin');
+    Doctor::query()->whereKey($this->firstDoctor->id)->update(['is_active' => false]);
+
+    expect($superadmin->canOperatePractice($this->firstDoctor, $this->firstBranch))->toBeTrue();
+});
+
+it('D-511, D-582: dokter nonaktif menutup kunjungan dan lampiran dalam scope klinis asisten, dokter pemilik tetap membacanya, aktif lagi membuka kembali', function () {
+    $session = AppointmentSession::factory()->create(['doctor_id' => $this->firstDoctor->id, 'branch_id' => $this->firstBranch->id]);
+    $visit = Visit::factory()->for(Appointment::factory()->for($session, 'session'))->create();
+    $assistant = User::factory()->assistantOf($this->firstDoctor, $this->firstBranch)->create();
+    $owner = $this->firstDoctor->user()->firstOrFail();
+    $visibleTo = fn (User $user): array => [
+        Visit::query()->clinicallyViewableBy($user)->pluck('visits.id')->all(),
+        Visit::query()->filesManageableBy($user)->pluck('visits.id')->all(),
+    ];
+
+    expect($visibleTo($assistant))->toBe([[$visit->id], [$visit->id]])->and($visibleTo($owner))->toBe([[$visit->id], [$visit->id]]);
+
+    Doctor::query()->whereKey($this->firstDoctor->id)->update(['is_active' => false]);
+
+    expect($visibleTo($assistant))->toBe([[], []])->and($visibleTo($owner))->toBe([[$visit->id], [$visit->id]]);
+
+    Doctor::query()->whereKey($this->firstDoctor->id)->update(['is_active' => true]);
+
+    expect($visibleTo($assistant))->toBe([[$visit->id], [$visit->id]]);
+});

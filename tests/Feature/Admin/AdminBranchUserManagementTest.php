@@ -105,7 +105,7 @@ it('D-242 (3c): pilihan filter role Admin hanya Dokter dan Asisten', function ()
     $names = collect($this->actingAs($this->adminA)->get('/admin/users')->inertiaProps('role_options'))->pluck('name')->all();
 
     expect($names)->toEqualCanonicalizing(['doctor', 'assistant'])
-        ->and($this->actingAs($this->adminA)->get('/admin/users')->inertiaProps('permission_options'))->toBe([])
+        ->and($this->actingAs($this->adminA)->get('/admin/users')->inertiaProps('permission_options'))->toBeNull()
         ->and($this->actingAs($this->adminA)->get('/admin/users')->inertiaProps('branch_options'))->toBe([]);
 });
 
@@ -138,12 +138,10 @@ it('D-242 (3c): jumlah query daftar Admin tetap saat akun bertambah (tanpa N+1)'
     expect($count())->toBe($few);
 });
 
-it('P4, D-220 (1), D-286, D-289: pemegang users.manage non-Admin tetap melihat semua akun, termasuk pasien dan Admin, dan tombol Tambah', function () {
-    // Fixture melebihi satu halaman (bawaan 10, D-286): satu halaman terbesar (`MAX_PER_PAGE`) memuat semua akun agar lingkup global terbukti.
-    $ids = adminListedUserIds($this->holder, '?per_page='.ListPagination::MAX_PER_PAGE);
-
-    expect($ids)->toContain($this->patient->id, $this->adminA->id, $this->superadmin->id, $this->doctorB->user_id);
-    $this->actingAs($this->holder)->get('/admin/users')->assertInertia(fn (Assert $page) => $page->where('can_manage_all', true));
+it('P4, D-220 (1), D-286, D-289, D-439, D-555: pemegang users.manage non-Admin (role dokter) ditolak 403 di daftar, walau punya izin langsung', function () {
+    $this->actingAs($this->holder)->get('/admin/users?per_page='.ListPagination::MAX_PER_PAGE)->assertForbidden();
+    $this->get('/admin/users')->assertForbidden();
+    expect($this->holder->can('users.manage'))->toBeTrue();
 });
 
 // ---------------------------------------------------------------- aksi yang diizinkan

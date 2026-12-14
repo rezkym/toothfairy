@@ -10,6 +10,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
+import type { AuditRetentionRow } from '@/components/admin/audit-retention-section';
 import Settings from '@/pages/admin/settings';
 
 type HelpContact = {
@@ -25,6 +26,7 @@ const state = vi.hoisted(() => ({
 // `Form` tiruan berlangganan ke `state.errors`: halaman dikompilasi dengan memoisasi, jadi `rerender` dengan props sama tidak
 // merender ulang anak `Form`. Berlangganan meniru Inertia yang mendorong `errors` baru ke form yang sama setelah server menjawab.
 vi.mock('@inertiajs/react', () => ({
+    router: { patch: vi.fn() },
     Head: ({ title }: { title?: string }) => <title>{title}</title>,
     Form: ({ children }: { children: (state: object) => ReactNode }) => {
         const errors = useSyncExternalStore(
@@ -54,6 +56,22 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
+const AUDIT_RETENTION: AuditRetentionRow[] = [
+    {
+        log_name: 'medical-records',
+        label: 'Rekam medis',
+        locked: true,
+        retention: 'forever',
+    },
+    {
+        log_name: 'auth',
+        label: 'Akun & login',
+        locked: false,
+        retention: 5,
+        estimates: { '1': 120, '2': 40, '3': 0 },
+    },
+];
+
 function renderPage(
     capacity = 5,
     helpContact: HelpContact = {
@@ -64,6 +82,7 @@ function renderPage(
     return render(
         <Settings
             systemSettings={{ default_session_capacity: capacity }}
+            auditRetention={AUDIT_RETENTION}
             helpContact={helpContact}
         />,
     );
@@ -74,6 +93,7 @@ function text(selector: string): string | null | undefined {
 }
 
 const SECTION = '[data-test="settings-section-default-session-capacity"]';
+const HELP_SECTION = '[data-test="settings-section-help-contact"]';
 
 // Harapan dipindah dari Browser (D-402): OPS-07, D-109 (teks halaman: judul, h1, seksi "Kuota default sesi" dengan label dan
 // deskripsi kiri, field kanan, bantuan, satu tombol Simpan, inputmode numerik) dan design/04-components/01-buttons-forms.md §5 (galat di bawah field,
@@ -199,9 +219,43 @@ describe('admin/settings (OPS-07, D-109)', () => {
         expect(screen.queryByText('Pengaturan ini tidak tersedia.')).toBeNull();
         expect(document.querySelector('#key-error')).toBeNull();
     });
+
+    // D-605, D-614, domains/11-admin-settings/ui.md §2.A: Masa simpan catatan aktivitas tepat di bawah seksi kuota, lalu Kontak bantuan.
+    it('D-605, D-614, ui.md §2.A: seksi masa simpan catatan aktivitas tepat di bawah seksi kuota (dari prop auditRetention), lalu seksi Kontak bantuan', () => {
+        renderPage();
+
+        const sections = [
+            ...document.querySelectorAll<HTMLElement>(
+                '[data-test^="settings-section-"]:not([data-test="settings-section-label"]):not([data-test="settings-section-panel"])',
+            ),
+        ].map((element) => element.dataset.test);
+        expect(sections).toEqual([
+            'settings-section-default-session-capacity',
+            'settings-section-audit-retention',
+            'settings-section-help-contact',
+        ]);
+        expect(
+            document.querySelectorAll('[data-test^="audit-retention-row-"]'),
+        ).toHaveLength(2);
+    });
+
+    // Seksi masa simpan tanpa tombol Simpan (ui.md §2.A: tiap pilihan terkirim saat dipilih); seksi kuota dan Kontak bantuan masing-masing
+    // punya satu tombol Simpan sendiri (D-610), jadi hitungan tombol submit dilakukan per seksi.
+    it('D-605, D-610: tombol submit per seksi: kuota satu, Kontak bantuan satu, masa simpan tidak ada', () => {
+        renderPage();
+
+        for (const [section, count] of [
+            [SECTION, 1],
+            [HELP_SECTION, 1],
+            ['[data-test="settings-section-audit-retention"]', 0],
+        ] as const) {
+            expect(
+                document.querySelectorAll(`${section} button[type="submit"]`),
+            ).toHaveLength(count);
+        }
+    });
 });
 
-const HELP_SECTION = '[data-test="settings-section-help-contact"]';
 const PHONE = '#help_contact_phone';
 const HOURS = '#help_contact_hours';
 

@@ -10,6 +10,7 @@ use App\Models\Patient;
 use App\Models\PatientDentitionPreference;
 use App\Models\User;
 use App\Models\Visit;
+use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Activity;
 
 beforeEach(function () {
@@ -39,6 +40,42 @@ it('D-253: Action mencatat satu preferensi pasien dan menyimpan baris yang sama 
     expect(Activity::query()->where('description', 'update_patient_dentition')->orderBy('id')->get()
         ->map(fn (Activity $activity): array => [$activity->properties->get('old'), $activity->properties->get('new')])->all())
         ->toBe([[null, 'primary'], ['primary', 'mixed'], ['mixed', null]]);
+});
+
+it('D-601, spec 10 §4.4: riwayat jenis gigi ditulis ke kelompok medical-records (kelompok yang tidak pernah dibersihkan), bukan patients', function () {
+    app(SetPatientDentition::class)->handle($this->visit, Dentition::Primary, $this->owner);
+
+    $audit = Activity::query()->sole();
+    expect($audit->log_name)->toBe('medical-records')->and($audit->description)->toBe('update_patient_dentition')
+        ->and($audit->subject_type)->toBe(Patient::class)->and($audit->subject_id)->toBe($this->patient->id)
+        ->and($audit->properties->all())->toEqual(['old' => null, 'new' => 'primary', 'visit_id' => $this->visit->id]);
+    $this->assertDatabaseMissing('activity_log', ['log_name' => 'patients']);
+});
+
+it('D-601, D-250, D-242: isi riwayat jenis gigi tetap tersembunyi penuh; Admin, dokter, dan asisten tetap tidak melihatnya, Superadmin hanya metadata', function () {
+    $branch = $this->practice->branch;
+    $admin = User::factory()->adminOf($branch)->withCurrentConsent()->create();
+    $assistant = User::factory()->assistantOf($this->practice->doctor, $branch)->withCurrentConsent()->create();
+    $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
+    app(SetPatientDentition::class)->handle($this->visit, Dentition::Mixed, $this->owner);
+    $log = Activity::query()->sole();
+    $ids = fn (User $viewer): array => collect($this->actingAs($viewer)->get('/admin/audit-log')->assertOk()->inertiaProps('logs.data'))->pluck('id')->map(fn ($id): int => (int) $id)->all();
+
+    // Keadaan nyata: subjeknya Pasien, jadi tidak ada baris cabang maupun praktik; tak satu pun dari ketiganya melihat catatan ini.
+    expect(DB::table('activity_log_branches')->where('activity_log_id', $log->id)->exists())->toBeFalse()
+        ->and(DB::table('activity_log_practices')->where('activity_log_id', $log->id)->exists())->toBeFalse()
+        ->and($ids($admin))->toBe([])->and($ids($assistant))->toBe([])->and($ids($this->owner))->toBe([]);
+    // Pertahanan lapis kedua: walau ada baris penghubung, Admin dan asisten tidak pernah melihat `medical-*`.
+    DB::table('activity_log_branches')->insert(['activity_log_id' => $log->id, 'branch_id' => $branch->id]);
+    DB::table('activity_log_practices')->insert(['activity_log_id' => $log->id, 'doctor_id' => $this->practice->doctor_id, 'branch_id' => $branch->id]);
+    expect($ids($admin))->toBe([])->and($ids($assistant))->toBe([]);
+    $response = $this->actingAs($superadmin)->get('/admin/audit-log')->assertOk();
+    expect($response->inertiaProps('logs.data.0.detail'))->toBe(['restricted' => true, 'info' => [], 'before' => null, 'after' => null, 'changed_fields' => null])
+        ->and($response->inertiaProps('logs.data.0.log_name'))->toBe('medical-records')
+        ->and(json_encode($response->inertiaProps('logs.data')))->not->toContain('mixed')->not->toContain('"old"')->not->toContain('"new"');
+    foreach ([$admin, $assistant] as $viewer) {
+        $this->actingAs($viewer)->getJson('/admin/audit-log?log_name=medical-records')->assertUnprocessable();
+    }
 });
 
 it('D-253: jenis gigi otomatis memakai umur kalender saat kunjungan di zona cabang', function (?string $birth, ?int $age, ?string $suggestion) {

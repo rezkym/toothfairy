@@ -60,10 +60,10 @@ Aturan isi respons:
 
 ### A. Keadaan sekarang — rute Laravel terkait
 
-| Nama | Metode, URL | Middleware | Pemilik isi |
+| Nama | Metode, URL | Gerbang | Pemilik isi |
 |---|---|---|---|
-| `admin.whatsapp.show` | `GET /admin/whatsapp` | `can:whatsapp.manage` (`routes/admin.php:48`) | [11-admin-settings](../11-admin-settings/backend.md) |
-| `admin.whatsapp.pairing-reset` | `POST /admin/whatsapp/pairing-reset` | `can:whatsapp.manage` (`routes/admin.php:49`) | [11-admin-settings](../11-admin-settings/backend.md); panggilan klien di §3 |
+| `admin.whatsapp.show` | `GET /admin/whatsapp` | FormRequest `ShowWhatsappConnectionRequest` → ability `manage-whatsapp` | [11-admin-settings](../11-admin-settings/backend.md) |
+| `admin.whatsapp.pairing-reset` | `POST /admin/whatsapp/pairing-reset` | FormRequest `ResetWhatsappPairingRequest` → ability `manage-whatsapp` | [11-admin-settings](../11-admin-settings/backend.md); panggilan klien di §3 |
 | `password.request`, `password.otp.request`, `password.otp.verify` | `GET/POST /forgot-password`, `GET /verify-otp` (`routes/web.php:25-30`) | `guest`; POST permintaan `throttle:otp-request` | [01-auth-account](../01-auth-account/backend.md) |
 
 Tidak ada rute Laravel yang menerima callback dari service pada keadaan sekarang.
@@ -156,7 +156,7 @@ Tindakan baru (nama kelas `[VERIFIKASI saat tiket]`):
 ## 4. Policy & otorisasi
 
 **A. Keadaan sekarang**
-- Tanpa Policy. Rute `admin/whatsapp` dijaga middleware `can:whatsapp.manage`, tanpa parameter URL (tidak ada pola IDOR). Pengguna tanpa izin mendapat 403 dan service tidak dihubungi. Superadmin tanpa izin tidak mendapat bypass peran. Model hak akses: [02-access-organization](../02-access-organization/spec.md).
+- Gerbang: ability `manage-whatsapp` di `WhatsappConnectionPolicy` (role `superadmin` dan izin `whatsapp.manage`), dipanggil FormRequest lewat Gate; rute tanpa parameter URL (tidak ada pola IDOR). Pengguna tanpa izin mendapat 403 dan service tidak dihubungi. Superadmin tanpa izin tidak mendapat bypass peran. Model hak akses: [02-access-organization](../02-access-organization/spec.md).
 - Service tidak mengenal pengguna; satu-satunya otorisasi adalah HMAC.
 - Pembacaan status tidak diaudit; reset pairing diaudit di kelompok `whatsapp`.
 
@@ -200,7 +200,7 @@ Bentuk respons service dan hasil klien (kontrak data; props halaman `admin/whats
 - Pesan: `trans('otp.message', ['clinic' => config('app.name'), 'code' => $otp, 'minutes' => config('clinic.otp_valid_minutes')])` (`:81-88`, teks di `lang/id/otp.php:9`).
 - Satu baris `whatsapp_delivery_attempts` per panggilan: `otp_challenge_id`, `request_id`, `attempt_number` = `attempts()`, `delivery_state`, `error_code` (`:90-99`). Kode OTP tidak pernah masuk baris, log, atau `error_code`.
 - Kegagalan permanen atau percobaan terakhir berhenti tanpa `fail()` agar payload tidak tertinggal di `failed_jobs`.
-- Worker dev: `queue:listen --queue=otp,default --tries=1 --timeout=0` (`app/Providers/AppServiceProvider.php:52`). Arsitektur queue: [02-architecture.md](../../02-architecture.md) §Queue.
+- Worker dev: `queue:listen --queue=otp,default --tries=1 --timeout=0` (`app/Providers/AppServiceProvider.php:59`). Arsitektur queue: [02-architecture.md](../../02-architecture.md) §Queue.
 
 **Command `app:whatsapp-setup {--force}`** (`app/Console/Commands/WhatsappSetupCommand.php`)
 - Deskripsi: "Siapkan kunci bersama untuk aplikasi dan layanan WhatsApp".

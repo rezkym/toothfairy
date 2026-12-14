@@ -44,7 +44,7 @@ class RevokeAssignment
         foreach ($delegations as $delegation) {
             $before = ['status' => $delegation->status->value, 'revoked_at' => $delegation->revoked_at?->toISOString()];
             $delegation->update(['status' => DelegationStatus::Revoked, 'revoked_at' => $revokedAt]);
-            activity('access')->causedBy($actor)->performedOn($delegation)->withProperties([
+            activity('medical-edit-rights')->causedBy($actor)->performedOn($delegation)->withProperties([
                 'giver_user_id' => $assignment->doctor->user_id, 'receiver_user_id' => $assignment->assistant_user_id,
                 'scope' => [...$this->assignmentScope($assignment), 'delegation_id' => $delegation->id],
                 'before' => $before, 'after' => ['status' => $delegation->status->value, 'revoked_at' => $revokedAt->toISOString()],

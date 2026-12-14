@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\AuditRetentionController;
 use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\ConsentTextController;
 use App\Http\Controllers\Admin\DoctorAssistantInviteController;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('settings', [SystemSettingController::class, 'index'])->name('settings.index');
     Route::patch('settings', [SystemSettingController::class, 'update'])->name('settings.update');
+    Route::patch('settings/audit-retention', [AuditRetentionController::class, 'update'])->name('settings.audit-retention.update');
     Route::patch('settings/help-contact', [HelpContactController::class, 'update'])->name('settings.help-contact.update');
 
     Route::get('tooth-conditions', [ToothConditionController::class, 'index'])->name('tooth-conditions.index');
@@ -47,6 +49,6 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 
     Route::get('audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');
 
-    Route::get('whatsapp', [WhatsappConnectionController::class, 'show'])->middleware('can:whatsapp.manage')->name('whatsapp.show');
-    Route::post('whatsapp/pairing-reset', [WhatsappConnectionController::class, 'resetPairing'])->middleware('can:whatsapp.manage')->name('whatsapp.pairing-reset');
+    Route::get('whatsapp', [WhatsappConnectionController::class, 'show'])->name('whatsapp.show');
+    Route::post('whatsapp/pairing-reset', [WhatsappConnectionController::class, 'resetPairing'])->name('whatsapp.pairing-reset');
 });

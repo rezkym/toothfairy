@@ -7,9 +7,10 @@ use App\Models\User;
 
 class ConsentTextPolicy
 {
+    /** Role Superadmin dan izin `consent-texts.manage` [D-439, D-577, D-578]. */
     public function viewAny(User $user): bool
     {
-        return $user->can('consent-texts.manage');
+        return $user->hasRole('superadmin') && $user->can('consent-texts.manage');
     }
 
     public function view(User $user, ConsentText $consentText): bool

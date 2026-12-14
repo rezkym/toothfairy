@@ -48,7 +48,7 @@ whatsapp-service -(callback HMAC: hasil akhir, status sambungan)-> Laravel
 
 ## 2. Peran yang terlibat
 
-**Keadaan sekarang:** hak `whatsapp.manage` dipegang role Superadmin (`database/seeders/RoleAndPermissionSeeder.php:39`); rute `admin/whatsapp` dijaga `can:whatsapp.manage` (`routes/admin.php:48-49`). Pasien hanya menerima OTP dan tidak berinteraksi dengan service. Model hak akses milik [02-access-organization](../02-access-organization/spec.md).
+**Keadaan sekarang:** hak `whatsapp.manage` dipegang role Superadmin (`database/seeders/RoleAndPermissionSeeder.php:39`); rute `admin/whatsapp` dijaga FormRequest dengan ability `manage-whatsapp` (role `superadmin` dan izin `whatsapp.manage`). Pasien hanya menerima OTP dan tidak berinteraksi dengan service. Model hak akses milik [02-access-organization](../02-access-organization/spec.md).
 
 **Rancangan disetujui:** hak per nomor.
 

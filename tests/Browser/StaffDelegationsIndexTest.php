@@ -7,7 +7,6 @@ use App\Models\DoctorBranch;
 use App\Models\MedicalEditDelegation;
 use App\Models\MedicalEditDelegationRequest;
 use App\Models\User;
-use Carbon\CarbonImmutable;
 
 /**
  * ACCESS-10, domains/06-clinical-records/ui.md §2.6 Delegasi; halaman `staff/delegations/index` untuk dokter (MT-T6.3-02 bagian B):
@@ -97,6 +96,8 @@ it('ACCESS-10, D-25, D-36, D-38, D-169, D-171: Beri delegasi — sheet berisi pe
     $second = Branch::factory()->create(['name' => 'Cabang Cempaka', 'timezone' => 'Asia/Jakarta']);
     DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $second->id]);
     User::factory()->assistantOf($owner->doctor, $second)->withCurrentConsent()->create(['name' => 'Budi Asisten']);
+    // D-502: dalam batas 30 hari; jam setempat cabang (WITA) 17.00.
+    $validUntil = now('Asia/Makassar')->addDays(10)->setTime(17, 0);
 
     $page = delegationPage();
     $page->click('@grant-delegation-button')
@@ -116,7 +117,7 @@ it('ACCESS-10, D-25, D-36, D-38, D-169, D-171: Beri delegasi — sheet berisi pe
         ->click('@field-option-diagnosis')
         ->click('@field-option-odontogram')
         ->click('#can_manage_visibility')
-        ->fill('#valid_until', '2036-11-20T17:00')
+        ->fill('#valid_until', $validUntil->format('Y-m-d\TH:i'))
         ->press('@save-delegation-button')
         ->assertSee('Delegasi edit untuk Sari Asisten berhasil diberikan.')
         ->assertMissing(DELEGATION_SHEET)
@@ -127,8 +128,8 @@ it('ACCESS-10, D-25, D-36, D-38, D-169, D-171: Beri delegasi — sheet berisi pe
         ->and($delegation->branch_id)->toBe($branch->id)
         ->and($delegation->allowed_fields)->toBe(['diagnosis', 'odontogram'])
         ->and($delegation->can_manage_visibility)->toBeTrue()
-        ->and($delegation->valid_until->equalTo(CarbonImmutable::parse('2036-11-20 09:00:00', 'UTC')))->toBeTrue();
-    $page->assertSeeIn("@delegation-{$delegation->id}-valid-until", '20 Nov 2036, 17.00 WITA')
+        ->and($delegation->valid_until->equalTo($validUntil))->toBeTrue();
+    $page->assertSeeIn("@delegation-{$delegation->id}-valid-until", (new IntlDateFormatter('id', IntlDateFormatter::NONE, IntlDateFormatter::NONE, 'Asia/Makassar', null, 'd MMM y'))->format($validUntil->getTimestamp()).', 17.00 WITA')
         ->assertSeeIn("@delegation-{$delegation->id}-status", 'Aktif')
         ->assertScript('document.activeElement.dataset.test', 'grant-delegation-button');
 });

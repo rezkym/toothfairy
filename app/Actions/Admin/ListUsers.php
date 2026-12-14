@@ -26,7 +26,7 @@ class ListUsers
         $scoped = $viewer?->isBranchScopedAdmin() === true;
 
         return User::query()
-            ->with(['roles' => fn ($query) => $query->orderBy('name'), 'permissions', 'adminBranches'])
+            ->with(['roles' => fn ($query) => $query->orderBy('name'), 'adminBranches'])
             ->when($scoped, fn (Builder $query) => $query->with(['doctor.activeBranches', 'assistantAssignments'])->tap(fn (Builder $scope) => $this->restrictToBranchScope($scope, $viewer)))
             ->when($role !== null, fn ($query) => $query->role($role))
             ->when($keyword !== null, fn ($query) => $query->where(fn ($match) => $this->matchKeyword($match, $keyword ?? '')))

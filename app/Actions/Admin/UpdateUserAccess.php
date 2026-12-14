@@ -25,45 +25,34 @@ class UpdateUserAccess
     /** Role yang boleh diberi/dicabut lewat `admin/users`; `doctor` dan `patient` dijaga data terkait [D-213]. */
     public const ASSIGNABLE_ROLES = ['assistant', 'admin', 'superadmin'];
 
-    /** Izin non-klinis yang boleh diberikan langsung per pengguna, urut domains/02-access-organization/spec.md §6.3 [D-213]. */
-    public const ASSIGNABLE_PERMISSIONS = [
-        'appointments.manage', 'patients.manage', 'patients.move-account', 'schedules.manage', 'queue.manage',
-        'reports.view', 'reports.export', 'users.manage', 'branches.manage', 'settings.manage',
-        'consent-texts.manage', 'audit-log.view', 'whatsapp.manage',
-    ];
-
     public function __construct(private readonly EnsureActiveSuperadminRemains $ensureActiveSuperadminRemains) {}
 
     /**
      * @param  list<string>  $roles  Set lengkap role yang dapat diubah; role lain milik akun dipertahankan.
-     * @param  list<string>  $permissions  Set lengkap izin langsung yang dapat diubah; izin langsung lain dipertahankan.
      * @param  list<int|string>  $branchIds  Set lengkap cabang AKTIF Admin [D-244 butir 1]; kaitan ke cabang nonaktif dipertahankan.
      *
      * @throws ValidationException
      */
-    public function handle(User $target, array $roles, array $permissions, User $actor, array $branchIds = []): User
+    public function handle(User $target, array $roles, User $actor, array $branchIds = []): User
     {
-        return DB::transaction(function () use ($target, $roles, $permissions, $actor, $branchIds): User {
+        return DB::transaction(function () use ($target, $roles, $actor, $branchIds): User {
             $lockedTarget = User::query()->lockForUpdate()->findOrFail($target->id);
             $currentRoles = $this->sorted($lockedTarget->getRoleNames()->all());
-            $currentPermissions = $this->sorted($lockedTarget->getDirectPermissions()->pluck('name')->all());
             $newRoles = $this->sorted([...array_diff($currentRoles, self::ASSIGNABLE_ROLES), ...$roles]);
-            $newPermissions = $this->sorted([...array_diff($currentPermissions, self::ASSIGNABLE_PERMISSIONS), ...$permissions]);
             $currentBranchIds = $this->linkedBranchIds($lockedTarget);
-            $newBranchIds = $this->newBranchIds($newRoles, $permissions, $currentBranchIds, $branchIds);
+            $newBranchIds = $this->newBranchIds($newRoles, $currentBranchIds, $branchIds);
 
-            if ($newRoles === $currentRoles && $newPermissions === $currentPermissions && $newBranchIds === $currentBranchIds) {
+            if ($newRoles === $currentRoles && $newBranchIds === $currentBranchIds) {
                 return $lockedTarget;
             }
 
             $this->ensureRolesCanBeRevoked($lockedTarget, $currentRoles, $newRoles);
             $lockedTarget->syncRoles($newRoles);
-            $lockedTarget->syncPermissions($newPermissions);
             $lockedTarget->adminBranches()->sync($newBranchIds);
             $lockedTarget->unsetRelation('adminBranches');
 
-            $before = ['roles' => $currentRoles, 'permissions' => $currentPermissions];
-            $after = ['roles' => $newRoles, 'permissions' => $newPermissions];
+            $before = ['roles' => $currentRoles];
+            $after = ['roles' => $newRoles];
             if (in_array('admin', $currentRoles, true) || in_array('admin', $newRoles, true)) {
                 $names = Branch::query()->whereIn('id', [...$currentBranchIds, ...$newBranchIds])->pluck('name', 'id');
                 $before['branches'] = $this->branchList($currentBranchIds, $names);
@@ -98,21 +87,16 @@ class UpdateUserAccess
      * (dicek ulang aktif/ada di dalam transaksi dengan kunci) ditambah kaitan lama ke cabang nonaktif (dipertahankan).
      *
      * @param  list<string>  $newRoles
-     * @param  list<string>  $permissions
      * @param  list<int>  $currentBranchIds
      * @param  list<int|string>  $branchIds
      * @return list<int>
      *
      * @throws ValidationException
      */
-    private function newBranchIds(array $newRoles, array $permissions, array $currentBranchIds, array $branchIds): array
+    private function newBranchIds(array $newRoles, array $currentBranchIds, array $branchIds): array
     {
         if (! in_array('admin', $newRoles, true)) {
             return [];
-        }
-
-        if ($permissions !== []) {
-            throw ValidationException::withMessages(['permissions' => trans('users.admin_no_permissions')]);
         }
 
         $wanted = array_values(array_unique(array_map('intval', $branchIds)));

@@ -31,6 +31,14 @@ class RequestMedicalEditDelegation
                 throw ValidationException::withMessages(['doctor_id' => trans('delegations.request_assignment_unavailable')]);
             }
 
+            // D-505/D-598: dicek setelah kunci penugasan, sehingga dua pengajuan bersamaan tidak lolos keduanya.
+            $hasPendingRequest = MedicalEditDelegationRequest::query()->pending()
+                ->where('doctor_id', $doctor->id)->where('assistant_user_id', $actor->id)->where('branch_id', $branch->id)
+                ->lockForUpdate()->exists();
+            if ($hasPendingRequest) {
+                throw ValidationException::withMessages(['doctor_id' => trans('delegations.request_pending_exists')]);
+            }
+
             $request = new MedicalEditDelegationRequest([
                 'doctor_id' => $doctor->id, 'assistant_user_id' => $actor->id, 'branch_id' => $branch->id,
                 'requested_fields' => $attributes['requested_fields'], 'requested_valid_until' => Date::parse($attributes['requested_valid_until'])->utc(),
@@ -40,7 +48,7 @@ class RequestMedicalEditDelegation
             $request->setRelation('doctor', $doctor)->setRelation('assistantUser', $actor);
             $request->ensureFutureValidity();
             $request->save();
-            activity('access')->causedBy($actor)->performedOn($request)->withProperties($request->accessAuditProperties(null))
+            activity('medical-edit-rights')->causedBy($actor)->performedOn($request)->withProperties($request->accessAuditProperties(null))
                 ->log('request_medical_edit_delegation');
             $recipient = $doctor->user;
             $notification = new DelegationRequestSubmitted($request);
