@@ -17,7 +17,7 @@
 | `staff.assistants.index` | `/staff/assistants` | `pages/staff/assistants/index.tsx` | Dokter |
 | `staff.onboarding.index`, `staff.onboarding.show` | `/staff/onboarding`, `/staff/onboarding/{assignment}` | `pages/staff/onboarding/show.tsx` | Asisten dengan penugasan belum dikonfigurasi atau tanpa penugasan |
 | `dashboard` (keterangan akun) | `/dashboard` | `pages/dashboard.tsx` | Akun tanpa cabang, tanpa peran, atau tanpa akses halaman |
-| (rancangan) pengaturan jam buka cabang | belum ditetapkan | belum ada; nama berkas ditetapkan saat tiket | Superadmin (semua cabang), Admin cabang (cabangnya) ([spec.md §4.2](spec.md#42-matriks-hak-akses)) |
+| (sheet di halaman Cabang) pengaturan jam buka cabang | `/admin/branches` | tanpa halaman sendiri; `components/branches/branch-opening-hours-sheet.tsx`, dibuka dari `pages/admin/branches.tsx` | Superadmin (semua cabang), Admin cabang (cabangnya) ([spec.md §4.2](spec.md#42-matriks-hak-akses)) |
 
 Judul tab (`<Head>`), judul halaman (h1) dan breadcrumb sama dengan label menu: "Cabang", "Dokter", "Pengguna", "Asisten", "Onboarding". Di bawah 1024px h1 ada di top bar; h1 halaman hanya tampil mulai 1024px. Letak menu di sidebar per peran milik [../../design/03-layout-navigation.md](../../design/03-layout-navigation.md); pengguna di kerangka onboarding hanya melihat satu item menu "Onboarding" tanpa tombol Keluar di sidebar.
 
@@ -27,7 +27,7 @@ Bagian ini menggambarkan layar yang ada sekarang, termasuk tombol "hanya Superad
 
 ### 2.1 `admin/branches`
 
-Header: h1 "Cabang" dan tombol utama "Tambah cabang" (hanya Superadmin). Di bawahnya satu tabel berpaginasi dan bisa dicari. Kolom: "Nama", "Alamat" (dipotong dengan "selengkapnya" bila panjang), "Zona waktu", "Status" (badge "Aktif" bertone sukses / "Nonaktif" bertone netral, label sama dengan label status akun), "Aksi" (satu tombol ghost "Ubah", `aria-label` "Ubah {nama cabang}"). Tanpa urut kolom. Pencarian: label "Cari cabang", placeholder "Nama atau alamat cabang". Sheet ubah/tambah dimiliki halaman.
+Header: h1 "Cabang" dan tombol utama "Tambah cabang" (hanya Superadmin). Di bawahnya satu tabel berpaginasi dan bisa dicari. Kolom: "Nama", "Alamat" (dipotong dengan "selengkapnya" bila panjang), "Zona waktu", "Status" (badge "Aktif" bertone sukses / "Nonaktif" bertone netral, label sama dengan label status akun), "Aksi" (tombol ghost "Jam buka", `aria-label` "Jam buka {nama cabang}", hanya pada baris yang `can_manage_opening_hours`-nya true dari server, lalu tombol ghost "Ubah", `aria-label` "Ubah {nama cabang}"). Tanpa urut kolom. Pencarian: label "Cari cabang", placeholder "Nama atau alamat cabang". Sheet ubah/tambah dimiliki halaman.
 
 ### 2.2 `admin/doctors`
 
@@ -78,14 +78,16 @@ Langkah 2 dan 3 terkunci dengan petunjuk "Masukkan kode undangan lebih dulu." sa
 
 Satu kartu: judul dan pesan dari server menurut `reason` (teks di §4), dan tautan "Pengaturan akun". Berlaku untuk tiga keadaan: tanpa cabang, tanpa peran, tanpa akses.
 
-### 2.7 Pengaturan jam buka cabang (rancangan)
+### 2.7 Pengaturan jam buka cabang
 
-Status: rancangan; belum ada di aplikasi dan tidak ada layarnya di [design/](../../design/03-layout-navigation.md). Aturan dan hak di [spec-aturan-operasional.md §4.14](spec-aturan-operasional.md#414-jam-buka-cabang), tabel di [data.md §1.10](data.md#110-jam-buka-cabang-rancangan). Isi layarnya (jam buka per hari dan pengecualian per tanggal) disetujui; susunan di bawah dibuat mengikuti design system saat tiket dan diperiksa user saat meninjau hasil paket.
+Aturan dan hak di [spec-aturan-operasional.md §4.14](spec-aturan-operasional.md#414-jam-buka-cabang), tabel di [data.md §1.10](data.md#110-jam-buka-cabang), endpoint dan bentuk JSON di [backend.md §1.4](backend.md#14-jam-buka-cabang) dan §5. Tidak ada layar jam buka di [design/](../../design/03-layout-navigation.md); sheet dan dialognya memakai pola sheet dan dialog yang ada ([design/04-components/05-overlays-feedback.md](../../design/04-components/05-overlays-feedback.md)). **Mengubah jam buka belum memengaruhi sesi apa pun** ([spec-aturan-operasional.md §4.14](spec-aturan-operasional.md#414-jam-buka-cabang) butir 7); layar tidak menyebut akibat ke sesi.
 
-- **Pintu masuk (usulan):** dari halaman Cabang ([§2.1](#21-adminbranches)), satu aksi per baris cabang yang membuka sheet berisi dua bagian di bawah. Aksi tampil menurut flag hak dari server, seperti flag `can_*` pada halaman Pengguna.
-- **Jam buka mingguan:** tujuh baris, Senin sampai Minggu. Tiap baris punya isian jam buka dan jam tutup dalam jam lokal cabang, dengan zona waktu cabang ditampilkan di dekatnya agar jelas jam apa yang diisi.
-- **Pengecualian per tanggal:** daftar pengecualian urut tanggal dengan kolom tanggal, jenis (tutup atau libur, atau buka lebih lama beserta jamnya), dan keterangan, serta aksi tambah, ubah, dan hapus. Form pengecualian memuat tanggal, jenis, jam buka dan jam tutup (hanya untuk buka lebih lama), dan keterangan.
-- Hari tanpa baris jam buka berarti tutup, dan cabang tanpa baris sama sekali berstatus "belum diatur"; layar menampilkan keadaan itu apa adanya ([§4.14](spec-aturan-operasional.md#414-jam-buka-cabang)). Pengecualian dapat diubah dan dihapus selama tanggalnya belum lewat; pengecualian yang tanggalnya sudah lewat tidak dapat diubah atau dihapus. Akibat ke sesi milik [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md). Teks dan bentuk konfirmasi hapus ditetapkan saat tiket.
+- **Pintu masuk:** aksi baris "Jam buka" di tabel cabang ([§2.1](#21-adminbranches)), tampil per baris menurut flag `can_manage_opening_hours` dari server. Membukanya menampilkan sheet "Jam buka {nama cabang}" (440px dari kanan; layar penuh dari bawah di ponsel) dengan deskripsi "Waktu setempat cabang: {WIB/WITA/WIT — zona}" agar jelas jam apa yang diisi. Isi dimuat dari endpoint JSON saat sheet dibuka (keadaan memuat dan galat di §5).
+- **Bagian "Jam buka mingguan":** di atasnya, bila cabang belum punya baris jam buka sama sekali, kalimat netral "Jam buka belum diatur." Tujuh baris Senin sampai Minggu; tiap baris punya saklar buka/tutup (label nama hari, teks "Buka" atau "Tutup" di dekatnya) dan dua isian `type="time"` "Jam buka" dan "Jam tutup" yang aktif hanya bila hari buka. Hari yang baru dibuka tidak diisi jam bawaan; petugas mengisinya. Satu tombol utama "Simpan jam buka" di akhir bagian; hari tutup dikirim tanpa jam.
+- **Bagian "Pengecualian tanggal":** tombol outline "Tambah pengecualian" dan daftar urut tanggal. Daftar memakai komponen tabel bersama dalam tata letak kontainer: karena sheet lebih sempit dari 35rem, selalu tampil sebagai daftar dua baris (baris 1 tanggal ringkas `d MMM yyyy`, baris 2 jenis "Tutup" atau "Buka HH.MM–HH.MM", baris ketiga keterangan bila ada; aksi di kanan). "Ubah" dan "Hapus" (`aria-label` "Ubah pengecualian {tanggal}" dan "Hapus pengecualian {tanggal}") hanya untuk tanggal yang belum lewat; yang sudah lewat tampil dengan lencana "Sudah lewat" tanpa aksi. Kosong: "Belum ada pengecualian tanggal."
+- **Dialog tambah/ubah ("Tambah pengecualian" / "Ubah pengecualian"):** "Tanggal" (`type="date"`), "Jenis" (dua pilihan "Tutup" dan "Buka lebih lama"; bawaan "Tutup"), "Jam buka" dan "Jam tutup" (hanya untuk "Buka lebih lama", bantuan "Harus mencakup jam buka mingguan hari itu dan lebih panjang darinya."), "Keterangan (opsional)" maks 255 karakter dengan teks bantu "Jangan menulis NIK, alamat, atau data medis." ([design/05-ux-writing.md](../../design/05-ux-writing.md) §14.3; nilainya tampil di Audit log),  tombol utama "Simpan pengecualian" dan "Kembali". Galat dan bantuan ditautkan `aria-describedby` berurutan galat lalu bantuan.
+- **Dialog hapus:** judul "Hapus pengecualian {tanggal}?", isi "Jam buka tanggal itu kembali mengikuti jam buka mingguan."; "Kembali" (fokus awal) dan "Hapus pengecualian" (destruktif). Galat bisnis dari server (tanggal sudah lewat) tampil sebagai peringatan di dalam dialog tanpa toast ganda.
+- Hari tanpa baris jam buka berarti tutup, dan cabang tanpa baris sama sekali berstatus "belum diatur"; layar menampilkan keadaan itu apa adanya ([§4.14](spec-aturan-operasional.md#414-jam-buka-cabang)).
 
 ## 3. Komponen domain
 
@@ -107,7 +109,7 @@ Pola umum Data Table, sheet, dan dialog milik [../../design/04-components/README
 | `AssistantTable`, `InviteTable`, `assistant-columns`, `invite-columns`, `AssistantsViewSwitch` | `components/assistants/` | Dua tabel dan segmen "Asisten (n)" / "Undangan (n)". |
 | `InviteDialog` | `components/assistants/` | Dialog "Buat undangan asisten" lalu dialog "Kode undangan" (tampil sekali). |
 | `RevokeDialog`, `RevokeInviteDialog` | `components/assistants/` | Dialog cabut asisten dan pembatalan undangan. |
-| (rancangan) komponen jam buka cabang | belum ada | Editor jam per hari dan daftar pengecualian per tanggal memakai pola sheet, Data Table, dan isian waktu dari [komponen](../../design/04-components/README.md). Bila pola ini baru, polanya ditambahkan di sana dan di sini hanya ditautkan; nama komponen ditetapkan saat tiket. |
+| `BranchOpeningHoursSheet`, `OpeningExceptionDialog`, `DeleteOpeningExceptionDialog`, `opening-hours-types` | `components/branches/` | Sheet "Jam buka {cabang}" (§2.7) dengan editor tujuh hari dan daftar pengecualian; dialog tambah/ubah pengecualian; dialog konfirmasi hapus. Memuat data lewat `fetch` JSON dan menyimpan lewat Inertia (`router.put/post/patch/delete`); tipe bentuk JSON di `opening-hours-types.ts`. |
 | `OnboardingStep`, `OnboardingScheduleSheet`, `onboarding-options` | `components/onboarding/` | Langkah onboarding dan sheet "Tambah jadwal"/"Ubah jadwal" (isian "Hari", "Jam mulai", "Jam selesai", "Durasi sesi (menit)", "Kuota default"). |
 
 Sheet akses pengguna: hanya role dan (bagi Admin) cabang; tidak ada bagian "Izin tambahan" dan tidak ada prop `permission_options`, karena izin langsung per akun tidak ada ([spec.md §4.1](spec.md#41-model-hak-akses)). Judul "Ubah role dan izin {nama}" dan toast "Role dan izin {nama} berhasil disimpan." tidak berubah (D-580). PUT hanya mengirim `roles` dan `branch_ids`.
@@ -143,7 +145,7 @@ Teks baku umum (tombol, tanggal, kalimat kosong umum) ada di [../../design/05-ux
 | Sheet undangan dokter | judul "Undangan asisten {nama tampil}"; deskripsi "Undangan yang masih menunggu diterima."; memuat "Memuat undangan" (layar-baca), galat "Gagal memuat undangan." dengan tombol "Coba lagi"; baris "Berlaku sampai …"; tombol `aria-label` "Batalkan undangan {cabang}" |
 | Galat zona waktu cabang (di bawah isian Zona waktu) | "Pilih zona waktu WIB, WITA, atau WIT." (zona di luar tiga); "Zona waktu tidak dapat diganti karena cabang ini masih punya sesi yang belum berakhir." (cabang punya sesi yang belum berakhir) |
 | Halaman keterangan akun | judul dan pesan per `reason` di [backend.md §7](backend.md#7-kode-galat--pesan) |
-| Jam buka cabang (rancangan) | Label layar jam buka dan teks keadaan kosong pengecualian belum ditulis; ditetapkan saat tiket dengan rujukan ke [penulisan UI](../../design/05-ux-writing.md). Belum ada di aplikasi. |
+| Jam buka cabang | Aksi baris "Jam buka"; judul sheet "Jam buka {nama cabang}"; deskripsi "Waktu setempat cabang: {zona}"; "Memuat jam buka" (layar-baca), galat "Gagal memuat jam buka." dengan "Coba lagi"; "Jam buka belum diatur."; judul bagian "Jam buka mingguan" dan "Pengecualian tanggal"; label "Jam buka", "Jam tutup", "Tanggal", "Jenis", "Keterangan (opsional)" dengan bantuan "Jangan menulis NIK, alamat, atau data medis."; tombol "Simpan jam buka", "Tambah pengecualian", "Simpan pengecualian", "Kembali", "Hapus pengecualian"; kosong "Belum ada pengecualian tanggal."; lencana "Sudah lewat"; teks dialog hapus di §2.7; toast di [backend.md §7](backend.md#7-kode-galat--pesan); galat validasi di [backend.md §7](backend.md#7-kode-galat--pesan). |
 
 Teks nomor HP: format tampil `0812 3456 7890` (bantuan isian "Contoh: 0812 3456 7890"); validasi memakai pesan bahasa Indonesia dari `lang/id/validation.php`.
 
@@ -159,7 +161,7 @@ Teks nomor HP: format tampil `0812 3456 7890` (bantuan isian "Contoh: 0812 3456 
 | Daftar undangan/asisten setelah cabut | Dokter kembali ke daftar yang sama (segmen, halaman, pencarian, urutan dipertahankan lewat kunci query daftar putih; kunci asing dibuang); Admin/Superadmin kembali ke halaman asal. |
 | Fokus | Setelah sheet/dialog ditutup fokus kembali ke pemicunya (tombol "Tambah …", tombol "Ubah …" baris, atau menu baris). |
 | Tanpa cabang praktik aktif (dokter) | Tombol "Buat undangan" nonaktif dengan penjelasan di dekatnya. |
-| Sheet jam buka cabang (rancangan) | Mengikuti pola sheet di atas: galat validasi di bawah isian dengan fokus ke isian galat pertama, toast sukses dari server, fokus kembali ke pemicu saat ditutup. Keadaan memuat dan kosong ditetapkan saat tiket. |
+| Sheet jam buka cabang | Memuat dari `admin.branches.opening-hours.show` saat dibuka: keadaan memuat, galat dengan "Coba lagi", dan "Jam buka belum diatur." untuk cabang tanpa jam. Galat validasi di bawah isian hari yang bersangkutan dengan fokus ke isian galat pertama; toast sukses dari server dan data dimuat ulang tanpa menutup sheet (isian jam mingguan yang belum disimpan tidak hilang saat pengecualian berubah). Dialog pengecualian dan hapus: fokus kembali ke pemicunya, atau ke "Tambah pengecualian" bila barisnya sudah hilang; sheet kembali ke tombol "Jam buka {cabang}". |
 
 ## 6. Responsif (390/768/1440)
 
@@ -169,6 +171,6 @@ Teks nomor HP: format tampil `0812 3456 7890` (bantuan isian "Contoh: 0812 3456 
 | 768px | Bentuk tabel/daftar tabel admin mengikuti aturan umum (tabel mulai 768px). `staff/assistants`: Asisten (kiri) dan Undangan (kanan) berdampingan, sejajar, sama lebar, satu bar cari, tiap kolom dengan judul, tabel, dan paginasinya sendiri; segmen tidak tampil; tombol paginasi « » terlihat. |
 | 1440px | Admin: tabel penuh. `staff/assistants`: bentuk tiap daftar mengikuti **lebar kolomnya**, bukan lebar layar: kolom ≥ 560px = tabel biasa (judul kolom terlihat, tombol urut); kolom < 560px = daftar ringkas (judul kolom `sr-only`, baris grid, kontrol "Urutkan menurut" menggantikan tombol urut). Pada 1440px kolom lebih sempit dari 560px sehingga daftar ringkas; pada 1600px tabel biasa. `?tab=undangan` tidak mengubah tata letak ≥ 768px. |
 
-Layar jam buka cabang (rancangan) mengikuti pola sheet dan tabel pada baris di atas; susunan per lebar ditetapkan saat tiket dan diperiksa di 390, 768, dan 1440 px.
+Sheet jam buka cabang: di 390px layar penuh dari bawah dengan kontrol setinggi 44px; mulai 768px sheet 440px dari kanan dengan kontrol 40px; tanpa gulir samping di 390, 768, dan 1440px baik di halaman maupun di sheet dan dialognya (diuji Browser, [tests.md](tests.md) §2).
 
 Aturan target sentuh dan kontras: [../../design/06-accessibility.md](../../design/06-accessibility.md).

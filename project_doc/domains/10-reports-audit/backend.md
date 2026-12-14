@@ -17,7 +17,7 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 |---|---|---|---|---|
 | `staff.reports.index` | GET | `/staff/reports` | `auth` (grup `routes/staff.php:37`); izin `reports.view` diperiksa `ReportIndexRequest::authorize()` | `ReportController@index` (`routes/staff.php:86`) |
 | `staff.reports.export` | GET | `/staff/reports/export` | `auth`; izin `reports.view` dan `reports.export` diperiksa `ReportExportRequest::authorize()` | `ReportController@export` (`routes/staff.php:87`) |
-| `admin.audit-log.index` | GET | `/admin/audit-log` | `auth` (grup `routes/admin.php:17`); ability `view-audit-log` (`AuditLogPolicy`, D-584) dipanggil `IndexAuditLogRequest::authorize()` | `AuditLogController@index` (`routes/admin.php:50`) |
+| `admin.audit-log.index` | GET | `/admin/audit-log` | `auth` (grup `routes/admin.php:19`); ability `view-audit-log` (`AuditLogPolicy`, D-584) dipanggil `IndexAuditLogRequest::authorize()` | `AuditLogController@index` (`routes/admin.php:59`) |
 
 - Tidak memakai middleware `can:` pada route-nya; pemeriksaan izin ada di FormRequest (§2).
 - Ekspor memakai GET: respons berupa berkas (`attachment`), tautan unduh biasa, bukan kunjungan Inertia. Tidak ada tabel `export_jobs` dan tidak ada antrean ekspor.
@@ -199,7 +199,7 @@ Superadmin melihat catatan `medical-*` hanya sebagai metadata (siapa, kapan, apa
 | `scope` | `all`, `branches`, `practice`, `branches_practice` |
 | `practice_roles` | subset `['doctor', 'assistant']` |
 | `can_view_medical_logs` | `true` untuk lingkup `all` atau dokter berprofil |
-| `property_labels` | kamus label properti dari `lang/id/audit-log.php:131–197` |
+| `property_labels` | kamus label properti dari `lang/id/audit-log.php:137–218` |
 
 **`AuditLogResource`** (`app/Http/Resources/AuditLogResource.php`), satu baris:
 
@@ -255,7 +255,7 @@ Aturan umum: tanpa izin atau peran 403; di luar lingkup (data yang tidak berhak 
 
 | Peran | Path |
 |---|---|
-| Route | `routes/staff.php:86–87`, `routes/admin.php:50`, `routes/console.php:18` |
+| Route | `routes/staff.php:86–87`, `routes/admin.php:59`, `routes/console.php:18` |
 | Controller | `app/Http/Controllers/Staff/ReportController.php`, `app/Http/Controllers/Admin/AuditLogController.php` |
 | FormRequest | `app/Http/Requests/Staff/ReportIndexRequest.php`, `ReportExportRequest.php`; `app/Http/Requests/Admin/IndexAuditLogRequest.php`; Policy `app/Policies/AuditLogPolicy.php` |
 | Action laporan | `app/Actions/Reports/BuildOperationalReport.php`, `ExportOperationalReport.php` |

@@ -17,7 +17,7 @@ Berkas ini memuat **aturan yang berlaku**. Bila aplikasi belum mengikuti sebuah 
 
 - role dan permission (Spatie) dan **matriks hak akses** (definisi di §6; matriks di §4.2);
 - klinik, cabang, dan Admin per cabang;
-- jam buka cabang (tabel, layar, dan hak pengaturan; rancangan);
+- jam buka cabang (tabel, layar, dan hak pengaturan);
 - dokter dan cabang praktik dokter;
 - undangan dan penugasan asisten, serta onboarding asisten;
 - kelola pengguna (`admin/users`): membuat akun asisten, mengatur role dan cabang Admin, mengaktifkan/menonaktifkan akun, mengganti nomor HP akun nonaktif, kewenangan reset sandi manual;
@@ -147,10 +147,10 @@ Catatan matriks:
 - Cari pasien walk-in memakai cakupan seluruh klinik dengan identitas saja; aturan milik [../04-booking/spec.md](../04-booking/spec.md).
 - Baris WhatsApp: halaman, tabel, dan antrean pesan milik [../12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md). Route `admin.whatsapp.show` dan `admin.whatsapp.pairing-reset` hanya untuk role `superadmin` dengan izin `whatsapp.manage`, lewat ability `manage-whatsapp` di `WhatsappConnectionPolicy` yang dipanggil `ShowWhatsappConnectionRequest` dan `ResetWhatsappPairingRequest`. Aplikasi belum mengikuti baris WhatsApp cabang (Admin cabang belum boleh); pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 - Baris "Batas kuota per cabang": validasi dan bentuk tabel milik [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md). Aplikasi belum memiliki batas per cabang; pekerjaan kode terpisah.
-- Baris Admin cabang untuk membuat akun, menambah dokter, mengubah data cabang (zona waktu dan status), mengisi jam buka cabang, dan mengundang asisten adalah aturan yang disetujui; aplikasi belum menerapkannya (§4.3). Admin cabang tidak mengatur akun Admin lain dan tidak membaca atau mengubah rekam medis.
+- Baris Admin cabang untuk membuat akun, menambah dokter, mengubah data cabang (zona waktu dan status), dan mengundang asisten adalah aturan yang disetujui; aplikasi belum menerapkannya (§4.3), kecuali mengisi jam buka cabangnya yang sudah berlaku. Admin cabang tidak mengatur akun Admin lain dan tidak membaca atau mengubah rekam medis.
 - Baris jadwal mundur: aturan pasangnya milik [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md#jadwal-mundur); izin dasarnya sama dengan baris antrean. Aplikasi belum memiliki jadwal mundur.
 - Zona waktu cabang diubah Superadmin atau Admin cabang (cabangnya) dan hanya bila cabang belum punya sesi mendatang, termasuk sesi Dibatalkan ([§4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)).
-- Jam buka cabang (per hari dan pengecualian per tanggal): Superadmin semua cabang, Admin cabang hanya cabangnya ([§4.14](spec-aturan-operasional.md#414-jam-buka-cabang)); baris Jam buka cabang di matriks. Aplikasi belum memiliki jam buka.
+- Jam buka cabang (per hari dan pengecualian per tanggal): Superadmin semua cabang, Admin cabang hanya cabangnya ([§4.14](spec-aturan-operasional.md#414-jam-buka-cabang)); baris Jam buka cabang di matriks. Pengaturannya sudah ada (`BranchPolicy::manageOpeningHours`); mengubah jam buka belum memengaruhi sesi apa pun.
 
 ### 4.3 Admin cabang
 
@@ -227,8 +227,8 @@ revoked ──terima undangan baru (baris sama)──► pending_configuration
 | Petugas | Asisten **atau** dokter yang menjalankan tugas operasional. |
 | Cabang praktik | Pasangan dokter–cabang (`doctor_branches`); aktif atau nonaktif. |
 | Praktik | Pasangan dokter + cabang sebagai satuan hak operasi. Praktik sah bila pasangan, dokter, dan cabang aktif; dokter nonaktif menutup praktiknya di semua jalur. Predikat `User::canOperatePractice` dan scope `DoctorBranch::scopeOperableBy` memakai satu syarat yang sama. Daftar klinis asisten (kunjungan, permintaan perubahan rekam medis) dan opsi dokter pada delegasi edit memakai syarat yang sama ([spec-aturan-operasional.md §4.5](spec-aturan-operasional.md#45-dokter-asisten-dan-akun-berperan-ganda)). |
-| Jam buka cabang | Jam buka tiap hari dalam seminggu milik cabang, dibaca dalam zona waktu cabang. Rancangan; belum ada di aplikasi ([§4.14](spec-aturan-operasional.md#414-jam-buka-cabang)). |
-| Pengecualian jam buka | Penyimpangan jam buka cabang pada satu tanggal: tutup (libur) atau buka lebih lama. Rancangan; belum ada di aplikasi. |
+| Jam buka cabang | Jam buka tiap hari dalam seminggu milik cabang, dibaca dalam zona waktu cabang ([§4.14](spec-aturan-operasional.md#414-jam-buka-cabang)). Tabel dan pengaturannya sudah ada; belum dipakai aturan sesi. |
+| Pengecualian jam buka | Penyimpangan jam buka cabang pada satu tanggal: tutup (libur) atau buka lebih lama; mengalahkan jam mingguan pada tanggal itu. Sudah ada di aplikasi; belum dipakai aturan sesi. |
 | Undangan / kode join | Kode 8 karakter yang dibuat dokter untuk mengajak asisten; masa berlaku 1–30 hari (bawaan 7), sekali pakai. |
 | Penugasan (assignment) | Relasi dokter–asisten per cabang (many-to-many), berstatus `AssignmentStatus`. |
 | Onboarding | Langkah wajib asisten pada penugasan pertama: undangan, toleransi dokter, jadwal praktik. |
@@ -299,6 +299,11 @@ Label persis seperti di `app/Enums/`.
 
 Keputusan terbaru (berlaku):
 
+- D-618 — jam buka cabang disimpan di dua tabel `branch_opening_hours` (satu baris per cabang per hari ISO, jam wajib) dan `branch_opening_exceptions` (satu baris per cabang per tanggal, jam kosong bila tutup, pembuat tercatat) dengan FK restrict, dan dibaca aturan sesi lewat satu kelas `BranchOpeningHours` dengan tiga keadaan (belum diatur, tutup, buka) tanpa cache; alasan: bentuk data dan satu pintu baca dibuat sekarang agar paket aturan sesi tidak menebak.
+- D-619 — jam buka diatur lewat lima route di grup admin (baca JSON, simpan tujuh hari sekaligus, tambah/ubah/hapus pengecualian) dengan `BranchPolicy::manageOpeningHours` yang aturannya sama dengan `update` dan tanpa mengubah `viewAny`, `create`, maupun `update`; alasan: hak Admin cabang atas cabangnya mengikuti aturan yang sudah berlaku dan perluasan hak lain tetap di paket lain.
+- D-620 — setiap simpan jam buka yang mengubah sesuatu menulis satu audit di kelompok `branches` dalam transaksi yang sama (peta tujuh hari atau isi pengecualian, termasuk keterangannya, sebagai `before` dan `after`), dan simpan tanpa perubahan tidak menulis apa pun; alasan: jejak perubahan jam operasional cabang harus utuh tanpa baris kosong.
+- D-621 — jam buka diatur dari sheet "Jam buka {cabang}" yang dibuka dari aksi baris di halaman Cabang (bagian jam mingguan dan bagian pengecualian tanggal, dialog terpisah untuk tambah/ubah dan hapus), bukan halaman baru; alasan: mengikuti pola sheet dan dialog yang sudah ada dan hak tampil aksi ditentukan server per baris, dan isian Keterangan memuat petunjuk privasi baku karena nilainya tampil di Audit log.
+- D-622 — tanggal pengecualian paling awal hari ini menurut tanggal lokal cabang, pengecualian yang tanggalnya sudah lewat tidak dapat diubah atau dihapus, dan "buka lebih lama" harus mencakup jam mingguan hari itu dan lebih panjang darinya; alasan: sejarah libur tidak ditulis ulang dan pengecualian yang tidak memperpanjang jam buka tidak berarti.
 - D-439 — izin langsung per akun dihapus; hak hanya dari role, lingkup cabang/profil/penugasan; operasi khusus Superadmin mensyaratkan role; matriks §4.2 disepakati user (membatalkan pilihan "pemegang izin non-Admin tetap global").
 - D-577 — gerbang role Superadmin pada paket PK-07 juga mencakup pengaturan sistem, kondisi gigi, teks persetujuan, dan route WhatsApp (hanya Superadmin); perluasan ke Admin cabang menyusul di paket lain; alasan: brief paket menetapkan batas itu dan menolak melonggarkan Admin cabang sebelum waktunya.
 - D-578 — gerbang memeriksa role `superadmin` DAN izinnya, sehingga Superadmin yang izinnya dicabut tetap ditolak; alasan: aturan lama "Superadmin tanpa izin tidak mendapat bypass" dipertahankan.
@@ -384,4 +389,4 @@ Keputusan lama yang masih berlaku:
 |---|---|
 | Pendekatan persetujuan setelah penerimaan undangan (approval dokter atas asisten yang bergabung) | [OQ-08](../../09-open-items.md#oq-08) |
 | Kalender dan dashboard akun yang sekaligus dokter dan asisten | [OQ-68](../../09-open-items.md#oq-68) |
-| Pekerjaan kode terpisah yang menunggu: perluasan hak Admin cabang; hak WhatsApp cabang; batas kuota per cabang; batas durasi sesi dan larangan bentrok pada onboarding; peringatan bentrok asisten lintas cabang saat menerima undangan; tabel, layar, dan hak jam buka cabang | [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah) |
+| Pekerjaan kode terpisah yang menunggu: perluasan hak Admin cabang; hak WhatsApp cabang; batas kuota per cabang; batas durasi sesi dan larangan bentrok pada onboarding; peringatan bentrok asisten lintas cabang saat menerima undangan; pemakaian jam buka oleh aturan sesi | [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah) |

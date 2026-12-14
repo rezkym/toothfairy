@@ -13,11 +13,11 @@ Berkas ini memisahkan **A. Keadaan sekarang (kode)** dan **B. Rancangan disetuju
 
 ### A. Keadaan sekarang
 
-Semua route berada di grup `Route::middleware(['auth'])->prefix('admin')->name('admin.')` (`routes/admin.php:17`). Grup middleware `web` menambahkan gerbang sandi sementara, gerbang persetujuan, dan gerbang onboarding asisten untuk semua route berlogin (`bootstrap/app.php:27-33`; gerbang itu dimiliki [01-auth-account](../01-auth-account/backend.md)). Tidak ada URL yang memuat parameter pengaturan: kuncinya dikirim di badan permintaan.
+Semua route berada di grup `Route::middleware(['auth'])->prefix('admin')->name('admin.')` (`routes/admin.php:19`). Grup middleware `web` menambahkan gerbang sandi sementara, gerbang persetujuan, dan gerbang onboarding asisten untuk semua route berlogin (`bootstrap/app.php:27-33`; gerbang itu dimiliki [01-auth-account](../01-auth-account/backend.md)). Tidak ada URL yang memuat parameter pengaturan: kuncinya dikirim di badan permintaan.
 
 | Nama | Metode dan URL | Middleware / izin | Controller@aksi | Halaman Inertia |
 |---|---|---|---|---|
-| `admin.settings.index` | `GET /admin/settings` (`routes/admin.php:18`) | `auth`; `Gate::authorize('viewAny', SystemSetting::class)` di controller (`SystemSettingController.php:24`) | `SystemSettingController@index` | `admin/settings` |
+| `admin.settings.index` | `GET /admin/settings` (`routes/admin.php:20`) | `auth`; `Gate::authorize('viewAny', SystemSetting::class)` di controller (`SystemSettingController.php:24`) | `SystemSettingController@index` | `admin/settings` |
 | `admin.settings.update` | `PATCH /admin/settings` (`:17`) | `auth`; `UpdateSystemSettingRequest::authorize()` memanggil `Gate::allows('update', SystemSetting::class)` | `SystemSettingController@update` | redirect ke `admin.settings.index` |
 | `admin.settings.audit-retention.update` | `PATCH /admin/settings/audit-retention` (`routes/admin.php`) | `auth`; `UpdateAuditRetentionRequest::authorize()` memanggil `Gate::allows('updateAuditRetention', SystemSetting::class)` (role Superadmin dan `settings.manage`) | `AuditRetentionController@update` | redirect ke `admin.settings.index` |
 | `admin.settings.help-contact.update` | `PATCH /admin/settings/help-contact` | `auth`; `UpdateHelpContactRequest::authorize()` memanggil `Gate::allows('update', SystemSetting::class)` | `HelpContactController@update` | redirect ke `admin.settings.index` |

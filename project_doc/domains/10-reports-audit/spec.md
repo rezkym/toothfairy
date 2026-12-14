@@ -175,7 +175,7 @@ Sumber: `app/Http/Controllers/Admin/AuditLogController.php`, `app/Actions/Admin/
 | Kelompok | Tampil | Disembunyikan |
 |---|---|---|
 | `auth` | `user_id`, `result`, `method`, `verification_method`, `reason` | properti lain |
-| `branches` | `branch_id`, `contact_phone_changed` (penanda tanpa nomor, D-617), `before`, `after` | nomor kontak cabang tidak pernah disimpan di catatan (D-612) |
+| `branches` | `branch_id`, `contact_phone_changed` (penanda tanpa nomor, D-617), `before`, `after` (untuk aksi jam buka cabang: peta `monday` … `sunday` ke `HH:MM-HH:MM` atau kosong bila tutup, atau isi pengecualian `date`, `is_closed`, `opens_at`, `closes_at`, `reason`; D-620) | nomor kontak cabang tidak pernah disimpan di catatan (D-612) |
 | `access` | `giver_user_id`, `receiver_user_id`, `scope`, `before`, `after` | tidak ada |
 | `schedules` | `doctor_id`, `branch_id`, `affected_appointment_ids`, `before`, `after` | tidak ada |
 | `medical-edit-rights` | `giver_user_id`, `receiver_user_id`, `scope`, `before`, `after` | tidak ada |
@@ -279,7 +279,7 @@ Satu katalog, domain pemilik aksi menautkan. Label dari `lang/id/audit-log.php` 
 | `doctor-settings` | Pengaturan dokter | `update_late_tolerance` | ya | ya | ya | 365 hari bawaan, bisa diatur |
 | `appointments` | Pendaftaran | `cancel_appointment`, `reschedule_appointment` | ya | ya | ya | 365 hari bawaan, bisa diatur |
 | `patients` | Data pasien | `update_patient_identity`, `move_patient_to_account`, `link_patient_to_account` | tidak | tidak | tidak | 365 hari bawaan, bisa diatur |
-| `branches` | Cabang | `create_branch`, `update_branch` | ya | tidak | tidak | 365 hari bawaan, bisa diatur |
+| `branches` | Cabang | `create_branch`, `update_branch`, `update_branch_opening_hours`, `create_branch_opening_exception`, `update_branch_opening_exception`, `delete_branch_opening_exception` | ya | tidak | tidak | 365 hari bawaan, bisa diatur |
 | `tooth-conditions` | Kondisi gigi | `create_tooth_condition`, `update_tooth_condition` | tidak | tidak | tidak | 365 hari bawaan, bisa diatur |
 | `consents` | Teks persetujuan | `create_consent_text`, `publish_consent_text` | tidak | tidak | tidak | 365 hari bawaan, bisa diatur |
 | `whatsapp` | WhatsApp | `reset_whatsapp_pairing`; aksi baru §4.6 | tidak | tidak | tidak | 365 hari bawaan, bisa diatur |
