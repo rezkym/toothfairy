@@ -6,6 +6,9 @@ return [
     // D-635: penjaga sesi (domains/05-queue/spec.md §Hari sesi dan sesi Dibatalkan); :date = tanggal mulai sesi di zona cabang.
     'session_cancelled' => 'Sesi ini sudah dibatalkan. Aksi antrean tidak bisa dilakukan.',
     'outside_session_day' => 'Aksi ini hanya bisa dilakukan pada hari sesi, :date.',
+    // D-638 (domains/05-queue/spec.md §Satu pemeriksaan aktif per dokter dan per pasien): :date dan :time = sesi pasien yang tertinggal di zona cabangnya.
+    'doctor_in_service_elsewhere' => ':name (nomor :number) di sesi :date :time masih Sedang Diperiksa. Tandai Selesai dulu sebelum memanggil pasien berikutnya.',
+    'patient_in_service_elsewhere' => ':name sedang diperiksa di :branch. Tunggu sampai pemeriksaan itu selesai.',
     'checked_in' => 'Pasien :name (nomor :number) sudah check-in.',
     'called' => 'Memanggil pasien :name (nomor :number).',
     'completed' => 'Pemeriksaan pasien :name (nomor :number) selesai.',

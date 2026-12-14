@@ -6,6 +6,7 @@ use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Patient;
+use App\Support\ClinicClock;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -114,14 +115,14 @@ class EnsureNoOverlappingAppointment
 
     private function message(string $messageKey, stdClass $clash): string
     {
-        $start = CarbonImmutable::parse($clash->starts_at, 'UTC')->setTimezone($clash->branch_timezone);
-        $end = CarbonImmutable::parse($clash->ends_at, 'UTC')->setTimezone($clash->branch_timezone);
+        $start = CarbonImmutable::parse($clash->starts_at, 'UTC');
+        $end = CarbonImmutable::parse($clash->ends_at, 'UTC');
 
         return __($messageKey, [
             'name' => $clash->patient_name,
             'reference_number' => $clash->reference_number,
-            'date' => $start->translatedFormat('l, j F Y'),
-            'time' => $start->format('H.i').'–'.$end->format('H.i').' '.$end->format('T'),
+            'date' => ClinicClock::sessionDate($start, $clash->branch_timezone),
+            'time' => ClinicClock::sessionTimeRange($start, $end, $clash->branch_timezone),
             'branch' => $clash->branch_name,
         ]);
     }

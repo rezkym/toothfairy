@@ -64,7 +64,7 @@ class EnsureSessionAllowsQueueAction
 
     private function outsideSessionDay(AppointmentSession $session): ValidationException
     {
-        $date = ClinicClock::toBranchTimezone($session->starts_at, $session->branch->timezone)->translatedFormat('l, j F Y');
+        $date = ClinicClock::sessionDate($session->starts_at, $session->branch->timezone);
 
         return ValidationException::withMessages(['status' => trans('queue.outside_session_day', ['date' => $date])]);
     }

@@ -138,6 +138,19 @@ it('domains/05-queue/data.md §3, D-147: SELECT pertama Action mengunci baris se
         }
     });
     app($action)->handle($appointment, $this->staff);
+    if ($action === StartAppointmentService::class) {
+        // D-638 (c): Panggil membaca id dokter dari `appointment_sessions` sebelum transaksi (bacaan biasa, tanpa kunci), lalu kunci
+        // pertama `doctors` dan kedua `appointment_sessions`; tanpa SELECT biasa dari appointments, patients, atau branches sebelum keduanya.
+        $locks = array_keys(array_filter($queries, fn (string $query): bool => str_contains($query, 'for update')));
+        expect($queries[0])->toContain('select `doctor_id` from `appointment_sessions`')->not->toContain('for update')
+            ->and($queries[$locks[0]])->toContain('from `doctors`')
+            ->and($queries[$locks[1]])->toContain('from `appointment_sessions`');
+        foreach (array_slice($queries, 0, $locks[1]) as $query) {
+            expect($query)->not->toContain('from `appointments`')->not->toContain('from `patients`')->not->toContain('from `branches`');
+        }
+
+        return;
+    }
     expect($queries[0])->toContain('`appointment_sessions`')->toContain('for update');
 })->with('aksi antrean');
 
