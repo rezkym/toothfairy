@@ -58,7 +58,7 @@ class IndexAuditLogRequest extends FormRequest
     }
 
     /**
-     * Hanya jenis log dalam lingkup pemirsa [D-244 P7, D-250]; Superadmin dan pemegang tanpa role semua jenis.
+     * Hanya jenis log dalam lingkup pemirsa [D-244 P7, D-250]; Superadmin semua jenis; akun tanpa role petugas `[]` (403 di gerbang) [D-581].
      *
      * @return list<int|string>
      */

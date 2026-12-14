@@ -124,7 +124,7 @@ class AuditLogResource extends JsonResource
 
     /**
      * Cabang dalam lingkup pemirsa (Admin: cabangnya; dokter: cabang praktiknya; asisten: cabang penugasan Active) [D-244 butir 5 (6), D-250];
-     * null = tidak disaring (Superadmin, pemegang tanpa role).
+     * null = tidak disaring (hanya Superadmin); akun tanpa role petugas mendapat 403 dan `[]` [D-581].
      *
      * @return list<int>|null
      */
