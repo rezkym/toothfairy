@@ -12,9 +12,11 @@ import {
 import { BranchSheet } from '@/components/branches/branch-sheet';
 import type { Branch } from '@/components/branches/branch-sheet';
 
+const formState = vi.hoisted(() => ({ errors: {} as Record<string, string> }));
+
 vi.mock('@inertiajs/react', () => ({
     Form: ({ children }: { children: (state: object) => ReactNode }) => (
-        <form>{children({ processing: false, errors: {} })}</form>
+        <form>{children({ processing: false, errors: formState.errors })}</form>
     ),
 }));
 
@@ -24,6 +26,7 @@ const BRANCH: Branch = {
     address: 'Jl. Alpha 1',
     timezone: 'Asia/Jakarta',
     is_active: true,
+    contact_phone: '0751 123456',
 };
 
 beforeEach(() => {
@@ -43,6 +46,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    formState.errors = {};
     cleanup();
     vi.unstubAllGlobals();
 });
@@ -59,10 +63,10 @@ function renderSheet(props: { limited?: boolean } = {}) {
     );
 }
 
-// Harapan: P2 (D-244) dan D-242 butir 3a: Admin cabang hanya mengubah NAMA dan ALAMAT; zona waktu dan status tidak menjadi
+// Harapan: P2 (D-244) dan D-242 butir 3a: Admin cabang hanya mengubah NAMA, ALAMAT, dan NOMOR KONTAK; zona waktu dan status tidak menjadi
 // isian (tidak terkirim) melainkan teks baca-saja dengan kalimat penjelas; Superadmin/pemegang izin non-Admin: form lengkap.
 describe('BranchSheet mode terbatas (Admin cabang, P2)', () => {
-    it('terbatas: hanya nama dan alamat sebagai isian; zona waktu dan status tampil sebagai teks baca-saja dengan penjelasan', () => {
+    it('terbatas: hanya nama, alamat, dan nomor kontak sebagai isian; zona waktu dan status tampil sebagai teks baca-saja dengan penjelasan', () => {
         renderSheet({ limited: true });
 
         expect(document.querySelector('[name="name"]')).not.toBeNull();
@@ -182,7 +186,7 @@ describe('BranchSheet mode ubah (OPS-07, D-77)', () => {
         expect(hiddenValue('is_active')).toBe('1');
     });
 
-    it('OPS-07, D-77: zona waktu di luar tiga pilihan tetap tampil sebagai opsi dan dikirim apa adanya', () => {
+    it('OPS-07, D-497, D-608: zona lama di luar tiga zona Indonesia tidak ditawarkan', () => {
         render(
             <BranchSheet
                 branch={{ ...BRANCH, timezone: 'Europe/London' }}
@@ -192,9 +196,84 @@ describe('BranchSheet mode ubah (OPS-07, D-77)', () => {
             />,
         );
 
-        expect(document.querySelector('#timezone')?.textContent).toContain(
-            'Europe/London',
+        fireEvent.keyDown(document.querySelector('#timezone') as HTMLElement, {
+            key: 'Enter',
+        });
+        expect(
+            screen.getAllByRole('option').map((option) => option.textContent),
+        ).toEqual([
+            'WIB — Asia/Jakarta',
+            'WITA — Asia/Makassar',
+            'WIT — Asia/Jayapura',
+        ]);
+
+        fireEvent.click(screen.getByRole('option', { name: /WITA —/ }));
+        expect(hiddenValue('timezone')).toBe('Asia/Makassar');
+    });
+});
+
+// PK-44.7, D-611 (domains/02-access-organization/ui.md §4): "Nomor kontak cabang" opsional, ada di mode penuh, terbatas
+// (Admin cabang mengisi cabangnya sendiri), dan tambah; di mode tambah kosong.
+describe('BranchSheet Nomor kontak cabang (PK-44.7)', () => {
+    it.each([
+        ['penuh', {}],
+        ['terbatas (Admin cabang)', { limited: true }],
+    ])(
+        'PK-44.7: mode %s menampilkan isian berlabel opsional dengan nilai awal dan bantuan',
+        (_mode, props) => {
+            renderSheet(props);
+            const field = document.querySelector<HTMLInputElement>(
+                '[name="contact_phone"]',
+            );
+
+            expect(field?.value).toBe('0751 123456');
+            expect(
+                document.querySelector('label[for="contact_phone"]')
+                    ?.textContent,
+            ).toBe('Nomor kontak cabang (opsional)');
+            expect(
+                document.querySelector('#contact_phone-help')?.textContent,
+            ).toBe(
+                'Kosongkan bila cabang tidak punya nomor sendiri. Contoh: 0751 123456.',
+            );
+            expect(field?.getAttribute('aria-describedby')).toBe(
+                'contact_phone-help',
+            );
+        },
+    );
+
+    // design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: bila ada galat dan bantuan, urutan deskripsi adalah galat lalu bantuan.
+    it('design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: nomor kontak bergalat menunjuk galat lalu bantuan lewat aria-describedby', () => {
+        formState.errors = {
+            contact_phone: 'Nomor kontak cabang tidak valid.',
+        };
+        renderSheet();
+
+        expect(
+            document
+                .querySelector('[name="contact_phone"]')
+                ?.getAttribute('aria-describedby'),
+        ).toBe('contact_phone-error contact_phone-help');
+    });
+
+    it('PK-44.7: nilai null tampil sebagai isian kosong dan mode tambah kosong', () => {
+        render(
+            <BranchSheet
+                branch={{ ...BRANCH, contact_phone: null }}
+                open
+                onOpenChange={() => {}}
+                onCloseAutoFocus={() => {}}
+            />,
         );
-        expect(hiddenValue('timezone')).toBe('Europe/London');
+
+        expect(hiddenValue('contact_phone')).toBe('');
+
+        cleanup();
+        renderAddSheet();
+
+        expect(hiddenValue('contact_phone')).toBe('');
+        expect(
+            document.querySelector('label[for="contact_phone"]')?.textContent,
+        ).toBe('Nomor kontak cabang (opsional)');
     });
 });

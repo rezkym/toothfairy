@@ -26,9 +26,11 @@ Indeks: kunci primer `key`; indeks FK `updated_by_user_id` (otomatis dari FK).
 
 Model `App\Models\SystemSetting`: `fillable` `key`, `value`, `updated_by_user_id`; atribut `#[Table(key: 'key', keyType: 'string', incrementing: false)]` (`app/Models/SystemSetting.php:12-13`). Kunci primer tidak diberi cast enum (Laravel melarang cast kunci primer); validasi kunci lewat enum dilakukan di FormRequest ([backend.md](backend.md) §2).
 
-Dua kunci terdaftar di enum `App\Enums\SystemSettingKey`: `default_session_capacity` (`DefaultSessionCapacity`) dan `audit_retention` (`AuditRetention`, di bawah). Nilai bawaan seeder **5** (`database/seeders/SystemSettingSeeder.php:15`). Nilai yang boleh disimpan lewat layar: bilangan bulat 1 sampai 65535 ([backend.md](backend.md) §2). Arti kuota (dipakai form jadwal, sesi, dan onboarding sebagai isian awal) dimiliki [03-schedule-sessions](../03-schedule-sessions/spec.md); domain ini hanya menyimpan nilainya.
+Empat kunci terdaftar di enum `App\Enums\SystemSettingKey`: `default_session_capacity` (`DefaultSessionCapacity`), `audit_retention` (`AuditRetention`, di bawah), `help_contact_phone` (`HelpContactPhone`), dan `help_contact_hours` (`HelpContactHours`). Nilai bawaan seeder **5** (`database/seeders/SystemSettingSeeder.php:15`). Nilai yang boleh disimpan lewat layar: bilangan bulat 1 sampai 65535 ([backend.md](backend.md) §2). Arti kuota (dipakai form jadwal, sesi, dan onboarding sebagai isian awal) dimiliki [03-schedule-sessions](../03-schedule-sessions/spec.md); domain ini hanya menyimpan nilainya.
 
 Kunci `audit_retention` (D-602): `value` berupa peta JSON `log_name` → `1`, `2`, `3`, `5`, `10`, atau `null` (Selamanya), hanya untuk sebelas kelompok yang dapat diatur ([10-reports-audit/spec.md](../10-reports-audit/spec.md) §4.4). Tanpa seeder: baris dibuat oleh `UpdateAuditRetention` saat pertama kali ada perubahan; tanpa baris atau tanpa kelompok di peta, masa simpannya 1 tahun (365 hari). Satu baris dibaca `AuditRetention::stored()` oleh pembersihan harian, `ListAuditRetention`, dan `UpdateAuditRetention`; nilai di luar pilihan dianggap tidak ada. Kunci ini tidak boleh ditulis lewat `admin.settings.update`.
+
+**Kunci Kontak bantuan** ([spec.md](spec.md) §4.A.2a): `help_contact_phone` dan `help_contact_hours` bernilai JSON teks. Tidak ada seeder dan tidak ada migrasi: baris yang belum ada berarti belum diisi. Pengosongan jam layanan disimpan sebagai literal JSON `null` (kolom `value` NOT NULL, sehingga bukan SQL NULL) dan dibaca sebagai `null` seperti baris yang tidak ada. Kolom opsional "Nomor kontak cabang" pada data cabang dimiliki [02-access-organization/data.md](../02-access-organization/data.md).
 
 Pembaca nilai di domain lain: `app/Http/Controllers/Staff/SessionController.php:55`, `app/Http/Controllers/Staff/PracticeScheduleController.php:47`, `app/Http/Controllers/Staff/AssignmentOnboardingController.php:62` (semua `findOrFail('default_session_capacity')->value`).
 
@@ -72,10 +74,6 @@ Aturan yang disetujui user:
 Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md). Keadaan kode sekarang: satu nilai global `default_session_capacity` (tabel di atas), batas atas 65535 pada lima FormRequest ([backend.md](backend.md) §2), seeder bawaan 5. Nama tabel dan kolom kuota per cabang `[VERIFIKASI saat tiket]`; seeder mengisi kuota awal 5 untuk tiap cabang.
 
 Pemilik aturan kuota dan jadwal adalah [03-schedule-sessions](../03-schedule-sessions/spec.md); domain ini hanya menyimpan dan menampilkan nilainya.
-
-### B. Rancangan disetujui: pengaturan kontak bantuan
-
-Dua pengaturan baru milik Superadmin: "Nomor bantuan klinik" dan "Jam layanan" (opsional). Dipakai di halaman Lupa sandi dan di pesan gagal kirim OTP (teks pemakaian dimiliki [01-auth-account](../01-auth-account/spec.md)). Kolom opsional "Nomor kontak cabang" pada data cabang dimiliki [02-access-organization/data.md](../02-access-organization/data.md). Bentuk simpan (kunci baru di `SystemSettingKey` dengan nilai json teks, atau tabel lain), format nomor, dan batas panjang `[VERIFIKASI saat tiket]`; keadaan kode sekarang hanya mengizinkan satu kunci bernilai bilangan bulat (§1.A).
 
 ### B. Rancangan disetujui: pengaturan masa simpan catatan aktivitas
 

@@ -165,7 +165,7 @@ Catatan matriks:
 
 9. **Dokter yang juga praktik di cabang lain:** Admin cabang hanya mengatur hubungan dokter itu dengan cabangnya (menghubungkan, melepas, dan mengaktifkan atau menonaktifkan praktik di cabangnya). Data akun dan identitas dokter yang juga dipakai cabang lain, serta status dokter global, tetap hanya diubah Superadmin. Reset sandi dan menonaktifkan atau mengaktifkan akun dokter di cabangnya tetap mengikuti [§4.8](spec-aturan-operasional.md#48-kelola-pengguna-adminusers) butir 5.
 
-**Keadaan aplikasi untuk butir 4, 5, dan 9:** Admin cabang hanya dapat mengubah nama dan alamat cabangnya; `BranchPolicy::create` (`app/Policies/BranchPolicy.php:20`), `DoctorPolicy::create` (`DoctorPolicy.php:22`), dan `UserPolicy::create` (`UserPolicy.php:21`) menolak Admin cabang; `UpdateBranchRequest` menolak `timezone` dan `is_active` dari Admin cabang dengan galat validasi (`UpdateBranchRequest.php:37–42`); dan pembuat undangan hanya dokter pemilik ([§4.9](spec-aturan-operasional.md#49-undangan-asisten)). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md#pekerjaan-kode-terpisah). Kuota per cabang dan WhatsApp cabang tetap seperti [§4.11](spec-aturan-operasional.md#411-hak-khusus-kuota-per-cabang-whatsapp-cabang-nomor-kontak-cabang).
+**Keadaan aplikasi untuk butir 4, 5, dan 9:** Admin cabang hanya dapat mengubah nama, alamat, dan nomor kontak cabangnya; `BranchPolicy::create` (`app/Policies/BranchPolicy.php:20`), `DoctorPolicy::create` (`DoctorPolicy.php:22`), dan `UserPolicy::create` (`UserPolicy.php:21`) menolak Admin cabang; `UpdateBranchRequest` menolak `timezone` dan `is_active` dari Admin cabang dengan galat validasi (`UpdateBranchRequest`); dan pembuat undangan hanya dokter pemilik ([§4.9](spec-aturan-operasional.md#49-undangan-asisten)). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md#pekerjaan-kode-terpisah). Kuota per cabang dan WhatsApp cabang tetap seperti [§4.11](spec-aturan-operasional.md#411-hak-khusus-kuota-per-cabang-whatsapp-cabang-nomor-kontak-cabang).
 
 ### 4.4 Superadmin dan Superadmin utama
 
@@ -240,7 +240,7 @@ revoked ──terima undangan baru (baris sama)──► pending_configuration
 | Lingkup cabang | Batas data/aksi Admin cabang: praktik di cabang yang dipegang; di luar lingkup 404. |
 | Akun di cabangnya | Bagi Admin cabang: dokter dengan pasangan aktif di cabangnya atau asisten dengan penugasan `active` di cabangnya; bukan Admin, Superadmin, atau pasien. |
 | Akun ganda | Satu akun memegang beberapa role. |
-| Nomor kontak cabang | Kolom opsional data cabang untuk kontak di teks pemberitahuan; belum ada di aplikasi ([§4.11](spec-aturan-operasional.md#411-hak-khusus-kuota-per-cabang-whatsapp-cabang-nomor-kontak-cabang)). |
+| Nomor kontak cabang | Kolom opsional data cabang (`branches.contact_phone`) untuk kontak di teks pemberitahuan; kosong = kontak bantuan klinik ([§4.11](spec-aturan-operasional.md#411-hak-khusus-kuota-per-cabang-whatsapp-cabang-nomor-kontak-cabang)). |
 
 Istilah "nomor utama", "nomor cabang", "kontak bantuan", dan "antrean pesan" didefinisikan di [../12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) dan [../11-admin-settings/spec.md](../11-admin-settings/spec.md).
 
@@ -311,6 +311,7 @@ Keputusan terbaru (berlaku):
 - D-466 — batas kuota maksimum per sesi dibuat per cabang dalam tabel; Superadmin semua/satu cabang, Admin cabang hanya cabangnya (pengecualian atas aturan Superadmin-saja).
 - D-481 — Admin cabang boleh status, scan QR, sambung ulang, hapus sesi, dan antrean pemberitahuan WhatsApp cabangnya; nomor utama hanya Superadmin; keputusan ini sendiri tidak memberi hak di luar WhatsApp.
 - D-479 — kolom opsional "Nomor kontak cabang" diisi Admin cabang atau Superadmin untuk teks pemberitahuan.
+- D-611, D-612, D-613 — format, kerahasiaan di audit, dan sifat opsional Nomor kontak cabang diputuskan bersama Kontak bantuan; alasan dan rumusan ada di [../11-admin-settings/spec.md](../11-admin-settings/spec.md) §7.
 - D-429 — akun Superadmin pertama dibuat dengan `app:create-superadmin` saat instalasi; seeder hanya peran dan akun demo.
 - D-414 — seeder demo hanya di local, testing, staging, tidak di production.
 - D-413 — sandi awal bersama untuk akun buatan petugas dan akun demo adalah risiko yang diterima user.
@@ -320,6 +321,9 @@ Keputusan terbaru (berlaku):
 - D-489 — sesi dokter yang sama tidak boleh bentrok di jalur mana pun, termasuk onboarding (aturan milik domain 03).
 - D-491 — jadwal pasien yang bentrok ditolak (anti-bentrok sisi pasien; aturan milik domain 04, onboarding hanya menaut).
 - D-497 — zona waktu cabang hanya WIB, WITA, atau WIT dan hanya boleh diganti bila cabang belum punya sesi mendatang, supaya jam sesi, pasien, dan sesi hasil generator tidak bergeser atau bertumpuk.
+- D-607 — "sesi mendatang" berarti sesi cabang yang `ends_at`-nya belum lewat, status apa pun, dan kunci zona diperiksa di `UpdateBranch` setelah baris cabang dikunci agar satu aturan memegang kunci dan tidak ada pemeriksaan ganda.
+- D-608 — zona di luar WIB, WITA, WIT ditolak walau sama dengan nilai yang tersimpan, tanpa jalan pintas untuk cabang lama; validasi zona IANA lama dipertahankan lebih dulu (`bail`), baru aturan tiga zona dengan pesan sendiri, agar zona yang bukan IANA tetap memakai pesan bawaannya.
+- D-609 — penolakan zona terkunci hanya tampil sebagai galat di isian Zona waktu saat menyimpan, tanpa props atau tampilan kunci tambahan, supaya layar tetap sederhana.
 - D-519 — semua sesi mendatang menghalangi ganti zona, termasuk yang Dibatalkan, karena sesi Dibatalkan tetap tersimpan dengan jam menurut zona cabang dan ikut bergeser bila zona diganti.
 - D-516 — Dokter tetap bisa praktik tanpa asisten, jadi bentrok asisten cukup diperingatkan.
 - D-531 — Peringatan bentrok asisten hanya untuk cabang lain dan tampil kepada asisten yang menerima undangan, karena bentrok di cabang yang sama tidak menyulitkan asisten dan ia pihak yang menyimpan.
@@ -380,4 +384,4 @@ Keputusan lama yang masih berlaku:
 |---|---|
 | Pendekatan persetujuan setelah penerimaan undangan (approval dokter atas asisten yang bergabung) | [OQ-08](../../09-open-items.md#oq-08) |
 | Kalender dan dashboard akun yang sekaligus dokter dan asisten | [OQ-68](../../09-open-items.md#oq-68) |
-| Pekerjaan kode terpisah yang menunggu: perluasan hak Admin cabang; hak WhatsApp cabang; batas kuota per cabang; kolom nomor kontak cabang; batas durasi sesi dan larangan bentrok pada onboarding; pilihan zona waktu cabang dan kunci penggantian zona; peringatan bentrok asisten lintas cabang saat menerima undangan; tabel, layar, dan hak jam buka cabang | [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah) |
+| Pekerjaan kode terpisah yang menunggu: perluasan hak Admin cabang; hak WhatsApp cabang; batas kuota per cabang; batas durasi sesi dan larangan bentrok pada onboarding; peringatan bentrok asisten lintas cabang saat menerima undangan; tabel, layar, dan hak jam buka cabang | [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah) |

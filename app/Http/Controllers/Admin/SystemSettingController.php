@@ -8,6 +8,7 @@ use App\Enums\SystemSettingKey;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateSystemSettingRequest;
 use App\Http\Resources\AuditRetentionResource;
+use App\Http\Resources\HelpContactResource;
 use App\Http\Resources\SystemSettingResource;
 use App\Models\SystemSetting;
 use Illuminate\Http\RedirectResponse;
@@ -26,6 +27,9 @@ class SystemSettingController extends Controller
             'systemSettings' => (new SystemSettingResource(SystemSetting::query()
                 ->findOrFail(SystemSettingKey::DefaultSessionCapacity->value)))->resolve($request),
             'auditRetention' => AuditRetentionResource::collection($listAuditRetention->handle())->resolve($request),
+            'helpContact' => (new HelpContactResource(SystemSetting::query()
+                ->whereIn('key', [SystemSettingKey::HelpContactPhone->value, SystemSettingKey::HelpContactHours->value])
+                ->get()->keyBy('key')))->resolve($request),
         ]);
     }
 

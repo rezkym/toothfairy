@@ -29,13 +29,14 @@ Tidak ada kolom status. Indeks: hanya PK. Dirujuk oleh `branches.clinic_id`.
 | `clinic_id` | bigint unsigned | tidak | | FK `clinics.id`, restrict. |
 | `name` | varchar(150) | tidak | | Tidak unik di basis data. |
 | `address` | text | ya | | |
-| `timezone` | varchar(64) | tidak | `Asia/Jakarta` | Nama zona IANA. Nilai yang diterima aturan: `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`; zona hanya boleh diganti bila cabang belum punya sesi mendatang ([spec-aturan-operasional.md §4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)). Kolom tidak membatasi nilai di basis data; keadaan sekarang: validasi aplikasi menerima zona IANA mana pun yang valid (`UpdateBranchRequest.php:23`, `StoreBranchRequest.php:21`). Dipakai untuk jam sesi cabang (lihat [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md)). |
+| `contact_phone` | varchar(30) | ya | null | "Nomor kontak cabang": opsional, diisi Admin cabang (cabangnya) atau Superadmin. Disimpan seperti diketik setelah pangkas spasi tepi; hanya angka, spasi, tanda hubung, dan `+` di depan, 8–15 angka (aturan `App\Rules\ContactPhone`, [../11-admin-settings/spec.md](../11-admin-settings/spec.md) §4.A.2a). Kosong = cabang memakai kontak bantuan klinik. Nomornya tidak masuk audit. Penambahan: migrasi `2026_12_14_100000_add_contact_phone_to_branches.php`. |
+| `timezone` | varchar(64) | tidak | `Asia/Jakarta` | Nama zona IANA. Nilai yang diterima aturan: `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`; zona hanya boleh diganti bila cabang belum punya sesi mendatang ([spec-aturan-operasional.md §4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)). Kolom tidak membatasi nilai di basis data; validasi aplikasi (`StoreBranchRequest`, `UpdateBranchRequest`, enum `BranchTimezone`) hanya menerima tiga zona itu. Dipakai untuk jam sesi cabang (lihat [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md)). |
 | `is_active` | boolean | tidak | `true` | Cabang nonaktif tidak muncul di pilihan cabang aktif. |
 | `created_at`, `updated_at` | timestamp | ya | | |
 
 Indeks: PK dan indeks FK `clinic_id`. Dirujuk oleh `doctor_branches`, `admin_branches`, `doctor_assistant_invites`, `doctor_assistant_assignments`, dan tabel jadwal/sesi milik domain 03.
 
-**Kolom yang diputuskan tetapi belum ada:** "Nomor kontak cabang" (opsional, diisi Admin cabang atau Superadmin; dipakai di teks pemberitahuan WhatsApp, kosong berarti memakai kontak bantuan aplikasi). Nama dan tipe kolom belum ditetapkan; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Aplikasi belum memiliki kolom ini. Istilah ini didefinisikan di [spec.md §6](spec.md#6-istilah--enum); aturan penggunaan di pemberitahuan milik [../12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md).
+**Nomor kontak cabang** (`contact_phone`) adalah kolom opsional untuk kontak yang dipakai di teks pemberitahuan WhatsApp; kosong berarti memakai kontak bantuan klinik ([../11-admin-settings/spec.md](../11-admin-settings/spec.md) §4.A.2a). Istilah ini didefinisikan di [spec.md §6](spec.md#6-istilah--enum); pemakaian di pemberitahuan (pekerjaan terpisah) milik [../12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md).
 
 ### 1.3 `doctors`
 

@@ -78,6 +78,16 @@ it('P2: Admin yang mengirim zona waktu atau status → 422 tanpa perubahan (dito
     'status' => [['is_active' => false], 'is_active', 'Status cabang hanya dapat diubah Superadmin.'],
 ]);
 
+it('D-244, D-546: Admin cabang yang mengirim zona waktu, sama dengan tersimpan atau di luar tiga zona, tetap ditolak timezone_superadmin_only tanpa perubahan', function (string $timezone) {
+    $before = $this->branchA->refresh()->getRawOriginal();
+
+    $this->actingAs($this->adminA)->patchJson('/admin/branches/'.$this->branchA->id, ['timezone' => $timezone])
+        ->assertUnprocessable()->assertJsonValidationErrors(['timezone' => 'Zona waktu cabang hanya dapat diubah Superadmin.']);
+
+    expect($this->branchA->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with(['Asia/Jakarta', 'Europe/London']);
+
 it('D-242 (3a): Admin membuat cabang → 403; cabang lain → 404 tanpa perubahan', function () {
     $before = $this->branchB->refresh()->getRawOriginal();
 

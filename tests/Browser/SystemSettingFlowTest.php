@@ -142,3 +142,88 @@ it('ACCESS-08: menu Pengaturan sistem di sidebar membuka halaman pengaturan', fu
         ->assertSeeIn(SETTING_SECTION, 'Kuota default sesi')
         ->assertNoJavaScriptErrors();
 });
+
+const HELP_SECTION = '[data-test="settings-section-help-contact"]';
+const HELP_PHONE = '#help_contact_phone';
+const HELP_HOURS = '#help_contact_hours';
+
+it('D-610, D-613: Kontak bantuan tersimpan dengan toast sukses, nilai tetap tampil, dan tercatat di server', function () {
+    $admin = settingAdmin(5);
+
+    settingPage()
+        ->fill(HELP_PHONE, '0751 123456')
+        ->fill(HELP_HOURS, 'Senin–Sabtu, 08.00–16.00 WIB.')
+        ->press('@save-help-contact-button')
+        ->assertSee('Pengaturan berhasil disimpan.')
+        ->assertValue(HELP_PHONE, '0751 123456')
+        ->assertValue(HELP_HOURS, 'Senin–Sabtu, 08.00–16.00 WIB.')
+        ->assertNoJavaScriptErrors();
+
+    expect(SystemSetting::query()->findOrFail('help_contact_phone')->value)->toBe('0751 123456')
+        ->and(SystemSetting::query()->findOrFail('help_contact_phone')->updated_by_user_id)->toBe($admin->id);
+    settingPage()->assertValue(HELP_PHONE, '0751 123456');
+});
+
+it('design/04-components/01-buttons-forms.md §5, D-613: galat kontak bantuan di bawah isian dengan aria-invalid dan fokus ke isian', function () {
+    settingAdmin(5);
+
+    settingPage()
+        ->press('@save-help-contact-button')
+        ->assertSeeIn('#help_contact_phone-error', 'Isi nomor bantuan klinik.')
+        ->assertAttribute(HELP_PHONE, 'aria-invalid', 'true')
+        ->assertAttribute(HELP_PHONE, 'aria-describedby', 'help_contact_phone-error help_contact_phone-help')
+        ->assertScript('document.activeElement.id', 'help_contact_phone')
+        ->assertDontSee('Pengaturan berhasil disimpan.')
+        ->assertNoJavaScriptErrors();
+
+    expect(SystemSetting::query()->where('key', 'help_contact_phone')->exists())->toBeFalse();
+});
+
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard: Kontak bantuan diisi dan disimpan dengan keyboard saja, fokus terlihat', function () {
+    settingAdmin(5);
+
+    $page = settingPage();
+    tabUntilFocused($page, 'help-contact-phone-field');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys(HELP_PHONE, ['0', '7', '5', '1', ' ', '1', '2', '3', '4', '5', '6']);
+    $page->keys(HELP_PHONE, ['Tab'])->assertScript('document.activeElement.id', 'help_contact_hours');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys(HELP_HOURS, ['Tab'])
+        ->assertScript('document.activeElement.dataset.test', 'save-help-contact-button');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('@save-help-contact-button', ['Enter'])->assertSee('Pengaturan berhasil disimpan.');
+
+    expect(SystemSetting::query()->findOrFail('help_contact_phone')->value)->toBe('0751 123456');
+});
+
+it('NFR-01, domains/11-admin-settings/ui.md §2, §6: Kontak bantuan di 390/768/1440 tanpa scroll horizontal, tinggi kontrol sesuai lebar, tata letak label dan panel sama dengan seksi kuota, galat di bawah isian', function () {
+    settingAdmin(5);
+
+    $page = visit('/admin/settings');
+
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $minimum = $width < 768 ? 44 : 40;
+        $page->assertSeeIn(HELP_SECTION, 'Kontak bantuan')->assertSeeIn('@save-help-contact-button', 'Simpan');
+
+        $label = fn (string $section): string => "() => Math.round(document.querySelector('{$section} [data-test=\"settings-section-label\"]').getBoundingClientRect().right)";
+        $panel = fn (string $section): string => "() => Math.round(document.querySelector('{$section} [data-test=\"settings-section-panel\"]').getBoundingClientRect().left)";
+        $panelTop = fn (string $section): string => "() => Math.round(document.querySelector('{$section} [data-test=\"settings-section-panel\"]').getBoundingClientRect().top)";
+        $labelBottom = fn (string $section): string => "() => Math.round(document.querySelector('{$section} [data-test=\"settings-section-label\"]').getBoundingClientRect().bottom)";
+
+        if ($width >= 768) {
+            expect($page->script($panel(HELP_SECTION)))->toBeGreaterThanOrEqual($page->script($label(HELP_SECTION)), "lebar {$width}")
+                ->and($page->script($panel(HELP_SECTION)))->toBe($page->script($panel(SETTING_SECTION)), "lebar {$width} kolom panel sama dengan seksi kuota");
+        } else {
+            expect($page->script($panelTop(HELP_SECTION)))->toBeGreaterThanOrEqual($page->script($labelBottom(HELP_SECTION)), "lebar {$width}");
+        }
+        expect($page->script(settingHorizontalScroll()))->toBeFalse("lebar {$width}")
+            ->and($page->script(settingBox(HELP_PHONE, 'height')))->toBeGreaterThanOrEqual($minimum, "lebar {$width}")
+            ->and($page->script(settingBox(HELP_HOURS, 'height')))->toBeGreaterThanOrEqual($minimum, "lebar {$width}")
+            ->and($page->script(settingBox('[data-test="save-help-contact-button"]', 'height')))->toBeGreaterThanOrEqual($minimum, "lebar {$width}");
+
+        $page->press('@save-help-contact-button')->assertSeeIn('#help_contact_phone-error', 'Isi nomor bantuan klinik.');
+        $page->assertScript("() => document.querySelector('#help_contact_phone-error').getBoundingClientRect().top >= document.querySelector('#help_contact_phone').getBoundingClientRect().bottom", true);
+        expect($page->script(settingHorizontalScroll()))->toBeFalse("lebar {$width} dengan galat");
+    }
+});

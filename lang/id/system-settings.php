@@ -12,6 +12,10 @@ return [
         'required' => 'Pilih pengaturan yang akan diubah.',
         'enum' => 'Pengaturan ini tidak tersedia.',
     ],
+    'help_contact' => [
+        'phone_required' => 'Isi nomor bantuan klinik.',
+        'hours_max' => 'Jam layanan maksimal :max karakter.',
+    ],
     'value' => [
         'required' => 'Isi kuota default.',
         'integer' => 'Kuota default harus berupa bilangan bulat.',
