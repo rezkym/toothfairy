@@ -104,7 +104,7 @@ it('OPS-05, D-218, D-286: kontrak props — urut terbaru (created_at lalu id), b
         ->where('logs.meta.current_page', 1)->where('logs.meta.last_page', 1)->where('logs.meta.per_page', 10)->where('logs.meta.total', 3)->where('logs.meta.from', 1)->where('logs.meta.to', 3)
         ->where('options.log_names', collect([
             'auth' => 'Akun & login', 'medical-files' => 'Berkas medis', 'branches' => 'Cabang', 'patients' => 'Data pasien', 'access' => 'Hak akses',
-            'schedules' => 'Jadwal & sesi', 'tooth-conditions' => 'Kondisi gigi', 'reports' => 'Laporan', 'appointments' => 'Pendaftaran',
+            'medical-edit-rights' => 'Hak ubah rekam medis', 'schedules' => 'Jadwal & sesi', 'tooth-conditions' => 'Kondisi gigi', 'reports' => 'Laporan', 'appointments' => 'Pendaftaran',
             'doctor-settings' => 'Pengaturan dokter', 'system-settings' => 'Pengaturan sistem', 'medical-records' => 'Rekam medis',
             'consents' => 'Teks persetujuan', 'whatsapp' => 'WhatsApp',
         ])->map(fn (string $label, string $value): array => ['value' => $value, 'label' => $label])->values()->all())
@@ -299,6 +299,10 @@ dataset('log klinis atau pribadi yang dibatasi', [
         ['before' => ['nik' => 'RAHASIA-NIK-LAMA'], 'after' => ['nik' => 'RAHASIA-NIK-BARU', 'address' => 'RAHASIA-ALAMAT', 'birth_date' => '1990-01-01', 'gender' => 'female']],
         ['restricted' => true, 'info' => [], 'before' => null, 'after' => null, 'changed_fields' => ['address', 'birth_date', 'gender', 'nik']],
     ],
+    'ubah jenis gigi pasien (D-601: kelompok medical-records, isi tersembunyi penuh)' => [
+        'medical-records', 'update_patient_dentition', ['old' => 'RAHASIA-LAMA', 'new' => 'RAHASIA-BARU', 'visit_id' => 12],
+        ['restricted' => true, 'info' => [], 'before' => null, 'after' => null, 'changed_fields' => null],
+    ],
 ]);
 
 it('NFR-15, OPS-05, D-218 (K1/K4/K5): log klinis dan data pribadi hanya metadata — nilai tidak pernah ada di props', function (string $logName, string $description, array $properties, array $detail) {
@@ -477,8 +481,8 @@ it('OPS-05, D-218: setiap log_name yang ditulis aplikasi punya label jenis log',
     $names = array_values(array_unique($names));
     sort($names);
 
-    // D-241 (OQ-31): 14 jenis log (+ branches)
-    expect($names)->toHaveCount(14)->and(array_values(array_diff($names, array_keys(trans('audit-log.logs')))))->toBe([]);
+    // D-241 (OQ-31), D-600: 15 jenis log (14 lama + Hak ubah rekam medis)
+    expect($names)->toHaveCount(15)->and(array_values(array_diff($names, array_keys(trans('audit-log.logs')))))->toBe([]);
 });
 
 it('OPS-05, D-218: jumlah query tetap saat log bertambah (tanpa N+1; subjek tidak dimuat)', function () {

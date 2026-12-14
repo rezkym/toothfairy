@@ -144,7 +144,7 @@ it('ACCESS-06/10, D-86: delegasi Active scope sama termasuk kedaluwarsa dicabut 
             expect($delegation->getRawOriginal($column))->toBe($before[$delegation->id][$column]);
         }
         $audit = Activity::query()->where('subject_type', MedicalEditDelegation::class)->where('subject_id', $delegation->id)->sole();
-        expect($audit->log_name)->toBe('access')->and($audit->description)->toBe('revoke_medical_edit_delegation')
+        expect($audit->log_name)->toBe('medical-edit-rights')->and($audit->description)->toBe('revoke_medical_edit_delegation')
             ->and($audit->causer_type)->toBe(User::class)->and($audit->causer_id)->toBe($this->owner->id)
             ->and($audit->created_at->equalTo(now()))->toBeTrue()->and($audit->properties->all())->toEqual([
                 'giver_user_id' => $this->owner->id, 'receiver_user_id' => $this->assistant->id,

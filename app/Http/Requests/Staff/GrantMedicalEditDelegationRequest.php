@@ -25,8 +25,16 @@ class GrantMedicalEditDelegationRequest extends FormRequest
             'allowed_fields' => ['present', 'array', $this->validateAllowedFields(...)],
             'allowed_fields.*' => ['distinct', Rule::enum(MedicalRecordField::class)],
             'can_manage_visibility' => ['sometimes', 'boolean'],
-            // D-38: wajib dan di masa depan; tanpa batas maksimal.
-            'valid_until' => ['required', 'date', 'after:'.now()->toISOString()],
+            // D-38: wajib dan di masa depan; D-502/D-597: paling lama 30 hari dari sekarang.
+            'valid_until' => ['required', 'date', 'after:'.now()->toISOString(), 'before_or_equal:'.MedicalEditDelegation::maxValidUntil()->toISOString()],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'valid_until.before_or_equal' => trans('validation.custom.valid_until.before_or_equal', ['days' => MedicalEditDelegation::MAX_VALIDITY_DAYS]),
         ];
     }
 

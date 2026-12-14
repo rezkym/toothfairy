@@ -114,37 +114,41 @@ Test ini tidak boleh dimatikan atau dilonggarkan agar hijau. Bila gagal, cari ak
 - **Zona waktu.** Fixture rentang tanggal memakai zona klinik (`config('clinic.timezone')`), bukan UTC. Batas awal inklusif dan akhir eksklusif diuji di `OperationalReportTest.php:157` dan `AuditLogTest.php:145`.
 - **Berkas ekspor.** Isi CSV dan XLSX dibandingkan dengan hasil Action yang sama (`ReportExportTest.php:132`, `:146`); PDF diperiksa lewat view dan penanda isi, bukan piksel (`:155`, `:170`).
 - **Selisih komentar kode.** Komentar di `resources/js/components/reports/report-filters.tsx:17` menyebut Reset "kembali ke Periode Hari", sedangkan perilaku yang diuji membuang parameter dan server memakai `week` (`report-filters.test.tsx:325`). Dokumen mengikuti perilaku yang diuji.
-- **Jumlah kelompok.** Komentar di `resources/js/components/admin/audit-log-options.ts:42` menyebut 13 jenis log; test Admin dan Superadmin menyebut 14 (`AuditLogBranchScopeTest.php:167`) dan katalog di `lang/id/audit-log.php:32–47` memuat 14. Dokumen memakai 14.
+- **Jumlah kelompok.** Komentar di `resources/js/components/admin/audit-log-options.ts:42` menyebut 13 jenis log; test Admin dan Superadmin menyebut 15 (`AuditLogBranchScopeTest.php`) dan katalog di `lang/id/audit-log.php` memuat 15. Dokumen memakai 15.
 
-### Pembersihan catatan audit (masa simpan sekarang)
+### Pembersihan catatan audit dan masa simpan per kelompok
 
 | Kebutuhan | Yang dibuktikan | Berkas test |
 |---|---|---|
-| Masa simpan | Catatan lebih tua dari 365 hari terhapus untuk semua kelompok selain medis; `log_name` kosong ikut aturan 365 hari; tepat di batas dan lebih baru tetap; `medical-records` dan `medical-files` tetap selamanya; perintah manual tidak pernah menghapus log medis; jadwal harian 03:00 zona klinik | `tests/Feature/Admin/CleanAuditLogsTest.php:33`, `:43`, `:53`, `:67`, `:75`, `:79`, `:93`, `:104`, `:116`, `:129` |
-| Masa simpan | Pembersihan menghapus baris penghubung lewat cascade FK tanpa yatim; log medis tetap | `ActivityLogBranchesTest.php:261` |
+| Masa simpan bawaan | Catatan lebih tua dari 365 hari terhapus untuk sebelas kelompok yang dapat diatur dan `log_name` tak dikenal (dataset `CLEANABLE_LOG_NAMES`, tanpa `system-settings`); `log_name` kosong ikut 365 hari; tepat di batas dan lebih baru tetap | `tests/Feature/Admin/CleanAuditLogsTest.php` |
+| Kelompok terkunci | `RETAINED_LOG_NAMES` memuat empat kelompok; `medical-records`, `medical-files`, `medical-edit-rights`, `system-settings` tidak pernah terhapus, termasuk saat peta di database memuat angka untuk mereka dan oleh perintah manual dengan argumen `log` atau `--days` | `CleanAuditLogsTest.php` |
+| Masa simpan per kelompok | Tiap kelompok memakai nilainya sendiri (batas tepat N × 365 hari tetap); Selamanya (`null`) tidak terhapus; kelompok yang tidak ada di peta = 365 hari; `--days` hanya untuk `log_name` kosong atau tak dikenal; argumen `log` memakai pengaturan kelompok itu; jumlah terhapus pada keluaran perintah | `CleanAuditLogsTest.php` |
+| Jadwal dan konfigurasi | Jadwal harian 03:00 zona klinik tanpa mutex; `clean_after_days = 365`; Action proyek terpasang | `CleanAuditLogsTest.php` |
+| Cascade | Pembersihan menghapus baris penghubung lewat cascade FK tanpa yatim; log medis tetap | `ActivityLogBranchesTest.php` |
+| Simpan masa simpan | Rute `PATCH admin/settings/audit-retention`: simpan satu kelompok, baris dibuat bila belum ada, pengubah tercatat, audit `update_audit_retention` whitelist, toast server; peta kelompok lain tidak berubah; nilai sama (termasuk bawaan) tanpa tulis dan tanpa audit; memperpendek (termasuk dari Selamanya) wajib `confirm_shorten`, memperpanjang tidak; kelompok terkunci dan `log_name` lain 422; nilai di luar pilihan (30, 365, 400, 0, pecahan, teks, boolean, array) 422; Admin, dokter, asisten, pasien, pemegang izin langsung, dan Superadmin tanpa izin 403; audit gagal membatalkan simpan; simpan tidak menghapus catatan; catatan perubahan tampil di halaman Audit log | `tests/Feature/Admin/AuditRetentionUpdateTest.php` |
+| Nilai lama dari baris terkunci | Superadmin lain menyimpan di antara bacaan pertama dan kunci: memperpendek dari nilai yang baru itu tetap wajib `confirm_shorten` dan audit `before` memuat nilai baris terkunci; satu proses, pendengar query pada koneksi bawaan menulis dan commit lewat koneksi kedua tepat setelah SELECT pertama ke `system_settings` (suite Concurrency, tanpa transaksi pembungkus). Pengurai nilai tersimpan `AuditRetention::fromValue` diuji terpisah | `tests/Concurrency/AuditRetentionLockedReadTest.php`; `tests/Unit/Support/AuditRetentionTest.php` |
+| Teks pesan galat | Pesan pilihan masa simpan yang tidak sah memuat pilihan dari `AuditRetention::YEARS` dengan teks tetap; `log_name` berspasi di tepi tidak diuji sebagai tak sah karena middleware `TrimStrings` memangkasnya menjadi nama yang sah | `tests/Feature/Admin/AuditRetentionMessageTest.php` |
+| Rute kuota | Kunci `audit_retention` lewat `PATCH admin/settings` ditolak 422 (baris ada maupun belum), nilai tidak berubah | `AuditRetentionUpdateTest.php` |
+| Prop layar | `auditRetention` di `GET admin/settings`: 15 baris berurutan, empat terkunci tanpa `estimates`, nilai tersimpan dibaca, `estimates` hanya pilihan yang lebih pendek dengan hitungan benar (tepat batas tidak dihitung), jumlah query tetap, hanya bidang whitelist, prop kuota tidak berubah | `tests/Feature/Admin/AuditRetentionPropsTest.php` |
+| Kunci pengaturan | `SystemSettingKey` memuat `default_session_capacity` dan `audit_retention` | `tests/Unit/Enums/SystemSettingKeyTest.php` |
+
+**Kelompok `medical-edit-rights`** ([spec.md](spec.md) §4.4, §6.1)
+
+| Kebutuhan | Yang dibuktikan | Berkas test |
+|---|---|---|
+| Penulisan | Lima aksi delegasi (termasuk pencabutan berantai dari `revoke_assignment`) tercatat di `medical-edit-rights`; `revoke_assignment` tetap di `access` | `MedicalEditDelegationTest.php`, `MedicalEditDelegationRequestTest.php`, `RevokeAssignmentTest.php` (di `tests/Feature/Assistants/`) |
+| Pemindahan catatan lama | Hanya `log_name` yang berubah; `revoke_assignment` dan aksi `access` lain tetap; tidak ada baris dihapus atau ditambah; baris penghubung tetap; idempoten; `down()` mengembalikan; berkas migrasi tanpa DELETE | `tests/Feature/Database/AuditLogGroupMigrationTest.php` |
+| Visibilitas | Admin cabang melihat catatan cabangnya saja; dokter dan asisten melihat catatan praktiknya; kelompok tampil di filter Jenis log (15 jenis bagi Superadmin); bukan log medis untuk Admin; pemetaan cabang dan praktik sama seperti dulu di `access` | `AuditLogBranchScopeTest.php`, `AuditLogPracticeScopeTest.php`, `AuditLogFailClosedTest.php`, `AuditLogTest.php`, `ActivityLogBranchesTest.php`, `ActivityLogPracticesTest.php` |
+
+**Jenis gigi** ([spec.md](spec.md) §4.4; D-601)
+
+| Kebutuhan | Yang dibuktikan | Berkas test |
+|---|---|---|
+| Penulisan dan isi tersembunyi | `update_patient_dentition` ditulis ke `medical-records`; isinya tersembunyi penuh di halaman Audit log (hanya metadata); Admin, dokter, dan asisten tetap tidak melihatnya, juga dengan baris penghubung (pertahanan lapis kedua) | `tests/Feature/Periodontal/PatientDentitionTest.php`, `AuditLogTest.php` |
 
 ### Harapan test untuk pekerjaan kode yang disetujui, belum di kode
 
 Test ditulis lebih dulu dan merah, lalu kode mengikutinya. Harapan di bawah diambil dari keputusan, bukan dari perilaku kode. Layar dan validasi pengaturan masa simpan diuji di [11-admin-settings/tests.md](../11-admin-settings/tests.md).
-
-**Masa simpan per kelompok** ([spec.md](spec.md) §4.4)
-- Catatan kelompok terkunci yang lebih tua dari 10 tahun tidak terhapus oleh pembersihan terjadwal maupun manual.
-- Kelompok diatur 1 tahun: catatan lebih tua dari 365 hari terhapus, yang lebih baru tetap. Nilai "Selamanya": tidak ada yang terhapus. Kelompok yang diatur 5 tahun tidak memengaruhi kelompok lain yang diatur 1 tahun.
-- Mengirim nilai untuk kelompok terkunci ditolak 422, nilai tidak berubah, tanpa audit.
-- Nilai di luar daftar pilihan (mis. 30 hari, 400 hari) ditolak.
-- Non-Superadmin (Admin, dokter, asisten, pasien) mendapat 403 untuk mengubah masa simpan.
-- Perubahan tercatat di `system-settings` dengan nilai lama dan baru; nilai sama tanpa audit.
-- Memperpendek tanpa konfirmasi tidak tersimpan; dengan konfirmasi tersimpan; jumlah perkiraan sama dengan catatan yang melewati batas baru.
-- Saat fitur dipasang tanpa diubah, pembersihan 11 kelompok yang dapat diatur tetap 365 hari seperti sekarang; hanya 11 kelompok itu yang tetap di dataset `CleanAuditLogsTest.php:28–31` (`CLEANABLE_LOG_NAMES`, dipakai test `:33`).
-- `system-settings` terkunci selamanya, padahal dataset `CleanAuditLogsTest.php:28–31` sekarang memuatnya dan test `:33` mengharapkan catatannya terhapus setelah 365 hari. Dataset itu harus mengeluarkan `system-settings` dan kelompok itu diuji sebagai kelompok terkunci (tidak terhapus), dengan harapan dari keputusan, bukan dari perilaku kode.
-- Baris "Pengiriman WhatsApp" bawaan 1 tahun, dibersihkan pada jadwal harian, tidak terkunci; uji bersama [12-whatsapp-service/tests.md](../12-whatsapp-service/tests.md).
-
-**Kelompok "Hak ubah rekam medis"** ([spec.md](spec.md) §4.4, §6.1)
-- Lima aksi delegasi edit medis tercatat di kelompok baru. Kelompok `revoke_assignment` sendiri bukan harapan test sampai batasnya ditetapkan saat implementasi (usulan: tetap di `access`).
-- Pemindahan catatan lama: jumlah baris `activity_log` sebelum sama dengan sesudah, `properties` identik, hanya nama kelompok yang berubah, baris penghubung cabang tetap.
-- Visibilitas kelompok baru sama dengan visibilitas aksi delegasi di `access` sebelum perubahan (Superadmin; Admin untuk cabangnya; dokter dan asisten untuk praktiknya) dan bukan log medis.
-- Catatan kelompok baru tidak pernah dihapus oleh pembersihan.
-- Riwayat jenis gigi (`update_patient_dentition`) lama dan baru berada di kelompok jejak medis yang tidak dibersihkan; test label dan test lingkup tetap hijau.
 
 **Audit aksi WhatsApp baru** ([spec.md](spec.md) §4.6)
 - Setiap aksi baru (scan QR, sambung ulang, hapus sesi cabang, "Kirim sekarang", "Kirim ulang") menulis satu catatan di kelompok `whatsapp` dengan properti tanpa QR, nomor lengkap, isi pesan, URL, dan secret.

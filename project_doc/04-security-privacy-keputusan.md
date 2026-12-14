@@ -87,6 +87,11 @@ Format: `D-xx — alasan satu kalimat`. Keputusan di bagian ini jangan "diperbai
 **Audit**
 
 - D-451 — Masa simpan audit diatur per kelompok oleh Superadmin; empat kelompok terkunci selamanya, sebelas lainnya bawaan 365 hari dengan pilihan tetap, memperpendek wajib peringatan dan konfirmasi.
+- D-600 — Lima aksi delegasi edit medis ditulis ke kelompok `medical-edit-rights` (catatan lama dipindah satu kali, hanya `log_name`); `revoke_assignment` tetap di `access`. Rincian dan alasan: [10-reports-audit/spec.md](domains/10-reports-audit/spec.md) §7.
+- D-601 — `update_patient_dentition` ditulis ke `medical-records` (jejak lama dipindah dari `patients`), isi tetap tersembunyi penuh, hak lihat tidak berubah.
+- D-602 — Masa simpan tersimpan di satu kunci `audit_retention` (peta `log_name` → tahun atau Selamanya); tanpa kunci atau kelompok = 1 tahun; `log_name` tak dikenal tetap 365 hari.
+- D-603 — Simpan masa simpan lewat rute tersendiri, satu kelompok per permintaan; kelompok terkunci dan nilai di luar pilihan ditolak di server; memperpendek wajib konfirmasi; diaudit di `system-settings`.
+- D-604 — Layar membaca prop `auditRetention` (15 baris dengan perkiraan jumlah catatan per pilihan yang lebih pendek).
 - D-418 — 365 hari dikonfirmasi sebagai nilai bawaan audit nonmedis; kebijakan data nyata ([OQ-10](09-open-items.md#oq-10)) tetap terbuka.
 - D-544 — Riwayat jadwal mundur bukan catatan aktivitas dan tidak ikut pembersihan otomatis; alasan: masa simpan bawaan akan menghapusnya sebelum terpakai untuk perkiraan, dan penghapusannya kelak hanya mengikuti [OQ-10](09-open-items.md#oq-10).
 - D-482 — Catatan pengiriman WhatsApp punya baris masa simpan sendiri bawaan 1 tahun dan bukan kelompok terkunci.

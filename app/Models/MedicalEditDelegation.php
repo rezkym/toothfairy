@@ -26,6 +26,15 @@ class MedicalEditDelegation extends Model
     /** Jendela "segera berakhir" pil perhatian tab Delegasi `staff/delegations` [D-333]. */
     public const int ENDING_SOON_HOURS = 24;
 
+    /** Masa berlaku izin edit (diberi maupun diminta) paling lama sekian hari dari saat dibuat [D-502, D-597]. */
+    public const int MAX_VALIDITY_DAYS = 30;
+
+    /** Batas akhir `valid_until` dan `requested_valid_until` untuk izin yang dibuat sekarang [D-597]. */
+    public static function maxValidUntil(): CarbonImmutable
+    {
+        return now()->addDays(self::MAX_VALIDITY_DAYS);
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {

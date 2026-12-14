@@ -63,7 +63,7 @@ it('gagal-tertutup: role dokter tanpa profil dokter tidak melihat catatan apa pu
 
     $this->actingAs($viewer)->get('/admin/audit-log')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('logs.data', [])->where('scope', 'practice')->where('practice_roles', ['doctor'])->where('can_view_medical_logs', false)
-        ->where('options.log_names', fn ($names) => collect($names)->pluck('value')->sort()->values()->all() === ['access', 'appointments', 'doctor-settings', 'schedules']));
+        ->where('options.log_names', fn ($names) => collect($names)->pluck('value')->sort()->values()->all() === ['access', 'appointments', 'doctor-settings', 'medical-edit-rights', 'schedules']));
     $this->actingAs($viewer)->get('/admin/audit-log?log_name=medical-records')->assertSessionHasErrors('log_name');
     $this->actingAs($viewer)->get('/admin/audit-log?log_name=schedules')->assertOk()->assertInertia(fn (Assert $page) => $page->where('logs.data', []));
 });

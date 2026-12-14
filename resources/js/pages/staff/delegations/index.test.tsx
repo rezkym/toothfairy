@@ -42,6 +42,8 @@ vi.mock('@inertiajs/react', () => ({
         url: pageState.url,
         props: {
             errors: {},
+            maxDelegationValidUntil: '2026-12-31T16:00:00.000000Z',
+            clinicTimezone: 'Asia/Jakarta',
             auth: {
                 user:
                     pageState.audience === 'doctor'

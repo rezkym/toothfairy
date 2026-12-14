@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: layar apa yang dimiliki domain ini (Pengaturan sistem, Teks persetujuan, status WhatsApp admin), apa susunan, komponen, teks, keadaan, dan perilaku di 390/768/1440 px. |
-| Sumber kebenaran | `resources/js/pages/admin/{settings,whatsapp}.tsx`, `resources/js/pages/admin/consent-texts/{index,show}.tsx`, `resources/js/components/admin/{settings-section,consent-text-table,consent-text-editor,consent-text-preview,consent-text-activate,whatsapp-status-card,whatsapp-delivery-table,whatsapp-pairing-reset-dialog,admin-list-section}.tsx`, `resources/js/components/consents/consent-text-body.tsx`, `resources/js/components/{nav-items,nav-groups}.ts`, `database/seeders/ConsentTextSeeder.php`, `lang/id/whatsapp.php` |
+| Sumber kebenaran | `resources/js/pages/admin/{settings,whatsapp}.tsx`, `resources/js/pages/admin/consent-texts/{index,show}.tsx`, `resources/js/components/admin/{settings-section,audit-retention-section,audit-retention-shorten-dialog,consent-text-table,consent-text-editor,consent-text-preview,consent-text-activate,whatsapp-status-card,whatsapp-delivery-table,whatsapp-pairing-reset-dialog,admin-list-section}.tsx`, `resources/js/components/consents/consent-text-body.tsx`, `resources/js/components/{nav-items,nav-groups}.ts`, `database/seeders/ConsentTextSeeder.php`, `lang/id/whatsapp.php` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [spec.md](spec.md), [backend.md](backend.md), [tests.md](tests.md), [12-whatsapp-service/ui.md](../12-whatsapp-service/ui.md), [01-auth-account/ui.md](../01-auth-account/ui.md), [02-access-organization/ui.md](../02-access-organization/ui.md), [03-schedule-sessions/ui.md](../03-schedule-sessions/ui.md), [design/03-layout-navigation.md](../../design/03-layout-navigation.md), [design/04-components/03-tables-lists.md](../../design/04-components/03-tables-lists.md), [design/04-components/04-data-table.md](../../design/04-components/04-data-table.md), [design/05-ux-writing.md](../../design/05-ux-writing.md), [design/06-accessibility.md](../../design/06-accessibility.md) |
 
@@ -15,12 +15,12 @@ Berkas ini memisahkan **A. Keadaan sekarang (kode)** dan **B. Rancangan disetuju
 
 | Layar | Route (nama) | Berkas page | Izin menu |
 |---|---|---|---|
-| Pengaturan sistem | `GET /admin/settings` (`admin.settings.index`); simpan `PATCH` (`admin.settings.update`) | `resources/js/pages/admin/settings.tsx` | `settings.manage` |
+| Pengaturan sistem | `GET /admin/settings` (`admin.settings.index`); simpan kuota `PATCH` (`admin.settings.update`); simpan masa simpan catatan aktivitas `PATCH /admin/settings/audit-retention` (`admin.settings.audit-retention.update`) | `resources/js/pages/admin/settings.tsx` | `settings.manage` |
 | Teks persetujuan: daftar versi | `GET /admin/consent-texts` (`admin.consent-texts.index`) | `resources/js/pages/admin/consent-texts/index.tsx` | `consent-texts.manage` |
 | Teks persetujuan: detail dan editor satu versi | `GET /admin/consent-texts/{consentText}` (`admin.consent-texts.show`); simpan versi baru `POST` (`store`); aktifkan `POST` (`activate`) | `resources/js/pages/admin/consent-texts/show.tsx` | `consent-texts.manage` |
 | WhatsApp (status koneksi, QR, pengiriman OTP, Pairing ulang) | `GET /admin/whatsapp` (`admin.whatsapp.show`); `POST /admin/whatsapp/pairing-reset` (`admin.whatsapp.pairing-reset`) | `resources/js/pages/admin/whatsapp.tsx` | `whatsapp.manage` |
 
-Judul halaman (`<Head title>`) dan breadcrumb: "Pengaturan sistem", "Teks persetujuan" (detail: "Teks persetujuan versi n"; breadcrumb "Beranda › Teks persetujuan › Versi n"), "WhatsApp" (`settings.tsx:28,128-131`, `index.tsx:33`, `show.tsx:98-111`, `whatsapp.tsx:56`). Judul tab menjadi "{judul} · {nama klinik}" ([spec.md](spec.md) §4.A.6).
+Judul halaman (`<Head title>`) dan breadcrumb: "Pengaturan sistem", "Teks persetujuan" (detail: "Teks persetujuan versi n"; breadcrumb "Beranda › Teks persetujuan › Versi n"), "WhatsApp" (`settings.tsx:32,132-139`, `index.tsx:33`, `show.tsx:98-111`, `whatsapp.tsx:56`). Judul tab menjadi "{judul} · {nama klinik}" ([spec.md](spec.md) §4.A.6).
 
 **Menu.** Item berada di grup menu Administrasi sebagai satu simpul bersarang: "Pengaturan sistem" (ikon `SlidersHorizontal`, `data-test="nav-admin-settings"`) dengan anak "Kondisi gigi" (milik [07-odontogram](../07-odontogram/ui.md)), "Teks persetujuan" (ikon `ScrollText`, `nav-admin-consent-texts`, aktif juga untuk `/admin/consent-texts/`), dan "WhatsApp" (ikon `MessageCircle`, `nav-admin-whatsapp`). Tiap item tampil menurut izinnya sendiri: `settings.manage`, `consent-texts.manage`, `whatsapp.manage` (`resources/js/components/nav-items.ts:195-227`; `resources/js/components/nav-groups.ts:192-211`). Urutan dan aturan grup: [design/03-layout-navigation-sidebar.md](../../design/03-layout-navigation-sidebar.md) §2.1 Sidebar.
 
@@ -34,7 +34,7 @@ Domain ini tidak memiliki halaman pendaftaran atau Lupa sandi. Halaman Lupa sand
 |---|---|---|---|
 | Kuota per cabang (di Pengaturan sistem) | Superadmin: semua cabang. Admin cabang: cabangnya. | Tabel satu baris per cabang dengan kolom kuota awal dan batas maksimal (maksimal 10), menggantikan seksi global "Kuota default sesi"; tiap baris menampilkan siapa dan kapan terakhir mengubah, mis. "Diubah Admin cabang Bukittinggi, 12 Des 10.15", tanpa lonceng. Superadmin menetapkan nilai, menerapkan ke semua cabang atau satu cabang; Admin cabang hanya mengubah cabangnya ([spec.md](spec.md) §4.B.1). | `[VERIFIKASI saat tiket]` |
 | Kontak bantuan (di Pengaturan sistem) | Superadmin | "Nomor bantuan klinik" dan "Jam layanan" (opsional). | `[VERIFIKASI saat tiket]` |
-| Masa simpan catatan aktivitas (di Pengaturan sistem) | Superadmin | Satu baris per kelompok catatan aktivitas dengan pilihan masa simpan; empat kelompok terkunci; baris "Pengiriman WhatsApp". | `[VERIFIKASI saat tiket]` |
+| Baris "Pengiriman WhatsApp" di seksi Masa simpan catatan aktivitas (Pengaturan sistem) | Superadmin | Satu baris tambahan dengan pilihan masa simpan yang sama (bawaan 1 tahun, bukan kelompok terkunci), satu pekerjaan dengan paket WhatsApp ([12-whatsapp-service/ui.md](../12-whatsapp-service/ui.md) §1.B). Seksinya sendiri sudah ada (§2.A). | `[VERIFIKASI saat tiket]` |
 
 Layar WhatsApp baru (tabel per nomor dan "Antrean pesan WhatsApp") dimiliki [12-whatsapp-service/ui.md](../12-whatsapp-service/ui.md) §1.B dan §2.B; halaman `admin/whatsapp` di bagian A berubah bentuk bila layar itu berjalan (kode terpisah). Hak per aksi: [spec.md](spec.md) §4.B.4. Lonceng peringatan sambungan bermasalah dan pulih (nomor utama ke Superadmin; nomor cabang ke Admin cabang itu dan Superadmin) dimiliki [09-notifications/ui.md](../09-notifications/ui.md) dan [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md); domain ini hanya menautkan.
 
@@ -46,7 +46,9 @@ Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-
 
 Semua halaman memakai kerangka admin yang sama: satu `h1` (tampil mulai 1024 px di isi halaman; di bawah 1024 px judul ada di top bar), lalu isi dengan jarak vertikal `space-y-6`.
 
-**Pengaturan sistem** (`settings.tsx:30-121`). Satu seksi `SettingsSection` (`settings-section.tsx`): baris label di kiri (judul `h2` dan deskripsi abu) dan panel kartu di kanan (radius 16, tanpa bayangan; padding 20, ponsel 16). Mulai 768 px dua kolom 1/3 : 2/3 (`md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]`), di bawahnya bertumpuk. Isi panel: label "Kuota default", satu field angka (lebar maksimal `max-w-xs` mulai 768 px), teks bantuan di bawah field, galat di bawah field, galat `key` di atas tombol, tombol "Simpan" rata kanan mulai 768 px dan selebar penuh di ponsel. Field dan tombol hanya berisi satu pengaturan; tidak ada seksi lain.
+**Pengaturan sistem** (`settings.tsx:27-130`). Satu seksi `SettingsSection` (`settings-section.tsx`): baris label di kiri (judul `h2` dan deskripsi abu) dan panel kartu di kanan (radius 16, tanpa bayangan; padding 20, ponsel 16). Mulai 768 px dua kolom 1/3 : 2/3 (`md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]`), di bawahnya bertumpuk. Isi panel: label "Kuota default", satu field angka (lebar maksimal `max-w-xs` mulai 768 px), teks bantuan di bawah field, galat di bawah field, galat `key` di atas tombol, tombol "Simpan" rata kanan mulai 768 px dan selebar penuh di ponsel. Seksi ini hanya berisi satu pengaturan; seksi kedua, Masa simpan catatan aktivitas, ada di bawahnya (paragraf berikut).
+
+**Masa simpan catatan aktivitas** (`audit-retention-section.tsx`, `audit-retention-shorten-dialog.tsx`; kontrak props [backend.md](backend.md) §5.A). `SettingsSection` dengan `id="audit-retention"` tepat di bawah seksi kuota: baris label kiri dan panel kartu kanan seperti seksi kuota. Panel berisi daftar `ul` dengan 15 baris menurut urutan prop `auditRetention`, dipisah garis `--rule`, bukan Data Table. Tiap baris: label kelompok (14 px/500) dan kontrol; mulai 768 px label di kiri dan kontrol di kanan (lebar 192 px), di bawah 768 px label di atas dan kontrol selebar baris. Empat kelompok terkunci (`medical-records`, `medical-files`, `medical-edit-rights`, `system-settings`) menampilkan teks "Selamanya" dan badge netral "Terkunci", tanpa pilihan. Sebelas kelompok lain memakai `Select` dengan enam pilihan tetap (1, 2, 3, 5, 10 tahun, Selamanya); pemicu setinggi kontrol (`CONTROL_SIZE`: 44 px di bawah 768 px, 40 px dari 768 px) dan tiap pilihan `min-h-11 md:min-h-10`. Seksi ini tidak punya tombol utama atau tombol Simpan: tiap pilihan terkirim saat dipilih. Memperpanjang (termasuk ke Selamanya) langsung terkirim lewat `PATCH` tanpa dialog. Memperpendek, termasuk dari Selamanya, membuka dialog konfirmasi dan baru terkirim dengan `confirm_shorten` setelah dikonfirmasi. Nilai `Select` selalu mengikuti prop dari server, sehingga dialog yang dibatalkan membiarkan `Select` di nilai lama. Selama permintaan berjalan semua `Select` nonaktif. Menyimpan tidak menghapus apa pun; catatan lama dihapus hanya oleh pembersihan harian pukul 03.00 ([spec.md](spec.md) §4.B.3).
 
 **Daftar teks persetujuan** (`consent-texts/index.tsx:35-63`): header berisi `h1` dan tombol utama "Buat versi baru" (ikon `Plus`; selebar penuh di ponsel, rata kanan mulai 768 px; tidak tampil bila daftar kosong), paragraf penjelas, lalu `ConsentTextTable` (kolom cari otomatis dan Data Table berpaginasi). Kolom: Versi, Judul, Dibuat, Diterbitkan, Status, dan satu kolom aksi tersembunyi dari tampilan ("Aksi" hanya untuk pembaca layar) berisi tombol ghost "Buka". Di ponsel setiap baris menjadi kartu tiga baris: baris 1 versi, judul, status; baris 2 "Dibuat: …"; baris 3 "Diterbitkan: …"; tombol "Buka" di sisi kanan (`consent-text-table.tsx:54-115`). Urutan baris mengikuti server: versi terbesar dulu; tanpa urut kolom.
 
@@ -62,7 +64,7 @@ Tidak ada tombol utama di halaman WhatsApp: "Pairing ulang" adalah tombol outlin
 
 - **Kuota per cabang:** tabel di dalam halaman Pengaturan sistem; kolom cabang, kuota awal, batas maksimal, dan tanda "Diubah <siapa>, <kapan>", dan bagi Superadmin juga tindakan terapkan ke semua atau satu cabang. Susunan rinci `[VERIFIKASI saat tiket]` ([spec.md](spec.md) §4.B.1).
 - **Kontak bantuan:** satu seksi dengan dua field (nomor, jam layanan opsional) memakai `SettingsSection` yang sama.
-- **Masa simpan:** satu seksi dengan satu baris per kelompok: label kelompok, pilihan masa simpan (1, 2, 3, 5, 10 tahun, Selamanya; tanpa angka bebas), dan penanda terkunci untuk empat kelompok. Memendekkan memunculkan dialog konfirmasi dengan perkiraan jumlah catatan yang akan terhapus. Baris "Pengiriman WhatsApp" ditambahkan.
+- **Masa simpan:** seksinya sudah ada (§2.A); yang menyusul hanya baris "Pengiriman WhatsApp" (bawaan 1 tahun, bukan kelompok terkunci) di seksi yang sama, satu pekerjaan dengan paket WhatsApp.
 - Susunan layar WhatsApp baru: [12-whatsapp-service/ui.md](../12-whatsapp-service/ui.md) §2.B.
 
 ## 3. Komponen domain
@@ -74,6 +76,8 @@ Komponen berada di `resources/js/components/admin/` kecuali disebut lain. Kompon
 | Komponen (berkas) | Dipakai di | Isi dan props utama |
 |---|---|---|
 | `SettingsSection` (`settings-section.tsx`) | Pengaturan sistem | `id`, `title`, `description`, `children`; baris label kiri + panel kartu kanan; `data-test` `settings-section-{id}`, `settings-section-label`, `settings-section-panel` |
+| `AuditRetentionSection` (`audit-retention-section.tsx`) | Pengaturan sistem | `rows` (prop `auditRetention`, 15 baris); mengekspor tipe `AuditRetentionRow`; memegang keadaan memproses, galat baris, dan dialog; `PATCH` lewat `router.patch` dengan `preserveScroll`; `data-test` `audit-retention-row-{log_name}`, `-label-`, `-control-`, `-select-` |
+| `AuditRetentionShortenDialog` (`audit-retention-shorten-dialog.tsx`) | seksi masa simpan | `target` (`logName`, `label`, `retention`, `estimate`), `open`, `processing`, `error`, `onConfirm`, `onOpenChange`, `onCloseAutoFocus`; tipe `ShortenTarget`; hanya tampilan, permintaan dikirim `AuditRetentionSection` |
 | `ConsentTextTable` (`consent-text-table.tsx`) | daftar teks persetujuan | `texts` (paginator), `q`; mengekspor tipe `ConsentTextRow` (`id`, `consent_type`, `version`, `title`, `is_active`, `published_at`, `created_at`) |
 | `ConsentTextEditor` (`consent-text-editor.tsx`) | detail versi | `consentType`, `title`, `body`, `changed`, `onTitleChange`, `onBodyChange`; form `POST store`; keadaan judul dan isi dimiliki halaman agar pratinjau hidup |
 | `ConsentTextPreview` (`consent-text-preview.tsx`) | detail versi | `title`, `body`; kartu pratinjau pasien |
@@ -88,12 +92,13 @@ Perilaku penting:
 - **Badge status** mengikuti nada tetap di [design/04-components/](../../design/04-components/): koneksi `connected` success, `disconnected` danger, `needs_pairing` warning (`whatsapp-status-card.tsx:51-55`); pengiriman `queued` neutral, `attempted` info, `accepted_by_client` success, `failed` dan `connection_disconnected` danger (`whatsapp-delivery-table.tsx:28-34`); versi teks Aktif success, Nonaktif neutral (`consent-text-table.tsx:90`).
 - **Dialog Aktifkan:** fokus awal di "Kembali" (bukan tombol aksi), fokus kembali ke tombol pemicu saat ditutup; selama proses tombol konfirmasi nonaktif; galat tampil sebagai alert di dalam dialog (tanpa toast); sukses menutup dialog dan toast datang dari server (`consent-text-activate.tsx:21-97,135-141`).
 - **Dialog Pairing ulang:** fokus awal di "Kembali"; setelah ditutup fokus kembali ke tombol pemicu, atau ke judul "Status koneksi" bila tombol sudah hilang (status berubah menjadi Perlu pairing) agar fokus tidak jatuh ke `body` (`whatsapp.tsx:82-93`; `whatsapp-pairing-reset-dialog.tsx:48-90`).
-- **Galat form** (Pengaturan sistem, editor teks): galat server tampil di bawah field dengan `aria-invalid` dan `aria-describedby`, dan fokus pindah ke field berisi galat pertama (`FocusFirstError`, `errorProps`; `settings.tsx:51-86`, `consent-text-editor.tsx:45-107`).
+- **Galat form** (Pengaturan sistem, editor teks): galat server tampil di bawah field dengan `aria-invalid` dan `aria-describedby`, dan fokus pindah ke field berisi galat pertama (`FocusFirstError`, `errorProps`; `settings.tsx:55-90`, `consent-text-editor.tsx:45-107`).
+- **Dialog Perpendek masa simpan:** fokus awal di "Kembali" (bukan tombol aksi); Esc atau "Kembali" membatalkan, `Select` tetap di nilai lama, dan fokus kembali ke `Select` kelompok itu; saat memilih pilihan yang lebih pendek, `Select` tidak merebut kembali fokus ke pemicunya (fokus awal dialog menang). Tombol konfirmasi destruktif, nonaktif dengan spinner selama proses; galat server tampil sebagai alert danger di dalam dialog, tanpa toast ganda; sukses menutup dialog dan toast datang dari server. Perkiraan jumlah dibaca dari `estimates` baris itu; bila kunci pilihan yang lebih pendek tidak ada, komponen melempar `Error` saat render (galat kontrak backend, kegagalan keras: tidak menebak 0 dan tidak mengganti dengan kalimat tanpa angka).
 - **Waktu** ditampilkan zona klinik lewat `formatDateTime` dan `clinicTimezone`; nomor pengirim lewat `formatPhone` (simpan `62…`, tampil `0…` dikelompokkan 4-4-sisa; [01-auth-account](../01-auth-account/spec.md) memiliki aturan nomor HP).
 
 ### B. Rancangan disetujui
 
-Komponen baru untuk tabel kuota per cabang, seksi Kontak bantuan, dan seksi masa simpan `[VERIFIKASI saat tiket]`; `SettingsSection` dipakai ulang untuk seksi baru. Komponen layar WhatsApp baru: [12-whatsapp-service/ui.md](../12-whatsapp-service/ui.md) §3.
+Komponen baru untuk tabel kuota per cabang dan seksi Kontak bantuan `[VERIFIKASI saat tiket]`; `SettingsSection` dipakai ulang untuk seksi baru (seksi masa simpan sudah memakainya). Komponen layar WhatsApp baru: [12-whatsapp-service/ui.md](../12-whatsapp-service/ui.md) §3.
 
 ## 4. Teks UI khusus domain
 
@@ -113,6 +118,25 @@ Teks baku umum (tombol, galat umum, kolom cari, paginasi, pemilih tanggal) ada d
 | Tombol | Simpan |
 | Toast sukses | Pengaturan berhasil disimpan. |
 | Galat | Pilih pengaturan yang akan diubah. / Pengaturan ini tidak tersedia. / Isi kuota default. / Kuota default harus berupa bilangan bulat. / Kuota default minimal 1. / Kuota default maksimal 65535. |
+
+**Pengaturan sistem: masa simpan catatan aktivitas** (`audit-retention-section.tsx`, `audit-retention-shorten-dialog.tsx`; `lang/id/system-settings.php`)
+
+| Elemen | Teks |
+|---|---|
+| Judul seksi | Masa simpan catatan aktivitas |
+| Deskripsi seksi | Catatan aktivitas yang lebih lama dari masa simpannya dihapus setiap hari pukul 03.00. Empat kelompok disimpan selamanya dan tidak dapat diubah. |
+| Label kelompok | dari server apa adanya (label sekarang: `lang/id/audit-log.php:32-47`; daftar dan urutan di [10-reports-audit/spec.md](../10-reports-audit/spec.md) §6.1; aturan terkunci dan bawaan di berkas itu §4.4) |
+| Kelompok terkunci | Selamanya + badge netral Terkunci |
+| Pilihan | 1 tahun, 2 tahun, 3 tahun, 5 tahun, 10 tahun, Selamanya (tanpa angka bebas) |
+| Nama aksesibel pilihan | Masa simpan {label kelompok} |
+| Judul dialog | Perpendek masa simpan {label kelompok}? |
+| Isi dialog, ada catatan yang terdampak | Sekitar {n} catatan yang lebih lama dari {pilihan} akan dihapus pada pembersihan berikutnya pukul 03.00 dan tidak bisa dikembalikan. Sebelum jam itu, Anda masih dapat mengembalikan pengaturan ini. |
+| Isi dialog, tidak ada catatan yang terdampak | Tidak ada catatan yang saat ini lebih lama dari {pilihan}. Catatan yang melewati batas baru akan dihapus pada pembersihan harian pukul 03.00 dan tidak bisa dikembalikan. |
+| Tombol dialog | Kembali (outline); Perpendek masa simpan (destruktif) |
+| Toast sukses (dari server) | Masa simpan {label kelompok} disimpan. |
+| Galat | pesan server apa adanya ([backend.md](backend.md) §7.A): di bawah baris kelompok (memperpanjang) atau alert danger di dalam dialog (memperpendek) |
+
+Angka {n} berformat id-ID (`1.234`) dan `tabular-nums`; {pilihan} ditulis "3 tahun". Dua kalimat isi dialog dipertahankan karena kalimat kedua adalah jalan keluar bagi pengguna ([design/05-ux-writing.md](../../design/05-ux-writing.md) §2; alasan di [spec.md](spec.md) §7). Istilah di layar "catatan aktivitas", sedangkan menu tetap "Audit log".
 
 **Teks persetujuan: daftar** (`index.tsx`, `consent-text-table.tsx`)
 
@@ -236,10 +260,7 @@ Teks yang sudah disetujui; teks lain `[VERIFIKASI saat tiket]`.
 |---|---|
 | Nama pengaturan kontak | Nomor bantuan klinik; Jam layanan (opsional) |
 | Teks gagal OTP di Lupa sandi dan verifikasi (dimiliki [01-auth-account](../01-auth-account/ui.md)) | Sistem gagal mengirim Kode OTP. Hubungi bantuan klinik: <nomor>. Bila nomor bantuan kosong: Hubungi petugas klinik. |
-| Pilihan masa simpan | 1 tahun, 2 tahun, 3 tahun, 5 tahun, 10 tahun, Selamanya (tanpa angka bebas) |
-| Kelompok terkunci dan kelompok yang dapat diatur | label kelompok dipakai apa adanya dari daftar di [10-reports-audit/spec.md](../10-reports-audit/spec.md) §6.1 (label sekarang: `lang/id/audit-log.php:32-47`); aturan terkunci dan bawaan di berkas itu §4.4 |
 | Baris tambahan | Pengiriman WhatsApp (bawaan 1 tahun) |
-| Peringatan memendekkan | memuat perkiraan jumlah catatan yang akan terhapus dan meminta konfirmasi; kalimat `[VERIFIKASI saat tiket]` |
 | Kuota | batas maksimal 10 pasien per sesi; kalimat bantuan dan galat `[VERIFIKASI saat tiket]` (sekarang "Isi bilangan bulat 1–65535." dan "Kuota default maksimal 65535.") |
 
 ## 5. Keadaan (memuat/kosong/galat)
@@ -248,7 +269,7 @@ Teks yang sudah disetujui; teks lain `[VERIFIKASI saat tiket]`.
 
 | Layar | Memuat | Kosong | Galat |
 |---|---|---|---|
-| Pengaturan sistem | Tombol Simpan menampilkan spinner dan nonaktif selama proses (`settings.tsx:106-114`) | Tidak berlaku (satu pengaturan selalu ada; bila baris hilang halaman 404) | Galat `value` di bawah field, galat `key` di atas tombol; toast sukses setelah simpan |
+| Pengaturan sistem | Tombol Simpan menampilkan spinner dan nonaktif selama proses (`settings.tsx:110-118`); seksi masa simpan: semua `Select` nonaktif selama permintaan berjalan, dan tombol konfirmasi dialog menampilkan spinner | Tidak berlaku (satu pengaturan kuota selalu ada, bila baris hilang halaman 404; seksi masa simpan selalu 15 baris) | Galat `value` di bawah field, galat `key` di atas tombol; toast sukses setelah simpan. Masa simpan: galat server di bawah baris kelompok dengan `aria-invalid` dan `aria-describedby` (memperpanjang) atau alert danger di dalam dialog (memperpendek); toast sukses dari server |
 | Daftar teks persetujuan | Tabel dimuat dari server per halaman (paginasi dan cari memuat ulang halaman) | Kalimat "Belum ada versi teks persetujuan." dalam satu baris yang menjangkau semua kolom; judul semua kolom dan tabel tetap tampil; tombol "Buat versi baru" tidak tampil | "Tidak ada versi yang cocok. Periksa kata kunci." saat pencarian kosong; galat `q` di kolom cari |
 | Detail versi | Tombol Simpan dan konfirmasi menampilkan spinner selama proses | Tidak berlaku | Galat `title`, `body` di bawah field dengan fokus ke galat pertama; galat jenis sebagai alert danger; galat aktivasi sebagai alert di dalam dialog |
 | WhatsApp: kartu status | Muat ulang membaca ulang halaman; tidak ada polling dan tidak ada indikator langsung | Terputus: alert warning; Perlu pairing tanpa QR: "Kode QR belum tersedia…" | Layanan tidak terjangkau: alert danger "Status tidak dapat diperiksa" berisi pesan server, tanpa badge, tanpa QR, tanpa Pairing ulang, Muat ulang tetap; QR gagal diambil: badge tetap tampil bersama alert galat |
@@ -256,7 +277,7 @@ Teks yang sudah disetujui; teks lain `[VERIFIKASI saat tiket]`.
 
 Hasil aksi Pairing ulang selalu berupa toast dari server (sukses, peringatan, galat); masalah layanan sesudahnya tampil di tempat lewat alert pada halaman status ([backend.md](backend.md) §7). Status dibaca sebagai teks: ringkasan Sehat/Bermasalah tidak berada di live region.
 
-**B. Rancangan disetujui:** keadaan layar baru (tabel kuota per cabang, Kontak bantuan, masa simpan) `[VERIFIKASI saat tiket]`; galat validasi mengikuti pola di atas.
+**B. Rancangan disetujui:** keadaan layar baru (tabel kuota per cabang, Kontak bantuan, baris Pengiriman WhatsApp) `[VERIFIKASI saat tiket]`; galat validasi mengikuti pola di atas.
 
 ## 6. Responsif (390/768/1440)
 
@@ -264,11 +285,11 @@ Hasil aksi Pairing ulang selalu berupa toast dari server (sukses, peringatan, ga
 
 | Layar | 390 px | 768 px | 1440 px |
 |---|---|---|---|
-| Pengaturan sistem | label di atas, panel di bawahnya; tombol Simpan selebar penuh | label kiri, panel kanan; tombol Simpan rata kanan | sama dengan 768 px |
+| Pengaturan sistem | label di atas, panel di bawahnya; tombol Simpan selebar penuh; seksi masa simpan: label kelompok di atas dan `Select` selebar baris (44 px) | label kiri, panel kanan; tombol Simpan rata kanan; label kelompok di kiri dan `Select` 192 px (40 px) di kanan | sama dengan 768 px |
 | Daftar teks persetujuan | tombol "Buat versi baru" selebar lembar (`390 − 2×(inset 8 + padding lembar 16)` ≈ 342 px); tabel menjadi kartu tiga baris, tinggi baris ≥64 px, kepala tabel tersembunyi dari tampilan | tabel enam kolom; tombol rata kanan | sama dengan 768 px |
 | Detail versi | editor lalu pratinjau bertumpuk; tombol Simpan dan Aktifkan selebar lembar; dialog muat dalam layar tanpa teks terpotong | bertumpuk | dua kolom mulai 1280 px (dicek di 1280 dan 1440), puncak kedua kolom sejajar |
 | WhatsApp | kartu bertumpuk; QR dan langkah bertumpuk; tabel pengiriman menjadi kartu tiga baris; tombol Muat ulang dan Pairing ulang ≥44 px | QR dan langkah berdampingan; tabel pengiriman penuh | sama dengan 768 px |
 
 Isi gambar QR selalu 256 px di semua lebar (padding putih 16 px dan border di luar itu). Pratinjau teks persetujuan selebar maksimal 440 px, dan ukuran huruf field Isi teks 16 px. Tabel pengiriman: kepala tabel tampil hanya mulai 768 px. Kontras teks ringkasan Sehat dan Bermasalah terhadap kartu putih ≥4,5:1 ([design/06-accessibility.md](../../design/06-accessibility.md)).
 
-**B. Rancangan disetujui:** layar baru mengikuti aturan ukuran sentuh dan tanpa scroll horizontal yang sama di tiga lebar; susunan rinci `[VERIFIKASI saat tiket]`.
+**B. Rancangan disetujui:** layar baru (tabel kuota per cabang, Kontak bantuan, baris Pengiriman WhatsApp) mengikuti aturan ukuran sentuh dan tanpa scroll horizontal yang sama di tiga lebar; susunan rinci `[VERIFIKASI saat tiket]`.

@@ -180,9 +180,11 @@ return [
     'custom' => [
         'valid_until' => [
             'after' => 'Berlaku sampai harus di masa depan.',
+            'before_or_equal' => 'Berlaku sampai paling lama :days hari dari sekarang.',
         ],
         'requested_valid_until' => [
             'after' => 'Berlaku sampai harus di masa depan.',
+            'before_or_equal' => 'Berlaku sampai paling lama :days hari dari sekarang.',
         ],
     ],
 

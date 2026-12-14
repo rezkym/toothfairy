@@ -55,7 +55,7 @@ Route admin tidak memakai `->can()`; gerbang ada di controller dan FormRequest. 
 
 ### 3.1 `Actions\MedicalRecords\SaveOdontogram`
 Satu-satunya penulis `odontogram_entries`. Konstanta `FIELD = 'odontogram'` = nama field odontogram pada delegasi dan permintaan perubahan (`SaveOdontogram.php:17`).
-- `handle(Visit, entries, actor)`: dalam transaksi, mengunci kunjungan, mengotorisasi ulang `updateOdontogram`, menentukan metode (`direct` bila `doctor`; selain itu `delegation` beserta `delegation_ids` dan `giver_user_id`), lalu memanggil `replace` (`SaveOdontogram.php:20–32`). Mengembalikan kunjungan dengan pasien (dipakai untuk nama di toast).
+- `handle(Visit, entries, actor)`: dalam transaksi, mengunci kunjungan, mengotorisasi ulang `updateOdontogram`, menentukan metode (`delegation` beserta `delegation_ids` dan `giver_user_id` bila pelaku bertindak sebagai asisten pada kunjungan itu, `VisitPolicy::actsAsAssistant`, termasuk akun dokter sekaligus asisten di praktik penugasannya; selain itu `direct`), lalu memanggil `replace` (`SaveOdontogram.php:20–32`). Mengembalikan kunjungan dengan pasien (dipakai untuk nama di toast).
 - `replace(Visit, entries, actor, method)`: mengganti set aktif ([data.md](data.md) §2.2). Mengembalikan `false` tanpa tulis dan tanpa audit bila set kanonik sama dengan set aktif. Dipakai juga oleh persetujuan permintaan perubahan dengan metode `approval` (`SaveOdontogram.php:42–61`). Simpan odontogram tidak mengubah versi catatan medis dan tidak membuat catatan medis.
 - `delegationContext(Visit, actor)`: membaca ulang delegasi berlaku (`MedicalEditDelegation::effectiveFor`) dengan kunci, menyaring yang `allowed_fields`-nya memuat `odontogram`, dan melempar `AuthorizationException` bila kosong (`SaveOdontogram.php:68–81`).
 
@@ -86,11 +86,11 @@ Satu Policy untuk tiga jalur tulis (odontogram, periodontal, jenis gigi): `Visit
 | Pelaku | Hasil | Sumber |
 |---|---|---|
 | Superadmin | 403 | `VisitPolicy.php:61–63` |
-| Dokter pemilik kunjungan (`doctors.user_id` = pengguna) dengan izin `medical-records.edit` | boleh; tetap berlaku setelah kunjungan selesai atau praktik nonaktif | `:72–81` |
+| Dokter pemilik kunjungan (`doctors.user_id` = pengguna) dengan izin `medical-records.edit` | boleh; tetap berlaku setelah kunjungan selesai atau praktik nonaktif | `:72–80` |
 | Dokter tanpa izin `medical-records.edit` | 403 | `:74–76` |
-| Dokter yang bukan pemilik kunjungan | 404 | `:79–80` |
-| Asisten dalam lingkup (peran asisten, izin `medical-records.view`, penugasan aktif ke dokter dan cabang kunjungan) dengan minimal satu delegasi berlaku yang memuat `odontogram` | boleh | `:90–98` |
-| Asisten tanpa delegasi `odontogram` berlaku, atau di luar penugasan | 403 | `:90–98` |
+| Dokter yang bukan pemilik kunjungan dan tidak bertindak sebagai asisten pada kunjungan itu | 404 | `:79` |
+| Asisten dalam lingkup (peran asisten, izin `medical-records.view`, penugasan aktif ke dokter dan cabang kunjungan), termasuk akun dokter sekaligus asisten di praktik penugasannya (`actsAsAssistant`, `:87–91`), dengan minimal satu delegasi berlaku yang memuat `odontogram` | boleh | `:110–118` |
+| Asisten tanpa delegasi `odontogram` berlaku, atau di luar penugasan | 403 | `:110–118` |
 | Admin, pasien, peran lain | 403 | `:61–70` |
 
 - Delegasi diperiksa dua kali: di Policy (ada delegasi memuat `odontogram`) dan di Action setelah kunci kunjungan (`delegationContext`, §3.1).
@@ -148,10 +148,10 @@ Tiga props odontogram dikirim bersama props kunjungan (`app/Http/Controllers/Sta
 `admin/tooth-conditions` menerima satu prop `toothConditions` = `ToothConditionResource` untuk **semua** kondisi (aktif dan nonaktif), urut `sort_order` lalu `id` (`ToothConditionController.php:24–28`). Kunci per baris: `id`, `code`, `label`, `symbol`, `color`, `is_active` (`app/Http/Resources/ToothConditionResource.php:15–22`). Halaman tidak berpaginasi dan tidak punya kolom cari: tabel memakai Data Table tanpa paginator, tanpa pilihan baris, dan tanpa urut kolom (`resources/js/components/admin/tooth-condition-table.tsx:117–123`), sehingga seluruh kondisi tampil dalam satu halaman.
 
 ### 5.4 Aturan "kondisi terakhir" (`latest`)
-`LatestOdontogram::forVisit(Visit, User $viewer)` (`app/Support/LatestOdontogram.php:25–41`):
+`LatestOdontogram::forVisit(Visit, User $viewer)` (`app/Support/LatestOdontogram.php:26–42`):
 - Per pasangan (`tooth_number`, `surface`) diambil entri **aktif** dari kunjungan pasien yang sama dengan `started_at` lebih awal dari kunjungan ini (kunjungan ini tidak ikut); peringkat `ROW_NUMBER()` menurut `started_at` terbaru, seri oleh `visits.id` terbesar. Penyaringan entri aktif dilakukan sebelum peringkat.
-- Pembaca dokter: semua dokter dan cabang ikut; pembacaan yang memuat entri dokter lain dicatat oleh `LogCrossDoctorHistoryRead` (sumber `odontogram_latest`) (milik 06).
-- Pembaca lain (asisten): hanya kunjungan dengan dokter dan cabang yang sama; tidak dicatat.
+- Pembaca dokter yang tidak bertindak sebagai asisten pada kunjungan itu: semua dokter dan cabang ikut; pembacaan yang memuat entri dokter lain dicatat oleh `LogCrossDoctorHistoryRead` (sumber `odontogram_latest`) (milik 06).
+- Pembaca lain (asisten, termasuk akun dokter sekaligus asisten di praktik penugasannya): hanya kunjungan dengan dokter dan cabang yang sama; tidak dicatat.
 - Hasil memuat atribut `source_started_at` dan `source_doctor_id`.
 
 ### 5.5 Jenis gigi disarankan

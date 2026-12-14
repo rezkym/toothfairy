@@ -104,7 +104,7 @@ Aturan peran:
 - Dokter murni tidak mendaftarkan walk-in dan tidak memindahkan jadwal; akunnya memakai `staff/dashboard`.
 - Panel Detail memakai memo Policy per kelompok sehingga setiap kelompok diperiksa sekali (`CalendarAppointmentDetailResource`).
 - Wizard: mode `direct` bila `VisitPolicy::updateMedicalRecord` mengizinkan; dokter pemilik mendapat semua field; asisten mendapat irisan `allowed_fields` delegasi berlaku (`MedicalEditDelegation::effectiveFor`) dengan `DELEGABLE_FIELDS`; mode `request_change` bila `MedicalChangeRequest` boleh dibuat; selain itu `unavailable` (`CalendarWizardResource::toArray`).
-- Hak sunting rekam medis akun yang memegang peran dokter dan asisten sekaligus berjalan lewat izin edit dokter pemberi (jalur asisten). Itu belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md). Pilihan halaman kalender untuk akun ganda tetap [OQ-68](../../09-open-items.md#oq-68).
+- Hak sunting rekam medis akun yang memegang peran dokter dan asisten sekaligus berjalan lewat izin edit dokter pemberi (jalur asisten) pada kunjungan di praktik penugasannya; aturannya di [06-clinical-records/spec.md](../06-clinical-records/spec.md) §4.4. Pilihan halaman kalender untuk akun ganda tetap [OQ-68](../../09-open-items.md#oq-68).
 - Pembuatan catatan pertama oleh asisten tanpa delegasi: [OQ-67](../../09-open-items.md#oq-67) di [09-open-items.md](../../09-open-items.md), terbuka. Sekarang wizard berstatus `unavailable` bila catatan belum ada (`CalendarWizardResource.php:45–51`).
 
 ## 5. Resource & props Inertia

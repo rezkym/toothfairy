@@ -41,6 +41,8 @@ class DelegationController extends Controller
             'delegations' => StaffDelegationResource::collection($emptyPage()), 'assistants' => [], 'requests' => StaffDelegationRequestResource::collection($emptyPage()),
             'myDelegations' => AssistantDelegationResource::collection($emptyPage()), 'myRequests' => StaffDelegationRequestResource::collection($emptyPage()),
             'doctorOptions' => [], 'prefill' => null,
+            // D-597: batas atas "Berlaku sampai" untuk kedua sheet, dari satu konstanta server.
+            'maxDelegationValidUntil' => MedicalEditDelegation::maxValidUntil()->toISOString(),
             'fields' => EnumOptionResource::collection($fields)->resolve($request),
             'filters' => array_combine(DelegationIndexRequest::SEARCH_KEYS, array_map($request->termFor(...), DelegationIndexRequest::SEARCH_KEYS)),
             'attention' => ['delegations' => 0, 'requests' => 0],
