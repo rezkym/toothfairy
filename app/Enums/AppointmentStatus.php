@@ -49,6 +49,25 @@ enum AppointmentStatus: string
     }
 
     /**
+     * Pendaftaran yang masih berjalan, dihitung oleh aturan satu pasien satu waktu (jam sesi tidak boleh beririsan; spec 04 §4.3.5,
+     * D-499). BERBEDA dari `consumesCapacity()`: Selesai dan Tidak Hadir tetap memakai kuota tetapi tidak menghalangi pendaftaran
+     * di jam yang beririsan, karena pasiennya sudah tidak berjalan.
+     */
+    public function blocksOverlappingBooking(): bool
+    {
+        return in_array($this, [self::PendingApproval, self::Registered, self::Waiting, self::InService, self::Late], true);
+    }
+
+    /** @return list<string> */
+    public static function overlapBlockingValues(): array
+    {
+        return array_values(array_map(
+            fn (self $status): string => $status->value,
+            array_filter(self::cases(), fn (self $status): bool => $status->blocksOverlappingBooking()),
+        ));
+    }
+
+    /**
      * D-341 (Q10): status "belum final" yang masuk kartu "Pendaftaran mendatang" di Ringkasan pasien (staf). Ditolak, Selesai,
      * Tidak Hadir, dan Dibatalkan tidak ikut; Tidak Hadir mengikuti daftar Q10 walau PRD tidak menyebutnya terminal.
      *

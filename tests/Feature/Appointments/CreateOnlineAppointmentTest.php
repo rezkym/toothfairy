@@ -91,8 +91,10 @@ it('TC-03, BOOK-03/04, D-97/116: ganda dan kuota mengikuti tujuh status pemakai 
         [AppointmentStatus::Rejected, 'Ditolak', false],
         [AppointmentStatus::Cancelled, 'Dibatalkan', false],
     ];
-    foreach ($statuses as [$status, $label, $consumesCapacity]) {
-        $session = AppointmentSession::factory()->withPractice()->withCapacity(1)->create();
+    foreach ($statuses as $index => [$status, $label, $consumesCapacity]) {
+        // Jam sesi dibedakan per iterasi agar aturan jam beririsan per pasien (04 spec §4.3) tidak ikut menolak pasien yang sama.
+        $startsAt = now('UTC')->addDay()->setTime(8, 0)->addHours($index);
+        $session = AppointmentSession::factory()->withPractice()->withCapacity(1)->create(['starts_at' => $startsAt, 'ends_at' => $startsAt->addMinutes(30)]);
         Appointment::factory()->for($session, 'session')->create(['patient_id' => $this->patient->id, 'status' => $status]);
 
         if ($consumesCapacity) {

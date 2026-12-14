@@ -31,7 +31,7 @@ class CreateWalkInAppointment
             // Kunci sesi sebelum lookup pasien/pemilik agar seluruh jalur memakai urutan kunci yang sama.
             $session = AppointmentSession::query()->lockForUpdate()->findOrFail($session->id);
             $patient = match ($patientMode) {
-                'existing' => Patient::query()->findOrFail($attributes['patient_id']),
+                'existing' => Patient::query()->lockForUpdate()->findOrFail($attributes['patient_id']),
                 'temporary_account' => Patient::query()->where('account_user_id', $this->createTemporaryAccount->handle($attributes, $actor, $session)->id)->sole(),
                 'offline' => $this->createPatient->handle($attributes, $actor, $session),
                 'family_member' => $this->addFamilyMember->handle(User::query()->role('patient')->where('account_status', AccountStatus::Active)->findOrFail($attributes['account_user_id']), $attributes, $actor, $session),

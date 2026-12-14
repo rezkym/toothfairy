@@ -21,19 +21,26 @@ class CreateStaffAppointment
         private readonly GenerateAppointmentReference $generateAppointmentReference,
         private readonly RecordAppointmentEvent $recordAppointmentEvent,
         private readonly EnsureAppointmentSessionAvailable $ensureAppointmentSessionAvailable,
+        private readonly EnsureNoOverlappingAppointment $ensureNoOverlappingAppointment,
     ) {}
 
-    public function handle(User $creator, Patient $patient, AppointmentSession $session): Appointment
+    /** @param list<int> $excludedAppointmentIds pendaftaran yang tidak dihitung pada pemeriksaan jam beririsan (asal yang sedang dipindah, D-500) */
+    public function handle(User $creator, Patient $patient, AppointmentSession $session, array $excludedAppointmentIds = []): Appointment
     {
-        return DB::transaction(function () use ($creator, $patient, $session): Appointment {
-            $currentSession = AppointmentSession::query()->with(['doctor', 'branch'])->lockForUpdate()->findOrFail($session->id);
+        return DB::transaction(function () use ($creator, $patient, $session, $excludedAppointmentIds): Appointment {
+            $currentSession = AppointmentSession::query()->lockForUpdate()->findOrFail($session->id);
+            // D-631: baris pasien dikunci segera sesudah sesi, sebelum bacaan biasa lain (snapshot REPEATABLE READ).
+            $currentPatient = Patient::query()->lockForUpdate()->findOrFail($patient->id);
+            $currentSession->load(['doctor', 'branch']);
             Gate::forUser($creator)->authorize('createForStaff', [Appointment::class, $currentSession]);
-            $currentPatient = Patient::query()->findOrFail($patient->id);
             try {
                 $this->ensureAppointmentSessionAvailable->handle($currentPatient, $currentSession);
             } catch (AppointmentCapacityExceeded) {
                 throw new AppointmentCapacityExceeded($this->alternativeSessions($currentPatient, $currentSession));
             }
+            $this->ensureNoOverlappingAppointment->handle(
+                $currentPatient, $currentSession->starts_at, $currentSession->ends_at, $excludedAppointmentIds, EnsureNoOverlappingAppointment::STAFF_MESSAGE,
+            );
 
             $nextQueueNumber = $currentSession->nextQueueNumber();
             $appointment = $currentSession->appointments()->create([

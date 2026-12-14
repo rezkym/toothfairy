@@ -2,10 +2,12 @@
 
 namespace App\Actions\Queue;
 
+use App\Actions\Appointments\EnsureNoOverlappingAppointment;
 use App\Actions\Appointments\RecordAppointmentEvent;
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
+use App\Models\Patient;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -22,17 +24,29 @@ class RestoreAppointmentToQueue
         AppointmentStatus::Registered, AppointmentStatus::Waiting, AppointmentStatus::InService, AppointmentStatus::Late,
     ];
 
-    public function __construct(private readonly RecordAppointmentEvent $recordAppointmentEvent) {}
+    public function __construct(
+        private readonly RecordAppointmentEvent $recordAppointmentEvent,
+        private readonly EnsureNoOverlappingAppointment $ensureNoOverlappingAppointment,
+    ) {}
 
     public function handle(Appointment $appointment, User $actor, ?int $afterAppointmentId = null): Appointment
     {
         return DB::transaction(function () use ($appointment, $actor, $afterAppointmentId): Appointment {
-            $session = AppointmentSession::query()->with(['doctor', 'branch'])
-                ->lockForUpdate()->findOrFail($appointment->appointment_session_id);
+            $session = AppointmentSession::query()->lockForUpdate()->findOrFail($appointment->appointment_session_id);
+            // D-631: baris pasien dikunci segera sesudah sesi, sebelum bacaan biasa lain (snapshot REPEATABLE READ).
+            $patient = Patient::query()->lockForUpdate()->findOrFail($appointment->patient_id);
+            $session->load(['doctor', 'branch']);
             $currentAppointment = Appointment::query()->findOrFail($appointment->id);
             $currentAppointment->setRelation('session', $session);
             Gate::forUser($actor)->authorize('restore', $currentAppointment);
             $this->ensureRestorable($currentAppointment->status);
+            // Tidak Hadir tidak dihitung sebagai berjalan, jadi pemulihan mengaktifkannya lagi dan tunduk pada aturan jam beririsan
+            // (spec 04 §4.3, 05-queue §Tidak Hadir dan pemulihan). Terlambat sudah dihitung: tidak ada yang berubah.
+            if ($currentAppointment->status === AppointmentStatus::NoShow) {
+                $this->ensureNoOverlappingAppointment->handle(
+                    $patient, $session->starts_at, $session->ends_at, [$currentAppointment->id], EnsureNoOverlappingAppointment::STAFF_MESSAGE, 'status',
+                );
+            }
 
             $from = $currentAppointment->status;
             $sortOrder = $afterAppointmentId === null
