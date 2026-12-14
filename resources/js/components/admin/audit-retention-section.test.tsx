@@ -93,6 +93,18 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
+type Callbacks = {
+    onStart: () => void;
+    onSuccess: () => void;
+    onError: (errors: Record<string, string>) => void;
+    onFinish: () => void;
+};
+
+/** Callback Inertia yang diberikan komponen pada permintaan PATCH ke-`call` (menirukan server menjawab). */
+function callbacks(call: number): Callbacks {
+    return patch.mock.calls[call][2];
+}
+
 function row(logName: string): HTMLElement {
     const element = document.querySelector<HTMLElement>(
         `[data-test="audit-retention-row-${logName}"]`,
@@ -150,9 +162,9 @@ describe('AuditRetentionSection: tampilan (D-605, ui.md §4.B)', () => {
                 (logName) => `audit-retention-row-${logName}`,
             ),
         );
-        expect(items.map((item) => item.querySelector('span')?.textContent)).toEqual(
-            Object.values(LABELS),
-        );
+        expect(
+            items.map((item) => item.querySelector('span')?.textContent),
+        ).toEqual(Object.values(LABELS));
     });
 
     it.each(LOCKED)(
@@ -282,13 +294,17 @@ describe('AuditRetentionSection: memperpanjang langsung terkirim (D-605)', () =>
         render(<AuditRetentionSection rows={buildRows()} />);
 
         choose('auth', '10 tahun');
-        act(() => patch.mock.calls[0][2].onStart());
+        act(() => {
+            callbacks(0).onStart();
+        });
 
         for (const select of screen.getAllByRole('combobox')) {
             expect((select as HTMLButtonElement).disabled).toBe(true);
         }
 
-        act(() => patch.mock.calls[0][2].onFinish());
+        act(() => {
+            callbacks(0).onFinish();
+        });
 
         for (const select of screen.getAllByRole('combobox')) {
             expect((select as HTMLButtonElement).disabled).toBe(false);
@@ -299,11 +315,12 @@ describe('AuditRetentionSection: memperpanjang langsung terkirim (D-605)', () =>
         render(<AuditRetentionSection rows={buildRows()} />);
 
         choose('auth', '10 tahun');
-        act(() =>
-            patch.mock.calls[0][2].onError({
-                retention: 'Pilih masa simpan: 1, 2, 3, 5, 10 tahun atau Selamanya.',
-            }),
-        );
+        act(() => {
+            callbacks(0).onError({
+                retention:
+                    'Pilih masa simpan: 1, 2, 3, 5, 10 tahun atau Selamanya.',
+            });
+        });
 
         const error = document.querySelector('#audit-retention-auth-error');
         expect(error?.textContent).toContain(
@@ -319,9 +336,13 @@ describe('AuditRetentionSection: memperpanjang langsung terkirim (D-605)', () =>
         ).toBeNull();
 
         choose('auth', 'Selamanya');
-        act(() => patch.mock.calls[1][2].onStart());
+        act(() => {
+            callbacks(1).onStart();
+        });
 
-        expect(document.querySelector('#audit-retention-auth-error')).toBeNull();
+        expect(
+            document.querySelector('#audit-retention-auth-error'),
+        ).toBeNull();
         expect(trigger('auth').getAttribute('aria-invalid')).toBeNull();
     });
 });
@@ -436,9 +457,9 @@ describe('AuditRetentionSection: memperpendek membuka dialog (D-605)', () => {
             screen.getByRole('button', { name: 'Perpendek masa simpan' }),
         );
         act(() => {
-            patch.mock.calls[0][2].onStart();
-            patch.mock.calls[0][2].onSuccess();
-            patch.mock.calls[0][2].onFinish();
+            callbacks(0).onStart();
+            callbacks(0).onSuccess();
+            callbacks(0).onFinish();
         });
 
         expect(screen.queryByRole('dialog')).toBeNull();
@@ -451,7 +472,9 @@ describe('AuditRetentionSection: memperpendek membuka dialog (D-605)', () => {
         fireEvent.click(
             screen.getByRole('button', { name: 'Perpendek masa simpan' }),
         );
-        act(() => patch.mock.calls[0][2].onStart());
+        act(() => {
+            callbacks(0).onStart();
+        });
 
         // Spinner (role status, "Loading") ikut masuk nama aksesibel tombol, jadi dicari lewat data-test.
         const confirm = document.querySelector(
@@ -477,11 +500,11 @@ describe('AuditRetentionSection: memperpendek membuka dialog (D-605)', () => {
         fireEvent.click(
             screen.getByRole('button', { name: 'Perpendek masa simpan' }),
         );
-        act(() =>
-            patch.mock.calls[0][2].onError({
+        act(() => {
+            callbacks(0).onError({
                 confirm_shorten: 'Konfirmasi dulu: contoh galat.',
-            }),
-        );
+            });
+        });
 
         expect(screen.getByRole('dialog')).not.toBeNull();
         expect(

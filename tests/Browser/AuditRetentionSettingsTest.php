@@ -104,7 +104,9 @@ it('D-605, design/06-accessibility.md §Fokus keyboard: keyboard saja — Tab ke
 
     // Ulangi dan konfirmasi: Tab dari "Kembali" ke "Perpendek masa simpan", Enter.
     $page->keys('html > body', ['Enter']);
+    $page->assertScript('document.activeElement.textContent', '5 tahun');
     $page->keys('html > body', ['ArrowUp']);
+    $page->assertScript('document.activeElement.textContent', '3 tahun');
     $page->keys('html > body', ['Enter']);
     $page->assertScript('document.activeElement.dataset.test', 'audit-retention-dialog-back');
     $page->keys('html > body', ['Tab']);

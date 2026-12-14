@@ -80,9 +80,7 @@ describe('AuditRetentionShortenDialog (D-605)', () => {
     it('D-605: n = 0: teks tersendiri tanpa kata "Sekitar"', () => {
         renderDialog({ target: { ...TARGET, estimate: 0, retention: 5 } });
 
-        expect(
-            byTest('audit-retention-dialog-body').textContent,
-        ).toBe(
+        expect(byTest('audit-retention-dialog-body').textContent).toBe(
             'Tidak ada catatan yang saat ini lebih lama dari 5 tahun. Catatan yang melewati batas baru akan dihapus pada pembersihan harian pukul 03.00 dan tidak bisa dikembalikan.',
         );
     });
@@ -90,9 +88,9 @@ describe('AuditRetentionShortenDialog (D-605)', () => {
     it('D-605: pilihan 1 tahun memakai kata "1 tahun" di teks', () => {
         renderDialog({ target: { ...TARGET, retention: 1, estimate: 7 } });
 
-        expect(
-            byTest('audit-retention-dialog-body').textContent,
-        ).toContain('lebih lama dari 1 tahun akan dihapus');
+        expect(byTest('audit-retention-dialog-body').textContent).toContain(
+            'lebih lama dari 1 tahun akan dihapus',
+        );
     });
 
     it('D-605, design/04-components/05-overlays-feedback.md §1: "Kembali" outline dan "Perpendek masa simpan" destructive', () => {
@@ -156,6 +154,10 @@ describe('AuditRetentionShortenDialog (D-605)', () => {
     it('tanpa galat, alert tidak ada', () => {
         renderDialog();
 
-        expect(document.querySelector('[data-test="audit-retention-dialog-error"]')).toBeNull();
+        expect(
+            document.querySelector(
+                '[data-test="audit-retention-dialog-error"]',
+            ),
+        ).toBeNull();
     });
 });
