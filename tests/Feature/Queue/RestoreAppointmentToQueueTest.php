@@ -128,15 +128,115 @@ it('QUEUE-08, D-152: posisi sesudah pasien yang sedang diperiksa sah dan pemerik
         ->and($this->session->refresh()->current_appointment_id)->toBe($serving->id);
 });
 
-it('domains/04-booking/spec.md §4.2, QUEUE-08: pulihkan tidak mengubah pemakaian kuota', function () {
+// D-639, D-640 (domains/05-queue/spec.md §Tidak Hadir dan pemulihan): menggantikan harapan lama "pulihkan tidak mengubah pemakaian kuota"
+// (2 sebelum dan sesudah); Tidak Hadir tidak memakai kuota, jadi memulihkannya mengambil satu tempat (1 menjadi 2).
+it('domains/04-booking/spec.md §4.3 butir 5, QUEUE-08, D-639: pulihkan dari Tidak Hadir mengambil kembali satu tempat kuota', function () {
+    $this->session->update(['capacity' => 5]);
     ($this->makeRow)(AppointmentStatus::Waiting, 1);
     $target = ($this->makeRow)(AppointmentStatus::NoShow, 2);
+    $count = fn (): int => Appointment::query()->consumingCapacity()->where('appointment_session_id', $this->session->id)->count();
+    expect($count())->toBe(1);
+
+    app(RestoreAppointmentToQueue::class)->handle($target, $this->staff);
+
+    expect($count())->toBe(2);
+});
+
+it('D-640: pulihkan dari Terlambat tidak mengubah pemakaian kuota dan tidak pernah ditanya walau sesi penuh', function () {
+    $this->session->update(['capacity' => 2]);
+    ($this->makeRow)(AppointmentStatus::Waiting, 1);
+    $target = ($this->makeRow)(AppointmentStatus::Late, 2);
     $count = fn (): int => Appointment::query()->consumingCapacity()->where('appointment_session_id', $this->session->id)->count();
     expect($count())->toBe(2);
 
     app(RestoreAppointmentToQueue::class)->handle($target, $this->staff);
 
-    expect($count())->toBe(2);
+    expect($count())->toBe(2)->and($target->refresh()->status)->toBe(AppointmentStatus::Waiting);
+});
+
+it('D-640: sesi sudah penuh tanpa konfirmasi ditolak 422 kunci confirm_full_session dengan nama pasien dan tanpa efek samping', function () {
+    $this->session->update(['capacity' => 2]);
+    ($this->makeRow)(AppointmentStatus::Waiting, 1, 1, 'Pasien Pertama', null, '2036-11-10 01:05:00');
+    ($this->makeRow)(AppointmentStatus::Registered, 2);
+    $target = ($this->makeRow)(AppointmentStatus::NoShow, 3, 3, 'Budi');
+    $before = $target->refresh()->getRawOriginal();
+
+    try {
+        app(RestoreAppointmentToQueue::class)->handle($target, $this->staff);
+        $this->fail('Sesi penuh tanpa konfirmasi harus ditolak.');
+    } catch (ValidationException $exception) {
+        expect($exception->status)->toBe(422)->and($exception->errors())->toBe([
+            'confirm_full_session' => ['Kuota sesi ini sudah penuh. Konfirmasi untuk tetap memulihkan Budi ke antrean.'],
+        ]);
+    }
+
+    expect($target->refresh()->getRawOriginal())->toBe($before)->and($this->session->refresh()->queue_version)->toBe(4);
+    $this->assertDatabaseCount('appointment_events', 0);
+});
+
+it('D-640: sesi penuh dengan konfirmasi dipulihkan ke Menunggu dan kuota boleh terlewati', function () {
+    $this->session->update(['capacity' => 2]);
+    ($this->makeRow)(AppointmentStatus::Waiting, 1, 1, 'Pasien Pertama', null, '2036-11-10 01:05:00');
+    ($this->makeRow)(AppointmentStatus::Registered, 2);
+    $target = ($this->makeRow)(AppointmentStatus::NoShow, 3, 3, 'Budi');
+
+    app(RestoreAppointmentToQueue::class)->handle($target, $this->staff, null, true);
+
+    expect($target->refresh()->status)->toBe(AppointmentStatus::Waiting)->and($this->session->refresh()->queue_version)->toBe(5)
+        ->and(Appointment::query()->consumingCapacity()->where('appointment_session_id', $this->session->id)->count())->toBe(3);
+    $this->assertDatabaseCount('appointment_events', 1);
+});
+
+it('D-640: sesi belum penuh dipulihkan langsung tanpa konfirmasi, tepat satu tempat tersisa tidak ditanya', function () {
+    $this->session->update(['capacity' => 3]);
+    ($this->makeRow)(AppointmentStatus::Waiting, 1, 1, 'Pasien Pertama', null, '2036-11-10 01:05:00');
+    ($this->makeRow)(AppointmentStatus::Registered, 2);
+    $target = ($this->makeRow)(AppointmentStatus::NoShow, 3);
+
+    app(RestoreAppointmentToQueue::class)->handle($target, $this->staff);
+
+    expect($target->refresh()->status)->toBe(AppointmentStatus::Waiting);
+});
+
+it('D-640: sesi penuh dihitung dari pemakai kuota sehingga Dibatalkan, Ditolak, dan Tidak Hadir lain tidak ikut', function () {
+    $this->session->update(['capacity' => 2]);
+    ($this->makeRow)(AppointmentStatus::Waiting, 1, 1, 'Pasien Pertama', null, '2036-11-10 01:05:00');
+    ($this->makeRow)(AppointmentStatus::Cancelled, 2, 2, 'Pasien Batal');
+    ($this->makeRow)(AppointmentStatus::Rejected, 3, 3, 'Pasien Ditolak');
+    ($this->makeRow)(AppointmentStatus::NoShow, 4, 4, 'Tidak Hadir Lain');
+    $target = ($this->makeRow)(AppointmentStatus::NoShow, 5, 5);
+
+    app(RestoreAppointmentToQueue::class)->handle($target, $this->staff);
+
+    expect($target->refresh()->status)->toBe(AppointmentStatus::Waiting);
+});
+
+it('D-640, D-631: pemeriksaan irisan jam mendahului sesi penuh sehingga bentrok tetap muncul walau confirm_full_session true', function (bool $confirm) {
+    $this->session->update(['capacity' => 1]);
+    ($this->makeRow)(AppointmentStatus::Waiting, 1, 1, 'Pasien Pertama', null, '2036-11-10 01:05:00');
+    $target = ($this->makeRow)(AppointmentStatus::NoShow, 2, 2, 'Budi');
+    $other = AppointmentSession::factory()->create(['starts_at' => '2036-11-10 01:30:00', 'ends_at' => '2036-11-10 02:30:00']);
+    Appointment::factory()->create(['patient_id' => $target->patient_id, 'appointment_session_id' => $other->id, 'status' => AppointmentStatus::Registered]);
+
+    try {
+        app(RestoreAppointmentToQueue::class)->handle($target, $this->staff, null, $confirm);
+        $this->fail('Bentrok jam harus ditolak.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors())->toHaveKey('status')->not->toHaveKey('confirm_full_session');
+        expect($exception->errors()['status'][0])->toStartWith('Budi sudah punya pendaftaran lain di jam yang sama');
+    }
+
+    expect($target->refresh()->status)->toBe(AppointmentStatus::NoShow)->and($this->session->refresh()->queue_version)->toBe(4);
+    $this->assertDatabaseCount('appointment_events', 0);
+})->with(['tanpa konfirmasi' => [false], 'dengan konfirmasi' => [true]]);
+
+it('D-640: konfirmasi pada sesi belum penuh tidak mengubah apa pun dan pemulihan tetap berhasil', function () {
+    $this->session->update(['capacity' => 5]);
+    $target = ($this->makeRow)(AppointmentStatus::NoShow, 1);
+
+    app(RestoreAppointmentToQueue::class)->handle($target, $this->staff, null, true);
+
+    expect($target->refresh()->status)->toBe(AppointmentStatus::Waiting);
 });
 
 it('QUEUE-04, D-48: pulihkan dari status selain late/no_show ditolak 422 tanpa efek samping', function (AppointmentStatus $status) {
@@ -248,3 +348,43 @@ it('D-148, D-152: tanpa login diarahkan ke login dan tanpa queue.manage 403 tanp
     $this->actingAs($outsider)->postJson(route('staff.appointments.restore', $target))->assertForbidden();
     expect($target->refresh()->status)->toBe(AppointmentStatus::NoShow);
 });
+
+it('D-640: route pulihkan saat sesi penuh tanpa konfirmasi 422 kunci confirm_full_session, dengan konfirmasi true berhasil', function () {
+    $this->session->update(['capacity' => 1]);
+    ($this->makeRow)(AppointmentStatus::Waiting, 1, 1, 'Pasien Pertama', null, '2036-11-10 01:05:00');
+    $target = ($this->makeRow)(AppointmentStatus::NoShow, 2, 2, 'Budi');
+    $this->actingAs($this->staff);
+
+    $this->postJson(route('staff.appointments.restore', $target), ['after_appointment_id' => null])
+        ->assertUnprocessable()->assertJsonValidationErrors(['confirm_full_session' => 'Kuota sesi ini sudah penuh. Konfirmasi untuk tetap memulihkan Budi ke antrean.']);
+    $this->postJson(route('staff.appointments.restore', $target), ['confirm_full_session' => false])
+        ->assertUnprocessable()->assertJsonValidationErrors('confirm_full_session');
+    expect($target->refresh()->status)->toBe(AppointmentStatus::NoShow)->and($this->session->refresh()->queue_version)->toBe(4);
+    $this->assertDatabaseCount('appointment_events', 0);
+
+    $this->post(route('staff.appointments.restore', $target), ['confirm_full_session' => true])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect($target->refresh()->status)->toBe(AppointmentStatus::Waiting)->and($target->sort_order)->toBe(3);
+});
+
+it('D-640: route pulihkan dengan confirm_full_session true dan posisi pilihan menyisipkan setelah pasien itu', function () {
+    $this->session->update(['capacity' => 2]);
+    $first = ($this->makeRow)(AppointmentStatus::Waiting, 1, 1, 'Pasien Pertama', null, '2036-11-10 01:05:00');
+    ($this->makeRow)(AppointmentStatus::Registered, 2);
+    $target = ($this->makeRow)(AppointmentStatus::NoShow, 3, 3, 'Budi');
+
+    $this->actingAs($this->staff)->post(route('staff.appointments.restore', $target), ['after_appointment_id' => $first->id, 'confirm_full_session' => true])
+        ->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(($this->sortOrders)())->toBe([1 => 1, 2 => 3, 3 => 2]);
+});
+
+it('D-640: route pulihkan menolak confirm_full_session bukan boolean (422) tanpa perubahan', function (mixed $value) {
+    $target = ($this->makeRow)(AppointmentStatus::NoShow, 1);
+
+    $this->actingAs($this->staff)->postJson(route('staff.appointments.restore', $target), ['confirm_full_session' => $value])
+        ->assertUnprocessable()->assertJsonValidationErrors('confirm_full_session');
+
+    expect($target->refresh()->status)->toBe(AppointmentStatus::NoShow)->and($this->session->refresh()->queue_version)->toBe(4);
+    $this->assertDatabaseCount('appointment_events', 0);
+})->with(['teks' => ['abc'], 'angka' => [7], 'larik' => [[1]]]);

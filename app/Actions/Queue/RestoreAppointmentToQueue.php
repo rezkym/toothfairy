@@ -16,6 +16,10 @@ use Illuminate\Validation\ValidationException;
 /**
  * D-152 (PRD QUEUE-08): `late`/`no_show` → `waiting` di posisi pilihan petugas (setelah `$afterAppointmentId`,
  * default paling akhir). Pendaftaran di belakang posisi itu bergeser +1 dan masing-masing dicatat `reordered`.
+ *
+ * D-640 (domains/05-queue/spec.md §Tidak Hadir dan pemulihan): Tidak Hadir sudah melepas kuota, jadi bila sesi sudah penuh lagi
+ * pemulihan butuh `$confirmFullSession` dari petugas; dengan konfirmasi pasien tetap dipulihkan dan kuota boleh terlewati.
+ * Terlambat tidak pernah ditanya (masih memakai kuota). Urutan: izin, sesi Dibatalkan, status asal, hari sesi, irisan jam, sesi penuh.
  */
 class RestoreAppointmentToQueue
 {
@@ -30,9 +34,9 @@ class RestoreAppointmentToQueue
         private readonly EnsureSessionAllowsQueueAction $ensureSessionAllowsQueueAction,
     ) {}
 
-    public function handle(Appointment $appointment, User $actor, ?int $afterAppointmentId = null): Appointment
+    public function handle(Appointment $appointment, User $actor, ?int $afterAppointmentId = null, bool $confirmFullSession = false): Appointment
     {
-        return DB::transaction(function () use ($appointment, $actor, $afterAppointmentId): Appointment {
+        return DB::transaction(function () use ($appointment, $actor, $afterAppointmentId, $confirmFullSession): Appointment {
             $session = AppointmentSession::query()->lockForUpdate()->findOrFail($appointment->appointment_session_id);
             // D-631: baris pasien dikunci segera sesudah sesi, sebelum bacaan biasa lain (snapshot REPEATABLE READ).
             $patient = Patient::query()->lockForUpdate()->findOrFail($appointment->patient_id);
@@ -49,6 +53,7 @@ class RestoreAppointmentToQueue
                 $this->ensureNoOverlappingAppointment->handle(
                     $patient, $session->starts_at, $session->ends_at, [$currentAppointment->id], EnsureNoOverlappingAppointment::STAFF_MESSAGE, 'status',
                 );
+                $this->ensureConfirmedWhenSessionFull($session, $patient, $confirmFullSession);
             }
 
             $from = $currentAppointment->status;
@@ -64,6 +69,18 @@ class RestoreAppointmentToQueue
 
             return $currentAppointment;
         });
+    }
+
+    /** Dihitung sesudah kunci sesi, jadi hasilnya tidak berubah oleh pendaftaran lain yang bersamaan (D-640). */
+    private function ensureConfirmedWhenSessionFull(AppointmentSession $session, Patient $patient, bool $confirmFullSession): void
+    {
+        if ($confirmFullSession) {
+            return;
+        }
+
+        if ($session->appointments()->consumingCapacity()->count() >= $session->capacity) {
+            throw ValidationException::withMessages(['confirm_full_session' => trans('queue.restore_session_full', ['name' => $patient->name])]);
+        }
     }
 
     /** Pesan sama D-48; `registered` → `waiting` sah di enum tetapi itu check-in, bukan Pulihkan. */

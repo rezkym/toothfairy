@@ -69,7 +69,7 @@ class CreateStaffAppointment
             ->where('doctor_id', $session->doctor_id)->where('branch_id', $session->branch_id)
             ->where('starts_at', '>', $session->starts_at)->where('starts_at', '<', $session->bookingHorizonEndsAt())
             ->where('state', SessionState::Open)->where('ends_at', '>', now('UTC'))
-            ->whereDoesntHave('appointments', fn (Builder $appointments) => $appointments->consumingCapacity()->where('patient_id', $patient->id))
+            ->whereDoesntHave('appointments', fn (Builder $appointments) => $appointments->occupyingSameSession()->where('patient_id', $patient->id))
             ->withCount(['appointments as filled_capacity' => $this->filterConsumingCapacity(...)])
             ->having('filled_capacity', '<', DB::raw('capacity'))
             ->orderBy('starts_at')->orderBy('id')->limit((int) config('clinic.alternative_sessions_max'))->get()

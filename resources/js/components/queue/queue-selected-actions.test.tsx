@@ -135,7 +135,7 @@ describe('QueueTable aksi massal Tandai tidak hadir (D-271)', () => {
         expect(screen.getByText('Tandai 2 pasien tidak hadir?')).not.toBeNull();
         expect(
             screen.getByText(
-                'Kuota sesi tetap terpakai. Pasien yang tidak dapat ditandai akan dilewati dan dilaporkan.',
+                'Tempat pasien di kuota sesi langsung dibuka kembali. Pasien yang tidak dapat ditandai akan dilewati dan dilaporkan.',
             ),
         ).not.toBeNull();
         fireEvent.click(

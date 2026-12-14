@@ -87,22 +87,24 @@ it('domains/04-booking/data.md §1.1: kolom opsional null ketika hanya field waj
         ->and($appointment->updated_at)->toBeInstanceOf(CarbonImmutable::class);
 });
 
-it('domains/04-booking/spec.md §6: cast status dan scope pemakai kuota persis sembilan status', function (string $value, AppointmentStatus $status, bool $consumesCapacity) {
+// D-639: no_show tidak lagi memakai kuota (tadinya true) tetapi tetap pendaftaran aktif BOOK-03 lewat scope `occupyingSameSession` (kolom ke-4).
+it('domains/04-booking/spec.md §6: cast status, scope pemakai kuota, dan scope pendaftaran aktif sesi yang sama persis sembilan status', function (string $value, AppointmentStatus $status, bool $consumesCapacity, bool $occupiesSameSession) {
     $appointment = Appointment::factory()->create(['status' => $value])->refresh();
 
     expect($appointment->status)->toBe($status)
-        ->and(Appointment::query()->consumingCapacity()->whereKey($appointment->id)->exists())->toBe($consumesCapacity);
+        ->and(Appointment::query()->consumingCapacity()->whereKey($appointment->id)->exists())->toBe($consumesCapacity)
+        ->and(Appointment::query()->occupyingSameSession()->whereKey($appointment->id)->exists())->toBe($occupiesSameSession);
     $this->assertDatabaseHas('appointments', ['id' => $appointment->id, 'status' => $value]);
 })->with([
-    ['pending_approval', AppointmentStatus::PendingApproval, true],
-    ['rejected', AppointmentStatus::Rejected, false],
-    ['registered', AppointmentStatus::Registered, true],
-    ['waiting', AppointmentStatus::Waiting, true],
-    ['in_service', AppointmentStatus::InService, true],
-    ['completed', AppointmentStatus::Completed, true],
-    ['late', AppointmentStatus::Late, true],
-    ['no_show', AppointmentStatus::NoShow, true],
-    ['cancelled', AppointmentStatus::Cancelled, false],
+    ['pending_approval', AppointmentStatus::PendingApproval, true, true],
+    ['rejected', AppointmentStatus::Rejected, false, false],
+    ['registered', AppointmentStatus::Registered, true, true],
+    ['waiting', AppointmentStatus::Waiting, true, true],
+    ['in_service', AppointmentStatus::InService, true, true],
+    ['completed', AppointmentStatus::Completed, true, true],
+    ['late', AppointmentStatus::Late, true, true],
+    ['no_show', AppointmentStatus::NoShow, false, true],
+    ['cancelled', AppointmentStatus::Cancelled, false, false],
 ]);
 
 it('domains/04-booking/spec.md §6: cast semua sumber pendaftaran', function (string $value, AppointmentSource $source) {

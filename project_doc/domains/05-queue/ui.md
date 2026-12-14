@@ -38,7 +38,7 @@ Alur booking dan isi detail lainnya ada di [UI pendaftaran](../04-booking/ui.md)
 | `queue-columns.tsx`, `queue-row-menu.tsx` | Tombol aksi `outline` ditampilkan mengikuti flag server “Check-in”, “Panggil”, “Selesai”. Nama pasien disertakan pada label aksesibel. Menu “Menu {nama}” memuat “Lihat detail”, “Buka pemeriksaan” bila `visit_url` tersedia, serta aksi Tidak Hadir atau Pulihkan sesuai flag. |
 | `late-recommendation.tsx` | Peringatan `role="status"` pada sel Pasien di bawah No. RM untuk baris Terlambat. Pesan memakai teks umum tanpa angka menit. Tombol mengikuti ketersediaan handler dan membuka dialog Tidak Hadir. |
 | `mark-no-show-dialog.tsx` | Konfirmasi bernama pasien. “Kembali” menerima fokus awal. |
-| `restore-to-queue-dialog.tsx` | Konfirmasi bernama pasien dengan pemilih “Posisi di antrean”. Bawaan “Paling akhir”, atau “Setelah nomor N · nama” dari baris acuan yang sah. Tombol “Pulihkan ke antrean” mengirim posisi pilihan. |
+| `restore-to-queue-dialog.tsx` | Konfirmasi bernama pasien dengan pemilih “Posisi di antrean”. Bawaan “Paling akhir”, atau “Setelah nomor N · nama” dari baris acuan yang sah. Tombol “Pulihkan ke antrean” mengirim posisi pilihan. Bila server menjawab sesi penuh (`confirm_full_session`), isi dialog yang sama berganti menjadi konfirmasi “Sesi sudah penuh”; “Tetap pulihkan” mengirim ulang permintaan yang sama dengan posisi pilihan dan `confirm_full_session: true`, “Kembali” dan Esc menutup tanpa perubahan. |
 | `queue-selected-actions.tsx` | Bilah untuk baris terpilih dan dialog konfirmasi “Tandai tidak hadir”. Semua ID pilihan dikirim dan hasil parsial dijelaskan dalam toast backend. |
 | `queue-reorder-panel.tsx` | Muncul bila ada minimal dua baris yang bisa diurutkan dan tombol “Atur urutan” dipilih. Menggantikan tabel dengan salinan baris yang dapat dipindah memakai kontrol naik/turun. Fokus mengikuti baris yang dipindah dan pembaca layar menerima pengumuman posisi. “Alasan perubahan urutan” tampil inline, maksimal 255 karakter, dengan validasi wajib di server. “Simpan urutan” mengirim daftar lengkap. “Kembali” membuang susunan lokal. |
 | `queue-today-card.tsx` | Kartu portal pasien dengan latar `--brand-pink-soft`, nama pasien, badge status dari server, angka “Nomor Anda” dan “Sedang dilayani”, serta indikator kesegaran di kaki. Beranda memakai `LiveQueueTodayCard` untuk tiap pendaftaran yang memenuhi syarat. Aturan yang diputuskan: bila sesi punya jadwal mundur aktif, teks “Jadwal mundur sekitar N menit” tampil di bawah “Sedang dilayani”, tanpa alasan (§4). Teks belum ada di aplikasi. |
@@ -52,9 +52,10 @@ Halaman `QueueShow` mengembalikan fokus setelah aksi ke tombol aksi baris yang s
 | Konteks | Teks aplikasi |
 |---|---|
 | Rekomendasi | “Belum check-in setelah batas toleransi. Tandai tidak hadir?” dan tombol “Tandai Tidak Hadir”. |
-| Tidak Hadir tunggal | “Tandai {nama} tidak hadir?” dan “Kuota sesi tetap terpakai. Pasien bisa dipulihkan ke antrean nanti.” |
-| Tidak Hadir massal | “Tandai {jumlah} pasien tidak hadir?” dan “Kuota sesi tetap terpakai. Pasien yang tidak dapat ditandai akan dilewati dan dilaporkan.” |
+| Tidak Hadir tunggal | “Tandai {nama} tidak hadir?” dan “Tempat pasien di kuota sesi langsung dibuka kembali. Pasien bisa dipulihkan ke antrean nanti.” |
+| Tidak Hadir massal | “Tandai {jumlah} pasien tidak hadir?” dan “Tempat pasien di kuota sesi langsung dibuka kembali. Pasien yang tidak dapat ditandai akan dilewati dan dilaporkan.” |
 | Pulihkan | “Pulihkan {nama} ke antrean?” dan “Status menjadi Menunggu. Nomor antrean tidak berubah.” |
+| Pulihkan, sesi penuh (D-640) | Judul “Sesi sudah penuh”, isi = pesan server apa adanya (“Kuota sesi ini sudah penuh. Konfirmasi untuk tetap memulihkan {nama} ke antrean.”, tidak tampil dobel sebagai Alert), tombol “Kembali” (outline, fokus awal) dan “Tetap pulihkan” (satu-satunya tombol utama). |
 | Atur urutan | “Pindahkan pasien dengan tombol naik atau turun. Nomor antrean tidak berubah. Pasien yang sedang diperiksa, selesai, atau tidak hadir tidak ikut diatur.” |
 | Alasan urut ulang | Label “Alasan perubahan urutan”, tanpa placeholder. |
 | Tombol panggil saat mengurutkan | “Simpan atau tinggalkan pengaturan urutan dulu untuk memanggil pasien.” |
@@ -67,7 +68,7 @@ Halaman `QueueShow` mengembalikan fokus setelah aksi ke tombol aksi baris yang s
 | Jadwal mundur: badge petugas | Memuat “Jadwal mundur sekitar {N} menit”, alasan, pelaku dan jam pemasangan, tombol “Ubah” dan “Hapus”. Teks persis ditetapkan saat tiket. |
 | Lewat jam praktik | “Melewati jam praktik, {N} pasien belum dilayani”. |
 
-Teks kuota yang tampil dan konfirmasi pemulihan mengikuti keadaan aplikasi. Perbedaan dengan aturan yang diputuskan ada di [spec §4](spec.md#tidak-hadir-dan-pemulihan). Pesan server dan toast ada di [backend §7](backend.md#7-kode-galat--pesan). Kaidah bahasa dan teks lintas domain ada di [UX writing](../../design/05-ux-writing.md).
+Aturan kuota Tidak Hadir dan konfirmasi pemulihan: [spec §4](spec.md#tidak-hadir-dan-pemulihan). Pesan server dan toast ada di [backend §7](backend.md#7-kode-galat--pesan). Kaidah bahasa dan teks lintas domain ada di [UX writing](../../design/05-ux-writing.md).
 
 Teks bantu toleransi lintas cabang ditampilkan pada [halaman jadwal](../03-schedule-sessions/ui.md#4-teks-ui-khusus-domain).
 

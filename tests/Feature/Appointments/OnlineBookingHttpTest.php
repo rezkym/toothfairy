@@ -124,13 +124,15 @@ it('BOOK-19, D-117: self didahulukan meskipun ID lebih besar dan fallback pasien
     $this->get('/booking')->assertOk()->assertInertia(fn (Assert $page) => $page->where('defaultPatientId', null)->where('familyMembers', []));
 });
 
-it('BOOK-03/19, D-117: penanda duplikat hanya milik keluarga pada sesi tampil dan seluruh status pemakai kuota', function () {
+// D-639: penanda duplikat mengikuti pendaftaran aktif BOOK-03 (tujuh status, Tidak Hadir ikut), sedangkan sisa kuota mengikuti pemakai kuota
+// (Tidak Hadir tidak): menggantikan harapan lama yang memakai `consumesCapacity()` untuk keduanya (remaining_capacity -5 menjadi -4).
+it('BOOK-03/19, D-117, D-639: penanda duplikat hanya milik keluarga pada sesi tampil dan seluruh status pendaftaran aktif', function () {
     $expected = [];
     foreach (AppointmentStatus::cases() as $status) {
         $appointment = Appointment::factory()->create([
             'patient_id' => $this->patient->id, 'appointment_session_id' => $this->session->id, 'status' => $status,
         ]);
-        if ($status->consumesCapacity()) {
+        if ($status->occupiesSameSession()) {
             $expected[] = ['id' => $appointment->id, 'patient_id' => $this->patient->id,
                 'appointment_session_id' => $this->session->id, 'status' => $status->value, 'status_label' => $status->label()];
         }
@@ -140,7 +142,7 @@ it('BOOK-03/19, D-117: penanda duplikat hanya milik keluarga pada sesi tampil da
 
     $this->actingAs($this->owner)->get('/booking')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('patient/booking/create')->where('activeAppointments', $expected)
-        ->where('sessions.0.remaining_capacity', -5)->where('sessions.0.is_full', true)->where('sessions.0.can_book', false));
+        ->where('sessions.0.remaining_capacity', -4)->where('sessions.0.is_full', true)->where('sessions.0.can_book', false));
 });
 
 it('BOOK-01, D-105/117: filter cabang dokter tanggal identik jadwal publik dan daftar kosong tetap jelas', function () {

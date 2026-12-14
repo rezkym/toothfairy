@@ -97,35 +97,35 @@ ID kebutuhan lama dipertahankan. Kolom "Diuji di" menautkan peta test di [tests.
 
 ### 4.2 Kuota
 
-1. Pemakaian kuota = jumlah pendaftaran dengan `AppointmentStatus::consumesCapacity()` benar: semua status selain `rejected` dan `cancelled` (`AppointmentStatus.php:37–40`). Sisa kuota = `capacity` dikurangi pendaftaran yang memakai kuota.
-2. Kuota dikembalikan tepat satu kali saat pendaftaran menjadi `rejected` atau `cancelled`.
+1. Pemakaian kuota = jumlah pendaftaran dengan `AppointmentStatus::consumesCapacity()` benar: semua status selain `rejected`, `cancelled`, dan `no_show` (`AppointmentStatus.php`, D-639). Sisa kuota = `capacity` dikurangi pendaftaran yang memakai kuota. Definisi ini **berbeda** dari "pendaftaran aktif" BOOK-03 (§4.3 butir 5).
+2. Kuota dikembalikan tepat satu kali saat pendaftaran menjadi `rejected`, `cancelled`, atau `no_show`.
 3. Menurunkan `capacity` sesi tidak menghapus atau membatalkan pendaftaran yang ada.
 4. Batas kuota yang boleh diisi pada sesi divalidasi di domain 03 (bukan di sini); tautan: [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md).
-5. **Tidak Hadir akan dikembalikan ke kuota.** Pasien berstatus `no_show` saat ini tetap memakai kuota (`consumesCapacity()` hanya mengecualikan `rejected` dan `cancelled`). Aturan yang diputuskan: tempat pasien Tidak Hadir dikembalikan saat itu juga (dalam transaksi yang sama dengan perubahan status) sehingga dapat dipakai pasien lain. Dampak ke domain ini: definisi pemakaian kuota (§4.2.1), BOOK-03 (definisi "aktif" memakai fungsi yang sama), dan kartu dashboard. Aturan pemulihan ke antrean, termasuk pemulihan melebihi kuota, milik [../05-queue/spec.md §4](../05-queue/spec.md#tidak-hadir-dan-pemulihan). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+5. **Tidak Hadir mengembalikan kuota.** Begitu petugas menandai pasien Tidak Hadir, tempatnya langsung kembali ke kuota dalam transaksi yang sama dengan perubahan status, sehingga pasien lain dapat memakainya (`consumesCapacity()` tidak lagi menghitung `no_show`; kuota dihitung dari status, tanpa langkah terpisah; D-475, D-556, D-639). Pasien yang sudah Tidak Hadir tetap tidak dapat didaftarkan lagi di sesi yang sama (BOOK-03, §4.3 butir 5), dan angka "Terdaftar hari ini" serta "terdaftar" laporan tidak berubah (§4.13, D-641). Pemulihan pasien Tidak Hadir ke antrean saat sesi sudah penuh lagi: petugas melihat peringatan "Kuota sesi ini sudah penuh. Konfirmasi untuk tetap memulihkan {nama} ke antrean." dan harus mengonfirmasi; kuota boleh terlewati (D-640). Aturan pemulihan milik [../05-queue/spec.md §4](../05-queue/spec.md#tidak-hadir-dan-pemulihan).
 
 ### 4.3 Satu pasien, satu sesi, dan jam yang tidak beririsan
 
-1. **Penerapan:** BOOK-03 melarang pasien yang sama punya dua pendaftaran aktif di sesi yang sama; aturan jam beririsan di bawah melarangnya di sesi lain, termasuk di cabang lain. Pemeriksanya satu kelas, `EnsureNoOverlappingAppointment` (`app/Actions/Appointments/`), dipakai semua jalur di butir 3. Pemeriksaan sesi yang sama tetap memakai definisi pemakai kuota (`EnsureAppointmentSessionAvailable.php`) dan dijalankan lebih dulu.
+1. **Penerapan:** BOOK-03 melarang pasien yang sama punya dua pendaftaran aktif di sesi yang sama; aturan jam beririsan di bawah melarangnya di sesi lain, termasuk di cabang lain. Pemeriksanya satu kelas, `EnsureNoOverlappingAppointment` (`app/Actions/Appointments/`), dipakai semua jalur di butir 3. Pemeriksaan sesi yang sama memakai definisi pendaftaran aktif BOOK-03 (`AppointmentStatus::occupiesSameSession()`, D-639; `EnsureAppointmentSessionAvailable.php`) dan dijalankan lebih dulu; hitungan kuotanya memakai pemakai kuota.
 2. **Aturan yang diputuskan:** satu pasien hanya boleh punya pendaftaran aktif di satu waktu dan satu cabang. Pendaftaran yang jamnya beririsan dengan pendaftaran aktif pasien yang **sama** ditolak dengan pesan. Dua sesi dinilai beririsan dengan aturan interval yang sama dengan bentrok sesi dokter; rumus dan batasnya (termasuk sesi yang tepat bersambung) dimiliki [../03-schedule-sessions/data.md §2](../03-schedule-sessions/data.md#2-invarian).
 3. Berlaku di semua jalur: pendaftaran daring, walk-in (halaman walk-in dan panel walk-in di kalender), pindah jadwal mandiri dan oleh petugas termasuk drag di kalender, persetujuan tunggal dan massal (termasuk persetujuan pengganti), pulihkan antrean (jalur antrean milik [../05-queue/spec.md](../05-queue/spec.md)), dan geser sesi oleh petugas. Geser sesi (mengubah jam atau tanggal sesi) ditolak bila membuat pasien yang terdaftar di dalamnya beririsan dengan pendaftaran aktif lain miliknya; pesan menyebut nama pasien dan janji yang bentrok. Aturan geser sesi dan pesannya dimiliki [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md#perubahan-sesi-dan-pasien-terdampak).
 4. Berlaku per **pasien**, bukan per akun: anggota keluarga adalah pasien lain, sehingga pemilik akun boleh mendaftarkan dirinya dan anggota keluarga di jam yang sama.
-5. **Pendaftaran yang dihitung.** Aturan ini hanya menghitung pendaftaran yang masih berjalan. Definisi ini **berbeda** dari pemakaian kuota (`AppointmentStatus::consumesCapacity()`, `AppointmentStatus.php:37–40`) dan tidak boleh disamakan:
+5. **Pendaftaran yang dihitung.** Aturan jam beririsan hanya menghitung pendaftaran yang masih berjalan. Definisi ini **berbeda** dari pemakaian kuota (`AppointmentStatus::consumesCapacity()`) dan dari pendaftaran aktif BOOK-03 (`AppointmentStatus::occupiesSameSession()`); ketiganya tidak boleh disamakan:
 
-   | Status (nilai enum, label) | Dihitung untuk jam beririsan | Memakai kuota (keadaan sekarang) |
-   |---|---|---|
-   | `pending_approval` (Menunggu Persetujuan) | ya | ya |
-   | `registered` (Terdaftar) | ya | ya |
-   | `late` (Terlambat) | ya | ya |
-   | `waiting` (Menunggu; sudah check-in) | ya | ya |
-   | `in_service` (Sedang Diperiksa) | ya | ya |
-   | `completed` (Selesai) | tidak | ya |
-   | `no_show` (Tidak Hadir) | tidak | ya |
-   | `cancelled` (Dibatalkan) | tidak | tidak |
-   | `rejected` (Ditolak) | tidak | tidak |
+   | Status (nilai enum, label) | Dihitung untuk jam beririsan | Memakai kuota | Aktif satu sesi (BOOK-03) |
+   |---|---|---|---|
+   | `pending_approval` (Menunggu Persetujuan) | ya | ya | ya |
+   | `registered` (Terdaftar) | ya | ya | ya |
+   | `late` (Terlambat) | ya | ya | ya |
+   | `waiting` (Menunggu; sudah check-in) | ya | ya | ya |
+   | `in_service` (Sedang Diperiksa) | ya | ya | ya |
+   | `completed` (Selesai) | tidak | ya | ya |
+   | `no_show` (Tidak Hadir) | tidak | tidak | ya |
+   | `cancelled` (Dibatalkan) | tidak | tidak | tidak |
+   | `rejected` (Ditolak) | tidak | tidak | tidak |
 
    Contoh: pasien yang sudah Selesai di sesi 09.00–10.00 boleh mendaftar di sesi 09.30–10.30 cabang lain.
 
-   Tabel ini hanya untuk jam beririsan **antar** sesi. Cek sesi yang **sama** (BOOK-03) tetap memakai definisi pemakai kuota di kolom kanan: pasien yang sudah Selesai atau Tidak Hadir di sesi itu tetap ditolak mendaftar lagi di sesi yang sama, apa pun hasil pendaftarannya. Perilaku kode sekarang sudah sesuai (`EnsureAppointmentSessionAvailable.php:31`). Aturan ini harus tetap berlaku saat pengembalian kuota pasien Tidak Hadir dikerjakan (PK-35, [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)).
+   Kolom "Dihitung untuk jam beririsan" hanya untuk jam beririsan **antar** sesi. Cek sesi yang **sama** (BOOK-03) memakai kolom "Aktif satu sesi": pasien yang sudah Selesai atau Tidak Hadir di sesi itu tetap ditolak mendaftar lagi di sesi yang sama, apa pun hasil pendaftarannya, walau Tidak Hadir sudah melepas kuota (D-639; `EnsureAppointmentSessionAvailable.php`, `CreateStaffAppointment::alternativeSessions`, penanda duplikat di halaman pendaftaran daring dan walk-in).
 6. **Pindah jadwal (mandiri dan petugas).** Pendaftaran asal yang sedang dipindah tidak dihitung saat memeriksa pengganti, sehingga pasien dapat pindah ke sesi yang jamnya beririsan dengan asalnya. Pendaftaran aktif lain milik pasien tetap dihitung.
 7. **Teks pesan penolakan** (disetujui user 14 Des 2026; kunci galat `patient_id`, pada pulihkan antrean `status`). Nama hari, tanggal, jam, dan zona memakai zona cabang sesi yang bentrok dan format [../../design/05-ux-writing.md](../../design/05-ux-writing.md#151-tanggal-dan-waktu); nama cabang ditulis apa adanya.
    - Jalur pasien (daftar daring, pindah jadwal mandiri), `appointments.overlapping_booking`: "{nama} sudah punya pendaftaran lain di jam yang sama: {hari, tanggal} {jam mulai}–{jam selesai} {zona} di {nama cabang}. Pilih sesi lain." Contoh: "Budi sudah punya pendaftaran lain di jam yang sama: Senin, 21 Desember 2026 09.00–10.00 WIB di Padang. Pilih sesi lain."
@@ -214,7 +214,7 @@ Aksi di domain ini yang memicu pemberitahuan ke pasien mengikuti [daftar pemicu]
    | Kartu | Definisi |
    |---|---|
    | Menunggu persetujuan (`pending_approval`) | Semua pendaftaran `pending_approval` tanpa batas tanggal; sama dengan badge sidebar |
-   | Terdaftar hari ini (`registered_today`) | Pendaftaran berstatus disetujui (semua status pemakai kuota selain `pending_approval`) pada sesi hari ini atau yang sedang berjalan |
+   | Terdaftar hari ini (`registered_today`) | Pendaftaran berstatus disetujui (`AppointmentStatus::approvedValues()`: `registered`, `waiting`, `in_service`, `completed`, `late`, `no_show`; D-641) pada sesi hari ini atau yang sedang berjalan |
    | Menunggu (`waiting`) | Status `waiting` pada sesi hari ini atau berjalan |
    | Selesai hari ini (`completed_today`) | Status `completed` pada sesi hari ini atau berjalan |
 
@@ -274,7 +274,7 @@ Aturan status khusus:
 | Istilah | Definisi |
 |---|---|
 | Pendaftaran / booking | Pendaftaran satu pasien ke satu sesi (satu baris `appointments`). |
-| Pendaftaran aktif (BOOK-03, satu sesi) | Pendaftaran dengan status yang memakai kuota (§4.2). Dipakai BOOK-03. |
+| Pendaftaran aktif (BOOK-03, satu sesi) | Pendaftaran berstatus selain `rejected` dan `cancelled` (`AppointmentStatus::occupiesSameSession()`, §4.3 butir 5). Dipakai BOOK-03; Tidak Hadir dan Selesai ikut dihitung. |
 | Pendaftaran aktif untuk jam beririsan | Pendaftaran berstatus `pending_approval`, `registered`, `late`, `waiting`, atau `in_service` (§4.3.5). Tidak sama dengan pendaftaran yang memakai kuota. |
 | Nomor referensi | `BK-YYYYMMDD-NNNN` (§4.11). |
 | Nomor antrean | Didefinisikan di [Antrean](../05-queue/spec.md#6-istilah--enum); terbit saat disetujui atau dibuat petugas (§4.11). |
@@ -300,10 +300,10 @@ Aturan status khusus:
 | `in_service` | Sedang Diperiksa | ya | tidak |
 | `completed` | Selesai | ya | ya |
 | `late` | Terlambat | ya | tidak |
-| `no_show` | Tidak Hadir | ya (aturan yang diputuskan: tidak; §4.2.5) | tidak (dapat dipulihkan) |
+| `no_show` | Tidak Hadir | tidak (§4.2.5, D-639) | tidak (dapat dipulihkan) |
 | `cancelled` | Dibatalkan | tidak | ya |
 
-Enum memegang label, aturan kuota, dan transisi; frontend menerima `status` dan `status_label` dari server. Himpunan lain: `upcomingValues()` (§4.12.4) dan `suppressesPendingRescheduleNotice()` (`cancelled`, `no_show`). Status internal boleh berbeda dari label UI selama perilaku dan label terpenuhi.
+Enum memegang label, aturan kuota, dan transisi; predikat `consumesCapacity()` (pemakai kuota), `occupiesSameSession()` (BOOK-03), dan `approvedValues()` (status disetujui, §4.13); frontend menerima `status` dan `status_label` dari server. Himpunan lain: `upcomingValues()` (§4.12.4) dan `suppressesPendingRescheduleNotice()` (`cancelled`, `no_show`). Status internal boleh berbeda dari label UI selama perilaku dan label terpenuhi.
 
 ### `AppointmentSource` (`appointments.source`)
 
@@ -341,7 +341,10 @@ Keputusan yang masih berlaku dan sengaja; jangan "diperbaiki balik".
 - D-436 — sesi dibatalkan membatalkan otomatis pendaftaran aktif, mengembalikan kuota, dan memberi tahu pasien agar tidak ada pendaftaran aktif di sesi yang tidak ada.
 - D-453 — perubahan status pendaftaran dikirim juga lewat WhatsApp karena WhatsApp lebih mudah dijangkau pasien; notifikasi website dan daftar terdampak tetap sebagai cadangan.
 - D-480 — alasan petugas ikut dikirim ke WhatsApp pasien (pilihan user, bukan rekomendasi), dengan petunjuk di kolom Alasan agar petugas tidak menulis hal medis.
-- D-475 — tempat pasien Tidak Hadir dikembalikan ke kuota; petugas boleh memulihkan melebihi kuota setelah peringatan dan konfirmasi.
+- D-475 — tempat pasien Tidak Hadir dikembalikan ke kuota; petugas boleh memulihkan melebihi kuota setelah peringatan dan konfirmasi (diterapkan D-639, D-640).
+- D-639 — `AppointmentStatus::consumesCapacity()` tidak lagi menghitung `no_show`; "pendaftaran aktif" BOOK-03 dipisah menjadi `occupiesSameSession()` (semua status kecuali `rejected` dan `cancelled`) dan `approvedValues()` (enam status disetujui); scope baru `Appointment::scopeOccupyingSameSession`. Akibat yang disadari: pasien Tidak Hadir tidak lagi masuk daftar terdampak dan tidak diberi tahu perubahan atau pembatalan sesi (`SaveSession::affectedAppointments` memakai pemakai kuota; [../09-notifications/backend.md §6.2](../09-notifications/backend.md)); alasan: keputusan user (D-475), diterapkan PK-35.
+- D-640 — memulihkan pasien Tidak Hadir ke antrean saat sesi sudah penuh memerlukan konfirmasi petugas (`confirm_full_session`, pesan `queue.restore_session_full`), kuota boleh terlewati, Terlambat tidak pernah ditanya; urutan pemeriksaan: izin, sesi Dibatalkan, status asal, hari sesi, irisan jam, sesi penuh; kontrak di [../05-queue/backend.md](../05-queue/backend.md).
+- D-641 — kartu "Terdaftar hari ini" dan "terdaftar" laporan operasional memakai `approvedValues()` dan hitungannya tidak berubah (keputusan orchestrator 14 Des 2026: §4.13 mendefinisikan kartu sebagai pendaftaran berstatus disetujui, bukan sebagai pemakai kuota).
 - D-464 — halaman pertama berbeda per peran: dokter dan admin dashboard kartu angka, asisten kalender.
 - D-438 — larangan frasa "Pilih tanggal" hanya untuk tombol filter halaman daftar; label tersembunyi deretan tanggal pendaftaran tetap dicatat di [ui.md §4](ui.md#4-teks-ui-khusus-domain).
 - D-473 — format `BK-YYYYMMDD-NNNN` resmi; kontak darurat dan tanda "data belum lengkap" tidak ada di aplikasi dan tidak ditulis sebagai fitur.
@@ -403,4 +406,4 @@ Keputusan yang masih berlaku dan sengaja; jangan "diperbaiki balik".
 |---|---|
 | Batas waktu ubah jadwal mandiri (sementara sama dengan pembatalan 60 menit) | [OQ-05](../../09-open-items.md#oq-05) |
 | [OQ-90](../../09-open-items.md#oq-90) — Status Tidak Hadir belum ikut daftar pendaftaran mendatang; revisi menunggu penjelasan PRD | [09-open-items](../../09-open-items.md#oq-90) |
-| Pekerjaan kode terpisah (aturan diputuskan, aplikasi belum mengikuti): alasan wajib pindah jadwal petugas; sesi batal membatalkan pendaftaran aktif; pemberitahuan WhatsApp dan pop-up konfirmasi; Tidak Hadir kembali ke kuota; kartu pengingat yang perlu ditangani, untuk sesi berpasien (keluar sendiri, tampil di kalender asisten) dan pasien yang tersisa setelah sesi lewat (dua aksi); keterangan jadwal mundur di kartu pasien | [09-open-items](../../09-open-items.md) |
+| Pekerjaan kode terpisah (aturan diputuskan, aplikasi belum mengikuti): alasan wajib pindah jadwal petugas; sesi batal membatalkan pendaftaran aktif; pemberitahuan WhatsApp dan pop-up konfirmasi; kartu pengingat yang perlu ditangani, untuk sesi berpasien (keluar sendiri, tampil di kalender asisten) dan pasien yang tersisa setelah sesi lewat (dua aksi); keterangan jadwal mundur di kartu pasien | [09-open-items](../../09-open-items.md) |

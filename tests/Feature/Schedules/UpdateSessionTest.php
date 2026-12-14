@@ -170,18 +170,19 @@ it('D-100: sesi cancelled baru tidak dihitung bentrok dengan sesi open', functio
     $this->actingAs($this->owner)->post(route('staff.sessions.store'), array_replace($this->attributes, ['start_time' => '08:10', 'state' => 'cancelled']))->assertSessionHasNoErrors();
 });
 
-it('TC-16, SCHED-07/08/09, D-100: kapasitas aktual dan sisa mengikuti perubahan serta semua status pemakai kuota', function () {
+// D-639: menggantikan harapan lama "7 pemakai kuota" (batas bawah 7, sisa kapasitas - 7); Tidak Hadir melepas kuota sehingga pemakai kuota enam.
+it('TC-16, SCHED-07/08/09, D-100, D-639: kapasitas aktual dan sisa mengikuti perubahan serta enam status pemakai kuota tanpa Tidak Hadir', function () {
     $session = AppointmentSession::factory()->create($this->sessionAttributes + ['capacity' => 10]);
     foreach (AppointmentStatus::cases() as $status) {
         Appointment::factory()->create(['appointment_session_id' => $session->id, 'status' => $status]);
     }
     $before = Appointment::query()->orderBy('id')->get()->map->getRawOriginal()->all();
-    $this->actingAs($this->owner)->patchJson(route('staff.sessions.update', $session), ['capacity' => 6])->assertUnprocessable()
-        ->assertJsonValidationErrors(['capacity' => 'Kuota tidak boleh kurang dari 7 pendaftar yang memakai kuota.']);
-    foreach ([7, 12] as $capacity) {
+    $this->actingAs($this->owner)->patchJson(route('staff.sessions.update', $session), ['capacity' => 5])->assertUnprocessable()
+        ->assertJsonValidationErrors(['capacity' => 'Kuota tidak boleh kurang dari 6 pendaftar yang memakai kuota.']);
+    foreach ([6, 12] as $capacity) {
         $this->patch(route('staff.sessions.update', $session), ['capacity' => $capacity])->assertSessionHasNoErrors();
         $this->get(route('staff.sessions.index', ['date' => '2036-11-10']))->assertInertia(fn (Assert $page) => $page
-            ->where('sessions.data.0.capacity', $capacity)->where('sessions.data.0.filled_capacity', 7)->where('sessions.data.0.remaining_capacity', $capacity - 7));
+            ->where('sessions.data.0.capacity', $capacity)->where('sessions.data.0.filled_capacity', 6)->where('sessions.data.0.remaining_capacity', $capacity - 6));
     }
     expect($session->refresh()->queue_version)->toBe(2)
         ->and(Appointment::query()->orderBy('id')->get()->map->getRawOriginal()->all())->toBe($before);

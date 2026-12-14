@@ -221,10 +221,10 @@ Closure `ListSort` ditulis dengan tipe return `: void` (kontrak meminta `void`; 
 
 Contoh: `app/Enums/AppointmentStatus.php` (nilai enum dan label tampilan: [domains/04-booking/spec.md](domains/04-booking/spec.md) §6).
 
-- Enum backend memegang label UI (`label()`, `:19`), aturan kuota (`consumesCapacity()`, `:37`; `capacityConsumingValues()`, `:43`) dan transisi (`allowedTransitions()`, `:79`; `ensureCanTransitionTo()`, `:95–108` melempar `ValidationException` bila transisi tidak diizinkan).
+- Enum backend memegang label UI (`label()`, `:19`), aturan kuota (`consumesCapacity()`; `capacityConsumingValues()`), definisi pendaftaran aktif satu sesi (`occupiesSameSession()`; `sameSessionActiveValues()`), status disetujui (`approvedValues()`) dan transisi (`allowedTransitions()`, `:79`; `ensureCanTransitionTo()`, `:95–108` melempar `ValidationException` bila transisi tidak diizinkan).
 - Frontend menerima `status` dan `status_label` dari Resource (`app/Http/Resources/AppointmentApprovalResource.php:18`). Ambil label dari Resource.
 
-**Aturan yang disetujui, belum diterapkan di kode (pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md); keputusan di §8).** Pasien Tidak Hadir melepas kuota; petugas tetap boleh memulihkan pasien Tidak Hadir ke antrean melebihi kuota setelah peringatan dan konfirmasi. Keadaan kode sekarang: `consumesCapacity()` hanya mengecualikan Ditolak dan Dibatalkan (`AppointmentStatus.php:39`), sehingga Tidak Hadir masih memakai kuota. Aturan booking dan antrean milik [domains/04-booking/spec.md](domains/04-booking/spec.md) dan [domains/05-queue/spec.md](domains/05-queue/spec.md).
+**Tidak Hadir dan kuota (diterapkan PK-35, D-639, D-640).** Pasien Tidak Hadir melepas kuota: `consumesCapacity()` mengecualikan Ditolak, Dibatalkan, dan Tidak Hadir. Aturan satu pasien satu sesi (BOOK-03) memakai predikat terpisah `occupiesSameSession()` (semua status kecuali Ditolak dan Dibatalkan), dan kartu dashboard serta laporan memakai `approvedValues()`; tiga predikat itu tidak boleh disamakan dan masing-masing punya docblock yang menyebut pemakainya. Petugas tetap boleh memulihkan pasien Tidak Hadir ke antrean melebihi kuota setelah peringatan dan konfirmasi (`confirm_full_session`). Aturan booking dan antrean milik [domains/04-booking/spec.md](domains/04-booking/spec.md) dan [domains/05-queue/spec.md](domains/05-queue/spec.md).
 
 ### 3.11 API Resource
 

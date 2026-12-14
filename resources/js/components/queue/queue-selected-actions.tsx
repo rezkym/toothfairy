@@ -13,7 +13,7 @@ const MARK_NO_SHOW_SELECTED: SelectedAction = {
     buttonLabel: 'Tandai tidak hadir',
     title: (count) => `Tandai ${count} pasien tidak hadir?`,
     description:
-        'Kuota sesi tetap terpakai. Pasien yang tidak dapat ditandai akan dilewati dan dilaporkan.',
+        'Tempat pasien di kuota sesi langsung dibuka kembali. Pasien yang tidak dapat ditandai akan dilewati dan dilaporkan.',
     confirmLabel: 'Tandai Tidak Hadir',
     confirmVariant: 'destructive',
     url: noShowSelected.url(),

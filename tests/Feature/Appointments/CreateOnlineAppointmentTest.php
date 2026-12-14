@@ -78,37 +78,50 @@ it('TC-02, BOOK-04/15: menolak pasien keenam pada kapasitas lima tanpa perubahan
     expect($this->session->fresh()->queue_version)->toBe(7);
 });
 
-it('TC-03, BOOK-03/04, D-97/116: ganda dan kuota mengikuti tujuh status pemakai kuota serta mengabaikan ditolak atau dibatalkan', function () {
-    // Harapan dari domains/04-booking/spec.md §4.2; tidak diturunkan dari method enum yang sedang diuji integrasinya.
+// D-639 (domains/04-booking/spec.md §4.3 butir 5 tabel): menggantikan loop lama yang menyamakan "ganda" dan "kuota"; Tidak Hadir kini
+// tetap ditolak sebagai ganda (BOOK-03) tetapi tidak lagi memenuhi kuota (pasien lain diterima).
+it('TC-03, BOOK-03/04, D-97/116, D-639: ganda mengikuti tujuh status pendaftaran aktif, kuota enam status pemakai kuota, tanpa Ditolak dan Dibatalkan', function () {
+    // Harapan dari domains/04-booking/spec.md §4.3 butir 5 tabel; tidak diturunkan dari method enum yang sedang diuji integrasinya.
     $statuses = [
-        [AppointmentStatus::PendingApproval, 'Menunggu Persetujuan', true],
-        [AppointmentStatus::Registered, 'Terdaftar', true],
-        [AppointmentStatus::Waiting, 'Menunggu', true],
-        [AppointmentStatus::InService, 'Sedang Diperiksa', true],
-        [AppointmentStatus::Completed, 'Selesai', true],
-        [AppointmentStatus::Late, 'Terlambat', true],
-        [AppointmentStatus::NoShow, 'Tidak Hadir', true],
-        [AppointmentStatus::Rejected, 'Ditolak', false],
-        [AppointmentStatus::Cancelled, 'Dibatalkan', false],
+        // [status, label, ganda (BOOK-03), memakai kuota]
+        [AppointmentStatus::PendingApproval, 'Menunggu Persetujuan', true, true],
+        [AppointmentStatus::Registered, 'Terdaftar', true, true],
+        [AppointmentStatus::Waiting, 'Menunggu', true, true],
+        [AppointmentStatus::InService, 'Sedang Diperiksa', true, true],
+        [AppointmentStatus::Completed, 'Selesai', true, true],
+        [AppointmentStatus::Late, 'Terlambat', true, true],
+        [AppointmentStatus::NoShow, 'Tidak Hadir', true, false],
+        [AppointmentStatus::Rejected, 'Ditolak', false, false],
+        [AppointmentStatus::Cancelled, 'Dibatalkan', false, false],
     ];
-    foreach ($statuses as $index => [$status, $label, $consumesCapacity]) {
+    $acceptedByOthers = 0;
+    foreach ($statuses as $index => [$status, $label, $duplicate, $consumesCapacity]) {
         // Jam sesi dibedakan per iterasi agar aturan jam beririsan per pasien (04 spec §4.3) tidak ikut menolak pasien yang sama.
         $startsAt = now('UTC')->addDay()->setTime(8, 0)->addHours($index);
         $session = AppointmentSession::factory()->withPractice()->withCapacity(1)->create(['starts_at' => $startsAt, 'ends_at' => $startsAt->addMinutes(30)]);
         Appointment::factory()->for($session, 'session')->create(['patient_id' => $this->patient->id, 'status' => $status]);
 
-        if ($consumesCapacity) {
+        if ($duplicate) {
             assertOnlineAppointmentRejected(
                 fn () => app(CreateOnlineAppointment::class)->handle($this->owner, $this->patient, $session),
                 'patient_id', $this->patient->name.' sudah terdaftar di sesi ini ('.$label.')',
             );
-            $otherPatient = Patient::factory()->create(['account_user_id' => $this->owner->id]);
+        }
+        $otherPatient = Patient::factory()->create(['account_user_id' => $this->owner->id]);
+        if ($consumesCapacity) {
             assertOnlineAppointmentRejected(
                 fn () => app(CreateOnlineAppointment::class)->handle($this->owner, $otherPatient, $session),
                 'appointment_session_id', 'Kuota sesi ini sudah penuh. Silakan pilih sesi lain.',
             );
             expect($session->appointments()->count())->toBe(1);
             expect($session->fresh()->queue_version)->toBe(0);
+        } elseif ($duplicate) {
+            // Tidak Hadir: tempatnya sudah kembali ke kuota, pasien lain diterima.
+            expect(app(CreateOnlineAppointment::class)->handle($this->owner, $otherPatient, $session)->status)->toBe(AppointmentStatus::PendingApproval);
+            $acceptedByOthers++;
+            expect($session->appointments()->count())->toBe(2);
+            expect($session->appointments()->consumingCapacity()->count())->toBe(1);
+            expect($session->fresh()->queue_version)->toBe(1);
         } else {
             $appointment = app(CreateOnlineAppointment::class)->handle($this->owner, $this->patient, $session);
             expect($appointment->status)->toBe(AppointmentStatus::PendingApproval);
@@ -117,7 +130,8 @@ it('TC-03, BOOK-03/04, D-97/116: ganda dan kuota mengikuti tujuh status pemakai 
             expect($session->fresh()->queue_version)->toBe(1);
         }
     }
-    $this->assertDatabaseCount('appointment_events', 2);
+    expect($acceptedByOthers)->toBe(1);
+    $this->assertDatabaseCount('appointment_events', 3);
 });
 
 it('BOOK-12: menerima sesi mendatang berjalan tepat mulai dan sesaat sebelum berakhir', function (string $startsAt, string $endsAt) {

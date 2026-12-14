@@ -41,8 +41,8 @@ class StaffDashboardData
             ->leftJoinSub($priority, 'priority', 'priority.id', '=', 'appointments.id')
             ->select('appointments.status')->selectRaw('COUNT(*) AS total_count, COUNT(priority.id) AS today_count')
             ->groupBy('appointments.status');
-        // D-161 USER: seluruh status pemakai kuota kecuali pending = sudah disetujui.
-        $approvedStatuses = array_values(array_diff(AppointmentStatus::capacityConsumingValues(), [AppointmentStatus::PendingApproval->value]));
+        // D-161 USER, D-641: enam status disetujui (Tidak Hadir ikut walau tidak lagi memakai kuota).
+        $approvedStatuses = AppointmentStatus::approvedValues();
         $placeholders = implode(', ', array_fill(0, count($approvedStatuses), '?'));
 
         $counts = DB::query()->fromSub($byStatus, 'status_counts')

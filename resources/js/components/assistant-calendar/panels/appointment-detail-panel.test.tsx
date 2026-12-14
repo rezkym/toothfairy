@@ -294,6 +294,79 @@ describe('AppointmentDetailPanel: dropdown Status (D-310 butir 6)', () => {
         );
     });
 
+    // D-640 (domains/08-assistant-calendar/ui-panels.md §3.10): pulihkan saat sesi penuh = dialog konfirmasi "Sesi sudah penuh".
+    describe('pulihkan saat sesi penuh (D-640)', () => {
+        const FULL =
+            'Kuota sesi ini sudah penuh. Konfirmasi untuk tetap memulihkan Budi Santoso ke antrean.';
+
+        async function openFullSessionDialog() {
+            detail = detailFixture({
+                actions: { ...detailFixture().actions, restore: true },
+            });
+            await openDetail();
+            openStatusMenu();
+            fireEvent.click(
+                await screen.findByRole('menuitem', {
+                    name: 'Pulihkan ke antrean',
+                }),
+            );
+            expect(lastVisit()[1]).toEqual({});
+
+            await act(async () =>
+                lastVisit()[2].onError?.({ confirm_full_session: FULL }),
+            );
+
+            return screen.findByRole('dialog', { name: 'Sesi sudah penuh' });
+        }
+
+        it('galat confirm_full_session membuka dialog dengan pesan server tepat sekali, tanpa alert panel, fokus awal "Kembali"', async () => {
+            const dialog = await openFullSessionDialog();
+
+            expect(within(dialog).getAllByText(FULL)).toHaveLength(1);
+            expect(screen.queryByRole('alert')).toBeNull();
+            const back = within(dialog).getByRole('button', {
+                name: 'Kembali',
+            });
+            expect(back.getAttribute('data-variant')).toBe('outline');
+            expect(
+                within(dialog)
+                    .getByRole('button', { name: 'Tetap pulihkan' })
+                    .getAttribute('data-variant'),
+            ).toBe('default');
+            await waitFor(() => expect(document.activeElement).toBe(back));
+            expect(spies.onChanged).not.toHaveBeenCalled();
+        });
+
+        it('"Tetap pulihkan" mengirim ulang restore dengan confirm_full_session true (boolean)', async () => {
+            const dialog = await openFullSessionDialog();
+            router.post.mockClear();
+
+            fireEvent.click(
+                within(dialog).getByRole('button', { name: 'Tetap pulihkan' }),
+            );
+
+            const [url, body] = lastVisit();
+            expect(url).toBe('/staff/appointments/12/restore');
+            expect(body).toEqual({ confirm_full_session: true });
+        });
+
+        it('"Kembali" menutup dialog tanpa mengirim apa pun', async () => {
+            const dialog = await openFullSessionDialog();
+            router.post.mockClear();
+
+            fireEvent.click(
+                within(dialog).getByRole('button', { name: 'Kembali' }),
+            );
+
+            await waitFor(() =>
+                expect(
+                    screen.queryByRole('dialog', { name: 'Sesi sudah penuh' }),
+                ).toBeNull(),
+            );
+            expect(router.post).not.toHaveBeenCalled();
+        });
+    });
+
     it('"Batalkan pendaftaran" membuka dialog alasan wajib, lalu POST cancel dengan cancellation_reason', async () => {
         detail = detailFixture({
             actions: { ...detailFixture().actions, cancel: true },

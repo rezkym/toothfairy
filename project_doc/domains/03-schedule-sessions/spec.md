@@ -58,7 +58,7 @@ SCHED-01 dan SCHED-02 milik [Organisasi](../02-access-organization/spec.md#3-keb
 
 ### Perubahan pola jadwal mingguan
 
-- Pola jadwal mingguan adalah hari, jam mulai, jam selesai, dan lama sesi. Sesi berpasien adalah sesi yang punya sedikitnya satu pendaftaran yang [memakai kuota](../04-booking/spec.md#42-kuota); sesi tanpa pendaftaran seperti itu disebut sesi kosong. Definisi pemakai kuota dimiliki Pendaftaran dan dapat berubah mengikuti aturan Tidak Hadir dan kuota di sana; sesi berpasien dan sesi kosong ikut berubah bersamanya.
+- Pola jadwal mingguan adalah hari, jam mulai, jam selesai, dan lama sesi. Sesi berpasien adalah sesi yang punya sedikitnya satu pendaftaran yang [memakai kuota](../04-booking/spec.md#42-kuota); sesi tanpa pendaftaran seperti itu disebut sesi kosong. Definisi pemakai kuota dimiliki Pendaftaran; sejak D-639 pemakai kuota tidak menghitung Tidak Hadir, jadi sesi yang hanya berisi pasien Tidak Hadir termasuk sesi kosong. Sesi berpasien dan sesi kosong ikut berubah bersama definisi itu.
 - Tiga perubahan membatalkan sesi kosong yang mendatang. Sesi diberi status Dibatalkan dan tidak dihapus.
   - Salah satu dari empat unsur pola diubah: sesi kosong dari pola lama dibatalkan.
   - Jadwal dinonaktifkan: sesi kosong yang berasal dari jadwal itu dibatalkan.

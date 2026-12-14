@@ -160,7 +160,8 @@ it('§4.3.5: predikat enum menghitung persis lima status dan terpisah dari consu
         ->and(AppointmentStatus::Completed->blocksOverlappingBooking())->toBeFalse()
         ->and(AppointmentStatus::Completed->consumesCapacity())->toBeTrue()
         ->and(AppointmentStatus::NoShow->blocksOverlappingBooking())->toBeFalse()
-        ->and(AppointmentStatus::NoShow->consumesCapacity())->toBeTrue()
+        // D-639: Tidak Hadir melepas kuota (tadinya toBeTrue); jam beririsan tetap tidak menghalangi.
+        ->and(AppointmentStatus::NoShow->consumesCapacity())->toBeFalse()
         ->and(AppointmentStatus::Late->blocksOverlappingBooking())->toBeTrue();
 });
 

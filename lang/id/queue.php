@@ -19,6 +19,8 @@ return [
         'none' => 'Tidak ada pasien yang ditandai tidak hadir. :skipped dilewati. Alasan: :reasons',
     ],
     'restored' => 'Pasien :name (nomor :number) dikembalikan ke antrean.',
+    // D-640: peringatan pulihkan pasien Tidak Hadir ke sesi yang sudah penuh lagi; kunci galat `confirm_full_session`.
+    'restore_session_full' => 'Kuota sesi ini sudah penuh. Konfirmasi untuk tetap memulihkan :name ke antrean.',
     'invalid_position' => 'Pilih pasien lain yang masih ada di antrean sesi ini.',
     'restored_reorder_reason' => 'Pasien nomor :number dipulihkan ke antrean.',
     'reordered' => 'Urutan antrean diperbarui.',

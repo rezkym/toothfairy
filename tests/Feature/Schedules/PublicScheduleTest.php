@@ -55,7 +55,8 @@ it('BOOK-01, DL-43, D-105: tamu membuka jadwal dengan kontrak publik dan pilihan
     $this->assertGuest();
 });
 
-it('BOOK-01, D-97/105: sisa kapasitas menghitung setiap status pemakai kuota dan menandai penuh', function (AppointmentStatus $status, int $remaining) {
+// D-639: baris 'no show' diganti dari 0 menjadi 1 (Tidak Hadir melepas kuota); jumlah kasus tetap sembilan.
+it('BOOK-01, D-97/105, D-639: sisa kapasitas menghitung enam status pemakai kuota tanpa Tidak Hadir dan menandai penuh', function (AppointmentStatus $status, int $remaining) {
     $session = publicScheduleSession($this->doctor, $this->branch, '2036-11-09 08:00', ['capacity' => 1]);
     Appointment::factory()->create(['appointment_session_id' => $session->id, 'status' => $status]);
     $this->get('/jadwal')->assertOk()->assertInertia(fn (Assert $page) => $page->component('public/schedule')
@@ -66,7 +67,7 @@ it('BOOK-01, D-97/105: sisa kapasitas menghitung setiap status pemakai kuota dan
     'pending' => [AppointmentStatus::PendingApproval, 0], 'registered' => [AppointmentStatus::Registered, 0],
     'waiting' => [AppointmentStatus::Waiting, 0], 'in service' => [AppointmentStatus::InService, 0],
     'completed' => [AppointmentStatus::Completed, 0], 'late' => [AppointmentStatus::Late, 0],
-    'no show' => [AppointmentStatus::NoShow, 0], 'rejected' => [AppointmentStatus::Rejected, 1],
+    'no show' => [AppointmentStatus::NoShow, 1], 'rejected' => [AppointmentStatus::Rejected, 1],
     'cancelled' => [AppointmentStatus::Cancelled, 1],
 ]);
 

@@ -74,7 +74,7 @@ class QueueController extends Controller
 
     public function restore(RestoreAppointmentToQueueRequest $request, Appointment $appointment, RestoreAppointmentToQueue $restoreAppointmentToQueue): RedirectResponse
     {
-        return $this->done('restored', $restoreAppointmentToQueue->handle($appointment, $request->user(), $request->afterAppointmentId()));
+        return $this->done('restored', $restoreAppointmentToQueue->handle($appointment, $request->user(), $request->afterAppointmentId(), $request->confirmFullSession()));
     }
 
     public function callNext(CallNextAppointmentRequest $request, AppointmentSession $session, CallNextAppointment $callNextAppointment): RedirectResponse

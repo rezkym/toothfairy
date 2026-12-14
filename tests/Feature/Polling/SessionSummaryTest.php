@@ -41,14 +41,15 @@ it('LIVE-02, QUEUE-03, D-155: tamu menerima JSON datar persis whitelist dan nomo
     $this->assertGuest();
 });
 
-it('D-97/105/155: sisa kuota memakai semua status consumingCapacity tanpa clamp', function () {
+// D-639: menggantikan harapan lama (3 dan -1); Tidak Hadir kini melepas kuota sehingga sisanya 4 dan 0.
+it('D-97/105/155, D-639: sisa kuota memakai enam status pemakai kuota tanpa Tidak Hadir dan tanpa clamp', function () {
     foreach (AppointmentStatus::cases() as $status) {
         Appointment::factory()->for($this->session, 'session')->create(['status' => $status]);
     }
     $this->session->update(['capacity' => 10]);
-    $this->getJson($this->summaryUrl)->assertOk()->assertJsonPath('remaining_capacity', 3);
+    $this->getJson($this->summaryUrl)->assertOk()->assertJsonPath('remaining_capacity', 4);
     $this->session->update(['capacity' => 6]);
-    $this->getJson($this->summaryUrl)->assertOk()->assertJsonPath('remaining_capacity', -1);
+    $this->getJson($this->summaryUrl)->assertOk()->assertJsonPath('remaining_capacity', 0);
 });
 
 it('QUEUE-03, D-155: nomor dilayani null tanpa pointer atau saat pointer bukan in_service di sesi yang sama', function () {

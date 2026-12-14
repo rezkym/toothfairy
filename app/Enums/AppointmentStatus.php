@@ -32,11 +32,13 @@ enum AppointmentStatus: string
     }
 
     /**
-     * Juga definisi "pendaftaran aktif" untuk aturan satu pasien satu sesi (BOOK-03).
+     * Memakai kuota sesi (D-639): semua status kecuali Ditolak, Dibatalkan, dan Tidak Hadir. Tidak Hadir melepas tempatnya begitu
+     * ditandai (D-475, D-556; spec 04 §4.3 butir 5). BUKAN definisi "pendaftaran aktif" aturan satu pasien satu sesi: itu
+     * `occupiesSameSession()`.
      */
     public function consumesCapacity(): bool
     {
-        return ! in_array($this, [self::Rejected, self::Cancelled], true);
+        return ! in_array($this, [self::Rejected, self::Cancelled, self::NoShow], true);
     }
 
     /** @return list<string> */
@@ -49,8 +51,39 @@ enum AppointmentStatus: string
     }
 
     /**
+     * Definisi "pendaftaran aktif" aturan satu pasien satu sesi (BOOK-03; D-639): semua status kecuali Ditolak dan Dibatalkan.
+     * Tidak Hadir tetap dihitung agar pasien yang sudah ditandai Tidak Hadir tidak bisa didaftarkan ulang di sesi yang sama.
+     */
+    public function occupiesSameSession(): bool
+    {
+        return ! in_array($this, [self::Rejected, self::Cancelled], true);
+    }
+
+    /** @return list<string> */
+    public static function sameSessionActiveValues(): array
+    {
+        return array_values(array_map(
+            fn (self $status): string => $status->value,
+            array_filter(self::cases(), fn (self $status): bool => $status->occupiesSameSession()),
+        ));
+    }
+
+    /**
+     * Pendaftaran berstatus disetujui (D-641; spec 04 §4.13): dasar kartu "Terdaftar hari ini" dan "terdaftar" laporan operasional.
+     * Tidak Hadir ikut dihitung walau tidak lagi memakai kuota.
+     *
+     * @return list<string>
+     */
+    public static function approvedValues(): array
+    {
+        return [
+            self::Registered->value, self::Waiting->value, self::InService->value, self::Completed->value, self::Late->value, self::NoShow->value,
+        ];
+    }
+
+    /**
      * Pendaftaran yang masih berjalan, dihitung oleh aturan satu pasien satu waktu (jam sesi tidak boleh beririsan; spec 04 §4.3.5,
-     * D-499). BERBEDA dari `consumesCapacity()`: Selesai dan Tidak Hadir tetap memakai kuota tetapi tidak menghalangi pendaftaran
+     * D-499). BERBEDA dari `consumesCapacity()` dan `occupiesSameSession()`: Selesai dan Tidak Hadir tidak menghalangi pendaftaran
      * di jam yang beririsan, karena pasiennya sudah tidak berjalan.
      */
     public function blocksOverlappingBooking(): bool

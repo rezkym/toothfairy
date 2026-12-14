@@ -254,6 +254,7 @@ function DetailContent({
                 patientName={detail.patient_name}
                 processing={actions.processing}
                 errors={actions.errors}
+                fullSessionMessage={actions.fullSessionMessage}
                 onConfirm={actions.confirm}
                 onCancel={actions.dismissConfirm}
             />

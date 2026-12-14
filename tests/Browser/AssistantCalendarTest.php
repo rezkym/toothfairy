@@ -286,6 +286,38 @@ it('domains/08-assistant-calendar/ui-panels.md §3.10, domains/08-assistant-cale
     expect($appointment->fresh()->status)->toBe(AppointmentStatus::Waiting);
 });
 
+it('D-640, D-639, domains/08-assistant-calendar/ui-panels.md §3.10, design/06-accessibility.md §Fokus keyboard: Pulihkan ke antrean saat sesi penuh membuka dialog "Sesi sudah penuh" (fokus awal Kembali, Esc tanpa perubahan); "Tetap pulihkan" memulihkan melewati kuota tanpa pindah halaman', function () {
+    [, , , , $appointments] = calFixture(['Siti Aminah' => AppointmentStatus::NoShow, 'Budi Santoso' => AppointmentStatus::Waiting, 'Ani Lestari' => AppointmentStatus::Registered], capacity: 2);
+    $appointment = $appointments['Siti Aminah'];
+    $dialog = '[data-test="status-confirm-dialog"]';
+    $message = 'Kuota sesi ini sudah penuh. Konfirmasi untuk tetap memulihkan Siti Aminah ke antrean.';
+
+    $page = calPage();
+    $page->script('() => { window.__calendarMark = "tetap"; return true; }');
+    $page->click(calCard($appointment))->assertPresent(CAL_DETAIL)
+        ->click(CAL_DETAIL.' button[aria-label="Status: Tidak Hadir"]')
+        ->keys('[role="menuitem"]:has-text("Pulihkan ke antrean")', ['Enter'])
+        ->assertPresent($dialog)
+        ->assertSeeIn($dialog, 'Sesi sudah penuh')
+        ->assertSeeIn($dialog, $message)
+        ->assertScript('() => document.activeElement.textContent.trim()', 'Kembali')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+        ->assertScript('() => document.querySelectorAll(\'[role="alert"]\').length', 0);
+    expect($appointment->fresh()->status)->toBe(AppointmentStatus::NoShow);
+
+    $page->keys($dialog, ['Escape'])->assertMissing($dialog);
+    expect($appointment->fresh()->status)->toBe(AppointmentStatus::NoShow);
+
+    $page->click(CAL_DETAIL.' button[aria-label="Status: Tidak Hadir"]')
+        ->click('[role="menuitem"]:has-text("Pulihkan ke antrean")')
+        ->assertSeeIn($dialog, 'Sesi sudah penuh')
+        ->click($dialog.' button:has-text("Tetap pulihkan")')
+        ->assertMissing($dialog)
+        ->assertSeeIn(calCard($appointment), 'Menunggu')
+        ->assertScript('() => window.__calendarMark ?? null', 'tetap');
+    expect($appointment->fresh()->status)->toBe(AppointmentStatus::Waiting);
+});
+
 it('D-494, D-636, domains/08-assistant-calendar/ui-panels.md §3.10: dropdown Status tidak menawarkan Check-in dan Tandai Tidak Hadir untuk pendaftaran di luar hari sesi', function () {
     [$assistant, $doctor, $branch] = calFixture();
     $startsAt = CarbonImmutable::parse(CarbonImmutable::now('Asia/Jakarta')->addDay()->toDateString().' 08:00:00', 'Asia/Jakarta')->utc();
