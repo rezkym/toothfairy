@@ -53,7 +53,17 @@ final class AuditRetention
      */
     public static function stored(): array
     {
-        $value = SystemSetting::query()->find(SystemSettingKey::AuditRetention->value)?->value;
+        return self::fromValue(SystemSetting::query()->find(SystemSettingKey::AuditRetention->value)?->value);
+    }
+
+    /**
+     * Peta dari nilai baris `audit_retention` yang sudah dibaca (mis. baris yang dikunci): hanya kelompok yang dapat diatur
+     * dengan nilai pilihan sah atau `null`; selain itu dianggap belum tersimpan.
+     *
+     * @return array<string, int|null>
+     */
+    public static function fromValue(mixed $value): array
+    {
         if (! is_array($value)) {
             return [];
         }

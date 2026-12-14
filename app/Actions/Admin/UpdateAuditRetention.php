@@ -27,8 +27,8 @@ class UpdateAuditRetention
                 'key' => SystemSettingKey::AuditRetention->value, 'value' => '{}', 'created_at' => now(), 'updated_at' => now(),
             ]);
             $setting = SystemSetting::query()->lockForUpdate()->findOrFail(SystemSettingKey::AuditRetention->value);
-            $map = AuditRetention::stored();
-            $before = AuditRetention::yearsIn($map, $logName);
+            // Nilai lama dari baris terkunci: SELECT biasa memakai snapshot transaksi yang bisa basi (D-603).
+            $before = AuditRetention::yearsIn(AuditRetention::fromValue($setting->value), $logName);
             if ($before === $years) {
                 return;
             }
