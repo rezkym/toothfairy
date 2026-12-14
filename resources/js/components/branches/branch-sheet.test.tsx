@@ -243,7 +243,7 @@ describe('BranchSheet Nomor kontak cabang (PK-44.7)', () => {
     );
 
     // design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: bila ada galat dan bantuan, urutan deskripsi adalah galat lalu bantuan.
-    it('D-610: nomor kontak bergalat menunjuk galat lalu bantuan lewat aria-describedby', () => {
+    it('design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: nomor kontak bergalat menunjuk galat lalu bantuan lewat aria-describedby', () => {
         formState.errors = {
             contact_phone: 'Nomor kontak cabang tidak valid.',
         };

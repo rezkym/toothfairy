@@ -346,7 +346,7 @@ describe('admin/settings: seksi Kontak bantuan (D-610, D-613)', () => {
         ['help_contact_phone', 'Nomor bantuan klinik maksimal 30 karakter.'],
         ['help_contact_hours', 'Jam layanan maksimal 100 karakter.'],
     ])(
-        'design/04-components/01-buttons-forms.md §5, D-613: galat %s "%s" di bawah isiannya dengan aria-invalid dan aria-describedby',
+        'design/04-components/01-buttons-forms.md §5, design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis, D-613: galat %s "%s" di bawah isiannya dengan aria-invalid dan aria-describedby',
         (field, message) => {
             state.errors = { [field]: message };
             renderPage();
