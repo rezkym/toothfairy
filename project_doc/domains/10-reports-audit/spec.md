@@ -175,11 +175,11 @@ Sumber: `app/Http/Controllers/Admin/AuditLogController.php`, `app/Actions/Admin/
 | Kelompok | Tampil | Disembunyikan |
 |---|---|---|
 | `auth` | `user_id`, `result`, `method`, `verification_method`, `reason` | properti lain |
-| `branches` | `branch_id`, `before`, `after` | tidak ada |
+| `branches` | `branch_id`, `contact_phone_changed` (penanda tanpa nomor, D-617), `before`, `after` | nomor kontak cabang tidak pernah disimpan di catatan (D-612) |
 | `access` | `giver_user_id`, `receiver_user_id`, `scope`, `before`, `after` | tidak ada |
 | `schedules` | `doctor_id`, `branch_id`, `affected_appointment_ids`, `before`, `after` | tidak ada |
 | `medical-edit-rights` | `giver_user_id`, `receiver_user_id`, `scope`, `before`, `after` | tidak ada |
-| `system-settings` | `key`, `before`, `after`; `update_audit_retention` menambah `log_name` | tidak ada |
+| `system-settings` | `key`, `keys` (daftar nama kunci Kontak bantuan yang berubah, D-617), `before`, `after`; `update_audit_retention` hanya `key`, `log_name`, `before`, `after` | nomor kontak tidak pernah disimpan di catatan (D-612) |
 | `tooth-conditions` | `code`, `before`, `after` | tidak ada |
 | `doctor-settings` | `doctor_id`, `before`, `after` | tidak ada |
 | `consents` | `consent_type`, `version`, `previous_version` | isi teks tidak disimpan |
@@ -317,6 +317,7 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 - D-602 — Masa simpan tersimpan sebagai satu kunci `audit_retention` di `system_settings`: peta `log_name` → `1`, `2`, `3`, `5`, `10`, `null` (Selamanya); kelompok atau kunci yang tidak ada = 1 tahun; N tahun = N × 365 hari; `log_name` kosong atau tak dikenal tetap 365 hari (`--days` hanya untuk itu). Daftar empat kelompok terkunci dan sebelas kelompok yang dapat diatur ada di satu tempat (`AuditRetention`); alasan: satu tempat simpan yang mudah dibaca pembersihan dan layar, tanpa tabel baru.
 - D-603 — Simpan lewat rute tersendiri `PATCH admin/settings/audit-retention` (satu kelompok per permintaan; pilihan `1`, `2`, `3`, `5`, `10`, `forever`; kelompok terkunci dan angka lain 422; memperpendek wajib `confirm_shorten`; nilai sama tanpa tulis dan tanpa audit; audit `update_audit_retention` di `system-settings` dengan `forever` untuk Selamanya). Kunci `audit_retention` tidak lewat rute kuota; alasan: bentuk nilainya peta, bukan bilangan bulat kuota, dan kelompok terkunci harus ditolak di server.
 - D-604 — Layar membaca prop `auditRetention` (15 baris berurutan §6.1) dengan perkiraan jumlah catatan per pilihan yang lebih pendek, dihitung dengan satu query agregat; alasan: peringatan memperpendek butuh angka yang benar tanpa bebankan satu query per kelompok.
+- D-617 — Properti `keys` (kelompok `system-settings`, aksi selain `update_audit_retention`) dan `contact_phone_changed` (kelompok `branches`) ditampilkan di Audit log sebagai keterangan, berlabel "Pengaturan yang berubah" dan "Nomor kontak cabang berubah"; keduanya tidak memuat nomor telepon sehingga D-612 tetap terpenuhi, dan nilai `keys` tampil sebagai nama kunci mentah seperti `key`; alasan: tujuan D-612 mencatat penanda itu adalah agar perubahan bisa diketahui dari Audit log, dan tanpa ini perubahan Kontak bantuan tampil tanpa keterangan dan perubahan nomor cabang tampil seperti perubahan kosong (keputusan orchestrator utama, 14 Des 2026).
 - D-451 — Masa simpan diatur per kelompok oleh Superadmin dan empat kelompok dikunci selamanya, supaya jejak medis dan jejak siapa yang mengatur penghapusan tidak pernah hilang sementara catatan operasional tetap bisa dibersihkan.
 - D-418 — 365 hari untuk audit nonmedis dikonfirmasi sebagai nilai bawaan (bukan batas tunggal); kebijakan penghapusan data nyata ([OQ-10](../../09-open-items.md#oq-10)) tetap terbuka.
 - D-482 — Catatan pengiriman WhatsApp diberi baris masa simpan sendiri, bawaan 1 tahun, bukan kelompok terkunci karena bukan data medis.
