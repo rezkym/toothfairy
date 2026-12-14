@@ -58,6 +58,7 @@ const BRANCH = {
     contact_phone: null,
     timezone: 'Asia/Makassar',
     is_active: true,
+    can_manage_opening_hours: false,
 };
 
 function renderPage(canManageAll: boolean, rows = [BRANCH]) {

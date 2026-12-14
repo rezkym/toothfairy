@@ -26,6 +26,7 @@ const BRANCH: Branch = {
     address: 'Jl. Alpha 1',
     timezone: 'Asia/Jakarta',
     is_active: true,
+    can_manage_opening_hours: false,
     contact_phone: '0751 123456',
 };
 

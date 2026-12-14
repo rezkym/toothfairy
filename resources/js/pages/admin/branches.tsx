@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { SearchFilter } from '@/components/admin/admin-list-section';
 import type { Paginated } from '@/components/paginated';
+import { BranchOpeningHoursSheet } from '@/components/branches/branch-opening-hours-sheet';
 import { BranchSheet } from '@/components/branches/branch-sheet';
 import type { Branch } from '@/components/branches/branch-sheet';
 import { BranchTable } from '@/components/branches/branch-table';
@@ -28,6 +29,9 @@ export default function Branches({ branches, filters, can_manage_all }: Props) {
     const [editId, setEditId] = useState<number | null>(null);
     const [isEditOpen, setEditOpen] = useState(false);
     const editBranch = rows.find((branch) => branch.id === editId) ?? null;
+    const [hoursId, setHoursId] = useState<number | null>(null);
+    const [isHoursOpen, setHoursOpen] = useState(false);
+    const hoursBranch = rows.find((branch) => branch.id === hoursId) ?? null;
 
     return (
         <>
@@ -59,6 +63,10 @@ export default function Branches({ branches, filters, can_manage_all }: Props) {
                         setEditId(id);
                         setEditOpen(true);
                     }}
+                    onOpeningHours={(id) => {
+                        setHoursId(id);
+                        setHoursOpen(true);
+                    }}
                 />
             </div>
 
@@ -83,6 +91,20 @@ export default function Branches({ branches, filters, can_manage_all }: Props) {
                     focusTrigger(event, `edit-branch-${editBranch.id}`)
                 }
             />
+
+            {hoursBranch !== null && (
+                <BranchOpeningHoursSheet
+                    branch={hoursBranch}
+                    open={isHoursOpen}
+                    onOpenChange={setHoursOpen}
+                    onCloseAutoFocus={(event) =>
+                        focusTrigger(
+                            event,
+                            `opening-hours-branch-${hoursBranch.id}`,
+                        )
+                    }
+                />
+            )}
         </>
     );
 }

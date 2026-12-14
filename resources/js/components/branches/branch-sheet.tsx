@@ -32,6 +32,8 @@ export type Branch = {
     contact_phone: string | null;
     timezone: string;
     is_active: boolean;
+    /** Server menentukan per baris apakah akun boleh mengatur jam buka cabang ini (D-619, D-621). */
+    can_manage_opening_hours: boolean;
 };
 
 const FIELDS = ['name', 'address', 'contact_phone', 'timezone', 'is_active'];

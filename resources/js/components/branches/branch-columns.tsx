@@ -5,20 +5,34 @@ import { useBranchActions } from '@/components/branches/branch-actions-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
-function BranchEditCell({ branch }: { branch: Branch }) {
-    const { onEdit } = useBranchActions();
+function BranchActionsCell({ branch }: { branch: Branch }) {
+    const { onEdit, onOpeningHours } = useBranchActions();
 
     return (
-        <Button
-            type="button"
-            variant="ghost"
-            aria-label={`Ubah ${branch.name}`}
-            data-test={`edit-branch-${branch.id}`}
-            className="h-11 md:h-8"
-            onClick={() => onEdit(branch.id)}
-        >
-            Ubah
-        </Button>
+        <div className="flex items-center gap-1 md:justify-end">
+            {branch.can_manage_opening_hours && (
+                <Button
+                    type="button"
+                    variant="ghost"
+                    aria-label={`Jam buka ${branch.name}`}
+                    data-test={`opening-hours-branch-${branch.id}`}
+                    className="h-11 md:h-8"
+                    onClick={() => onOpeningHours(branch.id)}
+                >
+                    Jam buka
+                </Button>
+            )}
+            <Button
+                type="button"
+                variant="ghost"
+                aria-label={`Ubah ${branch.name}`}
+                data-test={`edit-branch-${branch.id}`}
+                className="h-11 md:h-8"
+                onClick={() => onEdit(branch.id)}
+            >
+                Ubah
+            </Button>
+        </div>
     );
 }
 
@@ -26,7 +40,7 @@ const columnHelper = createDataTableColumnHelper<Branch>();
 
 /**
  * Kolom tabel cabang `admin/branches` (domains/02-access-organization/ui.md §2.1, SCHED-01, OPS-07; teks D-77, D-255, D-265): nama, alamat ("Tampilkan
- * selengkapnya" bila panjang), zona waktu, badge Aktif/Nonaktif, dan satu tombol ghost "Ubah". Tanpa urut kolom. Ponsel:
+ * selengkapnya" bila panjang), zona waktu, badge Aktif/Nonaktif, dan tombol ghost "Jam buka" (hanya bila `can_manage_opening_hours`, D-621) serta "Ubah". Tanpa urut kolom. Ponsel:
  * daftar dua baris (design/03-layout-navigation.md §6): baris 1 nama + status, baris 2 alamat · zona waktu.
  */
 export const branchColumns = columnHelper.columns([
@@ -73,7 +87,7 @@ export const branchColumns = columnHelper.columns([
     columnHelper.display({
         id: 'actions',
         header: 'Aksi',
-        cell: ({ row }) => <BranchEditCell branch={row.original} />,
+        cell: ({ row }) => <BranchActionsCell branch={row.original} />,
         meta: {
             hideHeader: true,
             cell: 'col-start-3 row-span-2 row-start-1 self-center md:text-right',

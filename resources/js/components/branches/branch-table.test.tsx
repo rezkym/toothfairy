@@ -74,6 +74,7 @@ function branch(overrides: Partial<Branch> = {}): Branch {
         contact_phone: null,
         timezone: 'Asia/Jakarta',
         is_active: true,
+        can_manage_opening_hours: false,
         ...overrides,
     };
 }
@@ -85,6 +86,7 @@ describe('BranchTable (D-255)', () => {
                 q={null}
                 branches={singlePage([branch()])}
                 onEdit={vi.fn()}
+                onOpeningHours={vi.fn()}
             />,
         );
 
@@ -120,6 +122,7 @@ describe('BranchTable (D-255)', () => {
                     }),
                 ])}
                 onEdit={vi.fn()}
+                onOpeningHours={vi.fn()}
             />,
         );
 
@@ -141,6 +144,7 @@ describe('BranchTable (D-255)', () => {
                 q={null}
                 branches={singlePage([branch()])}
                 onEdit={onEdit}
+                onOpeningHours={vi.fn()}
             />,
         );
         fireEvent.click(
@@ -154,7 +158,12 @@ describe('BranchTable (D-255)', () => {
 describe('BranchTable kosong tetap berbentuk tabel (D-273)', () => {
     it('judul lima kolom tetap ada dan satu baris isi memuat pesan halaman', () => {
         render(
-            <BranchTable q={null} branches={singlePage([])} onEdit={vi.fn()} />,
+            <BranchTable
+                q={null}
+                branches={singlePage([])}
+                onEdit={vi.fn()}
+                onOpeningHours={vi.fn()}
+            />,
         );
 
         expectEmptyTable(
