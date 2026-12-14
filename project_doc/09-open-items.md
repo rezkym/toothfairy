@@ -12,7 +12,7 @@
 - OQ terbuka tidak boleh diisi dengan tebakan. Bila sebuah pekerjaan membutuhkan jawabannya, tanyakan ke user.
 - Setiap OQ punya anchor `oq-NNN` dan satu dokumen pemilik. Dokumen lain hanya menautkan ke sini dan tidak menyalin isinya.
 - Rumusan "opsi" dan "rekomendasi" hanya ada bila bahan sumber merumuskannya; bila tidak ada, OQ ditulis tanpa opsi.
-- Nomor berikutnya: **D-617**, **DL-61**, **OQ-163**, **PK-61**. Nomor D sampai D-616 sudah dijatahkan ke paket gelombang 1 dan tidak dipakai ulang.
+- Nomor berikutnya: **D-618**, **DL-61**, **OQ-163**, **PK-61**. Nomor D sampai D-617 sudah dijatahkan (gelombang 1 sampai D-616, D-617 untuk perbaikan tabel pembatasan isi audit) dan tidak dipakai ulang.
 - Cara menambah OQ: pakai nomor berikutnya (**OQ-163**), buat anchor bernama `oq-163` (elemen `a` dengan atribut `id`), tulis pertanyaan, dokumen pemilik, dan batas waktu bila ada. Satu OQ untuk satu pertanyaan.
 - OQ yang sudah dijawab user dihapus dari sini; jawabannya menjadi aturan di dokumen pemilik dan baris di "Keputusan & alasan" dokumen itu.
 - Setiap butir di [Pekerjaan kode terpisah](#pekerjaan-kode-terpisah) punya nomor tetap `PK-NN` di awal butir (urutan tulis saat penomoran, bukan urutan pengerjaan). Nomor tidak dipakai ulang dan tidak dihapus walau butirnya selesai; butir yang dipecah memakai huruf (`PK-17a`) dan bagian paket WhatsApp memakai `PK-44.N`. Nomor berikutnya: **PK-61**. Status dan urutan pengerjaan tiap nomor ada di [08-roadmap-status.md](08-roadmap-status.md#pelacakan-pekerjaan-kode-terpisah); isi butir hanya ditulis di sini.
