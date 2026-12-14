@@ -13,11 +13,11 @@ Berkas ini memisahkan **A. Keadaan sekarang (kode)** dan **B. Rancangan disetuju
 
 ### A. Keadaan sekarang
 
-Semua route berada di grup `Route::middleware(['auth'])->prefix('admin')->name('admin.')` (`routes/admin.php:15`). Grup middleware `web` menambahkan gerbang sandi sementara, gerbang persetujuan, dan gerbang onboarding asisten untuk semua route berlogin (`bootstrap/app.php:27-33`; gerbang itu dimiliki [01-auth-account](../01-auth-account/backend.md)). Tidak ada URL yang memuat parameter pengaturan: kuncinya dikirim di badan permintaan.
+Semua route berada di grup `Route::middleware(['auth'])->prefix('admin')->name('admin.')` (`routes/admin.php:17`). Grup middleware `web` menambahkan gerbang sandi sementara, gerbang persetujuan, dan gerbang onboarding asisten untuk semua route berlogin (`bootstrap/app.php:27-33`; gerbang itu dimiliki [01-auth-account](../01-auth-account/backend.md)). Tidak ada URL yang memuat parameter pengaturan: kuncinya dikirim di badan permintaan.
 
 | Nama | Metode dan URL | Middleware / izin | Controller@aksi | Halaman Inertia |
 |---|---|---|---|---|
-| `admin.settings.index` | `GET /admin/settings` (`routes/admin.php:16`) | `auth`; `Gate::authorize('viewAny', SystemSetting::class)` di controller (`SystemSettingController.php:21`) | `SystemSettingController@index` | `admin/settings` |
+| `admin.settings.index` | `GET /admin/settings` (`routes/admin.php:18`) | `auth`; `Gate::authorize('viewAny', SystemSetting::class)` di controller (`SystemSettingController.php:24`) | `SystemSettingController@index` | `admin/settings` |
 | `admin.settings.update` | `PATCH /admin/settings` (`:17`) | `auth`; `UpdateSystemSettingRequest::authorize()` memanggil `Gate::allows('update', SystemSetting::class)` | `SystemSettingController@update` | redirect ke `admin.settings.index` |
 | `admin.settings.audit-retention.update` | `PATCH /admin/settings/audit-retention` (`routes/admin.php`) | `auth`; `UpdateAuditRetentionRequest::authorize()` memanggil `Gate::allows('updateAuditRetention', SystemSetting::class)` (role Superadmin dan `settings.manage`) | `AuditRetentionController@update` | redirect ke `admin.settings.index` |
 | `admin.settings.help-contact.update` | `PATCH /admin/settings/help-contact` | `auth`; `UpdateHelpContactRequest::authorize()` memanggil `Gate::allows('update', SystemSetting::class)` | `HelpContactController@update` | redirect ke `admin.settings.index` |
@@ -58,12 +58,12 @@ Pesan galat Indonesia (`messages()`/`attributes()`), semuanya dari `lang/id/`:
 
 | Atribut / aturan | Pesan | Sumber |
 |---|---|---|
-| `key` `required` | Pilih pengaturan yang akan diubah. | `lang/id/system-settings.php:6` |
-| `key` `enum` | Pengaturan ini tidak tersedia. | `lang/id/system-settings.php:7` |
-| `value` `required` | Isi kuota default. | `lang/id/system-settings.php:10` |
-| `value` `integer` | Kuota default harus berupa bilangan bulat. | `lang/id/system-settings.php:11` |
-| `value` `min` | Kuota default minimal 1. | `lang/id/system-settings.php:12` |
-| `value` `max` | Kuota default maksimal 65535. | `lang/id/system-settings.php:13` |
+| `key` `required` | Pilih pengaturan yang akan diubah. | `lang/id/system-settings.php:12` |
+| `key` `enum` | Pengaturan ini tidak tersedia. | `lang/id/system-settings.php:13` |
+| `value` `required` | Isi kuota default. | `lang/id/system-settings.php:20` |
+| `value` `integer` | Kuota default harus berupa bilangan bulat. | `lang/id/system-settings.php:21` |
+| `value` `min` | Kuota default minimal 1. | `lang/id/system-settings.php:22` |
+| `value` `max` | Kuota default maksimal 65535. | `lang/id/system-settings.php:23` |
 | `consent_type` `required`/`enum` | Jenis persetujuan tidak dikenal. | `lang/id/consent-texts.php:13` |
 | `help_contact_phone` `required` | Isi nomor bantuan klinik. | `lang/id/system-settings.php` (`help_contact.phone_required`) |
 | `help_contact_phone` format | Nomor bantuan klinik hanya boleh berisi angka, spasi, tanda hubung, dan tanda + di depan, dengan 8–15 angka. | `lang/id/contact-phone.php` (`format`) |
@@ -71,7 +71,7 @@ Pesan galat Indonesia (`messages()`/`attributes()`), semuanya dari `lang/id/`:
 | `help_contact_hours` `max` | Jam layanan maksimal 100 karakter. | `lang/id/system-settings.php` (`help_contact.hours_max`) |
 | nama atribut `consent_type`, `title`, `body` | jenis persetujuan, judul, isi teks (dipakai pesan bawaan Laravel, mis. "judul wajib diisi") | `lang/id/consent-texts.php:7-11` |
 
-`value` dikirim sebagai bilangan bulat (`(int) $request->validated('value')`, `SystemSettingController.php:33`); `'15'` bertipe teks diterima dan disimpan 15 (`tests/Feature/Admin/SystemSettingManagementTest.php:53`).
+`value` dikirim sebagai bilangan bulat (`(int) $request->validated('value')`, `SystemSettingController.php:40`); `'15'` bertipe teks diterima dan disimpan 15 (`tests/Feature/Admin/SystemSettingManagementTest.php:53`).
 
 **Batas atas 65535 pada kuota (keadaan kode untuk rancangan kuota maksimal 10).** Batas bisnis yang disetujui (maksimal 10 pasien per sesi, [spec.md](spec.md) §4) belum ada di kode. Di kode, kuota divalidasi `integer|min:1|max:65535` di lima FormRequest:
 
@@ -85,7 +85,7 @@ Pesan galat Indonesia (`messages()`/`attributes()`), semuanya dari `lang/id/`:
 
 Angka 65535 sama dengan batas kolom `unsignedSmallInteger` pada `appointment_sessions.capacity` (`database/migrations/2026_11_09_070002_create_appointment_sessions_table.php:18`) dan `practice_schedules.default_capacity` (`database/migrations/2026_11_09_070000_create_practice_schedules_table.php:19`); tidak ada keputusan bisnis yang menetapkannya.
 
-Teks galat batas atas: `lang/id/system-settings.php:13` ("Kuota default maksimal 65535."). Seeder bawaan bernilai 5 (`database/seeders/SystemSettingSeeder.php:15`). Aturan kuota per sesi dan jadwal dimiliki [03-schedule-sessions](../03-schedule-sessions/backend.md) §2; domain ini hanya menulis nilai bawaannya.
+Teks galat batas atas: `lang/id/system-settings.php:23` ("Kuota default maksimal 65535."). Seeder bawaan bernilai 5 (`database/seeders/SystemSettingSeeder.php:15`). Aturan kuota per sesi dan jadwal dimiliki [03-schedule-sessions](../03-schedule-sessions/backend.md) §2; domain ini hanya menulis nilai bawaannya.
 
 Batas 65535 yang sama ada pada `session_duration_minutes` (`SavePracticeScheduleRequest.php:34`, `CompleteAssignmentOnboardingRequest.php:36`) dan `late_after_minutes` (`CompleteAssignmentOnboardingRequest.php:27`, `UpdateDoctorLateToleranceRequest.php:21`). Itu milik [03-schedule-sessions](../03-schedule-sessions/backend.md); domain ini tidak mengubah angkanya.
 
@@ -93,7 +93,7 @@ Batas 65535 yang sama ada pada `session_duration_minutes` (`SavePracticeSchedule
 
 ### B. Rancangan disetujui
 
-- Aturan yang disetujui: batas kuota maksimal 10 pasien per sesi. Keadaan kode sekarang: batas 65535 (lima FormRequest di atas, `lang/id/system-settings.php:13`, tes). Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md).
+- Aturan yang disetujui: batas kuota maksimal 10 pasien per sesi. Keadaan kode sekarang: batas 65535 (lima FormRequest di atas, `lang/id/system-settings.php:23`, tes). Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md).
 
 ## 3. Action
 
@@ -207,9 +207,9 @@ Pembersihan harian 03:00 sudah membaca masa simpan per kelompok (`CleanAuditLogs
 
 | Keadaan | Respons | Pesan | Sumber |
 |---|---|---|---|
-| Validasi pengaturan sistem gagal | 302 balik dengan galat `key` atau `value` | tabel §2 | `UpdateSystemSettingRequest.php:29-38` |
-| Pengaturan hilang di database | 404 | halaman 404 bawaan | `SystemSettingController.php:25`; `SystemSettingManagementTest.php:135` |
-| Simpan pengaturan sukses | redirect + toast `success` | Pengaturan berhasil disimpan. | `SystemSettingController.php:36`; `lang/id/system-settings.php:4` |
+| Validasi pengaturan sistem gagal | 302 balik dengan galat `key` atau `value` | tabel §2 | `UpdateSystemSettingRequest.php:30-40` |
+| Pengaturan hilang di database | 404 | halaman 404 bawaan | `SystemSettingController.php:28`; `SystemSettingManagementTest.php:135` |
+| Simpan pengaturan sukses | redirect + toast `success` | Pengaturan berhasil disimpan. | `SystemSettingController.php:43`; `lang/id/system-settings.php:4` |
 | Validasi masa simpan gagal (`log_name` terkunci atau di luar sebelas kelompok, `retention` di luar pilihan, `confirm_shorten` bukan boolean) | 302 balik (422 bila JSON) dengan galat `log_name`, `retention`, atau `confirm_shorten` | `lang/id/system-settings.php` (`audit_retention.log_name`, `.retention`, `.confirm_shorten`) | `UpdateAuditRetentionRequest.php` |
 | Memperpendek masa simpan tanpa `confirm_shorten` | 302 balik (422 bila JSON) dengan galat `confirm_shorten`; tanpa perubahan dan tanpa audit | `audit_retention.confirm_shorten` | `UpdateAuditRetention.php` |
 | Simpan masa simpan sukses (juga nilai sama) | redirect ke `admin.settings.index` + toast `success` | Masa simpan {label kelompok} disimpan. | `AuditRetentionController.php`; `lang/id/system-settings.php` (`audit_retention_saved`) |
@@ -234,7 +234,7 @@ Label aksi dan kelompok audit di layar Audit log (`lang/id/audit-log.php`): kelo
 
 ### B. Rancangan disetujui
 
-- Pesan galat batas kuota baru ("maksimal 10") dan teksnya `[VERIFIKASI saat tiket]` (teks sekarang "Kuota default maksimal 65535." di `lang/id/system-settings.php:13`).
+- Pesan galat batas kuota baru ("maksimal 10") dan teksnya `[VERIFIKASI saat tiket]` (teks sekarang "Kuota default maksimal 65535." di `lang/id/system-settings.php:23`).
 - Teks gagal kirim OTP memuat nomor bantuan: "Sistem gagal mengirim Kode OTP. Hubungi bantuan klinik: <nomor>."; bila nomor bantuan kosong: "Hubungi petugas klinik." Teks pemakaiannya dimiliki [01-auth-account](../01-auth-account/ui.md); domain ini hanya menyediakan nilai pengaturannya.
 - Peringatan saat memendekkan masa simpan: memuat perkiraan jumlah catatan yang akan terhapus dan meminta konfirmasi ([ui.md](ui.md) §4.B).
 
