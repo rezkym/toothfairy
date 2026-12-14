@@ -89,7 +89,7 @@ it('D-242 (2): detail, batal, dan ubah jadwal pendaftaran cabang Admin; cabang l
     $this->actingAs($this->adminA)->get(route('staff.appointments.show', $own))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('appointment.id', $own->id));
     $this->get(route('staff.appointments.show', $foreign))->assertNotFound();
-    $this->post(route('staff.appointments.reschedule', $own), ['appointment_session_id' => $target->id])->assertSessionHasNoErrors();
+    $this->post(route('staff.appointments.reschedule', $own), ['appointment_session_id' => $target->id, 'reason' => 'Alasan uji'])->assertSessionHasNoErrors();
     $replacement = Appointment::query()->where('rescheduled_from_appointment_id', $own->id)->first();
     expect($replacement?->appointment_session_id)->toBe($target->id);
     $this->post(route('staff.appointments.cancel', $replacement), ['cancellation_reason' => 'Pasien berhalangan'])->assertSessionHasNoErrors();

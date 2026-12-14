@@ -7,6 +7,7 @@ use App\Models\AppointmentEvent;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
+use App\Models\Patient;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Spatie\Activitylog\Models\Activity;
@@ -37,16 +38,41 @@ it('D-316 (a): reason tersimpan di audit dan digabung di event pembatalan; cance
         ->and($this->old->refresh()->cancellation_reason)->toBe("Dipindahkan ke {$new->reference_number}");
 });
 
-it('D-316 (a): tanpa reason tetap sukses dengan teks otomatis lama', function (array $payload) {
-    ($this->move)($payload)->assertCreated();
-    $new = ($this->replacement)();
-    expect(($this->cancelEvent)()->reason)->toBe("Dipindahkan ke {$new->reference_number}")
-        ->and(Activity::query()->where('description', 'reschedule_appointment')->sole()->properties->has('reason'))->toBeFalse();
+it('D-434: tanpa alasan (04-booking/spec.md §4.7 butir 4) ditolak 422 kunci reason tanpa perubahan apa pun', function (array $payload) {
+    $queueVersion = $this->target->queue_version;
+    $audits = Activity::query()->count();
+    $events = AppointmentEvent::query()->count();
+
+    ($this->move)($payload)->assertUnprocessable()->assertJsonValidationErrors('reason');
+
+    expect(Appointment::query()->where('rescheduled_from_appointment_id', $this->old->id)->exists())->toBeFalse()
+        ->and($this->old->refresh()->status)->toBe(AppointmentStatus::Registered)
+        ->and(Activity::query()->count())->toBe($audits)
+        ->and(AppointmentEvent::query()->count())->toBe($events)
+        ->and($this->target->refresh()->queue_version)->toBe($queueVersion);
 })->with([
     'tanpa field' => [[]],
     'null' => [['reason' => null]],
     'kosong' => [['reason' => '']],
+    'spasi saja' => [['reason' => '   ']],
 ]);
+
+it('D-434: jalur halaman (Inertia) tanpa alasan kembali dengan galat sesi kunci reason', function () {
+    $this->actingAs($this->assistant)
+        ->post(route('staff.appointments.reschedule', $this->old), ['appointment_session_id' => $this->target->id])
+        ->assertSessionHasErrors('reason');
+    expect(Appointment::query()->where('rescheduled_from_appointment_id', $this->old->id)->exists())->toBeFalse();
+});
+
+it('D-434: pasien yang pindah jadwal sendiri tidak diminta alasan', function () {
+    $owner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+    $patient = Patient::factory()->create(['account_user_id' => $owner->id]);
+    $this->old->update(['patient_id' => $patient->id, 'created_by_user_id' => $owner->id]);
+    $this->actingAs($owner)
+        ->post(route('patient.appointments.reschedule', $this->old), ['appointment_session_id' => $this->target->id])
+        ->assertSessionHasNoErrors();
+    expect(Appointment::query()->where('rescheduled_from_appointment_id', $this->old->id)->sole()->status)->toBe(AppointmentStatus::PendingApproval);
+});
 
 it('D-316 (a): reason lebih dari 255 karakter atau bukan string ditolak 422 tanpa perubahan', function (mixed $reason) {
     ($this->move)(['reason' => $reason])->assertUnprocessable()->assertJsonValidationErrors('reason');

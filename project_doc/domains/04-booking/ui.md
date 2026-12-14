@@ -148,7 +148,7 @@ Berkas di `resources/js/components/` (nama komponen umum di `design/04-component
 | `walk-in-patient-field` | Pemilihan identitas pasien varian petugas (§2.6); varian `locked` untuk mode ubah jadwal. |
 | `reschedule-current-card` | Kartu "Jadwal saat ini": Pasien, Dokter, Cabang, Jadwal (tanggal lengkap + jam + zona), "No. referensi"; baca-saja. |
 | `reschedule-notice` | Alert info varian pasien: judul "Jadwal lama tetap berlaku sampai jadwal baru disetujui petugas. Bila ditolak, jadwal lama tidak berubah."; isi "Aturan sementara: ubah jadwal paling lambat {N} menit sebelum sesi lama dimulai, yaitu {tanggal lengkap · jam zona}." |
-| `reschedule-confirm-dialog` | Dialog petugas "Pindahkan {nama pasien} ke {tujuan}?" dengan kalimat akibat "Jadwal lama {nomor} langsung dibatalkan dan pasien mendapat nomor antrean baru."; fokus awal pada "Kembali"; galat 422 tampil di alert panel (bukan di dialog). |
+| `reschedule-confirm-dialog` | Dialog petugas "Pindahkan {nama pasien} ke {tujuan}?" dengan kalimat akibat "Jadwal lama {nomor} langsung dibatalkan dan pasien mendapat nomor antrean baru."; kolom "Alasan pindah jadwal" (`Textarea`, wajib, maksimal 255; tombol "Ubah jadwal" nonaktif selama alasan kosong; D-434, D-634); dialog tetap terbuka selama kirim; fokus awal pada "Kembali"; galat 422 `reason` tampil di bawah kolom di dalam dialog, galat lain tampil di alert panel setelah dialog ditutup. |
 
 ### 3.2 Komponen persetujuan (`components/appointments/approval-*`)
 
