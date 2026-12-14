@@ -233,6 +233,16 @@ describe('AuditRetentionSection: tampilan (D-605, ui.md §2.A, §4.A)', () => {
         expect(option.className).toContain('md:min-h-10');
     });
 
+    it('DESIGN.md butir 6: angka pilihan masa simpan sejajar (tabular-nums) di pemicu dan item', () => {
+        render(<AuditRetentionSection rows={buildRows()} />);
+
+        expect(trigger('auth').className).toContain('tabular-nums');
+        fireEvent.keyDown(trigger('auth'), { key: 'Enter' });
+        for (const option of screen.getAllByRole('option')) {
+            expect(option.className).toContain('tabular-nums');
+        }
+    });
+
     it('D-605: tanpa tombol utama di seksi (tiap pengaturan terkirim saat dipilih)', () => {
         render(<AuditRetentionSection rows={buildRows()} />);
 
