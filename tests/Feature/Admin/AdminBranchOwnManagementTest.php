@@ -78,7 +78,7 @@ it('P2: Admin yang mengirim zona waktu atau status → 422 tanpa perubahan (dito
     'status' => [['is_active' => false], 'is_active', 'Status cabang hanya dapat diubah Superadmin.'],
 ]);
 
-it('D-546, D-609: Admin cabang yang mengirim zona waktu, sama dengan tersimpan atau di luar tiga zona, tetap ditolak timezone_superadmin_only tanpa perubahan', function (string $timezone) {
+it('D-244, D-546: Admin cabang yang mengirim zona waktu, sama dengan tersimpan atau di luar tiga zona, tetap ditolak timezone_superadmin_only tanpa perubahan', function (string $timezone) {
     $before = $this->branchA->refresh()->getRawOriginal();
 
     $this->actingAs($this->adminA)->patchJson('/admin/branches/'.$this->branchA->id, ['timezone' => $timezone])

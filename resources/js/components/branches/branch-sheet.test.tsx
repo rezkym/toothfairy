@@ -60,10 +60,10 @@ function renderSheet(props: { limited?: boolean } = {}) {
     );
 }
 
-// Harapan: P2 (D-244) dan D-242 butir 3a: Admin cabang hanya mengubah NAMA dan ALAMAT; zona waktu dan status tidak menjadi
+// Harapan: P2 (D-244) dan D-242 butir 3a: Admin cabang hanya mengubah NAMA, ALAMAT, dan NOMOR KONTAK; zona waktu dan status tidak menjadi
 // isian (tidak terkirim) melainkan teks baca-saja dengan kalimat penjelas; Superadmin/pemegang izin non-Admin: form lengkap.
 describe('BranchSheet mode terbatas (Admin cabang, P2)', () => {
-    it('terbatas: hanya nama dan alamat sebagai isian; zona waktu dan status tampil sebagai teks baca-saja dengan penjelasan', () => {
+    it('terbatas: hanya nama, alamat, dan nomor kontak sebagai isian; zona waktu dan status tampil sebagai teks baca-saja dengan penjelasan', () => {
         renderSheet({ limited: true });
 
         expect(document.querySelector('[name="name"]')).not.toBeNull();

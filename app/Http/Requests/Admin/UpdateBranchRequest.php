@@ -37,7 +37,7 @@ class UpdateBranchRequest extends FormRequest
                 return;
             }
 
-            // P2 [D-244]: Admin cabang hanya nama dan alamat; zona waktu dan status ditolak, bukan diabaikan diam-diam.
+            // P2 [D-244]: Admin cabang hanya nama, alamat, dan nomor kontak; zona waktu dan status ditolak, bukan diabaikan diam-diam.
             if ($this->has('timezone')) {
                 $validator->errors()->add('timezone', trans('branches.timezone_superadmin_only'));
             }
