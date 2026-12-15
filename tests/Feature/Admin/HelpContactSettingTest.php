@@ -16,7 +16,6 @@ use Spatie\Activitylog\Models\Activity;
 
 beforeEach(function () {
     $this->admin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
-    SystemSetting::factory()->create(['value' => 5]);
     $this->payload = ['help_contact_phone' => '0751 123456', 'help_contact_hours' => 'Senin–Sabtu, 08.00–16.00 WIB.'];
 });
 
@@ -24,10 +23,10 @@ it('D-610: rute simpan kontak bantuan PATCH /admin/settings/help-contact', funct
     expect(route('admin.settings.help-contact.update', absolute: false))->toBe('/admin/settings/help-contact');
 });
 
-it('D-610: prop helpContact null sebelum diisi dan systemSettings tidak berubah bentuk', function () {
+it('D-610: prop helpContact null sebelum diisi dan kuota global tidak lagi dikirim', function () {
     $this->actingAs($this->admin)->get('/admin/settings')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('admin/settings')
-        ->where('systemSettings', ['default_session_capacity' => 5])
+        ->missing('systemSettings')
         ->where('helpContact', ['help_contact_phone' => null, 'help_contact_hours' => null]));
 });
 
@@ -62,8 +61,8 @@ it('D-610: kunci di luar daftar dan updated_by_user_id dari input diabaikan', fu
         'updated_by_user_id' => 999, 'other_setting' => 'x', 'default_session_capacity' => 999,
     ])->assertSessionHasNoErrors();
 
-    expect(SystemSetting::query()->count())->toBe(3)
-        ->and(SystemSetting::query()->findOrFail('default_session_capacity')->value)->toBe(5)
+    expect(SystemSetting::query()->count())->toBe(2)
+        ->and(SystemSetting::query()->find('default_session_capacity'))->toBeNull()
         ->and(SystemSetting::query()->findOrFail('help_contact_phone')->updated_by_user_id)->toBe($this->admin->id);
 });
 
@@ -127,7 +126,7 @@ it('D-613, D-611: input tidak sah ditolak dengan galat Indonesia yang tidak memu
     if ($typed !== '') {
         expect($response->getContent())->not->toContain($typed);
     }
-    expect(SystemSetting::query()->count())->toBe(1);
+    expect(SystemSetting::query()->count())->toBe(0);
     $this->assertDatabaseCount('activity_log', 0);
 })->with([
     'nomor kosong' => [['help_contact_hours' => 'Setiap hari.'], 'help_contact_phone', 'Isi nomor bantuan klinik.', ''],
@@ -152,7 +151,7 @@ it('D-610: Admin cabang, dokter, asisten, dan pasien ditolak 403 sebelum validas
     $this->actingAs($user)->patchJson('/admin/settings/help-contact', $this->payload)->assertForbidden();
     $this->patchJson('/admin/settings/help-contact', [])->assertForbidden();
 
-    expect(SystemSetting::query()->count())->toBe(1);
+    expect(SystemSetting::query()->count())->toBe(0);
     $this->assertDatabaseCount('activity_log', 0);
 })->with(['patient', 'doctor', 'assistant', 'admin']);
 
@@ -164,7 +163,7 @@ it('D-610: tamu, sandi sementara, dan persetujuan tetap digerbang', function () 
     Consent::query()->where('user_id', $this->admin->id)->delete();
     $this->patch('/admin/settings/help-contact', $this->payload)->assertRedirect(route('consent.edit'));
 
-    expect(SystemSetting::query()->count())->toBe(1);
+    expect(SystemSetting::query()->count())->toBe(0);
     $this->assertDatabaseCount('activity_log', 0);
 });
 
@@ -180,14 +179,12 @@ it('D-610: audit gagal membatalkan nilai kontak bantuan', function () {
         Event::forget('eloquent.creating: '.Activity::class);
     }
 
-    expect(SystemSetting::query()->count())->toBe(1);
+    expect(SystemSetting::query()->count())->toBe(0);
 });
 
-it('D-610: rute kuota menolak kunci kontak bantuan dengan pesan key.enum dan tanpa tulis', function (string $key) {
-    $this->actingAs($this->admin)->patchJson('/admin/settings', ['key' => $key, 'value' => 12])
-        ->assertUnprocessable()->assertJsonValidationErrors(['key'])
-        ->assertJsonPath('errors.key.0', 'Pengaturan ini tidak tersedia.');
+it('D-610, D-625: kunci kontak bantuan tidak dapat ditulis lewat PATCH /admin/settings (rute umum sudah tidak ada, 405) dan tanpa tulis', function (string $key) {
+    $this->actingAs($this->admin)->patchJson('/admin/settings', ['key' => $key, 'value' => 12])->assertStatus(405);
 
-    expect(SystemSetting::query()->count())->toBe(1);
+    expect(SystemSetting::query()->count())->toBe(0);
     $this->assertDatabaseCount('activity_log', 0);
 })->with(['help_contact_phone', 'help_contact_hours']);

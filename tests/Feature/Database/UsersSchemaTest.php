@@ -7,7 +7,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 
-it('DL-20, D-29: menyimpan kolom users persis 03-data-model.md §1 dan domains/01-auth-account/data.md §1', function () {
+it('DL-20, D-29, D-627: menyimpan kolom users persis 03-data-model.md §1 dan domains/01-auth-account/data.md §1', function () {
     $columns = collect(Schema::getColumns('users'))->mapWithKeys(fn (array $column): array => [
         $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
     ])->all();
@@ -20,6 +20,7 @@ it('DL-20, D-29: menyimpan kolom users persis 03-data-model.md §1 dan domains/0
         'must_change_password' => ['tinyint(1)', false, '0', false],
         'account_status' => ['varchar(20)', false, 'active', false],
         'is_primary_superadmin' => ['tinyint(1)', false, '0', false],
+        'created_for_branch_id' => ['bigint unsigned', true, null, false],
         'last_login_at' => ['timestamp', true, null, false],
         'remember_token' => ['varchar(100)', true, null, false],
         'created_at' => ['timestamp', true, null, false],
@@ -27,7 +28,7 @@ it('DL-20, D-29: menyimpan kolom users persis 03-data-model.md §1 dan domains/0
     ]);
 });
 
-it('DL-20, D-29: memberi primary key dan unique phone sesuai domains/01-auth-account/data.md §1', function () {
+it('DL-20, D-29, D-627: memberi primary key, unique phone, indeks dan FK restrict created_for_branch_id ke branches sesuai domains/01-auth-account/data.md §1', function () {
     $indexes = collect(Schema::getIndexes('users'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -35,8 +36,15 @@ it('DL-20, D-29: memberi primary key dan unique phone sesuai domains/01-auth-acc
     $this->assertEqualsCanonicalizing([
         ['columns' => ['id'], 'unique' => true, 'primary' => true],
         ['columns' => ['phone'], 'unique' => true, 'primary' => false],
+        ['columns' => ['created_for_branch_id'], 'unique' => false, 'primary' => false],
     ], $indexes);
-    expect(Schema::getForeignKeys('users'))->toBe([]);
+    $foreignKeys = collect(Schema::getForeignKeys('users'))->map(fn (array $foreignKey): array => [
+        'columns' => $foreignKey['columns'], 'foreign_table' => $foreignKey['foreign_table'],
+        'foreign_columns' => $foreignKey['foreign_columns'], 'on_delete' => $foreignKey['on_delete'],
+    ])->all();
+    expect($foreignKeys)->toBe([
+        ['columns' => ['created_for_branch_id'], 'foreign_table' => 'branches', 'foreign_columns' => ['id'], 'on_delete' => 'restrict'],
+    ]);
 });
 
 it('DL-20: menolak nomor HP yang sama termasuk milik akun nonaktif', function () {

@@ -30,13 +30,15 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { quotaOfBranch } from '@/lib/branch-quota';
 import { formatTimeRange } from '@/lib/format-date';
 import { complete, index } from '@/routes/staff/onboarding';
+import type { BranchQuota } from '@/types';
 
 /** Props `staff/onboarding/show` (domains/02-access-organization/backend.md §5, D-92). */
 type Props = {
     onboarding: Onboarding;
-    scheduleSettings: { default_session_capacity: number };
+    branchQuotas: BranchQuota[];
 };
 
 /** Urut tampilan; fokus ke galat pertama setelah "Selesaikan onboarding" (design/04-components/01-buttons-forms.md §5). */
@@ -106,10 +108,7 @@ function scheduleTexts(schedule: ScheduleFields, timeZone: string) {
  * langkah bernomor `<ol>` (1) kode undangan → endpoint D-83, (2) toleransi keterlambatan dokter, (3) jadwal
  * praktik (daftar lokal, sheet D-91); satu POST `staff.onboarding.complete` (D-92). Tidak bisa dilewati.
  */
-export default function OnboardingShow({
-    onboarding,
-    scheduleSettings,
-}: Props) {
+export default function OnboardingShow({ onboarding, branchQuotas }: Props) {
     const { assignment, doctor, branch } = onboarding;
     const [lateAfterMinutes, setLateAfterMinutes] = useState(
         doctor?.late_after_minutes == null
@@ -484,7 +483,7 @@ export default function OnboardingShow({
                 <OnboardingScheduleSheet
                     schedule={editedSchedule}
                     practiceLabel={practiceLabel}
-                    defaultCapacity={scheduleSettings.default_session_capacity}
+                    quota={quotaOfBranch(branchQuotas, branch?.id)}
                     errors={
                         editedSchedule
                             ? rowFieldErrors(

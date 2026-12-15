@@ -70,10 +70,10 @@ function adminListedUserIds(User $viewer, string $query = ''): array
 
 // ---------------------------------------------------------------- izin dan gerbang
 
-it('D-244 (2), D-242 (3c): role admin memegang users.manage; Admin tanpa cabang tetap 403; tanpa tombol Tambah (can_manage_all false)', function () {
+it('D-244 (2), D-242 (3c), D-627: role admin memegang users.manage; Admin tanpa cabang tetap 403; can_manage_all false dan can_create true bagi Admin', function () {
     expect($this->adminA->can('users.manage'))->toBeTrue();
 
-    $this->actingAs($this->adminA)->get('/admin/users')->assertOk()->assertInertia(fn (Assert $page) => $page->component('admin/users')->where('can_manage_all', false));
+    $this->actingAs($this->adminA)->get('/admin/users')->assertOk()->assertInertia(fn (Assert $page) => $page->component('admin/users')->where('can_manage_all', false)->where('can_create', true));
     $this->actingAs($this->adminNone)->get('/admin/users')->assertForbidden();
     $this->actingAs($this->superadmin)->get('/admin/users')->assertOk()->assertInertia(fn (Assert $page) => $page->where('can_manage_all', true));
 });
@@ -183,16 +183,14 @@ it('D-242 (3c), D-220 (1): Admin ditolak 404 tanpa perubahan atau audit terhadap
     $this->assertDatabaseCount('notifications', 0);
 })->with(['doctorB', 'doctorInactivePair', 'assistantB', 'assistantPending', 'assistantRevoked', 'patient', 'otherAdminA', 'superadmin', 'primary', 'self']);
 
-it('D-213, D-248: ubah role/izin, membuat akun, dan ganti nomor HP tetap hanya Superadmin — Admin 403 walau akun dalam lingkup', function () {
+it('D-213, D-248, D-627: ubah role/izin dan ganti nomor HP tetap hanya Superadmin — Admin 403 walau akun dalam lingkup (membuat asisten: AdminBranchAssistantCreationTest)', function () {
     $this->doctorA->user->update(['account_status' => AccountStatus::Inactive]);
     $this->actingAs($this->adminA);
 
     $this->putJson(route('admin.users.access.update', $this->assistantA), ['roles' => ['assistant'], 'permissions' => ['queue.manage']])->assertForbidden();
-    $this->postJson(route('admin.users.store'), ['name' => 'Asisten Baru', 'phone' => '081200000099'])->assertForbidden();
     $this->patchJson(route('admin.users.phone.update', $this->doctorA->user), ['phone' => '081299990000', 'reason' => 'Nomor lama hilang'])->assertForbidden();
 
     expect($this->assistantA->refresh()->getDirectPermissions())->toHaveCount(0)
-        ->and(User::query()->where('name', 'Asisten Baru')->exists())->toBeFalse()
         ->and($this->doctorA->user->refresh()->phone)->not->toBe('6281299990000');
 });
 

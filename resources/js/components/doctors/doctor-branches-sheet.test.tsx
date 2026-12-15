@@ -90,6 +90,29 @@ function checked(label: string): string | null {
     return screen.getByLabelText(label).getAttribute('aria-checked');
 }
 
+describe('DoctorBranchesSheet — praktik nonaktif (D-628)', () => {
+    it('cabang dengan praktik nonaktif tidak tercentang awal sehingga dapat dihubungkan lagi oleh Admin cabang', () => {
+        render(
+            <DoctorBranchesSheet
+                doctor={{
+                    ...DOCTOR,
+                    branches: [
+                        { ...BRANCHES[0], practice_active: false },
+                        { ...BRANCHES[1], practice_active: true },
+                    ],
+                }}
+                branches={BRANCHES}
+                open
+                onOpenChange={onOpenChange}
+                onCloseAutoFocus={() => {}}
+            />,
+        );
+
+        expect(checked('Cabang Cempaka')).toBe('false');
+        expect(checked('Cabang Melati')).toBe('true');
+    });
+});
+
 describe('DoctorBranchesSheet (D-229, D-231)', () => {
     it('judul menyebut nama tampil, legend "Cabang praktik", "Simpan" + "Kembali", tanpa teks bantuan', () => {
         renderSheet();

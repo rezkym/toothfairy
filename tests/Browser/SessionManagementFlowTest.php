@@ -7,7 +7,6 @@ use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\Patient;
-use App\Models\SystemSetting;
 use App\Models\User;
 use App\Notifications\SessionChanged;
 use Spatie\Activitylog\Models\Activity;
@@ -24,7 +23,6 @@ const SESSION_DATE = '2036-11-10';
 /** Dokter pemilik praktik di satu cabang WIB, kuota default pengaturan = 9. */
 function sessionDoctor(string $branchName = 'Cabang Cempaka', string $timezone = 'Asia/Jakarta'): User
 {
-    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
     $owner->doctor->update(['display_name' => 'drg. Heidi Mariska']);
     $branch = Branch::factory()->create(['name' => $branchName, 'timezone' => $timezone]);
@@ -228,7 +226,7 @@ it('SCHED-09, D-100, D-102: sheet Ubah sesi berisi nilai lokal, deskripsi, teks 
         ->press('@save-session-button')
         ->assertSeeIn('#capacity-error', 'Kuota tidak boleh kurang dari 2 pendaftar yang memakai kuota.')
         ->assertAttribute('#capacity', 'aria-invalid', 'true')
-        ->assertAttribute('#capacity', 'aria-describedby', 'capacity-hint capacity-error')
+        ->assertAttribute('#capacity', 'aria-describedby', 'capacity-error capacity-hint capacity-max-help')
         ->assertScript('document.activeElement.id', 'capacity')
         ->assertPresent('[role="dialog"]');
 

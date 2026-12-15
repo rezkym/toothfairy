@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import {
     afterEach,
     beforeAll,
@@ -58,6 +58,7 @@ const BRANCH = {
     contact_phone: null,
     timezone: 'Asia/Makassar',
     is_active: true,
+    can_manage_opening_hours: false,
 };
 
 function renderPage(canManageAll: boolean, rows = [BRANCH]) {
@@ -103,12 +104,28 @@ describe('admin/branches (SCHED-01, D-77)', () => {
         ).toBe('Tambah cabang');
     });
 
-    it('D-242 (3a), D-244 (2): Admin cabang (can_manage_all false) hanya melihat cabangnya, tanpa "Tambah cabang"', () => {
+    it('D-242 (3a), D-244 (2), D-628: Admin cabang (can_manage_all false) hanya melihat cabangnya, tanpa "Tambah cabang"; sheet ubah memuat zona waktu dan status', () => {
         renderPage(false);
 
         expect(screen.getByText('Cabang Cempaka')).not.toBeNull();
         expect(
             document.querySelector('[data-test="add-branch-button"]'),
         ).toBeNull();
+
+        fireEvent.keyDown(
+            document.querySelector(
+                '[data-test="branch-4-menu"]',
+            ) as HTMLElement,
+            { key: 'Enter' },
+        );
+        fireEvent.click(
+            document.querySelector(
+                '[data-test="edit-branch-4"]',
+            ) as HTMLElement,
+        );
+
+        expect(document.querySelector('[name="timezone"]')).not.toBeNull();
+        expect(document.querySelector('[name="is_active"]')).not.toBeNull();
+        expect(screen.queryByText(/hanya dapat diubah Superadmin/)).toBeNull();
     });
 });

@@ -1,5 +1,5 @@
 import { Form } from '@inertiajs/react';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import PracticeScheduleController from '@/actions/App/Http/Controllers/Staff/PracticeScheduleController';
 import {
     errorProps,
@@ -16,6 +16,7 @@ import {
     SELECT_TRIGGER,
     SessionsUnchangedAlert,
 } from '@/components/schedules/practice-fields';
+import { QuotaCapacityField } from '@/components/schedules/quota-capacity-field';
 import { DAY_NAMES } from '@/components/schedules/schedule-options';
 import type {
     PracticeSchedule,
@@ -31,6 +32,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { quotaOfBranch } from '@/lib/branch-quota';
+import type { BranchQuota } from '@/types';
 
 /** Urut seperti tampilan; dipakai untuk fokus ke field galat pertama (design/04-components/01-buttons-forms.md §5). */
 const FIELDS = [
@@ -140,20 +143,135 @@ export function TimeField({
 }
 
 /**
+ * Isi sheet jadwal. Berdiri sendiri agar state cabang terpilih dan kuota ikut hilang saat sheet tertutup (Radix membuang isinya);
+ * Kuota default mulai dari kuota awal cabang dan berganti bila pilihan cabang berubah (D-626).
+ */
+function ScheduleFields({
+    schedule,
+    doctors,
+    branchQuotas,
+    errors,
+}: {
+    schedule: PracticeSchedule | null;
+    doctors: ScheduleDoctor[];
+    branchQuotas: BranchQuota[];
+    errors: Errors;
+}) {
+    const [capacity, setCapacity] = useState(
+        schedule ? String(schedule.default_capacity) : '',
+    );
+    const [branchId, setBranchId] = useState<number | null>(
+        schedule?.branch_id ?? null,
+    );
+    const quota = quotaOfBranch(branchQuotas, branchId);
+    const changeBranch = useCallback(
+        (next: number | null) => {
+            setBranchId(next);
+            const nextQuota = quotaOfBranch(branchQuotas, next);
+
+            setCapacity(nextQuota ? String(nextQuota.initial_capacity) : '');
+        },
+        [branchQuotas],
+    );
+
+    return (
+        <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-6 md:px-6">
+            {schedule ? (
+                <SessionsUnchangedAlert />
+            ) : (
+                <PracticeFields
+                    doctors={doctors}
+                    errors={errors}
+                    onBranchChange={changeBranch}
+                />
+            )}
+
+            <div className="grid gap-2">
+                <Label htmlFor="day_of_week">Hari</Label>
+                <Select
+                    name="day_of_week"
+                    defaultValue={
+                        schedule ? String(schedule.day_of_week) : undefined
+                    }
+                >
+                    <SelectTrigger
+                        id="day_of_week"
+                        className={SELECT_TRIGGER}
+                        {...errorProps(errors, 'day_of_week')}
+                    >
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {Object.entries(DAY_NAMES).map(([value, name]) => (
+                            <SelectItem
+                                key={value}
+                                value={value}
+                                className={SELECT_ITEM}
+                            >
+                                {name}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+                <InputError
+                    id="day_of_week-error"
+                    message={errors.day_of_week}
+                />
+            </div>
+
+            {/* design/04-components/01-buttons-forms.md §11: field pendek berpasangan boleh dua kolom di desktop. */}
+            <div className="grid gap-4 md:grid-cols-2">
+                <TimeField
+                    id="start_time"
+                    label="Jam mulai"
+                    defaultValue={schedule?.start_time}
+                    errors={errors}
+                />
+                <TimeField
+                    id="end_time"
+                    label="Jam selesai"
+                    defaultValue={schedule?.end_time}
+                    errors={errors}
+                />
+            </div>
+
+            <NumberField
+                id="session_duration_minutes"
+                label="Durasi sesi (menit)"
+                defaultValue={schedule?.session_duration_minutes}
+                errors={errors}
+            />
+            <QuotaCapacityField
+                id="default_capacity"
+                label="Kuota default"
+                value={capacity}
+                onChange={setCapacity}
+                max={quota?.max_capacity}
+                errors={errors}
+            />
+
+            {schedule && (
+                <ActiveField initial={schedule.is_active} errors={errors} />
+            )}
+        </div>
+    );
+}
+
+/**
  * Sheet "Tambah jadwal"/"Ubah jadwal" (design/04-components/05-overlays-feedback.md §2, teks D-91). `schedule` kosong = POST
  * `staff.schedules.store`; terisi = PATCH `staff.schedules.update` tanpa field dokter/cabang (D-90).
  */
 export function ScheduleSheet({
     schedule,
     doctors,
-    defaultCapacity,
+    branchQuotas,
     open,
     onOpenChange,
     onCloseAutoFocus,
 }: {
     schedule: PracticeSchedule | null;
     doctors: ScheduleDoctor[];
-    defaultCapacity: number;
+    branchQuotas: BranchQuota[];
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onCloseAutoFocus: (event: Event) => void;
@@ -181,6 +299,7 @@ export function ScheduleSheet({
             <Form
                 key={schedule?.id ?? 'new'}
                 {...form}
+                noValidate
                 options={{ preserveScroll: true, preserveState: true }}
                 onSuccess={() => onOpenChange(false)}
                 className="flex min-h-0 flex-1 flex-col"
@@ -192,94 +311,12 @@ export function ScheduleSheet({
                             processing={processing}
                             fields={FIELDS}
                         />
-                        <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-6 md:px-6">
-                            {schedule ? (
-                                <SessionsUnchangedAlert />
-                            ) : (
-                                <PracticeFields
-                                    doctors={doctors}
-                                    errors={errors}
-                                />
-                            )}
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="day_of_week">Hari</Label>
-                                <Select
-                                    name="day_of_week"
-                                    defaultValue={
-                                        schedule
-                                            ? String(schedule.day_of_week)
-                                            : undefined
-                                    }
-                                >
-                                    <SelectTrigger
-                                        id="day_of_week"
-                                        className={SELECT_TRIGGER}
-                                        {...errorProps(errors, 'day_of_week')}
-                                    >
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {Object.entries(DAY_NAMES).map(
-                                            ([value, name]) => (
-                                                <SelectItem
-                                                    key={value}
-                                                    value={value}
-                                                    className={SELECT_ITEM}
-                                                >
-                                                    {name}
-                                                </SelectItem>
-                                            ),
-                                        )}
-                                    </SelectContent>
-                                </Select>
-                                <InputError
-                                    id="day_of_week-error"
-                                    message={errors.day_of_week}
-                                />
-                            </div>
-
-                            {/* design/04-components/01-buttons-forms.md §11: field pendek berpasangan boleh dua kolom di desktop. */}
-                            <div className="grid gap-4 md:grid-cols-2">
-                                <TimeField
-                                    id="start_time"
-                                    label="Jam mulai"
-                                    defaultValue={schedule?.start_time}
-                                    errors={errors}
-                                />
-                                <TimeField
-                                    id="end_time"
-                                    label="Jam selesai"
-                                    defaultValue={schedule?.end_time}
-                                    errors={errors}
-                                />
-                            </div>
-
-                            <NumberField
-                                id="session_duration_minutes"
-                                label="Durasi sesi (menit)"
-                                defaultValue={
-                                    schedule?.session_duration_minutes
-                                }
-                                errors={errors}
-                            />
-                            <NumberField
-                                id="default_capacity"
-                                label="Kuota default"
-                                defaultValue={
-                                    schedule?.default_capacity ??
-                                    defaultCapacity
-                                }
-                                errors={errors}
-                            />
-
-                            {schedule && (
-                                <ActiveField
-                                    initial={schedule.is_active}
-                                    errors={errors}
-                                />
-                            )}
-                        </div>
+                        <ScheduleFields
+                            schedule={schedule}
+                            doctors={doctors}
+                            branchQuotas={branchQuotas}
+                            errors={errors}
+                        />
 
                         <SheetActions
                             processing={processing}

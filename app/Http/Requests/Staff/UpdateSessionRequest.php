@@ -3,9 +3,12 @@
 namespace App\Http\Requests\Staff;
 
 use App\Enums\SessionState;
+use App\Models\AppointmentSession;
+use App\Support\BranchSessionQuotas;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateSessionRequest extends FormRequest
 {
@@ -21,8 +24,27 @@ class UpdateSessionRequest extends FormRequest
             'date' => ['bail', 'sometimes', 'required', 'date_format:Y-m-d'],
             'start_time' => ['bail', 'sometimes', 'required', 'date_format:H:i'],
             'end_time' => ['bail', 'sometimes', 'required', 'date_format:H:i'],
-            'capacity' => ['bail', 'sometimes', 'required', 'integer', 'min:1', 'max:65535'],
+            'capacity' => ['bail', 'sometimes', 'required', 'integer', 'min:1'],
             'state' => ['sometimes', 'required', Rule::enum(SessionState::class)],
         ];
+    }
+
+    /**
+     * Kuota yang berubah harus dalam batas maksimal cabang sesi; nilai yang sama dengan tersimpan tetap diterima [D-626].
+     *
+     * @return list<\Closure(Validator): void>
+     */
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            $session = $this->route('session');
+            if (! $session instanceof AppointmentSession || ! $this->has('capacity') || $validator->errors()->has('capacity')) {
+                return;
+            }
+            $error = BranchSessionQuotas::capacityError($session->branch_id, $this->integer('capacity'), $session->capacity);
+            if ($error !== null) {
+                $validator->errors()->add('capacity', $error);
+            }
+        }];
     }
 }

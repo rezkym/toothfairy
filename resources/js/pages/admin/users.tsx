@@ -28,8 +28,11 @@ type Props = {
     role_options: RoleOption[];
     /** Cabang aktif untuk sheet akses; hanya terisi bagi Superadmin (D-244 butir 1). */
     branch_options: AdminBranch[];
-    /** False untuk Admin cabang: tanpa "Tambah pengguna" dan sheet akses (D-242 butir 3c, D-244 butir 2). */
+    /** False untuk Admin cabang: tanpa sheet akses; membuat akun asisten tetap tersedia lewat `can_create` (D-242 butir 3c, D-244 butir 2, D-627). */
     can_manage_all: boolean;
+    can_create: boolean;
+    /** Cabang aktif yang dipegang Admin untuk asisten baru; kosong bagi Superadmin (D-627). */
+    assistant_branch_options: AdminBranch[];
 };
 
 /**
@@ -45,6 +48,8 @@ export default function Users({
     role_options: roleOptions,
     branch_options: branchOptions,
     can_manage_all: canManageAll,
+    can_create: canCreate,
+    assistant_branch_options: assistantBranchOptions,
 }: Props) {
     const [isAddOpen, setAddOpen] = useState(false);
     // Akun yang sheet/dialognya terbuka; tetap tersimpan saat menutup agar fokus kembali ke menu barisnya.
@@ -67,7 +72,7 @@ export default function Users({
                     <h1 className="hidden text-2xl font-semibold lg:block">
                         Pengguna
                     </h1>
-                    {canManageAll && (
+                    {canCreate && (
                         <Button
                             type="button"
                             data-test="add-user-button"
@@ -116,8 +121,9 @@ export default function Users({
                 </UserFilters>
             </div>
 
-            {canManageAll && (
+            {canCreate && (
                 <UserSheet
+                    branchOptions={assistantBranchOptions}
                     open={isAddOpen}
                     onOpenChange={setAddOpen}
                     onCloseAutoFocus={(event) =>

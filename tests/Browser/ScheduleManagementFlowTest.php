@@ -2,11 +2,11 @@
 
 use App\Enums\AssignmentStatus;
 use App\Models\Branch;
+use App\Models\BranchSessionQuota;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorBranch;
 use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
-use App\Models\SystemSetting;
 use App\Models\User;
 
 /**
@@ -16,13 +16,13 @@ use App\Models\User;
  */
 const SCHEDULE_TABS = 'main nav[aria-label="Bagian jadwal"]';
 
-/** Dokter pemilik praktik di satu cabang (WIB bawaan), kuota default pengaturan = 9. */
+/** Dokter pemilik praktik di satu cabang (WIB bawaan), kuota awal cabang = 9. */
 function scheduleDoctor(string $branchName = 'Cabang Cempaka', string $timezone = 'Asia/Jakarta'): User
 {
-    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
     $owner->doctor->update(['display_name' => 'drg. Heidi Mariska']);
     $branch = Branch::factory()->create(['name' => $branchName, 'timezone' => $timezone]);
+    BranchSessionQuota::factory()->create(['branch_id' => $branch->id, 'initial_capacity' => 9, 'max_capacity' => 10]);
     DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
     test()->actingAs($owner);
 
@@ -72,7 +72,6 @@ function exceptionCells(mixed $page, int $id): array
 }
 
 it('SCHED-03, D-91, D-289: kolom Dokter tampil bila ada lebih dari satu dokter dalam pilihan', function () {
-    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
     $branch = Branch::factory()->create(['name' => 'Cabang Cempaka']);
     $first = User::factory()->doctor()->create();
     $second = User::factory()->doctor()->create();

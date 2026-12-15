@@ -2,11 +2,11 @@
 
 use App\Enums\AssignmentStatus;
 use App\Models\Branch;
+use App\Models\BranchSessionQuota;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorAssistantInvite;
 use App\Models\DoctorBranch;
 use App\Models\PracticeSchedule;
-use App\Models\SystemSetting;
 use App\Models\User;
 
 /**
@@ -16,13 +16,13 @@ use App\Models\User;
  * penerimaan kode D-83, sheet jadwal D-91 yang hanya mengubah state lokal (D-94 B).
  */
 
-/** Asisten dengan assignment PendingConfiguration ke drg. Heidi Mariska di Cabang Cempaka (WIB), kuota default 9. */
+/** Asisten dengan assignment PendingConfiguration ke drg. Heidi Mariska di Cabang Cempaka (WIB), kuota awal cabang 9. */
 function onboardingAssistant(?int $lateAfterMinutes = null): DoctorAssistantAssignment
 {
-    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
     $doctor = User::factory()->doctor()->withCurrentConsent()->create()->doctor;
     $doctor->update(['display_name' => 'drg. Heidi Mariska', 'late_after_minutes' => $lateAfterMinutes]);
     $branch = Branch::factory()->create(['name' => 'Cabang Cempaka', 'timezone' => 'Asia/Jakarta']);
+    BranchSessionQuota::factory()->create(['branch_id' => $branch->id, 'initial_capacity' => 9, 'max_capacity' => 10]);
     DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
     $assistant = User::factory()->withCurrentConsent()->create(['name' => 'Rina Asisten']);
     $assignment = DoctorAssistantAssignment::factory()->create([

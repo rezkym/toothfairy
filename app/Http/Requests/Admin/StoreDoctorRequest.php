@@ -7,6 +7,7 @@ use App\Support\PhoneNumber;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
 
 class StoreDoctorRequest extends FormRequest
 {
@@ -33,7 +34,15 @@ class StoreDoctorRequest extends FormRequest
             'display_name' => ['required', 'string', 'max:150'],
             'speciality' => ['nullable', 'string', 'max:100'],
             'branch_ids' => ['required', 'array', 'min:1'],
-            'branch_ids.*' => ['bail', 'required', 'integer', 'distinct', Rule::exists('branches', 'id')->where('is_active', true)],
+            // Admin cabang hanya memilih cabang yang ia pegang; id lain mendapat pesan yang sama dengan id tidak ada [D-628 butir 3].
+            'branch_ids.*' => ['bail', 'required', 'integer', 'distinct', $this->branchRule()],
         ];
+    }
+
+    private function branchRule(): Exists
+    {
+        $rule = Rule::exists('branches', 'id')->where('is_active', true);
+
+        return $this->user()?->isBranchScopedAdmin() === true ? $rule->whereIn('id', $this->user()->activeAdminBranchIds()) : $rule;
     }
 }

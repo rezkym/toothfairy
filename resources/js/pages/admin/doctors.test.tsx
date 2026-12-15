@@ -34,6 +34,12 @@ const DOCTOR = {
     is_active: true,
 };
 
+const INVITE_SETTINGS = {
+    valid_days_default: 7,
+    valid_days_min: 1,
+    valid_days_max: 30,
+};
+
 beforeEach(() => {
     vi.stubGlobal('matchMedia', () => ({
         matches: false,
@@ -73,6 +79,9 @@ function menuItems(doctor = DOCTOR, canManageAll = true): string[] {
             filters={{ q: null }}
             branches={[]}
             can_manage_all={canManageAll}
+            can_create
+            can_invite={!canManageAll}
+            invite_settings={INVITE_SETTINGS}
         />,
     );
     fireEvent.keyDown(
@@ -99,7 +108,9 @@ describe('admin/doctors — item "Undangan asisten"', () => {
     it('Admin cabang: item terakhir setelah aksi per cabang', () => {
         page.roles = ['admin'];
 
+        // D-628: Admin cabang mengatur hubungan dokter dengan cabangnya lewat "Ubah cabang praktik" (set penuh dalam lingkup).
         expect(menuItems(DOCTOR, false)).toEqual([
+            'Ubah cabang praktik',
             'Nonaktifkan di Cabang Alpha',
             'Undangan asisten',
         ]);
@@ -115,7 +126,7 @@ describe('admin/doctors — item "Undangan asisten"', () => {
 // Dipindah dari Browser (D-402): D-242 (3b), P6 — tombol utama "Tambah dokter" hanya bagi yang mengelola semua (can_manage_all);
 // Admin cabang tidak melihatnya. Isi daftar per cabang dibuktikan Feature `AdminDoctorPracticeTest`.
 describe('admin/doctors — tombol "Tambah dokter" mengikuti can_manage_all', () => {
-    function renderPage(canManageAll: boolean) {
+    function renderPage(canManageAll: boolean, canCreate = canManageAll) {
         render(
             <Doctors
                 doctors={{
@@ -133,6 +144,9 @@ describe('admin/doctors — tombol "Tambah dokter" mengikuti can_manage_all', ()
                 filters={{ q: null }}
                 branches={[]}
                 can_manage_all={canManageAll}
+                can_create={canCreate}
+                can_invite={false}
+                invite_settings={INVITE_SETTINGS}
             />,
         );
     }
@@ -147,14 +161,24 @@ describe('admin/doctors — tombol "Tambah dokter" mengikuti can_manage_all', ()
         ).toBe('Tambah dokter');
     });
 
-    it('can_manage_all false (Admin cabang): tanpa tombol "Tambah dokter", dokter tetap tampil', () => {
+    it('D-628: Admin cabang (can_manage_all false, can_create true): tombol "Tambah dokter" tampil dan dokter tetap tampil', () => {
         page.roles = ['admin'];
-        renderPage(false);
+        renderPage(false, true);
+
+        expect(
+            document.querySelector('[data-test="add-doctor-button"]')
+                ?.textContent,
+        ).toBe('Tambah dokter');
+        expect(screen.getByText('drg. Lintas')).not.toBeNull();
+    });
+
+    it('can_create false: tanpa tombol "Tambah dokter"', () => {
+        page.roles = ['admin'];
+        renderPage(false, false);
 
         expect(
             document.querySelector('[data-test="add-doctor-button"]'),
         ).toBeNull();
-        expect(screen.getByText('drg. Lintas')).not.toBeNull();
     });
 });
 
@@ -179,6 +203,9 @@ describe('admin/doctors — judul dan h1', () => {
                 filters={{ q: null }}
                 branches={[]}
                 can_manage_all
+                can_create
+                can_invite={false}
+                invite_settings={INVITE_SETTINGS}
             />,
         );
 

@@ -17,7 +17,7 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 |---|---|---|---|---|
 | `staff.reports.index` | GET | `/staff/reports` | `auth` (grup `routes/staff.php:37`); izin `reports.view` diperiksa `ReportIndexRequest::authorize()` | `ReportController@index` (`routes/staff.php:86`) |
 | `staff.reports.export` | GET | `/staff/reports/export` | `auth`; izin `reports.view` dan `reports.export` diperiksa `ReportExportRequest::authorize()` | `ReportController@export` (`routes/staff.php:87`) |
-| `admin.audit-log.index` | GET | `/admin/audit-log` | `auth` (grup `routes/admin.php:17`); ability `view-audit-log` (`AuditLogPolicy`, D-584) dipanggil `IndexAuditLogRequest::authorize()` | `AuditLogController@index` (`routes/admin.php:50`) |
+| `admin.audit-log.index` | GET | `/admin/audit-log` | `auth` (grup `routes/admin.php:20`); ability `view-audit-log` (`AuditLogPolicy`, D-584) dipanggil `IndexAuditLogRequest::authorize()` | `AuditLogController@index` (`routes/admin.php:62`) |
 
 - Tidak memakai middleware `can:` pada route-nya; pemeriksaan izin ada di FormRequest (§2).
 - Ekspor memakai GET: respons berupa berkas (`attachment`), tautan unduh biasa, bukan kunjungan Inertia. Tidak ada tabel `export_jobs` dan tidak ada antrean ekspor.
@@ -119,13 +119,13 @@ Domain ini **tidak punya Policy**. Otorisasi memakai izin Spatie (Gate) dan ling
 
 | Lapisan | Aturan | Sumber |
 |---|---|---|
-| Gerbang pusat | Admin tanpa cabang ditolak untuk semua kemampuan, sebelum izin lain diperiksa | `app/Providers/AppServiceProvider.php:82–87`; `User::isAdminWithoutBranch()` (`app/Models/User.php:78`) |
+| Gerbang pusat | Admin tanpa cabang ditolak untuk semua kemampuan, sebelum izin lain diperiksa | `app/Providers/AppServiceProvider.php:82–87`; `User::isAdminWithoutBranch()` (`app/Models/User.php:100`) |
 | Izin halaman | `reports.view`, `reports.export`, `audit-log.view`; keempat peran petugas memilikinya (asisten, dokter, admin, superadmin), pasien tidak | `database/seeders/RoleAndPermissionSeeder.php:32,33,38` |
 | FormRequest | `Gate::authorize(...)` → 403 bila tanpa izin | §2 |
 | Action | `Gate::forUser($actor)->authorize(...)` ulang di `BuildOperationalReport:32` dan `ExportOperationalReport:37` | §3 |
 | Lingkup data laporan | `Appointment::operableBy($actor, 'reports.view')` dan `DoctorBranch::operableBy` | `app/Models/Appointment.php:113–128`, `app/Models/DoctorBranch.php:21–51` |
 | Lingkup audit | `AuditLogViewerScope` (menentukan peran), `BranchAuditScope`, `PracticeAuditScope` | §4.2 |
-| Hak baca klinis | `User::mayViewClinicalRecords()` (bukan Superadmin, role dokter atau asisten, dan `medical-records.view`) | `app/Models/User.php:89–92` |
+| Hak baca klinis | `User::mayViewClinicalRecords()` (bukan Superadmin, role dokter atau asisten, dan `medical-records.view`) | `app/Models/User.php:111–114` |
 
 ### 4.1 Lingkup laporan
 
@@ -199,7 +199,7 @@ Superadmin melihat catatan `medical-*` hanya sebagai metadata (siapa, kapan, apa
 | `scope` | `all`, `branches`, `practice`, `branches_practice` |
 | `practice_roles` | subset `['doctor', 'assistant']` |
 | `can_view_medical_logs` | `true` untuk lingkup `all` atau dokter berprofil |
-| `property_labels` | kamus label properti dari `lang/id/audit-log.php:131–197` |
+| `property_labels` | kamus label properti dari `lang/id/audit-log.php:138–221` |
 
 **`AuditLogResource`** (`app/Http/Resources/AuditLogResource.php`), satu baris:
 
@@ -212,7 +212,7 @@ Superadmin melihat catatan `medical-*` hanya sebagai metadata (siapa, kapan, apa
 
 Aturan `detail` (whitelist, tolak secara bawaan):
 - `RULES` per `log_name` dan per `description` (kunci `*` = aksi lain di kelompok itu); entri: `restricted`, `info` (kunci properti tingkat atas yang boleh tampil), `diff` (boleh menampilkan `before`/`after`), `fields` (kunci properti yang **nama**-nya, bukan nilainya, tampil sebagai `changed_fields`).
-- `medical-records` memuat aturan `update_patient_dentition` (terbatas, `info` kosong: isi tersembunyi penuh, D-601); `system-settings` memuat aturan `update_audit_retention` (`info` `key` dan `log_name`, `diff` tampil); `medical-edit-rights` memakai aturan yang sama dengan `access`; `info` `keys` (`system-settings`, selain `update_audit_retention`) dan `contact_phone_changed` (`branches`) tampil tanpa nomor telepon (D-617, D-612).
+- `medical-records` memuat aturan `update_patient_dentition` (terbatas, `info` kosong: isi tersembunyi penuh, D-601); `system-settings` memuat aturan `update_audit_retention` (`info` `key` dan `log_name`, `diff` tampil) dan `update_branch_session_quota` (`info` `branch_id`, `diff` tampil; `AuditLogResource::RULES`; kelompok `system-settings` tidak ada di `BranchAuditScope::ADMIN_LOG_NAMES`, jadi hanya Superadmin yang melihatnya, D-625); `medical-edit-rights` memakai aturan yang sama dengan `access`; `info` `keys` (`system-settings`, selain `update_audit_retention`) dan `contact_phone_changed` (`branches`) tampil tanpa nomor telepon (D-617, D-612).
 - Kelompok atau aksi tak terdaftar: `DENY_ALL` (`:26`): `restricted = true`, tanpa properti.
 - Kunci yang namanya memuat `password`, `otp`, `token`, `secret`, atau `hash` (tanpa membedakan huruf) dibuang di kedalaman berapa pun (`SECRET_KEY_PATTERN`, `:23`; `sweep`, `:188–199`).
 - `before`/`after` hanya bila `diff` benar, selain itu `null`. Nama field diurutkan agar hasil stabil (`sortedNames`, `:171–177`).
@@ -255,7 +255,7 @@ Aturan umum: tanpa izin atau peran 403; di luar lingkup (data yang tidak berhak 
 
 | Peran | Path |
 |---|---|
-| Route | `routes/staff.php:86–87`, `routes/admin.php:50`, `routes/console.php:18` |
+| Route | `routes/staff.php:86–87`, `routes/admin.php:62`, `routes/console.php:18` |
 | Controller | `app/Http/Controllers/Staff/ReportController.php`, `app/Http/Controllers/Admin/AuditLogController.php` |
 | FormRequest | `app/Http/Requests/Staff/ReportIndexRequest.php`, `ReportExportRequest.php`; `app/Http/Requests/Admin/IndexAuditLogRequest.php`; Policy `app/Policies/AuditLogPolicy.php` |
 | Action laporan | `app/Actions/Reports/BuildOperationalReport.php`, `ExportOperationalReport.php` |

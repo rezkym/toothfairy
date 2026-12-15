@@ -23,6 +23,7 @@ import { ScheduleTable } from '@/components/schedules/schedule-table';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { index } from '@/routes/staff/schedules';
+import type { BranchQuota } from '@/types';
 
 /** Props `staff/schedules/index` (domains/03-schedule-sessions/backend.md §5, D-90). */
 type Props = {
@@ -30,7 +31,7 @@ type Props = {
     scheduleExceptions: Paginated<ScheduleException>;
     filters: { q: string | null };
     doctors: ScheduleDoctor[];
-    scheduleSettings: { default_session_capacity: number };
+    branchQuotas: BranchQuota[];
 };
 
 /** Tiga tab domains/03-schedule-sessions/ui.md §2; "Toleransi keterlambatan" ditambahkan MT-T2.6-02 (D-96). */
@@ -61,7 +62,7 @@ export default function Schedules({
     scheduleExceptions,
     filters,
     doctors,
-    scheduleSettings,
+    branchQuotas,
 }: Props) {
     const { url, props } = usePage();
     const { errors } = props;
@@ -228,7 +229,7 @@ export default function Schedules({
             <ScheduleSheet
                 schedule={editedSchedule}
                 doctors={doctors}
-                defaultCapacity={scheduleSettings.default_session_capacity}
+                branchQuotas={branchQuotas}
                 open={scheduleSheet.open}
                 onOpenChange={(open) =>
                     setScheduleSheet((state) => ({ ...state, open }))

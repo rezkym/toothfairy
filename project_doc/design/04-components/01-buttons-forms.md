@@ -32,11 +32,11 @@ Aturan warna: gradien `primary` hanya untuk aksi utama (`default`), satu per tam
 
 Ukuran: `default` `h-11 px-4 py-2 md:h-10` (`:24`); `sm` `h-8` (`:25`); `lg` `h-10` (`:26`); `icon` `size-11 md:size-10` (`:27`). Tombol di baris tabel dan di bar kecil menimpa tinggi menjadi `h-11 md:h-8` agar sasaran sentuh ponsel tetap 44 px (mis. `notifications/notification-bell.tsx:198` "Tandai semua dibaca", `live/freshness-indicator.tsx:68` "Muat ulang").
 
-Keadaan: fokus = garis luar solid 2 px, offset 2 px, warna `ring` (`:8`); `disabled` = opasitas 50% dan tidak menerima pointer (`:8`); tidak sah = tepi `destructive` lewat `aria-invalid` (`:8`); memproses = tombol `disabled` dengan Spinner ([05-overlays-feedback.md](05-overlays-feedback.md) §8) di depan label, label tidak berubah (`form-sheet.tsx:132–135`). Alasan tombol nonaktif harus terlihat di dekatnya (alert atau teks bantuan); contoh tombol "Daftar" di alur pendaftaran: [../01-principles-brand.md](../01-principles-brand.md) §Dari video alur pendaftaran.
+Keadaan: fokus = garis luar solid 2 px, offset 2 px, warna `ring` (`:8`); `disabled` = opasitas 50% dan tidak menerima pointer (`:8`); tidak sah = tepi `destructive` lewat `aria-invalid` (`:8`); memproses = tombol `disabled` dengan Spinner ([05-overlays-feedback.md](05-overlays-feedback.md) §8) di depan label, label tidak berubah (`form-sheet.tsx:145–148`). Alasan tombol nonaktif harus terlihat di dekatnya (alert atau teks bantuan); contoh tombol "Daftar" di alur pendaftaran: [../01-principles-brand.md](../01-principles-brand.md) §Dari video alur pendaftaran.
 
 **Token.** Warna `primary`, `primary-foreground`, `destructive`, `accent`, `secondary`, `input`, `card`, `ring`; gradien `primary-gradient`; bayangan `shadow-primary`; radius kontrol. Nama dan nilai: [../02-design-tokens.md](../02-design-tokens.md); radius: [../02-design-tokens-ukuran.md](../02-design-tokens-ukuran.md) §7.3 Radius.
 
-**Teks.** Label tombol berupa kata kerja Indonesia pendek; teks baku (Simpan, Kembali, Batal, Muat ulang, Tandai semua dibaca) dan penamaan Unduh/Ekspor ada di [../05-ux-writing.md](../05-ux-writing.md). Bawaan `SheetActions`: "Simpan" dan "Kembali" (`form-sheet.tsx:123,142`).
+**Teks.** Label tombol berupa kata kerja Indonesia pendek; teks baku (Simpan, Kembali, Batal, Muat ulang, Tandai semua dibaca) dan penamaan Unduh/Ekspor ada di [../05-ux-writing.md](../05-ux-writing.md). Bawaan `SheetActions`: "Simpan" dan "Kembali" (`form-sheet.tsx:136,155`).
 
 **Aksesibilitas.** Tinggi sentuh 44 px di ponsel, 40 px mulai 768 px. Tombol hanya-ikon memakai `aria-label` (contoh `password-input.tsx:29–31`) dan, bila ada tooltip, tooltip hanya tambahan. Status "memproses" tidak diumumkan oleh tombol; spinner membawa `role="status"`. Aturan fokus dan kontras: [../06-accessibility.md](../06-accessibility.md).
 
@@ -133,7 +133,7 @@ Dua pemakai terakhir menambah `md:py-1.5` agar satu baris tetap 40 px mulai 768 
 
 **Anatomi.** Paragraf `text-sm` berwarna `danger-foreground` berisi ikon `CircleAlert` 16 px (`aria-hidden`) dan teks pesan; tidak dirender bila pesan kosong (`input-error.tsx:9–29`).
 
-**Penautan.** `errorProps(errors, field)` mengembalikan `aria-invalid` dan `aria-describedby="{field}-error"` untuk kolom yang bergalat (`form-sheet.tsx:22–27`); InputError diberi `id="{field}-error"` oleh pemakai. Setelah kiriman gagal, `FocusFirstError` memindahkan fokus ke kolom bergalat pertama menurut urutan `fields` (`form-sheet.tsx:42–64`). Formulir halaman penuh memakai komponen `Form` Inertia (mis. `pages/auth/login.tsx:41`).
+**Penautan.** `errorProps(errors, field, helpIds?)` mengembalikan `aria-invalid` (hanya saat ada galat) dan `aria-describedby` (`form-sheet.tsx:21–40`). `helpIds` adalah satu id atau daftar id teks bantuan isian. Urutannya galat lalu bantuan: `"{field}-error {id-bantuan}"` saat bergalat, hanya `"{id-bantuan}"` tanpa galat, dan `"{field}-error"` atau tanpa atribut untuk kolom tanpa bantuan. Elemen bantuan tetap ada di DOM dan di `aria-describedby` saat galat. InputError diberi `id="{field}-error"` oleh pemakai. Setelah kiriman gagal, `FocusFirstError` memindahkan fokus ke kolom bergalat pertama menurut urutan `fields` (`form-sheet.tsx:51–77`). Formulir halaman penuh memakai komponen `Form` Inertia (mis. `pages/auth/login.tsx:41`).
 
 **Varian dan keadaan.** Satu tampilan. Pesan hilang saat galat dibersihkan server.
 
@@ -201,7 +201,7 @@ Switch yang sedang menyimpan tetap bisa difokus dengan `aria-disabled` dan `aria
 
 **Kapan dipakai / tidak.** Bukan komponen sendiri; memakai Input (§3) dengan atribut tambahan. Nomor HP memakai komponen kit yang sudah ada tanpa komponen atau paket baru.
 
-**Anatomi.** Input dengan `type="tel"` untuk nomor HP (`pages/auth/login.tsx:74`, `pages/auth/reset-code.tsx:104`), `inputMode="numeric"` untuk isian angka (`schedules/schedule-sheet.tsx:105`, `sessions/session-sheet.tsx:74`), dan `autoComplete="one-time-code"` untuk kode (`pages/auth/reset-code.tsx:137`).
+**Anatomi.** Input dengan `type="tel"` untuk nomor HP (`pages/auth/login.tsx:74`, `pages/auth/reset-code.tsx:104`), `inputMode="numeric"` untuk isian angka (`schedules/schedule-sheet.tsx:108`, `schedules/quota-capacity-field.tsx:46`), dan `autoComplete="one-time-code"` untuk kode (`pages/auth/reset-code.tsx:137`).
 
 **Varian dan keadaan.** Tidak ada; keadaan mengikuti Input (§3).
 
@@ -256,7 +256,7 @@ Pemilih tanggal filter (`DatePickerFilter`, `DateRangeFilter`, dan Kalender) dim
 
 **Aksesibilitas.** Setiap isian punya Label yang terhubung (§3); aturan umum: [../06-accessibility.md](../06-accessibility.md).
 
-**Path kode.** `type="date"`: `schedules/exception-sheet.tsx:99`, `sessions/session-sheet.tsx:177`, `follow-ups/follow-up-sheet.tsx:92`; `type="time"`: `schedules/schedule-sheet.tsx:132`.
+**Path kode.** `type="date"`: `schedules/exception-sheet.tsx:99`, `sessions/session-sheet.tsx:113`, `follow-ups/follow-up-sheet.tsx:91`; `type="time"`: `schedules/schedule-sheet.tsx:135`.
 
 **Test penjaga.** `components/schedules/exception-sheet.test.tsx`, `components/follow-ups/follow-up-sheet.test.tsx`; sheet lain tidak punya test khusus.
 

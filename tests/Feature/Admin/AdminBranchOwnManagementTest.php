@@ -2,6 +2,8 @@
 
 use App\Actions\Admin\CreateBranch;
 use App\Actions\Admin\UpdateBranch;
+use App\Enums\SessionState;
+use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\Clinic;
 use App\Models\Doctor;
@@ -14,10 +16,10 @@ use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 
 /*
-| Admin mengubah cabangnya + audit tambah/ubah cabang (MT-T10.4-01). Harapan dari D-241 butir 1 (OQ-31), D-242 butir 3a,
-| D-244 butir 2 ("urutan pemasangan"), P2, P4: role admin mendapat `branches.manage` bersama lingkupnya; Admin hanya melihat dan
-| mengubah NAMA dan ALAMAT cabangnya (zona waktu/status → 422), tidak membuat cabang; halaman Dokter tetap tertutup bagi Admin
-| sampai MT-T10.4-02; pemegang izin non-Admin dan Superadmin tidak berubah; setiap tambah/ubah tercatat di log `branches`.
+| Admin mengubah cabangnya + audit tambah/ubah cabang. Harapan dari D-241 butir 1 (OQ-31), D-242 butir 3a, D-244 butir 2, P4, D-628:
+| role admin mendapat `branches.manage` bersama lingkupnya; Admin melihat dan mengubah nama, alamat, nomor kontak, zona waktu
+| (WIB/WITA/WIT, terkunci bila ada sesi mendatang), dan status cabangnya; tidak membuat cabang; cabang lain 404; pemegang izin
+| non-Admin dan Superadmin tidak berubah; setiap tambah/ubah tercatat di log `branches`.
 */
 
 beforeEach(function () {
@@ -65,28 +67,63 @@ it('P2, D-242 (3a): Admin mengubah nama dan alamat cabangnya; hasil dan toast', 
         ->and($this->branchA->timezone)->toBe('Asia/Jakarta')->and($this->branchA->is_active)->toBeTrue();
 });
 
-it('P2: Admin yang mengirim zona waktu atau status → 422 tanpa perubahan (ditolak, bukan diabaikan)', function (array $payload, string $field, string $message) {
-    $before = $this->branchA->refresh()->getRawOriginal();
+it('D-497, D-519, D-546, D-628: Admin mengubah zona waktu cabangnya ke WIB, WITA, atau WIT; zona lain ditolak; audit update_branch memuat before dan after', function (string $timezone) {
+    $this->actingAs($this->adminA)->patch('/admin/branches/'.$this->branchA->id, ['timezone' => $timezone])
+        ->assertSessionHasNoErrors()->assertRedirect('/admin/branches');
 
-    $this->actingAs($this->adminA)->patchJson('/admin/branches/'.$this->branchA->id, ['name' => 'Alpha Baru', ...$payload])
-        ->assertUnprocessable()->assertJsonValidationErrors([$field => $message]);
+    expect($this->branchA->refresh()->timezone)->toBe($timezone);
+    if ($timezone === 'Asia/Jakarta') {
+        $this->assertDatabaseCount('activity_log', 0);
 
-    expect($this->branchA->refresh()->getRawOriginal())->toBe($before);
-    $this->assertDatabaseCount('activity_log', 0);
-})->with([
-    'zona waktu' => [['timezone' => 'Asia/Makassar'], 'timezone', 'Zona waktu cabang hanya dapat diubah Superadmin.'],
-    'status' => [['is_active' => false], 'is_active', 'Status cabang hanya dapat diubah Superadmin.'],
-]);
+        return;
+    }
+    $log = Activity::query()->where('log_name', 'branches')->sole();
+    expect($log->description)->toBe('update_branch')->and($log->causer_id)->toBe($this->adminA->id)
+        ->and($log->properties->all())->toEqual([
+            'branch_id' => $this->branchA->id,
+            'before' => ['name' => 'Cabang Alpha', 'address' => 'Jl. Alpha 1', 'timezone' => 'Asia/Jakarta', 'is_active' => true],
+            'after' => ['name' => 'Cabang Alpha', 'address' => 'Jl. Alpha 1', 'timezone' => $timezone, 'is_active' => true],
+        ]);
+})->with(['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura']);
 
-it('D-244, D-546: Admin cabang yang mengirim zona waktu, sama dengan tersimpan atau di luar tiga zona, tetap ditolak timezone_superadmin_only tanpa perubahan', function (string $timezone) {
+it('D-546, D-628: zona di luar WIB, WITA, dan WIT ditolak Admin cabang dengan pesan zona tidak didukung tanpa perubahan', function (string $timezone) {
     $before = $this->branchA->refresh()->getRawOriginal();
 
     $this->actingAs($this->adminA)->patchJson('/admin/branches/'.$this->branchA->id, ['timezone' => $timezone])
-        ->assertUnprocessable()->assertJsonValidationErrors(['timezone' => 'Zona waktu cabang hanya dapat diubah Superadmin.']);
+        ->assertUnprocessable()->assertJsonValidationErrors(['timezone' => 'Pilih zona waktu WIB, WITA, atau WIT.']);
 
     expect($this->branchA->refresh()->getRawOriginal())->toBe($before);
     $this->assertDatabaseCount('activity_log', 0);
-})->with(['Asia/Jakarta', 'Europe/London']);
+})->with(['Europe/London', 'UTC']);
+
+it('D-497, D-519, D-628: Admin cabang tidak mengganti zona cabangnya selama masih ada sesi yang belum berakhir', function () {
+    AppointmentSession::factory()->for($this->branchA)->create([
+        'state' => SessionState::Cancelled, 'starts_at' => now('UTC')->addMinutes(60), 'ends_at' => now('UTC')->addMinutes(90),
+    ]);
+
+    $this->actingAs($this->adminA)->patchJson('/admin/branches/'.$this->branchA->id, ['timezone' => 'Asia/Makassar'])
+        ->assertUnprocessable()->assertJsonValidationErrors(['timezone' => 'Zona waktu tidak dapat diganti karena cabang ini masih punya sesi yang belum berakhir.']);
+
+    expect($this->branchA->refresh()->timezone)->toBe('Asia/Jakarta');
+    $this->assertDatabaseCount('activity_log', 0);
+});
+
+it('D-628: Admin cabang menonaktifkan dan mengaktifkan kembali cabangnya sendiri; audit update_branch tiap kali', function () {
+    $this->actingAs($this->adminA)->patch('/admin/branches/'.$this->branchA->id, ['is_active' => false])->assertSessionHasNoErrors();
+    expect($this->branchA->refresh()->is_active)->toBeFalse();
+
+    $this->patch('/admin/branches/'.$this->branchA->id, ['is_active' => true])->assertSessionHasNoErrors();
+    expect($this->branchA->refresh()->is_active)->toBeTrue()->and(Activity::query()->where('description', 'update_branch')->count())->toBe(2);
+});
+
+it('D-628: Admin cabang mengubah zona waktu atau status cabang lain → 404 tanpa perubahan atau audit', function (array $payload) {
+    $before = $this->branchB->refresh()->getRawOriginal();
+
+    $this->actingAs($this->adminA)->patchJson('/admin/branches/'.$this->branchB->id, $payload)->assertNotFound();
+
+    expect($this->branchB->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with([[['timezone' => 'Asia/Makassar']], [['is_active' => false]]]);
 
 it('D-242 (3a): Admin membuat cabang → 403; cabang lain → 404 tanpa perubahan', function () {
     $before = $this->branchB->refresh()->getRawOriginal();
@@ -117,20 +154,18 @@ it('P4, D-76, D-439, D-555: Superadmin membuat dan mengubah semua field; pemegan
         ->and($this->branchB->refresh()->timezone)->toBe('Asia/Jayapura')->and($this->branchB->is_active)->toBeFalse();
 })->with(['superadmin', 'holder']);
 
-// ---------------------------------------------------------------- halaman Dokter tetap tertutup bagi Admin (sampai MT-T10.4-02)
+// ---------------------------------------------------------------- halaman Dokter bagi Admin
 
-it('D-244 (2), MT-T10.4-02: halaman Dokter terbuka terbatas bagi Admin; tambah dokter, set penuh, dan status global tetap 403; pemegang izin langsung non-Admin juga 403 (D-439, D-555)', function () {
-    // Lama (MT-T10.4-01): GET admin/doctors 403 (penahanan sementara) → baru: 200 terbatas cabangnya (D-242 butir 3b).
+it('D-244 (2), D-628: halaman Dokter terbuka bagi Admin; status dokter global tetap 403; pemegang izin langsung non-Admin juga 403 (D-439, D-555)', function () {
     $doctor = Doctor::factory()->create();
     DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $this->branchA->id]);
 
     $this->actingAs($this->adminA)->get('/admin/doctors')->assertOk();
-    $this->post('/admin/doctors', ['name' => 'Dokter Baru'])->assertForbidden();
-    $this->putJson("/admin/doctors/{$doctor->id}/branches", ['branch_ids' => [$this->branchA->id]])->assertForbidden();
     $this->patchJson("/admin/doctors/{$doctor->id}/status", ['is_active' => false])->assertForbidden();
     expect($doctor->refresh()->is_active)->toBeTrue();
 
     $this->actingAs($this->holder)->get('/admin/doctors')->assertForbidden();
+    $this->postJson('/admin/doctors', ['name' => 'Dokter Baru'])->assertForbidden();
 });
 
 // ---------------------------------------------------------------- audit log branches

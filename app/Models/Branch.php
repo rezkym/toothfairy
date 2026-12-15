@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\ClinicClock;
+use Carbon\CarbonImmutable;
 use Database\Factories\BranchFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -9,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable(['clinic_id', 'name', 'address', 'contact_phone', 'timezone', 'is_active'])]
 class Branch extends Model
@@ -30,6 +33,12 @@ class Branch extends Model
     public function auditValues(): array
     {
         return ['name' => $this->name, 'address' => $this->address, 'timezone' => $this->timezone, 'is_active' => $this->is_active];
+    }
+
+    /** Tanggal hari ini (`Y-m-d`) menurut zona waktu cabang [D-622]. */
+    public function localToday(): string
+    {
+        return ClinicClock::toBranchTimezone(CarbonImmutable::now('UTC'), $this->timezone)->toDateString();
     }
 
     /** @return BelongsTo<Clinic, $this> */
@@ -62,6 +71,24 @@ class Branch extends Model
     public function scheduleExceptions(): HasMany
     {
         return $this->hasMany(ScheduleException::class);
+    }
+
+    /** @return HasOne<BranchSessionQuota, $this> */
+    public function sessionQuota(): HasOne
+    {
+        return $this->hasOne(BranchSessionQuota::class);
+    }
+
+    /** @return HasMany<BranchOpeningHour, $this> */
+    public function openingHours(): HasMany
+    {
+        return $this->hasMany(BranchOpeningHour::class);
+    }
+
+    /** @return HasMany<BranchOpeningException, $this> */
+    public function openingExceptions(): HasMany
+    {
+        return $this->hasMany(BranchOpeningException::class);
     }
 
     /** @return HasMany<AppointmentSession, $this> */

@@ -87,6 +87,8 @@ function renderPage(
             ]}
             branch_options={[]}
             can_manage_all={canManageAll}
+            can_create
+            assistant_branch_options={[]}
         />,
     );
 }
@@ -134,7 +136,7 @@ describe('admin/users (ACCESS-08, D-81)', () => {
         ).toBeNull();
     });
 
-    it('D-242 (3c), D-244 (2): Admin cabang (can_manage_all false) melihat kalimat lingkup dan tanpa "Tambah pengguna"', () => {
+    it('D-242 (3c), D-244 (2), D-627: Admin cabang (can_manage_all false, can_create true) melihat kalimat lingkup dan "Tambah pengguna"', () => {
         renderPage(false, [user(2, 'Rina Dokter')]);
 
         expect(
@@ -144,8 +146,9 @@ describe('admin/users (ACCESS-08, D-81)', () => {
         ).not.toBeNull();
         expect(screen.getByText('Rina Dokter')).not.toBeNull();
         expect(
-            document.querySelector('[data-test="add-user-button"]'),
-        ).toBeNull();
+            document.querySelector('[data-test="add-user-button"]')
+                ?.textContent,
+        ).toBe('Tambah pengguna');
     });
 
     it('D-273: Admin cabang tanpa filter dan tanpa akun melihat "Belum ada dokter atau asisten di cabang Anda."', () => {

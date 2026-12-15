@@ -4,7 +4,6 @@ use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\DoctorBranch;
-use App\Models\SystemSetting;
 use App\Models\User;
 use App\Support\ListPagination;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +16,6 @@ use Inertia\Testing\AssertableInertia as Assert;
 beforeEach(function () {
     $this->withoutVite();
     $this->travelTo(now('UTC')->setDate(2036, 11, 9)->startOfDay());
-    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
     $this->superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
     $this->practice = fn (string $doctorName, string $branchName): array => (function () use ($doctorName, $branchName): array {
         $doctor = Doctor::factory()->create(['display_name' => $doctorName]);

@@ -14,7 +14,6 @@ use App\Models\MedicalRecord;
 use App\Models\Patient;
 use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
-use App\Models\SystemSetting;
 use App\Models\User;
 use App\Models\Visit;
 use App\Support\ListPagination;
@@ -74,7 +73,6 @@ function assertListResponsive(string $url, array $ranges): mixed
 
 it('D-255, D-286, D-287, D-291: sesi — PER_PAGE + 1 sesi dipaginasi, cari q otomatis, responsif', function () {
     [$owner, $branch] = listDoctor();
-    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
     foreach (range(0, LIST_TOTAL - 1) as $index) {
         $start = CarbonImmutable::parse('2036-11-10 00:00:00', 'UTC')->addMinutes($index * 10);
         AppointmentSession::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'starts_at' => $start, 'ends_at' => $start->addMinutes(10)]);
@@ -143,7 +141,6 @@ it('D-255, D-286, D-287, D-291: asisten — asisten dan undangan dipaginasi send
 
 it('D-255, D-286, D-287, D-291, D-301: jadwal — jadwal rutin dan pengecualian dipaginasi sendiri, cari q otomatis (tab bawaan tidak ditulis, tab Pengecualian terbawa), responsif', function () {
     [$owner, $branch] = listDoctor();
-    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
     foreach (range(0, LIST_TOTAL - 1) as $index) {
         PracticeSchedule::factory()->create([
             'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'day_of_week' => intdiv($index, 4) + 1,

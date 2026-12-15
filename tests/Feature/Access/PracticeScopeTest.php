@@ -10,13 +10,11 @@ use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorBranch;
 use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
-use App\Models\SystemSetting;
 use App\Models\User;
 use App\Models\Visit;
 use Inertia\Testing\AssertableInertia as Assert;
 
 it('TC-11, D-90: daftar dan ubah jadwal dibatasi pasangan dokter cabang tanpa kebocoran silang', function () {
-    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 5]);
     $schedules = [];
     foreach ([$this->firstDoctor, $this->secondDoctor] as $doctor) {
         foreach ([$this->firstBranch, $this->secondBranch] as $branch) {

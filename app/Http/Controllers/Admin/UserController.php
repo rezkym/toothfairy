@@ -37,8 +37,13 @@ class UserController extends Controller
         return Inertia::render('admin/users', [
             'users' => AdminUserResource::collection($users),
             'filters' => ['q' => $request->validated('q'), 'role' => $request->validated('role')],
-            // False untuk Admin cabang: tanpa "Tambah pengguna" dan tanpa sheet akses (D-242 3c, D-244 butir 2).
+            // False untuk Admin cabang: tanpa sheet akses (D-242 3c, D-244 butir 2); `can_create` memuat Admin cabang untuk "Tambah asisten" [D-627].
             'can_manage_all' => ! $scoped,
+            'can_create' => $request->user()?->can('create', User::class) === true,
+            // Pilihan cabang asisten baru: cabang aktif yang dipegang Admin; Superadmin tidak memilih cabang [D-627].
+            'assistant_branch_options' => $scoped
+                ? $request->user()->activeAdminBranches()->map(fn (Branch $branch): array => ['id' => $branch->id, 'name' => $branch->name])->all()
+                : [],
             'role_options' => AdminAccessOptionResource::collection($roleOptions)->resolve($request),
             // Pilihan cabang sheet akses [D-244 butir 1]: cabang aktif, hanya bagi Superadmin (pelaku role superadmin).
             'branch_options' => $request->user()?->hasRole('superadmin')

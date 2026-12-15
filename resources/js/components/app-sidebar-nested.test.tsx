@@ -262,6 +262,7 @@ describe('AppSidebar pohon menu bersarang per peran (D-262)', () => {
                 'nav-practice-reports',
                 'nav-admin-users',
                 'nav-admin-branches',
+                'nav-admin-settings',
                 'nav-admin-audit-log',
             ],
             [
@@ -276,6 +277,7 @@ describe('AppSidebar pohon menu bersarang per peran (D-262)', () => {
                 'nav-admin-users',
                 'nav-admin-branches',
                 'nav-admin-doctors',
+                'nav-admin-settings',
                 'nav-admin-audit-log',
             ],
         ],
@@ -757,6 +759,19 @@ describe('AppSidebar izin induk dan anak dievaluasi sendiri (D-262)', () => {
 
         expect(navTest('nav-patients')?.tagName).toBe('A');
         expect(navTest('nav-patients-toggle')).toBeNull();
+    });
+
+    it('D-625: Pengaturan sistem untuk Admin cabang tampil sebagai item biasa tanpa anak (tanpa tombol buka)', () => {
+        renderSidebar(BRANCH_ADMIN);
+
+        expect(navTest('nav-admin-settings')?.tagName).toBe('A');
+        expect(navTest('nav-admin-settings')?.getAttribute('href')).toBe(
+            '/admin/settings',
+        );
+        expect(navTest('nav-admin-settings-toggle')).toBeNull();
+        expect(navTest('nav-admin-tooth-conditions')).toBeNull();
+        expect(navTest('nav-admin-consent-texts')).toBeNull();
+        expect(navTest('nav-admin-whatsapp')).toBeNull();
     });
 
     it('asisten tanpa menu Asisten melihat Delegasi sebagai item tingkat atas', () => {

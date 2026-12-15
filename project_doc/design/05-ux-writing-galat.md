@@ -69,10 +69,10 @@ Pesan validasi (JSON 422 dan `errors.<field>` Inertia) dirakit dari tiga bahan: 
 - **Kalimat dasar** diambil dari kunci aturan. Aturan bervarian tipe (`min`, `max`, `size`, `between`) memakai varian sesuai tipe nilai: `numeric`, `string`, `array`, `file`.
 - **`:Attribute`** (huruf awal kapital) diganti label atribut, jadi pesan selalu diawali huruf besar ("Toleransi keterlambatan wajib diisi."). Kunci `confirmed` memakai `:attribute` setelah kata "Konfirmasi".
 - **Atribut khusus FormRequest** lewat `attributes()`: `StoreBranchRequest` dan `UpdateBranchRequest` memetakan field `name` ke `validation.attributes.branch_name` ("nama cabang"), agar tidak menjadi "nama lengkap".
-- **Pesan khusus satu fitur** (kalimat yang tidak bisa dirakit dari pola) berada di `lang/id/<modul>.php` atau di `messages()`/`attributes()` FormRequest, dan dikutip di kontrak fiturnya. Contoh: `UpdateSystemSettingRequest::messages()` → `system-settings.*`; `CompleteAssignmentOnboardingRequest::messages()` → `schedules.end_time_after_start`; `AcceptConsentRequest::messages()` → `auth.consent_text_updated`; `StoreAssistantInviteRequest::messages()` → `assistants.unavailable_branch`; `AcceptAssistantInviteRequest::messages()` → `assistants.invalid_code`.
+- **Pesan khusus satu fitur** (kalimat yang tidak bisa dirakit dari pola) berada di `lang/id/<modul>.php` atau di `messages()`/`attributes()` FormRequest, dan dikutip di kontrak fiturnya. Contoh: `SessionQuotaRequest::messages()` → `system-settings.session_quota.*`; `CompleteAssignmentOnboardingRequest::messages()` → `schedules.end_time_after_start`; `AcceptConsentRequest::messages()` → `auth.consent_text_updated`; `StoreAssistantInviteRequest::messages()` → `assistants.unavailable_branch`; `AcceptAssistantInviteRequest::messages()` → `assistants.invalid_code`.
 - **Pengecualian teks literal di kode:** `app/Support/PhoneNumber.php` ("Nomor HP tidak valid. Contoh: 0812 3456 7890.") dan `app/Enums/AppointmentStatus.php` ("Status pendaftaran tidak dapat diubah dari … ke ….").
 - Nama atribut field memakai bahasa Indonesia, misalnya "nomor HP". Validasi pencarian ada di [05-ux-writing.md](05-ux-writing.md) §Aturan pencarian.
-- Contoh validasi keterlambatan mengikuti label dan aturan sekarang di `lang/id/validation.php:266` dan `app/Http/Requests/Staff/UpdateDoctorLateToleranceRequest.php:21`. Batas toleransi yang disetujui (belum di kode; pekerjaan terpisah): melebihi batas ditolak dengan pesan yang menyebut batasnya; teks final ditetapkan di tiket `[VERIFIKASI]`. Aturan: [03-schedule-sessions/spec.md](../domains/03-schedule-sessions/spec.md) §4.
+- Contoh validasi keterlambatan mengikuti label dan aturan sekarang di `lang/id/validation.php:268` dan `app/Http/Requests/Staff/UpdateDoctorLateToleranceRequest.php:21`. Batas toleransi yang disetujui (belum di kode; pekerjaan terpisah): melebihi batas ditolak dengan pesan yang menyebut batasnya; teks final ditetapkan di tiket `[VERIFIKASI]`. Aturan: [03-schedule-sessions/spec.md](../domains/03-schedule-sessions/spec.md) §4.
 
 **Pola aturan** (teks persis dari `lang/id/validation.php`; hanya aturan yang dipakai fitur dan test):
 
@@ -96,20 +96,20 @@ Pesan validasi (JSON 422 dan `errors.<field>` Inertia) dirakit dari tiga bahan: 
 
 | Kunci | Label | Baris |
 |---|---|---|
-| `late_after_minutes` | toleransi keterlambatan | 266 |
-| `valid_days` | masa berlaku | 295 |
-| `branch_id` | cabang | 285 |
-| `branch_ids`, `branch_ids.*` | cabang | 283, 284 |
-| `branch_name` (dipakai `attributes()` cabang untuk field `name`) | nama cabang | 278 |
-| `day_of_week`, `practice_schedules.*.day_of_week` | hari | 259, 252 |
-| `password` | password | 269 |
-| `display_name` | nama tampil dokter | 281 |
-| `timezone` | zona waktu | 279 |
-| `default_capacity`, `practice_schedules.*.default_capacity` | kuota default | 263, 256 |
-| `name` | nama lengkap | 267 |
-| `phone` | nomor HP | 268 |
+| `late_after_minutes` | toleransi keterlambatan | 268 |
+| `valid_days` | masa berlaku | 301 |
+| `branch_id` | cabang | 290 |
+| `branch_ids`, `branch_ids.*` | cabang | 288, 289 |
+| `branch_name` (dipakai `attributes()` cabang untuk field `name`) | nama cabang | 280 |
+| `day_of_week`, `practice_schedules.*.day_of_week` | hari | 261, 254 |
+| `password` | password | 271 |
+| `display_name` | nama tampil dokter | 286 |
+| `timezone` | zona waktu | 284 |
+| `default_capacity`, `practice_schedules.*.default_capacity` | kuota default | 265, 258 |
+| `name` | nama lengkap | 269 |
+| `phone` | nomor HP | 270 |
 
-**Aturan rujukan:** teks yang dirakit dari satu baris tabel pola + satu label tabel atribut dianggap tertulis di dokumen ini, sehingga test boleh memeriksa teks lengkapnya tanpa kutipan tambahan. Pesan khusus fitur tetap dikutip di kontrak fiturnya. Pesan "Kuota default minimal 1." punya dua sumber dengan kalimat sama: kunci `system-settings.value.min` (`lang/id/system-settings.php`) dan pola `min` numeric + atribut `default_capacity` (jadwal rutin). Aturan di sisi test: [../06-testing.md](../06-testing.md) §Konvensi; aturan bahasa di kode: [../05-code-style.md](../05-code-style.md) §2 Bahasa dan penamaan.
+**Aturan rujukan:** teks yang dirakit dari satu baris tabel pola + satu label tabel atribut dianggap tertulis di dokumen ini, sehingga test boleh memeriksa teks lengkapnya tanpa kutipan tambahan. Pesan khusus fitur tetap dikutip di kontrak fiturnya. Pesan "Kuota default minimal 1." dirakit dari pola `min` numeric + atribut `default_capacity` (jadwal rutin); pesan kuota di Pengaturan sistem ("Kuota awal minimal 1.", "Batas maksimal minimal 1.") adalah pesan khusus fitur di `lang/id/system-settings.php` (kunci `session_quota.*`) yang dikutip di [../domains/11-admin-settings/backend.md](../domains/11-admin-settings/backend.md) §2. Aturan di sisi test: [../06-testing.md](../06-testing.md) §Konvensi; aturan bahasa di kode: [../05-code-style.md](../05-code-style.md) §2 Bahasa dan penamaan.
 
 Teks validasi khusus satu domain: ganti nomor HP admin dan undangan asisten di [../domains/02-access-organization/ui.md](../domains/02-access-organization/ui.md) §4; ringkasan status WhatsApp di [../domains/11-admin-settings/ui.md](../domains/11-admin-settings/ui.md) §4 dan [../domains/12-whatsapp-service/ui.md](../domains/12-whatsapp-service/ui.md).
 

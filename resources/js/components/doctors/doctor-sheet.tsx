@@ -8,23 +8,12 @@ import {
     FormSheet,
     SheetActions,
 } from '@/components/form-sheet';
-import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 /** Urut seperti tampilan; `branch_ids` memfokuskan kotak centang cabang pertama (id `branch_ids`). */
 const FIELDS = ['name', 'phone', 'display_name', 'speciality', 'branch_ids'];
-
-/** `aria-describedby` field dengan teks bantuan: bantuan lebih dulu, lalu pesan error bila ada. */
-function helpProps(errors: Errors, field: string) {
-    return {
-        'aria-invalid': errors[field] ? true : undefined,
-        'aria-describedby': errors[field]
-            ? `${field}-help ${field}-error`
-            : `${field}-help`,
-    } as const;
-}
 
 /**
  * Sheet "Tambah dokter" (design/04-components/05-overlays-feedback.md §2, teks D-79): POST /admin/doctors (D-78). Password sementara
@@ -85,7 +74,11 @@ export function DoctorSheet({
                                     inputMode="tel"
                                     autoComplete="off"
                                     className="bg-card tabular-nums"
-                                    {...helpProps(errors, 'phone')}
+                                    {...errorProps(
+                                        errors,
+                                        'phone',
+                                        'phone-help',
+                                    )}
                                 />
                                 <p
                                     id="phone-help"
@@ -108,7 +101,11 @@ export function DoctorSheet({
                                     name="display_name"
                                     autoComplete="off"
                                     className="bg-card"
-                                    {...helpProps(errors, 'display_name')}
+                                    {...errorProps(
+                                        errors,
+                                        'display_name',
+                                        'display_name-help',
+                                    )}
                                 />
                                 <p
                                     id="display_name-help"

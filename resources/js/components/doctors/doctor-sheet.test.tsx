@@ -89,6 +89,38 @@ describe('DoctorSheet "Tambah dokter" (SCHED-02, D-79)', () => {
         expect(text('[role="dialog"] button .sr-only')).toBe('Tutup');
     });
 
+    // design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: galat lalu bantuan; bantuan tetap ada.
+    it('aria-describedby: tanpa galat hanya bantuan; dengan galat galat lalu bantuan', () => {
+        renderSheet();
+
+        expect(
+            document.querySelector('#phone')?.getAttribute('aria-describedby'),
+        ).toBe('phone-help');
+        expect(
+            document
+                .querySelector('#display_name')
+                ?.getAttribute('aria-describedby'),
+        ).toBe('display_name-help');
+
+        cleanup();
+        state.errors = {
+            phone: 'Nomor HP tidak valid.',
+            display_name: 'Nama tampil wajib diisi.',
+        };
+        renderSheet();
+
+        expect(
+            document.querySelector('#phone')?.getAttribute('aria-describedby'),
+        ).toBe('phone-error phone-help');
+        expect(
+            document
+                .querySelector('#display_name')
+                ?.getAttribute('aria-describedby'),
+        ).toBe('display_name-error display_name-help');
+        expect(document.querySelector('#phone-help')).not.toBeNull();
+        expect(document.querySelector('#display_name-help')).not.toBeNull();
+    });
+
     it('SCHED-02, D-79: label Nama lengkap tanpa "(opsional)"', () => {
         renderSheet();
 

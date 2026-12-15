@@ -9,7 +9,7 @@ use App\Http\Requests\Staff\CompleteAssignmentOnboardingRequest;
 use App\Http\Resources\AssignmentOnboardingResource;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\PracticeSchedule;
-use App\Models\SystemSetting;
+use App\Support\BranchSessionQuotas;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -59,7 +59,7 @@ class AssignmentOnboardingController extends Controller
 
         return Inertia::render('staff/onboarding/show', [
             'onboarding' => (new AssignmentOnboardingResource($assignment, $schedules))->resolve($request),
-            'scheduleSettings' => ['default_session_capacity' => SystemSetting::query()->findOrFail('default_session_capacity')->value],
+            'branchQuotas' => BranchSessionQuotas::forBranches($assignment === null ? [] : [$assignment->branch_id]),
         ]);
     }
 }

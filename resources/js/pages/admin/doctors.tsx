@@ -2,6 +2,7 @@ import { Head, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { SearchFilter } from '@/components/admin/admin-list-section';
+import type { InviteSettings } from '@/components/assistants/invite-dialog';
 import type { BranchOption } from '@/components/doctors/branch-field';
 import { DoctorPracticeDialog } from '@/components/doctors/doctor-practice-dialog';
 import type { DoctorPracticeTarget } from '@/components/doctors/doctor-practice-dialog';
@@ -21,8 +22,13 @@ type Props = {
     doctors: Paginated<Doctor>;
     filters: SearchFilter;
     branches: BranchOption[];
-    /** False untuk Admin cabang: tanpa tambah dokter, cabang praktik, dan status global (D-242 butir 3b). */
+    /** False untuk Admin cabang: status dokter global tetap Superadmin (D-242 butir 3b, D-628). */
     can_manage_all: boolean;
+    /** Tambah dokter: Superadmin dan Admin cabang (cabang praktik dibatasi `branches`) [D-628]. */
+    can_create: boolean;
+    /** Tombol "Buat undangan" di sheet undangan dokter: Admin cabang saja [D-628 butir 1]. */
+    can_invite: boolean;
+    invite_settings: InviteSettings;
 };
 
 /**
@@ -36,6 +42,9 @@ export default function Doctors({
     filters,
     branches,
     can_manage_all,
+    can_create,
+    can_invite,
+    invite_settings,
 }: Props) {
     const rows = doctors.data;
     const [practice, setPractice] = useState<DoctorPracticeTarget | null>(null);
@@ -67,7 +76,7 @@ export default function Doctors({
                     <h1 className="hidden text-2xl font-semibold lg:block">
                         Dokter
                     </h1>
-                    {can_manage_all && (
+                    {can_create && (
                         <Button
                             type="button"
                             data-test="add-doctor-button"
@@ -104,7 +113,7 @@ export default function Doctors({
                 />
             </div>
 
-            {can_manage_all && (
+            {can_create && (
                 <DoctorSheet
                     branches={branches}
                     open={isAddOpen}
@@ -140,6 +149,11 @@ export default function Doctors({
             {invitesDoctor !== null && (
                 <DoctorInvitesSheet
                     doctor={invitesDoctor}
+                    canCreate={can_invite}
+                    branches={invitesDoctor.branches.filter(
+                        (branch) => branch.practice_active !== false,
+                    )}
+                    settings={invite_settings}
                     open={isInvitesOpen}
                     onOpenChange={setInvitesOpen}
                     onCloseAutoFocus={(event) =>

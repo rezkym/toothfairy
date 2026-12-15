@@ -32,6 +32,8 @@ export type Branch = {
     contact_phone: string | null;
     timezone: string;
     is_active: boolean;
+    /** Server menentukan per baris apakah akun boleh mengatur jam buka cabang ini (D-619, D-621). */
+    can_manage_opening_hours: boolean;
 };
 
 const FIELDS = ['name', 'address', 'contact_phone', 'timezone', 'is_active'];
@@ -61,7 +63,7 @@ function ActiveField({
                 />
                 <Label
                     htmlFor="is_active"
-                    className="min-h-11 flex-1 text-base"
+                    className="flex min-h-11 flex-1 items-center text-base break-words"
                 >
                     Cabang aktif
                 </Label>
@@ -78,22 +80,19 @@ function ActiveField({
 
 /**
  * Sheet tambah/ubah cabang (design/04-components/05-overlays-feedback.md §2, teks D-77): 440px dari kanan (radius 16 sisi dalam),
- * ponsel penuh layar dari bawah. `branch` kosong = tambah (POST), terisi = ubah (PATCH). Nomor kontak cabang opsional dan dapat
- * diisi di semua mode, termasuk Admin cabang (PK-44.7, D-611).
+ * ponsel penuh layar dari bawah. `branch` kosong = tambah (POST), terisi = ubah (PATCH). Isian sama bagi Superadmin dan Admin
+ * pemegang cabang: nama, alamat, nomor kontak (PK-44.7, D-611), zona waktu, dan status (D-628).
  */
 export function BranchSheet({
     branch,
     open,
     onOpenChange,
     onCloseAutoFocus,
-    limited = false,
 }: {
     branch: Branch | null;
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onCloseAutoFocus: (event: Event) => void;
-    /** Admin cabang (P2, D-244): hanya nama, alamat, dan nomor kontak yang dapat diubah; zona waktu dan status baca-saja. */
-    limited?: boolean;
 }) {
     const timezone = branch?.timezone ?? DEFAULT_BRANCH_TIMEZONE;
     const form = branch
@@ -173,12 +172,11 @@ export function BranchSheet({
                                     autoComplete="off"
                                     defaultValue={branch?.contact_phone ?? ''}
                                     className="bg-card"
-                                    {...errorProps(errors, 'contact_phone')}
-                                    aria-describedby={
-                                        errors.contact_phone
-                                            ? 'contact_phone-error contact_phone-help'
-                                            : 'contact_phone-help'
-                                    }
+                                    {...errorProps(
+                                        errors,
+                                        'contact_phone',
+                                        'contact_phone-help',
+                                    )}
                                 />
                                 <p
                                     id="contact_phone-help"
@@ -193,80 +191,43 @@ export function BranchSheet({
                                 />
                             </div>
 
-                            {limited && branch ? (
-                                <div className="grid gap-2">
-                                    <dl className="grid gap-1 text-sm">
-                                        <div className="flex items-center justify-between gap-3">
-                                            <dt className="text-muted-foreground">
-                                                Zona waktu
-                                            </dt>
-                                            <dd>{branch.timezone}</dd>
-                                        </div>
-                                        <div className="flex items-center justify-between gap-3">
-                                            <dt className="text-muted-foreground">
-                                                Status
-                                            </dt>
-                                            <dd>
-                                                {branch.is_active
-                                                    ? 'Aktif'
-                                                    : 'Nonaktif'}
-                                            </dd>
-                                        </div>
-                                    </dl>
-                                    <p className="text-sm text-muted-foreground">
-                                        Zona waktu dan status cabang hanya dapat
-                                        diubah Superadmin.
-                                    </p>
-                                </div>
-                            ) : (
-                                <>
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="timezone">
-                                            Zona waktu{' '}
-                                            <span className="font-normal text-muted-foreground">
-                                                (opsional)
-                                            </span>
-                                        </Label>
-                                        <Select
-                                            name="timezone"
-                                            defaultValue={timezone}
-                                        >
-                                            <SelectTrigger
-                                                id="timezone"
-                                                className="w-full bg-card text-base data-[size=default]:h-11 md:data-[size=default]:h-10"
-                                                {...errorProps(
-                                                    errors,
-                                                    'timezone',
-                                                )}
+                            <div className="grid gap-2">
+                                <Label htmlFor="timezone">
+                                    Zona waktu{' '}
+                                    <span className="font-normal text-muted-foreground">
+                                        (opsional)
+                                    </span>
+                                </Label>
+                                <Select name="timezone" defaultValue={timezone}>
+                                    <SelectTrigger
+                                        id="timezone"
+                                        className="w-full bg-card text-base data-[size=default]:h-11 md:data-[size=default]:h-10"
+                                        {...errorProps(errors, 'timezone')}
+                                    >
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {BRANCH_TIMEZONES.map((option) => (
+                                            <SelectItem
+                                                key={option.value}
+                                                value={option.value}
+                                                className="min-h-11 text-base md:min-h-10"
                                             >
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {BRANCH_TIMEZONES.map(
-                                                    (option) => (
-                                                        <SelectItem
-                                                            key={option.value}
-                                                            value={option.value}
-                                                            className="min-h-11 text-base md:min-h-10"
-                                                        >
-                                                            {option.label}
-                                                        </SelectItem>
-                                                    ),
-                                                )}
-                                            </SelectContent>
-                                        </Select>
-                                        <InputError
-                                            id="timezone-error"
-                                            message={errors.timezone}
-                                        />
-                                    </div>
+                                                {option.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <InputError
+                                    id="timezone-error"
+                                    message={errors.timezone}
+                                />
+                            </div>
 
-                                    <ActiveField
-                                        initial={branch?.is_active ?? true}
-                                        errors={errors}
-                                    />
-                                </>
-                            )}
+                            <ActiveField
+                                initial={branch?.is_active ?? true}
+                                errors={errors}
+                            />
                         </div>
 
                         <SheetActions

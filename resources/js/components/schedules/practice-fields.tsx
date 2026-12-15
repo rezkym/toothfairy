@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { errorProps } from '@/components/form-sheet';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
@@ -57,9 +57,12 @@ export function practiceLabel(
 export function PracticeFields({
     doctors,
     errors,
+    onBranchChange,
 }: {
     doctors: PracticeDoctor[];
     errors: Errors;
+    /** Dipanggil dengan id cabang terpilih (null bila belum ada), termasuk pilihan otomatis satu opsi; dipakai isian kuota (D-626). */
+    onBranchChange?: (branchId: number | null) => void;
 }) {
     const soleId = (items: { id: number }[]) =>
         items.length === 1 ? String(items[0].id) : '';
@@ -68,6 +71,10 @@ export function PracticeFields({
         doctors.find((doctor) => String(doctor.id) === doctorId)?.branches ??
         [];
     const [branchId, setBranchId] = useState(() => soleId(branches));
+
+    useEffect(() => {
+        onBranchChange?.(branchId === '' ? null : Number(branchId));
+    }, [branchId, onBranchChange]);
 
     return (
         <>

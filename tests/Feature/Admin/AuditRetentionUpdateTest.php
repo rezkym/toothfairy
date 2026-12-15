@@ -17,7 +17,7 @@ const AUDIT_RETENTION_URL = '/admin/settings/audit-retention';
 
 beforeEach(function () {
     $this->admin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
-    $this->capacity = SystemSetting::factory()->create(['value' => 5]);
+    $this->capacity = SystemSetting::factory()->create(['key' => 'help_contact_phone', 'value' => '0751 123456']);
 });
 
 /** Nilai tersimpan peta masa simpan (null = belum ada barisnya). @return array<string, int|null>|null */
@@ -40,12 +40,12 @@ it('D-603: rute bernama admin.settings.audit-retention.update di PATCH admin/set
 it('D-602, D-603: superadmin menyimpan satu kelompok; baris dibuat bila belum ada, pengubah tercatat, audit system-settings whitelist, toast server', function (string $logName, string $label, string|int $retention, ?int $stored, int|string $auditAfter) {
     $this->actingAs($this->admin)->patch(AUDIT_RETENTION_URL, [
         'log_name' => $logName, 'retention' => $retention,
-        'updated_by_user_id' => 999, 'key' => 'default_session_capacity', 'value' => 77,
+        'updated_by_user_id' => 999, 'key' => 'help_contact_phone', 'value' => '77',
     ])->assertRedirect('/admin/settings')->assertSessionHasNoErrors();
 
     $row = SystemSetting::query()->findOrFail('audit_retention');
     expect($row->value)->toBe([$logName => $stored])->and($row->updated_by_user_id)->toBe($this->admin->id)
-        ->and($this->capacity->refresh()->value)->toBe(5);
+        ->and($this->capacity->refresh()->value)->toBe('0751 123456');
     $audit = Activity::query()->sole();
     expect($audit->log_name)->toBe('system-settings')->and($audit->description)->toBe('update_audit_retention')
         ->and($audit->causer_id)->toBe($this->admin->id)->and($audit->subject_type)->toBeNull()
@@ -192,23 +192,21 @@ it('D-603: menyimpan masa simpan tidak menghapus catatan apa pun, bahkan yang su
     expect(DB::table('activity_log')->whereIn('id', $ids)->count())->toBe(5);
 });
 
-it('D-603: kunci audit_retention lewat rute kuota ditolak 422 dan nilai tak berubah', function () {
+it('D-603, D-625: audit_retention tidak dapat ditulis lewat PATCH /admin/settings (rute simpan umum sudah tidak ada, 405) dan nilainya tak berubah', function () {
     $row = seedRetention(['auth' => 3]);
     $before = $row->refresh()->getRawOriginal();
     $capacityBefore = $this->capacity->refresh()->getRawOriginal();
 
     foreach ([12, '12', 3] as $value) {
-        $this->actingAs($this->admin)->patchJson('/admin/settings', ['key' => 'audit_retention', 'value' => $value])
-            ->assertUnprocessable()->assertJsonValidationErrors(['key'])->assertJsonPath('errors.key.0', 'Pengaturan ini tidak tersedia.');
+        $this->actingAs($this->admin)->patchJson('/admin/settings', ['key' => 'audit_retention', 'value' => $value])->assertStatus(405);
     }
 
     expect($row->refresh()->getRawOriginal())->toBe($before)->and($this->capacity->refresh()->getRawOriginal())->toBe($capacityBefore);
     $this->assertDatabaseCount('activity_log', 0);
 });
 
-it('D-603: kunci audit_retention lewat rute kuota ditolak walau barisnya belum ada (bukan 404, tanpa baris baru)', function () {
-    $this->actingAs($this->admin)->patchJson('/admin/settings', ['key' => 'audit_retention', 'value' => 12])
-        ->assertUnprocessable()->assertJsonValidationErrors(['key']);
+it('D-603, D-625: PATCH /admin/settings tidak membuat baris audit_retention yang belum ada (405, tanpa baris baru)', function () {
+    $this->actingAs($this->admin)->patchJson('/admin/settings', ['key' => 'audit_retention', 'value' => 12])->assertStatus(405);
 
     $this->assertDatabaseMissing('system_settings', ['key' => 'audit_retention']);
 });

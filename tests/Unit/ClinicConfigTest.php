@@ -40,6 +40,7 @@ it('hanya berisi key yang dimiliki dokumen pemilik aturannya (README.md §Pemili
     expect(array_keys(config('clinic')))->toEqualCanonicalizing([
         'pilot_branch_name',
         'timezone',
+        'session_quota',
         'booking_horizon_months',
         'self_cancellation_cutoff_minutes',
         'temporary_password_changes_per_minute',
@@ -65,6 +66,10 @@ it('hanya berisi key yang dimiliki dokumen pemilik aturannya (README.md §Pemili
         'notification_panel_limit',
         'polling_requests_per_minute',
     ]);
+});
+
+it('D-624: bawaan kuota sesi per cabang: kuota awal 5 dan batas maksimal 10', function () {
+    expect(config('clinic.session_quota'))->toBe(['initial_capacity' => 5, 'max_capacity' => 10]);
 });
 
 it('D-56: memakai zona waktu klinik Asia/Jakarta untuk tahun No. RM', function () {

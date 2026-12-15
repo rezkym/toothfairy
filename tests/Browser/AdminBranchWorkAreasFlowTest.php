@@ -6,7 +6,6 @@ use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\DoctorBranch;
 use App\Models\Patient;
-use App\Models\SystemSetting;
 use App\Models\User;
 
 /**
@@ -17,7 +16,6 @@ use App\Models\User;
  */
 function adminWorkFixture(): array
 {
-    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
     $branch = Branch::factory()->create(['name' => 'Cabang Alpha']);
     $other = Branch::factory()->create(['name' => 'Cabang Beta']);
     $doctor = Doctor::factory()->create(['display_name' => 'drg. Alpha']);

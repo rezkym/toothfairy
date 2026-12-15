@@ -2,7 +2,6 @@
 
 use App\Models\Branch;
 use App\Models\DoctorBranch;
-use App\Models\SystemSetting;
 use App\Models\User;
 
 /**
@@ -86,7 +85,6 @@ function longSelectCases(): array
             test()->actingAs($owner);
         }],
         'Tambah jadwal (dokter, cabang)' => ['/staff/schedules', 'add-schedule-button', 'doctor_id', ['#doctor_id' => LONG_DOCTOR, '#branch_id' => LONG_BRANCH], function (): void {
-            SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
             $owner = User::factory()->doctor()->withCurrentConsent()->create();
             $owner->doctor->update(['display_name' => LONG_DOCTOR]);
             $branch = Branch::factory()->create(['name' => LONG_BRANCH, 'timezone' => 'Asia/Jakarta']);
@@ -94,7 +92,6 @@ function longSelectCases(): array
             test()->actingAs($owner);
         }],
         'Buat sesi manual (dokter, cabang)' => ['/staff/sessions', 'add-session-button', 'doctor_id', ['#doctor_id' => LONG_DOCTOR, '#branch_id' => LONG_BRANCH], function (): void {
-            SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
             $owner = User::factory()->doctor()->withCurrentConsent()->create();
             $owner->doctor->update(['display_name' => LONG_DOCTOR]);
             $branch = Branch::factory()->create(['name' => LONG_BRANCH, 'timezone' => 'Asia/Jakarta']);

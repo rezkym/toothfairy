@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { SearchFilter } from '@/components/admin/admin-list-section';
 import type { Paginated } from '@/components/paginated';
+import { BranchOpeningHoursSheet } from '@/components/branches/branch-opening-hours-sheet';
 import { BranchSheet } from '@/components/branches/branch-sheet';
 import type { Branch } from '@/components/branches/branch-sheet';
 import { BranchTable } from '@/components/branches/branch-table';
@@ -14,7 +15,7 @@ import { index } from '@/routes/admin/branches';
 type Props = {
     branches: Paginated<Branch>;
     filters: SearchFilter;
-    /** False untuk Admin cabang: tanpa "Tambah cabang", sheet ubah terbatas nama, alamat, dan nomor kontak (P2, D-244). */
+    /** False untuk Admin cabang: tanpa "Tambah cabang" (membuat cabang tetap Superadmin, D-628); sheet ubah sama untuk keduanya. */
     can_manage_all: boolean;
 };
 
@@ -28,6 +29,9 @@ export default function Branches({ branches, filters, can_manage_all }: Props) {
     const [editId, setEditId] = useState<number | null>(null);
     const [isEditOpen, setEditOpen] = useState(false);
     const editBranch = rows.find((branch) => branch.id === editId) ?? null;
+    const [hoursId, setHoursId] = useState<number | null>(null);
+    const [isHoursOpen, setHoursOpen] = useState(false);
+    const hoursBranch = rows.find((branch) => branch.id === hoursId) ?? null;
 
     return (
         <>
@@ -59,6 +63,10 @@ export default function Branches({ branches, filters, can_manage_all }: Props) {
                         setEditId(id);
                         setEditOpen(true);
                     }}
+                    onOpeningHours={(id) => {
+                        setHoursId(id);
+                        setHoursOpen(true);
+                    }}
                 />
             </div>
 
@@ -75,14 +83,24 @@ export default function Branches({ branches, filters, can_manage_all }: Props) {
 
             <BranchSheet
                 branch={editBranch}
-                limited={!can_manage_all}
                 open={isEditOpen && editBranch !== null}
                 onOpenChange={setEditOpen}
                 onCloseAutoFocus={(event) =>
                     editBranch &&
-                    focusTrigger(event, `edit-branch-${editBranch.id}`)
+                    focusTrigger(event, `branch-${editBranch.id}-menu`)
                 }
             />
+
+            {hoursBranch !== null && (
+                <BranchOpeningHoursSheet
+                    branch={hoursBranch}
+                    open={isHoursOpen}
+                    onOpenChange={setHoursOpen}
+                    onCloseAutoFocus={(event) =>
+                        focusTrigger(event, `branch-${hoursBranch.id}-menu`)
+                    }
+                />
+            )}
         </>
     );
 }

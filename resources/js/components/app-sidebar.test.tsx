@@ -266,9 +266,27 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
         expect(screen.queryByRole('link', { name: 'Dokter' })).toBeNull();
     });
 
-    it('tanpa settings.manage Pengaturan sistem tidak tampil', () => {
+    // D-625 (menggantikan "tanpa settings.manage Pengaturan sistem tidak tampil" untuk role admin): Admin cabang (role admin + branches.manage)
+    // melihat Pengaturan sistem tanpa anak; pemegang izin tanpa role admin atau Superadmin tetap tidak.
+    it('D-625: Admin cabang (role admin + branches.manage) melihat Pengaturan sistem tanpa anak', () => {
         renderSidebar({
             roles: ['admin'],
+            permissions: ['users.manage', 'branches.manage'],
+        });
+
+        const settingsLink = screen.getByRole('link', {
+            name: 'Pengaturan sistem',
+        });
+
+        expect(settingsLink.getAttribute('href')).toBe('/admin/settings');
+        for (const label of ['Kondisi gigi', 'Teks persetujuan', 'WhatsApp']) {
+            expect(screen.queryByText(label)).toBeNull();
+        }
+    });
+
+    it('D-625: branches.manage tanpa role admin atau Superadmin tidak menampilkan Pengaturan sistem', () => {
+        renderSidebar({
+            roles: [],
             permissions: ['users.manage', 'branches.manage'],
         });
 

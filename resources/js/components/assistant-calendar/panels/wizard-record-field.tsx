@@ -36,7 +36,7 @@ export function WizardRecordField({
     const helpId = `${id}-help`;
     const errorId = `${id}-error`;
     const help = HELP_BY_MODE[mode];
-    const describedBy = [help ? helpId : null, error ? errorId : null]
+    const describedBy = [error ? errorId : null, help ? helpId : null]
         .filter((item) => item !== null)
         .join(' ');
 

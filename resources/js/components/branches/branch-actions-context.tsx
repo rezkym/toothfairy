@@ -1,7 +1,10 @@
 import { createContext, useContext } from 'react';
 
-/** Aksi "Ubah" baris tabel cabang yang dimiliki halaman (sheet); kolom tetap di module scope (D-265). */
-type BranchActions = { onEdit: (id: number) => void };
+/** Aksi "Ubah" dan "Jam buka" baris tabel cabang yang dimiliki halaman (sheet); kolom tetap di module scope (D-265, D-621). */
+type BranchActions = {
+    onEdit: (id: number) => void;
+    onOpeningHours: (id: number) => void;
+};
 
 const BranchActionsContext = createContext<BranchActions | null>(null);
 

@@ -2,7 +2,6 @@ import { router } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 
-import { describedBy } from '@/components/delegations/delegation-form-fields';
 import type { StaffFollowUp } from '@/components/follow-ups/follow-up';
 import {
     errorProps,
@@ -93,7 +92,7 @@ function FollowUpForm({
                         value={dueOn}
                         onChange={(event) => setDueOn(event.target.value)}
                         className="bg-card tabular-nums"
-                        {...describedBy(errors, 'due_on', true)}
+                        {...errorProps(errors, 'due_on', 'due_on-help')}
                     />
                     <p
                         id="due_on-help"

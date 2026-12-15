@@ -132,13 +132,13 @@ Tugas terjadwal di `routes/console.php`: generator sesi harian `01:00` (zona apl
 
 | Seeder | Lokal | Testing | Docker staging | Produksi |
 |---|---|---|---|---|
-| Inti (`DatabaseSeeder`: `RoleAndPermissionSeeder`, `ClinicSeeder`, `ToothConditionSeeder`, `ConsentTextSeeder`, `SystemSettingSeeder`; `DatabaseSeeder.php:14–20`) | berjalan | berjalan | berjalan | berjalan |
+| Inti (`DatabaseSeeder`: `RoleAndPermissionSeeder`, `ClinicSeeder`, `ToothConditionSeeder`, `ConsentTextSeeder`, `BranchSessionQuotaSeeder`; `DatabaseSeeder.php:14–20`) | berjalan | berjalan | berjalan | berjalan |
 | `DemoDataSeeder` (akun dan pasien fiktif; dipanggil `DatabaseSeeder.php:22–24`) | berjalan | berjalan | berjalan | tidak berjalan; langsung kembali tanpa query dan tanpa keluaran (`DemoDataSeeder.php:37–38`) |
 | `NearNowScheduleSeeder` (jadwal dan sesi uji dekat jam sekarang; manual, tidak dipanggil `DatabaseSeeder`) | berjalan | berjalan | berjalan | tanpa query; satu peringatan lalu kembali (`NearNowScheduleSeeder.php:41–44`) |
 
 - `NearNowScheduleSeeder` dijalankan manual: `php artisan db:seed --class=NearNowScheduleSeeder`. Isi seeder dan tabel yang dibuatnya: [domains/03-schedule-sessions/data.md](domains/03-schedule-sessions/data.md) §5 Seeder/factory terkait; akun demo: [domains/02-access-organization/data.md](domains/02-access-organization/data.md) §5 dan [domains/01-auth-account/data.md](domains/01-auth-account/data.md) §5.
 - `DemoDataSeeder` membuat akun demo semua peran (`DemoDataSeeder.php:23–29`) dan mensyaratkan `RoleAndPermissionSeeder` sudah berjalan. Sandi awal akun demo dan akun buatan petugas dipakai bersama (risiko diterima; lihat [04-security-privacy.md](04-security-privacy.md)).
-- Seeder inti dapat dijalankan ulang: `ClinicSeeder`, `ConsentTextSeeder`, `SystemSettingSeeder`, dan `ToothConditionSeeder` memakai `firstOrCreate`, sehingga pengaturan yang sudah diubah admin dipertahankan. `RoleAndPermissionSeeder` memakai `findOrCreate` dan `givePermissionTo` (`RoleAndPermissionSeeder.php:17,43,51`), sehingga aman dijalankan ulang.
+- Seeder inti dapat dijalankan ulang: `ClinicSeeder`, `ConsentTextSeeder`, `BranchSessionQuotaSeeder`, dan `ToothConditionSeeder` memakai `firstOrCreate`, sehingga pengaturan yang sudah diubah admin dipertahankan. `RoleAndPermissionSeeder` memakai `findOrCreate` dan `givePermissionTo` (`RoleAndPermissionSeeder.php:17,43,51`), sehingga aman dijalankan ulang.
 - Seeder inti berjalan juga di produksi, termasuk teks persetujuan versi 1 yang aktif dengan tempat kosong (lihat §Produksi).
 - Superadmin pertama dibuat dengan perintah interaktif `php artisan app:create-superadmin` (`CreateSuperadminCommand.php:18`) saat instalasi di lingkungan mana pun; seeder inti hanya membuat peran. Akun Superadmin demo hanya dari `DemoDataSeeder`. Nama cabang awal diatur `CLINIC_PILOT_BRANCH_NAME` (`config/clinic.php:10`, dipakai `ClinicSeeder.php:14`). Aturan Superadmin utama: [domains/02-access-organization/spec.md](domains/02-access-organization/spec.md) §4.
 - Aturan lingkungan dengan data: tanpa data pasien nyata di lokal, testing, dan staging; data demo fiktif. Migrasi bersih harus dapat diulang. Data nyata hanya dipindah dengan kontrol (lihat §Produksi).
@@ -223,7 +223,7 @@ Aturan wajib: setiap server yang berada di belakang perantara (mis. Cloudflare) 
 ### Pengaturan PHP produksi
 
 - `zend.exception_ignore_args` diatur `On`. Bila `Off`, jejak tumpukan yang tersimpan di `failed_jobs` dapat memuat argumen (mis. kode OTP) dan menjadi risiko. `docker/staging/php.ini` tidak mengatur direktif ini.
-- Batas unggah PHP: bawaan PHP (`upload_max_filesize` 2M, `post_max_size` 8M) lebih kecil dari batas lampiran aplikasi 10 MB (`config/clinic.php:52`, 10240 KB). Produksi wajib menaikkannya, dan batas server web ikut (referensi staging: 12M di `docker/staging/php.ini:3–4` dan `client_max_body_size 12m` di `docker/staging/nginx.conf:13`).
+- Batas unggah PHP: bawaan PHP (`upload_max_filesize` 2M, `post_max_size` 8M) lebih kecil dari batas lampiran aplikasi 10 MB (`config/clinic.php:58`, 10240 KB). Produksi wajib menaikkannya, dan batas server web ikut (referensi staging: 12M di `docker/staging/php.ini:3–4` dan `client_max_body_size 12m` di `docker/staging/nginx.conf:13`).
 
 ### Cadangan lampiran pasien
 

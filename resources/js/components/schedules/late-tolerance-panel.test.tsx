@@ -5,14 +5,21 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { LateTolerancePanel } from '@/components/schedules/late-tolerance-panel';
 import type { ScheduleDoctor } from '@/components/schedules/schedule-options';
 
+const state = vi.hoisted(() => ({
+    errors: {} as Record<string, string>,
+}));
+
 vi.mock('@inertiajs/react', () => ({
     usePage: () => ({ props: { clinicTimezone: 'Asia/Jakarta' } }),
     Form: ({ children }: { children: (state: object) => ReactNode }) => (
-        <form>{children({ processing: false, errors: {} })}</form>
+        <form>{children({ processing: false, errors: state.errors })}</form>
     ),
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    state.errors = {};
+});
 
 function byTest(id: string): HTMLElement {
     const element = document.querySelector<HTMLElement>(`[data-test="${id}"]`);
@@ -59,6 +66,25 @@ describe('LateTolerancePanel peringatan lintas cabang (P5)', () => {
                 .getByLabelText('Toleransi keterlambatan (menit)')
                 .getAttribute('aria-describedby'),
         ).toContain('late_after_minutes_3-note');
+    });
+
+    // design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: galat lalu bantuan; catatan tetap tampil saat galat.
+    it('true dengan galat server: aria-describedby galat lalu catatan, catatan tetap tampil', () => {
+        state.errors = { late_after_minutes: 'Toleransi minimal 1 menit.' };
+        render(
+            <LateTolerancePanel
+                doctors={[
+                    doctor({ late_tolerance_applies_to_other_branches: true }),
+                ]}
+            />,
+        );
+
+        expect(
+            screen
+                .getByLabelText('Toleransi keterlambatan (menit)')
+                .getAttribute('aria-describedby'),
+        ).toBe('late_after_minutes_3-error late_after_minutes_3-note');
+        expect(screen.getByText(NOTE)).not.toBeNull();
     });
 
     it('false: tidak ada peringatan dan input tidak merujuk catatan', () => {

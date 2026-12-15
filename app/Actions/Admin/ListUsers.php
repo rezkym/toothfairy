@@ -16,8 +16,9 @@ use Illuminate\Pagination\LengthAwarePaginator;
 class ListUsers
 {
     /**
-     * Admin cabang [D-242 3c]: hanya akun dokter (pasangan aktif) dan asisten (assignment Active) di cabangnya, tanpa Admin/Superadmin/pasien
-     * dan tanpa akun sendiri — definisi sama dengan `UserPolicy::inBranchScope`. Pelaku lain: semua akun, tidak berubah [P4].
+     * Admin cabang [D-242 3c, D-627]: hanya akun dokter (pasangan aktif), asisten (assignment Active), dan asisten buatan Admin untuk cabangnya
+     * yang belum pernah punya penugasan di cabang mana pun, tanpa Admin/Superadmin/pasien dan tanpa akun sendiri — definisi sama dengan
+     * `UserPolicy::inBranchScope`. Pelaku lain: semua akun, tidak berubah [P4].
      *
      * @return LengthAwarePaginator<int, User>
      */
@@ -46,7 +47,9 @@ class ListUsers
             ->whereDoesntHave('roles', fn ($roles) => $roles->whereIn('name', ['admin', 'superadmin']))
             ->where(fn (Builder $scope) => $scope
                 ->whereIn('users.id', Doctor::query()->select('user_id')->whereIn('id', DoctorBranch::query()->select('doctor_id')->whereIn('branch_id', $branchIds)->where('is_active', true)))
-                ->orWhereIn('users.id', DoctorAssistantAssignment::query()->select('assistant_user_id')->whereIn('branch_id', $branchIds)->where('status', AssignmentStatus::Active)));
+                ->orWhereIn('users.id', DoctorAssistantAssignment::query()->select('assistant_user_id')->whereIn('branch_id', $branchIds)->where('status', AssignmentStatus::Active))
+                ->orWhere(fn (Builder $created) => $created->whereIn('users.created_for_branch_id', $branchIds)
+                    ->whereNotIn('users.id', DoctorAssistantAssignment::query()->select('assistant_user_id'))));
     }
 
     /** Kata kunci berisi angka/pemisah nomor saja dicocokkan ke nomor HP ternormalisasi; selain itu ke nama. */
