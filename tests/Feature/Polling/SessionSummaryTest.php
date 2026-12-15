@@ -62,27 +62,43 @@ it('QUEUE-03, D-155: nomor dilayani null tanpa pointer atau saat pointer bukan i
     $this->getJson($this->summaryUrl)->assertOk()->assertJsonPath('current_queue_number', null);
 });
 
-it('DL-43, D-155: setiap sesi yang ada tetap 200 termasuk Closed Cancelled selesai dan di luar horizon', function () {
-    foreach ([SessionState::Open, SessionState::Closed, SessionState::Cancelled] as $state) {
-        $this->session->update(['state' => $state, 'starts_at' => now()->subYears(2), 'ends_at' => now()->subYears(2)->addHour()]);
-        $this->getJson($this->summaryUrl)->assertOk()->assertJsonPath('session_id', $this->session->id);
-    }
-    $this->session->update(['starts_at' => now()->addYears(2), 'ends_at' => now()->addYears(2)->addHour()]);
-    $this->session->doctor()->update(['is_active' => false]);
-    $this->session->branch()->update(['is_active' => false]);
-    $this->getJson($this->summaryUrl)->assertOk();
+it('DL-43, D-155: ringkasan tersedia dengan enam field untuk sesi yang sudah Ditutup atau Dibatalkan', function (SessionState $state) {
+    $this->session->update(['state' => $state]);
+    $this->getJson($this->summaryUrl)->assertOk()->assertJsonCount(6)->assertJsonPath('session_id', $this->session->id);
+})->with([SessionState::Closed, SessionState::Cancelled]);
+
+it('DL-43, D-155: ringkasan tersedia dengan enam field untuk sesi lampau dan sesi di luar horizon pendaftaran', function (int $yearsFromNow) {
+    $this->session->update(['starts_at' => now()->addYears($yearsFromNow), 'ends_at' => now()->addYears($yearsFromNow)->addHour()]);
+    $this->getJson($this->summaryUrl)->assertOk()->assertJsonCount(6)->assertJsonPath('session_id', $this->session->id);
+})->with([-2, 2]);
+
+it('DL-43, D-155: ringkasan tersedia dengan enam field saat dokter atau cabang sesi nonaktif', function (string $relation) {
+    $this->session->{$relation}()->update(['is_active' => false]);
+    $this->getJson($this->summaryUrl)->assertOk()->assertJsonCount(6)->assertJsonPath('session_id', $this->session->id);
+})->with(['doctor', 'branch']);
+
+it('DL-43, D-155: id sesi yang tidak ada tetap 404', function () {
     $this->getJson('/polling/sessions/'.($this->session->id + 1000).'/summary')->assertNotFound();
 });
 
-it('D-150/155: summary mengevaluasi Terlambat sebelum mengirim versi terbaru dan idempoten', function () {
+// PK-36: menggantikan 'D-150/155: summary mengevaluasi Terlambat sebelum mengirim versi terbaru dan idempoten'
+// (harapan lama: tamu menandai Terlambat dan menaikkan versi menjadi 8; aturan sekarang: hanya membaca).
+it('D-150/155, D-452: ringkasan publik hanya membaca dan tidak menandai Terlambat atau menaikkan versi', function () {
     $this->session->doctor()->update(['late_after_minutes' => 5]);
     $this->session->update(['starts_at' => now()->subMinutes(10), 'ends_at' => now()->addMinutes(20)]);
     $appointment = Appointment::factory()->registered()->for($this->session, 'session')->create(['approved_at' => now()->subMinutes(10)]);
-    $this->getJson($this->summaryUrl)->assertOk()->assertJsonPath('queue_version', 8)->assertJsonPath('remaining_capacity', 4);
-    $this->getJson($this->summaryUrl)->assertOk()->assertJsonPath('queue_version', 8);
-    expect($appointment->refresh()->status)->toBe(AppointmentStatus::Late);
-    $this->assertDatabaseCount('appointment_events', 1);
-    $this->assertDatabaseHas('appointment_events', ['appointment_id' => $appointment->id, 'actor_user_id' => null, 'to_status' => 'late']);
+
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+    $this->getJson($this->summaryUrl)->assertOk()->assertJsonPath('queue_version', 7)->assertJsonPath('remaining_capacity', 4);
+    $this->getJson($this->summaryUrl)->assertOk()->assertJsonPath('queue_version', 7);
+    $queries = collect(DB::getQueryLog())->pluck('query');
+    DB::disableQueryLog();
+
+    expect($appointment->refresh()->status)->toBe(AppointmentStatus::Registered);
+    expect($this->session->refresh()->queue_version)->toBe(7);
+    $this->assertDatabaseCount('appointment_events', 0);
+    expect($queries->contains(fn (string $query): bool => str_contains($query, 'for update')))->toBeFalse();
 });
 
 it('DL-33, D-155: summary membatasi 120 request per menit per IP dan pulih tepat detik ke-60', function () {

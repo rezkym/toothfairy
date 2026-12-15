@@ -138,7 +138,7 @@ Sesi lewat adalah sesi yang `ends_at`-nya sudah terlewati dan [hari sesi](#hari-
 
 ### Ringkasan publik dan polling akun
 
-- Ringkasan jadwal umum adalah satu pengecualian untuk polling yang wajib login. Endpoint publik hanya membaca, mengirim angka ringkasan dan penanda waktu tanpa identitas pasien, serta dibatasi jumlah permintaannya. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Saat ini `SessionSummaryController` masih memanggil aksi penandaan Terlambat. Bentuk respons dan pemanggil berlogin ada di [backend](backend.md#5-resource--props-inertia).
+- Ringkasan jadwal umum adalah satu pengecualian untuk polling yang wajib login. Endpoint publik hanya membaca, mengirim angka ringkasan dan penanda waktu tanpa identitas pasien, serta dibatasi jumlah permintaannya. Aplikasi mengikuti aturan ini: `SessionSummaryController` tidak memanggil aksi penandaan Terlambat. Bentuk respons dan pemanggil berlogin ada di [backend](backend.md#5-resource--props-inertia).
 - Ringkasan publik tersedia untuk sesi yang ada, termasuk sesi tertutup, Dibatalkan, lewat waktu, di luar horizon jadwal publik, atau dengan dokter/cabang nonaktif. Halaman jadwal publik memakai [aturan pemilihan jadwal](../03-schedule-sessions/spec.md#4-aturan-bisnis).
 - Data polling pasien diproyeksikan dari pendaftaran milik akun. Data polling petugas mengikuti lingkup dan pilihan sesi halaman. Lihat [otorisasi berlapis](../../04-security-privacy.md#otorisasi-berlapis) dan [indikator serta fokus](ui.md#5-keadaan-memuatkosonggalat).
 
