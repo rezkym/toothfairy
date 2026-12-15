@@ -52,7 +52,7 @@ Migrasi `2026_11_09_070002_create_appointment_sessions_table.php` dan `2026_11_0
 | `current_appointment_id` | BIGINT UNSIGNED nullable, FK `appointments.id` dengan SET NULL. Penjelasan pemasangan [FK sirkular](../../03-data-model.md#4-fk-sirkular). |
 | `queue_version` | INT UNSIGNED, bawaan 0. |
 
-Unik `(doctor_id, starts_at)` lintas cabang dan status. Indeks `(branch_id, starts_at)` dan `(doctor_id, branch_id, starts_at, state)` mendukung query daftar. Ada indeks FK yang diperlukan. `appointments` dimiliki [Pendaftaran](../04-booking/data.md), dokter/cabang dan kolom toleransi dimiliki [Organisasi](../02-access-organization/data.md), dan `system_settings` dimiliki [Pengaturan sistem](../11-admin-settings/data.md).
+Unik `(doctor_id, starts_at)` lintas cabang dan status. Indeks `(branch_id, starts_at)` dan `(doctor_id, branch_id, starts_at, state)` mendukung query daftar. Ada indeks FK yang diperlukan. `appointments` dimiliki [Pendaftaran](../04-booking/data.md), dokter/cabang dan kolom toleransi dimiliki [Organisasi](../02-access-organization/data.md), dan `branch_session_quotas` dimiliki [Pengaturan sistem](../11-admin-settings/data.md#a-keadaan-sekarang-branch_session_quotas).
 
 ### Jadwal mundur dan jam mulai praktik sebenarnya (rancangan)
 

@@ -220,13 +220,13 @@ Membuat undangan: dokter pemilik (`create`) dan Admin cabang untuk dokter berpra
 | `no_role` | akun tidak punya role |
 | `no_access` | selain itu (berperan tetapi tanpa izin halaman) |
 
-### 4.8 Keadaan sekarang yang belum sesuai aturan yang diputuskan
+### 4.8 Aturan yang diputuskan dan keadaan kodenya
 
 Gerbang role Superadmin yang berlaku: `BranchPolicy::create`, `DoctorPolicy::updateStatus`, `UserPolicy::updateAccess/changePhone`, `SystemSettingPolicy`, `ToothConditionPolicy`, `ConsentTextPolicy`, dan route `admin.whatsapp.*` (ability `manage-whatsapp`, §4.1) mensyaratkan role `superadmin` **dan** izinnya; Superadmin yang izinnya dicabut tetap ditolak 403 (D-577, D-578). `viewAny` Policy cabang, dokter, dan pengguna hanya untuk Superadmin atau Admin cabang yang memegang izinnya; `AuditLogViewerScope::for` memberi lingkup `all` hanya kepada Superadmin dan `IndexAuditLogRequest` menolak (403) lewat ability `view-audit-log` (`AuditLogPolicy`, D-584) akun yang tidak berrole `superadmin`, `admin`, `doctor`, atau `assistant`. Izin langsung dilepas satu kali oleh migration `2026_12_13_120000_release_all_direct_permissions_from_accounts` (D-579).
 
-Hak Admin cabang untuk membuat akun dokter dan asisten, menambah dokter dan menghubungkannya ke cabangnya, mengubah zona waktu dan status cabangnya, dan mengundang asisten, hanya untuk cabangnya, sudah diterapkan ([spec.md §4.3](spec.md#43-admin-cabang), D-627, D-628). Aturan lain yang diputuskan belum diikuti aplikasi. Keadaan aplikasi:
+Hak Admin cabang untuk membuat akun dokter dan asisten, menambah dokter dan menghubungkannya ke cabangnya, mengubah zona waktu dan status cabangnya, dan mengundang asisten, hanya untuk cabangnya, sudah diterapkan ([spec.md §4.3](spec.md#43-admin-cabang), D-627, D-628). Tiga aturan lain belum diikuti aplikasi: hak Admin cabang untuk WhatsApp, penerimaan undangan lintas cabang, dan pemeriksaan jam buka pada sesi. Keadaan aplikasi per aturan:
 
-| Lokasi | Keadaan sekarang |
+| Aturan | Keadaan di aplikasi |
 |---|---|
 | Hak Admin cabang atas cabangnya ([spec.md §4.3](spec.md#43-admin-cabang)) | Sudah berlaku (D-627, D-628): `BranchPolicy::create` tetap hanya Superadmin; `DoctorPolicy::create` dan `updateBranches`, `UserPolicy::create`, `UpdateBranch` (semua isian), dan `DoctorAssistantInvitePolicy::createForDoctor` membuka hak bagi Admin cabang untuk cabangnya; `DoctorPolicy::updateStatus`, `UserPolicy::updateAccess`, dan `UserPolicy::changePhone` tetap hanya Superadmin. |
 | Hak Admin cabang untuk WhatsApp cabangnya | Route `admin.whatsapp.*` hanya untuk role `superadmin` dengan izin `whatsapp.manage` (ability `manage-whatsapp`, §4.1); Admin cabang belum boleh. |
@@ -234,7 +234,7 @@ Hak Admin cabang untuk membuat akun dokter dan asisten, menambah dokter dan meng
 | `AcceptAssistantInvite::handle` (`app/Actions/Assistants/AcceptAssistantInvite.php:20–36`) | Tidak memeriksa penugasan atau sesi asisten di cabang lain. Aturan: bentrok lintas cabang tidak menolak penerimaan tetapi menampilkan peringatan ([spec-aturan-operasional.md §4.10](spec-aturan-operasional.md#410-penugasan-asisten-dan-onboarding)); `CompleteAssignmentOnboarding` menyimpan jadwal lewat `SavePracticeSchedule` milik domain 03, yang tunduk pada aturan jalur yang sama. |
 | Jam buka cabang | Pengaturan jam buka mingguan dan pengecualian sudah ada (§1.4); pemeriksaan jam buka oleh sesi belum ada ([spec-aturan-operasional.md §4.14](spec-aturan-operasional.md#414-jam-buka-cabang)). |
 
-Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+Tiga aturan yang belum diikuti aplikasi di tabel (WhatsApp cabang, penerimaan undangan lintas cabang, pemeriksaan sesi terhadap jam buka) menjadi pekerjaan kode terpisah yang tercatat di [09-open-items](../../09-open-items.md); baris lain di tabel sudah berlaku.
 
 ## 5. Resource & props Inertia
 

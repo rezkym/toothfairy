@@ -180,7 +180,7 @@ Hari tanpa baris jam buka berarti tutup, dan cabang tanpa baris jam buka minggua
 7. Kode undangan: 8 karakter dari alfabet `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, hanya hash SHA-256 yang disimpan; `used_count` tidak melebihi `max_uses`.
 8. Pelepasan cabang praktik atau penonaktifan dokter ditolak bila masih ada jadwal rutin aktif di cabang itu (hanya pelepasan cabang) atau pendaftaran belum selesai pada sesi yang belum berakhir (status `PendingApproval`, `Registered`, `Waiting`, `InService`, `Late`).
 9. `users.created_for_branch_id` hanya menjadi lingkup akun asisten yang belum pernah punya baris `doctor_assistant_assignments` (status apa pun) di cabang mana pun; begitu ada satu baris penugasan penanda itu tidak dipakai lagi selamanya, akun yang semua penugasannya `revoked` tidak kembali ke cabang pembuat, dan kolom tidak dikosongkan (D-627).
-10. Penghapusan baris: tidak ada penghapusan cabang, dokter, cabang praktik, undangan, atau penugasan. Pengecualian tunggal: baris `admin_branches` dihapus saat cabang dilepas dari Admin (baris izin langsung Spatie dilepas sekali oleh migration pada butir `model_has_permissions` di atas).
+10. Penghapusan baris: tidak ada penghapusan cabang, dokter, cabang praktik, undangan, atau penugasan. Pengecualian: baris `admin_branches` dihapus saat cabang dilepas dari Admin (baris izin langsung Spatie dilepas sekali oleh migration pada butir `model_has_permissions` di atas), baris `branch_opening_exceptions` dihapus saat pengecualian jam buka dihapus, dan baris `branch_opening_hours` untuk hari yang ditandai tutup dihapus saat jam buka mingguan disimpan; ketiganya bukan data medis ([spec-aturan-operasional.md §4.14](spec-aturan-operasional.md#414-jam-buka-cabang)).
 
 ## 3. Transaksi & locking
 
