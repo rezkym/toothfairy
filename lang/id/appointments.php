@@ -59,4 +59,7 @@ return [
             'replaced' => 'Jadwal lama dibatalkan bila permintaan ini disetujui.',
         ],
     ],
+    // D-646: alasan dan pemberitahuan pembatalan karena sesi dibatalkan petugas (teks dari user).
+    'cancelled_with_session_reason' => 'Sesi dibatalkan oleh klinik.',
+    'cancelled_with_session_notification' => 'Pendaftaran :reference_number untuk :name dibatalkan karena sesi :date :time dibatalkan klinik. Silakan pilih sesi lain atau hubungi klinik.',
 ];

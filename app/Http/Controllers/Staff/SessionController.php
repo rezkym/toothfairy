@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Staff;
 
+use App\Actions\Appointments\CancelSessionAppointments;
 use App\Actions\Schedules\CreateManualSession;
 use App\Actions\Schedules\UpdateSession;
+use App\Enums\AppointmentStatus;
 use App\Enums\SessionState;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Staff\SessionIndexRequest;
@@ -112,13 +114,34 @@ class SessionController extends Controller
             ->where('subject_type', AppointmentSession::class)->whereIn('subject_id', $sessions->modelKeys())
             ->get(['subject_id', 'properties'])->groupBy('subject_id')->map(fn (Collection $changes): Collection => $changes
             ->flatMap(fn (Activity $change): array => $change->properties->get('affected_appointment_ids', []))->unique()->values());
-        $appointmentsBySession = Appointment::query()->with('patient')->consumingCapacity()
-            ->whereIn('id', $idsBySession->flatten(1))->whereIn('appointment_session_id', $sessions->modelKeys())
+        $cancelledIdsBySession = $this->appointmentIdsCancelledWithSession($sessions);
+        $appointmentsBySession = Appointment::query()->with('patient.accountUser')->whereIn('appointment_session_id', $sessions->modelKeys())
+            ->where(fn (Builder $query) => $query
+                ->where(fn (Builder $affected) => $affected->consumingCapacity()->whereIn('id', $idsBySession->flatten(1)))
+                ->orWhere(fn (Builder $cancelled) => $cancelled->where('status', AppointmentStatus::Cancelled)->whereIn('id', $cancelledIdsBySession->flatten(1))))
             ->orderBy('id')->get()->groupBy('appointment_session_id');
         foreach ($sessions as $session) {
             $appointments = $appointmentsBySession->get($session->id, new EloquentCollection);
-            $session->setRelation('affectedAppointments', $appointments->whereIn('id', $idsBySession->get($session->id, collect()))->values());
+            $session->setRelation('affectedAppointments', $appointments->whereIn('id', $idsBySession->get($session->id, collect())
+                ->merge($cancelledIdsBySession->get($session->id, [])))->values());
         }
+    }
+
+    /**
+     * Pendaftaran yang batal karena sesinya dibatalkan, per sesi; pembatalan oleh pasien atau petugas sendiri tidak termasuk [D-645].
+     *
+     * @param  EloquentCollection<int, AppointmentSession>  $sessions
+     * @return Collection<int, Collection<int, int>>
+     */
+    private function appointmentIdsCancelledWithSession(EloquentCollection $sessions): Collection
+    {
+        return Activity::query()->where('log_name', 'appointments')->where('description', 'cancel_appointment')
+            ->where('subject_type', Appointment::class)
+            ->whereIn('subject_id', Appointment::query()->select('id')->whereIn('appointment_session_id', $sessions->modelKeys())->where('status', AppointmentStatus::Cancelled))
+            ->where('properties->method', CancelSessionAppointments::AUDIT_METHOD)
+            ->get(['subject_id', 'properties'])
+            ->groupBy(fn (Activity $cancellation): int => $cancellation->properties->get('appointment_session_id'))
+            ->map(fn (Collection $cancellations): Collection => $cancellations->map(fn (Activity $cancellation): int => $cancellation->subject_id)->values());
     }
 
     /** @param Builder<Appointment> $query */

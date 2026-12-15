@@ -487,3 +487,34 @@ it('PK-28b, D-104: jumlah query daftar sesi sama untuk satu dan banyak pendaftar
     $this->get(route('staff.sessions.index', ['date' => '2026-12-21']))->assertInertia(fn (Assert $page) => $page
         ->has('sessions.data.0.affected_appointments', 1)->has('sessions.data.1.affected_appointments', 3));
 });
+
+it('PK-27, D-436, QUEUE-11: pembaca pendaftaran menampilkan pembatalan karena sesi dengan benar di hari sesinya', function () {
+    $account = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+    $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create();
+    $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
+    $appointment = ($this->book)(AppointmentStatus::Waiting, ['account_user_id' => $account->id]);
+    $pending = ($this->book)(AppointmentStatus::PendingApproval);
+    $this->travelTo(CarbonImmutable::parse('2026-12-21 00:30:00', 'UTC'));
+    ($this->cancelSession)();
+
+    // Pasien: hilang dari beranda; detail memuat alasan dan riwayat; polling status dan sisa kuota ikut berubah.
+    $this->actingAs($account)->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('upcomingAppointments', []));
+    $this->get(route('patient.appointments.show', $appointment))->assertInertia(fn (Assert $page) => $page
+        ->where('appointment.status', 'cancelled')->where('appointment.cancellation_reason', 'Sesi dibatalkan oleh klinik.')
+        ->where('appointment.can_cancel', false)->where('appointment.can_reschedule', false)
+        ->where('events.0.to_status', 'cancelled')->where('events.0.reason', 'Sesi dibatalkan oleh klinik.'));
+    $this->getJson(route('polling.my-appointments.show', $appointment))->assertOk()->assertJsonPath('status', 'cancelled');
+    $this->getJson(route('polling.sessions.summary', $this->session))->assertOk()
+        ->assertJsonPath('remaining_capacity', 20)->assertJsonPath('queue_version', 8)->assertJsonPath('current_queue_number', null);
+
+    // Petugas: detail memuat alasan; dashboard, antrean, kalender, dan persetujuan tidak lagi memuat sesi atau pendaftarannya.
+    $this->actingAs($this->staff)->get(route('staff.appointments.show', $appointment))->assertInertia(fn (Assert $page) => $page
+        ->where('appointment.status', 'cancelled')->where('appointment.cancellation_reason', 'Sesi dibatalkan oleh klinik.')
+        ->where('appointment.can_cancel', false)->where('appointment.can_reschedule', false));
+    foreach ([[$this->staff, 'staff.dashboard'], [$assistant, 'staff.dashboard'], [$this->staff, 'staff.queue.show'], [$this->staff, 'staff.approvals.index']] as [$viewer, $routeName]) {
+        $this->actingAs($viewer)->get(route($routeName))->assertOk()
+            ->assertDontSee($appointment->reference_number)->assertDontSee($pending->reference_number);
+    }
+    $this->actingAs($superadmin)->get(route('staff.reports.index', ['date_from' => '2026-12-21', 'date_to' => '2026-12-21']))->assertInertia(fn (Assert $page) => $page
+        ->where('report.counts.cancelled', 2)->where('report.counts.registered', 0));
+});

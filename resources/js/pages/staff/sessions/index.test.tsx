@@ -123,6 +123,8 @@ function affected(
         reference_number: reference,
         patient_id: id,
         patient_name: name,
+        contact_phone: '6281234567890',
+        has_account: true,
         status,
         status_label: label,
     };

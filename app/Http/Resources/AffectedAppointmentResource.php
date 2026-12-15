@@ -17,6 +17,9 @@ class AffectedAppointmentResource extends JsonResource
             'reference_number' => $this->reference_number,
             'patient_id' => $this->patient_id,
             'patient_name' => $this->patient->name,
+            // D-568: HP pasien, atau HP akun pemiliknya bila kosong; pasien tanpa akun tidak mendapat notifikasi website.
+            'contact_phone' => $this->patient->phone ?? $this->patient->accountUser?->phone,
+            'has_account' => $this->patient->account_user_id !== null,
             'status' => $this->status->value,
             'status_label' => $this->status->label(),
         ];

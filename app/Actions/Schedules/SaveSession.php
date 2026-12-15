@@ -2,6 +2,7 @@
 
 namespace App\Actions\Schedules;
 
+use App\Actions\Appointments\CancelSessionAppointments;
 use App\Actions\Appointments\EnsureNoOverlappingAppointment;
 use App\Enums\SessionState;
 use App\Models\Appointment;
@@ -25,6 +26,7 @@ class SaveSession
     public function __construct(
         private readonly EnsureNoOverlappingAppointment $ensureNoOverlappingAppointment,
         private readonly EnsureNoOverlappingDoctorSession $ensureNoOverlappingDoctorSession,
+        private readonly CancelSessionAppointments $cancelSessionAppointments,
     ) {}
 
     /** @param array<string, mixed> $attributes */
@@ -32,8 +34,8 @@ class SaveSession
     {
         // Identitas dokter tidak dapat diubah; baca sebelum transaksi agar snapshot tidak terbentuk sebelum menunggu kunci.
         $doctorId = $session === null ? $attributes['doctor_id'] : AppointmentSession::query()->whereKey($session->id)->firstOrFail()->doctor_id;
-        // D-633: pasien sesi yang akan digeser dibaca di luar transaksi (alasan di `EnsureNoOverlappingAppointment::patientIdsOfSession`).
-        $patientIds = $session !== null && Arr::hasAny($attributes, ['date', 'start_time', 'end_time'])
+        // D-633, D-645: pasien sesi yang akan digeser atau dibatalkan dibaca di luar transaksi (alasan di `EnsureNoOverlappingAppointment::patientIdsOfSession`).
+        $patientIds = $session !== null && (Arr::hasAny($attributes, ['date', 'start_time', 'end_time']) || $this->requestsCancellation($attributes))
             ? $this->ensureNoOverlappingAppointment->patientIdsOfSession($session) : [];
         try {
             return DB::transaction(function () use ($session, $attributes, $actor, $doctorId, $patientIds): AppointmentSession {
@@ -47,13 +49,17 @@ class SaveSession
                     return $current;
                 }
 
-                $affectedAppointments = $this->affectedAppointments($current);
+                $isCancelling = $this->isCancelling($current);
+                // D-645: jam sebelum perubahan, karena itu yang dikenal pasien bila jam dan status diubah dalam satu simpanan.
+                $affectedAppointments = $isCancelling
+                    ? $this->cancelSessionAppointments->handle($current, $actor, $current->getOriginal('starts_at'), $current->getOriginal('ends_at'))
+                    : $this->affectedAppointments($current);
                 $current->queue_version = $current->exists ? $current->queue_version + 1 : 0;
                 $current->save();
                 $this->recordSessionChange($current, $actor, $before, array_values($affectedAppointments
                     ->map(fn (Appointment $appointment): int => $appointment->id)->all()));
 
-                if ($before !== null) {
+                if ($before !== null && ! $isCancelling) {
                     $this->notifyAffectedPatientsAfterCommit($current, $affectedAppointments, $before);
                 }
 
@@ -144,7 +150,7 @@ class SaveSession
         if ((! $session->exists || $isChangingTime) && $session->starts_at->lessThanOrEqualTo(now('UTC'))) {
             throw ValidationException::withMessages(['start_time' => trans('sessions.not_future')]);
         }
-        if ($isRunning && $session->isDirty('state') && $session->state === SessionState::Cancelled) {
+        if ($isRunning && $this->isCancelling($session)) {
             throw ValidationException::withMessages(['state' => trans('sessions.not_future')]);
         }
     }
@@ -201,6 +207,17 @@ class SaveSession
             $notification = new SessionChanged($appointment, $session->branch->timezone, $before, $after);
             DB::afterCommit(fn () => $accountUser->notify($notification));
         }
+    }
+
+    /** @param array<string, mixed> $attributes */
+    private function requestsCancellation(array $attributes): bool
+    {
+        return ($attributes['state'] ?? null) === SessionState::Cancelled->value;
+    }
+
+    private function isCancelling(AppointmentSession $session): bool
+    {
+        return $session->exists && $session->isDirty('state') && $session->state === SessionState::Cancelled;
     }
 
     private function isReopening(AppointmentSession $session): bool

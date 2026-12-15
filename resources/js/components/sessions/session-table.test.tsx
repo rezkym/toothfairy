@@ -80,6 +80,8 @@ const AFFECTED: Session = {
             reference_number: 'BK-001',
             patient_id: 1,
             patient_name: 'Sari',
+            contact_phone: '6281234567890',
+            has_account: true,
             status: 'registered',
             status_label: 'Terdaftar',
         },

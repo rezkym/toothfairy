@@ -8,7 +8,7 @@ use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\Patient;
 use App\Models\User;
-use App\Notifications\SessionChanged;
+use App\Notifications\AppointmentCancelledWithSession;
 use Spatie\Activitylog\Models\Activity;
 
 /**
@@ -250,11 +250,10 @@ it('SCHED-06, D-102: ubah kuota dan status menyimpan, toast, badge baru, tetap d
     expect($session->capacity)->toBe(7)->and($session->state)->toBe(SessionState::Closed);
 });
 
-it('SCHED-12, D-103: pembatalan sesi berpendaftar berhasil tanpa mengubah booking dan menghasilkan notifikasi', function () {
+it('SCHED-12, PK-27, PK-28a, D-436, D-453: pembatalan sesi berpendaftar ikut membatalkan pendaftarannya dan menghasilkan notifikasi pembatalan', function () {
     $owner = sessionDoctor();
     $session = ownerSession($owner);
     $appointment = Appointment::factory()->create(['appointment_session_id' => $session->id]);
-    $before = $appointment->refresh()->getRawOriginal();
 
     $page = sessionPage()->click("@edit-session-{$session->id}");
     pickSessionOption($page, 'state', 'Dibatalkan');
@@ -264,8 +263,10 @@ it('SCHED-12, D-103: pembatalan sesi berpendaftar berhasil tanpa mengubah bookin
         ->assertSeeIn("[data-test=\"session-{$session->id}\"] [data-slot=\"badge\"]", 'Dibatalkan');
 
     expect($session->refresh()->state)->toBe(SessionState::Cancelled)
-        ->and($appointment->refresh()->getRawOriginal())->toBe($before);
-    expect($appointment->patient->accountUser->notifications()->sole()->type)->toBe(SessionChanged::class);
+        ->and($appointment->refresh()->status)->toBe(AppointmentStatus::Cancelled)
+        ->and($appointment->cancelled_by_user_id)->toBe($owner->id)
+        ->and($appointment->cancellation_reason)->toBe('Sesi dibatalkan oleh klinik.');
+    expect($appointment->patient->accountUser->notifications()->sole()->type)->toBe(AppointmentCancelledWithSession::class);
 });
 
 it('domains/03-schedule-sessions/tests.md §2: keyboard — fokus terlihat, Enter membuka sheet, Enter di field mengirim, fokus kembali ke pemicu', function () {

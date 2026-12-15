@@ -12,6 +12,7 @@ return [
     'not_future' => 'Sesi harus dimulai di masa depan.',
     'started' => 'Jam sesi yang sudah dimulai tidak dapat diubah.',
     'finished' => 'Sesi yang sudah selesai tidak dapat diubah.',
+    'patient_in_service' => 'Sesi tidak dapat dibatalkan karena :name sedang diperiksa. Tandai pasien itu Selesai dulu, lalu batalkan sesi.',
     // D-633: geser jam atau tanggal sesi yang membuat pasien beririsan dengan pendaftaran aktif lain miliknya.
     'patient_overlap' => 'Jam sesi tidak bisa diubah karena :name sudah punya pendaftaran lain di jam itu: :reference_number, :date :time di :branch.',
 ];
