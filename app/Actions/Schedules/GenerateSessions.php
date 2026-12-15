@@ -36,8 +36,7 @@ class GenerateSessions
     {
         Doctor::query()->whereKey($doctorId)->lockForUpdate()->firstOrFail();
         $schedules = PracticeSchedule::query()->issuable()->where('doctor_id', $doctorId)->with('branch.scheduleExceptions')->orderBy('id')->get();
-        // Slot hari ini yang sudah lewat masih terbit, jadi sesi sejak awal hari lokal (paling jauh sehari) ikut dibandingkan.
-        $stored = new DoctorStoredSessions($doctorId, $now->subDay());
+        $stored = new DoctorStoredSessions($doctorId, $now);
         $occupied = $stored->activeIntervals();
         $createdCount = 0;
 
@@ -51,7 +50,8 @@ class GenerateSessions
                 $slot->overlaps($occupiedTimes) ? $skipped[] = $slot : $accepted[] = $slot;
             }
 
-            $createdCount += $this->insertSessions($schedule, $accepted, $now);
+            $this->insertSessions($schedule, $accepted, $now);
+            $createdCount += count($accepted);
             $this->logSkippedSlots($schedule, $skipped);
             array_push($occupied, ...array_map(fn (ScheduleSlot $slot): array => $slot->interval(), $accepted));
         }
@@ -60,16 +60,13 @@ class GenerateSessions
     }
 
     /** @param list<ScheduleSlot> $slots */
-    private function insertSessions(PracticeSchedule $schedule, array $slots, CarbonImmutable $now): int
+    private function insertSessions(PracticeSchedule $schedule, array $slots, CarbonImmutable $now): void
     {
-        $createdCount = 0;
         foreach (array_chunk($slots, self::INSERT_CHUNK_SIZE) as $chunk) {
-            $createdCount += AppointmentSession::query()->insertOrIgnore(
+            AppointmentSession::query()->insert(
                 array_map(fn (ScheduleSlot $slot): array => $this->sessionAttributes($schedule, $slot, $now), $chunk),
             );
         }
-
-        return $createdCount;
     }
 
     /** @param list<ScheduleSlot> $slots urut jam mulai */
@@ -97,6 +94,8 @@ class GenerateSessions
             'practice_schedule_id' => $schedule->id,
             'starts_at' => $slot->startsAt->toDateTimeString(),
             'ends_at' => $slot->endsAt->toDateTimeString(),
+            'issued_starts_at' => $slot->startsAt->toDateTimeString(),
+            'issued_ends_at' => $slot->endsAt->toDateTimeString(),
             'capacity' => $schedule->default_capacity,
             'state' => SessionState::Open->value,
             'queue_version' => 0,

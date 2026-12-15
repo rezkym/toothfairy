@@ -13,8 +13,7 @@ use Carbon\CarbonImmutable;
 class PracticeScheduleSlots
 {
     /**
-     * Slot dari hari ini (tanggal lokal cabang) sampai batas pemesanan, tanpa tanggal pengecualian, urut jam mulai. Slot hari ini yang
-     * sudah lewat ikut.
+     * Slot yang belum mulai, dari hari ini (tanggal lokal cabang) sampai batas pemesanan, tanpa tanggal pengecualian, urut jam mulai.
      *
      * @return list<ScheduleSlot>
      */
@@ -57,6 +56,7 @@ class PracticeScheduleSlots
     {
         $exceptionDates = $schedule->branch->scheduleExceptions->where('doctor_id', $schedule->doctor_id)
             ->map(fn (ScheduleException $exception): string => $exception->date->toDateString())->all();
+        $now = CarbonImmutable::now('UTC');
         $slots = [];
         for ($date = $firstDate; $date->lessThanOrEqualTo($lastDate); $date = $date->addDay()) {
             if ($date->dayOfWeekIso === $schedule->day_of_week && ! in_array($date->toDateString(), $exceptionDates, true)) {
@@ -64,7 +64,7 @@ class PracticeScheduleSlots
             }
         }
 
-        return $slots;
+        return array_values(array_filter($slots, fn (ScheduleSlot $slot): bool => $slot->startsAt->greaterThan($now)));
     }
 
     /** @return list<ScheduleSlot> */

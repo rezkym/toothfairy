@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\SessionState;
 use App\Models\AppointmentSession;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Sesi tersimpan satu dokter di semua cabang, dibaca dengan satu query untuk dibandingkan dengan slot jadwal. Pemanggil wajib sudah
@@ -18,24 +19,29 @@ final class DoctorStoredSessions
     /** @var list<array{int|null, array{int, int}}> id jadwal asal dan interval sesi yang tidak Dibatalkan */
     private array $active = [];
 
-    /** @param int|null $exceptSessionId sesi yang sedang diubah: jamnya tidak dihitung, slot asalnya tetap dianggap sudah terbit */
+    /**
+     * Sesi yang jamnya atau slot asalnya berakhir sesudah `$endingAfter`: sesi yang dimajukan dan sudah selesai tetap mengingat slot asal
+     * yang masih mendatang.
+     *
+     * @param  int|null  $exceptSessionId  sesi yang sedang diubah: jamnya tidak dihitung, slot asalnya tetap dianggap sudah terbit
+     */
     public function __construct(int $doctorId, CarbonImmutable $endingAfter, ?int $exceptSessionId = null)
     {
-        $rows = AppointmentSession::query()->where('doctor_id', $doctorId)->where('ends_at', '>', $endingAfter)
-            ->toBase()->get(['id', 'practice_schedule_id', 'starts_at', 'ends_at', 'state']);
+        $rows = AppointmentSession::query()->where('doctor_id', $doctorId)
+            ->where(fn (Builder $query) => $query->where('ends_at', '>', $endingAfter)->orWhere('issued_ends_at', '>', $endingAfter))
+            ->toBase()->get(['id', 'practice_schedule_id', 'starts_at', 'ends_at', 'issued_starts_at', 'issued_ends_at', 'state']);
         foreach ($rows as $row) {
-            $interval = [self::timestamp($row->starts_at), self::timestamp($row->ends_at)];
             $scheduleId = $row->practice_schedule_id === null ? null : (int) $row->practice_schedule_id;
-            if ($scheduleId !== null) {
-                $this->issuedSlots[self::slotKey($scheduleId, $interval)] = true;
+            if ($scheduleId !== null && $row->issued_starts_at !== null) {
+                $this->issuedSlots[self::slotKey($scheduleId, self::interval($row->issued_starts_at, $row->issued_ends_at))] = true;
             }
             if ($row->state !== SessionState::Cancelled->value && (int) $row->id !== $exceptSessionId) {
-                $this->active[] = [$scheduleId, $interval];
+                $this->active[] = [$scheduleId, self::interval($row->starts_at, $row->ends_at)];
             }
         }
     }
 
-    /** Satu-satunya syarat "slot sudah pernah terbit": ada sesi, status apa pun, dari jadwal itu dengan jam mulai dan selesai yang sama. */
+    /** Satu-satunya syarat "slot sudah pernah terbit": ada sesi, status apa pun, yang mengingat slot jadwal itu (jam mulai dan selesai saat terbit). */
     public function hasIssued(ScheduleSlot $slot): bool
     {
         return isset($this->issuedSlots[self::slotKey($slot->practiceScheduleId, $slot->interval())]);
@@ -64,8 +70,9 @@ final class DoctorStoredSessions
         return $scheduleId.'|'.$interval[0].'|'.$interval[1];
     }
 
-    private static function timestamp(string $utc): int
+    /** @return array{int, int} */
+    private static function interval(string $startsAtUtc, string $endsAtUtc): array
     {
-        return CarbonImmutable::parse($utc, 'UTC')->getTimestamp();
+        return [CarbonImmutable::parse($startsAtUtc, 'UTC')->getTimestamp(), CarbonImmutable::parse($endsAtUtc, 'UTC')->getTimestamp()];
     }
 }

@@ -116,7 +116,7 @@ class EnsureNoOverlappingDoctorSession
      */
     private function firstClash(PracticeSchedule $schedule, array $slots, Collection $issuable, DoctorStoredSessions $stored): ?ScheduleSlot
     {
-        $slots = $this->unissuedFutureSlots($slots, $stored);
+        $slots = $this->unissuedSlots($slots, $stored);
         if ($slots === []) {
             return null;
         }
@@ -140,7 +140,7 @@ class EnsureNoOverlappingDoctorSession
     }
 
     /**
-     * Slot yang benar-benar masih akan terbit: belum mulai, belum pernah terbit, dan tidak akan dilewati generator karena sesi tersimpan.
+     * Slot yang benar-benar masih akan terbit: belum pernah terbit dan tidak akan dilewati generator karena sesi tersimpan.
      *
      * @param  list<ScheduleSlot>  $slots
      * @return list<ScheduleSlot>
@@ -149,18 +149,16 @@ class EnsureNoOverlappingDoctorSession
     {
         $occupied = new OccupiedTimes($stored->activeIntervals());
 
-        return array_values(array_filter($this->unissuedFutureSlots($slots, $stored), fn (ScheduleSlot $slot): bool => ! $slot->overlaps($occupied)));
+        return array_values(array_filter($this->unissuedSlots($slots, $stored), fn (ScheduleSlot $slot): bool => ! $slot->overlaps($occupied)));
     }
 
     /**
      * @param  list<ScheduleSlot>  $slots
      * @return list<ScheduleSlot>
      */
-    private function unissuedFutureSlots(array $slots, DoctorStoredSessions $stored): array
+    private function unissuedSlots(array $slots, DoctorStoredSessions $stored): array
     {
-        $now = CarbonImmutable::now('UTC');
-
-        return array_values(array_filter($slots, fn (ScheduleSlot $slot): bool => $slot->startsAt->greaterThan($now) && ! $stored->hasIssued($slot)));
+        return array_values(array_filter($slots, fn (ScheduleSlot $slot): bool => ! $stored->hasIssued($slot)));
     }
 
     /** @return Collection<int, PracticeSchedule> */

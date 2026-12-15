@@ -210,14 +210,18 @@ class SaveSession
 
     private function ensureNoConflict(AppointmentSession $session): void
     {
+        // Sesi Dibatalkan tidak menempati jam dokter, baik sebagai calon maupun sebagai pembanding.
+        if ($session->state === SessionState::Cancelled) {
+            return;
+        }
+
         $hasSameStart = AppointmentSession::query()->where('doctor_id', $session->doctor_id)->where('starts_at', $session->starts_at)
+            ->where('state', '!=', SessionState::Cancelled)
             ->when($session->exists, fn (Builder $query) => $query->whereKeyNot($session->id))->exists();
         if ($hasSameStart) {
             throw ValidationException::withMessages(['start_time' => trans('sessions.duplicate')]);
         }
-        if ($session->state !== SessionState::Cancelled) {
-            $this->ensureNoOverlappingDoctorSession->handleSession($session);
-        }
+        $this->ensureNoOverlappingDoctorSession->handleSession($session);
     }
 
     /** @return array<string, mixed> */

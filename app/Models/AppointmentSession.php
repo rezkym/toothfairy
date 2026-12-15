@@ -15,18 +15,20 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['doctor_id', 'branch_id', 'practice_schedule_id', 'starts_at', 'ends_at', 'capacity', 'state', 'current_appointment_id', 'queue_version'])]
+#[Fillable(['doctor_id', 'branch_id', 'practice_schedule_id', 'starts_at', 'ends_at', 'issued_starts_at', 'issued_ends_at', 'capacity', 'state', 'current_appointment_id', 'queue_version'])]
 class AppointmentSession extends Model
 {
     /** @use HasFactory<AppointmentSessionFactory> */
     use HasFactory;
 
-    /** @return array{starts_at: 'datetime', ends_at: 'datetime', state: SessionState::class} */
+    /** @return array{starts_at: 'datetime', ends_at: 'datetime', issued_starts_at: 'datetime', issued_ends_at: 'datetime', state: SessionState::class} */
     protected function casts(): array
     {
         return [
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
+            'issued_starts_at' => 'datetime',
+            'issued_ends_at' => 'datetime',
             'state' => SessionState::class,
         ];
     }
