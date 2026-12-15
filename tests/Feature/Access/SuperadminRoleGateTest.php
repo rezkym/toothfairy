@@ -23,7 +23,9 @@ dataset('srg-routes', [
     'pengguna daftar' => ['users.manage', 'get', 'admin.users.index', []],
     'pengguna buat' => ['users.manage', 'post', 'admin.users.store', []],
     'pengaturan lihat' => ['settings.manage', 'get', 'admin.settings.index', []],
-    'pengaturan simpan' => ['settings.manage', 'patch', 'admin.settings.update', []],
+    'masa simpan audit simpan' => ['settings.manage', 'patch', 'admin.settings.audit-retention.update', []],
+    'kontak bantuan simpan' => ['settings.manage', 'patch', 'admin.settings.help-contact.update', []],
+    'kuota semua cabang simpan' => ['settings.manage', 'patch', 'admin.settings.session-quotas.update-all', []],
     'kondisi gigi daftar' => ['settings.manage', 'get', 'admin.tooth-conditions.index', []],
     'kondisi gigi buat' => ['settings.manage', 'post', 'admin.tooth-conditions.store', []],
     'teks persetujuan daftar' => ['consent-texts.manage', 'get', 'admin.consent-texts.index', []],
@@ -84,18 +86,21 @@ it('D-439, ACCESS-09, D-628: Admin cabang tetap tidak membuat cabang dan tidak m
 
     $this->actingAs($admin)->postJson(route('admin.branches.store'), ['name' => 'Cabang X'])->assertForbidden();
     $this->patchJson(route('admin.doctors.status.update', $doctor), ['is_active' => false])->assertForbidden();
-    // Dulu 403 (hanya Superadmin); kini sampai ke validasi karena hak Admin cabang diperluas [D-628].
+    // Sampai ke validasi karena Admin cabang boleh membuat dokter dan akun asisten dalam lingkup cabangnya [D-628].
     $this->postJson(route('admin.doctors.store'))->assertUnprocessable();
     $this->postJson(route('admin.users.store'))->assertUnprocessable();
     $this->putJson(route('admin.doctors.branches.update', $doctor), ['branch_ids' => [$branch->id]])->assertRedirect();
 });
 
-it('D-439, D-577: Admin cabang tetap tidak membuka pengaturan sistem, kondisi gigi, teks persetujuan, dan WhatsApp', function () {
+it('D-439, D-577, D-625: Admin cabang tetap tidak mengubah pengaturan lain dan tidak membuka kondisi gigi, teks persetujuan, dan WhatsApp', function () {
     $admin = User::factory()->withCurrentConsent()->adminOf(Branch::factory()->create())->create();
 
-    foreach (['admin.settings.index', 'admin.tooth-conditions.index', 'admin.consent-texts.index', 'admin.whatsapp.show'] as $route) {
+    foreach (['admin.tooth-conditions.index', 'admin.consent-texts.index', 'admin.whatsapp.show'] as $route) {
         $this->withoutVite()->actingAs($admin)->get(route($route))->assertForbidden();
     }
+    $this->patchJson(route('admin.settings.audit-retention.update'), ['log_name' => 'auth', 'retention' => 2])->assertForbidden();
+    $this->patchJson(route('admin.settings.help-contact.update'), ['help_contact_phone' => '0751123456'])->assertForbidden();
+    $this->patchJson(route('admin.settings.session-quotas.update-all'), ['initial_capacity' => 6, 'max_capacity' => 12])->assertForbidden();
     $this->post(route('admin.whatsapp.pairing-reset'))->assertForbidden();
     Http::assertNothingSent();
 });
