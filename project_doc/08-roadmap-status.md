@@ -96,7 +96,7 @@ Urutan jalan gelombang 2 (paling banyak dua mandor bersamaan): paket `G2-cabang`
 | PK-03 | Level log per lingkungan (digabung dengan PK-01) | Keamanan dan konfigurasi | G1 | G1-keamanan | — | di staging |
 | PK-04 | Pembatas laju verifikasi OTP dan reset sandi | Keamanan dan konfigurasi | G1 | G1-keamanan | — | di staging |
 | PK-05 | Alamat asli pengunjung lewat proxy tepercaya | Keamanan dan konfigurasi | G1 | G1-keamanan | — | di staging |
-| PK-06 | Perluasan hak Admin cabang | Akses dan organisasi | G2 | G2-cabang | PK-09 (bagian zona waktu) | belum |
+| PK-06 | Perluasan hak Admin cabang | Akses dan organisasi | G2 | G2-cabang | PK-09 (bagian zona waktu) | di pre-staging |
 | PK-07 | Hapus izin langsung per akun | Akses dan organisasi | G1 | G1-hak-akses | — | di staging |
 | PK-08 | Kebijakan WhatsApp per cabang untuk Admin cabang (digabung dengan PK-44.10) | Akses dan organisasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.3, PK-07 | belum |
 | PK-09 | Zona waktu cabang hanya WIB, WITA, WIT | Akses dan organisasi | G1 | G1-cabang | — | di staging |
@@ -105,7 +105,7 @@ Urutan jalan gelombang 2 (paling banyak dua mandor bersamaan): paket `G2-cabang`
 | PK-12 | Izin edit rekam medis paling lama 30 hari | Akses dan organisasi | G1 | G1-rekam-medis | — | di staging |
 | PK-13 | Dokter dan asisten menyunting lewat izin edit | Akses dan organisasi | G1 | G1-rekam-medis | — | di staging |
 | PK-14 | Kontak bantuan dan nomor kontak cabang (digabung dengan PK-44.7) | Akses dan organisasi | G1 | G1-cabang | — | di staging |
-| PK-15 | Jam buka cabang | Akses dan organisasi | G2 | G2-cabang | — | belum |
+| PK-15 | Jam buka cabang | Akses dan organisasi | G2 | G2-cabang | — | di pre-staging |
 | PK-16 | Hak ubah rekam medis dan masa simpan audit | Akses dan organisasi | G1 | G1-rekam-medis | — | di staging |
 | PK-17a | Jeda kirim ulang OTP dan teks gagal (sama dengan PK-44.1) | Auth dan akun | G3 | ditetapkan sebelum gelombang dimulai | PK-14 (bagian teks gagal dengan nomor) | belum |
 | PK-17b | Coba ulang OTP di layanan dan hasil kirim (sama dengan PK-44.6) | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.2, PK-44.4, PK-44.5 | belum |
@@ -122,7 +122,7 @@ Urutan jalan gelombang 2 (paling banyak dua mandor bersamaan): paket `G2-cabang`
 | PK-28a | Sesi batal membatalkan pendaftaran otomatis (digabung dengan PK-27) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | belum |
 | PK-28b | Notifikasi website dan daftar terdampak sesi batal (digabung dengan PK-27) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | belum |
 | PK-28W | Pesan WhatsApp karena sesi dibatalkan | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.8, PK-44.9, PK-44.P | belum |
-| PK-29 | Kuota awal dan batas per cabang | Jadwal, sesi, dan pendaftaran | G2 | G2-cabang | — | belum |
+| PK-29 | Kuota awal dan batas per cabang | Jadwal, sesi, dan pendaftaran | G2 | G2-cabang | — | di pre-staging |
 | PK-30 | Jadwal mundur dan tampilannya | Jadwal, sesi, dan pendaftaran | G3 | ditetapkan sebelum gelombang dimulai | PK-15 (bagian batas menit sesi manual) | belum |
 | PK-31 | Tidak ada pendaftaran aktif beririsan | Jadwal, sesi, dan pendaftaran | G2 | G2-antrean | — | di pre-staging |
 | PK-32 | Alasan wajib saat pindah jadwal | Jadwal, sesi, dan pendaftaran | G2 | G2-antrean | — | di pre-staging |
@@ -168,7 +168,7 @@ Urutan jalan gelombang 2 (paling banyak dua mandor bersamaan): paket `G2-cabang`
 | PK-56 | Pecah test kebocoran, lepas component | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-57 | Seeder patuh aturan dan isi ulang basis data | Desain dan engineering | Terakhir | ditetapkan sebelum gelombang dimulai | PK-15, PK-58, PK-22, PK-24, PK-31 | belum |
 | PK-58 | Sesi wajib di dalam jam buka cabang | Jadwal, sesi, dan pendaftaran | G3 | ditetapkan sebelum gelombang dimulai | PK-15 | belum |
-| PK-59 | Urutan aria-describedby galat lalu bantuan di form delegasi dan isian kuota | Desain dan engineering | G2 | G2-cabang | — | belum |
+| PK-59 | Urutan aria-describedby galat lalu bantuan di form delegasi dan isian kuota | Desain dan engineering | G2 | G2-cabang | — | di pre-staging |
 | PK-60 | Policy persetujuan perubahan rekam medis memakai titik keputusan peran VisitPolicy | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
 
 ### Catatan butir
