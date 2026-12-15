@@ -45,3 +45,42 @@ it('PK-15, ui.md §2.1: nama cabang pendek tetap utuh per kata dengan dua tombol
         }
     }
 });
+
+const BRANCH_BUTTON_POSITION_FRAMES = <<<'JS'
+(id) => new Promise((resolve) => {
+    const seen = new Set();
+    let frames = 0;
+    const tick = () => {
+        const box = document.querySelector(`[data-test="edit-branch-${id}"]`).getBoundingClientRect();
+        seen.add([Math.round(box.x * 10), Math.round(box.y * 10), Math.round(box.width * 10), Math.round(box.height * 10)].join(','));
+
+        if (++frames < 40) {
+            requestAnimationFrame(tick);
+        } else {
+            resolve([...seen]);
+        }
+    };
+    tick();
+})
+JS;
+
+it('PK-15, design/04-components/03-tables-lists.md §Tabel: tombol Ubah tidak bergeser antar frame untuk nama panjang dan alamat sedang di 390/768/1440', function () {
+    $clinic = Clinic::factory()->create();
+    $branch = Branch::factory()->create([
+        'clinic_id' => $clinic->id,
+        'name' => str_repeat('Cabang Nama Sangat Panjang ', 2),
+        // Alamat sedang (44 huruf): di 768 px tepat di batas dua baris, tempat tombol "Tampilkan selengkapnya" muncul dan hilang.
+        'address' => 'Jalan Merdeka Raya Nomor 12 Kota Padang Jala',
+        'timezone' => 'Asia/Jakarta',
+    ]);
+    $admin = User::factory()->withCurrentConsent()->create();
+    $admin->assignRole('superadmin');
+    test()->actingAs($admin);
+    $page = visit('/admin/branches');
+
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent("@edit-branch-{$branch->id}");
+
+        expect($page->script('() => ('.BRANCH_BUTTON_POSITION_FRAMES.")({$branch->id})"))->toHaveCount(1, "lebar {$width}: posisi tombol Ubah berganti antar frame");
+    }
+});

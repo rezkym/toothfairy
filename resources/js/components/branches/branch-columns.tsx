@@ -61,7 +61,9 @@ export const branchColumns = columnHelper.columns([
             row.original.address === null ? (
                 '—'
             ) : (
-                <ExpandableText>{row.original.address}</ExpandableText>
+                <div className="md:min-w-48">
+                    <ExpandableText>{row.original.address}</ExpandableText>
+                </div>
             ),
         meta: {
             cell: 'col-start-1 row-start-2 min-w-0 text-sm text-muted-foreground',
