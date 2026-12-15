@@ -83,6 +83,7 @@ it('OPS-07, D-77: ubah cabang membuka sheet berisi nilai saat ini, menyimpan, la
         ->assertValue('#address', 'Alamat lama')
         ->assertSeeIn('#timezone', 'WITA — Asia/Makassar')
         ->assertAttribute('#is_active', 'aria-checked', 'true')
+        ->assertScript('() => { const box = document.querySelector("#is_active").getBoundingClientRect(); const text = document.createRange(); text.selectNodeContents(document.querySelector(\'label[for="is_active"]\')); const label = text.getBoundingClientRect(); return Math.abs((box.top + box.bottom) / 2 - (label.top + label.bottom) / 2) <= 2; }', true)
         ->fill('#name', 'Cabang Baru')
         ->fill('#address', 'Alamat baru')
         ->press('@save-branch-button')

@@ -25,6 +25,10 @@ import { store, update } from '@/routes/admin/branches/opening-exceptions';
 
 const FIELDS = ['date', 'is_closed', 'opens_at', 'closes_at', 'reason'];
 
+/** Segmented control (design/04-components/01-buttons-forms.md §2): kelas yang sama dengan `account-transfer-dialog.tsx` dan `report-filters.tsx`. */
+const SEGMENT =
+    'h-11 flex-1 px-2 text-sm first:rounded-full last:rounded-full rounded-full hover:bg-card hover:text-foreground data-[state=on]:bg-tab-active data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-tab-active data-[state=on]:hover:text-primary-foreground md:h-10';
+
 /** Panjang maksimum keterangan = batas kolom `reason` (domains/02-access-organization/data.md §1.10, D-622). */
 const MAX_REASON_LENGTH = 255;
 
@@ -129,7 +133,6 @@ function ExceptionBody({
                 <ToggleGroup
                     id="is_closed"
                     type="single"
-                    variant="outline"
                     value={kind}
                     onValueChange={(value) => {
                         // Radix mengosongkan nilai saat item terpilih ditekan lagi; jenis selalu satu dari dua.
@@ -142,12 +145,12 @@ function ExceptionBody({
                     aria-describedby={
                         errors.is_closed ? 'is_closed-error' : undefined
                     }
-                    className="w-full"
+                    className="w-full gap-1 rounded-full bg-muted p-1"
                 >
-                    <ToggleGroupItem value="closed" className="flex-1">
+                    <ToggleGroupItem value="closed" className={SEGMENT}>
                         Tutup
                     </ToggleGroupItem>
-                    <ToggleGroupItem value="open" className="flex-1">
+                    <ToggleGroupItem value="open" className={SEGMENT}>
                         Buka lebih lama
                     </ToggleGroupItem>
                 </ToggleGroup>

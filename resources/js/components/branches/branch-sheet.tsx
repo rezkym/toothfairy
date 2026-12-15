@@ -63,7 +63,7 @@ function ActiveField({
                 />
                 <Label
                     htmlFor="is_active"
-                    className="min-h-11 flex-1 text-base"
+                    className="flex min-h-11 flex-1 items-center text-base break-words"
                 >
                     Cabang aktif
                 </Label>

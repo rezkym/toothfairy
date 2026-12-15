@@ -69,6 +69,28 @@ function renderDialog(exception: OpeningException | null = null) {
 }
 
 describe('OpeningExceptionDialog (D-621)', () => {
+    // design/04-components/01-buttons-forms.md §2 (segmented control): pilihan "Jenis" memakai segmen pil seperti dialog pindah akun dan filter laporan;
+    // pilihan aktif mengganti latar dan warna teks, tidak hanya latar pucat.
+    it('"Jenis" memakai segmen pil: trek muted membulat dan pilihan aktif berlatar warna tab aktif dengan teks terang', () => {
+        renderDialog();
+
+        const closed = screen.getByRole('radio', { name: 'Tutup' });
+        const group = closed.parentElement!;
+
+        expect(group.className).toContain('rounded-full');
+        expect(group.className).toContain('bg-muted');
+        [
+            closed,
+            screen.getByRole('radio', { name: 'Buka lebih lama' }),
+        ].forEach((item) => {
+            expect(item.className).toContain('rounded-full');
+            expect(item.className).toContain('data-[state=on]:bg-tab-active');
+            expect(item.className).toContain(
+                'data-[state=on]:text-primary-foreground',
+            );
+        });
+    });
+
     it('tambah: judul, isian Tanggal bertipe date, Jenis Tutup terpilih, tanpa isian jam, Keterangan opsional, satu tombol utama', () => {
         renderDialog();
 
