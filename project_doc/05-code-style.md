@@ -85,7 +85,7 @@ Contoh lain: `app/Jobs/SendPasswordResetOtp.php:60–62` (return awal bila tanta
 
 | Situasi | Cara | Contoh di kode |
 |---|---|---|
-| Input atau aturan bisnis yang bisa diperbaiki pengguna | `ValidationException::withMessages([...])` dengan pesan Indonesia dari `lang/id/*.php`; tampil di dekat isian (status 422 untuk JSON, 302 dengan `errors` untuk Inertia) | `ApproveAppointment.php:44–46`; `AppointmentStatus.php:114–127` |
+| Input atau aturan bisnis yang bisa diperbaiki pengguna | `ValidationException::withMessages([...])` dengan pesan Indonesia dari `lang/id/*.php`; tampil di dekat isian (status 422 untuk JSON, 302 dengan `errors` untuk Inertia) | `ApproveAppointment.php:44–46`; `AppointmentStatus.php:147–161` |
 | Tanpa izin atau peran | Policy menolak: 403 | `AppointmentPolicy.php:46–48` |
 | Di luar lingkup (data yang pemanggil tidak berhak tahu keberadaannya) | Policy `Response::denyAsNotFound()` atau `findOrFail` dengan binding terlingkup: 404 | `AppointmentPolicy.php:50–51` |
 | Gagal integrasi (WhatsApp) | Lempar exception spesifik; job menangani retry; UI menampilkan status jujur | `SendPasswordResetOtp.php:64–72` (`WhatsappServiceUnavailable`) |
@@ -114,7 +114,7 @@ Nama deskriptif, boleh panjang, tanpa singkatan yang tidak umum.
 |---|---|---|
 | Variabel | Kata benda, camelCase (PHP dan TS) | `$nextQueueNumber` (`ApproveAppointment.php:55`) |
 | Boolean | Awalan `is`, `has`, `can`, `should` | `isOpenForApproval()` (`app/Models/AppointmentSession.php:57`), `hasActivePractice()` (`:47`) |
-| Function / method | Kata kerja + objek | `ensureCanTransitionTo()` (`AppointmentStatus.php:114`), `nextQueueNumber()` (`app/Models/AppointmentSession.php:99`) |
+| Function / method | Kata kerja + objek | `ensureCanTransitionTo()` (`AppointmentStatus.php:147`), `nextQueueNumber()` (`app/Models/AppointmentSession.php:99`) |
 | Collection / array | Jamak | `$sessions` (`ApproveAppointment.php:28`), `$practices` (`AppointmentApprovalController.php:34`) |
 | Class | Kata benda, PascalCase | `AppointmentPolicy` (`app/Policies/AppointmentPolicy.php:11`), `ClinicClock` (`app/Support/ClinicClock.php:7`) |
 | Action | KataKerja + Objek, satu method `handle()` | `app/Actions/Appointments/ApproveAppointment.php:16,24` |
@@ -150,7 +150,7 @@ Enum backed `string` ada di `app/Enums/`; label UI diambil dari `label()` bila e
 
 ### 2.4 Pesan validasi
 
-Pesan validasi Indonesia dirakit dari kalimat dasar per aturan di `lang/id/validation.php` (pola `:Attribute wajib disetujui.`, `lang/id/validation.php:15`), nama atribut yang terbaca di bagian `attributes` (`lang/id/validation.php:198`), dan parameter aturan di FormRequest. Pakai `attributes()` bila nama atribut khusus perlu dipetakan ke label terjemahan dan `messages()` bila aturan memerlukan kunci terjemahan khusus. Contohnya `app/Http/Requests/Admin/UpdateBranchRequest.php:48–50` dan `app/Http/Requests/Admin/SessionQuotaRequest.php:22–33`. Simpan kalimatnya di `lang/id/*.php` terkait. Dua pengecualian literal yang sudah disetujui ada di `app/Support/PhoneNumber.php:24` untuk nomor HP dan `app/Enums/AppointmentStatus.php:120–126` untuk transisi status. Kata baku dan pola kalimat ada di [design/05-ux-writing.md](design/05-ux-writing.md).
+Pesan validasi Indonesia dirakit dari kalimat dasar per aturan di `lang/id/validation.php` (pola `:Attribute wajib disetujui.`, `lang/id/validation.php:15`), nama atribut yang terbaca di bagian `attributes` (`lang/id/validation.php:200`), dan parameter aturan di FormRequest. Pakai `attributes()` bila nama atribut khusus perlu dipetakan ke label terjemahan dan `messages()` bila aturan memerlukan kunci terjemahan khusus. Contohnya `app/Http/Requests/Admin/UpdateBranchRequest.php:38–41` dan `app/Http/Requests/Admin/SessionQuotaRequest.php:22–33`. Simpan kalimatnya di `lang/id/*.php` terkait. Dua pengecualian literal yang sudah disetujui ada di `app/Support/PhoneNumber.php:24` untuk nomor HP dan `app/Enums/AppointmentStatus.php:153–160` untuk transisi status. Kata baku dan pola kalimat ada di [design/05-ux-writing.md](design/05-ux-writing.md).
 
 ## 3. Laravel
 

@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: apa batas, aturan, status, dan istilah service WhatsApp serta pengiriman OTP dan pemberitahuan lewat WhatsApp. |
-| Sumber kebenaran | `whatsapp-service/src/`, `app/Integrations/`, `app/Jobs/SendPasswordResetOtp.php`, `app/Actions/Otp/`, `config/services.php:33-41`, `config/clinic.php:28-37` |
+| Sumber kebenaran | `whatsapp-service/src/`, `app/Integrations/`, `app/Jobs/SendPasswordResetOtp.php`, `app/Actions/Otp/`, `config/services.php:33-41`, `config/clinic.php:34-49` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [backend.md](backend.md), [data.md](data.md), [ui.md](ui.md), [tests.md](tests.md), [01-auth-account/spec.md](../01-auth-account/spec.md), [09-notifications/spec.md](../09-notifications/spec.md), [11-admin-settings/spec.md](../11-admin-settings/spec.md), [10-reports-audit/spec.md](../10-reports-audit/spec.md), [02-architecture.md](../../02-architecture.md), [04-security-privacy.md](../../04-security-privacy.md), [09-open-items.md](../../09-open-items.md) |
 
@@ -79,7 +79,7 @@ Kolom "diuji di" menaut ke [tests.md](tests.md).
 | OPS-04 | Koneksi disconnected atau logout diketahui; ada proses re-pairing. | Halaman status + QR + pairing ulang (Superadmin) di [11-admin-settings](../11-admin-settings/ui.md); tanpa peringatan proaktif (`routes/console.php:14-18` tanpa jadwal WhatsApp). | Lonceng bila sambungan bermasalah lebih dari 3 menit dan saat pulih; Admin cabang mengelola sesi cabangnya. | tests.md §1, §2 |
 | OPS-05 | Audit mencatat aktivitas sensitif. | Pairing ulang diaudit kelompok `whatsapp` (`app/Actions/Admin/ResetWhatsappPairing.php:39-43`). | Semua aksi tulis WhatsApp diaudit. | Dimiliki [10-reports-audit](../10-reports-audit/spec.md) |
 | OPS-08 | Saat service gagal, pasien mendapat informasi dan diarahkan ke pemulihan berbantuan. | Hanya cek awal sebelum kirim (§4.4); kegagalan setelah itu tidak diberitahukan ke pasien. | Hasil kirim nyata ditampilkan dengan anti-enumerasi (§4.11). | tests.md §1 (TC-32) |
-| AUTH-10, AUTH-11 (bagian pengiriman) | Kode OTP dikirim lewat WhatsApp; jeda kirim ulang dan coba ulang kirim terbatas. | Jeda kirim ulang 60 dtk (`config/clinic.php:32`); 3 percobaan, jeda 10 dan 30 dtk (`SendPasswordResetOtp.php:31-34`). | Jeda kirim ulang bertahap dan coba ulang di service; angkanya di [01-auth-account AUTH-11](../01-auth-account/spec.md#3-kebutuhan). Aturan Lupa sandi dimiliki [01-auth-account](../01-auth-account/spec.md). | tests.md §1 (TC-32, TC-33) |
+| AUTH-10, AUTH-11 (bagian pengiriman) | Kode OTP dikirim lewat WhatsApp; jeda kirim ulang dan coba ulang kirim terbatas. | Jeda kirim ulang 60 dtk (`config/clinic.php:38`); 3 percobaan, jeda 10 dan 30 dtk (`SendPasswordResetOtp.php:31-34`). | Jeda kirim ulang bertahap dan coba ulang di service; angkanya di [01-auth-account AUTH-11](../01-auth-account/spec.md#3-kebutuhan). Aturan Lupa sandi dimiliki [01-auth-account](../01-auth-account/spec.md). | tests.md §1 (TC-32, TC-33) |
 | (baru, tanpa ID lama) | Pemberitahuan perubahan pendaftaran lewat WhatsApp: sisi service (jenis kiriman, antrean, coba ulang, callback). | Tidak ada endpoint pemberitahuan; kanal pemberitahuan hanya `database`. | §4.12. Isi dan teks milik [09-notifications](../09-notifications/spec.md); aturan penerima milik [01-auth-account](../01-auth-account/spec.md). | tests.md §3 (rancangan) |
 | (baru, tanpa ID lama) | Halaman "Antrean pesan WhatsApp" dan peringatan sambungan. | Tidak ada. | [ui.md](ui.md) §1, §2; §4.15. | tests.md §3 (rancangan) |
 
@@ -129,12 +129,12 @@ Catatan ID: OPS-06 dihapus. OPS-07 dan OPS-09 dimiliki [11-admin-settings](../11
 
 | Parameter | Nilai | Sumber |
 |---|---|---|
-| Berlaku | 5 menit | `config/clinic.php:28` |
-| Salah maksimum | 5 | `config/clinic.php:30` |
-| Jeda kirim ulang | 60 dtk per nomor | `config/clinic.php:32`, limiter `app/Providers/FortifyServiceProvider.php:135-149` |
-| Permintaan | 5 per jam per nomor dan per IP | `config/clinic.php:35` |
+| Berlaku | 5 menit | `config/clinic.php:34` |
+| Salah maksimum | 5 | `config/clinic.php:36` |
+| Jeda kirim ulang | 60 dtk per nomor | `config/clinic.php:38`, limiter `app/Providers/FortifyServiceProvider.php:135-149` |
+| Permintaan | 5 per jam per nomor dan per IP | `config/clinic.php:41` |
 | Panjang kode | 6 digit | `app/Actions/Otp/RequestPasswordResetOtp.php:23` |
-| Token reset | berlaku 15 menit; 64 karakter heksadesimal; disimpan sebagai SHA-256 | `config/clinic.php:37`, `app/Actions/Otp/VerifyPasswordResetOtp.php:19,63-67` |
+| Token reset | berlaku 15 menit; 64 karakter heksadesimal; disimpan sebagai SHA-256 | `config/clinic.php:49`, `app/Actions/Otp/VerifyPasswordResetOtp.php:19,63-67` |
 
 **4.7 Kunci bersama `app:whatsapp-setup`**
 - Dijalankan sekali per lingkungan; mengisi `WHATSAPP_SERVICE_SECRET` di `.env` root dan `whatsapp-service/.env` dengan `bin2hex(random_bytes(32))` (64 hex) tanpa menampilkan, mencatat, atau mengaudit nilainya. Rincian: [backend.md](backend.md) §6.

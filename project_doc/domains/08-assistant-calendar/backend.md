@@ -17,7 +17,7 @@
 | `staff.calendar.appointments.show` | `GET staff/calendar/appointments/{appointment}` | `CalendarAppointmentController@show` | `whereNumber('appointment')` + `can('viewForStaff', 'appointment')` | JSON detail untuk panel Detail |
 | `staff.calendar.appointments.visit-history` | `GET staff/calendar/appointments/{appointment}/visit-history` | `CalendarVisitHistoryController@index` | `whereNumber('appointment')` + `can('viewForStaff', 'appointment')` + `can('medical-records.view')` | JSON riwayat untuk panel Riwayat |
 
-`routes/staff.php:64–67`. Pemilihan varian: `User::usesAssistantCalendar()` benar untuk pengguna berperan `assistant` yang bukan `doctor`, `admin`, atau `superadmin` (`app/Models/User.php:117–120`). Akun ganda tetap memakai `staff/dashboard`. Pilihan kalender untuk akun ganda: lihat [09-open-items.md](../../09-open-items.md) [OQ-68](../../09-open-items.md#oq-68) (terbuka).
+`routes/staff.php:64–67`. Pemilihan varian: `User::usesAssistantCalendar()` benar untuk pengguna berperan `assistant` yang bukan `doctor`, `admin`, atau `superadmin` (`app/Models/User.php:139–142`). Akun ganda tetap memakai `staff/dashboard`. Pilihan kalender untuk akun ganda: lihat [09-open-items.md](../../09-open-items.md) [OQ-68](../../09-open-items.md#oq-68) (terbuka).
 
 ### Route domain lain yang dipanggil kalender
 

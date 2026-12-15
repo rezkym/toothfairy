@@ -50,7 +50,7 @@ Izin dari `database/seeders/RoleAndPermissionSeeder.php:32–38`: `reports.view`
 
 Aturan peran:
 - Tanpa izin atau peran: 403. Di luar lingkup (dokter atau cabang yang tidak berhak diketahui keberadaannya): 404. Aturan umum seluruh aplikasi, lihat [04-security-privacy.md](../../04-security-privacy.md) §Otorisasi berlapis.
-- Superadmin tanpa akses rekam medis: `User::mayViewClinicalRecords()` mensyaratkan bukan Superadmin, punya role dokter atau asisten, dan `medical-records.view` (`app/Models/User.php:89–92`).
+- Superadmin tanpa akses rekam medis: `User::mayViewClinicalRecords()` mensyaratkan bukan Superadmin, punya role dokter atau asisten, dan `medical-records.view` (`app/Models/User.php:111–114`).
 - Admin tanpa cabang ditolak untuk semua kemampuan oleh `Gate::before` (`app/Providers/AppServiceProvider.php:82–87`), termasuk laporan dan audit log.
 - Hak hanya dari role (plus cabang Admin, profil dokter, penugasan asisten); izin langsung per akun tidak ada (D-439). `AuditLogViewerScope::for()` memberi lingkup `all` hanya kepada Superadmin; akun tanpa role admin, dokter, asisten, atau Superadmin mendapat 403 di halaman audit dan lingkupnya gagal-tertutup sebagai lapis kedua (D-581). `Appointment::scopeOperableBy()` dan `DoctorBranch::scopeOperableBy()` memakai `$user->can($permission)`; karena izin langsung tidak ada, hasilnya hanya dari paket role (`app/Models/Appointment.php:113–128`, `app/Models/DoctorBranch.php:21–51`). Aturan akses lengkap: [02-access-organization/spec.md](../02-access-organization/spec.md).
 - Hak Admin cabang atas cabangnya dimiliki [02-access-organization](../02-access-organization/spec.md#43-admin-cabang); di domain ini Admin cabang hanya melihat laporan dan audit cabangnya dan tidak melihat log medis (matriks [§4.2](../02-access-organization/spec.md#42-matriks-hak-akses)).
@@ -167,7 +167,7 @@ Sumber: `app/Http/Controllers/Admin/AuditLogController.php`, `app/Actions/Admin/
 - Semua filter digabung dengan AND di dalam lingkup pemirsa. Aturan umum daftar (paginasi, urut): [design/04-components/04-data-table.md](../../design/04-components/04-data-table.md).
 
 **Pembatasan isi (tolak secara bawaan)**
-- `AuditLogResource::RULES` (`app/Http/Resources/AuditLogResource.php:36–69`) menentukan per kelompok dan per aksi: properti tingkat atas yang tampil (`info`), apakah `before`/`after` tampil (`diff`), dan nama field berubah. Kelompok atau aksi yang tidak terdaftar: semua properti ditolak (`DENY_ALL`, `:26`).
+- `AuditLogResource::RULES` (`app/Http/Resources/AuditLogResource.php:36–74`) menentukan per kelompok dan per aksi: properti tingkat atas yang tampil (`info`), apakah `before`/`after` tampil (`diff`), dan nama field berubah. Kelompok atau aksi yang tidak terdaftar: semua properti ditolak (`DENY_ALL`, `:26`).
 - Kunci properti yang namanya memuat `password`, `otp`, `token`, `secret`, atau `hash` dibuang di kedalaman berapa pun (`:23`).
 - Nilai klinis, nilai identitas pasien, dan nama berkas asli tidak pernah dikirim ke siapa pun. Untuk kelompok medis dan data pasien yang `restricted`, hanya metadata (siapa, kapan, apa, ID objek) dan nama field yang berubah yang tampil.
 - Pembatasan sama untuk semua pemegang, tanpa memandang izin klinis lain.

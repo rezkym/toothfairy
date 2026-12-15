@@ -35,11 +35,11 @@ Daftar `patient.visits.index` tidak pernah memuat odontogram (`PatientVisitListR
 
 | Nama | Metode + URL | Controller@aksi | Gerbang | Keterangan |
 |---|---|---|---|---|
-| `admin.tooth-conditions.index` | `GET /admin/tooth-conditions` | `Admin\ToothConditionController@index` | `Gate::authorize('viewAny', ToothCondition::class)` di controller (`ToothConditionController.php:22`) | Halaman `admin/tooth-conditions`. `routes/admin.php:25` |
-| `admin.tooth-conditions.store` | `POST /admin/tooth-conditions` | `@store` | `authorize()` FormRequest → `can('create', ToothCondition::class)` | `routes/admin.php:26` |
-| `admin.tooth-conditions.update` | `PATCH /admin/tooth-conditions/{toothCondition}` | `@update` | `authorize()` FormRequest → `Gate::allows('update', …)` | `routes/admin.php:27` |
+| `admin.tooth-conditions.index` | `GET /admin/tooth-conditions` | `Admin\ToothConditionController@index` | `Gate::authorize('viewAny', ToothCondition::class)` di controller (`ToothConditionController.php:22`) | Halaman `admin/tooth-conditions`. `routes/admin.php:27` |
+| `admin.tooth-conditions.store` | `POST /admin/tooth-conditions` | `@store` | `authorize()` FormRequest → `can('create', ToothCondition::class)` | `routes/admin.php:28` |
+| `admin.tooth-conditions.update` | `PATCH /admin/tooth-conditions/{toothCondition}` | `@update` | `authorize()` FormRequest → `Gate::allows('update', …)` | `routes/admin.php:29` |
 
-Route admin tidak memakai `->can()`; gerbang ada di controller dan FormRequest. Tidak ada route hapus: `DELETE` pada URL ini menghasilkan 405. Prefiks dan nama grup: `admin.` (`routes/admin.php:19`).
+Route admin tidak memakai `->can()`; gerbang ada di controller dan FormRequest. Tidak ada route hapus: `DELETE` pada URL ini menghasilkan 405. Prefiks dan nama grup: `admin.` (`routes/admin.php:20`).
 
 ## 2. FormRequest
 
