@@ -122,6 +122,7 @@ it('TC-36, D-271: id praktik lain tidak menghalangi baris sendiri yang sah', fun
     $scope = selectedScope();
     $own = selectedAppointment($scope['sessionA'], $state);
     $foreign = selectedAppointment($scope['sessionB'], $state);
+    $this->travelTo($scope['sessionA']->starts_at); // D-635: aksi antrean hanya pada hari sesi; harapan tidak berubah.
 
     $this->actingAs($scope['adminA'])->from(route('staff.approvals.index'))->post(route($routeName), ['ids' => [$foreign->id, $own->id]])
         ->assertSessionHasNoErrors();

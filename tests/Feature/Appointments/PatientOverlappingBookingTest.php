@@ -78,7 +78,12 @@ beforeEach(function () {
             'pindah mandiri' => app(RescheduleAppointment::class)->handle($origin(), $owner, $target, byStaff: false),
             'pindah petugas' => app(RescheduleAppointment::class)->handle($origin(), $registrar, $target, byStaff: true),
             'setujui' => app(ApproveAppointment::class)->handle(($this->book)($patient, $target, AppointmentStatus::PendingApproval), $registrar),
-            'pulihkan' => app(RestoreAppointmentToQueue::class)->handle(($this->book)($patient, $target, AppointmentStatus::NoShow, ['queue_number' => 1, 'sort_order' => 1]), $registrar),
+            'pulihkan' => (function () use ($patient, $target, $registrar) {
+                $noShow = ($this->book)($patient, $target, AppointmentStatus::NoShow, ['queue_number' => 1, 'sort_order' => 1]);
+                $this->travelTo($target->starts_at); // D-635: Pulihkan hanya pada hari sesi; harapan tidak berubah.
+
+                return app(RestoreAppointmentToQueue::class)->handle($noShow, $registrar);
+            })(),
         };
     };
     $this->errorsOf = function (Closure $attempt): array {
@@ -256,6 +261,7 @@ it('05-queue §Tidak Hadir dan pemulihan: pemulihan dari Terlambat tidak memerik
     $target = ($this->target)('2036-11-20 03:00:00', '2036-11-20 05:00:00');
     $late = ($this->book)($this->patient, $target, AppointmentStatus::Late, ['queue_number' => 1, 'sort_order' => 1]);
     ($this->clash)(AppointmentStatus::Completed);
+    $this->travelTo($target->starts_at); // D-635: Pulihkan hanya pada hari sesi; harapan tidak berubah.
 
     $restored = app(RestoreAppointmentToQueue::class)->handle($late, $this->registrar);
 
@@ -283,6 +289,7 @@ it('domains/04-booking/data.md §3, D-631: SELECT pertama mengunci sesi, lalu ba
         })(),
         'pulihkan' => (function () use ($target) {
             $noShow = ($this->book)($this->patient, $target, AppointmentStatus::NoShow, ['queue_number' => 1, 'sort_order' => 1]);
+            $this->travelTo($target->starts_at); // D-635: Pulihkan hanya pada hari sesi; harapan tidak berubah.
 
             return fn () => app(RestoreAppointmentToQueue::class)->handle($noShow, $this->registrar);
         })(),
@@ -398,6 +405,7 @@ it('HTTP staff.appointments.restore: 422 dengan kunci status dan teks petugas', 
     $clash = ($this->clash)();
     $target = ($this->target)('2036-11-20 03:00:00', '2036-11-20 05:00:00');
     $noShow = ($this->book)($this->patient, $target, AppointmentStatus::NoShow, ['queue_number' => 1, 'sort_order' => 1]);
+    $this->travelTo($target->starts_at); // D-635: Pulihkan hanya pada hari sesi; harapan tidak berubah.
 
     $response = $this->actingAs($this->registrar)->postJson(route('staff.appointments.restore', $noShow));
 
