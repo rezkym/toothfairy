@@ -42,7 +42,7 @@ class CompleteAssignmentOnboardingRequest extends FormRequest
                 ->pluck('default_capacity', 'id');
             foreach ($rows as $index => $row) {
                 $key = "practice_schedules.{$index}.default_capacity";
-                if (! is_array($row) || $validator->errors()->has($key)) {
+                if (! is_array($row) || $validator->errors()->hasAny([$key, "practice_schedules.{$index}.id"])) {
                     continue;
                 }
                 $error = BranchSessionQuotas::capacityError($assignment->branch_id, (int) ($row['default_capacity'] ?? 0), $stored->get($row['id'] ?? null));

@@ -170,9 +170,41 @@ describe('onboarding', function () {
         expect($schedule->refresh()->default_capacity)->toBe(15);
     });
 
+    it('D-626: id jadwal berupa larik atau teks non-angka ditolak 422 pada id barisnya, bukan galat server; baris ber-galat id tidak dihitung kuotanya', function (mixed $id) {
+        $schedule = PracticeSchedule::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branchA->id, 'default_capacity' => 15]);
+        $before = $schedule->refresh()->getRawOriginal();
+
+        $this->postJson(route('staff.onboarding.complete', $this->assignment), $this->payload + ['practice_schedules' => [($this->row)(13, ['id' => $id])]])
+            ->assertUnprocessable()->assertJsonValidationErrors('practice_schedules.0.id')->assertJsonMissingValidationErrors('practice_schedules.0.default_capacity');
+
+        expect($schedule->refresh()->getRawOriginal())->toBe($before);
+        $this->assertDatabaseCount('activity_log', 0);
+    })->with([
+        'larik' => [[1]], 'larik kosong' => [[]], 'larik bersarang' => [[['id' => 1]]], 'teks non-angka' => ['abc'], 'pecahan' => [1.5],
+    ]);
+
     it('D-626: baris kedua yang salah dilaporkan pada indeksnya sendiri', function () {
         $this->postJson(route('staff.onboarding.complete', $this->assignment), $this->payload + ['practice_schedules' => [
             ($this->row)(5), ($this->row)(13, ['day_of_week' => 2]),
         ]])->assertUnprocessable()->assertJsonPath('errors', ['practice_schedules.1.default_capacity' => [($this->message)(12)]]);
     });
 });
+
+// ------------------------------------------------------------------ nilai bukan angka pada tiga isian lain
+
+it('D-626: kuota berupa larik atau teks di sesi manual, ubah sesi, dan jadwal praktik ditolak 422 tanpa galat server', function (mixed $capacity) {
+    $session = AppointmentSession::factory()->create([
+        'doctor_id' => $this->doctor->id, 'branch_id' => $this->branchA->id, 'capacity' => 5,
+        'starts_at' => '2036-11-10 01:00:00', 'ends_at' => '2036-11-10 01:30:00',
+    ]);
+    $schedule = PracticeSchedule::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branchA->id, 'default_capacity' => 5]);
+
+    $this->actingAs($this->owner)->postJson(route('staff.sessions.store'), array_replace(($this->session)($this->branchA, 1), ['capacity' => $capacity]))
+        ->assertUnprocessable()->assertJsonValidationErrors('capacity');
+    $this->patchJson(route('staff.sessions.update', $session), ['capacity' => $capacity])->assertUnprocessable()->assertJsonValidationErrors('capacity');
+    $this->postJson(route('staff.schedules.store'), array_replace(($this->schedule)($this->branchA, 1), ['default_capacity' => $capacity]))
+        ->assertUnprocessable()->assertJsonValidationErrors('default_capacity');
+    $this->patchJson(route('staff.schedules.update', $schedule), ['default_capacity' => $capacity])->assertUnprocessable()->assertJsonValidationErrors('default_capacity');
+
+    expect($session->refresh()->capacity)->toBe(5)->and($schedule->refresh()->default_capacity)->toBe(5);
+})->with(['larik' => [[5]], 'teks' => ['abc'], 'pecahan' => [1.5]]);
