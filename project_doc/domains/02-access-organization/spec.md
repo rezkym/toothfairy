@@ -391,4 +391,4 @@ Keputusan lama yang masih berlaku:
 |---|---|
 | Pendekatan persetujuan setelah penerimaan undangan (approval dokter atas asisten yang bergabung) | [OQ-08](../../09-open-items.md#oq-08) |
 | Kalender dan dashboard akun yang sekaligus dokter dan asisten | [OQ-68](../../09-open-items.md#oq-68) |
-| Pekerjaan kode terpisah yang menunggu: hak WhatsApp cabang; batas durasi sesi dan larangan bentrok pada onboarding; peringatan bentrok asisten lintas cabang saat menerima undangan; pemakaian jam buka oleh aturan sesi | [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah) |
+| Pekerjaan kode terpisah yang menunggu: hak WhatsApp cabang; batas durasi sesi pada onboarding; peringatan bentrok asisten lintas cabang saat menerima undangan; pemakaian jam buka oleh aturan sesi | [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah) |
