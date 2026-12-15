@@ -175,6 +175,24 @@ describe('SessionQuotaSection: tampilan (D-624)', () => {
         });
     });
 
+    // design/04-components/03-tables-lists.md "Beri ruang utama pada kolom identitas": kolom Cabang punya lebar bentuk tabel (varian @table:, bukan md:),
+    // sehingga nama cabang tidak terlipat; bentuk kartu tidak diberi lebar.
+    it('kolom Cabang mendapat ruang utama hanya pada bentuk tabel (@table:w-1/3)', () => {
+        renderSection();
+
+        const table = screen.getByRole('table');
+        const head = within(table).getByRole('columnheader', {
+            name: 'Cabang',
+        });
+        const cell = table.querySelector('tbody td');
+
+        expect(head.className).toContain('@table:w-1/3');
+        expect(cell?.className).toContain('@table:w-1/3');
+        expect(`${head.className} ${cell?.className}`).not.toMatch(
+            /(^|\s)(md:)?w-1\/3/,
+        );
+    });
+
     it('Terakhir diubah: "Belum pernah diubah" bila belum, atau "Diubah {nama}, {tanggal jam}" di zona cabang', () => {
         renderSection();
 

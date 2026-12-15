@@ -121,6 +121,18 @@ describe('OpeningExceptionDialog (D-621)', () => {
         ).not.toBeNull();
     });
 
+    // Selaras dengan `branch-sheet.tsx`: "(opsional)" memakai span `font-normal text-muted-foreground`, teks tetap "Keterangan (opsional)".
+    it('Keterangan: "(opsional)" memakai gaya span yang sama dengan sheet cabang', () => {
+        renderDialog();
+
+        const marker = screen.getByText('(opsional)');
+
+        expect(marker.tagName).toBe('SPAN');
+        expect(marker.className).toContain('font-normal');
+        expect(marker.className).toContain('text-muted-foreground');
+        expect(screen.getByLabelText(/Keterangan/).id).toBe('reason');
+    });
+
     it('memilih "Buka lebih lama" menampilkan Jam buka dan Jam tutup bertipe time', () => {
         renderDialog();
 

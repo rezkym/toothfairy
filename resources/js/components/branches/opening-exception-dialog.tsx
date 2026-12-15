@@ -206,7 +206,12 @@ function ExceptionBody({
             )}
 
             <div className="grid gap-2">
-                <Label htmlFor="reason">Keterangan (opsional)</Label>
+                <Label htmlFor="reason">
+                    Keterangan{' '}
+                    <span className="font-normal text-muted-foreground">
+                        (opsional)
+                    </span>
+                </Label>
                 <Input
                     id="reason"
                     name="reason"

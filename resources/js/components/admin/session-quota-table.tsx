@@ -46,7 +46,10 @@ const sessionQuotaColumns = columnHelper.columns([
                 {row.original.branch_name}
             </p>
         ),
-        meta: { cell: 'col-start-1 row-start-1 min-w-0' },
+        meta: {
+            head: '@table:w-1/3',
+            cell: 'col-start-1 row-start-1 min-w-0 @table:w-1/3',
+        },
     }),
     columnHelper.accessor('initial_capacity', {
         id: 'initial_capacity',
