@@ -179,7 +179,7 @@ Sumber: `app/Http/Controllers/Admin/AuditLogController.php`, `app/Actions/Admin/
 | `access` | `giver_user_id`, `receiver_user_id`, `scope`, `before`, `after` | tidak ada |
 | `schedules` | `doctor_id`, `branch_id`, `affected_appointment_ids`, `before`, `after` | tidak ada |
 | `medical-edit-rights` | `giver_user_id`, `receiver_user_id`, `scope`, `before`, `after` | tidak ada |
-| `system-settings` | `key`, `keys` (daftar nama kunci Kontak bantuan yang berubah, D-617), `before`, `after`; `update_audit_retention` hanya `key`, `log_name`, `before`, `after` | nomor kontak tidak pernah disimpan di catatan (D-612) |
+| `system-settings` | `key`, `keys` (daftar nama kunci Kontak bantuan yang berubah, D-617), `before`, `after`; `update_audit_retention` hanya `key`, `log_name`, `before`, `after`; `update_branch_session_quota` hanya `branch_id`, `before`, `after` (masing-masing `initial_capacity` dan `max_capacity`; D-625) | nomor kontak tidak pernah disimpan di catatan (D-612) |
 | `tooth-conditions` | `code`, `before`, `after` | tidak ada |
 | `doctor-settings` | `doctor_id`, `before`, `after` | tidak ada |
 | `consents` | `consent_type`, `version`, `previous_version` | isi teks tidak disimpan |
@@ -272,7 +272,7 @@ Satu katalog, domain pemilik aksi menautkan. Label dari `lang/id/audit-log.php` 
 | `medical-records` | Rekam medis | `save_medical_record`, `save_follow_up`, `save_odontogram`, `save_periodontal`, `update_medical_record_visibility`, `reject_medical_change_request`, `conflict_medical_change_request`, `view_cross_doctor_history`, `print_visit_summary`, `update_patient_dentition` | tidak | kunjungan sendiri (jenis gigi: tidak) | tidak | Selamanya, terkunci |
 | `medical-files` | Berkas medis | `upload_medical_file`, `download_medical_file`, `update_medical_file_visibility` | tidak | kunjungan sendiri | tidak | Selamanya, terkunci |
 | `medical-edit-rights` | Hak ubah rekam medis | Lima aksi delegasi edit medis (§4.4) | cabangnya | praktiknya | praktik dokter yang dibantu | Selamanya, terkunci |
-| `system-settings` | Pengaturan sistem | `update_system_setting`, `update_audit_retention` | tidak | tidak | tidak | Selamanya, terkunci |
+| `system-settings` | Pengaturan sistem | `update_system_setting`, `update_audit_retention`, `update_branch_session_quota` (kuota awal dan batas maksimal satu cabang; ditulis juga saat Admin cabang mengubah kuota cabangnya, tetapi tidak tampil bagi Admin cabang karena kelompok ini tidak ada di lingkup `branches`, D-625) | tidak | tidak | tidak | Selamanya, terkunci |
 | `auth` | Akun & login | §4.3 | dua aksi petugas | tidak | tidak | 365 hari bawaan, bisa diatur |
 | `access` | Hak akses | §4.3 (tanpa lima aksi delegasi) | ya | 7 aksi praktik | 7 aksi praktik | 365 hari bawaan, bisa diatur |
 | `schedules` | Jadwal & sesi | §4.3 | ya | ya | ya | 365 hari bawaan, bisa diatur |

@@ -130,7 +130,8 @@ Test ini tidak boleh dimatikan atau dilonggarkan agar hijau. Bila gagal, cari ak
 | Teks pesan galat | Pesan pilihan masa simpan yang tidak sah memuat pilihan dari `AuditRetention::YEARS` dengan teks tetap; `log_name` berspasi di tepi tidak diuji sebagai tak sah karena middleware `TrimStrings` memangkasnya menjadi nama yang sah | `tests/Feature/Admin/AuditRetentionMessageTest.php` |
 | Rute kuota | Kunci `audit_retention` lewat `PATCH admin/settings` ditolak 422 (baris ada maupun belum), nilai tidak berubah | `AuditRetentionUpdateTest.php` |
 | Prop layar | `auditRetention` di `GET admin/settings`: 15 baris berurutan, empat terkunci tanpa `estimates`, nilai tersimpan dibaca, `estimates` hanya pilihan yang lebih pendek dengan hitungan benar (tepat batas tidak dihitung), jumlah query tetap, hanya bidang whitelist, prop kuota tidak berubah | `tests/Feature/Admin/AuditRetentionPropsTest.php` |
-| Kunci pengaturan | `SystemSettingKey` memuat `default_session_capacity` dan `audit_retention` | `tests/Unit/Enums/SystemSettingKeyTest.php` |
+| Kunci pengaturan | `SystemSettingKey` memuat `audit_retention`, `help_contact_phone`, dan `help_contact_hours` (kuota tidak lagi berkunci, D-624) | `tests/Unit/Enums/SystemSettingKeyTest.php` |
+| Audit kuota per cabang | catatan `update_branch_session_quota` tampil di Audit log Superadmin (kelompok Pengaturan sistem, `branch_id`, `before`, `after`) dan tidak tampil di Admin cabang (D-625) | `tests/Feature/Admin/SystemSettingManagementTest.php` |
 
 **Kelompok `medical-edit-rights`** ([spec.md](spec.md) §4.4, §6.1)
 

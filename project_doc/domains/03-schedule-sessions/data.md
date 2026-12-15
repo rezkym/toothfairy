@@ -165,7 +165,7 @@ erDiagram
 
 ### Pengaturan dan factory
 
-- `SystemSettingSeeder` membuat `default_session_capacity` bernilai 5 melalui `firstOrCreate`. Lingkungan dan cara menjalankan seeder dimiliki [Lingkungan](../../07-environments.md#lokal).
+- `BranchSessionQuotaSeeder` membuat baris kuota 5/10 per cabang yang belum punya baris melalui `firstOrCreate` (D-624); tabelnya dimiliki [Pengaturan sistem](../11-admin-settings/data.md). Lingkungan dan cara menjalankan seeder dimiliki [Lingkungan](../../07-environments.md#lokal).
 - `PracticeScheduleFactory` membuat Senin 08.00–10.00, durasi 30 menit dan kuota 5, aktif. `ScheduleExceptionFactory` membuat tanggal besok dengan alasan kosong serta pembuat akun dokter fixture. `AppointmentSessionFactory` membuat sesi besok mulai 08.00 UTC, durasi 30 menit, kapasitas 5, Dibuka, sumber/pointer kosong dan versi 0. Gunakan `withPractice()` bila perlu pasangan praktik aktif. `withCapacity()`, `running()` dan `finished()` menyediakan fixture kapasitas dan waktu.
 
 ### Pengisian ulang dan kepatuhan seeder

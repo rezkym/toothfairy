@@ -201,7 +201,7 @@ Switch yang sedang menyimpan tetap bisa difokus dengan `aria-disabled` dan `aria
 
 **Kapan dipakai / tidak.** Bukan komponen sendiri; memakai Input (§3) dengan atribut tambahan. Nomor HP memakai komponen kit yang sudah ada tanpa komponen atau paket baru.
 
-**Anatomi.** Input dengan `type="tel"` untuk nomor HP (`pages/auth/login.tsx:74`, `pages/auth/reset-code.tsx:104`), `inputMode="numeric"` untuk isian angka (`schedules/schedule-sheet.tsx:105`, `sessions/session-sheet.tsx:74`), dan `autoComplete="one-time-code"` untuk kode (`pages/auth/reset-code.tsx:137`).
+**Anatomi.** Input dengan `type="tel"` untuk nomor HP (`pages/auth/login.tsx:74`, `pages/auth/reset-code.tsx:104`), `inputMode="numeric"` untuk isian angka (`schedules/schedule-sheet.tsx:108`, `schedules/quota-capacity-field.tsx:48`), dan `autoComplete="one-time-code"` untuk kode (`pages/auth/reset-code.tsx:137`).
 
 **Varian dan keadaan.** Tidak ada; keadaan mengikuti Input (§3).
 
@@ -256,7 +256,7 @@ Pemilih tanggal filter (`DatePickerFilter`, `DateRangeFilter`, dan Kalender) dim
 
 **Aksesibilitas.** Setiap isian punya Label yang terhubung (§3); aturan umum: [../06-accessibility.md](../06-accessibility.md).
 
-**Path kode.** `type="date"`: `schedules/exception-sheet.tsx:99`, `sessions/session-sheet.tsx:177`, `follow-ups/follow-up-sheet.tsx:92`; `type="time"`: `schedules/schedule-sheet.tsx:132`.
+**Path kode.** `type="date"`: `schedules/exception-sheet.tsx:99`, `sessions/session-sheet.tsx:113`, `follow-ups/follow-up-sheet.tsx:92`; `type="time"`: `schedules/schedule-sheet.tsx:135`.
 
 **Test penjaga.** `components/schedules/exception-sheet.test.tsx`, `components/follow-ups/follow-up-sheet.test.tsx`; sheet lain tidak punya test khusus.
 

@@ -77,7 +77,7 @@ Aturan umum "kolom tabel hanya di `data.md` domain pemilik" punya satu pengecual
 ## 2. Indeks tabel → domain pemilik
 <a id="indeks-tabel"></a>
 
-Satu baris per tabel (48 tabel di aplikasi, termasuk lima tabel paket role dan izin; ditambah satu baris tabel rancangan yang belum ada di aplikasi, tidak dihitung). Satu tabel dimiliki satu domain; domain lain menautkan, tidak menyalin kolomnya. Satu pengecualian: `number_sequences` ([bagian 1](#pengecualian-kepemilikan-tabel-penomoran)).
+Satu baris per tabel (49 tabel di aplikasi, termasuk lima tabel paket role dan izin; ditambah satu baris tabel rancangan yang belum ada di aplikasi, tidak dihitung). Satu tabel dimiliki satu domain; domain lain menautkan, tidak menyalin kolomnya. Satu pengecualian: `number_sequences` ([bagian 1](#pengecualian-kepemilikan-tabel-penomoran)).
 
 | Tabel | Domain pemilik | Berkas kolom | Catatan lintas domain |
 |---|---|---|---|
@@ -121,6 +121,7 @@ Satu baris per tabel (48 tabel di aplikasi, termasuk lima tabel paket role dan i
 | `activity_log_branches` | 10 Laporan dan audit | [10-reports-audit/data](domains/10-reports-audit/data.md) | Label cabang per catatan aktivitas. Merujuk `activity_log` (cascade) dan `branches`. |
 | `activity_log_practices` | 10 Laporan dan audit | [10-reports-audit/data](domains/10-reports-audit/data.md) | Label praktik (dokter dan cabang) per catatan aktivitas. Merujuk `activity_log` (cascade), `doctors`, `branches`. |
 | `consent_texts` | 11 Admin dan pengaturan | [11-admin-settings/data](domains/11-admin-settings/data.md) | Versi teks persetujuan. Dirujuk `consents` (01). |
+| `branch_session_quotas` | 11 Admin dan pengaturan | [11-admin-settings/data §1.A](domains/11-admin-settings/data.md) | Kuota awal dan batas maksimal sesi per cabang (satu baris per cabang, `branch_id` unik); `updated_by_user_id` ke `users`. |
 | `system_settings` | 11 Admin dan pengaturan | [11-admin-settings/data](domains/11-admin-settings/data.md) | Pasangan kunci dan nilai pengaturan; `updated_by_user_id` ke `users`. |
 | `branch_opening_hours` | 02 Akses dan organisasi | [02-access-organization/data §1.10](domains/02-access-organization/data.md#110-jam-buka-cabang) | Sudah ada di aplikasi. Jam buka mingguan per cabang; merujuk `branches`. Kolom hanya di data 02. Hari tanpa baris berarti tutup dan cabang tanpa baris berstatus "belum diatur" (aturan di data 02 §1.10). Mengubahnya belum memengaruhi sesi apa pun. |
 | `branch_opening_exceptions` | 02 Akses dan organisasi | [02-access-organization/data §1.10](domains/02-access-organization/data.md#110-jam-buka-cabang) | Sudah ada di aplikasi. Pengecualian jam buka per tanggal per cabang; merujuk `branches` dan `users`. Aturan "semua sesi di dalam jam buka" dimiliki [03-schedule-sessions](domains/03-schedule-sessions/spec.md) dan belum diterapkan. Pengecualian boleh diubah atau dihapus selama tanggal belum lewat (aturan di data 02 §1.10). |

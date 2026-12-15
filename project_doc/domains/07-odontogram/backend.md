@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: route, validasi, Action, Policy, props Inertia, pesan galat, dan path kode sisi Laravel untuk odontogram, data periodontal, jenis gigi, dan katalog kondisi gigi. |
-| Sumber kebenaran | `routes/staff.php:42–44`, `routes/admin.php:25–27`, `app/Http/Controllers/Staff/{Odontogram,PatientDentition,Periodontal}Controller.php`, `app/Http/Controllers/Admin/ToothConditionController.php`, `app/Actions/MedicalRecords/SaveOdontogram.php`, `app/Actions/Periodontal/`, `app/Actions/Admin/{Create,Update}ToothCondition.php`, `app/Policies/{VisitPolicy,ToothConditionPolicy}.php`, `app/Support/{OdontogramEntries,LatestOdontogram,PeriodontalMeasurements,DentitionSuggestion,FdiTooth}.php` |
+| Sumber kebenaran | `routes/staff.php:42–44`, `routes/admin.php:27–29`, `app/Http/Controllers/Staff/{Odontogram,PatientDentition,Periodontal}Controller.php`, `app/Http/Controllers/Admin/ToothConditionController.php`, `app/Actions/MedicalRecords/SaveOdontogram.php`, `app/Actions/Periodontal/`, `app/Actions/Admin/{Create,Update}ToothCondition.php`, `app/Policies/{VisitPolicy,ToothConditionPolicy}.php`, `app/Support/{OdontogramEntries,LatestOdontogram,PeriodontalMeasurements,DentitionSuggestion,FdiTooth}.php` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [spec.md](spec.md) · [data.md](data.md) · [ui.md](ui.md) · [tests.md](tests.md) · [../06-clinical-records/backend.md](../06-clinical-records/backend.md) §3 Action dan §4 Policy & otorisasi (kunjungan, delegasi, permintaan perubahan) · [../02-access-organization/spec.md](../02-access-organization/spec.md) §4 Aturan bisnis (role, permission, penugasan asisten) |
 
@@ -195,7 +195,7 @@ Pesan persetujuan permintaan perubahan yang menyangkut kondisi tidak tersedia (`
 
 | Lapisan | Path |
 |---|---|
-| Route | `routes/staff.php:42–44`; `routes/admin.php:25–27`; `routes/web.php:69` (portal) |
+| Route | `routes/staff.php:42–44`; `routes/admin.php:27–29`; `routes/web.php:69` (portal) |
 | Controller | `app/Http/Controllers/Staff/{OdontogramController,PatientDentitionController,PeriodontalController}.php`; `app/Http/Controllers/Admin/ToothConditionController.php`; props di `Staff/VisitController.php` dan `Patient/VisitHistoryController.php` |
 | FormRequest | `app/Http/Requests/Staff/{SaveOdontogramRequest,SavePeriodontalToothRequest,SetPatientDentitionRequest}.php`; `app/Http/Requests/Admin/{StoreToothConditionRequest,UpdateToothConditionRequest}.php` |
 | Action | `app/Actions/MedicalRecords/SaveOdontogram.php`; `app/Actions/Periodontal/{SavePeriodontalTooth,SetPatientDentition}.php`; `app/Actions/Admin/{CreateToothCondition,UpdateToothCondition}.php` |
