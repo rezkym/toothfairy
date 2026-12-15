@@ -31,8 +31,8 @@ Satu baris = satu pendaftaran satu pasien ke satu sesi. Model `App\Models\Appoin
 | `sort_order` | unsigned smallint | ya | null | Urutan antrean; awalnya sama dengan `queue_number`. Milik [05](../05-queue/data.md). |
 | `checked_in_at` | datetime | ya | null | Waktu check-in (status `waiting`). Milik [05](../05-queue/data.md). |
 | `cancelled_at` | datetime | ya | null | Waktu dibatalkan (UTC). |
-| `cancelled_by_user_id` | FK → `users.id` | ya | null | Pembatal. Null bila dibatalkan sistem. `restrictOnDelete`. |
-| `cancellation_reason` | string(255) | ya | null | Alasan pembatalan. Pasien membatalkan sendiri: null. Dibatalkan sistem atau karena dipindahkan: teks otomatis ([backend.md §7](backend.md#7-kode-galat--pesan)). |
+| `cancelled_by_user_id` | FK → `users.id` | ya | null | Pembatal; pada pembatalan sesi, petugas yang membatalkan sesinya. Null bila dibatalkan sistem. `restrictOnDelete`. |
+| `cancellation_reason` | string(255) | ya | null | Alasan pembatalan. Pasien membatalkan sendiri: null. Dibatalkan sistem, karena sesinya dibatalkan, atau karena dipindahkan: teks otomatis ([backend.md §7](backend.md#7-kode-galat--pesan)). |
 | `rescheduled_from_appointment_id` | FK → `appointments.id` | ya | null | Pada pendaftaran pengganti: menunjuk pendaftaran asal. `restrictOnDelete`. |
 | `created_at`, `updated_at` | timestamp | ya | null | |
 
@@ -119,7 +119,7 @@ Tabel ringkas operasi → kunci:
 | Ubah jadwal | Sesi asal dan sesi tujuan (satu SELECT urut id), lalu baris pasien |
 | Walk-in | Sesi, lalu pembuatan pasien/akun atau baris pasien yang ada, lalu daftar petugas |
 | Pulihkan antrean (milik 05) | Sesi, lalu baris pasien |
-| Geser sesi (milik 03) | Dokter, sesi, lalu baris pasien urut id |
+| Geser sesi, batalkan sesi (milik 03) | Dokter, sesi, lalu baris pasien urut id |
 | Batal otomatis | Satu sesi per transaksi |
 
 ## 4. ERD mermaid domain

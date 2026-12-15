@@ -76,7 +76,7 @@ ID kebutuhan lama dipertahankan. Kolom "Diuji di" menautkan peta test di [tests.
 | BOOK-19 | Pemilik akun memilih untuk pasien mana pendaftaran dibuat (diri sendiri atau anggota keluarga). | [tests.md §1](tests.md#1-tc-prd--berkas-test): TC-39 |
 | REPORT-01 (bagian dashboard petugas) | Dashboard operasional menampilkan daftar sesi dan rekap harian per peran. Dokter dan admin: kartu angka + daftar sesi; asisten: kalender (milik [08](../08-assistant-calendar/spec.md)). Rekap sesuai transaksi aktual. | [tests.md §1](tests.md#1-tc-prd--berkas-test): `StaffDashboardTest`, `DashboardEntryTest` |
 | AUTH-08, AUTH-09 (dipakai walk-in; ID dimiliki 01) | Petugas boleh memilih buat akun dan pendaftaran, atau pendaftaran tanpa akun; pendaftaran baru tidak mengubah kredensial akun yang ada. | [tests.md §1](tests.md#1-tc-prd--berkas-test): TC-10 |
-| SCHED-12 dan QUEUE-11 (bagian pendaftaran) | Perubahan atau pembatalan sesi yang punya pendaftar ditangani eksplisit; pendaftaran yang dibatalkan tidak dipanggil dan tidak dihitung antrean aktif. Aturan sesi dibatalkan: §4.9. | belum ada test untuk pembatalan otomatis karena sesi batal |
+| SCHED-12 dan QUEUE-11 (bagian pendaftaran) | Perubahan atau pembatalan sesi yang punya pendaftar ditangani eksplisit; pendaftaran yang dibatalkan tidak dipanggil dan tidak dihitung antrean aktif. Aturan sesi dibatalkan: §4.9. | [tests.md §1](tests.md#1-tc-prd--berkas-test): `Feature/Schedules/CancelSessionTest.php`, `Concurrency/ParallelSessionCancellationTest.php` |
 
 ## 4. Aturan bisnis
 
@@ -153,9 +153,10 @@ Command `app:cancel-undecided-appointments` (tiap menit) membatalkan semua penda
 | Pasien (menarik) | `pending_approval` | Sesi belum selesai | Tidak ada |
 | Pasien (batal) | `registered` | Paling lambat 60 menit sebelum sesi mulai (`self_cancellation_cutoff_minutes`); tepat di batas boleh | Tidak ada |
 | Petugas | `pending_approval`, `registered`, `waiting`, `late` | Tanpa batas waktu, kecuali pengecualian pada butir 4 | Wajib, maks 255 |
+| Petugas, dengan membatalkan sesinya | `pending_approval`, `registered`, `waiting`, `late` | §4.9 | Teks otomatis |
 | Sistem | `pending_approval` | §4.5 | Teks otomatis |
 
-1. Pembatalan mengembalikan kuota, mencatat event, menaikkan `queue_version`, dan menulis audit `cancel_appointment` dengan `method` `self_withdrawal`, `self_cancellation`, atau `staff_override`.
+1. Pembatalan mengembalikan kuota, mencatat event, menaikkan `queue_version`, dan menulis audit `cancel_appointment` dengan `method` `self_withdrawal`, `self_cancellation`, `staff_override`, atau `session_cancelled` (§4.9). Pembatalan oleh sistem (§4.5) tidak menulis audit. Beberapa pendaftaran yang batal bersama sesinya menaikkan `queue_version` sekali.
 2. Pembatalan oleh petugas mengirim notifikasi ke pemilik akun pasien; pembatalan oleh pasien sendiri tidak.
 3. Dokter murni tetap boleh membatalkan pendaftaran praktiknya.
 4. **Pengecualian pasien tersisa setelah sesi lewat.** Pasien Terdaftar, Terlambat, atau Menunggu yang tersisa setelah [sesi lewat](../05-queue/spec.md#sisa-pasien-setelah-sesi-lewat) tidak dapat dibatalkan petugas. Di semua layar (kartu “perlu ditangani”, kalender asisten, dan halaman detail pendaftaran) aksinya hanya Tandai Tidak Hadir dan Pindah jadwal ([§4.13](#413-dashboard-petugas) butir 6); Batalkan tidak ditawarkan. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md#pekerjaan-kode-terpisah).
@@ -181,8 +182,12 @@ Command `app:cancel-undecided-appointments` (tiap menit) membatalkan semua penda
 
 ### 4.9 Sesi dibatalkan
 
-1. **Aturan yang diputuskan:** saat sesi dibatalkan, pendaftaran yang masih aktif ikut dibatalkan otomatis, kuota kembali, dan pasien diberi tahu lewat notifikasi website dan WhatsApp. Daftar pasien terdampak di halaman sesi tetap menampilkan pendaftaran itu dengan nomor HP pasien dan tanda "tanpa akun" untuk pasien yang tidak punya akun.
-2. **Keadaan sekarang:** `SaveSession` hanya memberi tahu pendaftar terdampak lewat notifikasi website dan tidak mengubah status pendaftaran (`SaveSession.php:192–204`); pasien tanpa akun tidak diberi tahu; pendaftaran menunggu tetap menunggu sampai §4.5 memprosesnya. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+1. Saat petugas membatalkan sesi, pendaftaran yang masih berjalan (Menunggu Persetujuan, Terdaftar, Terlambat, Menunggu) ikut Dibatalkan dalam simpanan yang sama dan kuotanya kembali. Pendaftaran Selesai, Tidak Hadir, Dibatalkan, dan Ditolak tidak disentuh. Pasien Sedang Diperiksa menahan pembatalan sesi ([aturan 03](../03-schedule-sessions/spec.md#perubahan-sesi-dan-pasien-terdampak)).
+   - Pembatalnya adalah petugas yang membatalkan sesi, dengan alasan tetap "Sesi dibatalkan oleh klinik." yang terlihat pasien di detail pendaftaran. Tiap pendaftaran mendapat satu event dan satu audit.
+   - Pendaftaran asal yang batal tidak mengubah pengganti yang menunggu di sesi lain. Pengganti yang menunggu di sesi yang dibatalkan ikut batal, dan pendaftaran asalnya tetap sah.
+   - Membuka kembali sesi tidak menghidupkan pendaftaran yang sudah batal. Sesi Dibatalkan tidak menerima pendaftaran, persetujuan, atau pindah jadwal baru.
+   - Pasien yang punya akun mendapat satu notifikasi website per pendaftaran. Daftar pasien terdampak di halaman sesi tetap memuat pendaftaran itu beserta nomor HP dan penanda akun.
+2. **Keadaan sekarang:** butir 1 sudah diikuti aplikasi. Pemberitahuan WhatsApp belum ada (pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md)), sehingga pasien tanpa akun belum diberi tahu otomatis; petugas menghubungi mereka dari daftar terdampak.
 3. Pemicu, saluran, pop-up konfirmasi, teks pesan, coba ulang, dan pengirim (nomor WhatsApp cabang pendaftaran; cabang belum diatur memakai nomor utama) dimiliki [../09-notifications/spec.md](../09-notifications/spec.md) dan [../12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md). Aturan penerima (anggota atau akun induk) dimiliki [../01-auth-account/spec.md](../01-auth-account/spec.md). Perubahan sesi dan daftar terdampak: [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md).
 
 ### 4.10 Pemberitahuan ke pasien (aksi mana yang memicu)
@@ -267,7 +272,7 @@ Aturan status khusus:
 - Pasien hanya dapat membatalkan dari `pending_approval` atau `registered` (§4.6); ubah jadwal mandiri hanya dari `registered` (§4.7).
 - Petugas hanya dapat memindahkan dari `registered` atau `late` (konstanta `STAFF_MOVABLE_STATUSES`).
 - Permintaan ubah jadwal yang pendaftaran asalnya menjadi `cancelled` atau `no_show` tetap menunggu; peringatan "permintaan ubah jadwal menunggu persetujuan" tidak ditampilkan untuk asal berstatus itu, dan petugas mendapat catatan di daftar persetujuan.
-- Perubahan sesi (dibatalkan) terhadap status pendaftaran aktif: §4.9 (aturan diputuskan, belum diikuti aplikasi).
+- Perubahan sesi (dibatalkan) terhadap status pendaftaran aktif: §4.9.
 
 ## 6. Istilah & enum
 
@@ -345,6 +350,7 @@ Keputusan yang masih berlaku dan sengaja; jangan "diperbaiki balik".
 - D-639 — `AppointmentStatus::consumesCapacity()` tidak lagi menghitung `no_show`; "pendaftaran aktif" BOOK-03 dipisah menjadi `occupiesSameSession()` (semua status kecuali `rejected` dan `cancelled`) dan `approvedValues()` (enam status disetujui); scope baru `Appointment::scopeOccupyingSameSession`. Akibat yang disadari: pasien Tidak Hadir tidak lagi masuk daftar terdampak dan tidak diberi tahu perubahan atau pembatalan sesi (`SaveSession::affectedAppointments` memakai pemakai kuota; [../09-notifications/backend.md §6.2](../09-notifications/backend.md)); alasan: keputusan user (D-475), diterapkan PK-35.
 - D-640 — memulihkan pasien Tidak Hadir ke antrean saat sesi sudah penuh memerlukan konfirmasi petugas (`confirm_full_session`, pesan `queue.restore_session_full`), kuota boleh terlewati, Terlambat tidak pernah ditanya; urutan pemeriksaan: izin, sesi Dibatalkan, status asal, hari sesi, irisan jam, sesi penuh; kontrak di [../05-queue/backend.md](../05-queue/backend.md).
 - D-641 — kartu "Terdaftar hari ini" dan "terdaftar" laporan operasional memakai `approvedValues()` dan hitungannya tidak berubah (keputusan orchestrator 14 Des 2026: §4.13 mendefinisikan kartu sebagai pendaftaran berstatus disetujui, bukan sebagai pemakai kuota).
+- D-645 — pembatalan karena sesi dikerjakan `CancelSessionAppointments` di transaksi penyimpanan sesi: pelakunya petugas pembatal sesi, audit memakai `method` `session_cancelled`, pengganti dan asal pindah jadwal diperlakukan terpisah menurut sesinya masing-masing, dan notifikasi memakai jam sesi sebelum perubahan bila jam dan status diubah bersamaan; perubahan status, event, dan audit ditulis di satu tempat (`RecordAppointmentCancellation`) untuk semua jalur pembatalan; alasan: pembatalan harus bisa ditelusuri ke orangnya, tidak boleh setengah jalan, dan jam lama adalah yang dikenal pasien.
 - D-464 — halaman pertama berbeda per peran: dokter dan admin dashboard kartu angka, asisten kalender.
 - D-438 — larangan frasa "Pilih tanggal" hanya untuk tombol filter halaman daftar; label tersembunyi deretan tanggal pendaftaran tetap dicatat di [ui.md §4](ui.md#4-teks-ui-khusus-domain).
 - D-473 — format `BK-YYYYMMDD-NNNN` resmi; kontak darurat dan tanda "data belum lengkap" tidak ada di aplikasi dan tidak ditulis sebagai fitur.
@@ -406,4 +412,4 @@ Keputusan yang masih berlaku dan sengaja; jangan "diperbaiki balik".
 |---|---|
 | Batas waktu ubah jadwal mandiri (sementara sama dengan pembatalan 60 menit) | [OQ-05](../../09-open-items.md#oq-05) |
 | [OQ-90](../../09-open-items.md#oq-90) — Status Tidak Hadir belum ikut daftar pendaftaran mendatang; revisi menunggu penjelasan PRD | [09-open-items](../../09-open-items.md#oq-90) |
-| Pekerjaan kode terpisah (aturan diputuskan, aplikasi belum mengikuti): alasan wajib pindah jadwal petugas; sesi batal membatalkan pendaftaran aktif; pemberitahuan WhatsApp dan pop-up konfirmasi; kartu pengingat yang perlu ditangani, untuk sesi berpasien (keluar sendiri, tampil di kalender asisten) dan pasien yang tersisa setelah sesi lewat (dua aksi); keterangan jadwal mundur di kartu pasien | [09-open-items](../../09-open-items.md) |
+| Pekerjaan kode terpisah (aturan diputuskan, aplikasi belum mengikuti): alasan wajib pindah jadwal petugas; pemberitahuan WhatsApp dan pop-up konfirmasi; kartu pengingat yang perlu ditangani, untuk sesi berpasien (keluar sendiri, tampil di kalender asisten) dan pasien yang tersisa setelah sesi lewat (dua aksi); keterangan jadwal mundur di kartu pasien | [09-open-items](../../09-open-items.md) |

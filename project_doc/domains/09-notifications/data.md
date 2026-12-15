@@ -42,6 +42,7 @@ Semua jenis berkas di `app/Notifications/`; `via()` = `['database']` untuk semua
 | `AppointmentRejected` | `appointment_id`, `appointment_session_id`, `patient_id`, `patient_name`, `reference_number`, `message`, `rejection_reason` |
 | `AppointmentCancelledByStaff` | `appointment_id`, `appointment_session_id`, `patient_id`, `patient_name`, `reference_number`, `message`, `cancellation_reason` |
 | `AppointmentCancelledBySystem` | `appointment_id`, `appointment_session_id`, `patient_id`, `patient_name`, `reference_number`, `message`, `cancellation_reason` |
+| `AppointmentCancelledWithSession` | `appointment_id`, `appointment_session_id`, `patient_id`, `patient_name`, `reference_number`, `message`, `cancellation_reason` |
 | `AppointmentRescheduled` | `appointment_id`, `appointment_session_id`, `patient_id`, `patient_name`, `reference_number`, `previous_appointment_id`, `previous_reference_number`, `queue_number`, `message` |
 | `SessionChanged` | `appointment_id`, `appointment_session_id`, `patient_id`, `patient_name`, `reference_number`, `branch_timezone`, `before` {`starts_at`, `ends_at`, `state`}, `after` {`starts_at`, `ends_at`, `state`}, `message` |
 | `FollowUpScheduled` | `follow_up_id`, `patient_name`, `status`, `message` |
