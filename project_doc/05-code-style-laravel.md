@@ -97,7 +97,7 @@ Aturan:
 - Tidak ada method `static` di Action.
 - Contoh pemeriksaan ulang otorisasi setelah kunci dan pembacaan ulang model ada di `ApproveAppointment.php:34–41`.
 
-Pola yang dipakai lebih dari satu tempat dipusatkan satu konstanta, relasi, atau method, bukan disalin. Contoh: status yang boleh dipindah petugas = `RescheduleAppointment::STAFF_MOVABLE_STATUSES` (`app/Actions/Appointments/RescheduleAppointment.php:19`, dipakai `:113`); pengganti yang menunggu persetujuan = `Appointment::pendingReplacement()` (`app/Models/Appointment.php:75`); syarat menyetujui sesi = `AppointmentSession::isOpenForApproval()` (`app/Models/AppointmentSession.php:57`, dipakai `ApproveAppointment.php:44`). Aturan bisnis pindah jadwal dan persetujuan: [domains/04-booking/backend.md](domains/04-booking/backend.md) §3 Action.
+Pola yang dipakai lebih dari satu tempat dipusatkan satu konstanta, relasi, atau method, bukan disalin. Contoh: status yang boleh dipindah petugas = `RescheduleAppointment::STAFF_MOVABLE_STATUSES` (`app/Actions/Appointments/RescheduleAppointment.php:19`, dipakai `:113`); pengganti yang menunggu persetujuan = `Appointment::pendingReplacement()` (`app/Models/Appointment.php:75`); syarat menyetujui sesi = `AppointmentSession::isOpenForApproval()` (`app/Models/AppointmentSession.php:59`, dipakai `ApproveAppointment.php:44`). Aturan bisnis pindah jadwal dan persetujuan: [domains/04-booking/backend.md](domains/04-booking/backend.md) §3 Action.
 
 ### 3.6 FormRequest
 

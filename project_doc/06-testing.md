@@ -320,7 +320,7 @@ Keadaan terkini yang perlu diketahui saat menelusuri penempatan:
 - D-38 — UAT bersama klinik dijalankan setelah seluruh pekerjaan selesai, kecuali pelaksanaan UAT itu sendiri dan manual pengguna yang menunggu UAT; alasan tidak tertulis di sumber.
 - D-43 — Pest Browser memakai Playwright, dan tangkapan layar serta trace lokal diabaikan Git, karena panduan pemasangan plugin Pest Browser menetapkan direktori hasil yang diabaikan.
 - D-101 — `memory_limit` 1G di konfigurasi test, karena suite penuh dua kali kehabisan batas 128 MB saat memuat aset Browser.
-- D-98 — Generator sesi hanya menambah (`insertOrIgnore`) dan tidak menghapus atau menerbitkan ulang sesi kosong; opsi hapus dan terbit ulang ditunda dan belum diputuskan.
+- D-98 — Generator sesi hanya menambah dan tidak menghapus atau menerbitkan ulang sesi kosong; opsi hapus dan terbit ulang ditunda dan belum diputuskan.
 - D-103 — Notifikasi perubahan sesi memakai channel database dan dikirim sinkron lewat `DB::afterCommit`, menunggu commit transaksi aplikasi terluar; karena itu test membedakan transaksi aplikasi dari transaksi pembungkus `RefreshDatabase`.
 - D-110 — Test paralel diberi database terisolasi per proses, dan Concurrency serial dengan database bernama persis, karena suite perlu dipercepat sedangkan Concurrency butuh satu database testing.
 - D-111 — Seeding role sekali per proses, pola K1, dan penggabungan test setara, karena biaya tetap ±0,29 dtk per test Feature dan 64% kasus berasal dari dataset yang disalin antarfile.
