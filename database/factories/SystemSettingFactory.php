@@ -13,8 +13,8 @@ class SystemSettingFactory extends Factory
     public function definition(): array
     {
         return [
-            'key' => SystemSettingKey::DefaultSessionCapacity->value,
-            'value' => fake('id_ID')->numberBetween(1, 20),
+            'key' => SystemSettingKey::HelpContactPhone->value,
+            'value' => fake('id_ID')->numerify('0751######'),
             'updated_by_user_id' => null,
         ];
     }

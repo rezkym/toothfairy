@@ -41,6 +41,7 @@ class AuditLogResource extends JsonResource
         'schedules' => ['*' => ['info' => ['doctor_id', 'branch_id', 'affected_appointment_ids'], 'diff' => true]],
         'system-settings' => [
             'update_audit_retention' => ['info' => ['key', 'log_name'], 'diff' => true],
+            'update_branch_session_quota' => ['info' => ['branch_id'], 'diff' => true],
             '*' => ['info' => ['key', 'keys'], 'diff' => true],
         ],
         'tooth-conditions' => ['*' => ['info' => ['code'], 'diff' => true]],

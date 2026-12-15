@@ -7,6 +7,7 @@ return [
     'overlap' => 'Jam sesi bertumpang tindih dengan sesi lain dokter ini. Silakan pilih jam lain.',
     'duplicate' => 'Dokter sudah memiliki sesi pada jam mulai ini. Silakan pilih jam lain.',
     'capacity_below_bookings' => 'Kuota tidak boleh kurang dari :count pendaftar yang memakai kuota.',
+    'capacity_above_branch_max' => 'Kuota maksimal :max pasien per sesi di cabang ini.',
     'end_time_after_start' => 'Jam selesai harus setelah jam mulai.',
     'not_future' => 'Sesi harus dimulai di masa depan.',
     'started' => 'Jam sesi yang sudah dimulai tidak dapat diubah.',

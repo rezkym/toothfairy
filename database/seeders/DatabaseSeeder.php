@@ -16,7 +16,7 @@ class DatabaseSeeder extends Seeder
             ClinicSeeder::class,
             ToothConditionSeeder::class,
             ConsentTextSeeder::class,
-            SystemSettingSeeder::class,
+            BranchSessionQuotaSeeder::class,
         ]);
 
         if (app()->environment(['local', 'testing', 'staging'])) {

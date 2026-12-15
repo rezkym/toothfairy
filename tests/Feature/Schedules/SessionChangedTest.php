@@ -8,7 +8,6 @@ use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\Patient;
-use App\Models\SystemSetting;
 use App\Models\User;
 use App\Notifications\SessionChanged;
 use Illuminate\Database\Events\QueryExecuted;
@@ -24,7 +23,6 @@ beforeEach(function () {
     $this->doctor = $this->owner->doctor()->sole();
     $this->branch = Branch::factory()->create(['timezone' => 'Asia/Jakarta']);
     DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
-    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
     $this->session = AppointmentSession::factory()->create([
         'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id,
         'starts_at' => '2036-11-10 01:00:00', 'ends_at' => '2036-11-10 01:30:00',

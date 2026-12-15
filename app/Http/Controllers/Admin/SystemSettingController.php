@@ -3,15 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\Admin\ListAuditRetention;
-use App\Actions\Admin\UpdateSystemSetting;
 use App\Enums\SystemSettingKey;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Admin\UpdateSystemSettingRequest;
 use App\Http\Resources\AuditRetentionResource;
+use App\Http\Resources\BranchSessionQuotaResource;
 use App\Http\Resources\HelpContactResource;
-use App\Http\Resources\SystemSettingResource;
+use App\Models\Branch;
 use App\Models\SystemSetting;
-use Illuminate\Http\RedirectResponse;
+use App\Models\User;
+use App\Support\BranchSessionQuotas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -19,29 +19,32 @@ use Inertia\Response;
 
 class SystemSettingController extends Controller
 {
+    /**
+     * Superadmin: kuota semua cabang, masa simpan, dan Kontak bantuan. Admin cabang: hanya kuota cabangnya; data seksi lain tidak
+     * dikirim [D-625].
+     */
     public function index(Request $request, ListAuditRetention $listAuditRetention): Response
     {
         Gate::authorize('viewAny', SystemSetting::class);
 
+        $isSuperadmin = Gate::allows('update', SystemSetting::class);
+        /** @var User $user */
+        $user = $request->user();
+        $branches = Branch::query()->with('sessionQuota.updatedBy')->orderBy('name')->orderBy('id');
+        if (! $isSuperadmin) {
+            $branches->whereIn('id', $user->adminBranches->modelKeys());
+        }
+
         return Inertia::render('admin/settings', [
-            'systemSettings' => (new SystemSettingResource(SystemSetting::query()
-                ->findOrFail(SystemSettingKey::DefaultSessionCapacity->value)))->resolve($request),
-            'auditRetention' => AuditRetentionResource::collection($listAuditRetention->handle())->resolve($request),
-            'helpContact' => (new HelpContactResource(SystemSetting::query()
-                ->whereIn('key', [SystemSettingKey::HelpContactPhone->value, SystemSettingKey::HelpContactHours->value])
-                ->get()->keyBy('key')))->resolve($request),
+            'sessionQuotas' => BranchSessionQuotaResource::collection($branches->get())->resolve($request),
+            'quotaDefaults' => BranchSessionQuotas::defaults(),
+            'canApplyToAll' => Gate::allows('updateAllSessionQuotas', SystemSetting::class),
+            ...($isSuperadmin ? [
+                'auditRetention' => AuditRetentionResource::collection($listAuditRetention->handle())->resolve($request),
+                'helpContact' => (new HelpContactResource(SystemSetting::query()
+                    ->whereIn('key', [SystemSettingKey::HelpContactPhone->value, SystemSettingKey::HelpContactHours->value])
+                    ->get()->keyBy('key')))->resolve($request),
+            ] : []),
         ]);
-    }
-
-    public function update(UpdateSystemSettingRequest $request, UpdateSystemSetting $updateSystemSetting): RedirectResponse
-    {
-        $updateSystemSetting->handle(
-            SystemSettingKey::from($request->validated('key')),
-            (int) $request->validated('value'),
-            $request->user(),
-        );
-        Inertia::flash('toast', ['type' => 'success', 'message' => trans('system-settings.saved')]);
-
-        return to_route('admin.settings.index');
     }
 }

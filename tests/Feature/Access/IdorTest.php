@@ -639,6 +639,7 @@ it('TC-36, D-241 butir 1, D-242 butir 5: daftar undangan dokter — ID dokter hi
 
 dataset('route cabang admin berparameter', [
     'ubah cabang' => ['admin.branches.update', 'patch', ['name' => 'Sisipan']],
+    'ubah kuota sesi cabang' => ['admin.settings.session-quotas.update', 'patch', ['initial_capacity' => 3, 'max_capacity' => 8]],
 ]);
 
 it('TC-36, ACCESS-08, D-76: mengganti ID cabang tidak membuka akses akun tanpa izin', function (string $routeName, string $method, array $payload) {
@@ -658,6 +659,17 @@ it('TC-36, ACCESS-08, D-76: cabang tidak ditemukan memberi 404 pada admin berizi
     $missingId = (Branch::query()->max('id') ?? 0) + 1;
     $this->actingAs($user)->{$method}(route($routeName, $missingId), $payload)->assertNotFound();
 })->with('route cabang admin berparameter');
+
+it('TC-36, D-625: Admin cabang lain mendapat 404 pada kuota cabang yang bukan miliknya, tanpa baris kuota baru atau audit', function () {
+    $own = Branch::factory()->create();
+    $foreign = Branch::factory()->create();
+    $admin = User::factory()->withCurrentConsent()->adminOf($own)->create();
+
+    $this->actingAs($admin)->patch(route('admin.settings.session-quotas.update', $foreign), ['initial_capacity' => 3, 'max_capacity' => 8])->assertNotFound();
+
+    $this->assertDatabaseCount('branch_session_quotas', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+});
 
 dataset('route jam buka cabang berparameter', [
     'baca jam buka' => ['admin.branches.opening-hours.show', 'get', [], false],

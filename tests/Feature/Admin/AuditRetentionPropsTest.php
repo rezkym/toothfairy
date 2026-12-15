@@ -21,7 +21,6 @@ const AUDIT_RETENTION_ORDER = [
 beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2036-11-11 20:00:00', 'UTC'));
     $this->admin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
-    SystemSetting::factory()->create(['value' => 5]);
 });
 
 function retentionProp(): array
@@ -114,12 +113,11 @@ it('D-604: jumlah query halaman tetap, tidak tumbuh dengan jumlah baris atau kel
     expect($count())->toBe($empty);
 });
 
-it('D-604: prop hanya memuat bidang whitelist; tak ada bidang mentah (updated_by_user_id, value) dan prop kuota tidak berubah', function () {
+it('D-604: prop hanya memuat bidang whitelist; tak ada bidang mentah (updated_by_user_id, value) dan prop kuota per cabang tidak tercampur', function () {
     SystemSetting::factory()->create(['key' => 'audit_retention', 'value' => ['auth' => 3], 'updated_by_user_id' => $this->admin->id]);
 
     $this->actingAs($this->admin)->get('/admin/settings')->assertInertia(fn (Assert $page) => $page
-        ->where('systemSettings', ['default_session_capacity' => 5])
-        ->missing('systemSettings.audit_retention')
+        ->missing('systemSettings')->where('sessionQuotas', [])
         ->where('auditRetention', fn ($rows) => collect($rows)->every(fn ($row) => array_diff(array_keys((array) $row), ['log_name', 'label', 'locked', 'retention', 'estimates']) === [])
             && json_encode($rows) !== false && ! str_contains(json_encode($rows), 'updated_by_user_id')));
 });

@@ -5,7 +5,6 @@ use App\Models\Doctor;
 use App\Models\DoctorBranch;
 use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
-use App\Models\SystemSetting;
 use App\Models\User;
 use App\Support\ListPagination;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +16,6 @@ beforeEach(function () {
     $this->doctor = tap($this->owner->doctor()->sole(), fn (Doctor $doctor) => $doctor->update(['display_name' => 'drg. Pemilik Uji'])); // nama eksplisit: nama Faker acak bisa memuat 'Melati'
     $this->branch = Branch::factory()->create(['name' => 'Cabang Utama']);
     DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
-    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
     $this->schedules = fn (int $count, ?Doctor $doctor = null, ?Branch $branch = null) => collect(range(0, $count - 1))
         ->map(fn (int $index) => PracticeSchedule::factory()->create([
             'doctor_id' => ($doctor ?? $this->doctor)->id, 'branch_id' => ($branch ?? $this->branch)->id,

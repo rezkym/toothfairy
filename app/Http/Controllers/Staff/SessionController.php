@@ -16,7 +16,7 @@ use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
-use App\Models\SystemSetting;
+use App\Support\BranchSessionQuotas;
 use App\Support\ClinicClock;
 use App\Support\ListSearch;
 use Carbon\CarbonImmutable;
@@ -52,7 +52,7 @@ class SessionController extends Controller
             'sessions' => SessionResource::collection($sessionPage),
             'doctors' => $practices->groupBy('doctor_id')->map(fn (Collection $pairs) => (new SessionDoctorResource($pairs))->resolve($request))->values()->all(),
             'filters' => $filters,
-            'sessionSettings' => ['default_session_capacity' => SystemSetting::query()->findOrFail('default_session_capacity')->value],
+            'branchQuotas' => BranchSessionQuotas::forBranches($practices->map(fn (DoctorBranch $practice): int => $practice->branch_id)->all()),
             'sessionStates' => EnumOptionResource::collection(SessionState::cases())->resolve($request),
         ]);
     }

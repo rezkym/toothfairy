@@ -8,12 +8,12 @@ use App\Enums\SessionState;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
+use App\Models\BranchSessionQuota;
 use App\Models\Consent;
 use App\Models\Doctor;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorBranch;
 use App\Models\PracticeSchedule;
-use App\Models\SystemSetting;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -31,7 +31,7 @@ beforeEach(function () {
     $this->doctor = $this->owner->doctor()->sole();
     $this->branch = Branch::factory()->create(['timezone' => 'Asia/Jakarta']);
     $this->practice = DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
-    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
+    BranchSessionQuota::factory()->create(['branch_id' => $this->branch->id, 'initial_capacity' => 9, 'max_capacity' => 10]);
     $this->attributes = [
         'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id,
         'date' => '2036-11-10', 'start_time' => '08:00', 'end_time' => '08:30', 'capacity' => 5,
@@ -175,6 +175,7 @@ it('TC-16, SCHED-07/08/09, D-100: kapasitas aktual dan sisa mengikuti perubahan 
     foreach (AppointmentStatus::cases() as $status) {
         Appointment::factory()->create(['appointment_session_id' => $session->id, 'status' => $status]);
     }
+    BranchSessionQuota::query()->where('branch_id', $this->branch->id)->update(['max_capacity' => 12]);
     $before = Appointment::query()->orderBy('id')->get()->map->getRawOriginal()->all();
     $this->actingAs($this->owner)->patchJson(route('staff.sessions.update', $session), ['capacity' => 6])->assertUnprocessable()
         ->assertJsonValidationErrors(['capacity' => 'Kuota tidak boleh kurang dari 7 pendaftar yang memakai kuota.']);
@@ -286,11 +287,11 @@ it('D-100: FormRequest menolak input tidak sah pada buat dan PATCH tanpa perubah
     ['end_time', '08:00'], ['end_time', '07:59'], ['end_time', null], ['state', 'running'], ['state', null],
 ])->with([false, true]);
 
-it('D-100: field wajib saat membuat dan batas atas kapasitas sah', function () {
+it('D-100, D-626: field wajib saat membuat dan kuota sama dengan batas maksimal cabang sah', function () {
     $this->actingAs($this->owner)->postJson(route('staff.sessions.store'), [])->assertUnprocessable()
         ->assertJsonValidationErrors(['doctor_id', 'branch_id', 'date', 'start_time', 'end_time', 'capacity']);
-    $this->post(route('staff.sessions.store'), array_replace($this->attributes, ['capacity' => 65535]))->assertSessionHasNoErrors();
-    expect(AppointmentSession::query()->sole()->capacity)->toBe(65535);
+    $this->post(route('staff.sessions.store'), array_replace($this->attributes, ['capacity' => 10]))->assertSessionHasNoErrors();
+    expect(AppointmentSession::query()->sole()->capacity)->toBe(10);
 });
 
 it('SCHED-08, D-100: kontrak daftar hanya berisi whitelist Resource count pilihan state dan filter', function () {
@@ -306,7 +307,7 @@ it('SCHED-08, D-100: kontrak daftar hanya berisi whitelist Resource count piliha
             'affected_appointments' => [],
         ]])
         ->where('doctors', [['id' => $this->doctor->id, 'display_name' => $this->doctor->display_name, 'branches' => [['id' => $this->branch->id, 'name' => $this->branch->name, 'timezone' => 'Asia/Jakarta']]]])
-        ->where('sessionSettings', ['default_session_capacity' => 9])
+        ->where('branchQuotas', [['branch_id' => $this->branch->id, 'initial_capacity' => 9, 'max_capacity' => 10]])->missing('sessionSettings')
         ->where('filters', ['date' => '2036-11-10', 'doctor_id' => null, 'branch_id' => null, 'q' => null])
         ->where('sessionStates', [['value' => 'open', 'label' => 'Dibuka'], ['value' => 'closed', 'label' => 'Ditutup'], ['value' => 'cancelled', 'label' => 'Dibatalkan']])
         ->missing('appointments')->missing('pagination'));

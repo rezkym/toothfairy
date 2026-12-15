@@ -14,7 +14,7 @@ use App\Http\Resources\ScheduleExceptionResource;
 use App\Models\DoctorBranch;
 use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
-use App\Models\SystemSetting;
+use App\Support\BranchSessionQuotas;
 use App\Support\ListSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -44,7 +44,7 @@ class PracticeScheduleController extends Controller
             'scheduleExceptions' => ScheduleExceptionResource::collection($exceptions),
             'filters' => ['q' => $request->term()],
             'doctors' => $practices->groupBy('doctor_id')->map(fn (Collection $pairs) => (new ScheduleDoctorResource($pairs))->resolve($request))->values()->all(),
-            'scheduleSettings' => ['default_session_capacity' => SystemSetting::query()->findOrFail('default_session_capacity')->value],
+            'branchQuotas' => BranchSessionQuotas::forBranches($practices->map(fn (DoctorBranch $practice): int => $practice->branch_id)->all()),
         ]);
     }
 

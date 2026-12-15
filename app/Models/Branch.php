@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable(['clinic_id', 'name', 'address', 'contact_phone', 'timezone', 'is_active'])]
 class Branch extends Model
@@ -70,6 +71,12 @@ class Branch extends Model
     public function scheduleExceptions(): HasMany
     {
         return $this->hasMany(ScheduleException::class);
+    }
+
+    /** @return HasOne<BranchSessionQuota, $this> */
+    public function sessionQuota(): HasOne
+    {
+        return $this->hasOne(BranchSessionQuota::class);
     }
 
     /** @return HasMany<BranchOpeningHour, $this> */

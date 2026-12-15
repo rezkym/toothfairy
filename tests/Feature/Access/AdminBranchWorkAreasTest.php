@@ -9,7 +9,6 @@ use App\Models\DoctorBranch;
 use App\Models\Patient;
 use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
-use App\Models\SystemSetting;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -22,7 +21,6 @@ use Inertia\Testing\AssertableInertia as Assert;
 */
 
 beforeEach(function () {
-    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
     $this->branchA = Branch::factory()->create(['name' => 'Cabang Alpha']);
     $this->branchB = Branch::factory()->create(['name' => 'Cabang Beta']);
     $this->doctorA = Doctor::factory()->create(['display_name' => 'drg. Alpha']);

@@ -10,7 +10,6 @@ use App\Models\DoctorBranch;
 use App\Models\Patient;
 use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
-use App\Models\SystemSetting;
 use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Support\Facades\Gate;
@@ -276,7 +275,6 @@ it('D-244 (4), D-241 butir 2: pintasan T11.1 — Admin ber-cabang tidak mendapat
 });
 
 it('ACCESS-09, D-242 (1), D-244 (4): Admin yang semua cabangnya nonaktif tidak mendapat praktik apa pun (gerbang tidak menolak, lingkup kosong)', function () {
-    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
     $this->branchA->update(['is_active' => false]);
     $admin = $this->adminA->fresh();
 

@@ -5,6 +5,7 @@ namespace App\Http\Requests\Staff;
 use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\PracticeSchedule;
+use App\Support\BranchSessionQuotas;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Validator;
@@ -32,7 +33,7 @@ class SavePracticeScheduleRequest extends FormRequest
             'start_time' => ['bail', $presence, 'required', 'date_format:H:i'],
             'end_time' => ['bail', $presence, 'required', 'date_format:H:i'],
             'session_duration_minutes' => ['bail', $presence, 'required', 'integer', 'min:1', 'max:65535'],
-            'default_capacity' => ['bail', $presence, 'required', 'integer', 'min:1', 'max:65535'],
+            'default_capacity' => ['bail', $presence, 'required', 'integer', 'min:1'],
             'is_active' => ['sometimes', 'required', 'boolean'],
         ];
     }
@@ -54,6 +55,18 @@ class SavePracticeScheduleRequest extends FormRequest
             $end = $this->input('end_time', $schedule instanceof PracticeSchedule ? substr($schedule->end_time, 0, 5) : null);
             if ($end <= $start) {
                 $validator->errors()->add('end_time', trans('schedules.end_time_after_start'));
+            }
+
+            // Kuota harus dalam batas maksimal cabang; nilai yang sama dengan tersimpan tetap diterima [D-626].
+            if ($this->has('default_capacity')) {
+                $error = BranchSessionQuotas::capacityError(
+                    $schedule instanceof PracticeSchedule ? $schedule->branch_id : $this->integer('branch_id'),
+                    $this->integer('default_capacity'),
+                    $schedule instanceof PracticeSchedule ? $schedule->default_capacity : null,
+                );
+                if ($error !== null) {
+                    $validator->errors()->add('default_capacity', $error);
+                }
             }
         }];
     }

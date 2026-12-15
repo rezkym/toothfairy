@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AuditRetentionController;
 use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\BranchOpeningExceptionController;
 use App\Http\Controllers\Admin\BranchOpeningHoursController;
+use App\Http\Controllers\Admin\BranchSessionQuotaController;
 use App\Http\Controllers\Admin\ConsentTextController;
 use App\Http\Controllers\Admin\DoctorAssistantInviteController;
 use App\Http\Controllers\Admin\DoctorController;
@@ -18,7 +19,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('settings', [SystemSettingController::class, 'index'])->name('settings.index');
-    Route::patch('settings', [SystemSettingController::class, 'update'])->name('settings.update');
+    Route::patch('settings/session-quotas', [BranchSessionQuotaController::class, 'updateAll'])->name('settings.session-quotas.update-all');
+    Route::patch('settings/session-quotas/{branch}', [BranchSessionQuotaController::class, 'update'])->name('settings.session-quotas.update');
     Route::patch('settings/audit-retention', [AuditRetentionController::class, 'update'])->name('settings.audit-retention.update');
     Route::patch('settings/help-contact', [HelpContactController::class, 'update'])->name('settings.help-contact.update');
 
