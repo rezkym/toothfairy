@@ -47,8 +47,8 @@ const sessionQuotaColumns = columnHelper.columns([
             </p>
         ),
         meta: {
-            head: '@table:w-1/3',
-            cell: 'col-start-1 row-start-1 min-w-0 @table:w-1/3',
+            head: '@table:w-52',
+            cell: 'col-start-1 row-start-1 min-w-0 @table:w-52',
         },
     }),
     columnHelper.accessor('initial_capacity', {
