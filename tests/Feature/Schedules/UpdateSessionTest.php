@@ -201,19 +201,21 @@ it('TC-16, D-100: kapasitas 5 dapat turun menjadi 1 dan naik memakai jumlah pend
     }
 });
 
-it('SCHED-12, D-103: mencatat daftar pendaftar terdampak saat waktu atau state berubah tanpa memindah pasien', function (array $changes) {
+it('SCHED-12, D-103, PK-27: mencatat daftar pendaftar terdampak saat waktu atau state berubah tanpa memindah pasien; hanya pembatalan sesi yang mengubah pendaftarannya', function (array $changes, bool $isCancelled) {
     $session = AppointmentSession::factory()->create($this->sessionAttributes);
     $appointment = Appointment::factory()->create(['appointment_session_id' => $session->id]);
     $before = $appointment->refresh()->getRawOriginal();
     $this->actingAs($this->owner)->patchJson(route('staff.sessions.update', $session), $changes)
         ->assertRedirect(route('staff.sessions.index'))->assertSessionHasNoErrors();
     expect($session->refresh()->queue_version)->toBe(1);
-    expect($appointment->refresh()->getRawOriginal())->toBe($before);
+    $isCancelled
+        ? expect($appointment->refresh()->status)->toBe(AppointmentStatus::Cancelled)->and($appointment->appointment_session_id)->toBe($session->id)
+        : expect($appointment->refresh()->getRawOriginal())->toBe($before);
     $this->assertDatabaseCount('appointments', 1);
-    expect(Activity::query()->sole()->properties->get('affected_appointment_ids'))->toBe([$appointment->id]);
+    expect(Activity::query()->where('description', 'update_session')->sole()->properties->get('affected_appointment_ids'))->toBe([$appointment->id]);
 })->with([
-    [['start_time' => '08:05']], [['end_time' => '09:00']], [['date' => '2036-11-11']],
-    [['state' => 'cancelled']], [['state' => 'closed']],
+    [['start_time' => '08:05'], false], [['end_time' => '09:00'], false], [['date' => '2036-11-11'], false],
+    [['state' => 'cancelled'], true], [['state' => 'closed'], false],
 ]);
 
 it('SCHED-12, D-100: rejected dan cancelled tidak memblokir perubahan jam, status sesi dan pointer pasien tetap', function () {
