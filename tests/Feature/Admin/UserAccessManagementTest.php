@@ -163,17 +163,24 @@ it('04-security-privacy.md §Otorisasi berlapis, D-213: cache izin di-reset saat
     $this->actingAs(User::query()->findOrFail($targetId))->get('/admin/branches')->assertOk();
 });
 
-it('ACCESS-09, D-242 (2), D-244 (2): role admin hanya punya paket 10 izin (7 operasional + branches.manage + audit-log.view + users.manage) dan tidak membuka halaman pengelolaan hanya karena labelnya', function () {
+it('ACCESS-09, D-242 (2), D-244 (2), D-625: role admin hanya punya paket 10 izin (7 operasional + branches.manage + audit-log.view + users.manage); WhatsApp tetap tertutup dan Pengaturan sistem hanya terbuka untuk seksi kuota cabangnya', function () {
     expect(Role::findByName('admin', 'web')->permissions()->count())->toBe(10);
     $plain = User::factory()->withCurrentConsent()->create();
+    $branch = Branch::factory()->create(['name' => 'Cabang Uji Akses']);
 
-    uaPut($this->superadmin, $plain, ['roles' => ['admin'], 'permissions' => [], 'branch_ids' => [Branch::factory()->create()->id]])->assertRedirect(); // D-244 (1): cabang wajib
+    uaPut($this->superadmin, $plain, ['roles' => ['admin'], 'permissions' => [], 'branch_ids' => [$branch->id]])->assertRedirect(); // D-244 (1): cabang wajib
 
     expect(uaRoleNames($plain))->toBe(['admin'])->and(User::query()->findOrFail($plain->id)->getAllPermissions())->toHaveCount(10);
-    // D-244 (2), MT-T10.4-01: /admin/branches kini terbuka bagi Admin ber-cabang (lingkup cabangnya); halaman lain tetap tertutup.
-    foreach (['/admin/settings', '/admin/whatsapp'] as $url) { // /admin/doctors terbuka terbatas sejak MT-T10.4-02; /admin/users sejak MT-T10.4-03
-        $this->actingAs(User::query()->findOrFail($plain->id))->get($url)->assertForbidden();
-    }
+    // D-244 (2), MT-T10.4-01: /admin/branches kini terbuka bagi Admin ber-cabang (lingkup cabangnya); /admin/doctors terbuka terbatas sejak MT-T10.4-02; /admin/users sejak MT-T10.4-03.
+    $this->actingAs(User::query()->findOrFail($plain->id))->get('/admin/whatsapp')->assertForbidden();
+    // D-625: /admin/settings terbuka bagi Admin cabang, tetapi hanya dengan seksi kuota cabangnya; tanpa props milik Superadmin (padanan di SystemSettingManagementTest).
+    $this->actingAs(User::query()->findOrFail($plain->id))->get('/admin/settings')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('admin/settings')
+        ->has('sessionQuotas', 1)
+        ->where('sessionQuotas.0.branch_id', $branch->id)
+        ->missing('quotaDefaults')
+        ->where('canApplyToAll', false)
+        ->missing('auditRetention')->missing('helpContact'));
 });
 
 it('ACCESS-09, D-213, D-220 (1), D-244 (3): admin tanpa cabang ber-users.manage langsung ditolak gerbang di semua aksi pengguna', function () {

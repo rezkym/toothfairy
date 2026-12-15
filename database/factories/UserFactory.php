@@ -42,6 +42,7 @@ class UserFactory extends Factory
             'must_change_password' => false,
             'account_status' => AccountStatus::Active,
             'is_primary_superadmin' => false,
+            'created_for_branch_id' => null,
             'last_login_at' => null,
             'remember_token' => Str::random(10),
         ];
