@@ -269,6 +269,89 @@ it('SCHED-12, PK-27, PK-28a, D-436, D-453: pembatalan sesi berpendaftar ikut mem
     expect($appointment->patient->accountUser->notifications()->sole()->type)->toBe(AppointmentCancelledWithSession::class);
 });
 
+/** Pendaftaran Terdaftar milik pasien dengan HP dan akun yang diatur (data daftar terdampak PK-28b). */
+function sessionBooking(AppointmentSession $session, string $name, ?string $phone, bool $hasAccount, AppointmentStatus $status = AppointmentStatus::Registered): Appointment
+{
+    return Appointment::factory()->create([
+        'patient_id' => Patient::factory()->create([
+            'name' => $name, 'phone' => $phone,
+            'account_user_id' => $hasAccount ? User::factory()->create()->id : null,
+        ])->id,
+        'appointment_session_id' => $session->id, 'status' => $status,
+    ]);
+}
+
+it('SCHED-12, PK-28b, D-645, D-104: sesi yang dibatalkan tetap bertanda Terdampak dan sheet Ubah sesi menampilkan HP, "Tanpa akun", keterangan, dan "Nomor HP belum ada." tanpa gulir mendatar di 390/768/1440', function () {
+    $owner = sessionDoctor();
+    $session = ownerSession($owner);
+    $withAccount = sessionBooking($session, 'Siti Aminah', '6281234567890', true);
+    $noAccount = sessionBooking($session, 'Budi Santoso', '6285612345678', false);
+    $noPhone = sessionBooking($session, 'Nama Pasien Yang Cukup Panjang Sekali Untuk Menguji Tata Letak Daftar Terdampak', null, false);
+
+    $page = sessionPage()->click("@edit-session-{$session->id}");
+    pickSessionOption($page, 'state', 'Dibatalkan');
+    $page->press('@save-session-button')->assertSee('Sesi berhasil diperbarui.')->assertMissing('[role="dialog"]');
+
+    expect($session->refresh()->state)->toBe(SessionState::Cancelled)
+        ->and($noAccount->refresh()->status)->toBe(AppointmentStatus::Cancelled);
+
+    foreach ([390, 768, 1440] as $width) {
+        // refresh() memuat ulang halaman sehingga sheet yang terbuka di lebar sebelumnya tertutup lagi.
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+            ->assertSeeIn("[data-test=\"session-{$session->id}\"] [data-slot=\"badge\"]", 'Dibatalkan')
+            ->assertSeeIn("@session-{$session->id}-affected", 'Terdampak')
+            ->click("@edit-session-{$session->id}")
+            ->assertScript(SESSION_SHEET_SETTLED);
+
+        $page->assertSeeIn("@affected-phone-{$withAccount->id}", '0812 3456 7890')
+            ->assertSeeIn("@affected-phone-{$noAccount->id}", '0856 1234 5678')
+            ->assertSeeIn("@affected-phone-{$noPhone->id}", 'Nomor HP belum ada.')
+            ->assertMissing("@affected-no-account-{$withAccount->id}")
+            ->assertSeeIn("@affected-no-account-{$noAccount->id}", 'Tanpa akun')
+            ->assertSeeIn("@affected-no-account-{$noPhone->id}", 'Tanpa akun')
+            ->assertSeeIn('@affected-appointments-no-account-note', 'Pasien tanpa akun belum diberi tahu otomatis. Hubungi lewat nomor HP.')
+            ->assertSeeIn("[data-test=\"affected-appointment-{$withAccount->id}\"] [data-slot=\"badge\"]", 'Dibatalkan');
+
+        // design/02-design-tokens.md §5: "Tanpa akun" = warning-soft (#FFFBEB), Dibatalkan = neutral (muted), sebagai warna terhitung.
+        expect($page->script(sessionColorHex("[data-test=\"affected-no-account-{$noAccount->id}\"]", 'backgroundColor')))->toBe('#FFFBEB', "lebar {$width}");
+        // Daftar tetap baca-saja, tanpa gulir mendatar di halaman maupun di baris, dan nomor HP tidak terpotong.
+        expect($page->script(sessionHorizontalScroll()))->toBeFalse("lebar {$width}")
+            ->and($page->script("() => document.querySelectorAll('[data-test=\"affected-appointments\"] a, [data-test=\"affected-appointments\"] button').length"))->toBe(0, "lebar {$width}")
+            ->and($page->script("() => [...document.querySelectorAll('[data-test^=\"affected-appointment-\"]')].filter((row) => row.tagName === 'LI').every((row) => row.scrollWidth <= row.clientWidth)"))->toBeTrue("lebar {$width}")
+            ->and($page->script("() => { const phone = document.querySelector('[data-test=\"affected-phone-{$noAccount->id}\"]'); return phone.getClientRects().length === 1; }"))->toBeTrue("lebar {$width}")
+            ->and($page->script("() => { const name = document.querySelector('[data-test=\"affected-appointment-{$noPhone->id}\"] p'); return name.scrollWidth <= name.clientWidth; }"))->toBeTrue("lebar {$width}");
+    }
+});
+
+it('SCHED-12, PK-28b, D-645, design/04-components/01-buttons-forms.md §5: pasien Sedang Diperiksa menahan pembatalan sesi; galatnya tampil di bawah isian Status dengan fokus dan aria-describedby tanpa gulir mendatar di 390/768/1440', function () {
+    $owner = sessionDoctor();
+    $session = ownerSession($owner);
+    $inService = sessionBooking($session, 'Siti Aminah', '6281234567890', true, AppointmentStatus::InService);
+    $registered = sessionBooking($session, 'Budi Santoso', '6285612345678', true);
+
+    $page = visit('/staff/sessions?date='.SESSION_DATE);
+
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->click("@edit-session-{$session->id}");
+        pickSessionOption($page, 'state', 'Dibatalkan');
+        $page->press('@save-session-button')
+            ->assertSeeIn('#state-error', 'Sesi tidak dapat dibatalkan karena Siti Aminah sedang diperiksa. Tandai pasien itu Selesai dulu, lalu batalkan sesi.')
+            ->assertAttribute('#state', 'aria-invalid', 'true')
+            ->assertAttribute('#state', 'aria-describedby', 'state-error')
+            ->assertScript('document.activeElement.id', 'state')
+            ->assertPresent('[role="dialog"]');
+
+        expect($page->script("() => document.getElementById('state-error').getBoundingClientRect().top >= document.getElementById('state').getBoundingClientRect().bottom"))->toBeTrue("lebar {$width}")
+            ->and($page->script(sessionHorizontalScroll()))->toBeFalse("lebar {$width}");
+    }
+
+    // Tidak ada yang berubah: sesi masih Dibuka, kedua pendaftaran utuh, dan tidak ada notifikasi pembatalan.
+    expect($session->refresh()->state)->toBe(SessionState::Open)
+        ->and($inService->refresh()->status)->toBe(AppointmentStatus::InService)
+        ->and($registered->refresh()->status)->toBe(AppointmentStatus::Registered)
+        ->and($registered->patient->accountUser->notifications()->count())->toBe(0);
+});
+
 it('domains/03-schedule-sessions/tests.md §2: keyboard — fokus terlihat, Enter membuka sheet, Enter di field mengirim, fokus kembali ke pemicu', function () {
     sessionDoctor();
 
