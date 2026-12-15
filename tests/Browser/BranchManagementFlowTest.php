@@ -77,7 +77,7 @@ it('OPS-07, D-77: ubah cabang membuka sheet berisi nilai saat ini, menyimpan, la
     $branch = Branch::factory()->create(['name' => 'Cabang Lama', 'address' => 'Alamat lama', 'timezone' => 'Asia/Makassar']);
 
     $page = branchPage()
-        ->click("@edit-branch-{$branch->id}")
+        ->click("@branch-{$branch->id}-menu")->click("@edit-branch-{$branch->id}")
         ->assertSeeIn('[role="dialog"]', 'Ubah cabang Cabang Lama')
         ->assertValue('#name', 'Cabang Lama')
         ->assertValue('#address', 'Alamat lama')
@@ -98,12 +98,12 @@ it('OPS-07, D-77: ubah cabang membuka sheet berisi nilai saat ini, menyimpan, la
         ->assertSeeIn("@branch-{$branch->id}", 'Alamat baru');
 });
 
-it('design/06-accessibility.md §Fokus keyboard: sheet mengurung fokus, Esc menutup, dan fokus kembali ke tombol Ubah', function () {
+it('design/06-accessibility.md §Fokus keyboard: sheet mengurung fokus, Esc menutup, dan fokus kembali ke pemicu menu baris', function () {
     branchAdmin();
     $branch = Branch::factory()->create();
 
     $page = branchPage()
-        ->click("@edit-branch-{$branch->id}")
+        ->click("@branch-{$branch->id}-menu")->click("@edit-branch-{$branch->id}")
         ->assertPresent('[role="dialog"]');
 
     for ($i = 0; $i < 10; $i++) {
@@ -113,7 +113,7 @@ it('design/06-accessibility.md §Fokus keyboard: sheet mengurung fokus, Esc menu
 
     $page->keys('[role="dialog"]', ['Escape'])
         ->assertMissing('[role="dialog"]')
-        ->assertScript('document.activeElement.dataset.test', "edit-branch-{$branch->id}");
+        ->assertScript('document.activeElement.dataset.test', "branch-{$branch->id}-menu");
 });
 
 it('06-testing-pola-browser.md §Keyboard saja: keyboard — Enter pada tombol utama membuka sheet, Enter di field mengirim form, fokus kembali ke pemicu', function () {
@@ -159,7 +159,7 @@ it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-
             ->and($page->script(branchHorizontalScroll()))->toBeFalse("lebar {$width}")
             ->and($page->script('() => Math.round(document.querySelector(\'[data-test="add-branch-button"]\').getBoundingClientRect().height)'))
             ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
-            ->and($page->script("() => Math.round(document.querySelector('[data-test=\"edit-branch-{$branch->id}\"]').getBoundingClientRect().height)"))
+            ->and($page->script("() => Math.round(document.querySelector('[data-test=\"branch-{$branch->id}-menu\"]').getBoundingClientRect().height)"))
             ->toBeGreaterThanOrEqual($width < 768 ? 44 : 32, "lebar {$width}");
 
         // Ponsel: tabel menjadi daftar dua baris tanpa header terlihat (design/03-layout-navigation.md §6) — digabung dari test ponsel terpisah [D-402].
@@ -198,7 +198,7 @@ it('PK-44.7, D-611: Superadmin mengisi Nomor kontak cabang saat tambah dan ubah,
     $branch = Branch::query()->sole();
     expect($branch->contact_phone)->toBe('0751 300300');
 
-    branchPage()->click("@edit-branch-{$branch->id}")
+    branchPage()->click("@branch-{$branch->id}-menu")->click("@edit-branch-{$branch->id}")
         ->assertValue('#contact_phone', '0751 300300')
         ->fill('#contact_phone', '')
         ->press('@save-branch-button')
@@ -210,7 +210,7 @@ it('PK-44.7, design/04-components/01-buttons-forms.md §5: galat format Nomor ko
     branchAdmin();
     $branch = Branch::factory()->create();
 
-    branchPage()->click("@edit-branch-{$branch->id}")
+    branchPage()->click("@branch-{$branch->id}-menu")->click("@edit-branch-{$branch->id}")
         ->fill('#contact_phone', 'abc')
         ->press('@save-branch-button')
         ->assertSeeIn('#contact_phone-error', 'Nomor kontak cabang hanya boleh berisi angka, spasi, tanda hubung, dan tanda + di depan, dengan 8–15 angka.')
@@ -226,7 +226,7 @@ it('PK-44.7, 06-testing-pola-browser.md §Sheet dan dialog: isian Nomor kontak c
 
     foreach ([390, 768, 1440] as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
-        $page->click("@edit-branch-{$branch->id}")->assertPresent('[role="dialog"] #contact_phone');
+        $page->click("@branch-{$branch->id}-menu")->click("@edit-branch-{$branch->id}")->assertPresent('[role="dialog"] #contact_phone');
         $page->assertScript(BRANCH_SHEET_NO_SIDE_SCROLL, true);
         expect($page->script('() => Math.round(document.querySelector("[role=\"dialog\"] #contact_phone").getBoundingClientRect().height)'))
             ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");

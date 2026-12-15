@@ -26,8 +26,8 @@ beforeAll(() => {
     stubMatchMedia();
 });
 
-// PK-15, D-621 (domains/02-access-organization/ui.md §2.1): aksi baris "Jam buka" di tabel cabang hanya bila server mengirim
-// `can_manage_opening_hours` untuk baris itu; menekannya membuka sheet jam buka lewat `onOpeningHours(id)`.
+// PK-15, D-621 (domains/02-access-organization/ui.md §2.1): butir "Jam buka" di menu titik tiga baris tabel cabang hanya bila server mengirim
+// `can_manage_opening_hours` untuk baris itu; memilihnya membuka sheet jam buka lewat `onOpeningHours(id)`.
 beforeEach(() => {
     vi.stubGlobal(
         'ResizeObserver',
@@ -56,8 +56,12 @@ function branch(id: number, canManage: boolean): Branch {
     };
 }
 
-describe('Aksi baris "Jam buka" (D-621)', () => {
-    it('tombol "Jam buka {cabang}" tampil hanya pada baris yang flag-nya true dan memanggil onOpeningHours', () => {
+function openMenu(name: string) {
+    fireEvent.keyDown(screen.getByRole('button', { name }), { key: 'Enter' });
+}
+
+describe('Butir "Jam buka" di menu baris (D-621)', () => {
+    it('butir "Jam buka" pada baris yang flag-nya true memanggil onOpeningHours', () => {
         const onOpeningHours = vi.fn();
         render(
             <BranchTable
@@ -68,21 +72,13 @@ describe('Aksi baris "Jam buka" (D-621)', () => {
             />,
         );
 
-        expect(
-            screen.queryByRole('button', { name: 'Jam buka Cabang 2' }),
-        ).toBeNull();
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Jam buka Cabang 1' }),
-        );
+        openMenu('Menu Cabang 1');
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Jam buka' }));
 
         expect(onOpeningHours).toHaveBeenCalledWith(1);
-        expect(
-            document.querySelector('[data-test="opening-hours-branch-1"]')
-                ?.textContent,
-        ).toBe('Jam buka');
     });
 
-    it('tombol Ubah tetap ada di setiap baris', () => {
+    it('butir "Ubah" ada di menu setiap baris', () => {
         render(
             <BranchTable
                 branches={singlePage([branch(1, true), branch(2, false)])}
@@ -92,11 +88,23 @@ describe('Aksi baris "Jam buka" (D-621)', () => {
             />,
         );
 
+        openMenu('Menu Cabang 1');
+        expect(screen.getByRole('menuitem', { name: 'Ubah' })).not.toBeNull();
+    });
+
+    it('baris tanpa hak jam buka hanya punya butir "Ubah"', () => {
+        render(
+            <BranchTable
+                branches={singlePage([branch(2, false)])}
+                q={null}
+                onEdit={() => {}}
+                onOpeningHours={() => {}}
+            />,
+        );
+
+        openMenu('Menu Cabang 2');
         expect(
-            screen.getByRole('button', { name: 'Ubah Cabang 1' }),
-        ).not.toBeNull();
-        expect(
-            screen.getByRole('button', { name: 'Ubah Cabang 2' }),
-        ).not.toBeNull();
+            screen.getAllByRole('menuitem').map((item) => item.textContent),
+        ).toEqual(['Ubah']);
     });
 });

@@ -35,7 +35,7 @@ beforeAll(() => {
     stubMatchMedia();
 });
 
-// Harapan: domains/02-access-organization/ui.md §2.1 baris `admin/branches` (tabel nama, alamat, zona waktu, status; satu tombol ghost "Ubah" per baris;
+// Harapan: domains/02-access-organization/ui.md §2.1 baris `admin/branches` (tabel nama, alamat, zona waktu, status; satu menu titik tiga per baris;
 // ponsel = daftar dua baris), D-77, D-255 (Table bersama; alamat panjang = "Tampilkan selengkapnya"), design/04-components/03-tables-lists.md §Tabel dan bingkai gulir.
 // D-285: props `branches: Paginated` + `q` (kalimat kosong D-77 milik `AdminListSection`, bukan prop `emptyState`).
 beforeEach(() => {
@@ -136,7 +136,7 @@ describe('BranchTable (D-255)', () => {
         expect(second.textContent).toContain('Nonaktif');
     });
 
-    it('tombol "Ubah" ber-aria-label nama cabang memanggil onEdit dengan id', () => {
+    it('satu menu titik tiga "Menu {nama cabang}" per baris; butir "Ubah" memanggil onEdit dengan id', () => {
         const onEdit = vi.fn();
 
         render(
@@ -147,9 +147,17 @@ describe('BranchTable (D-255)', () => {
                 onOpeningHours={vi.fn()}
             />,
         );
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Ubah Cabang Melati' }),
+
+        expect(row(4).querySelectorAll('button').length).toBe(1);
+        expect(
+            screen.queryByRole('button', { name: 'Ubah Cabang Melati' }),
+        ).toBeNull();
+
+        fireEvent.keyDown(
+            screen.getByRole('button', { name: 'Menu Cabang Melati' }),
+            { key: 'Enter' },
         );
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Ubah' }));
 
         expect(onEdit).toHaveBeenCalledWith(4);
     });

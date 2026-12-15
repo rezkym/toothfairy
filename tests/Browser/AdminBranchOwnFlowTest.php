@@ -26,7 +26,7 @@ it('P2, D-628: Admin mengubah nama dan alamat lewat sheet; zona waktu dan status
     [$a] = adminBranchFixture();
 
     visit('/admin/branches')->resize(1440, 900)->refresh()
-        ->click("@edit-branch-{$a->id}")
+        ->click("@branch-{$a->id}-menu")->click("@edit-branch-{$a->id}")
         ->assertSeeIn('[role="dialog"]', 'Ubah cabang Cabang Alpha')
         ->assertPresent('[role="dialog"] #timezone')
         ->assertPresent('[role="dialog"] #is_active')
@@ -48,7 +48,7 @@ it('NFR-01, design/03-layout-navigation.md §6, design/04-components/05-overlays
     foreach ([390, 768, 1440] as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");
-        $page->click("@edit-branch-{$a->id}")->assertPresent('[role="dialog"]');
+        $page->click("@branch-{$a->id}-menu")->click("@edit-branch-{$a->id}")->assertPresent('[role="dialog"]');
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width} sheet");
         $page->assertScript('() => { const r = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }', true);
         $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
@@ -59,7 +59,7 @@ it('PK-44.7, D-611: Admin cabang mengisi Nomor kontak cabangnya lewat sheet ubah
     [$a] = adminBranchFixture();
 
     visit('/admin/branches')->resize(1440, 900)->refresh()
-        ->click("@edit-branch-{$a->id}")
+        ->click("@branch-{$a->id}-menu")->click("@edit-branch-{$a->id}")
         ->assertPresent('[role="dialog"] #contact_phone')
         ->fill('#contact_phone', '0751 111222')
         ->press('@save-branch-button')
@@ -76,7 +76,7 @@ it('PK-44.7, 06-testing-pola-browser.md §Sheet dan dialog: Nomor kontak cabang 
     $a->update(['contact_phone' => '+62 751 123456']);
     $page = visit('/admin/branches')->resize(390, 900)->refresh()->assertNoJavaScriptErrors();
 
-    $page->click("@edit-branch-{$a->id}")->assertPresent('[role="dialog"] #contact_phone');
+    $page->click("@branch-{$a->id}-menu")->click("@edit-branch-{$a->id}")->assertPresent('[role="dialog"] #contact_phone');
     $page->assertScript(<<<'JS'
 () => {
     const sheet = document.querySelector('[role="dialog"]');

@@ -6,9 +6,11 @@ use App\Models\User;
 
 /**
  * PK-15, domains/02-access-organization/ui.md §2.1, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, design/03-layout-navigation.md §6,
- * pola K1 di 06-testing-pola-browser.md: dua tombol aksi "Jam buka" dan "Ubah" tidak boleh menyempitkan nama cabang sampai kata terpecah di tengah
- * ("Cabang Utama" menjadi "Cab/ang/Uta/ma") di 390 px; tombol tetap setinggi 44 px (ponsel) atau 32 px (≥ 768 px) dan halaman tanpa gulir samping.
+ * pola K1 di 06-testing-pola-browser.md: satu menu titik tiga per baris (butir "Ubah" dan "Jam buka", seperti tabel Dokter dan Pengguna) tidak boleh menyempitkan nama cabang
+ * sampai kata terpecah di tengah ("Cabang Utama" menjadi "Cab/ang/Uta/ma") di 390 px; pemicu menu tetap setinggi 44 px (ponsel) atau 32 px (≥ 768 px) dan halaman tanpa gulir samping.
  */
+const BRANCH_MENU_SETTLED = '() => { const menu = document.querySelector(\'[role="menu"]\'); return menu !== null && menu.getAttribute("data-state") === "open" && menu.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
+
 const BRANCH_NAME_WORDS_INTACT = <<<'JS'
 (id) => {
     const text = document.querySelector(`[data-test="branch-${id}"] p`).firstChild;
@@ -25,7 +27,7 @@ const BRANCH_NAME_WORDS_INTACT = <<<'JS'
 }
 JS;
 
-it('PK-15, ui.md §2.1: nama cabang pendek tetap utuh per kata dengan dua tombol aksi, tombol 44/32 px, tanpa gulir samping di 390/768/1440', function () {
+it('PK-15, ui.md §2.1: nama cabang pendek tetap utuh per kata dengan satu menu aksi, pemicu 44/32 px, menu memuat Ubah dan Jam buka, tanpa gulir samping di 390/768/1440', function () {
     $clinic = Clinic::factory()->create();
     $branch = Branch::factory()->create(['clinic_id' => $clinic->id, 'name' => 'Cabang Utama', 'address' => 'Jl. Sudirman No. 12, Padang', 'timezone' => 'Asia/Jakarta']);
     $admin = User::factory()->withCurrentConsent()->create();
@@ -35,14 +37,20 @@ it('PK-15, ui.md §2.1: nama cabang pendek tetap utuh per kata dengan dua tombol
 
     foreach ([390, 768, 1440] as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
-            ->assertPresent("@opening-hours-branch-{$branch->id}")->assertPresent("@edit-branch-{$branch->id}");
+            ->assertPresent("@branch-{$branch->id}-menu")->assertMissing("@edit-branch-{$branch->id}")
+            ->assertAttribute("@branch-{$branch->id}-menu", 'aria-label', 'Menu Cabang Utama');
 
         expect($page->script('() => ('.BRANCH_NAME_WORDS_INTACT.")({$branch->id})"))->toBeTrue("lebar {$width}: kata nama cabang terpecah")
             ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}: ada gulir samping");
-        foreach (["opening-hours-branch-{$branch->id}", "edit-branch-{$branch->id}"] as $button) {
-            expect($page->script("() => Math.round(document.querySelector('[data-test=\"{$button}\"]').getBoundingClientRect().height)"))
-                ->toBeGreaterThanOrEqual($width < 768 ? 44 : 32, "lebar {$width}: {$button}");
-        }
+        expect($page->script("() => Math.round(document.querySelector('[data-test=\"branch-{$branch->id}-menu\"]').getBoundingClientRect().height)"))
+            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 32, "lebar {$width}: pemicu menu");
+
+        $page->click("@branch-{$branch->id}-menu")->assertPresent("@edit-branch-{$branch->id}")->assertPresent("@opening-hours-branch-{$branch->id}")
+            ->assertSeeIn("@edit-branch-{$branch->id}", 'Ubah')->assertSeeIn("@opening-hours-branch-{$branch->id}", 'Jam buka')
+            ->assertScript(BRANCH_MENU_SETTLED);
+        expect($page->script("() => Math.round(document.querySelector('[data-test=\"edit-branch-{$branch->id}\"]').getBoundingClientRect().height)"))
+            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}: butir menu");
+        $page->keys('[role="menu"]', ['Escape'])->assertMissing('[role="menu"]');
     }
 });
 
@@ -51,7 +59,7 @@ const BRANCH_BUTTON_POSITION_FRAMES = <<<'JS'
     const seen = new Set();
     let frames = 0;
     const tick = () => {
-        const box = document.querySelector(`[data-test="edit-branch-${id}"]`).getBoundingClientRect();
+        const box = document.querySelector(`[data-test="branch-${id}-menu"]`).getBoundingClientRect();
         seen.add([Math.round(box.x * 10), Math.round(box.y * 10), Math.round(box.width * 10), Math.round(box.height * 10)].join(','));
 
         if (++frames < 40) {
@@ -64,7 +72,7 @@ const BRANCH_BUTTON_POSITION_FRAMES = <<<'JS'
 })
 JS;
 
-it('PK-15, design/04-components/03-tables-lists.md §Tabel: tombol Ubah tidak bergeser antar frame untuk nama panjang dan alamat sedang di 390/768/1440', function () {
+it('PK-15, design/04-components/03-tables-lists.md §Tabel: pemicu menu aksi tidak bergeser antar frame untuk nama panjang dan alamat sedang di 390/768/1440', function () {
     $clinic = Clinic::factory()->create();
     $branch = Branch::factory()->create([
         'clinic_id' => $clinic->id,
@@ -79,8 +87,8 @@ it('PK-15, design/04-components/03-tables-lists.md §Tabel: tombol Ubah tidak be
     $page = visit('/admin/branches');
 
     foreach ([390, 768, 1440] as $width) {
-        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent("@edit-branch-{$branch->id}");
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent("@branch-{$branch->id}-menu");
 
-        expect($page->script('() => ('.BRANCH_BUTTON_POSITION_FRAMES.")({$branch->id})"))->toHaveCount(1, "lebar {$width}: posisi tombol Ubah berganti antar frame");
+        expect($page->script('() => ('.BRANCH_BUTTON_POSITION_FRAMES.")({$branch->id})"))->toHaveCount(1, "lebar {$width}: posisi pemicu menu berganti antar frame");
     }
 });

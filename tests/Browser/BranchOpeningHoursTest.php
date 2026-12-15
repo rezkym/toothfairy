@@ -42,7 +42,7 @@ it('D-621, D-619: Superadmin membuka sheet, mengubah jam Senin, lalu menyimpan d
     [$a] = openingHoursFixture();
 
     $page = visit('/admin/branches')->resize(1440, 900)->refresh()
-        ->click("@opening-hours-branch-{$a->id}")
+        ->click("@branch-{$a->id}-menu")->click("@opening-hours-branch-{$a->id}")
         ->assertSeeIn('[role="dialog"]', 'Jam buka Cabang Alpha')
         ->assertSeeIn('[role="dialog"]', 'WITA')
         ->assertScript(OPENING_SHEET_SETTLED)
@@ -64,7 +64,7 @@ it('D-621: cabang tanpa jam buka menampilkan "Jam buka belum diatur." lalu menyi
     [, $b] = openingHoursFixture();
 
     visit('/admin/branches')->resize(1440, 900)->refresh()
-        ->click("@opening-hours-branch-{$b->id}")
+        ->click("@branch-{$b->id}-menu")->click("@opening-hours-branch-{$b->id}")
         ->assertSeeIn('[role="dialog"]', 'Jam buka belum diatur.')
         ->assertScript(OPENING_SHEET_SETTLED)
         ->click('#opening-day-6')
@@ -82,7 +82,7 @@ it('D-621, D-622: tambah pengecualian lewat dialog lalu hapus lewat dialog konfi
     BranchOpeningException::factory()->create(['branch_id' => $a->id, 'date' => '2020-01-01', 'reason' => 'Arsip', 'created_by_user_id' => $user->id]);
 
     $page = visit('/admin/branches')->resize(1440, 900)->refresh()
-        ->click("@opening-hours-branch-{$a->id}")
+        ->click("@branch-{$a->id}-menu")->click("@opening-hours-branch-{$a->id}")
         ->assertScript(OPENING_SHEET_SETTLED)
         ->assertSeeIn('[role="dialog"]', 'Sudah lewat')
         ->assertCount('[role="dialog"] [data-test^="edit-opening-exception-"]', 0)
@@ -113,7 +113,7 @@ it('D-621: galat validasi dialog pengecualian tampil di bawah isian tanpa menutu
     [$a] = openingHoursFixture();
 
     visit('/admin/branches')->resize(1440, 900)->refresh()
-        ->click("@opening-hours-branch-{$a->id}")->assertScript(OPENING_SHEET_SETTLED)
+        ->click("@branch-{$a->id}-menu")->click("@opening-hours-branch-{$a->id}")->assertScript(OPENING_SHEET_SETTLED)
         ->click('@add-opening-exception-button')
         ->fill('#date', '2020-01-02')
         ->press('@save-opening-exception-button')
@@ -124,10 +124,13 @@ it('D-621: galat validasi dialog pengecualian tampil di bawah isian tanpa menutu
     $this->assertDatabaseCount('branch_opening_exceptions', 0);
 });
 
-it('D-244, D-621: Admin cabang hanya melihat aksi "Jam buka" untuk cabangnya', function () {
+it('D-244, D-621: Admin cabang hanya melihat butir "Jam buka" di menu baris cabangnya', function () {
     [$a] = openingHoursFixture('admin');
 
     visit('/admin/branches')->resize(1440, 900)->refresh()
+        ->assertCount('[data-test^="branch-"][data-test$="-menu"]', 1)
+        ->click("@branch-{$a->id}-menu")
+        ->assertPresent("@edit-branch-{$a->id}")
         ->assertPresent("@opening-hours-branch-{$a->id}")
         ->assertCount('[data-test^="opening-hours-branch-"]', 1)
         ->assertNoJavaScriptErrors();
@@ -143,7 +146,7 @@ it('NFR-01, design/03-layout-navigation.md §6, design/06-accessibility.md §Ket
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width} halaman");
 
-        $page->click("@opening-hours-branch-{$a->id}")->assertScript(OPENING_SHEET_SETTLED)->assertPresent('#opens_at-1');
+        $page->click("@branch-{$a->id}-menu")->click("@opening-hours-branch-{$a->id}")->assertScript(OPENING_SHEET_SETTLED)->assertPresent('#opens_at-1');
         expect($page->script('() => { const s = document.querySelector(\'[role="dialog"]\'); return s.scrollWidth > s.clientWidth || document.documentElement.scrollWidth > window.innerWidth; }'))->toBeFalse("lebar {$width} sheet")
             ->and($page->script('() => { const r = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }'))->toBeTrue("lebar {$width} sheet muat layar")
             ->and($page->script(openingBox('#opens_at-1', 'height')))->toBeGreaterThanOrEqual($control, "lebar {$width} jam buka")
@@ -158,6 +161,6 @@ it('NFR-01, design/03-layout-navigation.md §6, design/06-accessibility.md §Ket
             ->assertScript('document.activeElement.dataset.test', 'add-opening-exception-button');
         $page->keys('[role="dialog"]', ['Escape'])
             ->assertScript('() => document.querySelector(\'[role="dialog"]\') === null', true)
-            ->assertScript('document.activeElement.dataset.test', "opening-hours-branch-{$a->id}");
+            ->assertScript('document.activeElement.dataset.test', "branch-{$a->id}-menu");
     }
 });

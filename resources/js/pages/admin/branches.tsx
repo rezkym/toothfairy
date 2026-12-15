@@ -87,7 +87,7 @@ export default function Branches({ branches, filters, can_manage_all }: Props) {
                 onOpenChange={setEditOpen}
                 onCloseAutoFocus={(event) =>
                     editBranch &&
-                    focusTrigger(event, `edit-branch-${editBranch.id}`)
+                    focusTrigger(event, `branch-${editBranch.id}-menu`)
                 }
             />
 
@@ -97,10 +97,7 @@ export default function Branches({ branches, filters, can_manage_all }: Props) {
                     open={isHoursOpen}
                     onOpenChange={setHoursOpen}
                     onCloseAutoFocus={(event) =>
-                        focusTrigger(
-                            event,
-                            `opening-hours-branch-${hoursBranch.id}`,
-                        )
+                        focusTrigger(event, `branch-${hoursBranch.id}-menu`)
                     }
                 />
             )}
