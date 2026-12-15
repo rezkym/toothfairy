@@ -366,7 +366,7 @@ export function BranchOpeningHoursSheet({
                                                         />
                                                         <Label
                                                             htmlFor={`opening-day-${number}`}
-                                                            className="min-h-11 flex-1 text-base font-semibold"
+                                                            className="flex min-h-11 flex-1 items-center text-base font-semibold"
                                                         >
                                                             {DAY_NAMES[index]}
                                                         </Label>
