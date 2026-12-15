@@ -288,6 +288,21 @@ it('D-620: ubah tanpa perubahan nyata tidak menulis audit', function () {
     $this->assertDatabaseCount('activity_log', 0);
 });
 
+it('D-620: ubah tanpa perubahan nyata tidak menulis apa pun ke baris (updated_at dan nilai mentah tetap), untuk jenis tutup maupun buka lebih lama', function (bool $closed) {
+    $exception = BranchOpeningException::factory()->create(['branch_id' => $this->branchA->id, 'date' => '2026-12-16', 'reason' => 'Sama']);
+    if (! $closed) {
+        $exception->forceFill(['is_closed' => false, 'opens_at' => '07:00', 'closes_at' => '20:00'])->save();
+    }
+    $before = $exception->refresh()->getRawOriginal();
+    $this->travel(5)->minutes();
+
+    $payload = $closed ? closedException('2026-12-16', 'Sama') : longerException('2026-12-16', '07:00', '20:00', 'Sama');
+    $this->actingAs($this->adminA)->patchJson(exceptionsUrl($this->branchA, $exception), $payload)->assertSessionHasNoErrors()->assertRedirect();
+
+    expect($exception->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with(['tutup' => [true], 'buka lebih lama' => [false]]);
+
 it('D-620: kegagalan audit membatalkan tambah, ubah, dan hapus (satu transaksi)', function () {
     $exception = BranchOpeningException::factory()->create(['branch_id' => $this->branchA->id, 'date' => '2026-12-25', 'reason' => 'Natal']);
     $event = 'eloquent.creating: '.Activity::class;

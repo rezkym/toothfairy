@@ -21,16 +21,19 @@ class UpdateBranchOpeningException
             $this->ensureNotPast($row);
 
             $before = $row->auditValues();
-            $row->update($this->values->normalize($attributes));
-            $after = $row->refresh()->auditValues();
+            $after = $this->values->normalize($attributes);
 
-            if ($before !== $after) {
-                activity('branches')->causedBy($actor)->performedOn($locked)->withProperties([
-                    'branch_id' => $locked->id, 'before' => $before, 'after' => $after,
-                ])->log('update_branch_opening_exception');
+            // Simpan tanpa perubahan nyata tidak menulis apa pun, termasuk `updated_at` [D-620].
+            if ($before === $after) {
+                return $row->refresh();
             }
 
-            return $row;
+            $row->update($after);
+            activity('branches')->causedBy($actor)->performedOn($locked)->withProperties([
+                'branch_id' => $locked->id, 'before' => $before, 'after' => $after,
+            ])->log('update_branch_opening_exception');
+
+            return $row->refresh();
         });
     }
 
