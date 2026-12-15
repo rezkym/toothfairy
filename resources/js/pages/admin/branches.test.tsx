@@ -112,6 +112,12 @@ describe('admin/branches (SCHED-01, D-77)', () => {
             document.querySelector('[data-test="add-branch-button"]'),
         ).toBeNull();
 
+        fireEvent.keyDown(
+            document.querySelector(
+                '[data-test="branch-4-menu"]',
+            ) as HTMLElement,
+            { key: 'Enter' },
+        );
         fireEvent.click(
             document.querySelector(
                 '[data-test="edit-branch-4"]',
