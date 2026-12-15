@@ -9,7 +9,7 @@ function BranchActionsCell({ branch }: { branch: Branch }) {
     const { onEdit, onOpeningHours } = useBranchActions();
 
     return (
-        <div className="flex items-center gap-1 md:justify-end">
+        <div className="flex flex-col items-stretch gap-1 md:flex-row md:items-center md:justify-end">
             {branch.can_manage_opening_hours && (
                 <Button
                     type="button"
