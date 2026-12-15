@@ -185,7 +185,7 @@ Otorisasi ditegakkan di server berlapis; menyembunyikan tombol di UI bukan kontr
 
 Semua endpoint polling wajib login dan memakai pembatas `polling`, kecuali satu pengecualian: ringkasan jadwal umum `GET polling/sessions/{session}/summary`. Pengecualian itu boleh tanpa login dengan syarat: hanya angka tanpa identitas pasien (enam field `session_id`, `queue_version`, `capacity`, `remaining_capacity`, `current_queue_number`, `server_time` di `SessionSummaryResource`), hanya membaca, dan dibatasi jumlah permintaannya. Arsitektur polling di [02-architecture.md](02-architecture.md#polling).
 
-Aplikasi belum mengikuti syarat "hanya membaca": `SessionSummaryController` masih memanggil `MarkLateAppointments` sehingga permintaan tamu dapat mengubah status Terdaftar menjadi Terlambat dan menaikkan versi antrean. Aturan: penandaan Terlambat hanya oleh scheduler tiap menit dan oleh endpoint yang wajib login. Pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah); aturan antrean di [05-queue](domains/05-queue/spec.md).
+Syarat "hanya membaca" dipenuhi: `SessionSummaryController` tidak menulis apa pun, jadi permintaan tamu tidak mengubah status atau versi antrean. Penandaan Terlambat hanya oleh scheduler tiap menit dan oleh endpoint yang wajib login. Aturan antrean di [05-queue](domains/05-queue/spec.md).
 
 Jadwal mundur sesi tampil kepada pasien dan layar umum hanya sebagai menit perkiraan; alasan dan nama pemasangnya tidak pernah tampil kepada pasien atau umum (aturan tampilan di [05-queue](domains/05-queue/spec.md) dan [04-booking](domains/04-booking/spec.md)). Aplikasi belum memiliki jadwal mundur; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah).
 

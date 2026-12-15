@@ -5,6 +5,7 @@ namespace App\Actions\Appointments;
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
+use App\Models\Patient;
 use App\Models\User;
 use App\Notifications\AppointmentApproved;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,19 +18,23 @@ class ApproveAppointment
     public function __construct(
         private readonly RecordAppointmentEvent $recordAppointmentEvent,
         private readonly RescheduleAppointment $rescheduleAppointment,
+        private readonly EnsureNoOverlappingAppointment $ensureNoOverlappingAppointment,
     ) {}
 
     public function handle(Appointment $appointment, User $approver): Appointment
     {
         return DB::transaction(function () use ($appointment, $approver): Appointment {
             // Schema §5.1, D-131: pengganti reschedule mengunci sesi lama dan baru dalam satu SELECT urut id.
-            $sessions = AppointmentSession::query()->with(['doctor', 'branch'])
+            $sessions = AppointmentSession::query()
                 ->where(function (Builder $query) use ($appointment): void {
                     $query->whereKey($appointment->appointment_session_id);
                     if ($appointment->rescheduled_from_appointment_id !== null) {
                         $query->orWhereIn('id', Appointment::query()->select('appointment_session_id')->whereKey($appointment->rescheduled_from_appointment_id));
                     }
                 })->orderBy('id')->lockForUpdate()->get();
+            // D-631: baris pasien dikunci segera sesudah sesi, sebelum bacaan biasa lain (snapshot REPEATABLE READ).
+            $patient = Patient::query()->lockForUpdate()->findOrFail($appointment->patient_id);
+            $sessions->load(['doctor', 'branch']);
             $session = $sessions->findOrFail($appointment->appointment_session_id);
             $currentAppointment = Appointment::query()->findOrFail($appointment->id);
             $currentAppointment->setRelation('session', $session);
@@ -41,6 +46,11 @@ class ApproveAppointment
             }
 
             $original = $this->originalToReplace($currentAppointment);
+            // D-500: pendaftaran ini sendiri dan pendaftaran asal yang akan dibatalkan di transaksi ini tidak dihitung.
+            $this->ensureNoOverlappingAppointment->handle(
+                $patient, $session->starts_at, $session->ends_at, array_values(array_filter([$currentAppointment->id, $original?->id])),
+                EnsureNoOverlappingAppointment::STAFF_MESSAGE,
+            );
 
             $nextQueueNumber = $session->nextQueueNumber();
             $currentAppointment->update([

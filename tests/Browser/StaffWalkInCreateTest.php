@@ -3,6 +3,7 @@
 use App\Enums\AppointmentStatus;
 use App\Enums\FamilyRelationship;
 use App\Models\Appointment;
+use App\Models\AppointmentEvent;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
@@ -441,6 +442,8 @@ it('BOOK-10, domains/04-booking/spec.md §4.7 (dulu Q61), D-35, design/04-compon
         ->assertSeeIn('@reschedule-confirm-back', 'Kembali')
         ->assertSeeIn('@reschedule-confirm-submit', 'Ubah jadwal')
         ->assertScript('document.activeElement.dataset.test', 'reschedule-confirm-back')
+        ->assertSeeIn(RESCHEDULE_DIALOG.' label', 'Alasan pindah jadwal')
+        ->assertScript('document.querySelector(\'[data-test="reschedule-confirm-submit"]\').disabled', true)
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
         ->assertScript('document.querySelector(\'[data-test="reschedule-confirm-dialog"]\').getAnimations().length === 0', true)
         ->keys(RESCHEDULE_DIALOG, ['Escape'])
@@ -448,7 +451,10 @@ it('BOOK-10, domains/04-booking/spec.md §4.7 (dulu Q61), D-35, design/04-compon
         ->assertScript('document.activeElement.dataset.test', 'booking-submit');
     expect(Appointment::query()->where('rescheduled_from_appointment_id', $appointment->id)->exists())->toBeFalse();
 
-    $page->click('@booking-submit')->click('@reschedule-confirm-submit')
+    // D-434: tombol "Ubah jadwal" baru aktif setelah alasan diisi.
+    $page->click('@booking-submit')->type('#reason', 'Dokter berhalangan')
+        ->assertScript('document.querySelector(\'[data-test="reschedule-confirm-submit"]\').disabled', false)
+        ->click('@reschedule-confirm-submit')
         ->assertMissing(RESCHEDULE_DIALOG)
         ->assertSeeIn(WALK_IN_SHEET, 'Jadwal dipindahkan')
         ->assertScript('document.activeElement.dataset.test', 'booking-summary-title')
@@ -461,6 +467,35 @@ it('BOOK-10, domains/04-booking/spec.md §4.7 (dulu Q61), D-35, design/04-compon
         ->and($replacement->appointment_session_id)->toBe($target->id)
         ->and($replacement->patient_id)->toBe($patient->id)
         ->and($appointment->fresh()->status)->toBe(AppointmentStatus::Cancelled);
+    expect(AppointmentEvent::query()->where('appointment_id', $appointment->id)->where('to_status', AppointmentStatus::Cancelled)->sole()->reason)
+        ->toBe("Dipindahkan ke {$replacement->reference_number}: Dokter berhalangan");
+});
+
+it('D-434, domains/04-booking/spec.md §4.7 butir 4: server menolak alasan kosong → dialog tetap terbuka, galat "alasan" di bawah kolom, jadwal lama tetap', function () {
+    [, , $appointment, , $target] = walkInRescheduleFixture();
+
+    $page = walkInReschedulePage($appointment)
+        ->click("@session-card-{$target->id}")
+        ->click('#booking-identity-verified')
+        ->click('@booking-submit')
+        ->type('#reason', 'Dokter berhalangan');
+    // Menyimulasikan klien lama yang mengirim alasan kosong: isi body diganti spasi sebelum terkirim.
+    $page->script(<<<'JS'
+        () => {
+            const send = XMLHttpRequest.prototype.send;
+            XMLHttpRequest.prototype.send = function (body) {
+                return send.call(this, typeof body === 'string' ? body.replace(/"reason":"[^"]*"/, '"reason":"   "') : body);
+            };
+        }
+        JS);
+    $page->click('@reschedule-confirm-submit')
+        ->assertPresent(RESCHEDULE_DIALOG)
+        ->assertSeeIn('#reason-error', 'alasan')
+        ->assertAttribute('#reason', 'aria-invalid', 'true')
+        ->assertAttribute('#reason', 'aria-describedby', 'reason-error')
+        ->assertMissing('@booking-summary-title');
+    expect($appointment->fresh()->status)->toBe(AppointmentStatus::Registered)
+        ->and(Appointment::query()->where('rescheduled_from_appointment_id', $appointment->id)->exists())->toBeFalse();
 });
 
 it('BOOK-04, DL-42, D-128, D-143 butir 6: kuota penuh saat konfirmasi → dialog tertutup, alert + sesi alternatif di panel, tanpa toast, jadwal lama tetap', function () {
@@ -474,7 +509,7 @@ it('BOOK-04, DL-42, D-128, D-143 butir 6: kuota penuh saat konfirmasi → dialog
         ->assertPresent(RESCHEDULE_DIALOG);
 
     Appointment::factory()->registered()->create(['appointment_session_id' => $target->id, 'queue_number' => 1]);
-    $page->click('@reschedule-confirm-submit')
+    $page->type('#reason', 'Dokter berhalangan')->click('@reschedule-confirm-submit')
         ->assertMissing(RESCHEDULE_DIALOG)
         ->assertSeeIn(WALK_IN_DETAIL.' [role="alert"]', 'Kuota sesi ini sudah penuh. Silakan pilih sesi lain.')
         ->assertSeeIn("@walk-in-alternative-{$alternative->id}", '3 sisa')

@@ -40,7 +40,7 @@ class WalkInController extends Controller
     {
         $schedule = (new PublicScheduleResource($request, $this->sessions($request)))->resolve($request);
         $patient = $request->selectedPatient();
-        $appointments = $patient === null ? new Collection : Appointment::query()->consumingCapacity()
+        $appointments = $patient === null ? new Collection : Appointment::query()->occupyingSameSession()
             ->where('patient_id', $patient->id)->whereIn('appointment_session_id', array_column($schedule['sessions'], 'id'))->orderBy('id')
             ->get(['id', 'patient_id', 'appointment_session_id', 'status']);
 

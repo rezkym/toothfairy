@@ -113,10 +113,12 @@ it('TC-10, BOOK-04, D-126: online dan pasien offline memakai kuota dan urutan an
     expect($this->session->fresh()->queue_version)->toBe(9);
 });
 
-it('BOOK-03/04, D-97/126: duplikat dan kuota memakai tujuh status termasuk selesai terlambat dan tidak hadir', function (string $status, string $label, bool $consumesCapacity) {
+// D-639 (domains/04-booking/spec.md §4.3 butir 5 tabel): kolom ketiga baru memisahkan "ganda" (BOOK-03) dari "memakai kuota"; Tidak Hadir
+// tetap ditolak sebagai ganda tetapi tidak memenuhi kuota.
+it('BOOK-03/04, D-97/126, D-639: duplikat memakai tujuh status termasuk selesai terlambat dan tidak hadir, kuota memakai enam status tanpa tidak hadir', function (string $status, string $label, bool $duplicate, bool $consumesCapacity) {
     $this->session->update(['capacity' => 1]);
     Appointment::factory()->for($this->session, 'session')->create(['patient_id' => $this->patient->id, 'status' => $status]);
-    if (! $consumesCapacity) {
+    if (! $duplicate) {
         expect(app(CreateStaffAppointment::class)->handle($this->staff, $this->patient, $this->session)->status)->toBe(AppointmentStatus::Registered);
 
         return;
@@ -128,14 +130,20 @@ it('BOOK-03/04, D-97/126: duplikat dan kuota memakai tujuh status termasuk seles
         expect($exception)->not->toBeInstanceOf(AppointmentCapacityExceeded::class)
             ->and($exception->errors())->toBe(['patient_id' => [$this->patient->name.' sudah terdaftar di sesi ini ('.$label.')']]);
     }
+    if (! $consumesCapacity) {
+        // Tidak Hadir: tempatnya sudah kembali ke kuota, pasien lain diterima.
+        expect(app(CreateStaffAppointment::class)->handle($this->staff, Patient::factory()->create(), $this->session)->status)->toBe(AppointmentStatus::Registered);
+
+        return;
+    }
     staffAppointmentCapacityFailure(fn () => app(CreateStaffAppointment::class)->handle($this->staff, Patient::factory()->create(), $this->session));
     $this->assertDatabaseCount('appointments', 1);
     $this->assertDatabaseCount('appointment_events', 0);
     expect($this->session->fresh()->queue_version)->toBe(7);
 })->with([
-    ['pending_approval', 'Menunggu Persetujuan', true], ['registered', 'Terdaftar', true],
-    ['waiting', 'Menunggu', true], ['in_service', 'Sedang Diperiksa', true], ['completed', 'Selesai', true],
-    ['late', 'Terlambat', true], ['no_show', 'Tidak Hadir', true], ['rejected', 'Ditolak', false], ['cancelled', 'Dibatalkan', false],
+    ['pending_approval', 'Menunggu Persetujuan', true, true], ['registered', 'Terdaftar', true, true],
+    ['waiting', 'Menunggu', true, true], ['in_service', 'Sedang Diperiksa', true, true], ['completed', 'Selesai', true, true],
+    ['late', 'Terlambat', true, true], ['no_show', 'Tidak Hadir', true, false], ['rejected', 'Ditolak', false, false], ['cancelled', 'Dibatalkan', false, false],
 ]);
 
 it('TC-45, D-126: alternatif terdekat sesudah sesi diminta disaring sebelum batas config dan tidak mengubah data', function (int $limit) {

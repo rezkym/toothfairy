@@ -15,7 +15,7 @@ class RestoreAppointmentToQueueRequest extends FormRequest
     /** @return array<string, list<mixed>> */
     public function rules(): array
     {
-        return ['after_appointment_id' => ['nullable', 'integer']];
+        return ['after_appointment_id' => ['nullable', 'integer'], 'confirm_full_session' => ['nullable', 'boolean']];
     }
 
     public function afterAppointmentId(): ?int
@@ -23,5 +23,11 @@ class RestoreAppointmentToQueueRequest extends FormRequest
         $id = $this->validated('after_appointment_id');
 
         return $id === null ? null : (int) $id;
+    }
+
+    /** D-640: konfirmasi petugas untuk memulihkan pasien Tidak Hadir ke sesi yang sudah penuh. */
+    public function confirmFullSession(): bool
+    {
+        return $this->boolean('confirm_full_session');
     }
 }

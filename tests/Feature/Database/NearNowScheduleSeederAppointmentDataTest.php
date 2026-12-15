@@ -124,6 +124,24 @@ it('D-274, D-393: setiap dokter aktif mendapat pendaftaran hari ini dengan statu
     }
 });
 
+it('D-638, D-508: seeder mematuhi aturan satu pemeriksaan aktif; tepat satu Sedang Diperiksa per dokter, tanpa dokter atau pasien dengan dua', function () {
+    nearNowDataAccount();
+    $doctors = [nearNowDataDoctor(), nearNowDataDoctor()];
+
+    nearNowDataRun();
+
+    foreach ($doctors as $doctor) {
+        $inService = Appointment::query()->where('status', AppointmentStatus::InService)
+            ->whereHas('session', fn ($session) => $session->where('doctor_id', $doctor->id))->get();
+        expect($inService)->toHaveCount(1)
+            ->and($inService->first()->session->starts_at->greaterThanOrEqualTo(NEAR_NOW_DATA_TODAY_START))->toBeTrue();
+    }
+    $inService = fn () => Appointment::query()->where('status', AppointmentStatus::InService)
+        ->join('appointment_sessions', 'appointment_sessions.id', '=', 'appointments.appointment_session_id');
+    expect($inService()->groupBy('appointment_sessions.doctor_id')->havingRaw('count(*) > 1')->pluck('appointment_sessions.doctor_id')->all())->toBe([])
+        ->and($inService()->groupBy('appointments.patient_id')->havingRaw('count(*) > 1')->pluck('appointments.patient_id')->all())->toBe([]);
+});
+
 it('D-274, D-147, D-152: data uji memenuhi invarian antrean yang sama dengan data nyata', function () {
     nearNowDataAccount();
     nearNowDataDoctor();

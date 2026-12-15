@@ -71,7 +71,7 @@ class BuildOperationalReport
     private function appointmentCounts(Builder $appointments): array
     {
         // Definisi enam status disetujui sama dengan StaffDashboardData (D-161).
-        $approvedStatuses = array_values(array_diff(AppointmentStatus::capacityConsumingValues(), [AppointmentStatus::PendingApproval->value]));
+        $approvedStatuses = AppointmentStatus::approvedValues();
         $placeholders = implode(', ', array_fill(0, count($approvedStatuses), '?'));
         $counts = (clone $appointments)->toBase()
             ->selectRaw('COALESCE(SUM(CASE WHEN appointments.status IN ('.$placeholders.') THEN 1 ELSE 0 END), 0) AS registered', $approvedStatuses)

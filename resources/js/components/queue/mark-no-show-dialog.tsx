@@ -59,8 +59,8 @@ function MarkNoShowBody({
                     Tandai {target.patientName} tidak hadir?
                 </DialogTitle>
                 <DialogDescription>
-                    Kuota sesi tetap terpakai. Pasien bisa dipulihkan ke antrean
-                    nanti.
+                    Tempat pasien di kuota sesi langsung dibuka kembali. Pasien
+                    bisa dipulihkan ke antrean nanti.
                 </DialogDescription>
             </DialogHeader>
 

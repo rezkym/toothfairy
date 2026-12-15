@@ -56,8 +56,13 @@ export const PANEL_TEXT = {
     noShowDialog: {
         title: (name: string) => `Tandai ${name} tidak hadir?`,
         description:
-            'Kuota sesi tetap terpakai. Pasien bisa dipulihkan ke antrean nanti.',
+            'Tempat pasien di kuota sesi langsung dibuka kembali. Pasien bisa dipulihkan ke antrean nanti.',
         confirm: 'Tandai Tidak Hadir',
+    },
+    // D-640: isi dialog = pesan server apa adanya (queue.restore_session_full), jadi tanpa `description`.
+    restoreFullDialog: {
+        title: () => 'Sesi sudah penuh',
+        confirm: 'Tetap pulihkan',
     },
     discardDialog: {
         title: 'Buang isian yang belum disimpan?',

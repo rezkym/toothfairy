@@ -58,7 +58,8 @@ it('REPORT-01, D-161 USER: kartu menghitung setiap status dengan tanggal sesi bu
         ->and($props['pendingApprovalsCount'])->toBe(1)->and($props['pendingApprovalsReminderCount'])->toBe(0);
 });
 
-it('REPORT-01, D-155/161: sesi memakai whitelist kuota dan pointer yang sama dengan summary tanpa membaca pasien', function () {
+// D-639: terisi 8 menjadi 7 dan sisa -3 menjadi -2 (Tidak Hadir melepas kuota); kartu angka status tidak berubah (D-641).
+it('REPORT-01, D-155/161, D-639: sesi memakai whitelist kuota dan pointer yang sama dengan summary tanpa membaca pasien', function () {
     $serving = Appointment::factory()->registered()->for($this->session, 'session')->create(['status' => AppointmentStatus::InService, 'queue_number' => 8]);
     $this->session->update(['current_appointment_id' => $serving->id]);
     foreach (AppointmentStatus::cases() as $status) {
@@ -69,8 +70,8 @@ it('REPORT-01, D-155/161: sesi memakai whitelist kuota dan pointer yang sama den
     expect($props['todaySessions'])->toBe([[
         'id' => $this->session->id, 'doctor_name' => 'drg. Rina', 'branch_name' => 'Cabang Utama', 'branch_timezone' => 'Asia/Jakarta',
         'starts_at' => '2036-11-10T00:50:00.000000Z', 'ends_at' => '2036-11-10T02:00:00.000000Z',
-        'state' => 'open', 'state_label' => 'Dibuka', 'is_running' => true, 'capacity' => 5, 'filled_capacity' => 8,
-        'remaining_capacity' => -3, 'current_queue_number' => 8, 'queue_url' => '/staff/queue?session_id='.$this->session->id,
+        'state' => 'open', 'state_label' => 'Dibuka', 'is_running' => true, 'capacity' => 5, 'filled_capacity' => 7,
+        'remaining_capacity' => -2, 'current_queue_number' => 8, 'queue_url' => '/staff/queue?session_id='.$this->session->id,
     ]])->and($props['handledDoctors'])->toBe([[
         'id' => $this->doctor->id, 'display_name' => 'drg. Rina',
         'branches' => [['id' => $this->branch->id, 'name' => 'Cabang Utama', 'timezone' => 'Asia/Jakarta']],

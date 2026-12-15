@@ -28,7 +28,7 @@ class EnsureAppointmentSessionAvailable
             ])]);
         }
 
-        $existingAppointment = $session->appointments()->consumingCapacity()->where('patient_id', $patient->id)->first();
+        $existingAppointment = $session->appointments()->occupyingSameSession()->where('patient_id', $patient->id)->first();
         if ($existingAppointment !== null) {
             throw ValidationException::withMessages(['patient_id' => __('appointments.duplicate', [
                 'name' => $patient->name,

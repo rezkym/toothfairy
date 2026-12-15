@@ -144,7 +144,7 @@ Pemberitahuan WhatsApp belum memiliki ID kebutuhan sendiri; ID LIVE-07 dipakai s
 
 - WhatsApp hanya untuk OTP, pairing, dan health: empat rute di `whatsapp-service/src/server.ts:27-34`; satu-satunya job kirim `app/Jobs/SendPasswordResetOtp.php`; klien Laravel `app/Integrations/WhatsappServiceClient.php` memiliki `sendOtp`, `health`, `status`, `pairingQr`, `resetPairing`.
 - Tidak ada kelas Notification berkanal WhatsApp dan tidak ada pop-up konfirmasi pada halaman petugas.
-- `SaveSession` melewati pasien tanpa akun tanpa pemberitahuan apa pun (`app/Actions/Schedules/SaveSession.php:178-182`).
+- `SaveSession` melewati pasien tanpa akun tanpa pemberitahuan apa pun (`app/Actions/Schedules/SaveSession.php:192-196`).
 
 ### 4.5 Penerima pesan WhatsApp
 

@@ -2,6 +2,7 @@
 
 use App\Actions\Queue\MarkLateAppointments;
 use App\Enums\AppointmentStatus;
+use App\Enums\SessionState;
 use App\Models\Appointment;
 use App\Models\AppointmentEvent;
 use App\Models\AppointmentSession;
@@ -10,6 +11,7 @@ use App\Models\DoctorBranch;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 
 /**
  * D-150, MT-T5.2-01 (QUEUE-06, QUEUE-12; TC-24, TC-43; domains/05-queue/spec.md §Evaluasi Terlambat dalam aplikasi (dulu BR-18); DL-16): `registered` → `late` oleh sistem.
@@ -199,4 +201,64 @@ it('D-150: halaman antrean tanpa sesi tidak error saat evaluasi', function () {
     $this->actingAs($this->staff);
 
     $this->get(route('staff.queue.show'))->assertOk()->assertInertia(fn ($page) => $page->where('session', null));
+});
+
+it('D-494, D-637: sesi Dibatalkan atau Ditutup tidak diproses — status tetap Terdaftar, tanpa event, versi tetap', function (SessionState $state) {
+    $this->session->update(['state' => $state]);
+    $appointment = ($this->makeAppointment)();
+
+    expect(app(MarkLateAppointments::class)->handle())->toBe(0)
+        ->and(app(MarkLateAppointments::class)->handle($this->session))->toBe(0)
+        ->and($appointment->refresh()->status)->toBe(AppointmentStatus::Registered)
+        ->and($this->session->refresh()->queue_version)->toBe(4);
+    $this->assertDatabaseCount('appointment_events', 0);
+})->with([SessionState::Cancelled, SessionState::Closed]);
+
+it('D-494, D-637: sesi Dibuka tetap diproses sementara sesi Dibatalkan dan Ditutup lain dilewati', function () {
+    $cancelled = AppointmentSession::factory()->create([
+        'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'state' => SessionState::Cancelled,
+        'starts_at' => '2036-11-10 00:30:00', 'ends_at' => '2036-11-10 02:00:00',
+    ]);
+    $closed = AppointmentSession::factory()->create([
+        'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'state' => SessionState::Closed,
+        'starts_at' => '2036-11-10 00:40:00', 'ends_at' => '2036-11-10 02:00:00',
+    ]);
+    $open = ($this->makeAppointment)();
+    $skipped = [($this->makeAppointment)([], $cancelled), ($this->makeAppointment)([], $closed)];
+
+    expect(app(MarkLateAppointments::class)->handle())->toBe(1)
+        ->and($open->refresh()->status)->toBe(AppointmentStatus::Late)
+        ->and($skipped[0]->refresh()->status)->toBe(AppointmentStatus::Registered)
+        ->and($skipped[1]->refresh()->status)->toBe(AppointmentStatus::Registered);
+    expect(AppointmentEvent::query()->sole()->appointment_id)->toBe($open->id);
+});
+
+it('D-494, D-637: sesi yang menjadi Dibatalkan setelah terpilih sebagai kandidat diperiksa ulang setelah kunci dan dilewati', function () {
+    $appointment = ($this->makeAppointment)();
+    $cancelledOnce = false;
+    DB::listen(function ($query) use (&$cancelledOnce): void {
+        if (! $cancelledOnce && str_contains($query->sql, 'from `appointment_sessions`') && str_contains($query->sql, 'exists')) {
+            $cancelledOnce = true;
+            DB::table('appointment_sessions')->where('id', $this->session->id)->update(['state' => SessionState::Cancelled->value]);
+        }
+    });
+
+    expect(app(MarkLateAppointments::class)->handle())->toBe(0)
+        ->and($cancelledOnce)->toBeTrue()
+        ->and($appointment->refresh()->status)->toBe(AppointmentStatus::Registered)
+        ->and($this->session->refresh()->queue_version)->toBe(4);
+    $this->assertDatabaseCount('appointment_events', 0);
+});
+
+it('D-637, D-536: sesi lintas tengah malam yang Dibuka tetap dievaluasi seperti sesi lain', function () {
+    $session = AppointmentSession::factory()->create([
+        'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'state' => SessionState::Open,
+        'starts_at' => '2036-11-10 13:00:00', 'ends_at' => '2036-11-10 18:00:00',
+    ]);
+    $appointment = ($this->makeAppointment)(['approved_at' => '2036-11-09 03:00:00'], $session);
+    // 17.30 UTC = 00.30 Selasa waktu Jakarta, setelah tengah malam lokal tetapi sebelum ends_at; batas 13.15 sudah lewat.
+    $this->travelTo(CarbonImmutable::parse('2036-11-10 17:30:00', 'UTC'));
+
+    expect(app(MarkLateAppointments::class)->handle($session))->toBe(1)
+        ->and($appointment->refresh()->status)->toBe(AppointmentStatus::Late);
 });

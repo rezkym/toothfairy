@@ -36,4 +36,19 @@ class ClinicClock
 
         return self::toUtc($start)->addMinutes($lateAfterMinutes);
     }
+
+    /** Tanggal mulai sesi di zona cabang untuk teks petugas, mis. "Senin, 10 November 2036" (design/05-ux-writing.md §15). */
+    public static function sessionDate(CarbonImmutable $startsAt, string $timezone): string
+    {
+        return self::toBranchTimezone($startsAt, $timezone)->translatedFormat('l, j F Y');
+    }
+
+    /** Jam sesi di zona cabang untuk teks petugas, mis. "08.00–12.00 WIB". */
+    public static function sessionTimeRange(CarbonImmutable $startsAt, CarbonImmutable $endsAt, string $timezone): string
+    {
+        $start = self::toBranchTimezone($startsAt, $timezone);
+        $end = self::toBranchTimezone($endsAt, $timezone);
+
+        return $start->format('H.i').'–'.$end->format('H.i').' '.$end->format('T');
+    }
 }

@@ -35,8 +35,35 @@ it('menampilkan label UI sesuai domains/04-booking/spec.md §6', function (Appoi
     [AppointmentStatus::Cancelled, 'Dibatalkan'],
 ]);
 
-it('menentukan status yang memakai kuota sesuai domains/04-booking/spec.md §6', function (AppointmentStatus $status, bool $consumesCapacity) {
+// D-639 (domains/04-booking/spec.md §4.3 butir 5 tabel, domains/05-queue/spec.md §Tidak Hadir dan pemulihan):
+// Tidak Hadir melepas kuota tetapi tetap dihitung BOOK-03 dan "disetujui".
+it('menentukan status yang memakai kuota sesuai domains/04-booking/spec.md §4.3 butir 5 tabel (Tidak Hadir tidak)', function (AppointmentStatus $status, bool $consumesCapacity) {
     expect($status->consumesCapacity())->toBe($consumesCapacity);
+})->with([
+    [AppointmentStatus::PendingApproval, true],
+    [AppointmentStatus::Rejected, false],
+    [AppointmentStatus::Registered, true],
+    [AppointmentStatus::Waiting, true],
+    [AppointmentStatus::InService, true],
+    [AppointmentStatus::Completed, true],
+    [AppointmentStatus::Late, true],
+    [AppointmentStatus::NoShow, false],
+    [AppointmentStatus::Cancelled, false],
+]);
+
+it('mengembalikan daftar nilai status yang memakai kuota tanpa Tidak Hadir', function () {
+    expect(AppointmentStatus::capacityConsumingValues())->toEqualCanonicalizing([
+        'pending_approval',
+        'registered',
+        'waiting',
+        'in_service',
+        'completed',
+        'late',
+    ]);
+});
+
+it('D-639, BOOK-03: pendaftaran aktif sesi yang sama semua status kecuali Ditolak dan Dibatalkan (Selesai dan Tidak Hadir tetap dihitung)', function (AppointmentStatus $status, bool $occupies) {
+    expect($status->occupiesSameSession())->toBe($occupies);
 })->with([
     [AppointmentStatus::PendingApproval, true],
     [AppointmentStatus::Rejected, false],
@@ -49,15 +76,15 @@ it('menentukan status yang memakai kuota sesuai domains/04-booking/spec.md §6',
     [AppointmentStatus::Cancelled, false],
 ]);
 
-it('mengembalikan daftar nilai status yang memakai kuota', function () {
-    expect(AppointmentStatus::capacityConsumingValues())->toEqualCanonicalizing([
-        'pending_approval',
-        'registered',
-        'waiting',
-        'in_service',
-        'completed',
-        'late',
-        'no_show',
+it('D-639, BOOK-03: sameSessionActiveValues memuat tujuh nilai', function () {
+    expect(AppointmentStatus::sameSessionActiveValues())->toEqualCanonicalizing([
+        'pending_approval', 'registered', 'waiting', 'in_service', 'completed', 'late', 'no_show',
+    ]);
+});
+
+it('D-641, domains/04-booking/spec.md §4.13: status disetujui enam, termasuk Tidak Hadir, tanpa Menunggu Persetujuan', function () {
+    expect(AppointmentStatus::approvedValues())->toEqualCanonicalizing([
+        'registered', 'waiting', 'in_service', 'completed', 'late', 'no_show',
     ]);
 });
 

@@ -103,7 +103,8 @@ it('SCHED-12, D-103: perubahan kapasitas saja tidak mengirim SessionChanged', fu
     expect(Activity::query()->sole()->properties->has('affected_appointment_ids'))->toBeFalse();
 });
 
-it('SCHED-12, D-103: setiap status pemakai kuota menentukan daftar dan penerima tanpa mengubah booking', function (string $status, bool $isAffected) {
+// D-639: pasien Tidak Hadir tidak lagi pemakai kuota sehingga tidak masuk daftar terdampak dan tidak diberi tahu (akibat yang disadari, 09-notifications/backend.md §6.2).
+it('SCHED-12, D-103, D-639: setiap status pemakai kuota menentukan daftar dan penerima tanpa mengubah booking', function (string $status, bool $isAffected) {
     Notification::fake();
     $appointment = Appointment::factory()->create(['appointment_session_id' => $this->session->id, 'status' => $status]);
     $account = $appointment->patient->accountUser;
@@ -124,7 +125,7 @@ it('SCHED-12, D-103: setiap status pemakai kuota menentukan daftar dan penerima 
         ->has('sessions.data.0.affected_appointments', $isAffected ? 1 : 0));
 })->with([
     ['pending_approval', true], ['registered', true], ['waiting', true], ['in_service', true],
-    ['completed', true], ['late', true], ['no_show', true], ['rejected', false], ['cancelled', false],
+    ['completed', true], ['late', true], ['no_show', false], ['rejected', false], ['cancelled', false],
 ]);
 
 it('SCHED-12, D-103: setiap transisi state sesi berpendaftar menghasilkan satu notifikasi', function (string $from, string $to) {

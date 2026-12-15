@@ -106,7 +106,7 @@ Paket yang dipakai domain ini: `barryvdh/laravel-dompdf` untuk PDF, `maatwebsite
 
 | Kunci | Definisi | Sumber |
 |---|---|---|
-| `registered` | Pendaftaran berstatus enam status yang memakan kuota selain `pending_approval` | `BuildOperationalReport.php:74` (definisi sama dengan dashboard petugas) |
+| `registered` | Pendaftaran berstatus disetujui: `AppointmentStatus::approvedValues()` (`registered`, `waiting`, `in_service`, `completed`, `late`, `no_show`; D-641) | `BuildOperationalReport.php:74` (definisi sama dengan dashboard petugas) |
 | `completed` | Status `completed` | `:78` |
 | `cancelled` | Status `cancelled` | `:79` |
 | `ever_late` | Pendaftaran yang pernah memiliki event `to_status = late` di `appointment_events`, dihitung sekali walau kini selesai atau batal. Label kartu "Terlambat". Tetap seperti kode sekarang | `:80` |
@@ -328,7 +328,7 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 - D-464 — Pemetaan REPORT-01 per peran ditulis, dan produk memuat kalimat "halaman pertama berbeda per peran", karena asisten memakai kalender tanpa kartu angka.
 - D-473 (12.22) — Hapus permanen sengaja hanya untuk data bukan medis; kelompok rekam medis tetap selamanya.
 - D-473 (12.20) — Ukuran dan bentuk komponen belum diputuskan, dicatat sebagai hal terbuka (§8).
-- D-475 — Tempat pasien Tidak Hadir dikembalikan ke kuota; kodenya terpisah dan berdampak pada metrik `registered` (§8).
+- D-475 — Tempat pasien Tidak Hadir dikembalikan ke kuota (diterapkan D-639); metrik `registered` tidak berubah karena memakai `approvedValues()` (D-641, §8).
 - D-444 — Tanpa izin atau peran 403, di luar lingkup 404, supaya keberadaan data yang tidak berhak diketahui tidak bocor.
 - D-439 — Hak hanya dari role dan lingkup, izin langsung dihapus, Superadmin tanpa akses rekam medis.
 - D-584 — gerbang halaman audit adalah ability `view-audit-log` di `AuditLogPolicy` (izin `audit-log.view` dan role petugas, D-581) yang dipanggil `IndexAuditLogRequest` lewat Gate, karena 05-code-style-laravel §3.6 melarang logika izin ditulis di FormRequest; perilaku tidak berubah.
@@ -377,5 +377,5 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 | Layar pengaturan masa simpan di Pengaturan sistem | Belum dikerjakan; backend (rute, props) sudah ada (§4.4) | [11-admin-settings/spec.md](../11-admin-settings/spec.md) §4.B.3; 09-open-items.md |
 | Pekerjaan kode tanda "belum sah" pada angka tindakan dan katalog tindakan | Belum dikerjakan | 09-open-items.md |
 | Pekerjaan kode audit aksi WhatsApp baru dan baris masa simpan "Pengiriman WhatsApp" | Belum dikerjakan | 09-open-items.md; [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) |
-| Dampak tempat Tidak Hadir yang kembali ke kuota pada metrik `registered` | **Disetujui, belum di kode:** tempat Tidak Hadir kembali ke kuota. Keadaan kode: `registered` memakai status pemakan kuota selain Menunggu persetujuan (`BuildOperationalReport.php:74`), dan `consumesCapacity()` hanya mengecualikan Ditolak dan Dibatalkan (`app/Enums/AppointmentStatus.php:37–40`), sehingga Tidak Hadir masih terhitung di `registered`. Bila status itu berhenti memakan kuota, angka `registered` berubah; definisi akhirnya diputuskan bersama domain booking | [04-booking/spec.md](../04-booking/spec.md), 09-open-items.md |
+| Dampak tempat Tidak Hadir yang kembali ke kuota pada metrik `registered` | **Terjawab (PK-35, D-641):** `registered` memakai `AppointmentStatus::approvedValues()` (enam status disetujui, Tidak Hadir ikut) sehingga angkanya tidak berubah walau Tidak Hadir tidak lagi memakai kuota; definisi kartu ada di [04-booking/spec.md §4.13](../04-booking/spec.md) | [04-booking/spec.md](../04-booking/spec.md) |
 | Uji beban dan uji keamanan resmi | Ditunda; sebaiknya sebelum data nyata | 09-open-items.md |

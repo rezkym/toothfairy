@@ -109,3 +109,15 @@ it('D-255, D-271: jumlah query massal naik persis sebesar biaya satu Action per 
 
     expect($perRow)->toBeGreaterThan(0)->and($queriesForSix - $queriesForTwo)->toBe(4 * $perRow);
 });
+
+it('D-556, D-639: menandai banyak pasien Tidak Hadir sekaligus mengembalikan semua tempatnya ke kuota', function () {
+    $this->session->update(['capacity' => 3]);
+    $rows = collect([AppointmentStatus::Registered, AppointmentStatus::Late, AppointmentStatus::Waiting])->map(fn ($status) => ($this->row)($status));
+    $remaining = fn (): int => $this->session->capacity - Appointment::query()->consumingCapacity()->where('appointment_session_id', $this->session->id)->count();
+    expect($remaining())->toBe(0);
+
+    ($this->markSelected)($rows->pluck('id')->all())->assertSessionHasNoErrors();
+
+    expect($remaining())->toBe(3)
+        ->and($this->getJson(route('polling.sessions.summary', $this->session))->assertOk()->json('remaining_capacity'))->toBe(3);
+});
