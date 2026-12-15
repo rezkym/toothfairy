@@ -75,10 +75,9 @@ Kuota awal dan batas maksimal dikirim sebagai angka (teks angka seperti `'15'` d
 
 Batas 65535 yang sama ada pada `session_duration_minutes` (`SavePracticeScheduleRequest.php:35`, `CompleteAssignmentOnboardingRequest.php:69`) dan `late_after_minutes` (`CompleteAssignmentOnboardingRequest.php:60`, `UpdateDoctorLateToleranceRequest.php:21`). Itu milik [03-schedule-sessions](../03-schedule-sessions/backend.md); domain ini tidak mengubah angkanya.
 
-**Disetujui, belum di kode** (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)): toleransi pasien terlambat (`late_after_minutes`) dibatasi tidak lebih panjang dari jam praktik atau sesi terpanjang dokter itu, dan isiannya dinonaktifkan selama dokter belum punya jadwal ("Buat jadwal praktik dulu"). Aturan lengkap, termasuk saat jadwal atau sesi pertama dibuat: [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md). Keadaan kode sekarang: batas atas hanya 65535 menit pada kedua request di atas, tanpa hubungan dengan jadwal dokter.
-
 ### B. Rancangan disetujui
 
+**Disetujui, belum di kode** (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)): toleransi pasien terlambat (`late_after_minutes`) dibatasi tidak lebih panjang dari jam praktik atau sesi terpanjang dokter itu, dan isiannya dinonaktifkan selama dokter belum punya jadwal ("Buat jadwal praktik dulu"). Aturan lengkap, termasuk saat jadwal atau sesi pertama dibuat: [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md). Keadaan kode sekarang: batas atas hanya 65535 menit pada kedua request di atas, tanpa hubungan dengan jadwal dokter.
 
 ## 3. Action
 
@@ -218,12 +217,12 @@ Pembersihan harian 03:00 sudah membaca masa simpan per kelompok (`CleanAuditLogs
 
 Pesan `serviceError` sengaja tetap dan tanpa data: tidak memuat secret, nomor, atau URL. Audit `whatsapp` mencatat hasil pairing ulang termasuk saat gagal (aksi sensitif karena memutus kanal OTP). Kode galat service dan klien (`error_code` di tabel pengiriman): [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §7.
 
-Label aksi dan kelompok audit di layar Audit log (`lang/id/audit-log.php`): kelompok `system-settings` = "Pengaturan sistem", `consents` = "Teks persetujuan", `whatsapp` = "WhatsApp"; aksi `update_system_setting` = "Ubah pengaturan sistem" (Kontak bantuan), `update_branch_session_quota` = "Ubah kuota sesi cabang" (properti `initial_capacity` = "Kuota awal", `max_capacity` = "Batas maksimal"; hanya terlihat Superadmin, [10-reports-audit](../10-reports-audit/spec.md) §3, §4.2), `create_consent_text` = "Simpan versi teks persetujuan", `publish_consent_text` = "Aktifkan teks persetujuan", `reset_whatsapp_pairing` = "Pasangkan ulang WhatsApp" (`lang/id/audit-log.php:32-47,80,105-107`). Pemilik layar audit: [10-reports-audit](../10-reports-audit/spec.md).
+Label aksi dan kelompok audit di layar Audit log (`lang/id/audit-log.php`): kelompok `system-settings` = "Pengaturan sistem", `consents` = "Teks persetujuan", `whatsapp` = "WhatsApp"; aksi `update_system_setting` = "Ubah pengaturan sistem" (Kontak bantuan), `update_branch_session_quota` = "Ubah kuota sesi cabang" (properti `initial_capacity` = "Kuota awal", `max_capacity` = "Batas maksimal"; hanya terlihat Superadmin, [10-reports-audit](../10-reports-audit/spec.md) §3, §4.2), `create_consent_text` = "Simpan versi teks persetujuan", `publish_consent_text` = "Aktifkan teks persetujuan", `reset_whatsapp_pairing` = "Pasangkan ulang WhatsApp" (`lang/id/audit-log.php:32-47,81,83,112-114`). Pemilik layar audit: [10-reports-audit](../10-reports-audit/spec.md).
 
 ### B. Rancangan disetujui
 
 - Teks gagal kirim OTP memuat nomor bantuan: "Sistem gagal mengirim Kode OTP. Hubungi bantuan klinik: <nomor>."; bila nomor bantuan kosong: "Hubungi petugas klinik." Teks pemakaiannya dimiliki [01-auth-account](../01-auth-account/ui.md); domain ini hanya menyediakan nilai pengaturannya.
-- Peringatan saat memendekkan masa simpan: memuat perkiraan jumlah catatan yang akan terhapus dan meminta konfirmasi ([ui.md](ui.md) §4.B).
+- Peringatan saat memendekkan masa simpan: memuat perkiraan jumlah catatan yang akan terhapus dan meminta konfirmasi ([ui.md](ui.md) §4.A).
 
 ## 8. Path kode
 

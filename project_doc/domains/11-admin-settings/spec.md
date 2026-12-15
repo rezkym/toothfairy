@@ -16,11 +16,11 @@ Jangan menulis atau membaca rancangan seolah kodenya sudah berubah.
 ## 1. Batas domain
 
 **Termasuk**
-- Halaman `admin/settings` (pengaturan sistem; tiga seksi: kuota per cabang, masa simpan catatan aktivitas, dan Kontak bantuan; Admin cabang hanya melihat seksi kuota) dan penyimpanan nilainya (`system_settings`).
+- Halaman `admin/settings` (pengaturan sistem; tiga seksi: kuota per cabang, masa simpan catatan aktivitas, dan Kontak bantuan; Admin cabang hanya melihat seksi kuota) dan penyimpanan nilainya (`branch_session_quotas` untuk kuota; `system_settings` untuk masa simpan dan Kontak bantuan).
 - Teks persetujuan data berversi: daftar versi, simpan versi baru, aktifkan, rollback, dan data `consent_texts`; enum `ConsentType`.
 - Halaman `admin/whatsapp` sisi Laravel: status koneksi, QR pairing, ringkasan Sehat/Bermasalah, akun pengirim, tabel pengiriman OTP, dan aksi Pairing ulang.
 - Izin `settings.manage`, `consent-texts.manage`, `whatsapp.manage` sebagai penjaga ketiga halaman.
-- Rancangan: kuota per cabang, hak WhatsApp per nomor.
+- Rancangan: hak WhatsApp per nomor.
 
 **Tidak termasuk (hanya ditautkan)**
 
@@ -39,17 +39,17 @@ Jangan menulis atau membaca rancangan seolah kodenya sudah berubah.
 
 ## 2. Peran yang terlibat
 
-**Keadaan sekarang:** ketiga halaman hanya dapat dibuka role `superadmin` yang memegang izin `settings.manage`, `consent-texts.manage`, dan `whatsapp.manage`. Seeder memberi ketiganya **hanya** kepada role `superadmin` (`database/seeders/RoleAndPermissionSeeder.php:36,37,39`). Tidak ada pintasan role: Superadmin yang izinnya dicabut mendapat 403 ([backend.md](backend.md) §4). Pasien, dokter, asisten, dan Admin (cabang) tidak punya akses ke halaman ini.
+**Keadaan sekarang:** halaman teks persetujuan dan WhatsApp hanya dapat dibuka role `superadmin` yang memegang izin `consent-texts.manage` dan `whatsapp.manage`. Halaman Pengaturan sistem dapat dibuka Superadmin (izin `settings.manage`) dan Admin cabang (role `admin`, izin `branches.manage`); Admin cabang hanya mendapat seksi kuota cabangnya (§4.A.1, D-625). Seeder memberi `settings.manage`, `consent-texts.manage`, dan `whatsapp.manage` **hanya** kepada role `superadmin` (`database/seeders/RoleAndPermissionSeeder.php:36,37,39`). Tidak ada pintasan role: Superadmin yang izinnya dicabut mendapat 403 ([backend.md](backend.md) §4). Pasien, dokter, dan asisten tidak punya akses ke ketiga halaman; Admin (cabang) hanya ke seksi kuota cabangnya.
 
 | Layar | Superadmin | Admin (cabang) | Dokter, asisten, pasien |
 |---|---|---|---|
-| Pengaturan sistem (`admin/settings`) | lihat dan ubah | tidak | tidak |
+| Pengaturan sistem (`admin/settings`) | lihat dan ubah semua seksi | hanya seksi kuota cabangnya: lihat dan ubah | tidak |
 | Teks persetujuan (`admin/consent-texts`) | lihat, simpan versi baru, aktifkan | tidak | tidak |
 | WhatsApp (`admin/whatsapp`) | lihat status, Pairing ulang | tidak | tidak |
 
-**Rancangan disetujui:** pengaturan sistem, teks persetujuan, kondisi gigi, dan WhatsApp hanya untuk Superadmin lewat role; izin langsung per akun dihapus (model hak akses dimiliki [02-access-organization](../02-access-organization/spec.md)). Pengecualian yang sudah disetujui: kuota per cabang dan WhatsApp per nomor dapat diubah Admin cabang untuk cabangnya (§4.B). Keadaan kode: `SystemSettingPolicy`, `ToothConditionPolicy`, `ConsentTextPolicy`, dan route `admin.whatsapp.*` mensyaratkan role `superadmin` dan izinnya; izin langsung per akun tidak ada ([backend.md](backend.md) §4).
+**Aturan hak:** teks persetujuan, kondisi gigi, WhatsApp, masa simpan, dan Kontak bantuan hanya untuk Superadmin lewat role; izin langsung per akun tidak ada (model hak akses dimiliki [02-access-organization](../02-access-organization/spec.md)). Pengecualian: kuota per cabang dapat diubah Admin cabang untuk cabangnya dan sudah berlaku di kode (§4.A.1, §4.A.2, D-625); WhatsApp per nomor dapat diubah Admin cabang untuk cabangnya dan masih berupa rancangan disetujui (§4.B.4; belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md)). `SystemSettingPolicy` mengizinkan halaman dan kuota cabangnya bagi Admin cabang; `ToothConditionPolicy`, `ConsentTextPolicy`, dan route `admin.whatsapp.*` mensyaratkan role `superadmin` dan izinnya ([backend.md](backend.md) §4).
 
-Hak Admin cabang atas cabangnya (akun dokter dan asisten, dokter dan hubungannya ke cabang, zona waktu, status, dan jam buka cabang, undangan asisten) dan batasnya dimiliki [02-access-organization](../02-access-organization/spec.md#43-admin-cabang); pengaturan sistem, teks persetujuan, dan kondisi gigi tetap hanya Superadmin, kecuali pengecualian kuota dan WhatsApp di atas.
+Hak Admin cabang atas cabangnya (akun dokter dan asisten, dokter dan hubungannya ke cabang, zona waktu, status, dan jam buka cabang, undangan asisten) dan batasnya dimiliki [02-access-organization](../02-access-organization/spec.md#43-admin-cabang); teks persetujuan dan kondisi gigi tetap hanya Superadmin, dan pengaturan sistem hanya Superadmin kecuali seksi kuota cabangnya; WhatsApp mengikuti aturan hak di atas.
 
 ## 3. Kebutuhan
 
@@ -226,7 +226,7 @@ Tidak ada transisi ke "terhapus" atau "nonaktif tanpa pengganti".
 - D-433 — Judul tab mengikuti `APP_NAME` sesuai kode, dan cadangan "Laravel" ganda dikerjakan terpisah.
 - D-439 — Hak akses hanya dari role (izin langsung per akun dihapus) dan operasi khusus Superadmin mensyaratkan role, termasuk pengaturan sistem, teks persetujuan, kondisi gigi, dan WhatsApp: sudah di kode (D-577, D-578 di [02-access-organization/spec.md](../02-access-organization/spec.md#7-keputusan--alasan)).
 - D-440 — Admin cabang diarahkan boleh mengelola cabangnya sendiri; rinciannya (D-546) dimiliki domain 02 dan tidak mengubah layar pengaturan di domain ini.
-- D-546 — Hak Admin cabang atas cabangnya dimiliki domain 02, sedangkan pengaturan sistem, teks persetujuan, dan kondisi gigi tetap hanya Superadmin; alasan: D-546 tidak memberi Admin cabang hak atas ketiganya.
+- D-546 — Hak Admin cabang atas cabangnya dimiliki domain 02, sedangkan pengaturan sistem, teks persetujuan, dan kondisi gigi tetap hanya Superadmin; alasan: D-546 tidak memberi Admin cabang hak atas ketiganya; pengecualian kuota cabang untuk Admin cabang: D-623..D-626.
 - D-451 — Masa simpan catatan aktivitas diatur Superadmin per kelompok dengan empat kelompok terkunci selamanya, sebelas kelompok bawaan 365 hari, peringatan saat memendekkan, dan penghapusan tetap di jadwal 03:00.
 - D-603 — Masa simpan disimpan lewat rute tersendiri `PATCH admin/settings/audit-retention` (satu kelompok per permintaan; kelompok terkunci dan nilai di luar pilihan ditolak 422; memperpendek wajib `confirm_shorten`) dan kunci `audit_retention` tidak boleh lewat rute kuota; D-604 — layar membaca prop `auditRetention` (15 baris dengan perkiraan jumlah catatan); alasan dan bentuk lengkap di [10-reports-audit/spec.md](../10-reports-audit/spec.md) §7 (D-602, D-603, D-604).
 - D-605 — Seksi "Masa simpan catatan aktivitas" di Pengaturan sistem berupa daftar 15 baris (bukan Data Table) menurut urutan prop `auditRetention`: empat kelompok terkunci menampilkan "Selamanya" dan badge "Terkunci" tanpa pilihan, sebelas lainnya memakai Select enam pilihan; memperpanjang langsung terkirim, memperpendek (termasuk dari Selamanya) membuka dialog destruktif berisi perkiraan jumlah catatan dan baru terkirim dengan `confirm_shorten`; hasil selalu toast dari server. Dialog berisi dua kalimat dan keduanya dipertahankan: kalimat pertama menyebut akibatnya (perkiraan catatan yang dihapus pukul 03.00 dan tidak bisa dikembalikan), kalimat kedua adalah jalan keluarnya (sebelum jam itu pengaturan masih dapat dikembalikan; [design/05-ux-writing.md](../../design/05-ux-writing.md) §2). Istilah di layar "catatan aktivitas" sementara menu tetap "Audit log". Bila kunci `estimates` untuk pilihan yang lebih pendek tidak ada, layar melempar galat saat render (galat kontrak backend, bukan angka tebakan 0 dan bukan kalimat tanpa angka). Alasan: keputusan orchestrator atas rancangan mandor paket `G1-rekam-medis`, 14 Des 2026; teks akhir dan susunan di [ui.md](ui.md) §2.A dan §4.A.
@@ -245,7 +245,7 @@ Tidak ada transisi ke "terhapus" atau "nonaktif tanpa pengganti".
 - D-612 — Nomor kontak tidak pernah masuk audit, log, atau pesan galat; audit kontak bantuan hanya memuat nama kunci yang berubah, audit cabang memuat penanda `contact_phone_changed` tanpa nilai, dan perubahan nomor saja tetap menulis audit; alasan: nomor itu data kontak yang tidak perlu tersebar di catatan aktivitas.
 - D-613 — Nomor bantuan klinik wajib saat seksi disimpan, sedangkan Jam layanan dan Nomor kontak cabang opsional dan boleh dikosongkan; alasan: tanpa nomor bantuan pasien hanya mendapat "Hubungi petugas klinik", sehingga seksi tanpa nomor tidak berarti.
 - D-614 — Seksi Kontak bantuan diletakkan di bawah seksi Masa simpan catatan aktivitas, karena aturan susunan yang sudah disetujui menaruh Masa simpan tepat di bawah kuota.
-- D-538 — Pertanyaan terbuka OQ-137 dihapus: Admin cabang hanya mengubah kuota cabangnya sendiri, ditulis sebagai rancangan disetujui yang belum diterapkan di kode (kode sekarang satu kuota bawaan global), karena user memutuskan arah itu.
+- D-538 — Pertanyaan terbuka OQ-137 dihapus: Admin cabang hanya mengubah kuota cabangnya sendiri, ditulis sebagai aturan, karena user memutuskan arah itu; diterapkan D-623..D-626 (tabel `branch_session_quotas`).
 
 ## 8. Hal terbuka
 

@@ -96,7 +96,7 @@ Perilaku penting:
 - **Badge status** mengikuti nada tetap di [design/04-components/](../../design/04-components/): koneksi `connected` success, `disconnected` danger, `needs_pairing` warning (`whatsapp-status-card.tsx:51-55`); pengiriman `queued` neutral, `attempted` info, `accepted_by_client` success, `failed` dan `connection_disconnected` danger (`whatsapp-delivery-table.tsx:28-34`); versi teks Aktif success, Nonaktif neutral (`consent-text-table.tsx:90`).
 - **Dialog Aktifkan:** fokus awal di "Kembali" (bukan tombol aksi), fokus kembali ke tombol pemicu saat ditutup; selama proses tombol konfirmasi nonaktif; galat tampil sebagai alert di dalam dialog (tanpa toast); sukses menutup dialog dan toast datang dari server (`consent-text-activate.tsx:21-97,135-141`).
 - **Dialog Pairing ulang:** fokus awal di "Kembali"; setelah ditutup fokus kembali ke tombol pemicu, atau ke judul "Status koneksi" bila tombol sudah hilang (status berubah menjadi Perlu pairing) agar fokus tidak jatuh ke `body` (`whatsapp.tsx:82-93`; `whatsapp-pairing-reset-dialog.tsx:48-90`).
-- **Galat form** (Pengaturan sistem, editor teks): galat server tampil di bawah field dengan `aria-invalid` dan `aria-describedby`, dan fokus pindah ke field berisi galat pertama (`FocusFirstError`, `errorProps`; `session-quota-dialog.tsx`, `help-contact-section.tsx:45,62,96`, `consent-text-editor.tsx:45-107`).
+- **Galat form** (Pengaturan sistem, editor teks): galat server tampil di bawah field dengan `aria-invalid` dan `aria-describedby`, dan fokus pindah ke field berisi galat pertama (`FocusFirstError`, `errorProps`; `session-quota-dialog.tsx`, `help-contact-section.tsx:45,62,95`, `consent-text-editor.tsx:45-107`).
 - **Dialog Perpendek masa simpan:** fokus awal di "Kembali" (bukan tombol aksi); Esc atau "Kembali" membatalkan, `Select` tetap di nilai lama, dan fokus kembali ke `Select` kelompok itu; saat memilih pilihan yang lebih pendek, `Select` tidak merebut kembali fokus ke pemicunya (fokus awal dialog menang). Tombol konfirmasi destruktif, nonaktif dengan spinner selama proses; galat server tampil sebagai alert danger di dalam dialog, tanpa toast ganda; sukses menutup dialog dan toast datang dari server. Perkiraan jumlah dibaca dari `estimates` baris itu; bila kunci pilihan yang lebih pendek tidak ada, komponen melempar `Error` saat render (galat kontrak backend, kegagalan keras: tidak menebak 0 dan tidak mengganti dengan kalimat tanpa angka).
 - **Waktu** ditampilkan zona klinik lewat `formatDateTime` dan `clinicTimezone`; nomor pengirim lewat `formatPhone` (simpan `62…`, tampil `0…` dikelompokkan 4-4-sisa; [01-auth-account](../01-auth-account/spec.md) memiliki aturan nomor HP).
 
@@ -300,7 +300,7 @@ Teks yang sudah disetujui; teks lain `[VERIFIKASI saat tiket]`.
 
 Hasil aksi Pairing ulang selalu berupa toast dari server (sukses, peringatan, galat); masalah layanan sesudahnya tampil di tempat lewat alert pada halaman status ([backend.md](backend.md) §7). Status dibaca sebagai teks: ringkasan Sehat/Bermasalah tidak berada di live region.
 
-**B. Rancangan disetujui:** keadaan layar baru (tabel kuota per cabang, Kontak bantuan, baris Pengiriman WhatsApp) `[VERIFIKASI saat tiket]`; galat validasi mengikuti pola di atas.
+**B. Rancangan disetujui:** keadaan layar baris Pengiriman WhatsApp `[VERIFIKASI saat tiket]`; galat validasi mengikuti pola di atas.
 
 ## 6. Responsif (390/768/1440)
 

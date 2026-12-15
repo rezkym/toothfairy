@@ -82,7 +82,7 @@ Indeks unik `(admin_user_id, branch_id)`. Tidak ada `is_active`: melepas cabang 
 | `id` | bigint unsigned (PK) | tidak | | |
 | `doctor_id` | bigint unsigned | tidak | | FK `doctors.id`, restrict. |
 | `branch_id` | bigint unsigned | tidak | | FK `branches.id`, restrict. |
-| `created_by_user_id` | bigint unsigned | tidak | | FK `users.id`, restrict. Akun dokter pemilik. |
+| `created_by_user_id` | bigint unsigned | tidak | | FK `users.id`, restrict. Akun pembuat undangan: dokter pemilik, atau Admin cabang yang membuatnya untuk dokter itu ([spec-aturan-operasional.md §4.9](spec-aturan-operasional.md#49-undangan-asisten)). |
 | `code_hash` | char(64) | tidak | | SHA-256 dari kode (huruf besar). **Unik.** Kode asli tidak pernah disimpan. |
 | `expires_at` | timestamp | tidak | | |
 | `max_uses` | smallint unsigned | tidak | | Dari `config('clinic.invite_max_uses')` = 1. |

@@ -97,7 +97,7 @@ Aturan:
 - Tidak ada method `static` di Action.
 - Contoh pemeriksaan ulang otorisasi setelah kunci dan pembacaan ulang model ada di `ApproveAppointment.php:34–41`.
 
-Pola yang dipakai lebih dari satu tempat dipusatkan satu konstanta, relasi, atau method, bukan disalin. Contoh: status yang boleh dipindah petugas = `RescheduleAppointment::STAFF_MOVABLE_STATUSES` (`app/Actions/Appointments/RescheduleAppointment.php:19`, dipakai `:108`); pengganti yang menunggu persetujuan = `Appointment::pendingReplacement()` (`app/Models/Appointment.php:75`); syarat menyetujui sesi = `AppointmentSession::isOpenForApproval()` (`app/Models/AppointmentSession.php:56`, dipakai `ApproveAppointment.php:44`). Aturan bisnis pindah jadwal dan persetujuan: [domains/04-booking/backend.md](domains/04-booking/backend.md) §3 Action.
+Pola yang dipakai lebih dari satu tempat dipusatkan satu konstanta, relasi, atau method, bukan disalin. Contoh: status yang boleh dipindah petugas = `RescheduleAppointment::STAFF_MOVABLE_STATUSES` (`app/Actions/Appointments/RescheduleAppointment.php:19`, dipakai `:113`); pengganti yang menunggu persetujuan = `Appointment::pendingReplacement()` (`app/Models/Appointment.php:75`); syarat menyetujui sesi = `AppointmentSession::isOpenForApproval()` (`app/Models/AppointmentSession.php:56`, dipakai `ApproveAppointment.php:44`). Aturan bisnis pindah jadwal dan persetujuan: [domains/04-booking/backend.md](domains/04-booking/backend.md) §3 Action.
 
 ### 3.6 FormRequest
 
@@ -177,7 +177,7 @@ Semua daftar petugas, admin, dan pasien yang berpaginasi dan bisa dicari memakai
 | `perPage($validated, $key)` | nilai di `PER_PAGE_OPTIONS` dipakai; selain itu bawaan 10 tanpa galat; hanya nilai bukan bilangan bulat (`?per_page=abc`) ditolak validasi | `:34–39` |
 
 - Satu daftar memakai `->paginate($request->perPage())->withQueryString()` (`AppointmentApprovalController.php:53`). Halaman dengan banyak daftar memberi kunci per daftar (`$request->perPage('<daftar>_per_page')`, dan `...ListPagination::rules('<daftar>_per_page')` di `rules()`).
-- Action daftar menerima `int $perPage = ListPagination::PER_PAGE` (contoh `app/Actions/Admin/ListUsers.php:24`). Tidak ada konstanta `PER_PAGE` atau angka 10/20 lokal di controller, Action, atau Resource.
+- Action daftar menerima `int $perPage = ListPagination::PER_PAGE` (contoh `app/Actions/Admin/ListUsers.php:25`). Tidak ada konstanta `PER_PAGE` atau angka 10/20 lokal di controller, Action, atau Resource.
 - Kunci per halaman dan peta kunci: `domains/<NN-nama>/backend.md` §2 FormRequest dan §5 Resource & props Inertia (daftar pasien dan riwayat: [domains/01-auth-account/backend.md](domains/01-auth-account/backend.md) dan [domains/06-clinical-records/backend.md](domains/06-clinical-records/backend.md); data periodontal dan odontogram: [domains/07-odontogram/backend.md](domains/07-odontogram/backend.md)).
 
 **Pencarian `LIKE`.** Hanya lewat `App\Support\ListSearch` (`app/Support/ListSearch.php`): `pattern($term)` (`:11–14`, karakter `\`, `%`, `_` dicari apa adanya) dan `apply($query, $term, $relationColumns, $ownColumns)` (`:25`; relasi bertitik boleh). Dilarang menulis `addcslashes(...)` atau `'%'.$x.'%'` sendiri. Data uji test pencarian: [06-testing-konvensi.md](06-testing-konvensi.md#nilai-tetap-pada-test-pencarian). Contoh pakai: `AppointmentApprovalController.php:44`. Kata cari hanya dicocokkan ke kolom yang tampil dan tidak mencari data klinis atau yang disamarkan: [04-security-privacy.md](04-security-privacy.md) §Privasi.
@@ -245,7 +245,7 @@ Aturan tabel, kolom, kunci, dan penghapusan: [03-data-model.md](03-data-model.md
 ### 3.13 Konfigurasi
 
 - `env()` hanya di berkas `config/*.php`; di `app/`, `routes/`, `database/`, dan `bootstrap/` tidak ada pemakaian `env()` (dicek dengan pencarian). Kode aplikasi memakai `config('clinic.booking_horizon_months')`.
-- Aturan bisnis tetap ada di `config/clinic.php` (mis. `self_cancellation_cutoff_minutes`, `otp_valid_minutes`, `login_attempts_per_minute`, `config/clinic.php:14–28`); nilai yang diubah lewat UI ada di `system_settings`: [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md). Batas percobaan login dipusatkan di config (`config/clinic.php:26`; kunci `AUTH-13`).
+- Aturan bisnis tetap ada di `config/clinic.php` (mis. `self_cancellation_cutoff_minutes`, `otp_valid_minutes`, `login_attempts_per_minute`, `config/clinic.php:20–34`); nilai yang diubah lewat UI ada di `system_settings` (masa simpan catatan aktivitas, Kontak bantuan) dan `branch_session_quotas` (kuota per cabang): [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md). Batas percobaan login dipusatkan di config (`config/clinic.php:32`; kunci `AUTH-13`).
 - Daftar variabel `.env` (nama saja): [07-environments.md](07-environments.md) §.env.
 
 ### 3.14 Job, command, notifikasi
@@ -262,5 +262,5 @@ Aturan tabel, kolom, kunci, dan penghapusan: [03-data-model.md](03-data-model.md
 
 ### 3.16 Pelanggaran aturan bisnis menjadi 422
 
-Pelanggaran aturan bisnis dipetakan ke `ValidationException` (status 422 untuk JSON, 302 dengan `errors` untuk Inertia), sehingga galat tampil di dekat isian tanpa penanganan khusus (`ApproveAppointment.php:44–46`, `app/Enums/AppointmentStatus.php:120–126`). Kode galat dan pesan per domain: `domains/<NN-nama>/backend.md` §7.
+Pelanggaran aturan bisnis dipetakan ke `ValidationException` (status 422 untuk JSON, 302 dengan `errors` untuk Inertia), sehingga galat tampil di dekat isian tanpa penanganan khusus (`ApproveAppointment.php:44–46`, `app/Enums/AppointmentStatus.php:153–160`). Kode galat dan pesan per domain: `domains/<NN-nama>/backend.md` §7.
 
