@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\SessionState;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
@@ -68,3 +69,20 @@ it('PK-22, D-100, D-642: dua simpanan serentak yang jamnya beririsan untuk satu 
         ->and($rejected[0]['errors']['start_time'][0])->toContain('bertumpang tindih dengan sesi lain dokter ini')
         ->and(AppointmentSession::query()->count() + PracticeSchedule::query()->count())->toBe(1);
 })->with(['dua sesi manual', 'jadwal dan sesi manual', 'dua jadwal']);
+
+it('PK-25, D-644: dua simpanan serentak dengan jam mulai sama; tepat satu diterima, yang lain galat validasi', function (bool $isReopening) {
+    $cancelled = $isReopening ? AppointmentSession::factory()->create([
+        'doctor_id' => $this->owner->doctor()->sole()->id, 'branch_id' => $this->first->id, 'state' => SessionState::Cancelled,
+        'starts_at' => '2036-11-10 01:00:00', 'ends_at' => '2036-11-10 03:00:00',
+    ]) : null;
+
+    $outputs = ($this->runParallel)([
+        $cancelled === null ? ($this->session)($this->first, '08:00', '10:00') : ['reopen', ['session_id' => $cancelled->id]],
+        ($this->session)($this->second, '08:00', '10:00'),
+    ]);
+
+    $rejected = array_values(array_filter($outputs, fn (array $output): bool => ! $output['accepted']));
+    expect($rejected)->toHaveCount(1)
+        ->and($rejected[0]['errors'])->toBe(['start_time' => ['Dokter sudah memiliki sesi pada jam mulai ini. Silakan pilih jam lain.']])
+        ->and(AppointmentSession::query()->where('state', '!=', SessionState::Cancelled)->count())->toBe(1);
+})->with(['dua sesi manual' => false, 'buka kembali dan sesi manual' => true]);

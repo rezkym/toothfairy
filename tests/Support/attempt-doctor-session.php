@@ -2,6 +2,8 @@
 
 use App\Actions\Schedules\CreateManualSession;
 use App\Actions\Schedules\SavePracticeSchedule;
+use App\Actions\Schedules\UpdateSession;
+use App\Models\AppointmentSession;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
@@ -10,9 +12,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Proses anak test Concurrency bentrok sesi dokter (PK-22, D-642). Galat yang dihitung: kunci `start_time`.
+ * Proses anak test Concurrency bentrok sesi dokter (PK-22, PK-25, D-642, D-644). Galat yang dihitung: kunci `start_time`.
  *
  *   session  <id petugas> <atribut JSON>    sesi manual (`CreateManualSession`)
+ *   reopen   <id petugas> <atribut JSON>    buka kembali sesi Dibatalkan `session_id` (`UpdateSession`)
  *   schedule <id petugas> <atribut JSON>    jadwal mingguan baru (`SavePracticeSchedule`)
  */
 require __DIR__.'/../../vendor/autoload.php';
@@ -43,6 +46,7 @@ $attributes = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
 try {
     match ($mode) {
         'session' => $app->make(CreateManualSession::class)->handle($attributes, $actor),
+        'reopen' => $app->make(UpdateSession::class)->handle(AppointmentSession::query()->findOrFail($attributes['session_id']), ['state' => 'open'], $actor),
         'schedule' => $app->make(SavePracticeSchedule::class)->handle(null, $attributes, $actor),
     };
     $accepted = true;

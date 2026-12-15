@@ -14,7 +14,8 @@ use App\Models\ScheduleException;
 use Carbon\CarbonImmutable;
 
 beforeEach(function () {
-    $this->travelTo(CarbonImmutable::parse('2026-11-09 06:00:00', 'UTC'));
+    // Senin 9 November 00.30 WIB, 01.30 WITA, 02.30 WIT: sebelum semua slot hari itu, karena slot lewat tidak terbit (D-504).
+    $this->travelTo(CarbonImmutable::parse('2026-11-08 17:30:00', 'UTC'));
     // Kasus lokal mengisolasi satu tanggal; TC-46 menguji horizon tersendiri.
     config(['clinic.booking_horizon_months' => 0]);
     $this->doctor = Doctor::factory()->create();
@@ -39,8 +40,8 @@ it('TC-15, SCHED-05/13: memotong blok sesuai durasi dan mengabaikan sisa yang le
             ->and($session->state)->toBe(SessionState::Open)
             ->and($session->queue_version)->toBe(0)
             ->and($session->current_appointment_id)->toBeNull()
-            ->and($session->created_at->toDateTimeString())->toBe('2026-11-09 06:00:00')
-            ->and($session->updated_at->toDateTimeString())->toBe('2026-11-09 06:00:00');
+            ->and($session->created_at->toDateTimeString())->toBe('2026-11-08 17:30:00')
+            ->and($session->updated_at->toDateTimeString())->toBe('2026-11-08 17:30:00');
     }
 })->with([
     'sisa sepuluh menit' => ['10:10:00', 30, [['01:00', '01:30'], ['01:30', '02:00'], ['02:00', '02:30'], ['02:30', '03:00']]],
@@ -77,9 +78,11 @@ it('TC-15, D-98: hari ini memakai tanggal cabang yang dapat berbeda dari tanggal
     'WIT sudah Senin' => ['Asia/Jayapura', 4],
 ]);
 
-it('TC-15, D-98: sesi hari ini tetap terbit walau jam mulai dan selesai sudah lewat', function () {
-    expect(app(GenerateSessions::class)->handle())->toBe(4);
-    expect(AppointmentSession::query()->where('ends_at', '<', now('UTC'))->count())->toBe(4);
+it('TC-15, PK-25, D-504: sesi hari ini yang jam mulai dan selesainya sudah lewat tidak terbit', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-11-09 06:00:00', 'UTC'));
+
+    expect(app(GenerateSessions::class)->handle())->toBe(0);
+    $this->assertDatabaseCount('appointment_sessions', 0);
 });
 
 it('TC-15, SCHED-04, D-98: pengecualian hanya memblokir dokter cabang dan tanggal lokal yang sama', function (string $scope, int $expectedCount) {
@@ -155,8 +158,9 @@ it('D-98: opsi hapus terbit ulang ditunda sehingga sesi kosong lama tetap utuh',
 });
 
 // PK-22, D-642: slot 08.30-09.00 WIB beririsan dengan sesi manual 08.00-08.45 yang tidak Dibatalkan, jadi ikut dilewati.
-it('TC-15, DL-25, D-98, D-642: unique dokter dan awal mempertahankan sesi manual lintas cabang dalam semua state', function (SessionState $state) {
-    $expectedCount = $state === SessionState::Cancelled ? 3 : 2;
+// PK-25, D-644: sesi manual Dibatalkan tidak menahan slot berjam mulai sama yang belum pernah terbit.
+it('TC-15, DL-25, D-98, D-642, D-644: generator mempertahankan sesi manual lintas cabang dalam semua state', function (SessionState $state) {
+    $expectedCount = $state === SessionState::Cancelled ? 4 : 2;
     $manual = AppointmentSession::factory()->create([
         'doctor_id' => $this->doctor->id, 'branch_id' => Branch::factory()->create()->id,
         'starts_at' => '2026-11-09 01:00:00', 'ends_at' => '2026-11-09 01:45:00',
@@ -220,6 +224,6 @@ it('TC-46, D-98: horizon membaca config dan menjepit akhir bulan serta tahun kab
     expect(app(GenerateSessions::class)->handle())->toBe($expectedCount)
         ->and(AppointmentSession::query()->orderByDesc('starts_at')->firstOrFail()->starts_at->toDateTimeString())->toBe($lastStart);
 })->with([
-    'akhir Januari menjadi akhir Februari' => ['2027-01-31 06:00:00', 1, 7, '2027-02-28 01:00:00', 5],
+    'akhir Januari menjadi akhir Februari' => ['2027-01-30 17:30:00', 1, 7, '2027-02-28 01:00:00', 5],
     '29 Februari menjadi 28 Februari' => ['2028-02-29 06:00:00', 12, 3, '2029-02-28 01:00:00', 53],
 ]);

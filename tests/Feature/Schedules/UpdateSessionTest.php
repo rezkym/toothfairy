@@ -146,15 +146,17 @@ it('SCHED-10, D-100: dokter berbeda atau sesi cancelled tidak menghalangi interv
         ->assertRedirect(route('staff.sessions.index'))->assertSessionHasNoErrors();
 })->with([false, true])->with(['open', 'cancelled']);
 
-it('SCHED-10, D-100: unique dokter dan awal tetap berlaku pada sesi cancelled dan mengabaikan diri sendiri', function (bool $isUpdate) {
-    AppointmentSession::factory()->create($this->sessionAttributes + ['state' => SessionState::Cancelled]);
+it('SCHED-10, D-100, D-644: jam mulai yang sama ditolak pada sesi Dibuka dan Ditutup, diterima pada sesi Dibatalkan, dan mengabaikan diri sendiri', function (SessionState $state, bool $isUpdate) {
+    AppointmentSession::factory()->create($this->sessionAttributes + ['state' => $state]);
     $target = AppointmentSession::factory()->create(array_replace($this->sessionAttributes, ['starts_at' => '2036-11-10 03:00:00', 'ends_at' => '2036-11-10 03:30:00']));
     $response = $isUpdate ? $this->actingAs($this->owner)->patchJson(route('staff.sessions.update', $target), $this->attributes)
         : $this->actingAs($this->owner)->postJson(route('staff.sessions.store'), $this->attributes);
-    $response->assertUnprocessable()->assertJsonValidationErrors(['start_time' => 'Dokter sudah memiliki sesi pada jam mulai ini. Silakan pilih jam lain.']);
+    $isAccepted = $state === SessionState::Cancelled;
+    $isAccepted ? $response->assertRedirect(route('staff.sessions.index'))->assertSessionHasNoErrors()
+        : $response->assertUnprocessable()->assertJsonValidationErrors(['start_time' => 'Dokter sudah memiliki sesi pada jam mulai ini. Silakan pilih jam lain.']);
     $this->actingAs($this->owner)->patch(route('staff.sessions.update', $target), ['capacity' => 8])->assertSessionHasNoErrors();
-    expect($target->refresh()->queue_version)->toBe(1);
-})->with([false, true]);
+    expect($target->refresh()->queue_version)->toBe($isAccepted && $isUpdate ? 2 : 1);
+})->with(SessionState::cases())->with([false, true]);
 
 it('D-100: pembukaan kembali memeriksa bentrok tetapi kuota pada bentrok lama tetap dapat diubah', function () {
     AppointmentSession::factory()->create($this->sessionAttributes);
