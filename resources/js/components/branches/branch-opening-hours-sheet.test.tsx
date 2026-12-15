@@ -28,8 +28,8 @@ const router = vi.hoisted(() => ({
 vi.mock('@inertiajs/react', () => ({ router }));
 
 // PK-15, D-621 (domains/02-access-organization/ui.md §2.7, design/04-components/05-overlays-feedback.md §2, §8): sheet "Jam buka {cabang}" di admin/branches —
-// tujuh hari Senin–Minggu dengan saklar buka/tutup dan dua isian jam yang aktif hanya saat hari buka, "Jam buka belum diatur.", daftar pengecualian
-// urut tanggal (Ubah/Hapus hanya untuk tanggal yang belum lewat), simpan lewat PUT admin/branches/{id}/opening-hours.
+// tujuh hari Senin–Minggu dengan kotak centang buka/tutup dan dua isian jam yang aktif hanya saat hari buka, "Jam buka belum diatur.", daftar baris pengecualian
+// urut tanggal (Ubah dan menu titik tiga berisi Hapus hanya untuk tanggal yang belum lewat), simpan lewat tombol di footer SheetActions: PUT admin/branches/{id}/opening-hours.
 const DAY_NAMES = [
     'Senin',
     'Selasa',
@@ -185,13 +185,19 @@ describe('BranchOpeningHoursSheet (D-621)', () => {
         expect(
             await screen.findByText('Gagal memuat jam buka.'),
         ).not.toBeNull();
+        expect(screen.getByRole('alert').textContent).toContain(
+            'Gagal memuat jam buka.',
+        );
+        expect(
+            screen.queryByRole('button', { name: 'Simpan jam buka' }),
+        ).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'Coba lagi' }));
 
         expect(await screen.findByLabelText('Senin')).not.toBeNull();
         expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
-    it('tujuh baris Senin sampai Minggu, masing-masing punya saklar hari dan isian Jam buka dan Jam tutup', async () => {
+    it('tujuh baris Senin sampai Minggu, masing-masing punya kotak centang hari dan isian Jam buka dan Jam tutup', async () => {
         fetchMock.mockReturnValue(json(CONFIGURED));
         renderSheet();
         await screen.findByLabelText('Senin');
@@ -206,8 +212,50 @@ describe('BranchOpeningHoursSheet (D-621)', () => {
         ).toBe('time');
     });
 
+    // design/04-components/01-buttons-forms.md §6: nilai yang baru tersimpan lewat tombol memakai kotak centang, bukan saklar.
+    it('buka/tutup per hari adalah kotak centang dengan label nama hari, dan tanpa saklar', async () => {
+        fetchMock.mockReturnValue(json(CONFIGURED));
+        renderSheet();
+        await screen.findByLabelText('Senin');
+
+        expect(screen.getAllByRole('checkbox')).toHaveLength(7);
+        expect(screen.queryAllByRole('switch')).toHaveLength(0);
+        expect(
+            screen
+                .getByRole('checkbox', { name: 'Senin' })
+                .getAttribute('aria-checked'),
+        ).toBe('true');
+        expect(
+            screen
+                .getByRole('checkbox', { name: 'Rabu' })
+                .getAttribute('aria-checked'),
+        ).toBe('false');
+    });
+
+    // design/04-components/01-buttons-forms.md §11 (SheetActions): tombol utama dan "Kembali" di footer, hanya setelah data termuat.
+    it('footer SheetActions: "Simpan jam buka" (submit) dan "Kembali" (menutup sheet) hanya setelah data termuat', async () => {
+        fetchMock.mockReturnValue(json(CONFIGURED));
+        renderSheet();
+
+        expect(byTest('save-opening-hours-button')).toBeNull();
+        expect(byTest('cancel-opening-hours-button')).toBeNull();
+
+        await screen.findByLabelText('Senin');
+
+        const save = byTest('save-opening-hours-button')!;
+        expect(save.getAttribute('type')).toBe('submit');
+        expect(save.textContent).toBe('Simpan jam buka');
+        expect(save.closest('form')).not.toBeNull();
+        expect(byTest('cancel-opening-hours-button')?.textContent).toBe(
+            'Kembali',
+        );
+
+        fireEvent.click(byTest('cancel-opening-hours-button')!);
+        expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
     // design/06-accessibility.md §Nama aksesibel: tujuh pasang isian sama-sama berlabel "Jam buka" dan "Jam tutup", jadi tiap hari adalah grup bernama hari itu.
-    it('tiap baris hari adalah grup bernama hari itu yang memuat saklar dan kedua isian jamnya', async () => {
+    it('tiap baris hari adalah grup bernama hari itu yang memuat kotak centang dan kedua isian jamnya', async () => {
         fetchMock.mockReturnValue(json(CONFIGURED));
         renderSheet();
         await screen.findByLabelText('Senin');
@@ -357,12 +405,32 @@ describe('Bagian "Pengecualian tanggal" (D-621, D-622)', () => {
         await screen.findByLabelText('Senin');
 
         expect(byTest('edit-opening-exception-11')).toBeNull();
-        expect(byTest('delete-opening-exception-11')).toBeNull();
+        expect(byTest('opening-exception-11-menu')).toBeNull();
         expect(
             within(byTest('opening-exception-11')!).getByText('Sudah lewat'),
         ).not.toBeNull();
         expect(byTest('edit-opening-exception-12')).not.toBeNull();
-        expect(byTest('delete-opening-exception-13')).not.toBeNull();
+        expect(byTest('opening-exception-13-menu')).not.toBeNull();
+    });
+
+    // design/04-components/03-tables-lists.md §Daftar baris dan §Aksi baris: daftar baris di dalam sheet (bukan tabel), satu aksi utama dan sisanya di menu titik tiga.
+    it('daftar pengecualian adalah daftar baris tanpa tabel; Hapus ada di menu "Menu pengecualian {tanggal}"', async () => {
+        fetchMock.mockReturnValue(json(CONFIGURED));
+        renderSheet();
+        await screen.findByLabelText('Senin');
+
+        expect(document.querySelector('table')).toBeNull();
+        expect(byTest('opening-exception-12')?.tagName).toBe('LI');
+        expect(byTest('delete-opening-exception-12')).toBeNull();
+
+        fireEvent.keyDown(
+            screen.getByRole('button', {
+                name: 'Menu pengecualian 25 Des 2026',
+            }),
+            { key: 'Enter' },
+        );
+
+        expect(screen.getByRole('menuitem', { name: 'Hapus' })).not.toBeNull();
     });
 
     it('tanpa pengecualian: keadaan kosong bertulisan dan tombol "Tambah pengecualian" tetap ada', async () => {
@@ -388,12 +456,19 @@ describe('Bagian "Pengecualian tanggal" (D-621, D-622)', () => {
         expect(
             await screen.findByRole('dialog', { name: 'Tambah pengecualian' }),
         ).not.toBeNull();
-        fireEvent.click(screen.getByRole('button', { name: 'Kembali' }));
+        fireEvent.click(
+            within(
+                screen.getByRole('dialog', { name: 'Tambah pengecualian' }),
+            ).getByRole('button', { name: 'Kembali' }),
+        );
 
         await waitFor(() =>
-            expect(byTest('delete-opening-exception-12')).not.toBeNull(),
+            expect(byTest('opening-exception-12-menu')).not.toBeNull(),
         );
-        fireEvent.click(byTest('delete-opening-exception-12')!);
+        fireEvent.keyDown(byTest('opening-exception-12-menu')!, {
+            key: 'Enter',
+        });
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Hapus' }));
         expect(
             await screen.findByText('Hapus pengecualian 25 Des 2026?'),
         ).not.toBeNull();

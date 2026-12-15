@@ -98,7 +98,8 @@ it('D-621, D-622: tambah pengecualian lewat dialog lalu hapus lewat dialog konfi
     $exception = BranchOpeningException::query()->where('date', '2099-01-01')->sole();
     expect($exception->is_closed)->toBeTrue();
 
-    $page->click("@delete-opening-exception-{$exception->id}")
+    $page->assertCount('[role="dialog"] table', 0)
+        ->click("@opening-exception-{$exception->id}-menu")->click("@delete-opening-exception-{$exception->id}")
         ->assertSee('Hapus pengecualian 1 Jan 2099?')
         ->assertSee('Jam buka tanggal itu kembali mengikuti jam buka mingguan.')
         ->press('@confirm-delete-opening-exception-button')
@@ -152,6 +153,16 @@ it('NFR-01, design/03-layout-navigation.md §6, design/06-accessibility.md §Ket
             ->and($page->script(openingBox('#opens_at-1', 'height')))->toBeGreaterThanOrEqual($control, "lebar {$width} jam buka")
             ->and($page->script(openingBox('[data-test="save-opening-hours-button"]', 'height')))->toBeGreaterThanOrEqual($control, "lebar {$width} simpan")
             ->and($page->script(openingBox('[data-test="add-opening-exception-button"]', 'height')))->toBeGreaterThanOrEqual($control, "lebar {$width} tambah");
+
+        // Footer SheetActions (design/04-components/01-buttons-forms.md §11): ponsel bertumpuk dengan tombol utama di atas; mulai 768 px sebaris rata kanan, "Kembali" di kiri tombol utama.
+        $footer = $page->script('() => { const save = document.querySelector(\'[data-test="save-opening-hours-button"]\').getBoundingClientRect(); const back = document.querySelector(\'[data-test="cancel-opening-hours-button"]\').getBoundingClientRect(); const sheet = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return { sameRow: Math.abs(save.top - back.top) < 2, saveAbove: save.bottom <= back.top, backLeftOfSave: back.right <= save.left, saveAtRight: Math.round(sheet.right - save.right), saveBottomInSheet: save.bottom <= sheet.bottom }; }');
+        expect($footer['saveBottomInSheet'])->toBeTrue("lebar {$width} footer di dalam sheet");
+        if ($width < 768) {
+            expect($footer['saveAbove'])->toBeTrue("lebar {$width} tombol utama di atas")->and($footer['sameRow'])->toBeFalse("lebar {$width} tombol bertumpuk");
+        } else {
+            expect($footer['sameRow'])->toBeTrue("lebar {$width} tombol sebaris")->and($footer['backLeftOfSave'])->toBeTrue("lebar {$width} Kembali di kiri")
+                ->and($footer['saveAtRight'])->toBeLessThanOrEqual(24, "lebar {$width} rata kanan");
+        }
 
         $page->click('@add-opening-exception-button')->assertScript(OPENING_EXCEPTION_DIALOG_SETTLED);
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width} dialog")

@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
-import { CircleAlert, Plus } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { CircleAlert, EllipsisVertical, Plus } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { DeleteOpeningExceptionDialog } from '@/components/branches/delete-opening-exception-dialog';
 import { OpeningExceptionDialog } from '@/components/branches/opening-exception-dialog';
@@ -13,28 +13,27 @@ import {
     errorProps,
     FocusFirstError,
     FormSheet,
+    SheetActions,
 } from '@/components/form-sheet';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Spinner } from '@/components/ui/spinner';
-import { Switch } from '@/components/ui/switch';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
-import { TableLayoutProvider } from '@/components/ui/table-layout';
 import { BRANCH_TIMEZONES } from '@/lib/branch-timezones';
 import { formatPlainTimeRange, formatShortDate } from '@/lib/format-date';
 import { show, update } from '@/routes/admin/branches/opening-hours';
+
+const MENU_ITEM = 'min-h-11 text-base md:min-h-10';
 
 /** Nama hari menurut urutan ISO 1–7 (design/05-ux-writing.md §15). */
 const DAY_NAMES = [
@@ -119,59 +118,76 @@ function ExceptionRow({
     onEdit: (exception: OpeningException) => void;
     onDelete: (exception: OpeningException) => void;
 }) {
+    const date = formatShortDate(exception.date);
+
     return (
-        <TableRow
+        <li
             data-test={`opening-exception-${exception.id}`}
-            className="grid-cols-[minmax(0,1fr)_auto]"
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-3"
         >
-            <TableCell className="col-start-1 row-start-1 min-w-0 font-semibold tabular-nums">
-                {formatShortDate(exception.date)}
-            </TableCell>
-            <TableCell className="col-start-1 row-start-2 min-w-0 text-sm text-muted-foreground tabular-nums">
-                {exception.is_closed
-                    ? 'Tutup'
-                    : `Buka ${formatPlainTimeRange(exception.opens_at ?? '', exception.closes_at ?? '')}`}
-            </TableCell>
-            <TableCell className="col-start-1 row-start-3 min-w-0 text-sm break-words @table:col-auto">
-                {exception.reason}
-            </TableCell>
-            <TableCell className="col-start-2 row-span-3 row-start-1 self-center @table:text-right">
-                {exception.is_past ? (
-                    <Badge tone="neutral">Sudah lewat</Badge>
-                ) : (
-                    <div className="flex items-center gap-1">
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            className="h-11 md:h-8"
-                            data-test={`edit-opening-exception-${exception.id}`}
-                            aria-label={`Ubah pengecualian ${formatShortDate(exception.date)}`}
-                            onClick={() => onEdit(exception)}
-                        >
-                            Ubah
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            className="h-11 md:h-8"
-                            data-test={`delete-opening-exception-${exception.id}`}
-                            aria-label={`Hapus pengecualian ${formatShortDate(exception.date)}`}
-                            onClick={() => onDelete(exception)}
-                        >
-                            Hapus
-                        </Button>
-                    </div>
+            <div className="min-w-0 space-y-1">
+                <p className="font-semibold tabular-nums">{date}</p>
+                <p className="text-sm text-muted-foreground tabular-nums">
+                    {exception.is_closed
+                        ? 'Tutup'
+                        : `Buka ${formatPlainTimeRange(exception.opens_at ?? '', exception.closes_at ?? '')}`}
+                </p>
+                {exception.reason && (
+                    <p className="text-sm break-words">{exception.reason}</p>
                 )}
-            </TableCell>
-        </TableRow>
+            </div>
+            {exception.is_past ? (
+                <Badge tone="neutral">Sudah lewat</Badge>
+            ) : (
+                <div className="flex items-center gap-1">
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        className="h-11 md:h-8"
+                        data-test={`edit-opening-exception-${exception.id}`}
+                        aria-label={`Ubah pengecualian ${date}`}
+                        onClick={() => onEdit(exception)}
+                    >
+                        Ubah
+                    </Button>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Menu pengecualian ${date}`}
+                                data-test={`opening-exception-${exception.id}-menu`}
+                                className="size-11 md:size-8"
+                            >
+                                <EllipsisVertical
+                                    aria-hidden
+                                    className="size-5"
+                                />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                                variant="destructive"
+                                data-test={`delete-opening-exception-${exception.id}`}
+                                className={MENU_ITEM}
+                                onSelect={() => onDelete(exception)}
+                            >
+                                Hapus
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
+            )}
+        </li>
     );
 }
 
 /**
  * Sheet "Jam buka {cabang}" di `admin/branches` (domains/02-access-organization/ui.md §2.7, D-619, D-621; design/04-components/05-overlays-feedback.md §2):
- * bagian "Jam buka mingguan" (tujuh hari, saklar buka/tutup, dua isian jam yang aktif hanya saat buka, satu tombol "Simpan jam buka") dan
- * bagian "Pengecualian tanggal" (daftar urut tanggal, dialog tambah/ubah, dialog hapus). Data dimuat dari `GET admin/branches/{branch}/opening-hours`
- * (JSON); simpan lewat Inertia (galat tampil di bawah isian, toast dari flash server) lalu data dimuat ulang.
+ * bagian "Jam buka mingguan" (tujuh hari, kotak centang buka/tutup, dua isian jam yang aktif hanya saat buka), bagian "Pengecualian tanggal" (daftar baris
+ * urut tanggal, dialog tambah/ubah, dialog hapus), dan footer `SheetActions` ("Simpan jam buka" dan "Kembali") yang hanya tampil setelah data termuat.
+ * Data dimuat dari `GET admin/branches/{branch}/opening-hours` (JSON); simpan lewat Inertia (galat tampil di bawah isian, toast dari flash server) lalu data dimuat ulang.
  */
 export function BranchOpeningHoursSheet({
     branch,
@@ -194,39 +210,36 @@ export function BranchOpeningHoursSheet({
     const [isDeleteOpen, setDeleteOpen] = useState(false);
 
     /** `resetDays`: true saat pertama dimuat dan setelah simpan jam mingguan; false setelah pengecualian agar isian belum tersimpan tidak hilang. */
-    const load = useCallback(
-        (resetDays: boolean) => {
-            if (resetDays) {
-                setState({ kind: 'loading' });
-            }
+    function load(resetDays: boolean) {
+        if (resetDays) {
+            setState({ kind: 'loading' });
+        }
 
-            fetch(show.url(branch.id), {
-                credentials: 'same-origin',
-                cache: 'no-store',
-                headers: { Accept: 'application/json' },
+        fetch(show.url(branch.id), {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: { Accept: 'application/json' },
+        })
+            .then((response) =>
+                response.ok
+                    ? (response.json() as Promise<OpeningHoursData>)
+                    : Promise.reject(new Error('gagal')),
+            )
+            .then((data) => {
+                if (resetDays) {
+                    setDays(toDayForms(data));
+                }
+
+                setState({ kind: 'ready', data });
             })
-                .then((response) =>
-                    response.ok
-                        ? (response.json() as Promise<OpeningHoursData>)
-                        : Promise.reject(new Error('gagal')),
-                )
-                .then((data) => {
-                    if (resetDays) {
-                        setDays(toDayForms(data));
-                    }
-
-                    setState({ kind: 'ready', data });
-                })
-                .catch(() => setState({ kind: 'error' }));
-        },
-        [branch.id],
-    );
+            .catch(() => setState({ kind: 'error' }));
+    }
 
     useEffect(() => {
         if (open) {
             load(true);
         }
-    }, [open, load]);
+    }, [open, branch.id]);
 
     function setDay(index: number, patch: Partial<DayForm>) {
         setDays((current) =>
@@ -274,56 +287,22 @@ export function BranchOpeningHoursSheet({
                 title={`Jam buka ${branch.name}`}
                 description={`Waktu setempat cabang: ${timezoneLabel(branch.timezone)}`}
             >
-                <div
-                    className="flex-1 space-y-8 overflow-y-auto px-4 pb-6 md:px-6"
-                    aria-busy={state.kind === 'loading'}
-                >
-                    {state.kind === 'loading' && (
-                        <div
-                            data-test="opening-hours-loading"
-                            className="space-y-3"
-                        >
-                            <span className="sr-only">Memuat jam buka</span>
-                            <Skeleton className="h-16 bg-muted" />
-                            <Skeleton className="h-16 bg-muted" />
-                            <Skeleton className="h-16 bg-muted" />
-                        </div>
-                    )}
-
-                    {state.kind === 'error' && (
-                        <div
-                            data-test="opening-hours-error"
-                            className="flex flex-wrap items-center gap-2 text-sm"
-                        >
-                            <CircleAlert
-                                aria-hidden
-                                className="size-4 text-danger-solid"
-                            />
-                            <span>Gagal memuat jam buka.</span>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                className="h-11 md:h-8"
-                                onClick={() => load(true)}
-                            >
-                                Coba lagi
-                            </Button>
-                        </div>
-                    )}
-
-                    {state.kind === 'ready' && (
-                        <>
-                            <form
-                                onSubmit={submit}
-                                noValidate
-                                className="space-y-4"
+                {state.kind === 'ready' ? (
+                    <form
+                        onSubmit={submit}
+                        noValidate
+                        className="flex min-h-0 flex-1 flex-col"
+                    >
+                        <FocusFirstError
+                            errors={errors}
+                            processing={processing}
+                            fields={TIME_FIELDS}
+                        />
+                        <div className="flex-1 space-y-8 overflow-y-auto px-4 pb-6 md:px-6">
+                            <section
                                 aria-labelledby="opening-weekly-heading"
+                                className="space-y-4"
                             >
-                                <FocusFirstError
-                                    errors={errors}
-                                    processing={processing}
-                                    fields={TIME_FIELDS}
-                                />
                                 <h3
                                     id="opening-weekly-heading"
                                     className="text-base font-semibold"
@@ -368,9 +347,10 @@ export function BranchOpeningHoursSheet({
                                                         {DAY_NAMES[index]}
                                                     </span>
                                                     <div className="flex min-h-11 items-center gap-3">
-                                                        <Switch
+                                                        <Checkbox
                                                             id={`opening-day-${number}`}
                                                             data-test={`opening-day-${number}`}
+                                                            className="size-5"
                                                             checked={
                                                                 day.is_open
                                                             }
@@ -379,13 +359,14 @@ export function BranchOpeningHoursSheet({
                                                             ) =>
                                                                 setDay(index, {
                                                                     is_open:
-                                                                        checked,
+                                                                        checked ===
+                                                                        true,
                                                                 })
                                                             }
                                                         />
                                                         <Label
                                                             htmlFor={`opening-day-${number}`}
-                                                            className="text-base font-semibold"
+                                                            className="min-h-11 flex-1 text-base font-semibold"
                                                         >
                                                             {DAY_NAMES[index]}
                                                         </Label>
@@ -398,6 +379,7 @@ export function BranchOpeningHoursSheet({
                                                                 : 'Tutup'}
                                                         </span>
                                                     </div>
+
                                                     <div className="grid grid-cols-2 gap-3">
                                                         <div className="grid gap-2">
                                                             <Label
@@ -491,17 +473,7 @@ export function BranchOpeningHoursSheet({
                                         );
                                     })}
                                 </ul>
-
-                                <Button
-                                    type="submit"
-                                    disabled={processing}
-                                    data-test="save-opening-hours-button"
-                                    className="h-11 w-full md:h-10 md:w-auto"
-                                >
-                                    {processing && <Spinner />}
-                                    Simpan jam buka
-                                </Button>
-                            </form>
+                            </section>
 
                             <section
                                 aria-labelledby="opening-exceptions-heading"
@@ -535,67 +507,72 @@ export function BranchOpeningHoursSheet({
                                         Belum ada pengecualian tanggal.
                                     </p>
                                 ) : (
-                                    <div className="@container">
-                                        <TableLayoutProvider value="container">
-                                            <Table>
-                                                <TableHeader>
-                                                    <TableRow variant="head">
-                                                        <TableHead>
-                                                            Tanggal
-                                                        </TableHead>
-                                                        <TableHead>
-                                                            Jenis
-                                                        </TableHead>
-                                                        <TableHead>
-                                                            Keterangan
-                                                        </TableHead>
-                                                        <TableHead>
-                                                            Aksi
-                                                        </TableHead>
-                                                    </TableRow>
-                                                </TableHeader>
-                                                <TableBody>
-                                                    {exceptions.map(
-                                                        (exception) => (
-                                                            <ExceptionRow
-                                                                key={
-                                                                    exception.id
-                                                                }
-                                                                exception={
-                                                                    exception
-                                                                }
-                                                                onEdit={(
-                                                                    target,
-                                                                ) => {
-                                                                    setEditing(
-                                                                        target,
-                                                                    );
-                                                                    setFormOpen(
-                                                                        true,
-                                                                    );
-                                                                }}
-                                                                onDelete={(
-                                                                    target,
-                                                                ) => {
-                                                                    setDeleting(
-                                                                        target,
-                                                                    );
-                                                                    setDeleteOpen(
-                                                                        true,
-                                                                    );
-                                                                }}
-                                                            />
-                                                        ),
-                                                    )}
-                                                </TableBody>
-                                            </Table>
-                                        </TableLayoutProvider>
-                                    </div>
+                                    <ul className="divide-y divide-rule">
+                                        {exceptions.map((exception) => (
+                                            <ExceptionRow
+                                                key={exception.id}
+                                                exception={exception}
+                                                onEdit={(target) => {
+                                                    setEditing(target);
+                                                    setFormOpen(true);
+                                                }}
+                                                onDelete={(target) => {
+                                                    setDeleting(target);
+                                                    setDeleteOpen(true);
+                                                }}
+                                            />
+                                        ))}
+                                    </ul>
                                 )}
                             </section>
-                        </>
-                    )}
-                </div>
+                        </div>
+                        <SheetActions
+                            processing={processing}
+                            saveTestId="save-opening-hours-button"
+                            cancelTestId="cancel-opening-hours-button"
+                            saveLabel="Simpan jam buka"
+                        />
+                    </form>
+                ) : (
+                    <div
+                        className="flex-1 overflow-y-auto px-4 pb-6 md:px-6"
+                        aria-busy={state.kind === 'loading'}
+                    >
+                        {state.kind === 'loading' && (
+                            <div
+                                data-test="opening-hours-loading"
+                                className="space-y-3"
+                            >
+                                <span className="sr-only">Memuat jam buka</span>
+                                <Skeleton className="h-16 bg-muted" />
+                                <Skeleton className="h-16 bg-muted" />
+                                <Skeleton className="h-16 bg-muted" />
+                            </div>
+                        )}
+
+                        {state.kind === 'error' && (
+                            <div
+                                role="alert"
+                                data-test="opening-hours-error"
+                                className="flex flex-wrap items-center gap-2 text-sm"
+                            >
+                                <CircleAlert
+                                    aria-hidden
+                                    className="size-4 text-danger-solid"
+                                />
+                                <span>Gagal memuat jam buka.</span>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    className="h-11 md:h-8"
+                                    onClick={() => load(true)}
+                                >
+                                    Coba lagi
+                                </Button>
+                            </div>
+                        )}
+                    </div>
+                )}
             </FormSheet>
 
             <OpeningExceptionDialog
@@ -624,7 +601,7 @@ export function BranchOpeningHoursSheet({
                     focusAfterDialog(event, [
                         deleting === null
                             ? 'add-opening-exception-button'
-                            : `delete-opening-exception-${deleting.id}`,
+                            : `opening-exception-${deleting.id}-menu`,
                         'add-opening-exception-button',
                     ])
                 }
