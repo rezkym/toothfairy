@@ -6,7 +6,6 @@ import {
     FormSheet,
     SheetActions,
 } from '@/components/form-sheet';
-import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -19,16 +18,6 @@ import {
 } from '@/components/ui/select';
 
 const FIELDS = ['name', 'phone', 'created_for_branch_id'];
-
-/** `aria-describedby` field dengan teks bantuan: bantuan lebih dulu, lalu pesan error bila ada. */
-function helpProps(errors: Errors, field: string) {
-    return {
-        'aria-invalid': errors[field] ? true : undefined,
-        'aria-describedby': errors[field]
-            ? `${field}-help ${field}-error`
-            : `${field}-help`,
-    } as const;
-}
 
 /**
  * Sheet "Tambah pengguna" (design/04-components/05-overlays-feedback.md §2, teks D-81): POST /admin/users membuat akun ber-role Asisten
@@ -90,7 +79,11 @@ export function UserSheet({
                                     inputMode="tel"
                                     autoComplete="off"
                                     className="bg-card tabular-nums"
-                                    {...helpProps(errors, 'phone')}
+                                    {...errorProps(
+                                        errors,
+                                        'phone',
+                                        'phone-help',
+                                    )}
                                 />
                                 <p
                                     id="phone-help"
@@ -113,16 +106,11 @@ export function UserSheet({
                                         <SelectTrigger
                                             id="created_for_branch_id"
                                             className="w-full bg-card text-base data-[size=default]:h-11 md:data-[size=default]:h-10"
-                                            aria-invalid={
-                                                errors.created_for_branch_id
-                                                    ? true
-                                                    : undefined
-                                            }
-                                            aria-describedby={
-                                                errors.created_for_branch_id
-                                                    ? 'created_for_branch_id-error created_for_branch_id-help'
-                                                    : 'created_for_branch_id-help'
-                                            }
+                                            {...errorProps(
+                                                errors,
+                                                'created_for_branch_id',
+                                                'created_for_branch_id-help',
+                                            )}
                                         >
                                             <SelectValue placeholder="Pilih cabang" />
                                         </SelectTrigger>

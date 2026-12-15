@@ -5,7 +5,7 @@ import type {
     SessionQuotaRow,
     SessionQuotaValues,
 } from '@/components/admin/session-quota-types';
-import { FocusFirstError } from '@/components/form-sheet';
+import { errorProps, FocusFirstError } from '@/components/form-sheet';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -52,10 +52,7 @@ function QuotaField({
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
                 className="bg-card tabular-nums md:max-w-xs"
-                aria-invalid={error ? true : undefined}
-                aria-describedby={
-                    error ? `${id}-error ${id}-help` : `${id}-help`
-                }
+                {...errorProps({ [id]: error }, id, `${id}-help`)}
             />
             <InputError id={`${id}-error`} message={error} />
             <p id={`${id}-help`} className="text-sm text-muted-foreground">

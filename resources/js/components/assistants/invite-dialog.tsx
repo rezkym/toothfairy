@@ -248,12 +248,7 @@ function InviteDialogBody({
                     value={validDays}
                     onChange={(event) => setValidDays(event.target.value)}
                     className="bg-card tabular-nums"
-                    aria-invalid={errors.valid_days ? true : undefined}
-                    aria-describedby={
-                        errors.valid_days
-                            ? 'valid_days-help valid_days-error'
-                            : 'valid_days-help'
-                    }
+                    {...errorProps(errors, 'valid_days', 'valid_days-help')}
                 />
                 <p
                     id="valid_days-help"

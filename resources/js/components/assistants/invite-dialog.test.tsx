@@ -358,6 +358,28 @@ describe('InviteDialog — jalur Admin cabang (D-628)', () => {
         });
     });
 
+    // design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: galat lalu bantuan, bantuan tetap di DOM.
+    it('422 pada valid_days: aria-describedby galat lalu bantuan, bantuan tetap tampil', async () => {
+        renderDialog();
+        expect(field('valid_days').getAttribute('aria-describedby')).toBe(
+            'valid_days-help',
+        );
+        respondWith(422, {
+            errors: { valid_days: ['Masa berlaku tidak valid.'] },
+        });
+
+        fireEvent.click(byTest('submit-invite-button'));
+
+        expect(
+            await screen.findByText('Masa berlaku tidak valid.'),
+        ).not.toBeNull();
+        expect(field('valid_days').getAttribute('aria-describedby')).toBe(
+            'valid_days-error valid_days-help',
+        );
+        expect(field('valid_days').getAttribute('aria-invalid')).toBe('true');
+        expect(document.getElementById('valid_days-help')).not.toBeNull();
+    });
+
     it('422 pada branch_id tampil di bawah isian; kode tidak tampil', async () => {
         respondWith(422, {
             errors: { branch_id: ['Cabang wajib diisi.'] },

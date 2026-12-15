@@ -60,7 +60,7 @@ function text(selector: string): string | null | undefined {
 
 // Harapan dipindah dari Browser (D-402): ACCESS-08, D-81 (teks sheet "Tambah pengguna": judul, label, bantuan "Contoh: 0812 3456 7890",
 // keterangan role Asisten, Simpan + Kembali, Tutup, tanpa password sementara, 04-security-privacy.md §Sandi awal bersama), design/04-components/01-buttons-forms.md §3, §5 dan design/04-components/05-overlays-feedback.md §2
-// (galat di bawah field, `aria-invalid`, `aria-describedby` bantuan lalu galat, fokus ke field galat pertama).
+// (galat di bawah field, `aria-invalid`, `aria-describedby` galat lalu bantuan, fokus ke field galat pertama).
 describe('UserSheet "Tambah pengguna" (ACCESS-08, D-81)', () => {
     it('ACCESS-08, D-81: judul, label field, bantuan nomor HP, keterangan role Asisten, Simpan + Kembali, Tutup', () => {
         renderSheet();
@@ -98,7 +98,7 @@ describe('UserSheet "Tambah pengguna" (ACCESS-08, D-81)', () => {
         ).toBe('phone-help');
     });
 
-    it('design/04-components/01-buttons-forms.md §5: galat tampil di bawah field, aria-invalid, aria-describedby (nomor HP: bantuan lalu galat), fokus ke field pertama', () => {
+    it('design/04-components/01-buttons-forms.md §5: galat tampil di bawah field, aria-invalid, aria-describedby (nomor HP: galat lalu bantuan), fokus ke field pertama', () => {
         state.errors = {
             name: 'Nama lengkap wajib diisi.',
             phone: 'Nomor HP wajib diisi.',
@@ -118,7 +118,8 @@ describe('UserSheet "Tambah pengguna" (ACCESS-08, D-81)', () => {
                 .querySelector('#phone')
                 ?.getAttribute('aria-describedby')
                 ?.split(' '),
-        ).toEqual(['phone-help', 'phone-error']);
+        ).toEqual(['phone-error', 'phone-help']);
+        expect(text('#phone-help')).toBe('Contoh: 0812 3456 7890');
         expect(document.activeElement?.id).toBe('name');
     });
 

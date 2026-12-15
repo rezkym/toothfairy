@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { errorProps } from '@/components/form-sheet';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
@@ -30,13 +31,10 @@ export function QuotaCapacityField({
     hintId?: string;
     errors: Errors;
 }) {
-    const describedBy = [
-        errors[id] && `${id}-error`,
-        hint !== undefined && hintId,
-        max !== undefined && `${id}-max-help`,
-    ]
-        .filter(Boolean)
-        .join(' ');
+    const helpIds = [
+        ...(hint !== undefined && hintId ? [hintId] : []),
+        ...(max !== undefined ? [`${id}-max-help`] : []),
+    ];
 
     return (
         <div className="grid gap-2">
@@ -50,8 +48,7 @@ export function QuotaCapacityField({
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
                 className="bg-card tabular-nums"
-                aria-invalid={errors[id] ? true : undefined}
-                aria-describedby={describedBy || undefined}
+                {...errorProps(errors, id, helpIds)}
             />
             <InputError id={`${id}-error`} message={errors[id]} />
             {hint !== undefined && (

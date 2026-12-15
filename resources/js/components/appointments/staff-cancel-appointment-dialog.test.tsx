@@ -69,7 +69,7 @@ describe('StaffCancelAppointmentDialog (D-141, D-142 butir 1)', () => {
         ).toBe('outline');
     });
 
-    it('D-220 (3): petunjuk "Jangan menulis NIK, alamat, atau data medis." di bawah "Alasan pembatalan", terhubung aria-describedby (dan id galat saat galat)', () => {
+    it('D-220 (3): petunjuk "Jangan menulis NIK, alamat, atau data medis." di bawah "Alasan pembatalan", terhubung aria-describedby (galat lalu petunjuk saat galat)', () => {
         renderDialog();
 
         const hint = screen.getByText(
@@ -90,7 +90,7 @@ describe('StaffCancelAppointmentDialog (D-141, D-142 butir 1)', () => {
         });
 
         expect(field.getAttribute('aria-describedby')).toBe(
-            'cancellation_reason-hint cancellation_reason-error',
+            'cancellation_reason-error cancellation_reason-hint',
         );
     });
 
@@ -170,7 +170,7 @@ describe('StaffCancelAppointmentDialog (D-141, D-142 butir 1)', () => {
         ).toBe('Alasan pembatalan wajib diisi.');
         expect(field.getAttribute('aria-invalid')).toBe('true');
         expect(field.getAttribute('aria-describedby')).toBe(
-            'cancellation_reason-hint cancellation_reason-error',
+            'cancellation_reason-error cancellation_reason-hint',
         );
         expect(document.activeElement).toBe(field);
         expect(document.querySelector('[data-test="cancel-error"]')).toBeNull();

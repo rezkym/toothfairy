@@ -76,10 +76,7 @@ function OptionRow({
                     disabled &&
                         'disabled:opacity-100 data-[state=checked]:border-muted-foreground data-[state=checked]:bg-muted-foreground',
                 )}
-                {...errorProps(errors, group)}
-                {...(describedBy && !errors[group]
-                    ? { 'aria-describedby': describedBy }
-                    : {})}
+                {...errorProps(errors, group, describedBy)}
             />
             <Label
                 htmlFor={id}

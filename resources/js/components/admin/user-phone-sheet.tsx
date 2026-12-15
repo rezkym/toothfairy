@@ -98,12 +98,7 @@ function PhoneForm({
                         value={phone}
                         onChange={(event) => setPhone(event.target.value)}
                         className="bg-card tabular-nums"
-                        aria-invalid={errors.phone ? true : undefined}
-                        aria-describedby={
-                            errors.phone
-                                ? 'phone-help phone-error'
-                                : 'phone-help'
-                        }
+                        {...errorProps(errors, 'phone', 'phone-help')}
                     />
                     <p
                         id="phone-help"
@@ -124,12 +119,7 @@ function PhoneForm({
                         value={reason}
                         onChange={(event) => setReason(event.target.value)}
                         className="bg-card"
-                        {...errorProps(errors, 'reason')}
-                        aria-describedby={
-                            errors.reason
-                                ? 'reason-hint reason-error'
-                                : 'reason-hint'
-                        }
+                        {...errorProps(errors, 'reason', 'reason-hint')}
                     />
                     <InputError id="reason-error" message={errors.reason} />
                     {/* D-220 (3): teks alasan tampil di audit log (D-218). */}

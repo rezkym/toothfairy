@@ -120,12 +120,11 @@ export function ExceptionSheet({
                                     autoComplete="off"
                                     defaultValue={exception?.reason ?? ''}
                                     className="bg-card"
-                                    {...errorProps(errors, 'reason')}
-                                    aria-describedby={
-                                        errors.reason
-                                            ? 'reason-hint reason-error'
-                                            : 'reason-hint'
-                                    }
+                                    {...errorProps(
+                                        errors,
+                                        'reason',
+                                        'reason-hint',
+                                    )}
                                 />
                                 {/* D-220 (3): teks alasan tampil di audit log (D-218). */}
                                 <p id="reason-hint" className={HELP}>

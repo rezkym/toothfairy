@@ -117,6 +117,36 @@ describe('UserPhoneSheet (D-237 butir 2, D-220 butir 3)', () => {
         );
     });
 
+    // design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: galat lalu bantuan, bantuan tetap di DOM.
+    it('galat 422: aria-describedby Nomor HP baru dan Alasan berurutan galat lalu bantuan', () => {
+        renderSheet();
+        expect(
+            screen
+                .getByLabelText('Nomor HP baru')
+                .getAttribute('aria-describedby'),
+        ).toBe('phone-help');
+        fill('12345', '');
+        submit();
+
+        act(() => {
+            patch.mock.calls[0][2].onError({
+                phone: 'Nomor HP tidak valid. Contoh: 0812 3456 7890.',
+                reason: 'Alasan wajib diisi.',
+            });
+        });
+
+        expect(
+            screen
+                .getByLabelText('Nomor HP baru')
+                .getAttribute('aria-describedby'),
+        ).toBe('phone-error phone-help');
+        expect(
+            screen.getByLabelText('Alasan').getAttribute('aria-describedby'),
+        ).toBe('reason-error reason-hint');
+        expect(document.getElementById('phone-help')).not.toBeNull();
+        expect(document.getElementById('reason-hint')).not.toBeNull();
+    });
+
     it('kirim PATCH ke URL akun dengan payload {phone, reason}', () => {
         renderSheet();
         fill('0813 0000 2222', 'Pasien meminta nomor baru');

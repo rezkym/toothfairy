@@ -165,12 +165,7 @@ function ExceptionBody({
                             value={opensAt}
                             onChange={(event) => setOpensAt(event.target.value)}
                             className="bg-card tabular-nums"
-                            aria-invalid={errors.opens_at ? true : undefined}
-                            aria-describedby={
-                                errors.opens_at
-                                    ? 'opens_at-error opens_at-help'
-                                    : 'opens_at-help'
-                            }
+                            {...errorProps(errors, 'opens_at', 'opens_at-help')}
                         />
                     </div>
                     <div className="grid gap-2">
@@ -217,12 +212,7 @@ function ExceptionBody({
                     value={reason}
                     onChange={(event) => setReason(event.target.value)}
                     className="bg-card"
-                    aria-invalid={errors.reason ? true : undefined}
-                    aria-describedby={
-                        errors.reason
-                            ? 'reason-error reason-hint'
-                            : 'reason-hint'
-                    }
+                    {...errorProps(errors, 'reason', 'reason-hint')}
                 />
                 <InputError id="reason-error" message={errors.reason} />
                 {/* Keterangan tampil di Audit log: petunjuk privasi baku (design/05-ux-writing.md §14.3). */}

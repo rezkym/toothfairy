@@ -59,12 +59,11 @@ export function HelpContactSection({
                                 defaultValue={phone}
                                 data-test="help-contact-phone-field"
                                 className="bg-card md:max-w-xs"
-                                {...errorProps(errors, 'help_contact_phone')}
-                                aria-describedby={
-                                    errors.help_contact_phone
-                                        ? 'help_contact_phone-error help_contact_phone-help'
-                                        : 'help_contact_phone-help'
-                                }
+                                {...errorProps(
+                                    errors,
+                                    'help_contact_phone',
+                                    'help_contact_phone-help',
+                                )}
                             />
                             <p
                                 id="help_contact_phone-help"
@@ -93,12 +92,11 @@ export function HelpContactSection({
                                 defaultValue={hours}
                                 data-test="help-contact-hours-field"
                                 className="bg-card"
-                                {...errorProps(errors, 'help_contact_hours')}
-                                aria-describedby={
-                                    errors.help_contact_hours
-                                        ? 'help_contact_hours-error help_contact_hours-help'
-                                        : 'help_contact_hours-help'
-                                }
+                                {...errorProps(
+                                    errors,
+                                    'help_contact_hours',
+                                    'help_contact_hours-help',
+                                )}
                             />
                             <p
                                 id="help_contact_hours-help"

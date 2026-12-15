@@ -113,11 +113,11 @@ export function LateTolerancePanel({ doctors }: { doctors: ScheduleDoctor[] }) {
                                             }
                                             aria-describedby={
                                                 [
-                                                    doctor.late_tolerance_applies_to_other_branches
-                                                        ? noteId
-                                                        : null,
                                                     errors.late_after_minutes
                                                         ? errorId
+                                                        : null,
+                                                    doctor.late_tolerance_applies_to_other_branches
+                                                        ? noteId
                                                         : null,
                                                 ]
                                                     .filter(Boolean)

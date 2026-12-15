@@ -172,12 +172,11 @@ export function BranchSheet({
                                     autoComplete="off"
                                     defaultValue={branch?.contact_phone ?? ''}
                                     className="bg-card"
-                                    {...errorProps(errors, 'contact_phone')}
-                                    aria-describedby={
-                                        errors.contact_phone
-                                            ? 'contact_phone-error contact_phone-help'
-                                            : 'contact_phone-help'
-                                    }
+                                    {...errorProps(
+                                        errors,
+                                        'contact_phone',
+                                        'contact_phone-help',
+                                    )}
                                 />
                                 <p
                                     id="contact_phone-help"

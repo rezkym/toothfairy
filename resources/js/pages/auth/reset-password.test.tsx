@@ -213,4 +213,18 @@ describe('auth/reset-password (AUTH-10, D-200, D-201)', () => {
             1,
         );
     });
+
+    // design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: galat lalu bantuan, bantuan tetap di DOM.
+    it('galat password: aria-describedby galat lalu bantuan, bantuan tetap tampil', () => {
+        state.errors = { password: 'Galat uji.' };
+        render(<ResetPassword passwordRules="minlength: 8;" />);
+
+        const field = document.getElementById('password') as HTMLElement;
+
+        expect(field.getAttribute('aria-invalid')).toBe('true');
+        expect(field.getAttribute('aria-describedby')).toBe(
+            'password-error password-help',
+        );
+        expect(document.getElementById('password-help')).not.toBeNull();
+    });
 });

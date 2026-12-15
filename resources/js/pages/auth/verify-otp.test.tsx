@@ -324,4 +324,18 @@ describe('auth/verify-otp (AUTH-11, D-200, D-201)', () => {
                 .getAttribute('href'),
         ).toBe('/forgot-password');
     });
+
+    // design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: galat lalu bantuan, bantuan tetap di DOM.
+    it('galat code: aria-describedby galat lalu bantuan, bantuan tetap tampil', () => {
+        state.errors = { code: 'Galat uji.' };
+        renderPage();
+
+        const field = document.getElementById('code') as HTMLElement;
+
+        expect(field.getAttribute('aria-invalid')).toBe('true');
+        expect(field.getAttribute('aria-describedby')).toBe(
+            'code-error code-help',
+        );
+        expect(document.getElementById('code-help')).not.toBeNull();
+    });
 });

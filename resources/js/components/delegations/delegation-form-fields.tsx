@@ -45,19 +45,6 @@ export function toggleValue(
         : current.filter((item) => item !== value);
 }
 
-/** `aria-describedby` dengan teks bantuan (bila ada) lebih dulu, lalu pesan galat. */
-export function describedBy(errors: Errors, field: string, hasHelp: boolean) {
-    const ids = [
-        hasHelp && `${field}-help`,
-        errors[field] && `${field}-error`,
-    ].filter(Boolean);
-
-    return {
-        'aria-invalid': errors[field] ? true : undefined,
-        'aria-describedby': ids.length > 0 ? ids.join(' ') : undefined,
-    } as const;
-}
-
 export function FieldChecklist({
     name,
     legend,
@@ -180,7 +167,11 @@ export function ValidUntilField({
                 max={max}
                 onChange={(event) => onChange(event.target.value)}
                 className="bg-card tabular-nums"
-                {...describedBy(errors, id, timeZone !== null)}
+                {...errorProps(
+                    errors,
+                    id,
+                    timeZone !== null ? `${id}-help` : [],
+                )}
             />
             {timeZone !== null && (
                 <p id={`${id}-help`} className="text-sm text-muted-foreground">
