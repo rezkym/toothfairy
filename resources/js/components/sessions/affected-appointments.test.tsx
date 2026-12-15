@@ -77,9 +77,9 @@ describe('AffectedAppointments — nomor HP (PK-28b, D-645)', () => {
         const row = byTest('affected-appointment-11');
 
         expect(row.textContent).toContain('BK-20361110-0001');
-        expect(
-            byTest('affected-phone-11').className,
-        ).toContain('whitespace-nowrap');
+        expect(byTest('affected-phone-11').className).toContain(
+            'whitespace-nowrap',
+        );
     });
 });
 
@@ -236,9 +236,7 @@ describe('AffectedAppointments — baca-saja dan tata letak (D-104)', () => {
 
         expect(name.className).toContain('break-words');
         expect(name.className).toContain('min-w-0');
-        expect(
-            byTest('affected-badges-11').className,
-        ).toContain('flex-wrap');
+        expect(byTest('affected-badges-11').className).toContain('flex-wrap');
     });
 
     it('D-104: baris mempertahankan urutan masukan dan data-test per pendaftaran', () => {
