@@ -198,29 +198,24 @@ describe('BranchSheet mode ubah (OPS-07, D-77)', () => {
 // PK-44.7, D-611 (domains/02-access-organization/ui.md §4): "Nomor kontak cabang" opsional, ada di mode ubah Superadmin dan Admin cabang
 // (mengisi cabangnya sendiri; sheet sama sejak D-628) dan tambah; di mode tambah kosong.
 describe('BranchSheet Nomor kontak cabang (PK-44.7)', () => {
-    it.each([['Superadmin'], ['Admin cabang']])(
-        'PK-44.7: mode ubah %s menampilkan isian berlabel opsional dengan nilai awal dan bantuan',
-        () => {
-            renderSheet();
-            const field = document.querySelector<HTMLInputElement>(
-                '[name="contact_phone"]',
-            );
+    // Sheet yang sama dipakai Superadmin dan Admin cabang (D-628), jadi satu test cukup.
+    it('PK-44.7: mode ubah menampilkan isian berlabel opsional dengan nilai awal dan bantuan', () => {
+        renderSheet();
+        const field = document.querySelector<HTMLInputElement>(
+            '[name="contact_phone"]',
+        );
 
-            expect(field?.value).toBe('0751 123456');
-            expect(
-                document.querySelector('label[for="contact_phone"]')
-                    ?.textContent,
-            ).toBe('Nomor kontak cabang (opsional)');
-            expect(
-                document.querySelector('#contact_phone-help')?.textContent,
-            ).toBe(
-                'Kosongkan bila cabang tidak punya nomor sendiri. Contoh: 0751 123456.',
-            );
-            expect(field?.getAttribute('aria-describedby')).toBe(
-                'contact_phone-help',
-            );
-        },
-    );
+        expect(field?.value).toBe('0751 123456');
+        expect(
+            document.querySelector('label[for="contact_phone"]')?.textContent,
+        ).toBe('Nomor kontak cabang (opsional)');
+        expect(document.querySelector('#contact_phone-help')?.textContent).toBe(
+            'Kosongkan bila cabang tidak punya nomor sendiri. Contoh: 0751 123456.',
+        );
+        expect(field?.getAttribute('aria-describedby')).toBe(
+            'contact_phone-help',
+        );
+    });
 
     // design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: bila ada galat dan bantuan, urutan deskripsi adalah galat lalu bantuan.
     it('design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: nomor kontak bergalat menunjuk galat lalu bantuan lewat aria-describedby', () => {
