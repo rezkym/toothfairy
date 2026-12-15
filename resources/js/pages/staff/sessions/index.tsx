@@ -20,13 +20,14 @@ import { SessionSheet } from '@/components/sessions/session-sheet';
 import { SessionTable } from '@/components/sessions/session-table';
 import { Button } from '@/components/ui/button';
 import { index } from '@/routes/staff/sessions';
+import type { BranchQuota } from '@/types';
 
 /** Props `staff/sessions/index` (domains/03-schedule-sessions/backend.md §5, D-100). */
 type Props = {
     sessions: Paginated<Session>;
     doctors: SessionDoctor[];
     filters: Filters;
-    sessionSettings: { default_session_capacity: number };
+    branchQuotas: BranchQuota[];
     sessionStates: SessionStateOption[];
 };
 
@@ -40,7 +41,7 @@ export default function Sessions({
     sessions,
     doctors,
     filters,
-    sessionSettings,
+    branchQuotas,
     sessionStates,
 }: Props) {
     const { errors } = usePage().props;
@@ -120,7 +121,7 @@ export default function Sessions({
                 doctors={doctors}
                 states={sessionStates}
                 defaultDate={filters.date}
-                defaultCapacity={sessionSettings.default_session_capacity}
+                branchQuotas={branchQuotas}
                 open={sheet.open}
                 onOpenChange={(open) =>
                     setSheet((state) => ({ ...state, open }))

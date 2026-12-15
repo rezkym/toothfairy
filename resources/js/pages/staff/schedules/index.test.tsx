@@ -145,7 +145,9 @@ function pageWith({
             scheduleExceptions={singlePage(exceptions)}
             filters={{ q: null }}
             doctors={doctors}
-            scheduleSettings={{ default_session_capacity: 9 }}
+            branchQuotas={[
+                { branch_id: 1, initial_capacity: 9, max_capacity: 12 },
+            ]}
         />,
     );
 }
@@ -290,7 +292,7 @@ describe('staff/schedules — tab Jadwal rutin (SCHED-03, D-91, D-96)', () => {
         );
     });
 
-    it('sheet Tambah jadwal: label field, dokter dan cabang terpilih, kuota default dari pengaturan, tanpa alert dan tanpa Aktif', async () => {
+    it('sheet Tambah jadwal: label field, dokter dan cabang terpilih, kuota default = kuota awal cabang dengan batas maksimal cabang, tanpa alert dan tanpa Aktif', async () => {
         pageWith();
 
         fireEvent.click(byTest('add-schedule-button'));
@@ -319,6 +321,14 @@ describe('staff/schedules — tab Jadwal rutin (SCHED-03, D-91, D-96)', () => {
         expect(field('doctor_id').textContent).toContain('drg. Heidi Mariska');
         expect(field('branch_id').textContent).toContain('Cabang Cempaka');
         expect(field('default_capacity').value).toBe('9');
+        // D-626: batas maksimal cabang di atribut max dan teks bantu.
+        expect(field('default_capacity').getAttribute('max')).toBe('12');
+        expect(
+            document.getElementById('default_capacity-max-help')?.textContent,
+        ).toBe('Maksimal 12 pasien per sesi di cabang ini.');
+        expect(field('default_capacity').getAttribute('aria-describedby')).toBe(
+            'default_capacity-max-help',
+        );
         expect(document.getElementById('is_active')).toBeNull();
         expect(within(dialog()).queryByText(SESSIONS_UNCHANGED)).toBeNull();
         expect(byTest('save-schedule-button').textContent).toBe('Simpan');
@@ -348,6 +358,7 @@ describe('staff/schedules — tab Jadwal rutin (SCHED-03, D-91, D-96)', () => {
         expect(field('end_time').value).toBe('12:00');
         expect(field('session_duration_minutes').value).toBe('30');
         expect(field('default_capacity').value).toBe('6');
+        expect(field('default_capacity').getAttribute('max')).toBe('12');
         expect(
             document.querySelector('label[for="is_active"]')?.textContent,
         ).toBe('Aktif');

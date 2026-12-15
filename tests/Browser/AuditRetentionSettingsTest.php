@@ -15,7 +15,6 @@ function retentionAdmin(): User
 {
     $admin = User::factory()->withCurrentConsent()->create();
     $admin->assignRole('superadmin');
-    SystemSetting::factory()->create(['value' => 5]);
     SystemSetting::factory()->create(['key' => 'audit_retention', 'value' => ['auth' => 5]]);
     test()->actingAs($admin);
 

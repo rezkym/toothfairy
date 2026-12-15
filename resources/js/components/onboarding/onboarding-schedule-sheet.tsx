@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { errorProps, FormSheet, SheetActions } from '@/components/form-sheet';
 import type { Errors } from '@/components/form-sheet';
@@ -11,6 +12,7 @@ import {
     SELECT_TRIGGER,
     SessionsUnchangedAlert,
 } from '@/components/schedules/practice-fields';
+import { QuotaCapacityField } from '@/components/schedules/quota-capacity-field';
 import { DAY_NAMES } from '@/components/schedules/schedule-options';
 import {
     ActiveField,
@@ -25,6 +27,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import type { BranchQuota } from '@/types';
 
 function textOf(value: FormDataEntryValue | null): string {
     return typeof value === 'string' ? value : '';
@@ -56,6 +59,39 @@ function readFields(form: HTMLFormElement): ScheduleFields & {
 }
 
 /**
+ * Isian Kuota default sheet onboarding: jadwal baru terisi kuota awal cabang penugasan, jadwal tersimpan memakai nilainya sendiri;
+ * `max` dan teks bantu = batas maksimal cabang (D-626). State di sini ikut hilang saat sheet tertutup.
+ */
+function OnboardingCapacityField({
+    schedule,
+    quota,
+    errors,
+}: {
+    schedule: DraftSchedule | null;
+    quota: BranchQuota | undefined;
+    errors: Errors;
+}) {
+    const [capacity, setCapacity] = useState(() => {
+        const value = schedule
+            ? schedule.default_capacity
+            : quota?.initial_capacity;
+
+        return value == null ? '' : String(value);
+    });
+
+    return (
+        <QuotaCapacityField
+            id="default_capacity"
+            label="Kuota default"
+            value={capacity}
+            onChange={setCapacity}
+            max={quota?.max_capacity}
+            errors={errors}
+        />
+    );
+}
+
+/**
  * Sheet "Tambah jadwal"/"Ubah jadwal" langkah 3 onboarding (D-91 teks, D-94 B): field D-91 tanpa Dokter/Cabang
  * (selalu pasangan assignment, jadi deskripsi "{Dokter} · {Cabang}"), "Aktif" + alert warning hanya di Ubah
  * jadwal tersimpan.
@@ -64,7 +100,7 @@ function readFields(form: HTMLFormElement): ScheduleFields & {
 export function OnboardingScheduleSheet({
     schedule,
     practiceLabel,
-    defaultCapacity,
+    quota,
     errors,
     open,
     onOpenChange,
@@ -73,7 +109,7 @@ export function OnboardingScheduleSheet({
 }: {
     schedule: DraftSchedule | null;
     practiceLabel: string;
-    defaultCapacity: number;
+    quota: BranchQuota | undefined;
     errors: Errors;
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -166,14 +202,9 @@ export function OnboardingScheduleSheet({
                         }
                         errors={errors}
                     />
-                    <NumberField
-                        id="default_capacity"
-                        label="Kuota default"
-                        defaultValue={
-                            schedule
-                                ? (schedule.default_capacity ?? undefined)
-                                : defaultCapacity
-                        }
+                    <OnboardingCapacityField
+                        schedule={schedule}
+                        quota={quota}
                         errors={errors}
                     />
 

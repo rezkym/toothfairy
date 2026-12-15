@@ -101,7 +101,9 @@ function renderPage({
     return render(
         <OnboardingShow
             onboarding={onboarding}
-            scheduleSettings={{ default_session_capacity: 9 }}
+            branchQuotas={[
+                { branch_id: 1, initial_capacity: 9, max_capacity: 12 },
+            ]}
         />,
     );
 }
@@ -362,6 +364,13 @@ describe('staff/onboarding/show — sheet jadwal dan galat baris (D-91, D-93, D-
             (document.getElementById('default_capacity') as HTMLInputElement)
                 .value,
         ).toBe('9');
+        // D-626: batas maksimal cabang penugasan di atribut max dan teks bantu.
+        expect(
+            document.getElementById('default_capacity')?.getAttribute('max'),
+        ).toBe('12');
+        expect(
+            document.getElementById('default_capacity-max-help')?.textContent,
+        ).toBe('Maksimal 12 pasien per sesi di cabang ini.');
         expect(byTest('save-schedule-button').textContent).toBe('Simpan');
         expect(byTest('cancel-schedule-button').textContent).toBe('Kembali');
 

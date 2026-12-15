@@ -1,26 +1,41 @@
 <?php
 
+use App\Models\Branch;
+use App\Models\BranchSessionQuota;
 use App\Models\SystemSetting;
 use App\Models\User;
 
 /**
- * OPS-07, SCHED-07, ACCESS-08/09; halaman `admin/settings` (domains/11-admin-settings/ui.md §2: baris label kiri + panel field kanan,
- * satu tombol Simpan per seksi [TASTE §8.2]; teks D-109), field & galat design/04-components/01-buttons-forms.md §3, §5, §11, menu design/03-layout-navigation-sidebar.md §2.1,
- * fokus design/06-accessibility.md §Fokus keyboard, kontrak D-108 (domains/11-admin-settings/backend.md §1, §2, §5). [D-402] Teks halaman, pesan galat per jenis, dan menu dipindah ke
- * Vitest (`pages/admin/settings`, `app-sidebar*`) dan Feature `SystemSettingManagementTest`; menu per peran ada di test menu gabungan.
+ * OPS-07, SCHED-07, ACCESS-08/09; halaman `admin/settings` (domains/11-admin-settings/ui.md §2: baris label kiri + panel kanan, seksi "Kuota per cabang" dengan
+ * tabel satu baris per cabang dan dialog Ubah kuota / Terapkan ke semua cabang; teks D-109, D-623, D-625), field & galat design/04-components/01-buttons-forms.md §3, §5, §11,
+ * menu design/03-layout-navigation-sidebar.md §2.1, fokus design/06-accessibility.md §Fokus keyboard, kontrak domains/11-admin-settings/backend.md §1, §2, §5.
+ * [D-402] Teks halaman, pesan galat per jenis, dan menu dipindah ke Vitest (`components/admin/session-quota-section`, `pages/admin/settings`, `app-sidebar*`) dan Feature
+ * `SystemSettingManagementTest`; menu per peran ada di test menu gabungan.
  */
 const SETTING_NAV = '[data-sidebar="sidebar"] [data-test="nav-admin-settings"]';
-const SETTING_SECTION = '[data-test="settings-section-default-session-capacity"]';
-const SETTING_FIELD = '#default_session_capacity';
+const SETTING_SECTION = '[data-test="settings-section-session-quota"]';
+const QUOTA_DIALOG_SETTLED = '() => { const dialog = document.querySelector(\'[data-test="session-quota-dialog"]\'); return dialog !== null && dialog.getAttribute("data-state") === "open" && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
 
-function settingAdmin(int $capacity = 5): User
+/** Dua cabang: Alpha (kuota 5/10 tersimpan) dan Beta (tanpa baris, jadi bawaan 5/10); aktor = Superadmin atau Admin cabang Alpha. */
+function settingFixture(string $role = 'superadmin'): array
 {
-    $admin = User::factory()->withCurrentConsent()->create();
-    $admin->assignRole('superadmin');
-    SystemSetting::factory()->create(['value' => $capacity]);
-    test()->actingAs($admin);
+    $alpha = Branch::factory()->create(['name' => 'Cabang Alpha']);
+    $beta = Branch::factory()->create(['name' => 'Cabang Beta']);
+    BranchSessionQuota::factory()->create(['branch_id' => $alpha->id, 'initial_capacity' => 5, 'max_capacity' => 10]);
+    $actor = User::factory()->withCurrentConsent()->create(['name' => 'Sari Pengelola']);
+    if ($role === 'superadmin') {
+        $actor->assignRole('superadmin');
+    } else {
+        $actor = User::factory()->withCurrentConsent()->adminOf($alpha)->create(['name' => 'Sari Pengelola']);
+    }
+    test()->actingAs($actor);
 
-    return $admin;
+    return [$alpha, $beta, $actor];
+}
+
+function settingAdmin(): User
+{
+    return settingFixture()[2];
 }
 
 function settingPage(int $width = 1440): mixed
@@ -36,6 +51,13 @@ function settingHorizontalScroll(): string
 function settingBox(string $selector, string $property): string
 {
     return "() => Math.round(document.querySelector('{$selector}').getBoundingClientRect().{$property})";
+}
+
+function quotaOf(Branch $branch): array
+{
+    $quota = BranchSessionQuota::query()->where('branch_id', $branch->id)->sole();
+
+    return [$quota->initial_capacity, $quota->max_capacity];
 }
 
 it('domains/11-admin-settings/ui.md §2, design/04-components/02-cards-alerts-badges.md §1: ≥768px label di kiri dan panel field di kanan, ponsel bertumpuk (390/768/1440)', function () {
@@ -58,59 +80,120 @@ it('domains/11-admin-settings/ui.md §2, design/04-components/02-cards-alerts-ba
     }
 });
 
-it('OPS-07, SCHED-07, D-108: simpan menampilkan toast sukses, nilai baru tampil, dan tersimpan di server', function () {
-    $admin = settingAdmin(5);
+it('OPS-07, SCHED-07, D-623: Superadmin mengubah kuota satu cabang lewat dialog; toast, baris, dan server berubah, cabang lain tidak', function () {
+    [$alpha, $beta, $admin] = settingFixture();
 
     settingPage()
-        ->fill(SETTING_FIELD, '12')
-        ->press('@save-default-session-capacity-button')
-        ->assertSee('Pengaturan berhasil disimpan.')
-        ->assertValue(SETTING_FIELD, '12')
+        ->assertSeeIn(SETTING_SECTION, 'Kuota per cabang')
+        ->assertSeeIn("@session-quota-row-{$alpha->id}", 'Cabang Alpha')
+        ->assertSeeIn("@session-quota-row-{$beta->id}", 'Belum pernah diubah')
+        ->click("@edit-session-quota-{$alpha->id}")
+        ->assertScript(QUOTA_DIALOG_SETTLED)
+        ->assertSeeIn('[role="dialog"]', 'Ubah kuota Cabang Alpha')
+        ->fill('#initial_capacity', '7')
+        ->fill('#max_capacity', '12')
+        ->press('@save-session-quota-button')
+        ->assertSee('Kuota Cabang Alpha disimpan.')
+        ->assertMissing('[role="dialog"]')
+        ->assertSeeIn("@session-quota-row-{$alpha->id}", 'Diubah Sari Pengelola')
+        ->assertSeeIn("@session-quota-row-{$alpha->id}", '12')
         ->assertNoJavaScriptErrors();
 
-    $setting = SystemSetting::query()->sole();
-    expect($setting->value)->toBe(12)->and($setting->updated_by_user_id)->toBe($admin->id);
-
-    settingPage()->assertValue(SETTING_FIELD, '12');
+    expect(quotaOf($alpha))->toBe([7, 12])
+        ->and(BranchSessionQuota::query()->where('branch_id', $beta->id)->exists())->toBeFalse()
+        ->and(BranchSessionQuota::query()->where('branch_id', $alpha->id)->sole()->updated_by_user_id)->toBe($admin->id);
 });
 
-it('design/04-components/01-buttons-forms.md §5, D-108: galat di bawah field dengan aria-invalid, aria-describedby, dan fokus ke field', function () {
-    settingAdmin(5);
+it('design/04-components/01-buttons-forms.md §5, D-623: kuota awal 11 dengan batas 10 menampilkan galat di bawah isian dengan aria-invalid, aria-describedby galat lalu bantuan, dan dialog tetap terbuka', function () {
+    [$alpha] = settingFixture();
 
     settingPage()
-        ->fill(SETTING_FIELD, '0')
-        ->press('@save-default-session-capacity-button')
-        ->assertSeeIn('#default_session_capacity-error', 'Kuota default minimal 1.')
-        ->assertAttribute(SETTING_FIELD, 'aria-invalid', 'true')
-        ->assertAttribute(SETTING_FIELD, 'aria-describedby', 'default_session_capacity-error')
-        ->assertScript('document.activeElement.id', 'default_session_capacity')
-        ->assertDontSee('Pengaturan berhasil disimpan.')
+        ->click("@edit-session-quota-{$alpha->id}")
+        ->assertScript(QUOTA_DIALOG_SETTLED)
+        ->fill('#initial_capacity', '11')
+        ->fill('#max_capacity', '10')
+        ->press('@save-session-quota-button')
+        ->assertSeeIn('#initial_capacity-error', 'Kuota awal tidak boleh melebihi batas maksimal.')
+        ->assertAttribute('#initial_capacity', 'aria-invalid', 'true')
+        ->assertAttribute('#initial_capacity', 'aria-describedby', 'initial_capacity-error initial_capacity-help')
+        ->assertScript('document.activeElement.id', 'initial_capacity')
+        ->assertPresent('[role="dialog"]')
+        ->assertDontSee('Kuota Cabang Alpha disimpan.')
         ->assertNoJavaScriptErrors();
 
-    expect(SystemSetting::query()->sole()->value)->toBe(5);
+    expect(quotaOf($alpha))->toBe([5, 10]);
 });
 
-it('domains/11-admin-settings/tests.md §2, design/06-accessibility.md §Fokus keyboard: keyboard — Tab dari field ke Simpan, Enter di field mengirim form, fokus terlihat', function () {
-    settingAdmin(5);
+it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard: Superadmin mengubah kuota dengan keyboard saja (Tab ke tombol Ubah, Enter, isi, Tab ke Simpan, Enter), fokus terlihat dan kembali ke pemicu', function () {
+    [$alpha] = settingFixture();
 
     $page = settingPage();
-    $page->script('() => document.querySelector("#default_session_capacity").focus()');
-    $page->assertScript('document.activeElement.id', 'default_session_capacity');
+    tabUntilFocused($page, "edit-session-quota-{$alpha->id}");
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-
-    $page->keys(SETTING_FIELD, ['Tab'])
-        ->assertScript('document.activeElement.dataset.test', 'save-default-session-capacity-button');
+    $page->keys('html > body', ['Enter'])
+        ->assertScript(QUOTA_DIALOG_SETTLED)
+        ->assertScript('document.activeElement.id', 'initial_capacity');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('#initial_capacity', ['End', 'Backspace', '6']);
+    $page->keys('#initial_capacity', ['Tab'])->assertScript('document.activeElement.id', 'max_capacity');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('#max_capacity', ['End', 'Backspace', 'Backspace', '9']);
+    $page->keys('#max_capacity', ['Tab'])->assertScript('document.activeElement.dataset.test', 'save-session-quota-button');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('@save-session-quota-button', ['Enter'])
+        ->assertSee('Kuota Cabang Alpha disimpan.')
+        ->assertMissing('[role="dialog"]')
+        ->assertScript('document.activeElement.dataset.test', "edit-session-quota-{$alpha->id}");
 
-    $page->fill(SETTING_FIELD, '9')
-        ->keys(SETTING_FIELD, ['Enter'])
-        ->assertSee('Pengaturan berhasil disimpan.');
-
-    expect(SystemSetting::query()->sole()->value)->toBe(9);
+    expect(quotaOf($alpha))->toBe([6, 9]);
 });
 
-it('NFR-01, design/04-components/01-buttons-forms.md §1, design/03-layout-navigation.md §6: tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function () {
-    settingAdmin(5);
+it('D-623: Terapkan ke semua cabang mengganti kuota semua cabang dan menampilkan toast', function () {
+    [$alpha, $beta] = settingFixture();
+
+    settingPage()
+        ->click('@apply-session-quota-all-button')
+        ->assertScript(QUOTA_DIALOG_SETTLED)
+        ->assertSeeIn('[role="dialog"]', 'Terapkan kuota ke semua cabang')
+        ->fill('#initial_capacity', '4')
+        ->fill('#max_capacity', '8')
+        ->press('@save-session-quota-button')
+        ->assertSee('Kuota semua cabang disimpan.')
+        ->assertMissing('[role="dialog"]')
+        ->assertNoJavaScriptErrors();
+
+    expect(quotaOf($alpha))->toBe([4, 8])->and(quotaOf($beta))->toBe([4, 8]);
+});
+
+it('D-625: Admin cabang membuka Pengaturan sistem dari sidebar, hanya melihat kuota cabangnya, mengubahnya dengan keyboard saja, tanpa terapkan ke semua, Masa simpan, dan Kontak bantuan', function () {
+    [$alpha, $beta] = settingFixture('admin');
+
+    $page = visit('/dashboard')->resize(1440, 900)->refresh()
+        ->assertCount('[data-test="nav-admin-settings-toggle"]', 0)
+        ->click(SETTING_NAV)
+        ->assertPathIs('/admin/settings')
+        ->assertSeeIn(SETTING_SECTION, 'Kuota per cabang')
+        ->assertPresent("@session-quota-row-{$alpha->id}")
+        ->assertMissing("@session-quota-row-{$beta->id}")
+        ->assertMissing('@apply-session-quota-all-button')
+        ->assertMissing('[data-test="settings-section-audit-retention"]')
+        ->assertMissing('[data-test="settings-section-help-contact"]')
+        ->assertNoJavaScriptErrors();
+
+    tabUntilFocused($page, "edit-session-quota-{$alpha->id}");
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('html > body', ['Enter'])->assertScript(QUOTA_DIALOG_SETTLED);
+    $page->keys('#initial_capacity', ['End', 'Backspace', '8']);
+    $page->keys('#initial_capacity', ['Tab']);
+    $page->keys('#max_capacity', ['Tab'])->assertScript('document.activeElement.dataset.test', 'save-session-quota-button');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    $page->keys('@save-session-quota-button', ['Enter'])->assertSee('Kuota Cabang Alpha disimpan.');
+
+    expect(quotaOf($alpha))->toBe([8, 10]);
+});
+
+it('NFR-01, design/04-components/01-buttons-forms.md §1, design/03-layout-navigation.md §6: kuota per cabang tanpa scroll horizontal, satu h1, target sentuh sesuai lebar, dialog muat di 390/768/1440', function () {
+    [$alpha] = settingFixture();
 
     $page = visit('/admin/settings');
 
@@ -119,17 +202,20 @@ it('NFR-01, design/04-components/01-buttons-forms.md §1, design/03-layout-navig
         $heading = $width >= 1024 ? 'main h1' : '[data-test="app-top-bar"] h1';
 
         $page->assertScript("document.querySelector('{$heading}').textContent", 'Pengaturan sistem')
-            ->assertSeeIn(SETTING_SECTION, 'Kuota default sesi')
-            ->assertSeeIn('@save-default-session-capacity-button', 'Simpan');
+            ->assertSeeIn(SETTING_SECTION, 'Kuota per cabang');
         expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
             ->and($page->script(settingHorizontalScroll()))->toBeFalse("lebar {$width}")
-            ->and($page->script(settingBox(SETTING_FIELD, 'height')))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
-            ->and($page->script(settingBox('[data-test="save-default-session-capacity-button"]', 'height')))
-            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
+            ->and($page->script(settingBox('[data-test="apply-session-quota-all-button"]', 'height')))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
 
-        $page->fill(SETTING_FIELD, '0')->press('@save-default-session-capacity-button')
-            ->assertSeeIn('#default_session_capacity-error', 'Kuota default minimal 1.');
-        expect($page->script(settingHorizontalScroll()))->toBeFalse("lebar {$width}");
+        $page->click("@edit-session-quota-{$alpha->id}")->assertScript(QUOTA_DIALOG_SETTLED);
+        expect($page->script(settingHorizontalScroll()))->toBeFalse("lebar {$width} dengan dialog")
+            ->and($page->script(settingBox('#initial_capacity', 'height')))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
+            ->and($page->script(settingBox('[data-test="save-session-quota-button"]', 'height')))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
+
+        $page->fill('#initial_capacity', '0')->press('@save-session-quota-button')
+            ->assertSeeIn('#initial_capacity-error', 'Kuota awal minimal 1.');
+        expect($page->script(settingHorizontalScroll()))->toBeFalse("lebar {$width} dengan galat");
+        $page->press('@cancel-session-quota-button')->assertMissing('[role="dialog"]');
     }
 });
 
@@ -139,7 +225,7 @@ it('ACCESS-08: menu Pengaturan sistem di sidebar membuka halaman pengaturan', fu
     visit('/dashboard')->resize(1440, 900)->refresh()
         ->click(SETTING_NAV)
         ->assertPathIs('/admin/settings')
-        ->assertSeeIn(SETTING_SECTION, 'Kuota default sesi')
+        ->assertSeeIn(SETTING_SECTION, 'Kuota per cabang')
         ->assertNoJavaScriptErrors();
 });
 
@@ -148,7 +234,7 @@ const HELP_PHONE = '#help_contact_phone';
 const HELP_HOURS = '#help_contact_hours';
 
 it('D-610, D-613: Kontak bantuan tersimpan dengan toast sukses, nilai tetap tampil, dan tercatat di server', function () {
-    $admin = settingAdmin(5);
+    $admin = settingAdmin();
 
     settingPage()
         ->fill(HELP_PHONE, '0751 123456')
@@ -165,7 +251,7 @@ it('D-610, D-613: Kontak bantuan tersimpan dengan toast sukses, nilai tetap tamp
 });
 
 it('design/04-components/01-buttons-forms.md §5, D-613: galat kontak bantuan di bawah isian dengan aria-invalid dan fokus ke isian', function () {
-    settingAdmin(5);
+    settingAdmin();
 
     settingPage()
         ->press('@save-help-contact-button')
@@ -180,7 +266,7 @@ it('design/04-components/01-buttons-forms.md §5, D-613: galat kontak bantuan di
 });
 
 it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard: Kontak bantuan diisi dan disimpan dengan keyboard saja, fokus terlihat', function () {
-    settingAdmin(5);
+    settingAdmin();
 
     $page = settingPage();
     tabUntilFocused($page, 'help-contact-phone-field');
@@ -197,7 +283,7 @@ it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fok
 });
 
 it('NFR-01, domains/11-admin-settings/ui.md §2, §6: Kontak bantuan di 390/768/1440 tanpa scroll horizontal, tinggi kontrol sesuai lebar, tata letak label dan panel sama dengan seksi kuota, galat di bawah isian', function () {
-    settingAdmin(5);
+    settingAdmin();
 
     $page = visit('/admin/settings');
 

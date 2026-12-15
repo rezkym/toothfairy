@@ -9,7 +9,6 @@ use App\Models\DoctorBranch;
 use App\Models\MedicalRecord;
 use App\Models\Patient;
 use App\Models\PracticeSchedule;
-use App\Models\SystemSetting;
 use App\Models\ToothCondition;
 use App\Models\User;
 use App\Models\Visit;
@@ -251,7 +250,6 @@ function otherTablesSuperadmin(): User
 /** Dokter berpraktik di satu cabang (jadwal dan laporan memakai dokter ini). */
 function otherTablesDoctor(): array
 {
-    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
     $owner->doctor->update(['display_name' => 'drg. Heidi Mariska']);
     $practice = DoctorBranch::factory()->create([
