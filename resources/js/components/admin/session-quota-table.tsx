@@ -34,14 +34,15 @@ const columnHelper = createDataTableColumnHelper<SessionQuotaRow>();
 
 /**
  * Kolom tabel kuota per cabang (domains/11-admin-settings/ui.md §1.B, D-624; D-265): Cabang, Kuota awal, Batas maksimal (angka rata kanan,
- * `tabular-nums`), Terakhir diubah, dan Aksi. Tanpa urut kolom. Ponsel: kartu dua sampai empat baris, aksi di kanan.
+ * `tabular-nums`, judul satu baris), Terakhir diubah, dan Aksi. Tanpa urut kolom. Tata letak container (D-330): panel yang lebih sempit dari 35rem menampilkan
+ * kartu dua sampai empat baris dengan aksi di kanan, sehingga sel memakai varian `@table:`, bukan `md:`.
  */
 const sessionQuotaColumns = columnHelper.columns([
     columnHelper.accessor('branch_name', {
         id: 'branch_name',
         header: 'Cabang',
         cell: ({ row }) => (
-            <p className="text-base font-semibold break-words md:text-sm md:font-medium">
+            <p className="text-base font-semibold break-words @table:text-sm @table:font-medium">
                 {row.original.branch_name}
             </p>
         ),
@@ -52,15 +53,15 @@ const sessionQuotaColumns = columnHelper.columns([
         header: 'Kuota awal',
         cell: ({ row }) => (
             <>
-                <span className="text-muted-foreground md:hidden">
+                <span className="text-muted-foreground @table:hidden">
                     Kuota awal:{' '}
                 </span>
                 {row.original.initial_capacity}
             </>
         ),
         meta: {
-            head: 'md:text-right',
-            cell: 'col-start-1 row-start-2 text-sm tabular-nums md:text-right',
+            head: 'whitespace-nowrap @table:text-right',
+            cell: 'col-start-1 row-start-2 text-sm tabular-nums @table:text-right',
         },
     }),
     columnHelper.accessor('max_capacity', {
@@ -68,15 +69,15 @@ const sessionQuotaColumns = columnHelper.columns([
         header: 'Batas maksimal',
         cell: ({ row }) => (
             <>
-                <span className="text-muted-foreground md:hidden">
+                <span className="text-muted-foreground @table:hidden">
                     Batas maksimal:{' '}
                 </span>
                 {row.original.max_capacity}
             </>
         ),
         meta: {
-            head: 'md:text-right',
-            cell: 'col-start-1 row-start-3 text-sm tabular-nums md:text-right',
+            head: 'whitespace-nowrap @table:text-right',
+            cell: 'col-start-1 row-start-3 text-sm tabular-nums @table:text-right',
         },
     }),
     columnHelper.display({
@@ -92,7 +93,7 @@ const sessionQuotaColumns = columnHelper.columns([
                 </span>
             ),
         meta: {
-            cell: 'col-start-1 row-start-4 min-w-0 text-xs break-words text-muted-foreground md:text-sm',
+            cell: 'col-start-1 row-start-4 min-w-0 text-xs break-words text-muted-foreground @table:text-sm',
         },
     }),
     columnHelper.display({
@@ -101,14 +102,15 @@ const sessionQuotaColumns = columnHelper.columns([
         cell: ({ row }) => <SessionQuotaEditCell row={row.original} />,
         meta: {
             hideHeader: true,
-            cell: 'col-start-2 row-span-4 row-start-1 self-center md:text-right',
+            cell: 'col-start-2 row-span-4 row-start-1 self-center @table:text-right',
         },
     }),
 ]);
 
 /**
  * Tabel kuota per cabang (D-624, domains/11-admin-settings/ui.md §1.B): Data Table bergaris tanpa kolom cari dan tanpa paginasi, karena
- * daftar cabang kecil dan dimuat utuh (pola `ToothConditionTable`).
+ * daftar cabang kecil dan dimuat utuh (pola `ToothConditionTable`). Tata letak container seperti `AssistantTable`, karena panel berbagi baris dengan
+ * label seksi dan lebarnya jauh di bawah lebar layar (D-330).
  */
 export function SessionQuotaTable({
     rows,
@@ -131,6 +133,7 @@ export function SessionQuotaTable({
         <SessionQuotaActionsContext.Provider value={onEdit}>
             <DataTable
                 table={table}
+                layout="container"
                 data-test="session-quota-table"
                 emptyState={emptyState}
                 rowProps={(row) => ({

@@ -16,6 +16,9 @@ const SETTING_NAV = '[data-sidebar="sidebar"] [data-test="nav-admin-settings"]';
 const SETTING_SECTION = '[data-test="settings-section-session-quota"]';
 const QUOTA_DIALOG_SETTLED = '() => { const dialog = document.querySelector(\'[data-test="session-quota-dialog"]\'); return dialog !== null && dialog.getAttribute("data-state") === "open" && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
 
+/** Lebar pembungkus @container tabel kuota, apakah kepala tabel tersembunyi (bentuk kartu), dan judul kolom terlihat yang terlipat jadi dua baris atau lebih (judul "Aksi" hanya untuk pembaca layar, jadi dilewati). */
+const QUOTA_TABLE_LAYOUT = '() => { const table = document.querySelector(\'[data-test="session-quota-table"]\'); const wrapper = table.closest(\'.\\\\@container\') ?? table.parentElement; const thead = table.querySelector("thead"); const folded = [...table.querySelectorAll("th")].filter((th) => th.querySelector(".sr-only") === null).filter((th) => { const range = document.createRange(); range.selectNodeContents(th); return range.getClientRects().length > 1; }).map((th) => th.textContent); return { containerWidth: Math.round(wrapper.getBoundingClientRect().width), theadHidden: getComputedStyle(thead).position === "absolute", foldedHeads: folded }; }';
+
 /** Dua cabang: Alpha (kuota 5/10 tersimpan) dan Beta (tanpa baris, jadi bawaan 5/10); aktor = Superadmin atau Admin cabang Alpha. */
 function settingFixture(string $role = 'superadmin'): array
 {
@@ -206,6 +209,13 @@ it('NFR-01, design/04-components/01-buttons-forms.md §1, design/03-layout-navig
         expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
             ->and($page->script(settingHorizontalScroll()))->toBeFalse("lebar {$width}")
             ->and($page->script(settingBox('[data-test="apply-session-quota-all-button"]', 'height')))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
+
+        // Layout container (D-330, design/04-components/04-data-table.md §Layout container): bentuk tabel mengikuti lebar panel (≥ 560 px = tabel, kurang = kartu), dan judul kolom angka tidak terlipat.
+        $layout = $page->script(QUOTA_TABLE_LAYOUT);
+        expect($layout['theadHidden'])->toBe($layout['containerWidth'] < 560, "lebar {$width}: bentuk tabel tidak mengikuti lebar panel ({$layout['containerWidth']} px)");
+        if (! $layout['theadHidden']) {
+            expect($layout['foldedHeads'])->toBe([], "lebar {$width}: judul kolom terlipat");
+        }
 
         $page->click("@edit-session-quota-{$alpha->id}")->assertScript(QUOTA_DIALOG_SETTLED);
         expect($page->script(settingHorizontalScroll()))->toBeFalse("lebar {$width} dengan dialog")

@@ -155,6 +155,26 @@ describe('SessionQuotaSection: tampilan (D-624)', () => {
         expect(document.querySelector('[data-slot="pagination"]')).toBeNull();
     });
 
+    // design/04-components/04-data-table.md §Layout container (D-330): panel Pengaturan sistem berbagi baris dengan label, jadi bentuk tabel mengikuti lebar
+    // panel (@container 35rem), bukan lebar layar; judul kolom angka tidak terlipat.
+    it('tata letak kontainer: pembungkus @container, sel dan judul memakai varian @table (bukan md:), judul kolom angka satu baris', () => {
+        renderSection();
+
+        const table = screen.getByRole('table');
+
+        expect(table.closest('.\\@container')).not.toBeNull();
+        table
+            .querySelectorAll<HTMLElement>('th, td')
+            .forEach((cell) => expect(cell.className).not.toContain('md:'));
+
+        ['Kuota awal', 'Batas maksimal'].forEach((name) => {
+            const head = within(table).getByRole('columnheader', { name });
+
+            expect(head.className).toContain('whitespace-nowrap');
+            expect(head.className).toContain('@table:text-right');
+        });
+    });
+
     it('Terakhir diubah: "Belum pernah diubah" bila belum, atau "Diubah {nama}, {tanggal jam}" di zona cabang', () => {
         renderSection();
 
