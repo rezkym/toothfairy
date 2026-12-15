@@ -99,7 +99,11 @@ function renderPage(
     return render(
         <Settings
             sessionQuotas={QUOTAS}
-            quotaDefaults={{ initial_capacity: 5, max_capacity: 10 }}
+            quotaDefaults={
+                superadmin
+                    ? { initial_capacity: 5, max_capacity: 10 }
+                    : undefined
+            }
             canApplyToAll={superadmin}
             auditRetention={superadmin ? AUDIT_RETENTION : undefined}
             helpContact={superadmin ? helpContact : undefined}

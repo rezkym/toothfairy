@@ -11,12 +11,12 @@ import type {
 import { index } from '@/routes/admin/settings';
 
 /**
- * Props `admin/settings` (domains/11-admin-settings/backend.md §5, D-625): `auditRetention` dan `helpContact` hanya dikirim ke Superadmin;
- * Admin cabang hanya menerima kuota cabangnya.
+ * Props `admin/settings` (domains/11-admin-settings/backend.md §5, D-625): `quotaDefaults`, `auditRetention`, dan `helpContact` hanya dikirim ke
+ * Superadmin; Admin cabang hanya menerima kuota cabangnya.
  */
 type Props = {
     sessionQuotas: SessionQuotaRow[];
-    quotaDefaults: SessionQuotaValues;
+    quotaDefaults?: SessionQuotaValues;
     canApplyToAll: boolean;
     /** 15 baris menurut urutan server (kontrak PK-16a, domains/11-admin-settings/backend.md §5). */
     auditRetention?: AuditRetentionRow[];

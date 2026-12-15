@@ -14,3 +14,6 @@ export type SessionQuotaValues = {
     initial_capacity: number;
     max_capacity: number;
 };
+
+/** Sasaran dialog kuota: satu baris cabang ("Ubah kuota {cabang}") atau `{ all: bawaan }` ("Terapkan kuota ke semua cabang"). */
+export type SessionQuotaTarget = SessionQuotaRow | { all: SessionQuotaValues };

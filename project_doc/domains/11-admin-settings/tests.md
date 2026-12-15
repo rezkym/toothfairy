@@ -55,7 +55,7 @@ Test berikut **belum ada** dan ditulis bersama kodenya (pekerjaan terpisah, liha
 | Superadmin tanpa izin tidak mendapat bypass role | `SystemSettingManagementTest.php` (D-577); `ConsentTextManagementTest.php:302`; `WhatsappConnectionTest.php:231` dan `:349` |
 | Tamu diarahkan login; sandi sementara dan tanpa persetujuan digerbang | `SystemSettingManagementTest.php` (halaman dan dua rute simpan); `ConsentTextManagementTest.php:260,314`; `WhatsappConnectionTest.php:238,358` |
 | Dataset IDOR: `admin.consent-texts.show` dan `admin.consent-texts.activate` | `tests/Feature/Access/IdorTest.php:684-685` |
-| Props pengaturan hanya kunci terdaftar (tanpa `updated_by_user_id` dan kunci lain); Admin cabang tanpa `auditRetention` dan `helpContact` | `SystemSettingManagementTest.php` (D-108, D-625) |
+| Props pengaturan hanya kunci terdaftar (tanpa `updated_by_user_id` dan kunci lain); Admin cabang tanpa `quotaDefaults`, `auditRetention`, dan `helpContact` | `SystemSettingManagementTest.php` (D-108, D-625) |
 | Kuota per cabang: Admin cabang hanya cabangnya, cabang lain 404, terapkan-semua 403; dataset IDOR `admin.settings.session-quotas.update` | `SystemSettingManagementTest.php`; `tests/Feature/Access/IdorTest.php` (TC-36, D-625) |
 | Props teks persetujuan whitelist (daftar tanpa `body` dan penerbit; detail dengan `body`) | `ConsentTextManagementTest.php:33,55` |
 | Props WhatsApp tanpa OTP, hash, nomor penuh, `request_id`, id tantangan | `WhatsappConnectionTest.php:184` |

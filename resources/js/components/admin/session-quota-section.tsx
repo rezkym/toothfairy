@@ -3,6 +3,7 @@ import { SessionQuotaDialog } from '@/components/admin/session-quota-dialog';
 import { SessionQuotaTable } from '@/components/admin/session-quota-table';
 import type {
     SessionQuotaRow,
+    SessionQuotaTarget,
     SessionQuotaValues,
 } from '@/components/admin/session-quota-types';
 import { SettingsSection } from '@/components/admin/settings-section';
@@ -19,14 +20,14 @@ export function SessionQuotaSection({
     canApplyToAll,
 }: {
     rows: SessionQuotaRow[];
-    defaults: SessionQuotaValues;
+    defaults?: SessionQuotaValues;
     canApplyToAll: boolean;
 }) {
-    const [target, setTarget] = useState<SessionQuotaRow | 'all' | null>(null);
+    const [target, setTarget] = useState<SessionQuotaTarget | null>(null);
     const [open, setOpen] = useState(false);
     const trigger = useRef<HTMLElement | null>(null);
 
-    function openFor(next: SessionQuotaRow | 'all') {
+    function openFor(next: SessionQuotaTarget) {
         trigger.current =
             document.activeElement instanceof HTMLElement
                 ? document.activeElement
@@ -42,14 +43,14 @@ export function SessionQuotaSection({
             description="Kuota awal terisi otomatis di form sesi, jadwal praktik, dan onboarding. Batas maksimal adalah kuota terbesar untuk satu sesi. Mengubah nilai tidak mengubah sesi dan jadwal yang sudah ada."
         >
             <div className="space-y-4">
-                {canApplyToAll && (
+                {canApplyToAll && defaults !== undefined && (
                     <div className="flex md:justify-end">
                         <Button
                             type="button"
                             variant="outline"
                             data-test="apply-session-quota-all-button"
                             className="w-full md:w-auto"
-                            onClick={() => openFor('all')}
+                            onClick={() => openFor({ all: defaults })}
                         >
                             Terapkan ke semua cabang
                         </Button>
@@ -74,7 +75,6 @@ export function SessionQuotaSection({
 
             <SessionQuotaDialog
                 target={target}
-                defaults={defaults}
                 open={open}
                 onOpenChange={setOpen}
                 onCloseAutoFocus={(event) => {

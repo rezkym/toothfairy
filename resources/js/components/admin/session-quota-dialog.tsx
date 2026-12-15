@@ -1,10 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import type {
-    SessionQuotaRow,
-    SessionQuotaValues,
-} from '@/components/admin/session-quota-types';
+import type { SessionQuotaTarget } from '@/components/admin/session-quota-types';
 import { errorProps, FocusFirstError } from '@/components/form-sheet';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
@@ -68,24 +65,23 @@ function QuotaField({
  */
 function QuotaBody({
     target,
-    defaults,
     onOpenChange,
 }: {
-    target: SessionQuotaRow | 'all';
-    defaults: SessionQuotaValues;
+    target: SessionQuotaTarget;
     onOpenChange: (open: boolean) => void;
 }) {
-    const start = target === 'all' ? defaults : target;
+    const applyAll = 'all' in target;
+    const start = 'all' in target ? target.all : target;
     const [initial, setInitial] = useState(String(start.initial_capacity));
     const [max, setMax] = useState(String(start.max_capacity));
     const [errors, setErrors] = useState<Errors>({});
     const [processing, setProcessing] = useState(false);
-    const applyAll = target === 'all';
 
     function submit(event: FormEvent) {
         event.preventDefault();
 
-        const url = applyAll ? updateAll.url() : update.url(target.branch_id);
+        const url =
+            'all' in target ? updateAll.url() : update.url(target.branch_id);
 
         router.patch(
             url,
@@ -113,7 +109,7 @@ function QuotaBody({
             />
             <DialogHeader>
                 <DialogTitle>
-                    {applyAll
+                    {'all' in target
                         ? 'Terapkan kuota ke semua cabang'
                         : `Ubah kuota ${target.branch_name}`}
                 </DialogTitle>
@@ -167,18 +163,16 @@ function QuotaBody({
 }
 
 /**
- * Dialog kuota (design/04-components/05-overlays-feedback.md §1; D-623, D-625): `target` = baris cabang untuk "Ubah kuota {cabang}", atau `'all'`
+ * Dialog kuota (design/04-components/05-overlays-feedback.md §1; D-623, D-625): `target` = baris cabang untuk "Ubah kuota {cabang}", atau `{ all: bawaan }`
  * untuk "Terapkan kuota ke semua cabang" (nilai awal dari bawaan). Fokus kembali ke pemicu lewat `onCloseAutoFocus` milik seksi.
  */
 export function SessionQuotaDialog({
     target,
-    defaults,
     open,
     onOpenChange,
     onCloseAutoFocus,
 }: {
-    target: SessionQuotaRow | 'all' | null;
-    defaults: SessionQuotaValues;
+    target: SessionQuotaTarget | null;
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onCloseAutoFocus: (event: Event) => void;
@@ -188,14 +182,12 @@ export function SessionQuotaDialog({
             <DialogContent
                 data-test="session-quota-dialog"
                 onCloseAutoFocus={onCloseAutoFocus}
-                {...(target === 'all' ? {} : { 'aria-describedby': undefined })}
+                {...(target !== null && 'all' in target
+                    ? {}
+                    : { 'aria-describedby': undefined })}
             >
                 {target !== null && (
-                    <QuotaBody
-                        target={target}
-                        defaults={defaults}
-                        onOpenChange={onOpenChange}
-                    />
+                    <QuotaBody target={target} onOpenChange={onOpenChange} />
                 )}
             </DialogContent>
         </Dialog>

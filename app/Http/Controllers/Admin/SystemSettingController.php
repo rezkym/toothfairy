@@ -20,8 +20,8 @@ use Inertia\Response;
 class SystemSettingController extends Controller
 {
     /**
-     * Superadmin: kuota semua cabang, masa simpan, dan Kontak bantuan. Admin cabang: hanya kuota cabangnya; data seksi lain tidak
-     * dikirim [D-625].
+     * Superadmin: kuota semua cabang beserta bawaannya, masa simpan, dan Kontak bantuan. Admin cabang: hanya kuota cabangnya; bawaan
+     * kuota dan data seksi lain tidak dikirim [D-625].
      */
     public function index(Request $request, ListAuditRetention $listAuditRetention): Response
     {
@@ -37,9 +37,9 @@ class SystemSettingController extends Controller
 
         return Inertia::render('admin/settings', [
             'sessionQuotas' => BranchSessionQuotaResource::collection($branches->get())->resolve($request),
-            'quotaDefaults' => BranchSessionQuotas::defaults(),
             'canApplyToAll' => Gate::allows('updateAllSessionQuotas', SystemSetting::class),
             ...($isSuperadmin ? [
+                'quotaDefaults' => BranchSessionQuotas::defaults(),
                 'auditRetention' => AuditRetentionResource::collection($listAuditRetention->handle())->resolve($request),
                 'helpContact' => (new HelpContactResource(SystemSetting::query()
                     ->whereIn('key', [SystemSettingKey::HelpContactPhone->value, SystemSettingKey::HelpContactHours->value])

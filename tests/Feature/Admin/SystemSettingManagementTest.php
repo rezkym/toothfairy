@@ -100,13 +100,13 @@ it('D-108, D-625: kontrak GET hanya mengirim kunci kuota yang terdaftar; pengatu
     });
 });
 
-it('D-625: Admin cabang hanya menerima baris cabangnya; tanpa masa simpan, kontak bantuan, dan tombol terapkan', function () {
+it('D-625: Admin cabang hanya menerima baris cabangnya; tanpa bawaan kuota global, masa simpan, kontak bantuan, dan tombol terapkan', function () {
     $this->actingAs($this->adminA)->get('/admin/settings')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('admin/settings')
         ->has('sessionQuotas', 1)
         ->where('sessionQuotas.0.branch_id', $this->branchA->id)->where('sessionQuotas.0.branch_name', 'Cabang Alpha')
         ->where('sessionQuotas.0.initial_capacity', 5)->where('sessionQuotas.0.max_capacity', 10)
-        ->where('quotaDefaults', ['initial_capacity' => 5, 'max_capacity' => 10])
+        ->missing('quotaDefaults')
         ->where('canApplyToAll', false)
         ->missing('auditRetention')->missing('helpContact'));
 });
