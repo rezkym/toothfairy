@@ -55,7 +55,7 @@ it('BOOK-01, DL-43, D-105: tamu membuka jadwal dengan kontrak publik dan pilihan
     $this->assertGuest();
 });
 
-// D-639: baris 'no show' diganti dari 0 menjadi 1 (Tidak Hadir melepas kuota); jumlah kasus tetap sembilan.
+// D-639: Tidak Hadir melepas kuota, jadi baris 'no show' bernilai 1.
 it('BOOK-01, D-97/105, D-639: sisa kapasitas menghitung enam status pemakai kuota tanpa Tidak Hadir dan menandai penuh', function (AppointmentStatus $status, int $remaining) {
     $session = publicScheduleSession($this->doctor, $this->branch, '2036-11-09 08:00', ['capacity' => 1]);
     Appointment::factory()->create(['appointment_session_id' => $session->id, 'status' => $status]);

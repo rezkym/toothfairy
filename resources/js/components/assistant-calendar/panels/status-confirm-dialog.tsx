@@ -16,12 +16,12 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { STAFF_REASON_MAX_LENGTH } from '@/components/staff-reason';
 
 /** `restore_full`: konfirmasi memulihkan pasien Tidak Hadir ke sesi yang sudah penuh (D-640). */
 export type ConfirmKind = 'cancel' | 'mark_no_show' | 'restore_full';
 
 const REASON_FIELD = 'cancellation_reason';
-const REASON_MAX_LENGTH = 255;
 
 /**
  * Dialog konfirmasi aksi status dari panel detail (design/04-components/05-overlays-feedback.md §1, domains/08-assistant-calendar/ui-panels.md §3.10; domains/08-assistant-calendar/ui.md §4): "Batalkan pendaftaran" dengan
@@ -146,7 +146,7 @@ function ConfirmBody({
                     </Label>
                     <Input
                         id="panel-cancellation-reason"
-                        maxLength={REASON_MAX_LENGTH}
+                        maxLength={STAFF_REASON_MAX_LENGTH}
                         value={reason}
                         onChange={(event) => setReason(event.target.value)}
                         aria-invalid={fieldError ? true : undefined}

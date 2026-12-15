@@ -35,8 +35,8 @@ it('menampilkan label UI sesuai domains/04-booking/spec.md §6', function (Appoi
     [AppointmentStatus::Cancelled, 'Dibatalkan'],
 ]);
 
-// D-639 (domains/04-booking/spec.md §4.3 butir 5 tabel, domains/05-queue/spec.md §Tidak Hadir dan pemulihan): harapan lama "Tidak Hadir
-// memakai kuota" diganti; Tidak Hadir melepas kuota tetapi tetap dihitung BOOK-03 dan "disetujui".
+// D-639 (domains/04-booking/spec.md §4.3 butir 5 tabel, domains/05-queue/spec.md §Tidak Hadir dan pemulihan):
+// Tidak Hadir melepas kuota tetapi tetap dihitung BOOK-03 dan "disetujui".
 it('menentukan status yang memakai kuota sesuai domains/04-booking/spec.md §4.3 butir 5 tabel (Tidak Hadir tidak)', function (AppointmentStatus $status, bool $consumesCapacity) {
     expect($status->consumesCapacity())->toBe($consumesCapacity);
 })->with([

@@ -125,6 +125,37 @@ describe('RescheduleConfirmDialog (domains/04-booking/ui.md §3.1, design/04-com
         );
     });
 
+    // design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: setelah pengiriman gagal, fokus menuju field yang bermasalah.
+    it('galat reason yang datang setelah dialog terbuka memindahkan fokus ke kolom "Alasan pindah jadwal"', () => {
+        const props = {
+            open: true,
+            onOpenChange: () => {},
+            onConfirm: () => {},
+            patientName: 'Siti Aminah',
+            referenceNumber: 'BK-20261110-0030',
+            session: {
+                starts_at: '2026-11-10T01:00:00.000000Z',
+                branch_timezone: 'Asia/Jakarta',
+            },
+        };
+        const { rerender } = render(<RescheduleConfirmDialog {...props} />);
+
+        expect(document.activeElement).toBe(
+            screen.getByRole('button', { name: 'Kembali' }),
+        );
+
+        rerender(
+            <RescheduleConfirmDialog
+                {...props}
+                reasonError="Alasan wajib diisi."
+            />,
+        );
+
+        expect(document.activeElement).toBe(
+            screen.getByLabelText('Alasan pindah jadwal'),
+        );
+    });
+
     it('tanpa galat, field tidak ditandai tidak valid', () => {
         renderDialog();
 

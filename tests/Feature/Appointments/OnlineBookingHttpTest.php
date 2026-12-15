@@ -125,7 +125,7 @@ it('BOOK-19, D-117: self didahulukan meskipun ID lebih besar dan fallback pasien
 });
 
 // D-639: penanda duplikat mengikuti pendaftaran aktif BOOK-03 (tujuh status, Tidak Hadir ikut), sedangkan sisa kuota mengikuti pemakai kuota
-// (Tidak Hadir tidak): menggantikan harapan lama yang memakai `consumesCapacity()` untuk keduanya (remaining_capacity -5 menjadi -4).
+// (Tidak Hadir tidak).
 it('BOOK-03/19, D-117, D-639: penanda duplikat hanya milik keluarga pada sesi tampil dan seluruh status pendaftaran aktif', function () {
     $expected = [];
     foreach (AppointmentStatus::cases() as $status) {

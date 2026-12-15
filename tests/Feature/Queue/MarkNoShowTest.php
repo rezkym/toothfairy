@@ -78,8 +78,8 @@ it('TC-44, QUEUE-05: boleh sebelum batas toleransi, sebelum sesi mulai, dan sesu
         ->and($event->actor_user_id)->toBe($this->staff->id)->and($event->occurred_at->equalTo(now()))->toBeTrue();
 })->with(['00:30:00', '01:05:00', '01:15:00', '02:30:00']);
 
-// D-639, D-556 (domains/05-queue/spec.md §Tidak Hadir dan pemulihan, domains/04-booking/spec.md §4.2 butir 5): menggantikan harapan lama
-// "Tidak Hadir tetap memakai kuota dan tidak membuka slot"; kini tempatnya langsung kembali ke kuota.
+// D-639, D-556 (domains/05-queue/spec.md §Tidak Hadir dan pemulihan, domains/04-booking/spec.md §4.2 butir 5):
+// tempat pasien Tidak Hadir langsung kembali ke kuota.
 it('D-556, domains/04-booking/spec.md §4.2: Tidak Hadir mengembalikan tempat ke kuota saat itu juga dalam transaksi yang sama', function () {
     ($this->makeRow)(AppointmentStatus::Registered, 1);
     $appointment = ($this->makeRow)(AppointmentStatus::Waiting, 2);

@@ -128,8 +128,8 @@ it('QUEUE-08, D-152: posisi sesudah pasien yang sedang diperiksa sah dan pemerik
         ->and($this->session->refresh()->current_appointment_id)->toBe($serving->id);
 });
 
-// D-639, D-640 (domains/05-queue/spec.md §Tidak Hadir dan pemulihan): menggantikan harapan lama "pulihkan tidak mengubah pemakaian kuota"
-// (2 sebelum dan sesudah); Tidak Hadir tidak memakai kuota, jadi memulihkannya mengambil satu tempat (1 menjadi 2).
+// D-639, D-640 (domains/05-queue/spec.md §Tidak Hadir dan pemulihan):
+// Tidak Hadir tidak memakai kuota, jadi memulihkannya mengambil satu tempat (1 menjadi 2).
 it('domains/04-booking/spec.md §4.3 butir 5, QUEUE-08, D-639: pulihkan dari Tidak Hadir mengambil kembali satu tempat kuota', function () {
     $this->session->update(['capacity' => 5]);
     ($this->makeRow)(AppointmentStatus::Waiting, 1);

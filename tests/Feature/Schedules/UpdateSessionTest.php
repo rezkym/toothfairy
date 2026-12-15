@@ -170,7 +170,7 @@ it('D-100: sesi cancelled baru tidak dihitung bentrok dengan sesi open', functio
     $this->actingAs($this->owner)->post(route('staff.sessions.store'), array_replace($this->attributes, ['start_time' => '08:10', 'state' => 'cancelled']))->assertSessionHasNoErrors();
 });
 
-// D-639: menggantikan harapan lama "7 pemakai kuota" (batas bawah 7, sisa kapasitas - 7); Tidak Hadir melepas kuota sehingga pemakai kuota enam.
+// D-639: Tidak Hadir melepas kuota, sehingga pemakai kuota enam.
 it('TC-16, SCHED-07/08/09, D-100, D-639: kapasitas aktual dan sisa mengikuti perubahan serta enam status pemakai kuota tanpa Tidak Hadir', function () {
     $session = AppointmentSession::factory()->create($this->sessionAttributes + ['capacity' => 10]);
     foreach (AppointmentStatus::cases() as $status) {

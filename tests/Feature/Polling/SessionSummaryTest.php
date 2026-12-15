@@ -41,7 +41,7 @@ it('LIVE-02, QUEUE-03, D-155: tamu menerima JSON datar persis whitelist dan nomo
     $this->assertGuest();
 });
 
-// D-639: menggantikan harapan lama (3 dan -1); Tidak Hadir kini melepas kuota sehingga sisanya 4 dan 0.
+// D-639: Tidak Hadir melepas kuota, sehingga sisanya 4 dan 0.
 it('D-97/105/155, D-639: sisa kuota memakai enam status pemakai kuota tanpa Tidak Hadir dan tanpa clamp', function () {
     foreach (AppointmentStatus::cases() as $status) {
         Appointment::factory()->for($this->session, 'session')->create(['status' => $status]);
@@ -81,8 +81,7 @@ it('DL-43, D-155: id sesi yang tidak ada tetap 404', function () {
     $this->getJson('/polling/sessions/'.($this->session->id + 1000).'/summary')->assertNotFound();
 });
 
-// PK-36: menggantikan 'D-150/155: summary mengevaluasi Terlambat sebelum mengirim versi terbaru dan idempoten'
-// (harapan lama: tamu menandai Terlambat dan menaikkan versi menjadi 8; aturan sekarang: hanya membaca).
+// D-452: ringkasan sesi publik hanya membaca; tamu tidak menandai Terlambat dan tidak menaikkan versi.
 it('D-150/155, D-452: ringkasan publik hanya membaca dan tidak menandai Terlambat atau menaikkan versi', function () {
     $this->session->doctor()->update(['late_after_minutes' => 5]);
     $this->session->update(['starts_at' => now()->subMinutes(10), 'ends_at' => now()->addMinutes(20)]);

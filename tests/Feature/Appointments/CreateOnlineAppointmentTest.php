@@ -78,8 +78,8 @@ it('TC-02, BOOK-04/15: menolak pasien keenam pada kapasitas lima tanpa perubahan
     expect($this->session->fresh()->queue_version)->toBe(7);
 });
 
-// D-639 (domains/04-booking/spec.md §4.3 butir 5 tabel): menggantikan loop lama yang menyamakan "ganda" dan "kuota"; Tidak Hadir kini
-// tetap ditolak sebagai ganda (BOOK-03) tetapi tidak lagi memenuhi kuota (pasien lain diterima).
+// D-639 (domains/04-booking/spec.md §4.3 butir 5 tabel): "ganda" dan "kuota" dibedakan; Tidak Hadir
+// tetap ditolak sebagai ganda (BOOK-03) tetapi tidak memenuhi kuota (pasien lain diterima).
 it('TC-03, BOOK-03/04, D-97/116, D-639: ganda mengikuti tujuh status pendaftaran aktif, kuota enam status pemakai kuota, tanpa Ditolak dan Dibatalkan', function () {
     // Harapan dari domains/04-booking/spec.md §4.3 butir 5 tabel; tidak diturunkan dari method enum yang sedang diuji integrasinya.
     $statuses = [

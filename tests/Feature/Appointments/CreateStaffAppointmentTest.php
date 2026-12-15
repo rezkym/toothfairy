@@ -114,7 +114,7 @@ it('TC-10, BOOK-04, D-126: online dan pasien offline memakai kuota dan urutan an
 });
 
 // D-639 (domains/04-booking/spec.md §4.3 butir 5 tabel): kolom ketiga baru memisahkan "ganda" (BOOK-03) dari "memakai kuota"; Tidak Hadir
-// tetap ditolak sebagai ganda tetapi tidak lagi memenuhi kuota. Menggantikan dataset lama dengan satu kolom `true` untuk no_show.
+// tetap ditolak sebagai ganda tetapi tidak memenuhi kuota.
 it('BOOK-03/04, D-97/126, D-639: duplikat memakai tujuh status termasuk selesai terlambat dan tidak hadir, kuota memakai enam status tanpa tidak hadir', function (string $status, string $label, bool $duplicate, bool $consumesCapacity) {
     $this->session->update(['capacity' => 1]);
     Appointment::factory()->for($this->session, 'session')->create(['patient_id' => $this->patient->id, 'status' => $status]);

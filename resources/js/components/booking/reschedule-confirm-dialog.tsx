@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
 
 import { sessionLocalTime } from '@/components/sessions/session-options';
@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { STAFF_REASON_MAX_LENGTH } from '@/components/staff-reason';
 import { Textarea } from '@/components/ui/textarea';
 import { formatWeekdayDayMonth } from '@/lib/format-date';
 
@@ -97,9 +98,21 @@ function RescheduleConfirmBody({
     processing: boolean;
 }) {
     const [reason, setReason] = useState('');
+    const reasonRef = useRef<HTMLTextAreaElement>(null);
+    const shownError = useRef(reasonError);
     const zone = session.branch_timezone;
     const target = `${formatWeekdayDayMonth(session.starts_at, zone)} ${sessionLocalTime(session.starts_at, zone).replace(':', '.')}`;
     const canSubmit = reason.trim() !== '' && !processing;
+
+    // design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: galat field baru memindahkan fokus ke kolomnya;
+    // galat yang sudah ada saat dialog dibuka tidak mengubah fokus awal "Kembali".
+    useEffect(() => {
+        if (reasonError && reasonError !== shownError.current) {
+            reasonRef.current?.focus();
+        }
+
+        shownError.current = reasonError;
+    }, [reasonError]);
 
     function submit(event: FormEvent) {
         event.preventDefault();
@@ -123,9 +136,10 @@ function RescheduleConfirmBody({
             <div className="grid gap-2">
                 <Label htmlFor={REASON_FIELD}>Alasan pindah jadwal</Label>
                 <Textarea
+                    ref={reasonRef}
                     id={REASON_FIELD}
                     name={REASON_FIELD}
-                    maxLength={255}
+                    maxLength={STAFF_REASON_MAX_LENGTH}
                     required
                     value={reason}
                     onChange={(event) => setReason(event.target.value)}
