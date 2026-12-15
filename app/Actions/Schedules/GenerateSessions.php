@@ -4,82 +4,99 @@ namespace App\Actions\Schedules;
 
 use App\Enums\SessionState;
 use App\Models\AppointmentSession;
-use App\Models\DoctorBranch;
+use App\Models\Doctor;
 use App\Models\PracticeSchedule;
-use App\Models\ScheduleException;
 use App\Support\ClinicClock;
+use App\Support\DoctorStoredSessions;
+use App\Support\OccupiedTimes;
+use App\Support\PracticeScheduleSlots;
+use App\Support\ScheduleSlot;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class GenerateSessions
 {
+    /** Batas baris per INSERT agar jumlah parameter tidak melewati batas MySQL. */
+    private const int INSERT_CHUNK_SIZE = 500;
+
     public function handle(): int
     {
         $now = CarbonImmutable::now('UTC');
-        $schedules = PracticeSchedule::query()->with('branch.scheduleExceptions')
-            ->where('is_active', true)
-            ->whereHas('doctor', fn (Builder $doctor) => $doctor->where('is_active', true))
-            ->whereHas('branch', fn (Builder $branch) => $branch->where('is_active', true))
-            ->whereExists(DoctorBranch::query()->selectRaw('1')
-                ->whereColumn('doctor_branches.doctor_id', 'practice_schedules.doctor_id')
-                ->whereColumn('doctor_branches.branch_id', 'practice_schedules.branch_id')
-                ->where('is_active', true))
-            ->orderBy('id')->get();
+        $createdCount = 0;
+        foreach (PracticeSchedule::query()->issuable()->distinct()->orderBy('doctor_id')->pluck('doctor_id') as $doctorId) {
+            $createdCount += DB::transaction(fn (): int => $this->generateForDoctor((int) $doctorId, $now));
+        }
+
+        return $createdCount;
+    }
+
+    /** Jadwal dan sesi dibaca sesudah kunci dokter, agar simpanan petugas yang di-commit selama menunggu ikut dihitung. */
+    private function generateForDoctor(int $doctorId, CarbonImmutable $now): int
+    {
+        Doctor::query()->whereKey($doctorId)->lockForUpdate()->firstOrFail();
+        $schedules = PracticeSchedule::query()->issuable()->where('doctor_id', $doctorId)->with('branch.scheduleExceptions')->orderBy('id')->get();
+        // Slot hari ini yang sudah lewat masih terbit, jadi sesi sejak awal hari lokal (paling jauh sehari) ikut dibandingkan.
+        $stored = new DoctorStoredSessions($doctorId, $now->subDay());
+        $occupied = $stored->activeIntervals();
         $createdCount = 0;
 
         foreach ($schedules as $schedule) {
-            $createdCount += $this->generateForSchedule($schedule, $now);
+            $occupiedTimes = new OccupiedTimes($occupied);
+            [$accepted, $skipped] = [[], []];
+            foreach (PracticeScheduleSlots::untilHorizon($schedule) as $slot) {
+                if ($stored->hasIssued($slot)) {
+                    continue;
+                }
+                $slot->overlaps($occupiedTimes) ? $skipped[] = $slot : $accepted[] = $slot;
+            }
+
+            $createdCount += $this->insertSessions($schedule, $accepted, $now);
+            $this->logSkippedSlots($schedule, $skipped);
+            array_push($occupied, ...array_map(fn (ScheduleSlot $slot): array => $slot->interval(), $accepted));
         }
 
         return $createdCount;
     }
 
-    private function generateForSchedule(PracticeSchedule $schedule, CarbonImmutable $now): int
+    /** @param list<ScheduleSlot> $slots */
+    private function insertSessions(PracticeSchedule $schedule, array $slots, CarbonImmutable $now): int
     {
-        $today = ClinicClock::toBranchTimezone($now, $schedule->branch->timezone)->startOfDay();
-        $lastDate = $today->addMonthsNoOverflow(config('clinic.booking_horizon_months'));
-        $exceptionDates = $schedule->branch->scheduleExceptions
-            ->where('doctor_id', $schedule->doctor_id)
-            ->map(fn (ScheduleException $exception): string => $exception->date->toDateString())->all();
         $createdCount = 0;
-
-        for ($date = $today; $date->lessThanOrEqualTo($lastDate); $date = $date->addDay()) {
-            if ($date->dayOfWeekIso !== $schedule->day_of_week || in_array($date->toDateString(), $exceptionDates, true)) {
-                continue;
-            }
-
-            $createdCount += $this->generateForDate($schedule, $date, $now);
+        foreach (array_chunk($slots, self::INSERT_CHUNK_SIZE) as $chunk) {
+            $createdCount += AppointmentSession::query()->insertOrIgnore(
+                array_map(fn (ScheduleSlot $slot): array => $this->sessionAttributes($schedule, $slot, $now), $chunk),
+            );
         }
 
         return $createdCount;
     }
 
-    private function generateForDate(PracticeSchedule $schedule, CarbonImmutable $date, CarbonImmutable $now): int
+    /** @param list<ScheduleSlot> $slots urut jam mulai */
+    private function logSkippedSlots(PracticeSchedule $schedule, array $slots): void
     {
-        $blockEnd = $date->setTimeFromTimeString($schedule->end_time);
-        $sessions = [];
-
-        for ($start = $date->setTimeFromTimeString($schedule->start_time); ; $start = $end) {
-            $end = $start->addMinutes($schedule->session_duration_minutes);
-            if ($end->greaterThan($blockEnd)) {
-                break;
-            }
-
-            $sessions[] = $this->sessionAttributes($schedule, $start, $end, $now);
+        if ($slots === []) {
+            return;
         }
 
-        return AppointmentSession::query()->insertOrIgnore($sessions);
+        Log::warning('Slot jadwal tidak diterbitkan karena bertumpang tindih dengan sesi lain dokter.', [
+            'practice_schedule_id' => $schedule->id,
+            'doctor_id' => $schedule->doctor_id,
+            'branch_id' => $schedule->branch_id,
+            'skipped_slots' => count($slots),
+            'first_date' => ClinicClock::toBranchTimezone($slots[0]->startsAt, $schedule->branch->timezone)->toDateString(),
+        ]);
     }
 
     /** @return array<string, int|string|null> */
-    private function sessionAttributes(PracticeSchedule $schedule, CarbonImmutable $start, CarbonImmutable $end, CarbonImmutable $now): array
+    private function sessionAttributes(PracticeSchedule $schedule, ScheduleSlot $slot, CarbonImmutable $now): array
     {
         return [
             'doctor_id' => $schedule->doctor_id,
             'branch_id' => $schedule->branch_id,
             'practice_schedule_id' => $schedule->id,
-            'starts_at' => ClinicClock::toUtc($start)->toDateTimeString(),
-            'ends_at' => ClinicClock::toUtc($end)->toDateTimeString(),
+            'starts_at' => $slot->startsAt->toDateTimeString(),
+            'ends_at' => $slot->endsAt->toDateTimeString(),
             'capacity' => $schedule->default_capacity,
             'state' => SessionState::Open->value,
             'queue_version' => 0,

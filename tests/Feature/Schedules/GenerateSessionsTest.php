@@ -154,7 +154,9 @@ it('D-98: opsi hapus terbit ulang ditunda sehingga sesi kosong lama tetap utuh',
     $this->assertDatabaseCount('appointment_sessions', 6);
 });
 
-it('TC-15, DL-25, D-98: unique dokter dan awal mempertahankan sesi manual lintas cabang dalam semua state', function (SessionState $state) {
+// PK-22, D-642: slot 08.30-09.00 WIB beririsan dengan sesi manual 08.00-08.45 yang tidak Dibatalkan, jadi ikut dilewati.
+it('TC-15, DL-25, D-98, D-642: unique dokter dan awal mempertahankan sesi manual lintas cabang dalam semua state', function (SessionState $state) {
+    $expectedCount = $state === SessionState::Cancelled ? 3 : 2;
     $manual = AppointmentSession::factory()->create([
         'doctor_id' => $this->doctor->id, 'branch_id' => Branch::factory()->create()->id,
         'starts_at' => '2026-11-09 01:00:00', 'ends_at' => '2026-11-09 01:45:00',
@@ -162,9 +164,9 @@ it('TC-15, DL-25, D-98: unique dokter dan awal mempertahankan sesi manual lintas
     ]);
     $before = $manual->refresh()->getRawOriginal();
 
-    expect(app(GenerateSessions::class)->handle())->toBe(3)
+    expect(app(GenerateSessions::class)->handle())->toBe($expectedCount)
         ->and($manual->fresh()->getRawOriginal())->toBe($before);
-    $this->assertDatabaseCount('appointment_sessions', 4);
+    $this->assertDatabaseCount('appointment_sessions', $expectedCount + 1);
 })->with(SessionState::cases());
 
 it('TC-15, D-98: benturan jadwal memilih ID terkecil dan jumlah hanya menghitung insert yang berhasil', function () {

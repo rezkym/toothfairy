@@ -332,7 +332,7 @@ it('BR-06, D-90: audit gagal membatalkan semua perubahan jadwal atau pengecualia
     $before = $model->refresh()->getRawOriginal();
     Event::listen('eloquent.creating: '.Activity::class, fn () => throw new RuntimeException('Audit gagal'));
     $action = app($isException ? SaveScheduleException::class : SavePracticeSchedule::class);
-    $attributes = $isException ? ['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'date' => '2036-11-10', 'reason' => 'Cuti'] : array_replace($this->attributes, ['default_capacity' => 8]);
+    $attributes = $isException ? ['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'date' => '2036-11-10', 'reason' => 'Cuti'] : array_replace($this->attributes, ['default_capacity' => 8, 'day_of_week' => $isCreate ? 2 : 1]); // D-642: hari lain agar tidak bentrok dengan jadwal tersimpan.
     expect(fn () => $action->handle($isCreate ? null : $model, $attributes, $this->owner))->toThrow(RuntimeException::class, 'Audit gagal');
     expect($model->refresh()->getRawOriginal())->toBe($before);
     $this->assertDatabaseCount($model->getTable(), 1);

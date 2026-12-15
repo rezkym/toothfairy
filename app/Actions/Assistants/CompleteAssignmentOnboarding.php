@@ -2,6 +2,7 @@
 
 namespace App\Actions\Assistants;
 
+use App\Actions\Schedules\EnsureNoOverlappingDoctorSession;
 use App\Actions\Schedules\SavePracticeSchedule;
 use App\Actions\Schedules\UpdateDoctorLateTolerance;
 use App\Enums\AssignmentStatus;
@@ -19,6 +20,7 @@ class CompleteAssignmentOnboarding
     public function __construct(
         private readonly UpdateDoctorLateTolerance $updateDoctorLateTolerance,
         private readonly SavePracticeSchedule $savePracticeSchedule,
+        private readonly EnsureNoOverlappingDoctorSession $ensureNoOverlappingDoctorSession,
     ) {}
 
     /** @param array<string, mixed> $attributes */
@@ -52,16 +54,34 @@ class CompleteAssignmentOnboarding
         });
     }
 
-    /** @param array<int, array<string, mixed>> $schedules */
+    /**
+     * Semua baris disimpan dulu, baru diperiksa bentroknya, agar dua baris yang bertukar jam tidak ditolak karena urutan simpan.
+     *
+     * @param  array<int, array<string, mixed>>  $schedules
+     *
+     * @throws ValidationException
+     */
     private function saveSchedules(DoctorAssistantAssignment $assignment, array $schedules, User $actor): void
     {
-        foreach ($schedules as $attributes) {
+        $saved = [];
+        foreach ($schedules as $index => $attributes) {
             $schedule = isset($attributes['id']) ? PracticeSchedule::query()
                 ->where('doctor_id', $assignment->doctor_id)->where('branch_id', $assignment->branch_id)
                 ->whereKey($attributes['id'])->lockForUpdate()->firstOrFail() : null;
-            $this->savePracticeSchedule->handle($schedule, array_replace($attributes, [
+            $saved[$index] = $this->savePracticeSchedule->handle($schedule, array_replace($attributes, [
                 'doctor_id' => $assignment->doctor_id, 'branch_id' => $assignment->branch_id,
             ]), $actor, $assignment);
+        }
+
+        $errors = [];
+        foreach ($saved as $index => $schedule) {
+            $message = $this->ensureNoOverlappingDoctorSession->scheduleMessage($schedule);
+            if ($message !== null) {
+                $errors["practice_schedules.{$index}.start_time"] = $message;
+            }
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
         }
     }
 

@@ -22,7 +22,10 @@ use Illuminate\Validation\ValidationException;
 
 class SaveSession
 {
-    public function __construct(private readonly EnsureNoOverlappingAppointment $ensureNoOverlappingAppointment) {}
+    public function __construct(
+        private readonly EnsureNoOverlappingAppointment $ensureNoOverlappingAppointment,
+        private readonly EnsureNoOverlappingDoctorSession $ensureNoOverlappingDoctorSession,
+    ) {}
 
     /** @param array<string, mixed> $attributes */
     public function handle(?AppointmentSession $session, array $attributes, User $actor): AppointmentSession
@@ -207,24 +210,14 @@ class SaveSession
 
     private function ensureNoConflict(AppointmentSession $session): void
     {
-        if ($this->otherSessions($session)->where('starts_at', $session->starts_at)->exists()) {
+        $hasSameStart = AppointmentSession::query()->where('doctor_id', $session->doctor_id)->where('starts_at', $session->starts_at)
+            ->when($session->exists, fn (Builder $query) => $query->whereKeyNot($session->id))->exists();
+        if ($hasSameStart) {
             throw ValidationException::withMessages(['start_time' => trans('sessions.duplicate')]);
         }
-        if ($session->state === SessionState::Cancelled) {
-            return;
+        if ($session->state !== SessionState::Cancelled) {
+            $this->ensureNoOverlappingDoctorSession->handleSession($session);
         }
-        if ($this->otherSessions($session)->where('state', '!=', SessionState::Cancelled)
-            ->where('starts_at', '<', $session->ends_at)->where('ends_at', '>', $session->starts_at)->exists()) {
-            throw ValidationException::withMessages(['start_time' => trans('sessions.overlap')]);
-        }
-    }
-
-    /** @return Builder<AppointmentSession> */
-    private function otherSessions(AppointmentSession $session): Builder
-    {
-        $query = AppointmentSession::query()->where('doctor_id', $session->doctor_id);
-
-        return $session->exists ? $query->whereKeyNot($session->id) : $query;
     }
 
     /** @return array<string, mixed> */

@@ -14,11 +14,16 @@ use Illuminate\Validation\ValidationException;
 
 class SaveScheduleException
 {
+    public function __construct(private readonly EnsureNoOverlappingDoctorSession $ensureNoOverlappingDoctorSession) {}
+
     /** @param array<string, mixed> $attributes */
     public function handle(?ScheduleException $scheduleException, array $attributes, User $actor): ScheduleException
     {
+        $doctorId = $scheduleException->doctor_id ?? $attributes['doctor_id'];
         try {
-            return DB::transaction(function () use ($scheduleException, $attributes, $actor): ScheduleException {
+            return DB::transaction(function () use ($scheduleException, $attributes, $actor, $doctorId): ScheduleException {
+                // D-100: kunci dokter lebih dulu, sebelum bacaan apa pun (alasan di `SavePracticeSchedule`).
+                Doctor::query()->whereKey($doctorId)->lockForUpdate()->firstOrFail();
                 $exception = $scheduleException === null ? new ScheduleException(['reason' => null, 'created_by_user_id' => $actor->id])
                     : ScheduleException::query()->lockForUpdate()->findOrFail($scheduleException->id);
                 $before = $exception->exists ? $this->snapshot($exception) : null;
@@ -29,6 +34,9 @@ class SaveScheduleException
                 }
 
                 $exception->save();
+                if ($before !== null && $exception->wasChanged('date')) {
+                    $this->ensureNoOverlappingDoctorSession->handleReopenedDate($exception, $before['date']);
+                }
                 activity('schedules')->causedBy($actor)->performedOn($exception)->withProperties([
                     'doctor_id' => $exception->doctor_id, 'branch_id' => $exception->branch_id,
                     'before' => $before, 'after' => $this->snapshot($exception),

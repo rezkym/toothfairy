@@ -16,10 +16,20 @@ class SavePracticeSchedule
 {
     private const FIELDS = ['doctor_id', 'branch_id', 'day_of_week', 'start_time', 'end_time', 'session_duration_minutes', 'default_capacity', 'is_active'];
 
-    /** @param array<string, mixed> $attributes */
+    public function __construct(private readonly EnsureNoOverlappingDoctorSession $ensureNoOverlappingDoctorSession) {}
+
+    /**
+     * Dengan `$onboardingAssignment`, pemeriksaan bentrok dijalankan pemanggil sesudah semua baris onboarding tersimpan.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
     public function handle(?PracticeSchedule $practiceSchedule, array $attributes, User $actor, ?DoctorAssistantAssignment $onboardingAssignment = null): PracticeSchedule
     {
-        return DB::transaction(function () use ($practiceSchedule, $attributes, $actor, $onboardingAssignment): PracticeSchedule {
+        $doctorId = $practiceSchedule->doctor_id ?? $attributes['doctor_id'];
+
+        return DB::transaction(function () use ($practiceSchedule, $attributes, $actor, $onboardingAssignment, $doctorId): PracticeSchedule {
+            // D-100: kunci dokter lebih dulu, sebelum bacaan apa pun, agar dua simpanan dokter yang sama tidak lolos pemeriksaan bentrok bersamaan.
+            Doctor::query()->whereKey($doctorId)->lockForUpdate()->firstOrFail();
             $schedule = $practiceSchedule === null ? new PracticeSchedule(['is_active' => true])
                 : PracticeSchedule::query()->lockForUpdate()->findOrFail($practiceSchedule->id);
             $before = $schedule->exists ? $this->snapshot($schedule) : null;
@@ -36,6 +46,9 @@ class SavePracticeSchedule
             }
 
             $schedule->save();
+            if ($onboardingAssignment === null) {
+                $this->ensureNoOverlappingDoctorSession->handleSchedule($schedule);
+            }
             activity('schedules')->causedBy($actor)->performedOn($schedule)->withProperties([
                 'doctor_id' => $schedule->doctor_id, 'branch_id' => $schedule->branch_id,
                 'before' => $before, 'after' => $this->snapshot($schedule),
