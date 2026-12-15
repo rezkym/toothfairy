@@ -215,6 +215,7 @@ erDiagram
     branches ||--o{ doctor_branches : "branch_id"
     users ||--o{ admin_branches : "admin_user_id"
     branches ||--o{ admin_branches : "branch_id"
+    branches |o--o{ users : "created_for_branch_id"
     doctors ||--o{ doctor_assistant_invites : "doctor_id"
     branches ||--o{ doctor_assistant_invites : "branch_id"
     users ||--o{ doctor_assistant_invites : "created_by_user_id"

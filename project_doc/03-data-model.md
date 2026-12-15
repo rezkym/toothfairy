@@ -148,6 +148,7 @@ erDiagram
     users ||--o| doctors : "akun dokter"
     doctors }o--o{ branches : "doctor_branches"
     users }o--o{ branches : "admin_branches"
+    branches |o--o{ users : "cabang pembuat akun asisten"
     doctors ||--o{ doctor_assistant_invites : mengundang
     doctors ||--o{ doctor_assistant_assignments : "menugaskan"
     users ||--o{ doctor_assistant_assignments : "asisten"
