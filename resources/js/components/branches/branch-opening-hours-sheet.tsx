@@ -353,111 +353,138 @@ export function BranchOpeningHoursSheet({
                                             <li
                                                 key={day.day_of_week}
                                                 data-test={`opening-day-row-${number}`}
-                                                className="grid gap-3 py-3"
+                                                className="py-3"
                                             >
-                                                <div className="flex min-h-11 items-center gap-3">
-                                                    <Switch
-                                                        id={`opening-day-${number}`}
-                                                        data-test={`opening-day-${number}`}
-                                                        checked={day.is_open}
-                                                        onCheckedChange={(
-                                                            checked,
-                                                        ) =>
-                                                            setDay(index, {
-                                                                is_open:
-                                                                    checked,
-                                                            })
-                                                        }
-                                                    />
-                                                    <Label
-                                                        htmlFor={`opening-day-${number}`}
-                                                        className="text-base font-semibold"
-                                                    >
-                                                        {DAY_NAMES[index]}
-                                                    </Label>
+                                                <div
+                                                    role="group"
+                                                    aria-labelledby={`opening-day-${number}-group`}
+                                                    className="grid gap-3"
+                                                >
                                                     <span
-                                                        aria-hidden
-                                                        className="text-sm text-muted-foreground"
+                                                        id={`opening-day-${number}-group`}
+                                                        className="sr-only"
                                                     >
-                                                        {day.is_open
-                                                            ? 'Buka'
-                                                            : 'Tutup'}
+                                                        Jam buka{' '}
+                                                        {DAY_NAMES[index]}
                                                     </span>
-                                                </div>
-                                                <div className="grid grid-cols-2 gap-3">
-                                                    <div className="grid gap-2">
-                                                        <Label
-                                                            htmlFor={`opens_at-${number}`}
-                                                        >
-                                                            Jam buka
-                                                        </Label>
-                                                        <Input
-                                                            id={`opens_at-${number}`}
-                                                            type="time"
-                                                            value={day.opens_at}
-                                                            disabled={
-                                                                !day.is_open
+                                                    <div className="flex min-h-11 items-center gap-3">
+                                                        <Switch
+                                                            id={`opening-day-${number}`}
+                                                            data-test={`opening-day-${number}`}
+                                                            checked={
+                                                                day.is_open
                                                             }
-                                                            onChange={(event) =>
+                                                            onCheckedChange={(
+                                                                checked,
+                                                            ) =>
                                                                 setDay(index, {
-                                                                    opens_at:
-                                                                        event
-                                                                            .target
-                                                                            .value,
+                                                                    is_open:
+                                                                        checked,
                                                                 })
                                                             }
-                                                            className="bg-card tabular-nums"
-                                                            {...errorProps(
-                                                                errors,
-                                                                `opens_at-${number}`,
-                                                            )}
                                                         />
-                                                        <InputError
-                                                            id={`opens_at-${number}-error`}
-                                                            message={
-                                                                errors[
-                                                                    `opens_at-${number}`
-                                                                ]
-                                                            }
-                                                        />
+                                                        <Label
+                                                            htmlFor={`opening-day-${number}`}
+                                                            className="text-base font-semibold"
+                                                        >
+                                                            {DAY_NAMES[index]}
+                                                        </Label>
+                                                        <span
+                                                            aria-hidden
+                                                            className="text-sm text-muted-foreground"
+                                                        >
+                                                            {day.is_open
+                                                                ? 'Buka'
+                                                                : 'Tutup'}
+                                                        </span>
                                                     </div>
-                                                    <div className="grid gap-2">
-                                                        <Label
-                                                            htmlFor={`closes_at-${number}`}
-                                                        >
-                                                            Jam tutup
-                                                        </Label>
-                                                        <Input
-                                                            id={`closes_at-${number}`}
-                                                            type="time"
-                                                            value={
-                                                                day.closes_at
-                                                            }
-                                                            disabled={
-                                                                !day.is_open
-                                                            }
-                                                            onChange={(event) =>
-                                                                setDay(index, {
-                                                                    closes_at:
-                                                                        event
-                                                                            .target
-                                                                            .value,
-                                                                })
-                                                            }
-                                                            className="bg-card tabular-nums"
-                                                            {...errorProps(
-                                                                errors,
-                                                                `closes_at-${number}`,
-                                                            )}
-                                                        />
-                                                        <InputError
-                                                            id={`closes_at-${number}-error`}
-                                                            message={
-                                                                errors[
-                                                                    `closes_at-${number}`
-                                                                ]
-                                                            }
-                                                        />
+                                                    <div className="grid grid-cols-2 gap-3">
+                                                        <div className="grid gap-2">
+                                                            <Label
+                                                                htmlFor={`opens_at-${number}`}
+                                                            >
+                                                                Jam buka
+                                                            </Label>
+                                                            <Input
+                                                                id={`opens_at-${number}`}
+                                                                type="time"
+                                                                value={
+                                                                    day.opens_at
+                                                                }
+                                                                disabled={
+                                                                    !day.is_open
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    setDay(
+                                                                        index,
+                                                                        {
+                                                                            opens_at:
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                        },
+                                                                    )
+                                                                }
+                                                                className="bg-card tabular-nums"
+                                                                {...errorProps(
+                                                                    errors,
+                                                                    `opens_at-${number}`,
+                                                                )}
+                                                            />
+                                                            <InputError
+                                                                id={`opens_at-${number}-error`}
+                                                                message={
+                                                                    errors[
+                                                                        `opens_at-${number}`
+                                                                    ]
+                                                                }
+                                                            />
+                                                        </div>
+                                                        <div className="grid gap-2">
+                                                            <Label
+                                                                htmlFor={`closes_at-${number}`}
+                                                            >
+                                                                Jam tutup
+                                                            </Label>
+                                                            <Input
+                                                                id={`closes_at-${number}`}
+                                                                type="time"
+                                                                value={
+                                                                    day.closes_at
+                                                                }
+                                                                disabled={
+                                                                    !day.is_open
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    setDay(
+                                                                        index,
+                                                                        {
+                                                                            closes_at:
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                        },
+                                                                    )
+                                                                }
+                                                                className="bg-card tabular-nums"
+                                                                {...errorProps(
+                                                                    errors,
+                                                                    `closes_at-${number}`,
+                                                                )}
+                                                            />
+                                                            <InputError
+                                                                id={`closes_at-${number}-error`}
+                                                                message={
+                                                                    errors[
+                                                                        `closes_at-${number}`
+                                                                    ]
+                                                                }
+                                                            />
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </li>

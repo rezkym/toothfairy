@@ -206,6 +206,27 @@ describe('BranchOpeningHoursSheet (D-621)', () => {
         ).toBe('time');
     });
 
+    // design/06-accessibility.md §Nama aksesibel: tujuh pasang isian sama-sama berlabel "Jam buka" dan "Jam tutup", jadi tiap hari adalah grup bernama hari itu.
+    it('tiap baris hari adalah grup bernama hari itu yang memuat saklar dan kedua isian jamnya', async () => {
+        fetchMock.mockReturnValue(json(CONFIGURED));
+        renderSheet();
+        await screen.findByLabelText('Senin');
+
+        expect(screen.getAllByRole('group')).toHaveLength(7);
+        DAY_NAMES.forEach((name, index) => {
+            const group = screen.getByRole('group', {
+                name: `Jam buka ${name}`,
+            });
+
+            expect(
+                byTest(`opening-day-row-${index + 1}`)?.contains(group),
+            ).toBe(true);
+            expect(within(group).getByLabelText(name)).not.toBeNull();
+            expect(within(group).getByLabelText('Jam buka')).not.toBeNull();
+            expect(within(group).getByLabelText('Jam tutup')).not.toBeNull();
+        });
+    });
+
     it('hari buka terisi jam dari server; isian jam nonaktif untuk hari tutup dan aktif setelah dibuka', async () => {
         fetchMock.mockReturnValue(json(CONFIGURED));
         renderSheet();
