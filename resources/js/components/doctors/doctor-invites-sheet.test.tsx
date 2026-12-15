@@ -195,6 +195,32 @@ describe('DoctorInvitesSheet (D-241 butir 1, D-242 butir 5)', () => {
     });
 });
 
+// Harapan: 02 ui.md §4 (sheet undangan dokter), design/04-components/01-buttons-forms.md §11 dan 05-ux-writing §4: footer memakai susunan SheetActions
+// (utama di atas di ponsel, sebaris rata kanan mulai 768 px) dan menutup tanpa aksi memakai "Kembali", bukan "Tutup".
+describe('DoctorInvitesSheet — footer (susunan SheetActions)', () => {
+    it('tombol tutup berlabel "Kembali" (outline) dan footer berurutan "Buat undangan" lalu "Kembali" dengan susunan SheetActions', async () => {
+        fetchMock.mockReturnValue(json({ invites: [] }));
+        renderSheet(true);
+        await screen.findByText('Tidak ada undangan tertunda.');
+
+        const close = document.querySelector<HTMLElement>(
+            '[data-test="close-doctor-invites-button"]',
+        );
+        const create = document.querySelector<HTMLElement>(
+            '[data-test="create-doctor-invite-button"]',
+        );
+        const footer = close?.parentElement;
+
+        expect(close?.textContent).toBe('Kembali');
+        expect(close?.getAttribute('data-variant')).toBe('outline');
+        expect(footer?.getAttribute('data-slot')).toBe('sheet-footer');
+        expect(footer?.className).toContain('md:flex-row-reverse');
+        expect(footer?.className).toContain('md:justify-start');
+        expect(footer?.className).toContain('md:p-6');
+        expect(Array.from(footer?.children ?? [])).toEqual([create, close]);
+    });
+});
+
 // Harapan: D-628 butir 1 dan 5 — tombol "Buat undangan" di sheet undangan dokter hanya bila server mengizinkan (`canCreate`, Admin cabang;
 // Superadmin tidak melihatnya) dan dokter punya cabang praktik aktif; membuka dialog yang sama dengan jalur dokter, memuat ulang daftar sesudahnya.
 describe('DoctorInvitesSheet — "Buat undangan" Admin cabang (D-628)', () => {

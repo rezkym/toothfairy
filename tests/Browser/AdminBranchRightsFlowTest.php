@@ -111,6 +111,16 @@ it('NFR-01, design/03-layout-navigation.md §6, design/06-accessibility.md §Ket
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width} sheet")
             ->and($page->script(rightsBox('[data-test="create-doctor-invite-button"]', 'height')))->toBeGreaterThanOrEqual($control, "lebar {$width} tombol");
 
+        // Footer SheetActions (design/04-components/01-buttons-forms.md §11): ponsel bertumpuk dengan "Buat undangan" di atas; mulai 768 px sebaris rata kanan dengan "Kembali" di kirinya.
+        $footer = $page->script('() => { const create = document.querySelector(\'[data-test="create-doctor-invite-button"]\').getBoundingClientRect(); const back = document.querySelector(\'[data-test="close-doctor-invites-button"]\').getBoundingClientRect(); const sheet = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return { sameRow: Math.abs(create.top - back.top) < 2, createAbove: create.bottom <= back.top, backLeftOfCreate: back.right <= create.left, createAtRight: Math.round(sheet.right - create.right), label: document.querySelector(\'[data-test="close-doctor-invites-button"]\').textContent }; }');
+        expect($footer['label'])->toBe('Kembali', "lebar {$width} label tombol tutup");
+        if ($width < 768) {
+            expect($footer['createAbove'])->toBeTrue("lebar {$width} tombol utama di atas")->and($footer['sameRow'])->toBeFalse("lebar {$width} tombol bertumpuk");
+        } else {
+            expect($footer['sameRow'])->toBeTrue("lebar {$width} tombol sebaris")->and($footer['backLeftOfCreate'])->toBeTrue("lebar {$width} Kembali di kiri")
+                ->and($footer['createAtRight'])->toBeLessThanOrEqual(24, "lebar {$width} rata kanan");
+        }
+
         $page->click('@create-doctor-invite-button')->assertPresent('#branch_id')->assertScript(RIGHTS_TOP_DIALOG_SETTLED);
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width} dialog")
             ->and($page->script(rightsBox('#branch_id', 'height')))->toBeGreaterThanOrEqual($control, "lebar {$width} cabang")

@@ -185,7 +185,8 @@ export function DoctorInvitesSheet({
                     )}
                 </div>
 
-                <SheetFooter className="mt-0 border-t border-border p-4 md:p-6">
+                {/* Susunan footer sama dengan `SheetActions` (`form-sheet.tsx`); tombol utamanya membuka dialog, bukan mengirim formulir. */}
+                <SheetFooter className="mt-0 border-t border-border p-4 md:flex-row-reverse md:justify-start md:p-6">
                     {canCreate && branches.length > 0 && (
                         <Button
                             type="button"
@@ -203,7 +204,7 @@ export function DoctorInvitesSheet({
                         className="h-11 md:h-10"
                         onClick={() => onOpenChange(false)}
                     >
-                        Tutup
+                        Kembali
                     </Button>
                 </SheetFooter>
             </FormSheet>
