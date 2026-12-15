@@ -16,11 +16,12 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { STAFF_REASON_MAX_LENGTH } from '@/components/staff-reason';
 
-export type ConfirmKind = 'cancel' | 'mark_no_show';
+/** `restore_full`: konfirmasi memulihkan pasien Tidak Hadir ke sesi yang sudah penuh (D-640). */
+export type ConfirmKind = 'cancel' | 'mark_no_show' | 'restore_full';
 
 const REASON_FIELD = 'cancellation_reason';
-const REASON_MAX_LENGTH = 255;
 
 /**
  * Dialog konfirmasi aksi status dari panel detail (design/04-components/05-overlays-feedback.md §1, domains/08-assistant-calendar/ui-panels.md §3.10; domains/08-assistant-calendar/ui.md §4): "Batalkan pendaftaran" dengan
@@ -32,6 +33,7 @@ export function StatusConfirmDialog({
     patientName,
     processing,
     errors,
+    fullSessionMessage,
     onConfirm,
     onCancel,
 }: {
@@ -39,6 +41,7 @@ export function StatusConfirmDialog({
     patientName: string;
     processing: boolean;
     errors: Record<string, string>;
+    fullSessionMessage: string;
     onConfirm: (body: Record<string, string>) => void;
     onCancel: () => void;
 }) {
@@ -66,6 +69,7 @@ export function StatusConfirmDialog({
                         patientName={patientName}
                         processing={processing}
                         errors={errors}
+                        fullSessionMessage={fullSessionMessage}
                         backRef={backRef}
                         onConfirm={onConfirm}
                         onCancel={onCancel}
@@ -81,6 +85,7 @@ function ConfirmBody({
     patientName,
     processing,
     errors,
+    fullSessionMessage,
     backRef,
     onConfirm,
     onCancel,
@@ -89,13 +94,24 @@ function ConfirmBody({
     patientName: string;
     processing: boolean;
     errors: Record<string, string>;
+    fullSessionMessage: string;
     backRef: RefObject<HTMLButtonElement | null>;
     onConfirm: (body: Record<string, string>) => void;
     onCancel: () => void;
 }) {
     const [reason, setReason] = useState('');
     const isCancel = kind === 'cancel';
-    const text = isCancel ? PANEL_TEXT.cancelDialog : PANEL_TEXT.noShowDialog;
+    const isRestoreFull = kind === 'restore_full';
+    const text = isCancel
+        ? PANEL_TEXT.cancelDialog
+        : isRestoreFull
+          ? PANEL_TEXT.restoreFullDialog
+          : PANEL_TEXT.noShowDialog;
+    // Dialog "Sesi sudah penuh" memakai pesan server apa adanya sebagai isi (D-640).
+    const description = isRestoreFull
+        ? fullSessionMessage
+        : (isCancel ? PANEL_TEXT.cancelDialog : PANEL_TEXT.noShowDialog)
+              .description;
     const fieldError = errors[REASON_FIELD];
     const otherError = Object.entries(errors).find(
         ([key]) => key !== REASON_FIELD,
@@ -112,7 +128,9 @@ function ConfirmBody({
                 <DialogTitle className="break-words">
                     {text.title(patientName)}
                 </DialogTitle>
-                <DialogDescription>{text.description}</DialogDescription>
+                <DialogDescription className="break-words">
+                    {description}
+                </DialogDescription>
             </DialogHeader>
 
             {otherError !== undefined && (
@@ -128,7 +146,7 @@ function ConfirmBody({
                     </Label>
                     <Input
                         id="panel-cancellation-reason"
-                        maxLength={REASON_MAX_LENGTH}
+                        maxLength={STAFF_REASON_MAX_LENGTH}
                         value={reason}
                         onChange={(event) => setReason(event.target.value)}
                         aria-invalid={fieldError ? true : undefined}
@@ -156,7 +174,7 @@ function ConfirmBody({
                 </Button>
                 <Button
                     type="submit"
-                    variant="destructive"
+                    variant={isRestoreFull ? 'default' : 'destructive'}
                     disabled={processing}
                 >
                     {processing && <Spinner />}

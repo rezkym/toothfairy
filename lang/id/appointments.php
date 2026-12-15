@@ -24,6 +24,9 @@ return [
     'session_closed' => 'Sesi ini sudah ditutup',
     'beyond_horizon' => 'Pendaftaran paling jauh :months bulan ke depan. Silakan pilih sesi lain.',
     'duplicate' => ':name sudah terdaftar di sesi ini (:status)',
+    // D-632, domains/04-booking/spec.md §4.3 butir 7: jalur pasien (daring, pindah jadwal mandiri) tanpa nomor referensi; jalur petugas dengan nomor.
+    'overlapping_booking' => ':name sudah punya pendaftaran lain di jam yang sama: :date :time di :branch. Pilih sesi lain.',
+    'overlapping_booking_staff' => ':name sudah punya pendaftaran lain di jam yang sama: :reference_number, :date :time di :branch. Pilih sesi lain.',
     'capacity_full' => 'Kuota sesi ini sudah penuh. Silakan pilih sesi lain.',
     'reschedule_cancellation_reason' => 'Dipindahkan ke :reference_number',
     'reschedule_status' => 'Hanya pendaftaran berstatus Terdaftar yang dapat diubah jadwalnya.',

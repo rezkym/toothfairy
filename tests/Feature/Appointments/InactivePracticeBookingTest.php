@@ -74,7 +74,7 @@ function attemptPracticeBooking(object $test, string $path): TestResponse
             'birth_date' => '2001-01-02', 'gender' => 'female', 'address' => 'Alamat baru', 'appointment_session_id' => $sessionId, 'identity_verified' => true,
         ]),
         'pindah jadwal pasien' => $test->actingAs($test->owner)->postJson(route('patient.appointments.reschedule', $test->old), ['appointment_session_id' => $sessionId]),
-        'pindah jadwal petugas' => $test->actingAs($test->superadmin)->postJson(route('staff.appointments.reschedule', $test->old), ['appointment_session_id' => $sessionId]),
+        'pindah jadwal petugas' => $test->actingAs($test->superadmin)->postJson(route('staff.appointments.reschedule', $test->old), ['appointment_session_id' => $sessionId, 'reason' => 'Alasan uji']),
     };
 }
 

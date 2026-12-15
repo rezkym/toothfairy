@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
 import { errorProps } from '@/components/form-sheet';
 import type { Errors } from '@/components/form-sheet';
@@ -32,7 +32,61 @@ import { Spinner } from '@/components/ui/spinner';
 import { restore } from '@/routes/staff/appointments';
 
 const FIELD = 'after_appointment_id';
+const FULL_FIELD = 'confirm_full_session';
 const LAST = 'last';
+
+/**
+ * D-640 (domains/05-queue/ui.md): konfirmasi "Sesi sudah penuh" untuk memulihkan pasien Tidak Hadir ke sesi yang kuotanya sudah terisi
+ * lagi. Isi = pesan server apa adanya (di deskripsi dialog, bukan Alert, agar tidak tampil dobel); "Kembali" fokus awal, "Tetap pulihkan"
+ * satu-satunya tombol utama.
+ */
+function FullSessionConfirm({
+    message,
+    processing,
+    backRef,
+    onSubmit,
+    onBack,
+}: {
+    message: string;
+    processing: boolean;
+    backRef: RefObject<HTMLButtonElement | null>;
+    onSubmit: (event: FormEvent) => void;
+    onBack: () => void;
+}) {
+    useEffect(() => {
+        backRef.current?.focus();
+    }, [backRef]);
+
+    return (
+        <form onSubmit={onSubmit} className="grid gap-4">
+            <DialogHeader>
+                <DialogTitle>Sesi sudah penuh</DialogTitle>
+                <DialogDescription className="break-words">
+                    {message}
+                </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+                <Button
+                    ref={backRef}
+                    type="button"
+                    variant="outline"
+                    data-test="restore-full-back"
+                    onClick={onBack}
+                >
+                    Kembali
+                </Button>
+                <Button
+                    type="submit"
+                    disabled={processing}
+                    data-test="restore-full-confirm"
+                >
+                    {processing && <Spinner />}
+                    Tetap pulihkan
+                </Button>
+            </DialogFooter>
+        </form>
+    );
+}
 
 /** Isi dialog. Radix membuang isi saat dialog tertutup, jadi membuka lagi selalu dengan "Paling akhir" dan tanpa galat. */
 function RestoreBody({
@@ -49,12 +103,17 @@ function RestoreBody({
     const [position, setPosition] = useState(LAST);
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Errors>({});
+    // D-640: pesan server "sesi sudah penuh" membuka konfirmasi di dialog yang sama; posisi pilihan tetap di state ini.
+    const [fullMessage, setFullMessage] = useState<string | null>(null);
+    const backRef = useRef<HTMLButtonElement>(null);
 
-    function submit(event: FormEvent) {
-        event.preventDefault();
+    function send(confirmFull: boolean) {
         router.post(
             restore.url(target.id),
-            { [FIELD]: position === LAST ? null : Number(position) },
+            {
+                [FIELD]: position === LAST ? null : Number(position),
+                ...(confirmFull ? { [FULL_FIELD]: true } : {}),
+            },
             {
                 preserveScroll: true,
                 onStart: () => {
@@ -64,6 +123,13 @@ function RestoreBody({
                 // Toast sukses datang dari flash server (D-152).
                 onSuccess: () => onOpenChange(false),
                 onError: (received) => {
+                    if (received[FULL_FIELD]) {
+                        setFullMessage(received[FULL_FIELD]);
+
+                        return;
+                    }
+
+                    setFullMessage(null);
                     setErrors(received);
 
                     if (received[FIELD]) {
@@ -72,6 +138,23 @@ function RestoreBody({
                 },
                 onFinish: () => setProcessing(false),
             },
+        );
+    }
+
+    function submit(event: FormEvent) {
+        event.preventDefault();
+        send(fullMessage !== null);
+    }
+
+    if (fullMessage !== null) {
+        return (
+            <FullSessionConfirm
+                message={fullMessage}
+                processing={processing}
+                backRef={backRef}
+                onSubmit={submit}
+                onBack={() => onOpenChange(false)}
+            />
         );
     }
 

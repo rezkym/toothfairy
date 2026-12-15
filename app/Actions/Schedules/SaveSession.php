@@ -2,6 +2,7 @@
 
 namespace App\Actions\Schedules;
 
+use App\Actions\Appointments\EnsureNoOverlappingAppointment;
 use App\Enums\SessionState;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
@@ -21,14 +22,19 @@ use Illuminate\Validation\ValidationException;
 
 class SaveSession
 {
+    public function __construct(private readonly EnsureNoOverlappingAppointment $ensureNoOverlappingAppointment) {}
+
     /** @param array<string, mixed> $attributes */
     public function handle(?AppointmentSession $session, array $attributes, User $actor): AppointmentSession
     {
         // Identitas dokter tidak dapat diubah; baca sebelum transaksi agar snapshot tidak terbentuk sebelum menunggu kunci.
         $doctorId = $session === null ? $attributes['doctor_id'] : AppointmentSession::query()->whereKey($session->id)->firstOrFail()->doctor_id;
+        // D-633: pasien sesi yang akan digeser dibaca di luar transaksi (alasan di `EnsureNoOverlappingAppointment::patientIdsOfSession`).
+        $patientIds = $session !== null && Arr::hasAny($attributes, ['date', 'start_time', 'end_time'])
+            ? $this->ensureNoOverlappingAppointment->patientIdsOfSession($session) : [];
         try {
-            return DB::transaction(function () use ($session, $attributes, $actor, $doctorId): AppointmentSession {
-                $current = $this->lockSession($session, $attributes, $doctorId);
+            return DB::transaction(function () use ($session, $attributes, $actor, $doctorId, $patientIds): AppointmentSession {
+                $current = $this->lockSession($session, $attributes, $doctorId, $patientIds);
                 $this->authorizeSession($current, $actor);
                 $before = $current->exists ? $this->snapshot($current) : null;
                 $this->ensureUnfinished($current);
@@ -55,8 +61,11 @@ class SaveSession
         }
     }
 
-    /** @param array<string, mixed> $attributes */
-    private function lockSession(?AppointmentSession $session, array $attributes, int $doctorId): AppointmentSession
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @param  list<int>  $patientIds
+     */
+    private function lockSession(?AppointmentSession $session, array $attributes, int $doctorId, array $patientIds): AppointmentSession
     {
         // D-100: dokter dikunci lebih dulu agar dua sesi manual berbeda tidak lolos pemeriksaan bentrok bersamaan.
         $doctor = Doctor::query()->whereKey($doctorId)->lockForUpdate()->firstOrFail();
@@ -64,6 +73,8 @@ class SaveSession
             'doctor_id' => $doctor->id, 'branch_id' => $attributes['branch_id'], 'practice_schedule_id' => null,
             'state' => SessionState::Open, 'queue_version' => 0, 'current_appointment_id' => null,
         ]) : AppointmentSession::query()->lockForUpdate()->findOrFail($session->id);
+        // D-631/D-633: baris pasien dikunci sesudah dokter dan sesi, sebelum bacaan biasa lain (snapshot REPEATABLE READ).
+        $this->ensureNoOverlappingAppointment->lockPatients($patientIds);
         $current->setRelation('doctor', $doctor);
         $current->setRelation('branch', Branch::query()->findOrFail($current->branch_id));
 
@@ -114,6 +125,9 @@ class SaveSession
         $this->validateCapacityAndBookings($session);
         if (! $session->exists || $session->isDirty(['starts_at', 'ends_at']) || $this->isReopening($session)) {
             $this->ensureNoConflict($session);
+        }
+        if ($session->exists && $session->state !== SessionState::Cancelled && $session->isDirty(['starts_at', 'ends_at'])) {
+            $this->ensureNoOverlappingAppointment->handleSessionShift($session);
         }
     }
 

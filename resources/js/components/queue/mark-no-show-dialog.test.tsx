@@ -50,7 +50,7 @@ describe('MarkNoShowDialog (D-152, D-154 butir 2)', () => {
         ).not.toBeNull();
         expect(
             screen.getByText(
-                'Kuota sesi tetap terpakai. Pasien bisa dipulihkan ke antrean nanti.',
+                'Tempat pasien di kuota sesi langsung dibuka kembali. Pasien bisa dipulihkan ke antrean nanti.',
             ),
         ).not.toBeNull();
         expect(

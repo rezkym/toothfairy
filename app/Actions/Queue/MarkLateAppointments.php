@@ -4,6 +4,7 @@ namespace App\Actions\Queue;
 
 use App\Actions\Appointments\RecordAppointmentEvent;
 use App\Enums\AppointmentStatus;
+use App\Enums\SessionState;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Support\ClinicClock;
@@ -22,6 +23,7 @@ class MarkLateAppointments
     public function handle(?AppointmentSession $session = null): int
     {
         $sessions = AppointmentSession::query()->select('id')
+            ->where('state', SessionState::Open)
             ->where('starts_at', '<=', now('UTC'))
             ->when($session !== null, fn (Builder $query) => $query->whereKey($session?->id))
             ->whereHas('doctor', fn (Builder $query) => $query->whereNotNull('late_after_minutes'))
@@ -40,8 +42,9 @@ class MarkLateAppointments
     {
         return DB::transaction(function () use ($sessionId): int {
             $session = AppointmentSession::query()->with('doctor')->lockForUpdate()->findOrFail($sessionId);
+            // D-637: sesi Dibatalkan atau Ditutup tidak dievaluasi; dibaca ulang setelah kunci karena status bisa berubah sejak terpilih.
             $lateAfterMinutes = $session->doctor->late_after_minutes;
-            if ($lateAfterMinutes === null) {
+            if ($session->state !== SessionState::Open || $lateAfterMinutes === null) {
                 return 0;
             }
 

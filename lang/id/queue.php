@@ -3,6 +3,12 @@
 return [
     'another_in_service' => 'Pasien nomor :number masih diperiksa. Selesaikan pemeriksaan itu sebelum memanggil pasien berikutnya.',
     'no_waiting' => 'Belum ada pasien yang menunggu di sesi ini.',
+    // D-635: penjaga sesi (domains/05-queue/spec.md §Hari sesi dan sesi Dibatalkan); :date = tanggal mulai sesi di zona cabang.
+    'session_cancelled' => 'Sesi ini sudah dibatalkan. Aksi antrean tidak bisa dilakukan.',
+    'outside_session_day' => 'Aksi ini hanya bisa dilakukan pada hari sesi, :date.',
+    // D-638 (domains/05-queue/spec.md §Satu pemeriksaan aktif per dokter dan per pasien): :date dan :time = sesi pasien yang tertinggal di zona cabangnya.
+    'doctor_in_service_elsewhere' => ':name (nomor :number) di sesi :date :time masih Sedang Diperiksa. Tandai Selesai dulu sebelum memanggil pasien berikutnya.',
+    'patient_in_service_elsewhere' => ':name sedang diperiksa di :branch. Tunggu sampai pemeriksaan itu selesai.',
     'checked_in' => 'Pasien :name (nomor :number) sudah check-in.',
     'called' => 'Memanggil pasien :name (nomor :number).',
     'completed' => 'Pemeriksaan pasien :name (nomor :number) selesai.',
@@ -13,6 +19,8 @@ return [
         'none' => 'Tidak ada pasien yang ditandai tidak hadir. :skipped dilewati. Alasan: :reasons',
     ],
     'restored' => 'Pasien :name (nomor :number) dikembalikan ke antrean.',
+    // D-640: peringatan pulihkan pasien Tidak Hadir ke sesi yang sudah penuh lagi; kunci galat `confirm_full_session`.
+    'restore_session_full' => 'Kuota sesi ini sudah penuh. Konfirmasi untuk tetap memulihkan :name ke antrean.',
     'invalid_position' => 'Pilih pasien lain yang masih ada di antrean sesi ini.',
     'restored_reorder_reason' => 'Pasien nomor :number dipulihkan ke antrean.',
     'reordered' => 'Urutan antrean diperbarui.',
@@ -37,6 +45,7 @@ return [
             'pending_approval' => 'Pendaftaran belum disetujui.',
             'rejected' => 'Pendaftaran ditolak.',
             'cancelled' => 'Pendaftaran dibatalkan.',
+            'session_cancelled' => 'Sesi ini sudah dibatalkan.',
         ],
     ],
 ];

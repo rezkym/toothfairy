@@ -19,8 +19,8 @@ class RescheduleAppointmentRequest extends FormRequest
     /** @return array<string, list<string>> */
     public function rules(): array
     {
-        // D-316 (a), OQ-72: alasan wajib di dialog kalender, opsional di server agar halaman ubah jadwal lama tetap berlaku.
-        return ['appointment_session_id' => ['required', 'integer'], 'reason' => ['nullable', 'string', 'max:255']];
+        // D-434: alasan wajib di semua jalur petugas; kosong atau spasi saja menjadi null oleh middleware trim dan ditolak `required`.
+        return ['appointment_session_id' => ['required', 'integer'], 'reason' => ['required', 'string', 'max:255']];
     }
 
     protected function passedValidation(): void

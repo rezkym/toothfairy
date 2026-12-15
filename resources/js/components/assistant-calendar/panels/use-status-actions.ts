@@ -30,6 +30,9 @@ const ROUTE_BY_ACTION: Record<ActionKind, { url: (id: number) => string }> = {
 /** Aksi yang wajib lewat dialog konfirmasi (design/04-components/05-overlays-feedback.md §1, domains/08-assistant-calendar/ui-panels.md §3.10). */
 const CONFIRMED: ActionKind[] = ['cancel', 'mark_no_show'];
 
+/** Kunci galat 422 dari `restore` saat sesi sudah penuh (D-640); membuka konfirmasi `restore_full`. */
+const FULL_SESSION_FIELD = 'confirm_full_session';
+
 /**
  * Aksi status panel detail lewat route lama (domains/08-assistant-calendar/backend.md §1): `router.post` Inertia (redirect + flash toast, bukan JSON). Sukses
  * = dialog ditutup, detail dimuat ulang, kalender `onChanged`; 422 = galat di dialog atau alert panel; 403/404 = tutup
@@ -47,8 +50,13 @@ export function useStatusActions({
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [confirmKind, setConfirmKind] = useState<ConfirmKind | null>(null);
+    // D-640: pesan server "sesi sudah penuh"; tetap ada selama konfirmasi `restore_full` diproses.
+    const [fullSessionMessage, setFullSessionMessage] = useState('');
 
-    function run(kind: ActionKind, body: Record<string, string> = {}): void {
+    function run(
+        kind: ActionKind,
+        body: Record<string, string | boolean> = {},
+    ): void {
         router.post(ROUTE_BY_ACTION[kind].url(appointmentId), body, {
             ...panelVisitOptions(onAccessLost, STATUS_ACTION_ACCESS_LOST),
             onStart: () => {
@@ -59,7 +67,16 @@ export function useStatusActions({
                 setConfirmKind(null);
                 onDone();
             },
-            onError: (received: Record<string, string>) => setErrors(received),
+            onError: (received: Record<string, string>) => {
+                if (kind === 'restore' && received[FULL_SESSION_FIELD]) {
+                    setFullSessionMessage(received[FULL_SESSION_FIELD]);
+                    setConfirmKind('restore_full');
+
+                    return;
+                }
+
+                setErrors(received);
+            },
             onFinish: () => setProcessing(false),
         });
     }
@@ -68,6 +85,7 @@ export function useStatusActions({
         processing,
         errors,
         confirmKind,
+        fullSessionMessage,
         select: (kind: ActionKind) => {
             setErrors({});
 
@@ -79,8 +97,10 @@ export function useStatusActions({
 
             run(kind);
         },
-        confirm: (body: Record<string, string>) => {
-            if (confirmKind !== null) {
+        confirm: (body: Record<string, string | boolean>) => {
+            if (confirmKind === 'restore_full') {
+                run('restore', { [FULL_SESSION_FIELD]: true });
+            } else if (confirmKind !== null) {
                 run(confirmKind, body);
             }
         },

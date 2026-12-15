@@ -25,7 +25,7 @@ class BookingController extends Controller
         $schedule = (new PublicScheduleResource($request, $this->sessions($request)))->resolve($request);
         $familyMembers = Patient::query()->where('account_user_id', $request->user()->id)
             ->orderByRaw('CASE WHEN relationship_to_account = ? THEN 0 ELSE 1 END', [FamilyRelationship::Self->value])->orderBy('id')->get();
-        $activeAppointments = Appointment::query()->consumingCapacity()->whereIn('patient_id', $familyMembers->modelKeys())
+        $activeAppointments = Appointment::query()->occupyingSameSession()->whereIn('patient_id', $familyMembers->modelKeys())
             ->whereIn('appointment_session_id', array_column($schedule['sessions'], 'id'))->orderBy('id')
             ->get(['id', 'patient_id', 'appointment_session_id', 'status']);
 
