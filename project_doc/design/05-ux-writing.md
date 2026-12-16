@@ -223,6 +223,8 @@ Empat jenis toast (`success`, `info`, `warning`, `error`) dikirim lewat `page.fl
 
 Contoh toast sukses dari server: "Pendaftaran {nama} dibatalkan." dan "Pendaftaran {nama} ditarik." (`lang/id/appointments.php:5,4`, tampil setelah dialog "Batalkan pendaftaran"/"Tarik pendaftaran" di detail pendaftaran pasien; tombol dan dialog: [../domains/04-booking/ui.md](../domains/04-booking/ui.md)). Toast yang menyangkut pasien selalu menyebut nama pasien. Label tombol tutup toast: terbuka (§18).
 
+Teks kartu "perlu ditangani" jenis pasien tersisa setelah sesi lewat (PK-38, D-698, D-699): subjudul bagian "Pasien yang tersisa setelah sesi lewat"; baris "{nama} · No. {n} · {status}" dan "{tanggal lengkap} · {jam–jam zona} · {dokter} · {cabang}"; tombol "Pindah jadwal" dan "Tandai Tidak Hadir"; dialog "Tandai {nama} tidak hadir?" dengan isi "Tempat pasien di kuota sesi langsung dibuka kembali. Sesi ini sudah lewat, jadi pasien tidak dapat dipulihkan ke antrean setelah ditandai tidak hadir." (kalimat kedua dari server, `queue.no_show_remaining_notice`); sisa "{n} lainnya tampil setelah baris di atas ditangani." Pemilik: [../domains/04-booking/ui.md](../domains/04-booking/ui.md#27-dashboard-petugas-staffdashboard) butir 1b.
+
 ### 8.2 Pola konfirmasi
 
 - Aksi kritis (batalkan, tolak, cabut, pindah, buang isian) dikonfirmasi lewat dialog. Judul = pertanyaan yang menyebut objek: "Tolak pendaftaran {nama}?", "Cabut asisten {nama}?". Isi = satu kalimat akibat. Isian alasan hanya bila wajib.

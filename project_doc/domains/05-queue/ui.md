@@ -53,6 +53,7 @@ Halaman `QueueShow` mengembalikan fokus setelah aksi ke tombol aksi baris yang s
 |---|---|
 | Rekomendasi | “Belum check-in setelah batas toleransi. Tandai tidak hadir?” dan tombol “Tandai Tidak Hadir”. |
 | Tidak Hadir tunggal | “Tandai {nama} tidak hadir?” dan “Tempat pasien di kuota sesi langsung dibuka kembali. Pasien bisa dipulihkan ke antrean nanti.” |
+| Tidak Hadir tunggal, pasien tersisa setelah sesi lewat (D-699) | “Tandai {nama} tidak hadir?” dan “Tempat pasien di kuota sesi langsung dibuka kembali. {kalimat server}”; kalimat server (`queue.no_show_remaining_notice`) = “Sesi ini sudah lewat, jadi pasien tidak dapat dipulihkan ke antrean setelah ditandai tidak hadir.” Dipakai kartu “perlu ditangani”, panel detail kalender, dan halaman detail pendaftaran. |
 | Tidak Hadir massal | “Tandai {jumlah} pasien tidak hadir?” dan “Tempat pasien di kuota sesi langsung dibuka kembali. Pasien yang tidak dapat ditandai akan dilewati dan dilaporkan.” |
 | Pulihkan | “Pulihkan {nama} ke antrean?” dan “Status menjadi Menunggu. Nomor antrean tidak berubah.” |
 | Pulihkan, sesi penuh (D-640) | Judul “Sesi sudah penuh”, isi = pesan server apa adanya (“Kuota sesi ini sudah penuh. Konfirmasi untuk tetap memulihkan {nama} ke antrean.”, tidak tampil dobel sebagai Alert), tombol “Kembali” (outline, fokus awal) dan “Tetap pulihkan” (satu-satunya tombol utama). |
