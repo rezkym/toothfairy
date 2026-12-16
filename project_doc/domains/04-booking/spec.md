@@ -270,7 +270,7 @@ Transisi tidak sah memberi galat `status`: `Status pendaftaran tidak dapat diuba
 Aturan status khusus:
 
 - Pasien hanya dapat membatalkan dari `pending_approval` atau `registered` (§4.6); ubah jadwal mandiri hanya dari `registered` (§4.7).
-- Petugas hanya dapat memindahkan dari `registered` atau `late` (konstanta `STAFF_MOVABLE_STATUSES`).
+- Petugas hanya dapat memindahkan dari `registered` atau `late` (konstanta `STAFF_MOVABLE_STATUSES`); satu pengecualian sempit (D-697): `waiting` pada sesi yang sudah lewat (§4.7 butir 3, `RescheduleAppointment::staffMayMove`).
 - Permintaan ubah jadwal yang pendaftaran asalnya menjadi `cancelled` atau `no_show` tetap menunggu; peringatan "permintaan ubah jadwal menunggu persetujuan" tidak ditampilkan untuk asal berstatus itu, dan petugas mendapat catatan di daftar persetujuan.
 - Perubahan sesi (dibatalkan) terhadap status pendaftaran aktif: §4.9.
 
@@ -284,7 +284,7 @@ Aturan status khusus:
 | Nomor referensi | `BK-YYYYMMDD-NNNN` (§4.11). |
 | Nomor antrean | Didefinisikan di [Antrean](../05-queue/spec.md#6-istilah--enum); terbit saat disetujui atau dibuat petugas (§4.11). |
 | Pengganti menunggu persetujuan | Pendaftaran `pending_approval` yang dibuat dari permintaan ubah jadwal dan menunjuk pendaftaran asal lewat `rescheduled_from_appointment_id`. |
-| Status boleh dipindah petugas | `registered` dan `late` (`RescheduleAppointment::STAFF_MOVABLE_STATUSES`). |
+| Status boleh dipindah petugas | `registered` dan `late` (`RescheduleAppointment::STAFF_MOVABLE_STATUSES`); `waiting` hanya pada sesi yang sudah lewat (D-697, `staffMayMove`). |
 | Syarat menyetujui sesi | Sesi `open` dan belum lewat `ends_at` (§4.4). |
 | Aksi massal | "Setujui yang dipilih" (Persetujuan; milik domain ini) dan "Tandai tidak hadir" (Antrean; milik 05). |
 | Kemampuan walk-in (`can_walk_in`) | Boolean dari server: dua izin walk-in dan bukan dokter murni. |
@@ -417,4 +417,4 @@ Keputusan yang masih berlaku dan sengaja; jangan "diperbaiki balik".
 |---|---|
 | Batas waktu ubah jadwal mandiri (sementara sama dengan pembatalan 60 menit) | [OQ-05](../../09-open-items.md#oq-05) |
 | [OQ-90](../../09-open-items.md#oq-90) — Status Tidak Hadir belum ikut daftar pendaftaran mendatang; revisi menunggu penjelasan PRD | [09-open-items](../../09-open-items.md#oq-90) |
-| Pekerjaan kode terpisah (aturan diputuskan, aplikasi belum mengikuti): alasan wajib pindah jadwal petugas; pemberitahuan WhatsApp dan pop-up konfirmasi; kartu pengingat yang perlu ditangani, untuk sesi berpasien (keluar sendiri, tampil di kalender asisten) dan pasien yang tersisa setelah sesi lewat (dua aksi); keterangan jadwal mundur di kartu pasien | [09-open-items](../../09-open-items.md) |
+| Pekerjaan kode terpisah (aturan diputuskan, aplikasi belum mengikuti): alasan wajib pindah jadwal petugas; pemberitahuan WhatsApp dan pop-up konfirmasi; keterangan jadwal mundur di kartu pasien | [09-open-items](../../09-open-items.md) |
