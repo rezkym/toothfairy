@@ -35,7 +35,9 @@ const columnHelper = createDataTableColumnHelper<SessionQuotaRow>();
 /**
  * Kolom tabel kuota per cabang (domains/11-admin-settings/ui.md §1.B, D-624; D-265): Cabang, Kuota awal, Batas maksimal (angka rata kanan,
  * `tabular-nums`, judul satu baris), Terakhir diubah, dan Aksi. Tanpa urut kolom. Tata letak container (D-330): panel yang lebih sempit dari 35rem menampilkan
- * kartu dua sampai empat baris dengan aksi di kanan, sehingga sel memakai varian `@table:`, bukan `md:`.
+ * kartu dua sampai empat baris dengan aksi di kanan, sehingga sel memakai varian `@table:`, bukan `md:`. Di bentuk tabel kolom Cabang (identitas) `@table:w-full`:
+ * kolom lain menyusut ke lebar isinya (kolom "Terakhir diubah" selebar tanggal-jam satu baris) dan seluruh sisa lebar jatuh ke Cabang
+ * (design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, butir Token).
  */
 const sessionQuotaColumns = columnHelper.columns([
     columnHelper.accessor('branch_name', {
@@ -47,7 +49,7 @@ const sessionQuotaColumns = columnHelper.columns([
             </p>
         ),
         meta: {
-            cell: 'col-start-1 row-start-1 min-w-0',
+            cell: 'col-start-1 row-start-1 min-w-0 @table:w-full',
         },
     }),
     columnHelper.accessor('initial_capacity', {
@@ -100,7 +102,7 @@ const sessionQuotaColumns = columnHelper.columns([
                     </span>
                 </>
             ) : (
-                <span className="text-muted-foreground @table:whitespace-nowrap">
+                <span className="text-muted-foreground">
                     Belum pernah diubah
                 </span>
             ),
