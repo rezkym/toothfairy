@@ -11,7 +11,8 @@ class ChangeProfileName
 {
     /**
      * Menulis nama baru ke akun dan ke profil pasien `Self` miliknya dalam satu transaksi; tanpa audit dan tanpa
-     * menyentuh pendaftaran (D-486, D-432, D-658).
+     * menyentuh pendaftaran (D-486, D-432, D-658). Nama yang sama tidak menulis baris apa pun, sehingga `updated_at`
+     * tidak berubah.
      */
     public function handle(User $user, string $name): void
     {
@@ -20,7 +21,8 @@ class ChangeProfileName
 
             Patient::query()->where('account_user_id', $user->id)
                 ->where('relationship_to_account', FamilyRelationship::Self)
-                ->update(['name' => $name]);
+                ->get()
+                ->each(fn (Patient $patient): bool => $patient->update(['name' => $name]));
         });
     }
 }
