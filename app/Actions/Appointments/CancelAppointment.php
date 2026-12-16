@@ -15,12 +15,19 @@ use Illuminate\Validation\ValidationException;
 
 class CancelAppointment
 {
-    public function __construct(private readonly RecordAppointmentCancellation $recordAppointmentCancellation) {}
+    public function __construct(
+        private readonly RecordAppointmentCancellation $recordAppointmentCancellation,
+        private readonly LockSessionPractices $lockSessionPractices,
+    ) {}
 
     /** @param array{cancellation_reason: ?string, by_staff: bool} $data */
     public function handle(Appointment $appointment, User $actor, array $data): Appointment
     {
-        return DB::transaction(function () use ($appointment, $actor, $data): Appointment {
+        // D-691: dokter dan cabang sesi dikunci bersama sebelum sesi karena audit pembatalan meminta kunci itu lewat FK.
+        $practices = $this->lockSessionPractices->read([$appointment->appointment_session_id]);
+
+        return DB::transaction(function () use ($appointment, $actor, $data, $practices): Appointment {
+            $this->lockSessionPractices->lock($practices);
             $session = AppointmentSession::query()->with(['doctor', 'branch'])
                 ->lockForUpdate()->findOrFail($appointment->appointment_session_id);
             $currentAppointment = Appointment::query()->with('patient.accountUser')->findOrFail($appointment->id);

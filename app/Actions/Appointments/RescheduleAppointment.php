@@ -25,6 +25,7 @@ class RescheduleAppointment
         private readonly CreateOnlineAppointment $createOnlineAppointment,
         private readonly CreateStaffAppointment $createStaffAppointment,
         private readonly RecordAppointmentEvent $recordAppointmentEvent,
+        private readonly LockSessionPractices $lockSessionPractices,
     ) {}
 
     /**
@@ -33,7 +34,11 @@ class RescheduleAppointment
      */
     public function handle(Appointment $appointment, User $actor, AppointmentSession $target, bool $byStaff, ?string $reason = null): Appointment
     {
-        return DB::transaction(function () use ($appointment, $actor, $target, $byStaff, $reason): Appointment {
+        // D-691: dokter dan cabang kedua sesi (bisa dua dokter) dikunci bersama, satu query urut id, sebelum sesi karena audit meminta kunci itu.
+        $practices = $this->lockSessionPractices->read([$appointment->appointment_session_id, $target->id]);
+
+        return DB::transaction(function () use ($appointment, $actor, $target, $byStaff, $reason, $practices): Appointment {
+            $this->lockSessionPractices->lock($practices);
             // domains/04-booking/data.md §3: kedua sesi dikunci dalam satu SELECT urut id agar tidak deadlock.
             $sessions = AppointmentSession::query()
                 ->whereKey([$appointment->appointment_session_id, $target->id])->orderBy('id')->lockForUpdate()->get();

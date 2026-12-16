@@ -270,7 +270,7 @@ it('05-queue §Tidak Hadir dan pemulihan: pemulihan dari Terlambat tidak memerik
 
 // ---------------------------------------------------------------- penguncian (D-631)
 
-it('domains/04-booking/data.md §3, D-631: SELECT pertama mengunci sesi, lalu baris pasien dikunci sebelum pemeriksaan irisan', function (string $path) {
+it('domains/04-booking/data.md §3, D-631, D-691: kunci sesi lebih dulu (pindah petugas didahului bacaan id serta kunci bersama dokter dan cabang), lalu baris pasien dikunci sebelum pemeriksaan irisan', function (string $path) {
     $target = ($this->target)('2036-11-20 04:00:00', '2036-11-20 05:00:00');
     ($this->clash)();
     $queries = [];
@@ -303,9 +303,12 @@ it('domains/04-booking/data.md §3, D-631: SELECT pertama mengunci sesi, lalu ba
     $prepared();
 
     $overlapIndex = collect($queries)->search(fn (string $sql): bool => str_contains($sql, 'join `appointment_sessions`') && str_contains($sql, '`appointments`.`patient_id`'));
-    expect($queries[0])->toContain('`appointment_sessions`')->toContain('for update')
-        ->and($queries[1])->toContain('from `patients`')->toContain('for update')
-        ->and($overlapIndex)->toBeInt()->toBeGreaterThan(1);
+    // D-691: hanya pindah petugas mengunci dokter dan cabang lebih dulu (bacaan id, kunci bersama dokter, kunci bersama cabang).
+    $sessionLock = collect($queries)->search(fn (string $sql): bool => str_starts_with($sql, 'select * from `appointment_sessions`'));
+    expect($sessionLock)->toBe($path === 'pindah petugas' ? 3 : 0)
+        ->and($queries[$sessionLock])->toContain('`appointment_sessions`')->toContain('for update')
+        ->and($queries[$sessionLock + 1])->toContain('from `patients`')->toContain('for update')
+        ->and($overlapIndex)->toBeInt()->toBeGreaterThan($sessionLock + 1);
 })->with(['daring', 'walk-in', 'pindah petugas', 'setujui', 'pulihkan']);
 
 it('D-630: pemeriksaan irisan memakai satu query tanpa N+1 (jumlah query sama untuk satu atau banyak pendaftaran lain)', function () {

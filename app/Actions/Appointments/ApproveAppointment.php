@@ -19,11 +19,22 @@ class ApproveAppointment
         private readonly RecordAppointmentEvent $recordAppointmentEvent,
         private readonly RescheduleAppointment $rescheduleAppointment,
         private readonly EnsureNoOverlappingAppointment $ensureNoOverlappingAppointment,
+        private readonly LockSessionPractices $lockSessionPractices,
     ) {}
 
     public function handle(Appointment $appointment, User $approver): Appointment
     {
-        return DB::transaction(function () use ($appointment, $approver): Appointment {
+        // D-691: hanya pengganti ubah jadwal menulis audit (replaceOriginal) yang meminta kunci dokter dan cabang lewat FK; persetujuan biasa
+        // tidak, sehingga tidak mengunci dokter. Kedua sesi (bisa dua dokter) dikunci bersama sebelum sesi, dibaca sebelum transaksi.
+        $practices = $appointment->rescheduled_from_appointment_id === null ? null : $this->lockSessionPractices->read([
+            $appointment->appointment_session_id,
+            Appointment::query()->whereKey($appointment->rescheduled_from_appointment_id)->valueOrFail('appointment_session_id'),
+        ]);
+
+        return DB::transaction(function () use ($appointment, $approver, $practices): Appointment {
+            if ($practices !== null) {
+                $this->lockSessionPractices->lock($practices);
+            }
             // Schema §5.1, D-131: pengganti reschedule mengunci sesi lama dan baru dalam satu SELECT urut id.
             $sessions = AppointmentSession::query()
                 ->where(function (Builder $query) use ($appointment): void {
