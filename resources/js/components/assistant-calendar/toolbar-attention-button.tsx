@@ -3,6 +3,7 @@ import {
     attentionButtonText,
 } from '@/components/assistant-calendar/calendar-text';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 /**
  * Tombol "N perlu ditangani" (PK-26, D-529, domains/08-assistant-calendar/ui.md §2.2), berpola `ToolbarPendingButton` tetapi membuka panel
@@ -11,9 +12,11 @@ import { Button } from '@/components/ui/button';
 export function ToolbarAttentionButton({
     count,
     onOpen,
+    className,
 }: {
     count: number;
     onOpen: (trigger: HTMLElement) => void;
+    className?: string;
 }) {
     return (
         <Button
@@ -23,7 +26,7 @@ export function ToolbarAttentionButton({
             data-toolbar-item="attention"
             data-test="calendar-attention-button"
             aria-label={attentionButtonLabel(count)}
-            className="h-11 shrink-0 md:h-8"
+            className={cn('h-11 shrink-0 md:h-8', className)}
             onClick={(event) => onOpen(event.currentTarget)}
         >
             <span

@@ -18,6 +18,7 @@ import { ToolbarTodayButton } from '@/components/assistant-calendar/toolbar-toda
 import { ToolbarViewToggle } from '@/components/assistant-calendar/toolbar-view-toggle';
 import { FreshnessIndicator } from '@/components/live/freshness-indicator';
 import { useIsPhone } from '@/hooks/use-is-phone';
+import { useIsXl } from '@/hooks/use-is-xl';
 import { cn } from '@/lib/utils';
 import type {
     AssistantCalendar,
@@ -43,7 +44,7 @@ type CalendarToolbarProps = {
 /**
  * Toolbar kalender asisten (domains/08-assistant-calendar/ui.md §2.2, D-315, D-319): satu baris di ≥1280px (dua baris di bawahnya; ponsel urutan
  * sendiri domains/08-assistant-calendar/ui.md §6.2), tanggal sebagai judul yang membuka pemilih tanggal, tombol "N menunggu", dan baris kesegaran kecil di
- * bawah toolbar (varian `inline`). Tiap perubahan = kunjungan Inertia ke `staff.dashboard` (`date`, `view`, `doctor_id`;
+ * bawah toolbar (varian `inline`). Tombol "N perlu ditangani" (PK-26, D-694): ≥1280px di baris kesegaran, 768–1279px di kontrol kanan, ponsel di baris kecil. Tiap perubahan = kunjungan Inertia ke `staff.dashboard` (`date`, `view`, `doctor_id`;
  * nilai bawaan tidak ditulis ke URL, D-286 (1), D-301) tanpa memindah scroll dan mengganti entri riwayat.
  */
 export function CalendarToolbar({
@@ -58,6 +59,7 @@ export function CalendarToolbar({
     onOpenAttention,
 }: CalendarToolbarProps) {
     const phone = useIsPhone();
+    const xl = useIsXl();
     const firstDoctorId = doctors[0]?.id ?? null;
 
     function visit(changes: Partial<CalendarFilters>): void {
@@ -114,8 +116,15 @@ export function CalendarToolbar({
         <ToolbarAttentionButton
             count={attentionCount}
             onOpen={onOpenAttention}
+            // ≥1280: tombol 32px di baris kesegaran (min-h-5) tanpa menambah tingginya; margin negatif menjaga grid tidak bergeser
+            // (-mt-1 dan -mb-2 = 12px: tombol 32px dalam baris 20px; jarak ke pemilih dokter 4px dan ke grid 8px, tanpa menindih keduanya).
+            className="xl:-mt-1 xl:-mb-2"
         />
     );
+    // Satu tombol di DOM; letaknya mengikuti lebar (domains/08-assistant-calendar/ui.md §2.2, §2.11, §6.1):
+    // ≥1280 di baris kesegaran, 768–1279 di kontrol kanan, ponsel di baris kecil.
+    const attentionInRow = xl && !phone;
+    const bothButtons = phone && pending && attention;
 
     return (
         <div className="space-y-2">
@@ -158,12 +167,7 @@ export function CalendarToolbar({
                         // Ponsel: baris 2 tanpa bungkus, dokter mengisi sisa lebar (D-319 (7), V5 B5).
                         phone ? 'flex-nowrap gap-2' : 'flex-wrap gap-3',
                         // ≥1280: kontrol kanan boleh menyusut (pemilih dokter lebih dulu) agar judul tanggal utuh (V5b N4).
-                        // Dengan tombol "N perlu ditangani" (PK-26) ruangnya tidak cukup untuk semuanya satu baris: kontrol turun
-                        // ke baris berikutnya (rata kanan) daripada memampatkan pemilih dokter.
-                        'min-w-0 xl:ml-auto',
-                        attention
-                            ? 'xl:flex-wrap xl:justify-end'
-                            : 'xl:flex-nowrap',
+                        'min-w-0 xl:ml-auto xl:flex-nowrap',
                     )}
                 >
                     <ToolbarViewToggle
@@ -177,7 +181,7 @@ export function CalendarToolbar({
                         onChange={(doctorId) => visit({ doctor_id: doctorId })}
                     />
                     {!phone && pending}
-                    {!phone && attention}
+                    {!phone && !attentionInRow && attention}
                 </div>
             </div>
             <div
@@ -189,10 +193,29 @@ export function CalendarToolbar({
                         : 'justify-end gap-3',
                 )}
             >
-                {/* Ponsel (V5b N3, OQ-74): hitungan dan "N menunggu" di baris kecil agar toolbar 2 baris tetap lega. */}
-                {phone && count}
-                {phone && pending}
-                {phone && attention}
+                {/* Ponsel (V5b N3, OQ-74): hitungan dan tombol di baris kecil agar toolbar 2 baris tetap lega. Bila kedua tombol tampil,
+                    keduanya sebaris dan hitungan pindah ke baris kesegaran supaya grid tidak turun dibanding hanya "N menunggu" (PK-26). */}
+                {bothButtons ? (
+                    <>
+                        <div className="flex basis-full items-center gap-2">
+                            {pending}
+                            {attention}
+                        </div>
+                        {/* Tinggi baris 16px seperti indikator kesegaran, agar baris ini tidak lebih tinggi dari susunan "N menunggu" saja. */}
+                        <ToolbarCount
+                            count={calendar.appointment_count}
+                            phone
+                            className="[&>span]:leading-4"
+                        />
+                    </>
+                ) : (
+                    <>
+                        {phone && count}
+                        {phone && pending}
+                        {phone && attention}
+                    </>
+                )}
+                {attentionInRow && attention}
                 <FreshnessIndicator
                     variant="inline"
                     lastUpdatedAt={lastUpdatedAt}

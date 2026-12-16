@@ -5,16 +5,21 @@ import { cn } from '@/lib/utils';
 export function ToolbarCount({
     count,
     phone,
+    className,
 }: {
     count: number;
     phone: boolean;
+    className?: string;
 }) {
     return (
         <p
             aria-live="polite"
             aria-atomic="true"
             data-test="calendar-count"
-            className="flex items-baseline gap-1.5 whitespace-nowrap"
+            className={cn(
+                'flex items-baseline gap-1.5 whitespace-nowrap',
+                className,
+            )}
         >
             <span
                 className={cn(
