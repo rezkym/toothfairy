@@ -148,8 +148,9 @@ class ReconcileAffectedSessions
     }
 
     /**
-     * Semua sesi terkena dikunci sekaligus urut id tanpa menunggu: pembatal pendaftaran memegang sesi lalu meminta kunci dokter, jadi menunggu
-     * sesi sambil memegang dokter akan saling menunggu. `queue_version` yang berbeda berarti pendaftaran atau sesinya berubah sejak dibaca.
+     * Semua sesi terkena dikunci sekaligus urut id tanpa menunggu: pendaftaran walk-in akun sementara memegang sesi lalu meminta kunci bersama
+     * cabang lewat catatan aktivitasnya, jadi menunggu sesi sambil memegang cabang (jalur jam buka) akan saling menunggu.
+     * `queue_version` yang berbeda berarti pendaftaran atau sesinya berubah sejak dibaca.
      *
      * @param  array<int, AppointmentSession>  $sessions
      */
