@@ -22,6 +22,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 
 class SaveSession
 {
@@ -176,7 +177,12 @@ class SaveSession
             return;
         }
 
-        $limit = (int) $opening->startsAtUtc?->diffInMinutes($opening->endsAtUtc);
+        // Sesudah isOpen(), jam buka dan tutup pasti terisi; bila tidak, itu kesalahan program, bukan data pengguna.
+        if ($opening->startsAtUtc === null || $opening->endsAtUtc === null) {
+            throw new LogicException('Cabang buka tetapi jam buka atau jam tutupnya kosong.');
+        }
+
+        $limit = (int) $opening->startsAtUtc->diffInMinutes($opening->endsAtUtc);
         if ((int) $start->diffInMinutes($end) > $limit) {
             throw ValidationException::withMessages(['end_time' => trans('sessions.length_above_opening_hours', [
                 'minutes' => $limit, 'date' => ClinicClock::sessionDate($session->starts_at, $timezone),
