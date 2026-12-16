@@ -10,6 +10,7 @@ use App\Models\Patient;
 use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -21,6 +22,9 @@ use Inertia\Testing\AssertableInertia as Assert;
 */
 
 beforeEach(function () {
+    // Jam beku di siang hari WIB: sesi berjalan (now() ± 15 menit) dan filter hari zona klinik tidak menyeberang tengah malam (catatan G2-cabang, 16 Des 00.06 WIB).
+    // Tahunnya 2030, bukan dekat 2036-11-10: batas bulan pemesanan (`booking_horizon_months`) 12, dan jadwal rutin Senin baru akan menerbitkan sesi yang beririsan dengan sesi manual 2036-11-10.
+    $this->travelTo(CarbonImmutable::parse('2030-06-12 03:00:00', 'UTC'));
     $this->branchA = Branch::factory()->create(['name' => 'Cabang Alpha']);
     $this->branchB = Branch::factory()->create(['name' => 'Cabang Beta']);
     $this->doctorA = Doctor::factory()->create(['display_name' => 'drg. Alpha']);
