@@ -465,7 +465,8 @@ it('D-131: halaman booking pasien mode ubah jadwal mengirim rescheduleAppointmen
 });
 
 it('TC-36, D-131: mode ubah jadwal pasien menolak booking asing offline hilang atau ID tidak sah', function () {
-    $foreign = Appointment::factory()->registered()->create();
+    // Nama tetap: halaman 404 memuat nama akun pemilik (`auth.user.name`, Faker), yang bisa sama dengan nama acak pasien asing dan membuat asersi di bawah gagal kebetulan.
+    $foreign = Appointment::factory()->registered()->for(Patient::factory()->state(['name' => 'Pasien Asing Uji']))->create();
     $offline = Appointment::factory()->registered()->for(Patient::factory()->state(['account_user_id' => null]))->create();
     $this->actingAs($this->owner);
     foreach ([$foreign->id, $offline->id, 99999999] as $id) {
