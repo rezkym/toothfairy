@@ -225,10 +225,12 @@ it('AUTH-05, D-486: kueri update pasien gagal membatalkan seluruh simpan, nama a
 });
 
 it('AUTH-05, D-486: menyimpan nama yang sama tidak galat, toast sama, nama akun dan pasien serta audit tidak berubah', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-16 08:00:00', 'UTC'));
     [$user] = profileAccountWithFamily('Rina', 'Dodi');
     $userBefore = $user->refresh()->getRawOriginal();
     $patientsBefore = Patient::query()->orderBy('id')->get()->toArray();
     $auditBefore = Activity::query()->count();
+    $this->travelTo(CarbonImmutable::parse('2026-12-16 09:00:00', 'UTC'));
 
     $this->actingAs($user)->patch(route('profile.update'), ['name' => 'Rina'])
         ->assertSessionHasNoErrors()->assertRedirect(route('profile.edit'));
