@@ -201,7 +201,7 @@ Semua Action tulis memakai `DB::transaction`. Urutan kunci (`lockForUpdate`) men
 | Terima undangan | baris undangan (berdasarkan hash), lalu `doctor_branches` pasangan, lalu penugasan `(dokter, asisten, cabang)`. Kunci pasangan praktik juga menyerialkan dua kode berbeda bagi asisten yang sama |
 | Cabut undangan | baris undangan |
 | Cabut penugasan | baris penugasan, lalu semua delegasi edit medis `Active` pada pasangan yang sama (urut id) |
-| Selesaikan onboarding | `doctor_branches` pasangan, `doctors`, penugasan (urutan sama dengan terima undangan) |
+| Selesaikan onboarding | `doctor_branches` pasangan, `doctors`, baris `branches` cabang penugasan (kunci bersama, supaya diserialkan dengan Action jam buka yang mengunci baris itu; domain 03, D-680), penugasan (urutan `doctor_branches` sebelum `doctors` sama dengan terima undangan) |
 
 Setiap tulisan menghasilkan baris audit dalam transaksi yang sama (atomik); perubahan yang tidak mengubah nilai (no-op) tidak ditulis dan tidak diaudit. Aturan umum transaksi & locking: [../../03-data-model.md](../../03-data-model.md).
 
