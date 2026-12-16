@@ -209,6 +209,7 @@ Membuat undangan: dokter pemilik (`create`) dan Admin cabang untuk dokter berpra
 3. Tidak ada penugasan sama sekali (atau semuanya `revoked`) → diarahkan ke `staff.onboarding.index` (form kode undangan).
 4. Permintaan selain GET/HEAD yang tertahan gerbang ini ditolak 403.
 5. Flash Inertia diteruskan ke tujuan pengalihan.
+6. Gerbang membaca penugasan asisten dengan **satu query** (`status` Perlu Konfigurasi atau Aktif; Perlu Konfigurasi didahulukan, id terkecil lebih dulu; `app/Http/Middleware/EnsureAssignmentOnboardingIsComplete.php`), agar anggaran query halaman kalender asisten tetap muat ([D-695](spec.md#7-keputusan--alasan)). Perilaku butir 1–5 tidak berubah; test: `tests/Feature/Assistants/OnboardingGateQueryTest.php`.
 
 ### 4.7 Halaman pertama (`/dashboard`)
 
