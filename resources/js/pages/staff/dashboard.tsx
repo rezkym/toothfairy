@@ -30,7 +30,7 @@ type Props = {
     todaySessions: DashboardSession[];
     handledDoctors: SessionDoctor[];
     nextQueueSessionId: number | null;
-    /** Kartu "Perlu ditangani" (PK-26); kunci tidak ada bila pengguna tanpa izin `schedules.manage`. */
+    /** Kartu "Perlu ditangani" (PK-26, PK-38, D-698); kunci ada selama pengguna memegang `schedules.manage` atau `queue.manage`, dan isinya per jenis menurut hak itu. */
     needsAttention?: NeedsAttention;
 };
 
@@ -45,7 +45,7 @@ const COUNT_CARDS: { key: keyof DashboardCounts; label: string }[] = [
 /**
  * `staff/dashboard` (domains/04-booking/ui.md §2.7, REPORT-01, BOOK-17, domains/04-booking/ui.md §1; teks D-124, D-162): (1) alert pengingat "N pendaftaran
  * menunggu untuk sesi hari ini" + "Tinjau" (D-124, tanpa alert bila 0); (2) kartu "Perlu ditangani" (PK-26, D-529; tanpa kartu bila tidak ada baris); (3) kartu angka 4 kolom (2×2 ponsel); (4) "Sesi
- * hari ini"; (4) "Dokter & cabang yang Anda tangani" (chip cabang). Tombol utama "Buka antrean" = sesi pilihan server
+ * hari ini"; (5) "Dokter & cabang yang Anda tangani" (chip cabang). Tombol utama "Buka antrean" = sesi pilihan server
  * `nextQueueSessionId`. Tanpa izin `queue.manage` seksi (3) dan tombol utama tidak dirender (D-162 Q5). Tanpa polling.
  */
 export default function Dashboard({

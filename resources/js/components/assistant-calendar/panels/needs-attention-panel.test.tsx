@@ -178,12 +178,18 @@ describe('NeedsAttentionPanel (PK-26, D-529)', () => {
         expect(onClose.mock.calls.length).toBeGreaterThanOrEqual(2);
     });
 
-    it('PK-26: tanpa nama pasien dan tanpa gaya mentah', () => {
-        renderPanel(needsAttention(2));
+    it('PK-26: nama pasien tidak tampil di jenis sesi dan tanpa gaya mentah', () => {
+        // Baris jenis 1 tidak membawa nama pasien; nama karangan ini disisipkan hanya untuk membuktikan panel tidak merendernya.
+        const rowWithName = {
+            ...needsAttentionRow(1),
+            patient_name: 'Pasien Rahasia Contoh',
+        };
 
-        expect(panel()?.innerHTML).not.toMatch(
-            /patient_name|#[0-9a-fA-F]{3,8}\b/,
-        );
+        renderPanel({ sessions: { rows: [rowWithName], total: 1 } });
+
+        expect(panel()?.textContent).toContain('drg. Sari');
+        expect(panel()?.textContent).not.toContain('Pasien Rahasia Contoh');
+        expect(panel()?.innerHTML).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     });
 });
 
@@ -283,13 +289,20 @@ describe('NeedsAttentionPanel jenis 2: pasien tersisa setelah sesi lewat (PK-38,
         fireEvent.click(
             screen.getByRole('button', { name: 'Tandai Tidak Hadir' }),
         );
-        await screen.findByRole('dialog');
-        rerenderWith(needsAttentionAppointments(0));
+        const dialog = await screen.findByRole('dialog');
+
         fireEvent.click(
-            within(screen.getByRole('dialog')).getByRole('button', {
-                name: 'Kembali',
-            }),
+            within(dialog).getByRole('button', { name: 'Tandai Tidak Hadir' }),
         );
+
+        const options = post.mock.calls[0][2] as {
+            onSuccess: () => void;
+            onFinish: () => void;
+        };
+
+        options.onSuccess();
+        options.onFinish();
+        rerenderWith(needsAttentionAppointments(0));
 
         await waitFor(() =>
             expect(panel()?.contains(document.activeElement)).toBe(true),

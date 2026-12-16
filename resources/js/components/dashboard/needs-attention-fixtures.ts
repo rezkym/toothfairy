@@ -8,7 +8,7 @@ import type {
 export const NO_SHOW_REMAINING_NOTICE =
     'Sesi ini sudah lewat, jadi pasien tidak dapat dipulihkan ke antrean setelah ditandai tidak hadir.';
 
-/** Data contoh tetap untuk test kartu, tombol toolbar, dan panel "perlu ditangani" (nama karangan; tanpa nama pasien). */
+/** Data contoh tetap untuk test kartu, tombol toolbar, dan panel "perlu ditangani" (nama karangan; baris jenis sesi tanpa nama pasien, baris jenis pasien tersisa dengan nama karangan). */
 export function needsAttentionRow(
     id: number,
     overrides: Partial<NeedsAttentionSessionRow> = {},

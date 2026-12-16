@@ -92,10 +92,11 @@ beforeEach(function () {
             // Galat server (mis. 1213) membuat proses keluar dengan kode 1; pesannya dibawa ke asersi.
             expect($results[$name]->exitCode())->toBe(0, "{$name}: ".substr($results[$name]->errorOutput(), 0, 400));
             $outputs[$name] = json_decode($results[$name]->output(), true, flags: JSON_THROW_ON_ERROR);
-            expect($outputs[$name]['database'])->toBe('toothfairy_poli_gigi_testing')
-                ->and($outputs[$name]['signalled'])->toBeTrue("{$name} tidak pernah mencapai titik tunggu");
+            // Keluaran proses ikut pesan galat agar terbaca hanya bila gagal.
+            $detail = json_encode($outputs[$name], JSON_UNESCAPED_SLASHES);
+            expect($outputs[$name]['database'])->toBe('toothfairy_poli_gigi_testing', "{$name}: {$detail}")
+                ->and($outputs[$name]['signalled'])->toBeTrue("{$name} tidak pernah mencapai titik tunggu: {$detail}");
         }
-        fwrite(STDERR, PHP_EOL.json_encode($outputs, JSON_UNESCAPED_SLASHES).PHP_EOL);
 
         return $outputs;
     };

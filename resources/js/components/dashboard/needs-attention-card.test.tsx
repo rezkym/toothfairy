@@ -40,7 +40,7 @@ afterEach(() => {
     post.mockReset();
 });
 
-// Harapan: project_doc/domains/04-booking/ui.md §2.7 (kartu "Perlu ditangani": Alert warning, subjudul, baris tanpa nama pasien,
+// Harapan: project_doc/domains/04-booking/ui.md §2.7 (kartu "Perlu ditangani": Alert warning, subjudul, baris jenis sesi tanpa nama pasien,
 // tombol outline "Lihat sesi" penuh lebar di ponsel, kalimat sisa) dan project_doc/domains/04-booking/spec.md §4.13 butir 6 (PK-26, D-529).
 const card = () =>
     document.querySelector('[data-test="dashboard-needs-attention"]');
@@ -152,8 +152,7 @@ describe('NeedsAttentionCard (PK-26, D-529)', () => {
     });
 });
 
-// Harapan jenis 2 (pasien tersisa setelah sesi lewat): project_doc/domains/04-booking/ui.md §2.7 butir 1a (belum tertulis saat test ini
-// dibuat; ditulis di perubahan yang sama: D-698, D-699), project_doc/domains/04-booking/spec.md §4.13 butir 6, 05-queue/spec.md §Sisa pasien
+// Harapan jenis 2 (pasien tersisa setelah sesi lewat): project_doc/domains/04-booking/ui.md §2.7 butir 1b (D-698, D-699), project_doc/domains/04-booking/spec.md §4.13 butir 6, 05-queue/spec.md §Sisa pasien
 // (aksi hanya Tandai Tidak Hadir atau Pindah jadwal; D-536, D-539, D-561), design/04-components/02-cards-alerts-badges.md §Badge (status = teks + warna)
 // dan design/05-ux-writing.md §4 (kata baku "Tandai Tidak Hadir"), §8.2 (dialog konfirmasi) (PK-38).
 const REMAINING_SUBTITLE = 'Pasien yang tersisa setelah sesi lewat';
