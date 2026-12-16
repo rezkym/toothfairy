@@ -25,9 +25,11 @@ use Inertia\Testing\AssertableInertia as Assert;
  */
 beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2036-11-09 00:00:00', 'UTC'));
-    $this->makeBranch = fn (string $name, string $timezone = 'Asia/Jakarta'): Branch => Branch::factory()->create(['name' => $name, 'timezone' => $timezone]);
+    // Nama dan alamat tetap (bukan Faker): daftar nama dan kota Faker `id_ID` memuat 'Budi' dan 'Bukittinggi', kata yang dicari asersi privasi di bawah,
+    // dan nama pelaku tampil di props halaman (`auth.user.name`). Alasan: 06-testing-konvensi.md §Nilai tetap pada test pencarian (D-548).
+    $this->makeBranch = fn (string $name, string $timezone = 'Asia/Jakarta'): Branch => Branch::factory()->create(['name' => $name, 'address' => 'Jl. Uji No. 1', 'timezone' => $timezone]);
     $this->makeDoctor = function (string $name, Branch $branch): Doctor {
-        $doctor = User::factory()->doctor()->withCurrentConsent()->create()->doctor()->sole();
+        $doctor = User::factory()->doctor()->withCurrentConsent()->create(['name' => 'Akun Dokter Uji'])->doctor()->sole();
         $doctor->update(['display_name' => $name, 'late_after_minutes' => 15]);
         DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
 
@@ -53,9 +55,9 @@ beforeEach(function () {
     $this->hidden = 'Asisten Rina Uji juga bertugas di cabang lain pada jam ini.';
     $this->created = 'Jadwal rutin berhasil ditambahkan.';
     $this->actor = fn (string $kind): User => match ($kind) {
-        'superadmin' => tap(User::factory()->withCurrentConsent()->create(), fn (User $user) => $user->assignRole('superadmin')),
-        'admin kedua cabang' => User::factory()->withCurrentConsent()->adminOf($this->padang, $this->bukittinggi)->create(),
-        'admin Padang saja' => User::factory()->withCurrentConsent()->adminOf($this->padang)->create(),
+        'superadmin' => tap(User::factory()->withCurrentConsent()->create(['name' => 'Akun Superadmin Uji']), fn (User $user) => $user->assignRole('superadmin')),
+        'admin kedua cabang' => User::factory()->withCurrentConsent()->adminOf($this->padang, $this->bukittinggi)->create(['name' => 'Akun Admin Dua Cabang Uji']),
+        'admin Padang saja' => User::factory()->withCurrentConsent()->adminOf($this->padang)->create(['name' => 'Akun Admin Satu Cabang Uji']),
         'dokter pemilik' => $this->sari->user,
         'asisten lain tanpa akses' => ($this->assign)('Dina Uji', $this->sari, $this->padang)->assistantUser,
         'asisten lain berhak' => tap(($this->assign)('Dina Uji', $this->sari, $this->padang)->assistantUser, fn () => ($this->assign)('Dina Uji', $this->budi, $this->bukittinggi)),
