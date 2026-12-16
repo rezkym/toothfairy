@@ -68,11 +68,12 @@ it('PK-26, D-529: asisten tanpa penugasan ke dokter itu (Dewi) menerima daftar k
     expect($needsAttention['rows'])->toBe([])->and($needsAttention['total'])->toBe(0);
 });
 
-it('PK-26: tanpa izin schedules.manage prop tidak dikirim', function () {
+// PK-38 mengganti harapan lama (`needsAttention` tidak ada sama sekali) menurut project_doc/domains/04-booking/spec.md §4.13 butir 6.
+it('PK-26, PK-38: tanpa izin schedules.manage kunci needsAttention.sessions tidak dikirim', function () {
     ($this->withPatients)(($this->makeSession)());
     Role::findByName('assistant')->revokePermissionTo('schedules.manage');
 
-    expect(($this->calendar)($this->rina))->not->toHaveKey('needsAttention');
+    expect(($this->calendar)($this->rina)['needsAttention'])->not->toHaveKey('sessions')->toHaveKey('appointments');
 });
 
 it('PK-26: sesi tanpa pemakai kuota, Dibatalkan, atau berakhir tidak masuk total', function () {

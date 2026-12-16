@@ -148,11 +148,13 @@ it('PK-26: Admin cabang melihat sesi cabangnya saja dan Superadmin melihat semua
         ->and(array_column(($this->dashboard)($superadmin)['needsAttention']['sessions']['rows'], 'session_id'))->toBe([$inBranch->id, $elsewhere->id]);
 });
 
-it('PK-26: tanpa izin schedules.manage prop tidak dikirim', function () {
+// PK-38 mengganti harapan lama (`needsAttention` tidak ada sama sekali) menurut project_doc/domains/04-booking/spec.md §4.13 butir 6:
+// baris pasien tersisa (jenis kedua) tampil bagi pemegang hak antrean tanpa `schedules.manage`, jadi hanya kunci `sessions` yang tidak dikirim.
+it('PK-26, PK-38: tanpa izin schedules.manage kunci needsAttention.sessions tidak dikirim', function () {
     ($this->withPatients)(($this->makeSession)());
     Role::findByName('doctor')->revokePermissionTo('schedules.manage');
 
-    expect(($this->dashboard)())->not->toHaveKey('needsAttention');
+    expect(($this->dashboard)()['needsAttention'])->not->toHaveKey('sessions')->toHaveKey('appointments');
 });
 
 it('PK-26, D-529: urut mulai sesi lalu id, paling banyak lima baris, total menghitung semua', function () {
