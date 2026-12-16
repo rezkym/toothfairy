@@ -195,6 +195,7 @@ Skrip pendukung hanya ada di `tests/Support/`, tidak ikut kode produksi. Detail 
 | `AuditRetentionLockedReadTest.php` | tanpa skrip (pendengar query + koneksi kedua dalam satu proses: tulis commit tepat di antara snapshot dan kunci) | [10-reports-audit](domains/10-reports-audit/tests.md) |
 | `ParallelPatientOverlapTest.php` | `attempt-overlap-booking.php` | [04-booking](domains/04-booking/tests.md) |
 | `ParallelCallTest.php` | `attempt-call.php` | [05-queue](domains/05-queue/tests.md) |
+| `ParallelAppointmentLockOrderTest.php` | `attempt-appointment-lock-order.php` (urutan antarproses lewat berkas penanda dengan batas tunggu satu detik) | [04-booking](domains/04-booking/tests.md) |
 | `ParallelScheduleReconciliationTest.php` | `attempt-schedule-reconciliation.php` (urutan antarproses tetap lewat berkas penanda; percobaan habis memakai koneksi kedua) | [03-schedule-sessions](domains/03-schedule-sessions/tests.md) |
 | `FactoryNumberingTest.php` | tanpa skrip (factory dipanggil dari test, tanpa transaksi test) | [04-booking](domains/04-booking/tests.md), [06-clinical-records](domains/06-clinical-records/tests.md), [11-admin-settings](domains/11-admin-settings/tests.md) |
 

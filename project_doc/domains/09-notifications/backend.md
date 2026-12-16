@@ -230,7 +230,7 @@ Jenis perubahan yang punya pesan:
 | DISETUJUI | Pendaftaran disetujui | tidak; persetujuan tidak punya isian alasan (`ApproveAppointment::handle(Appointment, User)`) |
 | DITOLAK | Pendaftaran ditolak | ya, alasan penolakan wajib (`RejectAppointment.php:27`) |
 | DIPINDAHKAN (termasuk jam sesi berubah) | Jadwal dipindah, atau jam sesi berubah | ya untuk pindah jadwal oleh petugas (aturan disetujui: alasan wajib di semua jalur, aturannya milik [04-booking/spec.md](../04-booking/spec.md) §4; belum diterapkan di kode: parameter `?string $reason = null` opsional di `RescheduleAppointment.php:34`); perubahan jam sesi: isian Alasan opsional (aturan disetujui; tidak ada isian alasan di kode sekarang, `SaveSession.php`) |
-| DIBATALKAN oleh petugas | Petugas membatalkan | ya, alasan wajib (`CancelAppointment.php:31-33`) |
+| DIBATALKAN oleh petugas | Petugas membatalkan | ya, alasan wajib (`CancelAppointment.php:38-40`) |
 | DIBATALKAN karena belum disetujui sebelum batas waktu | Pembatalan otomatis sistem | tidak; aksi sistem tanpa petugas |
 | DIBATALKAN karena sesi dibatalkan | Sesi dibatalkan dan pendaftaran aktif dibatalkan | ya bila petugas mengisi Alasan (opsional; aturan disetujui, tidak ada isian alasan di kode sekarang) |
 | TIDAK HADIR | Petugas menandai Tidak Hadir | tidak; `MarkAppointmentNoShow::handle(Appointment, User)` tanpa isian alasan |
