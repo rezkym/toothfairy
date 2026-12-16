@@ -306,7 +306,7 @@ Test wajib keamanan dan tampilan ditulis di `tests.md` §2 domain pemilik, tidak
 
 Keadaan terkini yang perlu diketahui saat menelusuri penempatan:
 
-- Test toleransi pasien terlambat (pengaturan dokter) (`tests/Feature/Schedules/DoctorLateToleranceTest.php`, `ScheduleLateTolerancePropsTest.php`) dicatat di domain 03 ([domains/03-schedule-sessions/tests.md](domains/03-schedule-sessions/tests.md)). Aturan batas toleransi yang disetujui (belum di kode; pekerjaan terpisah): [domains/03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md).
+- Test toleransi pasien terlambat (pengaturan dokter) (`tests/Feature/Schedules/DoctorLateToleranceTest.php`, `ScheduleLateTolerancePropsTest.php`, `LateToleranceLimitTest.php`, `FirstScheduleToleranceTest.php`) dan test batas lama sesi (`SessionLengthLimitTest.php`) dicatat di domain 03 ([domains/03-schedule-sessions/tests.md](domains/03-schedule-sessions/tests.md)); aturannya: [domains/03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md).
 - Seeder uji jadwal dan sesi dicatat di domain 03 dan ditautkan ke domain 04.
 - Pola `afterCommit` dicatat di domain 03 dan ditautkan dari domain 09.
 

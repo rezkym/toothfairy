@@ -150,7 +150,7 @@ Catatan matriks:
 - Baris Admin cabang untuk membuat akun, menambah dokter, mengubah data cabang (zona waktu dan status), dan mengundang asisten sudah berlaku di aplikasi (D-627, D-628, §4.3). Admin cabang tidak mengatur akun Admin lain dan tidak membaca atau mengubah rekam medis.
 - Baris jadwal mundur: aturan pasangnya milik [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md#jadwal-mundur); izin dasarnya sama dengan baris antrean. Aplikasi belum memiliki jadwal mundur.
 - Zona waktu cabang diubah Superadmin atau Admin cabang (cabangnya) dan hanya bila cabang belum punya sesi mendatang, termasuk sesi Dibatalkan ([§4.6](spec-aturan-operasional.md#46-kelola-cabang-dokter-dan-cabang-praktik)).
-- Jam buka cabang (per hari dan pengecualian per tanggal): Superadmin semua cabang, Admin cabang hanya cabangnya ([§4.14](spec-aturan-operasional.md#414-jam-buka-cabang)); baris Jam buka cabang di matriks. Pengaturannya sudah ada (`BranchPolicy::manageOpeningHours`); mengubah jam buka belum memengaruhi sesi apa pun.
+- Jam buka cabang (per hari dan pengecualian per tanggal): Superadmin semua cabang, Admin cabang hanya cabangnya ([§4.14](spec-aturan-operasional.md#414-jam-buka-cabang)); baris Jam buka cabang di matriks. Pengaturannya sudah ada (`BranchPolicy::manageOpeningHours`); mengubah jam buka belum memengaruhi sesi apa pun; jam buka baru dipakai untuk batas lama sesi di luar blok jadwal dokter (domain 03, D-647).
 
 ### 4.3 Admin cabang
 
@@ -227,8 +227,8 @@ revoked ──terima undangan baru (baris sama)──► pending_configuration
 | Petugas | Asisten **atau** dokter yang menjalankan tugas operasional. |
 | Cabang praktik | Pasangan dokter–cabang (`doctor_branches`); aktif atau nonaktif. |
 | Praktik | Pasangan dokter + cabang sebagai satuan hak operasi. Praktik sah bila pasangan, dokter, dan cabang aktif; dokter nonaktif menutup praktiknya di semua jalur. Predikat `User::canOperatePractice` dan scope `DoctorBranch::scopeOperableBy` memakai satu syarat yang sama. Daftar klinis asisten (kunjungan, permintaan perubahan rekam medis) dan opsi dokter pada delegasi edit memakai syarat yang sama ([spec-aturan-operasional.md §4.5](spec-aturan-operasional.md#45-dokter-asisten-dan-akun-berperan-ganda)). |
-| Jam buka cabang | Jam buka tiap hari dalam seminggu milik cabang, dibaca dalam zona waktu cabang ([§4.14](spec-aturan-operasional.md#414-jam-buka-cabang)). Tabel dan pengaturannya sudah ada; belum dipakai aturan sesi. |
-| Pengecualian jam buka | Penyimpangan jam buka cabang pada satu tanggal: tutup (libur) atau buka lebih lama; mengalahkan jam mingguan pada tanggal itu. Sudah ada di aplikasi; belum dipakai aturan sesi. |
+| Jam buka cabang | Jam buka tiap hari dalam seminggu milik cabang, dibaca dalam zona waktu cabang ([§4.14](spec-aturan-operasional.md#414-jam-buka-cabang)). Tabel dan pengaturannya sudah ada; baru dipakai aturan lama sesi (domain 03, D-647). |
+| Pengecualian jam buka | Penyimpangan jam buka cabang pada satu tanggal: tutup (libur) atau buka lebih lama; mengalahkan jam mingguan pada tanggal itu. Sudah ada di aplikasi; baru dipakai aturan lama sesi (domain 03, D-647). |
 | Undangan / kode join | Kode 8 karakter yang dibuat dokter, atau Admin cabang untuk dokter di cabangnya, untuk mengajak asisten; masa berlaku 1–30 hari (bawaan 7), sekali pakai. |
 | Penugasan (assignment) | Relasi dokter–asisten per cabang (many-to-many), berstatus `AssignmentStatus`. |
 | Onboarding | Langkah wajib asisten pada penugasan pertama: undangan, toleransi dokter, jadwal praktik. |
