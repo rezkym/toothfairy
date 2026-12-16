@@ -62,11 +62,21 @@ Keputusan lain yang memakai pola yang sama dan teksnya ditulis di domain pemilik
 
 ### Peringatan bentrok tugas asisten
 
-Tampilkan **"Asisten X juga bertugas untuk dokter Y di cabang Z pada jam ini"** sebagai peringatan. Simpan sesi tetap dapat dilanjutkan.
-- Peringatan hanya untuk bentrok di **cabang lain**; bentrok di cabang yang sama tanpa peringatan.
-- Saat asisten sendiri menerima undangan yang menimbulkan bentrok, peringatan tampil kepada asisten itu (pihak yang menyimpan).
+Peringatan tampil sebagai **satu toast `warning`** (komponen toast yang ada) sesudah simpanan berhasil, berisi kalimat berhasil biasa lalu kalimat peringatan, dipisah satu spasi. Simpanan tidak ditolak.
 
-Aturan milik [03-schedule-sessions/spec.md](../domains/03-schedule-sessions/spec.md) §4 dan [02-access-organization/spec.md](../domains/02-access-organization/spec.md). Penyimpanan jadwal dan sesi di `app/Actions/Schedules/SavePracticeSchedule.php:31–76` dan `app/Actions/Schedules/SaveSession.php:41–82` belum menyediakan pesan ini. Pekerjaan terpisah, lihat [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah).
+| Bentuk | Kapan | Kalimat |
+|---|---|---|
+| Bernama lengkap | Yang menyimpan berhak atas praktik lawan (aturan `canOperatePractice`; Superadmin selalu) | "Asisten {nama} juga bertugas untuk {nama dokter} di cabang {nama cabang} pada jam ini." |
+| Tersembunyi | Yang menyimpan tidak berhak atas praktik lawan | "Asisten {nama} juga bertugas di cabang lain pada jam ini." (tanpa nama dokter dan cabang) |
+| Diri sendiri | Yang menyimpan adalah asisten itu | "Anda juga bertugas untuk {nama dokter} di cabang {nama cabang} pada jam ini." |
+
+Contoh: "Jadwal rutin berhasil ditambahkan. Asisten Rina juga bertugas untuk drg. Budi di cabang Bukittinggi pada jam ini." Nama dokter sudah memuat gelar; nama cabang ditulis apa adanya.
+- Satu kalimat per pasangan asisten, dokter lawan, dan cabang lawan; bentuk tersembunyi disatukan per asisten. Paling banyak tiga kalimat (urut nama asisten, dokter, cabang), sisanya satu kalimat "dan {n} lainnya." ({n} menghitung kalimat yang tidak ditampilkan).
+- Peringatan hanya untuk bentrok di **cabang lain**; bentrok di cabang yang sama tanpa peringatan.
+- Saat asisten sendiri menerima undangan atau menyelesaikan onboarding yang menimbulkan bentrok, peringatan tampil kepada asisten itu (pihak yang menyimpan).
+- Teks tidak masuk log, catatan aktivitas, maupun notifikasi (D-244, D-649).
+
+Aturan milik [03-schedule-sessions/spec.md](../domains/03-schedule-sessions/spec.md) §4 (D-649, D-650) dan [02-access-organization/spec-aturan-operasional.md](../domains/02-access-organization/spec-aturan-operasional.md#410-penugasan-asisten-dan-onboarding). Terpasang: `lang/id/assistant-clashes.php`, disusun `app/Support/AssistantClashWarning.php`, dipanggil `PracticeScheduleController`, `SessionController`, `AssignmentOnboardingController`, dan `AssistantInviteController`.
 
 Untuk jalur pasien sendiri dan aturan privasi pesannya, lihat [01-auth-account/ui.md](../domains/01-auth-account/ui.md) dan [04-booking/ui.md](../domains/04-booking/ui.md).
 
