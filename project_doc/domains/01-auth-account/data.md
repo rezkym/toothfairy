@@ -24,7 +24,7 @@ Kolom wajib dan tanpa default kecuali dinyatakan lain. Kolom `id` bertipe BIGINT
 
 **Tabel `sessions`.** Driver sesi aplikasi adalah `database` (`config/session.php:21`), sehingga setiap permintaan menulis ulang baris sesinya tanpa kunci. Pada permintaan paralel, flash dapat hilang. Data medis tidak disimpan di tabel ini dan tidak terdampak. Frekuensi kejadian belum diukur; tidak ada perubahan kode sekarang ([OQ-111](../../09-open-items.md#oq-111), lihat [spec §8](spec.md#8-hal-terbuka)).
 
-Migrasi skema terdapat pada `0001_01_01_000000_create_users_table.php`, `2026_11_07_151910_update_users_table.php`, `2026_11_07_152835_create_patients_table.php`, `2026_11_07_153653_create_consents_table.php`, `2026_11_08_000000_drop_email_from_users_table.php`, `2026_11_13_090000_create_otp_challenges_table.php`, `2026_11_13_100000_create_manual_password_resets_table.php`, dan `2026_11_14_090000_add_is_primary_superadmin_to_users_table.php`, dan `2026_12_15_120000_add_created_for_branch_id_to_users_table.php`, di `database/migrations/`.
+Migrasi skema terdapat pada `0001_01_01_000000_create_users_table.php`, `2026_11_07_151910_update_users_table.php`, `2026_11_07_152835_create_patients_table.php`, `2026_11_07_153653_create_consents_table.php`, `2026_11_08_000000_drop_email_from_users_table.php`, `2026_11_13_090000_create_otp_challenges_table.php`, `2026_11_13_100000_create_manual_password_resets_table.php`, `2026_11_14_090000_add_is_primary_superadmin_to_users_table.php`, dan `2026_12_15_120000_add_created_for_branch_id_to_users_table.php`, di `database/migrations/`.
 
 ## 2. Invarian
 

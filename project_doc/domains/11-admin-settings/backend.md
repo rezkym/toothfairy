@@ -73,7 +73,7 @@ Kuota awal dan batas maksimal dikirim sebagai angka (teks angka seperti `'15'` d
 
 **Batas atas kuota pada form petugas.** Empat FormRequest staf menolak kuota di atas batas maksimal cabang (`Staff/UpdateSessionRequest`, `Staff/StoreManualSessionRequest`, `Staff/SavePracticeScheduleRequest`, `Staff/CompleteAssignmentOnboardingRequest`) lewat `BranchSessionQuotas::capacityError` di `after()` dengan pesan `sessions.capacity_above_branch_max`; kontraknya dimiliki [03-schedule-sessions/backend.md](../03-schedule-sessions/backend.md) §2 [D-626]. Angka 65535 hanya tinggal sebagai batas atas isian batas maksimal (`BranchSessionQuotas::COLUMN_LIMIT`), sama dengan batas kolom `unsignedSmallInteger` pada `appointment_sessions.capacity` dan `practice_schedules.default_capacity`.
 
-Batas 65535 yang sama ada pada `session_duration_minutes` (`SavePracticeScheduleRequest.php:35`, `CompleteAssignmentOnboardingRequest.php:69`) dan `late_after_minutes` (`CompleteAssignmentOnboardingRequest.php:60`, `UpdateDoctorLateToleranceRequest.php:21`). Itu milik [03-schedule-sessions](../03-schedule-sessions/backend.md); domain ini tidak mengubah angkanya.
+Batas 65535 yang sama ada pada `session_duration_minutes` (`SavePracticeScheduleRequest.php:35`, `CompleteAssignmentOnboardingRequest.php:69`) dan `late_after_minutes` (`CompleteAssignmentOnboardingRequest.php:60`, `UpdateDoctorLateToleranceRequest.php:21`, `SavePracticeScheduleRequest.php:39`, `StoreManualSessionRequest.php:32`). Itu milik [03-schedule-sessions](../03-schedule-sessions/backend.md); domain ini tidak mengubah angkanya.
 
 ### B. Rancangan disetujui
 

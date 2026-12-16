@@ -123,13 +123,13 @@ Domain ini **tidak punya Policy**. Otorisasi memakai izin Spatie (Gate) dan ling
 | Izin halaman | `reports.view`, `reports.export`, `audit-log.view`; keempat peran petugas memilikinya (asisten, dokter, admin, superadmin), pasien tidak | `database/seeders/RoleAndPermissionSeeder.php:32,33,38` |
 | FormRequest | `Gate::authorize(...)` → 403 bila tanpa izin | §2 |
 | Action | `Gate::forUser($actor)->authorize(...)` ulang di `BuildOperationalReport:32` dan `ExportOperationalReport:37` | §3 |
-| Lingkup data laporan | `Appointment::operableBy($actor, 'reports.view')` dan `DoctorBranch::operableBy` | `app/Models/Appointment.php:113–128`, `app/Models/DoctorBranch.php:21–51` |
+| Lingkup data laporan | `Appointment::operableBy($actor, 'reports.view')` dan `DoctorBranch::operableBy` | `app/Models/Appointment.php:122–139`, `app/Models/DoctorBranch.php:21–51` |
 | Lingkup audit | `AuditLogViewerScope` (menentukan peran), `BranchAuditScope`, `PracticeAuditScope` | §4.2 |
 | Hak baca klinis | `User::mayViewClinicalRecords()` (bukan Superadmin, role dokter atau asisten, dan `medical-records.view`) | `app/Models/User.php:111–114` |
 
 ### 4.1 Lingkup laporan
 
-- Superadmin: tanpa batas pasangan; selain itu, `DoctorBranch::scopeOperableBy` hanya menyertakan pasangan dokter–cabang yang aktif (pasangan, cabang, dan dokter aktif) yang (a) milik dokter itu, (b) penugasan aktif asisten, atau (c) cabang Admin (`DoctorBranch.php:21–51`). `Appointment::scopeOperableBy` menambah syarat sesi pendaftaran berada pada pasangan itu (`Appointment.php:113–128`).
+- Superadmin: tanpa batas pasangan; selain itu, `DoctorBranch::scopeOperableBy` hanya menyertakan pasangan dokter–cabang yang aktif (pasangan, cabang, dan dokter aktif) yang (a) milik dokter itu, (b) penugasan aktif asisten, atau (c) cabang Admin (`DoctorBranch.php:21–51`). `Appointment::scopeOperableBy` menambah syarat sesi pendaftaran berada pada pasangan itu (`Appointment.php:122–139`).
 - Pencabutan penugasan berlaku langsung pada permintaan berikutnya (tanpa cache).
 - Opsi filter dokter dan cabang di halaman dibatasi lingkup yang sama (`ReportController::options`, `:61–77`); Superadmin melihat semua cabang dan dokter.
 

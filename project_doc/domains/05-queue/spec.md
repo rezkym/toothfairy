@@ -50,7 +50,7 @@ Definisi hak dan rencana penerapan hak berbasis peran ada di [akses organisasi](
 | LIVE-05 | Versi respons polling dijaga agar data lama tidak menimpa data yang lebih baru. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | LIVE-06 | Komponen memberi indikator saat data basi. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | SCHED-14 | Antrean memakai satu nilai toleransi per dokter. Pengaturan dan audit dirujuk di §4. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
-| BOOK-03 | Definisi pendaftaran aktif dan dampak pengembalian kuota Tidak Hadir pada batas satu pendaftaran aktif per pasien per sesi ada di [pendaftaran](../04-booking/spec.md#3-kebutuhan). | [tests.md §1](tests.md#1-tc-prd--berkas-test) untuk perilaku antrean. Dampak aturan baru terhadap BOOK-03 belum ada test. |
+| BOOK-03 | Definisi pendaftaran aktif dan dampak pengembalian kuota Tidak Hadir pada batas satu pendaftaran aktif per pasien per sesi ada di [pendaftaran](../04-booking/spec.md#3-kebutuhan). | [tests.md §1](tests.md#1-tc-prd--berkas-test) untuk perilaku antrean. Dampaknya terhadap BOOK-03 (pasien Tidak Hadir tetap ditolak mendaftar ulang di sesi yang sama) diuji di `tests/Feature/Queue/MarkNoShowTest.php` dan dicatat di [test pendaftaran](../04-booking/tests.md#1-tc-prd--berkas-test). |
 
 ## 4. Aturan bisnis
 
@@ -114,7 +114,7 @@ Definisi, aturan pemasangan (siapa, kapan, batas menit, alasan, tawaran sesi ber
    - Jadwal mundur tidak mengubah status, nomor atau posisi pendaftaran mana pun dan tidak memindahkan atau membatalkan pendaftaran. Pengaruhnya pada antrean hanya batas Terlambat ([Evaluasi Terlambat](#evaluasi-terlambat-dalam-aplikasi)).
    - Pemasangan, perubahan dan penghapusan ikut polling yang ada, tanpa jalur polling baru. Pasien dan layar antrean umum menerima keterangan "Jadwal mundur sekitar N menit" yang hanya dibaca. Keterangan itu tidak memuat alasan, catatan, pelaku atau identitas pasien. Ringkasan publik tetap hanya membaca ([Ringkasan publik dan polling akun](#ringkasan-publik-dan-polling-akun)).
    - Panggil pertama pada sesi mengisi jam mulai praktik sebenarnya sesi itu. Panggil berikutnya tidak mengubahnya. Pengertian istilah dan letak kolom ada di domain 03 ([istilah](../03-schedule-sessions/spec.md#6-istilah--enum), [data](../03-schedule-sessions/data.md#1-tabel-milik-domain)).
-2. **Keadaan sekarang:** halaman antrean, polling petugas, ringkasan publik dan status pasien tidak memuat jadwal mundur (`StaffQueueData.php:34–38`, `SessionSummaryResource.php:24–31`, `MyAppointmentStatusResource.php:20–25`). `StartAppointmentService` membuat `visits.started_at` tetapi tidak mengisi jam apa pun pada sesi (`StartAppointmentService.php:34–43`). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+2. **Keadaan sekarang:** halaman antrean, polling petugas, ringkasan publik dan status pasien tidak memuat jadwal mundur (`StaffQueueData.php:34–38`, `SessionSummaryResource.php:24–31`, `MyAppointmentStatusResource.php:20–25`). `StartAppointmentService` membuat `visits.started_at` tetapi tidak mengisi jam apa pun pada sesi (`StartAppointmentService.php:42–50`). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
 ### Lewat jam praktik
 
