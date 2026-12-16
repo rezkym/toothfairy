@@ -51,7 +51,7 @@ export function NeedsAttentionAppointmentList({
                     >
                         <div className="min-w-0 space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-medium break-words">
+                                <span className="text-sm font-medium break-words">
                                     {row.patient_name}
                                 </span>
                                 <span className="text-sm tabular-nums">
