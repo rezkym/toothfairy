@@ -172,6 +172,10 @@ Urutan jalan gelombang 3 (paling banyak dua mandor bersamaan): paket `G3-pasien`
 | PK-58 | Sesi wajib di dalam jam buka cabang | Jadwal, sesi, dan pendaftaran | G3 | G3-jadwal | PK-15 | belum |
 | PK-59 | Urutan aria-describedby galat lalu bantuan di form delegasi dan isian kuota | Desain dan engineering | G2 | G2-cabang | — | di staging |
 | PK-60 | Policy persetujuan perubahan rekam medis memakai titik keputusan peran VisitPolicy | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
+| PK-61 | Keterangan "Terakhir diubah" tabel kuota cabang pindah ke bawah nama cabang | Desain dan engineering | G3 | G3-mundur | — | belum |
+| PK-62 | Urutan kunci basis data onboarding asisten disamakan dengan ubah toleransi dan ubah cabang dokter | Jadwal, sesi, dan pendaftaran | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
+| PK-63 | Hubungan galat dan bantuan untuk pembaca layar di unggah berkas kunjungan dan form akses pengguna | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
+| PK-64 | Periksa daftar lain berteks "Tampilkan selengkapnya" terhadap lebar kolom yang berubah | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
 
 ### Catatan butir
 
