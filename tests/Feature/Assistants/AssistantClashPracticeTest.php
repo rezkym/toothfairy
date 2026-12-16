@@ -37,8 +37,8 @@ beforeEach(function () {
         'doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'day_of_week' => $day,
         'start_time' => "{$start}:00", 'end_time' => "{$end}:00", 'session_duration_minutes' => 60, 'default_capacity' => 5,
     ]);
-    $this->padang = Branch::factory()->create(['name' => 'Padang Uji', 'timezone' => 'Asia/Jakarta']);
-    $this->bukittinggi = Branch::factory()->create(['name' => 'Bukittinggi Uji', 'timezone' => 'Asia/Jakarta']);
+    $this->padang = Branch::factory()->withOpeningHours()->create(['name' => 'Padang Uji', 'timezone' => 'Asia/Jakarta']);
+    $this->bukittinggi = Branch::factory()->withOpeningHours()->create(['name' => 'Bukittinggi Uji', 'timezone' => 'Asia/Jakarta']);
     BranchSessionQuota::factory()->create(['branch_id' => $this->bukittinggi->id, 'initial_capacity' => 7, 'max_capacity' => 10]);
     $this->sari = ($this->makeDoctor)('drg. Sari Uji', $this->padang);
     $this->budi = ($this->makeDoctor)('drg. Budi Uji', $this->bukittinggi);

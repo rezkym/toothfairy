@@ -24,7 +24,7 @@ beforeEach(function () {
     $this->owner = User::factory()->doctor()->withCurrentConsent()->create();
     $this->doctor = $this->owner->doctor()->sole();
     $this->doctor->update(['late_after_minutes' => 15]); // PK-24, D-648: toleransi terisi agar form Tambah jadwal tidak memintanya
-    $this->branch = Branch::factory()->create();
+    $this->branch = Branch::factory()->withOpeningHours()->create();
     $this->practice = DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
     BranchSessionQuota::factory()->create(['branch_id' => $this->branch->id, 'initial_capacity' => 9, 'max_capacity' => 10]);
     $this->attributes = [
@@ -186,7 +186,7 @@ it('TC-15, D-90: validasi pengecualian dan pesan Indonesia', function (array $ch
 })->with([[['date' => '2036-02-30'], 'date'], [['date' => null], 'date'], [['reason' => str_repeat('a', 256)], 'reason'], [['reason' => []], 'reason']]);
 
 it('TC-15: alasan opsional dan tanggal lampau sah, unique terpisah cabang dan dokter', function () {
-    $otherBranch = Branch::factory()->create();
+    $otherBranch = Branch::factory()->withOpeningHours()->create();
     DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $otherBranch->id]);
     ScheduleException::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'date' => '2020-01-01']);
     $this->actingAs($this->owner)->postJson(route('staff.schedule-exceptions.store'), [
@@ -265,7 +265,7 @@ it('D-90: Superadmin berizin memulihkan praktik nonaktif, admin berizin tetap ta
 });
 
 it('TC-11/15, D-90: input tanggal duplikat di luar scope tetap 404 tanpa membocorkan pengecualian', function () {
-    $otherBranch = Branch::factory()->create();
+    $otherBranch = Branch::factory()->withOpeningHours()->create();
     DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $otherBranch->id]);
     $exception = ScheduleException::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $otherBranch->id, 'date' => '2036-11-10']);
     $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create();

@@ -23,7 +23,7 @@ beforeEach(function () {
     $this->owner = User::factory()->doctor()->withCurrentConsent()->create();
     $doctor = $this->owner->doctor()->sole();
     $doctor->update(['late_after_minutes' => 15]); // PK-24, D-648: toleransi terisi agar form Tambah jadwal dan Buat sesi manual tidak memintanya
-    [$this->first, $this->second] = Branch::factory()->count(2)->create()->each(
+    [$this->first, $this->second] = Branch::factory()->withOpeningHours()->count(2)->create()->each(
         fn (Branch $branch) => DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]),
     )->all();
     $this->session = fn (Branch $branch, string $start, string $end): array => ['session', [

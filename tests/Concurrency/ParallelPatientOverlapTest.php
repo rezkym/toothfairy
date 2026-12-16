@@ -25,7 +25,7 @@ beforeEach(function () {
     $this->patient = Patient::factory()->create(['account_user_id' => $this->owner->id]);
     $this->makeSession = function (string $startsAt, string $endsAt, ?int $doctorId = null): AppointmentSession {
         $doctor = $doctorId === null ? User::factory()->doctor()->create()->doctor()->sole() : null;
-        $branch = Branch::factory()->create(['timezone' => 'Asia/Jakarta']);
+        $branch = Branch::factory()->withOpeningHours()->create(['timezone' => 'Asia/Jakarta']);
         $session = AppointmentSession::factory()->create([
             'doctor_id' => $doctorId ?? $doctor->id, 'branch_id' => $branch->id, 'starts_at' => $startsAt, 'ends_at' => $endsAt,
         ]);

@@ -24,7 +24,7 @@ beforeEach(function () {
     $this->travelTo(now()->setDateTime(2036, 11, 9, 3, 0));
     $this->assistant = User::factory()->withCurrentConsent()->create();
     $this->doctor = Doctor::factory()->create(['late_after_minutes' => null]);
-    $this->branch = Branch::factory()->create(['timezone' => 'Asia/Jakarta']);
+    $this->branch = Branch::factory()->withOpeningHours()->create(['timezone' => 'Asia/Jakarta']);
     $this->practice = DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
     $this->assignment = DoctorAssistantAssignment::factory()->create([
         'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'assistant_user_id' => $this->assistant->id,
@@ -62,7 +62,7 @@ it('TC-13, D-92: jadwal nonaktif atau pasangan dokter cabang lain tidak memenuhi
     if ($scheduleScope !== 'none') {
         PracticeSchedule::factory()->create([
             'doctor_id' => $scheduleScope === 'other_doctor' ? Doctor::factory()->create()->id : $this->doctor->id,
-            'branch_id' => $scheduleScope === 'other_branch' ? Branch::factory()->create()->id : $this->branch->id,
+            'branch_id' => $scheduleScope === 'other_branch' ? Branch::factory()->withOpeningHours()->create()->id : $this->branch->id,
             'is_active' => $scheduleScope !== 'inactive',
         ]);
     }

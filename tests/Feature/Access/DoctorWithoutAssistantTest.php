@@ -16,7 +16,7 @@ use App\Models\Visit;
 it('TC-50, D-120: dokter tanpa asisten menyetujui dan menolak pendaftaran praktiknya', function () {
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
     $doctor = $owner->doctor()->sole();
-    $branch = Branch::factory()->create();
+    $branch = Branch::factory()->withOpeningHours()->create();
     DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
     $session = AppointmentSession::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
     $approved = Appointment::factory()->create(['appointment_session_id' => $session->id]);
@@ -37,7 +37,7 @@ it('TC-50, ACCESS-11: dokter tanpa asisten membuat mengubah dan menonaktifkan ja
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
     $doctor = $owner->doctor()->sole();
     $doctor->update(['late_after_minutes' => 15]); // PK-24, D-648: toleransi terisi agar form Tambah jadwal dan Buat sesi manual tidak memintanya
-    $branch = Branch::factory()->create();
+    $branch = Branch::factory()->withOpeningHours()->create();
     DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
     $this->actingAs($owner)->post(route('staff.schedules.store'), [
         'doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'day_of_week' => 7,
@@ -56,7 +56,7 @@ it('TC-50, ACCESS-11: dokter tanpa asisten membuat mengubah dan menonaktifkan ja
 it('TC-50, D-147: dokter tanpa asisten check-in, memanggil, dan menyelesaikan antrean sesinya sendiri', function () {
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
     $doctor = $owner->doctor()->sole();
-    $branch = Branch::factory()->create();
+    $branch = Branch::factory()->withOpeningHours()->create();
     DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
     $session = AppointmentSession::factory()->running()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
     $appointment = Appointment::factory()->registered()->create(['appointment_session_id' => $session->id]);

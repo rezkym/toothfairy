@@ -21,7 +21,7 @@ function scheduleDoctor(string $branchName = 'Cabang Cempaka', string $timezone 
 {
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
     $owner->doctor->update(['display_name' => 'drg. Heidi Mariska', 'late_after_minutes' => $lateAfterMinutes]);
-    $branch = Branch::factory()->create(['name' => $branchName, 'timezone' => $timezone]);
+    $branch = Branch::factory()->withOpeningHours()->create(['name' => $branchName, 'timezone' => $timezone]);
     BranchSessionQuota::factory()->create(['branch_id' => $branch->id, 'initial_capacity' => 9, 'max_capacity' => 10]);
     DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
     test()->actingAs($owner);
@@ -191,7 +191,7 @@ it('SCHED-03, D-90, D-91: tambah jadwal menyimpan, menampilkan toast, dan baris 
 it('SCHED-10, PK-10, D-516, D-531, D-649, D-650: tambah jadwal yang beririsan dengan tugas asisten di cabang lain tetap tersimpan dan memberi satu toast peringatan tanpa nama dokter dan cabang lain', function () {
     $owner = scheduleDoctor();
     $practice = DoctorBranch::query()->where('doctor_id', $owner->doctor->id)->firstOrFail();
-    $budiBranch = Branch::factory()->create(['name' => 'Cabang Lawan', 'timezone' => 'Asia/Jakarta']);
+    $budiBranch = Branch::factory()->withOpeningHours()->create(['name' => 'Cabang Lawan', 'timezone' => 'Asia/Jakarta']);
     $budi = User::factory()->doctor()->withCurrentConsent()->create()->doctor;
     $budi->update(['display_name' => 'drg. Budi Lawan', 'late_after_minutes' => 15]);
     DoctorBranch::factory()->create(['doctor_id' => $budi->id, 'branch_id' => $budiBranch->id]);

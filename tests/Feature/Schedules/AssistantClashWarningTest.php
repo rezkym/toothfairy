@@ -27,7 +27,7 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2036-11-09 00:00:00', 'UTC'));
     // Nama dan alamat tetap (bukan Faker): daftar nama dan kota Faker `id_ID` memuat 'Budi' dan 'Bukittinggi', kata yang dicari asersi privasi di bawah,
     // dan nama pelaku tampil di props halaman (`auth.user.name`). Alasan: 06-testing-konvensi.md §Nilai tetap pada test pencarian (D-548).
-    $this->makeBranch = fn (string $name, string $timezone = 'Asia/Jakarta'): Branch => Branch::factory()->create(['name' => $name, 'address' => 'Jl. Uji No. 1', 'timezone' => $timezone]);
+    $this->makeBranch = fn (string $name, string $timezone = 'Asia/Jakarta'): Branch => Branch::factory()->withOpeningHours()->create(['name' => $name, 'address' => 'Jl. Uji No. 1', 'timezone' => $timezone]);
     $this->makeDoctor = function (string $name, Branch $branch): Doctor {
         $doctor = User::factory()->doctor()->withCurrentConsent()->create(['name' => 'Akun Dokter Uji'])->doctor()->sole();
         $doctor->update(['display_name' => $name, 'late_after_minutes' => 15]);
