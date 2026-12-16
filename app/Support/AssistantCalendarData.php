@@ -79,7 +79,7 @@ class AssistantCalendarData
 
         return [
             'reminder_count' => $this->dashboardData->reminderCount($user),
-            'needs_attention' => ['sessions' => $this->needsAttention->build($user), 'appointments' => $this->remainingPatients->build($user)],
+            'needs_attention' => $this->attentionCards($user),
             'filters' => ['date' => $date, 'view' => $view, 'doctor_id' => $doctorId],
             'practices' => $practices,
             'timezone' => $timezone, 'today' => $today,
@@ -88,6 +88,20 @@ class AssistantCalendarData
                 ->flatMap(fn (array $entry): Collection => $entry['appointments'])->unique('id')->count(),
             'columns' => $columns,
         ];
+    }
+
+    /**
+     * Kartu "perlu ditangani" di kalender hanya bagi pemegang `schedules.manage` (domains/08-assistant-calendar/spec.md §4.14 butir 4, D-529);
+     * di dalamnya jenis pasien tersisa tetap dibatasi hak antrean (`queue.manage`, PK-38, D-698). Tanpa `schedules.manage` kedua jenis
+     * `null` dan query jenis kedua tidak dijalankan.
+     *
+     * @return array{sessions: array{rows: list<AppointmentSession>, total: int}|null, appointments: array{rows: list<Appointment>, total: int, canReschedule: bool}|null}
+     */
+    private function attentionCards(User $user): array
+    {
+        $sessions = $this->needsAttention->build($user);
+
+        return ['sessions' => $sessions, 'appointments' => $sessions === null ? null : $this->remainingPatients->build($user)];
     }
 
     /**
