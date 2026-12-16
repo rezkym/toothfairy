@@ -171,7 +171,7 @@ Test ditulis lebih dulu dan merah, lalu kode mengikutinya. Harapan di bawah diam
 - Kartu "Terlambat" (`ever_late`) tetap sama dengan sekarang.
 
 **Audit pembatalan sesi otomatis; riwayat jadwal mundur bukan catatan aktivitas** ([spec.md](spec.md) §4.7)
-- Setiap sesi yang dibatalkan otomatis menulis satu catatan aktivitas dengan aktor (yang mengubah jadwal, jam buka, atau pengecualian), sesi yang dibatalkan, dan alasan; sesi yang tidak dibatalkan tidak menulis catatan.
+- Sudah ada (PK-26, D-687; `tests/Feature/Schedules/SchedulePatternReconciliationTest.php` dan `tests/Feature/Admin/BranchOpeningHoursSessionCancellationTest.php`): setiap sesi yang dibatalkan otomatis menulis satu catatan aktivitas dengan aktor (yang mengubah jadwal, jam buka, atau pengecualian), sesi yang dibatalkan, dan alasan; sesi yang tidak dibatalkan tidak menulis catatan.
 - Riwayat jadwal mundur tidak menulis catatan aktivitas dan tidak terhapus oleh pembersihan catatan aktivitas, terjadwal maupun manual; test isi riwayat ada di [03-schedule-sessions/tests.md](../03-schedule-sessions/tests.md).
 
 **Test keadaan kode sekarang**
