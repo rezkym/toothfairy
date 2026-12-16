@@ -390,6 +390,37 @@ it('PK-10, D-650: jumlah query peringatan tetap walau pasangan dan dokter lawan 
     expect($count())->toBe($small);
 });
 
+it('PK-26, PK-10, D-649, D-650: peringatan tetap muncul walau sesi jadwal langsung terbit saat disimpan', function (string $path) {
+    $message = match ($path) {
+        'jadwal baru' => function (): array {
+            [, $page] = ($this->storeSchedule)(($this->actor)('superadmin'), '08:00', '11:00');
+
+            return [$page, $this->created.' '.$this->full];
+        },
+        'pola berubah', 'diaktifkan kembali' => function () use ($path): array {
+            $schedule = ($this->sariSchedule)($path === 'pola berubah' ? [] : ['start_time' => '08:00:00', 'end_time' => '11:00:00', 'is_active' => false]);
+            [, $page] = ($this->submit)(($this->actor)('superadmin'), 'patch', route('staff.schedules.update', $schedule),
+                $path === 'pola berubah' ? ['start_time' => '08:00', 'end_time' => '11:00'] : ['is_active' => true]);
+
+            return [$page, 'Jadwal rutin berhasil diperbarui. '.$this->full];
+        },
+        // Dina menyelesaikan onboarding; Rina, asisten lain di praktik itu, yang bentrok karena baris baru itu.
+        'onboarding' => function (): array {
+            $dina = ($this->assign)('Dina Uji', $this->sari, $this->padang, AssignmentStatus::PendingConfiguration);
+            [, $page] = ($this->submit)($dina->assistantUser, 'post', route('staff.onboarding.complete', $dina), [
+                'late_after_minutes' => 15, 'late_tolerance_confirmed' => true, 'schedules_confirmed' => true,
+                'practice_schedules' => [['day_of_week' => 1, 'start_time' => '08:00', 'end_time' => '11:00', 'session_duration_minutes' => 60, 'default_capacity' => 5]],
+            ]);
+
+            return [$page, trans('assistants.onboarding_completed').' '.$this->hidden];
+        },
+    };
+    [$page, $expected] = $message();
+
+    expect(AppointmentSession::query()->where('doctor_id', $this->sari->id)->where('starts_at', '2036-11-10 03:00:00')->exists())->toBeTrue();
+    ($this->expectToast)($page, 'warning', $expected);
+})->with(['jadwal baru', 'pola berubah', 'diaktifkan kembali', 'onboarding']);
+
 it('PK-10, D-516: generator tetap menerbitkan sesi kedua dokter walau asisten bentrok', function () {
     ($this->storeSchedule)(($this->actor)('superadmin'));
 
