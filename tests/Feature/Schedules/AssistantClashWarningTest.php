@@ -311,7 +311,7 @@ it('PK-10, D-650: sesi yang jamnya digeser beririsan memberi peringatan; kuota s
 
 // ------------------------------------------------------------------ bentuk toast, batas, kebocoran
 
-it('PK-10, D-650: lebih dari tiga kalimat menjadi tiga pertama menurut nama lalu "dan n lainnya."', function (int $others, string $suffix) {
+it('PK-10, D-650: lebih dari tiga kalimat menjadi tiga pertama menurut nama lalu satu kalimat "Ada n bentrok tugas asisten lainnya."', function (int $others, string $suffix) {
     $names = ['Ani Uji', 'Bayu Uji', 'Citra Uji', 'Dewi Uji', 'Eko Uji'];
     foreach (array_slice($names, 0, $others) as $name) {
         ($this->assign)($name, $this->sari, $this->padang);
@@ -323,7 +323,7 @@ it('PK-10, D-650: lebih dari tiga kalimat menjadi tiga pertama menurut nama lalu
     $sentence = fn (string $name): string => "Asisten {$name} juga bertugas untuk drg. Budi Uji di cabang Bukittinggi Uji pada jam ini.";
     $listed = collect([...array_slice($names, 0, $others), 'Rina Uji'])->sort()->values()->take(3)->map($sentence)->implode(' ');
     ($this->expectToast)($page, 'warning', $this->created.' '.$listed.$suffix);
-})->with([[2, ''], [3, ' dan 1 lainnya.'], [5, ' dan 3 lainnya.']]);
+})->with([[2, ''], [3, ' Ada 1 bentrok tugas asisten lainnya.'], [5, ' Ada 3 bentrok tugas asisten lainnya.']]);
 
 it('PK-10, D-649: beberapa bentrok tersembunyi untuk asisten yang sama menjadi satu kalimat, pasangan lain tetap kalimat sendiri', function () {
     $zona = ($this->makeBranch)('Zona Uji');

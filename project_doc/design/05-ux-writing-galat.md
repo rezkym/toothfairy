@@ -71,7 +71,7 @@ Peringatan tampil sebagai **satu toast `warning`** (komponen toast yang ada) ses
 | Diri sendiri | Yang menyimpan adalah asisten itu | "Anda juga bertugas untuk {nama dokter} di cabang {nama cabang} pada jam ini." |
 
 Contoh: "Jadwal rutin berhasil ditambahkan. Asisten Rina juga bertugas untuk drg. Budi di cabang Bukittinggi pada jam ini." Nama dokter sudah memuat gelar; nama cabang ditulis apa adanya.
-- Satu kalimat per pasangan asisten, dokter lawan, dan cabang lawan; bentuk tersembunyi disatukan per asisten. Paling banyak tiga kalimat (urut nama asisten, dokter, cabang), sisanya satu kalimat "dan {n} lainnya." ({n} menghitung kalimat yang tidak ditampilkan).
+- Satu kalimat per pasangan asisten, dokter lawan, dan cabang lawan; bentuk tersembunyi disatukan per asisten. Paling banyak tiga kalimat (urut nama asisten, dokter, cabang), sisanya satu kalimat utuh "Ada {n} bentrok tugas asisten lainnya." ({n} menghitung kalimat yang tidak ditampilkan; "bentrok tugas asisten" mengikuti judul bagian ini).
 - Peringatan hanya untuk bentrok di **cabang lain**; bentrok di cabang yang sama tanpa peringatan.
 - Saat asisten sendiri menerima undangan atau menyelesaikan onboarding yang menimbulkan bentrok, peringatan tampil kepada asisten itu (pihak yang menyimpan).
 - Teks tidak masuk log, catatan aktivitas, maupun notifikasi (D-244, D-649).

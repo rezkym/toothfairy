@@ -22,7 +22,7 @@ use Illuminate\Support\Str;
  */
 final class AssistantClashWarning
 {
-    /** Paling banyak kalimat yang ditulis; sisanya dirangkum "dan n lainnya.". */
+    /** Paling banyak kalimat yang ditulis; sisanya dirangkum satu kalimat "Ada n bentrok tugas asisten lainnya.". */
     public const MAX_LISTED_SENTENCES = 3;
 
     public function __construct(private readonly PracticeUpcomingHours $upcomingHours) {}
