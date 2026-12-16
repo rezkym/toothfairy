@@ -12,10 +12,10 @@
 - OQ terbuka tidak boleh diisi dengan tebakan. Bila sebuah pekerjaan membutuhkan jawabannya, tanyakan ke user.
 - Setiap OQ punya anchor `oq-NNN` dan satu dokumen pemilik. Dokumen lain hanya menautkan ke sini dan tidak menyalin isinya.
 - Rumusan "opsi" dan "rekomendasi" hanya ada bila bahan sumber merumuskannya; bila tidak ada, OQ ditulis tanpa opsi.
-- Nomor berikutnya: **D-654**, **DL-61**, **OQ-163**, **PK-65**. Nomor D sampai D-653 sudah dijatahkan (gelombang 1 sampai D-617, gelombang 2 D-618 sampai D-653) dan tidak dipakai ulang; nomor yang dijatahkan tetapi tidak terpakai: D-629 dan D-651 sampai D-653.
+- Nomor berikutnya: **D-705**, **DL-61**, **OQ-163**, **PK-66**. Nomor D sampai D-704 sudah dijatahkan (gelombang 1 sampai D-617, gelombang 2 D-618 sampai D-653, gelombang 3 D-654 sampai D-699, penutupan gelombang 3 D-700 sampai D-704) dan tidak dipakai ulang; nomor yang dijatahkan tetapi tidak terpakai: D-629, D-651 sampai D-653, D-673, D-700, D-703, dan D-704.
 - Cara menambah OQ: pakai nomor berikutnya (**OQ-163**), buat anchor bernama `oq-163` (elemen `a` dengan atribut `id`), tulis pertanyaan, dokumen pemilik, dan batas waktu bila ada. Satu OQ untuk satu pertanyaan.
 - OQ yang sudah dijawab user dihapus dari sini; jawabannya menjadi aturan di dokumen pemilik dan baris di "Keputusan & alasan" dokumen itu.
-- Setiap butir di [Pekerjaan kode terpisah](#pekerjaan-kode-terpisah) punya nomor tetap `PK-NN` di awal butir (urutan tulis saat penomoran, bukan urutan pengerjaan). Nomor tidak dipakai ulang dan tidak dihapus walau butirnya selesai; butir yang dipecah memakai huruf (`PK-17a`) dan bagian paket WhatsApp memakai `PK-44.N`. Nomor berikutnya: **PK-65**. Status dan urutan pengerjaan tiap nomor ada di [08-roadmap-status.md](08-roadmap-status.md#pelacakan-pekerjaan-kode-terpisah); isi butir hanya ditulis di sini.
+- Setiap butir di [Pekerjaan kode terpisah](#pekerjaan-kode-terpisah) punya nomor tetap `PK-NN` di awal butir (urutan tulis saat penomoran, bukan urutan pengerjaan). Nomor tidak dipakai ulang dan tidak dihapus walau butirnya selesai; butir yang dipecah memakai huruf (`PK-17a`) dan bagian paket WhatsApp memakai `PK-44.N`. Nomor berikutnya: **PK-66**. Status dan urutan pengerjaan tiap nomor ada di [08-roadmap-status.md](08-roadmap-status.md#pelacakan-pekerjaan-kode-terpisah); isi butir hanya ditulis di sini.
 - Sebagian OQ lama dan OQ baru membahas hal yang berdekatan (kontras, tab, tabel). Tiap nomor tetap berdiri sendiri; tautan "lihat juga" menunjukkan keterkaitannya.
 
 <a id="oq"></a>
