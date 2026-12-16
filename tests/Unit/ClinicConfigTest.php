@@ -29,6 +29,7 @@ dataset('aturan bisnis klinik', [
     'polling_requests_per_minute' => ['polling_requests_per_minute', 120],
     'assistant_invite_accepts_per_minute' => ['assistant_invite_accepts_per_minute', 5],
     'login_attempts_per_minute' => ['login_attempts_per_minute', 5],
+    'family_member_saves_per_minute' => ['family_member_saves_per_minute', 10],
 ]);
 
 it('menyediakan aturan bisnis tetap klinik', function (string $key, int $value) {
@@ -62,6 +63,7 @@ it('hanya berisi key yang dimiliki dokumen pemilik aturannya (README.md §Pemili
         'alternative_sessions_max',
         'assistant_invite_accepts_per_minute',
         'login_attempts_per_minute',
+        'family_member_saves_per_minute',
         'notification_panel_limit',
         'polling_requests_per_minute',
     ]);
