@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    within,
+} from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { CalendarPanels } from '@/components/assistant-calendar/panels/calendar-panels';
@@ -58,7 +64,9 @@ function renderPanel(attention: NeedsAttention | undefined, handlers = {}) {
 }
 
 const panel = () =>
-    document.querySelector<HTMLElement>('[data-test="calendar-panel-needs-attention"]');
+    document.querySelector<HTMLElement>(
+        '[data-test="calendar-panel-needs-attention"]',
+    );
 
 describe('NeedsAttentionPanel (PK-26, D-529)', () => {
     it('PK-26: panel bernama "Perlu ditangani", fokus awal ke judul h2, berisi daftar baris yang sama dengan dashboard', () => {
@@ -81,7 +89,10 @@ describe('NeedsAttentionPanel (PK-26, D-529)', () => {
     it('PK-26: tiap baris punya tombol "Buka tanggal" yang meneruskan baris itu', () => {
         const { onOpenAttentionDate } = renderPanel({
             sessions: {
-                rows: [needsAttentionRow(1), needsAttentionRow(2, { date: '2036-11-14' })],
+                rows: [
+                    needsAttentionRow(1),
+                    needsAttentionRow(2, { date: '2036-11-14' }),
+                ],
                 total: 2,
             },
         });
@@ -100,7 +111,9 @@ describe('NeedsAttentionPanel (PK-26, D-529)', () => {
         renderPanel(needsAttention(5, 7));
 
         expect(
-            screen.getByText('2 lainnya tampil setelah baris di atas ditangani.'),
+            screen.getByText(
+                '2 lainnya tampil setelah baris di atas ditangani.',
+            ),
         ).toBeTruthy();
     });
 
@@ -112,13 +125,17 @@ describe('NeedsAttentionPanel (PK-26, D-529)', () => {
         rerenderWith(needsAttention(0));
 
         expect(panel()?.querySelectorAll('ul > li')).toHaveLength(0);
-        expect(screen.getByText('Tidak ada lagi yang perlu ditangani.')).toBeTruthy();
+        expect(
+            screen.getByText('Tidak ada lagi yang perlu ditangani.'),
+        ).toBeTruthy();
     });
 
     it('PK-26: tanpa prop needsAttention panel kosong, bukan galat', () => {
         renderPanel(undefined);
 
-        expect(screen.getByText('Tidak ada lagi yang perlu ditangani.')).toBeTruthy();
+        expect(
+            screen.getByText('Tidak ada lagi yang perlu ditangani.'),
+        ).toBeTruthy();
     });
 
     it('PK-26: tombol tutup "×" dan Esc menutup seluruh tumpukan (satu panel)', () => {
@@ -132,7 +149,9 @@ describe('NeedsAttentionPanel (PK-26, D-529)', () => {
 
         expect(onClose).toHaveBeenCalledTimes(1);
 
-        fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+        fireEvent.keyDown(document.activeElement ?? document.body, {
+            key: 'Escape',
+        });
 
         expect(onClose.mock.calls.length).toBeGreaterThanOrEqual(2);
     });
@@ -140,6 +159,8 @@ describe('NeedsAttentionPanel (PK-26, D-529)', () => {
     it('PK-26: tanpa nama pasien dan tanpa gaya mentah', () => {
         renderPanel(needsAttention(2));
 
-        expect(panel()?.innerHTML).not.toMatch(/patient_name|#[0-9a-fA-F]{3,8}\b/);
+        expect(panel()?.innerHTML).not.toMatch(
+            /patient_name|#[0-9a-fA-F]{3,8}\b/,
+        );
     });
 });

@@ -47,6 +47,15 @@ export function pendingButtonLabel(count: number): string {
     return `${count} pendaftaran menunggu persetujuan, buka Persetujuan`;
 }
 
+/** Tombol toolbar "N perlu ditangani" (PK-26, D-529, domains/08-assistant-calendar/ui.md §2.2); membuka panel "Perlu ditangani". */
+export function attentionButtonText(count: number): string {
+    return `${count} perlu ditangani`;
+}
+
+export function attentionButtonLabel(count: number): string {
+    return `${count} hal perlu ditangani, buka daftar`;
+}
+
 /**
  * `aria-label` tanggal-judul toolbar (D-319 (4)). Bila teks tampak lebih pendek dari tanggal lengkap (ponsel, V5b N3),
  * nama memuat teks tampak lebih dulu lalu tanggal lengkap dalam kurung (R2c S2, WCAG 2.5.3).

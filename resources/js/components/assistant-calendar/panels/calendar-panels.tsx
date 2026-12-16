@@ -41,6 +41,8 @@ export function CalendarPanels({
     onSavingChange,
     calendar,
     onMoveRequest,
+    needsAttention,
+    onOpenAttentionDate,
     detailReloadToken = 0,
 }: CalendarPanelsProps & CalendarPanelsExtraProps) {
     const { stack } = state;
@@ -123,6 +125,8 @@ export function CalendarPanels({
                         onChanged={onChanged}
                         onSavingChange={onSavingChange}
                         onMoveRequest={onMoveRequest}
+                        needsAttention={needsAttention}
+                        onOpenAttentionDate={onOpenAttentionDate}
                     />
                 </PanelLayer>
             ))}

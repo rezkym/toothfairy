@@ -36,10 +36,7 @@ vi.mock('@inertiajs/react', () => ({
 // `Appointments/DashboardEntryTest`; menu Dashboard aktif: `app-sidebar.test.tsx`.
 afterEach(cleanup);
 
-function renderDashboard(
-    pendingCount: number,
-    attention?: NeedsAttention,
-) {
+function renderDashboard(pendingCount: number, attention?: NeedsAttention) {
     pageProps.current = {
         auth: {
             user: {

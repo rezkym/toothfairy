@@ -58,6 +58,8 @@ export function useCalendarPanels(): CalendarPanels {
                 ],
                 trigger,
             }),
+        openNeedsAttention: (trigger = null) =>
+            setState({ stack: [{ type: 'needs-attention' }], trigger }),
     };
 
     function close(): void {

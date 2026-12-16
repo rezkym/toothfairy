@@ -1,7 +1,8 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import { CalendarGrid } from '@/components/assistant-calendar/calendar-grid';
 import { CalendarToolbar } from '@/components/assistant-calendar/calendar-toolbar';
+import { calendarUrl } from '@/components/assistant-calendar/calendar-url';
 import { CalendarPanels } from '@/components/assistant-calendar/panels/calendar-panels';
 import { CALENDAR_TEXT } from '@/components/assistant-calendar/calendar-text';
 import { MoveAppointmentDialog } from '@/components/assistant-calendar/panels/move-appointment-dialog';
@@ -13,6 +14,7 @@ import { RejectDialog } from '@/components/appointments/reject-dialog';
 import type { RejectTarget } from '@/components/appointments/reject-dialog';
 import { Card } from '@/components/ui/card';
 import { useIsPhone } from '@/hooks/use-is-phone';
+import type { NeedsAttentionSessionRow } from '@/types/needs-attention';
 import type {
     AssistantCalendar,
     AssistantDashboardProps,
@@ -53,6 +55,7 @@ export default function AssistantDashboard({
     familyRelationships,
     bookingRules,
     calendar,
+    needsAttention,
 }: AssistantDashboardProps) {
     const phone = useIsPhone();
     const panels = useCalendarPanels();
@@ -79,6 +82,23 @@ export default function AssistantDashboard({
         (column) => column.sessions.length > 0,
     );
 
+    // "Buka tanggal" panel "Perlu ditangani" (PK-26): kalender di tanggal sesi dan dokter itu, lalu panel ditutup.
+    function openAttentionDate(row: NeedsAttentionSessionRow): void {
+        router.get(
+            calendarUrl(
+                calendarFilters,
+                { date: row.date, doctor_id: row.doctor_id },
+                {
+                    today: calendar.today,
+                    firstDoctorId: calendarDoctors[0]?.id ?? null,
+                },
+            ),
+            {},
+            { preserveScroll: true, preserveState: true, replace: true },
+        );
+        panels.close();
+    }
+
     function changed(highlightAppointmentId?: number): void {
         reload.refresh();
 
@@ -103,6 +123,8 @@ export default function AssistantDashboard({
                     isStale={reload.isStale}
                     onRetry={reload.refresh}
                     pendingCount={pendingApprovalsReminderCount}
+                    attentionCount={needsAttention?.sessions.total ?? 0}
+                    onOpenAttention={panels.openers.openNeedsAttention}
                 />
 
                 {shown.columns.length === 0 ? (
@@ -164,6 +186,8 @@ export default function AssistantDashboard({
                 onSavingChange={panels.setSaving}
                 calendar={calendar}
                 onMoveRequest={move.fromButton}
+                needsAttention={needsAttention}
+                onOpenAttentionDate={openAttentionDate}
                 detailReloadToken={detailReloadToken}
             />
 

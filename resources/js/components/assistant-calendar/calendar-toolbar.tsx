@@ -12,6 +12,7 @@ import {
     shortDateTitle,
 } from '@/components/assistant-calendar/toolbar-date-title';
 import { ToolbarDoctorFilter } from '@/components/assistant-calendar/toolbar-doctor-filter';
+import { ToolbarAttentionButton } from '@/components/assistant-calendar/toolbar-attention-button';
 import { ToolbarPendingButton } from '@/components/assistant-calendar/toolbar-pending-button';
 import { ToolbarTodayButton } from '@/components/assistant-calendar/toolbar-today-button';
 import { ToolbarViewToggle } from '@/components/assistant-calendar/toolbar-view-toggle';
@@ -33,6 +34,10 @@ type CalendarToolbarProps = {
     onRetry: () => void;
     /** `pendingApprovalsReminderCount` (D-123): tombol "N menunggu", disembunyikan bila 0 (D-315). */
     pendingCount: number;
+    /** `needsAttention.sessions.total` (PK-26): tombol "N perlu ditangani", disembunyikan bila 0 atau tanpa prop. */
+    attentionCount?: number;
+    /** Klik tombol "N perlu ditangani"; menerima tombolnya sebagai pemicu fokus-kembali. */
+    onOpenAttention?: (trigger: HTMLElement) => void;
 };
 
 /**
@@ -49,6 +54,8 @@ export function CalendarToolbar({
     isStale,
     onRetry,
     pendingCount,
+    attentionCount = 0,
+    onOpenAttention,
 }: CalendarToolbarProps) {
     const phone = useIsPhone();
     const firstDoctorId = doctors[0]?.id ?? null;
@@ -102,6 +109,12 @@ export function CalendarToolbar({
     );
     const pending = pendingCount > 0 && (
         <ToolbarPendingButton count={pendingCount} />
+    );
+    const attention = attentionCount > 0 && onOpenAttention !== undefined && (
+        <ToolbarAttentionButton
+            count={attentionCount}
+            onOpen={onOpenAttention}
+        />
     );
 
     return (
@@ -159,6 +172,7 @@ export function CalendarToolbar({
                         onChange={(doctorId) => visit({ doctor_id: doctorId })}
                     />
                     {!phone && pending}
+                    {!phone && attention}
                 </div>
             </div>
             <div
@@ -173,6 +187,7 @@ export function CalendarToolbar({
                 {/* Ponsel (V5b N3, OQ-74): hitungan dan "N menunggu" di baris kecil agar toolbar 2 baris tetap lega. */}
                 {phone && count}
                 {phone && pending}
+                {phone && attention}
                 <FreshnessIndicator
                     variant="inline"
                     lastUpdatedAt={lastUpdatedAt}

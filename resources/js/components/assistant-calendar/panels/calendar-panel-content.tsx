@@ -2,6 +2,7 @@ import { AppointmentDetailPanel } from '@/components/assistant-calendar/panels/a
 import { sessionOf } from '@/components/assistant-calendar/panels/calendar-panels-stack';
 import type { CloseScope } from '@/components/assistant-calendar/panels/calendar-panels-stack';
 import { ExamWizardPanel } from '@/components/assistant-calendar/panels/exam-wizard-panel';
+import { NeedsAttentionPanel } from '@/components/assistant-calendar/panels/needs-attention-panel';
 import { SessionListPanel } from '@/components/assistant-calendar/panels/session-list-panel';
 import type { PanelJson } from '@/components/assistant-calendar/panels/use-panel-json';
 import type { PanelLayerEntry } from '@/components/assistant-calendar/panels/use-panel-layers';
@@ -23,6 +24,8 @@ type CalendarPanelContentProps = Pick<
     | 'onSavingChange'
     | 'calendar'
     | 'onMoveRequest'
+    | 'needsAttention'
+    | 'onOpenAttentionDate'
 > & {
     layer: PanelLayerEntry;
     detail: PanelJson<CalendarAppointmentDetail>;
@@ -39,7 +42,7 @@ type CalendarPanelContentProps = Pick<
     onAccessLost: (message: string) => void;
 };
 
-/** Isi satu lapisan panel menurut jenis entri tumpukan (domains/08-assistant-calendar/ui.md §2.8, §3.8): detail, wizard, riwayat, daftar sesi, atau walk-in. */
+/** Isi satu lapisan panel menurut jenis entri tumpukan (domains/08-assistant-calendar/ui.md §2.8, §3.8): detail, wizard, riwayat, daftar sesi, "perlu ditangani", atau walk-in. */
 export function CalendarPanelContent({
     layer: { entry, index },
     detail,
@@ -56,6 +59,8 @@ export function CalendarPanelContent({
     onChanged,
     onSavingChange,
     onMoveRequest,
+    needsAttention,
+    onOpenAttentionDate,
 }: CalendarPanelContentProps) {
     const isFirst = index === 0;
 
@@ -150,6 +155,15 @@ export function CalendarPanelContent({
                     }
                     onChanged={() => onChanged()}
                     onSavingChange={onSavingChange}
+                    onClose={() => requestClose(isFirst ? 'all' : 'top')}
+                />
+            );
+        case 'needs-attention':
+            return (
+                <NeedsAttentionPanel
+                    needsAttention={needsAttention}
+                    isFirst={isFirst}
+                    onOpenDate={(row) => onOpenAttentionDate?.(row)}
                     onClose={() => requestClose(isFirst ? 'all' : 'top')}
                 />
             );

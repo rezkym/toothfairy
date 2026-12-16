@@ -20,7 +20,9 @@ describe('ToolbarAttentionButton (PK-26, D-529)', () => {
         expect(button.querySelector('.tabular-nums')?.textContent).toBe(
             '3 perlu ditangani',
         );
-        expect(button.getAttribute('data-test')).toBe('calendar-attention-button');
+        expect(button.getAttribute('data-test')).toBe(
+            'calendar-attention-button',
+        );
     });
 
     it('PK-26: Button outline kecil, 44 px di ponsel dan 32 px mulai 768', () => {
@@ -37,7 +39,9 @@ describe('ToolbarAttentionButton (PK-26, D-529)', () => {
     it('PK-26: titik penanda 8 px warna --warning-solid disembunyikan dari pembaca layar', () => {
         render(<ToolbarAttentionButton count={1} onOpen={() => {}} />);
 
-        const dot = screen.getByRole('button').querySelector('[aria-hidden="true"]');
+        const dot = screen
+            .getByRole('button')
+            .querySelector('[aria-hidden="true"]');
 
         expect(dot?.className).toContain('size-2');
         expect(dot?.className).toContain('bg-warning-solid');

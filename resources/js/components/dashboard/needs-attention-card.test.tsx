@@ -27,7 +27,8 @@ afterEach(cleanup);
 
 // Harapan: project_doc/domains/04-booking/ui.md §2.7 (kartu "Perlu ditangani": Alert warning, subjudul, baris tanpa nama pasien,
 // tombol outline "Lihat sesi" penuh lebar di ponsel, kalimat sisa) dan project_doc/domains/04-booking/spec.md §4.13 butir 6 (PK-26, D-529).
-const card = () => document.querySelector('[data-test="dashboard-needs-attention"]');
+const card = () =>
+    document.querySelector('[data-test="dashboard-needs-attention"]');
 
 describe('NeedsAttentionCard (PK-26, D-529)', () => {
     it('PK-26, D-529: tanpa baris tidak merender apa pun (tanpa placeholder)', () => {
@@ -46,7 +47,9 @@ describe('NeedsAttentionCard (PK-26, D-529)', () => {
         expect(alert?.getAttribute('data-slot')).toBe('alert');
         expect(alert?.getAttribute('data-variant')).toBe('warning');
         expect(alert?.getAttribute('role')).toBe('status');
-        expect(within(alert as HTMLElement).getByText('Perlu ditangani')).toBeTruthy();
+        expect(
+            within(alert as HTMLElement).getByText('Perlu ditangani'),
+        ).toBeTruthy();
         expect(
             within(alert as HTMLElement).getByText(
                 'Sesi berpasien terdampak perubahan jadwal',
@@ -85,8 +88,14 @@ describe('NeedsAttentionCard (PK-26, D-529)', () => {
         );
 
         const links = screen.getAllByRole('link', { name: 'Lihat sesi' });
-        const first = new URL(links[0].getAttribute('href') as string, 'http://x');
-        const second = new URL(links[1].getAttribute('href') as string, 'http://x');
+        const first = new URL(
+            links[0].getAttribute('href') as string,
+            'http://x',
+        );
+        const second = new URL(
+            links[1].getAttribute('href') as string,
+            'http://x',
+        );
 
         expect(first.pathname).toBe('/staff/sessions');
         expect(Object.fromEntries(first.searchParams)).toEqual({
@@ -108,7 +117,9 @@ describe('NeedsAttentionCard (PK-26, D-529)', () => {
         render(<NeedsAttentionCard needsAttention={needsAttention(5, 8)} />);
 
         expect(
-            screen.getByText('3 lainnya tampil setelah baris di atas ditangani.'),
+            screen.getByText(
+                '3 lainnya tampil setelah baris di atas ditangani.',
+            ),
         ).toBeTruthy();
     });
 

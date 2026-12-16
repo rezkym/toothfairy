@@ -174,6 +174,10 @@ export const PANEL_TEXT = {
         moved: (name: string, session: string, queueNumber: number) =>
             `${name} dipindah ke sesi ${session}, nomor antrean ${queueNumber}.`,
     },
+    /** Panel "Perlu ditangani" (domains/08-assistant-calendar/ui-panels.md, PK-26, D-529); isi baris di `components/dashboard/needs-attention-text.ts`. */
+    needsAttention: {
+        title: 'Perlu ditangani',
+    },
     /** Panel daftar pasien sesi (domains/08-assistant-calendar/ui.md §4 "Panel daftar sesi", D-313, D-317 (iv)). */
     sessionList: {
         title: (time: string) => `Pasien sesi ${time}`,

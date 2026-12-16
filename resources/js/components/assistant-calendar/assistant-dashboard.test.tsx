@@ -364,7 +364,12 @@ describe('assistant-dashboard — reload dan penyimpanan (S3)', () => {
 
         expect(reload).toHaveBeenCalledTimes(1);
         expect(reload.mock.calls[0][0]).toMatchObject({
-            only: ['calendar', 'pendingApprovalsReminderCount'],
+            // PK-26, D-529 (domains/08-assistant-calendar/ui.md §5): reload parsial juga memuat `needsAttention`.
+            only: [
+                'calendar',
+                'pendingApprovalsReminderCount',
+                'needsAttention',
+            ],
         });
     });
 

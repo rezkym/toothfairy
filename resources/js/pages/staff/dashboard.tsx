@@ -1,5 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
+import { NeedsAttentionCard } from '@/components/dashboard/needs-attention-card';
 import { TodaySessionList } from '@/components/dashboard/today-session-list';
 import type { DashboardSession } from '@/components/dashboard/today-session-list';
 import type { SessionDoctor } from '@/components/sessions/session-options';
@@ -12,6 +13,7 @@ import { dashboard } from '@/routes/staff';
 import { index as approvals } from '@/routes/staff/approvals';
 import { show as queue } from '@/routes/staff/queue';
 import { Card } from '@/components/ui/card';
+import type { NeedsAttention } from '@/types/needs-attention';
 
 type DashboardCounts = {
     pending_approval: number;
@@ -27,6 +29,8 @@ type Props = {
     todaySessions: DashboardSession[];
     handledDoctors: SessionDoctor[];
     nextQueueSessionId: number | null;
+    /** Kartu "Perlu ditangani" (PK-26); kunci tidak ada bila pengguna tanpa izin `schedules.manage`. */
+    needsAttention?: NeedsAttention;
 };
 
 /** Kartu angka domains/04-booking/ui.md §2.7 butir (2), urutan dan definisi D-161. */
@@ -39,7 +43,7 @@ const COUNT_CARDS: { key: keyof DashboardCounts; label: string }[] = [
 
 /**
  * `staff/dashboard` (domains/04-booking/ui.md §2.7, REPORT-01, BOOK-17, domains/04-booking/ui.md §1; teks D-124, D-162): (1) alert pengingat "N pendaftaran
- * menunggu untuk sesi hari ini" + "Tinjau" (D-124, tanpa alert bila 0); (2) kartu angka 4 kolom (2×2 ponsel); (3) "Sesi
+ * menunggu untuk sesi hari ini" + "Tinjau" (D-124, tanpa alert bila 0); (2) kartu "Perlu ditangani" (PK-26, D-529; tanpa kartu bila tidak ada baris); (3) kartu angka 4 kolom (2×2 ponsel); (4) "Sesi
  * hari ini"; (4) "Dokter & cabang yang Anda tangani" (chip cabang). Tombol utama "Buka antrean" = sesi pilihan server
  * `nextQueueSessionId`. Tanpa izin `queue.manage` seksi (3) dan tombol utama tidak dirender (D-162 Q5). Tanpa polling.
  */
@@ -49,6 +53,7 @@ export default function Dashboard({
     todaySessions,
     handledDoctors,
     nextQueueSessionId,
+    needsAttention,
 }: Props) {
     const { auth } = usePage().props;
     const permissions = auth.user.permissions;
@@ -108,6 +113,10 @@ export default function Dashboard({
                             </Button>
                         </AlertDescription>
                     </Alert>
+                )}
+
+                {needsAttention !== undefined && (
+                    <NeedsAttentionCard needsAttention={needsAttention} />
                 )}
 
                 {/* Kartu angka (design/04-components/02-cards-alerts-badges.md §5): 4 kolom ≥768px, 2×2 ponsel. */}

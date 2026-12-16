@@ -261,8 +261,8 @@ describe('CalendarToolbar — tanggal sebagai judul (D-319 (4))', () => {
                 isStale={false}
                 onRetry={vi.fn()}
                 pendingCount={0}
-            attentionCount={0}
-            onOpenAttention={() => {}}
+                attentionCount={0}
+                onOpenAttention={() => {}}
             />,
         );
 
@@ -599,7 +599,11 @@ describe('CalendarToolbar — "N perlu ditangani" (PK-26, D-529)', () => {
     it('desktop: tampil di kelompok kontrol kanan tepat setelah "N menunggu"; klik memanggil onOpenAttention dengan tombolnya', () => {
         const onOpenAttention = vi.fn();
 
-        renderToolbar(DAY, { pendingCount: 2, attentionCount: 3, onOpenAttention });
+        renderToolbar(DAY, {
+            pendingCount: 2,
+            attentionCount: 3,
+            onOpenAttention,
+        });
 
         const button = screen.getByRole('button', {
             name: '3 hal perlu ditangani, buka daftar',
@@ -618,8 +622,12 @@ describe('CalendarToolbar — "N perlu ditangani" (PK-26, D-529)', () => {
         phone = true;
         renderToolbar(DAY, { pendingCount: 2, attentionCount: 3 });
 
-        const small = document.querySelector('[data-test="calendar-freshness"]');
-        const row = document.querySelector('[data-test="calendar-toolbar"] > div:last-child');
+        const small = document.querySelector(
+            '[data-test="calendar-freshness"]',
+        );
+        const row = document.querySelector(
+            '[data-test="calendar-toolbar"] > div:last-child',
+        );
 
         expect(
             small?.querySelector('[data-test="calendar-attention-button"]'),
