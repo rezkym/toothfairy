@@ -17,7 +17,7 @@ Notifikasi in-app tidak punya route daftar dan tidak punya halaman sendiri. Daft
 | `notifications.read-all` | POST | `/notifications/read-all` | `NotificationController@markAllAsRead` | sama |
 | `polling.notifications.unread-count` | GET | `/polling/notifications/unread-count` | `Polling\NotificationCountController@show` | `KeepFlashDataOnPolling`, `throttle:polling`, `auth`; tanpa `can` |
 
-Sumber: `routes/web.php:53-54`, `routes/polling.php:11,17-18`.
+Sumber: `routes/web.php:57-58`, `routes/polling.php:11,17-18`.
 
 - Parameter `{notification}` adalah string UUID, bukan route model binding. Pencarian lewat relasi pemilik di Action (§3) supaya UUID milik pengguna lain, UUID yang tidak ada, dan baris bertipe morph lain sama-sama menghasilkan 404 setelah gerbang global berjalan. Ini pengecualian dari aturan route model binding di [05-code-style.md](../../05-code-style.md) §Laravel.
 - Gerbang global grup `web`, urutan: `EnsurePasswordIsChanged`, `EnsureConsentIsCurrent`, `EnsureAssignmentOnboardingIsComplete` (`bootstrap/app.php:27-37`; letak dan urutan dijelaskan di [01-auth-account/backend.md](../01-auth-account/backend.md) §4 dan [02-access-organization/backend.md](../02-access-organization/backend.md) §4). Tidak ada pengecualian bagi route notifikasi.
@@ -229,7 +229,7 @@ Jenis perubahan yang punya pesan:
 |---|---|---|
 | DISETUJUI | Pendaftaran disetujui | tidak; persetujuan tidak punya isian alasan (`ApproveAppointment::handle(Appointment, User)`) |
 | DITOLAK | Pendaftaran ditolak | ya, alasan penolakan wajib (`RejectAppointment.php:27`) |
-| DIPINDAHKAN (termasuk jam sesi berubah) | Jadwal dipindah, atau jam sesi berubah | ya untuk pindah jadwal oleh petugas (aturan disetujui: alasan wajib di semua jalur, aturannya milik [04-booking/spec.md](../04-booking/spec.md) §4; belum diterapkan di kode: parameter `?string $reason = null` opsional di `RescheduleAppointment.php:37`); perubahan jam sesi: isian Alasan opsional (aturan disetujui; tidak ada isian alasan di kode sekarang, `SaveSession.php`) |
+| DIPINDAHKAN (termasuk jam sesi berubah) | Jadwal dipindah, atau jam sesi berubah | ya untuk pindah jadwal oleh petugas (aturan disetujui: alasan wajib di semua jalur, aturannya milik [04-booking/spec.md](../04-booking/spec.md) §4; di kode: `RescheduleAppointmentRequest.php:23` mewajibkan `reason` pada jalur petugas; parameter `?string $reason = null` di `RescheduleAppointment.php:37` tetap opsional karena jalur pasien tidak punya alasan); perubahan jam sesi: isian Alasan opsional (aturan disetujui; tidak ada isian alasan di kode sekarang, `SaveSession.php`) |
 | DIBATALKAN oleh petugas | Petugas membatalkan | ya, alasan wajib (`CancelAppointment.php:44-46`) |
 | DIBATALKAN karena belum disetujui sebelum batas waktu | Pembatalan otomatis sistem | tidak; aksi sistem tanpa petugas |
 | DIBATALKAN karena sesi dibatalkan | Sesi dibatalkan dan pendaftaran aktif dibatalkan | ya bila petugas mengisi Alasan (opsional; aturan disetujui, tidak ada isian alasan di kode sekarang) |
@@ -258,7 +258,7 @@ Teks persetujuan data (consent) tidak diubah oleh fitur ini; dampak privasinya d
 | Kelas Notification | `app/Notifications/` (13 kelas, §6.2) |
 | Prop opsional | `app/Http/Middleware/HandleInertiaRequests.php:56-58` |
 | Middleware polling | `app/Http/Middleware/KeepFlashDataOnPolling.php`; limiter `app/Providers/AppServiceProvider.php:43-47` |
-| Route | `routes/web.php:53-54`, `routes/polling.php:17-18` |
+| Route | `routes/web.php:57-58`, `routes/polling.php:17-18` |
 | Konfigurasi | `config/clinic.php:74` (`notification_panel_limit` = 20), `config/clinic.php:76` (`polling_requests_per_minute` = 120) |
 | Teks notifikasi | `lang/id/appointments.php`, `lang/id/sessions.php`, `lang/id/follow-ups.php`, `lang/id/delegations.php`, `lang/id/medical-records.php`, `lang/id/manual-reset.php` |
 | Pemicu (pemanggil `notify()`) | `app/Actions/Appointments/{ApproveAppointment,RejectAppointment,CancelAppointment,CancelSessionAppointments,CancelUndecidedAppointments,RescheduleAppointment}.php`, `app/Actions/Schedules/SaveSession.php`, `app/Actions/MedicalRecords/{SaveFollowUp,RequestMedicalRecordChange,ApproveMedicalChangeRequest,RejectMedicalChangeRequest}.php`, `app/Actions/Assistants/{RequestMedicalEditDelegation,ApproveMedicalEditDelegationRequest,RejectMedicalEditDelegationRequest}.php`, `app/Actions/Auth/IssueManualPasswordReset.php` |

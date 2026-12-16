@@ -39,7 +39,7 @@ Pembaca data: `app/Actions/Admin/ListWhatsappDeliveries.php` (daftar admin: terb
 
 **Masa simpan.** Baris pengaturan masa simpan "Pengiriman WhatsApp": bawaan satu tahun, pilihan sama dengan masa simpan audit, bukan kelompok terkunci, dibersihkan di jadwal 03:00. Catatan pengiriman bukan data medis. Aturan pengaturannya dimiliki [11-admin-settings](../11-admin-settings/spec.md).
 
-**Database service sendiri.** Database terpisah di server MySQL yang sama (dev, testing, staging masing-masing; nama persis `[VERIFIKASI saat tiket]`), dengan akun database sendiri yang hanya berhak pada database itu. Kredensial hanya di berkas lingkungan service (pola nama `WHATSAPP_DB_*` `[VERIFIKASI saat tiket]`). Paket penyambung MySQL untuk Node disetujui user; nama `[VERIFIKASI saat tiket]` dan wajib dicatat di [02-architecture.md](../../02-architecture.md) §Stack sebelum dipasang. Isi minimal yang harus tersimpan (nama kolom `[VERIFIKASI saat tiket]`):
+**Database service sendiri.** Database terpisah di server MySQL yang sama (dev, testing, staging masing-masing; nama persis `[VERIFIKASI saat tiket]`), dengan akun database sendiri yang hanya berhak pada database itu. Kredensial hanya di berkas lingkungan service (pola nama `WHATSAPP_DB_*` `[VERIFIKASI saat tiket]`). Paket penyambung MySQL untuk Node adalah `mysql2` (D-704), disetujui user, belum dipasang, dan hanya di `whatsapp-service/`; tercatat di [02-architecture.md](../../02-architecture.md) §Stack, versinya `[VERIFIKASI saat tiket]`. Isi minimal yang harus tersimpan (nama kolom `[VERIFIKASI saat tiket]`):
 
 | Data | Keterangan |
 |---|---|

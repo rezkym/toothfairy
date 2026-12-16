@@ -126,7 +126,7 @@ Tabel ringkas operasi → kunci:
 | Ubah jadwal | Dokter dan cabang kedua sesi (satu SELECT urut id per jenis), lalu sesi asal dan sesi tujuan (satu SELECT urut id), lalu baris pasien |
 | Walk-in | Sesi, lalu pembuatan pasien/akun atau baris pasien yang ada, lalu daftar petugas |
 | Pulihkan antrean (milik 05) | Sesi, lalu baris pasien |
-| Geser sesi, batalkan sesi (milik 03) | Dokter, sesi, lalu baris pasien urut id |
+| Geser sesi, batalkan sesi (milik 03) | Dokter, cabang (kunci bersama), sesi, lalu baris pasien urut id |
 | Batal otomatis | Satu sesi per transaksi |
 
 ## 4. ERD mermaid domain

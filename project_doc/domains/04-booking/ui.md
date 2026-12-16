@@ -64,7 +64,7 @@ Dua halaman memakai satu set komponen dalam dua varian (pasien dan petugas).
 
 Judul tab dan h1 "Beranda" (h1 hanya >= 1024px); sapaan "Halo, {nama}" (bukan h1); tombol utama "Daftar ke dokter" di header. Isi berurutan:
 
-1. **Antrean hari ini** (milik [05](../05-queue/ui.md)): satu kartu per pendaftaran hari ini yang berstatus Terdaftar, Menunggu, Sedang Diperiksa, atau Terlambat; berisi nama pasien + badge, "Nomor Anda", "Sedang dilayani", dan indikator kesegaran. Nilai dari `polling.my-appointments.show`. Aturan yang diputuskan: bila sesi punya jadwal mundur aktif, kartu menampilkan "Jadwal mundur sekitar N menit" di bawah "Sedang dilayani", tanpa alasan; teks dan komponennya dimiliki [../05-queue/ui.md](../05-queue/ui.md#3-komponen-domain). Belum ada di aplikasi.
+1. **Antrean hari ini** (milik [05](../05-queue/ui.md)): satu kartu per pendaftaran hari ini yang berstatus Terdaftar, Menunggu, Sedang Diperiksa, atau Terlambat; berisi nama pasien + badge, "Nomor Anda", "Sedang dilayani", dan indikator kesegaran. Nilai dari `polling.my-appointments.show`. Aturan yang diputuskan: bila sesi punya jadwal mundur aktif, kartu menampilkan keterangan jadwal mundur untuk pasien di bawah "Sedang dilayani", tanpa alasan; teks dan komponennya dimiliki [../05-queue/ui.md](../05-queue/ui.md#3-komponen-domain). Belum ada di aplikasi.
 2. **Pendaftaran mendatang:** seluruh pendaftaran mendatang semua anggota keluarga, urut tanggal, tanpa tautan "Lihat semua". Tiap baris satu tautan utuh ke detail pendaftaran (`data-test="upcoming-appointment-link-{id}"`): avatar inisial, nama pasien (selalu disebut), "dokter · cabang", tanggal lengkap + jam + zona, badge `status_label` (tanpa nomor referensi).
 3. **Kontrol berikutnya** (milik [06](../06-clinical-records/ui.md)).
 
@@ -75,7 +75,7 @@ Keadaan kosong: lihat §5. Antrean tidak pernah menampilkan identitas pasien lai
 - Title dan breadcrumb "Beranda › Pendaftaran {nomor referensi}". Desktop: h1 "Pendaftaran {nomor referensi}". Ponsel dan tablet: h1 top bar "Pendaftaran" + tombol Kembali ke Beranda, dan nomor referensi lengkap sebagai paragraf di badan halaman tepat di bawah judul (tidak dipotong).
 - Header objek: badge `status_label`, nama pasien, angka kanan "Nomor antrean" (atau "—" saat menunggu persetujuan).
 - Kartu info berurutan: Pasien, Dokter, Cabang, Jadwal (baris 1 tanggal lengkap, baris 2 rentang jam + zona cabang); grid 2 kolom >= 768px, 1 kolom di bawahnya; nilai 14px berwarna teks utama.
-- Blok "Antrean hari ini" (kartu yang sama dengan beranda, termasuk keterangan "Jadwal mundur sekitar N menit" tanpa alasan bila sesi punya jadwal mundur aktif; belum ada di aplikasi) bila sesi hari ini dan status bernomor aktif, di antara kartu info dan blok aksi.
+- Blok "Antrean hari ini" (kartu yang sama dengan beranda, termasuk keterangan jadwal mundur untuk pasien tanpa alasan bila sesi punya jadwal mundur aktif; belum ada di aplikasi) bila sesi hari ini dan status bernomor aktif, di antara kartu info dan blok aksi.
 - Alert (hanya bila ada isi): danger "Pendaftaran ditolak" + alasan; info "Pendaftaran dibatalkan" + alasan; info "Permintaan ubah jadwal menunggu persetujuan" bila ada pengganti menunggu.
 - Blok aksi di antara kartu info dan "Riwayat status" (§3.3).
 - "Riwayat status": daftar berurutan dari server; tiap baris badge status tujuan + alasan bila ada + waktu dengan zona cabang (mis. "9 Nov 2026, 10.15 WIB"). Tanpa nama pelaku.
@@ -225,7 +225,7 @@ Alasan yang diisi petugas pada tolak, batal, dan pindah jadwal ikut dikirim ke W
 |---|---|
 | Beranda kosong | "Belum ada pendaftaran. Daftar ke dokter untuk mendapatkan nomor antrean." |
 | Beranda | "Halo, {nama}", "Pendaftaran mendatang", "Antrean hari ini", "Nomor Anda", "Sedang dilayani" |
-| Kartu Antrean hari ini bila ada jadwal mundur | "Jadwal mundur sekitar {N} menit", tanpa alasan. Teks persis ditetapkan saat tiket; pemilik teks: [../05-queue/ui.md §4](../05-queue/ui.md#4-teks-ui-khusus-domain). |
+| Kartu Antrean hari ini bila ada jadwal mundur | Kalimat baku untuk pasien, tanpa alasan; teks dan pemiliknya: [../05-queue/ui.md §4](../05-queue/ui.md#4-teks-ui-khusus-domain). |
 | Riwayat | "Riwayat status"; kosong "Belum ada riwayat status." |
 | Alert detail | "Pendaftaran ditolak", "Pendaftaran dibatalkan", "Permintaan ubah jadwal menunggu persetujuan" (pasien) / "Ada permintaan ubah jadwal yang menunggu persetujuan" (petugas) |
 | Dashboard | "Dashboard"; kartu "Menunggu persetujuan", "Terdaftar hari ini", "Sedang menunggu", "Selesai hari ini"; "Sesi hari ini"; "Buka antrean"; "Tinjau"; "Lihat jadwal" |
