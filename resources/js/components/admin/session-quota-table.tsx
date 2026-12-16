@@ -47,8 +47,7 @@ const sessionQuotaColumns = columnHelper.columns([
             </p>
         ),
         meta: {
-            head: '@table:w-52',
-            cell: 'col-start-1 row-start-1 min-w-0 @table:w-52',
+            cell: 'col-start-1 row-start-1 min-w-0',
         },
     }),
     columnHelper.accessor('initial_capacity', {
@@ -89,9 +88,19 @@ const sessionQuotaColumns = columnHelper.columns([
         cell: ({ row }) =>
             row.original.updated_by_name !== null &&
             row.original.updated_at !== null ? (
-                `Diubah ${row.original.updated_by_name}, ${formatDateTime(row.original.updated_at, row.original.timezone)}`
+                <>
+                    <span className="@table:block">
+                        Diubah {row.original.updated_by_name},
+                    </span>{' '}
+                    <span className="@table:block @table:whitespace-nowrap">
+                        {formatDateTime(
+                            row.original.updated_at,
+                            row.original.timezone,
+                        )}
+                    </span>
+                </>
             ) : (
-                <span className="text-muted-foreground">
+                <span className="text-muted-foreground @table:whitespace-nowrap">
                     Belum pernah diubah
                 </span>
             ),
