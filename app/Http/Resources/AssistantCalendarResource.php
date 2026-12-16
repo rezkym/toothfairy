@@ -50,7 +50,7 @@ class AssistantCalendarResource extends JsonResource
 
         return [
             'pendingApprovalsReminderCount' => $this->data['reminder_count'],
-            ...NeedsAttentionResource::props($this->data['needs_attention'], $request),
+            ...NeedsAttentionResource::props($this->data['needs_attention']['sessions'], $this->data['needs_attention']['appointments'], $request),
             'calendarFilters' => $this->data['filters'],
             'calendarDoctors' => $this->data['practices']->groupBy('doctor_id')
                 ->map(fn ($pairs): array => SessionDoctorResource::make($pairs)->resolve($request))->values()->all(),

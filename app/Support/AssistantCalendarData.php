@@ -32,12 +32,16 @@ class AssistantCalendarData
 {
     private const DEFAULT_AXIS = [8, 17];
 
-    public function __construct(private readonly StaffDashboardData $dashboardData, private readonly NeedsAttentionSessions $needsAttention) {}
+    public function __construct(
+        private readonly StaffDashboardData $dashboardData,
+        private readonly NeedsAttentionSessions $needsAttention,
+        private readonly RemainingPatientsAfterPassed $remainingPatients,
+    ) {}
 
     /**
      * @return array{
      *     reminder_count: int,
-     *     needs_attention: array{rows: list<AppointmentSession>, total: int}|null,
+     *     needs_attention: array{sessions: array{rows: list<AppointmentSession>, total: int}|null, appointments: array{rows: list<Appointment>, total: int, canReschedule: bool}|null},
      *     filters: array{date: string, view: string, doctor_id: int|null},
      *     practices: Collection<int, DoctorBranch>,
      *     timezone: string, today: string, axis: array{start_hour: int, end_hour: int}, appointment_count: int,
@@ -75,7 +79,7 @@ class AssistantCalendarData
 
         return [
             'reminder_count' => $this->dashboardData->reminderCount($user),
-            'needs_attention' => $this->needsAttention->build($user),
+            'needs_attention' => ['sessions' => $this->needsAttention->build($user), 'appointments' => $this->remainingPatients->build($user)],
             'filters' => ['date' => $date, 'view' => $view, 'doctor_id' => $doctorId],
             'practices' => $practices,
             'timezone' => $timezone, 'today' => $today,

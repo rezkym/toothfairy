@@ -15,9 +15,13 @@ use stdClass;
 /** D-161: rekap SQL baca-saja; opsi/default sesi tetap milik StaffQueueData. */
 class StaffDashboardData
 {
-    public function __construct(private readonly StaffQueueData $queueData, private readonly NeedsAttentionSessions $needsAttention) {}
+    public function __construct(
+        private readonly StaffQueueData $queueData,
+        private readonly NeedsAttentionSessions $needsAttention,
+        private readonly RemainingPatientsAfterPassed $remainingPatients,
+    ) {}
 
-    /** @return array{counts: stdClass, sessions: Collection<int, AppointmentSession>, practices: Collection<int, DoctorBranch>, next_session_id: int|null, needs_attention: array{rows: list<AppointmentSession>, total: int}|null} */
+    /** @return array{counts: stdClass, sessions: Collection<int, AppointmentSession>, practices: Collection<int, DoctorBranch>, next_session_id: int|null, needs_attention: array{sessions: array{rows: list<AppointmentSession>, total: int}|null, appointments: array{rows: list<Appointment>, total: int, canReschedule: bool}|null}} */
     public function build(User $user): array
     {
         $sessions = $user->can('queue.manage')
@@ -31,7 +35,7 @@ class StaffDashboardData
             'practices' => DoctorBranch::query()->operableBy($user, 'appointments.manage')->with(['doctor', 'branch'])
                 ->orderBy('doctor_id')->orderBy('branch_id')->get(),
             'next_session_id' => $this->queueData->defaultSession($sessions)?->id,
-            'needs_attention' => $this->needsAttention->build($user),
+            'needs_attention' => ['sessions' => $this->needsAttention->build($user), 'appointments' => $this->remainingPatients->build($user)],
         ];
     }
 

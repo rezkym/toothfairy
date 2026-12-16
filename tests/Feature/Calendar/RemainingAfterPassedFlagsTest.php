@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -110,4 +111,24 @@ it('PK-38, D-697: pengganti menunggu persetujuan menghalangi Pindah jadwal pasie
 
     expect($boxes[$free->id]['can_reschedule'])->toBeTrue()->and($boxes[$waiting->id]['can_reschedule'])->toBeFalse()
         ->and(($this->detail)($free)['actions']['reschedule'])->toBeTrue()->and(($this->detail)($waiting)['actions']['reschedule'])->toBeFalse();
+});
+
+it('PK-38, NFR-08, D-311: detail kalender pasien Menunggu tersisa hanya menambah satu query (pemeriksaan pengganti menunggu persetujuan, sama seperti pasien Terdaftar) dan tetap dalam anggaran JSON detail 40', function () {
+    $onDay = ($this->make)(AppointmentStatus::Waiting, $this->today);
+    $remaining = ($this->make)(AppointmentStatus::Waiting);
+    ($this->detail)($onDay); // hangatkan izin dan middleware
+    $measure = function (Appointment $appointment): int {
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        ($this->detail)($appointment);
+        $count = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $count;
+    };
+
+    $onDayCount = $measure($onDay);
+    $remainingCount = $measure($remaining);
+
+    expect($remainingCount)->toBe($onDayCount + 1)->and($remainingCount)->toBeLessThanOrEqual(40);
 });
