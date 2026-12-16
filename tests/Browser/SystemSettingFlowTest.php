@@ -62,6 +62,14 @@ function settingBox(string $selector, string $property): string
     return "() => Math.round(document.querySelector('{$selector}').getBoundingClientRect().{$property})";
 }
 
+/** Teks sel angka baris tabel kuota (urutan kolom: Cabang, Kuota awal, Batas maksimal, Terakhir diubah, Aksi), tanpa spasi tepi dan tanpa label yang disembunyikan di bentuk tabel; tidak ikut mencocokkan jam atau tanggal di sel "Terakhir diubah". */
+function quotaCellText(Branch $branch, string $column): string
+{
+    $index = ['initial' => 1, 'max' => 2][$column];
+
+    return "() => document.querySelectorAll('[data-test=\"session-quota-row-{$branch->id}\"] td')[{$index}].innerText.trim()";
+}
+
 function quotaOf(Branch $branch): array
 {
     $quota = BranchSessionQuota::query()->where('branch_id', $branch->id)->sole();
@@ -105,7 +113,8 @@ it('OPS-07, SCHED-07, D-623: Superadmin mengubah kuota satu cabang lewat dialog;
         ->assertSee('Kuota Cabang Alpha disimpan.')
         ->assertMissing('[role="dialog"]')
         ->assertSeeIn("@session-quota-row-{$alpha->id}", 'Diubah Sari Pengelola')
-        ->assertSeeIn("@session-quota-row-{$alpha->id}", '12')
+        ->assertScript(quotaCellText($alpha, 'initial'), '7')
+        ->assertScript(quotaCellText($alpha, 'max'), '12')
         ->assertNoJavaScriptErrors();
 
     expect(quotaOf($alpha))->toBe([7, 12])
