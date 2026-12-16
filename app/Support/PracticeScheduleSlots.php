@@ -2,9 +2,11 @@
 
 namespace App\Support;
 
+use App\Models\AppointmentSession;
 use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
 use Carbon\CarbonImmutable;
+use LogicException;
 
 /**
  * Satu-satunya tempat jadwal mingguan dipecah menjadi slot yang akan terbit; dipakai generator, pemeriksa bentrok, dan peringatan asisten
@@ -51,6 +53,27 @@ class PracticeScheduleSlots
             $today->max(ClinicClock::toBranchTimezone($from, $timezone)->startOfDay()),
             self::lastDate($today)->min(ClinicClock::toBranchTimezone($until, $timezone)->startOfDay()),
         )[0];
+    }
+
+    /**
+     * Slot terbit sesi itu masih dihasilkan pola jadwal sekarang: hari, blok, lama sesi, dan jam buka pada tanggal lokal slotnya, dengan jam
+     * mulai dan selesai sama persis. Pengecualian dokter, bentrok, dan "sudah pernah terbit" tidak ikut menentukan [D-681].
+     */
+    public static function stillHasIssuedSlot(PracticeSchedule $schedule, AppointmentSession $session): bool
+    {
+        if ($session->issued_starts_at === null || $session->issued_ends_at === null) {
+            throw new LogicException('Sesi hasil jadwal tidak menyimpan slot terbitnya.');
+        }
+
+        $date = ClinicClock::toBranchTimezone($session->issued_starts_at, $schedule->branch->timezone)->startOfDay();
+        if ($date->dayOfWeekIso !== $schedule->day_of_week) {
+            return false;
+        }
+
+        $issued = [$session->issued_starts_at->getTimestamp(), $session->issued_ends_at->getTimestamp()];
+        [$inside] = self::onDate($schedule, $date, app(BranchOpeningHours::class)->forLoadedDate($schedule->branch, $date));
+
+        return in_array($issued, array_map(fn (ScheduleSlot $slot): array => $slot->interval(), $inside), true);
     }
 
     private static function today(PracticeSchedule $schedule): CarbonImmutable

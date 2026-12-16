@@ -9,6 +9,7 @@ use App\Models\Doctor;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\PracticeSchedule;
 use App\Models\User;
+use App\Support\AffectedSessionsRetry;
 use App\Support\BranchOpeningHours;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Arr;
@@ -24,15 +25,28 @@ class SavePracticeSchedule
         private readonly EnsureNoOverlappingDoctorSession $ensureNoOverlappingDoctorSession,
         private readonly UpdateDoctorLateTolerance $updateDoctorLateTolerance,
         private readonly BranchOpeningHours $branchOpeningHours,
+        private readonly ReconcileAffectedSessions $reconcileAffectedSessions,
+        private readonly GenerateSessions $generateSessions,
+        private readonly AffectedSessionsRetry $affectedSessionsRetry,
     ) {}
 
     /**
-     * Dengan `$onboardingAssignment`, pemeriksaan jam buka (`openingHoursMessage`), bentrok, durasi (`durationMessage`), dan toleransi
-     * dijalankan pemanggil sesudah semua baris onboarding tersimpan. Jadwal baru di luar onboarding membawa `late_after_minutes`, wajib selama toleransi dokter kosong [D-648].
+     * Dengan `$onboardingAssignment`, pembatalan sesi lama, pemeriksaan jam buka (`openingHoursMessage`), bentrok, durasi (`durationMessage`),
+     * penerbitan, pengulangan, dan toleransi dijalankan pemanggil sesudah semua baris onboarding tersimpan. Jadwal baru di luar onboarding membawa `late_after_minutes`, wajib selama toleransi dokter kosong [D-648].
      *
      * @param  array<string, mixed>  $attributes
      */
     public function handle(?PracticeSchedule $practiceSchedule, array $attributes, User $actor, ?DoctorAssistantAssignment $onboardingAssignment = null): PracticeSchedule
+    {
+        if ($onboardingAssignment !== null) {
+            return $this->save($practiceSchedule, $attributes, $actor, $onboardingAssignment);
+        }
+
+        return $this->affectedSessionsRetry->handle('start_time', fn (): PracticeSchedule => $this->save($practiceSchedule, $attributes, $actor, null));
+    }
+
+    /** @param array<string, mixed> $attributes */
+    private function save(?PracticeSchedule $practiceSchedule, array $attributes, User $actor, ?DoctorAssistantAssignment $onboardingAssignment): PracticeSchedule
     {
         $doctorId = $practiceSchedule->doctor_id ?? $attributes['doctor_id'];
         $branchId = (int) ($practiceSchedule->branch_id ?? $attributes['branch_id']);
@@ -73,7 +87,10 @@ class SavePracticeSchedule
                 if ($openingMessage !== null) {
                     throw ValidationException::withMessages(['start_time' => $openingMessage]);
                 }
+                // Sesi lama yang dibatalkan tidak lagi menempati jam dokter, jadi dibatalkan sebelum bentrok diperiksa dan slot baru terbit.
+                $this->reconcileAffectedSessions->handleSchedules([$schedule], $actor);
                 $this->ensureNoOverlappingDoctorSession->handleSchedule($schedule);
+                $this->generateSessions->issueForSavedSchedules([$schedule]);
             }
             activity('schedules')->causedBy($actor)->performedOn($schedule)->withProperties([
                 'doctor_id' => $schedule->doctor_id, 'branch_id' => $schedule->branch_id,

@@ -434,7 +434,8 @@ it('PK-26: jumlah bacaan pemicu pola tidak bertambah dengan jumlah sesi yang dib
 
                 return;
             }
-            $counted[] = $query->sql;
+            // Daftar id ditulis langsung di SQL; yang dibandingkan jumlah dan bentuk query, bukan isi daftarnya.
+            $counted[] = preg_replace('/ in \([\d, ]+\)/', ' in (ids)', $query->sql);
         });
         ($this->patchSchedule)($schedule, ['is_active' => false])->assertRedirect();
         $isRecording = false;

@@ -53,7 +53,7 @@ class SaveSession
             return DB::transaction(function () use ($session, $attributes, $actor, $doctorId, $branchId, $patientIds): AppointmentSession {
                 $current = $this->lockSession($session, $attributes, $doctorId, $branchId, $patientIds);
                 $this->authorizeSession($current, $actor);
-                $before = $current->exists ? $this->snapshot($current) : null;
+                $before = $current->exists ? $current->auditValues() : null;
                 $this->ensureUnfinished($current);
                 $this->fillSession($current, $attributes);
                 $this->validateMutation($current);
@@ -283,7 +283,7 @@ class SaveSession
     {
         $properties = [
             'doctor_id' => $session->doctor_id, 'branch_id' => $session->branch_id,
-            'before' => $before, 'after' => $this->snapshot($session),
+            'before' => $before, 'after' => $session->auditValues(),
         ];
         if ($appointmentIds !== []) {
             $properties['affected_appointment_ids'] = $appointmentIds;
@@ -299,7 +299,7 @@ class SaveSession
      */
     private function notifyAffectedPatientsAfterCommit(AppointmentSession $session, Collection $appointments, array $before): void
     {
-        $after = $this->snapshot($session);
+        $after = $session->auditValues();
         foreach ($appointments as $appointment) {
             $accountUser = $appointment->patient->accountUser;
             if ($accountUser === null) {
@@ -341,15 +341,5 @@ class SaveSession
             throw ValidationException::withMessages(['start_time' => trans('sessions.duplicate')]);
         }
         $this->ensureNoOverlappingDoctorSession->handleSession($session);
-    }
-
-    /** @return array<string, mixed> */
-    private function snapshot(AppointmentSession $session): array
-    {
-        return [
-            'doctor_id' => $session->doctor_id, 'branch_id' => $session->branch_id, 'practice_schedule_id' => $session->practice_schedule_id,
-            'starts_at' => $session->starts_at->toISOString(), 'ends_at' => $session->ends_at->toISOString(),
-            'capacity' => (int) $session->capacity, 'state' => $session->state->value,
-        ];
     }
 }

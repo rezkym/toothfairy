@@ -162,6 +162,23 @@ it('PK-26, D-515: menghapus semua jam mingguan membuat setiap hari tutup, sehing
         ->and([($this->is)($empty), ($this->is)($occupied)])->toBe([CANCELLED, MARKED]);
 });
 
+it('PK-26, D-515, D-684: jam buka yang diisi pertama kali memproses semua sesi mendatang di luar jam buka baru, termasuk pada hari yang tidak diisi', function () {
+    $this->padang->openingHours()->delete();
+    // Pengecualian pada cabang "belum diatur" belum berlaku; sesudah jam mingguan diisi, tanggal itu memakai pengecualiannya.
+    BranchOpeningException::factory()->open('08:00', '20:00')->create(['branch_id' => $this->padang->id, 'date' => '2027-01-11']);
+    [$inside, $evening, $nextEvening, $occupied, $closedDay, $longerDate] = [
+        ($this->session)('2026-12-28', '09:00', '10:00'), ($this->session)('2026-12-28', '19:00', '20:00'), ($this->session)('2027-01-04', '19:00', '20:00'),
+        ($this->session)('2026-12-28', '18:00', '19:00'), ($this->session)('2026-12-29', '09:00', '10:00'), ($this->session)('2027-01-11', '19:00', '20:00'),
+    ];
+    $appointment = ($this->book)($occupied);
+
+    ($this->saveWeekly)([1 => ['08:00', '16:00']] + array_fill_keys(range(2, 7), null))->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(array_map($this->is, [$inside, $evening, $nextEvening, $occupied, $closedDay, $longerDate]))
+        ->toBe([UNTOUCHED, CANCELLED, CANCELLED, MARKED, CANCELLED, UNTOUCHED])
+        ->and($appointment->refresh()->status)->toBe(AppointmentStatus::Registered);
+});
+
 it('PK-26: jam mingguan yang menyempit tidak memengaruhi tanggal yang diatur pengecualian', function () {
     BranchOpeningException::factory()->open('07:00', '22:00')->create(['branch_id' => $this->padang->id, 'date' => '2026-12-28']);
     [$covered, $next] = [($this->session)('2026-12-28', '15:00', '16:00'), ($this->session)('2027-01-04', '15:00', '16:00')];
@@ -265,7 +282,8 @@ it('PK-26: jumlah bacaan pemicu jam buka tidak bertambah dengan jumlah sesi atau
             // Dikecualikan: hanya dua bacaan keberadaan dokter dan cabang milik penulis audit (`ResolveActivityPracticePairs`, `ResolveActivityBranchIds`).
             if ($isRecording && str_starts_with($query->sql, 'select')
                 && preg_match('/^select `id` from `(doctors|branches)` where `id` in \([?\d, ]+\)$/', $query->sql) !== 1) {
-                $counted[] = $query->sql;
+                // Daftar id ditulis langsung di SQL; yang dibandingkan jumlah dan bentuk query, bukan isi daftarnya.
+                $counted[] = preg_replace('/ in \([\d, ]+\)/', ' in (ids)', $query->sql);
             }
         });
         ($this->saveWeekly)([1 => null])->assertRedirect();

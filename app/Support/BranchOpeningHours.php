@@ -45,6 +45,26 @@ class BranchOpeningHours
         );
     }
 
+    /**
+     * Jam buka pada tanggal itu menyempit: rentang lama tidak seluruhnya tercakup rentang baru, atau cabang menjadi tutup [D-682]. Kedua
+     * cabang wajib sudah memuat relasi yang sama dengan `forLoadedDate`.
+     *
+     * @param  CarbonImmutable|string  $date  tanggal lokal cabang
+     */
+    public function isNarrowedOn(Branch $before, Branch $after, CarbonImmutable|string $date): bool
+    {
+        $old = $this->forLoadedDate($before, $date);
+        $new = $this->forLoadedDate($after, $date);
+
+        return match ($old->state) {
+            // Cabang yang baru pertama kali diatur diperlakukan seperti jam buka yang diperpendek [D-684].
+            BranchOpeningState::NotConfigured => $new->isConfigured(),
+            // Tanggal yang sudah tutup hanya berubah bila seluruh jam mingguan dihapus [D-683].
+            BranchOpeningState::Closed => ! $new->isConfigured(),
+            BranchOpeningState::Open => ! $new->contains((string) $old->opensAt, (string) $old->closesAt),
+        };
+    }
+
     /** Jam buka mingguan satu hari ISO (1 = Senin … 7 = Minggu), tanpa pengecualian tanggal: dasar penilaian jadwal mingguan [D-674]. */
     public function weeklyForDay(Branch $branch, int $isoWeekday): BranchOpening
     {

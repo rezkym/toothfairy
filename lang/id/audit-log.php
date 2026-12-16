@@ -77,6 +77,7 @@ return [
         'update_schedule_exception' => 'Ubah pengecualian jadwal',
         'create_manual_session' => 'Buat sesi manual',
         'update_session' => 'Ubah sesi',
+        'auto_cancel_session' => 'Batalkan sesi otomatis',
         'update_late_tolerance' => 'Ubah toleransi terlambat',
         'update_system_setting' => 'Ubah pengaturan sistem',
         'update_audit_retention' => 'Ubah masa simpan catatan aktivitas',

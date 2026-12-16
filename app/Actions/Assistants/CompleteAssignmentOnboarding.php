@@ -3,6 +3,8 @@
 namespace App\Actions\Assistants;
 
 use App\Actions\Schedules\EnsureNoOverlappingDoctorSession;
+use App\Actions\Schedules\GenerateSessions;
+use App\Actions\Schedules\ReconcileAffectedSessions;
 use App\Actions\Schedules\SavePracticeSchedule;
 use App\Actions\Schedules\UpdateDoctorLateTolerance;
 use App\Enums\AssignmentStatus;
@@ -12,6 +14,7 @@ use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorBranch;
 use App\Models\PracticeSchedule;
 use App\Models\User;
+use App\Support\AffectedSessionsRetry;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -22,6 +25,9 @@ class CompleteAssignmentOnboarding
         private readonly UpdateDoctorLateTolerance $updateDoctorLateTolerance,
         private readonly SavePracticeSchedule $savePracticeSchedule,
         private readonly EnsureNoOverlappingDoctorSession $ensureNoOverlappingDoctorSession,
+        private readonly ReconcileAffectedSessions $reconcileAffectedSessions,
+        private readonly GenerateSessions $generateSessions,
+        private readonly AffectedSessionsRetry $affectedSessionsRetry,
     ) {}
 
     /** @param array<string, mixed> $attributes */
@@ -29,6 +35,12 @@ class CompleteAssignmentOnboarding
     {
         Gate::forUser($actor)->authorize('viewOnboarding', $assignment);
 
+        return $this->affectedSessionsRetry->handle('assignment', fn (): DoctorAssistantAssignment => $this->complete($assignment, $attributes, $actor));
+    }
+
+    /** @param array<string, mixed> $attributes */
+    private function complete(DoctorAssistantAssignment $assignment, array $attributes, User $actor): DoctorAssistantAssignment
+    {
         return DB::transaction(function () use ($assignment, $attributes, $actor): DoctorAssistantAssignment {
             // Urutan praktik sebelum assignment sama dengan penerimaan undangan D-83.
             DoctorBranch::query()->where('doctor_id', $assignment->doctor_id)->where('branch_id', $assignment->branch_id)->lockForUpdate()->firstOrFail();
@@ -61,7 +73,8 @@ class CompleteAssignmentOnboarding
     }
 
     /**
-     * Semua baris disimpan dulu, baru diperiksa durasi, jam buka, dan bentroknya, agar dua baris yang bertukar jam tidak ditolak karena urutan simpan.
+     * Urutan tetap: simpan semua baris, batalkan atau tandai sesi lamanya, periksa durasi, jam buka, dan bentrok, lalu terbitkan. Dengan begitu dua
+     * baris yang bertukar jam tidak ditolak karena urutan simpan atau karena sesi kosong lama baris lain (domains/03-schedule-sessions/data.md §3).
      *
      * @param  array<int, array<string, mixed>>  $schedules
      * @return array<int, PracticeSchedule> jadwal yang disimpan menurut urutan baris, termasuk yang tidak berubah
@@ -80,6 +93,8 @@ class CompleteAssignmentOnboarding
             ]), $actor, $assignment);
         }
 
+        $this->reconcileAffectedSessions->handleSchedules($saved, $actor);
+
         $errors = [];
         foreach ($saved as $index => $schedule) {
             $durationMessage = $this->savePracticeSchedule->durationMessage($schedule);
@@ -95,6 +110,7 @@ class CompleteAssignmentOnboarding
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
         }
+        $this->generateSessions->issueForSavedSchedules(array_values($saved));
 
         return $saved;
     }

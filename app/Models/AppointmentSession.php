@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\SessionAttentionReason;
 use App\Enums\SessionState;
 use App\Support\ClinicClock;
 use Carbon\CarbonImmutable;
@@ -21,7 +22,7 @@ class AppointmentSession extends Model
     /** @use HasFactory<AppointmentSessionFactory> */
     use HasFactory;
 
-    /** @return array{starts_at: 'datetime', ends_at: 'datetime', issued_starts_at: 'datetime', issued_ends_at: 'datetime', state: SessionState::class} */
+    /** @return array{starts_at: 'datetime', ends_at: 'datetime', issued_starts_at: 'datetime', issued_ends_at: 'datetime', state: SessionState::class, attention_reason: SessionAttentionReason::class} */
     protected function casts(): array
     {
         return [
@@ -30,6 +31,21 @@ class AppointmentSession extends Model
             'issued_starts_at' => 'datetime',
             'issued_ends_at' => 'datetime',
             'state' => SessionState::class,
+            'attention_reason' => SessionAttentionReason::class,
+        ];
+    }
+
+    /**
+     * Satu-satunya bentuk sesi pada `before` dan `after` catatan aktivitas (domains/10-reports-audit/spec-audit-aksi.md §4.3).
+     *
+     * @return array<string, mixed>
+     */
+    public function auditValues(): array
+    {
+        return [
+            'doctor_id' => $this->doctor_id, 'branch_id' => $this->branch_id, 'practice_schedule_id' => $this->practice_schedule_id,
+            'starts_at' => $this->starts_at->toISOString(), 'ends_at' => $this->ends_at->toISOString(),
+            'capacity' => (int) $this->capacity, 'state' => $this->state->value,
         ];
     }
 

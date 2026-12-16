@@ -52,29 +52,57 @@ class GenerateSessions
         [$schedules, $postponed] = PracticeSchedule::query()->issuable()->where('doctor_id', $doctorId)->withSlotData()->orderBy('id')->get()
             ->partition(fn (PracticeSchedule $schedule): bool => in_array($schedule->branch_id, $lockedBranchIds, true));
         $this->logPostponedSchedules($postponed);
+
+        return array_sum(array_map(count(...), $this->issue($doctorId, $schedules, $now)));
+    }
+
+    /**
+     * Penerbitan langsung sesudah jadwal disimpan [D-514], dengan syarat yang sama dengan penerbitan harian. Pemanggil wajib sudah mengunci
+     * dokter dan cabang jadwal itu, dan sudah menyimpan serta memeriksa bentroknya.
+     *
+     * @param  list<PracticeSchedule>  $savedSchedules  jadwal satu dokter; yang tidak punya slot baru dilewati
+     */
+    public function issueForSavedSchedules(array $savedSchedules): void
+    {
+        $withNewSlots = array_filter($savedSchedules, fn (PracticeSchedule $schedule): bool => $schedule->hasNewSlots());
+        if ($withNewSlots === []) {
+            return;
+        }
+
+        $schedules = PracticeSchedule::query()->issuable()->whereKey(array_column($withNewSlots, 'id'))->withSlotData()->orderBy('id')->get();
+        $issued = $this->issue(reset($withNewSlots)->doctor_id, $schedules, CarbonImmutable::now('UTC'));
+        foreach ($withNewSlots as $schedule) {
+            // Dititipkan untuk peringatan asisten dua cabang (`AssistantClashWarning`); tidak disimpan ke database.
+            $schedule->setRelation('issuedSlots', collect($issued[$schedule->id] ?? []));
+        }
+    }
+
+    /**
+     * @param  Collection<int, PracticeSchedule>  $schedules  jadwal satu dokter yang boleh terbit, dengan relasi `withSlotData`, urut id
+     * @return array<int, list<ScheduleSlot>> id jadwal → slot yang baru terbit
+     */
+    private function issue(int $doctorId, Collection $schedules, CarbonImmutable $now): array
+    {
         $stored = DoctorStoredSessions::forDoctor($doctorId, $now);
         $occupied = $stored->activeIntervals();
-        $createdCount = 0;
+        $issued = [];
 
         foreach ($schedules as $schedule) {
             $occupiedTimes = new OccupiedTimes($occupied);
             [$accepted, $skipped] = [[], []];
             [$slots, $outsideOpeningHours] = PracticeScheduleSlots::untilHorizonWithSkipped($schedule);
-            foreach ($slots as $slot) {
-                if ($stored->hasIssued($slot)) {
-                    continue;
-                }
+            foreach ($stored->unissuedSlots($slots) as $slot) {
                 $slot->overlaps($occupiedTimes) ? $skipped[] = $slot : $accepted[] = $slot;
             }
 
             $this->insertSessions($schedule, $accepted, $now);
-            $createdCount += count($accepted);
+            $issued[$schedule->id] = $accepted;
             $this->logSkippedSlots($schedule, $skipped);
             $this->logOutsideOpeningHours($schedule, array_values(array_filter($outsideOpeningHours, fn (SkippedScheduleSlot $skippedSlot): bool => ! $stored->hasIssued($skippedSlot->slot))));
             array_push($occupied, ...array_map(fn (ScheduleSlot $slot): array => $slot->interval(), $accepted));
         }
 
-        return $createdCount;
+        return $issued;
     }
 
     /** @param Collection<int, PracticeSchedule> $schedules jadwal di cabang yang baru muncul sesudah id cabang dibaca; terbit pada penerbitan berikutnya */

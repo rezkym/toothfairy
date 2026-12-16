@@ -3,6 +3,7 @@
 use App\Actions\Schedules\SavePracticeSchedule;
 use App\Actions\Schedules\SaveScheduleException;
 use App\Enums\AssignmentStatus;
+use App\Enums\SessionState;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\BranchSessionQuota;
@@ -73,7 +74,10 @@ it('TC-15, SCHED-03/11/13, BR-06: buat ubah nonaktif dan aktif kembali dengan au
             ->where('practiceSchedules.data.0', ['id' => $schedule->id] + $expected)
             ->hasFlash('toast', ['type' => 'success', 'message' => 'Jadwal rutin berhasil diperbarui.']));
     }
-    $audits = Activity::query()->orderBy('id')->get();
+    // D-507, D-514, D-530: sesi yang langsung terbit dibatalkan saat jadwal dinonaktifkan, satu catatan per sesi.
+    expect(Activity::query()->where('description', 'auto_cancel_session')->count())
+        ->toBe(AppointmentSession::query()->where('state', SessionState::Cancelled)->count())->toBeGreaterThan(0);
+    $audits = Activity::query()->where('description', '!=', 'auto_cancel_session')->orderBy('id')->get();
     expect($audits)->toHaveCount(4);
     $before = null;
     foreach ([$this->attributes, array_replace($this->attributes, ['end_time' => '11:00', 'default_capacity' => 8]), array_replace($expected, ['is_active' => false]), $expected] as $index => $after) {
@@ -87,7 +91,8 @@ it('TC-15, SCHED-03/11/13, BR-06: buat ubah nonaktif dan aktif kembali dengan au
         $before = $after;
     }
     $this->assertDatabaseCount('practice_schedules', 1);
-    $this->assertDatabaseCount('appointment_sessions', 0);
+    // D-514: sesi terbit langsung saat disimpan, dan slot yang dibatalkan saat nonaktif tidak terbit lagi saat diaktifkan kembali.
+    expect(AppointmentSession::query()->where('state', SessionState::Open)->count())->toBe(0);
 });
 
 it('TC-15, SCHED-04: pengecualian unik per pasangan dan tanggal, dapat diubah, pembuat tetap', function () {
@@ -196,7 +201,7 @@ it('TC-15: alasan opsional dan tanggal lampau sah, unique terpisah cabang dan do
         ->assertUnprocessable()->assertJsonPath('errors.default_capacity.0', 'Kuota default minimal 1.');
 });
 
-it('D-90, SCHED-11: menyimpan nilai sama tidak menulis audit dan sesi terbit tidak berubah', function () {
+it('D-90, SCHED-11: menyimpan nilai sama tidak menulis audit dan tidak mengubah sesi terbit; menonaktifkan membatalkan sesi kosongnya', function () {
     $schedule = PracticeSchedule::factory()->create($this->attributes);
     $exception = ScheduleException::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
     $session = AppointmentSession::factory()->create(['practice_schedule_id' => $schedule->id, 'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
@@ -208,8 +213,10 @@ it('D-90, SCHED-11: menyimpan nilai sama tidak menulis audit dan sesi terbit tid
     $this->patch(route('staff.schedule-exceptions.update', $exception), ['date' => $exception->date->toDateString(), 'reason' => $exception->reason])->assertSessionHasNoErrors();
     expect($schedule->refresh()->getRawOriginal())->toBe($scheduleBefore)->and($exception->refresh()->getRawOriginal())->toBe($exceptionBefore);
     $this->assertDatabaseCount('activity_log', 0);
-    $this->patch(route('staff.schedules.update', $schedule), ['is_active' => false])->assertSessionHasNoErrors();
     expect($session->refresh()->getRawOriginal())->toBe($before);
+    // D-507 (03-schedule-sessions/spec.md §Perubahan pola jadwal mingguan): menonaktifkan jadwal membatalkan sesi kosong mendatangnya, tanpa menghapusnya.
+    $this->patch(route('staff.schedules.update', $schedule), ['is_active' => false])->assertSessionHasNoErrors();
+    expect($session->refresh()->state)->toBe(SessionState::Cancelled);
     $this->assertDatabaseCount('appointment_sessions', 1);
 });
 

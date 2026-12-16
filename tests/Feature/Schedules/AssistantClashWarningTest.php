@@ -247,7 +247,8 @@ it('PK-10, D-650: pola jadwal lawan yang belum menerbitkan sesi apa pun tetap di
     [, $page] = ($this->storeSchedule)(($this->actor)('superadmin'));
 
     ($this->expectToast)($page, 'warning', $this->created.' '.$this->full);
-    $this->assertDatabaseCount('appointment_sessions', 0);
+    // D-514: sesi Sari langsung terbit saat disimpan; praktik Budi tetap dibandingkan dari polanya.
+    expect(AppointmentSession::query()->where('doctor_id', $this->budi->id)->count())->toBe(0);
 });
 
 // ------------------------------------------------------------------ jadwal mingguan: ubah, aktifkan, nonaktifkan

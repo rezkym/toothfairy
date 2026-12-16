@@ -11,6 +11,8 @@ return [
     'outside_opening_hours' => 'Jam praktik berada di luar jam buka cabang pada hari :day (:hours). Silakan pilih jam lain.',
     'branch_closed_day' => 'Cabang tutup pada hari :day. Silakan pilih hari lain.',
     'opening_hours_not_configured' => 'Jam buka cabang ini belum diatur. Minta Admin mengisi jam buka cabang lebih dulu.',
+    // D-507: sesi yang terkena perubahan masih dipegang simpanan lain sesudah semua percobaan.
+    'sessions_busy' => 'Jadwal sedang dipakai petugas lain. Silakan simpan lagi.',
     'created' => 'Jadwal rutin berhasil ditambahkan.',
     'updated' => 'Jadwal rutin berhasil diperbarui.',
     'exception_created' => 'Pengecualian jadwal berhasil ditambahkan.',

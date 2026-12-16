@@ -26,6 +26,7 @@ use Spatie\Activitylog\Models\Activity;
  * Sekarang Senin 21 Desember 2026 pukul 07.30 WIB. Cabang Padang buka setiap hari 07.00-21.00; drg. Sari praktik Senin 08.00-11.00.
  */
 const SESSION_LOCKED = '/^select \* from `appointment_sessions` .*for update$/';
+const CANDIDATES_READ = '/as `has_patients` from `appointment_sessions`/';
 const CANDIDATES_LOCKED = '/`appointment_sessions`.*for update nowait$/';
 
 beforeEach(function () {
@@ -121,7 +122,7 @@ it('PK-26 (a): pendaftaran yang selesai di antara pembacaan dan penguncian sesi 
     [$read, $booked] = [($this->marker)(), ($this->marker)()];
 
     $outputs = ($this->runParallel)([
-        'schedule' => [($this->patternChange)(), ['after' => '/^select .*from `appointment_sessions` where `practice_schedule_id` in .*(?<!for update nowait)$/s', 'signal' => $read, 'hold_until' => $booked]],
+        'schedule' => [($this->patternChange)(), ['after' => CANDIDATES_READ, 'signal' => $read, 'hold_until' => $booked]],
         'book' => [['book', $this->owner->id, ['patient_id' => $patient->id, 'session_id' => $session->id]], ['wait_for' => $read, 'done' => $booked]],
     ]);
 
