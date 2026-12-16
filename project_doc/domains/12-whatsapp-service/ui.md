@@ -18,7 +18,7 @@ Domain ini tidak memiliki halaman sendiri. Layar yang menampilkan hal dari servi
 | Layar | Route (nama) | Berkas page | Pemilik isi |
 |---|---|---|---|
 | Status sambungan, QR, pairing ulang, tabel pengiriman OTP | `GET /admin/whatsapp` (`admin.whatsapp.show`), `POST /admin/whatsapp/pairing-reset` (`admin.whatsapp.pairing-reset`) | `resources/js/pages/admin/whatsapp.tsx` | [11-admin-settings/ui.md](../11-admin-settings/ui.md) §1, §2, §4, §5 |
-| Lupa sandi (isi nomor; peringatan "Pengiriman kode sedang bermasalah.") | `GET/POST /forgot-password` (`password.request`, `password.otp.request`) | `resources/js/pages/auth/forgot-password.tsx` | [01-auth-account/ui.md](../01-auth-account/ui.md) |
+| Lupa sandi (isi nomor; peringatan "Sistem gagal mengirim Kode OTP." dengan nomor bantuan) | `GET/POST /forgot-password` (`password.request`, `password.otp.request`) | `resources/js/pages/auth/forgot-password.tsx` | [01-auth-account/ui.md](../01-auth-account/ui.md) |
 | Verifikasi Kode OTP (hitung mundur, "Kirim ulang kode") | `GET /verify-otp` (`password.otp.verify`) | `resources/js/pages/auth/verify-otp.tsx` | [01-auth-account/ui.md](../01-auth-account/ui.md) |
 
 Komponen halaman `admin/whatsapp` di `resources/js/components/admin/`: `whatsapp-status-card.tsx`, `whatsapp-delivery-table.tsx`, `whatsapp-pairing-reset-dialog.tsx`. Nama route di [backend.md](backend.md) §1.
@@ -103,7 +103,7 @@ Aturan: label tidak memakai "Terkirim" atau "Sampai", karena sistem hanya tahu p
 
 **Teks lain milik layar status** (toast pairing ulang, ringkasan Sehat dan Bermasalah, alasan, teks kosong): `lang/id/whatsapp.php` dan [11-admin-settings/ui.md](../11-admin-settings/ui.md) §4.
 
-**Teks pasien** (netral "Jika nomor terdaftar, kode dikirim lewat WhatsApp.", "Pengiriman kode sedang bermasalah. Hubungi asisten klinik.", isi pesan OTP di `lang/id/otp.php:9`): [01-auth-account/ui.md](../01-auth-account/ui.md) §4. Istilah untuk pasien selalu "Kode OTP".
+**Teks pasien** (netral "Jika nomor terdaftar, kode dikirim lewat WhatsApp.", "Sistem gagal mengirim Kode OTP. Hubungi bantuan klinik: <nomor>.", isi pesan OTP di `lang/id/otp.php:9`): [01-auth-account/ui.md](../01-auth-account/ui.md) §4. Istilah untuk pasien selalu "Kode OTP".
 
 ### B. Rancangan disetujui
 

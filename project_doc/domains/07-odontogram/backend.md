@@ -201,7 +201,7 @@ Pesan persetujuan permintaan perubahan yang menyangkut kondisi tidak tersedia (`
 | Action | `app/Actions/MedicalRecords/SaveOdontogram.php`; `app/Actions/Periodontal/{SavePeriodontalTooth,SetPatientDentition}.php`; `app/Actions/Admin/{CreateToothCondition,UpdateToothCondition}.php` |
 | Policy | `app/Policies/VisitPolicy.php` (`updateOdontogram`); `app/Policies/ToothConditionPolicy.php` |
 | Support | `app/Support/{FdiTooth,OdontogramEntries,LatestOdontogram,PeriodontalMeasurements,DentitionSuggestion}.php` |
-| Model | `app/Models/{ToothCondition,OdontogramEntry,PeriodontalMeasurement,PatientDentitionPreference}.php`; relasi pada `Visit` dan `Patient::dentitionPreference` (`Patient.php:90–93`) |
+| Model | `app/Models/{ToothCondition,OdontogramEntry,PeriodontalMeasurement,PatientDentitionPreference}.php`; relasi pada `Visit` dan `Patient::dentitionPreference` (`Patient.php:99–102`) |
 | Enum dan cast | `app/Enums/{ToothSurface,AdditionalToothSurface,PeriodontalSite,Dentition}.php`; `app/Casts/ToothSurfaceCast.php` |
 | Resource | `app/Http/Resources/{StaffOdontogramResource,OdontogramDetailResource,OdontogramDentitionResource,ToothConditionResource}.php`; sebagian `PatientVisitResource.php`, `StaffMedicalChangeRequestResource.php` (diff odontogram, milik 06) |
 | Pesan | `lang/id/tooth-conditions.php`; `lang/id/medical-records.php` (kunci `odontogram_*`, `periodontal_*`) |

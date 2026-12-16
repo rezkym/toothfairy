@@ -57,7 +57,7 @@ class DemoIdentity
         return $today->subYears(fake('id_ID')->numberBetween($minimumAge, $maximumAge))->subDays(fake('id_ID')->numberBetween(1, 364));
     }
 
-    /** Kolom `nik` tidak unik di skema, tetapi NIK demo dibuat tidak bentrok dengan pasien mana pun. */
+    /** Kolom `nik` unik di skema, jadi NIK demo dibuat tidak bentrok dengan pasien mana pun. */
     private function uniqueNik(CarbonImmutable $birthDate, Gender $gender): string
     {
         do {

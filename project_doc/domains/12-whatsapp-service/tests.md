@@ -36,7 +36,7 @@ Berkas ini memisahkan **A. Keadaan sekarang (kode)** dan **B. Rancangan disetuju
 
 ### B. Rancangan disetujui
 
-Pemetaan TC dan ID kebutuhan untuk rancangan ditulis saat tiket. Test yang diharapkan: §3 bagian B. TC-32 dan TC-33 akan memerlukan penyesuaian harapan karena coba ulang pindah ke service dan jeda kirim ulang menjadi bertahap ([spec.md](spec.md) §4.11).
+Pemetaan TC dan ID kebutuhan untuk rancangan ditulis saat tiket. Test yang diharapkan: §3 bagian B. TC-32 akan memerlukan penyesuaian harapan karena coba ulang pindah ke service; TC-33 sudah mengikuti jeda kirim ulang bertahap ([spec.md](spec.md) §4.11).
 
 ## 2. Test wajib keamanan/tampilan
 
@@ -107,8 +107,8 @@ Test wajib untuk layar dan hak baru (tabel nomor, Antrean pesan, hak Admin caban
 **Skema**
 - `WhatsappDeliveryAttemptsSchemaTest.php` mengunci kolom, indeks unik `(request_id, attempt_number)`, dan FK `restrict` ([data.md](data.md) §1).
 
-**Belum ada: tes balapan verifikasi OTP**
-- Dua verifikasi serentak belum punya test; `tests/Concurrency/` memuat enam berkas: `FactoryNumberingTest`, `ParallelAssistantInviteTest`, `ParallelBookingTest`, `ParallelMedicalRecordNumberTest`, `ParallelPatientDentitionTest`, dan `ParallelSelectedAppointmentsTest`; tidak satu pun menguji OTP. Kuncinya ada di `app/Actions/Otp/VerifyPasswordResetOtp.php:26,31-38`. Satu tes baru adalah pekerjaan terpisah dan dimiliki [01-auth-account/tests.md](../01-auth-account/tests.md) (urutan: [spec.md](spec.md) §8 butir 1).
+**Tes balapan verifikasi OTP (sudah ada)**
+- Dua verifikasi serentak diuji di `tests/Concurrency/ParallelOtpVerificationTest.php` (anak: `tests/Support/attempt-otp-verification.php`). Kuncinya ada di `app/Actions/Otp/VerifyPasswordResetOtp.php:26,31-38`. Isi tes dan pemiliknya: [01-auth-account/tests.md](../01-auth-account/tests.md) (urutan: [spec.md](spec.md) §8 butir 1). Daftar berkas Concurrency lain: [06-testing.md](../../06-testing.md) §Concurrency.
 
 ### B. Rancangan disetujui: test yang diharapkan tiket (belum ada)
 
@@ -116,12 +116,12 @@ Urutan mengikuti [spec.md](spec.md) §8. Harapan diambil dari rancangan yang dis
 
 | Butir | Test yang diharapkan |
 |---|---|
-| 1. Tes balapan OTP | `tests/Concurrency`: dua verifikasi serentak kode benar menghasilkan satu token; dua salah serentak menaikkan `attempt_count` dua atau mengunci tepat di batas (pemilik 01) |
+| 1. Tes balapan OTP | sudah ada, pemilik [01-auth-account/tests.md](../01-auth-account/tests.md) |
 | 2. Database dan antrean service | `request_id` sama setelah restart tidak mengirim dua kali; jeda per nomor; OTP didahulukan; coba ulang OTP langsung, +5, +15 dtk; pemberitahuan langsung, +1, +5 menit; isi pesan dikosongkan setelah final |
 | 3. Multi-sesi | adaptasi test koneksi untuk sesi per kunci; dua sesi tidak saling mengganggu; aturan `generation` per sesi |
 | 4. Kontrak endpoint dan callback | HMAC di semua rute baru; 401 seragam; callback ditandatangani; Laravel menerima event ganda tanpa menggandakan catatan |
 | 5. Catatan pengiriman diperluas | event ganda aman; tanpa hapus permanen data medis |
-| 6. Alur OTP baru | limiter bertahap 30, 60, 120 dtk dan 5 per jam; halaman verifikasi sebelum hasil kirim ada; anti-enumerasi (dataset nomor terdaftar dan tidak, sambungan sehat dan putus, teks dan status sama); teks gagal dan kontak bantuan; Vitest dan Browser untuk halaman |
+| 6. Alur OTP baru | limiter bertahap 30, 60, 120 dtk dan 5 per jam, anti-enumerasi permintaan awal, dan kontak bantuan saat cek awal gagal sudah ada (pemilik [01-auth-account/tests.md](../01-auth-account/tests.md)); belum ada: halaman verifikasi sebelum hasil kirim ada; anti-enumerasi hasil kirim (dataset nomor terdaftar dan tidak, sambungan sehat dan putus, teks dan status sama); teks gagal dan kontak bantuan pada hasil kirim akhir; Vitest dan Browser untuk halaman |
 | 7. Pemakaian Kontak bantuan dan nomor kontak cabang di pesan | tampil dan kosong; pengaturan, kolom, dan hak isi sudah diuji di 11 dan 02 |
 | 8. Pengirim per cabang dan penerima | cabang pendaftaran menentukan pengirim; cabang belum diatur memakai nomor utama; aturan penerima dan nomor sama sekali kirim (aturan penerima milik [01-auth-account](../01-auth-account/spec.md); diuji di [01-auth-account/tests.md](../01-auth-account/tests.md)) |
 | 9. Teks pesan dan petunjuk kolom Alasan | diuji di [09-notifications/tests.md](../09-notifications/tests.md) (urutan: [spec.md](spec.md) §8 butir 9) |

@@ -13,4 +13,10 @@ class UpdateStaffPatientIdentityRequest extends UpdatePatientIdentityRequest
     {
         return Gate::inspect('updateForStaff', $this->route('patient'));
     }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['nik.unique' => trans('patients.nik_taken')];
+    }
 }

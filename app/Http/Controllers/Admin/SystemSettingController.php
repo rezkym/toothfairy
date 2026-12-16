@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\Admin\ListAuditRetention;
-use App\Enums\SystemSettingKey;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AuditRetentionResource;
 use App\Http\Resources\BranchSessionQuotaResource;
@@ -41,9 +40,7 @@ class SystemSettingController extends Controller
             ...($isSuperadmin ? [
                 'quotaDefaults' => BranchSessionQuotas::defaults(),
                 'auditRetention' => AuditRetentionResource::collection($listAuditRetention->handle())->resolve($request),
-                'helpContact' => (new HelpContactResource(SystemSetting::query()
-                    ->whereIn('key', [SystemSettingKey::HelpContactPhone->value, SystemSettingKey::HelpContactHours->value])
-                    ->get()->keyBy('key')))->resolve($request),
+                'helpContact' => HelpContactResource::current()->resolve($request),
             ] : []),
         ]);
     }

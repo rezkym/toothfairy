@@ -77,7 +77,7 @@ Isi database service hanya pesan aktif dan jejak idempotensi, jadi ikut cadangan
 
 **A. Keadaan sekarang**
 - Baris percobaan ditulis dengan `create` langsung setelah panggilan ke service, tanpa transaksi khusus (`SendPasswordResetOtp.php:92-98`).
-- `lockForUpdate` pada tantangan OTP (permintaan dan verifikasi) dimiliki [01-auth-account/data.md](../01-auth-account/data.md) §3. Tes balapan verifikasi OTP belum ada (pekerjaan terpisah, pemilik [01-auth-account/tests.md](../01-auth-account/tests.md)).
+- `lockForUpdate` pada tantangan OTP (permintaan dan verifikasi) dimiliki [01-auth-account/data.md](../01-auth-account/data.md) §3. Tes balapan verifikasi OTP ada di `tests/Concurrency/ParallelOtpVerificationTest.php` (pemilik [01-auth-account/tests.md](../01-auth-account/tests.md)).
 
 **B. Rancangan disetujui**
 - Pemilihan pesan berikutnya per nomor pengirim di database service harus atomik agar jeda per nomor dan prioritas OTP tidak terlanggar; mekanisme `[VERIFIKASI saat tiket]`.

@@ -5,10 +5,13 @@ namespace App\Actions\Patients;
 use App\Enums\AccountStatus;
 use App\Enums\FamilyRelationship;
 use App\Enums\Gender;
+use App\Exceptions\SimilarPatientsFound;
 use App\Models\AppointmentSession;
 use App\Models\Patient;
 use App\Models\User;
+use App\Support\PhoneNumber;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -19,6 +22,7 @@ class AddFamilyMember
 {
     public function __construct(
         private readonly CreatePatient $createPatient,
+        private readonly FindSimilarPatients $findSimilarPatients,
     ) {}
 
     /** @param array<string, mixed> $attributes */
@@ -32,13 +36,22 @@ class AddFamilyMember
         }
         Gate::forUser($user)->authorize('create', Patient::class);
 
-        return $this->createPatient->handle([
-            ...Arr::only($attributes, ['name', 'nik', 'birth_date', 'gender', 'address']),
-            'relationship_to_account' => $attributes['relationship_to_account'] ?? FamilyRelationship::Other,
-            'account_user_id' => $user->id,
-            'phone' => null,
-            'created_by_user_id' => $user->id,
-        ]);
+        try {
+            return DB::transaction(function () use ($user, $attributes): Patient {
+                $phone = PhoneNumber::normalizeOptional($attributes['phone'] ?? null);
+                $this->rejectSimilarPatients($attributes, $phone);
+
+                return $this->createPatient->handle([
+                    ...Arr::only($attributes, ['name', 'nik', 'birth_date', 'gender', 'address']),
+                    'relationship_to_account' => $attributes['relationship_to_account'] ?? FamilyRelationship::Other,
+                    'account_user_id' => $user->id,
+                    'phone' => $phone,
+                    'created_by_user_id' => $user->id,
+                ]);
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            throw SimilarPatientsFound::nikErrorFrom($exception, 'patients.own_nik_taken');
+        }
     }
 
     /** @param array<string, mixed> $attributes */
@@ -58,7 +71,9 @@ class AddFamilyMember
                 'birth_date' => ['nullable', 'date_format:Y-m-d'],
                 'gender' => ['nullable', Rule::enum(Gender::class)],
                 'address' => ['nullable', 'string'],
+                'confirm_new_patient' => ['nullable', 'boolean'],
             ])->validate();
+            $this->rejectSimilarPatients($validated);
 
             return $this->createPatient->handle([
                 ...Arr::only($validated, ['name', 'nik', 'birth_date', 'gender', 'address']),
@@ -68,5 +83,16 @@ class AddFamilyMember
                 'created_by_user_id' => $actor->id,
             ]);
         });
+    }
+
+    /**
+     * Kemiripan: NIK, serta nama atau HP dengan tanggal lahir [D-518]. Jalur petugas tidak menyimpan HP anggota, jadi `$phone` kosong.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function rejectSimilarPatients(array $attributes, ?string $phone = null): void
+    {
+        $similar = $this->findSimilarPatients->handle($attributes['name'], $phone, ($attributes['nik'] ?? null) ?: null, ($attributes['birth_date'] ?? null) ?: null);
+        SimilarPatientsFound::throwUnlessConfirmed($similar, (bool) ($attributes['confirm_new_patient'] ?? false));
     }
 }

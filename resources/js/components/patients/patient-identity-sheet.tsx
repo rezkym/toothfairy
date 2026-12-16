@@ -9,11 +9,11 @@ import {
 } from '@/components/form-sheet';
 import type { StaffPatient } from '@/components/patients/patient-options';
 
-const IDENTITY_FIELDS = ['nik', 'birth_date', 'gender', 'address'];
+const IDENTITY_FIELDS = ['phone', 'nik', 'birth_date', 'gender', 'address'];
 
 /**
- * Sheet "Ubah identitas {nama}" (domains/01-auth-account/ui.md §3, AUTH-18, D-133 butir 12): PATCH `staff.patients.update` hanya empat field
- * identitas (D-132/D-70), field sama dengan sheet keluarga (`IdentityFields`). Toast sukses dari flash server.
+ * Sheet "Ubah identitas {nama}" (domains/01-auth-account/ui.md §3, AUTH-18, D-133 butir 12): PATCH `staff.patients.update` empat field
+ * identitas (D-132/D-70) dan Nomor HP anggota keluarga (D-659, D-667), field sama dengan sheet keluarga (`IdentityFields`). Toast sukses dari flash server.
  */
 export function PatientIdentitySheet({
     patient,
@@ -54,6 +54,10 @@ export function PatientIdentitySheet({
                                 errors={errors}
                                 genders={genders}
                                 patient={patient}
+                                withPhone={
+                                    patient.account_user_id !== null &&
+                                    patient.relationship_to_account !== 'self'
+                                }
                             />
                         </div>
                         <SheetActions

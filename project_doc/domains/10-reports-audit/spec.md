@@ -186,7 +186,7 @@ Sumber: `app/Http/Controllers/Admin/AuditLogController.php`, `app/Actions/Admin/
 | `whatsapp` | `result`, `device_unlinked`, `error_code` | tidak ada |
 | `reports` | `filters`, `format`, `includes_treatments` | tidak ada |
 | `appointments` | `source`, `appointment_session_id`, `method`, `cancellation_reason`, `before`, `after` | tidak ada |
-| `patients` | `update_patient_identity`: hanya nama field berubah; aksi lain: `reason`, `before`, `after` | nilai identitas |
+| `patients` | `update_patient_identity`: nama field berubah dan penanda `phone_changed`; aksi lain: `reason`, `before`, `after` | nilai identitas (NIK, alamat, tanggal lahir, jenis kelamin) tersimpan di `before` dan `after` tetapi tidak ditampilkan; nomor HP anggota tidak disimpan di catatan |
 | `medical-records` | Per aksi: `version`, `method`, `delegation_ids`, `giver_user_id`, `change_request_id`, `tooth_number`, `field`, `old`/`new` (status atau boolean pada visibilitas dan permintaan perubahan), `patient_id`, `doctor_ids`, `sources`; nama field berubah untuk `save_medical_record` dan `save_follow_up`; `update_patient_dentition`: seluruh isi disembunyikan | seluruh nilai catatan, tindak lanjut, odontogram, ukuran periodontal, nilai jenis gigi |
 | `medical-files` | `visit_id`, `size`, `mime_type`, `old`/`new` (boolean) | nama berkas asli |
 

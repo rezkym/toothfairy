@@ -6,6 +6,7 @@ use App\Actions\Appointments\CreateWalkInAppointment;
 use App\Enums\AccountStatus;
 use App\Enums\FamilyRelationship;
 use App\Exceptions\AppointmentCapacityExceeded;
+use App\Exceptions\SimilarPatientsFound;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Staff\SearchWalkInAccountsRequest;
 use App\Http\Requests\Staff\SearchWalkInPatientsRequest;
@@ -99,6 +100,8 @@ class WalkInController extends Controller
             $appointment = $createWalkInAppointment->handle($request->user(), $request->appointmentSession(), $request->patientMode(), $request->validated());
         } catch (AppointmentCapacityExceeded $exception) {
             return $this->capacityExceeded($request, $exception);
+        } catch (SimilarPatientsFound $exception) {
+            return $this->similarPatients($request, $exception);
         }
         $booking = $this->bookingSummary($request, $appointment);
         if ($request->expectsJson()) {
@@ -137,6 +140,20 @@ class WalkInController extends Controller
             return response()->json(['message' => $exception->getMessage(), 'errors' => $exception->errors(), 'alternativeSessions' => $alternatives], 422);
         }
         Inertia::flash('walkInAlternatives', $alternatives);
+
+        return back()->withErrors($exception->errors())->withInput($request->safe()->all());
+    }
+
+    private function similarPatients(StoreWalkInAppointmentRequest $request, SimilarPatientsFound $exception): RedirectResponse|JsonResponse
+    {
+        $similar = [
+            'similar_patients' => WalkInPatientResource::collection($exception->patients)->resolve($request),
+            'similar_reason' => $exception->matchedByNik ? 'nik' : 'identity',
+        ];
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $exception->getMessage(), ...$similar], 409);
+        }
+        Inertia::flash($similar);
 
         return back()->withErrors($exception->errors())->withInput($request->safe()->all());
     }

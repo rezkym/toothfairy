@@ -1,18 +1,19 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { PanelHeader } from '@/components/assistant-calendar/panels/panel-layer';
 import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
-import {
-    NEW_PATIENT_FIELDS,
-    useWalkInSubmit,
-} from '@/components/assistant-calendar/panels/use-walk-in-submit';
+import { useWalkInSubmit } from '@/components/assistant-calendar/panels/use-walk-in-submit';
 import { WalkInAlternatives } from '@/components/assistant-calendar/panels/walk-in-alternatives';
 import { WalkInSuccess } from '@/components/assistant-calendar/panels/walk-in-success';
 import { BookingChecklist } from '@/components/booking/booking-checklist';
 import { SummaryRow } from '@/components/booking/booking-selection';
-import { WalkInPatientField } from '@/components/booking/walk-in-patient-field';
+import { SimilarPatientsDialog } from '@/components/booking/similar-patients-dialog';
+import {
+    EMPTY_NEW_PATIENT,
+    NEW_PATIENT_FIELDS,
+    WalkInPatientField,
+} from '@/components/booking/walk-in-patient-field';
 import type {
-    WalkInNewPatient,
     WalkInPatient,
     WalkInPatientMode,
 } from '@/components/booking/walk-in-patient-field';
@@ -27,13 +28,6 @@ import type {
     CalendarWalkInBooking,
     CalendarWalkInSession,
 } from '@/types/assistant-calendar';
-
-const EMPTY_NEW_PATIENT: WalkInNewPatient = {
-    name: '',
-    phone: '',
-    account_user_id: null,
-    relationship_to_account: 'other',
-};
 
 type WalkInPanelProps = {
     session: CalendarWalkInSession;
@@ -103,6 +97,8 @@ function WalkInForm({
             ? newPatient.account_user_id !== null
             : newPatient.phone.trim() !== '');
     const disabledReason = disabledReasonOf();
+    const submitRef = useRef<HTMLButtonElement>(null);
+    const reasonRef = useRef<HTMLParagraphElement>(null);
 
     function disabledReasonOf(): string | null {
         if (mode === 'existing' && patient === null) {
@@ -114,6 +110,27 @@ function WalkInForm({
         }
 
         return isIdentityVerified ? null : PANEL_TEXT.walkIn.checkIdentity;
+    }
+
+    /** "Pakai data ini": kandidat menjadi pasien terpilih lewat jalur pasien lama; petugas mengecek identitas lalu menyimpan. */
+    function selectSimilar(candidate: WalkInPatient): void {
+        setMode('existing');
+        setPatient(candidate);
+        setNewPatient(EMPTY_NEW_PATIENT);
+        setIdentityVerified(false);
+        resetFeedback();
+        submission.closeSimilar();
+    }
+
+    function clearNik(): void {
+        setNewPatient((current) => ({ ...current, nik: '' }));
+        submission.closeSimilar();
+    }
+
+    /** Dialog dibuka jawaban server, bukan pemicu Radix: fokus kembali ke tombol kirim, atau ke alasannya bila nonaktif. */
+    function focusSubmit(event: Event): void {
+        event.preventDefault();
+        (reasonRef.current ?? submitRef.current)?.focus();
     }
 
     return (
@@ -200,6 +217,7 @@ function WalkInForm({
             </div>
             <footer className="grid gap-2 border-t border-border px-4 py-3 md:px-6 md:py-4">
                 <Button
+                    ref={submitRef}
                     type="button"
                     className="h-11 w-full"
                     disabled={disabledReason !== null || processing}
@@ -213,13 +231,27 @@ function WalkInForm({
                 </Button>
                 {disabledReason !== null && (
                     <p
+                        ref={reasonRef}
                         id="walk-in-reason"
+                        tabIndex={-1}
                         className="text-sm text-muted-foreground"
                     >
                         {disabledReason}
                     </p>
                 )}
             </footer>
+
+            <SimilarPatientsDialog
+                similar={submission.similar}
+                processing={processing}
+                onClose={submission.closeSimilar}
+                onUsePatient={selectSimilar}
+                onConfirmNew={() =>
+                    submission.submit(mode, patient, newPatient, true)
+                }
+                onClearNik={clearNik}
+                onCloseAutoFocus={focusSubmit}
+            />
         </>
     );
 }

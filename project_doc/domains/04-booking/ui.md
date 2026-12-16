@@ -105,7 +105,8 @@ Kolom pasien di panel kanan menawarkan: cari pasien (seluruh klinik), "Buat akun
 
 - Dua tombol "Cari" berbeda: "Cari pasien" (mencari pasien yang sudah ada, tombol cari manual) dan "Cari akun keluarga" (placeholder "Nama atau nomor HP pemilik akun", tombol "Cari akun", mencari akun pemilik untuk mode keluarga). Pencarian otomatis di tabel daftar lain tidak berhubungan dengan dua tombol ini.
 - Hasil pencarian pasien ber-`aria-label` "Hasil pencarian pasien"; hasil akun "Hasil pencarian akun". Tiap baris menampilkan nama, No. RM, HP, dan "Tanpa akun" atau "Akun {nama pemilik} ({hubungan})". Nomor HP pada pemilih akun ditampilkan berkelompok dalam format lokal.
-- Isian pasien baru: "Nama lengkap", "Nomor HP", dan isian identitas menurut mode (aturan isian di [backend.md §2](backend.md#2-formrequest); aturan identitas milik [../01-auth-account/spec.md](../01-auth-account/spec.md)).
+- Isian pasien baru: "Nama lengkap", "Nomor HP" (kecuali anggota keluarga), serta "NIK (opsional)" dan "Tanggal lahir (opsional)" untuk "Pasien tanpa akun" dan "Tambah ke akun keluarga". Aturan isian di [backend.md §2](backend.md#2-formrequest); aturan identitas milik [../01-auth-account/spec.md](../01-auth-account/spec.md).
+- Bila data pasien baru mirip pasien lain, "Daftarkan pasien" membuka dialog "Kemungkinan pasien yang sama" ([../01-auth-account/ui.md §5](../01-auth-account/ui.md#5-keadaan)).
 - Kotak wajib "Identitas pasien sudah dicek".
 
 ### 2.7 Dashboard petugas (`staff/dashboard`)

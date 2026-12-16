@@ -12,7 +12,6 @@ dataset('aturan bisnis klinik', [
     'settings_password_changes_per_minute' => ['settings_password_changes_per_minute', 6],
     'otp_valid_minutes' => ['otp_valid_minutes', 5],
     'otp_max_attempts' => ['otp_max_attempts', 5],
-    'otp_resend_seconds' => ['otp_resend_seconds', 60],
     'otp_requests_per_hour' => ['otp_requests_per_hour', 5],
     'otp_verify_attempts_per_minute' => ['otp_verify_attempts_per_minute', 5],
     'password_reset_attempts_per_minute' => ['password_reset_attempts_per_minute', 5],
@@ -30,6 +29,7 @@ dataset('aturan bisnis klinik', [
     'polling_requests_per_minute' => ['polling_requests_per_minute', 120],
     'assistant_invite_accepts_per_minute' => ['assistant_invite_accepts_per_minute', 5],
     'login_attempts_per_minute' => ['login_attempts_per_minute', 5],
+    'family_member_saves_per_minute' => ['family_member_saves_per_minute', 10],
 ]);
 
 it('menyediakan aturan bisnis tetap klinik', function (string $key, int $value) {
@@ -63,9 +63,14 @@ it('hanya berisi key yang dimiliki dokumen pemilik aturannya (README.md §Pemili
         'alternative_sessions_max',
         'assistant_invite_accepts_per_minute',
         'login_attempts_per_minute',
+        'family_member_saves_per_minute',
         'notification_panel_limit',
         'polling_requests_per_minute',
     ]);
+});
+
+it('AUTH-11, D-654: jeda kirim ulang Kode OTP bertahap 30, 60, lalu 120 detik per nomor', function () {
+    expect(config('clinic.otp_resend_seconds'))->toBe([30, 60, 120]);
 });
 
 it('D-624: bawaan kuota sesi per cabang: kuota awal 5 dan batas maksimal 10', function () {
