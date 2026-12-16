@@ -57,6 +57,9 @@ export const PANEL_TEXT = {
         title: (name: string) => `Tandai ${name} tidak hadir?`,
         description:
             'Tempat pasien di kuota sesi langsung dibuka kembali. Pasien bisa dipulihkan ke antrean nanti.',
+        // D-699: bagi pasien tersisa setelah sesi lewat kalimat kedua = `no_show_notice` dari server (satu sumber), kalimat pertama tetap.
+        descriptionWithNotice: (notice: string) =>
+            `Tempat pasien di kuota sesi langsung dibuka kembali. ${notice}`,
         confirm: 'Tandai Tidak Hadir',
     },
     // D-640: isi dialog = pesan server apa adanya (queue.restore_session_full), jadi tanpa `description`.

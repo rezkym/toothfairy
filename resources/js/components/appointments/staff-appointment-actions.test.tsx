@@ -84,7 +84,11 @@ describe('StaffAppointmentActions (D-141, D-142 butir 1)', () => {
     it.each(['completed', 'rejected', 'cancelled', 'no_show', 'in_service'])(
         'status %s (can_cancel false) → tidak merender apa pun',
         (status) => {
-            const { container } = renderActions({ status, can_cancel: false });
+            const { container } = renderActions({
+                status,
+                can_cancel: false,
+                can_reschedule: false,
+            });
 
             expect(container.innerHTML).toBe('');
         },

@@ -14,6 +14,7 @@ import { RejectDialog } from '@/components/appointments/reject-dialog';
 import type { RejectTarget } from '@/components/appointments/reject-dialog';
 import { Card } from '@/components/ui/card';
 import { useIsPhone } from '@/hooks/use-is-phone';
+import { attentionTotal } from '@/components/dashboard/needs-attention-text';
 import type { NeedsAttentionSessionRow } from '@/types/needs-attention';
 import type {
     AssistantCalendar,
@@ -123,7 +124,7 @@ export default function AssistantDashboard({
                     isStale={reload.isStale}
                     onRetry={reload.refresh}
                     pendingCount={pendingApprovalsReminderCount}
-                    attentionCount={needsAttention?.sessions.total ?? 0}
+                    attentionCount={attentionTotal(needsAttention)}
                     onOpenAttention={panels.openers.openNeedsAttention}
                 />
 

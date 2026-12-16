@@ -164,6 +164,7 @@ export function CalendarPanelContent({
                     needsAttention={needsAttention}
                     isFirst={isFirst}
                     onOpenDate={(row) => onOpenAttentionDate?.(row)}
+                    onDialogOpenChange={onSavingChange}
                     onClose={() => requestClose(isFirst ? 'all' : 'top')}
                 />
             );

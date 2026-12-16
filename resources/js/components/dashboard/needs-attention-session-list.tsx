@@ -10,7 +10,7 @@ import type {
 } from '@/types/needs-attention';
 
 type Props = {
-    sessions: NeedsAttention['sessions'];
+    sessions: NonNullable<NeedsAttention['sessions']>;
     /** Tombol aksi per baris; dashboard memakai "Lihat sesi", panel kalender "Buka tanggal". */
     action: (row: NeedsAttentionSessionRow) => ReactNode;
     /** Kelas tambahan tiap baris (panel kalender memberi permukaan netral seperti baris panel lain). */

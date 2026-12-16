@@ -35,7 +35,7 @@ type CalendarToolbarProps = {
     onRetry: () => void;
     /** `pendingApprovalsReminderCount` (D-123): tombol "N menunggu", disembunyikan bila 0 (D-315). */
     pendingCount: number;
-    /** `needsAttention.sessions.total` (PK-26): tombol "N perlu ditangani", disembunyikan bila 0 atau tanpa prop. */
+    /** Jumlah `needsAttention.sessions.total` dan `needsAttention.appointments.total` (PK-26, PK-38): tombol "N perlu ditangani", disembunyikan bila 0 atau tanpa prop. */
     attentionCount?: number;
     /** Klik tombol "N perlu ditangani"; menerima tombolnya sebagai pemicu fokus-kembali. */
     onOpenAttention?: (trigger: HTMLElement) => void;

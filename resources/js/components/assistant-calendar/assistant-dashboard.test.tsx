@@ -1166,7 +1166,7 @@ describe('assistant-dashboard — perlu ditangani (PK-26, D-529)', () => {
             { type: 'needs-attention' },
         ]);
         expect(panelProps.current?.state.trigger).toBe(button);
-        expect(panelProps.current?.needsAttention?.sessions.rows).toHaveLength(
+        expect(panelProps.current?.needsAttention?.sessions?.rows).toHaveLength(
             2,
         );
     });
