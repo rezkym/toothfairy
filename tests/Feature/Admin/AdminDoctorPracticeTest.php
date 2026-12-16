@@ -204,6 +204,7 @@ it('P4, D-222, D-439, D-555: Superadmin memakai set penuh dan status global (rou
 });
 
 it('D-85, P5: toleransi keterlambatan tidak berubah — Admin tetap boleh mengubah dokter di cabangnya, tidak di cabang lain', function () {
+    PracticeSchedule::factory()->create(['doctor_id' => $this->doctorBoth->id, 'branch_id' => $this->branchA->id]); // PK-24, D-648: toleransi perlu batas
     $this->actingAs($this->adminA)->patch(route('staff.doctors.late-tolerance.update', $this->doctorBoth), ['late_after_minutes' => 25])->assertSessionHasNoErrors();
     expect($this->doctorBoth->refresh()->late_after_minutes)->toBe(25);
     $this->patch(route('staff.doctors.late-tolerance.update', $this->doctorB), ['late_after_minutes' => 25])->assertNotFound();

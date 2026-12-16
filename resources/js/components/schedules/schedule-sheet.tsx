@@ -16,6 +16,7 @@ import {
     SELECT_TRIGGER,
     SessionsUnchangedAlert,
 } from '@/components/schedules/practice-fields';
+import { LateToleranceField } from '@/components/schedules/late-tolerance-field';
 import { QuotaCapacityField } from '@/components/schedules/quota-capacity-field';
 import { DAY_NAMES } from '@/components/schedules/schedule-options';
 import type {
@@ -44,6 +45,7 @@ const FIELDS = [
     'end_time',
     'session_duration_minutes',
     'default_capacity',
+    'late_after_minutes',
     'is_active',
 ];
 
@@ -163,6 +165,7 @@ function ScheduleFields({
     const [branchId, setBranchId] = useState<number | null>(
         schedule?.branch_id ?? null,
     );
+    const [doctorId, setDoctorId] = useState<number | null>(null);
     const quota = quotaOfBranch(branchQuotas, branchId);
     const changeBranch = useCallback(
         (next: number | null) => {
@@ -183,6 +186,7 @@ function ScheduleFields({
                     doctors={doctors}
                     errors={errors}
                     onBranchChange={changeBranch}
+                    onDoctorChange={setDoctorId}
                 />
             )}
 
@@ -249,6 +253,14 @@ function ScheduleFields({
                 max={quota?.max_capacity}
                 errors={errors}
             />
+
+            {!schedule && (
+                <LateToleranceField
+                    doctors={doctors}
+                    doctorId={doctorId}
+                    errors={errors}
+                />
+            )}
 
             {schedule && (
                 <ActiveField initial={schedule.is_active} errors={errors} />

@@ -9,8 +9,11 @@ use Illuminate\Support\Collection;
 
 class SessionDoctorResource extends JsonResource
 {
-    /** @param Collection<int, DoctorBranch> $practices */
-    public function __construct(private readonly Collection $practices)
+    /**
+     * @param  Collection<int, DoctorBranch>  $practices
+     * @param  bool  $withLateTolerance  halaman Sesi membawa toleransi dokter agar form Buat sesi manual tahu isian toleransi perlu muncul [D-648]
+     */
+    public function __construct(private readonly Collection $practices, private readonly bool $withLateTolerance = false)
     {
         parent::__construct($practices->firstOrFail()->doctor);
     }
@@ -23,6 +26,6 @@ class SessionDoctorResource extends JsonResource
         return [
             'id' => $doctor->id, 'display_name' => $doctor->display_name,
             'branches' => ScheduleBranchResource::collection($this->practices->pluck('branch'))->resolve($request),
-        ];
+        ] + ($this->withLateTolerance ? ['late_after_minutes' => $doctor->late_after_minutes] : []);
     }
 }

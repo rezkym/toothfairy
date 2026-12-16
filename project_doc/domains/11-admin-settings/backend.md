@@ -77,7 +77,7 @@ Batas 65535 yang sama ada pada `session_duration_minutes` (`SavePracticeSchedule
 
 ### B. Rancangan disetujui
 
-**Disetujui, belum di kode** (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)): toleransi pasien terlambat (`late_after_minutes`) dibatasi tidak lebih panjang dari jam praktik atau sesi terpanjang dokter itu, dan isiannya dinonaktifkan selama dokter belum punya jadwal ("Buat jadwal praktik dulu"). Aturan lengkap, termasuk saat jadwal atau sesi pertama dibuat: [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md). Keadaan kode sekarang: batas atas hanya 65535 menit pada kedua request di atas, tanpa hubungan dengan jadwal dokter.
+Toleransi pasien terlambat (`late_after_minutes`) dibatasi tidak lebih panjang dari jam praktik atau sesi terpanjang dokter itu, dan isiannya dinonaktifkan selama dokter belum punya jadwal ("Buat jadwal praktik dulu"); keduanya sudah ditegakkan oleh Action domain 03 (D-648), bukan oleh kedua request di atas, yang hanya menjaga batas penyimpanan 65535 menit. Aturan lengkap, termasuk saat jadwal atau sesi pertama dibuat: [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md).
 
 ## 3. Action
 

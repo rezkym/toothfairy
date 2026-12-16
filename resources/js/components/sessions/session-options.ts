@@ -1,11 +1,13 @@
 import { formatShortDateInZone, formatTimeRange } from '@/lib/format-date';
 
-/** Bentuk AffectedAppointmentResource (domains/03-schedule-sessions/backend.md §5, D-103): whitelist booking terdampak, tanpa HP/klinis. */
+/** Bentuk AffectedAppointmentResource (domains/03-schedule-sessions/backend.md §5, D-103, D-568): whitelist booking terdampak; HP apa adanya dari server, tanpa data klinis. */
 export type AffectedAppointment = {
     id: number;
     reference_number: string;
     patient_id: number;
     patient_name: string;
+    contact_phone: string | null;
+    has_account: boolean;
     status: string;
     status_label: string;
 };
@@ -33,6 +35,8 @@ export type SessionDoctor = {
     id: number;
     display_name: string;
     branches: SessionBranch[];
+    /** Toleransi dokter (PK-24, D-648); hanya dikirim halaman Sesi, dipakai form Buat sesi manual. Halaman lain tidak memuatnya. */
+    late_after_minutes?: number | null;
 };
 
 export type SessionFilters = {

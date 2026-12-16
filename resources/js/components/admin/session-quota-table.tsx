@@ -35,7 +35,9 @@ const columnHelper = createDataTableColumnHelper<SessionQuotaRow>();
 /**
  * Kolom tabel kuota per cabang (domains/11-admin-settings/ui.md §1.B, D-624; D-265): Cabang, Kuota awal, Batas maksimal (angka rata kanan,
  * `tabular-nums`, judul satu baris), Terakhir diubah, dan Aksi. Tanpa urut kolom. Tata letak container (D-330): panel yang lebih sempit dari 35rem menampilkan
- * kartu dua sampai empat baris dengan aksi di kanan, sehingga sel memakai varian `@table:`, bukan `md:`.
+ * kartu dua sampai empat baris dengan aksi di kanan, sehingga sel memakai varian `@table:`, bukan `md:`. Di bentuk tabel kolom Cabang (identitas) `@table:w-full`:
+ * kolom lain menyusut ke lebar isinya (kolom "Terakhir diubah" selebar tanggal-jam satu baris) dan seluruh sisa lebar jatuh ke Cabang
+ * (design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, butir Token).
  */
 const sessionQuotaColumns = columnHelper.columns([
     columnHelper.accessor('branch_name', {
@@ -47,8 +49,7 @@ const sessionQuotaColumns = columnHelper.columns([
             </p>
         ),
         meta: {
-            head: '@table:w-52',
-            cell: 'col-start-1 row-start-1 min-w-0 @table:w-52',
+            cell: 'col-start-1 row-start-1 min-w-0 @table:w-full',
         },
     }),
     columnHelper.accessor('initial_capacity', {
@@ -89,7 +90,17 @@ const sessionQuotaColumns = columnHelper.columns([
         cell: ({ row }) =>
             row.original.updated_by_name !== null &&
             row.original.updated_at !== null ? (
-                `Diubah ${row.original.updated_by_name}, ${formatDateTime(row.original.updated_at, row.original.timezone)}`
+                <>
+                    <span className="@table:block">
+                        Diubah {row.original.updated_by_name},
+                    </span>{' '}
+                    <span className="@table:block @table:whitespace-nowrap">
+                        {formatDateTime(
+                            row.original.updated_at,
+                            row.original.timezone,
+                        )}
+                    </span>
+                </>
             ) : (
                 <span className="text-muted-foreground">
                     Belum pernah diubah

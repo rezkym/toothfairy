@@ -88,6 +88,17 @@ function renderSection(canApplyToAll = true, rows = ROWS) {
     );
 }
 
+/** Sel "Terakhir diubah" (kolom ke-4) pada baris satu cabang; teksnya dicocokkan penuh terhadap textContent sel. */
+function updatedCell(branchId: number): HTMLElement {
+    return document
+        .querySelector(`[data-test="session-quota-row-${branchId}"]`)!
+        .querySelectorAll('td')[3] as HTMLElement;
+}
+
+function updatedCellText(branchId: number): string | null {
+    return updatedCell(branchId).textContent;
+}
+
 function dialog(name: string): HTMLElement {
     return screen.getByRole('dialog', { name });
 }
@@ -183,11 +194,22 @@ describe('SessionQuotaSection: tampilan (D-624)', () => {
                 document.querySelector('[data-test="session-quota-row-4"]')!,
             ).getByText('Belum pernah diubah'),
         ).not.toBeNull();
-        expect(
-            within(
-                document.querySelector('[data-test="session-quota-row-7"]')!,
-            ).getByText('Diubah Admin Beta, 14 Des 2026, 10.00'),
-        ).not.toBeNull();
+        expect(updatedCellText(7)).toBe(
+            'Diubah Admin Beta, 14 Des 2026, 10.00',
+        );
+    });
+
+    it('T7, domains/11-admin-settings/ui.md §2: tanggal dan jam di sel "Terakhir diubah" satu elemen utuh terpisah dari nama (tidak terlipat dijaga Browser)', () => {
+        renderSection();
+
+        const cell = updatedCell(7);
+        const date = [...cell.querySelectorAll('span')].find(
+            (span) => span.textContent === '14 Des 2026, 10.00',
+        );
+        expect(date).toBeDefined();
+        expect(date!.textContent).toBe('14 Des 2026, 10.00');
+        expect(cell.contains(date!)).toBe(true);
+        expect(date!.textContent).not.toContain('Admin Beta');
     });
 
     it('zona cabang dipakai untuk jam: cabang WITA menampilkan jam lokalnya', () => {
@@ -199,9 +221,9 @@ describe('SessionQuotaSection: tampilan (D-624)', () => {
             },
         ]);
 
-        expect(
-            screen.getByText('Diubah Admin Alpha, 14 Des 2026, 11.00'),
-        ).not.toBeNull();
+        expect(updatedCellText(4)).toBe(
+            'Diubah Admin Alpha, 14 Des 2026, 11.00',
+        );
     });
 
     it('tombol baris "Ubah" bernama aksesibel "Ubah kuota {cabang}"', () => {

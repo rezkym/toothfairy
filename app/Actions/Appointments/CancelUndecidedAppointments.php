@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 class CancelUndecidedAppointments
 {
-    public function __construct(private readonly RecordAppointmentEvent $recordAppointmentEvent) {}
+    public function __construct(private readonly RecordAppointmentCancellation $recordAppointmentCancellation) {}
 
     public function handle(): int
     {
@@ -51,14 +51,7 @@ class CancelUndecidedAppointments
     private function cancelAppointment(Appointment $appointment): void
     {
         $appointment->status->ensureCanTransitionTo(AppointmentStatus::Cancelled);
-        $reason = trans('appointments.cancelled_by_system_reason');
-        $appointment->update([
-            'status' => AppointmentStatus::Cancelled,
-            'cancelled_at' => now('UTC'),
-            'cancelled_by_user_id' => null,
-            'cancellation_reason' => $reason,
-        ]);
-        $this->recordAppointmentEvent->statusChanged($appointment, from: AppointmentStatus::PendingApproval, actor: null, reason: $reason);
+        $this->recordAppointmentCancellation->handle($appointment, actor: null, reason: trans('appointments.cancelled_by_system_reason'), auditMethod: null);
 
         $accountUser = $appointment->patient->accountUser;
         if ($accountUser !== null) {

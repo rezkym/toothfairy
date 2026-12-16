@@ -7,6 +7,7 @@ use App\Models\MedicalEditDelegation;
 use App\Notifications\AppointmentApproved;
 use App\Notifications\AppointmentCancelledByStaff;
 use App\Notifications\AppointmentCancelledBySystem;
+use App\Notifications\AppointmentCancelledWithSession;
 use App\Notifications\AppointmentRejected;
 use App\Notifications\AppointmentRescheduled;
 use App\Notifications\DelegationRequestReviewed;
@@ -56,7 +57,7 @@ class NotificationResource extends JsonResource
         $appointmentId = $this->data['appointment_id'] ?? null;
         if (! in_array($this->type, [AppointmentApproved::class, AppointmentRejected::class,
             AppointmentCancelledBySystem::class, AppointmentCancelledByStaff::class,
-            AppointmentRescheduled::class, SessionChanged::class], true)
+            AppointmentCancelledWithSession::class, AppointmentRescheduled::class, SessionChanged::class], true)
             || ! is_int($appointmentId) || $appointmentId <= 0) {
             return null;
         }

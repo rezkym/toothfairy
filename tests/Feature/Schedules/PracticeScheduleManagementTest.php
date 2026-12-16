@@ -23,6 +23,7 @@ use Spatie\Permission\Models\Role;
 beforeEach(function () {
     $this->owner = User::factory()->doctor()->withCurrentConsent()->create();
     $this->doctor = $this->owner->doctor()->sole();
+    $this->doctor->update(['late_after_minutes' => 15]); // PK-24, D-648: toleransi terisi agar form Tambah jadwal tidak memintanya
     $this->branch = Branch::factory()->create();
     $this->practice = DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
     BranchSessionQuota::factory()->create(['branch_id' => $this->branch->id, 'initial_capacity' => 9, 'max_capacity' => 10]);
@@ -48,8 +49,9 @@ it('TC-15, D-90, D-624: halaman mengirim kontrak whitelist dan kuota awal serta 
         ->where('doctors', [[
             'id' => $this->doctor->id, 'display_name' => $this->doctor->display_name,
             'branches' => [['id' => $this->branch->id, 'name' => $this->branch->name, 'timezone' => $this->branch->timezone]],
-            'late_after_minutes' => null, 'late_tolerance_last_change' => null,
+            'late_after_minutes' => 15, 'late_tolerance_last_change' => null,
             'late_tolerance_applies_to_other_branches' => false, // D-244 P5: kunci baru
+            'late_tolerance_limit_minutes' => 120, // PK-24, D-648: jadwal 08.00–10.00 di atas
         ]])
         ->where('branchQuotas', [['branch_id' => $this->branch->id, 'initial_capacity' => 9, 'max_capacity' => 10]])
         ->missing('scheduleSettings')->missing('onboarding')->missing('lateTolerance'));
@@ -155,7 +157,7 @@ it('TC-15, D-93: jam selesai harus setelah jam mulai dengan pesan persis pada PO
     $this->assertDatabaseCount('activity_log', 0);
 })->with(['post', 'patch'])->with(['08:00', '07:59']);
 
-it('TC-15, D-90, D-626: batas positif dan ISO sah (kuota sampai batas maksimal cabang, durasi sampai batas kolom), field sisipan diabaikan', function (int $day, int $capacity, int $duration) {
+it('TC-15, D-90, D-626, D-647: batas positif dan ISO sah (kuota sampai batas maksimal cabang, durasi sampai jam praktik jadwal), field sisipan diabaikan', function (int $day, int $capacity, int $duration) {
     $this->actingAs($this->owner)->post(route('staff.schedules.store'), array_replace($this->attributes, [
         'day_of_week' => $day, 'default_capacity' => $capacity, 'session_duration_minutes' => $duration,
         'id' => 999999, 'created_by_user_id' => 999999,
@@ -164,7 +166,7 @@ it('TC-15, D-90, D-626: batas positif dan ISO sah (kuota sampai batas maksimal c
     $this->patch(route('staff.schedules.update', $schedule), ['doctor_id' => 999999, 'branch_id' => 999999, 'is_active' => false])->assertSessionHasNoErrors();
     expect($schedule->refresh()->doctor_id)->toBe($this->doctor->id)->and($schedule->branch_id)->toBe($this->branch->id)
         ->and($schedule->default_capacity)->toBe($capacity)->and($schedule->session_duration_minutes)->toBe($duration);
-})->with([[1, 1, 1], [7, 10, 65535]]);
+})->with([[1, 1, 1], [7, 10, 120]]);
 
 it('TC-15: PATCH parsial memvalidasi pasangan jam tersimpan', function () {
     $schedule = PracticeSchedule::factory()->create($this->attributes);
@@ -332,7 +334,7 @@ it('BR-06, D-90: audit gagal membatalkan semua perubahan jadwal atau pengecualia
     $before = $model->refresh()->getRawOriginal();
     Event::listen('eloquent.creating: '.Activity::class, fn () => throw new RuntimeException('Audit gagal'));
     $action = app($isException ? SaveScheduleException::class : SavePracticeSchedule::class);
-    $attributes = $isException ? ['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'date' => '2036-11-10', 'reason' => 'Cuti'] : array_replace($this->attributes, ['default_capacity' => 8]);
+    $attributes = $isException ? ['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'date' => '2036-11-10', 'reason' => 'Cuti'] : array_replace($this->attributes, ['default_capacity' => 8, 'day_of_week' => $isCreate ? 2 : 1]); // D-642: hari lain agar tidak bentrok dengan jadwal tersimpan.
     expect(fn () => $action->handle($isCreate ? null : $model, $attributes, $this->owner))->toThrow(RuntimeException::class, 'Audit gagal');
     expect($model->refresh()->getRawOriginal())->toBe($before);
     $this->assertDatabaseCount($model->getTable(), 1);

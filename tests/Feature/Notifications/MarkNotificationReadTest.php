@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Notifications\AppointmentApproved;
 use App\Notifications\AppointmentCancelledByStaff;
 use App\Notifications\AppointmentCancelledBySystem;
+use App\Notifications\AppointmentCancelledWithSession;
 use App\Notifications\AppointmentRejected;
 use App\Notifications\AppointmentRescheduled;
 use App\Notifications\DelegationRequestReviewed;
@@ -171,9 +172,9 @@ it('LIVE-01, DL-32/53, D-159: partial hanya 20 terbaru milik user dengan whiteli
     expect($this->user->unreadNotifications()->count())->toBe(22);
 });
 
-it('DL-32, D-159: enam class memakai URL server sesuai role dan whitelist membuang seluruh data sisipan', function () {
+it('DL-32, D-159, PK-28a: tujuh class memakai URL server sesuai role dan whitelist membuang seluruh data sisipan', function () {
     $classes = [AppointmentApproved::class, AppointmentRejected::class, AppointmentCancelledBySystem::class,
-        AppointmentCancelledByStaff::class, AppointmentRescheduled::class, SessionChanged::class];
+        AppointmentCancelledByStaff::class, AppointmentCancelledWithSession::class, AppointmentRescheduled::class, SessionChanged::class];
     $patient = User::factory()->withCurrentConsent()->create()->assignRole('patient');
     $staff = User::factory()->doctor()->withCurrentConsent()->create();
     foreach ([$patient, $staff, $this->user] as $recipient) {
@@ -185,7 +186,7 @@ it('DL-32, D-159: enam class memakai URL server sesuai role dan whitelist membua
             ]]);
         }
         $response = $this->actingAs($recipient)->get(route('profile.edit'), $this->partialHeaders)->assertOk()
-            ->assertJsonCount(6, 'props.notifications')->assertDontSee('RAHASIA_HP')->assertDontSee('RAHASIA_KLINIS')->assertDontSee('example.invalid');
+            ->assertJsonCount(7, 'props.notifications')->assertDontSee('RAHASIA_HP')->assertDontSee('RAHASIA_KLINIS')->assertDontSee('example.invalid');
         $url = $recipient === $patient ? '/appointments/123' : ($recipient === $staff ? '/staff/appointments/123' : null);
         foreach ($response->json('props.notifications') as $item) {
             expect(array_keys($item))->toBe(['id', 'patient_name', 'message', 'created_at', 'read_at', 'url'])

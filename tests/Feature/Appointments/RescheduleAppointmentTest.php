@@ -179,8 +179,17 @@ it('D-116/131: aturan sesi target sama dengan pendaftaran online', function (arr
     $this->assertDatabaseCount('appointments', 1);
 })->with([
     'sesi ditutup' => [['state' => 'closed'], 'Sesi ini sudah ditutup'],
+    'sesi dibatalkan' => [['state' => 'cancelled'], 'Sesi ini sudah ditutup'],
     'kuota penuh' => [['capacity' => 0], 'Kuota sesi ini sudah penuh. Silakan pilih sesi lain.'],
 ]);
+
+it('PK-27, D-131: petugas tidak bisa memindahkan pendaftaran ke sesi Dibatalkan', function () {
+    $this->target->update(['state' => 'cancelled']);
+    $this->actingAs($this->registrar)->postJson(route('staff.appointments.reschedule', $this->old), ['appointment_session_id' => $this->target->id, 'reason' => 'Alasan uji'])
+        ->assertUnprocessable()->assertJsonValidationErrors(['appointment_session_id' => 'Sesi ini sudah ditutup']);
+    expect($this->old->refresh()->status)->toBe(AppointmentStatus::Registered);
+    $this->assertDatabaseCount('appointments', 1);
+});
 
 it('D-131: body pasien wajib ID sesi yang ada', function (array $payload, string $message) {
     $this->actingAs($this->owner)->postJson(route('patient.appointments.reschedule', $this->old), $payload)

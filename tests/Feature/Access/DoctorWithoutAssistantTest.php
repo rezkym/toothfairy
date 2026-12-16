@@ -36,6 +36,7 @@ it('TC-50, D-120: dokter tanpa asisten menyetujui dan menolak pendaftaran prakti
 it('TC-50, ACCESS-11: dokter tanpa asisten membuat mengubah dan menonaktifkan jadwal sendiri', function () {
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
     $doctor = $owner->doctor()->sole();
+    $doctor->update(['late_after_minutes' => 15]); // PK-24, D-648: toleransi terisi agar form Tambah jadwal dan Buat sesi manual tidak memintanya
     $branch = Branch::factory()->create();
     DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
     $this->actingAs($owner)->post(route('staff.schedules.store'), [

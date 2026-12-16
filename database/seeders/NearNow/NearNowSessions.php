@@ -9,16 +9,24 @@ use App\Models\Doctor;
 use App\Models\PracticeSchedule;
 use App\Support\ClinicClock;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 
 /** Jadwal dan sesi uji yang dipakai bersama seeder jadwal [D-233, D-235] dan riwayat kunjungan [D-274]; bentuk sesi D-393. */
 class NearNowSessions
 {
-    /** Bentrok setengah terbuka dengan sesi dokter yang sama, cabang dan status apa pun [D-100]. */
+    /**
+     * Bentrok setengah terbuka dengan sesi dokter yang sama, cabang dan status apa pun [D-100], atau dengan slot asal sesi yang sudah
+     * digeser [D-644]: slot itu pernah terbit, jadi tidak dibuat ulang.
+     */
     public function isTaken(Doctor $doctor, CarbonImmutable $start, CarbonImmutable $end): bool
     {
         return AppointmentSession::query()->where('doctor_id', $doctor->id)
-            ->where('starts_at', '<', ClinicClock::toUtc($end)->toDateTimeString())
-            ->where('ends_at', '>', ClinicClock::toUtc($start)->toDateTimeString())
+            ->where(function (Builder $query) use ($start, $end): void {
+                foreach ([['starts_at', 'ends_at'], ['issued_starts_at', 'issued_ends_at']] as [$startColumn, $endColumn]) {
+                    $query->orWhere(fn (Builder $interval) => $interval->where($startColumn, '<', ClinicClock::toUtc($end)->toDateTimeString())
+                        ->where($endColumn, '>', ClinicClock::toUtc($start)->toDateTimeString()));
+                }
+            })
             ->exists();
     }
 
@@ -48,6 +56,8 @@ class NearNowSessions
             'practice_schedule_id' => $schedule->id,
             'starts_at' => ClinicClock::toUtc($slot[0]),
             'ends_at' => ClinicClock::toUtc($slot[1]),
+            'issued_starts_at' => ClinicClock::toUtc($slot[0]),
+            'issued_ends_at' => ClinicClock::toUtc($slot[1]),
             'capacity' => NearNowWeekPattern::CAPACITY,
             'state' => SessionState::Open,
             'queue_version' => 0,

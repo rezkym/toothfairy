@@ -145,6 +145,8 @@ describe('isAffected (D-103, D-104)', () => {
         reference_number: 'BK-20361110-0001',
         patient_id: 3,
         patient_name: 'Siti Aminah',
+        contact_phone: '6281234567890',
+        has_account: true,
         status: 'registered',
         status_label: 'Terdaftar',
     };

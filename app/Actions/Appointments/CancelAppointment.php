@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 
 class CancelAppointment
 {
-    public function __construct(private readonly RecordAppointmentEvent $recordAppointmentEvent) {}
+    public function __construct(private readonly RecordAppointmentCancellation $recordAppointmentCancellation) {}
 
     /** @param array{cancellation_reason: ?string, by_staff: bool} $data */
     public function handle(Appointment $appointment, User $actor, array $data): Appointment
@@ -34,13 +34,7 @@ class CancelAppointment
                 $this->ensureSelfCancellationAllowed($currentAppointment);
             }
 
-            $from = $currentAppointment->status;
-            $currentAppointment->update([
-                'status' => AppointmentStatus::Cancelled, 'cancelled_at' => now('UTC'),
-                'cancelled_by_user_id' => $actor->id, 'cancellation_reason' => $reason,
-            ]);
-            $this->recordAppointmentEvent->statusChanged($currentAppointment, from: $from, actor: $actor, reason: $reason);
-            $this->recordCancellationAudit($currentAppointment, $actor, $from, $data['by_staff']);
+            $this->recordAppointmentCancellation->handle($currentAppointment, $actor, $reason, $this->auditMethod($currentAppointment, $data['by_staff']));
             $session->increment('queue_version');
             if ($data['by_staff']) {
                 $this->notifyAccountUser($currentAppointment);
@@ -69,14 +63,14 @@ class CancelAppointment
         }
     }
 
-    private function recordCancellationAudit(Appointment $appointment, User $actor, AppointmentStatus $from, bool $byStaff): void
+    /** Dibaca dari status sebelum pembatalan. */
+    private function auditMethod(Appointment $appointment, bool $byStaff): string
     {
-        $method = $byStaff ? 'staff_override' : ($from === AppointmentStatus::PendingApproval ? 'self_withdrawal' : 'self_cancellation');
-        activity('appointments')->causedBy($actor)->performedOn($appointment)->withProperties([
-            'source' => $appointment->source->value, 'appointment_session_id' => $appointment->appointment_session_id,
-            'before' => ['status' => $from->value], 'after' => ['status' => AppointmentStatus::Cancelled->value],
-            'cancellation_reason' => $appointment->cancellation_reason, 'method' => $method,
-        ])->log('cancel_appointment');
+        if ($byStaff) {
+            return 'staff_override';
+        }
+
+        return $appointment->status === AppointmentStatus::PendingApproval ? 'self_withdrawal' : 'self_cancellation';
     }
 
     private function notifyAccountUser(Appointment $appointment): void

@@ -10,6 +10,7 @@ import {
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { AffectedAppointments } from '@/components/sessions/affected-appointments';
+import { LateToleranceField } from '@/components/schedules/late-tolerance-field';
 import { QuotaCapacityField } from '@/components/schedules/quota-capacity-field';
 import {
     PracticeFields,
@@ -48,6 +49,7 @@ const FIELDS = [
     'start_time',
     'end_time',
     'capacity',
+    'late_after_minutes',
     'state',
 ];
 
@@ -77,6 +79,7 @@ function SessionFields({
     const [branchId, setBranchId] = useState<number | null>(
         session?.branch_id ?? null,
     );
+    const [doctorId, setDoctorId] = useState<number | null>(null);
     const quota = quotaOfBranch(branchQuotas, branchId);
     const changeBranch = useCallback(
         (next: number | null) => {
@@ -102,6 +105,7 @@ function SessionFields({
                     doctors={doctors}
                     errors={errors}
                     onBranchChange={changeBranch}
+                    onDoctorChange={setDoctorId}
                 />
             )}
 
@@ -160,6 +164,14 @@ function SessionFields({
                 hintId="capacity-hint"
                 errors={errors}
             />
+
+            {!session && (
+                <LateToleranceField
+                    doctors={doctors}
+                    doctorId={doctorId}
+                    errors={errors}
+                />
+            )}
 
             {session && (
                 <div className="grid gap-2">

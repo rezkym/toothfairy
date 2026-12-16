@@ -2,6 +2,7 @@
 
 namespace App\Actions\Assistants;
 
+use App\Actions\Schedules\EnsureNoOverlappingDoctorSession;
 use App\Actions\Schedules\SavePracticeSchedule;
 use App\Actions\Schedules\UpdateDoctorLateTolerance;
 use App\Enums\AssignmentStatus;
@@ -19,6 +20,7 @@ class CompleteAssignmentOnboarding
     public function __construct(
         private readonly UpdateDoctorLateTolerance $updateDoctorLateTolerance,
         private readonly SavePracticeSchedule $savePracticeSchedule,
+        private readonly EnsureNoOverlappingDoctorSession $ensureNoOverlappingDoctorSession,
     ) {}
 
     /** @param array<string, mixed> $attributes */
@@ -37,32 +39,60 @@ class CompleteAssignmentOnboarding
             }
 
             $before = $this->snapshot($lockedAssignment);
-            $this->updateDoctorLateTolerance->handle($doctor, (int) $attributes['late_after_minutes'], $actor);
-            $this->saveSchedules($lockedAssignment, $attributes['practice_schedules'] ?? [], $actor);
+            $saved = $this->saveSchedules($lockedAssignment, $attributes['practice_schedules'] ?? [], $actor);
             $hasActiveSchedule = PracticeSchedule::query()->where('doctor_id', $lockedAssignment->doctor_id)
                 ->where('branch_id', $lockedAssignment->branch_id)->where('is_active', true)->exists();
             if (! $hasActiveSchedule) {
                 throw ValidationException::withMessages(['practice_schedules' => trans('assistants.active_schedule_required')]);
             }
+            // D-648: batas toleransi dihitung sesudah semua baris permintaan tersimpan, dalam transaksi dan kunci dokter yang sama.
+            $this->updateDoctorLateTolerance->applyLocked($doctor, (int) $attributes['late_after_minutes'], $actor);
 
             $lockedAssignment->update(['status' => AssignmentStatus::Active, 'configured_at' => now()]);
             $this->recordCompletion($lockedAssignment, $doctor, $actor, $before);
+            // Pemanggil memakai jadwal yang baru atau berubah untuk peringatan asisten dua cabang [D-650]; tidak disimpan ke database.
+            $lockedAssignment->setRelation('savedSchedules', collect($saved));
 
             return $lockedAssignment;
         });
     }
 
-    /** @param array<int, array<string, mixed>> $schedules */
-    private function saveSchedules(DoctorAssistantAssignment $assignment, array $schedules, User $actor): void
+    /**
+     * Semua baris disimpan dulu, baru diperiksa durasi dan bentroknya, agar dua baris yang bertukar jam tidak ditolak karena urutan simpan.
+     *
+     * @param  array<int, array<string, mixed>>  $schedules
+     * @return array<int, PracticeSchedule> jadwal yang disimpan menurut urutan baris, termasuk yang tidak berubah
+     *
+     * @throws ValidationException
+     */
+    private function saveSchedules(DoctorAssistantAssignment $assignment, array $schedules, User $actor): array
     {
-        foreach ($schedules as $attributes) {
+        $saved = [];
+        foreach ($schedules as $index => $attributes) {
             $schedule = isset($attributes['id']) ? PracticeSchedule::query()
                 ->where('doctor_id', $assignment->doctor_id)->where('branch_id', $assignment->branch_id)
                 ->whereKey($attributes['id'])->lockForUpdate()->firstOrFail() : null;
-            $this->savePracticeSchedule->handle($schedule, array_replace($attributes, [
+            $saved[$index] = $this->savePracticeSchedule->handle($schedule, array_replace($attributes, [
                 'doctor_id' => $assignment->doctor_id, 'branch_id' => $assignment->branch_id,
             ]), $actor, $assignment);
         }
+
+        $errors = [];
+        foreach ($saved as $index => $schedule) {
+            $durationMessage = $this->savePracticeSchedule->durationMessage($schedule);
+            if ($durationMessage !== null) {
+                $errors["practice_schedules.{$index}.session_duration_minutes"] = $durationMessage;
+            }
+            $message = $this->ensureNoOverlappingDoctorSession->scheduleMessage($schedule);
+            if ($message !== null) {
+                $errors["practice_schedules.{$index}.start_time"] = $message;
+            }
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        return $saved;
     }
 
     /** @param array<string, mixed> $before */

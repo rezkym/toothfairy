@@ -93,7 +93,8 @@ it('TC-13, D-92: konfigurasi baru lengkap mengaktifkan assignment dan mencatat a
     expect($schedule->doctor_id)->toBe($this->doctor->id)->and($schedule->branch_id)->toBe($this->branch->id)
         ->and($schedule->is_active)->toBeTrue()->and($schedule->default_capacity)->toBe(7);
     $audits = Activity::query()->orderBy('id')->get();
-    expect($audits->pluck('log_name')->all())->toBe(['doctor-settings', 'schedules', 'access'])
+    // PK-24, D-648: batas toleransi dihitung sesudah baris jadwal tersimpan, jadi audit toleransi menyusul audit jadwal.
+    expect($audits->pluck('log_name')->all())->toBe(['schedules', 'doctor-settings', 'access'])
         ->and($audits->pluck('causer_id')->unique()->all())->toBe([$this->assistant->id]);
     $audit = $audits->last();
     expect($audit->description)->toBe('complete_assignment_onboarding')
@@ -195,12 +196,12 @@ it('TC-13, D-93: Action onboarding menolak jam selesai dengan pesan persis dan r
     $this->assertDatabaseCount('activity_log', 0);
 })->with(['08:00', '07:59']);
 
-it('TC-13, D-92: batas minimum dan maksimum toleransi boleh dipakai', function (int $minutes) {
+it('TC-13, D-92, D-648: batas minimum toleransi dan batas jam praktik jadwal onboarding boleh dipakai', function (int $minutes) {
     $this->post(route('staff.onboarding.complete', $this->assignment), array_replace($this->payload, [
         'late_after_minutes' => $minutes, 'practice_schedules' => [$this->scheduleAttributes],
     ]))->assertSessionHasNoErrors()->assertRedirect(route('dashboard'));
     expect($this->doctor->refresh()->late_after_minutes)->toBe($minutes);
-})->with([1, 65535]);
+})->with([1, 120]);
 
 it('TC-13, D-92: assignment aktif atau dicabut tidak dapat diselesaikan ulang', function (AssignmentStatus $status) {
     $this->assignment->update(['status' => $status, 'configured_at' => now()->subDay()]);

@@ -72,6 +72,8 @@ Kerangka terbatas. Judul "Onboarding", keterangan "Selesaikan semua langkah beri
 2. **Toleransi keterlambatan dokter** — nilai sekarang ("Belum diatur" bila null), isian "Toleransi keterlambatan (menit)", kotak centang "Saya sudah meninjau toleransi keterlambatan ini."
 3. **Jadwal praktik** — daftar jadwal lokal (hari, jam, "Durasi sesi {n} menit · Kuota default {n}"), tombol "Tambah jadwal" dan "Ubah jadwal {hari} {jam}", keterangan bahwa perubahan disimpan saat onboarding diselesaikan, kotak centang "Saya sudah meninjau jadwal praktik ini."
 
+Galat dari server tampil di bawah elemen yang bersangkutan: galat durasi sesi (“Durasi sesi maksimal {n} menit, sepanjang jam praktik jadwal ini.”) di bawah baris jadwal dan di isian “Durasi sesi (menit)” saat sheet baris itu dibuka, dan galat batas toleransi di bawah isian toleransi dengan fokus pindah ke isian itu; tidak ada yang tersimpan sampai semuanya lolos ([../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md#jadwal-dan-penerbitan), [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md#toleransi-pasien-terlambat)).
+
 Langkah 2 dan 3 terkunci dengan petunjuk "Masukkan kode undangan lebih dulu." sampai langkah 1 selesai. Tombol akhir "Selesaikan onboarding". Jadwal disimpan bersama toleransi dalam satu permintaan (`staff.onboarding.complete`); endpoint jadwal biasa diblokir gerbang onboarding.
 
 ### 2.6 `dashboard` (keterangan akun)

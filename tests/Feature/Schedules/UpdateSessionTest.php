@@ -29,6 +29,7 @@ beforeEach(function () {
     $this->travelTo(now('UTC')->setDate(2036, 11, 9)->startOfDay());
     $this->owner = User::factory()->doctor()->withCurrentConsent()->create();
     $this->doctor = $this->owner->doctor()->sole();
+    $this->doctor->update(['late_after_minutes' => 15]); // PK-24, D-648: toleransi terisi agar form Buat sesi manual tidak memintanya
     $this->branch = Branch::factory()->create(['timezone' => 'Asia/Jakarta']);
     $this->practice = DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
     BranchSessionQuota::factory()->create(['branch_id' => $this->branch->id, 'initial_capacity' => 9, 'max_capacity' => 10]);
@@ -146,15 +147,17 @@ it('SCHED-10, D-100: dokter berbeda atau sesi cancelled tidak menghalangi interv
         ->assertRedirect(route('staff.sessions.index'))->assertSessionHasNoErrors();
 })->with([false, true])->with(['open', 'cancelled']);
 
-it('SCHED-10, D-100: unique dokter dan awal tetap berlaku pada sesi cancelled dan mengabaikan diri sendiri', function (bool $isUpdate) {
-    AppointmentSession::factory()->create($this->sessionAttributes + ['state' => SessionState::Cancelled]);
+it('SCHED-10, D-100, D-644: jam mulai yang sama ditolak pada sesi Dibuka dan Ditutup, diterima pada sesi Dibatalkan, dan mengabaikan diri sendiri', function (SessionState $state, bool $isUpdate) {
+    AppointmentSession::factory()->create($this->sessionAttributes + ['state' => $state]);
     $target = AppointmentSession::factory()->create(array_replace($this->sessionAttributes, ['starts_at' => '2036-11-10 03:00:00', 'ends_at' => '2036-11-10 03:30:00']));
     $response = $isUpdate ? $this->actingAs($this->owner)->patchJson(route('staff.sessions.update', $target), $this->attributes)
         : $this->actingAs($this->owner)->postJson(route('staff.sessions.store'), $this->attributes);
-    $response->assertUnprocessable()->assertJsonValidationErrors(['start_time' => 'Dokter sudah memiliki sesi pada jam mulai ini. Silakan pilih jam lain.']);
+    $isAccepted = $state === SessionState::Cancelled;
+    $isAccepted ? $response->assertRedirect(route('staff.sessions.index'))->assertSessionHasNoErrors()
+        : $response->assertUnprocessable()->assertJsonValidationErrors(['start_time' => 'Dokter sudah memiliki sesi pada jam mulai ini. Silakan pilih jam lain.']);
     $this->actingAs($this->owner)->patch(route('staff.sessions.update', $target), ['capacity' => 8])->assertSessionHasNoErrors();
-    expect($target->refresh()->queue_version)->toBe(1);
-})->with([false, true]);
+    expect($target->refresh()->queue_version)->toBe($isAccepted && $isUpdate ? 2 : 1);
+})->with(SessionState::cases())->with([false, true]);
 
 it('D-100: pembukaan kembali memeriksa bentrok tetapi kuota pada bentrok lama tetap dapat diubah', function () {
     AppointmentSession::factory()->create($this->sessionAttributes);
@@ -199,19 +202,21 @@ it('TC-16, D-100: kapasitas 5 dapat turun menjadi 1 dan naik memakai jumlah pend
     }
 });
 
-it('SCHED-12, D-103: mencatat daftar pendaftar terdampak saat waktu atau state berubah tanpa memindah pasien', function (array $changes) {
+it('SCHED-12, D-103, PK-27: mencatat daftar pendaftar terdampak saat waktu atau state berubah tanpa memindah pasien; hanya pembatalan sesi yang mengubah pendaftarannya', function (array $changes, bool $isCancelled) {
     $session = AppointmentSession::factory()->create($this->sessionAttributes);
     $appointment = Appointment::factory()->create(['appointment_session_id' => $session->id]);
     $before = $appointment->refresh()->getRawOriginal();
     $this->actingAs($this->owner)->patchJson(route('staff.sessions.update', $session), $changes)
         ->assertRedirect(route('staff.sessions.index'))->assertSessionHasNoErrors();
     expect($session->refresh()->queue_version)->toBe(1);
-    expect($appointment->refresh()->getRawOriginal())->toBe($before);
+    $isCancelled
+        ? expect($appointment->refresh()->status)->toBe(AppointmentStatus::Cancelled)->and($appointment->appointment_session_id)->toBe($session->id)
+        : expect($appointment->refresh()->getRawOriginal())->toBe($before);
     $this->assertDatabaseCount('appointments', 1);
-    expect(Activity::query()->sole()->properties->get('affected_appointment_ids'))->toBe([$appointment->id]);
+    expect(Activity::query()->where('description', 'update_session')->sole()->properties->get('affected_appointment_ids'))->toBe([$appointment->id]);
 })->with([
-    [['start_time' => '08:05']], [['end_time' => '09:00']], [['date' => '2036-11-11']],
-    [['state' => 'cancelled']], [['state' => 'closed']],
+    [['start_time' => '08:05'], false], [['end_time' => '09:00'], false], [['date' => '2036-11-11'], false],
+    [['state' => 'cancelled'], true], [['state' => 'closed'], false],
 ]);
 
 it('SCHED-12, D-100: rejected dan cancelled tidak memblokir perubahan jam, status sesi dan pointer pasien tetap', function () {
@@ -307,7 +312,7 @@ it('SCHED-08, D-100: kontrak daftar hanya berisi whitelist Resource count piliha
             'branch_timezone' => 'Asia/Jakarta', 'capacity' => 5, 'filled_capacity' => 2, 'remaining_capacity' => 3, 'state' => 'open', 'state_label' => 'Dibuka',
             'affected_appointments' => [],
         ]])
-        ->where('doctors', [['id' => $this->doctor->id, 'display_name' => $this->doctor->display_name, 'branches' => [['id' => $this->branch->id, 'name' => $this->branch->name, 'timezone' => 'Asia/Jakarta']]]])
+        ->where('doctors', [['id' => $this->doctor->id, 'display_name' => $this->doctor->display_name, 'branches' => [['id' => $this->branch->id, 'name' => $this->branch->name, 'timezone' => 'Asia/Jakarta']], 'late_after_minutes' => 15]])
         ->where('branchQuotas', [['branch_id' => $this->branch->id, 'initial_capacity' => 9, 'max_capacity' => 10]])->missing('sessionSettings')
         ->where('filters', ['date' => '2036-11-10', 'doctor_id' => null, 'branch_id' => null, 'q' => null])
         ->where('sessionStates', [['value' => 'open', 'label' => 'Dibuka'], ['value' => 'closed', 'label' => 'Ditutup'], ['value' => 'cancelled', 'label' => 'Dibatalkan']])

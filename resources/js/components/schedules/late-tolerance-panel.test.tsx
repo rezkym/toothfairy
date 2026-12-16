@@ -39,6 +39,7 @@ function doctor(overrides: Partial<ScheduleDoctor> = {}): ScheduleDoctor {
         late_after_minutes: 15,
         late_tolerance_last_change: null,
         late_tolerance_applies_to_other_branches: false,
+        late_tolerance_limit_minutes: 120,
         ...overrides,
     };
 }
@@ -83,7 +84,9 @@ describe('LateTolerancePanel peringatan lintas cabang (P5)', () => {
             screen
                 .getByLabelText('Toleransi keterlambatan (menit)')
                 .getAttribute('aria-describedby'),
-        ).toBe('late_after_minutes_3-error late_after_minutes_3-note');
+        ).toBe(
+            'late_after_minutes_3-error late_after_minutes_3-note late_after_minutes_3-max-help',
+        );
         expect(screen.getByText(NOTE)).not.toBeNull();
     });
 
@@ -95,7 +98,7 @@ describe('LateTolerancePanel peringatan lintas cabang (P5)', () => {
             screen
                 .getByLabelText('Toleransi keterlambatan (menit)')
                 .getAttribute('aria-describedby'),
-        ).toBeNull();
+        ).toBe('late_after_minutes_3-max-help');
     });
 });
 
@@ -228,5 +231,94 @@ describe('LateTolerancePanel satu blok per dokter (D-96)', () => {
                 '[data-test^="late-tolerance-"][data-test$="-current"]',
             ),
         ).toHaveLength(2);
+    });
+});
+
+const NO_SCHEDULE = 'Buat jadwal praktik dulu';
+
+// Harapan: PK-24, D-648 (03 spec §Toleransi pasien terlambat, 03 ui §2): tanpa jadwal aktif dan sesi (batas null) isian dan
+// tombol Simpan nonaktif dengan teks "Buat jadwal praktik dulu" yang terlihat dan dirujuk aria-describedby; dengan batas, teks
+// bantu "Maksimal {n} menit." tampil dan galat server tetap di depan bantuan.
+describe('LateTolerancePanel batas toleransi (PK-24, D-648)', () => {
+    it('batas null: isian dan tombol nonaktif, teks "Buat jadwal praktik dulu" terlihat dan dirujuk aria-describedby', () => {
+        render(
+            <LateTolerancePanel
+                doctors={[doctor({ late_tolerance_limit_minutes: null })]}
+            />,
+        );
+
+        const input = screen.getByLabelText(
+            'Toleransi keterlambatan (menit)',
+        ) as HTMLInputElement;
+        const text = screen.getByText(NO_SCHEDULE);
+
+        expect(input.disabled).toBe(true);
+        expect(
+            (byTest('save-late-tolerance-3') as HTMLButtonElement).disabled,
+        ).toBe(true);
+        expect(text.id).toBe('late_after_minutes_3-no-schedule');
+        expect(input.getAttribute('aria-describedby')).toBe(text.id);
+        expect(screen.queryByText(/Maksimal/)).toBeNull();
+    });
+
+    it('batas ada: isian dan tombol aktif, teks bantu "Maksimal {n} menit." dirujuk aria-describedby, tanpa teks "Buat jadwal praktik dulu"', () => {
+        render(<LateTolerancePanel doctors={[doctor()]} />);
+
+        const input = screen.getByLabelText(
+            'Toleransi keterlambatan (menit)',
+        ) as HTMLInputElement;
+        const help = screen.getByText('Maksimal 120 menit.');
+
+        expect(input.disabled).toBe(false);
+        expect(
+            (byTest('save-late-tolerance-3') as HTMLButtonElement).disabled,
+        ).toBe(false);
+        expect(help.id).toBe('late_after_minutes_3-max-help');
+        expect(input.getAttribute('aria-describedby')).toBe(help.id);
+        expect(screen.queryByText(NO_SCHEDULE)).toBeNull();
+    });
+
+    it('galat batas dari server: tampil di bawah isian, fokus pindah ke isian, aria-describedby galat, catatan lintas cabang lalu bantuan batas', () => {
+        state.errors = {
+            late_after_minutes:
+                'Toleransi keterlambatan maksimal 120 menit, sepanjang jam praktik atau sesi terpanjang dokter ini.',
+        };
+        render(
+            <LateTolerancePanel
+                doctors={[
+                    doctor({ late_tolerance_applies_to_other_branches: true }),
+                ]}
+            />,
+        );
+
+        const input = screen.getByLabelText('Toleransi keterlambatan (menit)');
+
+        expect(
+            screen.getByText(state.errors.late_after_minutes),
+        ).not.toBeNull();
+        expect(input.getAttribute('aria-invalid')).toBe('true');
+        expect(input.getAttribute('aria-describedby')).toBe(
+            'late_after_minutes_3-error late_after_minutes_3-note late_after_minutes_3-max-help',
+        );
+        expect(document.activeElement).toBe(input);
+    });
+
+    it('dua dokter: tiap blok memakai batasnya sendiri', () => {
+        render(
+            <LateTolerancePanel
+                doctors={[
+                    doctor({ id: 3, late_tolerance_limit_minutes: 120 }),
+                    doctor({ id: 4, late_tolerance_limit_minutes: null }),
+                ]}
+            />,
+        );
+
+        expect(byTest('late-tolerance-3').textContent).toContain(
+            'Maksimal 120 menit.',
+        );
+        expect(byTest('late-tolerance-4').textContent).toContain(NO_SCHEDULE);
+        expect(byTest('late-tolerance-4').textContent).not.toContain(
+            'Maksimal',
+        );
     });
 });

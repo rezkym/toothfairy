@@ -32,6 +32,7 @@ it('R-03, D-95: nilai aktif dan riwayat kosong memiliki kontrak whitelist per do
             'late_after_minutes' => $minutes,
             'late_tolerance_last_change' => null,
             'late_tolerance_applies_to_other_branches' => false, // D-244 P5: kunci baru
+            'late_tolerance_limit_minutes' => null, // PK-24, D-648: belum ada jadwal atau sesi
         ]]));
     $this->assertDatabaseCount('activity_log', 0);
 })->with([null, 15]);
@@ -42,6 +43,7 @@ it('TC-14, R-03, D-95: perubahan oleh dokter asisten atau Superadmin tampil deng
         'assistant' => User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create(),
         'superadmin' => User::factory()->withCurrentConsent()->create()->assignRole('superadmin'),
     };
+    PracticeSchedule::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]); // PK-24, D-648: toleransi perlu batas
     $actor->update(['name' => 'Nama akun pengubah']);
     $this->actingAs($actor)->patch(route('staff.doctors.late-tolerance.update', $this->doctor), ['late_after_minutes' => 30])
         ->assertRedirect()->assertSessionHasNoErrors();
@@ -89,6 +91,7 @@ it('R-03, D-95: terakhir memakai created_at dahulu lalu id dan mengabaikan audit
 });
 
 it('R-03, D-95: konfirmasi nilai sama tidak mengganti info perubahan terakhir', function () {
+    PracticeSchedule::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]); // PK-24, D-648: toleransi perlu batas
     $this->patch(route('staff.doctors.late-tolerance.update', $this->doctor), ['late_after_minutes' => 15])->assertRedirect();
     $this->travel(1)->hours();
     $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create();
@@ -130,11 +133,13 @@ it('ACCESS-07, R-03, D-95: dokter dan cabang di luar scope tidak masuk props tol
             'late_after_minutes' => 20, 'late_tolerance_last_change' => null,
             // D-244 P5: dokter juga praktik di cabang lain di luar scope asisten → true (tanpa menyebut cabangnya, P6).
             'late_tolerance_applies_to_other_branches' => true,
+            'late_tolerance_limit_minutes' => null, // PK-24, D-648: belum ada jadwal atau sesi
         ]]));
 });
 
 it('R-03, D-95: query tidak bertambah dari satu ke empat dokter dan lazy loading dilarang', function () {
     $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create();
+    PracticeSchedule::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]); // PK-24: toleransi perlu batas
     $this->patch(route('staff.doctors.late-tolerance.update', $this->doctor), ['late_after_minutes' => 15])->assertRedirect();
     $this->actingAs($assistant)->get(route('staff.schedules.index'))->assertOk();
     $queryCounts = [];

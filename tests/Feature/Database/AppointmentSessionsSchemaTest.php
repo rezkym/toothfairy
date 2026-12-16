@@ -29,6 +29,9 @@ it('SCHED-05: menyimpan kolom appointment_sessions persis 03-data-model.md §1 d
         'queue_version' => ['int unsigned', false, '0', false],
         'created_at' => ['timestamp', true, null, false],
         'updated_at' => ['timestamp', true, null, false],
+        'issued_starts_at' => ['datetime', true, null, false],
+        'issued_ends_at' => ['datetime', true, null, false],
+        'active_starts_at' => ['datetime', true, null, false],
     ]);
     expect(Schema::hasTable('queue_service_states'))->toBeFalse();
 });
@@ -44,10 +47,12 @@ it('domains/03-schedule-sessions/data.md §appointment_sessions dan 03-data-mode
 
     $this->assertEqualsCanonicalizing([
         ['columns' => ['id'], 'unique' => true, 'primary' => true],
-        ['columns' => ['doctor_id', 'starts_at'], 'unique' => true, 'primary' => false],
+        ['columns' => ['doctor_id', 'active_starts_at'], 'unique' => true, 'primary' => false],
+        ['columns' => ['issued_starts_at', 'issued_ends_at', 'practice_schedule_id'], 'unique' => true, 'primary' => false],
+        ['columns' => ['practice_schedule_id'], 'unique' => false, 'primary' => false],
+        ['columns' => ['doctor_id', 'starts_at'], 'unique' => false, 'primary' => false],
         ['columns' => ['branch_id', 'starts_at'], 'unique' => false, 'primary' => false],
         ['columns' => ['doctor_id', 'branch_id', 'starts_at', 'state'], 'unique' => false, 'primary' => false],
-        ['columns' => ['practice_schedule_id'], 'unique' => false, 'primary' => false],
         ['columns' => ['current_appointment_id'], 'unique' => false, 'primary' => false],
     ], $indexes);
     $this->assertEqualsCanonicalizing([
@@ -141,12 +146,46 @@ it('domains/03-schedule-sessions/data.md §Pengaturan dan factory, D-89: withCap
     expect(AppointmentSession::factory()->{$factoryState}()->withCapacity(1)->create()->refresh()->capacity)->toBe(1);
 })->with(['running', 'finished']);
 
-it('domains/03-schedule-sessions/data.md §appointment_sessions: menolak dokter dengan starts_at sama walaupun cabang berbeda', function () {
-    $session = AppointmentSession::factory()->create();
+it('D-644, domains/03-schedule-sessions/data.md §appointment_sessions: menolak dua sesi aktif dokter dengan starts_at sama walaupun cabang berbeda', function (SessionState $first, SessionState $second) {
+    $session = AppointmentSession::factory()->create(['state' => $first]);
 
     expect(fn () => AppointmentSession::factory()->create([
-        'doctor_id' => $session->doctor_id, 'starts_at' => $session->starts_at, 'ends_at' => $session->ends_at,
+        'doctor_id' => $session->doctor_id, 'starts_at' => $session->starts_at, 'ends_at' => $session->ends_at, 'state' => $second,
     ]))->toThrow(UniqueConstraintViolationException::class);
+})->with([SessionState::Open, SessionState::Closed])->with([SessionState::Open, SessionState::Closed]);
+
+it('PK-25, D-644: sesi Dibatalkan tidak menempati jam mulai, dan membukanya kembali ditahan database selama jamnya dipakai', function () {
+    $cancelled = AppointmentSession::factory()->create(['state' => SessionState::Cancelled]);
+    $sameStart = ['doctor_id' => $cancelled->doctor_id, 'starts_at' => $cancelled->starts_at, 'ends_at' => $cancelled->ends_at];
+    AppointmentSession::factory()->create($sameStart + ['state' => SessionState::Cancelled]);
+    AppointmentSession::factory()->create($sameStart);
+
+    $this->assertDatabaseCount('appointment_sessions', 3);
+    expect(fn () => $cancelled->update(['state' => SessionState::Open]))->toThrow(UniqueConstraintViolationException::class);
+});
+
+it('PK-25, D-644: satu slot jadwal hanya dapat diingat satu sesi, sesi manual tidak dibatasi', function () {
+    $schedule = PracticeSchedule::factory()->create();
+    $attributes = ['doctor_id' => $schedule->doctor_id, 'branch_id' => $schedule->branch_id, 'practice_schedule_id' => $schedule->id];
+    $issued = ['issued_starts_at' => '2026-12-21 01:00:00', 'issued_ends_at' => '2026-12-21 02:00:00'];
+    AppointmentSession::factory()->create($attributes + $issued + ['starts_at' => '2026-12-21 03:00:00', 'ends_at' => '2026-12-21 04:00:00']);
+
+    expect(fn () => AppointmentSession::factory()->create($attributes + $issued + ['starts_at' => '2026-12-21 05:00:00', 'ends_at' => '2026-12-21 06:00:00']))
+        ->toThrow(UniqueConstraintViolationException::class);
+    AppointmentSession::factory()->create($attributes + ['issued_starts_at' => '2026-12-21 01:00:00', 'issued_ends_at' => '2026-12-21 02:30:00']);
+    AppointmentSession::factory()->count(2)->create();
+    $this->assertDatabaseCount('appointment_sessions', 4);
+});
+
+it('PK-25, D-644: factory mengisi ingatan sesi hasil jadwal dari jam sesinya kecuali disebut, dan mengosongkannya pada sesi manual', function () {
+    $schedule = PracticeSchedule::factory()->create();
+    $times = ['starts_at' => '2026-12-21 01:00:00', 'ends_at' => '2026-12-21 02:00:00'];
+    $memory = fn (AppointmentSession $session): array => [$session->refresh()->issued_starts_at?->toDateTimeString(), $session->issued_ends_at?->toDateTimeString()];
+
+    expect($memory(AppointmentSession::factory()->for($schedule)->create($times)))->toBe(array_values($times))
+        ->and($memory(AppointmentSession::factory()->for($schedule)->create($times + ['issued_starts_at' => '2026-12-28 01:00:00', 'issued_ends_at' => '2026-12-28 02:00:00'])))
+        ->toBe(['2026-12-28 01:00:00', '2026-12-28 02:00:00'])
+        ->and($memory(AppointmentSession::factory()->create($times)))->toBe([null, null]);
 });
 
 it('domains/03-schedule-sessions/data.md §appointment_sessions: dokter lain boleh mulai bersamaan dan dokter sama boleh mulai berbeda', function () {

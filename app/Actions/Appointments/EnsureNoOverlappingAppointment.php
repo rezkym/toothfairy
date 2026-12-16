@@ -7,6 +7,7 @@ use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Patient;
 use App\Support\ClinicClock;
+use App\Support\OverlappingSessionTime;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -15,9 +16,8 @@ use stdClass;
 
 /**
  * Satu pasien tidak boleh punya dua pendaftaran berjalan yang jam sesinya beririsan, di cabang mana pun (domains/04-booking/spec.md
- * §4.3, D-491, D-630). Satu-satunya tempat rumus irisan dipakai untuk pasien: semua jam UTC, interval setengah terbuka
- * [mulai, selesai), bentrok bila mulaiA < selesaiB dan mulaiB < selesaiA; tepat bersambung diperbolehkan
- * (domains/03-schedule-sessions/data.md §2). Yang dihitung: status `AppointmentStatus::blocksOverlappingBooking()`; status sesi
+ * §4.3, D-491, D-630). Rumus irisannya sama dengan bentrok sesi dokter, `OverlappingSessionTime`; tepat bersambung
+ * diperbolehkan (domains/03-schedule-sessions/data.md §2). Yang dihitung: status `AppointmentStatus::blocksOverlappingBooking()`; status sesi
  * lain tidak ikut disaring, yang menentukan adalah status pendaftarannya.
  *
  * Pemanggil wajib sudah mengunci baris pasien (D-631): segera setelah kunci sesi dan sebelum bacaan biasa mana pun, karena bacaan
@@ -107,8 +107,7 @@ class EnsureNoOverlappingAppointment
                 'appointment_sessions.ends_at', 'branches.name as branch_name', 'branches.timezone as branch_timezone',
             ])
             ->whereIn('appointments.status', AppointmentStatus::overlapBlockingValues())
-            ->where('appointment_sessions.starts_at', '<', $endsAt->toImmutable()->utc())
-            ->where('appointment_sessions.ends_at', '>', $startsAt->toImmutable()->utc())
+            ->tap(new OverlappingSessionTime($startsAt, $endsAt))
             ->orderBy('appointment_sessions.starts_at')->orderBy('appointments.id')
             ->toBase();
     }

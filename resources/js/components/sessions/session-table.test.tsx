@@ -80,6 +80,8 @@ const AFFECTED: Session = {
             reference_number: 'BK-001',
             patient_id: 1,
             patient_name: 'Sari',
+            contact_phone: '6281234567890',
+            has_account: true,
             status: 'registered',
             status_label: 'Terdaftar',
         },
@@ -176,6 +178,44 @@ describe('SessionTable — kolom dan isi baris (domains/03-schedule-sessions/ui.
         expect(affected.closest('td')).toBe(
             within(byTest('session-8')).getByText('Tutup').closest('td'),
         );
+    });
+});
+
+describe('SessionTable — sesi Dibatalkan yang punya pendaftaran batal (PK-28b, D-645)', () => {
+    const CANCELLED: Session = {
+        ...SESSION,
+        id: 9,
+        state: 'cancelled',
+        state_label: 'Dibatalkan',
+        filled_capacity: 0,
+        remaining_capacity: 5,
+        affected_appointments: [
+            {
+                id: 2,
+                reference_number: 'BK-002',
+                patient_id: 2,
+                patient_name: 'Budi',
+                contact_phone: null,
+                has_account: false,
+                status: 'cancelled',
+                status_label: 'Dibatalkan',
+            },
+        ],
+    };
+
+    it('PK-28b, D-645, D-104: sesi Dibatalkan tetap bertanda "Terdampak" (warning) di sel Status, di samping badge danger "Dibatalkan", selama daftar terdampak memuat pendaftaran batal', () => {
+        renderTable([SESSION, CANCELLED]);
+
+        const row = byTest('session-9');
+        const affected = byTest('session-9-affected');
+        const status = within(row).getByText('Dibatalkan', {
+            selector: '[data-slot="badge"]',
+        });
+
+        expect(status.getAttribute('data-tone')).toBe('danger');
+        expect(affected.textContent).toBe('Terdampak');
+        expect(affected.getAttribute('data-tone')).toBe('warning');
+        expect(affected.closest('td')).toBe(status.closest('td'));
     });
 });
 

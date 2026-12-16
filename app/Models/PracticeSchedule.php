@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\PracticeScheduleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,6 +20,29 @@ class PracticeSchedule extends Model
     protected function casts(): array
     {
         return ['is_active' => 'boolean'];
+    }
+
+    /**
+     * Syarat jadwal diterbitkan generator: jadwal, dokter, cabang, dan pasangan praktiknya aktif (domains/03-schedule-sessions/spec.md §4).
+     *
+     * @param  Builder<PracticeSchedule>  $query
+     */
+    public function scopeIssuable(Builder $query): void
+    {
+        $query->where('is_active', true)
+            ->whereHas('doctor', fn (Builder $doctor) => $doctor->where('is_active', true))
+            ->whereHas('branch', fn (Builder $branch) => $branch->where('is_active', true))
+            ->whereExists(DoctorBranch::query()->selectRaw('1')
+                ->whereColumn('doctor_branches.doctor_id', 'practice_schedules.doctor_id')
+                ->whereColumn('doctor_branches.branch_id', 'practice_schedules.branch_id')
+                ->where('is_active', true));
+    }
+
+    /** Simpanan terakhir model ini membuat slot baru: jadwal aktif yang baru dibuat, berubah hari, jam, atau lama sesinya, atau diaktifkan kembali. */
+    public function hasNewSlots(): bool
+    {
+        return $this->is_active && ($this->wasRecentlyCreated
+            || $this->wasChanged(['day_of_week', 'start_time', 'end_time', 'session_duration_minutes', 'is_active']));
     }
 
     /** @return BelongsTo<Doctor, $this> */

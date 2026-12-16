@@ -19,6 +19,7 @@ use App\Models\User;
 beforeEach(function () {
     $this->owner = User::factory()->doctor()->withCurrentConsent()->create();
     $this->doctor = $this->owner->doctor()->sole();
+    $this->doctor->update(['late_after_minutes' => 15]); // PK-24, D-648: toleransi terisi agar form Tambah jadwal dan Buat sesi manual tidak memintanya
     $this->branchA = Branch::factory()->create(['timezone' => 'Asia/Jakarta']);
     $this->branchB = Branch::factory()->create(['timezone' => 'Asia/Jakarta']);
     foreach ([$this->branchA, $this->branchB] as $branch) {
