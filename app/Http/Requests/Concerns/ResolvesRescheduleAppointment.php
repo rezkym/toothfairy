@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * D-131: query opsional `reschedule_appointment_id` membuka mode ubah jadwal di halaman booking/walk-in. Tanggal awal jalur petugas
- * (`rescheduleForStaff`) = tanggal sesi asal, atau hari ini menurut zona cabang sesi bila tanggal itu sudah lewat (D-700).
+ * (`rescheduleForStaff`) = tanggal sesi asal, atau hari ini menurut zona cabang sesi bila tanggal itu sudah lewat (D-697).
  */
 trait ResolvesRescheduleAppointment
 {
@@ -28,7 +28,7 @@ trait ResolvesRescheduleAppointment
         $originDate = ClinicClock::toBranchTimezone($session->starts_at, $session->branch->timezone)->toDateString();
         $this->mergeIfMissing([
             'branch_id' => $session->branch_id, 'doctor_id' => $session->doctor_id,
-            // D-700: halaman petugas tidak dibuka pada tanggal yang sudah lewat (galat `date` dari PublicScheduleRequest); jalur pasien tidak berubah.
+            // D-697: halaman petugas tidak dibuka pada tanggal yang sudah lewat (galat `date` dari PublicScheduleRequest); jalur pasien tidak berubah.
             'date' => $ability === 'rescheduleForStaff' ? max($originDate, ClinicClock::toBranchTimezone(now('UTC'), $session->branch->timezone)->toDateString()) : $originDate,
             ...$selectsPatient ? ['patient_id' => $appointment->patient_id] : [],
         ]);
