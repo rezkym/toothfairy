@@ -415,6 +415,23 @@ it('PK-26, D-670, D-672: tanggal tutup yang dihapus menilai ulang sesi yang pena
     expect([$afterClosed, $afterExtended, $reason()])->toBe(['outside_opening_hours', 'pattern_changed', null]);
 });
 
+it('PK-26, D-672: sesi yang sudah digeser dan bertanda pattern_changed tetap bertanda saat jam buka berubah tanpa mengenai sesi itu', function () {
+    // Sesi Senin 09.00 berpasien digeser ke 15.00; pola kemudian diubah ke Selasa sehingga baris muncul sebagai pattern_changed (penilaian menurut slot asal, D-681).
+    $schedule = PracticeSchedule::factory()->create(['doctor_id' => $this->sari->id, 'branch_id' => $this->padang->id, 'day_of_week' => 1, 'start_time' => '09:00:00', 'end_time' => '10:00:00', 'session_duration_minutes' => 60]);
+    $session = ($this->session)('2026-12-28', '09:00', '10:00', ['practice_schedule_id' => $schedule->id]);
+    ($this->book)($session);
+    $reason = fn (): ?string => $session->refresh()->getRawOriginal('attention_reason');
+    $this->actingAs($this->sari->user)->patchJson(route('staff.sessions.update', $session), ['start_time' => '15:00', 'end_time' => '16:00'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($this->sari->user)->patchJson(route('staff.schedules.update', $schedule), ['day_of_week' => 2])->assertRedirect()->assertSessionHasNoErrors();
+    $afterPattern = $reason();
+    // Jam buka Senin diubah ke 20.00 lalu 21.00; sesi 15.00 tidak terkena dan penandanya bukan urusan jalur jam buka.
+    ($this->saveWeekly)([1 => ['07:00', '20:00']])->assertRedirect()->assertSessionHasNoErrors();
+    $afterNarrowed = $reason();
+    ($this->saveWeekly)([1 => ['07:00', '21:00']])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect([$afterPattern, $afterNarrowed, $reason()])->toBe(['pattern_changed', 'pattern_changed', 'pattern_changed']);
+});
+
 it('PK-26, D-670: jumlah bacaan simpanan jam buka tidak bertambah dengan jumlah sesi bertanda yang dikosongkan', function () {
     $schedule = PracticeSchedule::factory()->create(['doctor_id' => $this->sari->id, 'branch_id' => $this->padang->id, 'day_of_week' => 1, 'start_time' => '09:00:00', 'end_time' => '17:00:00', 'session_duration_minutes' => 60]);
     $reads = function (int $sessions) use ($schedule): array {
