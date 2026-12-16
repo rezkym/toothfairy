@@ -82,7 +82,7 @@ Satu baris per tabel (49 tabel di aplikasi, termasuk lima tabel paket role dan i
 
 | Tabel | Domain pemilik | Berkas kolom | Catatan lintas domain |
 |---|---|---|---|
-| `users` | 01 Auth dan akun | [01-auth-account/data](domains/01-auth-account/data.md) | Dirujuk hampir semua tabel lewat FK pembuat, aktor, atau penanggung jawab. |
+| `users` | 01 Auth dan akun | [01-auth-account/data](domains/01-auth-account/data.md) | Dirujuk hampir semua tabel lewat FK pembuat, aktor, atau penanggung jawab. `created_for_branch_id` ke `branches` (cabang pembuat akun asisten). |
 | `patients` | 01 Auth dan akun | [01-auth-account/data](domains/01-auth-account/data.md) | `account_user_id` ke `users`. Dirujuk `appointments`, `visits`, `follow_ups`, `odontogram_entries`, `periodontal_measurements`, `patient_dentition_preferences`. Nomor rekam medis dari `number_sequences`. |
 | `consents` | 01 Auth dan akun | [01-auth-account/data](domains/01-auth-account/data.md) | Merujuk `users` dan `consent_texts` (teks dimiliki 11). |
 | `otp_challenges` | 01 Auth dan akun | [01-auth-account/data](domains/01-auth-account/data.md) | Dirujuk `whatsapp_delivery_attempts` (12). |
@@ -229,7 +229,7 @@ Satu-satunya FK sirkular adalah `appointment_sessions.current_appointment_id` ya
 
 - Setiap Action yang menulis lebih dari satu baris, atau yang membaca lalu menulis berdasarkan hasil bacaan, berjalan dalam `DB::transaction`. Efek ke luar database (notifikasi) dijalankan setelah commit (`DB::afterCommit`). Aturan Action: [02-architecture §Lapisan](02-architecture.md#lapisan-routerequestactionmodelresourcepage).
 - Kunci baris memakai `lockForUpdate()` dan model dibaca ulang setelah kunci didapat, bukan memakai salinan yang dibaca sebelum transaksi.
-- Baris `appointment_sessions` adalah kunci untuk semua perubahan pendaftaran dan antrean pada sesi itu. Semua Action antrean (panggil, check-in, mulai, selesai, tandai tidak hadir, urutkan ulang, pulihkan) dan Action pendaftaran yang menyentuh kuota atau nomor antrean mengunci baris sesi yang sama lebih dulu. Nomor antrean baru dihitung sebagai nomor tertinggi pada sesi ditambah satu, di dalam kunci itu.
+- Baris `appointment_sessions` adalah kunci untuk semua perubahan pendaftaran dan antrean pada sesi itu. Semua Action antrean (panggil, check-in, mulai, selesai, tandai tidak hadir, urutkan ulang, pulihkan) dan Action pendaftaran yang menyentuh kuota atau nomor antrean mengunci baris sesi yang sama lebih dulu. Nomor antrean baru dihitung sebagai nomor tertinggi pada sesi ditambah satu, di dalam kunci itu. Urutan kunci global untuk jalur yang mengunci lebih dari satu jenis baris: dokter (hanya jalur yang mengunci dokter), lalu sesi, lalu baris pasien; aturan dan alasannya dimiliki [04-booking/data](domains/04-booking/data.md#3-transaksi--locking) dan [03-schedule-sessions/data](domains/03-schedule-sessions/data.md).
 - Setiap perubahan yang memengaruhi kuota atau antrean menaikkan `appointment_sessions.queue_version` dalam transaksi yang sama. Perubahan yang menyentuh dua sesi (mis. pindah jadwal) mengunci kedua baris sesi dalam satu SELECT berurutan id menaik. Rincian: [04-booking/data](domains/04-booking/data.md#3-transaksi--locking).
 - Pelanggaran kuota di dalam kunci dilempar sebagai `AppointmentCapacityExceeded` atau `ValidationException`; lihat [04-booking/backend](domains/04-booking/backend.md).
 - Pembersihan dan penandaan massal oleh scheduler memakai pola yang sama per baris sesi atau pendaftaran, sehingga aman bila dua proses berjalan bersamaan.
