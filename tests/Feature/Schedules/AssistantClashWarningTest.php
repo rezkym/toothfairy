@@ -132,6 +132,8 @@ it('PK-10, D-649: asisten yang menyimpan sendiri melihat kalimat lengkap "Anda j
 });
 
 it('PK-10, D-649: pelaku bukan Superadmin tidak berhak atas praktik lain yang sudah nonaktif, Superadmin tetap berhak', function (string $kind, string $expected) {
+    ($this->budiSession)('2036-11-10 03:00:00', '2036-11-10 06:00:00');
+    $this->budiSchedule->update(['is_active' => false]);
     DoctorBranch::query()->where('doctor_id', $this->budi->id)->update(['is_active' => false]);
 
     [, $page] = ($this->storeSchedule)(($this->actor)($kind));
@@ -370,6 +372,7 @@ it('PK-10, D-650: jumlah query peringatan tetap walau pasangan dan dokter lawan 
 
         return $queries;
     };
+    $count(); // pemanasan: cache izin Spatie dimuat pada panggilan pertama
     $small = $count();
 
     foreach (['Ani Uji', 'Bayu Uji'] as $name) {
