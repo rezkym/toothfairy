@@ -4,6 +4,7 @@ use App\Actions\Queue\CheckInAppointment;
 use App\Actions\Queue\CompleteAppointment;
 use App\Actions\Queue\StartAppointmentService;
 use App\Enums\AppointmentStatus;
+use App\Enums\SessionState;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
@@ -12,6 +13,7 @@ use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
 use App\Models\User;
 use App\Models\Visit;
+use Spatie\Activitylog\Models\Activity;
 
 it('TC-50, D-120: dokter tanpa asisten menyetujui dan menolak pendaftaran praktiknya', function () {
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
@@ -50,7 +52,9 @@ it('TC-50, ACCESS-11: dokter tanpa asisten membuat mengubah dan menonaktifkan ja
     $this->patch(route('staff.schedule-exceptions.update', ScheduleException::query()->sole()), ['reason' => 'Cuti'])->assertRedirect()->assertSessionHasNoErrors();
     expect(ScheduleException::query()->sole()->reason)->toBe('Cuti');
     $this->assertDatabaseCount('doctor_assistant_assignments', 0);
-    $this->assertDatabaseCount('activity_log', 4);
+    // D-507, D-514, D-530: sesi terbit langsung saat disimpan dan dibatalkan saat jadwal dinonaktifkan, satu catatan per sesi di luar empat simpanan ini.
+    expect(Activity::query()->where('description', 'auto_cancel_session')->count())->toBe(AppointmentSession::query()->where('state', SessionState::Cancelled)->count())
+        ->and(Activity::query()->where('description', '!=', 'auto_cancel_session')->count())->toBe(4);
 });
 
 it('TC-50, D-147: dokter tanpa asisten check-in, memanggil, dan menyelesaikan antrean sesinya sendiri', function () {
