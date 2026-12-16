@@ -6,6 +6,7 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Enums\ConsentType;
 use App\Models\ConsentText;
 use App\Models\User;
+use App\Support\OtpResendCooldown;
 use App\Support\PhoneNumber;
 use Closure;
 use Illuminate\Auth\Events\Failed;
@@ -132,17 +133,18 @@ class FortifyServiceProvider extends ServiceProvider
                 });
         });
 
-        RateLimiter::for('otp-request', function (Request $request): array {
+        RateLimiter::for(OtpResendCooldown::LIMITER, function (Request $request): array {
             $limits = [];
             $phone = $this->normalizedPhoneOrNull($request->input('phone'));
 
             if ($phone !== null) {
                 // Jeda kirim ulang dinilai lebih dulu agar permintaan yang ditolak jeda tidak memakai kuota per jam.
-                $limits[] = (new Limit('', 1, config('clinic.otp_resend_seconds')))
-                    ->by('otp-resend|'.$phone)
+                // Lamanya jeda = tahap untuk permintaan ini bila diterima (D-654).
+                $limits[] = (new Limit('', 1, OtpResendCooldown::secondsAfter(OtpResendCooldown::acceptedRequests($phone) + 1)))
+                    ->by(OtpResendCooldown::cooldownKey($phone))
                     ->response($this->throttleResponse('otp.resend_throttle'));
                 $limits[] = Limit::perHour(config('clinic.otp_requests_per_hour'))
-                    ->by('otp-phone|'.$phone)
+                    ->by(OtpResendCooldown::hourKey($phone))
                     ->response($this->throttleResponse('otp.request_throttle'));
             }
 

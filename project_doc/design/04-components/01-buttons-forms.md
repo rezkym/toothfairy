@@ -266,7 +266,7 @@ Pemilih tanggal filter (`DatePickerFilter`, `DateRangeFilter`, dan Kalender) dim
 
 **Kapan dipakai / tidak.** Tautan Inertia di dalam kalimat. Aksi berupa teks di sel baris tabel memakai RowOpenButton, dan teks yang dapat dilipat memakai ExpandableText; keduanya dimiliki [03-tables-lists.md](03-tables-lists.md) (RowOpenButton: §Aksi baris; ExpandableText: §Tampilkan selengkapnya).
 
-**Anatomi.** `Link` Inertia berteks `foreground` dengan garis bawah tipis (`decoration-foreground/20`, `underline-offset-4`) (`components/text-link.tsx:13–17`).
+**Anatomi.** `Link` Inertia berteks `foreground` dengan garis bawah tipis (`decoration-foreground/20`, `underline-offset-4`) (`components/text-link.tsx:8–11`). Tautan bukan-Inertia (mis. `tel:`) memakai `<a>` biasa dengan kelas `TEXT_LINK_CLASS` yang diekspor `components/text-link.tsx`, karena `Link` Inertia mengirim permintaan XHR.
 
 **Varian dan keadaan.** Satu tampilan; saat hover garis bawah menebal (`hover:decoration-current!`); fokus keyboard berupa garis luar solid 2 px `ring` dengan jarak 2 px.
 

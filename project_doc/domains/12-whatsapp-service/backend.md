@@ -285,7 +285,7 @@ Sumber: `WhatsappServiceClient.php:19-32,128-144,174-228`.
 
 Pesan exception, log, dan baris percobaan tidak pernah memuat secret, OTP, atau nomor lengkap. Teks toast `admin/whatsapp` (`lang/id/whatsapp.php`): [11-admin-settings](../11-admin-settings/ui.md) §4. Teks pengguna untuk Lupa sandi: [01-auth-account](../01-auth-account/ui.md) §4.
 
-**Keadaan sekarang untuk pasien:** gagal cek awal menampilkan "Pengiriman kode sedang bermasalah. Hubungi asisten klinik." (`resources/js/pages/auth/forgot-password.tsx:67-73`); kegagalan setelah cek awal tidak diberitahukan (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md)).
+**Keadaan sekarang untuk pasien:** gagal cek awal menampilkan "Sistem gagal mengirim Kode OTP. Hubungi bantuan klinik: <nomor>." ("Hubungi petugas klinik." bila nomor bantuan kosong) di Lupa password (`resources/js/pages/auth/forgot-password.tsx`); kegagalan setelah cek awal tidak diberitahukan (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md)).
 
 ### B. Rancangan disetujui
 

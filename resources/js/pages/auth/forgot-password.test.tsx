@@ -11,16 +11,26 @@ import {
 
 import ForgotPassword from '@/pages/auth/forgot-password';
 
-// Harapan dari domains/01-auth-account/ui.md §1, §4 (baris `auth/forgot-password`) dan D-201 (teks), D-199 (jeda/batas permintaan), D-200 (token tidak
+// Harapan dari domains/01-auth-account/ui.md §1, §4 (baris `auth/forgot-password`, "Kegagalan pengiriman OTP") dan D-201 (teks), D-199 (jeda/batas permintaan), D-200 (token tidak
 // berlaku), D-205 (link kode reset), OPS-08 (WhatsApp bermasalah). Kerangka (h1 dari layout) diuji lewat Browser.
 const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,
     flash: {} as Record<string, unknown>,
+    helpContact: {
+        help_contact_phone: null,
+        help_contact_hours: null,
+    } as {
+        help_contact_phone: string | null;
+        help_contact_hours: string | null;
+    },
 }));
 
 vi.mock('@inertiajs/react', () => ({
     Head: ({ title }: { title?: string }) => <title>{title}</title>,
-    usePage: () => ({ flash: state.flash }),
+    usePage: () => ({
+        flash: state.flash,
+        props: { helpContact: state.helpContact },
+    }),
     Form: ({
         children,
         action,
@@ -56,6 +66,7 @@ vi.mock('@inertiajs/react', () => ({
 beforeEach(() => {
     state.errors = {};
     state.flash = {};
+    state.helpContact = { help_contact_phone: null, help_contact_hours: null };
 });
 afterEach(() => cleanup());
 
@@ -102,19 +113,67 @@ describe('auth/forgot-password (AUTH-10, D-201)', () => {
         ).toBe('/reset-code');
     });
 
-    it('OPS-08, domains/01-auth-account/ui.md §5: layanan WhatsApp bermasalah menampilkan alert warning di halaman lupa password', () => {
+    it('OPS-08, D-656, V1: gagal kirim dengan nomor bantuan menampilkan alert warning berisi nomor sebagai tautan telepon', () => {
+        state.flash = { deliveryProblem: true };
+        state.helpContact = {
+            help_contact_phone: '0751-123 456',
+            help_contact_hours: null,
+        };
+        render(<ForgotPassword />);
+
+        const alert = onlyAlert();
+        expect(alert.textContent).toBe(
+            'Sistem gagal mengirim Kode OTP. Hubungi bantuan klinik: 0751-123 456.',
+        );
+        expect(alert.getAttribute('role')).toBe('status');
+        expect(alert.getAttribute('data-variant')).toBe('warning');
+        const link = alert.querySelector('a');
+        expect(link?.textContent).toBe('0751-123 456');
+        expect(link?.getAttribute('href')).toBe('tel:0751123456');
+    });
+
+    it('OPS-08, D-656, V2: gagal kirim tanpa nomor bantuan menyebut petugas klinik, tanpa tautan', () => {
         state.flash = { deliveryProblem: true };
         render(<ForgotPassword />);
 
         const alert = onlyAlert();
         expect(alert.textContent).toBe(
-            'Pengiriman kode sedang bermasalah. Hubungi asisten klinik.',
+            'Sistem gagal mengirim Kode OTP. Hubungi petugas klinik.',
         );
-        expect(alert.getAttribute('role')).toBe('status');
         expect(alert.getAttribute('data-variant')).toBe('warning');
+        expect(alert.querySelector('a')).toBeNull();
+        expect(document.querySelector('a[href^="tel:"]')).toBeNull();
     });
 
-    it('AUTH-11, D-199: minta kode lagi sebelum jeda 60 detik menampilkan alert warning dengan sisa detik', () => {
+    it('D-611, V5: tautan telepon mempertahankan + di depan dan membuang spasi dan tanda hubung', () => {
+        state.flash = { deliveryProblem: true };
+        state.helpContact = {
+            help_contact_phone: '+62 751 123456',
+            help_contact_hours: null,
+        };
+        render(<ForgotPassword />);
+
+        expect(
+            screen
+                .getByRole('link', { name: '+62 751 123456' })
+                .getAttribute('href'),
+        ).toBe('tel:+62751123456');
+    });
+
+    it('AUTH-10, V6: tanpa flash tetap satu tombol submit dan tidak ada alert', () => {
+        state.helpContact = {
+            help_contact_phone: '0751 123456',
+            help_contact_hours: null,
+        };
+        render(<ForgotPassword />);
+
+        expect(document.querySelectorAll('button[type="submit"]')).toHaveLength(
+            1,
+        );
+        expect(document.querySelector('[data-slot="alert"]')).toBeNull();
+    });
+
+    it('AUTH-11, D-199: minta kode lagi sebelum jeda 30 detik menampilkan alert warning dengan sisa detik', () => {
         state.errors = {
             throttle: 'Kirim ulang kode tersedia dalam 43 detik.',
         };

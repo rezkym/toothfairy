@@ -83,7 +83,7 @@ Nilai di `config/clinic.php`; limiter didaftarkan di `FortifyServiceProvider` da
 | `login` | `login.store` (Fortify) | 5 per menit | nomor ternormalisasi + IP |
 | `settings-password` | `PUT settings/password` | 6 per menit | akun |
 | `temporary-password` | `POST password/change-temporary` | 5 per menit | akun |
-| `otp-request` | `POST forgot-password` | jeda 60 detik per nomor, 5 per jam per nomor, 5 per jam per IP | nomor, IP |
+| `otp-request` | `POST forgot-password` | jeda 30, 60, lalu 120 detik per nomor, 5 per jam per nomor, 5 per jam per IP | nomor, IP |
 | `otp-verify` | `POST verify-otp` | 5 per menit | IP |
 | `password-reset` | `POST reset-password` | 5 per menit | IP |
 | `manual-reset-code` | `POST reset-code` | 5 per menit | nomor + IP |
@@ -92,7 +92,7 @@ Nilai di `config/clinic.php`; limiter didaftarkan di `FortifyServiceProvider` da
 
 Setiap permintaan yang mencapai `otp-verify` atau `password-reset` memakai jatah IP untuk rute itu. Kedua jatah terpisah. Batas kesalahan per Kode OTP tetap berlaku [selama masa berlaku kode](domains/01-auth-account/spec.md#pemulihan-dengan-kode-otp). Penerbitan kode reset manual oleh staf dan admin tetap tanpa pembatas laju karena memerlukan login dan izin serta tercatat di audit. Bukti pengujian ada di [checklist butir 36](04-security-privacy-checklist.md#checklist).
 
-Aturan OTP yang diputuskan: jeda kirim ulang bertahap dan batas per jam per nomor serta per IP, dengan `RateLimiter` Laravel (angkanya: [01-auth-account AUTH-11](domains/01-auth-account/spec.md#3-kebutuhan)). Aplikasi belum mengikuti bagian jeda bertahap (jeda tetap `clinic.otp_resend_seconds`); pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Alur rinci OTP ada di [01-auth-account](domains/01-auth-account/spec.md).
+Aturan OTP yang diputuskan: jeda kirim ulang bertahap dan batas per jam per nomor serta per IP, dengan `RateLimiter` Laravel (angkanya: [01-auth-account AUTH-11](domains/01-auth-account/spec.md#3-kebutuhan)). Jeda bertahap dan batas itu sudah berlaku di limiter `otp-request`. Alur rinci OTP ada di [01-auth-account](domains/01-auth-account/spec.md).
 
 ### Alamat asli pengunjung
 

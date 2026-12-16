@@ -36,7 +36,7 @@ Berkas ini memisahkan **A. Keadaan sekarang (kode)** dan **B. Rancangan disetuju
 
 ### B. Rancangan disetujui
 
-Pemetaan TC dan ID kebutuhan untuk rancangan ditulis saat tiket. Test yang diharapkan: §3 bagian B. TC-32 dan TC-33 akan memerlukan penyesuaian harapan karena coba ulang pindah ke service dan jeda kirim ulang menjadi bertahap ([spec.md](spec.md) §4.11).
+Pemetaan TC dan ID kebutuhan untuk rancangan ditulis saat tiket. Test yang diharapkan: §3 bagian B. TC-32 akan memerlukan penyesuaian harapan karena coba ulang pindah ke service; TC-33 sudah mengikuti jeda kirim ulang bertahap ([spec.md](spec.md) §4.11).
 
 ## 2. Test wajib keamanan/tampilan
 
@@ -108,7 +108,7 @@ Test wajib untuk layar dan hak baru (tabel nomor, Antrean pesan, hak Admin caban
 - `WhatsappDeliveryAttemptsSchemaTest.php` mengunci kolom, indeks unik `(request_id, attempt_number)`, dan FK `restrict` ([data.md](data.md) §1).
 
 **Belum ada: tes balapan verifikasi OTP**
-- Dua verifikasi serentak belum punya test; `tests/Concurrency/` memuat enam berkas: `FactoryNumberingTest`, `ParallelAssistantInviteTest`, `ParallelBookingTest`, `ParallelMedicalRecordNumberTest`, `ParallelPatientDentitionTest`, dan `ParallelSelectedAppointmentsTest`; tidak satu pun menguji OTP. Kuncinya ada di `app/Actions/Otp/VerifyPasswordResetOtp.php:26,31-38`. Satu tes baru adalah pekerjaan terpisah dan dimiliki [01-auth-account/tests.md](../01-auth-account/tests.md) (urutan: [spec.md](spec.md) §8 butir 1).
+- Dua verifikasi serentak diuji di `tests/Concurrency/ParallelOtpVerificationTest.php` (anak: `tests/Support/attempt-otp-verification.php`); `tests/Concurrency/` memuat berkas lain: `FactoryNumberingTest`, `ParallelAssistantInviteTest`, `ParallelBookingTest`, `ParallelMedicalRecordNumberTest`, `ParallelPatientDentitionTest`, dan `ParallelSelectedAppointmentsTest`; tidak satu pun menguji OTP. Kuncinya ada di `app/Actions/Otp/VerifyPasswordResetOtp.php:26,31-38`. Satu tes baru adalah pekerjaan terpisah dan dimiliki [01-auth-account/tests.md](../01-auth-account/tests.md) (urutan: [spec.md](spec.md) §8 butir 1).
 
 ### B. Rancangan disetujui: test yang diharapkan tiket (belum ada)
 

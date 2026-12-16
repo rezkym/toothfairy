@@ -10,6 +10,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RequestPasswordResetOtpRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Http\Requests\Auth\VerifyPasswordResetOtpRequest;
+use App\Http\Resources\HelpContactResource;
+use App\Support\OtpResendCooldown;
 use App\Support\PhoneNumber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,9 +25,11 @@ class OtpPasswordResetController extends Controller
 {
     public const string SESSION_KEY = 'password_reset';
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
-        return Inertia::render('auth/forgot-password');
+        return Inertia::render('auth/forgot-password', [
+            'helpContact' => HelpContactResource::current()->resolve($request),
+        ]);
     }
 
     public function store(RequestPasswordResetOtpRequest $request, RequestPasswordResetOtp $requestPasswordResetOtp): RedirectResponse
@@ -61,7 +65,7 @@ class OtpPasswordResetController extends Controller
 
         return Inertia::render('auth/verify-otp', [
             'maskedPhone' => PhoneNumber::mask($phone),
-            'resendAfterSeconds' => max(0, config()->integer('clinic.otp_resend_seconds') - $elapsedSeconds),
+            'resendAfterSeconds' => OtpResendCooldown::remainingSeconds($phone),
             // Dihitung dari cache dan session untuk SEMUA nomor (D-200), bukan dari challenge → tidak membocorkan akun.
             'remainingAttempts' => $codeExpired ? 0 : RateLimiter::remaining(
                 VerifyPasswordResetOtpRequest::throttleKey($phone, $requestedAt),

@@ -39,7 +39,7 @@ Test berikut **belum ada** dan ditulis bersama kodenya (pekerjaan terpisah, liha
 
 | Butir | Test yang diharapkan |
 |---|---|
-| Pemakaian Kontak bantuan | tampil di Lupa sandi dan pesan gagal OTP; kosong memakai "Hubungi petugas klinik." (tes tampilan dimiliki [01-auth-account/tests.md](../01-auth-account/tests.md); pekerjaan PK-17a) |
+| Pemakaian Kontak bantuan | tampil di pesan gagal cek awal Lupa sandi, kosong memakai "Hubungi petugas klinik." (diuji `tests/Feature/Otp/ForgotPasswordHelpContactTest.php` dan `resources/js/pages/auth/forgot-password.test.tsx`; dimiliki [01-auth-account/tests.md](../01-auth-account/tests.md)); tampilan tetap di halaman dan pesan gagal hasil kirim belum |
 | Hak Admin cabang pada WhatsApp | Admin cabang boleh status, QR, sambung ulang, hapus sesi, antrean cabangnya; nomor utama hanya Superadmin; cabang lain 404 (pemilik tes layar: [12-whatsapp-service/tests.md](../12-whatsapp-service/tests.md) §3.B) |
 | Penggantian teks versi 1 | sebelum data nyata: cek bahwa teks aktif tidak lagi memuat "[alamat klinik]" dan "[nomor kontak klinik]" (bentuk cek menunggu cara penggantian diputuskan) |
 

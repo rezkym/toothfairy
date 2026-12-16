@@ -35,7 +35,8 @@ return [
 
     'otp_max_attempts' => 5,
 
-    'otp_resend_seconds' => 60,
+    // Jeda kirim ulang per nomor menurut urutan permintaan yang diterima dalam satu jam; tahap terakhir berlaku seterusnya (AUTH-11, D-654).
+    'otp_resend_seconds' => [30, 60, 120],
 
     // Berlaku per nomor dan per IP.
     'otp_requests_per_hour' => 5,

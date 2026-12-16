@@ -19,6 +19,14 @@ class HelpContactResource extends JsonResource
         parent::__construct($resource);
     }
 
+    /** Kontak bantuan yang tersimpan sekarang: dipakai halaman Pengaturan sistem dan Lupa password [D-657b]. */
+    public static function current(): self
+    {
+        return new self(SystemSetting::query()
+            ->whereIn('key', [SystemSettingKey::HelpContactPhone->value, SystemSettingKey::HelpContactHours->value])
+            ->get()->keyBy('key'));
+    }
+
     /** @return array<string, string|null> */
     public function toArray(Request $request): array
     {
