@@ -50,6 +50,11 @@ class CalendarAppointmentDetailResource extends JsonResource
             'actions' => $this->actions($request),
             'wizard' => (new CalendarWizardResource($visit, $canViewVisit))->resolve($request),
             'reschedule_from' => $this->rescheduleFrom(),
+            // D-699: ada hanya untuk pasien tersisa setelah sesi lewat; teks kalimat kedua dialog Tandai Tidak Hadir.
+            'no_show_notice' => $this->when(
+                app(EnsureSessionAllowsQueueAction::class)->isRemainingAfterPassed($session, $this->status),
+                fn (): string => Lang::string('queue.no_show_remaining_notice'),
+            ),
         ];
     }
 
@@ -78,6 +83,9 @@ class CalendarAppointmentDetailResource extends JsonResource
         $guard = app(EnsureSessionAllowsQueueAction::class);
         $queueOpen = $guard->allowsQueueActions($this->session);
         $onQueueDay = $guard->allowsDayBoundAction($this->session);
+        // D-536, D-561, D-696: pasien tersisa setelah sesi lewat hanya punya Tandai Tidak Hadir dan Pindah jadwal; urut ulang tidak ada setelah sesi lewat.
+        $remaining = $guard->isRemainingAfterPassed($this->session, $status);
+        $passed = $this->session->hasPassed(now('UTC'));
         $complete = $allowedBy($status === AppointmentStatus::InService && $queueOpen, 'complete');
         // Satu pemeriksaan "ada pasien in_service di sesi ini", hanya bila status waiting.
         $someoneInService = $status === AppointmentStatus::Waiting && Appointment::query()
@@ -90,13 +98,13 @@ class CalendarAppointmentDetailResource extends JsonResource
             'complete_reason' => $complete ? null : Lang::string('queue.calendar.complete_reason.'.$this->completeReasonKey()),
             'mark_no_show' => $allowedBy(in_array(AppointmentStatus::NoShow, $status->allowedTransitions(), true) && $guard->allowsNoShow($this->session, $status), 'markNoShow'),
             'restore' => $allowedBy($onQueueDay && in_array($status, [AppointmentStatus::Late, AppointmentStatus::NoShow], true), 'restore'),
-            'cancel' => $allowedBy(in_array(AppointmentStatus::Cancelled, $status->allowedTransitions(), true), 'cancelForStaff'),
+            'cancel' => $allowedBy(! $remaining && in_array(AppointmentStatus::Cancelled, $status->allowedTransitions(), true), 'cancelForStaff'),
             // D-315: sama `can_approve`/`can_reject` kotak menunggu (aturan sesi `AppointmentSession::isOpenForApproval`).
             'approve' => $allowedBy($status === AppointmentStatus::PendingApproval && $this->session->isOpenForApproval(), 'approve'),
             'reject' => $allowedBy($status === AppointmentStatus::PendingApproval, 'reject'),
             // D-316: sama `can_reorder`/`can_reschedule` kotak; pengganti pending_approval menghalangi pindah (`Appointment::pendingReplacement`).
-            'reorder' => $allowedBy($queueOpen && in_array($status, ReorderQueue::REORDERABLE_STATUSES, true), 'reorder'),
-            'reschedule' => $allowedBy(in_array($status, RescheduleAppointment::STAFF_MOVABLE_STATUSES, true), 'approve') && ! $user->isClinicalOnlyDoctor()
+            'reorder' => $allowedBy($queueOpen && ! $passed && in_array($status, ReorderQueue::REORDERABLE_STATUSES, true), 'reorder'),
+            'reschedule' => $allowedBy(app(RescheduleAppointment::class)->staffMayMove($this->session, $status), 'approve') && ! $user->isClinicalOnlyDoctor()
                 && ! $this->pendingReplacement()->exists(),
         ];
     }

@@ -123,6 +123,19 @@ class AppointmentSession extends Model
         });
     }
 
+    /**
+     * D-635 sebagai query: sama dengan `hasPassed`, kebalikan tepat `scopeNotPassed`. `ends_at` sudah terlewati dan hari mulainya
+     * (zona cabang) sudah berganti.
+     *
+     * @param  Builder<AppointmentSession>  $query
+     */
+    public function scopePassed(Builder $query): void
+    {
+        $now = now('UTC')->toImmutable();
+
+        $query->where('ends_at', '<=', $now)->whereNot(fn (Builder $startedToday) => $startedToday->startingFromToday());
+    }
+
     private function startOfStartDayInBranch(): CarbonImmutable
     {
         $this->loadMissing('branch');

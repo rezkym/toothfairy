@@ -7,6 +7,7 @@ use App\Actions\Queue\ReorderQueue;
 use App\Enums\FamilyRelationship;
 use App\Enums\SessionState;
 use App\Models\Appointment;
+use App\Models\AppointmentSession;
 use App\Models\Doctor;
 use App\Models\Patient;
 use App\Support\ClinicClock;
@@ -99,6 +100,7 @@ class AssistantCalendarResource extends JsonResource
         $remaining = $session->capacity - $filled;
         $running = ClinicClock::isSessionRunning($session->starts_at, $session->ends_at);
         $finished = ClinicClock::isSessionFinished($session->ends_at);
+        $passed = $session->hasPassed(now('UTC'));
 
         return [
             'id' => $session->id, 'doctor_name' => $session->doctor->display_name,
@@ -111,8 +113,9 @@ class AssistantCalendarResource extends JsonResource
             'capacity' => $session->capacity, 'filled_capacity' => $filled, 'remaining_capacity' => $remaining,
             'walk_in' => $this->availability('walk_in', $session->state, $finished, $remaining, $permissions['walk_in']),
             'move_target' => $this->availability('move', $session->state, $finished, $remaining, $permissions['reschedule']),
-            'can_reorder' => $permissions['reorder'],
-            'appointments' => $entry['appointments']->map(fn (Appointment $appointment): array => $this->box($appointment, $permissions))->all(),
+            // D-536, D-696: sesi lewat tidak punya urut ulang (tombol "Atur urutan" hilang); pindah jadwal pasien tersisa tetap ada.
+            'can_reorder' => $permissions['reorder'] && ! $passed,
+            'appointments' => $entry['appointments']->map(fn (Appointment $appointment): array => $this->box($appointment, $session, $permissions, $passed))->all(),
             // D-315: `can_approve` mengikuti aturan `ApproveAppointment` lewat `AppointmentSession::isOpenForApproval` (sesi open dan belum selesai).
             'pending_appointments' => $entry['pending_appointments']->map(fn (Appointment $appointment): array => [
                 'id' => $appointment->id, 'is_pending' => true, 'queue_number' => null,
@@ -127,16 +130,16 @@ class AssistantCalendarResource extends JsonResource
     }
 
     /**
-     * Kotak berantrean (D-316 (3)): urut ulang Terdaftar/Menunggu/Terlambat; pindah sesi hanya `RescheduleAppointment::STAFF_MOVABLE_STATUSES`
-     * tanpa pengganti `pending_approval` (`Appointment::pendingReplacement`).
+     * Kotak berantrean (D-316 (3)): urut ulang Terdaftar/Menunggu/Terlambat hanya pada sesi yang belum lewat; pindah sesi menurut
+     * `RescheduleAppointment::staffMayMove` (Menunggu hanya pada sesi lewat, D-697) tanpa pengganti `pending_approval` (`Appointment::pendingReplacement`).
      *
      * @param  Permissions  $permissions
      * @return array<string, mixed>
      */
-    private function box(Appointment $appointment, array $permissions): array
+    private function box(Appointment $appointment, AppointmentSession $session, array $permissions, bool $passed): array
     {
-        $reorder = $permissions['reorder'] && in_array($appointment->status, ReorderQueue::REORDERABLE_STATUSES, true);
-        $reschedule = $permissions['reschedule'] && in_array($appointment->status, RescheduleAppointment::STAFF_MOVABLE_STATUSES, true)
+        $reorder = $permissions['reorder'] && ! $passed && in_array($appointment->status, ReorderQueue::REORDERABLE_STATUSES, true);
+        $reschedule = $permissions['reschedule'] && app(RescheduleAppointment::class)->staffMayMove($session, $appointment->status)
             && ! $appointment->getAttribute('has_pending_replacement');
 
         return [

@@ -2,6 +2,7 @@
 
 namespace App\Actions\Appointments;
 
+use App\Actions\Queue\EnsureSessionAllowsQueueAction;
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
@@ -18,6 +19,7 @@ class CancelAppointment
     public function __construct(
         private readonly RecordAppointmentCancellation $recordAppointmentCancellation,
         private readonly LockSessionPractices $lockSessionPractices,
+        private readonly EnsureSessionAllowsQueueAction $sessionGuard,
     ) {}
 
     /** @param array{cancellation_reason: ?string, by_staff: bool} $data */
@@ -34,6 +36,10 @@ class CancelAppointment
             $currentAppointment->setRelation('session', $session);
             Gate::forUser($actor)->authorize($data['by_staff'] ? 'cancelForStaff' : 'cancel', $currentAppointment);
             $currentAppointment->status->ensureCanTransitionTo(AppointmentStatus::Cancelled);
+            // D-536, D-561, D-696: pasien tersisa setelah sesi lewat hanya ditangani lewat Tandai Tidak Hadir atau Pindah jadwal.
+            if ($data['by_staff'] && $this->sessionGuard->isRemainingAfterPassed($session, $currentAppointment->status)) {
+                throw ValidationException::withMessages(['status' => trans('appointments.cancel_remaining_after_passed')]);
+            }
             $reason = $data['by_staff'] ? $data['cancellation_reason'] : null;
             if ($data['by_staff']) {
                 Validator::make(['cancellation_reason' => $reason], ['cancellation_reason' => ['required', 'string', 'max:255']])->validate();

@@ -101,12 +101,14 @@ it('D-636, D-536: sesi lintas tengah malam menawarkan tombol sampai ends_at, lal
     expect(($this->actionsOf)(AppointmentStatus::Late))->toMatchArray(['check_in' => false, 'restore' => false, 'mark_no_show' => true]);
 })->with('zona kalender');
 
-it('D-636: Selesai dan Atur urutan tidak dibatasi hari sesi', function (string $zone, string $local) {
+// PK-38 mengganti harapan lama (Atur urutan juga true setelah sesi lewat) menurut project_doc/domains/08-assistant-calendar/spec.md §4.7 butir 1
+// (baris 131: "urut ulang tidak ditawarkan" bagi pasien tersisa setelah sesi lewat); Selesai tetap tidak dibatasi hari sesi.
+it('D-636, PK-38: Selesai tidak dibatasi hari sesi; Atur urutan ada sebelum dan pada sesi, tidak setelah sesi lewat', function (string $zone, string $local) {
     ($this->scenario)($zone);
     ($this->at)($local);
 
     expect(($this->actionsOf)(AppointmentStatus::InService))->toMatchArray(['complete' => true, 'complete_reason' => null]);
-    expect(($this->actionsOf)(AppointmentStatus::Waiting)['reorder'])->toBeTrue();
+    expect(($this->actionsOf)(AppointmentStatus::Waiting)['reorder'])->toBe($local === '2036-11-09 12:00:00');
 })->with('zona kalender', ['2036-11-09 12:00:00', '2036-11-14 10:00:00']);
 
 it('D-636, QUEUE-11: pada sesi Dibatalkan semua flag antrean false, kapan pun dan apa pun statusnya', function (string $zone, AppointmentStatus $status, string $local) {
@@ -128,16 +130,18 @@ it('D-636: alasan Selesai nonaktif pada sesi Dibatalkan menyebut sesi dibatalkan
     expect(($this->actionsOf)($status)['complete_reason'])->toBe('Sesi ini sudah dibatalkan.');
 })->with([AppointmentStatus::Registered, AppointmentStatus::Late, AppointmentStatus::Waiting, AppointmentStatus::InService]);
 
-it('D-636, PK-38: flag cancel dan reschedule tidak berubah oleh hari sesi maupun sesi Dibatalkan', function (SessionState $state, string $local) {
+// PK-38 mengganti harapan lama (cancel true juga setelah sesi lewat) menurut project_doc/domains/04-booking/spec.md §4.6 butir 4 dan
+// project_doc/domains/08-assistant-calendar/spec.md §4.7 butir 1: pasien tersisa setelah sesi lewat tanpa Batalkan; Pindah jadwal tetap.
+it('D-636, PK-38: flag cancel dan reschedule tidak berubah oleh hari sesi maupun sesi Dibatalkan; cancel hilang setelah sesi lewat', function (SessionState $state, string $local, bool $cancel) {
     ($this->scenario)('Asia/Jakarta', state: $state);
     ($this->at)($local);
 
     $actions = ($this->actionsOf)(AppointmentStatus::Registered);
 
-    expect($actions['cancel'])->toBeTrue()->and($actions['reschedule'])->toBeTrue();
+    expect($actions['cancel'])->toBe($cancel)->and($actions['reschedule'])->toBeTrue();
 })->with([
-    'sesi dibuka di dalam hari sesi' => [SessionState::Open, '2036-11-10 08:30:00'],
-    'sesi dibuka sebelum hari sesi' => [SessionState::Open, '2036-11-09 12:00:00'],
-    'sesi dibuka sesudah sesi lewat' => [SessionState::Open, '2036-11-14 10:00:00'],
-    'sesi dibatalkan' => [SessionState::Cancelled, '2036-11-10 08:30:00'],
+    'sesi dibuka di dalam hari sesi' => [SessionState::Open, '2036-11-10 08:30:00', true],
+    'sesi dibuka sebelum hari sesi' => [SessionState::Open, '2036-11-09 12:00:00', true],
+    'sesi dibuka sesudah sesi lewat' => [SessionState::Open, '2036-11-14 10:00:00', false],
+    'sesi dibatalkan' => [SessionState::Cancelled, '2036-11-10 08:30:00', true],
 ]);
