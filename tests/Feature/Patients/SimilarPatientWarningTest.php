@@ -341,6 +341,51 @@ it('P5, S12, D-662: NIK yang didahului penyimpanan lain menjadi galat NIK dengan
     'ubah petugas' => ['ubah petugas', 'NIK ini sudah dipakai pasien lain.'],
 ]);
 
+it('PK-21, P2h, D-518, D-664: HP dan tanggal lahir sama walau nama dan bentuk HP berbeda memberi peringatan netral yang boleh dilanjutkan', function () {
+    $owner = familyOwnerUser();
+    addMember($owner, ['name' => 'Nama Berbeda', 'birth_date' => '1980-05-02', 'phone' => '0812 1111 2222'])->assertRedirect(FAMILY_INDEX);
+
+    expect(similarOutcome())->toBe(['errors' => ['similar_patient' => [WEAK_SIMILAR_TEXT]], 'flash' => ['can_confirm_similar' => true]]);
+    expect(Patient::query()->where('account_user_id', $owner->id)->count())->toBe(1);
+});
+
+it('PK-21, P2h, D-518: HP sama tanpa tanggal lahir, atau tanggal lahir sama dengan HP berbeda, tidak memicu peringatan', function (array $member) {
+    $owner = familyOwnerUser();
+    addMember($owner, ['name' => 'Nama Berbeda', ...$member])->assertSessionHasNoErrors();
+    expect(Patient::query()->where('account_user_id', $owner->id)->count())->toBe(2);
+})->with([
+    'HP sama tanpa tanggal lahir' => [['phone' => '0812 1111 2222']],
+    'tanggal lahir sama HP berbeda' => [['birth_date' => '1980-05-02', 'phone' => '0813 9999 0000']],
+]);
+
+it('PK-21, P4h, D-518: pemicu HP identik dengan pemicu nama dan halaman berikutnya tanpa data pasien lain', function () {
+    $owner = familyOwnerUser();
+    addMember($owner, ['name' => 'Budi Santoso', 'birth_date' => '1980-05-02']);
+    $byName = similarOutcome();
+    addMember($owner, ['name' => 'Nama Berbeda', 'birth_date' => '1980-05-02', 'phone' => '0812 1111 2222']);
+
+    expect(similarOutcome())->toBe($byName);
+    $content = $this->get(FAMILY_INDEX)->assertOk()->getContent();
+    expect($content)->not->toContain('Budi Santoso')
+        ->and($content)->not->toContain('RM-2036-00123')
+        ->and($content)->not->toContain('6281211112222')
+        ->and($content)->not->toContain('Alamat rahasia')
+        ->and($content)->not->toContain(SIMILAR_NIK);
+});
+
+it('PK-21, P5h, D-518: dua anak kembar dengan HP dan tanggal lahir sama, yang kedua ditahan sekali lalu disimpan dengan penegasan', function () {
+    $owner = familyOwnerUser();
+    $twin = ['birth_date' => '2015-04-04', 'phone' => '0812 7777 8888'];
+    addMember($owner, ['name' => 'Kembar Satu', ...$twin])->assertSessionHasNoErrors();
+
+    addMember($owner, ['name' => 'Kembar Dua', ...$twin])->assertSessionHasErrors(['similar_patient' => WEAK_SIMILAR_TEXT]);
+    expect(Patient::query()->where('account_user_id', $owner->id)->count())->toBe(2);
+
+    addMember($owner, ['name' => 'Kembar Dua', ...$twin, 'confirm_new_patient' => true])->assertSessionHasNoErrors();
+    expect(Patient::query()->where('account_user_id', $owner->id)->count())->toBe(3)
+        ->and(Patient::query()->where('name', 'Kembar Dua')->sole()->phone)->toBe('6281277778888');
+});
+
 it('P6, D-660: tambah dan ubah anggota berbagi batas sepuluh kali simpan per menit per akun', function () {
     $owner = familyOwnerUser();
     $member = Patient::query()->where('account_user_id', $owner->id)->sole();

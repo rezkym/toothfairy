@@ -20,6 +20,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { formatPhone } from '@/lib/format-phone';
 
 /** Bentuk PatientResource (domains/01-auth-account/backend.md §5, D-70). */
 export type FamilyMember = {
@@ -33,6 +34,8 @@ export type FamilyMember = {
     gender: string | null;
     gender_label: string | null;
     address: string | null;
+    /** Hanya anggota keluarga; "Diri sendiri" memakai HP akun dan tidak membawa kunci ini (D-667). */
+    phone?: string | null;
 };
 
 /** Bentuk EnumOptionResource: `{ value, label }` dari server. */
@@ -96,18 +99,52 @@ function SelectField({
     );
 }
 
-/** Field identitas opsional (domains/01-auth-account/spec.md §Identitas, penautan, dan pemindahan, D-70): NIK, tanggal lahir, jenis kelamin, alamat. */
+/**
+ * Field identitas opsional (domains/01-auth-account/spec.md §Identitas, penautan, dan pemindahan, D-70): NIK, tanggal lahir, jenis kelamin,
+ * alamat. `withPhone` menambah Nomor HP anggota di paling atas (D-659); tidak dipakai untuk "Diri sendiri" dan pasien tanpa akun (D-667).
+ */
 export function IdentityFields({
     errors,
     genders,
     patient,
+    withPhone = false,
 }: {
     errors: Errors;
     genders: EnumOption[];
-    patient?: FamilyMember;
+    patient?: Pick<
+        FamilyMember,
+        'nik' | 'birth_date' | 'gender' | 'address' | 'phone'
+    >;
+    withPhone?: boolean;
 }) {
     return (
         <>
+            {withPhone && (
+                <div className="grid gap-2">
+                    <OptionalLabel htmlFor="phone">Nomor HP</OptionalLabel>
+                    <Input
+                        id="phone"
+                        name="phone"
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="off"
+                        defaultValue={
+                            patient?.phone ? formatPhone(patient.phone) : ''
+                        }
+                        className="bg-card tabular-nums"
+                        {...errorProps(errors, 'phone', 'phone-help')}
+                    />
+                    <InputError id="phone-error" message={errors.phone} />
+                    <p
+                        id="phone-help"
+                        className="text-sm text-muted-foreground"
+                    >
+                        Tidak dipakai untuk masuk ke akun. Contoh: 0812 3456
+                        7890
+                    </p>
+                </div>
+            )}
+
             <div className="grid gap-2">
                 <OptionalLabel htmlFor="nik">NIK</OptionalLabel>
                 <Input
@@ -166,15 +203,23 @@ const ADD_FIELDS = [
     'similar_patient',
     'name',
     'relationship_to_account',
+    'phone',
     'nik',
     'birth_date',
     'gender',
     'address',
 ];
-const IDENTITY_FIELDS = ['throttle', 'nik', 'birth_date', 'gender', 'address'];
+const IDENTITY_FIELDS = [
+    'throttle',
+    'phone',
+    'nik',
+    'birth_date',
+    'gender',
+    'address',
+];
 
 /** Isian yang menentukan kemiripan; mengubahnya membatalkan peringatan dan penegasannya. */
-const SIMILARITY_FIELDS = ['name', 'nik', 'birth_date'];
+const SIMILARITY_FIELDS = ['name', 'phone', 'nik', 'birth_date'];
 
 /**
  * Galat yang tidak terikat satu isian (batas laju, pasien mirip) di atas isian. `id` = kunci galat agar `FocusFirstError` memindahkan
@@ -278,7 +323,11 @@ export function AddFamilyMemberSheet({
                                 errors={errors}
                             />
 
-                            <IdentityFields errors={errors} genders={genders} />
+                            <IdentityFields
+                                errors={errors}
+                                genders={genders}
+                                withPhone
+                            />
                         </div>
                         <SheetActions
                             processing={processing}
@@ -297,7 +346,7 @@ export function AddFamilyMemberSheet({
     );
 }
 
-/** PATCH /family-members/{patient} (D-70): hanya empat field identitas. Teks D-71. */
+/** PATCH /family-members/{patient} (D-70): empat field identitas, ditambah Nomor HP untuk anggota keluarga (D-659). Teks D-71. */
 export function CompleteIdentitySheet({
     patient,
     open,
@@ -342,6 +391,10 @@ export function CompleteIdentitySheet({
                                     errors={errors}
                                     genders={genders}
                                     patient={patient}
+                                    withPhone={
+                                        patient.relationship_to_account !==
+                                        'self'
+                                    }
                                 />
                             </div>
                             <SheetActions

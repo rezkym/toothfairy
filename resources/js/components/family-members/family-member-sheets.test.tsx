@@ -128,6 +128,27 @@ function renderIdentity(): void {
                 gender: null,
                 gender_label: null,
                 address: null,
+                phone: '6281211112222',
+            }}
+        />,
+    );
+}
+
+function renderIdentityOfSelf(): void {
+    render(
+        <CompleteIdentitySheet
+            {...shared}
+            patient={{
+                id: 1,
+                name: 'Diri',
+                medical_record_number: 'RM-2036-00001',
+                relationship_to_account: 'self',
+                relationship_label: 'Diri sendiri',
+                nik: null,
+                birth_date: null,
+                gender: null,
+                gender_label: null,
+                address: null,
             }}
         />,
     );
@@ -171,7 +192,12 @@ describe('AddFamilyMemberSheet — pasien mirip', () => {
         ).toBe('Dodi');
     });
 
-    it.each(['Nama lengkap', 'NIK (opsional)', 'Tanggal lahir (opsional)'])(
+    it.each([
+        'Nama lengkap',
+        'NIK (opsional)',
+        'Tanggal lahir (opsional)',
+        'Nomor HP (opsional)',
+    ])(
         'V5, D-518: mengubah "%s" setelah peringatan membatalkan penegasan',
         (label) => {
             renderAdd();
@@ -246,5 +272,77 @@ describe('CompleteIdentitySheet — NIK dan batas laju', () => {
         expect(
             (screen.getByLabelText('NIK (opsional)') as HTMLInputElement).value,
         ).toBe('1371010101800001');
+    });
+});
+
+const PHONE_HINT = 'Tidak dipakai untuk masuk ke akun. Contoh: 0812 3456 7890';
+const PHONE_FORMAT_ERROR = 'Nomor HP tidak valid. Contoh: 0812 3456 7890.';
+
+// PK-21, domains/01-auth-account/ui.md §3 dan §4 (Nomor HP anggota), D-659, D-667.
+describe('Nomor HP anggota keluarga (PK-21)', () => {
+    it('W1: Tambah anggota punya isian Nomor HP (opsional) dengan petunjuk persis, di atas NIK', () => {
+        renderAdd();
+        const phone = screen.getByLabelText('Nomor HP (opsional)');
+
+        expect(phone.getAttribute('type')).toBe('tel');
+        expect(phone.getAttribute('inputmode')).toBe('tel');
+        expect(phone.getAttribute('autocomplete')).toBe('off');
+        expect(phone.getAttribute('aria-describedby')).toBe('phone-help');
+        expect(document.getElementById('phone-help')!.textContent).toBe(
+            PHONE_HINT,
+        );
+        expect(
+            phone.compareDocumentPosition(
+                screen.getByLabelText('NIK (opsional)'),
+            ) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it('W1: galat format tampil di bawah isian dan aria-describedby menyebut galat lebih dulu', () => {
+        renderAdd();
+        reject({ phone: PHONE_FORMAT_ERROR });
+
+        const phone = screen.getByLabelText('Nomor HP (opsional)');
+        expect(phone.getAttribute('aria-invalid')).toBe('true');
+        expect(phone.getAttribute('aria-describedby')).toBe(
+            'phone-error phone-help',
+        );
+        expect(document.getElementById('phone-error')!.textContent).toBe(
+            PHONE_FORMAT_ERROR,
+        );
+    });
+
+    it('W2: Lengkapi identitas anggota menampilkan HP tersimpan dalam bentuk lokal berkelompok', () => {
+        renderIdentity();
+
+        expect(
+            (screen.getByLabelText('Nomor HP (opsional)') as HTMLInputElement)
+                .value,
+        ).toBe('0812 1111 2222');
+        expect(document.getElementById('phone-help')!.textContent).toBe(
+            PHONE_HINT,
+        );
+    });
+
+    it('W2, D-667: Lengkapi identitas Diri sendiri tidak punya isian Nomor HP', () => {
+        renderIdentityOfSelf();
+
+        expect(screen.queryByLabelText('Nomor HP (opsional)')).toBeNull();
+        expect(document.getElementById('phone-help')).toBeNull();
+        expect(screen.getByLabelText('NIK (opsional)')).toBeTruthy();
+    });
+
+    it('W4, D-518: mengubah Nomor HP setelah peringatan membatalkan peringatan dan penegasan', () => {
+        renderAdd();
+        reject({ similar_patient: WEAK }, { can_confirm_similar: true });
+        expect(saveText()).toBe('Tetap tambah anggota');
+
+        fireEvent.change(screen.getByLabelText('Nomor HP (opsional)'), {
+            target: { value: '0812 9999 0000' },
+        });
+
+        expect(alert()).toBeNull();
+        expect(saveText()).toBe('Simpan');
+        expect(confirmation()).toBeNull();
     });
 });

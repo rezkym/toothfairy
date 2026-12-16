@@ -76,7 +76,13 @@ Registrasi, login dan sesi, persetujuan pengguna saat Daftar dan Masuk, sandi se
 
 ### HP anggota dan penerima pemberitahuan
 
-Pemilik akun atau petugas dapat mengisi nomor HP anggota keluarga secara opsional. Nomor mengikuti `PhoneNumber`, boleh sama dengan nomor lain dan tidak dipakai untuk login atau lupa sandi.
+Pemilik akun atau petugas dapat mengisi nomor HP anggota keluarga secara opsional. Nomor mengikuti `PhoneNumber`, disimpan ternormalisasi (`62…`), boleh sama dengan nomor lain dan tidak dipakai untuk login atau lupa sandi.
+
+- Pemilik akun mengisinya di Tambah anggota dan Lengkapi identitas; petugas di Ubah identitas pada profil pasien [D-659].
+- "Anggota keluarga" berarti pasien berakun yang hubungannya bukan Diri sendiri. Server menentukannya dari baris terkunci, bukan dari input; HP yang dikirim untuk Diri sendiri atau pasien tanpa akun diabaikan, bukan galat. Diri sendiri memakai HP akun (tabel di bawah) dan tidak punya isian ini [D-667].
+- Kosong disimpan `null`; nilai yang sama setelah normalisasi tidak mengubah apa pun. Nomor ikut pemicu kemiripan "HP dan tanggal lahir sama" dengan respons netral yang sama dengan pemicu nama ([aturan](#pasien-yang-mirip-dan-nik-unik)).
+- Audit: bila petugas mengubah HP anggota, catatan `update_patient_identity` hanya memuat `phone_changed: true`; nomor lama dan baru tidak disimpan. Pemilik akun tidak diaudit [D-668].
+- Tambah ke akun keluarga dari alur walk-in tetap tidak menerima HP.
 
 | Profil yang menerima pemberitahuan perubahan pendaftaran | Nomor tujuan |
 |---|---|
@@ -86,7 +92,7 @@ Pemilik akun atau petugas dapat mengisi nomor HP anggota keluarga secara opsiona
 | Anggota ber-HP, kiriman petugas | Pilihan pada pop-up, anggota saja atau anggota dan akun induk |
 | Anggota ber-HP, kiriman otomatis sistem | Anggota dan akun induk |
 
-Nomor tujuan yang sama menerima satu kiriman. Form tambah anggota saat ini tidak menerima `phone` dan Action menyimpannya sebagai `null`. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Saluran, pop-up dan teks diatur di [pemberitahuan](../09-notifications/spec.md), pengirim di [layanan WhatsApp](../12-whatsapp-service/spec.md).
+Nomor tujuan yang sama menerima satu kiriman. Pemilihan penerima menurut tabel ini dan pengirimannya belum diterapkan; itu pekerjaan terpisah (PK-44.8, tercatat di [09-open-items](../../09-open-items.md)). Saluran, pop-up dan teks diatur di [pemberitahuan](../09-notifications/spec.md), pengirim di [layanan WhatsApp](../12-whatsapp-service/spec.md).
 
 ### Pemulihan dengan Kode OTP
 
@@ -241,6 +247,9 @@ Tampilan komponen panel profil, menu bagian dan ringkasan ada di [desain kompone
 - D-664 — Pemilik akun menerima galat netral pada kunci tetap `similar_patient` dan flash `can_confirm_similar` yang hanya benar untuk pemicu lemah; respons kedua pemicu lemah identik dan daftar kandidat tidak diteruskan ke respons, flash, props, atau log; alasan: pasien tidak boleh mengetahui data pasien lain maupun pemicunya.
 - D-665 — Teks dialog petugas ([ui.md §5](ui.md#5-keadaan)) ditetapkan mengikuti [penulisan UI](../../design/05-ux-writing.md): "Pakai data ini" per kandidat dan satu tombol utama "Tetap buat pasien baru" atau "Kosongkan NIK", yang hanya mengosongkan isian tanpa mengirim; alasan: petugas melihat akibat tiap pilihan sebelum menyimpan.
 - D-666 — Migration indeks unik NIK berhenti dengan daftar NIK ganda (hanya 4 digit terakhir, ID, dan No. RM; string kosong ganda ditulis "NIK kosong") tanpa mengubah data, dan indeks unik dibuat sebelum indeks lama dihapus; alasan: data pasien dirapikan petugas, bukan otomatis, dan DDL MySQL tidak bisa dibatalkan sehingga tabel tidak boleh sempat tanpa indeks `nik`.
+- D-667 — "Anggota keluarga" (yang punya HP sendiri) ialah pasien dengan `account_user_id` terisi dan hubungan bukan Diri sendiri, ditentukan server dari baris terkunci di `UpdatePatientIdentity` (`Patient::isFamilyMember`). HP untuk Diri sendiri dan pasien tanpa akun diabaikan, bukan galat; `PatientResource` hanya mengirim `phone` untuk anggota; walk-in "Tambah ke akun keluarga" tetap tanpa HP; alasan: Diri sendiri memakai HP akun (tabel tujuan di [§HP anggota dan penerima pemberitahuan](#hp-anggota-dan-penerima-pemberitahuan)), keputusan mandor 16 Des 2026.
+- D-668 — Audit perubahan HP anggota oleh petugas hanya menandai bahwa nomor berubah (`phone_changed: true`, tanpa nomor lama dan baru; `before` dan `after` tetap hanya memuat NIK, tanggal lahir, jenis kelamin, alamat yang berubah); tidak ada aksi audit baru, pemilik akun tidak diaudit; alasan: mengikuti D-68 (audit ganti HP akun tanpa nomor) dan D-612/D-617 (nomor kontak cabang tidak disimpan), dan menyimpan data sesedikit mungkin; keputusan mandor 16 Des 2026.
+- D-659 — HP anggota diisi pemilik akun di Tambah anggota dan Lengkapi identitas serta petugas di Ubah identitas, normalisasi dan galat format dilakukan Action setelah Gate (otorisasi 403/404 lebih dulu dari galat format); alasan: disetujui orchestrator, 16 Des 2026.
 - D-555 — Harapan tiga test lama yang masih mengunci aturan lama diganti mengikuti keputusan tertulis saat tiketnya dikerjakan, tanpa mengurangi test (keputusan user, 13 Des 2026); alasan: harapan test diambil dari dokumen (TDD), bukan dari kode. Catatan test: [tests.md](tests.md#1-tc-prd--berkas-test).
 
 ## 8. Hal terbuka

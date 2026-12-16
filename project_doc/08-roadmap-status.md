@@ -114,7 +114,7 @@ Urutan jalan gelombang 3 (paling banyak dua mandor bersamaan): paket `G3-pasien`
 | PK-18 | Nama pasien ikut nama Profil (digabung dengan PK-19) | Auth dan akun | G3 | G3-pasien | — | di pre-staging |
 | PK-19 | Uji Profil tidak mengubah pendaftaran (digabung dengan PK-18) | Auth dan akun | G3 | G3-pasien | — | di pre-staging |
 | PK-20 | Peringatan pasien mirip dan NIK unik | Auth dan akun | G3 | G3-pasien | — | di pre-staging |
-| PK-21 | Nomor HP opsional anggota keluarga | Auth dan akun | G3 | G3-pasien | — | belum |
+| PK-21 | Nomor HP opsional anggota keluarga | Auth dan akun | G3 | G3-pasien | — | di pre-staging |
 | PK-22 | Sesi satu dokter tidak boleh bentrok | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | di staging |
 | PK-23 | Lama sesi tidak melebihi jam praktik (digabung dengan PK-24) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | di staging |
 | PK-24 | Aturan toleransi pasien terlambat (digabung dengan PK-23) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | di staging |

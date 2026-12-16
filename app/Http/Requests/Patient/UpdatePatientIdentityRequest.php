@@ -20,6 +20,7 @@ class UpdatePatientIdentityRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'phone' => ['sometimes', 'nullable', 'string'],
             'nik' => ['bail', 'sometimes', 'nullable', 'string', 'digits:16', Rule::unique('patients', 'nik')->ignore($this->route('patient'))],
             'birth_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'gender' => ['sometimes', 'nullable', Rule::enum(Gender::class)],

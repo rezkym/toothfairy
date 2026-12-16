@@ -5,6 +5,7 @@ namespace App\Actions\Patients;
 use App\Exceptions\SimilarPatientsFound;
 use App\Models\Patient;
 use App\Models\User;
+use App\Support\PhoneNumber;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -25,14 +26,24 @@ class UpdatePatientIdentity
                 $currentPatient = Patient::query()->lockForUpdate()->findOrFail($patient->id);
                 Gate::forUser($user)->authorize($byStaff ? 'updateForStaff' : 'update', $currentPatient);
 
-                $before = $this->snapshot($currentPatient);
-                $currentPatient->update(Arr::only($attributes, self::FIELDS));
-                $changed = array_keys(array_diff_assoc($this->snapshot($currentPatient), $before));
+                $changes = Arr::only($attributes, self::FIELDS);
+                // D-667: HP hanya milik anggota keluarga, ditentukan dari baris terkunci (bukan input); untuk lainnya diabaikan.
+                if ($currentPatient->isFamilyMember() && array_key_exists('phone', $attributes)) {
+                    $changes['phone'] = $this->normalizedPhone($attributes['phone']);
+                }
 
-                if ($byStaff && $changed !== []) {
+                $before = $this->snapshot($currentPatient);
+                $phoneBefore = $currentPatient->phone;
+                $currentPatient->update($changes);
+                $changed = array_keys(array_diff_assoc($this->snapshot($currentPatient), $before));
+                $phoneChanged = $currentPatient->phone !== $phoneBefore;
+
+                if ($byStaff && ($changed !== [] || $phoneChanged)) {
                     activity('patients')->causedBy($user)->performedOn($currentPatient)->withProperties([
                         'before' => Arr::only($before, $changed),
                         'after' => Arr::only($this->snapshot($currentPatient), $changed),
+                        // D-668: nomor HP anggota tidak pernah masuk audit; hanya penanda bahwa nomor berubah (mengikuti D-68, D-612).
+                        ...($phoneChanged ? ['phone_changed' => true] : []),
                     ])->log('update_patient_identity');
                 }
 
@@ -41,6 +52,11 @@ class UpdatePatientIdentity
         } catch (UniqueConstraintViolationException $exception) {
             throw SimilarPatientsFound::nikErrorFrom($exception, $byStaff ? 'patients.nik_taken' : 'patients.own_nik_taken');
         }
+    }
+
+    private function normalizedPhone(mixed $phone): ?string
+    {
+        return is_string($phone) && trim($phone) !== '' ? PhoneNumber::normalize($phone) : null;
     }
 
     /** @return array<string, string|null> */

@@ -89,10 +89,12 @@ it('AUTH-18, D-132: nilai yang sama tidak menulis ulang dan tidak membuat audit'
     $this->assertDatabaseCount('activity_log', 0);
 });
 
-it('AUTH-18, D-132: nama HP relasi akun pembuat No. RM dan field sisipan tidak berubah', function () {
+it('AUTH-18, D-132: nama relasi akun pembuat No. RM dan field sisipan tidak berubah', function () {
+    // PK-21: phone anggota kini isian sah petugas (01-auth-account/spec.md §HP anggota dan penerima pemberitahuan, D-453, D-480),
+    // jadi dikeluarkan dari field sisipan; harapannya diuji di test HP di bawah.
     $before = $this->patient->refresh()->getRawOriginal();
     $this->actingAs($this->staff)->patch(route('staff.patients.update', $this->patient), [
-        'name' => 'Nama Baru', 'phone' => '6281111111111', 'medical_record_number' => 'RM-9999-99999', 'account_user_id' => null,
+        'name' => 'Nama Baru', 'medical_record_number' => 'RM-9999-99999', 'account_user_id' => null,
         'relationship_to_account' => 'other', 'created_by_user_id' => $this->staff->id, 'id' => 999, 'address' => 'Alamat baru',
     ])->assertSessionHasNoErrors();
     $after = $this->patient->refresh()->getRawOriginal();
@@ -194,3 +196,110 @@ it('D-132: kegagalan audit membatalkan perubahan pasien', function () {
     expect($this->patient->refresh()->address)->toBe('Jalan Fiktif 1');
     $this->assertDatabaseCount('activity_log', 0);
 });
+
+/*
+| PK-21: petugas mengubah nomor HP anggota keluarga. Harapan dari domains/01-auth-account/spec.md §HP anggota dan penerima pemberitahuan
+| (D-453, D-480), D-659, D-667, D-668 (audit hanya penanda phone_changed, nomor tidak disimpan).
+*/
+
+const STAFF_PHONE_FORMAT_TEXT = 'Nomor HP tidak valid. Contoh: 0812 3456 7890.';
+
+/** Isi audit tanpa nomor mana pun yang pernah dipakai di test HP. */
+function expectNoPhoneInAudit(Activity $audit, array $numbers): void
+{
+    $properties = json_encode($audit->properties);
+    foreach ($numbers as $number) {
+        expect($properties)->not->toContain($number);
+    }
+}
+
+it('PK-21, H6, D-659: petugas mengisi, mengganti, dan mengosongkan HP anggota dengan bentuk apa pun yang dikenali', function () {
+    $route = route('staff.patients.update', $this->patient);
+    $this->actingAs($this->staff);
+
+    $this->patch($route, ['phone' => '0812-1111-2222'])->assertSessionHasNoErrors();
+    expect($this->patient->refresh()->phone)->toBe('6281211112222');
+    $this->patch($route, ['phone' => '+62 813 3333 4444'])->assertSessionHasNoErrors();
+    expect($this->patient->refresh()->phone)->toBe('6281333334444');
+    $this->patch($route, ['phone' => ''])->assertSessionHasNoErrors();
+    expect($this->patient->refresh()->phone)->toBeNull();
+    $this->patch($route, ['phone' => '81211112222'])->assertSessionHasNoErrors();
+    expect($this->patient->refresh()->phone)->toBe('6281211112222');
+    $this->patch($route, ['phone' => null])->assertSessionHasNoErrors();
+    expect($this->patient->refresh()->phone)->toBeNull();
+});
+
+it('PK-21, H3, H6: HP tidak sah ditolak petugas tanpa mengubah kolom dan tanpa audit', function (mixed $phone, string $message) {
+    $before = $this->patient->refresh()->getRawOriginal();
+    $this->actingAs($this->staff)->patchJson(route('staff.patients.update', $this->patient), ['phone' => $phone, 'address' => 'Tidak tersimpan'])
+        ->assertUnprocessable()->assertJsonValidationErrors(['phone' => $message]);
+    expect($this->patient->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with([
+    'format salah' => ['abc', STAFF_PHONE_FORMAT_TEXT], 'terlalu pendek' => ['0812', STAFF_PHONE_FORMAT_TEXT],
+    'bukan teks' => [1234567890, 'Nomor HP harus berupa teks.'], 'larik' => [['0812'], 'Nomor HP harus berupa teks.'],
+]);
+
+it('PK-21, H6a, D-668: tiap pengisian, penggantian, dan pengosongan HP menulis satu catatan phone_changed tanpa nomor', function () {
+    $route = route('staff.patients.update', $this->patient);
+    $numbers = ['6281234567890', '081234567890', '81234567890', '6281211112222', '081211112222', '0812-1111-2222', '81211112222'];
+    $this->actingAs($this->staff);
+
+    foreach ([['0812-1111-2222', 1], ['', 2], ['81211112222', 3]] as [$typed, $count]) {
+        $this->patch($route, ['phone' => $typed])->assertSessionHasNoErrors();
+        expect(Activity::query()->count())->toBe($count);
+        $audit = Activity::query()->latest('id')->firstOrFail();
+        expect($audit->description)->toBe('update_patient_identity')->and($audit->properties->all())
+            ->toEqual(['before' => [], 'after' => [], 'phone_changed' => true]);
+        expectNoPhoneInAudit($audit, $numbers);
+    }
+});
+
+it('PK-21, H6b, D-668: HP dan alamat berubah bersama menulis satu catatan, before dan after hanya alamat', function () {
+    $this->actingAs($this->staff)->patch(route('staff.patients.update', $this->patient), ['phone' => '0812 1111 2222', 'address' => 'Jalan Baru 9'])
+        ->assertSessionHasNoErrors();
+    $audit = Activity::query()->sole();
+    expect($audit->properties->all())->toEqual([
+        'before' => ['address' => 'Jalan Fiktif 1'], 'after' => ['address' => 'Jalan Baru 9'], 'phone_changed' => true,
+    ]);
+    expectNoPhoneInAudit($audit, ['6281234567890', '6281211112222', '081211112222']);
+});
+
+it('PK-21, H6c, D-668: nomor sama dengan format berbeda tidak membuat catatan, hanya alamat berubah tanpa kunci phone_changed', function () {
+    $route = route('staff.patients.update', $this->patient);
+    $before = $this->patient->refresh()->getRawOriginal();
+    $this->actingAs($this->staff)->patch($route, ['phone' => '0812 3456 7890'])->assertSessionHasNoErrors();
+    expect($this->patient->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('activity_log', 0);
+
+    $this->patch($route, ['phone' => '+62 812-3456-7890', 'address' => 'Alamat tanpa ganti HP'])->assertSessionHasNoErrors();
+    $audit = Activity::query()->sole();
+    expect($audit->properties->all())->toEqual(['before' => ['address' => 'Jalan Fiktif 1'], 'after' => ['address' => 'Alamat tanpa ganti HP']])
+        ->and($audit->properties->has('phone_changed'))->toBeFalse();
+});
+
+it('PK-21, H7, D-667: HP untuk Diri sendiri dan pasien tanpa akun diabaikan tanpa catatan phone_changed', function (string $kind) {
+    if ($kind === 'diri sendiri') {
+        $owner = User::factory()->patientWithSelfProfile()->create();
+        $target = Patient::query()->where('account_user_id', $owner->id)->sole();
+    } else {
+        $target = Patient::factory()->create(['phone' => '6281399991111']);
+    }
+    Appointment::factory()->create(['patient_id' => $target->id, 'appointment_session_id' => $this->session->id]);
+    $phoneBefore = $target->refresh()->phone;
+    $this->actingAs($this->staff)->patch(route('staff.patients.update', $target), ['phone' => '0812 1111 2222', 'address' => 'Alamat target'])
+        ->assertSessionHasNoErrors();
+    expect($target->refresh()->phone)->toBe($phoneBefore)->and($target->address)->toBe('Alamat target');
+    $audit = Activity::query()->sole();
+    expect($audit->properties->has('phone_changed'))->toBeFalse()->and($audit->properties->all())
+        ->toEqual(['before' => ['address' => null], 'after' => ['address' => 'Alamat target']]);
+})->with(['diri sendiri', 'tanpa akun']);
+
+it('PK-21, H8, D-667: staf tanpa hak mengirim HP rusak untuk pasien asing tetap 403 atau 404 tanpa perubahan', function (string $case) {
+    $before = $this->foreign->refresh()->getRawOriginal();
+    $actor = $case === 'praktik asing' ? $this->staff : User::factory()->withCurrentConsent()->create()->assignRole('patient');
+    $response = $this->actingAs($actor)->patchJson(route('staff.patients.update', $this->foreign), ['phone' => 'abc']);
+    $case === 'praktik asing' ? $response->assertNotFound() : $response->assertForbidden();
+    expect($this->foreign->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with(['praktik asing', 'tanpa hak petugas']);

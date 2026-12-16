@@ -51,7 +51,7 @@ class AuditLogResource extends JsonResource
         'reports' => ['*' => ['info' => ['filters', 'format', 'includes_treatments']]],
         'appointments' => ['*' => ['info' => ['source', 'appointment_session_id', 'method', 'cancellation_reason'], 'diff' => true]],
         'patients' => [
-            'update_patient_identity' => ['restricted' => true, 'info' => [], 'fields' => 'after'],
+            'update_patient_identity' => ['restricted' => true, 'info' => ['phone_changed'], 'fields' => 'after'],
             '*' => ['info' => ['reason'], 'diff' => true],
         ],
         'medical-records' => [

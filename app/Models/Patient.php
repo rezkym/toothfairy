@@ -37,6 +37,15 @@ class Patient extends Model
     }
 
     /**
+     * Anggota keluarga: punya akun dan bukan "Diri sendiri". Hanya anggota yang punya nomor HP sendiri; "Diri sendiri" mengikuti HP akun
+     * (domains/01-auth-account/spec.md §HP anggota dan penerima pemberitahuan, D-667).
+     */
+    public function isFamilyMember(): bool
+    {
+        return $this->account_user_id !== null && $this->relationship_to_account !== FamilyRelationship::Self;
+    }
+
+    /**
      * Pencarian identitas seluruh klinik (nama, No. RM, NIK, HP pasien atau HP pemilik akun) [D-128, D-132].
      *
      * @param  Builder<Patient>  $query

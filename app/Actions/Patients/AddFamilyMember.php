@@ -9,6 +9,7 @@ use App\Exceptions\SimilarPatientsFound;
 use App\Models\AppointmentSession;
 use App\Models\Patient;
 use App\Models\User;
+use App\Support\PhoneNumber;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
@@ -37,13 +38,14 @@ class AddFamilyMember
 
         try {
             return DB::transaction(function () use ($user, $attributes): Patient {
-                $this->rejectSimilarPatients($attributes);
+                $phone = $this->normalizedPhone($attributes);
+                $this->rejectSimilarPatients($attributes, $phone);
 
                 return $this->createPatient->handle([
                     ...Arr::only($attributes, ['name', 'nik', 'birth_date', 'gender', 'address']),
                     'relationship_to_account' => $attributes['relationship_to_account'] ?? FamilyRelationship::Other,
                     'account_user_id' => $user->id,
-                    'phone' => null,
+                    'phone' => $phone,
                     'created_by_user_id' => $user->id,
                 ]);
             });
@@ -84,13 +86,26 @@ class AddFamilyMember
     }
 
     /**
-     * Anggota keluarga tidak punya nomor HP sendiri, jadi hanya NIK serta nama dan tanggal lahir yang dibandingkan.
+     * HP opsional anggota (jalur pemilik): kosong menjadi null, selain itu dinormalkan; format salah melempar galat `phone`
+     * (domains/01-auth-account/spec.md §HP anggota dan penerima pemberitahuan, D-480).
      *
      * @param  array<string, mixed>  $attributes
      */
-    private function rejectSimilarPatients(array $attributes): void
+    private function normalizedPhone(array $attributes): ?string
     {
-        $similar = $this->findSimilarPatients->handle($attributes['name'], null, ($attributes['nik'] ?? null) ?: null, ($attributes['birth_date'] ?? null) ?: null);
+        $phone = $attributes['phone'] ?? null;
+
+        return is_string($phone) && trim($phone) !== '' ? PhoneNumber::normalize($phone) : null;
+    }
+
+    /**
+     * Kemiripan: NIK, serta nama atau HP dengan tanggal lahir [D-518]. Jalur petugas tidak menyimpan HP anggota, jadi `$phone` kosong.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function rejectSimilarPatients(array $attributes, ?string $phone = null): void
+    {
+        $similar = $this->findSimilarPatients->handle($attributes['name'], $phone, ($attributes['nik'] ?? null) ?: null, ($attributes['birth_date'] ?? null) ?: null);
         SimilarPatientsFound::throwUnlessConfirmed($similar, (bool) ($attributes['confirm_new_patient'] ?? false));
     }
 }

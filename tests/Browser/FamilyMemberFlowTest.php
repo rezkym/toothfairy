@@ -167,3 +167,35 @@ it('B2, D-493, D-518, domains/01-auth-account/ui.md §4: peringatan pasien mirip
     $page->press('@save-family-member-button')->assertSee('Anggota keluarga Dodi berhasil ditambahkan.')->assertMissing('[role="dialog"]');
     expect(Patient::query()->where('account_user_id', $owner->id)->where('name', 'Dodi')->sole()->id)->not->toBe($other->id);
 });
+
+it('PK-21, B1, D-659, domains/01-auth-account/ui.md §4: tambah anggota dengan Nomor HP, kosongkan lewat Lengkapi identitas, dan fokus ke Nomor HP bila format salah', function () {
+    $owner = familyOwner();
+
+    $page = familyPage()
+        ->click('@add-family-member-button')
+        ->assertSee('Nomor HP (opsional)')
+        ->assertSee('Tidak dipakai untuk masuk ke akun. Contoh: 0812 3456 7890')
+        ->fill('#name', 'Rina Aminah')
+        ->fill('#phone', '0812 1111 2222')
+        ->press('@save-family-member-button')
+        ->assertSee('Anggota keluarga Rina Aminah berhasil ditambahkan.')
+        ->assertMissing('[role="dialog"]');
+
+    $member = Patient::query()->where('account_user_id', $owner->id)->where('name', 'Rina Aminah')->firstOrFail();
+    expect($member->phone)->toBe('6281211112222');
+
+    $page->click("@family-member-menu-{$member->id}")
+        ->click('Lengkapi identitas')
+        ->assertValue('#phone', '0812 1111 2222')
+        ->fill('#phone', 'abc')
+        ->press('@save-identity-button')
+        ->assertSeeIn('#phone-error', 'Nomor HP tidak valid. Contoh: 0812 3456 7890.')
+        ->assertAttribute('#phone', 'aria-describedby', 'phone-error phone-help')
+        ->assertScript('document.activeElement.id', 'phone')
+        ->fill('#phone', '')
+        ->press('@save-identity-button')
+        ->assertMissing('[role="dialog"]')
+        ->assertNoJavaScriptErrors();
+
+    expect($member->refresh()->phone)->toBeNull();
+});
