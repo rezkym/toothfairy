@@ -2,6 +2,7 @@
 
 namespace App\Actions\Appointments;
 
+use App\Actions\Queue\EnsureSessionAllowsQueueAction;
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
@@ -25,6 +26,8 @@ class RescheduleAppointment
         private readonly CreateOnlineAppointment $createOnlineAppointment,
         private readonly CreateStaffAppointment $createStaffAppointment,
         private readonly RecordAppointmentEvent $recordAppointmentEvent,
+        private readonly LockSessionPractices $lockSessionPractices,
+        private readonly EnsureSessionAllowsQueueAction $sessionGuard,
     ) {}
 
     /**
@@ -33,7 +36,11 @@ class RescheduleAppointment
      */
     public function handle(Appointment $appointment, User $actor, AppointmentSession $target, bool $byStaff, ?string $reason = null): Appointment
     {
-        return DB::transaction(function () use ($appointment, $actor, $target, $byStaff, $reason): Appointment {
+        // D-691: dokter dan cabang kedua sesi (bisa dua dokter) dikunci bersama, satu query urut id, sebelum sesi karena audit meminta kunci itu.
+        $practices = $this->lockSessionPractices->read([$appointment->appointment_session_id, $target->id]);
+
+        return DB::transaction(function () use ($appointment, $actor, $target, $byStaff, $reason, $practices): Appointment {
+            $this->lockSessionPractices->lock($practices);
             // domains/04-booking/data.md §3: kedua sesi dikunci dalam satu SELECT urut id agar tidak deadlock.
             $sessions = AppointmentSession::query()
                 ->whereKey([$appointment->appointment_session_id, $target->id])->orderBy('id')->lockForUpdate()->get();
@@ -44,7 +51,7 @@ class RescheduleAppointment
             $original = Appointment::query()->with('patient.accountUser')->findOrFail($appointment->id);
             $original->setRelation('session', $originalSession);
             Gate::forUser($actor)->authorize($byStaff ? 'rescheduleForStaff' : 'reschedule', $original);
-            $byStaff ? $this->ensureStaffMayMove($original) : $this->ensureSelfRescheduleAllowed($original);
+            $byStaff ? $this->ensureStaffMayMove($original, $originalSession) : $this->ensureSelfRescheduleAllowed($original);
             if ($original->pendingReplacement()->exists()) {
                 throw ValidationException::withMessages(['status' => trans('appointments.reschedule_pending')]);
             }
@@ -108,9 +115,19 @@ class RescheduleAppointment
         }
     }
 
-    private function ensureStaffMayMove(Appointment $appointment): void
+    /**
+     * Aturan status pindah jadwal petugas (D-131): Terdaftar atau Terlambat; Menunggu hanya sebagai pengecualian sempit bagi pasien
+     * tersisa setelah sesi lewat (D-536, D-697; domains/04-booking/spec.md §4.7 butir 3). Dipakai juga flag aksi di kalender asisten
+     * dan halaman detail pendaftaran.
+     */
+    public function staffMayMove(AppointmentSession $session, AppointmentStatus $status): bool
     {
-        if (! in_array($appointment->status, self::STAFF_MOVABLE_STATUSES, true)) {
+        return in_array($status, self::STAFF_MOVABLE_STATUSES, true) || $this->sessionGuard->isRemainingAfterPassed($session, $status);
+    }
+
+    private function ensureStaffMayMove(Appointment $appointment, AppointmentSession $session): void
+    {
+        if (! $this->staffMayMove($session, $appointment->status)) {
             throw ValidationException::withMessages(['status' => trans('appointments.reschedule_status_staff')]);
         }
     }

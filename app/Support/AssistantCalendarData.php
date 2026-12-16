@@ -24,7 +24,7 @@ use Illuminate\Support\Collection as SupportCollection;
  * @phpstan-type Column array{key: string, date: string, doctor: Doctor, patient_count: int, sessions: list<SessionEntry>, exceptions: list<ExceptionEntry>}
  *
  * Penyusun data kalender dashboard asisten (D-306..D-311, v2 D-313..D-317, domains/08-assistant-calendar/backend.md §5). Baca-saja dan jumlah query
- * tetap (praktik+dokter+cabang, sesi, pendaftaran+pending+pasien dengan penanda pengganti tertunda, pengecualian, pengingat BOOK-17); tidak
+ * tetap (praktik+dokter+cabang, sesi, pendaftaran+pending+pasien dengan penanda pengganti tertunda, pengecualian, pengingat BOOK-17, kartu "perlu ditangani" satu query bila pengguna memegang schedules.manage); tidak
  * membaca `visits` atau data klinis.
  * Hanya menyusun model dan angka; bentuk JSON milik `AssistantCalendarResource`.
  */
@@ -32,11 +32,16 @@ class AssistantCalendarData
 {
     private const DEFAULT_AXIS = [8, 17];
 
-    public function __construct(private readonly StaffDashboardData $dashboardData) {}
+    public function __construct(
+        private readonly StaffDashboardData $dashboardData,
+        private readonly NeedsAttentionSessions $needsAttention,
+        private readonly RemainingPatientsAfterPassed $remainingPatients,
+    ) {}
 
     /**
      * @return array{
      *     reminder_count: int,
+     *     needs_attention: array{sessions: array{rows: list<AppointmentSession>, total: int}|null, appointments: array{rows: list<Appointment>, total: int, canReschedule: bool}|null},
      *     filters: array{date: string, view: string, doctor_id: int|null},
      *     practices: Collection<int, DoctorBranch>,
      *     timezone: string, today: string, axis: array{start_hour: int, end_hour: int}, appointment_count: int,
@@ -74,6 +79,7 @@ class AssistantCalendarData
 
         return [
             'reminder_count' => $this->dashboardData->reminderCount($user),
+            'needs_attention' => $this->attentionCards($user),
             'filters' => ['date' => $date, 'view' => $view, 'doctor_id' => $doctorId],
             'practices' => $practices,
             'timezone' => $timezone, 'today' => $today,
@@ -82,6 +88,20 @@ class AssistantCalendarData
                 ->flatMap(fn (array $entry): Collection => $entry['appointments'])->unique('id')->count(),
             'columns' => $columns,
         ];
+    }
+
+    /**
+     * Kartu "perlu ditangani" di kalender hanya bagi pemegang `schedules.manage` (domains/08-assistant-calendar/spec.md §4.14 butir 4, D-529);
+     * di dalamnya jenis pasien tersisa tetap dibatasi hak antrean (`queue.manage`, PK-38, D-698). Tanpa `schedules.manage` kedua jenis
+     * `null` dan query jenis kedua tidak dijalankan.
+     *
+     * @return array{sessions: array{rows: list<AppointmentSession>, total: int}|null, appointments: array{rows: list<Appointment>, total: int, canReschedule: bool}|null}
+     */
+    private function attentionCards(User $user): array
+    {
+        $sessions = $this->needsAttention->build($user);
+
+        return ['sessions' => $sessions, 'appointments' => $sessions === null ? null : $this->remainingPatients->build($user)];
     }
 
     /**

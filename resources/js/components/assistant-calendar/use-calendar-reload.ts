@@ -3,7 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import { POLLING_INTERVAL_SLOW_MS } from '@/hooks/use-polling';
 
 /** Props yang dimuat ulang tiap putaran (domains/08-assistant-calendar/ui.md §5). */
-const RELOAD_ONLY = ['calendar', 'pendingApprovalsReminderCount'];
+const RELOAD_ONLY = [
+    'calendar',
+    'pendingApprovalsReminderCount',
+    'needsAttention',
+];
 
 // LIVE-06 / 02-architecture.md §Polling: basi bila gagal >= 2 kali berturut-turut atau data lebih tua dari 3x interval.
 const STALE_AFTER_FAILURES = 2;

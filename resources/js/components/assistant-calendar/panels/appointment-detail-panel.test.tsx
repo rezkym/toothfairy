@@ -426,6 +426,52 @@ describe('AppointmentDetailPanel: dropdown Status (D-310 butir 6)', () => {
     });
 });
 
+// Harapan: project_doc/domains/08-assistant-calendar/ui-panels.md baris 26 dan 05-queue/ui.md baris 55 (D-699): untuk pasien tersisa setelah sesi
+// lewat dialog Tandai Tidak Hadir memakai kalimat `no_show_notice` dari server; pada hari sesi kalimat lama tetap (PK-38).
+describe('AppointmentDetailPanel: dialog Tandai Tidak Hadir pasien tersisa (PK-38, D-699)', () => {
+    async function openNoShowDialog() {
+        await openDetail();
+        openStatusMenu();
+        fireEvent.click(
+            await screen.findByRole('menuitem', { name: 'Tandai Tidak Hadir' }),
+        );
+
+        return screen.findByRole('dialog', {
+            name: 'Tandai Budi Santoso tidak hadir?',
+        });
+    }
+
+    it('PK-38, D-699: no_show_notice dari server menggantikan kalimat kedua; kalimat pertama tetap', async () => {
+        const notice =
+            'Sesi ini sudah lewat, jadi pasien tidak dapat dipulihkan ke antrean setelah ditandai tidak hadir.';
+        detail = detailFixture({
+            no_show_notice: notice,
+            actions: { ...detailFixture().actions, mark_no_show: true },
+        });
+
+        const dialog = await openNoShowDialog();
+
+        expect(dialog.textContent).toContain(
+            `Tempat pasien di kuota sesi langsung dibuka kembali. ${notice}`,
+        );
+        expect(dialog.textContent).not.toContain(
+            'bisa dipulihkan ke antrean nanti',
+        );
+    });
+
+    it('PK-38, D-699: tanpa no_show_notice (pada hari sesi) kalimat lama tetap persis', async () => {
+        detail = detailFixture({
+            actions: { ...detailFixture().actions, mark_no_show: true },
+        });
+
+        const dialog = await openNoShowDialog();
+
+        expect(dialog.textContent).toContain(
+            'Tempat pasien di kuota sesi langsung dibuka kembali. Pasien bisa dipulihkan ke antrean nanti.',
+        );
+    });
+});
+
 describe('AppointmentDetailPanel: kaki panel (D-312 U3)', () => {
     it('"Selesai" aktif bila actions.complete; klik = POST complete tanpa dialog; tanpa keterangan', async () => {
         await openDetail();

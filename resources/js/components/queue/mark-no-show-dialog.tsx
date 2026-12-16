@@ -14,8 +14,17 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { noShow } from '@/routes/staff/appointments';
 
-/** Baris antrean yang ditandai tidak hadir. */
-export type MarkNoShowTarget = { id: number; patientName: string };
+/**
+ * Baris yang ditandai tidak hadir. `notice` hanya ada bagi pasien tersisa setelah sesi lewat: kalimat akibat dari server (D-699) yang
+ * menggantikan kalimat kedua; tanpa `notice` (pada hari sesi) kalimat lama tetap.
+ */
+export type MarkNoShowTarget = {
+    id: number;
+    patientName: string;
+    notice?: string;
+};
+
+const DEFAULT_NOTICE = 'Pasien bisa dipulihkan ke antrean nanti.';
 
 /** Isi dialog. Radix membuang isi saat dialog tertutup, jadi membuka lagi selalu tanpa galat lama. */
 function MarkNoShowBody({
@@ -59,8 +68,8 @@ function MarkNoShowBody({
                     Tandai {target.patientName} tidak hadir?
                 </DialogTitle>
                 <DialogDescription>
-                    Tempat pasien di kuota sesi langsung dibuka kembali. Pasien
-                    bisa dipulihkan ke antrean nanti.
+                    Tempat pasien di kuota sesi langsung dibuka kembali.{' '}
+                    {target.notice ?? DEFAULT_NOTICE}
                 </DialogDescription>
             </DialogHeader>
 

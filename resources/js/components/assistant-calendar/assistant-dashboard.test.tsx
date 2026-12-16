@@ -22,6 +22,11 @@ import {
     makePendingAppointment,
     makeSession,
 } from '@/components/assistant-calendar/calendar-fixtures';
+import {
+    needsAttention,
+    needsAttentionAppointments,
+    needsAttentionRow,
+} from '@/components/dashboard/needs-attention-fixtures';
 import AssistantDashboard from '@/pages/staff/assistant-dashboard';
 import type {
     AssistantDashboardProps,
@@ -360,7 +365,12 @@ describe('assistant-dashboard — reload dan penyimpanan (S3)', () => {
 
         expect(reload).toHaveBeenCalledTimes(1);
         expect(reload.mock.calls[0][0]).toMatchObject({
-            only: ['calendar', 'pendingApprovalsReminderCount'],
+            // PK-26, D-529 (domains/08-assistant-calendar/ui.md §5): reload parsial juga memuat `needsAttention`.
+            only: [
+                'calendar',
+                'pendingApprovalsReminderCount',
+                'needsAttention',
+            ],
         });
     });
 
@@ -1092,5 +1102,166 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
         expect(card(1).textContent).toContain('Baru');
         expect(document.activeElement).toBe(card(1));
         expect(screen.queryByRole('dialog')).toBeNull();
+    });
+});
+
+// PK-26, D-529: tombol toolbar "{N} perlu ditangani" dan entri panel (project_doc/domains/08-assistant-calendar/ui.md §2.2, §2.11; ui-panels.md).
+describe('assistant-dashboard — perlu ditangani (PK-26, D-529)', () => {
+    const attentionButton = () =>
+        document.querySelector<HTMLElement>(
+            '[data-test="calendar-attention-button"]',
+        );
+
+    it('PK-26: tanpa prop needsAttention atau total 0 tidak ada tombol', () => {
+        const { rerender } = render(<AssistantDashboard {...props()} />);
+
+        expect(attentionButton()).toBeNull();
+
+        rerender(
+            <AssistantDashboard
+                {...props({ needsAttention: needsAttention(0) })}
+            />,
+        );
+
+        expect(attentionButton()).toBeNull();
+    });
+
+    it('PK-26: tombol menampilkan total (bukan hanya 5 baris) di sebelah tombol "N menunggu", urutan DOM = tampilan', () => {
+        render(
+            <AssistantDashboard
+                {...props({
+                    pendingApprovalsReminderCount: 2,
+                    needsAttention: needsAttention(5, 8),
+                })}
+            />,
+        );
+
+        const button = attentionButton() as HTMLElement;
+        const pending = document.querySelector(
+            '[data-test="calendar-pending-button"]',
+        ) as HTMLElement;
+
+        expect(button.textContent).toBe('8 perlu ditangani');
+        expect(button.getAttribute('aria-label')).toBe(
+            '8 hal perlu ditangani, buka daftar',
+        );
+        expect(
+            pending.compareDocumentPosition(button) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it('PK-26: klik tombol membuka entri needs-attention dengan tombol sebagai pemicu fokus-kembali; panel menerima props terbaru', () => {
+        render(
+            <AssistantDashboard
+                {...props({ needsAttention: needsAttention(2) })}
+            />,
+        );
+
+        const button = attentionButton() as HTMLElement;
+
+        fireEvent.click(button);
+
+        expect(panelProps.current?.state.stack).toEqual([
+            { type: 'needs-attention' },
+        ]);
+        expect(panelProps.current?.state.trigger).toBe(button);
+        expect(panelProps.current?.needsAttention?.sessions?.rows).toHaveLength(
+            2,
+        );
+    });
+
+    it('PK-26: "Buka tanggal" mengunjungi kalender pada tanggal sesi dan dokter itu lalu menutup panel', () => {
+        render(
+            <AssistantDashboard
+                {...props({ needsAttention: needsAttention(1) })}
+            />,
+        );
+        fireEvent.click(attentionButton() as HTMLElement);
+
+        act(() => {
+            panelProps.current?.onOpenAttentionDate?.(needsAttentionRow(1));
+        });
+
+        expect(get).toHaveBeenCalledTimes(1);
+        const url = new URL(get.mock.calls[0][0] as string, 'http://x');
+
+        expect(url.pathname).toBe('/staff/dashboard');
+        expect(Object.fromEntries(url.searchParams)).toEqual({
+            date: '2036-11-12',
+            doctor_id: '7',
+        });
+        expect(get.mock.calls[0][2]).toMatchObject({
+            preserveScroll: true,
+            replace: true,
+        });
+        expect(panelProps.current?.state.stack).toEqual([]);
+    });
+
+    it('PK-26: tombol tidak menggeser pita sesi: toolbar tidak menambah baris di luar baris yang sudah ada', () => {
+        const { rerender } = render(<AssistantDashboard {...props()} />);
+        const before = document.querySelectorAll(
+            '[data-test="calendar-toolbar"] > div',
+        ).length;
+
+        rerender(
+            <AssistantDashboard
+                {...props({ needsAttention: needsAttention(1) })}
+            />,
+        );
+
+        expect(
+            document.querySelectorAll('[data-test="calendar-toolbar"] > div')
+                .length,
+        ).toBe(before);
+    });
+});
+
+// Harapan: project_doc/domains/08-assistant-calendar/ui.md §2.2 (jumlah tombol toolbar "N perlu ditangani" = jumlah kedua jenis; tanpa
+// prop atau entri RELOAD_ONLY baru) dan 04-booking/ui.md §2.7 butir 1a (PK-38, D-698).
+describe('assistant-dashboard — perlu ditangani jenis 2 (PK-38, D-698)', () => {
+    const attentionButton = () =>
+        document.querySelector<HTMLElement>(
+            '[data-test="calendar-attention-button"]',
+        );
+
+    it('PK-38, D-698: tombol menampilkan jumlah total kedua jenis', () => {
+        render(
+            <AssistantDashboard
+                {...props({
+                    needsAttention: {
+                        ...needsAttention(2, 3),
+                        ...needsAttentionAppointments(1, 4),
+                    },
+                })}
+            />,
+        );
+
+        expect(attentionButton()?.textContent).toBe('7 perlu ditangani');
+    });
+
+    it('PK-38, D-698: hanya jenis 2 (tanpa kunci sessions) tetap memunculkan tombol, bukan galat', () => {
+        render(
+            <AssistantDashboard
+                {...props({ needsAttention: needsAttentionAppointments(2) })}
+            />,
+        );
+
+        expect(attentionButton()?.textContent).toBe('2 perlu ditangani');
+    });
+
+    it('PK-38, D-698: kedua jenis kosong menyembunyikan tombol', () => {
+        render(
+            <AssistantDashboard
+                {...props({
+                    needsAttention: {
+                        ...needsAttention(0),
+                        ...needsAttentionAppointments(0),
+                    },
+                })}
+            />,
+        );
+
+        expect(attentionButton()).toBeNull();
     });
 });

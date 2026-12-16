@@ -20,7 +20,7 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2036-11-09 00:00:00', 'UTC'));
     $this->assistant = User::factory()->withCurrentConsent()->create();
     $this->doctor = Doctor::factory()->create(['late_after_minutes' => null]);
-    [$this->branch, $this->otherBranch] = [Branch::factory()->create(['name' => 'Padang Uji']), Branch::factory()->create(['name' => 'Bukittinggi Uji'])];
+    [$this->branch, $this->otherBranch] = [Branch::factory()->withOpeningHours()->create(['name' => 'Padang Uji']), Branch::factory()->withOpeningHours()->create(['name' => 'Bukittinggi Uji'])];
     foreach ([$this->branch, $this->otherBranch] as $branch) {
         DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $branch->id]);
     }

@@ -255,6 +255,7 @@ function DetailContent({
                 processing={actions.processing}
                 errors={actions.errors}
                 fullSessionMessage={actions.fullSessionMessage}
+                noShowNotice={detail.no_show_notice}
                 onConfirm={actions.confirm}
                 onCancel={actions.dismissConfirm}
             />

@@ -22,6 +22,10 @@ export type StaffAppointmentDetail = {
     ends_at: string;
     can_cancel: boolean;
     can_reschedule: boolean;
+    /** Hanya ada untuk pasien tersisa setelah sesi lewat (D-699): hak Tandai Tidak Hadir menurut Policy. */
+    can_mark_no_show?: boolean;
+    /** Hanya ada untuk pasien tersisa setelah sesi lewat: kalimat akibat dialog Tandai Tidak Hadir dari server. */
+    no_show_notice?: string;
     has_pending_reschedule: boolean;
     /** URL relatif halaman kunjungan; null bila belum ada kunjungan atau tanpa hak (OQ-25, D-241 butir 2). */
     visit_url: string | null;

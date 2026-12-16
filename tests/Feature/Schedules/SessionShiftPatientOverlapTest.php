@@ -27,7 +27,7 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2036-11-10 00:00:00', 'UTC'));
     $this->staff = User::factory()->doctor()->withCurrentConsent()->create();
     $this->doctor = $this->staff->doctor()->sole();
-    $this->branch = Branch::factory()->create(['name' => 'Bukittinggi Uji', 'timezone' => 'Asia/Makassar']);
+    $this->branch = Branch::factory()->withOpeningHours()->create(['name' => 'Bukittinggi Uji', 'timezone' => 'Asia/Makassar']);
     DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
     $this->session = AppointmentSession::factory()->create([
         'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'queue_version' => 3,
@@ -36,7 +36,7 @@ beforeEach(function () {
 
     $this->owner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
     $this->patient = Patient::factory()->create(['account_user_id' => $this->owner->id, 'name' => 'Siti Rahma']);
-    $this->branchOther = Branch::factory()->create(['name' => 'Padang Uji', 'timezone' => 'Asia/Jakarta']);
+    $this->branchOther = Branch::factory()->withOpeningHours()->create(['name' => 'Padang Uji', 'timezone' => 'Asia/Jakarta']);
     $doctorOther = User::factory()->doctor()->create()->doctor()->sole();
     DoctorBranch::factory()->create(['doctor_id' => $doctorOther->id, 'branch_id' => $this->branchOther->id]);
     $this->sessionOther = AppointmentSession::factory()->create([

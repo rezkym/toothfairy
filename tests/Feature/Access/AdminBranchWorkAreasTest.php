@@ -23,10 +23,10 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     // Jam beku di siang hari WIB: sesi berjalan (now() ± 15 menit) dan filter hari zona klinik tidak menyeberang tengah malam (catatan G2-cabang, 16 Des 00.06 WIB).
-    // Tahunnya 2030, bukan dekat 2036-11-10: batas bulan pemesanan (`booking_horizon_months`) 12, dan jadwal rutin Senin baru akan menerbitkan sesi yang beririsan dengan sesi manual 2036-11-10.
+    // Tahunnya 2030, bukan dekat 2036-11-10: batas bulan pemesanan (`booking_horizon_months`) 12, dan jadwal rutin Senin baru akan menerbitkan sesi yang beririsan dengan sesi manual 2036-11-10. Sesi manual yang dibuat lewat formulir memakai 2030-11-12 (Selasa): masih di dalam 12 bulan sejak 2030-06-12 (D-678) dan bukan hari jadwal rutin Senin.
     $this->travelTo(CarbonImmutable::parse('2030-06-12 03:00:00', 'UTC'));
-    $this->branchA = Branch::factory()->create(['name' => 'Cabang Alpha']);
-    $this->branchB = Branch::factory()->create(['name' => 'Cabang Beta']);
+    $this->branchA = Branch::factory()->withOpeningHours()->create(['name' => 'Cabang Alpha']);
+    $this->branchB = Branch::factory()->withOpeningHours()->create(['name' => 'Cabang Beta']);
     $this->doctorA = Doctor::factory()->create(['display_name' => 'drg. Alpha']);
     $this->doctorB = Doctor::factory()->create(['display_name' => 'drg. Beta']);
     DoctorBranch::factory()->create(['doctor_id' => $this->doctorA->id, 'branch_id' => $this->branchA->id]);
@@ -214,7 +214,7 @@ it('D-242 (2): halaman klinis tetap tertutup bagi Admin cabang (kunjungan, dafta
 // ---------------------------------------------------------------- pembuatan sesi, jadwal, pengecualian
 
 it('D-242 (2): membuat sesi, jadwal rutin, dan pengecualian hanya untuk praktik di cabang Admin; cabang lain 404; tanpa cabang 403', function () {
-    $session = fn (Doctor $doctor, Branch $branch): array => ['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'date' => '2036-11-10', 'start_time' => '08:00', 'end_time' => '08:30', 'capacity' => 5];
+    $session = fn (Doctor $doctor, Branch $branch): array => ['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'date' => '2030-11-12', 'start_time' => '08:00', 'end_time' => '08:30', 'capacity' => 5];
     $schedule = fn (Doctor $doctor, Branch $branch): array => ['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'day_of_week' => 1, 'start_time' => '08:00', 'end_time' => '10:00', 'session_duration_minutes' => 30, 'default_capacity' => 5, 'is_active' => true];
     $exception = fn (Doctor $doctor, Branch $branch): array => ['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'date' => '2036-11-10', 'reason' => null];
     $this->doctorA->update(['late_after_minutes' => 15]); // PK-24, D-648: toleransi terisi agar form Tambah jadwal dan Buat sesi manual tidak memintanya
@@ -270,7 +270,7 @@ it('D-244 P5: penanda toleransi tanpa query per dokter (jumlah query jadwal teta
     foreach (range(1, 3) as $_) {
         $doctor = Doctor::factory()->create();
         DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $this->branchA->id]);
-        DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => Branch::factory()->create()->id]);
+        DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => Branch::factory()->withOpeningHours()->create()->id]);
     }
 
     expect($count())->toBe($before);

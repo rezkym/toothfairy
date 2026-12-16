@@ -198,6 +198,8 @@ Skrip pendukung hanya ada di `tests/Support/`, tidak ikut kode produksi. Detail 
 | `ParallelOtpVerificationTest.php` | `attempt-otp-verification.php` | [01-auth-account](domains/01-auth-account/tests.md) |
 | `ParallelPatientNikTest.php` | `attempt-same-nik.php` | [01-auth-account](domains/01-auth-account/tests.md) |
 | `PatientNikUniqueMigrationTest.php` | tanpa skrip (migration dijalankan dari test; perintah ubah tabel MySQL langsung commit) | [01-auth-account](domains/01-auth-account/tests.md) |
+| `ParallelAppointmentLockOrderTest.php` | `attempt-appointment-lock-order.php` (urutan antarproses lewat berkas penanda dengan batas tunggu satu detik) | [04-booking](domains/04-booking/tests.md) |
+| `ParallelScheduleReconciliationTest.php` | `attempt-schedule-reconciliation.php` (urutan antarproses tetap lewat berkas penanda; percobaan habis memakai koneksi kedua) | [03-schedule-sessions](domains/03-schedule-sessions/tests.md) |
 | `FactoryNumberingTest.php` | tanpa skrip (factory dipanggil dari test, tanpa transaksi test) | [04-booking](domains/04-booking/tests.md), [06-clinical-records](domains/06-clinical-records/tests.md), [11-admin-settings](domains/11-admin-settings/tests.md) |
 
 Suite ini wajib dijalankan serial dan dengan `phpunit.xml` asli (lihat §Cara menjalankan).

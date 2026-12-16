@@ -25,9 +25,15 @@ class EnsureAssignmentOnboardingIsComplete
             return $next($request);
         }
 
-        $assignments = DoctorAssistantAssignment::query()->where('assistant_user_id', $user->id);
-        $pending = (clone $assignments)->where('status', AssignmentStatus::PendingConfiguration)->orderBy('id')->first();
-        if ($pending === null && (clone $assignments)->where('status', AssignmentStatus::Active)->exists()) {
+        // Satu query: Perlu Konfigurasi (id terkecil) didahulukan, lalu Aktif; baris pertama menentukan arah gerbang.
+        $gate = DoctorAssistantAssignment::query()
+            ->where('assistant_user_id', $user->id)
+            ->whereIn('status', [AssignmentStatus::PendingConfiguration, AssignmentStatus::Active])
+            ->orderByRaw('status = ? desc', [AssignmentStatus::PendingConfiguration->value])
+            ->orderBy('id')
+            ->first();
+        $pending = $gate?->status === AssignmentStatus::PendingConfiguration ? $gate : null;
+        if ($gate !== null && $pending === null) {
             return $next($request);
         }
 

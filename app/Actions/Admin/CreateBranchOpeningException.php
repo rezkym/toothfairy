@@ -5,17 +5,18 @@ namespace App\Actions\Admin;
 use App\Models\Branch;
 use App\Models\BranchOpeningException;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 
 class CreateBranchOpeningException
 {
-    public function __construct(private readonly BranchOpeningExceptionValues $values) {}
+    public function __construct(
+        private readonly BranchOpeningExceptionValues $values,
+        private readonly ChangeBranchOpening $changeBranchOpening,
+    ) {}
 
     /** @param array<string, mixed> $attributes `date`, `is_closed`, `opens_at`, `closes_at`, `reason` */
     public function handle(Branch $branch, array $attributes, User $actor): BranchOpeningException
     {
-        return DB::transaction(function () use ($branch, $attributes, $actor): BranchOpeningException {
-            $locked = Branch::query()->lockForUpdate()->findOrFail($branch->id);
+        return $this->changeBranchOpening->handle($branch, $actor, 'date', function (Branch $locked) use ($attributes, $actor): BranchOpeningException {
             $exception = $locked->openingExceptions()->create([
                 ...$this->values->normalize($attributes),
                 'created_by_user_id' => $actor->id,

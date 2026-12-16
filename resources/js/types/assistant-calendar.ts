@@ -18,6 +18,10 @@ import type {
 import type { EnumOption } from '@/components/family-members/family-member-sheets';
 import type { StaffMedicalFile } from '@/components/medical-files/medical-file';
 import type { SessionDoctor } from '@/components/sessions/session-options';
+import type {
+    NeedsAttention,
+    NeedsAttentionSessionRow,
+} from '@/types/needs-attention';
 
 // ---------------------------------------------------------------------------
 // Nilai enum (nilai backed enum; label selalu dari server)
@@ -237,6 +241,8 @@ export type AssistantDashboardProps = {
     /** Bentuk persis `WalkInController::create`; batas pembatalan di checklist panel walk-in (P-Q1). */
     bookingRules: { self_cancellation_cutoff_minutes: number };
     calendar: AssistantCalendar;
+    /** Kartu "perlu ditangani" (PK-26, D-529): tombol toolbar dan panel; kunci tidak ada bila pengguna tanpa izin `schedules.manage`. */
+    needsAttention?: NeedsAttention;
 };
 
 // ---------------------------------------------------------------------------
@@ -329,6 +335,8 @@ export type CalendarRescheduleFrom = {
 
 export type CalendarAppointmentDetail = {
     id: number;
+    /** Hanya ada untuk pasien tersisa setelah sesi lewat: kalimat akibat dialog Tandai Tidak Hadir (satu sumber: server, D-699). */
+    no_show_notice?: string;
     reference_number: string;
     source: AppointmentSourceValue;
     source_label: string;
@@ -457,6 +465,7 @@ export type CalendarPanelEntry =
     | { type: 'wizard'; appointment_id: number; start_step?: WizardStep }
     | { type: 'history'; appointment_id: number }
     | { type: 'walk-in'; session: CalendarWalkInSession }
+    | { type: 'needs-attention' }
     | CalendarSessionListEntry;
 
 /**
@@ -491,6 +500,8 @@ export type CalendarPanelsOpeners = {
         columnKey: string,
         trigger?: HTMLElement | null,
     ) => void;
+    /** Tombol toolbar "N perlu ditangani" (PK-26); membuka entri `needs-attention`. */
+    openNeedsAttention: (trigger?: HTMLElement | null) => void;
 };
 
 export type CalendarPanelsProps = {
@@ -522,6 +533,10 @@ export type CalendarPanelsProps = {
         appointmentId: number,
         trigger?: HTMLElement | null,
     ) => void;
+    /** Props kalender terbaru: sumber isi panel "Perlu ditangani" (PK-26), tanpa endpoint. */
+    needsAttention?: NeedsAttention;
+    /** "Buka tanggal" pada baris panel "Perlu ditangani": halaman membuka kalender di tanggal sesi dan dokter itu lalu menutup panel. */
+    onOpenAttentionDate?: (row: NeedsAttentionSessionRow) => void;
 };
 
 // ---------------------------------------------------------------------------

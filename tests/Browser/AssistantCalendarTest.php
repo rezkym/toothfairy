@@ -467,3 +467,53 @@ it('N2, domains/08-assistant-calendar/ui-calendar-grid.md §3.1–§3.2, domains
         ->and(count($appointments))->toBe(3)
         ->and($session->fresh()->capacity)->toBe(6);
 });
+
+it('PK-38, D-698, domains/08-assistant-calendar/ui-panels.md (panel Perlu ditangani), design/04-components/03-tables-lists.md, K1: panel "Perlu ditangani" memberi nama pasien 14 px dan jarak 8 px antara teks dan tombol di 390/768/1440', function () {
+    [, $doctor, $branch] = calFixture();
+    $passed = AppointmentSession::factory()->create([
+        'doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'capacity' => 10,
+        'starts_at' => now()->subDays(2)->startOfMinute(), 'ends_at' => now()->subDays(2)->addHour()->startOfMinute(),
+    ]);
+    calAppointment($passed, 'Maria Magdalena Christina Wulandari Kusumaningrum Pratiwi', AppointmentStatus::Waiting, 1);
+    calAppointment($passed, 'Budi Santoso', AppointmentStatus::Late, 2);
+
+    $page = null;
+    $problems = [];
+    foreach ([390 => 844, 768 => 1024, 1440 => 900] as $width => $height) {
+        $page = calPage($width, $height, '/dashboard', $page)->click('@calendar-attention-button')->assertPresent('@calendar-panel-needs-attention');
+
+        $rows = $page->script(<<<'JS'
+            () => [...document.querySelectorAll('[data-test="calendar-panel-needs-attention"] li')]
+                .filter((li) => li.textContent.includes('Tandai Tidak Hadir'))
+                .map((li) => {
+                    const text = li.children[0].getBoundingClientRect();
+                    const actions = li.children[1].getBoundingClientRect();
+                    return {
+                        name: li.children[0].querySelector('span').textContent,
+                        nameSize: getComputedStyle(li.children[0].querySelector('span')).fontSize,
+                        gap: Math.round(actions.top - text.bottom),
+                        buttonHeights: [...li.children[1].querySelectorAll('a, button')].map((el) => Math.round(el.getBoundingClientRect().height)),
+                    };
+                })
+            JS);
+
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}: scroll horizontal")
+            ->and($rows)->toHaveCount(2, "lebar {$width}: baris pasien tersisa");
+        foreach ($rows as $row) {
+            if ($row['nameSize'] !== '14px') {
+                $problems[] = "lebar {$width}: ukuran nama {$row['name']} {$row['nameSize']}, seharusnya 14px (text-sm)";
+            }
+            if ($row['gap'] !== 8) {
+                $problems[] = "lebar {$width}: jarak teks ke tombol {$row['name']} {$row['gap']}px, seharusnya 8px (gap-2)";
+            }
+            foreach ($row['buttonHeights'] as $buttonHeight) {
+                if ($buttonHeight < ($width === 390 ? 44 : 40)) {
+                    $problems[] = "lebar {$width}: tinggi tombol {$row['name']} {$buttonHeight}px";
+                }
+            }
+        }
+    }
+
+    // Semua pelanggaran dikumpulkan lebih dulu agar satu kegagalan menampilkan semuanya (nama dan jarak di tiga lebar).
+    expect($problems)->toBe([]);
+});

@@ -142,7 +142,7 @@ class EnsureNoOverlappingDoctorSession
     /** @return Collection<int, PracticeSchedule> */
     private function issuableSchedules(int $doctorId): Collection
     {
-        return PracticeSchedule::query()->issuable()->where('doctor_id', $doctorId)->with('branch.scheduleExceptions')->orderBy('id')->get();
+        return PracticeSchedule::query()->issuable()->where('doctor_id', $doctorId)->withSlotData()->orderBy('id')->get();
     }
 
     private function storedSessions(int $doctorId, ?int $exceptSessionId = null): DoctorStoredSessions

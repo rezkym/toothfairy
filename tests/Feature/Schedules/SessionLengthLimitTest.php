@@ -27,6 +27,10 @@ beforeEach(function () {
     $this->openWeekly = fn (string $opens = '08:00', string $closes = '12:00', ?Branch $branch = null) => BranchOpeningHour::factory()->create([
         'branch_id' => ($branch ?? $this->branch)->id, 'day_of_week' => 1, 'opens_at' => $opens, 'closes_at' => $closes,
     ]);
+    // PK-58, D-674: jadwal mingguan hanya diterima di dalam jam buka cabang; tes jadwal di sini menilai lama sesi, jadi jam buka tujuh hari 00.00–23.59 dilengkapi (data, bukan harapan).
+    $this->openAllDays = fn () => collect(range(1, 7))->each(fn (int $day) => BranchOpeningHour::factory()->create([
+        'branch_id' => $this->branch->id, 'day_of_week' => $day, 'opens_at' => '00:00', 'closes_at' => '23:59',
+    ]));
     $this->scheduleAttributes = fn (array $changes = []) => array_replace([
         'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'day_of_week' => 1,
         'start_time' => '09:00', 'end_time' => '12:00', 'session_duration_minutes' => 30, 'default_capacity' => 5,
@@ -41,6 +45,7 @@ beforeEach(function () {
 // ------------------------------------------------------------------ jadwal mingguan
 
 it('PK-23, D-647: jadwal 09.00–12.00 menerima durasi 180 menit dan menolak 181 pada session_duration_minutes', function (int $duration, bool $accepted) {
+    ($this->openAllDays)();
     $response = $this->postJson(route('staff.schedules.store'), ($this->scheduleAttributes)(['session_duration_minutes' => $duration]));
 
     if ($accepted) {
@@ -56,6 +61,7 @@ it('PK-23, D-647: jadwal 09.00–12.00 menerima durasi 180 menit dan menolak 181
 })->with([[180, true], [181, false]]);
 
 it('PK-23, D-647: ubah jam saja dinilai dari nilai akhir: durasi tersimpan 240 menit ditolak saat jam diperpendek', function (array $changes, ?string $message) {
+    ($this->openAllDays)();
     $schedule = PracticeSchedule::factory()->create(($this->scheduleAttributes)([
         'start_time' => '08:00:00', 'end_time' => '12:00:00', 'session_duration_minutes' => 240,
     ]));
@@ -96,6 +102,7 @@ it('PK-23, D-647: pemeriksaan ada di Action: SavePracticeSchedule menolak durasi
 });
 
 it('PK-23, D-647: durasi sama dengan jam praktik (satu sesi penuh) diterima dan satu menit lebih ditolak pada jadwal berjam 08.00–08.45', function () {
+    ($this->openAllDays)();
     $this->postJson(route('staff.schedules.store'), ($this->scheduleAttributes)(['start_time' => '08:00', 'end_time' => '08:45', 'session_duration_minutes' => 45]))
         ->assertRedirect();
     $this->postJson(route('staff.schedules.store'), ($this->scheduleAttributes)(['day_of_week' => 2, 'start_time' => '08:00', 'end_time' => '08:45', 'session_duration_minutes' => 46]))
@@ -105,7 +112,7 @@ it('PK-23, D-647: durasi sama dengan jam praktik (satu sesi penuh) diterima dan 
 
 // ------------------------------------------------------------------ sesi manual
 
-it('PK-23, D-647: sesi manual di dalam blok jadwal aktif mengikuti batas blok dan tidak dibatasi jam buka cabang', function () {
+it('PK-23, D-647, PK-58: sesi manual di dalam blok jadwal aktif tidak dibatasi lama jam buka (tanpa galat end_time), tetapi letaknya di luar jam buka ditolak pada start_time', function () {
     ($this->openWeekly)('08:00', '10:00'); // jam buka hanya 120 menit
     // Satu slot 08.00–12.00 yang sudah terbit lalu dibatalkan: jamnya bebas untuk sesi pengganti (PK-25) dan sesi itu berada di dalam blok.
     $schedule = PracticeSchedule::factory()->create(($this->scheduleAttributes)([
@@ -116,9 +123,12 @@ it('PK-23, D-647: sesi manual di dalam blok jadwal aktif mengikuti batas blok da
         'starts_at' => '2036-11-10 01:00:00', 'ends_at' => '2036-11-10 05:00:00', 'state' => SessionState::Cancelled,
     ]);
 
-    $this->postJson(route('staff.sessions.store'), ($this->sessionAttributes)('08:00', '12:00'))->assertRedirect();
+    // PK-58 (03-schedule-sessions/spec.md §Jam buka cabang dan horizon sesi, D-503, D-675): lama sesi tetap dibatasi blok, bukan jam buka; letak sesi di luar jam buka kini ditolak.
+    $this->postJson(route('staff.sessions.store'), ($this->sessionAttributes)('08:00', '12:00'))
+        ->assertUnprocessable()->assertJsonValidationErrors(['start_time'])->assertJsonMissingValidationErrors(['end_time'])
+        ->assertJsonPath('errors.start_time.0', 'Jam sesi berada di luar jam buka cabang pada Senin, 10 November 2036 (08.00–10.00). Silakan pilih jam lain.');
 
-    expect(AppointmentSession::query()->where('state', SessionState::Open)->sole()->ends_at->toISOString())->toBe('2036-11-10T05:00:00.000000Z');
+    expect(AppointmentSession::query()->where('state', SessionState::Open)->count())->toBe(0);
 });
 
 it('PK-23, D-647: sesi manual di luar blok memakai lama jam buka cabang: 240 menit diterima, 241 ditolak pada end_time', function (string $end, bool $accepted) {
@@ -137,10 +147,14 @@ it('PK-23, D-647: sesi manual di luar blok memakai lama jam buka cabang: 240 men
     $this->assertDatabaseCount('activity_log', 0);
 })->with([['12:00', true], ['12:01', false]]);
 
-it('PK-23, D-647: letak sesi terhadap jam buka tidak diperiksa di sini (PK-58): sesi sepanjang jam buka di luar jam buka diterima', function () {
+it('PK-23, D-647, PK-58: letak sesi terhadap jam buka diperiksa aturan jam buka, bukan aturan lama sesi: sesi sepanjang jam buka di luar jam buka ditolak pada start_time', function () {
     ($this->openWeekly)('08:00', '12:00');
 
-    $this->postJson(route('staff.sessions.store'), ($this->sessionAttributes)('18:00', '22:00'))->assertRedirect();
+    // Dulu diterima di sini (letak sesi bukan urusan D-647); sejak PK-58 penolakannya dimiliki aturan jam buka (03-schedule-sessions/spec.md §Jam buka cabang dan horizon sesi).
+    $this->postJson(route('staff.sessions.store'), ($this->sessionAttributes)('18:00', '22:00'))
+        ->assertUnprocessable()->assertJsonValidationErrors(['start_time'])->assertJsonMissingValidationErrors(['end_time'])
+        ->assertJsonPath('errors.start_time.0', 'Jam sesi berada di luar jam buka cabang pada Senin, 10 November 2036 (08.00–12.00). Silakan pilih jam lain.');
+    $this->assertDatabaseCount('appointment_sessions', 0);
 });
 
 it('PK-23, D-647: sesi yang sebagian di luar blok dinilai terhadap jam buka cabang, dua blok bersambungan tidak digabung', function () {
@@ -169,7 +183,7 @@ it('PK-23, D-647: blok nonaktif, blok cabang lain, blok hari lain, dan blok dokt
         ->assertUnprocessable()->assertJsonPath('errors.end_time.0', 'Lama sesi maksimal 60 menit, sepanjang jam buka cabang pada Senin, 10 November 2036.');
 })->with(['nonaktif', 'cabang lain', 'hari lain', 'dokter lain']);
 
-it('PK-23, D-647: jam buka dibaca lewat pengecualian tanggal: buka lebih lama menerima, tutup dan belum diatur tidak menolak', function (string $state, bool $accepted) {
+it('PK-23, D-647, PK-58: jam buka dibaca lewat pengecualian tanggal: buka lebih lama menerima, buka lebih singkat menolak lama sesi, tutup dan belum diatur ditolak aturan jam buka', function (string $state, ?string $rejectedOn, ?string $message) {
     if ($state === 'hari tidak buka') {
         BranchOpeningHour::factory()->create(['branch_id' => $this->branch->id, 'day_of_week' => 3, 'opens_at' => '08:00', 'closes_at' => '12:00']);
     } elseif ($state !== 'belum diatur') {
@@ -184,13 +198,22 @@ it('PK-23, D-647: jam buka dibaca lewat pengecualian tanggal: buka lebih lama me
 
     $response = $this->postJson(route('staff.sessions.store'), ($this->sessionAttributes)('08:00', '17:00'));
 
-    $accepted ? $response->assertRedirect() : $response->assertUnprocessable()->assertJsonValidationErrors(['end_time']);
+    // Dulu tutup, hari tidak buka, dan belum diatur diterima di sini; sejak PK-58 ditolak aturan jam buka pada start_time (spec.md §Jam buka cabang dan horizon sesi, D-675, D-679).
+    if ($rejectedOn === null) {
+        $response->assertRedirect();
+
+        return;
+    }
+    $response->assertUnprocessable()->assertJsonValidationErrors([$rejectedOn]);
+    if ($message !== null) {
+        $response->assertJsonPath("errors.{$rejectedOn}.0", $message);
+    }
 })->with([
-    'buka lebih lama' => ['buka lebih lama', true],
-    'tutup (pengecualian)' => ['tutup', true],
-    'hari tidak buka' => ['hari tidak buka', true],
-    'belum diatur' => ['belum diatur', true],
-    'buka lebih singkat' => ['buka lebih singkat', false],
+    'buka lebih lama' => ['buka lebih lama', null, null],
+    'tutup (pengecualian)' => ['tutup', 'start_time', 'Cabang tutup pada Senin, 10 November 2036. Silakan pilih tanggal lain.'],
+    'hari tidak buka' => ['hari tidak buka', 'start_time', 'Cabang tutup pada Senin, 10 November 2036. Silakan pilih tanggal lain.'],
+    'belum diatur' => ['belum diatur', 'start_time', 'Jam buka cabang ini belum diatur. Minta Admin mengisi jam buka cabang lebih dulu.'],
+    'buka lebih singkat' => ['buka lebih singkat', 'end_time', null],
 ]);
 
 it('PK-23, D-647: tiga zona cabang memakai tanggal dan jam lokal, termasuk saat tanggal UTC berbeda dari tanggal lokal', function (string $timezone, string $startUtc) {
@@ -198,18 +221,19 @@ it('PK-23, D-647: tiga zona cabang memakai tanggal dan jam lokal, termasuk saat 
     DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $branch->id]);
     BranchSessionQuota::factory()->create(['branch_id' => $branch->id, 'initial_capacity' => 9, 'max_capacity' => 10]);
     BranchOpeningHour::factory()->create(['branch_id' => $branch->id, 'day_of_week' => 1, 'opens_at' => '00:00', 'closes_at' => '03:00']);
-    $attributes = fn (string $end) => ($this->sessionAttributes)('00:30', $end, ['branch_id' => $branch->id]);
+    // PK-58: sesi pertama kini harus di dalam jam buka 00.00–03.00, jadi data memakai 00.00–03.00 (dulu 00.30–03.30); jam UTC yang diharapkan ikut bergeser 30 menit.
+    $attributes = fn (string $end) => ($this->sessionAttributes)('00:00', $end, ['branch_id' => $branch->id]);
 
-    $this->postJson(route('staff.sessions.store'), $attributes('03:30'))->assertRedirect();
+    $this->postJson(route('staff.sessions.store'), $attributes('03:00'))->assertRedirect();
     expect(AppointmentSession::query()->sole()->starts_at->toISOString())->toBe($startUtc);
 
     $this->postJson(route('staff.sessions.store'), ($this->sessionAttributes)('04:30', '07:31', ['branch_id' => $branch->id]))
         ->assertUnprocessable()
         ->assertJsonPath('errors.end_time.0', 'Lama sesi maksimal 180 menit, sepanjang jam buka cabang pada Senin, 10 November 2036.');
 })->with([
-    'WIB' => ['Asia/Jakarta', '2036-11-09T17:30:00.000000Z'],
-    'WITA' => ['Asia/Makassar', '2036-11-09T16:30:00.000000Z'],
-    'WIT' => ['Asia/Jayapura', '2036-11-09T15:30:00.000000Z'],
+    'WIB' => ['Asia/Jakarta', '2036-11-09T17:00:00.000000Z'],
+    'WITA' => ['Asia/Makassar', '2036-11-09T16:00:00.000000Z'],
+    'WIT' => ['Asia/Jayapura', '2036-11-09T15:00:00.000000Z'],
 ]);
 
 // ------------------------------------------------------------------ ubah sesi

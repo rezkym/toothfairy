@@ -1,5 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
+import { useRef } from 'react';
+import { NeedsAttentionCard } from '@/components/dashboard/needs-attention-card';
 import { TodaySessionList } from '@/components/dashboard/today-session-list';
 import type { DashboardSession } from '@/components/dashboard/today-session-list';
 import type { SessionDoctor } from '@/components/sessions/session-options';
@@ -12,6 +14,7 @@ import { dashboard } from '@/routes/staff';
 import { index as approvals } from '@/routes/staff/approvals';
 import { show as queue } from '@/routes/staff/queue';
 import { Card } from '@/components/ui/card';
+import type { NeedsAttention } from '@/types/needs-attention';
 
 type DashboardCounts = {
     pending_approval: number;
@@ -27,6 +30,8 @@ type Props = {
     todaySessions: DashboardSession[];
     handledDoctors: SessionDoctor[];
     nextQueueSessionId: number | null;
+    /** Kartu "Perlu ditangani" (PK-26, PK-38, D-698); kunci ada selama pengguna memegang `schedules.manage` atau `queue.manage`, dan isinya per jenis menurut hak itu. */
+    needsAttention?: NeedsAttention;
 };
 
 /** Kartu angka domains/04-booking/ui.md §2.7 butir (2), urutan dan definisi D-161. */
@@ -39,8 +44,8 @@ const COUNT_CARDS: { key: keyof DashboardCounts; label: string }[] = [
 
 /**
  * `staff/dashboard` (domains/04-booking/ui.md §2.7, REPORT-01, BOOK-17, domains/04-booking/ui.md §1; teks D-124, D-162): (1) alert pengingat "N pendaftaran
- * menunggu untuk sesi hari ini" + "Tinjau" (D-124, tanpa alert bila 0); (2) kartu angka 4 kolom (2×2 ponsel); (3) "Sesi
- * hari ini"; (4) "Dokter & cabang yang Anda tangani" (chip cabang). Tombol utama "Buka antrean" = sesi pilihan server
+ * menunggu untuk sesi hari ini" + "Tinjau" (D-124, tanpa alert bila 0); (2) kartu "Perlu ditangani" (PK-26, D-529; tanpa kartu bila tidak ada baris); (3) kartu angka 4 kolom (2×2 ponsel); (4) "Sesi
+ * hari ini"; (5) "Dokter & cabang yang Anda tangani" (chip cabang). Tombol utama "Buka antrean" = sesi pilihan server
  * `nextQueueSessionId`. Tanpa izin `queue.manage` seksi (3) dan tombol utama tidak dirender (D-162 Q5). Tanpa polling.
  */
 export default function Dashboard({
@@ -49,16 +54,24 @@ export default function Dashboard({
     todaySessions,
     handledDoctors,
     nextQueueSessionId,
+    needsAttention,
 }: Props) {
     const { auth } = usePage().props;
     const permissions = auth.user.permissions;
     const canManageQueue = permissions.includes('queue.manage');
+    // Tujuan fokus bila kartu "perlu ditangani" hilang saat dialognya ditutup; pola wadah isi `pages/staff/appointments/show.tsx:44-49`.
+    const contentRef = useRef<HTMLDivElement>(null);
 
     return (
         <>
             <Head title="Dashboard" />
 
-            <div className="space-y-6 md:space-y-8">
+            <div
+                ref={contentRef}
+                tabIndex={-1}
+                data-test="dashboard-content"
+                className="space-y-6 outline-hidden md:space-y-8"
+            >
                 <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                     {/* <1024px h1 ada di top bar (D-46); h1 ini hanya ≥1024px. */}
                     <h1 className="hidden text-2xl font-semibold lg:block">
@@ -108,6 +121,13 @@ export default function Dashboard({
                             </Button>
                         </AlertDescription>
                     </Alert>
+                )}
+
+                {needsAttention !== undefined && (
+                    <NeedsAttentionCard
+                        needsAttention={needsAttention}
+                        focusFallback={contentRef}
+                    />
                 )}
 
                 {/* Kartu angka (design/04-components/02-cards-alerts-badges.md §5): 4 kolom ≥768px, 2×2 ponsel. */}

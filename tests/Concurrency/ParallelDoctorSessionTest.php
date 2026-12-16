@@ -23,7 +23,7 @@ beforeEach(function () {
     $this->owner = User::factory()->doctor()->withCurrentConsent()->create();
     $doctor = $this->owner->doctor()->sole();
     $doctor->update(['late_after_minutes' => 15]); // PK-24, D-648: toleransi terisi agar form Tambah jadwal dan Buat sesi manual tidak memintanya
-    [$this->first, $this->second] = Branch::factory()->count(2)->create()->each(
+    [$this->first, $this->second] = Branch::factory()->withOpeningHours()->count(2)->create()->each(
         fn (Branch $branch) => DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]),
     )->all();
     $this->session = fn (Branch $branch, string $start, string $end): array => ['session', [
@@ -68,7 +68,8 @@ it('PK-22, D-100, D-642: dua simpanan serentak yang jamnya beririsan untuk satu 
     $rejected = array_values(array_filter($outputs, fn (array $output): bool => ! $output['accepted']));
     expect($rejected)->toHaveCount(1)
         ->and($rejected[0]['errors']['start_time'][0])->toContain('bertumpang tindih dengan sesi lain dokter ini')
-        ->and(AppointmentSession::query()->count() + PracticeSchedule::query()->count())->toBe(1);
+        // D-514: jadwal yang diterima langsung menerbitkan sesinya, jadi yang dihitung simpanan: sesi manual dan jadwal.
+        ->and(AppointmentSession::query()->whereNull('practice_schedule_id')->count() + PracticeSchedule::query()->count())->toBe(1);
 })->with(['dua sesi manual', 'jadwal dan sesi manual', 'dua jadwal']);
 
 it('PK-25, D-644: dua simpanan serentak dengan jam mulai sama; tepat satu diterima, yang lain galat validasi', function (bool $isReopening) {
