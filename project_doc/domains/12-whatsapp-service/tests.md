@@ -121,7 +121,7 @@ Urutan mengikuti [spec.md](spec.md) §8. Harapan diambil dari rancangan yang dis
 | 3. Multi-sesi | adaptasi test koneksi untuk sesi per kunci; dua sesi tidak saling mengganggu; aturan `generation` per sesi |
 | 4. Kontrak endpoint dan callback | HMAC di semua rute baru; 401 seragam; callback ditandatangani; Laravel menerima event ganda tanpa menggandakan catatan |
 | 5. Catatan pengiriman diperluas | event ganda aman; tanpa hapus permanen data medis |
-| 6. Alur OTP baru | limiter bertahap 30, 60, 120 dtk dan 5 per jam sudah ada, pemilik [01-auth-account/tests.md](../01-auth-account/tests.md); sisanya: teks gagal pada hasil kirim akhir |
+| 6. Alur OTP baru | limiter bertahap 30, 60, 120 dtk dan 5 per jam, anti-enumerasi permintaan awal, dan kontak bantuan saat cek awal gagal sudah ada (pemilik [01-auth-account/tests.md](../01-auth-account/tests.md)); belum ada: halaman verifikasi sebelum hasil kirim ada; anti-enumerasi hasil kirim (dataset nomor terdaftar dan tidak, sambungan sehat dan putus, teks dan status sama); teks gagal dan kontak bantuan pada hasil kirim akhir; Vitest dan Browser untuk halaman |
 | 7. Pemakaian Kontak bantuan dan nomor kontak cabang di pesan | tampil dan kosong; pengaturan, kolom, dan hak isi sudah diuji di 11 dan 02 |
 | 8. Pengirim per cabang dan penerima | cabang pendaftaran menentukan pengirim; cabang belum diatur memakai nomor utama; aturan penerima dan nomor sama sekali kirim (aturan penerima milik [01-auth-account](../01-auth-account/spec.md); diuji di [01-auth-account/tests.md](../01-auth-account/tests.md)) |
 | 9. Teks pesan dan petunjuk kolom Alasan | diuji di [09-notifications/tests.md](../09-notifications/tests.md) (urutan: [spec.md](spec.md) §8 butir 9) |
