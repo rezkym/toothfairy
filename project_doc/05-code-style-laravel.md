@@ -123,7 +123,7 @@ public function authorize(): Response
 **Pengecualian: operasi pada akun sendiri (ubah profil, ubah sandi).** FormRequest operasi ini boleh tidak mendefinisikan `authorize()`, dengan syarat:
 
 1. route hanya berada di grup login (`routes/settings.php:9`, `:12–13`, `:26–28`);
-2. controller selalu mengubah akun sesi (`$request->user()`) dan tidak membaca ID pengguna target dari request (`app/Http/Controllers/Settings/ProfileController.php:26`; `SecurityController.php:30–34`);
+2. controller selalu mengubah akun sesi (`$request->user()`) dan tidak membaca ID pengguna target dari request (`app/Http/Controllers/Settings/ProfileController.php:27`; `SecurityController.php:30–34`);
 3. untuk sandi, request mewajibkan sandi lama (`app/Http/Requests/Settings/PasswordUpdateRequest.php:21`, aturan `current_password` di `app/Concerns/PasswordValidationRules.php:25–28`).
 
 Contoh: `ProfileUpdateRequest.php:9–22` dan `PasswordUpdateRequest.php:9–25` (hanya `rules()`). Perubahan nomor HP lebih ketat: `PhoneUpdateRequest::authorize()` hanya memeriksa pengguna login (`PhoneUpdateRequest.php:12–15`) dan route memakai `RequirePassword` (`routes/settings.php:16`, `:19`). Request yang menerima pengguna target selain akun sesi wajib memakai Policy. Aturan keamanan induk: [04-security-privacy.md](04-security-privacy.md) §Otorisasi berlapis.

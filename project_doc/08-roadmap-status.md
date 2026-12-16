@@ -111,8 +111,8 @@ Urutan jalan gelombang 3 (paling banyak dua mandor bersamaan): paket `G3-pasien`
 | PK-16 | Hak ubah rekam medis dan masa simpan audit | Akses dan organisasi | G1 | G1-rekam-medis | — | di staging |
 | PK-17a | Jeda kirim ulang OTP dan teks gagal (sama dengan PK-44.1) | Auth dan akun | G3 | G3-pasien | PK-14 (bagian teks gagal dengan nomor) | di pre-staging |
 | PK-17b | Coba ulang OTP di layanan dan hasil kirim (sama dengan PK-44.6) | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.2, PK-44.4, PK-44.5 | belum |
-| PK-18 | Nama pasien ikut nama Profil (digabung dengan PK-19) | Auth dan akun | G3 | G3-pasien | — | belum |
-| PK-19 | Uji Profil tidak mengubah pendaftaran (digabung dengan PK-18) | Auth dan akun | G3 | G3-pasien | — | belum |
+| PK-18 | Nama pasien ikut nama Profil (digabung dengan PK-19) | Auth dan akun | G3 | G3-pasien | — | di pre-staging |
+| PK-19 | Uji Profil tidak mengubah pendaftaran (digabung dengan PK-18) | Auth dan akun | G3 | G3-pasien | — | di pre-staging |
 | PK-20 | Peringatan pasien mirip dan NIK unik | Auth dan akun | G3 | G3-pasien | — | belum |
 | PK-21 | Nomor HP opsional anggota keluarga | Auth dan akun | G3 | G3-pasien | — | belum |
 | PK-22 | Sesi satu dokter tidak boleh bentrok | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | di staging |

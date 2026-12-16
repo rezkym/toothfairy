@@ -25,7 +25,7 @@ Registrasi, login dan sesi, persetujuan pengguna saat Daftar dan Masuk, sandi se
 | AUTH-02 | Masuk dengan nomor HP dan password. | [Tes §1](tests.md#1-tc-prd--berkas-test) |
 | AUTH-03 | Nomor akun login dinormalisasi dan unik untuk seluruh akun, termasuk akun nonaktif. | [Tes §1](tests.md#1-tc-prd--berkas-test) |
 | AUTH-04 | Registrasi mandiri berlangsung tanpa Kode OTP atau pembuktian kepemilikan HP. | [Tes §1](tests.md#1-tc-prd--berkas-test) |
-| AUTH-05 | Profil dan identitas opsional dapat diperbarui tanpa mengubah data pendaftaran yang sudah ada. Nama pasien diri sendiri mengikuti nama Profil. | belum ada test langsung untuk pendaftaran dan sinkronisasi nama. [Cakupan tidak langsung](tests.md#1-tc-prd--berkas-test) |
+| AUTH-05 | Profil dan identitas opsional dapat diperbarui tanpa mengubah data pendaftaran yang sudah ada. Nama pasien diri sendiri mengikuti nama Profil. | [Tes §1](tests.md#1-tc-prd--berkas-test): `Feature/Settings/ProfileUpdateTest.php` menguji langsung nama pasien diri sendiri yang ikut Profil serta pendaftaran, riwayat, dan sesi yang tetap utuh. |
 | AUTH-06 | Akun pasien buatan petugas menyimpan hash sandi awal bersama dan wajib mengganti sandi. | [Tes §1](tests.md#1-tc-prd--berkas-test) |
 | AUTH-07 | Akun dengan sandi sementara wajib menyelesaikan penggantian, dengan akses dibatasi selama flag aktif. | [Tes §1](tests.md#1-tc-prd--berkas-test) |
 | AUTH-08 | Petugas berwenang dapat membuat akun pasien atau memakai pasien offline dalam [walk-in](../04-booking/spec.md). | [Tes §1](tests.md#1-tc-prd--berkas-test) |
@@ -52,7 +52,7 @@ Registrasi, login dan sesi, persetujuan pengguna saat Daftar dan Masuk, sandi se
 - Akun buatan petugas dan akun demo staging memakai `TemporaryPassword::VALUE`. Akun buatan petugas wajib mengganti sandi pada login pertama. Risiko dan aturan sandi awal dijelaskan di [keamanan dan privasi](../../04-security-privacy.md#auth). Penggantian dan reset menolak pemakaian nilai sandi sementara sebagai sandi baru.
 - Akun dengan `must_change_password` hanya dapat melewati gerbang pada rute ganti sandi sementara, persetujuan, dan keluar. Akses normal juga mensyaratkan persetujuan terhadap teks aktif. Penerbitan versi aktif yang berbeda meminta persetujuan ulang saat pengguna melanjutkan.
 - Profil akun menulis nama. Nomor HP akun diubah pada alur tersendiri setelah konfirmasi sandi dan harus tetap unik secara global. Perubahan nomor HP memperbarui nomor pasien diri sendiri dalam transaksi yang sama.
-- Perubahan nama Profil juga harus memperbarui nama pasien diri sendiri, tanpa menulis ulang pendaftaran. Kode saat ini menyalin nama saat registrasi, lalu penyimpanan Profil hanya mengubah `users.name`. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+- Perubahan nama Profil juga memperbarui nama pasien diri sendiri, tanpa menulis ulang pendaftaran: simpan Profil menulis nama akun dan nama pasien diri sendiri dalam transaksi yang sama, tanpa catatan audit tambahan.
 
 ### Identitas, penautan, dan pemindahan
 
@@ -229,6 +229,7 @@ Tampilan komponen panel profil, menu bagian dan ringkasan ada di [desain kompone
 - D-655 — `resendAfterSeconds` di Verifikasi kode adalah sisa jeda sebenarnya dari limiter jeda nomor (0 bila tidak sedang jeda), bukan selisih dari `requested_at`; alasan: jeda tidak lagi tetap dan permintaan yang gagal cek awal juga memakai jeda tanpa menulis sesi, sehingga angka limiter selalu sama dengan yang akan ditolak server, baik nomor terdaftar maupun tidak.
 - D-656 — Pesan gagal kirim di Lupa password berupa Alert `warning` dengan nomor bantuan sebagai tautan telepon; kontak bantuan juga tampil tetap di halaman itu, dengan teks dari keputusan user 16 Des 2026 (teks: [ui.md](ui.md) §4); alasan: pasien yang gagal menerima kode perlu jalan keluar yang bisa langsung dipakai (AUTH-10, OPS-08).
 - D-657 — Aturan tahap dan sisa jeda ada di satu kelas pembantu `app/Support/OtpResendCooldown.php` (bukan Action karena tidak mengubah data), kueri kontak bantuan di satu metode `HelpContactResource::current()` yang dipakai Pengaturan sistem dan Lupa password, dan kelas tampilan TextLink diekspor sebagai `TEXT_LINK_CLASS` untuk tautan `tel:` yang tidak boleh memakai `Link` Inertia; alasan: satu sumber untuk tiap aturan dan tidak ada kueri atau string kelas ganda.
+- D-658 — Sinkronisasi nama Profil ke pasien diri sendiri tidak dicatat di audit dan logikanya ada di `app/Actions/Auth/ChangeProfileName.php`, yang meniru `ChangePhone`; alasan: aturannya sama dengan ubah nomor HP, katalog audit tidak memuat aksi ganti nama, dan nama bukan kredensial (disetujui orchestrator, 16 Des 2026).
 - D-555 — Harapan tiga test lama yang masih mengunci aturan lama diganti mengikuti keputusan tertulis saat tiketnya dikerjakan, tanpa mengurangi test (keputusan user, 13 Des 2026); alasan: harapan test diambil dari dokumen (TDD), bukan dari kode. Catatan test: [tests.md](tests.md#1-tc-prd--berkas-test).
 
 ## 8. Hal terbuka
