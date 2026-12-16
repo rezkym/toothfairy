@@ -213,6 +213,7 @@ it('D-242 (2): membuat sesi, jadwal rutin, dan pengecualian hanya untuk praktik 
     $session = fn (Doctor $doctor, Branch $branch): array => ['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'date' => '2036-11-10', 'start_time' => '08:00', 'end_time' => '08:30', 'capacity' => 5];
     $schedule = fn (Doctor $doctor, Branch $branch): array => ['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'day_of_week' => 1, 'start_time' => '08:00', 'end_time' => '10:00', 'session_duration_minutes' => 30, 'default_capacity' => 5, 'is_active' => true];
     $exception = fn (Doctor $doctor, Branch $branch): array => ['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'date' => '2036-11-10', 'reason' => null];
+    $this->doctorA->update(['late_after_minutes' => 15]); // PK-24, D-648: toleransi terisi agar form Tambah jadwal dan Buat sesi manual tidak memintanya
 
     $this->actingAs($this->adminA);
     $this->post(route('staff.sessions.store'), $session($this->doctorA, $this->branchA))->assertSessionHasNoErrors()->assertRedirect();

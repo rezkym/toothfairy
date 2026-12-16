@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorBranch;
+use App\Models\PracticeSchedule;
 use App\Models\User;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -17,6 +18,8 @@ beforeEach(function () {
     $this->owner = User::factory()->doctor()->withCurrentConsent()->create();
     $this->doctor = $this->owner->doctor()->sole();
     $this->url = '/staff/doctors/'.$this->doctor->id.'/late-tolerance';
+    // PK-24, D-648: toleransi hanya dapat diisi bila dokter punya jadwal aktif atau sesi; jadwal 08.00–12.00 membuat batas 240 menit.
+    PracticeSchedule::factory()->create(['doctor_id' => $this->doctor->id, 'start_time' => '08:00:00', 'end_time' => '12:00:00']);
 });
 
 it('TC-14, SCHED-14 (dulu Q42): asisten A mengisi 15 dan B mengganti 30 untuk semua cabang dengan audit aktor lama baru', function () {
@@ -54,14 +57,14 @@ it('TC-14, SCHED-14 (dulu Q42): asisten A mengisi 15 dan B mengganti 30 untuk se
     expect($this->doctor->refresh()->late_after_minutes)->toBe(30);
 });
 
-it('TC-14, D-85: dokter tanpa asisten dan cabang dapat mengisi nilai positif sampai batas penyimpanan', function (int|string $minutes) {
+it('TC-14, D-85, D-648: dokter tanpa asisten dan cabang dapat mengisi nilai positif sampai batas jadwalnya', function (int|string $minutes) {
     $this->actingAs($this->owner)->from('/dashboard')->patch($this->url, ['late_after_minutes' => $minutes])
         ->assertRedirect('/dashboard')->assertSessionHasNoErrors();
     expect($this->doctor->refresh()->late_after_minutes)->toBe((int) $minutes);
     $this->assertDatabaseCount('doctor_assistant_assignments', 0);
     $this->assertDatabaseCount('doctor_branches', 0);
     expect(Activity::query()->sole()->causer_id)->toBe($this->owner->id);
-})->with([1, 65535, '30']);
+})->with([1, 240, '30']);
 
 it('TC-14, D-85: nilai wajib bilangan menit positif dan tidak melampaui penyimpanan', function (array $payload) {
     $before = $this->doctor->refresh()->getRawOriginal();

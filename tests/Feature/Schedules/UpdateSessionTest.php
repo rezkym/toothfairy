@@ -29,6 +29,7 @@ beforeEach(function () {
     $this->travelTo(now('UTC')->setDate(2036, 11, 9)->startOfDay());
     $this->owner = User::factory()->doctor()->withCurrentConsent()->create();
     $this->doctor = $this->owner->doctor()->sole();
+    $this->doctor->update(['late_after_minutes' => 15]); // PK-24, D-648: toleransi terisi agar form Buat sesi manual tidak memintanya
     $this->branch = Branch::factory()->create(['timezone' => 'Asia/Jakarta']);
     $this->practice = DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
     BranchSessionQuota::factory()->create(['branch_id' => $this->branch->id, 'initial_capacity' => 9, 'max_capacity' => 10]);
@@ -311,7 +312,7 @@ it('SCHED-08, D-100: kontrak daftar hanya berisi whitelist Resource count piliha
             'branch_timezone' => 'Asia/Jakarta', 'capacity' => 5, 'filled_capacity' => 2, 'remaining_capacity' => 3, 'state' => 'open', 'state_label' => 'Dibuka',
             'affected_appointments' => [],
         ]])
-        ->where('doctors', [['id' => $this->doctor->id, 'display_name' => $this->doctor->display_name, 'branches' => [['id' => $this->branch->id, 'name' => $this->branch->name, 'timezone' => 'Asia/Jakarta']]]])
+        ->where('doctors', [['id' => $this->doctor->id, 'display_name' => $this->doctor->display_name, 'branches' => [['id' => $this->branch->id, 'name' => $this->branch->name, 'timezone' => 'Asia/Jakarta']], 'late_after_minutes' => 15]])
         ->where('branchQuotas', [['branch_id' => $this->branch->id, 'initial_capacity' => 9, 'max_capacity' => 10]])->missing('sessionSettings')
         ->where('filters', ['date' => '2036-11-10', 'doctor_id' => null, 'branch_id' => null, 'q' => null])
         ->where('sessionStates', [['value' => 'open', 'label' => 'Dibuka'], ['value' => 'closed', 'label' => 'Ditutup'], ['value' => 'cancelled', 'label' => 'Dibatalkan']])

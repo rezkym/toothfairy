@@ -22,6 +22,7 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2036-11-09 00:00:00', 'UTC'));
     $this->owner = User::factory()->doctor()->withCurrentConsent()->create();
     $this->doctor = $this->owner->doctor()->sole();
+    $this->doctor->update(['late_after_minutes' => 15]); // PK-24, D-648: toleransi terisi agar form Tambah jadwal dan Buat sesi manual tidak memintanya
     $this->makeBranch = function (string $name, string $timezone = 'Asia/Jakarta'): Branch {
         $branch = Branch::factory()->create(['name' => $name, 'timezone' => $timezone]);
         DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $branch->id]);
