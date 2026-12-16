@@ -248,3 +248,46 @@ it('NFR-01, design/04-components/01-buttons-forms.md §1: tanpa scroll horizonta
         expect($page->script(onboardingHorizontalScroll()))->toBeFalse("lebar {$width}");
     }
 });
+
+it('PK-23, PK-24, D-647, D-648, D-94: durasi di atas jam praktik ditolak di bawah barisnya, toleransi di atas jadwal terpanjang di bawah isiannya, dan tidak ada yang berubah; yang sah mengaktifkan assignment', function () {
+    $assignment = onboardingAssistant();
+
+    $page = onboardingPage($assignment)
+        ->fill('#late_after_minutes', '121')
+        ->click('#late_tolerance_confirmed')
+        ->click('@add-schedule-button');
+    onboardingPickOption($page, 'day_of_week', 'Senin');
+    $page->fill('#start_time', '08:00')
+        ->fill('#end_time', '10:00')
+        ->fill('#session_duration_minutes', '121')
+        ->press('@save-schedule-button')
+        ->assertMissing('[role="dialog"]')
+        ->click('#schedules_confirmed')
+        ->press('@complete-onboarding-button')
+        ->assertSeeIn('@schedule-new-0-error', 'Durasi sesi maksimal 120 menit, sepanjang jam praktik jadwal ini.')
+        ->assertNoJavaScriptErrors();
+    expect(PracticeSchedule::query()->count())->toBe(0)
+        ->and($assignment->refresh()->status)->toBe(AssignmentStatus::PendingConfiguration);
+
+    $page->click('@edit-schedule-new-0')
+        ->assertScript(ONBOARDING_SHEET_SETTLED, true)
+        ->assertSeeIn('#session_duration_minutes-error', 'Durasi sesi maksimal 120 menit, sepanjang jam praktik jadwal ini.')
+        ->fill('#session_duration_minutes', '30')
+        ->press('@save-schedule-button')
+        ->assertMissing('[role="dialog"]')
+        ->press('@complete-onboarding-button')
+        ->assertSeeIn('#late_after_minutes-error', 'Toleransi keterlambatan maksimal 120 menit, sepanjang jam praktik atau sesi terpanjang dokter ini.')
+        ->assertScript('document.activeElement.id', 'late_after_minutes')
+        ->assertNoJavaScriptErrors();
+    expect(PracticeSchedule::query()->count())->toBe(0)
+        ->and($assignment->refresh()->status)->toBe(AssignmentStatus::PendingConfiguration)
+        ->and($assignment->doctor->refresh()->late_after_minutes)->toBeNull();
+
+    $page->fill('#late_after_minutes', '120')->press('@complete-onboarding-button')
+        ->assertSee('Onboarding berhasil diselesaikan.')
+        ->assertPathIs('/staff/dashboard')
+        ->assertNoJavaScriptErrors();
+    expect($assignment->refresh()->status)->toBe(AssignmentStatus::Active)
+        ->and($assignment->doctor->refresh()->late_after_minutes)->toBe(120)
+        ->and(PracticeSchedule::query()->sole()->session_duration_minutes)->toBe(30);
+});

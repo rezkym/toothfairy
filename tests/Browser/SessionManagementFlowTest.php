@@ -20,11 +20,11 @@ use Spatie\Activitylog\Models\Activity;
 const SESSION_TABLE = '[data-test="session-table"]';
 const SESSION_DATE = '2036-11-10';
 
-/** Dokter pemilik praktik di satu cabang WIB, kuota default pengaturan = 9. */
-function sessionDoctor(string $branchName = 'Cabang Cempaka', string $timezone = 'Asia/Jakarta'): User
+/** Dokter pemilik praktik di satu cabang WIB, kuota default pengaturan = 9; toleransi bawaan 15 (PK-24, D-648: kosong = form Buat sesi manual memintanya). */
+function sessionDoctor(string $branchName = 'Cabang Cempaka', string $timezone = 'Asia/Jakarta', ?int $lateAfterMinutes = 15): User
 {
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
-    $owner->doctor->update(['display_name' => 'drg. Heidi Mariska']);
+    $owner->doctor->update(['display_name' => 'drg. Heidi Mariska', 'late_after_minutes' => $lateAfterMinutes]);
     $branch = Branch::factory()->create(['name' => $branchName, 'timezone' => $timezone]);
     DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
     test()->actingAs($owner);
@@ -501,4 +501,38 @@ it('domains/03-schedule-sessions/tests.md §2, design/06-accessibility.md §Foku
     $page->keys('[role="dialog"]', ['Escape'])
         ->assertMissing('[role="dialog"]')
         ->assertScript('document.activeElement.dataset.test', "edit-session-{$session->id}");
+});
+
+it('PK-24, D-648, design/04-components/01-buttons-forms.md §5: Buat sesi manual untuk dokter tanpa toleransi memintanya, galatnya di bawah isian dengan fokus dan tidak ada sesi tersimpan; yang sah menyimpan sesi dan toleransi', function () {
+    $owner = sessionDoctor(lateAfterMinutes: null);
+
+    $page = sessionPage()
+        ->click('@add-session-button')
+        ->assertSee('Toleransi keterlambatan (menit)')
+        ->fill('#start_time', '13:00')
+        ->fill('#end_time', '13:45')
+        ->fill('#capacity', '4')
+        ->press('@save-session-button')
+        ->assertSeeIn('#late_after_minutes-error', 'Toleransi keterlambatan wajib diisi.')
+        ->assertAttribute('#late_after_minutes', 'aria-invalid', 'true')
+        ->assertAttribute('#late_after_minutes', 'aria-describedby', 'late_after_minutes-error')
+        ->assertScript('document.activeElement.id', 'late_after_minutes')
+        ->assertPresent('[role="dialog"]');
+    expect(AppointmentSession::query()->count())->toBe(0);
+
+    $page->fill('#late_after_minutes', '46')->press('@save-session-button')
+        ->assertSeeIn('#late_after_minutes-error', 'Toleransi keterlambatan maksimal 45 menit, sepanjang jam praktik atau sesi terpanjang dokter ini.')
+        ->assertScript('document.activeElement.id', 'late_after_minutes');
+    expect(AppointmentSession::query()->count())->toBe(0)
+        ->and($owner->doctor->refresh()->late_after_minutes)->toBeNull();
+
+    $page->fill('#late_after_minutes', '30')->press('@save-session-button')
+        ->assertSee('Sesi manual berhasil ditambahkan.')
+        ->assertMissing('[role="dialog"]')
+        ->assertNoJavaScriptErrors();
+    expect(AppointmentSession::query()->sole()->capacity)->toBe(4)
+        ->and($owner->doctor->refresh()->late_after_minutes)->toBe(30);
+
+    // Dokter yang sudah punya toleransi tidak ditanya lagi.
+    $page->click('@add-session-button')->assertDontSee('Toleransi keterlambatan (menit)');
 });
