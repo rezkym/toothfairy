@@ -19,6 +19,12 @@ const QUOTA_DIALOG_SETTLED = '() => { const dialog = document.querySelector(\'[d
 /** Lebar pembungkus @container tabel kuota, apakah kepala tabel tersembunyi (bentuk kartu), dan judul kolom terlihat yang terlipat jadi dua baris atau lebih (judul "Aksi" hanya untuk pembaca layar, jadi dilewati). */
 const QUOTA_TABLE_LAYOUT = '() => { const table = document.querySelector(\'[data-test="session-quota-table"]\'); const wrapper = table.closest(\'.\\\\@container\') ?? table.parentElement; const thead = table.querySelector("thead"); const folded = [...table.querySelectorAll("th")].filter((th) => th.querySelector(".sr-only") === null).filter((th) => { const range = document.createRange(); range.selectNodeContents(th); return range.getClientRects().length > 1; }).map((th) => th.textContent); const nameLines = Math.max(...[...table.querySelectorAll("tbody tr")].map((row) => { const range = document.createRange(); range.selectNodeContents(row.querySelector("td p")); return range.getClientRects().length; })); return { nameLines, containerWidth: Math.round(wrapper.getBoundingClientRect().width), theadHidden: getComputedStyle(thead).position === "absolute", foldedHeads: folded }; }';
 
+/**
+ * Per baris tabel kuota: jumlah baris teks sel "Terakhir diubah" (kelompok rect Range yang tingginya berbeda lebih dari 3 px), jumlah baris bagian tanggal-jam di dalamnya
+ * (dicari lewat pola teks, bukan lewat kelas), dan apakah tombol Ubah serta judul kolom angka tetap satu baris. Hanya bermakna di bentuk tabel (kolom 4 = Terakhir diubah).
+ */
+const QUOTA_UPDATED_CELLS = '() => { const lines = (range) => { const tops = []; for (const rect of range.getClientRects()) { if (rect.height > 0 && !tops.some((top) => Math.abs(top - rect.top) <= 3)) { tops.push(rect.top); } } return tops.length; }; const table = document.querySelector(\'[data-test="session-quota-table"]\'); const rows = [...table.querySelectorAll("tbody tr")].map((row) => { const cell = row.querySelectorAll("td")[3]; const whole = document.createRange(); whole.selectNodeContents(cell); const match = cell.textContent.match(/\\d{1,2} \\w{3} \\d{4}, \\d{2}\\.\\d{2}/); let dateLines = 0; if (match !== null) { const start = match.index; const end = start + match[0].length; const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT); const range = document.createRange(); let offset = 0; let node; while ((node = walker.nextNode()) !== null) { const next = offset + node.length; if (start >= offset && start < next) { range.setStart(node, start - offset); } if (end > offset && end <= next) { range.setEnd(node, end - offset); } offset = next; } dateLines = lines(range); } const button = row.querySelector("button"); const buttonRange = document.createRange(); buttonRange.selectNodeContents(button); return { text: cell.textContent, lines: lines(whole), dateLines, buttonLines: lines(buttonRange) }; }); const heads = [...table.querySelectorAll("th")].filter((th) => th.querySelector(".sr-only") === null).map((th) => { const range = document.createRange(); range.selectNodeContents(th); return { text: th.textContent, lines: lines(range) }; }); const wrapper = table.closest(\'.\\\\@container\') ?? table.parentElement; return { containerWidth: Math.round(wrapper.getBoundingClientRect().width), theadHidden: getComputedStyle(table.querySelector("thead")).position === "absolute", rows, heads }; }';
+
 /** Dua cabang: Alpha (kuota 5/10 tersimpan) dan Beta (tanpa baris, jadi bawaan 5/10); aktor = Superadmin atau Admin cabang Alpha. */
 function settingFixture(string $role = 'superadmin'): array
 {
@@ -232,6 +238,38 @@ it('NFR-01, design/04-components/01-buttons-forms.md §1, design/03-layout-navig
         expect($page->script(settingHorizontalScroll()))->toBeFalse("lebar {$width} dengan galat");
         $page->press('@cancel-session-quota-button')->assertMissing('[role="dialog"]');
     }
+});
+
+it('domains/11-admin-settings/ui.md §2, design/04-components/04-data-table.md §Layout container, design/03-layout-navigation.md §6: kolom "Terakhir diubah" di 1280 px paling banyak dua baris untuk nama yang wajar, tanggal-jam tidak terpotong, tanpa scroll horizontal (T7)', function () {
+    [$alpha, $beta, $actor] = settingFixture();
+    $actor->update(['name' => 'Superadmin Demo']);
+    $alpha->update(['name' => 'Cabang Utama Kota Padang']);
+    $long = User::factory()->withCurrentConsent()->create(['name' => 'Muhammad Rizki Pratama Nugraha Siregar']);
+    $third = Branch::factory()->create(['name' => 'Cabang Bukittinggi Aur Kuning Plaza Jam Gadang']);
+    BranchSessionQuota::query()->where('branch_id', $alpha->id)->update(['updated_by_user_id' => $actor->id, 'updated_at' => now()]);
+    BranchSessionQuota::factory()->create(['branch_id' => $third->id, 'initial_capacity' => 8, 'max_capacity' => 25, 'updated_by_user_id' => $long->id, 'updated_at' => now()]);
+
+    $page = settingPage(1280);
+    $layout = $page->script(QUOTA_UPDATED_CELLS);
+
+    expect($layout['theadHidden'])->toBeFalse("panel {$layout['containerWidth']} px harus berbentuk tabel di 1280 px")
+        ->and($page->script(settingHorizontalScroll()))->toBeFalse('scroll horizontal di 1280 px');
+    foreach (array_filter($layout['heads'], fn ($head) => in_array($head['text'], ['Kuota awal', 'Batas maksimal'], true)) as $head) {
+        expect($head['lines'])->toBe(1, "judul kolom \"{$head['text']}\" terlipat");
+    }
+
+    $byText = [];
+    foreach ($layout['rows'] as $row) {
+        expect($row['buttonLines'])->toBe(1, 'tombol Ubah terlipat');
+        $byText[$row['text']] = $row;
+        if (str_contains($row['text'], 'Diubah')) {
+            expect($row['dateLines'])->toBe(1, "tanggal-jam terpotong di \"{$row['text']}\"");
+        }
+    }
+    $reasonable = collect($byText)->first(fn ($row, $text) => str_contains($text, 'Superadmin Demo'));
+    $never = collect($byText)->first(fn ($row, $text) => str_contains($text, 'Belum pernah diubah'));
+    expect($reasonable['lines'])->toBeLessThanOrEqual(2, "\"{$reasonable['text']}\" lebih dari dua baris (panel {$layout['containerWidth']} px)")
+        ->and($never['lines'])->toBeLessThanOrEqual(2, 'Belum pernah diubah lebih dari dua baris');
 });
 
 it('ACCESS-08: menu Pengaturan sistem di sidebar membuka halaman pengaturan', function () {
