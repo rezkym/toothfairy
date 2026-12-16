@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\BranchTimezone;
 use App\Enums\SessionAttentionReason;
 use App\Enums\SessionState;
 use App\Support\ClinicClock;
@@ -160,7 +161,8 @@ class AppointmentSession extends Model
     }
 
     /**
-     * D-384: satu-satunya tempat aturan "awal hari ini per zona cabang sesi" (tiap zona cabang punya awal hari sendiri). `$untilDays`
+     * D-384: satu-satunya tempat aturan "awal hari ini per zona cabang sesi" (tiap zona cabang punya awal hari sendiri; zona dari
+     * `BranchTimezone` [D-497], bukan dari tabel cabang, agar tidak ada query zona di tiap pemanggilan). `$untilDays`
      * null = tanpa batas atas; angka = sebelum awal hari ke-`$untilDays` sesudah hari ini.
      *
      * @param  Builder<AppointmentSession>  $query
@@ -170,7 +172,7 @@ class AppointmentSession extends Model
         $now = now('UTC')->toImmutable();
 
         $query->where(function (Builder $sessions) use ($now, $untilDays): void {
-            foreach (Branch::query()->distinct()->pluck('timezone') as $timezone) {
+            foreach (BranchTimezone::values() as $timezone) {
                 $startOfToday = ClinicClock::toBranchTimezone($now, $timezone)->startOfDay();
                 $sessions->orWhere(function (Builder $local) use ($timezone, $startOfToday, $untilDays): void {
                     $local->whereHas('branch', fn (Builder $branch) => $branch->where('timezone', $timezone))
