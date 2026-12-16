@@ -353,4 +353,4 @@ Kebijakan penghapusan data nyata ([OQ-10](09-open-items.md#oq-10)) tetap terbuka
 | Telaah hukum dasar pemrosesan, hak pasien, prosedur insiden, dan risiko pihak ketiga (rujukan PDP dan Permenkes hanya baseline) | [OQ-18](09-open-items.md#oq-18) |
 | Risiko tulis ulang sesi login database pada permintaan paralel (ukur dulu, lalu putuskan) | [OQ-111](09-open-items.md#oq-111) |
 | Berkas env container `whatsapp` staging memuat seluruh `.env.staging` | Catatan teknis, bukan pertanyaan untuk user: cara pemisahan ditetapkan saat tiket database dan antrean service WhatsApp |
-| Pekerjaan kode terpisah: baris "Pengiriman WhatsApp", HMAC dua arah, jeda OTP bertahap, Admin cabang WhatsApp | [09-open-items](09-open-items.md#pekerjaan-kode-terpisah) |
+| Pekerjaan kode terpisah: baris "Pengiriman WhatsApp", HMAC dua arah, Admin cabang WhatsApp | [09-open-items](09-open-items.md#pekerjaan-kode-terpisah) |

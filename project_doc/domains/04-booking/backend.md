@@ -163,7 +163,7 @@ Resource menerapkan daftar putih kolom; tidak ada identitas pasien/akun lain yan
 | `staff/walk-in/create` | props jadwal publik + `rescheduleAppointment`, `selectedPatient`, `activeAppointments` (urut `id`), `bookingRules`, `familyRelationships` | `WalkInPatientResource`, `EnumOptionResource` |
 | `dashboard` | `reason`, `title`, `message` | (array biasa) |
 
-Flash Inertia: `booking` (ringkasan sukses pasien: `BookingSummaryResource` = `appointment` + `session`), `walkInBooking` (`WalkInBookingResource`), `walkInAlternatives` (daftar `WalkInAlternativeSessionResource`), `toast` (`{type, message}`).
+Flash Inertia: `booking` (ringkasan sukses pasien: `BookingSummaryResource` = `appointment` + `session`), `walkInBooking` (`WalkInBookingResource`), `walkInAlternatives` (daftar `WalkInAlternativeSessionResource`), `toast` (`{type, message}`), `similar_patients` (koleksi `WalkInPatientResource`) dan `similar_reason` (`nik` atau `identity`) pada peringatan pasien mirip di walk-in (§7).
 
 Rincian kolom:
 
@@ -246,7 +246,7 @@ Konfigurasi yang dipakai (`config/clinic.php`): `booking_horizon_months` (12), `
 | FormRequest | `app/Http/Requests/Patient/`, `app/Http/Requests/Staff/` (nama di §2), `app/Http/Requests/Concerns/ResolvesRescheduleAppointment.php` |
 | Policy | `app/Policies/AppointmentPolicy.php`, `app/Policies/PatientPolicy.php` |
 | Model dan enum | `app/Models/Appointment.php`, `app/Models/AppointmentEvent.php`, `app/Enums/Appointment*.php`, `app/Enums/SelectedAppointmentOutcome.php` |
-| Pengecualian | `app/Exceptions/AppointmentCapacityExceeded.php` |
+| Pengecualian | `app/Exceptions/AppointmentCapacityExceeded.php`, `app/Exceptions/SimilarPatientsFound.php` |
 | Resource | `app/Http/Resources/` (nama di §5) |
 | Data dashboard | `app/Support/StaffDashboardData.php`, `app/Support/ClinicClock.php` |
 | Command | `app/Console/Commands/CancelUndecidedAppointmentsCommand.php` |

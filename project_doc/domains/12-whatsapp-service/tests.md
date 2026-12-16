@@ -107,8 +107,8 @@ Test wajib untuk layar dan hak baru (tabel nomor, Antrean pesan, hak Admin caban
 **Skema**
 - `WhatsappDeliveryAttemptsSchemaTest.php` mengunci kolom, indeks unik `(request_id, attempt_number)`, dan FK `restrict` ([data.md](data.md) §1).
 
-**Belum ada: tes balapan verifikasi OTP**
-- Dua verifikasi serentak diuji di `tests/Concurrency/ParallelOtpVerificationTest.php` (anak: `tests/Support/attempt-otp-verification.php`); `tests/Concurrency/` memuat berkas lain: `FactoryNumberingTest`, `ParallelAssistantInviteTest`, `ParallelBookingTest`, `ParallelMedicalRecordNumberTest`, `ParallelPatientDentitionTest`, dan `ParallelSelectedAppointmentsTest`; tidak satu pun menguji OTP. Kuncinya ada di `app/Actions/Otp/VerifyPasswordResetOtp.php:26,31-38`. Satu tes baru adalah pekerjaan terpisah dan dimiliki [01-auth-account/tests.md](../01-auth-account/tests.md) (urutan: [spec.md](spec.md) §8 butir 1).
+**Tes balapan verifikasi OTP (sudah ada)**
+- Dua verifikasi serentak diuji di `tests/Concurrency/ParallelOtpVerificationTest.php` (anak: `tests/Support/attempt-otp-verification.php`); Kuncinya ada di `app/Actions/Otp/VerifyPasswordResetOtp.php:26,31-38`. Isi tes dan pemiliknya: [01-auth-account/tests.md](../01-auth-account/tests.md) (urutan: [spec.md](spec.md) §8 butir 1). Daftar berkas Concurrency lain: [06-testing.md](../../06-testing.md) §Concurrency.
 
 ### B. Rancangan disetujui: test yang diharapkan tiket (belum ada)
 
@@ -116,7 +116,7 @@ Urutan mengikuti [spec.md](spec.md) §8. Harapan diambil dari rancangan yang dis
 
 | Butir | Test yang diharapkan |
 |---|---|
-| 1. Tes balapan OTP | `tests/Concurrency`: dua verifikasi serentak kode benar menghasilkan satu token; dua salah serentak menaikkan `attempt_count` dua atau mengunci tepat di batas (pemilik 01) |
+| 1. Tes balapan OTP | sudah ada, pemilik [01-auth-account/tests.md](../01-auth-account/tests.md) |
 | 2. Database dan antrean service | `request_id` sama setelah restart tidak mengirim dua kali; jeda per nomor; OTP didahulukan; coba ulang OTP langsung, +5, +15 dtk; pemberitahuan langsung, +1, +5 menit; isi pesan dikosongkan setelah final |
 | 3. Multi-sesi | adaptasi test koneksi untuk sesi per kunci; dua sesi tidak saling mengganggu; aturan `generation` per sesi |
 | 4. Kontrak endpoint dan callback | HMAC di semua rute baru; 401 seragam; callback ditandatangani; Laravel menerima event ganda tanpa menggandakan catatan |

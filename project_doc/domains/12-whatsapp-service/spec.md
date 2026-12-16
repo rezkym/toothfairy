@@ -300,14 +300,14 @@ Definisi lain: `request_id` = UUID satu permintaan kirim (sama untuk semua perco
 - D-483 — service punya antrean dan database sendiri, idempotensi `request_id` di database, jeda per nomor, OTP didahulukan, callback ber-HMAC: idempotensi harus tahan restart dan jeda diatur di satu tempat.
 - D-484 — tanpa panduan darurat nomor diblokir, tanpa allowlist, sesi lokal tanpa cadangan: pilihan user.
 - D-471 — cakupan test WhatsApp ditulis tanpa jumlah tetap; test job kirim OTP lupa sandi di domain ini: jumlah kasus cepat usang.
-- D-473 (12.23) — pengatur waktu pairing ulang ditulis sebagai perilaku terbukti; tes balapan verifikasi OTP adalah pekerjaan terpisah.
+- D-473 (12.23) — pengatur waktu pairing ulang ditulis sebagai perilaku terbukti; tes balapan verifikasi OTP sudah ada ([01-auth-account/tests.md](../01-auth-account/tests.md)).
 
 ## 8. Hal terbuka
 
 Tautan: [09-open-items.md](../../09-open-items.md) §OQ.
 
 **Urutan usulan pekerjaan kode** (TDD; rincian di 09, nomor `PK-44.N` mengikuti urutan ini dan bagian P bernomor `PK-44.P`; alur pengerjaan dan penggabungan: [AGENTS.md](../../../AGENTS.md) §3):
-1. Tes balapan verifikasi OTP (tes Concurrency; dua verifikasi serentak kode benar menghasilkan satu token, dua salah serentak menaikkan `attempt_count` tepat atau mengunci tepat di batas). Independen, bisa duluan. Sudah diterapkan: `tests/Concurrency/ParallelOtpVerificationTest.php`.
+1. Tes balapan verifikasi OTP (tes Concurrency; dua verifikasi serentak kode benar menghasilkan satu token, dua salah serentak menaikkan `attempt_count` tepat atau mengunci tepat di batas). Sudah diterapkan: `tests/Concurrency/ParallelOtpVerificationTest.php`.
 2. Database dan antrean service (skema antrean, idempotensi, percobaan; paket penyambung MySQL).
 3. Multi-sesi service.
 4. Kontrak endpoint baru dan callback.

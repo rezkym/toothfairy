@@ -195,6 +195,9 @@ Skrip pendukung hanya ada di `tests/Support/`, tidak ikut kode produksi. Detail 
 | `AuditRetentionLockedReadTest.php` | tanpa skrip (pendengar query + koneksi kedua dalam satu proses: tulis commit tepat di antara snapshot dan kunci) | [10-reports-audit](domains/10-reports-audit/tests.md) |
 | `ParallelPatientOverlapTest.php` | `attempt-overlap-booking.php` | [04-booking](domains/04-booking/tests.md) |
 | `ParallelCallTest.php` | `attempt-call.php` | [05-queue](domains/05-queue/tests.md) |
+| `ParallelOtpVerificationTest.php` | `attempt-otp-verification.php` | [01-auth-account](domains/01-auth-account/tests.md) |
+| `ParallelPatientNikTest.php` | `attempt-same-nik.php` | [01-auth-account](domains/01-auth-account/tests.md) |
+| `PatientNikUniqueMigrationTest.php` | tanpa skrip (migration dijalankan dari test; perintah ubah tabel MySQL langsung commit) | [01-auth-account](domains/01-auth-account/tests.md) |
 | `FactoryNumberingTest.php` | tanpa skrip (factory dipanggil dari test, tanpa transaksi test) | [04-booking](domains/04-booking/tests.md), [06-clinical-records](domains/06-clinical-records/tests.md), [11-admin-settings](domains/11-admin-settings/tests.md) |
 
 Suite ini wajib dijalankan serial dan dengan `phpunit.xml` asli (lihat §Cara menjalankan).
