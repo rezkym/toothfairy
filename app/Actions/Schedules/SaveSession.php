@@ -44,8 +44,8 @@ class SaveSession
     {
         // Identitas dokter dan cabang tidak dapat diubah; baca sebelum transaksi agar snapshot tidak terbentuk sebelum menunggu kunci.
         $stored = $session === null ? null : AppointmentSession::query()->whereKey($session->id)->firstOrFail(['id', 'doctor_id', 'branch_id']);
-        $doctorId = (int) ($stored?->doctor_id ?? $attributes['doctor_id']);
-        $branchId = (int) ($stored?->branch_id ?? $attributes['branch_id']);
+        $doctorId = (int) ($stored === null ? $attributes['doctor_id'] : $stored->doctor_id);
+        $branchId = (int) ($stored === null ? $attributes['branch_id'] : $stored->branch_id);
         // D-633, D-645: pasien sesi yang akan digeser atau dibatalkan dibaca di luar transaksi (alasan di `EnsureNoOverlappingAppointment::patientIdsOfSession`).
         $patientIds = $session !== null && (Arr::hasAny($attributes, ['date', 'start_time', 'end_time']) || $this->requestsCancellation($attributes))
             ? $this->ensureNoOverlappingAppointment->patientIdsOfSession($session) : [];

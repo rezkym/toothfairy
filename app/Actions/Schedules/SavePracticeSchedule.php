@@ -2,6 +2,7 @@
 
 namespace App\Actions\Schedules;
 
+use App\Enums\BranchOpeningState;
 use App\Enums\IsoWeekday;
 use App\Models\Branch;
 use App\Models\Doctor;
@@ -9,7 +10,6 @@ use App\Models\DoctorAssistantAssignment;
 use App\Models\PracticeSchedule;
 use App\Models\User;
 use App\Support\BranchOpeningHours;
-use App\Enums\BranchOpeningState;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;

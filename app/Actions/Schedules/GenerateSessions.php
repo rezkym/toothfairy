@@ -28,10 +28,12 @@ class GenerateSessions
         $now = CarbonImmutable::now('UTC');
         $createdCount = 0;
         // Id cabang dibaca sebelum transaksi, agar kunci cabang dapat diambil tepat sesudah kunci dokter [D-680].
-        $branchIdsByDoctor = PracticeSchedule::query()->issuable()->select('doctor_id', 'branch_id')->distinct()->orderBy('doctor_id')->orderBy('branch_id')
-            ->get()->groupBy('doctor_id')->map(fn (Collection $rows): array => $rows->pluck('branch_id')->map(fn (mixed $id): int => (int) $id)->all());
+        $branchIdsByDoctor = [];
+        foreach (PracticeSchedule::query()->issuable()->select('doctor_id', 'branch_id')->distinct()->orderBy('doctor_id')->orderBy('branch_id')->get() as $row) {
+            $branchIdsByDoctor[(int) $row->doctor_id][] = (int) $row->branch_id;
+        }
         foreach ($branchIdsByDoctor as $doctorId => $branchIds) {
-            $createdCount += DB::transaction(fn (): int => $this->generateForDoctor((int) $doctorId, $branchIds, $now));
+            $createdCount += DB::transaction(fn (): int => $this->generateForDoctor($doctorId, $branchIds, $now));
         }
 
         return $createdCount;
