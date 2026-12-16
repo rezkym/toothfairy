@@ -75,13 +75,14 @@ Versi di kolom kedua adalah batas versi di manifest. Versi persis ada di `compos
 | Toast | `sonner` | `^2.0.0` |
 | Font | `@fontsource-variable/plus-jakarta-sans` (di-host sendiri) | `^5.3.0` |
 | Service WhatsApp | Node 24, `@whiskeysockets/baileys`, `qrcode` | `engines.node >=24`, `7.0.1`, `1.5.4` (tepat, tanpa `^`) |
+| Service WhatsApp, penyambung MySQL | `mysql2`, disetujui dan belum dipasang; hanya di `whatsapp-service/` | `[VERIFIKASI saat tiket]` |
 
 Aturan paket:
 
 - Paket baru hanya boleh ditambah bila ada keputusan tertulis. Pasang satu per satu, jalankan test, dan bila tidak kompatibel berhenti; jangan memakai `--ignore-platform-reqs`. Larangan ini juga ada di `AGENTS.md` di akar repo.
 - Manifest memuat paket di luar tabel di atas: `laravel/tinker`, `laravel/sail`, `laravel/pail`, `laravel/pao`, `laravel/chisel` (terpasang tetapi tidak dipakai), dan di npm `tw-animate-css`, `concurrently`, `@rolldown/plugin-babel`, `babel-plugin-react-compiler`. Pencopotan paket yang tidak dipakai adalah pekerjaan kode terpisah (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)).
 - TypeScript tidak dinaikkan melewati versi yang dibawa kit (`^5.7.2`).
-- Paket npm penyambung MySQL untuk service WhatsApp sudah disetujui. Nama persisnya `[VERIFIKASI saat tiket]` dan wajib dicatat di tabel ini sebelum dipasang.
+- Paket npm penyambung MySQL untuk service WhatsApp adalah `mysql2` (disetujui, belum dipasang, hanya di `whatsapp-service/`); versinya `[VERIFIKASI saat tiket]`.
 - Data Table memakai TanStack untuk tabel daftar. Pola, pengecualian, dan konfigurasi per daftar ada di [design/04-components/04-data-table](design/04-components/04-data-table.md).
 - Token font, token warna, dan komponen toast tidak didefinisikan di sini: lihat [design/02-design-tokens](design/02-design-tokens.md) dan [design/04-components/05-overlays-feedback](design/04-components/05-overlays-feedback.md).
 
@@ -109,7 +110,7 @@ Aturan yang diputuskan dan belum diikuti aplikasi (pekerjaan kode terpisah):
 - Satu program Node memegang banyak sesi: nomor utama aplikasi (OTP) dan satu nomor per cabang (pemberitahuan).
 - Service memiliki antrean dan database sendiri (database terpisah di server MySQL yang sama). Idempotensi `request_id` disimpan di database, ada jeda antarpesan per nomor, OTP didahulukan, dan service melapor ke Laravel lewat callback ber-HMAC.
 - Coba ulang OTP pindah ke service: langsung, lalu +5 detik, lalu +15 detik. Retry di Job Laravel tidak menjadi aturan.
-- Nama database, variabel env, dan paket penyambung MySQL `[VERIFIKASI saat tiket]`. Kebutuhan memori banyak sesi `[VERIFIKASI]` dengan pengukuran.
+- Nama database, variabel env, dan versi paket `mysql2` `[VERIFIKASI saat tiket]`. Kebutuhan memori banyak sesi `[VERIFIKASI]` dengan pengukuran.
 
 Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Rancangan dan kontrak endpoint ada di [12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md) dan [backend](domains/12-whatsapp-service/backend.md). Alur OTP dari sisi pasien: [01-auth-account/spec](domains/01-auth-account/spec.md).
 
@@ -420,4 +421,4 @@ Keputusan dan alasannya ada di berkas terpisah: [02-architecture-keputusan.md](0
 - [OQ-15](09-open-items.md#oq-15) — Kontrak API final (versi paket sudah terkunci di manifest): [09-open-items](09-open-items.md#oq).
 - [OQ-111](09-open-items.md#oq-111) — Risiko sesi login database pada permintaan paralel (ukur frekuensinya dulu, lalu putuskan): [09-open-items](09-open-items.md#oq).
 - Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)): seeder patuh aturan jadwal dan pendaftaran baru; service WhatsApp banyak sesi, database dan antrean sendiri, coba ulang OTP di service, pemberitahuan WhatsApp; masa simpan catatan aktivitas per kelompok; pencopotan paket tak terpakai.
-- `[VERIFIKASI saat tiket]`: nama paket npm penyambung MySQL service, nama database dan variabel env service, dan kebutuhan memori banyak sesi WhatsApp.
+- `[VERIFIKASI saat tiket]`: versi paket npm `mysql2` service, nama database dan variabel env service, dan kebutuhan memori banyak sesi WhatsApp.

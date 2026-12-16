@@ -184,7 +184,7 @@ Catatan ID: OPS-06 dihapus. OPS-07 dan OPS-09 dimiliki [11-admin-settings](../11
 - Idempotensi berbasis `request_id` di database (tahan restart): `request_id` sama setelah restart tidak mengirim dua kali.
 - Jeda minimal per nomor pengirim; OTP didahulukan di nomor utama; "Kirim sekarang" memajukan pesan ke depan antrean nomor itu tetapi tetap lewat jeda minimal.
 - Isi pesan di database service dihapus begitu `accepted_by_client` atau gagal final; untuk OTP, kolom isi dikosongkan saat selesai sehingga kode tidak tersimpan polos lebih lama dari antrean aktifnya.
-- Paket penyambung MySQL untuk Node disetujui user; nama paket `[VERIFIKASI saat tiket]` (contoh kandidat: `mysql2`), wajib dicatat di [02-architecture.md](../../02-architecture.md) §Stack sebelum dipasang.
+- Paket penyambung MySQL untuk Node adalah `mysql2` (D-704), disetujui user, belum dipasang, dan hanya dipasang di `whatsapp-service/`; tercatat di [02-architecture.md](../../02-architecture.md) §Stack. Versinya `[VERIFIKASI saat tiket]`.
 
 **4.14 Callback service ke Laravel**
 - Dua jenis laporan: `message.final` (hasil akhir) dan `session.state` (perubahan status sambungan), ditandatangani HMAC dengan secret yang sama, hanya terjangkau jaringan internal.
@@ -299,6 +299,7 @@ Definisi lain: `request_id` = UUID satu permintaan kirim (sama untuk semua perco
 - D-571 — Nama pasien dan cabang di halaman Antrean pesan dipetakan aplikasi utama dari data pendaftaran lewat `request_id`; service tidak menyimpan nama; alasan: keputusan user 13 Des 2026 (salinan data pribadi lebih sedikit dan nama selalu terbaru).
 - D-483 — service punya antrean dan database sendiri, idempotensi `request_id` di database, jeda per nomor, OTP didahulukan, callback ber-HMAC: idempotensi harus tahan restart dan jeda diatur di satu tempat.
 - D-484 — tanpa panduan darurat nomor diblokir, tanpa allowlist, sesi lokal tanpa cadangan: pilihan user.
+- D-704 — penyambung MySQL service WhatsApp adalah `mysql2`, dipasang hanya di `whatsapp-service/`, dengan database terpisah di server MySQL yang sama dengan aplikasi; versi paket, nama database, dan variabel env tetap ditetapkan saat tiket; alasan: akun layanan yang tersambung ke internet lewat pustaka WhatsApp tidak resmi hanya bisa membuka antrean pesan, bukan rekam medis, dan tabel aplikasi diatur migrasi Laravel sedangkan tabel antrean diatur layanan, sehingga keduanya tidak saling merusak (keputusan user 17 Des 2026).
 - D-471 — cakupan test WhatsApp ditulis tanpa jumlah tetap; test job kirim OTP lupa sandi di domain ini: jumlah kasus cepat usang.
 - D-473 (12.23) — pengatur waktu pairing ulang ditulis sebagai perilaku terbukti; tes balapan verifikasi OTP sudah ada ([01-auth-account/tests.md](../01-auth-account/tests.md)).
 
@@ -325,7 +326,7 @@ P. Pemicu dan pop-up "Kirim WhatsApp" di enam aksi petugas serta kiriman otomati
 
 **Terbuka teknis** (diputuskan saat tiket, `[VERIFIKASI saat tiket]`):
 - angka jeda antarpesan per nomor dan jumlah maksimum per menit (prinsip: bergiliran, sekitar 30 pesan dalam sekitar 2 menit);
-- nama paket penyambung MySQL, nama database dan variabel env service (contoh pola `WHATSAPP_DB_*`);
+- versi paket `mysql2`, nama database dan variabel env service (contoh pola `WHATSAPP_DB_*`);
 - ukuran memori banyak sesi;
 - bentuk tabel catatan pengiriman (perluasan `whatsapp_delivery_attempts` atau tabel baru; FK `otp_challenge_id` wajib saat ini);
 - nama final endpoint dan status pesan di service.
