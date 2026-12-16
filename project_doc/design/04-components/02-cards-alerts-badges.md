@@ -84,7 +84,7 @@ Hanya `danger` diumumkan segera (`role="alert"`); yang lain `role="status"` (`al
 
 | Tempat | Susunan | Kelas |
 |---|---|---|
-| Dashboard petugas (`pages/staff/dashboard.tsx:135–154`) | label di dalam cip putih (`rounded-lg bg-card px-2.5 py-1 text-xs font-semibold shadow-xs`) di kiri atas; angka rata kanan `text-3xl font-semibold tracking-tight tabular-nums`; `Card` `gap-3 border-0 bg-muted p-3 md:p-4` | grid `grid-cols-2 gap-3 md:grid-cols-4 md:gap-4` |
+| Dashboard petugas (`pages/staff/dashboard.tsx:135–153`) | label di dalam cip putih (`rounded-lg bg-card px-2.5 py-1 text-xs font-semibold shadow-xs`) di kiri atas; angka rata kanan `text-3xl font-semibold tracking-tight tabular-nums`; `Card` `gap-3 border-0 bg-muted p-3 md:p-4` | grid `grid-cols-2 gap-3 md:grid-cols-4 md:gap-4` |
 | Antrean petugas (`pages/staff/queue/show.tsx:381–396`) | label `text-sm text-muted-foreground` di atas angka `text-2xl font-bold tabular-nums`; `Card` `gap-0 border-0 bg-muted p-4` | grid `grid-cols-2 gap-3 md:grid-cols-4` |
 | Laporan (`pages/staff/reports/index.tsx:175–211`) | sama dengan antrean petugas; `Card` memakai `max-md:last:odd:col-span-2` (`:204`) sehingga kartu ganjil terakhir melebar dua kolom di ponsel; angka diformat `toLocaleString('id-ID')` | dua grup: "Pendaftaran" (lima kartu) `grid-cols-2 gap-3 md:gap-4` ditambah `md:grid-cols-5` (`:109–114,199`) dan "Pasien" (dua kartu) `grid-cols-2 gap-3 md:gap-4` (`:116–121,199`) |
 

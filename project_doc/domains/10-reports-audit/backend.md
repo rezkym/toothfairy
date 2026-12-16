@@ -207,7 +207,7 @@ Superadmin melihat catatan `medical-*` hanya sebagai metadata (siapa, kapan, apa
 |---|---|
 | `id`, `created_at` (ISO), `log_name`, `log_label`, `description`, `action_label` | Label dari `lang/id/audit-log.php` (`logs` dan `actions`); nilai asli dipakai bila tidak ada label |
 | `causer` | `{id, name}` atau `null` (tamu atau bukan akun) |
-| `subject` | `{type_label, id}` atau `null`; label tipe dari `audit-log.subjects`, cadangan `Objek lain` (`:90–98`) |
+| `subject` | `{type_label, id}` atau `null`; label tipe dari `audit-log.subjects`, cadangan `Objek lain` (`:95–103`) |
 | `detail` | `{restricted, info, before, after, changed_fields}` |
 
 Aturan `detail` (whitelist, tolak secara bawaan):
