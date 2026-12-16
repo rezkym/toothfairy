@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import type { ReactNode, RefObject } from 'react';
+import type { ReactNode } from 'react';
 import { MarkNoShowDialog } from '@/components/queue/mark-no-show-dialog';
 import type { MarkNoShowTarget } from '@/components/queue/mark-no-show-dialog';
 
@@ -12,7 +12,8 @@ export function useNoShowDialog({
     fallback,
     onOpenChange,
 }: {
-    fallback: RefObject<HTMLElement | null>;
+    /** Tujuan fokus bila pemicu sudah hilang; dibaca saat dialog tertutup, jadi boleh bergantung pada keadaan terbaru. */
+    fallback: () => HTMLElement | null | undefined;
     onOpenChange?: (open: boolean) => void;
 }): {
     open: (target: MarkNoShowTarget, trigger: HTMLElement) => void;
@@ -44,7 +45,7 @@ export function useNoShowDialog({
 
                     (origin?.isConnected === true
                         ? origin
-                        : fallback.current
+                        : fallback()
                     )?.focus();
                 }}
             />

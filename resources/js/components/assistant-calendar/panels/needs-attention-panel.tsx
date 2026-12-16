@@ -39,7 +39,7 @@ export function NeedsAttentionPanel({
     const appointments = needsAttention?.appointments;
     const body = useRef<HTMLDivElement>(null);
     const noShow = useNoShowDialog({
-        fallback: body,
+        fallback: () => body.current,
         onOpenChange: onDialogOpenChange,
     });
 

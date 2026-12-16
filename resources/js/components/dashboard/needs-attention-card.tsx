@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { useRef } from 'react';
+import type { RefObject } from 'react';
 import { NeedsAttentionAppointmentList } from '@/components/dashboard/needs-attention-appointment-list';
 import { useNoShowDialog } from '@/components/dashboard/use-no-show-dialog';
 import { NeedsAttentionSessionList } from '@/components/dashboard/needs-attention-session-list';
@@ -18,15 +19,23 @@ import type { NeedsAttention } from '@/types/needs-attention';
  */
 export function NeedsAttentionCard({
     needsAttention,
+    focusFallback,
 }: {
     needsAttention: NeedsAttention;
+    /**
+     * Tujuan fokus setelah dialog Tandai Tidak Hadir ditutup bila kartunya sudah hilang karena baris terakhir ditangani (wadah isi halaman,
+     * design/06-accessibility.md §Fokus keyboard). Kartu kosong tidak merender apa pun yang terlihat, tetapi dialognya tetap terpasang.
+     */
+    focusFallback?: RefObject<HTMLElement | null>;
 }) {
     const { sessions, appointments } = needsAttention;
     const alertRef = useRef<HTMLDivElement>(null);
-    const noShow = useNoShowDialog({ fallback: alertRef });
+    const noShow = useNoShowDialog({
+        fallback: () => alertRef.current ?? focusFallback?.current,
+    });
 
     if (attentionTotal(needsAttention) === 0) {
-        return null;
+        return <>{noShow.dialog}</>;
     }
 
     return (

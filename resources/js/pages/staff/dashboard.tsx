@@ -1,5 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
+import { useRef } from 'react';
 import { NeedsAttentionCard } from '@/components/dashboard/needs-attention-card';
 import { TodaySessionList } from '@/components/dashboard/today-session-list';
 import type { DashboardSession } from '@/components/dashboard/today-session-list';
@@ -58,12 +59,19 @@ export default function Dashboard({
     const { auth } = usePage().props;
     const permissions = auth.user.permissions;
     const canManageQueue = permissions.includes('queue.manage');
+    // Tujuan fokus bila kartu "perlu ditangani" hilang saat dialognya ditutup; pola wadah isi `pages/staff/appointments/show.tsx:44-49`.
+    const contentRef = useRef<HTMLDivElement>(null);
 
     return (
         <>
             <Head title="Dashboard" />
 
-            <div className="space-y-6 md:space-y-8">
+            <div
+                ref={contentRef}
+                tabIndex={-1}
+                data-test="dashboard-content"
+                className="space-y-6 outline-hidden md:space-y-8"
+            >
                 <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                     {/* <1024px h1 ada di top bar (D-46); h1 ini hanya ≥1024px. */}
                     <h1 className="hidden text-2xl font-semibold lg:block">
@@ -116,7 +124,10 @@ export default function Dashboard({
                 )}
 
                 {needsAttention !== undefined && (
-                    <NeedsAttentionCard needsAttention={needsAttention} />
+                    <NeedsAttentionCard
+                        needsAttention={needsAttention}
+                        focusFallback={contentRef}
+                    />
                 )}
 
                 {/* Kartu angka (design/04-components/02-cards-alerts-badges.md §5): 4 kolom ≥768px, 2×2 ponsel. */}
