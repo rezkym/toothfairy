@@ -119,7 +119,7 @@ Urutan jalan gelombang 3 (paling banyak dua mandor bersamaan): paket `G3-pasien`
 | PK-23 | Lama sesi tidak melebihi jam praktik (digabung dengan PK-24) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | di staging |
 | PK-24 | Aturan toleransi pasien terlambat (digabung dengan PK-23) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | di staging |
 | PK-25 | Slot terbit dan generator hanya sesi mendatang | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | di staging |
-| PK-26 | Ubah jadwal membatalkan sesi kosong | Jadwal, sesi, dan pendaftaran | G3 | G3-jadwal | PK-22, PK-25, PK-15 (bagian pembatalan saat jam buka menyempit), PK-58 (bagian syarat di dalam jam buka) | belum |
+| PK-26 | Ubah jadwal membatalkan sesi kosong | Jadwal, sesi, dan pendaftaran | G3 | G3-jadwal | PK-22, PK-25, PK-15 (bagian pembatalan saat jam buka menyempit), PK-58 (bagian syarat di dalam jam buka) | di pre-staging |
 | PK-27 | Sesi tidak batal bila ada pasien diperiksa (digabung dengan PK-28a dan PK-28b) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | di staging |
 | PK-28a | Sesi batal membatalkan pendaftaran otomatis (digabung dengan PK-27) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | di staging |
 | PK-28b | Notifikasi website dan daftar terdampak sesi batal (digabung dengan PK-27) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | di staging |
@@ -133,7 +133,7 @@ Urutan jalan gelombang 3 (paling banyak dua mandor bersamaan): paket `G3-pasien`
 | PK-35 | Tidak Hadir mengembalikan kuota seketika | Jadwal, sesi, dan pendaftaran | G2 | G2-antrean | — | di staging |
 | PK-36 | Ringkasan antrean publik hanya-baca | Jadwal, sesi, dan pendaftaran | G2 | G2-antrean | — | di staging |
 | PK-37 | Rumus Terlambat dan lewat jam praktik (bagian d ke PK-33, bagian e ke PK-38) | Jadwal, sesi, dan pendaftaran | G4 | ditetapkan sebelum gelombang dimulai | PK-30 (bagian rumus Terlambat dan tampilan jadwal mundur), PK-33 (bagian tanda Melewati jam praktik) | belum |
-| PK-38 | Pasien tersisa setelah sesi lewat (termasuk PK-37 bagian e) | Jadwal, sesi, dan pendaftaran | G3 | G3-jadwal | PK-33 | belum |
+| PK-38 | Pasien tersisa setelah sesi lewat (termasuk PK-37 bagian e) | Jadwal, sesi, dan pendaftaran | G3 | G3-jadwal | PK-33 | di pre-staging |
 | PK-39 | Laporan empat angka keterlambatan | Jadwal, sesi, dan pendaftaran | G4 | ditetapkan sebelum gelombang dimulai | PK-30 (bagian dua angka jadwal mundur) | belum |
 | PK-40 | Penguncian optimistis simpanan klinis | Klinis dan odontogram | G6 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-41 | Test Browser tombol Spasi kalender | Klinis dan odontogram | G6 | ditetapkan sebelum gelombang dimulai | — | belum |
@@ -169,7 +169,7 @@ Urutan jalan gelombang 3 (paling banyak dua mandor bersamaan): paket `G3-pasien`
 | PK-55 | Bersih-bersih T-C | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-56 | Pecah test kebocoran, lepas component | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-57 | Seeder patuh aturan dan isi ulang basis data | Desain dan engineering | Terakhir | ditetapkan sebelum gelombang dimulai | PK-15, PK-58, PK-22, PK-24, PK-31 | belum |
-| PK-58 | Sesi wajib di dalam jam buka cabang | Jadwal, sesi, dan pendaftaran | G3 | G3-jadwal | PK-15 | belum |
+| PK-58 | Sesi wajib di dalam jam buka cabang | Jadwal, sesi, dan pendaftaran | G3 | G3-jadwal | PK-15 | di pre-staging |
 | PK-59 | Urutan aria-describedby galat lalu bantuan di form delegasi dan isian kuota | Desain dan engineering | G2 | G2-cabang | — | di staging |
 | PK-60 | Policy persetujuan perubahan rekam medis memakai titik keputusan peran VisitPolicy | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-61 | Keterangan "Terakhir diubah" tabel kuota cabang pindah ke bawah nama cabang | Desain dan engineering | G3 | G3-mundur | — | belum |
