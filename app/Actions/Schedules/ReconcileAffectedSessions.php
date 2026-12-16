@@ -134,8 +134,10 @@ class ReconcileAffectedSessions
         $upcoming = $this->upcoming()->where('branch_id', $after->id)->get();
         $affected = $upcoming->filter(fn (AppointmentSession $session): bool => $this->branchOpeningHours->isNarrowedOn($before, $after, ClinicClock::toBranchTimezone($session->starts_at, $after->timezone))
             && $this->sessionAttentionAssessment->isOutsideOpeningHours($session, $after));
-        // Sesi bertanda jam buka yang tidak terkena lagi: dinilai ulang (D-670); sesi bertanda alasan lain bukan urusan jalur ini.
-        $marked = $upcoming->filter(fn (AppointmentSession $session): bool => $session->attention_reason === SessionAttentionReason::OutsideOpeningHours
+        // Sesi bertanda jam buka yang tidak terkena lagi dinilai ulang (D-670); begitu pula yang bertanda pattern_changed dan belum digeser,
+        // karena slot terbitnya bisa dianggap hilang hanya akibat tanggalnya tutup (D-672, D-681). Alasan lain bukan urusan jalur ini.
+        $marked = $upcoming->filter(fn (AppointmentSession $session): bool => ($session->attention_reason === SessionAttentionReason::OutsideOpeningHours
+            || ($session->attention_reason === SessionAttentionReason::PatternChanged && ! $this->sessionAttentionAssessment->isShiftedFromIssuedSlot($session)))
             && ! in_array($session->id, $affected->modelKeys(), true));
         $resolved = $this->reassess($marked, collect([$after])->keyBy('id'));
         // Sesi dokter yang baru muncul sesudah daftar dokter dibaca: kunci dokternya harus diambil sebelum cabang, jadi mulai dari awal.

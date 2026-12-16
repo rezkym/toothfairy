@@ -12,7 +12,9 @@ use App\Models\ScheduleException;
  * Satu-satunya tempat sesi berpasien dinilai "masih perlu ditangani" (domains/03-schedule-sessions/spec.md §Perubahan pola jadwal mingguan;
  * D-670, D-672). Jalur yang memasang penanda dan jalur yang mengosongkannya (`ReconcileAffectedSessions`, `SaveSession`) memakai penilaian
  * yang sama, bukan aturan kedua. Tiga penilaian: (1) di luar jam buka cabang pada tanggal lokalnya, (2) tanggal lokalnya punya pengecualian
- * dokter (hanya sesi hasil jadwal), (3) jadwalnya nonaktif atau slot terbitnya tidak ada lagi di pola sekarang (hanya sesi hasil jadwal).
+ * dokter (hanya sesi hasil jadwal), (3) jadwalnya nonaktif atau slot terbitnya tidak ada lagi di pola sekarang (hanya sesi hasil jadwal dan
+ * belum digeser petugas, `isShiftedFromIssuedSlot`). Tanggal libur dokter ditulis di satu predikat (`isOnDoctorExceptionDate`); jalur
+ * pemasang menyaring tanggalnya lewat query sebelum memakai predikat yang sama.
  */
 class SessionAttentionAssessment
 {
@@ -38,6 +40,18 @@ class SessionAttentionAssessment
             && in_array(ClinicClock::toBranchTimezone($session->starts_at, $branch->timezone)->toDateString(), $exceptionDates, true);
     }
 
+    /**
+     * Sesi hasil jadwal yang jam mulai atau jam selesainya kini berbeda dari slot terbitnya: petugas sudah menggesernya. Geser adalah
+     * keputusan petugas [D-671], jadi penilaian 3 tidak dipakai untuk sesi ini saat menilai ulang penanda yang sudah ada [D-672]. Sesi manual
+     * tidak punya slot terbit dan tidak pernah dianggap digeser.
+     */
+    public function isShiftedFromIssuedSlot(AppointmentSession $session): bool
+    {
+        return $session->practice_schedule_id !== null && $session->issued_starts_at !== null && $session->issued_ends_at !== null
+            && ($session->starts_at->getTimestamp() !== $session->issued_starts_at->getTimestamp()
+                || $session->ends_at->getTimestamp() !== $session->issued_ends_at->getTimestamp());
+    }
+
     /** Penilaian 3, bagian pola: slot terbit sesi tidak dihasilkan lagi oleh pola jadwal sekarang [D-681]. `$schedule->branch` wajib memuat jam buka. */
     public function hasLostIssuedSlot(PracticeSchedule $schedule, AppointmentSession $session): bool
     {
@@ -56,7 +70,8 @@ class SessionAttentionAssessment
 
     /**
      * Alasan sesi bertanda yang berlaku sekarang, atau null bila sudah beres. Alasan yang tersimpan dipertahankan selama masih berlaku;
-     * bila tidak, diambil yang pertama berlaku menurut urutan 1 luar jam buka, 2 pengecualian dokter, 3 jadwal [D-672].
+     * bila tidak, diambil yang pertama berlaku menurut urutan 1 luar jam buka, 2 pengecualian dokter, 3 jadwal [D-672]. Penilaian 3 tidak
+     * dipakai untuk sesi yang sudah digeser.
      *
      * @param  list<string>  $exceptionDates  tanggal pengecualian dokter sesi itu di cabang itu
      */
@@ -65,7 +80,7 @@ class SessionAttentionAssessment
         $applicable = array_values(array_filter([
             $this->isOutsideOpeningHours($session, $branch) ? SessionAttentionReason::OutsideOpeningHours : null,
             $this->isOnDoctorExceptionDate($session, $branch, $exceptionDates) ? SessionAttentionReason::DoctorException : null,
-            $schedule === null ? null : $this->scheduleReason($schedule, $session),
+            $schedule === null || $this->isShiftedFromIssuedSlot($session) ? null : $this->scheduleReason($schedule, $session),
         ]));
 
         return in_array($session->attention_reason, $applicable, true) ? $session->attention_reason : ($applicable[0] ?? null);
@@ -82,9 +97,9 @@ class SessionAttentionAssessment
         }
 
         $date = ClinicClock::toBranchTimezone($session->starts_at, $session->branch->timezone)->toDateString();
-        $hasException = ScheduleException::query()->where('doctor_id', $session->doctor_id)->where('branch_id', $session->branch_id)
-            ->where('date', $date)->exists();
+        $exceptions = ScheduleException::query()->where('doctor_id', $session->doctor_id)->where('branch_id', $session->branch_id)->where('date', $date)->get();
+        $exceptionDates = array_values($exceptions->map(fn (ScheduleException $exception): string => $exception->date->toDateString())->all());
 
-        return $hasException ? SessionAttentionReason::DoctorException : null;
+        return $this->isOnDoctorExceptionDate($session, $session->branch, $exceptionDates) ? SessionAttentionReason::DoctorException : null;
     }
 }
