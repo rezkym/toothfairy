@@ -298,3 +298,165 @@ it('PK-26: jumlah bacaan pemicu jam buka tidak bertambah dengan jumlah sesi atau
 
     expect($reads(10))->toBe($reads(2));
 });
+
+// ------------------------------------------------------------------ penyebab dibatalkan: penanda dikosongkan (D-670)
+
+it('PK-26, D-670: jam buka salah isi lalu dibetulkan mengosongkan penanda sesi yang kini di dalam jam buka; sesi lain yang masih di luar tetap bertanda', function () {
+    [$monday, $tuesday] = [($this->session)('2026-12-28', '15:00', '16:00'), ($this->session)('2026-12-29', '19:00', '20:00')];
+    ($this->book)($monday);
+    ($this->book)($tuesday);
+    // Admin salah mengisi Senin sampai 12.00 (seharusnya 21.00); Selasa memang diperpendek ke 16.00.
+    ($this->saveWeekly)([1 => ['07:00', '12:00'], 2 => ['07:00', '16:00']])->assertRedirect()->assertSessionHasNoErrors();
+    expect([($this->is)($monday), ($this->is)($tuesday)])->toBe([MARKED, MARKED]);
+
+    ($this->saveWeekly)([2 => ['07:00', '16:00']])->assertRedirect()->assertSessionHasNoErrors();
+
+    // Pengosongan tidak menaikkan queue_version (tetap v0) dan tidak menulis catatan aktivitas sesi.
+    expect([($this->is)($monday), ($this->is)($tuesday)])->toBe([UNTOUCHED, MARKED])
+        ->and(Activity::query()->where('subject_type', (new AppointmentSession)->getMorphClass())->count())->toBe(0);
+});
+
+it('PK-26, D-670: sesi yang sudah bersih dan terkena lagi (jam buka diperpendek lagi) ditandai kembali', function () {
+    $session = ($this->session)('2026-12-28', '15:00', '16:00');
+    ($this->book)($session);
+    ($this->saveWeekly)([1 => ['07:00', '12:00']])->assertRedirect();
+    ($this->saveWeekly)([])->assertRedirect();
+    expect(($this->is)($session))->toBe(UNTOUCHED);
+
+    ($this->saveWeekly)([1 => ['07:00', '12:00']])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(($this->is)($session))->toBe(MARKED);
+});
+
+it('PK-26, D-670: pengecualian jam buka tutup yang dihapus mengosongkan penanda sesi berpasien tanggal itu', function () {
+    $session = ($this->session)('2026-12-28', '15:00', '16:00');
+    ($this->book)($session);
+    $this->actingAs($this->admin)->postJson(($this->exceptionUrl)(), ($this->closed)('2026-12-28'))->assertRedirect()->assertSessionHasNoErrors();
+    expect(($this->is)($session))->toBe(MARKED);
+
+    $this->deleteJson(($this->exceptionUrl)(BranchOpeningException::query()->sole()))->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(($this->is)($session))->toBe(UNTOUCHED);
+});
+
+it('PK-26, D-670: jam buka yang dilebarkan tidak menyentuh sesi bertanda alasan lain', function () {
+    $schedule = PracticeSchedule::factory()->create(['doctor_id' => $this->sari->id, 'branch_id' => $this->padang->id, 'start_time' => '09:00:00', 'end_time' => '11:00:00', 'session_duration_minutes' => 60]);
+    $session = ($this->session)('2026-12-28', '15:00', '16:00', ['practice_schedule_id' => $schedule->id, 'attention_reason' => 'pattern_changed']);
+    ($this->book)($session);
+    $this->padang->openingHours()->where('day_of_week', 1)->update(['closes_at' => '12:00']);
+
+    ($this->saveWeekly)([])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect($session->refresh()->getRawOriginal('attention_reason'))->toBe('pattern_changed');
+});
+
+it('PK-26, D-672: sesi belum digeser bertanda outside_opening_hours yang slot terbit jadwalnya sudah hilang berganti menjadi pattern_changed, bukan hilang dari kartu', function () {
+    $schedule = PracticeSchedule::factory()->create(['doctor_id' => $this->sari->id, 'branch_id' => $this->padang->id, 'day_of_week' => 2, 'start_time' => '09:00:00', 'end_time' => '11:00:00', 'session_duration_minutes' => 60]);
+    // Sesi Senin 15.00 belum digeser (slot terbitnya 15.00 juga) dan tidak ada di pola Selasa; jam buka Senin dibetulkan sehingga sesi itu kembali di dalam jam buka.
+    $session = ($this->session)('2026-12-28', '15:00', '16:00', ['practice_schedule_id' => $schedule->id, 'attention_reason' => 'outside_opening_hours']);
+    ($this->book)($session);
+    $this->padang->openingHours()->where('day_of_week', 1)->update(['closes_at' => '12:00']);
+
+    ($this->saveWeekly)([])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect($session->refresh()->getRawOriginal('attention_reason'))->toBe('pattern_changed');
+});
+
+it('PK-26, D-670, D-672: sesi hasil jadwal yang sudah digeser ke dalam jam buka tidak kembali ke kartu saat jam buka salah isi lalu dibetulkan', function () {
+    // Contoh A. Jadwal Senin 17.00-18.00; jam buka Senin diperpendek ke 16.00 sehingga sesi 17.00 berpasien ditandai, lalu petugas menggesernya ke 15.00.
+    $schedule = PracticeSchedule::factory()->create(['doctor_id' => $this->sari->id, 'branch_id' => $this->padang->id, 'day_of_week' => 1, 'start_time' => '17:00:00', 'end_time' => '18:00:00', 'session_duration_minutes' => 60]);
+    $session = ($this->session)('2026-12-28', '17:00', '18:00', ['practice_schedule_id' => $schedule->id]);
+    ($this->book)($session);
+    $reason = fn (): ?string => $session->refresh()->getRawOriginal('attention_reason');
+    ($this->saveWeekly)([1 => ['07:00', '16:00']])->assertRedirect()->assertSessionHasNoErrors();
+    $afterShortened = $reason();
+    $this->actingAs($this->sari->user)->patchJson(route('staff.sessions.update', $session), ['start_time' => '15:00', 'end_time' => '16:00'])->assertRedirect()->assertSessionHasNoErrors();
+    $afterShift = $reason();
+    // Admin salah mengisi Senin sampai 12.00, lalu membetulkannya ke 16.00: sesi 15.00 sudah di dalam jam buka dan polanya tidak pernah diubah.
+    ($this->saveWeekly)([1 => ['07:00', '12:00']])->assertRedirect()->assertSessionHasNoErrors();
+    $afterMistake = $reason();
+    ($this->saveWeekly)([1 => ['07:00', '16:00']])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect([$afterShortened, $afterShift, $afterMistake, $reason()])->toBe(['outside_opening_hours', null, 'outside_opening_hours', null]);
+});
+
+it('PK-26, D-670, D-672: sesi yang digeser setelah pola jadwal diubah tidak kembali ke kartu sebagai pattern_changed saat jam buka dibetulkan', function () {
+    // Contoh B. Pola Senin 09.00 diubah ke Selasa: sesi Senin 09.00 berpasien ditandai pattern_changed; petugas menggesernya ke 15.00.
+    $schedule = PracticeSchedule::factory()->create(['doctor_id' => $this->sari->id, 'branch_id' => $this->padang->id, 'day_of_week' => 1, 'start_time' => '09:00:00', 'end_time' => '10:00:00', 'session_duration_minutes' => 60]);
+    $session = ($this->session)('2026-12-28', '09:00', '10:00', ['practice_schedule_id' => $schedule->id]);
+    ($this->book)($session);
+    $reason = fn (): ?string => $session->refresh()->getRawOriginal('attention_reason');
+    $this->actingAs($this->sari->user)->patchJson(route('staff.schedules.update', $schedule), ['day_of_week' => 2])->assertRedirect()->assertSessionHasNoErrors();
+    $afterPattern = $reason();
+    $this->actingAs($this->sari->user)->patchJson(route('staff.sessions.update', $session), ['start_time' => '15:00', 'end_time' => '16:00'])->assertRedirect()->assertSessionHasNoErrors();
+    $afterShift = $reason();
+    // Jam buka Senin salah diisi sampai 12.00, lalu dibetulkan ke 21.00.
+    ($this->saveWeekly)([1 => ['07:00', '12:00']])->assertRedirect()->assertSessionHasNoErrors();
+    $afterMistake = $reason();
+    ($this->saveWeekly)([])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect([$afterPattern, $afterShift, $afterMistake, $reason()])->toBe(['pattern_changed', null, 'outside_opening_hours', null]);
+});
+
+it('PK-26, D-670, D-672: tanggal tutup yang dihapus menilai ulang sesi yang penandanya tertimpa pattern_changed karena slotnya dianggap hilang di tanggal tutup', function () {
+    // Contoh C. Admin keliru menutup 28 Desember; sesi 09.00 berpasien ditandai jam buka. Petugas memperpanjang jadwal Senin dari 11.00 ke 12.00.
+    $schedule = PracticeSchedule::factory()->create(['doctor_id' => $this->sari->id, 'branch_id' => $this->padang->id, 'day_of_week' => 1, 'start_time' => '09:00:00', 'end_time' => '11:00:00', 'session_duration_minutes' => 60]);
+    $session = ($this->session)('2026-12-28', '09:00', '10:00', ['practice_schedule_id' => $schedule->id]);
+    ($this->book)($session);
+    $reason = fn (): ?string => $session->refresh()->getRawOriginal('attention_reason');
+    $this->actingAs($this->admin)->postJson(($this->exceptionUrl)(), ($this->closed)('2026-12-28'))->assertRedirect()->assertSessionHasNoErrors();
+    $afterClosed = $reason();
+    $this->actingAs($this->sari->user)->patchJson(route('staff.schedules.update', $schedule), ['end_time' => '12:00'])->assertRedirect()->assertSessionHasNoErrors();
+    $afterExtended = $reason();
+
+    // Slot 09.00 masih ada di pola dan cabang sudah buka lagi: tidak ada yang perlu dikerjakan.
+    $this->actingAs($this->admin)->deleteJson(($this->exceptionUrl)(BranchOpeningException::query()->sole()))->assertRedirect()->assertSessionHasNoErrors();
+
+    expect([$afterClosed, $afterExtended, $reason()])->toBe(['outside_opening_hours', 'pattern_changed', null]);
+});
+
+it('PK-26, D-672: sesi yang sudah digeser dan bertanda pattern_changed tetap bertanda saat jam buka berubah tanpa mengenai sesi itu', function () {
+    // Sesi Senin 09.00 berpasien digeser ke 15.00; pola kemudian diubah ke Selasa sehingga baris muncul sebagai pattern_changed (penilaian menurut slot asal, D-681).
+    $schedule = PracticeSchedule::factory()->create(['doctor_id' => $this->sari->id, 'branch_id' => $this->padang->id, 'day_of_week' => 1, 'start_time' => '09:00:00', 'end_time' => '10:00:00', 'session_duration_minutes' => 60]);
+    $session = ($this->session)('2026-12-28', '09:00', '10:00', ['practice_schedule_id' => $schedule->id]);
+    ($this->book)($session);
+    $reason = fn (): ?string => $session->refresh()->getRawOriginal('attention_reason');
+    $this->actingAs($this->sari->user)->patchJson(route('staff.sessions.update', $session), ['start_time' => '15:00', 'end_time' => '16:00'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($this->sari->user)->patchJson(route('staff.schedules.update', $schedule), ['day_of_week' => 2])->assertRedirect()->assertSessionHasNoErrors();
+    $afterPattern = $reason();
+    // Jam buka Senin diubah ke 20.00 lalu 21.00; sesi 15.00 tidak terkena dan penandanya bukan urusan jalur jam buka.
+    ($this->saveWeekly)([1 => ['07:00', '20:00']])->assertRedirect()->assertSessionHasNoErrors();
+    $afterNarrowed = $reason();
+    ($this->saveWeekly)([1 => ['07:00', '21:00']])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect([$afterPattern, $afterNarrowed, $reason()])->toBe(['pattern_changed', 'pattern_changed', 'pattern_changed']);
+});
+
+it('PK-26, D-670: jumlah bacaan simpanan jam buka tidak bertambah dengan jumlah sesi bertanda yang dikosongkan', function () {
+    $schedule = PracticeSchedule::factory()->create(['doctor_id' => $this->sari->id, 'branch_id' => $this->padang->id, 'day_of_week' => 1, 'start_time' => '09:00:00', 'end_time' => '17:00:00', 'session_duration_minutes' => 60]);
+    $reads = function (int $sessions) use ($schedule): array {
+        $this->padang->openingHours()->where('day_of_week', 1)->update(['closes_at' => '12:00']);
+        foreach (range(0, $sessions - 1) as $week) {
+            $date = CarbonImmutable::parse('2026-12-28')->addWeeks($week)->toDateString();
+            ($this->book)(($this->session)($date, '15:00', '16:00', ['practice_schedule_id' => $schedule->id, 'attention_reason' => 'outside_opening_hours']));
+        }
+        $counted = [];
+        $isRecording = true;
+        DB::listen(function (QueryExecuted $query) use (&$counted, &$isRecording): void {
+            if ($isRecording && str_starts_with($query->sql, 'select')
+                && preg_match('/^select `id` from `(doctors|branches)` where `id` in \([?\d, ]+\)$/', $query->sql) !== 1) {
+                $counted[] = preg_replace('/ in \([\d, ]+\)/', ' in (ids)', $query->sql);
+            }
+        });
+        ($this->saveWeekly)([])->assertRedirect();
+        $isRecording = false;
+        expect(AppointmentSession::query()->whereNotNull('attention_reason')->count())->toBe(0);
+        Appointment::query()->delete();
+        AppointmentSession::query()->delete();
+
+        return $counted;
+    };
+    $reads(2); // pemanasan: cache izin
+
+    expect($reads(10))->toBe($reads(2));
+});

@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Kartu "perlu ditangani" jenis 1 (domains/04-booking/spec.md §4.13 butir 6, PK-26, D-529, D-561): sesi bertanda `attention_reason`
- * (ditulis jadwal, tidak pernah dikosongkan, D-686) yang tidak Dibatalkan, masih punya pendaftaran pemakai kuota, dan hari sesinya
+ * (dipasang dan dikosongkan oleh aturan jadwal dan sesi, D-670, D-686) yang tidak Dibatalkan, masih punya pendaftaran pemakai kuota, dan hari sesinya
  * belum berakhir (D-635), dalam lingkup praktik `schedules.manage`. Satu query tetap berapa pun jumlah sesi (baris + total lewat `COUNT(*) OVER ()`). Bentuk JSON milik resource.
  */
 class NeedsAttentionSessions

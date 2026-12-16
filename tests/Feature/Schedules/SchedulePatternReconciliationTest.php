@@ -193,17 +193,68 @@ it('PK-26: mengubah kuota awal atau menyimpan tanpa perubahan tidak membatalkan,
         ->and(($this->cancelAudits)())->toHaveCount(0);
 })->with(['kuota awal 5 ke 8' => [['default_capacity' => 8]], 'nilai sama' => [['start_time' => '08:00', 'default_capacity' => 5]]]);
 
-it('PK-26: mengembalikan pola tidak membuka kembali sesi yang dibatalkan dan tidak menghapus penanda', function () {
+it('PK-26, D-670: mengembalikan pola tidak membuka kembali sesi yang dibatalkan, dan penanda sesi berpasien yang slotnya kembali ke pola dikosongkan', function () {
     $schedule = ($this->makeSchedule)();
     ($this->session)('2026-12-28', '08:00', '09:00', ['practice_schedule_id' => $schedule->id]);
     ($this->book)(($this->session)('2026-12-28', '09:00', '10:00', ['practice_schedule_id' => $schedule->id]));
     ($this->patchSchedule)($schedule, ['day_of_week' => 2])->assertRedirect();
+    expect(($this->day)('2026-12-28'))->toContain('09:00-10:00 open pattern_changed v0');
 
     ($this->patchSchedule)($schedule, ['day_of_week' => 1])->assertRedirect()->assertSessionHasNoErrors();
 
-    // Hanya slot 10.00 yang belum pernah terbit.
-    expect(($this->day)('2026-12-28'))->toBe(['08:00-09:00 cancelled - v1', '09:00-10:00 open pattern_changed v0', '10:00-11:00 open - v0'])
+    // Hanya slot 10.00 yang belum pernah terbit. Pengosongan penanda tidak menaikkan queue_version (tetap v0) dan tidak diaudit.
+    expect(($this->day)('2026-12-28'))->toBe(['08:00-09:00 cancelled - v1', '09:00-10:00 open - v0', '10:00-11:00 open - v0'])
+        ->and(Activity::query()->where('subject_type', (new AppointmentSession)->getMorphClass())->where('description', '!=', 'auto_cancel_session')->count())->toBe(0)
         ->and(($this->day)('2026-12-29'))->toBe(['08:00-09:00 cancelled - v1', '09:00-10:00 cancelled - v1', '10:00-11:00 cancelled - v1']);
+});
+
+it('PK-26, D-670, D-672: pola dikembalikan lalu diubah lagi memunculkan baris kembali', function () {
+    $schedule = ($this->makeSchedule)();
+    $session = ($this->session)('2026-12-28', '09:00', '10:00', ['practice_schedule_id' => $schedule->id]);
+    ($this->book)($session);
+    ($this->patchSchedule)($schedule, ['day_of_week' => 2])->assertRedirect();
+    ($this->patchSchedule)($schedule, ['day_of_week' => 1])->assertRedirect();
+    expect($session->refresh()->getRawOriginal('attention_reason'))->toBeNull();
+
+    ($this->patchSchedule)($schedule, ['day_of_week' => 3])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect($session->refresh()->getRawOriginal('attention_reason'))->toBe('pattern_changed');
+});
+
+it('PK-26, D-672: penanda tunggal dinilai ulang; sesi yang masih di luar jam buka tidak keluar dari kartu walau polanya dikembalikan', function () {
+    $schedule = ($this->makeSchedule)();
+    $this->padang->openingHours()->where('day_of_week', 1)->update(['opens_at' => '07:00', 'closes_at' => '16:00']);
+    // Slot asal 09.00 (di dalam jam buka dan pola), tetapi petugas sudah menggesernya ke 17.00; jam buka Senin kemudian diperpendek ke 16.00.
+    $session = ($this->session)('2026-12-28', '17:00', '18:00', [
+        'practice_schedule_id' => $schedule->id, 'issued_starts_at' => '2026-12-28 02:00:00', 'issued_ends_at' => '2026-12-28 03:00:00',
+        'attention_reason' => 'outside_opening_hours',
+    ]);
+    ($this->book)($session);
+    ($this->patchSchedule)($schedule, ['day_of_week' => 2])->assertRedirect()->assertSessionHasNoErrors();
+    expect($session->refresh()->getRawOriginal('attention_reason'))->toBe('pattern_changed');
+
+    ($this->patchSchedule)($schedule, ['day_of_week' => 1])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect($session->refresh()->getRawOriginal('attention_reason'))->toBe('outside_opening_hours')
+        ->and($session->queue_version)->toBe(0);
+});
+
+it('PK-26, D-672: bila dua penilaian berlaku sekaligus dan alasan tersimpan tidak berlaku lagi, dipilih urutan luar jam buka, pengecualian dokter, jadwal', function () {
+    $schedule = ($this->makeSchedule)();
+    $this->padang->openingHours()->where('day_of_week', 1)->update(['opens_at' => '07:00', 'closes_at' => '16:00']);
+    ScheduleException::factory()->create(['doctor_id' => $this->sari->id, 'branch_id' => $this->padang->id, 'date' => '2026-12-28']);
+    // Sesi di luar jam buka dan di tanggal libur dokter, ditandai doctor_exception; slot asalnya (09.00) kembali ke pola.
+    $session = ($this->session)('2026-12-28', '17:00', '18:00', [
+        'practice_schedule_id' => $schedule->id, 'issued_starts_at' => '2026-12-28 02:00:00', 'issued_ends_at' => '2026-12-28 03:00:00',
+        'attention_reason' => 'doctor_exception',
+    ]);
+    ($this->book)($session);
+    ($this->patchSchedule)($schedule, ['day_of_week' => 2])->assertRedirect();
+    ($this->patchSchedule)($schedule, ['day_of_week' => 1])->assertRedirect()->assertSessionHasNoErrors();
+
+    // Penilaian 1 (di luar jam buka) dan 2 (pengecualian dokter) sama-sama berlaku; yang tersimpan pattern_changed tidak lagi berlaku,
+    // jadi dipilih yang pertama menurut urutan luar jam buka, pengecualian dokter, jadwal.
+    expect($session->refresh()->getRawOriginal('attention_reason'))->toBe('outside_opening_hours');
 });
 
 // ------------------------------------------------------------------ nonaktif dan aktif kembali
@@ -251,6 +302,30 @@ it('PK-26: jadwal yang diaktifkan kembali menilai sesi mendatangnya terhadap pol
     expect(($this->day)('2026-12-28'))->toBe(['08:00-09:00 cancelled - v1', '09:00-10:00 open pattern_changed v0'])
         ->and(($this->day)('2026-12-29'))->toBe(['08:00-09:00 open - v0', '09:00-10:00 open - v0', '10:00-11:00 open - v0']);
 })->with(['diubah bersama aktivasi' => false, 'diubah selagi nonaktif' => true]);
+
+it('PK-26, D-670: mengaktifkan kembali jadwal dengan slot yang sama mengosongkan penanda schedule_deactivated', function () {
+    $schedule = ($this->makeSchedule)();
+    $session = ($this->session)('2026-12-28', '09:00', '10:00', ['practice_schedule_id' => $schedule->id]);
+    ($this->book)($session);
+    ($this->patchSchedule)($schedule, ['is_active' => false])->assertRedirect();
+    expect($session->refresh()->getRawOriginal('attention_reason'))->toBe('schedule_deactivated');
+
+    ($this->patchSchedule)($schedule, ['is_active' => true])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(($this->day)('2026-12-28'))->toContain('09:00-10:00 open - v0')
+        ->and($session->refresh()->getRawOriginal('attention_reason'))->toBeNull();
+});
+
+it('PK-26, D-670: mengaktifkan kembali jadwal yang polanya berbeda dari slot sesi mengganti penanda menjadi pattern_changed', function () {
+    $schedule = ($this->makeSchedule)();
+    $session = ($this->session)('2026-12-28', '09:00', '10:00', ['practice_schedule_id' => $schedule->id]);
+    ($this->book)($session);
+    ($this->patchSchedule)($schedule, ['is_active' => false])->assertRedirect();
+
+    ($this->patchSchedule)($schedule, ['is_active' => true, 'day_of_week' => 2])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect($session->refresh()->getRawOriginal('attention_reason'))->toBe('pattern_changed');
+});
 
 it('PK-26, D-514: jadwal baru langsung menerbitkan sesinya dengan syarat yang sama dengan generator', function () {
     ($this->session)('2026-12-28', '08:30', '09:30', ['branch_id' => ($this->makeBranch)('Bukittinggi Uji')->id, 'state' => SessionState::Cancelled]);
@@ -324,6 +399,24 @@ it('PK-26, D-529: memindah tanggal pengecualian memproses tanggal baru dan tidak
 
     expect(($this->day)('2026-12-28'))->toBe(['08:00-09:00 cancelled - v1', '09:00-10:00 cancelled - v1', '10:00-11:00 cancelled - v1'])
         ->and(($this->day)('2027-01-04'))->toBe(['08:00-09:00 cancelled - v1', '09:00-10:00 cancelled - v1', '10:00-11:00 open doctor_exception v0']);
+});
+
+it('PK-26, D-670, D-671: memindah tanggal pengecualian mengosongkan penanda sesi di tanggal lama dan menandai sesi di tanggal baru', function () {
+    $schedule = ($this->makeSchedule)();
+    $oldDate = ($this->session)('2026-12-28', '09:00', '10:00', ['practice_schedule_id' => $schedule->id]);
+    $newDate = ($this->session)('2027-01-04', '09:00', '10:00', ['practice_schedule_id' => $schedule->id]);
+    ($this->book)($oldDate);
+    ($this->book)($newDate);
+    $this->actingAs($this->owner)->postJson(route('staff.schedule-exceptions.store'), [
+        'doctor_id' => $this->sari->id, 'branch_id' => $this->padang->id, 'date' => '2026-12-28',
+    ])->assertRedirect()->assertSessionHasNoErrors();
+    expect($oldDate->refresh()->getRawOriginal('attention_reason'))->toBe('doctor_exception')->and($newDate->refresh()->getRawOriginal('attention_reason'))->toBeNull();
+
+    $this->patchJson(route('staff.schedule-exceptions.update', ScheduleException::query()->sole()), ['date' => '2027-01-04'])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(($this->day)('2026-12-28'))->toBe(['09:00-10:00 open - v0'])
+        ->and(($this->day)('2027-01-04'))->toBe(['09:00-10:00 open doctor_exception v0'])
+        ->and(Activity::query()->where('subject_type', (new AppointmentSession)->getMorphClass())->count())->toBe(0);
 });
 
 it('PK-26, D-529: mengubah alasan pengecualian saja tidak memicu apa pun', function () {

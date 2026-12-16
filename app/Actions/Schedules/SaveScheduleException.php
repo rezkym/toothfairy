@@ -48,7 +48,7 @@ class SaveScheduleException
 
                 $exception->save();
                 if ($before === null || $exception->wasChanged('date')) {
-                    $this->reconcileAffectedSessions->handleDoctorException($exception, $branch, $actor);
+                    $this->reconcileAffectedSessions->handleDoctorException($exception, $branch, $actor, $before['date'] ?? null);
                 }
                 if ($before !== null && $exception->wasChanged('date')) {
                     $this->ensureNoOverlappingDoctorSession->handleReopenedDate($exception, $before['date']);

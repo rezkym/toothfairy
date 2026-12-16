@@ -6,6 +6,7 @@ use App\Actions\Appointments\CreateStaffAppointment;
 use App\Actions\Queue\StartAppointmentService;
 use App\Actions\Schedules\CreateManualSession;
 use App\Actions\Schedules\SavePracticeSchedule;
+use App\Actions\Schedules\SaveSession;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
@@ -15,6 +16,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -25,6 +27,7 @@ use Illuminate\Validation\ValidationException;
  *   schedule <id petugas> <JSON {id, ...perubahan}>      ubah jadwal mingguan; galat yang dihitung: `start_time`
  *   hours    <id petugas> <JSON {branch_id, days}>       simpan jam buka mingguan; galat yang dihitung: `days`
  *   session  <id petugas> <JSON atribut sesi>            sesi manual baru; galat yang dihitung: `start_time`
+ *   shift    <id petugas> <JSON {id, ...atribut}>        geser sesi yang ada; galat yang dihitung: `start_time`
  *   book     <id petugas> <JSON {patient_id, session_id}> daftar oleh petugas; galat yang dihitung: `appointment_session_id`
  *   cancel   <id petugas> <JSON {appointment_id}>        batalkan pendaftaran
  *   call     <id petugas> <JSON {appointment_id}>        Panggil pasien; galat yang dihitung: `status`
@@ -88,6 +91,7 @@ try {
         'schedule' => $app->make(SavePracticeSchedule::class)->handle(PracticeSchedule::query()->findOrFail($data['id']), $data, $actor),
         'hours' => $app->make(UpdateBranchOpeningHours::class)->handle(Branch::query()->findOrFail($data['branch_id']), $data['days'], $actor),
         'session' => $app->make(CreateManualSession::class)->handle($data, $actor),
+        'shift' => $app->make(SaveSession::class)->handle(AppointmentSession::query()->findOrFail($data['id']), Arr::except($data, 'id'), $actor),
         'book' => $app->make(CreateStaffAppointment::class)->handle($actor, Patient::query()->findOrFail($data['patient_id']), AppointmentSession::query()->findOrFail($data['session_id'])),
         'cancel' => $app->make(CancelAppointment::class)->handle(Appointment::query()->findOrFail($data['appointment_id']), $actor, ['cancellation_reason' => 'Uji', 'by_staff' => true]),
         'call' => $app->make(StartAppointmentService::class)->handle(Appointment::query()->findOrFail($data['appointment_id']), $actor),
@@ -96,7 +100,7 @@ try {
     $errors = [];
 } catch (ValidationException $exception) {
     $errors = $exception->errors();
-    $counted = ['schedule' => 'start_time', 'hours' => 'days', 'session' => 'start_time', 'book' => 'appointment_session_id', 'call' => 'status'];
+    $counted = ['schedule' => 'start_time', 'hours' => 'days', 'session' => 'start_time', 'shift' => 'start_time', 'book' => 'appointment_session_id', 'call' => 'status'];
     if (array_keys($errors) !== [$counted[$mode] ?? null]) {
         throw $exception;
     }
