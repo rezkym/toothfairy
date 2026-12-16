@@ -4,6 +4,7 @@ namespace App\Actions\Schedules;
 
 use App\Actions\Appointments\CancelSessionAppointments;
 use App\Actions\Appointments\EnsureNoOverlappingAppointment;
+use App\Enums\BranchOpeningState;
 use App\Enums\SessionState;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
@@ -41,14 +42,16 @@ class SaveSession
      */
     public function handle(?AppointmentSession $session, array $attributes, User $actor): AppointmentSession
     {
-        // Identitas dokter tidak dapat diubah; baca sebelum transaksi agar snapshot tidak terbentuk sebelum menunggu kunci.
-        $doctorId = $session === null ? $attributes['doctor_id'] : AppointmentSession::query()->whereKey($session->id)->firstOrFail()->doctor_id;
+        // Identitas dokter dan cabang tidak dapat diubah; baca sebelum transaksi agar snapshot tidak terbentuk sebelum menunggu kunci.
+        $stored = $session === null ? null : AppointmentSession::query()->whereKey($session->id)->firstOrFail(['id', 'doctor_id', 'branch_id']);
+        $doctorId = (int) ($stored?->doctor_id ?? $attributes['doctor_id']);
+        $branchId = (int) ($stored?->branch_id ?? $attributes['branch_id']);
         // D-633, D-645: pasien sesi yang akan digeser atau dibatalkan dibaca di luar transaksi (alasan di `EnsureNoOverlappingAppointment::patientIdsOfSession`).
         $patientIds = $session !== null && (Arr::hasAny($attributes, ['date', 'start_time', 'end_time']) || $this->requestsCancellation($attributes))
             ? $this->ensureNoOverlappingAppointment->patientIdsOfSession($session) : [];
         try {
-            return DB::transaction(function () use ($session, $attributes, $actor, $doctorId, $patientIds): AppointmentSession {
-                $current = $this->lockSession($session, $attributes, $doctorId, $patientIds);
+            return DB::transaction(function () use ($session, $attributes, $actor, $doctorId, $branchId, $patientIds): AppointmentSession {
+                $current = $this->lockSession($session, $attributes, $doctorId, $branchId, $patientIds);
                 $this->authorizeSession($current, $actor);
                 $before = $current->exists ? $this->snapshot($current) : null;
                 $this->ensureUnfinished($current);
@@ -86,18 +89,20 @@ class SaveSession
      * @param  array<string, mixed>  $attributes
      * @param  list<int>  $patientIds
      */
-    private function lockSession(?AppointmentSession $session, array $attributes, int $doctorId, array $patientIds): AppointmentSession
+    private function lockSession(?AppointmentSession $session, array $attributes, int $doctorId, int $branchId, array $patientIds): AppointmentSession
     {
         // D-100: dokter dikunci lebih dulu agar dua sesi manual berbeda tidak lolos pemeriksaan bentrok bersamaan.
         $doctor = Doctor::query()->whereKey($doctorId)->lockForUpdate()->firstOrFail();
+        // D-680: kunci bersama cabang sesudah dokter, sebelum bacaan biasa lain; Action jam buka mengunci baris yang sama.
+        $branch = Branch::query()->whereKey($branchId)->sharedLock()->firstOrFail();
         $current = $session === null ? new AppointmentSession([
-            'doctor_id' => $doctor->id, 'branch_id' => $attributes['branch_id'], 'practice_schedule_id' => null,
+            'doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'practice_schedule_id' => null,
             'state' => SessionState::Open, 'queue_version' => 0, 'current_appointment_id' => null,
         ]) : AppointmentSession::query()->lockForUpdate()->findOrFail($session->id);
         // D-631/D-633: baris pasien dikunci sesudah dokter dan sesi, sebelum bacaan biasa lain (snapshot REPEATABLE READ).
         $this->ensureNoOverlappingAppointment->lockPatients($patientIds);
         $current->setRelation('doctor', $doctor);
-        $current->setRelation('branch', Branch::query()->findOrFail($current->branch_id));
+        $current->setRelation('branch', $branch);
 
         return $current;
     }
@@ -142,12 +147,17 @@ class SaveSession
             throw ValidationException::withMessages(['end_time' => trans('sessions.end_time_after_start')]);
         }
 
+        $isTimeSet = ! $session->exists || $session->isDirty(['starts_at', 'ends_at']);
+        if ($isTimeSet) {
+            $this->validateHorizon($session);
+        }
         $this->validateTime($session);
         $this->validateCapacityAndBookings($session);
-        if (! $session->exists || $session->isDirty(['starts_at', 'ends_at'])) {
+        if ($isTimeSet) {
             $this->validateLength($session);
         }
-        if (! $session->exists || $session->isDirty(['starts_at', 'ends_at']) || $this->isReopening($session)) {
+        if ($isTimeSet || $this->isReopening($session)) {
+            $this->validateOpeningHours($session);
             $this->ensureNoConflict($session);
         }
         if ($session->exists && $session->state !== SessionState::Cancelled && $session->isDirty(['starts_at', 'ends_at'])) {
@@ -156,9 +166,51 @@ class SaveSession
     }
 
     /**
+     * D-678: tanggal sesi manual paling lambat tanggal terakhir yang masih dapat dipesan menurut `bookingHorizonEndsAt()`, tanggal terakhir
+     * termasuk. Berlaku untuk sesi baru dan sesi yang jam atau tanggalnya diubah.
+     */
+    private function validateHorizon(AppointmentSession $session): void
+    {
+        $horizonEndsAt = $session->bookingHorizonEndsAt();
+        if ($session->starts_at->lessThan($horizonEndsAt)) {
+            return;
+        }
+
+        throw ValidationException::withMessages(['date' => trans('sessions.after_horizon', [
+            'date' => ClinicClock::sessionDate($horizonEndsAt->subDay(), $session->branch->timezone),
+        ])]);
+    }
+
+    /**
+     * D-503, D-515, D-675: sesi berada di dalam jam buka cabang pada tanggal lokalnya. Sesi yang menjadi Dibatalkan tidak menempati jam
+     * dokter dan tidak diperiksa, sama dengan `ensureNoConflict`.
+     */
+    private function validateOpeningHours(AppointmentSession $session): void
+    {
+        if ($session->state === SessionState::Cancelled) {
+            return;
+        }
+
+        $timezone = $session->branch->timezone;
+        $start = ClinicClock::toBranchTimezone($session->starts_at, $timezone);
+        $end = ClinicClock::toBranchTimezone($session->ends_at, $timezone);
+        $opening = $this->branchOpeningHours->forDate($session->branch, $start->toDateString());
+        if ($opening->contains($start->format('H:i'), $end->format('H:i'))) {
+            return;
+        }
+
+        $date = ClinicClock::sessionDate($session->starts_at, $timezone);
+        throw ValidationException::withMessages(['start_time' => match ($opening->state) {
+            BranchOpeningState::NotConfigured => trans('sessions.opening_hours_not_configured'),
+            BranchOpeningState::Closed => trans('sessions.branch_closed', ['date' => $date]),
+            BranchOpeningState::Open => trans('sessions.outside_opening_hours', ['date' => $date, 'hours' => $opening->range()]),
+        }]);
+    }
+
+    /**
      * D-647: di dalam blok jadwal aktif dokter itu di cabang itu pada hari lokal yang sama, batas blok berlaku (sudah terpenuhi); di luar
      * blok, lama sesi tidak melebihi lama jam buka cabang pada tanggal lokal itu. Cabang tutup atau jam bukanya belum diatur tidak
-     * menolak di sini (letak sesi terhadap jam buka: PK-58).
+     * menolak di sini; penolakannya dimiliki `validateOpeningHours`.
      */
     private function validateLength(AppointmentSession $session): void
     {

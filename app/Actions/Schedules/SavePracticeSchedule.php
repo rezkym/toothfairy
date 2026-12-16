@@ -2,11 +2,14 @@
 
 namespace App\Actions\Schedules;
 
+use App\Enums\IsoWeekday;
 use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\PracticeSchedule;
 use App\Models\User;
+use App\Support\BranchOpeningHours;
+use App\Enums\BranchOpeningState;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -20,26 +23,31 @@ class SavePracticeSchedule
     public function __construct(
         private readonly EnsureNoOverlappingDoctorSession $ensureNoOverlappingDoctorSession,
         private readonly UpdateDoctorLateTolerance $updateDoctorLateTolerance,
+        private readonly BranchOpeningHours $branchOpeningHours,
     ) {}
 
     /**
-     * Dengan `$onboardingAssignment`, pemeriksaan bentrok dan durasi (`durationMessage`) serta toleransi dijalankan pemanggil sesudah
-     * semua baris onboarding tersimpan. Jadwal baru di luar onboarding membawa `late_after_minutes`, wajib selama toleransi dokter kosong [D-648].
+     * Dengan `$onboardingAssignment`, pemeriksaan jam buka (`openingHoursMessage`), bentrok, durasi (`durationMessage`), dan toleransi
+     * dijalankan pemanggil sesudah semua baris onboarding tersimpan. Jadwal baru di luar onboarding membawa `late_after_minutes`, wajib selama toleransi dokter kosong [D-648].
      *
      * @param  array<string, mixed>  $attributes
      */
     public function handle(?PracticeSchedule $practiceSchedule, array $attributes, User $actor, ?DoctorAssistantAssignment $onboardingAssignment = null): PracticeSchedule
     {
         $doctorId = $practiceSchedule->doctor_id ?? $attributes['doctor_id'];
+        $branchId = (int) ($practiceSchedule->branch_id ?? $attributes['branch_id']);
 
-        return DB::transaction(function () use ($practiceSchedule, $attributes, $actor, $onboardingAssignment, $doctorId): PracticeSchedule {
+        return DB::transaction(function () use ($practiceSchedule, $attributes, $actor, $onboardingAssignment, $doctorId, $branchId): PracticeSchedule {
             // D-100: kunci dokter lebih dulu, sebelum bacaan apa pun, agar dua simpanan dokter yang sama tidak lolos pemeriksaan bentrok bersamaan.
             $doctor = Doctor::query()->whereKey($doctorId)->lockForUpdate()->firstOrFail();
+            // D-680: kunci bersama cabang sesudah dokter, sebelum bacaan biasa lain; Action jam buka mengunci baris yang sama.
+            $branch = Branch::query()->whereKey($branchId)->sharedLock()->firstOrFail();
             $schedule = $practiceSchedule === null ? new PracticeSchedule(['is_active' => true])
                 : PracticeSchedule::query()->lockForUpdate()->findOrFail($practiceSchedule->id);
             $before = $schedule->exists ? $this->snapshot($schedule) : null;
             $fields = $schedule->exists ? array_diff(self::FIELDS, ['doctor_id', 'branch_id']) : self::FIELDS;
             $schedule->fill(Arr::only($attributes, $fields));
+            $schedule->setRelation('branch', $branch);
             $this->authorizeSchedule($schedule, $actor, $onboardingAssignment);
             $this->normalizeSchedule($schedule);
             if ($schedule->end_time <= $schedule->start_time) {
@@ -61,6 +69,10 @@ class SavePracticeSchedule
             $isNew = ! $schedule->exists;
             $schedule->save();
             if ($onboardingAssignment === null) {
+                $openingMessage = $this->openingHoursMessage($schedule);
+                if ($openingMessage !== null) {
+                    throw ValidationException::withMessages(['start_time' => $openingMessage]);
+                }
                 $this->ensureNoOverlappingDoctorSession->handleSchedule($schedule);
             }
             activity('schedules')->causedBy($actor)->performedOn($schedule)->withProperties([
@@ -85,6 +97,31 @@ class SavePracticeSchedule
         }
 
         return __('schedules.duration_above_block', ['minutes' => $blockMinutes]);
+    }
+
+    /**
+     * D-503, D-674: pesan bila jadwal yang baru disimpan berada di luar jam buka mingguan cabang pada hari itu, atau null. Hanya jadwal
+     * yang menghasilkan slot baru diperiksa (syarat yang sama dengan bentrok, `PracticeSchedule::hasNewSlots`); jadwal lama yang hanya
+     * berubah kuota atau dinonaktifkan tidak. Pengecualian jam buka per tanggal tidak dipakai: jadwal mingguan berlaku untuk banyak tanggal.
+     */
+    public function openingHoursMessage(PracticeSchedule $schedule): ?string
+    {
+        if (! $schedule->hasNewSlots()) {
+            return null;
+        }
+
+        $opening = $this->branchOpeningHours->weeklyForDay($schedule->branch, $schedule->day_of_week);
+        if ($opening->contains($schedule->start_time, $schedule->end_time)) {
+            return null;
+        }
+
+        $day = IsoWeekday::from($schedule->day_of_week)->label();
+
+        return match ($opening->state) {
+            BranchOpeningState::NotConfigured => __('schedules.opening_hours_not_configured'),
+            BranchOpeningState::Closed => __('schedules.branch_closed_day', ['day' => $day]),
+            BranchOpeningState::Open => __('schedules.outside_opening_hours', ['day' => $day, 'hours' => $opening->range()]),
+        };
     }
 
     private function authorizeSchedule(PracticeSchedule $schedule, User $actor, ?DoctorAssistantAssignment $onboardingAssignment): void

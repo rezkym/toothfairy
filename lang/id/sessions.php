@@ -7,6 +7,11 @@ return [
     'overlap' => 'Jam sesi bertumpang tindih dengan sesi lain dokter ini. Silakan pilih jam lain.',
     // D-647: sesi di luar blok jadwal dokter tidak melebihi lama jam buka cabang pada tanggal itu.
     'length_above_opening_hours' => 'Lama sesi maksimal :minutes menit, sepanjang jam buka cabang pada :date.',
+    // D-503, D-515, D-678, D-679: sesi di dalam jam buka cabang dan batas tanggal sesi manual; hanya menyebut cabang sesi itu sendiri.
+    'outside_opening_hours' => 'Jam sesi berada di luar jam buka cabang pada :date (:hours). Silakan pilih jam lain.',
+    'branch_closed' => 'Cabang tutup pada :date. Silakan pilih tanggal lain.',
+    'opening_hours_not_configured' => 'Jam buka cabang ini belum diatur. Minta Admin mengisi jam buka cabang lebih dulu.',
+    'after_horizon' => 'Tanggal sesi paling lambat :date.',
     'duplicate' => 'Dokter sudah memiliki sesi pada jam mulai ini. Silakan pilih jam lain.',
     'capacity_below_bookings' => 'Kuota tidak boleh kurang dari :count pendaftar yang memakai kuota.',
     'capacity_above_branch_max' => 'Kuota maksimal :max pasien per sesi di cabang ini.',

@@ -121,15 +121,17 @@ it('PK-58, D-503: satu baris catatan per jadwal bila slot dilewati karena bebera
     $schedule = ($this->schedule)(($this->branch)());
     BranchOpeningException::factory()->create(['branch_id' => $schedule->branch_id, 'date' => '2026-12-28']);
     $other = ($this->schedule)(($this->branch)('Cabang Bukittinggi', 'Asia/Jakarta', false));
+    $logged = [];
+    Log::shouldReceive('warning')->andReturnUsing(function (string $message, array $context = []) use (&$logged): void {
+        $logged[$context['practice_schedule_id']][] = $message === SKIPPED_BY_OPENING_HOURS ? $context : null;
+    });
 
     app(GenerateSessions::class)->handle();
 
-    Log::shouldHaveReceived('warning')->twice()->withArgs(fn (string $message): bool => $message === SKIPPED_BY_OPENING_HOURS);
-    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context): bool => $message === SKIPPED_BY_OPENING_HOURS
-        && $context['practice_schedule_id'] === $schedule->id && $context['first_date'] === '2026-12-21'
-        && $context['skipped_slots'] === 7 && $context['reasons'] == ['outside' => 4, 'closed' => 3]); // 4 Senin × slot 07.00; 28 Desember × 3 slot
-    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context): bool => $message === SKIPPED_BY_OPENING_HOURS
-        && $context['practice_schedule_id'] === $other->id && $context['skipped_slots'] === 15 && $context['reasons'] === ['not_configured' => 15]);
+    expect($logged)->toHaveCount(2)->and($logged[$schedule->id])->toHaveCount(1)->and($logged[$other->id])->toHaveCount(1)
+        ->and($logged[$schedule->id][0])->toMatchArray(['first_date' => '2026-12-21', 'skipped_slots' => 7])
+        ->and($logged[$schedule->id][0]['reasons'])->toBe(['outside' => 4, 'closed' => 3]) // 4 Senin × slot 07.00; 28 Desember × 3 slot
+        ->and($logged[$other->id][0])->toMatchArray(['skipped_slots' => 15, 'reasons' => ['not_configured' => 15]]);
 });
 
 it('PK-58, D-503, D-98: jam buka dibandingkan dalam jam lokal cabang di WIB, WITA, dan WIT', function (string $timezone, string $firstStartUtc) {

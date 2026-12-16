@@ -20,10 +20,12 @@ class SaveScheduleException
     public function handle(?ScheduleException $scheduleException, array $attributes, User $actor): ScheduleException
     {
         $doctorId = $scheduleException->doctor_id ?? $attributes['doctor_id'];
+        $branchId = (int) ($scheduleException->branch_id ?? $attributes['branch_id']);
         try {
-            return DB::transaction(function () use ($scheduleException, $attributes, $actor, $doctorId): ScheduleException {
-                // D-100: kunci dokter lebih dulu, sebelum bacaan apa pun (alasan di `SavePracticeSchedule`).
+            return DB::transaction(function () use ($scheduleException, $attributes, $actor, $doctorId, $branchId): ScheduleException {
+                // D-100: kunci dokter lebih dulu, sebelum bacaan apa pun (alasan di `SavePracticeSchedule`); D-680: lalu kunci bersama cabang.
                 Doctor::query()->whereKey($doctorId)->lockForUpdate()->firstOrFail();
+                Branch::query()->whereKey($branchId)->sharedLock()->firstOrFail();
                 $exception = $scheduleException === null ? new ScheduleException(['reason' => null, 'created_by_user_id' => $actor->id])
                     : ScheduleException::query()->lockForUpdate()->findOrFail($scheduleException->id);
                 $before = $exception->exists ? $this->snapshot($exception) : null;

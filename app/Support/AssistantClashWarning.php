@@ -112,7 +112,7 @@ final class AssistantClashWarning
      */
     private function scheduleIntervals(array $scheduleIds, int $doctorId): array
     {
-        $schedules = PracticeSchedule::query()->issuable()->whereKey($scheduleIds)->with('branch.scheduleExceptions')->get();
+        $schedules = PracticeSchedule::query()->issuable()->whereKey($scheduleIds)->withSlotData()->get();
         if ($schedules->isEmpty()) {
             return [];
         }

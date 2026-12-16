@@ -119,7 +119,7 @@ it('PK-58, D-674: ubah jadwal lama yang di luar jam buka: kuota saja dan nonakti
     'nonaktifkan' => [true, ['is_active' => false], null],
     'aktifkan kembali jadwal nonaktif di luar jam buka' => [false, ['is_active' => true], OUTSIDE_WEEKLY],
     'jam mulai berubah' => [true, ['start_time' => '07:30'], OUTSIDE_WEEKLY],
-    'lama sesi berubah' => [true, ['session_duration_minutes' => 60], OUTSIDE_WEEKLY],
+    'lama sesi berubah' => [true, ['session_duration_minutes' => 30], OUTSIDE_WEEKLY],
     'hari berubah ke Sabtu' => [true, ['day_of_week' => 6], 'Cabang tutup pada hari Sabtu. Silakan pilih hari lain.'],
     'jam dipindah ke dalam jam buka' => [true, ['start_time' => '08:00', 'end_time' => '10:00'], null],
 ]);

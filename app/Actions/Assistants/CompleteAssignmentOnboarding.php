@@ -6,6 +6,7 @@ use App\Actions\Schedules\EnsureNoOverlappingDoctorSession;
 use App\Actions\Schedules\SavePracticeSchedule;
 use App\Actions\Schedules\UpdateDoctorLateTolerance;
 use App\Enums\AssignmentStatus;
+use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorBranch;
@@ -32,6 +33,8 @@ class CompleteAssignmentOnboarding
             // Urutan praktik sebelum assignment sama dengan penerimaan undangan D-83.
             DoctorBranch::query()->where('doctor_id', $assignment->doctor_id)->where('branch_id', $assignment->branch_id)->lockForUpdate()->firstOrFail();
             $doctor = Doctor::query()->lockForUpdate()->findOrFail($assignment->doctor_id);
+            // D-680: kunci bersama cabang sesudah dokter, sebelum penugasan dan bacaan biasa lain.
+            Branch::query()->whereKey($assignment->branch_id)->sharedLock()->firstOrFail();
             $lockedAssignment = DoctorAssistantAssignment::query()->lockForUpdate()->findOrFail($assignment->id);
             Gate::forUser($actor)->authorize('viewOnboarding', $lockedAssignment);
             if ($lockedAssignment->status !== AssignmentStatus::PendingConfiguration) {
@@ -58,7 +61,7 @@ class CompleteAssignmentOnboarding
     }
 
     /**
-     * Semua baris disimpan dulu, baru diperiksa durasi dan bentroknya, agar dua baris yang bertukar jam tidak ditolak karena urutan simpan.
+     * Semua baris disimpan dulu, baru diperiksa durasi, jam buka, dan bentroknya, agar dua baris yang bertukar jam tidak ditolak karena urutan simpan.
      *
      * @param  array<int, array<string, mixed>>  $schedules
      * @return array<int, PracticeSchedule> jadwal yang disimpan menurut urutan baris, termasuk yang tidak berubah
@@ -83,7 +86,8 @@ class CompleteAssignmentOnboarding
             if ($durationMessage !== null) {
                 $errors["practice_schedules.{$index}.session_duration_minutes"] = $durationMessage;
             }
-            $message = $this->ensureNoOverlappingDoctorSession->scheduleMessage($schedule);
+            // D-503: jam buka dinilai sebelum bentrok, pada isian jam mulai yang sama.
+            $message = $this->savePracticeSchedule->openingHoursMessage($schedule) ?? $this->ensureNoOverlappingDoctorSession->scheduleMessage($schedule);
             if ($message !== null) {
                 $errors["practice_schedules.{$index}.start_time"] = $message;
             }
