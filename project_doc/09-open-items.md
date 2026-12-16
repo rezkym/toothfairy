@@ -278,7 +278,7 @@ Tidak ada. Semua usulan DL-01 sampai DL-59 sudah berstatus Disetujui. Usulan WCA
 
 ## Pekerjaan kode terpisah
 
-Pekerjaan berikut sudah diputuskan user tetapi belum dikerjakan di kode. Semua butir memakai alur yang sama: test ditulis dulu dan merah (TDD), dikerjakan per paket dan gelombang menurut [08-roadmap-status.md](08-roadmap-status.md#pelacakan-pekerjaan-kode-terpisah), dan digabung lewat `pre-staging` menurut [AGENTS.md](../AGENTS.md) §3 dan §7 serta [05-code-style.md](05-code-style.md#75-branch-dan-alur-menuju-staging). Tidak ada butir yang dimulai tanpa perintah user.
+Pekerjaan berikut sudah diputuskan user; status tiap butir (`belum`, `di pre-staging`, `di staging`) ada di tabel pelacakan, dan butir berstatus `di staging` sudah dikerjakan di kode, dengan aturan dan keadaannya di dokumen pemilik. Semua butir memakai alur yang sama: test ditulis dulu dan merah (TDD), dikerjakan per paket dan gelombang menurut [08-roadmap-status.md](08-roadmap-status.md#pelacakan-pekerjaan-kode-terpisah), dan digabung lewat `pre-staging` menurut [AGENTS.md](../AGENTS.md) §3 dan §7 serta [05-code-style.md](05-code-style.md#75-branch-dan-alur-menuju-staging). Tidak ada butir yang dimulai tanpa perintah user.
 
 ### Keamanan dan konfigurasi
 

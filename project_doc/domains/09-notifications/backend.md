@@ -229,7 +229,7 @@ Jenis perubahan yang punya pesan:
 |---|---|---|
 | DISETUJUI | Pendaftaran disetujui | tidak; persetujuan tidak punya isian alasan (`ApproveAppointment::handle(Appointment, User)`) |
 | DITOLAK | Pendaftaran ditolak | ya, alasan penolakan wajib (`RejectAppointment.php:27`) |
-| DIPINDAHKAN (termasuk jam sesi berubah) | Jadwal dipindah, atau jam sesi berubah | ya untuk pindah jadwal oleh petugas (aturan disetujui: alasan wajib di semua jalur, aturannya milik [04-booking/spec.md](../04-booking/spec.md) §4; belum diterapkan di kode: parameter `?string $reason = null` opsional di `RescheduleAppointment.php:37`); perubahan jam sesi: isian Alasan opsional (aturan disetujui; tidak ada isian alasan di kode sekarang, `SaveSession.php`) |
+| DIPINDAHKAN (termasuk jam sesi berubah) | Jadwal dipindah, atau jam sesi berubah | ya untuk pindah jadwal oleh petugas (aturan disetujui: alasan wajib di semua jalur, aturannya milik [04-booking/spec.md](../04-booking/spec.md) §4; di kode: `RescheduleAppointmentRequest.php:23` mewajibkan `reason` pada jalur petugas; parameter `?string $reason = null` di `RescheduleAppointment.php:37` tetap opsional karena jalur pasien tidak punya alasan); perubahan jam sesi: isian Alasan opsional (aturan disetujui; tidak ada isian alasan di kode sekarang, `SaveSession.php`) |
 | DIBATALKAN oleh petugas | Petugas membatalkan | ya, alasan wajib (`CancelAppointment.php:44-46`) |
 | DIBATALKAN karena belum disetujui sebelum batas waktu | Pembatalan otomatis sistem | tidak; aksi sistem tanpa petugas |
 | DIBATALKAN karena sesi dibatalkan | Sesi dibatalkan dan pendaftaran aktif dibatalkan | ya bila petugas mengisi Alasan (opsional; aturan disetujui, tidak ada isian alasan di kode sekarang) |
