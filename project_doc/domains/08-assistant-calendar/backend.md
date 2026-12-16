@@ -73,7 +73,7 @@ Tidak ada Action milik kalender. Pembaca data:
 Aturan penyusunan:
 
 - Cakupan: sesi dibatasi `whereExists` terhadap `DoctorBranch::operableBy($user, 'appointments.manage')`; asisten hanya mendapat pasangan dokter dan cabang yang assignment-nya berstatus aktif (`app/Models/DoctorBranch.php:39–41`).
-- Hari: sesi non-batal yang beririsan dengan hari kolom ikut tampil; cuti dipetakan ke irisan hari lewat `columnExceptions` (`AssistantCalendarData.php:216`).
+- Hari: sesi non-batal yang beririsan dengan hari kolom ikut tampil; cuti dipetakan ke irisan hari lewat `columnExceptions` (`AssistantCalendarData.php:218`).
 - Tampilan Minggu: Senin sampai Minggu satu dokter, bawaan dokter pertama (urut `doctor_id`).
 - Sumbu: zona = zona cabang pertama (urut `branch_id`) dalam cakupan; tanpa praktik memakai `config('clinic.timezone')`; `DEFAULT_AXIS = [8, 17]`.
 - Urutan kotak berantrean: `sort_order` lalu `id`. Urutan kotak menunggu: `created_at` lalu `id`.
@@ -142,7 +142,9 @@ Props tidak memuat NIK, nomor HP, akun, alamat, catatan internal, atau isi rekam
 
 Bagian keterlambatan pada props: status `late` tampil sebagai kotak berantrean biasa karena `ROW_STATUSES` memuat Terlambat; `can_reorder` dan `can_reschedule` memuat Terlambat lewat dua konstanta di §3. Kalender tidak menghitung terlambat sendiri; status datang dari domain antrean ([../05-queue/spec.md](../05-queue/spec.md)).
 
-**Disetujui, belum di kode:** props memuat kedua penanda sesi dan kedua jenis isi kartu "perlu ditangani" sesuai [spec.md §4.14](spec.md#414-keterlambatan-jadwal-mundur-dan-jam-praktik-terlewati). Penanda berasal dari [Jadwal dan sesi](../03-schedule-sessions/backend.md) dan [Antrean](../05-queue/backend.md). Pembatasan lingkup, hak aksi, dan jenis isi kartu mengikuti [Pendaftaran](../04-booking/spec.md#413-dashboard-petugas). Nama kunci props ditetapkan di tiket. Saat ini `AssistantCalendarResource.php:99–109,169` membawa `is_running` dan memakai `finished` untuk alasan `availability`. Pekerjaan kode terpisah tercatat di [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah).
+**Kartu "perlu ditangani" (PK-26, D-692, D-694):** props memuat `needsAttention.sessions` {`rows`, `total`} (kunci tidak ada bagi pengguna tanpa `schedules.manage`; bentuk baris dan query di [../04-booking/backend.md](../04-booking/backend.md)), dibangun `AssistantCalendarData::build` lewat `NeedsAttentionSessions` dengan satu query dan ditulis `NeedsAttentionResource::props` (`AssistantCalendarResource.php:52`). Kunci itu ikut `only` reload periodik. Jenis kedua isi kartu akan menambah kunci `appointments` di bawah `needsAttention` (T4).
+
+**Disetujui, belum di kode:** props memuat kedua penanda sesi dan jenis isi kartu pasien tersisa sesuai [spec.md §4.14](spec.md#414-keterlambatan-jadwal-mundur-dan-jam-praktik-terlewati). Penanda berasal dari [Jadwal dan sesi](../03-schedule-sessions/backend.md) dan [Antrean](../05-queue/backend.md). Pembatasan lingkup, hak aksi, dan jenis isi kartu mengikuti [Pendaftaran](../04-booking/spec.md#413-dashboard-petugas). Nama kunci penanda ditetapkan di tiket. Saat ini `AssistantCalendarResource.php:100–110,170` membawa `is_running` dan memakai `finished` untuk alasan `availability`. Pekerjaan kode terpisah tercatat di [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah).
 
 ### JSON detail (`CalendarAppointmentDetailResource`)
 

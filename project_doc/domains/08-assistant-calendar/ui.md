@@ -40,6 +40,7 @@ Satu baris di ≥1280 px (`xl`); dua baris di bawahnya (baris 1: navigasi tangga
 | Kanan | Hari / Minggu | `ToggleGroup` segmented, peran `radiogroup`, `aria-label` grup "Tampilan kalender" |
 | Kanan | Dokter | `DataTableFilterSelect` (pilihan "Semua dokter"; di Minggu memilihnya kembali ke dokter pertama dan pemicu menampilkan nama dokter terpilih). Di ponsel dipakai `ui/select` kit tanpa "Semua dokter" (§6.2) |
 | Kanan | "N menunggu" | `Button` `outline` `sm` (32 px di ≥768 px, 44 px di ponsel) berisi titik 8 px `--warning-solid` (`aria-hidden`) + "{N} menunggu" `tabular-nums`; tautan ke `staff.approvals.index`; `aria-label` "{N} pendaftaran menunggu persetujuan, buka Persetujuan". N = `pendingApprovalsReminderCount`; **disembunyikan bila 0**. Menjadi jalan pintas untuk pending di tanggal atau dokter yang tidak tampil |
+| Kanan | "N perlu ditangani" (PK-26, D-529) | Tepat setelah "N menunggu". `Button` `outline` `sm` (bukan tautan: membuka panel "Perlu ditangani", §2.11) dengan titik 8 px `--warning-solid` (`aria-hidden`) + "{N} perlu ditangani" `tabular-nums`, 44 px di ponsel dan 32 px di ≥768 px; `aria-label` "{N} hal perlu ditangani, buka daftar"; data-test `calendar-attention-button`. N = `needsAttention.sessions.total` (semua baris, bukan hanya yang tampil di panel); **disembunyikan bila 0 atau tanpa prop**. Di ≥1280 px, bila ruang kontrol kanan tidak cukup untuk semuanya satu baris, kontrol turun ke baris berikutnya rata kanan (hanya saat tombol ini tampil) daripada memampatkan pemilih dokter; di ponsel tombol ikut di baris kecil bersama hitungan dan "N menunggu" |
 
 Tidak ada tombol "Filters", ikon aktivitas, ikon gear, atau pencarian global.
 
@@ -106,13 +107,14 @@ Dari atas ke bawah (rel ikon di kiri di ≥768 px, mendatar di atas isi di ponse
 
 Dari atas: (1) header "Catatan Pemeriksaan" (`text-section` 20 px/600) + tombol `>` `ghost` ber-`aria-label` "Tutup panel" + garis pemisah; (2) stepper; (3) kotak info; (4) isi langkah — satu-satunya area yang bergulir (`overflow-y-auto`, `tabindex="0"` bila isi melebihi tinggi, `aria-label` "Isi langkah {n}"); (5) footer menempel di bawah dengan garis pemisah. Header, stepper, kotak info, dan footer tidak ikut bergulir.
 
-### 2.11 Kartu "perlu ditangani" (Disetujui, belum di kode)
+### 2.11 Kartu "perlu ditangani"
 
-Kartu pengingat "perlu ditangani" tampil di kalender asisten bagi pemegang `schedules.manage` dalam lingkup praktiknya ([spec.md](spec.md) §4.14 butir 4). Kedua jenis isi serta aksi pada kartu mengikuti [tampilan dashboard petugas](../04-booking/ui.md#2-susunan).
+Kartu pengingat "perlu ditangani" tampil di kalender asisten bagi pemegang `schedules.manage` dalam lingkup praktiknya ([spec.md](spec.md) §4.14 butir 4). Kedua jenis isi serta aksi pada kartu mengikuti [tampilan dashboard petugas](../04-booking/ui.md#2-susunan). Jenis sesi berpasien sudah ada (PK-26, D-529, D-694); jenis pasien tersisa setelah sesi lewat belum.
 
-- Tempatnya di halaman kalender (toolbar, di atas grid, atau di tempat lain) dan komponen yang dipakai (mis. `Alert` atau `Card` dari [design/04-components/](../../design/04-components/README.md)) ditetapkan di tiket; belum dipilih `[VERIFIKASI]`. Teks dan nada mengikuti [design/05-ux-writing.md](../../design/05-ux-writing.md).
-- Kartu tidak menggeser pita sesi dan tidak menambah gulir mendatar di 390, 768, 1440 px (cek responsif wajib di tiket).
-- Keadaan kode sekarang (belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)): tidak ada kartu "perlu ditangani" di kalender maupun di dashboard lain; pencarian teks itu di `app`, `resources`, `lang`, dan `routes` tidak menemukan apa pun.
+- **Tempat:** tombol toolbar "{N} perlu ditangani" ([§2.2](#22-toolbar)) yang membuka panel bertumpuk "Perlu ditangani" ([ui-panels.md](ui-panels.md) §3.14), bukan banner di atas grid, sehingga pita sesi tidak bergeser oleh kartu. Posisi pita diukur sebelum dan sesudah tombol tampil: tidak berubah di 768 px dan di 1440 px selama kontrol muat satu baris; bila tombol membuat kontrol kanan turun baris (1440 px dengan bilah samping terbuka, dua tombol sekaligus) atau menambah baris kecil di ponsel (390 px, tinggi tombol 44 px), pita turun selebar baris itu tanpa menimpa dan tanpa gulir mendatar di 390, 768, 1440 px.
+- **Isi:** daftar yang sama dengan kartu dashboard ([../04-booking/ui.md](../04-booking/ui.md#27-dashboard-petugas-staffdashboard) butir 1a; komponen bersama `components/dashboard/needs-attention-session-list.tsx`), baris di panel berlatar netral `bg-muted`. Tombol baris "Buka tanggal" menuju kalender pada tanggal sesi dan dokter itu (kunjungan Inertia, tampilan Hari/Minggu sekarang dipertahankan) lalu menutup panel. Tanpa baris: kalimat "Tidak ada lagi yang perlu ditangani." dan tombol toolbar ikut hilang.
+- **Data:** `needsAttention` ikut `only` reload periodik (`RELOAD_ONLY` di `use-calendar-reload.ts`), sehingga panel yang terbuka memakai props terbaru tanpa endpoint.
+- Kartu tidak menambah gulir mendatar di 390, 768, 1440 px (diukur di Browser, tangkapan layar paket G3-jadwal).
 
 ## 3. Komponen domain
 
@@ -157,7 +159,7 @@ Dibangun dari `@radix-ui/react-dialog`, satu `Dialog` per panel (bukan `ui/sheet
 | Token gerak | `--motion-panel-duration` 300 ms, `--motion-panel-ease`, `--motion-step-duration` 150 ms, `--motion-stepper-duration` 200 ms, `--motion-stepper-fill` (= `--motion-panel-duration`), `--motion-drop-duration` (= `--motion-stepper-duration`); definisi di [../../design/02-design-tokens-ukuran.md](../../design/02-design-tokens-ukuran.md) §7.5 Gerak panel bertumpuk dan stepper kalender |
 | Token warna | `--now-line`, `--unavailable-pattern`, `-soft`/`-solid`/`-foreground` per tone, `--primary-soft`, `--brand-pink-soft`, `--overlay`, `--shadow-float` |
 | Nilai lewat `style` | Hanya `--slot-top` dan `--slot-height` (posisi pita, blok Tidak tersedia/Cuti, garis waktu; `slotStyle` dan `axisStyle` di `calendar-geometry.ts`) dan `transform`/`transition` dari `@dnd-kit` |
-| `setInterval` | Dua pemakaian di kalender, keduanya pengecualian dari `usePolling`: reload parsial berkala (`use-calendar-reload.ts:65`; [spec.md](spec.md) §4.13 butir 1) dan jam lokal per menit (`use-now-time.ts:18`; [spec.md](spec.md) §4.13 butir 4) |
+| `setInterval` | Dua pemakaian di kalender, keduanya pengecualian dari `usePolling`: reload parsial berkala (`use-calendar-reload.ts:69`; [spec.md](spec.md) §4.13 butir 1) dan jam lokal per menit (`use-now-time.ts:18`; [spec.md](spec.md) §4.13 butir 4) |
 | Ikon | Lucide; kotak ikon berwarna hanya di ringkasan "N janji temu"; ikon di kotak tanpa kotak |
 | `opacity` | Larangan `opacity` pada teks atau kotak berteks yang tampak redup; hanya unsur hover/fokus ([ui-calendar-grid.md](ui-calendar-grid.md) §3.3) yang boleh `opacity-0` → `opacity-100` |
 | Modul Wayfinder | Panel mengimpor fungsi route dari `@/routes/...` (mis. `show` dan `visitHistory` dari `@/routes/staff/calendar/appointments`); modul dihasilkan dan tidak masuk git. Daftar impor: [backend.md](backend.md) §8 Path kode |
@@ -201,7 +203,8 @@ Teks tetap dalam bahasa Indonesia, tanpa istilah Inggris. Teks server (`status_l
 | Sorot hasil tersembunyi | "+{n} lainnya · Baru"; `aria-live` "{nama} ada di daftar +{n} sesi {jam}–{jam}" |
 | Alasan tujuan terlarang (server) | "Anda tidak punya izin memindah jadwal." · "Sesi sudah ditutup." · "Sesi sudah selesai." · "Kuota penuh." |
 | Status Terlambat | Ikon `AlarmClock`, tone `danger`; tetap seperti kode sekarang |
-| Penanda jadwal mundur; "Melewati jam praktik, N pasien belum dilayani"; kartu "perlu ditangani" | Disetujui, belum di kode; teks persis mengikuti nada [design/05-ux-writing.md](../../design/05-ux-writing.md) dan teks domain pemilik ([../05-queue/ui.md](../05-queue/ui.md), [../03-schedule-sessions/ui.md](../03-schedule-sessions/ui.md)); rincian tampilan ditetapkan di tiket |
+| Penanda jadwal mundur; "Melewati jam praktik, N pasien belum dilayani" | Disetujui, belum di kode; teks persis mengikuti nada [design/05-ux-writing.md](../../design/05-ux-writing.md) dan teks domain pemilik ([../05-queue/ui.md](../05-queue/ui.md), [../03-schedule-sessions/ui.md](../03-schedule-sessions/ui.md)); rincian tampilan ditetapkan di tiket |
+| Kartu "perlu ditangani" (PK-26, D-694) | Tombol toolbar "{N} perlu ditangani" (`aria-label` "{N} hal perlu ditangani, buka daftar"); judul panel "Perlu ditangani"; subjudul "Sesi berpasien terdampak perubahan jadwal"; baris "{tanggal lengkap} · {jam–jam zona} · {dokter} · {cabang} · {n} pendaftaran · {alasan}"; tombol baris "Buka tanggal"; sisa "{n} lainnya tampil setelah baris di atas ditangani."; kosong "Tidak ada lagi yang perlu ditangani." Teks komponen di `components/dashboard/needs-attention-text.ts`, toolbar di `calendar-text.ts`, judul panel di `panels/panel-text.ts` |
 
 Istilah "Online" dan "Langsung (petugas)" untuk sumber pendaftaran (`AppointmentSource`) berasal dari server; kotak kalender memakai label pendek di `aria-label` dan panel memakai label lengkap. Tidak ada teks "BREAK TIME", "Payment", atau "Send Reminder".
 
@@ -211,7 +214,7 @@ Istilah "Online" dan "Langsung (petugas)" untuk sumber pendaftaran (`Appointment
 |---|---|
 | Memuat pertama | Tanpa skeleton halaman; isi langsung dari props. Panel detail dan riwayat memakai skeleton `bg-muted` saat memuat JSON |
 | Memuat ulang | Mempertahankan isi, fokus, dan posisi gulir. Reload tiap 10 detik (`POLLING_INTERVAL_SLOW_MS`); **dijeda** selama drag, dialog Pindahkan terbuka, dialog Tolak/Batal terbuka, dan rantai simpan wizard/walk-in/urut ulang (`onSavingChange`) |
-| Basi | Galat reload ≥2 kali berturut-turut, atau lebih dari 3× interval sejak data terakhir (`STALE_AFTER_FAILURES` = 2, `STALE_AFTER_INTERVALS` = 3 di `use-calendar-reload.ts:9–10`) → baris kesegaran basi (§2.3). Tidak ada `Alert` |
+| Basi | Galat reload ≥2 kali berturut-turut, atau lebih dari 3× interval sejak data terakhir (`STALE_AFTER_FAILURES` = 2, `STALE_AFTER_INTERVALS` = 3 di `use-calendar-reload.ts:13–14`) → baris kesegaran basi (§2.3). Tidak ada `Alert` |
 | Kosong: tanpa dokter | "Belum ada dokter yang Anda tangani." |
 | Kosong: tanpa sesi | "Tidak ada sesi pada tanggal ini." (kolom tetap tampil dengan blok "Tidak ada sesi") |
 | Sesi kosong | Tidak digambar saat diam ([ui-calendar-grid.md](ui-calendar-grid.md) §3.1); tampil sebagai pita samar bila tujuan drag yang sah ([ui-calendar-grid.md](ui-calendar-grid.md) §3.6) |

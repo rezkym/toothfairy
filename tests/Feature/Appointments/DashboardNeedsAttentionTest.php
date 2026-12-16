@@ -10,6 +10,7 @@ use App\Models\Doctor;
 use App\Models\DoctorBranch;
 use App\Models\User;
 use App\Support\NeedsAttentionSessions;
+use App\Support\StaffDashboardData;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -220,9 +221,13 @@ it('PK-26, NFR-08: jumlah query tetap saat jumlah sesi bertambah (satu query: ba
     DB::flushQueryLog();
     app(NeedsAttentionSessions::class)->build($admin);
     $built = DB::getQueryLog();
+    DB::flushQueryLog();
+    app(StaffDashboardData::class)->build($admin);
+    $dashboardBuilt = DB::getQueryLog();
     DB::disableQueryLog();
 
     expect($small['total'])->toBe(1)->and($large['total'])->toBe(10)->and(count($large['rows']))->toBe(5)
         ->and(count($largeQueries))->toBe(count($smallQueries))
-        ->and(count($built))->toBe(1);
+        ->and(count($built))->toBe(1)
+        ->and(count($dashboardBuilt))->toBeLessThanOrEqual(12); // Anggaran StaffDashboardData::build (StaffDashboardTest), kini dengan 10 sesi bertanda.
 });

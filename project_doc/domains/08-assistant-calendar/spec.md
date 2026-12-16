@@ -205,7 +205,7 @@ Aturan [jadwal mundur dan toleransi](../03-schedule-sessions/spec.md#jadwal-mund
 - Penanda Terlambat otomatis tidak berlaku untuk sesi Dibatalkan atau Ditutup (pemilik: [../05-queue/spec.md](../05-queue/spec.md); sudah diterapkan, D-637). Aksi bagi pasien Terlambat selama hari sesi dan setelah sesi lewat mengikuti §4.7.
 - Panel detail Terlambat menyediakan Check-in, Tandai Tidak Hadir, Pulihkan ke antrean, dan Batalkan; keterangan "Selesai" nonaktif: "Pasien belum check-in." ([backend.md](backend.md) §5).
 - Pengaturan toleransi pasien terlambat (pengaturan dokter) bukan bagian kalender ([../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md)).
-- Dari dua pemeriksaan waktu di `AssistantCalendarResource.php:99–100`, props sesi membawa `is_running` (`:109`) dan `finished` dipakai untuk alasan `availability` (`:169`). Kalender belum menerima penanda jadwal mundur, penanda lewat jam praktik, atau kartu "perlu ditangani".
+- Dari dua pemeriksaan waktu di `AssistantCalendarResource.php:100–101`, props sesi membawa `is_running` (`:110`) dan `finished` dipakai untuk alasan `availability` (`:170`). Kalender belum menerima penanda jadwal mundur, penanda lewat jam praktik, atau kartu "perlu ditangani".
 
 **Aturan yang disetujui** (belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)):
 
@@ -349,6 +349,7 @@ Format: `D-xx — alasan`.
 - D-523 — Lewat jam praktik: antrean tetap bisa dijalankan di hari sesi dan petugas melihat tanda "Melewati jam praktik, N pasien belum dilayani" (halaman antrean dan penanda di kalender); tanpa pemindahan atau pembatalan otomatis, keputusan per pasien oleh petugas; alasan tidak tertulis di sumber.
 - D-524 — Tampilan jadwal mundur per peran: kalender asisten memuat penanda pada pita sesi dan panel detail, teks UI tenang dan tanpa menyalahkan.
 - D-529 (butir 4) — Kartu "perlu ditangani" tampil bagi pemegang `schedules.manage` dalam lingkup praktiknya, supaya petugas yang bekerja di kalender juga melihatnya.
+- D-694 — Kartu "perlu ditangani" di kalender dibuka dari tombol toolbar "{N} perlu ditangani" (N = `total`) ke panel bertumpuk, bukan banner di atas grid, dengan baris yang sama dengan dashboard dan tombol baris "Buka tanggal" (pindah ke tanggal dan dokter sesi lalu tutup panel); kontrol toolbar kanan boleh turun baris di ≥1280 px (`xl:flex-wrap`) bila tombol ini tampil agar pemilih dokter tidak mengecil; pita sesi bergeser selebar baris tambahan itu (bukan menimpa) di 390 px dan di sekitar 1280–1600 px saat dua tombol tampil; alasan: banner di atas grid menggeser pita di semua lebar dan melanggar aturan di [ui.md §2.11](ui.md#211-kartu-perlu-ditangani); keputusan mandor atas spec PK-26, 16 Des 2026.
 - D-533 — Tanda jadwal mundur mengikuti pasien yang masih perlu dilayani dan hari sesi, sehingga lewatnya jam selesai praktik saja tidak menghilangkan tanda.
 - D-536 — Hari sesi lintas tengah malam mencakup waktu pelayanan sampai `ends_at`, dan pasien yang belum dilayani setelah sesi lewat tetap ditangani per pasien oleh petugas melalui dua aksi.
 - D-453 — Pindah jadwal memicu pemberitahuan perubahan pendaftaran kepada pasien.
@@ -377,7 +378,8 @@ Tautan: [../../09-open-items.md](../../09-open-items.md).
 | Cek versi simpanan wizard | Disetujui; wizard belum mengirim versi (§4.11 butir 8); pekerjaan terpisah | `09-open-items.md` |
 | Tempat pasien Tidak Hadir kembali ke kuota | Diterapkan (PK-35, D-639): `AppointmentStatus::consumesCapacity` tidak menghitung Tidak Hadir, jadi `filled_capacity` kalender tidak memuatnya dan sisa kuota naik saat itu juga; kartu pasien Tidak Hadir tetap tampil. Memulihkan pasien Tidak Hadir saat sesi penuh membuka dialog konfirmasi (D-640); pemilik [../05-queue/spec.md](../05-queue/spec.md) | — |
 | [OQ-66](../../09-open-items.md#oq-66) (istirahat sebagai data baru) | Terbuka; kalender tidak menampilkan teks "istirahat" (§4.4 butir 6) | `09-open-items.md` §OQ |
-| Penanda jadwal mundur, penanda "Melewati jam praktik", dan kartu "perlu ditangani" di kalender | Disetujui; belum ada di kode (§4.14); rincian tampilan (warna, ikon, posisi persis) ditetapkan di tiket | [Pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah) |
+| Penanda jadwal mundur dan penanda "Melewati jam praktik" di kalender | Disetujui; belum ada di kode (§4.14); rincian tampilan (warna, ikon, posisi persis) ditetapkan di tiket |
+| Kartu "perlu ditangani" jenis sesi berpasien di kalender | Ada di kode (PK-26, D-694); jenis pasien tersisa belum | [ui.md §2.11](ui.md#211-kartu-perlu-ditangani) | [Pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah) |
 | [OQ-125](../../09-open-items.md#oq-125): menahan urut ulang ke posisi yang sama dan kemungkinan dua toast sukses pada dialog Pindahkan | Terbuka; keadaan sekarang di [ui-calendar-grid.md](ui-calendar-grid.md) §3.7 | `09-open-items.md` §OQ |
 | [OQ-126](../../09-open-items.md#oq-126): evaluasi kontras teks pada titik gradien tombol, dan gaya angka KPI | Milik desain; tautan dari kalender bila menyentuh | `09-open-items.md` §OQ |
 | [OQ-127](../../09-open-items.md#oq-127): arti "Pasien hari ini: N" pada header kolom Hari bila tanggal yang dibuka bukan hari ini | Terbuka; teks tidak mengikuti tanggal (`calendar-text.ts:60`); [ui.md](ui.md) §2.4 | `09-open-items.md` §OQ |
