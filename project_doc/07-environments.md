@@ -223,7 +223,7 @@ Aturan wajib: setiap server yang berada di belakang perantara (mis. Cloudflare) 
 ### Pengaturan PHP produksi
 
 - `zend.exception_ignore_args` diatur `On`. Bila `Off`, jejak tumpukan yang tersimpan di `failed_jobs` dapat memuat argumen (mis. kode OTP) dan menjadi risiko. `docker/staging/php.ini` tidak mengatur direktif ini.
-- Batas unggah PHP: bawaan PHP (`upload_max_filesize` 2M, `post_max_size` 8M) lebih kecil dari batas lampiran aplikasi 10 MB (`config/clinic.php:59`, 10240 KB). Produksi wajib menaikkannya, dan batas server web ikut (referensi staging: 12M di `docker/staging/php.ini:3–4` dan `client_max_body_size 12m` di `docker/staging/nginx.conf:13`).
+- Batas unggah PHP: bawaan PHP (`upload_max_filesize` 2M, `post_max_size` 8M) lebih kecil dari batas lampiran aplikasi 10 MB (`config/clinic.php:62`, 10240 KB). Produksi wajib menaikkannya, dan batas server web ikut (referensi staging: 12M di `docker/staging/php.ini:3–4` dan `client_max_body_size 12m` di `docker/staging/nginx.conf:13`).
 
 ### Cadangan lampiran pasien
 

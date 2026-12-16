@@ -56,6 +56,9 @@ return [
     // Per IP + nomor, halaman auth/reset-code.
     'manual_reset_code_requests_per_minute' => 5,
 
+    // Per akun, satu hitungan untuk menambah anggota dan melengkapi identitas (AUTH-16, D-660).
+    'family_member_saves_per_minute' => 10,
+
     'medical_file_max_kilobytes' => 10240,
 
     'invite_valid_days_default' => 7,

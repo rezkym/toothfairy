@@ -106,7 +106,7 @@ Pemberitahuan WhatsApp belum memiliki ID kebutuhan sendiri; ID LIVE-07 dipakai s
 
 1. Lonceng ada di top bar semua peran yang login (aplikasi dan top bar pasien), tidak di halaman publik atau halaman auth. Klik membuka **panel di tempat** di bawah lonceng; tidak ada halaman notifikasi dan tidak ada tautan "Lihat semua".
 2. Jumlah belum dibaca diambil dari polling sekitar 10 detik (`POLLING_INTERVAL_SLOW_MS` = 10000, `resources/js/hooks/use-polling.ts:5`); setelah tandai dibaca, jumlah langsung dari flash respons. Nilai yang diterima paling akhir yang ditampilkan.
-3. Panel memuat paling banyak 20 notifikasi terbaru, sudah maupun belum dibaca, tanpa paginasi (`config/clinic.php:71`).
+3. Panel memuat paling banyak 20 notifikasi terbaru, sudah maupun belum dibaca, tanpa paginasi (`config/clinic.php:74`).
 4. Tandai dibaca: satu per satu (klik baris) atau semua (tombol "Tandai semua dibaca", tampil hanya bila ada yang belum dibaca). Klik ulang tidak mengubah waktu baca pertama.
 5. Notifikasi baru tidak memunculkan toast; hanya titik dan jumlah di lonceng, agar layar kerja petugas tidak terganggu.
 6. Klik baris yang punya tujuan: tandai dibaca, tutup panel, buka halaman objek. Baris tanpa tujuan hanya ditandai dibaca dan panel tetap terbuka. Tujuan dihitung server dari jenis dan izin pengguna ([backend.md](backend.md) §5.2):

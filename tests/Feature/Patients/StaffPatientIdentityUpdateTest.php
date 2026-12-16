@@ -48,6 +48,16 @@ it('AUTH-18, D-132: petugas mengubah empat field identitas, redirect ke detail d
         ->hasFlash('toast', ['type' => 'success', 'message' => 'Identitas Siti Aminah berhasil diperbarui.']));
 });
 
+it('U1, D-517, D-665: NIK milik pasien lain ditolak tanpa perubahan dan tanpa audit, NIK sendiri diterima', function () {
+    $before = $this->patient->refresh()->getRawOriginal();
+    $this->actingAs($this->staff)->patch(route('staff.patients.update', $this->patient), ['nik' => '6543210987654321', 'address' => 'Jalan Baru 2'])
+        ->assertSessionHasErrors(['nik' => 'NIK ini sudah dipakai pasien lain.']);
+    expect($this->patient->refresh()->getRawOriginal())->toBe($before)->and(Activity::query()->count())->toBe(0);
+
+    $this->patch(route('staff.patients.update', $this->patient), ['nik' => '1234567890123456', 'address' => 'Jalan Baru 2'])->assertSessionHasNoErrors();
+    expect($this->patient->refresh()->address)->toBe('Jalan Baru 2');
+});
+
 it('AUTH-18, D-132: field absen tetap dan audit hanya memuat field yang berubah', function () {
     $this->actingAs($this->staff)->patch(route('staff.patients.update', $this->patient), ['address' => 'Alamat saja'])
         ->assertSessionHasNoErrors();

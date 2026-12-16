@@ -44,6 +44,7 @@ class StoreWalkInAppointmentRequest extends FormRequest
             'birth_date' => [Rule::prohibitedIf(! $hasIdentity), 'nullable', 'date_format:Y-m-d'],
             'gender' => [Rule::prohibitedIf(! $hasIdentity), 'nullable', Rule::enum(Gender::class)],
             'address' => [Rule::prohibitedIf(! $hasIdentity), 'nullable', 'string'],
+            'confirm_new_patient' => [Rule::prohibitedIf(! $hasIdentity), 'nullable', 'boolean'],
         ];
     }
 

@@ -1,4 +1,11 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    within,
+} from '@testing-library/react';
 import {
     afterEach,
     beforeAll,
@@ -17,19 +24,43 @@ const mocks = vi.hoisted(() => ({
     isMobile: false,
     setLayoutProps: vi.fn(),
     routerGet: vi.fn(),
+    post: vi.fn(),
+    flash: (_event: CustomEvent) => {},
 }));
 
-// `useForm` dan `Link` asli dipakai (form hanya menyimpan isian; tidak ada request); router dan Head dipalsukan.
-vi.mock('@inertiajs/react', async (importOriginal) => ({
-    ...(await importOriginal<typeof import('@inertiajs/react')>()),
-    setLayoutProps: mocks.setLayoutProps,
-    router: {
-        get: mocks.routerGet,
-        post: vi.fn(),
-        on: vi.fn(() => () => {}),
-    },
-    Head: ({ title }: { title?: string }) => <title>{title}</title>,
-}));
+// `useForm` asli menyimpan isian; hanya pengirimannya dipalsukan (`mocks.post` menerima body hasil transform dan opsi kunjungan).
+// `Link` asli dipakai; router dan Head dipalsukan.
+vi.mock('@inertiajs/react', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@inertiajs/react')>();
+
+    return {
+        ...actual,
+        useForm: (initial: object) => {
+            const form = actual.useForm(initial as Record<string, never>);
+            let transform = (data: object): object => data;
+
+            return {
+                ...form,
+                transform: (callback: (data: object) => object) => {
+                    transform = callback;
+                },
+                post: (_url: string, options: object) =>
+                    mocks.post(transform(form.data), options),
+            };
+        },
+        setLayoutProps: mocks.setLayoutProps,
+        router: {
+            get: mocks.routerGet,
+            post: vi.fn(),
+            on: (_name: string, callback: (event: CustomEvent) => void) => {
+                mocks.flash = callback;
+
+                return () => {};
+            },
+        },
+        Head: ({ title }: { title?: string }) => <title>{title}</title>,
+    };
+});
 
 vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => mocks.isMobile }));
 
@@ -53,6 +84,7 @@ beforeEach(() => {
     mocks.isMobile = false;
     mocks.setLayoutProps.mockReset();
     mocks.routerGet.mockReset();
+    mocks.post.mockReset();
     vi.stubGlobal(
         'ResizeObserver',
         class {
@@ -442,5 +474,150 @@ describe('staff/walk-in/create — mode ubah jadwal petugas (domains/04-booking/
         expect(byTest('booking-submit-reason').textContent).toBe(
             'Pilih sesi dulu',
         );
+    });
+});
+
+describe('staff/walk-in/create — pasien mirip (domains/04-booking/ui.md §2.6, D-663, D-665)', () => {
+    const dialog = () => byTest('similar-patients-dialog');
+    const BUDI = {
+        ...PATIENT,
+        id: 23,
+        name: 'Budi Santoso',
+        medical_record_number: 'RM-2036-00123',
+        phone: '6281211112222',
+        account_name: 'Rina Santoso',
+        relationship_label: 'Orang tua',
+    };
+
+    function submitOffline(reason: 'nik' | 'identity'): void {
+        render(<WalkInCreate {...props()} />);
+        fireEvent.pointerDown(byTest('walk-in-new-patient'), {
+            button: 0,
+            ctrlKey: false,
+        });
+        fireEvent.click(screen.getByText('Pasien tanpa akun'));
+        const fill = (label: string, value: string) =>
+            fireEvent.change(screen.getByLabelText(label), {
+                target: { value },
+            });
+        fill('Nama lengkap', 'Budi Santoso');
+        fill('Nomor HP', '081399990000');
+        fill('NIK (opsional)', '1371010101800001');
+        fill('Tanggal lahir (opsional)', '1980-05-02');
+        fireEvent.click(byTest('session-card-11'));
+        fireEvent.click(screen.getByLabelText('Identitas pasien sudah dicek'));
+        fireEvent.click(byTest('booking-submit'));
+        act(() =>
+            mocks.flash(
+                new CustomEvent('inertia:flash', {
+                    detail: {
+                        flash: {
+                            similar_patients: [BUDI],
+                            similar_reason: reason,
+                        },
+                    },
+                }),
+            ),
+        );
+    }
+
+    it('V1, V2, D-493: isian terkirim; dialog memuat kandidat dan "Tetap buat pasien baru" mengirim penegasan', () => {
+        submitOffline('identity');
+
+        expect(mocks.post.mock.lastCall![0]).toEqual({
+            appointment_session_id: 11,
+            patient_mode: 'offline',
+            identity_verified: true,
+            name: 'Budi Santoso',
+            phone: '081399990000',
+            nik: '1371010101800001',
+            birth_date: '1980-05-02',
+        });
+        expect(
+            within(dialog()).getByRole('heading', {
+                name: 'Kemungkinan pasien yang sama',
+            }),
+        ).not.toBeNull();
+        expect(dialog().textContent).toContain(
+            'Data yang diisi mirip dengan pasien yang sudah terdaftar. Pakai data pasien yang ada bila orangnya sama.',
+        );
+        expect(byTest('similar-patient-23').textContent).toContain(
+            'Budi Santoso',
+        );
+        expect(byTest('similar-patient-23').textContent).toContain(
+            'RM-2036-00123',
+        );
+        expect(byTest('similar-patient-23').textContent).toContain(
+            '0812 1111 2222 · Akun Rina Santoso (Orang tua)',
+        );
+        expect(document.activeElement!.textContent).toBe('Kembali');
+
+        fireEvent.click(
+            within(dialog()).getByRole('button', {
+                name: 'Tetap buat pasien baru',
+            }),
+        );
+        expect(mocks.post).toHaveBeenCalledTimes(2);
+        expect(mocks.post.mock.lastCall![0]).toMatchObject({
+            patient_mode: 'offline',
+            confirm_new_patient: true,
+        });
+    });
+
+    it('V2, D-665: "Pakai data ini" membuka pasien lama dengan sesi tetap dan cek identitas diulang', () => {
+        submitOffline('identity');
+        fireEvent.click(
+            within(dialog()).getByRole('button', { name: /^Pakai data ini/ }),
+        );
+
+        expect(dialog()).toBeNull();
+        expect(mocks.routerGet.mock.lastCall![0]).toContain('patient_id=23');
+        expect(byTest('session-card-11').getAttribute('aria-checked')).toBe(
+            'true',
+        );
+        expect(
+            screen
+                .getByLabelText('Identitas pasien sudah dicek')
+                .getAttribute('aria-checked'),
+        ).toBe('false');
+        expect(screen.queryByLabelText('NIK (opsional)')).toBeNull();
+        expect(mocks.post).toHaveBeenCalledTimes(1);
+    });
+
+    it('V3, D-517: NIK sama → "Kosongkan NIK" tanpa "Tetap buat"; isian lain tetap dan tidak terkirim', () => {
+        submitOffline('nik');
+
+        expect(dialog().textContent).toContain(
+            'NIK ini sudah dipakai pasien yang sudah terdaftar. Pakai data pasien tersebut, atau kosongkan NIK untuk membuat pasien baru.',
+        );
+        expect(
+            within(dialog()).queryByRole('button', {
+                name: 'Tetap buat pasien baru',
+            }),
+        ).toBeNull();
+        fireEvent.click(
+            within(dialog()).getByRole('button', { name: 'Kosongkan NIK' }),
+        );
+
+        expect(dialog()).toBeNull();
+        const value = (label: string) =>
+            (screen.getByLabelText(label) as HTMLInputElement).value;
+        expect(value('NIK (opsional)')).toBe('');
+        expect(value('Nama lengkap')).toBe('Budi Santoso');
+        expect(value('Tanggal lahir (opsional)')).toBe('1980-05-02');
+        expect(mocks.post).toHaveBeenCalledTimes(1);
+    });
+
+    it('V2, D-665: "Kembali" dan Escape menutup dialog tanpa mengirim; isian tetap', () => {
+        submitOffline('identity');
+        fireEvent.click(
+            within(dialog()).getByRole('button', { name: 'Kembali' }),
+        );
+
+        expect(dialog()).toBeNull();
+        expect(
+            (screen.getByLabelText('NIK (opsional)') as HTMLInputElement).value,
+        ).toBe('1371010101800001');
+        expect(mocks.post).toHaveBeenCalledTimes(1);
     });
 });

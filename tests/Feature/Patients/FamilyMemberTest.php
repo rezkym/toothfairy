@@ -185,13 +185,18 @@ it('AUTH-18, D-70: PATCH parsial mempertahankan field absen dan menerima pengoso
         ->and($patient->gender)->toBeNull()->and($patient->address)->toBeNull();
 });
 
-it('AUTH-18, D-70: NIK tidak unik dan tanggal masa depan tidak dibatasi', function () {
+it('D-493, D-517: NIK milik pasien lain ditolak dan tanggal masa depan tidak dibatasi', function () {
     Patient::factory()->create(['nik' => '0012345678901234']);
     $patient = Patient::query()->where('account_user_id', $this->owner->id)->firstOrFail();
-    $this->actingAs($this->owner)->patch(route('patient.family-members.update', $patient), [
-        'nik' => '0012345678901234', 'birth_date' => now()->addYear()->format('Y-m-d'),
-    ])->assertSessionHasNoErrors()->assertRedirect(route('patient.family-members.index'));
-    expect($patient->refresh()->nik)->toBe('0012345678901234');
+    $birthDate = now()->addYear()->format('Y-m-d');
+    $this->actingAs($this->owner)->from(route('patient.family-members.index'))->patch(route('patient.family-members.update', $patient), [
+        'nik' => '0012345678901234', 'birth_date' => $birthDate,
+    ])->assertRedirect(route('patient.family-members.index'))
+        ->assertSessionHasErrors(['nik' => 'NIK ini mungkin sudah terdaftar di klinik. Silakan hubungi klinik bila perlu bantuan.']);
+    expect($patient->refresh()->nik)->toBeNull()->and($patient->birth_date)->toBeNull();
+
+    $this->patch(route('patient.family-members.update', $patient), ['birth_date' => $birthDate])->assertSessionHasNoErrors();
+    expect($patient->refresh()->birth_date->format('Y-m-d'))->toBe($birthDate);
 });
 
 it('AUTH-18, D-70: update invalid mengembalikan pesan Indonesia tanpa mengubah identitas', function (array $payload, string $field, string $message) {

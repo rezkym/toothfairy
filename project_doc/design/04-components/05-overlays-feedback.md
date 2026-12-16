@@ -146,7 +146,7 @@ Toast yang menyangkut pasien tertentu menyebut nama pasien agar tidak tertukar a
 
 **Sumber toast.**
 1. **Flash dari Laravel (utama).** Server mengirim `Inertia::flash('toast', { type, message, description? })` dengan `type` salah satu `success|info|warning|error` (`types/ui.ts:14–18`); hook mendengarkan peristiwa `flash` router dan memanggil `toast[type]` (`use-flash-toast.ts:14–29`).
-2. **Dari klien.** Hanya untuk kejadian yang tidak melewati server (mis. kegagalan kirim di panel kalender: `use-walk-in-submit.ts:128`, `use-move-submit.ts:137,154`).
+2. **Dari klien.** Hanya untuk kejadian yang tidak melewati server (mis. kegagalan kirim di panel kalender: `use-walk-in-submit.ts:160`, `use-move-submit.ts:137,154`).
 3. **Aksi di dalam toast** (opsional, paling banyak satu): tidak untuk "Urungkan" karena fitur itu tidak ada.
 
 **Polling tidak menghabiskan flash.** Permintaan polling memakai sesi web tetapi tidak boleh "memakai" flash milik redirect yang belum tiba; middleware `KeepFlashDataOnPolling` memanggil `session()->reflash()` sebelum meneruskan permintaan, sehingga berlaku juga untuk 403/404/429 (`app/Http/Middleware/KeepFlashDataOnPolling.php:9–22`, dipasang pada grup rute `polling.` di `routes/polling.php:11`). Alur polling: [../../02-architecture.md](../../02-architecture.md) (bagian Polling).

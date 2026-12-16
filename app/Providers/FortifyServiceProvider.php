@@ -177,6 +177,11 @@ class FortifyServiceProvider extends ServiceProvider
             ->by('assistant-invite-accept|'.($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response($this->throttleResponse('assistants.accept_throttle')));
 
+        // Mempersulit menebak data pasien lewat peringatan pasien mirip dan galat NIK; semua kiriman terhitung, termasuk yang ditolak validasi (D-660).
+        RateLimiter::for('family-member-save', fn (Request $request): Limit => Limit::perMinute(config('clinic.family_member_saves_per_minute'))
+            ->by('family-member-save|'.($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response($this->throttleResponse('patients.family_member_throttle')));
+
         RateLimiter::for('login', function (Request $request): Limit {
             $phone = $request->input('phone');
             $normalizedPhone = is_string($phone) ? PhoneNumber::normalize($phone) : '';

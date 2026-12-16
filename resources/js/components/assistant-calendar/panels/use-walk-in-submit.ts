@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 
 import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
+import { NEW_PATIENT_FIELDS } from '@/components/booking/walk-in-patient-field';
+import type { SimilarPatients } from '@/components/booking/similar-patients-dialog';
 import type {
     WalkInNewPatient,
     WalkInPatient,
@@ -24,16 +26,14 @@ import type {
 } from '@/types/assistant-calendar';
 
 const HTTP_CREATED = 201;
+const HTTP_CONFLICT = 409;
 const HTTP_UNPROCESSABLE = 422;
 const HTTP_SESSION_EXPIRED = 419;
 
-/** Field 422 yang tampil di bawah isian pasien baru; galat lain = alert (pola `staff/walk-in/create`, D-129 butir 2h). */
-export const NEW_PATIENT_FIELDS = [
-    'name',
-    'phone',
-    'account_user_id',
-    'relationship_to_account',
-];
+/** Galat lain selain isian pasien baru = alert (pola `staff/walk-in/create`, D-129 butir 2h). */
+function isNewPatientField(field: string): boolean {
+    return (NEW_PATIENT_FIELDS as readonly string[]).includes(field);
+}
 
 export type WalkInProblem = {
     message: string;
@@ -46,11 +46,17 @@ function walkInPayload(
     mode: WalkInPatientMode,
     patient: WalkInPatient | null,
     newPatient: WalkInNewPatient,
+    isNewConfirmed: boolean,
 ) {
     const shared = {
         appointment_session_id: sessionId,
         patient_mode: mode,
         identity_verified: true,
+    };
+    const identity = {
+        nik: newPatient.nik,
+        birth_date: newPatient.birth_date,
+        ...(isNewConfirmed && { confirm_new_patient: true }),
     };
 
     switch (mode) {
@@ -62,6 +68,14 @@ function walkInPayload(
                 name: newPatient.name,
                 account_user_id: newPatient.account_user_id,
                 relationship_to_account: newPatient.relationship_to_account,
+                ...identity,
+            };
+        case 'offline':
+            return {
+                ...shared,
+                name: newPatient.name,
+                phone: newPatient.phone,
+                ...identity,
             };
         default:
             return {
@@ -74,7 +88,7 @@ function walkInPayload(
 
 /**
  * Kirim walk-in panel (R1 no. 9; pola `use-wizard-save.ts`): `POST staff/walk-in` lewat `postJson` (domains/08-assistant-calendar/backend.md §1). 201 →
- * `onBooked`; 422 → galat field pasien baru + alert masalah (dengan sesi alternatif bila kuota penuh, DL-42); 419 atau
+ * `onBooked`; 409 → `similar` (dialog pasien mirip, D-663); 422 → galat field pasien baru + alert masalah (dengan sesi alternatif bila kuota penuh, DL-42); 419 atau
  * XSRF hilang → `sessionExpired()`; galat lain/jaringan → toast error tetap tampil. Sesi entri berganti (alternatif
  * dipilih) → galat dan masalah lama dihapus.
  */
@@ -87,6 +101,7 @@ export function useWalkInSubmit({
 }) {
     const [errors, setErrors] = useState<Errors>({});
     const [problem, setProblem] = useState<WalkInProblem | null>(null);
+    const [similar, setSimilar] = useState<SimilarPatients | null>(null);
     const [processing, setProcessing] = useState(false);
     const [previousSession, setPreviousSession] = useState(session);
 
@@ -105,6 +120,7 @@ export function useWalkInSubmit({
         mode: WalkInPatientMode,
         patient: WalkInPatient | null,
         newPatient: WalkInNewPatient,
+        isNewConfirmed = false,
     ): Promise<void> {
         const token = xsrfToken();
 
@@ -120,11 +136,27 @@ export function useWalkInSubmit({
         try {
             const response = await postJson(
                 store.url(),
-                walkInPayload(session.id, mode, patient, newPatient),
+                walkInPayload(
+                    session.id,
+                    mode,
+                    patient,
+                    newPatient,
+                    isNewConfirmed,
+                ),
                 token,
             );
+
+            // Dialog pasien mirip tetap terbuka selama penegasan dikirim, lalu tertutup kecuali server menahan lagi.
+            if (response.status === HTTP_CONFLICT) {
+                setSimilar((await response.json()) as SimilarPatients);
+
+                return;
+            }
+
+            setSimilar(null);
             await handleResponse(response);
         } catch {
+            setSimilar(null);
             toast.error(PANEL_TEXT.walkIn.submitFailed, { duration: Infinity });
         } finally {
             setProcessing(false);
@@ -155,14 +187,14 @@ export function useWalkInSubmit({
         setErrors(fieldErrors);
 
         const isFieldOnly = Object.keys(fieldErrors).every((key) =>
-            NEW_PATIENT_FIELDS.includes(key),
+            isNewPatientField(key),
         );
 
         if (!isFieldOnly || payload.alternativeSessions !== undefined) {
             setProblem({
                 message:
                     Object.entries(fieldErrors).find(
-                        ([key]) => !NEW_PATIENT_FIELDS.includes(key),
+                        ([key]) => !isNewPatientField(key),
                     )?.[1] ?? payload.message,
                 alternatives: payload.alternativeSessions ?? null,
             });
@@ -172,9 +204,11 @@ export function useWalkInSubmit({
     return {
         errors,
         problem,
+        similar,
         processing,
         submit,
         resetFeedback,
         clearErrors: () => setErrors({}),
+        closeSimilar: () => setSimilar(null),
     };
 }

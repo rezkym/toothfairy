@@ -26,6 +26,7 @@ class StoreFamilyMemberRequest extends FormRequest
             'birth_date' => ['nullable', 'date_format:Y-m-d'],
             'gender' => ['nullable', Rule::enum(Gender::class)],
             'address' => ['nullable', 'string'],
+            'confirm_new_patient' => ['nullable', 'boolean'],
         ];
     }
 }

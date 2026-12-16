@@ -27,7 +27,7 @@ Aturan:
 - Dilarang menyalin keluaran kode yang berjalan menjadi nilai harapan (snapshot perilaku kode) tanpa mencocokkannya dengan dokumen.
 - Test yang lulus sebelum kode fiturnya ditulis tidak menguji apa-apa: perbaiki test-nya.
 - Tidak ada pengecualian TDD untuk komponen dasar tanpa halaman pemakai (varian badge, `date-strip`, `usePolling`): Vitest ditulis lebih dulu. Satu-satunya pengecualian resmi ada di §Refaktor tanpa perubahan perilaku.
-- Harapan nomor HP pasien yang tampil di layar memakai bentuk lokal berkelompok (`0812 3456 7890`), bukan bentuk simpan `62…` mentah (contoh `resources/js/components/booking/walk-in-patient-field.test.tsx:212–213`).
+- Harapan nomor HP pasien yang tampil di layar memakai bentuk lokal berkelompok (`0812 3456 7890`), bukan bentuk simpan `62…` mentah (contoh `resources/js/components/booking/walk-in-patient-field.test.tsx:214–215`).
 - Persiapan alat (memasang paket, konfigurasi) bukan kode fitur dan boleh mendahului test.
 - Test tidak dimatikan atau dilewati agar hijau. Skip hanya dengan alasan tertulis.
 - Harapan lama diganti hanya bila ada keputusan tertulis dan dokumen pemiliknya sudah diperbarui; harapan tidak dilonggarkan. Test untuk fungsi yang dihapus dihapus bersama fungsinya, dalam commit terpisah.
