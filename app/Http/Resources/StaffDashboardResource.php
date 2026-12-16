@@ -12,7 +12,7 @@ use stdClass;
 
 class StaffDashboardResource extends JsonResource
 {
-    /** @param array{counts: stdClass, sessions: EloquentCollection<int, AppointmentSession>, practices: EloquentCollection<int, DoctorBranch>, next_session_id: int|null} $data */
+    /** @param array{counts: stdClass, sessions: EloquentCollection<int, AppointmentSession>, practices: EloquentCollection<int, DoctorBranch>, next_session_id: int|null, needs_attention: array{rows: list<AppointmentSession>, total: int}|null} $data */
     public function __construct(private readonly array $data)
     {
         parent::__construct($data);
@@ -28,6 +28,7 @@ class StaffDashboardResource extends JsonResource
             'handledDoctors' => $this->data['practices']->groupBy('doctor_id')
                 ->map(fn (Collection $pairs): array => SessionDoctorResource::make($pairs)->resolve($request))->values()->all(),
             'nextQueueSessionId' => $this->data['next_session_id'],
+            ...NeedsAttentionResource::props($this->data['needs_attention'], $request),
         ];
     }
 }

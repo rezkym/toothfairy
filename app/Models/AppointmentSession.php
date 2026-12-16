@@ -108,6 +108,21 @@ class AppointmentSession extends Model
         return $now->greaterThanOrEqualTo($this->sessionDayEndsAt());
     }
 
+    /**
+     * D-635 sebagai query: kebalikan `hasPassed`. Sesi belum lewat bila `ends_at` masih di depan, atau hari mulainya (zona cabang)
+     * belum berganti; dua syarat itu digabung dalam satu closure agar tidak melonggarkan `where` lain pada query yang sama.
+     *
+     * @param  Builder<AppointmentSession>  $query
+     */
+    public function scopeNotPassed(Builder $query): void
+    {
+        $now = now('UTC')->toImmutable();
+
+        $query->where(function (Builder $notPassed) use ($now): void {
+            $notPassed->where('ends_at', '>', $now)->orWhere(fn (Builder $startedToday) => $startedToday->startingFromToday());
+        });
+    }
+
     private function startOfStartDayInBranch(): CarbonImmutable
     {
         $this->loadMissing('branch');

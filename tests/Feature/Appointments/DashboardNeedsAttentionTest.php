@@ -59,7 +59,7 @@ it('PK-26, D-529: baris tampil untuk dokter dalam lingkup dengan isi persis tanp
 
 it('PK-26, D-529: alasan lain memakai label enum yang sama', function (SessionAttentionReason $reason) {
     $session = ($this->makeSession)();
-    $session->update(['attention_reason' => $reason]);
+    $session->forceFill(['attention_reason' => $reason])->save();
     ($this->withPatients)($session);
 
     $row = ($this->dashboard)()['needsAttention']['sessions']['rows'][0];
@@ -85,7 +85,7 @@ it('PK-26, D-529: tanpa pemakai kuota, sesi Dibatalkan, tanpa penanda, atau hari
         'hanya dibatalkan' => ($this->withPatients)($session, 1, AppointmentStatus::Cancelled),
         'tanpa pendaftaran' => null,
         'sesi dibatalkan' => tap(($this->withPatients)($session), fn () => $session->update(['state' => SessionState::Cancelled])),
-        'tanpa penanda' => tap(($this->withPatients)($session), fn () => $session->update(['attention_reason' => null])),
+        'tanpa penanda' => tap(($this->withPatients)($session), fn () => $session->forceFill(['attention_reason' => null])->save()),
         'hari sesi berakhir' => tap(($this->withPatients)($session), fn () => $session->update([
             'starts_at' => '2036-11-09 02:00:00', 'ends_at' => '2036-11-09 03:00:00', // Minggu 09.00 WIB, kemarin.
         ])),
@@ -196,7 +196,7 @@ it('PK-26, D-529: tautan Lihat sesi (tanggal, dokter, cabang dari baris) dapat d
     }
 });
 
-it('PK-26, NFR-08: jumlah query tetap saat jumlah sesi bertambah (dua query: hitung dan isi)', function () {
+it('PK-26, NFR-08: jumlah query tetap saat jumlah sesi bertambah (satu query: baris dan total sekaligus)', function () {
     $admin = User::factory()->adminOf($this->branch)->withCurrentConsent()->create();
     ($this->withPatients)(($this->makeSession)());
     $measure = function () use ($admin): array {
@@ -224,5 +224,5 @@ it('PK-26, NFR-08: jumlah query tetap saat jumlah sesi bertambah (dua query: hit
 
     expect($small['total'])->toBe(1)->and($large['total'])->toBe(10)->and(count($large['rows']))->toBe(5)
         ->and(count($largeQueries))->toBe(count($smallQueries))
-        ->and(count($built))->toBe(2);
+        ->and(count($built))->toBe(1);
 });
