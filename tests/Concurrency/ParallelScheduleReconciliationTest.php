@@ -224,6 +224,34 @@ it('PK-26 (d): Panggil pasien lawan jam buka yang menutup hari itu selesai tanpa
         ->and($session->getRawOriginal('attention_reason'))->toBe('outside_opening_hours');
 })->with(['Panggil dulu' => true, 'jam buka dulu' => false]);
 
+it('PK-26, D-670 (e): jam buka dilebarkan (pengosong penanda) bersamaan dengan geser sesi bertanda yang sama selesai tanpa deadlock dan berakhir konsisten', function (bool $shiftFirst) {
+    // Senin diperpendek ke 16.00 sehingga sesi 17.00 berpasien bertanda; jam buka dilebarkan ke 21.00 sementara petugas menggesernya ke 15.00.
+    $this->padang->openingHours()->where('day_of_week', 1)->update(['closes_at' => '16:00']);
+    $session = ($this->session)('2026-12-28 10:00:00', '2026-12-28 11:00:00', ['practice_schedule_id' => $this->schedule->id, 'attention_reason' => 'outside_opening_hours']);
+    $session->forceFill(['issued_starts_at' => '2026-12-28 01:00:00', 'issued_ends_at' => '2026-12-28 02:00:00'])->save();
+    ($this->book)($session);
+    $locked = ($this->marker)();
+    $shift = ['shift', $this->owner->id, ['id' => $session->id, 'date' => '2026-12-28', 'start_time' => '15:00', 'end_time' => '16:00']];
+
+    $outputs = ($this->runParallel)($shiftFirst ? [
+        'shift' => [$shift, ['after' => SESSION_LOCKED, 'signal' => $locked, 'hold_ms' => 300]],
+        'hours' => [($this->hoursChange)('21:00'), ['wait_for' => $locked]],
+    ] : [
+        'hours' => [($this->hoursChange)('21:00'), ['after' => CANDIDATES_LOCKED, 'signal' => $locked, 'hold_ms' => 300]],
+        'shift' => [$shift, ['wait_for' => $locked]],
+    ]);
+
+    // Urutan mana pun: tidak ada deadlock atau galat server (kode keluar 0 diperiksa runParallel), geser diterima, penanda kosong,
+    // sesi tetap Dibuka pada 15.00, dan jam buka Senin menjadi 21.00. Hanya geser yang menaikkan queue_version.
+    expect($outputs['shift']['accepted'])->toBeTrue()->and($outputs['hours']['accepted'])->toBeTrue()
+        ->and($session->refresh()->state)->toBe(SessionState::Open)
+        ->and($session->getRawOriginal('attention_reason'))->toBeNull()
+        ->and($session->starts_at->toISOString())->toBe('2026-12-28T08:00:00.000000Z')
+        ->and($session->queue_version)->toBe(1)
+        ->and($this->padang->openingHours()->where('day_of_week', 1)->sole()->closes_at)->toStartWith('21:00')
+        ->and(Activity::query()->where('description', 'auto_cancel_session')->count())->toBe(0);
+})->with(['geser dulu' => true, 'jam buka dulu' => false]);
+
 // ------------------------------------------------------------------ percobaan habis
 
 it('PK-26: sesi yang terus dipakai petugas lain menghabiskan percobaan; pesan tampil di isian layar itu dan tidak ada data yang berubah', function (string $path, string $errorKey) {

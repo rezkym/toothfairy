@@ -150,3 +150,32 @@ it('PK-26, NFR-08, D-311: anggaran query kalender tetap (halaman paling banyak 1
         ->and($largePage)->toBe($smallPage)->and($largeData)->toBe($smallData)
         ->and($largeData)->toBeLessThanOrEqual(12)->and($largePage)->toBeLessThanOrEqual(14);
 });
+
+it('PK-26, D-670: baris keluar dari kartu kalender setelah sesinya digeser ke dalam jam buka; jumlah query halaman tetap (paling banyak 14)', function () {
+    $branch = Branch::factory()->withOpeningHours('08:00', '16:00')->create(['name' => 'Bukittinggi', 'timezone' => 'Asia/Jakarta']);
+    DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $branch->id]);
+    DoctorAssistantAssignment::factory()->create([
+        'assistant_user_id' => $this->rina->id, 'doctor_id' => $this->doctor->id, 'branch_id' => $branch->id, 'status' => 'active', 'configured_at' => now(),
+    ]);
+    $session = AppointmentSession::factory()->needingAttention(SessionAttentionReason::OutsideOpeningHours)->create([
+        'doctor_id' => $this->doctor->id, 'branch_id' => $branch->id, 'capacity' => 5,
+        'starts_at' => '2036-11-12 10:00:00', 'ends_at' => '2036-11-12 11:00:00',
+    ]);
+    ($this->withPatients)($session);
+    $measure = function (): array {
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $props = ($this->calendar)($this->rina);
+        $log = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        return [$props['needsAttention']['sessions']['total'], count($log)];
+    };
+    ($this->calendar)($this->rina); // Hangatkan izin dan middleware.
+    [$before, $queriesBefore] = $measure();
+
+    $this->patchJson(route('staff.sessions.update', $session), ['start_time' => '15:00', 'end_time' => '16:00'])->assertRedirect()->assertSessionHasNoErrors();
+    [$after, $queriesAfter] = $measure();
+
+    expect($before)->toBe(1)->and($after)->toBe(0)->and($queriesAfter)->toBe($queriesBefore)->and($queriesAfter)->toBeLessThanOrEqual(14);
+});

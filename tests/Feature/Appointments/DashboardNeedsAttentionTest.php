@@ -233,3 +233,28 @@ it('PK-26, NFR-08: jumlah query tetap saat jumlah sesi bertambah (satu query: ba
         ->and(count($built))->toBe(1)
         ->and(count($dashboardBuilt))->toBeLessThanOrEqual(12); // Anggaran StaffDashboardData::build (StaffDashboardTest), kini dengan 10 sesi bertanda.
 });
+
+it('PK-26, D-670: baris keluar dari kartu setelah petugas menggeser sesinya ke dalam jam buka; jumlah query dashboard tetap', function () {
+    $branch = Branch::factory()->withOpeningHours('08:00', '16:00')->create(['name' => 'Bukittinggi', 'timezone' => 'Asia/Jakarta']);
+    DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $branch->id]);
+    // Jam buka diperpendek ke 16.00; sesi 17.00 berpasien bertanda di luar jam buka (Rabu 12 November 2036).
+    $session = ($this->makeSession)(['starts_at' => '2036-11-12 10:00:00', 'ends_at' => '2036-11-12 11:00:00'], branch: $branch);
+    $session->forceFill(['attention_reason' => SessionAttentionReason::OutsideOpeningHours])->save();
+    ($this->withPatients)($session);
+    $measure = function (): array {
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $props = ($this->dashboard)();
+        $log = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        return [$props['needsAttention']['sessions']['total'], count($log)];
+    };
+    ($this->dashboard)(); // Hangatkan izin dan middleware.
+    [$before, $queriesBefore] = $measure();
+
+    $this->patchJson(route('staff.sessions.update', $session), ['start_time' => '15:00', 'end_time' => '16:00'])->assertRedirect()->assertSessionHasNoErrors();
+    [$after, $queriesAfter] = $measure();
+
+    expect($before)->toBe(1)->and($after)->toBe(0)->and($queriesAfter)->toBe($queriesBefore)->and($queriesAfter)->toBeLessThanOrEqual(12);
+});
