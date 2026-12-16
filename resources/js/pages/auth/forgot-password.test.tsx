@@ -145,6 +145,66 @@ describe('auth/forgot-password (AUTH-10, D-201)', () => {
         expect(document.querySelector('a[href^="tel:"]')).toBeNull();
     });
 
+    it('OPS-08, D-656, V3: alert gagal kirim menambah kalimat jam layanan bila jam diisi', () => {
+        state.flash = { deliveryProblem: true };
+        state.helpContact = {
+            help_contact_phone: '0751-123 456',
+            help_contact_hours: 'Senin–Sabtu, 08.00–16.00 WIB.',
+        };
+        render(<ForgotPassword />);
+
+        expect(onlyAlert().textContent).toBe(
+            'Sistem gagal mengirim Kode OTP. Hubungi bantuan klinik: 0751-123 456. Jam layanan: Senin–Sabtu, 08.00–16.00 WIB.',
+        );
+    });
+
+    it('AUTH-10, D-656, V4: baris bantuan tetap memuat nomor dan jam layanan, nomor saja, atau petugas klinik bila nomor kosong', () => {
+        state.helpContact = {
+            help_contact_phone: '0751-123 456',
+            help_contact_hours: 'Senin–Sabtu, 08.00–16.00 WIB.',
+        };
+        const { rerender } = render(<ForgotPassword />);
+
+        const line = () => document.querySelector('[data-test="help-contact"]');
+        expect(line()?.textContent).toBe(
+            'Butuh bantuan? Hubungi bantuan klinik: 0751-123 456. Jam layanan: Senin–Sabtu, 08.00–16.00 WIB.',
+        );
+        expect(line()?.querySelector('a')?.getAttribute('href')).toBe(
+            'tel:0751123456',
+        );
+
+        state.helpContact = {
+            help_contact_phone: '0751-123 456',
+            help_contact_hours: null,
+        };
+        rerender(<ForgotPassword />);
+        expect(line()?.textContent).toBe(
+            'Butuh bantuan? Hubungi bantuan klinik: 0751-123 456.',
+        );
+
+        state.helpContact = {
+            help_contact_phone: null,
+            help_contact_hours: null,
+        };
+        rerender(<ForgotPassword />);
+        expect(line()?.textContent).toBe(
+            'Butuh bantuan? Hubungi petugas klinik.',
+        );
+        expect(line()?.querySelector('a')).toBeNull();
+    });
+
+    it('AUTH-10, D-656, V4: baris bantuan tetap disembunyikan selama alert gagal kirim tampil', () => {
+        state.flash = { deliveryProblem: true };
+        state.helpContact = {
+            help_contact_phone: '0751-123 456',
+            help_contact_hours: null,
+        };
+        render(<ForgotPassword />);
+
+        expect(document.querySelector('[data-test="help-contact"]')).toBeNull();
+        expect(document.querySelectorAll('a[href^="tel:"]')).toHaveLength(1);
+    });
+
     it('D-611, V5: tautan telepon mempertahankan + di depan dan membuang spasi dan tanda hubung', () => {
         state.flash = { deliveryProblem: true };
         state.helpContact = {

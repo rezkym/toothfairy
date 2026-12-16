@@ -109,7 +109,7 @@ Urutan jalan gelombang 3 (paling banyak dua mandor bersamaan): paket `G3-pasien`
 | PK-14 | Kontak bantuan dan nomor kontak cabang (digabung dengan PK-44.7) | Akses dan organisasi | G1 | G1-cabang | — | di staging |
 | PK-15 | Jam buka cabang | Akses dan organisasi | G2 | G2-cabang | — | di staging |
 | PK-16 | Hak ubah rekam medis dan masa simpan audit | Akses dan organisasi | G1 | G1-rekam-medis | — | di staging |
-| PK-17a | Jeda kirim ulang OTP dan teks gagal (sama dengan PK-44.1) | Auth dan akun | G3 | G3-pasien | PK-14 (bagian teks gagal dengan nomor) | belum |
+| PK-17a | Jeda kirim ulang OTP dan teks gagal (sama dengan PK-44.1) | Auth dan akun | G3 | G3-pasien | PK-14 (bagian teks gagal dengan nomor) | di pre-staging |
 | PK-17b | Coba ulang OTP di layanan dan hasil kirim (sama dengan PK-44.6) | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.2, PK-44.4, PK-44.5 | belum |
 | PK-18 | Nama pasien ikut nama Profil (digabung dengan PK-19) | Auth dan akun | G3 | G3-pasien | — | belum |
 | PK-19 | Uji Profil tidak mengubah pendaftaran (digabung dengan PK-18) | Auth dan akun | G3 | G3-pasien | — | belum |
@@ -139,7 +139,7 @@ Urutan jalan gelombang 3 (paling banyak dua mandor bersamaan): paket `G3-pasien`
 | PK-41 | Test Browser tombol Spasi kalender | Klinis dan odontogram | G6 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-42 | Perbandingan riwayat satu gigi | Klinis dan odontogram | G6 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-43 | Tanda angka tindakan teks bebas | Klinis dan odontogram | G6 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-44.1 | Test balapan OTP (sama dengan PK-17a) | WhatsApp dan notifikasi | G3 | G3-pasien | PK-14 (bagian teks gagal dengan nomor) | belum |
+| PK-44.1 | Test balapan OTP (sama dengan PK-17a) | WhatsApp dan notifikasi | G3 | G3-pasien | PK-14 (bagian teks gagal dengan nomor) | di pre-staging |
 | PK-44.2 | Database dan antrean service | WhatsApp dan notifikasi | G4 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-44.3 | Multi-sesi service | WhatsApp dan notifikasi | G4 | ditetapkan sebelum gelombang dimulai | PK-44.2 | belum |
 | PK-44.4 | Kontrak endpoint dan callback HMAC | WhatsApp dan notifikasi | G4 | ditetapkan sebelum gelombang dimulai | PK-44.2 | belum |

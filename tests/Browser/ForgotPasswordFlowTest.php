@@ -1,6 +1,8 @@
 <?php
 
+use App\Enums\SystemSettingKey;
 use App\Jobs\SendPasswordResetOtp;
+use App\Models\SystemSetting;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -14,6 +16,9 @@ use Illuminate\Support\Facades\Queue;
  * [D-402]; file ini memeriksa alur ujung-ke-ujung, tata letak terhitung, dan keyboard/fokus.
  */
 const FORGOT_FLOW_WA_URL = 'http://whatsapp.test:3001';
+const FORGOT_FLOW_HELP_PHONE = '0751-123 456';
+/** Tepat 100 karakter, batas panjang Jam layanan (D-611). */
+const FORGOT_FLOW_HELP_HOURS = 'Senin–Sabtu, 08.00–16.00 WIB; Minggu dan libur nasional tutup, kecuali janji darurat via telepon ya.';
 
 beforeEach(function () {
     config([
@@ -193,4 +198,47 @@ it('NFR-01, domains/01-auth-account/ui.md §1: tiga halaman pemulihan password t
 
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("forgot-password lebar {$width}");
     }
+});
+
+it('PK-17a, D-656, B1: kontak bantuan dengan jam layanan 100 karakter tidak bergulir horizontal di 390/768/1440 dan tautan telepon terlihat', function () {
+    expect(mb_strlen(FORGOT_FLOW_HELP_HOURS))->toBe(100);
+    SystemSetting::factory()->create(['key' => SystemSettingKey::HelpContactPhone->value, 'value' => FORGOT_FLOW_HELP_PHONE]);
+    SystemSetting::factory()->create(['key' => SystemSettingKey::HelpContactHours->value, 'value' => FORGOT_FLOW_HELP_HOURS]);
+
+    $page = visit('/forgot-password')->assertNoJavaScriptErrors();
+
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertSee('Butuh bantuan?');
+
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("forgot-password dengan kontak bantuan lebar {$width}");
+        expect($page->script(<<<'JS'
+            () => {
+                const link = document.querySelector('[data-test="help-contact"] a[href^="tel:"]');
+                const rect = link.getBoundingClientRect();
+                const hours = document.querySelector('[data-test="help-contact"] span').getBoundingClientRect();
+
+                return {
+                    href: link.getAttribute('href'),
+                    text: link.textContent,
+                    visible: rect.width > 0 && rect.height > 0 && rect.left >= 0 && rect.right <= window.innerWidth,
+                    hoursInside: hours.left >= 0 && hours.right <= window.innerWidth,
+                };
+            }
+            JS))->toBe(['href' => 'tel:0751123456', 'text' => FORGOT_FLOW_HELP_PHONE, 'visible' => true, 'hoursInside' => true]);
+    }
+});
+
+it('PK-17a, D-114, B2: tautan telepon dapat dicapai dengan Tab dan cincin fokusnya sama dengan tautan lain', function () {
+    SystemSetting::factory()->create(['key' => SystemSettingKey::HelpContactPhone->value, 'value' => FORGOT_FLOW_HELP_PHONE]);
+
+    $page = visit('/forgot-password')->assertNoJavaScriptErrors();
+
+    $page->assertScript('document.activeElement.id', 'phone')
+        ->keys('#phone', ['Tab'])
+        ->keys('html > body', ['Tab'])
+        ->assertScript('document.activeElement.getAttribute("href")', '/reset-code')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+        ->keys('html > body', ['Tab'])
+        ->assertScript('document.activeElement.getAttribute("href")', 'tel:0751123456')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 });
