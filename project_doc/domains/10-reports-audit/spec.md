@@ -177,7 +177,7 @@ Sumber: `app/Http/Controllers/Admin/AuditLogController.php`, `app/Actions/Admin/
 | `auth` | `user_id`, `result`, `method`, `verification_method`, `reason`, `branch_id` (hanya `create_temporary_account` untuk akun asisten buatan Admin cabang, D-627) | properti lain |
 | `branches` | `branch_id`, `contact_phone_changed` (penanda tanpa nomor, D-617), `before`, `after` (untuk aksi jam buka cabang: peta `monday` … `sunday` ke `HH:MM-HH:MM` atau kosong bila tutup, atau isi pengecualian `date`, `is_closed`, `opens_at`, `closes_at`, `reason`; D-620) | nomor kontak cabang tidak pernah disimpan di catatan (D-612) |
 | `access` | `giver_user_id`, `receiver_user_id`, `scope`, `before`, `after` | tidak ada |
-| `schedules` | `doctor_id`, `branch_id`, `affected_appointment_ids`, `before`, `after` | tidak ada |
+| `schedules` | `doctor_id`, `branch_id`, `reason`, `affected_appointment_ids`, `before`, `after` | tidak ada |
 | `medical-edit-rights` | `giver_user_id`, `receiver_user_id`, `scope`, `before`, `after` | tidak ada |
 | `system-settings` | `key`, `keys` (daftar nama kunci Kontak bantuan yang berubah, D-617), `before`, `after`; `update_audit_retention` hanya `key`, `log_name`, `before`, `after`; `update_branch_session_quota` hanya `branch_id`, `before`, `after` (masing-masing `initial_capacity` dan `max_capacity`; D-625) | nomor kontak tidak pernah disimpan di catatan (D-612) |
 | `tooth-conditions` | `code`, `before`, `after` | tidak ada |
@@ -248,11 +248,11 @@ Keadaan kode: hanya `reset_whatsapp_pairing` yang diaudit (`app/Actions/Admin/Re
 
 ### 4.7 Audit pembatalan sesi otomatis; riwayat jadwal mundur bukan catatan aktivitas
 
-**Disetujui, belum di kode.** Aturan yang memicu pembatalan sesi otomatis milik [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md); domain ini hanya menetapkan bahwa pembatalan itu tercatat.
+Aturan yang memicu pembatalan sesi otomatis milik [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md); domain ini hanya menetapkan bahwa pembatalan itu tercatat.
 
 1. **Pembatalan sesi otomatis.** Setiap sesi yang dibatalkan otomatis karena jadwal, jam buka cabang, atau pengecualian/cuti diubah dicatat di catatan aktivitas, satu catatan per sesi: aktor (pihak yang mengubah jadwal, jam buka, atau pengecualian), sesi yang dibatalkan, dan alasan. Dasar: BR-06 (perubahan jadwal atau sesi diaudit).
 2. **Jadwal mundur.** Riwayat pasang, ubah, dan hapus jadwal mundur bukan catatan aktivitas: tidak masuk kelompok audit (§6.1), tidak punya baris masa simpan, dan tidak ikut pembersihan di §4.4. Isi dan aturan simpannya milik [03-schedule-sessions/data.md](../03-schedule-sessions/data.md#1-tabel-milik-domain).
-3. **Belum ditetapkan:** nama log dan nama aksi untuk pembatalan sesi otomatis serta kelompok audit tempatnya (§6.1) ditetapkan saat tiket.
+3. Nama aksi pembatalan sesi otomatis `auto_cancel_session`, di kelompok `schedules` (D-687 di [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md#7-keputusan--alasan)). `reason` tampil sebagai nilai mentah (mis. `pattern_changed`), sama seperti `state`.
 4. Aturan penulisan yang sama dengan aksi lain: [spec-audit-aksi.md](spec-audit-aksi.md) §4.3 (transaksi yang sama, tanpa data berlebih).
 
 **Keadaan kode sekarang** (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)): tidak ada pembatalan sesi otomatis dan tidak ada jadwal mundur; baris tabel aksi: [spec-audit-aksi.md](spec-audit-aksi.md) §4.3.
