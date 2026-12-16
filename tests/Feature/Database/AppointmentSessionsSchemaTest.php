@@ -25,6 +25,7 @@ it('SCHED-05: menyimpan kolom appointment_sessions persis 03-data-model.md §1 d
         'ends_at' => ['datetime', false, null, false],
         'capacity' => ['smallint unsigned', false, null, false],
         'state' => ['varchar(20)', false, 'open', false],
+        'attention_reason' => ['varchar(255)', true, null, false],
         'current_appointment_id' => ['bigint unsigned', true, null, false],
         'queue_version' => ['int unsigned', false, '0', false],
         'created_at' => ['timestamp', true, null, false],

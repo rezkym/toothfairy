@@ -38,11 +38,13 @@ vi.mock('@inertiajs/react', () => ({
 }));
 
 let phone = false;
+let xl = false;
 
 beforeEach(() => {
     phone = false;
-    vi.stubGlobal('matchMedia', () => ({
-        matches: phone,
+    xl = false;
+    vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query.includes('max-width') ? phone : xl,
         addEventListener: () => {},
         removeEventListener: () => {},
     }));
@@ -83,6 +85,8 @@ function renderToolbar(
             isStale={false}
             onRetry={onRetry}
             pendingCount={0}
+            attentionCount={0}
+            onOpenAttention={() => {}}
             {...props}
         />,
     );
@@ -259,6 +263,8 @@ describe('CalendarToolbar — tanggal sebagai judul (D-319 (4))', () => {
                 isStale={false}
                 onRetry={vi.fn()}
                 pendingCount={0}
+                attentionCount={0}
+                onOpenAttention={() => {}}
             />,
         );
 
@@ -578,6 +584,153 @@ describe('CalendarToolbar — elipsis pemilih dokter (V5c N9)', () => {
         );
         expect(trigger.className).toContain(
             '*:data-[slot=select-value]:truncate',
+        );
+    });
+});
+
+// PK-26, D-529, D-694: tombol "{N} perlu ditangani" menurut lebar: ≥1280 di baris kesegaran, 768–1279 di sebelah "N menunggu", ponsel di baris kecil (project_doc/domains/08-assistant-calendar/ui.md §2.2, §2.11, §6.2).
+describe('CalendarToolbar — "N perlu ditangani" (PK-26, D-529)', () => {
+    it('disembunyikan bila 0', () => {
+        renderToolbar(DAY, { attentionCount: 0 });
+
+        expect(
+            document.querySelector('[data-test="calendar-attention-button"]'),
+        ).toBeNull();
+    });
+
+    it('desktop: tampil di kelompok kontrol kanan tepat setelah "N menunggu"; klik memanggil onOpenAttention dengan tombolnya', () => {
+        const onOpenAttention = vi.fn();
+
+        renderToolbar(DAY, {
+            pendingCount: 2,
+            attentionCount: 3,
+            onOpenAttention,
+        });
+
+        const button = screen.getByRole('button', {
+            name: '3 hal perlu ditangani, buka daftar',
+        });
+        const pending = document.querySelector('[data-toolbar-item="pending"]');
+
+        expect(button.textContent).toBe('3 perlu ditangani');
+        expect(pending?.nextElementSibling).toBe(button);
+
+        fireEvent.click(button);
+
+        expect(onOpenAttention).toHaveBeenCalledWith(button);
+    });
+
+    it('PK-26: toolbar tetap satu baris di ≥1280 (kontrol kanan xl:flex-nowrap) dengan atau tanpa tombol', () => {
+        xl = true;
+        renderToolbar(DAY, { pendingCount: 2, attentionCount: 2 });
+        const controls = document.querySelector(
+            '[data-toolbar-item="doctor"]',
+        )?.parentElement;
+
+        expect(controls?.className).toContain('xl:flex-nowrap');
+        expect(controls?.className).not.toContain('xl:flex-wrap');
+    });
+
+    it('PK-26: ≥1280 tombol hanya satu di DOM, di baris kesegaran sebelum indikator, tanpa menambah tinggi baris (margin negatif), bukan di kontrol kanan', () => {
+        xl = true;
+        renderToolbar(DAY, { pendingCount: 2, attentionCount: 3 });
+
+        const buttons = document.querySelectorAll(
+            '[data-test="calendar-attention-button"]',
+        );
+        const small = document.querySelector(
+            '[data-test="calendar-freshness"]',
+        );
+        const controls = document.querySelector(
+            '[data-toolbar-item="doctor"]',
+        )?.parentElement;
+
+        expect(buttons).toHaveLength(1);
+        expect(small?.contains(buttons[0])).toBe(true);
+        expect(controls?.contains(buttons[0])).toBe(false);
+        expect(buttons[0].className).toContain('xl:-mt-1 xl:-mb-2');
+        expect(buttons[0].nextElementSibling).toBe(
+            small?.querySelector(
+                '[data-test="calendar-freshness"] > :last-child',
+            ),
+        );
+        expect(
+            document
+                .querySelector('[data-test="calendar-toolbar"]')
+                ?.compareDocumentPosition(buttons[0]),
+        ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it('PK-26: 768–1279 tombol satu-satunya di DOM, di kontrol kanan tepat setelah "N menunggu"', () => {
+        renderToolbar(DAY, { pendingCount: 2, attentionCount: 3 });
+
+        expect(
+            document.querySelectorAll(
+                '[data-test="calendar-attention-button"]',
+            ),
+        ).toHaveLength(1);
+        expect(
+            document.querySelector('[data-toolbar-item="pending"]')
+                ?.nextElementSibling,
+        ).toBe(
+            document.querySelector('[data-test="calendar-attention-button"]'),
+        );
+    });
+
+    it('ponsel: tampil di baris kecil bersama hitungan dan "N menunggu", bukan di baris kontrol', () => {
+        phone = true;
+        renderToolbar(DAY, { pendingCount: 2, attentionCount: 3 });
+
+        const small = document.querySelector(
+            '[data-test="calendar-freshness"]',
+        );
+        const row = document.querySelector(
+            '[data-test="calendar-toolbar"] > div:last-child',
+        );
+
+        expect(
+            small?.querySelector('[data-test="calendar-attention-button"]'),
+        ).not.toBeNull();
+        expect(
+            row?.querySelector('[data-test="calendar-attention-button"]'),
+        ).toBeNull();
+    });
+
+    it('ponsel dengan kedua tombol: sebaris di baris kecil; hitungan pindah ke baris kesegaran (grid tidak turun dibanding hanya "N menunggu")', () => {
+        phone = true;
+        renderToolbar(DAY, { pendingCount: 2, attentionCount: 3 });
+
+        const small = document.querySelector(
+            '[data-test="calendar-freshness"]',
+        );
+        const pending = document.querySelector('[data-toolbar-item="pending"]');
+        const attention = document.querySelector(
+            '[data-toolbar-item="attention"]',
+        );
+        const count = document.querySelector('[data-test="calendar-count"]');
+
+        expect(pending?.parentElement).toBe(attention?.parentElement);
+        expect(pending?.parentElement?.className).toContain('basis-full');
+        expect(small?.contains(count)).toBe(true);
+        expect(count?.parentElement).toBe(small);
+        expect(
+            pending?.parentElement?.compareDocumentPosition(count as Node),
+        ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it('ponsel dengan satu tombol (menunggu atau perlu ditangani): susunan hitungan, tombol, kesegaran tanpa pembungkus sendiri', () => {
+        phone = true;
+        renderToolbar(DAY, { pendingCount: 0, attentionCount: 3 });
+        const small = document.querySelector(
+            '[data-test="calendar-freshness"]',
+        );
+        const attention = document.querySelector(
+            '[data-toolbar-item="attention"]',
+        );
+
+        expect(attention?.parentElement).toBe(small);
+        expect(attention?.previousElementSibling).toBe(
+            document.querySelector('[data-test="calendar-count"]'),
         );
     });
 });

@@ -38,6 +38,16 @@ class PracticeSchedule extends Model
                 ->where('is_active', true));
     }
 
+    /**
+     * Relasi yang dibaca `PracticeScheduleSlots`: pengecualian jadwal dokter dan jam buka cabang (mingguan dan pengecualian), dimuat sekali.
+     *
+     * @param  Builder<PracticeSchedule>  $query
+     */
+    public function scopeWithSlotData(Builder $query): void
+    {
+        $query->with(['branch.scheduleExceptions', 'branch.openingHours', 'branch.openingExceptions']);
+    }
+
     /** Simpanan terakhir model ini membuat slot baru: jadwal aktif yang baru dibuat, berubah hari, jam, atau lama sesinya, atau diaktifkan kembali. */
     public function hasNewSlots(): bool
     {

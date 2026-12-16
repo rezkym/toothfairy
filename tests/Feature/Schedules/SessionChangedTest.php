@@ -22,7 +22,7 @@ beforeEach(function () {
     $this->travelTo(now('UTC')->setDate(2036, 11, 9)->startOfDay());
     $this->owner = User::factory()->doctor()->withCurrentConsent()->create();
     $this->doctor = $this->owner->doctor()->sole();
-    $this->branch = Branch::factory()->create(['timezone' => 'Asia/Jakarta']);
+    $this->branch = Branch::factory()->withOpeningHours()->create(['timezone' => 'Asia/Jakarta']);
     DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
     $this->session = AppointmentSession::factory()->create([
         'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id,

@@ -143,3 +143,42 @@ describe('MarkNoShowDialog (D-152, D-154 butir 2)', () => {
         expect(screen.queryByRole('alert')).toBeNull();
     });
 });
+
+// Harapan: project_doc/domains/05-queue/ui.md baris 55 dan 08/ui-panels.md baris 26 (D-699): pada pasien tersisa setelah sesi lewat kalimat
+// kedua dialog diganti kalimat dari server; pada hari sesi (tanpa notice) kalimat lama tetap (D-154 butir 2).
+describe('MarkNoShowDialog: kalimat akibat dari server bagi pasien tersisa (PK-38, D-699)', () => {
+    it('PK-38, D-699: dengan notice dari server kalimat pertama tetap, kalimat kedua = notice, kalimat lama tidak tampil', () => {
+        const notice =
+            'Sesi ini sudah lewat, jadi pasien tidak dapat dipulihkan ke antrean setelah ditandai tidak hadir.';
+
+        render(
+            <MarkNoShowDialog
+                target={{ id: 7, patientName: 'Siti Aminah', notice }}
+                open
+                onOpenChange={onOpenChange}
+                onCloseAutoFocus={() => {}}
+            />,
+        );
+
+        expect(
+            screen.getByText(
+                `Tempat pasien di kuota sesi langsung dibuka kembali. ${notice}`,
+            ),
+        ).not.toBeNull();
+        expect(
+            document.body.textContent?.includes(
+                'bisa dipulihkan ke antrean nanti',
+            ),
+        ).toBe(false);
+    });
+
+    it('PK-38, D-699: tanpa notice (pada hari sesi) kalimat lama tetap persis', () => {
+        renderDialog();
+
+        expect(
+            screen.getByText(
+                'Tempat pasien di kuota sesi langsung dibuka kembali. Pasien bisa dipulihkan ke antrean nanti.',
+            ),
+        ).not.toBeNull();
+    });
+});

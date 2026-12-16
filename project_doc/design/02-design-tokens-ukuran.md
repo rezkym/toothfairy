@@ -99,7 +99,7 @@ Semua ukuran dari skala spasi Tailwind (kelipatan 4 px); aturan muat, tinggi tia
 
 **Reduced motion:** token gerak tidak diubah lewat `@media (prefers-reduced-motion)` di `app.css`. Komponen memakai kelas `motion-reduce:*` atau membaca preferensi itu di JS (folder `resources/js/components/assistant-calendar/`):
 
-- `panels/panel-layer.tsx:36`: `motion-reduce:animate-none motion-reduce:transition-none`;
+- `panels/panel-layer.tsx:37`: `motion-reduce:animate-none motion-reduce:transition-none`;
 - `panels/exam-wizard-panel.tsx:180`: `motion-reduce:animate-none`;
 - `panels/exam-stepper.tsx:56–62,196`: `motion-reduce:transition-none` (baris 56 juga `motion-reduce:animate-none`);
 - `calendar-drag.ts:217`: `dropDurationMs()` bernilai 0 bila `prefers-reduced-motion: reduce`.

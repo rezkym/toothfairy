@@ -140,7 +140,7 @@ Aturan yang menentukan status mana yang dapat diseret atau dipindah (`STAFF_MOVA
 
 `DndContext` satu per bingkai kalender dengan `MouseSensor` (jarak ≥4 px), `TouchSensor` (tekan-tahan 250 ms, toleransi 5 px), dan `KeyboardSensor`; `DragOverlay` untuk hantu. `MouseSensor` dipakai, bukan `PointerSensor`, agar sentuhan yang bergeser 4 px tidak memulai drag dan bentrok dengan gulir. Dari atribut `@dnd-kit` hanya `aria-describedby` yang dipasang ke kotak (`role`, `tabIndex`, `aria-roledescription` tidak dipasang; `tabIndex` tetap roving). Hanya kotak `can_drag` yang punya sensor; kotak menunggu, Sedang Diperiksa, Selesai, dan Tidak Hadir tidak.
 
-**Disetujui, belum di kode.** Di sesi lewat, drag dan dialog mengikuti [batas aksi di spec.md §4.7–4.8](spec.md#47-aksi-dari-kalender). Urut ulang untuk pasien tersisa tidak ditawarkan.
+Di sesi lewat, drag dan dialog mengikuti [batas aksi di spec.md §4.7–4.8](spec.md#47-aksi-dari-kalender): `can_reorder` sesi dan kotak bernilai false (`AssistantCalendarResource` memakai `! $passed`), sehingga urut ulang tidak ditawarkan, dan `can_reschedule` memakai `staffMayMove` (D-696, D-697). Yang belum: `ReorderQueue` di server belum menolak urut ulang pada sesi lewat; penolakan server itu pekerjaan terpisah.
 
 | Fase | Tampilan dan aturan |
 |---|---|

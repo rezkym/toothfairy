@@ -38,7 +38,7 @@ class AuditLogResource extends JsonResource
         'branches' => ['*' => ['info' => ['branch_id', 'contact_phone_changed'], 'diff' => true]],
         'access' => ['*' => ['info' => ['giver_user_id', 'receiver_user_id', 'scope'], 'diff' => true]],
         'medical-edit-rights' => ['*' => ['info' => ['giver_user_id', 'receiver_user_id', 'scope'], 'diff' => true]],
-        'schedules' => ['*' => ['info' => ['doctor_id', 'branch_id', 'affected_appointment_ids'], 'diff' => true]],
+        'schedules' => ['*' => ['info' => ['doctor_id', 'branch_id', 'reason', 'affected_appointment_ids'], 'diff' => true]],
         'system-settings' => [
             'update_audit_retention' => ['info' => ['key', 'log_name'], 'diff' => true],
             'update_branch_session_quota' => ['info' => ['branch_id'], 'diff' => true],

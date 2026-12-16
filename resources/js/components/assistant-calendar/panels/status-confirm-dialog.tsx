@@ -34,6 +34,7 @@ export function StatusConfirmDialog({
     processing,
     errors,
     fullSessionMessage,
+    noShowNotice,
     onConfirm,
     onCancel,
 }: {
@@ -42,6 +43,8 @@ export function StatusConfirmDialog({
     processing: boolean;
     errors: Record<string, string>;
     fullSessionMessage: string;
+    /** Kalimat akibat Tandai Tidak Hadir dari server bagi pasien tersisa setelah sesi lewat (D-699); tanpa ini kalimat lama. */
+    noShowNotice?: string;
     onConfirm: (body: Record<string, string>) => void;
     onCancel: () => void;
 }) {
@@ -70,6 +73,7 @@ export function StatusConfirmDialog({
                         processing={processing}
                         errors={errors}
                         fullSessionMessage={fullSessionMessage}
+                        noShowNotice={noShowNotice}
                         backRef={backRef}
                         onConfirm={onConfirm}
                         onCancel={onCancel}
@@ -86,6 +90,7 @@ function ConfirmBody({
     processing,
     errors,
     fullSessionMessage,
+    noShowNotice,
     backRef,
     onConfirm,
     onCancel,
@@ -95,6 +100,7 @@ function ConfirmBody({
     processing: boolean;
     errors: Record<string, string>;
     fullSessionMessage: string;
+    noShowNotice?: string;
     backRef: RefObject<HTMLButtonElement | null>;
     onConfirm: (body: Record<string, string>) => void;
     onCancel: () => void;
@@ -110,8 +116,11 @@ function ConfirmBody({
     // Dialog "Sesi sudah penuh" memakai pesan server apa adanya sebagai isi (D-640).
     const description = isRestoreFull
         ? fullSessionMessage
-        : (isCancel ? PANEL_TEXT.cancelDialog : PANEL_TEXT.noShowDialog)
-              .description;
+        : isCancel
+          ? PANEL_TEXT.cancelDialog.description
+          : noShowNotice === undefined
+            ? PANEL_TEXT.noShowDialog.description
+            : PANEL_TEXT.noShowDialog.descriptionWithNotice(noShowNotice);
     const fieldError = errors[REASON_FIELD];
     const otherError = Object.entries(errors).find(
         ([key]) => key !== REASON_FIELD,

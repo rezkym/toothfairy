@@ -22,7 +22,7 @@ beforeEach(function () {
     $this->travelTo(now('UTC')->setDate(2036, 11, 9)->startOfDay());
     $this->owner = User::factory()->doctor()->withCurrentConsent()->create();
     $this->doctor = $this->owner->doctor()->sole();
-    $this->branch = Branch::factory()->create(['timezone' => 'Asia/Jakarta']);
+    $this->branch = Branch::factory()->withOpeningHours()->create(['timezone' => 'Asia/Jakarta']);
     DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
     BranchSessionQuota::factory()->create(['branch_id' => $this->branch->id, 'initial_capacity' => 9, 'max_capacity' => 10]);
     $this->schedulePayload = fn (array $changes = []) => array_replace([
@@ -72,7 +72,7 @@ it('PK-24, D-648: toleransi di atas batas membatalkan jadwal yang sedang disimpa
 });
 
 it('PK-24, D-648: batas pada jadwal pertama ikut jadwal dan sesi lain dokter itu di cabang lain', function () {
-    $other = Branch::factory()->create();
+    $other = Branch::factory()->withOpeningHours()->create();
     DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $other->id]);
     AppointmentSession::factory()->create([
         'doctor_id' => $this->doctor->id, 'branch_id' => $other->id, 'starts_at' => '2036-11-12 01:00:00', 'ends_at' => '2036-11-12 06:00:00',

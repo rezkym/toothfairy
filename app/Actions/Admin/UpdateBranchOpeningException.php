@@ -5,18 +5,19 @@ namespace App\Actions\Admin;
 use App\Models\Branch;
 use App\Models\BranchOpeningException;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class UpdateBranchOpeningException
 {
-    public function __construct(private readonly BranchOpeningExceptionValues $values) {}
+    public function __construct(
+        private readonly BranchOpeningExceptionValues $values,
+        private readonly ChangeBranchOpening $changeBranchOpening,
+    ) {}
 
     /** @param array<string, mixed> $attributes `date`, `is_closed`, `opens_at`, `closes_at`, `reason` */
     public function handle(Branch $branch, BranchOpeningException $exception, array $attributes, User $actor): BranchOpeningException
     {
-        return DB::transaction(function () use ($branch, $exception, $attributes, $actor): BranchOpeningException {
-            $locked = Branch::query()->lockForUpdate()->findOrFail($branch->id);
+        return $this->changeBranchOpening->handle($branch, $actor, 'date', function (Branch $locked) use ($exception, $attributes, $actor): BranchOpeningException {
             $row = $locked->openingExceptions()->lockForUpdate()->findOrFail($exception->id);
             $this->ensureNotPast($row);
 

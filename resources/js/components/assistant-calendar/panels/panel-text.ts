@@ -57,6 +57,9 @@ export const PANEL_TEXT = {
         title: (name: string) => `Tandai ${name} tidak hadir?`,
         description:
             'Tempat pasien di kuota sesi langsung dibuka kembali. Pasien bisa dipulihkan ke antrean nanti.',
+        // D-699: bagi pasien tersisa setelah sesi lewat kalimat kedua = `no_show_notice` dari server (satu sumber), kalimat pertama tetap.
+        descriptionWithNotice: (notice: string) =>
+            `Tempat pasien di kuota sesi langsung dibuka kembali. ${notice}`,
         confirm: 'Tandai Tidak Hadir',
     },
     // D-640: isi dialog = pesan server apa adanya (queue.restore_session_full), jadi tanpa `description`.
@@ -173,6 +176,10 @@ export const PANEL_TEXT = {
             `${name} sudah dipindah. Kalender dimuat ulang.`,
         moved: (name: string, session: string, queueNumber: number) =>
             `${name} dipindah ke sesi ${session}, nomor antrean ${queueNumber}.`,
+    },
+    /** Panel "Perlu ditangani" (domains/08-assistant-calendar/ui-panels.md, PK-26, D-529); isi baris di `components/dashboard/needs-attention-text.ts`. */
+    needsAttention: {
+        title: 'Perlu ditangani',
     },
     /** Panel daftar pasien sesi (domains/08-assistant-calendar/ui.md §4 "Panel daftar sesi", D-313, D-317 (iv)). */
     sessionList: {

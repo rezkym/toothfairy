@@ -21,7 +21,7 @@ beforeEach(function () {
     config(['clinic.booking_horizon_months' => 0]);
     $this->doctor = Doctor::factory()->create();
     $this->schedule = function (array $changes = [], string $timezone = 'Asia/Jakarta'): PracticeSchedule {
-        $branch = Branch::factory()->create(['timezone' => $timezone]);
+        $branch = Branch::factory()->withOpeningHours()->create(['timezone' => $timezone]);
         $schedule = PracticeSchedule::factory()->create(array_replace([
             'doctor_id' => $this->doctor->id, 'branch_id' => $branch->id, 'day_of_week' => 1,
             'start_time' => '08:00:00', 'end_time' => '12:00:00', 'session_duration_minutes' => 60,

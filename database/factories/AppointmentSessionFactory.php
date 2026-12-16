@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\SessionAttentionReason;
 use App\Enums\SessionState;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
@@ -65,6 +66,12 @@ class AppointmentSessionFactory extends Factory
                 ['is_active' => true],
             );
         });
+    }
+
+    /** Sesi berpasien yang tidak lagi sesuai jadwal atau jam buka. */
+    public function needingAttention(SessionAttentionReason $reason): static
+    {
+        return $this->state(['attention_reason' => $reason]);
     }
 
     public function withCapacity(int $capacity): static

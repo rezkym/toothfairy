@@ -71,7 +71,7 @@ Contoh baca: `AppointmentApprovalController.php:31–57` (query disusun di contr
 
 ### 3.5 Action
 
-Contoh `ApproveAppointment::handle()` membungkus penulisan dalam transaksi (`app/Actions/Appointments/ApproveAppointment.php:24–26`), mengunci sesi (`:26–32`), membaca ulang model (`:33–36`), lalu mencatat perubahan status (`:53`). Pengiriman notifikasi dijadwalkan setelah commit sebagaimana potongan kode pada `:63–69` (kutipan persis, termasuk komentar aslinya).
+Contoh `ApproveAppointment::handle()` membungkus penulisan dalam transaksi (`app/Actions/Appointments/ApproveAppointment.php:25–34`), mengunci sesi (`:39–45`), membaca ulang model (`:47–50`), lalu mencatat perubahan status (`:74`). Pengiriman notifikasi dijadwalkan setelah commit sebagaimana potongan kode pada `:84–90` (kutipan persis, termasuk komentar aslinya).
 
 ```php
 $currentAppointment->load('patient.accountUser');
@@ -90,14 +90,14 @@ Aturan:
 - Satu class, satu method publik `handle()`; nama class kata kerja + objek.
 - Menerima model, nilai tervalidasi, dan aktor. Tidak memanggil `request()`, `auth()`, atau `session()`. Satu pengecualian adalah adaptor kontrak framework Fortify: `CreateNewUser::create()` (`app/Actions/Fortify/CreateNewUser.php:25`) menyediakan `create()` sesuai kontrak Fortify dan meneruskan `request()->ip()` (`:43`) ke Action bisnis.
 - Semua tulis yang saling bergantung dalam satu `DB::transaction`; aturan kunci dan urutan kunci: [03-data-model.md](03-data-model.md) §Transaksi & locking.
-- Setelah mengunci, baca ulang model dari database dan jangan memakai instance lama dari request (`ApproveAppointment.php:38–40`).
-- Efek ke luar (notifikasi, dispatch job) dijadwalkan dengan `DB::afterCommit` (`:67–68`).
+- Setelah mengunci, baca ulang model dari database dan jangan memakai instance lama dari request (`ApproveAppointment.php:49–51`).
+- Efek ke luar (notifikasi, dispatch job) dijadwalkan dengan `DB::afterCommit` (`:88–89`).
 - Pencatatan `appointment_events` selalu lewat `RecordAppointmentEvent`, tidak menulis tabel itu langsung. Kelas ini adalah pembantu pencatat dengan dua method publik `statusChanged()` dan `reordered()` (`app/Actions/Appointments/RecordAppointmentEvent.php:13` dan `:31`), bukan pola Action umum dan tidak punya `handle()`; jangan disalin sebagai pola Action dan jangan menamai ulang method kontrak framework. Tabel kejadian: [domains/04-booking/data.md](domains/04-booking/data.md) dan [domains/04-booking/backend.md](domains/04-booking/backend.md) §3 Action.
 - Tidak mengembalikan response HTTP.
 - Tidak ada method `static` di Action.
-- Contoh pemeriksaan ulang otorisasi setelah kunci dan pembacaan ulang model ada di `ApproveAppointment.php:34–41`.
+- Contoh pemeriksaan ulang otorisasi setelah kunci dan pembacaan ulang model ada di `ApproveAppointment.php:45–52`.
 
-Pola yang dipakai lebih dari satu tempat dipusatkan satu konstanta, relasi, atau method, bukan disalin. Contoh: status yang boleh dipindah petugas = `RescheduleAppointment::STAFF_MOVABLE_STATUSES` (`app/Actions/Appointments/RescheduleAppointment.php:19`, dipakai `:113`); pengganti yang menunggu persetujuan = `Appointment::pendingReplacement()` (`app/Models/Appointment.php:75`); syarat menyetujui sesi = `AppointmentSession::isOpenForApproval()` (`app/Models/AppointmentSession.php:59`, dipakai `ApproveAppointment.php:44`). Aturan bisnis pindah jadwal dan persetujuan: [domains/04-booking/backend.md](domains/04-booking/backend.md) §3 Action.
+Pola yang dipakai lebih dari satu tempat dipusatkan satu konstanta, relasi, atau method, bukan disalin. Contoh: status yang boleh dipindah petugas = `RescheduleAppointment::STAFF_MOVABLE_STATUSES` (`app/Actions/Appointments/RescheduleAppointment.php:20`, dipakai `:125`); pengganti yang menunggu persetujuan = `Appointment::pendingReplacement()` (`app/Models/Appointment.php:75`); syarat menyetujui sesi = `AppointmentSession::isOpenForApproval()` (`app/Models/AppointmentSession.php:76`, dipakai `ApproveAppointment.php:55`). Aturan bisnis pindah jadwal dan persetujuan: [domains/04-booking/backend.md](domains/04-booking/backend.md) §3 Action.
 
 ### 3.6 FormRequest
 
@@ -262,5 +262,5 @@ Aturan tabel, kolom, kunci, dan penghapusan: [03-data-model.md](03-data-model.md
 
 ### 3.16 Pelanggaran aturan bisnis menjadi 422
 
-Pelanggaran aturan bisnis dipetakan ke `ValidationException` (status 422 untuk JSON, 302 dengan `errors` untuk Inertia), sehingga galat tampil di dekat isian tanpa penanganan khusus (`ApproveAppointment.php:44–46`, `app/Enums/AppointmentStatus.php:153–160`). Kode galat dan pesan per domain: `domains/<NN-nama>/backend.md` §7.
+Pelanggaran aturan bisnis dipetakan ke `ValidationException` (status 422 untuk JSON, 302 dengan `errors` untuk Inertia), sehingga galat tampil di dekat isian tanpa penanganan khusus (`ApproveAppointment.php:55–57`, `app/Enums/AppointmentStatus.php:153–160`). Kode galat dan pesan per domain: `domains/<NN-nama>/backend.md` §7.
 

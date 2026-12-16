@@ -6,18 +6,18 @@ use App\Enums\IsoWeekday;
 use App\Models\Branch;
 use App\Models\BranchOpeningHour;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 
 /** Menyimpan jam buka mingguan satu cabang sekaligus: hari tutup = tanpa baris; audit hanya bila ada perubahan [D-619, D-620]. */
 class UpdateBranchOpeningHours
 {
+    public function __construct(private readonly ChangeBranchOpening $changeBranchOpening) {}
+
     /**
      * @param  array<int, array{0: string, 1: string}>  $openDays  hari ISO → [jam buka, jam tutup] lokal cabang; hari yang tidak ada = tutup
      */
     public function handle(Branch $branch, array $openDays, User $actor): void
     {
-        DB::transaction(function () use ($branch, $openDays, $actor): void {
-            $locked = Branch::query()->lockForUpdate()->findOrFail($branch->id);
+        $this->changeBranchOpening->handle($branch, $actor, 'days', function (Branch $locked) use ($openDays, $actor): void {
             $existing = BranchOpeningHour::query()->where('branch_id', $locked->id)->get()->keyBy('day_of_week');
             $before = $this->auditMap($existing->map(fn (BranchOpeningHour $hour): array => [$hour->opens_at, $hour->closes_at])->all());
             $after = $this->auditMap($openDays);

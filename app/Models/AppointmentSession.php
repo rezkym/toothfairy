@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\BranchTimezone;
+use App\Enums\SessionAttentionReason;
 use App\Enums\SessionState;
 use App\Support\ClinicClock;
 use Carbon\CarbonImmutable;
@@ -21,7 +23,7 @@ class AppointmentSession extends Model
     /** @use HasFactory<AppointmentSessionFactory> */
     use HasFactory;
 
-    /** @return array{starts_at: 'datetime', ends_at: 'datetime', issued_starts_at: 'datetime', issued_ends_at: 'datetime', state: SessionState::class} */
+    /** @return array{starts_at: 'datetime', ends_at: 'datetime', issued_starts_at: 'datetime', issued_ends_at: 'datetime', state: SessionState::class, attention_reason: SessionAttentionReason::class} */
     protected function casts(): array
     {
         return [
@@ -30,6 +32,21 @@ class AppointmentSession extends Model
             'issued_starts_at' => 'datetime',
             'issued_ends_at' => 'datetime',
             'state' => SessionState::class,
+            'attention_reason' => SessionAttentionReason::class,
+        ];
+    }
+
+    /**
+     * Satu-satunya bentuk sesi pada `before` dan `after` catatan aktivitas (domains/10-reports-audit/spec-audit-aksi.md §4.3).
+     *
+     * @return array<string, mixed>
+     */
+    public function auditValues(): array
+    {
+        return [
+            'doctor_id' => $this->doctor_id, 'branch_id' => $this->branch_id, 'practice_schedule_id' => $this->practice_schedule_id,
+            'starts_at' => $this->starts_at->toISOString(), 'ends_at' => $this->ends_at->toISOString(),
+            'capacity' => (int) $this->capacity, 'state' => $this->state->value,
         ];
     }
 
@@ -91,6 +108,34 @@ class AppointmentSession extends Model
         return $now->greaterThanOrEqualTo($this->sessionDayEndsAt());
     }
 
+    /**
+     * D-635 sebagai query: kebalikan `hasPassed`. Sesi belum lewat bila `ends_at` masih di depan, atau hari mulainya (zona cabang)
+     * belum berganti; dua syarat itu digabung dalam satu closure agar tidak melonggarkan `where` lain pada query yang sama.
+     *
+     * @param  Builder<AppointmentSession>  $query
+     */
+    public function scopeNotPassed(Builder $query): void
+    {
+        $now = now('UTC')->toImmutable();
+
+        $query->where(function (Builder $notPassed) use ($now): void {
+            $notPassed->where('ends_at', '>', $now)->orWhere(fn (Builder $startedToday) => $startedToday->startingFromToday());
+        });
+    }
+
+    /**
+     * D-635 sebagai query: sama dengan `hasPassed`, kebalikan tepat `scopeNotPassed`. `ends_at` sudah terlewati dan hari mulainya
+     * (zona cabang) sudah berganti.
+     *
+     * @param  Builder<AppointmentSession>  $query
+     */
+    public function scopePassed(Builder $query): void
+    {
+        $now = now('UTC')->toImmutable();
+
+        $query->where('ends_at', '<=', $now)->whereNot(fn (Builder $startedToday) => $startedToday->startingFromToday());
+    }
+
     private function startOfStartDayInBranch(): CarbonImmutable
     {
         $this->loadMissing('branch');
@@ -144,7 +189,8 @@ class AppointmentSession extends Model
     }
 
     /**
-     * D-384: satu-satunya tempat aturan "awal hari ini per zona cabang sesi" (tiap zona cabang punya awal hari sendiri). `$untilDays`
+     * D-384: satu-satunya tempat aturan "awal hari ini per zona cabang sesi" (tiap zona cabang punya awal hari sendiri; zona dari
+     * `BranchTimezone` [D-497], bukan dari tabel cabang, agar tidak ada query zona di tiap pemanggilan). `$untilDays`
      * null = tanpa batas atas; angka = sebelum awal hari ke-`$untilDays` sesudah hari ini.
      *
      * @param  Builder<AppointmentSession>  $query
@@ -154,7 +200,7 @@ class AppointmentSession extends Model
         $now = now('UTC')->toImmutable();
 
         $query->where(function (Builder $sessions) use ($now, $untilDays): void {
-            foreach (Branch::query()->distinct()->pluck('timezone') as $timezone) {
+            foreach (BranchTimezone::values() as $timezone) {
                 $startOfToday = ClinicClock::toBranchTimezone($now, $timezone)->startOfDay();
                 $sessions->orWhere(function (Builder $local) use ($timezone, $startOfToday, $untilDays): void {
                     $local->whereHas('branch', fn (Builder $branch) => $branch->where('timezone', $timezone))

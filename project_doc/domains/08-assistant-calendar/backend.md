@@ -67,13 +67,13 @@ Tidak ada Action milik kalender. Pembaca data:
 | `App\Support\StaffDashboardData::reminderCount` | Jumlah pendaftaran menunggu pada sesi hari ini atau yang sedang berjalan dalam cakupan (BOOK-17) |
 | `App\Support\StaffQueueData::ROW_STATUSES` | Status yang tampil sebagai kotak berantrean |
 | `ReorderQueue::REORDERABLE_STATUSES` | Status yang boleh diurut ulang: Terdaftar, Menunggu, Terlambat |
-| `RescheduleAppointment::STAFF_MOVABLE_STATUSES` | Status yang boleh dipindah petugas: Terdaftar, Terlambat |
+| `RescheduleAppointment::STAFF_MOVABLE_STATUSES`, `RescheduleAppointment::staffMayMove` | Status yang boleh dipindah petugas: Terdaftar, Terlambat; `staffMayMove` menambah pasien Menunggu pada sesi yang sudah lewat (D-697) |
 | `SaveMedicalRecord::DELEGABLE_FIELDS` | Tujuh field catatan yang dikenal wizard |
 
 Aturan penyusunan:
 
 - Cakupan: sesi dibatasi `whereExists` terhadap `DoctorBranch::operableBy($user, 'appointments.manage')`; asisten hanya mendapat pasangan dokter dan cabang yang assignment-nya berstatus aktif (`app/Models/DoctorBranch.php:39–41`).
-- Hari: sesi non-batal yang beririsan dengan hari kolom ikut tampil; cuti dipetakan ke irisan hari lewat `columnExceptions` (`AssistantCalendarData.php:216`).
+- Hari: sesi non-batal yang beririsan dengan hari kolom ikut tampil; cuti dipetakan ke irisan hari lewat `columnExceptions` (`AssistantCalendarData.php:236`).
 - Tampilan Minggu: Senin sampai Minggu satu dokter, bawaan dokter pertama (urut `doctor_id`).
 - Sumbu: zona = zona cabang pertama (urut `branch_id`) dalam cakupan; tanpa praktik memakai `config('clinic.timezone')`; `DEFAULT_AXIS = [8, 17]`.
 - Urutan kotak berantrean: `sort_order` lalu `id`. Urutan kotak menunggu: `created_at` lalu `id`.
@@ -119,6 +119,7 @@ Aturan peran:
 | `familyRelationships` | pilihan hubungan keluarga tanpa `Self`, untuk panel walk-in |
 | `bookingRules` | `{self_cancellation_cutoff_minutes}` untuk ringkasan di panel walk-in |
 | `calendar` | `{timezone, today, axis, appointment_count, columns[]}` |
+| `needsAttention` | Kartu "perlu ditangani" (kunci `sessions` dan `appointments`), hanya bagi pemegang `schedules.manage`; rinciannya di bawah (Kartu "perlu ditangani") |
 
 Kolom: `{key, date, doctor{id, display_name}, patient_count, sessions[], exceptions[]}`; `exceptions[]` = `{branch_name, reason, start_minute, end_minute}`.
 
@@ -128,8 +129,8 @@ Alasan `walk_in` dan `move_target` mengikuti urutan: tanpa izin (`forbidden`), s
 
 Kotak berantrean: `id, is_pending=false, queue_number, sort_order, patient_name, medical_record_number, status, status_label, source, source_label, source_short_label, can_reorder, can_reschedule, can_drag`.
 
-- `can_reorder` = `reorder` dan status ∈ `REORDERABLE_STATUSES`.
-- `can_reschedule` = `reschedule` dan status ∈ `STAFF_MOVABLE_STATUSES` dan tanpa pengganti `pending_approval` (`has_pending_replacement`).
+- `can_reorder` (kotak) = `reorder`, sesi belum lewat (D-696), dan status ∈ `REORDERABLE_STATUSES`; `can_reorder` sesi = `reorder` dan sesi belum lewat.
+- `can_reschedule` = `reschedule` dan `RescheduleAppointment::staffMayMove` (status ∈ `STAFF_MOVABLE_STATUSES`, atau pasien Menunggu pada sesi lewat, D-697) dan tanpa pengganti `pending_approval` (`has_pending_replacement`).
 - `can_drag` = `can_reorder` atau `can_reschedule`.
 
 Kotak menunggu: `id, is_pending=true, queue_number=null, patient_name, medical_record_number, status, status_label, source..., submitted_at, can_approve, can_reject, can_drag=false, is_reschedule_request`.
@@ -142,7 +143,9 @@ Props tidak memuat NIK, nomor HP, akun, alamat, catatan internal, atau isi rekam
 
 Bagian keterlambatan pada props: status `late` tampil sebagai kotak berantrean biasa karena `ROW_STATUSES` memuat Terlambat; `can_reorder` dan `can_reschedule` memuat Terlambat lewat dua konstanta di §3. Kalender tidak menghitung terlambat sendiri; status datang dari domain antrean ([../05-queue/spec.md](../05-queue/spec.md)).
 
-**Disetujui, belum di kode:** props memuat kedua penanda sesi dan kedua jenis isi kartu "perlu ditangani" sesuai [spec.md §4.14](spec.md#414-keterlambatan-jadwal-mundur-dan-jam-praktik-terlewati). Penanda berasal dari [Jadwal dan sesi](../03-schedule-sessions/backend.md) dan [Antrean](../05-queue/backend.md). Pembatasan lingkup, hak aksi, dan jenis isi kartu mengikuti [Pendaftaran](../04-booking/spec.md#413-dashboard-petugas). Nama kunci props ditetapkan di tiket. Saat ini `AssistantCalendarResource.php:99–109,169` membawa `is_running` dan memakai `finished` untuk alasan `availability`. Pekerjaan kode terpisah tercatat di [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah).
+**Kartu "perlu ditangani" (PK-26, D-692, D-694):** props memuat `needsAttention.sessions` {`rows`, `total`} (kunci tidak ada bagi pengguna tanpa `schedules.manage`; bentuk baris dan query di [../04-booking/backend.md](../04-booking/backend.md)), dibangun `AssistantCalendarData::build` lewat `NeedsAttentionSessions` dengan satu query dan ditulis `NeedsAttentionResource::props` (`AssistantCalendarResource.php:53`). Kunci itu ikut `only` reload periodik. Jenis kedua (PK-38, D-698) menambah kunci `needsAttention.appointments` {`rows`, `total`, `no_show_notice`} (hanya pemegang `schedules.manage` yang juga memegang `queue.manage`; `RemainingPatientsAfterPassed`, satu query tambahan yang tidak dijalankan bila tanpa `schedules.manage`; bentuk baris di [../04-booking/backend.md](../04-booking/backend.md)); `AssistantCalendarData::build` (`attentionCards`) mengembalikan kedua jenis dan kunci reload tetap satu (`needsAttention`). Tanpa `schedules.manage` `needsAttention` tidak ada sama sekali di kalender, walau pengguna memegang `queue.manage` (D-529).
+
+**Disetujui, belum di kode:** props memuat kedua penanda sesi (jadwal mundur dan lewat jam praktik) sesuai [spec.md §4.14](spec.md#414-keterlambatan-jadwal-mundur-dan-jam-praktik-terlewati); jenis isi kartu pasien tersisa sudah di kode (paragraf di atas). Penanda berasal dari [Jadwal dan sesi](../03-schedule-sessions/backend.md) dan [Antrean](../05-queue/backend.md). Pembatasan lingkup, hak aksi, dan jenis isi kartu mengikuti [Pendaftaran](../04-booking/spec.md#413-dashboard-petugas). Nama kunci penanda ditetapkan di tiket. Saat ini `AssistantCalendarResource.php:101–112,168–173` membawa `is_running` dan memakai `finished` untuk alasan `availability`. Pekerjaan kode terpisah tercatat di [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah).
 
 ### JSON detail (`CalendarAppointmentDetailResource`)
 
@@ -155,16 +158,16 @@ Whitelist datar: `id, reference_number, source, source_label, status, status_lab
 | `complete`, `complete_reason` | Sedang Diperiksa, sesi tidak Dibatalkan, dan Policy `complete`; bila tidak, `complete_reason` berisi satu kalimat alasan tombol "Selesai" nonaktif. Tidak dibatasi hari sesi |
 | `mark_no_show` | transisi ke Tidak Hadir termasuk `allowedTransitions()` status sekarang, sesi tidak Dibatalkan dan (hari sesi, atau sesi sudah lewat dan status Terdaftar, Terlambat, atau Menunggu), dan Policy `markNoShow` mengizinkan |
 | `restore` | status Terlambat atau Tidak Hadir, hari sesi, dan Policy `restore` mengizinkan |
-| `cancel` | transisi ke Dibatalkan termasuk `allowedTransitions()` dan Policy `cancelForStaff` mengizinkan |
+| `cancel` | transisi ke Dibatalkan termasuk `allowedTransitions()`, bukan pasien tersisa setelah sesi lewat (D-696), dan Policy `cancelForStaff` mengizinkan |
 | `approve`, `reject` | hanya status Menunggu Persetujuan; `approve` juga mensyaratkan `AppointmentSession::isOpenForApproval()` |
-| `reorder` | status ∈ `REORDERABLE_STATUSES`, sesi tidak Dibatalkan, dan izin `queue.manage`. Tidak dibatasi hari sesi |
-| `reschedule` | status ∈ `STAFF_MOVABLE_STATUSES`, izin sama dengan kotak, bukan dokter murni, tanpa pengganti menunggu |
+| `reorder` | status ∈ `REORDERABLE_STATUSES`, sesi tidak Dibatalkan dan belum lewat, dan izin `queue.manage`. Tidak dibatasi hari sesi sebelum sesi lewat (D-696) |
+| `reschedule` | `RescheduleAppointment::staffMayMove` (status ∈ `STAFF_MOVABLE_STATUSES`, atau pasien Menunggu pada sesi lewat, D-697), izin sama dengan kotak, bukan dokter murni, tanpa pengganti menunggu |
 
-Aturan aksi tercantum di [spec.md §4.7](spec.md#47-aksi-dari-kalender). Flag di JSON detail sudah mengikuti batas hari sesi yang diperpanjang, pengecualian Tandai Tidak Hadir bagi pasien tersisa setelah sesi lewat, dan sesi Dibatalkan (D-636): `CalendarAppointmentDetailResource` memanggil predikat `EnsureSessionAllowsQueueAction::allowsDayBoundAction` dan `allowsNoShow`, yang sama dengan penjaga di Action antrean ([../05-queue/backend.md](../05-queue/backend.md#3-action)), tanpa query tambahan (sesi dan cabang sudah dimuat). Flag `cancel` dan `reschedule` tidak diubah. Belum dikerjakan: `call` hanya menimbang pasien Sedang Diperiksa di sesi yang sama (aturan Panggil lintas sesi); Pindah jadwal bagi pasien tersisa; flag kotak dari `AssistantCalendarResource.php:137–144` juga belum memeriksa hari sesi. Pekerjaan kode terpisah tercatat di [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah). Simpanan wizard yang disetujui ikut cek versi ([spec.md](spec.md) §4.11 butir 8) juga belum ada; JSON wizard tidak memuat versi.
+Aturan aksi tercantum di [spec.md §4.7](spec.md#47-aksi-dari-kalender). Flag di JSON detail sudah mengikuti batas hari sesi yang diperpanjang, pengecualian Tandai Tidak Hadir bagi pasien tersisa setelah sesi lewat, dan sesi Dibatalkan (D-636): `CalendarAppointmentDetailResource` memanggil predikat `EnsureSessionAllowsQueueAction::allowsDayBoundAction` dan `allowsNoShow`, yang sama dengan penjaga di Action antrean ([../05-queue/backend.md](../05-queue/backend.md#3-action)), tanpa query tambahan (sesi dan cabang sudah dimuat). Flag `cancel` bernilai false bagi pasien tersisa setelah sesi lewat dan `reschedule` memakai `RescheduleAppointment::staffMayMove` (PK-38, D-696, D-697); `reorder` false pada sesi lewat; kunci kondisional `no_show_notice` hanya bagi pasien tersisa (D-699). Belum dikerjakan: `call` hanya menimbang pasien Sedang Diperiksa di sesi yang sama (aturan Panggil lintas sesi); `ReorderQueue` di server belum menolak urut ulang pada sesi lewat. Pekerjaan kode terpisah tercatat di [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah). Simpanan wizard yang disetujui ikut cek versi ([spec.md](spec.md) §4.11 butir 8) juga belum ada; JSON wizard tidak memuat versi.
 
 Server menentukan alasan tombol Selesai nonaktif dari status atau Policy; kelengkapan catatan medis tidak diuji. Jadwal lama pada permintaan pindah dimuat eager (`rescheduledFromAppointment.session.doctor|branch`) hanya untuk status Menunggu Persetujuan.
 
-Bagian keterlambatan menurut kode sekarang: `actions.check_in` dan `actions.restore` memuat status Terlambat pada hari sesi (`CalendarAppointmentDetailResource.php:87,92`), `reschedule_from.replaced` berlaku untuk asal Terdaftar atau Terlambat (`:124`), dan `complete_reason` untuk Terdaftar atau Terlambat bernilai `not_checked_in` (`:144`), kecuali pada sesi Dibatalkan. **Disetujui, belum di kode:** JSON detail membawa data penanda jadwal mundur dan lewat jam praktik sesi pendaftaran itu ([ui-panels.md](ui-panels.md) §3.10). Nama kunci ditetapkan di tiket.
+Bagian keterlambatan menurut kode sekarang: `actions.check_in` dan `actions.restore` memuat status Terlambat pada hari sesi (`CalendarAppointmentDetailResource.php:95,100`), `reschedule_from.replaced` berlaku untuk asal Terdaftar atau Terlambat (`:132`), dan `complete_reason` untuk Terdaftar atau Terlambat bernilai `not_checked_in` (`:152`), kecuali pada sesi Dibatalkan. **Disetujui, belum di kode:** JSON detail membawa data penanda jadwal mundur dan lewat jam praktik sesi pendaftaran itu ([ui-panels.md](ui-panels.md) §3.10). Nama kunci ditetapkan di tiket.
 
 ### JSON wizard (`CalendarWizardResource`)
 

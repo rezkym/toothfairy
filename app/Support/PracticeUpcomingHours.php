@@ -30,7 +30,7 @@ final class PracticeUpcomingHours
         $now = CarbonImmutable::now('UTC');
         $doctorIds = array_values(array_unique(array_column($practices, 0)));
         $stored = DoctorStoredSessions::forDoctors($doctorIds, $now);
-        $schedules = PracticeSchedule::query()->issuable()->whereIn('doctor_id', $doctorIds)->with('branch.scheduleExceptions')->orderBy('id')->get();
+        $schedules = PracticeSchedule::query()->issuable()->whereIn('doctor_id', $doctorIds)->withSlotData()->orderBy('id')->get();
 
         $hours = [];
         foreach ($practices as [$doctorId, $branchId]) {

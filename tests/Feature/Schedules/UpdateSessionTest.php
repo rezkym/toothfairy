@@ -30,7 +30,7 @@ beforeEach(function () {
     $this->owner = User::factory()->doctor()->withCurrentConsent()->create();
     $this->doctor = $this->owner->doctor()->sole();
     $this->doctor->update(['late_after_minutes' => 15]); // PK-24, D-648: toleransi terisi agar form Buat sesi manual tidak memintanya
-    $this->branch = Branch::factory()->create(['timezone' => 'Asia/Jakarta']);
+    $this->branch = Branch::factory()->withOpeningHours()->create(['timezone' => 'Asia/Jakarta']);
     $this->practice = DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
     BranchSessionQuota::factory()->create(['branch_id' => $this->branch->id, 'initial_capacity' => 9, 'max_capacity' => 10]);
     $this->attributes = [
@@ -114,7 +114,7 @@ it('D-100: perubahan tanggal atau satu jam memakai tanggal lokal cabang dan nila
 });
 
 it('SCHED-10, D-100: bentrok sebagian penuh dan lintas cabang ditolak sedangkan batas bersebelahan diizinkan', function (string $start, string $end, bool $conflicts, bool $isUpdate, bool $otherBranch) {
-    $branch = $otherBranch ? Branch::factory()->create(['timezone' => 'Asia/Jakarta']) : $this->branch;
+    $branch = $otherBranch ? Branch::factory()->withOpeningHours()->create(['timezone' => 'Asia/Jakarta']) : $this->branch;
     AppointmentSession::factory()->create($this->sessionAttributes + ['state' => SessionState::Closed]);
     DoctorBranch::query()->firstOrCreate(['doctor_id' => $this->doctor->id, 'branch_id' => $branch->id], ['is_active' => true]);
     $attributes = array_replace($this->attributes, ['branch_id' => $branch->id, 'start_time' => $start, 'end_time' => $end]);
@@ -322,7 +322,7 @@ it('SCHED-08, D-100: kontrak daftar hanya berisi whitelist Resource count piliha
 it('D-100: filter hari lokal cabang inklusif awal eksklusif akhir dan default menurut jam klinik', function () {
     $this->travelTo(now('UTC')->setTime(18, 0)); // Klinik sudah 10 November, UTC masih tanggal 9.
     foreach (['Asia/Jakarta', 'Asia/Jayapura'] as $timezone) {
-        $branch = Branch::factory()->create(['timezone' => $timezone]);
+        $branch = Branch::factory()->withOpeningHours()->create(['timezone' => $timezone]);
         DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $branch->id]);
         $midnight = CarbonImmutable::parse('2036-11-10 00:00', $timezone)->setTimezone('UTC');
         foreach ([$midnight->subSecond(), $midnight, $midnight->addDay()->subSecond(), $midnight->addDay()] as $index => $start) {
@@ -345,7 +345,7 @@ it('D-100: daftar urut awal lalu id memuat semua state dan hanya tanggal terpili
 
 it('TC-36, D-90/100: scope pasangan tidak bocor silang dokter dan cabang', function () {
     $otherDoctor = Doctor::factory()->create();
-    $otherBranch = Branch::factory()->create();
+    $otherBranch = Branch::factory()->withOpeningHours()->create();
     $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create();
     DoctorBranch::factory()->create(['doctor_id' => $otherDoctor->id, 'branch_id' => $otherBranch->id]);
     DoctorAssistantAssignment::factory()->create(['doctor_id' => $otherDoctor->id, 'branch_id' => $otherBranch->id, 'assistant_user_id' => $assistant->id, 'status' => AssignmentStatus::Active]);

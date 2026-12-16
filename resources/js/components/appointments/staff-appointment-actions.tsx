@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
 import type { StaffAppointmentDetail } from '@/components/appointments/staff-appointment-detail';
+import { MarkNoShowDialog } from '@/components/queue/mark-no-show-dialog';
 import { StaffCancelAppointmentDialog } from '@/components/appointments/staff-cancel-appointment-dialog';
 import type { StaffCancelTarget } from '@/components/appointments/staff-cancel-appointment-dialog';
 import { Button } from '@/components/ui/button';
@@ -17,7 +18,7 @@ const DANGER_OUTLINE = 'text-danger-foreground hover:text-danger-foreground';
  * petugas tidak punya bottom nav); tombol penuh lebar <768px. Dialog tetap terpasang selama terbuka walau props baru
  * mematikan `can_cancel`. Fokus saat dialog ditutup: kembali ke pemicu (design/04-components/05-overlays-feedback.md §1); bila pemicu sudah hilang
  * (pendaftaran berubah status) ke `contentRef`, agar fokus tidak jatuh ke body. "Ubah jadwal" (MT-T4.7-02, D-143 butir 1) =
- * outline sekunder sebelum tombol batal, "Buka pemeriksaan" (OQ-25) = satu-satunya tombol utama, paling depan bila `visit_url` ada, tautan ke walk-in mode ubah jadwal bila `registered`/`late` + `can_reschedule`.
+ * outline sekunder sebelum tombol batal, "Buka pemeriksaan" (OQ-25) = satu-satunya tombol utama, paling depan bila `visit_url` ada, tautan ke walk-in mode ubah jadwal bila `can_reschedule` (hak dari server, termasuk Menunggu pada sesi yang sudah lewat, D-697). "Tandai Tidak Hadir" (D-699) hanya bagi pasien tersisa setelah sesi lewat (`can_mark_no_show`), outline merah, dialog yang sama dengan layar Antrean dengan kalimat akibat dari server.
  */
 export function StaffAppointmentActions({
     appointment,
@@ -31,9 +32,10 @@ export function StaffAppointmentActions({
     const [target, setTarget] = useState<StaffCancelTarget | null>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
 
-    const reschedulable =
-        appointment.can_reschedule &&
-        (appointment.status === 'registered' || appointment.status === 'late');
+    // Hak mengikuti server (`can_reschedule`, `can_mark_no_show`), tanpa menghitung status di klien (D-697, D-699).
+    const [noShowOpen, setNoShowOpen] = useState(false);
+    const noShowTriggerRef = useRef<HTMLButtonElement>(null);
+    const canMarkNoShow = appointment.can_mark_no_show === true;
 
     function openDialog() {
         setTarget({
@@ -46,7 +48,8 @@ export function StaffAppointmentActions({
     return (
         <>
             {(appointment.can_cancel ||
-                reschedulable ||
+                appointment.can_reschedule ||
+                canMarkNoShow ||
                 appointment.visit_url) && (
                 <div
                     data-test="appointment-actions"
@@ -62,7 +65,7 @@ export function StaffAppointmentActions({
                             </Link>
                         </Button>
                     )}
-                    {reschedulable && (
+                    {appointment.can_reschedule && (
                         <Button
                             asChild
                             variant="outline"
@@ -81,6 +84,18 @@ export function StaffAppointmentActions({
                             </Link>
                         </Button>
                     )}
+                    {canMarkNoShow && (
+                        <Button
+                            ref={noShowTriggerRef}
+                            type="button"
+                            variant="outline"
+                            data-test="mark-no-show-button"
+                            className={`w-full md:w-auto ${DANGER_OUTLINE}`}
+                            onClick={() => setNoShowOpen(true)}
+                        >
+                            Tandai Tidak Hadir
+                        </Button>
+                    )}
                     {appointment.can_cancel && (
                         <Button
                             ref={triggerRef}
@@ -95,6 +110,20 @@ export function StaffAppointmentActions({
                     )}
                 </div>
             )}
+
+            <MarkNoShowDialog
+                target={{
+                    id: appointment.id,
+                    patientName: appointment.patient_name,
+                    notice: appointment.no_show_notice,
+                }}
+                open={noShowOpen}
+                onOpenChange={setNoShowOpen}
+                onCloseAutoFocus={(event) => {
+                    event.preventDefault();
+                    (noShowTriggerRef.current ?? contentRef.current)?.focus();
+                }}
+            />
 
             <StaffCancelAppointmentDialog
                 target={target}

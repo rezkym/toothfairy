@@ -392,7 +392,7 @@ it('D-131: kegagalan pembatalan booking lama saat persetujuan membatalkan perset
     Notification::assertNothingSent();
 });
 
-it('domains/04-booking/data.md §3, D-131: SELECT pertama mengunci kedua sesi urut id', function (bool $targetFirst, string $operation) {
+it('domains/04-booking/data.md §3, D-131, D-691: kunci kedua sesi urut id dalam satu SELECT, didahului hanya bacaan id dokter dan cabang serta kunci bersama keduanya', function (bool $targetFirst, string $operation) {
     if ($targetFirst) {
         // Sesi lama dibuat ulang agar id-nya lebih besar dari sesi target.
         $this->oldSession = AppointmentSession::factory()->create([
@@ -417,9 +417,16 @@ it('domains/04-booking/data.md §3, D-131: SELECT pertama mengunci kedua sesi ur
         'staff' => app(RescheduleAppointment::class)->handle($this->old, $this->registrar, $this->target, true),
         'approve' => app(ApproveAppointment::class)->handle($new, $this->staff),
     };
+    // D-691: sebelum kunci sesi hanya ada bacaan id (di luar transaksi) lalu kunci bersama dokter dan cabang, urutan itu.
+    $sessionLock = collect($queries)->search(fn (array $query): bool => str_starts_with($query['sql'], 'select * from `appointment_sessions`'));
+    $beforeLock = array_column(array_slice($queries, 0, $sessionLock), 'sql');
+    [$doctorLock, $branchLock] = array_slice($beforeLock, -2);
+    expect($doctorLock)->toContain('from `doctors`')->toContain('lock in share mode')
+        ->and($branchLock)->toContain('from `branches`')->toContain('lock in share mode')
+        ->and(array_slice($beforeLock, 0, -2))->each->toMatch('/^select `(doctor_id`, `branch_id` from `appointment_sessions`|appointment_session_id` from `appointments`)/');
     expect($targetFirst ? $this->target->id < $this->oldSession->id : $this->oldSession->id < $this->target->id)->toBeTrue()
-        ->and($queries[0]['sql'])->toStartWith('select * from `appointment_sessions`')->toContain('order by `id` asc')->toEndWith('for update');
-    $sql = Str::replaceArray('?', $queries[0]['bindings'], $queries[0]['sql']);
+        ->and($queries[$sessionLock]['sql'])->toStartWith('select * from `appointment_sessions`')->toContain('order by `id` asc')->toEndWith('for update');
+    $sql = Str::replaceArray('?', $queries[$sessionLock]['bindings'], $queries[$sessionLock]['sql']);
     expect($sql)->toMatch('/\b'.$this->target->id.'\b/')->toMatch('/\b'.($operation === 'approve' ? $this->old->id : $this->oldSession->id).'\b/');
 })->with([false, true])->with(['patient', 'staff', 'approve']);
 
