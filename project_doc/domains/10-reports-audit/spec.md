@@ -255,7 +255,7 @@ Aturan yang memicu pembatalan sesi otomatis milik [03-schedule-sessions/spec.md]
 3. Nama aksi pembatalan sesi otomatis `auto_cancel_session`, di kelompok `schedules` (D-687 di [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md#7-keputusan--alasan)). `reason` tampil sebagai nilai mentah (mis. `pattern_changed`), sama seperti `state`.
 4. Aturan penulisan yang sama dengan aksi lain: [spec-audit-aksi.md](spec-audit-aksi.md) §4.3 (transaksi yang sama, tanpa data berlebih).
 
-**Keadaan kode sekarang** (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)): tidak ada pembatalan sesi otomatis dan tidak ada jadwal mundur; baris tabel aksi: [spec-audit-aksi.md](spec-audit-aksi.md) §4.3.
+**Keadaan kode sekarang:** pembatalan sesi otomatis dan catatannya sudah ada (`ReconcileAffectedSessions::cancel` menulis `auto_cancel_session` di kelompok `schedules`, satu catatan per sesi, D-687); jadwal mundur belum ada (pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)); baris tabel aksi: [spec-audit-aksi.md](spec-audit-aksi.md) §4.3.
 
 ## 5. Status & transisi
 
@@ -373,7 +373,7 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 | Kepala tabel laporan menempel saat digulir | Gagasan terbuka; aplikasi sekarang tidak menempel. Apakah butir ini termasuk keputusan 12.20 (ukuran dan bentuk komponen terbuka) belum dipastikan | [OQ-122](../../09-open-items.md#oq-122) |
 | Hak lihat jejak aksi WhatsApp bagi Admin cabang | Terbuka; sekarang hanya lingkup `all` yang melihat kelompok `whatsapp` (§4.6) | [OQ-123](../../09-open-items.md#oq-123) |
 | Sesi login yang masih aktif ikut terhapus saat ganti atau reset password dan saat akun dinonaktifkan | Terbuka; aturan menyebut "sesi login kedaluwarsa", kode menghapus semua sesi akun (§4.5) | [01-auth-account/spec.md](../01-auth-account/spec.md); [OQ-124](../../09-open-items.md#oq-124) |
-| Pekerjaan kode terpisah: empat angka keterlambatan di laporan dan ekspor (§4.1), audit pembatalan sesi otomatis (§4.7) | Disetujui, belum dikerjakan; nama log dan nama aksi pembatalan sesi otomatis ditetapkan saat tiket | [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah); [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md), [05-queue/spec.md](../05-queue/spec.md) |
+| Pekerjaan kode terpisah: empat angka keterlambatan di laporan dan ekspor (§4.1) | Disetujui, belum dikerjakan | [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah); [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md), [05-queue/spec.md](../05-queue/spec.md) |
 | Layar pengaturan masa simpan di Pengaturan sistem | Belum dikerjakan; backend (rute, props) sudah ada (§4.4) | [11-admin-settings/spec.md](../11-admin-settings/spec.md) §4.B.3; 09-open-items.md |
 | Pekerjaan kode tanda "belum sah" pada angka tindakan dan katalog tindakan | Belum dikerjakan | 09-open-items.md |
 | Pekerjaan kode audit aksi WhatsApp baru dan baris masa simpan "Pengiriman WhatsApp" | Belum dikerjakan | 09-open-items.md; [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) |
