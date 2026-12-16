@@ -39,7 +39,7 @@ Nomor baris menunjuk judul `it(...)` pada `52c8d6b`.
 
 Test Vitest `notification-bell.test.tsx` per kelompok: lonceng (baris 139-189), komponen kit (190-210), memuat/kosong/gagal (211-283), isi panel (284-374), tandai dibaca (375-475).
 
-Tidak ada test untuk: pemberitahuan WhatsApp perubahan pendaftaran, lonceng gagal kirim, lonceng sambungan, dan layar daftar terdampak dengan HP (§3.2).
+Tidak ada test untuk: pemberitahuan WhatsApp perubahan pendaftaran, lonceng gagal kirim, dan lonceng sambungan (§3.2).
 
 ## 2. Test wajib keamanan/tampilan
 
@@ -64,6 +64,7 @@ Tidak ada test untuk: pemberitahuan WhatsApp perubahan pendaftaran, lonceng gaga
 | Geometri 390 / 768 / 1440 | `NotificationPanelTest.php:193` | Ukuran dan posisi panel, radius, bayangan, tanpa gulir horizontal ([ui.md](ui.md) §6) |
 | Pasien ponsel | `NotificationPanelTest.php:233` | Lonceng di top bar pasien; klik notifikasi ber-objek menandai dibaca lalu membuka detail pendaftaran |
 | Komponen | `notification-bell.test.tsx:139-475` | State memuat (3 skeleton), kosong, gagal dengan "Coba lagi"; header; baris belum dibaca; judul tanpa nama pasien; tanpa footer "Lihat semua"; tandai dibaca |
+| Daftar pasien terdampak di layar | `resources/js/components/sessions/affected-appointments.test.tsx`, `tests/Browser/SessionManagementFlowTest.php`, data dari server di `tests/Feature/Schedules/CancelSessionTest.php` (semuanya milik [03-schedule-sessions/tests.md](../03-schedule-sessions/tests.md)) | Daftar menampilkan HP, "Tanpa akun", "Nomor HP belum ada." dan kalimat keterangan bagi pasien tanpa akun |
 
 Test layout lain yang memuat lonceng memakai tiruan `NotificationBell` (`resources/js/components/app-top-bar.test.tsx:19`) sehingga perubahan lonceng tidak mengubah test top bar.
 
@@ -96,7 +97,6 @@ Harapan diambil dari keputusan, bukan dari kode. Test ditulis lebih dulu dan har
 | Isi pesan | Memuat nama aplikasi, nama pasien, jenis perubahan, jadwal, dokter, cabang, alasan petugas bila ada, kontak cabang atau kontak bantuan; tidak memuat data klinis; kontak cabang kosong memakai kontak bantuan | Feature |
 | Pengirim | Pesan memakai nomor cabang pendaftaran; cabang belum diatur memakai nomor utama; cabang terputus tetap antre di nomor cabang | Feature (bersama [12-whatsapp-service/tests.md](../12-whatsapp-service/tests.md)) |
 | Lonceng sambungan | Sambungan bermasalah lebih dari 3 menit → satu lonceng per kejadian ke penerima yang benar (nomor utama: Superadmin; cabang: Admin cabang itu dan Superadmin); pulih → satu lonceng | Feature |
-| Daftar pasien terdampak di layar | Daftar menampilkan HP, "Tanpa akun", "Nomor HP belum ada." dan kalimat keterangan bagi pasien tanpa akun (`resources/js/components/sessions/affected-appointments.test.tsx`; alur Browser di `tests/Browser/SessionManagementFlowTest.php`; data dari server diuji di `tests/Feature/Schedules/CancelSessionTest.php`; semuanya milik [03-schedule-sessions/tests.md](../03-schedule-sessions/tests.md)) | Vitest dan Browser |
 | Jadwal mundur: isi pesan | Pesan memuat nama pasien, dokter, cabang, tanggal, perkiraan mundur N menit, dan kontak cabang; tidak memuat data medis dan tidak memuat alasan jadwal mundur ([spec.md](spec.md) §4.11) | Feature |
 | Jadwal mundur: penerima | Job dibuat hanya untuk pendaftaran berstatus Terdaftar, Terlambat, atau Menunggu pada sesi yang diberi tanda, dan pada sesi berikutnya dokter itu hari itu bila tanda diterapkan ke sana; status lain (Sedang Dilayani, Selesai, Dibatalkan, Tidak Hadir) tidak dapat pesan | Feature |
 | Jadwal mundur: pilihan petugas | Pilihan "Kirim" membuat job; memilih tidak mengirim tidak membuat pesan apa pun dan tanda tetap tersimpan; mengubah angka menit memunculkan pop-up lagi dengan bawaan "Kirim" | Feature; pop-up: Vitest dan Browser |
