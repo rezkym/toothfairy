@@ -110,7 +110,7 @@ Input dan Textarea berbeda pada empat hal (tinggi minimum vs tinggi tetap, radiu
 
 *Pengecualian: nilai panjang membungkus, bukan berelipsis* (istilah **Pemicu Select membungkus**). `SELECT_TRIGGER_WRAP` (`schedules/practice-fields.tsx:27`) membuat pemicu memanjang ke bawah (`min-h-11`, `whitespace-normal`, `text-clip`) agar nilai yang panjang terbaca utuh. Hanya tiga pemakai:
 - pilih sesi antrean (`pages/staff/queue/show.tsx:360`; [../../domains/05-queue/ui.md](../../domains/05-queue/ui.md) §3 Komponen domain);
-- posisi Pulihkan (`queue/restore-to-queue-dialog.tsx:108`; [../../domains/05-queue/ui.md](../../domains/05-queue/ui.md) §3 Komponen domain);
+- posisi Pulihkan (`queue/restore-to-queue-dialog.tsx:191`; [../../domains/05-queue/ui.md](../../domains/05-queue/ui.md) §3 Komponen domain);
 - posisi dialog Pindahkan kalender (`assistant-calendar/panels/move-position-select.tsx:38`; [../../domains/08-assistant-calendar/ui.md](../../domains/08-assistant-calendar/ui.md) §3 Komponen domain).
 
 Dua pemakai terakhir menambah `md:py-1.5` agar satu baris tetap 40 px mulai 768 px. Pemicu lain tetap memotong dengan elipsis.
