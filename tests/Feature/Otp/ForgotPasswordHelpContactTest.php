@@ -13,7 +13,7 @@ use Spatie\Activitylog\Models\Activity;
 
 /*
 | Kontak bantuan di halaman Lupa password (PK-17a, AUTH-10, AUTH-11, OPS-08; domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP dan ui.md §4,
-| domains/11-admin-settings/spec.md §4.A.2a, D-611, D-612, D-656, D-657b): `helpContact` dikirim apa adanya sebagai dua kunci; tidak ada pengaturan lain,
+| domains/11-admin-settings/spec.md §4.A.2a, D-611, D-612, D-656, D-657): `helpContact` dikirim apa adanya sebagai dua kunci; tidak ada pengaturan lain,
 | dan nomor tidak pernah masuk log atau catatan aktivitas pada alur ini.
 */
 
@@ -65,7 +65,7 @@ it('D-613, H2: hanya nomor yang diisi mengirim jam layanan null', function () {
             ->where('helpContact', ['help_contact_phone' => HELP_CONTACT_PHONE, 'help_contact_hours' => null]));
 });
 
-it('D-657b, H3: hanya dua kunci kontak bantuan yang dikirim, tanpa pengaturan lain di props', function () {
+it('D-657, H3: hanya dua kunci kontak bantuan yang dikirim, tanpa pengaturan lain di props', function () {
     storeHelpContact(HELP_CONTACT_PHONE, HELP_CONTACT_HOURS);
     SystemSetting::factory()->create(['key' => SystemSettingKey::AuditRetention->value, 'value' => ['auth' => 10]]);
 

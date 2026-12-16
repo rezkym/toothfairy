@@ -19,7 +19,7 @@ class HelpContactResource extends JsonResource
         parent::__construct($resource);
     }
 
-    /** Kontak bantuan yang tersimpan sekarang: dipakai halaman Pengaturan sistem dan Lupa password [D-657b]. */
+    /** Kontak bantuan yang tersimpan sekarang: dipakai halaman Pengaturan sistem dan Lupa password [D-657]. */
     public static function current(): self
     {
         return new self(SystemSetting::query()

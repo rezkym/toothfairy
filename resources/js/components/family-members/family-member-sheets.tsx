@@ -139,8 +139,10 @@ export function IdentityFields({
                         id="phone-help"
                         className="text-sm text-muted-foreground"
                     >
-                        Tidak dipakai untuk masuk ke akun. Contoh: 0812 3456
-                        7890
+                        Tidak dipakai untuk masuk ke akun. Contoh:{' '}
+                        <span className="whitespace-nowrap">
+                            0812 3456 7890
+                        </span>
                     </p>
                 </div>
             )}

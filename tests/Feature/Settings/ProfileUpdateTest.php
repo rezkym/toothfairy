@@ -195,6 +195,53 @@ it('AUTH-05, D-658: simpan nama Profil tidak menambah catatan audit', function (
     expect(Activity::query()->count())->toBe($auditBefore);
 });
 
+it('AUTH-05, D-486: kueri update pasien gagal membatalkan seluruh simpan, nama akun dan semua pasien tetap seperti semula', function () {
+    [$user] = profileAccountWithFamily('Rina', 'Dodi');
+    $userBefore = $user->refresh()->getRawOriginal();
+    $patientsBefore = Patient::query()->orderBy('id')->get()->toArray();
+    $auditBefore = Activity::query()->count();
+    $armed = true;
+    $called = 0;
+    DB::beforeExecuting(function (string $query) use (&$armed, &$called): void {
+        if ($armed && str_starts_with($query, 'update `patients`')) {
+            $called++;
+            throw new RuntimeException('Kueri update pasien digagalkan untuk uji.');
+        }
+    });
+
+    try {
+        $this->withoutExceptionHandling()->actingAs($user)->patch(route('profile.update'), ['name' => 'Rina Marlina']);
+        $this->fail('Simpan seharusnya gagal karena kueri update pasien digagalkan.');
+    } catch (RuntimeException $exception) {
+        expect($exception->getMessage())->toBe('Kueri update pasien digagalkan untuk uji.');
+    } finally {
+        $armed = false;
+    }
+
+    expect($called)->toBe(1)
+        ->and($user->refresh()->getRawOriginal())->toBe($userBefore)
+        ->and(Patient::query()->orderBy('id')->get()->toArray())->toBe($patientsBefore)
+        ->and(Activity::query()->count())->toBe($auditBefore);
+});
+
+it('AUTH-05, D-486: menyimpan nama yang sama tidak galat, toast sama, nama akun dan pasien serta audit tidak berubah', function () {
+    [$user] = profileAccountWithFamily('Rina', 'Dodi');
+    $userBefore = $user->refresh()->getRawOriginal();
+    $patientsBefore = Patient::query()->orderBy('id')->get()->toArray();
+    $auditBefore = Activity::query()->count();
+
+    $this->actingAs($user)->patch(route('profile.update'), ['name' => 'Rina'])
+        ->assertSessionHasNoErrors()->assertRedirect(route('profile.edit'));
+    $this->get(route('profile.edit'))->assertInertia(fn (Assert $page) => $page->hasFlash('toast', [
+        'type' => 'success', 'message' => 'Profil Anda berhasil diperbarui.',
+    ]));
+
+    expect($user->refresh()->name)->toBe('Rina')
+        ->and(Patient::query()->orderBy('id')->get()->toArray())->toBe($patientsBefore)
+        ->and(Patient::query()->where('account_user_id', $user->id)->count())->toBe(2)
+        ->and(Activity::query()->count())->toBe($auditBefore);
+});
+
 it('AUTH-05: tamu tidak dapat membaca atau mengubah profil', function () {
     $this->get(route('profile.edit'))->assertRedirect(route('login'));
     $this->patch(route('profile.update'), ['name' => 'Nama Baru'])->assertRedirect(route('login'));
