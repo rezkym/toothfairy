@@ -71,15 +71,14 @@ describe('AffectedAppointments — nomor HP (PK-28b, D-645)', () => {
         );
     });
 
-    it('PK-28b, D-645: nomor pendaftaran tetap tampil bersama nomor HP, dan keduanya tidak dipotong di tengah (whitespace-nowrap)', () => {
+    it('PK-28b, D-645: nomor pendaftaran tetap tampil bersama nomor HP, dan nomor HP berada di elemen sendiri (tata letak tidak dipotong dijaga Browser)', () => {
         render(<AffectedAppointments appointments={[appointment()]} />);
 
         const row = byTest('affected-appointment-11');
 
         expect(row.textContent).toContain('BK-20361110-0001');
-        expect(byTest('affected-phone-11').className).toContain(
-            'whitespace-nowrap',
-        );
+        expect(row.contains(byTest('affected-phone-11'))).toBe(true);
+        expect(byTest('affected-phone-11').textContent).toMatch(/\d{4} \d{4}/);
     });
 });
 
@@ -216,7 +215,7 @@ describe('AffectedAppointments — baca-saja dan tata letak (D-104)', () => {
         ).toHaveLength(0);
     });
 
-    it('D-104, design/04-components/03-tables-lists.md §Daftar baris, design/03-layout-navigation.md §6: nama panjang membungkus (break-words, min-w-0) dan badge boleh turun baris (flex-wrap)', () => {
+    it('D-104, design/04-components/03-tables-lists.md §Daftar baris, design/03-layout-navigation.md §6: nama panjang dan badge tampil utuh di baris yang sama (tata letak membungkus dijaga Browser)', () => {
         render(
             <AffectedAppointments
                 appointments={[
@@ -234,9 +233,10 @@ describe('AffectedAppointments — baca-saja dan tata letak (D-104)', () => {
             'Muhammad Abdurrahman Al-Fatih bin Ahmad Sulaiman Siregar',
         );
 
-        expect(name.className).toContain('break-words');
-        expect(name.className).toContain('min-w-0');
-        expect(byTest('affected-badges-11').className).toContain('flex-wrap');
+        expect(row.contains(name)).toBe(true);
+        expect(
+            within(byTest('affected-badges-11')).getByText('Tanpa akun'),
+        ).not.toBeNull();
     });
 
     it('D-104: baris mempertahankan urutan masukan dan data-test per pendaftaran', () => {

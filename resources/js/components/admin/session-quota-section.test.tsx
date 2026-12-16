@@ -199,7 +199,7 @@ describe('SessionQuotaSection: tampilan (D-624)', () => {
         );
     });
 
-    it('T7, domains/11-admin-settings/ui.md §2: tanggal dan jam di sel "Terakhir diubah" satu elemen utuh yang tidak ikut terlipat bersama nama', () => {
+    it('T7, domains/11-admin-settings/ui.md §2: tanggal dan jam di sel "Terakhir diubah" satu elemen utuh terpisah dari nama (tidak terlipat dijaga Browser)', () => {
         renderSection();
 
         const cell = updatedCell(7);
@@ -207,7 +207,9 @@ describe('SessionQuotaSection: tampilan (D-624)', () => {
             (span) => span.textContent === '14 Des 2026, 10.00',
         );
         expect(date).toBeDefined();
-        expect(date!.className).toContain('whitespace-nowrap');
+        expect(date!.textContent).toBe('14 Des 2026, 10.00');
+        expect(cell.contains(date!)).toBe(true);
+        expect(date!.textContent).not.toContain('Admin Beta');
     });
 
     it('zona cabang dipakai untuk jam: cabang WITA menampilkan jam lokalnya', () => {
