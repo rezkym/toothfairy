@@ -30,4 +30,10 @@ class BranchPolicy
         return $user->hasRole('superadmin') || $user->administersBranch($branch)
             ? Response::allow() : Response::denyAsNotFound();
     }
+
+    /** Jam buka mingguan dan pengecualiannya: aturan yang sama dengan `update` [D-619, D-546]. */
+    public function manageOpeningHours(User $user, Branch $branch): Response
+    {
+        return $this->update($user, $branch);
+    }
 }

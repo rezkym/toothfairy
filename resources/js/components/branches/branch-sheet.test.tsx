@@ -26,6 +26,7 @@ const BRANCH: Branch = {
     address: 'Jl. Alpha 1',
     timezone: 'Asia/Jakarta',
     is_active: true,
+    can_manage_opening_hours: false,
     contact_phone: '0751 123456',
 };
 
@@ -51,48 +52,30 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-function renderSheet(props: { limited?: boolean } = {}) {
+function renderSheet() {
     return render(
         <BranchSheet
             branch={BRANCH}
             open
             onOpenChange={() => {}}
             onCloseAutoFocus={() => {}}
-            {...props}
         />,
     );
 }
 
-// Harapan: P2 (D-244) dan D-242 butir 3a: Admin cabang hanya mengubah NAMA, ALAMAT, dan NOMOR KONTAK; zona waktu dan status tidak menjadi
-// isian (tidak terkirim) melainkan teks baca-saja dengan kalimat penjelas; Superadmin/pemegang izin non-Admin: form lengkap.
-describe('BranchSheet mode terbatas (Admin cabang, P2)', () => {
-    it('terbatas: hanya nama, alamat, dan nomor kontak sebagai isian; zona waktu dan status tampil sebagai teks baca-saja dengan penjelasan', () => {
-        renderSheet({ limited: true });
+// Harapan: D-628 butir 5 — sheet ubah cabang sama bagi Superadmin dan Admin cabang: nama, alamat, nomor kontak, zona waktu, dan status
+// menjadi isian yang terkirim; tidak ada lagi kalimat "hanya dapat diubah Superadmin".
+describe('BranchSheet ubah (Superadmin dan Admin cabang, D-628)', () => {
+    it('isian zona waktu dan status tampil dan terkirim; tanpa kalimat khusus Superadmin', () => {
+        renderSheet();
 
         expect(document.querySelector('[name="name"]')).not.toBeNull();
         expect(document.querySelector('[name="address"]')).not.toBeNull();
-        expect(document.querySelector('[name="timezone"]')).toBeNull();
-        expect(document.querySelector('[name="is_active"]')).toBeNull();
-        expect(screen.queryByLabelText(/Cabang aktif/)).toBeNull();
-        expect(
-            screen.getByText(
-                'Zona waktu dan status cabang hanya dapat diubah Superadmin.',
-            ),
-        ).not.toBeNull();
-        expect(screen.getByText('Asia/Jakarta')).not.toBeNull();
-        expect(screen.getByText('Aktif')).not.toBeNull();
-    });
-
-    it('tidak terbatas: isian zona waktu dan status seperti sebelumnya', () => {
-        renderSheet();
-
+        expect(document.querySelector('[name="contact_phone"]')).not.toBeNull();
         expect(document.querySelector('[name="timezone"]')).not.toBeNull();
         expect(document.querySelector('[name="is_active"]')).not.toBeNull();
-        expect(
-            screen.queryByText(
-                'Zona waktu dan status cabang hanya dapat diubah Superadmin.',
-            ),
-        ).toBeNull();
+        expect(screen.getByLabelText(/Cabang aktif/)).not.toBeNull();
+        expect(screen.queryByText(/hanya dapat diubah Superadmin/)).toBeNull();
     });
 });
 
@@ -212,35 +195,27 @@ describe('BranchSheet mode ubah (OPS-07, D-77)', () => {
     });
 });
 
-// PK-44.7, D-611 (domains/02-access-organization/ui.md §4): "Nomor kontak cabang" opsional, ada di mode penuh, terbatas
-// (Admin cabang mengisi cabangnya sendiri), dan tambah; di mode tambah kosong.
+// PK-44.7, D-611 (domains/02-access-organization/ui.md §4): "Nomor kontak cabang" opsional, ada di mode ubah Superadmin dan Admin cabang
+// (mengisi cabangnya sendiri; sheet sama sejak D-628) dan tambah; di mode tambah kosong.
 describe('BranchSheet Nomor kontak cabang (PK-44.7)', () => {
-    it.each([
-        ['penuh', {}],
-        ['terbatas (Admin cabang)', { limited: true }],
-    ])(
-        'PK-44.7: mode %s menampilkan isian berlabel opsional dengan nilai awal dan bantuan',
-        (_mode, props) => {
-            renderSheet(props);
-            const field = document.querySelector<HTMLInputElement>(
-                '[name="contact_phone"]',
-            );
+    // Sheet yang sama dipakai Superadmin dan Admin cabang (D-628), jadi satu test cukup.
+    it('PK-44.7: mode ubah menampilkan isian berlabel opsional dengan nilai awal dan bantuan', () => {
+        renderSheet();
+        const field = document.querySelector<HTMLInputElement>(
+            '[name="contact_phone"]',
+        );
 
-            expect(field?.value).toBe('0751 123456');
-            expect(
-                document.querySelector('label[for="contact_phone"]')
-                    ?.textContent,
-            ).toBe('Nomor kontak cabang (opsional)');
-            expect(
-                document.querySelector('#contact_phone-help')?.textContent,
-            ).toBe(
-                'Kosongkan bila cabang tidak punya nomor sendiri. Contoh: 0751 123456.',
-            );
-            expect(field?.getAttribute('aria-describedby')).toBe(
-                'contact_phone-help',
-            );
-        },
-    );
+        expect(field?.value).toBe('0751 123456');
+        expect(
+            document.querySelector('label[for="contact_phone"]')?.textContent,
+        ).toBe('Nomor kontak cabang (opsional)');
+        expect(document.querySelector('#contact_phone-help')?.textContent).toBe(
+            'Kosongkan bila cabang tidak punya nomor sendiri. Contoh: 0751 123456.',
+        );
+        expect(field?.getAttribute('aria-describedby')).toBe(
+            'contact_phone-help',
+        );
+    });
 
     // design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: bila ada galat dan bantuan, urutan deskripsi adalah galat lalu bantuan.
     it('design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: nomor kontak bergalat menunjuk galat lalu bantuan lewat aria-describedby', () => {

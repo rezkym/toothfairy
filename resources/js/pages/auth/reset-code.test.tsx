@@ -127,4 +127,18 @@ describe('auth/reset-code (AUTH-14, D-36, D-205)', () => {
         expect(alert.getAttribute('role')).toBe('status');
         expect(alert.getAttribute('data-variant')).toBe('warning');
     });
+
+    // design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: galat lalu bantuan, bantuan tetap di DOM.
+    it('galat phone: aria-describedby galat lalu bantuan, bantuan tetap tampil', () => {
+        state.errors = { phone: 'Galat uji.' };
+        render(<ResetCode />);
+
+        const field = document.getElementById('phone') as HTMLElement;
+
+        expect(field.getAttribute('aria-invalid')).toBe('true');
+        expect(field.getAttribute('aria-describedby')).toBe(
+            'phone-error phone-help',
+        );
+        expect(document.getElementById('phone-help')).not.toBeNull();
+    });
 });

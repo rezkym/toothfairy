@@ -65,13 +65,14 @@ describe('ExceptionSheet (D-220 butir 3)', () => {
         ).toBeTruthy();
     });
 
-    it('saat galat server, aria-describedby memuat petunjuk lalu id galat', () => {
+    it('saat galat server, aria-describedby memuat id galat lalu petunjuk, dan petunjuk tetap tampil', () => {
         state.errors = { reason: 'Alasan terlalu panjang.' };
         renderSheet();
 
         expect(
             document.getElementById('reason')?.getAttribute('aria-describedby'),
-        ).toBe('reason-hint reason-error');
+        ).toBe('reason-error reason-hint');
         expect(screen.getByText('Alasan terlalu panjang.')).not.toBeNull();
+        expect(screen.getByText(HINT).id).toBe('reason-hint');
     });
 });

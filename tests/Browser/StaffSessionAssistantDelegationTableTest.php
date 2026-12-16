@@ -7,7 +7,6 @@ use App\Models\DoctorAssistantInvite;
 use App\Models\DoctorBranch;
 use App\Models\MedicalEditDelegation;
 use App\Models\MedicalEditDelegationRequest;
-use App\Models\SystemSetting;
 use App\Models\User;
 use App\Support\ListPagination;
 
@@ -31,7 +30,6 @@ it('D-265, D-286, D-287, D-291, D-292, D-294: sesi — urut kolom, filter dan ca
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
     $branch = Branch::factory()->create(['name' => 'Cabang Utama', 'timezone' => 'Asia/Jakarta']);
     DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
-    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
     $sessions = collect(range(0, TABLE_E_TOTAL - 1))->map(fn (int $index) => AppointmentSession::factory()->create([
         'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id,
         'starts_at' => now('UTC')->setDate(2036, 11, 10)->setTime(0, 0)->addMinutes($index * 10),

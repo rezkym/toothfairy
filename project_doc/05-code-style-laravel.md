@@ -71,7 +71,7 @@ Contoh baca: `AppointmentApprovalController.php:31–57` (query disusun di contr
 
 ### 3.5 Action
 
-Contoh `ApproveAppointment::handle()` membungkus penulisan dalam transaksi (`app/Actions/Appointments/ApproveAppointment.php:22–24`), mengunci sesi (`:26–32`), membaca ulang model (`:33–36`), lalu mencatat perubahan status (`:53`). Pengiriman notifikasi dijadwalkan setelah commit sebagaimana potongan kode pada `:63–69` (kutipan persis, termasuk komentar aslinya).
+Contoh `ApproveAppointment::handle()` membungkus penulisan dalam transaksi (`app/Actions/Appointments/ApproveAppointment.php:24–26`), mengunci sesi (`:26–32`), membaca ulang model (`:33–36`), lalu mencatat perubahan status (`:53`). Pengiriman notifikasi dijadwalkan setelah commit sebagaimana potongan kode pada `:63–69` (kutipan persis, termasuk komentar aslinya).
 
 ```php
 $currentAppointment->load('patient.accountUser');
@@ -90,14 +90,14 @@ Aturan:
 - Satu class, satu method publik `handle()`; nama class kata kerja + objek.
 - Menerima model, nilai tervalidasi, dan aktor. Tidak memanggil `request()`, `auth()`, atau `session()`. Satu pengecualian adalah adaptor kontrak framework Fortify: `CreateNewUser::create()` (`app/Actions/Fortify/CreateNewUser.php:25`) menyediakan `create()` sesuai kontrak Fortify dan meneruskan `request()->ip()` (`:43`) ke Action bisnis.
 - Semua tulis yang saling bergantung dalam satu `DB::transaction`; aturan kunci dan urutan kunci: [03-data-model.md](03-data-model.md) §Transaksi & locking.
-- Setelah mengunci, baca ulang model dari database dan jangan memakai instance lama dari request (`ApproveAppointment.php:33–35`).
+- Setelah mengunci, baca ulang model dari database dan jangan memakai instance lama dari request (`ApproveAppointment.php:38–40`).
 - Efek ke luar (notifikasi, dispatch job) dijadwalkan dengan `DB::afterCommit` (`:67–68`).
 - Pencatatan `appointment_events` selalu lewat `RecordAppointmentEvent`, tidak menulis tabel itu langsung. Kelas ini adalah pembantu pencatat dengan dua method publik `statusChanged()` dan `reordered()` (`app/Actions/Appointments/RecordAppointmentEvent.php:13` dan `:31`), bukan pola Action umum dan tidak punya `handle()`; jangan disalin sebagai pola Action dan jangan menamai ulang method kontrak framework. Tabel kejadian: [domains/04-booking/data.md](domains/04-booking/data.md) dan [domains/04-booking/backend.md](domains/04-booking/backend.md) §3 Action.
 - Tidak mengembalikan response HTTP.
 - Tidak ada method `static` di Action.
-- Contoh pemeriksaan ulang otorisasi setelah kunci dan pembacaan ulang model ada di `ApproveAppointment.php:32–36`.
+- Contoh pemeriksaan ulang otorisasi setelah kunci dan pembacaan ulang model ada di `ApproveAppointment.php:34–41`.
 
-Pola yang dipakai lebih dari satu tempat dipusatkan satu konstanta, relasi, atau method, bukan disalin. Contoh: status yang boleh dipindah petugas = `RescheduleAppointment::STAFF_MOVABLE_STATUSES` (`app/Actions/Appointments/RescheduleAppointment.php:18`, dipakai `:108`); pengganti yang menunggu persetujuan = `Appointment::pendingReplacement()` (`app/Models/Appointment.php:75`); syarat menyetujui sesi = `AppointmentSession::isOpenForApproval()` (`app/Models/AppointmentSession.php:56`, dipakai `ApproveAppointment.php:39`). Aturan bisnis pindah jadwal dan persetujuan: [domains/04-booking/backend.md](domains/04-booking/backend.md) §3 Action.
+Pola yang dipakai lebih dari satu tempat dipusatkan satu konstanta, relasi, atau method, bukan disalin. Contoh: status yang boleh dipindah petugas = `RescheduleAppointment::STAFF_MOVABLE_STATUSES` (`app/Actions/Appointments/RescheduleAppointment.php:19`, dipakai `:113`); pengganti yang menunggu persetujuan = `Appointment::pendingReplacement()` (`app/Models/Appointment.php:75`); syarat menyetujui sesi = `AppointmentSession::isOpenForApproval()` (`app/Models/AppointmentSession.php:59`, dipakai `ApproveAppointment.php:44`). Aturan bisnis pindah jadwal dan persetujuan: [domains/04-booking/backend.md](domains/04-booking/backend.md) §3 Action.
 
 ### 3.6 FormRequest
 
@@ -177,7 +177,7 @@ Semua daftar petugas, admin, dan pasien yang berpaginasi dan bisa dicari memakai
 | `perPage($validated, $key)` | nilai di `PER_PAGE_OPTIONS` dipakai; selain itu bawaan 10 tanpa galat; hanya nilai bukan bilangan bulat (`?per_page=abc`) ditolak validasi | `:34–39` |
 
 - Satu daftar memakai `->paginate($request->perPage())->withQueryString()` (`AppointmentApprovalController.php:53`). Halaman dengan banyak daftar memberi kunci per daftar (`$request->perPage('<daftar>_per_page')`, dan `...ListPagination::rules('<daftar>_per_page')` di `rules()`).
-- Action daftar menerima `int $perPage = ListPagination::PER_PAGE` (contoh `app/Actions/Admin/ListUsers.php:24`). Tidak ada konstanta `PER_PAGE` atau angka 10/20 lokal di controller, Action, atau Resource.
+- Action daftar menerima `int $perPage = ListPagination::PER_PAGE` (contoh `app/Actions/Admin/ListUsers.php:25`). Tidak ada konstanta `PER_PAGE` atau angka 10/20 lokal di controller, Action, atau Resource.
 - Kunci per halaman dan peta kunci: `domains/<NN-nama>/backend.md` §2 FormRequest dan §5 Resource & props Inertia (daftar pasien dan riwayat: [domains/01-auth-account/backend.md](domains/01-auth-account/backend.md) dan [domains/06-clinical-records/backend.md](domains/06-clinical-records/backend.md); data periodontal dan odontogram: [domains/07-odontogram/backend.md](domains/07-odontogram/backend.md)).
 
 **Pencarian `LIKE`.** Hanya lewat `App\Support\ListSearch` (`app/Support/ListSearch.php`): `pattern($term)` (`:11–14`, karakter `\`, `%`, `_` dicari apa adanya) dan `apply($query, $term, $relationColumns, $ownColumns)` (`:25`; relasi bertitik boleh). Dilarang menulis `addcslashes(...)` atau `'%'.$x.'%'` sendiri. Data uji test pencarian: [06-testing-konvensi.md](06-testing-konvensi.md#nilai-tetap-pada-test-pencarian). Contoh pakai: `AppointmentApprovalController.php:44`. Kata cari hanya dicocokkan ke kolom yang tampil dan tidak mencari data klinis atau yang disamarkan: [04-security-privacy.md](04-security-privacy.md) §Privasi.
@@ -221,10 +221,10 @@ Closure `ListSort` ditulis dengan tipe return `: void` (kontrak meminta `void`; 
 
 Contoh: `app/Enums/AppointmentStatus.php` (nilai enum dan label tampilan: [domains/04-booking/spec.md](domains/04-booking/spec.md) §6).
 
-- Enum backend memegang label UI (`label()`, `:19`), aturan kuota (`consumesCapacity()`, `:37`; `capacityConsumingValues()`, `:43`) dan transisi (`allowedTransitions()`, `:79`; `ensureCanTransitionTo()`, `:95–108` melempar `ValidationException` bila transisi tidak diizinkan).
+- Enum backend memegang label UI (`label()`, `:19`), aturan kuota (`consumesCapacity()`; `capacityConsumingValues()`), definisi pendaftaran aktif satu sesi (`occupiesSameSession()`; `sameSessionActiveValues()`), status disetujui (`approvedValues()`) dan transisi (`allowedTransitions()`, `:131`; `ensureCanTransitionTo()`, `:147–161` melempar `ValidationException` bila transisi tidak diizinkan).
 - Frontend menerima `status` dan `status_label` dari Resource (`app/Http/Resources/AppointmentApprovalResource.php:18`). Ambil label dari Resource.
 
-**Aturan yang disetujui, belum diterapkan di kode (pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md); keputusan di §8).** Pasien Tidak Hadir melepas kuota; petugas tetap boleh memulihkan pasien Tidak Hadir ke antrean melebihi kuota setelah peringatan dan konfirmasi. Keadaan kode sekarang: `consumesCapacity()` hanya mengecualikan Ditolak dan Dibatalkan (`AppointmentStatus.php:39`), sehingga Tidak Hadir masih memakai kuota. Aturan booking dan antrean milik [domains/04-booking/spec.md](domains/04-booking/spec.md) dan [domains/05-queue/spec.md](domains/05-queue/spec.md).
+**Tidak Hadir dan kuota (diterapkan PK-35, D-639, D-640).** Pasien Tidak Hadir melepas kuota: `consumesCapacity()` mengecualikan Ditolak, Dibatalkan, dan Tidak Hadir. Aturan satu pasien satu sesi (BOOK-03) memakai predikat terpisah `occupiesSameSession()` (semua status kecuali Ditolak dan Dibatalkan), dan kartu dashboard serta laporan memakai `approvedValues()`; tiga predikat itu tidak boleh disamakan dan masing-masing punya docblock yang menyebut pemakainya. Petugas tetap boleh memulihkan pasien Tidak Hadir ke antrean melebihi kuota setelah peringatan dan konfirmasi (`confirm_full_session`). Aturan booking dan antrean milik [domains/04-booking/spec.md](domains/04-booking/spec.md) dan [domains/05-queue/spec.md](domains/05-queue/spec.md).
 
 ### 3.11 API Resource
 
@@ -245,7 +245,7 @@ Aturan tabel, kolom, kunci, dan penghapusan: [03-data-model.md](03-data-model.md
 ### 3.13 Konfigurasi
 
 - `env()` hanya di berkas `config/*.php`; di `app/`, `routes/`, `database/`, dan `bootstrap/` tidak ada pemakaian `env()` (dicek dengan pencarian). Kode aplikasi memakai `config('clinic.booking_horizon_months')`.
-- Aturan bisnis tetap ada di `config/clinic.php` (mis. `self_cancellation_cutoff_minutes`, `otp_valid_minutes`, `login_attempts_per_minute`, `config/clinic.php:14–28`); nilai yang diubah lewat UI ada di `system_settings`: [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md). Batas percobaan login dipusatkan di config (`config/clinic.php:26`; kunci `AUTH-13`).
+- Aturan bisnis tetap ada di `config/clinic.php` (mis. `self_cancellation_cutoff_minutes`, `otp_valid_minutes`, `login_attempts_per_minute`, `config/clinic.php:20–34`); nilai yang diubah lewat UI ada di `system_settings` (masa simpan catatan aktivitas, Kontak bantuan) dan `branch_session_quotas` (kuota per cabang): [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md). Batas percobaan login dipusatkan di config (`config/clinic.php:32`; kunci `AUTH-13`).
 - Daftar variabel `.env` (nama saja): [07-environments.md](07-environments.md) §.env.
 
 ### 3.14 Job, command, notifikasi
@@ -257,10 +257,10 @@ Aturan tabel, kolom, kunci, dan penghapusan: [03-data-model.md](03-data-model.md
 ### 3.15 Waktu
 
 - Simpan dan bandingkan dalam UTC dengan `CarbonImmutable` (§3.2). Konfigurasi zona aplikasi langsung menetapkan UTC (`config/app.php:68`). Jam sesi memakai zona cabang. Generator memakai UTC dan pembersihan memakai zona klinik (`routes/console.php:14,18`). Cadangan zona kalender dan kontrak waktu lintas domain dirujuk dari [02-architecture.md](02-architecture.md) §Scheduler dan [domains/03-schedule-sessions/backend.md](domains/03-schedule-sessions/backend.md) §8 Path kode.
-- Pakai `app/Support/ClinicClock.php` untuk konversi zona dan pemeriksaan apakah sesi berjalan atau selesai. Method yang tersedia ialah `toBranchTimezone()` (`:9`), `toUtc()` (`:14`), `isSessionRunning()` (`:19`), dan `isSessionFinished()` (`:27`).
+- Pakai `app/Support/ClinicClock.php` untuk konversi zona dan pemeriksaan apakah sesi berjalan atau selesai. Method yang tersedia ialah `toBranchTimezone()` (`:9`), `toUtc()` (`:14`), `isSessionRunning()` (`:19`), `isSessionFinished()` (`:27`), serta `sessionDate()` (`:41`) dan `sessionTimeRange()` (`:47`) untuk tanggal dan jam sesi di zona cabang pada teks petugas.
 - Di test, waktu dibekukan dengan `$this->travelTo(...)`, bukan `sleep` ([06-testing.md](06-testing.md) §Strategi).
 
 ### 3.16 Pelanggaran aturan bisnis menjadi 422
 
-Pelanggaran aturan bisnis dipetakan ke `ValidationException` (status 422 untuk JSON, 302 dengan `errors` untuk Inertia), sehingga galat tampil di dekat isian tanpa penanganan khusus (`ApproveAppointment.php:39–41`, `app/Enums/AppointmentStatus.php:101–107`). Kode galat dan pesan per domain: `domains/<NN-nama>/backend.md` §7.
+Pelanggaran aturan bisnis dipetakan ke `ValidationException` (status 422 untuk JSON, 302 dengan `errors` untuk Inertia), sehingga galat tampil di dekat isian tanpa penanganan khusus (`ApproveAppointment.php:44–46`, `app/Enums/AppointmentStatus.php:153–160`). Kode galat dan pesan per domain: `domains/<NN-nama>/backend.md` §7.
 

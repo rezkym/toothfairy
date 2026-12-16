@@ -49,13 +49,17 @@ class NearNowScheduleSeeder extends Seeder
 
         DB::transaction(function () use (&$created, &$skipped): void {
             $accountOwner = $this->prepareTestPatients();
+            $practices = [];
             foreach (Doctor::query()->orderBy('id')->get() as $doctor) {
-                $count = $this->seedDoctor($doctor, $accountOwner);
+                $count = $this->seedDoctor($doctor, $practices);
                 if ($count === null) {
                     $skipped++;
                 } else {
                     $created += $count;
                 }
+            }
+            if ($accountOwner !== null) {
+                $this->seedAppointments($practices, $accountOwner);
             }
         });
 
@@ -80,8 +84,11 @@ class NearNowScheduleSeeder extends Seeder
         return $accountOwner;
     }
 
-    /** @return int|null Jumlah sesi baru (hari ini + minggu); null bila dokter tidak diproses sama sekali. */
-    private function seedDoctor(Doctor $doctor, ?User $accountOwner): ?int
+    /**
+     * @param  list<array{Doctor, Branch}>  $practices  diisi dengan pasangan dokter dan cabang yang diproses, untuk pendaftaran uji
+     * @return int|null Jumlah sesi baru (hari ini + minggu); null bila dokter tidak diproses sama sekali.
+     */
+    private function seedDoctor(Doctor $doctor, array &$practices): ?int
     {
         if (! $doctor->is_active) {
             return $this->skip($doctor, 'dokter nonaktif.');
@@ -125,9 +132,7 @@ class NearNowScheduleSeeder extends Seeder
 
         $this->reportToday($doctor, $branch, $today);
         $this->reportWeek($doctor, $branch, $nowLocal->startOfDay(), $week);
-        if ($accountOwner !== null) {
-            $this->seedAppointments($doctor, $branch, $accountOwner);
-        }
+        $practices[] = [$doctor, $branch];
 
         return array_sum(array_column($plans, 'created'));
     }
@@ -167,11 +172,22 @@ class NearNowScheduleSeeder extends Seeder
             'limited' => $freeCount - $created, 'isHoliday' => ! $isException && ! $isToday && $plannedCount === 0, 'reason' => $reason];
     }
 
-    private function seedAppointments(Doctor $doctor, Branch $branch, User $accountOwner): void
+    /**
+     * D-638: riwayat semua dokter dibuat lebih dulu daripada set hari ini; pasien Sedang Diperiksa hari ini (milik dokter mana pun)
+     * membuat Panggil riwayat ditolak aturan satu pemeriksaan aktif per dokter dan per pasien.
+     *
+     * @param  list<array{Doctor, Branch}>  $practices
+     */
+    private function seedAppointments(array $practices, User $accountOwner): void
     {
-        $today = $this->todayAppointments->seed($doctor, $branch, $accountOwner);
-        $history = $this->visitHistory->seed($doctor, $branch);
-        $this->command?->info("{$doctor->display_name} — pendaftaran uji hari ini: {$today}; kunjungan riwayat: {$history['visits']}; tidak hadir riwayat: {$history['noShows']}.");
+        $histories = [];
+        foreach ($practices as $index => [$doctor, $branch]) {
+            $histories[$index] = $this->visitHistory->seed($doctor, $branch);
+        }
+        foreach ($practices as $index => [$doctor, $branch]) {
+            $today = $this->todayAppointments->seed($doctor, $branch, $accountOwner);
+            $this->command?->info("{$doctor->display_name} — pendaftaran uji hari ini: {$today}; kunjungan riwayat: {$histories[$index]['visits']}; tidak hadir riwayat: {$histories[$index]['noShows']}.");
+        }
     }
 
     /** @param array{date: CarbonImmutable, blocks: list<list<array{CarbonImmutable, CarbonImmutable}>>, free: list<list<array{CarbonImmutable, CarbonImmutable}>>, created: int, taken: int, limited: int, isHoliday: bool, reason: string|null} $plan */

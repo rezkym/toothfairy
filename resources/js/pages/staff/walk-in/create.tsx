@@ -467,21 +467,44 @@ export default function WalkInCreate({
         });
     }
 
-    /** Konfirmasi dialog pindah (D-35): body hanya `appointment_session_id` (D-131); jadwal lama dibatalkan server. */
-    function submitReschedule(): void {
+    /** Galat `reason` lama tidak ikut terbawa saat dialog dibuka lagi. */
+    function openConfirm(): void {
+        form.clearErrors();
+        setConfirmOpen(true);
+    }
+
+    /**
+     * Konfirmasi dialog pindah (D-35, D-434): body `appointment_session_id` + `reason` (D-131); jadwal lama dibatalkan server.
+     * Dialog tetap terbuka selama kirim agar galat `reason` tampil di bawah kolomnya; galat lain tampil di panel, jadi dialog ditutup.
+     */
+    function submitReschedule(reason: string): void {
         if (reschedule === null) {
             return;
         }
 
-        setConfirmOpen(false);
         form.transform((data) => ({
             appointment_session_id: data.appointment_session_id,
+            reason,
         }));
         form.post(rescheduleRoute(reschedule.id).url, {
             preserveScroll: true,
             preserveState: true,
-            onNetworkError: submitFailed,
-            onHttpException: submitFailed,
+            onSuccess: () => setConfirmOpen(false),
+            onError: (errors) => {
+                if (errors.reason === undefined) {
+                    setConfirmOpen(false);
+                }
+            },
+            onNetworkError: () => {
+                setConfirmOpen(false);
+
+                return submitFailed();
+            },
+            onHttpException: () => {
+                setConfirmOpen(false);
+
+                return submitFailed();
+            },
         });
     }
 
@@ -600,7 +623,7 @@ export default function WalkInCreate({
                 className="h-11 w-full md:h-10"
                 disabled={reason !== null || form.processing}
                 aria-describedby={reason ? reasonId : undefined}
-                onClick={reschedule ? () => setConfirmOpen(true) : submit}
+                onClick={reschedule ? openConfirm : submit}
             >
                 {reschedule ? 'Ubah jadwal' : 'Daftarkan pasien'}
             </Button>
@@ -715,12 +738,17 @@ export default function WalkInCreate({
         <RescheduleCurrentCard appointment={reschedule} />
     );
 
+    // `reason` bukan field form walk-in; galatnya hanya ada pada POST ubah jadwal.
+    const reasonError = (form.errors as Partial<Record<string, string>>).reason;
+
     const confirmDialog = reschedule && session && (
         <RescheduleConfirmDialog
             open={confirmOpen}
             onOpenChange={setConfirmOpen}
             onConfirm={submitReschedule}
             onCloseAutoFocus={focusSubmitArea}
+            reasonError={reasonError}
+            processing={form.processing}
             patientName={reschedule.patient_name}
             referenceNumber={reschedule.reference_number}
             session={session}

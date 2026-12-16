@@ -41,15 +41,15 @@ it('OPS-07: system_settings memiliki primary key string dan FK pengubah restrict
 });
 
 it('OPS-07, D-52: mencari dan memperbarui setting lewat primary key string tanpa cast enum', function () {
-    $key = SystemSettingKey::DefaultSessionCapacity->value;
-    $setting = SystemSetting::query()->create(['key' => $key, 'value' => 5]);
-    $setting->update(['value' => 8]);
+    $key = SystemSettingKey::HelpContactPhone->value;
+    $setting = SystemSetting::query()->create(['key' => $key, 'value' => '0751111111']);
+    $setting->update(['value' => '0751222222']);
     $storedSetting = SystemSetting::query()->findOrFail($key);
 
     expect($storedSetting->getKey())->toBe($key)
         ->and($storedSetting->getIncrementing())->toBeFalse()
         ->and($storedSetting->getKeyType())->toBe('string')
-        ->and($storedSetting->value)->toBe(8)
+        ->and($storedSetting->value)->toBe('0751222222')
         ->and($storedSetting->updated_by_user_id)->toBeNull()
         ->and($storedSetting->created_at)->toBeInstanceOf(CarbonImmutable::class)
         ->and($storedSetting->updated_at)->toBeInstanceOf(CarbonImmutable::class);
@@ -100,7 +100,7 @@ it('03-data-model.md §1 dan domains/11-admin-settings/data.md §A. Keadaan seka
 it('OPS-07, domains/11-admin-settings/data.md §5: factory membuat setting valid menggunakan key enum yang diizinkan', function () {
     $setting = SystemSetting::factory()->create()->refresh();
 
-    expect($setting->key)->toBe(SystemSettingKey::DefaultSessionCapacity->value)
-        ->and($setting->value)->toBeInt()->toBeGreaterThanOrEqual(1);
+    expect($setting->key)->toBe(SystemSettingKey::HelpContactPhone->value)
+        ->and($setting->value)->toBeString()->not->toBeEmpty();
     $this->assertDatabaseHas('system_settings', ['key' => $setting->key]);
 });

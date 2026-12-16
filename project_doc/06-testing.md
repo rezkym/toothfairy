@@ -75,7 +75,7 @@ Test yang sama tidak ditulis di dua lapisan.
 - **TC-05** (transport aman, hash sandi, akses klinis) dipecah: sandi dan akun di [01-auth-account/tests.md](domains/01-auth-account/tests.md) §1, akses klinis di [06-clinical-records/tests.md](domains/06-clinical-records/tests.md) §1, bagian transport (TLS) dicek manual pada deployment ([04-security-privacy.md](04-security-privacy.md) §Checklist).
 - **TC-31** (nomor antrean dan kuota berubah tanpa muat ulang lewat polling) di [05-queue/tests.md](domains/05-queue/tests.md) §1. Targetnya (≤ 3 detik) belum terbukti, lihat §Yang belum diuji.
 - Sasaran teknis `ER-1.1`..`ER-3.2` ditautkan ke ID kebutuhan dan TC di [01-product.md](01-product.md) §NFR & KPI. Yang berupa angka performa (`ER-1.3` halaman jadwal, `ER-2.2` refresh kuota, `ER-3.1` rekap) belum punya bukti ukur.
-- Kuota default 5 dapat diubah. Test kuota pada sesi berkapasitas 5 tetap valid; yang diuji adalah penolakan di atas kapasitas yang dikonfigurasi ([03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md) §4).
+- Kuota awal (bawaan 5) dan batas maksimal (bawaan 10) ditetapkan per cabang dan dapat diubah. Test kuota pada sesi berkapasitas 5 tetap valid; yang diuji adalah penolakan pendaftaran di atas kapasitas sesi dan penolakan kuota form petugas di atas batas maksimal cabang ([03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md) §4 "Kuota").
 - Registrasi dengan sandi sementara seragam adalah risiko yang diterima, bukan bukti keamanan terpenuhi: test sandi tidak boleh dibaca sebagai pemenuhan ancaman ([04-security-privacy.md](04-security-privacy.md) §Ancaman).
 - Artefak yang disyaratkan PRD terkait pengujian: suite test (unit, integration, feature, e2e minimal untuk alur kritis), test policy, laporan QA, bukti UAT, catatan keamanan, manual per peran, SOP re-pair WhatsApp. Lokasi berkas laporan, UAT, dan manual diputuskan saat pekerjaannya dimulai; statusnya di [08-roadmap-status.md](08-roadmap-status.md) §Yang ditunda. Artefak lain ditautkan ke pemiliknya: setup lokal [07-environments.md](07-environments.md) §Lokal, migrasi/seeder/ERD [03-data-model.md](03-data-model.md), spesifikasi polling [02-architecture.md](02-architecture.md) §Polling, kontrak service WhatsApp [12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) §1, checklist keamanan [04-security-privacy.md](04-security-privacy.md) §Checklist.
 
@@ -193,6 +193,8 @@ Skrip pendukung hanya ada di `tests/Support/`, tidak ikut kode produksi. Detail 
 | `ParallelBookingTest.php` | `attempt-booking.php` | [04-booking](domains/04-booking/tests.md) |
 | `ParallelPatientDentitionTest.php` | `set-patient-dentition.php` | [07-odontogram](domains/07-odontogram/tests.md) |
 | `AuditRetentionLockedReadTest.php` | tanpa skrip (pendengar query + koneksi kedua dalam satu proses: tulis commit tepat di antara snapshot dan kunci) | [10-reports-audit](domains/10-reports-audit/tests.md) |
+| `ParallelPatientOverlapTest.php` | `attempt-overlap-booking.php` | [04-booking](domains/04-booking/tests.md) |
+| `ParallelCallTest.php` | `attempt-call.php` | [05-queue](domains/05-queue/tests.md) |
 | `FactoryNumberingTest.php` | tanpa skrip (factory dipanggil dari test, tanpa transaksi test) | [04-booking](domains/04-booking/tests.md), [06-clinical-records](domains/06-clinical-records/tests.md), [11-admin-settings](domains/11-admin-settings/tests.md) |
 
 Suite ini wajib dijalankan serial dan dengan `phpunit.xml` asli (lihat §Cara menjalankan).
@@ -304,7 +306,7 @@ Test wajib keamanan dan tampilan ditulis di `tests.md` §2 domain pemilik, tidak
 
 Keadaan terkini yang perlu diketahui saat menelusuri penempatan:
 
-- Test toleransi pasien terlambat (pengaturan dokter) (`tests/Feature/Schedules/DoctorLateToleranceTest.php`, `ScheduleLateTolerancePropsTest.php`) dicatat di domain 03 ([domains/03-schedule-sessions/tests.md](domains/03-schedule-sessions/tests.md)). Aturan batas toleransi yang disetujui (belum di kode; pekerjaan terpisah): [domains/03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md).
+- Test toleransi pasien terlambat (pengaturan dokter) (`tests/Feature/Schedules/DoctorLateToleranceTest.php`, `ScheduleLateTolerancePropsTest.php`, `LateToleranceLimitTest.php`, `FirstScheduleToleranceTest.php`) dan test batas lama sesi (`SessionLengthLimitTest.php`) dicatat di domain 03 ([domains/03-schedule-sessions/tests.md](domains/03-schedule-sessions/tests.md)); aturannya: [domains/03-schedule-sessions/spec.md](domains/03-schedule-sessions/spec.md).
 - Seeder uji jadwal dan sesi dicatat di domain 03 dan ditautkan ke domain 04.
 - Pola `afterCommit` dicatat di domain 03 dan ditautkan dari domain 09.
 
@@ -318,7 +320,7 @@ Keadaan terkini yang perlu diketahui saat menelusuri penempatan:
 - D-38 — UAT bersama klinik dijalankan setelah seluruh pekerjaan selesai, kecuali pelaksanaan UAT itu sendiri dan manual pengguna yang menunggu UAT; alasan tidak tertulis di sumber.
 - D-43 — Pest Browser memakai Playwright, dan tangkapan layar serta trace lokal diabaikan Git, karena panduan pemasangan plugin Pest Browser menetapkan direktori hasil yang diabaikan.
 - D-101 — `memory_limit` 1G di konfigurasi test, karena suite penuh dua kali kehabisan batas 128 MB saat memuat aset Browser.
-- D-98 — Generator sesi hanya menambah (`insertOrIgnore`) dan tidak menghapus atau menerbitkan ulang sesi kosong; opsi hapus dan terbit ulang ditunda dan belum diputuskan.
+- D-98 — Generator sesi hanya menambah dan tidak menghapus atau menerbitkan ulang sesi kosong; opsi hapus dan terbit ulang ditunda dan belum diputuskan.
 - D-103 — Notifikasi perubahan sesi memakai channel database dan dikirim sinkron lewat `DB::afterCommit`, menunggu commit transaksi aplikasi terluar; karena itu test membedakan transaksi aplikasi dari transaksi pembungkus `RefreshDatabase`.
 - D-110 — Test paralel diberi database terisolasi per proses, dan Concurrency serial dengan database bernama persis, karena suite perlu dipercepat sedangkan Concurrency butuh satu database testing.
 - D-111 — Seeding role sekali per proses, pola K1, dan penggabungan test setara, karena biaya tetap ±0,29 dtk per test Feature dan 64% kasus berasal dari dataset yang disalin antarfile.

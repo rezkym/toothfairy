@@ -8,8 +8,8 @@ use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\Patient;
-use App\Models\SystemSetting;
 use App\Models\User;
+use App\Notifications\AppointmentCancelledWithSession;
 use App\Notifications\SessionChanged;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +24,6 @@ beforeEach(function () {
     $this->doctor = $this->owner->doctor()->sole();
     $this->branch = Branch::factory()->create(['timezone' => 'Asia/Jakarta']);
     DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
-    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
     $this->session = AppointmentSession::factory()->create([
         'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id,
         'starts_at' => '2036-11-10 01:00:00', 'ends_at' => '2036-11-10 01:30:00',
@@ -61,8 +60,8 @@ it('SCHED-12, D-103: perubahan waktu mengirim SessionChanged database sesudah co
     ]);
 });
 
-it('SCHED-12, D-103: daftar terdampak tetap tersedia pada GET berikutnya tanpa data akun atau klinis', function () {
-    $patient = Patient::factory()->create(['name' => 'Pasien Tanpa Akun']);
+it('SCHED-12, D-103, D-568: daftar terdampak tetap tersedia pada GET berikutnya, hanya dengan nomor HP dan tanda akun, tanpa data akun lain atau klinis', function () {
+    $patient = Patient::factory()->create(['name' => 'Pasien Tanpa Akun', 'phone' => '6281234567890']);
     $appointment = Appointment::factory()->create([
         'patient_id' => $patient->id, 'appointment_session_id' => $this->session->id,
         'reference_number' => 'BK-20361110-0002', 'status' => AppointmentStatus::Completed,
@@ -76,6 +75,7 @@ it('SCHED-12, D-103: daftar terdampak tetap tersedia pada GET berikutnya tanpa d
         ->assertInertia(fn (Assert $page) => $page->where('sessions.data.0.affected_appointments', [[
             'id' => $appointment->id, 'reference_number' => 'BK-20361110-0002',
             'patient_id' => $patient->id, 'patient_name' => 'Pasien Tanpa Akun',
+            'contact_phone' => '6281234567890', 'has_account' => false,
             'status' => 'completed', 'status_label' => 'Selesai',
         ]]));
 });
@@ -105,7 +105,8 @@ it('SCHED-12, D-103: perubahan kapasitas saja tidak mengirim SessionChanged', fu
     expect(Activity::query()->sole()->properties->has('affected_appointment_ids'))->toBeFalse();
 });
 
-it('SCHED-12, D-103: setiap status pemakai kuota menentukan daftar dan penerima tanpa mengubah booking', function (string $status, bool $isAffected) {
+// D-639: pasien Tidak Hadir tidak lagi pemakai kuota sehingga tidak masuk daftar terdampak dan tidak diberi tahu (akibat yang disadari, 09-notifications/backend.md §6.2).
+it('SCHED-12, D-103, D-639: setiap status pemakai kuota menentukan daftar dan penerima tanpa mengubah booking', function (string $status, bool $isAffected) {
     Notification::fake();
     $appointment = Appointment::factory()->create(['appointment_session_id' => $this->session->id, 'status' => $status]);
     $account = $appointment->patient->accountUser;
@@ -126,10 +127,10 @@ it('SCHED-12, D-103: setiap status pemakai kuota menentukan daftar dan penerima 
         ->has('sessions.data.0.affected_appointments', $isAffected ? 1 : 0));
 })->with([
     ['pending_approval', true], ['registered', true], ['waiting', true], ['in_service', true],
-    ['completed', true], ['late', true], ['no_show', true], ['rejected', false], ['cancelled', false],
+    ['completed', true], ['late', true], ['no_show', false], ['rejected', false], ['cancelled', false],
 ]);
 
-it('SCHED-12, D-103: setiap transisi state sesi berpendaftar menghasilkan satu notifikasi', function (string $from, string $to) {
+it('SCHED-12, D-103: setiap transisi state selain pembatalan pada sesi berpendaftar menghasilkan satu notifikasi', function (string $from, string $to) {
     Notification::fake();
     $this->session->update(['state' => $from]);
     $appointment = Appointment::factory()->create(['appointment_session_id' => $this->session->id]);
@@ -144,9 +145,20 @@ it('SCHED-12, D-103: setiap transisi state sesi berpendaftar menghasilkan satu n
         ->and($notification->toArray($account)['after']['state'])->toBe($to)
         ->and($this->session->refresh()->queue_version)->toBe(1);
 })->with([
-    ['open', 'closed'], ['open', 'cancelled'], ['closed', 'open'],
-    ['closed', 'cancelled'], ['cancelled', 'open'], ['cancelled', 'closed'],
+    ['open', 'closed'], ['closed', 'open'], ['cancelled', 'open'], ['cancelled', 'closed'],
 ]);
+
+it('SCHED-12, PK-28a, D-453: pembatalan sesi dari Dibuka atau Ditutup mengirim satu notifikasi pembatalan dan tanpa SessionChanged', function (string $from) {
+    Notification::fake();
+    $this->session->update(['state' => $from]);
+    $account = Appointment::factory()->create(['appointment_session_id' => $this->session->id])->patient->accountUser;
+
+    $this->actingAs($this->owner)->patch(route('staff.sessions.update', $this->session), ['state' => 'cancelled'])->assertSessionHasNoErrors();
+
+    Notification::assertSentToTimes($account, AppointmentCancelledWithSession::class, 1);
+    Notification::assertNotSentTo($account, SessionChanged::class);
+    expect($this->session->refresh()->queue_version)->toBe(1);
+})->with(['open', 'closed']);
 
 it('SCHED-12, D-103, D-104: daftar terdampak diurutkan menurut ID pendaftaran, bukan menurut urutan ID di audit', function () {
     [$first, $second, $third] = Appointment::factory()->count(3)->sequence(

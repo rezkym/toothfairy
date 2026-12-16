@@ -6,8 +6,8 @@ use App\Models\User;
 use Spatie\Activitylog\Models\Activity;
 
 /**
- * MT-T10.4-01, D-244 (2) dan P2: Admin cabang di `admin/branches` — form ubah hanya nama dan alamat (zona waktu/status baca-saja);
- * perubahan tercatat. [D-402] Isi halaman (hanya cabangnya, tanpa "Tambah cabang", menu Cabang dan Dokter) dipindah ke Feature
+ * MT-T10.4-01, D-244 (2), P2 dan D-628: Admin cabang di `admin/branches` — form ubah nama, alamat, nomor kontak, zona waktu, dan status
+ * cabangnya (sheet sama dengan Superadmin); perubahan tercatat. [D-402] Isi halaman (hanya cabangnya, tanpa "Tambah cabang", menu Cabang dan Dokter) dipindah ke Feature
  * `AdminBranchOwnManagementTest`, Vitest `pages/admin/branches.test.tsx` dan `app-sidebar.test.tsx`.
  * Cek tampilan 390/768/1440 (design/03-layout-navigation.md §6, design/04-components/05-overlays-feedback.md §2, design/06-accessibility.md §Keterbacaan, reflow, dan target sentuh).
  */
@@ -22,15 +22,15 @@ function adminBranchFixture(): array
     return [$a, $b, $admin];
 }
 
-it('P2: Admin mengubah nama dan alamat lewat sheet terbatas; zona waktu dan status baca-saja; audit tersimpan', function () {
+it('P2, D-628: Admin mengubah nama dan alamat lewat sheet; zona waktu dan status tampil sebagai isian; audit tersimpan', function () {
     [$a] = adminBranchFixture();
 
     visit('/admin/branches')->resize(1440, 900)->refresh()
-        ->click("@edit-branch-{$a->id}")
+        ->click("@branch-{$a->id}-menu")->click("@edit-branch-{$a->id}")
         ->assertSeeIn('[role="dialog"]', 'Ubah cabang Cabang Alpha')
-        ->assertMissing('[role="dialog"] #timezone')
-        ->assertMissing('[role="dialog"] #is_active')
-        ->assertSeeIn('[role="dialog"]', 'Zona waktu dan status cabang hanya dapat diubah Superadmin.')
+        ->assertPresent('[role="dialog"] #timezone')
+        ->assertPresent('[role="dialog"] #is_active')
+        ->assertDontSeeIn('[role="dialog"]', 'hanya dapat diubah Superadmin')
         ->fill('name', 'Alpha Baru')->fill('address', 'Jl. Baru 9')
         ->press('@save-branch-button')
         ->assertSee('Cabang Alpha Baru berhasil diperbarui.')
@@ -48,20 +48,19 @@ it('NFR-01, design/03-layout-navigation.md §6, design/04-components/05-overlays
     foreach ([390, 768, 1440] as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");
-        $page->click("@edit-branch-{$a->id}")->assertPresent('[role="dialog"]');
+        $page->click("@branch-{$a->id}-menu")->click("@edit-branch-{$a->id}")->assertPresent('[role="dialog"]');
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width} sheet");
         $page->assertScript('() => { const r = document.querySelector(\'[role="dialog"]\').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }', true);
         $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
     }
 });
 
-it('PK-44.7, D-611: Admin cabang mengisi Nomor kontak cabangnya lewat sheet terbatas; audit tanpa nomor', function () {
+it('PK-44.7, D-611: Admin cabang mengisi Nomor kontak cabangnya lewat sheet ubah; audit tanpa nomor', function () {
     [$a] = adminBranchFixture();
 
     visit('/admin/branches')->resize(1440, 900)->refresh()
-        ->click("@edit-branch-{$a->id}")
+        ->click("@branch-{$a->id}-menu")->click("@edit-branch-{$a->id}")
         ->assertPresent('[role="dialog"] #contact_phone')
-        ->assertMissing('[role="dialog"] #timezone')
         ->fill('#contact_phone', '0751 111222')
         ->press('@save-branch-button')
         ->assertSee('Cabang Cabang Alpha berhasil diperbarui.')
@@ -77,7 +76,7 @@ it('PK-44.7, 06-testing-pola-browser.md §Sheet dan dialog: Nomor kontak cabang 
     $a->update(['contact_phone' => '+62 751 123456']);
     $page = visit('/admin/branches')->resize(390, 900)->refresh()->assertNoJavaScriptErrors();
 
-    $page->click("@edit-branch-{$a->id}")->assertPresent('[role="dialog"] #contact_phone');
+    $page->click("@branch-{$a->id}-menu")->click("@edit-branch-{$a->id}")->assertPresent('[role="dialog"] #contact_phone');
     $page->assertScript(<<<'JS'
 () => {
     const sheet = document.querySelector('[role="dialog"]');

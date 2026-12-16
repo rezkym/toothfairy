@@ -19,7 +19,7 @@ Berkas tambahan dari [05-code-style.md](05-code-style.md) (pecahan karena batas 
 - Perintah: `npm run check` (`vp check`, `package.json:9`) dan `npm run types:check` (`tsc --noEmit`, `:11`); perbaikan otomatis `npm run check:fix` (`:10`). Peringatan dianggap gagal (`denyWarnings`, `vite.config.ts:53`).
 - Format: lebar 80, indentasi 4 spasi, kutip tunggal, titik koma, urutan kelas Tailwind otomatis (`vite.config.ts:58–61`, `:75–78`). `resources/js/components/ui/*` (komponen kit) dikecualikan dari lint dan format (`vite.config.ts:48`, `:68`), seperti `resources/js/actions/**`, `routes/**`, `wayfinder/**`.
 - Hanya function component dan hooks; tanpa class component.
-- React Compiler aktif (`vite.config.ts:17–19`): jangan menambah `useMemo`, `useCallback`, atau `memo` tanpa masalah performa yang terbukti. Keadaan kode: `useCallback` masih dipakai di `resources/js/components/doctors/doctor-invites-sheet.tsx:46` dan `resources/js/hooks/use-mobile-navigation.ts:6` tanpa catatan alasan. [VERIFIKASI] Kebutuhan performa pada kedua pemakai belum diperiksa.
+- React Compiler aktif (`vite.config.ts:17–19`): jangan menambah `useMemo`, `useCallback`, atau `memo` tanpa masalah performa yang terbukti. Keadaan kode: `useCallback` masih dipakai di `resources/js/components/doctors/doctor-invites-sheet.tsx:61` dan `resources/js/hooks/use-mobile-navigation.ts:6` tanpa catatan alasan. [VERIFIKASI] Kebutuhan performa pada kedua pemakai belum diperiksa.
 
 ### 4.2 Struktur komponen
 

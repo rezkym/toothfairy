@@ -31,8 +31,8 @@ Satu baris = satu pendaftaran satu pasien ke satu sesi. Model `App\Models\Appoin
 | `sort_order` | unsigned smallint | ya | null | Urutan antrean; awalnya sama dengan `queue_number`. Milik [05](../05-queue/data.md). |
 | `checked_in_at` | datetime | ya | null | Waktu check-in (status `waiting`). Milik [05](../05-queue/data.md). |
 | `cancelled_at` | datetime | ya | null | Waktu dibatalkan (UTC). |
-| `cancelled_by_user_id` | FK → `users.id` | ya | null | Pembatal. Null bila dibatalkan sistem. `restrictOnDelete`. |
-| `cancellation_reason` | string(255) | ya | null | Alasan pembatalan. Pasien membatalkan sendiri: null. Dibatalkan sistem atau karena dipindahkan: teks otomatis ([backend.md §7](backend.md#7-kode-galat--pesan)). |
+| `cancelled_by_user_id` | FK → `users.id` | ya | null | Pembatal; pada pembatalan sesi, petugas yang membatalkan sesinya. Null bila dibatalkan sistem. `restrictOnDelete`. |
+| `cancellation_reason` | string(255) | ya | null | Alasan pembatalan. Pasien membatalkan sendiri: null. Dibatalkan sistem, karena sesinya dibatalkan, atau karena dipindahkan: teks otomatis ([backend.md §7](backend.md#7-kode-galat--pesan)). |
 | `rescheduled_from_appointment_id` | FK → `appointments.id` | ya | null | Pada pendaftaran pengganti: menunjuk pendaftaran asal. `restrictOnDelete`. |
 | `created_at`, `updated_at` | timestamp | ya | null | |
 
@@ -54,7 +54,8 @@ Scope query penting (`Appointment`):
 
 | Scope | Arti |
 |---|---|
-| `consumingCapacity` | `status` ada di `AppointmentStatus::capacityConsumingValues()` (semua selain `rejected` dan `cancelled`). |
+| `consumingCapacity` | `status` ada di `AppointmentStatus::capacityConsumingValues()` (semua selain `rejected`, `cancelled`, dan `no_show`; D-639). |
+| `occupyingSameSession` | `status` ada di `AppointmentStatus::sameSessionActiveValues()` (semua selain `rejected` dan `cancelled`); dasar BOOK-03 satu pendaftaran aktif per pasien per sesi (D-639). |
 | `upcoming` | Status `upcomingValues()` dan sesi mulai hari ini atau sesudahnya menurut zona cabang; urut jam sesi lalu id. |
 | `prioritySessions` | Sesi yang sedang berjalan atau mulai hari ini. Dipakai pengingat dan kartu dashboard. |
 | `operableBy($user, $permission)` | Hanya pendaftaran pada pasangan dokter+cabang yang boleh dikelola pengguna (Superadmin: semua). Aturan lingkup milik [02](../02-access-organization/spec.md). |
@@ -80,10 +81,10 @@ Penulisan hanya lewat `RecordAppointmentEvent` (`statusChanged`, `reordered`); `
 
 ## 2. Invarian
 
-1. **Satu pendaftaran aktif per pasien per sesi.** "Aktif" = `consumesCapacity()` benar (BOOK-03). Dijaga oleh Action di dalam transaksi dengan sesi terkunci (`EnsureAppointmentSessionAvailable`). Tidak ada indeks unik database untuk aturan ini; kunci sesi yang mencegah dua permintaan paralel.
-   - **Jam tidak boleh beririsan per pasien.** Aturan yang diputuskan: satu pasien hanya boleh punya pendaftaran aktif di satu waktu dan satu cabang. Dua pendaftaran aktif pasien yang sama pada sesi yang jamnya beririsan ditolak, per pasien (anggota keluarga adalah pasien lain); rumus irisan interval dimiliki [../03-schedule-sessions/data.md §2](../03-schedule-sessions/data.md#2-invarian). Yang dihitung hanya pendaftaran berstatus `pending_approval`, `registered`, `late`, `waiting`, dan `in_service`; `completed`, `no_show`, `cancelled`, dan `rejected` tidak dihitung, dan pendaftaran asal yang sedang dipindah dikecualikan pada pindah jadwal. Definisi ini berbeda dari butir 3 di bawah. Aturan lengkap dan jalur yang tercakup (termasuk geser sesi oleh petugas): [spec.md §4.3](spec.md#43-satu-pasien-satu-sesi-dan-jam-yang-tidak-beririsan). Keadaan sekarang: tidak ada pemeriksaan interval; tidak ada indeks atau kolom untuk aturan ini, dan pemeriksaan dilakukan Action di transaksi dengan sesi terkunci. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
-2. **Kuota.** Jumlah pendaftaran `consumesCapacity()` pada sebuah sesi tidak boleh melebihi `appointment_sessions.capacity` pada jalur mana pun (BOOK-04). Pengecekan memakai hitungan pada transaksi yang sama.
-3. **Status yang memakai kuota** (definisi pemakaian kuota): semua status selain `rejected` dan `cancelled` (`AppointmentStatus::consumesCapacity()`, `AppointmentStatus.php:37–40`; definisi "aktif" untuk BOOK-03 di komentar `:35`). Termasuk `completed` dan `no_show`. Definisi ini tidak dipakai untuk aturan jam beririsan per pasien (butir 1; [spec.md §4.3.5](spec.md#43-satu-pasien-satu-sesi-dan-jam-yang-tidak-beririsan)). Aturan yang diputuskan: `no_show` akan dikembalikan ke kuota (lihat [spec.md §4](spec.md#4-aturan-bisnis)). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+1. **Satu pendaftaran aktif per pasien per sesi.** "Aktif" = `occupiesSameSession()` benar (BOOK-03; semua status kecuali `rejected` dan `cancelled`, jadi Selesai dan Tidak Hadir ikut; D-639). Dijaga oleh Action di dalam transaksi dengan sesi terkunci (`EnsureAppointmentSessionAvailable`). Tidak ada indeks unik database untuk aturan ini; kunci sesi yang mencegah dua permintaan paralel.
+   - **Jam tidak boleh beririsan per pasien.** Satu pasien hanya boleh punya pendaftaran aktif di satu waktu dan satu cabang. Dua pendaftaran aktif pasien yang sama pada sesi yang jamnya beririsan ditolak, per pasien (anggota keluarga adalah pasien lain); rumus irisan interval dimiliki [../03-schedule-sessions/data.md §2](../03-schedule-sessions/data.md#2-invarian). Yang dihitung hanya pendaftaran berstatus `pending_approval`, `registered`, `late`, `waiting`, dan `in_service`; `completed`, `no_show`, `cancelled`, dan `rejected` tidak dihitung, dan pendaftaran asal yang sedang dipindah dikecualikan pada pindah jadwal. Definisi ini berbeda dari butir 3 di bawah. Aturan lengkap dan jalur yang tercakup (termasuk geser sesi oleh petugas): [spec.md §4.3](spec.md#43-satu-pasien-satu-sesi-dan-jam-yang-tidak-beririsan). Tidak ada indeks atau kolom untuk aturan ini: `EnsureNoOverlappingAppointment` memeriksanya di transaksi dengan sesi dan baris pasien terkunci (§3).
+2. **Kuota.** Jumlah pendaftaran `consumesCapacity()` (tanpa `rejected`, `cancelled`, `no_show`) pada sebuah sesi tidak boleh melebihi `appointment_sessions.capacity` pada jalur mana pun (BOOK-04). Pengecekan memakai hitungan pada transaksi yang sama.
+3. **Status yang memakai kuota** (definisi pemakaian kuota): semua status selain `rejected`, `cancelled`, dan `no_show` (`AppointmentStatus::consumesCapacity()`, D-639). Termasuk `completed`; `no_show` melepas kuota begitu ditandai (transaksi yang sama dengan perubahan status, [spec.md §4.2](spec.md#42-kuota)). Definisi ini tidak dipakai untuk BOOK-03 (butir 1; `AppointmentStatus::occupiesSameSession()`) dan tidak untuk aturan jam beririsan per pasien (butir 1; [spec.md §4.3.5](spec.md#43-satu-pasien-satu-sesi-dan-jam-yang-tidak-beririsan)); himpunannya `AppointmentStatus::blocksOverlappingBooking()`. Status disetujui untuk kartu dashboard dan laporan: `AppointmentStatus::approvedValues()` (D-641).
 4. **Penurunan `capacity` tidak menghapus atau membatalkan pendaftaran** yang sudah ada.
 5. **Nomor referensi.** Format `BK-YYYYMMDD-NNNN` (`GenerateAppointmentReference.php:22`: `sprintf('BK-%s-%04d', $date, $number)`). `YYYYMMDD` = tanggal mulai sesi dalam zona waktu cabang sesi, diambil saat pendaftaran dibuat dan tidak berubah bila sesi kemudian digeser ke tanggal lain. `NNNN` = nomor urut harian, empat digit berawalan nol. Urutan dihitung global per tanggal (tidak per cabang atau dokter) lewat kunci `number_sequences` `appointment_reference:{YYYYMMDD}`. Contoh: `BK-20261120-0003`. Nomor diambil dalam transaksi yang sama dengan insert pendaftaran: bila insert gagal, nomor ikut batal.
 6. **Nomor antrean.** Kosong sampai disetujui atau dibuat langsung oleh petugas. Dihitung `max(queue_number) + 1` per sesi pada sesi terkunci; nomor pendaftaran yang dibatalkan tidak dipakai ulang. Unik per sesi (indeks `appointment_session_id` + `queue_number`).
@@ -100,6 +101,9 @@ Semua operasi tulis pendaftaran berjalan dalam `DB::transaction` dan mengikuti u
 2. Baca ulang pasien dan pendaftaran setelah kunci terpegang, lalu otorisasi, validasi aturan, tulis, catat event, naikkan `queue_version`.
 3. Operasi yang menyentuh dua sesi (ubah jadwal; setujui pengganti) mengunci keduanya dalam **satu** `SELECT ... ORDER BY id ... FOR UPDATE` agar tidak deadlock.
 4. Pendaftaran walk-in mengunci sesi sebelum mencari atau membuat pasien/akun, supaya semua jalur memakai urutan kunci yang sama.
+   - **Baris pasien (D-631).** Jalur yang memeriksa jam beririsan per pasien mengunci baris `patients` dengan `lockForUpdate` sesudah kunci sesi dan sebelum pemeriksaan irisan, supaya dua permintaan paralel untuk pasien yang sama di dua sesi berbeda berurutan. Urutan kunci global: dokter (hanya jalur yang mengunci dokter: simpan sesi dan Panggil, [antrean §3](../05-queue/data.md#3-transaksi--locking)) → sesi (urut id, satu SELECT) → baris pasien (urut id bila banyak).
+   - **Snapshot.** Kunci pasien dipasang segera sesudah kunci sesi, sebelum bacaan biasa mana pun (termasuk eager load relasi sesi), karena bacaan biasa pada MySQL REPEATABLE READ membuka snapshot yang tidak melihat pendaftaran yang di-commit proses lain selama menunggu kunci. Bacaan sesi, dokter, dan cabang untuk otorisasi dibuat sesudahnya.
+   - **Geser sesi.** Id pasien yang berjalan di sesi dibaca sebelum transaksi (bacaan biasa di luar transaksi tidak membuka snapshot transaksi), lalu barisnya dikunci urut id sesudah kunci dokter dan sesi. Bacaan mengunci pada `appointments` tidak dipakai: ia menahan gap lock yang membuat INSERT pendaftaran di proses lain menunggu kunci pasien dan menimbulkan deadlock.
 5. `ReserveNextNumber::handle` wajib dipanggil di dalam transaksi (melempar `LogicException` bila tidak). Ia memakai `upsert` yang langsung mengambil kunci eksklusif baris `number_sequences`.
 6. Notifikasi dikirim lewat `DB::afterCommit`; muatan dan penerima dibekukan sebelum commit transaksi terluar. Isi notifikasi milik [09](../09-notifications/backend.md).
 7. Pembatalan otomatis (`CancelUndecidedAppointments`): sesi dicari dengan `lazyById`, tiap sesi diproses dalam transaksinya sendiri dengan sesi terkunci, kondisi "sesi selesai" dicek ulang setelah kunci.
@@ -108,11 +112,14 @@ Tabel ringkas operasi → kunci:
 
 | Operasi | Yang dikunci |
 |---|---|
-| Daftar online / daftar petugas | Sesi tujuan |
-| Setujui, tolak, batal | Sesi pendaftaran |
-| Setujui pengganti | Sesi pengganti dan sesi asal (satu SELECT urut id) |
-| Ubah jadwal | Sesi asal dan sesi tujuan (satu SELECT urut id) |
-| Walk-in | Sesi, lalu pembuatan pasien/akun, lalu daftar petugas |
+| Daftar online / daftar petugas | Sesi tujuan, lalu baris pasien |
+| Setujui | Sesi pendaftaran, lalu baris pasien |
+| Tolak, batal | Sesi pendaftaran |
+| Setujui pengganti | Sesi pengganti dan sesi asal (satu SELECT urut id), lalu baris pasien |
+| Ubah jadwal | Sesi asal dan sesi tujuan (satu SELECT urut id), lalu baris pasien |
+| Walk-in | Sesi, lalu pembuatan pasien/akun atau baris pasien yang ada, lalu daftar petugas |
+| Pulihkan antrean (milik 05) | Sesi, lalu baris pasien |
+| Geser sesi, batalkan sesi (milik 03) | Dokter, sesi, lalu baris pasien urut id |
 | Batal otomatis | Satu sesi per transaksi |
 
 ## 4. ERD mermaid domain

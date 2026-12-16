@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\SessionState;
 use App\Support\ClinicClock;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Database\Factories\AppointmentSessionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,18 +15,20 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['doctor_id', 'branch_id', 'practice_schedule_id', 'starts_at', 'ends_at', 'capacity', 'state', 'current_appointment_id', 'queue_version'])]
+#[Fillable(['doctor_id', 'branch_id', 'practice_schedule_id', 'starts_at', 'ends_at', 'issued_starts_at', 'issued_ends_at', 'capacity', 'state', 'current_appointment_id', 'queue_version'])]
 class AppointmentSession extends Model
 {
     /** @use HasFactory<AppointmentSessionFactory> */
     use HasFactory;
 
-    /** @return array{starts_at: 'datetime', ends_at: 'datetime', state: SessionState::class} */
+    /** @return array{starts_at: 'datetime', ends_at: 'datetime', issued_starts_at: 'datetime', issued_ends_at: 'datetime', state: SessionState::class} */
     protected function casts(): array
     {
         return [
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
+            'issued_starts_at' => 'datetime',
+            'issued_ends_at' => 'datetime',
             'state' => SessionState::class,
         ];
     }
@@ -56,6 +59,43 @@ class AppointmentSession extends Model
     public function isOpenForApproval(): bool
     {
         return $this->state === SessionState::Open && ! ClinicClock::isSessionFinished($this->ends_at);
+    }
+
+    /**
+     * D-635 (domains/05-queue/spec.md §Hari sesi dan sesi Dibatalkan): awal hari sesi = awal hari lokal cabang pada tanggal mulai sesi (UTC).
+     * Satu-satunya tempat jendela hari sesi dihitung, bersama `sessionDayEndsAt`.
+     */
+    public function sessionDayStartsAt(): CarbonImmutable
+    {
+        return ClinicClock::toUtc($this->startOfStartDayInBranch());
+    }
+
+    /** D-635: akhir hari sesi (UTC) = yang lebih akhir antara tengah malam lokal berikutnya dan `ends_at`, sehingga sesi lintas tengah malam berlangsung sampai `ends_at`. */
+    public function sessionDayEndsAt(): CarbonImmutable
+    {
+        $nextMidnight = ClinicClock::toUtc($this->startOfStartDayInBranch()->addDay());
+        $endsAt = ClinicClock::toUtc($this->ends_at);
+
+        return $endsAt->greaterThan($nextMidnight) ? $endsAt : $nextMidnight;
+    }
+
+    /** D-635: `$now` berada dalam [awal hari sesi, akhir hari sesi). */
+    public function isOnSessionDay(CarbonInterface $now): bool
+    {
+        return $now->greaterThanOrEqualTo($this->sessionDayStartsAt()) && $now->lessThan($this->sessionDayEndsAt());
+    }
+
+    /** D-635: sesi lewat = `ends_at` dan hari sesi sudah berakhir. */
+    public function hasPassed(CarbonInterface $now): bool
+    {
+        return $now->greaterThanOrEqualTo($this->sessionDayEndsAt());
+    }
+
+    private function startOfStartDayInBranch(): CarbonImmutable
+    {
+        $this->loadMissing('branch');
+
+        return ClinicClock::toBranchTimezone($this->starts_at, $this->branch->timezone)->startOfDay();
     }
 
     public function nextQueueNumber(): int

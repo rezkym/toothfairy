@@ -172,13 +172,14 @@ describe('ManualResetDialog — tahap isian', () => {
         expect(screen.getByText('Alasan wajib diisi.')).toBeTruthy();
         const method = screen.getByLabelText('Cara verifikasi');
         expect(method.getAttribute('aria-invalid')).toBe('true');
-        // D-225: petunjuk D-220 (3) dulu, galat kemudian.
+        // design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: galat dulu, petunjuk D-220 (3) kemudian.
         expect(method.getAttribute('aria-describedby')).toBe(
-            'reason-hint verification_method-error',
+            'verification_method-error reason-hint',
         );
         expect(
             screen.getByLabelText('Alasan').getAttribute('aria-describedby'),
-        ).toBe('reason-hint reason-error');
+        ).toBe('reason-error reason-hint');
+        expect(document.getElementById('reason-hint')).not.toBeNull();
         await waitFor(() =>
             expect(document.activeElement?.id).toBe('verification_method'),
         );

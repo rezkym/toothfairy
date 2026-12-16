@@ -33,11 +33,20 @@ it('D-153: panggil berikutnya mengunci sesi lalu memilih waiting menurut sort_or
     DB::flushQueryLog();
     try {
         $called = $action->handle($this->session, $this->actor);
-        $firstSelect = collect(DB::getQueryLog())->pluck('query')->first(fn (string $query): bool => str_starts_with($query, 'select'));
+        $queries = collect(DB::getQueryLog())->pluck('query');
     } finally {
         DB::disableQueryLog();
     }
-    expect($firstSelect)->toContain('from `appointment_sessions`', 'for update')
+    // D-153, D-638 (c): di dalam transaksi, kunci dokter lalu kunci sesi, keduanya `for update`, mendahului pemilihan waiting
+    // (bacaan kandidat di luar transaksi mendahului keduanya dan tidak mengunci).
+    $isLock = fn (string $table): Closure => fn (string $query): bool => str_contains($query, "from `{$table}`") && str_contains($query, 'for update');
+    $doctorLock = $queries->search($isLock('doctors'));
+    $sessionLock = $queries->search($isLock('appointment_sessions'));
+    $picksInTransaction = $queries->keys()->filter(fn (int $index): bool => $index > $doctorLock
+        && str_contains($queries[$index], 'from `appointments`') && str_contains($queries[$index], '`sort_order`'));
+    expect($doctorLock)->toBeInt()->and($sessionLock)->toBeInt()->and($doctorLock)->toBeLessThan($sessionLock)
+        ->and($picksInTransaction)->not->toBeEmpty()
+        ->and($picksInTransaction->every(fn (int $index): bool => $index > $sessionLock))->toBeTrue()
         ->and($called->id)->toBe($second->id)->and($called->status)->toBe(AppointmentStatus::InService)
         ->and($first->refresh()->status)->toBe(AppointmentStatus::Waiting)
         ->and($third->refresh()->status)->toBe(AppointmentStatus::Waiting)

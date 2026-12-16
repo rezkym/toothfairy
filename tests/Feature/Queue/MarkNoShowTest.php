@@ -1,7 +1,11 @@
 <?php
 
+use App\Actions\Appointments\CreateOnlineAppointment;
+use App\Actions\Appointments\CreateStaffAppointment;
 use App\Actions\Queue\MarkAppointmentNoShow;
 use App\Enums\AppointmentStatus;
+use App\Enums\SessionState;
+use App\Exceptions\AppointmentCapacityExceeded;
 use App\Models\Appointment;
 use App\Models\AppointmentEvent;
 use App\Models\AppointmentSession;
@@ -74,7 +78,9 @@ it('TC-44, QUEUE-05: boleh sebelum batas toleransi, sebelum sesi mulai, dan sesu
         ->and($event->actor_user_id)->toBe($this->staff->id)->and($event->occurred_at->equalTo(now()))->toBeTrue();
 })->with(['00:30:00', '01:05:00', '01:15:00', '02:30:00']);
 
-it('domains/04-booking/spec.md §4.2: Tidak Hadir tetap memakai kuota dan tidak membuka slot', function () {
+// D-639, D-556 (domains/05-queue/spec.md §Tidak Hadir dan pemulihan, domains/04-booking/spec.md §4.2 butir 5):
+// tempat pasien Tidak Hadir langsung kembali ke kuota.
+it('D-556, domains/04-booking/spec.md §4.2: Tidak Hadir mengembalikan tempat ke kuota saat itu juga dalam transaksi yang sama', function () {
     ($this->makeRow)(AppointmentStatus::Registered, 1);
     $appointment = ($this->makeRow)(AppointmentStatus::Waiting, 2);
     $count = fn (): int => Appointment::query()->consumingCapacity()->where('appointment_session_id', $this->session->id)->count();
@@ -82,7 +88,52 @@ it('domains/04-booking/spec.md §4.2: Tidak Hadir tetap memakai kuota dan tidak 
 
     app(MarkAppointmentNoShow::class)->handle($appointment, $this->staff);
 
-    expect($count())->toBe(2)->and($this->session->refresh()->capacity)->toBe($this->session->capacity);
+    expect($count())->toBe(1)->and($this->session->refresh()->capacity)->toBe($this->session->capacity)
+        ->and($appointment->refresh()->status)->toBe(AppointmentStatus::NoShow);
+});
+
+it('D-556: sesi kapasitas 10 penuh, Budi Tidak Hadir, sisa kuota 1 di ringkasan publik dan pasien lain bisa mendaftar daring dan walk-in; Budi tetap ditolak (BOOK-03)', function () {
+    $this->session->update(['capacity' => 10, 'state' => SessionState::Open]);
+    $budi = ($this->makeRow)(AppointmentStatus::Waiting, 1, 1, 'Budi');
+    foreach (range(2, 10) as $number) {
+        ($this->makeRow)(AppointmentStatus::Registered, $number);
+    }
+    $remaining = fn (): int => $this->getJson(route('polling.sessions.summary', $this->session))->assertOk()->json('remaining_capacity');
+    expect($remaining())->toBe(0);
+
+    app(MarkAppointmentNoShow::class)->handle($budi, $this->staff);
+
+    expect($remaining())->toBe(1);
+    $owner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+    $online = Patient::factory()->create(['account_user_id' => $owner->id]);
+    $walkIn = Patient::factory()->create();
+    expect(app(CreateOnlineAppointment::class)->handle($owner, $online, $this->session)->status)->toBe(AppointmentStatus::PendingApproval);
+    expect(fn () => app(CreateStaffAppointment::class)->handle($this->staff, $walkIn, $this->session))->toThrow(AppointmentCapacityExceeded::class);
+    $this->session->update(['capacity' => 11]);
+    expect(app(CreateStaffAppointment::class)->handle($this->staff, $walkIn, $this->session)->status)->toBe(AppointmentStatus::Registered);
+    expect(fn () => app(CreateStaffAppointment::class)->handle($this->staff, $budi->patient, $this->session))->toThrow(
+        ValidationException::class, 'Budi sudah terdaftar di sesi ini (Tidak Hadir)',
+    );
+});
+
+it('D-556: pasien lain bisa didaftarkan walk-in ke sesi yang tadinya penuh begitu pasien Tidak Hadir', function () {
+    $this->session->update(['capacity' => 2, 'state' => SessionState::Open]);
+    ($this->makeRow)(AppointmentStatus::Registered, 1);
+    $absent = ($this->makeRow)(AppointmentStatus::Registered, 2, 2, 'Pasien Absen');
+    expect(fn () => app(CreateStaffAppointment::class)->handle($this->staff, Patient::factory()->create(), $this->session))->toThrow(AppointmentCapacityExceeded::class);
+
+    app(MarkAppointmentNoShow::class)->handle($absent, $this->staff);
+
+    expect(app(CreateStaffAppointment::class)->handle($this->staff, Patient::factory()->create(), $this->session)->status)->toBe(AppointmentStatus::Registered);
+});
+
+it('D-556: kegagalan Tidak Hadir tidak membuka kuota (tanpa langkah terpisah di luar transaksi)', function () {
+    $completed = ($this->makeRow)(AppointmentStatus::Completed, 1);
+    $count = fn (): int => Appointment::query()->consumingCapacity()->where('appointment_session_id', $this->session->id)->count();
+
+    expect(fn () => app(MarkAppointmentNoShow::class)->handle($completed, $this->staff))->toThrow(ValidationException::class);
+
+    expect($count())->toBe(1);
 });
 
 it('QUEUE-04, D-48: Tidak Hadir dari status selain registered/late/waiting ditolak 422 tanpa efek samping', function (AppointmentStatus $status) {

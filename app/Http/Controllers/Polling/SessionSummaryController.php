@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Polling;
 
-use App\Actions\Queue\MarkLateAppointments;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SessionSummaryResource;
 use App\Models\Appointment;
@@ -13,10 +12,9 @@ use Illuminate\Http\Request;
 
 class SessionSummaryController extends Controller
 {
-    public function show(Request $request, AppointmentSession $session, MarkLateAppointments $markLateAppointments): JsonResponse
+    public function show(Request $request, AppointmentSession $session): JsonResponse
     {
-        $markLateAppointments->handle($session);
-        $session->refresh()->load('currentAppointment');
+        $session->load('currentAppointment');
         $session->loadCount(['appointments as filled_capacity' => $this->filterConsumingCapacity(...)]);
 
         return response()->json((new SessionSummaryResource($session))->resolve($request));

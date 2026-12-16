@@ -19,6 +19,23 @@ class DoctorAssistantInvitePolicy
         return $this->viewAny($user) && $user->doctor()->where('is_active', true)->exists();
     }
 
+    /**
+     * Buat undangan untuk satu dokter oleh Admin cabang [D-628 butir 1]: hanya bila dokter itu berpraktik di salah satu cabang yang ia
+     * pegang (selain itu 404) dan dokter aktif; Superadmin tidak punya jalur ini [spec-aturan-operasional §4.9 butir 1] dan akun lain
+     * ditolak. Admin tanpa cabang ditolak `Gate::before`. Cabang tujuan dan praktik aktif diperiksa `StoreDoctorAssistantInviteRequest`.
+     */
+    public function createForDoctor(User $user, Doctor $doctor): Response
+    {
+        if (! $user->isBranchScopedAdmin()) {
+            return Response::deny();
+        }
+        if (! $doctor->branches()->whereIn('branches.id', $user->adminBranches()->select('branches.id'))->exists()) {
+            return Response::denyAsNotFound();
+        }
+
+        return $doctor->is_active ? Response::allow() : Response::deny();
+    }
+
     public function accept(User $user): bool
     {
         return $user->hasRole('assistant');

@@ -84,6 +84,16 @@ class Appointment extends Model
     }
 
     /**
+     * D-639: pendaftaran aktif untuk aturan satu pasien satu sesi (BOOK-03); Tidak Hadir dan Selesai ikut dihitung.
+     *
+     * @param  Builder<Appointment>  $query
+     */
+    public function scopeOccupyingSameSession(Builder $query): void
+    {
+        $query->whereIn('status', AppointmentStatus::sameSessionActiveValues());
+    }
+
+    /**
      * D-341 (Q10): pendaftaran mendatang di Ringkasan pasien = status belum final dan sesi mulai hari ini atau sesudahnya
      * (zona cabang sesi), urut tanggal lalu jam sesi naik, lalu id.
      *

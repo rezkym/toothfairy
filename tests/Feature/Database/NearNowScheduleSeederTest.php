@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Appointments\EnsureAppointmentSessionAvailable;
+use App\Actions\Schedules\GenerateSessions;
 use App\Enums\SessionState;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
@@ -679,6 +680,27 @@ it('D-235, D-393: jadwal pola identik yang nonaktif dipakai ulang tanpa diaktifk
         ->and(PracticeSchedule::query()->count())->toBe(1 + nearNowWeek($doctor)['blocks'])
         ->and(AppointmentSession::query()->where('practice_schedule_id', $identical->id)->count())->toBe($count)
         ->and(AppointmentSession::query()->where('practice_schedule_id', $identical->id)->pluck('capacity')->unique()->values()->all())->toEqual([1]);
+});
+
+it('PK-25, D-644: sesi seeder mengingat slotnya; sesi yang digeser tidak dibuat ulang oleh seeder maupun generator', function () {
+    $doctor = nearNowDoctorWithPair();
+    nearNowRun();
+    foreach (AppointmentSession::query()->get() as $session) {
+        expect($session->issued_starts_at?->equalTo($session->starts_at))->toBeTrue()->and($session->issued_ends_at?->equalTo($session->ends_at))->toBeTrue();
+    }
+    $count = AppointmentSession::query()->count();
+    // Sesi pola pertama sesudah hari ini dipindah ke Minggu 22/11 20.00 WIB, hari libur semua profil.
+    $session = AppointmentSession::query()->where('starts_at', '>=', nearNowTodayBounds()[1])->orderBy('starts_at')->firstOrFail();
+    $slotStart = $session->starts_at->toDateTimeString();
+    $session->update(['starts_at' => '2026-11-22 13:00:00', 'ends_at' => '2026-11-22 14:00:00']);
+
+    nearNowRun();
+
+    expect(AppointmentSession::query()->count())->toBe($count);
+    config(['clinic.booking_horizon_months' => 0]);
+    $this->travelTo(CarbonImmutable::parse($slotStart, 'UTC')->subHour());
+    app(GenerateSessions::class)->handle();
+    expect(AppointmentSession::query()->where('doctor_id', $doctor->id)->where('starts_at', $slotStart)->count())->toBe(0);
 });
 
 it('D-233: DatabaseSeeder tidak memanggil seeder ini', function () {

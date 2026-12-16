@@ -51,6 +51,7 @@ const DOCTOR_RINA: ScheduleDoctor = {
     late_after_minutes: null,
     late_tolerance_last_change: null,
     late_tolerance_applies_to_other_branches: false,
+    late_tolerance_limit_minutes: null,
 };
 
 const DOCTOR_BUDI: ScheduleDoctor = {

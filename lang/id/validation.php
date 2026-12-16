@@ -288,6 +288,7 @@ return [
         'branch_ids' => 'cabang',
         'branch_ids.*' => 'cabang',
         'branch_id' => 'cabang',
+        'created_for_branch_id' => 'cabang',
         'assistant_user_id' => 'asisten',
         'allowed_fields' => 'field delegasi',
         'allowed_fields.*' => 'field delegasi',

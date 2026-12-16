@@ -5,6 +5,7 @@ use App\Enums\AssignmentStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
+use App\Models\BranchOpeningException;
 use App\Models\Clinic;
 use App\Models\Consent;
 use App\Models\ConsentText;
@@ -613,6 +614,7 @@ it('TC-36, D-83: akun tanpa hak kelola tidak dapat mencabut dan ID hilang member
 
 dataset('route daftar undangan dokter berparameter', [
     'daftar undangan tertunda dokter' => ['admin.doctors.assistant-invites.index', 'get', []],
+    'buat undangan asisten oleh Admin' => ['admin.doctors.assistant-invites.store', 'post', ['valid_days' => 7]],
 ]);
 
 it('TC-36, D-241 butir 1, D-242 butir 5: daftar undangan dokter — ID dokter hilang 404 untuk Superadmin; dokter, asisten, pasien, dan tamu ditolak tanpa data', function (string $routeName, string $method, array $payload) {
@@ -637,6 +639,7 @@ it('TC-36, D-241 butir 1, D-242 butir 5: daftar undangan dokter — ID dokter hi
 
 dataset('route cabang admin berparameter', [
     'ubah cabang' => ['admin.branches.update', 'patch', ['name' => 'Sisipan']],
+    'ubah kuota sesi cabang' => ['admin.settings.session-quotas.update', 'patch', ['initial_capacity' => 3, 'max_capacity' => 8]],
 ]);
 
 it('TC-36, ACCESS-08, D-76: mengganti ID cabang tidak membuka akses akun tanpa izin', function (string $routeName, string $method, array $payload) {
@@ -656,6 +659,74 @@ it('TC-36, ACCESS-08, D-76: cabang tidak ditemukan memberi 404 pada admin berizi
     $missingId = (Branch::query()->max('id') ?? 0) + 1;
     $this->actingAs($user)->{$method}(route($routeName, $missingId), $payload)->assertNotFound();
 })->with('route cabang admin berparameter');
+
+it('TC-36, D-625: Admin cabang lain mendapat 404 pada kuota cabang yang bukan miliknya, tanpa baris kuota baru atau audit', function () {
+    $own = Branch::factory()->create();
+    $foreign = Branch::factory()->create();
+    $admin = User::factory()->withCurrentConsent()->adminOf($own)->create();
+
+    $this->actingAs($admin)->patch(route('admin.settings.session-quotas.update', $foreign), ['initial_capacity' => 3, 'max_capacity' => 8])->assertNotFound();
+
+    $this->assertDatabaseCount('branch_session_quotas', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+});
+
+dataset('route jam buka cabang berparameter', [
+    'baca jam buka' => ['admin.branches.opening-hours.show', 'get', [], false],
+    'simpan jam buka mingguan' => ['admin.branches.opening-hours.update', 'put', ['days' => []], false],
+    'tambah pengecualian' => ['admin.branches.opening-exceptions.store', 'post', ['date' => '2099-01-01', 'is_closed' => true], false],
+    'ubah pengecualian' => ['admin.branches.opening-exceptions.update', 'patch', ['date' => '2099-01-02', 'is_closed' => true], true],
+    'hapus pengecualian' => ['admin.branches.opening-exceptions.destroy', 'delete', [], true],
+]);
+
+/** @return array{0: array<string, mixed>, 1: Branch, 2: BranchOpeningException|null} */
+function idorOpeningHoursTarget(bool $withException): array
+{
+    $branch = Branch::factory()->create();
+    $exception = BranchOpeningException::factory()->create(['branch_id' => $branch->id, 'date' => '2099-06-01', 'reason' => 'Privat']);
+
+    return [$withException ? ['branch' => $branch, 'opening_exception' => $exception] : ['branch' => $branch], $branch, $exception];
+}
+
+it('TC-36, D-619: mengganti ID cabang tidak membuka jam buka bagi akun tanpa izin, tanpa perubahan atau audit', function (string $routeName, string $method, array $payload, bool $withException) {
+    $user = User::factory()->withCurrentConsent()->create()->assignRole('patient');
+    [$parameters, , $exception] = idorOpeningHoursTarget($withException);
+    $before = $exception->refresh()->getRawOriginal();
+
+    $this->actingAs($user)->json($method, route($routeName, $parameters), $payload)->assertForbidden();
+
+    expect($exception->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('branch_opening_hours', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route jam buka cabang berparameter');
+
+it('TC-36, D-619: cabang tidak ditemukan 404 pada Superadmin; tamu diarahkan masuk', function (string $routeName, string $method, array $payload, bool $withException) {
+    [, $branch, $exception] = idorOpeningHoursTarget($withException);
+    $missing = ['branch' => $branch->id + 1000, 'opening_exception' => $exception->id];
+    $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
+
+    $this->actingAs($superadmin)->json($method, route($routeName, $withException ? $missing : ['branch' => $missing['branch']]), $payload)->assertNotFound();
+    auth()->forgetGuards();
+    $this->json($method, route($routeName, $withException ? ['branch' => $branch, 'opening_exception' => $exception] : ['branch' => $branch]), $payload)->assertUnauthorized();
+})->with('route jam buka cabang berparameter');
+
+it('TC-36, D-244 (4), D-619: Admin cabang lain 404, juga untuk pengecualian cabang lain lewat URL cabangnya sendiri, tanpa bocor atau perubahan', function (string $routeName, string $method, array $payload, bool $withException) {
+    $scope = idorAdminBranches();
+    $foreign = BranchOpeningException::factory()->create(['branch_id' => $scope['branchB']->id, 'date' => '2099-06-01', 'reason' => 'Privat']);
+    $before = $foreign->refresh()->getRawOriginal();
+    $urls = [['branch' => $scope['branchB']]];
+    if ($withException) {
+        $urls = [['branch' => $scope['branchB'], 'opening_exception' => $foreign], ['branch' => $scope['branchA'], 'opening_exception' => $foreign]];
+    }
+
+    foreach ($urls as $parameters) {
+        $this->actingAs($scope['adminA'])->json($method, route($routeName, $parameters), $payload)->assertNotFound()->assertDontSee('Privat');
+    }
+
+    expect($foreign->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('branch_opening_hours', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route jam buka cabang berparameter');
 
 dataset('route kondisi gigi admin berparameter', [
     'ubah kondisi gigi' => ['admin.tooth-conditions.update', 'patch', ['label' => 'Sisipan']],

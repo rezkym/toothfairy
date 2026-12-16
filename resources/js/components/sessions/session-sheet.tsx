@@ -1,4 +1,5 @@
 import { Form } from '@inertiajs/react';
+import { useCallback, useState } from 'react';
 import SessionController from '@/actions/App/Http/Controllers/Staff/SessionController';
 import {
     errorProps,
@@ -9,6 +10,8 @@ import {
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { AffectedAppointments } from '@/components/sessions/affected-appointments';
+import { LateToleranceField } from '@/components/schedules/late-tolerance-field';
+import { QuotaCapacityField } from '@/components/schedules/quota-capacity-field';
 import {
     PracticeFields,
     practiceLabel,
@@ -35,6 +38,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { quotaOfBranch } from '@/lib/branch-quota';
+import type { BranchQuota } from '@/types';
 
 /** Urut seperti tampilan; dipakai untuk fokus ke field galat pertama (design/04-components/01-buttons-forms.md §5). */
 const FIELDS = [
@@ -44,48 +49,156 @@ const FIELDS = [
     'start_time',
     'end_time',
     'capacity',
+    'late_after_minutes',
     'state',
 ];
 
-/** "Kuota" + teks bantu jumlah pemakai kuota di sheet Ubah (D-102 butir 8); galat SCHED-09 di bawah field. */
-function CapacityField({
-    defaultValue,
-    filled,
+/**
+ * Isi sheet sesi. Berdiri sendiri agar state cabang terpilih dan kuota ikut hilang saat sheet tertutup (Radix membuang isinya) dan
+ * Kuota selalu mulai dari kuota awal cabang. Kuota berganti ke kuota awal cabang bila pilihan cabang berubah (D-626).
+ */
+function SessionFields({
+    session,
+    doctors,
+    states,
+    defaultDate,
+    branchQuotas,
     errors,
 }: {
-    defaultValue: number;
-    filled?: number;
+    session: Session | null;
+    doctors: SessionDoctor[];
+    states: SessionStateOption[];
+    defaultDate: string;
+    branchQuotas: BranchQuota[];
     errors: Errors;
 }) {
-    const describedBy = [
-        filled !== undefined && 'capacity-hint',
-        errors.capacity && 'capacity-error',
-    ]
-        .filter(Boolean)
-        .join(' ');
+    const zone = session?.branch_timezone ?? '';
+    const [capacity, setCapacity] = useState(
+        session ? String(session.capacity) : '',
+    );
+    const [branchId, setBranchId] = useState<number | null>(
+        session?.branch_id ?? null,
+    );
+    const [doctorId, setDoctorId] = useState<number | null>(null);
+    const quota = quotaOfBranch(branchQuotas, branchId);
+    const changeBranch = useCallback(
+        (next: number | null) => {
+            setBranchId(next);
+            const nextQuota = quotaOfBranch(branchQuotas, next);
+
+            setCapacity(nextQuota ? String(nextQuota.initial_capacity) : '');
+        },
+        [branchQuotas],
+    );
 
     return (
-        <div className="grid gap-2">
-            <Label htmlFor="capacity">Kuota</Label>
-            <Input
-                id="capacity"
-                name="capacity"
-                type="number"
-                inputMode="numeric"
-                defaultValue={defaultValue}
-                className="bg-card tabular-nums"
-                aria-invalid={errors.capacity ? true : undefined}
-                aria-describedby={describedBy || undefined}
-            />
-            {filled !== undefined && (
-                <p
-                    id="capacity-hint"
-                    className="text-sm text-muted-foreground tabular-nums"
-                >
-                    {`${filled} pendaftar memakai kuota.`}
-                </p>
+        <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-6 md:px-6">
+            {/* D-104: daftar terdampak baca-saja di atas field (sheet Ubah saja). */}
+            {session && isAffected(session) && (
+                <AffectedAppointments
+                    appointments={session.affected_appointments}
+                />
             )}
-            <InputError id="capacity-error" message={errors.capacity} />
+
+            {!session && (
+                <PracticeFields
+                    doctors={doctors}
+                    errors={errors}
+                    onBranchChange={changeBranch}
+                    onDoctorChange={setDoctorId}
+                />
+            )}
+
+            <div className="grid gap-2">
+                <Label htmlFor="date">Tanggal</Label>
+                <Input
+                    id="date"
+                    name="date"
+                    type="date"
+                    defaultValue={
+                        session
+                            ? sessionLocalDate(session.starts_at, zone)
+                            : defaultDate
+                    }
+                    className="bg-card tabular-nums"
+                    {...errorProps(errors, 'date')}
+                />
+                <InputError id="date-error" message={errors.date} />
+            </div>
+
+            {/* design/04-components/01-buttons-forms.md §11: field pendek berpasangan boleh dua kolom di desktop. */}
+            <div className="grid gap-4 md:grid-cols-2">
+                <TimeField
+                    id="start_time"
+                    label="Jam mulai"
+                    defaultValue={
+                        session
+                            ? sessionLocalTime(session.starts_at, zone)
+                            : undefined
+                    }
+                    errors={errors}
+                />
+                <TimeField
+                    id="end_time"
+                    label="Jam selesai"
+                    defaultValue={
+                        session
+                            ? sessionLocalTime(session.ends_at, zone)
+                            : undefined
+                    }
+                    errors={errors}
+                />
+            </div>
+
+            <QuotaCapacityField
+                id="capacity"
+                label="Kuota"
+                value={capacity}
+                onChange={setCapacity}
+                max={quota?.max_capacity}
+                hint={
+                    session
+                        ? `${session.filled_capacity} pendaftar memakai kuota.`
+                        : undefined
+                }
+                hintId="capacity-hint"
+                errors={errors}
+            />
+
+            {!session && (
+                <LateToleranceField
+                    doctors={doctors}
+                    doctorId={doctorId}
+                    errors={errors}
+                />
+            )}
+
+            {session && (
+                <div className="grid gap-2">
+                    <Label htmlFor="state">Status</Label>
+                    <Select name="state" defaultValue={session.state}>
+                        <SelectTrigger
+                            id="state"
+                            className={SELECT_TRIGGER}
+                            {...errorProps(errors, 'state')}
+                        >
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {states.map((state) => (
+                                <SelectItem
+                                    key={state.value}
+                                    value={state.value}
+                                    className={SELECT_ITEM}
+                                >
+                                    {state.label}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <InputError id="state-error" message={errors.state} />
+                </div>
+            )}
         </div>
     );
 }
@@ -100,7 +213,7 @@ export function SessionSheet({
     doctors,
     states,
     defaultDate,
-    defaultCapacity,
+    branchQuotas,
     open,
     onOpenChange,
     onCloseAutoFocus,
@@ -110,7 +223,7 @@ export function SessionSheet({
     doctors: SessionDoctor[];
     states: SessionStateOption[];
     defaultDate: string;
-    defaultCapacity: number;
+    branchQuotas: BranchQuota[];
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onCloseAutoFocus: (event: Event) => void;
@@ -119,7 +232,6 @@ export function SessionSheet({
     const form = session
         ? SessionController.update.form(session.id)
         : SessionController.store.form();
-    const zone = session?.branch_timezone ?? '';
 
     return (
         <FormSheet
@@ -140,6 +252,7 @@ export function SessionSheet({
             <Form
                 key={session?.id ?? 'new'}
                 {...form}
+                noValidate
                 options={{ preserveScroll: true, preserveState: true }}
                 onSuccess={() => {
                     onOpenChange(false);
@@ -154,115 +267,14 @@ export function SessionSheet({
                             processing={processing}
                             fields={FIELDS}
                         />
-                        <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-6 md:px-6">
-                            {/* D-104: daftar terdampak baca-saja di atas field (sheet Ubah saja). */}
-                            {session && isAffected(session) && (
-                                <AffectedAppointments
-                                    appointments={session.affected_appointments}
-                                />
-                            )}
-
-                            {!session && (
-                                <PracticeFields
-                                    doctors={doctors}
-                                    errors={errors}
-                                />
-                            )}
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="date">Tanggal</Label>
-                                <Input
-                                    id="date"
-                                    name="date"
-                                    type="date"
-                                    defaultValue={
-                                        session
-                                            ? sessionLocalDate(
-                                                  session.starts_at,
-                                                  zone,
-                                              )
-                                            : defaultDate
-                                    }
-                                    className="bg-card tabular-nums"
-                                    {...errorProps(errors, 'date')}
-                                />
-                                <InputError
-                                    id="date-error"
-                                    message={errors.date}
-                                />
-                            </div>
-
-                            {/* design/04-components/01-buttons-forms.md §11: field pendek berpasangan boleh dua kolom di desktop. */}
-                            <div className="grid gap-4 md:grid-cols-2">
-                                <TimeField
-                                    id="start_time"
-                                    label="Jam mulai"
-                                    defaultValue={
-                                        session
-                                            ? sessionLocalTime(
-                                                  session.starts_at,
-                                                  zone,
-                                              )
-                                            : undefined
-                                    }
-                                    errors={errors}
-                                />
-                                <TimeField
-                                    id="end_time"
-                                    label="Jam selesai"
-                                    defaultValue={
-                                        session
-                                            ? sessionLocalTime(
-                                                  session.ends_at,
-                                                  zone,
-                                              )
-                                            : undefined
-                                    }
-                                    errors={errors}
-                                />
-                            </div>
-
-                            <CapacityField
-                                defaultValue={
-                                    session?.capacity ?? defaultCapacity
-                                }
-                                filled={session?.filled_capacity}
-                                errors={errors}
-                            />
-
-                            {session && (
-                                <div className="grid gap-2">
-                                    <Label htmlFor="state">Status</Label>
-                                    <Select
-                                        name="state"
-                                        defaultValue={session.state}
-                                    >
-                                        <SelectTrigger
-                                            id="state"
-                                            className={SELECT_TRIGGER}
-                                            {...errorProps(errors, 'state')}
-                                        >
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {states.map((state) => (
-                                                <SelectItem
-                                                    key={state.value}
-                                                    value={state.value}
-                                                    className={SELECT_ITEM}
-                                                >
-                                                    {state.label}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <InputError
-                                        id="state-error"
-                                        message={errors.state}
-                                    />
-                                </div>
-                            )}
-                        </div>
+                        <SessionFields
+                            session={session}
+                            doctors={doctors}
+                            states={states}
+                            defaultDate={defaultDate}
+                            branchQuotas={branchQuotas}
+                            errors={errors}
+                        />
 
                         <SheetActions
                             processing={processing}

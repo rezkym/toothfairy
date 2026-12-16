@@ -5,13 +5,13 @@ use App\Actions\Schedules\SavePracticeSchedule;
 use App\Enums\AssignmentStatus;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
+use App\Models\BranchSessionQuota;
 use App\Models\Consent;
 use App\Models\Doctor;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorAssistantInvite;
 use App\Models\DoctorBranch;
 use App\Models\PracticeSchedule;
-use App\Models\SystemSetting;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Event;
@@ -29,7 +29,7 @@ beforeEach(function () {
     $this->assignment = DoctorAssistantAssignment::factory()->create([
         'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'assistant_user_id' => $this->assistant->id,
     ]);
-    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 7]);
+    BranchSessionQuota::factory()->create(['branch_id' => $this->branch->id, 'initial_capacity' => 7, 'max_capacity' => 10]);
     $this->scheduleAttributes = [
         'day_of_week' => 1, 'start_time' => '08:00', 'end_time' => '10:00',
         'session_duration_minutes' => 30, 'default_capacity' => 7,
@@ -93,7 +93,8 @@ it('TC-13, D-92: konfigurasi baru lengkap mengaktifkan assignment dan mencatat a
     expect($schedule->doctor_id)->toBe($this->doctor->id)->and($schedule->branch_id)->toBe($this->branch->id)
         ->and($schedule->is_active)->toBeTrue()->and($schedule->default_capacity)->toBe(7);
     $audits = Activity::query()->orderBy('id')->get();
-    expect($audits->pluck('log_name')->all())->toBe(['doctor-settings', 'schedules', 'access'])
+    // PK-24, D-648: batas toleransi dihitung sesudah baris jadwal tersimpan, jadi audit toleransi menyusul audit jadwal.
+    expect($audits->pluck('log_name')->all())->toBe(['schedules', 'doctor-settings', 'access'])
         ->and($audits->pluck('causer_id')->unique()->all())->toBe([$this->assistant->id]);
     $audit = $audits->last();
     expect($audit->description)->toBe('complete_assignment_onboarding')
@@ -195,12 +196,12 @@ it('TC-13, D-93: Action onboarding menolak jam selesai dengan pesan persis dan r
     $this->assertDatabaseCount('activity_log', 0);
 })->with(['08:00', '07:59']);
 
-it('TC-13, D-92: batas minimum dan maksimum toleransi boleh dipakai', function (int $minutes) {
+it('TC-13, D-92, D-648: batas minimum toleransi dan batas jam praktik jadwal onboarding boleh dipakai', function (int $minutes) {
     $this->post(route('staff.onboarding.complete', $this->assignment), array_replace($this->payload, [
         'late_after_minutes' => $minutes, 'practice_schedules' => [$this->scheduleAttributes],
     ]))->assertSessionHasNoErrors()->assertRedirect(route('dashboard'));
     expect($this->doctor->refresh()->late_after_minutes)->toBe($minutes);
-})->with([1, 65535]);
+})->with([1, 120]);
 
 it('TC-13, D-92: assignment aktif atau dicabut tidak dapat diselesaikan ulang', function (AssignmentStatus $status) {
     $this->assignment->update(['status' => $status, 'configured_at' => now()->subDay()]);
@@ -265,7 +266,7 @@ it('ACCESS-05, D-92: props halaman berisi tiga langkah dan whitelist pasangan as
         ->where('onboarding.steps', ['invitation' => ['completed' => true], 'late_tolerance' => ['completed' => false], 'practice_schedules' => ['completed' => false]])
         ->has('onboarding.practice_schedules', 2)->has('onboarding.practice_schedules.0', 9)
         ->where('onboarding.practice_schedules.0.id', $schedules[0]->id)->where('onboarding.practice_schedules.0.start_time', '08:00')
-        ->where('onboarding.practice_schedules.1.is_active', false)->where('scheduleSettings', ['default_session_capacity' => 7])
+        ->where('onboarding.practice_schedules.1.is_active', false)->where('branchQuotas', [['branch_id' => $this->branch->id, 'initial_capacity' => 7, 'max_capacity' => 10]])->missing('scheduleSettings')
         ->missing('onboarding.assignment.assistant_user_id')->missing('onboarding.doctor.user_id')
         ->missing('onboarding.assignment.doctor_assistant_invite_id'));
 });

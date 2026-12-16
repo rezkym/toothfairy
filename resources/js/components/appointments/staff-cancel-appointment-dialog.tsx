@@ -103,7 +103,7 @@ function StaffCancelDialogBody({
                     aria-invalid={fieldError ? true : undefined}
                     aria-describedby={
                         fieldError
-                            ? 'cancellation_reason-hint cancellation_reason-error'
+                            ? 'cancellation_reason-error cancellation_reason-hint'
                             : 'cancellation_reason-hint'
                     }
                 />

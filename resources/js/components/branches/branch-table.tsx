@@ -13,13 +13,15 @@ export function BranchTable({
     branches,
     q,
     onEdit,
+    onOpeningHours,
 }: {
     branches: Paginated<Branch>;
     q: string | null;
     onEdit: (id: number) => void;
+    onOpeningHours: (id: number) => void;
 }) {
     return (
-        <BranchActionsProvider value={{ onEdit }}>
+        <BranchActionsProvider value={{ onEdit, onOpeningHours }}>
             <AdminListSection
                 id="branch"
                 data-test="branch-table"

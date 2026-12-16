@@ -209,8 +209,9 @@ describe('MoveAccountDialog (D-134, D-135)', () => {
         const reason = screen.getByLabelText('Alasan pemindahan');
         expect(reason.getAttribute('aria-invalid')).toBe('true');
         expect(reason.getAttribute('aria-describedby')).toBe(
-            'reason-hint reason-error',
+            'reason-error reason-hint',
         );
+        expect(document.getElementById('reason-hint')).not.toBeNull();
         expect(
             screen
                 .getByLabelText('Hubungan dengan pemilik akun')

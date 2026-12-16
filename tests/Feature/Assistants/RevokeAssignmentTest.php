@@ -12,6 +12,7 @@ use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorAssistantInvite;
 use App\Models\DoctorBranch;
 use App\Models\MedicalEditDelegation;
+use App\Models\PracticeSchedule;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -74,6 +75,7 @@ it('ACCESS-06, D-86: dokter mencabut assignment dengan audit whitelist toast dan
 })->with([AssignmentStatus::Active, AssignmentStatus::PendingConfiguration]);
 
 it('ACCESS-06, security §4.4, D-82/85/86: request berikutnya dan helper objek sama langsung kehilangan akses tanpa reset cache', function () {
+    PracticeSchedule::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]); // PK-24, D-648: toleransi perlu batas
     $this->doctor->load('branches');
     expect($this->assistant->canOperatePractice($this->doctor, $this->branch))->toBeTrue()
         ->and(Gate::forUser($this->assistant)->inspect('updateLateTolerance', $this->doctor)->allowed())->toBeTrue();
@@ -114,6 +116,7 @@ it('ACCESS-04/06/07, D-86: assignment cabang dokter atau asisten lain tetap bero
         expect(DoctorAssistantAssignment::query()->findOrFail($id)->getRawOriginal())->toBe($before);
     }
     foreach ([$this->doctor, $otherDoctor] as $doctor) {
+        PracticeSchedule::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $doctor->is($this->doctor) ? $otherBranch->id : $this->branch->id]); // PK-24, D-648: toleransi perlu batas
         $this->actingAs($this->assistant)->patch('/staff/doctors/'.$doctor->id.'/late-tolerance', ['late_after_minutes' => 20])
             ->assertRedirect()->assertSessionHasNoErrors();
     }

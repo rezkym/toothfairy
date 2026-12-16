@@ -2,11 +2,11 @@
 
 use App\Enums\AssignmentStatus;
 use App\Models\Branch;
+use App\Models\BranchSessionQuota;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorBranch;
 use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
-use App\Models\SystemSetting;
 use App\Models\User;
 
 /**
@@ -16,13 +16,13 @@ use App\Models\User;
  */
 const SCHEDULE_TABS = 'main nav[aria-label="Bagian jadwal"]';
 
-/** Dokter pemilik praktik di satu cabang (WIB bawaan), kuota default pengaturan = 9. */
-function scheduleDoctor(string $branchName = 'Cabang Cempaka', string $timezone = 'Asia/Jakarta'): User
+/** Dokter pemilik praktik di satu cabang (WIB bawaan), kuota awal cabang = 9; toleransi bawaan 15 (PK-24, D-648: kosong = form Tambah jadwal memintanya). */
+function scheduleDoctor(string $branchName = 'Cabang Cempaka', string $timezone = 'Asia/Jakarta', ?int $lateAfterMinutes = 15): User
 {
-    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
-    $owner->doctor->update(['display_name' => 'drg. Heidi Mariska']);
+    $owner->doctor->update(['display_name' => 'drg. Heidi Mariska', 'late_after_minutes' => $lateAfterMinutes]);
     $branch = Branch::factory()->create(['name' => $branchName, 'timezone' => $timezone]);
+    BranchSessionQuota::factory()->create(['branch_id' => $branch->id, 'initial_capacity' => 9, 'max_capacity' => 10]);
     DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
     test()->actingAs($owner);
 
@@ -72,7 +72,6 @@ function exceptionCells(mixed $page, int $id): array
 }
 
 it('SCHED-03, D-91, D-289: kolom Dokter tampil bila ada lebih dari satu dokter dalam pilihan', function () {
-    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
     $branch = Branch::factory()->create(['name' => 'Cabang Cempaka']);
     $first = User::factory()->doctor()->create();
     $second = User::factory()->doctor()->create();
@@ -187,6 +186,36 @@ it('SCHED-03, D-90, D-91: tambah jadwal menyimpan, menampilkan toast, dan baris 
     $page->assertSeeIn("@schedule-{$schedule->id}", 'Rabu')
         ->assertSeeIn("@schedule-{$schedule->id}", '09.00–11.30 WIB')
         ->assertDontSee('Belum ada jadwal rutin.');
+});
+
+it('SCHED-10, PK-10, D-516, D-531, D-649, D-650: tambah jadwal yang beririsan dengan tugas asisten di cabang lain tetap tersimpan dan memberi satu toast peringatan tanpa nama dokter dan cabang lain', function () {
+    $owner = scheduleDoctor();
+    $practice = DoctorBranch::query()->where('doctor_id', $owner->doctor->id)->firstOrFail();
+    $budiBranch = Branch::factory()->create(['name' => 'Cabang Lawan', 'timezone' => 'Asia/Jakarta']);
+    $budi = User::factory()->doctor()->withCurrentConsent()->create()->doctor;
+    $budi->update(['display_name' => 'drg. Budi Lawan', 'late_after_minutes' => 15]);
+    DoctorBranch::factory()->create(['doctor_id' => $budi->id, 'branch_id' => $budiBranch->id]);
+    PracticeSchedule::factory()->create(['doctor_id' => $budi->id, 'branch_id' => $budiBranch->id, 'day_of_week' => 3, 'start_time' => '10:00:00', 'end_time' => '13:00:00', 'session_duration_minutes' => 60]);
+    $rina = User::factory()->withCurrentConsent()->create(['name' => 'Rina Lawan']);
+    foreach ([[$owner->doctor->id, $practice->branch_id], [$budi->id, $budiBranch->id]] as [$doctorId, $branchId]) {
+        DoctorAssistantAssignment::factory()->create(['doctor_id' => $doctorId, 'branch_id' => $branchId, 'assistant_user_id' => $rina->id, 'status' => AssignmentStatus::Active, 'configured_at' => now()]);
+    }
+
+    $page = schedulePage()->click('@add-schedule-button');
+    pickOption($page, 'day_of_week', 'Rabu');
+    $page->fill('#start_time', '09:00')
+        ->fill('#end_time', '12:00')
+        ->fill('#session_duration_minutes', '60')
+        ->press('@save-schedule-button')
+        ->assertSee('Jadwal rutin berhasil ditambahkan.')
+        ->assertSee('Asisten Rina Lawan juga bertugas di cabang lain pada jam ini.')
+        ->assertAttribute('[data-sonner-toast]', 'data-type', 'warning')
+        ->assertDontSee('drg. Budi Lawan')
+        ->assertDontSee('Cabang Lawan')
+        ->assertMissing('[role="dialog"]')
+        ->assertNoJavaScriptErrors();
+
+    expect(PracticeSchedule::query()->where('doctor_id', $owner->doctor->id)->where('day_of_week', 3)->exists())->toBeTrue();
 });
 
 it('SCHED-03, design/04-components/01-buttons-forms.md §5: galat tampil di bawah field dengan aria-describedby dan fokus ke field pertama', function () {
@@ -383,6 +412,7 @@ function toleranceBlock(User $owner, string $suffix = ''): string
 
 it('SCHED-14, D-85, D-96: simpan toleransi baru menampilkan toast, nilai aktif, pengubah terakhir, dan tetap di tab', function () {
     $owner = scheduleDoctor();
+    ownerSchedule($owner); // PK-24: batas toleransi = menit jadwal terpanjang (120)
     $owner->doctor->update(['late_after_minutes' => 10]);
     $owner->update(['name' => 'dr. Pemilik Praktik']);
     $field = '#late_after_minutes_'.$owner->doctor->id;
@@ -402,6 +432,7 @@ it('SCHED-14, D-85, D-96: simpan toleransi baru menampilkan toast, nilai aktif, 
 
 it('SCHED-14, design/04-components/01-buttons-forms.md §5, D-96: galat 422 tampil di bawah field dengan aria-describedby dan fokus ke field', function () {
     $owner = scheduleDoctor();
+    ownerSchedule($owner);
     $owner->doctor->update(['late_after_minutes' => 10]);
     $field = 'late_after_minutes_'.$owner->doctor->id;
 
@@ -410,7 +441,7 @@ it('SCHED-14, design/04-components/01-buttons-forms.md §5, D-96: galat 422 tamp
         ->press('@save-'.toleranceBlock($owner))
         ->assertSeeIn("#{$field}-error", 'Toleransi keterlambatan wajib diisi.')
         ->assertAttribute("#{$field}", 'aria-invalid', 'true')
-        ->assertAttribute("#{$field}", 'aria-describedby', "{$field}-error")
+        ->assertAttribute("#{$field}", 'aria-describedby', "{$field}-error {$field}-max-help")
         ->assertScript('document.activeElement.id', $field)
         ->assertDontSee('berhasil diperbarui')
         ->assertNoJavaScriptErrors();
@@ -420,6 +451,7 @@ it('SCHED-14, design/04-components/01-buttons-forms.md §5, D-96: galat 422 tamp
 
 it('domains/03-schedule-sessions/tests.md §2, design/06-accessibility.md §Fokus keyboard, D-96: keyboard — Enter pada tab membuka tab, Enter di field mengirim, fokus terlihat', function () {
     $owner = scheduleDoctor();
+    ownerSchedule($owner);
     $owner->doctor->update(['late_after_minutes' => 10]);
     $field = '#late_after_minutes_'.$owner->doctor->id;
 
@@ -442,6 +474,7 @@ it('domains/03-schedule-sessions/tests.md §2, design/06-accessibility.md §Foku
 
 it('NFR-01, design/03-layout-navigation-tab.md §7, design/04-components/01-buttons-forms.md §1: tab Toleransi tanpa scroll horizontal, satu h1, target sentuh sesuai lebar', function () {
     $owner = scheduleDoctor('Cabang Dengan Nama Yang Cukup Panjang Sekali Untuk Menguji Tata Letak');
+    ownerSchedule($owner);
     $owner->doctor->update(['display_name' => 'drg. Nama Dokter Yang Cukup Panjang Sekali Untuk Menguji Tata Letak Layar Kecil', 'late_after_minutes' => 15]);
     lateToleranceAudit($owner, User::factory()->create(['name' => 'Nama Pengubah Yang Cukup Panjang Sekali Untuk Menguji Pembungkusan']));
     $id = $owner->doctor->id;
@@ -465,4 +498,78 @@ it('NFR-01, design/03-layout-navigation-tab.md §7, design/04-components/01-butt
             ->assertPresent("#late_after_minutes_{$id}-error");
         expect($page->script(scheduleHorizontalScroll()))->toBeFalse("lebar {$width}");
     }
+});
+
+it('PK-24, D-648, SCHED-14: tab Toleransi tanpa jadwal menonaktifkan isian dan Simpan dengan teks "Buat jadwal praktik dulu"; dengan jadwal tampil "Maksimal {n} menit." dan nilai di atas batas ditolak di bawah isian dengan fokus', function () {
+    $owner = scheduleDoctor();
+    $id = $owner->doctor->id;
+    $field = "late_after_minutes_{$id}";
+
+    $page = schedulePage('?tab=late-tolerance')
+        ->assertSeeIn("#{$field}-no-schedule", 'Buat jadwal praktik dulu')
+        ->assertAttribute("#{$field}", 'aria-describedby', "{$field}-no-schedule")
+        ->assertDontSee('Maksimal');
+    expect($page->script("() => document.getElementById('{$field}').disabled"))->toBeTrue()
+        ->and($page->script("() => document.querySelector('[data-test=\"save-late-tolerance-{$id}\"]').disabled"))->toBeTrue();
+
+    ownerSchedule($owner); // 08.00–10.00: batas 120 menit
+
+    $page = schedulePage('?tab=late-tolerance')
+        ->assertSeeIn("#{$field}-max-help", 'Maksimal 120 menit.')
+        ->assertAttribute("#{$field}", 'aria-describedby', "{$field}-max-help")
+        ->assertDontSee('Buat jadwal praktik dulu')
+        ->fill("#{$field}", '121')
+        ->press("@save-late-tolerance-{$id}")
+        ->assertSeeIn("#{$field}-error", 'Toleransi keterlambatan maksimal 120 menit, sepanjang jam praktik atau sesi terpanjang dokter ini.')
+        ->assertAttribute("#{$field}", 'aria-invalid', 'true')
+        ->assertAttribute("#{$field}", 'aria-describedby', "{$field}-error {$field}-max-help")
+        ->assertScript('document.activeElement.id', $field)
+        ->assertNoJavaScriptErrors();
+    expect($owner->doctor->refresh()->late_after_minutes)->toBe(15);
+
+    $page->fill("#{$field}", '120')->press("@save-late-tolerance-{$id}")
+        ->assertSee('Toleransi keterlambatan berhasil diperbarui.')
+        ->assertNoJavaScriptErrors();
+    expect($owner->doctor->refresh()->late_after_minutes)->toBe(120);
+});
+
+it('PK-23, PK-24, D-647, D-648, design/04-components/01-buttons-forms.md §5: Tambah jadwal untuk dokter tanpa toleransi memintanya; durasi di atas jam praktik dan toleransi di atas batas ditolak di bawah isiannya dan tidak ada yang tersimpan; yang sah menyimpan jadwal dan toleransi', function () {
+    $owner = scheduleDoctor(lateAfterMinutes: null);
+
+    $page = schedulePage()->click('@add-schedule-button');
+    pickOption($page, 'day_of_week', 'Rabu');
+    $page->assertSee('Toleransi keterlambatan (menit)')
+        ->fill('#start_time', '09:00')
+        ->fill('#end_time', '11:00')
+        ->fill('#session_duration_minutes', '30')
+        ->press('@save-schedule-button')
+        ->assertSeeIn('#late_after_minutes-error', 'Toleransi keterlambatan wajib diisi.')
+        ->assertAttribute('#late_after_minutes', 'aria-invalid', 'true')
+        ->assertAttribute('#late_after_minutes', 'aria-describedby', 'late_after_minutes-error')
+        ->assertScript('document.activeElement.id', 'late_after_minutes')
+        ->assertPresent('[role="dialog"]');
+    expect(PracticeSchedule::query()->count())->toBe(0);
+
+    $page->fill('#session_duration_minutes', '121')->fill('#late_after_minutes', '30')
+        ->press('@save-schedule-button')
+        ->assertSeeIn('#session_duration_minutes-error', 'Durasi sesi maksimal 120 menit, sepanjang jam praktik jadwal ini.')
+        ->assertScript('document.activeElement.id', 'session_duration_minutes');
+    expect(PracticeSchedule::query()->count())->toBe(0);
+
+    $page->fill('#session_duration_minutes', '30')->fill('#late_after_minutes', '121')
+        ->press('@save-schedule-button')
+        ->assertSeeIn('#late_after_minutes-error', 'Toleransi keterlambatan maksimal 120 menit, sepanjang jam praktik atau sesi terpanjang dokter ini.')
+        ->assertScript('document.activeElement.id', 'late_after_minutes');
+    expect(PracticeSchedule::query()->count())->toBe(0)
+        ->and($owner->doctor->refresh()->late_after_minutes)->toBeNull();
+
+    $page->fill('#late_after_minutes', '30')->press('@save-schedule-button')
+        ->assertSee('Jadwal rutin berhasil ditambahkan.')
+        ->assertMissing('[role="dialog"]')
+        ->assertNoJavaScriptErrors();
+    expect(PracticeSchedule::query()->sole()->session_duration_minutes)->toBe(30)
+        ->and($owner->doctor->refresh()->late_after_minutes)->toBe(30);
+
+    // Dokter yang sudah punya toleransi tidak ditanya lagi.
+    $page->click('@add-schedule-button')->assertDontSee('Toleransi keterlambatan (menit)');
 });

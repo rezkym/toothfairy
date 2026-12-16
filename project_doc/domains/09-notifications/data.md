@@ -11,7 +11,7 @@
 
 ### 1.1 `notifications` (keadaan sekarang)
 
-Tabel bawaan Laravel (`php artisan make:notifications-table`), tanpa model atau kolom tambahan buatan proyek. Notifikasi dibuat lewat `User::notify()` (trait `Notifiable` pada `app/Models/User.php:38`) dan dibaca lewat relasi `notifications()` / `unreadNotifications()` milik `User`. Tidak ada model, factory, atau seeder khusus notifikasi.
+Tabel bawaan Laravel (`php artisan make:notifications-table`), tanpa model atau kolom tambahan buatan proyek. Notifikasi dibuat lewat `User::notify()` (trait `Notifiable` pada `app/Models/User.php:40`) dan dibaca lewat relasi `notifications()` / `unreadNotifications()` milik `User`. Tidak ada model, factory, atau seeder khusus notifikasi.
 
 | Kolom | Tipe | Null | Default | Keterangan |
 |---|---|---|---|---|
@@ -42,6 +42,7 @@ Semua jenis berkas di `app/Notifications/`; `via()` = `['database']` untuk semua
 | `AppointmentRejected` | `appointment_id`, `appointment_session_id`, `patient_id`, `patient_name`, `reference_number`, `message`, `rejection_reason` |
 | `AppointmentCancelledByStaff` | `appointment_id`, `appointment_session_id`, `patient_id`, `patient_name`, `reference_number`, `message`, `cancellation_reason` |
 | `AppointmentCancelledBySystem` | `appointment_id`, `appointment_session_id`, `patient_id`, `patient_name`, `reference_number`, `message`, `cancellation_reason` |
+| `AppointmentCancelledWithSession` | `appointment_id`, `appointment_session_id`, `patient_id`, `patient_name`, `reference_number`, `message`, `cancellation_reason` |
 | `AppointmentRescheduled` | `appointment_id`, `appointment_session_id`, `patient_id`, `patient_name`, `reference_number`, `previous_appointment_id`, `previous_reference_number`, `queue_number`, `message` |
 | `SessionChanged` | `appointment_id`, `appointment_session_id`, `patient_id`, `patient_name`, `reference_number`, `branch_timezone`, `before` {`starts_at`, `ends_at`, `state`}, `after` {`starts_at`, `ends_at`, `state`}, `message` |
 | `FollowUpScheduled` | `follow_up_id`, `patient_name`, `status`, `message` |

@@ -43,17 +43,17 @@ Action pembuat notifikasi (setiap Action bisnis yang memanggil `notify()`) milik
 ## 4. Policy & otorisasi
 
 - Tidak ada Policy dan tidak ada permission untuk notifikasi. Kepemilikan menjadi otorisasi: semua pembacaan dan pembaruan lewat `User::notifications()` / `unreadNotifications()` milik pengguna sesi.
-- Tamu: 302 ke login (JSON 401). Gerbang password atau persetujuan: 302 ke halamannya. Asisten yang belum menyelesaikan onboarding: 403 pada kedua POST (`tests/Feature/Notifications/MarkNotificationReadTest.php:106-131`) dan redirect ke halaman onboarding pada polling (`tests/Feature/Polling/NotificationUnreadCountTest.php:59-70`).
-- UUID milik pengguna lain, UUID yang tidak ada, dan baris bertipe morph lain: 404, `read_at` tidak berubah (`MarkNotificationReadTest.php:98-104`, `MarkNotificationAsReadTest.php:33-43`). Aturan 403/404 umum aplikasi ada di [04-security-privacy.md](../../04-security-privacy.md) §Otorisasi berlapis.
+- Tamu: 302 ke login (JSON 401). Gerbang password atau persetujuan: 302 ke halamannya. Asisten yang belum menyelesaikan onboarding: 403 pada kedua POST (`tests/Feature/Notifications/MarkNotificationReadTest.php:107-132`) dan redirect ke halaman onboarding pada polling (`tests/Feature/Polling/NotificationUnreadCountTest.php:59-70`).
+- UUID milik pengguna lain, UUID yang tidak ada, dan baris bertipe morph lain: 404, `read_at` tidak berubah (`MarkNotificationReadTest.php:99-105`, `MarkNotificationAsReadTest.php:33-43`). Aturan 403/404 umum aplikasi ada di [04-security-privacy.md](../../04-security-privacy.md) §Otorisasi berlapis.
 - `unread-count` tersedia untuk semua peran yang sudah login tanpa permission tambahan; hitungan hanya milik pengguna sesi, tidak membaca `user_id` dari input (`NotificationUnreadCountTest.php:19-57`).
-- Pembatas laju polling: `throttle:polling`, 120 permintaan per menit per `user:{id}` atau `ip:{IP}` (`app/Providers/AppServiceProvider.php:43-47`, `config/clinic.php:60`). Melebihi batas: 429 dengan `Retry-After` (`NotificationUnreadCountTest.php:72-82`).
+- Pembatas laju polling: `throttle:polling`, 120 permintaan per menit per `user:{id}` atau `ip:{IP}` (`app/Providers/AppServiceProvider.php:43-47`, `config/clinic.php:72`). Melebihi batas: 429 dengan `Retry-After` (`NotificationUnreadCountTest.php:72-82`).
 - Otorisasi tujuan klik: URL tujuan dihitung server dengan memeriksa izin pengguna saat membaca (§5). Policy halaman tujuan tetap memeriksa lingkup saat halaman dibuka.
 
 ## 5. Resource & props Inertia
 
 ### 5.1 `NotificationResource` (item panel)
 
-Tepat enam field, dibentuk dari `DatabaseNotification` (`app/Http/Resources/NotificationResource.php:26-36`). Isi `data` mentah, ID akun, nomor HP, dan atribut klinis tidak pernah dikirim.
+Tepat enam field, dibentuk dari `DatabaseNotification` (`app/Http/Resources/NotificationResource.php:27-37`). Isi `data` mentah, ID akun, nomor HP, dan atribut klinis tidak pernah dikirim.
 
 | Field | Tipe | Isi |
 |---|---|---|
@@ -66,25 +66,25 @@ Tepat enam field, dibentuk dari `DatabaseNotification` (`app/Http/Resources/Noti
 
 ### 5.2 Tujuan klik (`url`)
 
-Dihitung server dari `type` dan izin pengguna; tidak pernah diambil dari `data` dan tidak memuat objek per baris (`NotificationResource.php:38-98`).
+Dihitung server dari `type` dan izin pengguna; tidak pernah diambil dari `data` dan tidak memuat objek per baris (`NotificationResource.php:39-99`).
 
 | Kelas | Tujuan | Syarat |
 |---|---|---|
-| `AppointmentApproved`, `AppointmentRejected`, `AppointmentCancelledBySystem`, `AppointmentCancelledByStaff`, `AppointmentRescheduled`, `SessionChanged` | `patient.appointments.show` (`/appointments/{id}`) | `appointment_id` bilangan bulat positif, pengguna ber-role `patient` dan berizin `appointments.book-own` |
-| (enam kelas yang sama) | `staff.appointments.show` | selain kasus di atas, pengguna berizin `appointments.manage` |
+| `AppointmentApproved`, `AppointmentRejected`, `AppointmentCancelledBySystem`, `AppointmentCancelledByStaff`, `AppointmentCancelledWithSession`, `AppointmentRescheduled`, `SessionChanged` | `patient.appointments.show` (`/appointments/{id}`) | `appointment_id` bilangan bulat positif, pengguna ber-role `patient` dan berizin `appointments.book-own` |
+| (tujuh kelas yang sama) | `staff.appointments.show` | selain kasus di atas, pengguna berizin `appointments.manage` |
 | `FollowUpScheduled` | `patient.follow-ups.index` (`/follow-ups`) | pengguna ber-role `patient` dan berizin `appointments.book-own`; selain itu `null` |
 | `DelegationRequestSubmitted`, `DelegationRequestReviewed` | `staff.delegations.index` dengan `tab=permintaan` (`/staff/delegations?tab=permintaan`) | pengguna lolos `viewAny` pada `MedicalEditDelegation`; selain itu `null` |
 | `MedicalChangeRequestSubmitted`, `MedicalChangeRequestReviewed` | `staff.change-requests.index` (`/staff/change-requests`) | pengguna lolos `viewAny` pada `MedicalChangeRequest`; selain itu `null` |
 | `ManualPasswordResetIssued` dan kelas lain | `null` | klik hanya menandai dibaca |
 
-- Hasil pemeriksaan `viewAny` (delegasi, perubahan medis) disimpan pada atribut `Request` per pengguna selama satu request, sehingga satu panel berisi banyak notifikasi tidak memicu query izin per baris (`NotificationResource.php:73-98`).
+- Hasil pemeriksaan `viewAny` (delegasi, perubahan medis) disimpan pada atribut `Request` per pengguna selama satu request, sehingga satu panel berisi banyak notifikasi tidak memicu query izin per baris (`NotificationResource.php:74-99`).
 - Tujuan `staff.delegations.index` membuka tab "Permintaan" halaman delegasi; tab dan halamannya dimiliki [06-clinical-records/ui.md](../06-clinical-records/ui.md).
 
 ### 5.3 Prop opsional `notifications`
 
 - Dibagikan oleh `HandleInertiaRequests::share` sebagai `Inertia::optional(...)`: tidak ikut respons pertama dan tidak membaca tabel `notifications` pada request biasa atau partial reload prop lain; hanya terisi bila diminta eksplisit lewat `only: ['notifications']` (`app/Http/Middleware/HandleInertiaRequests.php:56-58`).
-- Isi: array datar `NotificationResource` milik pengguna sesi, dibatasi `config('clinic.notification_panel_limit')` = 20 (`config/clinic.php:58`), baik sudah maupun belum dibaca. Tamu atau pengguna tanpa notifikasi: `[]`.
-- Urutan: `created_at` menurun, seri dipecah `id` menurun. Kode menulis `$user->notifications()->orderByDesc('id')` (`HandleInertiaRequests.php:57`); `created_at` menurun berasal dari relasi `notifications()` milik `User` (trait `Notifiable`, `app/Models/User.php:38`), sehingga `id` hanya memecah seri. Bukti: test membuat 22 notifikasi ber-`created_at` sama dengan `id` berurutan, lalu satu notifikasi `created_at = now()->subDay()` ber-`id` UUID acak, dan mengharapkan hasil 20 teratas berisi `id` 22 sampai 3 dan tidak memuat notifikasi lama itu (`tests/Feature/Notifications/MarkNotificationReadTest.php:146-172`, khususnya `:164-166`; pembuat baris `:28-37`).
+- Isi: array datar `NotificationResource` milik pengguna sesi, dibatasi `config('clinic.notification_panel_limit')` = 20 (`config/clinic.php:70`), baik sudah maupun belum dibaca. Tamu atau pengguna tanpa notifikasi: `[]`.
+- Urutan: `created_at` menurun, seri dipecah `id` menurun. Kode menulis `$user->notifications()->orderByDesc('id')` (`HandleInertiaRequests.php:57`); `created_at` menurun berasal dari relasi `notifications()` milik `User` (trait `Notifiable`, `app/Models/User.php:40`), sehingga `id` hanya memecah seri. Bukti: test membuat 22 notifikasi ber-`created_at` sama dengan `id` berurutan, lalu satu notifikasi `created_at = now()->subDay()` ber-`id` UUID acak, dan mengharapkan hasil 20 teratas berisi `id` 22 sampai 3 dan tidak memuat notifikasi lama itu (`tests/Feature/Notifications/MarkNotificationReadTest.php:147-173`, khususnya `:165-167`; pembuat baris `:28-37`).
 - Tidak ada paginasi; panel hanya memuat 20 terbaru. Informasi lengkap ada di halaman objeknya.
 
 ### 5.4 Jumlah belum dibaca
@@ -113,12 +113,13 @@ Dihitung server dari `type` dan izin pengguna; tidak pernah diambil dari `data` 
 
 | Kelas | Pemicu | Penerima | Teks (`lang/id/…`) | Sumber pemicu |
 |---|---|---|---|---|
-| `AppointmentApproved` | Pendaftaran disetujui; tidak dikirim bila pendaftaran itu pengganti ubah jadwal yang pendaftaran lamanya masih Terdaftar atau Terlambat (`AppointmentRescheduled` menggantikannya) | Pemilik akun pasien | `appointments.approved_notification` (`appointments.php:21`): "Pendaftaran :reference_number untuk :name disetujui. Nomor antrean :number." | `app/Actions/Appointments/ApproveAppointment.php:56-69` |
+| `AppointmentApproved` | Pendaftaran disetujui; tidak dikirim bila pendaftaran itu pengganti ubah jadwal yang pendaftaran lamanya masih Terdaftar atau Terlambat (`AppointmentRescheduled` menggantikannya) | Pemilik akun pasien | `appointments.approved_notification` (`appointments.php:21`): "Pendaftaran :reference_number untuk :name disetujui. Nomor antrean :number." | `app/Actions/Appointments/ApproveAppointment.php:66-79` |
 | `AppointmentRejected` | Pendaftaran ditolak (alasan wajib, maks 255 karakter) | Pemilik akun | `appointments.rejected_notification` (`:22`): "Pendaftaran :reference_number untuk :name ditolak. Alasan: :reason." | `RejectAppointment.php:27-38` |
-| `AppointmentCancelledByStaff` | Petugas membatalkan (alasan wajib); pembatalan atau penarikan oleh pasien sendiri tidak mengirim | Pemilik akun | `appointments.cancelled_by_staff_notification` (`:9`): "Pendaftaran :reference_number untuk :name dibatalkan oleh petugas. Alasan: :reason." | `CancelAppointment.php:45-47,82-90` |
-| `AppointmentCancelledBySystem` | Pembatalan otomatis pendaftaran Menunggu Persetujuan saat sesi selesai (tugas tiap menit); satu notifikasi per pendaftaran | Pemilik akun | `appointments.cancelled_by_system_notification` (`:12`): "Pendaftaran :reference_number untuk :name dibatalkan otomatis karena sesi telah selesai. Silakan pilih sesi baru atau hubungi klinik." | `CancelUndecidedAppointments.php:51-69`; jadwal `routes/console.php:15` |
-| `AppointmentRescheduled` | (a) Petugas memindahkan jadwal; (b) pendaftaran pengganti disetujui dan pendaftaran lamanya Terdaftar atau Terlambat sehingga dibatalkan. Tidak dikirim saat pasien baru mengirim permintaan ubah jadwal | Pemilik akun | `appointments.rescheduled_notification` (`:37`): "Jadwal pendaftaran :previous_reference_number untuk :name dipindahkan ke :reference_number. Nomor antrean :number." | `RescheduleAppointment.php:54-55,84-90`; `ApproveAppointment.php:56-58` |
-| `SessionChanged` | Jam atau tanggal sesi berubah, atau status sesi (Open, Closed, Cancelled) berubah, pada sesi yang punya pendaftaran yang memakai kuota. Perubahan kuota saja, tanpa perubahan nyata, sesi tanpa pendaftar, dan pendaftaran Ditolak atau Dibatalkan tidak memicu | Pemilik akun tiap pendaftaran terdampak | `sessions.changed_notification` (`lang/id/sessions.php:6`): "Sesi pendaftaran :reference_number untuk :patient_name berubah. Silakan periksa jadwal terbaru atau hubungi klinik." | `app/Actions/Schedules/SaveSession.php:41-49,144-151,175-187` |
+| `AppointmentCancelledByStaff` | Petugas membatalkan (alasan wajib); pembatalan atau penarikan oleh pasien sendiri tidak mengirim | Pemilik akun | `appointments.cancelled_by_staff_notification` (`:9`): "Pendaftaran :reference_number untuk :name dibatalkan oleh petugas. Alasan: :reason." | `CancelAppointment.php:39-41,76-84` |
+| `AppointmentCancelledBySystem` | Pembatalan otomatis pendaftaran Menunggu Persetujuan saat sesi selesai (tugas tiap menit); satu notifikasi per pendaftaran | Pemilik akun | `appointments.cancelled_by_system_notification` (`:12`): "Pendaftaran :reference_number untuk :name dibatalkan otomatis karena sesi telah selesai. Silakan pilih sesi baru atau hubungi klinik." | `CancelUndecidedAppointments.php:51-62`; jadwal `routes/console.php:15` |
+| `AppointmentRescheduled` | (a) Petugas memindahkan jadwal; (b) pendaftaran pengganti disetujui dan pendaftaran lamanya Terdaftar atau Terlambat sehingga dibatalkan. Tidak dikirim saat pasien baru mengirim permintaan ubah jadwal | Pemilik akun | `appointments.rescheduled_notification` (`:37`): "Jadwal pendaftaran :previous_reference_number untuk :name dipindahkan ke :reference_number. Nomor antrean :number." | `RescheduleAppointment.php:59-60,89-95`; `ApproveAppointment.php:66-68` |
+| `AppointmentCancelledWithSession` | Petugas membatalkan sesi dan pendaftaran yang masih berjalan ikut batal; satu notifikasi per pendaftaran. Pendaftaran Selesai, Tidak Hadir, Dibatalkan, dan Ditolak tidak memicu | Pemilik akun | `appointments.cancelled_with_session_notification` (`:64`): "Pendaftaran :reference_number untuk :name dibatalkan karena sesi :date :time dibatalkan klinik. Silakan pilih sesi lain atau hubungi klinik." (`:date` dan `:time` dari `ClinicClock`, zona cabang, jam sebelum perubahan) | `app/Actions/Appointments/CancelSessionAppointments.php:38-51,61-69` |
+| `SessionChanged` | Jam atau tanggal sesi berubah, atau status sesi berubah ke Dibuka atau Ditutup, pada sesi yang punya pendaftaran yang memakai kuota. Perubahan kuota saja, tanpa perubahan nyata, sesi tanpa pendaftar, dan pendaftaran Ditolak, Dibatalkan, atau Tidak Hadir (tidak lagi memakai kuota, D-639) tidak memicu | Pemilik akun tiap pendaftaran terdampak | `sessions.changed_notification` (`lang/id/sessions.php:6`): "Sesi pendaftaran :reference_number untuk :patient_name berubah. Silakan periksa jadwal terbaru atau hubungi klinik." | `app/Actions/Schedules/SaveSession.php:61-65,74-76,217-224,248-260` |
 | `FollowUpScheduled` | Tindak lanjut dibuat, diubah nyata, atau dibatalkan; tidak dikirim saat status menjadi Selesai atau saat tanpa perubahan | Pemilik akun pasien | `follow-ups.created_notification` / `updated_notification` / `cancelled_notification` (`follow-ups.php:9-11`): "Jadwal kontrol untuk :name telah dibuat." / "…telah diubah." / "…dibatalkan." | `app/Actions/MedicalRecords/SaveFollowUp.php:44-46,61,87-97` |
 | `MedicalChangeRequestSubmitted` | Asisten mengajukan perubahan catatan medis | Pengguna akun dokter kunjungan | `medical-records.change_request_submitted_notification` (`medical-records.php:26`): "Permintaan perubahan catatan medis untuk :name menunggu persetujuan dokter." | `app/Actions/MedicalRecords/RequestMedicalRecordChange.php:50-52` |
 | `MedicalChangeRequestReviewed` | Keputusan Disetujui, Ditolak, atau Konflik | Asisten pengaju | `medical-records.change_request_approved_notification` / `…rejected…` / `…conflict…` (`medical-records.php:27-29`): "Permintaan perubahan catatan medis untuk :name disetujui." / "…ditolak." / "…mengalami konflik. Silakan ajukan ulang berdasarkan catatan terbaru." | `ApproveMedicalChangeRequest.php:50-54`, `RejectMedicalChangeRequest.php:41-44` |
@@ -150,7 +151,7 @@ Keterangan tambahan per kelas:
 
 - Layanan WhatsApp hanya melayani OTP, pairing, dan health: empat rute di `whatsapp-service/src/server.ts:27-34`; klien Laravel `app/Integrations/WhatsappServiceClient.php` hanya punya `sendOtp` (baris 35-50), `health`, `status`, `pairingQr`, `resetPairing`; satu-satunya job kirim adalah `app/Jobs/SendPasswordResetOtp.php`.
 - Tidak ada kelas Notification berkanal WhatsApp dan tidak ada pop-up konfirmasi di halaman petugas.
-- `SaveSession` melewati pasien tanpa akun tanpa pemberitahuan apa pun (`app/Actions/Schedules/SaveSession.php:178-182`).
+- Perubahan dan pembatalan sesi melewati pasien tanpa akun tanpa pemberitahuan apa pun (`app/Actions/Schedules/SaveSession.php:251-255`, `app/Actions/Appointments/CancelSessionAppointments.php:63-64`).
 - Tidak ada pemeriksaan terjadwal status WhatsApp: `routes/console.php:14-18` tidak punya jadwal untuk itu.
 - Tidak ada pemberitahuan keterlambatan: `app/Actions/Queue/MarkLateAppointments.php` tidak memanggil `notify()`; penandaan Terlambat berjalan tiap menit (`routes/console.php:16`) dan tidak mengirim pesan.
 
@@ -228,7 +229,7 @@ Jenis perubahan yang punya pesan:
 |---|---|---|
 | DISETUJUI | Pendaftaran disetujui | tidak; persetujuan tidak punya isian alasan (`ApproveAppointment::handle(Appointment, User)`) |
 | DITOLAK | Pendaftaran ditolak | ya, alasan penolakan wajib (`RejectAppointment.php:27`) |
-| DIPINDAHKAN (termasuk jam sesi berubah) | Jadwal dipindah, atau jam sesi berubah | ya untuk pindah jadwal oleh petugas (aturan disetujui: alasan wajib di semua jalur, aturannya milik [04-booking/spec.md](../04-booking/spec.md) §4; belum diterapkan di kode: parameter `?string $reason = null` opsional di `RescheduleAppointment.php:33`); perubahan jam sesi: isian Alasan opsional (aturan disetujui; tidak ada isian alasan di kode sekarang, `SaveSession.php`) |
+| DIPINDAHKAN (termasuk jam sesi berubah) | Jadwal dipindah, atau jam sesi berubah | ya untuk pindah jadwal oleh petugas (aturan disetujui: alasan wajib di semua jalur, aturannya milik [04-booking/spec.md](../04-booking/spec.md) §4; belum diterapkan di kode: parameter `?string $reason = null` opsional di `RescheduleAppointment.php:34`); perubahan jam sesi: isian Alasan opsional (aturan disetujui; tidak ada isian alasan di kode sekarang, `SaveSession.php`) |
 | DIBATALKAN oleh petugas | Petugas membatalkan | ya, alasan wajib (`CancelAppointment.php:31-33`) |
 | DIBATALKAN karena belum disetujui sebelum batas waktu | Pembatalan otomatis sistem | tidak; aksi sistem tanpa petugas |
 | DIBATALKAN karena sesi dibatalkan | Sesi dibatalkan dan pendaftaran aktif dibatalkan | ya bila petugas mengisi Alasan (opsional; aturan disetujui, tidak ada isian alasan di kode sekarang) |
@@ -254,11 +255,11 @@ Teks persetujuan data (consent) tidak diubah oleh fitur ini; dampak privasinya d
 | Controller polling jumlah | `app/Http/Controllers/Polling/NotificationCountController.php` |
 | Action | `app/Actions/Notifications/MarkNotificationAsRead.php`, `app/Actions/Notifications/MarkAllNotificationsAsRead.php` |
 | Resource | `app/Http/Resources/NotificationResource.php`, `app/Http/Resources/NotificationUnreadCountResource.php` |
-| Kelas Notification | `app/Notifications/` (12 kelas, §6.2) |
+| Kelas Notification | `app/Notifications/` (13 kelas, §6.2) |
 | Prop opsional | `app/Http/Middleware/HandleInertiaRequests.php:56-58` |
 | Middleware polling | `app/Http/Middleware/KeepFlashDataOnPolling.php`; limiter `app/Providers/AppServiceProvider.php:43-47` |
 | Route | `routes/web.php:53-54`, `routes/polling.php:17-18` |
-| Konfigurasi | `config/clinic.php:58` (`notification_panel_limit` = 20), `config/clinic.php:60` (`polling_requests_per_minute` = 120) |
+| Konfigurasi | `config/clinic.php:70` (`notification_panel_limit` = 20), `config/clinic.php:72` (`polling_requests_per_minute` = 120) |
 | Teks notifikasi | `lang/id/appointments.php`, `lang/id/sessions.php`, `lang/id/follow-ups.php`, `lang/id/delegations.php`, `lang/id/medical-records.php`, `lang/id/manual-reset.php` |
-| Pemicu (pemanggil `notify()`) | `app/Actions/Appointments/{ApproveAppointment,RejectAppointment,CancelAppointment,CancelUndecidedAppointments,RescheduleAppointment}.php`, `app/Actions/Schedules/SaveSession.php`, `app/Actions/MedicalRecords/{SaveFollowUp,RequestMedicalRecordChange,ApproveMedicalChangeRequest,RejectMedicalChangeRequest}.php`, `app/Actions/Assistants/{RequestMedicalEditDelegation,ApproveMedicalEditDelegationRequest,RejectMedicalEditDelegationRequest}.php`, `app/Actions/Auth/IssueManualPasswordReset.php` |
+| Pemicu (pemanggil `notify()`) | `app/Actions/Appointments/{ApproveAppointment,RejectAppointment,CancelAppointment,CancelSessionAppointments,CancelUndecidedAppointments,RescheduleAppointment}.php`, `app/Actions/Schedules/SaveSession.php`, `app/Actions/MedicalRecords/{SaveFollowUp,RequestMedicalRecordChange,ApproveMedicalChangeRequest,RejectMedicalChangeRequest}.php`, `app/Actions/Assistants/{RequestMedicalEditDelegation,ApproveMedicalEditDelegationRequest,RejectMedicalEditDelegationRequest}.php`, `app/Actions/Auth/IssueManualPasswordReset.php` |
 | Sisi WhatsApp saat ini (hanya OTP) | `app/Integrations/WhatsappServiceClient.php`, `app/Jobs/SendPasswordResetOtp.php`, `whatsapp-service/src/server.ts` |

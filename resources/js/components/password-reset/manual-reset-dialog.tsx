@@ -213,12 +213,11 @@ function ManualResetBody({
                         setVerificationMethod(event.target.value)
                     }
                     className="bg-card"
-                    {...errorProps(errors, 'verification_method')}
-                    aria-describedby={
-                        errors.verification_method
-                            ? 'reason-hint verification_method-error'
-                            : 'reason-hint'
-                    }
+                    {...errorProps(
+                        errors,
+                        'verification_method',
+                        'reason-hint',
+                    )}
                 />
                 <InputError
                     id="verification_method-error"
@@ -236,12 +235,7 @@ function ManualResetBody({
                     value={reason}
                     onChange={(event) => setReason(event.target.value)}
                     className="bg-card"
-                    {...errorProps(errors, 'reason')}
-                    aria-describedby={
-                        errors.reason
-                            ? 'reason-hint reason-error'
-                            : 'reason-hint'
-                    }
+                    {...errorProps(errors, 'reason', 'reason-hint')}
                 />
                 <InputError id="reason-error" message={errors.reason} />
             </div>

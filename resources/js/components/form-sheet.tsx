@@ -18,11 +18,24 @@ export type Errors = Partial<Record<string, string>>;
 /** Tinggi kontrol 44px di ponsel, 40px mulai tablet (design/04-components/01-buttons-forms.md §1, §11). */
 export const CONTROL_SIZE = 'h-11 md:h-10';
 
-/** Atribut field yang menautkan pesan error (design/04-components/01-buttons-forms.md §5): `aria-invalid` + `aria-describedby`. */
-export function errorProps(errors: Errors, field: string) {
+/**
+ * Atribut field yang menautkan pesan error (design/04-components/01-buttons-forms.md §5): `aria-invalid` + `aria-describedby`.
+ * `helpIds` (satu id atau daftar) memuat teks bantuan isian; urutan deskripsi galat lalu bantuan dan bantuan tidak hilang saat
+ * ada galat (design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis).
+ */
+export function errorProps(
+    errors: Errors,
+    field: string,
+    helpIds: string | string[] = [],
+) {
+    const ids = [
+        ...(errors[field] ? [`${field}-error`] : []),
+        ...(Array.isArray(helpIds) ? helpIds : [helpIds]),
+    ];
+
     return {
         'aria-invalid': errors[field] ? true : undefined,
-        'aria-describedby': errors[field] ? `${field}-error` : undefined,
+        'aria-describedby': ids.length > 0 ? ids.join(' ') : undefined,
     } as const;
 }
 

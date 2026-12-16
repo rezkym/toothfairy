@@ -15,10 +15,13 @@ class UserPolicy
         return $user->hasAnyRole(['superadmin', 'admin']) && $user->can('users.manage');
     }
 
-    /** Membuat akun: role Superadmin dan izinnya [D-439, D-578]; Admin cabang tidak [D-242 3c, D-244 butir 2]. */
+    /**
+     * Membuat akun: Superadmin (role + izin) [D-439, D-578] atau Admin cabang berlingkup yang membuat akun asisten untuk cabangnya
+     * [D-627]; Admin tanpa cabang ditolak terpusat oleh `Gate::before`.
+     */
     public function create(User $user): bool
     {
-        return $user->hasRole('superadmin') && $user->can('users.manage');
+        return ($user->hasRole('superadmin') || $user->isBranchScopedAdmin()) && $user->can('users.manage');
     }
 
     /**
@@ -66,8 +69,9 @@ class UserPolicy
 
     /**
      * Definisi tunggal "akun di cabangnya" (dipakai juga `ListUsers`): bukan akun sendiri, tidak ber-role admin/superadmin, dan
-     * (dokter dengan pasangan AKTIF di cabang Admin) ATAU (asisten dengan assignment Active di cabang Admin). Memakai relasi yang
-     * sudah dimuat (daftar) atau memuatnya sekali (route tunggal).
+     * (dokter dengan pasangan AKTIF di cabang Admin) ATAU (asisten dengan assignment Active di cabang Admin) ATAU (asisten buatan Admin
+     * untuk cabang itu yang belum pernah punya baris penugasan apa pun, status apa pun) [D-627]. Memakai relasi yang sudah dimuat
+     * (daftar) atau memuatnya sekali (route tunggal).
      */
     private function inBranchScope(User $admin, User $target): bool
     {
@@ -79,7 +83,8 @@ class UserPolicy
         $target->loadMissing(['doctor.activeBranches', 'assistantAssignments']);
 
         return ($target->doctor?->activeBranches->pluck('id')->intersect($branchIds)->isNotEmpty() ?? false)
-            || $target->assistantAssignments->contains(fn ($assignment): bool => $assignment->status === AssignmentStatus::Active && in_array($assignment->branch_id, $branchIds, true));
+            || $target->assistantAssignments->contains(fn ($assignment): bool => $assignment->status === AssignmentStatus::Active && in_array($assignment->branch_id, $branchIds, true))
+            || ($target->assistantAssignments->isEmpty() && in_array($target->created_for_branch_id, $branchIds, true));
     }
 
     /**

@@ -168,7 +168,7 @@ it('BOOK-10, D-142 butir 1, design/04-components/01-buttons-forms.md §1, design
         ->click('@cancel-appointment-confirm')
         ->assertSeeIn('#cancellation_reason-error', 'Alasan pembatalan wajib diisi.')
         ->assertAttribute('#cancellation_reason', 'aria-invalid', 'true')
-        ->assertAttribute('#cancellation_reason', 'aria-describedby', 'cancellation_reason-hint cancellation_reason-error')
+        ->assertAttribute('#cancellation_reason', 'aria-describedby', 'cancellation_reason-error cancellation_reason-hint')
         ->assertScript('document.activeElement.id', 'cancellation_reason')
         ->assertPresent(STAFF_DETAIL_DIALOG)
         ->assertMissing('[data-sonner-toast]');

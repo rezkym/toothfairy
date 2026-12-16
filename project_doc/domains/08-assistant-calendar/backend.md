@@ -17,7 +17,7 @@
 | `staff.calendar.appointments.show` | `GET staff/calendar/appointments/{appointment}` | `CalendarAppointmentController@show` | `whereNumber('appointment')` + `can('viewForStaff', 'appointment')` | JSON detail untuk panel Detail |
 | `staff.calendar.appointments.visit-history` | `GET staff/calendar/appointments/{appointment}/visit-history` | `CalendarVisitHistoryController@index` | `whereNumber('appointment')` + `can('viewForStaff', 'appointment')` + `can('medical-records.view')` | JSON riwayat untuk panel Riwayat |
 
-`routes/staff.php:64–67`. Pemilihan varian: `User::usesAssistantCalendar()` benar untuk pengguna berperan `assistant` yang bukan `doctor`, `admin`, atau `superadmin` (`app/Models/User.php:117–120`). Akun ganda tetap memakai `staff/dashboard`. Pilihan kalender untuk akun ganda: lihat [09-open-items.md](../../09-open-items.md) [OQ-68](../../09-open-items.md#oq-68) (terbuka).
+`routes/staff.php:64–67`. Pemilihan varian: `User::usesAssistantCalendar()` benar untuk pengguna berperan `assistant` yang bukan `doctor`, `admin`, atau `superadmin` (`app/Models/User.php:139–142`). Akun ganda tetap memakai `staff/dashboard`. Pilihan kalender untuk akun ganda: lihat [09-open-items.md](../../09-open-items.md) [OQ-68](../../09-open-items.md#oq-68) (terbuka).
 
 ### Route domain lain yang dipanggil kalender
 
@@ -150,21 +150,21 @@ Whitelist datar: `id, reference_number, source, source_label, status, status_lab
 
 | Kunci `actions` | Benar bila |
 |---|---|
-| `check_in` | status Terdaftar atau Terlambat dan Policy `checkIn` mengizinkan |
-| `call` | status Menunggu, belum ada pasien Sedang Diperiksa di sesi yang sama, dan Policy `startService` mengizinkan |
-| `complete`, `complete_reason` | Sedang Diperiksa dan Policy `complete`; bila tidak, `complete_reason` berisi satu kalimat alasan tombol "Selesai" nonaktif |
-| `mark_no_show` | transisi ke Tidak Hadir termasuk `allowedTransitions()` status sekarang dan Policy `markNoShow` mengizinkan |
-| `restore` | status Terlambat atau Tidak Hadir dan Policy `restore` mengizinkan (`CalendarAppointmentDetailResource.php:86`) |
+| `check_in` | status Terdaftar atau Terlambat, hari sesi (sesi tidak Dibatalkan, saat ini dalam hari sesi), dan Policy `checkIn` mengizinkan |
+| `call` | status Menunggu, hari sesi, belum ada pasien Sedang Diperiksa di sesi yang sama, dan Policy `startService` mengizinkan |
+| `complete`, `complete_reason` | Sedang Diperiksa, sesi tidak Dibatalkan, dan Policy `complete`; bila tidak, `complete_reason` berisi satu kalimat alasan tombol "Selesai" nonaktif. Tidak dibatasi hari sesi |
+| `mark_no_show` | transisi ke Tidak Hadir termasuk `allowedTransitions()` status sekarang, sesi tidak Dibatalkan dan (hari sesi, atau sesi sudah lewat dan status Terdaftar, Terlambat, atau Menunggu), dan Policy `markNoShow` mengizinkan |
+| `restore` | status Terlambat atau Tidak Hadir, hari sesi, dan Policy `restore` mengizinkan |
 | `cancel` | transisi ke Dibatalkan termasuk `allowedTransitions()` dan Policy `cancelForStaff` mengizinkan |
 | `approve`, `reject` | hanya status Menunggu Persetujuan; `approve` juga mensyaratkan `AppointmentSession::isOpenForApproval()` |
-| `reorder` | status ∈ `REORDERABLE_STATUSES` dan izin `queue.manage` |
+| `reorder` | status ∈ `REORDERABLE_STATUSES`, sesi tidak Dibatalkan, dan izin `queue.manage`. Tidak dibatasi hari sesi |
 | `reschedule` | status ∈ `STAFF_MOVABLE_STATUSES`, izin sama dengan kotak, bukan dokter murni, tanpa pengganti menunggu |
 
-Aturan aksi yang disetujui (belum diterapkan di kode) tercantum di [spec.md §4.7](spec.md#47-aksi-dari-kalender). Flag di JSON detail dan props kotak harus mengikuti batas hari sesi yang diperpanjang, pengecualian Tandai Tidak Hadir dan Pindah jadwal bagi pasien tersisa setelah sesi lewat, serta aturan Panggil. Saat ini `CalendarAppointmentDetailResource.php:75–94` tidak memeriksa hari sesi; `call` hanya menimbang pasien Sedang Diperiksa di sesi yang sama (`:77,82`). Flag kotak dari `AssistantCalendarResource.php:137–144` juga tidak memeriksa hari sesi. Pekerjaan kode terpisah tercatat di [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah). Simpanan wizard yang disetujui ikut cek versi ([spec.md](spec.md) §4.11 butir 8) juga belum ada; JSON wizard tidak memuat versi.
+Aturan aksi tercantum di [spec.md §4.7](spec.md#47-aksi-dari-kalender). Flag di JSON detail sudah mengikuti batas hari sesi yang diperpanjang, pengecualian Tandai Tidak Hadir bagi pasien tersisa setelah sesi lewat, dan sesi Dibatalkan (D-636): `CalendarAppointmentDetailResource` memanggil predikat `EnsureSessionAllowsQueueAction::allowsDayBoundAction` dan `allowsNoShow`, yang sama dengan penjaga di Action antrean ([../05-queue/backend.md](../05-queue/backend.md#3-action)), tanpa query tambahan (sesi dan cabang sudah dimuat). Flag `cancel` dan `reschedule` tidak diubah. Belum dikerjakan: `call` hanya menimbang pasien Sedang Diperiksa di sesi yang sama (aturan Panggil lintas sesi); Pindah jadwal bagi pasien tersisa; flag kotak dari `AssistantCalendarResource.php:137–144` juga belum memeriksa hari sesi. Pekerjaan kode terpisah tercatat di [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah). Simpanan wizard yang disetujui ikut cek versi ([spec.md](spec.md) §4.11 butir 8) juga belum ada; JSON wizard tidak memuat versi.
 
 Server menentukan alasan tombol Selesai nonaktif dari status atau Policy; kelengkapan catatan medis tidak diuji. Jadwal lama pada permintaan pindah dimuat eager (`rescheduledFromAppointment.session.doctor|branch`) hanya untuk status Menunggu Persetujuan.
 
-Bagian keterlambatan menurut kode sekarang: `actions.check_in` dan `actions.restore` memuat status Terlambat (`CalendarAppointmentDetailResource.php:81,86`), `reschedule_from.replaced` berlaku untuk asal Terdaftar atau Terlambat (`:118`), dan `complete_reason` untuk Terdaftar atau Terlambat bernilai `not_checked_in` (`:132`). **Disetujui, belum di kode:** JSON detail membawa data penanda jadwal mundur dan lewat jam praktik sesi pendaftaran itu ([ui-panels.md](ui-panels.md) §3.10). Nama kunci ditetapkan di tiket.
+Bagian keterlambatan menurut kode sekarang: `actions.check_in` dan `actions.restore` memuat status Terlambat pada hari sesi (`CalendarAppointmentDetailResource.php:87,92`), `reschedule_from.replaced` berlaku untuk asal Terdaftar atau Terlambat (`:124`), dan `complete_reason` untuk Terdaftar atau Terlambat bernilai `not_checked_in` (`:144`), kecuali pada sesi Dibatalkan. **Disetujui, belum di kode:** JSON detail membawa data penanda jadwal mundur dan lewat jam praktik sesi pendaftaran itu ([ui-panels.md](ui-panels.md) §3.10). Nama kunci ditetapkan di tiket.
 
 ### JSON wizard (`CalendarWizardResource`)
 
@@ -191,7 +191,7 @@ Pesan server yang tampil di kalender (bahasa Indonesia, `lang/id/`):
 | `appointments.calendar.reschedule_from.replaced` | "Jadwal lama dibatalkan bila permintaan ini disetujui." | catatan jadwal lama |
 | `queue.calendar.wizard_reason.no_visit` | "Catatan pemeriksaan bisa diisi setelah pasien dipanggil." | wizard nonaktif |
 | `queue.calendar.wizard_reason.forbidden` | "Anda tidak punya akses ke kunjungan ini." | wizard nonaktif |
-| `queue.calendar.complete_reason.*` | `forbidden`, `waiting`, `not_checked_in`, `completed`, `no_show`, `pending_approval`, `rejected`, `cancelled` (teks di `lang/id/queue.php`) | alasan tombol Selesai nonaktif |
+| `queue.calendar.complete_reason.*` | `forbidden`, `waiting`, `not_checked_in`, `completed`, `no_show`, `pending_approval`, `rejected`, `cancelled`, `session_cancelled` ("Sesi ini sudah dibatalkan."; dipakai bagi pasien yang belum selesai pada sesi Dibatalkan; teks di `lang/id/queue.php`) | alasan tombol Selesai nonaktif |
 
 Kode HTTP yang ditangani kalender di klien:
 

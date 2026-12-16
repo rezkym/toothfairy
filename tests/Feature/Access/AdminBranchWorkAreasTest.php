@@ -9,8 +9,8 @@ use App\Models\DoctorBranch;
 use App\Models\Patient;
 use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
-use App\Models\SystemSetting;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -22,7 +22,9 @@ use Inertia\Testing\AssertableInertia as Assert;
 */
 
 beforeEach(function () {
-    SystemSetting::factory()->create(['key' => 'default_session_capacity', 'value' => 9]);
+    // Jam beku di siang hari WIB: sesi berjalan (now() ± 15 menit) dan filter hari zona klinik tidak menyeberang tengah malam (catatan G2-cabang, 16 Des 00.06 WIB).
+    // Tahunnya 2030, bukan dekat 2036-11-10: batas bulan pemesanan (`booking_horizon_months`) 12, dan jadwal rutin Senin baru akan menerbitkan sesi yang beririsan dengan sesi manual 2036-11-10.
+    $this->travelTo(CarbonImmutable::parse('2030-06-12 03:00:00', 'UTC'));
     $this->branchA = Branch::factory()->create(['name' => 'Cabang Alpha']);
     $this->branchB = Branch::factory()->create(['name' => 'Cabang Beta']);
     $this->doctorA = Doctor::factory()->create(['display_name' => 'drg. Alpha']);
@@ -89,7 +91,7 @@ it('D-242 (2): detail, batal, dan ubah jadwal pendaftaran cabang Admin; cabang l
     $this->actingAs($this->adminA)->get(route('staff.appointments.show', $own))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('appointment.id', $own->id));
     $this->get(route('staff.appointments.show', $foreign))->assertNotFound();
-    $this->post(route('staff.appointments.reschedule', $own), ['appointment_session_id' => $target->id])->assertSessionHasNoErrors();
+    $this->post(route('staff.appointments.reschedule', $own), ['appointment_session_id' => $target->id, 'reason' => 'Alasan uji'])->assertSessionHasNoErrors();
     $replacement = Appointment::query()->where('rescheduled_from_appointment_id', $own->id)->first();
     expect($replacement?->appointment_session_id)->toBe($target->id);
     $this->post(route('staff.appointments.cancel', $replacement), ['cancellation_reason' => 'Pasien berhalangan'])->assertSessionHasNoErrors();
@@ -215,6 +217,7 @@ it('D-242 (2): membuat sesi, jadwal rutin, dan pengecualian hanya untuk praktik 
     $session = fn (Doctor $doctor, Branch $branch): array => ['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'date' => '2036-11-10', 'start_time' => '08:00', 'end_time' => '08:30', 'capacity' => 5];
     $schedule = fn (Doctor $doctor, Branch $branch): array => ['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'day_of_week' => 1, 'start_time' => '08:00', 'end_time' => '10:00', 'session_duration_minutes' => 30, 'default_capacity' => 5, 'is_active' => true];
     $exception = fn (Doctor $doctor, Branch $branch): array => ['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'date' => '2036-11-10', 'reason' => null];
+    $this->doctorA->update(['late_after_minutes' => 15]); // PK-24, D-648: toleransi terisi agar form Tambah jadwal dan Buat sesi manual tidak memintanya
 
     $this->actingAs($this->adminA);
     $this->post(route('staff.sessions.store'), $session($this->doctorA, $this->branchA))->assertSessionHasNoErrors()->assertRedirect();

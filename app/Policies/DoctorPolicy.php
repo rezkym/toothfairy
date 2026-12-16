@@ -16,20 +16,37 @@ class DoctorPolicy
         return $user->hasAnyRole(['superadmin', 'admin']) && $user->can('branches.manage');
     }
 
-    /** Tambah dokter, hubungkan cabang (set penuh), dan status global: khusus role Superadmin dan izinnya [D-242 butir 3b, D-439, D-578]. */
+    /**
+     * Tambah dokter: Superadmin atau Admin cabang berlingkup, dengan izin `branches.manage` [D-439, D-578, D-628]. Cabang praktik dokter baru
+     * dibatasi ke cabang yang dipegang Admin oleh `StoreDoctorRequest`.
+     */
     public function create(User $user): bool
     {
-        return $user->hasRole('superadmin') && $user->can('branches.manage');
+        return ($user->hasRole('superadmin') || $user->isBranchScopedAdmin()) && $user->can('branches.manage');
     }
 
-    public function updateBranches(User $user, Doctor $doctor): bool
+    /**
+     * Hubungkan/lepas dokter dengan cabang (set penuh) [D-628 butir 2]: Superadmin semua dokter; Admin hanya dokter yang terlihat di
+     * daftarnya (ada pasangan, aktif maupun nonaktif, di cabang yang ia pegang), lainnya 404; hubungan dengan cabang lain tak disentuh.
+     */
+    public function updateBranches(User $user, Doctor $doctor): Response
     {
-        return $this->create($user);
+        if (! $this->viewAny($user)) {
+            return Response::deny();
+        }
+
+        if ($user->hasRole('superadmin')) {
+            return Response::allow();
+        }
+
+        return DoctorBranch::query()->where('doctor_id', $doctor->id)->whereIn('branch_id', $user->adminBranches()->select('branches.id'))->exists()
+            ? Response::allow() : Response::denyAsNotFound();
     }
 
+    /** Status global dokter: khusus role Superadmin dan izinnya [D-242 butir 3b, D-439, D-578, D-628]. */
     public function updateStatus(User $user, Doctor $doctor): bool
     {
-        return $this->create($user);
+        return $user->hasRole('superadmin') && $user->can('branches.manage');
     }
 
     /**

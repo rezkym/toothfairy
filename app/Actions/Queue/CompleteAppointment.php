@@ -12,7 +12,10 @@ use Illuminate\Support\Facades\Gate;
 
 class CompleteAppointment
 {
-    public function __construct(private readonly RecordAppointmentEvent $recordAppointmentEvent) {}
+    public function __construct(
+        private readonly RecordAppointmentEvent $recordAppointmentEvent,
+        private readonly EnsureSessionAllowsQueueAction $ensureSessionAllowsQueueAction,
+    ) {}
 
     public function handle(Appointment $appointment, User $actor): Appointment
     {
@@ -22,6 +25,7 @@ class CompleteAppointment
             $currentAppointment = Appointment::query()->findOrFail($appointment->id);
             $currentAppointment->setRelation('session', $session);
             Gate::forUser($actor)->authorize('complete', $currentAppointment);
+            $this->ensureSessionAllowsQueueAction->ensureNotCancelled($session);
             $currentAppointment->status->ensureCanTransitionTo(AppointmentStatus::Completed);
             // D-147: visit wajib ada sejak panggil; data tidak konsisten digagalkan, bukan dibuat ulang.
             $visit = $currentAppointment->visit()->firstOrFail();

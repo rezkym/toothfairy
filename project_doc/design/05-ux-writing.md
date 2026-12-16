@@ -58,7 +58,7 @@ Aturan tambahan:
 
 ### 3.2 "Kode OTP"
 
-- Sebutan untuk pasien di layar, di pesan, dan di teks gagal adalah **"Kode OTP"** (keputusan user: "OTP" sudah menjadi bahasa yang dipahami pengguna). Contoh benar: label isian "Kode OTP" (`resources/js/pages/auth/verify-otp.tsx:125`), diuji `resources/js/pages/auth/verify-otp.test.tsx:85`.
+- Sebutan untuk pasien di layar, di pesan, dan di teks gagal adalah **"Kode OTP"** (keputusan user: "OTP" sudah menjadi bahasa yang dipahami pengguna). Contoh benar: label isian "Kode OTP" (`resources/js/pages/auth/verify-otp.tsx:167`), diuji `resources/js/pages/auth/verify-otp.test.tsx:85`.
 - "Kode verifikasi" tidak dipakai.
 - Istilah "pengiriman OTP" dipakai untuk statistik admin ("{n} pengiriman OTP gagal dalam 24 jam terakhir", `resources/js/components/admin/whatsapp-status-card.tsx:257–261`); pemilik teksnya: [../domains/11-admin-settings/ui.md](../domains/11-admin-settings/ui.md) dan [../domains/12-whatsapp-service/ui.md](../domains/12-whatsapp-service/ui.md).
 - Layar dan test memakai "Kode OTP" sekarang; tidak ada pekerjaan kode terkait.
@@ -278,7 +278,7 @@ Waktu notifikasi ditampilkan relatif untuk hari ini atau kemarin dan dalam forma
 
 ### 14.3 Petunjuk privasi di kolom alasan teks bebas
 
-Setiap kolom alasan teks bebas yang nilainya tampil di audit log memakai satu kalimat petunjuk persis: **"Jangan menulis NIK, alamat, atau data medis."** Kalimat berupa teks bantu kecil di bawah kolom Alasan dan terhubung ke kolom lewat `aria-describedby` (urutan: [06-accessibility.md](06-accessibility.md) §Nama aksesibel, field, dan perubahan dinamis). Berlaku di: reset password manual, pembatalan pendaftaran oleh petugas, pemindahan pasien, pengecualian jadwal, dan ganti nomor HP admin. Test per domain: [../domains/01-auth-account/tests.md](../domains/01-auth-account/tests.md) §2, [../domains/04-booking/tests.md](../domains/04-booking/tests.md) §2, [../domains/03-schedule-sessions/tests.md](../domains/03-schedule-sessions/tests.md) §2. Alasan petugas yang ikut dikirim ke pasien lewat WhatsApp: [../domains/09-notifications/ui.md](../domains/09-notifications/ui.md) dan [../domains/12-whatsapp-service/ui.md](../domains/12-whatsapp-service/ui.md).
+Setiap kolom alasan teks bebas yang nilainya tampil di audit log memakai satu kalimat petunjuk persis: **"Jangan menulis NIK, alamat, atau data medis."** Kalimat berupa teks bantu kecil di bawah kolom Alasan dan terhubung ke kolom lewat `aria-describedby` (urutan: [06-accessibility.md](06-accessibility.md) §Nama aksesibel, field, dan perubahan dinamis). Berlaku di: reset password manual, pembatalan pendaftaran oleh petugas, pemindahan pasien, pengecualian jadwal, pengecualian jam buka cabang, dan ganti nomor HP admin. Test per domain: [../domains/01-auth-account/tests.md](../domains/01-auth-account/tests.md) §2, [../domains/04-booking/tests.md](../domains/04-booking/tests.md) §2, [../domains/03-schedule-sessions/tests.md](../domains/03-schedule-sessions/tests.md) §2. Alasan petugas yang ikut dikirim ke pasien lewat WhatsApp: [../domains/09-notifications/ui.md](../domains/09-notifications/ui.md) dan [../domains/12-whatsapp-service/ui.md](../domains/12-whatsapp-service/ui.md).
 
 ### 14.4 Arahan di detail kunjungan pasien
 
@@ -318,7 +318,7 @@ Semua tanggal dan jam dikonversi ke **zona cabang** (`branch_timezone` dari Reso
 
 ### 15.2 Cakupan aturan format tanggal
 
-Aturan di atas berlaku untuk **tanggal dan jam yang dibaca pengguna**. Di luar cakupan: atribut internal komponen (mis. `data-day` di `calendar.tsx:194`), kunci tanggal internal (`queue-today.ts:17–24`, `session-options.ts:103–116`), dan pemisah ribuan pada laporan dan skala odontogram (format angka tersendiri, §15.3). Format bulan pendek di dropdown kalender kit: §7 (belum diterapkan di kode; pekerjaan terpisah).
+Aturan di atas berlaku untuk **tanggal dan jam yang dibaca pengguna**. Di luar cakupan: atribut internal komponen (mis. `data-day` di `calendar.tsx:194`), kunci tanggal internal (`queue-today.ts:17–24`, `session-options.ts:107–121`), dan pemisah ribuan pada laporan dan skala odontogram (format angka tersendiri, §15.3). Format bulan pendek di dropdown kalender kit: §7 (belum diterapkan di kode; pekerjaan terpisah).
 
 ### 15.3 Angka, nomor antrean, nomor HP
 

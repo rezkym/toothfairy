@@ -5,6 +5,7 @@ namespace App\Actions\Appointments;
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
+use App\Models\Patient;
 use App\Models\User;
 use App\Notifications\AppointmentRescheduled;
 use Illuminate\Support\Facades\DB;
@@ -34,8 +35,11 @@ class RescheduleAppointment
     {
         return DB::transaction(function () use ($appointment, $actor, $target, $byStaff, $reason): Appointment {
             // domains/04-booking/data.md §3: kedua sesi dikunci dalam satu SELECT urut id agar tidak deadlock.
-            $sessions = AppointmentSession::query()->with(['doctor', 'branch'])
+            $sessions = AppointmentSession::query()
                 ->whereKey([$appointment->appointment_session_id, $target->id])->orderBy('id')->lockForUpdate()->get();
+            // D-631: baris pasien dikunci segera sesudah kedua sesi, sebelum bacaan biasa lain (snapshot REPEATABLE READ).
+            Patient::query()->lockForUpdate()->findOrFail($appointment->patient_id);
+            $sessions->load(['doctor', 'branch']);
             $originalSession = $sessions->findOrFail($appointment->appointment_session_id);
             $original = Appointment::query()->with('patient.accountUser')->findOrFail($appointment->id);
             $original->setRelation('session', $originalSession);
@@ -46,9 +50,10 @@ class RescheduleAppointment
             }
 
             $targetSession = $sessions->findOrFail($target->id);
+            // D-500: pendaftaran asal tidak dihitung pada pemeriksaan jam beririsan pengganti; pendaftaran aktif lain tetap dihitung.
             $replacement = $byStaff
-                ? $this->createStaffAppointment->handle($actor, $original->patient, $targetSession)
-                : $this->createOnlineAppointment->handle($actor, $original->patient, $targetSession);
+                ? $this->createStaffAppointment->handle($actor, $original->patient, $targetSession, [$original->id])
+                : $this->createOnlineAppointment->handle($actor, $original->patient, $targetSession, [$original->id]);
             $replacement->update(['rescheduled_from_appointment_id' => $original->id]);
 
             if ($byStaff) {

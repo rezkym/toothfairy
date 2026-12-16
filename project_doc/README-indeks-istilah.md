@@ -43,7 +43,7 @@ Jumlah baris: 307.
 | Bar atas | istilah komponen | [design/04/04-data-table Bar atas, pencarian, dan Reset](design/04-components/04-data-table.md#bar-atas-pencarian-dan-reset) |
 | Baris kosong tabel | istilah komponen | [design/04/03-tables-lists Tabel dan bingkai gulir](design/04-components/03-tables-lists.md#tabel-dan-bingkai-gulir) |
 | Baris per halaman | istilah komponen | [design/04/04-data-table Baris per halaman](design/04-components/04-data-table.md#baris-per-halaman) |
-| Batas bisnis bawaan | istilah | [03-schedule-sessions/spec 6. Istilah & enum](domains/03-schedule-sessions/spec.md#6-istilah--enum) |
+| Batas maksimal kuota | istilah | [03-schedule-sessions/spec 6. Istilah & enum](domains/03-schedule-sessions/spec.md#6-istilah--enum) |
 | Batas gusi (garis merah) | istilah | [07-odontogram/spec 6.8 Istilah periodontal](domains/07-odontogram/spec.md#68-istilah-periodontal) |
 | Bilah aksi pilihan | istilah komponen | [design/04/04-data-table Aksi massal](design/04-components/04-data-table.md#aksi-massal) |
 | Bingkai tabel | istilah komponen | [design/04/03-tables-lists Tabel dan bingkai gulir](design/04-components/03-tables-lists.md#tabel-dan-bingkai-gulir) |
@@ -144,7 +144,7 @@ Jumlah baris: 307.
 | Kunjungan terakhir | istilah | [01-auth-account/spec 6. Istilah & enum](domains/01-auth-account/spec.md#6-istilah--enum) |
 | Kuota / kapasitas | istilah | [03-schedule-sessions/spec 6. Istilah & enum](domains/03-schedule-sessions/spec.md#6-istilah--enum) |
 | Kuota awal cabang | istilah | [03-schedule-sessions/spec 6. Istilah & enum](domains/03-schedule-sessions/spec.md#6-istilah--enum) |
-| Kuota default sesi | istilah | [11-admin-settings/spec 6. Istilah & enum](domains/11-admin-settings/spec.md#6-istilah--enum) |
+| Kuota per cabang | istilah | [11-admin-settings/spec 6. Istilah & enum](domains/11-admin-settings/spec.md#6-istilah--enum) |
 | Label kiri sesi | istilah | [08-assistant-calendar/spec 6. Istilah & enum](domains/08-assistant-calendar/spec.md#6-istilah--enum) |
 | Label status | label UI | [design/05-ux-writing 13. Label status](design/05-ux-writing.md#13-label-status) |
 | Lampiran | istilah | [06-clinical-records/spec 6. Istilah & enum](domains/06-clinical-records/spec.md#6-istilah--enum) |

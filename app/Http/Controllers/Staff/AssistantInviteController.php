@@ -15,6 +15,7 @@ use App\Http\Resources\BranchOptionResource;
 use App\Http\Resources\StaffAssistantResource;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorAssistantInvite;
+use App\Support\AssistantClashWarning;
 use App\Support\ListSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -63,10 +64,10 @@ class AssistantInviteController extends Controller
         ], 201, ['Cache-Control' => 'no-store']);
     }
 
-    public function accept(AcceptAssistantInviteRequest $request, AcceptAssistantInvite $acceptAssistantInvite): RedirectResponse
+    public function accept(AcceptAssistantInviteRequest $request, AcceptAssistantInvite $acceptAssistantInvite, AssistantClashWarning $assistantClashWarning): RedirectResponse
     {
-        $acceptAssistantInvite->handle($request->validated('code'), $request->user());
-        Inertia::flash('toast', ['type' => 'success', 'message' => trans('assistants.accepted')]);
+        $assignment = $acceptAssistantInvite->handle($request->validated('code'), $request->user());
+        Inertia::flash('toast', AssistantClashWarning::toast(trans('assistants.accepted'), $assistantClashWarning->forAcceptedInvite($assignment, $request->user())));
 
         return back();
     }

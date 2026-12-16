@@ -17,18 +17,25 @@ class CreateOnlineAppointment
         private readonly GenerateAppointmentReference $generateAppointmentReference,
         private readonly RecordAppointmentEvent $recordAppointmentEvent,
         private readonly EnsureAppointmentSessionAvailable $ensureAppointmentSessionAvailable,
+        private readonly EnsureNoOverlappingAppointment $ensureNoOverlappingAppointment,
     ) {}
 
-    public function handle(User $owner, Patient $patient, AppointmentSession $session): Appointment
+    /** @param list<int> $excludedAppointmentIds pendaftaran yang tidak dihitung pada pemeriksaan jam beririsan (asal yang sedang dipindah, D-500) */
+    public function handle(User $owner, Patient $patient, AppointmentSession $session, array $excludedAppointmentIds = []): Appointment
     {
-        return DB::transaction(function () use ($owner, $patient, $session): Appointment {
-            $currentSession = AppointmentSession::query()->with('branch')->lockForUpdate()->whereKey($session->id)->firstOrFail();
-            $currentPatient = Patient::query()->whereKey($patient->id)->firstOrFail();
+        return DB::transaction(function () use ($owner, $patient, $session, $excludedAppointmentIds): Appointment {
+            $currentSession = AppointmentSession::query()->lockForUpdate()->whereKey($session->id)->firstOrFail();
+            // D-631: baris pasien dikunci segera sesudah sesi, sebelum bacaan biasa lain (snapshot REPEATABLE READ).
+            $currentPatient = Patient::query()->whereKey($patient->id)->lockForUpdate()->firstOrFail();
+            $currentSession->load('branch');
             if (! $owner->ownsPatient($currentPatient)) {
                 throw ValidationException::withMessages(['patient_id' => __('appointments.patient_unavailable')]);
             }
 
             $this->ensureAppointmentSessionAvailable->handle($currentPatient, $currentSession);
+            $this->ensureNoOverlappingAppointment->handle(
+                $currentPatient, $currentSession->starts_at, $currentSession->ends_at, $excludedAppointmentIds, EnsureNoOverlappingAppointment::PATIENT_MESSAGE,
+            );
 
             $appointment = $currentSession->appointments()->create([
                 'patient_id' => $currentPatient->id,

@@ -250,7 +250,7 @@ it('QUEUE-05/07, domains/05-queue/spec.md §3 QUEUE-12 (dulu Q44), D-152, D-154 
     $page->keys("@mark-no-show-{$lina->id}", ['Enter'])
         ->assertPresent(NO_SHOW_DIALOG)
         ->assertSeeIn(NO_SHOW_DIALOG, 'Tandai Lina Marlina tidak hadir?')
-        ->assertSeeIn(NO_SHOW_DIALOG, 'Kuota sesi tetap terpakai. Pasien bisa dipulihkan ke antrean nanti.')
+        ->assertSeeIn(NO_SHOW_DIALOG, 'Tempat pasien di kuota sesi langsung dibuka kembali. Pasien bisa dipulihkan ke antrean nanti.')
         ->assertScript('document.activeElement.dataset.test', 'mark-no-show-back')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
         // Escape saat dialog masih beranimasi tidak menutupnya (D-111 b): tunggu animasi selesai.
@@ -393,6 +393,90 @@ it('QUEUE-08, D-152, D-154 butir 3, design/04-components/01-buttons-forms.md §5
         ->assertMissing('[data-sonner-toast]');
 
     expect($lina->refresh()->status)->toBe(AppointmentStatus::NoShow);
+});
+
+const FULL_FOCUS_BACK = '[data-test="restore-full-back"]';
+const FULL_MESSAGE = 'Kuota sesi ini sudah penuh. Konfirmasi untuk tetap memulihkan Lina Marlina ke antrean.';
+
+it('D-640, D-639, domains/05-queue/ui.md §3, design/04-components/05-overlays-feedback.md §1, D-114: Pulihkan saat sesi penuh — konfirmasi "Sesi sudah penuh" (pesan server sekali, fokus awal Kembali, Esc tanpa perubahan), "Tetap pulihkan" mempertahankan posisi pilihan dan melewati kuota', function () {
+    $session = queueSession(queueFixture());
+    $session->update(['capacity' => 2]);
+    $lina = queueRow($session, AppointmentStatus::NoShow, 1, 'Lina Marlina');
+    $budi = queueRow($session, AppointmentStatus::Waiting, 2, 'Budi Santoso', ['checked_in_at' => now()]);
+    $ani = queueRow($session, AppointmentStatus::Registered, 3, 'Ani Lestari');
+
+    $page = queuePage();
+    queueMenuItem($page, $lina, 'Pulihkan ke antrean')->assertPresent(RESTORE_DIALOG);
+    $page->click('#after_appointment_id')->click('[role="option"]:has-text("Setelah nomor 2 · Budi Santoso")')
+        ->keys('@restore-confirm', ['Enter'])
+        ->assertSeeIn(RESTORE_DIALOG, 'Sesi sudah penuh')
+        ->assertSeeIn(RESTORE_DIALOG, FULL_MESSAGE)
+        ->assertScript('document.activeElement.dataset.test', 'restore-full-back')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+        ->assertMissing('@restore-error')
+        ->assertMissing('[data-sonner-toast]')
+        ->assertScript('() => document.querySelectorAll(\'[role="dialog"] [role="alert"]\').length', 0)
+        ->assertScript('() => document.querySelector(\'[data-test="restore-dialog"]\').textContent.split('.json_encode(FULL_MESSAGE).').length - 1', 1);
+    expect($lina->refresh()->status)->toBe(AppointmentStatus::NoShow);
+
+    // Esc menutup tanpa perubahan (D-640); posisi pilihan hilang bersama dialog, dibuka lagi mulai dari "Paling akhir".
+    $page->keys(RESTORE_DIALOG, ['Escape'])->assertMissing(RESTORE_DIALOG);
+    expect($lina->refresh()->status)->toBe(AppointmentStatus::NoShow)->and($lina->sort_order)->toBe(1);
+
+    queueMenuItem($page, $lina, 'Pulihkan ke antrean')->assertPresent(RESTORE_DIALOG);
+    $page->click('#after_appointment_id')->click('[role="option"]:has-text("Setelah nomor 2 · Budi Santoso")')
+        ->click('@restore-confirm')->assertPresent(FULL_FOCUS_BACK);
+    $page->keys('@restore-full-confirm', ['Enter'])
+        ->assertSeeIn('[data-sonner-toast]', 'Pasien Lina Marlina (nomor 1) dikembalikan ke antrean.')
+        ->assertMissing(RESTORE_DIALOG)
+        ->assertSeeIn("@queue-row-{$lina->id}", 'Menunggu');
+
+    expect($lina->refresh()->status)->toBe(AppointmentStatus::Waiting)->and($lina->sort_order)->toBe(3)
+        ->and($ani->refresh()->sort_order)->toBe(4)->and($budi->refresh()->sort_order)->toBe(2);
+});
+
+it('D-640, design/03-layout-navigation.md §6, design/04-components/01-buttons-forms.md §1, NFR-01 K1 (D-111): 390/768/1440 — dialog "Sesi sudah penuh" di dalam layar tanpa scroll horizontal, tombol 44/40px, pesan tidak terpotong', function () {
+    $session = queueSession(queueFixture());
+    $session->update(['capacity' => 2]);
+    $noShow = queueRow($session, AppointmentStatus::NoShow, 1, 'Lina Marlina');
+    queueRow($session, AppointmentStatus::Waiting, 2, 'Budi Santoso', ['checked_in_at' => now()]);
+    queueRow($session, AppointmentStatus::Registered, 3, 'Ani Lestari');
+
+    $measure = <<<'JS'
+        () => {
+            const height = (selector) => Math.round(document.querySelector(selector).getBoundingClientRect().height);
+            const dialog = document.querySelector('[data-test="restore-dialog"]');
+            const rect = dialog.getBoundingClientRect();
+
+            return {
+                overflow: document.documentElement.scrollWidth > window.innerWidth,
+                inside: rect.left >= 0 && rect.right <= window.innerWidth && rect.top >= 0 && rect.bottom <= window.innerHeight,
+                width: Math.round(rect.width),
+                buttons: ['[data-test="restore-full-back"]', '[data-test="restore-full-confirm"]'].map(height),
+                clipped: [...dialog.querySelectorAll('h2, p, button')].filter((el) => el.scrollWidth > el.clientWidth + 1).length,
+                animations: dialog.getAnimations().length,
+            };
+        }
+        JS;
+
+    $page = null;
+    foreach ([[390, 844], [768, 1024], [1440, 900]] as [$width, $height]) {
+        $control = $width < 768 ? 44 : 40;
+        $page = ($page ?? visit('/staff/queue'))->resize($width, $height)->refresh()->assertNoJavaScriptErrors();
+        queueMenuItem($page, $noShow, 'Pulihkan ke antrean')->assertPresent(RESTORE_DIALOG)->click('@restore-confirm')
+            ->assertSeeIn(RESTORE_DIALOG, 'Sesi sudah penuh')->assertPresent(FULL_FOCUS_BACK)
+            ->assertScript("document.querySelector('[data-test=\"restore-dialog\"]').getAnimations().length === 0", true);
+
+        $m = $page->script($measure);
+        expect($m['overflow'])->toBeFalse("lebar {$width}: tanpa scroll horizontal")
+            ->and($m['inside'])->toBeTrue("lebar {$width}: dialog di dalam layar")
+            ->and($m['width'])->toBeLessThanOrEqual(480, "lebar {$width}: dialog ≤480px")
+            ->and($m['buttons'])->toBe([$control, $control], "lebar {$width}: tombol dialog")
+            ->and($m['clipped'])->toBe(0, "lebar {$width}: tanpa teks terpotong");
+        $page->keys(RESTORE_DIALOG, ['Escape'])->assertMissing(RESTORE_DIALOG);
+    }
+
+    expect($noShow->refresh()->status)->toBe(AppointmentStatus::NoShow);
 });
 
 it('QUEUE-02, D-153, D-154 butir 4–7, domains/05-queue/ui.md §3, D-114: mode "Atur urutan" dengan keyboard — naik/turun, fokus ikut baris, aksi lain nonaktif beralasan, alasan wajib, simpan → toast + urutan + DB, fokus kembali', function () {

@@ -18,7 +18,8 @@ use Spatie\Activitylog\Models\Activity;
 | Admin melihat hanya dokter yang praktik di cabangnya dan hanya cabang miliknya; mengaktif/nonaktifkan pasangan
 | `doctor_branches.is_active` DI CABANGNYA saja lewat route per cabang (bukan set penuh Superadmin), dengan penolakan yang sama
 | seperti D-222 butir 1 (jadwal rutin aktif, pendaftaran belum selesai di cabang itu), diaudit di log `access` dengan cabang;
-| tidak menambah dokter, tidak mengubah status global, tidak menghubungkan cabang baru; Superadmin dan pemegang non-Admin tidak berubah.
+| tidak mengubah status global; tambah dokter dan set cabang praktik dalam lingkupnya (D-628) diuji di AdminBranchDoctorRightsTest;
+| Superadmin dan pemegang non-Admin tidak berubah.
 */
 
 beforeEach(function () {
@@ -172,10 +173,8 @@ it('P9, D-222: setelah dinonaktifkan Admin tidak dapat mengoperasikan pasangan i
 
 // ---------------------------------------------------------------- yang tidak boleh dilakukan Admin
 
-it('D-242 (3b): Admin tidak boleh menambah dokter, mengubah status dokter global, atau menghubungkan cabang (set penuh) — 403', function () {
-    $this->actingAs($this->adminA)->postJson('/admin/doctors', ['name' => 'Dokter Baru'])->assertForbidden();
-    $this->putJson("/admin/doctors/{$this->doctorA->id}/branches", ['branch_ids' => [$this->branchA->id, $this->branchB->id]])->assertForbidden();
-    $this->patchJson("/admin/doctors/{$this->doctorA->id}/status", ['is_active' => false])->assertForbidden();
+it('D-242 (3b), D-628: Admin tidak boleh mengubah status dokter global — 403; tambah dokter dan cabang praktik berlaku di lingkup cabangnya (AdminBranchDoctorRightsTest)', function () {
+    $this->actingAs($this->adminA)->patchJson("/admin/doctors/{$this->doctorA->id}/status", ['is_active' => false])->assertForbidden();
 
     expect($this->doctorA->refresh()->is_active)->toBeTrue()->and(Doctor::query()->count())->toBe(3)
         ->and(DoctorBranch::query()->where('doctor_id', $this->doctorA->id)->count())->toBe(1);
@@ -205,6 +204,7 @@ it('P4, D-222, D-439, D-555: Superadmin memakai set penuh dan status global (rou
 });
 
 it('D-85, P5: toleransi keterlambatan tidak berubah — Admin tetap boleh mengubah dokter di cabangnya, tidak di cabang lain', function () {
+    PracticeSchedule::factory()->create(['doctor_id' => $this->doctorBoth->id, 'branch_id' => $this->branchA->id]); // PK-24, D-648: toleransi perlu batas
     $this->actingAs($this->adminA)->patch(route('staff.doctors.late-tolerance.update', $this->doctorBoth), ['late_after_minutes' => 25])->assertSessionHasNoErrors();
     expect($this->doctorBoth->refresh()->late_after_minutes)->toBe(25);
     $this->patch(route('staff.doctors.late-tolerance.update', $this->doctorB), ['late_after_minutes' => 25])->assertNotFound();

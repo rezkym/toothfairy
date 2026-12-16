@@ -23,6 +23,7 @@ import type {
     SessionDoctor,
 } from '@/components/sessions/session-options';
 import Sessions from '@/pages/staff/sessions/index';
+import type { BranchQuota } from '@/types';
 
 const { pageState } = vi.hoisted(() => ({
     pageState: { url: '/staff/sessions?date=2036-11-10' },
@@ -77,6 +78,12 @@ afterEach(() => {
 
 const DATE = '2036-11-10';
 
+/** Kuota cabang untuk form (D-626): Cempaka kuota awal 9, batas 12; Dahlia kuota awal 4, batas 8. */
+const QUOTAS: BranchQuota[] = [
+    { branch_id: 1, initial_capacity: 9, max_capacity: 12 },
+    { branch_id: 2, initial_capacity: 4, max_capacity: 8 },
+];
+
 function doctor(): SessionDoctor {
     return {
         id: 1,
@@ -116,6 +123,8 @@ function affected(
         reference_number: reference,
         patient_id: id,
         patient_name: name,
+        contact_phone: '6281234567890',
+        has_account: true,
         status,
         status_label: label,
     };
@@ -126,11 +135,13 @@ function pageWith({
     doctors = [doctor()],
     date = DATE,
     total,
+    quotas = QUOTAS,
 }: {
     rows?: Session[];
     doctors?: SessionDoctor[];
     date?: string;
     total?: number;
+    quotas?: BranchQuota[];
 } = {}) {
     const sessions: Paginated<Session> = singlePage(rows);
 
@@ -142,7 +153,7 @@ function pageWith({
             }}
             doctors={doctors}
             filters={{ date, doctor_id: null, branch_id: null, q: null }}
-            sessionSettings={{ default_session_capacity: 9 }}
+            branchQuotas={quotas}
             sessionStates={[
                 { value: 'open', label: 'Dibuka' },
                 { value: 'closed', label: 'Ditutup' },
@@ -372,6 +383,62 @@ describe('staff/sessions — sheet Buat sesi manual (SCHED-06, D-102)', () => {
         expect(byTest('save-session-button').textContent).toBe('Simpan');
         expect(byTest('cancel-session-button').textContent).toBe('Kembali');
     });
+
+    it('D-626: kuota terisi kuota awal cabang, batas maksimal cabang di atribut max dan teks bantu, tanpa teks bantu pendaftar', async () => {
+        pageWith();
+
+        fireEvent.click(byTest('add-session-button'));
+        await screen.findByRole('dialog');
+
+        expect(field('capacity').value).toBe('9');
+        expect(field('capacity').getAttribute('max')).toBe('12');
+        expect(document.getElementById('capacity-max-help')?.textContent).toBe(
+            'Maksimal 12 pasien per sesi di cabang ini.',
+        );
+        expect(document.getElementById('capacity-hint')).toBeNull();
+        expect(field('capacity').getAttribute('aria-describedby')).toBe(
+            'capacity-max-help',
+        );
+    });
+
+    it('D-626: dokter dengan dua cabang: kuota kosong sampai cabang dipilih, lalu berganti mengikuti cabang terpilih', async () => {
+        pageWith({
+            doctors: [
+                {
+                    ...doctor(),
+                    branches: [
+                        ...doctor().branches,
+                        {
+                            id: 2,
+                            name: 'Cabang Dahlia',
+                            timezone: 'Asia/Jakarta',
+                        },
+                    ],
+                },
+            ],
+        });
+
+        fireEvent.click(byTest('add-session-button'));
+        await screen.findByRole('dialog');
+
+        expect(field('capacity').value).toBe('');
+        expect(document.getElementById('capacity-max-help')).toBeNull();
+
+        const branch = document.querySelector(
+            'select[name="branch_id"]',
+        ) as HTMLSelectElement;
+
+        fireEvent.change(branch, { target: { value: '2' } });
+        expect(field('capacity').value).toBe('4');
+        expect(field('capacity').getAttribute('max')).toBe('8');
+        expect(document.getElementById('capacity-max-help')?.textContent).toBe(
+            'Maksimal 8 pasien per sesi di cabang ini.',
+        );
+
+        fireEvent.change(branch, { target: { value: '1' } });
+        expect(field('capacity').value).toBe('9');
+        expect(field('capacity').getAttribute('max')).toBe('12');
+    });
 });
 
 describe('staff/sessions — sheet Ubah sesi dan pendaftar terdampak (SCHED-09, SCHED-12, D-102, D-103, D-104)', () => {
@@ -395,6 +462,14 @@ describe('staff/sessions — sheet Ubah sesi dan pendaftar terdampak (SCHED-09, 
         expect(field('capacity').value).toBe('5');
         expect(document.getElementById('capacity-hint')?.textContent).toContain(
             '2 pendaftar memakai kuota.',
+        );
+        // D-626: bantuan batas cabang menyusul bantuan pendaftar; aria-describedby galat lalu bantuan.
+        expect(document.getElementById('capacity-max-help')?.textContent).toBe(
+            'Maksimal 12 pasien per sesi di cabang ini.',
+        );
+        expect(field('capacity').getAttribute('max')).toBe('12');
+        expect(field('capacity').getAttribute('aria-describedby')).toBe(
+            'capacity-hint capacity-max-help',
         );
         expect(document.querySelector('label[for="state"]')?.textContent).toBe(
             'Status',

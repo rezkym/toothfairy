@@ -50,9 +50,9 @@ Izin dari `database/seeders/RoleAndPermissionSeeder.php:32–38`: `reports.view`
 
 Aturan peran:
 - Tanpa izin atau peran: 403. Di luar lingkup (dokter atau cabang yang tidak berhak diketahui keberadaannya): 404. Aturan umum seluruh aplikasi, lihat [04-security-privacy.md](../../04-security-privacy.md) §Otorisasi berlapis.
-- Superadmin tanpa akses rekam medis: `User::mayViewClinicalRecords()` mensyaratkan bukan Superadmin, punya role dokter atau asisten, dan `medical-records.view` (`app/Models/User.php:89–92`).
+- Superadmin tanpa akses rekam medis: `User::mayViewClinicalRecords()` mensyaratkan bukan Superadmin, punya role dokter atau asisten, dan `medical-records.view` (`app/Models/User.php:111–114`).
 - Admin tanpa cabang ditolak untuk semua kemampuan oleh `Gate::before` (`app/Providers/AppServiceProvider.php:82–87`), termasuk laporan dan audit log.
-- Hak hanya dari role (plus cabang Admin, profil dokter, penugasan asisten); izin langsung per akun tidak ada (D-439). `AuditLogViewerScope::for()` memberi lingkup `all` hanya kepada Superadmin; akun tanpa role admin, dokter, asisten, atau Superadmin mendapat 403 di halaman audit dan lingkupnya gagal-tertutup sebagai lapis kedua (D-581). `Appointment::scopeOperableBy()` dan `DoctorBranch::scopeOperableBy()` memakai `$user->can($permission)`; karena izin langsung tidak ada, hasilnya hanya dari paket role (`app/Models/Appointment.php:113–128`, `app/Models/DoctorBranch.php:21–51`). Aturan akses lengkap: [02-access-organization/spec.md](../02-access-organization/spec.md).
+- Hak hanya dari role (plus cabang Admin, profil dokter, penugasan asisten); izin langsung per akun tidak ada (D-439). `AuditLogViewerScope::for()` memberi lingkup `all` hanya kepada Superadmin; akun tanpa role admin, dokter, asisten, atau Superadmin mendapat 403 di halaman audit dan lingkupnya gagal-tertutup sebagai lapis kedua (D-581). `Appointment::scopeOperableBy()` dan `DoctorBranch::scopeOperableBy()` memakai `$user->can($permission)`; karena izin langsung tidak ada, hasilnya hanya dari paket role (`app/Models/Appointment.php:122–139`, `app/Models/DoctorBranch.php:21–51`). Aturan akses lengkap: [02-access-organization/spec.md](../02-access-organization/spec.md).
 - Hak Admin cabang atas cabangnya dimiliki [02-access-organization](../02-access-organization/spec.md#43-admin-cabang); di domain ini Admin cabang hanya melihat laporan dan audit cabangnya dan tidak melihat log medis (matriks [§4.2](../02-access-organization/spec.md#42-matriks-hak-akses)).
 
 ## 3. Kebutuhan
@@ -106,7 +106,7 @@ Paket yang dipakai domain ini: `barryvdh/laravel-dompdf` untuk PDF, `maatwebsite
 
 | Kunci | Definisi | Sumber |
 |---|---|---|
-| `registered` | Pendaftaran berstatus enam status yang memakan kuota selain `pending_approval` | `BuildOperationalReport.php:74` (definisi sama dengan dashboard petugas) |
+| `registered` | Pendaftaran berstatus disetujui: `AppointmentStatus::approvedValues()` (`registered`, `waiting`, `in_service`, `completed`, `late`, `no_show`; D-641) | `BuildOperationalReport.php:74` (definisi sama dengan dashboard petugas) |
 | `completed` | Status `completed` | `:78` |
 | `cancelled` | Status `cancelled` | `:79` |
 | `ever_late` | Pendaftaran yang pernah memiliki event `to_status = late` di `appointment_events`, dihitung sekali walau kini selesai atau batal. Label kartu "Terlambat". Tetap seperti kode sekarang | `:80` |
@@ -167,19 +167,19 @@ Sumber: `app/Http/Controllers/Admin/AuditLogController.php`, `app/Actions/Admin/
 - Semua filter digabung dengan AND di dalam lingkup pemirsa. Aturan umum daftar (paginasi, urut): [design/04-components/04-data-table.md](../../design/04-components/04-data-table.md).
 
 **Pembatasan isi (tolak secara bawaan)**
-- `AuditLogResource::RULES` (`app/Http/Resources/AuditLogResource.php:36–69`) menentukan per kelompok dan per aksi: properti tingkat atas yang tampil (`info`), apakah `before`/`after` tampil (`diff`), dan nama field berubah. Kelompok atau aksi yang tidak terdaftar: semua properti ditolak (`DENY_ALL`, `:26`).
+- `AuditLogResource::RULES` (`app/Http/Resources/AuditLogResource.php:36–74`) menentukan per kelompok dan per aksi: properti tingkat atas yang tampil (`info`), apakah `before`/`after` tampil (`diff`), dan nama field berubah. Kelompok atau aksi yang tidak terdaftar: semua properti ditolak (`DENY_ALL`, `:26`).
 - Kunci properti yang namanya memuat `password`, `otp`, `token`, `secret`, atau `hash` dibuang di kedalaman berapa pun (`:23`).
 - Nilai klinis, nilai identitas pasien, dan nama berkas asli tidak pernah dikirim ke siapa pun. Untuk kelompok medis dan data pasien yang `restricted`, hanya metadata (siapa, kapan, apa, ID objek) dan nama field yang berubah yang tampil.
 - Pembatasan sama untuk semua pemegang, tanpa memandang izin klinis lain.
 
 | Kelompok | Tampil | Disembunyikan |
 |---|---|---|
-| `auth` | `user_id`, `result`, `method`, `verification_method`, `reason` | properti lain |
-| `branches` | `branch_id`, `contact_phone_changed` (penanda tanpa nomor, D-617), `before`, `after` | nomor kontak cabang tidak pernah disimpan di catatan (D-612) |
+| `auth` | `user_id`, `result`, `method`, `verification_method`, `reason`, `branch_id` (hanya `create_temporary_account` untuk akun asisten buatan Admin cabang, D-627) | properti lain |
+| `branches` | `branch_id`, `contact_phone_changed` (penanda tanpa nomor, D-617), `before`, `after` (untuk aksi jam buka cabang: peta `monday` … `sunday` ke `HH:MM-HH:MM` atau kosong bila tutup, atau isi pengecualian `date`, `is_closed`, `opens_at`, `closes_at`, `reason`; D-620) | nomor kontak cabang tidak pernah disimpan di catatan (D-612) |
 | `access` | `giver_user_id`, `receiver_user_id`, `scope`, `before`, `after` | tidak ada |
 | `schedules` | `doctor_id`, `branch_id`, `affected_appointment_ids`, `before`, `after` | tidak ada |
 | `medical-edit-rights` | `giver_user_id`, `receiver_user_id`, `scope`, `before`, `after` | tidak ada |
-| `system-settings` | `key`, `keys` (daftar nama kunci Kontak bantuan yang berubah, D-617), `before`, `after`; `update_audit_retention` hanya `key`, `log_name`, `before`, `after` | nomor kontak tidak pernah disimpan di catatan (D-612) |
+| `system-settings` | `key`, `keys` (daftar nama kunci Kontak bantuan yang berubah, D-617), `before`, `after`; `update_audit_retention` hanya `key`, `log_name`, `before`, `after`; `update_branch_session_quota` hanya `branch_id`, `before`, `after` (masing-masing `initial_capacity` dan `max_capacity`; D-625) | nomor kontak tidak pernah disimpan di catatan (D-612) |
 | `tooth-conditions` | `code`, `before`, `after` | tidak ada |
 | `doctor-settings` | `doctor_id`, `before`, `after` | tidak ada |
 | `consents` | `consent_type`, `version`, `previous_version` | isi teks tidak disimpan |
@@ -226,7 +226,7 @@ Aturan penulisan dan katalog aksi ada di [spec-audit-aksi.md](spec-audit-aksi.md
 - Masa simpan tersimpan di satu baris `system_settings` berkunci `audit_retention` (`SystemSettingKey::AuditRetention`): peta `log_name` → `1`, `2`, `3`, `5`, `10`, atau `null` (Selamanya). Kelompok atau baris yang tidak ada = 1 tahun; N tahun = N × 365 hari. Empat kelompok terkunci dan sebelas kelompok yang dapat diatur ada di satu tempat, `app/Support/Audit/AuditRetention.php`.
 - `activitylog:clean --force` harian 03:00 zona klinik (`routes/console.php:18`) dan perintah manual memakai `CleanAuditLogs`: tiap kelompok yang dapat diatur memakai nilainya sendiri (bawaan 365 hari); kelompok terkunci dan Selamanya tidak pernah dihapus. `--days` (atau `clean_after_days = 365`) hanya berlaku untuk `log_name` kosong atau tak dikenal; argumen `log` membatasi ke satu kelompok. Menyimpan pengaturan tidak menghapus apa pun.
 - Lima aksi delegasi tertulis ke `medical-edit-rights` dan `update_patient_dentition` ke `medical-records`. Catatan lama dipindah satu kali oleh migrasi `2026_12_14_100000_move_audit_log_groups_for_medical_edit_rights_and_dentition` (hanya `log_name`, idempoten, tanpa hapus; `down()` mengembalikan berdasarkan nama aksi).
-- Rute simpan `PATCH admin/settings/audit-retention` (`admin.settings.audit-retention.update`), hanya Superadmin pemegang `settings.manage`: satu kelompok per permintaan (`log_name`, `retention` = `1`, `2`, `3`, `5`, `10`, `forever`, `confirm_shorten`). Kelompok terkunci dan nilai di luar pilihan → 422; memperpendek tanpa `confirm_shorten` → 422; nilai sama tidak menulis dan tidak diaudit. Audit: `system-settings`, aksi `update_audit_retention`, properti `key`, `log_name`, `before`, `after`. Kunci `audit_retention` lewat rute kuota (`PATCH admin/settings`) ditolak 422.
+- Rute simpan `PATCH admin/settings/audit-retention` (`admin.settings.audit-retention.update`), hanya Superadmin pemegang `settings.manage`: satu kelompok per permintaan (`log_name`, `retention` = `1`, `2`, `3`, `5`, `10`, `forever`, `confirm_shorten`). Kelompok terkunci dan nilai di luar pilihan → 422; memperpendek tanpa `confirm_shorten` → 422; nilai sama tidak menulis dan tidak diaudit. Audit: `system-settings`, aksi `update_audit_retention`, properti `key`, `log_name`, `before`, `after`. Rute simpan pengaturan umum `PATCH admin/settings` tidak ada (405); kunci `audit_retention` hanya dapat diubah lewat rute di atas, dan kuota diubah lewat `PATCH admin/settings/session-quotas` ([../11-admin-settings/backend.md](../11-admin-settings/backend.md)).
 - `GET admin/settings` mengirim prop `auditRetention` (15 baris berurutan §6.1: `log_name`, `label`, `locked`, `retention`, dan untuk kelompok yang dapat diatur `estimates` = pilihan yang lebih pendek dari nilai sekarang → jumlah catatan kelompok itu yang lebih tua dari batas pilihan). Layar: seksi "Masa simpan catatan aktivitas" di Pengaturan sistem, hanya Superadmin ([11-admin-settings/ui.md](../11-admin-settings/ui.md) §2.A).
 - Baris penghubung cabang dan praktik ikut terhapus lewat FK cascade saat catatan dihapus (`domains/10-reports-audit/data.md` §1).
 
@@ -272,14 +272,14 @@ Satu katalog, domain pemilik aksi menautkan. Label dari `lang/id/audit-log.php` 
 | `medical-records` | Rekam medis | `save_medical_record`, `save_follow_up`, `save_odontogram`, `save_periodontal`, `update_medical_record_visibility`, `reject_medical_change_request`, `conflict_medical_change_request`, `view_cross_doctor_history`, `print_visit_summary`, `update_patient_dentition` | tidak | kunjungan sendiri (jenis gigi: tidak) | tidak | Selamanya, terkunci |
 | `medical-files` | Berkas medis | `upload_medical_file`, `download_medical_file`, `update_medical_file_visibility` | tidak | kunjungan sendiri | tidak | Selamanya, terkunci |
 | `medical-edit-rights` | Hak ubah rekam medis | Lima aksi delegasi edit medis (§4.4) | cabangnya | praktiknya | praktik dokter yang dibantu | Selamanya, terkunci |
-| `system-settings` | Pengaturan sistem | `update_system_setting`, `update_audit_retention` | tidak | tidak | tidak | Selamanya, terkunci |
+| `system-settings` | Pengaturan sistem | `update_system_setting`, `update_audit_retention`, `update_branch_session_quota` (kuota awal dan batas maksimal satu cabang; ditulis juga saat Admin cabang mengubah kuota cabangnya, tetapi tidak tampil bagi Admin cabang karena kelompok ini tidak ada di lingkup `branches`, D-625) | tidak | tidak | tidak | Selamanya, terkunci |
 | `auth` | Akun & login | §4.3 | dua aksi petugas | tidak | tidak | 365 hari bawaan, bisa diatur |
 | `access` | Hak akses | §4.3 (tanpa lima aksi delegasi) | ya | 7 aksi praktik | 7 aksi praktik | 365 hari bawaan, bisa diatur |
 | `schedules` | Jadwal & sesi | §4.3 | ya | ya | ya | 365 hari bawaan, bisa diatur |
 | `doctor-settings` | Pengaturan dokter | `update_late_tolerance` | ya | ya | ya | 365 hari bawaan, bisa diatur |
 | `appointments` | Pendaftaran | `cancel_appointment`, `reschedule_appointment` | ya | ya | ya | 365 hari bawaan, bisa diatur |
 | `patients` | Data pasien | `update_patient_identity`, `move_patient_to_account`, `link_patient_to_account` | tidak | tidak | tidak | 365 hari bawaan, bisa diatur |
-| `branches` | Cabang | `create_branch`, `update_branch` | ya | tidak | tidak | 365 hari bawaan, bisa diatur |
+| `branches` | Cabang | `create_branch`, `update_branch`, `update_branch_opening_hours`, `create_branch_opening_exception`, `update_branch_opening_exception`, `delete_branch_opening_exception` | ya | tidak | tidak | 365 hari bawaan, bisa diatur |
 | `tooth-conditions` | Kondisi gigi | `create_tooth_condition`, `update_tooth_condition` | tidak | tidak | tidak | 365 hari bawaan, bisa diatur |
 | `consents` | Teks persetujuan | `create_consent_text`, `publish_consent_text` | tidak | tidak | tidak | 365 hari bawaan, bisa diatur |
 | `whatsapp` | WhatsApp | `reset_whatsapp_pairing`; aksi baru §4.6 | tidak | tidak | tidak | 365 hari bawaan, bisa diatur |
@@ -328,7 +328,7 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 - D-464 — Pemetaan REPORT-01 per peran ditulis, dan produk memuat kalimat "halaman pertama berbeda per peran", karena asisten memakai kalender tanpa kartu angka.
 - D-473 (12.22) — Hapus permanen sengaja hanya untuk data bukan medis; kelompok rekam medis tetap selamanya.
 - D-473 (12.20) — Ukuran dan bentuk komponen belum diputuskan, dicatat sebagai hal terbuka (§8).
-- D-475 — Tempat pasien Tidak Hadir dikembalikan ke kuota; kodenya terpisah dan berdampak pada metrik `registered` (§8).
+- D-475 — Tempat pasien Tidak Hadir dikembalikan ke kuota (diterapkan D-639); metrik `registered` tidak berubah karena memakai `approvedValues()` (D-641, §8).
 - D-444 — Tanpa izin atau peran 403, di luar lingkup 404, supaya keberadaan data yang tidak berhak diketahui tidak bocor.
 - D-439 — Hak hanya dari role dan lingkup, izin langsung dihapus, Superadmin tanpa akses rekam medis.
 - D-584 — gerbang halaman audit adalah ability `view-audit-log` di `AuditLogPolicy` (izin `audit-log.view` dan role petugas, D-581) yang dipanggil `IndexAuditLogRequest` lewat Gate, karena 05-code-style-laravel §3.6 melarang logika izin ditulis di FormRequest; perilaku tidak berubah.
@@ -377,5 +377,5 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 | Layar pengaturan masa simpan di Pengaturan sistem | Belum dikerjakan; backend (rute, props) sudah ada (§4.4) | [11-admin-settings/spec.md](../11-admin-settings/spec.md) §4.B.3; 09-open-items.md |
 | Pekerjaan kode tanda "belum sah" pada angka tindakan dan katalog tindakan | Belum dikerjakan | 09-open-items.md |
 | Pekerjaan kode audit aksi WhatsApp baru dan baris masa simpan "Pengiriman WhatsApp" | Belum dikerjakan | 09-open-items.md; [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) |
-| Dampak tempat Tidak Hadir yang kembali ke kuota pada metrik `registered` | **Disetujui, belum di kode:** tempat Tidak Hadir kembali ke kuota. Keadaan kode: `registered` memakai status pemakan kuota selain Menunggu persetujuan (`BuildOperationalReport.php:74`), dan `consumesCapacity()` hanya mengecualikan Ditolak dan Dibatalkan (`app/Enums/AppointmentStatus.php:37–40`), sehingga Tidak Hadir masih terhitung di `registered`. Bila status itu berhenti memakan kuota, angka `registered` berubah; definisi akhirnya diputuskan bersama domain booking | [04-booking/spec.md](../04-booking/spec.md), 09-open-items.md |
+| Dampak tempat Tidak Hadir yang kembali ke kuota pada metrik `registered` | **Terjawab (PK-35, D-641):** `registered` memakai `AppointmentStatus::approvedValues()` (enam status disetujui, Tidak Hadir ikut) sehingga angkanya tidak berubah walau Tidak Hadir tidak lagi memakai kuota; definisi kartu ada di [04-booking/spec.md §4.13](../04-booking/spec.md) | [04-booking/spec.md](../04-booking/spec.md) |
 | Uji beban dan uji keamanan resmi | Ditunda; sebaiknya sebelum data nyata | 09-open-items.md |

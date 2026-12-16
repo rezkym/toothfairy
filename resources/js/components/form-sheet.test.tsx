@@ -89,6 +89,60 @@ describe('errorProps', () => {
             'aria-describedby': undefined,
         });
     });
+
+    // design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: galat lalu bantuan; bantuan tidak hilang saat galat.
+    it('tanpa galat dan tanpa bantuan: tanpa aria-describedby dan aria-invalid', () => {
+        expect(errorProps({}, 'valid_days')).toEqual({
+            'aria-invalid': undefined,
+            'aria-describedby': undefined,
+        });
+    });
+
+    it('tanpa galat dengan bantuan: hanya id bantuan, tanpa aria-invalid', () => {
+        expect(errorProps({}, 'valid_days', 'valid_days-help')).toEqual({
+            'aria-invalid': undefined,
+            'aria-describedby': 'valid_days-help',
+        });
+    });
+
+    it('dengan galat tanpa bantuan: hanya id galat', () => {
+        expect(errorProps({ valid_days: 'salah' }, 'valid_days')).toEqual({
+            'aria-invalid': true,
+            'aria-describedby': 'valid_days-error',
+        });
+    });
+
+    it('dengan galat dan bantuan: galat lalu bantuan', () => {
+        expect(
+            errorProps(
+                { valid_days: 'salah' },
+                'valid_days',
+                'valid_days-help',
+            ),
+        ).toEqual({
+            'aria-invalid': true,
+            'aria-describedby': 'valid_days-error valid_days-help',
+        });
+    });
+
+    it('beberapa id bantuan mempertahankan urutan, galat paling depan', () => {
+        const helpIds = ['capacity-hint', 'capacity-max-help'];
+
+        expect(
+            errorProps({ capacity: 'salah' }, 'capacity', helpIds)[
+                'aria-describedby'
+            ],
+        ).toBe('capacity-error capacity-hint capacity-max-help');
+        expect(errorProps({}, 'capacity', helpIds)['aria-describedby']).toBe(
+            'capacity-hint capacity-max-help',
+        );
+    });
+
+    it('daftar bantuan kosong dihitung tanpa bantuan', () => {
+        expect(errorProps({}, 'capacity', [])['aria-describedby']).toBe(
+            undefined,
+        );
+    });
 });
 
 describe('SheetActions', () => {

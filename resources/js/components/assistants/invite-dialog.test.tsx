@@ -291,3 +291,104 @@ describe('InviteDialog — kirim, kode, dan Salin (DL-37, D-83)', () => {
         expect(document.querySelector('[data-test="invite-code"]')).toBeNull();
     });
 });
+
+// Harapan: D-628 butir 1 — dialog yang sama dipakai Admin cabang dari sheet undangan dokter: endpoint admin lewat `url`, daftar dimuat ulang
+// lewat `onCreated` (bukan reload Inertia), dan satu cabang kandidat dipilih otomatis di server sehingga isian tidak tampil.
+describe('InviteDialog — jalur Admin cabang (D-628)', () => {
+    function renderAdminDialog(
+        branches: { id: number; name: string }[],
+        onCreated = vi.fn(),
+    ) {
+        render(
+            <InviteDialog
+                open
+                onOpenChange={() => {}}
+                onCloseAutoFocus={() => {}}
+                branches={branches}
+                settings={SETTINGS}
+                url="/admin/doctors/9/assistant-invites"
+                onCreated={onCreated}
+                autoSelectSingleBranch
+            />,
+        );
+
+        return onCreated;
+    }
+
+    it('satu cabang kandidat: tanpa isian cabang; POST ke endpoint admin tanpa branch_id; kode tampil; onCreated dipanggil dan reload Inertia tidak', async () => {
+        respondWith(201, {
+            code: 'ABCD2345',
+            toast: {
+                type: 'success',
+                message: 'Undangan asisten berhasil dibuat.',
+            },
+        });
+        const onCreated = renderAdminDialog(BRANCHES);
+
+        expect(document.getElementById('branch_id')).toBeNull();
+        fireEvent.click(byTest('submit-invite-button'));
+        await screen.findByText('Kode undangan');
+
+        const [url, init] = mocks.fetch.mock.calls[0];
+
+        expect(url).toBe('/admin/doctors/9/assistant-invites');
+        expect(JSON.parse(init.body)).toEqual({ valid_days: 7 });
+        expect(byTest('invite-code').textContent).toBe('ABCD2345');
+        expect(onCreated).toHaveBeenCalledTimes(1);
+        expect(mocks.reload).not.toHaveBeenCalled();
+    });
+
+    it('dua cabang kandidat: isian cabang wajib dipilih dan terkirim', async () => {
+        respondWith(201, {
+            code: 'ABCD2345',
+            toast: {
+                type: 'success',
+                message: 'Undangan asisten berhasil dibuat.',
+            },
+        });
+        renderAdminDialog([...BRANCHES, { id: 4, name: 'Cabang Melati' }]);
+
+        await pickBranch('Cabang Melati');
+        fireEvent.click(byTest('submit-invite-button'));
+        await screen.findByText('Kode undangan');
+
+        expect(JSON.parse(mocks.fetch.mock.calls[0][1].body)).toEqual({
+            branch_id: 4,
+            valid_days: 7,
+        });
+    });
+
+    // design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: galat lalu bantuan, bantuan tetap di DOM.
+    it('422 pada valid_days: aria-describedby galat lalu bantuan, bantuan tetap tampil', async () => {
+        renderDialog();
+        expect(field('valid_days').getAttribute('aria-describedby')).toBe(
+            'valid_days-help',
+        );
+        respondWith(422, {
+            errors: { valid_days: ['Masa berlaku tidak valid.'] },
+        });
+
+        fireEvent.click(byTest('submit-invite-button'));
+
+        expect(
+            await screen.findByText('Masa berlaku tidak valid.'),
+        ).not.toBeNull();
+        expect(field('valid_days').getAttribute('aria-describedby')).toBe(
+            'valid_days-error valid_days-help',
+        );
+        expect(field('valid_days').getAttribute('aria-invalid')).toBe('true');
+        expect(document.getElementById('valid_days-help')).not.toBeNull();
+    });
+
+    it('422 pada branch_id tampil di bawah isian; kode tidak tampil', async () => {
+        respondWith(422, {
+            errors: { branch_id: ['Cabang wajib diisi.'] },
+        });
+        renderAdminDialog([...BRANCHES, { id: 4, name: 'Cabang Melati' }]);
+
+        fireEvent.click(byTest('submit-invite-button'));
+
+        expect(await screen.findByText('Cabang wajib diisi.')).not.toBeNull();
+        expect(document.querySelector('[data-test="invite-code"]')).toBeNull();
+    });
+});

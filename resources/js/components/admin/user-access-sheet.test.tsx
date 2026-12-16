@@ -237,6 +237,29 @@ describe('UserAccessSheet (D-213, D-214 c)', () => {
         expect(onOpenChange).not.toHaveBeenCalled();
     });
 
+    // design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: galat lalu bantuan; bantuan kotak terkunci tidak hilang saat galat.
+    it('kotak terkunci karena konflik: aria-describedby galat lalu bantuan, dan bantuan tetap ada', () => {
+        renderSheet();
+        fireEvent.click(screen.getByLabelText('Superadmin'));
+        const admin = screen.getByLabelText('Admin');
+
+        expect(admin.getAttribute('aria-describedby')).toBe(
+            'roles-conflict-help',
+        );
+
+        submit();
+        act(() => {
+            lastOptions().onStart();
+            lastOptions().onError({ roles: 'Peran tidak valid.' });
+            lastOptions().onFinish();
+        });
+
+        expect(admin.getAttribute('aria-describedby')).toBe(
+            'roles-error roles-conflict-help',
+        );
+        expect(document.getElementById('roles-conflict-help')).not.toBeNull();
+    });
+
     it('galat permissions dari server tidak punya field: tidak ada pesan izin dan kotak role tidak ditandai', () => {
         renderSheet();
         submit();

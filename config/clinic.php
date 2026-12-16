@@ -11,6 +11,12 @@ return [
 
     'timezone' => 'Asia/Jakarta',
 
+    // Bawaan kuota sesi per cabang bila cabang belum punya baris kuota [D-624]; aturannya dimiliki domains/03-schedule-sessions/spec.md §4.
+    'session_quota' => [
+        'initial_capacity' => 5,
+        'max_capacity' => 10,
+    ],
+
     'booking_horizon_months' => 12,
 
     'self_cancellation_cutoff_minutes' => 60,

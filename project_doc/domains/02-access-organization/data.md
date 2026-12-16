@@ -46,7 +46,7 @@ Indeks: PK dan indeks FK `clinic_id`. Dirujuk oleh `doctor_branches`, `admin_bra
 | `user_id` | bigint unsigned | tidak | | FK `users.id`, restrict, **unik** (satu akun satu profil dokter). |
 | `display_name` | varchar(150) | tidak | | Nama yang dilihat pasien, mis. `drg. Heidi`. |
 | `speciality` | varchar(100) | ya | | |
-| `late_after_minutes` | smallint unsigned | ya | `null` | Toleransi pasien terlambat per dokter, satu nilai berlaku untuk semua pihak. `null` berarti belum dikonfigurasi (tidak ada nilai bawaan). Batas isian 1–65535 (lihat [spec.md §4.7](spec-aturan-operasional.md#47-toleransi-pasien-terlambat-pengaturan-dokter)). |
+| `late_after_minutes` | smallint unsigned | ya | `null` | Toleransi pasien terlambat per dokter, satu nilai berlaku untuk semua pihak. `null` berarti belum dikonfigurasi (tidak ada nilai bawaan). Batas penyimpanan 1–65535; batas menurut jam praktik dokter ditegakkan Action dan dimiliki domain 03 (lihat [spec.md §4.7](spec-aturan-operasional.md#47-toleransi-pasien-terlambat-pengaturan-dokter)). |
 | `is_active` | boolean | tidak | `true` | Status dokter global. |
 | `created_at`, `updated_at` | timestamp | ya | | |
 
@@ -82,7 +82,7 @@ Indeks unik `(admin_user_id, branch_id)`. Tidak ada `is_active`: melepas cabang 
 | `id` | bigint unsigned (PK) | tidak | | |
 | `doctor_id` | bigint unsigned | tidak | | FK `doctors.id`, restrict. |
 | `branch_id` | bigint unsigned | tidak | | FK `branches.id`, restrict. |
-| `created_by_user_id` | bigint unsigned | tidak | | FK `users.id`, restrict. Akun dokter pemilik. |
+| `created_by_user_id` | bigint unsigned | tidak | | FK `users.id`, restrict. Akun pembuat undangan: dokter pemilik, atau Admin cabang yang membuatnya untuk dokter itu ([spec-aturan-operasional.md §4.9](spec-aturan-operasional.md#49-undangan-asisten)). |
 | `code_hash` | char(64) | tidak | | SHA-256 dari kode (huruf besar). **Unik.** Kode asli tidak pernah disimpan. |
 | `expires_at` | timestamp | tidak | | |
 | `max_uses` | smallint unsigned | tidak | | Dari `config('clinic.invite_max_uses')` = 1. |
@@ -134,12 +134,13 @@ Definisi tabel `users` ada di [../01-auth-account/data.md](../01-auth-account/da
 | `is_primary_superadmin` (boolean, default `false`) | Penanda Superadmin utama; hanya diisi `app:create-superadmin` dan `DemoDataSeeder`. Tidak ada di `#[Fillable]`. |
 | `must_change_password` | `true` untuk akun yang dibuat Superadmin/Admin (sandi sementara). |
 | `phone` | Superadmin mengganti nomor HP akun **nonaktif** (keunikan global dijaga basis data). |
+| `created_for_branch_id` (bigint unsigned, null) | Cabang pembuat akun asisten buatan Admin cabang (D-627). FK `branches.id`, restrict; akun lama dan akun buatan Superadmin berisi null. Dipakai `UserPolicy::inBranchScope` dan `ListUsers` sebagai satu-satunya penanda lingkup bagi asisten yang belum punya penugasan. Definisi kolom lengkap ada di [../01-auth-account/data.md](../01-auth-account/data.md). |
 
-### 1.10 Jam buka cabang (rancangan)
+### 1.10 Jam buka cabang
 
-**Rancangan; belum ada di aplikasi; nama tabel dan kolom di bawah adalah usulan dan nama final ditetapkan saat tiket.** Aturan, hak, dan layar ada di [spec-aturan-operasional.md §4.14](spec-aturan-operasional.md#414-jam-buka-cabang) dan [ui.md §2.7](ui.md#27-pengaturan-jam-buka-cabang-rancangan). Aturan "semua sesi di dalam jam buka" dimiliki [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md). Jam dan tanggal disimpan sebagai jam dan tanggal lokal cabang, seperti `practice_schedules` dan `schedule_exceptions` di [../03-schedule-sessions/data.md](../03-schedule-sessions/data.md#1-tabel-milik-domain). Semua FK memakai aksi hapus **restrict**.
+Dua tabel jam buka cabang, dibuat migration `2026_12_15_100000_create_branch_opening_hours_table.php` dan `2026_12_15_100100_create_branch_opening_exceptions_table.php`. Aturan, hak, dan layar ada di [spec-aturan-operasional.md §4.14](spec-aturan-operasional.md#414-jam-buka-cabang) dan [ui.md §2.7](ui.md#27-pengaturan-jam-buka-cabang). Aturan "semua sesi di dalam jam buka" dimiliki [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md). Jam dan tanggal disimpan sebagai jam dan tanggal lokal cabang, seperti `practice_schedules` dan `schedule_exceptions` di [../03-schedule-sessions/data.md](../03-schedule-sessions/data.md#1-tabel-milik-domain). Semua FK memakai aksi hapus **restrict**. Model `BranchOpeningHour` dan `BranchOpeningException` (`#[Fillable]`, jam dibaca dan ditulis `HH:MM` lewat cast `App\Casts\HourMinute`), relasi `Branch::openingHours()` dan `Branch::openingExceptions()`.
 
-Tabel usulan `branch_opening_hours` (jam buka mingguan):
+Tabel `branch_opening_hours` (jam buka mingguan):
 
 | Kolom | Tipe | Null | Default | Catatan |
 |---|---|---|---|---|
@@ -149,9 +150,9 @@ Tabel usulan `branch_opening_hours` (jam buka mingguan):
 | `opens_at`, `closes_at` | time | tidak | | Jam lokal cabang; `closes_at` setelah `opens_at`. |
 | `created_at`, `updated_at` | timestamp | ya | | |
 
-Indeks unik usulan `(branch_id, day_of_week)`: satu baris jam buka per cabang per hari.
+Indeks unik `(branch_id, day_of_week)`: satu baris jam buka per cabang per hari.
 
-Tabel usulan `branch_opening_exceptions` (pengecualian per tanggal):
+Tabel `branch_opening_exceptions` (pengecualian per tanggal):
 
 | Kolom | Tipe | Null | Default | Catatan |
 |---|---|---|---|---|
@@ -164,9 +165,9 @@ Tabel usulan `branch_opening_exceptions` (pengecualian per tanggal):
 | `created_by_user_id` | bigint unsigned | tidak | | FK `users.id`, restrict. Pembuat pengecualian. |
 | `created_at`, `updated_at` | timestamp | ya | | |
 
-Indeks unik usulan `(branch_id, date)`: satu pengecualian per cabang per tanggal.
+Indeks unik `(branch_id, date)`: satu pengecualian per cabang per tanggal.
 
-Hari tanpa baris jam buka berarti tutup, dan cabang tanpa baris jam buka sama sekali berstatus "belum diatur" ([spec-aturan-operasional.md §4.14](spec-aturan-operasional.md#414-jam-buka-cabang)). Baris pengecualian boleh diubah atau dihapus selama `date` belum lewat (menurut tanggal lokal cabang); yang sudah lewat tidak diubah. Keadaan sekarang pada pengecualian jadwal di domain 03: hanya disimpan dan diubah, tanpa hapus (`routes/staff.php:94–95`). Akibat ke sesi milik [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+Hari tanpa baris jam buka berarti tutup, dan cabang tanpa baris jam buka mingguan sama sekali berstatus "belum diatur", juga bila punya pengecualian ([spec-aturan-operasional.md §4.14](spec-aturan-operasional.md#414-jam-buka-cabang)). Baris pengecualian boleh diubah atau dihapus selama `date` belum lewat (menurut tanggal lokal cabang, hari ini masih boleh); yang sudah lewat tidak diubah ([backend.md §1.4](backend.md#14-jam-buka-cabang)). Penyimpanan jam mingguan menulis tujuh hari sekaligus: hari tutup tidak punya baris, dan simpan tanpa perubahan tidak menyentuh baris maupun `updated_at`. Keadaan sekarang pada pengecualian jadwal di domain 03: hanya disimpan dan diubah, tanpa hapus (`routes/staff.php:94–95`). Akibat ke sesi milik [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md). **Mengubah jam buka belum memengaruhi sesi apa pun**: sesi yang ada tetap, penolakan sesi di luar jam buka belum membaca tabel ini, dan penutupan sesi kosong belum berjalan; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Satu-satunya pembaca tabel ini sekarang adalah kelas `App\Support\BranchOpeningHours` (satu metode `forDate(Branch, tanggal lokal)` dengan hasil tiga keadaan: belum diatur, tutup, buka beserta jam lokal dan rentang UTC; tanpa cache), dan satu-satunya pemakainya `SaveSession`, hanya untuk membatasi lama sesi di luar blok jadwal dokter ([../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md#jam-buka-cabang-dan-horizon-sesi), D-647).
 
 ## 2. Invarian
 
@@ -178,7 +179,8 @@ Hari tanpa baris jam buka berarti tutup, dan cabang tanpa baris jam buka sama se
 6. Selalu ada paling sedikit satu Superadmin aktif: perubahan yang menghabiskan Superadmin aktif ditolak.
 7. Kode undangan: 8 karakter dari alfabet `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, hanya hash SHA-256 yang disimpan; `used_count` tidak melebihi `max_uses`.
 8. Pelepasan cabang praktik atau penonaktifan dokter ditolak bila masih ada jadwal rutin aktif di cabang itu (hanya pelepasan cabang) atau pendaftaran belum selesai pada sesi yang belum berakhir (status `PendingApproval`, `Registered`, `Waiting`, `InService`, `Late`).
-9. Penghapusan baris: tidak ada penghapusan cabang, dokter, cabang praktik, undangan, atau penugasan. Pengecualian tunggal: baris `admin_branches` dihapus saat cabang dilepas dari Admin (baris izin langsung Spatie dilepas sekali oleh migration pada butir `model_has_permissions` di atas).
+9. `users.created_for_branch_id` hanya menjadi lingkup akun asisten yang belum pernah punya baris `doctor_assistant_assignments` (status apa pun) di cabang mana pun; begitu ada satu baris penugasan penanda itu tidak dipakai lagi selamanya, akun yang semua penugasannya `revoked` tidak kembali ke cabang pembuat, dan kolom tidak dikosongkan (D-627).
+10. Penghapusan baris: tidak ada penghapusan cabang, dokter, cabang praktik, undangan, atau penugasan. Pengecualian: baris `admin_branches` dihapus saat cabang dilepas dari Admin (baris izin langsung Spatie dilepas sekali oleh migration pada butir `model_has_permissions` di atas), baris `branch_opening_exceptions` dihapus saat pengecualian jam buka dihapus, dan baris `branch_opening_hours` untuk hari yang ditandai tutup dihapus saat jam buka mingguan disimpan; ketiganya bukan data medis ([spec-aturan-operasional.md §4.14](spec-aturan-operasional.md#414-jam-buka-cabang)).
 
 ## 3. Transaksi & locking
 
@@ -187,6 +189,7 @@ Semua Action tulis memakai `DB::transaction`. Urutan kunci (`lockForUpdate`) men
 | Operasi | Yang dikunci (berurutan) |
 |---|---|
 | Ubah cabang | baris `branches` target |
+| Simpan jam buka mingguan, tambah/ubah/hapus pengecualian jam buka | baris `branches` target (lalu, untuk ubah dan hapus pengecualian, baris pengecualian itu) |
 | Buat dokter | transaksi tunggal: akun `users` + role + `doctors` + `doctor_branches` + dua audit |
 | Ubah cabang praktik dokter (set penuh) | baris `doctors`, lalu semua `doctor_branches` dokter itu |
 | Aktif/nonaktif praktik di satu cabang | baris `doctor_branches` pasangan itu |
@@ -212,6 +215,7 @@ erDiagram
     branches ||--o{ doctor_branches : "branch_id"
     users ||--o{ admin_branches : "admin_user_id"
     branches ||--o{ admin_branches : "branch_id"
+    branches |o--o{ users : "created_for_branch_id"
     doctors ||--o{ doctor_assistant_invites : "doctor_id"
     branches ||--o{ doctor_assistant_invites : "branch_id"
     users ||--o{ doctor_assistant_invites : "created_by_user_id"
@@ -228,7 +232,7 @@ erDiagram
 
 Atribut kunci: `branches(name, address, timezone, is_active)`, `doctors(display_name, speciality, late_after_minutes, is_active)`, `doctor_branches(is_active)`, `doctor_assistant_invites(code_hash, expires_at, max_uses, used_count, status)`, `doctor_assistant_assignments(status, configured_at, revoked_at)`.
 
-Dua tabel jam buka cabang (rancangan, §1.10) belum ada di aplikasi dan tidak digambar di ERD ini; relasinya hanya ke `branches` dan, untuk pengecualian, ke `users`.
+Dua tabel jam buka cabang (§1.10) tidak digambar di ERD ini; relasinya hanya ke `branches` (`branch_id`, restrict) dan, untuk pengecualian, ke `users` (`created_by_user_id`, restrict).
 
 ## 5. Seeder/factory terkait
 
@@ -254,5 +258,7 @@ Factory:
 | `UserFactory::doctor()` | Profil dokter untuk akun. |
 | `UserFactory::assistantOf(Doctor, Branch)` | Penugasan `active` dengan `configured_at` terisi. |
 | `UserFactory::primarySuperadmin()` | Superadmin utama. |
+| `BranchOpeningHourFactory` | Satu hari jam buka mingguan: Senin 08:00–17:00 untuk cabang baru; kolom bisa ditimpa. |
+| `BranchOpeningExceptionFactory` | Pengecualian tutup besok untuk cabang baru dengan pembuat akun baru; state `open($opensAt, $closesAt)` untuk buka lebih lama. |
 
 Kontrak factory dan pola test: [../../06-testing.md](../../06-testing.md). Seeder jadwal demo milik [../03-schedule-sessions/data.md](../03-schedule-sessions/data.md).

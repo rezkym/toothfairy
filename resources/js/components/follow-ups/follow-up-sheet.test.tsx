@@ -148,9 +148,11 @@ describe('FollowUpSheet (D-188, D-190 b/d)', () => {
             screen.getByText('Tanggal kontrol tidak boleh sebelum hari ini.'),
         ).not.toBeNull();
         expect(field('due_on').getAttribute('aria-invalid')).toBe('true');
-        expect(field('due_on').getAttribute('aria-describedby')).toContain(
-            'due_on-error',
+        // design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: galat lalu bantuan, bantuan tetap di DOM.
+        expect(field('due_on').getAttribute('aria-describedby')).toBe(
+            'due_on-error due_on-help',
         );
+        expect(document.getElementById('due_on-help')).not.toBeNull();
         expect(document.activeElement).toBe(field('due_on'));
 
         act(() => {

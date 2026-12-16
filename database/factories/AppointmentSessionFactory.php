@@ -30,6 +30,16 @@ class AppointmentSessionFactory extends Factory
         ];
     }
 
+    /** Sesi hasil jadwal mengingat slotnya seperti terbitan generator; sebut `issued_starts_at` dan `issued_ends_at` untuk sesi yang sudah digeser. */
+    public function configure(): static
+    {
+        return $this->afterMaking(function (AppointmentSession $session): void {
+            if ($session->practice_schedule_id !== null && ! array_key_exists('issued_starts_at', $session->getAttributes())) {
+                $session->fill(['issued_starts_at' => $session->starts_at, 'issued_ends_at' => $session->ends_at]);
+            }
+        });
+    }
+
     public function running(): static
     {
         return $this->state(fn (): array => [
