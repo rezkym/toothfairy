@@ -318,7 +318,7 @@ Semua tanggal dan jam dikonversi ke **zona cabang** (`branch_timezone` dari Reso
 
 ### 15.2 Cakupan aturan format tanggal
 
-Aturan di atas berlaku untuk **tanggal dan jam yang dibaca pengguna**. Di luar cakupan: atribut internal komponen (mis. `data-day` di `calendar.tsx:194`), kunci tanggal internal (`queue-today.ts:17–24`, `session-options.ts:105–118`), dan pemisah ribuan pada laporan dan skala odontogram (format angka tersendiri, §15.3). Format bulan pendek di dropdown kalender kit: §7 (belum diterapkan di kode; pekerjaan terpisah).
+Aturan di atas berlaku untuk **tanggal dan jam yang dibaca pengguna**. Di luar cakupan: atribut internal komponen (mis. `data-day` di `calendar.tsx:194`), kunci tanggal internal (`queue-today.ts:17–24`, `session-options.ts:107–121`), dan pemisah ribuan pada laporan dan skala odontogram (format angka tersendiri, §15.3). Format bulan pendek di dropdown kalender kit: §7 (belum diterapkan di kode; pekerjaan terpisah).
 
 ### 15.3 Angka, nomor antrean, nomor HP
 

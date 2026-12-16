@@ -168,7 +168,7 @@ Satu badge status memakai tone dari peta yang tertulis di kode; peta berikut ada
 
 ### 8.1 Status pendaftaran (`AppointmentStatus`)
 
-Peta `APPOINTMENT_STATUS_TONE` di `components/sessions/session-options.ts:61–80` dan fungsi `appointmentStatusTone` (`:92–96`; status tak dikenal jatuh ke `neutral`):
+Peta `APPOINTMENT_STATUS_TONE` di `components/sessions/session-options.ts:63–82` dan fungsi `appointmentStatusTone` (`:94–98`; status tak dikenal jatuh ke `neutral`):
 
 | Nilai | Tone |
 |---|---|
@@ -182,7 +182,7 @@ Peta `APPOINTMENT_STATUS_TONE` di `components/sessions/session-options.ts:61–8
 | `no_show` | `danger` |
 | `cancelled` | `neutral` |
 
-Garis kiri 4 px baris ringkasan pasien memakai peta pendamping `APPOINTMENT_TONE_BORDER` (`session-options.ts:82–91`): `warning` → `border-l-warning-solid`, `info` → `border-l-info-solid`, `brand` dan `brand-solid` → `border-l-primary`; tone lain memakai `border-l-input`.
+Garis kiri 4 px baris ringkasan pasien memakai peta pendamping `APPOINTMENT_TONE_BORDER` (`session-options.ts:85–92`): `warning` → `border-l-warning-solid`, `info` → `border-l-info-solid`, `brand` dan `brand-solid` → `border-l-primary`; tone lain memakai `border-l-input`.
 
 **Peta khusus kalender.** Kotak janji temu di kalender asisten memakai peta sendiri `CALENDAR_STATUS_TONE` (`assistant-calendar/calendar-status.ts:60–70`): `registered` info, `waiting` warning, `in_service` brand, `late` danger, `completed` success, `no_show` neutral. Peta ini hanya untuk kalender; badge di halaman lain memakai peta bersama di atas. Rincian kotak kalender: [../../domains/08-assistant-calendar/ui-calendar-grid.md](../../domains/08-assistant-calendar/ui-calendar-grid.md).
 
@@ -190,7 +190,7 @@ Garis kiri 4 px baris ringkasan pasien memakai peta pendamping `APPOINTMENT_TONE
 
 | Status | Nilai → tone | Sumber di kode |
 |---|---|---|
-| Sesi (`SessionState`) | `open` success · `closed` neutral · `cancelled` danger | `sessions/session-options.ts:51–58` |
+| Sesi (`SessionState`) | `open` success · `closed` neutral · `cancelled` danger | `sessions/session-options.ts:53–60` |
 | Kartu sesi (hitungan, bukan enum) | "Selesai" neutral · "Penuh" neutral · "Sedang berjalan" brand; prioritas: ditutup/dibatalkan (label server) > Selesai > Penuh > Sedang berjalan | `booking/session-card.tsx:40–66` |
 | Penugasan asisten | `pending_configuration` warning · `active` success · `revoked` neutral | `assistants/assistant-options.ts:29–33` |
 | Undangan asisten | `pending` warning · `accepted` success · `expired` neutral · `revoked` neutral | `assistants/assistant-options.ts:34–39` |
