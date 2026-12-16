@@ -100,7 +100,7 @@ Urutan jalan gelombang 2 (paling banyak dua mandor bersamaan): paket `G2-cabang`
 | PK-07 | Hapus izin langsung per akun | Akses dan organisasi | G1 | G1-hak-akses | — | di staging |
 | PK-08 | Kebijakan WhatsApp per cabang untuk Admin cabang (digabung dengan PK-44.10) | Akses dan organisasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.3, PK-07 | belum |
 | PK-09 | Zona waktu cabang hanya WIB, WITA, WIT | Akses dan organisasi | G1 | G1-cabang | — | di staging |
-| PK-10 | Peringatan asisten bentrok lintas cabang | Akses dan organisasi | G2 | G2-sesi | — | belum |
+| PK-10 | Peringatan asisten bentrok lintas cabang | Akses dan organisasi | G2 | G2-sesi | — | di pre-staging |
 | PK-11 | Dokter nonaktif menutup praktik | Akses dan organisasi | G1 | G1-hak-akses | — | di staging |
 | PK-12 | Izin edit rekam medis paling lama 30 hari | Akses dan organisasi | G1 | G1-rekam-medis | — | di staging |
 | PK-13 | Dokter dan asisten menyunting lewat izin edit | Akses dan organisasi | G1 | G1-rekam-medis | — | di staging |
@@ -113,14 +113,14 @@ Urutan jalan gelombang 2 (paling banyak dua mandor bersamaan): paket `G2-cabang`
 | PK-19 | Uji Profil tidak mengubah pendaftaran (digabung dengan PK-18) | Auth dan akun | G3 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-20 | Peringatan pasien mirip dan NIK unik | Auth dan akun | G3 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-21 | Nomor HP opsional anggota keluarga | Auth dan akun | G3 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-22 | Sesi satu dokter tidak boleh bentrok | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | belum |
-| PK-23 | Lama sesi tidak melebihi jam praktik (digabung dengan PK-24) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | belum |
-| PK-24 | Aturan toleransi pasien terlambat (digabung dengan PK-23) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | belum |
-| PK-25 | Slot terbit dan generator hanya sesi mendatang | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | belum |
+| PK-22 | Sesi satu dokter tidak boleh bentrok | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | di pre-staging |
+| PK-23 | Lama sesi tidak melebihi jam praktik (digabung dengan PK-24) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | di pre-staging |
+| PK-24 | Aturan toleransi pasien terlambat (digabung dengan PK-23) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | di pre-staging |
+| PK-25 | Slot terbit dan generator hanya sesi mendatang | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | di pre-staging |
 | PK-26 | Ubah jadwal membatalkan sesi kosong | Jadwal, sesi, dan pendaftaran | G3 | ditetapkan sebelum gelombang dimulai | PK-22, PK-25, PK-15 (bagian pembatalan saat jam buka menyempit), PK-58 (bagian syarat di dalam jam buka) | belum |
-| PK-27 | Sesi tidak batal bila ada pasien diperiksa (digabung dengan PK-28a dan PK-28b) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | belum |
-| PK-28a | Sesi batal membatalkan pendaftaran otomatis (digabung dengan PK-27) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | belum |
-| PK-28b | Notifikasi website dan daftar terdampak sesi batal (digabung dengan PK-27) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | belum |
+| PK-27 | Sesi tidak batal bila ada pasien diperiksa (digabung dengan PK-28a dan PK-28b) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | di pre-staging |
+| PK-28a | Sesi batal membatalkan pendaftaran otomatis (digabung dengan PK-27) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | di pre-staging |
+| PK-28b | Notifikasi website dan daftar terdampak sesi batal (digabung dengan PK-27) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | di pre-staging |
 | PK-28W | Pesan WhatsApp karena sesi dibatalkan | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.8, PK-44.9, PK-44.P | belum |
 | PK-29 | Kuota awal dan batas per cabang | Jadwal, sesi, dan pendaftaran | G2 | G2-cabang | — | di pre-staging |
 | PK-30 | Jadwal mundur dan tampilannya | Jadwal, sesi, dan pendaftaran | G3 | ditetapkan sebelum gelombang dimulai | PK-15 (bagian batas menit sesi manual) | belum |
