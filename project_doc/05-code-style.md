@@ -113,8 +113,8 @@ Nama deskriptif, boleh panjang, tanpa singkatan yang tidak umum.
 | Jenis | Konvensi | Contoh di kode |
 |---|---|---|
 | Variabel | Kata benda, camelCase (PHP dan TS) | `$nextQueueNumber` (`ApproveAppointment.php:66`) |
-| Boolean | Awalan `is`, `has`, `can`, `should` | `isOpenForApproval()` (`app/Models/AppointmentSession.php:75`), `hasActivePractice()` (`:65`) |
-| Function / method | Kata kerja + objek | `ensureCanTransitionTo()` (`AppointmentStatus.php:147`), `nextQueueNumber()` (`app/Models/AppointmentSession.php:117`) |
+| Boolean | Awalan `is`, `has`, `can`, `should` | `isOpenForApproval()` (`app/Models/AppointmentSession.php:76`), `hasActivePractice()` (`:65`) |
+| Function / method | Kata kerja + objek | `ensureCanTransitionTo()` (`AppointmentStatus.php:147`), `nextQueueNumber()` (`app/Models/AppointmentSession.php:146`) |
 | Collection / array | Jamak | `$sessions` (`ApproveAppointment.php:39`), `$practices` (`AppointmentApprovalController.php:34`) |
 | Class | Kata benda, PascalCase | `AppointmentPolicy` (`app/Policies/AppointmentPolicy.php:11`), `ClinicClock` (`app/Support/ClinicClock.php:7`) |
 | Action | KataKerja + Objek, satu method `handle()` | `app/Actions/Appointments/ApproveAppointment.php:16,25` |

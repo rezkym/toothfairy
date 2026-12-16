@@ -199,7 +199,7 @@ Superadmin melihat catatan `medical-*` hanya sebagai metadata (siapa, kapan, apa
 | `scope` | `all`, `branches`, `practice`, `branches_practice` |
 | `practice_roles` | subset `['doctor', 'assistant']` |
 | `can_view_medical_logs` | `true` untuk lingkup `all` atau dokter berprofil |
-| `property_labels` | kamus label properti dari `lang/id/audit-log.php:138–221` |
+| `property_labels` | kamus label properti dari `lang/id/audit-log.php:139–222` |
 
 **`AuditLogResource`** (`app/Http/Resources/AuditLogResource.php`), satu baris:
 

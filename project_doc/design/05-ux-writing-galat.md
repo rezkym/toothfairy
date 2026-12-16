@@ -33,7 +33,7 @@ Peringatan batas percobaan (throttle) memakai kalimat dengan hitung mundur dan t
 
 ### 9.3 Pola galat sebaris
 
-Galat dan data basi pada komponen yang tampil terus (kalender, kartu antrean) ditulis sebaris dengan indikator kesegaran, bukan alert yang mengubah tinggi ([05-ux-writing.md](05-ux-writing.md) §Pesan kesegaran). Teks galat kalender yang berlaku: "Data belum dapat dimuat" (belum pernah berhasil) dan "Belum diperbarui sejak {HH.MM}" (data basi) (`resources/js/components/live/freshness-indicator.tsx:120–125`). Varian sebaris juga memiliki satu tautan aksi ulang di samping teks (`onRetry`, `freshness-indicator.tsx:139–147`; dipasang kalender di `resources/js/components/assistant-calendar/calendar-toolbar.tsx:176–182`); label tautan itu tidak dicatat sebagai teks galat kalender. Rincian pemakaian di kalender: [../domains/08-assistant-calendar/ui.md](../domains/08-assistant-calendar/ui.md) §5 Keadaan.
+Galat dan data basi pada komponen yang tampil terus (kalender, kartu antrean) ditulis sebaris dengan indikator kesegaran, bukan alert yang mengubah tinggi ([05-ux-writing.md](05-ux-writing.md) §Pesan kesegaran). Teks galat kalender yang berlaku: "Data belum dapat dimuat" (belum pernah berhasil) dan "Belum diperbarui sejak {HH.MM}" (data basi) (`resources/js/components/live/freshness-indicator.tsx:120–125`). Varian sebaris juga memiliki satu tautan aksi ulang di samping teks (`onRetry`, `freshness-indicator.tsx:139–147`; dipasang kalender di `resources/js/components/assistant-calendar/calendar-toolbar.tsx:219–225`); label tautan itu tidak dicatat sebagai teks galat kalender. Rincian pemakaian di kalender: [../domains/08-assistant-calendar/ui.md](../domains/08-assistant-calendar/ui.md) §5 Keadaan.
 
 ## 10. Rujukan aturan galat yang disetujui
 

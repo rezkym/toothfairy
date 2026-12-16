@@ -80,7 +80,7 @@ Pemetaan REPORT-01 per peran:
 
 | Peran | Halaman pertama | Isi rekap | Pemilik |
 |---|---|---|---|
-| Dokter, Admin | `staff/dashboard` | Empat kartu angka (Menunggu persetujuan, Terdaftar hari ini, Sedang menunggu, Selesai hari ini), daftar "Sesi hari ini", tombol "Buka antrean"; dihitung dengan SQL tiap permintaan, tanpa polling | [04-booking/spec.md](../04-booking/spec.md); sumber `resources/js/pages/staff/dashboard.tsx:30–43`, `app/Support/StaffDashboardData.php` |
+| Dokter, Admin | `staff/dashboard` | Empat kartu angka (Menunggu persetujuan, Terdaftar hari ini, Sedang menunggu, Selesai hari ini), daftar "Sesi hari ini", tombol "Buka antrean"; dihitung dengan SQL tiap permintaan, tanpa polling | [04-booking/spec.md](../04-booking/spec.md); sumber `resources/js/pages/staff/dashboard.tsx:35–48`, `app/Support/StaffDashboardData.php` |
 | Asisten | Kalender asisten | Rekap hanya "{jumlah} janji temu" di toolbar kalender, tanpa kartu angka dan daftar sesi | [08-assistant-calendar/spec.md](../08-assistant-calendar/spec.md); sumber `resources/js/components/assistant-calendar/toolbar-count.tsx`, `calendar-text.ts:10` |
 
 Kalimat produk "halaman pertama berbeda per peran" ada di [01-product.md](../../01-product.md).

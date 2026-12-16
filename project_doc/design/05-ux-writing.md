@@ -244,7 +244,7 @@ Data yang diambil berkala memakai penanda waktu pembaruan dan menyatakan saat da
 | Varian sebaris (kalender): basi | "Belum diperbarui sejak {HH.MM}" | `freshness-indicator.tsx:123–125` |
 | Varian sebaris: belum pernah ada data | "Data belum dapat dimuat" | `freshness-indicator.tsx:122–123` |
 
-- Varian sebaris menampilkan tautan **"Muat ulang"** di samping teks galat, yang memanggil `onRetry` (`freshness-indicator.tsx:139–147`; kalender memasangnya di `resources/js/components/assistant-calendar/calendar-toolbar.tsx:176–182`).
+- Varian sebaris menampilkan tautan **"Muat ulang"** di samping teks galat, yang memanggil `onRetry` (`freshness-indicator.tsx:139–147`; kalender memasangnya di `resources/js/components/assistant-calendar/calendar-toolbar.tsx:219–225`).
 - Data dianggap basi bila gagal dua kali berturut-turut, data lebih tua dari tiga kali interval polling, atau sesi berakhir. Teks tetap "Periksa koneksi internet" juga untuk kasus sesi berakhir (tidak ada teks khusus).
 - Teks "Diperbarui" dan "Belum diperbarui" memakai zona cabang sesi, atau zona klinik bila tanpa sesi (§15).
 - Polling tidak memindahkan fokus atau scroll.
