@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Notifications\SessionChanged;
 use App\Support\BranchOpeningHours;
 use App\Support\ClinicClock;
+use App\Support\SessionAttentionAssessment;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -33,6 +34,7 @@ class SaveSession
         private readonly CancelSessionAppointments $cancelSessionAppointments,
         private readonly UpdateDoctorLateTolerance $updateDoctorLateTolerance,
         private readonly BranchOpeningHours $branchOpeningHours,
+        private readonly SessionAttentionAssessment $sessionAttentionAssessment,
     ) {}
 
     /**
@@ -67,6 +69,7 @@ class SaveSession
                     ? $this->cancelSessionAppointments->handle($current, $actor, $current->getOriginal('starts_at'), $current->getOriginal('ends_at'))
                     : $this->affectedAppointments($current);
                 $current->queue_version = $current->exists ? $current->queue_version + 1 : 0;
+                $this->clearAttentionMarkOnShift($current, $isCancelling);
                 $current->save();
                 $this->recordSessionChange($current, $actor, $before, array_values($affectedAppointments
                     ->map(fn (Appointment $appointment): int => $appointment->id)->all()));
@@ -83,6 +86,19 @@ class SaveSession
         } catch (UniqueConstraintViolationException $exception) {
             throw ValidationException::withMessages(['start_time' => trans('sessions.duplicate')]);
         }
+    }
+
+    /**
+     * D-670, D-671: sesi berpasien bertanda `attention_reason` yang jam atau tanggalnya digeser petugas (bukan dibatalkan) tidak perlu
+     * ditangani lagi, kecuali tanggal barunya punya pengecualian dokter. Tanpa catatan aktivitas sendiri; `queue_version` sudah naik karena geser.
+     */
+    private function clearAttentionMarkOnShift(AppointmentSession $session, bool $isCancelling): void
+    {
+        if ($isCancelling || ! $session->exists || $session->attention_reason === null || ! $session->isDirty(['starts_at', 'ends_at'])) {
+            return;
+        }
+
+        $session->attention_reason = $this->sessionAttentionAssessment->reasonAfterShift($session);
     }
 
     /**

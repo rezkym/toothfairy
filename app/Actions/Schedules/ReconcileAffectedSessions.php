@@ -13,16 +13,19 @@ use App\Models\ScheduleException;
 use App\Models\User;
 use App\Support\BranchOpeningHours;
 use App\Support\ClinicClock;
-use App\Support\PracticeScheduleSlots;
+use App\Support\SessionAttentionAssessment;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Collection as BaseCollection;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Sesi mendatang yang tidak lagi sesuai jadwal, pengecualian dokter, atau jam buka yang baru disimpan: yang kosong menjadi Dibatalkan, yang
  * berpasien ditandai `attention_reason` (domains/03-schedule-sessions/spec.md §Perubahan pola jadwal mingguan; D-507, D-529, D-530).
+ * Sesi bertanda yang penyebabnya dibatalkan oleh simpanan yang sama dinilai ulang lewat `SessionAttentionAssessment` dan penandanya
+ * dikosongkan, atau diganti alasan lain yang masih berlaku (D-670, D-672); pengosongan tidak diaudit dan tidak menaikkan `queue_version`.
  * Pendaftaran tidak diubah dan tidak ada notifikasi.
  *
  * Pemanggil wajib sudah mengunci dokter lalu cabang sebelum bacaan biasa mana pun, menyimpan perubahannya di transaksi yang sama, dan
@@ -32,7 +35,15 @@ class ReconcileAffectedSessions
 {
     private const int MYSQL_LOCK_NOT_AVAILABLE = 3572;
 
-    public function __construct(private readonly BranchOpeningHours $branchOpeningHours) {}
+    private const array OPENING_RELATIONS = ['openingHours', 'openingExceptions'];
+
+    /** Alasan yang dipasang jadwal; dinilai ulang oleh jalur jadwal (D-670). */
+    private const array SCHEDULE_REASONS = [SessionAttentionReason::PatternChanged, SessionAttentionReason::ScheduleDeactivated];
+
+    public function __construct(
+        private readonly BranchOpeningHours $branchOpeningHours,
+        private readonly SessionAttentionAssessment $sessionAttentionAssessment,
+    ) {}
 
     /**
      * Jadwal yang baru disimpan: dinonaktifkan mengenai semua sesi mendatangnya; pola berubah atau diaktifkan kembali mengenai sesi yang slot
@@ -65,27 +76,47 @@ class ReconcileAffectedSessions
         $mismatched = $sessions->filter(function (AppointmentSession $session) use ($changedSchedules): bool {
             $schedule = $changedSchedules->find($session->practice_schedule_id);
 
-            return $schedule !== null && ! PracticeScheduleSlots::stillHasIssuedSlot($schedule, $session);
+            return $schedule !== null && $this->sessionAttentionAssessment->hasLostIssuedSlot($schedule, $session);
         });
+        // Sesi jadwal yang polanya berubah, bertanda karena jadwal, dan slot terbitnya kini ada lagi di pola: dinilai ulang.
+        $marked = $sessions->filter(fn (AppointmentSession $session): bool => in_array($session->attention_reason, self::SCHEDULE_REASONS, true)
+            && $changedSchedules->contains('id', $session->practice_schedule_id) && ! in_array($session->id, $mismatched->modelKeys(), true));
 
         $this->apply([
             [SessionAttentionReason::ScheduleDeactivated, $sessions->whereIn('practice_schedule_id', $deactivatedIds)],
             [SessionAttentionReason::PatternChanged, $mismatched],
-        ], $actor);
+        ], $actor, $this->reassess($marked, $changedSchedules->pluck('branch')->keyBy('id')));
     }
 
     /**
      * Pengecualian dokter yang baru ditambah atau dipindah tanggalnya: sesi hasil jadwal dokter itu di cabang itu pada tanggal lokal barunya.
+     * Bila tanggalnya dipindah, sesi bertanda `doctor_exception` pada tanggal lokal lamanya dinilai ulang (D-670).
+     *
+     * @param  string|null  $movedFromDate  tanggal lama (`Y-m-d`) pengecualian yang dipindah, null bila pengecualian baru
      *
      * @throws AffectedSessionsBusy
      */
-    public function handleDoctorException(ScheduleException $exception, Branch $branch, User $actor): void
+    public function handleDoctorException(ScheduleException $exception, Branch $branch, User $actor, ?string $movedFromDate = null): void
     {
-        $date = CarbonImmutable::parse($exception->date->toDateString(), $branch->timezone);
-        $sessions = $this->upcoming()->where('doctor_id', $exception->doctor_id)->where('branch_id', $branch->id)->whereNotNull('practice_schedule_id')
-            ->where('starts_at', '>=', ClinicClock::toUtc($date))->where('starts_at', '<', ClinicClock::toUtc($date->addDay()))->get();
+        $resolved = [];
+        if ($movedFromDate !== null) {
+            $marked = $this->doctorSessionsOn($exception, $branch, $movedFromDate)->where('attention_reason', SessionAttentionReason::DoctorException)->get();
+            $resolved = $this->reassess($marked, collect([$branch->loadMissing(self::OPENING_RELATIONS)])->keyBy('id'));
+        }
 
-        $this->apply([[SessionAttentionReason::DoctorException, $sessions]], $actor);
+        $this->apply([[SessionAttentionReason::DoctorException, $this->doctorSessionsOn($exception, $branch, $exception->date->toDateString())->get()]], $actor, $resolved);
+    }
+
+    /**
+     * @param  string  $date  tanggal lokal cabang (`Y-m-d`)
+     * @return Builder<AppointmentSession>
+     */
+    private function doctorSessionsOn(ScheduleException $exception, Branch $branch, string $date): Builder
+    {
+        $day = CarbonImmutable::parse($date, $branch->timezone);
+
+        return $this->upcoming()->where('doctor_id', $exception->doctor_id)->where('branch_id', $branch->id)->whereNotNull('practice_schedule_id')
+            ->where('starts_at', '>=', ClinicClock::toUtc($day))->where('starts_at', '<', ClinicClock::toUtc($day->addDay()));
     }
 
     /**
@@ -100,19 +131,20 @@ class ReconcileAffectedSessions
      */
     public function handleOpeningHours(Branch $before, Branch $after, array $lockedDoctorIds, User $actor): void
     {
-        $sessions = $this->upcoming()->where('branch_id', $after->id)->get()->filter(function (AppointmentSession $session) use ($before, $after): bool {
-            $start = ClinicClock::toBranchTimezone($session->starts_at, $after->timezone);
-            $end = ClinicClock::toBranchTimezone($session->ends_at, $after->timezone);
-
-            return $this->branchOpeningHours->isNarrowedOn($before, $after, $start)
-                && ! $this->branchOpeningHours->forLoadedDate($after, $start)->contains($start->format('H:i'), $end->format('H:i'));
-        });
+        $upcoming = $this->upcoming()->where('branch_id', $after->id)->get();
+        $affected = $upcoming->filter(fn (AppointmentSession $session): bool => $this->branchOpeningHours->isNarrowedOn($before, $after, ClinicClock::toBranchTimezone($session->starts_at, $after->timezone))
+            && $this->sessionAttentionAssessment->isOutsideOpeningHours($session, $after));
+        // Sesi bertanda jam buka yang tidak terkena lagi: dinilai ulang (D-670); sesi bertanda alasan lain bukan urusan jalur ini.
+        $marked = $upcoming->filter(fn (AppointmentSession $session): bool => $session->attention_reason === SessionAttentionReason::OutsideOpeningHours
+            && ! in_array($session->id, $affected->modelKeys(), true));
+        $resolved = $this->reassess($marked, collect([$after])->keyBy('id'));
         // Sesi dokter yang baru muncul sesudah daftar dokter dibaca: kunci dokternya harus diambil sebelum cabang, jadi mulai dari awal.
-        if ($sessions->pluck('doctor_id')->diff($lockedDoctorIds)->isNotEmpty()) {
+        $doctorIds = $affected->pluck('doctor_id')->merge(array_map(fn (array $pair): int => $pair[0]->doctor_id, $resolved));
+        if ($doctorIds->diff($lockedDoctorIds)->isNotEmpty()) {
             throw new AffectedSessionsBusy;
         }
 
-        $this->apply([[SessionAttentionReason::OutsideOpeningHours, $sessions]], $actor);
+        $this->apply([[SessionAttentionReason::OutsideOpeningHours, $affected]], $actor, $resolved);
     }
 
     /**
@@ -132,10 +164,13 @@ class ReconcileAffectedSessions
         $appointments->consumingCapacity();
     }
 
-    /** @param list<array{SessionAttentionReason, Collection<int, AppointmentSession>}> $groups sesi terkena per alasan, tanpa sesi yang sama di dua alasan */
-    private function apply(array $groups, User $actor): void
+    /**
+     * @param  list<array{SessionAttentionReason, Collection<int, AppointmentSession>}>  $groups  sesi terkena per alasan, tanpa sesi yang sama di dua alasan
+     * @param  list<array{AppointmentSession, SessionAttentionReason|null}>  $resolved  sesi bertanda yang penandanya berubah (null = dikosongkan), disjoint dari `$groups`
+     */
+    private function apply(array $groups, User $actor, array $resolved = []): void
     {
-        $this->lock(array_merge(...array_map(fn (array $group): array => $group[1]->all(), $groups)));
+        $this->lock(array_merge(array_merge(...array_map(fn (array $group): array => $group[1]->all(), $groups)), array_column($resolved, 0)));
         foreach ($groups as [$reason, $sessions]) {
             [$occupied, $empty] = $sessions->partition(fn (AppointmentSession $session): bool => (bool) $session->getAttribute('has_patients'));
             if ($occupied->isNotEmpty()) {
@@ -145,6 +180,40 @@ class ReconcileAffectedSessions
                 $this->cancel($empty, $reason, $actor);
             }
         }
+        // Tanpa catatan aktivitas dan tanpa `queue_version`, sama dengan pemasangan penanda (D-686).
+        foreach (collect($resolved)->groupBy(fn (array $pair): string => $pair[1]->value ?? '') as $reasonValue => $pairs) {
+            AppointmentSession::query()->whereKey($pairs->map(fn (array $pair): int => $pair[0]->id)->all())->update(['attention_reason' => $reasonValue === '' ? null : $reasonValue]);
+        }
+    }
+
+    /**
+     * Menilai ulang sesi bertanda yang penyebabnya mungkin batal (D-670, D-672): satu query jadwal dan satu query pengecualian dokter,
+     * hanya bila ada sesi hasil jadwal yang dinilai.
+     *
+     * @param  BaseCollection<int, AppointmentSession>  $marked
+     * @param  BaseCollection<int, Branch>  $branches  cabang menurut id, memuat `openingHours` dan `openingExceptions` sesudah perubahan
+     * @return list<array{AppointmentSession, SessionAttentionReason|null}> hanya sesi yang penandanya berubah
+     */
+    private function reassess(BaseCollection $marked, BaseCollection $branches): array
+    {
+        $scheduled = $marked->whereNotNull('practice_schedule_id');
+        $schedules = $scheduled->isEmpty() ? collect() : PracticeSchedule::query()->whereKey($scheduled->pluck('practice_schedule_id')->unique()->all())->get()->keyBy('id');
+        $exceptionDates = $scheduled->isEmpty() ? collect() : ScheduleException::query()
+            ->whereIn('doctor_id', $scheduled->pluck('doctor_id')->unique()->all())->whereIn('branch_id', $scheduled->pluck('branch_id')->unique()->all())->get()
+            ->groupBy(fn (ScheduleException $exception): string => $exception->doctor_id.':'.$exception->branch_id)
+            ->map(fn (BaseCollection $exceptions): array => $exceptions->map(fn (ScheduleException $exception): string => $exception->date->toDateString())->all());
+
+        $changed = [];
+        foreach ($marked as $session) {
+            $branch = $branches->get($session->branch_id);
+            $schedule = $session->practice_schedule_id === null ? null : $schedules->get($session->practice_schedule_id)?->setRelation('branch', $branch);
+            $reason = $this->sessionAttentionAssessment->currentReason($session, $branch, $schedule, $exceptionDates->get($session->doctor_id.':'.$session->branch_id, []));
+            if ($reason !== $session->attention_reason) {
+                $changed[] = [$session, $reason];
+            }
+        }
+
+        return $changed;
     }
 
     /**

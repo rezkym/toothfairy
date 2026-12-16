@@ -256,5 +256,12 @@ it('PK-26, D-670: baris keluar dari kartu setelah petugas menggeser sesinya ke d
     $this->patchJson(route('staff.sessions.update', $session), ['start_time' => '15:00', 'end_time' => '16:00'])->assertRedirect()->assertSessionHasNoErrors();
     [$after, $queriesAfter] = $measure();
 
-    expect($before)->toBe(1)->and($after)->toBe(0)->and($queriesAfter)->toBe($queriesBefore)->and($queriesAfter)->toBeLessThanOrEqual(12);
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+    app(StaffDashboardData::class)->build($this->doctorUser);
+    $dashboardBuilt = DB::getQueryLog();
+    DB::disableQueryLog();
+
+    expect($before)->toBe(1)->and($after)->toBe(0)->and($queriesAfter)->toBe($queriesBefore)
+        ->and(count($dashboardBuilt))->toBeLessThanOrEqual(12); // Anggaran StaffDashboardData::build (StaffDashboardTest).
 });
