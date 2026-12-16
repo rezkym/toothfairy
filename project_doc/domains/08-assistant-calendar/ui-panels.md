@@ -109,7 +109,7 @@ Susunan dari atas: judul "Daftarkan pasien" + `>` (atau "×" bila panel pertama)
 
 ### 3.14 Panel "Perlu ditangani"
 
-Entri tumpukan `{type: 'needs-attention'}` (`PanelKind` `needs-attention`, data-test `calendar-panel-needs-attention`), dibuka hanya dari tombol toolbar "{N} perlu ditangani" ([ui.md](ui.md) §2.2, §2.11; PK-26, D-529). Berdiri sendiri (panel pertama, tombol "×"); fokus kembali ke tombol toolbar saat ditutup.
+Entri tumpukan `{type: 'needs-attention'}` (`PanelKind` `needs-attention`, data-test `calendar-panel-needs-attention`), dibuka hanya dari tombol "{N} perlu ditangani" ([ui.md](ui.md) §2.2, §2.11; PK-26, D-529). Berdiri sendiri (panel pertama, tombol "×"); fokus kembali ke tombol toolbar saat ditutup.
 
 - **Kepala:** judul "Perlu ditangani" (`h2`, `tabIndex=-1`, fokus awal) + subjudul 14 px `--muted-foreground` "Sesi berpasien terdampak perubahan jadwal"; tombol "×".
 - **Isi:** dibaca dari props kalender terbaru (`needsAttention`, ikut reload periodik, tanpa endpoint): daftar `ul/li` yang sama dengan kartu dashboard ([../04-booking/ui.md](../04-booking/ui.md#27-dashboard-petugas-staffdashboard) butir 1a), baris berlatar `bg-muted` bersudut `rounded-lg`, kalimat sisa bila total melebihi baris. Tombol baris "Buka tanggal" (`outline`, penuh lebar di ponsel, 44 px) memanggil `onOpenAttentionDate(row)`: halaman membuka kalender pada tanggal sesi dan dokter itu lalu menutup panel. Tanpa baris (atau tanpa prop): "Tidak ada lagi yang perlu ditangani."
