@@ -39,13 +39,14 @@ class CompleteAssignmentOnboarding
             }
 
             $before = $this->snapshot($lockedAssignment);
-            $this->updateDoctorLateTolerance->handle($doctor, (int) $attributes['late_after_minutes'], $actor);
             $this->saveSchedules($lockedAssignment, $attributes['practice_schedules'] ?? [], $actor);
             $hasActiveSchedule = PracticeSchedule::query()->where('doctor_id', $lockedAssignment->doctor_id)
                 ->where('branch_id', $lockedAssignment->branch_id)->where('is_active', true)->exists();
             if (! $hasActiveSchedule) {
                 throw ValidationException::withMessages(['practice_schedules' => trans('assistants.active_schedule_required')]);
             }
+            // D-648: batas toleransi dihitung sesudah semua baris permintaan tersimpan, dalam transaksi dan kunci dokter yang sama.
+            $this->updateDoctorLateTolerance->applyLocked($doctor, (int) $attributes['late_after_minutes'], $actor);
 
             $lockedAssignment->update(['status' => AssignmentStatus::Active, 'configured_at' => now()]);
             $this->recordCompletion($lockedAssignment, $doctor, $actor, $before);
@@ -55,7 +56,7 @@ class CompleteAssignmentOnboarding
     }
 
     /**
-     * Semua baris disimpan dulu, baru diperiksa bentroknya, agar dua baris yang bertukar jam tidak ditolak karena urutan simpan.
+     * Semua baris disimpan dulu, baru diperiksa durasi dan bentroknya, agar dua baris yang bertukar jam tidak ditolak karena urutan simpan.
      *
      * @param  array<int, array<string, mixed>>  $schedules
      *
@@ -75,6 +76,10 @@ class CompleteAssignmentOnboarding
 
         $errors = [];
         foreach ($saved as $index => $schedule) {
+            $durationMessage = $this->savePracticeSchedule->durationMessage($schedule);
+            if ($durationMessage !== null) {
+                $errors["practice_schedules.{$index}.session_duration_minutes"] = $durationMessage;
+            }
             $message = $this->ensureNoOverlappingDoctorSession->scheduleMessage($schedule);
             if ($message !== null) {
                 $errors["practice_schedules.{$index}.start_time"] = $message;

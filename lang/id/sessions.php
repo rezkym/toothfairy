@@ -5,6 +5,8 @@ return [
     'updated' => 'Sesi berhasil diperbarui.',
     'changed_notification' => 'Sesi pendaftaran :reference_number untuk :patient_name berubah. Silakan periksa jadwal terbaru atau hubungi klinik.',
     'overlap' => 'Jam sesi bertumpang tindih dengan sesi lain dokter ini. Silakan pilih jam lain.',
+    // D-647: sesi di luar blok jadwal dokter tidak melebihi lama jam buka cabang pada tanggal itu.
+    'length_above_opening_hours' => 'Lama sesi maksimal :minutes menit, sepanjang jam buka cabang pada :date.',
     'duplicate' => 'Dokter sudah memiliki sesi pada jam mulai ini. Silakan pilih jam lain.',
     'capacity_below_bookings' => 'Kuota tidak boleh kurang dari :count pendaftar yang memakai kuota.',
     'capacity_above_branch_max' => 'Kuota maksimal :max pasien per sesi di cabang ini.',

@@ -28,6 +28,8 @@ class StoreManualSessionRequest extends FormRequest
             'end_time' => ['bail', 'required', 'date_format:H:i'],
             'capacity' => ['bail', 'required', 'integer', 'min:1'],
             'state' => ['sometimes', 'required', Rule::enum(SessionState::class)],
+            // D-648: wajib-tidaknya dinilai Action dari baris dokter yang terkunci; di sini hanya bentuknya.
+            'late_after_minutes' => ['bail', 'nullable', 'integer', 'min:1', 'max:65535'],
         ];
     }
 

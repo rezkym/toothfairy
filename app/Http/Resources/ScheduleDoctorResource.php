@@ -12,8 +12,11 @@ use Illuminate\Support\Collection;
 
 class ScheduleDoctorResource extends JsonResource
 {
-    /** @param Collection<int, DoctorBranch> $practices */
-    public function __construct(private readonly Collection $practices)
+    /**
+     * @param  Collection<int, DoctorBranch>  $practices
+     * @param  int|null  $lateToleranceLimit  batas dari `LateToleranceLimit`, dihitung sekali untuk seluruh daftar dokter [D-648]
+     */
+    public function __construct(private readonly Collection $practices, private readonly ?int $lateToleranceLimit)
     {
         parent::__construct($practices->firstOrFail()->doctor);
     }
@@ -28,6 +31,7 @@ class ScheduleDoctorResource extends JsonResource
             'id' => $doctor->id, 'display_name' => $doctor->display_name,
             'branches' => ScheduleBranchResource::collection($this->practices->pluck('branch'))->resolve($request),
             'late_after_minutes' => $doctor->late_after_minutes,
+            'late_tolerance_limit_minutes' => $this->lateToleranceLimit,
             // D-244 P5, P6: toleransi berlaku di semua cabang dokter; hanya penanda, tanpa nama atau ID cabang lain.
             'late_tolerance_applies_to_other_branches' => $this->appliesToOtherBranches($doctor),
             'late_tolerance_last_change' => $lastChange === null ? null : [

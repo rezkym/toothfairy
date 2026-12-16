@@ -15,6 +15,7 @@ use App\Models\DoctorBranch;
 use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
 use App\Support\BranchSessionQuotas;
+use App\Support\LateToleranceLimit;
 use App\Support\ListSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -26,7 +27,7 @@ use Inertia\Response;
 
 class PracticeScheduleController extends Controller
 {
-    public function index(ScheduleIndexRequest $request): Response
+    public function index(ScheduleIndexRequest $request, LateToleranceLimit $lateToleranceLimit): Response
     {
         Gate::authorize('viewAny', PracticeSchedule::class);
         $practices = DoctorBranch::query()->operableBy($request->user())->with(['doctor.lateToleranceLastChange.causer', 'doctor.branches' => fn ($branches) => $branches->where('branches.is_active', true)->wherePivot('is_active', true), 'branch'])->orderBy('doctor_id')->orderBy('branch_id')->get();
@@ -39,11 +40,14 @@ class PracticeScheduleController extends Controller
             ->orderBy('date')->orderBy('id')
             ->paginate($request->perPage(ScheduleIndexRequest::EXCEPTIONS_PER_PAGE_KEY), pageName: 'exceptions_page')->withQueryString();
 
+        $limits = $lateToleranceLimit->forDoctors($practices->map(fn (DoctorBranch $practice): int => $practice->doctor_id)->unique()->values()->all());
+
         return Inertia::render('staff/schedules/index', [
             'practiceSchedules' => PracticeScheduleResource::collection($schedules),
             'scheduleExceptions' => ScheduleExceptionResource::collection($exceptions),
             'filters' => ['q' => $request->term()],
-            'doctors' => $practices->groupBy('doctor_id')->map(fn (Collection $pairs) => (new ScheduleDoctorResource($pairs))->resolve($request))->values()->all(),
+            'doctors' => $practices->groupBy('doctor_id')
+                ->map(fn (Collection $pairs, int $doctorId) => (new ScheduleDoctorResource($pairs, $limits[$doctorId]))->resolve($request))->values()->all(),
             'branchQuotas' => BranchSessionQuotas::forBranches($practices->map(fn (DoctorBranch $practice): int => $practice->branch_id)->all()),
         ]);
     }

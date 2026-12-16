@@ -9,8 +9,10 @@ use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\Doctor;
+use App\Models\PracticeSchedule;
 use App\Models\User;
 use App\Notifications\SessionChanged;
+use App\Support\BranchOpeningHours;
 use App\Support\ClinicClock;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,9 +29,15 @@ class SaveSession
         private readonly EnsureNoOverlappingAppointment $ensureNoOverlappingAppointment,
         private readonly EnsureNoOverlappingDoctorSession $ensureNoOverlappingDoctorSession,
         private readonly CancelSessionAppointments $cancelSessionAppointments,
+        private readonly UpdateDoctorLateTolerance $updateDoctorLateTolerance,
+        private readonly BranchOpeningHours $branchOpeningHours,
     ) {}
 
-    /** @param array<string, mixed> $attributes */
+    /**
+     * Sesi manual baru membawa `late_after_minutes`, wajib selama toleransi dokter kosong [D-648].
+     *
+     * @param  array<string, mixed>  $attributes
+     */
     public function handle(?AppointmentSession $session, array $attributes, User $actor): AppointmentSession
     {
         // Identitas dokter tidak dapat diubah; baca sebelum transaksi agar snapshot tidak terbentuk sebelum menunggu kunci.
@@ -58,6 +66,9 @@ class SaveSession
                 $current->save();
                 $this->recordSessionChange($current, $actor, $before, array_values($affectedAppointments
                     ->map(fn (Appointment $appointment): int => $appointment->id)->all()));
+                if ($before === null) {
+                    $this->updateDoctorLateTolerance->fillWhenEmpty($current->doctor, isset($attributes['late_after_minutes']) ? (int) $attributes['late_after_minutes'] : null, $actor);
+                }
 
                 if ($before !== null && ! $isCancelling) {
                     $this->notifyAffectedPatientsAfterCommit($current, $affectedAppointments, $before);
@@ -132,11 +143,44 @@ class SaveSession
 
         $this->validateTime($session);
         $this->validateCapacityAndBookings($session);
+        if (! $session->exists || $session->isDirty(['starts_at', 'ends_at'])) {
+            $this->validateLength($session);
+        }
         if (! $session->exists || $session->isDirty(['starts_at', 'ends_at']) || $this->isReopening($session)) {
             $this->ensureNoConflict($session);
         }
         if ($session->exists && $session->state !== SessionState::Cancelled && $session->isDirty(['starts_at', 'ends_at'])) {
             $this->ensureNoOverlappingAppointment->handleSessionShift($session);
+        }
+    }
+
+    /**
+     * D-647: di dalam blok jadwal aktif dokter itu di cabang itu pada hari lokal yang sama, batas blok berlaku (sudah terpenuhi); di luar
+     * blok, lama sesi tidak melebihi lama jam buka cabang pada tanggal lokal itu. Cabang tutup atau jam bukanya belum diatur tidak
+     * menolak di sini (letak sesi terhadap jam buka: PK-58).
+     */
+    private function validateLength(AppointmentSession $session): void
+    {
+        $timezone = $session->branch->timezone;
+        $start = ClinicClock::toBranchTimezone($session->starts_at, $timezone);
+        $end = ClinicClock::toBranchTimezone($session->ends_at, $timezone);
+        $isInsideBlock = PracticeSchedule::query()->where('doctor_id', $session->doctor_id)->where('branch_id', $session->branch_id)
+            ->where('is_active', true)->where('day_of_week', $start->dayOfWeekIso)
+            ->where('start_time', '<=', $start->format('H:i:s'))->where('end_time', '>=', $end->format('H:i:s'))->exists();
+        if ($isInsideBlock) {
+            return;
+        }
+
+        $opening = $this->branchOpeningHours->forDate($session->branch, $start->toDateString());
+        if (! $opening->isOpen()) {
+            return;
+        }
+
+        $limit = (int) $opening->startsAtUtc?->diffInMinutes($opening->endsAtUtc);
+        if ((int) $start->diffInMinutes($end) > $limit) {
+            throw ValidationException::withMessages(['end_time' => trans('sessions.length_above_opening_hours', [
+                'minutes' => $limit, 'date' => ClinicClock::sessionDate($session->starts_at, $timezone),
+            ])]);
         }
     }
 

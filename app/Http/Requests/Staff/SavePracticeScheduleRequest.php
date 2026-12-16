@@ -35,6 +35,8 @@ class SavePracticeScheduleRequest extends FormRequest
             'session_duration_minutes' => ['bail', $presence, 'required', 'integer', 'min:1', 'max:65535'],
             'default_capacity' => ['bail', $presence, 'required', 'integer', 'min:1'],
             'is_active' => ['sometimes', 'required', 'boolean'],
+            // D-648: wajib-tidaknya dinilai Action dari baris dokter yang terkunci; di sini hanya bentuknya.
+            'late_after_minutes' => $this->isMethod('POST') ? ['bail', 'nullable', 'integer', 'min:1', 'max:65535'] : ['exclude'],
         ];
     }
 

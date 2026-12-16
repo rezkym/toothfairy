@@ -52,7 +52,7 @@ class SessionController extends Controller
 
         return Inertia::render('staff/sessions/index', [
             'sessions' => SessionResource::collection($sessionPage),
-            'doctors' => $practices->groupBy('doctor_id')->map(fn (Collection $pairs) => (new SessionDoctorResource($pairs))->resolve($request))->values()->all(),
+            'doctors' => $practices->groupBy('doctor_id')->map(fn (Collection $pairs) => (new SessionDoctorResource($pairs, withLateTolerance: true))->resolve($request))->values()->all(),
             'filters' => $filters,
             'branchQuotas' => BranchSessionQuotas::forBranches($practices->map(fn (DoctorBranch $practice): int => $practice->branch_id)->all()),
             'sessionStates' => EnumOptionResource::collection(SessionState::cases())->resolve($request),
