@@ -98,6 +98,7 @@ function doctor(overrides: Partial<ScheduleDoctor> = {}): ScheduleDoctor {
         late_after_minutes: 15,
         late_tolerance_last_change: null,
         late_tolerance_applies_to_other_branches: false,
+        late_tolerance_limit_minutes: 120,
         ...overrides,
     };
 }
