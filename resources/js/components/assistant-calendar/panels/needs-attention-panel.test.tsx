@@ -3,26 +3,46 @@ import {
     fireEvent,
     render,
     screen,
+    waitFor,
     within,
 } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { CalendarPanels } from '@/components/assistant-calendar/panels/calendar-panels';
 import { makeCalendar } from '@/components/assistant-calendar/calendar-fixtures';
 import {
+    NO_SHOW_REMAINING_NOTICE,
     needsAttention,
+    needsAttentionAppointments,
     needsAttentionRow,
+    remainingRow,
 } from '@/components/dashboard/needs-attention-fixtures';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type { NeedsAttention } from '@/types/needs-attention';
 
+const post = vi.hoisted(() => vi.fn());
+
 vi.mock('@inertiajs/react', () => ({
-    router: { get: vi.fn(), post: vi.fn(), reload: vi.fn() },
+    router: { get: vi.fn(), post, reload: vi.fn() },
+    Link: ({
+        href,
+        children,
+        ...props
+    }: {
+        href: string | { url: string };
+        children: ReactNode;
+    }) => (
+        <a href={typeof href === 'string' ? href : href.url} {...props}>
+            {children}
+        </a>
+    ),
 }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 afterEach(() => {
     cleanup();
+    post.mockReset();
     document.body.replaceChildren();
 });
 
@@ -34,6 +54,7 @@ function renderPanel(attention: NeedsAttention | undefined, handlers = {}) {
 
     document.body.appendChild(trigger);
     const onClose = vi.fn();
+    const onSavingChange = vi.fn();
     const onOpenAttentionDate = vi.fn();
     const view = (next: NeedsAttention | undefined) => (
         <TooltipProvider delayDuration={0}>
@@ -44,7 +65,7 @@ function renderPanel(attention: NeedsAttention | undefined, handlers = {}) {
                 onStateChange={vi.fn()}
                 onClose={onClose}
                 onChanged={vi.fn()}
-                onSavingChange={vi.fn()}
+                onSavingChange={onSavingChange}
                 calendar={makeCalendar()}
                 onMoveRequest={vi.fn()}
                 needsAttention={next}
@@ -57,6 +78,7 @@ function renderPanel(attention: NeedsAttention | undefined, handlers = {}) {
 
     return {
         onClose,
+        onSavingChange,
         onOpenAttentionDate,
         rerenderWith: (next: NeedsAttention | undefined) =>
             result.rerender(view(next)),
@@ -162,5 +184,127 @@ describe('NeedsAttentionPanel (PK-26, D-529)', () => {
         expect(panel()?.innerHTML).not.toMatch(
             /patient_name|#[0-9a-fA-F]{3,8}\b/,
         );
+    });
+});
+
+// Harapan jenis 2 di panel kalender: project_doc/domains/08-assistant-calendar/ui-panels.md (§3.10 dan butir panel "Perlu ditangani", D-698:
+// "Pindah jadwal" = tautan ke halaman ubah jadwal petugas, sama dengan kartu dashboard; dialog Pindahkan tetap untuk panel detail),
+// 08/ui.md §2.2 (jumlah tombol toolbar = jumlah kedua jenis), 08/spec.md §4.7 butir 1 dan 04-booking/ui.md §2.7 butir 1a (PK-38, D-698, D-699).
+describe('NeedsAttentionPanel jenis 2: pasien tersisa setelah sesi lewat (PK-38, D-698, D-699)', () => {
+    it('PK-38, D-698: bagian jenis 2 bersubjudul, hanya jenis yang berisi tampil; jenis 1 tetap punya subjudulnya', () => {
+        renderPanel(needsAttentionAppointments(2));
+
+        expect(
+            within(panel() as HTMLElement).getByText(
+                'Pasien yang tersisa setelah sesi lewat',
+            ),
+        ).toBeTruthy();
+        expect(panel()?.textContent).not.toContain(
+            'Sesi berpasien terdampak perubahan jadwal',
+        );
+        expect(panel()?.querySelectorAll('ul > li')).toHaveLength(2);
+    });
+
+    it('PK-38, D-698: kedua jenis tampil bersama dengan subjudul masing-masing', () => {
+        renderPanel({ ...needsAttention(1), ...needsAttentionAppointments(1) });
+
+        expect(panel()?.querySelectorAll('section')).toHaveLength(2);
+        expect(panel()?.textContent).toContain(
+            'Sesi berpasien terdampak perubahan jadwal',
+        );
+        expect(panel()?.textContent).toContain(
+            'Pasien yang tersisa setelah sesi lewat',
+        );
+    });
+
+    it('PK-38, D-698: "Pindah jadwal" = tautan outline ke halaman ubah jadwal petugas (bukan dialog Pindahkan), hanya bila can_reschedule', () => {
+        renderPanel({
+            appointments: {
+                rows: [
+                    remainingRow(1, { can_reschedule: true }),
+                    remainingRow(2, { can_reschedule: false }),
+                ],
+                total: 2,
+                no_show_notice: NO_SHOW_REMAINING_NOTICE,
+            },
+        });
+
+        const links = screen.getAllByRole('link', { name: 'Pindah jadwal' });
+        const url = new URL(
+            links[0].getAttribute('href') as string,
+            'http://x',
+        );
+
+        expect(links).toHaveLength(1);
+        expect(url.pathname).toBe('/staff/walk-in/create');
+        expect(url.searchParams.get('reschedule_appointment_id')).toBe('1');
+        expect(links[0].getAttribute('data-variant')).toBe('outline');
+    });
+
+    it('PK-38, D-699: dialog Tandai Tidak Hadir memakai kalimat server; panel tetap terbuka setelah konfirmasi dan polling dijeda selama dialog terbuka', async () => {
+        const { onSavingChange, onClose } = renderPanel(
+            needsAttentionAppointments(1),
+        );
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Tandai Tidak Hadir' }),
+        );
+
+        const dialog = await screen.findByRole('dialog');
+
+        expect(dialog.textContent).toContain(NO_SHOW_REMAINING_NOTICE);
+        expect(onSavingChange).toHaveBeenLastCalledWith(true);
+
+        fireEvent.click(
+            within(dialog).getByRole('button', { name: 'Tandai Tidak Hadir' }),
+        );
+
+        expect(post.mock.calls[0][0]).toBe('/staff/appointments/1/no-show');
+        expect(post.mock.calls[0][2]).toMatchObject({ preserveScroll: true });
+
+        const options = post.mock.calls[0][2] as {
+            onSuccess: () => void;
+            onFinish: () => void;
+        };
+
+        options.onSuccess();
+        options.onFinish();
+
+        await waitFor(() =>
+            expect(onSavingChange).toHaveBeenLastCalledWith(false),
+        );
+        expect(onClose).not.toHaveBeenCalled();
+        expect(panel()).not.toBeNull();
+    });
+
+    it('PK-38, D-698: setelah sukses dan baris hilang fokus kembali ke daftar di panel, bukan ke body', async () => {
+        const { rerenderWith } = renderPanel(needsAttentionAppointments(1));
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Tandai Tidak Hadir' }),
+        );
+        await screen.findByRole('dialog');
+        rerenderWith(needsAttentionAppointments(0));
+        fireEvent.click(
+            within(screen.getByRole('dialog')).getByRole('button', {
+                name: 'Kembali',
+            }),
+        );
+
+        await waitFor(() =>
+            expect(panel()?.contains(document.activeElement)).toBe(true),
+        );
+        expect(document.activeElement).not.toBe(document.body);
+    });
+
+    it('PK-38: kalimat sisa jenis 2 dan tanpa gaya mentah', () => {
+        renderPanel(needsAttentionAppointments(5, 7));
+
+        expect(
+            screen.getByText(
+                '2 lainnya tampil setelah baris di atas ditangani.',
+            ),
+        ).toBeTruthy();
+        expect(panel()?.innerHTML).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     });
 });

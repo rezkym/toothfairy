@@ -335,6 +335,8 @@ export type CalendarRescheduleFrom = {
 
 export type CalendarAppointmentDetail = {
     id: number;
+    /** Hanya ada untuk pasien tersisa setelah sesi lewat: kalimat akibat dialog Tandai Tidak Hadir (satu sumber: server, D-699). */
+    no_show_notice?: string;
     reference_number: string;
     source: AppointmentSourceValue;
     source_label: string;

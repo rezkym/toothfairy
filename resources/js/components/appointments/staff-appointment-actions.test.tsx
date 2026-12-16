@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    within,
+} from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
@@ -6,16 +12,21 @@ import { StaffAppointmentActions } from '@/components/appointments/staff-appoint
 import { staffAppointment } from '@/components/appointments/staff-appointment-fixture';
 
 // Link asli dipakai tombol "Ubah jadwal" (MT-T4.7-02); hanya router.post yang dipalsukan.
+const post = vi.hoisted(() => vi.fn());
+
 vi.mock('@inertiajs/react', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@inertiajs/react')>()),
-    router: { post: vi.fn() },
+    router: { post },
 }));
 
 // Harapan dari domains/04-booking/ui.md §2.4 `staff/appointments/show` (aksi sekunder "Batalkan pendaftaran" = outline merah →
 // dialog alasan wajib; hanya untuk status yang boleh dibatalkan petugas), domains/04-booking/ui.md §2.4 (`destructive` hanya di dalam
 // dialog; pemicu di halaman = outline bertuliskan merah), domains/04-booking/backend.md §5 D-141 (`can_cancel`) dan D-142 butir 1
 // (blok setelah kartu info, penuh lebar <768px, tidak sticky).
-afterEach(() => cleanup());
+afterEach(() => {
+    cleanup();
+    post.mockReset();
+});
 
 function renderActions(overrides = {}) {
     return render(
@@ -178,5 +189,90 @@ describe('StaffAppointmentActions satu tombol utama (domains/04-booking/ui.md §
                 (control) => control.getAttribute('data-variant') === 'default',
             ),
         ).toHaveLength(1);
+    });
+});
+
+// Harapan: project_doc/domains/04-booking/ui.md §2.4 (blok aksi: Buka pemeriksaan · Ubah jadwal · Tandai Tidak Hadir · Batalkan; pasien tersisa
+// setelah sesi lewat hanya Tandai Tidak Hadir atau Ubah jadwal; `can_reschedule` dan `can_mark_no_show` dari server, tanpa hitungan status di klien)
+// dan domains/05-queue/spec.md §Sisa pasien (D-536, D-539, D-561, D-696, D-697, D-699) (PK-38).
+const REMAINING = {
+    status: 'waiting',
+    status_label: 'Menunggu',
+    can_cancel: false,
+    can_reschedule: true,
+    can_mark_no_show: true,
+    no_show_notice:
+        'Sesi ini sudah lewat, jadi pasien tidak dapat dipulihkan ke antrean setelah ditandai tidak hadir.',
+} as const;
+
+describe('StaffAppointmentActions: pasien tersisa setelah sesi lewat (PK-38, D-696, D-697, D-699)', () => {
+    it('PK-38, D-697: "Ubah jadwal" mengikuti can_reschedule dari server, termasuk bagi status Menunggu (tidak dihitung dari status di klien)', () => {
+        renderActions(REMAINING);
+
+        expect(
+            screen.getByRole('link', { name: 'Ubah jadwal' }),
+        ).not.toBeNull();
+    });
+
+    it('PK-38, D-697: status Terdaftar dengan can_reschedule false tidak menampilkan "Ubah jadwal" (server yang memutuskan)', () => {
+        renderActions({ status: 'registered', can_reschedule: false });
+
+        expect(screen.queryByRole('link', { name: 'Ubah jadwal' })).toBeNull();
+    });
+
+    it('PK-38, D-696: pasien tersisa tanpa "Batalkan pendaftaran"; "Tandai Tidak Hadir" outline bertuliskan merah, sesudah "Ubah jadwal"', () => {
+        renderActions(REMAINING);
+
+        expect(
+            screen.queryByRole('button', { name: 'Batalkan pendaftaran' }),
+        ).toBeNull();
+
+        const noShow = screen.getByRole('button', {
+            name: 'Tandai Tidak Hadir',
+        });
+        const reschedule = screen.getByRole('link', { name: 'Ubah jadwal' });
+
+        expect(noShow.getAttribute('data-variant')).toBe('outline');
+        expect(noShow.className).toContain('text-danger-foreground');
+        expect(noShow.className).toContain('w-full');
+        expect(noShow.className).toContain('md:w-auto');
+        expect(
+            reschedule.compareDocumentPosition(noShow) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it('PK-38, D-699: klik membuka dialog dengan kalimat server; konfirmasi POST no-show; fokus awal "Kembali"', async () => {
+        renderActions({ ...REMAINING, id: 41, patient_name: 'Siti Aminah' });
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Tandai Tidak Hadir' }),
+        );
+
+        const dialog = await screen.findByRole('dialog', {
+            name: 'Tandai Siti Aminah tidak hadir?',
+        });
+
+        expect(dialog.textContent).toContain(REMAINING.no_show_notice);
+        expect(document.activeElement).toBe(
+            within(dialog).getByRole('button', { name: 'Kembali' }),
+        );
+
+        fireEvent.click(
+            within(dialog).getByRole('button', { name: 'Tandai Tidak Hadir' }),
+        );
+
+        expect(post.mock.calls[0][0]).toBe('/staff/appointments/41/no-show');
+    });
+
+    it('PK-38: tanpa can_mark_no_show (pasien bukan tersisa) tombol "Tandai Tidak Hadir" tidak ada dan blok aksi lama tidak berubah', () => {
+        renderActions();
+
+        expect(
+            screen.queryByRole('button', { name: 'Tandai Tidak Hadir' }),
+        ).toBeNull();
+        expect(
+            screen.getByRole('button', { name: 'Batalkan pendaftaran' }),
+        ).not.toBeNull();
     });
 });

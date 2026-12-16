@@ -24,6 +24,7 @@ import {
 } from '@/components/assistant-calendar/calendar-fixtures';
 import {
     needsAttention,
+    needsAttentionAppointments,
     needsAttentionRow,
 } from '@/components/dashboard/needs-attention-fixtures';
 import AssistantDashboard from '@/pages/staff/assistant-dashboard';
@@ -1213,5 +1214,54 @@ describe('assistant-dashboard — perlu ditangani (PK-26, D-529)', () => {
             document.querySelectorAll('[data-test="calendar-toolbar"] > div')
                 .length,
         ).toBe(before);
+    });
+});
+
+// Harapan: project_doc/domains/08-assistant-calendar/ui.md §2.2 (jumlah tombol toolbar "N perlu ditangani" = jumlah kedua jenis; tanpa
+// prop atau entri RELOAD_ONLY baru) dan 04-booking/ui.md §2.7 butir 1a (PK-38, D-698).
+describe('assistant-dashboard — perlu ditangani jenis 2 (PK-38, D-698)', () => {
+    const attentionButton = () =>
+        document.querySelector<HTMLElement>(
+            '[data-test="calendar-attention-button"]',
+        );
+
+    it('PK-38, D-698: tombol menampilkan jumlah total kedua jenis', () => {
+        render(
+            <AssistantDashboard
+                {...props({
+                    needsAttention: {
+                        ...needsAttention(2, 3),
+                        ...needsAttentionAppointments(1, 4),
+                    },
+                })}
+            />,
+        );
+
+        expect(attentionButton()?.textContent).toBe('7 perlu ditangani');
+    });
+
+    it('PK-38, D-698: hanya jenis 2 (tanpa kunci sessions) tetap memunculkan tombol, bukan galat', () => {
+        render(
+            <AssistantDashboard
+                {...props({ needsAttention: needsAttentionAppointments(2) })}
+            />,
+        );
+
+        expect(attentionButton()?.textContent).toBe('2 perlu ditangani');
+    });
+
+    it('PK-38, D-698: kedua jenis kosong menyembunyikan tombol', () => {
+        render(
+            <AssistantDashboard
+                {...props({
+                    needsAttention: {
+                        ...needsAttention(0),
+                        ...needsAttentionAppointments(0),
+                    },
+                })}
+            />,
+        );
+
+        expect(attentionButton()).toBeNull();
     });
 });
