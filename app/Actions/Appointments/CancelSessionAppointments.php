@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Membatalkan semua pendaftaran yang masih berjalan karena sesinya dibatalkan petugas (domains/04-booking/spec.md §4.10). Pemanggil
+ * Membatalkan semua pendaftaran yang masih berjalan karena sesinya dibatalkan petugas (domains/04-booking/spec.md §4.9). Pemanggil
  * wajib sudah mengunci dokter lalu sesi di transaksi yang sama, dan menaikkan `queue_version` sesi.
  */
 class CancelSessionAppointments
