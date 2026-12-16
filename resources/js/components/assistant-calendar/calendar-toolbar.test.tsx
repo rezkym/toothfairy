@@ -83,6 +83,8 @@ function renderToolbar(
             isStale={false}
             onRetry={onRetry}
             pendingCount={0}
+            attentionCount={0}
+            onOpenAttention={() => {}}
             {...props}
         />,
     );
@@ -259,6 +261,8 @@ describe('CalendarToolbar — tanggal sebagai judul (D-319 (4))', () => {
                 isStale={false}
                 onRetry={vi.fn()}
                 pendingCount={0}
+            attentionCount={0}
+            onOpenAttention={() => {}}
             />,
         );
 
@@ -579,5 +583,49 @@ describe('CalendarToolbar — elipsis pemilih dokter (V5c N9)', () => {
         expect(trigger.className).toContain(
             '*:data-[slot=select-value]:truncate',
         );
+    });
+});
+
+// PK-26, D-529: tombol "{N} perlu ditangani" di sebelah "N menunggu" (project_doc/domains/08-assistant-calendar/ui.md §2.2, §6.2).
+describe('CalendarToolbar — "N perlu ditangani" (PK-26, D-529)', () => {
+    it('disembunyikan bila 0', () => {
+        renderToolbar(DAY, { attentionCount: 0 });
+
+        expect(
+            document.querySelector('[data-test="calendar-attention-button"]'),
+        ).toBeNull();
+    });
+
+    it('desktop: tampil di kelompok kontrol kanan tepat setelah "N menunggu"; klik memanggil onOpenAttention dengan tombolnya', () => {
+        const onOpenAttention = vi.fn();
+
+        renderToolbar(DAY, { pendingCount: 2, attentionCount: 3, onOpenAttention });
+
+        const button = screen.getByRole('button', {
+            name: '3 hal perlu ditangani, buka daftar',
+        });
+        const pending = document.querySelector('[data-toolbar-item="pending"]');
+
+        expect(button.textContent).toBe('3 perlu ditangani');
+        expect(pending?.nextElementSibling).toBe(button);
+
+        fireEvent.click(button);
+
+        expect(onOpenAttention).toHaveBeenCalledWith(button);
+    });
+
+    it('ponsel: tampil di baris kecil bersama hitungan dan "N menunggu", bukan di baris kontrol', () => {
+        phone = true;
+        renderToolbar(DAY, { pendingCount: 2, attentionCount: 3 });
+
+        const small = document.querySelector('[data-test="calendar-freshness"]');
+        const row = document.querySelector('[data-test="calendar-toolbar"] > div:last-child');
+
+        expect(
+            small?.querySelector('[data-test="calendar-attention-button"]'),
+        ).not.toBeNull();
+        expect(
+            row?.querySelector('[data-test="calendar-attention-button"]'),
+        ).toBeNull();
     });
 });

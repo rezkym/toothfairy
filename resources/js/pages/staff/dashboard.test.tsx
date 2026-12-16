@@ -4,7 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import type { DashboardSession } from '@/components/dashboard/today-session-list';
 import type { SessionDoctor } from '@/components/sessions/session-options';
+import { needsAttention } from '@/components/dashboard/needs-attention-fixtures';
 import Dashboard from '@/pages/staff/dashboard';
+import type { NeedsAttention } from '@/types/needs-attention';
 
 const { pageProps } = vi.hoisted(() => ({
     pageProps: {
@@ -34,7 +36,10 @@ vi.mock('@inertiajs/react', () => ({
 // `Appointments/DashboardEntryTest`; menu Dashboard aktif: `app-sidebar.test.tsx`.
 afterEach(cleanup);
 
-function renderDashboard(pendingCount: number) {
+function renderDashboard(
+    pendingCount: number,
+    attention?: NeedsAttention,
+) {
     pageProps.current = {
         auth: {
             user: {
@@ -55,6 +60,7 @@ function renderDashboard(pendingCount: number) {
             todaySessions={[]}
             handledDoctors={[]}
             nextQueueSessionId={null}
+            needsAttention={attention}
         />,
     );
 }
@@ -253,5 +259,40 @@ describe('staff/dashboard kartu, sesi, dokter, tombol utama (REPORT-01, D-161, D
         expect(byTest('dashboard-open-queue')).toBeNull();
         expect(byTest('dashboard-count-waiting')).not.toBeNull();
         expect(byTest('dashboard-doctors')).not.toBeNull();
+    });
+});
+
+// PK-26, D-529: kartu "Perlu ditangani" tepat di bawah Pengingat, sebelum kartu angka (project_doc/domains/04-booking/ui.md §2.7).
+describe('staff/dashboard kartu "Perlu ditangani" (PK-26, D-529)', () => {
+    it('PK-26: tanpa prop atau total 0 tidak ada kartu dan tidak ada placeholder', () => {
+        renderDashboard(0);
+        expect(byTest('dashboard-needs-attention')).toBeNull();
+
+        cleanup();
+        renderDashboard(0, needsAttention(0));
+        expect(byTest('dashboard-needs-attention')).toBeNull();
+        expect(document.querySelectorAll('[data-slot="card"]')).toHaveLength(6);
+    });
+
+    it('PK-26: kartu tampil tepat di bawah alert Pengingat dan sebelum kartu angka', () => {
+        renderDashboard(2, needsAttention(2));
+
+        const pending = byTest('dashboard-pending-alert') as Element;
+        const attention = byTest('dashboard-needs-attention') as Element;
+        const counts = byTest('dashboard-count-waiting') as Element;
+
+        expect(pending.nextElementSibling).toBe(attention);
+        expect(
+            attention.compareDocumentPosition(counts) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(document.querySelectorAll('h1')).toHaveLength(1);
+    });
+
+    it('PK-26: kartu berdiri sendiri bila tidak ada Pengingat', () => {
+        renderDashboard(0, needsAttention(1));
+
+        expect(byTest('dashboard-pending-alert')).toBeNull();
+        expect(byTest('dashboard-needs-attention')).not.toBeNull();
     });
 });
