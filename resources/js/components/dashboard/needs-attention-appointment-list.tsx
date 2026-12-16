@@ -44,7 +44,8 @@ export function NeedsAttentionAppointmentList({
                     <li
                         key={row.appointment_id}
                         className={cn(
-                            'flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-4',
+                            // Dua tombol di samping teks hanya muat di ≥1280 px; di bawahnya teks diberi lebar penuh dan tombol di bawahnya (di 768 px teks terjepit).
+                            'flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between xl:gap-4',
                             rowClassName,
                         )}
                     >

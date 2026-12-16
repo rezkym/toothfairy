@@ -93,7 +93,7 @@ export function NeedsAttentionPanel({
                                     <NeedsAttentionAppointmentList
                                         appointments={appointments}
                                         // Dua aksi tidak muat di samping meta pada panel 540 px: ditumpuk di bawahnya.
-                                        rowClassName="rounded-lg bg-muted p-3 md:flex-col md:items-stretch md:justify-start"
+                                        rowClassName="rounded-lg bg-muted p-3 xl:flex-col xl:items-stretch xl:justify-start"
                                         onMarkNoShow={noShow.open}
                                     />
                                 </section>
