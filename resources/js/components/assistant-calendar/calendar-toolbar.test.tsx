@@ -618,6 +618,24 @@ describe('CalendarToolbar — "N perlu ditangani" (PK-26, D-529)', () => {
         expect(onOpenAttention).toHaveBeenCalledWith(button);
     });
 
+    it('PK-26: ≥1280 kontrol kanan boleh turun baris hanya bila tombol tampil (pemilih dokter tidak dimampatkan); tanpa tombol tetap satu baris', () => {
+        renderToolbar(DAY, { attentionCount: 2 });
+        const withButton = document.querySelector(
+            '[data-toolbar-item="doctor"]',
+        )?.parentElement;
+
+        expect(withButton?.className).toContain('xl:flex-wrap');
+        expect(withButton?.className).not.toContain('xl:flex-nowrap');
+
+        cleanup();
+        renderToolbar(DAY, { attentionCount: 0 });
+        const without = document.querySelector(
+            '[data-toolbar-item="doctor"]',
+        )?.parentElement;
+
+        expect(without?.className).toContain('xl:flex-nowrap');
+    });
+
     it('ponsel: tampil di baris kecil bersama hitungan dan "N menunggu", bukan di baris kontrol', () => {
         phone = true;
         renderToolbar(DAY, { pendingCount: 2, attentionCount: 3 });

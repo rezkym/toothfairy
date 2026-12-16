@@ -47,6 +47,7 @@ export function NeedsAttentionPanel({
                 ) : (
                     <NeedsAttentionSessionList
                         sessions={sessions}
+                        rowClassName="rounded-lg bg-muted p-3"
                         action={(row) => (
                             <Button
                                 type="button"

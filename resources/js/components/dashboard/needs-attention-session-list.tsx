@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 import {
     remainingText,
     sessionRowSentence,
@@ -12,10 +13,16 @@ type Props = {
     sessions: NeedsAttention['sessions'];
     /** Tombol aksi per baris; dashboard memakai "Lihat sesi", panel kalender "Buka tanggal". */
     action: (row: NeedsAttentionSessionRow) => ReactNode;
+    /** Kelas tambahan tiap baris (panel kalender memberi permukaan netral seperti baris panel lain). */
+    rowClassName?: string;
 };
 
 /** Daftar baris sesi "perlu ditangani" jenis 1, dipakai kartu dashboard dan panel kalender; kalimat sisa bila total melebihi baris. */
-export function NeedsAttentionSessionList({ sessions, action }: Props) {
+export function NeedsAttentionSessionList({
+    sessions,
+    action,
+    rowClassName,
+}: Props) {
     const remaining = sessions.total - sessions.rows.length;
 
     return (
@@ -24,7 +31,10 @@ export function NeedsAttentionSessionList({ sessions, action }: Props) {
                 {sessions.rows.map((row) => (
                     <li
                         key={row.session_id}
-                        className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-4"
+                        className={cn(
+                            'flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-4',
+                            rowClassName,
+                        )}
                     >
                         <p className="text-sm">{sessionRowSentence(row)}</p>
                         {action(row)}

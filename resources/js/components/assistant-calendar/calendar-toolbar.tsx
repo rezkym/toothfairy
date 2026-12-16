@@ -158,7 +158,12 @@ export function CalendarToolbar({
                         // Ponsel: baris 2 tanpa bungkus, dokter mengisi sisa lebar (D-319 (7), V5 B5).
                         phone ? 'flex-nowrap gap-2' : 'flex-wrap gap-3',
                         // ≥1280: kontrol kanan boleh menyusut (pemilih dokter lebih dulu) agar judul tanggal utuh (V5b N4).
-                        'min-w-0 xl:ml-auto xl:flex-nowrap',
+                        // Dengan tombol "N perlu ditangani" (PK-26) ruangnya tidak cukup untuk semuanya satu baris: kontrol turun
+                        // ke baris berikutnya (rata kanan) daripada memampatkan pemilih dokter.
+                        'min-w-0 xl:ml-auto',
+                        attention
+                            ? 'xl:flex-wrap xl:justify-end'
+                            : 'xl:flex-nowrap',
                     )}
                 >
                     <ToolbarViewToggle

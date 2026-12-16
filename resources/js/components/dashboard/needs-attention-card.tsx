@@ -26,9 +26,9 @@ export function NeedsAttentionCard({
             <AlertTitle>{needsAttentionText.title}</AlertTitle>
             <AlertDescription>
                 <section className="space-y-3">
-                    <h2 className="text-sm font-semibold">
+                    <p className="text-xs font-medium">
                         {needsAttentionText.sessionsSubtitle}
-                    </h2>
+                    </p>
                     <NeedsAttentionSessionList
                         sessions={sessions}
                         action={(row) => (
