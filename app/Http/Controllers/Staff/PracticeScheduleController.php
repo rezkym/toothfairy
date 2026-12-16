@@ -14,6 +14,7 @@ use App\Http\Resources\ScheduleExceptionResource;
 use App\Models\DoctorBranch;
 use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
+use App\Support\AssistantClashWarning;
 use App\Support\BranchSessionQuotas;
 use App\Support\LateToleranceLimit;
 use App\Support\ListSearch;
@@ -52,18 +53,18 @@ class PracticeScheduleController extends Controller
         ]);
     }
 
-    public function store(SavePracticeScheduleRequest $request, SavePracticeSchedule $savePracticeSchedule): RedirectResponse
+    public function store(SavePracticeScheduleRequest $request, SavePracticeSchedule $savePracticeSchedule, AssistantClashWarning $assistantClashWarning): RedirectResponse
     {
-        $savePracticeSchedule->handle(null, $request->validated(), $request->user());
+        $schedule = $savePracticeSchedule->handle(null, $request->validated(), $request->user());
 
-        return $this->saved('created');
+        return $this->saved('created', $assistantClashWarning->forSchedule($schedule, $request->user()));
     }
 
-    public function update(SavePracticeScheduleRequest $request, PracticeSchedule $practiceSchedule, SavePracticeSchedule $savePracticeSchedule): RedirectResponse
+    public function update(SavePracticeScheduleRequest $request, PracticeSchedule $practiceSchedule, SavePracticeSchedule $savePracticeSchedule, AssistantClashWarning $assistantClashWarning): RedirectResponse
     {
-        $savePracticeSchedule->handle($practiceSchedule, $request->validated(), $request->user());
+        $schedule = $savePracticeSchedule->handle($practiceSchedule, $request->validated(), $request->user());
 
-        return $this->saved('updated');
+        return $this->saved('updated', $assistantClashWarning->forSchedule($schedule, $request->user()));
     }
 
     public function storeException(SaveScheduleExceptionRequest $request, SaveScheduleException $saveScheduleException): RedirectResponse
@@ -98,9 +99,9 @@ class PracticeScheduleController extends Controller
             ->whereColumn('doctor_branches.doctor_id', $table.'.doctor_id')->whereColumn('doctor_branches.branch_id', $table.'.branch_id'));
     }
 
-    private function saved(string $message): RedirectResponse
+    private function saved(string $message, ?string $warning = null): RedirectResponse
     {
-        Inertia::flash('toast', ['type' => 'success', 'message' => trans('schedules.'.$message)]);
+        Inertia::flash('toast', AssistantClashWarning::toast(trans('schedules.'.$message), $warning));
 
         return to_route('staff.schedules.index');
     }

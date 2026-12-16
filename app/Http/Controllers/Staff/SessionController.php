@@ -18,6 +18,7 @@ use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
+use App\Support\AssistantClashWarning;
 use App\Support\BranchSessionQuotas;
 use App\Support\ClinicClock;
 use App\Support\ListSearch;
@@ -59,18 +60,18 @@ class SessionController extends Controller
         ]);
     }
 
-    public function store(StoreManualSessionRequest $request, CreateManualSession $createManualSession): RedirectResponse
+    public function store(StoreManualSessionRequest $request, CreateManualSession $createManualSession, AssistantClashWarning $assistantClashWarning): RedirectResponse
     {
-        $createManualSession->handle($request->validated(), $request->user());
+        $created = $createManualSession->handle($request->validated(), $request->user());
 
-        return $this->saved('created');
+        return $this->saved('created', $assistantClashWarning->forSession($created, $request->user()));
     }
 
-    public function update(UpdateSessionRequest $request, AppointmentSession $session, UpdateSession $updateSession): RedirectResponse
+    public function update(UpdateSessionRequest $request, AppointmentSession $session, UpdateSession $updateSession, AssistantClashWarning $assistantClashWarning): RedirectResponse
     {
-        $updateSession->handle($session, $request->validated(), $request->user());
+        $updated = $updateSession->handle($session, $request->validated(), $request->user());
 
-        return $this->saved('updated');
+        return $this->saved('updated', $assistantClashWarning->forSession($updated, $request->user()));
     }
 
     /**
@@ -100,9 +101,9 @@ class SessionController extends Controller
         });
     }
 
-    private function saved(string $message): RedirectResponse
+    private function saved(string $message, ?string $warning = null): RedirectResponse
     {
-        Inertia::flash('toast', ['type' => 'success', 'message' => trans('sessions.'.$message)]);
+        Inertia::flash('toast', AssistantClashWarning::toast(trans('sessions.'.$message), $warning));
 
         return to_route('staff.sessions.index');
     }

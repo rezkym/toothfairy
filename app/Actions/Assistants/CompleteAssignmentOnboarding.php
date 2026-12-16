@@ -39,7 +39,7 @@ class CompleteAssignmentOnboarding
             }
 
             $before = $this->snapshot($lockedAssignment);
-            $this->saveSchedules($lockedAssignment, $attributes['practice_schedules'] ?? [], $actor);
+            $saved = $this->saveSchedules($lockedAssignment, $attributes['practice_schedules'] ?? [], $actor);
             $hasActiveSchedule = PracticeSchedule::query()->where('doctor_id', $lockedAssignment->doctor_id)
                 ->where('branch_id', $lockedAssignment->branch_id)->where('is_active', true)->exists();
             if (! $hasActiveSchedule) {
@@ -50,6 +50,8 @@ class CompleteAssignmentOnboarding
 
             $lockedAssignment->update(['status' => AssignmentStatus::Active, 'configured_at' => now()]);
             $this->recordCompletion($lockedAssignment, $doctor, $actor, $before);
+            // Pemanggil memakai jadwal yang baru atau berubah untuk peringatan asisten dua cabang [D-650]; tidak disimpan ke database.
+            $lockedAssignment->setRelation('savedSchedules', collect($saved));
 
             return $lockedAssignment;
         });
@@ -59,10 +61,11 @@ class CompleteAssignmentOnboarding
      * Semua baris disimpan dulu, baru diperiksa durasi dan bentroknya, agar dua baris yang bertukar jam tidak ditolak karena urutan simpan.
      *
      * @param  array<int, array<string, mixed>>  $schedules
+     * @return array<int, PracticeSchedule> jadwal yang disimpan menurut urutan baris, termasuk yang tidak berubah
      *
      * @throws ValidationException
      */
-    private function saveSchedules(DoctorAssistantAssignment $assignment, array $schedules, User $actor): void
+    private function saveSchedules(DoctorAssistantAssignment $assignment, array $schedules, User $actor): array
     {
         $saved = [];
         foreach ($schedules as $index => $attributes) {
@@ -88,6 +91,8 @@ class CompleteAssignmentOnboarding
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
         }
+
+        return $saved;
     }
 
     /** @param array<string, mixed> $before */

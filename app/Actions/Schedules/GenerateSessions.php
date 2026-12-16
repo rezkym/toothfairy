@@ -36,7 +36,7 @@ class GenerateSessions
     {
         Doctor::query()->whereKey($doctorId)->lockForUpdate()->firstOrFail();
         $schedules = PracticeSchedule::query()->issuable()->where('doctor_id', $doctorId)->with('branch.scheduleExceptions')->orderBy('id')->get();
-        $stored = new DoctorStoredSessions($doctorId, $now);
+        $stored = DoctorStoredSessions::forDoctor($doctorId, $now);
         $occupied = $stored->activeIntervals();
         $createdCount = 0;
 

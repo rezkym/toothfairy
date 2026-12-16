@@ -104,7 +104,7 @@ class EnsureNoOverlappingDoctorSession
             }
         }
 
-        return $slots !== [] && $this->pendingSlots($slots, $this->storedSessions($session->doctor_id, $session->exists ? $session->id : null)) !== [];
+        return $slots !== [] && $this->storedSessions($session->doctor_id, $session->exists ? $session->id : null)->pendingSlots($slots) !== [];
     }
 
     /**
@@ -116,7 +116,7 @@ class EnsureNoOverlappingDoctorSession
      */
     private function firstClash(PracticeSchedule $schedule, array $slots, Collection $issuable, DoctorStoredSessions $stored): ?ScheduleSlot
     {
-        $slots = $this->unissuedSlots($slots, $stored);
+        $slots = $stored->unissuedSlots($slots);
         if ($slots === []) {
             return null;
         }
@@ -127,7 +127,7 @@ class EnsureNoOverlappingDoctorSession
         }
         $occupied = new OccupiedTimes([
             ...$stored->activeIntervals(exceptScheduleId: $schedule->id),
-            ...array_map(fn (ScheduleSlot $slot): array => $slot->interval(), $this->pendingSlots($others, $stored)),
+            ...array_map(fn (ScheduleSlot $slot): array => $slot->interval(), $stored->pendingSlots($others)),
         ]);
 
         foreach ($slots as $slot) {
@@ -139,28 +139,6 @@ class EnsureNoOverlappingDoctorSession
         return null;
     }
 
-    /**
-     * Slot yang benar-benar masih akan terbit: belum pernah terbit dan tidak akan dilewati generator karena sesi tersimpan.
-     *
-     * @param  list<ScheduleSlot>  $slots
-     * @return list<ScheduleSlot>
-     */
-    private function pendingSlots(array $slots, DoctorStoredSessions $stored): array
-    {
-        $occupied = new OccupiedTimes($stored->activeIntervals());
-
-        return array_values(array_filter($this->unissuedSlots($slots, $stored), fn (ScheduleSlot $slot): bool => ! $slot->overlaps($occupied)));
-    }
-
-    /**
-     * @param  list<ScheduleSlot>  $slots
-     * @return list<ScheduleSlot>
-     */
-    private function unissuedSlots(array $slots, DoctorStoredSessions $stored): array
-    {
-        return array_values(array_filter($slots, fn (ScheduleSlot $slot): bool => ! $stored->hasIssued($slot)));
-    }
-
     /** @return Collection<int, PracticeSchedule> */
     private function issuableSchedules(int $doctorId): Collection
     {
@@ -169,6 +147,6 @@ class EnsureNoOverlappingDoctorSession
 
     private function storedSessions(int $doctorId, ?int $exceptSessionId = null): DoctorStoredSessions
     {
-        return new DoctorStoredSessions($doctorId, CarbonImmutable::now('UTC'), $exceptSessionId);
+        return DoctorStoredSessions::forDoctor($doctorId, CarbonImmutable::now('UTC'), $exceptSessionId);
     }
 }
