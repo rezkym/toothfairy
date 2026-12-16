@@ -188,6 +188,36 @@ it('SCHED-03, D-90, D-91: tambah jadwal menyimpan, menampilkan toast, dan baris 
         ->assertDontSee('Belum ada jadwal rutin.');
 });
 
+it('SCHED-10, PK-10, D-516, D-531, D-649, D-650: tambah jadwal yang beririsan dengan tugas asisten di cabang lain tetap tersimpan dan memberi satu toast peringatan tanpa nama dokter dan cabang lain', function () {
+    $owner = scheduleDoctor();
+    $practice = DoctorBranch::query()->where('doctor_id', $owner->doctor->id)->firstOrFail();
+    $budiBranch = Branch::factory()->create(['name' => 'Cabang Lawan', 'timezone' => 'Asia/Jakarta']);
+    $budi = User::factory()->doctor()->withCurrentConsent()->create()->doctor;
+    $budi->update(['display_name' => 'drg. Budi Lawan', 'late_after_minutes' => 15]);
+    DoctorBranch::factory()->create(['doctor_id' => $budi->id, 'branch_id' => $budiBranch->id]);
+    PracticeSchedule::factory()->create(['doctor_id' => $budi->id, 'branch_id' => $budiBranch->id, 'day_of_week' => 3, 'start_time' => '10:00:00', 'end_time' => '13:00:00', 'session_duration_minutes' => 60]);
+    $rina = User::factory()->withCurrentConsent()->create(['name' => 'Rina Lawan']);
+    foreach ([[$owner->doctor->id, $practice->branch_id], [$budi->id, $budiBranch->id]] as [$doctorId, $branchId]) {
+        DoctorAssistantAssignment::factory()->create(['doctor_id' => $doctorId, 'branch_id' => $branchId, 'assistant_user_id' => $rina->id, 'status' => AssignmentStatus::Active, 'configured_at' => now()]);
+    }
+
+    $page = schedulePage()->click('@add-schedule-button');
+    pickOption($page, 'day_of_week', 'Rabu');
+    $page->fill('#start_time', '09:00')
+        ->fill('#end_time', '12:00')
+        ->fill('#session_duration_minutes', '60')
+        ->press('@save-schedule-button')
+        ->assertSee('Jadwal rutin berhasil ditambahkan.')
+        ->assertSee('Asisten Rina Lawan juga bertugas di cabang lain pada jam ini.')
+        ->assertAttribute('[data-sonner-toast]', 'data-type', 'warning')
+        ->assertDontSee('drg. Budi Lawan')
+        ->assertDontSee('Cabang Lawan')
+        ->assertMissing('[role="dialog"]')
+        ->assertNoJavaScriptErrors();
+
+    expect(PracticeSchedule::query()->where('doctor_id', $owner->doctor->id)->where('day_of_week', 3)->exists())->toBeTrue();
+});
+
 it('SCHED-03, design/04-components/01-buttons-forms.md §5: galat tampil di bawah field dengan aria-describedby dan fokus ke field pertama', function () {
     scheduleDoctor();
 
