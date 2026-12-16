@@ -35,6 +35,8 @@ export type SessionDoctor = {
     id: number;
     display_name: string;
     branches: SessionBranch[];
+    /** Toleransi dokter (PK-24, D-648); hanya dikirim halaman Sesi, dipakai form Buat sesi manual. Halaman lain tidak memuatnya. */
+    late_after_minutes?: number | null;
 };
 
 export type SessionFilters = {

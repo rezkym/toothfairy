@@ -44,6 +44,8 @@ export type ScheduleDoctor = {
     late_tolerance_last_change: LateToleranceLastChange | null;
     /** Dokter juga praktik aktif di cabang di luar scope pengguna (D-244 P5); tanpa nama/ID cabang lain (P6). */
     late_tolerance_applies_to_other_branches: boolean;
+    /** Batas toleransi (PK-24): menit terpanjang jadwal aktif dan sesi tidak Dibatalkan dokter di semua cabang; null bila belum ada keduanya. */
+    late_tolerance_limit_minutes: number | null;
 };
 
 export type ScheduleTab = 'routine' | 'exceptions' | 'late-tolerance';
@@ -67,6 +69,14 @@ export function scheduleTab(url: string): ScheduleTab {
 
     return tab === 'exceptions' || tab === 'late-tolerance' ? tab : 'routine';
 }
+
+/** Teks bantu batas toleransi (PK-24, 03 ui §2); satu sumber untuk panel Toleransi. */
+export function maxLateToleranceHelp(minutes: number): string {
+    return `Maksimal ${minutes} menit.`;
+}
+
+/** Alasan isian toleransi nonaktif: dokter belum punya jadwal aktif maupun sesi (PK-24, D-648); sama dengan pesan penolakan server. */
+export const NO_SCHEDULE_FOR_TOLERANCE = 'Buat jadwal praktik dulu';
 
 /** "Toleransi saat ini: {n} menit" / "Belum diatur" (D-94 C5, D-96). */
 export function lateToleranceCurrentText(minutes: number | null): string {

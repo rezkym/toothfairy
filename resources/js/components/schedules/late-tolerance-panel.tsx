@@ -5,6 +5,8 @@ import InputError from '@/components/input-error';
 import {
     lateToleranceChangeText,
     lateToleranceCurrentText,
+    maxLateToleranceHelp,
+    NO_SCHEDULE_FOR_TOLERANCE,
 } from '@/components/schedules/schedule-options';
 import type { ScheduleDoctor } from '@/components/schedules/schedule-options';
 import { Button } from '@/components/ui/button';
@@ -34,6 +36,8 @@ function FocusOnError({
  * Isi tab "Toleransi keterlambatan" (domains/03-schedule-sessions/ui.md §2, teks & pola D-96, domains/03-schedule-sessions/spec.md §Toleransi pasien terlambat): satu blok per dokter
  * berisi nilai aktif, pengubah terakhir (hanya bila ada riwayat), dan form ke PATCH
  * `staff.doctors.late-tolerance.update` (D-85). Tanggal di zona klinik karena toleransi melekat pada dokter.
+ * Batas dari server (`late_tolerance_limit_minutes`, PK-24): null = isian dan Simpan nonaktif beralasan "Buat jadwal praktik dulu";
+ * selain itu teks bantu "Maksimal {n} menit." dan galat batas tampil di bawah isian.
  */
 export function LateTolerancePanel({ doctors }: { doctors: ScheduleDoctor[] }) {
     const { clinicTimezone } = usePage().props;
@@ -44,6 +48,9 @@ export function LateTolerancePanel({ doctors }: { doctors: ScheduleDoctor[] }) {
                 const fieldId = `late_after_minutes_${doctor.id}`;
                 const errorId = `${fieldId}-error`;
                 const noteId = `${fieldId}-note`;
+                const maxHelpId = `${fieldId}-max-help`;
+                const noScheduleId = `${fieldId}-no-schedule`;
+                const limit = doctor.late_tolerance_limit_minutes;
                 const change = doctor.late_tolerance_last_change;
 
                 return (
@@ -102,6 +109,7 @@ export function LateTolerancePanel({ doctors }: { doctors: ScheduleDoctor[] }) {
                                             name="late_after_minutes"
                                             type="number"
                                             inputMode="numeric"
+                                            disabled={limit === null}
                                             defaultValue={
                                                 doctor.late_after_minutes ?? ''
                                             }
@@ -119,6 +127,9 @@ export function LateTolerancePanel({ doctors }: { doctors: ScheduleDoctor[] }) {
                                                     doctor.late_tolerance_applies_to_other_branches
                                                         ? noteId
                                                         : null,
+                                                    limit === null
+                                                        ? noScheduleId
+                                                        : maxHelpId,
                                                 ]
                                                     .filter(Boolean)
                                                     .join(' ') || undefined
@@ -134,6 +145,21 @@ export function LateTolerancePanel({ doctors }: { doctors: ScheduleDoctor[] }) {
                                                 ini praktik.
                                             </p>
                                         )}
+                                        {limit === null ? (
+                                            <p
+                                                id={noScheduleId}
+                                                className="text-sm text-muted-foreground"
+                                            >
+                                                {NO_SCHEDULE_FOR_TOLERANCE}
+                                            </p>
+                                        ) : (
+                                            <p
+                                                id={maxHelpId}
+                                                className="text-sm text-muted-foreground tabular-nums"
+                                            >
+                                                {maxLateToleranceHelp(limit)}
+                                            </p>
+                                        )}
                                         <InputError
                                             id={errorId}
                                             message={errors.late_after_minutes}
@@ -141,7 +167,7 @@ export function LateTolerancePanel({ doctors }: { doctors: ScheduleDoctor[] }) {
                                     </div>
                                     <Button
                                         type="submit"
-                                        disabled={processing}
+                                        disabled={processing || limit === null}
                                         data-test={`save-late-tolerance-${doctor.id}`}
                                         className="h-11 w-full md:h-10 md:w-auto md:justify-self-start"
                                     >
