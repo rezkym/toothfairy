@@ -38,7 +38,7 @@ class AddFamilyMember
 
         try {
             return DB::transaction(function () use ($user, $attributes): Patient {
-                $phone = $this->normalizedPhone($attributes);
+                $phone = PhoneNumber::normalizeOptional($attributes['phone'] ?? null);
                 $this->rejectSimilarPatients($attributes, $phone);
 
                 return $this->createPatient->handle([
@@ -83,19 +83,6 @@ class AddFamilyMember
                 'created_by_user_id' => $actor->id,
             ]);
         });
-    }
-
-    /**
-     * HP opsional anggota (jalur pemilik): kosong menjadi null, selain itu dinormalkan; format salah melempar galat `phone`
-     * (domains/01-auth-account/spec.md §HP anggota dan penerima pemberitahuan, D-480).
-     *
-     * @param  array<string, mixed>  $attributes
-     */
-    private function normalizedPhone(array $attributes): ?string
-    {
-        $phone = $attributes['phone'] ?? null;
-
-        return is_string($phone) && trim($phone) !== '' ? PhoneNumber::normalize($phone) : null;
     }
 
     /**

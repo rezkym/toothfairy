@@ -61,3 +61,22 @@ it('D-202, design/05-ux-writing.md §15.3: mask menyamarkan nomor ternormalisasi
     'batas bawah 8 digit setelah 62' => ['6281234567', '0812••••4567'],
     'batas atas 13 digit setelah 62' => ['628123456789012', '0812••••9012'],
 ]);
+
+it('PK-21, D-480: normalizeOptional mengubah null, kosong, dan hanya spasi menjadi null serta menormalkan nomor sah', function (?string $phone, ?string $expected) {
+    expect(PhoneNumber::normalizeOptional($phone))->toBe($expected);
+})->with([
+    'null' => [null, null],
+    'kosong' => ['', null],
+    'hanya spasi' => ['   ', null],
+    'nomor sah awalan 0' => ['0812 3456 7890', '6281234567890'],
+    'nomor sah awalan +62' => ['+62 812-3456-7890', '6281234567890'],
+]);
+
+it('PK-21, D-480: normalizeOptional menolak nomor tidak sah dengan pesan field phone', function (string $phone) {
+    try {
+        PhoneNumber::normalizeOptional($phone);
+        $this->fail('ValidationException tidak dilempar.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors())->toBe(['phone' => ['Nomor HP tidak valid. Contoh: 0812 3456 7890.']]);
+    }
+})->with(['huruf' => ['abc'], 'terlalu pendek' => ['0812']]);

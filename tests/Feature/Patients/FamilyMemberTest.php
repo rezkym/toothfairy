@@ -111,18 +111,20 @@ it('AUTH-16, D-70: hubungan kosong memakai Lainnya dan identitas kosong menjadi 
 })->with(['null' => [null], 'kosong' => ['']]);
 
 it('AUTH-16, D-70: field sisipan tidak mengganti akun No. RM atau pembuat', function () {
-    // PK-21: phone kini isian sah anggota (01-auth-account/spec.md §HP anggota dan penerima pemberitahuan, D-453, D-480), jadi tidak lagi sisipan.
+    // PK-21: phone isian sah anggota (01-auth-account/spec.md §HP anggota dan penerima pemberitahuan, D-453, D-480): HP yang dikirim
+    // tersimpan sebagai HP anggota, sedangkan akun, No. RM, pembuat, dan id tetap sisipan yang diabaikan.
     $other = User::factory()->create();
     $this->actingAs($this->owner)->post(route('patient.family-members.store'), [
         'name' => 'Anggota Aman', 'account_user_id' => $other->id,
-        'medical_record_number' => 'RM-2000-99999',
+        'medical_record_number' => 'RM-2000-99999', 'phone' => $other->phone,
         'created_by_user_id' => $other->id, 'id' => $other->id,
     ])->assertSessionHasNoErrors()->assertRedirect(route('patient.family-members.index'));
 
     $member = Patient::query()->where('name', 'Anggota Aman')->firstOrFail();
     expect($member->account_user_id)->toBe($this->owner->id)
         ->and($member->created_by_user_id)->toBe($this->owner->id)
-        ->and($member->medical_record_number)->not->toBe('RM-2000-99999');
+        ->and($member->medical_record_number)->not->toBe('RM-2000-99999')
+        ->and($member->phone)->toBe($other->phone);
 });
 
 it('AUTH-16, D-70: tambah menolak field invalid tanpa menambah pasien', function (string $field, mixed $value) {
@@ -427,7 +429,9 @@ it('PK-21, H10, D-68: ganti HP akun hanya mengubah pasien Diri sendiri, HP anggo
     $member = memberOf($this->owner, ['phone' => '6281355556666']);
     $this->actingAs($this->owner)->withSession(['auth.password_confirmed_at' => now()->timestamp])
         ->patch('/settings/phone', ['phone' => '0812 3456 7890'])->assertSessionHasNoErrors();
+    $self = Patient::query()->where('account_user_id', $this->owner->id)->where('relationship_to_account', FamilyRelationship::Self)->sole();
     expect($member->refresh()->phone)->toBe('6281355556666')
+        ->and($self->phone)->toBe('6281234567890')
         ->and($this->owner->refresh()->phone)->toBe('6281234567890');
 });
 

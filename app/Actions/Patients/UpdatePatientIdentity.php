@@ -29,7 +29,7 @@ class UpdatePatientIdentity
                 $changes = Arr::only($attributes, self::FIELDS);
                 // D-667: HP hanya milik anggota keluarga, ditentukan dari baris terkunci (bukan input); untuk lainnya diabaikan.
                 if ($currentPatient->isFamilyMember() && array_key_exists('phone', $attributes)) {
-                    $changes['phone'] = $this->normalizedPhone($attributes['phone']);
+                    $changes['phone'] = PhoneNumber::normalizeOptional($attributes['phone']);
                 }
 
                 $before = $this->snapshot($currentPatient);
@@ -52,11 +52,6 @@ class UpdatePatientIdentity
         } catch (UniqueConstraintViolationException $exception) {
             throw SimilarPatientsFound::nikErrorFrom($exception, $byStaff ? 'patients.nik_taken' : 'patients.own_nik_taken');
         }
-    }
-
-    private function normalizedPhone(mixed $phone): ?string
-    {
-        return is_string($phone) && trim($phone) !== '' ? PhoneNumber::normalize($phone) : null;
     }
 
     /** @return array<string, string|null> */
