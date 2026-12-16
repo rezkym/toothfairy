@@ -236,7 +236,7 @@ it('AUTH-05, D-486: menyimpan nama yang sama tidak galat, toast sama, nama akun 
         'type' => 'success', 'message' => 'Profil Anda berhasil diperbarui.',
     ]));
 
-    expect($user->refresh()->name)->toBe('Rina')
+    expect($user->refresh()->getRawOriginal())->toBe($userBefore)
         ->and(Patient::query()->orderBy('id')->get()->toArray())->toBe($patientsBefore)
         ->and(Patient::query()->where('account_user_id', $user->id)->count())->toBe(2)
         ->and(Activity::query()->count())->toBe($auditBefore);
