@@ -179,11 +179,13 @@ it('PK-38, D-698: tanpa queue.manage dan tanpa schedules.manage kunci needsAtten
     expect($this->actingAs($this->assistant)->get('/staff/dashboard')->assertOk()->inertiaProps())->not->toHaveKey('needsAttention');
 });
 
-it('PK-38, D-698: pemegang queue.manage tanpa schedules.manage hanya menerima needsAttention.appointments', function () {
+// Dashboard petugas (dokter): jenis pasien tersisa tetap bagi pemegang queue.manage walau tanpa schedules.manage. Di kalender asisten kartu
+// hanya bagi pemegang schedules.manage (project_doc/domains/08-assistant-calendar/spec.md §4.14 butir 4; Calendar/AssistantCalendarNeedsAttentionTest.php).
+it('PK-38, D-698: pemegang queue.manage tanpa schedules.manage hanya menerima needsAttention.appointments di dashboard petugas', function () {
     ($this->make)(AppointmentStatus::Waiting);
     ($this->revoke)('schedules.manage');
 
-    $needsAttention = $this->actingAs($this->assistant)->get('/staff/dashboard')->assertOk()->inertiaProps()['needsAttention'];
+    $needsAttention = $this->actingAs($this->doctorUser)->get('/staff/dashboard')->assertOk()->inertiaProps()['needsAttention'];
 
     expect(array_keys($needsAttention))->toBe(['appointments'])->and($needsAttention['appointments']['total'])->toBe(1);
 });

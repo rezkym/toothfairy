@@ -40,6 +40,10 @@ beforeEach(function () {
             'queue_number' => $offset + $sequence->index + 1, 'sort_order' => $offset + $sequence->index + 1,
         ])->for($session, 'session')->create();
     };
+    $this->remaining = fn (): Appointment => Appointment::factory()->registered()->for(AppointmentSession::factory()->create([
+        'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'capacity' => 5,
+        'starts_at' => '2036-11-08 02:00:00', 'ends_at' => '2036-11-08 03:00:00',
+    ]), 'session')->create(['status' => AppointmentStatus::Waiting, 'queue_number' => 1, 'sort_order' => 1]);
     $this->calendar = fn (User $user) => $this->actingAs($user)->get('/staff/dashboard')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('staff/assistant-dashboard', false))->inertiaProps();
 });
@@ -68,12 +72,40 @@ it('PK-26, D-529: asisten tanpa penugasan ke dokter itu (Dewi) menerima daftar k
     expect($needsAttention['rows'])->toBe([])->and($needsAttention['total'])->toBe(0);
 });
 
-// PK-38 mengganti harapan lama (`needsAttention` tidak ada sama sekali) menurut project_doc/domains/04-booking/spec.md §4.13 butir 6.
-it('PK-26, PK-38: tanpa izin schedules.manage kunci needsAttention.sessions tidak dikirim', function () {
+it('PK-26: tanpa izin schedules.manage prop tidak dikirim', function () {
     ($this->withPatients)(($this->makeSession)());
     Role::findByName('assistant')->revokePermissionTo('schedules.manage');
 
-    expect(($this->calendar)($this->rina)['needsAttention'])->not->toHaveKey('sessions')->toHaveKey('appointments');
+    expect(($this->calendar)($this->rina))->not->toHaveKey('needsAttention');
+});
+
+// PK-38: kartu di kalender tetap hanya bagi pemegang `schedules.manage` (project_doc/domains/08-assistant-calendar/spec.md §4.14 butir 4, D-529);
+// jenis pasien tersisa di dalamnya dibatasi lingkup antrean (project_doc/domains/04-booking/spec.md §4.13 butir 6).
+it('PK-38, D-529, D-698: di kalender, tanpa schedules.manage walau punya queue.manage needsAttention tidak ada sama sekali', function () {
+    ($this->remaining)();
+    Role::findByName('assistant')->revokePermissionTo('schedules.manage');
+
+    expect(($this->calendar)($this->rina))->not->toHaveKey('needsAttention');
+});
+
+it('PK-38, D-529, D-698: di kalender, schedules.manage tanpa queue.manage hanya menerima needsAttention.sessions', function () {
+    ($this->withPatients)(($this->makeSession)());
+    ($this->remaining)();
+    Role::findByName('assistant')->revokePermissionTo('queue.manage');
+
+    $needsAttention = ($this->calendar)($this->rina)['needsAttention'];
+
+    expect(array_keys($needsAttention))->toBe(['sessions'])->and($needsAttention['sessions']['total'])->toBe(1);
+});
+
+it('PK-38, D-529, D-698: di kalender, schedules.manage dan queue.manage menerima dua kunci', function () {
+    ($this->withPatients)(($this->makeSession)());
+    ($this->remaining)();
+
+    $needsAttention = ($this->calendar)($this->rina)['needsAttention'];
+
+    expect(array_keys($needsAttention))->toBe(['sessions', 'appointments'])
+        ->and($needsAttention['sessions']['total'])->toBe(1)->and($needsAttention['appointments']['total'])->toBe(1);
 });
 
 it('PK-26: sesi tanpa pemakai kuota, Dibatalkan, atau berakhir tidak masuk total', function () {
