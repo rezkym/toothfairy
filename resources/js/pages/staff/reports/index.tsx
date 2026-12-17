@@ -31,6 +31,10 @@ type Report = {
         average_exam_minutes: number | null;
         after_hours_exams: number;
     };
+    session_delays: {
+        marked_sessions: number;
+        average_minutes: number | null;
+    };
     status_counts: Record<string, { label: string; count: number }>;
     visits_by_doctor: {
         doctor_id: number;
@@ -70,15 +74,21 @@ const PATIENT_CARDS: CountCard[] = [
 
 const AVERAGE_EXAM_LABEL = 'Rata-rata lama pemeriksaan';
 const AFTER_HOURS_LABEL = 'Diperiksa setelah jam praktik';
+const DELAYED_SESSIONS_LABEL = 'Sesi jadwal mundur';
+const AVERAGE_DELAY_LABEL = 'Rata-rata jadwal mundur';
 const NO_AVERAGE = '—';
+
+/** Menit bulat dengan pemisah ribuan id-ID; "—" bila tanpa data. */
+const formatMinutes = (minutes: number | null): string =>
+    minutes === null ? NO_AVERAGE : `${minutes.toLocaleString('id-ID')} menit`;
 
 const VISIT_NOTE = 'Dihitung dari kunjungan yang selesai.';
 const VISIT_EMPTY = 'Belum ada kunjungan selesai pada rentang ini.';
 
 /**
  * `staff/reports/index` (domains/10-reports-audit/ui.md §2.1, REPORT-01..05/07/08, kontrak D-209, susunan & teks D-210): bar filter yang langsung
- * diterapkan, tujuh kartu angka dua kelompok ("Pendaftaran", "Pasien"), kelompok ketiga "Waktu praktik" berisi dua kartu
- * (rata-rata lama pemeriksaan dalam menit bulat dan jumlah pemeriksaan setelah jam praktik, D-763/D-764), tabel kunjungan per dokter/cabang dan
+ * diterapkan, tujuh kartu angka dua kelompok ("Pendaftaran", "Pasien"), kelompok ketiga "Waktu praktik" berisi empat kartu
+ * (rata-rata lama pemeriksaan dalam menit bulat, jumlah pemeriksaan setelah jam praktik, jumlah sesi jadwal mundur, dan rata-rata menit jadwal mundur, D-763/D-764/D-770), tabel kunjungan per dokter/cabang dan
  * "Tindakan terbanyak" (tidak dirender bila `can_view_treatments=false`, D-208). Tanpa grafik. Aksi utama halaman = menu
  * "Ekspor" (D-212), hanya bila `auth.user.permissions` memuat `reports.export`.
  */
@@ -88,6 +98,7 @@ export default function Reports({ filters, report, options }: Props) {
     const manualRange = isManualRange(url);
     const canExport = props.auth.user.permissions.includes('reports.export');
     const practiceTime = report.practice_time;
+    const sessionDelays = report.session_delays;
     const countCards = (cards: CountCard[]): StatCard[] =>
         cards.map(({ key, label }) => ({
             key: `count-${key}`,
@@ -98,15 +109,22 @@ export default function Reports({ filters, report, options }: Props) {
         {
             key: 'time-average_exam_minutes',
             label: AVERAGE_EXAM_LABEL,
-            value:
-                practiceTime.average_exam_minutes === null
-                    ? NO_AVERAGE
-                    : `${practiceTime.average_exam_minutes.toLocaleString('id-ID')} menit`,
+            value: formatMinutes(practiceTime.average_exam_minutes),
         },
         {
             key: 'time-after_hours_exams',
             label: AFTER_HOURS_LABEL,
             value: practiceTime.after_hours_exams.toLocaleString('id-ID'),
+        },
+        {
+            key: 'time-marked_sessions',
+            label: DELAYED_SESSIONS_LABEL,
+            value: sessionDelays.marked_sessions.toLocaleString('id-ID'),
+        },
+        {
+            key: 'time-average_delay_minutes',
+            label: AVERAGE_DELAY_LABEL,
+            value: formatMinutes(sessionDelays.average_minutes),
         },
     ];
 
