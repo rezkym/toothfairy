@@ -44,9 +44,30 @@ const TYPED_CHARACTER = 'insertText';
 /** Jenis yang dipakai untuk teks sekaligus yang datang sebagai `insertText` tanpa data atau berdata lebih dari satu karakter. */
 const INSERTED_AT_ONCE = 'insertFromPaste';
 
+/** Jenis ubahan urungkan dan ulangi: peramban mengembalikan teks dari riwayatnya sendiri, yang bisa berbeda dari teks yang tampil (D-768). */
+const HISTORY_INPUT_TYPES = ['historyUndo', 'historyRedo'];
+
+/** Teks yang seluruhnya angka. */
+const DIGITS_ONLY = /^\d+$/;
+
+/** `raw` sama dengan `previous` ditambah tepat satu karakter (dihitung per code point) di posisi mana pun. */
+function addsOneCharacter(raw: string, previous: string): boolean {
+    const after = Array.from(raw);
+    const before = Array.from(previous);
+    const firstDifference = before.findIndex(
+        (character, index) => character !== after[index],
+    );
+    const inserted = firstDifference === -1 ? before.length : firstDifference;
+
+    return (
+        after.length === before.length + 1 &&
+        after.slice(inserted + 1).join('') === before.slice(inserted).join('')
+    );
+}
+
 /**
  * Jenis ubahan yang berlaku. Ketikan satu karakter dibaca `insertText`: `insertText` dengan `data` tepat satu karakter, atau
- * `insertCompositionText` yang hasilnya tepat satu karakter lebih panjang daripada teks sebelumnya (papan ketik ponsel mengirim ketikan
+ * `insertCompositionText` yang teks barunya sama dengan teks sebelumnya ditambah tepat satu karakter (papan ketik ponsel mengirim ketikan
  * biasa begini, dengan `data` seluruh teks komposisi). `insertText` lain (tanpa `data` atau lebih dari satu karakter, seperti `fill`)
  * dibaca teks sekaligus. Jenis lain dikembalikan apa adanya; `toTyped` menganggap semua yang bukan ketikan dan bukan `delete*` teks sekaligus.
  */
@@ -63,7 +84,7 @@ export function effectiveInputType(
     }
 
     return inputType === 'insertCompositionText' &&
-        raw.length === previous.length + 1
+        addsOneCharacter(raw, previous)
         ? TYPED_CHARACTER
         : inputType;
 }
@@ -258,7 +279,7 @@ function settleDeleted(cleaned: Typed): Typed {
 }
 
 /**
- * Ketikan satu karakter yang ditolak: teks semula dan kursor sebelum ketikan (D-768), bila angka itu membuat isian berisi lebih dari empat
+ * Ketikan satu karakter yang ditolak: teks semula dan kursor sebelum karakter itu (D-768), bila angka itu membuat isian berisi lebih dari empat
  * angka; bila pemisah itu menjadi pemisah kedua pada isian berisi empat angka ("08.30" lalu "."); atau bila huruf, spasi, atau simbol
  * itu tidak menggantikan seleksi. `null` bila ketikan diterima.
  */
@@ -267,8 +288,11 @@ function rejectedKeystroke(
     caret: number,
     previous: string,
 ): Typed | null {
-    const added = raw.length === previous.length + 1;
-    const typedCharacter = added ? raw.charAt(caret - 1) : '';
+    const added = addsOneCharacter(raw, previous);
+    // Karakter yang ditambahkan bisa lebih dari satu satuan UTF-16 (emoji); kursor kembali ke depannya.
+    const typedLength = added ? raw.length - previous.length : 1;
+    const before = Math.max(caret - typedLength, 0);
+    const typedCharacter = added ? raw.slice(before, caret) : '';
     const secondSeparator =
         /[.:]/.test(typedCharacter) &&
         digitCount(raw) === TIME_DIGITS &&
@@ -278,7 +302,7 @@ function rejectedKeystroke(
         secondSeparator ||
         (added && hasNonTimeCharacters(raw));
 
-    return rejected ? { text: previous, caret: Math.max(caret - 1, 0) } : null;
+    return rejected ? { text: previous, caret: before } : null;
 }
 
 /** Ketikan satu karakter: teks berhuruf disunting apa adanya, ketikan yang ditolak mengembalikan teks semula, selain itu dirapikan. */
@@ -307,6 +331,23 @@ function deleted(
     );
 }
 
+/**
+ * Urungkan atau ulangi yang mengembalikan angka saja (spasi tepinya dibuang lebih dulu): dipakai apa adanya, tanpa titik dan tanpa nol
+ * tambahan, karena angka itu berasal dari riwayat peramban dan bukan dari ketikan petugas ("1414" tidak menjadi jam 14.14). `null` bila bukan itu.
+ */
+function restoredDigits(
+    raw: string,
+    caret: number,
+    inputType: string,
+): Typed | null {
+    const input = trimEdges(raw, caret);
+
+    return HISTORY_INPUT_TYPES.includes(inputType) &&
+        DIGITS_ONLY.test(input.text)
+        ? input
+        : null;
+}
+
 /** Teks sekaligus (tempel, seret, isi otomatis, urungkan, ulangi, komposisi utuh): spasi tepi dibuang, jam berdetik dipangkas, dan teks tak sah tidak diubah. */
 function insertedAtOnce(raw: string, caret: number): Typed {
     const input = trimEdges(raw, caret);
@@ -326,6 +367,7 @@ function insertedAtOnce(raw: string, caret: number): Typed {
  * Teks hasil ketikan dan posisi kursornya (design/04-components/01-buttons-forms.md §9, D-767, D-768). Hanya ketikan satu karakter
  * (`insertText`, lihat `effectiveInputType`) dan penghapusan (`delete*`) yang disunting; semua jenis lain, termasuk `inputType` kosong
  * (nilai diganti skrip, ekstensi, atau pengelola isian), adalah teks sekaligus. Teks tak sah tidak diubah menjadi jam lain.
+ * Urungkan dan ulangi yang mengembalikan angka saja dipakai apa adanya (`restoredDigits`).
  */
 export function toTyped(
     raw: string,
@@ -339,5 +381,5 @@ export function toTyped(
 
     return inputType.startsWith('delete')
         ? deleted(raw, caret, previous, inputType)
-        : insertedAtOnce(raw, caret);
+        : (restoredDigits(raw, caret, inputType) ?? insertedAtOnce(raw, caret));
 }
