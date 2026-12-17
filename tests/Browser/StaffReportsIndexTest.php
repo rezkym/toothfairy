@@ -2,12 +2,14 @@
 
 use App\Actions\Reports\BuildOperationalReport;
 use App\Enums\AppointmentStatus;
+use App\Enums\SessionDelayAction;
 use App\Models\Appointment;
 use App\Models\AppointmentEvent;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\MedicalRecord;
+use App\Models\SessionDelayHistory;
 use App\Models\User;
 use App\Models\Visit;
 use Carbon\CarbonImmutable;
@@ -282,18 +284,26 @@ it('domains/10-reports-audit/ui.md §2.1, design/03-layout-navigation.md §6, de
     }
 });
 
-it('D-764, domains/10-reports-audit/ui.md §2.1, §6, K1: kelompok "Waktu praktik" di 390/768/1440 — di bawah dua kelompok lain, dua kartu sama tinggi satu baris, angka sama dengan Action, tanpa scroll horizontal dan tanpa teks terpotong', function () {
+it('D-764, D-770, domains/10-reports-audit/ui.md §2.1, §6, K1: kelompok "Waktu praktik" di 390/768/1440 — di bawah dua kelompok lain, empat kartu (dua baris di 390, satu baris di 768 dan 1440) sama tinggi per baris, angka sama dengan Action, tanpa scroll horizontal dan tanpa teks terpotong', function () {
     [$owner] = reportFixture();
-    $expected = reportExpected($owner)['practice_time'];
+    // D-770: dua sesi fixture (Cempaka dan Melati) ditandai jadwal mundur 40 dan 15 menit → 2 sesi, rata-rata (40+15)/2 = 27,5 → 28.
+    foreach (AppointmentSession::query()->where('doctor_id', $owner->doctor->id)->orderBy('id')->get() as $index => $session) {
+        SessionDelayHistory::factory()->create(['appointment_session_id' => $session->id, 'action' => SessionDelayAction::Set, 'new_minutes' => [40, 15][$index]]);
+    }
+    $report = reportExpected($owner);
+    $expected = $report['practice_time'];
     // Fixture: empat kunjungan selesai masing-masing 20 menit dan dimulai tepat pada jam mulai sesi, jadi tidak ada yang setelah jam praktik.
-    expect($expected)->toBe(['average_exam_minutes' => 20, 'after_hours_exams' => 0]);
+    expect($expected)->toBe(['average_exam_minutes' => 20, 'after_hours_exams' => 0])
+        ->and($report['session_delays'])->toBe(['marked_sessions' => 2, 'average_minutes' => 28]);
     $page = visit(REPORT_URL);
 
     foreach ([390 => 844, 768 => 1024, 1440 => 900] as $width => $height) {
         $page->resize($width, $height)->refresh()->assertNoJavaScriptErrors();
         $page->assertSeeIn('#report-group-practice-time-title', 'Waktu praktik')
             ->assertSeeIn('@report-time-average_exam_minutes-value', '20 menit')
-            ->assertSeeIn('@report-time-after_hours_exams-value', '0');
+            ->assertSeeIn('@report-time-after_hours_exams-value', '0')
+            ->assertSeeIn('@report-time-marked_sessions-value', '2')
+            ->assertSeeIn('@report-time-average_delay_minutes-value', '28 menit');
 
         $box = $page->script(<<<'JS'
             async () => {
@@ -309,7 +319,8 @@ it('D-764, domains/10-reports-audit/ui.md §2.1, §6, K1: kelompok "Waktu prakti
                     overflow: document.documentElement.scrollWidth > window.innerWidth,
                     labels: cards.map((card) => card.querySelector('p').textContent.trim()),
                     cardTops: new Set(rects.map((r) => Math.round(r.top))).size,
-                    cardHeights: new Set(rects.map((r) => Math.round(r.height))).size,
+                    cardHeightsPerRow: Math.max(...[...new Set(rects.map((r) => Math.round(r.top)))]
+                        .map((top) => new Set(rects.filter((r) => Math.round(r.top) === top).map((r) => Math.round(r.height))).size)),
                     cardsInside: rects.every((r) => r.left >= 0 && r.right <= window.innerWidth),
                     belowOtherGroups: otherGroups.every((r) => rect(group).top >= r.bottom - 1),
                     aboveTables: tables.every((r) => rect(group).bottom <= r.top + 1),
@@ -320,9 +331,10 @@ it('D-764, domains/10-reports-audit/ui.md §2.1, §6, K1: kelompok "Waktu prakti
             JS);
 
         expect($box['overflow'])->toBeFalse("lebar {$width}: scroll horizontal")
-            ->and($box['labels'])->toBe(['Rata-rata lama pemeriksaan', 'Diperiksa setelah jam praktik'], "lebar {$width}: label kartu")
-            ->and($box['cardTops'])->toBe(1, "lebar {$width}: dua kartu tidak satu baris")
-            ->and($box['cardHeights'])->toBe(1, "lebar {$width}: dua kartu tidak sama tinggi")
+            ->and($box['labels'])->toBe(['Rata-rata lama pemeriksaan', 'Diperiksa setelah jam praktik', 'Sesi jadwal mundur', 'Rata-rata jadwal mundur'], "lebar {$width}: label kartu")
+            // ui.md §6: dua kolom di ponsel (dua baris), empat kolom mulai 768px (satu baris).
+            ->and($box['cardTops'])->toBe($width === 390 ? 2 : 1, "lebar {$width}: jumlah baris kartu")
+            ->and($box['cardHeightsPerRow'])->toBe(1, "lebar {$width}: kartu sebaris tidak sama tinggi")
             ->and($box['cardsInside'])->toBeTrue("lebar {$width}: kartu keluar layar")
             ->and($box['belowOtherGroups'])->toBeTrue("lebar {$width}: kelompok tidak di bawah dua kelompok lain")
             ->and($box['aboveTables'])->toBeTrue("lebar {$width}: kelompok tidak di atas tabel")
