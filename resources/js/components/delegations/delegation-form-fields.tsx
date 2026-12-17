@@ -197,7 +197,7 @@ export function ValidUntilField({
                     <TimeInput
                         id={`${id}-time`}
                         value={time}
-                        onChange={(event) => change(date, event.target.value)}
+                        onChange={(next) => change(date, next)}
                         className="bg-card"
                         {...aria}
                     />
