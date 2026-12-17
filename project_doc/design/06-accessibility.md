@@ -88,7 +88,7 @@ Atribut `lang` pada HTML berasal dari locale aplikasi dengan bawaan Indonesia (`
 - [OQ-157](../09-open-items.md#oq-157) Penanda aktif aksesibel sidebar.
 - [OQ-158](../09-open-items.md#oq-158) Tinggi sel kalender pemilih tanggal filter mulai 768px.
 - **Cakupan Spasi pada kartu tanpa izin seret.** Perilaku ada di `resources/js/components/assistant-calendar/appointment-card.tsx:88–103`. Tes Browser tambahan untuk membuktikan panel terbuka tanpa hantu seret merupakan pekerjaan terpisah, lihat [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah).
-- **[OQ-152](../09-open-items.md#oq-152) — urutan visual dan Tab pada footer dialog konfirmasi ponsel.** `resources/js/components/ui/dialog.tsx:88` memakai `flex-col-reverse` di bawah breakpoint `sm`. Periksa urutan fokus dan tampilan dialog batal atau tarik pendaftaran.
+- **[OQ-152](../09-open-items.md#oq-152) — urutan visual dan Tab pada footer dialog konfirmasi ponsel.** `resources/js/components/ui/dialog.tsx:88` memakai `flex-col-reverse` di bawah breakpoint `sm`. Periksa urutan fokus dan tampilan dialog batal atau tarik pendaftaran. Tombol “Jadwal mundur” dan “Panggil berikutnya” di header antrean ponsel ([05-queue/ui.md §2](../domains/05-queue/ui.md#2-susunan), D-715) memakai pola yang sama di bawah `md`; urutan Tab-nya diperiksa bersama.
 
 ## Keputusan & alasan
 

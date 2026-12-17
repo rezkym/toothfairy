@@ -253,7 +253,7 @@
 **OQ-151 — `ExpandableText`.** Lihat juga [OQ-44](#oq-44). Pemilik: [design/04-components/03-tables-lists.md](design/04-components/03-tables-lists.md). Keputusan terkait: belum ada.
 
 <a id="oq-152"></a>
-**OQ-152 — Urutan Tab di footer dialog ponsel.** Footer memakai `flex-col-reverse`. Pemilik: [design/06-accessibility.md](design/06-accessibility.md). Keputusan terkait: belum ada.
+**OQ-152 — Urutan Tab di footer dialog ponsel dan di tombol header antrean ponsel.** Footer dan tombol header antrean (“Jadwal mundur”, “Panggil berikutnya”, [05-queue/ui.md §2](domains/05-queue/ui.md#2-susunan)) memakai `flex-col-reverse`. Pemilik: [design/06-accessibility.md](design/06-accessibility.md). Keputusan terkait: belum ada.
 
 <a id="oq-153"></a>
 **OQ-153 — `Input` dan `Textarea`.** Pemilik: [design/04-components/01-buttons-forms.md](design/04-components/01-buttons-forms.md). Keputusan terkait: belum ada.
