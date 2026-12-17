@@ -10,6 +10,7 @@ use App\Models\DoctorBranch;
 use App\Models\SessionDelayHistory;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Schema;
 
 /*
 | Riwayat jadwal mundur = data domain sesi, bukan catatan aktivitas (D-544, D-706; domains/03-schedule-sessions/spec.md §Jadwal mundur;
@@ -73,4 +74,30 @@ it('domains/03-schedule-sessions/data.md §1: angka terbesar per sesi dibaca dar
     ($this->save)(20);
 
     expect((int) SessionDelayHistory::query()->where('appointment_session_id', $this->session->id)->max('new_minutes'))->toBe(40);
+});
+
+it('domains/03-schedule-sessions/data.md §session_delay_histories: kolom, FK restrict, dan tanpa updated_at', function () {
+    $columns = collect(Schema::getColumns('session_delay_histories'))->mapWithKeys(fn (array $column): array => [
+        $column['name'] => [$column['type'], $column['nullable'], $column['default'], $column['auto_increment']],
+    ])->all();
+    $foreignKeys = collect(Schema::getForeignKeys('session_delay_histories'))->map(fn (array $foreignKey): array => [
+        $foreignKey['columns'], $foreignKey['foreign_table'], $foreignKey['foreign_columns'], $foreignKey['on_delete'],
+    ])->all();
+
+    expect($columns)->toEqual([
+        'id' => ['bigint unsigned', false, null, true],
+        'appointment_session_id' => ['bigint unsigned', false, null, false],
+        'action' => ['varchar(20)', false, null, false],
+        'old_minutes' => ['smallint unsigned', true, null, false],
+        'new_minutes' => ['smallint unsigned', true, null, false],
+        'reason' => ['varchar(40)', true, null, false],
+        'note' => ['varchar(255)', true, null, false],
+        'actor_user_id' => ['bigint unsigned', false, null, false],
+        'applied_to_following_sessions' => ['tinyint(1)', false, null, false],
+        'created_at' => ['timestamp', false, null, false],
+    ]);
+    $this->assertEqualsCanonicalizing([
+        [['appointment_session_id'], 'appointment_sessions', ['id'], 'restrict'],
+        [['actor_user_id'], 'users', ['id'], 'restrict'],
+    ], $foreignKeys);
 });
