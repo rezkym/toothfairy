@@ -25,8 +25,8 @@ require_once __DIR__.'/AssistantCalendarHelpers.php';
  * Fixture mandiri (berkas test lain tidak dimuat pada proses paralel). Pesan galat menyebut tempat, ukuran, dan keadaan.
  */
 
-/** Sheet atau dialog sudah terbuka dan diam (animasi masuk selesai). */
-const FOOTER_DIALOG_SETTLED = '() => { const dialog = document.querySelector(\'[role="dialog"]\'); return dialog !== null && dialog.getAttribute("data-state") === "open" && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
+/** Sheet atau dialog paling atas sudah terbuka dan diam (animasi masuk selesai); pada dialog bertumpuk yang dinilai dialog teratas. */
+const FOOTER_DIALOG_SETTLED = '() => { const dialogs = [...document.querySelectorAll(\'[role="dialog"]\')]; const dialog = dialogs[dialogs.length - 1]; return dialog !== undefined && dialog.getAttribute("data-state") === "open" && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
 
 /** Memilih hari pertama yang dapat dipilih di kalender yang terbuka (membuat isian bertanggal). */
 const FOOTER_PICK_FIRST = '() => { document.querySelector(\'[data-slot="popover-content"] td[data-day]:not([data-outside]) button:not([disabled])\').click(); }';
