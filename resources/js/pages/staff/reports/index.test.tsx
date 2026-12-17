@@ -192,9 +192,7 @@ describe('staff/reports/index (domains/10-reports-audit/ui.md §2.1, D-210)', ()
     it('D-764: kelompok ketiga "Waktu praktik" di baris sendiri di bawah dua kelompok lain, dua kartu urut dengan label baku, "24 menit" dan "1"', () => {
         renderPage();
 
-        expect(text('#report-group-practice-time-title')).toBe(
-            'Waktu praktik',
-        );
+        expect(text('#report-group-practice-time-title')).toBe('Waktu praktik');
 
         const group = document.querySelector(
             '[data-test="report-group-practice-time"]',
@@ -219,11 +217,11 @@ describe('staff/reports/index (domains/10-reports-audit/ui.md §2.1, D-210)', ()
                 Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
         expect(
-            group.querySelector('div.grid')?.classList.contains('md:grid-cols-4'),
+            group
+                .querySelector('div.grid')
+                ?.classList.contains('md:grid-cols-4'),
         ).toBe(true);
-        expect(
-            group.querySelector('[data-test^="report-count-"]'),
-        ).toBeNull();
+        expect(group.querySelector('[data-test^="report-count-"]')).toBeNull();
 
         const cards = [
             ...group.querySelectorAll(
@@ -244,9 +242,9 @@ describe('staff/reports/index (domains/10-reports-audit/ui.md §2.1, D-210)', ()
     it('D-764: rata-rata null tampil "—" dan nol pemeriksaan setelah jam praktik tampil "0"; angka ≥ 1000 memakai pemisah ribuan id-ID', () => {
         renderPage(EMPTY);
 
-        expect(text('[data-test="report-time-average_exam_minutes-value"]')).toBe(
-            '—',
-        );
+        expect(
+            text('[data-test="report-time-average_exam_minutes-value"]'),
+        ).toBe('—');
         expect(text('[data-test="report-time-after_hours_exams-value"]')).toBe(
             '0',
         );
@@ -254,12 +252,15 @@ describe('staff/reports/index (domains/10-reports-audit/ui.md §2.1, D-210)', ()
         cleanup();
         renderPage({
             ...FILLED,
-            practice_time: { average_exam_minutes: 1234, after_hours_exams: 1234 },
+            practice_time: {
+                average_exam_minutes: 1234,
+                after_hours_exams: 1234,
+            },
         });
 
-        expect(text('[data-test="report-time-average_exam_minutes-value"]')).toBe(
-            '1.234 menit',
-        );
+        expect(
+            text('[data-test="report-time-average_exam_minutes-value"]'),
+        ).toBe('1.234 menit');
         expect(text('[data-test="report-time-after_hours_exams-value"]')).toBe(
             '1.234',
         );
