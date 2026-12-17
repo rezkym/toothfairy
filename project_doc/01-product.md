@@ -138,7 +138,7 @@ Satu atau dua kalimat per domain. Aturan, status, dan kebutuhan lengkap ada di `
 
 ### WhatsApp: saat ini dan yang disetujui
 
-**Di aplikasi sekarang:** WhatsApp (service Node terpisah; satu program memegang banyak sesi, yaitu nomor utama dan satu sesi per cabang, dengan antrean dan database sendiri) dipakai aplikasi hanya untuk **OTP lupa sandi** lewat nomor utama, dengan jeda kirim ulang bertahap 30, 60, lalu 120 detik per nomor, dan pesan gagal cek awal yang menyebut kontak bantuan klinik. Aplikasi sudah menerima laporan hasil kirim dari service dan menyimpannya sebagai catatan pengiriman; sesi cabang belum dipanggil aplikasi. Perubahan status pendaftaran diberitahukan hanya lewat notifikasi dalam website.
+**Di aplikasi sekarang:** WhatsApp (service Node terpisah; satu program dapat memegang banyak sesi, yaitu nomor utama dan satu sesi per cabang, dan punya antrean serta database sendiri) dipakai aplikasi hanya untuk **OTP lupa sandi** lewat nomor utama, dengan jeda kirim ulang bertahap 30, 60, lalu 120 detik per nomor, dan pesan gagal cek awal yang menyebut kontak bantuan klinik. Penerima laporan hasil kirim dari antrean service sudah ada di aplikasi, tetapi OTP belum lewat antrean itu; nomor cabang belum dapat diatur dari aplikasi. Perubahan status pendaftaran diberitahukan hanya lewat notifikasi dalam website.
 
 **Disetujui, belum diterapkan di kode** (rincian teknis tidak di sini):
 

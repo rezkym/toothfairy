@@ -151,6 +151,8 @@ Test ini tidak boleh dimatikan atau dilonggarkan agar hijau. Bila gagal, cari ak
 |---|---|---|
 | Penulisan dan isi tersembunyi | `update_patient_dentition` ditulis ke `medical-records`; isinya tersembunyi penuh di halaman Audit log (hanya metadata); Admin, dokter, dan asisten tetap tidak melihatnya, juga dengan baris penghubung (pertahanan lapis kedua) | `tests/Feature/Periodontal/PatientDentitionTest.php`, `AuditLogTest.php` |
 
+### Angka keterlambatan di laporan
+
 **Angka keterlambatan tambahan** ([spec.md](spec.md) §4.1). Keempat angka sudah ditulis dan hijau: dua angka waktu praktik (§1.1 "Waktu praktik") dan dua angka jadwal mundur (§1.1 "Jadwal mundur").
 - Perhitungan dengan data contoh untuk keempat angka: jumlah sesi ditandai jadwal mundur; rata-rata menit jadwal mundur; rata-rata lama pemeriksaan; jumlah pemeriksaan yang dimulai setelah jam praktik selesai.
 - Data contoh jadwal mundur (rentang 10–16 Nov 2036): sesi A dipasang 20, diubah 40, diubah 30; sesi B dipasang 15 lalu dihapus; sesi C dipasang 30, dihapus, dipasang 10; sesi D tidak pernah ditandai. Yang dihitung angka terbesar per sesi (A 40, B 15, C 30), jadi 3 sesi dan rata-rata (40+15+30)/3 = 28,33 yang tampil "28 menit"; bukan nilai terakhir atau rata-rata nilai.
