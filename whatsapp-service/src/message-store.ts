@@ -70,6 +70,14 @@ export interface MessageStore {
     sendersWithQueued(): Promise<string[]>;
 }
 
+/** Baris tidak (lagi) berstatus attempted: hasil kiriman tidak boleh ditulis. */
+export class MessageNotAttemptedError extends Error {
+    constructor() {
+        super('message is not attempted');
+        this.name = 'MessageNotAttemptedError';
+    }
+}
+
 const DUPLICATE_ENTRY = 'ER_DUP_ENTRY';
 
 function isDuplicateEntry(error: unknown): boolean {
@@ -320,7 +328,7 @@ export function createMessageStore(pool: DatabasePool): MessageStore {
         );
 
         if (result.affectedRows !== 1) {
-            throw new Error('message is not attempted');
+            throw new MessageNotAttemptedError();
         }
     };
 

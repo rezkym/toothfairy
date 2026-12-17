@@ -4,7 +4,10 @@ import { after, before, describe, test } from 'node:test';
 
 import { ensureSchema } from '../src/database.ts';
 import type { DatabasePool } from '../src/database.ts';
-import { createMessageStore } from '../src/message-store.ts';
+import {
+    createMessageStore,
+    MessageNotAttemptedError,
+} from '../src/message-store.ts';
 import type { EnqueueInput, MessageStore } from '../src/message-store.ts';
 import {
     deleteRowsOfSenders,
@@ -520,14 +523,22 @@ void describe('domains/12-whatsapp-service/data.md: penanda hasil hanya untuk ba
             finished.requestId,
             randomUUID(),
         ]) {
-            await assert.rejects(() => store.markAccepted(requestId, T0));
-            await assert.rejects(() =>
-                store.markRetry(requestId, T0 + MINUTE, 'send_failed'),
+            await assert.rejects(
+                () => store.markAccepted(requestId, T0),
+                MessageNotAttemptedError,
             );
-            await assert.rejects(() =>
-                store.markFinal(requestId, 'failed', 'send_failed', T0),
+            await assert.rejects(
+                () => store.markRetry(requestId, T0 + MINUTE, 'send_failed'),
+                MessageNotAttemptedError,
             );
-            await assert.rejects(() => store.returnToQueue(requestId, T0));
+            await assert.rejects(
+                () => store.markFinal(requestId, 'failed', 'send_failed', T0),
+                MessageNotAttemptedError,
+            );
+            await assert.rejects(
+                () => store.returnToQueue(requestId, T0),
+                MessageNotAttemptedError,
+            );
         }
 
         assert.equal((await rowOf(queued.requestId)).state, 'queued');
