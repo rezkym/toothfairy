@@ -5,7 +5,14 @@ import { fileURLToPath } from 'node:url';
 
 import QRCode from 'qrcode';
 
+import {
+    createDatabasePool,
+    ensureSchema,
+    readDatabaseConfig,
+} from './database.ts';
 import { maskPhone } from './mask-phone.ts';
+import { createMessageDispatcher } from './message-dispatcher.ts';
+import { createMessageStore } from './message-store.ts';
 import { verifySignature } from './signature.ts';
 import type { Log, WhatsappConnection } from './whatsapp-connection.ts';
 
@@ -529,12 +536,28 @@ const consoleLog: Log = (level, event, fields) => {
     }
 };
 
+// Satu nomor pengirim: antrean hanya melayani sesi 'main' (domains/12-whatsapp-service/spec.md §4.13).
+const MAIN_SENDER = 'main';
+
+function rejectConfig(errorCode: string): void {
+    consoleLog('error', 'config_invalid', { error_code: errorCode });
+    process.exitCode = 1;
+}
+
 async function main(): Promise<void> {
     const config = readConfig(process.env);
 
     if (!config.ok) {
-        consoleLog('error', 'config_invalid', { error_code: config.errorCode });
-        process.exitCode = 1;
+        rejectConfig(config.errorCode);
+
+        return;
+    }
+
+    // D-740: tanpa konfigurasi database yang sah service menolak menyala.
+    const databaseConfig = readDatabaseConfig(process.env);
+
+    if (!databaseConfig.ok) {
+        rejectConfig(databaseConfig.errorCode);
 
         return;
     }
@@ -549,6 +572,20 @@ async function main(): Promise<void> {
         authDir: fileURLToPath(new URL('../storage/auth', import.meta.url)),
         log: consoleLog,
     });
+    // Pool tidak menyambung sampai dipakai: database mati tidak menahan server
+    // HTTP dan jalur OTP lama; dispatcher mencoba menyambung lagi sendiri (D-740).
+    const pool = createDatabasePool(databaseConfig.config);
+    const store = createMessageStore(pool);
+    const dispatcher = createMessageDispatcher({
+        store,
+        prepare: async () => {
+            await ensureSchema(pool);
+            await store.failInterrupted(Date.now());
+        },
+        getConnection: (sender) => (sender === MAIN_SENDER ? connection : null),
+        nowMs: () => Date.now(),
+        log: consoleLog,
+    });
     const server = createServer({
         secret: config.secret,
         connection,
@@ -556,22 +593,41 @@ async function main(): Promise<void> {
         log: consoleLog,
     });
 
+    let stopping: Promise<void> | null = null;
+    const stop = (): Promise<void> => {
+        stopping ??= (async () => {
+            server.close();
+            server.closeIdleConnections();
+            await dispatcher.stop();
+            await connection.stop();
+
+            try {
+                await pool.end();
+            } catch (error) {
+                consoleLog('error', 'database_close_failed', {
+                    error_class: errorClass(error),
+                });
+            }
+        })();
+
+        return stopping;
+    };
+
     server.on('error', (error) => {
         consoleLog('error', 'server_failed', {
             error_class: errorClass(error),
         });
         process.exitCode = 1;
-        void connection.stop();
+        void stop();
     });
     server.listen(config.port, config.host, () => {
         consoleLog('info', 'server_started', { port: config.port });
     });
+    dispatcher.start();
 
     const shutdown = (signal: string): void => {
         consoleLog('info', 'shutdown', { signal });
-        server.close();
-        server.closeIdleConnections();
-        void connection.stop().then(() => {
+        void stop().then(() => {
             process.exit(0);
         });
     };
