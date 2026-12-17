@@ -1,5 +1,7 @@
 <?php
 
+use Carbon\CarbonImmutable;
+
 /**
  * Pembantu bersama Browser test untuk `DateField` (design/04-components/01-buttons-forms.md §9, D-761). Bukan berkas test (tanpa
  * akhiran `Test.php`); dimuat `require_once` oleh tiap berkas yang memilih tanggal di formulir. Tanggal tidak diketik: pembantu
@@ -49,4 +51,34 @@ function pickDate(mixed $page, string $button, string $date): mixed
 
     return $page->click(DATE_FIELD_POPOVER.' td[data-day="'.$date.'"]:not([data-outside]) button')
         ->assertScript(DATE_FIELD_POPOVER_CLOSED, true);
+}
+
+/**
+ * Mengganti `Date` di halaman: `new Date()` tanpa argumen dan `Date.now()` mengembalikan `$instant`, argumen lain tetap. Dipanggil
+ * sesudah `refresh()` dan sebelum sheet dibuka (`DateField` membaca "hari ini" saat dirender). Jam server dibekukan terpisah lewat
+ * `travelTo()`; keduanya harus tanggal yang sama supaya batas `min` dan `max` dari server sejalan dengan "hari ini" di peramban.
+ */
+const DATE_FIELD_FREEZE_BROWSER_DATE = <<<'JS'
+(instant) => {
+    const fixed = new Date(instant).getTime();
+    const Real = Date;
+    window.Date = class extends Real {
+        constructor(...args) {
+            if (args.length === 0) {
+                super(fixed);
+            } else {
+                super(...args);
+            }
+        }
+
+        static now() {
+            return fixed;
+        }
+    };
+}
+JS;
+
+function freezeBrowserDate(mixed $page, CarbonImmutable $instant): void
+{
+    $page->script('('.DATE_FIELD_FREEZE_BROWSER_DATE.')('.json_encode($instant->toIso8601String()).')');
 }

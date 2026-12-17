@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
+import type { ReactElement } from 'react';
 import {
     afterEach,
     beforeAll,
@@ -26,6 +27,27 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { stubMatchMedia } from '@/hooks/stub-match-media';
+
+// Penerus tipis `PopoverContent`: isinya sama dengan kit; hanya mencatat props terakhir agar jarak tabrakan bisa diperiksa (jsdom tidak menghitung posisi).
+const popoverContent = vi.hoisted(() => ({
+    lastProps: undefined as Record<string, unknown> | undefined,
+}));
+
+vi.mock('@/components/ui/popover', async (importOriginal) => {
+    const actual =
+        await importOriginal<typeof import('@/components/ui/popover')>();
+
+    return {
+        ...actual,
+        PopoverContent: (
+            props: React.ComponentProps<typeof actual.PopoverContent>,
+        ) => {
+            popoverContent.lastProps = props as Record<string, unknown>;
+
+            return <actual.PopoverContent {...props} />;
+        },
+    };
+});
 
 // Harapan: design/04-components/01-buttons-forms.md §9 (Isian tanggal dan jam di formulir) dan D-761.
 // Waktu dibekukan: 2026-12-17 03:00 UTC = Kamis 17 Desember 2026 10.00 WIB.
@@ -579,5 +601,245 @@ describe('DateField di dalam Dialog kit', () => {
             document.querySelector('[data-slot="dialog-content"]'),
         ).not.toBeNull();
         await waitFor(() => expect(document.activeElement).toBe(button));
+    });
+});
+
+describe('DateField jarak tabrakan popover di sheet dan dialog (D-771)', () => {
+    const SCREEN_HEIGHT = 800;
+    const FOOTER_TOP = 700;
+    const EDGE = 16;
+
+    beforeEach(() => {
+        vi.stubGlobal('innerHeight', SCREEN_HEIGHT);
+        popoverContent.lastProps = undefined;
+    });
+
+    function footerAt(top: number): HTMLElement {
+        const footer = document.querySelector<HTMLElement>(
+            '[data-test="footer"]',
+        )!;
+        vi.spyOn(footer, 'getBoundingClientRect').mockReturnValue({
+            top,
+            bottom: top + 80,
+            left: 0,
+            right: 390,
+            width: 390,
+            height: 80,
+            x: 0,
+            y: top,
+            toJSON: () => ({}),
+        });
+
+        return footer;
+    }
+
+    function field(): ReactElement {
+        return (
+            <DateField
+                id="birth_date"
+                label="Tanggal lahir"
+                timeZone={JAKARTA}
+                value=""
+                onChange={() => {}}
+            />
+        );
+    }
+
+    function padding(): unknown {
+        return popoverContent.lastProps?.collisionPadding;
+    }
+
+    it.each([
+        ['footer sheet', 'sheet-footer', 'div'],
+        ['footer dialog', 'dialog-footer', 'div'],
+        ['footer panel', undefined, 'footer'],
+    ])(
+        'D-771: di dalam dialog dengan %s, jarak bawah = jarak tepi layar ke tepi atas footer; sisi lain tetap 16',
+        (_name, slot, tag) => {
+            const Footer = tag as 'div' | 'footer';
+
+            render(
+                <div role="dialog">
+                    {field()}
+                    <Footer data-test="footer" data-slot={slot} />
+                </div>,
+            );
+            footerAt(FOOTER_TOP);
+
+            fireEvent.click(screen.getByRole('button', { name: /Tanggal/ }));
+
+            expect(padding()).toEqual({
+                top: EDGE,
+                left: EDGE,
+                right: EDGE,
+                bottom: SCREEN_HEIGHT - FOOTER_TOP,
+            });
+        },
+    );
+
+    it('D-771: footer sangat dekat tepi bawah layar: jarak bawah tidak kurang dari 16', () => {
+        render(
+            <div role="dialog">
+                {field()}
+                <div data-test="footer" data-slot="sheet-footer" />
+            </div>,
+        );
+        footerAt(SCREEN_HEIGHT - 4);
+
+        fireEvent.click(screen.getByRole('button', { name: /Tanggal/ }));
+
+        expect(padding()).toEqual({
+            top: EDGE,
+            left: EDGE,
+            right: EDGE,
+            bottom: EDGE,
+        });
+    });
+
+    it('D-771: di halaman biasa (tanpa dialog) jarak tabrakan 16 di semua sisi walau ada footer', () => {
+        render(
+            <>
+                {field()}
+                <div data-test="footer" data-slot="sheet-footer" />
+            </>,
+        );
+        footerAt(FOOTER_TOP);
+
+        fireEvent.click(screen.getByRole('button', { name: /Tanggal/ }));
+
+        expect(padding()).toEqual({
+            top: EDGE,
+            left: EDGE,
+            right: EDGE,
+            bottom: EDGE,
+        });
+    });
+
+    it('D-771: di dialog tanpa footer jarak tabrakan 16 di semua sisi', () => {
+        render(<div role="dialog">{field()}</div>);
+
+        fireEvent.click(screen.getByRole('button', { name: /Tanggal/ }));
+
+        expect(padding()).toEqual({
+            top: EDGE,
+            left: EDGE,
+            right: EDGE,
+            bottom: EDGE,
+        });
+    });
+
+    it('D-771: letak footer dibaca saat kalender dibuka, bukan saat dirender', () => {
+        render(
+            <div role="dialog">
+                {field()}
+                <div data-test="footer" data-slot="sheet-footer" />
+            </div>,
+        );
+        const footer = footerAt(FOOTER_TOP);
+
+        fireEvent.click(screen.getByRole('button', { name: /Tanggal/ }));
+        expect((padding() as { bottom: number }).bottom).toBe(
+            SCREEN_HEIGHT - FOOTER_TOP,
+        );
+
+        fireEvent.keyDown(document.activeElement ?? document.body, {
+            key: 'Escape',
+        });
+        vi.spyOn(footer, 'getBoundingClientRect').mockReturnValue({
+            top: 600,
+            bottom: 680,
+            left: 0,
+            right: 390,
+            width: 390,
+            height: 80,
+            x: 0,
+            y: 600,
+            toJSON: () => ({}),
+        });
+        fireEvent.click(screen.getByRole('button', { name: /Tanggal/ }));
+
+        expect((padding() as { bottom: number }).bottom).toBe(
+            SCREEN_HEIGHT - 600,
+        );
+    });
+
+    it('D-771: ukuran layar berubah saat kalender terbuka: jarak bawah dihitung ulang dan kalender tetap terbuka', () => {
+        render(
+            <div role="dialog">
+                {field()}
+                <div data-test="footer" data-slot="sheet-footer" />
+            </div>,
+        );
+        const footer = footerAt(FOOTER_TOP);
+
+        fireEvent.click(screen.getByRole('button', { name: /Tanggal/ }));
+        expect((padding() as { bottom: number }).bottom).toBe(
+            SCREEN_HEIGHT - FOOTER_TOP,
+        );
+
+        vi.stubGlobal('innerHeight', 500);
+        vi.spyOn(footer, 'getBoundingClientRect').mockReturnValue({
+            top: 420,
+            bottom: 500,
+            left: 0,
+            right: 390,
+            width: 390,
+            height: 80,
+            x: 0,
+            y: 420,
+            toJSON: () => ({}),
+        });
+        fireEvent(window, new Event('resize'));
+
+        expect(padding()).toEqual({
+            top: EDGE,
+            left: EDGE,
+            right: EDGE,
+            bottom: 500 - 420,
+        });
+        expect(
+            document.querySelector('[data-slot="popover-content"]'),
+        ).not.toBeNull();
+    });
+
+    it('D-771: ukuran layar berubah saat kalender tertutup: letak footer tidak dibaca', () => {
+        render(
+            <div role="dialog">
+                {field()}
+                <div data-test="footer" data-slot="sheet-footer" />
+            </div>,
+        );
+        const footer = footerAt(FOOTER_TOP);
+        const read = vi.spyOn(footer, 'getBoundingClientRect');
+
+        fireEvent(window, new Event('resize'));
+
+        expect(read).not.toHaveBeenCalled();
+    });
+
+    it('D-771: pendengar ukuran layar dilepas saat kalender menutup', async () => {
+        render(
+            <div role="dialog">
+                {field()}
+                <div data-test="footer" data-slot="sheet-footer" />
+            </div>,
+        );
+        const footer = footerAt(FOOTER_TOP);
+        const read = vi.spyOn(footer, 'getBoundingClientRect');
+
+        fireEvent.click(screen.getByRole('button', { name: /Tanggal/ }));
+        fireEvent.keyDown(document.activeElement ?? document.body, {
+            key: 'Escape',
+        });
+        await waitFor(() =>
+            expect(
+                document.querySelector('[data-slot="popover-content"]'),
+            ).toBeNull(),
+        );
+        read.mockClear();
+
+        fireEvent(window, new Event('resize'));
+
+        expect(read).not.toHaveBeenCalled();
     });
 });
