@@ -1,4 +1,4 @@
-import { databaseErrorFields } from './http-routes.ts';
+import { databaseErrorFields, errorClass } from './http-routes.ts';
 import { maskPhone } from './mask-phone.ts';
 import { decideAfterFailure } from './message-policy.ts';
 import type { AttemptErrorCode, FinalFailureState } from './message-policy.ts';
@@ -54,10 +54,6 @@ type SendResult =
     | { timedOut: true; late: Promise<Settled> };
 
 type LogState = MessageState | 'queued';
-
-function errorClass(error: unknown): string {
-    return error instanceof Error ? error.name : 'unknown';
-}
 
 function backoffMs(failures: number): number {
     return Math.min(BASE_BACKOFF_MS * 2 ** failures, MAX_BACKOFF_MS);

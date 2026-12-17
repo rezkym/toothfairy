@@ -159,6 +159,40 @@ void describe('D-752, domains/12-whatsapp-service/spec.md §4.13: sambungan data
         }
     });
 
+    // Jalur: createDatabasePool -> pool.pool.config.connectionConfig.ssl, opsi
+    // yang diteruskan mysql2 ke tls.connect. Batas minimal tidak terlihat dari
+    // versi yang tercapai (MySQL menawarkan 1.3), jadi konfigurasinya diperiksa.
+    // Harapan memakai literal sengaja, supaya penurunan batas ikut gagal.
+    void test('D-752: konfigurasi pool mewajibkan TLS minimal 1.2, tanpa pemeriksaan sertifikat dan tanpa kunci publik', async () => {
+        const pool = createDatabasePool(testDatabaseConfig());
+
+        try {
+            // Tipe mysql2 tidak memuat connectionConfig; diambil lewat Reflect.
+            const connectionConfig: unknown = Reflect.get(
+                pool.pool.config,
+                'connectionConfig',
+            );
+            const ssl: unknown = Reflect.get(connectionConfig as object, 'ssl');
+
+            assert.equal(typeof ssl, 'object', 'ssl harus berupa opsi TLS');
+            assert.notEqual(ssl, null, 'ssl tidak boleh kosong');
+            assert.deepEqual(ssl, {
+                rejectUnauthorized: false,
+                minVersion: 'TLSv1.2',
+            });
+            assert.notEqual(
+                Reflect.get(
+                    connectionConfig as object,
+                    'allowPublicKeyRetrieval',
+                ),
+                true,
+                'allowPublicKeyRetrieval',
+            );
+        } finally {
+            await pool.end();
+        }
+    });
+
     void test('MySQL tanpa TLS: sambungan ditolak, tidak turun ke tanpa TLS, tidak ada sandi terkirim', async (t) => {
         const fake = await startFakeServerWithoutTls();
         t.after(() => fake.close());
