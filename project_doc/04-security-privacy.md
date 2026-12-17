@@ -339,7 +339,7 @@ Kebijakan penghapusan data nyata ([OQ-10](09-open-items.md#oq-10)) tetap terbuka
 - Akun Superadmin pertama hanya lewat `php artisan app:create-superadmin`; tidak ada kredensial di seeder atau kode kecuali akun demo. Akun demo (termasuk Superadmin demo) hanya di local, testing, dan staging (`DatabaseSeeder`, `DemoDataSeeder`); di production seeder demo tidak berjalan.
 - Folder sesi Baileys `whatsapp-service/storage/auth/` diabaikan Git dengan permission 700 (`process.umask(0o077)` di `server.ts`; `chmod 700` di `whatsapp-service/Dockerfile`). Sesi disimpan lokal tanpa cadangan.
 - Service WhatsApp mengikat `HOST` (bawaan `127.0.0.1`) dan `PORT` (bawaan 3001). Staging memakai `HOST=0.0.0.0` di jaringan container dan tidak memublikasikan port ke luar container (`docker-compose.staging.yml`). Container `whatsapp` staging memuat `.env.staging` yang sama dengan container aplikasi (`env_file`).
-- Akun database service WhatsApp (aturan): hanya berhak pada database WhatsApp; kredensial hanya di berkas env service. Aplikasi belum memiliki database service; pekerjaan kode terpisah.
+- Akun database service WhatsApp (aturan): hanya berhak pada database WhatsApp; kredensial hanya di berkas env service (`WHATSAPP_DB_*`). Kode antreannya ada, tetapi belum menerima pesan dari aplikasi.
 - MySQL staging hanya dipublikasikan ke `127.0.0.1` (port 3307) dan MySQL lokal ke `127.0.0.1`.
 - Stack trace: nilai `zend.exception_ignore_args` dan `SESSION_ENCRYPT` untuk production diatur sebagai syarat sebelum data nyata ([Checklist](04-security-privacy-checklist.md#checklist) butir 13).
 

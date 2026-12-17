@@ -8,8 +8,8 @@
 | Baca bersama | [backend.md](backend.md), [data.md](data.md), [ui.md](ui.md), [tests.md](tests.md), [01-auth-account/spec.md](../01-auth-account/spec.md), [09-notifications/spec.md](../09-notifications/spec.md), [11-admin-settings/spec.md](../11-admin-settings/spec.md), [10-reports-audit/spec.md](../10-reports-audit/spec.md), [02-architecture.md](../../02-architecture.md), [04-security-privacy.md](../../04-security-privacy.md), [09-open-items.md](../../09-open-items.md) |
 
 Cara membaca berkas domain ini: setiap berkas memisahkan dua hal.
-- **Keadaan sekarang (kode):** apa yang ada di repo pada `52c8d6b`, dengan `path:baris`. Satu sesi WhatsApp, antrean di memori service, hanya OTP.
-- **Rancangan disetujui user (belum di kode):** multi-sesi, database service sendiri, pemberitahuan, halaman baru. Ini aturan yang sudah **disetujui user**, bukan usulan. Kodenya pekerjaan terpisah (urutan di §8). Nama final endpoint, kolom, paket, dan variabel ditandai `[VERIFIKASI saat tiket]`.
+- **Keadaan sekarang (kode):** apa yang ada di repo pada `52c8d6b`, dengan `path:baris`. Satu sesi WhatsApp, hanya OTP, dikirim langsung tanpa antrean. Kode antrean dengan database service sendiri sudah ada dan teruji, tetapi belum menerima pesan dari aplikasi (§4.13).
+- **Rancangan disetujui user (belum di kode):** multi-sesi, rute dan callback antrean, pemberitahuan, halaman baru. Ini aturan yang sudah **disetujui user**, bukan usulan. Kodenya pekerjaan terpisah (urutan di §8). Nama final endpoint, kolom, paket, dan variabel ditandai `[VERIFIKASI saat tiket]`.
 
 Jangan menulis atau membaca rancangan seolah kodenya sudah berubah.
 
@@ -170,21 +170,28 @@ Catatan ID: OPS-06 dihapus. OPS-07 dan OPS-09 dimiliki [11-admin-settings](../11
 7. Tanpa nomor bantuan di pengaturan: "Hubungi petugas klinik." (satu teks yang sama di semua tempat). Teks cek awal (§4.4) memakai teks kontak bantuan ini; teks gagal akhir setelah cek awal belum diterapkan di kode, pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md). Pengaturan Kontak bantuan (Nomor bantuan klinik dan Jam layanan) sudah ada di `admin/settings` dan dimiliki [11-admin-settings](../11-admin-settings/spec.md); pemakaiannya di pesan gagal cek awal sudah diterapkan, dan pemakaiannya pada hasil kirim akhir belum. Teks pemakaiannya di halaman OTP dimiliki [01-auth-account](../01-auth-account/ui.md).
 8. Tombol "Kirim ulang kode" muncul sesuai jeda bertahap. Permintaan baru membuat kode lama kedaluwarsa dan percobaan kirim kode lama berhenti; mekanisme tepatnya `[VERIFIKASI saat tiket]` (Laravel menandai atau service mengecek).
 9. Verifikasi kode tetap: berlaku 5 menit, salah maksimum 5, token 15 menit. Dua verifikasi bersamaan dilindungi `lockForUpdate` (`app/Actions/Otp/VerifyPasswordResetOtp.php:26,31-38`) dan dibuktikan tes balapan `tests/Concurrency/ParallelOtpVerificationTest.php` (§8 butir 1, pemilik [01-auth-account/tests.md](../01-auth-account/tests.md)).
-- Coba ulang kirim OTP di service: langsung, +5 dtk, +15 dtk; gagal ketiganya (sekitar 20 dtk) menghasilkan pesan gagal. Selesai sebelum tombol kirim ulang pertama (30 dtk).
+- Coba ulang kirim OTP di service: langsung, +5 dtk, +15 dtk; gagal ketiganya (sekitar 20 dtk) menghasilkan pesan gagal. Selesai sebelum tombol kirim ulang pertama (30 dtk). Pengecualian: kiriman OTP yang melewati batas kirim 20 dtk tidak dicoba ulang dan langsung gagal final (`send_timeout`), karena mengulang setelah 20 dtk pasti melewati batas selesai sebelum tombol kirim ulang pertama (30 dtk).
+- OTP yang sudah menunggu 5 menit sejak masuk antrean langsung gagal final (`otp_expired`) tanpa dikirim.
 
 **4.12 Pemberitahuan: sisi service**
 - Jenis kiriman `kind=notification`; sender = sesi cabang pendaftaran. Isi dan teks per jenis dimiliki [09-notifications](../09-notifications/spec.md); aturan penerima dimiliki [01-auth-account](../01-auth-account/spec.md).
 - Pemberitahuan "jadwal mundur" ([09-notifications/spec.md](../09-notifications/spec.md) §4.11, aturan disetujui, belum di kode) lewat jalur kirim yang sama: `kind=notification`, antrean, jeda, coba ulang, nomor cabang, dan lonceng gagal kirim di bawah. Service hanya membedakan `otp` dan `notification` ([backend.md](backend.md) §1 B dan §2 B), jadi tidak ada jenis atau rute baru di service; isi, pemicu, dan penerima milik domain 09.
 - Satu `request_id` per (perubahan × nomor tujuan). Nomor tujuan yang sama dikirim sekali.
-- Coba ulang pemberitahuan: langsung, +1 menit, +5 menit; gagal final memicu callback `message.final` dan lonceng ([09-notifications](../09-notifications/spec.md)).
-- Jeda antarpesan per nomor pengirim: pembatalan sesi dengan sekitar 30 pasien tersebar sekitar 2 menit. Angka jeda persis `[VERIFIKASI saat tiket]` (§8).
+- Coba ulang pemberitahuan: langsung, +1 menit, +5 menit, termasuk untuk kiriman yang melewati batas kirim 20 dtk; gagal final memicu callback `message.final` dan lonceng ([09-notifications](../09-notifications/spec.md)).
+- Jeda antarpesan per nomor pengirim: pembatalan sesi dengan sekitar 30 pasien tersebar sekitar 2 menit. Jedanya 4 dtk, tanpa batas per menit terpisah: 30 pesan yang masuk bersamaan pada 09.00.00 dijadwalkan 0, 4, sampai 116 dtk kemudian.
 
 **4.13 Antrean, database, idempotensi**
-- Service punya antrean dan database sendiri: database terpisah di server MySQL yang sama, akun database sendiri dengan hak hanya pada database itu.
-- Idempotensi berbasis `request_id` di database (tahan restart): `request_id` sama setelah restart tidak mengirim dua kali.
-- Jeda minimal per nomor pengirim; OTP didahulukan di nomor utama; "Kirim sekarang" memajukan pesan ke depan antrean nomor itu tetapi tetap lewat jeda minimal.
+
+Keadaan kode: antrean, database, idempotensi, jeda, dan coba ulang di bawah ini sudah ada di `whatsapp-service/src/` (`database.ts`, `message-policy.ts`, `message-store.ts`, `message-dispatcher.ts`) dan teruji. Proses service belum menjalankannya dan belum ada rute yang mengisinya, jadi antrean belum menerima pesan dari aplikasi; OTP masih lewat jalur §4.2 dan §4.4. "Kirim sekarang" belum ada di kode.
+
+- Service punya antrean dan database sendiri: database terpisah di server MySQL yang sama, akun database sendiri dengan hak hanya pada database itu. Tabel, kolom, dan penguncian: [data.md](data.md) §1 dan §3. Penyambung: `mysql2` 3.26.6, hanya di `whatsapp-service/` ([02-architecture.md](../../02-architecture.md) §Stack).
+- Idempotensi berbasis `request_id` di database (tahan restart): `request_id` sama setelah restart tidak mengirim dua kali dan mendapat jawaban pertama.
+- Service mati setelah pesan diserahkan ke WhatsApp tetapi sebelum hasilnya dicatat: saat mulai lagi pesan itu tidak dikirim ulang dan menjadi `failed` dengan `send_interrupted`.
+- Jeda minimal 4 dtk per nomor pengirim; OTP didahulukan di nomor utama dan tetap lewat jeda itu; "Kirim sekarang" memajukan pesan ke depan antrean nomor itu tetapi tetap lewat jeda minimal.
+- Kiriman yang menggantung menahan antrean nomor itu, paling lama sampai waktu coba ulangnya; nomor lain tetap berjalan. Pemberitahuan yang melewati 20 dtk tetap `attempted` sambil menunggu hasil terlambat: hasil sukses dicatat `accepted_by_client`, hasil gagal dijadwalkan coba ulang, dan bila belum ada hasil sampai waktu coba ulang menjadi `failed` dengan `send_timeout` (tidak dikirim lagi agar tidak ganda).
+- Hasil yang datang setelah pesan gagal final tidak mengubah statusnya; hanya dicatat di log.
+- Nomor pengirim tidak tersambung: pemberitahuan tetap menunggu di antrean tanpa mengurangi jatah percobaan; OTP dihitung satu percobaan gagal dan mengikuti coba ulang §4.11, kecuali nomor yang perlu scan QR (`needs_pairing`): langsung gagal final.
 - Isi pesan di database service dihapus begitu `accepted_by_client` atau gagal final; untuk OTP, kolom isi dikosongkan saat selesai sehingga kode tidak tersimpan polos lebih lama dari antrean aktifnya.
-- Paket penyambung MySQL untuk Node adalah `mysql2` (D-704), disetujui user, belum dipasang, dan hanya dipasang di `whatsapp-service/`; tercatat di [02-architecture.md](../../02-architecture.md) §Stack. Versinya `[VERIFIKASI saat tiket]`.
 
 **4.14 Callback service ke Laravel**
 - Dua jenis laporan: `message.final` (hasil akhir) dan `session.state` (perubahan status sambungan), ditandatangani HMAC dengan secret yang sama, hanya terjangkau jaringan internal.
@@ -225,7 +232,20 @@ Catatan ID: OPS-06 dihapus. OPS-07 dan OPS-09 dimiliki [11-admin-settings](../11
 
 **Status pengiriman (`WhatsappDeliveryState`)**: `queued` → `attempted` → `accepted_by_client` | `failed` | `connection_disconnected`. Keadaan sekarang: Laravel hanya menulis hasil tiap panggilan job (`accepted_by_client`, `failed`, `connection_disconnected`) di `whatsapp_delivery_attempts`; `queued` dan `attempted` ada di enum dan label tetapi tidak ditulis job.
 
-**Rancangan disetujui:** status pesan di service `queued`, `sending`, `accepted_by_client`, `failed`, `connection_disconnected`. Nama `sending` dan `attempted` disatukan menjadi satu istilah saat tiket. Gagal final bisa diantre ulang lewat "Kirim ulang" (kecuali OTP).
+**Status pesan di antrean service** (kolom `outbound_messages.state`; belum diisi aplikasi, §4.13) memakai nilai yang sama:
+
+| Dari | Peristiwa | Ke |
+|---|---|---|
+| (baru) | masuk antrean | `queued` |
+| `queued` | giliran kirim | `attempted` |
+| `queued` | OTP menunggu 5 menit | `failed` (`otp_expired`) |
+| `attempted` | diterima klien Baileys | `accepted_by_client` |
+| `attempted` | gagal dan masih ada jatah coba ulang | `queued` dengan jadwal baru |
+| `attempted` | pemberitahuan, sambungan putus saat mengirim | `queued` tanpa mengurangi jatah percobaan |
+| `attempted` | gagal dan jatah habis, atau OTP melewati 20 dtk | `failed`; `connection_disconnected` bila sebab terakhir sambungan |
+| `attempted` | service mati sebelum hasil dicatat | `failed` (`send_interrupted`) saat service mulai lagi |
+
+**Rancangan disetujui:** Gagal final bisa diantre ulang lewat "Kirim ulang" (kecuali OTP).
 
 ## 6. Istilah & enum
 
@@ -234,7 +254,7 @@ Catatan ID: OPS-06 dihapus. OPS-07 dan OPS-09 dimiliki [11-admin-settings](../11
 | Service WhatsApp | Program Node.js + Baileys di `whatsapp-service/`. Keadaan sekarang: mengirim OTP. Rancangan: juga pemberitahuan perubahan pendaftaran. |
 | Nomor utama | Nomor WhatsApp milik aplikasi (kunci `main`), mengirim OTP, dikelola Superadmin. Rancangan. |
 | Nomor cabang | Nomor WhatsApp satu cabang (kunci `branch:<id>`), mengirim pemberitahuan cabang itu. Rancangan. |
-| Antrean pesan | Daftar pesan yang menunggu dikirim service, per nomor pengirim. Rancangan. |
+| Antrean pesan | Daftar pesan yang menunggu dikirim service, per nomor pengirim. Kode antreannya ada tetapi belum menerima pesan dari aplikasi (§4.13). |
 | Kontak bantuan | Didefinisikan di [Pengaturan admin](../11-admin-settings/spec.md#6-istilah--enum); dipakai di pesan gagal OTP (§4.11). |
 | Kode OTP | Didefinisikan di [01-auth-account](../01-auth-account/spec.md#6-istilah--enum); aturan sebutan di [design/05](../../design/05-ux-writing.md#32-kode-otp). |
 | Nomor pengirim | Nomor WhatsApp klinik sendiri (`account.phone` di `/internal/health` dan props `admin/whatsapp`). Tersimpan dan dikirim sebagai `62` + digit; tampil berawalan `0`, dikelompokkan 4-4-sisa (`resources/js/lib/format-phone.ts:6-13`), contoh fiktif `6280000001111` (rentang fixture `628000000…`, `database/seeders/NearNow/NearNowTestPatients.php:22-23`) tampil `0800 0000 1111`. Nomor tujuan selalu tampil tersamar. |
@@ -300,6 +320,12 @@ Definisi lain: `request_id` = UUID satu permintaan kirim (sama untuk semua perco
 - D-483 — service punya antrean dan database sendiri, idempotensi `request_id` di database, jeda per nomor, OTP didahulukan, callback ber-HMAC: idempotensi harus tahan restart dan jeda diatur di satu tempat.
 - D-484 — tanpa panduan darurat nomor diblokir, tanpa allowlist, sesi lokal tanpa cadangan: pilihan user.
 - D-704 — penyambung MySQL service WhatsApp adalah `mysql2`, dipasang hanya di `whatsapp-service/`, dengan database terpisah di server MySQL yang sama dengan aplikasi; versi paket, nama database, dan variabel env tetap ditetapkan saat tiket; alasan: akun layanan yang tersambung ke internet lewat pustaka WhatsApp tidak resmi hanya bisa membuka antrean pesan, bukan rekam medis, dan tabel aplikasi diatur migrasi Laravel sedangkan tabel antrean diatur layanan, sehingga keduanya tidak saling merusak (keputusan user 17 Des 2026).
+- D-730 — penyambung MySQL `mysql2` dikunci di 3.26.6 tepat; alasan: lisensi MIT, tanpa skrip pemasangan, `npm audit` tanpa temuan untuk paket ini (17 Des 2026), dan memuat batas ukuran paket dari server (perbaikan keamanan 3.26.5), sedangkan 3.27.0 baru berumur dua hari dan hanya menambah fitur yang tidak dipakai.
+- D-731 — jeda 4 dtk per nomor pengirim, tanpa batas per menit terpisah; alasan: 30 pesan selesai dalam 116 dtk dan jeda itu sendiri sudah membatasi 15 pesan per menit.
+- D-732 — satu istilah `attempted` di service dan Laravel, `sending` tidak dipakai; alasan: nilai dan label "Sedang dikirim" sudah ada di enum, database, dan layar.
+- D-733 — pesan `attempted` yang ditemukan saat service mulai menjadi `failed` dengan `send_interrupted`; alasan: kiriman ganda dilarang dan kegagalannya tetap terlihat petugas.
+- D-734 — OTP yang melewati batas kirim 20 dtk langsung gagal final sedangkan pemberitahuan dicoba ulang, dan OTP yang menunggu 5 menit gagal final `otp_expired` tanpa dikirim; alasan: halaman verifikasi hanya menunggu 20 sampai 25 dtk, dan kode kedaluwarsa tidak berguna serta tidak boleh tetap tersimpan.
+- D-735 — tabel `outbound_messages` dan `sender_slots` dibuat service saat tersambung; alasan: tabel antrean diatur service, bukan migrasi Laravel (D-704).
 - D-471 — cakupan test WhatsApp ditulis tanpa jumlah tetap; test job kirim OTP lupa sandi di domain ini: jumlah kasus cepat usang.
 - D-473 (12.23) — pengatur waktu pairing ulang ditulis sebagai perilaku terbukti; tes balapan verifikasi OTP sudah ada ([01-auth-account/tests.md](../01-auth-account/tests.md)).
 
@@ -309,7 +335,7 @@ Tautan: [09-open-items.md](../../09-open-items.md) §OQ.
 
 **Urutan usulan pekerjaan kode** (TDD; rincian di 09, nomor `PK-44.N` mengikuti urutan ini dan bagian P bernomor `PK-44.P`; alur pengerjaan dan penggabungan: [AGENTS.md](../../../AGENTS.md) §3):
 1. Tes balapan verifikasi OTP (tes Concurrency; dua verifikasi serentak kode benar menghasilkan satu token, dua salah serentak menaikkan `attempt_count` tepat atau mengunci tepat di batas). Sudah diterapkan: `tests/Concurrency/ParallelOtpVerificationTest.php`.
-2. Database dan antrean service (skema antrean, idempotensi, percobaan; paket penyambung MySQL).
+2. Database dan antrean service (skema antrean, idempotensi, percobaan; paket penyambung MySQL). Sudah ada di kode, belum disambungkan ke proses service (§4.13).
 3. Multi-sesi service.
 4. Kontrak endpoint baru dan callback.
 5. Laravel: catatan pengiriman diperluas dan penerima event.
@@ -325,11 +351,9 @@ P. Pemicu dan pop-up "Kirim WhatsApp" di enam aksi petugas serta kiriman otomati
 14. Dokumen dan perintah setup (`app:whatsapp-setup`, `.env.example` service, compose staging).
 
 **Terbuka teknis** (diputuskan saat tiket, `[VERIFIKASI saat tiket]`):
-- angka jeda antarpesan per nomor dan jumlah maksimum per menit (prinsip: bergiliran, sekitar 30 pesan dalam sekitar 2 menit);
-- versi paket `mysql2`, nama database dan variabel env service (contoh pola `WHATSAPP_DB_*`);
 - ukuran memori banyak sesi;
 - bentuk tabel catatan pengiriman (perluasan `whatsapp_delivery_attempts` atau tabel baru; FK `otp_challenge_id` wajib saat ini);
-- nama final endpoint dan status pesan di service.
+- nama final endpoint.
 
 **Hal terbuka bernomor** (daftar tetap di [09-open-items.md](../../09-open-items.md) §OQ)
 1. [OQ-116](../../09-open-items.md#oq-116): `.npmrc` akar di folder `whatsapp-service/`: apakah npm membaca `.npmrc` akar saat `npm --prefix whatsapp-service ci`; belum diuji. Lihat [backend.md](backend.md) §8.

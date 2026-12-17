@@ -48,7 +48,7 @@ Kolom **Lingkungan** menyebut di mana variabel itu perlu diisi: `semua` = lokal,
 | `WHATSAPP_SERVICE_SECRET` | `config/services.php:35`; `whatsapp-service/.env`; `whatsapp-service/src/server.ts:71–105` | semua; nilai sama di aplikasi dan service | Ya. Kosong: klien melempar `not_configured`, service menolak start. Diisi `app:whatsapp-setup` (lokal) |
 | `PORT` | `whatsapp-service/.env.example:1`, `server.ts` | service | Tidak (bawaan 3001) |
 | `HOST` | `whatsapp-service/.env.example:3`, `server.ts:89–103`, `docker-compose.staging.yml:106` | service | Tidak (kosong = bawaan `127.0.0.1`); staging diatur di compose, bukan di `.env.staging` |
-| variabel database service (nama baru) | belum ada di kode | service, semua lingkungan | rancangan; nama `[VERIFIKASI saat tiket]` |
+| `WHATSAPP_DB_HOST`, `WHATSAPP_DB_PORT`, `WHATSAPP_DB_DATABASE`, `WHATSAPP_DB_USERNAME`, `WHATSAPP_DB_PASSWORD` | `whatsapp-service/src/database.ts`; `tests.yml` job `cek` | service | Ya untuk test service WhatsApp; belum dibaca saat service start (antrean belum disambungkan) |
 
 ### Log
 
@@ -97,9 +97,9 @@ Tidak ada kode di `app/`, `routes/`, `bootstrap/`, atau `database/` yang memakai
 
 | Nama | Dipakai di | Lingkungan | Wajib |
 |---|---|---|---|
-| `LARAVEL_BYPASS_ENV_CHECK` | `tests.yml:103` | CI, hanya langkah Vitest | Ya di langkah itu |
-| `MYSQL_PWD` | `tests.yml:192,335` | CI, langkah collation | Ya di langkah itu |
-| `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE` | `tests.yml:127–128,270–271` (service container MySQL) | CI | Ya |
+| `LARAVEL_BYPASS_ENV_CHECK` | `tests.yml:125` | CI, hanya langkah Vitest | Ya di langkah itu |
+| `MYSQL_PWD` | `tests.yml:222,365` | CI, langkah collation | Ya di langkah itu |
+| `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE` | `tests.yml:157–158,300–301` (service container MySQL job `php` dan `browser`) | CI | Ya |
 | `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD` | `docker-compose.yml:12–15` dari `DB_*`; staging dipetakan di entrypoint `docker-compose.staging.yml:25` | lokal dan staging (Docker) | Diturunkan dari `DB_*`; tidak diisi langsung |
 
 Nilai test diatur `phpunit.xml:28–44` (`APP_ENV`, `APP_NAME`, `APP_MAINTENANCE_DRIVER`, `BCRYPT_ROUNDS`, `BROADCAST_CONNECTION`, `CACHE_STORE`, `DB_CONNECTION`, `DB_DATABASE`, `DB_URL`, `MAIL_MAILER`, `QUEUE_CONNECTION`, `SESSION_DRIVER`, dan penanda matikan `PULSE`, `TELESCOPE`, `NIGHTWATCH`), jadi test tidak bergantung `.env` mesin.

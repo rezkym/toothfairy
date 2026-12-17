@@ -16,7 +16,7 @@ Aturan penulisan: nilai `.env` (kata sandi, kunci, alamat) tidak pernah ditulis 
 | Lokal (development) | `local` | development, di container `toothfairy-mysql` (`docker-compose.yml:6`, `127.0.0.1:3306`) | `composer run dev` + service WhatsApp manual | berjalan | debug |
 | Testing (lokal dan CI) | `testing` (`phpunit.xml:28`) | `toothfairy_poli_gigi_testing` (`phpunit.xml:35`), MySQL | test ([06-testing.md](06-testing.md) §Cara menjalankan) | dipakai oleh test | tidak diatur |
 | Docker staging | `staging` | container `mysql` grup `toothfairy_staging`, host `127.0.0.1:3307` (`docker-compose.staging.yml:33`) | `docker compose -f docker-compose.staging.yml up -d --build` | berjalan | info |
-| CI GitHub | `testing` (dari `phpunit.xml`) | `toothfairy_poli_gigi_testing` di service `mysql:8.4` per job | `.github/workflows/tests.yml` | dipakai oleh test | tidak diatur |
+| CI GitHub | `testing` (dari `phpunit.xml`) | `toothfairy_poli_gigi_testing` di service `mysql:8.4` per job; job `cek` memakai `toothfairy_whatsapp_testing` untuk test service WhatsApp | `.github/workflows/tests.yml` | dipakai oleh test | tidak diatur |
 | Produksi | `production` | belum ditentukan (hosting belum dipilih; [OQ-14](09-open-items.md#oq-14)) | belum ada | tidak pernah | info |
 
 Level log per lingkungan ada di [07-environments-env.md](07-environments-env.md) §Log (baris `LOG_LEVEL`) dan cara cek di §Lokal ("Cek level log"). Aturan penjaga perilaku per `APP_ENV`: `AppServiceProvider.php:96–103` (lihat [07-environments-docker-staging.md](07-environments-docker-staging.md) "Beda staging dan production").
@@ -49,14 +49,14 @@ Daftar syarat keluaran pengembangan dan keadaannya:
 | Alat | Syarat/versi | Sumber |
 |---|---|---|
 | macOS | mesin pengembang; Windows/Linux tidak tercatat | `[VERIFIKASI]` tidak dicek ulang |
-| PHP | syarat `^8.3`; CI dan image staging memakai 8.5 | `composer.json:12`, `tests.yml:43`, `docker/staging/app.Dockerfile:11` |
-| Ekstensi PHP | `pdo_mysql`, `intl`, `zip`, `gd`, `bcmath`, `exif`, `pcntl`, `sockets` | `tests.yml:45`, `app.Dockerfile:15` |
-| Composer | 2 | `tests.yml:46` |
-| Node.js | 24 | `tests.yml:53`, `whatsapp-service/package.json:19` (`engines.node >=24`) |
-| npm | pengelola paket JS; kunci = `package-lock.json` (`npm ci` di CI dan Docker) | `tests.yml:63`, `app.Dockerfile:38` |
+| PHP | syarat `^8.3`; CI dan image staging memakai 8.5 | `composer.json:12`, `tests.yml:65`, `docker/staging/app.Dockerfile:11` |
+| Ekstensi PHP | `pdo_mysql`, `intl`, `zip`, `gd`, `bcmath`, `exif`, `pcntl`, `sockets` | `tests.yml:67`, `app.Dockerfile:15` |
+| Composer | 2 | `tests.yml:68` |
+| Node.js | 24 | `tests.yml:75`, `whatsapp-service/package.json:20` (`engines.node >=24`) |
+| npm | pengelola paket JS; kunci = `package-lock.json` (`npm ci` di CI dan Docker) | `tests.yml:85`, `app.Dockerfile:38` |
 | Docker + Compose v2 | menjalankan MySQL lokal dan grup staging | `docker-compose.yml:1`, `docker-compose.staging.yml:4` |
 | MySQL | 8.4 (image `mysql:8.4`), `utf8mb4_unicode_ci` | `docker-compose.yml:5,9–10` |
-| Playwright + Chromium | diunduh per mesin ke cache Playwright (bukan ke repo); wajib untuk test Browser | `package.json:62`, `tests.yml:347–350` |
+| Playwright + Chromium | diunduh per mesin ke cache Playwright (bukan ke repo); wajib untuk test Browser | `package.json:62`, `tests.yml:377–380` |
 | k6 (uji beban) | belum dipasang; dipasang setelah izin user; cara instal resmi `[VERIFIKASI]` | uji beban resmi ditunda: [08-roadmap-status.md](08-roadmap-status.md) §Yang ditunda |
 
 Versi yang tercatat di mesin pengembang terakhir: PHP 8.5.2, Composer 2.8.11, Laravel Installer 5.23.2, Node 24.19.0, npm 11.17.0, Docker 28.0.4 / Compose v2.34. `[VERIFIKASI]` angka ini belum diperiksa ulang pada mesin pengembang. Batas `composer.json` (`^8.3`) lebih longgar dari versi yang dipakai CI (8.5); versi mesin lokal tidak dikunci oleh repo.
@@ -65,14 +65,14 @@ Versi yang tercatat di mesin pengembang terakhir: PHP 8.5.2, Composer 2.8.11, La
 
 ### Aturan instalasi paket
 
-- `.npmrc` di akar repo berisi satu baris `ignore-scripts=true` (`.npmrc:1`): skrip install paket npm tidak dijalankan. Akibatnya `npm ci` tidak mengunduh browser; Chromium dipasang sendiri dengan `npx playwright install` (CI: `npx playwright install --with-deps chromium`, `tests.yml:349–350`).
-- `whatsapp-service/.npmrc` tidak ada. Paket service dipasang dengan `--ignore-scripts` eksplisit: `npm --prefix whatsapp-service ci --ignore-scripts` (`tests.yml:70`) dan `npm ci --omit=dev --ignore-scripts` (`whatsapp-service/Dockerfile:9`). `[VERIFIKASI]` apakah npm membaca `.npmrc` akar untuk perintah yang dijalankan di dalam `whatsapp-service/`: komentar `tests.yml:67–68` menyatakan tidak, komentar `whatsapp-service/Dockerfile:7` menyebut sama dengan development; belum diuji.
+- `.npmrc` di akar repo berisi satu baris `ignore-scripts=true` (`.npmrc:1`): skrip install paket npm tidak dijalankan. Akibatnya `npm ci` tidak mengunduh browser; Chromium dipasang sendiri dengan `npx playwright install` (CI: `npx playwright install --with-deps chromium`, `tests.yml:379–380`).
+- `whatsapp-service/.npmrc` tidak ada. Paket service dipasang dengan `--ignore-scripts` eksplisit: `npm --prefix whatsapp-service ci --ignore-scripts` (`tests.yml:92`) dan `npm ci --omit=dev --ignore-scripts` (`whatsapp-service/Dockerfile:9`). `[VERIFIKASI]` apakah npm membaca `.npmrc` akar untuk perintah yang dijalankan di dalam `whatsapp-service/`: komentar `tests.yml:89–90` menyatakan tidak, komentar `whatsapp-service/Dockerfile:7` menyebut sama dengan development; belum diuji.
 - Larangan menambah paket tanpa persetujuan dan memaksa instalasi: [05-code-style.md](05-code-style.md) §6 Larangan.
 - Paket Composer dipasang dengan `composer install`; memaksa instalasi (`--ignore-platform-reqs`) dilarang.
 
 ### Inventaris paket langsung
 
-Sumber: `composer.json:11–37`, `package.json:14–73`, `whatsapp-service/package.json:10–17`. Tabel ini hanya mencatat nama dan fungsi; ringkasan stack ada di [02-architecture.md](02-architecture.md) §Stack. Pemakai paket dicari di `app/`, `tests/`, `config/`, `routes/`, `database/`, `resources/`, dan `bootstrap/` serta berkas konfigurasi akar; paket yang hanya muncul di manifest ditulis demikian. Pencopotan tetap pekerjaan terpisah (§Hal terbuka).
+Sumber: `composer.json:11–37`, `package.json:14–73`, `whatsapp-service/package.json:10–18`. Tabel ini hanya mencatat nama dan fungsi; ringkasan stack ada di [02-architecture.md](02-architecture.md) §Stack. Pemakai paket dicari di `app/`, `tests/`, `config/`, `routes/`, `database/`, `resources/`, dan `bootstrap/` serta berkas konfigurasi akar; paket yang hanya muncul di manifest ditulis demikian. Pencopotan tetap pekerjaan terpisah (§Hal terbuka).
 
 | Kelompok | Paket | Fungsi |
 |---|---|---|
@@ -154,7 +154,7 @@ Keunikan label kondisi gigi tanpa membedakan huruf besar/kecil bergantung pada c
 | Lokal | server `--collation-server=utf8mb4_unicode_ci` (`docker-compose.yml:10`); kolom dari `config/database.php:57,77` (`DB_COLLATION`, bawaan `utf8mb4_unicode_ci`) | `[VERIFIKASI]` collation aktual belum dicek |
 | Testing lokal | `01-create-testing-database.sql` (database dibuat `utf8mb4_unicode_ci`) | `[VERIFIKASI]` |
 | Docker staging | `--collation-server=utf8mb4_unicode_ci` (`docker-compose.staging.yml:31`) | `[VERIFIKASI]` |
-| CI | langkah "Samakan collation database uji": `ALTER DATABASE … utf8mb4_unicode_ci` (`tests.yml:190–195`, `:333–338`), karena service container GitHub tidak menerima argumen server | `[VERIFIKASI]` |
+| CI | langkah "Samakan collation database uji": `ALTER DATABASE … utf8mb4_unicode_ci` (`tests.yml:220–225`, `:363–368`), karena service container GitHub tidak menerima argumen server | `[VERIFIKASI]` |
 | Produksi | belum ada; wajib `utf8mb4` dengan collation tak peka huruf, atau `DB_COLLATION` diatur sama | wajib dicek sebelum data nyata |
 
 Pemeriksaan (baca-saja; kueri ini ditulis untuk dokumen ini dan `[VERIFIKASI]` belum dijalankan):

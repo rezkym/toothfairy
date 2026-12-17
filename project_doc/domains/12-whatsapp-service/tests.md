@@ -24,7 +24,7 @@ Berkas ini memisahkan **A. Keadaan sekarang (kode)** dan **B. Rancangan disetuju
 |---|---|
 | OPS-01 | `whatsapp-service/test/server.test.ts`, `whatsapp-service/test/signature.test.ts`, `tests/Feature/Integrations/WhatsappServiceClientTest.php`, `tests/Feature/Console/WhatsappSetupCommandTest.php` |
 | OPS-02 | `server.test.ts` (health memuat `account`), `whatsapp-connection.test.ts` (identitas akun), `tests/Feature/Integrations/WhatsappServiceClientAccountTest.php`, `tests/Feature/Admin/WhatsappHealthSummaryTest.php` |
-| OPS-03 | `SendPasswordResetOtpJobTest.php`, `tests/Feature/Database/WhatsappDeliveryAttemptsSchemaTest.php`, `tests/Feature/Admin/WhatsappDeliveryListTest.php`, `server.test.ts` (kirim dan idempotensi) |
+| OPS-03 | `SendPasswordResetOtpJobTest.php`, `tests/Feature/Database/WhatsappDeliveryAttemptsSchemaTest.php`, `tests/Feature/Admin/WhatsappDeliveryListTest.php`, `server.test.ts` (kirim dan idempotensi); antrean service: `message-policy.test.ts`, `message-store.test.ts`, `message-dispatcher.test.ts`, `database.test.ts` |
 | OPS-04 | `whatsapp-connection.test.ts` (reconnect, `loggedOut`, reset pairing), `server.test.ts` (reset, pairing-qr), `WhatsappConnectionTest.php`, `tests/Browser/WhatsappConnectionFlowTest.php` |
 | OPS-08 | `SendPasswordResetOtpJobTest.php` (kegagalan tercatat), `WhatsappConnectionTest.php` (galat layanan ditampilkan jujur), `tests/Feature/Otp/PasswordResetOtpTest.php` (cek awal; milik 01) |
 | AUTH-10, AUTH-11 (pengiriman) | `SendPasswordResetOtpJobTest.php`: pesan memuat kode, masa berlaku dari config, retry dengan backoff sekarang; `PasswordResetOtpTest.php` (milik 01) |
@@ -89,9 +89,17 @@ Test wajib untuk layar dan hak baru (tabel nomor, Antrean pesan, hak Admin caban
 - Tidak diuji: pairing dan kirim pesan dengan ponsel nyata, dan queue worker sungguhan. Itu UAT manual; sisanya di [08-roadmap-status.md](../../08-roadmap-status.md) §Yang ditunda; hasil uji koneksi nyata `[VERIFIKASI]` di [07-environments.md](../../07-environments.md) §Lokal.
 
 **Pola test service Node**
-- `node:test` dijalankan dengan `node --test "test/**/*.test.ts"` (script `test` di `whatsapp-service/package.json`); `describe` dan `test` diawali `void` ([05-code-style.md](../../05-code-style.md) §5 Node (whatsapp-service)).
+- `node:test` dijalankan dengan `node --env-file-if-exists=.env --test "test/**/*.test.ts"` (script `test` di `whatsapp-service/package.json`); `describe` dan `test` diawali `void` ([05-code-style.md](../../05-code-style.md) §5 Node (whatsapp-service)).
 - Batas waktu diuji pada nilai tepat dan di luar batas: 300 dan 301 dtk (signature), 599.999 dan 600.000 ms (kedaluwarsa idempotensi). Uji mutasi cepat (membalik `>` dan `>=`) dipakai saat menulis test batas untuk membuktikan test menangkapnya.
 - Idempotensi (di memori): sukses tidak dikirim dua kali, huruf besar dan kecil sama, `phone` atau `message` berbeda mengembalikan hasil pertama, kegagalan dan koneksi terputus tidak disimpan, dua request bersamaan mengirim sekali.
+
+**Antrean service (memakai MySQL sungguhan)**
+- Database selalu `toothfairy_whatsapp_testing`, apa pun isi `WHATSAPP_DB_DATABASE`; host, akun, dan sandi dari `WHATSAPP_DB_*`. Variabel yang kosong menggagalkan test dengan pesan jelas, bukan dilewati (`whatsapp-service/test/support/test-database.ts`).
+- Berkas test berjalan bersamaan pada satu database: tiap berkas memakai nomor pengirim berawalan acak dan menghapus barisnya sendiri; `message-store.test.ts` dan `message-dispatcher.test.ts` bergiliran lewat `GET_LOCK` karena penutupan pesan `attempted` menyentuh semua baris.
+- `database.test.ts`: validasi variabel, kolom dan indeks kedua tabel, pembuatan ulang aman, database tak terjangkau ditolak.
+- `message-policy.test.ts`: jadwal coba ulang OTP dan pemberitahuan, OTP lewat 20 dtk langsung final, jeda 4 dtk.
+- `message-store.test.ts`: `request_id` sama (berurutan, serentak, huruf besar) menghasilkan satu pesan dan jawaban pertama; 30 pesan dijadwalkan 0 sampai 116 dtk; OTP didahulukan tetapi tetap lewat jeda; dua pengambilan serentak hanya satu yang mendapat pesan; OTP 5 menit ditutup; isi dikosongkan saat final; pesan `attempted` ditutup `send_interrupted`.
+- `message-dispatcher.test.ts`: jam dan koneksi palsu dengan database sungguhan; service mati setelah menyerahkan pesan tidak mengirim dua kali; coba ulang, batas kirim, dan hasil terlambat; nomor lain tetap berjalan saat satu nomor menggantung; database putus; `stop()`; log tanpa isi pesan dan nomor lengkap.
 
 **Pola test klien Laravel dan job**
 - Pemetaan jawaban service ke `state`, `errorCode`, `retryable` memakai dataset; jawaban tak dikenal dan masalah integrasi melempar `WhatsappServiceUnavailable` berkode.
@@ -117,7 +125,7 @@ Urutan mengikuti [spec.md](spec.md) §8. Harapan diambil dari rancangan yang dis
 | Butir | Test yang diharapkan |
 |---|---|
 | 1. Tes balapan OTP | sudah ada, pemilik [01-auth-account/tests.md](../01-auth-account/tests.md) |
-| 2. Database dan antrean service | `request_id` sama setelah restart tidak mengirim dua kali; jeda per nomor; OTP didahulukan; coba ulang OTP langsung, +5, +15 dtk; pemberitahuan langsung, +1, +5 menit; isi pesan dikosongkan setelah final |
+| 2. Database dan antrean service | sudah ada, lihat bagian A "Antrean service" |
 | 3. Multi-sesi | adaptasi test koneksi untuk sesi per kunci; dua sesi tidak saling mengganggu; aturan `generation` per sesi |
 | 4. Kontrak endpoint dan callback | HMAC di semua rute baru; 401 seragam; callback ditandatangani; Laravel menerima event ganda tanpa menggandakan catatan |
 | 5. Catatan pengiriman diperluas | event ganda aman; tanpa hapus permanen data medis |
@@ -131,4 +139,4 @@ Urutan mengikuti [spec.md](spec.md) §8. Harapan diambil dari rancangan yang dis
 | 13. Masa simpan | baris "Pengiriman WhatsApp", bawaan satu tahun, pembersihan jadwal 03:00 (pemilik 11 dan 10) |
 | 14. Setup | `app:whatsapp-setup` dan contoh `.env` untuk variabel database service |
 
-Pemberitahuan jadwal mundur lewat jalur kirim yang sama (butir 2, 8, 12): tidak ada test service tambahan; harapan isi pesan, penerima, dan pilihan petugas ada di [09-notifications/tests.md](../09-notifications/tests.md) §3.2. Tes tampilan dua layar baru ditulis saat tiket butir 10 dan 11. Test yang memakai MySQL service memerlukan database testing tersendiri ([07-environments.md](../../07-environments.md)); test tidak pernah menyambung ke WhatsApp sungguhan.
+Pemberitahuan jadwal mundur lewat jalur kirim yang sama (butir 2, 8, 12): tidak ada test service tambahan; harapan isi pesan, penerima, dan pilihan petugas ada di [09-notifications/tests.md](../09-notifications/tests.md) §3.2. Tes tampilan dua layar baru ditulis saat tiket butir 10 dan 11. Test tidak pernah menyambung ke WhatsApp sungguhan.

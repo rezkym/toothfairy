@@ -136,7 +136,7 @@ Satu baris per tabel (49 tabel di aplikasi, termasuk lima tabel paket role dan i
 | `job_batches` | Bawaan framework | Bagian 1 berkas ini | Tidak dimiliki domain. |
 | `failed_jobs` | Bawaan framework | Bagian 1 berkas ini | Tidak dimiliki domain. |
 
-Service WhatsApp memiliki database sendiri (terpisah dari database aplikasi) dengan skema yang dimiliki [12-whatsapp-service/data](domains/12-whatsapp-service/data.md); tabelnya tidak termasuk dalam indeks ini. Database itu adalah aturan yang diputuskan dan belum ada di aplikasi (pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)).
+Service WhatsApp memiliki database sendiri (terpisah dari database aplikasi) dengan skema yang dimiliki [12-whatsapp-service/data](domains/12-whatsapp-service/data.md); tabelnya tidak termasuk dalam indeks ini. Skemanya dibuat service sendiri, bukan migrasi Laravel. Kode antreannya ada, tetapi belum menerima pesan dari aplikasi (pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)).
 
 ## 3. ERD ringkas lintas domain
 

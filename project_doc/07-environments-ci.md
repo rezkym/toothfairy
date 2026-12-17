@@ -21,32 +21,32 @@ Berkas `.github/workflows/tests.yml` (nama workflow `tests`) menjalankan pemerik
 | Izin | `permissions: contents: read` (`:17–18`) |
 | Konkurensi | satu run per ref: grup `tests-<workflow>-<ref>`, `cancel-in-progress: true`; run lama dibatalkan saat ada push baru (`:21–23`) |
 | Runner | `ubuntu-latest` |
-| MySQL | service container `mysql:8.4` dengan database `toothfairy_poli_gigi_testing` di job `php` dan tiap shard `browser`; healthcheck `mysqladmin ping`; kata sandi uji khusus runner tercantum di workflow, bukan rahasia |
+| MySQL | service container `mysql:8.4` dengan database `toothfairy_poli_gigi_testing` di job `php` dan tiap shard `browser`, dan `toothfairy_whatsapp_testing` (akun `toothfairy_whatsapp`) di job `cek`; healthcheck `mysqladmin ping`; kata sandi uji khusus runner tercantum di workflow, bukan rahasia |
 | PHP, Node | PHP 8.5 dengan ekstensi `pdo_mysql, intl, zip, gd, bcmath, exif, pcntl, sockets` (sama dengan image staging), `memory_limit=1G`; Node 24 |
 | Action | dikunci dengan SHA: `actions/checkout` v7.0.1, `shivammathur/setup-php` v2, `actions/setup-node` v7.1.0, `actions/upload-artifact` v7.0.2. `.github/dependabot.yml` memperbarui action mingguan, dikelompokkan, dengan jeda 5 hari |
-| Env job | `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` (akun root karena test paralel membuat database `…_test_N`). `DB_CONNECTION` dan `DB_DATABASE` jangan diisi di env job: `phpunit.xml` mengisinya dan tidak mengalahkan variabel yang sudah ada |
+| Env job `php` dan `browser` | `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` (akun root karena test paralel membuat database `…_test_N`). `DB_CONNECTION` dan `DB_DATABASE` jangan diisi di env job: `phpunit.xml` mengisinya dan tidak mengalahkan variabel yang sudah ada |
 | `.env` | `cp .env.example .env` lalu `php artisan key:generate` di tiap job |
 
 ### Job
 
 | Job | Nama tampil | Timeout | Menunggu | Cache npm | MySQL |
 |---|---|---|---|---|---|
-| `cek` | Pemeriksaan kode | 45 menit | tidak | `package-lock.json` dan `whatsapp-service/package-lock.json` (`:55–57`) | tidak |
-| `php` | Unit, Feature, Concurrency | 45 menit | tidak | `package-lock.json` (`:172–173`) | ya |
-| `browser` | Browser `i`/3 (matrix `shard: [1, 2, 3]`, `fail-fast: false`) | 45 menit | tidak | `package-lock.json` (`:315–316`) | ya |
-| `ci` | ci | 5 menit | `cek`, `php`, `browser` (`needs`, `:409`) | tidak | tidak |
+| `cek` | Pemeriksaan kode | 45 menit | tidak | `package-lock.json` dan `whatsapp-service/package-lock.json` (`:77–79`) | ya, hanya untuk test service WhatsApp |
+| `php` | Unit, Feature, Concurrency | 45 menit | tidak | `package-lock.json` (`:202–203`) | ya |
+| `browser` | Browser `i`/3 (matrix `shard: [1, 2, 3]`, `fail-fast: false`) | 45 menit | tidak | `package-lock.json` (`:345–346`) | ya |
+| `ci` | ci | 5 menit | `cek`, `php`, `browser` (`needs`, `:439`) | tidak | tidak |
 
 Tiga job pertama berjalan bersamaan; `ci` menunggu ketiganya. Hanya `cek` memasukkan lockfile service WhatsApp ke kunci cache. Cache yang dipakai adalah cache paket npm lewat `setup-node`, bukan cache Composer.
 
 Perintah pemeriksaan dan test di tiap job (Pint, PHPStan, `npm run check`, `npm run types:check`, Vitest, test service WhatsApp, Pest Unit/Feature paralel, Concurrency serial, Pest Browser per shard), alasan Browser dijalankan lewat `vendor/bin/pest`, jumlah shard dan proses, serta cara mengubah jumlah shard dimiliki [06-testing.md](06-testing.md) §CI dan §Cara menjalankan; tidak diulang di sini. Yang tertulis di bawah hanya langkah menyiapkan runner.
 
-**Langkah `cek`:** checkout; PHP; Node; `composer install`; `npm ci`; `npm --prefix whatsapp-service ci --ignore-scripts`; `.env` dan `key:generate`; build aset; lalu pemeriksaan kode dan test JS (perintah: 06-testing §CI). Variabel `LARAVEL_BYPASS_ENV_CHECK=1` hanya di langkah Vitest.
+**Langkah `cek`:** checkout; PHP; Node; `composer install`; `npm ci`; `npm --prefix whatsapp-service ci --ignore-scripts`; `.env` dan `key:generate`; build aset; lalu pemeriksaan kode dan test JS (perintah: 06-testing §CI). Variabel `LARAVEL_BYPASS_ENV_CHECK=1` hanya di langkah Vitest; variabel `WHATSAPP_DB_*` hanya di langkah "Test service WhatsApp".
 
 **Langkah `php`:** checkout, PHP, Node, `composer install`, `npm ci`, `.env`, "Samakan collation database uji" (`ALTER DATABASE toothfairy_poli_gigi_testing … utf8mb4_unicode_ci` lewat `MYSQL_PWD`), build aset, lalu test Unit, Feature, dan Concurrency serta unggah junit (perintah: 06-testing §CI). Concurrency serial karena test mengharuskan nama database persis `toothfairy_poli_gigi_testing`.
 
-**Langkah `browser`:** sama sampai build, lalu `npx playwright install --with-deps chromium`; "Catat huruf di runner" (diagnostik `fc-match` dan `fc-list`, setiap perintah `|| true`, tidak boleh menggagalkan job); test Browser per shard (perintah: 06-testing §CI); unggah junit; unggah tangkapan layar bila gagal. Jumlah shard ada di `matrix.shard` dan angka `/3` pada `name` job (`tests.yml:251`).
+**Langkah `browser`:** sama sampai build, lalu `npx playwright install --with-deps chromium`; "Catat huruf di runner" (diagnostik `fc-match` dan `fc-list`, setiap perintah `|| true`, tidak boleh menggagalkan job); test Browser per shard (perintah: 06-testing §CI); unggah junit; unggah tangkapan layar bila gagal. Jumlah shard ada di `matrix.shard` dan angka `/3` pada `name` job (`tests.yml:281`).
 
-**Langkah `ci`:** berjalan dengan `if: always()` agar tetap melapor bila job lain gagal atau dibatalkan; keluar dengan kode 1 bila ada hasil `failure` atau `cancelled` (`:414–421`). Nama status `ci` tetap sebagai satu nama untuk proteksi branch; nama atau jumlah job lain boleh berubah tanpa mengubah aturan.
+**Langkah `ci`:** berjalan dengan `if: always()` agar tetap melapor bila job lain gagal atau dibatalkan; keluar dengan kode 1 bila ada hasil `failure` atau `cancelled` (`:444–451`). Nama status `ci` tetap sebagai satu nama untuk proteksi branch; nama atau jumlah job lain boleh berubah tanpa mengubah aturan.
 
 ### Urutan langkah dan alasannya
 
@@ -68,7 +68,7 @@ Cara mengunduh artefak dan membaca hasil CI: [06-testing.md](06-testing.md) §CI
 
 ### Keadaan yang diketahui
 
-- Komentar di `tests.yml:26–28` menyatakan job `cek` tanpa MySQL dan bahwa build/Wayfinder tidak membuka koneksi database; ditandai `[VERIFIKASI: terbukti saat run]` di komentar itu sendiri, dan belum diverifikasi untuk dokumen ini.
-- Komentar `tests.yml:26–27` menyebut konfigurasi PHPStan tanpa path migrasi, padahal `phpstan.neon:5–11` memasukkan seluruh `database/` (termasuk migrasi). Perbaikan komentar: pekerjaan terpisah.
+- Komentar di `tests.yml:26–29` menyatakan MySQL di job `cek` hanya untuk test service WhatsApp dan bahwa build/Wayfinder tidak membuka koneksi database; ditandai `[VERIFIKASI: terbukti saat run]` di komentar itu sendiri, dan belum diverifikasi untuk dokumen ini.
+- Komentar `tests.yml:27–28` menyebut konfigurasi PHPStan tanpa path migrasi, padahal `phpstan.neon:5–11` memasukkan seluruh `database/` (termasuk migrasi). Perbaikan komentar: pekerjaan terpisah.
 - `.gitattributes:11` memuat `export-ignore` untuk `.github/workflows/browser-tests.yml`, berkas yang tidak ada; CI aktif dan shard Browser berada di `tests.yml`. Penghapusan entri: pekerjaan terpisah.
 - Pemeriksaan waktu, urutan, dan cache di atas dibaca dari workflow; efek runtime pada run nyata tidak diukur untuk dokumen ini.
