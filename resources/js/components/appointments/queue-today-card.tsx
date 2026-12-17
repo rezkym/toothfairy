@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 
+import { patientDelayText } from '@/components/appointments/queue-today';
 import type { MyAppointmentStatus } from '@/components/appointments/queue-today';
 import { FreshnessIndicator } from '@/components/live/freshness-indicator';
 import { appointmentStatusTone } from '@/components/sessions/session-options';
@@ -56,7 +57,8 @@ export function QueueTodaySection({ children }: { children: ReactNode }) {
 /**
  * Kartu "Antrean hari ini" (domains/05-queue/ui.md §3, QUEUE-03/09, D-158): latar `--brand-pink-soft` tanpa border/bayangan, nama
  * pasien + badge status, "Nomor Anda" dan "Sedang dilayani" 32px/700, indikator kesegaran di kaki (design/04-components/02-cards-alerts-badges.md §9). Nilai
- * dari `polling.my-appointments.show`; hanya "Sedang dilayani" yang live region (design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis). Tanpa identitas pasien lain.
+ * dari `polling.my-appointments.show`; hanya "Sedang dilayani" yang live region (design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis). Bila sesi punya jadwal mundur aktif, kalimat baku jadwal mundur
+ * tampil di bawah angka, hanya dari polling [D-716]. Tanpa identitas pasien lain.
  */
 export function QueueTodayCard({
     appointment,
@@ -119,6 +121,12 @@ export function QueueTodayCard({
                     </dd>
                 </div>
             </dl>
+
+            {data?.delay_minutes != null && (
+                <p data-test={`queue-today-delay-${id}`} className="text-sm">
+                    {patientDelayText(data.delay_minutes)}
+                </p>
+            )}
 
             <FreshnessIndicator
                 lastUpdatedAt={polling.lastUpdatedAt}

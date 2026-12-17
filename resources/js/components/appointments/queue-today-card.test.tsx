@@ -29,6 +29,7 @@ const STATUS: MyAppointmentStatus = {
     status: 'waiting',
     status_label: 'Menunggu',
     queue_number: 7,
+    delay_minutes: null,
 };
 
 function polling(
@@ -167,6 +168,88 @@ describe('QueueTodayCard — isi (domains/05-queue/ui.md §3)', () => {
         );
         screen.getByRole('button', { name: 'Muat ulang' }).click();
         expect(result.refresh).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('QueueTodayCard — jadwal mundur (domains/05-queue/ui.md §3 dan §4, D-524, D-703, D-716)', () => {
+    it('delay_minutes dari polling → kalimat baku di bawah Nomor Anda/Sedang dilayani dan di atas indikator kesegaran, 14px warna teks utama, bukan live region', () => {
+        render(
+            <QueueTodayCard
+                appointment={APPOINTMENT}
+                polling={polling({ data: { ...STATUS, delay_minutes: 40 } })}
+            />,
+        );
+
+        const card = byTest('queue-today-card-42');
+        const sentence = byTest('queue-today-delay-42');
+
+        expect(sentence.textContent).toBe(
+            'Pelayanan diperkirakan mundur sekitar 40 menit. Terima kasih atas kesabaran Anda.',
+        );
+        expect(sentence.tagName).toBe('P');
+        expect(sentence.className).toContain('text-sm');
+        expect(sentence.className).not.toContain('text-muted-foreground');
+        expect(sentence.hasAttribute('aria-live')).toBe(false);
+        expect(card.querySelectorAll('[aria-live]')).toHaveLength(1);
+
+        const list = card.querySelector('dl') as HTMLElement;
+        const freshness = byTest('freshness-indicator');
+
+        expect(
+            list.compareDocumentPosition(sentence) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(
+            sentence.compareDocumentPosition(freshness) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it('tanpa jadwal mundur (null) tidak ada kalimat dan tidak ada tempat kosong', () => {
+        render(
+            <QueueTodayCard appointment={APPOINTMENT} polling={polling()} />,
+        );
+
+        expect(
+            document.querySelector('[data-test="queue-today-delay-42"]'),
+        ).toBeNull();
+        expect(byTest('queue-today-card-42').textContent).not.toContain(
+            'mundur',
+        );
+    });
+
+    it('sebelum respons pertama polling tidak ada kalimat (nilai hanya dari polling)', () => {
+        render(
+            <QueueTodayCard
+                appointment={APPOINTMENT}
+                polling={polling({ data: null, lastUpdatedAt: null })}
+            />,
+        );
+
+        expect(
+            document.querySelector('[data-test="queue-today-delay-42"]'),
+        ).toBeNull();
+    });
+
+    it('tanda dihapus pada polling berikutnya → kalimat hilang', () => {
+        const view = render(
+            <QueueTodayCard
+                appointment={APPOINTMENT}
+                polling={polling({ data: { ...STATUS, delay_minutes: 15 } })}
+            />,
+        );
+
+        expect(byTest('queue-today-delay-42').textContent).toContain(
+            'sekitar 15 menit',
+        );
+
+        view.rerender(
+            <QueueTodayCard appointment={APPOINTMENT} polling={polling()} />,
+        );
+
+        expect(
+            document.querySelector('[data-test="queue-today-delay-42"]'),
+        ).toBeNull();
     });
 });
 

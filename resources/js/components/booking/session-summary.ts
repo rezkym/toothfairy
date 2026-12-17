@@ -1,6 +1,6 @@
 import type { SessionCardSession } from '@/components/booking/session-card';
 
-/** Respons `polling.sessions.summary` (domains/05-queue/backend.md §5, D-155): enam field datar. */
+/** Respons `polling.sessions.summary` (domains/05-queue/backend.md §5, D-155): tujuh field datar. */
 export type SessionSummary = {
     session_id: number;
     queue_version: number;
@@ -8,6 +8,8 @@ export type SessionSummary = {
     remaining_capacity: number;
     current_queue_number: number | null;
     server_time: string;
+    /** Menit jadwal mundur aktif, `null` bila tidak ada; tanpa alasan dan pelaku [D-524]. */
+    delay_minutes: number | null;
 };
 
 /**
@@ -32,6 +34,7 @@ export function withSummary<
         ...session,
         capacity: summary.capacity,
         remaining_capacity: remaining,
+        delay_minutes: summary.delay_minutes,
         is_full: remaining <= 0,
         can_book:
             session.state === 'open' && !session.is_finished && remaining > 0,

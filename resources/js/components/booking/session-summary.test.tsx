@@ -30,6 +30,7 @@ const SUMMARY: SessionSummary = {
     remaining_capacity: 2,
     current_queue_number: null,
     server_time: '2036-11-09T01:00:00.000000Z',
+    delay_minutes: null,
 };
 
 describe('withSummary (domains/03-schedule-sessions/backend.md §5, domains/05-queue/backend.md §5, D-158 butir 3)', () => {
@@ -56,6 +57,7 @@ describe('withSummary (domains/03-schedule-sessions/backend.md §5, domains/05-q
             remaining_capacity: 2,
             is_full: false,
             can_book: true,
+            delay_minutes: null,
         });
         expect(
             withSummary(SESSION, { ...SUMMARY, queue_version: 4 }),
@@ -97,5 +99,30 @@ describe('withSummary (domains/03-schedule-sessions/backend.md §5, domains/05-q
         expect(
             withSummary({ ...full, is_finished: true }, SUMMARY),
         ).toMatchObject({ can_book: false });
+    });
+
+    it('domains/05-queue/ui.md §4, D-716: delay_minutes dari summary terbaru dibawa ke sesi, termasuk menghapusnya (null)', () => {
+        const delayed = withSummary(SESSION, { ...SUMMARY, delay_minutes: 40 });
+
+        expect(delayed.delay_minutes).toBe(40);
+        expect(
+            withSummary(delayed, {
+                ...SUMMARY,
+                queue_version: 6,
+                delay_minutes: null,
+            }).delay_minutes,
+        ).toBeNull();
+    });
+
+    it('summary lebih lama dari props tidak mengubah delay_minutes', () => {
+        const session = { ...SESSION, delay_minutes: 40 };
+
+        expect(
+            withSummary(session, {
+                ...SUMMARY,
+                queue_version: 3,
+                delay_minutes: null,
+            }),
+        ).toBe(session);
     });
 });

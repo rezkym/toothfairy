@@ -33,6 +33,7 @@ export function LiveSessionCard({ session }: { session: LiveSession }) {
     return (
         <SessionCard
             session={withSummary(session, polling.data)}
+            showDelay
             footer={
                 <FreshnessIndicator
                     lastUpdatedAt={polling.lastUpdatedAt}

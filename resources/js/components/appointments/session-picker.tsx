@@ -34,6 +34,8 @@ type SessionPickerProps<S extends SessionPickerSession> = {
     selectedFooter?: ReactNode;
     /** Pengganti kartu bawaan per sesi (kartu publik ter-poll, D-158 butir 2). */
     renderSession?: (session: S) => ReactNode;
+    /** Kalimat jadwal mundur untuk pasien di kartu bawaan [D-716]; walk-in petugas tidak memasangnya. */
+    showDelay?: boolean;
 };
 
 /**
@@ -55,6 +57,7 @@ export function SessionPicker<S extends SessionPickerSession>({
     registeredPatientName,
     selectedFooter,
     renderSession,
+    showDelay = false,
 }: SessionPickerProps<S>) {
     const isMobile = useIsMobile();
 
@@ -105,6 +108,7 @@ export function SessionPicker<S extends SessionPickerSession>({
                                 <SessionCard
                                     session={session}
                                     selected={session.id === selectedSessionId}
+                                    showDelay={showDelay}
                                     registeredPatientName={
                                         registeredPatientName?.(session.id) ??
                                         null

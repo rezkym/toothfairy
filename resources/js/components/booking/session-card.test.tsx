@@ -301,3 +301,72 @@ describe('SessionCard — kaki kartu publik (domains/03-schedule-sessions/ui.md 
         expect(card().className).not.toContain('flex-wrap');
     });
 });
+
+// Kalimat baku jadwal mundur untuk pasien: domains/05-queue/ui.md §4 dan D-703; letak di kartu sesi: D-716 (05-queue/spec.md §7).
+const DELAY_SENTENCE =
+    'Pelayanan diperkirakan mundur sekitar 40 menit. Terima kasih atas kesabaran Anda.';
+
+describe('SessionCard — jadwal mundur (domains/05-queue/ui.md §4, D-716)', () => {
+    it('showDelay + delay_minutes → kalimat baku di kolom kiri, sesudah cabang, 14px warna teks utama, tanpa live region', () => {
+        render(
+            <SessionCard session={{ ...OPEN, delay_minutes: 40 }} showDelay />,
+        );
+
+        const sentence = byTest('session-card-delay-7');
+
+        expect(sentence.textContent).toBe(DELAY_SENTENCE);
+        expect(sentence.className).toContain('text-sm');
+        expect(sentence.className).not.toContain('text-muted-foreground');
+        expect(card().querySelector('[aria-live]')).toBeNull();
+        expect(
+            screen.getByText('Cabang Utama').compareDocumentPosition(sentence) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        // Kuota di kanan tetap terbaca.
+        expect(screen.getByText('3 dari 5')).toBeTruthy();
+    });
+
+    it('tanpa showDelay (halaman walk-in petugas) kalimat tidak tampil walau data ada', () => {
+        render(<SessionCard session={{ ...OPEN, delay_minutes: 40 }} />);
+
+        expect(
+            document.querySelector('[data-test="session-card-delay-7"]'),
+        ).toBeNull();
+        expect(card().textContent).not.toContain('mundur');
+    });
+
+    it('showDelay tanpa jadwal mundur (null atau tidak ada) → tidak ada kalimat', () => {
+        const view = render(
+            <SessionCard
+                session={{ ...OPEN, delay_minutes: null }}
+                showDelay
+            />,
+        );
+
+        expect(
+            document.querySelector('[data-test="session-card-delay-7"]'),
+        ).toBeNull();
+
+        view.rerender(<SessionCard session={OPEN} showDelay />);
+        expect(
+            document.querySelector('[data-test="session-card-delay-7"]'),
+        ).toBeNull();
+    });
+
+    it('kartu interaktif (radio): kalimat inline di dalam tombol, tanpa elemen blok yang tidak valid di dalam button', () => {
+        render(
+            <SessionCard
+                session={{ ...OPEN, delay_minutes: 40 }}
+                showDelay
+                onSelect={() => {}}
+            />,
+        );
+
+        const sentence = byTest('session-card-delay-7');
+
+        expect(card().getAttribute('role')).toBe('radio');
+        expect(card().contains(sentence)).toBe(true);
+        expect(sentence.tagName).toBe('SPAN');
+        expect(card().querySelector('p, div')).toBeNull();
+    });
+});
