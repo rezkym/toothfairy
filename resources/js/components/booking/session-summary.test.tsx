@@ -5,7 +5,7 @@ import { withSummary } from '@/components/booking/session-summary';
 import type { SessionSummary } from '@/components/booking/session-summary';
 
 // Harapan dari domains/03-schedule-sessions/backend.md §5 (rumus `is_full = remaining_capacity <= 0`, `can_book = state Open && !is_finished
-// && remaining_capacity > 0`, sisa negatif tidak dijepit), domains/05-queue/backend.md §5 (enam field summary), PRD LIVE-04/LIVE-05 (respons lama
+// && remaining_capacity > 0`, sisa negatif tidak dijepit), domains/05-queue/backend.md §5 (tujuh field summary), PRD LIVE-04/LIVE-05 (respons lama
 // tidak menimpa data versi lebih baru) dan D-158 butir 3.
 const SESSION: SessionCardSession & { queue_version: number } = {
     id: 7,

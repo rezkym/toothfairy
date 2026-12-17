@@ -13,7 +13,7 @@ Berkas ini memisahkan **A. Keadaan sekarang (kode)** dan **B. Rancangan disetuju
 
 ### A. Keadaan sekarang
 
-Semua route berada di grup `Route::middleware(['auth'])->prefix('admin')->name('admin.')` (`routes/admin.php`). Grup middleware `web` menambahkan gerbang sandi sementara, gerbang persetujuan, dan gerbang onboarding asisten untuk semua route berlogin (`bootstrap/app.php:27-33`; gerbang itu dimiliki [01-auth-account](../01-auth-account/backend.md)). Satu-satunya parameter pengaturan di URL adalah `{branch}` pada kuota per cabang; kunci pengaturan lain dikirim di badan permintaan.
+Semua route berada di grup `Route::middleware(['auth'])->prefix('admin')->name('admin.')` (`routes/admin.php`). Grup middleware `web` menambahkan gerbang sandi sementara, gerbang persetujuan, dan gerbang onboarding asisten untuk semua route berlogin (`bootstrap/app.php:33-39`; gerbang itu dimiliki [01-auth-account](../01-auth-account/backend.md)). Satu-satunya parameter pengaturan di URL adalah `{branch}` pada kuota per cabang; kunci pengaturan lain dikirim di badan permintaan.
 
 | Nama | Metode dan URL | Middleware / izin | Controller@aksi | Halaman Inertia |
 |---|---|---|---|---|

@@ -9,7 +9,7 @@
 
 ## 1. Route
 
-Semua route berada di grup `auth`; middleware global memeriksa sandi sementara, persetujuan data berlaku, dan penyelesaian onboarding asisten sebelum controller (`bootstrap/app.php:27–37`). Tamu dialihkan ke login.
+Semua route berada di grup `auth`; middleware global memeriksa sandi sementara, persetujuan data berlaku, dan penyelesaian onboarding asisten sebelum controller (`bootstrap/app.php:33–43`). Tamu dialihkan ke login.
 
 ### 1.1 Staf (kunjungan)
 
