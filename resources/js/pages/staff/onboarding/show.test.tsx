@@ -132,6 +132,13 @@ function type(id: string, value: string) {
     });
 }
 
+/** Isian jam (`TimeInput`): nilai terkirim `HH:mm` ada di isian tersembunyi ber-`name`, tampilannya di isian terlihat ber-id sama. */
+function hiddenTime(name: string): HTMLInputElement | null {
+    return document.querySelector<HTMLInputElement>(
+        `input[type="hidden"][name="${name}"]`,
+    );
+}
+
 beforeEach(() => {
     mocks.codeErrors = {};
     Element.prototype.scrollIntoView = vi.fn();
@@ -415,6 +422,8 @@ describe('staff/onboarding/show — sheet jadwal dan galat baris (D-91, D-93, D-
         expect(
             (document.getElementById('end_time') as HTMLInputElement).value,
         ).toBe('12.00');
+        expect(hiddenTime('start_time')?.value).toBe('08:00');
+        expect(hiddenTime('end_time')?.value).toBe('12:00');
         expect(
             (
                 document.getElementById(

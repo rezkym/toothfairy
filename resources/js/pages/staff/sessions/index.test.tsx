@@ -184,6 +184,13 @@ function hiddenDate(): HTMLInputElement | null {
     );
 }
 
+/** Isian jam (`TimeInput`): nilai terkirim `HH:mm` ada di isian tersembunyi ber-`name`, tampilannya di isian terlihat ber-id sama. */
+function hiddenTime(name: string): HTMLInputElement | null {
+    return document.querySelector<HTMLInputElement>(
+        `input[type="hidden"][name="${name}"]`,
+    );
+}
+
 function dialog(): HTMLElement {
     return screen.getByRole('dialog');
 }
@@ -470,6 +477,8 @@ describe('staff/sessions — sheet Ubah sesi dan pendaftar terdampak (SCHED-09, 
         expect(field('date').textContent).toBe('10 Nov 2036');
         expect(field('start_time').value).toBe('08.00');
         expect(field('end_time').value).toBe('08.30');
+        expect(hiddenTime('start_time')?.value).toBe('08:00');
+        expect(hiddenTime('end_time')?.value).toBe('08:30');
         expect(field('capacity').value).toBe('5');
         expect(document.getElementById('capacity-hint')?.textContent).toContain(
             '2 pendaftar memakai kuota.',

@@ -174,6 +174,13 @@ function hiddenDate(): HTMLInputElement | null {
     );
 }
 
+/** Isian jam (`TimeInput`): nilai terkirim `HH:mm` ada di isian tersembunyi ber-`name`, tampilannya di isian terlihat ber-id sama. */
+function hiddenTime(name: string): HTMLInputElement | null {
+    return document.querySelector<HTMLInputElement>(
+        `input[type="hidden"][name="${name}"]`,
+    );
+}
+
 function dialog(): HTMLElement {
     return screen.getByRole('dialog');
 }
@@ -364,6 +371,8 @@ describe('staff/schedules — tab Jadwal rutin (SCHED-03, D-91, D-96)', () => {
         expect(field('day_of_week').textContent).toContain('Selasa');
         expect(field('start_time').value).toBe('08.00');
         expect(field('end_time').value).toBe('12.00');
+        expect(hiddenTime('start_time')?.value).toBe('08:00');
+        expect(hiddenTime('end_time')?.value).toBe('12:00');
         expect(field('session_duration_minutes').value).toBe('30');
         expect(field('default_capacity').value).toBe('6');
         expect(field('default_capacity').getAttribute('max')).toBe('12');
