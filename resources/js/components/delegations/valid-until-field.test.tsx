@@ -154,9 +154,10 @@ describe('ValidUntilField tanggal dan jam (PK-65b)', () => {
         expect(dateButton().tagName).toBe('BUTTON');
         expect(dateButton().textContent).toBe('Pilih tanggal');
         expect(screen.getByLabelText('Berlaku sampai')).toBe(dateButton());
-        expect(timeInput().type).toBe('time');
+        expect(timeInput().type).toBe('text');
+        expect(timeInput().getAttribute('inputmode')).toBe('numeric');
         expect(timeInput().value).toBe('');
-        expect(timeInput().getAttribute('step')).toBe('60');
+        expect(timeInput().hasAttribute('step')).toBe(false);
         expect(screen.getByLabelText('Jam')).toBe(timeInput());
         expect(
             timeInput()
@@ -202,7 +203,7 @@ describe('ValidUntilField tanggal dan jam (PK-65b)', () => {
         fireEvent.click(dateButton());
         fireEvent.click(dayButton('12 Desember 2036'));
 
-        expect(timeInput().value).toBe('08:30');
+        expect(timeInput().value).toBe('08.30');
         expect(onChange).toHaveBeenLastCalledWith('2036-12-12T08:30');
     });
 
@@ -231,7 +232,7 @@ describe('ValidUntilField tanggal dan jam (PK-65b)', () => {
         );
 
         expect(dateButton().textContent).toBe('15 Des 2036');
-        expect(timeInput().value).toBe('17:30');
+        expect(timeInput().value).toBe('17.30');
     });
 
     it('PK-65b: batas dari server dalam zona cabang: hari batas aktif, hari sesudahnya nonaktif, tanpa "Hapus tanggal"', () => {

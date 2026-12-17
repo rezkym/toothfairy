@@ -142,17 +142,20 @@ describe('OpeningExceptionDialog (D-621)', () => {
         ).not.toBeNull();
     });
 
-    it('memilih "Buka lebih lama" menampilkan Jam buka dan Jam tutup bertipe time', () => {
+    it('memilih "Buka lebih lama" menampilkan Jam buka dan Jam tutup sebagai isian teks numerik 24 jam', () => {
         renderDialog();
 
         fireEvent.click(screen.getByRole('radio', { name: 'Buka lebih lama' }));
 
         expect(screen.getByLabelText('Jam buka').getAttribute('type')).toBe(
-            'time',
+            'text',
         );
         expect(screen.getByLabelText('Jam tutup').getAttribute('type')).toBe(
-            'time',
+            'text',
         );
+        expect(
+            screen.getByLabelText('Jam buka').getAttribute('inputmode'),
+        ).toBe('numeric');
     });
 
     it('tambah tutup: POST admin/branches/{id}/opening-exceptions dengan jam null', () => {
@@ -195,7 +198,7 @@ describe('OpeningExceptionDialog (D-621)', () => {
         ).toBe('true');
         expect(
             (screen.getByLabelText('Jam buka') as HTMLInputElement).value,
-        ).toBe('07:00');
+        ).toBe('07.00');
         fireEvent.click(
             screen.getByRole('button', { name: 'Simpan pengecualian' }),
         );
@@ -398,17 +401,16 @@ describe('OpeningExceptionDialog isian tanggal dan jam (PK-65b)', () => {
         await waitFor(() => expect(document.activeElement).toBe(dateButton()));
     });
 
-    it('PK-65b: Jam buka dan Jam tutup berikon Clock, per menit, tanpa ikon bawaan peramban, nilai terkirim sama', () => {
+    it('PK-65b, D-766: Jam buka dan Jam tutup berikon Clock, teks numerik 24 jam, tanpa tampilan bawaan peramban, nilai terkirim sama', () => {
         renderDialog(EXCEPTION);
 
         for (const label of ['Jam buka', 'Jam tutup']) {
             const input = screen.getByLabelText(label) as HTMLInputElement;
 
-            expect(input.type).toBe('time');
-            expect(input.getAttribute('step')).toBe('60');
-            expect(input.className).toContain(
-                '[&::-webkit-calendar-picker-indicator]:hidden',
-            );
+            expect(input.type).toBe('text');
+            expect(input.getAttribute('inputmode')).toBe('numeric');
+            expect(input.hasAttribute('step')).toBe(false);
+            expect(input.className).toContain('tabular-nums');
             expect(
                 input
                     .parentElement!.querySelector('svg')

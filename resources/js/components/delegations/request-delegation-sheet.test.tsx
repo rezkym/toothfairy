@@ -191,7 +191,8 @@ describe('RequestDelegationSheet (D-172, D-173, D-174)', () => {
         ).toBeNull();
         const time = screen.getByLabelText('Jam') as HTMLInputElement;
         expect(time.id).toBe('requested_valid_until-time');
-        expect(time.type).toBe('time');
+        expect(time.type).toBe('text');
+        expect(time.getAttribute('inputmode')).toBe('numeric');
         expect(time.value).toBe('');
         expect(screen.getByLabelText('Alasan').tagName).toBe('TEXTAREA');
         expect(

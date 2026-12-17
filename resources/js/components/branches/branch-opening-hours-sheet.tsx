@@ -396,15 +396,12 @@ export function BranchOpeningHoursSheet({
                                                                     !day.is_open
                                                                 }
                                                                 onChange={(
-                                                                    event,
+                                                                    opens_at,
                                                                 ) =>
                                                                     setDay(
                                                                         index,
                                                                         {
-                                                                            opens_at:
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
+                                                                            opens_at,
                                                                         },
                                                                     )
                                                                 }
@@ -438,15 +435,12 @@ export function BranchOpeningHoursSheet({
                                                                     !day.is_open
                                                                 }
                                                                 onChange={(
-                                                                    event,
+                                                                    closes_at,
                                                                 ) =>
                                                                     setDay(
                                                                         index,
                                                                         {
-                                                                            closes_at:
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
+                                                                            closes_at,
                                                                         },
                                                                     )
                                                                 }
