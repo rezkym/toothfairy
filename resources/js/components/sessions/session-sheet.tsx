@@ -1,6 +1,7 @@
-import { Form } from '@inertiajs/react';
+import { Form, usePage } from '@inertiajs/react';
 import { useCallback, useState } from 'react';
 import SessionController from '@/actions/App/Http/Controllers/Staff/SessionController';
+import { DateField } from '@/components/date-field';
 import {
     errorProps,
     FocusFirstError,
@@ -20,6 +21,7 @@ import {
 } from '@/components/schedules/practice-fields';
 import { TimeField } from '@/components/schedules/schedule-sheet';
 import {
+    branchOptions,
     isAffected,
     sessionLocalDate,
     sessionLocalTime,
@@ -29,7 +31,6 @@ import type {
     SessionDoctor,
     SessionStateOption,
 } from '@/components/sessions/session-options';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
     Select,
@@ -81,6 +82,13 @@ function SessionFields({
     );
     const [doctorId, setDoctorId] = useState<number | null>(null);
     const quota = quotaOfBranch(branchQuotas, branchId);
+    // Zona "hari ini" di kalender: zona cabang sesi (Ubah) atau cabang terpilih (Buat); zona klinik selama belum ada cabang.
+    const { clinicTimezone } = usePage().props;
+    const dateZone =
+        session?.branch_timezone ??
+        branchOptions(doctors, null).find((branch) => branch.id === branchId)
+            ?.timezone ??
+        clinicTimezone;
     const changeBranch = useCallback(
         (next: number | null) => {
             setBranchId(next);
@@ -110,17 +118,16 @@ function SessionFields({
             )}
 
             <div className="grid gap-2">
-                <Label htmlFor="date">Tanggal</Label>
-                <Input
+                <DateField
                     id="date"
                     name="date"
-                    type="date"
+                    label="Tanggal"
+                    timeZone={dateZone}
                     defaultValue={
                         session
                             ? sessionLocalDate(session.starts_at, zone)
                             : defaultDate
                     }
-                    className="bg-card tabular-nums"
                     {...errorProps(errors, 'date')}
                 />
                 <InputError id="date-error" message={errors.date} />

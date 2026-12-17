@@ -9,6 +9,8 @@ use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
 use App\Models\User;
 
+require_once __DIR__.'/DateFieldHelpers.php';
+
 /**
  * SCHED-03, SCHED-04, domains/03-schedule-sessions/ui.md §1; halaman `staff/schedules/index` (domains/03-schedule-sessions/ui.md §2, teks & pola D-91):
  * tab ber-URL design/03-layout-navigation-tab.md §Tab ber-URL, tabel design/04-components/03-tables-lists.md §Tabel dan bingkai gulir + design/03-layout-navigation.md §6, daftar baris design/04-components/03-tables-lists.md §Daftar baris dan ringkasan, sheet design/04-components/05-overlays-feedback.md §2,
@@ -261,9 +263,9 @@ it('SCHED-04, D-91, D-289: tambah pengecualian menyimpan, menampilkan toast, mem
 
     $page = schedulePage('?tab=exceptions')
         ->click('@add-exception-button')
-        ->assertPresent('[role="dialog"]')
-        ->fill('#date', '2036-11-11')
-        ->fill('#reason', 'Seminar')
+        ->assertPresent('[role="dialog"]');
+    pickDate($page, '#date', '2036-11-11');
+    $page->fill('#reason', 'Seminar')
         ->press('@save-exception-button')
         ->assertSee('Pengecualian jadwal berhasil ditambahkan.')
         ->assertMissing('[role="dialog"]')
@@ -283,10 +285,11 @@ it('SCHED-04, D-90, D-91: tanggal pengecualian ganda ditolak dengan galat di baw
     $owner = scheduleDoctor();
     ownerException($owner, ['date' => '2036-11-11']);
 
-    schedulePage('?tab=exceptions')
+    $page = schedulePage('?tab=exceptions')
         ->click('@add-exception-button')
-        ->fill('#date', '2036-11-11')
-        ->press('@save-exception-button')
+        ->assertPresent('[role="dialog"]');
+    pickDate($page, '#date', '2036-11-11');
+    $page->press('@save-exception-button')
         ->assertSeeIn('#date-error', 'Tanggal sudah dipakai.')
         ->assertAttribute('#date', 'aria-invalid', 'true')
         ->assertScript('document.activeElement.id', 'date')
@@ -343,9 +346,9 @@ it('domains/03-schedule-sessions/tests.md §2: keyboard — Enter pada tab pinda
     $page->script('() => document.querySelector(\'[data-test="add-exception-button"]\').focus()');
     $page->keys('@add-exception-button', ['Enter'])
         ->assertPresent('[role="dialog"]')
-        ->assertScript('document.querySelector(\'[role="dialog"]\').contains(document.activeElement)', true)
-        ->fill('#date', '2036-11-12')
-        ->keys('#reason', ['Enter'])
+        ->assertScript('document.querySelector(\'[role="dialog"]\').contains(document.activeElement)', true);
+    pickDate($page, '#date', '2036-11-12');
+    $page->keys('#reason', ['Enter'])
         ->assertSee('Pengecualian jadwal berhasil ditambahkan.');
 
     expect(ScheduleException::query()->count())->toBe(1);
