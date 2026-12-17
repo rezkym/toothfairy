@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { patientDelayText } from '@/components/appointments/queue-today';
 import { RemainingCapacity } from '@/components/appointments/remaining-capacity';
 import {
     formatSessionTime,
@@ -24,6 +25,8 @@ export type SessionCardSession = {
     is_running: boolean;
     is_finished: boolean;
     can_book: boolean;
+    /** Menit jadwal mundur aktif; `null`/kosong = tidak ada (domains/05-queue/spec.md §4). */
+    delay_minutes?: number | null;
 };
 
 type SessionCardProps = {
@@ -35,6 +38,8 @@ type SessionCardProps = {
     onSelect?: () => void;
     /** Kaki kartu baca-saja (indikator kesegaran jadwal publik, D-158), baris tersendiri di bawah isi. */
     footer?: ReactNode;
+    /** Tampilkan kalimat jadwal mundur untuk pasien [D-716]; tidak dipasang halaman walk-in petugas. */
+    showDelay?: boolean;
 };
 
 /**
@@ -76,6 +81,7 @@ export function SessionCard({
     registeredPatientName = null,
     onSelect,
     footer,
+    showDelay = false,
 }: SessionCardProps) {
     const badge = sessionBadge(session);
     const unavailable = badge !== null && badge.tone !== 'brand';
@@ -99,7 +105,8 @@ export function SessionCard({
 
     const content = (
         <>
-            <span className="flex min-w-0 flex-col gap-1">
+            {/* `flex-1`: kolom kiri tidak memperlebar dirinya ke lebar kalimat, jadi kuota tetap di kanan atas pada kartu baca-saja yang `flex-wrap`. */}
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="text-base leading-6 font-semibold">
                     {formatSessionTime(session)}
                 </span>
@@ -114,6 +121,14 @@ export function SessionCard({
                 {!badge && session.remaining_capacity === 1 && (
                     <span className="text-sm leading-5 font-medium text-warning-foreground">
                         Tinggal 1
+                    </span>
+                )}
+                {showDelay && session.delay_minutes != null && (
+                    <span
+                        data-test={`session-card-delay-${session.id}`}
+                        className="text-sm leading-5"
+                    >
+                        {patientDelayText(session.delay_minutes)}
                     </span>
                 )}
                 {registered && (

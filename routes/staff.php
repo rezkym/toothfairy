@@ -27,6 +27,7 @@ use App\Http\Controllers\Staff\PracticeScheduleController;
 use App\Http\Controllers\Staff\QueueController;
 use App\Http\Controllers\Staff\ReportController;
 use App\Http\Controllers\Staff\SessionController;
+use App\Http\Controllers\Staff\SessionDelayController;
 use App\Http\Controllers\Staff\VisitController;
 use App\Http\Controllers\Staff\VisitSummaryPdfController;
 use App\Http\Controllers\Staff\WalkInController;
@@ -74,6 +75,8 @@ Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () 
     Route::get('queue', [QueueController::class, 'show'])->name('queue.show');
     Route::post('queue/{session}/call-next', [QueueController::class, 'callNext'])->name('queue.call-next');
     Route::post('queue/{session}/reorder', [QueueController::class, 'reorder'])->name('queue.reorder');
+    Route::put('queue/{session}/delay', [SessionDelayController::class, 'update'])->name('queue.delay.update');
+    Route::delete('queue/{session}/delay', [SessionDelayController::class, 'destroy'])->can('manageDelay', 'session')->name('queue.delay.destroy');
     Route::post('appointments/{appointment}/check-in', [QueueController::class, 'checkIn'])->name('appointments.check-in');
     Route::post('appointments/{appointment}/call', [QueueController::class, 'startService'])->name('appointments.call');
     Route::post('appointments/{appointment}/complete', [QueueController::class, 'complete'])->name('appointments.complete');

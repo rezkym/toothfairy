@@ -34,6 +34,7 @@ const SUMMARY: SessionSummary = {
     remaining_capacity: 1,
     current_queue_number: null,
     server_time: '2036-11-09T01:00:00.000000Z',
+    delay_minutes: null,
 };
 
 const mocks = vi.hoisted(() => ({
@@ -115,6 +116,49 @@ describe('LiveSessionCard — kartu publik (domains/03-schedule-sessions/ui.md �
         render(<LiveSessionCard session={SESSION} />);
 
         expect(byTest('session-card-7').textContent).toContain('Penuh');
+    });
+});
+
+describe('LiveSessionCard — jadwal mundur (domains/05-queue/ui.md §4, D-716)', () => {
+    const SENTENCE =
+        'Pelayanan diperkirakan mundur sekitar 40 menit. Terima kasih atas kesabaran Anda.';
+
+    it('kalimat baku tampil dari delay_minutes polling, tanpa live region baru', () => {
+        mocks.result = polling({ data: { ...SUMMARY, delay_minutes: 40 } });
+        render(<LiveSessionCard session={SESSION} />);
+
+        expect(byTest('session-card-delay-7').textContent).toBe(SENTENCE);
+        expect(
+            byTest('session-card-7').querySelector('[aria-live]'),
+        ).toBeNull();
+    });
+
+    it('kalimat dari props dipakai sebelum respons pertama, dan hilang saat polling terbaru mengirim null', () => {
+        mocks.result = polling({ data: null, lastUpdatedAt: null });
+
+        const view = render(
+            <LiveSessionCard session={{ ...SESSION, delay_minutes: 40 }} />,
+        );
+
+        expect(byTest('session-card-delay-7').textContent).toBe(SENTENCE);
+
+        mocks.result = polling({ data: { ...SUMMARY, delay_minutes: null } });
+        view.rerender(
+            <LiveSessionCard session={{ ...SESSION, delay_minutes: 40 }} />,
+        );
+
+        expect(
+            document.querySelector('[data-test="session-card-delay-7"]'),
+        ).toBeNull();
+    });
+
+    it('tanpa jadwal mundur tidak ada kalimat', () => {
+        mocks.result = polling();
+        render(<LiveSessionCard session={SESSION} />);
+
+        expect(
+            document.querySelector('[data-test="session-card-delay-7"]'),
+        ).toBeNull();
     });
 });
 

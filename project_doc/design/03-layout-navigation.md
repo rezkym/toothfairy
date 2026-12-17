@@ -202,7 +202,7 @@ Isi header, dari atas:
 2. **Baris judul:** kotak ikon netral (opsional, untuk objek: pasien, sesi, dokter); `h1` 24 px/600; badge netral opsional (No. RM, kode sesi).
 3. **Baris meta** (opsional): satu baris 14 px `--muted-foreground` dengan ikon 16 px. Berisi fakta tentang objek, **bukan** instruksi cara memakai halaman.
 4. **Kanan:** maksimal **satu** angka penting (label 14 px abu dan nilai 20–24 px 700 `tabular-nums`) dan **satu** tombol utama. Aksi sekunder: tombol outline atau ghost di sebelah kiri tombol utama. Bila aksi lebih dari 2: menu "Lainnya" (ikon titik tiga).
-5. **Ponsel:** angka dan tombol utama pindah ke bawah judul; tombol utama melebar penuh; aksi lain masuk menu "Lainnya".
+5. **Ponsel:** angka dan tombol utama pindah ke bawah judul; tombol utama melebar penuh; aksi lain masuk menu "Lainnya". Pengecualian hanya di halaman Antrean petugas: "Jadwal mundur" tetap tombol di ponsel, bertumpuk selebar wadah di bawah tombol utama, supaya tombol dan keterangan tidak aktifnya selalu terlihat (susunan di [domains/05-queue/ui.md](../domains/05-queue/ui.md#2-susunan) §2). Halaman lain tidak berubah.
 
 Aturan judul:
 
@@ -273,3 +273,4 @@ Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan nom
 - D-468 — ambang 1280 px menu bagian pasien dirujuk ke komponen (`patient-tabs.tsx:66–67,94–96`), bukan diulang sebagai angka mandiri; alasan: satu sumber kebenaran untuk ambang.
 - D-473 — batas form umum 720 px, penyeragaman tab ponsel dan penanda aktif bottom nav di Keamanan dicatat sebagai hal terbuka (12.19, 12.20); alasan: belum terverifikasi atau belum diputuskan.
 - D-474 — satu pemilik per topik: istilah navigasi dan kerangka dimiliki berkas ini; bila dokumen lain bertentangan, berhenti dan lapor, tidak ada urutan menang otomatis; alasan: user menilai dokumen yang tidak sinkron sebagai masalah serius.
+- D-719 — keputusan user 17 Des 2026: di halaman Antrean petugas, "Jadwal mundur" tetap tombol di ponsel dan tidak masuk menu "Lainnya" (pengecualian dari §5 butir 5; aturan umum untuk halaman lain tidak berubah); alasan: petugas langsung melihat tombolnya saat dokter terlambat, dan keterangan saat tombol tidak aktif tetap terlihat.

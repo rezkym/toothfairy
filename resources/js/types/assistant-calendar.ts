@@ -184,6 +184,8 @@ export type CalendarSession = {
     move_target: CalendarMoveTarget;
     /** `can('reorder', sesi)` (`AppointmentSessionPolicy::reorder`, sekali per respons); dasar urut ulang di pita dan panel. */
     can_reorder: boolean;
+    /** Menit jadwal mundur aktif sesi; `null` bila tidak ada (domains/08-assistant-calendar/backend.md §5, D-717). */
+    delay_minutes: number | null;
     /** Pendaftaran berantrean, urut `sort_order` lalu `id` (D-317 (i)); semua dikirim (tidak dipotong "+N"). */
     appointments: CalendarAppointment[];
     /** Pendaftaran `pending_approval` sesi ini, urut `submitted_at` lalu `id` (D-315); tampil setelah `appointments`. */
@@ -348,6 +350,8 @@ export type CalendarAppointmentDetail = {
     patient_name: string;
     medical_record_number: string;
     session_id: number;
+    /** Menit jadwal mundur aktif sesi pendaftaran ini; `null` bila tidak ada (domains/08-assistant-calendar/backend.md §5, D-717). */
+    session_delay_minutes: number | null;
     doctor_name: string;
     branch_name: string;
     branch_timezone: string;

@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AppointmentStatus;
+use App\Enums\SessionDelayReason;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
@@ -516,4 +517,43 @@ it('PK-38, D-698, domains/08-assistant-calendar/ui-panels.md (panel Perlu ditang
 
     // Semua pelanggaran dikumpulkan lebih dulu agar satu kegagalan menampilkan semuanya (nama dan jarak di tiga lebar).
     expect($problems)->toBe([]);
+});
+
+/** Pasang tanda jadwal mundur langsung di database seperti dari halaman antrean (domains/05-queue/backend.md §5); jam dibekukan, jadi `now()` tetap hari sesi. */
+function calMarkDelay(AppointmentSession $session, int $minutes = 40): void
+{
+    $session->forceFill([
+        'delay_minutes' => $minutes, 'delay_reason' => SessionDelayReason::DoctorLate, 'delay_note' => null,
+        'delay_set_by_user_id' => User::factory()->create(['name' => 'Rina Pemasang'])->id, 'delay_set_at' => now(),
+    ])->save();
+}
+
+it('D-717, domains/08-assistant-calendar/ui-calendar-grid.md §3.1 dan ui-panels.md §3.10, spec.md §4.14, NFR-01 K1 (D-111): jadwal mundur tampil di pita sesi dan panel detail — ikon + teks, nama aksesibel memuat menitnya, tanpa gulir mendatar di 390/768/1440; hilang bersama tanda', function () {
+    [, , , $session, $appointments] = calFixture(['Siti Aminah' => AppointmentStatus::Registered, 'Budi Santoso' => AppointmentStatus::Waiting]);
+    calMarkDelay($session);
+    $mark = "@calendar-session-delay-{$session->id}";
+    $band = "@calendar-session-{$session->id}";
+
+    $page = null;
+    foreach ([390, 768, 1440] as $width) {
+        $page = calPage($width, 900, '/dashboard', $page)->assertPresent($mark)
+            ->assertAttributeContains($band, 'aria-label', ', jadwal mundur sekitar 40 menit')
+            ->assertAttributeContains($band, 'title', ', jadwal mundur sekitar 40 menit');
+
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}: tanpa gulir mendatar")
+            ->and($page->script("() => document.querySelector('[data-test=\"calendar-session-delay-{$session->id}\"]').querySelector('svg') !== null"))->toBeTrue("lebar {$width}: ikon penanda")
+            ->and($page->script("() => { const el = document.querySelector('[data-test=\"calendar-session-delay-{$session->id}\"]'); return el.scrollWidth > el.clientWidth + 1; }"))->toBeFalse("lebar {$width}: penanda tidak terpotong");
+    }
+
+    // Lebar desktop: bentuk penuh pada kolom Hari yang lega; panel detail memuat baris yang sama.
+    $page = calPage(1440, 900, '/dashboard', $page)->assertSeeIn($mark, 'Mundur 40 menit');
+    $page->click(calCard($appointments['Siti Aminah']))->assertPresent(CAL_DETAIL)
+        ->assertSeeIn('@appointment-detail-session-delay', 'Jadwal mundur sekitar 40 menit');
+
+    // Tanda dihapus: pita kembali seperti sesi tanpa tanda dan panel detail tidak memuat barisnya.
+    $session->forceFill(array_fill_keys(AppointmentSession::DELAY_COLUMNS, null))->save();
+    $page = calPage(1440, 900, '/dashboard', $page)->assertMissing($mark);
+    $page->assertAttribute($band, 'aria-label', $page->script("() => document.querySelector('[data-test=\"calendar-session-{$session->id}\"]').getAttribute('aria-label')"));
+    expect($page->script("() => document.querySelector('[data-test=\"calendar-session-{$session->id}\"]').getAttribute('aria-label').includes('jadwal mundur')"))->toBeFalse();
+    $page->click(calCard($appointments['Siti Aminah']))->assertPresent(CAL_DETAIL)->assertMissing('@appointment-detail-session-delay');
 });

@@ -191,11 +191,11 @@ Otorisasi ditegakkan di server berlapis; menyembunyikan tombol di UI bukan kontr
 
 ### Polling
 
-Semua endpoint polling wajib login dan memakai pembatas `polling`, kecuali satu pengecualian: ringkasan jadwal umum `GET polling/sessions/{session}/summary`. Pengecualian itu boleh tanpa login dengan syarat: hanya angka tanpa identitas pasien (enam field `session_id`, `queue_version`, `capacity`, `remaining_capacity`, `current_queue_number`, `server_time` di `SessionSummaryResource`), hanya membaca, dan dibatasi jumlah permintaannya. Arsitektur polling di [02-architecture.md](02-architecture.md#polling).
+Semua endpoint polling wajib login dan memakai pembatas `polling`, kecuali satu pengecualian: ringkasan jadwal umum `GET polling/sessions/{session}/summary`. Pengecualian itu boleh tanpa login dengan syarat: hanya angka tanpa identitas pasien (tujuh field `session_id`, `queue_version`, `capacity`, `remaining_capacity`, `current_queue_number`, `server_time`, `delay_minutes` di `SessionSummaryResource`), hanya membaca, dan dibatasi jumlah permintaannya. Arsitektur polling di [02-architecture.md](02-architecture.md#polling).
 
 Syarat "hanya membaca" dipenuhi: `SessionSummaryController` tidak menulis apa pun, jadi permintaan tamu tidak mengubah status atau versi antrean. Penandaan Terlambat hanya oleh scheduler tiap menit dan oleh endpoint yang wajib login. Aturan antrean di [05-queue](domains/05-queue/spec.md).
 
-Jadwal mundur sesi tampil kepada pasien dan layar umum hanya sebagai menit perkiraan; alasan dan nama pemasangnya tidak pernah tampil kepada pasien atau umum (aturan tampilan di [05-queue](domains/05-queue/spec.md) dan [04-booking](domains/04-booking/spec.md)). Aplikasi belum memiliki jadwal mundur; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah).
+Jadwal mundur sesi tampil kepada pasien dan layar umum hanya sebagai menit perkiraan; alasan dan nama pemasangnya tidak pernah tampil kepada pasien atau umum (aturan tampilan di [05-queue](domains/05-queue/spec.md) dan [04-booking](domains/04-booking/spec.md)). Server hanya mengirim `delay_minutes` ke kedua respons itu.
 
 ## Privasi
 
@@ -334,7 +334,7 @@ Aturan:
 
 **Keadaan aplikasi.** Penyimpanan nilai, pembersihan terjadwal, rute simpan, dan props layar masa simpan ditulis hanya di [10-reports-audit/spec.md](domains/10-reports-audit/spec.md) §4.4 ("Keadaan kode sekarang").
 
-Baris masa simpan "Pengiriman WhatsApp" dan pembersihan catatan pengirimannya belum ada di kode; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Tabel `appointment_events` ([04-booking/data](domains/04-booking/data.md)) menyimpan transisi status dan antrean; tabel itu bukan activitylog dan tidak ikut pembersihan. Riwayat jadwal mundur (rancangan) juga data domain sesi, bukan catatan aktivitas, dan tidak ikut pembersihan ([03-schedule-sessions/data](domains/03-schedule-sessions/data.md#1-tabel-milik-domain)).
+Baris masa simpan "Pengiriman WhatsApp" dan pembersihan catatan pengirimannya belum ada di kode; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Tabel `appointment_events` ([04-booking/data](domains/04-booking/data.md)) menyimpan transisi status dan antrean; tabel itu bukan activitylog dan tidak ikut pembersihan. Riwayat jadwal mundur (`session_delay_histories`) juga data domain sesi, bukan catatan aktivitas, dan tidak ikut pembersihan ([03-schedule-sessions/data](domains/03-schedule-sessions/data.md#1-tabel-milik-domain)).
 
 Kebijakan penghapusan data nyata ([OQ-10](09-open-items.md#oq-10)) tetap terbuka dan wajib diputuskan sebelum data nyata. Pilihan masa simpan 10 tahun atau Selamanya tidak menjawab [OQ-10](09-open-items.md#oq-10).
 

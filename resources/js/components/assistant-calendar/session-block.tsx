@@ -162,6 +162,8 @@ export function SessionBlock({
             side
             text={sideLabelText(session, axisTimezone)}
             overlay={overlay ? labelChip : null}
+            mark={fit.delayMark}
+            delayMinutes={session.delay_minutes}
         />
     );
 
@@ -199,12 +201,18 @@ export function SessionBlock({
                     <SessionLabelCell
                         sessionId={session.id}
                         side={false}
-                        text={sessionShortLabel(
-                            shortRange,
-                            session.filled_capacity,
-                            session.capacity,
-                        )}
+                        text={
+                            fit.delayMark?.startOnly === true
+                                ? sideLabelText(session, axisTimezone)
+                                : sessionShortLabel(
+                                      shortRange,
+                                      session.filled_capacity,
+                                      session.capacity,
+                                  )
+                        }
                         overlay={overlay ? labelChip : null}
+                        mark={fit.delayMark}
+                        delayMinutes={session.delay_minutes}
                     />
                     {!overlay && labelChip}
                 </div>

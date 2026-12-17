@@ -95,7 +95,7 @@ it('domains/08-assistant-calendar/backend.md §5: props bawaan, filter dokter, o
             'starts_at' => '2036-11-10T02:00:00.000000Z', 'ends_at' => '2036-11-10T03:00:00.000000Z',
             'start_minute' => 540, 'end_minute' => 600, 'continues_before' => false, 'continues_after' => false,
             'state' => 'open', 'state_label' => 'Dibuka', 'is_running' => false,
-            'capacity' => 5, 'filled_capacity' => 0, 'remaining_capacity' => 5,
+            'capacity' => 5, 'filled_capacity' => 0, 'remaining_capacity' => 5, 'delay_minutes' => null,
             'walk_in' => ['available' => true, 'reason' => null],
             // D-315/D-316 (v2): tujuan pindah, izin urut ulang sesi, dan daftar pending ikut dikirim.
             'move_target' => ['available' => true, 'reason' => null], 'can_reorder' => true,
@@ -402,4 +402,54 @@ it('NFR-08, D-311: jumlah query konstan terhadap jumlah dokter, sesi, dan pendaf
         ->and(collect($large['calendar']['columns'])->flatMap(fn (array $column): array => $column['sessions'])->sum(fn (array $session): int => count($session['pending_appointments'])))->toBe(24)
         ->and($largePage)->toBe($smallPage)->and($largeData)->toBe($smallData)
         ->and($largeData)->toBeLessThanOrEqual(12)->and($largePage)->toBeLessThanOrEqual(14);
+});
+
+/*
+| Menit jadwal mundur pada kotak sesi kalender (domains/08-assistant-calendar/backend.md §5; domains/05-queue/spec.md §Jadwal mundur di antrean):
+| angka atau null menurut penentu tanda aktif yang sama; dibaca dari baris yang sudah dimuat.
+*/
+it('domains/08-assistant-calendar/backend.md §5: kotak sesi membawa delay_minutes bila aktif dan null bila tidak aktif', function () {
+    $active = ($this->makeSession)(['starts_at' => '2036-11-10 02:00:00', 'ends_at' => '2036-11-10 03:00:00']);
+    $empty = ($this->makeSession)(['starts_at' => '2036-11-10 04:00:00', 'ends_at' => '2036-11-10 05:00:00']);
+    Appointment::factory()->registered()->for($active, 'session')->create();
+    Appointment::factory()->registered()->for($empty, 'session')->create(['status' => AppointmentStatus::Completed]);
+    foreach ([$active, $empty] as $session) {
+        $session->forceFill(['delay_minutes' => 40, 'delay_reason' => 'doctor_late', 'delay_set_by_user_id' => $this->assistant->id, 'delay_set_at' => now()])->save();
+    }
+
+    $sessions = collect(($this->calendar)()['calendar']['columns'][0]['sessions'])->keyBy('id');
+
+    expect($sessions[$active->id]['delay_minutes'])->toBe(40)->and($sessions[$empty->id]['delay_minutes'])->toBeNull();
+});
+
+it('NFR-08, domains/08-assistant-calendar/data.md §2: banyak sesi bertanda jadwal mundur tidak menambah query kalender', function () {
+    $user = $this->assistant;
+    $sessions = collect(range(2, 6))->map(fn (int $hour) => ($this->makeSession)([
+        'starts_at' => CarbonImmutable::parse('2036-11-10 00:00:00', 'UTC')->addHours($hour), 'ends_at' => CarbonImmutable::parse('2036-11-10 00:30:00', 'UTC')->addHours($hour),
+    ]));
+    $sessions->each(fn (AppointmentSession $session) => Appointment::factory()->registered()->for($session, 'session')->create());
+    $this->actingAs($user)->get('/staff/dashboard')->assertOk(); // hangatkan izin/middleware
+    $measure = function () use ($user): array {
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $this->get('/staff/dashboard')->assertOk();
+        $page = count(DB::getQueryLog());
+        DB::flushQueryLog();
+        $request = AssistantCalendarRequest::create('/staff/dashboard', 'GET');
+        $request->setUserResolver(fn () => $user)->setContainer(app())->setRedirector(app('redirect'))->validateResolved();
+        app(AssistantCalendarData::class)->build($user, $request);
+        $data = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return [$page, $data];
+    };
+    [$plainPage, $plainData] = $measure();
+    $sessions->each(fn (AppointmentSession $session) => $session->forceFill([
+        'delay_minutes' => 15, 'delay_reason' => 'other', 'delay_note' => 'Listrik padam', 'delay_set_by_user_id' => $user->id, 'delay_set_at' => now(),
+    ])->save());
+    [$delayedPage, $delayedData] = $measure();
+
+    expect(collect(($this->calendar)()['calendar']['columns'][0]['sessions'])->pluck('delay_minutes')->all())->toBe([15, 15, 15, 15, 15])
+        ->and($delayedPage)->toBe($plainPage)->and($delayedData)->toBe($plainData)
+        ->and($delayedData)->toBeLessThanOrEqual(12)->and($delayedPage)->toBeLessThanOrEqual(14);
 });

@@ -16,6 +16,9 @@ export const PANEL_TEXT = {
         loadFailed: 'Gagal memuat detail pendaftaran.',
         notFound: 'Pendaftaran tidak ditemukan.',
         sessionLabel: 'Sesi',
+        // D-717: jadwal mundur aktif sesi pendaftaran ini.
+        sessionDelay: (minutes: number) =>
+            `Jadwal mundur sekitar ${minutes} menit`,
         queueLabel: 'No. antrean',
         doctorBranchLabel: 'Dokter & cabang',
         generalInfo: 'Informasi umum',

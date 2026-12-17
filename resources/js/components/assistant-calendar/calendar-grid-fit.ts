@@ -12,7 +12,10 @@ import {
 } from '@/components/assistant-calendar/calendar-geometry';
 import type { SessionWidth } from '@/components/assistant-calendar/calendar-geometry';
 import { MAX_LANES } from '@/components/assistant-calendar/session-block';
-import { sideLabelText } from '@/components/assistant-calendar/session-block-view';
+import {
+    sessionDelay,
+    sideLabelText,
+} from '@/components/assistant-calendar/session-block-view';
 import type {
     CalendarColumn,
     CalendarSession,
@@ -101,6 +104,7 @@ export function visibleBoxIds(
         context.phone,
         layout.narrow,
         layout.width,
+        sessionDelay(session, context.axisTimezone),
     );
 
     return boxes.slice(0, fit.visibleCount).map((box) => box.id);

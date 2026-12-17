@@ -39,12 +39,14 @@ class StartAppointmentService
             $this->ensureNoActiveExaminationElsewhere->handle($currentAppointment, $session);
 
             $currentAppointment->update(['status' => AppointmentStatus::InService]);
-            $currentAppointment->visit()->create([
+            $visit = $currentAppointment->visit()->create([
                 'patient_id' => $currentAppointment->patient_id,
                 'doctor_id' => $session->doctor_id,
                 'branch_id' => $session->branch_id,
                 'started_at' => now('UTC'),
             ]);
+            // D-713: Panggil pertama pada sesi mengisi jam mulai praktik sebenarnya; Panggil berikutnya tidak mengubahnya.
+            $session->actual_started_at ??= $visit->started_at;
             $session->current_appointment_id = $currentAppointment->id;
             $session->queue_version++;
             $session->save();

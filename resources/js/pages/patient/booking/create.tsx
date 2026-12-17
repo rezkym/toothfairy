@@ -506,6 +506,7 @@ export default function BookingCreate({
                     })
                 }
                 sessions={liveSessions}
+                showDelay
                 selectedSessionId={form.data.appointment_session_id}
                 selectedFooter={
                     session && (

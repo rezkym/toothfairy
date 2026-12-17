@@ -28,6 +28,8 @@ class SessionSummaryResource extends JsonResource
             'remaining_capacity' => $this->session->capacity - (int) $this->session->getAttribute('filled_capacity'),
             'current_queue_number' => $isServing ? $current->queue_number : null,
             'server_time' => now('UTC')->toISOString(),
+            // D-524: pasien dan umum hanya menerima menit jadwal mundur aktif; `unserved_count` dihitung bersama `filled_capacity`.
+            'delay_minutes' => $this->session->activeDelayMinutes(now('UTC'), (int) $this->session->getAttribute('unserved_count') > 0),
         ];
     }
 }

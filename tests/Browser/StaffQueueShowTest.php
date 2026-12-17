@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AppointmentStatus;
+use App\Enums\SessionDelayReason;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
@@ -165,7 +166,9 @@ it('D-148, D-149 butir 4, design/04-components/05-overlays-feedback.md §8: pemi
         ->assertSeeIn('@queue-empty', 'Belum ada pasien terdaftar di sesi ini.')
         ->assertSeeIn('@queue-count-registered-value', '0')
         ->assertSeeIn('@now-serving-value', '—')
-        ->assertSeeIn('@queue-call-next-reason', 'Belum ada pasien yang menunggu di sesi ini.');
+        // D-718: sesi kosong memberi satu keterangan untuk kedua tombol (Panggil berikutnya dan Jadwal mundur).
+        ->assertMissing('@queue-call-next-reason')
+        ->assertSeeIn('@queue-delay-blocked-reason', 'Belum ada pasien di sesi ini.');
 
     $page->click('#queue-session')
         ->assertSeeIn('[role="listbox"]', $option($first))
@@ -702,4 +705,296 @@ it('D-334 (pengecualian disengaja, pola pemilih sesi D-149): pemilih "Posisi di 
         ->and($g['triggerInside'])->toBeTrue('trigger tidak melewati dialog')
         ->and($g['documentScrolls'])->toBeFalse();
     $page->assertNoConsoleLogs();
+});
+
+// Jadwal mundur di halaman antrean (PK-30, D-715; domains/05-queue/ui.md §2 sampai §6, domains/05-queue/spec.md §Jadwal mundur di antrean, design/06-accessibility.md
+// §Fokus keyboard, design/03-layout-navigation.md §5 dan §6). Isi komponen dan teksnya sudah dibuktikan Vitest (`queue-delay-bar`, `session-delay-dialog`,
+// `remove-session-delay-dialog`, `pages/staff/queue/show`); di sini hanya yang butuh browser: urutan Tab dan fokus, tata letak 390/768/1440, dan ukuran sentuh.
+const DELAY_DIALOG = '[data-test="session-delay-dialog"]';
+const REMOVE_DELAY_DIALOG = '[data-test="remove-session-delay-dialog"]';
+// Pola `NO_SHOW_DIALOG_SETTLED`: tepat satu dialog, `data-state` open, dan tidak ada animasi yang masih berjalan di dialog atau overlay-nya.
+const DELAY_DIALOG_SETTLED = '() => { const dialogs = document.querySelectorAll(\'[data-test="session-delay-dialog"]\'); if (dialogs.length !== 1) { return false; } const dialog = dialogs[0]; const overlay = document.querySelector(\'[data-slot="dialog-overlay"]\'); const animations = [...dialog.getAnimations({ subtree: true }), ...(overlay === null ? [] : overlay.getAnimations({ subtree: true }))]; return dialog.dataset.state === "open" && animations.every((animation) => animation.playState !== "running"); }';
+const REMOVE_DELAY_DIALOG_SETTLED = '() => { const dialogs = document.querySelectorAll(\'[data-test="remove-session-delay-dialog"]\'); if (dialogs.length !== 1) { return false; } const dialog = dialogs[0]; const overlay = document.querySelector(\'[data-slot="dialog-overlay"]\'); const animations = [...dialog.getAnimations({ subtree: true }), ...(overlay === null ? [] : overlay.getAnimations({ subtree: true }))]; return dialog.dataset.state === "open" && animations.every((animation) => animation.playState !== "running"); }';
+const DELAY_NOTE_255 = 'Dokter masih menunggu hasil rontgen pasien sebelumnya sehingga pemeriksaan berikutnya tertahan. Catatan ini sengaja ditulis panjang supaya terlihat apakah baris tanda membungkusnya dengan rapi di layar ponsel, tablet, dan layar lebar. Selesai. Mohon maaf.';
+
+/** Pasang tanda langsung di database seperti petugas lain (domains/05-queue/backend.md §5); versi antrean naik supaya polling membawanya. */
+function queueMarkDelay(AppointmentSession $session, string $setBy = 'Rina Pemasang', int $minutes = 40, SessionDelayReason $reason = SessionDelayReason::DoctorLate, ?string $note = null): void
+{
+    $session->forceFill([
+        'delay_minutes' => $minutes, 'delay_reason' => $reason, 'delay_note' => $note,
+        'delay_set_by_user_id' => User::factory()->create(['name' => $setBy])->id, 'delay_set_at' => now(),
+    ])->save();
+    $session->increment('queue_version');
+}
+
+function queueClearDelay(AppointmentSession $session): void
+{
+    $session->forceFill(array_fill_keys(AppointmentSession::DELAY_COLUMNS, null))->save();
+    $session->increment('queue_version');
+}
+
+it('D-715, domains/05-queue/ui.md §2 dan §4, design/06-accessibility.md §Fokus keyboard, D-114: pasang, ubah, dan hapus jadwal mundur dengan keyboard saja — fokus awal dan akhir, toast, baris tanda, DB', function () {
+    $practice = queueFixture();
+    $session = queueSession($practice);
+    queueRow($session, AppointmentStatus::Registered, 1, 'Ani Lestari');
+    queueRow($session, AppointmentStatus::Waiting, 2, 'Budi Santoso', ['checked_in_at' => now()]);
+    $focused = 'document.activeElement.dataset.test';
+
+    $page = queuePage();
+    tabUntilFocused($page, 'queue-delay-open')->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+
+    // Pasang: Enter membuka dialog, fokus awal di isian menit, Tab ke Alasan, Enter membuka daftar, Enter memilih "Dokter terlambat datang".
+    $page->keys('html > body', ['Enter'])
+        ->assertScript(DELAY_DIALOG_SETTLED, true)
+        ->assertSeeIn(DELAY_DIALOG, 'Pasang jadwal mundur')
+        ->assertScript('document.activeElement.id', 'minutes')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+        ->keys('html > body', ['4', '0', 'Tab'])
+        ->assertScript('document.activeElement.id', 'reason')
+        ->keys('html > body', ['Enter'])
+        ->assertPresent('[role="listbox"]')
+        ->assertScript('document.activeElement.textContent', 'Dokter terlambat datang')
+        ->keys('[role="option"]:has-text("Dokter terlambat datang")', ['Enter'])
+        ->assertMissing('[role="listbox"]')
+        ->assertSeeIn('#reason', 'Dokter terlambat datang')
+        ->assertScript('document.activeElement.id', 'reason');
+    tabUntilFocused($page, 'session-delay-save');
+    $page->keys('html > body', ['Enter'])
+        ->assertSee('Jadwal mundur disimpan.')
+        ->assertMissing(DELAY_DIALOG)
+        ->assertSeeIn('@queue-delay-badge', 'Jadwal mundur sekitar 40 menit')
+        ->assertSeeIn('@queue-delay-reason', 'Dokter terlambat datang')
+        ->assertSeeIn('@queue-delay-set-by', 'Dipasang '.$practice->doctor->user->name.', '.queueClock($session->refresh()->delay_set_at->toImmutable()).' WIB')
+        ->assertMissing('@queue-delay-open')
+        ->assertScript($focused, 'queue-delay-edit')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+
+    expect($session->refresh()->delay_minutes)->toBe(40)
+        ->and($session->delay_reason)->toBe(SessionDelayReason::DoctorLate)
+        ->and($session->delay_note)->toBeNull();
+
+    // Ubah: isian awal dari tanda yang aktif; ganti menjadi 55 menit.
+    $page->keys('html > body', ['Enter'])
+        ->assertScript(DELAY_DIALOG_SETTLED, true)
+        ->assertSeeIn(DELAY_DIALOG, 'Ubah jadwal mundur')
+        ->assertScript('document.activeElement.id', 'minutes')
+        ->assertScript('document.activeElement.value', '40')
+        ->keys('html > body', ['End', 'Backspace', 'Backspace', '5', '5']);
+    tabUntilFocused($page, 'session-delay-save');
+    $page->keys('html > body', ['Enter'])
+        ->assertMissing(DELAY_DIALOG)
+        ->assertSeeIn('@queue-delay-badge', 'Jadwal mundur sekitar 55 menit')
+        ->assertScript($focused, 'queue-delay-edit');
+
+    expect($session->refresh()->delay_minutes)->toBe(55);
+
+    // Hapus: Tab dari "Ubah" ke "Hapus"; dialog konfirmasi dengan fokus awal "Kembali".
+    tabUntilFocused($page, 'queue-delay-remove');
+    $page->keys('html > body', ['Enter'])
+        ->assertScript(REMOVE_DELAY_DIALOG_SETTLED, true)
+        ->assertSeeIn(REMOVE_DELAY_DIALOG, 'Hapus jadwal mundur?')
+        ->assertScript($focused, 'remove-session-delay-back')
+        ->keys('html > body', ['Tab'])
+        ->assertScript($focused, 'remove-session-delay-confirm')
+        ->keys('html > body', ['Enter'])
+        ->assertSee('Jadwal mundur dihapus.')
+        ->assertMissing(REMOVE_DELAY_DIALOG)
+        ->assertMissing('@queue-delay-bar')
+        ->assertScript($focused, 'queue-delay-open')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+
+    expect($session->refresh()->delay_minutes)->toBeNull()
+        ->and($session->delay_reason)->toBeNull()
+        ->and($session->delay_set_by_user_id)->toBeNull();
+});
+
+it('D-715, design/03-layout-navigation.md §5 butir 4 dan §6, design/06-accessibility.md §Target sentuh, NFR-01 K1 (D-111): 390/768/1440 — dua tombol header satu baris mulai 768px (bertumpuk di ponsel), baris tanda dengan catatan 255 karakter dan dialog tanpa scroll mendatar, target sentuh sesuai lebar', function () {
+    $practice = queueFixture();
+    $session = queueSession($practice);
+    queueRow($session, AppointmentStatus::Registered, 1, 'Ani Lestari');
+    queueRow($session, AppointmentStatus::Waiting, 2, 'Budi Santoso', ['checked_in_at' => now()]);
+
+    $measure = <<<'JS'
+        () => {
+            const rect = (selector) => document.querySelector(selector)?.getBoundingClientRect() ?? null;
+            const clipped = (selector) => [...document.querySelectorAll(selector + ' h2, ' + selector + ' p, ' + selector + ' button, ' + selector + ' label')].filter((el) => el.scrollWidth > el.clientWidth + 1).length;
+
+            return {
+                overflow: document.documentElement.scrollWidth > window.innerWidth,
+                open: rect('[data-test="queue-delay-open"]'),
+                callNext: rect('[data-test="queue-call-next"]'),
+                bar: rect('[data-test="queue-delay-bar"]'),
+                edit: rect('[data-test="queue-delay-edit"]'),
+                remove: rect('[data-test="queue-delay-remove"]'),
+                barOverflow: (() => { const bar = document.querySelector('[data-test="queue-delay-bar"]'); return bar === null ? false : bar.scrollWidth > bar.clientWidth + 1; })(),
+                barClipped: clipped('[data-test="queue-delay-bar"]'),
+                card: rect('[data-test="queue-header"]'),
+            };
+        }
+        JS;
+    $dialog = <<<'JS'
+        () => {
+            const dialog = document.querySelector('[data-test="session-delay-dialog"]');
+            const rect = dialog.getBoundingClientRect();
+            const height = (selector) => Math.round(document.querySelector(selector).getBoundingClientRect().height);
+
+            return {
+                overflow: document.documentElement.scrollWidth > window.innerWidth,
+                inside: rect.left >= 0 && rect.right <= window.innerWidth && rect.top >= 0 && rect.bottom <= window.innerHeight,
+                width: Math.round(rect.width),
+                scrolls: dialog.scrollWidth > dialog.clientWidth + 1,
+                buttons: ['[data-test="session-delay-back"]', '[data-test="session-delay-save"]'].map(height),
+                clipped: [...dialog.querySelectorAll('h2, label, button')].filter((el) => el.scrollWidth > el.clientWidth + 1).length,
+                noteInside: (() => { const note = document.getElementById('note').getBoundingClientRect(); return note.right <= rect.right && note.left >= rect.left; })(),
+            };
+        }
+        JS;
+
+    $page = null;
+    foreach ([[390, 844], [768, 1024], [1440, 900]] as [$width, $height]) {
+        $touch = $width < 768 ? 44 : 40;
+        $small = $width < 768 ? 44 : 32;
+
+        // Tanpa tanda: satu baris mulai 768px ("Jadwal mundur" di kiri), bertumpuk selebar wadah di ponsel ("Panggil berikutnya" di atas), tanpa teks terpotong.
+        queueClearDelay($session);
+        $page = ($page ?? visit('/staff/queue'))->resize($width, $height)->refresh()->assertNoJavaScriptErrors()->assertPresent('@queue-delay-open');
+        $m = $page->script($measure);
+        expect($m['overflow'])->toBeFalse("lebar {$width}: tanpa scroll horizontal")
+            ->and(round($m['open']['height']))->toBe((float) $touch, "lebar {$width}: tinggi Jadwal mundur")
+            ->and(round($m['callNext']['height']))->toBe((float) $touch, "lebar {$width}: tinggi Panggil berikutnya")
+            ->and($m['callNext']['right'])->toBeLessThanOrEqual($m['card']['right'] + 1, "lebar {$width}: di dalam kartu header");
+        expect($page->script('() => [...document.querySelectorAll(\'[data-test="queue-delay-open"], [data-test="queue-call-next"]\')].filter((el) => el.scrollWidth > el.clientWidth + 1).length'))
+            ->toBe(0, "lebar {$width}: teks tombol tidak terpotong");
+        if ($width < 768) {
+            expect($m['callNext']['bottom'])->toBeLessThanOrEqual($m['open']['top'] + 1, "lebar {$width}: Panggil berikutnya di atas Jadwal mundur")
+                ->and(abs($m['callNext']['width'] - $m['open']['width']))->toBeLessThanOrEqual(1, "lebar {$width}: kedua tombol sama lebar");
+        } else {
+            expect(abs($m['open']['top'] - $m['callNext']['top']))->toBeLessThanOrEqual(1, "lebar {$width}: dua tombol satu baris")
+                ->and($m['open']['right'])->toBeLessThanOrEqual($m['callNext']['left'] + 1, "lebar {$width}: Jadwal mundur di kiri");
+        }
+
+        // Dengan tanda dan catatan "Lainnya" 255 karakter: baris tanda membungkus, tombol Ubah dan Hapus sesuai ukuran sentuh.
+        expect(mb_strlen(DELAY_NOTE_255))->toBe(255);
+        queueMarkDelay($session, note: DELAY_NOTE_255, reason: SessionDelayReason::Other);
+        $page->refresh()->assertNoJavaScriptErrors()->assertSeeIn('@queue-delay-reason', 'Lainnya: Dokter masih menunggu');
+        $m = $page->script($measure);
+        expect($m['overflow'])->toBeFalse("lebar {$width}: tanpa scroll horizontal dengan tanda")
+            ->and($m['barOverflow'])->toBeFalse("lebar {$width}: baris tanda tanpa gulir samping")
+            ->and($m['barClipped'])->toBe(0, "lebar {$width}: teks baris tanda tidak terpotong")
+            ->and($m['bar']['right'])->toBeLessThanOrEqual($m['card']['right'] + 1, "lebar {$width}: baris tanda selebar kolom")
+            ->and(round($m['edit']['height']))->toBe((float) $small, "lebar {$width}: tinggi Ubah")
+            ->and(round($m['remove']['height']))->toBe((float) $small, "lebar {$width}: tinggi Hapus");
+        if ($width < 768) {
+            expect(abs($m['edit']['width'] - $m['remove']['width']))->toBeLessThanOrEqual(1, "lebar {$width}: Ubah dan Hapus sama lebar")
+                ->and($m['edit']['top'])->toBeGreaterThan($m['bar']['top'] + 40, "lebar {$width}: tombol sebaris di bawah teks");
+        } else {
+            expect($m['edit']['left'])->toBeGreaterThan($m['bar']['left'] + $m['bar']['width'] / 2, "lebar {$width}: tombol di kanan");
+        }
+
+        // Dialog Ubah dengan alasan Lainnya dan catatan 255 karakter.
+        $page->click('@queue-delay-edit')->assertScript(DELAY_DIALOG_SETTLED, true)
+            ->assertScript('document.getElementById("note").value.length', 255);
+        $d = $page->script($dialog);
+        expect($d['overflow'])->toBeFalse("lebar {$width}: dialog tanpa scroll horizontal halaman")
+            ->and($d['inside'])->toBeTrue("lebar {$width}: dialog di dalam layar")
+            ->and($d['width'])->toBeLessThanOrEqual(480, "lebar {$width}: dialog ≤480px")
+            ->and($d['scrolls'])->toBeFalse("lebar {$width}: dialog tanpa gulir samping")
+            ->and($d['buttons'])->toBe([$touch, $touch], "lebar {$width}: tombol dialog")
+            ->and($d['clipped'])->toBe(0, "lebar {$width}: tanpa teks terpotong")
+            ->and($d['noteInside'])->toBeTrue("lebar {$width}: catatan di dalam dialog");
+        $page->keys(DELAY_DIALOG, ['Escape'])->assertMissing(DELAY_DIALOG);
+    }
+});
+
+it('D-718, domains/05-queue/ui.md §2, design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis, NFR-01 K1 (D-111): sesi kosong menampilkan satu kalimat sebagai keterangan kedua tombol; sesi berpasien tanpa yang menunggu dan sesi hanya Selesai tetap seperti semula (390/768/1440)', function () {
+    $practice = queueFixture();
+    $session = queueSession($practice);
+    $emptySentence = 'Belum ada pasien di sesi ini.';
+    $waitingSentence = 'Belum ada pasien yang menunggu di sesi ini.';
+    $describedBy = <<<'JS'
+        () => ['queue-delay-open', 'queue-call-next'].map((test) => {
+            const button = document.querySelector('[data-test="' + test + '"]');
+            const id = button.getAttribute('aria-describedby');
+
+            return { id, text: id === null ? null : (document.getElementById(id)?.textContent ?? null), disabled: button.disabled };
+        })
+        JS;
+    $slot = <<<'JS'
+        () => {
+            const reasons = ['queue-call-next-reason', 'queue-delay-blocked-reason'].map((id) => document.querySelector('[data-test="' + id + '"]')).filter((el) => el !== null);
+            const lines = reasons.reduce((sum, el) => sum + Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)), 0);
+            const container = reasons[0].closest('div');
+
+            return { lines, fits: container.scrollHeight <= container.clientHeight + 1 };
+        }
+        JS;
+
+    // Tiga sesi dokter yang sama hari ini; halaman memilih sesi lewat `session_id`.
+    $withWaiting = queueSession($practice, 20);
+    queueRow($withWaiting, AppointmentStatus::Registered, 1, 'Ani Lestari');
+    $onlyCompleted = queueSession($practice, 10);
+    queueRow($onlyCompleted, AppointmentStatus::Completed, 2, 'Eka Putri');
+
+    foreach ([390, 768, 1440] as $width) {
+        // Sesi kosong: satu kalimat untuk kedua tombol.
+        $page = queuePage("?session_id={$session->id}", $width)->assertSeeIn('@queue-delay-blocked-reason', $emptySentence)->assertMissing('@queue-call-next-reason')->assertDontSee($waitingSentence);
+        $state = $page->script($describedBy);
+        expect($state[0]['id'])->toBe('queue-delay-blocked-reason', "lebar {$width}: Jadwal mundur menunjuk kalimat tunggal")
+            ->and($state[1]['id'])->toBe($state[0]['id'], "lebar {$width}: Panggil berikutnya menunjuk id yang sama")
+            ->and($state[0]['text'])->toBe($emptySentence)
+            ->and($state[0]['disabled'])->toBeTrue()->and($state[1]['disabled'])->toBeTrue()
+            ->and($page->script($slot)['fits'])->toBeTrue("lebar {$width}: ruang keterangan memuat kalimat tunggal");
+
+        // Satu pasien Terdaftar, tidak ada yang menunggu: perilaku lama.
+        $page = queuePage("?session_id={$withWaiting->id}", $width)->assertSeeIn('@queue-call-next-reason', $waitingSentence)->assertMissing('@queue-delay-blocked-reason');
+        $state = $page->script($describedBy);
+        expect($state[0]['id'])->toBeNull()->and($state[0]['disabled'])->toBeFalse()
+            ->and($state[1]['id'])->toBe('queue-call-next-reason')->and($state[1]['text'])->toBe($waitingSentence);
+
+        // Hanya pasien Selesai: bukan sesi kosong, dua kalimat seperti semula.
+        $page = queuePage("?session_id={$onlyCompleted->id}", $width)->assertSeeIn('@queue-call-next-reason', $waitingSentence)->assertSeeIn('@queue-delay-blocked-reason', $emptySentence);
+        $state = $page->script($describedBy);
+        expect($state[0]['id'])->toBe('queue-delay-blocked-reason')->and($state[1]['id'])->toBe('queue-call-next-reason')
+            ->and($page->script($slot)['fits'])->toBeTrue("lebar {$width}: dua kalimat tetap muat");
+    }
+});
+
+it('D-715, design/03-layout-navigation.md §5 butir 5, design/04-components/01-buttons-forms.md §11: ponsel 390px — kedua tombol bertumpuk selebar wadah dengan Panggil berikutnya di atas, keterangan di bawah keduanya; 768 dan 1440px satu baris dengan Jadwal mundur di kiri', function () {
+    $session = queueSession(queueFixture());
+    queueRow($session, AppointmentStatus::Registered, 1, 'Ani Lestari');
+    $measure = <<<'JS'
+        () => {
+            const rect = (selector) => document.querySelector(selector)?.getBoundingClientRect() ?? null;
+            const box = (selector) => { const r = rect(selector); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; };
+
+            return {
+                overflow: document.documentElement.scrollWidth > window.innerWidth,
+                open: box('[data-test="queue-delay-open"]'),
+                callNext: box('[data-test="queue-call-next"]'),
+                reason: box('[data-test="queue-call-next-reason"]'),
+                card: box('[data-test="queue-header"]'),
+                domOrder: document.querySelector('[data-test="queue-delay-open"]').compareDocumentPosition(document.querySelector('[data-test="queue-call-next"]')) === Node.DOCUMENT_POSITION_FOLLOWING,
+            };
+        }
+        JS;
+
+    $page = null;
+    foreach ([[390, 844], [768, 1024], [1440, 900]] as [$width, $height]) {
+        $page = ($page ?? visit('/staff/queue'))->resize($width, $height)->refresh()->assertNoJavaScriptErrors()->assertPresent('@queue-delay-open');
+        $m = $page->script($measure);
+        expect($m['overflow'])->toBeFalse("lebar {$width}: tanpa scroll horizontal")
+            ->and($m['domOrder'])->toBeTrue("lebar {$width}: urutan kode Jadwal mundur lalu Panggil berikutnya")
+            ->and($m['open']['height'])->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}: tinggi Jadwal mundur")
+            ->and($m['callNext']['height'])->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}: tinggi Panggil berikutnya")
+            ->and($m['reason']['top'])->toBeGreaterThanOrEqual(max($m['open']['bottom'], $m['callNext']['bottom']) - 1, "lebar {$width}: keterangan di bawah kedua tombol");
+        if ($width < 768) {
+            expect($m['callNext']['width'])->toBeGreaterThan(300, "lebar {$width}: Panggil berikutnya selebar wadah")
+                ->and(abs($m['callNext']['width'] - $m['open']['width']))->toBeLessThanOrEqual(1, "lebar {$width}: kedua tombol sama lebar")
+                ->and($m['callNext']['bottom'])->toBeLessThanOrEqual($m['open']['top'] + 1, "lebar {$width}: Panggil berikutnya di atas dan tidak bertumpang tindih")
+                ->and($m['callNext']['right'])->toBeLessThanOrEqual($m['card']['right'] + 1, "lebar {$width}: di dalam kartu header");
+        } else {
+            expect(abs($m['open']['top'] - $m['callNext']['top']))->toBeLessThanOrEqual(1, "lebar {$width}: satu baris")
+                ->and($m['open']['right'])->toBeLessThanOrEqual($m['callNext']['left'] + 1, "lebar {$width}: Jadwal mundur di kiri");
+        }
+    }
 });

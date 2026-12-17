@@ -1,9 +1,12 @@
 <?php
 
+use App\Enums\SessionDelayReason;
+use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\DoctorBranch;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 
 /**
@@ -80,5 +83,45 @@ it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-
             ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
             ->and($page->script('() => Math.round(document.getElementById("branch").getBoundingClientRect().height)'))
             ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
+    }
+});
+
+it('D-716, D-703, domains/03-schedule-sessions/ui.md §2, domains/05-queue/spec.md §4: jadwal publik hanya memberi kalimat jadwal mundur pada kartu yang bertanda hari ini — kartu lain tanpa kalimat, tanpa alasan, catatan, atau pemasang, tanpa scroll horizontal di 390/768/1440', function () {
+    $practice = publicPractice();
+    $today = CarbonImmutable::now('Asia/Jakarta')->format('Y-m-d');
+    $startsAt = CarbonImmutable::now('UTC')->subMinutes(30)->startOfMinute()->max(CarbonImmutable::now('Asia/Jakarta')->startOfDay()->utc());
+    $marked = AppointmentSession::factory()->create([
+        'doctor_id' => $practice->doctor_id, 'branch_id' => $practice->branch_id, 'capacity' => 5,
+        'starts_at' => $startsAt, 'ends_at' => $startsAt->addHours(3),
+    ]);
+    Appointment::factory()->registered()->create(['appointment_session_id' => $marked->id, 'queue_number' => 1, 'sort_order' => 1]);
+    $marked->forceFill([
+        'delay_minutes' => 40, 'delay_reason' => SessionDelayReason::Other, 'delay_note' => 'Catatan internal rahasia',
+        'delay_set_by_user_id' => User::factory()->create(['name' => 'Rina Pemasang'])->id, 'delay_set_at' => now(),
+    ])->save();
+    $plain = AppointmentSession::factory()->create([
+        'doctor_id' => $practice->doctor_id, 'branch_id' => $practice->branch_id, 'capacity' => 5,
+        'starts_at' => $startsAt->addHours(4), 'ends_at' => $startsAt->addHours(7),
+    ]);
+
+    $page = null;
+    // Jarak kuota dari sudut kanan atas kartu (piksel bulat): [kanan, atas].
+    $quotaOffset = function (int $sessionId) use (&$page): array {
+        return $page->script("() => { const card = document.querySelector('[data-test=\"session-card-{$sessionId}\"]'); const quota = [...card.querySelectorAll('span')].find((el) => /^\\d+ dari \\d+\$/.test(el.textContent.trim()) && el.children.length === 0).parentElement; const c = card.getBoundingClientRect(); const q = quota.getBoundingClientRect(); return [Math.round(c.right - q.right), Math.round(q.top - c.top)]; }");
+    };
+    foreach ([390, 768, 1440] as $width) {
+        $page = ($page ?? visit('/jadwal?date='.$today))->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+            ->assertSeeIn("@session-card-delay-{$marked->id}", 'Pelayanan diperkirakan mundur sekitar 40 menit. Terima kasih atas kesabaran Anda.')
+            ->assertMissing("@session-card-delay-{$plain->id}")
+            ->assertPresent("@session-card-{$plain->id}")
+            ->assertDontSee('Lainnya')
+            ->assertDontSee('Catatan internal rahasia')
+            ->assertDontSee('Rina Pemasang');
+
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
+            ->and($page->script("() => document.querySelector('[data-test=\"session-card-{$marked->id}\"]').contains(document.querySelector('[data-test=\"session-card-delay-{$marked->id}\"]'))"))->toBeTrue("lebar {$width}: kalimat di dalam kartu bertanda")
+            ->and($page->script("() => { const el = document.querySelector('[data-test=\"session-card-delay-{$marked->id}\"]'); const card = document.querySelector('[data-test=\"session-card-{$marked->id}\"]'); return el.getBoundingClientRect().right <= card.getBoundingClientRect().right + 1; }"))->toBeTrue("lebar {$width}: kalimat tidak keluar kartu")
+            // Kuota ("N dari M / sisa kuota") tetap di kanan atas kartu bertanda, sama dengan kartu tetangga tanpa tanda (domains/04-booking/ui.md §3.1, kalimat di kolom kiri).
+            ->and($quotaOffset($marked->id))->toBe($quotaOffset($plain->id), "lebar {$width}: letak kuota kartu bertanda sama dengan kartu tanpa tanda");
     }
 });

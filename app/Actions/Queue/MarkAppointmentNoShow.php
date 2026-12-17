@@ -20,6 +20,7 @@ class MarkAppointmentNoShow
     public function __construct(
         private readonly RecordAppointmentEvent $recordAppointmentEvent,
         private readonly EnsureSessionAllowsQueueAction $ensureSessionAllowsQueueAction,
+        private readonly EndServedSessionDelay $endServedSessionDelay,
     ) {}
 
     public function handle(Appointment $appointment, User $actor): Appointment
@@ -37,6 +38,7 @@ class MarkAppointmentNoShow
             $from = $currentAppointment->status;
             $currentAppointment->update(['status' => AppointmentStatus::NoShow]);
             $this->recordAppointmentEvent->statusChanged($currentAppointment, from: $from, actor: $actor);
+            $this->endServedSessionDelay->handle($session);
             $session->increment('queue_version');
 
             return $currentAppointment;

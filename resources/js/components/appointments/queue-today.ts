@@ -1,4 +1,4 @@
-/** Respons `polling.my-appointments.show` (domains/04-booking/backend.md §1.3, D-155): sembilan field datar, tanpa identitas pasien lain. */
+/** Respons `polling.my-appointments.show` (domains/04-booking/backend.md §1.3, D-155): sepuluh field datar, tanpa identitas pasien lain. */
 export type MyAppointmentStatus = {
     session_id: number;
     queue_version: number;
@@ -9,7 +9,14 @@ export type MyAppointmentStatus = {
     status: string;
     status_label: string;
     queue_number: number | null;
+    /** Menit jadwal mundur aktif sesi, `null` bila tidak ada (domains/05-queue/spec.md §4); tanpa alasan dan pelaku [D-524]. */
+    delay_minutes: number | null;
 };
+
+/** Kalimat baku jadwal mundur untuk pasien, dipakai persis dan tanpa alasan (domains/05-queue/ui.md §4, D-703). */
+export function patientDelayText(minutes: number): string {
+    return `Pelayanan diperkirakan mundur sekitar ${minutes} menit. Terima kasih atas kesabaran Anda.`;
+}
 
 /** Status yang punya nomor antrean aktif (domains/04-booking/spec.md §6); kartu/blok antrean hanya untuk status ini [D-158 butir 1]. */
 const QUEUE_TODAY_STATUSES = ['registered', 'waiting', 'in_service', 'late'];

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { isQueueToday } from '@/components/appointments/queue-today';
+import {
+    isQueueToday,
+    patientDelayText,
+} from '@/components/appointments/queue-today';
 
 // Harapan dari domains/05-queue/ui.md §3 (kartu "Antrean hari ini" bila ada pendaftaran hari ini; blok antrean detail "bila hari
 // ini"), design/05-ux-writing.md §15.1 (tanggal di zona cabang) dan D-158 butir 1: hanya penyaring tampilan, status yang punya nomor
@@ -68,5 +71,20 @@ describe('isQueueToday (domains/05-queue/ui.md §3, D-158 butir 1)', () => {
                 justAfterMidnight,
             ),
         ).toBe(true);
+    });
+});
+
+// Kalimat baku jadwal mundur untuk pasien: domains/05-queue/ui.md §4 (dipakai persis, tanpa alasan) dan D-703.
+describe('patientDelayText (domains/05-queue/ui.md §4, D-703)', () => {
+    it('kalimat baku dengan menit dari isian petugas', () => {
+        expect(patientDelayText(40)).toBe(
+            'Pelayanan diperkirakan mundur sekitar 40 menit. Terima kasih atas kesabaran Anda.',
+        );
+        expect(patientDelayText(5)).toBe(
+            'Pelayanan diperkirakan mundur sekitar 5 menit. Terima kasih atas kesabaran Anda.',
+        );
+        expect(patientDelayText(180)).toBe(
+            'Pelayanan diperkirakan mundur sekitar 180 menit. Terima kasih atas kesabaran Anda.',
+        );
     });
 });

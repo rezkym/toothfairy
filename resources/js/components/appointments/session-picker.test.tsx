@@ -215,6 +215,26 @@ describe('SessionPicker — isi polling (domains/04-booking/ui.md §3.1, domains
     });
 });
 
+describe('SessionPicker — jadwal mundur (domains/05-queue/ui.md §4, D-716)', () => {
+    const sessions = [{ ...SESSION, delay_minutes: 40 }];
+
+    it('showDelay diteruskan ke kartu bawaan (halaman mendaftar pasien)', () => {
+        renderPicker({ sessions, showDelay: true });
+
+        expect(byTest('session-card-delay-7').textContent).toBe(
+            'Pelayanan diperkirakan mundur sekitar 40 menit. Terima kasih atas kesabaran Anda.',
+        );
+    });
+
+    it('tanpa showDelay (walk-in petugas) kartu bawaan tidak menampilkan kalimat', () => {
+        renderPicker({ sessions });
+
+        expect(
+            document.querySelector('[data-test="session-card-delay-7"]'),
+        ).toBeNull();
+    });
+});
+
 describe('SessionPicker — kosong (domains/03-schedule-sessions/ui.md §2 `public/schedule`, D-107 3e)', () => {
     it('tanpa sesi pada tanggal terpilih: "Belum ada sesi pada tanggal ini."', () => {
         renderPicker({ sessions: [] });
