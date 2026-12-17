@@ -1,0 +1,185 @@
+// Teks isian jam: tampilan, nilai, dan penyuntingan per ketikan (design/04-components/01-buttons-forms.md §9, D-766, D-767). Fungsi murni tanpa React.
+
+/** Jam sah: jam 0–23 (satu atau dua angka) dan menit 00–59, dipisah titik. */
+const VALID_TIME = /^(0?\d|1\d|2[0-3])\.([0-5]\d)$/;
+
+/** Jam dan menit dua angka dari teks yang sah, atau `null` bila teks kosong, belum lengkap, atau tidak sah. */
+function parseTime(text: string): { hour: string; minute: string } | null {
+    const match = VALID_TIME.exec(text);
+
+    return match ? { hour: match[1].padStart(2, '0'), minute: match[2] } : null;
+}
+
+/** Teks yang tampil untuk sebuah nilai: `HH:mm` menjadi `HH.mm`; nilai lain tampil apa adanya. */
+export function toDisplay(value: string): string {
+    const time = parseTime(value.replace(':', '.'));
+
+    return time ? `${time.hour}.${time.minute}` : value;
+}
+
+/** Nilai untuk pemanggil dan server: `HH:mm` bila teks sah; selain itu teks apa adanya (kosong tetap kosong). */
+export function toValue(text: string): string {
+    const time = parseTime(text);
+
+    return time ? `${time.hour}:${time.minute}` : text;
+}
+
+/** Teks hasil penyuntingan dan posisi kursor di dalamnya. */
+type Typed = { text: string; caret: number };
+
+/** Pemisah jam dan menit yang tampil. */
+const SEPARATOR = '.';
+
+/** Jumlah angka jam bila jam lengkap ("08", "23"); angka jam sah 0–23 dijaga `VALID_TIME`, bukan di sini. */
+const HOUR_DIGITS = 2;
+
+/** Angka pertama 3–9 tidak mungkin diikuti angka jam kedua yang sah, jadi langsung menjadi jam satu digit berawalan nol. */
+const LONE_HOUR_DIGIT = /^[3-9]$/;
+
+/**
+ * Hanya angka dan titik yang tinggal (":" menjadi "."); pemisah yang diketik di samping pemisah yang sudah ada diabaikan.
+ * Kursor dihitung ulang: jumlah karakter yang tinggal di kiri kursor semula.
+ */
+function sanitize(raw: string, caret: number): Typed {
+    let text = '';
+    let kept = 0;
+
+    for (let index = 0; index < raw.length; index += 1) {
+        const character = raw[index] === ':' ? SEPARATOR : raw[index];
+        const ignored =
+            !/[0-9.]/.test(character) ||
+            (character === SEPARATOR && text.endsWith(SEPARATOR));
+
+        if (!ignored) {
+            text += character;
+        }
+
+        if (!ignored && index < caret) {
+            kept += 1;
+        }
+    }
+
+    return { text, caret: kept };
+}
+
+/**
+ * Teks hanya angka: titik muncul begitu jam dua angka lengkap, dan angka pertama 3–9 menjadi jam satu digit berawalan nol
+ * ("830" menjadi "08.30", "8" menjadi "08.", "083" menjadi "08.3"). Kursor tetap di belakang angka yang sama.
+ */
+function fromDigits({ text, caret }: Typed): Typed {
+    const padded = LONE_HOUR_DIGIT.test(text.slice(0, 1));
+    const hourDigits = padded ? 1 : HOUR_DIGITS;
+    const hour = padded ? `0${text.slice(0, 1)}` : text.slice(0, HOUR_DIGITS);
+    const hasSeparator = padded || text.length >= HOUR_DIGITS;
+    const shaped = hasSeparator
+        ? `${hour}${SEPARATOR}${text.slice(hourDigits)}`
+        : text;
+
+    // Posisi angka ke-`digit` di teks jadi: nol depan menggeser semua angka, titik otomatis menggeser angka sesudah jam.
+    const positionOf = (digit: number): number =>
+        digit + (padded ? 1 : 0) + (digit >= hourDigits ? 1 : 0);
+
+    return {
+        text: shaped,
+        caret: caret === 0 ? 0 : positionOf(caret - 1) + 1,
+    };
+}
+
+/** Jam satu angka 3–9 pada teks berpemisah diberi nol di depan, kursor ikut bergeser. */
+function padLoneHour({ text, caret }: Typed): Typed {
+    const hour = text.slice(0, text.indexOf(SEPARATOR));
+
+    return LONE_HOUR_DIGIT.test(hour)
+        ? { text: `0${text}`, caret: caret > 0 ? caret + 1 : 0 }
+        : { text, caret };
+}
+
+/** Bentuk teks sesudah menyisipkan: yang sudah berpemisah diberi nol di depan jam satu angka, yang hanya angka diberi titik. */
+function shapeInserted(cleaned: Typed): Typed {
+    return cleaned.text.includes(SEPARATOR)
+        ? padLoneHour(cleaned)
+        : fromDigits(cleaned);
+}
+
+/** Bentuk teks sesudah menghapus: yang sudah berpemisah tidak dipasangi nol lagi, supaya "08.30" bisa disunting menjadi "18.30". */
+function shapeDeleted(cleaned: Typed): Typed {
+    return cleaned.text.includes(SEPARATOR) ? cleaned : fromDigits(cleaned);
+}
+
+/**
+ * Backspace tepat di belakang titik menghapus angka sebelum titik. Titik tetap bila menit masih ada atau jam sudah dua angka,
+ * selain itu ikut hilang. Kursor tetap di tempat angka itu berada. `null` bila ubahan bukan Backspace di belakang titik.
+ */
+function backspaceBehindSeparator(
+    raw: string,
+    caret: number,
+    previous: string,
+    inputType: string,
+): Typed | null {
+    const removedSeparator =
+        inputType === 'deleteContentBackward' &&
+        caret > 0 &&
+        /\d/.test(previous.charAt(caret - 1)) &&
+        previous.charAt(caret) === SEPARATOR &&
+        previous.slice(0, caret) + previous.slice(caret + 1) === raw;
+
+    if (!removedSeparator) {
+        return null;
+    }
+
+    const hour = previous.slice(0, caret - 1);
+    const minutes = previous.slice(caret + 1);
+    const separator =
+        minutes !== '' || hour.length >= HOUR_DIGITS ? SEPARATOR : '';
+
+    return { text: `${hour}${separator}${minutes}`, caret: hour.length };
+}
+
+/** Delete (maju) tepat di depan titik tidak mengubah apa pun: teks dan kursor semula. `null` bila ubahan bukan itu. */
+function deleteForwardOfSeparator(
+    raw: string,
+    caret: number,
+    previous: string,
+    inputType: string,
+): Typed | null {
+    const removedSeparator =
+        inputType === 'deleteContentForward' &&
+        previous.charAt(caret) === SEPARATOR &&
+        previous.slice(0, caret) + previous.slice(caret + 1) === raw;
+
+    return removedSeparator ? { text: previous, caret } : null;
+}
+
+/**
+ * Teks hasil ketikan dan posisi kursornya (design/04-components/01-buttons-forms.md §9, D-767). Teks tak sah tidak diubah menjadi
+ * jam lain. `inputType` kosong (perubahan nilai lewat program, bukan ketikan peramban) tidak dianggap menghapus.
+ */
+export function toTyped(
+    raw: string,
+    caret: number,
+    previous: string,
+    inputType: string,
+): Typed {
+    const unchanged =
+        backspaceBehindSeparator(raw, caret, previous, inputType) ??
+        deleteForwardOfSeparator(raw, caret, previous, inputType);
+
+    if (unchanged) {
+        return unchanged;
+    }
+
+    const cleaned = sanitize(raw, caret);
+    const deleting = inputType.startsWith('delete');
+    const shaped = deleting ? shapeDeleted(cleaned) : shapeInserted(cleaned);
+
+    // Kursor melompati titik yang menyusul jam dua angka ("0|.30" + 9 menjadi "09.|30"). Saat menghapus hanya bila titik itu karakter
+    // terakhir ("08|." sesudah menit dihapus), supaya angka berikutnya tidak menempel di depan titik.
+    const jumpsOverSeparator =
+        shaped.caret === HOUR_DIGITS &&
+        shaped.text.charAt(HOUR_DIGITS) === SEPARATOR &&
+        (!deleting || shaped.text.length === HOUR_DIGITS + 1);
+
+    return jumpsOverSeparator
+        ? { text: shaped.text, caret: shaped.caret + 1 }
+        : shaped;
+}

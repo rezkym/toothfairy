@@ -89,7 +89,7 @@ function shown(): string {
     return `${field().value.slice(0, position)}|${field().value.slice(position)}`;
 }
 
-/** Mengetik "0830", lalu menaruh kursor di `position` (seperti petugas menekan panah kiri). */
+/** Mengetik `typed` per karakter, lalu menaruh kursor di `position` (seperti petugas menekan panah kiri). */
 function typedWithCaretAt(typed: string, position: number): void {
     typeChars(typed);
     field().setSelectionRange(position, position);
@@ -375,9 +375,10 @@ describe('TimeInput', () => {
         ['1.30', '1.30', '01:30'],
         ['8.', '08.', '08.'],
         ['8:', '08.', '08.'],
+        // Enam karakter tidak bisa diketik (`maxLength` 5 menahannya); kasus ini jalur program (tempel atau `fill`), bukan ketikan.
         ['830.', '08.30.', '08.30.'],
     ])(
-        'D-767: diketik per karakter dari kosong: "%s" tampil "%s" dan nilai keluar "%s"',
+        'D-767: per karakter dari kosong (lewat jalur program, bukan batas `maxLength` peramban): "%s" tampil "%s" dan nilai keluar "%s"',
         (typed, shownText, value) => {
             const onChange = vi.fn();
             render(<Controlled onChange={onChange} />);
