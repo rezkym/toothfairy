@@ -468,6 +468,24 @@ describe('DateField lompat tahun (yearNavigation)', () => {
         expect(years).toHaveLength(127);
     });
 
+    it('PK-65: tinggi dropdown bulan dan tahun = --cell-size (44px di ponsel, 36px mulai 768px)', () => {
+        const { button } = renderField({ yearNavigation: { fromYear: 1900 } });
+        fireEvent.click(button);
+
+        const roots = document.querySelectorAll(
+            '[data-slot="calendar"] .rdp-dropdown_root',
+        );
+
+        expect(roots).toHaveLength(2);
+
+        for (const root of roots) {
+            expect(root.className).toContain('h-(--cell-size)');
+            expect(
+                root.querySelector('.rdp-caption_label')!.className,
+            ).toContain('h-full');
+        }
+    });
+
     it('PK-65: tanggal sesudah hari ini di tahun berjalan tetap bisa dipilih', () => {
         const { onChange, button } = renderField({
             yearNavigation: { fromYear: 1900 },
