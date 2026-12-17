@@ -75,14 +75,14 @@ Versi di kolom kedua adalah batas versi di manifest. Versi persis ada di `compos
 | Toast | `sonner` | `^2.0.0` |
 | Font | `@fontsource-variable/plus-jakarta-sans` (di-host sendiri) | `^5.3.0` |
 | Service WhatsApp | Node 24, `@whiskeysockets/baileys`, `qrcode` | `engines.node >=24`, `7.0.1`, `1.5.4` (tepat, tanpa `^`) |
-| Service WhatsApp, penyambung MySQL | `mysql2`, disetujui dan belum dipasang; hanya di `whatsapp-service/` | `[VERIFIKASI saat tiket]` |
+| Service WhatsApp, penyambung MySQL | `mysql2`, hanya di `whatsapp-service/` | `3.26.6` (tepat, tanpa `^`) |
 
 Aturan paket:
 
 - Paket baru hanya boleh ditambah bila ada keputusan tertulis. Pasang satu per satu, jalankan test, dan bila tidak kompatibel berhenti; jangan memakai `--ignore-platform-reqs`. Larangan ini juga ada di `AGENTS.md` di akar repo.
 - Manifest memuat paket di luar tabel di atas: `laravel/tinker`, `laravel/sail`, `laravel/pail`, `laravel/pao`, `laravel/chisel` (terpasang tetapi tidak dipakai), dan di npm `tw-animate-css`, `concurrently`, `@rolldown/plugin-babel`, `babel-plugin-react-compiler`. Pencopotan paket yang tidak dipakai adalah pekerjaan kode terpisah (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)).
 - TypeScript tidak dinaikkan melewati versi yang dibawa kit (`^5.7.2`).
-- Paket npm penyambung MySQL untuk service WhatsApp adalah `mysql2` (disetujui, belum dipasang, hanya di `whatsapp-service/`); versinya `[VERIFIKASI saat tiket]`.
+- Paket npm penyambung MySQL untuk service WhatsApp adalah `mysql2` `3.26.6` (tepat, tanpa `^`), hanya di `whatsapp-service/`.
 - Data Table memakai TanStack untuk tabel daftar. Pola, pengecualian, dan konfigurasi per daftar ada di [design/04-components/04-data-table](design/04-components/04-data-table.md).
 - Token font, token warna, dan komponen toast tidak didefinisikan di sini: lihat [design/02-design-tokens](design/02-design-tokens.md) dan [design/04-components/05-overlays-feedback](design/04-components/05-overlays-feedback.md).
 
