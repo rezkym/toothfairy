@@ -212,6 +212,31 @@ describe('BranchOpeningHoursSheet (D-621)', () => {
         ).toBe('time');
     });
 
+    // PK-65b, design/04-components/01-buttons-forms.md §9: empat belas isian jam memakai `TimeInput` bersama (ikon jam, per menit, tanpa ikon bawaan peramban).
+    it('PK-65b: semua isian Jam buka dan Jam tutup berikon Clock, per menit, tanpa ikon bawaan peramban', async () => {
+        fetchMock.mockReturnValue(json(CONFIGURED));
+        renderSheet();
+        await screen.findByLabelText('Senin');
+        const inputs = [
+            ...screen.getAllByLabelText('Jam buka'),
+            ...screen.getAllByLabelText('Jam tutup'),
+        ] as HTMLInputElement[];
+
+        expect(inputs).toHaveLength(14);
+        inputs.forEach((input) => {
+            expect(input.type).toBe('time');
+            expect(input.getAttribute('step')).toBe('60');
+            expect(input.className).toContain(
+                '[&::-webkit-calendar-picker-indicator]:hidden',
+            );
+            expect(
+                input
+                    .parentElement!.querySelector('svg')
+                    ?.getAttribute('class'),
+            ).toContain('lucide-clock');
+        });
+    });
+
     // design/04-components/01-buttons-forms.md §6: nilai yang baru tersimpan lewat tombol memakai kotak centang, bukan saklar.
     it('buka/tutup per hari adalah kotak centang dengan label nama hari, dan tanpa saklar', async () => {
         fetchMock.mockReturnValue(json(CONFIGURED));

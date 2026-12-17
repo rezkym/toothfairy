@@ -107,6 +107,8 @@ beforeEach(function () {
         ['Filter', 'Dibuat pada', 'Senin, 10 November 2036 08.00 WIB'],
         ['Ringkasan', 'Terdaftar', 6], ['Ringkasan', 'Selesai', 3], ['Ringkasan', 'Dibatalkan', 1], ['Ringkasan', 'Terlambat', 1],
         ['Ringkasan', 'Tidak Hadir', 1], ['Ringkasan', 'Pasien baru', 3], ['Ringkasan', 'Kunjungan ulang', 0],
+        // D-763, D-764: kunjungan fixture berjalan 00.00–01.00 UTC (60 menit), dimulai sebelum `ends_at` semua sesi.
+        ['Ringkasan', 'Rata-rata lama pemeriksaan', '60 menit'], ['Ringkasan', 'Diperiksa setelah jam praktik', 0],
         ['Kunjungan per dokter', 'drg. Rina', 3],
         ['Kunjungan per cabang', 'Cabang B', 3],
         ...($treatments ? [['Tindakan terbanyak', 'Tambal', 2], ['Tindakan terbanyak', 'Cabut gigi', 1]] : []),
@@ -182,7 +184,8 @@ it('REPORT-03/06, D-211: filter query diteruskan ke Action, nama filter tertulis
     expect(array_slice($rows, 3, 4))->toBe(($this->rowsOf)([['Filter', 'Cabang', 'Cabang B'], ['Filter', 'Dokter', 'drg. Rina'], ['Filter', 'Status', 'Dibatalkan'], ['Filter', 'Sumber', 'Langsung (petugas)']]))
         ->and(array_slice($rows, 10, 7))->toBe(($this->rowsOf)([['Ringkasan', 'Terdaftar', 0], ['Ringkasan', 'Selesai', 0], ['Ringkasan', 'Dibatalkan', 1], ['Ringkasan', 'Terlambat', 0],
             ['Ringkasan', 'Tidak Hadir', 0], ['Ringkasan', 'Pasien baru', 0], ['Ringkasan', 'Kunjungan ulang', 0]]))
-        ->and(array_slice($rows, 17))->toBe(($this->rowsOf)([['Kunjungan per dokter', 'Belum ada kunjungan selesai pada rentang ini.', null],
+        ->and(array_slice($rows, 17, 2))->toBe(($this->rowsOf)([['Ringkasan', 'Rata-rata lama pemeriksaan', '—'], ['Ringkasan', 'Diperiksa setelah jam praktik', 0]]))
+        ->and(array_slice($rows, 19))->toBe(($this->rowsOf)([['Kunjungan per dokter', 'Belum ada kunjungan selesai pada rentang ini.', null],
             ['Kunjungan per cabang', 'Belum ada kunjungan selesai pada rentang ini.', null], ['Tindakan terbanyak', 'Tidak ada data', null]]));
 });
 
@@ -360,4 +363,40 @@ it('REPORT-10, D-211 (e): sel teks dari data diawali = + - atau @ diberi awalan 
     }
     // Teks biasa dan angka tidak diubah.
     expect($cells->contains('Cabang B'))->toBeTrue()->and($csv[10][2])->toBe('9');
+});
+
+it('D-764, REPORT-06: XLSX menulis jumlah setelah jam praktik sebagai bilangan dan rata-rata sebagai teks "N menit", sama dengan CSV', function () {
+    $csv = ($this->csvRows)(($this->export)($this->staff, 'csv', $this->query)->assertOk()->getContent());
+    $sheet = ($this->xlsxSheet)(($this->export)($this->staff, 'xlsx', $this->query)->assertOk()->getContent());
+
+    expect(array_slice($csv, 17, 2))->toBe(($this->rowsOf)([['Ringkasan', 'Rata-rata lama pemeriksaan', '60 menit'], ['Ringkasan', 'Diperiksa setelah jam praktik', 0]]))
+        ->and(array_slice(($this->rowsOf)($sheet->toArray(null, false, false)), 17, 2))->toBe(array_slice($csv, 17, 2))
+        ->and($sheet->getCell('C18')->getValue())->toBeString()->toBe('60 menit')
+        ->and($sheet->getCell('C19')->getValue())->toBeInt()->toBe(0);
+});
+
+it('D-764: rata-rata 1000 menit atau lebih ditulis dengan pemisah ribuan titik ("1.234 menit") di CSV, XLSX, dan PDF', function () {
+    $appointment = ($this->appointment)('2036-11-10 02:00:00', [], $this->foreign);
+    Visit::factory()->for($appointment)->create(['started_at' => '2036-11-09 03:00:00', 'finished_at' => CarbonImmutable::parse('2036-11-09 03:00:00', 'UTC')->addMinutes(1234)]);
+    $query = [...$this->query, 'doctor_id' => $this->foreign->doctor_id];
+    $expected = ($this->rowsOf)([['Ringkasan', 'Rata-rata lama pemeriksaan', '1.234 menit'], ['Ringkasan', 'Diperiksa setelah jam praktik', 0]]);
+
+    $csv = ($this->csvRows)(($this->export)($this->superadmin, 'csv', $query)->assertOk()->getContent());
+    $xlsx = ($this->xlsxRows)(($this->export)($this->superadmin, 'xlsx', $query)->assertOk()->getContent());
+    expect(array_slice($csv, 17, 2))->toBe($expected)->and(array_slice($xlsx, 17, 2))->toBe($expected);
+
+    ($this->export)($this->superadmin, 'pdf', $query)->assertOk();
+    $this->view('pdf.operational-report', $this->captured)->assertSeeInOrder(['Rata-rata lama pemeriksaan', '1.234 menit', 'Diperiksa setelah jam praktik', '0']);
+});
+
+it('D-764, design/05-ux-writing.md §15.3: PDF memuat kedua angka waktu praktik berurutan dan menaruh "60 menit" serta "—" di sel angka rata kanan', function () {
+    ($this->export)($this->staff, 'pdf', $this->query)->assertOk();
+    $withData = (string) $this->view('pdf.operational-report', $this->captured);
+    expect($withData)->toMatch('/<td[^>]*class="number"[^>]*>\s*60 menit\s*<\/td>/')->toMatch('/<td[^>]*class="number"[^>]*>\s*0\s*<\/td>/');
+    $this->view('pdf.operational-report', $this->captured)
+        ->assertSeeInOrder(['Kunjungan ulang', '0', 'Rata-rata lama pemeriksaan', '60 menit', 'Diperiksa setelah jam praktik', '0', 'Kunjungan per dokter']);
+
+    ($this->export)($this->staff, 'pdf', [...$this->query, 'status' => 'cancelled'])->assertOk();
+    expect((string) $this->view('pdf.operational-report', $this->captured))
+        ->toMatch('/<td>\s*Rata-rata lama pemeriksaan\s*<\/td>\s*<td[^>]*class="number"[^>]*>\s*—\s*<\/td>/');
 });

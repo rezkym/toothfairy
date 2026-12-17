@@ -20,10 +20,17 @@ const QUOTA_DIALOG_SETTLED = '() => { const dialog = document.querySelector(\'[d
 const QUOTA_TABLE_LAYOUT = '() => { const table = document.querySelector(\'[data-test="session-quota-table"]\'); const wrapper = table.closest(\'.\\\\@container\') ?? table.parentElement; const thead = table.querySelector("thead"); const folded = [...table.querySelectorAll("th")].filter((th) => th.querySelector(".sr-only") === null).filter((th) => { const range = document.createRange(); range.selectNodeContents(th); return range.getClientRects().length > 1; }).map((th) => th.textContent); const nameLines = Math.max(...[...table.querySelectorAll("tbody tr")].map((row) => { const range = document.createRange(); range.selectNodeContents(row.querySelector("td p")); return range.getClientRects().length; })); return { nameLines, containerWidth: Math.round(wrapper.getBoundingClientRect().width), theadHidden: getComputedStyle(thead).position === "absolute", foldedHeads: folded }; }';
 
 /**
- * Per baris tabel kuota: jumlah baris teks sel "Terakhir diubah" (kelompok rect Range yang tingginya berbeda lebih dari 3 px), jumlah baris bagian tanggal-jam di dalamnya
- * (dicari lewat pola teks, bukan lewat kelas), dan apakah tombol Ubah serta judul kolom angka tetap satu baris. Hanya bermakna di bentuk tabel (kolom 4 = Terakhir diubah).
+ * Per baris tabel kuota: letak keterangan perubahan (elemen `[data-test^="session-quota-updated-"]` di bawah nama cabang, sel yang sama), jumlah baris nama cabang,
+ * jumlah baris bagian tanggal-jam di dalam keterangan (dicari lewat pola teks, bukan lewat kelas), dan apakah tombol Ubah tetap satu baris; juga lebar tiap judul kolom
+ * dan apakah judul kolom angka terlipat. Hanya bermakna di bentuk tabel (4 kolom: Cabang, Kuota awal, Batas maksimal, Aksi).
  */
-const QUOTA_UPDATED_CELLS = '() => { const lines = (range) => { const tops = []; for (const rect of range.getClientRects()) { if (rect.height > 0 && !tops.some((top) => Math.abs(top - rect.top) <= 3)) { tops.push(rect.top); } } return tops.length; }; const table = document.querySelector(\'[data-test="session-quota-table"]\'); const rows = [...table.querySelectorAll("tbody tr")].map((row) => { const cell = row.querySelectorAll("td")[3]; const whole = document.createRange(); whole.selectNodeContents(cell); const match = cell.textContent.match(/\\d{1,2} \\w{3} \\d{4}, \\d{2}\\.\\d{2}/); let dateLines = 0; let dateOnLast = false; let dateWidth = 0; if (match !== null) { const start = match.index; const end = start + match[0].length; const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT); const range = document.createRange(); let offset = 0; let node; while ((node = walker.nextNode()) !== null) { const next = offset + node.length; if (start >= offset && start < next) { range.setStart(node, start - offset); } if (end > offset && end <= next) { range.setEnd(node, end - offset); } offset = next; } dateLines = lines(range); dateWidth = range.getBoundingClientRect().width; const lastTop = Math.max(...[...whole.getClientRects()].filter((rect) => rect.height > 0).map((rect) => rect.top)); dateOnLast = [...range.getClientRects()].every((rect) => rect.top >= lastTop - 3); } const button = row.querySelector("button"); const buttonRange = document.createRange(); buttonRange.selectNodeContents(button); const style = getComputedStyle(cell); return { text: cell.textContent, lines: lines(whole), dateLines, dateOnLast, dateWidth, cellWidth: cell.getBoundingClientRect().width, cellPadX: parseFloat(style.paddingLeft) + parseFloat(style.paddingRight), buttonLines: lines(buttonRange) }; }); const heads = [...table.querySelectorAll("th")].filter((th) => th.querySelector(".sr-only") === null).map((th) => { const range = document.createRange(); range.selectNodeContents(th); return { text: th.textContent, lines: lines(range) }; }); const wrapper = table.closest(\'.\\\\@container\') ?? table.parentElement; const frame = table.closest(\'[data-slot="table-frame"]\') ?? table; return { containerWidth: Math.round(wrapper.getBoundingClientRect().width), frameScrolls: frame.scrollWidth > frame.clientWidth, theadHidden: getComputedStyle(table.querySelector("thead")).position === "absolute", rows, heads }; }';
+const QUOTA_UPDATED_NOTES = '() => { const lines = (range) => { const tops = []; for (const rect of range.getClientRects()) { if (rect.height > 0 && !tops.some((top) => Math.abs(top - rect.top) <= 3)) { tops.push(rect.top); } } return tops.length; }; const table = document.querySelector(\'[data-test="session-quota-table"]\'); const rows = [...table.querySelectorAll("tbody tr")].map((row) => { const note = row.querySelector(\'[data-test^="session-quota-updated-"]\'); const name = row.querySelector("td p"); const nameRange = document.createRange(); nameRange.selectNodeContents(name); const whole = document.createRange(); whole.selectNodeContents(note); const match = note.textContent.match(/\\d{1,2} \\w{3} \\d{4}, \\d{2}\\.\\d{2}/); let dateLines = 0; if (match !== null) { const start = match.index; const end = start + match[0].length; const walker = document.createTreeWalker(note, NodeFilter.SHOW_TEXT); const range = document.createRange(); let offset = 0; let node; while ((node = walker.nextNode()) !== null) { const next = offset + node.length; if (start >= offset && start < next) { range.setStart(node, start - offset); } if (end > offset && end <= next) { range.setEnd(node, end - offset); } offset = next; } dateLines = lines(range); } const button = row.querySelector("button"); const buttonRange = document.createRange(); buttonRange.selectNodeContents(button); const nameBox = name.getBoundingClientRect(); const noteBox = note.getBoundingClientRect(); return { name: name.textContent, text: note.textContent, sameCell: note.closest("td") === name.closest("td"), nameBottom: nameBox.bottom, noteTop: noteBox.top, leftDiff: Math.abs(noteBox.left - nameBox.left), nameLines: lines(nameRange), noteLines: lines(whole), dateLines, buttonLines: lines(buttonRange) }; }); const heads = [...table.querySelectorAll("th")].filter((th) => th.querySelector(".sr-only") === null).map((th) => { const range = document.createRange(); range.selectNodeContents(th); return { text: th.textContent, lines: lines(range), width: th.getBoundingClientRect().width }; }); const wrapper = table.closest(\'.\\\\@container\') ?? table.parentElement; const frame = table.closest(\'[data-slot="table-frame"]\') ?? table; return { containerWidth: Math.round(wrapper.getBoundingClientRect().width), frameScrolls: frame.scrollWidth > frame.clientWidth, theadHidden: getComputedStyle(table.querySelector("thead")).position === "absolute", rows, heads }; }';
+
+/**
+ * Letak teks tiap baris tabel kuota di bentuk kartu atau tabel, dicari lewat teks (nama cabang, "Kuota awal", "Batas maksimal", "Diubah …" atau "Belum pernah diubah"),
+ * bukan lewat urutan `td`: bagian atas dan tepi kiri tiap teks, tepi kiri dan kanan tombol Ubah, dan tepi bawah serta atas baris.
+ */
+const QUOTA_TEXT_POSITIONS = '() => { const table = document.querySelector(\'[data-test="session-quota-table"]\'); const find = (row, test) => { const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT); let node; while ((node = walker.nextNode()) !== null) { if (node.parentElement.closest("button") === null && test(node.data.trim())) { const range = document.createRange(); range.selectNodeContents(node); const box = range.getBoundingClientRect(); return { top: box.top, bottom: box.bottom, left: box.left }; } } return null; }; return { theadHidden: getComputedStyle(table.querySelector("thead")).position === "absolute", rows: [...table.querySelectorAll("tbody tr")].map((row) => { const box = row.getBoundingClientRect(); const button = row.querySelector("button").getBoundingClientRect(); const name = row.querySelector("td p").textContent; return { name, rowTop: box.top, rowBottom: box.bottom, rowRight: box.right, nameText: find(row, (text) => text === name), initial: find(row, (text) => text.startsWith("Kuota awal")), max: find(row, (text) => text.startsWith("Batas maksimal")), note: find(row, (text) => text.startsWith("Diubah") || text.startsWith("Belum pernah diubah")), buttonLeft: button.left, buttonRight: button.right }; }) }; }';
 
 /** Dua cabang: Alpha (kuota 5/10 tersimpan) dan Beta (tanpa baris, jadi bawaan 5/10); aktor = Superadmin atau Admin cabang Alpha. */
 function settingFixture(string $role = 'superadmin'): array
@@ -62,7 +69,7 @@ function settingBox(string $selector, string $property): string
     return "() => Math.round(document.querySelector('{$selector}').getBoundingClientRect().{$property})";
 }
 
-/** Teks sel angka baris tabel kuota (urutan kolom: Cabang, Kuota awal, Batas maksimal, Terakhir diubah, Aksi), tanpa spasi tepi dan tanpa label yang disembunyikan di bentuk tabel; tidak ikut mencocokkan jam atau tanggal di sel "Terakhir diubah". */
+/** Teks sel angka baris tabel kuota (urutan kolom: Cabang, Kuota awal, Batas maksimal, Aksi), tanpa spasi tepi dan tanpa label yang disembunyikan di bentuk tabel; tidak ikut mencocokkan keterangan perubahan di sel Cabang. */
 function quotaCellText(Branch $branch, string $column): string
 {
     $index = ['initial' => 1, 'max' => 2][$column];
@@ -249,39 +256,81 @@ it('NFR-01, design/04-components/01-buttons-forms.md §1, design/03-layout-navig
     }
 });
 
-it('domains/11-admin-settings/ui.md §1.B, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir (ruang utama untuk kolom identitas), design/04-components/04-data-table.md §Layout container: di 1280 dan 1440 px tabel kuota tanpa scroll horizontal, tanggal-jam "Terakhir diubah" satu baris utuh di baris terakhir, dan kolom itu hanya selebar tanggal-jam ditambah padding sel sehingga sisa lebar jatuh ke kolom Cabang (T7, T10)', function () {
+it('D-760, domains/11-admin-settings/ui.md §2, design/04-components/04-data-table.md §Layout container: di 1280 dan 1440 px tabel kuota tanpa scroll horizontal, keterangan perubahan di bawah nama cabang dengan tepi kiri sama, tanggal-jam satu baris, nama cabang paling banyak dua baris, dan kolom Cabang paling lebar (T7, T10)', function () {
     [$alpha, $beta, $actor] = settingFixture();
     $actor->update(['name' => 'Superadmin Demo']);
     $alpha->update(['name' => 'Cabang Utama Kota Padang']);
     $long = User::factory()->withCurrentConsent()->create(['name' => 'Muhammad Rizki Pratama Nugraha Siregar']);
     $third = Branch::factory()->create(['name' => 'Cabang Bukittinggi Aur Kuning Plaza Jam Gadang']);
+    $fourth = Branch::factory()->create(['name' => 'Klinik Gigi Dr. Edrizal Anis Cabang Padang Pariaman']);
     BranchSessionQuota::query()->where('branch_id', $alpha->id)->update(['updated_by_user_id' => $actor->id, 'updated_at' => now()]);
     BranchSessionQuota::factory()->create(['branch_id' => $third->id, 'initial_capacity' => 8, 'max_capacity' => 25, 'updated_by_user_id' => $long->id, 'updated_at' => now()]);
+    BranchSessionQuota::factory()->create(['branch_id' => $fourth->id, 'initial_capacity' => 7, 'max_capacity' => 12, 'updated_by_user_id' => $long->id, 'updated_at' => now()]);
 
     $page = visit('/admin/settings');
 
     foreach ([1280, 1440] as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
-        $layout = $page->script(QUOTA_UPDATED_CELLS);
+        $layout = $page->script(QUOTA_UPDATED_NOTES);
 
         expect($layout['theadHidden'])->toBeFalse("lebar {$width}: panel {$layout['containerWidth']} px harus berbentuk tabel")
             ->and($page->script(settingHorizontalScroll()))->toBeFalse("lebar {$width}: scroll horizontal halaman")
-            ->and($layout['frameScrolls'])->toBeFalse("lebar {$width}: scroll horizontal di bingkai tabel");
+            ->and($layout['frameScrolls'])->toBeFalse("lebar {$width}: scroll horizontal di bingkai tabel")
+            ->and(array_column($layout['heads'], 'text'))->toBe(['Cabang', 'Kuota awal', 'Batas maksimal'], "lebar {$width}: kolom tabel");
         foreach (array_filter($layout['heads'], fn ($head) => in_array($head['text'], ['Kuota awal', 'Batas maksimal'], true)) as $head) {
             expect($head['lines'])->toBe(1, "lebar {$width}: judul kolom \"{$head['text']}\" terlipat");
         }
+        $widest = max(array_column($layout['heads'], 'width'));
+        expect($layout['heads'][0]['width'])->toBe($widest, "lebar {$width}: kolom Cabang bukan kolom terlebar (panel {$layout['containerWidth']} px)");
 
         foreach ($layout['rows'] as $row) {
-            expect($row['buttonLines'])->toBe(1, "lebar {$width}: tombol Ubah terlipat");
+            expect($row['buttonLines'])->toBe(1, "lebar {$width}: tombol Ubah terlipat")
+                ->and($row['sameCell'])->toBeTrue("lebar {$width}: keterangan \"{$row['text']}\" tidak di sel yang sama dengan {$row['name']}")
+                ->and($row['noteTop'])->toBeGreaterThanOrEqual($row['nameBottom'], "lebar {$width}: keterangan {$row['name']} tidak di bawah nama")
+                ->and($row['leftDiff'])->toBeLessThanOrEqual(1, "lebar {$width}: tepi kiri keterangan {$row['name']} berbeda {$row['leftDiff']} px dari nama")
+                ->and($row['nameLines'])->toBeLessThanOrEqual(2, "lebar {$width}: nama \"{$row['name']}\" {$row['nameLines']} baris (panel {$layout['containerWidth']} px)");
             if (str_contains($row['text'], 'Diubah')) {
-                expect($row['dateLines'])->toBe(1, "lebar {$width}: tanggal-jam terpotong di \"{$row['text']}\" (panel {$layout['containerWidth']} px)")
-                    ->and($row['dateOnLast'])->toBeTrue("lebar {$width}: tanggal-jam bukan di baris terakhir \"{$row['text']}\"");
-                // Kolom hanya selebar yang dibutuhkan tanggal-jam satu baris (isi + padding horizontal sel + 4 px); sisanya milik kolom Cabang.
-                $needed = $row['dateWidth'] + $row['cellPadX'] + 4;
-                expect($row['cellWidth'])->toBeLessThanOrEqual($needed, "lebar {$width}: kolom \"Terakhir diubah\" {$row['cellWidth']} px lebih lebar dari kebutuhan {$needed} px (panel {$layout['containerWidth']} px)");
+                expect($row['dateLines'])->toBe(1, "lebar {$width}: tanggal-jam terpotong di \"{$row['text']}\" (panel {$layout['containerWidth']} px)");
             }
             if (str_contains($row['text'], 'Belum pernah diubah')) {
-                expect($row['lines'])->toBeLessThanOrEqual(2, "lebar {$width}: Belum pernah diubah lebih dari dua baris");
+                expect($row['noteLines'])->toBe(1, "lebar {$width}: Belum pernah diubah lebih dari satu baris");
+            }
+        }
+    }
+});
+
+it('D-760, domains/11-admin-settings/ui.md §2, design/03-layout-navigation.md §6: bentuk kartu di 390 dan 768 px berurutan nama, Kuota awal, Batas maksimal, keterangan perubahan, rata kiri dengan tombol Ubah di kanan; di 1440 px tabel dengan keterangan di atas baris berikutnya', function () {
+    [$alpha, , $actor] = settingFixture();
+    $alpha->update(['name' => 'Klinik Gigi Dr. Edrizal Anis Cabang Padang Pariaman']);
+    BranchSessionQuota::query()->where('branch_id', $alpha->id)->update(['updated_by_user_id' => $actor->id, 'updated_at' => now()]);
+
+    $page = visit('/admin/settings');
+
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $layout = $page->script(QUOTA_TEXT_POSITIONS);
+
+        expect($page->script(settingHorizontalScroll()))->toBeFalse("lebar {$width}: scroll horizontal halaman")
+            ->and($layout['theadHidden'])->toBe($width < 1024, "lebar {$width}: bentuk kartu atau tabel tidak sesuai");
+        foreach ($layout['rows'] as $index => $row) {
+            foreach (['nameText', 'initial', 'max', 'note'] as $part) {
+                expect($row[$part])->not->toBeNull("lebar {$width}: teks {$part} baris {$row['name']} tidak ditemukan");
+            }
+            if ($layout['theadHidden']) {
+                expect($row['nameText']['top'])->toBeLessThan($row['initial']['top'], "lebar {$width}: nama di atas Kuota awal {$row['name']}")
+                    ->and($row['initial']['top'])->toBeLessThan($row['max']['top'], "lebar {$width}: Kuota awal di atas Batas maksimal {$row['name']}")
+                    ->and($row['max']['top'])->toBeLessThan($row['note']['top'], "lebar {$width}: Batas maksimal di atas keterangan {$row['name']}")
+                    ->and(abs($row['initial']['left'] - $row['nameText']['left']))->toBeLessThanOrEqual(1, "lebar {$width}: Kuota awal tidak rata kiri dengan nama {$row['name']}")
+                    ->and(abs($row['max']['left'] - $row['nameText']['left']))->toBeLessThanOrEqual(1, "lebar {$width}: Batas maksimal tidak rata kiri dengan nama {$row['name']}")
+                    ->and(abs($row['note']['left'] - $row['nameText']['left']))->toBeLessThanOrEqual(1, "lebar {$width}: keterangan tidak rata kiri dengan nama {$row['name']}")
+                    ->and($row['buttonLeft'])->toBeGreaterThan($row['nameText']['left'], "lebar {$width}: tombol Ubah tidak di kanan {$row['name']}")
+                    ->and($row['buttonRight'])->toBeLessThanOrEqual($row['rowRight'], "lebar {$width}: tombol Ubah keluar baris {$row['name']}");
+            } else {
+                expect($row['note']['top'])->toBeGreaterThanOrEqual($row['nameText']['bottom'], "lebar {$width}: keterangan di bawah nama {$row['name']}")
+                    ->and($row['note']['bottom'])->toBeLessThanOrEqual($row['rowBottom'], "lebar {$width}: keterangan di dalam baris {$row['name']}");
+                if (isset($layout['rows'][$index + 1])) {
+                    expect($row['note']['bottom'])->toBeLessThanOrEqual($layout['rows'][$index + 1]['rowTop'], "lebar {$width}: keterangan di atas baris berikutnya {$row['name']}");
+                }
             }
         }
     }

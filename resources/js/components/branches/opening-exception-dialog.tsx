@@ -5,6 +5,7 @@ import type {
     OpeningBranch,
     OpeningException,
 } from '@/components/branches/opening-hours-types';
+import { DateField } from '@/components/date-field';
 import { errorProps, FocusFirstError } from '@/components/form-sheet';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
@@ -17,6 +18,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { TimeInput } from '@/components/time-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
@@ -40,11 +42,13 @@ type Kind = 'closed' | 'open';
  */
 function ExceptionBody({
     branch,
+    timezone,
     exception,
     onOpenChange,
     onSaved,
 }: {
     branch: OpeningBranch;
+    timezone: string;
     exception: OpeningException | null;
     onOpenChange: (open: boolean) => void;
     onSaved: () => void;
@@ -115,14 +119,12 @@ function ExceptionBody({
             </DialogHeader>
 
             <div className="grid gap-2">
-                <Label htmlFor="date">Tanggal</Label>
-                <Input
+                <DateField
                     id="date"
-                    name="date"
-                    type="date"
+                    label="Tanggal"
+                    timeZone={timezone}
                     value={date}
-                    onChange={(event) => setDate(event.target.value)}
-                    className="bg-card"
+                    onChange={setDate}
                     {...errorProps(errors, 'date')}
                 />
                 <InputError id="date-error" message={errors.date} />
@@ -161,27 +163,25 @@ function ExceptionBody({
                 <div className="grid grid-cols-2 gap-3">
                     <div className="grid gap-2">
                         <Label htmlFor="opens_at">Jam buka</Label>
-                        <Input
+                        <TimeInput
                             id="opens_at"
                             name="opens_at"
-                            type="time"
                             value={opensAt}
                             onChange={(event) => setOpensAt(event.target.value)}
-                            className="bg-card tabular-nums"
+                            className="bg-card"
                             {...errorProps(errors, 'opens_at', 'opens_at-help')}
                         />
                     </div>
                     <div className="grid gap-2">
                         <Label htmlFor="closes_at">Jam tutup</Label>
-                        <Input
+                        <TimeInput
                             id="closes_at"
                             name="closes_at"
-                            type="time"
                             value={closesAt}
                             onChange={(event) =>
                                 setClosesAt(event.target.value)
                             }
-                            className="bg-card tabular-nums"
+                            className="bg-card"
                             {...errorProps(errors, 'closes_at')}
                         />
                     </div>
@@ -259,6 +259,7 @@ function ExceptionBody({
  */
 export function OpeningExceptionDialog({
     branch,
+    timezone,
     exception,
     open,
     onOpenChange,
@@ -266,6 +267,8 @@ export function OpeningExceptionDialog({
     onCloseAutoFocus,
 }: {
     branch: OpeningBranch;
+    /** Zona waktu cabang (`branch.timezone` milik sheet jam buka): menentukan "hari ini" di kalender tanggal. */
+    timezone: string;
     exception: OpeningException | null;
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -281,6 +284,7 @@ export function OpeningExceptionDialog({
             >
                 <ExceptionBody
                     branch={branch}
+                    timezone={timezone}
                     exception={exception}
                     onOpenChange={onOpenChange}
                     onSaved={onSaved}

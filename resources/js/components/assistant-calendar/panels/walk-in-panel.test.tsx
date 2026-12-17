@@ -29,6 +29,7 @@ const router = vi.hoisted(() => ({
 
 vi.mock('@inertiajs/react', () => ({
     router,
+    usePage: () => ({ props: { clinicTimezone: 'Asia/Jakarta' } }),
     Link: ({ href, children, ...rest }: { href: string; children: never }) => (
         <a href={href} {...rest}>
             {children}
@@ -103,6 +104,14 @@ let storeResponse: () => Promise<Response>;
 let fetchMock: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            observe(): void {}
+            unobserve(): void {}
+            disconnect(): void {}
+        },
+    );
     document.cookie = 'XSRF-TOKEN=token-abc';
     storeResponse = async () => jsonResponse(BOOKING, 201);
     fetchMock = vi.fn((url: string, init?: RequestInit) => {
@@ -124,6 +133,22 @@ afterEach(() => {
     vi.unstubAllGlobals();
     vi.clearAllMocks();
 });
+
+/** Tanggal lahir 2 Mei 1980 lewat kalender (dropdown tahun dan bulan, lalu klik hari); popover tampil di luar panel, jadi dicari lewat `screen`. */
+function pickBirthDate(button: HTMLElement): void {
+    fireEvent.click(button);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Pilih tahun' }), {
+        target: { value: '1980' },
+    });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Pilih bulan' }), {
+        target: { value: '4' },
+    });
+    fireEvent.click(
+        screen.getAllByRole('button', {
+            name: /(^|, )2 Mei 1980(,|$)/,
+        })[0],
+    );
+}
 
 function panel(): HTMLElement {
     return panelElement('walk-in') as HTMLElement;
@@ -428,7 +453,7 @@ async function submitSimilar(reason: 'nik' | 'identity') {
     fill('Nama lengkap', 'Siti Aminah');
     fill('Nomor HP', '081399990000');
     fill('NIK (opsional)', '1371010101800001');
-    fill('Tanggal lahir (opsional)', '1980-05-02');
+    pickBirthDate(within(panel()).getByLabelText('Tanggal lahir (opsional)'));
     fireEvent.click(
         within(panel()).getByLabelText('Identitas pasien sudah dicek'),
     );

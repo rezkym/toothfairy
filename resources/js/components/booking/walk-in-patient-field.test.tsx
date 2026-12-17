@@ -15,11 +15,17 @@ import {
 } from 'vite-plus/test';
 
 import { WalkInPatientField } from '@/components/booking/walk-in-patient-field';
+import { stubMatchMedia } from '@/hooks/stub-match-media';
 import type {
     WalkInNewPatient,
     WalkInPatient,
     WalkInPatientMode,
 } from '@/components/booking/walk-in-patient-field';
+
+vi.mock('@inertiajs/react', () => ({
+    // Zona klinik untuk "hari ini" di isian Tanggal lahir (PK-65b); Makassar sudah Jumat 18 Desember saat Jakarta masih Kamis 17.
+    usePage: () => ({ props: { clinicTimezone: 'Asia/Makassar' } }),
+}));
 
 // Harapan dari domains/04-booking/ui.md §2.6 (petugas: kolom cari + hasil baris + "Pasien baru": akun sementara / tanpa
 // akun / tambah ke akun keluarga), kontrak JSON pencarian D-128 (domains/04-booking/backend.md §5: q min 2, `{data: [...]}`,
@@ -68,9 +74,22 @@ const fetchMock = vi.fn();
 
 beforeEach(() => {
     vi.stubGlobal('fetch', fetchMock);
+    stubMatchMedia();
+    // 2026-12-17 20:00 UTC = Jumat 18 Desember 2026 04.00 WITA.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-17T20:00:00Z'));
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            observe(): void {}
+            unobserve(): void {}
+            disconnect(): void {}
+        },
+    );
 });
 
 afterEach(() => {
+    vi.useRealTimers();
     cleanup();
     fetchMock.mockReset();
     vi.unstubAllGlobals();
@@ -88,6 +107,7 @@ function renderField(
         selectedPatient: WalkInPatient | null;
         mode: WalkInPatientMode;
         newPatient: WalkInNewPatient;
+        errors: Record<string, string>;
         onSelectPatient: (patient: WalkInPatient) => void;
         onChangePatient: () => void;
         onModeChange: (mode: WalkInPatientMode) => void;
@@ -99,7 +119,7 @@ function renderField(
             selectedPatient={overrides.selectedPatient ?? null}
             mode={overrides.mode ?? 'existing'}
             newPatient={overrides.newPatient ?? EMPTY_NEW}
-            errors={{}}
+            errors={overrides.errors ?? {}}
             familyRelationships={RELATIONSHIPS}
             onSelectPatient={overrides.onSelectPatient ?? (() => {})}
             onChangePatient={overrides.onChangePatient ?? (() => {})}
@@ -329,10 +349,12 @@ describe('WalkInPatientField pasien baru (domains/04-booking/spec.md §4.8, D-12
             const nik = screen.getByLabelText('NIK (opsional)');
             const birthDate = screen.getByLabelText('Tanggal lahir (opsional)');
             expect(nik.getAttribute('inputmode')).toBe('numeric');
-            expect(birthDate.getAttribute('type')).toBe('date');
+            expect(birthDate.tagName).toBe('BUTTON');
+            expect(birthDate.id).toBe('walk-in-birth-date');
+            expect(birthDate.textContent).toBe('Pilih tanggal');
 
             fireEvent.change(nik, { target: { value: '1371010101800001' } });
-            fireEvent.change(birthDate, { target: { value: '1980-05-02' } });
+            pickBirthDate(birthDate);
             expect(onNewPatientChange).toHaveBeenCalledWith({
                 nik: '1371010101800001',
             });
@@ -393,5 +415,140 @@ describe('WalkInPatientField terkunci (domains/04-booking/ui.md §2.1, D-143)', 
             screen.queryByRole('button', { name: 'Pasien baru' }),
         ).toBeNull();
         expect(screen.queryByLabelText('Cari pasien')).toBeNull();
+    });
+});
+
+/** Tanggal lahir 2 Mei 1980 lewat kalender (dropdown tahun dan bulan, lalu klik hari); popover tampil di luar panel, jadi dicari lewat `screen`. */
+function pickBirthDate(button: HTMLElement): void {
+    fireEvent.click(button);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Pilih tahun' }), {
+        target: { value: '1980' },
+    });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Pilih bulan' }), {
+        target: { value: '4' },
+    });
+    fireEvent.click(
+        screen.getAllByRole('button', {
+            name: /(^|, )2 Mei 1980(,|$)/,
+        })[0],
+    );
+}
+
+function birthButton(): HTMLButtonElement {
+    return document.getElementById('walk-in-birth-date') as HTMLButtonElement;
+}
+
+function dayButton(label: string): HTMLButtonElement {
+    return screen.getAllByRole('button', {
+        name: new RegExp(`(^|, )${label}(,|$)`),
+    })[0] as HTMLButtonElement;
+}
+
+// PK-65b, design/04-components/01-buttons-forms.md §9 dan D-761, domains/04-booking/ui.md §2.6: "Tanggal lahir (opsional)" pasien baru petugas adalah
+// `DateField` terkendali dengan zona klinik, opsional ("Hapus tanggal"), tanpa batas baru, dengan pilihan bulan dan tahun (1900 sampai tahun berjalan).
+describe('WalkInPatientField isian Tanggal lahir (PK-65b)', () => {
+    it('PK-65b: tombol kalender ber-id walk-in-birth-date, label persis "Tanggal lahir (opsional)", teks "Pilih tanggal" saat kosong', () => {
+        renderField({ mode: 'offline' });
+
+        expect(birthButton().tagName).toBe('BUTTON');
+        expect(
+            document.querySelector('label[for="walk-in-birth-date"]')
+                ?.textContent,
+        ).toBe('Tanggal lahir (opsional)');
+        expect(
+            document.querySelector('label[for="walk-in-birth-date"] span')
+                ?.className,
+        ).toContain('text-muted-foreground');
+        expect(birthButton().textContent).toBe('Pilih tanggal');
+        expect(document.querySelector('input[type="date"]')).toBeNull();
+    });
+
+    it('PK-65b: nilai dari pemanggil tampil "d MMM yyyy"', () => {
+        renderField({
+            mode: 'offline',
+            newPatient: { ...EMPTY_NEW, birth_date: '1980-05-02' },
+        });
+
+        expect(birthButton().textContent).toBe('2 Mei 1980');
+    });
+
+    it('PK-65b: lompat tahun lewat dropdown "Pilih tahun" (1900 sampai tahun berjalan) lalu klik hari mengirim Y-m-d', () => {
+        const onNewPatientChange = vi.fn();
+        renderField({ mode: 'offline', onNewPatientChange });
+
+        fireEvent.click(birthButton());
+        const years = [
+            ...screen
+                .getByRole('combobox', { name: 'Pilih tahun' })
+                .querySelectorAll('option'),
+        ].map((option) => option.textContent);
+
+        expect(years[0]).toBe('1900');
+        expect(years[years.length - 1]).toBe('2026');
+
+        fireEvent.change(
+            screen.getByRole('combobox', { name: 'Pilih tahun' }),
+            { target: { value: '1958' } },
+        );
+        fireEvent.click(dayButton('14 Desember 1958'));
+
+        expect(onNewPatientChange).toHaveBeenCalledWith({
+            birth_date: '1958-12-14',
+        });
+    });
+
+    it('PK-65b: opsional: "Hapus tanggal" mengosongkan nilai jadi string kosong', () => {
+        const onNewPatientChange = vi.fn();
+        renderField({
+            mode: 'family_member',
+            newPatient: { ...EMPTY_NEW, birth_date: '1980-05-02' },
+            onNewPatientChange,
+        });
+
+        fireEvent.click(birthButton());
+        fireEvent.click(screen.getByText('Hapus tanggal'));
+
+        expect(onNewPatientChange).toHaveBeenCalledWith({ birth_date: '' });
+    });
+
+    it('PK-65b: tanpa batas baru: tanggal sesudah hari ini di tahun berjalan tetap bisa dipilih (server penentu)', () => {
+        renderField({ mode: 'offline' });
+
+        fireEvent.click(birthButton());
+
+        expect(dayButton('31 Desember 2026').disabled).toBe(false);
+    });
+
+    it('PK-65b: "hari ini" kalender mengikuti zona klinik (Makassar: Jumat 18, bukan Kamis 17)', () => {
+        renderField({ mode: 'offline' });
+
+        fireEvent.click(birthButton());
+
+        expect(
+            document
+                .querySelector('td[data-today="true"]')
+                ?.getAttribute('data-day'),
+        ).toBe('2026-12-18');
+    });
+
+    it('PK-65b: galat birth_date memberi aria-invalid dan aria-describedby ke pesan di bawah isian', () => {
+        renderField({
+            mode: 'offline',
+            errors: { birth_date: 'Tanggal lahir tidak valid.' },
+        });
+
+        expect(birthButton().getAttribute('aria-invalid')).toBe('true');
+        expect(birthButton().getAttribute('aria-describedby')).toBe(
+            'walk-in-birth-date-error',
+        );
+        expect(
+            document.getElementById('walk-in-birth-date-error')?.textContent,
+        ).toBe('Tanggal lahir tidak valid.');
+    });
+
+    it('PK-65b: akun sementara tidak menampilkan isian Tanggal lahir', () => {
+        renderField({ mode: 'temporary_account' });
+
+        expect(birthButton()).toBeNull();
     });
 });

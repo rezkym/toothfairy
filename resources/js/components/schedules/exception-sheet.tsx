@@ -1,5 +1,6 @@
-import { Form } from '@inertiajs/react';
+import { Form, usePage } from '@inertiajs/react';
 import PracticeScheduleController from '@/actions/App/Http/Controllers/Staff/PracticeScheduleController';
+import { DateField } from '@/components/date-field';
 import {
     errorProps,
     FocusFirstError,
@@ -44,6 +45,8 @@ export function ExceptionSheet({
     onCloseAutoFocus: (event: Event) => void;
     onSuccess: () => void;
 }) {
+    // Cabang dipilih di dalam sheet ini, jadi "hari ini" di kalender memakai zona klinik; server tetap menentukan tanggal yang sah.
+    const { clinicTimezone } = usePage().props;
     const form = exception
         ? PracticeScheduleController.updateException.form(exception.id)
         : PracticeScheduleController.storeException.form();
@@ -92,13 +95,12 @@ export function ExceptionSheet({
                             )}
 
                             <div className="grid gap-2">
-                                <Label htmlFor="date">Tanggal</Label>
-                                <Input
+                                <DateField
                                     id="date"
                                     name="date"
-                                    type="date"
+                                    label="Tanggal"
+                                    timeZone={clinicTimezone}
                                     defaultValue={exception?.date}
-                                    className="bg-card tabular-nums"
                                     {...errorProps(errors, 'date')}
                                 />
                                 <InputError

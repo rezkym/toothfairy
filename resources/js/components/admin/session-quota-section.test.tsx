@@ -54,7 +54,7 @@ afterEach(() => {
 
 // PK-29, D-624, D-625 (domains/11-admin-settings/ui.md §1.B, §2.B; design/04-components/01-buttons-forms.md §5, design/06-accessibility.md §Nama
 // aksesibel, field, dan perubahan dinamis): seksi "Kuota per cabang" — Data Table penuh tanpa cari dan paginasi, kolom Cabang, Kuota awal,
-// Batas maksimal, Terakhir diubah, Aksi (judul hanya untuk pembaca layar); tombol "Terapkan ke semua cabang" hanya bila diizinkan;
+// Batas maksimal, Aksi (judul hanya untuk pembaca layar) dengan keterangan perubahan di bawah nama cabang (D-760); tombol "Terapkan ke semua cabang" hanya bila diizinkan;
 // dialog Ubah/Terapkan dengan galat lalu bantuan di aria-describedby.
 const ROWS: SessionQuotaRow[] = [
     {
@@ -88,11 +88,11 @@ function renderSection(canApplyToAll = true, rows = ROWS) {
     );
 }
 
-/** Sel "Terakhir diubah" (kolom ke-4) pada baris satu cabang; teksnya dicocokkan penuh terhadap textContent sel. */
+/** Keterangan perubahan di bawah nama cabang (D-760), dicari lewat `data-test`; teksnya dicocokkan penuh terhadap textContent. */
 function updatedCell(branchId: number): HTMLElement {
-    return document
-        .querySelector(`[data-test="session-quota-row-${branchId}"]`)!
-        .querySelectorAll('td')[3] as HTMLElement;
+    return document.querySelector(
+        `[data-test="session-quota-updated-${branchId}"]`,
+    ) as HTMLElement;
 }
 
 function updatedCellText(branchId: number): string | null {
@@ -124,7 +124,7 @@ describe('SessionQuotaSection: tampilan (D-624)', () => {
         ).not.toBeNull();
     });
 
-    it('kepala kolom Cabang, Kuota awal, Batas maksimal, Terakhir diubah, dan "Aksi" hanya untuk pembaca layar', () => {
+    it('D-760, domains/11-admin-settings/ui.md §2: kepala kolom hanya Cabang, Kuota awal, Batas maksimal, dan "Aksi" untuk pembaca layar', () => {
         renderSection();
 
         const heads = within(screen.getByRole('table'))
@@ -138,7 +138,6 @@ describe('SessionQuotaSection: tampilan (D-624)', () => {
             ['Cabang', false],
             ['Kuota awal', false],
             ['Batas maksimal', false],
-            ['Terakhir diubah', false],
             ['Aksi', true],
         ]);
     });
@@ -186,20 +185,58 @@ describe('SessionQuotaSection: tampilan (D-624)', () => {
         });
     });
 
-    it('Terakhir diubah: "Belum pernah diubah" bila belum, atau "Diubah {nama}, {tanggal jam}" di zona cabang', () => {
+    it('D-760, domains/11-admin-settings/ui.md §2: keterangan perubahan di sel yang sama dengan nama cabang, sesudah nama: "Diubah {nama}, {tanggal jam}" di zona cabang', () => {
         renderSection();
 
-        expect(
-            within(
-                document.querySelector('[data-test="session-quota-row-4"]')!,
-            ).getByText('Belum pernah diubah'),
-        ).not.toBeNull();
+        const note = updatedCell(7);
+        const cell = note.closest('td')!;
+        const name = within(cell).getByText('Cabang Beta');
+
         expect(updatedCellText(7)).toBe(
             'Diubah Admin Beta, 14 Des 2026, 10.00',
         );
+        expect(cell.contains(name)).toBe(true);
+        expect(
+            name.compareDocumentPosition(note) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
     });
 
-    it('T7, domains/11-admin-settings/ui.md §2: tanggal dan jam di sel "Terakhir diubah" satu elemen utuh terpisah dari nama (tidak terlipat dijaga Browser)', () => {
+    it('D-760: "Belum pernah diubah" di sel yang sama dengan nama cabang', () => {
+        renderSection();
+
+        const cell = updatedCell(4).closest('td')!;
+
+        expect(updatedCellText(4)).toBe('Belum pernah diubah');
+        expect(within(cell).getByText('Cabang Alpha')).not.toBeNull();
+    });
+
+    it('D-760: teks keterangan perubahan muncul tepat satu kali per baris', () => {
+        renderSection();
+
+        const row = document.querySelector(
+            '[data-test="session-quota-row-7"]',
+        )!;
+
+        expect(
+            row.querySelectorAll('[data-test^="session-quota-updated-"]'),
+        ).toHaveLength(1);
+        expect(row.textContent!.match(/Diubah Admin Beta/g)).toHaveLength(1);
+    });
+
+    it('D-760: tanpa nama pengubah tetapi waktu terisi tampil "Belum pernah diubah"', () => {
+        renderSection(true, [
+            {
+                ...ROWS[0],
+                updated_by_name: null,
+                updated_at: '2026-12-14T03:00:00.000000Z',
+            },
+        ]);
+
+        expect(updatedCellText(4)).toBe('Belum pernah diubah');
+    });
+
+    it('T7, D-760, domains/11-admin-settings/ui.md §2: tanggal dan jam di keterangan di bawah nama cabang satu elemen utuh terpisah dari nama (tidak terlipat dijaga Browser)', () => {
         renderSection();
 
         const cell = updatedCell(7);
