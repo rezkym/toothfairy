@@ -1,0 +1,98 @@
+<?php
+
+use App\Enums\SessionState;
+use App\Models\AppointmentSession;
+use App\Models\Branch;
+use App\Models\DoctorBranch;
+use App\Models\MedicalEditDelegation;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+
+require_once __DIR__.'/DateFieldHelpers.php';
+
+/**
+ * D-766 (design/04-components/01-buttons-forms.md §9): isian jam formulir `TimeInput` selalu 24 jam `HH.mm` di semua peramban. Kontrol `type="time"`
+ * mengikuti bahasa peramban dan di peramban berbahasa Inggris (AS) tampil "02:30 PM"; karena itu setiap kunjungan di sini memakai Chrome berlocale
+ * `en-US` secara eksplisit. Bentuk dan ukuran isian ada di FormDateFieldTest; di sini format yang tampil, ketikan petugas, dan nilai yang tersimpan.
+ */
+const FTI_SETTLED = '() => { const dialog = document.querySelector(\'[role="dialog"]\'); return dialog !== null && dialog.getAttribute("data-state") === "open" && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
+
+/** Tidak ada penanda AM/PM di isian jam mana pun yang tampil. */
+const FTI_NO_MERIDIEM = '() => [...document.querySelectorAll(\'input:not([type="hidden"])\')].every((input) => !/AM|PM/i.test(input.value))';
+
+it('D-766: formulir "Buat sesi manual" di Chrome en-US — mengetik 1430 tampil 14.30 tanpa AM/PM dan tersimpan 14:30', function () {
+    test()->travelTo(CarbonImmutable::parse('2036-11-09 03:00:00', 'UTC'));
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $owner->doctor->update(['display_name' => 'drg. Heidi Mariska', 'late_after_minutes' => 15]);
+    $branch = Branch::factory()->withOpeningHours()->create(['name' => 'Cabang Cempaka', 'timezone' => 'Asia/Jakarta']);
+    DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
+    test()->actingAs($owner);
+
+    $page = visit('/staff/sessions?date=2036-11-10')->withLocale('en-US')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
+        ->click('@add-session-button')->assertScript(FTI_SETTLED)
+        ->assertAttribute('#start_time', 'placeholder', '--.--')
+        ->assertAttribute('#start_time', 'inputmode', 'numeric')
+        ->typeSlowly('#start_time', '1430', 20)
+        ->typeSlowly('#end_time', '1600', 20)
+        ->assertValue('#start_time', '14.30')
+        ->assertValue('#end_time', '16.00')
+        ->assertScript(FTI_NO_MERIDIEM, true)
+        ->fill('#capacity', '4')
+        ->press('@save-session-button')
+        ->assertSee('Sesi manual berhasil ditambahkan.')
+        ->assertMissing('[role="dialog"]');
+
+    $session = AppointmentSession::query()->sole();
+    expect($session->starts_at->toIso8601ZuluString())->toBe('2036-11-10T07:30:00Z')
+        ->and($session->ends_at->toIso8601ZuluString())->toBe('2036-11-10T09:00:00Z')
+        ->and($session->state)->toBe(SessionState::Open);
+    $page->assertSeeIn("@session-{$session->id}", '14.30–16.00 WIB')->assertNoJavaScriptErrors();
+});
+
+it('D-766: isian jam yang tidak sah dikirim apa adanya dan server menolaknya di bawah isian, tanpa mengubahnya menjadi jam lain', function () {
+    test()->travelTo(CarbonImmutable::parse('2036-11-09 03:00:00', 'UTC'));
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $owner->doctor->update(['display_name' => 'drg. Heidi Mariska', 'late_after_minutes' => 15]);
+    $branch = Branch::factory()->withOpeningHours()->create(['name' => 'Cabang Cempaka', 'timezone' => 'Asia/Jakarta']);
+    DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
+    test()->actingAs($owner);
+
+    visit('/staff/sessions?date=2036-11-10')->withLocale('en-US')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
+        ->click('@add-session-button')->assertScript(FTI_SETTLED)
+        ->typeSlowly('#start_time', '2400', 20)
+        ->typeSlowly('#end_time', '1600', 20)
+        ->fill('#capacity', '4')
+        ->press('@save-session-button')
+        ->assertScript('document.querySelector("#start_time-error") !== null', true)
+        ->assertValue('#start_time', '24.00')
+        ->assertAttribute('#start_time', 'aria-invalid', 'true')
+        ->assertPresent('[role="dialog"]');
+
+    expect(AppointmentSession::query()->count())->toBe(0);
+});
+
+it('D-766: sheet "Beri delegasi" di Chrome en-US — "Berlaku sampai" tampil 24 jam dan tersimpan 14.30 waktu setempat cabang', function () {
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $branch = Branch::factory()->create(['name' => 'Cabang Makassar', 'timezone' => 'Asia/Makassar']);
+    DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
+    $assistant = User::factory()->assistantOf($owner->doctor, $branch)->withCurrentConsent()->create(['name' => 'Sari Asisten']);
+    test()->actingAs($owner);
+    $validUntil = now('Asia/Makassar')->addDays(10)->setTime(14, 30);
+
+    $page = visit('/staff/delegations')->withLocale('en-US')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
+        ->click('@grant-delegation-button')->assertScript(FTI_SETTLED)
+        ->assertAttribute('#valid_until-time', 'placeholder', '--.--')
+        ->click('@field-option-diagnosis');
+    pickDate($page, '#valid_until', $validUntil->format('Y-m-d'));
+    $page->typeSlowly('#valid_until-time', '1430', 20)
+        ->assertValue('#valid_until-time', '14.30')
+        ->assertScript(FTI_NO_MERIDIEM, true)
+        ->press('@save-delegation-button')
+        ->assertSee('Delegasi edit untuk Sari Asisten berhasil diberikan.')
+        ->assertMissing('[role="dialog"]');
+
+    $delegation = MedicalEditDelegation::query()->sole();
+    expect($delegation->assistant_user_id)->toBe($assistant->id)
+        ->and($delegation->valid_until->equalTo($validUntil))->toBeTrue();
+    $page->assertSeeIn("@delegation-{$delegation->id}-valid-until", '14.30 WITA')->assertNoJavaScriptErrors();
+});

@@ -3,12 +3,13 @@ import { join, relative } from 'node:path';
 
 import { describe, expect, it } from 'vite-plus/test';
 
-// Sumber: D-761 dan D-765 (isian tanggal dan jam formulir), design/04-components/01-buttons-forms.md §9. Memindai seluruh sumber `resources/js`
-// (bukan test): tanggal memakai `DateField`, jam memakai `TimeInput`; isian asli browser tidak boleh ditulis langsung di halaman atau komponen.
+// Sumber: D-761, D-765, dan D-766 (isian tanggal dan jam formulir), design/04-components/01-buttons-forms.md §9. Memindai seluruh sumber `resources/js`
+// (bukan test): tanggal memakai `DateField`, jam memakai `TimeInput`; isian asli browser (`date`, `datetime-local`, `time`) tidak boleh ditulis
+// di mana pun, termasuk di komponen bersama itu sendiri (D-766: jam selalu 24 jam `HH.mm` di semua peramban).
 const jsDir = join(process.cwd(), 'resources/js');
 
-// Satu-satunya tempat yang boleh memuat jenis isian asli: komponen bersama itu sendiri.
-const NATIVE_INPUT_OWNERS = [
+// Komponen bersama isian tanggal dan jam; tidak ada pengecualian untuk jenis isian asli.
+const SHARED_FIELD_COMPONENTS = [
     'components/date-field.tsx',
     'components/time-input.tsx',
 ];
@@ -52,9 +53,9 @@ function findings(pattern: RegExp, allowed: string[]): string[] {
         );
 }
 
-describe('isian tanggal dan jam bersama (PK-65b, D-761, D-765)', () => {
-    it('tidak ada type="date", "datetime-local", atau "time" di luar date-field.tsx dan time-input.tsx', () => {
-        expect(findings(NATIVE_TYPE, NATIVE_INPUT_OWNERS)).toEqual([]);
+describe('isian tanggal dan jam bersama (PK-65b, D-761, D-765, D-766)', () => {
+    it('tidak ada type="date", "datetime-local", atau "time" di mana pun, termasuk date-field.tsx dan time-input.tsx', () => {
+        expect(findings(NATIVE_TYPE, [])).toEqual([]);
     });
 
     it('ui/calendar hanya diimpor tiga berkas yang diizinkan', () => {
@@ -70,11 +71,11 @@ describe('isian tanggal dan jam bersama (PK-65b, D-761, D-765)', () => {
         );
     });
 
-    it('pemindai memang melihat berkas sumber (bukan daftar kosong) dan berkas pemilik isian asli', () => {
+    it('pemindai memang melihat berkas sumber (bukan daftar kosong) dan kedua komponen isian bersama', () => {
         const files = sources.map(({ file }) => file);
 
         expect(files.length).toBeGreaterThan(200);
-        expect(files).toEqual(expect.arrayContaining(NATIVE_INPUT_OWNERS));
+        expect(files).toEqual(expect.arrayContaining(SHARED_FIELD_COMPONENTS));
         expect(files).toEqual(expect.arrayContaining(CALENDAR_IMPORTERS));
     });
 });

@@ -468,8 +468,8 @@ describe('staff/sessions — sheet Ubah sesi dan pendaftar terdampak (SCHED-09, 
         expect(hiddenDate()?.value).toBe(DATE);
         expect(field('date').tagName).toBe('BUTTON');
         expect(field('date').textContent).toBe('10 Nov 2036');
-        expect(field('start_time').value).toBe('08:00');
-        expect(field('end_time').value).toBe('08:30');
+        expect(field('start_time').value).toBe('08.00');
+        expect(field('end_time').value).toBe('08.30');
         expect(field('capacity').value).toBe('5');
         expect(document.getElementById('capacity-hint')?.textContent).toContain(
             '2 pendaftar memakai kuota.',

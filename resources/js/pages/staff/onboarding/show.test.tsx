@@ -411,10 +411,10 @@ describe('staff/onboarding/show — sheet jadwal dan galat baris (D-91, D-93, D-
         );
         expect(
             (document.getElementById('start_time') as HTMLInputElement).value,
-        ).toBe('08:00');
+        ).toBe('08.00');
         expect(
             (document.getElementById('end_time') as HTMLInputElement).value,
-        ).toBe('12:00');
+        ).toBe('12.00');
         expect(
             (
                 document.getElementById(

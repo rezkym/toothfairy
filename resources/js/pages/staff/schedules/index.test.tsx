@@ -362,8 +362,8 @@ describe('staff/schedules — tab Jadwal rutin (SCHED-03, D-91, D-96)', () => {
                 ?.textContent,
         ).toBe(SESSIONS_UNCHANGED);
         expect(field('day_of_week').textContent).toContain('Selasa');
-        expect(field('start_time').value).toBe('08:00');
-        expect(field('end_time').value).toBe('12:00');
+        expect(field('start_time').value).toBe('08.00');
+        expect(field('end_time').value).toBe('12.00');
         expect(field('session_duration_minutes').value).toBe('30');
         expect(field('default_capacity').value).toBe('6');
         expect(field('default_capacity').getAttribute('max')).toBe('12');

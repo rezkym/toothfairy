@@ -111,7 +111,7 @@ it('ACCESS-10, D-25, D-36, D-38, D-169, D-171: Beri delegasi — sheet berisi pe
         ->assertSeeIn('label[for="can_manage_visibility"]', 'Boleh mengatur apa yang dilihat pasien')
         ->assertScript('document.getElementById("valid_until").tagName', 'BUTTON')
         ->assertSeeIn('#valid_until', 'Pilih tanggal')
-        ->assertAttribute('#valid_until-time', 'type', 'time')
+        ->assertAttribute('#valid_until-time', 'inputmode', 'numeric')
         ->assertValue('#valid_until-time', '')
         ->assertMissing('input[type="datetime-local"]')
         ->assertSeeIn('@save-delegation-button', 'Simpan')
@@ -125,6 +125,7 @@ it('ACCESS-10, D-25, D-36, D-38, D-169, D-171: Beri delegasi — sheet berisi pe
         ->click('#can_manage_visibility');
     pickDate($page, '#valid_until', $validUntil->format('Y-m-d'));
     $page->fill('#valid_until-time', $validUntil->format('H:i'))
+        ->assertValue('#valid_until-time', $validUntil->format('H.i'))
         ->press('@save-delegation-button')
         ->assertSee('Delegasi edit untuk Sari Asisten berhasil diberikan.')
         ->assertMissing(DELEGATION_SHEET)
