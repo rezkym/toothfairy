@@ -4,6 +4,7 @@ import {
     fireEvent,
     render,
     screen,
+    waitFor,
 } from '@testing-library/react';
 import {
     afterEach,
@@ -159,5 +160,134 @@ describe('FollowUpSheet (D-188, D-190 b/d)', () => {
             options.onSuccess();
         });
         expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+});
+
+function dateButton(): HTMLButtonElement {
+    return document.getElementById('due_on') as HTMLButtonElement;
+}
+
+function dayButton(label: string): HTMLButtonElement {
+    return screen.getAllByRole('button', {
+        name: new RegExp(`(^|, )${label}(,|$)`),
+    })[0] as HTMLButtonElement;
+}
+
+// PK-65b, design/04-components/01-buttons-forms.md §9 dan D-761: "Tanggal kontrol (opsional)" adalah `DateField` terkendali dengan zona cabang
+// (`branchTimezone`), opsional ("Hapus tanggal"), tanpa batas di browser (D-190 b: server penentu). Nilai terkirim tetap `Y-m-d` atau `null`.
+describe('FollowUpSheet isian tanggal (PK-65b)', () => {
+    beforeEach(() => {
+        // 2036-11-10 17:00 UTC = Rabu 11 November 01.00 WITA, tetapi masih Selasa 10 November di Jakarta.
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2036-11-10T17:00:00Z'));
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                observe(): void {}
+                unobserve(): void {}
+                disconnect(): void {}
+            },
+        );
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('PK-65b: tambah: tombol kalender ber-id due_on, label persis "Tanggal kontrol (opsional)", teks "Pilih tanggal", tanpa "Hapus tanggal" bila kosong', () => {
+        renderSheet();
+
+        expect(dateButton().tagName).toBe('BUTTON');
+        expect(document.querySelector('label[for="due_on"]')?.textContent).toBe(
+            'Tanggal kontrol (opsional)',
+        );
+        expect(dateButton().textContent).toBe('Pilih tanggal');
+        expect(document.querySelector('input[type="date"]')).toBeNull();
+
+        fireEvent.click(dateButton());
+
+        expect(
+            document.querySelector('[data-slot="popover-content"]'),
+        ).not.toBeNull();
+        expect(screen.queryByText('Hapus tanggal')).toBeNull();
+    });
+
+    it('PK-65b: ubah: nilai tampil "d MMM yyyy" dan tetap terkirim Y-m-d', () => {
+        renderSheet(staffFollowUp());
+
+        expect(dateButton().textContent).toBe('18 Nov 2036');
+    });
+
+    it('PK-65b: memilih hari mengirim Y-m-d yang sama dengan isian lama', () => {
+        renderSheet();
+
+        fireEvent.click(dateButton());
+        fireEvent.click(dayButton('18 November 2036'));
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+
+        expect(dateButton().textContent).toBe('18 Nov 2036');
+        expect(post).toHaveBeenCalledWith(
+            '/staff/visits/12/follow-ups',
+            { due_on: '2036-11-18', note: null },
+            expect.anything(),
+        );
+    });
+
+    it('PK-65b: tanpa batas di browser: hari yang sudah lewat aktif, bisa dipilih, dan terkirim (server yang menolak, D-190 b)', () => {
+        renderSheet();
+
+        fireEvent.click(dateButton());
+        expect(dayButton('3 November 2036').disabled).toBe(false);
+        fireEvent.click(dayButton('3 November 2036'));
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+
+        expect(post).toHaveBeenCalledWith(
+            '/staff/visits/12/follow-ups',
+            { due_on: '2036-11-03', note: null },
+            expect.anything(),
+        );
+    });
+
+    it('PK-65b: opsional: "Hapus tanggal" mengosongkan, teks kembali "Pilih tanggal", dan terkirim null', () => {
+        renderSheet(staffFollowUp());
+
+        fireEvent.click(dateButton());
+        fireEvent.click(screen.getByText('Hapus tanggal'));
+
+        expect(dateButton().textContent).toBe('Pilih tanggal');
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+        expect(patch).toHaveBeenCalledWith(
+            '/staff/follow-ups/4',
+            { due_on: null, note: 'Kontrol tambalan gigi geraham kiri.' },
+            expect.anything(),
+        );
+    });
+
+    it('PK-65b: "hari ini" kalender mengikuti zona cabang (Makassar: Rabu 11, bukan Selasa 10)', () => {
+        renderSheet(staffFollowUp());
+
+        fireEvent.click(dateButton());
+
+        expect(
+            document
+                .querySelector('td[data-today="true"]')
+                ?.getAttribute('data-day'),
+        ).toBe('2036-11-11');
+    });
+
+    it('PK-65b: Esc menutup kalender saja: sheet tetap terbuka dan fokus kembali ke tombol tanggal', async () => {
+        renderSheet(staffFollowUp());
+
+        fireEvent.click(dateButton());
+        fireEvent.keyDown(document.activeElement ?? document.body, {
+            key: 'Escape',
+        });
+
+        expect(
+            document.querySelector('[data-slot="popover-content"]'),
+        ).toBeNull();
+        expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+        expect(onOpenChange).not.toHaveBeenCalled();
+        await waitFor(() => expect(document.activeElement).toBe(dateButton()));
     });
 });
