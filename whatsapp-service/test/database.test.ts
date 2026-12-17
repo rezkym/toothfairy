@@ -219,6 +219,7 @@ void describe('D-735, domains/12-whatsapp-service/data.md: skema dibuat service'
             column('phone', 'varchar(15)', 'NO'),
             column('body', 'text', 'YES'),
             column('priority_rank', 'tinyint unsigned', 'NO', '0'),
+            column('promoted_at', 'datetime(3)', 'YES'),
             column('state', 'varchar(30)', 'NO'),
             column('attempt', 'tinyint unsigned', 'NO', '0'),
             column('first_scheduled_at', 'datetime(3)', 'NO'),
@@ -226,10 +227,13 @@ void describe('D-735, domains/12-whatsapp-service/data.md: skema dibuat service'
             column('error_code', 'varchar(50)', 'YES'),
             column('created_at', 'datetime(3)', 'NO'),
             column('final_at', 'datetime(3)', 'YES'),
+            column('reported_at', 'datetime(3)', 'YES'),
+            column('report_attempts', 'int unsigned', 'NO', '0'),
+            column('report_due_at', 'datetime(3)', 'YES'),
         ]);
     });
 
-    void test('indeks outbound_messages: primary id, unik request_id, dan indeks ambil pesan', async () => {
+    void test('indeks outbound_messages: primary id, unik request_id, indeks ambil pesan, dan indeks laporan', async () => {
         await ensureSchema(pool);
 
         const index = (
@@ -239,13 +243,18 @@ void describe('D-735, domains/12-whatsapp-service/data.md: skema dibuat service'
             position: number,
         ): IndexRow => ({ indexName, nonUnique, columnName, position });
         const claim = 'outbound_messages_claim_index';
+        const report = 'outbound_messages_report_index';
 
         assert.deepEqual(await indexesOf('outbound_messages'), [
             index(claim, 1, 'sender', 1),
             index(claim, 1, 'state', 2),
             index(claim, 1, 'priority_rank', 3),
-            index(claim, 1, 'scheduled_at', 4),
-            index(claim, 1, 'id', 5),
+            index(claim, 1, 'promoted_at', 4),
+            index(claim, 1, 'scheduled_at', 5),
+            index(claim, 1, 'id', 6),
+            index(report, 1, 'reported_at', 1),
+            index(report, 1, 'report_due_at', 2),
+            index(report, 1, 'id', 3),
             index('outbound_messages_request_id_unique', 0, 'request_id', 1),
             index('PRIMARY', 0, 'id', 1),
         ]);

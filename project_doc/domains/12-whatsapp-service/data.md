@@ -49,18 +49,22 @@ Keadaan sekarang: antrean ada, teruji, dan dinyalakan proses service bersama poo
 | `request_id` | char(36) | tidak | - | UUID, unik, disimpan huruf kecil; kunci idempotensi |
 | `sender` | varchar(40) | tidak | - | kunci sesi pengirim: `main` atau `branch:<id>` |
 | `kind` | varchar(20) | tidak | - | `otp` atau `notification` |
-| `phone` | varchar(15) | tidak | - | nomor tujuan `62…` |
+| `phone` | varchar(15) | tidak | - | nomor tujuan `62…`; tetap tersimpan setelah pesan final dan dilaporkan (D-744) |
 | `body` | text | ya | null | isi pesan; null sejak `accepted_by_client` atau gagal final |
-| `priority_rank` | tinyint unsigned | tidak | 0 | 2 = OTP (didahulukan), 1 = dimajukan petugas ("Kirim sekarang", belum ada pemakainya), 0 = biasa |
+| `priority_rank` | tinyint unsigned | tidak | 0 | 2 = OTP (didahulukan), 1 = dimajukan petugas ("Kirim sekarang", D-746), 0 = biasa. Ditentukan dari `kind`, bukan dari permintaan (D-745) |
+| `promoted_at` | datetime(3) | ya | null | saat pesan biasa pertama kali dimajukan; penentu urutan antarpesan yang dimajukan. Menekan lagi tidak mengubahnya; selalu null untuk OTP (D-746) |
 | `state` | varchar(30) | tidak | - | `queued`, `attempted`, `accepted_by_client`, `failed`, `connection_disconnected` ([spec.md](spec.md) §6) |
 | `attempt` | tinyint unsigned | tidak | 0 | jumlah percobaan yang sudah diambil |
 | `first_scheduled_at` | datetime(3) | tidak | - | jadwal di jawaban pertama; tidak pernah berubah |
 | `scheduled_at` | datetime(3) | tidak | - | jadwal kirim berikutnya |
-| `error_code` | varchar(50) | ya | null | galat terakhir ([backend.md](backend.md) §7) |
+| `error_code` | varchar(50) | ya | null | galat terakhir; null bila pesan diterima ([backend.md](backend.md) §7) |
 | `created_at` | datetime(3) | tidak | - | waktu masuk antrean; dasar umur OTP 5 menit |
 | `final_at` | datetime(3) | ya | null | waktu status final |
+| `reported_at` | datetime(3) | ya | null | waktu aplikasi menjawab 2xx atas laporan `message.final`; null = belum diterima (D-747) |
+| `report_attempts` | int unsigned | tidak | 0 | jumlah laporan yang sudah dicoba |
+| `report_due_at` | datetime(3) | ya | null | waktu paling awal laporan berikutnya dikirim; null sebelum pesan final |
 
-Indeks: kunci primer `id`; unik `outbound_messages_request_id_unique (request_id)`; `outbound_messages_claim_index (sender, state, priority_rank, scheduled_at, id)` untuk memilih pesan berikutnya.
+Indeks: kunci primer `id`; unik `outbound_messages_request_id_unique (request_id)`; `outbound_messages_claim_index (sender, state, priority_rank, promoted_at, scheduled_at, id)` untuk memilih pesan berikutnya; `outbound_messages_report_index (reported_at, report_due_at, id)` untuk mencari laporan yang belum diterima.
 
 **`sender_slots`**: satu baris per nomor pengirim; kunci giliran kirim.
 
@@ -94,6 +98,8 @@ Tidak ada FK; isi database ini hanya pesan aktif dan jejak idempotensi, jadi iku
 - OTP `queued` yang berumur 5 menit atau lebih sejak `created_at` ditutup `failed` dengan `otp_expired` tanpa dikirim.
 - Nomor cabang yang tidak punya sesi tidak boleh punya pesan `queued` (D-743, keputusan user 17 Des 2026): pesannya ditutup `failed` dengan `session_deleted`, `body` null, dan `final_at` diisi, tanpa dikirim dan **tidak pindah ke nomor utama** (`sender` tidak berubah). Baris `attempted` nomor itu tidak disentuh `failWaiting`; hasilnya ditulis pengirim antrean ([spec.md](spec.md) §4.10).
 - `first_scheduled_at` tidak berubah setelah baris dibuat.
+- Setiap jalan menuju final (diterima, gagal final, `send_interrupted`, `session_deleted`, `otp_expired`) mengisi `report_due_at` dalam `UPDATE` yang sama, sehingga tidak ada hasil akhir tanpa kewajiban lapor (D-747).
+- `phone` tidak dikosongkan saat final (D-744, keputusan user 17 Des 2026). Nomor hanya ada di baris pesan; tidak ada tabel atau daftar kontak.
 
 **B. Rancangan disetujui**
 - Satu `request_id` per (perubahan × nomor tujuan) untuk pemberitahuan.
@@ -109,7 +115,9 @@ Tidak ada FK; isi database ini hanya pesan aktif dan jejak idempotensi, jadi iku
 - Database service: setiap `enqueue` dan `claimNext` berjalan dalam satu transaksi yang lebih dulu mengunci baris `sender_slots` milik nomor itu. Baris dibuat sekaligus dikunci dengan satu upsert (`INSERT … ON DUPLICATE KEY UPDATE`), lalu dibaca `FOR UPDATE`; pola ini sama dengan [03-data-model.md](../../03-data-model.md) §5. Karena itu dua pengambilan untuk satu nomor berurutan (hanya satu yang mendapat pesan, jeda 4 dtk tidak terlanggar), sedangkan nomor lain tidak menunggu. Kedua transaksi memakai isolasi `READ COMMITTED` (bukan bawaan MySQL `REPEATABLE READ`): tanpa kunci celah (gap lock), sehingga `enqueue` serentak dari nomor berbeda tidak saling mengunci.
 - `enqueue`: dalam kunci itu, `request_id` yang sudah ada dibaca tanpa kunci dan dikembalikan apa adanya; keunikan dijaga indeks unik; dua permintaan serentak dengan `request_id` sama menghasilkan satu baris. `request_id` sama dari nomor pengirim lain ditolak indeks unik dan dijawab dengan baris pertama.
 - Jadwal saat masuk: OTP = yang paling akhir dari sekarang dan `next_send_at`; pemberitahuan = yang paling akhir dari sekarang, `next_send_at`, dan jadwal terakhir pesan `queued` nomor itu yang belum pernah dicoba (`attempt = 0`) ditambah 4 dtk. Pesan yang menunggu coba ulang tidak menunda pesan baru.
-- `claimNext`: sebelum `next_send_at` tidak mengambil apa pun; OTP kedaluwarsa nomor itu ditutup dulu; lalu satu pesan `queued` dengan `scheduled_at` sudah tiba diambil `FOR UPDATE` dengan urutan `priority_rank` menurun, `scheduled_at`, `id`. Nomor tidak tersambung hanya mengambil OTP. Pesan menjadi `attempted`, `attempt` naik satu, dan hanya bila tersambung `next_send_at` = sekarang + 4 dtk.
+- `claimNext`: sebelum `next_send_at` tidak mengambil apa pun; OTP kedaluwarsa nomor itu ditutup dulu; lalu satu pesan `queued` dengan `scheduled_at` sudah tiba diambil `FOR UPDATE` dengan urutan `priority_rank` menurun, `promoted_at`, `scheduled_at`, `id`. Nomor tidak tersambung hanya mengambil OTP. Pesan menjadi `attempted`, `attempt` naik satu, dan hanya bila tersambung `next_send_at` = sekarang + 4 dtk.
+- `promote` ("Kirim sekarang", D-746): dalam satu transaksi `READ COMMITTED` yang lebih dulu mengunci baris `sender_slots` nomor itu, hanya baris `queued` yang diubah: `priority_rank` 1 (tetap 2 untuk OTP), `promoted_at` diisi bila masih null, `scheduled_at` = yang paling akhir dari sekarang dan `next_send_at`. `attempt` dan `first_scheduled_at` tidak berubah.
+- Daftar antrean satu nomor (`listWaiting`) dibaca tanpa kunci: `attempted` lebih dulu, lalu pesan yang jadwalnya sudah tiba pada giliran berikutnya (yang paling akhir dari sekarang dan `next_send_at`) memakai urutan `claimNext`, lalu sisanya menurut `scheduled_at`. Urutannya satu konstanta bersama (`TURN_ORDER` di `message-store.ts`).
 - `failWaiting(sender, nowMs)`: dalam satu transaksi `READ COMMITTED` yang lebih dulu mengunci baris `sender_slots` nomor itu (sama seperti `enqueue` dan `claimNext`), semua baris `queued` nomor itu dibaca `FOR UPDATE` urut `id` lalu diubah dalam satu `UPDATE` menjadi `failed`, `error_code` `session_deleted`, `body` null, `final_at` = sekarang. Hasilnya daftar pesan yang ditutup (tanpa isi) untuk log per pesan. Baris `attempted` dan baris nomor lain tidak berubah (`whatsapp-service/src/message-store.ts:314-345,482-485`).
 
 **B. Rancangan disetujui**
@@ -147,10 +155,13 @@ erDiagram
         varchar40 sender
         varchar20 kind
         tinyint priority_rank
+        datetime3 promoted_at
         varchar30 state
         tinyint attempt
         datetime3 first_scheduled_at
         datetime3 scheduled_at
+        datetime3 report_due_at
+        datetime3 reported_at
     }
 ```
 

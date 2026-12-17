@@ -16,7 +16,20 @@ import type {
 // invarian, kunci sender_slots) dan spec.md §4.10–§4.13. Semua waktu dari
 // pemanggil (nowMs) agar dapat diuji; NOW() MySQL tidak dipakai.
 const PRIORITY_HIGH = 2;
+const PRIORITY_PROMOTED = 1;
 const PRIORITY_NORMAL = 0;
+
+// Urutan giliran satu nomor, dipakai pengambilan pesan dan daftar antrean
+// (D-746). promoted_at hanya terisi untuk peringkat dimajukan.
+const TURN_ORDER = 'priority_rank DESC, promoted_at, scheduled_at, id';
+
+// Setiap jalan menuju final mengosongkan isi dan membuat laporan jatuh tempo
+// dalam pernyataan yang sama (D-747); nomor tujuan tetap tersimpan (D-744).
+const CLOSE_MESSAGE = 'body = NULL, final_at = ?, report_due_at = ?';
+
+function closedAt(nowMs: number): [Date, Date] {
+    return [new Date(nowMs), new Date(nowMs)];
+}
 
 export type MessageState =
     | 'queued'
@@ -29,6 +42,9 @@ export type FinalErrorCode =
     | AttemptErrorCode
     | 'otp_expired'
     | 'session_deleted';
+
+/** Semua kode yang dapat tersimpan di kolom error_code. */
+export type StoredErrorCode = FinalErrorCode | 'send_interrupted';
 
 export type EnqueueInput = {
     requestId: string;
@@ -51,9 +67,39 @@ export type ClaimedMessage = {
 /** Pesan yang ditutup tanpa dikirim (otp_expired, session_deleted); isinya sudah dikosongkan. */
 export type ExpiredMessage = Omit<ClaimedMessage, 'body'>;
 
+export type MessageStatus = {
+    requestId: string;
+    state: MessageState;
+    attempt: number;
+    errorCode: StoredErrorCode | null;
+};
+
+/** Pesan di antrean tanpa isinya; `phone` masih nomor lengkap. */
+export type WaitingMessage = {
+    requestId: string;
+    kind: MessageKind;
+    sender: string;
+    phone: string;
+    state: MessageState;
+    attempt: number;
+    scheduledAtMs: number;
+};
+
+export type PromoteResult =
+    | { status: 'promoted'; scheduledAtMs: number }
+    | { status: 'not_found' }
+    | { status: 'not_waiting' };
+
 export interface MessageStore {
     /** Jadwal pertama (ms UTC) untuk request_id ini; request_id lama tidak mengubah apa pun. */
     enqueue(input: EnqueueInput): Promise<number>;
+    /** Jadwal di jawaban pertama; null = request_id belum pernah diterima. */
+    findFirstSchedule(requestId: string): Promise<number | null>;
+    statusOf(requestId: string): Promise<MessageStatus | null>;
+    /** Pesan queued dan attempted satu nomor, urut giliran kirim. */
+    listWaiting(sender: string, nowMs: number): Promise<WaitingMessage[]>;
+    /** "Kirim sekarang" (D-746): hanya pesan queued, tetap lewat jeda nomor itu. */
+    promote(requestId: string, nowMs: number): Promise<PromoteResult>;
     /** `onExpired` dipanggil per OTP yang ditutup otp_expired, setelah tersimpan. */
     claimNext(
         sender: string,
@@ -277,9 +323,9 @@ async function expireOldOtps(
 
     await connection.query(
         `UPDATE outbound_messages
-            SET state = 'failed', error_code = 'otp_expired', body = NULL, final_at = ?
+            SET state = 'failed', error_code = 'otp_expired', ${CLOSE_MESSAGE}
           WHERE id IN (?)`,
-        [new Date(nowMs), rows.map((row) => row.id as number)],
+        [...closedAt(nowMs), rows.map((row) => row.id as number)],
     );
 
     return rows.map((row) => ({
@@ -303,7 +349,7 @@ async function pickNext(
     const [rows] = await connection.query<RowDataPacket[]>(
         `SELECT id, request_id, kind, phone, body, attempt FROM outbound_messages
           WHERE sender = ? AND state = 'queued' AND scheduled_at <= ? ${kindFilter}
-          ORDER BY priority_rank DESC, scheduled_at, id
+          ORDER BY ${TURN_ORDER}
           LIMIT 1 FOR UPDATE`,
         [sender, new Date(nowMs)],
     );
@@ -330,9 +376,9 @@ async function failWaitingLocked(
 
     await connection.query(
         `UPDATE outbound_messages
-            SET state = 'failed', error_code = 'session_deleted', body = NULL, final_at = ?
+            SET state = 'failed', error_code = 'session_deleted', ${CLOSE_MESSAGE}
           WHERE id IN (?)`,
-        [new Date(nowMs), rows.map((row) => row.id as number)],
+        [...closedAt(nowMs), rows.map((row) => row.id as number)],
     );
 
     return rows.map((row) => ({
@@ -341,6 +387,88 @@ async function failWaitingLocked(
         kind: row.kind as MessageKind,
         phone: row.phone as string,
         attempt: row.attempt as number,
+    }));
+}
+
+async function promoteLocked(
+    connection: PoolConnection,
+    sender: string,
+    requestId: string,
+    nowMs: number,
+): Promise<PromoteResult> {
+    const nextSendAtMs = await lockSenderSlot(connection, sender, nowMs);
+    const [rows] = await connection.query<RowDataPacket[]>(
+        `SELECT id, priority_rank, promoted_at FROM outbound_messages
+          WHERE request_id = ? AND state = 'queued' FOR UPDATE`,
+        [requestId],
+    );
+    const row = rows[0];
+
+    if (row === undefined) {
+        return { status: 'not_waiting' };
+    }
+
+    const scheduledAtMs = Math.max(nowMs, nextSendAtMs);
+    const isOtp = row.priority_rank === PRIORITY_HIGH;
+    // Ditekan ulang: giliran pertama dipertahankan.
+    const promotedAt = isOtp
+        ? null
+        : ((row.promoted_at as Date | null) ?? new Date(nowMs));
+
+    await connection.query(
+        `UPDATE outbound_messages
+            SET priority_rank = ?, promoted_at = ?, scheduled_at = ? WHERE id = ?`,
+        [
+            isOtp ? PRIORITY_HIGH : PRIORITY_PROMOTED,
+            promotedAt,
+            new Date(scheduledAtMs),
+            row.id,
+        ],
+    );
+
+    return { status: 'promoted', scheduledAtMs };
+}
+
+async function nextTurnAt(
+    pool: DatabasePool,
+    sender: string,
+    nowMs: number,
+): Promise<number> {
+    const [rows] = await pool.query<RowDataPacket[]>(
+        'SELECT next_send_at FROM sender_slots WHERE sender = ?',
+        [sender],
+    );
+    const nextSendAt = rows[0]?.next_send_at as Date | undefined;
+
+    return Math.max(nowMs, nextSendAt?.getTime() ?? nowMs);
+}
+
+async function listWaitingOf(
+    pool: DatabasePool,
+    sender: string,
+    nowMs: number,
+): Promise<WaitingMessage[]> {
+    const turnAt = new Date(await nextTurnAt(pool, sender, nowMs));
+    // Yang sedang dikirim, lalu yang jadwalnya sudah tiba pada giliran
+    // berikutnya menurut urutan ambil, lalu sisanya menurut jadwal.
+    const [rows] = await pool.query<RowDataPacket[]>(
+        `SELECT request_id, kind, phone, state, attempt, scheduled_at
+           FROM outbound_messages
+          WHERE sender = ? AND state IN ('queued', 'attempted')
+          ORDER BY state = 'attempted' DESC,
+                   CASE WHEN scheduled_at > ? THEN scheduled_at END,
+                   ${TURN_ORDER}`,
+        [sender, turnAt],
+    );
+
+    return rows.map((row) => ({
+        requestId: row.request_id as string,
+        kind: row.kind as MessageKind,
+        sender,
+        phone: row.phone as string,
+        state: row.state as MessageState,
+        attempt: row.attempt as number,
+        scheduledAtMs: (row.scheduled_at as Date).getTime(),
     }));
 }
 
@@ -432,6 +560,41 @@ export function createMessageStore(pool: DatabasePool): MessageStore {
                 return existing;
             }
         },
+        findFirstSchedule: (requestId) =>
+            firstScheduleOf(pool, requestId.toLowerCase()),
+        statusOf: async (requestId) => {
+            const [rows] = await pool.query<RowDataPacket[]>(
+                `SELECT request_id, state, attempt, error_code
+                   FROM outbound_messages WHERE request_id = ?`,
+                [requestId.toLowerCase()],
+            );
+            const row = rows[0];
+
+            return row === undefined
+                ? null
+                : {
+                      requestId: row.request_id as string,
+                      state: row.state as MessageState,
+                      attempt: row.attempt as number,
+                      errorCode: row.error_code as StoredErrorCode | null,
+                  };
+        },
+        listWaiting: (sender, nowMs) => listWaitingOf(pool, sender, nowMs),
+        promote: async (requestId, nowMs) => {
+            const id = requestId.toLowerCase();
+            // sender tidak pernah berubah, jadi aman dibaca sebelum kuncinya diambil.
+            const [rows] = await pool.query<RowDataPacket[]>(
+                'SELECT sender FROM outbound_messages WHERE request_id = ?',
+                [id],
+            );
+            const sender = rows[0]?.sender as string | undefined;
+
+            return sender === undefined
+                ? { status: 'not_found' }
+                : inTransaction(pool, (connection) =>
+                      promoteLocked(connection, sender, id, nowMs),
+                  );
+        },
         claimNext: async (sender, connected, nowMs, onExpired) => {
             const { claimed, expired } = await inTransaction(
                 pool,
@@ -448,8 +611,8 @@ export function createMessageStore(pool: DatabasePool): MessageStore {
         markAccepted: (requestId, nowMs) =>
             updateAttempted(
                 requestId,
-                "state = 'accepted_by_client', body = NULL, final_at = ?",
-                [new Date(nowMs)],
+                `state = 'accepted_by_client', error_code = NULL, ${CLOSE_MESSAGE}`,
+                closedAt(nowMs),
             ),
         markRetry: (requestId, scheduledAtMs, errorCode) =>
             updateAttempted(
@@ -460,8 +623,8 @@ export function createMessageStore(pool: DatabasePool): MessageStore {
         markFinal: (requestId, state, errorCode, nowMs) =>
             updateAttempted(
                 requestId,
-                'state = ?, error_code = ?, body = NULL, final_at = ?',
-                [state, errorCode, new Date(nowMs)],
+                `state = ?, error_code = ?, ${CLOSE_MESSAGE}`,
+                [state, errorCode, ...closedAt(nowMs)],
             ),
         returnToQueue: (requestId, nowMs) =>
             updateAttempted(
@@ -472,9 +635,9 @@ export function createMessageStore(pool: DatabasePool): MessageStore {
         failInterrupted: async (nowMs) => {
             const [result] = await pool.query<ResultSetHeader>(
                 `UPDATE outbound_messages
-                    SET state = 'failed', error_code = 'send_interrupted', body = NULL, final_at = ?
+                    SET state = 'failed', error_code = 'send_interrupted', ${CLOSE_MESSAGE}
                   WHERE state = 'attempted'`,
-                [new Date(nowMs)],
+                closedAt(nowMs),
             );
 
             return result.affectedRows;

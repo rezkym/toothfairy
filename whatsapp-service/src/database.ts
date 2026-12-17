@@ -106,6 +106,7 @@ CREATE TABLE IF NOT EXISTS outbound_messages (
     phone VARCHAR(15) NOT NULL,
     body TEXT NULL,
     priority_rank TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    promoted_at DATETIME(3) NULL,
     state VARCHAR(30) NOT NULL,
     attempt TINYINT UNSIGNED NOT NULL DEFAULT 0,
     first_scheduled_at DATETIME(3) NOT NULL,
@@ -113,9 +114,13 @@ CREATE TABLE IF NOT EXISTS outbound_messages (
     error_code VARCHAR(50) NULL,
     created_at DATETIME(3) NOT NULL,
     final_at DATETIME(3) NULL,
+    reported_at DATETIME(3) NULL,
+    report_attempts INT UNSIGNED NOT NULL DEFAULT 0,
+    report_due_at DATETIME(3) NULL,
     PRIMARY KEY (id),
     UNIQUE KEY outbound_messages_request_id_unique (request_id),
-    KEY outbound_messages_claim_index (sender, state, priority_rank, scheduled_at, id)
+    KEY outbound_messages_claim_index (sender, state, priority_rank, promoted_at, scheduled_at, id),
+    KEY outbound_messages_report_index (reported_at, report_due_at, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`;
 
 const CREATE_SENDER_SLOTS = `
