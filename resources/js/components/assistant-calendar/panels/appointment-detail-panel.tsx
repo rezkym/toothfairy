@@ -4,6 +4,7 @@ import {
     ClockAlert,
     Hash,
     Stethoscope,
+    TimerOff,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -18,7 +19,10 @@ import type { PanelJson } from '@/components/assistant-calendar/panels/use-panel
 import { useApproveAppointment } from '@/components/assistant-calendar/panels/use-approve-appointment';
 import { useStatusActions } from '@/components/assistant-calendar/panels/use-status-actions';
 import { RejectDialog } from '@/components/appointments/reject-dialog';
-import { formatSessionTime } from '@/components/sessions/session-options';
+import {
+    formatSessionTime,
+    pastPracticeHoursText,
+} from '@/components/sessions/session-options';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -334,6 +338,21 @@ function InfoRows({ detail }: { detail: CalendarAppointmentDetail }) {
                         />
                         {PANEL_TEXT.detail.sessionDelay(
                             detail.session_delay_minutes,
+                        )}
+                    </span>
+                )}
+                {/* D-784: tanda mengikuti sesinya, jadi tampil juga pada pendaftaran Menunggu Persetujuan; kalimat satu sumber dengan Antrean. */}
+                {detail.session_past_hours_unserved_count !== null && (
+                    <span
+                        data-test="appointment-detail-session-past-hours"
+                        className="mt-1 flex items-start gap-1.5 text-sm font-medium text-warning-foreground"
+                    >
+                        <TimerOff
+                            aria-hidden
+                            className="mt-0.5 size-4 shrink-0"
+                        />
+                        {pastPracticeHoursText(
+                            detail.session_past_hours_unserved_count,
                         )}
                     </span>
                 )}

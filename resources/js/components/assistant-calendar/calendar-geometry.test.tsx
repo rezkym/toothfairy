@@ -1661,3 +1661,417 @@ describe('penanda jadwal mundur di pita (D-717)', () => {
         expect(fit.delayMark).toEqual({ startOnly: true, text: 'icon' });
     });
 });
+
+// Harapan D-783 (domains/08-assistant-calendar/spec.md §7) dan domains/08-assistant-calendar/ui-calendar-grid.md §3.1: penanda "Melewati jam praktik"
+// memakai baris label yang sama dengan penanda jadwal mundur (ikon `TimerOff` 12px + teks 12px/500). Urutan lipat kepala, hanya lewat jam:
+// label penuh + kalimat → label penuh + "N belum dilayani" → jam mulai + "N belum dilayani" → jam mulai + "N" → jam mulai + ikon. Keduanya:
+// label penuh + "40 menit" + "N belum dilayani" → jam mulai + "40 menit" + "N" → jam mulai + dua ikon → jam mulai + ikon lewat saja. Lebar =
+// label + tiap penanda (jarak 4 + ikon 12 + jarak 4 + teks). Penanda kepala tidak mengubah tinggi, kotak, tombol teks, atau pilihan kepala/label kiri.
+describe('penanda melewati jam praktik di pita (D-783)', () => {
+    const REGISTERED = appointmentNeeds(1, 'registered');
+    const ICON_PX = 12;
+    const GAP = 4;
+    const BAND_PADDING = 4;
+    const HEAD = '09.00–12.00 · 12/20';
+    const START = '09.00 · 12/20';
+    const THREE_HOURS = sessionHeightPx(180);
+
+    function lane(
+        lanePx: number,
+        overrides: Partial<SessionWidth> = {},
+    ): SessionWidth {
+        return {
+            lanePx,
+            sideLabel: START,
+            compact: false,
+            showStatus: true,
+            boxes: [REGISTERED, REGISTERED],
+            pending: 0,
+            ...overrides,
+        };
+    }
+
+    const delayOf = (minutes: number, headLabel = HEAD) => ({
+        minutes,
+        headLabel,
+    });
+    const pastOf = (count: number, headLabel = HEAD) => ({
+        count,
+        headLabel,
+    });
+    const sentence = (count: number) =>
+        `Melewati jam praktik, ${count} pasien belum dilayani`;
+    const short = (count: number) => `${count} belum dilayani`;
+
+    /** Lebar label + setiap penanda (teks `null` = ikon saja). */
+    function needed(label: string, ...marks: (string | null)[]): number {
+        return marks.reduce(
+            (sum, text) =>
+                sum +
+                GAP +
+                ICON_PX +
+                (text === null ? 0 : GAP + estimateTextPx(text)),
+            estimateTextPx(label),
+        );
+    }
+
+    const exactLane = (px: number) => Math.ceil(px) + BAND_PADDING;
+    const oneBelowLane = (px: number) => Math.ceil(px) + BAND_PADDING - 1;
+
+    function fitHead(
+        lanePx: number | null,
+        count: number,
+        minutes: number | null = null,
+    ) {
+        return fitSessionBoxes(
+            THREE_HOURS,
+            2,
+            false,
+            false,
+            false,
+            lanePx === null ? null : lane(lanePx),
+            minutes === null ? null : delayOf(minutes),
+            pastOf(count),
+        );
+    }
+
+    const marks = (fit: SessionFit) => ({
+        delay: fit.delayMark,
+        past: fit.pastHoursMark,
+    });
+
+    it('G1: tanpa lewat jam praktik tidak ada penanda; sesi hanya jadwal mundur sama persis seperti sebelumnya (60–400px)', () => {
+        expect(
+            fitSessionBoxes(THREE_HOURS, 2, false, false, false, lane(344))
+                .pastHoursMark,
+        ).toBeNull();
+
+        for (let px = 60; px <= 400; px += 1) {
+            const args = [
+                THREE_HOURS,
+                2,
+                false,
+                false,
+                false,
+                lane(px),
+                delayOf(40),
+            ] as const;
+            const delayOnly = fitSessionBoxes(...args);
+
+            expect(fitSessionBoxes(...args, null)).toEqual(delayOnly);
+            expect(delayOnly.pastHoursMark).toBeNull();
+        }
+    });
+
+    it('G2: lebar belum diketahui — kepala langkah 1 (hanya lewat: kalimat penuh; keduanya: "40 menit" + "N belum dilayani"), label kiri bentuk pertama', () => {
+        expect(marks(fitHead(null, 3))).toEqual({
+            delay: null,
+            past: { startOnly: false, text: 'full' },
+        });
+        expect(marks(fitHead(null, 3, 40))).toEqual({
+            delay: { startOnly: false, text: 'minutes' },
+            past: { startOnly: false, text: 'short' },
+        });
+
+        const side = (minutes: number | null) =>
+            fitSessionBoxes(
+                50,
+                1,
+                false,
+                false,
+                false,
+                null,
+                minutes === null ? null : delayOf(minutes, '09.00–09.30 · 5/5'),
+                pastOf(3, '09.00–09.30 · 5/5'),
+            );
+
+        expect(side(null).sideLabel).toBe(true);
+        expect(marks(side(null))).toEqual({
+            delay: null,
+            past: { startOnly: false, text: 'count' },
+        });
+        expect(marks(side(40))).toEqual({
+            delay: { startOnly: false, text: 'minutes' },
+            past: { startOnly: false, text: 'count' },
+        });
+    });
+
+    it.each([3, 12, 120])(
+        'G3: hanya lewat jam praktik (N = %i) — tiap bentuk tepat di batasnya dan 1px di bawahnya',
+        (count) => {
+            const forms = [
+                [
+                    needed(HEAD, sentence(count)),
+                    { startOnly: false, text: 'full' },
+                ],
+                [
+                    needed(HEAD, short(count)),
+                    { startOnly: false, text: 'short' },
+                ],
+                [
+                    needed(START, short(count)),
+                    { startOnly: true, text: 'short' },
+                ],
+                [
+                    needed(START, String(count)),
+                    { startOnly: true, text: 'count' },
+                ],
+                [needed(START, null), { startOnly: true, text: 'icon' }],
+            ] as const;
+
+            forms.forEach(([px, form], index) => {
+                expect(marks(fitHead(exactLane(px), count))).toEqual({
+                    delay: null,
+                    past: form,
+                });
+                // 1px di bawah batas: bentuk berikutnya; di bawah bentuk terakhir tetap ikon saja (jam mulai + kuota tidak pernah disembunyikan).
+                expect(marks(fitHead(oneBelowLane(px), count))).toEqual({
+                    delay: null,
+                    past: forms[Math.min(index + 1, forms.length - 1)][1],
+                });
+            });
+        },
+    );
+
+    it.each([
+        [5, 3],
+        [5, 12],
+        [40, 3],
+        [40, 12],
+        [180, 3],
+        [180, 12],
+    ])(
+        'G4: keduanya (%i menit, N = %i) — tiap langkah tepat di batasnya dan 1px di bawahnya; ikon lewat saja hanya bila dua ikon tidak muat',
+        (minutes, count) => {
+            const forms = [
+                [
+                    needed(HEAD, `${minutes} menit`, short(count)),
+                    {
+                        delay: { startOnly: false, text: 'minutes' },
+                        past: { startOnly: false, text: 'short' },
+                    },
+                ],
+                [
+                    needed(START, `${minutes} menit`, String(count)),
+                    {
+                        delay: { startOnly: true, text: 'minutes' },
+                        past: { startOnly: true, text: 'count' },
+                    },
+                ],
+                [
+                    needed(START, null, null),
+                    {
+                        delay: { startOnly: true, text: 'icon' },
+                        past: { startOnly: true, text: 'icon' },
+                    },
+                ],
+                [
+                    needed(START, null),
+                    { delay: null, past: { startOnly: true, text: 'icon' } },
+                ],
+            ] as const;
+
+            forms.forEach(([px, form], index) => {
+                expect(marks(fitHead(exactLane(px), count, minutes))).toEqual(
+                    form,
+                );
+                expect(
+                    marks(fitHead(oneBelowLane(px), count, minutes)),
+                ).toEqual(forms[Math.min(index + 1, forms.length - 1)][1]);
+            });
+        },
+    );
+
+    it('G5: bentuk tidak pernah menyempit saat lajur melebar (hanya lewat dan keduanya)', () => {
+        const pastRank = ['icon', 'count', 'short', 'full'] as const;
+        const delayRank = ['icon', 'minutes', 'full'] as const;
+        const score = (fit: SessionFit): number => {
+            const past = fit.pastHoursMark;
+            const delay = fit.delayMark;
+
+            return (
+                (past === null ? -1 : pastRank.indexOf(past.text)) * 10 +
+                (delay === null ? -1 : delayRank.indexOf(delay.text)) * 2 +
+                (past?.startOnly === false ? 1 : 0)
+            );
+        };
+
+        for (const minutes of [null, 5, 40, 180]) {
+            for (const count of [3, 12, 120]) {
+                let previous = -Infinity;
+
+                for (let px = 60; px <= 500; px += 1) {
+                    const current = score(fitHead(px, count, minutes));
+
+                    expect(current).toBeGreaterThanOrEqual(previous);
+                    previous = current;
+                }
+            }
+        }
+    });
+
+    it('G6: di mode kepala, penanda tidak mengubah kotak, tombol teks, tinggi, lebar kotak, atau pilihan kepala/label kiri', () => {
+        for (const minutes of [30, 60, 90, 120, 180, 240]) {
+            for (let count = 0; count <= 8; count++) {
+                for (const lanePx of [70, 141, 273, 344, 500]) {
+                    for (const phone of [false, true]) {
+                        const width = lane(lanePx, {
+                            boxes: Array<BoxNeeds>(count).fill(REGISTERED),
+                        });
+                        const args = [
+                            sessionHeightPx(minutes),
+                            count,
+                            true,
+                            phone,
+                            lanePx < 200,
+                            width,
+                        ] as const;
+                        const without = fitSessionBoxes(...args);
+
+                        for (const delay of [null, delayOf(40)]) {
+                            const marked = fitSessionBoxes(
+                                ...args,
+                                delay,
+                                pastOf(3),
+                            );
+
+                            expect(marked.showLabel).toBe(without.showLabel);
+                            expect(marked.sideLabel).toBe(without.sideLabel);
+
+                            if (without.showLabel) {
+                                expect({
+                                    ...marked,
+                                    delayMark: null,
+                                    pastHoursMark: null,
+                                }).toEqual(without);
+                                expect(marked.pastHoursMark).not.toBeNull();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    describe('G7: label kiri berkotak — penanda di baris kedua, sel ikut melebar, nama kotak tetap ≥ 48', () => {
+        const SIDE = '09.00 · 5/5';
+        const ONE = [REGISTERED];
+        const FIFTY_PX = 50;
+
+        function fitSide(lanePx: number, minutes: number | null, count = 3) {
+            return fitSessionBoxes(
+                FIFTY_PX,
+                1,
+                false,
+                false,
+                false,
+                lane(lanePx, {
+                    sideLabel: SIDE,
+                    boxes: ONE,
+                    showStatus: false,
+                }),
+                minutes === null ? null : delayOf(minutes, '09.00–09.30 · 5/5'),
+                pastOf(count, '09.00–09.30 · 5/5'),
+            );
+        }
+
+        const minLane = (cellPx: number) =>
+            Math.ceil(
+                BAND_PADDING + cellPx + GAP + REGISTERED.basePx + NAME_MIN_PX,
+            );
+        const markPx = (text: string | null) =>
+            ICON_PX + (text === null ? 0 : GAP + estimateTextPx(text));
+        const label = estimateTextPx(SIDE);
+
+        it('hanya lewat: baris kedua "N"; jam mulai + kuota lebih lebar dari "N", jadi di bawah batas label kotak dilipat menjadi ringkasan', () => {
+            const fit = fitSide(minLane(label), null, 120);
+
+            expect(fit.sideLabel).toBe(true);
+            expect(fit.visibleCount).toBe(1);
+            expect(marks(fit)).toEqual({
+                delay: null,
+                past: { startOnly: false, text: 'count' },
+            });
+            expect(fit.cardPx[0] - REGISTERED.basePx).toBeGreaterThanOrEqual(
+                NAME_MIN_PX,
+            );
+            expect(fitSide(minLane(label) - 1, null, 120).summaryOnly).toBe(
+                true,
+            );
+        });
+
+        it('keduanya: "180 menit" + "N" bila muat, lalu ikon mundur + "N" (1px di bawah), kotak tidak hilang dan nama ≥ 48', () => {
+            const rowFull = markPx('180 menit') + GAP + markPx('3');
+            const rowIcon = markPx(null) + GAP + markPx('3');
+            const full = fitSide(minLane(Math.max(label, rowFull)), 180);
+
+            expect(full.visibleCount).toBe(1);
+            expect(marks(full)).toEqual({
+                delay: { startOnly: false, text: 'minutes' },
+                past: { startOnly: false, text: 'count' },
+            });
+
+            const narrower = fitSide(
+                minLane(Math.max(label, rowFull)) - 1,
+                180,
+            );
+
+            expect(narrower.visibleCount).toBe(1);
+            expect(marks(narrower)).toEqual({
+                delay: { startOnly: false, text: 'icon' },
+                past: { startOnly: false, text: 'count' },
+            });
+            expect(
+                narrower.cardPx[0] - REGISTERED.basePx,
+            ).toBeGreaterThanOrEqual(NAME_MIN_PX);
+            expect(Math.max(label, rowIcon)).toBe(label);
+        });
+
+        it('lebih sempit dari batas label: kotak dilipat menjadi ringkasan, nama tidak pernah di bawah 48', () => {
+            const fit = fitSide(minLane(label) - 1, 180);
+
+            expect(fit.summaryOnly).toBe(true);
+            expect(fit.visibleCount).toBe(0);
+        });
+    });
+
+    it('G8: label kiri tanpa kotak (pita terlalu pendek) — ikon saja: lewat, atau mundur + lewat', () => {
+        const short20 = (minutes: number | null) =>
+            fitSessionBoxes(
+                sessionHeightPx(20),
+                3,
+                false,
+                false,
+                false,
+                lane(344),
+                minutes === null ? null : delayOf(minutes),
+                pastOf(3),
+            );
+
+        expect(short20(null).sideLabel).toBe(true);
+        expect(short20(null).visibleCount).toBe(0);
+        expect(marks(short20(null))).toEqual({
+            delay: null,
+            past: { startOnly: true, text: 'icon' },
+        });
+        expect(marks(short20(40))).toEqual({
+            delay: { startOnly: true, text: 'icon' },
+            past: { startOnly: true, text: 'icon' },
+        });
+    });
+
+    it('G9: Minggu 1440 (kolom 141px) kuota 12/20, keduanya: jam mulai + dua ikon; lajur 70px keduanya: ikon lewat saja; lajur 70px hanya lewat: ikon', () => {
+        expect(marks(fitHead(141, 3, 40))).toEqual({
+            delay: { startOnly: true, text: 'icon' },
+            past: { startOnly: true, text: 'icon' },
+        });
+        expect(marks(fitHead(70, 3, 40))).toEqual({
+            delay: null,
+            past: { startOnly: true, text: 'icon' },
+        });
+        expect(marks(fitHead(70, 3))).toEqual({
+            delay: null,
+            past: { startOnly: true, text: 'icon' },
+        });
+    });
+});

@@ -8,6 +8,7 @@ import {
 import type {
     SessionDelay,
     SessionFit,
+    SessionPastHours,
     SessionWidth,
 } from '@/components/assistant-calendar/calendar-geometry';
 import {
@@ -94,6 +95,23 @@ export function sessionDelay(
           };
 }
 
+/** Masukan penanda melewati jam praktik untuk aturan muat (D-783); null bila server tidak mengirim angka. */
+export function sessionPastHours(
+    session: CalendarSession,
+    axisTimezone: string,
+): SessionPastHours | null {
+    return session.past_hours_unserved_count === null
+        ? null
+        : {
+              count: session.past_hours_unserved_count,
+              headLabel: sessionShortLabel(
+                  sessionShortRange(session, axisTimezone),
+                  session.filled_capacity,
+                  session.capacity,
+              ),
+          };
+}
+
 /**
  * Turunan tampilan satu sesi untuk `SessionBlock`: rentang jam, kotak dan aturan muat (D-371), status seragam (D-378 (b)),
  * nama aksesibel sesi, sorotan "Baru" tombol teks (OQ-73), dan "Daftarkan" bertumpuk di label (D-372).
@@ -121,8 +139,9 @@ export function sessionBlockView(
         phone,
         layout.narrow,
         layout.width,
-        // Sesi kosong yang hanya tujuan drag tanpa pasien: tanpa penanda (D-717).
+        // Sesi kosong yang hanya tujuan drag tanpa pasien: tanpa penanda (D-717, D-783).
         emptyTarget ? null : sessionDelay(session, axisTimezone),
+        emptyTarget ? null : sessionPastHours(session, axisTimezone),
     );
     // D-378 (b): teks status/badge seragam per sesi — tampak di semua kotak tampil atau tidak satu pun.
     const showStatus = sessionShowsStatus(
@@ -139,6 +158,7 @@ export function sessionBlockView(
         capacity: session.capacity,
         isRunning: session.is_running,
         delayMinutes: session.delay_minutes,
+        pastHoursCount: session.past_hours_unserved_count,
         isFull: session.remaining_capacity === 0,
         continuesBefore: session.continues_before,
         continuesAfter: session.continues_after,

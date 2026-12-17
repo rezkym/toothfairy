@@ -168,7 +168,7 @@ Kotak pilih hanya ada di Persetujuan dan Antrean (aksi massal), nama barisnya na
 | Nama aksesibel indikator memuat di kolom cari | Memuat hasil (`resources/js/components/search-field.tsx:92`) |
 | Pemicu filter pilihan | {label}: {nilai}, mis. "Dokter: Semua", "Cabang: Semua", "Role: Semua", "Jenis log: Semua", "Status: Semua", "Sumber: Semua" |
 | Nilai "semua" di pemicu | Semua |
-| Pilihan pertama di daftar filter (`allLabel` diisi tiap halaman, `data-table-filter-select.tsx:45`) | Semua dokter · Semua cabang (`approval-filters.tsx:66,93`, `session-filters.tsx:115,142`, `report-filters.tsx:212,231`) · Semua role (`admin/user-filters.tsx:50`) · Semua jenis log (`admin/audit-log-filters.tsx:57`) · Semua status · Semua sumber (`reports/report-filters.tsx:250,260`) |
+| Pilihan pertama di daftar filter (`allLabel` diisi tiap halaman, `data-table-filter-select.tsx:34`) | Semua dokter · Semua cabang (`approval-filters.tsx:66,93`, `session-filters.tsx:115,142`, `report-filters.tsx:212,231`) · Semua role (`admin/user-filters.tsx:50`) · Semua jenis log (`admin/audit-log-filters.tsx:57`) · Semua status · Semua sumber (`reports/report-filters.tsx:250,260`) |
 | Rentang di kiri baris bawah | 1–10 dari 46 (halaman kosong atau di luar batas: "0 dari 46") |
 | Label pilihan jumlah baris | Baris per halaman; pilihan 10, 20, 25, 30, 40, 50 ada di `resources/js/components/data-table/data-table-per-page.tsx:41` |
 | Nama aksesibel tombol paginasi (ikon « ‹ › », tanpa teks tampak) | Ke halaman pertama · Ke halaman sebelumnya · Ke halaman berikutnya · Ke halaman terakhir |

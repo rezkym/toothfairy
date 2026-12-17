@@ -2,8 +2,12 @@ import type { CSSProperties } from 'react';
 import {
     CALENDAR_TEXT,
     delayMarkText,
+    pastHoursMarkText,
 } from '@/components/assistant-calendar/calendar-text';
-import type { DelayMarkText } from '@/components/assistant-calendar/calendar-text';
+import type {
+    DelayMarkText,
+    PastHoursMarkText,
+} from '@/components/assistant-calendar/calendar-text';
 import type {
     CalendarAppointmentStatus,
     CalendarAxis,
@@ -118,7 +122,10 @@ const PENDING_BADGE_PX = 100;
 const PENDING_RESCHEDULE_BADGE_PX = 114;
 export const RESCHEDULE_TEXT_PX = 83;
 
-/** Ikon penanda jadwal mundur `size-3` (design/02-design-tokens-ukuran.md §7.4, D-717); jaraknya ke teks `gap-1` = GAP_PX. */
+/**
+ * Ikon penanda pita `size-3` (design/02-design-tokens-ukuran.md §7.4): `ClockAlert` jadwal mundur (D-717) dan `TimerOff` melewati jam praktik (D-783);
+ * jaraknya ke teks dan ke penanda lain `gap-1` = GAP_PX.
+ */
 const DELAY_ICON_PX = 12;
 
 /** Perkiraan lebar teks `text-xs` (px, D-377): huruf × 5,6 + margin 4. */
@@ -216,16 +223,82 @@ export type DelayMark = { startOnly: boolean; text: DelayMarkText };
 /** Masukan penanda: menit jadwal mundur dan teks label kepala "09.00–12.00 · 5/5"; jam mulai + kuota sudah di `SessionWidth.sideLabel`. */
 export type SessionDelay = { minutes: number; headLabel: string };
 
-/** Teks penanda baris kedua label kiri: tanpa kata "Mundur" (D-717). */
-type SideMark = Exclude<DelayMarkText, 'full'>;
+/**
+ * Bentuk penanda "Melewati jam praktik" di pita (D-783). `startOnly` sama artinya dengan `DelayMark`; bila kedua penanda ada, nilainya sama.
+ * `text`: kalimat penuh, "N belum dilayani", "N", atau ikon saja.
+ */
+export type PastHoursMark = { startOnly: boolean; text: PastHoursMarkText };
 
-/** Urutan lipat di kepala (D-717): berhenti di bentuk pertama yang muat; ikon saja hanya bila ketiganya tidak muat. */
+/** Masukan penanda melewati jam praktik: jumlah pasien belum dilayani dan teks label kepala (sama dengan `SessionDelay.headLabel`). */
+export type SessionPastHours = { count: number; headLabel: string };
+
+/** Penanda yang tampil di satu sesi; `null` = penanda itu tidak tampil. */
+type Marks = { delay: DelayMark | null; pastHours: PastHoursMark | null };
+
+/** Masukan kedua penanda sesi. */
+type MarkInput = {
+    delay: SessionDelay | null;
+    pastHours: SessionPastHours | null;
+};
+
+/** Urutan lipat di kepala, hanya jadwal mundur (D-717): berhenti di bentuk pertama yang muat; ikon saja hanya bila ketiganya tidak muat. */
 const HEAD_MARKS: DelayMark[] = [
     { startOnly: false, text: 'full' },
     { startOnly: false, text: 'minutes' },
     { startOnly: true, text: 'minutes' },
 ];
 const ICON_MARK: DelayMark = { startOnly: true, text: 'icon' };
+const PAST_ICON_MARK: PastHoursMark = { startOnly: true, text: 'icon' };
+
+/** Urutan lipat di kepala, hanya melewati jam praktik (D-783); ikon saja bila keempatnya tidak muat. */
+const PAST_HEAD_MARKS: PastHoursMark[] = [
+    { startOnly: false, text: 'full' },
+    { startOnly: false, text: 'short' },
+    { startOnly: true, text: 'short' },
+    { startOnly: true, text: 'count' },
+];
+
+/** Urutan lipat di kepala, keduanya (D-783): dua ikon; bila tidak muat, hanya ikon melewati jam praktik (lebih mendesak dari jadwal mundur). */
+const BOTH_HEAD_MARKS: Marks[] = [
+    {
+        delay: { startOnly: false, text: 'minutes' },
+        pastHours: { startOnly: false, text: 'short' },
+    },
+    {
+        delay: { startOnly: true, text: 'minutes' },
+        pastHours: { startOnly: true, text: 'count' },
+    },
+    { delay: ICON_MARK, pastHours: PAST_ICON_MARK },
+];
+const BOTH_LAST_MARKS: Marks = { delay: null, pastHours: PAST_ICON_MARK };
+
+/**
+ * Baris kedua label kiri berkotak (D-717, D-783): bentuk yang dicoba berurutan sebelum kotak dilipat. Tanpa kata "Mundur" dan tanpa kalimat penuh.
+ */
+const SIDE_DELAY_MARKS: Marks[] = [
+    { delay: { startOnly: false, text: 'minutes' }, pastHours: null },
+    { delay: { startOnly: false, text: 'icon' }, pastHours: null },
+];
+const SIDE_PAST_MARKS: Marks[] = [
+    { delay: null, pastHours: { startOnly: false, text: 'count' } },
+    { delay: null, pastHours: { startOnly: false, text: 'icon' } },
+];
+const SIDE_BOTH_MARKS: Marks[] = [
+    {
+        delay: { startOnly: false, text: 'minutes' },
+        pastHours: { startOnly: false, text: 'count' },
+    },
+    {
+        delay: { startOnly: false, text: 'icon' },
+        pastHours: { startOnly: false, text: 'count' },
+    },
+    {
+        delay: { startOnly: false, text: 'icon' },
+        pastHours: { startOnly: false, text: 'icon' },
+    },
+    { delay: null, pastHours: { startOnly: false, text: 'icon' } },
+];
+const NO_MARKS: Marks = { delay: null, pastHours: null };
 
 export type SessionChip =
     | { kind: 'more'; hidden: number }
@@ -271,6 +344,8 @@ export type SessionFit = {
     summaryPending: boolean;
     /** Bentuk penanda jadwal mundur (D-717); `null` bila sesi tanpa jadwal mundur. Tidak mengubah tinggi pita atau banyak kotak kecuali lipatan lebar label kiri. */
     delayMark: DelayMark | null;
+    /** Bentuk penanda melewati jam praktik (D-783); `null` bila tidak ada. Aturan pengaruhnya sama dengan `delayMark`. */
+    pastHoursMark: PastHoursMark | null;
 };
 
 const EMPTY_FIT: SessionFit = {
@@ -287,6 +362,7 @@ const EMPTY_FIT: SessionFit = {
     cardPx: [],
     summaryPending: false,
     delayMark: null,
+    pastHoursMark: null,
 };
 
 /** Tinggi tumpukan unsur dengan jarak `gap-1` di antaranya. */
@@ -306,8 +382,9 @@ function stacked(units: number[]): number {
  * memakan lebar, D-372) atau sebaris (ponsel). Pita yang tidak muat satu kotak = label kiri + satu tombol teks. Kolom sempit
  * (`narrow`: Week, lajur beririsan) yang kepala + 1 kotaknya tidak muat = label + "N pasien" tanpa kotak (`summaryOnly`).
  * Pita yang menerima walk-in selalu punya tepat satu jalur fokus menuju walk-in (slot atau tombol teks). Sesi dengan jadwal mundur (`delay`)
- * memakai baris label yang ada: kepala memilih bentuk penanda menurut lebar, label kiri menambah baris kedua yang ikut dihitung dalam lebar
- * sel label sehingga nama kotak tetap ≥ NAME_MIN_PX (D-717); tinggi pita dan banyak kotak tidak berubah oleh penanda di kepala.
+ * atau yang melewati jam praktik (`pastHours`) memakai baris label yang ada: kepala memilih bentuk penanda menurut lebar, label kiri menambah
+ * baris kedua yang ikut dihitung dalam lebar sel label sehingga nama kotak tetap ≥ NAME_MIN_PX (D-717, D-783); tinggi pita dan banyak kotak
+ * tidak berubah oleh penanda di kepala.
  */
 export function fitSessionBoxes(
     height: number,
@@ -317,46 +394,100 @@ export function fitSessionBoxes(
     narrow = false,
     width: SessionWidth | null = null,
     delay: SessionDelay | null = null,
+    pastHours: SessionPastHours | null = null,
 ): SessionFit {
-    const fit = foldToWidth(height, count, walkIn, phone, narrow, width, delay);
+    const input: MarkInput = { delay, pastHours };
+    const fit = foldToWidth(height, count, walkIn, phone, narrow, width, input);
 
     if (!fit.summaryOnly || width === null || width.pending === 0) {
-        return withDelayMark(fit, width, delay, phone);
+        return withMarks(fit, width, input, phone);
     }
 
     // D-377: ringkasan selalu "N pasien"; " · Belum disetujui" hanya bila muat di lebar lajur (tombol tanpa padding kiri).
     const text = `${count} pasien · ${CALENDAR_TEXT.pendingBadge}`;
 
-    return withDelayMark(
+    return withMarks(
         {
             ...fit,
             summaryPending:
                 estimateTextPx(text) <= width.lanePx - BAND_PADDING_PX,
         },
         width,
-        delay,
+        input,
         phone,
     );
 }
 
-/** Lebar penanda: ikon + (jarak + teks) bila ada teks tampak. */
-function markWidthPx(minutes: number, text: DelayMarkText): number {
-    const shown = delayMarkText(minutes, text);
-
+/** Lebar satu penanda: ikon + (jarak + teks) bila ada teks tampak. */
+function iconTextPx(shown: string | null): number {
     return (
         DELAY_ICON_PX + (shown === null ? 0 : GAP_PX + estimateTextPx(shown))
     );
 }
 
-/** Bentuk penanda di kepala: bentuk pertama (dari yang terpanjang) yang muat di lebar kepala setelah tombol teks di kanan; tidak ada yang muat = ikon saja. */
-function headMark(
+/** Lebar tiap penanda yang tampil, urut tampil (jadwal mundur lalu melewati jam praktik). */
+function markWidths(input: MarkInput, marks: Marks): number[] {
+    const widths: number[] = [];
+
+    if (input.delay !== null && marks.delay !== null) {
+        widths.push(
+            iconTextPx(delayMarkText(input.delay.minutes, marks.delay.text)),
+        );
+    }
+
+    if (input.pastHours !== null && marks.pastHours !== null) {
+        widths.push(
+            iconTextPx(
+                pastHoursMarkText(input.pastHours.count, marks.pastHours.text),
+            ),
+        );
+    }
+
+    return widths;
+}
+
+/** Penanda pertama yang tampil menentukan label kepala: jam mulai + kuota bila `startOnly`. */
+function marksStartOnly(marks: Marks): boolean {
+    return (marks.delay ?? marks.pastHours)?.startOnly === true;
+}
+
+/** Bentuk lipat kepala yang dicoba berurutan, dan bentuk terakhir bila tidak satu pun muat. */
+function headForms(input: MarkInput): { forms: Marks[]; last: Marks } {
+    if (input.pastHours === null) {
+        return {
+            forms: HEAD_MARKS.map((delay) => ({ delay, pastHours: null })),
+            last: { delay: ICON_MARK, pastHours: null },
+        };
+    }
+
+    if (input.delay === null) {
+        return {
+            forms: PAST_HEAD_MARKS.map((pastHours) => ({
+                delay: null,
+                pastHours,
+            })),
+            last: { delay: null, pastHours: PAST_ICON_MARK },
+        };
+    }
+
+    return { forms: BOTH_HEAD_MARKS, last: BOTH_LAST_MARKS };
+}
+
+/**
+ * Bentuk penanda di kepala: bentuk pertama (dari yang terpanjang) yang muat di lebar kepala setelah tombol teks di kanan; lebar = label + tiap
+ * penanda (jarak + ikon + jarak + teks). Tidak ada yang muat = bentuk terakhir (D-717, D-783).
+ */
+function headMarks(
     fit: SessionFit,
     width: SessionWidth | null,
-    delay: SessionDelay,
+    input: MarkInput,
+    headLabel: string,
     phone: boolean,
-): DelayMark {
+): Marks {
+    const { forms, last } = headForms(input);
+
     if (width === null) {
-        return HEAD_MARKS[0];
+        return forms[0];
     }
 
     const available =
@@ -365,41 +496,65 @@ function headMark(
         chipPx(fit, width.compact || fit.compactChip, phone, 'head');
 
     return (
-        HEAD_MARKS.find(
-            (form) =>
-                estimateTextPx(
-                    form.startOnly ? width.sideLabel : delay.headLabel,
-                ) +
-                    GAP_PX +
-                    markWidthPx(delay.minutes, form.text) <=
-                available,
-        ) ?? ICON_MARK
+        forms.find(
+            (marks) =>
+                markWidths(input, marks).reduce(
+                    (sum, markPx) => sum + GAP_PX + markPx,
+                    estimateTextPx(
+                        marksStartOnly(marks) ? width.sideLabel : headLabel,
+                    ),
+                ) <= available,
+        ) ?? last
     );
 }
 
-/** Menempelkan bentuk penanda pada hasil aturan muat (D-717): kepala menurut lebar, label kiri sudah dipilih saat lipatan lebar. */
-function withDelayMark(
+/** Bentuk baris kedua label kiri berkotak yang dicoba berurutan (D-717, D-783); `[NO_MARKS]` bila sesi tanpa penanda. */
+function sideForms(input: MarkInput): Marks[] {
+    if (input.delay !== null && input.pastHours !== null) {
+        return SIDE_BOTH_MARKS;
+    }
+
+    if (input.delay !== null) {
+        return SIDE_DELAY_MARKS;
+    }
+
+    return input.pastHours === null ? [NO_MARKS] : SIDE_PAST_MARKS;
+}
+
+/** Menempelkan bentuk penanda pada hasil aturan muat (D-717, D-783): kepala menurut lebar, label kiri sudah dipilih saat lipatan lebar. */
+function withMarks(
     fit: SessionFit,
     width: SessionWidth | null,
-    delay: SessionDelay | null,
+    input: MarkInput,
     phone: boolean,
 ): SessionFit {
-    if (delay === null) {
+    const headLabel = (input.delay ?? input.pastHours)?.headLabel;
+
+    if (headLabel === undefined) {
         return fit;
     }
 
+    const apply = (marks: Marks): SessionFit => ({
+        ...fit,
+        delayMark: marks.delay,
+        pastHoursMark: marks.pastHours,
+    });
+
     if (fit.showLabel) {
-        return { ...fit, delayMark: headMark(fit, width, delay, phone) };
+        return apply(headMarks(fit, width, input, headLabel, phone));
     }
 
-    // Pita terlalu pendek untuk kotak: label kiri satu baris (min-h-8) + tombol teks; penanda ikon saja di baris itu.
+    // Pita terlalu pendek untuk kotak: label kiri satu baris (min-h-8) + tombol teks; penanda ikon saja di baris itu, tanpa cek lebar.
     if (fit.sideLabel && fit.visibleCount === 0) {
-        return { ...fit, delayMark: ICON_MARK };
+        return apply({
+            delay: input.delay === null ? null : ICON_MARK,
+            pastHours: input.pastHours === null ? null : PAST_ICON_MARK,
+        });
     }
 
-    // Lebar belum diketahui: label kiri dengan baris kedua "N menit".
-    if (fit.sideLabel && fit.delayMark === null) {
-        return { ...fit, delayMark: { startOnly: false, text: 'minutes' } };
+    // Lebar belum diketahui: label kiri dengan bentuk pertama baris kedua.
+    if (fit.sideLabel && width === null) {
+        return apply(sideForms(input)[0]);
     }
 
     return fit;
@@ -417,7 +572,7 @@ function foldToWidth(
     phone: boolean,
     narrow: boolean,
     width: SessionWidth | null,
-    delay: SessionDelay | null,
+    input: MarkInput,
 ): SessionFit {
     let cap = count;
 
@@ -428,7 +583,7 @@ function foldToWidth(
             return fit;
         }
 
-        const accepted = acceptWidth(fit, width, phone, delay);
+        const accepted = acceptWidth(fit, width, phone, input);
 
         if (accepted !== null) {
             return accepted;
@@ -484,17 +639,18 @@ function chipPx(
     );
 }
 
-/** Lebar sel label kiri: yang terlebar dari baris label dan baris penanda jadwal mundur (D-717). */
+/** Lebar sel label kiri: yang terlebar dari baris label dan baris penanda (penanda dipisah `gap-x-1`, D-717, D-783). */
 function sideCellPx(
     width: SessionWidth,
-    delay: SessionDelay | null,
-    mark: SideMark | null,
+    input: MarkInput,
+    marks: Marks,
 ): number {
-    const label = estimateTextPx(width.sideLabel);
+    const widths = markWidths(input, marks);
+    const row =
+        widths.reduce((sum, markPx) => sum + markPx, 0) +
+        GAP_PX * Math.max(widths.length - 1, 0);
 
-    return delay === null || mark === null
-        ? label
-        : Math.max(label, markWidthPx(delay.minutes, mark));
+    return Math.max(estimateTextPx(width.sideLabel), row);
 }
 
 /** Lebar perkiraan tiap kotak tampil: label kiri sebaris kotak pertama, tombol teks sebaris kotak terakhir. */
@@ -532,14 +688,15 @@ function namesFit(
 }
 
 /**
- * Langkah (a)–(c) D-377 untuk banyak kotak tertentu; `null` = tidak cukup, lipat satu kotak. Sesi dengan jadwal mundur di label kiri mencoba baris
- * penanda "N menit" lebih dulu pada setiap langkah, lalu ikon saja (D-717): penanda diperkecil sebelum kotak dilipat.
+ * Langkah (a)–(c) D-377 untuk banyak kotak tertentu; `null` = tidak cukup, lipat satu kotak. Sesi berpenanda di label kiri mencoba bentuk baris
+ * penanda dari yang terlebar pada setiap langkah (D-717: "N menit" lalu ikon; D-783: "N" lalu ikon; keduanya: "N menit" + "N", ikon + "N",
+ * dua ikon, ikon melewati jam praktik saja): penanda diperkecil sebelum kotak dilipat.
  */
 function acceptWidth(
     fit: SessionFit,
     width: SessionWidth | null,
     phone: boolean,
-    delay: SessionDelay | null,
+    input: MarkInput,
 ): SessionFit | null {
     if (width === null) {
         return fit;
@@ -549,13 +706,12 @@ function acceptWidth(
     const inlineMore = fit.chip?.kind === 'more' && fit.chipPlace === 'inline';
     const tries =
         width.compact || !inlineMore ? [width.compact] : [false, true];
-    const marks: (SideMark | null)[] =
-        fit.sideLabel && delay !== null ? ['minutes', 'icon'] : [null];
+    const forms = fit.sideLabel ? sideForms(input) : [NO_MARKS];
 
-    for (const mark of marks) {
-        const cellPx = sideCellPx(width, delay, mark);
-        const delayMark: DelayMark | null =
-            mark === null ? null : { startOnly: false, text: mark };
+    for (const marks of forms) {
+        const cellPx = sideCellPx(width, input, marks);
+        const delayMark = marks.delay;
+        const pastHoursMark = marks.pastHours;
 
         // (a): status tampak, "+N lainnya" dulu lalu "+N".
         for (const compact of tries) {
@@ -567,6 +723,7 @@ function acceptWidth(
                     compactChip: compact,
                     cardPx: cards,
                     delayMark,
+                    pastHoursMark,
                 };
             }
         }
@@ -576,7 +733,13 @@ function acceptWidth(
         const cards = cardWidths(fit, cellPx, width, compact, phone);
 
         if (namesFit(cards, boxes, false)) {
-            return { ...fit, compactChip: compact, cardPx: cards, delayMark };
+            return {
+                ...fit,
+                compactChip: compact,
+                cardPx: cards,
+                delayMark,
+                pastHoursMark,
+            };
         }
     }
 

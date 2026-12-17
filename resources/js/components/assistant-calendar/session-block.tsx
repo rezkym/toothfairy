@@ -164,8 +164,14 @@ export function SessionBlock({
             overlay={overlay ? labelChip : null}
             mark={fit.delayMark}
             delayMinutes={session.delay_minutes}
+            pastHoursMark={fit.pastHoursMark}
+            pastHoursCount={session.past_hours_unserved_count}
         />
     );
+    // Label kepala memakai jam mulai + kuota bila salah satu penanda meminta (D-717, D-783).
+    const startOnly =
+        fit.delayMark?.startOnly === true ||
+        fit.pastHoursMark?.startOnly === true;
 
     return (
         <div
@@ -202,7 +208,7 @@ export function SessionBlock({
                         sessionId={session.id}
                         side={false}
                         text={
-                            fit.delayMark?.startOnly === true
+                            startOnly
                                 ? sideLabelText(session, axisTimezone)
                                 : sessionShortLabel(
                                       shortRange,
@@ -213,6 +219,8 @@ export function SessionBlock({
                         overlay={overlay ? labelChip : null}
                         mark={fit.delayMark}
                         delayMinutes={session.delay_minutes}
+                        pastHoursMark={fit.pastHoursMark}
+                        pastHoursCount={session.past_hours_unserved_count}
                     />
                     {!overlay && labelChip}
                 </div>

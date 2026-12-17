@@ -64,24 +64,44 @@ Di layar, langkah 9 dapat melipat lebih jauh dari tabel ini (mis. 3 jam 4 pasien
 
 #### Penanda jadwal mundur dan jam praktik terlewati
 
-Aturan: [spec.md](spec.md) §4.14. Penanda jadwal mundur sudah di kode (PK-30, D-717); penanda "Melewati jam praktik" masih disetujui dan belum di kode. Tempat penanda di grid ini:
+Aturan: [spec.md](spec.md) §4.14. Kedua penanda sudah di kode: jadwal mundur (PK-30, D-717) dan "Melewati jam praktik" (PK-37, D-783). Tempat penanda di grid ini:
 
 | Penanda | Tempat | Tampil bila |
 |---|---|---|
 | Jadwal mundur | Pita sesi (di kepala pita sesudah label jam, atau baris kedua label kiri) | Sesi berpasien punya tanda aktif menurut [spec.md §4.14](spec.md#414-keterlambatan-jadwal-mundur-dan-jam-praktik-terlewati) |
-| "Melewati jam praktik, N pasien belum dilayani" | Pita sesi | Sesi memenuhi [aturan penanda Antrean](../05-queue/spec.md#lewat-jam-praktik) (belum di kode) |
+| "Melewati jam praktik, N pasien belum dilayani" | Pita sesi (di kepala pita sesudah label jam dan penanda jadwal mundur, atau baris kedua label kiri) | Sesi memenuhi [aturan penanda Antrean](../05-queue/spec.md#lewat-jam-praktik): server mengirim `past_hours_unserved_count` ([backend.md §5](backend.md)) |
 
 **Penanda jadwal mundur (D-717).**
 
 - Bentuk: ikon `ClockAlert` `size-3` (12 px, `aria-hidden`) dan teks 12 px/500 `--warning-foreground` `tabular-nums`, tanpa latar, garis, atau pil karena pita tidak punya permukaan. Bukan `AlarmClock`: ikon itu milik status Terlambat. Warna sama dengan teks peringatan lain, jadi bukan token baru. Berkas: `session-label-cell.tsx` (`data-test` `calendar-session-delay-{id}`).
-- Di kepala pita, tepat sesudah label jam, satu baris. Urutan lipat, berhenti di bentuk pertama yang muat menurut perkiraan lebar yang sama dengan aturan muat (`estimateTextPx`, konstanta bernama untuk ikon dan jarak di `calendar-geometry.ts`): (1) "09.00–12.00 · 5/5" + ikon + "Mundur 40 menit"; (2) "09.00–12.00 · 5/5" + ikon + "40 menit"; (3) label jam mulai "09.00 · 5/5" + ikon + "40 menit"; (4) label jam mulai + ikon saja, hanya bila ketiganya tidak muat. Bentuk tidak pernah dipilih dengan cara menghapus kuota dari label: kuota tetap ada di teks label. Di lajur beririsan Minggu (sekitar 70 px) label jam + kuota terpotong elipsis, dengan atau tanpa penanda (tanpa penanda tampil "11.30–14.…", dengan penanda "11.30 · …"); jam mulai, ikon, dan tombol "{n} pasien" tetap terbaca, dan teks lengkap beserta kuota ada di `aria-label` dan `title` pita serta di panel daftar pasien sesi ("Terisi 12/20", dibuka dari tombol "{n} pasien"); panel detail pendaftaran tidak memuat kuota.
+- Di kepala pita, tepat sesudah label jam, satu baris. Urutan lipat, berhenti di bentuk pertama yang muat menurut perkiraan lebar yang sama dengan aturan muat (`estimateTextPx`, konstanta bernama untuk ikon dan jarak di `calendar-geometry.ts`): (1) "09.00–12.00 · 5/5" + ikon + "Mundur 40 menit"; (2) "09.00–12.00 · 5/5" + ikon + "40 menit"; (3) label jam mulai "09.00 · 5/5" + ikon + "40 menit"; (4) label jam mulai + ikon saja, hanya bila ketiganya tidak muat. Urutan ini untuk sesi tanpa penanda "Melewati jam praktik"; bila sesi juga melewati jam praktik, berlaku kolom "Keduanya" di penanda berikutnya, dan di lajur yang tidak muat dua ikon hanya ikon lewat jam praktik yang tampil. Bentuk tidak pernah dipilih dengan cara menghapus kuota dari label: kuota tetap ada di teks label. Di lajur beririsan Minggu (sekitar 70 px) label jam + kuota terpotong elipsis, dengan atau tanpa penanda (tanpa penanda tampil "11.30–14.…", dengan penanda "11.30 · …"); jam mulai, ikon, dan tombol "{n} pasien" tetap terbaca, dan teks lengkap beserta kuota ada di `aria-label` dan `title` pita serta di panel daftar pasien sesi ("Terisi 12/20", dibuka dari tombol "{n} pasien"); panel detail pendaftaran tidak memuat kuota.
 - Bila kepala tidak tampil (label kiri): penanda menjadi baris kedua 16 px di bawah label kiri, "ikon + 40 menit" atau ikon saja, di dalam tinggi kotak 32 px (44 px di ponsel). Lebar sel label kiri = yang terlebar dari kedua baris, dan lebar itu masuk hitungan ruang nama: nama pasien tetap ≥ 48 px.
 - Tinggi pita, jumlah kotak pasien, dan tombol teks sesi tidak berubah dibanding sesi yang sama tanpa tanda; satu-satunya pengaruh penanda adalah lipatan lebar di atas.
 - `aria-label` dan `title` pita selalu memuat ", jadwal mundur sekitar 40 menit" sesudah ", sedang berjalan" pada semua bentuk, termasuk ikon saja. Pita samar saat drag (sesi tanpa pasien) tidak punya penanda.
 - Kontras: `--warning-foreground` di atas putih 7,09:1 dan di atas `--muted` 6,61:1 (dihitung dari token `oklch(0.4732 0.1247 46.2)`; ikon berwarna sama, syarat ikon 3:1 terpenuhi). Rangkuman kontras kalender: [ui.md §6.3](ui.md#63-aksesibilitas).
 - Penanda mengikuti penyegaran kalender yang ada ([spec.md](spec.md) §4.13); tidak ada polling tambahan dan tidak ada live region.
 
-**Penanda "Melewati jam praktik" (disetujui, belum di kode).** Memakai komponen yang sudah ada di [design/04-components/](../../design/04-components/README.md) bila jelas cocok; rincian tampilan (warna nada, ikon, posisi persis, ukuran, perilaku saat teks tidak muat, kontras) ditetapkan di tiketnya `[VERIFIKASI]`. Tone dan ikon status Terlambat pada kotak janji temu tetap seperti §3.4. Keadaan kode sekarang: tidak ada penanda lewat jam praktik (pita sesi memakai `is_running`, `resources/js/components/assistant-calendar/session-block-view.ts`).
+**Penanda "Melewati jam praktik" (D-783).**
+
+- Bentuk: ikon `TimerOff` `size-3` (12 px, `aria-hidden`) dan teks 12 px/500 `--warning-foreground` `tabular-nums`, kelas yang sama persis dengan penanda jadwal mundur: tanpa latar, garis, atau pil. Kalimat penuh satu sumber dengan bar Antrean (`pastPracticeHoursText` di `resources/js/components/sessions/session-options.ts`). Tone dan ikon status Terlambat pada kotak janji temu tetap seperti §3.4. Berkas: `session-label-cell.tsx` (`data-test` `calendar-session-past-hours-{id}`); bentuk teks `pastHoursMarkText` di `calendar-text.ts`; aturan muat `fitSessionBoxes` (masukan `SessionPastHours`, hasil `pastHoursMark`) di `calendar-geometry.ts`.
+- Urutan dalam sel: label → jadwal mundur → lewat jam praktik. Di kepala satu baris (`gap-x-1` di antara label dan penanda); label memakai jam mulai "09.00 · 5/5" bila salah satu penanda meminta bentuk jam mulai.
+- Urutan lipat di kepala, berhenti di bentuk pertama yang muat menurut perkiraan lebar yang sama (`estimateTextPx`; lebar = label + tiap penanda: jarak 4 + ikon 12 + jarak 4 + teks; ruang = lebar lajur − padding pita − tombol teks di kanan). Lebar belum terukur: bentuk pertama.
+
+| Langkah | Hanya lewat jam praktik | Keduanya (jadwal mundur + lewat jam praktik) |
+|---|---|---|
+| 1 | "09.00–12.00 · 5/5" + ikon + "Melewati jam praktik, 3 pasien belum dilayani" | "09.00–12.00 · 5/5" + ikon + "40 menit" + ikon + "3 belum dilayani" |
+| 2 | "09.00–12.00 · 5/5" + ikon + "3 belum dilayani" | "09.00 · 5/5" + ikon + "40 menit" + ikon + "3" |
+| 3 | "09.00 · 5/5" + ikon + "3 belum dilayani" | "09.00 · 5/5" + ikon + ikon |
+| 4 | "09.00 · 5/5" + ikon + "3" | "09.00 · 5/5" + ikon lewat jam praktik saja (bila dua ikon tidak muat) |
+| 5 | "09.00 · 5/5" + ikon saja (bila keempatnya tidak muat) | — |
+
+- Bila kepala tidak tampil (label kiri berkotak): kedua penanda di baris kedua 16 px di bawah label kiri, dipisah `gap-x-1`, tanpa kalimat penuh. Lebar sel label kiri = yang terlebar dari baris label dan baris penanda, dan lebar itu masuk hitungan ruang nama (nama pasien tetap ≥ 48 px). Bentuk yang dicoba sebelum kotak dilipat: hanya lewat jam praktik "ikon + 3" lalu ikon saja; keduanya "ikon + 40 menit, ikon + 3", lalu "ikon, ikon + 3", lalu dua ikon, lalu ikon lewat jam praktik saja.
+- Pita terlalu pendek untuk kotak (label kiri satu baris + tombol teks): ikon saja di baris label (ikon lewat jam praktik, atau ikon jadwal mundur + ikon lewat jam praktik), label jam mulai, tanpa cek lebar.
+- Di lajur beririsan Minggu 1440 (sekitar 72 px) label "09.00 · 5/5" (±60 px) dengan dua ikon (+32 px) tidak muat, jadi hanya ikon lewat jam praktik yang tampil dan label terpotong elipsis seperti penanda jadwal mundur di atas; teks lengkap ada di nama aksesibel.
+- Tinggi pita, jumlah kotak pasien, dan tombol teks sesi tidak berubah dibanding sesi yang sama tanpa penanda; satu-satunya pengaruh penanda adalah lipatan lebar di atas. Sesi tanpa angka tidak punya penanda dan DOM-nya sama dengan sebelumnya.
+- `aria-label` dan `title` pita memuat ", melewati jam praktik, 3 pasien belum dilayani" sesudah bagian jadwal mundur (bila ada) dan sebelum ", penuh", pada semua bentuk, termasuk ikon saja. Pita samar saat drag (sesi tanpa pasien) tidak punya penanda.
+- Kontras sama dengan penanda jadwal mundur: `--warning-foreground` 7,09:1 di atas putih dan 6,61:1 di atas `--muted`; ikon berwarna sama.
+- Penanda mengikuti penyegaran kalender yang ada ([spec.md](spec.md) §4.13): angka berubah atau hilang tanpa muat ulang. Tidak ada polling tambahan dan tidak ada live region.
 
 ### 3.2 Tombol teks sesi
 
