@@ -4,6 +4,7 @@ import {
     fireEvent,
     render,
     screen,
+    waitFor,
 } from '@testing-library/react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
@@ -480,7 +481,7 @@ describe('IdentityFields isian Tanggal lahir (PK-65b, D-765)', () => {
         );
     });
 
-    it('Esc menutup hanya kalender; sheet tetap terbuka dan fokus kembali ke tombol tanggal', () => {
+    it('Esc menutup hanya kalender; sheet tetap terbuka dan fokus kembali ke tombol tanggal', async () => {
         renderAdd();
         fireEvent.click(birthButton());
         expect(
@@ -493,7 +494,7 @@ describe('IdentityFields isian Tanggal lahir (PK-65b, D-765)', () => {
             document.querySelector('[data-slot="popover-content"]'),
         ).toBeNull();
         expect(screen.getByRole('dialog')).toBeTruthy();
-        expect(document.activeElement).toBe(birthButton());
+        await waitFor(() => expect(document.activeElement).toBe(birthButton()));
     });
 
     it('mengubah tanggal lahir lewat "Hapus tanggal" setelah peringatan pasien mirip juga membatalkan penegasan', () => {
