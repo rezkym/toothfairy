@@ -99,9 +99,10 @@ it('D-716, D-703, domains/03-schedule-sessions/ui.md §2, domains/05-queue/spec.
         'delay_minutes' => 40, 'delay_reason' => SessionDelayReason::Other, 'delay_note' => 'Catatan internal rahasia',
         'delay_set_by_user_id' => User::factory()->create(['name' => 'Rina Pemasang'])->id, 'delay_set_at' => now(),
     ])->save();
+    // Sesi tanpa tanda dimulai semenit setelah sesi bertanda (bukan digeser jam ke depan; satu dokter tidak boleh punya dua sesi pada menit yang sama): tetap hari ini WIB pada jam berapa pun, tanpa menyeberang tengah malam (D-798).
     $plain = AppointmentSession::factory()->create([
         'doctor_id' => $practice->doctor_id, 'branch_id' => $practice->branch_id, 'capacity' => 5,
-        'starts_at' => $startsAt->addHours(4), 'ends_at' => $startsAt->addHours(7),
+        'starts_at' => $startsAt->addMinute(), 'ends_at' => $startsAt->addHours(3),
     ]);
 
     $page = null;
