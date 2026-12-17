@@ -100,7 +100,8 @@ it('D-767: tombol sungguhan di Chrome en-US — angka pertama 3-9 menjadi 08., B
         ->keys('#start_time', ['9'])
         ->assertValue('#start_time', '09.30')
         ->assertScript(FTI_CARET, '3:3')
-        ->keys('#start_time', ['End', 'Backspace', 'Backspace'])
+        // Panah kanan, bukan End: di macOS End menggulir halaman dan tidak memindahkan kursor isian.
+        ->keys('#start_time', ['ArrowRight', 'ArrowRight', 'Backspace', 'Backspace'])
         ->assertValue('#start_time', '09.')
         ->assertScript(FTI_CARET, '3:3')
         ->keys('#start_time', ['Backspace'])
