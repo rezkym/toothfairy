@@ -65,7 +65,7 @@ ID lama dipertahankan. Kolom "Diuji di" menaut ke [tests.md](tests.md).
 | REPORT-02 | Laporan per hari, minggu, bulan; tanggal atau rentang dapat dipilih. | Terpenuhi | tests.md §1 TC-35 |
 | REPORT-03 | Filter cabang, dokter, tanggal, status, sumber; lingkup diperiksa saat filter dan ekspor. | Terpenuhi | tests.md §1 TC-35 |
 | REPORT-04 | Metrik terdaftar, selesai, dibatalkan, terlambat, tidak hadir dari definisi status yang sama dengan operasional. | Terpenuhi; "terlambat" = `ever_late` (§4.1) | tests.md §1 TC-04 |
-| (baru, tanpa ID lama) | Laporan dan ekspor menambah empat angka keterlambatan: sesi pernah ditandai jadwal mundur, rata-rata menit jadwal mundur, rata-rata lama pemeriksaan, pemeriksaan setelah jam praktik selesai. | Dua angka waktu praktik (rata-rata lama pemeriksaan dan pemeriksaan setelah jam praktik) terpenuhi (§4.1, D-763, D-764); dua angka jadwal mundur **Disetujui, belum di kode** | tests.md §3 |
+| (baru, tanpa ID lama) | Laporan dan ekspor menambah empat angka keterlambatan: sesi pernah ditandai jadwal mundur, rata-rata menit jadwal mundur, rata-rata lama pemeriksaan, pemeriksaan setelah jam praktik selesai. | Dua angka waktu praktik (rata-rata lama pemeriksaan dan pemeriksaan setelah jam praktik) terpenuhi (§4.1); dua angka jadwal mundur **Disetujui, belum di kode** | tests.md §3 |
 | REPORT-05 | Pasien baru, kunjungan ulang, kunjungan per dokter dan per cabang. | Terpenuhi | tests.md §1 TC-04 |
 | REPORT-06 | Ekspor PDF, CSV, XLSX; angka dan filter sama dengan layar. | Terpenuhi | tests.md §1 TC-35 |
 | REPORT-07 | Analitik jenis tindakan terbanyak bila data tindakan ada; tidak menghitung isian kosong; "Tidak ada data" bila kosong. | Berjalan dari teks bebas; angka ditandai "dari teks bebas, belum sah" sampai katalog tindakan ada (§4.1) | tests.md §1 TC-35 |
@@ -113,8 +113,8 @@ Paket yang dipakai domain ini: `barryvdh/laravel-dompdf` untuk PDF, `maatwebsite
 | `no_show` | Status `no_show` | `:86` |
 | `status_counts` | Jumlah per status untuk sembilan status, dengan label dari server | `:118–129` |
 | `new_patients` / `returning_patients` | Pasien unik dari kunjungan selesai dalam rentang. "Baru" bila kunjungan selesai pertamanya di seluruh klinik jatuh pada atau setelah awal rentang; "ulang" bila sebelum awal rentang. Riwayat memakai seluruh klinik tanpa lingkup dan filter pemanggil (hanya klasifikasi, angka saja) | `:145–158` |
-| `practice_time.average_exam_minutes` | Rata-rata `visits.finished_at − visits.started_at` dalam detik untuk kunjungan dari pendaftaran berstatus `completed` yang `finished_at`-nya terisi, dibagi 60 dan dibulatkan ke menit bulat dengan setengah ke atas; `null` bila tidak ada kunjungan selesai dalam rentang dan filter (D-764). Satu kueri agregat atas pendaftaran terfilter yang digabung `visits` | `BuildOperationalReport::practiceTime` |
-| `practice_time.after_hours_exams` | Jumlah kunjungan (satu kunjungan satu hitungan, pasien yang sama dapat terhitung lebih dari sekali) dari status pendaftaran apa pun, termasuk yang masih berjalan, yang `visits.started_at` lebih besar dari `appointment_sessions.ends_at` sesinya; sama persis tidak dihitung (D-763). `0` bila tidak ada | `BuildOperationalReport::practiceTime` |
+| `practice_time.average_exam_minutes` | Rata-rata `visits.finished_at − visits.started_at` dalam detik untuk kunjungan dari pendaftaran berstatus `completed` yang `finished_at`-nya terisi, dibagi 60 dan dibulatkan ke menit bulat dengan setengah ke atas; `null` bila tidak ada kunjungan selesai dalam rentang dan filter. Satu kueri agregat atas pendaftaran terfilter yang digabung `visits` | `BuildOperationalReport::practiceTime` |
+| `practice_time.after_hours_exams` | Jumlah kunjungan (satu kunjungan satu hitungan, pasien yang sama dapat terhitung lebih dari sekali) dari status pendaftaran apa pun, termasuk yang masih berjalan, yang `visits.started_at` lebih besar dari `appointment_sessions.ends_at` sesinya; sama persis tidak dihitung. `0` bila tidak ada | `BuildOperationalReport::practiceTime` |
 | `visits_by_doctor`, `visits_by_branch` | Hitung kunjungan selesai; urut jumlah menurun lalu ID | `:164–184` |
 | `top_treatments` | Lihat "Tindakan" di bawah | `:190–200` |
 
@@ -128,7 +128,7 @@ Paket yang dipakai domain ini: `barryvdh/laravel-dompdf` untuk PDF, `maatwebsite
 | Rata-rata menit jadwal mundur | Rata-rata menit jadwal mundur per sesi, memakai **angka terbesar** yang pernah dipasang pada sesi itu | Disetujui, belum di kode |
 
 - Aturan jadwal mundur dan tempat riwayatnya: [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md). Rumus Terlambat dan tanda "Melewati jam praktik": [05-queue/spec.md](../05-queue/spec.md).
-- Kartu "Terlambat" (`ever_late`) tetap. Keempat angka tetap angka sederhana, tanpa grafik. Dua angka waktu praktik tampil di kelompok kartu ketiga "Waktu praktik" ([ui.md](ui.md) §2.1, §4.1) dan di dua baris Ringkasan berkas ekspor (D-764); letak dan label dua angka jadwal mundur ditetapkan di tiketnya.
+- Kartu "Terlambat" (`ever_late`) tetap. Keempat angka tetap angka sederhana, tanpa grafik. Dua angka waktu praktik tampil di kelompok kartu ketiga "Waktu praktik" ([ui.md](ui.md) §2.1, §4.1) dan di dua baris Ringkasan berkas ekspor; letak dan label dua angka jadwal mundur ditetapkan di tiketnya.
 - **Keadaan kode sekarang** untuk dua angka jadwal mundur (belum diterapkan; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)): tidak ada kolom atau tabel jadwal mundur.
 
 **Tindakan terbanyak**

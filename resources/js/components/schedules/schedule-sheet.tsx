@@ -136,7 +136,7 @@ export function TimeField({
                 id={id}
                 name={id}
                 defaultValue={defaultValue}
-                className="bg-card tabular-nums"
+                className="bg-card"
                 {...errorProps(errors, id)}
             />
             <InputError id={`${id}-error`} message={errors[id]} />

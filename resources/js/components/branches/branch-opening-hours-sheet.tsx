@@ -408,7 +408,7 @@ export function BranchOpeningHoursSheet({
                                                                         },
                                                                     )
                                                                 }
-                                                                className="bg-card tabular-nums"
+                                                                className="bg-card"
                                                                 {...errorProps(
                                                                     errors,
                                                                     `opens_at-${number}`,
@@ -450,7 +450,7 @@ export function BranchOpeningHoursSheet({
                                                                         },
                                                                     )
                                                                 }
-                                                                className="bg-card tabular-nums"
+                                                                className="bg-card"
                                                                 {...errorProps(
                                                                     errors,
                                                                     `closes_at-${number}`,
