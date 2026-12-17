@@ -340,10 +340,10 @@ Seluruh aturan penerima pesan WhatsApp dimiliki [01-auth-account/spec.md](../01-
 5. **Isi pesan:** nama pasien, dokter, cabang, tanggal, perkiraan mundur N menit, dan kontak cabang. **Tanpa data medis dan tanpa alasan jadwal mundur.** Teks persis: §4.6 butir 6, "JADWAL MUNDUR".
 6. Status Terlambat tetap tidak mengirim pesan (§4.4 butir 2); butir ini hanya untuk jadwal mundur.
 
-**Keadaan kode sekarang** (belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)):
+**Keadaan kode sekarang** (bagian WhatsApp dan pop-up belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)):
 
 - Tidak ada pemberitahuan keterlambatan dalam bentuk apa pun: `app/Actions/Queue/MarkLateAppointments.php` tidak memanggil `notify()` dan tidak ada kelas Notification untuk keterlambatan.
-- Ringkasan polling membawa nomor sedang dilayani, sisa kuota, waktu server, dan menit jadwal mundur aktif (`app/Http/Resources/SessionSummaryResource.php:24-33`; `MyAppointmentStatusResource.php:20-25` menambah status dan nomor sendiri); tandanya belum tampil di layar.
+- Ringkasan polling membawa nomor sedang dilayani, sisa kuota, waktu server, dan menit jadwal mundur aktif (`app/Http/Resources/SessionSummaryResource.php:24-33`; `MyAppointmentStatusResource.php:20-25` menambah status dan nomor sendiri). Tandanya sudah tampil di layar (PK-30): halaman antrean petugas, kalender asisten, kartu "Antrean hari ini" dan detail pendaftaran pasien, jadwal publik, dan kartu sesi halaman mendaftar pasien; layar yang sudah ter-poll memakai polling yang ada, tanpa endpoint baru, dan tampilannya dimiliki [05-queue/ui.md](../05-queue/ui.md), [08-assistant-calendar/ui.md](../08-assistant-calendar/ui.md), dan [04-booking/ui.md](../04-booking/ui.md).
 - Sisi WhatsApp untuk pemberitahuan belum ada sama sekali (§4.4 keadaan kode sekarang); jenis "jadwal mundur" dikerjakan setelah paket WhatsApp per cabang selesai.
 
 ## 5. Status & transisi

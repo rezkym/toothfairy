@@ -127,7 +127,7 @@ Urutan jalan gelombang 4 (paling banyak tiga mandor bersamaan): paket `G4-mundur
 | PK-28b | Notifikasi website dan daftar terdampak sesi batal (digabung dengan PK-27) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | di staging |
 | PK-28W | Pesan WhatsApp karena sesi dibatalkan | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.8, PK-44.9, PK-44.P | belum |
 | PK-29 | Kuota awal dan batas per cabang | Jadwal, sesi, dan pendaftaran | G2 | G2-cabang | — | di staging |
-| PK-30 | Jadwal mundur dan tampilannya | Jadwal, sesi, dan pendaftaran | G4 | G4-mundur | PK-15 (bagian batas menit sesi manual) | belum |
+| PK-30 | Jadwal mundur dan tampilannya | Jadwal, sesi, dan pendaftaran | G4 | G4-mundur | PK-15 (bagian batas menit sesi manual) | di pre-staging |
 | PK-31 | Tidak ada pendaftaran aktif beririsan | Jadwal, sesi, dan pendaftaran | G2 | G2-antrean | — | di staging |
 | PK-32 | Alasan wajib saat pindah jadwal | Jadwal, sesi, dan pendaftaran | G2 | G2-antrean | — | di staging |
 | PK-33 | Aksi antrean hanya pada hari sesi (termasuk PK-37 bagian d) | Jadwal, sesi, dan pendaftaran | G2 | G2-antrean | — | di staging |
