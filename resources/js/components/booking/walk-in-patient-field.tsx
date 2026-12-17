@@ -1,7 +1,9 @@
+import { usePage } from '@inertiajs/react';
 import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
+import { BIRTH_DATE_EARLIEST_YEAR, DateField } from '@/components/date-field';
 import { OptionalLabel } from '@/components/family-members/family-member-sheets';
 import InputError from '@/components/input-error';
 import {
@@ -421,7 +423,6 @@ function TextField({
     value,
     error,
     inputMode,
-    type,
     optional = false,
     autoComplete,
     onChange,
@@ -432,7 +433,6 @@ function TextField({
     value: string;
     error?: string;
     inputMode?: 'tel' | 'numeric';
-    type?: 'date';
     optional?: boolean;
     autoComplete: string;
     onChange: (value: string) => void;
@@ -445,7 +445,6 @@ function TextField({
             <Input
                 id={id}
                 name={field}
-                type={type}
                 inputMode={inputMode}
                 autoComplete={autoComplete}
                 value={value}
@@ -467,6 +466,7 @@ function NewPatientForm({
     onModeChange,
     onNewPatientChange,
 }: WalkInPatientFieldProps) {
+    const { clinicTimezone } = usePage().props;
     const title =
         NEW_PATIENT_MODES.find((item) => item.mode === mode)?.label ?? '';
 
@@ -567,19 +567,38 @@ function NewPatientForm({
                         error={errors.nik}
                         onChange={(nik) => onNewPatientChange({ nik })}
                     />
-                    <TextField
-                        id="walk-in-birth-date"
-                        field="birth_date"
-                        label="Tanggal lahir"
-                        optional
-                        type="date"
-                        autoComplete="off"
-                        value={newPatient.birth_date}
-                        error={errors.birth_date}
-                        onChange={(birth_date) =>
-                            onNewPatientChange({ birth_date })
-                        }
-                    />
+                    <div className="grid gap-2">
+                        <DateField
+                            id="walk-in-birth-date"
+                            label={
+                                <>
+                                    Tanggal lahir{' '}
+                                    <span className="font-normal text-muted-foreground">
+                                        (opsional)
+                                    </span>
+                                </>
+                            }
+                            timeZone={clinicTimezone}
+                            value={newPatient.birth_date}
+                            onChange={(birth_date) =>
+                                onNewPatientChange({ birth_date })
+                            }
+                            optional
+                            yearNavigation={{
+                                fromYear: BIRTH_DATE_EARLIEST_YEAR,
+                            }}
+                            aria-invalid={errors.birth_date ? true : undefined}
+                            aria-describedby={
+                                errors.birth_date
+                                    ? 'walk-in-birth-date-error'
+                                    : undefined
+                            }
+                        />
+                        <InputError
+                            id="walk-in-birth-date-error"
+                            message={errors.birth_date}
+                        />
+                    </div>
                 </>
             )}
         </div>

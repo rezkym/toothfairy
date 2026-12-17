@@ -349,10 +349,12 @@ describe('WalkInPatientField pasien baru (domains/04-booking/spec.md §4.8, D-12
             const nik = screen.getByLabelText('NIK (opsional)');
             const birthDate = screen.getByLabelText('Tanggal lahir (opsional)');
             expect(nik.getAttribute('inputmode')).toBe('numeric');
-            expect(birthDate.getAttribute('type')).toBe('date');
+            expect(birthDate.tagName).toBe('BUTTON');
+            expect(birthDate.id).toBe('walk-in-birth-date');
+            expect(birthDate.textContent).toBe('Pilih tanggal');
 
             fireEvent.change(nik, { target: { value: '1371010101800001' } });
-            fireEvent.change(birthDate, { target: { value: '1980-05-02' } });
+            pickBirthDate(birthDate);
             expect(onNewPatientChange).toHaveBeenCalledWith({
                 nik: '1371010101800001',
             });
@@ -415,6 +417,22 @@ describe('WalkInPatientField terkunci (domains/04-booking/ui.md §2.1, D-143)', 
         expect(screen.queryByLabelText('Cari pasien')).toBeNull();
     });
 });
+
+/** Tanggal lahir 2 Mei 1980 lewat kalender (dropdown tahun dan bulan, lalu klik hari); popover tampil di luar panel, jadi dicari lewat `screen`. */
+function pickBirthDate(button: HTMLElement): void {
+    fireEvent.click(button);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Pilih tahun' }), {
+        target: { value: '1980' },
+    });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Pilih bulan' }), {
+        target: { value: '4' },
+    });
+    fireEvent.click(
+        screen.getAllByRole('button', {
+            name: /(^|, )2 Mei 1980(,|$)/,
+        })[0],
+    );
+}
 
 function birthButton(): HTMLButtonElement {
     return document.getElementById('walk-in-birth-date') as HTMLButtonElement;
