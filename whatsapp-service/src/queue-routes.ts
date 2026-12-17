@@ -1,5 +1,5 @@
 import {
-    errorClass,
+    databaseErrorFields,
     errorResponse,
     parseJsonObject,
     PHONE_FORMAT,
@@ -116,9 +116,11 @@ export function createQueueRoutes(deps: QueueRoutesDeps): Route[] {
         try {
             return await work();
         } catch (error) {
-            log('error', 'queue_database_unavailable', {
-                error_class: errorClass(error),
-            });
+            log(
+                'error',
+                'queue_database_unavailable',
+                databaseErrorFields(error),
+            );
 
             return errorResponse(503, 'queue_unavailable');
         }

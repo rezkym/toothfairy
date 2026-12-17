@@ -526,6 +526,42 @@ void describe('D-747: laporan diulang sampai diterima', () => {
         });
     });
 
+    void test('D-752: galat database berkode: kodenya ikut dicatat, pesannya tidak', async (t) => {
+        const receiver = await startReceiver(t);
+        const requestId = await accepted();
+        let failures = 1;
+        const flaky: ReportStore = {
+            ...store,
+            nextDueReport: (nowMs) => {
+                if (failures > 0) {
+                    failures -= 1;
+
+                    return Promise.reject(
+                        Object.assign(new Error(`galat ${PHONE}`), {
+                            code: 'HANDSHAKE_NO_SSL_SUPPORT',
+                        }),
+                    );
+                }
+
+                return store.nextDueReport(nowMs);
+            },
+        };
+        const h = startReporter(t, receiver.url, { store: flaky });
+
+        await waitUntil(
+            async () => (await rowOf(requestId)).reported_at !== null,
+            'diterima setelah database pulih',
+        );
+
+        assert.deepEqual(h.logs[0], {
+            level: 'error',
+            event: 'queue_database_unavailable',
+            error_class: 'Error',
+            error_code: 'HANDSHAKE_NO_SSL_SUPPORT',
+        });
+        assert.equal(JSON.stringify(h.logs).includes(PHONE), false);
+    });
+
     void test('stop() menunggu laporan berjalan dan tidak mengirim lagi', async (t) => {
         const receiver = await startReceiver(t);
         receiver.answer = () => 'hang';

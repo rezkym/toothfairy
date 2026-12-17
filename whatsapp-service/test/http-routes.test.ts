@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { findRoute } from '../src/http-routes.ts';
+import { databaseErrorFields, findRoute } from '../src/http-routes.ts';
 import type { Route } from '../src/http-routes.ts';
 import {
     call,
@@ -266,5 +266,58 @@ void describe('D-751: bentuk tanda tangan ditentukan rute', () => {
         assert.equal(decoded.status, 401);
         assert.equal(exact.status, 200);
         assert.deepEqual(calls, [{ item_id: 'branch:3' }]);
+    });
+});
+
+void describe('D-752: kode galat database di log tanpa pesannya', () => {
+    const withCode = (code: unknown): Error =>
+        Object.assign(new Error(`galat berisi 6281234567890 dan sandi`), {
+            code,
+        });
+
+    void test('kode huruf besar, angka, dan garis bawah dicatat berdampingan dengan kelas galat', () => {
+        for (const code of [
+            'ECONNREFUSED',
+            'HANDSHAKE_NO_SSL_SUPPORT',
+            'PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED',
+            'ER_ACCESS_DENIED_ERROR',
+            'ERR_TLS_CERT_ALTNAME_INVALID',
+        ]) {
+            assert.deepEqual(databaseErrorFields(withCode(code)), {
+                error_class: 'Error',
+                error_code: code,
+            });
+        }
+    });
+
+    void test('kode yang tidak cocok pola dihilangkan: huruf kecil, spasi, kosong, terlalu panjang, bukan teks', () => {
+        for (const code of [
+            'econnrefused',
+            'ER ACCESS DENIED',
+            'Akses ditolak untuk 6281234567890',
+            '',
+            'A'.repeat(65),
+            42,
+            null,
+            undefined,
+        ]) {
+            assert.deepEqual(
+                databaseErrorFields(withCode(code)),
+                { error_class: 'Error' },
+                String(code),
+            );
+        }
+    });
+
+    void test('pesan galat tidak pernah ikut; yang bukan galat memakai unknown', () => {
+        const fields = databaseErrorFields(withCode('ECONNREFUSED'));
+
+        assert.equal(JSON.stringify(fields).includes('6281234567890'), false);
+        assert.deepEqual(databaseErrorFields('teks'), {
+            error_class: 'unknown',
+        });
+        assert.deepEqual(databaseErrorFields(null), {
+            error_class: 'unknown',
+        });
     });
 });

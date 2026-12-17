@@ -1,4 +1,4 @@
-import { errorClass } from './http-routes.ts';
+import { databaseErrorFields, errorClass } from './http-routes.ts';
 import type { DueReport, MessageStore } from './message-store.ts';
 import { createSignature } from './signature.ts';
 import type { Log } from './whatsapp-connection.ts';
@@ -166,10 +166,12 @@ export function createFinalReporter(deps: FinalReporterDeps): FinalReporter {
 
             return pollIntervalMs;
         } catch (error) {
-            // Pesan galat MySQL bisa memuat nilai kolom: hanya nama kelasnya.
-            log('error', 'queue_database_unavailable', {
-                error_class: errorClass(error),
-            });
+            // Pesan galat MySQL bisa memuat nilai kolom: hanya kelas dan kodenya.
+            log(
+                'error',
+                'queue_database_unavailable',
+                databaseErrorFields(error),
+            );
             databaseFailures += 1;
 
             return doublingDelayMs(databaseFailures - 1, MAX_DATABASE_RETRY_MS);

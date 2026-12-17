@@ -1,3 +1,4 @@
+import { databaseErrorFields } from './http-routes.ts';
 import { maskPhone } from './mask-phone.ts';
 import { decideAfterFailure } from './message-policy.ts';
 import type { AttemptErrorCode, FinalFailureState } from './message-policy.ts';
@@ -125,10 +126,8 @@ export function createMessageDispatcher(
     };
 
     const logDatabaseError = (error: unknown): void => {
-        // Pesan galat MySQL bisa memuat nilai kolom: hanya nama kelasnya.
-        log('error', 'queue_database_unavailable', {
-            error_class: errorClass(error),
-        });
+        // Pesan galat MySQL bisa memuat nilai kolom: hanya kelas dan kodenya.
+        log('error', 'queue_database_unavailable', databaseErrorFields(error));
     };
 
     const logAttempt = (

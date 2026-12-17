@@ -13,6 +13,9 @@ const HOSTNAME_FORMAT = /^[A-Za-z0-9.-]+$/;
 const DATABASE_NAME_FORMAT = /^[A-Za-z0-9_]{1,64}$/;
 const POOL_CONNECTION_LIMIT = 5;
 const CONNECT_TIMEOUT_MS = 5_000;
+// D-752: sambungan selalu TLS dengan sertifikat bawaan MySQL tanpa verifikasi;
+// tidak ada cabang yang mematikannya dan allowPublicKeyRetrieval tidak dipakai.
+const MIN_TLS_VERSION = 'TLSv1.2';
 
 export type DatabasePool = Pool;
 
@@ -91,6 +94,7 @@ export function createDatabasePool(config: DatabaseConfig): DatabasePool {
         ...config,
         connectionLimit: POOL_CONNECTION_LIMIT,
         connectTimeout: CONNECT_TIMEOUT_MS,
+        ssl: { rejectUnauthorized: false, minVersion: MIN_TLS_VERSION },
         // Semua waktu UTC (03-data-model.md §1); kolom DATETIME(3) tanpa zona.
         timezone: 'Z',
         charset: 'utf8mb4',

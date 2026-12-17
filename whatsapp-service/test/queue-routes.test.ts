@@ -493,6 +493,35 @@ void describe('D-746: POST /internal/messages/{request_id}/send-now', () => {
     });
 });
 
+void describe('D-752: log galat database memuat kodenya', () => {
+    void test('database tidak terjangkau: log queue_database_unavailable memuat error_code, bukan pesannya', async (t) => {
+        const deadPool = createDatabasePool({
+            host: '127.0.0.1',
+            port: 1,
+            database: TEST_DATABASE,
+            user: 'tidak_ada',
+            password: 'tidak-ada',
+        });
+        t.after(() => deadPool.end());
+        const h = await start(t, { store: createMessageStore(deadPool) });
+
+        const response = await call(
+            h.server,
+            'GET',
+            `/internal/messages/${uuid(1)}`,
+        );
+
+        assert.equal(response.status, 503);
+
+        const lines = h.server.logs.filter((line) =>
+            line.includes('queue_database_unavailable'),
+        );
+
+        assert.equal(lines.length, 1);
+        assert.equal(lines[0]?.includes('"error_code":"ECONNREFUSED"'), true);
+    });
+});
+
 void describe('D-740, Contoh D: database antrean mati', () => {
     void test('semua rute antrean 503 queue_unavailable tanpa membangunkan dispatcher; OTP jalur lama tetap terkirim', async (t) => {
         const deadPool = createDatabasePool({

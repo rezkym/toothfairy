@@ -675,6 +675,43 @@ void describe('domains/12-whatsapp-service/spec.md §4.13: database mati', () =>
         }
     });
 
+    void test('D-752: galat database berkode: kodenya ikut dicatat, pesannya tidak', async () => {
+        let failures = 1;
+        const h = startDispatcher({
+            prepare: async () => {
+                if (failures > 0) {
+                    failures -= 1;
+                    throw Object.assign(new DatabaseDownError(), {
+                        code: 'HANDSHAKE_NO_SSL_SUPPORT',
+                    });
+                }
+
+                await ensureSchema(pool);
+            },
+        });
+
+        try {
+            await until(
+                () =>
+                    h.logs.some(
+                        (line) =>
+                            line.includes('queue_database_unavailable') &&
+                            line.includes(
+                                '"error_code":"HANDSHAKE_NO_SSL_SUPPORT"',
+                            ),
+                    ),
+                'log database tidak tersedia memuat kode galat',
+            );
+
+            assert.equal(
+                h.logs.some((line) => line.includes(OTP_PHONE)),
+                false,
+            );
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+
     void test('database mati saat mulai: log jelas, lalu berjalan setelah pulih', async () => {
         let failures = 1;
         const h = startDispatcher({

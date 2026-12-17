@@ -115,3 +115,18 @@ export function parseJsonObject(rawBody: Buffer): object | null {
 export function errorClass(error: unknown): string {
     return error instanceof Error ? error.name : 'unknown';
 }
+
+// Kode galat sistem atau mysql2 (ECONNREFUSED, HANDSHAKE_NO_SSL_SUPPORT, ...).
+const ERROR_CODE_FORMAT = /^[A-Z0-9_]{1,64}$/;
+
+export type DatabaseErrorFields = { error_class: string; error_code?: string };
+
+/** Isi log galat database: kelas dan kode galat, tidak pernah pesannya. */
+export function databaseErrorFields(error: unknown): DatabaseErrorFields {
+    const code: unknown =
+        error instanceof Error ? Reflect.get(error, 'code') : undefined;
+
+    return typeof code === 'string' && ERROR_CODE_FORMAT.test(code)
+        ? { error_class: errorClass(error), error_code: code }
+        : { error_class: errorClass(error) };
+}
