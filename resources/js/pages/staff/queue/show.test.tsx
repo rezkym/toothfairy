@@ -435,7 +435,7 @@ describe('staff/queue/show — tombol Jadwal mundur (D-715)', () => {
         ).toContain('min-h-[3lh]');
     });
 
-    it('satu baris di semua lebar, urutan kode = urutan tampilan: "Jadwal mundur" (aksi kedua) di kiri "Panggil berikutnya" (utama, mengisi sisa lebar di ponsel)', () => {
+    it('ponsel: bertumpuk selebar wadah dengan "Panggil berikutnya" di atas (flex-col-reverse); mulai 768px satu baris dengan "Jadwal mundur" di kiri; urutan kode "Jadwal mundur" dulu', () => {
         render(<QueueShow {...props(managed())} />);
 
         const delay = byTest('queue-delay-open') as HTMLElement;
@@ -443,9 +443,12 @@ describe('staff/queue/show — tombol Jadwal mundur (D-715)', () => {
 
         expect(delay.parentElement).toBe(callNext.parentElement);
         expect(delay.nextElementSibling).toBe(callNext);
-        expect(callNext.className).toContain('flex-1');
-        expect(callNext.className).toContain('md:flex-none');
-        expect(delay.className).toContain('shrink-0');
+        expect(callNext.parentElement?.className).toContain('flex-col-reverse');
+        expect(callNext.parentElement?.className).toContain('md:flex-row');
+        expect(callNext.className).toContain('w-full');
+        expect(callNext.className).toContain('md:w-auto');
+        expect(delay.className).toContain('w-full');
+        expect(delay.className).toContain('md:w-auto');
     });
 
     it('tanpa tombol "Jadwal mundur", "Panggil berikutnya" tetap tampil penuh lebar di ponsel seperti sebelumnya', () => {
@@ -454,7 +457,9 @@ describe('staff/queue/show — tombol Jadwal mundur (D-715)', () => {
         const callNext = byTest('queue-call-next') as HTMLElement;
 
         expect(callNext.parentElement?.children).toHaveLength(1);
-        expect(callNext.className).toContain('flex-1');
+        expect(callNext.className).toContain('w-full');
+        expect(callNext.className).toContain('md:w-auto');
+        expect(callNext.className).not.toContain('flex-1');
         expect(callNext.parentElement?.className).toContain('w-full');
     });
 
