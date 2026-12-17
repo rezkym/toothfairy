@@ -28,33 +28,43 @@ export function toValue(text: string): string {
 const TIME_CHARACTERS = /^[0-9.:]*$/;
 
 /** Teks memuat huruf, spasi, atau simbol lain di luar angka, titik, dan titik dua. */
-export function hasNonTimeCharacters(text: string): boolean {
+function hasNonTimeCharacters(text: string): boolean {
     return !TIME_CHARACTERS.test(text);
 }
 
 /** Jumlah angka jam dan menit yang sah ("08.30" = 4); batas panjang ketikan, pengganti atribut `maxLength`. */
 const TIME_DIGITS = 4;
 
-/** Jenis ubahan yang memasukkan teks utuh sekaligus (tempel, seret, isi otomatis), bukan ketikan satu per satu; `inputType` kosong juga dihitung sekaligus. */
-const INSERTED_AT_ONCE = new Set([
-    'insertFromPaste',
-    'insertFromDrop',
-    'insertReplacementText',
-]);
+/** Jam dengan detik dari teks sekaligus: titik dua di kedua pemisah dan detik 00–59 ("14:30:00"); hanya jam dan menit yang dipakai. */
+const TIME_WITH_SECONDS = /^(\d{1,2}):(\d{2}):[0-5]\d$/;
 
-/** Jam dengan detik ("14:30:00") dari teks sekaligus: hanya jam dan menit yang dipakai. */
-const TIME_WITH_SECONDS = /^(\d{1,2})[.:](\d{2})[.:]\d{2}$/;
+/** Jenis ubahan ketikan satu karakter; jenis `delete*` adalah penghapusan, semua jenis lain adalah teks sekaligus (D-768). */
+const TYPED_CHARACTER = 'insertText';
+
+/** Jenis yang dipakai untuk teks sekaligus yang datang sebagai `insertText` tanpa data atau berdata lebih dari satu karakter. */
+const INSERTED_AT_ONCE = 'insertFromPaste';
 
 /**
- * Jenis ubahan yang berlaku: `insertText` dengan lebih dari satu karakter (peramban mengirim `fill` dan isian program lain begitu) adalah
- * teks sekaligus, bukan ketikan.
+ * Jenis ubahan yang berlaku. Ketikan satu karakter dibaca `insertText`: `insertText` dengan `data` tepat satu karakter, atau
+ * `insertCompositionText` yang hasilnya tepat satu karakter lebih panjang daripada teks sebelumnya (papan ketik ponsel mengirim ketikan
+ * biasa begini, dengan `data` seluruh teks komposisi). `insertText` lain (tanpa `data` atau lebih dari satu karakter, seperti `fill`)
+ * dibaca teks sekaligus. Jenis lain dikembalikan apa adanya; `toTyped` menganggap semua yang bukan ketikan dan bukan `delete*` teks sekaligus.
  */
 export function effectiveInputType(
     inputType: string,
     data: string | null,
+    raw: string,
+    previous: string,
 ): string {
-    return inputType === 'insertText' && data !== null && data.length > 1
-        ? 'insertFromPaste'
+    if (inputType === TYPED_CHARACTER) {
+        return data !== null && Array.from(data).length === 1
+            ? TYPED_CHARACTER
+            : INSERTED_AT_ONCE;
+    }
+
+    return inputType === 'insertCompositionText' &&
+        raw.length === previous.length + 1
+        ? TYPED_CHARACTER
         : inputType;
 }
 
@@ -195,22 +205,19 @@ function deleteForwardOfSeparator(
 }
 
 /**
- * Teks sekaligus yang tidak boleh diubah menjadi jam lain dan teks berhuruf yang disunting dipakai apa adanya, supaya server menolaknya
- * (D-768): teks yang memuat karakter selain angka, titik, dan titik dua, bila masuk sekaligus atau bila teks sebelumnya sudah begitu;
- * dan teks sekaligus dengan lebih dari empat angka selain jam berdetik. `null` bila teks boleh diproses.
+ * Teks sekaligus yang dipakai apa adanya supaya server menolaknya (D-768): memuat karakter selain angka, titik, dan titik dua, atau
+ * lebih dari empat angka selain jam berdetik.
  */
-function keptAsIs(
-    raw: string,
-    caret: number,
-    previous: string,
-    atOnce: boolean,
-): Typed | null {
-    const hasForeign =
-        hasNonTimeCharacters(raw) && (atOnce || hasNonTimeCharacters(previous));
-    const tooManyDigits =
-        atOnce && digitCount(raw) > TIME_DIGITS && !TIME_WITH_SECONDS.test(raw);
+function keptAtOnce(text: string): boolean {
+    return (
+        hasNonTimeCharacters(text) ||
+        (digitCount(text) > TIME_DIGITS && !TIME_WITH_SECONDS.test(text))
+    );
+}
 
-    return hasForeign || tooManyDigits ? { text: raw, caret } : null;
+/** Teks berhuruf yang disunting (diketik di dalamnya atau dihapus sebagiannya) dipakai apa adanya selama masih berhuruf (D-768). */
+function keptEdited(text: string, previous: string): boolean {
+    return hasNonTimeCharacters(text) && hasNonTimeCharacters(previous);
 }
 
 /** Spasi putih (spasi, tab, baris baru, spasi tak terputus) di awal dan akhir dibuang; kursor ikut bergeser dan tetap di dalam teks. */
@@ -224,10 +231,101 @@ function trimEdges(raw: string, caret: number): Typed {
     };
 }
 
+/** Kursor berada di belakang jam dua angka dan tepat di depan titik ("0|.30" sesudah angka jam kedua diketik). */
+function hourEndsBeforeSeparator({ text, caret }: Typed): boolean {
+    return caret === HOUR_DIGITS && text.charAt(HOUR_DIGITS) === SEPARATOR;
+}
+
+function afterSeparator({ text, caret }: Typed): Typed {
+    return { text, caret: caret + 1 };
+}
+
+/** Bentuk akhir sesudah menyisipkan: kursor melompati titik yang menyusul jam dua angka ("0|.30" + 9 menjadi "09.|30"). */
+function settleInserted(cleaned: Typed): Typed {
+    const shaped = shapeInserted(cleaned);
+
+    return hourEndsBeforeSeparator(shaped) ? afterSeparator(shaped) : shaped;
+}
+
+/** Bentuk akhir sesudah menghapus: kursor melompati titik hanya bila titik itu karakter terakhir ("08|." sesudah menit dihapus). */
+function settleDeleted(cleaned: Typed): Typed {
+    const shaped = shapeDeleted(cleaned);
+
+    return hourEndsBeforeSeparator(shaped) &&
+        shaped.text.length === HOUR_DIGITS + 1
+        ? afterSeparator(shaped)
+        : shaped;
+}
+
 /**
- * Teks hasil ketikan dan posisi kursornya (design/04-components/01-buttons-forms.md §9, D-767, D-768). Teks tak sah tidak diubah menjadi
- * jam lain. `inputType` kosong (nilai diganti skrip, ekstensi, atau pengelola isian, bukan ketikan peramban) dan jenis tempel, seret, atau
- * isi otomatis adalah teks sekaligus: spasi di tepinya dibuang, dan teks sekaligus tidak dianggap menghapus.
+ * Ketikan satu karakter yang ditolak: teks semula dan kursor sebelum ketikan (D-768), bila angka itu membuat isian berisi lebih dari empat
+ * angka; bila pemisah itu menjadi pemisah kedua pada isian berisi empat angka ("08.30" lalu "."); atau bila huruf, spasi, atau simbol
+ * itu tidak menggantikan seleksi. `null` bila ketikan diterima.
+ */
+function rejectedKeystroke(
+    raw: string,
+    caret: number,
+    previous: string,
+): Typed | null {
+    const added = raw.length === previous.length + 1;
+    const typedCharacter = added ? raw.charAt(caret - 1) : '';
+    const secondSeparator =
+        /[.:]/.test(typedCharacter) &&
+        digitCount(raw) === TIME_DIGITS &&
+        raw.replace(/[^.:]/g, '').length > 1;
+    const rejected =
+        digitCount(raw) > TIME_DIGITS ||
+        secondSeparator ||
+        (added && hasNonTimeCharacters(raw));
+
+    return rejected ? { text: previous, caret: Math.max(caret - 1, 0) } : null;
+}
+
+/** Ketikan satu karakter: teks berhuruf disunting apa adanya, ketikan yang ditolak mengembalikan teks semula, selain itu dirapikan. */
+function typed(raw: string, caret: number, previous: string): Typed {
+    return keptEdited(raw, previous)
+        ? { text: raw, caret }
+        : (rejectedKeystroke(raw, caret, previous) ??
+              settleInserted(sanitize(raw, caret)));
+}
+
+/** Penghapusan (Backspace, Delete, seleksi): teks berhuruf disunting apa adanya, titik dijaga, selain itu dirapikan tanpa nol baru. */
+function deleted(
+    raw: string,
+    caret: number,
+    previous: string,
+    inputType: string,
+): Typed {
+    if (keptEdited(raw, previous)) {
+        return { text: raw, caret };
+    }
+
+    return (
+        backspaceBehindSeparator(raw, caret, previous, inputType) ??
+        deleteForwardOfSeparator(raw, caret, previous, inputType) ??
+        settleDeleted(sanitize(raw, caret))
+    );
+}
+
+/** Teks sekaligus (tempel, seret, isi otomatis, urungkan, ulangi, komposisi utuh): spasi tepi dibuang, jam berdetik dipangkas, dan teks tak sah tidak diubah. */
+function insertedAtOnce(raw: string, caret: number): Typed {
+    const input = trimEdges(raw, caret);
+
+    if (keptAtOnce(input.text)) {
+        return input;
+    }
+
+    const source = withoutSeconds(input.text);
+
+    return settleInserted(
+        sanitize(source, source === input.text ? input.caret : source.length),
+    );
+}
+
+/**
+ * Teks hasil ketikan dan posisi kursornya (design/04-components/01-buttons-forms.md §9, D-767, D-768). Hanya ketikan satu karakter
+ * (`insertText`, lihat `effectiveInputType`) dan penghapusan (`delete*`) yang disunting; semua jenis lain, termasuk `inputType` kosong
+ * (nilai diganti skrip, ekstensi, atau pengelola isian), adalah teks sekaligus. Teks tak sah tidak diubah menjadi jam lain.
  */
 export function toTyped(
     raw: string,
@@ -235,50 +333,11 @@ export function toTyped(
     previous: string,
     inputType: string,
 ): Typed {
-    const atOnce = inputType === '' || INSERTED_AT_ONCE.has(inputType);
-    const input = atOnce ? trimEdges(raw, caret) : { text: raw, caret };
-    const asIs = keptAsIs(input.text, input.caret, previous, atOnce);
-
-    if (asIs) {
-        return asIs;
+    if (inputType === TYPED_CHARACTER) {
+        return typed(raw, caret, previous);
     }
 
-    const typing = inputType.startsWith('insert') && !atOnce;
-
-    // Angka kelima yang diketik diabaikan: teks semula, kursor kembali ke tempat sebelum ketikan.
-    if (typing && digitCount(input.text) > TIME_DIGITS) {
-        return { text: previous, caret: Math.max(input.caret - 1, 0) };
-    }
-
-    const separatorEdit =
-        backspaceBehindSeparator(
-            input.text,
-            input.caret,
-            previous,
-            inputType,
-        ) ??
-        deleteForwardOfSeparator(input.text, input.caret, previous, inputType);
-
-    if (separatorEdit) {
-        return separatorEdit;
-    }
-
-    const source = atOnce ? withoutSeconds(input.text) : input.text;
-    const cleaned = sanitize(
-        source,
-        source === input.text ? input.caret : source.length,
-    );
-    const deleting = inputType.startsWith('delete');
-    const shaped = deleting ? shapeDeleted(cleaned) : shapeInserted(cleaned);
-
-    // Kursor melompati titik yang menyusul jam dua angka ("0|.30" + 9 menjadi "09.|30"). Saat menghapus hanya bila titik itu karakter
-    // terakhir ("08|." sesudah menit dihapus), supaya angka berikutnya tidak menempel di depan titik.
-    const jumpsOverSeparator =
-        shaped.caret === HOUR_DIGITS &&
-        shaped.text.charAt(HOUR_DIGITS) === SEPARATOR &&
-        (!deleting || shaped.text.length === HOUR_DIGITS + 1);
-
-    return jumpsOverSeparator
-        ? { text: shaped.text, caret: shaped.caret + 1 }
-        : shaped;
+    return inputType.startsWith('delete')
+        ? deleted(raw, caret, previous, inputType)
+        : insertedAtOnce(raw, caret);
 }

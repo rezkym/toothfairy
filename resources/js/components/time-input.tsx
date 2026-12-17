@@ -67,7 +67,12 @@ export function TimeInput({
         const native = event.nativeEvent;
         const inputType =
             native instanceof InputEvent
-                ? effectiveInputType(native.inputType, native.data)
+                ? effectiveInputType(
+                      native.inputType,
+                      native.data,
+                      input.value,
+                      text,
+                  )
                 : '';
         const { text: typed, caret } = toTyped(
             input.value,
