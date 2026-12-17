@@ -464,3 +464,36 @@ describe('SessionDelayDialog — galat 422 (design/04-components/01-buttons-form
         expect(onOpenChange).not.toHaveBeenCalled();
     });
 });
+
+describe('SessionDelayDialog — props baru saat dialog terbuka (design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis, D-715)', () => {
+    it('target baru (mis. dari polling) tidak mengganti isian yang sedang diedit', () => {
+        const view = renderDialog({ ...NEW_TARGET, initial: EXISTING });
+
+        fireEvent.change(minutesInput(), { target: { value: '55' } });
+
+        view.rerender(
+            <SessionDelayDialog
+                target={{
+                    ...NEW_TARGET,
+                    form: { max_minutes: 240, has_following_sessions: false },
+                    initial: {
+                        ...EXISTING,
+                        minutes: 90,
+                        reason: 'other',
+                        note: 'Ban bocor',
+                    },
+                }}
+                open
+                onOpenChange={onOpenChange}
+                onSaved={onSaved}
+                onCloseAutoFocus={() => {}}
+            />,
+        );
+
+        expect(minutesInput().value).toBe('55');
+        expect(reasonTrigger().textContent).toContain(
+            'Dokter terlambat datang',
+        );
+        expect(screen.queryByLabelText('Catatan')).toBeNull();
+    });
+});
