@@ -149,6 +149,64 @@ describe('AppointmentDetailPanel: memuat dan isi (domains/08-assistant-calendar/
         expect(within(panel).queryByText(/NIK|Nomor HP|Alamat/)).toBeNull();
     });
 
+    // D-717 (domains/08-assistant-calendar/spec.md §7), domains/08-assistant-calendar/ui-panels.md §3.10: di kotak "Sesi", di bawah tanggal, "Jadwal mundur sekitar N menit" dengan ikon
+    // `ClockAlert` 16px, 14px/500 `--warning-foreground`, boleh membungkus, bukan Badge, tanpa tombol; tidak ada bila tanpa jadwal mundur.
+    it('jadwal mundur aktif: baris "Jadwal mundur sekitar 40 menit" di kotak Sesi, sesudah tanggal, ikon 16px, 14px/500 --warning-foreground, bukan Badge dan bukan tombol', async () => {
+        detail = detailFixture({ session_delay_minutes: 40 });
+        await openDetail();
+
+        const panel = panelElement('detail') as HTMLElement;
+        const line = within(panel).getByText('Jadwal mundur sekitar 40 menit');
+        const date = within(panel).getByText(/Senin, 30 November 2026/);
+        const session = line.closest(
+            '[data-test="appointment-detail-session-delay"]',
+        );
+
+        expect(session).not.toBeNull();
+        expect(session?.textContent).toBe('Jadwal mundur sekitar 40 menit');
+        expect(
+            date.compareDocumentPosition(session as Node) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect((session as HTMLElement).parentElement?.textContent).toContain(
+            '08.00–12.00 WIB',
+        );
+
+        const className = (session as HTMLElement).className;
+
+        for (const name of [
+            'text-sm',
+            'font-medium',
+            'text-warning-foreground',
+        ]) {
+            expect(className).toContain(name);
+        }
+
+        expect(session?.getAttribute('data-slot')).toBeNull();
+        expect(session?.querySelector('[data-slot="badge"]')).toBeNull();
+        expect(session?.closest('button, a')).toBeNull();
+
+        const icon = session?.querySelector('svg');
+
+        expect(icon?.getAttribute('aria-hidden')).toBe('true');
+        expect(icon?.getAttribute('class')).toContain('size-4');
+    });
+
+    it('tanpa jadwal mundur: baris tidak ada dan tidak ada tempat kosong', async () => {
+        await openDetail();
+
+        expect(
+            document.querySelector(
+                '[data-test="appointment-detail-session-delay"]',
+            ),
+        ).toBeNull();
+        expect(
+            within(panelElement('detail') as HTMLElement).queryByText(
+                /Jadwal mundur/,
+            ),
+        ).toBeNull();
+    });
+
     it('rel ikon: Riwayat kunjungan dan Lampiran; Profil pasien hanya bila patient_url ada (D-132)', async () => {
         await openDetail();
 

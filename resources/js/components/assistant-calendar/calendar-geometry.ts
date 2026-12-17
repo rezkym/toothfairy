@@ -1,5 +1,9 @@
 import type { CSSProperties } from 'react';
-import { CALENDAR_TEXT } from '@/components/assistant-calendar/calendar-text';
+import {
+    CALENDAR_TEXT,
+    delayMarkText,
+} from '@/components/assistant-calendar/calendar-text';
+import type { DelayMarkText } from '@/components/assistant-calendar/calendar-text';
 import type {
     CalendarAppointmentStatus,
     CalendarAxis,
@@ -114,6 +118,9 @@ const PENDING_BADGE_PX = 100;
 const PENDING_RESCHEDULE_BADGE_PX = 114;
 export const RESCHEDULE_TEXT_PX = 83;
 
+/** Ikon penanda jadwal mundur `size-3` (design/02-design-tokens-ukuran.md §7.4, D-717); jaraknya ke teks `gap-1` = GAP_PX. */
+const DELAY_ICON_PX = 12;
+
 /** Perkiraan lebar teks `text-xs` (px, D-377): huruf × 5,6 + margin 4. */
 export function estimateTextPx(text: string): number {
     return text.length * TEXT_XS_CHAR_PX + TEXT_MARGIN_PX;
@@ -200,6 +207,26 @@ export type SessionWidth = {
     pending: number;
 };
 
+/**
+ * Bentuk penanda jadwal mundur di pita (D-717). `startOnly`: label memakai jam mulai + kuota ("09.00 · 5/5") sebagai pengganti rentang jam;
+ * `text`: teks penanda ("Mundur 40 menit", "40 menit", atau ikon saja).
+ */
+export type DelayMark = { startOnly: boolean; text: DelayMarkText };
+
+/** Masukan penanda: menit jadwal mundur dan teks label kepala "09.00–12.00 · 5/5"; jam mulai + kuota sudah di `SessionWidth.sideLabel`. */
+export type SessionDelay = { minutes: number; headLabel: string };
+
+/** Teks penanda baris kedua label kiri: tanpa kata "Mundur" (D-717). */
+type SideMark = Exclude<DelayMarkText, 'full'>;
+
+/** Urutan lipat di kepala (D-717): berhenti di bentuk pertama yang muat; ikon saja hanya bila ketiganya tidak muat. */
+const HEAD_MARKS: DelayMark[] = [
+    { startOnly: false, text: 'full' },
+    { startOnly: false, text: 'minutes' },
+    { startOnly: true, text: 'minutes' },
+];
+const ICON_MARK: DelayMark = { startOnly: true, text: 'icon' };
+
 export type SessionChip =
     | { kind: 'more'; hidden: number }
     | { kind: 'all'; total: number }
@@ -242,6 +269,8 @@ export type SessionFit = {
     cardPx: number[];
     /** Ringkasan menambahkan " · Belum disetujui" (D-377: hanya bila muat; jumlah tidak pernah digantikan). */
     summaryPending: boolean;
+    /** Bentuk penanda jadwal mundur (D-717); `null` bila sesi tanpa jadwal mundur. Tidak mengubah tinggi pita atau banyak kotak kecuali lipatan lebar label kiri. */
+    delayMark: DelayMark | null;
 };
 
 const EMPTY_FIT: SessionFit = {
@@ -257,6 +286,7 @@ const EMPTY_FIT: SessionFit = {
     compactChip: false,
     cardPx: [],
     summaryPending: false,
+    delayMark: null,
 };
 
 /** Tinggi tumpukan unsur dengan jarak `gap-1` di antaranya. */
@@ -275,7 +305,9 @@ function stacked(units: number[]): number {
  * slot (24px, ponsel 44px), bila tidak tombol teks "Daftarkan" di label (desktop; menimpa label saat hover/fokus tanpa
  * memakan lebar, D-372) atau sebaris (ponsel). Pita yang tidak muat satu kotak = label kiri + satu tombol teks. Kolom sempit
  * (`narrow`: Week, lajur beririsan) yang kepala + 1 kotaknya tidak muat = label + "N pasien" tanpa kotak (`summaryOnly`).
- * Pita yang menerima walk-in selalu punya tepat satu jalur fokus menuju walk-in (slot atau tombol teks).
+ * Pita yang menerima walk-in selalu punya tepat satu jalur fokus menuju walk-in (slot atau tombol teks). Sesi dengan jadwal mundur (`delay`)
+ * memakai baris label yang ada: kepala memilih bentuk penanda menurut lebar, label kiri menambah baris kedua yang ikut dihitung dalam lebar
+ * sel label sehingga nama kotak tetap ≥ NAME_MIN_PX (D-717); tinggi pita dan banyak kotak tidak berubah oleh penanda di kepala.
  */
 export function fitSessionBoxes(
     height: number,
@@ -284,20 +316,93 @@ export function fitSessionBoxes(
     phone: boolean,
     narrow = false,
     width: SessionWidth | null = null,
+    delay: SessionDelay | null = null,
 ): SessionFit {
-    const fit = foldToWidth(height, count, walkIn, phone, narrow, width);
+    const fit = foldToWidth(height, count, walkIn, phone, narrow, width, delay);
 
     if (!fit.summaryOnly || width === null || width.pending === 0) {
-        return fit;
+        return withDelayMark(fit, width, delay, phone);
     }
 
     // D-377: ringkasan selalu "N pasien"; " · Belum disetujui" hanya bila muat di lebar lajur (tombol tanpa padding kiri).
     const text = `${count} pasien · ${CALENDAR_TEXT.pendingBadge}`;
 
-    return {
-        ...fit,
-        summaryPending: estimateTextPx(text) <= width.lanePx - BAND_PADDING_PX,
-    };
+    return withDelayMark(
+        {
+            ...fit,
+            summaryPending:
+                estimateTextPx(text) <= width.lanePx - BAND_PADDING_PX,
+        },
+        width,
+        delay,
+        phone,
+    );
+}
+
+/** Lebar penanda: ikon + (jarak + teks) bila ada teks tampak. */
+function markWidthPx(minutes: number, text: DelayMarkText): number {
+    const shown = delayMarkText(minutes, text);
+
+    return (
+        DELAY_ICON_PX + (shown === null ? 0 : GAP_PX + estimateTextPx(shown))
+    );
+}
+
+/** Bentuk penanda di kepala: bentuk pertama (dari yang terpanjang) yang muat di lebar kepala setelah tombol teks di kanan; tidak ada yang muat = ikon saja. */
+function headMark(
+    fit: SessionFit,
+    width: SessionWidth | null,
+    delay: SessionDelay,
+    phone: boolean,
+): DelayMark {
+    if (width === null) {
+        return HEAD_MARKS[0];
+    }
+
+    const available =
+        width.lanePx -
+        BAND_PADDING_PX -
+        chipPx(fit, width.compact || fit.compactChip, phone, 'head');
+
+    return (
+        HEAD_MARKS.find(
+            (form) =>
+                estimateTextPx(
+                    form.startOnly ? width.sideLabel : delay.headLabel,
+                ) +
+                    GAP_PX +
+                    markWidthPx(delay.minutes, form.text) <=
+                available,
+        ) ?? ICON_MARK
+    );
+}
+
+/** Menempelkan bentuk penanda pada hasil aturan muat (D-717): kepala menurut lebar, label kiri sudah dipilih saat lipatan lebar. */
+function withDelayMark(
+    fit: SessionFit,
+    width: SessionWidth | null,
+    delay: SessionDelay | null,
+    phone: boolean,
+): SessionFit {
+    if (delay === null) {
+        return fit;
+    }
+
+    if (fit.showLabel) {
+        return { ...fit, delayMark: headMark(fit, width, delay, phone) };
+    }
+
+    // Pita terlalu pendek untuk kotak: label kiri satu baris (min-h-8) + tombol teks; penanda ikon saja di baris itu.
+    if (fit.sideLabel && fit.visibleCount === 0) {
+        return { ...fit, delayMark: ICON_MARK };
+    }
+
+    // Lebar belum diketahui: label kiri dengan baris kedua "N menit".
+    if (fit.sideLabel && fit.delayMark === null) {
+        return { ...fit, delayMark: { startOnly: false, text: 'minutes' } };
+    }
+
+    return fit;
 }
 
 /**
@@ -312,6 +417,7 @@ function foldToWidth(
     phone: boolean,
     narrow: boolean,
     width: SessionWidth | null,
+    delay: SessionDelay | null,
 ): SessionFit {
     let cap = count;
 
@@ -322,7 +428,7 @@ function foldToWidth(
             return fit;
         }
 
-        const accepted = acceptWidth(fit, width, phone);
+        const accepted = acceptWidth(fit, width, phone, delay);
 
         if (accepted !== null) {
             return accepted;
@@ -346,13 +452,21 @@ function summaryFit(count: number): SessionFit {
     };
 }
 
-/** Lebar tombol teks sebaris + jarak (perkiraan); "Daftarkan" desktop bertumpuk di label sehingga tidak dihitung. */
-function inlineChipPx(
+/**
+ * Lebar tombol teks di letak tertentu + jarak (perkiraan); "Daftarkan" desktop bertumpuk di label sehingga tidak dihitung. Di kepala
+ * hanya "+N lainnya" yang memakan lebar baris label.
+ */
+function chipPx(
     fit: SessionFit,
     compact: boolean,
     phone: boolean,
+    place: ChipPlace,
 ): number {
-    if (fit.chip === null || fit.chipPlace !== 'inline') {
+    if (fit.chip === null || fit.chipPlace !== place) {
+        return 0;
+    }
+
+    if (place === 'head' && fit.chip.kind !== 'more') {
         return 0;
     }
 
@@ -370,16 +484,30 @@ function inlineChipPx(
     );
 }
 
+/** Lebar sel label kiri: yang terlebar dari baris label dan baris penanda jadwal mundur (D-717). */
+function sideCellPx(
+    width: SessionWidth,
+    delay: SessionDelay | null,
+    mark: SideMark | null,
+): number {
+    const label = estimateTextPx(width.sideLabel);
+
+    return delay === null || mark === null
+        ? label
+        : Math.max(label, markWidthPx(delay.minutes, mark));
+}
+
 /** Lebar perkiraan tiap kotak tampil: label kiri sebaris kotak pertama, tombol teks sebaris kotak terakhir. */
 function cardWidths(
     fit: SessionFit,
+    cellPx: number,
     width: SessionWidth,
     compact: boolean,
     phone: boolean,
 ): number[] {
     const row = width.lanePx - BAND_PADDING_PX;
-    const side = fit.sideLabel ? estimateTextPx(width.sideLabel) + GAP_PX : 0;
-    const chip = inlineChipPx(fit, compact, phone);
+    const side = fit.sideLabel ? cellPx + GAP_PX : 0;
+    const chip = chipPx(fit, compact, phone, 'inline');
 
     return Array.from({ length: fit.visibleCount }, (_, index) => {
         const first = index === 0 ? side : 0;
@@ -403,11 +531,15 @@ function namesFit(
     });
 }
 
-/** Langkah (a)–(c) D-377 untuk banyak kotak tertentu; `null` = tidak cukup, lipat satu kotak. */
+/**
+ * Langkah (a)–(c) D-377 untuk banyak kotak tertentu; `null` = tidak cukup, lipat satu kotak. Sesi dengan jadwal mundur di label kiri mencoba baris
+ * penanda "N menit" lebih dulu pada setiap langkah, lalu ikon saja (D-717): penanda diperkecil sebelum kotak dilipat.
+ */
 function acceptWidth(
     fit: SessionFit,
     width: SessionWidth | null,
     phone: boolean,
+    delay: SessionDelay | null,
 ): SessionFit | null {
     if (width === null) {
         return fit;
@@ -417,23 +549,38 @@ function acceptWidth(
     const inlineMore = fit.chip?.kind === 'more' && fit.chipPlace === 'inline';
     const tries =
         width.compact || !inlineMore ? [width.compact] : [false, true];
+    const marks: (SideMark | null)[] =
+        fit.sideLabel && delay !== null ? ['minutes', 'icon'] : [null];
 
-    // (a): status tampak, "+N lainnya" dulu lalu "+N".
-    for (const compact of tries) {
-        const cards = cardWidths(fit, width, compact, phone);
+    for (const mark of marks) {
+        const cellPx = sideCellPx(width, delay, mark);
+        const delayMark: DelayMark | null =
+            mark === null ? null : { startOnly: false, text: mark };
 
-        if (namesFit(cards, boxes, width.showStatus)) {
-            return { ...fit, compactChip: compact, cardPx: cards };
+        // (a): status tampak, "+N lainnya" dulu lalu "+N".
+        for (const compact of tries) {
+            const cards = cardWidths(fit, cellPx, width, compact, phone);
+
+            if (namesFit(cards, boxes, width.showStatus)) {
+                return {
+                    ...fit,
+                    compactChip: compact,
+                    cardPx: cards,
+                    delayMark,
+                };
+            }
+        }
+
+        // (c): "+N" ringkas, teks status kotak yang tidak muat → sr-only (diputuskan per kotak oleh `statusFits`).
+        const compact = width.compact || inlineMore;
+        const cards = cardWidths(fit, cellPx, width, compact, phone);
+
+        if (namesFit(cards, boxes, false)) {
+            return { ...fit, compactChip: compact, cardPx: cards, delayMark };
         }
     }
 
-    // (c): "+N" ringkas, teks status kotak yang tidak muat → sr-only (diputuskan per kotak oleh `statusFits`).
-    const compact = width.compact || inlineMore;
-    const cards = cardWidths(fit, width, compact, phone);
-
-    return namesFit(cards, boxes, false)
-        ? { ...fit, compactChip: compact, cardPx: cards }
-        : null;
+    return null;
 }
 
 function fitByHeight(

@@ -95,6 +95,21 @@ export function sessionStartLabel(
     return `${start} · ${filled}/${capacity}`;
 }
 
+/** Bentuk teks penanda jadwal mundur di pita: "Mundur 40 menit", "40 menit", atau ikon saja (D-717). */
+export type DelayMarkText = 'full' | 'minutes' | 'icon';
+
+/** Teks penanda jadwal mundur di pita (domains/08-assistant-calendar/ui-calendar-grid.md §3.1, D-717); ikon saja tidak punya teks tampak. */
+export function delayMarkText(
+    minutes: number,
+    text: DelayMarkText,
+): string | null {
+    if (text === 'icon') {
+        return null;
+    }
+
+    return text === 'full' ? `Mundur ${minutes} menit` : `${minutes} menit`;
+}
+
 type SessionLabelParts = {
     range: string;
     doctorName: string;
@@ -103,6 +118,8 @@ type SessionLabelParts = {
     filled: number;
     capacity: number;
     isRunning: boolean;
+    /** Menit jadwal mundur aktif; `null` bila tidak ada (D-717). */
+    delayMinutes: number | null;
     isFull: boolean;
     continuesBefore: boolean;
     continuesAfter: boolean;
@@ -118,6 +135,8 @@ export function sessionLabel(parts: SessionLabelParts): string {
         parts.stateLabel,
         `terisi ${parts.filled} dari ${parts.capacity}`,
         parts.isRunning && 'sedang berjalan',
+        parts.delayMinutes !== null &&
+            `jadwal mundur sekitar ${parts.delayMinutes} menit`,
         parts.isFull && 'penuh',
         parts.continuesBefore && 'berlanjut dari hari sebelumnya',
         parts.continuesAfter && 'berlanjut ke hari berikutnya',

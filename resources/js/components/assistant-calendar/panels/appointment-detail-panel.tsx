@@ -1,4 +1,10 @@
-import { CalendarClock, Clock, Hash, Stethoscope } from 'lucide-react';
+import {
+    CalendarClock,
+    Clock,
+    ClockAlert,
+    Hash,
+    Stethoscope,
+} from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -317,6 +323,20 @@ function InfoRows({ detail }: { detail: CalendarAppointmentDetail }) {
                 <span className="block text-sm font-normal text-muted-foreground">
                     {formatLongDate(detail.starts_at, zone)}
                 </span>
+                {detail.session_delay_minutes !== null && (
+                    <span
+                        data-test="appointment-detail-session-delay"
+                        className="mt-1 flex items-start gap-1.5 text-sm font-medium text-warning-foreground"
+                    >
+                        <ClockAlert
+                            aria-hidden
+                            className="mt-0.5 size-4 shrink-0"
+                        />
+                        {PANEL_TEXT.detail.sessionDelay(
+                            detail.session_delay_minutes,
+                        )}
+                    </span>
+                )}
             </InfoBox>
             <InfoBox
                 icon={<Hash aria-hidden className="size-5" />}
