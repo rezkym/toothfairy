@@ -107,6 +107,7 @@ Format: `D-xx — alasan satu kalimat`. Keputusan di bagian ini jangan "diperbai
 - D-461 — Bind service bawaan `127.0.0.1` diatur `HOST`; staging memakai `0.0.0.0` di jaringan container tanpa port publik.
 - D-483 — HMAC dua arah dengan secret yang sama, akun database service hanya pada database WhatsApp, port service tidak dipublikasikan.
 - D-484 — Tidak ada panduan darurat bila nomor diblokir, tidak ada allowlist nomor di laptop, dan sesi disimpan lokal tanpa cadangan; risiko akun tidak resmi diterima user.
+- D-739 — Container `whatsapp` staging memakai berkas env sendiri `whatsapp-service/.env.staging`, bukan `.env.staging`; alasan: layanan yang tersambung ke internet tidak boleh memegang sandi database aplikasi (rekam medis) dan sandi root MySQL. Pemisahan ini menjawab catatan teknis "env container `whatsapp` memuat seluruh `.env.staging`".
 - D-394 — Staging Docker meniru production tanpa HTTPS dan tidak memublikasikan port service WhatsApp.
 - DL-28 — OTP dibatasi `RateLimiter` per nomor dan IP dan job pengirim dienkripsi.
 - DL-32 — Semua data ke frontend lewat Resource whitelist.

@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: variabel `.env` apa yang ada, dipakai di mana, untuk lingkungan mana, dan wajib atau tidak (nama saja, tanpa nilai) |
-| Sumber kebenaran | `.env.example`, `whatsapp-service/.env.example`, `config/` (`app.php`, `trustedproxy.php`, `database.php`, `session.php`, `queue.php`, `cache.php`, `filesystems.php`, `logging.php`, `services.php`, `clinic.php`), `phpunit.xml`, `docker-compose.yml`, `docker-compose.staging.yml`, `.github/workflows/tests.yml` |
+| Sumber kebenaran | `.env.example`, `whatsapp-service/.env.example`, `whatsapp-service/.env.staging.example`, `config/` (`app.php`, `trustedproxy.php`, `database.php`, `session.php`, `queue.php`, `cache.php`, `filesystems.php`, `logging.php`, `services.php`, `clinic.php`), `phpunit.xml`, `docker-compose.yml`, `docker-compose.staging.yml`, `.github/workflows/tests.yml` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [07-environments.md](07-environments.md) §.env, §Produksi (sebelum data nyata); [07-environments-docker-staging.md](07-environments-docker-staging.md); [02-architecture.md](02-architecture.md); [03-data-model.md](03-data-model.md) §Aturan DB umum; [04-security-privacy.md](04-security-privacy.md) §Secret |
 
@@ -11,7 +11,7 @@ Berkas tambahan dari [07-environments.md](07-environments.md) (pola pemecahan be
 
 ## .env
 
-Aturan: `.env` tidak pernah di-commit (`.gitignore`); `.env.example` dan `.env.staging.example` adalah contoh tanpa rahasia dan di-commit; `.dockerignore` mengecualikan `.env` dan `.env.*` dari konteks build. `APP_KEY`, kata sandi database, dan `WHATSAPP_SERVICE_SECRET` dibuat acak per lingkungan; `whatsapp-service/.env` berizin `0600`. Membaca `.env` boleh selama tahap pengembangan; nilainya tidak ditampilkan, disalin ke dokumen, atau di-commit. Aturan secret: [04-security-privacy.md](04-security-privacy.md) §Secret.
+Aturan: `.env` tidak pernah di-commit (`.gitignore`); `.env.example` dan `.env.staging.example` adalah contoh tanpa rahasia dan di-commit; `.dockerignore` mengecualikan `.env` dan `.env.*` dari konteks build. `APP_KEY`, kata sandi database, dan `WHATSAPP_SERVICE_SECRET` dibuat acak per lingkungan; `whatsapp-service/.env` dan `whatsapp-service/.env.staging` berizin `0600`. Membaca `.env` boleh selama tahap pengembangan; nilainya tidak ditampilkan, disalin ke dokumen, atau di-commit. Aturan secret: [04-security-privacy.md](04-security-privacy.md) §Secret.
 
 Kolom **Lingkungan** menyebut di mana variabel itu perlu diisi: `semua` = lokal, staging, produksi (testing dan CI memakai nilai dari `phpunit.xml` dan env job). **Wajib**: Ya = aplikasi atau service gagal atau salah jalan tanpa nilai; Tidak = ada bawaan di kode; Tidak dipakai = tidak ada pembaca di kode repo.
 
@@ -45,10 +45,10 @@ Kolom **Lingkungan** menyebut di mana variabel itu perlu diisi: `semua` = lokal,
 | Nama | Dipakai di | Lingkungan | Wajib |
 |---|---|---|---|
 | `WHATSAPP_SERVICE_URL` | `config/services.php:34` | semua | Tidak (bawaan alamat lokal); Ya di staging dan produksi (alamat container atau host service) |
-| `WHATSAPP_SERVICE_SECRET` | `config/services.php:35`; `whatsapp-service/.env`; `whatsapp-service/src/server.ts:71–105` | semua; nilai sama di aplikasi dan service | Ya. Kosong: klien melempar `not_configured`, service menolak start. Diisi `app:whatsapp-setup` (lokal) |
+| `WHATSAPP_SERVICE_SECRET` | `config/services.php:35`; `whatsapp-service/.env`; `whatsapp-service/src/server.ts:78–112` | semua; nilai sama di aplikasi dan service | Ya. Kosong: klien melempar `not_configured`, service menolak start. Diisi `app:whatsapp-setup` (lokal); staging: `.env.staging` untuk `app` dan `queue`, salinan di `whatsapp-service/.env.staging` untuk container `whatsapp` (D-739) |
 | `PORT` | `whatsapp-service/.env.example:1`, `server.ts` | service | Tidak (bawaan 3001) |
-| `HOST` | `whatsapp-service/.env.example:3`, `server.ts:89–103`, `docker-compose.staging.yml:106` | service | Tidak (kosong = bawaan `127.0.0.1`); staging diatur di compose, bukan di `.env.staging` |
-| `WHATSAPP_DB_HOST`, `WHATSAPP_DB_PORT`, `WHATSAPP_DB_DATABASE`, `WHATSAPP_DB_USERNAME`, `WHATSAPP_DB_PASSWORD` | `whatsapp-service/src/database.ts`; `tests.yml` job `cek` | service | Ya untuk test service WhatsApp; belum dibaca saat service start (antrean belum disambungkan) |
+| `HOST` | `whatsapp-service/.env.example:3`, `server.ts:96–110`, `docker-compose.staging.yml:110` | service | Tidak (kosong = bawaan `127.0.0.1`); staging diatur di compose, bukan di `.env.staging` |
+| `WHATSAPP_DB_HOST`, `WHATSAPP_DB_PORT`, `WHATSAPP_DB_DATABASE`, `WHATSAPP_DB_USERNAME`, `WHATSAPP_DB_PASSWORD` | `whatsapp-service/src/database.ts`; `tests.yml` job `cek` | service | Ya. Dibaca saat service start dan divalidasi; tidak sah atau sandi kosong: service menolak start (`config_invalid`, D-740). Contoh: `whatsapp-service/.env.example` (lokal) dan `whatsapp-service/.env.staging.example` (staging); sandi lokal diisi `app:whatsapp-setup`. Test service memakai `toothfairy_whatsapp_testing` (`tests.yml` job `cek`). Nama dan pembuatan: [07-environments-whatsapp.md](07-environments-whatsapp.md) §Langkah pemasangan |
 
 ### Log
 

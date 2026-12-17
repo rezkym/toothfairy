@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab kontrol keamanan dan privasi apa yang berlaku di seluruh aplikasi (ancaman, auth, otorisasi, privasi, file, audit, secret) dan apa yang harus beres sebelum data nyata. |
-| Sumber kebenaran | `bootstrap/app.php`, `app/Http/Middleware/`, `app/Providers/FortifyServiceProvider.php`, `app/Providers/AppServiceProvider.php`, `app/Policies/`, `app/Support/Audit/`, `app/Actions/Admin/CleanAuditLogs.php`, `config/session.php`, `config/trustedproxy.php`, `config/clinic.php`, `config/filesystems.php`, `config/activitylog.php`, `whatsapp-service/src/signature.ts`, `whatsapp-service/src/server.ts`, `docker/staging/nginx.conf`, `docker-compose.staging.yml` |
+| Sumber kebenaran | `bootstrap/app.php`, `app/Http/Middleware/`, `app/Providers/FortifyServiceProvider.php`, `app/Providers/AppServiceProvider.php`, `app/Policies/`, `app/Support/Audit/`, `app/Actions/Admin/CleanAuditLogs.php`, `config/session.php`, `config/trustedproxy.php`, `config/clinic.php`, `config/filesystems.php`, `config/activitylog.php`, `whatsapp-service/src/signature.ts`, `whatsapp-service/src/server.ts`, `docker/staging/nginx.conf`, `docker-compose.staging.yml`, `docker/mysql/whatsapp-database.sh` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [02-architecture.md](02-architecture.md), [03-data-model.md](03-data-model.md), [07-environments.md](07-environments.md#produksi-sebelum-data-nyata), [09-open-items.md](09-open-items.md#oq), [01-auth-account](domains/01-auth-account/spec.md), [02-access-organization](domains/02-access-organization/spec.md), [06-clinical-records](domains/06-clinical-records/spec.md), [10-reports-audit](domains/10-reports-audit/spec.md), [12-whatsapp-service](domains/12-whatsapp-service/spec.md) |
 
@@ -135,7 +135,7 @@ Keadaan sekarang: HMAC satu arah (Laravel → service) dan empat rute: `POST /in
 - Akun database service hanya berhak pada database WhatsApp; kredensialnya hanya di berkas env service.
 - Port service tidak dipublikasikan ke luar jaringan internal.
 
-Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Kontrak endpoint ada di [12-whatsapp-service](domains/12-whatsapp-service/spec.md).
+Dua aturan terakhir sudah diikuti (akun database lewat skrip, kredensial di berkas env service, port staging tidak dipublikasikan). HMAC dua arah belum; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Kontrak endpoint ada di [12-whatsapp-service](domains/12-whatsapp-service/spec.md).
 
 ### Aksi sensitif akun
 
@@ -333,13 +333,13 @@ Kebijakan penghapusan data nyata ([OQ-10](09-open-items.md#oq-10)) tetap terbuka
 
 ## Secret
 
-- `.env` dan `.env.staging` tidak di-commit; nilainya tidak pernah disalin ke dokumen, laporan, atau Git. Berkas contoh (`.env.example`, `.env.staging.example`, `whatsapp-service/.env.example`) hanya memuat nama variabel tanpa nilai rahasia.
-- `APP_KEY`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, dan `WHATSAPP_SERVICE_SECRET` dibangkitkan acak per lingkungan. `WHATSAPP_SERVICE_SECRET` memakai nama yang sama di sisi Laravel (`config/services.php`) dan di service.
-- `whatsapp-service/.env` diberi izin `0600` oleh `app:whatsapp-setup` (`WhatsappSetupCommand`), baik berkas baru maupun lama; izin `.env` akar dipertahankan.
+- `.env`, `.env.staging`, dan `whatsapp-service/.env.staging` tidak di-commit; nilainya tidak pernah disalin ke dokumen, laporan, atau Git. Berkas contoh (`.env.example`, `.env.staging.example`, `whatsapp-service/.env.example`, `whatsapp-service/.env.staging.example`) hanya memuat nama variabel tanpa nilai rahasia.
+- `APP_KEY`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, dan `WHATSAPP_SERVICE_SECRET` dibangkitkan acak per lingkungan. `WHATSAPP_SERVICE_SECRET` memakai nama yang sama di sisi Laravel (`config/services.php`) dan di service. Sandi database service (`WHATSAPP_DB_PASSWORD`) juga acak per lingkungan dan tidak pernah ditampilkan: lokal diisi `app:whatsapp-setup`, staging dengan `openssl rand -hex 32` langsung ke berkas env service.
+- `whatsapp-service/.env` diberi izin `0600` oleh `app:whatsapp-setup` (`WhatsappSetupCommand`), baik berkas baru maupun lama; izin `.env` akar dipertahankan. `whatsapp-service/.env.staging` diberi izin `0600` pada langkah pembuatannya ([07-environments-whatsapp.md](07-environments-whatsapp.md) §Langkah pemasangan); perintah itu tidak menyentuhnya.
 - Akun Superadmin pertama hanya lewat `php artisan app:create-superadmin`; tidak ada kredensial di seeder atau kode kecuali akun demo. Akun demo (termasuk Superadmin demo) hanya di local, testing, dan staging (`DatabaseSeeder`, `DemoDataSeeder`); di production seeder demo tidak berjalan.
 - Folder sesi Baileys `whatsapp-service/storage/auth/` diabaikan Git dengan permission 700 (`process.umask(0o077)` di `server.ts`; `chmod 700` di `whatsapp-service/Dockerfile`). Sesi disimpan lokal tanpa cadangan.
-- Service WhatsApp mengikat `HOST` (bawaan `127.0.0.1`) dan `PORT` (bawaan 3001). Staging memakai `HOST=0.0.0.0` di jaringan container dan tidak memublikasikan port ke luar container (`docker-compose.staging.yml`). Container `whatsapp` staging memuat `.env.staging` yang sama dengan container aplikasi (`env_file`).
-- Akun database service WhatsApp (aturan): hanya berhak pada database WhatsApp; kredensial hanya di berkas env service (`WHATSAPP_DB_*`). Kode antreannya ada, tetapi belum menerima pesan dari aplikasi.
+- Service WhatsApp mengikat `HOST` (bawaan `127.0.0.1`) dan `PORT` (bawaan 3001). Staging memakai `HOST=0.0.0.0` di jaringan container dan tidak memublikasikan port ke luar container (`docker-compose.staging.yml`). Container `whatsapp` staging memuat berkas env sendiri `whatsapp-service/.env.staging` (`env_file`), bukan `.env.staging` milik container aplikasi (D-739), sehingga layanan yang tersambung ke internet tidak memegang sandi database aplikasi dan sandi root MySQL.
+- Akun database service WhatsApp: hanya berhak pada database WhatsApp (dibuat `docker/mysql/whatsapp-database.sh`, hak diberikan per database dengan garis bawah di-escape); kredensial hanya di berkas env service (`WHATSAPP_DB_*`). Tanpa konfigurasi database yang sah service menolak menyala (D-740). Kode antreannya menyala bersama service, tetapi belum menerima pesan dari aplikasi.
 - MySQL staging hanya dipublikasikan ke `127.0.0.1` (port 3307) dan MySQL lokal ke `127.0.0.1`.
 - Stack trace: nilai `zend.exception_ignore_args` dan `SESSION_ENCRYPT` untuk production diatur sebagai syarat sebelum data nyata ([Checklist](04-security-privacy-checklist.md#checklist) butir 13).
 
@@ -352,5 +352,4 @@ Kebijakan penghapusan data nyata ([OQ-10](09-open-items.md#oq-10)) tetap terbuka
 | Tinjauan privasi teks persetujuan: nama pasien, jadwal, dokter, cabang, dan alasan petugas dikirim lewat WhatsApp tetapi teks persetujuan tidak diubah | [OQ-161](09-open-items.md#oq-161) |
 | Telaah hukum dasar pemrosesan, hak pasien, prosedur insiden, dan risiko pihak ketiga (rujukan PDP dan Permenkes hanya baseline) | [OQ-18](09-open-items.md#oq-18) |
 | Risiko tulis ulang sesi login database pada permintaan paralel (ukur dulu, lalu putuskan) | [OQ-111](09-open-items.md#oq-111) |
-| Berkas env container `whatsapp` staging memuat seluruh `.env.staging` | Catatan teknis, bukan pertanyaan untuk user: cara pemisahan ditetapkan saat tiket database dan antrean service WhatsApp |
 | Pekerjaan kode terpisah: baris "Pengiriman WhatsApp", HMAC dua arah, Admin cabang WhatsApp | [09-open-items](09-open-items.md#pekerjaan-kode-terpisah) |

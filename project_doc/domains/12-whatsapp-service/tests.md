@@ -22,7 +22,7 @@ Berkas ini memisahkan **A. Keadaan sekarang (kode)** dan **B. Rancangan disetuju
 
 | ID | Dibuktikan oleh |
 |---|---|
-| OPS-01 | `whatsapp-service/test/server.test.ts`, `whatsapp-service/test/signature.test.ts`, `tests/Feature/Integrations/WhatsappServiceClientTest.php`, `tests/Feature/Console/WhatsappSetupCommandTest.php` |
+| OPS-01 | `whatsapp-service/test/server.test.ts`, `whatsapp-service/test/startup.test.ts`, `whatsapp-service/test/signature.test.ts`, `tests/Feature/Integrations/WhatsappServiceClientTest.php`, `tests/Feature/Console/WhatsappSetupCommandTest.php` |
 | OPS-02 | `server.test.ts` (health memuat `account`), `whatsapp-connection.test.ts` (identitas akun), `tests/Feature/Integrations/WhatsappServiceClientAccountTest.php`, `tests/Feature/Admin/WhatsappHealthSummaryTest.php` |
 | OPS-03 | `SendPasswordResetOtpJobTest.php`, `tests/Feature/Database/WhatsappDeliveryAttemptsSchemaTest.php`, `tests/Feature/Admin/WhatsappDeliveryListTest.php`, `server.test.ts` (kirim dan idempotensi); antrean service: `message-policy.test.ts`, `message-store.test.ts`, `message-dispatcher.test.ts`, `database.test.ts` |
 | OPS-04 | `whatsapp-connection.test.ts` (reconnect, `loggedOut`, reset pairing), `server.test.ts` (reset, pairing-qr), `WhatsappConnectionTest.php`, `tests/Browser/WhatsappConnectionFlowTest.php` |
@@ -55,8 +55,8 @@ Pemetaan TC dan ID kebutuhan untuk rancangan ditulis saat tiket. Test yang dihar
 | Props halaman status tanpa OTP, hash, nomor penuh, `request_id`, id tantangan; props ringkasan berupa whitelist | `WhatsappConnectionTest.php`, `WhatsappHealthSummaryTest.php` |
 | Halaman status dan reset hanya-baca atau diaudit sesuai aturan; audit reset tanpa QR, nomor, URL, secret | `WhatsappConnectionTest.php` |
 | Role lain ditolak 403 dan service tidak dihubungi; Superadmin tanpa izin tidak mendapat bypass; tamu, sandi sementara, dan tanpa persetujuan digerbang | `WhatsappConnectionTest.php` (pemilik [11-admin-settings/tests.md](../11-admin-settings/tests.md) §2). Satu test di berkas itu memastikan pemegang izin langsung `whatsapp.manage` tanpa role Superadmin ditolak 403; model hak akses dimiliki [02-access-organization](../02-access-organization/spec.md) |
-| Perintah kunci bersama tidak mencetak kunci; galat tidak membocorkan secret; rollback bila penulisan kedua gagal | `tests/Feature/Console/WhatsappSetupCommandTest.php` |
-| Service menolak start bila secret kosong; port dan `HOST` divalidasi | `server.test.ts` (kelompok konfigurasi saat start dan `HOST`) |
+| Perintah kunci bersama tidak mencetak kunci maupun sandi database; galat tidak membocorkan secret; rollback bila penulisan kedua gagal; pada kunci yang sudah terisi dan sama hanya file service yang berubah, dan `--force` tidak pernah mengganti sandi database yang terisi | `tests/Feature/Console/WhatsappSetupCommandTest.php` |
+| Service menolak start bila secret kosong; port dan `HOST` divalidasi; variabel database yang tidak sah atau sandi kosong juga menolak start dengan satu baris `config_invalid` tanpa nilai rahasia (D-740) | `server.test.ts` (kelompok konfigurasi saat start dan `HOST`); `whatsapp-service/test/startup.test.ts` (menjalankan proses `node src/server.ts` sungguhan, hanya dengan konfigurasi tidak sah) |
 | Klien menolak secret atau URL kosong sebelum request keluar (`not_configured`) | `WhatsappServiceClientTest.php`, `WhatsappConnectionTest.php` |
 | Folder sesi izin 700; sesi `loggedOut` dipindah dan tidak dihapus | `whatsapp-connection.test.ts` |
 
@@ -108,9 +108,14 @@ Test wajib untuk layar dan hak baru (tabel nomor, Antrean pesan, hak Admin caban
 - Test job kirim OTP lupa sandi ada di domain ini. Satu test regresi memastikan nama klinik di pesan OTP mengikuti `config('app.name')`, bukan teks tertulis mati (`SendPasswordResetOtpJobTest.php:97-103`). Domain 01 menautkan ke sini.
 - Test klien dan lapisan Integrations: kontrak klien, hasil, dan exception diuji sebagai satu kelompok di `tests/Feature/Integrations/`.
 
+**Pola test penyalaan service (`startup.test.ts`)**
+- Menjalankan `node src/server.ts` sebagai proses anak dengan `spawnSync`, lingkungan anak disusun dari nol (tidak mewarisi `whatsapp-service/.env`), batas waktu 20 dtk. **Hanya konfigurasi tidak sah** yang dijalankan: konfigurasi sah akan menyambung ke WhatsApp sungguhan. Yang dipastikan: kode keluar 1, tepat satu baris log JSON `config_invalid` dengan `error_code` yang benar, dan tidak ada nilai kunci maupun sandi di keluaran.
+- Yang tidak diuji otomatis: penyambungan setelah konfigurasi lolos (pool, dispatcher, penutupan pool saat berhenti, database mati saat service hidup); itu diperiksa manual saat pemasangan karena memerlukan service dan MySQL sungguhan.
+
 **Pola test perintah `app:whatsapp-setup`**
 - Fixture dibuat di folder acak `storage/framework/testing/whatsapp-setup-<acak>` (berisi `.env` root, `whatsapp-service/.env`, dan `.env.example` service) sehingga berkas `.env` asli tidak tersentuh; folder dibersihkan setelah test.
-- Kasus yang dicakup: kunci sama di dua file, komentar dan urutan dan akhiran baris (LF atau CRLF) utuh, izin file, pembuatan dari contoh, penolakan kunci lama tanpa `--force`, `--force`, konfirmasi production, baris kunci hilang, file tidak ada, petunjuk `config:clear`, rollback.
+- Contoh service di fixture lama tidak memuat baris `WHATSAPP_DB_*`, sehingga test lama tidak berubah; test baru menulis sendiri contoh yang memuat kelima baris. Satu test membaca `whatsapp-service/.env.example` dan `whatsapp-service/.env.staging.example` yang asli dan memastikan kelima baris ada dengan sandi kosong, supaya contoh yang tidak lengkap ketahuan.
+- Kasus yang dicakup: kunci sama di dua file, komentar dan urutan dan akhiran baris (LF atau CRLF) utuh, izin file, pembuatan dari contoh, penolakan kunci lama tanpa `--force`, `--force`, konfirmasi production, baris kunci hilang, file tidak ada, petunjuk `config:clear`, rollback. Tambahan D-737: sandi database acak 64 hex tidak tampil, kunci sama dan sandi kosong hanya mengisi sandi (kunci dan `.env` akar identik), kunci dan sandi terisi ditolak, kunci berbeda ditolak, `--force` tidak mengganti sandi terisi, file lama tanpa baris database (LF, CRLF, tanpa baris baru di akhir), baris yang kurang saja ditambah saat kunci dan sandi terisi, sandi tidak ada di keluaran saat sukses maupun gagal menulis, dan gagal menulis saat hanya sandi diisi membiarkan kedua file utuh.
 
 **Skema**
 - `WhatsappDeliveryAttemptsSchemaTest.php` mengunci kolom, indeks unik `(request_id, attempt_number)`, dan FK `restrict` ([data.md](data.md) §1).

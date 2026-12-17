@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: bagaimana service WhatsApp disiapkan per lingkungan (kunci bersama, database service, scan QR nomor utama dan nomor cabang) |
-| Sumber kebenaran | `whatsapp-service/src/server.ts`, `whatsapp-service/package.json`, `whatsapp-service/.env.example`, `app/Console/Commands/WhatsappSetupCommand.php`, `config/services.php`, `docker-compose.staging.yml` |
+| Sumber kebenaran | `whatsapp-service/src/server.ts`, `whatsapp-service/src/database.ts`, `whatsapp-service/package.json`, `whatsapp-service/.env.example`, `whatsapp-service/.env.staging.example`, `app/Console/Commands/WhatsappSetupCommand.php`, `docker/mysql/whatsapp-database.sh`, `config/services.php`, `docker-compose.staging.yml` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [07-environments.md](07-environments.md) §Lokal, §Docker staging; [07-environments-env.md](07-environments-env.md); [domains/12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md); [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md); [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md) |
 
@@ -12,24 +12,60 @@ Berkas tambahan dari [07-environments.md](07-environments.md) (pola pemecahan be
 ## WhatsApp: keadaan kode, kunci bersama, database service, scan QR
 
 **Keadaan kode sekarang** (`whatsapp-service/`):
-- Satu sesi Baileys saja; folder sesi `whatsapp-service/storage/auth/` (izin 700, di-gitignore). Idempotensi kirim OTP disimpan di memori proses dan hilang saat service dimulai ulang. Kontrak, rute, dan perilaku: [domains/12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md).
-- Konfigurasi dibaca dari env dan divalidasi saat start: `WHATSAPP_SERVICE_SECRET` kosong, `PORT` di luar 1 sampai 65535, atau `HOST` berformat salah menolak start dengan `config_invalid` dan kode keluar 1 (`whatsapp-service/src/server.ts:71–105,536–537`). Bind bawaan `127.0.0.1`, port bawaan 3001; `HOST` dapat diatur (`server.ts:89–103`).
+- Satu sesi Baileys saja; folder sesi `whatsapp-service/storage/auth/` (izin 700, di-gitignore). Idempotensi kirim OTP lewat rute `send-otp` disimpan di memori proses dan hilang saat service dimulai ulang. Pengirim antrean (`message-dispatcher.ts`) dinyalakan oleh `main()` dan memakai database service, tetapi belum ada rute yang mengisi antrean (pekerjaan terpisah, [09-open-items.md](09-open-items.md)). Kontrak, rute, dan perilaku: [domains/12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md).
+- Konfigurasi dibaca dari env dan divalidasi saat start, sebelum Baileys dimuat: `WHATSAPP_SERVICE_SECRET` kosong, `PORT` di luar 1 sampai 65535, `HOST` berformat salah, atau variabel database tidak sah (host, port, nama database, akun, atau sandi kosong) menolak start dengan satu baris log `config_invalid` berisi `error_code` dan kode keluar 1 (`whatsapp-service/src/server.ts:78–112` untuk kunci, port, dan host; `whatsapp-service/src/database.ts:57–87` untuk variabel database; keduanya diperiksa di `server.ts:547–562`). Daftar kode galat: [domains/12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) §7 Kode galat & pesan. Bind bawaan `127.0.0.1`, port bawaan 3001; `HOST` dapat diatur (`server.ts:96–110`).
 - Perintah `npm --prefix whatsapp-service run start` memuat `whatsapp-service/.env` bila ada (`package.json:6`, `node --env-file-if-exists=.env`).
 
-**Kunci bersama (`app:whatsapp-setup`).** Dijalankan sekali per lingkungan lokal, sebelum menyalakan service: `php artisan app:whatsapp-setup` (`WhatsappSetupCommand.php:17`).
-- Membuat kunci acak 64 karakter heksadesimal dan menuliskan nilai yang sama ke `.env` akar dan `whatsapp-service/.env` (dibuat dari `whatsapp-service/.env.example` bila belum ada), tanpa pernah menampilkan nilainya. Berkas service ditulis dengan izin `0600`, berkas akar mempertahankan izinnya. Bila penulisan berkas kedua gagal, berkas pertama dipulihkan.
-- Kunci yang sudah terisi di salah satu berkas ditolak kecuali dengan `--force`, yang mengganti kunci di kedua berkas (`WhatsappSetupCommand.php:124–125`). Di production perintah meminta konfirmasi (`:23`).
+**Kunci bersama dan sandi database (`app:whatsapp-setup`).** Dijalankan per lingkungan lokal, sebelum menyalakan service: `php artisan app:whatsapp-setup` (`app/Console/Commands/WhatsappSetupCommand.php`, `$signature`).
+- Keadaan awal (kunci kosong di kedua berkas): membuat kunci acak 64 karakter heksadesimal dan menuliskan nilai yang sama ke `.env` akar dan `whatsapp-service/.env` (dibuat dari `whatsapp-service/.env.example` bila belum ada), tanpa pernah menampilkan nilainya. Berkas service ditulis dengan izin `0600`, berkas akar mempertahankan izinnya. Bila penulisan berkas kedua gagal, berkas pertama dipulihkan.
+- Baris `WHATSAPP_DB_*` yang ada di `whatsapp-service/.env.example` tetapi belum ada di berkas service ditambahkan di akhir berkas (akhiran baris LF atau CRLF mengikuti berkas itu); baris yang sudah ada tidak diubah. Bila `WHATSAPP_DB_PASSWORD` kosong, diisi acak 64 heksadesimal tanpa pernah ditampilkan, dan pesan sukses menyebut skrip database di bawah. `--force` tidak pernah mengganti sandi yang sudah terisi karena akun MySQL sudah memakainya (D-737).
+- Kunci terisi dan sama di kedua berkas, tanpa `--force`: kunci dan `.env` akar tidak diubah satu byte pun; hanya `whatsapp-service/.env` dilengkapi (baris yang kurang, sandi bila kosong). Ditolak hanya bila tidak ada yang perlu dilengkapi. Kunci terisi hanya di satu berkas atau berbeda ditolak kecuali dengan `--force`, yang mengganti kunci di kedua berkas. Di production perintah meminta konfirmasi (`confirmToProceed`).
 - Setelah sukses: nyalakan ulang aplikasi dan service; bila konfigurasi di-cache, jalankan `php artisan config:clear` lebih dulu (perintah hanya memberi petunjuk).
-- Perintah bekerja pada `.env` akar; staging memakai satu berkas `.env.staging` yang diisi lewat langkah di [07-environments-docker-staging.md](07-environments-docker-staging.md) §Menjalankan dari nol. `[VERIFIKASI]` perilaku perintah di dalam container staging tidak diuji.
+- Perintah hanya bekerja pada `.env` akar dan `whatsapp-service/.env` (lokal). Staging memakai berkas env service sendiri, `whatsapp-service/.env.staging` (D-739); berkas itu dibuat lewat langkah di bawah dan di [07-environments-docker-staging.md](07-environments-docker-staging.md) §Menjalankan dari nol, dan perintah ini tidak menyentuhnya.
 
 **Hasil uji koneksi nyata.** Terbukti pada versi Baileys 7.0.1: service mencapai status `needs_pairing`, menghasilkan QR, dan permintaan bertanda tangan dijawab 200; pairing sungguhan dengan ponsel dan OTP ke nomor asli berhasil diuji user di staging. `[VERIFIKASI]` hasil ini berasal dari uji sebelumnya dan belum diperiksa ulang pada commit `52c8d6b`. Pairing dan kirim pesan dengan ponsel nyata tetap UAT manual (bukan test otomatis): [08-roadmap-status.md](08-roadmap-status.md) §Yang ditunda; test: [domains/12-whatsapp-service/tests.md](domains/12-whatsapp-service/tests.md). Test otomatis tidak pernah menyambung ke WhatsApp sungguhan.
 
-**Database service per lingkungan.** Service WhatsApp mempunyai antrean dan database sendiri, terpisah dari database aplikasi, di server MySQL yang sama, satu database per lingkungan (lokal, testing, staging, produksi). Idempotensi berbasis `request_id` disimpan di database itu sehingga tahan restart. Akun database service sendiri, dengan hak hanya pada database WhatsApp; kredensialnya hanya di `whatsapp-service/.env` atau `.env.staging`.
-- **Keadaan kode sekarang:** kode antrean dan skemanya ada dan teruji (`mysql2` 3.26.6, hanya di `whatsapp-service/`), tetapi belum menerima pesan dari aplikasi dan service berjalan tanpa database itu; sisanya pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md).
-- Variabel: `WHATSAPP_DB_HOST`, `WHATSAPP_DB_PORT`, `WHATSAPP_DB_DATABASE`, `WHATSAPP_DB_USERNAME`, `WHATSAPP_DB_PASSWORD`. Database testing: `toothfairy_whatsapp_testing`. Nama database development, staging, dan produksi ditetapkan bersama pekerjaan setup `[VERIFIKASI saat tiket]`. Tabel dibuat service sendiri saat tersambung, bukan migrasi Laravel.
-- Berkas init `docker/mysql/init/` hanya jalan saat volume kosong; pembuatan database WhatsApp lokal dan staging ditetapkan saat tiket `[VERIFIKASI]`. Di staging dan produksi database itu ikut cadangan database biasa (isinya hanya pesan aktif dan idempotensi).
-- Test service butuh database testing itu. Di CI job `cek` menyediakannya ([07-environments-ci.md](07-environments-ci.md) §Job); di lokal database dan akunnya dibuat manual dan variabelnya diisi di `whatsapp-service/.env`.
-- `app:whatsapp-setup` diperluas untuk variabel database service, dan `whatsapp-service/.env.example` serta compose staging disesuaikan. Itu rancangan, belum ada di kode.
+**Database service per lingkungan.** Service WhatsApp mempunyai antrean dan database sendiri, terpisah dari database aplikasi, di server MySQL yang sama, satu database per lingkungan (lokal, testing, staging, produksi). Idempotensi berbasis `request_id` disimpan di database itu sehingga tahan restart. Akun database service sendiri, dengan hak hanya pada database WhatsApp; kredensialnya hanya di berkas env service: `whatsapp-service/.env` (lokal) atau `whatsapp-service/.env.staging` (staging).
+
+**Langkah pemasangan (sekali per lingkungan, wajib).** Tanpa konfigurasi database yang sah service menolak menyala (`config_invalid`, kode keluar 1), jadi OTP berhenti sampai langkah ini selesai (D-740). Bila konfigurasinya sah tetapi database atau akunnya belum dibuat, atau MySQL mati saat service hidup, service tetap menyala: OTP lewat rute `send-otp` tetap terkirim dan antrean mencoba menyambung lagi sendiri (log `queue_database_unavailable`).
+
+*Lokal, laptop baru maupun yang sudah dipakai* (MySQL lokal sudah berjalan, [07-environments.md](07-environments.md) §Lokal):
+
+```bash
+php artisan app:whatsapp-setup
+docker exec -i --env-file whatsapp-service/.env toothfairy-mysql sh -s -- toothfairy_whatsapp_testing < docker/mysql/whatsapp-database.sh
+npm --prefix whatsapp-service run start
+```
+
+- Laptop baru: `.env` disalin dari `.env.example` lebih dulu; perintah pertama membuat kunci bersama dan sandi database.
+- Laptop lama (kunci sudah terisi dan sama di kedua berkas): perintah pertama tidak mengubah kunci dan `.env` akar, hanya menambah baris `WHATSAPP_DB_*` yang kurang di `whatsapp-service/.env` dan mengisi sandi database yang kosong; layanan yang sedang berjalan tetap memakai kunci lama. Tanpa `--force`.
+- Perintah kedua membuat database `toothfairy_whatsapp` (dari `WHATSAPP_DB_DATABASE`), database testing `toothfairy_whatsapp_testing` (argumen), dan akun `toothfairy_whatsapp` dengan hak hanya pada kedua database itu. Boleh diulang kapan saja; yang sudah ada tidak dihapus, sandi akun disamakan dengan berkas env (D-738).
+
+*Staging baru* (dari nol; berkas `.env.staging` dan loop `sed` ada di [07-environments-docker-staging.md](07-environments-docker-staging.md) §Menjalankan dari nol):
+
+```bash
+cp whatsapp-service/.env.staging.example whatsapp-service/.env.staging
+chmod 600 whatsapp-service/.env.staging
+secret=$(sed -n 's/^WHATSAPP_SERVICE_SECRET=//p' .env.staging)   # tidak ditampilkan
+sed -i.bak "s|^WHATSAPP_SERVICE_SECRET=.*|WHATSAPP_SERVICE_SECRET=${secret}|; s|^WHATSAPP_DB_PASSWORD=.*|WHATSAPP_DB_PASSWORD=$(openssl rand -hex 32)|" whatsapp-service/.env.staging
+rm whatsapp-service/.env.staging.bak; unset secret
+docker compose -f docker-compose.staging.yml up -d --wait mysql
+docker exec -i --env-file whatsapp-service/.env.staging toothfairy_staging-mysql-1 sh < docker/mysql/whatsapp-database.sh
+docker compose -f docker-compose.staging.yml up -d --build
+```
+
+*Staging yang sudah ada* (sedang berjalan dengan versi lama): buat `whatsapp-service/.env.staging` **sebelum** menarik atau membangun versi baru, dengan perintah `cp` sampai `unset` di atas; kunci bersama disalin dari `.env.staging` yang ada. Setelah itu tarik versi baru, jalankan perintah `docker exec` skrip database (MySQL staging sudah berjalan), lalu `up -d --build`.
+
+- Alasan urutan: setelah versi baru ditarik, `docker-compose.staging.yml` mensyaratkan `whatsapp-service/.env.staging`. Dibuktikan di salinan sementara compose tanpa berkas itu: `docker compose -f docker-compose.staging.yml config --quiet` gagal untuk seluruh grup dengan `env file …/whatsapp-service/.env.staging not found: stat …: no such file or directory`, tanpa menyebut service tertentu. `[VERIFIKASI]` hanya perintah `config` yang dicoba; perintah lain (`ps`, `down`, `up`) tidak dijalankan.
+- Container `whatsapp` staging tidak lagi menerima `DB_PASSWORD`, `DB_ROOT_PASSWORD`, dan variabel `.env.staging` lain; hanya isi `whatsapp-service/.env.staging` ditambah `HOST` dan `PORT` dari compose (D-739; alasan di [04-security-privacy-keputusan.md](04-security-privacy-keputusan.md)). Container itu menunggu MySQL sehat (`depends_on`).
+- Kunci bersama disalin tanpa ditampilkan dan harus sama di `.env.staging` (dibaca `app`, `queue`, `scheduler`) dan `whatsapp-service/.env.staging`; bila kunci di `.env.staging` diganti, salin ulang ke berkas service dan nyalakan ulang kedua sisi. Berkas `whatsapp-service/.env.staging` diberi izin `0600`; `app:whatsapp-setup` tidak menyentuhnya.
+- Nilai sandi database service dan sandi root tidak ditulis di dokumen dan tidak ditampilkan. Skrip hanya menerima sandi huruf dan angka (hasil `openssl rand -hex 32` sudah memenuhi), nama database dan akun huruf, angka, garis bawah; selain itu berhenti dengan pesan tanpa menampilkan nilainya.
+
+**Keadaan database dan variabel.**
+- **Keadaan kode sekarang:** proses service membuat pool, tabel antrean (`ensureSchema`), dan pengirim antrean saat menyala, dan menutupnya saat berhenti (`server.ts:547–641`); kode antrean dan skemanya teruji (`mysql2` 3.26.6, hanya di `whatsapp-service/`). Belum ada rute yang menerima pesan dari aplikasi; itu pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md).
+- Variabel: `WHATSAPP_DB_HOST`, `WHATSAPP_DB_PORT`, `WHATSAPP_DB_DATABASE`, `WHATSAPP_DB_USERNAME`, `WHATSAPP_DB_PASSWORD`. Nama (D-736): database `toothfairy_whatsapp` (lokal), `toothfairy_whatsapp_testing` (test), `toothfairy_whatsapp_staging` (staging), akun `toothfairy_whatsapp`; produksi ditetapkan saat produksi disiapkan. Contoh: `whatsapp-service/.env.example` (lokal) dan `whatsapp-service/.env.staging.example` (staging, host `mysql`). Tabel dibuat service sendiri saat tersambung, bukan migrasi Laravel.
+- Berkas init `docker/mysql/init/` hanya jalan saat volume kosong, jadi database dan akun WhatsApp dibuat satu skrip manual yang aman diulang, `docker/mysql/whatsapp-database.sh` (D-738). Di staging dan produksi database itu ikut cadangan database biasa (isinya hanya pesan aktif dan idempotensi).
+- Test service butuh database testing itu. Di CI job `cek` menyediakannya ([07-environments-ci.md](07-environments-ci.md) §Job); di lokal dibuat dengan skrip di atas dan variabelnya diisi di `whatsapp-service/.env`.
 
 **Panduan scan QR (langkah tingkat lingkungan).** Perilaku halaman dan hak akses dimiliki [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md) dan [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md).
 1. Pastikan service berjalan, kunci bersama sama di kedua sisi, dan status sambungan di halaman `admin/whatsapp` `needs_pairing` (QR hanya ditampilkan pada status itu; `WhatsappConnectionController.php:25–61`).
