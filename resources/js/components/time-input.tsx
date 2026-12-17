@@ -130,6 +130,21 @@ function backspaceBehindSeparator(
     return { text: `${hour}${separator}${minutes}`, caret: hour.length };
 }
 
+/** Delete (maju) tepat di depan titik tidak mengubah apa pun: teks dan kursor semula. `null` bila ubahan bukan itu. */
+function deleteForwardOfSeparator(
+    raw: string,
+    caret: number,
+    previous: string,
+    inputType: string,
+): Typed | null {
+    const removedSeparator =
+        inputType === 'deleteContentForward' &&
+        previous.charAt(caret) === SEPARATOR &&
+        previous.slice(0, caret) + previous.slice(caret + 1) === raw;
+
+    return removedSeparator ? { text: previous, caret } : null;
+}
+
 /**
  * Teks hasil ketikan dan posisi kursornya (design/04-components/01-buttons-forms.md §9, D-767). Teks tak sah tidak diubah menjadi
  * jam lain. `inputType` kosong (perubahan nilai lewat program, bukan ketikan peramban) tidak dianggap menghapus.
@@ -140,15 +155,12 @@ function toTyped(
     previous: string,
     inputType: string,
 ): Typed {
-    const afterBackspace = backspaceBehindSeparator(
-        raw,
-        caret,
-        previous,
-        inputType,
-    );
+    const unchanged =
+        backspaceBehindSeparator(raw, caret, previous, inputType) ??
+        deleteForwardOfSeparator(raw, caret, previous, inputType);
 
-    if (afterBackspace) {
-        return afterBackspace;
+    if (unchanged) {
+        return unchanged;
     }
 
     const cleaned = sanitize(raw, caret);
@@ -157,10 +169,14 @@ function toTyped(
         ? fromSeparated(cleaned, deleting)
         : fromDigits(cleaned);
 
-    // Sesudah menyisipkan angka jam kedua, kursor melompati titik yang menyusul ("0|.30" + 9 menjadi "09.|30").
-    return !deleting &&
+    // Kursor melompati titik yang menyusul jam dua angka ("0|.30" + 9 menjadi "09.|30"). Saat menghapus hanya bila titik itu karakter
+    // terakhir ("08|." sesudah menit dihapus), supaya angka berikutnya tidak menempel di depan titik.
+    const jumpsOverSeparator =
         shaped.caret === HOUR_DIGITS &&
-        shaped.text.charAt(HOUR_DIGITS) === SEPARATOR
+        shaped.text.charAt(HOUR_DIGITS) === SEPARATOR &&
+        (!deleting || shaped.text.length === HOUR_DIGITS + 1);
+
+    return jumpsOverSeparator
         ? { text: shaped.text, caret: shaped.caret + 1 }
         : shaped;
 }
