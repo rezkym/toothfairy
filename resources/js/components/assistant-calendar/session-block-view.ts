@@ -78,6 +78,18 @@ export function sessionShortRange(
         : formatSessionTime(session);
 }
 
+/** Label kepala sesi "rentang · kuota" yang dibawa kedua penanda ke aturan muat. */
+function sessionHeadLabel(
+    session: CalendarSession,
+    axisTimezone: string,
+): string {
+    return sessionShortLabel(
+        sessionShortRange(session, axisTimezone),
+        session.filled_capacity,
+        session.capacity,
+    );
+}
+
 /** Masukan penanda jadwal mundur untuk aturan muat (D-717); null bila sesi tanpa jadwal mundur. */
 export function sessionDelay(
     session: CalendarSession,
@@ -87,11 +99,7 @@ export function sessionDelay(
         ? null
         : {
               minutes: session.delay_minutes,
-              headLabel: sessionShortLabel(
-                  sessionShortRange(session, axisTimezone),
-                  session.filled_capacity,
-                  session.capacity,
-              ),
+              headLabel: sessionHeadLabel(session, axisTimezone),
           };
 }
 
@@ -104,11 +112,7 @@ export function sessionPastHours(
         ? null
         : {
               count: session.past_hours_unserved_count,
-              headLabel: sessionShortLabel(
-                  sessionShortRange(session, axisTimezone),
-                  session.filled_capacity,
-                  session.capacity,
-              ),
+              headLabel: sessionHeadLabel(session, axisTimezone),
           };
 }
 
