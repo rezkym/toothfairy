@@ -108,7 +108,6 @@ Aturan:
 | `admin.whatsapp.show` | `GET /admin/whatsapp` | FormRequest `ShowWhatsappConnectionRequest` → ability `manage-whatsapp` | [11-admin-settings](../11-admin-settings/backend.md) |
 | `admin.whatsapp.pairing-reset` | `POST /admin/whatsapp/pairing-reset` | FormRequest `ResetWhatsappPairingRequest` → ability `manage-whatsapp` | [11-admin-settings](../11-admin-settings/backend.md); panggilan klien di §3 |
 | `password.request`, `password.otp.request`, `password.otp.verify` | `GET/POST /forgot-password`, `GET /verify-otp` (`routes/web.php:25-30`) | `guest`; POST permintaan `throttle:otp-request` | [01-auth-account](../01-auth-account/backend.md) |
-
 | `internal.whatsapp.events` | `POST /internal/whatsapp/events` (`routes/internal.php`) | middleware `VerifyWhatsappServiceSignature` (tanda tangan HMAC bentuk baru); tanpa login | `WhatsappEventController@store` |
 
 **Penerima laporan `message.final`** (keadaan sekarang). Rute berada di `routes/internal.php`, didaftarkan `bootstrap/app.php` di luar grup `web`: tanpa sesi, cookie, dan CSRF; satu-satunya gerbangnya tanda tangan HMAC. Alur dalam urutan ini:
