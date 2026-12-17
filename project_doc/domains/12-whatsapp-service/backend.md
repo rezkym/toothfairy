@@ -211,7 +211,7 @@ Aturan klien:
 | `session-key.ts` | `SessionKey` (`main` atau `branch:<id>`), `MAIN_SESSION`, `parseSessionKey(value)`: pola `^(main\|branch:[1-9]\d{0,19})$`; nilai lain menjadi `null` sebelum menyentuh disk (`session-key.ts:8-13`). |
 | `session-storage.ts` | `migrateLegacySession(rootDir, log)` (sesi versi lama ke `main/`), `listStoredSessions(rootDir)` (folder yang namanya kunci sah), `sessionDirectory(rootDir, key)` = `<rootDir>/<kunci>`, `planLegacyMove(names)` (`creds.json` paling akhir). |
 | `session-registry.ts` | `createSessionRegistry({ rootDir, log, startConnection })`: `start()`, `get(key)`, `list()`, `reset(key)`, `remove(key)`, `stop()`. Aturan: [spec.md](spec.md) §4.10. `list()` memberi `{ key, state, account, lastConnectedAt }`, `main` lebih dulu lalu cabang urut angka. Hasil `reset` dan `remove`: `{ ok: true, deviceUnlinked }`, `{ ok: false }` (folder sesi gagal dipindah atau dihapus), atau `{ ok: false, notFound: true }` (kunci tidak sah, atau untuk hapus: sesi tidak terdaftar). Setiap log sesi memuat field `session` = kunci. |
-| `http-routes.ts` | `Route` `{ method, pattern, handle }`, `findRoute(routes, path)` (segmen `{nama}` dinamis), `errorResponse`, `errorClass`, `parseJsonObject`, `UUID_FORMAT`, `PHONE_FORMAT`. |
+| `http-routes.ts` | `Route` `{ method, pattern, handle }`, `findRoute(routes, path)` (segmen `{nama}` dinamis), `errorResponse`, `errorClass`, `databaseErrorFields` (isi log galat database: `error_class` dan `error_code`), `parseJsonObject`, `UUID_FORMAT`, `PHONE_FORMAT`. |
 | `queue-routes.ts` | `createQueueRoutes({ store, hasSession, wake, nowMs, log })`: empat rute antrean. |
 | `session-routes.ts` | `createSessionRoutes({ registry, renderQr, log })`: empat rute sesi. |
 | `final-reporter.ts` | `createFinalReporter({ store, prepare, url, secret, nowMs, log, requestTimeoutMs?, pollIntervalMs? })`: `start()`, `stop()`. Tanda tangan laporan atas `POST` dan `pathname` + `search` dari `url`. |
@@ -289,7 +289,7 @@ Bentuk respons service dan hasil klien (kontrak data; props halaman `admin/whats
 **Notification dan Scheduler:** tidak ada kelas Notification WhatsApp dan tidak ada jadwal pemeriksaan WhatsApp (`routes/console.php:14-18` memuat jadwal sesi, pembatalan, tanda Terlambat, dan pembersihan audit saja). Arsitektur scheduler: [02-architecture.md](../../02-architecture.md) §Scheduler.
 
 **Pengirim antrean service** (`whatsapp-service/src/message-dispatcher.ts`; dinyalakan oleh `main()` di `server.ts` bersama pool database; diisi lewat `POST /internal/messages`; aplikasi belum memanggil rute itu)
-- `start()`: menyiapkan skema (`prepare` = `ensureSchema` lalu `failInterrupted`) dan menutup pesan `attempted` lama (`send_interrupted`) sampai berhasil, lalu memeriksa antrean tiap 1 dtk; `wake()` memeriksa segera. Satu nomor memproses satu pesan pada satu waktu; nomor berbeda berjalan bersamaan. Koneksi per pengirim diambil dari registry (`registry.get(sender)`). Pengirim tanpa sesi (`null`): semua pesan `queued`-nya ditutup `store.failWaiting` menjadi `failed` `session_deleted` dengan isi kosong, satu log `message_attempt` (`warn`) per pesan; kiriman yang gagal atau terlambat setelah sesinya hilang langsung `failed` `session_deleted` tanpa kembali ke `queued` (`message-dispatcher.ts:238-254,321-368,392-397,417-424`).
+- `start()`: menyiapkan skema (`prepare` = `ensureSchema` lalu `failInterrupted`) dan menutup pesan `attempted` lama (`send_interrupted`) sampai berhasil, lalu memeriksa antrean tiap 1 dtk; `wake()` memeriksa segera. Satu nomor memproses satu pesan pada satu waktu; nomor berbeda berjalan bersamaan. Koneksi per pengirim diambil dari registry (`registry.get(sender)`). Pengirim tanpa sesi (`null`): semua pesan `queued`-nya ditutup `store.failWaiting` menjadi `failed` `session_deleted` dengan isi kosong, satu log `message_attempt` (`warn`) per pesan; kiriman yang gagal atau terlambat setelah sesinya hilang langsung `failed` `session_deleted` tanpa kembali ke `queued` (`message-dispatcher.ts:237-253,320-367,391-396,416-423`).
 - Batas kirim 20 dtk; aturan coba ulang, jeda, dan hasil terlambat: [spec.md](spec.md) §4.11 sampai §4.13.
 - Database tidak terjangkau: dicoba lagi dengan jeda 1 dtk berlipat dua sampai 30 dtk; penulisan hasil kirim menahan nomor itu sampai berhasil, sehingga pesan tidak dikirim ulang.
 - `stop()`: tidak mengambil pesan baru dan menunggu kiriman berjalan paling lama 5 dtk; yang belum selesai ditutup `send_interrupted` saat mulai lagi.
@@ -299,7 +299,7 @@ Bentuk respons service dan hasil klien (kontrak data; props halaman `admin/whats
 - `start()`: menyiapkan skema (`ensureSchema`), lalu memeriksa laporan jatuh tempo tiap 1 dtk dan mengirimnya satu per satu menurut `report_due_at`. Laporan yang gagal dijadwalkan ulang, jadi laporan lain tetap jalan; satu laporan yang tidak dijawab menahan yang lain paling lama 5 dtk.
 - Kewajiban lapor ada di database ([data.md](data.md)), sehingga laporan yang belum diterima tetap dikirim setelah service dimulai ulang.
 - Log `final_report` (`info` bila diterima, `warn` bila tidak): `request_id`, `state`, `report_attempt`, dan `http_status` (aplikasi menjawab, mis. 401 karena kunci berbeda) atau `error_class` (aplikasi mati atau tidak menjawab).
-- Database tidak terjangkau: log `queue_database_unavailable`, dicoba lagi dengan jeda 1 dtk berlipat dua sampai 30 dtk.
+- Database tidak terjangkau: log `queue_database_unavailable` (kolom di tabel kode galat §7), dicoba lagi dengan jeda 1 dtk berlipat dua sampai 30 dtk.
 - `stop()`: tidak mengambil laporan baru dan menunggu yang sedang berjalan (paling lama batas waktu permintaan 5 dtk).
 
 ### B. Rancangan disetujui (belum di kode)
@@ -364,7 +364,7 @@ Kode kolom `error_code` terbaca lewat `GET /internal/messages/{request_id}`; kod
 | `send_interrupted` | kolom `error_code`, `failed` | service mati sebelum hasil kiriman dicatat; tidak dikirim ulang |
 | `session_deleted` | kolom `error_code`, `failed` | sesi nomor pengirim itu sudah tidak ada (sesi cabang dihapus, atau folder sesinya hilang); pesan menunggu ditutup tanpa dikirim dan tidak pindah ke nomor utama; satu log `message_attempt` (`warn`) per pesan |
 | `late_result_ignored` | log `message_attempt` | kiriman ternyata diterima setelah pesan gagal final; status tidak berubah |
-| `queue_database_unavailable` | log (`error`) | database antrean gagal; hanya nama kelas galat yang dicatat |
+| `queue_database_unavailable` | log (`error`) | database antrean gagal; hanya `error_class` dan, bila ada, `error_code` (kode galat sistem atau penyambung, huruf besar, angka, garis bawah, mis. `ECONNREFUSED`, `HANDSHAKE_NO_SSL_SUPPORT` bila MySQL tidak menawarkan TLS) yang dicatat, tidak pesannya |
 | `message_state_conflict` | log (`error`) | hasil kiriman tidak ditulis karena baris bukan `attempted` |
 | `config_invalid` | log (`error`), kode keluar 1 | service menolak menyala; `error_code`: `secret_missing`, `port_invalid`, `host_invalid` (`readConfig`), kode database di bawah (`readDatabaseConfig`), atau `callback_url_invalid`. Tepat satu baris, tanpa nilai konfigurasi |
 | `db_host_invalid`, `db_port_invalid`, `db_name_invalid`, `db_username_missing`, `db_password_missing` | `error_code` pada log `config_invalid` | variabel `WHATSAPP_DB_*` kosong atau salah bentuk; urutan pemeriksaan: host, port, nama database, akun, sandi |
@@ -459,7 +459,7 @@ whatsapp-service/
 │   ├── session-storage.ts       folder sesi per kunci, pemindahan sesi versi lama, daftar sesi tersimpan
 │   ├── session-registry.ts      banyak sesi dalam satu program (main + cabang)
 │   ├── mask-phone.ts
-│   ├── database.ts      konfigurasi WHATSAPP_DB_*, pool mysql2, skema antrean
+│   ├── database.ts      konfigurasi WHATSAPP_DB_*, pool mysql2 (selalu TLS), skema antrean
 │   ├── message-policy.ts        jeda, umur OTP, aturan coba ulang
 │   ├── message-store.ts         tulis dan ambil pesan antrean (transaksi)
 │   ├── message-dispatcher.ts    pengirim antrean per nomor; dinyalakan main() di server.ts

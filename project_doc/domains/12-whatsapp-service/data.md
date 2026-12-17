@@ -38,7 +38,7 @@ Pembaca data: `app/Actions/Admin/ListWhatsappDeliveries.php` (daftar admin hanya
 
 ### A. Keadaan sekarang: database antrean service
 
-Database terpisah di server MySQL yang sama, satu per lingkungan, dengan akun database sendiri yang hanya berhak pada database itu ([spec.md](spec.md) §4.13). Kredensial hanya di berkas lingkungan service: `WHATSAPP_DB_HOST`, `WHATSAPP_DB_PORT`, `WHATSAPP_DB_DATABASE`, `WHATSAPP_DB_USERNAME`, `WHATSAPP_DB_PASSWORD` ([backend.md](backend.md) §8). Database testing bernama `toothfairy_whatsapp_testing`. Penyambung MySQL: `mysql2` 3.26.6 ([02-architecture.md](../../02-architecture.md) §Stack), pool 5 sambungan, zona `Z` (UTC), `utf8mb4`.
+Database terpisah di server MySQL yang sama, satu per lingkungan, dengan akun database sendiri yang hanya berhak pada database itu ([spec.md](spec.md) §4.13). Kredensial hanya di berkas lingkungan service: `WHATSAPP_DB_HOST`, `WHATSAPP_DB_PORT`, `WHATSAPP_DB_DATABASE`, `WHATSAPP_DB_USERNAME`, `WHATSAPP_DB_PASSWORD` ([backend.md](backend.md) §8). Database testing bernama `toothfairy_whatsapp_testing`. Penyambung MySQL: `mysql2` 3.26.6 ([02-architecture.md](../../02-architecture.md) §Stack), pool 5 sambungan, zona `Z` (UTC), `utf8mb4`, selalu lewat TLS (sertifikat bawaan MySQL tanpa pemeriksaan, minimal TLS 1.2; [spec.md](spec.md) §4.13).
 
 Kedua tabel dibuat service sendiri saat tersambung (`CREATE TABLE IF NOT EXISTS`, `ensureSchema` di `whatsapp-service/src/database.ts`), bukan migrasi Laravel. InnoDB, `utf8mb4_unicode_ci`. Bentuk persis dikunci `whatsapp-service/test/database.test.ts`. Semua waktu `datetime(3)` UTC, diisi dari jam service (bukan `NOW()` MySQL).
 
