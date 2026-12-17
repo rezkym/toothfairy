@@ -13,7 +13,7 @@ Berkas ini berisi **dua kontrak** yang dipisahkan jelas: **A. Keadaan sekarang (
 
 ### Daftar lengkap endpoint service
 
-Semua rute service berlaku HMAC (§4), termasuk `GET`. Jumlah rute akan bertambah; jangan menulis angka tetap.
+Semua rute service berlaku HMAC (§4), termasuk `GET`; bentuk tanda tangan per kelompok rute ada di "Keamanan umum" di bawah. Jumlah rute akan bertambah; jangan menulis angka tetap.
 
 | Endpoint | Status | Kegunaan |
 |---|---|---|
@@ -80,7 +80,7 @@ Aturan:
 
 **Laporan service ke aplikasi: `message.final`** (`final-reporter.ts`, D-747, D-748). Penerimanya di Laravel belum ada, jadi laporan diulang terus sampai penerima itu dipasang.
 
-`POST <WHATSAPP_CALLBACK_URL>`, `Content-Type: application/json`, ditandatangani seperti permintaan Laravel ke service (`X-Timestamp`, `X-Signature`, secret yang sama) atas byte body yang benar-benar dikirim; waktu tanda tangan dibuat baru tiap percobaan.
+`POST <WHATSAPP_CALLBACK_URL>`, `Content-Type: application/json`, ditandatangani dengan bentuk rute baru (`X-Timestamp`, `X-Signature`, secret yang sama; rumus di "Keamanan umum" di bawah) atas metode `POST`, jalur dan query alamat laporan persis seperti dikirim (`pathname` + `search` dari `new URL(WHATSAPP_CALLBACK_URL)`; fragmen `#…` tidak dikirim sehingga tidak ikut), dan byte body yang benar-benar dikirim; waktu tanda tangan dibuat baru tiap percobaan. Penerima memeriksa tanda tangan atas metode dan jalur mentah yang ia terima, termasuk query.
 
 ```json
 { "event": "message.final", "request_id": "<uuid>", "kind": "otp | notification", "sender": "main | branch:<id>", "phone": "62…", "state": "accepted_by_client | failed | connection_disconnected", "attempts": 1, "error_code": null, "final_at": "<ISO UTC>" }
@@ -92,7 +92,11 @@ Aturan:
 - Body memuat nomor tujuan lengkap; isi pesan tidak pernah ikut. Body dan jawaban aplikasi tidak pernah dicatat di log.
 
 **Keamanan umum (keadaan sekarang)**
-- Header `X-Timestamp` (detik UNIX) dan `X-Signature` = hex HMAC-SHA256(`WHATSAPP_SERVICE_SECRET`, `timestamp + "." + rawBody`). Untuk `GET` dan reset, body kosong sehingga signature atas `timestamp + "."`.
+- Header `X-Timestamp` (detik UNIX) dan `X-Signature`. Bentuk tanda tangan ditentukan rute, tanpa cadangan dan tanpa penanda versi:
+  - Rute antrean (`POST /internal/messages`, `GET /internal/messages/{request_id}`, `GET /internal/queue?sender=…`, `POST /internal/messages/{request_id}/send-now`), rute sesi (`GET /internal/sessions`, `GET /internal/sessions/{key}/pairing-qr`, `POST /internal/sessions/{key}/reset`, `DELETE /internal/sessions/{key}`), dan laporan `message.final`: `X-Signature` = hex HMAC-SHA256(`WHATSAPP_SERVICE_SECRET`, `timestamp + "." + METODE + "." + jalur + "." + rawBody`). METODE huruf besar; jalur = jalur mentah persis seperti dikirim termasuk query (mis. `/internal/sessions/branch%3A3/reset` tetap ter-encode), tanpa decode atau perapian. Bentuk lama di rute ini ditolak.
+  - Empat rute lama (`POST /internal/messages/send-otp`, `GET /internal/health`, `GET /internal/pairing-qr`, `POST /internal/pairing/reset`): `X-Signature` = hex HMAC-SHA256(`WHATSAPP_SERVICE_SECRET`, `timestamp + "." + rawBody`) sampai dipindah ke bentuk baru di PK-44.6. Bentuk baru di rute ini ditolak.
+  - Body kosong (`GET`, reset, hapus, `send-now`) ditandatangani sebagai string kosong, jadi bentuk baru berakhir dengan titik.
+  - Vektor contoh (secret contoh, bukan secret lingkungan mana pun): secret `contoh-kunci-bersama`, timestamp `1800000000`, `GET /internal/queue?sender=branch:3`, body kosong; string yang ditandatangani `1800000000.GET./internal/queue?sender=branch:3.`; hasil `5653c0e067aa880e97b02ec7fa56edcabfa00126e6e42c8b2bd5acbe8e9c125e` (`printf '%s' '1800000000.GET./internal/queue?sender=branch:3.' | openssl dgst -sha256 -hmac 'contoh-kunci-bersama'`; diuji di `whatsapp-service/test/signature.test.ts`).
 - Penolakan: selisih waktu lebih dari 300 detik, signature salah atau berformat salah, atau header tidak ada: satu kode `invalid_signature`.
 - Alamat listen bawaan `127.0.0.1`, port `3001`; diatur `HOST` dan `PORT`. Staging: `HOST` 0.0.0.0 di jaringan container, port tidak dipublikasikan ke laptop (`docker-compose.staging.yml:96-124`).
 - Log service tidak pernah memuat `message`, QR, secret, atau nomor lengkap.
@@ -137,7 +141,7 @@ Aturan tanda tangan, batas body, dan `no-store` sama dengan §1 A.
 | `message` | string, tidak kosong setelah trim | 422 `invalid_message` |
 | ukuran | maksimum 16 KiB | 413 `payload_too_large` |
 
-Batas waktu request masuk: `requestTimeout` dan `headersTimeout` masing-masing 10 dtk (`server.ts:41,536-544`).
+Batas waktu request masuk: `requestTimeout` dan `headersTimeout` masing-masing 10 dtk (`server.ts:41,540-548`).
 
 Validasi form Lupa sandi (nomor HP) dimiliki [01-auth-account](../01-auth-account/backend.md) §2.
 
@@ -172,8 +176,8 @@ Aturan klien:
 
 | Modul | Isi |
 |---|---|
-| `server.ts` | `createRequestHandler(deps)`, `createServer(deps)`, `readConfig(env)`, `renderQrDataUrl`; deps `{ secret, connection, nowMs, log, renderQr?, sendTimeoutMs?, routes? }` (`routes` = rute antrean dan sesi; jalur rute lama diperiksa lebih dulu); bootstrap hanya bila `import.meta.main`; Baileys dimuat dengan `import()` dinamis setelah konfigurasi lolos sehingga test server tidak memuat Baileys (`server.ts:59-68,261,536,597-599,717`). |
-| `signature.ts` | `verifySignature({ secret, timestamp, signature, rawBody, nowSeconds }): boolean`; `rawBody` bertipe `Buffer` (byte mentah persis yang diterima); hanya mengembalikan benar atau salah. `createSignature(secret, timestamp, rawBody)`: isi `X-Signature` untuk laporan ke aplikasi. |
+| `server.ts` | `createRequestHandler(deps)`, `createServer(deps)`, `readConfig(env)`, `renderQrDataUrl`; deps `{ secret, connection, nowMs, log, renderQr?, sendTimeoutMs?, routes? }` (`routes` = rute antrean dan sesi; jalur rute lama diperiksa lebih dulu); bootstrap hanya bila `import.meta.main`; Baileys dimuat dengan `import()` dinamis setelah konfigurasi lolos sehingga test server tidak memuat Baileys (`server.ts:59-68,261,540,601-603,721`). |
+| `signature.ts` | `verifySignature({ secret, timestamp, signature, rawBody, nowSeconds, request }): boolean`; `rawBody` bertipe `Buffer` (byte mentah persis yang diterima); `request` wajib: `{ method, path }` (bentuk baru; metode dan jalur dipakai apa adanya) atau `null` (bentuk lama); hanya mengembalikan benar atau salah. `createSignature(secret, timestamp, request, rawBody)`: isi `X-Signature`, metode ditulis huruf besar. Keduanya memakai satu perhitungan. `server.ts` memberi `null` untuk empat rute lama dan `{ req.method, req.url }` untuk rute lain. |
 | `whatsapp-connection.ts` | `startWhatsappConnection(options)`: satu sesi (satu folder, satu socket); `getState()`, `getAccount()`, `getQr()`, `getLastConnectedAt()`, `sendText(phone, message)`, `resetPairing()`, `discardSession({ reopen })`, `stop()`. Reset dan hapus sesi berjalan berurutan (`whatsapp-connection.ts:249-256,549-562`). Aturan koneksi dan pairing: [spec.md](spec.md) §4.5 dan §5. |
 | `session-key.ts` | `SessionKey` (`main` atau `branch:<id>`), `MAIN_SESSION`, `parseSessionKey(value)`: pola `^(main\|branch:[1-9]\d{0,19})$`; nilai lain menjadi `null` sebelum menyentuh disk (`session-key.ts:8-13`). |
 | `session-storage.ts` | `migrateLegacySession(rootDir, log)` (sesi versi lama ke `main/`, D-742), `listStoredSessions(rootDir)` (folder yang namanya kunci sah), `sessionDirectory(rootDir, key)` = `<rootDir>/<kunci>`, `planLegacyMove(names)` (`creds.json` paling akhir). |
@@ -181,7 +185,7 @@ Aturan klien:
 | `http-routes.ts` | `Route` `{ method, pattern, handle }`, `findRoute(routes, path)` (segmen `{nama}` dinamis), `errorResponse`, `errorClass`, `parseJsonObject`, `UUID_FORMAT`, `PHONE_FORMAT`. |
 | `queue-routes.ts` | `createQueueRoutes({ store, hasSession, wake, nowMs, log })`: empat rute antrean. |
 | `session-routes.ts` | `createSessionRoutes({ registry, renderQr, log })`: empat rute sesi. |
-| `final-reporter.ts` | `createFinalReporter({ store, prepare, url, secret, nowMs, log, requestTimeoutMs?, pollIntervalMs? })`: `start()`, `stop()`. |
+| `final-reporter.ts` | `createFinalReporter({ store, prepare, url, secret, nowMs, log, requestTimeoutMs?, pollIntervalMs? })`: `start()`, `stop()`. Tanda tangan laporan atas `POST` dan `pathname` + `search` dari `url`. |
 | `callback-config.ts` | `readCallbackConfig(env)`: `WHATSAPP_CALLBACK_URL` wajib `http` atau `https`, tanpa spasi dan tanpa kredensial. |
 | `mask-phone.ts` | `maskPhone`: `6280000001111` (contoh fiktif, rentang fixture `628000000…`) menjadi `6280****1111`; bukan hanya digit atau kurang dari 10 digit menjadi `****`; tidak pernah melempar. |
 
@@ -260,7 +264,7 @@ Bentuk respons service dan hasil klien (kontrak data; props halaman `admin/whats
 - Batas kirim 20 dtk; aturan coba ulang, jeda, dan hasil terlambat: [spec.md](spec.md) §4.11 sampai §4.13.
 - Database tidak terjangkau: dicoba lagi dengan jeda 1 dtk berlipat dua sampai 30 dtk; penulisan hasil kirim menahan nomor itu sampai berhasil, sehingga pesan tidak dikirim ulang.
 - `stop()`: tidak mengambil pesan baru dan menunggu kiriman berjalan paling lama 5 dtk; yang belum selesai ditutup `send_interrupted` saat mulai lagi.
-- **Menyala dan berhenti di `main()`** (`server.ts:566–715`, D-740): `readConfig`, lalu `readDatabaseConfig`, lalu `readCallbackConfig`; yang gagal dicatat `config_invalid` dengan `error_code`-nya dan kode keluar 1 sebelum Baileys dimuat. Setelah itu registry sesi dibuat dan `registry.start()` ditunggu: sesi versi lama dipindah ke `storage/auth/main/` (D-742), lalu `main` dan semua sesi cabang tersimpan dibuka. Pemindahan gagal: log `session_migration_failed` saja, kode keluar 1, tanpa koneksi, server HTTP, pool, maupun dispatcher (`server.ts:601-613`). Rute lama memakai objek koneksi `main` dari registry, yang tetap sama setelah reset dan hapus sesi (`server.ts:615-620`). Lalu pool, store, dispatcher, dan pengirim laporan dibuat, server HTTP menyala tanpa menunggu database, lalu `dispatcher.start()` dan `reporter.start()`; daftar sesi sudah dimuat sebelum dispatcher menyala, sehingga pesan cabang yang sesinya tersimpan tidak ditutup. Database tidak terjangkau tidak menahan server maupun jalur OTP `send-otp`; dispatcher mencoba menyambung lagi sendiri. Saat `SIGINT`, `SIGTERM`, atau galat server: server ditutup, `dispatcher.stop()` bersama `reporter.stop()`, `registry.stop()` (semua socket ditutup tanpa logout), `pool.end()` (galat penutupan pool dicatat `database_close_failed`), lalu proses keluar.
+- **Menyala dan berhenti di `main()`** (`server.ts:570–715`, D-740): `readConfig`, lalu `readDatabaseConfig`, lalu `readCallbackConfig`; yang gagal dicatat `config_invalid` dengan `error_code`-nya dan kode keluar 1 sebelum Baileys dimuat. Setelah itu registry sesi dibuat dan `registry.start()` ditunggu: sesi versi lama dipindah ke `storage/auth/main/` (D-742), lalu `main` dan semua sesi cabang tersimpan dibuka. Pemindahan gagal: log `session_migration_failed` saja, kode keluar 1, tanpa koneksi, server HTTP, pool, maupun dispatcher (`server.ts:605-617`). Rute lama memakai objek koneksi `main` dari registry, yang tetap sama setelah reset dan hapus sesi (`server.ts:619-624`). Lalu pool, store, dispatcher, dan pengirim laporan dibuat, server HTTP menyala tanpa menunggu database, lalu `dispatcher.start()` dan `reporter.start()`; daftar sesi sudah dimuat sebelum dispatcher menyala, sehingga pesan cabang yang sesinya tersimpan tidak ditutup. Database tidak terjangkau tidak menahan server maupun jalur OTP `send-otp`; dispatcher mencoba menyambung lagi sendiri. Saat `SIGINT`, `SIGTERM`, atau galat server: server ditutup, `dispatcher.stop()` bersama `reporter.stop()`, `registry.stop()` (semua socket ditutup tanpa logout), `pool.end()` (galat penutupan pool dicatat `database_close_failed`), lalu proses keluar.
 
 **Pengirim laporan** (`whatsapp-service/src/final-reporter.ts`, D-747)
 - `start()`: menyiapkan skema (`ensureSchema`), lalu memeriksa laporan jatuh tempo tiap 1 dtk dan mengirimnya satu per satu menurut `report_due_at`. Laporan yang gagal dijadwalkan ulang, jadi laporan lain tetap jalan; satu laporan yang tidak dijawab menahan yang lain paling lama 5 dtk.
@@ -408,7 +412,7 @@ whatsapp-service/
 │   ├── http-routes.ts           pencocokan jalur dinamis
 │   ├── queue-routes.ts          rute antrean
 │   ├── session-routes.ts        rute sesi per nomor
-│   ├── signature.ts     verifikasi dan pembuatan tanda tangan HMAC
+│   ├── signature.ts     verifikasi dan pembuatan tanda tangan HMAC, bentuk lama dan bentuk dengan metode dan jalur
 │   ├── callback-config.ts       alamat laporan (WHATSAPP_CALLBACK_URL)
 │   ├── final-reporter.ts        laporan message.final ke aplikasi
 │   ├── whatsapp-connection.ts   Baileys, satu sesi: status koneksi, QR terakhir, reconnect, reset pairing, hapus sesi
