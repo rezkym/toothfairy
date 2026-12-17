@@ -2,6 +2,7 @@
 
 namespace App\Actions\Appointments;
 
+use App\Actions\Queue\EndServedSessionDelay;
 use App\Actions\Queue\EnsureSessionAllowsQueueAction;
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
@@ -28,6 +29,7 @@ class RescheduleAppointment
         private readonly RecordAppointmentEvent $recordAppointmentEvent,
         private readonly LockSessionPractices $lockSessionPractices,
         private readonly EnsureSessionAllowsQueueAction $sessionGuard,
+        private readonly EndServedSessionDelay $endServedSessionDelay,
     ) {}
 
     /**
@@ -90,6 +92,7 @@ class RescheduleAppointment
         // `appointment_events.reason` maks 255 karakter: teks gabungan dipotong (rujukan di depan tetap utuh); alasan utuh ada di audit.
         $eventReason = $staffReason === null ? $reason : Str::limit("{$reason}: {$staffReason}", self::EVENT_REASON_LIMIT - 1, '…');
         $this->recordAppointmentEvent->statusChanged($original, from: $from, actor: $actor, reason: $eventReason);
+        $this->endServedSessionDelay->handle($originalSession);
         $originalSession->increment('queue_version');
         $this->recordAudit($original, $from, $replacement, $actor, $method, $staffReason);
 

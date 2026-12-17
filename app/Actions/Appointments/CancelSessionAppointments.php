@@ -2,6 +2,7 @@
 
 namespace App\Actions\Appointments;
 
+use App\Actions\Queue\EndServedSessionDelay;
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
@@ -26,7 +27,10 @@ class CancelSessionAppointments
         AppointmentStatus::PendingApproval, AppointmentStatus::Registered, AppointmentStatus::Late, AppointmentStatus::Waiting,
     ];
 
-    public function __construct(private readonly RecordAppointmentCancellation $recordAppointmentCancellation) {}
+    public function __construct(
+        private readonly RecordAppointmentCancellation $recordAppointmentCancellation,
+        private readonly EndServedSessionDelay $endServedSessionDelay,
+    ) {}
 
     /**
      * @param  CarbonImmutable  $startsAt  jam mulai yang dikenal pasien, yaitu sebelum perubahan sesi dalam simpanan yang sama
@@ -46,6 +50,7 @@ class CancelSessionAppointments
             $this->recordAppointmentCancellation->handle($appointment, $actor, $reason, self::AUDIT_METHOD);
             $this->notifyAccountUser($appointment, $startsAt, $endsAt, $session->branch->timezone);
         }
+        $this->endServedSessionDelay->handle($session);
 
         return $appointments;
     }

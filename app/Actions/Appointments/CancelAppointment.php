@@ -2,6 +2,7 @@
 
 namespace App\Actions\Appointments;
 
+use App\Actions\Queue\EndServedSessionDelay;
 use App\Actions\Queue\EnsureSessionAllowsQueueAction;
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
@@ -20,6 +21,7 @@ class CancelAppointment
         private readonly RecordAppointmentCancellation $recordAppointmentCancellation,
         private readonly LockSessionPractices $lockSessionPractices,
         private readonly EnsureSessionAllowsQueueAction $sessionGuard,
+        private readonly EndServedSessionDelay $endServedSessionDelay,
     ) {}
 
     /** @param array{cancellation_reason: ?string, by_staff: bool} $data */
@@ -48,6 +50,7 @@ class CancelAppointment
             }
 
             $this->recordAppointmentCancellation->handle($currentAppointment, $actor, $reason, $this->auditMethod($currentAppointment, $data['by_staff']));
+            $this->endServedSessionDelay->handle($session);
             $session->increment('queue_version');
             if ($data['by_staff']) {
                 $this->notifyAccountUser($currentAppointment);

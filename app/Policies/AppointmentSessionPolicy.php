@@ -41,6 +41,12 @@ class AppointmentSessionPolicy
         return $this->operateQueue($user, $session);
     }
 
+    /** Jadwal mundur: hak sama dengan menjalankan antrean praktik itu (domains/03-schedule-sessions/backend.md §4). */
+    public function manageDelay(User $user, AppointmentSession $session): Response
+    {
+        return $this->operateQueue($user, $session);
+    }
+
     private function operateQueue(User $user, AppointmentSession $session): Response
     {
         if (! $user->can('queue.manage')) {
