@@ -297,7 +297,10 @@ describe('TimeInput', () => {
     it('D-766: huruf dan simbol lain dibuang saat mengetik', () => {
         render(<Controlled onChange={() => {}} />);
 
-        paste('0a8-3 0');
+        // Satu karakter demi satu karakter seperti petugas (`insertText`): perubahan sekaligus tanpa inputType tidak lagi disaring (D-768).
+        for (const character of '0a8-3 0') {
+            typeAt(character, field().value.length);
+        }
 
         expect(field().value).toBe('08.30');
     });
@@ -869,5 +872,55 @@ describe('TimeInput', () => {
         expect(
             new FormData(document.querySelector('form')!).getAll('start_time'),
         ).toEqual(['2:30 PM']);
+    });
+    it.each([
+        ['02:30 PM', '02:30 PM'],
+        ['08.00-12.00', '08.00-12.00'],
+        ['14:30', '14.30'],
+    ])(
+        'D-768: perubahan sekaligus tanpa inputType (fireEvent.change, seperti skrip atau ekstensi) "%s" tampil "%s" dan keluar tanpa dipotong menjadi jam lain',
+        (text, shownText) => {
+            const onChange = vi.fn();
+            render(<Controlled onChange={onChange} />);
+
+            paste(text);
+
+            expect(field().value).toBe(shownText);
+            expect(onChange).toHaveBeenLastCalledWith(text);
+        },
+    );
+
+    it.each([' 14:30', '14:30 ', '14:30\n', '\u00a014:30 '])(
+        'D-768: tempel %j (spasi atau baris baru di tepi) tetap menjadi 14.30 dan keluar 14:30',
+        (pasted) => {
+            const onChange = vi.fn();
+            render(<Controlled onChange={onChange} />);
+
+            browserPaste(pasted);
+
+            expect(field().value).toBe('14.30');
+            expect(onChange).toHaveBeenLastCalledWith('14:30');
+        },
+    );
+
+    it('D-768: tempel " 2:30 PM " tampil "2:30 PM" dan keluar tidak sah, bukan jam', () => {
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+
+        browserPaste(' 2:30 PM ');
+
+        expect(field().value).toBe('2:30 PM');
+        expect(onChange).toHaveBeenLastCalledWith('2:30 PM');
+    });
+
+    it('D-768: tempelan berspasi di tengah teks yang ada tidak menghasilkan jam lain', () => {
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+        typedWithCaretAt('0830', 2);
+
+        browserPaste(' 14 ');
+
+        expect(field().value).toBe('08 14 .30');
+        expect(onChange).toHaveBeenLastCalledWith('08 14 .30');
     });
 });

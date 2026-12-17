@@ -215,9 +215,23 @@ describe('toTyped: tempelan berhuruf (D-768)', () => {
         });
     });
 
-    it('perubahan lewat program tanpa inputType yang memuat huruf tetap disaring', () => {
-        expect(toTyped('0a8-3 0', 7, '', '')).toEqual({
-            text: '08.30',
+    it.each([
+        ['02:30 PM', '02:30 PM'],
+        ['08.00-12.00', '08.00-12.00'],
+        ['0a8-3 0', '0a8-3 0'],
+    ])(
+        'perubahan sekaligus tanpa inputType (skrip, ekstensi, pengelola isian) "%s" tampil apa adanya, tidak disaring',
+        (raw, text) => {
+            expect(toTyped(raw, raw.length, '', '')).toEqual({
+                text,
+                caret: raw.length,
+            });
+        },
+    );
+
+    it('perubahan sekaligus tanpa inputType yang tanpa huruf tetap dirapikan: "14:30" menjadi "14.30"', () => {
+        expect(toTyped('14:30', 5, '', '')).toEqual({
+            text: '14.30',
             caret: 5,
         });
     });
@@ -339,4 +353,57 @@ describe('toTyped: batas empat angka ditegakkan di kode, bukan atribut maxLength
             }
         },
     );
+});
+
+describe('toTyped: spasi di tepi teks sekaligus dibuang (D-768)', () => {
+    it.each([
+        ['insertFromPaste'],
+        ['insertFromDrop'],
+        ['insertReplacementText'],
+        [''],
+    ])(
+        '%s: spasi putih di awal dan akhir dibuang sebelum aturan lain',
+        (inputType) => {
+            for (const raw of [
+                ' 14:30',
+                '14:30 ',
+                '14:30\n',
+                '\t14:30\r\n',
+                '\u00a014:30\u00a0',
+            ]) {
+                expect(toTyped(raw, raw.length, '', inputType)).toEqual({
+                    text: '14.30',
+                    caret: 5,
+                });
+            }
+        },
+    );
+
+    it('teks berhuruf tetap ditolak dan hanya tepinya dirapikan: " 2:30 PM " menjadi "2:30 PM"', () => {
+        expect(toTyped(' 2:30 PM ', 9, '', 'insertFromPaste')).toEqual({
+            text: '2:30 PM',
+            caret: 7,
+        });
+    });
+
+    it.each([
+        ['08 14 .30', 6, '08.30'],
+        [' 014.30', 7, '14.30'],
+        ['08. 30 ', 7, '08.'],
+    ])(
+        'tempelan berspasi di tengah teks yang ada (raw "%s", kursor %i, teks semula "%s") tidak menjadi jam lain',
+        (raw, caret, previous) => {
+            const { text } = toTyped(raw, caret, previous, 'insertFromPaste');
+
+            expect(toValue(text)).not.toMatch(/^\d\d:\d\d$/);
+            expect(text).toBe(raw.trim());
+        },
+    );
+
+    it('spasi yang diketik tetap diabaikan dan tidak membuang apa pun', () => {
+        expect(toTyped('08.30 ', 6, '08.30', 'insertText')).toEqual({
+            text: '08.30',
+            caret: 5,
+        });
+    });
 });

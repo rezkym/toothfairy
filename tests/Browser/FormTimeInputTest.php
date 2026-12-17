@@ -169,6 +169,35 @@ it('D-768: tempel "2:30 PM" sungguhan di Chrome en-US tampil apa adanya, tidak m
     expect(AppointmentSession::query()->count())->toBe(0);
 });
 
+/** Seperti FTI_CLIPBOARD_SOURCE, tetapi satu baris tabel yang disalin: spasi di tepi dan baris baru di akhir ikut tersalin. */
+const FTI_CLIPBOARD_TABLE_CELL = '(() => { const source = document.createElement("textarea"); source.id = "clipboard-source"; source.value = " 14:30 \n"; document.querySelector(\'[role="dialog"]\').append(source); return true; })()';
+
+it('D-768: tempel jam yang disalin dengan spasi dan baris baru di tepi sungguhan di Chrome en-US tetap menjadi 14.30 dan tersimpan 14:30', function () {
+    test()->travelTo(CarbonImmutable::parse('2036-11-09 03:00:00', 'UTC'));
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $owner->doctor->update(['display_name' => 'drg. Heidi Mariska', 'late_after_minutes' => 15]);
+    $branch = Branch::factory()->withOpeningHours()->create(['name' => 'Cabang Cempaka', 'timezone' => 'Asia/Jakarta']);
+    DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
+    test()->actingAs($owner);
+
+    visit('/staff/sessions?date=2036-11-10')->withLocale('en-US')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
+        ->click('@add-session-button')->assertScript(FTI_SETTLED)
+        ->assertScript(FTI_CLIPBOARD_TABLE_CELL, true)
+        ->keys('#clipboard-source', ['ControlOrMeta+A', 'ControlOrMeta+C'])
+        ->keys('#start_time', ['ControlOrMeta+V'])
+        ->assertValue('#start_time', '14.30')
+        ->assertScript('document.querySelector("#clipboard-source").remove() || true', true)
+        ->typeSlowly('#end_time', '1600', 20)
+        ->fill('#capacity', '4')
+        ->press('@save-session-button')
+        ->assertSee('Sesi manual berhasil ditambahkan.')
+        ->assertMissing('[role="dialog"]')
+        ->assertNoJavaScriptErrors();
+
+    $session = AppointmentSession::query()->sole();
+    expect($session->starts_at->toIso8601ZuluString())->toBe('2036-11-10T07:30:00Z');
+});
+
 it('D-766: sheet "Beri delegasi" di Chrome en-US — "Berlaku sampai" tampil 24 jam dan tersimpan 14.30 waktu setempat cabang', function () {
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
     $branch = Branch::factory()->create(['name' => 'Cabang Makassar', 'timezone' => 'Asia/Makassar']);
