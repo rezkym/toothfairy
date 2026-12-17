@@ -167,7 +167,7 @@ function ExceptionBody({
                             id="opens_at"
                             name="opens_at"
                             value={opensAt}
-                            onChange={(event) => setOpensAt(event.target.value)}
+                            onChange={setOpensAt}
                             className="bg-card"
                             {...errorProps(errors, 'opens_at', 'opens_at-help')}
                         />
@@ -178,9 +178,7 @@ function ExceptionBody({
                             id="closes_at"
                             name="closes_at"
                             value={closesAt}
-                            onChange={(event) =>
-                                setClosesAt(event.target.value)
-                            }
+                            onChange={setClosesAt}
                             className="bg-card"
                             {...errorProps(errors, 'closes_at')}
                         />

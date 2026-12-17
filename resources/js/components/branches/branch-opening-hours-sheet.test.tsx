@@ -209,11 +209,11 @@ describe('BranchOpeningHoursSheet (D-621)', () => {
         expect(screen.getAllByLabelText('Jam tutup')).toHaveLength(7);
         expect(
             screen.getAllByLabelText('Jam buka')[0].getAttribute('type'),
-        ).toBe('time');
+        ).toBe('text');
     });
 
-    // PK-65b, design/04-components/01-buttons-forms.md §9: empat belas isian jam memakai `TimeInput` bersama (ikon jam, per menit, tanpa ikon bawaan peramban).
-    it('PK-65b: semua isian Jam buka dan Jam tutup berikon Clock, per menit, tanpa ikon bawaan peramban', async () => {
+    // PK-65b, D-766, design/04-components/01-buttons-forms.md §9: empat belas isian jam memakai `TimeInput` bersama (ikon jam, teks numerik 24 jam, tanpa tampilan bawaan peramban).
+    it('PK-65b, D-766: semua isian Jam buka dan Jam tutup berikon Clock, teks numerik 24 jam, tanpa tampilan bawaan peramban', async () => {
         fetchMock.mockReturnValue(json(CONFIGURED));
         renderSheet();
         await screen.findByLabelText('Senin');
@@ -224,11 +224,10 @@ describe('BranchOpeningHoursSheet (D-621)', () => {
 
         expect(inputs).toHaveLength(14);
         inputs.forEach((input) => {
-            expect(input.type).toBe('time');
-            expect(input.getAttribute('step')).toBe('60');
-            expect(input.className).toContain(
-                '[&::-webkit-calendar-picker-indicator]:hidden',
-            );
+            expect(input.type).toBe('text');
+            expect(input.getAttribute('inputmode')).toBe('numeric');
+            expect(input.hasAttribute('step')).toBe(false);
+            expect(input.className).toContain('tabular-nums');
             expect(
                 input
                     .parentElement!.querySelector('svg')
@@ -311,8 +310,8 @@ describe('BranchOpeningHoursSheet (D-621)', () => {
             'Jam tutup',
         ) as HTMLInputElement[];
 
-        expect(opens[0].value).toBe('08:00');
-        expect(closes[5].value).toBe('13:30');
+        expect(opens[0].value).toBe('08.00');
+        expect(closes[5].value).toBe('13.30');
         expect(opens[0].disabled).toBe(false);
         expect(opens[2].disabled).toBe(true);
         expect(closes[2].disabled).toBe(true);

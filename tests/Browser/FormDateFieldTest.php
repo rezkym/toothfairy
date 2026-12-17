@@ -103,7 +103,7 @@ it('PK-65b, D-761: sheet "Beri delegasi" — "Berlaku sampai" berisi isian tangg
     foreach ([390, 768, 1440] as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
             ->click('@grant-delegation-button')->assertScript(FDF_SETTLED);
-        $page->assertSeeIn('#valid_until', 'Pilih tanggal')->assertAttribute('#valid_until-time', 'type', 'time');
+        $page->assertSeeIn('#valid_until', 'Pilih tanggal')->assertAttribute('#valid_until-time', 'inputmode', 'numeric');
         expect($page->script(fdfButtonHeight('#valid_until-time')))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width} tinggi isian jam");
         fdfAssertDateField($page, '#valid_until', $width, '[role="dialog"]');
         expect($page->script(FDF_NO_HORIZONTAL_SCROLL))->toBeFalse("lebar {$width} sheet tanpa scroll horizontal");

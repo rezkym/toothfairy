@@ -95,7 +95,7 @@ it('ACCESS-10, D-36, D-38, D-172, D-174: Minta izin edit — sheet berisi dokter
         ->assertSeeIn('label[for="can_manage_visibility"]', 'Boleh mengatur apa yang dilihat pasien')
         ->assertScript('document.getElementById("requested_valid_until").tagName', 'BUTTON')
         ->assertSeeIn('#requested_valid_until', 'Pilih tanggal')
-        ->assertAttribute('#requested_valid_until-time', 'type', 'time')
+        ->assertAttribute('#requested_valid_until-time', 'inputmode', 'numeric')
         ->assertValue('#requested_valid_until-time', '')
         ->assertMissing('input[type="datetime-local"]')
         ->assertSeeIn('#requested_valid_until-help', 'Waktu setempat cabang (WITA).')
@@ -105,6 +105,7 @@ it('ACCESS-10, D-36, D-38, D-172, D-174: Minta izin edit — sheet berisi dokter
         ->click('@field-option-diagnosis');
     pickDate($page, '#requested_valid_until', $validUntil->format('Y-m-d'));
     $page->fill('#requested_valid_until-time', $validUntil->format('H:i'))
+        ->assertValue('#requested_valid_until-time', $validUntil->format('H.i'))
         ->fill('#reason', 'Membantu melengkapi diagnosis.')
         ->press('@save-delegation-request-button')
         ->assertSee('Permintaan delegasi edit berhasil diajukan.')

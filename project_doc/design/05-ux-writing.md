@@ -197,6 +197,8 @@ Komponen: `DateRangeFilter` (`resources/js/components/date-range-filter.tsx`) da
 | Isian tanggal formulir: teks tombol berisi nilai | `d MMM yyyy`, mis. 11 Nov 2036 |
 | Isian tanggal formulir: tombol di bawah kalender (hanya bila isian tidak wajib dan ada nilai) | Hapus tanggal |
 | Dropdown bulan dan tahun kalender tanggal lahir | Pilih bulan · Pilih tahun |
+| Isian jam formulir (`TimeInput`): teks saat kosong | --.-- |
+| Isian jam formulir: teks berisi nilai | `HH.mm` 24 jam, mis. 14.30 (§15.1) |
 
 - Isian "Tanggal lahir (opsional)" di akun pasien (Tambah anggota keluarga dan Lengkapi identitas) memakai `DateField` dengan teks yang sama dengan untuk petugas: tombol bertuliskan "Pilih tanggal" saat kosong dan pengosongnya "Hapus tanggal".
 - **Larangan frasa "Pilih tanggal" hanya untuk tombol filter tanggal di halaman daftar** (pemicu memakai "Tanggal: {nilai}"). Frasa itu tidak dilarang pada nama aksesibel grup pilihan di alur pendaftaran (§4) dan dipakai sebagai teks kosong isian tanggal formulir.
@@ -311,7 +313,7 @@ Semua tanggal dan jam dikonversi ke **zona cabang** (`branch_timezone` dari Reso
 | Tanggal lengkap | `EEEE, d MMMM yyyy` (locale `id`) | Selasa, 10 November 2026 | `formatLongDate`, `formatLongCalendarDate` (`format-date.ts:7,44`) |
 | Tanggal ringkas (tabel) | `d MMM yyyy` | 10 Nov 2026 | `formatShortDate`, `formatShortDateInZone` (`:21,31`) |
 | Nama hari singkat + angka tanggal (header kolom kalender) | `EEE d` | Sel 10 | `formatWeekdayShort` (`:57`, hanya nama hari "Sel") + `formatDayOfMonth` (`:62`, hanya angka "10"), digabung di `resources/js/components/assistant-calendar/column-header.tsx:57`; strip tanggal pendaftaran menampilkan keduanya terpisah (`resources/js/components/booking/date-strip.tsx:291,306`) |
-| Jam | 24 jam, pemisah titik | 08.00 | `formatTime` (`:90`) |
+| Jam | 24 jam, pemisah titik; isian jam formulir memakai format yang sama, kosongnya "--.--" ([04-components/01-buttons-forms.md](04-components/01-buttons-forms.md) §9) | 08.00 | `formatTime` (`:90`) |
 | Jam + zona | `HH.mm` + singkatan zona | 08.10 WIB | `formatTimeWithZone` (`:95`) |
 | Rentang sesi | `HH.mm–HH.mm` + singkatan zona | 08.00–12.00 WIB | `formatTimeRange` (`:202`) |
 | Tanggal + jam | `d MMM yyyy, HH.mm` | 9 Nov 2026, 14.32 | `formatDateTime` (`:130`) |
