@@ -76,7 +76,7 @@ Indeks:
 - `alp_doctor_log_index (doctor_id, activity_log_id)`;
 - `alp_doctor_branch_index (doctor_id, branch_id)`.
 
-Aturan hapus: cascade dari `activity_log`; dokter dan cabang tidak pernah dihapus (`restrict`). `branch_id` NULL berarti pasangan berlaku di semua cabang dokter itu. Dipakai untuk catatan `doctor-settings` termasuk `update_late_tolerance`; toleransi pasien terlambat tetap satu nilai per dokter untuk semua cabang tempat dokter itu praktik ([03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md)), sehingga penetapan pasangan jenis ini tidak berubah. Nama log dan penetapan pasangan untuk catatan jadwal mundur dan pembatalan sesi otomatis ditetapkan di tiket ([spec.md](spec.md) §4.7).
+Aturan hapus: cascade dari `activity_log`; dokter dan cabang tidak pernah dihapus (`restrict`). `branch_id` NULL berarti pasangan berlaku di semua cabang dokter itu. Dipakai untuk catatan `doctor-settings` termasuk `update_late_tolerance`; toleransi pasien terlambat tetap satu nilai per dokter untuk semua cabang tempat dokter itu praktik ([03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md)), sehingga penetapan pasangan jenis ini tidak berubah. Nama log dan penetapan pasangan untuk catatan pembatalan sesi otomatis ditetapkan di tiket ([spec.md](spec.md) §4.7). Riwayat jadwal mundur bukan catatan aktivitas, sehingga tidak punya nama log maupun pasangan di tabel ini; datanya di [03-schedule-sessions/data.md](../03-schedule-sessions/data.md#session_delay_histories) (D-544).
 
 ## 2. Invarian
 

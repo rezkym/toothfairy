@@ -255,7 +255,7 @@ Aturan yang memicu pembatalan sesi otomatis milik [03-schedule-sessions/spec.md]
 3. Nama aksi pembatalan sesi otomatis `auto_cancel_session`, di kelompok `schedules` (D-687 di [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md#7-keputusan--alasan)). `reason` tampil sebagai nilai mentah (mis. `pattern_changed`), sama seperti `state`.
 4. Aturan penulisan yang sama dengan aksi lain: [spec-audit-aksi.md](spec-audit-aksi.md) §4.3 (transaksi yang sama, tanpa data berlebih).
 
-**Keadaan kode sekarang:** pembatalan sesi otomatis dan catatannya sudah ada (`ReconcileAffectedSessions::cancel` menulis `auto_cancel_session` di kelompok `schedules`, satu catatan per sesi, D-687); jadwal mundur belum ada (pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)); baris tabel aksi: [spec-audit-aksi.md](spec-audit-aksi.md) §4.3.
+**Keadaan kode sekarang:** pembatalan sesi otomatis dan catatannya sudah ada (`ReconcileAffectedSessions::cancel` menulis `auto_cancel_session` di kelompok `schedules`, satu catatan per sesi, D-687); riwayat jadwal mundur sudah ada di tabel domain sesi `session_delay_histories` dan tidak menulis catatan aktivitas; baris tabel aksi: [spec-audit-aksi.md](spec-audit-aksi.md) §4.3.
 
 ## 5. Status & transisi
 

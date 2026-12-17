@@ -53,7 +53,7 @@ Grup memakai `KeepFlashDataOnPolling` dan `throttle:polling` (batas `clinic.poll
 | `polling.my-appointments.show` | GET | `/polling/my-appointments/{appointment}` | `auth` + `can:view,appointment` (pemilik akun) |
 | `polling.sessions.summary` | GET | `/polling/sessions/{session}/summary` | publik; milik [../05-queue/backend.md](../05-queue/backend.md) |
 
-Status pendaftaran saya (`polling.my-appointments.show`) memuat enam field ringkasan sesi (sama dengan ringkasan publik) ditambah `status`, `status_label`, `queue_number` milik pendaftaran itu. Policy `view` berjalan sebelum evaluasi apa pun. Controller memanggil `MarkLateAppointments` untuk sesi itu sebelum membaca: pembacaan status dapat menulis status Terlambat. Aturan evaluasi Terlambat dan jalur pemicunya dimiliki [../05-queue/backend.md §6](../05-queue/backend.md#6-jobcommandnotificationscheduler). Aturan yang diputuskan: respons status pasien juga membawa menit jadwal mundur sesi (tanpa alasan); kontraknya dimiliki [../05-queue/backend.md §5](../05-queue/backend.md#5-resource--props-inertia). Belum ada di aplikasi.
+Status pendaftaran saya (`polling.my-appointments.show`) memuat tujuh field ringkasan sesi (sama dengan ringkasan publik) ditambah `status`, `status_label`, `queue_number` milik pendaftaran itu. Policy `view` berjalan sebelum evaluasi apa pun. Controller memanggil `MarkLateAppointments` untuk sesi itu sebelum membaca: pembacaan status dapat menulis status Terlambat. Aturan evaluasi Terlambat dan jalur pemicunya dimiliki [../05-queue/backend.md §6](../05-queue/backend.md#6-jobcommandnotificationscheduler). Salah satu field ringkasan itu menit jadwal mundur sesi (`delay_minutes`, tanpa alasan); kontraknya dimiliki [../05-queue/backend.md §5](../05-queue/backend.md#5-resource--props-inertia).
 
 ## 2. FormRequest
 
@@ -163,7 +163,7 @@ Resource menerapkan daftar putih kolom; tidak ada identitas pasien/akun lain yan
 | `staff/walk-in/create` | props jadwal publik + `rescheduleAppointment`, `selectedPatient`, `activeAppointments` (urut `id`), `bookingRules`, `familyRelationships` | `WalkInPatientResource`, `EnumOptionResource` |
 | `dashboard` | `reason`, `title`, `message` | (array biasa) |
 
-Flash Inertia: `booking` (ringkasan sukses pasien: `BookingSummaryResource` = `appointment` + `session`), `walkInBooking` (`WalkInBookingResource`), `walkInAlternatives` (daftar `WalkInAlternativeSessionResource`), `toast` (`{type, message}`), `similar_patients` (koleksi `WalkInPatientResource`) dan `similar_reason` (`nik` atau `identity`) pada peringatan pasien mirip di walk-in (§7).
+Flash Inertia: `booking` (ringkasan sukses pasien: `BookingSummaryResource` = `appointment` + `session`; `session` berbentuk sesi jadwal publik, termasuk `delay_minutes`, milik [03](../03-schedule-sessions/backend.md#jadwal-publik)), `walkInBooking` (`WalkInBookingResource`), `walkInAlternatives` (daftar `WalkInAlternativeSessionResource`), `toast` (`{type, message}`), `similar_patients` (koleksi `WalkInPatientResource`) dan `similar_reason` (`nik` atau `identity`) pada peringatan pasien mirip di walk-in (§7).
 
 Rincian kolom:
 

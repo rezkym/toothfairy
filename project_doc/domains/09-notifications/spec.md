@@ -144,7 +144,7 @@ Pemberitahuan WhatsApp belum memiliki ID kebutuhan sendiri; ID LIVE-07 dipakai s
 
 - WhatsApp hanya untuk OTP, pairing, dan health: empat rute di `whatsapp-service/src/server.ts:27-34`; satu-satunya job kirim `app/Jobs/SendPasswordResetOtp.php`; klien Laravel `app/Integrations/WhatsappServiceClient.php` memiliki `sendOtp`, `health`, `status`, `pairingQr`, `resetPairing`.
 - Tidak ada kelas Notification berkanal WhatsApp dan tidak ada pop-up konfirmasi pada halaman petugas.
-- Perubahan dan pembatalan sesi melewati pasien tanpa akun tanpa pemberitahuan apa pun (`app/Actions/Schedules/SaveSession.php:319-323`, `app/Actions/Appointments/CancelSessionAppointments.php:63-64`).
+- Perubahan dan pembatalan sesi melewati pasien tanpa akun tanpa pemberitahuan apa pun (`app/Actions/Schedules/SaveSession.php:319-323`, `app/Actions/Appointments/CancelSessionAppointments.php:68-69`).
 
 ### 4.5 Penerima pesan WhatsApp
 
@@ -343,7 +343,7 @@ Seluruh aturan penerima pesan WhatsApp dimiliki [01-auth-account/spec.md](../01-
 **Keadaan kode sekarang** (belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)):
 
 - Tidak ada pemberitahuan keterlambatan dalam bentuk apa pun: `app/Actions/Queue/MarkLateAppointments.php` tidak memanggil `notify()` dan tidak ada kelas Notification untuk keterlambatan.
-- Ringkasan polling hanya membawa nomor sedang dilayani, sisa kuota, dan waktu server (`app/Http/Resources/SessionSummaryResource.php:24-31`; `MyAppointmentStatusResource.php:20-25` menambah status dan nomor sendiri); tidak ada tanda atau menit jadwal mundur.
+- Ringkasan polling membawa nomor sedang dilayani, sisa kuota, waktu server, dan menit jadwal mundur aktif (`app/Http/Resources/SessionSummaryResource.php:24-33`; `MyAppointmentStatusResource.php:20-25` menambah status dan nomor sendiri); tandanya belum tampil di layar.
 - Sisi WhatsApp untuk pemberitahuan belum ada sama sekali (§4.4 keadaan kode sekarang); jenis "jadwal mundur" dikerjakan setelah paket WhatsApp per cabang selesai.
 
 ## 5. Status & transisi
