@@ -326,7 +326,7 @@ Seluruh aturan penerima pesan WhatsApp dimiliki [01-auth-account/spec.md](../01-
 
 **Aturan yang disetujui.** Aturan jadwal mundur itu sendiri (siapa yang memasang, isian menit dan alasan, batas menit, hilang sendiri) dimiliki [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md); tampilan di halaman antrean dan layar pasien dimiliki [05-queue/spec.md](../05-queue/spec.md) dan [04-booking/spec.md](../04-booking/spec.md). Tidak diulang di sini. Keadaan kode sekarang di akhir bagian ini.
 
-1. **Website dan layar antrean umum:** tanda jadwal mundur muncul otomatis lewat polling yang ada ([02-architecture.md](../../02-architecture.md) §Polling) saat tanda dipasang, diubah, atau dihapus.
+1. **Website:** tanda jadwal mundur muncul otomatis lewat polling yang ada ([02-architecture.md](../../02-architecture.md) §Polling) saat tanda dipasang, diubah, atau dihapus.
 2. **WhatsApp:** "jadwal mundur" adalah **jenis pemberitahuan WhatsApp baru** dalam rancangan WhatsApp yang sama dengan §4.4–§4.9, tanpa jalur kirim terpisah:
    - antrean pesan, jeda antarpesan, dan coba ulang langsung, +1 menit, +5 menit (§4.8 butir 1);
    - lonceng gagal kirim dan daftar "Antrean pesan WhatsApp" (§4.8 butir 3 dan 4);

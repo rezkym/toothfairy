@@ -385,7 +385,7 @@ Butir di bawah ini terbuka; tidak diputuskan di dokumen ini. Nomor OQ ada di [..
 ## Keputusan & alasan
 
 - D-765 — Isian Tanggal lahir di akun pasien bertuliskan "Pilih tanggal" saat kosong dan tombol pengosongnya "Hapus tanggal", sama dengan teks untuk petugas; alasan: keputusan user 17 Des 2026.
-- D-524 — teks jadwal mundur di semua layar (petugas, kalender asisten, pasien, layar antrean umum) tenang dan tanpa menyalahkan, tanpa alasan kepada pasien. Teks persis tiap layar di domain pemilik; kalimat pasien ditetapkan D-703 di 05-queue/spec.md.
+- D-524 — teks jadwal mundur di semua layar (petugas, kalender asisten, pasien) tenang dan tanpa menyalahkan, tanpa alasan kepada pasien. Teks persis tiap layar di domain pemilik; kalimat pasien ditetapkan D-703 di 05-queue/spec.md (disesuaikan D-797).
 - D-430 — dokumen memakai satu kutipan lengkap teks netral seperti di aplikasi; versi pendek dihapus.
 - D-431 — istilah baku untuk pasien adalah "Kode OTP"; alasan user: "Selalu gunakan Kode OTP (kuncinya ada di kata OTP) karena itu sudah menjadi bahasa yang dipahami oleh user". Panduan bahasa yang diubah; layar dan test tetap.
 - D-433 — judul tab mengikuti `APP_NAME` (sesuai kode); cadangan nama "Laravel" yang ganda dihapus di pekerjaan kode terpisah.
