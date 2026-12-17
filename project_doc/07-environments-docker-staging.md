@@ -72,7 +72,7 @@ docker compose -f docker-compose.staging.yml exec app php artisan db:seed --clas
 - Alamat <http://localhost:8080>; akun demo dari `DemoDataSeeder` (sandi awal dipakai bersama; lihat [04-security-privacy.md](04-security-privacy.md)). MySQL staging dari laptop: `127.0.0.1:3307`.
 - Log: `docker compose -f docker-compose.staging.yml logs -f <app|web|queue|scheduler|whatsapp|mysql>`; log aplikasi juga di volume `storage/logs` (`… exec app tail -f storage/logs/laravel.log`).
 - Matikan tanpa menghapus data: `… down`. Hapus juga semua data staging (volume): `… down -v`.
-- Staging yang sudah ada: buat `whatsapp-service/.env.staging` lebih dulu (langkah dan alasannya di [07-environments-whatsapp.md](07-environments-whatsapp.md) §Langkah pemasangan), sebelum menarik atau membangun versi baru; tanpa berkas itu perintah `docker compose` untuk grup ini gagal. Berkas itu berizin `0600`.
+- Staging yang sudah ada: urutan dan perintahnya hanya ditulis di [07-environments-whatsapp.md](07-environments-whatsapp.md) §Langkah pemasangan, tidak diulang di sini. Yang perlu diingat: `whatsapp-service/.env.staging` (berizin `0600`) harus ada sebelum perintah `docker compose` apa pun untuk grup ini; tanpa berkas itu perintahnya gagal.
 - WhatsApp staging belum terhubung sampai sesi di-scan: lihat "Panduan scan QR" di [07-environments-whatsapp.md](07-environments-whatsapp.md).
 - Isi ulang database staging (aturan disetujui, lihat "Isi ulang database" di [07-environments.md](07-environments.md) §Lokal, "Seeder per lingkungan"): `… down -v`, `up -d --build`, lalu dua perintah `db:seed` di atas.
 

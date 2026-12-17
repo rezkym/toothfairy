@@ -54,8 +54,23 @@ docker exec -i --env-file whatsapp-service/.env.staging toothfairy_staging-mysql
 docker compose -f docker-compose.staging.yml up -d --build
 ```
 
-*Staging yang sudah ada* (sedang berjalan dengan versi lama): buat `whatsapp-service/.env.staging` **sebelum** menarik atau membangun versi baru, dengan perintah `cp` sampai `unset` di atas; kunci bersama disalin dari `.env.staging` yang ada. Setelah itu tarik versi baru, jalankan perintah `docker exec` skrip database (MySQL staging sudah berjalan), lalu `up -d --build`.
+*Staging yang sudah ada* (sedang berjalan dengan versi lama): `whatsapp-service/.env.staging` dibuat **sebelum** versi baru ditarik atau dibangun, tetapi `cp whatsapp-service/.env.staging.example …` tidak bisa dipakai di sini karena contoh itu baru ada di folder setelah versi baru ditarik. Contohnya diambil dari versi yang akan dipasang tanpa menariknya (`<branch yang dipasang>` diganti nama branch atau tag yang akan dipasang di staging):
 
+```bash
+git fetch origin
+git show origin/<branch yang dipasang>:whatsapp-service/.env.staging.example > whatsapp-service/.env.staging
+chmod 600 whatsapp-service/.env.staging
+secret=$(sed -n 's/^WHATSAPP_SERVICE_SECRET=//p' .env.staging)   # tidak ditampilkan
+sed -i.bak "s|^WHATSAPP_SERVICE_SECRET=.*|WHATSAPP_SERVICE_SECRET=${secret}|; s|^WHATSAPP_DB_PASSWORD=.*|WHATSAPP_DB_PASSWORD=$(openssl rand -hex 32)|" whatsapp-service/.env.staging
+rm whatsapp-service/.env.staging.bak; unset secret
+git pull --ff-only origin <branch yang dipasang>
+docker exec -i --env-file whatsapp-service/.env.staging toothfairy_staging-mysql-1 sh < docker/mysql/whatsapp-database.sh
+docker compose -f docker-compose.staging.yml up -d --build
+```
+
+- Kunci bersama disalin dari `.env.staging` yang ada, tanpa ditampilkan. Jangan jalankan `set -x` atau `echo` pada baris yang memuat nilai kunci atau sandi.
+- Berkas baru tidak terlihat oleh `git status` karena `.env.staging` (tanpa garis miring di awal) di-gitignore di folder mana pun, juga di versi lama (`.gitignore` baris 50 pada `52c8d6b`, baris 51 sekarang), sehingga `git pull --ff-only` tetap berjalan. Dibuktikan di salinan sementara pada commit `222a911a` (sebelum contoh ada): `git show` membuat berkas berizin `0600`, `git status --short` kosong, dan `git pull --ff-only` ke versi baru berhasil dengan berkas itu tetap ada dan tetap tidak terlihat.
+- Perintah `docker exec` jalan di MySQL staging yang sudah berjalan; skrip membaca sandi root dari `DB_ROOT_PASSWORD` di container itu.
 - Alasan urutan: setelah versi baru ditarik, `docker-compose.staging.yml` mensyaratkan `whatsapp-service/.env.staging`. Dibuktikan di salinan sementara compose tanpa berkas itu: `docker compose -f docker-compose.staging.yml config --quiet` gagal untuk seluruh grup dengan `env file …/whatsapp-service/.env.staging not found: stat …: no such file or directory`, tanpa menyebut service tertentu. `[VERIFIKASI]` hanya perintah `config` yang dicoba; perintah lain (`ps`, `down`, `up`) tidak dijalankan.
 - Container `whatsapp` staging tidak lagi menerima `DB_PASSWORD`, `DB_ROOT_PASSWORD`, dan variabel `.env.staging` lain; hanya isi `whatsapp-service/.env.staging` ditambah `HOST` dan `PORT` dari compose (D-739; alasan di [04-security-privacy-keputusan.md](04-security-privacy-keputusan.md)). Container itu menunggu MySQL sehat (`depends_on`).
 - Kunci bersama disalin tanpa ditampilkan dan harus sama di `.env.staging` (dibaca `app`, `queue`, `scheduler`) dan `whatsapp-service/.env.staging`; bila kunci di `.env.staging` diganti, salin ulang ke berkas service dan nyalakan ulang kedua sisi. Berkas `whatsapp-service/.env.staging` diberi izin `0600`; `app:whatsapp-setup` tidak menyentuhnya.

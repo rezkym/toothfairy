@@ -39,7 +39,7 @@ Database terpisah di server MySQL yang sama, satu per lingkungan, dengan akun da
 
 Kedua tabel dibuat service sendiri saat tersambung (`CREATE TABLE IF NOT EXISTS`, `ensureSchema` di `whatsapp-service/src/database.ts`), bukan migrasi Laravel. InnoDB, `utf8mb4_unicode_ci`. Bentuk persis dikunci `whatsapp-service/test/database.test.ts`. Semua waktu `datetime(3)` UTC, diisi dari jam service (bukan `NOW()` MySQL).
 
-Keadaan sekarang: kode antrean ada dan teruji, tetapi belum menerima pesan dari aplikasi; rute HTTP dan penyambungan ke proses service adalah pekerjaan terpisah ([spec.md](spec.md) §8).
+Keadaan sekarang: antrean ada, teruji, dan dinyalakan proses service bersama pool database ([spec.md](spec.md) §4.13); yang belum ada hanya rute HTTP yang mengisinya, sehingga antrean belum menerima pesan dari aplikasi (pekerjaan terpisah, [spec.md](spec.md) §8).
 
 **`outbound_messages`**: satu baris per `request_id` (satu pesan).
 
