@@ -35,6 +35,8 @@ return [
     'card_returning_patients' => 'Kunjungan ulang',
     'card_average_exam_minutes' => 'Rata-rata lama pemeriksaan',
     'card_after_hours_exams' => 'Diperiksa setelah jam praktik',
+    'card_delayed_sessions' => 'Sesi jadwal mundur',
+    'card_average_delay_minutes' => 'Rata-rata jadwal mundur',
     'minutes' => ':count menit',
     'empty_value' => '—',
     'completed_note' => 'Dihitung dari kunjungan yang selesai.',

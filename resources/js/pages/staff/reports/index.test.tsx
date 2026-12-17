@@ -81,6 +81,7 @@ const FILLED: Props['report'] = {
         returning_patients: 1234,
     },
     practice_time: { average_exam_minutes: 24, after_hours_exams: 1 },
+    session_delays: { marked_sessions: 3, average_minutes: 28 },
     status_counts: {},
     visits_by_doctor: [
         { doctor_id: 2, doctor_name: 'drg. Rina Wijaya', visit_count: 4 },
@@ -108,6 +109,7 @@ const EMPTY: Props['report'] = {
         returning_patients: 0,
     },
     practice_time: { average_exam_minutes: null, after_hours_exams: 0 },
+    session_delays: { marked_sessions: 0, average_minutes: null },
     visits_by_doctor: [],
     visits_by_branch: [],
     top_treatments: [],
@@ -189,7 +191,7 @@ describe('staff/reports/index (domains/10-reports-audit/ui.md §2.1, D-210)', ()
         ]);
     });
 
-    it('D-764: kelompok ketiga "Waktu praktik" di baris sendiri di bawah dua kelompok lain, dua kartu urut dengan label baku, "24 menit" dan "1"', () => {
+    it('D-764, D-770: kelompok ketiga "Waktu praktik" di baris sendiri di bawah dua kelompok lain, empat kartu urut dengan label baku, "24 menit", "1", "3" dan "28 menit"', () => {
         renderPage();
 
         expect(text('#report-group-practice-time-title')).toBe('Waktu praktik');
@@ -236,10 +238,12 @@ describe('staff/reports/index (domains/10-reports-audit/ui.md §2.1, D-210)', ()
         expect(cards).toEqual([
             ['average_exam_minutes', 'Rata-rata lama pemeriksaan', '24 menit'],
             ['after_hours_exams', 'Diperiksa setelah jam praktik', '1'],
+            ['marked_sessions', 'Sesi jadwal mundur', '3'],
+            ['average_delay_minutes', 'Rata-rata jadwal mundur', '28 menit'],
         ]);
     });
 
-    it('D-764: rata-rata null tampil "—" dan nol pemeriksaan setelah jam praktik tampil "0"; angka ≥ 1000 memakai pemisah ribuan id-ID', () => {
+    it('D-764, D-770: rata-rata null tampil "—" dan hitungan nol tampil "0" (juga sesi jadwal mundur); angka ≥ 1000 memakai pemisah ribuan id-ID', () => {
         renderPage(EMPTY);
 
         expect(
@@ -248,6 +252,12 @@ describe('staff/reports/index (domains/10-reports-audit/ui.md §2.1, D-210)', ()
         expect(text('[data-test="report-time-after_hours_exams-value"]')).toBe(
             '0',
         );
+        expect(text('[data-test="report-time-marked_sessions-value"]')).toBe(
+            '0',
+        );
+        expect(
+            text('[data-test="report-time-average_delay_minutes-value"]'),
+        ).toBe('—');
 
         cleanup();
         renderPage({
@@ -256,6 +266,7 @@ describe('staff/reports/index (domains/10-reports-audit/ui.md §2.1, D-210)', ()
                 average_exam_minutes: 1234,
                 after_hours_exams: 1234,
             },
+            session_delays: { marked_sessions: 1234, average_minutes: 1234 },
         });
 
         expect(
@@ -264,6 +275,12 @@ describe('staff/reports/index (domains/10-reports-audit/ui.md §2.1, D-210)', ()
         expect(text('[data-test="report-time-after_hours_exams-value"]')).toBe(
             '1.234',
         );
+        expect(text('[data-test="report-time-marked_sessions-value"]')).toBe(
+            '1.234',
+        );
+        expect(
+            text('[data-test="report-time-average_delay_minutes-value"]'),
+        ).toBe('1.234 menit');
     });
 
     it('tabel dokter, cabang, dan tindakan: judul, catatan, kepala kolom, dan isi baris = props', () => {
