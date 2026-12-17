@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from '@testing-library/react';
 import {
     afterEach,
     beforeEach,
@@ -31,6 +37,9 @@ const onSaved = vi.fn();
 const onOpenChange = vi.fn();
 
 beforeEach(() => {
+    // 2026-12-17 20:00 UTC = Jumat 18 Desember 2026 04.00 WITA, tetapi masih Kamis 17 Desember di zona klinik Asia/Jakarta (PK-65b).
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-17T20:00:00Z'));
     vi.stubGlobal('matchMedia', () => ({
         matches: false,
         addEventListener: () => {},
@@ -53,12 +62,14 @@ afterEach(() => {
     onSaved.mockReset();
     onOpenChange.mockReset();
     vi.unstubAllGlobals();
+    vi.useRealTimers();
 });
 
 function renderDialog(exception: OpeningException | null = null) {
     return render(
         <OpeningExceptionDialog
             branch={{ id: 4, name: 'Cabang Alpha' }}
+            timezone="Asia/Makassar"
             exception={exception}
             open
             onOpenChange={onOpenChange}
@@ -262,5 +273,156 @@ describe('OpeningExceptionDialog (D-621)', () => {
         expect(reason.getAttribute('aria-describedby')).toBe(
             'reason-error reason-hint',
         );
+    });
+});
+
+// PK-65b, design/04-components/01-buttons-forms.md §9 (isian tanggal dan jam di formulir) dan D-761: "Tanggal" adalah `DateField` (zona = zona cabang
+// dari sheet jam buka), "Jam buka" dan "Jam tutup" adalah `TimeInput`. Nilai terkirim, label, dan galat tidak berubah.
+describe('OpeningExceptionDialog isian tanggal dan jam (PK-65b)', () => {
+    function dateButton(): HTMLButtonElement {
+        return document.getElementById('date') as HTMLButtonElement;
+    }
+
+    function dayButton(label: string): HTMLButtonElement {
+        return screen.getAllByRole('button', {
+            name: new RegExp(`(^|, )${label}(,|$)`),
+        })[0] as HTMLButtonElement;
+    }
+
+    it('PK-65b: Tanggal adalah tombol kalender ber-id date dengan label "Tanggal" dan teks "Pilih tanggal" saat kosong', () => {
+        renderDialog();
+
+        expect(dateButton().tagName).toBe('BUTTON');
+        expect(dateButton().textContent).toBe('Pilih tanggal');
+        expect(document.getElementById('date-label')?.textContent).toBe(
+            'Tanggal',
+        );
+        expect(document.querySelector('input[type="date"]')).toBeNull();
+    });
+
+    it('PK-65b: ubah: tanggal baris tampil "d MMM yyyy" dan tetap terkirim sebagai Y-m-d', () => {
+        renderDialog(EXCEPTION);
+
+        expect(dateButton().textContent).toBe('30 Des 2026');
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Simpan pengecualian' }),
+        );
+
+        expect(router.patch.mock.calls[0][1].date).toBe('2026-12-30');
+    });
+
+    it('PK-65b: memilih hari di kalender mengirim Y-m-d yang sama dengan isian lama', () => {
+        renderDialog();
+
+        fireEvent.click(dateButton());
+        fireEvent.click(dayButton('25 Desember 2026'));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Simpan pengecualian' }),
+        );
+
+        expect(router.post.mock.calls[0][1].date).toBe('2026-12-25');
+        expect(dateButton().textContent).toBe('25 Des 2026');
+    });
+
+    it('PK-65b: tanpa batas baru: hari kemarin pun bisa dipilih, server penentu', () => {
+        renderDialog();
+
+        fireEvent.click(dateButton());
+
+        expect(dayButton('1 Desember 2026').disabled).toBe(false);
+    });
+
+    it('PK-65b: "hari ini" kalender mengikuti zona cabang (Makassar sudah Jumat 18, bukan Kamis 17)', () => {
+        renderDialog();
+
+        fireEvent.click(dateButton());
+
+        expect(
+            document
+                .querySelector('td[data-today="true"]')
+                ?.getAttribute('data-day'),
+        ).toBe('2026-12-18');
+    });
+
+    it('PK-65b: tanggal bukan opsional: tanpa "Hapus tanggal" walau sudah terisi', () => {
+        renderDialog(EXCEPTION);
+
+        fireEvent.click(dateButton());
+
+        expect(
+            document.querySelector('[data-slot="popover-content"]'),
+        ).not.toBeNull();
+        expect(screen.queryByText('Hapus tanggal')).toBeNull();
+    });
+
+    it('PK-65b: galat tanggal memberi aria-invalid pada tombol dan fokus pertama jatuh ke tombol', async () => {
+        renderDialog();
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Simpan pengecualian' }),
+        );
+
+        router.post.mock.calls[0][2].onStart();
+        router.post.mock.calls[0][2].onError({ date: 'Tanggal wajib diisi.' });
+        router.post.mock.calls[0][2].onFinish();
+
+        expect(await screen.findByText('Tanggal wajib diisi.')).not.toBeNull();
+        expect(dateButton().getAttribute('aria-invalid')).toBe('true');
+        expect(dateButton().getAttribute('aria-describedby')).toBe(
+            'date-error',
+        );
+        await waitFor(() => expect(document.activeElement).toBe(dateButton()));
+    });
+
+    it('PK-65b: Esc menutup kalender saja: dialog tetap terbuka dan fokus kembali ke tombol tanggal', async () => {
+        renderDialog(EXCEPTION);
+
+        fireEvent.click(dateButton());
+        expect(
+            document.querySelector('[data-slot="popover-content"]'),
+        ).not.toBeNull();
+
+        fireEvent.keyDown(document.activeElement ?? document.body, {
+            key: 'Escape',
+        });
+
+        expect(
+            document.querySelector('[data-slot="popover-content"]'),
+        ).toBeNull();
+        expect(
+            screen.getByRole('dialog', { name: 'Ubah pengecualian' }),
+        ).not.toBeNull();
+        expect(onOpenChange).not.toHaveBeenCalled();
+        await waitFor(() => expect(document.activeElement).toBe(dateButton()));
+    });
+
+    it('PK-65b: Jam buka dan Jam tutup berikon Clock, per menit, tanpa ikon bawaan peramban, nilai terkirim sama', () => {
+        renderDialog(EXCEPTION);
+
+        for (const label of ['Jam buka', 'Jam tutup']) {
+            const input = screen.getByLabelText(label) as HTMLInputElement;
+
+            expect(input.type).toBe('time');
+            expect(input.getAttribute('step')).toBe('60');
+            expect(input.className).toContain(
+                '[&::-webkit-calendar-picker-indicator]:hidden',
+            );
+            expect(
+                input
+                    .parentElement!.querySelector('svg')
+                    ?.getAttribute('class'),
+            ).toContain('lucide-clock');
+        }
+
+        fireEvent.change(screen.getByLabelText('Jam tutup'), {
+            target: { value: '21:15' },
+        });
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Simpan pengecualian' }),
+        );
+
+        expect(router.patch.mock.calls[0][1]).toMatchObject({
+            opens_at: '07:00',
+            closes_at: '21:15',
+        });
     });
 });
