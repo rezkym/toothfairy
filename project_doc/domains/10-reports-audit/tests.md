@@ -151,6 +151,18 @@ Test ini tidak boleh dimatikan atau dilonggarkan agar hijau. Bila gagal, cari ak
 |---|---|---|
 | Penulisan dan isi tersembunyi | `update_patient_dentition` ditulis ke `medical-records`; isinya tersembunyi penuh di halaman Audit log (hanya metadata); Admin, dokter, dan asisten tetap tidak melihatnya, juga dengan baris penghubung (pertahanan lapis kedua) | `tests/Feature/Periodontal/PatientDentitionTest.php`, `AuditLogTest.php` |
 
+**Angka keterlambatan tambahan** ([spec.md](spec.md) §4.1). Keempat angka sudah ditulis dan hijau: dua angka waktu praktik (§1.1 "Waktu praktik") dan dua angka jadwal mundur (§1.1 "Jadwal mundur").
+- Perhitungan dengan data contoh untuk keempat angka: jumlah sesi ditandai jadwal mundur; rata-rata menit jadwal mundur; rata-rata lama pemeriksaan; jumlah pemeriksaan yang dimulai setelah jam praktik selesai.
+- Data contoh jadwal mundur (rentang 10–16 Nov 2036): sesi A dipasang 20, diubah 40, diubah 30; sesi B dipasang 15 lalu dihapus; sesi C dipasang 30, dihapus, dipasang 10; sesi D tidak pernah ditandai. Yang dihitung angka terbesar per sesi (A 40, B 15, C 30), jadi 3 sesi dan rata-rata (40+15+30)/3 = 28,33 yang tampil "28 menit"; bukan nilai terakhir atau rata-rata nilai.
+- Pembulatan setengah ke atas (rata-rata 22,5 menjadi 23, 22,33 menjadi 22); tanpa sesi bertanda hitungan 0 dan rata-rata `null`; riwayat sesi di luar rentang tidak ikut.
+- Rentang memakai tanggal sesi (awal inklusif, akhir eksklusif), bukan waktu tanda dibuat; sesi dengan lima pendaftaran dihitung sekali dan tidak membobot rata-rata; sesi bertanda yang dibatalkan tetap dihitung; tanda yang salah dan cepat dikoreksi (60 lalu 10) tetap dihitung 60; sesi yang dipindah hari mengikuti tanggal barunya.
+- Filter dokter, cabang, status, dan sumber berlaku; sesi bertanda yang hanya berisi pendaftaran online tidak dihitung pada filter Walk-in; sesi tanpa pendaftaran tidak dihitung; asisten hanya melihat penugasan aktif dan pencabutan berlaku langsung; Admin cabang hanya cabangnya.
+- Riwayat jadwal mundur tidak mengubah angka pendaftaran, `ever_late`, sembilan status, waktu praktik, dan tabel kunjungan; alasan, catatan, dan pelaku tanda tidak ada di hasil, props, maupun berkas ekspor.
+- Lama pemeriksaan hanya dari kunjungan selesai (`finished_at` terisi); kunjungan yang belum selesai tidak ikut (ditulis).
+- "Setelah jam praktik": pemeriksaan yang `started_at`-nya tepat di atas `ends_at` sesi dihitung, yang sebelum atau tepat pada `ends_at` tidak (ditulis).
+- Angka mengikuti rentang dan filter yang sama dengan angka lain (cabang, dokter) dan lingkup lihat pemanggil; berkas ekspor memuat angka yang sama dengan layar.
+- Kartu "Terlambat" (`ever_late`) tetap sama dengan sekarang.
+
 ### Harapan test untuk pekerjaan kode yang disetujui, belum di kode
 
 Test ditulis lebih dulu dan merah, lalu kode mengikutinya. Harapan di bawah diambil dari keputusan, bukan dari perilaku kode. Layar dan validasi pengaturan masa simpan diuji di [11-admin-settings/tests.md](../11-admin-settings/tests.md).
@@ -165,18 +177,6 @@ Test ditulis lebih dulu dan merah, lalu kode mengikutinya. Harapan di bawah diam
 
 **Angka tindakan** ([spec.md](spec.md) §4.1)
 - Halaman dan ekspor menandai angka tindakan "dari teks bebas, belum sah" selama katalog tindakan belum ada.
-
-**Angka keterlambatan tambahan** ([spec.md](spec.md) §4.1). Keempat angka sudah ditulis dan hijau: dua angka waktu praktik (§1.1 "Waktu praktik") dan dua angka jadwal mundur (§1.1 "Jadwal mundur").
-- Perhitungan dengan data contoh untuk keempat angka: jumlah sesi ditandai jadwal mundur; rata-rata menit jadwal mundur; rata-rata lama pemeriksaan; jumlah pemeriksaan yang dimulai setelah jam praktik selesai.
-- Data contoh jadwal mundur (rentang 10–16 Nov 2036): sesi A dipasang 20, diubah 40, diubah 30; sesi B dipasang 15 lalu dihapus; sesi C dipasang 30, dihapus, dipasang 10; sesi D tidak pernah ditandai. Yang dihitung angka terbesar per sesi (A 40, B 15, C 30), jadi 3 sesi dan rata-rata (40+15+30)/3 = 28,33 yang tampil "28 menit"; bukan nilai terakhir atau rata-rata nilai.
-- Pembulatan setengah ke atas (rata-rata 22,5 menjadi 23, 22,33 menjadi 22); tanpa sesi bertanda hitungan 0 dan rata-rata `null`; riwayat sesi di luar rentang tidak ikut.
-- Rentang memakai tanggal sesi (awal inklusif, akhir eksklusif), bukan waktu tanda dibuat; sesi dengan lima pendaftaran dihitung sekali dan tidak membobot rata-rata; sesi bertanda yang dibatalkan tetap dihitung; tanda yang salah dan cepat dikoreksi (60 lalu 10) tetap dihitung 60; sesi yang dipindah hari mengikuti tanggal barunya.
-- Filter dokter, cabang, status, dan sumber berlaku; sesi bertanda yang hanya berisi pendaftaran online tidak dihitung pada filter Walk-in; sesi tanpa pendaftaran tidak dihitung; asisten hanya melihat penugasan aktif dan pencabutan berlaku langsung; Admin cabang hanya cabangnya.
-- Riwayat jadwal mundur tidak mengubah angka pendaftaran, `ever_late`, sembilan status, waktu praktik, dan tabel kunjungan; alasan, catatan, dan pelaku tanda tidak ada di hasil, props, maupun berkas ekspor.
-- Lama pemeriksaan hanya dari kunjungan selesai (`finished_at` terisi); kunjungan yang belum selesai tidak ikut (ditulis).
-- "Setelah jam praktik": pemeriksaan yang `started_at`-nya tepat di atas `ends_at` sesi dihitung, yang sebelum atau tepat pada `ends_at` tidak (ditulis).
-- Angka mengikuti rentang dan filter yang sama dengan angka lain (cabang, dokter) dan lingkup lihat pemanggil; berkas ekspor memuat angka yang sama dengan layar.
-- Kartu "Terlambat" (`ever_late`) tetap sama dengan sekarang.
 
 **Audit pembatalan sesi otomatis; riwayat jadwal mundur bukan catatan aktivitas** ([spec.md](spec.md) §4.7)
 - Sudah ada (PK-26, D-687; `tests/Feature/Schedules/SchedulePatternReconciliationTest.php` dan `tests/Feature/Admin/BranchOpeningHoursSessionCancellationTest.php`): setiap sesi yang dibatalkan otomatis menulis satu catatan aktivitas dengan aktor (yang mengubah jadwal, jam buka, atau pengecualian), sesi yang dibatalkan, dan alasan; sesi yang tidak dibatalkan tidak menulis catatan.
