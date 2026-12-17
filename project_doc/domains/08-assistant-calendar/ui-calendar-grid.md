@@ -62,19 +62,26 @@ Konstanta di `resources/js/components/assistant-calendar/calendar-geometry.ts` (
 
 Di layar, langkah 9 dapat melipat lebih jauh dari tabel ini (mis. 3 jam 4 pasien + walk-in di ponsel = kepala + 4 kotak, tanpa tombol). Cek tangan: 1 jam, 1, tidak → 16 + 4 + 32 = 52 dari 72, sisa 20 (cukup untuk teks alasan walk-in 4 + 16); 3 jam, 5, ya → 16 + 5 × 32 + 5 × 4 = 196, sisa 36 ≥ 28 → slot.
 
-#### Penanda jadwal mundur dan jam praktik terlewati (Disetujui, belum di kode)
+#### Penanda jadwal mundur dan jam praktik terlewati
 
-Aturan: [spec.md](spec.md) §4.14. Tempat penanda di grid ini:
+Aturan: [spec.md](spec.md) §4.14. Penanda jadwal mundur sudah di kode (PK-30, D-717); penanda "Melewati jam praktik" masih disetujui dan belum di kode. Tempat penanda di grid ini:
 
 | Penanda | Tempat | Tampil bila |
 |---|---|---|
-| Jadwal mundur | Pita sesi (label atau baris di kepala pita) | Sesi berpasien punya tanda aktif menurut [spec.md §4.14](spec.md#414-keterlambatan-jadwal-mundur-dan-jam-praktik-terlewati) |
-| "Melewati jam praktik, N pasien belum dilayani" | Pita sesi | Sesi memenuhi [aturan penanda Antrean](../05-queue/spec.md#lewat-jam-praktik) |
+| Jadwal mundur | Pita sesi (di kepala pita sesudah label jam, atau baris kedua label kiri) | Sesi berpasien punya tanda aktif menurut [spec.md §4.14](spec.md#414-keterlambatan-jadwal-mundur-dan-jam-praktik-terlewati) |
+| "Melewati jam praktik, N pasien belum dilayani" | Pita sesi | Sesi memenuhi [aturan penanda Antrean](../05-queue/spec.md#lewat-jam-praktik) (belum di kode) |
 
-- Penanda memakai komponen yang sudah ada di [design/04-components/](../../design/04-components/README.md) bila jelas cocok; **rincian tampilan (warna nada, ikon, posisi persis, ukuran, perilaku saat teks tidak muat, kontras) ditetapkan di tiket** `[VERIFIKASI]`. Tone dan ikon status Terlambat pada kotak janji temu tetap seperti §3.4.
-- Aturan muat pita (langkah 1–9 di atas) dan tabel contoh terhitung belum memperhitungkan penanda; bagaimana penanda berbagi tinggi pita ditetapkan di tiket.
-- Penanda mengikuti penyegaran kalender yang ada ([spec.md](spec.md) §4.13); tidak ada polling tambahan.
-- Keadaan kode sekarang (belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)): pita sesi hanya memakai `is_running` (`resources/js/components/assistant-calendar/session-block-view.ts:113`); tidak ada penanda jadwal mundur atau lewat jam.
+**Penanda jadwal mundur (D-717).**
+
+- Bentuk: ikon `ClockAlert` `size-3` (12 px, `aria-hidden`) dan teks 12 px/500 `--warning-foreground` `tabular-nums`, tanpa latar, garis, atau pil karena pita tidak punya permukaan. Bukan `AlarmClock`: ikon itu milik status Terlambat. Warna sama dengan teks peringatan lain, jadi bukan token baru. Berkas: `session-label-cell.tsx` (`data-test` `calendar-session-delay-{id}`).
+- Di kepala pita, tepat sesudah label jam, satu baris. Urutan lipat, berhenti di bentuk pertama yang muat menurut perkiraan lebar yang sama dengan aturan muat (`estimateTextPx`, konstanta bernama untuk ikon dan jarak di `calendar-geometry.ts`): (1) "09.00–12.00 · 5/5" + ikon + "Mundur 40 menit"; (2) "09.00–12.00 · 5/5" + ikon + "40 menit"; (3) label jam mulai "09.00 · 5/5" + ikon + "40 menit"; (4) label jam mulai + ikon saja, hanya bila ketiganya tidak muat. Kuota tidak pernah disembunyikan.
+- Bila kepala tidak tampil (label kiri): penanda menjadi baris kedua 16 px di bawah label kiri, "ikon + 40 menit" atau ikon saja, di dalam tinggi kotak 32 px (44 px di ponsel). Lebar sel label kiri = yang terlebar dari kedua baris, dan lebar itu masuk hitungan ruang nama: nama pasien tetap ≥ 48 px.
+- Tinggi pita, jumlah kotak pasien, dan tombol teks sesi tidak berubah dibanding sesi yang sama tanpa tanda; satu-satunya pengaruh penanda adalah lipatan lebar di atas.
+- `aria-label` dan `title` pita selalu memuat ", jadwal mundur sekitar 40 menit" sesudah ", sedang berjalan" pada semua bentuk, termasuk ikon saja. Pita samar saat drag (sesi tanpa pasien) tidak punya penanda.
+- Kontras: `--warning-foreground` di atas putih 7,09:1 dan di atas `--muted` 6,61:1 (dihitung dari token `oklch(0.4732 0.1247 46.2)`; ikon berwarna sama, syarat ikon 3:1 terpenuhi). Rangkuman kontras kalender: [ui.md §6.3](ui.md#63-aksesibilitas).
+- Penanda mengikuti penyegaran kalender yang ada ([spec.md](spec.md) §4.13); tidak ada polling tambahan dan tidak ada live region.
+
+**Penanda "Melewati jam praktik" (disetujui, belum di kode).** Memakai komponen yang sudah ada di [design/04-components/](../../design/04-components/README.md) bila jelas cocok; rincian tampilan (warna nada, ikon, posisi persis, ukuran, perilaku saat teks tidak muat, kontras) ditetapkan di tiketnya `[VERIFIKASI]`. Tone dan ikon status Terlambat pada kotak janji temu tetap seperti §3.4. Keadaan kode sekarang: tidak ada penanda lewat jam praktik (pita sesi memakai `is_running`, `resources/js/components/assistant-calendar/session-block-view.ts`).
 
 ### 3.2 Tombol teks sesi
 
