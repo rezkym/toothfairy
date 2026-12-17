@@ -32,6 +32,69 @@ function paste(text: string): void {
     fireEvent.change(field(), { target: { value: text } });
 }
 
+/** Satu ubahan seperti peramban: teks baru, posisi kursor sesudahnya, dan jenis ketikan (`inputType`). */
+function edit(next: string, caret: number, inputType: string): void {
+    fireEvent.input(field(), {
+        inputType,
+        target: { value: next, selectionStart: caret, selectionEnd: caret },
+    });
+}
+
+function typeAt(character: string, caret: number): void {
+    const value = field().value;
+
+    edit(
+        value.slice(0, caret) + character + value.slice(caret),
+        caret + 1,
+        'insertText',
+    );
+}
+
+function backspaceAt(caret: number): void {
+    const value = field().value;
+
+    edit(
+        value.slice(0, caret - 1) + value.slice(caret),
+        caret - 1,
+        'deleteContentBackward',
+    );
+}
+
+function deleteAt(caret: number): void {
+    const value = field().value;
+
+    edit(
+        value.slice(0, caret) + value.slice(caret + 1),
+        caret,
+        'deleteContentForward',
+    );
+}
+
+/** Menghapus teks yang diseleksi `[from, to)` dengan Backspace; kursor jatuh di `from`. */
+function deleteSelection(from: number, to: number): void {
+    const value = field().value;
+
+    edit(value.slice(0, from) + value.slice(to), from, 'deleteContentBackward');
+}
+
+function caretIs(position: number): void {
+    expect(field().selectionStart).toBe(position);
+    expect(field().selectionEnd).toBe(position);
+}
+
+/** Teks tampil dengan kursor ditandai `|`, supaya posisi kursor terbaca di asersi. */
+function shown(): string {
+    const position = field().selectionStart ?? 0;
+
+    return `${field().value.slice(0, position)}|${field().value.slice(position)}`;
+}
+
+/** Mengetik "0830", lalu menaruh kursor di `position` (seperti petugas menekan panah kiri). */
+function typedWithCaretAt(typed: string, position: number): void {
+    typeChars(typed);
+    field().setSelectionRange(position, position);
+}
+
 function Controlled({
     initial = '',
     onChange,
@@ -53,8 +116,10 @@ function Controlled({
     );
 }
 
-// Harapan: design/04-components/01-buttons-forms.md §9 (Isian tanggal dan jam di formulir) dan D-766 (keputusan user 17 Des 2026: isian jam
-// selalu 24 jam `HH.mm` di semua peramban, tetap diketik; placeholder "--.--").
+// Harapan: design/04-components/01-buttons-forms.md §9 (Isian tanggal dan jam di formulir), D-766 (keputusan user 17 Des 2026: isian jam
+// selalu 24 jam `HH.mm` di semua peramban, tetap diketik; placeholder "--.--"), dan D-767 (keputusan user 17 Des 2026: angka pertama 3–9
+// langsung jam satu digit berawalan nol, titik muncul begitu jam dua angka lengkap, Backspace di belakang titik menghapus angka sebelum
+// titik dengan kursor tetap di tempatnya).
 describe('TimeInput', () => {
     it('PK-65, D-766: isian teks numerik (bukan type time) dengan maxLength 5 dan ikon Clock tersembunyi dari pembaca layar di kiri', () => {
         render(<TimeInput id="start_time" />);
@@ -172,7 +237,7 @@ describe('TimeInput', () => {
         expect(field().value).not.toMatch(/PM|AM/);
     });
 
-    it('D-766: mengetik 0830 satu per satu: titik disisipkan setelah dua angka dan nilai keluar 08:30', () => {
+    it('D-766, D-767: mengetik 0830 satu per satu: titik muncul begitu jam dua angka lengkap dan nilai keluar 08:30', () => {
         const onChange = vi.fn();
         render(<Controlled onChange={onChange} />);
 
@@ -181,7 +246,7 @@ describe('TimeInput', () => {
         expect(field().value).toBe('08.30');
         expect(onChange.mock.calls.map(([value]) => value)).toEqual([
             '0',
-            '08',
+            '08.',
             '08.3',
             '08:30',
         ]);
@@ -215,32 +280,34 @@ describe('TimeInput', () => {
         expect(field().value).toBe('08.30');
     });
 
-    it('D-766: 8.30 dan 8:30 keluar 08:30 saat diketik dan tampilannya dirapikan menjadi 08.30 saat blur', () => {
+    it('D-766, D-767: 1.30 diketik keluar 01:30 dan tampilannya dirapikan menjadi 01.30 saat blur; 8:30 dan 7.05 ditempel langsung 08.30 dan 07.05', () => {
         const onChange = vi.fn();
         render(<Controlled onChange={onChange} />);
 
-        paste('8.30');
+        typeChars('1.30');
+
+        expect(onChange).toHaveBeenLastCalledWith('01:30');
+        expect(field().value).toBe('1.30');
+
+        fireEvent.blur(field());
+
+        expect(field().value).toBe('01.30');
+
+        paste('8:30');
 
         expect(onChange).toHaveBeenLastCalledWith('08:30');
-        expect(field().value).toBe('8.30');
-
-        fireEvent.blur(field());
-
         expect(field().value).toBe('08.30');
 
-        paste('7:05');
+        paste('7.05');
 
         expect(onChange).toHaveBeenLastCalledWith('07:05');
-
-        fireEvent.blur(field());
-
         expect(field().value).toBe('07.05');
     });
 
     it.each([
         ['24.00', '24.00'],
         ['23.60', '23.60'],
-        ['8.3', '8.3'],
+        ['8.3', '08.3'],
         ['083', '08.3'],
         ['08.', '08.'],
         ['2500', '25.00'],
@@ -291,6 +358,194 @@ describe('TimeInput', () => {
         paste('24.00');
 
         expect(submitted()).toEqual(['24.00']);
+    });
+
+    it.each([
+        ['8', '08.', '08.'],
+        ['830', '08.30', '08:30'],
+        ['915', '09.15', '09:15'],
+        ['2', '2', '2'],
+        ['23', '23.', '23.'],
+        ['2345', '23.45', '23:45'],
+        ['0830', '08.30', '08:30'],
+        ['1430', '14.30', '14:30'],
+        ['24', '24.', '24.'],
+        ['2400', '24.00', '24.00'],
+        ['1:', '1.', '1.'],
+        ['1.30', '1.30', '01:30'],
+        ['8.', '08.', '08.'],
+        ['8:', '08.', '08.'],
+        ['830.', '08.30.', '08.30.'],
+    ])(
+        'D-767: diketik per karakter dari kosong: "%s" tampil "%s" dan nilai keluar "%s"',
+        (typed, shownText, value) => {
+            const onChange = vi.fn();
+            render(<Controlled onChange={onChange} />);
+
+            typeChars(typed);
+
+            expect(field().value).toBe(shownText);
+            expect(onChange).toHaveBeenLastCalledWith(value);
+        },
+    );
+
+    it.each([
+        ['830', '08.30', '08:30'],
+        ['8:30', '08.30', '08:30'],
+        ['14:30', '14.30', '14:30'],
+        ['09:00', '09.00', '09:00'],
+    ])(
+        'D-767: ditempel sekaligus: "%s" tampil "%s" dan nilai keluar "%s"',
+        (pasted, shownText, value) => {
+            const onChange = vi.fn();
+            render(<Controlled onChange={onChange} />);
+
+            paste(pasted);
+
+            expect(field().value).toBe(shownText);
+            expect(onChange).toHaveBeenLastCalledWith(value);
+        },
+    );
+
+    it('D-767: pemisah yang diketik di samping titik yang sudah ada diabaikan dan kursor tetap di belakang titik', () => {
+        render(<Controlled onChange={() => {}} />);
+
+        typeChars('8');
+        typeAt('.', 3);
+
+        expect(shown()).toBe('08.|');
+
+        typeAt(':', 3);
+
+        expect(shown()).toBe('08.|');
+    });
+
+    it('D-767: ketikan angka mengisi titik otomatis dengan kursor di belakangnya: 2 lalu 3 menjadi "23.|"', () => {
+        render(<Controlled onChange={() => {}} />);
+
+        typeAt('2', 0);
+
+        expect(shown()).toBe('2|');
+
+        typeAt('3', 1);
+
+        expect(shown()).toBe('23.|');
+
+        typeAt('4', 3);
+
+        expect(shown()).toBe('23.4|');
+    });
+
+    it('D-767: Backspace tepat di belakang titik tanpa menit menghapus angka sebelum titik, titik ikut hilang, kursor tidak loncat', () => {
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+        typedWithCaretAt('0830', 5);
+        deleteSelection(3, 5);
+
+        expect(shown()).toBe('08.|');
+
+        backspaceAt(3);
+
+        expect(field().value).toBe('0');
+        caretIs(1);
+        expect(onChange).toHaveBeenLastCalledWith('0');
+    });
+
+    it('D-767: Backspace di belakang titik yang masih punya menit menghapus angka sebelum titik, titik tetap, lalu mengetik 9 menjadi "09.|30"', () => {
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+        typedWithCaretAt('0830', 3);
+
+        expect(shown()).toBe('08.|30');
+
+        backspaceAt(3);
+
+        expect(shown()).toBe('0|.30');
+        // "0.30" sementara dibaca 00:30 (sama seperti "1.30" menjadi 01:30).
+        expect(onChange).toHaveBeenLastCalledWith('00:30');
+
+        typeAt('9', 1);
+
+        expect(shown()).toBe('09.|30');
+        expect(onChange).toHaveBeenLastCalledWith('09:30');
+    });
+
+    it('D-767: Backspace di belakang titik pada 23.45 menjadi "2|.45"', () => {
+        render(<Controlled onChange={() => {}} />);
+        typedWithCaretAt('2345', 3);
+
+        backspaceAt(3);
+
+        expect(shown()).toBe('2|.45');
+    });
+
+    it('D-767: Backspace di tempat lain adalah Backspace biasa dan kursor tetap di tempatnya', () => {
+        render(<Controlled onChange={() => {}} />);
+        typedWithCaretAt('0830', 4);
+
+        backspaceAt(4);
+
+        expect(shown()).toBe('08.|0');
+
+        backspaceAt(2);
+
+        expect(shown()).toBe('0|.0');
+    });
+
+    it('D-767: Backspace di belakang titik pada 1.30 menghapus angka 1 dan menit tetap', () => {
+        render(<Controlled onChange={() => {}} />);
+        typedWithCaretAt('1.30', 2);
+
+        backspaceAt(2);
+
+        expect(shown()).toBe('|.30');
+    });
+
+    it('D-767: menghapus angka 0 di depan jam tidak langsung dipasang lagi dan jam bisa diubah menjadi 18.30', () => {
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+        typedWithCaretAt('0830', 1);
+
+        backspaceAt(1);
+
+        expect(shown()).toBe('|8.30');
+
+        typeAt('1', 0);
+
+        expect(shown()).toBe('1|8.30');
+        expect(onChange).toHaveBeenLastCalledWith('18:30');
+    });
+
+    it('D-767: Delete di depan titik tidak mengubah apa pun dan kursor tetap di tempatnya', () => {
+        render(<Controlled onChange={() => {}} />);
+        typedWithCaretAt('0830', 2);
+
+        deleteAt(2);
+
+        expect(shown()).toBe('08|.30');
+    });
+
+    it('D-767: menyeleksi menit lalu menghapus meninggalkan "08.|" tanpa kursor loncat; menyeleksi sebagian jam menjaga kursor di bekas seleksi', () => {
+        render(<Controlled onChange={() => {}} />);
+        typedWithCaretAt('0830', 5);
+
+        deleteSelection(3, 5);
+
+        expect(shown()).toBe('08.|');
+
+        typeChars('30');
+        deleteSelection(0, 2);
+
+        expect(shown()).toBe('|.30');
+    });
+
+    it('D-767: huruf yang ditolak tidak memindahkan kursor ke akhir', () => {
+        render(<Controlled onChange={() => {}} />);
+        typedWithCaretAt('0830', 1);
+
+        typeAt('a', 1);
+
+        expect(shown()).toBe('0|8.30');
     });
 
     it('D-766: placeholder "--.--"', () => {

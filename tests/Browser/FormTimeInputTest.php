@@ -71,6 +71,48 @@ it('D-766: isian jam yang tidak sah dikirim apa adanya dan server menolaknya di 
     expect(AppointmentSession::query()->count())->toBe(0);
 });
 
+/** Posisi kursor isian jam, `awal:akhir`, dibaca dari peramban. */
+const FTI_CARET = '() => { const input = document.querySelector("#start_time"); return input.selectionStart + ":" + input.selectionEnd; }';
+
+it('D-767: tombol sungguhan di Chrome en-US — angka pertama 3-9 menjadi 08., Backspace di belakang titik menghapus angka sebelum titik dan kursor tidak loncat', function () {
+    // Tombol ditekan lewat keyboard Playwright (`keys`), bukan dengan menyetel nilai lewat skrip, karena yang dibuktikan adalah kursor
+    // di peramban sungguhan: jsdom hanya membuktikan logika penyuntingan.
+    test()->travelTo(CarbonImmutable::parse('2036-11-09 03:00:00', 'UTC'));
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $owner->doctor->update(['display_name' => 'drg. Heidi Mariska', 'late_after_minutes' => 15]);
+    $branch = Branch::factory()->withOpeningHours()->create(['name' => 'Cabang Cempaka', 'timezone' => 'Asia/Jakarta']);
+    DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
+    test()->actingAs($owner);
+
+    visit('/staff/sessions?date=2036-11-10')->withLocale('en-US')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
+        ->click('@add-session-button')->assertScript(FTI_SETTLED)
+        ->keys('#start_time', ['8'])
+        ->assertValue('#start_time', '08.')
+        ->assertScript(FTI_CARET, '3:3')
+        ->keys('#start_time', ['3', '0'])
+        ->assertValue('#start_time', '08.30')
+        ->assertScript(FTI_CARET, '5:5')
+        ->keys('#start_time', ['ArrowLeft', 'ArrowLeft'])
+        ->assertScript(FTI_CARET, '3:3')
+        ->keys('#start_time', ['Backspace'])
+        ->assertValue('#start_time', '0.30')
+        ->assertScript(FTI_CARET, '1:1')
+        ->keys('#start_time', ['9'])
+        ->assertValue('#start_time', '09.30')
+        ->assertScript(FTI_CARET, '3:3')
+        ->keys('#start_time', ['End', 'Backspace', 'Backspace'])
+        ->assertValue('#start_time', '09.')
+        ->assertScript(FTI_CARET, '3:3')
+        ->keys('#start_time', ['Backspace'])
+        ->assertValue('#start_time', '0')
+        ->assertScript(FTI_CARET, '1:1')
+        ->keys('#start_time', ['Backspace', '8', 'Period', 'Shift+Semicolon'])
+        ->assertValue('#start_time', '08.')
+        ->assertScript(FTI_CARET, '3:3')
+        ->assertScript(FTI_NO_MERIDIEM, true)
+        ->assertNoJavaScriptErrors();
+});
+
 it('D-766: sheet "Beri delegasi" di Chrome en-US — "Berlaku sampai" tampil 24 jam dan tersimpan 14.30 waktu setempat cabang', function () {
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
     $branch = Branch::factory()->create(['name' => 'Cabang Makassar', 'timezone' => 'Asia/Makassar']);
