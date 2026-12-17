@@ -8,6 +8,7 @@ use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\DoctorBranch;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -49,7 +50,7 @@ it('BOOK-01, DL-43, D-105: tamu membuka jadwal dengan kontrak publik dan pilihan
             'starts_at' => '2036-11-09T01:00:00.000000Z', 'ends_at' => '2036-11-09T01:30:00.000000Z',
             'capacity' => 5, 'remaining_capacity' => 5, 'is_full' => false,
             'state' => 'open', 'state_label' => 'Dibuka', 'is_running' => false, 'is_finished' => false,
-            'can_book' => true, 'queue_version' => 4,
+            'can_book' => true, 'queue_version' => 4, 'delay_minutes' => null,
         ]])->where('server_time', '2036-11-09T00:00:00.000000Z'));
     expect(Route::getRoutes()->getByName('public.schedule')?->uri())->toBe('jadwal');
     $this->assertGuest();
@@ -210,7 +211,7 @@ it('DL-43, D-105: Resource publik tidak membocorkan data pasien atau metadata in
         ->where('sessions.0.remaining_capacity', 4)->where('sessions.0', function ($session): bool {
             expect($session->keys()->all())->toEqualCanonicalizing([
                 'id', 'doctor_id', 'doctor_name', 'branch_id', 'branch_name', 'branch_timezone', 'starts_at', 'ends_at',
-                'capacity', 'remaining_capacity', 'is_full', 'state', 'state_label', 'is_running', 'is_finished', 'can_book', 'queue_version',
+                'capacity', 'remaining_capacity', 'is_full', 'state', 'state_label', 'is_running', 'is_finished', 'can_book', 'queue_version', 'delay_minutes',
             ]);
 
             return true;
@@ -241,4 +242,26 @@ it('NFR-04, D-105: satu SELECT agregat withCount tanpa query pasien atau N+1 saa
         publicScheduleSession($this->doctor, $this->branch, '2036-11-'.$day.' 08:00');
     }
     expect($measure())->toHaveCount(count($before));
+});
+
+/*
+| Menit jadwal mundur pada kartu jadwal publik (domains/05-queue/spec.md §Jadwal mundur di antrean; domains/03-schedule-sessions/backend.md §5
+| Jadwal publik): angka atau null, tanpa alasan, catatan, atau pelaku; tetap satu SELECT agregat sesi.
+*/
+it('domains/03-schedule-sessions/backend.md §5: jadwal publik membawa delay_minutes bila aktif dan null bila tidak, tanpa alasan atau pelaku', function () {
+    $this->travelTo(CarbonImmutable::parse('2036-11-09 01:10:00', 'UTC'));
+    $active = publicScheduleSession($this->doctor, $this->branch, '2036-11-09 08:00');
+    $empty = publicScheduleSession($this->doctor, $this->branch, '2036-11-09 09:00');
+    Appointment::factory()->registered()->for($active, 'session')->create();
+    $installer = User::factory()->create(['name' => 'Rina Pemasang']);
+    foreach ([$active, $empty] as $session) {
+        $session->forceFill(['delay_minutes' => 40, 'delay_reason' => 'other', 'delay_note' => 'Catatan internal rahasia', 'delay_set_by_user_id' => $installer->id, 'delay_set_at' => now()])->save();
+    }
+
+    $response = $this->get('/jadwal')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('sessions.0.delay_minutes', 40)->where('sessions.1.delay_minutes', null));
+
+    foreach (['Catatan internal rahasia', 'Rina Pemasang', 'Lainnya'] as $hidden) {
+        expect($response->getContent())->not->toContain($hidden);
+    }
 });

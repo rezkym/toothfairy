@@ -69,6 +69,9 @@ const CEMPAKA: DelegationDoctorOption = {
 const onOpenChange = vi.fn();
 
 beforeEach(() => {
+    // PK-65b: jam dibekukan agar kalender tanggal "Berlaku sampai" terbuka di November 2036.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2036-11-10T03:00:00Z'));
     vi.stubGlobal('matchMedia', () => ({
         matches: false,
         addEventListener: () => {},
@@ -86,11 +89,19 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    vi.useRealTimers();
     cleanup();
     post.mockReset();
     onOpenChange.mockReset();
     vi.unstubAllGlobals();
 });
+
+/** Hari di kalender terbuka menurut namanya, mis. "20 November 2026". */
+function dayButton(label: string): HTMLButtonElement {
+    return screen.getAllByRole('button', {
+        name: new RegExp(`(^|, )${label}(,|$)`),
+    })[0] as HTMLButtonElement;
+}
 
 function renderSheet(
     doctorOptions: DelegationDoctorOption[] = [MAKASSAR],
@@ -117,10 +128,15 @@ function lastOptions() {
 }
 
 describe('RequestDelegationSheet (D-172, D-173, D-174)', () => {
-    it('D-502/D-597 §4.8: batas 30 hari mengikuti waktu cabang Makassar', () => {
+    it('D-502/D-597 §4.8: batas 30 hari mengikuti waktu cabang Makassar: 1 Desember aktif, 2 Desember nonaktif', () => {
         renderSheet();
-        const input = screen.getByLabelText('Berlaku sampai');
-        expect(input.getAttribute('max')).toBe('2036-12-01T00:15');
+        fireEvent.click(screen.getByLabelText('Berlaku sampai'));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Ke bulan berikutnya' }),
+        );
+
+        expect(dayButton('1 Desember 2036').disabled).toBe(false);
+        expect(dayButton('2 Desember 2036').disabled).toBe(true);
     });
 
     it('D-597 §4.8: galat batas dari server terhubung ke Berlaku sampai', () => {
@@ -167,8 +183,17 @@ describe('RequestDelegationSheet (D-172, D-173, D-174)', () => {
                 .getAttribute('role'),
         ).toBe('checkbox');
         const validUntil = screen.getByLabelText('Berlaku sampai');
-        expect(validUntil.getAttribute('type')).toBe('datetime-local');
-        expect((validUntil as HTMLInputElement).value).toBe('');
+        expect(validUntil.tagName).toBe('BUTTON');
+        expect(validUntil.id).toBe('requested_valid_until');
+        expect(validUntil.textContent).toBe('Pilih tanggal');
+        expect(
+            document.querySelector('input[type="datetime-local"]'),
+        ).toBeNull();
+        const time = screen.getByLabelText('Jam') as HTMLInputElement;
+        expect(time.id).toBe('requested_valid_until-time');
+        expect(time.type).toBe('text');
+        expect(time.getAttribute('inputmode')).toBe('numeric');
+        expect(time.value).toBe('');
         expect(screen.getByLabelText('Alasan').tagName).toBe('TEXTAREA');
         expect(
             screen.getByRole('button', { name: 'Ajukan permintaan' }),
@@ -193,8 +218,10 @@ describe('RequestDelegationSheet (D-172, D-173, D-174)', () => {
 
         fireEvent.click(screen.getByLabelText('Odontogram'));
         fireEvent.click(screen.getByLabelText('Keluhan'));
-        fireEvent.change(screen.getByLabelText('Berlaku sampai'), {
-            target: { value: '2036-11-20T17:00' },
+        fireEvent.click(screen.getByLabelText('Berlaku sampai'));
+        fireEvent.click(dayButton('20 November 2036'));
+        fireEvent.change(screen.getByLabelText('Jam'), {
+            target: { value: '17:00' },
         });
         fireEvent.change(screen.getByLabelText('Alasan'), {
             target: { value: 'Membantu melengkapi catatan.' },
@@ -233,16 +260,21 @@ describe('RequestDelegationSheet (D-172, D-173, D-174)', () => {
                 screen.getByLabelText(field.label).getAttribute('aria-checked'),
             ).toBe('false'),
         );
-        expect(
-            (screen.getByLabelText('Berlaku sampai') as HTMLInputElement).value,
-        ).toBe('');
+        expect(screen.getByLabelText('Berlaku sampai').textContent).toBe(
+            'Pilih tanggal',
+        );
+        expect((screen.getByLabelText('Jam') as HTMLInputElement).value).toBe(
+            '',
+        );
         expect(
             (screen.getByLabelText('Alasan') as HTMLTextAreaElement).value,
         ).toBe('');
         expect(screen.getByText('Waktu setempat cabang (WIB).')).not.toBeNull();
 
-        fireEvent.change(screen.getByLabelText('Berlaku sampai'), {
-            target: { value: '2036-11-20T17:00' },
+        fireEvent.click(screen.getByLabelText('Berlaku sampai'));
+        fireEvent.click(dayButton('20 November 2036'));
+        fireEvent.change(screen.getByLabelText('Jam'), {
+            target: { value: '17:00' },
         });
         fireEvent.change(screen.getByLabelText('Alasan'), {
             target: { value: 'Perlu mengatur tampilan.' },
@@ -309,5 +341,35 @@ describe('RequestDelegationSheet (D-172, D-173, D-174)', () => {
         });
 
         expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+});
+
+describe('RequestDelegationSheet isian Berlaku sampai (PK-65b)', () => {
+    it('PK-65b: tanggal terisi tetapi "Jam" kosong: requested_valid_until terkirim kosong (server yang menolak)', () => {
+        renderSheet([MAKASSAR]);
+
+        fireEvent.click(screen.getByLabelText('Berlaku sampai'));
+        fireEvent.click(dayButton('20 November 2036'));
+        expect(screen.getByLabelText('Berlaku sampai').textContent).toBe(
+            '20 Nov 2036',
+        );
+        submit();
+
+        expect(post.mock.calls[0][1].requested_valid_until).toBe('');
+    });
+
+    it('PK-65b: tanggal dan jam terisi: requested_valid_until terkirim ber-offset zona cabang', () => {
+        renderSheet([MAKASSAR]);
+
+        fireEvent.click(screen.getByLabelText('Berlaku sampai'));
+        fireEvent.click(dayButton('20 November 2036'));
+        fireEvent.change(screen.getByLabelText('Jam'), {
+            target: { value: '17:00' },
+        });
+        submit();
+
+        expect(post.mock.calls[0][1].requested_valid_until).toBe(
+            '2036-11-20T17:00:00+08:00',
+        );
     });
 });

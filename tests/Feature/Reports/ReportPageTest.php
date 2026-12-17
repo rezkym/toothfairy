@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AppointmentStatus;
+use App\Enums\SessionDelayAction;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
@@ -8,6 +9,7 @@ use App\Models\Doctor;
 use App\Models\DoctorBranch;
 use App\Models\MedicalRecord;
 use App\Models\Patient;
+use App\Models\SessionDelayHistory;
 use App\Models\User;
 use App\Models\Visit;
 use Carbon\CarbonImmutable;
@@ -143,11 +145,13 @@ it('REPORT-01..03, DL-32, D-208: kontrak props persis filters, report dan option
         ->where('report.timezone', 'Asia/Jakarta')
         ->where('report.counts', ['registered' => 0, 'completed' => 0, 'cancelled' => 0, 'ever_late' => 0,
             'no_show' => 0, 'new_patients' => 0, 'returning_patients' => 0])
+        ->where('report.practice_time', ['average_exam_minutes' => null, 'after_hours_exams' => 0])
+        ->where('report.session_delays', ['marked_sessions' => 0, 'average_minutes' => null])
         ->where('report.visits_by_doctor', [])->where('report.visits_by_branch', [])
         ->where('report.top_treatments', [])->where('report.can_view_treatments', true)
         ->missing('can')->missing('report.filters'))->inertiaProps();
     expect(array_keys($props['filters']))->toBe(['period', 'date_from', 'date_to', 'branch_id', 'doctor_id', 'status', 'source'])
-        ->and(array_keys($props['report']))->toBe(['timezone', 'counts', 'status_counts', 'visits_by_doctor', 'visits_by_branch', 'top_treatments', 'can_view_treatments'])
+        ->and(array_keys($props['report']))->toBe(['timezone', 'counts', 'practice_time', 'session_delays', 'status_counts', 'visits_by_doctor', 'visits_by_branch', 'top_treatments', 'can_view_treatments'])
         ->and(array_keys($props['options']))->toBe(['branches', 'doctors', 'statuses', 'sources'])
         ->and(array_keys($props['report']['status_counts']))->toBe(array_column(AppointmentStatus::cases(), 'value'))
         ->and($props['report']['status_counts']['no_show'])->toBe(['label' => 'Tidak Hadir', 'count' => 0])
@@ -163,6 +167,8 @@ it('REPORT-04/05/07, DL-32: angka dan tindakan dari Action lewat Resource whitel
     $response = $this->actingAs($this->staff)->get(route('staff.reports.index'));
     $response->assertInertia(fn (Assert $page) => $page
         ->where('report.counts.completed', 1)->where('report.counts.registered', 1)->where('report.counts.new_patients', 1)
+        ->where('report.practice_time', ['average_exam_minutes' => 60, 'after_hours_exams' => 0])
+        ->where('report.session_delays', ['marked_sessions' => 0, 'average_minutes' => null])
         ->where('report.visits_by_doctor', [['doctor_id' => $this->doctor->id, 'doctor_name' => 'drg. Rina', 'visit_count' => 1]])
         ->where('report.visits_by_branch', [['branch_id' => $this->branch->id, 'branch_name' => 'Cabang B', 'visit_count' => 1]])
         ->where('report.top_treatments', [['treatment' => 'Tambal', 'visit_count' => 1]]));
@@ -197,4 +203,31 @@ it('REPORT-08, D-208: pilihan dokter dan cabang hanya dalam scope, Superadmin me
         ->where('options.doctors', Doctor::query()->orderBy('display_name')->orderBy('id')->get()
             ->map(fn (Doctor $doctor): array => ['id' => $doctor->id, 'display_name' => $doctor->display_name])->all())
         ->has('options.branches', Branch::query()->count()));
+});
+
+it('D-763, D-764: waktu praktik sampai ke props sebagai bilangan bulat — rata-rata menit dan jumlah pemeriksaan setelah jam praktik', function () {
+    // Sesi 02.00–03.00 UTC; pemeriksaan 24 menit dimulai 03.30 UTC, yakni setelah jam praktik.
+    ($this->visit)('2036-11-10 02:00:00')->update(['started_at' => '2036-11-10 03:30:00', 'finished_at' => '2036-11-10 03:54:00']);
+    $this->actingAs($this->staff)->get(route('staff.reports.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('report.practice_time', ['average_exam_minutes' => 24, 'after_hours_exams' => 1]));
+    $this->actingAs($this->assistant)->get(route('staff.reports.index', ['status' => 'cancelled']))->assertInertia(fn (Assert $page) => $page
+        ->where('report.practice_time', ['average_exam_minutes' => null, 'after_hours_exams' => 0]));
+});
+
+it('D-527, D-770: sesi jadwal mundur sampai ke props sebagai dua bilangan bulat; alasan, catatan, dan pelaku tanda tidak ikut', function () {
+    $visit = ($this->visit)('2036-11-10 02:00:00');
+    $second = ($this->visit)('2036-11-10 05:00:00');
+    SessionDelayHistory::factory()->create(['appointment_session_id' => $visit->appointment->appointment_session_id, 'action' => SessionDelayAction::Set,
+        'new_minutes' => 40, 'note' => 'Catatan Tanda Rahasia', 'actor_user_id' => $this->assistant->id]);
+    SessionDelayHistory::factory()->create(['appointment_session_id' => $second->appointment->appointment_session_id, 'action' => SessionDelayAction::Set,
+        'new_minutes' => 15, 'note' => 'Catatan Tanda Dua']);
+    $response = $this->actingAs($this->staff)->get(route('staff.reports.index'));
+    $response->assertInertia(fn (Assert $page) => $page
+        ->where('report.session_delays', ['marked_sessions' => 2, 'average_minutes' => 28]));
+    $json = json_encode($response->inertiaProps());
+    foreach (['Catatan Tanda Rahasia', 'Catatan Tanda Dua', 'doctor_late', 'actor_user_id', 'applied_to_following_sessions'] as $secret) {
+        expect($json)->not->toContain($secret);
+    }
+    $this->actingAs($this->assistant)->get(route('staff.reports.index', ['status' => 'cancelled']))->assertInertia(fn (Assert $page) => $page
+        ->where('report.session_delays', ['marked_sessions' => 0, 'average_minutes' => null]));
 });

@@ -13,7 +13,7 @@ Tanda: **Disetujui, belum di kode** = keputusan user sudah ada, kode belum diuba
 
 | Route | Berkas page | Judul tab (`<Head>`) | Breadcrumb | Izin |
 |---|---|---|---|---|
-| `staff.reports.index` (`/staff/reports`) | `resources/js/pages/staff/reports/index.tsx` | Laporan (`:83`) | Laporan (`:220–227`) | `reports.view` |
+| `staff.reports.index` (`/staff/reports`) | `resources/js/pages/staff/reports/index.tsx` | Laporan (`:133`) | Laporan (`:273–280`) | `reports.view` |
 | `admin.audit-log.index` (`/admin/audit-log`) | `resources/js/pages/admin/audit-log.tsx` | Audit log (`:69`) | Audit log (`:138–145`) | `audit-log.view` |
 
 Item menu:
@@ -26,13 +26,13 @@ Tidak ada halaman detail, halaman tambah, atau halaman ubah. Layar masa simpan a
 
 ### 2.1 Laporan (`staff/reports/index`)
 
-Dari atas ke bawah (`index.tsx:85–168`):
-1. **Header:** h1 "Laporan" hanya mulai 1024 px (di bawah itu h1 ada di top bar); menu **Ekspor** di kanan, satu-satunya tombol utama halaman, hanya bila `auth.user.permissions` memuat `reports.export` (`:79,92–97`).
+Dari atas ke bawah (`index.tsx:95–227`):
+1. **Header:** h1 "Laporan" hanya mulai 1024 px (di bawah itu h1 ada di top bar); menu **Ekspor** di kanan, satu-satunya tombol utama halaman, hanya bila `auth.user.permissions` memuat `reports.export` (`:99,138–148`).
 2. **Bar filter** (`ReportFilters`, `data-test` `report-filters`): Periode (Hari | Minggu | Bulan), satu tombol rentang tanggal, Cabang, Dokter, Status, Sumber, dan Reset. Tanpa kolom cari, tanpa baris paginasi.
-3. **Kartu angka**, dua kelompok (`CountGroup`, `:174–218`): "Pendaftaran" (Terdaftar, Selesai, Dibatalkan, Terlambat, Tidak Hadir) dan "Pasien" (Pasien baru, Kunjungan ulang). Mulai 1024 px kedua kelompok satu baris dengan perbandingan lebar 5:2 (`lg:grid-cols-[5fr_2fr]`); kelompok Pendaftaran lima kolom mulai 768 px; kartu ganjil terakhir di ponsel selebar penuh.
-4. **Tabel ringkas** (`ReportTable`): "Kunjungan per dokter", "Kunjungan per cabang", dan "Tindakan terbanyak" (hanya bila `can_view_treatments` benar). Grid dua kolom mulai 768 px; tiga kolom mulai 1280 px bila ada Tindakan terbanyak (`:124–168`).
+3. **Kartu angka**, tiga kelompok (`CountGroup`, `:229–271`): "Pendaftaran" (Terdaftar, Selesai, Dibatalkan, Terlambat, Tidak Hadir), "Pasien" (Pasien baru, Kunjungan ulang), dan "Waktu praktik" (Rata-rata lama pemeriksaan, Diperiksa setelah jam praktik, Sesi jadwal mundur, Rata-rata jadwal mundur). Mulai 1024 px kelompok Pendaftaran dan Pasien satu baris dengan perbandingan lebar 5:2 (`lg:grid-cols-[5fr_2fr]`); kelompok Pendaftaran lima kolom mulai 768 px; kartu ganjil terakhir di ponsel selebar penuh. Kelompok "Waktu praktik" berdiri di baris sendiri di bawah kedua kelompok itu, dua kolom di ponsel (dua baris kartu, kartu sebaris sama tinggi) dan empat kolom mulai 768 px (`md:grid-cols-4`), sehingga keempat kartunya mengisi satu baris penuh.
+4. **Tabel ringkas** (`ReportTable`): "Kunjungan per dokter", "Kunjungan per cabang", dan "Tindakan terbanyak" (hanya bila `can_view_treatments` benar). Grid dua kolom mulai 768 px; tiga kolom mulai 1280 px bila ada Tindakan terbanyak (`:179–223`).
 
-Tidak ada grafik. Kartu memakai latar muted tanpa ikon dan tanpa sparkline (`index.tsx:174`).
+Tidak ada grafik. Kartu memakai latar muted tanpa ikon dan tanpa sparkline (`index.tsx:229`).
 
 ### 2.2 Audit log (`admin/audit-log`)
 
@@ -61,7 +61,7 @@ Perilaku:
 - **Reset:** `DataTableToolbar` mengosongkan `period`, `date_from`, `date_to`, `branch_id`, `doctor_id`, `status`, `source` (`REPORT_FILTER_KEYS`, `:18–26`); halaman kembali ke Periode Minggu bawaan server.
 - **Galat validasi GET:** tampil di bawah kontrol terkait (`errors.period`, `errors.date_from ?? errors.date_to`, `errors.branch_id`, `errors.doctor_id`, `errors.status`, `errors.source`).
 - **Ekspor:** respons berkas, bukan kunjungan Inertia; tautan memakai atribut `download`.
-- **Kartu angka:** `Card` dengan `data-test` `report-count-{key}` dan nilai `report-count-{key}-value`; angka `tabular-nums`, pemisah ribuan titik (`toLocaleString('id-ID')`, `index.tsx:211`).
+- **Kartu angka:** `Card` dengan `data-test` `report-count-{key}` dan nilai `report-count-{key}-value` untuk tujuh kartu pendaftaran dan pasien; kartu kelompok "Waktu praktik" memakai `report-time-average_exam_minutes`, `report-time-after_hours_exams`, `report-time-marked_sessions`, dan `report-time-average_delay_minutes` dengan nilai `…-value` (awalan `report-count-` tidak dipakai di sana). Gaya kartu sama untuk ketiga kelompok. Angka `tabular-nums`, pemisah ribuan titik (`toLocaleString('id-ID')`, `index.tsx:83,106,117,122`). Server mengirim bilangan bulat; layar tidak membulatkan lagi.
 - **Tabel:** kolom nama menempel di kiri (`sticky left-0`), kolom "Kunjungan" rata kanan `tabular-nums`; bingkai `ui/table` adalah kontainer gulir; kepala tabel **tidak** menempel saat digulir vertikal (gagasan kepala menempel masih terbuka: [spec.md](spec.md) §8).
 
 ### 3.2 Audit log (`resources/js/components/admin/`)
@@ -96,23 +96,24 @@ Teks baku umum (Reset, "Baris per halaman", "Halaman x dari y", format tanggal) 
 
 | Tempat | Teks | Sumber |
 |---|---|---|
-| Judul halaman, h1, breadcrumb | Laporan | `index.tsx:83,90,223` |
+| Judul halaman, h1, breadcrumb | Laporan | `index.tsx:133,139,276` |
 | Label segmen | Periode; Hari; Minggu; Bulan | `report-filters.tsx:49–53,145` |
 | Tombol rentang | label "Tanggal" (pemicu "Tanggal: …"); teks pilihan cepat dari komponen rentang | `report-filters.tsx:187` |
 | Filter pilihan | Cabang (Semua cabang), Dokter (Semua dokter), Status (Semua status), Sumber (Semua sumber) | `report-filters.tsx:211–265` |
-| Kelompok kartu | Pendaftaran; Pasien | `index.tsx:111,118` |
-| Kartu | Terdaftar; Selesai; Dibatalkan; Terlambat; Tidak Hadir; Pasien baru; Kunjungan ulang | `index.tsx:54–64` |
-| Judul tabel | Kunjungan per dokter; Kunjungan per cabang; Tindakan terbanyak | `index.tsx:132,144,157` |
-| Kepala kolom | Dokter / Cabang / Tindakan; Kunjungan | `index.tsx:134,146,158`, `report-table.tsx:63` |
-| Catatan tabel kunjungan | Dihitung dari kunjungan yang selesai. | `index.tsx:66` |
-| Kalimat kosong tabel kunjungan | Belum ada kunjungan selesai pada rentang ini. | `index.tsx:67` |
-| Kalimat kosong Tindakan terbanyak | Tidak ada data | `index.tsx:164` |
+| Kelompok kartu | Pendaftaran; Pasien; Waktu praktik | `index.tsx:161,167,174` |
+| Kartu | Terdaftar; Selesai; Dibatalkan; Terlambat; Tidak Hadir; Pasien baru; Kunjungan ulang | `index.tsx:63–73` |
+| Kartu waktu praktik | Rata-rata lama pemeriksaan (nilai "{n} menit", mis. "24 menit", "1.234 menit"; "—" bila tidak ada pemeriksaan selesai); Diperiksa setelah jam praktik (bilangan, "0" bila tidak ada); Sesi jadwal mundur (bilangan, "0" bila tidak ada); Rata-rata jadwal mundur (nilai "{n} menit", mis. "28 menit"; "—" bila tidak ada sesi bertanda) | `index.tsx:75–83,108–129` |
+| Judul tabel | Kunjungan per dokter; Kunjungan per cabang; Tindakan terbanyak | `index.tsx:187,199,212` |
+| Kepala kolom | Dokter / Cabang / Tindakan; Kunjungan | `index.tsx:189,201,213`, `report-table.tsx:63` |
+| Catatan tabel kunjungan | Dihitung dari kunjungan yang selesai. | `index.tsx:85` |
+| Kalimat kosong tabel kunjungan | Belum ada kunjungan selesai pada rentang ini. | `index.tsx:86` |
+| Kalimat kosong Tindakan terbanyak | Tidak ada data | `index.tsx:219` |
 | Menu ekspor | Ekspor; Ekspor PDF; Ekspor Excel (XLSX); Ekspor CSV | `report-export-menu.tsx:16–20,58` |
 
 - Kartu **Terlambat** menampilkan `ever_late`: pendaftaran yang pernah berstatus Terlambat dalam rentang, dihitung sekali walau kini selesai atau batal. Arti kartu dan label tetap seperti kode sekarang.
-- **Disetujui, belum di kode:** empat angka keterlambatan baru (sesi ditandai jadwal mundur, rata-rata menit jadwal mundur, rata-rata lama pemeriksaan per pasien, pasien diperiksa setelah jam praktik; definisi di [spec.md](spec.md) §4.1) tampil di halaman dan di berkas ekspor sebagai angka sederhana tanpa grafik ramai. Letak di halaman, nama label, dan kelompok kartunya ditetapkan di tiket `[VERIFIKASI]`; kartu memakai komponen `Card` yang sudah ada (§3.1). Keadaan kode sekarang: tujuh kartu di `index.tsx:54–64`, belum ada keempat angka itu.
+- Empat angka keterlambatan ([spec.md](spec.md) §4.1) tampil sebagai kelompok kartu ketiga "Waktu praktik" dan di empat baris Ringkasan berkas ekspor dengan teks yang sama, dalam urutan Rata-rata lama pemeriksaan, Diperiksa setelah jam praktik, Sesi jadwal mundur, Rata-rata jadwal mundur. Rata-rata lama pemeriksaan dan rata-rata jadwal mundur dalam menit bulat dibulatkan setengah ke atas oleh server ("24 menit", "28 menit"), "—" bila tidak ada data; dua angka lain bilangan ("0" bila tidak ada). Angka sederhana tanpa grafik, tanpa ikon, tanpa tooltip; alasan, catatan, dan pelaku tanda jadwal mundur tidak pernah tampil di halaman maupun berkas.
 - Label kartu "Terdaftar" menghitung enam status yang memakan kuota selain Menunggu Persetujuan ([spec.md](spec.md) §4.1).
-- **Disetujui, belum di kode:** angka pada tabel "Tindakan terbanyak" ditandai **"dari teks bebas, belum sah"** di layar dan di berkas ekspor. Teks persis ditetapkan saat implementasi; halaman sekarang hanya menampilkan judul "Tindakan terbanyak" tanpa tanda (`index.tsx:154–167`, `lang/id/reports.php:15`).
+- **Disetujui, belum di kode:** angka pada tabel "Tindakan terbanyak" ditandai **"dari teks bebas, belum sah"** di layar dan di berkas ekspor. Teks persis ditetapkan saat implementasi; halaman sekarang hanya menampilkan judul "Tindakan terbanyak" tanpa tanda (`index.tsx:209–222`, `lang/id/reports.php:15`).
 - Berkas ekspor memakai label yang sama dengan layar; teks berkas di `lang/id/reports.php` (judul "Laporan Operasional", "Dokumen internal klinik", bagian Filter, Ringkasan, dan seterusnya).
 - Aturan penulisan "Ekspor" (hasil yang dibuat sistem) dan "Unduh" (berkas yang sudah ada): [design/05-ux-writing.md](../../design/05-ux-writing.md).
 
@@ -152,7 +153,7 @@ Label kelompok log, aksi, objek, dan properti yang tampil dari server: `lang/id/
 | Keadaan | Laporan | Audit log |
 |---|---|---|
 | Memuat | Navigasi Inertia penuh; tidak ada skeleton khusus; filter memakai `preserveState` sehingga bar tidak hilang saat memuat | Sama; kolom cari, filter, dan tabel tetap di tempat |
-| Kosong | Kartu tampil "0"; tabel dan judul tetap tampil, satu baris isi memuat kalimat kosong (`{testId}-empty`) yang menjangkau kedua kolom (`report-table.tsx:68–82`) | Kalimat kosong di dalam tabel (`data-test` `audit-log-empty`); dua versi bergantung ada tidaknya filter aktif (§4.2) |
+| Kosong | Kartu angka tampil "0" (nol yang nyata), kecuali "Rata-rata lama pemeriksaan" dan "Rata-rata jadwal mundur" yang tampil "—" karena tidak ada data untuk dirata-ratakan; tabel dan judul tetap tampil, satu baris isi memuat kalimat kosong (`{testId}-empty`) yang menjangkau kedua kolom (`report-table.tsx:68–82`) | Kalimat kosong di dalam tabel (`data-test` `audit-log-empty`); dua versi bergantung ada tidaknya filter aktif (§4.2) |
 | Galat validasi | Pesan 422 di bawah kontrol terkait (mis. tanggal akhir sebelum tanggal mulai, rentang lebih dari 366 hari) | Pesan 422 di bawah kontrol terkait (mis. tanggal akhir sebelum tanggal mulai, jenis log di luar lingkup) |
 | Tanpa izin | 403 (halaman galat bahasa Indonesia, [04-security-privacy.md](../../04-security-privacy.md)) | 403; Admin tanpa cabang 403 |
 | Di luar lingkup | 404 untuk `doctor_id`/`branch_id` di luar lingkup | Jenis log di luar lingkup ditolak 422 (nilai tidak ditawarkan di pilihan) |
@@ -166,9 +167,10 @@ Laporan dan audit log tidak ter-poll; data diperbarui lewat navigasi atau peruba
 Diverifikasi Browser test ([tests.md](tests.md) §2): tanpa scroll horizontal di 390, 768, dan 1440; satu h1 yang terlihat.
 
 **Laporan**
-- **390 px:** h1 di top bar; menu Ekspor satu baris selebar penuh setinggi 44 px (`h-11 w-full`); tinggi kontrol filter dan segmen minimal 44 px; keempat filter pilihan selebar penuh satu per baris (pembungkus `grid basis-full gap-3 md:contents`, `report-filters.tsx:207`) agar "Label: Semua" tidak terpotong; kartu dua kolom, kartu ganjil terakhir selebar penuh; tabel tetap tabel (bukan daftar dua baris), bergulir di bingkainya dengan kolom pertama menempel.
-- **768 px:** Ekspor di kanan (`md:w-auto md:h-10`); pembungkus filter menjadi `contents` sehingga tata letak bar tidak berubah; kartu Pendaftaran lima kolom; tabel dua kolom.
-- **1440 px:** h1 di halaman, Ekspor sebaris dengan h1 di kanan; bar filter terukur dua baris; kartu satu baris (5:2); tiga tabel sebaris bila ada Tindakan terbanyak (mulai 1280 px).
+- **390 px:** h1 di top bar; menu Ekspor satu baris selebar penuh setinggi 44 px (`h-11 w-full`); tinggi kontrol filter dan segmen minimal 44 px; keempat filter pilihan selebar penuh satu per baris (pembungkus `grid basis-full gap-3 md:contents`, `report-filters.tsx:207`) agar "Label: Semua" tidak terpotong; kartu dua kolom, kartu ganjil terakhir selebar penuh (kelompok "Waktu praktik" empat kartu dalam dua baris dua kolom, kartu sebaris sama tinggi, label boleh dua baris); tabel tetap tabel (bukan daftar dua baris), bergulir di bingkainya dengan kolom pertama menempel.
+- **768 px:** Ekspor di kanan (`md:w-auto md:h-10`); pembungkus filter menjadi `contents` sehingga tata letak bar tidak berubah; kartu Pendaftaran lima kolom; kelompok Waktu praktik empat kolom di baris sendiri; tabel dua kolom.
+- **390 dan 768 px:** bila label kartu angka membungkus menjadi dua baris, angkanya turun sehingga angka antarkartu sebaris boleh tidak sejajar.
+- **1440 px:** h1 di halaman, Ekspor sebaris dengan h1 di kanan; bar filter terukur dua baris; kartu Pendaftaran dan Pasien satu baris (5:2), kelompok Waktu praktik satu baris di bawahnya; tiga tabel sebaris bila ada Tindakan terbanyak (mulai 1280 px).
 - Bar atas membungkus otomatis (`flex flex-wrap`, `data-table-toolbar.tsx:97`). Aturan "satu baris hanya mulai 1536 px" tidak ada sebagai kelas khusus dan tidak diuji; yang diuji adalah dua baris di 1440 px. [VERIFIKASI] perilaku di ≥ 1536 px tidak diukur.
 - Kontrol memakai target sentuh ≥ 44 px di ponsel dan ≥ 40 px dari 768 px (uji).
 

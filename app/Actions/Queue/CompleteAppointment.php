@@ -15,6 +15,7 @@ class CompleteAppointment
     public function __construct(
         private readonly RecordAppointmentEvent $recordAppointmentEvent,
         private readonly EnsureSessionAllowsQueueAction $ensureSessionAllowsQueueAction,
+        private readonly EndServedSessionDelay $endServedSessionDelay,
     ) {}
 
     public function handle(Appointment $appointment, User $actor): Appointment
@@ -32,6 +33,7 @@ class CompleteAppointment
 
             $currentAppointment->update(['status' => AppointmentStatus::Completed]);
             $visit->update(['finished_at' => now('UTC')]);
+            $this->endServedSessionDelay->handle($session);
             if ($session->current_appointment_id === $currentAppointment->id) {
                 $session->current_appointment_id = null;
             }

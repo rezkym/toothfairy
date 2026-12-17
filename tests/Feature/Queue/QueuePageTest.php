@@ -91,6 +91,7 @@ it('QUEUE-01, DL-32, D-148: props halaman antrean lengkap, urut sort_order, hany
             'id' => $this->session->id, 'doctor_name' => 'drg. Rina', 'branch_name' => 'Cabang Utama', 'branch_timezone' => 'Asia/Jakarta',
             'starts_at' => '2036-11-10T01:00:00.000000Z', 'ends_at' => '2036-11-10T02:00:00.000000Z',
             'state' => 'open', 'state_label' => 'Dibuka', 'queue_version' => 9, 'now_serving_number' => 1,
+            'delay' => null, 'can_manage_delay' => true, 'delay_blocked_reason' => null, 'past_hours_unserved_count' => null,
         ])
         ->where('sessions', [[
             'id' => $this->session->id, 'doctor_name' => 'drg. Rina', 'branch_name' => 'Cabang Utama', 'branch_timezone' => 'Asia/Jakarta',
@@ -244,4 +245,37 @@ it('QUEUE-02, D-153: props reorder hanya memuat ID eligible urut sort_order lalu
     $this->session->update(['starts_at' => '2036-11-12 01:00:00', 'ends_at' => '2036-11-12 02:00:00']);
     $this->get('/staff/queue')->assertInertia(fn (Assert $page) => $page
         ->where('session', null)->where('reorder', ['enabled' => false, 'appointment_ids' => []]));
+});
+
+/*
+| Prop `delayForm` halaman antrean (domains/05-queue/backend.md §5; domains/03-schedule-sessions/spec.md §Jam praktik hari itu):
+| batas menit sesi terpilih dan ada tidaknya sesi berikutnya dokter itu hari ini yang boleh dioperasikan pengguna; null tanpa sesi.
+*/
+it('domains/05-queue/backend.md §5: delayForm memuat batas menit dan sesi berikutnya hanya pada halaman, bukan polling', function () {
+    ($this->makeRow)(AppointmentStatus::Registered, 1);
+
+    $props = $this->actingAs($this->staff)->get('/staff/queue?session_id='.$this->session->id)->assertOk()->inertiaProps();
+    expect($props['delayForm'])->toBe(['max_minutes' => 60, 'has_following_sessions' => false]);
+
+    ($this->makeSession)('2036-11-10 05:00:00', '2036-11-10 06:00:00');
+    $props = $this->get('/staff/queue?session_id='.$this->session->id)->assertOk()->inertiaProps();
+    expect($props['delayForm'])->toBe(['max_minutes' => 60, 'has_following_sessions' => true]);
+    $this->getJson('/polling/staff/sessions/'.$this->session->id.'/queue')->assertOk()->assertJsonMissingPath('delayForm');
+});
+
+it('D-711: has_following_sessions tidak menghitung sesi berikutnya di cabang yang tidak boleh dioperasikan pengguna', function () {
+    ($this->makeRow)(AppointmentStatus::Registered, 1);
+    $otherBranch = Branch::factory()->create(['timezone' => 'Asia/Jakarta']);
+    DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $otherBranch->id]);
+    ($this->makeSession)('2036-11-10 05:00:00', '2036-11-10 06:00:00', ['branch_id' => $otherBranch->id]);
+    $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create();
+
+    expect($this->actingAs($assistant)->get('/staff/queue?session_id='.$this->session->id)->assertOk()->inertiaProps()['delayForm']['has_following_sessions'])->toBeFalse()
+        ->and($this->actingAs($this->staff)->get('/staff/queue?session_id='.$this->session->id)->assertOk()->inertiaProps()['delayForm']['has_following_sessions'])->toBeTrue();
+});
+
+it('domains/05-queue/backend.md §5: tanpa sesi terpilih delayForm null', function () {
+    $this->session->delete();
+
+    $this->actingAs($this->staff)->get('/staff/queue')->assertOk()->assertInertia(fn (Assert $page) => $page->where('delayForm', null));
 });

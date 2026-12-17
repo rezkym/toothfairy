@@ -15,7 +15,7 @@ class SessionSummaryController extends Controller
     public function show(Request $request, AppointmentSession $session): JsonResponse
     {
         $session->load('currentAppointment');
-        $session->loadCount(['appointments as filled_capacity' => $this->filterConsumingCapacity(...)]);
+        $session->loadCount(['appointments as filled_capacity' => $this->filterConsumingCapacity(...), ...AppointmentSession::unservedCount()]);
 
         return response()->json((new SessionSummaryResource($session))->resolve($request));
     }

@@ -5,7 +5,27 @@ import { fileURLToPath } from 'node:url';
 
 import QRCode from 'qrcode';
 
+import { readCallbackConfig } from './callback-config.ts';
+import {
+    createDatabasePool,
+    ensureSchema,
+    readDatabaseConfig,
+} from './database.ts';
+import { createFinalReporter } from './final-reporter.ts';
+import {
+    errorClass,
+    findRoute,
+    parseJsonObject,
+    PHONE_FORMAT,
+    UUID_FORMAT,
+} from './http-routes.ts';
+import type { Route } from './http-routes.ts';
 import { maskPhone } from './mask-phone.ts';
+import { createMessageDispatcher } from './message-dispatcher.ts';
+import { createMessageStore } from './message-store.ts';
+import { createQueueRoutes } from './queue-routes.ts';
+import { MAIN_SESSION } from './session-key.ts';
+import { createSessionRoutes } from './session-routes.ts';
 import { verifySignature } from './signature.ts';
 import type { Log, WhatsappConnection } from './whatsapp-connection.ts';
 
@@ -19,10 +39,6 @@ const MAX_BODY_BYTES = 16 * 1024;
 const IDEMPOTENCY_TTL_MS = 10 * 60 * 1000;
 const SEND_TIMEOUT_MS = 20_000;
 const REQUEST_TIMEOUT_MS = 10_000;
-
-const PHONE_FORMAT = /^62\d{8,13}$/;
-const UUID_FORMAT =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const SEND_OTP_PATH = '/internal/messages/send-otp';
 const PAIRING_RESET_PATH = '/internal/pairing/reset';
@@ -47,6 +63,8 @@ export type ServerDeps = {
     log: Log;
     renderQr?: (qr: string) => Promise<string>;
     sendTimeoutMs?: number;
+    /** Rute antrean dan sesi; jalur rute lama di atas tetap diperiksa lebih dulu. */
+    routes?: readonly Route[];
 };
 
 export type Config =
@@ -102,10 +120,6 @@ export function readConfig(env: Record<string, string | undefined>): Config {
         port,
         host: rawHost === '' ? DEFAULT_HOST : rawHost,
     };
-}
-
-function errorClass(error: unknown): string {
-    return error instanceof Error ? error.name : 'unknown';
 }
 
 function writeJson(
@@ -210,19 +224,9 @@ function rejectSendOtp(
 }
 
 function parseSendOtp(rawBody: Buffer): ParsedSendOtp {
-    let parsed: unknown;
+    const parsed = parseJsonObject(rawBody);
 
-    try {
-        parsed = JSON.parse(rawBody.toString('utf8'));
-    } catch {
-        return rejectSendOtp(400, 'invalid_json');
-    }
-
-    if (
-        typeof parsed !== 'object' ||
-        parsed === null ||
-        Array.isArray(parsed)
-    ) {
+    if (parsed === null) {
         return rejectSendOtp(400, 'invalid_json');
     }
 
@@ -245,6 +249,15 @@ function parseSendOtp(rawBody: Buffer): ParsedSendOtp {
     return { ok: true, requestId, phone, message };
 }
 
+type RequestTarget = { path: string; legacy: boolean };
+
+/** Hanya rute lama yang menyertakan `state` pada 413 dan 500 umum. */
+function failureBody(target: RequestTarget, errorCode: string): unknown {
+    return target.legacy
+        ? { state: 'failed', error_code: errorCode }
+        : { error_code: errorCode };
+}
+
 export function createRequestHandler(
     deps: ServerDeps,
 ): (req: IncomingMessage, res: ServerResponse) => void {
@@ -255,6 +268,7 @@ export function createRequestHandler(
         log,
         renderQr = renderQrDataUrl,
         sendTimeoutMs = SEND_TIMEOUT_MS,
+        routes = [],
     } = deps;
     // Idempotensi in-memory (domains/12-whatsapp-service/spec.md §A. Keadaan sekarang (kode), butir 4.2): hanya sukses yang disimpan; kegagalan
     // melepas kunci karena percobaan ulang memakai request_id yang sama.
@@ -365,10 +379,15 @@ export function createRequestHandler(
     const handle = async (
         req: IncomingMessage,
         res: ServerResponse,
-        knownPath: { value: string },
+        target: RequestTarget,
     ): Promise<void> => {
-        const path = (req.url ?? '').split('?')[0] ?? '';
-        const expectedMethod = ROUTES.get(path);
+        const url = req.url ?? '';
+        const queryStart = url.indexOf('?');
+        const path = queryStart === -1 ? url : url.slice(0, queryStart);
+        const legacyMethod = ROUTES.get(path);
+        const match =
+            legacyMethod === undefined ? findRoute(routes, path) : null;
+        const expectedMethod = legacyMethod ?? match?.route.method;
 
         if (expectedMethod === undefined) {
             writeJson(res, 404, { error_code: 'not_found' });
@@ -376,7 +395,9 @@ export function createRequestHandler(
             return;
         }
 
-        knownPath.value = path;
+        // Pola jalur, bukan nilai yang dikirim, yang masuk log.
+        target.path = match?.route.pattern ?? path;
+        target.legacy = match === null;
 
         if (req.method !== expectedMethod) {
             writeJson(
@@ -392,12 +413,9 @@ export function createRequestHandler(
         const rawBody = await readBody(req);
 
         if (rawBody === 'too_large') {
-            writeJson(
-                res,
-                413,
-                { state: 'failed', error_code: 'payload_too_large' },
-                { Connection: 'close' },
-            );
+            writeJson(res, 413, failureBody(target, 'payload_too_large'), {
+                Connection: 'close',
+            });
             res.once('finish', () => {
                 req.destroy();
             });
@@ -411,11 +429,29 @@ export function createRequestHandler(
             signature: singleHeader(req, 'x-signature'),
             rawBody,
             nowSeconds: Math.floor(nowMs() / 1000),
+            // Rute baru: metode dan jalur mentah seperti diterima [D-751].
+            request: target.legacy
+                ? null
+                : { method: req.method ?? '', path: url },
         });
 
         if (!signed) {
-            log('warn', 'signature_rejected', { path });
+            log('warn', 'signature_rejected', { path: target.path });
             writeJson(res, 401, { error_code: 'invalid_signature' });
+
+            return;
+        }
+
+        if (match !== null) {
+            const response = await match.route.handle({
+                params: match.params,
+                query: new URLSearchParams(
+                    queryStart === -1 ? '' : url.slice(queryStart + 1),
+                ),
+                rawBody,
+            });
+
+            writeJson(res, response.status, response.body);
 
             return;
         }
@@ -480,25 +516,22 @@ export function createRequestHandler(
 
     return (req, res) => {
         const startedAt = nowMs();
-        const knownPath = { value: 'unknown' };
+        const target: RequestTarget = { path: 'unknown', legacy: false };
 
         res.on('finish', () => {
             log('info', 'request', {
                 method: req.method ?? '',
-                path: knownPath.value,
+                path: target.path,
                 status: res.statusCode,
                 duration_ms: nowMs() - startedAt,
             });
         });
 
-        handle(req, res, knownPath).catch((error: unknown) => {
+        handle(req, res, target).catch((error: unknown) => {
             log('error', 'request_failed', { error_class: errorClass(error) });
 
             if (!res.headersSent) {
-                writeJson(res, 500, {
-                    state: 'failed',
-                    error_code: 'internal_error',
-                });
+                writeJson(res, 500, failureBody(target, 'internal_error'));
             }
         });
     };
@@ -529,12 +562,34 @@ const consoleLog: Log = (level, event, fields) => {
     }
 };
 
+function rejectConfig(errorCode: string): void {
+    consoleLog('error', 'config_invalid', { error_code: errorCode });
+    process.exitCode = 1;
+}
+
 async function main(): Promise<void> {
     const config = readConfig(process.env);
 
     if (!config.ok) {
-        consoleLog('error', 'config_invalid', { error_code: config.errorCode });
-        process.exitCode = 1;
+        rejectConfig(config.errorCode);
+
+        return;
+    }
+
+    // D-740: tanpa konfigurasi database yang sah service menolak menyala.
+    const databaseConfig = readDatabaseConfig(process.env);
+
+    if (!databaseConfig.ok) {
+        rejectConfig(databaseConfig.errorCode);
+
+        return;
+    }
+
+    // Tanpa alamat laporan, hasil kiriman tidak pernah sampai ke aplikasi (D-747).
+    const callbackConfig = readCallbackConfig(process.env);
+
+    if (!callbackConfig.ok) {
+        rejectConfig(callbackConfig.errorCode);
 
         return;
     }
@@ -545,8 +600,51 @@ async function main(): Promise<void> {
     // Baileys baru dimuat setelah konfigurasi lolos; test server tidak memuatnya.
     const { startWhatsappConnection } =
         await import('./whatsapp-connection.ts');
-    const connection = startWhatsappConnection({
-        authDir: fileURLToPath(new URL('../storage/auth', import.meta.url)),
+    const { createSessionRegistry } = await import('./session-registry.ts');
+    // Banyak sesi: storage/auth/<kunci>/ (domains/12-whatsapp-service/spec.md §4.10).
+    const registry = createSessionRegistry({
+        rootDir: fileURLToPath(new URL('../storage/auth', import.meta.url)),
+        log: consoleLog,
+        startConnection: startWhatsappConnection,
+    });
+
+    // Sesi versi lama gagal dipindah (D-742): log session_migration_failed sudah
+    // ditulis; tanpa koneksi, server HTTP, maupun dispatcher.
+    if (!(await registry.start()).ok) {
+        process.exitCode = 1;
+
+        return;
+    }
+
+    // Rute lama memakai objek koneksi main yang sama, juga setelah reset dan hapus sesi.
+    const connection = registry.get(MAIN_SESSION);
+
+    if (connection === null) {
+        throw new Error('main session missing after registry start');
+    }
+
+    // Pool tidak menyambung sampai dipakai: database mati tidak menahan server
+    // HTTP dan jalur OTP lama; dispatcher mencoba menyambung lagi sendiri (D-740).
+    const pool = createDatabasePool(databaseConfig.config);
+    const store = createMessageStore(pool);
+    const dispatcher = createMessageDispatcher({
+        store,
+        prepare: async () => {
+            await ensureSchema(pool);
+            await store.failInterrupted(Date.now());
+        },
+        // Daftar sesi sudah dimuat (registry.start di atas) sebelum dispatcher
+        // menyala: pesan cabang yang sesinya tersimpan tidak ditutup (D-743).
+        getConnection: (sender) => registry.get(sender),
+        nowMs: () => Date.now(),
+        log: consoleLog,
+    });
+    const reporter = createFinalReporter({
+        store,
+        prepare: () => ensureSchema(pool),
+        url: callbackConfig.url,
+        secret: config.secret,
+        nowMs: () => Date.now(),
         log: consoleLog,
     });
     const server = createServer({
@@ -554,24 +652,60 @@ async function main(): Promise<void> {
         connection,
         nowMs: () => Date.now(),
         log: consoleLog,
+        routes: [
+            ...createQueueRoutes({
+                store,
+                hasSession: (key) => registry.get(key) !== null,
+                wake: () => {
+                    dispatcher.wake();
+                },
+                nowMs: () => Date.now(),
+                log: consoleLog,
+            }),
+            ...createSessionRoutes({
+                registry,
+                renderQr: renderQrDataUrl,
+                log: consoleLog,
+            }),
+        ],
     });
+
+    let stopping: Promise<void> | null = null;
+    const stop = (): Promise<void> => {
+        stopping ??= (async () => {
+            server.close();
+            server.closeIdleConnections();
+            await Promise.all([dispatcher.stop(), reporter.stop()]);
+            await registry.stop();
+
+            try {
+                await pool.end();
+            } catch (error) {
+                consoleLog('error', 'database_close_failed', {
+                    error_class: errorClass(error),
+                });
+            }
+        })();
+
+        return stopping;
+    };
 
     server.on('error', (error) => {
         consoleLog('error', 'server_failed', {
             error_class: errorClass(error),
         });
         process.exitCode = 1;
-        void connection.stop();
+        void stop();
     });
     server.listen(config.port, config.host, () => {
         consoleLog('info', 'server_started', { port: config.port });
     });
+    dispatcher.start();
+    reporter.start();
 
     const shutdown = (signal: string): void => {
         consoleLog('info', 'shutdown', { signal });
-        server.close();
-        server.closeIdleConnections();
-        void connection.stop().then(() => {
+        void stop().then(() => {
             process.exit(0);
         });
     };

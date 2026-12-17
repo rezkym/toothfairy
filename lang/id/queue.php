@@ -32,6 +32,21 @@ return [
     'order_attribute' => 'urutan antrean',
     'appointment_attribute' => 'pendaftaran',
 
+    // D-714, domains/05-queue/backend.md §7: pesan tolak dan toast jadwal mundur (petugas).
+    'delay' => [
+        'minutes' => 'Jadwal mundur diisi dengan bilangan bulat, sedikitnya 1 menit.',
+        'minutes_max' => 'Jadwal mundur maksimal :max menit, sepanjang jam praktik hari itu.',
+        'reason' => 'Pilih alasan jadwal mundur.',
+        'note_required' => 'Catatan wajib diisi bila alasannya Lainnya.',
+        'no_patient' => 'Belum ada pasien di sesi ini.',
+        'outside_session_day' => 'Jadwal mundur hanya dapat dipasang pada hari sesi.',
+        'inactive' => 'Jadwal mundur sesi ini sudah tidak aktif.',
+        'saved' => 'Jadwal mundur disimpan.',
+        'saved_with_following' => 'Jadwal mundur disimpan untuk sesi ini dan :count sesi berikutnya.',
+        'following_skipped' => ' :skipped sesi berikutnya dilewati karena belum ada pasien atau :minutes menit melebihi jam praktiknya.',
+        'removed' => 'Jadwal mundur dihapus.',
+    ],
+
     // D-312 U3 (3), domains/08-assistant-calendar/backend.md §7: alasan tombol "Selesai" nonaktif di panel detail kalender asisten.
     'calendar' => [
         // domains/08-assistant-calendar/backend.md §7: alasan wizard pemeriksaan tidak aktif.

@@ -11,7 +11,7 @@ Berkas tambahan dari [README.md](README.md) (pola pemecahan berkas melewati seki
 
 ## Daftar istilah
 
-Jumlah baris: 307.
+Jumlah baris: 309.
 
 | Istilah | Jenis | Definisi di |
 |---|---|---|
@@ -101,6 +101,7 @@ Jumlah baris: 307.
 | `Gender` | enum | [01-auth-account/spec 6. Istilah & enum](domains/01-auth-account/spec.md#6-istilah--enum) |
 | Grafik rahang | istilah | [07-odontogram/spec 6.9 Istilah tampilan odontogram](domains/07-odontogram/spec.md#69-istilah-tampilan-odontogram) |
 | Grup menu / judul grup | istilah navigasi | [design/03-layout-navigation Istilah navigasi](design/03-layout-navigation.md#istilah-navigasi) |
+| Hari sesi | istilah | [05-queue/spec 4. Aturan bisnis, Hari sesi dan sesi Dibatalkan](domains/05-queue/spec.md#hari-sesi-dan-sesi-dibatalkan) |
 | `healthy` | nilai kondisi gigi bawaan | [07-odontogram/spec 6.7 Kondisi gigi bawaan](domains/07-odontogram/spec.md#67-kondisi-gigi-bawaan-seed-tooth_conditions) |
 | `implant` | nilai kondisi gigi bawaan | [07-odontogram/spec 6.7 Kondisi gigi bawaan](domains/07-odontogram/spec.md#67-kondisi-gigi-bawaan-seed-tooth_conditions) |
 | `in_service` | nilai `AppointmentStatus` | [04-booking/spec `AppointmentStatus`](domains/04-booking/spec.md#appointmentstatus-appointmentsstatus) |

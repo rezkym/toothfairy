@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\WhatsappDeliveryState;
+use App\Enums\WhatsappMessageKind;
 use App\Models\OtpChallenge;
 use App\Models\WhatsappDeliveryAttempt;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -15,6 +16,8 @@ class WhatsappDeliveryAttemptFactory extends Factory
     {
         return [
             'otp_challenge_id' => OtpChallenge::factory(),
+            'kind' => WhatsappMessageKind::Otp,
+            'sender' => 'main',
             'request_id' => fake()->uuid(),
             'attempt_number' => 1,
             'delivery_state' => WhatsappDeliveryState::Queued,

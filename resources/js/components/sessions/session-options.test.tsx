@@ -6,6 +6,7 @@ import {
     branchOptions,
     isAffected,
     filledText,
+    pastPracticeHoursText,
     formatSessionDate,
     formatSessionTime,
     SESSION_STATE_TONE,
@@ -154,5 +155,17 @@ describe('isAffected (D-103, D-104)', () => {
     it('true hanya bila daftar terdampak tidak kosong', () => {
         expect(isAffected({ affected_appointments: [affected] })).toBe(true);
         expect(isAffected({ affected_appointments: [] })).toBe(false);
+    });
+});
+
+// domains/05-queue/ui.md §2 (kalimat tanda "Melewati jam praktik"), domains/05-queue/spec.md §Lewat jam praktik, D-523, D-781: satu kalimat, angka dari server.
+describe('pastPracticeHoursText (D-523, D-781)', () => {
+    it('kalimat tanda menyebut jumlah pasien yang belum dilayani', () => {
+        expect(pastPracticeHoursText(3)).toBe(
+            'Melewati jam praktik, 3 pasien belum dilayani',
+        );
+        expect(pastPracticeHoursText(12)).toBe(
+            'Melewati jam praktik, 12 pasien belum dilayani',
+        );
     });
 });

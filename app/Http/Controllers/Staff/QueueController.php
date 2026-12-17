@@ -41,6 +41,7 @@ class QueueController extends Controller
             ...$queueData->buildProps($request, $session),
             'sessions' => QueueSessionOptionResource::collection($options)->resolve($request),
             'filters' => ['session_id' => $session?->id],
+            'delayForm' => $queueData->delayForm($request, $session),
         ]);
     }
 

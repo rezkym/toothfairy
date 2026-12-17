@@ -44,8 +44,8 @@ Aturan tambahan:
 
 - Nama pasien selalu disebut di kartu, baris, notifikasi, dan toast yang menyangkut pasien, terutama di akun keluarga, agar anggota keluarga tidak tertukar. Contoh: "Pendaftaran Siti Aminah disetujui. Nomor antrean 7." (`lang/id/appointments.php:13`).
 - Efisien untuk petugas: informasi penting di baris pertama, aksi utama di posisi tetap ([03-layout-navigation.md](03-layout-navigation.md) §Header halaman).
-- **Nada teks jadwal mundur** (aturan disetujui, belum di kode): tenang, tanpa menyalahkan siapa pun, dan tanpa alasan kepada pasien; pasien hanya diberi tahu perkiraan mundur dan ucapan terima kasih. Teks persis tiap layar milik domain pemilik dan tidak ditulis di sini: halaman antrean dan kartu pasien (kalimat baku untuk pasien: [05-queue/ui.md](../domains/05-queue/ui.md) §4) [05-queue/ui.md](../domains/05-queue/ui.md) dan [04-booking/ui.md](../domains/04-booking/ui.md); pesan WhatsApp [09-notifications/spec.md](../domains/09-notifications/spec.md) §4.6; kalender asisten [08-assistant-calendar/ui.md](../domains/08-assistant-calendar/ui.md). Aturan jadwal mundur: [03-schedule-sessions/spec.md](../domains/03-schedule-sessions/spec.md).
-- Tidak ada istilah Inggris di teks tampak. Pengecualian hanya kata yang sudah umum: "password". Label "Check-in" (`resources/js/components/queue/queue-options.ts:88`, `resources/js/components/assistant-calendar/panels/panel-text.ts:44`) dan "Daftar walk-in" (`resources/js/components/nav-items.ts:80`, `resources/js/pages/staff/patients/index.tsx:54`) dicatat sebagai label yang dipakai kode sekarang, bukan pengecualian. Nama aksesibel juga berbahasa Indonesia. Keadaan kode sekarang yang menyimpang: nama aksesibel dan judul "Toggle sidebar" pada `SidebarRail` (`resources/js/components/ui/sidebar.tsx:324,327`) dan label tombol tutup toast bawaan Sonner (§8, §18).
+- **Nada teks jadwal mundur** (teks di layar sudah ada, PK-30; pesan WhatsApp aturan disetujui, belum di kode): tenang, tanpa menyalahkan siapa pun, dan tanpa alasan kepada pasien; pasien hanya diberi tahu perkiraan mundur dan ucapan terima kasih. Teks persis tiap layar milik domain pemilik dan tidak ditulis di sini: halaman antrean dan kartu pasien (kalimat baku untuk pasien: [05-queue/ui.md](../domains/05-queue/ui.md) §4) [05-queue/ui.md](../domains/05-queue/ui.md) dan [04-booking/ui.md](../domains/04-booking/ui.md); pesan WhatsApp [09-notifications/spec.md](../domains/09-notifications/spec.md) §4.6; kalender asisten [08-assistant-calendar/ui.md](../domains/08-assistant-calendar/ui.md). Aturan jadwal mundur: [03-schedule-sessions/spec.md](../domains/03-schedule-sessions/spec.md).
+- Tidak ada istilah Inggris di teks tampak. Pengecualian hanya kata yang sudah umum: "password". Label "Check-in" (`resources/js/components/queue/queue-options.ts:126`, `resources/js/components/assistant-calendar/panels/panel-text.ts:47`) dan "Daftar walk-in" (`resources/js/components/nav-items.ts:80`, `resources/js/pages/staff/patients/index.tsx:54`) dicatat sebagai label yang dipakai kode sekarang, bukan pengecualian. Nama aksesibel juga berbahasa Indonesia. Keadaan kode sekarang yang menyimpang: nama aksesibel dan judul "Toggle sidebar" pada `SidebarRail` (`resources/js/components/ui/sidebar.tsx:324,327`) dan label tombol tutup toast bawaan Sonner (§8, §18).
 
 ## 3. Aturan bahasa
 
@@ -102,6 +102,7 @@ Tombol berisi **kata kerja + objek** bila objeknya tidak jelas dari konteks ("Ba
 | Jumlah baris per halaman dan rentang | Baris per halaman · "1–10 dari 46" | Tampilkan N entri, Page size |
 | Filter pilihan di bar atas | "{label}: {nilai}" di pemicu, mis. "Dokter: Semua" | Label terpisah di atas pemicu |
 | Pemilih tanggal di halaman daftar | "Tanggal: {nilai}", pilihan cepat, "Hapus tanggal" (§7) | "Reset tanggal"; frasa "Pilih tanggal" pada tombol filter |
+| Isian tanggal formulir | Kosong "Pilih tanggal", nilai `d MMM yyyy`, "Hapus tanggal" (§7) | "Reset tanggal"; tanggal diketik |
 | Teks panjang di sel | Tampilkan selengkapnya · Tampilkan lebih sedikit | Selengkapnya, Lihat semua |
 | Unduh berkas yang sudah ada (lampiran) | Unduh, nama aksesibel "Unduh {nama berkas}" (`resources/js/components/medical-files/medical-file-list.tsx:76–86`, `patient-medical-file-table.tsx:69–78`) | Download, Ekspor |
 | Hasil yang dibuat sistem (laporan) | Ekspor PDF · Ekspor Excel (XLSX) · Ekspor CSV (`resources/js/components/reports/report-export-menu.tsx:17–19`) | Download, Unduh |
@@ -167,7 +168,7 @@ Kotak pilih hanya ada di Persetujuan dan Antrean (aksi massal), nama barisnya na
 | Nama aksesibel indikator memuat di kolom cari | Memuat hasil (`resources/js/components/search-field.tsx:92`) |
 | Pemicu filter pilihan | {label}: {nilai}, mis. "Dokter: Semua", "Cabang: Semua", "Role: Semua", "Jenis log: Semua", "Status: Semua", "Sumber: Semua" |
 | Nilai "semua" di pemicu | Semua |
-| Pilihan pertama di daftar filter (`allLabel` diisi tiap halaman, `data-table-filter-select.tsx:33`) | Semua dokter · Semua cabang (`approval-filters.tsx:66,93`, `session-filters.tsx:115,142`, `report-filters.tsx:212,231`) · Semua role (`admin/user-filters.tsx:50`) · Semua jenis log (`admin/audit-log-filters.tsx:57`) · Semua status · Semua sumber (`reports/report-filters.tsx:250,260`) |
+| Pilihan pertama di daftar filter (`allLabel` diisi tiap halaman, `data-table-filter-select.tsx:34`) | Semua dokter · Semua cabang (`approval-filters.tsx:66,93`, `session-filters.tsx:115,142`, `report-filters.tsx:212,231`) · Semua role (`admin/user-filters.tsx:50`) · Semua jenis log (`admin/audit-log-filters.tsx:57`) · Semua status · Semua sumber (`reports/report-filters.tsx:250,260`) |
 | Rentang di kiri baris bawah | 1–10 dari 46 (halaman kosong atau di luar batas: "0 dari 46") |
 | Label pilihan jumlah baris | Baris per halaman; pilihan 10, 20, 25, 30, 40, 50 ada di `resources/js/components/data-table/data-table-per-page.tsx:41` |
 | Nama aksesibel tombol paginasi (ikon « ‹ › », tanpa teks tampak) | Ke halaman pertama · Ke halaman sebelumnya · Ke halaman berikutnya · Ke halaman terakhir |
@@ -181,7 +182,7 @@ Pencarian Data Table otomatis; dua tombol "Cari" manual di walk-in (pasien dan a
 
 ## 7. Teks pemilih tanggal
 
-Komponen: `DateRangeFilter` (`resources/js/components/date-range-filter.tsx`) dan `DatePickerFilter` (`resources/js/components/date-picker-filter.tsx`); perilaku: [04-components/04-data-table.md](04-components/04-data-table.md) §Pemilih tanggal.
+Komponen: `DateRangeFilter` (`resources/js/components/date-range-filter.tsx`) dan `DatePickerFilter` (`resources/js/components/date-picker-filter.tsx`); perilaku: [04-components/04-data-table.md](04-components/04-data-table.md) §Pemilih tanggal. Isian tanggal formulir `DateField` (`resources/js/components/date-field.tsx`): [04-components/01-buttons-forms.md](04-components/01-buttons-forms.md) §9.
 
 | Elemen | Teks |
 |---|---|
@@ -192,8 +193,15 @@ Komponen: `DateRangeFilter` (`resources/js/components/date-range-filter.tsx`) da
 | Pilihan cepat satu tanggal (Persetujuan, Sesi) | Hari ini · Besok |
 | Tombol di bawah kalender (hanya bila ada nilai dan filter tidak wajib) | Hapus tanggal |
 | Kalimat bantuan setelah tanggal pertama diklik | Pilih tanggal akhir, atau klik tanggal yang sama untuk satu hari. |
+| Isian tanggal formulir (`DateField`): teks tombol tanpa nilai | Pilih tanggal |
+| Isian tanggal formulir: teks tombol berisi nilai | `d MMM yyyy`, mis. 11 Nov 2036 |
+| Isian tanggal formulir: tombol di bawah kalender (hanya bila isian tidak wajib dan ada nilai) | Hapus tanggal |
+| Dropdown bulan dan tahun kalender tanggal lahir | Pilih bulan · Pilih tahun |
+| Isian jam formulir (`TimeInput`): teks saat kosong | --.-- |
+| Isian jam formulir: teks berisi nilai | `HH.mm` 24 jam, mis. 14.30 (§15.1) |
 
-- **Larangan frasa "Pilih tanggal" hanya untuk tombol filter tanggal di halaman daftar** (pemicu memakai "Tanggal: {nilai}"). Frasa itu tidak dilarang pada nama aksesibel grup pilihan di alur pendaftaran (§4).
+- Isian "Tanggal lahir (opsional)" di akun pasien (Tambah anggota keluarga dan Lengkapi identitas) memakai `DateField` dengan teks yang sama dengan untuk petugas: tombol bertuliskan "Pilih tanggal" saat kosong dan pengosongnya "Hapus tanggal".
+- **Larangan frasa "Pilih tanggal" hanya untuk tombol filter tanggal di halaman daftar** (pemicu memakai "Tanggal: {nilai}"). Frasa itu tidak dilarang pada nama aksesibel grup pilihan di alur pendaftaran (§4) dan dipakai sebagai teks kosong isian tanggal formulir.
 - Format rentang: `formatCalendarRange` (`resources/js/lib/format-date.ts:344–355`).
 - Format bulan pendek di dropdown kalender: **belum diterapkan di kode; pekerjaan terpisah, lihat [../09-open-items.md](../09-open-items.md):** aturan yang disetujui memusatkan format bulan tampak di `resources/js/lib/format-date.ts`; keadaan kode sekarang `resources/js/components/ui/calendar.tsx:35–39` membentuknya langsung dengan `toLocaleString("id-ID", { month: "short" })`. Pembantu `formatMonthShort` sudah ada di `resources/js/lib/format-date.ts:72` dan dipakai kartu tanggal di sheet ringkasan pendaftaran (`resources/js/components/booking/booking-summary-sheet.tsx:179`) dan panel riwayat kunjungan kalender (`resources/js/components/assistant-calendar/panels/visit-history-panel.tsx:128`). Tampilan tidak berubah. Cakupan aturan format tanggal: §15.
 
@@ -305,7 +313,7 @@ Semua tanggal dan jam dikonversi ke **zona cabang** (`branch_timezone` dari Reso
 | Tanggal lengkap | `EEEE, d MMMM yyyy` (locale `id`) | Selasa, 10 November 2026 | `formatLongDate`, `formatLongCalendarDate` (`format-date.ts:7,44`) |
 | Tanggal ringkas (tabel) | `d MMM yyyy` | 10 Nov 2026 | `formatShortDate`, `formatShortDateInZone` (`:21,31`) |
 | Nama hari singkat + angka tanggal (header kolom kalender) | `EEE d` | Sel 10 | `formatWeekdayShort` (`:57`, hanya nama hari "Sel") + `formatDayOfMonth` (`:62`, hanya angka "10"), digabung di `resources/js/components/assistant-calendar/column-header.tsx:57`; strip tanggal pendaftaran menampilkan keduanya terpisah (`resources/js/components/booking/date-strip.tsx:291,306`) |
-| Jam | 24 jam, pemisah titik | 08.00 | `formatTime` (`:90`) |
+| Jam | 24 jam, pemisah titik; isian jam formulir memakai format yang sama, kosongnya "--.--" ([04-components/01-buttons-forms.md](04-components/01-buttons-forms.md) §9) | 08.00 | `formatTime` (`:90`) |
 | Jam + zona | `HH.mm` + singkatan zona | 08.10 WIB | `formatTimeWithZone` (`:95`) |
 | Rentang sesi | `HH.mm–HH.mm` + singkatan zona | 08.00–12.00 WIB | `formatTimeRange` (`:202`) |
 | Tanggal + jam | `d MMM yyyy, HH.mm` | 9 Nov 2026, 14.32 | `formatDateTime` (`:130`) |
@@ -320,7 +328,7 @@ Semua tanggal dan jam dikonversi ke **zona cabang** (`branch_timezone` dari Reso
 
 ### 15.2 Cakupan aturan format tanggal
 
-Aturan di atas berlaku untuk **tanggal dan jam yang dibaca pengguna**. Di luar cakupan: atribut internal komponen (mis. `data-day` di `calendar.tsx:194`), kunci tanggal internal (`queue-today.ts:17–24`, `session-options.ts:107–121`), dan pemisah ribuan pada laporan dan skala odontogram (format angka tersendiri, §15.3). Format bulan pendek di dropdown kalender kit: §7 (belum diterapkan di kode; pekerjaan terpisah).
+Aturan di atas berlaku untuk **tanggal dan jam yang dibaca pengguna**. Di luar cakupan: atribut internal komponen (mis. `data-day` di `calendar.tsx:194`), kunci tanggal internal (`queue-today.ts:24–31`, `session-options.ts:107–121`), dan pemisah ribuan pada laporan dan skala odontogram (format angka tersendiri, §15.3). Format bulan pendek di dropdown kalender kit: §7 (belum diterapkan di kode; pekerjaan terpisah).
 
 ### 15.3 Angka, nomor antrean, nomor HP
 
@@ -376,7 +384,8 @@ Butir di bawah ini terbuka; tidak diputuskan di dokumen ini. Nomor OQ ada di [..
 
 ## Keputusan & alasan
 
-- D-524 — teks jadwal mundur di semua layar (petugas, kalender asisten, pasien, layar antrean umum) tenang dan tanpa menyalahkan, tanpa alasan kepada pasien. Teks persis tiap layar di domain pemilik; kalimat pasien ditetapkan D-703 di 05-queue/spec.md.
+- D-765 — Isian Tanggal lahir di akun pasien bertuliskan "Pilih tanggal" saat kosong dan tombol pengosongnya "Hapus tanggal", sama dengan teks untuk petugas; alasan: keputusan user 17 Des 2026.
+- D-524 — teks jadwal mundur di semua layar (petugas, kalender asisten, pasien) tenang dan tanpa menyalahkan, tanpa alasan kepada pasien. Teks persis tiap layar di domain pemilik; kalimat pasien ditetapkan D-703 di 05-queue/spec.md (disesuaikan D-797).
 - D-430 — dokumen memakai satu kutipan lengkap teks netral seperti di aplikasi; versi pendek dihapus.
 - D-431 — istilah baku untuk pasien adalah "Kode OTP"; alasan user: "Selalu gunakan Kode OTP (kuncinya ada di kata OTP) karena itu sudah menjadi bahasa yang dipahami oleh user". Panduan bahasa yang diubah; layar dan test tetap.
 - D-433 — judul tab mengikuti `APP_NAME` (sesuai kode); cadangan nama "Laravel" yang ganda dihapus di pekerjaan kode terpisah.

@@ -85,8 +85,8 @@ Hanya `danger` diumumkan segera (`role="alert"`); yang lain `role="status"` (`al
 | Tempat | Susunan | Kelas |
 |---|---|---|
 | Dashboard petugas (`pages/staff/dashboard.tsx:135–153`) | label di dalam cip putih (`rounded-lg bg-card px-2.5 py-1 text-xs font-semibold shadow-xs`) di kiri atas; angka rata kanan `text-3xl font-semibold tracking-tight tabular-nums`; `Card` `gap-3 border-0 bg-muted p-3 md:p-4` | grid `grid-cols-2 gap-3 md:grid-cols-4 md:gap-4` |
-| Antrean petugas (`pages/staff/queue/show.tsx:381–396`) | label `text-sm text-muted-foreground` di atas angka `text-2xl font-bold tabular-nums`; `Card` `gap-0 border-0 bg-muted p-4` | grid `grid-cols-2 gap-3 md:grid-cols-4` |
-| Laporan (`pages/staff/reports/index.tsx:175–211`) | sama dengan antrean petugas; `Card` memakai `max-md:last:odd:col-span-2` (`:204`) sehingga kartu ganjil terakhir melebar dua kolom di ponsel; angka diformat `toLocaleString('id-ID')` | dua grup: "Pendaftaran" (lima kartu) `grid-cols-2 gap-3 md:gap-4` ditambah `md:grid-cols-5` (`:109–114,199`) dan "Pasien" (dua kartu) `grid-cols-2 gap-3 md:gap-4` (`:116–121,199`) |
+| Antrean petugas (`pages/staff/queue/show.tsx:561–576`) | label `text-sm text-muted-foreground` di atas angka `text-2xl font-bold tabular-nums`; `Card` `gap-0 border-0 bg-muted p-4` | grid `grid-cols-2 gap-3 md:grid-cols-4` |
+| Laporan (`pages/staff/reports/index.tsx:229–271`) | sama dengan antrean petugas; `Card` memakai `max-md:last:odd:col-span-2` (`:257`) sehingga kartu ganjil terakhir melebar dua kolom di ponsel; angka diformat `toLocaleString('id-ID')` | tiga grup: "Pendaftaran" (lima kartu) `grid-cols-2 gap-3 md:gap-4` ditambah `md:grid-cols-5` (`:159–164,252`), "Pasien" (dua kartu) `grid-cols-2 gap-3 md:gap-4` (`:165–170,252`), dan "Waktu praktik" (empat kartu) `grid-cols-2 gap-3 md:gap-4` ditambah `md:grid-cols-4` di baris sendiri, sehingga di 390 px dua baris berisi dua kartu dan mulai 768 px satu baris (`:172–177,252`) |
 
 Gaya angka (30 px/600 pada dashboard vs 24 px/700 pada laporan dan antrean) belum diseragamkan: [../../09-open-items.md](../../09-open-items.md#oq-126).
 
@@ -191,7 +191,7 @@ Garis kiri 4 px baris ringkasan pasien memakai peta pendamping `APPOINTMENT_TONE
 | Status | Nilai → tone | Sumber di kode |
 |---|---|---|
 | Sesi (`SessionState`) | `open` success · `closed` neutral · `cancelled` danger | `sessions/session-options.ts:53–60` |
-| Kartu sesi (hitungan, bukan enum) | "Selesai" neutral · "Penuh" neutral · "Sedang berjalan" brand; prioritas: ditutup/dibatalkan (label server) > Selesai > Penuh > Sedang berjalan | `booking/session-card.tsx:40–66` |
+| Kartu sesi (hitungan, bukan enum) | "Selesai" neutral · "Penuh" neutral · "Sedang berjalan" brand; prioritas: ditutup/dibatalkan (label server) > Selesai > Penuh > Sedang berjalan | `booking/session-card.tsx:45–71` |
 | Penugasan asisten | `pending_configuration` warning · `active` success · `revoked` neutral | `assistants/assistant-options.ts:29–33` |
 | Undangan asisten | `pending` warning · `accepted` success · `expired` neutral · `revoked` neutral | `assistants/assistant-options.ts:34–39` |
 | Delegasi | `active` success · `expired` neutral · `revoked` neutral | `delegations/delegation-options.ts:28–35` |

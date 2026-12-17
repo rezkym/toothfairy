@@ -32,7 +32,7 @@ Berkas ini hanya indeks dan aturan lintas-komponen. Definisi, anatomi, varian, t
 | PasswordInput, isian nomor HP dan OTP | [01](01-buttons-forms.md) §7 |
 | SearchField | [01](01-buttons-forms.md) §8 |
 | DatePickerFilter, DateRangeFilter, Kalender | [04](04-data-table.md) §Pemilih tanggal |
-| Isian tanggal dan jam formulir | [01](01-buttons-forms.md) §9 |
+| DateField, SingleDateCalendar, TimeInput (isian tanggal dan jam formulir) | [01](01-buttons-forms.md) §9 |
 | TextLink | [01](01-buttons-forms.md) §10 |
 | RowOpenButton | [03](03-tables-lists.md) §Aksi baris |
 | ExpandableText | [03](03-tables-lists.md) §Tampilkan selengkapnya |
@@ -88,7 +88,7 @@ Komponen yang dipakai di satu domain atau logikanya khusus domain dijelaskan di 
 - Tanpa nilai mentah (heks, piksel, atau kelas arbitrer). Warna, radius, bayangan, gradasi, dan efek kaca hanya lewat token. Tanpa `dark:`. Warna aksi utama adalah `primary`.
 - Varian dibuat dengan `cva`; jenis varian yang dirender dibaca test lewat atribut `data-variant` atau `data-tone` (bagian 7).
 - Kata baku dan format tanggal: [../05-ux-writing.md](../05-ux-writing.md). Ukuran sentuh, kontras, dan fokus: [../06-accessibility.md](../06-accessibility.md).
-- Notasi ukuran: nilai berbasis skala atau token bernama; kelas `grid-cols-[…]` berumus dipakai hanya bila menyatakan rasio atau rumus ukuran yang tidak dapat dinyatakan kelas standar; bila kelas grid standar memberi tata letak setara, pakai kelas standar. Contoh bentuk berumus di kode saat ini: `appointments/queue-today-card.tsx:27` (`text-[length:--spacing(8)]`), `odontogram/tooth-inspector-levels.tsx:227` (`grid-cols-[1fr_2fr]`), `odontogram/tooth-detail-line-guide.tsx:172`. Aturan notasi lengkap ada di [../02-design-tokens.md](../02-design-tokens.md).
+- Notasi ukuran: nilai berbasis skala atau token bernama; kelas `grid-cols-[…]` berumus dipakai hanya bila menyatakan rasio atau rumus ukuran yang tidak dapat dinyatakan kelas standar; bila kelas grid standar memberi tata letak setara, pakai kelas standar. Contoh bentuk berumus di kode saat ini: `appointments/queue-today-card.tsx:28` (`text-[length:--spacing(8)]`), `odontogram/tooth-inspector-levels.tsx:227` (`grid-cols-[1fr_2fr]`), `odontogram/tooth-detail-line-guide.tsx:172`. Aturan notasi lengkap ada di [../02-design-tokens.md](../02-design-tokens.md).
 
 ## 5. Keadaan interaksi
 

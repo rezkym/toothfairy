@@ -65,7 +65,7 @@ ID lama dipertahankan. Kolom "Diuji di" menaut ke [tests.md](tests.md).
 | REPORT-02 | Laporan per hari, minggu, bulan; tanggal atau rentang dapat dipilih. | Terpenuhi | tests.md §1 TC-35 |
 | REPORT-03 | Filter cabang, dokter, tanggal, status, sumber; lingkup diperiksa saat filter dan ekspor. | Terpenuhi | tests.md §1 TC-35 |
 | REPORT-04 | Metrik terdaftar, selesai, dibatalkan, terlambat, tidak hadir dari definisi status yang sama dengan operasional. | Terpenuhi; "terlambat" = `ever_late` (§4.1) | tests.md §1 TC-04 |
-| (baru, tanpa ID lama) | Laporan dan ekspor menambah empat angka keterlambatan: sesi pernah ditandai jadwal mundur, rata-rata menit jadwal mundur, rata-rata lama pemeriksaan per pasien, pasien mulai diperiksa setelah jam praktik selesai. | **Disetujui, belum di kode** (§4.1) | tests.md §3 |
+| (baru, tanpa ID lama) | Laporan dan ekspor menambah empat angka keterlambatan: sesi pernah ditandai jadwal mundur, rata-rata menit jadwal mundur, rata-rata lama pemeriksaan, pemeriksaan setelah jam praktik selesai. | Terpenuhi (§4.1): dua angka waktu praktik (`practice_time`) dan dua angka jadwal mundur (`session_delays`) | tests.md §1.1, §3 |
 | REPORT-05 | Pasien baru, kunjungan ulang, kunjungan per dokter dan per cabang. | Terpenuhi | tests.md §1 TC-04 |
 | REPORT-06 | Ekspor PDF, CSV, XLSX; angka dan filter sama dengan layar. | Terpenuhi | tests.md §1 TC-35 |
 | REPORT-07 | Analitik jenis tindakan terbanyak bila data tindakan ada; tidak menghitung isian kosong; "Tidak ada data" bila kosong. | Berjalan dari teks bebas; angka ditandai "dari teks bebas, belum sah" sampai katalog tindakan ada (§4.1) | tests.md §1 TC-35 |
@@ -81,7 +81,7 @@ Pemetaan REPORT-01 per peran:
 | Peran | Halaman pertama | Isi rekap | Pemilik |
 |---|---|---|---|
 | Dokter, Admin | `staff/dashboard` | Empat kartu angka (Menunggu persetujuan, Terdaftar hari ini, Sedang menunggu, Selesai hari ini), daftar "Sesi hari ini", tombol "Buka antrean"; dihitung dengan SQL tiap permintaan, tanpa polling | [04-booking/spec.md](../04-booking/spec.md); sumber `resources/js/pages/staff/dashboard.tsx:35–48`, `app/Support/StaffDashboardData.php` |
-| Asisten | Kalender asisten | Rekap hanya "{jumlah} janji temu" di toolbar kalender, tanpa kartu angka dan daftar sesi | [08-assistant-calendar/spec.md](../08-assistant-calendar/spec.md); sumber `resources/js/components/assistant-calendar/toolbar-count.tsx`, `calendar-text.ts:10` |
+| Asisten | Kalender asisten | Rekap hanya "{jumlah} janji temu" di toolbar kalender, tanpa kartu angka dan daftar sesi | [08-assistant-calendar/spec.md](../08-assistant-calendar/spec.md); sumber `resources/js/components/assistant-calendar/toolbar-count.tsx`, `calendar-text.ts:11` |
 
 Kalimat produk "halaman pertama berbeda per peran" ada di [01-product.md](../../01-product.md).
 
@@ -94,49 +94,52 @@ Sumber: `app/Actions/Reports/BuildOperationalReport.php`, `app/Http/Requests/Sta
 Paket yang dipakai domain ini: `barryvdh/laravel-dompdf` untuk PDF, `maatwebsite/excel` untuk XLSX dan CSV, `spatie/laravel-activitylog` untuk catatan audit dengan penulis dan pembersih kustom (§4.2, §4.4). Versi terpasang: [02-architecture.md](../../02-architecture.md) §Stack.
 
 **Rentang dan zona waktu**
-- Laporan baca-saja. Satuan hitung adalah pendaftaran yang tanggal mulai sesinya (`appointment_sessions.starts_at`) jatuh dalam rentang. Rentang diubah ke UTC dengan awal hari pertama inklusif dan awal hari setelah tanggal akhir eksklusif, memakai zona klinik `config('clinic.timezone')` (`BuildOperationalReport.php:33–35,60`; nilai `Asia/Jakarta` di `config/clinic.php:12`).
+- Laporan baca-saja. Satuan hitung adalah pendaftaran yang tanggal mulai sesinya (`appointment_sessions.starts_at`) jatuh dalam rentang. Rentang diubah ke UTC dengan awal hari pertama inklusif dan awal hari setelah tanggal akhir eksklusif, memakai zona klinik `config('clinic.timezone')` (`BuildOperationalReport.php:40–42,69`; nilai `Asia/Jakarta` di `config/clinic.php:12`).
 - Periode: `day`, `week`, `month` (`ReportIndexRequest.php:23`). Tanpa parameter: `week` = Senin–Minggu minggu ini menurut tanggal zona klinik (`:89`). `period` saja memilih rentang bawaan; `date_from` + `date_to` dipakai persis tanpa `period`.
 - Rentang manual: `date_from` dan `date_to` wajib berpasangan, `date_to` ≥ `date_from`, maksimum 366 hari kalender inklusif (`ReportIndexRequest.php:25,107`). Lebih dari itu → 422 pada `date_to`.
 
 **Filter**: `branch_id`, `doctor_id`, `status` (`AppointmentStatus`), `source` (`AppointmentSource`). Dokter atau cabang di luar lingkup, tidak ada, atau silang → 404; Superadmin hanya 404 untuk ID yang tidak ada (`ReportIndexRequest.php:119`). Urutan galat: 403 → 422 → 404.
 
-**Lingkup data**: `Appointment::operableBy($actor, 'reports.view')` (`BuildOperationalReport.php:58`). Superadmin semua; selain itu pasangan dokter–cabang milik dokter itu, penugasan aktif asisten, atau cabang Admin, dengan syarat pasangan dokter–cabang, cabang, dan dokter berstatus aktif (`app/Models/DoctorBranch.php:33–35`). Pasangan, cabang, atau dokter yang dinonaktifkan keluar dari laporan non-Superadmin pada permintaan berikutnya. Pencabutan penugasan berlaku langsung pada permintaan berikutnya.
+**Lingkup data**: `Appointment::operableBy($actor, 'reports.view')` (`BuildOperationalReport.php:67`). Superadmin semua; selain itu pasangan dokter–cabang milik dokter itu, penugasan aktif asisten, atau cabang Admin, dengan syarat pasangan dokter–cabang, cabang, dan dokter berstatus aktif (`app/Models/DoctorBranch.php:33–35`). Pasangan, cabang, atau dokter yang dinonaktifkan keluar dari laporan non-Superadmin pada permintaan berikutnya. Pencabutan penugasan berlaku langsung pada permintaan berikutnya.
 
 **Metrik** (satu `BuildOperationalReport::handle`, dipakai layar dan ekspor):
 
 | Kunci | Definisi | Sumber |
 |---|---|---|
-| `registered` | Pendaftaran berstatus disetujui: `AppointmentStatus::approvedValues()` (`registered`, `waiting`, `in_service`, `completed`, `late`, `no_show`; D-641) | `BuildOperationalReport.php:74` (definisi sama dengan dashboard petugas) |
-| `completed` | Status `completed` | `:78` |
-| `cancelled` | Status `cancelled` | `:79` |
-| `ever_late` | Pendaftaran yang pernah memiliki event `to_status = late` di `appointment_events`, dihitung sekali walau kini selesai atau batal. Label kartu "Terlambat". Tetap seperti kode sekarang | `:80` |
-| `no_show` | Status `no_show` | `:81` |
-| `status_counts` | Jumlah per status untuk sembilan status, dengan label dari server | `:91–101` |
-| `new_patients` / `returning_patients` | Pasien unik dari kunjungan selesai dalam rentang. "Baru" bila kunjungan selesai pertamanya di seluruh klinik jatuh pada atau setelah awal rentang; "ulang" bila sebelum awal rentang. Riwayat memakai seluruh klinik tanpa lingkup dan filter pemanggil (hanya klasifikasi, angka saja) | `:118–131` |
-| `visits_by_doctor`, `visits_by_branch` | Hitung kunjungan selesai; urut jumlah menurun lalu ID | `:137–157` |
-| `top_treatments` | Lihat "Tindakan" di bawah | `:163–173` |
+| `registered` | Pendaftaran berstatus disetujui: `AppointmentStatus::approvedValues()` (`registered`, `waiting`, `in_service`, `completed`, `late`, `no_show`; D-641) | `BuildOperationalReport.php:83` (definisi sama dengan dashboard petugas) |
+| `completed` | Status `completed` | `:87` |
+| `cancelled` | Status `cancelled` | `:88` |
+| `ever_late` | Pendaftaran yang pernah memiliki event `to_status = late` di `appointment_events`, dihitung sekali walau kini selesai atau batal. Label kartu "Terlambat". Tetap seperti kode sekarang | `:89` |
+| `no_show` | Status `no_show` | `:90` |
+| `status_counts` | Jumlah per status untuk sembilan status, dengan label dari server | `:147–158` |
+| `new_patients` / `returning_patients` | Pasien unik dari kunjungan selesai dalam rentang. "Baru" bila kunjungan selesai pertamanya di seluruh klinik jatuh pada atau setelah awal rentang; "ulang" bila sebelum awal rentang. Riwayat memakai seluruh klinik tanpa lingkup dan filter pemanggil (hanya klasifikasi, angka saja) | `:174–187` |
+| `practice_time.average_exam_minutes` | Rata-rata `visits.finished_at − visits.started_at` dalam detik untuk kunjungan dari pendaftaran berstatus `completed` yang `finished_at`-nya terisi, dibagi 60 dan dibulatkan ke menit bulat dengan setengah ke atas; `null` bila tidak ada kunjungan selesai dalam rentang dan filter. Satu kueri agregat atas pendaftaran terfilter yang digabung `visits` | `BuildOperationalReport::practiceTime` |
+| `practice_time.after_hours_exams` | Jumlah kunjungan (satu kunjungan satu hitungan, pasien yang sama dapat terhitung lebih dari sekali) dari status pendaftaran apa pun, termasuk yang masih berjalan, yang `visits.started_at` lebih besar dari `appointment_sessions.ends_at` sesinya; sama persis tidak dihitung. `0` bila tidak ada | `BuildOperationalReport::practiceTime` |
+| `session_delays.marked_sessions` | Jumlah sesi berbeda (`appointment_session_id`) yang pernah ditandai jadwal mundur, yaitu punya sedikitnya satu baris `session_delay_histories` berangka menit (`new_minutes` tidak kosong). Satu sesi dihitung sekali walau tandanya diubah, dihapus, atau sesinya dibatalkan. Rentang memakai tanggal sesi (`appointment_sessions.starts_at`, awal inklusif dan akhir eksklusif), bukan waktu tanda dibuat; filter dan lingkup petugas mengikuti pendaftaran sesi itu (sesi dihitung bila punya sedikitnya satu pendaftaran yang lolos filter dan lingkup); sesi tanpa pendaftaran tidak masuk. `0` bila tidak ada | `BuildOperationalReport::sessionDelays` |
+| `session_delays.average_minutes` | Rata-rata, atas sesi-sesi di atas, dari **angka terbesar** (`MAX(new_minutes)`) yang pernah dipasang pada tiap sesi, dibulatkan ke menit bulat dengan setengah ke atas; satu sesi satu bobot berapa pun pendaftarannya. `null` bila tidak ada sesi bertanda. Alasan, catatan, dan pelaku tanda tidak dibaca dan tidak pernah masuk hasil | `BuildOperationalReport::sessionDelays` |
+| `visits_by_doctor`, `visits_by_branch` | Hitung kunjungan selesai; urut jumlah menurun lalu ID | `:193–213` |
+| `top_treatments` | Lihat "Tindakan" di bawah | `:219–229` |
 
-**Angka keterlambatan tambahan** (**Disetujui, belum di kode**). Laporan operasional dan ekspornya menambah empat angka per periode dan per dokter, memakai rentang dan filter yang sudah ada:
+**Angka keterlambatan tambahan.** Laporan operasional dan ekspornya menambah empat angka per periode dan per dokter, memakai rentang dan filter yang sudah ada. Dua angka waktu praktik ada di kunci `practice_time` dan dua angka jadwal mundur di kunci `session_delays` pada tabel Metrik di atas:
 
-| Angka | Definisi |
-|---|---|
-| Sesi ditandai jadwal mundur | Jumlah sesi yang pernah diberi tanda jadwal mundur dalam rentang |
-| Rata-rata menit jadwal mundur | Rata-rata menit jadwal mundur per sesi, memakai **angka terbesar** yang pernah dipasang pada sesi itu |
-| Rata-rata lama pemeriksaan per pasien | Rata-rata `visits.finished_at − visits.started_at` untuk kunjungan selesai |
-| Pasien diperiksa setelah jam praktik | Jumlah pasien yang `visits.started_at`-nya melewati `ends_at` sesinya |
+| Angka | Definisi | Keadaan |
+|---|---|---|
+| Rata-rata lama pemeriksaan | Rata-rata `visits.finished_at − visits.started_at` untuk kunjungan selesai, menit bulat (`practice_time.average_exam_minutes`) | Terpenuhi |
+| Diperiksa setelah jam praktik | Jumlah pemeriksaan yang `visits.started_at`-nya melewati `ends_at` sesinya (`practice_time.after_hours_exams`) | Terpenuhi |
+| Sesi jadwal mundur | Jumlah sesi yang pernah diberi tanda jadwal mundur dalam rentang (`session_delays.marked_sessions`) | Terpenuhi |
+| Rata-rata jadwal mundur | Rata-rata menit jadwal mundur per sesi, memakai **angka terbesar** yang pernah dipasang pada sesi itu, menit bulat (`session_delays.average_minutes`) | Terpenuhi |
 
-- Aturan jadwal mundur dan tempat riwayatnya: [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md). Rumus Terlambat: [05-queue/spec.md](../05-queue/spec.md).
-- Kartu "Terlambat" (`ever_late`) tetap. Keempat angka tetap angka sederhana, tanpa grafik; letak di halaman dan nama label ditetapkan di tiket (`ui.md` §3).
-- **Keadaan kode sekarang** (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)): `BuildOperationalReport.php` hanya menghitung lima angka status dari satu kueri (`:76–81`, termasuk `ever_late` `:80`) dan `OperationalReportExport.php` memetakan tujuh kartu (`:99–106`; `ever_late` di `:102`). Tidak ada kolom atau tabel jadwal mundur. Kolom `visits.started_at` dan `finished_at` sudah ada (`database/migrations/2026_11_11_090000_create_visits_table.php:17–18`), jadi lama pemeriksaan dan "setelah jam praktik" dapat dihitung dari data yang sudah ada.
+- Aturan jadwal mundur dan tempat riwayatnya: [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md). Rumus Terlambat dan tanda "Melewati jam praktik": [05-queue/spec.md](../05-queue/spec.md).
+- Kartu "Terlambat" (`ever_late`) tetap. Keempat angka tetap angka sederhana, tanpa grafik. Keempat angka tampil di kelompok kartu ketiga "Waktu praktik" ([ui.md](ui.md) §2.1, §4.1) dan di empat baris Ringkasan berkas ekspor.
 
 **Tindakan terbanyak**
-- Hanya dihitung dan ditampilkan bila `$actor->mayViewClinicalRecords()` benar (`BuildOperationalReport.php:38,47`); selain itu `top_treatments` kosong dan `can_view_treatments = false`.
-- Dihitung dari kunjungan yang boleh dibaca pemanggil (`clinicallyViewableBy`), isian `medical_records.treatment` dipotong spasi di tepi, pembanding peka huruf besar-kecil (`COLLATE utf8mb4_bin`), isian kosong dibuang, sepuluh teratas, urut jumlah menurun lalu teks (`:24,163–173`).
-- **Disetujui, belum di kode:** angka tindakan hanya sah bila ada katalog tindakan (fitur baru, pekerjaan kode terpisah). Sampai itu, angka tindakan di laporan ditandai **"dari teks bebas, belum sah"**. Keadaan kode: tanda itu belum ada di halaman (`resources/js/pages/staff/reports/index.tsx:154–167` hanya judul "Tindakan terbanyak") dan belum ada di ekspor (`lang/id/reports.php:15`). Rancangan katalog tindakan (pengelola, wajib atau boleh teks bebas tambahan, nasib data lama) belum dirancang; lihat §8 dan [06-clinical-records/spec.md](../06-clinical-records/spec.md).
+- Hanya dihitung dan ditampilkan bila `$actor->mayViewClinicalRecords()` benar (`BuildOperationalReport.php:45,56`); selain itu `top_treatments` kosong dan `can_view_treatments = false`.
+- Dihitung dari kunjungan yang boleh dibaca pemanggil (`clinicallyViewableBy`), isian `medical_records.treatment` dipotong spasi di tepi, pembanding peka huruf besar-kecil (`COLLATE utf8mb4_bin`), isian kosong dibuang, sepuluh teratas, urut jumlah menurun lalu teks (`:29,219–229`).
+- **Disetujui, belum di kode:** angka tindakan hanya sah bila ada katalog tindakan (fitur baru, pekerjaan kode terpisah). Sampai itu, angka tindakan di laporan ditandai **"dari teks bebas, belum sah"**. Keadaan kode: tanda itu belum ada di halaman (`resources/js/pages/staff/reports/index.tsx:209–222` hanya judul "Tindakan terbanyak") dan belum ada di ekspor (`lang/id/reports.php:15`). Rancangan katalog tindakan (pengelola, wajib atau boleh teks bebas tambahan, nasib data lama) belum dirancang; lihat §8 dan [06-clinical-records/spec.md](../06-clinical-records/spec.md).
 
 **Performa (REPORT-09, NFR-08)**
 - Target: rekap tampil ≤ 5 detik dan pekerjaan rekap ≤ 30 menit.
-- **Belum terbukti.** Tidak ada folder `tests/Load/` dan tidak ada skrip k6 di repo. Yang ada hanya uji jumlah query laporan yang tetap saat data bertambah (enam `SELECT` agregat; [tests.md](tests.md) §3).
+- **Belum terbukti.** Tidak ada folder `tests/Load/` dan tidak ada skrip k6 di repo. Yang ada hanya uji jumlah query laporan yang tetap saat data bertambah (delapan `SELECT` agregat; [tests.md](tests.md) §3).
 - Target dan jadwal pengukuran diputuskan user kemudian; lihat §8. Dokumen ini tidak menyatakan target terpenuhi.
 
 ### 4.2 Audit log (halaman)
@@ -255,7 +258,7 @@ Aturan yang memicu pembatalan sesi otomatis milik [03-schedule-sessions/spec.md]
 3. Nama aksi pembatalan sesi otomatis `auto_cancel_session`, di kelompok `schedules` (D-687 di [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md#7-keputusan--alasan)). `reason` tampil sebagai nilai mentah (mis. `pattern_changed`), sama seperti `state`.
 4. Aturan penulisan yang sama dengan aksi lain: [spec-audit-aksi.md](spec-audit-aksi.md) §4.3 (transaksi yang sama, tanpa data berlebih).
 
-**Keadaan kode sekarang:** pembatalan sesi otomatis dan catatannya sudah ada (`ReconcileAffectedSessions::cancel` menulis `auto_cancel_session` di kelompok `schedules`, satu catatan per sesi, D-687); jadwal mundur belum ada (pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)); baris tabel aksi: [spec-audit-aksi.md](spec-audit-aksi.md) §4.3.
+**Keadaan kode sekarang:** pembatalan sesi otomatis dan catatannya sudah ada (`ReconcileAffectedSessions::cancel` menulis `auto_cancel_session` di kelompok `schedules`, satu catatan per sesi, D-687); riwayat jadwal mundur sudah ada di tabel domain sesi `session_delay_histories` dan tidak menulis catatan aktivitas; baris tabel aksi: [spec-audit-aksi.md](spec-audit-aksi.md) §4.3.
 
 ## 5. Status & transisi
 
@@ -311,6 +314,11 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 - D-526 — Jadwal mundur hanya mengumpulkan data (riwayat pasang, ubah, hapus tanpa hapus permanen; alasan terstruktur; jam mulai praktik sebenarnya per sesi). Kutipan user: "abaikan improve nya fokus ke gathering data yang berdampak". Tidak ada pengolahan atau perkiraan otomatis.
 - D-544 — Riwayat jadwal mundur adalah data domain sesi, bukan catatan aktivitas, sehingga tidak ikut pembersihan otomatis dan tidak punya masa simpan; alasan: datanya untuk perkiraan di masa depan, kecil, tanpa data medis atau identitas pasien, dan masa simpan bawaan 365 hari akan menghapusnya sebelum terpakai.
 - D-527 — Laporan dan ekspor menambah empat angka keterlambatan; rata-rata menit jadwal mundur memakai angka terbesar per sesi (jawaban user); "Pernah Terlambat" tetap; tetap angka sederhana tanpa grafik ramai (SOUL B3).
+- D-763 — "Diperiksa setelah jam praktik" dihitung per pemeriksaan: satu kunjungan satu hitungan (pasien yang sama dapat terhitung lebih dari sekali), termasuk kunjungan yang belum selesai, bila `visits.started_at` lebih besar dari `ends_at` sesinya (sama persis tidak dihitung); alasan: keputusan orchestrator 17 Des 2026 sebagai wakil user, dilaporkan ke user; sejalan dengan aturan antrean bahwa pasien yang mulai diperiksa setelah `ends_at` dihitung dilayani setelah jam praktik.
+- D-764 — Dua angka waktu praktik tampil di kelompok kartu ketiga "Waktu praktik" berlabel "Rata-rata lama pemeriksaan" dan "Diperiksa setelah jam praktik"; rata-rata dalam menit bulat dibulatkan setengah ke atas ("24 menit"), "—" bila tanpa data, hitungan "0" bila tanpa data; server mengirim bilangan bulat di `practice_time` dan ekspor menulis dua baris Ringkasan dengan teks yang sama; alasan: usulan mandor disetujui orchestrator 17 Des 2026 agar layar dan berkas tidak berbeda dan tujuh kartu lama tidak berubah.
+- D-769 — Sesi yang pernah ditandai jadwal mundur dihitung sekali per sesi, juga bila tandanya diubah, dihapus, atau sesinya kemudian dibatalkan; rentang memakai tanggal sesi, dan filter serta lingkup petugas mengikuti pendaftaran sesi itu; alasan: D-527 menghitung sesi yang "pernah" ditandai, dan semua angka laporan memakai rentang dan filter yang sama. Akibatnya: tanda yang salah lalu cepat dikoreksi tetap dihitung dengan angka terbesarnya (dipasang 60 lalu diubah 10 dihitung 60), karena angka terbesar adalah pilihan user (D-527).
+- D-770 — Dua angka jadwal mundur tampil di kelompok kartu "Waktu praktik" berlabel "Sesi jadwal mundur" dan "Rata-rata jadwal mundur", dalam menit bulat dibulatkan setengah ke atas ("28 menit"), "0" dan "—" bila tanpa data; server mengirimnya di `session_delays` dan ekspor menulis dua baris Ringkasan dengan teks yang sama; alasan: sejalan dengan D-764 dan keempat angka tetap satu baris kartu.
+- D-772 — Di halaman Laporan pada lebar 390 dan 768 px, angka kartu yang labelnya membungkus menjadi dua baris turun sehingga tidak sejajar dengan angka kartu sebelahnya, dan keadaan ini dibiarkan; alasan: keputusan user 17 Des 2026.
 - D-530 — Sesi yang dibatalkan otomatis dicatat di catatan aktivitas dengan aktor, sesi, dan alasan, sesuai BR-06 (perubahan jadwal atau sesi diaudit).
 - D-600 — Kelompok baru bernama `medical-edit-rights` ("Hak ubah rekam medis") menampung lima aksi delegasi edit; `revoke_assignment` tetap di `access`. Catatan lama dipindah satu kali oleh satu migrasi data (hanya `log_name`, idempoten, tanpa hapus; baris cabang dan praktik tetap). Hak lihat sama dengan aksi delegasi di `access` dulu (Superadmin semua; Admin cabangnya; dokter dan asisten praktiknya) dan kelompok ini bukan log medis untuk aturan visibilitas; alasan: jejak siapa memberi hak ubah rekam medis harus tersimpan selamanya (D-451) tanpa mengubah siapa yang melihatnya.
 - D-601 — `update_patient_dentition` ditulis ke `medical-records` dan jejak lama dipindah dari `patients` oleh migrasi yang sama; isinya tetap tersembunyi penuh, dibuktikan test bahwa Admin, dokter, dan asisten tetap tidak melihatnya; alasan: riwayat jenis gigi adalah jejak medis yang tidak boleh dibersihkan.
@@ -373,7 +381,6 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 | Kepala tabel laporan menempel saat digulir | Gagasan terbuka; aplikasi sekarang tidak menempel. Apakah butir ini termasuk keputusan 12.20 (ukuran dan bentuk komponen terbuka) belum dipastikan | [OQ-122](../../09-open-items.md#oq-122) |
 | Hak lihat jejak aksi WhatsApp bagi Admin cabang | Terbuka; sekarang hanya lingkup `all` yang melihat kelompok `whatsapp` (§4.6) | [OQ-123](../../09-open-items.md#oq-123) |
 | Sesi login yang masih aktif ikut terhapus saat ganti atau reset password dan saat akun dinonaktifkan | Terbuka; aturan menyebut "sesi login kedaluwarsa", kode menghapus semua sesi akun (§4.5) | [01-auth-account/spec.md](../01-auth-account/spec.md); [OQ-124](../../09-open-items.md#oq-124) |
-| Pekerjaan kode terpisah: empat angka keterlambatan di laporan dan ekspor (§4.1) | Disetujui, belum dikerjakan | [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah); [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md), [05-queue/spec.md](../05-queue/spec.md) |
 | Layar pengaturan masa simpan di Pengaturan sistem | Belum dikerjakan; backend (rute, props) sudah ada (§4.4) | [11-admin-settings/spec.md](../11-admin-settings/spec.md) §4.B.3; 09-open-items.md |
 | Pekerjaan kode tanda "belum sah" pada angka tindakan dan katalog tindakan | Belum dikerjakan | 09-open-items.md |
 | Pekerjaan kode audit aksi WhatsApp baru dan baris masa simpan "Pengiriman WhatsApp" | Belum dikerjakan | 09-open-items.md; [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) |

@@ -142,9 +142,9 @@ Pemberitahuan WhatsApp belum memiliki ID kebutuhan sendiri; ID LIVE-07 dipakai s
 
 **Keadaan kode sekarang** (belum diterapkan di kode; pekerjaan terpisah, lihat `09-open-items.md` §OQ):
 
-- WhatsApp hanya untuk OTP, pairing, dan health: empat rute di `whatsapp-service/src/server.ts:27-34`; satu-satunya job kirim `app/Jobs/SendPasswordResetOtp.php`; klien Laravel `app/Integrations/WhatsappServiceClient.php` memiliki `sendOtp`, `health`, `status`, `pairingQr`, `resetPairing`.
+- Layanan WhatsApp sudah punya rute antrean dan rute sesi (`whatsapp-service/src/queue-routes.ts`, `whatsapp-service/src/session-routes.ts`), tetapi aplikasi masih hanya memakai empat rute lama untuk OTP, pairing, dan health (`whatsapp-service/src/server.ts:43-50`); satu-satunya job kirim `app/Jobs/SendPasswordResetOtp.php`; klien Laravel `app/Integrations/WhatsappServiceClient.php` memiliki `sendOtp`, `health`, `status`, `pairingQr`, `resetPairing`.
 - Tidak ada kelas Notification berkanal WhatsApp dan tidak ada pop-up konfirmasi pada halaman petugas.
-- Perubahan dan pembatalan sesi melewati pasien tanpa akun tanpa pemberitahuan apa pun (`app/Actions/Schedules/SaveSession.php:319-323`, `app/Actions/Appointments/CancelSessionAppointments.php:63-64`).
+- Perubahan dan pembatalan sesi melewati pasien tanpa akun tanpa pemberitahuan apa pun (`app/Actions/Schedules/SaveSession.php:319-323`, `app/Actions/Appointments/CancelSessionAppointments.php:68-69`).
 
 ### 4.5 Penerima pesan WhatsApp
 
@@ -326,7 +326,7 @@ Seluruh aturan penerima pesan WhatsApp dimiliki [01-auth-account/spec.md](../01-
 
 **Aturan yang disetujui.** Aturan jadwal mundur itu sendiri (siapa yang memasang, isian menit dan alasan, batas menit, hilang sendiri) dimiliki [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md); tampilan di halaman antrean dan layar pasien dimiliki [05-queue/spec.md](../05-queue/spec.md) dan [04-booking/spec.md](../04-booking/spec.md). Tidak diulang di sini. Keadaan kode sekarang di akhir bagian ini.
 
-1. **Website dan layar antrean umum:** tanda jadwal mundur muncul otomatis lewat polling yang ada ([02-architecture.md](../../02-architecture.md) §Polling) saat tanda dipasang, diubah, atau dihapus.
+1. **Website:** tanda jadwal mundur muncul otomatis lewat polling yang ada ([02-architecture.md](../../02-architecture.md) §Polling) saat tanda dipasang, diubah, atau dihapus.
 2. **WhatsApp:** "jadwal mundur" adalah **jenis pemberitahuan WhatsApp baru** dalam rancangan WhatsApp yang sama dengan §4.4–§4.9, tanpa jalur kirim terpisah:
    - antrean pesan, jeda antarpesan, dan coba ulang langsung, +1 menit, +5 menit (§4.8 butir 1);
    - lonceng gagal kirim dan daftar "Antrean pesan WhatsApp" (§4.8 butir 3 dan 4);
@@ -340,10 +340,10 @@ Seluruh aturan penerima pesan WhatsApp dimiliki [01-auth-account/spec.md](../01-
 5. **Isi pesan:** nama pasien, dokter, cabang, tanggal, perkiraan mundur N menit, dan kontak cabang. **Tanpa data medis dan tanpa alasan jadwal mundur.** Teks persis: §4.6 butir 6, "JADWAL MUNDUR".
 6. Status Terlambat tetap tidak mengirim pesan (§4.4 butir 2); butir ini hanya untuk jadwal mundur.
 
-**Keadaan kode sekarang** (belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)):
+**Keadaan kode sekarang** (bagian WhatsApp dan pop-up belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)):
 
 - Tidak ada pemberitahuan keterlambatan dalam bentuk apa pun: `app/Actions/Queue/MarkLateAppointments.php` tidak memanggil `notify()` dan tidak ada kelas Notification untuk keterlambatan.
-- Ringkasan polling hanya membawa nomor sedang dilayani, sisa kuota, dan waktu server (`app/Http/Resources/SessionSummaryResource.php:24-31`; `MyAppointmentStatusResource.php:20-25` menambah status dan nomor sendiri); tidak ada tanda atau menit jadwal mundur.
+- Ringkasan polling membawa nomor sedang dilayani, sisa kuota, waktu server, dan menit jadwal mundur aktif (`app/Http/Resources/SessionSummaryResource.php:24-33`; `MyAppointmentStatusResource.php:20-25` menambah status dan nomor sendiri). Tandanya sudah tampil di layar (PK-30): halaman antrean petugas, kalender asisten, kartu "Antrean hari ini" dan detail pendaftaran pasien, jadwal publik, dan kartu sesi halaman mendaftar pasien; layar yang sudah ter-poll memakai polling yang ada, tanpa endpoint baru, dan tampilannya dimiliki [05-queue/ui.md](../05-queue/ui.md), [08-assistant-calendar/ui.md](../08-assistant-calendar/ui.md), dan [04-booking/ui.md](../04-booking/ui.md).
 - Sisi WhatsApp untuk pemberitahuan belum ada sama sekali (§4.4 keadaan kode sekarang); jenis "jadwal mundur" dikerjakan setelah paket WhatsApp per cabang selesai.
 
 ## 5. Status & transisi

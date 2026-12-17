@@ -177,6 +177,20 @@ function field(id: string): HTMLInputElement {
     return document.getElementById(id) as HTMLInputElement;
 }
 
+/** Isian tanggal sheet (`DateField`): nilai terkirim ada di isian tersembunyi `date`, tampilannya di teks tombol ber-id `date`. */
+function hiddenDate(): HTMLInputElement | null {
+    return document.querySelector<HTMLInputElement>(
+        'input[type="hidden"][name="date"]',
+    );
+}
+
+/** Isian jam (`TimeInput`): nilai terkirim `HH:mm` ada di isian tersembunyi ber-`name`, tampilannya di isian terlihat ber-id sama. */
+function hiddenTime(name: string): HTMLInputElement | null {
+    return document.querySelector<HTMLInputElement>(
+        `input[type="hidden"][name="${name}"]`,
+    );
+}
+
 function dialog(): HTMLElement {
     return screen.getByRole('dialog');
 }
@@ -377,7 +391,9 @@ describe('staff/sessions — sheet Buat sesi manual (SCHED-06, D-102)', () => {
 
         expect(field('doctor_id').textContent).toContain('drg. Heidi Mariska');
         expect(field('branch_id').textContent).toContain('Cabang Cempaka');
-        expect(field('date').value).toBe(DATE);
+        expect(hiddenDate()?.value).toBe(DATE);
+        expect(field('date').tagName).toBe('BUTTON');
+        expect(field('date').textContent).toBe('10 Nov 2036');
         expect(field('capacity').value).toBe('9');
         expect(document.getElementById('state')).toBeNull();
         expect(byTest('save-session-button').textContent).toBe('Simpan');
@@ -456,9 +472,13 @@ describe('staff/sessions — sheet Ubah sesi dan pendaftar terdampak (SCHED-09, 
         );
         expect(document.getElementById('doctor_id')).toBeNull();
         expect(document.getElementById('branch_id')).toBeNull();
-        expect(field('date').value).toBe(DATE);
-        expect(field('start_time').value).toBe('08:00');
-        expect(field('end_time').value).toBe('08:30');
+        expect(hiddenDate()?.value).toBe(DATE);
+        expect(field('date').tagName).toBe('BUTTON');
+        expect(field('date').textContent).toBe('10 Nov 2036');
+        expect(field('start_time').value).toBe('08.00');
+        expect(field('end_time').value).toBe('08.30');
+        expect(hiddenTime('start_time')?.value).toBe('08:00');
+        expect(hiddenTime('end_time')?.value).toBe('08:30');
         expect(field('capacity').value).toBe('5');
         expect(document.getElementById('capacity-hint')?.textContent).toContain(
             '2 pendaftar memakai kuota.',

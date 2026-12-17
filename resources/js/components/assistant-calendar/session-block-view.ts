@@ -6,11 +6,14 @@ import {
     sessionShowsStatus,
 } from '@/components/assistant-calendar/calendar-geometry';
 import type {
+    SessionDelay,
     SessionFit,
+    SessionPastHours,
     SessionWidth,
 } from '@/components/assistant-calendar/calendar-geometry';
 import {
     sessionLabel,
+    sessionShortLabel,
     sessionStartLabel,
 } from '@/components/assistant-calendar/calendar-text';
 import type { SessionChipDetail } from '@/components/assistant-calendar/calendar-text';
@@ -62,6 +65,57 @@ export function sideLabelText(
     return sessionStartLabel(start, session.filled_capacity, session.capacity);
 }
 
+/** Rentang jam label kepala: tanpa singkatan zona bila zona cabang sama dengan zona sumbu (sumbu sudah menyebut zona, D-311 (1)). */
+export function sessionShortRange(
+    session: CalendarSession,
+    axisTimezone: string,
+): string {
+    return session.branch_timezone === axisTimezone
+        ? formatPlainTimeRange(
+              sessionLocalTime(session.starts_at, session.branch_timezone),
+              sessionLocalTime(session.ends_at, session.branch_timezone),
+          )
+        : formatSessionTime(session);
+}
+
+/** Label kepala sesi "rentang · kuota" yang dibawa kedua penanda ke aturan muat. */
+function sessionHeadLabel(
+    session: CalendarSession,
+    axisTimezone: string,
+): string {
+    return sessionShortLabel(
+        sessionShortRange(session, axisTimezone),
+        session.filled_capacity,
+        session.capacity,
+    );
+}
+
+/** Masukan penanda jadwal mundur untuk aturan muat (D-717); null bila sesi tanpa jadwal mundur. */
+export function sessionDelay(
+    session: CalendarSession,
+    axisTimezone: string,
+): SessionDelay | null {
+    return session.delay_minutes === null
+        ? null
+        : {
+              minutes: session.delay_minutes,
+              headLabel: sessionHeadLabel(session, axisTimezone),
+          };
+}
+
+/** Masukan penanda melewati jam praktik untuk aturan muat (D-783); null bila server tidak mengirim angka. */
+export function sessionPastHours(
+    session: CalendarSession,
+    axisTimezone: string,
+): SessionPastHours | null {
+    return session.past_hours_unserved_count === null
+        ? null
+        : {
+              count: session.past_hours_unserved_count,
+              headLabel: sessionHeadLabel(session, axisTimezone),
+          };
+}
+
 /**
  * Turunan tampilan satu sesi untuk `SessionBlock`: rentang jam, kotak dan aturan muat (D-371), status seragam (D-378 (b)),
  * nama aksesibel sesi, sorotan "Baru" tombol teks (OQ-73), dan "Daftarkan" bertumpuk di label (D-372).
@@ -78,14 +132,7 @@ export function sessionBlockView(
     }: SessionBlockViewInput,
 ): SessionBlockView {
     const range = formatSessionTime(session);
-    // Zona cabang sama dengan zona sumbu: jam tanpa singkatan (sumbu sudah menyebut zona); beda: pakai singkatan (D-311 (1)).
-    const sameZone = session.branch_timezone === axisTimezone;
-    const shortRange = sameZone
-        ? formatPlainTimeRange(
-              sessionLocalTime(session.starts_at, session.branch_timezone),
-              sessionLocalTime(session.ends_at, session.branch_timezone),
-          )
-        : range;
+    const shortRange = sessionShortRange(session, axisTimezone);
     const boxes = sessionBoxes(session);
     // Pita tujuan sesi kosong bukan jalur walk-in (D-328): walk-in ke sesi kosong lewat halaman Walk-in.
     const walkIn = session.walk_in.available && !emptyTarget;
@@ -96,6 +143,9 @@ export function sessionBlockView(
         phone,
         layout.narrow,
         layout.width,
+        // Sesi kosong yang hanya tujuan drag tanpa pasien: tanpa penanda (D-717, D-783).
+        emptyTarget ? null : sessionDelay(session, axisTimezone),
+        emptyTarget ? null : sessionPastHours(session, axisTimezone),
     );
     // D-378 (b): teks status/badge seragam per sesi — tampak di semua kotak tampil atau tidak satu pun.
     const showStatus = sessionShowsStatus(
@@ -111,6 +161,8 @@ export function sessionBlockView(
         filled: session.filled_capacity,
         capacity: session.capacity,
         isRunning: session.is_running,
+        delayMinutes: session.delay_minutes,
+        pastHoursCount: session.past_hours_unserved_count,
         isFull: session.remaining_capacity === 0,
         continuesBefore: session.continues_before,
         continuesAfter: session.continues_after,

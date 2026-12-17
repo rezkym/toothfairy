@@ -891,6 +891,26 @@ it('TC-36, D-153: sesi reorder asing atau hilang memberi 404, tanpa queue.manage
     $this->assertDatabaseCount('notifications', 0);
 })->with('route reorder antrean per sesi');
 
+dataset('route jadwal mundur per sesi', [
+    'pasang atau ubah' => ['staff.queue.delay.update', 'putJson'],
+    'hapus' => ['staff.queue.delay.destroy', 'deleteJson'],
+]);
+
+it('TC-36, D-444 (domains/03-schedule-sessions/backend.md §4): sesi jadwal mundur asing atau hilang memberi 404, tanpa queue.manage 403, tanpa perubahan', function (string $routeName, string $method) {
+    $staff = User::factory()->doctor()->withCurrentConsent()->create();
+    $foreign = Appointment::factory()->registered()->for(Patient::factory()->state(['name' => 'Identitas privat']))->create()->session;
+    $before = $foreign->refresh()->getRawOriginal();
+    $payload = ['minutes' => 30, 'reason' => 'doctor_late'];
+    $this->actingAs($staff)->{$method}(route($routeName, $foreign), $payload)->assertNotFound()->assertDontSee('Identitas privat');
+    $this->{$method}(route($routeName, $foreign->id + 1000), $payload)->assertNotFound();
+
+    $outsider = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+    $this->actingAs($outsider)->{$method}(route($routeName, $foreign), $payload)->assertForbidden();
+    expect($foreign->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('session_delay_histories', 0);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route jadwal mundur per sesi');
+
 dataset('route delegasi medis berparameter', [
     'cabut delegasi' => ['staff.delegations.destroy', 'delete', []],
 ]);

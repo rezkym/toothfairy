@@ -15,6 +15,7 @@ import { stubMatchMedia } from '@/hooks/stub-match-media';
 import FamilyMembers from '@/pages/patient/family-members/index';
 
 vi.mock('@inertiajs/react', () => ({
+    usePage: () => ({ props: { clinicTimezone: 'Asia/Jakarta' } }),
     Form: ({ children }: { children: (state: object) => ReactNode }) => (
         <form>{children({ processing: false, errors: {} })}</form>
     ),
@@ -164,9 +165,17 @@ describe('patient/family-members/index (domains/01-auth-account/ui.md §2, D-71)
         expect(label('birth_date')).toBe('Tanggal lahir (opsional)');
         expect(label('gender')).toBe('Jenis kelamin (opsional)');
         expect(label('address')).toBe('Alamat (opsional)');
+        const birth = document.querySelector('#birth_date')!;
+        expect(birth.tagName).toBe('BUTTON');
+        expect(document.querySelector('input[type="date"]')).toBeNull();
+        expect(birth.textContent).toBe('Pilih tanggal');
         expect(
-            document.querySelector('#birth_date')!.getAttribute('type'),
-        ).toBe('date');
+            (
+                document.querySelector(
+                    'input[name="birth_date"]',
+                ) as HTMLInputElement
+            ).value,
+        ).toBe('');
         expect(
             document.querySelector('[data-test="save-family-member-button"]')!
                 .textContent,
@@ -207,8 +216,15 @@ describe('patient/family-members/index (domains/01-auth-account/ui.md §2, D-71)
             '0012345678901234',
         );
         expect(
-            (document.querySelector('#birth_date') as HTMLInputElement).value,
+            (
+                document.querySelector(
+                    'input[name="birth_date"]',
+                ) as HTMLInputElement
+            ).value,
         ).toBe('2010-06-08');
+        expect(document.querySelector('#birth_date')!.textContent).toBe(
+            '8 Jun 2010',
+        );
         expect(document.querySelector('#gender')!.textContent).toContain(
             'Laki-laki',
         );

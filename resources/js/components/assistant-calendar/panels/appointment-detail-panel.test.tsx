@@ -149,6 +149,64 @@ describe('AppointmentDetailPanel: memuat dan isi (domains/08-assistant-calendar/
         expect(within(panel).queryByText(/NIK|Nomor HP|Alamat/)).toBeNull();
     });
 
+    // D-717 (domains/08-assistant-calendar/spec.md §7), domains/08-assistant-calendar/ui-panels.md §3.10: di kotak "Sesi", di bawah tanggal, "Jadwal mundur sekitar N menit" dengan ikon
+    // `ClockAlert` 16px, 14px/500 `--warning-foreground`, boleh membungkus, bukan Badge, tanpa tombol; tidak ada bila tanpa jadwal mundur.
+    it('jadwal mundur aktif: baris "Jadwal mundur sekitar 40 menit" di kotak Sesi, sesudah tanggal, ikon 16px, 14px/500 --warning-foreground, bukan Badge dan bukan tombol', async () => {
+        detail = detailFixture({ session_delay_minutes: 40 });
+        await openDetail();
+
+        const panel = panelElement('detail') as HTMLElement;
+        const line = within(panel).getByText('Jadwal mundur sekitar 40 menit');
+        const date = within(panel).getByText(/Senin, 30 November 2026/);
+        const session = line.closest(
+            '[data-test="appointment-detail-session-delay"]',
+        );
+
+        expect(session).not.toBeNull();
+        expect(session?.textContent).toBe('Jadwal mundur sekitar 40 menit');
+        expect(
+            date.compareDocumentPosition(session as Node) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect((session as HTMLElement).parentElement?.textContent).toContain(
+            '08.00–12.00 WIB',
+        );
+
+        const className = (session as HTMLElement).className;
+
+        for (const name of [
+            'text-sm',
+            'font-medium',
+            'text-warning-foreground',
+        ]) {
+            expect(className).toContain(name);
+        }
+
+        expect(session?.getAttribute('data-slot')).toBeNull();
+        expect(session?.querySelector('[data-slot="badge"]')).toBeNull();
+        expect(session?.closest('button, a')).toBeNull();
+
+        const icon = session?.querySelector('svg');
+
+        expect(icon?.getAttribute('aria-hidden')).toBe('true');
+        expect(icon?.getAttribute('class')).toContain('size-4');
+    });
+
+    it('tanpa jadwal mundur: baris tidak ada dan tidak ada tempat kosong', async () => {
+        await openDetail();
+
+        expect(
+            document.querySelector(
+                '[data-test="appointment-detail-session-delay"]',
+            ),
+        ).toBeNull();
+        expect(
+            within(panelElement('detail') as HTMLElement).queryByText(
+                /Jadwal mundur/,
+            ),
+        ).toBeNull();
+    });
+
     it('rel ikon: Riwayat kunjungan dan Lampiran; Profil pasien hanya bila patient_url ada (D-132)', async () => {
         await openDetail();
 
@@ -650,5 +708,110 @@ describe('AppointmentDetailPanel: tata letak sempit (V4 T4, T5)', () => {
         expect(list.className).toContain('sm:grid-cols-2');
         expect(list.className).not.toContain('md:grid-cols-3');
         expect(doctorBox.className).toContain('sm:col-span-2');
+    });
+});
+
+// Harapan D-784 (domains/08-assistant-calendar/spec.md §7), domains/08-assistant-calendar/ui-panels.md §3.10: di kotak "Sesi", di bawah baris jadwal mundur (atau di
+// bawah tanggal bila tanpa jadwal mundur), "Melewati jam praktik, N pasien belum dilayani" dengan ikon `TimerOff` 16px aria-hidden, 14px/500
+// `--warning-foreground`, boleh membungkus, bukan Badge dan bukan tombol. Tanda mengikuti sesinya, bukan status pendaftaran yang dibuka, jadi tampil
+// juga pada pendaftaran Menunggu Persetujuan.
+describe('AppointmentDetailPanel: penanda melewati jam praktik (D-784)', () => {
+    const TEXT = 'Melewati jam praktik, 3 pasien belum dilayani';
+    const row = () =>
+        document.querySelector<HTMLElement>(
+            '[data-test="appointment-detail-session-past-hours"]',
+        );
+
+    function expectRowLook(element: HTMLElement): void {
+        expect(element.textContent).toBe(TEXT);
+
+        for (const name of [
+            'mt-1',
+            'flex',
+            'items-start',
+            'gap-1.5',
+            'text-sm',
+            'font-medium',
+            'text-warning-foreground',
+        ]) {
+            expect(element.className).toContain(name);
+        }
+
+        expect(element.className).not.toContain('whitespace-nowrap');
+        expect(element.getAttribute('data-slot')).toBeNull();
+        expect(element.querySelector('[data-slot="badge"]')).toBeNull();
+        expect(element.closest('button, a')).toBeNull();
+
+        const icon = element.querySelector('svg');
+
+        expect(icon?.getAttribute('aria-hidden')).toBe('true');
+        expect(icon?.getAttribute('class')).toContain('size-4');
+        expect(icon?.getAttribute('class')).toContain('lucide-timer-off');
+    }
+
+    it('D1: dengan jadwal mundur — baris tepat sesudah baris jadwal mundur di kotak Sesi, ikon 16px', async () => {
+        detail = detailFixture({
+            session_delay_minutes: 40,
+            session_past_hours_unserved_count: 3,
+        });
+        await openDetail();
+
+        const delay = document.querySelector<HTMLElement>(
+            '[data-test="appointment-detail-session-delay"]',
+        ) as HTMLElement;
+        const line = row() as HTMLElement;
+
+        expect(line).not.toBeNull();
+        expectRowLook(line);
+        expect(delay.nextElementSibling).toBe(line);
+        expect(line.parentElement?.textContent).toContain('08.00–12.00 WIB');
+    });
+
+    it('D2: tanpa jadwal mundur — baris tepat sesudah tanggal', async () => {
+        detail = detailFixture({ session_past_hours_unserved_count: 3 });
+        await openDetail();
+
+        const panel = panelElement('detail') as HTMLElement;
+        const date = within(panel).getByText(/Senin, 30 November 2026/);
+        const line = row() as HTMLElement;
+
+        expect(line).not.toBeNull();
+        expectRowLook(line);
+        expect(date.nextElementSibling).toBe(line);
+    });
+
+    it('D3: tanpa angka — baris tidak ada dan tidak ada tempat kosong', async () => {
+        await openDetail();
+
+        expect(row()).toBeNull();
+        expect(
+            within(panelElement('detail') as HTMLElement).queryByText(
+                /Melewati jam praktik/,
+            ),
+        ).toBeNull();
+    });
+
+    it('D4: pendaftaran Menunggu Persetujuan — baris yang sama tampil di kotak Sesi (tanda mengikuti sesi)', async () => {
+        detail = detailFixture({
+            status: 'pending_approval',
+            status_label: 'Menunggu Persetujuan',
+            queue_number: null,
+            session_past_hours_unserved_count: 3,
+            actions: {
+                ...detailFixture().actions,
+                complete: false,
+                approve: true,
+                reject: true,
+            },
+        });
+        await openDetail();
+
+        const panel = panelElement('detail') as HTMLElement;
+        const date = within(panel).getByText(/Senin, 30 November 2026/);
+        const line = row() as HTMLElement;
+
+        expect(line).not.toBeNull();
+        expectRowLook(line);
+        expect(date.nextElementSibling).toBe(line);
     });
 });

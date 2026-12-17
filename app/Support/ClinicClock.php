@@ -29,12 +29,16 @@ class ClinicClock
         return now('UTC')->greaterThanOrEqualTo(self::toUtc($endsAt));
     }
 
-    /** Batas terlambat [domains/05-queue/spec.md §Evaluasi Terlambat dalam aplikasi (dulu Q43), DL-16, D-150]: max(starts_at, approved_at) + toleransi dokter; dihitung, tidak disimpan. Hasil UTC. */
-    public static function lateDeadline(CarbonImmutable $startsAt, ?CarbonImmutable $approvedAt, int $lateAfterMinutes): CarbonImmutable
+    /**
+     * Batas terlambat [domains/05-queue/spec.md §Evaluasi Terlambat dalam aplikasi (dulu Q43), DL-16, D-150, D-521, D-780]:
+     * max(starts_at, approved_at) + menit jadwal mundur + toleransi dokter; dihitung, tidak disimpan. Hasil UTC. Pemanggil yang menentukan
+     * apakah jadwal mundur aktif; fungsi ini hanya menjumlahkan menit yang diberikan (0 = tanpa jadwal mundur).
+     */
+    public static function lateDeadline(CarbonImmutable $startsAt, ?CarbonImmutable $approvedAt, int $lateAfterMinutes, int $delayMinutes = 0): CarbonImmutable
     {
         $start = $approvedAt !== null && $approvedAt->greaterThan($startsAt) ? $approvedAt : $startsAt;
 
-        return self::toUtc($start)->addMinutes($lateAfterMinutes);
+        return self::toUtc($start)->addMinutes($delayMinutes + $lateAfterMinutes);
     }
 
     /** Tanggal mulai sesi di zona cabang untuk teks petugas, mis. "Senin, 10 November 2036" (design/05-ux-writing.md §15). */

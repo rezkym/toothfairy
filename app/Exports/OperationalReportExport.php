@@ -18,7 +18,7 @@ use Maatwebsite\Excel\Concerns\WithStrictNullComparison;
  *
  * @phpstan-import-type ReportResult from BuildOperationalReport
  *
- * @phpstan-type Section array{title: string, rows: list<array{0: string, 1: int|string|null}>, note: string|null}
+ * @phpstan-type Section array{title: string, rows: list<array{0: string, 1: int|string|null}>, note: string|null, numeric?: bool}
  */
 class OperationalReportExport implements FromArray, ShouldAutoSize, WithCustomCsvSettings, WithHeadings, WithStrictNullComparison
 {
@@ -36,7 +36,7 @@ class OperationalReportExport implements FromArray, ShouldAutoSize, WithCustomCs
     {
         $sections = [
             ['title' => trans('reports.section_filters'), 'rows' => $this->filterRows(), 'note' => null],
-            ['title' => trans('reports.section_summary'), 'rows' => $this->summaryRows(), 'note' => null],
+            ['title' => trans('reports.section_summary'), 'rows' => $this->summaryRows(), 'note' => null, 'numeric' => true],
             ['title' => trans('reports.section_visits_by_doctor'), 'rows' => $this->visitRows($this->report['visits_by_doctor'], 'doctor_name'), 'note' => trans('reports.completed_note')],
             ['title' => trans('reports.section_visits_by_branch'), 'rows' => $this->visitRows($this->report['visits_by_branch'], 'branch_name'), 'note' => trans('reports.completed_note')],
         ];
@@ -96,13 +96,25 @@ class OperationalReportExport implements FromArray, ShouldAutoSize, WithCustomCs
     private function summaryRows(): array
     {
         $counts = $this->report['counts'];
+        $practiceTime = $this->report['practice_time'];
+        $sessionDelays = $this->report['session_delays'];
 
         return [
             [trans('reports.card_registered'), $counts['registered']], [trans('reports.card_completed'), $counts['completed']],
             [trans('reports.card_cancelled'), $counts['cancelled']], [trans('reports.card_ever_late'), $counts['ever_late']],
             [trans('reports.card_no_show'), $counts['no_show']], [trans('reports.card_new_patients'), $counts['new_patients']],
             [trans('reports.card_returning_patients'), $counts['returning_patients']],
+            // D-764, D-770: teks yang sama dengan kartu layar; menit memakai pemisah ribuan titik (design/05-ux-writing.md §15.3).
+            [trans('reports.card_average_exam_minutes'), $this->minutesText($practiceTime['average_exam_minutes'])],
+            [trans('reports.card_after_hours_exams'), $practiceTime['after_hours_exams']],
+            [trans('reports.card_delayed_sessions'), $sessionDelays['marked_sessions']],
+            [trans('reports.card_average_delay_minutes'), $this->minutesText($sessionDelays['average_minutes'])],
         ];
+    }
+
+    private function minutesText(?int $minutes): string
+    {
+        return $minutes === null ? trans('reports.empty_value') : trans('reports.minutes', ['count' => number_format($minutes, 0, ',', '.')]);
     }
 
     /**

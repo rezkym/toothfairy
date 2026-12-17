@@ -1,7 +1,9 @@
 <?php
 
+use App\Actions\Queue\SaveSessionDelay;
 use App\Enums\AppointmentStatus;
 use App\Enums\AssignmentStatus;
+use App\Enums\SessionDelayReason;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
@@ -65,6 +67,7 @@ it('LIVE-02, D-148/151/152/153/156: JSON datar persis lima props halaman dengan 
             'id' => $this->session->id, 'doctor_name' => 'drg. Rina', 'branch_name' => 'Cabang Utama', 'branch_timezone' => 'Asia/Jakarta',
             'starts_at' => '2036-11-10T01:00:00.000000Z', 'ends_at' => '2036-11-10T02:00:00.000000Z',
             'state' => 'open', 'state_label' => 'Dibuka', 'queue_version' => 7, 'now_serving_number' => 1,
+            'delay' => null, 'can_manage_delay' => true, 'delay_blocked_reason' => null, 'past_hours_unserved_count' => null,
         ],
         'counts' => ['registered' => 1, 'waiting' => 1, 'late' => 1, 'completed' => 1],
         'appointments' => $rows,
@@ -232,4 +235,52 @@ it('D-155/156: bucket bersama summary antrean notifikasi lintas sesi IP dan sesi
     $this->getJson('/polling/sessions/'.$otherSession->id.'/summary')->assertTooManyRequests();
     $other = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
     $this->actingAs($other)->getJson($this->queueUrl)->assertOk();
+});
+
+/*
+| Jadwal mundur di polling petugas (domains/05-queue/backend.md §5 Antrean petugas, domains/05-queue/spec.md §Jadwal mundur di antrean):
+| key `session` membawa `delay`, `can_manage_delay`, dan `delay_blocked_reason`, sama dengan halaman; tetap lima key.
+*/
+it('domains/05-queue/backend.md §5: jadwal mundur aktif dibawa polling petugas dengan menit, alasan, catatan, pelaku, dan jam, sama dengan halaman', function () {
+    Appointment::factory()->registered()->for($this->session, 'session')->create(['status' => AppointmentStatus::Waiting]);
+    app(SaveSessionDelay::class)->handle($this->session, [
+        'minutes' => 40, 'reason' => SessionDelayReason::Other, 'note' => 'Listrik padam', 'apply_to_following' => false,
+    ], $this->staff);
+
+    $response = $this->actingAs($this->staff)->getJson($this->queueUrl)->assertOk()->assertJsonCount(5)
+        ->assertJsonPath('session.delay', [
+            'minutes' => 40, 'reason' => 'other', 'reason_label' => 'Lainnya', 'note' => 'Listrik padam',
+            'set_by_name' => $this->staff->name, 'set_at' => '2036-11-10T01:20:00.000000Z',
+        ])->assertJsonPath('session.can_manage_delay', true)->assertJsonPath('session.delay_blocked_reason', null)
+        ->assertJsonPath('session.queue_version', 8);
+    $props = $this->get('/staff/queue?session_id='.$this->session->id)->assertOk()->inertiaProps();
+    expect($response->json('session'))->toEqual($props['session']);
+});
+
+it('domains/05-queue/spec.md §Jadwal mundur di antrean: tanpa pasien belum dilayani tanda hilang dan tombol nonaktif dengan keterangan', function () {
+    $patient = Appointment::factory()->registered()->for($this->session, 'session')->create();
+    app(SaveSessionDelay::class)->handle($this->session, [
+        'minutes' => 40, 'reason' => SessionDelayReason::DoctorLate, 'note' => null, 'apply_to_following' => false,
+    ], $this->staff);
+    Appointment::query()->whereKey($patient->id)->update(['status' => AppointmentStatus::Completed]);
+
+    $this->actingAs($this->staff)->getJson($this->queueUrl)->assertOk()
+        ->assertJsonPath('session.delay', null)->assertJsonPath('session.can_manage_delay', true)
+        ->assertJsonPath('session.delay_blocked_reason', 'Belum ada pasien di sesi ini.');
+});
+
+it('04-security-privacy.md §Polling: jadwal mundur sesi lain tidak ikut di polling sesi ini', function () {
+    Appointment::factory()->registered()->for($this->session, 'session')->create();
+    $other = ($this->makeSession)();
+    Appointment::factory()->registered()->for($other, 'session')->create();
+    $installer = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create(['name' => 'Pemasang Sesi Lain']);
+    app(SaveSessionDelay::class)->handle($other, [
+        'minutes' => 25, 'reason' => SessionDelayReason::Other, 'note' => 'Catatan sesi lain', 'apply_to_following' => false,
+    ], $installer);
+
+    $response = $this->actingAs($this->staff)->getJson($this->queueUrl)->assertOk()->assertJsonPath('session.delay', null);
+
+    foreach (['Catatan sesi lain', 'Pemasang Sesi Lain'] as $hidden) {
+        expect($response->getContent())->not->toContain($hidden);
+    }
 });

@@ -27,7 +27,7 @@ Aturan:
 - Dilarang menyalin keluaran kode yang berjalan menjadi nilai harapan (snapshot perilaku kode) tanpa mencocokkannya dengan dokumen.
 - Test yang lulus sebelum kode fiturnya ditulis tidak menguji apa-apa: perbaiki test-nya.
 - Tidak ada pengecualian TDD untuk komponen dasar tanpa halaman pemakai (varian badge, `date-strip`, `usePolling`): Vitest ditulis lebih dulu. Satu-satunya pengecualian resmi ada di §Refaktor tanpa perubahan perilaku.
-- Harapan nomor HP pasien yang tampil di layar memakai bentuk lokal berkelompok (`0812 3456 7890`), bukan bentuk simpan `62…` mentah (contoh `resources/js/components/booking/walk-in-patient-field.test.tsx:214–215`).
+- Harapan nomor HP pasien yang tampil di layar memakai bentuk lokal berkelompok (`0812 3456 7890`), bukan bentuk simpan `62…` mentah (contoh `resources/js/components/booking/walk-in-patient-field.test.tsx:234–235`).
 - Persiapan alat (memasang paket, konfigurasi) bukan kode fitur dan boleh mendahului test.
 - Test tidak dimatikan atau dilewati agar hijau. Skip hanya dengan alasan tertulis.
 - Harapan lama diganti hanya bila ada keputusan tertulis dan dokumen pemiliknya sudah diperbarui; harapan tidak dilonggarkan. Test untuk fungsi yang dihapus dihapus bersama fungsinya, dalam commit terpisah.
@@ -147,7 +147,7 @@ Detail dan nomor di [09-open-items.md](09-open-items.md) §OQ. Tidak satu pun da
 | Feature | Pest + `RefreshDatabase` | `tests/Feature/<Modul>/` | MySQL testing; transaksi di-rollback per test | endpoint HTTP, Policy, Action, validasi, Resource (tidak bocor), notifikasi, command, skema, seeder |
 | Concurrency | Pest + `DatabaseTruncation` + `Process::pool` | `tests/Concurrency/` | MySQL testing; commit nyata | booking paralel, penomoran No. RM, aksi massal, undangan asisten, jenis gigi, factory bernomor tanpa transaksi test |
 | Browser (ujung ke ujung) | Pest Browser Testing (Playwright, Chromium) | `tests/Browser/` | MySQL testing | alur kritis, tampilan terhitung, keyboard/fokus, integrasi |
-| Service WhatsApp | `node --test` | `whatsapp-service/test/*.test.ts` | tidak perlu | pengaman tanda tangan, penutupan nomor, koneksi, server; cakupan di [12-whatsapp-service/tests.md](domains/12-whatsapp-service/tests.md) |
+| Service WhatsApp | `node --test` | `whatsapp-service/test/*.test.ts` | perlu, `toothfairy_whatsapp_testing` (hanya test antrean) | pengaman tanda tangan, penutupan nomor, koneksi, server, antrean; cakupan di [12-whatsapp-service/tests.md](domains/12-whatsapp-service/tests.md) |
 | Performa | k6 | `tests/Load/` | lingkungan uji yang dicatat | NFR-04, NFR-06, NFR-08; belum ada |
 | Manual/UAT | checklist | belum ada | data fiktif | UAT klinik; belum ada |
 
@@ -200,6 +200,7 @@ Skrip pendukung hanya ada di `tests/Support/`, tidak ikut kode produksi. Detail 
 | `PatientNikUniqueMigrationTest.php` | tanpa skrip (migration dijalankan dari test; perintah ubah tabel MySQL langsung commit) | [01-auth-account](domains/01-auth-account/tests.md) |
 | `ParallelAppointmentLockOrderTest.php` | `attempt-appointment-lock-order.php` (urutan antarproses lewat berkas penanda dengan batas tunggu satu detik) | [04-booking](domains/04-booking/tests.md) |
 | `ParallelScheduleReconciliationTest.php` | `attempt-schedule-reconciliation.php` (urutan antarproses tetap lewat berkas penanda; percobaan habis memakai koneksi kedua) | [03-schedule-sessions](domains/03-schedule-sessions/tests.md) |
+| `ParallelSessionDelayTest.php` | `attempt-session-delay.php` (urutan antarproses lewat berkas penanda) | [05-queue](domains/05-queue/tests.md), [03-schedule-sessions](domains/03-schedule-sessions/tests.md) |
 | `FactoryNumberingTest.php` | tanpa skrip (factory dipanggil dari test, tanpa transaksi test) | [04-booking](domains/04-booking/tests.md), [06-clinical-records](domains/06-clinical-records/tests.md), [11-admin-settings](domains/11-admin-settings/tests.md) |
 
 Suite ini wajib dijalankan serial dan dengan `phpunit.xml` asli (lihat §Cara menjalankan).
@@ -220,7 +221,7 @@ Apa yang diuji tiap job:
 
 | Job | Nama tampil | Yang diuji |
 |---|---|---|
-| `cek` | Pemeriksaan kode | Pint `--test`, PHPStan, `npm run check`, `npm run types:check`, Vitest (`npm run test` dengan `LARAVEL_BYPASS_ENV_CHECK=1`), typecheck dan test service WhatsApp |
+| `cek` | Pemeriksaan kode | Pint `--test`, PHPStan, `npm run check`, `npm run types:check`, Vitest (`npm run test` dengan `LARAVEL_BYPASS_ENV_CHECK=1`), typecheck dan test service WhatsApp (dengan MySQL, database `toothfairy_whatsapp_testing`) |
 | `php` | Unit, Feature, Concurrency | Unit dan Feature paralel; Concurrency serial |
 | `browser` | Browser i/3 | Pest Browser per shard |
 | `ci` | ci | gagal bila ada job `failure` atau `cancelled`; satu nama status tetap untuk proteksi branch |
@@ -287,7 +288,7 @@ Aturan lain:
 - **Mode paralel** memakai database terpisah per proses: `toothfairy_poli_gigi_testing_test_N`. Akun database test wajib berhak atas pola nama `toothfairy_poli_gigi_testing_test_%`. Database ini tertinggal dan dipakai ulang; buat ulang dengan `--recreate-databases` atau hapus dengan `--drop-databases`.
 - **Concurrency tidak boleh paralel** dan hanya dengan `phpunit.xml` asli: test dan subprosesnya mengharuskan nama database persis `toothfairy_poli_gigi_testing`; salinan konfigurasi dengan nama database berbeda membuatnya gagal pada gerbang nama itu, bukan karena kode.
 - **Browser:** jalankan `npm run build` sebelum test Browser (dan setelah menarik `staging`); Pest Browser memakai aset hasil build. Test Browser yang timeout hanya saat paralel diulang serial untuk mengisolasi, dan keduanya dilaporkan apa adanya ([06-testing-konvensi.md](06-testing-konvensi.md) §Test gagal atau tidak stabil).
-- **Service WhatsApp:** test dijalankan Node langsung (`node --test "test/**/*.test.ts"`, `whatsapp-service/package.json`); `npm run check` di akar ikut memeriksa `whatsapp-service/**/*.ts`, sehingga `node_modules` service harus terpasang (`npm --prefix whatsapp-service ci --ignore-scripts`). Aturan Node: [05-code-style.md](05-code-style.md) §5 Node (whatsapp-service). Folder sesi service (`whatsapp-service/storage/`, diabaikan Git) bukan bahan test; aturan izin dan cadangan: [12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) §8 dan [04-security-privacy.md](04-security-privacy.md) §Secret.
+- **Service WhatsApp:** test dijalankan Node langsung (`node --env-file-if-exists=.env --test "test/**/*.test.ts"`, `whatsapp-service/package.json`); test antrean butuh MySQL dan variabel `WHATSAPP_DB_*` ([07-environments-whatsapp.md](07-environments-whatsapp.md)); `npm run check` di akar ikut memeriksa `whatsapp-service/**/*.ts`, sehingga `node_modules` service harus terpasang (`npm --prefix whatsapp-service ci --ignore-scripts`). Aturan Node: [05-code-style.md](05-code-style.md) §5 Node (whatsapp-service). Folder sesi service (`whatsapp-service/storage/`, diabaikan Git) bukan bahan test; aturan izin dan cadangan: [12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) §8 dan [04-security-privacy.md](04-security-privacy.md) §Secret.
 - **Uji beban:** belum ada; cara memasang k6: [VERIFIKASI], lihat §Yang belum diuji.
 
 ## Indeks test wajib per domain

@@ -53,7 +53,7 @@ beforeEach(function () {
 it('D-311: whitelist datar tanpa NIK, HP, e-mail, alamat, tanggal lahir, atau akun', function () {
     $json = ($this->detail)();
     expect(array_keys($json))->toBe(['id', 'reference_number', 'source', 'source_label', 'status', 'status_label', 'queue_number', 'rejection_reason', 'cancellation_reason',
-        'patient_name', 'medical_record_number', 'session_id', 'doctor_name', 'branch_name', 'branch_timezone', 'starts_at', 'ends_at', 'visit_id', 'visit_url', 'patient_url', 'actions', 'wizard',
+        'patient_name', 'medical_record_number', 'session_id', 'doctor_name', 'branch_name', 'branch_timezone', 'starts_at', 'ends_at', 'session_delay_minutes', 'session_past_hours_unserved_count', 'visit_id', 'visit_url', 'patient_url', 'actions', 'wizard',
         // D-323 (v2): ringkasan jadwal lama, null untuk pendaftaran yang bukan permintaan ubah jadwal menunggu.
         'reschedule_from'])
         ->and($json)->toMatchArray([
@@ -274,4 +274,50 @@ it('NFR-08, domains/08-assistant-calendar/data.md §2 (Anggaran query), keputusa
     $large = $measure();
     // Batas "≤ 15" di kontrak lama diganti keputusan orchestrator (batas berlaku: domains/08-assistant-calendar/data.md §2): konstan, tanpa N+1, ≤ 40 (tiap flag memanggil Policy yang memeriksa scope praktik sendiri).
     expect($large)->toBe($small)->and($large)->toBeLessThanOrEqual(40);
+});
+
+it('domains/08-assistant-calendar/backend.md §5: detail membawa session_delay_minutes bila jadwal mundur sesi aktif dan null bila tidak', function () {
+    expect(($this->detail)()['session_delay_minutes'])->toBeNull();
+    $this->session->forceFill(['delay_minutes' => 40, 'delay_reason' => 'doctor_late', 'delay_set_by_user_id' => $this->assistant->id, 'delay_set_at' => now()])->save();
+    expect(($this->detail)()['session_delay_minutes'])->toBe(40);
+
+    $this->appointment->update(['status' => AppointmentStatus::Completed]);
+    expect(($this->detail)()['session_delay_minutes'])->toBeNull();
+});
+
+/*
+| Penanda lewat jam praktik pada detail pendaftaran kalender (domains/08-assistant-calendar/backend.md §5 JSON detail; domains/05-queue/spec.md §Lewat jam praktik, D-781):
+| hitungan seluruh sesi, bukan hanya pendaftaran ini; null sebelum `ends_at` dan sesudah hari sesi berakhir. Sesi pada beforeEach 07.50–09.00 WIB.
+*/
+it('domains/08-assistant-calendar/backend.md §5, D-781: detail membawa session_past_hours_unserved_count null sebelum ends_at, hitungan seluruh sesi sesudahnya, dan null sesudah hari sesi', function () {
+    ($this->make)(AppointmentStatus::Waiting, null, 2);
+    ($this->make)(AppointmentStatus::Completed, null, 3);
+
+    expect(($this->detail)()['session_past_hours_unserved_count'])->toBeNull();
+    $this->travelTo(CarbonImmutable::parse('2036-11-10 02:00:00', 'UTC')); // tepat ends_at
+    expect(($this->detail)()['session_past_hours_unserved_count'])->toBe(2);
+    $this->travelTo(CarbonImmutable::parse('2036-11-10 16:59:59', 'UTC')); // 23.59.59 WIB
+    expect(($this->detail)()['session_past_hours_unserved_count'])->toBe(2);
+    $this->travelTo(CarbonImmutable::parse('2036-11-10 17:00:00', 'UTC')); // tengah malam WIB: hari sesi berakhir
+    expect(($this->detail)()['session_past_hours_unserved_count'])->toBeNull();
+});
+
+it('NFR-08, domains/08-assistant-calendar/data.md §2: di dalam jendela lewat jam praktik detail menambah tepat satu query dan tetap ≤ 40; di luar jendela tidak menambah', function () {
+    $measure = function (): int {
+        ($this->detail)(); // hangatkan izin
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        ($this->detail)();
+        $count = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $count;
+    };
+    $before = $measure();
+    $this->travelTo(CarbonImmutable::parse('2036-11-10 02:30:00', 'UTC'));
+    $inside = $measure();
+    $this->travelTo(CarbonImmutable::parse('2036-11-11 02:30:00', 'UTC'));
+    $outside = $measure();
+
+    expect($inside)->toBe($before + 1)->and($inside)->toBeLessThanOrEqual(40)->and($outside)->toBe($before);
 });

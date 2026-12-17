@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Enums\AppointmentStatus;
 use App\Enums\BranchTimezone;
 use App\Enums\SessionAttentionReason;
+use App\Enums\SessionDelayReason;
 use App\Enums\SessionState;
 use App\Support\ClinicClock;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Closure;
 use Database\Factories\AppointmentSessionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,6 +19,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\Relation;
 
 #[Fillable(['doctor_id', 'branch_id', 'practice_schedule_id', 'starts_at', 'ends_at', 'issued_starts_at', 'issued_ends_at', 'capacity', 'state', 'current_appointment_id', 'queue_version'])]
 class AppointmentSession extends Model
@@ -23,7 +27,19 @@ class AppointmentSession extends Model
     /** @use HasFactory<AppointmentSessionFactory> */
     use HasFactory;
 
-    /** @return array{starts_at: 'datetime', ends_at: 'datetime', issued_starts_at: 'datetime', issued_ends_at: 'datetime', state: SessionState::class, attention_reason: SessionAttentionReason::class} */
+    /**
+     * Pendaftaran yang belum dilayani: selama sesi punya salah satunya, jadwal mundur dapat dipasang dan tetap aktif
+     * (domains/03-schedule-sessions/spec.md §Jadwal mundur).
+     */
+    public const array UNSERVED_STATUSES = [AppointmentStatus::Registered, AppointmentStatus::Late, AppointmentStatus::Waiting, AppointmentStatus::InService];
+
+    /** Kolom penanda jadwal mundur aktif (D-705); diisi dan dikosongkan bersama, di luar `#[Fillable]`. */
+    public const array DELAY_COLUMNS = ['delay_minutes', 'delay_reason', 'delay_note', 'delay_set_by_user_id', 'delay_set_at'];
+
+    /**
+     * @return array{starts_at: 'datetime', ends_at: 'datetime', issued_starts_at: 'datetime', issued_ends_at: 'datetime', actual_started_at: 'datetime',
+     *     state: SessionState::class, attention_reason: SessionAttentionReason::class, delay_minutes: 'integer', delay_reason: SessionDelayReason::class, delay_set_at: 'datetime'}
+     */
     protected function casts(): array
     {
         return [
@@ -31,9 +47,75 @@ class AppointmentSession extends Model
             'ends_at' => 'datetime',
             'issued_starts_at' => 'datetime',
             'issued_ends_at' => 'datetime',
+            'actual_started_at' => 'datetime',
             'state' => SessionState::class,
             'attention_reason' => SessionAttentionReason::class,
+            'delay_minutes' => 'integer',
+            'delay_reason' => SessionDelayReason::class,
+            'delay_set_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Satu-satunya penentu jadwal mundur aktif, dipakai semua pembaca (D-705, D-707): menit terisi, sesi tidak Dibatalkan, masih ada pendaftaran
+     * belum dilayani, `$now` di dalam hari sesi, dan dipasang tidak sebelum awal hari sesi sekarang (sesi yang digeser ke hari lain tidak
+     * membawa tanda). Pemeriksaan tanpa query lebih dulu; zona cabang hanya dibaca bila tanda masih mungkin aktif.
+     */
+    public function activeDelayMinutes(CarbonInterface $now, bool $hasUnservedAppointments): ?int
+    {
+        if ($this->delay_minutes === null || $this->state === SessionState::Cancelled || ! $hasUnservedAppointments) {
+            return null;
+        }
+
+        $isCurrent = $this->isOnSessionDay($now) && $this->delay_set_at !== null && $this->delay_set_at->greaterThanOrEqualTo($this->sessionDayStartsAt());
+
+        return $isCurrent ? $this->delay_minutes : null;
+    }
+
+    /**
+     * `activeDelayMinutes` bagi pembaca satu sesi tanpa baris pendaftaran yang sudah dimuat: hitungan belum dilayani diambil dari
+     * `unserved_count` bila sudah dihitung bersama query pemanggil, selain itu satu query, dan hanya bila menit terisi.
+     */
+    public function currentDelayMinutes(CarbonInterface $now): ?int
+    {
+        if ($this->delay_minutes === null) {
+            return null;
+        }
+
+        $unservedCount = $this->getAttribute('unserved_count');
+        $hasUnserved = $unservedCount !== null
+            ? (int) $unservedCount > 0
+            : $this->appointments()->whereIn('status', self::UNSERVED_STATUSES)->exists();
+
+        return $this->activeDelayMinutes($now, $hasUnserved);
+    }
+
+    /**
+     * Hitungan pendaftaran belum dilayani sebagai `unserved_count`, untuk `withCount`/`loadCount` pada query yang sudah ada.
+     *
+     * @return array<string, Closure(Builder<Appointment>|Relation<*, *, *>): void>
+     */
+    public static function unservedCount(): array
+    {
+        return ['appointments as unserved_count' => function (Builder|Relation $query): void {
+            $query->whereIn('status', self::UNSERVED_STATUSES);
+        }];
+    }
+
+    /**
+     * Satu-satunya penentu tanda "Melewati jam praktik" (D-523, D-781; domains/05-queue/spec.md §Lewat jam praktik), dipakai antrean, pita kalender, dan panel
+     * detail: angka pasien yang masih tersisa mulai tepat `ends_at` sampai hari sesi berakhir, selain itu null. Sesi Ditutup ikut, sesi Dibatalkan tidak.
+     * Pemeriksaan waktu dan status lebih dulu tanpa query; `$countRemaining` (pasien Terdaftar, Terlambat, atau Menunggu) hanya dijalankan di dalam jendela.
+     *
+     * @param  Closure(): int  $countRemaining
+     */
+    public function pastHoursUnservedCount(CarbonInterface $now, Closure $countRemaining): ?int
+    {
+        if ($this->state === SessionState::Cancelled || $now->lessThan($this->ends_at) || ! $this->isOnSessionDay($now)) {
+            return null;
+        }
+
+        return $countRemaining() ?: null;
     }
 
     /**
@@ -159,10 +241,10 @@ class AppointmentSession extends Model
         $firstDay = CarbonImmutable::parse($window['min_date'], $window['branch_timezone']);
         $afterLastDay = CarbonImmutable::parse($window['max_date'], $window['branch_timezone'])->addDay();
 
-        $query->select(['id', 'doctor_id', 'branch_id', 'starts_at', 'ends_at', 'capacity', 'state', 'queue_version'])
+        $query->select(['id', 'doctor_id', 'branch_id', 'starts_at', 'ends_at', 'capacity', 'state', 'queue_version', 'delay_minutes', 'delay_set_at'])
             ->where('branch_id', $branch->id)->whereIn('doctor_id', $doctors->modelKeys())
             ->where('starts_at', '>=', ClinicClock::toUtc($firstDay))->where('starts_at', '<', ClinicClock::toUtc($afterLastDay))
-            ->withCount(['appointments as filled_capacity' => $this->filterConsumingCapacity(...)])
+            ->withCount(['appointments as filled_capacity' => $this->filterConsumingCapacity(...), ...self::unservedCount()])
             ->orderBy('starts_at')->orderBy('id');
     }
 
@@ -241,6 +323,18 @@ class AppointmentSession extends Model
     public function appointments(): HasMany
     {
         return $this->hasMany(Appointment::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function delaySetBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'delay_set_by_user_id');
+    }
+
+    /** @return HasMany<SessionDelayHistory, $this> */
+    public function delayHistories(): HasMany
+    {
+        return $this->hasMany(SessionDelayHistory::class);
     }
 
     /** @return BelongsTo<Appointment, $this> */

@@ -27,6 +27,14 @@ type ReportCounts = {
 type Report = {
     timezone: string;
     counts: ReportCounts;
+    practice_time: {
+        average_exam_minutes: number | null;
+        after_hours_exams: number;
+    };
+    session_delays: {
+        marked_sessions: number;
+        average_minutes: number | null;
+    };
     status_counts: Record<string, { label: string; count: number }>;
     visits_by_doctor: {
         doctor_id: number;
@@ -49,6 +57,7 @@ type Props = {
 };
 
 type CountCard = { key: keyof ReportCounts; label: string };
+type StatCard = { key: string; label: string; value: string };
 
 /** Kartu angka domains/10-reports-audit/ui.md §2.1 dalam dua kelompok (D-210 a); "Terlambat" = `ever_late` (D-208 b). */
 const REGISTRATION_CARDS: CountCard[] = [
@@ -63,12 +72,23 @@ const PATIENT_CARDS: CountCard[] = [
     { key: 'returning_patients', label: 'Kunjungan ulang' },
 ];
 
+const AVERAGE_EXAM_LABEL = 'Rata-rata lama pemeriksaan';
+const AFTER_HOURS_LABEL = 'Diperiksa setelah jam praktik';
+const DELAYED_SESSIONS_LABEL = 'Sesi jadwal mundur';
+const AVERAGE_DELAY_LABEL = 'Rata-rata jadwal mundur';
+const NO_AVERAGE = '—';
+
+/** Menit bulat dengan pemisah ribuan id-ID; "—" bila tanpa data. */
+const formatMinutes = (minutes: number | null): string =>
+    minutes === null ? NO_AVERAGE : `${minutes.toLocaleString('id-ID')} menit`;
+
 const VISIT_NOTE = 'Dihitung dari kunjungan yang selesai.';
 const VISIT_EMPTY = 'Belum ada kunjungan selesai pada rentang ini.';
 
 /**
  * `staff/reports/index` (domains/10-reports-audit/ui.md §2.1, REPORT-01..05/07/08, kontrak D-209, susunan & teks D-210): bar filter yang langsung
- * diterapkan, tujuh kartu angka dua kelompok ("Pendaftaran", "Pasien"), tabel kunjungan per dokter/cabang dan
+ * diterapkan, tujuh kartu angka dua kelompok ("Pendaftaran", "Pasien"), kelompok ketiga "Waktu praktik" berisi empat kartu
+ * (rata-rata lama pemeriksaan dalam menit bulat, jumlah pemeriksaan setelah jam praktik, jumlah sesi jadwal mundur, dan rata-rata menit jadwal mundur, D-763/D-764/D-770), tabel kunjungan per dokter/cabang dan
  * "Tindakan terbanyak" (tidak dirender bila `can_view_treatments=false`, D-208). Tanpa grafik. Aksi utama halaman = menu
  * "Ekspor" (D-212), hanya bila `auth.user.permissions` memuat `reports.export`.
  */
@@ -77,6 +97,36 @@ export default function Reports({ filters, report, options }: Props) {
     const showTreatments = report.can_view_treatments;
     const manualRange = isManualRange(url);
     const canExport = props.auth.user.permissions.includes('reports.export');
+    const practiceTime = report.practice_time;
+    const sessionDelays = report.session_delays;
+    const countCards = (cards: CountCard[]): StatCard[] =>
+        cards.map(({ key, label }) => ({
+            key: `count-${key}`,
+            label,
+            value: report.counts[key].toLocaleString('id-ID'),
+        }));
+    const timeCards: StatCard[] = [
+        {
+            key: 'time-average_exam_minutes',
+            label: AVERAGE_EXAM_LABEL,
+            value: formatMinutes(practiceTime.average_exam_minutes),
+        },
+        {
+            key: 'time-after_hours_exams',
+            label: AFTER_HOURS_LABEL,
+            value: practiceTime.after_hours_exams.toLocaleString('id-ID'),
+        },
+        {
+            key: 'time-marked_sessions',
+            label: DELAYED_SESSIONS_LABEL,
+            value: sessionDelays.marked_sessions.toLocaleString('id-ID'),
+        },
+        {
+            key: 'time-average_delay_minutes',
+            label: AVERAGE_DELAY_LABEL,
+            value: formatMinutes(sessionDelays.average_minutes),
+        },
+    ];
 
     return (
         <>
@@ -109,17 +159,22 @@ export default function Reports({ filters, report, options }: Props) {
                     <CountGroup
                         testId="report-group-registrations"
                         title="Pendaftaran"
-                        cards={REGISTRATION_CARDS}
-                        counts={report.counts}
+                        cards={countCards(REGISTRATION_CARDS)}
                         className="md:grid-cols-5"
                     />
                     <CountGroup
                         testId="report-group-patients"
                         title="Pasien"
-                        cards={PATIENT_CARDS}
-                        counts={report.counts}
+                        cards={countCards(PATIENT_CARDS)}
                     />
                 </div>
+
+                <CountGroup
+                    testId="report-group-practice-time"
+                    title="Waktu praktik"
+                    cards={timeCards}
+                    className="md:grid-cols-4"
+                />
 
                 <div
                     className={cn(
@@ -171,18 +226,16 @@ export default function Reports({ filters, report, options }: Props) {
     );
 }
 
-/** Satu kelompok kartu angka (gaya kartu dashboard D-162: latar muted, tanpa ikon/sparkline). */
+/** Satu kelompok kartu angka (gaya kartu dashboard D-162: latar muted, tanpa ikon/sparkline); `key` kartu = akhiran `data-test` setelah `report-`. */
 function CountGroup({
     testId,
     title,
     cards,
-    counts,
     className,
 }: {
     testId: string;
     title: string;
-    cards: CountCard[];
-    counts: ReportCounts;
+    cards: StatCard[];
     className?: string;
 }) {
     const titleId = `${testId}-title`;
@@ -197,18 +250,18 @@ function CountGroup({
                 {title}
             </h2>
             <div className={cn('grid grid-cols-2 gap-3 md:gap-4', className)}>
-                {cards.map(({ key, label }) => (
+                {cards.map(({ key, label, value }) => (
                     <Card
                         key={key}
-                        data-test={`report-count-${key}`}
+                        data-test={`report-${key}`}
                         className="min-w-0 gap-0 border-0 bg-muted p-4 max-md:last:odd:col-span-2 md:p-4"
                     >
                         <p className="text-sm text-muted-foreground">{label}</p>
                         <p
-                            data-test={`report-count-${key}-value`}
+                            data-test={`report-${key}-value`}
                             className="text-2xl font-bold tabular-nums"
                         >
-                            {counts[key].toLocaleString('id-ID')}
+                            {value}
                         </p>
                     </Card>
                 ))}

@@ -33,6 +33,12 @@ it('SCHED-05: menyimpan kolom appointment_sessions persis 03-data-model.md §1 d
         'issued_starts_at' => ['datetime', true, null, false],
         'issued_ends_at' => ['datetime', true, null, false],
         'active_starts_at' => ['datetime', true, null, false],
+        'actual_started_at' => ['datetime', true, null, false],
+        'delay_minutes' => ['smallint unsigned', true, null, false],
+        'delay_reason' => ['varchar(40)', true, null, false],
+        'delay_note' => ['varchar(255)', true, null, false],
+        'delay_set_at' => ['datetime', true, null, false],
+        'delay_set_by_user_id' => ['bigint unsigned', true, null, false],
     ]);
     expect(Schema::hasTable('queue_service_states'))->toBeFalse();
 });
@@ -55,12 +61,14 @@ it('domains/03-schedule-sessions/data.md §appointment_sessions dan 03-data-mode
         ['columns' => ['branch_id', 'starts_at'], 'unique' => false, 'primary' => false],
         ['columns' => ['doctor_id', 'branch_id', 'starts_at', 'state'], 'unique' => false, 'primary' => false],
         ['columns' => ['current_appointment_id'], 'unique' => false, 'primary' => false],
+        ['columns' => ['delay_set_by_user_id'], 'unique' => false, 'primary' => false],
     ], $indexes);
     $this->assertEqualsCanonicalizing([
         ['columns' => ['doctor_id'], 'foreign_table' => 'doctors', 'foreign_columns' => ['id'], 'on_delete' => 'restrict'],
         ['columns' => ['branch_id'], 'foreign_table' => 'branches', 'foreign_columns' => ['id'], 'on_delete' => 'restrict'],
         ['columns' => ['practice_schedule_id'], 'foreign_table' => 'practice_schedules', 'foreign_columns' => ['id'], 'on_delete' => 'restrict'],
         ['columns' => ['current_appointment_id'], 'foreign_table' => 'appointments', 'foreign_columns' => ['id'], 'on_delete' => 'set null'],
+        ['columns' => ['delay_set_by_user_id'], 'foreign_table' => 'users', 'foreign_columns' => ['id'], 'on_delete' => 'restrict'],
     ], $foreignKeys);
 });
 

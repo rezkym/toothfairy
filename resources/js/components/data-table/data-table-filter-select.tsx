@@ -16,6 +16,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { keepFocusMovedByUser } from '@/lib/select-focus';
 import { cn } from '@/lib/utils';
 
 /** Radix Select tidak menerima nilai kosong: pilihan "Semua …" memakai sentinel yang menjadi `null` (parameter dibuang). */
@@ -80,7 +81,7 @@ export function DataTableFilterSelect({
                         )}
                     </SelectValue>
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent onCloseAutoFocus={keepFocusMovedByUser}>
                     <SelectItem value={ALL} className={SELECT_ITEM}>
                         {allLabel}
                     </SelectItem>

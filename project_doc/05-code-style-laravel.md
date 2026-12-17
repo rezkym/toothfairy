@@ -34,7 +34,7 @@ Satu tempat: `AppServiceProvider::configureDefaults()` (`app/Providers/AppServic
 
 ### 3.3 Route
 
-Contoh (`routes/staff.php:69`):
+Contoh (`routes/staff.php:70`):
 
 ```php
 Route::post('appointments/{appointment}/approve', [AppointmentApprovalController::class, 'approve'])->name('appointments.approve');
@@ -43,7 +43,7 @@ Route::post('appointments/{appointment}/approve', [AppointmentApprovalController
 - Route model binding, bukan `findOrFail($id)` manual di controller. Pengecualian notifikasi (parameter UUID string): [domains/09-notifications/backend.md](domains/09-notifications/backend.md) §1 Route.
 - Satu route satu method controller; nama route wajib. Controller resource standar dipakai bila cocok; aksi non-CRUD memakai method berkata kerja (`approve`, `reject`, `checkIn`).
 - Tanpa closure route untuk logika; closure hanya untuk pengelompokan (`Route::middleware([...])->group(function () {...})`, mis. `routes/settings.php:9`).
-- Tiga gerbang akun tidak ditulis per route: `EnsurePasswordIsChanged`, `EnsureConsentIsCurrent`, dan `EnsureAssignmentOnboardingIsComplete` dipasang global di grup `web` (`bootstrap/app.php:27–31`) dan ditetapkan berurutan setelah autentikasi. Gerbang pertama wajib ganti sandi, kemudian persetujuan data dan onboarding asisten (`bootstrap/app.php:35–37`). Aturan tiap gerbang milik [domains/01-auth-account/backend.md](domains/01-auth-account/backend.md) §4 dan [domains/02-access-organization/backend.md](domains/02-access-organization/backend.md) §4 Policy & otorisasi.
+- Tiga gerbang akun tidak ditulis per route: `EnsurePasswordIsChanged`, `EnsureConsentIsCurrent`, dan `EnsureAssignmentOnboardingIsComplete` dipasang global di grup `web` (`bootstrap/app.php:33–39`) dan ditetapkan berurutan setelah autentikasi. Gerbang pertama wajib ganti sandi, kemudian persetujuan data dan onboarding asisten (`bootstrap/app.php:41–43`). Aturan tiap gerbang milik [domains/01-auth-account/backend.md](domains/01-auth-account/backend.md) §4 dan [domains/02-access-organization/backend.md](domains/02-access-organization/backend.md) §4 Policy & otorisasi.
 - Daftar route per domain: `domains/<NN-nama>/backend.md` §1.
 - Route polling memakai middleware `KeepFlashDataOnPolling` dan `throttle:polling` (`routes/polling.php:11`) agar permintaan polling tidak menghabiskan data flash; arsitektur polling: [02-architecture.md](02-architecture.md) §Polling.
 
@@ -97,7 +97,7 @@ Aturan:
 - Tidak ada method `static` di Action.
 - Contoh pemeriksaan ulang otorisasi setelah kunci dan pembacaan ulang model ada di `ApproveAppointment.php:45–52`.
 
-Pola yang dipakai lebih dari satu tempat dipusatkan satu konstanta, relasi, atau method, bukan disalin. Contoh: status yang boleh dipindah petugas = `RescheduleAppointment::STAFF_MOVABLE_STATUSES` (`app/Actions/Appointments/RescheduleAppointment.php:20`, dipakai `:125`); pengganti yang menunggu persetujuan = `Appointment::pendingReplacement()` (`app/Models/Appointment.php:75`); syarat menyetujui sesi = `AppointmentSession::isOpenForApproval()` (`app/Models/AppointmentSession.php:76`, dipakai `ApproveAppointment.php:55`). Aturan bisnis pindah jadwal dan persetujuan: [domains/04-booking/backend.md](domains/04-booking/backend.md) §3 Action.
+Pola yang dipakai lebih dari satu tempat dipusatkan satu konstanta, relasi, atau method, bukan disalin. Contoh: status yang boleh dipindah petugas = `RescheduleAppointment::STAFF_MOVABLE_STATUSES` (`app/Actions/Appointments/RescheduleAppointment.php:21`, dipakai `:128`); pengganti yang menunggu persetujuan = `Appointment::pendingReplacement()` (`app/Models/Appointment.php:75`); syarat menyetujui sesi = `AppointmentSession::isOpenForApproval()` (`app/Models/AppointmentSession.php:158`, dipakai `ApproveAppointment.php:55`). Aturan bisnis pindah jadwal dan persetujuan: [domains/04-booking/backend.md](domains/04-booking/backend.md) §3 Action.
 
 ### 3.6 FormRequest
 
@@ -231,7 +231,7 @@ Contoh: `app/Enums/AppointmentStatus.php` (nilai enum dan label tampilan: [domai
 - Setiap data ke frontend (props Inertia dan JSON polling) melalui `JsonResource`; Resource berbeda per audiens bila isinya berbeda, dan selalu whitelist.
 - Contoh (`app/Http/Resources/PatientVisitResource.php:14–41`): kunjungan untuk pasien, tanpa `internal_note`, hanya kolom dan odontogram yang terlihat.
 - Tanggal dikirim ISO-8601 UTC; frontend memformat ke zona cabang yang ikut dikirim (`branch_timezone`, `PatientVisitResource.php:37–38`).
-- Struktur whitelist output dan privasi: [04-security-privacy.md](04-security-privacy.md) §Privasi. Untuk PDF ringkasan kunjungan, controller membentuk data dari `StaffVisitSummaryResource` dan mengirim header privat (`app/Http/Controllers/Staff/VisitSummaryPdfController.php:19–26`). Route memakai Policy baca (`routes/staff.php:39`) dan Action mencatat audit dalam transaksi (`app/Actions/MedicalRecords/PrintVisitSummary.php:27–33`). Kontrak PDF ada di [domains/06-clinical-records/backend.md](domains/06-clinical-records/backend.md) §3 Action dan §5 Resource & props Inertia.
+- Struktur whitelist output dan privasi: [04-security-privacy.md](04-security-privacy.md) §Privasi. Untuk PDF ringkasan kunjungan, controller membentuk data dari `StaffVisitSummaryResource` dan mengirim header privat (`app/Http/Controllers/Staff/VisitSummaryPdfController.php:19–26`). Route memakai Policy baca (`routes/staff.php:40`) dan Action mencatat audit dalam transaksi (`app/Actions/MedicalRecords/PrintVisitSummary.php:27–33`). Kontrak PDF ada di [domains/06-clinical-records/backend.md](domains/06-clinical-records/backend.md) §3 Action dan §5 Resource & props Inertia.
 
 ### 3.12 Database dan migration
 
@@ -257,7 +257,7 @@ Aturan tabel, kolom, kunci, dan penghapusan: [03-data-model.md](03-data-model.md
 ### 3.15 Waktu
 
 - Simpan dan bandingkan dalam UTC dengan `CarbonImmutable` (§3.2). Konfigurasi zona aplikasi langsung menetapkan UTC (`config/app.php:68`). Jam sesi memakai zona cabang. Generator memakai UTC dan pembersihan memakai zona klinik (`routes/console.php:14,18`). Cadangan zona kalender dan kontrak waktu lintas domain dirujuk dari [02-architecture.md](02-architecture.md) §Scheduler dan [domains/03-schedule-sessions/backend.md](domains/03-schedule-sessions/backend.md) §8 Path kode.
-- Pakai `app/Support/ClinicClock.php` untuk konversi zona dan pemeriksaan apakah sesi berjalan atau selesai. Method yang tersedia ialah `toBranchTimezone()` (`:9`), `toUtc()` (`:14`), `isSessionRunning()` (`:19`), `isSessionFinished()` (`:27`), serta `sessionDate()` (`:41`) dan `sessionTimeRange()` (`:47`) untuk tanggal dan jam sesi di zona cabang pada teks petugas.
+- Pakai `app/Support/ClinicClock.php` untuk konversi zona dan pemeriksaan apakah sesi berjalan atau selesai. Method yang tersedia ialah `toBranchTimezone()` (`:9`), `toUtc()` (`:14`), `isSessionRunning()` (`:19`), `isSessionFinished()` (`:27`), serta `sessionDate()` (`:45`) dan `sessionTimeRange()` (`:51`) untuk tanggal dan jam sesi di zona cabang pada teks petugas.
 - Di test, waktu dibekukan dengan `$this->travelTo(...)`, bukan `sleep` ([06-testing.md](06-testing.md) §Strategi).
 
 ### 3.16 Pelanggaran aturan bisnis menjadi 422

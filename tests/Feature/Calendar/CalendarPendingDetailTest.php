@@ -42,7 +42,7 @@ beforeEach(function () {
 it('D-315: detail pending 200 dengan whitelist, queue_number null, dan aksi Setujui/Tolak', function () {
     $json = ($this->detail)($this->pending);
     expect(array_keys($json))->toBe(['id', 'reference_number', 'source', 'source_label', 'status', 'status_label', 'queue_number', 'rejection_reason', 'cancellation_reason',
-        'patient_name', 'medical_record_number', 'session_id', 'doctor_name', 'branch_name', 'branch_timezone', 'starts_at', 'ends_at', 'visit_id', 'visit_url', 'patient_url',
+        'patient_name', 'medical_record_number', 'session_id', 'doctor_name', 'branch_name', 'branch_timezone', 'starts_at', 'ends_at', 'session_delay_minutes', 'session_past_hours_unserved_count', 'visit_id', 'visit_url', 'patient_url',
         'actions', 'wizard', 'reschedule_from'])
         ->and($json)->toMatchArray(['id' => $this->pending->id, 'status' => 'pending_approval', 'status_label' => 'Menunggu Persetujuan', 'queue_number' => null, 'reschedule_from' => null])
         ->and($json['actions'])->toBe([

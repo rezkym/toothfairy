@@ -8,6 +8,8 @@ use App\Models\MedicalEditDelegation;
 use App\Models\MedicalEditDelegationRequest;
 use App\Models\User;
 
+require_once __DIR__.'/DateFieldHelpers.php';
+
 /**
  * ACCESS-10, domains/06-clinical-records/ui.md §2.6 Delegasi; halaman `staff/delegations/index` untuk dokter (MT-T6.3-02 bagian B):
  * domains/06-clinical-records/ui.md §2.6 (tabel asisten, field chip neutral, cabang, berlaku sampai, badge; "Beri delegasi" form di sheet;
@@ -107,7 +109,11 @@ it('ACCESS-10, D-25, D-36, D-38, D-169, D-171: Beri delegasi — sheet berisi pe
         ->assertCount(DELEGATION_SHEET.' fieldset [role="checkbox"]', 8)
         ->assertDontSeeIn(DELEGATION_SHEET, 'Catatan internal')
         ->assertSeeIn('label[for="can_manage_visibility"]', 'Boleh mengatur apa yang dilihat pasien')
-        ->assertAttribute('#valid_until', 'type', 'datetime-local')
+        ->assertScript('document.getElementById("valid_until").tagName', 'BUTTON')
+        ->assertSeeIn('#valid_until', 'Pilih tanggal')
+        ->assertAttribute('#valid_until-time', 'inputmode', 'numeric')
+        ->assertValue('#valid_until-time', '')
+        ->assertMissing('input[type="datetime-local"]')
         ->assertSeeIn('@save-delegation-button', 'Simpan')
         ->assertSeeIn('@cancel-delegation-button', 'Kembali');
 
@@ -116,8 +122,10 @@ it('ACCESS-10, D-25, D-36, D-38, D-169, D-171: Beri delegasi — sheet berisi pe
         ->assertSeeIn('#valid_until-help', 'Waktu setempat cabang (WITA).')
         ->click('@field-option-diagnosis')
         ->click('@field-option-odontogram')
-        ->click('#can_manage_visibility')
-        ->fill('#valid_until', $validUntil->format('Y-m-d\TH:i'))
+        ->click('#can_manage_visibility');
+    pickDate($page, '#valid_until', $validUntil->format('Y-m-d'));
+    $page->fill('#valid_until-time', $validUntil->format('H:i'))
+        ->assertValue('#valid_until-time', $validUntil->format('H.i'))
         ->press('@save-delegation-button')
         ->assertSee('Delegasi edit untuk Sari Asisten berhasil diberikan.')
         ->assertMissing(DELEGATION_SHEET)
@@ -139,8 +147,9 @@ it('D-36, D-38, D-169, design/04-components/01-buttons-forms.md §5: galat 422 t
 
     $page = delegationPage();
     $page->click('@grant-delegation-button')
-        ->assertSeeIn('#assistant_option', 'Sari Asisten · Cabang Makassar')
-        ->fill('#valid_until', '2020-01-01T08:00')
+        ->assertSeeIn('#assistant_option', 'Sari Asisten · Cabang Makassar');
+    pickDate($page, '#valid_until', '2020-01-01');
+    $page->fill('#valid_until-time', '08:00')
         ->press('@save-delegation-button')
         ->assertSeeIn('#allowed_fields-error', 'Pilih minimal satu field, atau izinkan mengatur apa yang dilihat pasien.')
         ->assertSeeIn('#valid_until-error', 'Berlaku sampai harus di masa depan.')

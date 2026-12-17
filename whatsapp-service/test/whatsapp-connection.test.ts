@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {
+    chmodSync,
     existsSync,
     mkdirSync,
     mkdtempSync,
@@ -121,10 +122,15 @@ function settle(): Promise<void> {
 
 async function start(
     t: TestContext,
-    options: { openFailures?: number; logoutTimeoutMs?: number } = {},
+    options: {
+        openFailures?: number;
+        logoutTimeoutMs?: number;
+        folder?: string;
+        clock?: { now: Date };
+    } = {},
 ): Promise<Harness> {
     const root = createRoot(t);
-    const authDir = join(root, 'auth');
+    const authDir = join(root, options.folder ?? 'auth');
     const sockets: FakeSocket[] = [];
     const scheduled: Harness['scheduled'] = [];
     const logs: string[] = [];
@@ -134,7 +140,7 @@ async function start(
         log: (level, event, fields) => {
             logs.push(JSON.stringify({ level, event, ...fields }));
         },
-        now: () => fixedNow,
+        now: () => options.clock?.now ?? fixedNow,
         ...(options.logoutTimeoutMs === undefined
             ? {}
             : { logoutTimeoutMs: options.logoutTimeoutMs }),
@@ -804,5 +810,262 @@ void describe('OPS-02, D-241: identitas akun pengirim di koneksi', () => {
         assert.equal(text.includes('s.whatsapp.net'), false);
         assert.equal(text.includes(accountName), false);
         assert.equal(text.includes('8123456'), false);
+    });
+});
+
+// Harapan dari domains/12-whatsapp-service/spec.md §4.10 dan D-741, D-743: banyak
+// sesi dalam satu layanan. Nama arsip mengikuti nama folder sesi; hapus sesi =
+// logout best-effort lalu hapus folder sesi aktif.
+const stamp = '2026-11-13T01-02-03-456Z';
+
+void describe('D-741: arsip sesi logged-out mengikuti nama folder sesi', () => {
+    void test('main dan branch:3: loggedOut dan reset memindah ke <kunci>-logged-out-<waktu> di folder yang sama', async (t) => {
+        for (const folder of ['main', 'branch:3']) {
+            const h = await start(t, { folder });
+            writeFileSync(
+                join(h.authDir, 'creds.json'),
+                `{"kunci":"${folder}"}`,
+            );
+            h.sockets[0]?.emit({ connection: 'open' });
+
+            h.closeWith(code.loggedOut);
+            await h.settle();
+
+            const moved = join(h.root, `${folder}-logged-out-${stamp}`);
+
+            assert.equal(existsSync(join(moved, 'creds.json')), true, folder);
+            assert.equal(mode(moved), 0o700, folder);
+            assert.deepEqual(readdirSync(h.authDir), [], folder);
+            assert.equal(h.connection.getState(), 'needs_pairing', folder);
+        }
+
+        const h = await start(t, { folder: 'branch:3' });
+        writeFileSync(join(h.authDir, 'creds.json'), '{"lama":true}');
+        h.sockets[0]?.emit({ connection: 'open' });
+
+        assert.deepEqual(await h.connection.resetPairing(), {
+            ok: true,
+            deviceUnlinked: true,
+        });
+        assert.equal(
+            existsSync(
+                join(h.root, `branch:3-logged-out-${stamp}`, 'creds.json'),
+            ),
+            true,
+        );
+    });
+});
+
+void describe('domains/12-whatsapp-service/spec.md §4.10: waktu tersambung terakhir', () => {
+    void test('null sebelum pernah open; waktu open terakhir sejak proses mulai, tetap setelah putus', async (t) => {
+        const clock = { now: new Date('2026-12-18T02:00:00.000Z') };
+        const h = await start(t, { clock });
+
+        assert.equal(h.connection.getLastConnectedAt(), null);
+
+        h.sockets[0]?.emit({ connection: 'open' });
+
+        assert.equal(
+            h.connection.getLastConnectedAt()?.toISOString(),
+            '2026-12-18T02:00:00.000Z',
+        );
+
+        clock.now = new Date('2026-12-18T02:05:00.000Z');
+        h.closeWith(code.connectionClosed);
+
+        assert.equal(
+            h.connection.getLastConnectedAt()?.toISOString(),
+            '2026-12-18T02:00:00.000Z',
+            'putus tidak mengubah waktu terakhir',
+        );
+
+        h.scheduled.at(-1)?.run();
+        await h.settle();
+        clock.now = new Date('2026-12-18T02:06:00.000Z');
+        h.sockets.at(-1)?.emit({ connection: 'open' });
+
+        assert.equal(
+            h.connection.getLastConnectedAt()?.toISOString(),
+            '2026-12-18T02:06:00.000Z',
+        );
+    });
+});
+
+void describe('D-743: hapus sesi (discardSession)', () => {
+    const archive = (root: string): string =>
+        join(root, `auth-logged-out-2026-11-01T00-00-00-000Z`);
+
+    void test('tanpa reopen: logout, socket ditutup, folder sesi aktif dihapus, arsip tetap, tidak ada socket baru', async (t) => {
+        const h = await start(t);
+        writeFileSync(join(h.authDir, 'creds.json'), '{"lama":true}');
+        mkdirSync(archive(h.root));
+        writeFileSync(join(archive(h.root), 'creds.json'), '{"arsip":true}');
+        h.sockets[0]?.emit({ connection: 'open' });
+
+        const result = await h.connection.discardSession({ reopen: false });
+        await h.settle();
+
+        assert.deepEqual(result, { ok: true, deviceUnlinked: true });
+        assert.equal(h.sockets[0]?.logoutCalls, 1);
+        assert.equal(h.sockets[0]?.ended, true);
+        assert.equal(existsSync(h.authDir), false, 'folder sesi aktif dihapus');
+        assert.equal(
+            existsSync(join(archive(h.root), 'creds.json')),
+            true,
+            'arsip logged-out tetap',
+        );
+        assert.equal(h.sockets.length, 1);
+        assert.equal(h.scheduled.length, 0);
+        assert.notEqual(h.connection.getState(), 'connected');
+    });
+
+    void test('dengan reopen: folder sesi baru kosong 700 dan socket baru memancarkan QR', async (t) => {
+        const h = await start(t);
+        writeFileSync(join(h.authDir, 'creds.json'), '{"lama":true}');
+        h.sockets[0]?.emit({ connection: 'open' });
+
+        const result = await h.connection.discardSession({ reopen: true });
+        await h.settle();
+
+        assert.deepEqual(result, { ok: true, deviceUnlinked: true });
+        assert.deepEqual(readdirSync(h.authDir), []);
+        assert.equal(mode(h.authDir), 0o700);
+        assert.equal(h.sockets.length, 2);
+        assert.equal(h.connection.getState(), 'needs_pairing');
+        assert.equal(h.connection.getAccount(), null);
+        assert.deepEqual(
+            readdirSync(h.root).filter((name) => name.includes('logged-out')),
+            [],
+            'hapus sesi tidak membuat arsip',
+        );
+
+        h.sockets[1]?.emit({ qr: qrString });
+
+        assert.equal(h.connection.getQr(), qrString);
+    });
+
+    void test('logout gagal atau lambat: sesi tetap dihapus, deviceUnlinked=false, log tanpa pesan galat', async (t) => {
+        const failing = await start(t);
+        failing.sockets[0]?.emit({ connection: 'open' });
+        failing.sockets[0]!.logoutBehavior = () =>
+            Promise.reject(new Error(`gagal ${phone}`));
+
+        assert.deepEqual(
+            await failing.connection.discardSession({ reopen: false }),
+            { ok: true, deviceUnlinked: false },
+        );
+        assert.equal(existsSync(failing.authDir), false);
+
+        const output = failing.logs.join('\n');
+
+        assert.equal(output.includes('logout_failed'), true);
+        assert.equal(output.includes(phone), false);
+
+        const slow = await start(t, { logoutTimeoutMs: 20 });
+        slow.sockets[0]?.emit({ connection: 'open' });
+        slow.sockets[0]!.logoutBehavior = () =>
+            new Promise<void>(() => undefined);
+
+        assert.deepEqual(
+            await slow.connection.discardSession({ reopen: true }),
+            { ok: true, deviceUnlinked: false },
+        );
+        await slow.settle();
+        assert.equal(slow.sockets.length, 2);
+    });
+
+    void test('folder sesi gagal dihapus: ok=false, folder masih ada, log session_delete_failed, reconnect terjadwal', async (t) => {
+        const h = await start(t);
+        writeFileSync(join(h.authDir, 'creds.json'), '{"lama":true}');
+        h.sockets[0]?.emit({ connection: 'open' });
+        // Folder induk tidak bisa ditulis: folder sesi tidak bisa dihapus.
+        chmodSync(h.root, 0o500);
+
+        let result;
+
+        try {
+            result = await h.connection.discardSession({ reopen: false });
+            await h.settle();
+        } finally {
+            chmodSync(h.root, 0o700);
+        }
+
+        assert.deepEqual(result, { ok: false });
+        assert.equal(existsSync(h.authDir), true);
+        assert.equal(h.connection.getState(), 'disconnected');
+        assert.deepEqual(
+            h.scheduled.map((item) => item.delayMs),
+            [1000],
+        );
+        assert.equal(
+            h.logs.some(
+                (line) =>
+                    line.includes('session_delete_failed') &&
+                    line.includes('"error_class":"Error"'),
+            ),
+            true,
+        );
+    });
+
+    void test('bersamaan dengan reset: berjalan berurutan, tidak pernah dua socket hidup', async (t) => {
+        const h = await start(t);
+        writeFileSync(join(h.authDir, 'creds.json'), '{"lama":true}');
+        h.sockets[0]?.emit({ connection: 'open' });
+        let release: () => void = () => undefined;
+        h.sockets[0]!.logoutBehavior = () =>
+            new Promise<void>((resolve) => {
+                release = resolve;
+            });
+
+        const reset = h.connection.resetPairing();
+        const discard = h.connection.discardSession({ reopen: true });
+        await h.settle();
+
+        assert.equal(h.sockets.length, 1, 'hapus menunggu reset selesai');
+
+        release();
+        await Promise.all([reset, discard]);
+        await h.settle();
+
+        assert.equal(
+            h.sockets.filter((socket) => !socket.ended).length,
+            1,
+            'hanya satu socket hidup',
+        );
+        assert.equal(
+            h.sockets[1]?.ended,
+            true,
+            'socket reset ditutup oleh hapus',
+        );
+        assert.deepEqual(readdirSync(h.authDir), []);
+        assert.equal(h.connection.getState(), 'needs_pairing');
+    });
+
+    void test('timer reconnect lama dan event socket lama diabaikan setelah hapus sesi', async (t) => {
+        const h = await start(t);
+        h.sockets[0]?.emit({ connection: 'open' });
+        h.closeWith(code.timedOut);
+
+        assert.equal(h.scheduled.length, 1);
+
+        await h.connection.discardSession({ reopen: false });
+        h.scheduled[0]?.run();
+        await h.settle();
+        h.sockets[0]?.emit({ connection: 'open' });
+
+        assert.equal(h.sockets.length, 1, 'timer lama tidak membuka socket');
+        assert.notEqual(h.connection.getState(), 'connected');
+
+        const reopened = await start(t);
+        reopened.sockets[0]?.emit({ connection: 'open' });
+        reopened.closeWith(code.timedOut);
+        await reopened.connection.discardSession({ reopen: true });
+        await reopened.settle();
+        reopened.scheduled[0]?.run();
+        await reopened.settle();
+        reopened.sockets[0]?.emit({ connection: 'open' });
+
+        assert.equal(reopened.sockets.length, 2, 'hanya socket baru');
+        assert.equal(reopened.connection.getState(), 'needs_pairing');
     });
 });
