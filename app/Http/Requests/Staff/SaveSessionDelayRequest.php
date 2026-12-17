@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
-/** Pasang atau ubah jadwal mundur (domains/05-queue/backend.md §2, §7; domains/03-schedule-sessions/spec.md §Jadwal mundur). */
+/** Pasang atau ubah jadwal mundur (domains/03-schedule-sessions/backend.md §2; domains/05-queue/backend.md §7). */
 class SaveSessionDelayRequest extends FormRequest
 {
     public function authorize(): bool
