@@ -32,6 +32,8 @@ const server = vi.hoisted(() => ({
 
 // Form palsu menyimpan galat seperti Form Inertia; `server.reject` meniru jawaban server (galat + flash).
 vi.mock('@inertiajs/react', () => ({
+    // Zona klinik untuk "hari ini" di isian Tanggal lahir (PK-65b); Makassar sudah Jumat 18 Desember saat Jakarta masih Kamis 17.
+    usePage: () => ({ props: { clinicTimezone: 'Asia/Makassar' } }),
     Form: function FakeForm({
         children,
         onFlash,
@@ -79,6 +81,9 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+    // 2026-12-17 20:00 UTC = Jumat 18 Desember 2026 04.00 WITA.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-17T20:00:00Z'));
     vi.stubGlobal(
         'ResizeObserver',
         class {
@@ -90,6 +95,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    vi.useRealTimers();
     cleanup();
     vi.unstubAllGlobals();
 });
@@ -113,7 +119,7 @@ function renderAdd(): void {
     });
 }
 
-function renderIdentity(): void {
+function renderIdentity(overrides: { birth_date?: string | null } = {}): void {
     render(
         <CompleteIdentitySheet
             {...shared}
@@ -124,7 +130,7 @@ function renderIdentity(): void {
                 relationship_to_account: 'child',
                 relationship_label: 'Anak',
                 nik: null,
-                birth_date: null,
+                birth_date: overrides.birth_date ?? null,
                 gender: null,
                 gender_label: null,
                 address: null,
@@ -153,6 +159,35 @@ function renderIdentityOfSelf(): void {
         />,
     );
 }
+
+/** Tombol hari di kalender (popover tampil di luar sheet, jadi dicari lewat `screen`). */
+function dayButton(label: string): HTMLButtonElement {
+    return screen.getAllByRole('button', {
+        name: new RegExp(`(^|, )${label}(,|$)`),
+    })[0] as HTMLButtonElement;
+}
+
+/** Pilih `d` `bulan` `yyyy` lewat dropdown "Pilih tahun" dan "Pilih bulan" lalu klik hari. */
+function pickBirthDate(
+    year: number,
+    monthIndex: number,
+    monthName: string,
+    day: number,
+): void {
+    fireEvent.click(document.getElementById('birth_date')!);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Pilih tahun' }), {
+        target: { value: String(year) },
+    });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Pilih bulan' }), {
+        target: { value: String(monthIndex) },
+    });
+    fireEvent.click(dayButton(`${day} ${monthName} ${year}`));
+}
+
+const birthButton = () =>
+    document.getElementById('birth_date') as HTMLButtonElement;
+const hiddenBirth = () =>
+    document.querySelector<HTMLInputElement>('input[name="birth_date"]');
 
 function reject(errors: Errors, flash?: Flash): void {
     act(() => server.reject(errors, flash));
@@ -204,11 +239,13 @@ describe('AddFamilyMemberSheet — pasien mirip', () => {
             reject({ similar_patient: WEAK }, { can_confirm_similar: true });
             expect(saveText()).toBe('Tetap tambah anggota');
 
-            fireEvent.change(screen.getByLabelText(label), {
-                target: {
-                    value: label.startsWith('Tanggal') ? '2015-03-11' : '1',
-                },
-            });
+            if (label.startsWith('Tanggal')) {
+                pickBirthDate(2015, 2, 'Maret', 11);
+            } else {
+                fireEvent.change(screen.getByLabelText(label), {
+                    target: { value: '1' },
+                });
+            }
 
             expect(alert()).toBeNull();
             expect(saveText()).toBe('Simpan');
@@ -340,6 +377,133 @@ describe('Nomor HP anggota keluarga (PK-21)', () => {
         fireEvent.change(screen.getByLabelText('Nomor HP (opsional)'), {
             target: { value: '0812 9999 0000' },
         });
+
+        expect(alert()).toBeNull();
+        expect(saveText()).toBe('Simpan');
+        expect(confirmation()).toBeNull();
+    });
+});
+
+// PK-65b, D-761, D-765, design/04-components/01-buttons-forms.md §9, domains/01-auth-account/ui.md: "Tanggal lahir (opsional)" memakai `DateField`
+// (tombol berkalender, pilihan bulan dan tahun 1900 sampai tahun berjalan, zona klinik) dan tetap terkirim sebagai `birth_date` `Y-m-d`.
+describe('IdentityFields isian Tanggal lahir (PK-65b, D-765)', () => {
+    it('Tambah anggota: tombol ber-id birth_date, label persis "Tanggal lahir (opsional)", "Pilih tanggal" saat kosong, isian tersembunyi birth_date kosong', () => {
+        renderAdd();
+
+        expect(birthButton().tagName).toBe('BUTTON');
+        expect(
+            document.querySelector('label[for="birth_date"]')?.textContent,
+        ).toBe('Tanggal lahir (opsional)');
+        expect(
+            document.querySelector('label[for="birth_date"] span')?.className,
+        ).toContain('text-muted-foreground');
+        expect(birthButton().textContent).toBe('Pilih tanggal');
+        expect(document.querySelector('input[type="date"]')).toBeNull();
+        expect(hiddenBirth()!.type).toBe('hidden');
+        expect(hiddenBirth()!.value).toBe('');
+    });
+
+    it('memilih tanggal lewat dropdown tahun dan bulan mengisi isian tersembunyi Y-m-d dan teks tombol "d MMM yyyy"', () => {
+        renderAdd();
+
+        pickBirthDate(2015, 2, 'Maret', 11);
+
+        expect(hiddenBirth()!.value).toBe('2015-03-11');
+        expect(birthButton().textContent).toBe('11 Mar 2015');
+    });
+
+    it('dropdown tahun berisi 1900 sampai tahun berjalan menurut zona klinik', () => {
+        renderAdd();
+
+        fireEvent.click(birthButton());
+        const years = [
+            ...screen
+                .getByRole('combobox', { name: 'Pilih tahun' })
+                .querySelectorAll('option'),
+        ].map((option) => option.textContent);
+
+        expect(years[0]).toBe('1900');
+        expect(years[years.length - 1]).toBe('2026');
+    });
+
+    it('"hari ini" kalender mengikuti zona klinik (Makassar: Jumat 18, bukan Kamis 17)', () => {
+        renderAdd();
+
+        fireEvent.click(birthButton());
+
+        expect(
+            document
+                .querySelector('td[data-today="true"]')
+                ?.getAttribute('data-day'),
+        ).toBe('2026-12-18');
+    });
+
+    it('opsional: "Hapus tanggal" mengosongkan isian tersembunyi dan teks tombol', () => {
+        renderAdd();
+        pickBirthDate(2015, 2, 'Maret', 11);
+
+        fireEvent.click(birthButton());
+        fireEvent.click(screen.getByText('Hapus tanggal'));
+
+        expect(hiddenBirth()!.value).toBe('');
+        expect(birthButton().textContent).toBe('Pilih tanggal');
+    });
+
+    it('Lengkapi identitas: nilai tersimpan tampil di tombol dan terkirim lewat isian tersembunyi', () => {
+        renderIdentity({ birth_date: '2010-06-08' });
+
+        expect(birthButton().textContent).toBe('8 Jun 2010');
+        expect(hiddenBirth()!.value).toBe('2010-06-08');
+
+        fireEvent.click(birthButton());
+
+        expect(screen.getByText('Hapus tanggal')).toBeTruthy();
+    });
+
+    it('Lengkapi identitas "Diri sendiri" memakai isian yang sama', () => {
+        renderIdentityOfSelf();
+
+        expect(birthButton().tagName).toBe('BUTTON');
+        expect(birthButton().textContent).toBe('Pilih tanggal');
+    });
+
+    it('galat birth_date memberi aria-invalid dan aria-describedby ke pesan di bawah isian', () => {
+        renderAdd();
+        reject({ birth_date: 'Tanggal lahir tidak valid.' });
+
+        expect(birthButton().getAttribute('aria-invalid')).toBe('true');
+        expect(birthButton().getAttribute('aria-describedby')).toBe(
+            'birth_date-error',
+        );
+        expect(document.getElementById('birth_date-error')?.textContent).toBe(
+            'Tanggal lahir tidak valid.',
+        );
+    });
+
+    it('Esc menutup hanya kalender; sheet tetap terbuka dan fokus kembali ke tombol tanggal', () => {
+        renderAdd();
+        fireEvent.click(birthButton());
+        expect(
+            document.querySelector('[data-slot="popover-content"]'),
+        ).not.toBeNull();
+
+        fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+
+        expect(
+            document.querySelector('[data-slot="popover-content"]'),
+        ).toBeNull();
+        expect(screen.getByRole('dialog')).toBeTruthy();
+        expect(document.activeElement).toBe(birthButton());
+    });
+
+    it('mengubah tanggal lahir lewat "Hapus tanggal" setelah peringatan pasien mirip juga membatalkan penegasan', () => {
+        renderAdd();
+        pickBirthDate(2015, 2, 'Maret', 11);
+        reject({ similar_patient: WEAK }, { can_confirm_similar: true });
+        expect(saveText()).toBe('Tetap tambah anggota');
+
+        fireEvent.click(birthButton());
+        fireEvent.click(screen.getByText('Hapus tanggal'));
 
         expect(alert()).toBeNull();
         expect(saveText()).toBe('Simpan');
