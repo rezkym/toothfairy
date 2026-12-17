@@ -82,6 +82,14 @@ function notification(
     };
 }
 
+const CONCURRENT_ROUNDS = 20;
+
+function failureCodes(results: PromiseSettledResult<unknown>[]): string[] {
+    return results
+        .filter((result) => result.status === 'rejected')
+        .map((result) => String((result.reason as { code?: string }).code));
+}
+
 type Row = {
     request_id: string;
     sender: string;
@@ -360,6 +368,57 @@ void describe('OPS-03, domains/12-whatsapp-service/data.md: ambil pesan berikutn
             await blocker.rollback();
             blocker.release();
         }
+    });
+
+    void test('20 putaran enqueue serentak dari 4 nomor berbeda: semua berhasil dan satu baris per pesan', async () => {
+        const senders = [newSender(), newSender(), newSender(), newSender()];
+        const failures: string[] = [];
+
+        for (let round = 0; round < CONCURRENT_ROUNDS; round += 1) {
+            const results = await Promise.allSettled(
+                senders.map((sender) =>
+                    store.enqueue(notification(sender, T0)),
+                ),
+            );
+            failures.push(...failureCodes(results));
+        }
+
+        const [rows] = await pool.query(
+            'SELECT COUNT(*) AS total FROM outbound_messages WHERE sender IN (?)',
+            [senders],
+        );
+
+        assert.deepEqual(failures, []);
+        assert.equal(
+            (rows as { total: number }[])[0]?.total,
+            CONCURRENT_ROUNDS * senders.length,
+        );
+    });
+
+    void test('20 putaran enqueue nomor B serentak dengan claimNext nomor A: semua berhasil dan tiap giliran mendapat pesan', async () => {
+        const senderA = newSender();
+        const senderB = newSender();
+        const failures: string[] = [];
+        let claimed = 0;
+
+        for (let round = 0; round < CONCURRENT_ROUNDS; round += 1) {
+            await store.enqueue(notification(senderA, T0));
+        }
+
+        for (let round = 0; round < CONCURRENT_ROUNDS; round += 1) {
+            const [enqueued, claim] = await Promise.allSettled([
+                store.enqueue(notification(senderB, T0)),
+                store.claimNext(senderA, true, T0 + round * 4 * SECOND),
+            ]);
+            failures.push(...failureCodes([enqueued, claim]));
+
+            if (claim.status === 'fulfilled' && claim.value !== null) {
+                claimed += 1;
+            }
+        }
+
+        assert.deepEqual(failures, []);
+        assert.equal(claimed, CONCURRENT_ROUNDS);
     });
 
     void test('nomor tidak tersambung: pemberitahuan tidak diambil dan attempt tetap 0, OTP tetap diambil', async () => {

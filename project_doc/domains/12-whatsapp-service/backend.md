@@ -264,7 +264,7 @@ Tidak dikirim lewat HTTP; belum sampai ke aplikasi (belum ada rute antrean dan c
 | Kode | Tempat | Arti |
 |---|---|---|
 | `send_failed`, `send_timeout`, `disconnected`, `needs_pairing` | kolom `error_code` | sama dengan tabel di atas |
-| `otp_expired` | kolom `error_code`, `failed` | OTP menunggu 5 menit dan tidak dikirim |
+| `otp_expired` | kolom `error_code`, `failed` | OTP menunggu 5 menit dan tidak dikirim; satu log `message_attempt` (`warn`) per pesan |
 | `send_interrupted` | kolom `error_code`, `failed` | service mati sebelum hasil kiriman dicatat; tidak dikirim ulang |
 | `late_result_ignored` | log `message_attempt` | kiriman ternyata diterima setelah pesan gagal final; status tidak berubah |
 | `queue_database_unavailable` | log (`error`) | database antrean gagal; hanya nama kelas galat yang dicatat |

@@ -45,13 +45,18 @@ export type ClaimedMessage = {
     attempt: number;
 };
 
+/** OTP yang ditutup otp_expired tanpa dikirim; isinya sudah dikosongkan. */
+export type ExpiredMessage = Omit<ClaimedMessage, 'body'>;
+
 export interface MessageStore {
     /** Jadwal pertama (ms UTC) untuk request_id ini; request_id lama tidak mengubah apa pun. */
     enqueue(input: EnqueueInput): Promise<number>;
+    /** `onExpired` dipanggil per OTP yang ditutup otp_expired, setelah tersimpan. */
     claimNext(
         sender: string,
         connected: boolean,
         nowMs: number,
+        onExpired?: (message: ExpiredMessage) => void,
     ): Promise<ClaimedMessage | null>;
     markAccepted(requestId: string, nowMs: number): Promise<void>;
     markRetry(
@@ -97,6 +102,12 @@ async function inTransaction<T>(
     let broken = false;
 
     try {
+        // READ COMMITTED: tanpa gap lock, sehingga enqueue serentak dari nomor
+        // berbeda tidak saling mengunci (domains/12-whatsapp-service/data.md §3).
+        // Pernyataan ini hanya berlaku untuk transaksi berikutnya.
+        await connection.query(
+            'SET TRANSACTION ISOLATION LEVEL READ COMMITTED',
+        );
         await connection.beginTransaction();
         const result = await work(connection);
         await connection.commit();
@@ -151,7 +162,7 @@ async function firstScheduleOf(
     requestId: string,
 ): Promise<number | null> {
     const [rows] = await connection.query<RowDataPacket[]>(
-        'SELECT first_scheduled_at FROM outbound_messages WHERE request_id = ? FOR UPDATE',
+        'SELECT first_scheduled_at FROM outbound_messages WHERE request_id = ?',
         [requestId],
     );
     const scheduled = rows[0]?.first_scheduled_at as Date | undefined;
@@ -244,13 +255,32 @@ async function expireOldOtps(
     connection: PoolConnection,
     sender: string,
     nowMs: number,
-): Promise<void> {
+): Promise<ExpiredMessage[]> {
+    const [rows] = await connection.query<RowDataPacket[]>(
+        `SELECT id, request_id, phone, attempt FROM outbound_messages
+          WHERE sender = ? AND state = 'queued' AND kind = 'otp' AND created_at <= ?
+          ORDER BY id FOR UPDATE`,
+        [sender, new Date(nowMs - OTP_MAX_AGE_MS)],
+    );
+
+    if (rows.length === 0) {
+        return [];
+    }
+
     await connection.query(
         `UPDATE outbound_messages
             SET state = 'failed', error_code = 'otp_expired', body = NULL, final_at = ?
-          WHERE sender = ? AND state = 'queued' AND kind = 'otp' AND created_at <= ?`,
-        [new Date(nowMs), sender, new Date(nowMs - OTP_MAX_AGE_MS)],
+          WHERE id IN (?)`,
+        [new Date(nowMs), rows.map((row) => row.id as number)],
     );
+
+    return rows.map((row) => ({
+        requestId: row.request_id as string,
+        sender,
+        kind: 'otp',
+        phone: row.phone as string,
+        attempt: row.attempt as number,
+    }));
 }
 
 async function pickNext(
@@ -273,23 +303,28 @@ async function pickNext(
     return rows[0] ?? null;
 }
 
+type ClaimResult = {
+    claimed: ClaimedMessage | null;
+    expired: ExpiredMessage[];
+};
+
 async function claimLocked(
     connection: PoolConnection,
     sender: string,
     connected: boolean,
     nowMs: number,
-): Promise<ClaimedMessage | null> {
+): Promise<ClaimResult> {
     const nextSendAtMs = await lockSenderSlot(connection, sender, nowMs);
 
     if (nowMs < nextSendAtMs) {
-        return null;
+        return { claimed: null, expired: [] };
     }
 
-    await expireOldOtps(connection, sender, nowMs);
+    const expired = await expireOldOtps(connection, sender, nowMs);
     const row = await pickNext(connection, sender, connected, nowMs);
 
     if (row === null) {
-        return null;
+        return { claimed: null, expired };
     }
 
     await connection.query(
@@ -305,12 +340,15 @@ async function claimLocked(
     }
 
     return {
-        requestId: row.request_id as string,
-        sender,
-        kind: row.kind as MessageKind,
-        phone: row.phone as string,
-        body: row.body as string,
-        attempt: (row.attempt as number) + 1,
+        claimed: {
+            requestId: row.request_id as string,
+            sender,
+            kind: row.kind as MessageKind,
+            phone: row.phone as string,
+            body: row.body as string,
+            attempt: (row.attempt as number) + 1,
+        },
+        expired,
     };
 }
 
@@ -353,10 +391,19 @@ export function createMessageStore(pool: DatabasePool): MessageStore {
                 return existing;
             }
         },
-        claimNext: (sender, connected, nowMs) =>
-            inTransaction(pool, (connection) =>
-                claimLocked(connection, sender, connected, nowMs),
-            ),
+        claimNext: async (sender, connected, nowMs, onExpired) => {
+            const { claimed, expired } = await inTransaction(
+                pool,
+                (connection) =>
+                    claimLocked(connection, sender, connected, nowMs),
+            );
+
+            for (const message of expired) {
+                onExpired?.(message);
+            }
+
+            return claimed;
+        },
         markAccepted: (requestId, nowMs) =>
             updateAttempted(
                 requestId,

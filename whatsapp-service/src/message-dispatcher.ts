@@ -4,6 +4,7 @@ import type { AttemptErrorCode, FinalFailureState } from './message-policy.ts';
 import { MessageNotAttemptedError } from './message-store.ts';
 import type {
     ClaimedMessage,
+    ExpiredMessage,
     FinalErrorCode,
     MessageState,
     MessageStore,
@@ -128,7 +129,7 @@ export function createMessageDispatcher(
     };
 
     const logAttempt = (
-        message: ClaimedMessage,
+        message: ExpiredMessage,
         state: LogState,
         errorCode: string | null,
     ): void => {
@@ -379,6 +380,9 @@ export function createMessageDispatcher(
                 sender,
                 state === 'connected',
                 nowMs(),
+                (expired) => {
+                    logAttempt(expired, 'failed', 'otp_expired');
+                },
             );
         } catch (error) {
             logDatabaseError(error);

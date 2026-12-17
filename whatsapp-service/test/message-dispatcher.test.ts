@@ -769,6 +769,52 @@ void describe('domains/12-whatsapp-service/spec.md §4.16: log per kiriman', () 
         }
     });
 
+    void test('D-734: tiap OTP yang ditutup otp_expired meninggalkan satu log warn tanpa isi', async () => {
+        const clock = { now: T0 + 5 * MINUTE };
+        const sender = newSender();
+        const inputs = [otp(sender), otp(sender)];
+
+        for (const input of inputs) {
+            await store.enqueue(input);
+        }
+
+        const h = startDispatcher({ clock });
+        const connection = fakeConnection();
+        h.connections.set(sender, connection);
+
+        try {
+            for (const input of inputs) {
+                const row = await stateBecomes(input.requestId, 'failed');
+
+                assert.equal(row.error_code, 'otp_expired');
+            }
+
+            await pause(50);
+
+            const lines = h.logs
+                .map((line) => JSON.parse(line) as Record<string, unknown>)
+                .filter((line) => line.sender === sender);
+
+            assert.deepEqual(
+                lines,
+                inputs.map((input) => ({
+                    level: 'warn',
+                    event: 'message_attempt',
+                    request_id: input.requestId,
+                    sender,
+                    kind: 'otp',
+                    phone: '6281****7890',
+                    attempt: 0,
+                    state: 'failed',
+                    error_code: 'otp_expired',
+                })),
+            );
+            assert.equal(connection.calls.length, 0);
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+
     void test('log semua skenario berkas ini tanpa isi pesan, kode OTP, atau nomor lengkap', () => {
         const output = allLogs.join('\n');
 
