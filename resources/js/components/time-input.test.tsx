@@ -525,6 +525,70 @@ describe('TimeInput', () => {
         expect(shown()).toBe('08|.30');
     });
 
+    it.each([
+        ['0830', 3, '0|.30', 1, '00:30'],
+        ['1430', 3, '1|.30', 1, '01:30'],
+    ])(
+        'D-767: Delete di depan titik pada jam satu angka (diketik "%s", Backspace di belakang titik, lalu Delete) tidak mengubah apa pun dan kursor tetap',
+        (typed, backspaceCaret, expectedShown, caret, expectedValue) => {
+            const onChange = vi.fn();
+            render(<Controlled onChange={onChange} />);
+            typedWithCaretAt(typed, backspaceCaret);
+            backspaceAt(backspaceCaret);
+
+            expect(shown()).toBe(expectedShown);
+
+            deleteAt(caret);
+
+            expect(shown()).toBe(expectedShown);
+            expect(onChange).toHaveBeenLastCalledWith(expectedValue);
+        },
+    );
+
+    it.each([
+        ['1:', 1, '1|.', '1.'],
+        ['8', 2, '08|.', '08.'],
+    ])(
+        'D-767: Delete di depan titik tanpa menit (diketik "%s") tidak menghapus titik dan kursor tetap',
+        (typed, caret, expectedShown, expectedValue) => {
+            const onChange = vi.fn();
+            render(<Controlled onChange={onChange} />);
+            typeChars(typed);
+            field().setSelectionRange(caret, caret);
+
+            deleteAt(caret);
+
+            expect(shown()).toBe(expectedShown);
+            expect(onChange).toHaveBeenLastCalledWith(expectedValue);
+        },
+    );
+
+    it('D-767: menyeleksi ".30" lalu menghapus meninggalkan "08.|" dan mengetik "45" sesudahnya menjadi 08.45 (08:45)', () => {
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+        typedWithCaretAt('0830', 5);
+
+        deleteSelection(2, 5);
+
+        expect(shown()).toBe('08.|');
+
+        typeAt('4', 3);
+        typeAt('5', 4);
+
+        expect(shown()).toBe('08.45|');
+        expect(onChange).toHaveBeenLastCalledWith('08:45');
+    });
+
+    it('D-767: Backspace di depan angka jam pada "08." tidak memindahkan kursor ke belakang titik', () => {
+        render(<Controlled onChange={() => {}} />);
+        typeChars('8');
+        field().setSelectionRange(1, 1);
+
+        backspaceAt(1);
+
+        expect(shown()).toBe('|8.');
+    });
+
     it('D-767: menyeleksi menit lalu menghapus meninggalkan "08.|" tanpa kursor loncat; menyeleksi sebagian jam menjaga kursor di bekas seleksi', () => {
         render(<Controlled onChange={() => {}} />);
         typedWithCaretAt('0830', 5);
