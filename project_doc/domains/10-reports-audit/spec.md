@@ -94,29 +94,29 @@ Sumber: `app/Actions/Reports/BuildOperationalReport.php`, `app/Http/Requests/Sta
 Paket yang dipakai domain ini: `barryvdh/laravel-dompdf` untuk PDF, `maatwebsite/excel` untuk XLSX dan CSV, `spatie/laravel-activitylog` untuk catatan audit dengan penulis dan pembersih kustom (§4.2, §4.4). Versi terpasang: [02-architecture.md](../../02-architecture.md) §Stack.
 
 **Rentang dan zona waktu**
-- Laporan baca-saja. Satuan hitung adalah pendaftaran yang tanggal mulai sesinya (`appointment_sessions.starts_at`) jatuh dalam rentang. Rentang diubah ke UTC dengan awal hari pertama inklusif dan awal hari setelah tanggal akhir eksklusif, memakai zona klinik `config('clinic.timezone')` (`BuildOperationalReport.php:33–35,60`; nilai `Asia/Jakarta` di `config/clinic.php:12`).
+- Laporan baca-saja. Satuan hitung adalah pendaftaran yang tanggal mulai sesinya (`appointment_sessions.starts_at`) jatuh dalam rentang. Rentang diubah ke UTC dengan awal hari pertama inklusif dan awal hari setelah tanggal akhir eksklusif, memakai zona klinik `config('clinic.timezone')` (`BuildOperationalReport.php:37–39,65`; nilai `Asia/Jakarta` di `config/clinic.php:12`).
 - Periode: `day`, `week`, `month` (`ReportIndexRequest.php:23`). Tanpa parameter: `week` = Senin–Minggu minggu ini menurut tanggal zona klinik (`:89`). `period` saja memilih rentang bawaan; `date_from` + `date_to` dipakai persis tanpa `period`.
 - Rentang manual: `date_from` dan `date_to` wajib berpasangan, `date_to` ≥ `date_from`, maksimum 366 hari kalender inklusif (`ReportIndexRequest.php:25,107`). Lebih dari itu → 422 pada `date_to`.
 
 **Filter**: `branch_id`, `doctor_id`, `status` (`AppointmentStatus`), `source` (`AppointmentSource`). Dokter atau cabang di luar lingkup, tidak ada, atau silang → 404; Superadmin hanya 404 untuk ID yang tidak ada (`ReportIndexRequest.php:119`). Urutan galat: 403 → 422 → 404.
 
-**Lingkup data**: `Appointment::operableBy($actor, 'reports.view')` (`BuildOperationalReport.php:58`). Superadmin semua; selain itu pasangan dokter–cabang milik dokter itu, penugasan aktif asisten, atau cabang Admin, dengan syarat pasangan dokter–cabang, cabang, dan dokter berstatus aktif (`app/Models/DoctorBranch.php:33–35`). Pasangan, cabang, atau dokter yang dinonaktifkan keluar dari laporan non-Superadmin pada permintaan berikutnya. Pencabutan penugasan berlaku langsung pada permintaan berikutnya.
+**Lingkup data**: `Appointment::operableBy($actor, 'reports.view')` (`BuildOperationalReport.php:63`). Superadmin semua; selain itu pasangan dokter–cabang milik dokter itu, penugasan aktif asisten, atau cabang Admin, dengan syarat pasangan dokter–cabang, cabang, dan dokter berstatus aktif (`app/Models/DoctorBranch.php:33–35`). Pasangan, cabang, atau dokter yang dinonaktifkan keluar dari laporan non-Superadmin pada permintaan berikutnya. Pencabutan penugasan berlaku langsung pada permintaan berikutnya.
 
 **Metrik** (satu `BuildOperationalReport::handle`, dipakai layar dan ekspor):
 
 | Kunci | Definisi | Sumber |
 |---|---|---|
-| `registered` | Pendaftaran berstatus disetujui: `AppointmentStatus::approvedValues()` (`registered`, `waiting`, `in_service`, `completed`, `late`, `no_show`; D-641) | `BuildOperationalReport.php:74` (definisi sama dengan dashboard petugas) |
-| `completed` | Status `completed` | `:78` |
-| `cancelled` | Status `cancelled` | `:79` |
-| `ever_late` | Pendaftaran yang pernah memiliki event `to_status = late` di `appointment_events`, dihitung sekali walau kini selesai atau batal. Label kartu "Terlambat". Tetap seperti kode sekarang | `:80` |
-| `no_show` | Status `no_show` | `:81` |
-| `status_counts` | Jumlah per status untuk sembilan status, dengan label dari server | `:91–101` |
-| `new_patients` / `returning_patients` | Pasien unik dari kunjungan selesai dalam rentang. "Baru" bila kunjungan selesai pertamanya di seluruh klinik jatuh pada atau setelah awal rentang; "ulang" bila sebelum awal rentang. Riwayat memakai seluruh klinik tanpa lingkup dan filter pemanggil (hanya klasifikasi, angka saja) | `:118–131` |
+| `registered` | Pendaftaran berstatus disetujui: `AppointmentStatus::approvedValues()` (`registered`, `waiting`, `in_service`, `completed`, `late`, `no_show`; D-641) | `BuildOperationalReport.php:79` (definisi sama dengan dashboard petugas) |
+| `completed` | Status `completed` | `:83` |
+| `cancelled` | Status `cancelled` | `:84` |
+| `ever_late` | Pendaftaran yang pernah memiliki event `to_status = late` di `appointment_events`, dihitung sekali walau kini selesai atau batal. Label kartu "Terlambat". Tetap seperti kode sekarang | `:85` |
+| `no_show` | Status `no_show` | `:86` |
+| `status_counts` | Jumlah per status untuk sembilan status, dengan label dari server | `:118–129` |
+| `new_patients` / `returning_patients` | Pasien unik dari kunjungan selesai dalam rentang. "Baru" bila kunjungan selesai pertamanya di seluruh klinik jatuh pada atau setelah awal rentang; "ulang" bila sebelum awal rentang. Riwayat memakai seluruh klinik tanpa lingkup dan filter pemanggil (hanya klasifikasi, angka saja) | `:145–158` |
 | `practice_time.average_exam_minutes` | Rata-rata `visits.finished_at − visits.started_at` dalam detik untuk kunjungan dari pendaftaran berstatus `completed` yang `finished_at`-nya terisi, dibagi 60 dan dibulatkan ke menit bulat dengan setengah ke atas; `null` bila tidak ada kunjungan selesai dalam rentang dan filter (D-764). Satu kueri agregat atas pendaftaran terfilter yang digabung `visits` | `BuildOperationalReport::practiceTime` |
 | `practice_time.after_hours_exams` | Jumlah kunjungan (satu kunjungan satu hitungan, pasien yang sama dapat terhitung lebih dari sekali) dari status pendaftaran apa pun, termasuk yang masih berjalan, yang `visits.started_at` lebih besar dari `appointment_sessions.ends_at` sesinya; sama persis tidak dihitung (D-763). `0` bila tidak ada | `BuildOperationalReport::practiceTime` |
-| `visits_by_doctor`, `visits_by_branch` | Hitung kunjungan selesai; urut jumlah menurun lalu ID | `:137–157` |
-| `top_treatments` | Lihat "Tindakan" di bawah | `:163–173` |
+| `visits_by_doctor`, `visits_by_branch` | Hitung kunjungan selesai; urut jumlah menurun lalu ID | `:164–184` |
+| `top_treatments` | Lihat "Tindakan" di bawah | `:190–200` |
 
 **Angka keterlambatan tambahan.** Laporan operasional dan ekspornya menambah empat angka per periode dan per dokter, memakai rentang dan filter yang sudah ada. Dua angka waktu praktik sudah ada di kode (kunci `practice_time` pada tabel Metrik di atas); dua angka jadwal mundur **Disetujui, belum di kode**:
 
@@ -132,9 +132,9 @@ Paket yang dipakai domain ini: `barryvdh/laravel-dompdf` untuk PDF, `maatwebsite
 - **Keadaan kode sekarang** untuk dua angka jadwal mundur (belum diterapkan; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)): tidak ada kolom atau tabel jadwal mundur.
 
 **Tindakan terbanyak**
-- Hanya dihitung dan ditampilkan bila `$actor->mayViewClinicalRecords()` benar (`BuildOperationalReport.php:38,47`); selain itu `top_treatments` kosong dan `can_view_treatments = false`.
-- Dihitung dari kunjungan yang boleh dibaca pemanggil (`clinicallyViewableBy`), isian `medical_records.treatment` dipotong spasi di tepi, pembanding peka huruf besar-kecil (`COLLATE utf8mb4_bin`), isian kosong dibuang, sepuluh teratas, urut jumlah menurun lalu teks (`:24,163–173`).
-- **Disetujui, belum di kode:** angka tindakan hanya sah bila ada katalog tindakan (fitur baru, pekerjaan kode terpisah). Sampai itu, angka tindakan di laporan ditandai **"dari teks bebas, belum sah"**. Keadaan kode: tanda itu belum ada di halaman (`resources/js/pages/staff/reports/index.tsx:154–167` hanya judul "Tindakan terbanyak") dan belum ada di ekspor (`lang/id/reports.php:15`). Rancangan katalog tindakan (pengelola, wajib atau boleh teks bebas tambahan, nasib data lama) belum dirancang; lihat §8 dan [06-clinical-records/spec.md](../06-clinical-records/spec.md).
+- Hanya dihitung dan ditampilkan bila `$actor->mayViewClinicalRecords()` benar (`BuildOperationalReport.php:42,52`); selain itu `top_treatments` kosong dan `can_view_treatments = false`.
+- Dihitung dari kunjungan yang boleh dibaca pemanggil (`clinicallyViewableBy`), isian `medical_records.treatment` dipotong spasi di tepi, pembanding peka huruf besar-kecil (`COLLATE utf8mb4_bin`), isian kosong dibuang, sepuluh teratas, urut jumlah menurun lalu teks (`:26,190–200`).
+- **Disetujui, belum di kode:** angka tindakan hanya sah bila ada katalog tindakan (fitur baru, pekerjaan kode terpisah). Sampai itu, angka tindakan di laporan ditandai **"dari teks bebas, belum sah"**. Keadaan kode: tanda itu belum ada di halaman (`resources/js/pages/staff/reports/index.tsx:191–204` hanya judul "Tindakan terbanyak") dan belum ada di ekspor (`lang/id/reports.php:15`). Rancangan katalog tindakan (pengelola, wajib atau boleh teks bebas tambahan, nasib data lama) belum dirancang; lihat §8 dan [06-clinical-records/spec.md](../06-clinical-records/spec.md).
 
 **Performa (REPORT-09, NFR-08)**
 - Target: rekap tampil ≤ 5 detik dan pekerjaan rekap ≤ 30 menit.
