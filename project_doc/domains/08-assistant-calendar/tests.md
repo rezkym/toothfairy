@@ -62,7 +62,7 @@ Aturan yang dimiliki domain lain dan dites di sana (kalender hanya memanggil): p
 
 Test Browser untuk Spasi pada kotak tanpa `can_drag` (aturan di [spec.md](spec.md) §4.9 butir 3): Spasi membuka panel detail dan tidak memunculkan hantu drag. Belum ada; direncanakan sebagai satu test Browser terpisah, lihat [09-open-items.md](../../09-open-items.md).
 
-Yang sudah dites di Browser, tidak termasuk rencana di atas: Spasi mengambil kotak `can_drag` tanpa membuka panel, panah mengubah urutan, Enter melepas ke dialog, Esc dan Tab membatalkan, dan Enter pada kotak diam membuka panel (`tests/Browser/AssistantCalendarV2Test.php:231` dan `:743`, nama test memuat "keyboard — Spasi mengambil"); Enter membuka panel Detail dan Esc menutup panel teratas (`tests/Browser/AssistantCalendarTest.php:152`, `:167`).
+Yang sudah dites di Browser, tidak termasuk rencana di atas: Spasi mengambil kotak `can_drag` tanpa membuka panel, panah mengubah urutan, Enter melepas ke dialog, Esc dan Tab membatalkan, dan Enter pada kotak diam membuka panel (`tests/Browser/AssistantCalendarV2Test.php:231` dan `:743`, nama test memuat "keyboard — Spasi mengambil"); Enter membuka panel Detail dan Esc menutup panel teratas (`tests/Browser/AssistantCalendarTest.php:152`, `:168`).
 
 Penjaga token (Vitest, `calendar-source.test.tsx`): memeriksa kelas Tailwind dan token pada berkas langsung di folder kalender dan `pages/staff/assistant-dashboard.tsx` (`calendar-source.test.tsx:8–21`, hanya entri berkas). Folder `panels/` (puluhan berkas) tidak dipindai dan satu grid arbitrer masih ada di `panels/walk-in-panel.tsx:141`; keduanya pekerjaan kode terpisah, lihat [09-open-items.md](../../09-open-items.md).
 
