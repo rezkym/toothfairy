@@ -105,7 +105,8 @@ export function SessionCard({
 
     const content = (
         <>
-            <span className="flex min-w-0 flex-col gap-1">
+            {/* `flex-1`: kolom kiri tidak memperlebar dirinya ke lebar kalimat, jadi kuota tetap di kanan atas pada kartu baca-saja yang `flex-wrap`. */}
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="text-base leading-6 font-semibold">
                     {formatSessionTime(session)}
                 </span>

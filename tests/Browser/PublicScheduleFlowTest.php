@@ -105,6 +105,10 @@ it('D-716, D-703, domains/03-schedule-sessions/ui.md §2, domains/05-queue/spec.
     ]);
 
     $page = null;
+    // Jarak kuota dari sudut kanan atas kartu (piksel bulat): [kanan, atas].
+    $quotaOffset = function (int $sessionId) use (&$page): array {
+        return $page->script("() => { const card = document.querySelector('[data-test=\"session-card-{$sessionId}\"]'); const quota = [...card.querySelectorAll('span')].find((el) => /^\\d+ dari \\d+\$/.test(el.textContent.trim()) && el.children.length === 0).parentElement; const c = card.getBoundingClientRect(); const q = quota.getBoundingClientRect(); return [Math.round(c.right - q.right), Math.round(q.top - c.top)]; }");
+    };
     foreach ([390, 768, 1440] as $width) {
         $page = ($page ?? visit('/jadwal?date='.$today))->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
             ->assertSeeIn("@session-card-delay-{$marked->id}", 'Pelayanan diperkirakan mundur sekitar 40 menit. Terima kasih atas kesabaran Anda.')
@@ -116,6 +120,8 @@ it('D-716, D-703, domains/03-schedule-sessions/ui.md §2, domains/05-queue/spec.
 
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
             ->and($page->script("() => document.querySelector('[data-test=\"session-card-{$marked->id}\"]').contains(document.querySelector('[data-test=\"session-card-delay-{$marked->id}\"]'))"))->toBeTrue("lebar {$width}: kalimat di dalam kartu bertanda")
-            ->and($page->script("() => { const el = document.querySelector('[data-test=\"session-card-delay-{$marked->id}\"]'); const card = document.querySelector('[data-test=\"session-card-{$marked->id}\"]'); return el.getBoundingClientRect().right <= card.getBoundingClientRect().right + 1; }"))->toBeTrue("lebar {$width}: kalimat tidak keluar kartu");
+            ->and($page->script("() => { const el = document.querySelector('[data-test=\"session-card-delay-{$marked->id}\"]'); const card = document.querySelector('[data-test=\"session-card-{$marked->id}\"]'); return el.getBoundingClientRect().right <= card.getBoundingClientRect().right + 1; }"))->toBeTrue("lebar {$width}: kalimat tidak keluar kartu")
+            // Kuota ("N dari M / sisa kuota") tetap di kanan atas kartu bertanda, sama dengan kartu tetangga tanpa tanda (domains/04-booking/ui.md §3.1, kalimat di kolom kiri).
+            ->and($quotaOffset($marked->id))->toBe($quotaOffset($plain->id), "lebar {$width}: letak kuota kartu bertanda sama dengan kartu tanpa tanda");
     }
 });
