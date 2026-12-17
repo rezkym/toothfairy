@@ -625,3 +625,110 @@ void describe('OPS-03: nomor yang punya pesan menunggu', () => {
         assert.equal(senders.includes(doneSender), false);
     });
 });
+
+// D-743 (keputusan user 17 Des 2026): pesan menunggu milik nomor cabang yang
+// sesinya dihapus ditutup gagal session_deleted dan tidak pindah ke nomor utama.
+void describe('D-743, Contoh D: pesan menunggu ditutup saat sesi dihapus', () => {
+    void test('failWaiting menutup semua queued nomor itu dengan isi kosong; attempted dan nomor lain tidak berubah', async () => {
+        const sender = newSender();
+        const other = newSender();
+        const retrying = notification(sender, T0);
+        const sending = notification(sender, T0);
+        const third = notification(sender, T0);
+        const fourth = otp(sender, T0 + SECOND);
+        const elsewhere = notification(other, T0);
+
+        for (const input of [retrying, sending, third, elsewhere]) {
+            await store.enqueue(input);
+        }
+
+        // retrying menunggu coba ulang (attempt 1); OTP fourth sedang dikirim (attempted).
+        await store.claimNext(sender, true, T0);
+        await store.markRetry(retrying.requestId, T0 + MINUTE, 'send_failed');
+        await store.enqueue(fourth);
+        const claimed = await store.claimNext(sender, true, T0 + 4 * SECOND);
+
+        assert.equal(claimed?.requestId, fourth.requestId.toLowerCase());
+
+        const closedAt = T0 + 5 * SECOND;
+        const closed = await store.failWaiting(sender, closedAt);
+
+        assert.deepEqual(closed, [
+            {
+                requestId: retrying.requestId.toLowerCase(),
+                sender,
+                kind: 'notification',
+                phone: '6285711112222',
+                attempt: 1,
+            },
+            {
+                requestId: sending.requestId.toLowerCase(),
+                sender,
+                kind: 'notification',
+                phone: '6285711112222',
+                attempt: 0,
+            },
+            {
+                requestId: third.requestId.toLowerCase(),
+                sender,
+                kind: 'notification',
+                phone: '6285711112222',
+                attempt: 0,
+            },
+        ]);
+
+        for (const input of [retrying, sending, third]) {
+            const row = await rowOf(input.requestId);
+
+            assert.equal(row.state, 'failed');
+            assert.equal(row.error_code, 'session_deleted');
+            assert.equal(row.body, null);
+            assert.equal(row.final_at?.getTime(), closedAt);
+        }
+
+        const attempted = await rowOf(fourth.requestId);
+
+        assert.equal(attempted.state, 'attempted');
+        assert.equal(attempted.body, OTP_BODY);
+        assert.equal(attempted.final_at, null);
+
+        const untouched = await rowOf(elsewhere.requestId);
+
+        assert.equal(untouched.state, 'queued');
+        assert.equal(untouched.body, NOTIFICATION_BODY);
+        assert.deepEqual(await store.failWaiting(sender, closedAt), []);
+    });
+
+    void test('failWaiting menunggu kunci sender_slots nomor itu', async () => {
+        const sender = newSender();
+        const input = notification(sender, T0);
+
+        await store.enqueue(input);
+
+        const blocker = await pool.getConnection();
+        let settled = false;
+        let pending: Promise<unknown> = Promise.resolve();
+
+        try {
+            await blocker.beginTransaction();
+            await blocker.query(
+                'SELECT next_send_at FROM sender_slots WHERE sender = ? FOR UPDATE',
+                [sender],
+            );
+
+            pending = store.failWaiting(sender, T0 + SECOND).finally(() => {
+                settled = true;
+            });
+            await new Promise((resolve) => setTimeout(resolve, 200));
+
+            assert.equal(settled, false, 'menunggu kunci');
+            assert.equal((await rowOf(input.requestId)).state, 'queued');
+        } finally {
+            await blocker.rollback();
+            blocker.release();
+        }
+
+        await pending;
+        assert.equal((await rowOf(input.requestId)).state, 'failed');
+    });
+});

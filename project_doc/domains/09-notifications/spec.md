@@ -142,7 +142,7 @@ Pemberitahuan WhatsApp belum memiliki ID kebutuhan sendiri; ID LIVE-07 dipakai s
 
 **Keadaan kode sekarang** (belum diterapkan di kode; pekerjaan terpisah, lihat `09-open-items.md` §OQ):
 
-- WhatsApp hanya untuk OTP, pairing, dan health: empat rute di `whatsapp-service/src/server.ts:34-41`; satu-satunya job kirim `app/Jobs/SendPasswordResetOtp.php`; klien Laravel `app/Integrations/WhatsappServiceClient.php` memiliki `sendOtp`, `health`, `status`, `pairingQr`, `resetPairing`.
+- WhatsApp hanya untuk OTP, pairing, dan health: empat rute di `whatsapp-service/src/server.ts:35-42`; satu-satunya job kirim `app/Jobs/SendPasswordResetOtp.php`; klien Laravel `app/Integrations/WhatsappServiceClient.php` memiliki `sendOtp`, `health`, `status`, `pairingQr`, `resetPairing`.
 - Tidak ada kelas Notification berkanal WhatsApp dan tidak ada pop-up konfirmasi pada halaman petugas.
 - Perubahan dan pembatalan sesi melewati pasien tanpa akun tanpa pemberitahuan apa pun (`app/Actions/Schedules/SaveSession.php:319-323`, `app/Actions/Appointments/CancelSessionAppointments.php:63-64`).
 

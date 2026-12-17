@@ -92,6 +92,7 @@ Tidak ada FK; isi database ini hanya pesan aktif dan jejak idempotensi, jadi iku
 - Hasil kiriman (`accepted_by_client`, coba ulang, final, kembali ke antrean) hanya ditulis ke baris `attempted`; baris lain ditolak dengan galat.
 - Baris `attempted` saat service mulai (hasil kiriman tidak diketahui) ditutup `failed` dengan `send_interrupted` dan tidak dikirim ulang.
 - OTP `queued` yang berumur 5 menit atau lebih sejak `created_at` ditutup `failed` dengan `otp_expired` tanpa dikirim.
+- Nomor cabang yang tidak punya sesi tidak boleh punya pesan `queued` (D-743, keputusan user 17 Des 2026): pesannya ditutup `failed` dengan `session_deleted`, `body` null, dan `final_at` diisi, tanpa dikirim dan **tidak pindah ke nomor utama** (`sender` tidak berubah). Baris `attempted` nomor itu tidak disentuh `failWaiting`; hasilnya ditulis pengirim antrean ([spec.md](spec.md) §4.10).
 - `first_scheduled_at` tidak berubah setelah baris dibuat.
 
 **B. Rancangan disetujui**
@@ -109,6 +110,7 @@ Tidak ada FK; isi database ini hanya pesan aktif dan jejak idempotensi, jadi iku
 - `enqueue`: dalam kunci itu, `request_id` yang sudah ada dibaca tanpa kunci dan dikembalikan apa adanya; keunikan dijaga indeks unik; dua permintaan serentak dengan `request_id` sama menghasilkan satu baris. `request_id` sama dari nomor pengirim lain ditolak indeks unik dan dijawab dengan baris pertama.
 - Jadwal saat masuk: OTP = yang paling akhir dari sekarang dan `next_send_at`; pemberitahuan = yang paling akhir dari sekarang, `next_send_at`, dan jadwal terakhir pesan `queued` nomor itu yang belum pernah dicoba (`attempt = 0`) ditambah 4 dtk. Pesan yang menunggu coba ulang tidak menunda pesan baru.
 - `claimNext`: sebelum `next_send_at` tidak mengambil apa pun; OTP kedaluwarsa nomor itu ditutup dulu; lalu satu pesan `queued` dengan `scheduled_at` sudah tiba diambil `FOR UPDATE` dengan urutan `priority_rank` menurun, `scheduled_at`, `id`. Nomor tidak tersambung hanya mengambil OTP. Pesan menjadi `attempted`, `attempt` naik satu, dan hanya bila tersambung `next_send_at` = sekarang + 4 dtk.
+- `failWaiting(sender, nowMs)`: dalam satu transaksi `READ COMMITTED` yang lebih dulu mengunci baris `sender_slots` nomor itu (sama seperti `enqueue` dan `claimNext`), semua baris `queued` nomor itu dibaca `FOR UPDATE` urut `id` lalu diubah dalam satu `UPDATE` menjadi `failed`, `error_code` `session_deleted`, `body` null, `final_at` = sekarang. Hasilnya daftar pesan yang ditutup (tanpa isi) untuk log per pesan. Baris `attempted` dan baris nomor lain tidak berubah (`whatsapp-service/src/message-store.ts:314-345,482-485`).
 
 **B. Rancangan disetujui**
 - Penerimaan callback di Laravel idempoten; mekanisme (mis. unik pada kunci pesan dan percobaan) `[VERIFIKASI saat tiket]`.

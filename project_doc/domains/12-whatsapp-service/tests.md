@@ -58,9 +58,12 @@ Pemetaan TC dan ID kebutuhan untuk rancangan ditulis saat tiket. Test yang dihar
 | Perintah kunci bersama tidak mencetak kunci maupun sandi database; galat tidak membocorkan secret; rollback bila penulisan kedua gagal; pada kunci yang sudah terisi dan sama hanya file service yang berubah, dan `--force` tidak pernah mengganti sandi database yang terisi | `tests/Feature/Console/WhatsappSetupCommandTest.php` |
 | Service menolak start bila secret kosong; port dan `HOST` divalidasi; variabel database yang tidak sah atau sandi kosong juga menolak start dengan satu baris `config_invalid` tanpa nilai rahasia (D-740) | `server.test.ts` (kelompok konfigurasi saat start dan `HOST`); `whatsapp-service/test/startup.test.ts` (menjalankan proses `node src/server.ts` sungguhan, hanya dengan konfigurasi tidak sah) |
 | Klien menolak secret atau URL kosong sebelum request keluar (`not_configured`) | `WhatsappServiceClientTest.php`, `WhatsappConnectionTest.php` |
-| Folder sesi izin 700; sesi `loggedOut` dipindah dan tidak dihapus | `whatsapp-connection.test.ts` |
+| Folder sesi izin 700; sesi `loggedOut` dipindah dan tidak dihapus; arsip `<kunci>-logged-out-<waktu>` di folder yang sama (D-741) | `whatsapp-connection.test.ts` |
+| Kunci sesi divalidasi sebelum menjadi nama folder (`branch:0`, `branch:01`, `../main`, `branch:1/../main`, `MAIN`, kosong ditolak) | `whatsapp-service/test/session-key.test.ts` |
+| Pemindahan sesi versi lama ke `main/`: isi berkas sama persis, `creds.json` terakhir, dilanjutkan setelah terhenti, tabrakan nama atau gagal pindah tidak mengubah apa pun dan service tidak membuka koneksi (D-742) | `whatsapp-service/test/session-storage.test.ts` |
+| Log sesi memuat `session` = kunci tanpa nomor, JID, atau nama akun; log penutupan `session_deleted` tanpa isi dan nomor lengkap | `session-registry.test.ts`, `message-dispatcher.test.ts` |
 
-**Perilaku terbukti: pengatur waktu reconnect dan pairing ulang** (`generation`). Timer yang sudah terjadwal tidak membuka socket setelah `stop()`, setelah reset pairing, atau setelah reset yang gagal memindah sesi: `whatsapp-service/test/whatsapp-connection.test.ts:364` (stop membatalkan timer), `:584` (timer lama diabaikan setelah reset), `:609` (reset gagal menjadwalkan timer baru, timer lama diabaikan). Dua permintaan reset serentak berbagi satu reset; `stop()` tidak pernah logout; event dari socket lama diabaikan.
+**Perilaku terbukti: pengatur waktu reconnect dan pairing ulang** (`generation`). Timer yang sudah terjadwal tidak membuka socket setelah `stop()`, setelah reset pairing, atau setelah reset yang gagal memindah sesi: `whatsapp-service/test/whatsapp-connection.test.ts:370` (stop membatalkan timer), `:590` (timer lama diabaikan setelah reset), `:615` (reset gagal menjadwalkan timer baru, timer lama diabaikan). Dua permintaan reset serentak berbagi satu reset; `stop()` tidak pernah logout; event dari socket lama diabaikan. Setelah hapus sesi, timer dan event socket lama juga diabaikan; hapus sesi dan reset berjalan berurutan tanpa dua socket hidup; reset satu sesi tidak membatalkan timer sesi lain (`whatsapp-connection.test.ts` kelompok "D-743: hapus sesi", `session-registry.test.ts` Contoh C).
 
 ### A. Keadaan sekarang — tampilan
 
@@ -85,7 +88,7 @@ Test wajib untuk layar dan hak baru (tabel nomor, Antrean pesan, hak Admin caban
 
 **Tidak ada WhatsApp sungguhan di test**
 - Laravel: `Http::fake()` dan `Http::preventStrayRequests()` di test klien, job, dan Browser; test tidak pernah menghubungi service nyata.
-- Service Node: koneksi Baileys diganti socket palsu lewat `openSocket` yang disuntikkan (`createFakeSocket` di `whatsapp-connection.test.ts`); server HTTP nyata dijalankan di `127.0.0.1` port 0 dengan koneksi palsu dan jam palsu (`server.test.ts`).
+- Service Node: koneksi Baileys diganti socket palsu lewat `openSocket` yang disuntikkan (`createFakeSocket` di `whatsapp-connection.test.ts` dan `session-registry.test.ts`); server HTTP nyata dijalankan di `127.0.0.1` port 0 dengan koneksi palsu dan jam palsu (`server.test.ts`).
 - Tidak diuji: pairing dan kirim pesan dengan ponsel nyata, dan queue worker sungguhan. Itu UAT manual; sisanya di [08-roadmap-status.md](../../08-roadmap-status.md) §Yang ditunda; hasil uji koneksi nyata `[VERIFIKASI]` di [07-environments.md](../../07-environments.md) §Lokal.
 
 **Pola test service Node**
@@ -99,7 +102,13 @@ Test wajib untuk layar dan hak baru (tabel nomor, Antrean pesan, hak Admin caban
 - `database.test.ts`: validasi variabel, kolom dan indeks kedua tabel, pembuatan ulang aman, database tak terjangkau ditolak.
 - `message-policy.test.ts`: jadwal coba ulang OTP dan pemberitahuan, OTP lewat 20 dtk langsung final, jeda 4 dtk.
 - `message-store.test.ts`: `request_id` sama (berurutan, serentak, huruf besar) menghasilkan satu pesan dan jawaban pertama; 30 pesan dijadwalkan 0 sampai 116 dtk; OTP didahulukan tetapi tetap lewat jeda; dua pengambilan serentak hanya satu yang mendapat pesan; `enqueue` dan `claimNext` serentak dari nomor berbeda semuanya berhasil (tanpa deadlock); OTP 5 menit ditutup; isi dikosongkan saat final; pesan `attempted` ditutup `send_interrupted`.
-- `message-dispatcher.test.ts`: jam dan koneksi palsu dengan database sungguhan; service mati setelah menyerahkan pesan tidak mengirim dua kali; coba ulang, batas kirim, dan hasil terlambat; nomor lain tetap berjalan saat satu nomor menggantung; database putus; `stop()`; satu log per OTP kedaluwarsa; log tanpa isi pesan dan nomor lengkap.
+- `message-store.test.ts` (D-743): `failWaiting` menutup semua `queued` satu nomor (termasuk yang menunggu coba ulang) menjadi `session_deleted` dengan isi kosong; baris `attempted` dan nomor lain tidak berubah; menunggu kunci `sender_slots` nomor itu.
+- `message-dispatcher.test.ts`: jam dan koneksi palsu dengan database sungguhan; service mati setelah menyerahkan pesan tidak mengirim dua kali; coba ulang, batas kirim, dan hasil terlambat; nomor lain tetap berjalan saat satu nomor menggantung; database putus; `stop()`; satu log per OTP kedaluwarsa; log tanpa isi pesan dan nomor lengkap. Banyak sesi (D-743) lewat registry nyata atas folder test: satu cabang terputus dan cabang lain tetap mengirim; nomor tanpa sesi ditutup `session_deleted` dengan satu log `warn` per pesan (menggantikan harapan lama "nomor tanpa sesi diperlakukan terputus"); kiriman gagal setelah sesi dihapus langsung `session_deleted`, kiriman sukses tetap `accepted_by_client`; kasus 20 dtk saat sesi dihapus (hasil gagal, sukses, atau tidak pernah datang); mulai ulang setelah folder dihapus; folder sesi kosong tetap terdaftar dan pesannya tetap menunggu; tidak ada pesan cabang ditutup sebelum daftar sesi dimuat.
+
+**Banyak sesi (folder di `storage/test-<acak>`, socket palsu; `storage/auth` sungguhan tidak disentuh)**
+- `session-registry.test.ts`: Contoh C (WhatsApp memutus cabang 3: cabang 3 minta QR, nomor utama dan cabang 5 tetap mengirim; `generation` per sesi); sesi tersimpan dibuka saat mulai termasuk folder kosong, arsip dan nama asing tidak; reset membuat cabang baru, dua reset bersamaan satu socket; hapus cabang, hapus nomor utama (objek koneksi tetap sama), kunci tak dikenal, folder gagal dihapus; `stop()` tanpa logout; urutan daftar; log per sesi.
+- Kegagalan sistem berkas dibuat dengan folder induk tanpa izin tulis (`chmod 500`) yang dikembalikan di akhir test, bukan dengan parameter khusus test. Butuh runner bukan root (Mac dan `ubuntu-latest`).
+- Penyalaan `main()` dengan konfigurasi sah tidak diuji otomatis (menyambung ke WhatsApp sungguhan); urutan "registry dimuat sebelum dispatcher" dibuktikan lewat test registry dan dispatcher di atas.
 
 **Pola test klien Laravel dan job**
 - Pemetaan jawaban service ke `state`, `errorCode`, `retryable` memakai dataset; jawaban tak dikenal dan masalah integrasi melempar `WhatsappServiceUnavailable` berkode.
@@ -131,7 +140,7 @@ Urutan mengikuti [spec.md](spec.md) §8. Harapan diambil dari rancangan yang dis
 |---|---|
 | 1. Tes balapan OTP | sudah ada, pemilik [01-auth-account/tests.md](../01-auth-account/tests.md) |
 | 2. Database dan antrean service | sudah ada, lihat bagian A "Antrean service" |
-| 3. Multi-sesi | adaptasi test koneksi untuk sesi per kunci; dua sesi tidak saling mengganggu; aturan `generation` per sesi |
+| 3. Multi-sesi | sudah ada, lihat bagian A "Banyak sesi"; rute sesi diuji di butir 4 |
 | 4. Kontrak endpoint dan callback | HMAC di semua rute baru; 401 seragam; callback ditandatangani; Laravel menerima event ganda tanpa menggandakan catatan |
 | 5. Catatan pengiriman diperluas | event ganda aman; tanpa hapus permanen data medis |
 | 6. Alur OTP baru | limiter bertahap 30, 60, 120 dtk dan 5 per jam, anti-enumerasi permintaan awal, dan kontak bantuan saat cek awal gagal sudah ada (pemilik [01-auth-account/tests.md](../01-auth-account/tests.md)); belum ada: halaman verifikasi sebelum hasil kirim ada; anti-enumerasi hasil kirim (dataset nomor terdaftar dan tidak, sambungan sehat dan putus, teks dan status sama); teks gagal dan kontak bantuan pada hasil kirim akhir; Vitest dan Browser untuk halaman |

@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
+import type { TestContext } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { ensureSchema } from '../src/database.ts';
 import type { DatabasePool } from '../src/database.ts';
@@ -11,7 +15,12 @@ import type {
 } from '../src/message-dispatcher.ts';
 import { createMessageStore } from '../src/message-store.ts';
 import type { EnqueueInput, MessageStore } from '../src/message-store.ts';
-import type { ConnectionState } from '../src/whatsapp-connection.ts';
+import { createSessionRegistry } from '../src/session-registry.ts';
+import type { SessionRegistry } from '../src/session-registry.ts';
+import type {
+    ConnectionState,
+    StartedConnection,
+} from '../src/whatsapp-connection.ts';
 import {
     deleteRowsOfSenders,
     holdFailInterruptedLock,
@@ -43,14 +52,25 @@ function newSender(): string {
     return `${prefix}-${senderCount}`;
 }
 
+// Kunci sesi cabang yang sah untuk test lewat registry; awalan acak per berkas.
+const branchPrefix = `branch:${randomInt(100_000_000, 999_999_999)}`;
+let branchCount = 0;
+
+function newBranch(): string {
+    branchCount += 1;
+
+    return `${branchPrefix}${branchCount}`;
+}
+
 const pool: DatabasePool = openTestPool();
 const realStore: MessageStore = createMessageStore(pool);
 // Hanya nomor milik berkas ini yang dilihat dispatcher di test.
 const store: MessageStore = {
     ...realStore,
     sendersWithQueued: async () =>
-        (await realStore.sendersWithQueued()).filter((sender) =>
-            sender.startsWith(prefix),
+        (await realStore.sendersWithQueued()).filter(
+            (sender) =>
+                sender.startsWith(prefix) || sender.startsWith(branchPrefix),
         ),
 };
 const allLogs: string[] = [];
@@ -63,6 +83,7 @@ before(async () => {
 
 after(async () => {
     await deleteRowsOfSenders(pool, prefix);
+    await deleteRowsOfSenders(pool, branchPrefix);
     await releaseLock();
     await pool.end();
 });
@@ -101,6 +122,7 @@ type HarnessOptions = {
     prepare?: () => Promise<void>;
     sendTimeoutMs?: number;
     clock?: { now: number };
+    registry?: SessionRegistry;
 };
 
 function startDispatcher(options: HarnessOptions = {}): Harness {
@@ -110,7 +132,10 @@ function startDispatcher(options: HarnessOptions = {}): Harness {
     const dispatcher = createMessageDispatcher({
         store: options.store ?? store,
         prepare: options.prepare ?? (() => ensureSchema(pool)),
-        getConnection: (sender) => connections.get(sender) ?? null,
+        getConnection: (sender) =>
+            options.registry === undefined
+                ? (connections.get(sender) ?? null)
+                : options.registry.get(sender),
         nowMs: () => clock.now,
         log: (level, event, fields) => {
             const line = JSON.stringify({ level, event, ...fields });
@@ -368,7 +393,9 @@ void describe('domains/12-whatsapp-service/spec.md §4.10: nomor cabang terputus
         }
     });
 
-    void test('nomor tanpa sesi (getConnection null) diperlakukan terputus', async () => {
+    // Menggantikan harapan tugas 1 ("nomor tanpa sesi diperlakukan terputus"):
+    // D-743, keputusan user 17 Des 2026.
+    void test('D-743: nomor tanpa sesi (getConnection null): pesan menunggu ditutup failed session_deleted, isi kosong, satu log warn tanpa isi', async () => {
         const h = startDispatcher();
         const sender = newSender();
         const input = notification(sender);
@@ -376,9 +403,30 @@ void describe('domains/12-whatsapp-service/spec.md §4.10: nomor cabang terputus
         try {
             await store.enqueue(input);
             h.dispatcher.wake();
+            const row = await stateBecomes(input.requestId, 'failed');
+
+            assert.equal(row.error_code, 'session_deleted');
+            assert.equal(row.body, null);
+            assert.equal(row.attempt, 0);
             await pause(50);
 
-            assert.equal((await rowOf(input.requestId)).attempt, 0);
+            const lines = h.logs
+                .map((line) => JSON.parse(line) as Record<string, unknown>)
+                .filter((line) => line.sender === sender);
+
+            assert.deepEqual(lines, [
+                {
+                    level: 'warn',
+                    event: 'message_attempt',
+                    request_id: input.requestId.toLowerCase(),
+                    sender,
+                    kind: 'notification',
+                    phone: '6285****2222',
+                    attempt: 0,
+                    state: 'failed',
+                    error_code: 'session_deleted',
+                },
+            ]);
         } finally {
             await h.dispatcher.stop();
         }
@@ -843,3 +891,364 @@ class DatabaseDownError extends Error {
         this.name = 'DatabaseDownError';
     }
 }
+
+// D-743 (keputusan user 17 Des 2026), domains/12-whatsapp-service/spec.md §4.10:
+// banyak sesi lewat registry. Folder sesi di storage/test-<acak>; koneksi palsu.
+const storageRoot = fileURLToPath(new URL('../storage', import.meta.url));
+
+type RegistryHarness = {
+    root: string;
+    registry: SessionRegistry;
+    /** Koneksi palsu per kunci; dibuat saat registry membuka sesi itu. */
+    fakes: Map<string, FakeConnection>;
+};
+
+function asStarted(fake: FakeConnection): StartedConnection {
+    return {
+        ...fake,
+        getState: () => fake.state,
+        sendText: (phone, message) => fake.sendText(phone, message),
+        getQr: () => null,
+        getAccount: () => null,
+        getLastConnectedAt: () => null,
+        resetPairing: () =>
+            Promise.resolve({ ok: true, deviceUnlinked: false }),
+        discardSession: () =>
+            Promise.resolve({ ok: true, deviceUnlinked: false }),
+        stop: () => Promise.resolve(),
+    };
+}
+
+/** Registry nyata atas folder test; `stored` = folder sesi cabang yang sudah ada. */
+function createTestRegistry(
+    t: TestContext,
+    stored: string[],
+    states: Record<string, ConnectionState> = {},
+    root?: string,
+): RegistryHarness {
+    const rootDir = root ?? createRoot(t);
+
+    for (const key of stored) {
+        mkdirSync(join(rootDir, key), { recursive: true, mode: 0o700 });
+    }
+
+    const fakes = new Map<string, FakeConnection>();
+    const registry = createSessionRegistry({
+        rootDir,
+        log: () => undefined,
+        startConnection: ({ authDir }) => {
+            const key = basename(authDir);
+            const fake = fakeConnection(states[key] ?? 'connected');
+            fakes.set(key, fake);
+
+            return asStarted(fake);
+        },
+    });
+
+    return { root: rootDir, registry, fakes };
+}
+
+function createRoot(t: TestContext): string {
+    mkdirSync(storageRoot, { recursive: true });
+    const root = mkdtempSync(join(storageRoot, 'test-'));
+
+    t.after(() => {
+        rmSync(root, { recursive: true, force: true });
+    });
+
+    return root;
+}
+
+function fakeOf(r: RegistryHarness, key: string): FakeConnection {
+    const fake = r.fakes.get(key);
+    assert.ok(fake, `sesi ${key} belum dibuka`);
+
+    return fake;
+}
+
+function logsOf(h: Harness, requestId: string): Record<string, unknown>[] {
+    return h.logs
+        .map((line) => JSON.parse(line) as Record<string, unknown>)
+        .filter((line) => line.request_id === requestId.toLowerCase());
+}
+
+void describe('domains/12-whatsapp-service/spec.md §4.10: banyak sesi lewat registry', () => {
+    void test('satu cabang terputus, cabang lain tetap mengirim', async (t) => {
+        const down = newBranch();
+        const up = newBranch();
+        const r = createTestRegistry(t, [down, up], { [down]: 'disconnected' });
+        await r.registry.start();
+        const h = startDispatcher({ registry: r.registry });
+        const waiting = notification(down);
+        const sent = notification(up);
+
+        try {
+            await store.enqueue(waiting);
+            await store.enqueue(sent);
+            h.dispatcher.wake();
+            await stateBecomes(sent.requestId, 'accepted_by_client');
+            await pause(50);
+
+            const row = await rowOf(waiting.requestId);
+
+            assert.equal(row.state, 'queued');
+            assert.equal(row.attempt, 0);
+            assert.equal(row.body, NOTIFICATION_BODY);
+            assert.equal(fakeOf(r, down).calls.length, 0);
+            assert.equal(fakeOf(r, up).calls.length, 1);
+        } finally {
+            await h.dispatcher.stop();
+            await r.registry.stop();
+        }
+    });
+});
+
+void describe('D-743, Contoh E: sesi cabang dihapus saat pesannya sedang dikirim', () => {
+    void test('kiriman gagal setelah sesi dihapus: failed session_deleted langsung, isi kosong, tidak lewat queued', async (t) => {
+        const branch = newBranch();
+        const r = createTestRegistry(t, [branch]);
+        await r.registry.start();
+        const h = startDispatcher({
+            registry: r.registry,
+            sendTimeoutMs: 20_000,
+        });
+        const fake = fakeOf(r, branch);
+        let fail: (error: Error) => void = () => undefined;
+        fake.behavior = () =>
+            new Promise<void>((_resolve, reject) => {
+                fail = reject;
+            });
+        const input = notification(branch);
+
+        try {
+            await store.enqueue(input);
+            h.dispatcher.wake();
+            await until(
+                () => fake.calls.length === 1,
+                'kirim berjalan (09.00.00)',
+            );
+            await r.registry.remove(branch);
+            fail(new Error('gagal kirim'));
+
+            const row = await stateBecomes(input.requestId, 'failed');
+
+            assert.equal(row.error_code, 'session_deleted');
+            assert.equal(row.body, null);
+            assert.equal(row.attempt, 1);
+            await pause(50);
+            assert.deepEqual(
+                logsOf(h, input.requestId).map((line) => [
+                    line.state,
+                    line.error_code,
+                ]),
+                [['failed', 'session_deleted']],
+            );
+        } finally {
+            await h.dispatcher.stop();
+            await r.registry.stop();
+        }
+    });
+
+    void test('kiriman berhasil setelah sesi dihapus: tetap accepted_by_client', async (t) => {
+        const branch = newBranch();
+        const r = createTestRegistry(t, [branch]);
+        await r.registry.start();
+        const h = startDispatcher({
+            registry: r.registry,
+            sendTimeoutMs: 20_000,
+        });
+        const fake = fakeOf(r, branch);
+        let finish: () => void = () => undefined;
+        fake.behavior = () =>
+            new Promise<void>((resolve) => {
+                finish = resolve;
+            });
+        const input = notification(branch);
+
+        try {
+            await store.enqueue(input);
+            h.dispatcher.wake();
+            await until(() => fake.calls.length === 1, 'kirim berjalan');
+            await r.registry.remove(branch);
+            finish();
+
+            const row = await stateBecomes(
+                input.requestId,
+                'accepted_by_client',
+            );
+
+            assert.equal(row.body, null);
+        } finally {
+            await h.dispatcher.stop();
+            await r.registry.stop();
+        }
+    });
+});
+
+void describe('D-743, D-734: sesi dihapus saat menunggu hasil kiriman yang lewat 20 detik', () => {
+    async function timedOutThenRemoved(t: TestContext): Promise<{
+        h: Harness;
+        r: RegistryHarness;
+        input: EnqueueInput;
+        settle: { resolve: () => void; reject: (error: Error) => void };
+    }> {
+        const branch = newBranch();
+        const r = createTestRegistry(t, [branch]);
+        await r.registry.start();
+        const h = startDispatcher({ registry: r.registry });
+        const fake = fakeOf(r, branch);
+        const settle = {
+            resolve: (): void => undefined,
+            reject: (_error: Error): void => undefined,
+        };
+        fake.behavior = () =>
+            new Promise<void>((resolve, reject) => {
+                settle.resolve = resolve;
+                settle.reject = reject;
+            });
+        const input = notification(branch);
+
+        await store.enqueue(input);
+        h.dispatcher.wake();
+        await until(() => fake.calls.length === 1, 'kirim pertama');
+        await pause(SHORT_TIMEOUT_MS * 3);
+        assert.equal((await rowOf(input.requestId)).state, 'attempted');
+        await r.registry.remove(branch);
+
+        return { h, r, input, settle };
+    }
+
+    void test('hasil gagal datang: failed session_deleted, tidak dijadwalkan ulang', async (t) => {
+        const { h, r, input, settle } = await timedOutThenRemoved(t);
+
+        try {
+            settle.reject(new Error('gagal kirim'));
+            const row = await stateBecomes(input.requestId, 'failed');
+
+            assert.equal(row.error_code, 'session_deleted');
+            assert.equal(row.body, null);
+        } finally {
+            await h.dispatcher.stop();
+            await r.registry.stop();
+        }
+    });
+
+    void test('hasil sukses datang: accepted_by_client', async (t) => {
+        const { h, r, input, settle } = await timedOutThenRemoved(t);
+
+        try {
+            settle.resolve();
+            await stateBecomes(input.requestId, 'accepted_by_client');
+        } finally {
+            await h.dispatcher.stop();
+            await r.registry.stop();
+        }
+    });
+
+    void test('hasil tidak pernah datang: saat jam coba ulang tiba ditutup failed session_deleted; sukses sesudahnya hanya di log', async (t) => {
+        const { h, r, input, settle } = await timedOutThenRemoved(t);
+
+        try {
+            h.clock.now = T0 + MINUTE - 1;
+            await pause(50);
+            assert.equal((await rowOf(input.requestId)).state, 'attempted');
+
+            h.clock.now = T0 + MINUTE;
+            const row = await stateBecomes(input.requestId, 'failed');
+
+            assert.equal(row.error_code, 'session_deleted');
+            assert.equal(row.body, null);
+
+            settle.resolve();
+            await until(
+                () =>
+                    h.logs.some((line) => line.includes('late_result_ignored')),
+                'sukses terlambat dicatat di log',
+            );
+            assert.equal((await rowOf(input.requestId)).state, 'failed');
+        } finally {
+            await h.dispatcher.stop();
+            await r.registry.stop();
+        }
+    });
+});
+
+void describe('D-743: service dimulai ulang', () => {
+    void test('service mati setelah folder dihapus: pesan cabang itu ditutup session_deleted, cabang dengan sesi tersimpan tidak', async (t) => {
+        const deleted = newBranch();
+        const kept = newBranch();
+        // Folder sesi deleted sudah tidak ada; kept masih tersimpan dan terputus.
+        const r = createTestRegistry(t, [kept], { [kept]: 'disconnected' });
+        const closed = notification(deleted);
+        const waiting = notification(kept);
+        await store.enqueue(closed);
+        await store.enqueue(waiting);
+        await r.registry.start();
+        const h = startDispatcher({ registry: r.registry });
+
+        try {
+            const row = await stateBecomes(closed.requestId, 'failed');
+
+            assert.equal(row.error_code, 'session_deleted');
+            assert.equal(row.body, null);
+            await pause(50);
+            assert.equal((await rowOf(waiting.requestId)).state, 'queued');
+        } finally {
+            await h.dispatcher.stop();
+            await r.registry.stop();
+        }
+    });
+
+    void test('WhatsApp memutus tautan cabang lalu service mulai ulang dengan folder sesi kosong: tetap terdaftar, pesan tetap queued', async (t) => {
+        const branch = newBranch();
+        const r = createTestRegistry(t, [branch], {
+            [branch]: 'needs_pairing',
+        });
+        const input = notification(branch);
+        await store.enqueue(input);
+        await r.registry.start();
+        const h = startDispatcher({ registry: r.registry });
+
+        try {
+            assert.notEqual(r.registry.get(branch), null);
+            h.dispatcher.wake();
+            await pause(100);
+
+            const row = await rowOf(input.requestId);
+
+            assert.equal(row.state, 'queued');
+            assert.equal(row.attempt, 0);
+            assert.equal(row.body, NOTIFICATION_BODY);
+        } finally {
+            await h.dispatcher.stop();
+            await r.registry.stop();
+        }
+    });
+
+    void test('tidak ada pesan cabang ditutup sebelum daftar sesi dimuat: dispatcher dinyalakan setelah start() selesai', async (t) => {
+        const branch = newBranch();
+        const r = createTestRegistry(t, [branch], { [branch]: 'disconnected' });
+        const input = notification(branch);
+        await store.enqueue(input);
+
+        assert.equal(
+            r.registry.get(branch),
+            null,
+            'sebelum start: belum dimuat',
+        );
+
+        await r.registry.start();
+
+        assert.notEqual(r.registry.get(branch), null, 'segera setelah start');
+
+        const h = startDispatcher({ registry: r.registry });
+
+        try {
+            await pause(100);
+            assert.equal((await rowOf(input.requestId)).state, 'queued');
+        } finally {
+            await h.dispatcher.stop();
+            await r.registry.stop();
+        }
+    });
+});

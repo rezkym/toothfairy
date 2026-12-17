@@ -8,7 +8,7 @@
 | Baca bersama | [backend.md](backend.md), [data.md](data.md), [ui.md](ui.md), [tests.md](tests.md), [01-auth-account/spec.md](../01-auth-account/spec.md), [09-notifications/spec.md](../09-notifications/spec.md), [11-admin-settings/spec.md](../11-admin-settings/spec.md), [10-reports-audit/spec.md](../10-reports-audit/spec.md), [02-architecture.md](../../02-architecture.md), [04-security-privacy.md](../../04-security-privacy.md), [09-open-items.md](../../09-open-items.md) |
 
 Cara membaca berkas domain ini: setiap berkas memisahkan dua hal.
-- **Keadaan sekarang (kode):** apa yang ada di repo pada `52c8d6b`, dengan `path:baris`. Satu sesi WhatsApp, hanya OTP, dikirim langsung tanpa antrean. Antrean dengan database service sendiri menyala bersama proses service, tetapi belum menerima pesan dari aplikasi (§4.13).
+- **Keadaan sekarang (kode):** apa yang ada di repo pada `52c8d6b`, dengan `path:baris`. Hanya OTP, dikirim langsung tanpa antrean lewat sesi nomor utama. Banyak sesi (nomor utama dan cabang, §4.10) dan antrean dengan database service sendiri menyala bersama proses service, tetapi belum menerima perintah atau pesan dari aplikasi (§4.13).
 - **Rancangan disetujui user (belum di kode):** multi-sesi, rute dan callback antrean, pemberitahuan, halaman baru. Ini aturan yang sudah **disetujui user**, bukan usulan. Kodenya pekerjaan terpisah (urutan di §8). Nama final endpoint, kolom, paket, dan variabel ditandai `[VERIFIKASI saat tiket]`.
 
 Jangan menulis atau membaca rancangan seolah kodenya sudah berubah.
@@ -73,8 +73,8 @@ Kolom "diuji di" menaut ke [tests.md](tests.md).
 
 | ID | Kebutuhan | Keadaan sekarang (kode) | Rancangan disetujui | Diuji di |
 |---|---|---|---|---|
-| OPS-01 | Service Node + Baileys terpisah dari Laravel; API internal terlindungi; bisa hidup dan mati terpisah. | Ada: `whatsapp-service/`, HMAC di semua rute (`server.ts:415-428`). | Tetap; rute dan callback bertambah. | tests.md §1, §2 |
-| OPS-02 | Nomor pengirim dikonfigurasi dan status koneksi diketahui petugas. | Satu nomor, satu sesi `storage/auth` (`server.ts:572`). `/internal/health` memberi `connection` dan `account` (`server.ts:432-435`). | Nomor utama aplikasi (OTP, Superadmin) + nomor per cabang (pemberitahuan); satu program, banyak sesi. | tests.md §1, §2 |
+| OPS-01 | Service Node + Baileys terpisah dari Laravel; API internal terlindungi; bisa hidup dan mati terpisah. | Ada: `whatsapp-service/`, HMAC di semua rute (`server.ts:416-429`). | Tetap; rute dan callback bertambah. | tests.md §1, §2 |
+| OPS-02 | Nomor pengirim dikonfigurasi dan status koneksi diketahui petugas. | Service memegang banyak sesi dalam satu program: `main` dan sesi cabang tersimpan, masing-masing di `storage/auth/<kunci>/` (`server.ts:569-575`, `session-registry.ts`; §4.10). Rute sesi dan pengaturan nomor cabang dari aplikasi belum ada; `/internal/health` memberi `connection` dan `account` nomor utama (`server.ts:433-436`). | Nomor utama aplikasi (OTP, Superadmin) + nomor per cabang (pemberitahuan); satu program, banyak sesi. | tests.md §1, §2 |
 | OPS-03 | Pengiriman lewat antrean dan mencatat status; tidak memblokir request web. | Job `SendPasswordResetOtp` di queue `otp` (`app/Jobs/SendPasswordResetOtp.php:26`); satu baris `whatsapp_delivery_attempts` per panggilan. | Antrean dan idempotensi `request_id` di database service; Laravel menyimpan catatan resmi dari callback. | tests.md §1, §3 |
 | OPS-04 | Koneksi disconnected atau logout diketahui; ada proses re-pairing. | Halaman status + QR + pairing ulang (Superadmin) di [11-admin-settings](../11-admin-settings/ui.md); tanpa peringatan proaktif (`routes/console.php:14-18` tanpa jadwal WhatsApp). | Lonceng bila sambungan bermasalah lebih dari 3 menit dan saat pulih; Admin cabang mengelola sesi cabangnya. | tests.md §1, §2 |
 | OPS-05 | Audit mencatat aktivitas sensitif. | Pairing ulang diaudit kelompok `whatsapp` (`app/Actions/Admin/ResetWhatsappPairing.php:39-43`). | Semua aksi tulis WhatsApp diaudit. | Dimiliki [10-reports-audit](../10-reports-audit/spec.md) |
@@ -90,19 +90,19 @@ Catatan ID: OPS-06 dihapus. OPS-07 dan OPS-09 dimiliki [11-admin-settings](../11
 ### A. Keadaan sekarang (kode)
 
 **4.1 Kontrak dan keamanan service**
-- Empat rute, semuanya berlaku HMAC termasuk `GET`: `POST /internal/messages/send-otp`, `GET /internal/health`, `GET /internal/pairing-qr`, `POST /internal/pairing/reset` (`server.ts:34-41`). Rincian di [backend.md](backend.md) §1.
-- Urutan pemeriksaan: path dikenal (404) → method (405 + `Allow`) → ukuran body → signature (401) → rute (`server.ts:377-428`).
+- Empat rute, semuanya berlaku HMAC termasuk `GET`: `POST /internal/messages/send-otp`, `GET /internal/health`, `GET /internal/pairing-qr`, `POST /internal/pairing/reset` (`server.ts:35-42`). Rincian di [backend.md](backend.md) §1.
+- Urutan pemeriksaan: path dikenal (404) → method (405 + `Allow`) → ukuran body → signature (401) → rute (`server.ts:378-429`).
 - `signature = hex HMAC-SHA256(WHATSAPP_SERVICE_SECRET, timestamp + "." + rawBody)` atas byte mentah body; ditolak bila selisih waktu lebih dari 300 detik, format salah, atau tidak sama (`signature.ts:4,22-53`); pembanding `timingSafeEqual`. Semua sebab penolakan memberi satu kode `invalid_signature`.
-- Alamat bind bawaan `127.0.0.1`, port bawaan `3001`; `HOST` dan `PORT` dari env divalidasi saat start (`server.ts:21-22,78-112`). Staging memakai `HOST` 0.0.0.0 di jaringan container, port tidak dipublikasikan, HMAC tetap (`docker-compose.staging.yml:96-124`).
-- Body maksimum 16 KiB (413), `requestTimeout` dan `headersTimeout` 10 dtk (`server.ts:25,28,514-521`). Semua jawaban `Cache-Control: no-store`.
-- Log: satu baris JSON per kejadian lewat fungsi `log` yang disuntik; level `info` ke stdout, `warn` dan `error` ke stderr (`server.ts:524-537`). Tidak pernah memuat isi pesan, QR, secret, nomor lengkap, JID, atau nama akun WhatsApp ([04-security-privacy.md](../../04-security-privacy.md) §Privasi (WhatsApp)). Nomor ditulis tersamar `6281****1111` (`mask-phone.ts:10-16`).
-- Secret kosong, `PORT`, `HOST`, atau variabel database yang tidak sah menolak start dengan satu baris log `config_invalid` dan kode keluar 1, sebelum Baileys dimuat (`server.ts:81-83,543,547-562`; D-740, §4.13). Sesi dibuat dengan `umask 077` dan folder sesi izin 700 (`server.ts:566`, `whatsapp-connection.ts:176-180`).
+- Alamat bind bawaan `127.0.0.1`, port bawaan `3001`; `HOST` dan `PORT` dari env divalidasi saat start (`server.ts:22-23,79-113`). Staging memakai `HOST` 0.0.0.0 di jaringan container, port tidak dipublikasikan, HMAC tetap (`docker-compose.staging.yml:96-124`).
+- Body maksimum 16 KiB (413), `requestTimeout` dan `headersTimeout` 10 dtk (`server.ts:26,29,515-522`). Semua jawaban `Cache-Control: no-store`.
+- Log: satu baris JSON per kejadian lewat fungsi `log` yang disuntik; level `info` ke stdout, `warn` dan `error` ke stderr (`server.ts:525-538`). Tidak pernah memuat isi pesan, QR, secret, nomor lengkap, JID, atau nama akun WhatsApp ([04-security-privacy.md](../../04-security-privacy.md) §Privasi (WhatsApp)). Nomor ditulis tersamar `6281****1111` (`mask-phone.ts:10-16`).
+- Secret kosong, `PORT`, `HOST`, atau variabel database yang tidak sah menolak start dengan satu baris log `config_invalid` dan kode keluar 1, sebelum Baileys dimuat (`server.ts:82-84,541,545-560`; D-740, §4.13). Sesi dibuat dengan `umask 077` dan folder sesi izin 700 (`server.ts:564`, `whatsapp-connection.ts:183-187`).
 - Pin versi: `@whiskeysockets/baileys` 7.0.1 tepat, `qrcode` 1.5.4 (`whatsapp-service/package.json`). Upgrade Baileys hanya lewat keputusan baru dan uji kirim OTP ulang.
 
 **4.2 Kirim OTP dan idempotensi (in-memory)**
-- Nomor wajib `^62\d{8,13}$`, `request_id` wajib UUID, `message` wajib teks tidak kosong (`server.ts:30-32,219-253`).
-- Bila state koneksi bukan `connected`: 503 `connection_disconnected`, `error_code` = state (`disconnected` atau `needs_pairing`), tanpa kirim (`server.ts:278-286`). Kirim melebihi 20 dtk: 504 `send_timeout`. Kegagalan Baileys: 502 `send_failed`.
-- Idempotensi di `Map` memori: hanya hasil sukses disimpan, kedaluwarsa tepat saat `now >= waktu sukses + 10 menit`; kegagalan tidak disimpan sehingga percobaan berikut benar-benar mengirim; dua request bersamaan dengan `request_id` sama hanya mengirim sekali; `request_id` huruf besar dan kecil dianggap sama; `phone` atau `message` berbeda dengan `request_id` sama mengembalikan hasil pertama. Semua hilang saat service restart (`server.ts:266-370`).
+- Nomor wajib `^62\d{8,13}$`, `request_id` wajib UUID, `message` wajib teks tidak kosong (`server.ts:31-33,220-254`).
+- Bila state koneksi bukan `connected`: 503 `connection_disconnected`, `error_code` = state (`disconnected` atau `needs_pairing`), tanpa kirim (`server.ts:279-287`). Kirim melebihi 20 dtk: 504 `send_timeout`. Kegagalan Baileys: 502 `send_failed`.
+- Idempotensi di `Map` memori: hanya hasil sukses disimpan, kedaluwarsa tepat saat `now >= waktu sukses + 10 menit`; kegagalan tidak disimpan sehingga percobaan berikut benar-benar mengirim; dua request bersamaan dengan `request_id` sama hanya mengirim sekali; `request_id` huruf besar dan kecil dianggap sama; `phone` atau `message` berbeda dengan `request_id` sama mengembalikan hasil pertama. Semua hilang saat service restart (`server.ts:267-371`).
 - Nomor yang tidak punya WhatsApp tidak diperiksa lebih dulu; pesan ke nomor itu tetap bisa berstatus `accepted_by_client`.
 
 **4.3 Arti status pengiriman**
@@ -116,14 +116,18 @@ Catatan ID: OPS-06 dihapus. OPS-07 dan OPS-09 dimiliki [11-admin-settings](../11
 - Klien tidak menulis log dan tidak mengulang request sendiri (`WhatsappServiceClient.php:12-16`).
 - Keadaan kode: kegagalan kirim setelah cek awal tidak diberitahukan ke pasien; hanya tercatat di `whatsapp_delivery_attempts`. Aturan disetujui di §4.11 (hasil kirim nyata, teks gagal) belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md).
 
-**4.5 Koneksi dan pairing (satu sesi)**
-- Reconnect otomatis dengan jeda 1, 2, 4, 8, 16, 30 dtk (maksimum 30 dtk); kembali ke 1 dtk setelah `open` (`whatsapp-connection.ts:79-82,246-263`).
-- `restartRequired` membuka socket baru segera. `connectionReplaced`, `forbidden`, `badSession`, `multideviceMismatch` tidak di-reconnect (status `disconnected`; perlu tindakan operator) (`whatsapp-connection.ts:86-91,312-329`).
-- Bila WhatsApp memutus tautan perangkat (`loggedOut`): status `needs_pairing`, folder sesi **dipindahkan** (tidak dihapus) ke `auth-logged-out-<waktu>` di folder induk, folder baru dibuat, socket baru memancarkan QR (`whatsapp-connection.ts:265-307`).
-- Reset pairing eksplisit: no-op bila status sudah `needs_pairing`; permintaan bersamaan berbagi satu reset; `logout()` ke WhatsApp dengan batas 3 dtk (gagal atau lambat tidak menghalangi, hasil `device_unlinked` false); socket ditutup; sesi dipindah; socket baru dibuka. Bila sesi gagal dipindah: 500 `reset_failed`, status `disconnected`, reconnect dijadwalkan (`whatsapp-connection.ts:394-461,477-489`).
-- **Pengatur waktu reconnect (terbukti perilaku):** timer membawa `generation` saat dijadwalkan dan dilewati bila `generation` sudah berubah atau sudah ada socket; reset pairing dan `stop()` menaikkan `generation` (`whatsapp-connection.ts:253-262,423-425,491-493`). Bukti test: `whatsapp-service/test/whatsapp-connection.test.ts:364` (stop membatalkan timer), `:584` (timer lama diabaikan setelah reset), `:609` (reset gagal menjadwalkan timer baru, timer lama diabaikan).
-- `stop()` hanya menutup socket dan tidak pernah logout. `logout()` hanya dari reset eksplisit.
-- `markOnlineOnConnect: false` agar ponsel klinik tetap menerima notifikasi; log internal Baileys dibungkam (`whatsapp-connection.ts:141-150,184-189`).
+**4.5 Koneksi dan pairing (per sesi)**
+
+Aturan di bawah berlaku untuk setiap sesi sendiri-sendiri (`main` dan tiap `branch:<id>`, §4.10): satu socket, satu folder, satu `generation` per sesi.
+- Reconnect otomatis dengan jeda 1, 2, 4, 8, 16, 30 dtk (maksimum 30 dtk); kembali ke 1 dtk setelah `open` (`whatsapp-connection.ts:86-89,265-282`).
+- `restartRequired` membuka socket baru segera. `connectionReplaced`, `forbidden`, `badSession`, `multideviceMismatch` tidak di-reconnect (status `disconnected`; perlu tindakan operator) (`whatsapp-connection.ts:93-98,336-353`).
+- Bila WhatsApp memutus tautan perangkat (`loggedOut`): status `needs_pairing`, folder sesi **dipindahkan** (tidak dihapus) ke `<kunci>-logged-out-<waktu>` di folder yang sama dengan folder sesi, mis. `storage/auth/branch:3-logged-out-<waktu>/` (D-741), folder baru dibuat, socket baru memancarkan QR (`whatsapp-connection.ts:284-331`).
+- Reset pairing eksplisit: no-op bila status sudah `needs_pairing`; permintaan bersamaan berbagi satu reset; `logout()` ke WhatsApp dengan batas 3 dtk (gagal atau lambat tidak menghalangi, hasil `device_unlinked` false); socket ditutup; sesi dipindah; socket baru dibuka. Bila sesi gagal dipindah: 500 `reset_failed`, status `disconnected`, reconnect dijadwalkan (`whatsapp-connection.ts:419-496,549-561`).
+- **Pengatur waktu reconnect (terbukti perilaku):** timer membawa `generation` saat dijadwalkan dan dilewati bila `generation` sudah berubah atau sudah ada socket; reset pairing, hapus sesi, dan `stop()` menaikkan `generation` (`whatsapp-connection.ts:272-281,458-460,564-566`). Bukti test: `whatsapp-service/test/whatsapp-connection.test.ts:370` (stop membatalkan timer), `:590` (timer lama diabaikan setelah reset), `:615` (reset gagal menjadwalkan timer baru, timer lama diabaikan).
+- **Hapus sesi** (D-743): timer dibatalkan dan `generation` naik, `logout()` best-effort dengan batas 3 dtk yang sama, socket ditutup, lalu folder sesi aktif dihapus (bukan data medis). Arsip `*-logged-out-*` tidak ikut dihapus. Dengan buka ulang (nomor utama): folder baru 700 dan socket baru memancarkan QR; tanpa buka ulang (cabang): tidak ada socket baru. Folder gagal dihapus: hasil gagal, status `disconnected`, reconnect dijadwalkan (`whatsapp-connection.ts:500-532`). Reset dan hapus sesi berjalan berurutan, jadi tidak pernah ada dua socket hidup untuk satu sesi (`whatsapp-connection.ts:249-256`).
+- Waktu tersambung terakhir: waktu `open` terakhir sejak proses mulai, atau kosong bila belum pernah. Hanya di memori, jadi kosong lagi setelah service dimulai ulang (`whatsapp-connection.ts:373,541`).
+- `stop()` hanya menutup socket dan tidak pernah logout. `logout()` hanya dari reset eksplisit dan hapus sesi.
+- `markOnlineOnConnect: false` agar ponsel klinik tetap menerima notifikasi; log internal Baileys dibungkam (`whatsapp-connection.ts:148-157,191-196`).
 
 **4.6 Angka OTP yang memengaruhi pengiriman** (dimiliki [01-auth-account](../01-auth-account/spec.md))
 
@@ -146,7 +150,7 @@ Catatan ID: OPS-06 dihapus. OPS-07 dan OPS-09 dimiliki [11-admin-settings](../11
 
 **4.9 Pemberitahuan di dokumen produk**
 - Kanal pemberitahuan website saat ini hanya `database`; WhatsApp belum dipakai di luar OTP. Cakupan pemberitahuan WhatsApp: [09-notifications/spec.md](../09-notifications/spec.md) §4 dan §4.12 di bawah. Pengingat sebelum hari-H tetap di luar cakupan.
-- Keadaan kode: satu sesi dan satu folder sesi (`server.ts:572`), tanpa nomor cabang dan tanpa pemberitahuan WhatsApp; kanal pemberitahuan hanya `database`.
+- Keadaan kode: service sudah memegang sesi `main` dan sesi cabang (§4.10), tetapi aplikasi belum bisa mengatur nomor cabang dan belum mengirim pemberitahuan WhatsApp; kanal pemberitahuan hanya `database`.
 
 ### B. Rancangan disetujui user (belum di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md))
 
@@ -155,7 +159,19 @@ Catatan ID: OPS-06 dihapus. OPS-07 dan OPS-09 dimiliki [11-admin-settings](../11
 - Nomor utama milik aplikasi (kunci tetap `main`): hanya mengirim OTP; hanya Superadmin yang mengelolanya. Nomor cabang (kunci `branch:<id>`): mengirim pemberitahuan cabang itu.
 - Cabang belum diatur: pemberitahuan memakai nomor utama. Cabang bernomor tetapi terputus: pesan tetap antre di nomor cabang itu (tidak pindah ke nomor utama) dan peringatan dikirim (§4.15). Tanpa cadangan OTP ke nomor cabang.
 - Satu program Node, banyak sesi Baileys; satu socket per sesi; aturan `generation` berlaku per sesi. Folder sesi per kunci `storage/auth/<kunci>/` izin 700; pola pindah sesi `loggedOut` dan reset tetap per sesi; hapus sesi = logout best-effort lalu hapus folder sesi (bukan data medis).
-- Kapasitas memori banyak sesi di server sekarang `[VERIFIKASI saat tiket: ukur memori per sesi]`.
+- Kapasitas memori banyak sesi, **batas bawah** (diukur 17 Des 2026): heap terpakai proses tanpa sesi 18,7 MB; 1 sesi 19,5 MB; 5 sesi 20,5 MB; 10 sesi 21,7 MB, jadi sekitar 0,3 sampai 0,8 MB per sesi, atau sekitar 3 MB untuk 10 sesi. Proses dengan 10 sesi tidak lebih dari 117 MB RSS dalam pengukuran ini; RSS di Mac naik turun antara 60 dan 117 MB tanpa pola menurut jumlah sesi (macOS mengembalikan memori setelah gc), jadi RSS tidak dipakai sebagai angka per sesi.
+  - Cara ukur: MacBook Apple silicon, Node 24.19.0 dengan `--expose-gc`, Baileys 7.0.1 dengan pilihan socket yang sama dengan service (log senyap, `markOnlineOnConnect: false`), kredensial baru per sesi di folder sementara. Tiap sesi menyambung ke server WebSocket palsu di `127.0.0.1`, bukan WhatsApp, dan hanya sampai mengirim satu bingkai pembuka: tanpa login, pairing, atau sinkronisasi. Satu proses untuk tiap jumlah sesi (0, 1, 5, 10), diukur 15 dtk setelah semua sesi dibuat, sesudah gc dua kali, dengan `process.memoryUsage()`.
+  - Angka ini batas bawah: sesi yang sudah dipasangkan menyimpan kunci Signal dan data sinkronisasi aplikasi serta menerima pesan masuk, sehingga butuh lebih banyak. Pengukuran di Mac, bukan di container Linux. Ukuran sesi yang sudah dipasangkan di container staging masih terbuka (§8).
+
+Keadaan kode (sisi service; rute sesi, layar dan hak Admin cabang, serta peringatan sambungan belum ada):
+- Kunci sesi divalidasi dengan pola `^(main|branch:[1-9]\d{0,19})$` sebelum dipakai sebagai nama folder; nilai lain ditolak tanpa menyentuh disk (`session-key.ts`). Folder sesi = `storage/auth/<kunci>/` persis, mis. `storage/auth/branch:3/`.
+- Saat mulai, registry sesi lebih dulu memindah sesi versi lama (berkas langsung di `storage/auth/`) ke `storage/auth/main/` (D-742): hanya berkas `.json` biasa di akar, `creds.json` paling akhir, tanpa menimpa atau menghapus. Terhenti di tengah: dilanjutkan saat mulai berikutnya. `creds.json` ada di akar dan di `main/`: `main/` dipakai, akar dibiarkan (`legacy_session_ignored`). Nama berkas yang sama ada di keduanya, atau pemindahan gagal: tidak ada yang diubah sesudahnya, `session_migration_failed`, service menolak menyala (kode keluar 1) tanpa membuka koneksi (`session-storage.ts`).
+- Lalu `main` selalu dibuka, ditambah setiap folder `storage/auth/<kunci>/` yang namanya kunci cabang sah, juga folder kosong (mis. setelah WhatsApp memutus tautan dan service dimulai ulang). Arsip `*-logged-out-*` dan nama lain diabaikan (`session-registry.ts`, `session-storage.ts`).
+- Sesi cabang baru dibuat oleh perintah reset untuk kunci itu (folder 700, satu socket yang memancarkan QR); dua reset bersamaan untuk cabang baru membuka satu socket. Reset sesi yang ada = reset pairing §4.5 (D-743).
+- Hapus sesi cabang: §4.5 tanpa buka ulang, lalu sesi keluar dari daftar sehingga cabang itu kembali "Belum diatur". Hapus sesi nomor utama: §4.5 dengan buka ulang (QR baru); objek koneksi untuk rute lama tetap sama dan antreannya tetap. Folder gagal dihapus: sesi tetap terdaftar, hasil gagal (D-743).
+- **Pesan nomor cabang tanpa sesi** (D-743, keputusan user 17 Des 2026): nomor cabang yang tidak punya sesi tidak boleh punya pesan menunggu. Pesan menunggunya ditutup `failed` dengan `session_deleted`, isi dikosongkan, dan **tidak pindah ke nomor utama**. Ini berlaku saat pemeriksaan antrean (sesi baru dihapus, service mati di antara hapus folder dan penutupan pesan, atau database mati saat penghapusan) dan untuk kiriman yang gagal, terlambat, atau jam coba ulangnya tiba setelah sesinya hilang (langsung gagal final, tidak lewat `queued`). Kiriman yang ternyata diterima tetap `accepted_by_client`. Sesi cabang yang ada tetapi terputus atau perlu scan QR tetap menunggu seperti biasa. Pesan baru untuk cabang yang "Belum diatur" memakai nomor utama (butir di atas); itu keputusan aplikasi saat mengantre, bukan pemindahan pesan lama.
+- Folder sesi cabang yang hilang di luar perintah hapus (mis. volume sesi hilang) diperlakukan sama: pesan menunggu cabang itu ditutup `session_deleted`. Karena itu volume sesi tidak boleh dihapus ([07-environments-whatsapp.md](../../07-environments-whatsapp.md) §Langkah pemasangan).
+- Setiap log sesi memuat field `session` = kunci; tidak pernah nomor, JID, atau nama akun.
 
 **4.11 Alur OTP lupa sandi (aturan final)**
 1. Limiter Laravel (RateLimiter), dimiliki [01-auth-account](../01-auth-account/spec.md) dan ditulis di sini untuk alur service, sebelum apa pun: jeda kirim ulang per nomor bertahap dan batas per jam per nomor dan per IP (angkanya: [01-auth-account AUTH-11](../01-auth-account/spec.md#3-kebutuhan)). Hitungan sama untuk nomor terdaftar dan tidak.
@@ -232,6 +248,9 @@ Keadaan kode: antrean, database, idempotensi, jeda, dan coba ulang di bawah ini 
 | any | `close`, penyebab lain | `disconnected`; reconnect dengan jeda 1 sampai 30 dtk |
 | any | reset pairing sukses | `needs_pairing`; socket baru |
 | any | reset pairing gagal pindah sesi | `disconnected`; reconnect dijadwalkan |
+| any | hapus sesi nomor utama | `needs_pairing`; folder sesi baru kosong; socket baru |
+| any | hapus sesi cabang | `disconnected`; tanpa socket; sesi keluar dari daftar |
+| any | hapus sesi, folder gagal dihapus | `disconnected`; reconnect dijadwalkan; sesi tetap terdaftar |
 
 **Status pengiriman (`WhatsappDeliveryState`)**: `queued` → `attempted` → `accepted_by_client` | `failed` | `connection_disconnected`. Keadaan sekarang: Laravel hanya menulis hasil tiap panggilan job (`accepted_by_client`, `failed`, `connection_disconnected`) di `whatsapp_delivery_attempts`; `queued` dan `attempted` ada di enum dan label tetapi tidak ditulis job.
 
@@ -242,11 +261,13 @@ Keadaan kode: antrean, database, idempotensi, jeda, dan coba ulang di bawah ini 
 | (baru) | masuk antrean | `queued` |
 | `queued` | giliran kirim | `attempted` |
 | `queued` | OTP menunggu 5 menit | `failed` (`otp_expired`) |
+| `queued` | nomor pengirim tidak punya sesi (§4.10) | `failed` (`session_deleted`) |
 | `attempted` | diterima klien Baileys | `accepted_by_client` |
 | `attempted` | gagal dan masih ada jatah coba ulang | `queued` dengan jadwal baru |
 | `attempted` | pemberitahuan, sambungan putus saat mengirim | `queued` tanpa mengurangi jatah percobaan |
 | `attempted` | gagal dan jatah habis, atau OTP melewati 20 dtk | `failed`; `connection_disconnected` bila sebab terakhir sambungan |
 | `attempted` | service mati sebelum hasil dicatat | `failed` (`send_interrupted`) saat service mulai lagi |
+| `attempted` | gagal, atau jam coba ulang tiba tanpa hasil, setelah sesi nomor itu hilang | `failed` (`session_deleted`) |
 
 **Rancangan disetujui:** Gagal final bisa diantre ulang lewat "Kirim ulang" (kecuali OTP).
 
@@ -256,7 +277,8 @@ Keadaan kode: antrean, database, idempotensi, jeda, dan coba ulang di bawah ini 
 |---|---|
 | Service WhatsApp | Program Node.js + Baileys di `whatsapp-service/`. Keadaan sekarang: mengirim OTP. Rancangan: juga pemberitahuan perubahan pendaftaran. |
 | Nomor utama | Nomor WhatsApp milik aplikasi (kunci `main`), mengirim OTP, dikelola Superadmin. Rancangan. |
-| Nomor cabang | Nomor WhatsApp satu cabang (kunci `branch:<id>`), mengirim pemberitahuan cabang itu. Rancangan. |
+| Nomor cabang | Nomor WhatsApp satu cabang (kunci `branch:<id>`), mengirim pemberitahuan cabang itu. Sesinya sudah dapat dipegang service (§4.10); pengaturannya dari aplikasi masih rancangan. |
+| Kunci sesi | `main` (nomor utama) atau `branch:<id>` (nomor cabang, `<id>` = id cabang tanpa nol di depan); juga nama folder sesi `storage/auth/<kunci>/` dan nilai `sender` di antrean. |
 | Antrean pesan | Daftar pesan yang menunggu dikirim service, per nomor pengirim. Antrean menyala bersama service tetapi belum menerima pesan dari aplikasi (§4.13). |
 | Kontak bantuan | Didefinisikan di [Pengaturan admin](../11-admin-settings/spec.md#6-istilah--enum); dipakai di pesan gagal OTP (§4.11). |
 | Kode OTP | Didefinisikan di [01-auth-account](../01-auth-account/spec.md#6-istilah--enum); aturan sebutan di [design/05](../../design/05-ux-writing.md#32-kode-otp). |
@@ -284,7 +306,7 @@ Label tampilan yang disetujui untuk semua layar WhatsApp (tabel nomor, kartu sta
 
 Label tidak memakai "Terkirim" atau "Sampai": sistem tidak punya bukti pesan sampai ke penerima.
 
-Definisi lain: `request_id` = UUID satu permintaan kirim (sama untuk semua percobaan satu tantangan OTP); `error_code` = kode galat service/klien ([backend.md](backend.md) §7); `generation` = penghitung yang membuat event dan timer socket lama diabaikan.
+Definisi lain: `session_deleted` = kode galat pesan yang ditutup karena nomor pengirimnya tidak punya sesi lagi (§4.10); `request_id` = UUID satu permintaan kirim (sama untuk semua percobaan satu tantangan OTP); `error_code` = kode galat service/klien ([backend.md](backend.md) §7); `generation` = penghitung yang membuat event dan timer socket lama diabaikan.
 
 ## 7. Keputusan & alasan
 
@@ -331,6 +353,9 @@ Definisi lain: `request_id` = UUID satu permintaan kirim (sama untuk semua perco
 - D-737 — `app:whatsapp-setup` mengisi sandi database service hanya bila kosong dan `--force` tidak pernah menggantinya; alasan: akun MySQL sudah memakai sandi itu, sehingga mengganti diam-diam memutus antrean.
 - D-740 — tanpa konfigurasi database yang sah service menolak menyala, sedangkan database yang mati saat service hidup tidak mematikan jalur OTP dan antrean mencoba menyambung lagi sendiri; alasan: konfigurasi salah harus ketahuan saat start, tetapi gangguan database tidak boleh menghentikan OTP lupa sandi.
 - D-735 — tabel `outbound_messages` dan `sender_slots` dibuat service saat tersambung; alasan: tabel antrean diatur service, bukan migrasi Laravel (D-704).
+- D-741 — sesi yang diputus WhatsApp (`loggedOut`) atau di-reset dipindah ke `<kunci>-logged-out-<waktu>` di folder yang sama dengan folder sesi; alasan: nama arsip memuat kuncinya sehingga arsip tiap nomor bisa dibedakan, dan arsip tetap di volume sesi staging yang sama.
+- D-742 — sesi versi lama di `storage/auth/` dipindah langsung ke `storage/auth/main/` saat mulai, `creds.json` paling akhir; alasan: nomor utama yang sudah tersambung tetap tersambung tanpa scan QR, dan pemindahan yang terhenti bisa dilanjutkan tanpa kehilangan tautan perangkat.
+- D-743 — sesi cabang dibuat oleh perintah reset untuk kunci itu; pesan cabang yang tidak punya sesi ditutup `session_deleted` oleh pengirim antrean; hapus sesi nomor utama langsung menyiapkan QR baru. Pesan yang menunggu ditutup gagal dan tidak pindah ke nomor utama adalah keputusan user 17 Des 2026; alasan: pesan cabang tidak boleh tiba-tiba dikirim dari nomor lain, dan kegagalannya tetap terlihat petugas.
 - D-471 — cakupan test WhatsApp ditulis tanpa jumlah tetap; test job kirim OTP lupa sandi di domain ini: jumlah kasus cepat usang.
 - D-473 (12.23) — pengatur waktu pairing ulang ditulis sebagai perilaku terbukti; tes balapan verifikasi OTP sudah ada ([01-auth-account/tests.md](../01-auth-account/tests.md)).
 
@@ -341,7 +366,7 @@ Tautan: [09-open-items.md](../../09-open-items.md) §OQ.
 **Urutan usulan pekerjaan kode** (TDD; rincian di 09, nomor `PK-44.N` mengikuti urutan ini dan bagian P bernomor `PK-44.P`; alur pengerjaan dan penggabungan: [AGENTS.md](../../../AGENTS.md) §3):
 1. Tes balapan verifikasi OTP (tes Concurrency; dua verifikasi serentak kode benar menghasilkan satu token, dua salah serentak menaikkan `attempt_count` tepat atau mengunci tepat di batas). Sudah diterapkan: `tests/Concurrency/ParallelOtpVerificationTest.php`.
 2. Database dan antrean service (skema antrean, idempotensi, percobaan; paket penyambung MySQL). Sudah ada di kode dan dinyalakan proses service (§4.13); rute pengisinya belum.
-3. Multi-sesi service.
+3. Multi-sesi service. Sudah ada di kode service (§4.10); rute sesi menjadi bagian butir 4.
 4. Kontrak endpoint baru dan callback.
 5. Laravel: catatan pengiriman diperluas dan penerima event.
 6. Alur OTP baru (§4.11).
@@ -356,7 +381,7 @@ P. Pemicu dan pop-up "Kirim WhatsApp" di enam aksi petugas serta kiriman otomati
 14. Dokumen dan perintah setup (`app:whatsapp-setup`, `.env.example` service, compose staging).
 
 **Terbuka teknis** (diputuskan saat tiket, `[VERIFIKASI saat tiket]`):
-- ukuran memori banyak sesi;
+- ukuran memori banyak sesi: batas bawah sudah diukur (§4.10); ukuran sesi yang sudah dipasangkan, di container staging, masih terbuka;
 - bentuk tabel catatan pengiriman (perluasan `whatsapp_delivery_attempts` atau tabel baru; FK `otp_challenge_id` wajib saat ini);
 - nama final endpoint.
 

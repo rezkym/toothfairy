@@ -29,7 +29,10 @@ export type DispatcherDeps = {
     store: MessageStore;
     /** ensureSchema lalu failInterrupted; wajib berhasil sekali sebelum mengambil pesan. */
     prepare: () => Promise<void>;
-    /** null = nomor itu belum punya sesi (diperlakukan terputus). */
+    /**
+     * null = nomor itu tidak punya sesi (sesi cabang dihapus atau folder sesinya
+     * hilang): pesan menunggunya ditutup failed session_deleted (D-743).
+     */
     getConnection: (sender: string) => SenderConnection | null;
     nowMs: () => number;
     log: Log;
@@ -230,6 +233,27 @@ export function createMessageDispatcher(
         await recordRetry(message, nowMs() + decision.delayMs, errorCode);
     };
 
+    // D-743 (keputusan user 17 Des 2026): pesan nomor yang sesinya sudah tidak
+    // ada ditutup gagal dan tidak pindah ke nomor utama.
+    const sessionGone = (sender: string): boolean =>
+        getConnection(sender) === null;
+
+    const closeWaiting = async (sender: string): Promise<void> => {
+        let closed: ExpiredMessage[];
+
+        try {
+            closed = await store.failWaiting(sender, nowMs());
+        } catch (error) {
+            logDatabaseError(error);
+
+            return;
+        }
+
+        for (const message of closed) {
+            logAttempt(message, 'failed', 'session_deleted');
+        }
+    };
+
     const ignoreLateResult = (
         message: ClaimedMessage,
         late: Promise<Settled>,
@@ -305,7 +329,12 @@ export function createMessageDispatcher(
         );
 
         if (decision.action === 'final') {
-            await recordFinal(message, decision.state, 'send_timeout');
+            if (sessionGone(message.sender)) {
+                await recordFinal(message, 'failed', 'session_deleted');
+            } else {
+                await recordFinal(message, decision.state, 'send_timeout');
+            }
+
             ignoreLateResult(message, late);
 
             return;
@@ -319,13 +348,22 @@ export function createMessageDispatcher(
             return;
         }
 
-        if (outcome === 'expired') {
-            await recordFinal(message, 'failed', 'send_timeout');
-            ignoreLateResult(message, late);
-        } else if (outcome.ok) {
+        if (outcome !== 'expired' && outcome.ok) {
             await recordAccepted(message);
+
+            return;
+        }
+
+        if (sessionGone(message.sender)) {
+            await recordFinal(message, 'failed', 'session_deleted');
+        } else if (outcome === 'expired') {
+            await recordFinal(message, 'failed', 'send_timeout');
         } else {
             await recordRetry(message, retryAtMs, 'send_failed');
+        }
+
+        if (outcome === 'expired') {
+            ignoreLateResult(message, late);
         }
     };
 
@@ -351,6 +389,12 @@ export function createMessageDispatcher(
             error_class: errorClass(result.settled.error),
         });
 
+        if (sessionGone(message.sender)) {
+            await recordFinal(message, 'failed', 'session_deleted');
+
+            return;
+        }
+
         // Sambungan putus di tengah kirim pemberitahuan: tidak dihitung percobaan.
         if (
             message.kind === 'notification' &&
@@ -372,7 +416,14 @@ export function createMessageDispatcher(
 
     const processSender = async (sender: string): Promise<void> => {
         const connection = getConnection(sender);
-        const state = connection?.getState() ?? 'disconnected';
+
+        if (connection === null) {
+            await closeWaiting(sender);
+
+            return;
+        }
+
+        const state = connection.getState();
         let message: ClaimedMessage | null;
 
         try {
@@ -395,7 +446,7 @@ export function createMessageDispatcher(
         }
 
         // Hanya OTP yang diambil saat tidak tersambung; dihitung satu percobaan gagal.
-        if (connection === null || state !== 'connected') {
+        if (state !== 'connected') {
             await applyFailure(
                 message,
                 state === 'needs_pairing' ? 'needs_pairing' : 'disconnected',

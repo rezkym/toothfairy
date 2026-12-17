@@ -13,6 +13,7 @@ import {
 import { maskPhone } from './mask-phone.ts';
 import { createMessageDispatcher } from './message-dispatcher.ts';
 import { createMessageStore } from './message-store.ts';
+import { MAIN_SESSION } from './session-key.ts';
 import { verifySignature } from './signature.ts';
 import type { Log, WhatsappConnection } from './whatsapp-connection.ts';
 
@@ -536,9 +537,6 @@ const consoleLog: Log = (level, event, fields) => {
     }
 };
 
-// Satu nomor pengirim: antrean hanya melayani sesi 'main' (domains/12-whatsapp-service/spec.md §4.13).
-const MAIN_SENDER = 'main';
-
 function rejectConfig(errorCode: string): void {
     consoleLog('error', 'config_invalid', { error_code: errorCode });
     process.exitCode = 1;
@@ -568,10 +566,29 @@ async function main(): Promise<void> {
     // Baileys baru dimuat setelah konfigurasi lolos; test server tidak memuatnya.
     const { startWhatsappConnection } =
         await import('./whatsapp-connection.ts');
-    const connection = startWhatsappConnection({
-        authDir: fileURLToPath(new URL('../storage/auth', import.meta.url)),
+    const { createSessionRegistry } = await import('./session-registry.ts');
+    // Banyak sesi: storage/auth/<kunci>/ (domains/12-whatsapp-service/spec.md §4.10).
+    const registry = createSessionRegistry({
+        rootDir: fileURLToPath(new URL('../storage/auth', import.meta.url)),
         log: consoleLog,
+        startConnection: startWhatsappConnection,
     });
+
+    // Sesi versi lama gagal dipindah (D-742): log session_migration_failed sudah
+    // ditulis; tanpa koneksi, server HTTP, maupun dispatcher.
+    if (!(await registry.start()).ok) {
+        process.exitCode = 1;
+
+        return;
+    }
+
+    // Rute lama memakai objek koneksi main yang sama, juga setelah reset dan hapus sesi.
+    const connection = registry.get(MAIN_SESSION);
+
+    if (connection === null) {
+        throw new Error('main session missing after registry start');
+    }
+
     // Pool tidak menyambung sampai dipakai: database mati tidak menahan server
     // HTTP dan jalur OTP lama; dispatcher mencoba menyambung lagi sendiri (D-740).
     const pool = createDatabasePool(databaseConfig.config);
@@ -582,7 +599,9 @@ async function main(): Promise<void> {
             await ensureSchema(pool);
             await store.failInterrupted(Date.now());
         },
-        getConnection: (sender) => (sender === MAIN_SENDER ? connection : null),
+        // Daftar sesi sudah dimuat (registry.start di atas) sebelum dispatcher
+        // menyala: pesan cabang yang sesinya tersimpan tidak ditutup (D-743).
+        getConnection: (sender) => registry.get(sender),
         nowMs: () => Date.now(),
         log: consoleLog,
     });
@@ -599,7 +618,7 @@ async function main(): Promise<void> {
             server.close();
             server.closeIdleConnections();
             await dispatcher.stop();
-            await connection.stop();
+            await registry.stop();
 
             try {
                 await pool.end();

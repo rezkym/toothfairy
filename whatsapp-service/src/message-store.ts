@@ -25,7 +25,10 @@ export type MessageState =
     | 'failed'
     | 'connection_disconnected';
 
-export type FinalErrorCode = AttemptErrorCode | 'otp_expired';
+export type FinalErrorCode =
+    | AttemptErrorCode
+    | 'otp_expired'
+    | 'session_deleted';
 
 export type EnqueueInput = {
     requestId: string;
@@ -45,7 +48,7 @@ export type ClaimedMessage = {
     attempt: number;
 };
 
-/** OTP yang ditutup otp_expired tanpa dikirim; isinya sudah dikosongkan. */
+/** Pesan yang ditutup tanpa dikirim (otp_expired, session_deleted); isinya sudah dikosongkan. */
 export type ExpiredMessage = Omit<ClaimedMessage, 'body'>;
 
 export interface MessageStore {
@@ -72,6 +75,11 @@ export interface MessageStore {
     ): Promise<void>;
     returnToQueue(requestId: string, nowMs: number): Promise<void>;
     failInterrupted(nowMs: number): Promise<number>;
+    /**
+     * Sesi nomor itu sudah tidak ada (D-743): semua pesan queued-nya ditutup
+     * failed session_deleted dengan isi kosong; baris attempted tidak disentuh.
+     */
+    failWaiting(sender: string, nowMs: number): Promise<ExpiredMessage[]>;
     sendersWithQueued(): Promise<string[]>;
 }
 
@@ -303,6 +311,39 @@ async function pickNext(
     return rows[0] ?? null;
 }
 
+async function failWaitingLocked(
+    connection: PoolConnection,
+    sender: string,
+    nowMs: number,
+): Promise<ExpiredMessage[]> {
+    await lockSenderSlot(connection, sender, nowMs);
+    const [rows] = await connection.query<RowDataPacket[]>(
+        `SELECT id, request_id, kind, phone, attempt FROM outbound_messages
+          WHERE sender = ? AND state = 'queued'
+          ORDER BY id FOR UPDATE`,
+        [sender],
+    );
+
+    if (rows.length === 0) {
+        return [];
+    }
+
+    await connection.query(
+        `UPDATE outbound_messages
+            SET state = 'failed', error_code = 'session_deleted', body = NULL, final_at = ?
+          WHERE id IN (?)`,
+        [new Date(nowMs), rows.map((row) => row.id as number)],
+    );
+
+    return rows.map((row) => ({
+        requestId: row.request_id as string,
+        sender,
+        kind: row.kind as MessageKind,
+        phone: row.phone as string,
+        attempt: row.attempt as number,
+    }));
+}
+
 type ClaimResult = {
     claimed: ClaimedMessage | null;
     expired: ExpiredMessage[];
@@ -438,6 +479,10 @@ export function createMessageStore(pool: DatabasePool): MessageStore {
 
             return result.affectedRows;
         },
+        failWaiting: (sender, nowMs) =>
+            inTransaction(pool, (connection) =>
+                failWaitingLocked(connection, sender, nowMs),
+            ),
         sendersWithQueued: async () => {
             const [rows] = await pool.query<RowDataPacket[]>(
                 "SELECT DISTINCT sender FROM outbound_messages WHERE state = 'queued'",
