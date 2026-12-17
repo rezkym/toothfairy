@@ -22,11 +22,11 @@ Satu grup Compose `toothfairy_staging` (`name: toothfairy_staging`, `docker-comp
 | `web` | nginx 1.29-alpine; melayani `public/` dan meneruskan PHP ke `app:9000`; healthcheck `GET /up` | `127.0.0.1:8080` |
 | `queue` | image `app`; `php artisan queue:work --queue=otp,default` | tidak dibuka |
 | `scheduler` | image `app`; `php artisan schedule:work` | tidak dibuka |
-| `whatsapp` | `node:24-slim`; `npm ci --omit=dev --ignore-scripts`; env dari `whatsapp-service/.env.staging` (bukan `.env.staging`, D-739), `HOST` dan `PORT` di compose; menunggu `mysql` sehat; volume sesi; healthcheck koneksi TCP ke port service | tidak dibuka |
+| `whatsapp` | `node:24-slim`; `npm ci --omit=dev --ignore-scripts`; env dari `whatsapp-service/.env.staging` (bukan `.env.staging`), `HOST` dan `PORT` di compose; menunggu `mysql` sehat; volume sesi; healthcheck koneksi TCP ke port service | tidak dibuka |
 
 - `queue` dan `scheduler` menunggu `app` sehat (migrasi selesai) agar tidak berebut migrasi. Hanya proses `php-fpm` yang menjalankan migrasi dan cache (`docker/staging/entrypoint.sh:7–14`).
 - Volume bernama: `toothfairy_staging-mysql-data`, `toothfairy_staging-storage-app` (berisi disk privat `medical`, `storage/app/private/medical`), `toothfairy_staging-storage-logs`, `toothfairy_staging-whatsapp-auth` (`docker-compose.staging.yml:126–134`). Aplikasi tidak memakai disk `public` (`storage:link` tidak diperlukan).
-- Tanpa interpolasi `${...}` di `docker-compose.staging.yml`: semua nilai dari `.env.staging` lewat `env_file`, supaya `.env` development tidak terbaca tanpa sengaja. Pengecualian tunggal: container `whatsapp` memakai `env_file` `whatsapp-service/.env.staging` (`:104`), bukan `.env.staging`, supaya layanan yang tersambung ke internet tidak memegang sandi database aplikasi dan sandi root MySQL (D-739); `HOST` dan `PORT` tetap di blok `environment` compose (`:108–111`). Berkas itu wajib ada: tanpa itu `docker compose -f docker-compose.staging.yml config --quiet` gagal untuk seluruh grup. Langkah membuatnya: [07-environments-whatsapp.md](07-environments-whatsapp.md) §Langkah pemasangan.
+- Tanpa interpolasi `${...}` di `docker-compose.staging.yml`: semua nilai dari `.env.staging` lewat `env_file`, supaya `.env` development tidak terbaca tanpa sengaja. Pengecualian tunggal: container `whatsapp` memakai `env_file` `whatsapp-service/.env.staging` (`:104`), bukan `.env.staging`, supaya layanan yang tersambung ke internet tidak memegang sandi database aplikasi dan sandi root MySQL; `HOST` dan `PORT` tetap di blok `environment` compose (`:108–111`). Berkas itu wajib ada: tanpa itu `docker compose -f docker-compose.staging.yml config --quiet` gagal untuk seluruh grup. Langkah membuatnya: [07-environments-whatsapp.md](07-environments-whatsapp.md) §Langkah pemasangan.
 - `HOST=0.0.0.0` di container `whatsapp` agar `app`, `queue`, dan `scheduler` dapat memanggil service `whatsapp` di port `PORT` dari compose (`docker-compose.staging.yml:108–111`); port itu tidak dipublikasikan ke laptop. Kontrak HMAC tidak berubah oleh nilai `HOST`.
 - Image `app` memasang paket Composer termasuk dev (`app.Dockerfile:18–28`), karena seeder demo memakai Faker.
 
@@ -54,13 +54,13 @@ for key in DB_PASSWORD DB_ROOT_PASSWORD WHATSAPP_SERVICE_SECRET; do
 done
 sed -i.bak "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" .env.staging
 rm .env.staging.bak
-# berkas env container whatsapp (D-739): kunci bersama disalin tanpa ditampilkan, sandi database service acak
+# berkas env container whatsapp: kunci bersama disalin tanpa ditampilkan, sandi database service acak
 cp whatsapp-service/.env.staging.example whatsapp-service/.env.staging   # di-gitignore
 chmod 600 whatsapp-service/.env.staging
 secret=$(sed -n 's/^WHATSAPP_SERVICE_SECRET=//p' .env.staging)
 sed -i.bak "s|^WHATSAPP_SERVICE_SECRET=.*|WHATSAPP_SERVICE_SECRET=${secret}|; s|^WHATSAPP_DB_PASSWORD=.*|WHATSAPP_DB_PASSWORD=$(openssl rand -hex 32)|" whatsapp-service/.env.staging
 rm whatsapp-service/.env.staging.bak; unset secret
-# database dan akun service WhatsApp dibuat sebelum service menyala (D-738)
+# database dan akun service WhatsApp dibuat sebelum service menyala
 docker compose -f docker-compose.staging.yml up -d --wait mysql
 docker exec -i --env-file whatsapp-service/.env.staging toothfairy_staging-mysql-1 sh < docker/mysql/whatsapp-database.sh
 docker compose -f docker-compose.staging.yml up -d --build
