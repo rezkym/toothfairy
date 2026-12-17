@@ -575,6 +575,7 @@ export function BranchOpeningHoursSheet({
 
             <OpeningExceptionDialog
                 branch={branch}
+                timezone={branch.timezone}
                 exception={editing}
                 open={isFormOpen}
                 onOpenChange={setFormOpen}

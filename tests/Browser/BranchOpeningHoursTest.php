@@ -7,6 +7,8 @@ use App\Models\Clinic;
 use App\Models\User;
 use Spatie\Activitylog\Models\Activity;
 
+require_once __DIR__.'/DateFieldHelpers.php';
+
 /**
  * PK-15, D-621 (domains/02-access-organization/ui.md §2.7; pola K1 di 06-testing-pola-browser.md): sheet "Jam buka {cabang}" di
  * `admin/branches` — simpan jam mingguan dengan keyboard, tambah dan hapus pengecualian lewat dialog, Admin cabang hanya cabangnya, dan
@@ -88,8 +90,9 @@ it('D-621, D-622: tambah pengecualian lewat dialog lalu hapus lewat dialog konfi
         ->assertCount('[role="dialog"] [data-test^="edit-opening-exception-"]', 0)
         ->click('@add-opening-exception-button')
         ->assertSee('Simpan pengecualian')
-        ->fill('#date', '2099-01-01')
-        ->fill('#reason', 'Libur panjang')
+        ->assertScript(OPENING_EXCEPTION_DIALOG_SETTLED);
+    pickDate($page, '#date', '2099-01-01');
+    $page->fill('#reason', 'Libur panjang')
         ->press('@save-opening-exception-button')
         ->assertSee('Pengecualian jam buka 1 Jan 2099 disimpan.')
         ->assertSeeIn('[role="dialog"]', 'Libur panjang')
@@ -113,11 +116,12 @@ it('D-621, D-622: tambah pengecualian lewat dialog lalu hapus lewat dialog konfi
 it('D-621: galat validasi dialog pengecualian tampil di bawah isian tanpa menutup dialog', function () {
     [$a] = openingHoursFixture();
 
-    visit('/admin/branches')->resize(1440, 900)->refresh()
+    $page = visit('/admin/branches')->resize(1440, 900)->refresh()
         ->click("@branch-{$a->id}-menu")->click("@opening-hours-branch-{$a->id}")->assertScript(OPENING_SHEET_SETTLED)
         ->click('@add-opening-exception-button')
-        ->fill('#date', '2020-01-02')
-        ->press('@save-opening-exception-button')
+        ->assertScript(OPENING_EXCEPTION_DIALOG_SETTLED);
+    pickDate($page, '#date', '2020-01-02');
+    $page->press('@save-opening-exception-button')
         ->assertSee('Tanggal pengecualian tidak boleh sebelum hari ini.')
         ->assertScript('document.activeElement.id', 'date')
         ->assertNoJavaScriptErrors();

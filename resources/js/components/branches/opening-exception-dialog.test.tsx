@@ -65,6 +65,13 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
+/** Hari di kalender terbuka menurut namanya, mis. "25 Desember 2026"; hari di tepi bulan tampil dua kali, kemunculan pertama dipakai. */
+function dayButton(label: string): HTMLButtonElement {
+    return screen.getAllByRole('button', {
+        name: new RegExp(`(^|, )${label}(,|$)`),
+    })[0] as HTMLButtonElement;
+}
+
 function renderDialog(exception: OpeningException | null = null) {
     return render(
         <OpeningExceptionDialog
@@ -102,15 +109,18 @@ describe('OpeningExceptionDialog (D-621)', () => {
         });
     });
 
-    it('tambah: judul, isian Tanggal bertipe date, Jenis Tutup terpilih, tanpa isian jam, Keterangan opsional, satu tombol utama', () => {
+    it('tambah: judul, isian Tanggal berupa tombol kalender kosong, Jenis Tutup terpilih, tanpa isian jam, Keterangan opsional, satu tombol utama', () => {
         renderDialog();
 
         expect(
             screen.getByRole('dialog', { name: 'Tambah pengecualian' }),
         ).not.toBeNull();
-        expect(screen.getByLabelText('Tanggal').getAttribute('type')).toBe(
-            'date',
-        );
+        const date = screen.getByLabelText('Tanggal');
+
+        expect(date.tagName).toBe('BUTTON');
+        expect(date.id).toBe('date');
+        expect(date.textContent).toBe('Pilih tanggal');
+        expect(document.querySelector('input[type="date"]')).toBeNull();
         expect(
             screen
                 .getByRole('radio', { name: 'Tutup' })
@@ -148,9 +158,8 @@ describe('OpeningExceptionDialog (D-621)', () => {
     it('tambah tutup: POST admin/branches/{id}/opening-exceptions dengan jam null', () => {
         renderDialog();
 
-        fireEvent.change(screen.getByLabelText('Tanggal'), {
-            target: { value: '2026-12-25' },
-        });
+        fireEvent.click(screen.getByLabelText('Tanggal'));
+        fireEvent.click(dayButton('25 Desember 2026'));
         fireEvent.change(screen.getByLabelText(/Keterangan/), {
             target: { value: 'Natal' },
         });
@@ -176,9 +185,9 @@ describe('OpeningExceptionDialog (D-621)', () => {
         expect(
             screen.getByRole('dialog', { name: 'Ubah pengecualian' }),
         ).not.toBeNull();
-        expect(
-            (screen.getByLabelText('Tanggal') as HTMLInputElement).value,
-        ).toBe('2026-12-30');
+        expect(screen.getByLabelText('Tanggal').textContent).toBe(
+            '30 Des 2026',
+        );
         expect(
             screen
                 .getByRole('radio', { name: 'Buka lebih lama' })
@@ -281,12 +290,6 @@ describe('OpeningExceptionDialog (D-621)', () => {
 describe('OpeningExceptionDialog isian tanggal dan jam (PK-65b)', () => {
     function dateButton(): HTMLButtonElement {
         return document.getElementById('date') as HTMLButtonElement;
-    }
-
-    function dayButton(label: string): HTMLButtonElement {
-        return screen.getAllByRole('button', {
-            name: new RegExp(`(^|, )${label}(,|$)`),
-        })[0] as HTMLButtonElement;
     }
 
     it('PK-65b: Tanggal adalah tombol kalender ber-id date dengan label "Tanggal" dan teks "Pilih tanggal" saat kosong', () => {
