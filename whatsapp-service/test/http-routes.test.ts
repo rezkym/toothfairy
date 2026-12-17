@@ -1,0 +1,181 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+
+import { findRoute } from '../src/http-routes.ts';
+import type { Route } from '../src/http-routes.ts';
+import {
+    call,
+    json,
+    signRequest,
+    startRouteServer,
+} from './support/http-client.ts';
+
+// Harapan dari domains/12-whatsapp-service/backend.md §1 dan spec.md §4.1: urutan
+// 404, 405, 413, 401, lalu rute; jawaban no-store; galat tanpa nilai masukan.
+const T0 = Date.UTC(2026, 11, 18, 2, 0, 0);
+const ID = '3f2b8c1e-6d4a-4b7e-9c10-2a5d7e8f9b01';
+const MAX_BODY_BYTES = 16 * 1024;
+
+function probeRoutes(calls: Record<string, string>[]): Route[] {
+    const handle: Route['handle'] = ({ params }) => {
+        calls.push(params);
+
+        return Promise.resolve({ status: 200, body: { ok: true } });
+    };
+
+    return [
+        { method: 'GET', pattern: '/internal/items/{item_id}', handle },
+        { method: 'POST', pattern: '/internal/items/{item_id}/push', handle },
+        {
+            method: 'GET',
+            pattern: '/internal/broken',
+            handle: () => Promise.reject(new Error(`rusak ${ID}`)),
+        },
+    ];
+}
+
+void describe('domains/12-whatsapp-service/backend.md §1: pencocokan jalur', () => {
+    const routes = probeRoutes([]);
+
+    void test('segmen dinamis di-decode; jumlah segmen harus sama', () => {
+        assert.deepEqual(
+            findRoute(routes, '/internal/items/branch%3A3')?.params,
+            { item_id: 'branch:3' },
+        );
+        assert.equal(
+            findRoute(routes, '/internal/items/a/push')?.route.pattern,
+            '/internal/items/{item_id}/push',
+        );
+
+        for (const path of [
+            '/internal/items',
+            '/internal/items/',
+            '/internal/items//push',
+            '/internal/items/a/b/push',
+            '/internal/items/a/',
+            '/internal/items/a/lain',
+            '/lain/items/a',
+            '',
+        ]) {
+            assert.equal(findRoute(routes, path), null, path);
+        }
+    });
+
+    void test('segmen yang tidak bisa di-decode dianggap tidak ada', () => {
+        assert.equal(findRoute(routes, '/internal/items/%E0%A4%A'), null);
+        assert.equal(findRoute(routes, '/internal/items/%'), null);
+    });
+});
+
+void describe('D-196: urutan pemeriksaan untuk rute dinamis', () => {
+    void test('404 lebih dulu, lalu 405 dengan Allow, lalu 413, lalu 401', async (t) => {
+        const calls: Record<string, string>[] = [];
+        const server = await startRouteServer(t, T0, () => probeRoutes(calls));
+        const unsigned = { signed: false };
+        const tooLarge = {
+            signed: false,
+            body: 'x'.repeat(MAX_BODY_BYTES + 1),
+        };
+
+        const missing = await call(
+            server,
+            'POST',
+            `/internal/items/${ID}/lain`,
+            unsigned,
+        );
+        const broken = await call(server, 'GET', '/internal/items/%', unsigned);
+        const method = await call(
+            server,
+            'GET',
+            `/internal/items/${ID}/push`,
+            unsigned,
+        );
+        const large = await call(
+            server,
+            'POST',
+            `/internal/items/${ID}/push`,
+            tooLarge,
+        );
+        const rejected = await call(
+            server,
+            'POST',
+            `/internal/items/${ID}/push`,
+            unsigned,
+        );
+
+        assert.deepEqual(
+            [missing.status, missing.text],
+            [404, '{"error_code":"not_found"}'],
+        );
+        assert.deepEqual(
+            [broken.status, broken.text],
+            [404, '{"error_code":"not_found"}'],
+        );
+        assert.deepEqual(
+            [method.status, method.text, method.headers.get('allow')],
+            [405, '{"error_code":"method_not_allowed"}', 'POST'],
+        );
+        assert.deepEqual(
+            [large.status, large.text],
+            [413, '{"error_code":"payload_too_large"}'],
+        );
+        assert.deepEqual(
+            [rejected.status, rejected.text],
+            [401, '{"error_code":"invalid_signature"}'],
+        );
+        assert.deepEqual(calls, [], 'rute tidak dijalankan');
+    });
+
+    void test('semua penolakan tanda tangan menjawab 401 dengan body sama persis', async (t) => {
+        const calls: Record<string, string>[] = [];
+        const server = await startRouteServer(t, T0, () => probeRoutes(calls));
+        const now = Math.floor(T0 / 1000);
+        const empty = Buffer.alloc(0);
+
+        for (const options of [
+            { signed: false },
+            { signature: 'a'.repeat(64) },
+            { signature: signRequest(String(now), empty, 'secret-lain') },
+            { timestamp: String(now - 301) },
+            { timestamp: String(now + 301) },
+        ]) {
+            const response = await call(
+                server,
+                'GET',
+                `/internal/items/${ID}`,
+                options,
+            );
+
+            assert.equal(response.status, 401);
+            assert.equal(response.text, '{"error_code":"invalid_signature"}');
+        }
+
+        assert.deepEqual(calls, []);
+        assert.equal(
+            (
+                await call(server, 'GET', `/internal/items/${ID}`, {
+                    timestamp: String(now - 300),
+                })
+            ).status,
+            200,
+            'pembanding: 300 detik diterima',
+        );
+    });
+
+    void test('jawaban no-store; galat tak terduga 500 internal_error; log memuat pola jalur tanpa nilai masukan', async (t) => {
+        const server = await startRouteServer(t, T0, () => probeRoutes([]));
+
+        const ok = await call(server, 'GET', `/internal/items/${ID}`);
+        const broken = await call(server, 'GET', '/internal/broken');
+        await call(server, 'GET', `/internal/items/${ID}`, { signed: false });
+
+        assert.equal(ok.headers.get('cache-control'), 'no-store');
+        assert.equal(broken.status, 500);
+        assert.deepEqual(json(broken), { error_code: 'internal_error' });
+
+        const output = server.logs.join('\n');
+
+        assert.equal(output.includes('/internal/items/{item_id}'), true);
+        assert.equal(output.includes(ID), false);
+    });
+});

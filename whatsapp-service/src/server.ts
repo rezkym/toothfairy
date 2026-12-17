@@ -10,10 +10,19 @@ import {
     ensureSchema,
     readDatabaseConfig,
 } from './database.ts';
+import {
+    findRoute,
+    parseJsonObject,
+    PHONE_FORMAT,
+    UUID_FORMAT,
+} from './http-routes.ts';
+import type { Route } from './http-routes.ts';
 import { maskPhone } from './mask-phone.ts';
 import { createMessageDispatcher } from './message-dispatcher.ts';
 import { createMessageStore } from './message-store.ts';
+import { createQueueRoutes } from './queue-routes.ts';
 import { MAIN_SESSION } from './session-key.ts';
+import { createSessionRoutes } from './session-routes.ts';
 import { verifySignature } from './signature.ts';
 import type { Log, WhatsappConnection } from './whatsapp-connection.ts';
 
@@ -27,10 +36,6 @@ const MAX_BODY_BYTES = 16 * 1024;
 const IDEMPOTENCY_TTL_MS = 10 * 60 * 1000;
 const SEND_TIMEOUT_MS = 20_000;
 const REQUEST_TIMEOUT_MS = 10_000;
-
-const PHONE_FORMAT = /^62\d{8,13}$/;
-const UUID_FORMAT =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const SEND_OTP_PATH = '/internal/messages/send-otp';
 const PAIRING_RESET_PATH = '/internal/pairing/reset';
@@ -55,6 +60,8 @@ export type ServerDeps = {
     log: Log;
     renderQr?: (qr: string) => Promise<string>;
     sendTimeoutMs?: number;
+    /** Rute antrean dan sesi; jalur rute lama di atas tetap diperiksa lebih dulu. */
+    routes?: readonly Route[];
 };
 
 export type Config =
@@ -218,19 +225,9 @@ function rejectSendOtp(
 }
 
 function parseSendOtp(rawBody: Buffer): ParsedSendOtp {
-    let parsed: unknown;
+    const parsed = parseJsonObject(rawBody);
 
-    try {
-        parsed = JSON.parse(rawBody.toString('utf8'));
-    } catch {
-        return rejectSendOtp(400, 'invalid_json');
-    }
-
-    if (
-        typeof parsed !== 'object' ||
-        parsed === null ||
-        Array.isArray(parsed)
-    ) {
+    if (parsed === null) {
         return rejectSendOtp(400, 'invalid_json');
     }
 
@@ -253,6 +250,15 @@ function parseSendOtp(rawBody: Buffer): ParsedSendOtp {
     return { ok: true, requestId, phone, message };
 }
 
+type RequestTarget = { path: string; legacy: boolean };
+
+/** Hanya rute lama yang menyertakan `state` pada 413 dan 500 umum. */
+function failureBody(target: RequestTarget, errorCode: string): unknown {
+    return target.legacy
+        ? { state: 'failed', error_code: errorCode }
+        : { error_code: errorCode };
+}
+
 export function createRequestHandler(
     deps: ServerDeps,
 ): (req: IncomingMessage, res: ServerResponse) => void {
@@ -263,6 +269,7 @@ export function createRequestHandler(
         log,
         renderQr = renderQrDataUrl,
         sendTimeoutMs = SEND_TIMEOUT_MS,
+        routes = [],
     } = deps;
     // Idempotensi in-memory (domains/12-whatsapp-service/spec.md §A. Keadaan sekarang (kode), butir 4.2): hanya sukses yang disimpan; kegagalan
     // melepas kunci karena percobaan ulang memakai request_id yang sama.
@@ -373,10 +380,15 @@ export function createRequestHandler(
     const handle = async (
         req: IncomingMessage,
         res: ServerResponse,
-        knownPath: { value: string },
+        target: RequestTarget,
     ): Promise<void> => {
-        const path = (req.url ?? '').split('?')[0] ?? '';
-        const expectedMethod = ROUTES.get(path);
+        const url = req.url ?? '';
+        const queryStart = url.indexOf('?');
+        const path = queryStart === -1 ? url : url.slice(0, queryStart);
+        const legacyMethod = ROUTES.get(path);
+        const match =
+            legacyMethod === undefined ? findRoute(routes, path) : null;
+        const expectedMethod = legacyMethod ?? match?.route.method;
 
         if (expectedMethod === undefined) {
             writeJson(res, 404, { error_code: 'not_found' });
@@ -384,7 +396,9 @@ export function createRequestHandler(
             return;
         }
 
-        knownPath.value = path;
+        // Pola jalur, bukan nilai yang dikirim, yang masuk log.
+        target.path = match?.route.pattern ?? path;
+        target.legacy = match === null;
 
         if (req.method !== expectedMethod) {
             writeJson(
@@ -400,12 +414,9 @@ export function createRequestHandler(
         const rawBody = await readBody(req);
 
         if (rawBody === 'too_large') {
-            writeJson(
-                res,
-                413,
-                { state: 'failed', error_code: 'payload_too_large' },
-                { Connection: 'close' },
-            );
+            writeJson(res, 413, failureBody(target, 'payload_too_large'), {
+                Connection: 'close',
+            });
             res.once('finish', () => {
                 req.destroy();
             });
@@ -422,8 +433,22 @@ export function createRequestHandler(
         });
 
         if (!signed) {
-            log('warn', 'signature_rejected', { path });
+            log('warn', 'signature_rejected', { path: target.path });
             writeJson(res, 401, { error_code: 'invalid_signature' });
+
+            return;
+        }
+
+        if (match !== null) {
+            const response = await match.route.handle({
+                params: match.params,
+                query: new URLSearchParams(
+                    queryStart === -1 ? '' : url.slice(queryStart + 1),
+                ),
+                rawBody,
+            });
+
+            writeJson(res, response.status, response.body);
 
             return;
         }
@@ -488,25 +513,22 @@ export function createRequestHandler(
 
     return (req, res) => {
         const startedAt = nowMs();
-        const knownPath = { value: 'unknown' };
+        const target: RequestTarget = { path: 'unknown', legacy: false };
 
         res.on('finish', () => {
             log('info', 'request', {
                 method: req.method ?? '',
-                path: knownPath.value,
+                path: target.path,
                 status: res.statusCode,
                 duration_ms: nowMs() - startedAt,
             });
         });
 
-        handle(req, res, knownPath).catch((error: unknown) => {
+        handle(req, res, target).catch((error: unknown) => {
             log('error', 'request_failed', { error_class: errorClass(error) });
 
             if (!res.headersSent) {
-                writeJson(res, 500, {
-                    state: 'failed',
-                    error_code: 'internal_error',
-                });
+                writeJson(res, 500, failureBody(target, 'internal_error'));
             }
         });
     };
@@ -610,6 +632,22 @@ async function main(): Promise<void> {
         connection,
         nowMs: () => Date.now(),
         log: consoleLog,
+        routes: [
+            ...createQueueRoutes({
+                store,
+                hasSession: (key) => registry.get(key) !== null,
+                wake: () => {
+                    dispatcher.wake();
+                },
+                nowMs: () => Date.now(),
+                log: consoleLog,
+            }),
+            ...createSessionRoutes({
+                registry,
+                renderQr: renderQrDataUrl,
+                log: consoleLog,
+            }),
+        ],
     });
 
     let stopping: Promise<void> | null = null;
