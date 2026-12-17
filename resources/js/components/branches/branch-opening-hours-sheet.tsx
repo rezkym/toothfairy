@@ -17,6 +17,7 @@ import {
 } from '@/components/form-sheet';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
+import { TimeInput } from '@/components/time-input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -26,7 +27,6 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BRANCH_TIMEZONES } from '@/lib/branch-timezones';
@@ -387,9 +387,8 @@ export function BranchOpeningHoursSheet({
                                                             >
                                                                 Jam buka
                                                             </Label>
-                                                            <Input
+                                                            <TimeInput
                                                                 id={`opens_at-${number}`}
-                                                                type="time"
                                                                 value={
                                                                     day.opens_at
                                                                 }
@@ -409,7 +408,7 @@ export function BranchOpeningHoursSheet({
                                                                         },
                                                                     )
                                                                 }
-                                                                className="bg-card tabular-nums"
+                                                                className="bg-card"
                                                                 {...errorProps(
                                                                     errors,
                                                                     `opens_at-${number}`,
@@ -430,9 +429,8 @@ export function BranchOpeningHoursSheet({
                                                             >
                                                                 Jam tutup
                                                             </Label>
-                                                            <Input
+                                                            <TimeInput
                                                                 id={`closes_at-${number}`}
-                                                                type="time"
                                                                 value={
                                                                     day.closes_at
                                                                 }
@@ -452,7 +450,7 @@ export function BranchOpeningHoursSheet({
                                                                         },
                                                                     )
                                                                 }
-                                                                className="bg-card tabular-nums"
+                                                                className="bg-card"
                                                                 {...errorProps(
                                                                     errors,
                                                                     `closes_at-${number}`,
@@ -577,6 +575,7 @@ export function BranchOpeningHoursSheet({
 
             <OpeningExceptionDialog
                 branch={branch}
+                timezone={branch.timezone}
                 exception={editing}
                 open={isFormOpen}
                 onOpenChange={setFormOpen}

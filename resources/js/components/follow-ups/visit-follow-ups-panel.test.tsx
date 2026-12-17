@@ -91,9 +91,9 @@ describe('VisitFollowUpsPanel (domains/06-clinical-records/ui.md §2.3, D-189, D
         expect(
             screen.getByText('Ubah jadwal kontrol Siti Aminah'),
         ).not.toBeNull();
-        expect(
-            (document.getElementById('due_on') as HTMLInputElement).value,
-        ).toBe('2036-11-18');
+        expect(document.getElementById('due_on')?.textContent).toBe(
+            '18 Nov 2036',
+        );
     });
 
     it('tanpa hak (asisten): alert info, tanpa tombol tambah dan tanpa aksi baris, daftar tetap tampil', () => {

@@ -11,6 +11,8 @@ use App\Models\User;
 use App\Models\Visit;
 use Carbon\CarbonImmutable;
 
+require_once __DIR__.'/DateFieldHelpers.php';
+
 /**
  * MED-07, domains/06-clinical-records/ui.md §2.7 Tindak lanjut; tab Kontrol `staff/visits/show` (domains/06-clinical-records/ui.md §2.3) — MT-T6.8-02 bagian B, D-190: tab ber-URL
  * `?tab=follow-ups` (design/03-layout-navigation-tab.md §Tab ber-URL) sebelum Visibilitas, dokter pemilik menambah jadwal di sheet (galat 422 "tanggal lampau"
@@ -74,8 +76,8 @@ it('MED-07, domains/06-clinical-records/ui.md §2.3, design/03-layout-navigation
         ->assertSeeIn('#due_on-help', 'Tanggal mengikuti waktu setempat cabang (WIB).');
 
     // 422 nyata dari server (D-188): tanggal sebelum hari ini menurut zona cabang.
-    $page->fill('#due_on', CarbonImmutable::now('Asia/Jakarta')->subDays(2)->toDateString())
-        ->press('@save-follow-up-button')
+    pickDate($page, '#due_on', CarbonImmutable::now('Asia/Jakarta')->subDays(2)->toDateString());
+    $page->press('@save-follow-up-button')
         ->assertSeeIn('#due_on-error', 'Tanggal kontrol tidak boleh sebelum hari ini.')
         ->assertAttribute('#due_on', 'aria-invalid', 'true')
         ->assertScript('document.activeElement.id', 'due_on')
@@ -83,8 +85,8 @@ it('MED-07, domains/06-clinical-records/ui.md §2.3, design/03-layout-navigation
         ->assertDontSee('berhasil dibuat');
     expect(FollowUp::query()->count())->toBe(0);
 
-    $page->fill('#due_on', CarbonImmutable::now('Asia/Jakarta')->addDays(7)->toDateString())
-        ->fill('#note', 'Kontrol tambalan gigi geraham kiri.')
+    pickDate($page, '#due_on', CarbonImmutable::now('Asia/Jakarta')->addDays(7)->toDateString());
+    $page->fill('#note', 'Kontrol tambalan gigi geraham kiri.')
         ->press('@save-follow-up-button')
         ->assertSee('Jadwal kontrol Siti Aminah berhasil dibuat.')
         ->assertMissing('[role="dialog"]')

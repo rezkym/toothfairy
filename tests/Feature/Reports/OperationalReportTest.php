@@ -42,16 +42,23 @@ beforeEach(function () {
     ]);
     $this->report = fn (array $filters = [], ?User $actor = null): array => app(BuildOperationalReport::class)
         ->handle([...$this->filters, ...$filters], $actor ?? $this->staff);
+    // D-763, D-764: sesi dengan panjang bebas dan kunjungan dengan jam mulai dan selesai eksplisit (UTC).
+    $this->makeSession = fn (string $startsAt, int $minutes, ?DoctorBranch $practice = null): AppointmentSession => AppointmentSession::factory()->create([
+        'doctor_id' => ($practice ?? $this->practice)->doctor_id, 'branch_id' => ($practice ?? $this->practice)->branch_id,
+        'starts_at' => $startsAt, 'ends_at' => CarbonImmutable::parse($startsAt, 'UTC')->addMinutes($minutes)]);
+    $this->makeTimedVisit = fn (Appointment $appointment, string $startedAt, ?string $finishedAt = null): Visit => Visit::factory()->for($appointment)->create([
+        'started_at' => $startedAt, 'finished_at' => $finishedAt]);
 });
 
 it('REPORT-01/04/07, D-208: hasil kosong memiliki kontrak lengkap, sembilan status berlabel dan angka nol', function () {
     $report = ($this->report)();
-    expect(array_keys($report))->toBe(['filters', 'timezone', 'counts', 'status_counts', 'visits_by_doctor', 'visits_by_branch', 'top_treatments', 'can_view_treatments'])
+    expect(array_keys($report))->toBe(['filters', 'timezone', 'counts', 'practice_time', 'status_counts', 'visits_by_doctor', 'visits_by_branch', 'top_treatments', 'can_view_treatments'])
         ->and($report['filters'])->toBe($this->filters)->and($report['timezone'])->toBe('Asia/Jakarta')
         ->and($report['counts'])->toBe(['registered' => 0, 'completed' => 0, 'cancelled' => 0, 'ever_late' => 0,
             'no_show' => 0, 'new_patients' => 0, 'returning_patients' => 0])
         ->and($report['visits_by_doctor'])->toBe([])->and($report['visits_by_branch'])->toBe([])
-        ->and($report['top_treatments'])->toBe([])->and($report['can_view_treatments'])->toBeTrue();
+        ->and($report['top_treatments'])->toBe([])->and($report['can_view_treatments'])->toBeTrue()
+        ->and($report['practice_time'])->toBe(['average_exam_minutes' => null, 'after_hours_exams' => 0]);
     expect(array_keys($report['status_counts']))->toBe(array_column(AppointmentStatus::cases(), 'value'));
     foreach (AppointmentStatus::cases() as $status) {
         expect($report['status_counts'][$status->value])->toBe(['label' => $status->label(), 'count' => 0]);
@@ -297,4 +304,129 @@ it('NFR-08, TC-04, D-208: query agregat tetap ketika data bertambah dan membaca 
     $this->assertDatabaseCount('appointment_events', 0);
     $this->assertDatabaseCount('visits', 20);
     $this->assertDatabaseCount('medical_records', 20);
+});
+
+it('D-763, D-764: contoh spesifikasi — pemeriksaan selesai 20 dan 27 menit serta satu berjalan sedetik setelah sesi 09.00–12.00 memberi rata-rata 24 menit dan 1 setelah jam praktik', function () {
+    ($this->makeSession)('2036-11-10 02:00:00', 180); // 09.00–12.00 WIB
+    $first = ($this->makeAppointment)('2036-11-10 02:00:00');
+    $second = ($this->makeAppointment)('2036-11-10 02:00:00');
+    $running = ($this->makeAppointment)('2036-11-10 02:00:00', ['status' => AppointmentStatus::InService]);
+    ($this->makeTimedVisit)($first, '2036-11-10 02:10:00', '2036-11-10 02:30:00');
+    ($this->makeTimedVisit)($second, '2036-11-10 03:00:00', '2036-11-10 03:27:00');
+    ($this->makeTimedVisit)($running, '2036-11-10 05:00:01');
+    expect(($this->report)()['practice_time'])->toBe(['average_exam_minutes' => 24, 'after_hours_exams' => 1]);
+});
+
+it('D-764: rata-rata lama pemeriksaan dibulatkan ke menit bulat dengan setengah ke atas', function (int $seconds, int $minutes) {
+    $appointment = ($this->makeAppointment)('2036-11-10 02:00:00');
+    ($this->makeTimedVisit)($appointment, '2036-11-10 02:10:00', CarbonImmutable::parse('2036-11-10 02:10:00', 'UTC')->addSeconds($seconds)->format('Y-m-d H:i:s'));
+    $practiceTime = ($this->report)()['practice_time'];
+    expect($practiceTime['average_exam_minutes'])->toBeInt()->toBe($minutes)->and($practiceTime['after_hours_exams'])->toBe(0);
+})->with([
+    '23 menit 29 detik turun ke 23' => [1409, 23],
+    '23 menit 30 detik naik ke 24' => [1410, 24],
+]);
+
+it('D-764: tanpa pemeriksaan selesai rata-rata null; berjalan, selesai tanpa jam selesai, dan bukan completed tidak dihitung', function () {
+    $none = ['average_exam_minutes' => null, 'after_hours_exams' => 0];
+    expect(($this->report)()['practice_time'])->toBe($none);
+    $running = ($this->makeAppointment)('2036-11-10 02:00:00', ['status' => AppointmentStatus::InService]);
+    ($this->makeTimedVisit)($running, '2036-11-10 02:10:00');
+    expect(($this->report)()['practice_time'])->toBe($none);
+    $withoutEnd = ($this->makeAppointment)('2036-11-10 02:00:00');
+    ($this->makeTimedVisit)($withoutEnd, '2036-11-10 02:20:00');
+    expect(($this->report)()['practice_time'])->toBe($none);
+    $cancelled = ($this->makeAppointment)('2036-11-10 02:00:00', ['status' => AppointmentStatus::Cancelled]);
+    ($this->makeTimedVisit)($cancelled, '2036-11-10 02:30:00', '2036-11-10 02:50:00');
+    expect(($this->report)()['practice_time'])->toBe($none);
+});
+
+it('D-763: pemeriksaan tepat pada jam selesai sesi tidak dihitung, sedetik sesudahnya dihitung, sebelumnya tidak', function () {
+    // Sesi 02.00–03.00 UTC (satu jam).
+    $before = ($this->makeAppointment)('2036-11-10 02:00:00');
+    ($this->makeTimedVisit)($before, '2036-11-10 02:59:59', '2036-11-10 03:10:00');
+    expect(($this->report)()['practice_time']['after_hours_exams'])->toBe(0);
+    $equal = ($this->makeAppointment)('2036-11-10 02:00:00');
+    ($this->makeTimedVisit)($equal, '2036-11-10 03:00:00', '2036-11-10 03:10:00');
+    expect(($this->report)()['practice_time']['after_hours_exams'])->toBe(0);
+    $after = ($this->makeAppointment)('2036-11-10 02:00:00');
+    ($this->makeTimedVisit)($after, '2036-11-10 03:00:01', '2036-11-10 03:10:00');
+    expect(($this->report)()['practice_time']['after_hours_exams'])->toBe(1);
+});
+
+it('D-763: dihitung per pemeriksaan — satu pasien dengan dua pemeriksaan setelah jam praktik di dua sesi dihitung dua', function () {
+    $patient = Patient::factory()->create();
+    $first = ($this->makeAppointment)('2036-11-10 02:00:00', ['patient_id' => $patient->id]);
+    $second = ($this->makeAppointment)('2036-11-10 05:00:00', ['patient_id' => $patient->id]);
+    ($this->makeTimedVisit)($first, '2036-11-10 03:30:00', '2036-11-10 03:50:00');
+    ($this->makeTimedVisit)($second, '2036-11-10 06:30:00', '2036-11-10 06:50:00');
+    expect(($this->report)()['practice_time']['after_hours_exams'])->toBe(2);
+});
+
+it('D-763, D-208: hanya pendaftaran yang sesinya dalam rentang zona klinik dihitung — awal inklusif, akhir eksklusif', function () {
+    // Rentang 10–16 Nov 2036 WIB = 9 Nov 17.00 UTC (inklusif) sampai 16 Nov 17.00 UTC (eksklusif); tiap sesi satu jam.
+    foreach ([['2036-11-09 16:59:59', 50], ['2036-11-09 17:00:00', 10], ['2036-11-16 16:59:59', 20], ['2036-11-16 17:00:00', 50]] as [$startsAt, $minutes]) {
+        $appointment = ($this->makeAppointment)($startsAt);
+        $startedAt = CarbonImmutable::parse($startsAt, 'UTC')->addMinutes(61);
+        ($this->makeTimedVisit)($appointment, $startedAt->format('Y-m-d H:i:s'), $startedAt->addMinutes($minutes)->format('Y-m-d H:i:s'));
+    }
+    // Dua yang di dalam rentang: 10 dan 20 menit memberi 15; dua di luar (50 menit) tidak ikut menggeser rata-rata atau hitungan.
+    expect(($this->report)()['practice_time'])->toBe(['average_exam_minutes' => 15, 'after_hours_exams' => 2]);
+});
+
+it('D-763, D-764, REPORT-03: filter dokter, cabang, status, dan sumber berlaku untuk kedua angka waktu praktik', function () {
+    $other = DoctorBranch::factory()->create();
+    $superadmin = User::factory()->create()->assignRole('superadmin');
+    $inside = ($this->makeAppointment)('2036-11-10 02:00:00', ['source' => 'online']);
+    $outside = ($this->makeAppointment)('2036-11-10 02:00:00', ['source' => 'offline'], $other);
+    $running = ($this->makeAppointment)('2036-11-10 05:00:00', ['source' => 'online', 'status' => AppointmentStatus::InService]);
+    ($this->makeTimedVisit)($inside, '2036-11-10 02:10:00', '2036-11-10 02:20:00');     // 10 menit, dalam jam praktik
+    ($this->makeTimedVisit)($outside, '2036-11-10 03:10:00', '2036-11-10 03:40:00');    // 30 menit, setelah jam praktik
+    ($this->makeTimedVisit)($running, '2036-11-10 06:30:00');                           // berjalan, setelah jam praktik
+    foreach ([
+        'tanpa filter' => [[], 20, 2],
+        'dokter pertama' => [['doctor_id' => $this->doctor->id], 10, 1],
+        'dokter lain' => [['doctor_id' => $other->doctor_id], 30, 1],
+        'cabang pertama' => [['branch_id' => $this->branch->id], 10, 1],
+        'cabang lain' => [['branch_id' => $other->branch_id], 30, 1],
+        'sumber online' => [['source' => 'online'], 10, 1],
+        'sumber offline' => [['source' => 'offline'], 30, 1],
+        'status completed' => [['status' => 'completed'], 20, 1],
+        'status in_service' => [['status' => 'in_service'], null, 1],
+        'status cancelled' => [['status' => 'cancelled'], null, 0],
+    ] as $label => [$filters, $average, $afterHours]) {
+        expect(($this->report)($filters, $superadmin)['practice_time'])->toBe(['average_exam_minutes' => $average, 'after_hours_exams' => $afterHours], $label);
+    }
+});
+
+it('D-763, D-764, REPORT-08: asisten hanya melihat waktu praktik dari praktik penugasan aktifnya dan pencabutan langsung berlaku', function () {
+    $foreign = DoctorBranch::factory()->create();
+    $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->create();
+    ($this->makeTimedVisit)(($this->makeAppointment)('2036-11-10 02:00:00'), '2036-11-10 02:10:00', '2036-11-10 02:20:00');
+    ($this->makeTimedVisit)(($this->makeAppointment)('2036-11-10 05:00:00', ['status' => AppointmentStatus::InService]), '2036-11-10 06:30:00');
+    ($this->makeTimedVisit)(($this->makeAppointment)('2036-11-10 02:00:00', [], $foreign), '2036-11-10 03:30:00', '2036-11-10 04:10:00');
+    $own = ['average_exam_minutes' => 10, 'after_hours_exams' => 1];
+    expect(($this->report)([], $assistant)['practice_time'])->toBe($own)->and(($this->report)([], $this->staff)['practice_time'])->toBe($own);
+    DoctorAssistantAssignment::query()->where('assistant_user_id', $assistant->id)->update(['status' => AssignmentStatus::Revoked]);
+    expect(($this->report)([], $assistant)['practice_time'])->toBe(['average_exam_minutes' => null, 'after_hours_exams' => 0]);
+});
+
+it('D-763, D-208: data pemeriksaan setelah jam praktik tidak mengubah tujuh angka, pernah terlambat, sembilan status, dan tabel kunjungan', function () {
+    $completed = ($this->makeAppointment)('2036-11-10 02:00:00');
+    $running = ($this->makeAppointment)('2036-11-10 02:00:00', ['status' => AppointmentStatus::InService]);
+    $late = ($this->makeAppointment)('2036-11-10 02:00:00', ['status' => AppointmentStatus::Late]);
+    foreach ([$completed, $running, $late] as $appointment) {
+        AppointmentEvent::factory()->for($appointment)->create(['to_status' => AppointmentStatus::Late]);
+    }
+    $completedVisit = ($this->makeTimedVisit)($completed, '2036-11-10 02:10:00', '2036-11-10 02:40:00');
+    $runningVisit = ($this->makeTimedVisit)($running, '2036-11-10 02:20:00');
+    $baseline = ($this->report)();
+    expect($baseline['practice_time']['after_hours_exams'])->toBe(0);
+    // Sesi satu jam berakhir 03.00 UTC: kedua kunjungan dipindah ke setelah jam praktik.
+    $completedVisit->update(['started_at' => '2036-11-10 03:30:00', 'finished_at' => '2036-11-10 03:50:00']);
+    $runningVisit->update(['started_at' => '2036-11-10 03:30:00']);
+    $moved = ($this->report)();
+    expect($moved['practice_time']['after_hours_exams'])->toBe(2)->and($moved['counts'])->toBe($baseline['counts'])
+        ->and($moved['counts']['ever_late'])->toBe(3)->and($moved['status_counts'])->toBe($baseline['status_counts'])
+        ->and($moved['visits_by_doctor'])->toBe($baseline['visits_by_doctor'])->and($moved['visits_by_branch'])->toBe($baseline['visits_by_branch']);
 });

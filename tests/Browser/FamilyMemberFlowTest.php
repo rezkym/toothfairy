@@ -4,6 +4,8 @@ use App\Enums\FamilyRelationship;
 use App\Models\Patient;
 use App\Models\User;
 
+require_once __DIR__.'/DateFieldHelpers.php';
+
 /**
  * AUTH-16, AUTH-18; halaman `patient/family-members/index` (domains/01-auth-account/ui.md §1 dan §2, teks D-71),
  * daftar baris design/04-components/03-tables-lists.md §Daftar baris dan ringkasan, sheet design/04-components/05-overlays-feedback.md §2, field design/04-components/01-buttons-forms.md §3, kontrak D-70.
@@ -152,8 +154,9 @@ it('B2, D-493, D-518, domains/01-auth-account/ui.md §4: peringatan pasien mirip
     foreach ([390, 768, 1440] as $width) {
         $page = ($page ?? visit('/family-members'))->resize($width, 700)->refresh()->assertNoJavaScriptErrors()
             ->click('@add-family-member-button')
-            ->fill('#name', 'Dodi')->fill('#birth_date', '2015-03-10')
-            ->press('@save-family-member-button')
+            ->fill('#name', 'Dodi');
+        pickDate($page, '#birth_date', '2015-03-10');
+        $page = $page->press('@save-family-member-button')
             ->assertSeeIn($warning, 'Data ini mungkin sudah terdaftar di klinik. Silakan hubungi klinik bila perlu bantuan.')
             ->assertSeeIn('@save-family-member-button', 'Tetap tambah anggota')
             ->assertScript('document.activeElement.id', 'similar_patient')

@@ -17,20 +17,22 @@ Aturan umum penulisan dan cara menjalankan test (TDD, test merah dulu, test ring
 
 | Kebutuhan | Yang dibuktikan | Berkas test |
 |---|---|---|
-| TC-04, REPORT-04 | Terdaftar memakai enam status, "pernah terlambat" dihitung sekali walau kini selesai atau batal; jumlah query agregat tetap saat data bertambah | `tests/Feature/Reports/OperationalReportTest.php:61`, `:276` |
-| REPORT-01 | Hasil kosong punya kontrak lengkap, sembilan status berlabel, angka nol | `OperationalReportTest.php:47` |
-| REPORT-05 | Pasien baru dan ulang memakai kunjungan selesai seluruh klinik; tabel kunjungan hanya `completed`, urut jumlah lalu ID | `OperationalReportTest.php:84`, `:107` |
-| REPORT-02, TC-35 | Tujuh hari dan bulan konsisten untuk angka yang dapat dijumlah; batas kalender zona klinik (awal inklusif, akhir eksklusif); periode bawaan Minggu ini Senin–Minggu; `period` saja memilih rentang bawaan, rentang manual dipakai persis | `OperationalReportTest.php:131`, `:157`; `tests/Feature/Reports/ReportPageTest.php:68`, `:78` |
-| REPORT-03 | Setiap filter berlaku ke seluruh angka, tabel pasien, dan tindakan; rentang 366 hari kalender diterima, 367 hari 422 pada `date_to`; validasi tanggal, `period`, enum, dan ID memberi 422 pada key query | `OperationalReportTest.php:173`; `ReportPageTest.php:92`, `:98`, `:114` |
-| REPORT-07 | Tindakan dipotong spasi tepi, peka huruf besar-kecil, bukan sinonim, sepuluh teratas, urutan stabil; kosong = "Tidak ada data" | `OperationalReportTest.php:198`; `resources/js/pages/staff/reports/index.test.tsx:224` |
-| REPORT-08, TC-36 | Tamu ke login; pasien dan `reports.view` dicabut 403; filter dokter atau cabang di luar lingkup, silang, atau hilang 404; Superadmin hanya 404 untuk ID yang tidak ada; pencabutan penugasan berlaku langsung; `reports.view` wajib termasuk Superadmin | `ReportPageTest.php:42`, `:61`, `:120`, `:133`; `OperationalReportTest.php:226`, `:266` |
-| REPORT-08, REPORT-10 | Angka operasional tidak memberi akses tindakan tanpa lingkup dan izin klinis; Superadmin menerima angka tanpa tindakan walau diberi izin klinis | `OperationalReportTest.php:252`; `ReportPageTest.php:180` |
+| TC-04, REPORT-04 | Terdaftar memakai enam status, "pernah terlambat" dihitung sekali walau kini selesai atau batal; jumlah query agregat tetap saat data bertambah | `tests/Feature/Reports/OperationalReportTest.php:68`, `:283` |
+| REPORT-01 | Hasil kosong punya kontrak lengkap, sembilan status berlabel, angka nol | `OperationalReportTest.php:53` |
+| REPORT-05 | Pasien baru dan ulang memakai kunjungan selesai seluruh klinik; tabel kunjungan hanya `completed`, urut jumlah lalu ID | `OperationalReportTest.php:91`, `:114` |
+| REPORT-02, TC-35 | Tujuh hari dan bulan konsisten untuk angka yang dapat dijumlah; batas kalender zona klinik (awal inklusif, akhir eksklusif); periode bawaan Minggu ini Senin–Minggu; `period` saja memilih rentang bawaan, rentang manual dipakai persis | `OperationalReportTest.php:138`, `:164`; `tests/Feature/Reports/ReportPageTest.php:68`, `:78` |
+| REPORT-03 | Setiap filter berlaku ke seluruh angka, tabel pasien, dan tindakan; rentang 366 hari kalender diterima, 367 hari 422 pada `date_to`; validasi tanggal, `period`, enum, dan ID memberi 422 pada key query | `OperationalReportTest.php:180`; `ReportPageTest.php:92`, `:98`, `:114` |
+| REPORT-07 | Tindakan dipotong spasi tepi, peka huruf besar-kecil, bukan sinonim, sepuluh teratas, urutan stabil; kosong = "Tidak ada data" | `OperationalReportTest.php:205`; `resources/js/pages/staff/reports/index.test.tsx:303` |
+| REPORT-08, TC-36 | Tamu ke login; pasien dan `reports.view` dicabut 403; filter dokter atau cabang di luar lingkup, silang, atau hilang 404; Superadmin hanya 404 untuk ID yang tidak ada; pencabutan penugasan berlaku langsung; `reports.view` wajib termasuk Superadmin | `ReportPageTest.php:42`, `:61`, `:120`, `:133`; `OperationalReportTest.php:233`, `:273` |
+| REPORT-08, REPORT-10 | Angka operasional tidak memberi akses tindakan tanpa lingkup dan izin klinis; Superadmin menerima angka tanpa tindakan walau diberi izin klinis | `OperationalReportTest.php:259`; `ReportPageTest.php:182` |
 | REPORT-08 (Admin cabang) | Admin cabang hanya melihat dan mengekspor praktik cabangnya; cabang atau dokter cabang lain 404; Admin tanpa cabang 403 | `tests/Feature/Access/AdminBranchWorkAreasTest.php:189–201`; `tests/Feature/Access/AdminWithoutBranchGateTest.php:34` |
-| Kontrak props | Props persis `filters`, `report`, `options`; hasil lewat Resource whitelist tanpa identitas atau catatan klinis; pilihan dokter dan cabang hanya dalam lingkup | `ReportPageTest.php:140`, `:159`, `:187` |
-| REPORT-06, TC-35 | Tiga format mengunduh berkas bernama rentang dengan tipe isi tepat dan tanpa cache; CSV bertitik koma dan BOM, XLSX berisi tabel sama dengan CSV, PDF memakai bagian dan catatan yang sama; angka dan filter sama dengan Action | `tests/Feature/Reports/ReportExportTest.php:117`, `:132`, `:146`, `:155`, `:170`, `:178`, `:189` |
-| REPORT-10 | Tindakan terbanyak hanya bagi yang melihatnya di layar; berkas dan log tidak memuat kolom klinis selain teks tindakan agregat; sel teks diawali `=`, `+`, `-`, `@` diberi awalan kutip | `ReportExportTest.php:199`, `:217`, `:344` |
-| REPORT-10, NFR-15 | Setiap unduhan menulis satu baris log `reports` tanpa subjek, isi laporan, atau data pasien; gagal menulis log menggagalkan permintaan tanpa berkas dan tanpa log tersisa; ekspor GET tidak mengubah data operasional | `ReportExportTest.php:232`, `:251`, `:266` |
-| Izin ekspor | Tanpa `reports.export` 403 walau punya `reports.view`, sebelum validasi dan tanpa log; `reports.view` dicabut 403 walau `reports.export` ada; format kosong atau tak dikenal dan filter tak sah 422; di luar lingkup 404 dan 422 lebih dulu | `ReportExportTest.php:274`, `:286`, `:295`, `:302`, `:322`, `:333` |
+| Waktu praktik | Contoh spesifikasi (20 dan 27 menit selesai, satu berjalan sedetik setelah sesi 09.00–12.00) memberi 24 menit dan 1; pembulatan setengah ke atas (23 menit 29 detik jadi 23, 23 menit 30 detik jadi 24); tanpa kunjungan selesai rata-rata `null`; batas `started_at` tepat pada `ends_at` tidak dihitung, sedetik sesudahnya dihitung; dihitung per pemeriksaan (satu pasien dua pemeriksaan dua hitungan); rentang awal inklusif akhir eksklusif zona klinik; filter dokter, cabang, status, sumber; lingkup asisten dan pencabutan penugasan; tujuh angka, `ever_late`, status, dan tabel kunjungan tidak berubah oleh data pemeriksaan | `OperationalReportTest.php:309`, `:320`, `:330`, `:344`, `:357`, `:366`, `:377`, `:402`, `:414`; props: `ReportPageTest.php:204` |
+| Kontrak props | Props persis `filters`, `report` (termasuk `practice_time`), `options`; hasil lewat Resource whitelist tanpa identitas atau catatan klinis; pilihan dokter dan cabang hanya dalam lingkup | `ReportPageTest.php:140`, `:160`, `:189` |
+| REPORT-06, TC-35 | Tiga format mengunduh berkas bernama rentang dengan tipe isi tepat dan tanpa cache; CSV bertitik koma dan BOM, XLSX berisi tabel sama dengan CSV, PDF memakai bagian dan catatan yang sama; angka dan filter sama dengan Action | `tests/Feature/Reports/ReportExportTest.php:119`, `:134`, `:148`, `:157`, `:172`, `:180`, `:192` |
+| Waktu praktik di ekspor | Dua baris Ringkasan setelah "Kunjungan ulang" di CSV, XLSX (jumlah bilangan, rata-rata teks "60 menit"), dan PDF; rata-rata 1000 menit atau lebih "1.234 menit"; "—" bila tanpa data; "24 menit" dan "—" jatuh di sel `td.number` (rata kanan) di PDF | `ReportExportTest.php:368`, `:378`, `:392`; baris fixture di `$this->expected` |
+| REPORT-10 | Tindakan terbanyak hanya bagi yang melihatnya di layar; berkas dan log tidak memuat kolom klinis selain teks tindakan agregat; sel teks diawali `=`, `+`, `-`, `@` diberi awalan kutip | `ReportExportTest.php:202`, `:220`, `:347` |
+| REPORT-10, NFR-15 | Setiap unduhan menulis satu baris log `reports` tanpa subjek, isi laporan, atau data pasien; gagal menulis log menggagalkan permintaan tanpa berkas dan tanpa log tersisa; ekspor GET tidak mengubah data operasional | `ReportExportTest.php:235`, `:254`, `:269` |
+| Izin ekspor | Tanpa `reports.export` 403 walau punya `reports.view`, sebelum validasi dan tanpa log; `reports.view` dicabut 403 walau `reports.export` ada; format kosong atau tak dikenal dan filter tak sah 422; di luar lingkup 404 dan 422 lebih dulu | `ReportExportTest.php:277`, `:289`, `:298`, `:305`, `:325`, `:336` |
 | Menu Ekspor | Menu mengikuti izin: `reports.export` ada di `auth.user.permissions` bila dimiliki dan tidak bila dicabut, halaman tetap 200 | `ReportPageTest.php:52` |
 
 ### 1.2 Audit log
@@ -51,7 +53,7 @@ Aturan umum penulisan dan cara menjalankan test (TDD, test merah dulu, test ring
 
 | Area | Berkas test |
 |---|---|
-| Halaman laporan: judul, kartu, tabel, keadaan kosong, tindakan tidak dirender tanpa `can_view_treatments`, menu Ekspor menurut izin | `resources/js/pages/staff/reports/index.test.tsx` |
+| Halaman laporan: judul, kartu, kelompok "Waktu praktik" (label, "24 menit", "—", "1.234 menit", letak di bawah dua kelompok lain), tabel, keadaan kosong, tindakan tidak dirender tanpa `can_view_treatments`, menu Ekspor menurut izin | `resources/js/pages/staff/reports/index.test.tsx` |
 | Filter laporan: Periode dan rentang saling meniadakan, filter pilihan, Reset, galat rentang di bawah tombol tanggal | `resources/js/components/reports/report-filters.test.tsx` |
 | Menu Ekspor: tautan unduh = filter terpakai + format; null tidak dikirim | `resources/js/components/reports/report-export-menu.test.tsx` |
 | Tabel laporan: tetap tabel di ponsel, kolom identitas menempel, angka rata kanan, kalimat kosong | `resources/js/components/reports/report-table.test.tsx` |
@@ -76,9 +78,9 @@ Test ini tidak boleh dimatikan atau dilonggarkan agar hijau. Bila gagal, cari ak
 | Akses lintas lingkup lewat parameter | Filter dokter atau cabang di luar lingkup 404; filter `log_name` di luar kelompok yang boleh dilihat 422; urutan tidak membuka baris lain | `ReportPageTest.php:120`; `AuditLogBranchScopeTest.php:177`; `AuditLogSortTest.php:87` |
 | Lingkup salah bila data peran tidak lengkap | Gagal-tertutup: nol baris | `AuditLogFailClosedTest.php` |
 | Izin langsung membuka lingkup global | Lingkup ditentukan role; akun tanpa role petugas yang memegang `audit-log.view` mendapat 403 dan lingkupnya kosong (§3, bagian "Hak hanya dari role") | `AuditLogPracticeScopeTest.php` ("pemegang izin tanpa role 403"), `AuditLogTest.php`, `Feature/Access/SuperadminRoleGateTest.php` |
-| Ekspor membocorkan kolom sensitif | Berkas dan log tanpa identitas atau catatan klinis; Superadmin tidak punya bagian tindakan; satu baris log per unduhan tanpa isi laporan | `ReportExportTest.php:199`, `:217`, `:232` |
-| Injeksi rumus lewat sel CSV/XLSX | Sel diawali `=`, `+`, `-`, `@` diberi awalan kutip | `ReportExportTest.php:344` |
-| Ekspor tanpa jejak | Gagal menulis log menggagalkan permintaan tanpa berkas | `ReportExportTest.php:251` |
+| Ekspor membocorkan kolom sensitif | Berkas dan log tanpa identitas atau catatan klinis; Superadmin tidak punya bagian tindakan; satu baris log per unduhan tanpa isi laporan | `ReportExportTest.php:202`, `:220`, `:235` |
+| Injeksi rumus lewat sel CSV/XLSX | Sel diawali `=`, `+`, `-`, `@` diberi awalan kutip | `ReportExportTest.php:347` |
+| Ekspor tanpa jejak | Gagal menulis log menggagalkan permintaan tanpa berkas | `ReportExportTest.php:254` |
 | Jejak medis hilang saat pembersihan | `medical-records` dan `medical-files` tidak terhapus oleh pembersihan terjadwal maupun manual | `CleanAuditLogsTest.php:67`, `:79` |
 | IDOR pada route berparameter | Route laporan dan audit log tidak berparameter ID; ID dokter dan cabang hanya lewat filter query yang diperiksa lingkup | `ReportPageTest.php:120`; `AuditLogTest.php:63` |
 | Audit log dapat diubah dari aplikasi | Hanya satu route GET; ubah dan hapus 405 | `AuditLogTest.php:63` |
@@ -98,7 +100,7 @@ Test ini tidak boleh dimatikan atau dilonggarkan agar hijau. Bila gagal, cari ak
 
 | Berkas | Yang dibuktikan |
 |---|---|
-| `tests/Browser/StaffReportsIndexTest.php` | Filter langsung diterapkan dan mengubah angka sesuai laporan; Periode dan rentang tanggal mengirim parameter yang benar; keyboard saja (Tab, panah, Enter); 390/768/1440 tanpa scroll horizontal, satu `h1`, kontrol ≥ 44 px di ponsel |
+| `tests/Browser/StaffReportsIndexTest.php` | Filter langsung diterapkan dan mengubah angka sesuai laporan; Periode dan rentang tanggal mengirim parameter yang benar; keyboard saja (Tab, panah, Enter); 390/768/1440 tanpa scroll horizontal, satu `h1`, kontrol ≥ 44 px di ponsel; kelompok "Waktu praktik" di bawah dua kelompok lain, dua kartu satu baris sama tinggi, angka sama dengan Action, tanpa teks terpotong |
 | `tests/Browser/StaffReportsExportTest.php` | `href` tiga tautan unduh = filter terpakai + format dan mengikuti filter yang berubah; menu Ekspor lewat keyboard (buka, panah, Esc, fokus kembali); 390/768/1440 tanpa scroll horizontal, menu tetap di dalam layar |
 | `tests/Browser/AuditLogFlowTest.php` | Cari nama pengguna mengubah URL dan daftar; identitas pasien dan nama berkas asli tidak pernah ada di DOM; tombol Detail, lembar, dan penutupan lewat keyboard; menu Administrasi per peran |
 | `tests/Browser/AdminAuditLogFlowTest.php` | Audit log Admin di 390/768/1440 tanpa scroll horizontal |
@@ -108,11 +110,11 @@ Test ini tidak boleh dimatikan atau dilonggarkan agar hijau. Bila gagal, cari ak
 ## 3. Pola khusus domain
 
 - **Pola bukti N+1.** Satu permintaan pemanasan (cache izin dimuat sekali, `UserAuditLogPaginationTest.php:25–27`), lalu jumlah query halaman kecil dibandingkan dengan halaman penuh; pemuatan malas dilarang saat test (`AuditLogSortTest.php:135`, "preventLazyLoading aktif"). Pola umum: [06-testing.md](../../06-testing.md) §Konvensi.
-- **Tanpa N+1.** Laporan memakai enam `SELECT` agregat dengan jumlah query tetap saat data bertambah (`OperationalReportTest.php:276`). Audit log membuktikan jumlah query tetap saat catatan bertambah untuk Superadmin, Admin, dokter, dan asisten, dengan dan tanpa urut Pengguna, dengan pelaku dimuat batch (`AuditLogTest.php:532`; `AuditLogBranchScopeTest.php:214`; `AuditLogPracticeScopeTest.php:364`; `AuditLogSortTest.php:135`; `tests/Feature/Admin/UserAuditLogPaginationTest.php:87`).
+- **Tanpa N+1.** Laporan memakai tujuh `SELECT` agregat dengan jumlah query tetap saat data bertambah (`OperationalReportTest.php:283`). Audit log membuktikan jumlah query tetap saat catatan bertambah untuk Superadmin, Admin, dokter, dan asisten, dengan dan tanpa urut Pengguna, dengan pelaku dimuat batch (`AuditLogTest.php:532`; `AuditLogBranchScopeTest.php:214`; `AuditLogPracticeScopeTest.php:364`; `AuditLogSortTest.php:135`; `tests/Feature/Admin/UserAuditLogPaginationTest.php:87`).
 - **Tanpa uji beban.** Folder `tests/Load/` tidak ada dan tidak ada skrip k6. Target performa rekap (REPORT-09, NFR-08, TC-31 bagian performa, TC-38) belum terbukti dan tidak diuji; jangan menulis bahwa target terpenuhi. Target dan jadwal pengukuran menunggu keputusan user ([OQ-112](../../09-open-items.md#oq-112); [spec.md](spec.md) §8).
 - **Daftar kelompok dan label.** Test label (`AuditLogTest.php:499`, `:518`) gagal bila aplikasi menulis `description` atau `log_name` baru tanpa label di `lang/id/audit-log.php`. Menambah kelompok atau aksi baru berarti menambah label lebih dulu.
-- **Zona waktu.** Fixture rentang tanggal memakai zona klinik (`config('clinic.timezone')`), bukan UTC. Batas awal inklusif dan akhir eksklusif diuji di `OperationalReportTest.php:157` dan `AuditLogTest.php:145`.
-- **Berkas ekspor.** Isi CSV dan XLSX dibandingkan dengan hasil Action yang sama (`ReportExportTest.php:132`, `:146`); PDF diperiksa lewat view dan penanda isi, bukan piksel (`:155`, `:170`).
+- **Zona waktu.** Fixture rentang tanggal memakai zona klinik (`config('clinic.timezone')`), bukan UTC. Batas awal inklusif dan akhir eksklusif diuji di `OperationalReportTest.php:164` dan `AuditLogTest.php:145`.
+- **Berkas ekspor.** Isi CSV dan XLSX dibandingkan dengan hasil Action yang sama (`ReportExportTest.php:134`, `:148`); PDF diperiksa lewat view dan penanda isi, bukan piksel (`:157`, `:172`).
 - **Selisih komentar kode.** Komentar di `resources/js/components/reports/report-filters.tsx:17` menyebut Reset "kembali ke Periode Hari", sedangkan perilaku yang diuji membuang parameter dan server memakai `week` (`report-filters.test.tsx:325`). Dokumen mengikuti perilaku yang diuji.
 - **Jumlah kelompok.** Komentar di `resources/js/components/admin/audit-log-options.ts:42` menyebut 13 jenis log; test Admin dan Superadmin menyebut 15 (`AuditLogBranchScopeTest.php`) dan katalog di `lang/id/audit-log.php` memuat 15. Dokumen memakai 15.
 
@@ -162,11 +164,11 @@ Test ditulis lebih dulu dan merah, lalu kode mengikutinya. Harapan di bawah diam
 **Angka tindakan** ([spec.md](spec.md) §4.1)
 - Halaman dan ekspor menandai angka tindakan "dari teks bebas, belum sah" selama katalog tindakan belum ada.
 
-**Angka keterlambatan tambahan** ([spec.md](spec.md) §4.1)
-- Perhitungan dengan data contoh untuk keempat angka: jumlah sesi ditandai jadwal mundur; rata-rata menit jadwal mundur; rata-rata lama pemeriksaan per pasien; jumlah pasien yang mulai diperiksa setelah jam praktik selesai.
+**Angka keterlambatan tambahan** ([spec.md](spec.md) §4.1). Dua angka waktu praktik (rata-rata lama pemeriksaan dan pemeriksaan setelah jam praktik) sudah ditulis dan hijau (§1.1 "Waktu praktik"); yang di bawah ini untuk dua angka jadwal mundur masih **Disetujui, belum di kode**.
+- Perhitungan dengan data contoh untuk keempat angka: jumlah sesi ditandai jadwal mundur; rata-rata menit jadwal mundur; rata-rata lama pemeriksaan; jumlah pemeriksaan yang dimulai setelah jam praktik selesai.
 - Data contoh rata-rata menit jadwal mundur memuat satu sesi yang tandanya diubah (mis. 20 lalu 40 menit): yang dihitung angka terbesar (40), bukan nilai terakhir atau rata-rata nilai.
-- Lama pemeriksaan hanya dari kunjungan selesai (`finished_at` terisi); kunjungan yang belum selesai tidak ikut.
-- "Setelah jam praktik": pasien yang `started_at`-nya tepat di atas `ends_at` sesi dihitung, yang sebelum atau tepat pada `ends_at` tidak.
+- Lama pemeriksaan hanya dari kunjungan selesai (`finished_at` terisi); kunjungan yang belum selesai tidak ikut (ditulis).
+- "Setelah jam praktik": pemeriksaan yang `started_at`-nya tepat di atas `ends_at` sesi dihitung, yang sebelum atau tepat pada `ends_at` tidak (ditulis).
 - Angka mengikuti rentang dan filter yang sama dengan angka lain (cabang, dokter) dan lingkup lihat pemanggil; berkas ekspor memuat angka yang sama dengan layar.
 - Kartu "Terlambat" (`ever_late`) tetap sama dengan sekarang.
 
@@ -175,4 +177,4 @@ Test ditulis lebih dulu dan merah, lalu kode mengikutinya. Harapan di bawah diam
 - Riwayat jadwal mundur tidak menulis catatan aktivitas dan tidak terhapus oleh pembersihan catatan aktivitas, terjadwal maupun manual; test isi riwayat ada di [03-schedule-sessions/tests.md](../03-schedule-sessions/tests.md).
 
 **Test keadaan kode sekarang**
-- Test `ever_late` (`OperationalReportTest.php:61`), `update_late_tolerance` (`ActivityLogBranchesTest.php:125`), dan pasangan praktik cabang kosong (`ActivityLogPracticesTest.php:143`) menguji perilaku yang tetap berlaku; harapannya tidak berubah oleh aturan jadwal mundur.
+- Test `ever_late` (`OperationalReportTest.php:68`), `update_late_tolerance` (`ActivityLogBranchesTest.php:125`), dan pasangan praktik cabang kosong (`ActivityLogPracticesTest.php:143`) menguji perilaku yang tetap berlaku; harapannya tidak berubah oleh aturan jadwal mundur.

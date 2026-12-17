@@ -1,16 +1,13 @@
 import { useState } from 'react';
-import { id as indonesian } from 'react-day-picker/locale';
 import {
     ALL_DATES_LABEL,
     ClearDateButton,
     DateFilterPopover,
 } from '@/components/date-filter-popover';
-import { Calendar } from '@/components/ui/calendar';
+import { SingleDateCalendar } from '@/components/single-date-calendar';
 import {
     addCalendarDays,
-    calendarDateToLocal,
     formatShortDate,
-    localToCalendarDate,
     todayInZone,
 } from '@/lib/format-date';
 
@@ -86,16 +83,10 @@ export function DatePickerFilter({
                 onSelect: () => apply(item.date),
             }))}
             calendar={
-                <Calendar
-                    mode="single"
-                    selected={
-                        value === null ? undefined : calendarDateToLocal(value)
-                    }
-                    onSelect={(_, day) => apply(localToCalendarDate(day))}
-                    defaultMonth={calendarDateToLocal(value ?? today)}
-                    today={calendarDateToLocal(today)}
-                    locale={indonesian}
-                    weekStartsOn={1}
+                <SingleDateCalendar
+                    value={value}
+                    onSelect={apply}
+                    today={today}
                 />
             }
             footer={

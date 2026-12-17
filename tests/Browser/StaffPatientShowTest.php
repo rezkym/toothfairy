@@ -117,7 +117,8 @@ it('AUTH-18, design/04-components/01-buttons-forms.md §5, design/04-components/
         ->assertSeeIn('label[for="gender"]', 'Jenis kelamin (opsional)')
         ->assertSeeIn('label[for="address"]', 'Alamat (opsional)')
         ->assertValue('#nik', '1234567890123456')
-        ->assertValue('#birth_date', '1990-01-02')
+        ->assertSeeIn('#birth_date', '2 Jan 1990')
+        ->assertValue('input[name="birth_date"]', '1990-01-02')
         ->assertValue('#address', 'Jalan Fiktif 1')
         ->assertSeeIn('@save-identity-button', 'Simpan')
         ->assertSeeIn('@cancel-identity-button', 'Kembali');

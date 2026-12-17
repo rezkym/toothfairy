@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import {
     afterEach,
@@ -15,6 +15,8 @@ import type { StaffPatient } from '@/components/patients/patient-options';
 import { stubMatchMedia } from '@/hooks/stub-match-media';
 
 vi.mock('@inertiajs/react', () => ({
+    // Zona klinik untuk "hari ini" di isian Tanggal lahir (PK-65b).
+    usePage: () => ({ props: { clinicTimezone: 'Asia/Makassar' } }),
     Form: function FakeForm({
         children,
     }: {
@@ -37,6 +39,9 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+    // 2026-12-17 20:00 UTC = Jumat 18 Desember 2026 04.00 WITA.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-17T20:00:00Z'));
     vi.stubGlobal(
         'ResizeObserver',
         class {
@@ -48,6 +53,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    vi.useRealTimers();
     cleanup();
     vi.unstubAllGlobals();
 });
@@ -112,5 +118,54 @@ describe('PatientIdentitySheet — Nomor HP anggota (PK-21)', () => {
         expect(screen.queryByLabelText('Nomor HP (opsional)')).toBeNull();
         expect(document.getElementById('phone-help')).toBeNull();
         expect(screen.getByLabelText('NIK (opsional)')).toBeTruthy();
+    });
+});
+
+// PK-65b, D-765: sheet "Ubah identitas" petugas memakai isian tanggal berkalender yang sama dengan sheet akun pasien.
+describe('PatientIdentitySheet — isian Tanggal lahir berkalender (PK-65b)', () => {
+    it('pasien tanpa tanggal lahir: tombol "Pilih tanggal" ber-id birth_date, isian tersembunyi birth_date kosong, tanpa input date asli', () => {
+        renderSheet(base);
+
+        const button = document.getElementById('birth_date')!;
+        expect(button.tagName).toBe('BUTTON');
+        expect(button.textContent).toBe('Pilih tanggal');
+        expect(
+            document.querySelector('label[for="birth_date"]')?.textContent,
+        ).toBe('Tanggal lahir (opsional)');
+        expect(document.querySelector('input[type="date"]')).toBeNull();
+        expect(
+            document.querySelector<HTMLInputElement>(
+                'input[name="birth_date"]',
+            )!.value,
+        ).toBe('');
+    });
+
+    it('nilai tersimpan tampil "d MMM yyyy" dan terkirim Y-m-d; memilih tahun 1958 lewat dropdown mengganti nilai', () => {
+        renderSheet({ ...base, birth_date: '1990-01-02' });
+
+        const button = document.getElementById('birth_date')!;
+        expect(button.textContent).toBe('2 Jan 1990');
+
+        fireEvent.click(button);
+        fireEvent.change(
+            screen.getByRole('combobox', { name: 'Pilih tahun' }),
+            { target: { value: '1958' } },
+        );
+        fireEvent.change(
+            screen.getByRole('combobox', { name: 'Pilih bulan' }),
+            { target: { value: '11' } },
+        );
+        fireEvent.click(
+            screen.getAllByRole('button', {
+                name: /(^|, )14 Desember 1958(,|$)/,
+            })[0],
+        );
+
+        expect(
+            document.querySelector<HTMLInputElement>(
+                'input[name="birth_date"]',
+            )!.value,
+        ).toBe('1958-12-14');
+        expect(button.textContent).toBe('14 Des 1958');
     });
 });

@@ -48,6 +48,7 @@ vi.mock('@inertiajs/react', async (importOriginal) => {
                     mocks.post(transform(form.data), options),
             };
         },
+        usePage: () => ({ props: { clinicTimezone: 'Asia/Jakarta' } }),
         setLayoutProps: mocks.setLayoutProps,
         router: {
             get: mocks.routerGet,
@@ -75,6 +76,22 @@ vi.mock('@/hooks/use-polling', async (importOriginal) => ({
         refresh: () => {},
     }),
 }));
+
+/** Tanggal lahir 2 Mei 1980 lewat kalender (dropdown tahun dan bulan, lalu klik hari); popover tampil di luar panel, jadi dicari lewat `screen`. */
+function pickBirthDate(button: HTMLElement): void {
+    fireEvent.click(button);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Pilih tahun' }), {
+        target: { value: '1980' },
+    });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Pilih bulan' }), {
+        target: { value: '4' },
+    });
+    fireEvent.click(
+        screen.getAllByRole('button', {
+            name: /(^|, )2 Mei 1980(,|$)/,
+        })[0],
+    );
+}
 
 beforeAll(() => {
     stubMatchMedia();
@@ -503,7 +520,7 @@ describe('staff/walk-in/create — pasien mirip (domains/04-booking/ui.md §2.6,
         fill('Nama lengkap', 'Budi Santoso');
         fill('Nomor HP', '081399990000');
         fill('NIK (opsional)', '1371010101800001');
-        fill('Tanggal lahir (opsional)', '1980-05-02');
+        pickBirthDate(screen.getByLabelText('Tanggal lahir (opsional)'));
         fireEvent.click(byTest('session-card-11'));
         fireEvent.click(screen.getByLabelText('Identitas pasien sudah dicek'));
         fireEvent.click(byTest('booking-submit'));
@@ -604,7 +621,9 @@ describe('staff/walk-in/create — pasien mirip (domains/04-booking/ui.md §2.6,
             (screen.getByLabelText(label) as HTMLInputElement).value;
         expect(value('NIK (opsional)')).toBe('');
         expect(value('Nama lengkap')).toBe('Budi Santoso');
-        expect(value('Tanggal lahir (opsional)')).toBe('1980-05-02');
+        expect(
+            screen.getByLabelText('Tanggal lahir (opsional)').textContent,
+        ).toBe('2 Mei 1980');
         expect(mocks.post).toHaveBeenCalledTimes(1);
     });
 

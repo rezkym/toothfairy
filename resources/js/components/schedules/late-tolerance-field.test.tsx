@@ -19,6 +19,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock('@inertiajs/react', () => ({
+    usePage: () => ({ props: { clinicTimezone: 'Asia/Jakarta' } }),
     Form: ({
         children,
     }: {
