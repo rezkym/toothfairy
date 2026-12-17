@@ -2,7 +2,12 @@ import { Clock } from 'lucide-react';
 import { useState } from 'react';
 import type { ChangeEvent, ComponentProps, FocusEvent } from 'react';
 import { Input } from '@/components/ui/input';
-import { toDisplay, toTyped, toValue } from '@/lib/time-input-text';
+import {
+    effectiveInputType,
+    toDisplay,
+    toTyped,
+    toValue,
+} from '@/lib/time-input-text';
 import { cn } from '@/lib/utils';
 
 /** Teks isian jam yang kosong (design/04-components/01-buttons-forms.md §9, D-766). */
@@ -33,7 +38,7 @@ type TimeInputProps = Omit<
 };
 
 /**
- * Isian jam formulir (design/04-components/01-buttons-forms.md §9, D-766, D-767): isian teks numerik `HH.mm` 24 jam yang sama di
+ * Isian jam formulir (design/04-components/01-buttons-forms.md §9, D-766, D-767, D-768): isian teks numerik `HH.mm` 24 jam yang sama di
  * semua peramban, dengan ikon jam di kiri. Penyuntingan teks ada di `lib/time-input-text.ts`. Nilai keluar `HH:mm`, `''` bila
  * kosong, selain itu teks apa adanya supaya server yang menolaknya. Terkontrol (`value` + `onChange`) atau tak terkontrol
  * (`defaultValue` + `name`).
@@ -59,9 +64,10 @@ export function TimeInput({
 
     function change(event: ChangeEvent<HTMLInputElement>): void {
         const input = event.currentTarget;
+        const native = event.nativeEvent;
         const inputType =
-            event.nativeEvent instanceof InputEvent
-                ? event.nativeEvent.inputType
+            native instanceof InputEvent
+                ? effectiveInputType(native.inputType, native.data)
                 : '';
         const { text: typed, caret } = toTyped(
             input.value,
@@ -97,7 +103,8 @@ export function TimeInput({
                 step={undefined}
                 inputMode="numeric"
                 autoComplete="off"
-                maxLength={5}
+                // Tanpa atribut `maxLength`: peramban memotong teks sekaligus sebelum `onChange` ("02:30 PM" menjadi "02:30"); batasnya di `toTyped`.
+                maxLength={undefined}
                 placeholder={TIME_INPUT_PLACEHOLDER}
                 disabled={disabled}
                 value={text}

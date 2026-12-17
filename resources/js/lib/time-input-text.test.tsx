@@ -163,9 +163,12 @@ describe('hasNonTimeCharacters (D-768)', () => {
         ['08.30', false],
         ['830', false],
         ['', false],
-    ])('teks "%s" memuat karakter selain angka, titik, dan titik dua: %s', (text, expected) => {
-        expect(hasNonTimeCharacters(text)).toBe(expected);
-    });
+    ])(
+        'teks "%s" memuat karakter selain angka, titik, dan titik dua: %s',
+        (text, expected) => {
+            expect(hasNonTimeCharacters(text)).toBe(expected);
+        },
+    );
 });
 
 describe('toTyped: tempelan berhuruf (D-768)', () => {
@@ -173,20 +176,23 @@ describe('toTyped: tempelan berhuruf (D-768)', () => {
         ['insertFromPaste'],
         ['insertFromDrop'],
         ['insertReplacementText'],
-    ])('%s yang memuat huruf tampil apa adanya, tidak disaring', (inputType) => {
-        expect(toTyped('2:30 PM', 7, '', inputType)).toEqual({
-            text: '2:30 PM',
-            caret: 7,
-        });
-        expect(toTyped('14.30 pagi', 10, '', inputType)).toEqual({
-            text: '14.30 pagi',
-            caret: 10,
-        });
-        expect(toTyped('02:30 PM', 8, '', inputType)).toEqual({
-            text: '02:30 PM',
-            caret: 8,
-        });
-    });
+    ])(
+        '%s yang memuat huruf tampil apa adanya, tidak disaring',
+        (inputType) => {
+            expect(toTyped('2:30 PM', 7, '', inputType)).toEqual({
+                text: '2:30 PM',
+                caret: 7,
+            });
+            expect(toTyped('14.30 pagi', 10, '', inputType)).toEqual({
+                text: '14.30 pagi',
+                caret: 10,
+            });
+            expect(toTyped('02:30 PM', 8, '', inputType)).toEqual({
+                text: '02:30 PM',
+                caret: 8,
+            });
+        },
+    );
 
     it.each([
         ['14:30', 5, '14.30', 5],
@@ -318,12 +324,7 @@ describe('toTyped: batas empat angka ditegakkan di kode, bukan atribut maxLength
         },
     );
 
-    it.each([
-        ['08.00-12.00'],
-        ['08.00:12.00'],
-        ['08305'],
-        ['1430:00:00'],
-    ])(
+    it.each([['08.00-12.00'], ['08.00:12.00'], ['08305'], ['1430:00:00']])(
         'teks sekaligus "%s" dengan lebih dari empat angka tampil apa adanya, tidak dipotong menjadi jam',
         (raw) => {
             for (const inputType of [

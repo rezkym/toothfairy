@@ -1,4 +1,4 @@
-// Teks isian jam: tampilan, nilai, dan penyuntingan per ketikan (design/04-components/01-buttons-forms.md §9, D-766, D-767). Fungsi murni tanpa React.
+// Teks isian jam: tampilan, nilai, dan penyuntingan per ketikan (design/04-components/01-buttons-forms.md §9, D-766, D-767, D-768). Fungsi murni tanpa React.
 
 /** Jam sah: jam 0–23 (satu atau dua angka) dan menit 00–59, dipisah titik. */
 const VALID_TIME = /^(0?\d|1\d|2[0-3])\.([0-5]\d)$/;
@@ -22,6 +22,50 @@ export function toValue(text: string): string {
     const time = parseTime(text);
 
     return time ? `${time.hour}:${time.minute}` : text;
+}
+
+/** Karakter yang diterima isian jam: angka, titik, dan titik dua. */
+const TIME_CHARACTERS = /^[0-9.:]*$/;
+
+/** Teks memuat huruf, spasi, atau simbol lain di luar angka, titik, dan titik dua. */
+export function hasNonTimeCharacters(text: string): boolean {
+    return !TIME_CHARACTERS.test(text);
+}
+
+/** Jumlah angka jam dan menit yang sah ("08.30" = 4); batas panjang ketikan, pengganti atribut `maxLength`. */
+const TIME_DIGITS = 4;
+
+/** Jenis ubahan yang memasukkan teks utuh sekaligus (tempel, seret, isi otomatis), bukan ketikan satu per satu. */
+const INSERTED_AT_ONCE = new Set([
+    'insertFromPaste',
+    'insertFromDrop',
+    'insertReplacementText',
+]);
+
+/** Jam dengan detik ("14:30:00") dari teks sekaligus: hanya jam dan menit yang dipakai. */
+const TIME_WITH_SECONDS = /^(\d{1,2})[.:](\d{2})[.:]\d{2}$/;
+
+/**
+ * Jenis ubahan yang berlaku: `insertText` dengan lebih dari satu karakter (peramban mengirim `fill` dan isian program lain begitu) adalah
+ * teks sekaligus, bukan ketikan.
+ */
+export function effectiveInputType(
+    inputType: string,
+    data: string | null,
+): string {
+    return inputType === 'insertText' && data !== null && data.length > 1
+        ? 'insertFromPaste'
+        : inputType;
+}
+
+function withoutSeconds(raw: string): string {
+    const match = TIME_WITH_SECONDS.exec(raw);
+
+    return match ? `${match[1]}.${match[2]}` : raw;
+}
+
+function digitCount(text: string): number {
+    return text.replace(/\D/g, '').length;
 }
 
 /** Teks hasil penyuntingan dan posisi kursor di dalamnya. */
@@ -151,7 +195,26 @@ function deleteForwardOfSeparator(
 }
 
 /**
- * Teks hasil ketikan dan posisi kursornya (design/04-components/01-buttons-forms.md §9, D-767). Teks tak sah tidak diubah menjadi
+ * Teks sekaligus yang tidak boleh diubah menjadi jam lain dan teks berhuruf yang disunting dipakai apa adanya, supaya server menolaknya
+ * (D-768): teks yang memuat karakter selain angka, titik, dan titik dua, bila masuk sekaligus atau bila teks sebelumnya sudah begitu;
+ * dan teks sekaligus dengan lebih dari empat angka selain jam berdetik. `null` bila teks boleh diproses.
+ */
+function keptAsIs(
+    raw: string,
+    caret: number,
+    previous: string,
+    atOnce: boolean,
+): Typed | null {
+    const hasForeign =
+        hasNonTimeCharacters(raw) && (atOnce || hasNonTimeCharacters(previous));
+    const tooManyDigits =
+        atOnce && digitCount(raw) > TIME_DIGITS && !TIME_WITH_SECONDS.test(raw);
+
+    return hasForeign || tooManyDigits ? { text: raw, caret } : null;
+}
+
+/**
+ * Teks hasil ketikan dan posisi kursornya (design/04-components/01-buttons-forms.md §9, D-767, D-768). Teks tak sah tidak diubah menjadi
  * jam lain. `inputType` kosong (perubahan nilai lewat program, bukan ketikan peramban) tidak dianggap menghapus.
  */
 export function toTyped(
@@ -160,6 +223,20 @@ export function toTyped(
     previous: string,
     inputType: string,
 ): Typed {
+    const atOnce = INSERTED_AT_ONCE.has(inputType);
+    const asIs = keptAsIs(raw, caret, previous, atOnce);
+
+    if (asIs) {
+        return asIs;
+    }
+
+    const typing = inputType.startsWith('insert') && !atOnce;
+
+    // Angka kelima yang diketik diabaikan: teks semula, kursor kembali ke tempat sebelum ketikan.
+    if (typing && digitCount(raw) > TIME_DIGITS) {
+        return { text: previous, caret: Math.max(caret - 1, 0) };
+    }
+
     const separatorEdit =
         backspaceBehindSeparator(raw, caret, previous, inputType) ??
         deleteForwardOfSeparator(raw, caret, previous, inputType);
@@ -168,7 +245,8 @@ export function toTyped(
         return separatorEdit;
     }
 
-    const cleaned = sanitize(raw, caret);
+    const trimmed = atOnce ? withoutSeconds(raw) : raw;
+    const cleaned = sanitize(trimmed, trimmed === raw ? caret : trimmed.length);
     const deleting = inputType.startsWith('delete');
     const shaped = deleting ? shapeDeleted(cleaned) : shapeInserted(cleaned);
 
