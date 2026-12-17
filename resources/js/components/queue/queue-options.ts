@@ -32,10 +32,43 @@ type SessionBase = {
     state_label: string;
 };
 
+/** Alasan jadwal mundur: nilai kirim dan label (domains/03-schedule-sessions/spec.md §Jadwal mundur); urutan tampil di dialog. */
+export const SESSION_DELAY_REASONS = [
+    { value: 'doctor_late', label: 'Dokter terlambat datang' },
+    { value: 'previous_patient_long', label: 'Pasien sebelumnya lama' },
+    { value: 'other', label: 'Lainnya' },
+] as const;
+
+export type SessionDelayReason =
+    (typeof SESSION_DELAY_REASONS)[number]['value'];
+
+/**
+ * `session.delay` (domains/05-queue/backend.md §5): jadwal mundur aktif, hanya untuk petugas. Kelima kolomnya diisi dan dikosongkan bersama, jadi
+ * alasan dan nama pemasang tidak pernah kosong selama tanda aktif (domains/03-schedule-sessions/data.md §appointment_sessions).
+ */
+export type QueueSessionDelay = {
+    minutes: number;
+    reason: SessionDelayReason;
+    reason_label: string;
+    note: string | null;
+    set_by_name: string;
+    set_at: string;
+};
+
 /** Prop `session` (sesi terpilih, D-148). */
 export type QueueSession = SessionBase & {
     queue_version: number;
     now_serving_number: number | null;
+    delay: QueueSessionDelay | null;
+    can_manage_delay: boolean;
+    /** Teks server bila jadwal mundur tidak dapat dipasang (sesi Dibatalkan, di luar hari sesi, tanpa pasien); `null` bila boleh. */
+    delay_blocked_reason: string | null;
+};
+
+/** Prop `delayForm` (domains/05-queue/backend.md §5): batas dan tawaran sesi berikutnya untuk dialog; `null` bila tidak boleh mengelola. Tidak ikut polling. */
+export type QueueDelayForm = {
+    max_minutes: number;
+    has_following_sessions: boolean;
 };
 
 /** Butir `sessions` (opsi pemilih sesi, D-148). */

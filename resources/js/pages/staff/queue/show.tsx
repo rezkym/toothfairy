@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FreshnessIndicator } from '@/components/live/freshness-indicator';
 import { MarkNoShowDialog } from '@/components/queue/mark-no-show-dialog';
 import { NowServingNumber } from '@/components/queue/now-serving-number';
+import { QueueDelayBar } from '@/components/queue/queue-delay-bar';
 import {
     newerQueueData,
     QUEUE_COUNT_CARDS,
@@ -14,13 +15,17 @@ import type {
     QueueAppointment,
     QueueCallNext,
     QueueCounts,
+    QueueDelayForm,
     QueueReorder,
     QueueSession,
     QueueSessionOption,
 } from '@/components/queue/queue-options';
 import { QueueReorderPanel } from '@/components/queue/queue-reorder-panel';
 import { QueueTable } from '@/components/queue/queue-table';
+import { RemoveSessionDelayDialog } from '@/components/queue/remove-session-delay-dialog';
 import { RestoreToQueueDialog } from '@/components/queue/restore-to-queue-dialog';
+import { SessionDelayDialog } from '@/components/queue/session-delay-dialog';
+import type { SessionDelayTarget } from '@/components/queue/session-delay-dialog';
 import {
     SELECT_ITEM,
     SELECT_TRIGGER_WRAP,
@@ -51,6 +56,8 @@ type Props = {
     appointments: QueueAppointment[];
     call_next: QueueCallNext;
     reorder: QueueReorder;
+    /** Batas menit dan tawaran sesi berikutnya untuk dialog jadwal mundur; `null` bila tidak boleh mengelola (backend.md §5). Tidak ikut polling. */
+    delayForm: QueueDelayForm | null;
     filters: { session_id: number | null };
 };
 
@@ -74,10 +81,11 @@ type PendingFocus = { appointmentId: number } | 'called' | 'reorder' | null;
 
 /**
  * Ruang tetap di atas tabel (keputusan user 23 Nov 2026, D-158): polling memunculkan/menghilangkan alasan "Panggil
- * berikutnya" dan tombol "Atur urutan", dan tinggi total di atas tabel tidak boleh berubah. Alasan terpanjang (teks server
- * `queue.another_in_service`) paling banyak tiga baris; tombol memakai tinggi kontrol kit (44px ponsel, 40px md).
+ * berikutnya", alasan tombol "Jadwal mundur", dan tombol "Atur urutan", dan tinggi total di atas tabel tidak boleh berubah. Alasan terpanjang
+ * "Panggil berikutnya" (teks server `queue.another_in_service`) paling banyak tiga baris dan alasan jadwal mundur satu baris [D-715]; tombol memakai
+ * tinggi kontrol kit (44px ponsel, 40px md).
  */
-const CALL_NEXT_REASON_SLOT = 'min-h-[3lh] text-sm md:max-w-xs md:text-right';
+const CALL_NEXT_REASON_SLOT = 'min-h-[4lh] text-sm md:max-w-xs md:text-right';
 const REORDER_START_SLOT = 'min-h-11 w-full md:min-h-10 md:w-auto';
 
 /** Teks bantuan "Panggil berikutnya" selama mode "Atur urutan" (D-154 butir 7). */
@@ -94,6 +102,17 @@ type RowDialog = {
     appointments: QueueAppointment[];
     trigger: string;
 };
+
+/**
+ * Dialog jadwal mundur yang terbuka + `data-test` pemicunya (fokus kembali ke sana). Data dialog disalin saat dibuka agar polling tidak
+ * menggeser isian yang sedang diketik [D-715].
+ */
+type DelayDialog =
+    | { kind: 'save'; target: SessionDelayTarget; trigger: string }
+    | { kind: 'remove'; sessionId: number; trigger: string };
+
+/** Hasil dialog yang menentukan tujuan fokus sesudah dialog tertutup: tanda baru atau berubah → "Ubah", dihapus → "Jadwal mundur" [D-715]. */
+type DelayOutcome = 'saved' | 'removed' | null;
 
 /** Salinan baris saat masuk mode "Atur urutan": urutan yang disusun tidak dibuang polling (D-154, D-158 butir 4). */
 type ReorderSnapshot = {
@@ -118,6 +137,7 @@ export default function QueueShow({
     appointments: propsAppointments,
     call_next: propsCallNext,
     reorder: propsReorder,
+    delayForm,
     filters,
 }: Props) {
     const { clinicTimezone } = usePage().props;
@@ -153,6 +173,9 @@ export default function QueueShow({
     const reordering = reorderSnapshot !== null;
     const [rowDialog, setRowDialog] = useState<RowDialog | null>(null);
     const [rowDialogOpen, setRowDialogOpen] = useState(false);
+    const [delayDialog, setDelayDialog] = useState<DelayDialog | null>(null);
+    const [delayDialogOpen, setDelayDialogOpen] = useState(false);
+    const delayOutcome = useRef<DelayOutcome>(null);
     const pendingFocus = useRef<PendingFocus>(null);
     const callNextReason = reordering
         ? REORDERING_REASON
@@ -224,6 +247,44 @@ export default function QueueShow({
         )?.focus();
     }
 
+    function openDelayDialog(dialog: DelayDialog) {
+        setActionError(null);
+        delayOutcome.current = null;
+        setDelayDialog(dialog);
+        setDelayDialogOpen(true);
+    }
+
+    /**
+     * Fokus sesudah dialog jadwal mundur menutup: tutup tanpa simpan → pemicu; sesudah pasang atau ubah → "Ubah"; sesudah hapus → "Jadwal mundur".
+     * Tujuan yang tidak ada atau nonaktif (mis. tombol nonaktif karena sesi tanpa pasien) jatuh ke judul bagian header [D-715].
+     */
+    function focusDelayTarget(event: Event) {
+        event.preventDefault();
+
+        const outcome = delayOutcome.current;
+
+        delayOutcome.current = null;
+
+        const candidates =
+            outcome === 'saved'
+                ? ['queue-delay-edit', 'queue-delay-open']
+                : outcome === 'removed'
+                  ? ['queue-delay-open']
+                  : [delayDialog?.trigger ?? ''];
+
+        for (const testId of [...candidates, 'queue-header-title']) {
+            const element = document.querySelector<HTMLButtonElement>(
+                `[data-test="${testId}"]`,
+            );
+
+            if (element && !element.disabled) {
+                element.focus();
+
+                return;
+            }
+        }
+    }
+
     function closeReorder() {
         pendingFocus.current = 'reorder';
         setReorderSnapshot(null);
@@ -259,6 +320,13 @@ export default function QueueShow({
         );
     }
 
+    // Tombol "Jadwal mundur" hanya untuk yang boleh mengelola dan selama belum ada tanda; sesudah itu "Ubah" dan "Hapus" di baris tanda [D-715].
+    const showDelayButton =
+        session !== null && session.can_manage_delay && session.delay === null;
+    // Alasan server yang sama dengan alasan "Panggil berikutnya" (mis. sesi Dibatalkan) tampil sekali dan ditautkan ke kedua tombol.
+    const delayReasonIsCallNext =
+        session?.delay_blocked_reason === callNextReason;
+
     return (
         <>
             <Head title="Antrean" />
@@ -280,7 +348,11 @@ export default function QueueShow({
                                     />
                                 </div>
                                 <div className="min-w-0 space-y-1">
-                                    <p className="text-base font-semibold break-words">
+                                    <p
+                                        data-test="queue-header-title"
+                                        tabIndex={-1}
+                                        className="text-base font-semibold break-words focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+                                    >
                                         {session.doctor_name} ·{' '}
                                         {session.branch_name}
                                     </p>
@@ -302,26 +374,68 @@ export default function QueueShow({
                                 <NowServingNumber
                                     value={session.now_serving_number}
                                 />
-                                <Button
-                                    type="button"
-                                    data-test="queue-call-next"
-                                    disabled={
-                                        !callNextState.enabled ||
-                                        processing ||
-                                        reordering
-                                    }
-                                    aria-describedby={
-                                        callNextReason
-                                            ? 'queue-call-next-reason'
-                                            : undefined
-                                    }
-                                    className="h-11 w-full md:h-10 md:w-auto"
-                                    onClick={() =>
-                                        post(callNext.url(session.id), 'called')
-                                    }
-                                >
-                                    Panggil berikutnya
-                                </Button>
+                                {/* Satu baris di semua lebar; urutan kode = urutan tampilan: aksi kedua di kiri tombol utama (design/03-layout-navigation.md §5 butir 4). */}
+                                <div className="flex w-full gap-2 md:w-auto">
+                                    {showDelayButton && (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            data-test="queue-delay-open"
+                                            disabled={
+                                                session.delay_blocked_reason !==
+                                                    null || processing
+                                            }
+                                            aria-describedby={
+                                                session.delay_blocked_reason ===
+                                                null
+                                                    ? undefined
+                                                    : delayReasonIsCallNext
+                                                      ? 'queue-call-next-reason'
+                                                      : 'queue-delay-blocked-reason'
+                                            }
+                                            className="h-11 shrink-0 md:h-10"
+                                            onClick={() =>
+                                                delayForm !== null &&
+                                                openDelayDialog({
+                                                    kind: 'save',
+                                                    target: {
+                                                        sessionId: session.id,
+                                                        doctorName:
+                                                            session.doctor_name,
+                                                        form: delayForm,
+                                                        initial: null,
+                                                    },
+                                                    trigger: 'queue-delay-open',
+                                                })
+                                            }
+                                        >
+                                            Jadwal mundur
+                                        </Button>
+                                    )}
+                                    <Button
+                                        type="button"
+                                        data-test="queue-call-next"
+                                        disabled={
+                                            !callNextState.enabled ||
+                                            processing ||
+                                            reordering
+                                        }
+                                        aria-describedby={
+                                            callNextReason
+                                                ? 'queue-call-next-reason'
+                                                : undefined
+                                        }
+                                        className="h-11 flex-1 md:h-10 md:flex-none"
+                                        onClick={() =>
+                                            post(
+                                                callNext.url(session.id),
+                                                'called',
+                                            )
+                                        }
+                                    >
+                                        Panggil berikutnya
+                                    </Button>
+                                </div>
                                 <div className={CALL_NEXT_REASON_SLOT}>
                                     {callNextReason && (
                                         <p
@@ -332,11 +446,51 @@ export default function QueueShow({
                                             {callNextReason}
                                         </p>
                                     )}
+                                    {showDelayButton &&
+                                        session.delay_blocked_reason !== null &&
+                                        !delayReasonIsCallNext && (
+                                            <p
+                                                id="queue-delay-blocked-reason"
+                                                data-test="queue-delay-blocked-reason"
+                                                className="text-muted-foreground"
+                                            >
+                                                {session.delay_blocked_reason}
+                                            </p>
+                                        )}
                                 </div>
                             </div>
                         </div>
                     )}
                 </header>
+
+                {session?.delay && (
+                    <QueueDelayBar
+                        delay={session.delay}
+                        timeZone={session.branch_timezone}
+                        canManage={session.can_manage_delay}
+                        onEdit={() =>
+                            delayForm !== null &&
+                            session.delay !== null &&
+                            openDelayDialog({
+                                kind: 'save',
+                                target: {
+                                    sessionId: session.id,
+                                    doctorName: session.doctor_name,
+                                    form: delayForm,
+                                    initial: session.delay,
+                                },
+                                trigger: 'queue-delay-edit',
+                            })
+                        }
+                        onRemove={() =>
+                            openDelayDialog({
+                                kind: 'remove',
+                                sessionId: session.id,
+                                trigger: 'queue-delay-remove',
+                            })
+                        }
+                    />
+                )}
 
                 {sessions.length > 1 && (
                     <div
@@ -500,6 +654,30 @@ export default function QueueShow({
                 open={rowDialogOpen && rowDialog?.kind === 'no-show'}
                 onOpenChange={setRowDialogOpen}
                 onCloseAutoFocus={focusRowTrigger}
+            />
+            <SessionDelayDialog
+                target={
+                    delayDialog?.kind === 'save' ? delayDialog.target : null
+                }
+                open={delayDialogOpen && delayDialog?.kind === 'save'}
+                onOpenChange={setDelayDialogOpen}
+                onSaved={() => {
+                    delayOutcome.current = 'saved';
+                }}
+                onCloseAutoFocus={focusDelayTarget}
+            />
+            <RemoveSessionDelayDialog
+                target={
+                    delayDialog?.kind === 'remove'
+                        ? { sessionId: delayDialog.sessionId }
+                        : null
+                }
+                open={delayDialogOpen && delayDialog?.kind === 'remove'}
+                onOpenChange={setDelayDialogOpen}
+                onRemoved={() => {
+                    delayOutcome.current = 'removed';
+                }}
+                onCloseAutoFocus={focusDelayTarget}
             />
             <RestoreToQueueDialog
                 target={

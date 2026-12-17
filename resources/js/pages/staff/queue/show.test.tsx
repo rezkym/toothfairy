@@ -1,4 +1,4 @@
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import {
     afterEach,
@@ -12,13 +12,14 @@ import {
 import type {
     QueueAppointment,
     QueueSession,
+    QueueSessionDelay,
     QueueSessionOption,
 } from '@/components/queue/queue-options';
 import QueueShow from '@/pages/staff/queue/show';
 
 vi.mock('@inertiajs/react', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@inertiajs/react')>()),
-    router: { get: vi.fn(), post: vi.fn() },
+    router: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
     usePage: () => ({
         url: '/staff/queue',
         props: { clinicTimezone: 'Asia/Jakarta' },
@@ -38,11 +39,14 @@ vi.mock('@inertiajs/react', async (importOriginal) => ({
     ),
 }));
 
-// Polling dimatikan: tanpa data baru, halaman memakai props (kontrak polling: use-polling.test, `newerQueueData`).
+// Polling dimatikan: tanpa data baru, halaman memakai props (kontrak polling: use-polling.test, `newerQueueData`). Test jadwal mundur mengisi
+// `mocks.polled` untuk meniru respons polling yang lebih baru.
+const mocks = vi.hoisted(() => ({ polled: null as unknown }));
+
 vi.mock('@/hooks/use-polling', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@/hooks/use-polling')>()),
     usePolling: () => ({
-        data: null,
+        data: mocks.polled,
         isStale: false,
         lastUpdatedAt: null,
         error: null,
@@ -65,6 +69,7 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup();
+    mocks.polled = null;
     vi.unstubAllGlobals();
 });
 
@@ -94,6 +99,9 @@ const SESSION: QueueSession = {
     state_label: 'Dibuka',
     queue_version: 1,
     now_serving_number: 1,
+    delay: null,
+    can_manage_delay: false,
+    delay_blocked_reason: null,
 };
 
 function appointment(
@@ -145,6 +153,7 @@ function props(overrides: Partial<PageProps> = {}): PageProps {
         appointments: ROWS,
         call_next: { enabled: false, reason: ANOTHER_IN_SERVICE },
         reorder: { enabled: false, appointment_ids: [] },
+        delayForm: null,
         filters: { session_id: SESSION.id },
         ...overrides,
     };
@@ -313,5 +322,342 @@ describe('staff/queue/show — tanpa sesi hari ini (D-148, D-149 butir 3, D-273,
             sentence?.closest('[data-test="queue-table"] tbody tr'),
         ).not.toBeNull();
         expect(sentence?.querySelector('a')).toBeNull();
+    });
+});
+
+// Jadwal mundur di halaman antrean: domains/05-queue/ui.md §2 dan §4, domains/05-queue/backend.md §5 (`delay`, `can_manage_delay`, `delay_blocked_reason`, `delayForm`),
+// D-715 (05-queue/spec.md §7: letak tombol, baris tanda, fokus), D-542 (keterangan "Belum ada pasien di sesi ini."), design/04-components/01-buttons-forms.md §1
+// (satu tombol utama), design/06-accessibility.md §Fokus keyboard dan §Nama aksesibel, field, dan perubahan dinamis (polling tidak memindah fokus).
+const DELAY: QueueSessionDelay = {
+    minutes: 40,
+    reason: 'doctor_late',
+    reason_label: 'Dokter terlambat datang',
+    note: null,
+    set_by_name: 'Rina Petugas',
+    set_at: '2036-11-10T02:40:00.000000Z',
+};
+const DELAY_FORM = { max_minutes: 180, has_following_sessions: true };
+const NO_PATIENTS = 'Belum ada pasien di sesi ini.';
+
+function managed(overrides: Partial<QueueSession> = {}): Partial<PageProps> {
+    return {
+        session: { ...SESSION, can_manage_delay: true, ...overrides },
+        delayForm: DELAY_FORM,
+    };
+}
+
+describe('staff/queue/show — tombol Jadwal mundur (D-715)', () => {
+    it('tampil bila boleh mengelola dan belum ada tanda: outline, tinggi h-11 md:h-10, nama "Jadwal mundur"', () => {
+        render(<QueueShow {...props(managed())} />);
+
+        const button = byTest('queue-delay-open') as HTMLButtonElement;
+
+        expect(button.textContent).toBe('Jadwal mundur');
+        expect(button.getAttribute('data-variant')).toBe('outline');
+        expect(button.className).toContain('h-11');
+        expect(button.className).toContain('md:h-10');
+        expect(button.disabled).toBe(false);
+        expect(byTest('queue-delay-bar')).toBeNull();
+    });
+
+    it('tidak tampil tanpa hak mengelola', () => {
+        render(<QueueShow {...props()} />);
+
+        expect(byTest('queue-delay-open')).toBeNull();
+        expect(byTest('queue-delay-bar')).toBeNull();
+    });
+
+    it('"Panggil berikutnya" tetap satu-satunya tombol utama', () => {
+        render(<QueueShow {...props(managed())} />);
+
+        expect(
+            [
+                ...document.querySelectorAll('button[data-variant="default"]'),
+            ].map((button) => button.textContent),
+        ).toEqual(['Panggil berikutnya']);
+    });
+
+    it('nonaktif bila server memberi alasan; alasan tampil di ruang keterangan di bawah keterangan "Panggil berikutnya" dan tertaut lewat aria-describedby', () => {
+        render(
+            <QueueShow
+                {...props(managed({ delay_blocked_reason: NO_PATIENTS }))}
+            />,
+        );
+
+        const button = byTest('queue-delay-open') as HTMLButtonElement;
+        const reason = byTest('queue-delay-blocked-reason');
+
+        expect(button.disabled).toBe(true);
+        expect(reason?.textContent).toBe(NO_PATIENTS);
+        expect(button.getAttribute('aria-describedby')).toBe(
+            'queue-delay-blocked-reason',
+        );
+        expect(document.getElementById('queue-delay-blocked-reason')).toBe(
+            reason,
+        );
+        // Satu ruang keterangan untuk keduanya: "Panggil berikutnya" lalu jadwal mundur.
+        expect(reason?.parentElement).toBe(
+            byTest('queue-call-next-reason')?.parentElement,
+        );
+        expect(
+            (
+                byTest('queue-call-next-reason') as Element
+            ).compareDocumentPosition(reason as Node) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it('ruang keterangan cukup untuk tiga baris alasan "Panggil berikutnya" ditambah satu baris alasan jadwal mundur, supaya tabel tidak bergeser saat polling', () => {
+        render(
+            <QueueShow
+                {...props(managed({ delay_blocked_reason: NO_PATIENTS }))}
+            />,
+        );
+
+        expect(
+            byTest('queue-delay-blocked-reason')?.parentElement?.className,
+        ).toContain('min-h-[4lh]');
+    });
+
+    it('alasan server yang sama dengan alasan "Panggil berikutnya" (mis. sesi Dibatalkan) tampil sekali dan ditautkan ke kedua tombol', () => {
+        render(
+            <QueueShow
+                {...props({
+                    ...managed({ delay_blocked_reason: ANOTHER_IN_SERVICE }),
+                })}
+            />,
+        );
+
+        expect(byTest('queue-delay-blocked-reason')).toBeNull();
+        expect(
+            document.body.textContent?.split(ANOTHER_IN_SERVICE).length,
+        ).toBe(2);
+        expect(
+            byTest('queue-delay-open')?.getAttribute('aria-describedby'),
+        ).toBe('queue-call-next-reason');
+    });
+
+    it('satu baris di semua lebar, urutan kode = urutan tampilan: "Jadwal mundur" (aksi kedua) di kiri "Panggil berikutnya" (utama, mengisi sisa lebar di ponsel)', () => {
+        render(<QueueShow {...props(managed())} />);
+
+        const delay = byTest('queue-delay-open') as HTMLElement;
+        const callNext = byTest('queue-call-next') as HTMLElement;
+
+        expect(delay.parentElement).toBe(callNext.parentElement);
+        expect(delay.nextElementSibling).toBe(callNext);
+        expect(callNext.className).toContain('flex-1');
+        expect(callNext.className).toContain('md:flex-none');
+        expect(delay.className).toContain('shrink-0');
+    });
+
+    it('tanpa tombol "Jadwal mundur", "Panggil berikutnya" tetap tampil penuh lebar di ponsel seperti sebelumnya', () => {
+        render(<QueueShow {...props()} />);
+
+        const callNext = byTest('queue-call-next') as HTMLElement;
+
+        expect(callNext.parentElement?.children).toHaveLength(1);
+        expect(callNext.className).toContain('flex-1');
+        expect(callNext.parentElement?.className).toContain('w-full');
+    });
+
+    it('tanpa alasan dari server tombol aktif dan tidak ada keterangan jadwal mundur', () => {
+        render(<QueueShow {...props(managed())} />);
+
+        expect(
+            (byTest('queue-delay-open') as HTMLButtonElement).hasAttribute(
+                'aria-describedby',
+            ),
+        ).toBe(false);
+        expect(byTest('queue-delay-blocked-reason')).toBeNull();
+    });
+
+    it('tidak tampil tanpa sesi terpilih', () => {
+        render(
+            <QueueShow
+                {...props({
+                    session: null,
+                    appointments: [],
+                    filters: { session_id: null },
+                })}
+            />,
+        );
+
+        expect(byTest('queue-delay-open')).toBeNull();
+        expect(byTest('queue-delay-bar')).toBeNull();
+    });
+});
+
+describe('staff/queue/show — baris tanda (D-715)', () => {
+    it('tanda aktif: baris tanda tepat di bawah header dan di atas kartu angka; tombol "Jadwal mundur" diganti "Ubah" dan "Hapus"', () => {
+        render(<QueueShow {...props(managed({ delay: DELAY }))} />);
+
+        const bar = byTest('queue-delay-bar') as HTMLElement;
+        const header = byTest('queue-header') as HTMLElement;
+        const counts = byTest('queue-count-registered') as HTMLElement;
+
+        expect(byTest('queue-delay-open')).toBeNull();
+        expect(byTest('queue-delay-edit')).not.toBeNull();
+        expect(byTest('queue-delay-remove')).not.toBeNull();
+        expect(
+            header.compareDocumentPosition(bar) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(
+            bar.compareDocumentPosition(counts) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(byTest('queue-delay-badge')?.textContent).toBe(
+            'Jadwal mundur sekitar 40 menit',
+        );
+        expect(byTest('queue-delay-set-by')?.textContent).toBe(
+            'Dipasang Rina Petugas, 09.40 WIB',
+        );
+    });
+
+    it('baris tanda di atas pemilih sesi bila sesi lebih dari satu', () => {
+        render(
+            <QueueShow
+                {...props({
+                    ...managed({ delay: DELAY }),
+                    sessions: [
+                        { ...SESSION, is_running: true },
+                        { ...SESSION, id: 6, is_running: false },
+                    ],
+                })}
+            />,
+        );
+
+        expect(
+            (byTest('queue-delay-bar') as Element).compareDocumentPosition(
+                byTest('queue-session-picker') as Node,
+            ) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it('tanpa hak mengelola: baris tanda tampil hanya-baca, tanpa "Ubah" dan "Hapus"', () => {
+        render(
+            <QueueShow {...props({ session: { ...SESSION, delay: DELAY } })} />,
+        );
+
+        expect(byTest('queue-delay-bar')).not.toBeNull();
+        expect(byTest('queue-delay-edit')).toBeNull();
+        expect(byTest('queue-delay-remove')).toBeNull();
+    });
+
+    it('polling membawa tanda dari pengguna lain: baris tanda muncul tanpa muat ulang dan tombol "Jadwal mundur" hilang', () => {
+        const view = render(<QueueShow {...props(managed())} />);
+
+        expect(byTest('queue-delay-bar')).toBeNull();
+
+        mocks.polled = {
+            session: {
+                ...SESSION,
+                queue_version: 2,
+                can_manage_delay: true,
+                delay: DELAY,
+            },
+            counts: { registered: 1, waiting: 1, late: 1, completed: 1 },
+            appointments: ROWS,
+            call_next: { enabled: false, reason: ANOTHER_IN_SERVICE },
+            reorder: { enabled: false, appointment_ids: [] },
+        };
+        view.rerender(<QueueShow {...props(managed())} />);
+
+        expect(byTest('queue-delay-bar')).not.toBeNull();
+        expect(byTest('queue-delay-open')).toBeNull();
+    });
+
+    it('polling tanpa tanda (dihapus pengguna lain): baris tanda hilang tanpa tempat kosong dan tombol kembali', () => {
+        const view = render(
+            <QueueShow {...props(managed({ delay: DELAY }))} />,
+        );
+
+        expect(byTest('queue-delay-bar')).not.toBeNull();
+
+        mocks.polled = {
+            session: {
+                ...SESSION,
+                queue_version: 2,
+                can_manage_delay: true,
+                delay: null,
+            },
+            counts: { registered: 1, waiting: 1, late: 1, completed: 1 },
+            appointments: ROWS,
+            call_next: { enabled: false, reason: ANOTHER_IN_SERVICE },
+            reorder: { enabled: false, appointment_ids: [] },
+        };
+        view.rerender(<QueueShow {...props(managed({ delay: DELAY }))} />);
+
+        expect(byTest('queue-delay-bar')).toBeNull();
+        expect(byTest('queue-delay-open')).not.toBeNull();
+    });
+});
+
+describe('staff/queue/show — dialog jadwal mundur (D-715)', () => {
+    it('"Jadwal mundur" membuka dialog pasang dengan isian kosong; "Kembali" menutup dan fokus kembali ke tombol pemicu', async () => {
+        render(<QueueShow {...props(managed())} />);
+
+        const trigger = byTest('queue-delay-open') as HTMLElement;
+
+        trigger.focus();
+        fireEvent.click(trigger);
+
+        expect(screen.getByText('Pasang jadwal mundur')).not.toBeNull();
+        expect(
+            (screen.getByLabelText('Mundur (menit)') as HTMLInputElement).value,
+        ).toBe('');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Kembali' }));
+
+        await vi.waitFor(() => expect(document.activeElement).toBe(trigger));
+    });
+
+    it('"Ubah" membuka dialog dengan isian dari tanda; polling tidak mengganti isian yang sedang dibuka', () => {
+        const view = render(
+            <QueueShow {...props(managed({ delay: DELAY }))} />,
+        );
+
+        fireEvent.click(byTest('queue-delay-edit') as HTMLElement);
+
+        const input = screen.getByLabelText(
+            'Mundur (menit)',
+        ) as HTMLInputElement;
+
+        expect(screen.getByText('Ubah jadwal mundur')).not.toBeNull();
+        expect(input.value).toBe('40');
+
+        fireEvent.change(input, { target: { value: '55' } });
+        mocks.polled = {
+            session: {
+                ...SESSION,
+                queue_version: 2,
+                can_manage_delay: true,
+                delay: { ...DELAY, minutes: 90 },
+            },
+            counts: { registered: 1, waiting: 1, late: 1, completed: 1 },
+            appointments: ROWS,
+            call_next: { enabled: false, reason: ANOTHER_IN_SERVICE },
+            reorder: { enabled: false, appointment_ids: [] },
+        };
+        view.rerender(<QueueShow {...props(managed({ delay: DELAY }))} />);
+
+        expect(
+            (screen.getByLabelText('Mundur (menit)') as HTMLInputElement).value,
+        ).toBe('55');
+    });
+
+    it('"Hapus" membuka dialog konfirmasi hapus; "Kembali" menutup dan fokus kembali ke "Hapus"', async () => {
+        render(<QueueShow {...props(managed({ delay: DELAY }))} />);
+
+        const trigger = byTest('queue-delay-remove') as HTMLElement;
+
+        trigger.focus();
+        fireEvent.click(trigger);
+
+        expect(screen.getByText('Hapus jadwal mundur?')).not.toBeNull();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Kembali' }));
+
+        await vi.waitFor(() => expect(document.activeElement).toBe(trigger));
     });
 });
