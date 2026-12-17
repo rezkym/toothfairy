@@ -127,7 +127,7 @@ Satu baris per tabel (50 tabel di aplikasi, termasuk lima tabel paket role dan i
 | `branch_opening_hours` | 02 Akses dan organisasi | [02-access-organization/data §1.10](domains/02-access-organization/data.md#110-jam-buka-cabang) | Sudah ada di aplikasi. Jam buka mingguan per cabang; merujuk `branches`. Kolom hanya di data 02. Hari tanpa baris berarti tutup dan cabang tanpa baris berstatus "belum diatur" (aturan di data 02 §1.10). Mengubahnya membatalkan sesi kosong mendatang di luar jam buka baru dan menandai yang berpasien ([03-schedule-sessions/spec](domains/03-schedule-sessions/spec.md#jam-buka-cabang-dan-horizon-sesi)). |
 | `branch_opening_exceptions` | 02 Akses dan organisasi | [02-access-organization/data §1.10](domains/02-access-organization/data.md#110-jam-buka-cabang) | Sudah ada di aplikasi. Pengecualian jam buka per tanggal per cabang; merujuk `branches` dan `users`. Aturan "semua sesi di dalam jam buka" dimiliki [03-schedule-sessions](domains/03-schedule-sessions/spec.md#jam-buka-cabang-dan-horizon-sesi) dan sudah diterapkan aplikasi. Pengecualian boleh diubah atau dihapus selama tanggal belum lewat (aturan di data 02 §1.10). |
 | `session_delay_histories` | 03 Jadwal dan sesi | [03-schedule-sessions/data](domains/03-schedule-sessions/data.md#1-tabel-milik-domain) | Riwayat pasang, ubah, dan hapus jadwal mundur per sesi (tanpa hard delete); kolom hanya di data 03. Data domain sesi, bukan catatan aktivitas: tidak ikut pembersihan otomatis dan tidak dihapus permanen (aturan di data 03). |
-| `whatsapp_delivery_attempts` | 12 Service WhatsApp | [12-whatsapp-service/data](domains/12-whatsapp-service/data.md) | Satu baris per percobaan kirim OTP; merujuk `otp_challenges`. |
+| `whatsapp_delivery_attempts` | 12 Service WhatsApp | [12-whatsapp-service/data](domains/12-whatsapp-service/data.md) | Satu baris per hasil pesan WhatsApp: percobaan kirim OTP dari job (merujuk `otp_challenges`) dan hasil akhir tiap pesan dari laporan service (OTP maupun pemberitahuan, tanpa `otp_challenge_id`, nomor tujuan tersamar). |
 | `number_sequences` | Lintas domain | [Bagian 5 berkas ini](#5-transaksi--locking) | Satu-satunya tabel yang didefinisikan di berkas ini (pengecualian kepemilikan: [bagian 1](#pengecualian-kepemilikan-tabel-penomoran)). Dipakai nomor rekam medis pasien (`patients.medical_record_number`, tabel milik 01; format dan aturan di 06) dan nomor referensi pendaftaran (04). |
 | `cache` | Bawaan framework | Bagian 1 berkas ini | Tidak dimiliki domain. |
 | `cache_locks` | Bawaan framework | Bagian 1 berkas ini | Tidak dimiliki domain. |
@@ -135,7 +135,7 @@ Satu baris per tabel (50 tabel di aplikasi, termasuk lima tabel paket role dan i
 | `job_batches` | Bawaan framework | Bagian 1 berkas ini | Tidak dimiliki domain. |
 | `failed_jobs` | Bawaan framework | Bagian 1 berkas ini | Tidak dimiliki domain. |
 
-Service WhatsApp memiliki database sendiri (terpisah dari database aplikasi) dengan skema yang dimiliki [12-whatsapp-service/data](domains/12-whatsapp-service/data.md); tabelnya tidak termasuk dalam indeks ini. Database itu adalah aturan yang diputuskan dan belum ada di aplikasi (pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)).
+Service WhatsApp memiliki database sendiri (terpisah dari database aplikasi) dengan skema yang dimiliki [12-whatsapp-service/data](domains/12-whatsapp-service/data.md); tabelnya tidak termasuk dalam indeks ini. Skemanya dibuat service sendiri, bukan migrasi Laravel. Kode antreannya ada, tetapi belum menerima pesan dari aplikasi (pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)).
 
 ## 3. ERD ringkas lintas domain
 
@@ -158,7 +158,7 @@ erDiagram
     users ||--o{ consents : menyetujui
     consent_texts ||--o{ consents : "versi teks"
     users ||--o{ otp_challenges : meminta
-    otp_challenges ||--o{ whatsapp_delivery_attempts : "percobaan kirim"
+    otp_challenges |o--o{ whatsapp_delivery_attempts : "percobaan kirim (opsional)"
     users ||--o{ manual_password_resets : "kode manual"
 
     doctors ||--o{ practice_schedules : memiliki

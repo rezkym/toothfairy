@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: bagaimana aplikasi disiapkan dan dijalankan di tiap lingkungan, variabel `.env` apa yang ada (nama saja), dan apa yang wajib beres sebelum data nyata |
-| Sumber kebenaran | `docker-compose.yml`, `docker-compose.staging.yml`, `docker/staging/`, `docker/mysql/init/`, `whatsapp-service/Dockerfile`, `.github/workflows/tests.yml`, `.env.example`, `whatsapp-service/.env.example`, `config/`, `phpunit.xml`, `composer.json`, `package.json`, `.npmrc`, `routes/console.php`, `app/Providers/AppServiceProvider.php` |
+| Sumber kebenaran | `docker-compose.yml`, `docker-compose.staging.yml`, `docker/staging/`, `docker/mysql/init/`, `docker/mysql/whatsapp-database.sh`, `whatsapp-service/Dockerfile`, `.github/workflows/tests.yml`, `.env.example`, `whatsapp-service/.env.example`, `config/`, `phpunit.xml`, `composer.json`, `package.json`, `.npmrc`, `routes/console.php`, `app/Providers/AppServiceProvider.php` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | Berkas tambahan: [07-environments-docker-staging.md](07-environments-docker-staging.md), [07-environments-ci.md](07-environments-ci.md), [07-environments-env.md](07-environments-env.md), [07-environments-whatsapp.md](07-environments-whatsapp.md); [02-architecture.md](02-architecture.md) §Stack, §Queue, §Scheduler; [03-data-model.md](03-data-model.md) §Aturan DB umum; [04-security-privacy.md](04-security-privacy.md) §Secret, §Checklist; [05-code-style.md](05-code-style.md) §5 Node (whatsapp-service), §6 Larangan; [06-testing.md](06-testing.md) §CI, §Cara menjalankan; [08-roadmap-status.md](08-roadmap-status.md) §Yang ditunda; [09-open-items.md](09-open-items.md) §OQ; [domains/12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) |
 
@@ -16,7 +16,7 @@ Aturan penulisan: nilai `.env` (kata sandi, kunci, alamat) tidak pernah ditulis 
 | Lokal (development) | `local` | development, di container `toothfairy-mysql` (`docker-compose.yml:6`, `127.0.0.1:3306`) | `composer run dev` + service WhatsApp manual | berjalan | debug |
 | Testing (lokal dan CI) | `testing` (`phpunit.xml:28`) | `toothfairy_poli_gigi_testing` (`phpunit.xml:35`), MySQL | test ([06-testing.md](06-testing.md) §Cara menjalankan) | dipakai oleh test | tidak diatur |
 | Docker staging | `staging` | container `mysql` grup `toothfairy_staging`, host `127.0.0.1:3307` (`docker-compose.staging.yml:33`) | `docker compose -f docker-compose.staging.yml up -d --build` | berjalan | info |
-| CI GitHub | `testing` (dari `phpunit.xml`) | `toothfairy_poli_gigi_testing` di service `mysql:8.4` per job | `.github/workflows/tests.yml` | dipakai oleh test | tidak diatur |
+| CI GitHub | `testing` (dari `phpunit.xml`) | `toothfairy_poli_gigi_testing` di service `mysql:8.4` per job; job `cek` memakai `toothfairy_whatsapp_testing` untuk test service WhatsApp | `.github/workflows/tests.yml` | dipakai oleh test | tidak diatur |
 | Produksi | `production` | belum ditentukan (hosting belum dipilih; [OQ-14](09-open-items.md#oq-14)) | belum ada | tidak pernah | info |
 
 Level log per lingkungan ada di [07-environments-env.md](07-environments-env.md) §Log (baris `LOG_LEVEL`) dan cara cek di §Lokal ("Cek level log"). Aturan penjaga perilaku per `APP_ENV`: `AppServiceProvider.php:96–103` (lihat [07-environments-docker-staging.md](07-environments-docker-staging.md) "Beda staging dan production").
@@ -49,14 +49,14 @@ Daftar syarat keluaran pengembangan dan keadaannya:
 | Alat | Syarat/versi | Sumber |
 |---|---|---|
 | macOS | mesin pengembang; Windows/Linux tidak tercatat | `[VERIFIKASI]` tidak dicek ulang |
-| PHP | syarat `^8.3`; CI dan image staging memakai 8.5 | `composer.json:12`, `tests.yml:43`, `docker/staging/app.Dockerfile:11` |
-| Ekstensi PHP | `pdo_mysql`, `intl`, `zip`, `gd`, `bcmath`, `exif`, `pcntl`, `sockets` | `tests.yml:45`, `app.Dockerfile:15` |
-| Composer | 2 | `tests.yml:46` |
-| Node.js | 24 | `tests.yml:53`, `whatsapp-service/package.json:19` (`engines.node >=24`) |
-| npm | pengelola paket JS; kunci = `package-lock.json` (`npm ci` di CI dan Docker) | `tests.yml:63`, `app.Dockerfile:38` |
+| PHP | syarat `^8.3`; CI dan image staging memakai 8.5 | `composer.json:12`, `tests.yml:65`, `docker/staging/app.Dockerfile:11` |
+| Ekstensi PHP | `pdo_mysql`, `intl`, `zip`, `gd`, `bcmath`, `exif`, `pcntl`, `sockets` | `tests.yml:67`, `app.Dockerfile:15` |
+| Composer | 2 | `tests.yml:68` |
+| Node.js | 24 | `tests.yml:75`, `whatsapp-service/package.json:20` (`engines.node >=24`) |
+| npm | pengelola paket JS; kunci = `package-lock.json` (`npm ci` di CI dan Docker) | `tests.yml:85`, `app.Dockerfile:38` |
 | Docker + Compose v2 | menjalankan MySQL lokal dan grup staging | `docker-compose.yml:1`, `docker-compose.staging.yml:4` |
 | MySQL | 8.4 (image `mysql:8.4`), `utf8mb4_unicode_ci` | `docker-compose.yml:5,9–10` |
-| Playwright + Chromium | diunduh per mesin ke cache Playwright (bukan ke repo); wajib untuk test Browser | `package.json:62`, `tests.yml:347–350` |
+| Playwright + Chromium | diunduh per mesin ke cache Playwright (bukan ke repo); wajib untuk test Browser | `package.json:62`, `tests.yml:377–380` |
 | k6 (uji beban) | belum dipasang; dipasang setelah izin user; cara instal resmi `[VERIFIKASI]` | uji beban resmi ditunda: [08-roadmap-status.md](08-roadmap-status.md) §Yang ditunda |
 
 Versi yang tercatat di mesin pengembang terakhir: PHP 8.5.2, Composer 2.8.11, Laravel Installer 5.23.2, Node 24.19.0, npm 11.17.0, Docker 28.0.4 / Compose v2.34. `[VERIFIKASI]` angka ini belum diperiksa ulang pada mesin pengembang. Batas `composer.json` (`^8.3`) lebih longgar dari versi yang dipakai CI (8.5); versi mesin lokal tidak dikunci oleh repo.
@@ -65,14 +65,14 @@ Versi yang tercatat di mesin pengembang terakhir: PHP 8.5.2, Composer 2.8.11, La
 
 ### Aturan instalasi paket
 
-- `.npmrc` di akar repo berisi satu baris `ignore-scripts=true` (`.npmrc:1`): skrip install paket npm tidak dijalankan. Akibatnya `npm ci` tidak mengunduh browser; Chromium dipasang sendiri dengan `npx playwright install` (CI: `npx playwright install --with-deps chromium`, `tests.yml:349–350`).
-- `whatsapp-service/.npmrc` tidak ada. Paket service dipasang dengan `--ignore-scripts` eksplisit: `npm --prefix whatsapp-service ci --ignore-scripts` (`tests.yml:70`) dan `npm ci --omit=dev --ignore-scripts` (`whatsapp-service/Dockerfile:9`). `[VERIFIKASI]` apakah npm membaca `.npmrc` akar untuk perintah yang dijalankan di dalam `whatsapp-service/`: komentar `tests.yml:67–68` menyatakan tidak, komentar `whatsapp-service/Dockerfile:7` menyebut sama dengan development; belum diuji.
+- `.npmrc` di akar repo berisi satu baris `ignore-scripts=true` (`.npmrc:1`): skrip install paket npm tidak dijalankan. Akibatnya `npm ci` tidak mengunduh browser; Chromium dipasang sendiri dengan `npx playwright install` (CI: `npx playwright install --with-deps chromium`, `tests.yml:379–380`).
+- `whatsapp-service/.npmrc` tidak ada. Paket service dipasang dengan `--ignore-scripts` eksplisit: `npm --prefix whatsapp-service ci --ignore-scripts` (`tests.yml:92`) dan `npm ci --omit=dev --ignore-scripts` (`whatsapp-service/Dockerfile:9`). `[VERIFIKASI]` apakah npm membaca `.npmrc` akar untuk perintah yang dijalankan di dalam `whatsapp-service/`: komentar `tests.yml:89–90` menyatakan tidak, komentar `whatsapp-service/Dockerfile:7` menyebut sama dengan development; belum diuji.
 - Larangan menambah paket tanpa persetujuan dan memaksa instalasi: [05-code-style.md](05-code-style.md) §6 Larangan.
 - Paket Composer dipasang dengan `composer install`; memaksa instalasi (`--ignore-platform-reqs`) dilarang.
 
 ### Inventaris paket langsung
 
-Sumber: `composer.json:11–37`, `package.json:14–73`, `whatsapp-service/package.json:10–17`. Tabel ini hanya mencatat nama dan fungsi; ringkasan stack ada di [02-architecture.md](02-architecture.md) §Stack. Pemakai paket dicari di `app/`, `tests/`, `config/`, `routes/`, `database/`, `resources/`, dan `bootstrap/` serta berkas konfigurasi akar; paket yang hanya muncul di manifest ditulis demikian. Pencopotan tetap pekerjaan terpisah (§Hal terbuka).
+Sumber: `composer.json:11–37`, `package.json:14–73`, `whatsapp-service/package.json:10–18`. Tabel ini hanya mencatat nama dan fungsi; ringkasan stack ada di [02-architecture.md](02-architecture.md) §Stack. Pemakai paket dicari di `app/`, `tests/`, `config/`, `routes/`, `database/`, `resources/`, dan `bootstrap/` serta berkas konfigurasi akar; paket yang hanya muncul di manifest ditulis demikian. Pencopotan tetap pekerjaan terpisah (§Hal terbuka).
 
 | Kelompok | Paket | Fungsi |
 |---|---|---|
@@ -91,7 +91,7 @@ Sumber: `composer.json:11–37`, `package.json:14–73`, `whatsapp-service/packa
 | npm, dev | `vite-plus`, `@laravel/vite-plugin-wayfinder`, `@rolldown/plugin-babel`, `babel-plugin-react-compiler`, `@testing-library/react`, `jsdom`, `playwright`, `@types/node` | build/lint/test (`vp`), generator route, React Compiler, test komponen, Playwright |
 | npm, `optionalDependencies` | `@rollup/rollup-linux-x64-gnu` dan `@rollup/rollup-win32-x64-msvc` dikunci tepat 4.9.5; `@tailwindcss/oxide-*`, `lightningcss-*` (linux-x64-gnu, win32-x64-msvc); `@laravel/multiplex` | biner per platform. Alasan kunci versi Rollup 4.9.5 tidak tertulis di kode maupun dokumen `[VERIFIKASI]`; usulan pencopotan pin menunggu bukti kebutuhan lintas platform (pekerjaan terpisah). `@laravel/multiplex` tidak ada pemakai di kode repo selain manifest (`package.json:66`); fungsinya `[VERIFIKASI]` |
 | `whatsapp-service` | `@whiskeysockets/baileys` 7.0.1 (tepat), `qrcode` 1.5.4 (tepat); dev `typescript` 5.9.3, `@types/node` 24.19.2 | sambungan WhatsApp, gambar QR, tipe |
-| `whatsapp-service` (disetujui, belum dipasang) | `mysql2`, hanya di `whatsapp-service/`; versi `[VERIFIKASI saat tiket]` | penyambung MySQL untuk database dan antrean service ([domains/12-whatsapp-service/data.md](domains/12-whatsapp-service/data.md)) |
+| `whatsapp-service` | `mysql2` 3.26.6 (tepat), hanya di `whatsapp-service/` | penyambung MySQL untuk database dan antrean service ([domains/12-whatsapp-service/data.md](domains/12-whatsapp-service/data.md)) |
 
 Pencopotan paket yang tidak terpakai, identitas proyek di manifest, dan perapian lain ada di §Hal terbuka (pekerjaan kode terpisah).
 
@@ -154,7 +154,7 @@ Keunikan label kondisi gigi tanpa membedakan huruf besar/kecil bergantung pada c
 | Lokal | server `--collation-server=utf8mb4_unicode_ci` (`docker-compose.yml:10`); kolom dari `config/database.php:57,77` (`DB_COLLATION`, bawaan `utf8mb4_unicode_ci`) | `[VERIFIKASI]` collation aktual belum dicek |
 | Testing lokal | `01-create-testing-database.sql` (database dibuat `utf8mb4_unicode_ci`) | `[VERIFIKASI]` |
 | Docker staging | `--collation-server=utf8mb4_unicode_ci` (`docker-compose.staging.yml:31`) | `[VERIFIKASI]` |
-| CI | langkah "Samakan collation database uji": `ALTER DATABASE … utf8mb4_unicode_ci` (`tests.yml:190–195`, `:333–338`), karena service container GitHub tidak menerima argumen server | `[VERIFIKASI]` |
+| CI | langkah "Samakan collation database uji": `ALTER DATABASE … utf8mb4_unicode_ci` (`tests.yml:220–225`, `:363–368`), karena service container GitHub tidak menerima argumen server | `[VERIFIKASI]` |
 | Produksi | belum ada; wajib `utf8mb4` dengan collation tak peka huruf, atau `DB_COLLATION` diatur sama | wajib dicek sebelum data nyata |
 
 Pemeriksaan (baca-saja; kueri ini ditulis untuk dokumen ini dan `[VERIFIKASI]` belum dijalankan):
@@ -175,7 +175,7 @@ Level log per lingkungan: lokal `debug`, staging `info`, produksi `info`. Seluru
 
 ### WhatsApp di lokal
 
-Service WhatsApp dinyalakan manual dengan `npm --prefix whatsapp-service run start` dan tidak ikut `composer run dev`. Keadaan kode service, perintah kunci bersama `php artisan app:whatsapp-setup`, hasil uji koneksi nyata, rancangan database service per lingkungan, dan panduan scan QR untuk nomor utama dan nomor cabang ada di [07-environments-whatsapp.md](07-environments-whatsapp.md). Variabel service: [07-environments-env.md](07-environments-env.md) §WhatsApp.
+Service WhatsApp dinyalakan manual dengan `npm --prefix whatsapp-service run start` dan tidak ikut `composer run dev`. Keadaan kode service, perintah kunci bersama `php artisan app:whatsapp-setup`, hasil uji koneksi nyata, langkah pemasangan database service per lingkungan (wajib, tanpa itu service menolak menyala), dan panduan scan QR untuk nomor utama dan nomor cabang ada di [07-environments-whatsapp.md](07-environments-whatsapp.md). Variabel service: [07-environments-env.md](07-environments-env.md) §WhatsApp.
 
 ### Test dan pembatasan di Mac
 
@@ -185,7 +185,7 @@ Variabel environment mengalahkan `.env`: nilai yang sudah ada di environment pro
 
 ## Docker staging
 
-Satu grup Compose `toothfairy_staging` (`name: toothfairy_staging`, `docker-compose.staging.yml:4`) di laptop, berdampingan dengan development; `docker-compose.yml` dan `toothfairy-mysql` tidak berubah. Mode mirip produksi: `APP_ENV=staging`, `APP_DEBUG=false`, tanpa HTTPS (HTTP hanya untuk akses lokal, NFR-10). Enam container: `mysql` (`127.0.0.1:3307`), `app`, `web` (`127.0.0.1:8080`), `queue`, `scheduler`, `whatsapp`; port lain tidak dibuka ke laptop. Seeder demo berjalan di staging; level log `info`.
+Satu grup Compose `toothfairy_staging` (`name: toothfairy_staging`, `docker-compose.staging.yml:4`) di laptop, berdampingan dengan development; `docker-compose.yml` dan `toothfairy-mysql` tidak berubah. Mode mirip produksi: `APP_ENV=staging`, `APP_DEBUG=false`, tanpa HTTPS (HTTP hanya untuk akses lokal, NFR-10). Enam container: `mysql` (`127.0.0.1:3307`), `app`, `web` (`127.0.0.1:8080`), `queue`, `scheduler`, `whatsapp`; port lain tidak dibuka ke laptop. Seeder demo berjalan di staging; level log `info`. Container `whatsapp` memakai berkas env sendiri `whatsapp-service/.env.staging` yang harus ada sebelum perintah `docker compose` apa pun dijalankan; langkahnya di [07-environments-whatsapp.md](07-environments-whatsapp.md) §Langkah pemasangan.
 
 Isi lengkap ada di [07-environments-docker-staging.md](07-environments-docker-staging.md): §Container, §Berkas dan isi image, §Menjalankan dari nol, §Beda staging dan production, §Variabel `.env.staging`.
 
@@ -214,6 +214,7 @@ Belum ada lingkungan produksi; hosting belum dipilih ([OQ-14](09-open-items.md#o
 - Pengaman: `DB::prohibitDestructiveCommands` aktif hanya di production (`AppServiceProvider.php:98–100`).
 - Proses yang harus berjalan terus: queue worker `php artisan queue:work --queue=otp,default` dan scheduler `php artisan schedule:work` (contoh susunan di [07-environments-docker-staging.md](07-environments-docker-staging.md) §Container); service WhatsApp sebagai proses terpisah.
 - Collation database produksi tidak peka huruf besar/kecil (§Lokal, "Cek collation database").
+- Alamat penerima laporan WhatsApp `/internal/whatsapp/events` wajib tidak terjangkau dari internet dan hanya dapat dicapai service WhatsApp (jaringan internal atau aturan perantara yang menolak jalur `/internal/` dari luar, termasuk lewat `/index.php/…`). Alamat laporan (`WHATSAPP_CALLBACK_URL`) diatur sendiri di dev-staging dan produksi; contoh di staging Docker: [07-environments-docker-staging.md](07-environments-docker-staging.md) §nginx.
 
 ### Alamat asli pengunjung di belakang perantara
 
@@ -287,6 +288,8 @@ Format: `D-xx — alasan satu kalimat`. Bagian ini mencegah aturan yang sengaja 
 - D-461 — bind service WhatsApp bawaan `127.0.0.1` diatur `HOST`, staging `0.0.0.0` di jaringan container tanpa publikasi port, HMAC tetap; alasan: container `app` harus bisa memanggil service tanpa membukanya ke laptop.
 - D-207, DL-58 — `app:whatsapp-setup` membuat kunci bersama di dua berkas tanpa menampilkan nilainya, service dinyalakan manual; alasan: pengisian manual di dua berkas rawan berbeda.
 - D-483 — service WhatsApp punya antrean dan database sendiri di MySQL yang sama, satu per lingkungan; paket penyambung MySQL baru disetujui (`mysql2`, D-704); alasan: idempotensi dan antrean tahan restart.
+- D-736 — database service WhatsApp bernama `toothfairy_whatsapp` (lokal), `toothfairy_whatsapp_testing` (test), dan `toothfairy_whatsapp_staging` (staging) dengan akun `toothfairy_whatsapp` dan variabel `WHATSAPP_DB_HOST`, `WHATSAPP_DB_PORT`, `WHATSAPP_DB_DATABASE`, `WHATSAPP_DB_USERNAME`, `WHATSAPP_DB_PASSWORD`; alasan: test tidak boleh menyentuh database development dan akun service hanya berhak pada database WhatsApp (D-483).
+- D-738 — database dan akun service WhatsApp dibuat satu skrip manual yang aman diulang, `docker/mysql/whatsapp-database.sh`, dijalankan di container MySQL; alasan: berkas init MySQL hanya berjalan di volume kosong, sedangkan laptop dan staging yang sudah ada memakai volume berisi.
 - D-481, D-484 — nomor utama dan nomor per cabang, sesi disimpan lokal tanpa cadangan, tanpa panduan darurat bila nomor diblokir; alasan: keputusan user (risiko diterima).
 - D-196 (f) — skrip install tidak dijalankan lewat `.npmrc` akar `ignore-scripts=true`; alasan tidak tertulis di sumber.
 
@@ -316,5 +319,5 @@ Tidak ada OQ lama yang dimiliki dokumen ini selain yang dirujuk di sini; daftar 
 - [OQ-14](09-open-items.md#oq-14) (hosting dan akses publik belum dipilih), [OQ-10](09-open-items.md#oq-10) (kebijakan penghapusan data nyata), [OQ-18](09-open-items.md#oq-18) (telaah hukum teks persetujuan): ditautkan dari §Produksi.
 - [OQ-139](09-open-items.md#oq-139): prosedur cadangan produksi (lampiran pasien dan database MySQL: cakupan, frekuensi, tempat penyimpanan, uji pulih).
 - Cara mengganti teks persetujuan versi 1 sebelum data nyata: hal terbuka milik domain 11, [OQ-138](09-open-items.md#oq-138), [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md) §8 Hal terbuka (telaah hukum tetap [OQ-18](09-open-items.md#oq-18)).
-- `[VERIFIKASI]` yang masih terbuka (tersebar di dokumen ini dan berkas tambahannya): versi alat di mesin pengembang, collation aktual tiap lingkungan, level log efektif, `.npmrc` akar untuk perintah di `whatsapp-service/`, pembaca `BCRYPT_ROUNDS` dan `BROADCAST_CONNECTION`, nama database dan variabel service WhatsApp, hasil uji koneksi nyata pada commit ini.
+- `[VERIFIKASI]` yang masih terbuka (tersebar di dokumen ini dan berkas tambahannya): versi alat di mesin pengembang, collation aktual tiap lingkungan, level log efektif, `.npmrc` akar untuk perintah di `whatsapp-service/`, pembaca `BCRYPT_ROUNDS` dan `BROADCAST_CONNECTION`, hasil uji koneksi nyata pada commit ini.
 - Pekerjaan kode terpisah yang terkait dokumen ini (bukan hal terbuka; dicatat di [09-open-items.md](09-open-items.md)): copot paket tak terpakai dan pin Rollup bila tidak dibutuhkan; copot `laravel/chisel` dan selaraskan lockfile; hapus command `inspire`; betulkan komentar PHPStan di workflow; hapus entri `.gitattributes` usang; tetapkan identitas proyek di `composer.json` dan `package-lock.json` serta tinjau langkah SQLite di `post-create-project-cmd` (`composer.json:94–98`) (lockfile npm masih bernama `feature-m12a`, `package-lock.json:2`); database dan variabel service WhatsApp; hapus nama "Laravel" ganda di `resources/views/app.blade.php`; isi ulang database setelah aturan jadwal dan pendaftaran baru diterapkan.

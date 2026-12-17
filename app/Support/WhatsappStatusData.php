@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\WhatsappConnectionState;
 use App\Enums\WhatsappDeliveryState;
+use App\Enums\WhatsappMessageKind;
 use App\Integrations\WhatsappAccount;
 use App\Models\WhatsappDeliveryAttempt;
 use Illuminate\Support\Carbon;
@@ -60,6 +61,7 @@ class WhatsappStatusData
     public function deliveryFailures(): array
     {
         $row = WhatsappDeliveryAttempt::query()
+            ->where('kind', WhatsappMessageKind::Otp)
             ->whereIn('delivery_state', [WhatsappDeliveryState::Failed, WhatsappDeliveryState::ConnectionDisconnected])
             ->where('created_at', '>=', now()->subHours(self::FAILURE_WINDOW_HOURS))
             ->selectRaw('count(*) as failure_count, max(created_at) as last_failed_at')

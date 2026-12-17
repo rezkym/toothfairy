@@ -149,7 +149,7 @@ Keterangan tambahan per kelas:
 
 **Keadaan kode sekarang** (belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md) §OQ):
 
-- Layanan WhatsApp hanya melayani OTP, pairing, dan health: empat rute di `whatsapp-service/src/server.ts:27-34`; klien Laravel `app/Integrations/WhatsappServiceClient.php` hanya punya `sendOtp` (baris 35-50), `health`, `status`, `pairingQr`, `resetPairing`; satu-satunya job kirim adalah `app/Jobs/SendPasswordResetOtp.php`.
+- Layanan WhatsApp sudah punya rute antrean dan rute sesi (`whatsapp-service/src/queue-routes.ts`, `whatsapp-service/src/session-routes.ts`), tetapi aplikasi masih hanya memakai empat rute lama untuk OTP, pairing, dan health (`whatsapp-service/src/server.ts:43-50`); klien Laravel `app/Integrations/WhatsappServiceClient.php` hanya punya `sendOtp` (baris 35-50), `health`, `status`, `pairingQr`, `resetPairing`; satu-satunya job kirim adalah `app/Jobs/SendPasswordResetOtp.php`.
 - Tidak ada kelas Notification berkanal WhatsApp dan tidak ada pop-up konfirmasi di halaman petugas.
 - Perubahan dan pembatalan sesi melewati pasien tanpa akun tanpa pemberitahuan apa pun (`app/Actions/Schedules/SaveSession.php:319-323`, `app/Actions/Appointments/CancelSessionAppointments.php:68-69`).
 - Tidak ada pemeriksaan terjadwal status WhatsApp: `routes/console.php:14-18` tidak punya jadwal untuk itu.
