@@ -81,9 +81,11 @@ type PendingFocus = { appointmentId: number } | 'called' | 'reorder' | null;
 
 /**
  * Ruang tetap di atas tabel (keputusan user 23 Nov 2026, D-158): polling memunculkan/menghilangkan alasan "Panggil
- * berikutnya", alasan tombol "Jadwal mundur", dan tombol "Atur urutan", dan tinggi total di atas tabel tidak boleh berubah. Alasan terpanjang
- * "Panggil berikutnya" (teks server `queue.another_in_service`) paling banyak tiga baris; alasan jadwal mundur yang tampil bersamanya hanya satu baris
- * (`no_patient` bersama `no_waiting`) [D-715]; tombol memakai tinggi kontrol kit (44px ponsel, 40px md).
+ * berikutnya", alasan tombol "Jadwal mundur", dan tombol "Atur urutan", dan tinggi total di atas tabel tidak boleh berubah. Alasan "Panggil
+ * berikutnya" paling banyak tiga baris (`queue.another_in_service`); alasan "Jadwal mundur" paling banyak dua baris dan datang bersama alasan
+ * "Panggil berikutnya" satu baris (`queue.no_waiting`), jadi totalnya paling banyak tiga baris. Gabungan yang lebih panjang hanya terjadi bila halaman
+ * dibiarkan terbuka melewati hari sesi sementara masih ada pasien Sedang Diperiksa, dan tidak diberi ruang tambahan [D-715]; tombol memakai tinggi
+ * kontrol kit (44px ponsel, 40px md).
  */
 const CALL_NEXT_REASON_SLOT = 'min-h-[3lh] text-sm md:max-w-xs md:text-right';
 const REORDER_START_SLOT = 'min-h-11 w-full md:min-h-10 md:w-auto';
