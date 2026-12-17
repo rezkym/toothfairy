@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vite-plus/test';
 import { toDisplay, toTyped, toValue } from '@/lib/time-input-text';
 
 // Karakterisasi (06-testing.md §Refaktor tanpa perubahan perilaku): fungsi-fungsi ini dipindah dari `components/time-input.tsx` tanpa mengubah
-// perilaku, jadi test ini sudah hijau sebelum dan sesudah pemindahan dan bukan bukti merah → hijau. Harapannya diambil dari
-// design/04-components/01-buttons-forms.md §9 (Isian tanggal dan jam di formulir), D-766, dan D-767, bukan dari keluaran kode.
+// perilaku. Perilaku sebelum dan sesudah pemindahan dijaga `components/time-input.test.tsx`; berkas ini adalah test karakterisasi fungsi yang
+// dipindah, jadi bukan bukti merah → hijau. Harapannya diambil dari design/04-components/01-buttons-forms.md §9 (Isian tanggal dan jam di
+// formulir), D-766, dan D-767, bukan dari keluaran kode.
 
 describe('toDisplay (D-766)', () => {
     it.each([
@@ -36,15 +37,6 @@ describe('toValue (D-766, D-767)', () => {
     });
 });
 
-function typed(
-    raw: string,
-    caret: number,
-    previous: string,
-    inputType: string,
-) {
-    return toTyped(raw, caret, previous, inputType);
-}
-
 describe('toTyped: menyisipkan (D-766, D-767)', () => {
     it.each([
         ['8', 1, '08.', 3],
@@ -61,7 +53,7 @@ describe('toTyped: menyisipkan (D-766, D-767)', () => {
     ])(
         'raw "%s" dengan kursor %i menjadi "%s" dan kursor %i',
         (raw, caret, text, expectedCaret) => {
-            expect(typed(raw, caret, '', 'insertText')).toEqual({
+            expect(toTyped(raw, caret, '', 'insertText')).toEqual({
                 text,
                 caret: expectedCaret,
             });
@@ -69,7 +61,7 @@ describe('toTyped: menyisipkan (D-766, D-767)', () => {
     );
 
     it('angka jam kedua di depan titik memindahkan kursor ke belakang titik: "0|.30" + 9 menjadi "09.|30"', () => {
-        expect(typed('09.30', 2, '0.30', 'insertText')).toEqual({
+        expect(toTyped('09.30', 2, '0.30', 'insertText')).toEqual({
             text: '09.30',
             caret: 3,
         });
@@ -82,7 +74,7 @@ describe('toTyped: menyisipkan (D-766, D-767)', () => {
     ])(
         'perubahan lewat program (tempel atau fill, tanpa inputType) "%s" menjadi "%s"',
         (raw, text, caret) => {
-            expect(typed(raw, raw.length, '', '')).toEqual({ text, caret });
+            expect(toTyped(raw, raw.length, '', '')).toEqual({ text, caret });
         },
     );
 });
@@ -97,7 +89,7 @@ describe('toTyped: Backspace (D-767)', () => {
         'Backspace di belakang titik (raw "%s", kursor %i, teks semula "%s") menjadi "%s"',
         (raw, caret, previous, text, expectedCaret) => {
             expect(
-                typed(raw, caret, previous, 'deleteContentBackward'),
+                toTyped(raw, caret, previous, 'deleteContentBackward'),
             ).toEqual({ text, caret: expectedCaret });
         },
     );
@@ -109,7 +101,7 @@ describe('toTyped: Backspace (D-767)', () => {
         'Backspace di tempat lain (raw "%s", kursor %i, teks semula "%s") menjadi "%s" tanpa nol baru dan kursor tetap',
         (raw, caret, previous, text, expectedCaret) => {
             expect(
-                typed(raw, caret, previous, 'deleteContentBackward'),
+                toTyped(raw, caret, previous, 'deleteContentBackward'),
             ).toEqual({ text, caret: expectedCaret });
         },
     );
@@ -125,14 +117,14 @@ describe('toTyped: Delete maju di depan titik (D-767)', () => {
     ])(
         'Delete di depan titik (raw "%s", kursor %i) tidak mengubah teks semula "%s" dan kursor tetap',
         (raw, caret, previous) => {
-            expect(typed(raw, caret, previous, 'deleteContentForward')).toEqual(
-                { text: previous, caret },
-            );
+            expect(
+                toTyped(raw, caret, previous, 'deleteContentForward'),
+            ).toEqual({ text: previous, caret });
         },
     );
 
     it('Delete di depan angka biasa menghapus angka itu', () => {
-        expect(typed('08.0', 3, '08.30', 'deleteContentForward')).toEqual({
+        expect(toTyped('08.0', 3, '08.30', 'deleteContentForward')).toEqual({
             text: '08.0',
             caret: 3,
         });
@@ -148,7 +140,7 @@ describe('toTyped: menghapus seleksi (D-767)', () => {
         'menghapus seleksi (raw "%s", kursor %i, teks semula "%s") menjadi "%s"',
         (raw, caret, previous, text, expectedCaret) => {
             expect(
-                typed(raw, caret, previous, 'deleteContentBackward'),
+                toTyped(raw, caret, previous, 'deleteContentBackward'),
             ).toEqual({ text, caret: expectedCaret });
         },
     );

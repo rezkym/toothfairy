@@ -110,6 +110,23 @@ it('D-767: tombol sungguhan di Chrome en-US — angka pertama 3-9 menjadi 08., B
         ->keys('#start_time', ['Backspace', '8', 'Period', 'Shift+Semicolon'])
         ->assertValue('#start_time', '08.')
         ->assertScript(FTI_CARET, '3:3')
+        // Penjaga hijau (bukan bukti merah): Delete di depan titik tidak mengubah teks dan kursor ("0|.30"), lalu seleksi ".30"
+        // dihapus dengan Backspace sehingga kursor berada di belakang titik dan "45" menjadi "08.45".
+        ->keys('#start_time', ['3', '0', 'ArrowLeft', 'ArrowLeft', 'Backspace'])
+        ->assertValue('#start_time', '0.30')
+        ->assertScript(FTI_CARET, '1:1')
+        ->keys('#start_time', ['Delete'])
+        ->assertValue('#start_time', '0.30')
+        ->assertScript(FTI_CARET, '1:1')
+        ->keys('#start_time', ['8', 'ArrowLeft', 'Shift+ArrowRight', 'Shift+ArrowRight', 'Shift+ArrowRight'])
+        ->assertValue('#start_time', '08.30')
+        ->assertScript(FTI_CARET, '2:5')
+        ->keys('#start_time', ['Backspace'])
+        ->assertValue('#start_time', '08.')
+        ->assertScript(FTI_CARET, '3:3')
+        ->keys('#start_time', ['4', '5'])
+        ->assertValue('#start_time', '08.45')
+        ->assertScript(FTI_CARET, '5:5')
         ->assertScript(FTI_NO_MERIDIEM, true)
         ->assertNoJavaScriptErrors();
 });

@@ -160,12 +160,12 @@ export function toTyped(
     previous: string,
     inputType: string,
 ): Typed {
-    const unchanged =
+    const separatorEdit =
         backspaceBehindSeparator(raw, caret, previous, inputType) ??
         deleteForwardOfSeparator(raw, caret, previous, inputType);
 
-    if (unchanged) {
-        return unchanged;
+    if (separatorEdit) {
+        return separatorEdit;
     }
 
     const cleaned = sanitize(raw, caret);
