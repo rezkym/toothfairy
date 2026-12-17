@@ -45,3 +45,26 @@ it('D-50/D-150: hasil selalu UTC walau input memakai zona cabang, tanpa mengubah
         ->and($startsAt->timezoneName)->toBe('Asia/Jakarta')
         ->and($approvedAt->format('H:i:s'))->toBe('08:20:00');
 });
+
+/** domains/05-queue/spec.md §Evaluasi Terlambat dalam aplikasi, D-521, D-780: batas = max(starts_at, approved_at) + menit jadwal mundur + toleransi. */
+it('D-521, D-780: disetujui sebelum sesi → batas = mulai sesi + menit jadwal mundur + toleransi (09.00 WIB + 40 + 15 = 09.55 WIB)', function () {
+    $startsAt = CarbonImmutable::parse('2036-11-10 02:00:00', 'UTC');
+    $approvedAt = CarbonImmutable::parse('2036-11-09 10:00:00', 'UTC');
+
+    expect(ClinicClock::lateDeadline($startsAt, $approvedAt, 15, 40)->format('Y-m-d H:i:s'))->toBe('2036-11-10 02:55:00');
+});
+
+it('D-521, D-780: disetujui saat sesi berjalan → batas = waktu persetujuan + menit jadwal mundur + toleransi (09.20 WIB + 40 + 15 = 10.15 WIB)', function () {
+    $startsAt = CarbonImmutable::parse('2036-11-10 02:00:00', 'UTC');
+    $approvedAt = CarbonImmutable::parse('2036-11-10 02:20:00', 'UTC');
+
+    expect(ClinicClock::lateDeadline($startsAt, $approvedAt, 15, 40)->format('Y-m-d H:i:s'))->toBe('2036-11-10 03:15:00');
+});
+
+it('D-780: menit jadwal mundur 0 sama dengan tanpa argumen keempat', function () {
+    $startsAt = CarbonImmutable::parse('2036-11-10 02:00:00', 'UTC');
+    $approvedAt = CarbonImmutable::parse('2036-11-09 10:00:00', 'UTC');
+
+    expect(ClinicClock::lateDeadline($startsAt, $approvedAt, 15, 0)->format('Y-m-d H:i:s'))->toBe('2036-11-10 02:15:00')
+        ->and(ClinicClock::lateDeadline($startsAt, $approvedAt, 15)->format('Y-m-d H:i:s'))->toBe('2036-11-10 02:15:00');
+});

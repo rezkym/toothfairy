@@ -130,7 +130,7 @@ SCHED-01 dan SCHED-02 milik [Organisasi](../02-access-organization/spec.md#3-keb
 
 ### Jadwal umum
 
-- Jadwal umum memakai tanggal lokal cabang, menyediakan pilihan praktik aktif dan tidak menampilkan identitas pasien. Ringkasan publik hanya boleh membaca. Saat ini controller ringkasan dapat menandai Terlambat. Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Kontrak endpoint dimiliki [Antrean](../05-queue/backend.md).
+- Jadwal umum memakai tanggal lokal cabang, menyediakan pilihan praktik aktif dan tidak menampilkan identitas pasien. Ringkasan publik hanya boleh membaca. Kontrak endpoint dimiliki [Antrean](../05-queue/backend.md).
 ### Toleransi pasien terlambat
 
 - Toleransi pasien terlambat ([istilah](#6-istilah--enum)) adalah satu nilai pada dokter yang berlaku untuk semua cabang praktiknya (BR-09). Nilainya dipakai [Antrean](../05-queue/spec.md#evaluasi-terlambat-dalam-aplikasi) untuk menandai pasien Terlambat. Jadwal menampilkan perubahan terakhir bila tersedia.
@@ -150,7 +150,7 @@ SCHED-01 dan SCHED-02 milik [Organisasi](../02-access-organization/spec.md#3-keb
 - Jadwal mundur tidak memindahkan, membatalkan, atau mengubah urutan pendaftaran apa pun, dan tidak mengubah jam, kuota, atau status sesi.
 - Jam mulai praktik sebenarnya diisi Panggil pertama pada sesi itu dan sama dengan waktu mulai kunjungan pasien tersebut ([istilah](#6-istilah--enum)).
 - Pemakainya dimiliki domain lain dan hanya ditautkan di sini. Batas Terlambat pasien yang memakai menit jadwal mundur, tombol, dialog, dan tampilan di halaman antrean dimiliki [Antrean](../05-queue/spec.md). Pemberitahuan WhatsApp “jadwal mundur” dimiliki [Pemberitahuan](../09-notifications/spec.md). Empat angka keterlambatan di laporan dan ekspor dimiliki [Laporan dan audit](../10-reports-audit/spec.md).
-- Tombol, dialog, dan tampilan jadwal mundur di layar sudah ada: halaman antrean petugas, kartu pasien, kartu sesi jadwal publik dan halaman mendaftar, serta kalender asisten (PK-30, D-715, D-716, D-717). Bagian yang belum ada di aplikasi: batas Terlambat masih hanya memakai jam mulai sesi dan toleransi (`ClinicClock.php:32–38`) dan pemberitahuan WhatsApp. Pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+- Tombol, dialog, dan tampilan jadwal mundur di layar sudah ada: halaman antrean petugas, kartu pasien, kartu sesi jadwal publik dan halaman mendaftar, serta kalender asisten (PK-30, D-715, D-716, D-717). Bagian yang belum ada di aplikasi: pemberitahuan WhatsApp. Pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
 ### Jam praktik hari itu
 

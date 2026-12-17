@@ -20,6 +20,7 @@ import type {
     QueueSession,
     QueueSessionOption,
 } from '@/components/queue/queue-options';
+import { QueuePastHoursBar } from '@/components/queue/queue-past-hours-bar';
 import { QueueReorderPanel } from '@/components/queue/queue-reorder-panel';
 import { QueueTable } from '@/components/queue/queue-table';
 import { RemoveSessionDelayDialog } from '@/components/queue/remove-session-delay-dialog';
@@ -547,6 +548,13 @@ export default function QueueShow({
                         </Select>
                     </div>
                 )}
+
+                {session !== null &&
+                    session.past_hours_unserved_count !== null && (
+                        <QueuePastHoursBar
+                            count={session.past_hours_unserved_count}
+                        />
+                    )}
 
                 {/* Kartu angka (design/04-components/02-cards-alerts-badges.md §5): 4 kolom ≥768px, 2×2 ponsel. */}
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

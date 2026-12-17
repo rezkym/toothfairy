@@ -710,3 +710,108 @@ describe('AppointmentDetailPanel: tata letak sempit (V4 T4, T5)', () => {
         expect(doctorBox.className).toContain('sm:col-span-2');
     });
 });
+
+// Harapan D-784 (domains/08-assistant-calendar/spec.md §7), domains/08-assistant-calendar/ui-panels.md §3.10: di kotak "Sesi", di bawah baris jadwal mundur (atau di
+// bawah tanggal bila tanpa jadwal mundur), "Melewati jam praktik, N pasien belum dilayani" dengan ikon `TimerOff` 16px aria-hidden, 14px/500
+// `--warning-foreground`, boleh membungkus, bukan Badge dan bukan tombol. Tanda mengikuti sesinya, bukan status pendaftaran yang dibuka, jadi tampil
+// juga pada pendaftaran Menunggu Persetujuan.
+describe('AppointmentDetailPanel: penanda melewati jam praktik (D-784)', () => {
+    const TEXT = 'Melewati jam praktik, 3 pasien belum dilayani';
+    const row = () =>
+        document.querySelector<HTMLElement>(
+            '[data-test="appointment-detail-session-past-hours"]',
+        );
+
+    function expectRowLook(element: HTMLElement): void {
+        expect(element.textContent).toBe(TEXT);
+
+        for (const name of [
+            'mt-1',
+            'flex',
+            'items-start',
+            'gap-1.5',
+            'text-sm',
+            'font-medium',
+            'text-warning-foreground',
+        ]) {
+            expect(element.className).toContain(name);
+        }
+
+        expect(element.className).not.toContain('whitespace-nowrap');
+        expect(element.getAttribute('data-slot')).toBeNull();
+        expect(element.querySelector('[data-slot="badge"]')).toBeNull();
+        expect(element.closest('button, a')).toBeNull();
+
+        const icon = element.querySelector('svg');
+
+        expect(icon?.getAttribute('aria-hidden')).toBe('true');
+        expect(icon?.getAttribute('class')).toContain('size-4');
+        expect(icon?.getAttribute('class')).toContain('lucide-timer-off');
+    }
+
+    it('D1: dengan jadwal mundur — baris tepat sesudah baris jadwal mundur di kotak Sesi, ikon 16px', async () => {
+        detail = detailFixture({
+            session_delay_minutes: 40,
+            session_past_hours_unserved_count: 3,
+        });
+        await openDetail();
+
+        const delay = document.querySelector<HTMLElement>(
+            '[data-test="appointment-detail-session-delay"]',
+        ) as HTMLElement;
+        const line = row() as HTMLElement;
+
+        expect(line).not.toBeNull();
+        expectRowLook(line);
+        expect(delay.nextElementSibling).toBe(line);
+        expect(line.parentElement?.textContent).toContain('08.00–12.00 WIB');
+    });
+
+    it('D2: tanpa jadwal mundur — baris tepat sesudah tanggal', async () => {
+        detail = detailFixture({ session_past_hours_unserved_count: 3 });
+        await openDetail();
+
+        const panel = panelElement('detail') as HTMLElement;
+        const date = within(panel).getByText(/Senin, 30 November 2026/);
+        const line = row() as HTMLElement;
+
+        expect(line).not.toBeNull();
+        expectRowLook(line);
+        expect(date.nextElementSibling).toBe(line);
+    });
+
+    it('D3: tanpa angka — baris tidak ada dan tidak ada tempat kosong', async () => {
+        await openDetail();
+
+        expect(row()).toBeNull();
+        expect(
+            within(panelElement('detail') as HTMLElement).queryByText(
+                /Melewati jam praktik/,
+            ),
+        ).toBeNull();
+    });
+
+    it('D4: pendaftaran Menunggu Persetujuan — baris yang sama tampil di kotak Sesi (tanda mengikuti sesi)', async () => {
+        detail = detailFixture({
+            status: 'pending_approval',
+            status_label: 'Menunggu Persetujuan',
+            queue_number: null,
+            session_past_hours_unserved_count: 3,
+            actions: {
+                ...detailFixture().actions,
+                complete: false,
+                approve: true,
+                reject: true,
+            },
+        });
+        await openDetail();
+
+        const panel = panelElement('detail') as HTMLElement;
+        const date = within(panel).getByText(/Senin, 30 November 2026/);
+        const line = row() as HTMLElement;
+
+        expect(line).not.toBeNull();
+        expectRowLook(line);
+        expect(date.nextElementSibling).toBe(line);
+    });
+});

@@ -1,4 +1,5 @@
 import type { SessionChip } from '@/components/assistant-calendar/calendar-geometry';
+import { pastPracticeHoursText } from '@/components/sessions/session-options';
 import type { CalendarView } from '@/types/assistant-calendar';
 
 /**
@@ -110,6 +111,38 @@ export function delayMarkText(
     return text === 'full' ? `Mundur ${minutes} menit` : `${minutes} menit`;
 }
 
+/**
+ * Bentuk teks penanda "Melewati jam praktik" di pita (D-783): kalimat penuh, "N belum dilayani", angka saja, atau ikon saja.
+ */
+export type PastHoursMarkText = 'full' | 'short' | 'count' | 'icon';
+
+/**
+ * Teks penanda melewati jam praktik di pita (domains/08-assistant-calendar/ui-calendar-grid.md §3.1, D-783). Kalimat penuh satu sumber dengan halaman
+ * Antrean (`pastPracticeHoursText`); ikon saja tidak punya teks tampak.
+ */
+export function pastHoursMarkText(
+    count: number,
+    text: PastHoursMarkText,
+): string | null {
+    switch (text) {
+        case 'full':
+            return pastPracticeHoursText(count);
+        case 'short':
+            return `${count} belum dilayani`;
+        case 'count':
+            return String(count);
+        case 'icon':
+            return null;
+    }
+}
+
+/** Bagian nama aksesibel pita: kalimat penanda yang sama, diawali huruf kecil karena berada di tengah daftar (D-783). */
+function pastHoursLabelPart(count: number): string {
+    const sentence = pastPracticeHoursText(count);
+
+    return sentence.charAt(0).toLowerCase() + sentence.slice(1);
+}
+
 type SessionLabelParts = {
     range: string;
     doctorName: string;
@@ -120,6 +153,8 @@ type SessionLabelParts = {
     isRunning: boolean;
     /** Menit jadwal mundur aktif; `null` bila tidak ada (D-717). */
     delayMinutes: number | null;
+    /** Jumlah pasien belum dilayani sesudah jam praktik; `null` bila tidak ada (D-783). */
+    pastHoursCount: number | null;
     isFull: boolean;
     continuesBefore: boolean;
     continuesAfter: boolean;
@@ -137,6 +172,8 @@ export function sessionLabel(parts: SessionLabelParts): string {
         parts.isRunning && 'sedang berjalan',
         parts.delayMinutes !== null &&
             `jadwal mundur sekitar ${parts.delayMinutes} menit`,
+        parts.pastHoursCount !== null &&
+            pastHoursLabelPart(parts.pastHoursCount),
         parts.isFull && 'penuh',
         parts.continuesBefore && 'berlanjut dari hari sebelumnya',
         parts.continuesAfter && 'berlanjut ke hari berikutnya',

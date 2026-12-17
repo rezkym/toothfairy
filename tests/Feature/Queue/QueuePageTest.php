@@ -91,7 +91,7 @@ it('QUEUE-01, DL-32, D-148: props halaman antrean lengkap, urut sort_order, hany
             'id' => $this->session->id, 'doctor_name' => 'drg. Rina', 'branch_name' => 'Cabang Utama', 'branch_timezone' => 'Asia/Jakarta',
             'starts_at' => '2036-11-10T01:00:00.000000Z', 'ends_at' => '2036-11-10T02:00:00.000000Z',
             'state' => 'open', 'state_label' => 'Dibuka', 'queue_version' => 9, 'now_serving_number' => 1,
-            'delay' => null, 'can_manage_delay' => true, 'delay_blocked_reason' => null,
+            'delay' => null, 'can_manage_delay' => true, 'delay_blocked_reason' => null, 'past_hours_unserved_count' => null,
         ])
         ->where('sessions', [[
             'id' => $this->session->id, 'doctor_name' => 'drg. Rina', 'branch_name' => 'Cabang Utama', 'branch_timezone' => 'Asia/Jakarta',

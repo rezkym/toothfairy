@@ -103,6 +103,22 @@ class AppointmentSession extends Model
     }
 
     /**
+     * Satu-satunya penentu tanda "Melewati jam praktik" (D-523, D-781; domains/05-queue/spec.md §Lewat jam praktik), dipakai antrean, pita kalender, dan panel
+     * detail: angka pasien yang masih tersisa mulai tepat `ends_at` sampai hari sesi berakhir, selain itu null. Sesi Ditutup ikut, sesi Dibatalkan tidak.
+     * Pemeriksaan waktu dan status lebih dulu tanpa query; `$countRemaining` (pasien Terdaftar, Terlambat, atau Menunggu) hanya dijalankan di dalam jendela.
+     *
+     * @param  Closure(): int  $countRemaining
+     */
+    public function pastHoursUnservedCount(CarbonInterface $now, Closure $countRemaining): ?int
+    {
+        if ($this->state === SessionState::Cancelled || $now->lessThan($this->ends_at) || ! $this->isOnSessionDay($now)) {
+            return null;
+        }
+
+        return $countRemaining() ?: null;
+    }
+
+    /**
      * Satu-satunya bentuk sesi pada `before` dan `after` catatan aktivitas (domains/10-reports-audit/spec-audit-aksi.md §4.3).
      *
      * @return array<string, mixed>
