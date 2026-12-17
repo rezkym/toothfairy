@@ -762,4 +762,84 @@ describe('DateField jarak tabrakan popover di sheet dan dialog (D-771)', () => {
             SCREEN_HEIGHT - 600,
         );
     });
+
+    it('D-771: ukuran layar berubah saat kalender terbuka: jarak bawah dihitung ulang dan kalender tetap terbuka', () => {
+        render(
+            <div role="dialog">
+                {field()}
+                <div data-test="footer" data-slot="sheet-footer" />
+            </div>,
+        );
+        const footer = footerAt(FOOTER_TOP);
+
+        fireEvent.click(screen.getByRole('button', { name: /Tanggal/ }));
+        expect((padding() as { bottom: number }).bottom).toBe(
+            SCREEN_HEIGHT - FOOTER_TOP,
+        );
+
+        vi.stubGlobal('innerHeight', 500);
+        vi.spyOn(footer, 'getBoundingClientRect').mockReturnValue({
+            top: 420,
+            bottom: 500,
+            left: 0,
+            right: 390,
+            width: 390,
+            height: 80,
+            x: 0,
+            y: 420,
+            toJSON: () => ({}),
+        });
+        fireEvent(window, new Event('resize'));
+
+        expect(padding()).toEqual({
+            top: EDGE,
+            left: EDGE,
+            right: EDGE,
+            bottom: 500 - 420,
+        });
+        expect(
+            document.querySelector('[data-slot="popover-content"]'),
+        ).not.toBeNull();
+    });
+
+    it('D-771: ukuran layar berubah saat kalender tertutup: letak footer tidak dibaca', () => {
+        render(
+            <div role="dialog">
+                {field()}
+                <div data-test="footer" data-slot="sheet-footer" />
+            </div>,
+        );
+        const footer = footerAt(FOOTER_TOP);
+        const read = vi.spyOn(footer, 'getBoundingClientRect');
+
+        fireEvent(window, new Event('resize'));
+
+        expect(read).not.toHaveBeenCalled();
+    });
+
+    it('D-771: pendengar ukuran layar dilepas saat kalender menutup', async () => {
+        render(
+            <div role="dialog">
+                {field()}
+                <div data-test="footer" data-slot="sheet-footer" />
+            </div>,
+        );
+        const footer = footerAt(FOOTER_TOP);
+        const read = vi.spyOn(footer, 'getBoundingClientRect');
+
+        fireEvent.click(screen.getByRole('button', { name: /Tanggal/ }));
+        fireEvent.keyDown(document.activeElement ?? document.body, {
+            key: 'Escape',
+        });
+        await waitFor(() =>
+            expect(
+                document.querySelector('[data-slot="popover-content"]'),
+            ).toBeNull(),
+        );
+        read.mockClear();
+
+        fireEvent(window, new Event('resize'));
+
+        expect(read).not.toHaveBeenCalled();
+    });
 });

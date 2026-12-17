@@ -91,7 +91,7 @@ Kerangka tiap komponen: Kapan dipakai / tidak · Anatomi · Varian & semua keada
 
 **Kapan dipakai / tidak.** Panel kecil yang melayang dekat pemicunya dan berisi kontrol (bukan sekadar menu butir): kerangka pemilih tanggal (`date-filter-popover.tsx`, [04-data-table.md](04-data-table.md) §Pemilih tanggal) dan isian tanggal formulir (`DateField`, `date-field.tsx`, [01-buttons-forms.md](01-buttons-forms.md) §9). Untuk daftar butir aksi, pakai menu (§4); untuk keterangan pendek, tooltip (§3). Panel notifikasi sengaja bukan Popover (§6).
 
-**Anatomi.** `Popover` → `PopoverTrigger` → `PopoverContent` (Portal, latar `popover`, animasi masuk/keluar, `align` dan `sideOffset` dari pemakai) (`ui/popover.tsx:28–36`). Pemakai pemilih tanggal dan `DateField` menambah `collisionPadding` 16 dan membatasi tinggi pada ruang tersedia; `DateField` di dalam sheet atau dialog memakai tepi atas footer tombol sebagai batas bawah (`date-field.tsx:30–46`, [01-buttons-forms.md](01-buttons-forms.md) §9).
+**Anatomi.** `Popover` → `PopoverTrigger` → `PopoverContent` (Portal, latar `popover`, animasi masuk/keluar, `align` dan `sideOffset` dari pemakai) (`ui/popover.tsx:28–36`). Pemakai pemilih tanggal dan `DateField` menambah `collisionPadding` 16 dan membatasi tinggi pada ruang tersedia; `DateField` di dalam sheet atau dialog memakai tepi atas footer tombol sebagai batas bawah (`date-field.tsx:30–47`, [01-buttons-forms.md](01-buttons-forms.md) §9).
 
 **Varian dan keadaan.** Satu tampilan; terbuka atau tertutup, tanpa keadaan lain.
 

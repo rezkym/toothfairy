@@ -1,5 +1,5 @@
 import { CalendarDays, ChevronDown } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ClearDateButton } from '@/components/date-filter-popover';
 import { SingleDateCalendar } from '@/components/single-date-calendar';
@@ -137,6 +137,20 @@ export function DateField({
 
         setOpen(next);
     }
+
+    /** Layar berubah ukuran atau diputar saat kalender terbuka: batas bawah dihitung ulang, kalender tidak ditutup (bilah alamat ponsel juga memicu resize). */
+    useEffect(() => {
+        if (!open) {
+            return;
+        }
+
+        const recalculate = () =>
+            setBottomPadding(bottomCollisionPadding(trigger.current));
+
+        window.addEventListener('resize', recalculate);
+
+        return () => window.removeEventListener('resize', recalculate);
+    }, [open]);
 
     function apply(next: string): void {
         setOpen(false);
