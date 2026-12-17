@@ -159,6 +159,14 @@ export function sessionLabel(
     return `sesi ${formatSessionDate(session.starts_at, session.branch_timezone)} ${formatSessionTime(session)}`;
 }
 
+/**
+ * Kalimat tanda "Melewati jam praktik" (domains/05-queue/ui.md §2, D-523, D-781): angka pasien yang belum dilayani datang dari server; satu-satunya tempat
+ * kalimat ini ditulis, supaya antrean dan kalender memakai kata yang sama.
+ */
+export function pastPracticeHoursText(count: number): string {
+    return `Melewati jam praktik, ${count} pasien belum dilayani`;
+}
+
 /** Kolom "Terisi": `{terisi}/{kapasitas}` (D-102 butir 5). */
 export function filledText(
     session: Pick<Session, 'filled_capacity' | 'capacity'>,

@@ -12,8 +12,11 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class QueueSessionResource extends JsonResource
 {
-    /** @param array{active_minutes: ?int, can_manage: bool, blocked_reason: ?string} $delay */
-    public function __construct(private readonly AppointmentSession $session, private readonly ?int $nowServingNumber, private readonly array $delay)
+    /**
+     * @param  array{active_minutes: ?int, can_manage: bool, blocked_reason: ?string}  $delay
+     * @param  ?int  $pastHoursUnservedCount  Tanda "Melewati jam praktik" dari `AppointmentSession::pastHoursUnservedCount` (D-781).
+     */
+    public function __construct(private readonly AppointmentSession $session, private readonly ?int $nowServingNumber, private readonly array $delay, private readonly ?int $pastHoursUnservedCount)
     {
         parent::__construct($session);
     }
@@ -30,6 +33,7 @@ class QueueSessionResource extends JsonResource
             'delay' => $this->activeDelay(),
             'can_manage_delay' => $this->delay['can_manage'],
             'delay_blocked_reason' => $this->delay['blocked_reason'],
+            'past_hours_unserved_count' => $this->pastHoursUnservedCount,
         ];
     }
 

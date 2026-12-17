@@ -118,6 +118,7 @@ const SESSION: QueueSession = {
     delay: null,
     can_manage_delay: false,
     delay_blocked_reason: null,
+    past_hours_unserved_count: null,
 };
 
 function appointment(
@@ -948,5 +949,131 @@ describe('staff/queue/show — keterangan tombol pada sesi kosong (D-718)', () =
         expect(
             byTest('queue-delay-blocked-reason')?.parentElement?.className,
         ).toContain('min-h-[3lh]');
+    });
+});
+
+// Tanda "Melewati jam praktik" (domains/05-queue/ui.md §2, D-523, D-781, D-782): baris tersendiri tepat di atas kartu angka, di bawah pemilih sesi, terpisah dari
+// baris jadwal mundur; datang dari server (props dan polling), tanpa tempat kosong bila tidak ada.
+const PAST_HOURS = 'Melewati jam praktik, 3 pasien belum dilayani';
+
+function polledWithPastHours(count: number | null, version: number) {
+    mocks.polled = {
+        session: {
+            ...SESSION,
+            queue_version: version,
+            past_hours_unserved_count: count,
+        },
+        counts: { registered: 1, waiting: 1, late: 1, completed: 1 },
+        appointments: ROWS,
+        call_next: { enabled: false, reason: ANOTHER_IN_SERVICE },
+        reorder: { enabled: false, appointment_ids: [] },
+    };
+}
+
+describe('staff/queue/show — tanda melewati jam praktik (D-782)', () => {
+    it('bernilai 3: satu baris tepat sebelum kartu angka dan sesudah pemilih sesi', () => {
+        render(
+            <QueueShow
+                {...props({
+                    session: { ...SESSION, past_hours_unserved_count: 3 },
+                    sessions: [
+                        { ...SESSION, is_running: true },
+                        { ...SESSION, id: 6, is_running: false },
+                    ],
+                })}
+            />,
+        );
+
+        const bar = byTest('queue-past-hours-bar') as HTMLElement;
+        const picker = byTest('queue-session-picker') as HTMLElement;
+        const counts = byTest('queue-count-registered') as HTMLElement;
+
+        expect(bar.textContent).toBe(PAST_HOURS);
+        expect(
+            picker.compareDocumentPosition(bar) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(
+            bar.compareDocumentPosition(counts) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        // Tepat sebelum kotak kartu angka: tidak ada elemen lain di antaranya.
+        expect(bar.nextElementSibling).toBe(counts.parentElement);
+    });
+
+    it('bersama jadwal mundur: dua baris terpisah; baris jadwal mundur tetap di atas pemilih sesi', () => {
+        render(
+            <QueueShow
+                {...props({
+                    ...managed({
+                        delay: DELAY,
+                        past_hours_unserved_count: 3,
+                    }),
+                    sessions: [
+                        { ...SESSION, is_running: true },
+                        { ...SESSION, id: 6, is_running: false },
+                    ],
+                })}
+            />,
+        );
+
+        const delayBar = byTest('queue-delay-bar') as HTMLElement;
+        const pastBar = byTest('queue-past-hours-bar') as HTMLElement;
+        const picker = byTest('queue-session-picker') as HTMLElement;
+
+        expect(delayBar).not.toBe(pastBar);
+        expect(delayBar.contains(pastBar)).toBe(false);
+        expect(pastBar.contains(delayBar)).toBe(false);
+        expect(
+            delayBar.compareDocumentPosition(picker) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(
+            picker.compareDocumentPosition(pastBar) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(delayBar.textContent).not.toContain('Melewati jam praktik');
+        expect(pastBar.textContent).not.toContain('Jadwal mundur');
+    });
+
+    it('bernilai null: tidak ada elemen tanda (penjaga)', () => {
+        render(<QueueShow {...props()} />);
+
+        expect(byTest('queue-past-hours-bar')).toBeNull();
+        expect(document.body.textContent).not.toContain('Melewati jam praktik');
+    });
+
+    it('polling: tanda muncul dengan versi sama dengan props, turun 3 → 1, lalu hilang saat versi naik, tanpa props baru', () => {
+        const view = render(<QueueShow {...props()} />);
+
+        expect(byTest('queue-past-hours-bar')).toBeNull();
+
+        polledWithPastHours(3, 1);
+        view.rerender(<QueueShow {...props()} />);
+        expect(byTest('queue-past-hours-bar')?.textContent).toBe(PAST_HOURS);
+
+        polledWithPastHours(1, 2);
+        view.rerender(<QueueShow {...props()} />);
+        expect(byTest('queue-past-hours-bar')?.textContent).toBe(
+            'Melewati jam praktik, 1 pasien belum dilayani',
+        );
+
+        polledWithPastHours(null, 3);
+        view.rerender(<QueueShow {...props()} />);
+        expect(byTest('queue-past-hours-bar')).toBeNull();
+    });
+
+    it('tanpa sesi: tidak ada baris tanda (penjaga)', () => {
+        render(
+            <QueueShow
+                {...props({
+                    session: null,
+                    appointments: [],
+                    filters: { session_id: null },
+                })}
+            />,
+        );
+
+        expect(byTest('queue-past-hours-bar')).toBeNull();
     });
 });

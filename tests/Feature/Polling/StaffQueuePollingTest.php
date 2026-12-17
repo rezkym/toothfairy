@@ -67,7 +67,7 @@ it('LIVE-02, D-148/151/152/153/156: JSON datar persis lima props halaman dengan 
             'id' => $this->session->id, 'doctor_name' => 'drg. Rina', 'branch_name' => 'Cabang Utama', 'branch_timezone' => 'Asia/Jakarta',
             'starts_at' => '2036-11-10T01:00:00.000000Z', 'ends_at' => '2036-11-10T02:00:00.000000Z',
             'state' => 'open', 'state_label' => 'Dibuka', 'queue_version' => 7, 'now_serving_number' => 1,
-            'delay' => null, 'can_manage_delay' => true, 'delay_blocked_reason' => null,
+            'delay' => null, 'can_manage_delay' => true, 'delay_blocked_reason' => null, 'past_hours_unserved_count' => null,
         ],
         'counts' => ['registered' => 1, 'waiting' => 1, 'late' => 1, 'completed' => 1],
         'appointments' => $rows,
