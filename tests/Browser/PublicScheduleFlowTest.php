@@ -92,16 +92,18 @@ it('D-716, D-703, domains/03-schedule-sessions/ui.md §2, domains/05-queue/spec.
     $startsAt = CarbonImmutable::now('UTC')->subMinutes(30)->startOfMinute()->max(CarbonImmutable::now('Asia/Jakarta')->startOfDay()->utc());
     $marked = AppointmentSession::factory()->create([
         'doctor_id' => $practice->doctor_id, 'branch_id' => $practice->branch_id, 'capacity' => 5,
-        'starts_at' => $startsAt, 'ends_at' => $startsAt->addHours(3),
+        'starts_at' => $startsAt, 'ends_at' => $startsAt->addMinutes(20),
     ]);
     Appointment::factory()->registered()->create(['appointment_session_id' => $marked->id, 'queue_number' => 1, 'sort_order' => 1]);
     $marked->forceFill([
         'delay_minutes' => 40, 'delay_reason' => SessionDelayReason::Other, 'delay_note' => 'Catatan internal rahasia',
         'delay_set_by_user_id' => User::factory()->create(['name' => 'Rina Pemasang'])->id, 'delay_set_at' => now(),
     ])->save();
+    // Halaman jadwal hanya menampilkan sesi satu dokter pada satu cabang, jadi sesi tanpa tanda milik dokter yang sama; sesi tidak boleh beririsan,
+    // maka keduanya pendek dan berurutan (20 menit): sesi kedua mulai paling lambat 10 menit lalu, tetap hari ini WIB pada jam berapa pun (D-798).
     $plain = AppointmentSession::factory()->create([
         'doctor_id' => $practice->doctor_id, 'branch_id' => $practice->branch_id, 'capacity' => 5,
-        'starts_at' => $startsAt->addHours(4), 'ends_at' => $startsAt->addHours(7),
+        'starts_at' => $startsAt->addMinutes(20), 'ends_at' => $startsAt->addMinutes(40),
     ]);
 
     $page = null;
