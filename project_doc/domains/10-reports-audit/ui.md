@@ -153,7 +153,7 @@ Label kelompok log, aksi, objek, dan properti yang tampil dari server: `lang/id/
 | Keadaan | Laporan | Audit log |
 |---|---|---|
 | Memuat | Navigasi Inertia penuh; tidak ada skeleton khusus; filter memakai `preserveState` sehingga bar tidak hilang saat memuat | Sama; kolom cari, filter, dan tabel tetap di tempat |
-| Kosong | Kartu angka tampil "0" (nol yang nyata), kecuali "Rata-rata lama pemeriksaan" yang tampil "—" karena tidak ada kunjungan selesai untuk dirata-ratakan; tabel dan judul tetap tampil, satu baris isi memuat kalimat kosong (`{testId}-empty`) yang menjangkau kedua kolom (`report-table.tsx:68–82`) | Kalimat kosong di dalam tabel (`data-test` `audit-log-empty`); dua versi bergantung ada tidaknya filter aktif (§4.2) |
+| Kosong | Kartu angka tampil "0" (nol yang nyata), kecuali "Rata-rata lama pemeriksaan" dan "Rata-rata jadwal mundur" yang tampil "—" karena tidak ada data untuk dirata-ratakan; tabel dan judul tetap tampil, satu baris isi memuat kalimat kosong (`{testId}-empty`) yang menjangkau kedua kolom (`report-table.tsx:68–82`) | Kalimat kosong di dalam tabel (`data-test` `audit-log-empty`); dua versi bergantung ada tidaknya filter aktif (§4.2) |
 | Galat validasi | Pesan 422 di bawah kontrol terkait (mis. tanggal akhir sebelum tanggal mulai, rentang lebih dari 366 hari) | Pesan 422 di bawah kontrol terkait (mis. tanggal akhir sebelum tanggal mulai, jenis log di luar lingkup) |
 | Tanpa izin | 403 (halaman galat bahasa Indonesia, [04-security-privacy.md](../../04-security-privacy.md)) | 403; Admin tanpa cabang 403 |
 | Di luar lingkup | 404 untuk `doctor_id`/`branch_id` di luar lingkup | Jenis log di luar lingkup ditolak 422 (nilai tidak ditawarkan di pilihan) |

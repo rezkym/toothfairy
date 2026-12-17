@@ -86,7 +86,7 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 - `visits_by_doctor`, `visits_by_branch`: `COUNT(*)` kunjungan selesai per dokter atau cabang, urut jumlah menurun lalu ID (`:193–213`).
 - `top_treatments`: hanya bila `$actor->mayViewClinicalRecords()` (`:45,56`); `REGEXP_REPLACE` memangkas spasi tepi, `COLLATE utf8mb4_bin`, isian kosong dibuang, batas `TOP_TREATMENTS_LIMIT = 10` (`:29,219–229`). Angka ini **dari teks bebas**; penandaan "dari teks bebas, belum sah" **Disetujui, belum di kode** ([spec.md](spec.md) §4.1).
 - Tidak ada penulisan data; metode baca-saja. Jumlah query tetap saat data bertambah (delapan `SELECT` agregat; [tests.md](tests.md) §3).
-- Jenis hasil bertipe: `@phpstan-type ReportFilters`, `ReportCounts`, `ReportPracticeTime`, `ReportResult`.
+- Jenis hasil bertipe: `@phpstan-type ReportFilters`, `ReportCounts`, `ReportPracticeTime`, `ReportSessionDelays`, `ReportResult`.
 
 ### 3.2 `ExportOperationalReport`
 
@@ -99,7 +99,7 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
   - Tabel datar kolom Bagian, Keterangan, Nilai (`headings()`, `:52–55`).
   - CSV berpemisah `;` dengan BOM UTF-8 (`getCsvSettings()`, `:71–75`).
   - `WithStrictNullComparison` agar angka 0 tertulis "0" (`:23`).
-  - Teks yang diawali `=`, `+`, `-`, `@`, tab, atau CR diberi awalan `'` agar tidak dibaca Excel sebagai rumus (`safe()`, `:125–128`).
+  - Teks yang diawali `=`, `+`, `-`, `@`, tab, atau CR diberi awalan `'` agar tidak dibaca Excel sebagai rumus (`safe()`, `:137–140`).
 - Tampilan PDF: `resources/views/pdf/operational-report.blade.php`; teks dari `lang/id/reports.php`. Warna dan ukuran cetak: kontrak cetak netral di [design/02-design-tokens-khusus.md](../../design/02-design-tokens-khusus.md) §15 Kontrak cetak PDF.
 
 ### 3.3 `ListAuditLogs`
@@ -123,7 +123,7 @@ Domain ini **tidak punya Policy**. Otorisasi memakai izin Spatie (Gate) dan ling
 | Gerbang pusat | Admin tanpa cabang ditolak untuk semua kemampuan, sebelum izin lain diperiksa | `app/Providers/AppServiceProvider.php:82–87`; `User::isAdminWithoutBranch()` (`app/Models/User.php:100`) |
 | Izin halaman | `reports.view`, `reports.export`, `audit-log.view`; keempat peran petugas memilikinya (asisten, dokter, admin, superadmin), pasien tidak | `database/seeders/RoleAndPermissionSeeder.php:32,33,38` |
 | FormRequest | `Gate::authorize(...)` → 403 bila tanpa izin | §2 |
-| Action | `Gate::forUser($actor)->authorize(...)` ulang di `BuildOperationalReport:32` dan `ExportOperationalReport:37` | §3 |
+| Action | `Gate::forUser($actor)->authorize(...)` ulang di `BuildOperationalReport:39` dan `ExportOperationalReport:37` | §3 |
 | Lingkup data laporan | `Appointment::operableBy($actor, 'reports.view')` dan `DoctorBranch::operableBy` | `app/Models/Appointment.php:122–139`, `app/Models/DoctorBranch.php:21–51` |
 | Lingkup audit | `AuditLogViewerScope` (menentukan peran), `BranchAuditScope`, `PracticeAuditScope` | §4.2 |
 | Hak baca klinis | `User::mayViewClinicalRecords()` (bukan Superadmin, role dokter atau asisten, dan `medical-records.view`) | `app/Models/User.php:111–114` |
