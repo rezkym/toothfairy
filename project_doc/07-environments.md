@@ -214,6 +214,7 @@ Belum ada lingkungan produksi; hosting belum dipilih ([OQ-14](09-open-items.md#o
 - Pengaman: `DB::prohibitDestructiveCommands` aktif hanya di production (`AppServiceProvider.php:98–100`).
 - Proses yang harus berjalan terus: queue worker `php artisan queue:work --queue=otp,default` dan scheduler `php artisan schedule:work` (contoh susunan di [07-environments-docker-staging.md](07-environments-docker-staging.md) §Container); service WhatsApp sebagai proses terpisah.
 - Collation database produksi tidak peka huruf besar/kecil (§Lokal, "Cek collation database").
+- Alamat penerima laporan WhatsApp `/internal/whatsapp/events` wajib tidak terjangkau dari internet dan hanya dapat dicapai service WhatsApp (jaringan internal atau aturan perantara yang menolak jalur `/internal/` dari luar, termasuk lewat `/index.php/…`). Alamat laporan (`WHATSAPP_CALLBACK_URL`) diatur sendiri di dev-staging dan produksi; contoh di staging Docker: [07-environments-docker-staging.md](07-environments-docker-staging.md) §nginx.
 
 ### Alamat asli pengunjung di belakang perantara
 
