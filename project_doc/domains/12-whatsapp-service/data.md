@@ -99,7 +99,7 @@ Tidak ada FK; isi database ini hanya pesan aktif, jejak idempotensi, status lapo
 - Nomor cabang yang tidak punya sesi tidak boleh punya pesan `queued` (keputusan user 17 Des 2026): pesannya ditutup `failed` dengan `session_deleted`, `body` null, dan `final_at` diisi, tanpa dikirim dan **tidak pindah ke nomor utama** (`sender` tidak berubah). Baris `attempted` nomor itu tidak disentuh `failWaiting`; hasilnya ditulis pengirim antrean ([spec.md](spec.md) §4.10).
 - `first_scheduled_at` tidak berubah setelah baris dibuat.
 - Setiap jalan menuju final (diterima, gagal final, `send_interrupted`, `session_deleted`, `otp_expired`) mengisi `report_due_at` dalam `UPDATE` yang sama, sehingga tidak ada hasil akhir tanpa kewajiban lapor.
-- `phone` tidak dikosongkan saat final (D-744, keputusan user 17 Des 2026). Nomor hanya ada di baris pesan; tidak ada tabel atau daftar kontak.
+- `phone` tidak dikosongkan saat final (keputusan user 17 Des 2026). Nomor hanya ada di baris pesan; tidak ada tabel atau daftar kontak.
 
 **B. Rancangan disetujui**
 - Satu `request_id` per (perubahan × nomor tujuan) untuk pemberitahuan.
