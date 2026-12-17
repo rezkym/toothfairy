@@ -237,7 +237,7 @@ Aksi di domain ini yang memicu pemberitahuan ke pasien mengikuti [daftar pemicu]
 Penandaan Terlambat, rumus batasnya (memuat jadwal mundur dan toleransi pasien terlambat dokter), dan sesi yang melewati jam selesai dimiliki [../05-queue/spec.md](../05-queue/spec.md#evaluasi-terlambat-dalam-aplikasi). Definisi jadwal mundur dan toleransi dimiliki [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md#6-istilah--enum).
 
 1. **Aturan yang diputuskan:** pasien melihat keterangan jadwal mundur pada kartu "Antrean hari ini", detail pendaftarannya, dan kartu sesi di jadwal publik dan halaman mendaftar bila sesi punya jadwal mundur aktif, tanpa alasan. Tampilan dan teksnya dimiliki [../05-queue/ui.md](../05-queue/ui.md#3-komponen-domain); letaknya di halaman pasien ada di [ui.md §2.2](ui.md#22-beranda-pasien-patientdashboard) dan [§2.3](ui.md#23-detail-pendaftaran-pasien-patientappointmentsshow).
-2. **Keadaan sekarang:** scheduler dan halaman berlogin menandai pendaftaran `registered` menjadi `late`, dan pembacaan status pasien (`polling.my-appointments.show`) dapat menandai Terlambat. Ringkasan sesi publik hanya membaca dan tidak menandai Terlambat. Keterangan jadwal mundur sudah ada di kartu pasien dan kartu sesi (PK-30, D-716). Aplikasi belum mengikuti aturan penandaan Terlambat di atas; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+2. **Keadaan sekarang:** scheduler dan halaman berlogin menandai pendaftaran `registered` menjadi `late`, dan pembacaan status pasien (`polling.my-appointments.show`) dapat menandai Terlambat. Ringkasan sesi publik hanya membaca dan tidak menandai Terlambat. Keterangan jadwal mundur sudah ada di kartu pasien dan kartu sesi (PK-30, D-716).
 
 ### 4.15 Kesalahan dan akses
 

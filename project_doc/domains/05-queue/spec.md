@@ -38,7 +38,7 @@ Definisi hak dan rencana penerapan hak berbasis peran ada di [akses organisasi](
 | QUEUE-03 | Pasien melihat nomor sendiri dan nomor yang sedang dilayani tanpa identitas pasien lain. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | QUEUE-04 | Transisi antrean memeriksa status asal sesuai tabel §5. Check-in, Panggil, Pulihkan, dan Tandai Tidak Hadir juga hanya pada hari sesi, kecuali Tandai Tidak Hadir bagi pasien yang tersisa setelah sesi lewat (§4 [Sisa pasien setelah sesi lewat](#sisa-pasien-setelah-sesi-lewat)), dan semua aksi antrean ditolak pada sesi Dibatalkan (§4 [Hari sesi dan sesi Dibatalkan](#hari-sesi-dan-sesi-dibatalkan)). | [tests.md §1](tests.md#1-tc-prd--berkas-test) untuk transisi. Hari sesi dan sesi Dibatalkan: `tests/Feature/Queue/QueueSessionDayTest.php`, `tests/Feature/Queue/CheckInAppointmentTest.php`, `tests/Feature/Calendar/CalendarQueueActionsSessionDayTest.php`. |
 | QUEUE-05 | Petugas dapat menandai Tidak Hadir pada status yang memenuhi syarat tanpa menunggu toleransi. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
-| QUEUE-06 | Sistem mengevaluasi keterlambatan pasien berdasarkan toleransi pasien terlambat dokter dan jadwal mundur aktif sesi (§4 [Evaluasi Terlambat](#evaluasi-terlambat-dalam-aplikasi)). | [tests.md §1](tests.md#1-tc-prd--berkas-test) untuk toleransi. Jadwal mundur dalam rumus belum ada test. |
+| QUEUE-06 | Sistem mengevaluasi keterlambatan pasien berdasarkan toleransi pasien terlambat dokter dan jadwal mundur aktif sesi (§4 [Evaluasi Terlambat](#evaluasi-terlambat-dalam-aplikasi)). | [tests.md §1](tests.md#1-tc-prd--berkas-test) untuk toleransi dan jadwal mundur dalam rumus. |
 | QUEUE-07 | Pasien yang tidak hadir tidak menghalangi panggilan bagi pasien Menunggu berikutnya. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | QUEUE-08 | Petugas dapat memulihkan pasien Terlambat atau Tidak Hadir dan memilih posisi tanpa menyela pemeriksaan aktif. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | QUEUE-09 | Nomor, status dan kuota aktif diperbarui tanpa memuat ulang halaman. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
@@ -96,14 +96,14 @@ Definisi hak dan rencana penerapan hak berbasis peran ada di [akses organisasi](
    - Semua pasien satu sesi dihitung dari jam mulai sesi (atau waktu persetujuan bila lebih akhir), bukan dari giliran masing-masing.
    - Evaluasi hanya menyentuh status Terdaftar. Status Terlambat tidak dicabut otomatis: pasien yang sudah Terlambat tetap Terlambat bila jadwal mundur dipasang, diperbesar, diperkecil atau dihapus belakangan. Petugas tetap dapat check-in atau memulihkan pasien ([Tidak Hadir dan pemulihan](#tidak-hadir-dan-pemulihan)).
    - Penanda Terlambat otomatis tidak berlaku untuk sesi Dibatalkan atau Ditutup ([Hari sesi dan sesi Dibatalkan](#hari-sesi-dan-sesi-dibatalkan)).
+   - Setelah hari sesi berakhir jadwal mundur tidak aktif, sehingga batas pasien yang masih Terdaftar dihitung tanpa menit jadwal mundur.
    - Pengertian toleransi pasien terlambat, jadwal mundur dan batas pengisiannya ada di [Jadwal dan sesi](../03-schedule-sessions/spec.md#6-istilah--enum); tidak diulang di sini.
 2. **Keadaan sekarang:**
-   - `ClinicClock::lateDeadline()` menghitung `max(starts_at, approved_at ?? starts_at) + late_after_minutes` sebagai waktu UTC, tanpa menit jadwal mundur (`ClinicClock.php:32–38`). Evaluasi hanya menyentuh status Terdaftar yang melewati batas, dan batas dihitung dari nilai dokter saat evaluasi (`MarkLateAppointments.php:55`).
+   - `ClinicClock::lateDeadline()` menghitung `max(starts_at, approved_at ?? starts_at) + menit jadwal mundur + late_after_minutes` sebagai waktu UTC (`ClinicClock.php:32–42`); menit jadwal mundur adalah argumen keempat, bawaan 0. `MarkLateAppointments` membaca menit itu sekali per sesi dari baris sesi yang sudah terkunci lewat `AppointmentSession::activeDelayMinutes` (`MarkLateAppointments.php:55`). Evaluasi hanya menyentuh status Terdaftar yang melewati batas, dan batas dihitung dari nilai dokter dan jadwal mundur saat evaluasi (`MarkLateAppointments.php:57`).
    - Seleksi backend memeriksa sesi Dibuka, waktu mulai, toleransi dokter terisi dan sedikitnya satu pendaftaran Terdaftar; status sesi dibaca ulang setelah kunci, sehingga sesi Dibatalkan atau Ditutup tidak diproses (D-637). Action tidak memfilter waktu akhir: sesi lintas tengah malam dievaluasi seperti sesi lain selama Dibuka. Pemicu dan transaksi dijelaskan di [backend §6](backend.md#6-jobcommandnotificationscheduler).
    - Isian toleransi menerima 1–65.535 menit sebagai batas penyimpanan (`UpdateDoctorLateToleranceRequest.php:21`, `CompleteAssignmentOnboardingRequest.php:60`), dan nilainya dibatasi menurut jam praktik dokter oleh domain 03. Bila nilai dokter kosong, penandaan dilewati.
-   - Batas Terlambat belum memakai menit jadwal mundur sesi, dan tidak ada pemberitahuan keterlambatan di aplikasi.
+   - Tidak ada pemberitahuan keterlambatan di aplikasi.
    - Pengisian awal ada di [onboarding](../02-access-organization/spec.md#4-aturan-bisnis) dan penyuntingan di [halaman jadwal](../03-schedule-sessions/ui.md#3-komponen-domain). Bentuk data ada di [data dokter](../02-access-organization/data.md#1-tabel-milik-domain), perilaku data contoh di [data sesi](../03-schedule-sessions/data.md#5-seederfactory-terkait), dan riwayat perubahan di [audit](../10-reports-audit/spec.md#4-aturan-bisnis). Rekomendasi Tidak Hadir muncul sebagai tindakan petugas, sesuai [UI](ui.md#3-komponen-domain).
-   - Bagian rumus dengan jadwal mundur belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
 ### Jadwal mundur di antrean
 
@@ -241,6 +241,7 @@ Untuk istilah komponen lihat [Data Table](../../design/04-components/04-data-tab
 - D-636 — Flag aksi di detail kalender memakai predikat penjaga yang sama; semua flag antrean mati pada sesi Dibatalkan dan alasan Selesai nonaktif untuk pasien yang belum selesai menyebut sesi dibatalkan; `cancel` dan `reschedule` tidak diubah (pekerjaan lain); alasan: tombol tidak boleh menawarkan aksi yang pasti ditolak server.
 - D-637 — Penanda Terlambat hanya memilih sesi Dibuka dan memeriksa ulang status sesi setelah kunci; sesi lintas tengah malam diperlakukan seperti sesi lain selama Dibuka; alasan: sesi Dibatalkan atau Ditutup tidak boleh mengubah status pasien, dan status sesi bisa berubah antara pemilihan dan kunci.
 - D-539 — Pasien tersisa setelah sesi lewat hanya punya Tandai Tidak Hadir dan Pindah jadwal di semua layar; Batalkan tidak ditawarkan; pengecualiannya tertulis di aturan pembatalan petugas milik 04.
+- D-780 — Menit jadwal mundur untuk batas Terlambat dibaca dari baris sesi yang sudah terkunci lewat penentu tanda aktif yang sudah ada (`AppointmentSession::activeDelayMinutes`), dan pemilihan kandidat tidak menghitung batas; alasan: pemasangan yang serentak dengan evaluasi menghasilkan satu hasil yang pasti, dan rumus batas hanya ada di satu tempat.
 
 ## 8. Hal terbuka
 

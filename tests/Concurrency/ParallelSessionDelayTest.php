@@ -19,13 +19,16 @@ use Illuminate\Support\Str;
  * domains/03-schedule-sessions/data.md §3: memasang jadwal mundur mengunci baris dokter bersama lebih dulu, lalu semua sesinya dalam satu
  * SELECT urut id, sehingga dua pemasangan pada sesi yang sama berurutan, pemasangan dengan sesi berikutnya tidak bertabrakan dengan Panggil
  * dokter yang sama, dan Selesai pasien terakhir tidak meninggalkan tanda yang hidup lagi. Urutan antarproses dibuat tetap dengan berkas
- * penanda di dalam transaksi.
+ * penanda di dalam transaksi. Evaluasi Terlambat (`MarkLateAppointments`) membaca jadwal mundur dari baris sesi yang terkunci, sehingga
+ * pemasangan dan evaluasi yang serentak menghasilkan satu hasil yang pasti (domains/05-queue/spec.md §7, D-780).
  *
  * Rabu 16 Desember 2026 pukul 09.20 WIB. drg. Sari praktik 09.00–12.00 dan 16.00–19.00 di cabang Padang; Asisten Rina pasangannya.
  */
 const DELAY_SESSION_LOCKED = '/^select \* from `appointment_sessions` .*for update$/';
 const DELAY_DOCTOR_SHARED = '/from `doctors` .*lock in share mode$/';
 const DELAY_DOCTOR_EXCLUSIVE = '/from `doctors` .*for update$/';
+/** Pemilihan kandidat evaluasi Terlambat: selesai tanpa kunci sebelum evaluasi menunggu kunci sesi. */
+const LATE_CANDIDATES_SELECTED = '/^select `id` from `appointment_sessions` where `state` = \\?/';
 /** Batas tunggu pemegang kunci pada penanda lawan; lawan yang menunggu kunci tidak pernah menulis penandanya selama kunci dipegang. */
 const DELAY_HOLD_LIMIT_MS = 1_000;
 
@@ -159,3 +162,20 @@ it('D-707: pemasangan lawan Selesai pasien terakhir tidak meninggalkan tanda yan
     ($this->book)($this->morning, AppointmentStatus::Registered, 2);
     expect($this->getJson('/polling/sessions/'.$this->morning->id.'/summary')->assertOk()->json('delay_minutes'))->toBeNull();
 })->with(['pasang dulu' => 'pasang', 'Selesai dulu' => 'selesai']);
+
+it('D-780: evaluasi Terlambat membaca jadwal mundur dari baris sesi terkunci dalam dua urutan mulai (toleransi 15, menit 40, pukul 09.20)', function (string $first) {
+    $this->sari->update(['late_after_minutes' => 15]);
+    $patient = ($this->book)($this->morning, AppointmentStatus::Registered);
+    $patient->update(['approved_at' => CarbonImmutable::parse('2026-12-15 10:00', 'Asia/Jakarta')->utc()]);
+    $delay = ['delay', $this->rina->id, ['session_id' => $this->morning->id, 'minutes' => 40, 'apply_to_following' => false]];
+    $late = ['late', $this->owner->id, ['session_id' => $this->morning->id]];
+
+    $outputs = $first === 'pasang'
+        ? ($this->runPair)($delay, DELAY_SESSION_LOCKED, $late, LATE_CANDIDATES_SELECTED)
+        : ($this->runPair)($late, DELAY_SESSION_LOCKED, $delay, DELAY_DOCTOR_SHARED);
+
+    expect($outputs['holder']['accepted'])->toBeTrue()->and($outputs['rival']['accepted'])->toBeTrue()
+        ->and($this->morning->refresh()->delay_minutes)->toBe(40)
+        ->and($patient->refresh()->status)->toBe($first === 'pasang' ? AppointmentStatus::Registered : AppointmentStatus::Late)
+        ->and($this->morning->queue_version)->toBe($first === 'pasang' ? 4 : 5);
+})->with(['pasang dulu' => 'pasang', 'evaluasi dulu' => 'evaluasi']);
