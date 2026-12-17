@@ -30,7 +30,8 @@ export function QueueDelayBar({
     delay: QueueSessionDelay;
     timeZone: string;
     canManage: boolean;
-    onEdit: () => void;
+    /** Null bila halaman tidak punya formulir (`delayForm`): "Ubah" tidak tampil, "Hapus" tidak butuh formulir. */
+    onEdit: (() => void) | null;
     onRemove: () => void;
 }) {
     return (
@@ -60,16 +61,18 @@ export function QueueDelayBar({
 
             {canManage && (
                 <div className="flex gap-2 md:shrink-0">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        data-test="queue-delay-edit"
-                        className="h-11 flex-1 md:h-8 md:flex-none"
-                        onClick={onEdit}
-                    >
-                        Ubah
-                    </Button>
+                    {onEdit !== null && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            data-test="queue-delay-edit"
+                            className="h-11 flex-1 md:h-8 md:flex-none"
+                            onClick={onEdit}
+                        >
+                            Ubah
+                        </Button>
+                    )}
                     <Button
                         type="button"
                         variant="outline"

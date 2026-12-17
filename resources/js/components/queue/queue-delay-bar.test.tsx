@@ -180,3 +180,25 @@ describe('QueueDelayBar — Ubah dan Hapus (D-715)', () => {
         expect(screen.queryAllByRole('button')).toHaveLength(0);
     });
 });
+
+describe('QueueDelayBar — "Ubah" butuh formulir dari halaman (D-715)', () => {
+    it('tanpa pengait ubah (halaman tidak punya delayForm): "Hapus" tetap ada, "Ubah" tidak', () => {
+        render(
+            <QueueDelayBar
+                delay={DELAY}
+                timeZone="Asia/Jakarta"
+                canManage
+                onEdit={null}
+                onRemove={onRemove}
+            />,
+        );
+
+        expect(
+            document.querySelector('[data-test="queue-delay-edit"]'),
+        ).toBeNull();
+
+        fireEvent.click(byTest('queue-delay-remove'));
+
+        expect(onRemove).toHaveBeenCalledTimes(1);
+    });
+});

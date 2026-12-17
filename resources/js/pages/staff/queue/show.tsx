@@ -321,8 +321,12 @@ export default function QueueShow({
     }
 
     // Tombol "Jadwal mundur" hanya untuk yang boleh mengelola dan selama belum ada tanda; sesudah itu "Ubah" dan "Hapus" di baris tanda [D-715].
+    // Hak mengelola ikut polling, `delayForm` hanya ikut halaman: tombol yang butuh formulir tampil hanya bila `delayForm` ada, supaya tidak ada tombol yang tidak berbuat apa-apa.
     const showDelayButton =
-        session !== null && session.can_manage_delay && session.delay === null;
+        session !== null &&
+        session.can_manage_delay &&
+        session.delay === null &&
+        delayForm !== null;
     // Alasan server yang sama dengan alasan "Panggil berikutnya" (mis. sesi Dibatalkan) tampil sekali dan ditautkan ke kedua tombol.
     const delayReasonIsCallNext =
         session?.delay_blocked_reason === callNextReason;
@@ -376,7 +380,7 @@ export default function QueueShow({
                                 />
                                 {/* Satu baris di semua lebar; urutan kode = urutan tampilan: aksi kedua di kiri tombol utama (design/03-layout-navigation.md §5 butir 4). */}
                                 <div className="flex w-full gap-2 md:w-auto">
-                                    {showDelayButton && (
+                                    {showDelayButton && delayForm !== null && (
                                         <Button
                                             type="button"
                                             variant="outline"
@@ -395,7 +399,6 @@ export default function QueueShow({
                                             }
                                             className="h-11 shrink-0 md:h-10"
                                             onClick={() =>
-                                                delayForm !== null &&
                                                 openDelayDialog({
                                                     kind: 'save',
                                                     target: {
@@ -468,19 +471,20 @@ export default function QueueShow({
                         delay={session.delay}
                         timeZone={session.branch_timezone}
                         canManage={session.can_manage_delay}
-                        onEdit={() =>
-                            delayForm !== null &&
-                            session.delay !== null &&
-                            openDelayDialog({
-                                kind: 'save',
-                                target: {
-                                    sessionId: session.id,
-                                    doctorName: session.doctor_name,
-                                    form: delayForm,
-                                    initial: session.delay,
-                                },
-                                trigger: 'queue-delay-edit',
-                            })
+                        onEdit={
+                            delayForm === null
+                                ? null
+                                : () =>
+                                      openDelayDialog({
+                                          kind: 'save',
+                                          target: {
+                                              sessionId: session.id,
+                                              doctorName: session.doctor_name,
+                                              form: delayForm,
+                                              initial: session.delay,
+                                          },
+                                          trigger: 'queue-delay-edit',
+                                      })
                         }
                         onRemove={() =>
                             openDelayDialog({

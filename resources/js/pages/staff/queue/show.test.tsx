@@ -1,4 +1,11 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    within,
+} from '@testing-library/react';
 import type { ReactNode } from 'react';
 import {
     afterEach,
@@ -19,7 +26,12 @@ import QueueShow from '@/pages/staff/queue/show';
 
 vi.mock('@inertiajs/react', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@inertiajs/react')>()),
-    router: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
+    router: {
+        get: vi.fn(),
+        post: vi.fn(),
+        put: mocks.put,
+        delete: mocks.destroy,
+    },
     usePage: () => ({
         url: '/staff/queue',
         props: { clinicTimezone: 'Asia/Jakarta' },
@@ -41,7 +53,11 @@ vi.mock('@inertiajs/react', async (importOriginal) => ({
 
 // Polling dimatikan: tanpa data baru, halaman memakai props (kontrak polling: use-polling.test, `newerQueueData`). Test jadwal mundur mengisi
 // `mocks.polled` untuk meniru respons polling yang lebih baru.
-const mocks = vi.hoisted(() => ({ polled: null as unknown }));
+const mocks = vi.hoisted(() => ({
+    polled: null as unknown,
+    put: vi.fn(),
+    destroy: vi.fn(),
+}));
 
 vi.mock('@/hooks/use-polling', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@/hooks/use-polling')>()),
@@ -659,5 +675,152 @@ describe('staff/queue/show — dialog jadwal mundur (D-715)', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Kembali' }));
 
         await vi.waitFor(() => expect(document.activeElement).toBe(trigger));
+    });
+});
+
+// Hak mengelola ikut polling, tetapi `delayForm` hanya ikut halaman (domains/05-queue/backend.md §5): tombol yang butuh `delayForm` tidak boleh tampil
+// bila `delayForm` kosong, supaya menekannya tidak berakhir tanpa hasil (05-code-style.md §6: tanpa kegagalan diam-diam). "Hapus" tidak butuh `delayForm`.
+describe('staff/queue/show — hak mengelola datang dari polling, delayForm hanya dari halaman (D-715)', () => {
+    function polledWith(overrides: Partial<QueueSession>) {
+        mocks.polled = {
+            session: { ...SESSION, queue_version: 2, ...overrides },
+            counts: { registered: 1, waiting: 1, late: 1, completed: 1 },
+            appointments: ROWS,
+            call_next: { enabled: false, reason: ANOTHER_IN_SERVICE },
+            reorder: { enabled: false, appointment_ids: [] },
+        };
+    }
+
+    it('hak baru muncul lewat polling saat delayForm kosong: tombol "Jadwal mundur" tidak tampil', () => {
+        const view = render(<QueueShow {...props()} />);
+
+        expect(byTest('queue-delay-open')).toBeNull();
+
+        polledWith({ can_manage_delay: true });
+        view.rerender(<QueueShow {...props()} />);
+
+        expect(byTest('queue-delay-open')).toBeNull();
+    });
+
+    it('tanda aktif, boleh mengelola, delayForm kosong: "Hapus" tampil, "Ubah" tidak', () => {
+        render(
+            <QueueShow
+                {...props({
+                    session: {
+                        ...SESSION,
+                        can_manage_delay: true,
+                        delay: DELAY,
+                    },
+                })}
+            />,
+        );
+
+        expect(byTest('queue-delay-remove')).not.toBeNull();
+        expect(byTest('queue-delay-edit')).toBeNull();
+    });
+});
+
+// Fokus sesudah dialog jadwal mundur menutup karena sukses (design/06-accessibility.md §Fokus keyboard; D-715, 05-queue/ui.md §3): pasang atau ubah → "Ubah";
+// hapus → "Jadwal mundur"; bila tombol itu nonaktif atau tidak ada → judul bagian header. Props baru dari server tiba sebelum onSuccess.
+describe('staff/queue/show — fokus sesudah jadwal mundur dipasang atau dihapus (D-715)', () => {
+    // `router.put(url, data, options)` dan `router.delete(url, options)`: opsi ada di argumen terakhir.
+    const ok = (call: unknown[] | undefined) =>
+        (call?.[call.length - 1] as {
+            onSuccess: () => void;
+            onFinish: () => void;
+        }) ?? ({} as never);
+
+    function newerSession(overrides: Partial<QueueSession>) {
+        mocks.polled = {
+            session: { ...SESSION, queue_version: 2, ...overrides },
+            counts: { registered: 1, waiting: 1, late: 1, completed: 1 },
+            appointments: ROWS,
+            call_next: { enabled: false, reason: ANOTHER_IN_SERVICE },
+            reorder: { enabled: false, appointment_ids: [] },
+        };
+    }
+
+    afterEach(() => {
+        mocks.put.mockReset();
+        mocks.destroy.mockReset();
+    });
+
+    it('sesudah Simpan berhasil fokus ke "Ubah"', async () => {
+        const view = render(<QueueShow {...props(managed())} />);
+
+        fireEvent.click(byTest('queue-delay-open') as HTMLElement);
+        fireEvent.click(screen.getByRole('button', { name: /Simpan/ }));
+        newerSession({ can_manage_delay: true, delay: DELAY });
+        view.rerender(<QueueShow {...props(managed())} />);
+
+        const options = ok(mocks.put.mock.calls[0]);
+
+        act(() => {
+            options.onSuccess();
+            options.onFinish();
+        });
+
+        await vi.waitFor(() =>
+            expect(document.activeElement).toBe(byTest('queue-delay-edit')),
+        );
+    });
+
+    it('sesudah Hapus berhasil fokus ke "Jadwal mundur"', async () => {
+        const view = render(
+            <QueueShow {...props(managed({ delay: DELAY }))} />,
+        );
+
+        fireEvent.click(byTest('queue-delay-remove') as HTMLElement);
+        fireEvent.click(
+            within(screen.getByRole('dialog')).getByRole('button', {
+                name: 'Hapus',
+            }),
+        );
+        newerSession({ can_manage_delay: true, delay: null });
+        view.rerender(<QueueShow {...props(managed({ delay: DELAY }))} />);
+
+        const options = ok(mocks.destroy.mock.calls[0]);
+
+        act(() => {
+            options.onSuccess();
+            options.onFinish();
+        });
+
+        await vi.waitFor(() =>
+            expect(document.activeElement).toBe(byTest('queue-delay-open')),
+        );
+    });
+
+    it('sesudah Hapus berhasil, tombol "Jadwal mundur" nonaktif: fokus ke judul bagian header', async () => {
+        const view = render(
+            <QueueShow {...props(managed({ delay: DELAY }))} />,
+        );
+
+        fireEvent.click(byTest('queue-delay-remove') as HTMLElement);
+        fireEvent.click(
+            within(screen.getByRole('dialog')).getByRole('button', {
+                name: 'Hapus',
+            }),
+        );
+        newerSession({
+            can_manage_delay: true,
+            delay: null,
+            delay_blocked_reason: NO_PATIENTS,
+        });
+        view.rerender(<QueueShow {...props(managed({ delay: DELAY }))} />);
+
+        const options = ok(mocks.destroy.mock.calls[0]);
+
+        act(() => {
+            options.onSuccess();
+            options.onFinish();
+        });
+
+        await vi.waitFor(() =>
+            expect(document.activeElement).toBe(byTest('queue-header-title')),
+        );
+        expect((byTest('queue-delay-open') as HTMLButtonElement).disabled).toBe(
+            true,
+        );
     });
 });
