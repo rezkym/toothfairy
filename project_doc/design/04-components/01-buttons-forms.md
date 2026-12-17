@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: bagaimana tombol, isian, pilihan, saklar, kolom cari, dan isian tanggal formulir dibangun dan berperilaku di semua halaman; apa ukuran, keadaan, teks bawaan, dan aksesibilitasnya; dan komponen kit mana yang tidak dipakai. |
-| Sumber kebenaran | `resources/js/components/ui/` (`button`, `toggle`, `toggle-group`, `input`, `textarea`, `label`, `select`, `checkbox`, `switch`), `resources/js/components/form-sheet.tsx`, `input-error.tsx`, `password-input.tsx`, `search-field.tsx`, `list-search.ts`, `text-link.tsx`, `resources/js/hooks/use-debounced-search.ts`, `resources/js/components/schedules/practice-fields.tsx` |
+| Sumber kebenaran | `resources/js/components/ui/` (`button`, `toggle`, `toggle-group`, `input`, `textarea`, `label`, `select`, `checkbox`, `switch`), `resources/js/components/form-sheet.tsx`, `input-error.tsx`, `password-input.tsx`, `search-field.tsx`, `list-search.ts`, `text-link.tsx`, `resources/js/hooks/use-debounced-search.ts`, `resources/js/components/schedules/practice-fields.tsx`, `resources/js/components/{date-field,single-date-calendar,time-input}.tsx` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [README.md](README.md), [02-cards-alerts-badges.md](02-cards-alerts-badges.md), [03-tables-lists.md](03-tables-lists.md), [04-data-table.md](04-data-table.md), [05-overlays-feedback.md](05-overlays-feedback.md), [../02-design-tokens.md](../02-design-tokens.md), [../05-ux-writing.md](../05-ux-writing.md), [../06-accessibility.md](../06-accessibility.md), [../../06-testing.md](../../06-testing.md) |
 
@@ -106,7 +106,7 @@ Input dan Textarea berbeda pada empat hal (tinggi minimum vs tinggi tetap, radiu
 
 **Varian dan keadaan.** Pemicu: `data-size="default"` `h-11 md:h-10`, `data-size="sm"` `h-8` (`select.tsx:41`); nilai panjang dipotong dengan elipsis (`select.tsx:41`); `data-[placeholder]` berwarna `muted-foreground`; fokus dan tidak sah sama dengan Input. Butir: sorot `accent` saat fokus, `disabled` opasitas 50% (`select.tsx:118`).
 
-*Ukuran sentuh di dalam formulir.* Pemicu pada formulir memakai `SELECT_TRIGGER` (`w-full bg-card text-base`, tinggi sama) dan butirnya `SELECT_ITEM` (`min-h-11 text-base md:min-h-10`) (`schedules/practice-fields.tsx:20–28`). Konstanta ini dipakai lintas domain (mis. `booking/walk-in-patient-field.tsx:405`, `patients/account-transfer-dialog.tsx:312`).
+*Ukuran sentuh di dalam formulir.* Pemicu pada formulir memakai `SELECT_TRIGGER` (`w-full bg-card text-base`, tinggi sama) dan butirnya `SELECT_ITEM` (`min-h-11 text-base md:min-h-10`) (`schedules/practice-fields.tsx:20–28`). Konstanta ini dipakai lintas domain (mis. `booking/walk-in-patient-field.tsx:407`, `patients/account-transfer-dialog.tsx:312`).
 
 *Pengecualian: nilai panjang membungkus, bukan berelipsis* (istilah **Pemicu Select membungkus**). `SELECT_TRIGGER_WRAP` (`schedules/practice-fields.tsx:27`) membuat pemicu memanjang ke bawah (`min-h-11`, `whitespace-normal`, `text-clip`) agar nilai yang panjang terbaca utuh. Hanya tiga pemakai:
 - pilih sesi antrean (`pages/staff/queue/show.tsx:517`; [../../domains/05-queue/ui.md](../../domains/05-queue/ui.md) §3 Komponen domain);
@@ -201,7 +201,7 @@ Switch yang sedang menyimpan tetap bisa difokus dengan `aria-disabled` dan `aria
 
 **Kapan dipakai / tidak.** Bukan komponen sendiri; memakai Input (§3) dengan atribut tambahan. Nomor HP memakai komponen kit yang sudah ada tanpa komponen atau paket baru.
 
-**Anatomi.** Input dengan `type="tel"` untuk nomor HP (`pages/auth/login.tsx:74`, `pages/auth/reset-code.tsx:104`), `inputMode="numeric"` untuk isian angka (`schedules/schedule-sheet.tsx:110`, `schedules/quota-capacity-field.tsx:46`), dan `autoComplete="one-time-code"` untuk kode (`pages/auth/reset-code.tsx:137`).
+**Anatomi.** Input dengan `type="tel"` untuk nomor HP (`pages/auth/login.tsx:74`, `pages/auth/reset-code.tsx:104`), `inputMode="numeric"` untuk isian angka (`schedules/schedule-sheet.tsx:111`, `schedules/quota-capacity-field.tsx:46`), dan `autoComplete="one-time-code"` untuk kode (`pages/auth/reset-code.tsx:137`).
 
 **Varian dan keadaan.** Tidak ada; keadaan mengikuti Input (§3).
 
@@ -217,7 +217,7 @@ Switch yang sedang menyimpan tetap bisa difokus dengan `aria-disabled` dan `aria
 
 ## 8. SearchField (kolom cari daftar)
 
-**Kapan dipakai / tidak.** Satu kolom cari di bar atas Data Table untuk daftar yang dicari lewat server. Pola umum: **cari otomatis** (jeda 300 ms setelah berhenti mengetik, atau Enter; tanpa tombol Cari) dipakai di bar atas tabel; **cari manual** dipakai di form walk-in, yang punya dua kolom dengan tombol "Cari" (cari pasien dan cari akun keluarga; tombol kedua bernama aksesibel "Cari akun", `booking/walk-in-patient-field.tsx:268–276,348–356,637–645`) sehingga hasil hanya muncul setelah tombol atau Enter. Kedua pola berlaku di tempat masing-masing; form walk-in dimiliki [../../domains/04-booking/ui.md](../../domains/04-booking/ui.md). Cakupan pencarian dan aturan minimal huruf per daftar dimiliki domainnya (daftar pasien: [../../domains/01-auth-account/ui.md](../../domains/01-auth-account/ui.md); pencarian pasien di panel walk-in: [../../domains/04-booking/ui.md](../../domains/04-booking/ui.md)); komponen ini hanya menyusun tampilan dan alamat. Perilaku bar atas, filter, dan paginasi: [04-data-table.md](04-data-table.md).
+**Kapan dipakai / tidak.** Satu kolom cari di bar atas Data Table untuk daftar yang dicari lewat server. Pola umum: **cari otomatis** (jeda 300 ms setelah berhenti mengetik, atau Enter; tanpa tombol Cari) dipakai di bar atas tabel; **cari manual** dipakai di form walk-in, yang punya dua kolom dengan tombol "Cari" (cari pasien dan cari akun keluarga; tombol kedua bernama aksesibel "Cari akun", `booking/walk-in-patient-field.tsx:270–278,350–358,656–664`) sehingga hasil hanya muncul setelah tombol atau Enter. Kedua pola berlaku di tempat masing-masing; form walk-in dimiliki [../../domains/04-booking/ui.md](../../domains/04-booking/ui.md). Cakupan pencarian dan aturan minimal huruf per daftar dimiliki domainnya (daftar pasien: [../../domains/01-auth-account/ui.md](../../domains/01-auth-account/ui.md); pencarian pasien di panel walk-in: [../../domains/04-booking/ui.md](../../domains/04-booking/ui.md)); komponen ini hanya menyusun tampilan dan alamat. Perilaku bar atas, filter, dan paginasi: [04-data-table.md](04-data-table.md).
 
 **Anatomi.** `<form role="search">` berisi Label `sr-only`, ikon cari 16 px di kiri (berganti Spinner "Memuat hasil" saat mengirim, di tempat yang sama agar tata letak tidak bergeser), Input `type="search"` `bg-card pl-9 text-base md:text-base` (teks tetap 16 px di semua lebar, berbeda dari Input kit yang mengecil ke `md:text-sm`), dan InputError di bawah (`search-field.tsx:84–112`). Prop: `id`, `label` (nama aksesibel), `placeholder`, `url`, `name` (bawaan `q`), `value`, `params`, `maxLength`, `minLength`, `error` (`:13–32`).
 
@@ -240,25 +240,37 @@ Switch yang sedang menyimpan tetap bisa difokus dengan `aria-disabled` dan `aria
 
 ## 9. Pemilih tanggal dan isian tanggal formulir
 
-Pemilih tanggal filter (`DatePickerFilter`, `DateRangeFilter`, dan Kalender) dimiliki [04-data-table.md](04-data-table.md) §Pemilih tanggal (Kalender: subbagian §Kalender di bagian itu); berkas ini tidak mengulangnya. Penanda pilihan cepat yang aktif memakai Button `secondary`: lihat Varian kit yang tak terpakai di §1.
+Pemilih tanggal filter (`DatePickerFilter`, `DateRangeFilter`, dan Kalender) dimiliki [04-data-table.md](04-data-table.md) §Pemilih tanggal (Kalender: subbagian §Kalender di bagian itu); berkas ini tidak mengulangnya. Penanda pilihan cepat yang aktif memakai Button `secondary`: lihat Varian kit yang tak terpakai di §1. Kalender satu tanggal `SingleDateCalendar` dipakai bersama oleh `DatePickerFilter` dan `DateField`.
 
 ### Isian tanggal dan jam di formulir
 
-**Kapan dipakai / tidak.** Tanggal di formulir atau sheet memakai Input `type="date"`, dan jam memakai Input `type="time"`. Pemilih tanggal berkalender dan pilihan cepat hanya untuk filter di bar atas daftar (tautan di atas).
+**Kapan dipakai / tidak.** Tanggal di formulir atau sheet memakai `DateField`; jam memakai `TimeInput`; isian yang memerlukan tanggal dan jam memakai keduanya berdampingan. `type="date"` dan `type="datetime-local"` tidak dipakai di formulir. Filter di bar atas daftar tetap `DatePickerFilter` dan `DateRangeFilter` (tautan di atas).
 
-**Anatomi.** Input kit (§3) dengan Label; kontrol tanggal dan jam bawaan peramban.
+**Anatomi.**
 
-**Varian dan keadaan.** Tidak ada; keadaan mengikuti Input (§3).
+- `DateField` (`components/date-field.tsx`): Label kit (`id` `{id}-label`, `htmlFor` = `id`), lalu `Popover` dengan satu `Button` `outline` (`id` = kunci galat formulir, `type="button"`). Isi tombol: ikon `CalendarDays`, teks nilai (`id` `{id}-value`), ikon `ChevronDown`. Isi popover: `SingleDateCalendar` dan, bila `optional` dan ada nilai, tombol "Hapus tanggal" yang sama dengan filter. Pemanggil membungkus Label, tombol, teks bantuan, dan `InputError` dalam satu `grid gap-2`; `DateField` tidak merender galat atau bantuan sendiri.
+- Nilai selalu string tanggal kalender `Y-m-d`, atau `""` bila kosong. Terkontrol (`value` + `onChange`) atau tak terkontrol (`defaultValue` + `name`, dikirim lewat `<input type="hidden">`). `onChange` dipanggil hanya bila nilai berubah, juga pada mode tak terkontrol. `label` boleh berupa elemen (mis. penanda "(opsional)").
+- `SingleDateCalendar` (`components/single-date-calendar.tsx`): `Calendar` kit mode `single`, locale Indonesia, Senin di awal pekan; `today` dari zona klinik (`todayInZone(timeZone)`; prop `timeZone` wajib). Konversi `Date` lokal hanya lewat `calendarDateToLocal` dan `localToCalendarDate`.
+- `TimeInput` (`components/time-input.tsx`): pembungkus `relative` berisi Input kit `type="time"` dan ikon `Clock` di kiri dalam isian. Prop input lain diteruskan ke Input; `type` dan `step` tidak dapat diubah pemanggil.
 
-**Token.** Token Input (§3).
+**Varian dan keadaan.**
 
-**Teks.** Label per formulir; format tanggal: [../05-ux-writing.md](../05-ux-writing.md).
+- Kosong: teks "Pilih tanggal" redup. Berisi: tanggal ringkas `d MMM yyyy`. Galat: pemanggil memberi `aria-invalid` dan `aria-describedby` (galat dulu, lalu bantuan; `errorProps` di `form-sheet.tsx`). Nonaktif: `disabled` diteruskan ke tombol.
+- Memilih tanggal menutup popover dan mengembalikan fokus ke tombol; memilih tanggal yang sama tidak memanggil `onChange`. "Hapus tanggal" (hanya `optional` dan ada nilai) mengosongkan nilai, menutup popover, dan mengembalikan fokus ke tombol.
+- Batas `min` dan `max` (`Y-m-d`): hari di luar batas nonaktif, hari batas sendiri tetap dapat dipilih. Nilai tersimpan di luar batas tetap tampil dan terkirim apa adanya.
+- Bulan yang dibuka: bulan nilai; tanpa nilai bulan hari ini, atau bulan `max` bila `max` sebelum hari ini, atau bulan `min` bila `min` sesudah hari ini.
+- Lompat tahun (`yearNavigation={{ fromYear: BIRTH_DATE_EARLIEST_YEAR }}`, untuk tanggal lahir): kalender memakai dropdown bulan dan tahun; tahun dari 1900 sampai tahun berjalan menurut zona isian. Hari sesudah hari ini di tahun berjalan tetap dapat dipilih (tanpa `max` otomatis); tahun sesudah tahun berjalan tidak ditawarkan walau server menerimanya. Nilai tersimpan di luar rentang melebarkan rentang agar tetap dapat dibuka. Awal dan akhir rentang selalu eksplisit (bawaan 100 tahun react-day-picker tidak dipakai).
+- `TimeInput`: selalu per menit (`step` 60), tanpa detik dan tanpa ikon bawaan peramban; keadaan lain mengikuti Input (§3).
 
-**Aksesibilitas.** Setiap isian punya Label yang terhubung (§3); aturan umum: [../06-accessibility.md](../06-accessibility.md).
+**Token.** Tombol `DateField`: `w-full justify-start font-normal text-base md:text-sm`, tinggi Button bawaan `h-11 md:h-10`; ikon `text-muted-foreground`; teks kosong `text-muted-foreground`; popover `p-0` dengan `--shadow-float` dan `collisionPadding` 16 seperti `DateFilterPopover`. Sel kalender `--cell-size` 44 px di ponsel dan 36 px mulai 768 px; dropdown bulan dan tahun setinggi `--cell-size` (`h-(--cell-size)` pada `dropdown_root`, `h-full` pada `caption_label`, lewat `classNames` `SingleDateCalendar` yang menyalin kelas dasar dari `ui/calendar.tsx`). `TimeInput`: tinggi dan teks Input kit (`h-11 md:h-10`, `text-base md:text-sm`), ikon `Clock` 16 px (`size-4`) `text-muted-foreground`, `pl-10`, `appearance-none [&::-webkit-calendar-picker-indicator]:hidden`.
 
-**Path kode.** `type="date"`: `schedules/exception-sheet.tsx:99`, `sessions/session-sheet.tsx:117`, `follow-ups/follow-up-sheet.tsx:91`; `type="time"`: `schedules/schedule-sheet.tsx:137`.
+**Teks.** Tombol kosong "Pilih tanggal"; tombol di popover "Hapus tanggal"; nilai `d MMM yyyy` (`formatShortDate`, mis. "11 Nov 2036"); dropdown kalender berlabel "Pilih bulan" dan "Pilih tahun" (locale Indonesia react-day-picker). Label per formulir. Aturan teks: [../05-ux-writing.md](../05-ux-writing.md) §4 dan §7, format tanggal §15.
 
-**Test penjaga.** `components/schedules/exception-sheet.test.tsx`, `components/follow-ups/follow-up-sheet.test.tsx`; sheet lain tidak punya test khusus.
+**Aksesibilitas.** Nama aksesibel tombol = teks Label + nilai (`aria-labelledby="{id}-label {id}-value"`). Enter atau Spasi membuka popover dan fokus langsung ke hari yang dapat difokus (terpilih, atau hari ini, atau tanggal 1); panah memindah hari, Enter memilih. Esc menutup popover tanpa mengubah nilai dan fokus kembali ke tombol; di dalam Dialog atau Sheet Esc hanya menutup popover. Id tombol = kunci galat sehingga `FocusFirstError` memfokuskannya. Target 44 px di ponsel dan 40 px mulai 768 px (sel kalender 44/36 px). Ikon `aria-hidden`. Aturan umum: [../06-accessibility.md](../06-accessibility.md).
+
+**Path kode.** Komponen: `components/date-field.tsx`, `components/single-date-calendar.tsx`, `components/time-input.tsx`. Pemakai `SingleDateCalendar`: `components/date-picker-filter.tsx`. Pemakai `DateField`: `booking/walk-in-patient-field.tsx` (walk-in), `schedules/exception-sheet.tsx` (libur jadwal), `sessions/session-sheet.tsx` (sesi), `follow-ups/follow-up-sheet.tsx` (tindak lanjut), `branches/opening-exception-dialog.tsx` (pengecualian jam buka), `family-members/family-member-sheets.tsx` (anggota keluarga, dan identitas petugas lewat `IdentityFields` yang dipakai `patients/patient-identity-sheet.tsx`), `delegations/delegation-form-fields.tsx` (delegasi). Pemakai `TimeInput`: `TimeField` di `schedules/schedule-sheet.tsx`, `branches/branch-opening-hours-sheet.tsx` (jam buka mingguan), `branches/opening-exception-dialog.tsx` (pengecualian jam buka), `delegations/delegation-form-fields.tsx` (delegasi).
+
+**Test penjaga.** `components/date-field.test.tsx` (tampilan, nama aksesibel, galat, memilih, keyboard, Esc, batas, "Hapus tanggal", tak terkontrol, bulan yang dibuka, lompat tahun, di dalam Dialog; dijalankan juga dengan `TZ` America/Los_Angeles dan Pacific/Kiritimati), `components/time-input.test.tsx`, `components/date-picker-filter.test.tsx`, `lib/kit-adoption-isian-tanggal-jam.test.tsx` (seluruh sumber dipindai: tanpa isian tanggal atau jam bawaan peramban di luar komponen bersama), dan `tests/Browser/FormDateFieldTest.php`. Test formulir: `components/schedules/exception-sheet.test.tsx`, `components/follow-ups/follow-up-sheet.test.tsx`.
 
 ## 10. TextLink dan komponen kecil lain
 
@@ -306,7 +318,9 @@ Pemilih tanggal filter (`DatePickerFilter`, `DateRangeFilter`, dan Kalender) dim
 - D-183 — Switch dibuat tanpa paket baru (tombol `role="switch"`, Spasi dan Enter bawaan tombol) dan menyimpan per klik; Switch yang sedang menyimpan memakai `aria-disabled` agar fokus keyboard tidak hilang.
 - D-251 — Toggle mengikuti ukuran kontrol yang sama dengan komponen lain: 44 px di ponsel dan 40 px mulai 768 px.
 - D-283 — Nomor HP hanya-baca di pengaturan profil memakai latar `muted` dan teks `foreground`, karena Input kit dengan `readOnly` tampil sama dengan isian yang bisa diketik sehingga pasien bisa mengira nomor dapat diubah di tempat.
-- D-292 — Filter tanggal memakai pilihan cepat di popover berkalender (rentang dan satu tanggal), sedangkan isian tanggal di formulir tetap `type="date"`; perilaku pemilih dimiliki [04-data-table.md](04-data-table.md) §Pemilih tanggal.
+- D-292 — Filter tanggal memakai pilihan cepat di popover berkalender (rentang dan satu tanggal); perilaku pemilih dimiliki [04-data-table.md](04-data-table.md) §Pemilih tanggal.
+- D-761 — Isian tanggal formulir memakai satu komponen `DateField` dari `ui/popover`, `ui/button`, dan `ui/calendar` dengan kalender satu tanggal yang sama dengan filter (`SingleDateCalendar`), menggantikan isian bawaan peramban dan bagian D-292 tentang `type="date"`; nilai, nama isian, batas, dan pesan galat tidak berubah, tanggal tidak lagi diketik, dan tanggal lahir mendapat pilihan bulan dan tahun dari 1900 sampai tahun berjalan menurut zona isian (nilai tersimpan di luar rentang itu tetap tampil dan tersimpan ulang apa adanya), sehingga tahun sesudah tahun berjalan tidak dapat dipilih lewat kalender walau server menerimanya; alasan: keputusan user (PK-65), supaya isian tanggal sama di semua peramban dan sama dengan filter daftar.
+- D-762 — Isian jam formulir tetap Input kit `type="time"` lewat satu komponen `TimeInput` dengan ikon `Clock`, tanpa ikon bawaan peramban dan tanpa detik; alasan: keputusan user (PK-65), jam lebih cepat diketik daripada dipilih.
 - D-293 — Pemilih tanggal memakai `react-day-picker` dan `@radix-ui/react-popover`, karena `Calendar` dan `Popover` shadcn membutuhkan keduanya.
 - D-295 — Laporan memakai satu tombol rentang `required` (maksimum 366 hari) berdampingan dengan segmen Periode, tanpa kolom cari; rincian di [../../domains/10-reports-audit/ui.md](../../domains/10-reports-audit/ui.md).
 - D-300 — Teks SearchField 16 px di semua lebar, sejalan dengan aturan teks isian 16 px dan filter berlabel 16 px.

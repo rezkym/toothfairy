@@ -33,23 +33,45 @@ function SessionQuotaEditCell({ row }: { row: SessionQuotaRow }) {
 const columnHelper = createDataTableColumnHelper<SessionQuotaRow>();
 
 /**
- * Kolom tabel kuota per cabang (domains/11-admin-settings/ui.md §1.B, D-624; D-265): Cabang, Kuota awal, Batas maksimal (angka rata kanan,
- * `tabular-nums`, judul satu baris), Terakhir diubah, dan Aksi. Tanpa urut kolom. Tata letak container (D-330): panel yang lebih sempit dari 35rem menampilkan
- * kartu dua sampai empat baris dengan aksi di kanan, sehingga sel memakai varian `@table:`, bukan `md:`. Di bentuk tabel kolom Cabang (identitas) `@table:w-full`:
- * kolom lain menyusut ke lebar isinya (kolom "Terakhir diubah" selebar tanggal-jam satu baris) dan seluruh sisa lebar jatuh ke Cabang
- * (design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, butir Token).
+ * Kolom tabel kuota per cabang (domains/11-admin-settings/ui.md §1.B, §2, D-624, D-760; D-265): Cabang, Kuota awal, Batas maksimal (angka rata kanan,
+ * `tabular-nums`, judul satu baris), dan Aksi. Tanpa urut kolom. Keterangan perubahan ("Diubah {nama}, {tanggal jam}" atau "Belum pernah diubah") ada di sel
+ * Cabang, di bawah nama; di bentuk tabel kolom Cabang (identitas) `@table:w-full` sehingga kolom lain menyusut ke lebar isinya dan seluruh sisa lebar jatuh ke
+ * Cabang (design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, butir Token). Tata letak container (D-330): panel yang lebih sempit dari 35rem
+ * menampilkan kartu empat baris dengan aksi di kanan (nama, Kuota awal, Batas maksimal, keterangan), sehingga sel memakai varian `@table:` dan `@max-table:`, bukan
+ * `md:`. Di bentuk kartu sel Cabang `@max-table:contents`: nama dan keterangan menjadi anak langsung grid baris dan menempati baris pertama dan keempat.
  */
 const sessionQuotaColumns = columnHelper.columns([
     columnHelper.accessor('branch_name', {
         id: 'branch_name',
         header: 'Cabang',
         cell: ({ row }) => (
-            <p className="text-base font-semibold break-words @table:text-sm @table:font-medium">
-                {row.original.branch_name}
-            </p>
+            <>
+                <p className="col-start-1 row-start-1 min-w-0 text-base font-semibold break-words @table:text-sm @table:font-medium">
+                    {row.original.branch_name}
+                </p>
+                <p
+                    data-test={`session-quota-updated-${row.original.branch_id}`}
+                    className="col-start-1 row-start-4 min-w-0 text-xs break-words text-muted-foreground @table:text-sm"
+                >
+                    {row.original.updated_by_name !== null &&
+                    row.original.updated_at !== null ? (
+                        <>
+                            Diubah {row.original.updated_by_name},{' '}
+                            <span className="@table:whitespace-nowrap">
+                                {formatDateTime(
+                                    row.original.updated_at,
+                                    row.original.timezone,
+                                )}
+                            </span>
+                        </>
+                    ) : (
+                        'Belum pernah diubah'
+                    )}
+                </p>
+            </>
         ),
         meta: {
-            cell: 'col-start-1 row-start-1 min-w-0 @table:w-full',
+            cell: 'min-w-0 @max-table:contents @table:w-full',
         },
     }),
     columnHelper.accessor('initial_capacity', {
@@ -82,32 +104,6 @@ const sessionQuotaColumns = columnHelper.columns([
         meta: {
             head: 'whitespace-nowrap @table:text-right',
             cell: 'col-start-1 row-start-3 text-sm tabular-nums @table:text-right',
-        },
-    }),
-    columnHelper.display({
-        id: 'updated',
-        header: 'Terakhir diubah',
-        cell: ({ row }) =>
-            row.original.updated_by_name !== null &&
-            row.original.updated_at !== null ? (
-                <>
-                    <span className="@table:block">
-                        Diubah {row.original.updated_by_name},
-                    </span>{' '}
-                    <span className="@table:block @table:whitespace-nowrap">
-                        {formatDateTime(
-                            row.original.updated_at,
-                            row.original.timezone,
-                        )}
-                    </span>
-                </>
-            ) : (
-                <span className="text-muted-foreground">
-                    Belum pernah diubah
-                </span>
-            ),
-        meta: {
-            cell: 'col-start-1 row-start-4 min-w-0 text-xs break-words text-muted-foreground @table:text-sm',
         },
     }),
     columnHelper.display({

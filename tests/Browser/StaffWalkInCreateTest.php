@@ -11,6 +11,8 @@ use App\Models\Patient;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 
+require_once __DIR__.'/DateFieldHelpers.php';
+
 /**
  * BOOK-18, domains/04-booking/spec.md §4.8, domains/04-booking/ui.md §1 (pendaftaran walk-in), D-15; halaman `staff/walk-in/create` (domains/04-booking/ui.md §2.1) varian petugas
  * domains/04-booking/ui.md §2.1, §3.4, §4, §5, §6, design/06-accessibility.md §Tabel, kontrol, dan pemilih tanggal; pesan akun sementara 04-security-privacy.md §Sandi awal bersama butir 5; teks dan pola D-129. Kontrak HTTP
@@ -572,8 +574,9 @@ const SIMILAR_DIALOG = '[data-test="similar-patients-dialog"]';
 function walkInSubmitSimilar(mixed $page, AppointmentSession $session): void
 {
     walkInNewPatient($page, 'Pasien tanpa akun');
-    $page->type('#walk-in-name', 'Budi Santoso')->type('#walk-in-phone', '081399990000')->fill('#walk-in-birth-date', '1980-05-02')
-        ->click("@session-card-{$session->id}")->click('#booking-identity-verified')->click('@booking-submit')
+    $page->type('#walk-in-name', 'Budi Santoso')->type('#walk-in-phone', '081399990000');
+    pickDate($page, '#walk-in-birth-date', '1980-05-02');
+    $page->click("@session-card-{$session->id}")->click('#booking-identity-verified')->click('@booking-submit')
         ->assertPresent(SIMILAR_DIALOG)
         ->assertScript('document.querySelector(\''.SIMILAR_DIALOG.'\').getAnimations().length === 0', true);
 }
@@ -593,7 +596,7 @@ it('B1, D-493, D-665, design/06-accessibility.md §Fokus keyboard: pasien mirip 
 
     // Esc menutup tanpa mengirim; isian tetap dan fokus kembali ke tombol kirim.
     $page->keys(SIMILAR_DIALOG, ['Escape'])->assertMissing(SIMILAR_DIALOG)
-        ->assertValue('#walk-in-birth-date', '1980-05-02')
+        ->assertSeeIn('#walk-in-birth-date', '2 Mei 1980')
         ->assertScript('document.activeElement.dataset.test', 'booking-submit');
     expect(Patient::query()->count())->toBe($count);
 

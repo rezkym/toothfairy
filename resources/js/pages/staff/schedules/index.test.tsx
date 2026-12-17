@@ -167,6 +167,13 @@ function field(id: string): HTMLInputElement {
     return document.getElementById(id) as HTMLInputElement;
 }
 
+/** Isian tanggal sheet (`DateField`): nilai terkirim ada di isian tersembunyi `date`, tampilannya di teks tombol ber-id `date`. */
+function hiddenDate(): HTMLInputElement | null {
+    return document.querySelector<HTMLInputElement>(
+        'input[type="hidden"][name="date"]',
+    );
+}
+
 function dialog(): HTMLElement {
     return screen.getByRole('dialog');
 }
@@ -436,7 +443,9 @@ describe('staff/schedules — tab Pengecualian (SCHED-04, D-91, D-289)', () => {
             dialog().querySelector('[data-test="sessions-unchanged-alert"]')
                 ?.textContent,
         ).toBe(SESSIONS_UNCHANGED);
-        expect(field('date').value).toBe('2036-11-10');
+        expect(hiddenDate()?.value).toBe('2036-11-10');
+        expect(field('date').tagName).toBe('BUTTON');
+        expect(field('date').textContent).toBe('10 Nov 2036');
         expect(field('reason').value).toBe('Cuti');
     });
 });

@@ -89,9 +89,9 @@ Kerangka tiap komponen: Kapan dipakai / tidak · Anatomi · Varian & semua keada
 
 ## 5. Popover
 
-**Kapan dipakai / tidak.** Panel kecil yang melayang dekat pemicunya dan berisi kontrol (bukan sekadar menu butir): kerangka pemilih tanggal (`date-filter-popover.tsx`, [01-buttons-forms.md](01-buttons-forms.md) §9). Untuk daftar butir aksi, pakai menu (§4); untuk keterangan pendek, tooltip (§3). Panel notifikasi sengaja bukan Popover (§6).
+**Kapan dipakai / tidak.** Panel kecil yang melayang dekat pemicunya dan berisi kontrol (bukan sekadar menu butir): kerangka pemilih tanggal (`date-filter-popover.tsx`, [04-data-table.md](04-data-table.md) §Pemilih tanggal) dan isian tanggal formulir (`DateField`, `date-field.tsx`, [01-buttons-forms.md](01-buttons-forms.md) §9). Untuk daftar butir aksi, pakai menu (§4); untuk keterangan pendek, tooltip (§3). Panel notifikasi sengaja bukan Popover (§6).
 
-**Anatomi.** `Popover` → `PopoverTrigger` → `PopoverContent` (Portal, latar `popover`, animasi masuk/keluar, `align` dan `sideOffset` dari pemakai) (`ui/popover.tsx:28–36`). Pemakai pemilih tanggal menambah `collisionPadding` 16 dan membatasi tinggi pada ruang tersedia.
+**Anatomi.** `Popover` → `PopoverTrigger` → `PopoverContent` (Portal, latar `popover`, animasi masuk/keluar, `align` dan `sideOffset` dari pemakai) (`ui/popover.tsx:28–36`). Pemakai pemilih tanggal dan `DateField` menambah `collisionPadding` 16 dan membatasi tinggi pada ruang tersedia.
 
 **Varian dan keadaan.** Satu tampilan; terbuka atau tertutup, tanpa keadaan lain.
 
@@ -185,7 +185,7 @@ Toast yang menyangkut pasien tertentu menyebut nama pasien agar tidak tertukar a
 
 **Kosong (aturan umum).** Bingkai dan judul kartu atau tabel tetap; satu kalimat penjelas dan, bila ada, satu aksi. Tanpa ilustrasi dan tanpa emoji. Contoh dari kode: "Belum ada notifikasi." (panel notifikasi), "Tidak ada permintaan perubahan yang menunggu persetujuan." (`pages/staff/change-requests/index.tsx:24`). **Pengecualian:** tabel kosong pada Data Table memakai animasi; aturannya dimiliki [04-data-table.md](04-data-table.md). Pada tabel `ui/table` biasa, keadaan kosong = tabel tidak hilang, judul semua kolom tetap ada, tepat satu baris isi, dan sel pesan menjangkau semua kolom (harapan test di `components/ui/empty-table-expectation.ts:6–25`); pola tabel dan daftar: [03-tables-lists.md](03-tables-lists.md).
 
-**Nol yang nyata.** Ditulis "0" biasa, bukan "—" (kartu angka: `pages/staff/reports/index.tsx:211`). "—" hanya untuk nilai yang tidak ada ([02-cards-alerts-badges.md](02-cards-alerts-badges.md) §6).
+**Nol yang nyata.** Ditulis "0" biasa, bukan "—" (kartu angka: `pages/staff/reports/index.tsx:246`). "—" hanya untuk nilai yang tidak ada ([02-cards-alerts-badges.md](02-cards-alerts-badges.md) §6).
 
 **Galat memuat blok.** Di dalam blok yang gagal, bukan halaman galat penuh: teks `role="alert"` dan tombol `ghost` "Coba lagi" (contoh panel notifikasi: [../../domains/09-notifications/ui.md](../../domains/09-notifications/ui.md) §5 Keadaan). Untuk blok yang di-poll tidak ada keadaan galat terpisah; data basi ditangani FreshnessIndicator ([02-cards-alerts-badges.md](02-cards-alerts-badges.md) §9).
 

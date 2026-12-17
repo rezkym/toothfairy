@@ -32,7 +32,7 @@ Berkas ini hanya indeks dan aturan lintas-komponen. Definisi, anatomi, varian, t
 | PasswordInput, isian nomor HP dan OTP | [01](01-buttons-forms.md) §7 |
 | SearchField | [01](01-buttons-forms.md) §8 |
 | DatePickerFilter, DateRangeFilter, Kalender | [04](04-data-table.md) §Pemilih tanggal |
-| Isian tanggal dan jam formulir | [01](01-buttons-forms.md) §9 |
+| DateField, SingleDateCalendar, TimeInput (isian tanggal dan jam formulir) | [01](01-buttons-forms.md) §9 |
 | TextLink | [01](01-buttons-forms.md) §10 |
 | RowOpenButton | [03](03-tables-lists.md) §Aksi baris |
 | ExpandableText | [03](03-tables-lists.md) §Tampilkan selengkapnya |

@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import FamilyMemberController from '@/actions/App/Http/Controllers/Patient/FamilyMemberController';
@@ -8,6 +8,7 @@ import {
     FormSheet,
     SheetActions,
 } from '@/components/form-sheet';
+import { BIRTH_DATE_EARLIEST_YEAR, DateField } from '@/components/date-field';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -108,6 +109,7 @@ export function IdentityFields({
     genders,
     patient,
     withPhone = false,
+    onBirthDateChange,
 }: {
     errors: Errors;
     genders: EnumOption[];
@@ -116,7 +118,11 @@ export function IdentityFields({
         'nik' | 'birth_date' | 'gender' | 'address' | 'phone'
     >;
     withPhone?: boolean;
+    /** Isian tersembunyi `DateField` tidak memicu `change` di formulir; pemanggil yang bereaksi pada perubahan isian memakai ini. */
+    onBirthDateChange?: () => void;
 }) {
+    const { clinicTimezone } = usePage().props;
+
     return (
         <>
             {withPhone && (
@@ -162,15 +168,22 @@ export function IdentityFields({
             </div>
 
             <div className="grid gap-2">
-                <OptionalLabel htmlFor="birth_date">
-                    Tanggal lahir
-                </OptionalLabel>
-                <Input
+                <DateField
                     id="birth_date"
                     name="birth_date"
-                    type="date"
+                    label={
+                        <>
+                            Tanggal lahir{' '}
+                            <span className="font-normal text-muted-foreground">
+                                (opsional)
+                            </span>
+                        </>
+                    }
+                    timeZone={clinicTimezone}
                     defaultValue={patient?.birth_date ?? ''}
-                    className="bg-card"
+                    onChange={() => onBirthDateChange?.()}
+                    optional
+                    yearNavigation={{ fromYear: BIRTH_DATE_EARLIEST_YEAR }}
                     {...errorProps(errors, 'birth_date')}
                 />
                 <InputError id="birth_date-error" message={errors.birth_date} />
@@ -329,6 +342,9 @@ export function AddFamilyMemberSheet({
                                 errors={errors}
                                 genders={genders}
                                 withPhone
+                                onBirthDateChange={() =>
+                                    clearErrors('similar_patient')
+                                }
                             />
                         </div>
                         <SheetActions

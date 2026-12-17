@@ -30,6 +30,8 @@
                         <td>{{ $label }}</td>
                         @if (is_int($value))
                             <td class="number">{{ number_format($value, 0, ',', '.') }}</td>
+                        @elseif (($section['numeric'] ?? false) && is_string($value))
+                            <td class="number">{{ $value }}</td>
                         @else
                             <td>{{ $value }}</td>
                         @endif

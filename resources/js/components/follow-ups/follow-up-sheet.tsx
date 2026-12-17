@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 
+import { DateField } from '@/components/date-field';
 import type { StaffFollowUp } from '@/components/follow-ups/follow-up';
 import {
     errorProps,
@@ -12,7 +13,6 @@ import {
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { zoneAbbreviation } from '@/lib/format-date';
@@ -84,14 +84,14 @@ function FollowUpForm({
                 )}
 
                 <div className="grid gap-2">
-                    <Label htmlFor="due_on">Tanggal kontrol (opsional)</Label>
                     {/* Tanpa `min` dan tanpa validasi klien: server penentu (D-190 b). */}
-                    <Input
+                    <DateField
                         id="due_on"
-                        type="date"
+                        label="Tanggal kontrol (opsional)"
+                        timeZone={branchTimezone}
                         value={dueOn}
-                        onChange={(event) => setDueOn(event.target.value)}
-                        className="bg-card tabular-nums"
+                        onChange={setDueOn}
+                        optional
                         {...errorProps(errors, 'due_on', 'due_on-help')}
                     />
                     <p
@@ -127,7 +127,7 @@ function FollowUpForm({
 
 /**
  * Sheet tambah/ubah jadwal kontrol (design/04-components/05-overlays-feedback.md §2, D-188, D-190 b/d): judul "Tambah/Ubah jadwal kontrol {nama}", field
- * "Tanggal kontrol (opsional)" (input date, tanggal lokal cabang) dan "Saran kontrol (opsional)"; tambah = POST
+ * "Tanggal kontrol (opsional)" (isian tanggal berkalender, tanggal lokal cabang) dan "Saran kontrol (opsional)"; tambah = POST
  * `staff.visits.follow-ups.store`, ubah = PATCH `staff.follow-ups.update` {due_on, note}. Galat 422 di bawah field, fokus ke
  * galat pertama; sukses = sheet tertutup + toast server. Isi form dibuang saat tertutup (Radix), jadi membuka lagi selalu bersih.
  */

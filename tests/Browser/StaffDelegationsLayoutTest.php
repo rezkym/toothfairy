@@ -7,6 +7,8 @@ use App\Models\MedicalEditDelegationRequest;
 use App\Models\User;
 use App\Support\ListPagination;
 
+require_once __DIR__.'/DateFieldHelpers.php';
+
 /**
  * D-333 (keputusan user 2 Des 2026, mengganti D-332 butir 1–4): `staff/delegations` berupa dua tab bergaris (Delegasi, Permintaan)
  * di semua lebar layar untuk dokter dan asisten; pil merah berisi angka perhatian di sudut kanan atas tiap tab (hilang bila 0);
@@ -459,8 +461,9 @@ it('D-333 (B3): kunci tab=permintaan bertahan setelah Beri delegasi dari tab Per
     // Select dibuka setelah animasi buka sheet selesai (penantian kondisi, bukan jeda tetap).
     $page->click('@grant-delegation-button')->assertScript(DELEGATIONS_SHEET_SETTLED)
         ->click('#assistant_option')->click('[role="option"]:has-text("Budi Asisten")')
-        ->click('@field-option-diagnosis')
-        ->fill('#valid_until', now('Asia/Makassar')->addDays(10)->format('Y-m-d\T17:00'))
+        ->click('@field-option-diagnosis');
+    pickDate($page, '#valid_until', now('Asia/Makassar')->addDays(10)->format('Y-m-d'));
+    $page->fill('#valid_until-time', '17:00')
         ->press('@save-delegation-button')
         ->assertSee('Delegasi edit untuk Budi Asisten berhasil diberikan.')
         ->assertMissing('[role="dialog"]')
@@ -473,8 +476,9 @@ it('D-333 (B3): kunci tab=permintaan bertahan setelah Beri delegasi dari tab Per
     $page = delegationsTabsPage(390, '?tab=permintaan', '@delegations-tab-permintaan');
     $page->assertAttribute('@delegations-tab-permintaan', 'aria-selected', 'true')
         ->click('@request-delegation-button')->assertPresent('[role="dialog"]')
-        ->click('@field-option-diagnosis')
-        ->fill('#requested_valid_until', now('Asia/Makassar')->addDays(10)->format('Y-m-d\T17:00'))
+        ->click('@field-option-diagnosis');
+    pickDate($page, '#requested_valid_until', now('Asia/Makassar')->addDays(10)->format('Y-m-d'));
+    $page->fill('#requested_valid_until-time', '17:00')
         ->fill('#reason', 'Membantu melengkapi diagnosis.')
         ->press('@save-delegation-request-button')
         ->assertSee('Permintaan delegasi edit berhasil diajukan.')
