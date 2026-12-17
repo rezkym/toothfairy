@@ -12,6 +12,7 @@ use App\Models\DoctorBranch;
 use App\Models\Patient;
 use App\Models\User;
 use App\Models\Visit;
+use Carbon\CarbonImmutable;
 
 require_once __DIR__.'/DateFieldHelpers.php';
 require_once __DIR__.'/AssistantCalendarHelpers.php';
@@ -36,83 +37,19 @@ const FOOTER_PICK_FIRST = '() => { document.querySelector(\'[data-slot="popover-
  */
 const FOOTER_VIEWPORTS = [[390, 844], [390, 667], [390, 900], [768, 1024], [1440, 900]];
 
-/**
- * Tinggi kalender penuh yang terlihat tanpa pemendekan, hasil ukur sebelum perbaikan (tinggi terlihat kalender): 342 px di
- * ponsel dan 294 px mulai 768 px (sel kalender 44 dan 36 px, `--cell-size`), ditambah "Hapus tanggal" 61 dan 57 px bila isian opsional terisi.
- * Mulai 768 px kalender tidak boleh lebih pendek dari ini di tempat mana pun.
- */
-const FOOTER_FULL_HEIGHT_TABLET = 294;
-const FOOTER_FULL_HEIGHT_TABLET_WITH_CLEAR = 351;
+/** Jarak kalender ke tepi layar di sisi atas dan bawah (`POPOVER_EDGE_PADDING` di `date-field.tsx`, D-771). */
+const FOOTER_EDGE_PX = 16;
+
+/** Jarak kalender ke tombol isian (`sideOffset` bawaan `ui/popover.tsx`). */
+const FOOTER_SIDE_OFFSET_PX = 4;
 
 /**
- * Letak kalender sebelum perbaikan pada keadaan yang tidak menutupi footer (78 dari 100 keadaan hasil ukur): [sisi, atas, bawah] px.
- * Keadaan itu tidak boleh berubah lebih dari 1 px. Keadaan yang sebelumnya menutupi footer (22) tidak punya acuan di sini.
+ * Bulan yang diuji: jumlah baris pekan (Senin awal pekan) di kalender. Desember 2026 berisi 5 baris, Mei 2027 berisi 6; kalender tidak
+ * memakai `fixedWeeks`, jadi tinggi kalender mengikuti bulan. Lima baris diuji di semua ukuran layar, enam baris di tiga ukuran ponsel
+ * (tempat paling sempit tingginya).
  */
-const FOOTER_BASELINE = [
-    't1' => [
-        '390x844' => ['kosong' => ['top', 112, 454], 'bertanggal' => ['top', 51, 454]],
-        '390x667' => ['kosong' => ['top', 112, 454], 'bertanggal' => ['top', 51, 454]],
-        '390x900' => ['bertanggal' => ['top', 51, 454]],
-        '768x1024' => ['kosong' => ['bottom', 502, 796], 'bertanggal' => ['bottom', 502, 853]],
-        '1440x900' => ['kosong' => ['bottom', 502, 796]],
-    ],
-    't2' => [
-        '390x844' => ['kosong' => ['bottom', 366, 708]],
-        '390x667' => ['kosong' => ['top', 16, 314], 'bertanggal' => ['top', 16, 314]],
-        '390x900' => ['kosong' => ['bottom', 366, 708], 'bertanggal' => ['bottom', 366, 769]],
-        '768x1024' => ['kosong' => ['bottom', 370, 664], 'bertanggal' => ['bottom', 370, 721]],
-        '1440x900' => ['kosong' => ['bottom', 370, 664], 'bertanggal' => ['bottom', 370, 721]],
-    ],
-    't3' => [
-        '390x844' => ['kosong' => ['bottom', 366, 708]],
-        '390x667' => ['kosong' => ['top', 16, 314], 'bertanggal' => ['top', 16, 314]],
-        '390x900' => ['kosong' => ['bottom', 366, 708], 'bertanggal' => ['bottom', 366, 769]],
-        '768x1024' => ['kosong' => ['bottom', 370, 664], 'bertanggal' => ['bottom', 370, 721]],
-        '1440x900' => ['kosong' => ['bottom', 370, 664], 'bertanggal' => ['bottom', 370, 721]],
-    ],
-    't4' => [
-        '390x844' => ['kosong' => ['top', 279, 621], 'bertanggal' => ['top', 218, 621]],
-        '390x667' => ['kosong' => ['top', 16, 350], 'bertanggal' => ['top', 16, 350]],
-        '390x900' => ['kosong' => ['top', 279, 621], 'bertanggal' => ['top', 218, 621]],
-        '768x1024' => ['bertanggal' => ['top', 282, 633]],
-        '1440x900' => ['kosong' => ['top', 339, 633], 'bertanggal' => ['top', 282, 633]],
-    ],
-    't5' => [
-
-    ],
-    't6' => [
-        '390x667' => ['kosong' => ['top', 16, 315], 'bertanggal' => ['top', 16, 315]],
-        '390x900' => ['kosong' => ['top', 380, 722], 'bertanggal' => ['top', 380, 722]],
-        '768x1024' => ['kosong' => ['top', 440, 734], 'bertanggal' => ['top', 440, 734]],
-        '1440x900' => ['kosong' => ['top', 440, 734], 'bertanggal' => ['top', 440, 734]],
-    ],
-    't7' => [
-        '390x844' => ['kosong' => ['top', 325, 667], 'bertanggal' => ['top', 325, 667]],
-        '390x667' => ['kosong' => ['top', 16, 356], 'bertanggal' => ['top', 16, 356]],
-        '390x900' => ['kosong' => ['top', 360, 702], 'bertanggal' => ['top', 360, 702]],
-        '768x1024' => ['kosong' => ['top', 400, 694], 'bertanggal' => ['top', 400, 694]],
-        '1440x900' => ['kosong' => ['top', 400, 694], 'bertanggal' => ['top', 400, 694]],
-    ],
-    't8' => [
-        '390x844' => ['kosong' => ['bottom', 158, 500], 'bertanggal' => ['bottom', 158, 561]],
-        '390x667' => ['kosong' => ['bottom', 158, 500]],
-        '390x900' => ['kosong' => ['bottom', 158, 500], 'bertanggal' => ['bottom', 158, 561]],
-        '768x1024' => ['kosong' => ['bottom', 142, 436], 'bertanggal' => ['bottom', 142, 493]],
-        '1440x900' => ['kosong' => ['bottom', 142, 436], 'bertanggal' => ['bottom', 142, 493]],
-    ],
-    't9' => [
-        '390x667' => ['kosong' => ['top', 16, 324], 'bertanggal' => ['top', 16, 324]],
-        '390x900' => ['kosong' => ['bottom', 376, 718], 'bertanggal' => ['bottom', 376, 718]],
-        '768x1024' => ['kosong' => ['bottom', 380, 674], 'bertanggal' => ['bottom', 380, 674]],
-        '1440x900' => ['kosong' => ['bottom', 380, 674], 'bertanggal' => ['bottom', 380, 674]],
-    ],
-    't10' => [
-        '390x844' => ['kosong' => ['bottom', 294, 636], 'bertanggal' => ['bottom', 294, 636]],
-        '390x900' => ['kosong' => ['bottom', 294, 636], 'bertanggal' => ['bottom', 294, 636]],
-        '768x1024' => ['kosong' => ['bottom', 298, 592], 'bertanggal' => ['bottom', 298, 592]],
-        '1440x900' => ['kosong' => ['bottom', 298, 592], 'bertanggal' => ['bottom', 298, 592]],
-    ],
-];
+const FOOTER_MONTH_ROWS = [5, 6];
+const FOOTER_PHONE_VIEWPORT_COUNT = 3;
 
 /** Selisih letak yang masih dianggap sama (pembulatan piksel). */
 const FOOTER_TOLERANCE_PX = 1;
@@ -138,17 +75,18 @@ const FOOTER_PROBE = <<<'JS'
 
     return {
         side: pop.getAttribute('data-side'), top: p.top, bottom: p.bottom,
+        triggerTop: trigger.getBoundingClientRect().top, triggerBottom: trigger.getBoundingClientRect().bottom,
+        footerTop: f.top, innerHeight: window.innerHeight,
+        naturalHeight: pop.scrollHeight + (pop.offsetHeight - pop.clientHeight),
         overlaps: p.bottom > f.top && p.top < f.bottom && p.right > f.left && p.left < f.right,
-        visibleHeight: Math.min(p.bottom, window.innerHeight) - Math.max(p.top, 0),
         captionVisible: inside(pop.querySelector('[class*="month_caption"], [class*="dropdowns"]')),
         firstRowVisible: inside(pop.querySelector('tbody tr')),
-        hasClear: pop.textContent.includes('Hapus tanggal'),
         buttons,
     };
 }
 JS;
 
-/** @return array<string, array{0: Closure, 1: string, 2: string, 3: string}> setup() => [url, open(page)]; selektor isian tanggal; selektor tombol Simpan; nama tempat */
+/** @return array<string, array{0: Closure, 1: string, 2: string}> setup() => [url, open(page)]; selektor isian tanggal; nama tempat */
 function footerCases(): array
 {
     return [
@@ -157,14 +95,14 @@ function footerCases(): array
             test()->actingAs($owner);
 
             return ['/family-members', fn ($page) => $page->click('@add-family-member-button')];
-        }, '#birth_date', '[data-test="save-family-member-button"]', 'keluarga-tambah'],
+        }, '#birth_date', 'keluarga-tambah'],
         't2' => [function (): array {
             $owner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create(['name' => 'Siti Aminah']);
             $member = Patient::factory()->create(['account_user_id' => $owner->id, 'relationship_to_account' => FamilyRelationship::Child, 'name' => 'Dodi Aminah', 'birth_date' => null]);
             test()->actingAs($owner);
 
             return ['/family-members', fn ($page) => $page->click("@family-member-menu-{$member->id}")->click('Lengkapi identitas')];
-        }, '#birth_date', '[data-test="save-identity-button"]', 'keluarga-identitas'],
+        }, '#birth_date', 'keluarga-identitas'],
         't3' => [function (): array {
             $staff = User::factory()->doctor()->withCurrentConsent()->create(['name' => 'Rina Wijaya']);
             $branch = Branch::factory()->create(['name' => 'Cabang Utama']);
@@ -176,14 +114,13 @@ function footerCases(): array
             test()->actingAs($staff);
 
             return ["/staff/patients/{$patient->id}", fn ($page) => $page->click('@patient-menu')->click('Ubah identitas')];
-        }, '#birth_date', '[data-test="save-identity-button"]', 'petugas-identitas'],
+        }, '#birth_date', 'petugas-identitas'],
         't4' => [function (): array {
-            calFreezeClock();
             [, , , $session] = calFixture(['Budi Santoso' => AppointmentStatus::Registered]);
 
             return ['/dashboard', fn ($page) => $page->hover("@calendar-session-{$session->id}")->click('@calendar-free-space')->assertPresent(CAL_WALK_IN)
                 ->click('@walk-in-new-patient')->click('[role="menuitem"]:has-text("Pasien tanpa akun")')];
-        }, '#walk-in-birth-date', '[data-test="calendar-panel-walk-in"] footer button', 'walkin-panel'],
+        }, '#walk-in-birth-date', 'walkin-panel'],
         't5' => [function (): array {
             $clinic = Clinic::factory()->create();
             $branch = Branch::factory()->create(['clinic_id' => $clinic->id, 'name' => 'Cabang Alpha', 'timezone' => 'Asia/Makassar']);
@@ -193,7 +130,7 @@ function footerCases(): array
             test()->actingAs(User::factory()->withCurrentConsent()->create()->assignRole('superadmin'));
 
             return ['/admin/branches', fn ($page) => $page->click("@branch-{$branch->id}-menu")->click("@opening-hours-branch-{$branch->id}")->assertScript(FOOTER_DIALOG_SETTLED)->click('@add-opening-exception-button')->assertPresent('[data-test="opening-exception-dialog"]')];
-        }, '#date', '[data-test="save-opening-exception-button"]', 'jam-buka-dialog'],
+        }, '#date', 'jam-buka-dialog'],
         't6' => [function (): array {
             $owner = User::factory()->doctor()->withCurrentConsent()->create();
             $branch = Branch::factory()->create(['name' => 'Cabang Makassar', 'timezone' => 'Asia/Makassar']);
@@ -201,7 +138,7 @@ function footerCases(): array
             test()->actingAs(User::factory()->assistantOf($owner->doctor, $branch)->withCurrentConsent()->create(['name' => 'Sari Asisten']));
 
             return ['/staff/delegations', fn ($page) => $page->click('@request-delegation-button')];
-        }, '#requested_valid_until', '[data-test="save-delegation-request-button"]', 'delegasi-minta'],
+        }, '#requested_valid_until', 'delegasi-minta'],
         't7' => [function (): array {
             $owner = User::factory()->doctor()->withCurrentConsent()->create();
             $branch = Branch::factory()->create(['name' => 'Cabang Makassar', 'timezone' => 'Asia/Makassar']);
@@ -210,7 +147,7 @@ function footerCases(): array
             test()->actingAs($owner);
 
             return ['/staff/delegations', fn ($page) => $page->click('@grant-delegation-button')];
-        }, '#valid_until', '[data-test="save-delegation-button"]', 'delegasi-beri'],
+        }, '#valid_until', 'delegasi-beri'],
         't8' => [function (): array {
             $doctorUser = User::factory()->doctor()->withCurrentConsent()->create(['name' => 'Rina Wijaya']);
             $doctor = $doctorUser->doctor()->sole();
@@ -224,7 +161,7 @@ function footerCases(): array
             test()->actingAs($doctorUser);
 
             return ["/staff/visits/{$visit->id}?tab=follow-ups", fn ($page) => $page->click('@add-follow-up-button')];
-        }, '#due_on', '[data-test="save-follow-up-button"]', 'tindak-lanjut'],
+        }, '#due_on', 'tindak-lanjut'],
         't9' => [function (): array {
             $owner = User::factory()->doctor()->withCurrentConsent()->create();
             $owner->doctor->update(['display_name' => 'drg. Heidi Mariska', 'late_after_minutes' => 15]);
@@ -234,7 +171,7 @@ function footerCases(): array
             test()->actingAs($owner);
 
             return ['/staff/schedules?tab=exceptions', fn ($page) => $page->click('@add-exception-button')];
-        }, '#date', '[data-test="save-exception-button"]', 'jadwal-pengecualian'],
+        }, '#date', 'jadwal-pengecualian'],
         't10' => [function (): array {
             $owner = User::factory()->doctor()->withCurrentConsent()->create();
             $owner->doctor->update(['display_name' => 'drg. Heidi Mariska']);
@@ -243,20 +180,68 @@ function footerCases(): array
             test()->actingAs($owner);
 
             return ['/staff/sessions', fn ($page) => $page->click('@add-session-button')];
-        }, '#date', '[data-test="save-session-button"]', 'sesi'],
+        }, '#date', 'sesi'],
     ];
 }
 
-it('D-771: kalender isian tanggal tidak menutupi footer sheet atau dialog, bulan/tahun dan satu baris tanggal tetap terlihat, dan letaknya di keadaan yang sudah baik tidak berubah', function (string $case) {
-    [$setup, $date, , $name] = footerCases()[$case];
+/**
+ * Bulan kalender dengan `$rows` baris pekan, mulai bulan depan (cookie sesi test berlaku sampai jam server, jadi jam server tidak boleh
+ * mundur dari jam nyata). Hasilnya tanggal 12 bulan itu pukul 12.00 WIB.
+ */
+function footerMonthWithRows(int $rows): CarbonImmutable
+{
+    $month = CarbonImmutable::now('Asia/Jakarta')->startOfMonth()->addMonth();
+
+    while ((int) ceil(($month->dayOfWeekIso - 1 + $month->daysInMonth) / 7) !== $rows) {
+        $month = $month->addMonth();
+    }
+
+    return $month->addDays(11)->setTime(12, 0);
+}
+
+/**
+ * Letak kalender yang diharapkan menurut aturan D-771, dari letak yang terukur di halaman: batas atas 16 px dari tepi layar; batas bawah
+ * = yang lebih tinggi di antara tepi atas footer dan 16 px dari tepi bawah layar; jarak ke isian 4 px. Muat di bawah isian: sisi bawah,
+ * tinggi penuh. Tidak muat di bawah, muat di atas: sisi atas, tinggi penuh. Tidak muat di keduanya: sisi yang ruangnya lebih besar,
+ * setinggi ruang itu.
+ *
+ * @param  array<string, mixed>  $m
+ * @return array{0: string, 1: float, 2: float} sisi, tepi atas, tepi bawah
+ */
+function footerExpectedBox(array $m): array
+{
+    $limitBottom = min($m['footerTop'], $m['innerHeight'] - FOOTER_EDGE_PX);
+    $belowTop = $m['triggerBottom'] + FOOTER_SIDE_OFFSET_PX;
+    $aboveBottom = $m['triggerTop'] - FOOTER_SIDE_OFFSET_PX;
+    $below = $limitBottom - $belowTop;
+    $above = $aboveBottom - FOOTER_EDGE_PX;
+    $height = $m['naturalHeight'];
+
+    if ($height <= $below) {
+        return ['bottom', $belowTop, $belowTop + $height];
+    }
+
+    if ($height <= $above) {
+        return ['top', $aboveBottom - $height, $aboveBottom];
+    }
+
+    return $below >= $above ? ['bottom', $belowTop, $limitBottom] : ['top', FOOTER_EDGE_PX, $aboveBottom];
+}
+
+it('D-771: kalender isian tanggal tidak menutupi footer sheet atau dialog, bulan/tahun dan satu baris tanggal tetap terlihat, dan letaknya mengikuti aturan batas atas, bawah, dan sisi', function (string $case, int $rows) {
+    [$setup, $date, $name] = footerCases()[$case];
+    $frozen = footerMonthWithRows($rows);
+    test()->travelTo($frozen);
     [$url, $open] = $setup();
+    $viewports = $rows === 5 ? FOOTER_VIEWPORTS : array_slice(FOOTER_VIEWPORTS, 0, FOOTER_PHONE_VIEWPORT_COUNT);
 
     $page = visit($url);
-    foreach (FOOTER_VIEWPORTS as [$width, $height]) {
+    foreach ($viewports as [$width, $height]) {
         foreach (['kosong', 'bertanggal'] as $state) {
-            $where = "{$name} {$width}x{$height}, isian {$state}";
+            $where = "{$name} {$width}x{$height}, isian {$state}, bulan {$rows} baris ({$frozen->format('Y-m')})";
 
             $page->resize($width, $height)->refresh()->assertNoJavaScriptErrors();
+            freezeBrowserDate($page, $frozen);
             $open($page);
             $page->assertScript(FOOTER_DIALOG_SETTLED);
             if ($state === 'bertanggal') {
@@ -275,17 +260,10 @@ it('D-771: kalender isian tanggal tidak menutupi footer sheet atau dialog, bulan
             expect($m['captionVisible'])->toBeTrue("{$where}: bulan/tahun kalender tidak terlihat utuh")
                 ->and($m['firstRowVisible'])->toBeTrue("{$where}: baris tanggal pertama tidak terlihat utuh");
 
-            if ($width >= 768) {
-                $full = $m['hasClear'] ? FOOTER_FULL_HEIGHT_TABLET_WITH_CLEAR : FOOTER_FULL_HEIGHT_TABLET;
-                expect($m['visibleHeight'])->toBeGreaterThanOrEqual($full - FOOTER_TOLERANCE_PX, "{$where}: kalender lebih pendek dari sebelum perbaikan ({$m['visibleHeight']} px)");
-            }
-
-            $before = FOOTER_BASELINE[$case]["{$width}x{$height}"][$state] ?? null;
-            if ($before !== null) {
-                expect($m['side'])->toBe($before[0], "{$where}: sisi kalender berubah dari {$before[0]}")
-                    ->and(abs($m['top'] - $before[1]))->toBeLessThanOrEqual(FOOTER_TOLERANCE_PX, "{$where}: tepi atas kalender bergeser dari {$before[1]} ke {$m['top']}")
-                    ->and(abs($m['bottom'] - $before[2]))->toBeLessThanOrEqual(FOOTER_TOLERANCE_PX, "{$where}: tepi bawah kalender bergeser dari {$before[2]} ke {$m['bottom']}");
-            }
+            [$side, $top, $bottom] = footerExpectedBox($m);
+            expect($m['side'])->toBe($side, "{$where}: sisi kalender seharusnya {$side}")
+                ->and(abs($m['top'] - $top))->toBeLessThanOrEqual(FOOTER_TOLERANCE_PX, "{$where}: tepi atas kalender {$m['top']}, seharusnya {$top}")
+                ->and(abs($m['bottom'] - $bottom))->toBeLessThanOrEqual(FOOTER_TOLERANCE_PX, "{$where}: tepi bawah kalender {$m['bottom']}, seharusnya {$bottom}");
         }
     }
-})->with(array_keys(footerCases()));
+})->with(array_keys(footerCases()))->with(FOOTER_MONTH_ROWS);
