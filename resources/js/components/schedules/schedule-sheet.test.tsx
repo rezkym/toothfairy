@@ -52,11 +52,9 @@ describe('TimeField', () => {
         const input = screen.getByLabelText('Jam mulai');
 
         expect(input.getAttribute('aria-invalid')).toBe('true');
-        expect(input.getAttribute('aria-describedby')).toBe(
-            'start_time-error',
+        expect(input.getAttribute('aria-describedby')).toBe('start_time-error');
+        expect(document.getElementById('start_time-error')?.textContent).toBe(
+            'Jam mulai wajib diisi.',
         );
-        expect(
-            document.getElementById('start_time-error')?.textContent,
-        ).toBe('Jam mulai wajib diisi.');
     });
 });

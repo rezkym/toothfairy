@@ -230,7 +230,9 @@ describe('BranchOpeningHoursSheet (D-621)', () => {
                 '[&::-webkit-calendar-picker-indicator]:hidden',
             );
             expect(
-                input.parentElement!.querySelector('svg')?.getAttribute('class'),
+                input
+                    .parentElement!.querySelector('svg')
+                    ?.getAttribute('class'),
             ).toContain('lucide-clock');
         });
     });

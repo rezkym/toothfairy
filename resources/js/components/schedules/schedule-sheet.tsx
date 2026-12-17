@@ -23,6 +23,7 @@ import type {
     PracticeSchedule,
     ScheduleDoctor,
 } from '@/components/schedules/schedule-options';
+import { TimeInput } from '@/components/time-input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -131,10 +132,9 @@ export function TimeField({
     return (
         <div className="grid gap-2">
             <Label htmlFor={id}>{label}</Label>
-            <Input
+            <TimeInput
                 id={id}
                 name={id}
-                type="time"
                 defaultValue={defaultValue}
                 className="bg-card tabular-nums"
                 {...errorProps(errors, id)}
