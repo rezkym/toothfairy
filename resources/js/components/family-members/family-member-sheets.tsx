@@ -1,5 +1,6 @@
 import { Form } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { useState } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import FamilyMemberController from '@/actions/App/Http/Controllers/Patient/FamilyMemberController';
 import {
     errorProps,
@@ -9,6 +10,7 @@ import {
 } from '@/components/form-sheet';
 import type { Errors } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -18,6 +20,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { formatPhone } from '@/lib/format-phone';
 
 /** Bentuk PatientResource (domains/01-auth-account/backend.md §5, D-70). */
 export type FamilyMember = {
@@ -31,12 +34,14 @@ export type FamilyMember = {
     gender: string | null;
     gender_label: string | null;
     address: string | null;
+    /** Hanya anggota keluarga; "Diri sendiri" memakai HP akun dan tidak membawa kunci ini (D-667). */
+    phone?: string | null;
 };
 
 /** Bentuk EnumOptionResource: `{ value, label }` dari server. */
 export type EnumOption = { value: string; label: string };
 
-function OptionalLabel({
+export function OptionalLabel({
     htmlFor,
     children,
 }: {
@@ -94,18 +99,54 @@ function SelectField({
     );
 }
 
-/** Field identitas opsional (domains/01-auth-account/spec.md §Identitas, penautan, dan pemindahan, D-70): NIK, tanggal lahir, jenis kelamin, alamat. */
+/**
+ * Field identitas opsional (domains/01-auth-account/spec.md §Identitas, penautan, dan pemindahan, D-70): NIK, tanggal lahir, jenis kelamin,
+ * alamat. `withPhone` menambah Nomor HP anggota di paling atas (D-659); tidak dipakai untuk "Diri sendiri" dan pasien tanpa akun (D-667).
+ */
 export function IdentityFields({
     errors,
     genders,
     patient,
+    withPhone = false,
 }: {
     errors: Errors;
     genders: EnumOption[];
-    patient?: FamilyMember;
+    patient?: Pick<
+        FamilyMember,
+        'nik' | 'birth_date' | 'gender' | 'address' | 'phone'
+    >;
+    withPhone?: boolean;
 }) {
     return (
         <>
+            {withPhone && (
+                <div className="grid gap-2">
+                    <OptionalLabel htmlFor="phone">Nomor HP</OptionalLabel>
+                    <Input
+                        id="phone"
+                        name="phone"
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="off"
+                        defaultValue={
+                            patient?.phone ? formatPhone(patient.phone) : ''
+                        }
+                        className="bg-card tabular-nums"
+                        {...errorProps(errors, 'phone', 'phone-help')}
+                    />
+                    <InputError id="phone-error" message={errors.phone} />
+                    <p
+                        id="phone-help"
+                        className="text-sm text-muted-foreground"
+                    >
+                        Tidak dipakai untuk masuk ke akun. Contoh:{' '}
+                        <span className="whitespace-nowrap">
+                            0812 3456 7890
+                        </span>
+                    </p>
+                </div>
+            )}
+
             <div className="grid gap-2">
                 <OptionalLabel htmlFor="nik">NIK</OptionalLabel>
                 <Input
@@ -160,16 +201,46 @@ export function IdentityFields({
 }
 
 const ADD_FIELDS = [
+    'throttle',
+    'similar_patient',
     'name',
     'relationship_to_account',
+    'phone',
     'nik',
     'birth_date',
     'gender',
     'address',
 ];
-const IDENTITY_FIELDS = ['nik', 'birth_date', 'gender', 'address'];
+const IDENTITY_FIELDS = [
+    'throttle',
+    'phone',
+    'nik',
+    'birth_date',
+    'gender',
+    'address',
+];
 
-/** POST /family-members (D-70): nama wajib, sisanya opsional. Teks D-71. */
+/** Isian yang menentukan kemiripan; mengubahnya membatalkan peringatan dan penegasannya. */
+const SIMILARITY_FIELDS = ['name', 'phone', 'nik', 'birth_date'];
+
+/**
+ * Galat yang tidak terikat satu isian (batas laju, pasien mirip) di atas isian. `id` = kunci galat agar `FocusFirstError` memindahkan
+ * fokus ke sini, karena tombol simpan menempel di bawah sheet yang bergulir.
+ */
+function SheetAlert({ errors, field }: { errors: Errors; field: string }) {
+    return (
+        errors[field] && (
+            <Alert id={field} tabIndex={-1} variant="warning">
+                <AlertDescription>{errors[field]}</AlertDescription>
+            </Alert>
+        )
+    );
+}
+
+/**
+ * POST /family-members (D-70): nama wajib, sisanya opsional. Teks D-71. Pasien mirip (domains/01-auth-account/ui.md §4, D-664): galat
+ * `similar_patient` + flash `can_confirm_similar`; bila boleh lanjut, simpan berikutnya membawa penegasan.
+ */
 export function AddFamilyMemberSheet({
     open,
     onOpenChange,
@@ -183,6 +254,8 @@ export function AddFamilyMemberSheet({
     familyRelationships: EnumOption[];
     genders: EnumOption[];
 }) {
+    const [canConfirm, setCanConfirm] = useState(false);
+
     return (
         <FormSheet
             open={open}
@@ -193,17 +266,43 @@ export function AddFamilyMemberSheet({
             <Form
                 {...FamilyMemberController.store.form()}
                 options={{ preserveScroll: true, preserveState: true }}
+                onFlash={(flash) =>
+                    setCanConfirm(flash.can_confirm_similar === true)
+                }
                 onSuccess={() => onOpenChange(false)}
                 className="flex min-h-0 flex-1 flex-col"
             >
-                {({ processing, errors }) => (
+                {({ processing, errors, clearErrors }) => (
                     <>
                         <FocusFirstError
                             errors={errors}
                             processing={processing}
                             fields={ADD_FIELDS}
                         />
-                        <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-6 md:px-6">
+                        <div
+                            className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-6 md:px-6"
+                            onChange={(event: FormEvent<HTMLDivElement>) => {
+                                const { name } =
+                                    event.target as HTMLInputElement;
+
+                                if (SIMILARITY_FIELDS.includes(name)) {
+                                    clearErrors('similar_patient');
+                                }
+                            }}
+                        >
+                            <SheetAlert errors={errors} field="throttle" />
+                            <SheetAlert
+                                errors={errors}
+                                field="similar_patient"
+                            />
+                            {canConfirm && errors.similar_patient && (
+                                <input
+                                    type="hidden"
+                                    name="confirm_new_patient"
+                                    value="1"
+                                />
+                            )}
+
                             <div className="grid gap-2">
                                 <Label htmlFor="name">Nama lengkap</Label>
                                 <Input
@@ -226,11 +325,20 @@ export function AddFamilyMemberSheet({
                                 errors={errors}
                             />
 
-                            <IdentityFields errors={errors} genders={genders} />
+                            <IdentityFields
+                                errors={errors}
+                                genders={genders}
+                                withPhone
+                            />
                         </div>
                         <SheetActions
                             processing={processing}
                             saveTestId="save-family-member-button"
+                            saveLabel={
+                                canConfirm && errors.similar_patient
+                                    ? 'Tetap tambah anggota'
+                                    : undefined
+                            }
                             cancelTestId="cancel-family-member-button"
                         />
                     </>
@@ -240,7 +348,7 @@ export function AddFamilyMemberSheet({
     );
 }
 
-/** PATCH /family-members/{patient} (D-70): hanya empat field identitas. Teks D-71. */
+/** PATCH /family-members/{patient} (D-70): empat field identitas, ditambah Nomor HP untuk anggota keluarga (D-659). Teks D-71. */
 export function CompleteIdentitySheet({
     patient,
     open,
@@ -280,10 +388,15 @@ export function CompleteIdentitySheet({
                                 fields={IDENTITY_FIELDS}
                             />
                             <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-6 md:px-6">
+                                <SheetAlert errors={errors} field="throttle" />
                                 <IdentityFields
                                     errors={errors}
                                     genders={genders}
                                     patient={patient}
+                                    withPhone={
+                                        patient.relationship_to_account !==
+                                        'self'
+                                    }
                                 />
                             </div>
                             <SheetActions

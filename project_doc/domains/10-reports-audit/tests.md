@@ -43,9 +43,9 @@ Aturan umum penulisan dan cara menjalankan test (TDD, test merah dulu, test ring
 | OPS-05 | Filter jenis log, pengguna (potongan nama, tanpa huruf besar-kecil, `%` dan `_` literal, anonim tidak ikut), rentang tanggal zona klinik, kombinasi AND; parameter tak valid 422 per key; rentang sangat panjang diterima | `AuditLogTest.php:119`, `:128`, `:145`, `:159`, `:170`, `:187` |
 | OPS-05 | Paginasi 10 per halaman dengan filter terbawa; `per_page` pilihan dipakai, di luar pilihan jatuh ke 10 | `AuditLogTest.php:191`, `:206`; `AuditLogSortTest.php:114` |
 | OPS-05 | Urut Waktu dan Pengguna menaik dan menurun; waktu kembar berakhir pada urutan bawaan; kolom di luar whitelist dan arah tak valid 422; urutan tidak membuka baris lintas cabang | `tests/Feature/Admin/AuditLogSortTest.php:39`, `:50`, `:64`, `:80`, `:87` |
-| NFR-15, OPS-05 | Log klinis dan data pribadi hanya metadata: nilai tidak pernah ada di props; tetap tersembunyi walau pemegang punya izin klinis; `password`, OTP, token, kode, dan hash tidak pernah tampil | `AuditLogTest.php:304`, `:313`, `:398` |
-| OPS-05 | Detail non-klinis menampilkan sebelum dan sesudah serta properti whitelist; pelaku dari akun tanpa HP dan role; objek hanya tipe berlabel dan ID | `AuditLogTest.php:392`, `:422` |
-| OPS-05 | Setiap `description` literal dan setiap `log_name` yang ditulis aplikasi punya label Indonesia (mencegah aksi baru tampil tanpa label) | `AuditLogTest.php:450`, `:469` |
+| NFR-15, OPS-05 | Log klinis dan data pribadi hanya metadata: nilai tidak pernah ada di props; tetap tersembunyi walau pemegang punya izin klinis; `password`, OTP, token, kode, dan hash tidak pernah tampil | `AuditLogTest.php:313`, `:322`, `:447` |
+| OPS-05 | Detail non-klinis menampilkan sebelum dan sesudah serta properti whitelist; pelaku dari akun tanpa HP dan role; objek hanya tipe berlabel dan ID | `AuditLogTest.php:413`, `:471` |
+| OPS-05 | Setiap `description` literal dan setiap `log_name` yang ditulis aplikasi punya label Indonesia (mencegah aksi baru tampil tanpa label) | `AuditLogTest.php:499`, `:518` |
 
 ### 1.3 Frontend (Vitest)
 
@@ -71,7 +71,7 @@ Test ini tidak boleh dimatikan atau dilonggarkan agar hijau. Bila gagal, cari ak
 
 | Risiko | Harapan | Berkas test |
 |---|---|---|
-| Nilai klinis atau identitas pasien bocor lewat audit log | Tidak pernah ada di props, di DOM, atau di respons; whitelist menolak secara bawaan; kunci `password`/`otp`/`token`/`secret`/`hash` dibuang di kedalaman berapa pun | `AuditLogTest.php:304`, `:313`, `:398`; `AuditLogFlowTest.php` (DOM) |
+| Nilai klinis atau identitas pasien bocor lewat audit log | Tidak pernah ada di props, di DOM, atau di respons; whitelist menolak secara bawaan; kunci `password`/`otp`/`token`/`secret`/`hash` dibuang di kedalaman berapa pun | `AuditLogTest.php:313`, `:322`, `:447`; `AuditLogFlowTest.php` (DOM) |
 | Admin atau pihak lain melihat log medis | Admin tidak pernah melihat `medical-records` dan `medical-files`, juga bila ada baris penghubung (dua lapis) | `AuditLogBranchScopeTest.php:93` |
 | Akses lintas lingkup lewat parameter | Filter dokter atau cabang di luar lingkup 404; filter `log_name` di luar kelompok yang boleh dilihat 422; urutan tidak membuka baris lain | `ReportPageTest.php:120`; `AuditLogBranchScopeTest.php:177`; `AuditLogSortTest.php:87` |
 | Lingkup salah bila data peran tidak lengkap | Gagal-tertutup: nol baris | `AuditLogFailClosedTest.php` |
@@ -108,9 +108,9 @@ Test ini tidak boleh dimatikan atau dilonggarkan agar hijau. Bila gagal, cari ak
 ## 3. Pola khusus domain
 
 - **Pola bukti N+1.** Satu permintaan pemanasan (cache izin dimuat sekali, `UserAuditLogPaginationTest.php:25–27`), lalu jumlah query halaman kecil dibandingkan dengan halaman penuh; pemuatan malas dilarang saat test (`AuditLogSortTest.php:135`, "preventLazyLoading aktif"). Pola umum: [06-testing.md](../../06-testing.md) §Konvensi.
-- **Tanpa N+1.** Laporan memakai enam `SELECT` agregat dengan jumlah query tetap saat data bertambah (`OperationalReportTest.php:276`). Audit log membuktikan jumlah query tetap saat catatan bertambah untuk Superadmin, Admin, dokter, dan asisten, dengan dan tanpa urut Pengguna, dengan pelaku dimuat batch (`AuditLogTest.php:483`; `AuditLogBranchScopeTest.php:203`; `AuditLogPracticeScopeTest.php:364`; `AuditLogSortTest.php:135`; `tests/Feature/Admin/UserAuditLogPaginationTest.php:87`).
+- **Tanpa N+1.** Laporan memakai enam `SELECT` agregat dengan jumlah query tetap saat data bertambah (`OperationalReportTest.php:276`). Audit log membuktikan jumlah query tetap saat catatan bertambah untuk Superadmin, Admin, dokter, dan asisten, dengan dan tanpa urut Pengguna, dengan pelaku dimuat batch (`AuditLogTest.php:532`; `AuditLogBranchScopeTest.php:214`; `AuditLogPracticeScopeTest.php:364`; `AuditLogSortTest.php:135`; `tests/Feature/Admin/UserAuditLogPaginationTest.php:87`).
 - **Tanpa uji beban.** Folder `tests/Load/` tidak ada dan tidak ada skrip k6. Target performa rekap (REPORT-09, NFR-08, TC-31 bagian performa, TC-38) belum terbukti dan tidak diuji; jangan menulis bahwa target terpenuhi. Target dan jadwal pengukuran menunggu keputusan user ([OQ-112](../../09-open-items.md#oq-112); [spec.md](spec.md) §8).
-- **Daftar kelompok dan label.** Test label (`AuditLogTest.php:450`, `:469`) gagal bila aplikasi menulis `description` atau `log_name` baru tanpa label di `lang/id/audit-log.php`. Menambah kelompok atau aksi baru berarti menambah label lebih dulu.
+- **Daftar kelompok dan label.** Test label (`AuditLogTest.php:499`, `:518`) gagal bila aplikasi menulis `description` atau `log_name` baru tanpa label di `lang/id/audit-log.php`. Menambah kelompok atau aksi baru berarti menambah label lebih dulu.
 - **Zona waktu.** Fixture rentang tanggal memakai zona klinik (`config('clinic.timezone')`), bukan UTC. Batas awal inklusif dan akhir eksklusif diuji di `OperationalReportTest.php:157` dan `AuditLogTest.php:145`.
 - **Berkas ekspor.** Isi CSV dan XLSX dibandingkan dengan hasil Action yang sama (`ReportExportTest.php:132`, `:146`); PDF diperiksa lewat view dan penanda isi, bukan piksel (`:155`, `:170`).
 - **Selisih komentar kode.** Komentar di `resources/js/components/reports/report-filters.tsx:17` menyebut Reset "kembali ke Periode Hari", sedangkan perilaku yang diuji membuang parameter dan server memakai `week` (`report-filters.test.tsx:325`). Dokumen mengikuti perilaku yang diuji.
@@ -154,7 +154,7 @@ Test ditulis lebih dulu dan merah, lalu kode mengikutinya. Harapan di bawah diam
 **Audit aksi WhatsApp baru** ([spec.md](spec.md) §4.6)
 - Setiap aksi baru (scan QR, sambung ulang, hapus sesi cabang, "Kirim sekarang", "Kirim ulang") menulis satu catatan di kelompok `whatsapp` dengan properti tanpa QR, nomor lengkap, isi pesan, URL, dan secret.
 - Pembacaan status dan antrean tidak menulis catatan.
-- Test label di `AuditLogTest.php:450` memaksa label Indonesia untuk setiap aksi baru.
+- Test label di `AuditLogTest.php:499` memaksa label Indonesia untuk setiap aksi baru.
 
 **Hak hanya dari role** ([spec.md](spec.md) §2)
 - Akun tanpa izin `audit-log.view` mendapat 403 (tanpa izin → 403). Izin langsung per akun tidak ada, sehingga akun tanpa role tidak punya izin itu; bila izin itu tertinggal pada akun tanpa role admin, dokter, asisten, atau Superadmin, halaman audit tetap 403 dan lingkupnya kosong (D-581). Diuji di `AuditLogTest`, `AuditLogPracticeScopeTest`, `AuditLogBranchScopeTest`, `Feature/Admin/AuditLogAbilityTest` (ability `view-audit-log`, D-584), dan `Feature/Access/SuperadminRoleGateTest`.
@@ -171,7 +171,7 @@ Test ditulis lebih dulu dan merah, lalu kode mengikutinya. Harapan di bawah diam
 - Kartu "Terlambat" (`ever_late`) tetap sama dengan sekarang.
 
 **Audit pembatalan sesi otomatis; riwayat jadwal mundur bukan catatan aktivitas** ([spec.md](spec.md) §4.7)
-- Setiap sesi yang dibatalkan otomatis menulis satu catatan aktivitas dengan aktor (yang mengubah jadwal, jam buka, atau pengecualian), sesi yang dibatalkan, dan alasan; sesi yang tidak dibatalkan tidak menulis catatan.
+- Sudah ada (PK-26, D-687; `tests/Feature/Schedules/SchedulePatternReconciliationTest.php` dan `tests/Feature/Admin/BranchOpeningHoursSessionCancellationTest.php`): setiap sesi yang dibatalkan otomatis menulis satu catatan aktivitas dengan aktor (yang mengubah jadwal, jam buka, atau pengecualian), sesi yang dibatalkan, dan alasan; sesi yang tidak dibatalkan tidak menulis catatan.
 - Riwayat jadwal mundur tidak menulis catatan aktivitas dan tidak terhapus oleh pembersihan catatan aktivitas, terjadwal maupun manual; test isi riwayat ada di [03-schedule-sessions/tests.md](../03-schedule-sessions/tests.md).
 
 **Test keadaan kode sekarang**

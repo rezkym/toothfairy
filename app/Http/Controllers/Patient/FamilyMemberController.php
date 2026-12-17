@@ -6,6 +6,7 @@ use App\Actions\Patients\AddFamilyMember;
 use App\Actions\Patients\UpdatePatientIdentity;
 use App\Enums\FamilyRelationship;
 use App\Enums\Gender;
+use App\Exceptions\SimilarPatientsFound;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Patient\StoreFamilyMemberRequest;
 use App\Http\Requests\Patient\UpdatePatientIdentityRequest;
@@ -15,6 +16,7 @@ use App\Models\Patient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -36,11 +38,25 @@ class FamilyMemberController extends Controller
 
     public function store(StoreFamilyMemberRequest $request, AddFamilyMember $addFamilyMember): RedirectResponse
     {
-        $patient = $addFamilyMember->handle($request->user(), $request->validated());
+        try {
+            $patient = $addFamilyMember->handle($request->user(), $request->validated());
+        } catch (SimilarPatientsFound $exception) {
+            $this->rejectSimilarPatient($exception->matchedByNik);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => trans('patients.family_member_added', ['name' => $patient->name])]);
 
         return to_route('patient.family-members.index');
+    }
+
+    /** Pemilik akun hanya tahu boleh lanjut atau tidak; kandidat pasien lain tidak pernah dikirim (domains/01-auth-account/spec.md §4). */
+    private function rejectSimilarPatient(bool $matchedByNik): never
+    {
+        Inertia::flash('can_confirm_similar', ! $matchedByNik);
+
+        throw ValidationException::withMessages([
+            'similar_patient' => trans($matchedByNik ? 'patients.own_similar_nik' : 'patients.own_similar_patient'),
+        ]);
     }
 
     public function update(UpdatePatientIdentityRequest $request, Patient $patient, UpdatePatientIdentity $updatePatientIdentity): RedirectResponse

@@ -17,8 +17,8 @@ use Illuminate\Validation\ValidationException;
  */
 class EnsureSessionAllowsQueueAction
 {
-    /** Status pasien tersisa yang tetap boleh ditandai Tidak Hadir setelah sesi lewat. */
-    private const array REMAINING_STATUSES = [AppointmentStatus::Registered, AppointmentStatus::Late, AppointmentStatus::Waiting];
+    /** Status pasien tersisa setelah sesi lewat (D-536); dipakai juga sebagai saringan query kartu "perlu ditangani". */
+    public const array REMAINING_STATUSES = [AppointmentStatus::Registered, AppointmentStatus::Late, AppointmentStatus::Waiting];
 
     public function allowsQueueActions(AppointmentSession $session): bool
     {
@@ -31,11 +31,21 @@ class EnsureSessionAllowsQueueAction
         return $this->allowsQueueActions($session) && $session->isOnSessionDay(now('UTC'));
     }
 
-    /** Tandai Tidak Hadir: di dalam hari sesi, atau sesi sudah lewat dan pasien masih Terdaftar, Terlambat, atau Menunggu. */
+    /**
+     * Pasien tersisa setelah sesi lewat (D-536, D-635, D-696): sesi tidak Dibatalkan dan sudah lewat, pasien masih Terdaftar, Terlambat,
+     * atau Menunggu. Satu-satunya predikat yang dipakai penolakan Batalkan petugas, flag kalender dan halaman detail, dan kartu
+     * "perlu ditangani" (versi query: `AppointmentSession::scopePassed` dengan `REMAINING_STATUSES`).
+     */
+    public function isRemainingAfterPassed(AppointmentSession $session, AppointmentStatus $status): bool
+    {
+        return $this->allowsQueueActions($session) && $session->hasPassed(now('UTC')) && in_array($status, self::REMAINING_STATUSES, true);
+    }
+
+    /** Tandai Tidak Hadir: di dalam hari sesi, atau pasien tersisa setelah sesi lewat. */
     public function allowsNoShow(AppointmentSession $session, AppointmentStatus $status): bool
     {
         return $this->allowsQueueActions($session)
-            && ($session->isOnSessionDay(now('UTC')) || ($session->hasPassed(now('UTC')) && in_array($status, self::REMAINING_STATUSES, true)));
+            && ($session->isOnSessionDay(now('UTC')) || $this->isRemainingAfterPassed($session, $status));
     }
 
     /** @throws ValidationException */

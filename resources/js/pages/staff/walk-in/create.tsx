@@ -24,7 +24,13 @@ import type { DoctorChipDoctor } from '@/components/booking/doctor-chip';
 import { RescheduleConfirmDialog } from '@/components/booking/reschedule-confirm-dialog';
 import { RescheduleCurrentCard } from '@/components/booking/reschedule-current-card';
 import type { RescheduleAppointment } from '@/components/booking/reschedule-current-card';
-import { WalkInPatientField } from '@/components/booking/walk-in-patient-field';
+import { SimilarPatientsDialog } from '@/components/booking/similar-patients-dialog';
+import type { SimilarPatients } from '@/components/booking/similar-patients-dialog';
+import {
+    EMPTY_NEW_PATIENT,
+    NEW_PATIENT_FIELDS,
+    WalkInPatientField,
+} from '@/components/booking/walk-in-patient-field';
 import type {
     WalkInNewPatient,
     WalkInPatient,
@@ -135,21 +141,6 @@ const SUBMIT_FAILED =
 const NO_ALTERNATIVES =
     'Belum ada sesi lain dengan kuota untuk dokter ini. Coba pilih dokter atau tanggal lain.';
 
-const EMPTY_NEW_PATIENT: WalkInNewPatient = {
-    name: '',
-    phone: '',
-    account_user_id: null,
-    relationship_to_account: 'other',
-};
-
-/** Field 422 yang tampil di bawah isian pasien baru; galat lain tampil sebagai alert (D-129 butir 2h). */
-const NEW_PATIENT_FIELDS = [
-    'name',
-    'phone',
-    'account_user_id',
-    'relationship_to_account',
-] as const;
-
 /** Kunjungan GET filter (pola D-107/D-118): state halaman (isian pasien baru) dipertahankan. */
 function visit(query: Query, onSuccess?: () => void): void {
     router.get(
@@ -165,11 +156,20 @@ function visit(query: Query, onSuccess?: () => void): void {
 }
 
 /** Body POST sesuai mode (D-128): field mode lain dilarang server (`prohibited`), jadi tidak dikirim. */
-function payload(data: WalkInForm, patientId: number | null) {
+function payload(
+    data: WalkInForm,
+    patientId: number | null,
+    isNewConfirmed: boolean,
+) {
     const shared = {
         appointment_session_id: data.appointment_session_id,
         patient_mode: data.patient_mode,
         identity_verified: data.identity_verified,
+    };
+    const identity = {
+        nik: data.nik,
+        birth_date: data.birth_date,
+        ...(isNewConfirmed && { confirm_new_patient: true }),
     };
 
     switch (data.patient_mode) {
@@ -181,6 +181,14 @@ function payload(data: WalkInForm, patientId: number | null) {
                 name: data.name,
                 account_user_id: data.account_user_id,
                 relationship_to_account: data.relationship_to_account,
+                ...identity,
+            };
+        case 'offline':
+            return {
+                ...shared,
+                name: data.name,
+                phone: data.phone,
+                ...identity,
             };
         default:
             return { ...shared, name: data.name, phone: data.phone };
@@ -247,7 +255,9 @@ export default function WalkInCreate({
         AlternativeSession[] | null
     >(null);
 
-    // Flash satu respons (D-128): sukses → sheet tanpa toast; kuota penuh → daftar sesi alternatif.
+    const [similar, setSimilar] = useState<SimilarPatients | null>(null);
+
+    // Flash satu respons (D-128): sukses → sheet tanpa toast; kuota penuh → daftar sesi alternatif; pasien mirip → dialog (D-663).
     useEffect(() => {
         return router.on('flash', (event) => {
             const flash = (event as CustomEvent).detail?.flash ?? {};
@@ -271,6 +281,10 @@ export default function WalkInCreate({
 
             if (offered) {
                 setAlternatives(offered);
+            }
+
+            if (flash.similar_patients) {
+                setSimilar(flash as SimilarPatients);
             }
         });
     }, [setData]);
@@ -457,14 +471,43 @@ export default function WalkInCreate({
         return false;
     }
 
-    function submit(): void {
-        form.transform((data) => payload(data, existingPatient?.id ?? null));
+    /** Dialog pasien mirip tetap terbuka selama penegasan dikirim, lalu tertutup kecuali server menahan lagi. */
+    function submit(isNewConfirmed = false): void {
+        form.transform((data) =>
+            payload(data, existingPatient?.id ?? null, isNewConfirmed),
+        );
         form.post(store().url, {
             preserveScroll: true,
             preserveState: true,
-            onNetworkError: submitFailed,
-            onHttpException: submitFailed,
+            onSuccess: () => setSimilar(null),
+            onError: (errors) => {
+                if (!('similar_patient' in errors)) {
+                    setSimilar(null);
+                }
+            },
+            onNetworkError: () => {
+                setSimilar(null);
+
+                return submitFailed();
+            },
+            onHttpException: () => {
+                setSimilar(null);
+
+                return submitFailed();
+            },
         });
+    }
+
+    /** "Pakai data ini": kandidat menjadi pasien terpilih lewat jalur pasien lama; petugas mengecek identitas lalu menyimpan. */
+    function selectSimilar(patient: WalkInPatient): void {
+        setSimilar(null);
+        changeMode('existing');
+        visit(selection(patient.id));
+    }
+
+    function clearNik(): void {
+        setSimilar(null);
+        form.setData('nik', '');
     }
 
     /** Galat `reason` lama tidak ikut terbawa saat dialog dibuka lagi. */
@@ -623,7 +666,7 @@ export default function WalkInCreate({
                 className="h-11 w-full md:h-10"
                 disabled={reason !== null || form.processing}
                 aria-describedby={reason ? reasonId : undefined}
-                onClick={reschedule ? openConfirm : submit}
+                onClick={reschedule ? openConfirm : () => submit()}
             >
                 {reschedule ? 'Ubah jadwal' : 'Daftarkan pasien'}
             </Button>
@@ -755,6 +798,18 @@ export default function WalkInCreate({
         />
     );
 
+    const similarDialog = (
+        <SimilarPatientsDialog
+            similar={similar}
+            processing={form.processing}
+            onClose={() => setSimilar(null)}
+            onUsePatient={selectSimilar}
+            onConfirmNew={() => submit(true)}
+            onClearNik={clearNik}
+            onCloseAutoFocus={focusSubmitArea}
+        />
+    );
+
     if (isMobile) {
         // domains/04-booking/ui.md §2.1: pasien → dokter → tanggal → sesi → (alert) detail → tombol menempel di bawah layar.
         return (
@@ -796,6 +851,7 @@ export default function WalkInCreate({
 
                 {successSheet}
                 {confirmDialog}
+                {similarDialog}
             </>
         );
     }
@@ -829,6 +885,7 @@ export default function WalkInCreate({
 
             {successSheet}
             {confirmDialog}
+            {similarDialog}
         </>
     );
 }

@@ -316,4 +316,132 @@ describe('WalkInPanel (domains/08-assistant-calendar/ui-panels.md §3.13)', () =
             ),
         );
     });
+
+    it('V4, D-662, D-663: 409 membuka dialog pasien mirip; "Tetap buat pasien baru" mengirim ulang dengan penegasan', async () => {
+        const post = await submitSimilar('identity');
+
+        expect(similarDialog().textContent).toContain(
+            'Data yang diisi mirip dengan pasien yang sudah terdaftar. Pakai data pasien yang ada bila orangnya sama.',
+        );
+        expect(post()).toMatchObject({
+            patient_mode: 'offline',
+            name: 'Siti Aminah',
+            nik: '1371010101800001',
+            birth_date: '1980-05-02',
+        });
+        expect(post()).not.toHaveProperty('confirm_new_patient');
+        expect(toast.error).not.toHaveBeenCalled();
+
+        storeResponse = async () => jsonResponse(BOOKING, 201);
+        fireEvent.click(
+            within(similarDialog()).getByRole('button', {
+                name: 'Tetap buat pasien baru',
+            }),
+        );
+        await waitFor(() => expect(spies.onChanged).toHaveBeenCalledWith(55));
+        expect(post()).toMatchObject({ confirm_new_patient: true });
+    });
+
+    it('V4, D-665: "Pakai data ini" memilih pasien lama dan mengulang cek identitas', async () => {
+        const post = await submitSimilar('identity');
+        fireEvent.click(
+            within(similarDialog()).getByRole('button', {
+                name: /^Pakai data ini/,
+            }),
+        );
+
+        await waitFor(() =>
+            expect(
+                document.querySelector('[data-test="similar-patients-dialog"]'),
+            ).toBeNull(),
+        );
+        expect(
+            panel().querySelector('[data-test="walk-in-selected-patient"]')!
+                .textContent,
+        ).toContain('RM-2026-00012');
+        expect((submitButton() as HTMLButtonElement).disabled).toBe(true);
+
+        storeResponse = async () => jsonResponse(BOOKING, 201);
+        fireEvent.click(
+            within(panel()).getByLabelText('Identitas pasien sudah dicek'),
+        );
+        fireEvent.click(submitButton());
+        await waitFor(() => expect(spies.onChanged).toHaveBeenCalledWith(55));
+        expect(post()).toMatchObject({
+            patient_mode: 'existing',
+            patient_id: 7,
+        });
+    });
+
+    it('V4, D-517: NIK sama → "Kosongkan NIK" mengosongkan isian tanpa mengirim', async () => {
+        await submitSimilar('nik');
+        const requests = fetchMock.mock.calls.length;
+        expect(
+            within(similarDialog()).queryByRole('button', {
+                name: 'Tetap buat pasien baru',
+            }),
+        ).toBeNull();
+        fireEvent.click(
+            within(similarDialog()).getByRole('button', {
+                name: 'Kosongkan NIK',
+            }),
+        );
+
+        expect(
+            (
+                within(panel()).getByLabelText(
+                    'NIK (opsional)',
+                ) as HTMLInputElement
+            ).value,
+        ).toBe('');
+        expect(fetchMock.mock.calls.length).toBe(requests);
+    });
 });
+
+function similarDialog(): HTMLElement {
+    return document.querySelector<HTMLElement>(
+        '[data-test="similar-patients-dialog"]',
+    )!;
+}
+
+/** Isi pasien tanpa akun lalu kirim; server menjawab 409. Mengembalikan pembaca body POST terakhir. */
+async function submitSimilar(reason: 'nik' | 'identity') {
+    storeResponse = async () =>
+        jsonResponse(
+            {
+                message: 'Kemungkinan pasien yang sama.',
+                similar_patients: [SITI],
+                similar_reason: reason,
+            },
+            409,
+        );
+    await openWalkIn();
+    fireEvent.pointerDown(
+        within(panel()).getByRole('button', { name: 'Pasien baru' }),
+        { button: 0, ctrlKey: false },
+    );
+    fireEvent.click(await screen.findByText('Pasien tanpa akun'));
+    const fill = (label: string, value: string) =>
+        fireEvent.change(within(panel()).getByLabelText(label), {
+            target: { value },
+        });
+    fill('Nama lengkap', 'Siti Aminah');
+    fill('Nomor HP', '081399990000');
+    fill('NIK (opsional)', '1371010101800001');
+    fill('Tanggal lahir (opsional)', '1980-05-02');
+    fireEvent.click(
+        within(panel()).getByLabelText('Identitas pasien sudah dicek'),
+    );
+    fireEvent.click(submitButton());
+    await waitFor(() => expect(similarDialog()).not.toBeNull());
+
+    return () => {
+        const posts = fetchMock.mock.calls.filter(
+            ([url, init]) =>
+                url === '/staff/walk-in' &&
+                (init as RequestInit | undefined)?.method === 'POST',
+        );
+
+        return JSON.parse((posts.at(-1)![1] as { body: string }).body);
+    };
+}

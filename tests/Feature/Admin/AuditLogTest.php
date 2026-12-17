@@ -299,6 +299,11 @@ dataset('log klinis atau pribadi yang dibatasi', [
         ['before' => ['nik' => 'RAHASIA-NIK-LAMA'], 'after' => ['nik' => 'RAHASIA-NIK-BARU', 'address' => 'RAHASIA-ALAMAT', 'birth_date' => '1990-01-01', 'gender' => 'female']],
         ['restricted' => true, 'info' => [], 'before' => null, 'after' => null, 'changed_fields' => ['address', 'birth_date', 'gender', 'nik']],
     ],
+    'ubah identitas pasien dengan penanda nomor HP berubah (D-668: nomor tidak disimpan, hanya penanda)' => [
+        'patients', 'update_patient_identity',
+        ['before' => ['address' => 'RAHASIA-ALAMAT-LAMA'], 'after' => ['address' => 'RAHASIA-ALAMAT'], 'phone_changed' => true],
+        ['restricted' => true, 'info' => ['phone_changed' => true], 'before' => null, 'after' => null, 'changed_fields' => ['address']],
+    ],
     'ubah jenis gigi pasien (D-601: kelompok medical-records, isi tersembunyi penuh)' => [
         'medical-records', 'update_patient_dentition', ['old' => 'RAHASIA-LAMA', 'new' => 'RAHASIA-BARU', 'visit_id' => 12],
         ['restricted' => true, 'info' => [], 'before' => null, 'after' => null, 'changed_fields' => null],
@@ -429,6 +434,14 @@ it('D-617: label Indonesia untuk penanda audit Kontak bantuan dan nomor kontak c
 
     $this->actingAs($this->admin)->get('/admin/audit-log')->assertInertia(fn (Assert $page) => $page
         ->where('property_labels.keys', 'Pengaturan yang berubah')->where('property_labels.contact_phone_changed', 'Nomor kontak cabang berubah'));
+});
+
+it('D-668: label Indonesia untuk penanda audit nomor HP anggota berubah', function () {
+    auditLogRow('patients', 'update_patient_identity', ['before' => [], 'after' => [], 'phone_changed' => true]);
+
+    $this->actingAs($this->admin)->get('/admin/audit-log')->assertInertia(fn (Assert $page) => $page
+        ->where('property_labels.phone_changed', 'Nomor HP berubah')
+        ->where('logs.data.0.detail.info', ['phone_changed' => true])->where('logs.data.0.detail.restricted', true));
 });
 
 it('NFR-15, D-218: password, OTP, token, kode, dan hash tidak pernah tampil — kunci tak terdaftar, penyapu rekursif, log asing', function () {

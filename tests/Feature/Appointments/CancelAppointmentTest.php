@@ -246,7 +246,7 @@ it('AUTH-07, TC-53, D-130: kedua endpoint mengikuti login password dan persetuju
     $this->assertDatabaseCount('activity_log', 0);
 })->with([false, true]);
 
-it('domains/04-booking/data.md §3, D-130: SELECT pertama mengunci sesi dan Action membaca status serta waktu terbaru tanpa mutasi input', function () {
+it('domains/04-booking/data.md §3, D-130, D-691: dokter dan cabang dikunci bersama lalu sesi sebelum pembacaan lain, dan Action membaca status serta waktu terbaru tanpa mutasi input', function () {
     $stale = $this->appointment->fresh();
     $this->appointment->update(['status' => AppointmentStatus::Registered]);
     $this->session->update(['starts_at' => now()->addMinutes(30)]);
@@ -257,7 +257,11 @@ it('domains/04-booking/data.md §3, D-130: SELECT pertama mengunci sesi dan Acti
         }
     });
     expect(fn () => app(CancelAppointment::class)->handle($stale, $this->owner, ['by_staff' => false, 'cancellation_reason' => null]))->toThrow(ValidationException::class);
-    expect($queries[0])->toContain('`appointment_sessions`')->toContain('for update');
+    // D-691: bacaan id dokter dan cabang di luar transaksi, lalu kunci bersama dokter, kunci bersama cabang, dan kunci sesi; tidak ada bacaan lain sebelumnya.
+    expect($queries[0])->toContain('from `appointment_sessions`')->not->toContain('for update')
+        ->and($queries[1])->toContain('from `doctors`')->toContain('lock in share mode')
+        ->and($queries[2])->toContain('from `branches`')->toContain('lock in share mode')
+        ->and($queries[3])->toContain('from `appointment_sessions`')->toContain('for update');
     expect($stale->status)->toBe(AppointmentStatus::PendingApproval);
     $this->assertDatabaseCount('activity_log', 0);
 });

@@ -69,8 +69,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('visits/{visit}', [VisitHistoryController::class, 'show'])->can('viewOwn', 'visit')->name('patient.visits.show');
 
     Route::get('family-members', [FamilyMemberController::class, 'index'])->name('patient.family-members.index');
-    Route::post('family-members', [FamilyMemberController::class, 'store'])->name('patient.family-members.store');
-    Route::patch('family-members/{patient}', [FamilyMemberController::class, 'update'])->name('patient.family-members.update');
+    Route::post('family-members', [FamilyMemberController::class, 'store'])->middleware('throttle:family-member-save')->name('patient.family-members.store');
+    Route::patch('family-members/{patient}', [FamilyMemberController::class, 'update'])->middleware('throttle:family-member-save')->name('patient.family-members.update');
 });
 
 require __DIR__.'/settings.php';

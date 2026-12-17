@@ -142,3 +142,60 @@ it('NFR-01, design/03-layout-navigation.md §3: halaman keluarga tanpa scroll ho
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}");
     }
 });
+
+it('B2, D-493, D-518, domains/01-auth-account/ui.md §4: peringatan pasien mirip lalu "Tetap tambah anggota" menyimpan anggota tanpa menampilkan pasien lain', function () {
+    $owner = familyOwner();
+    $other = Patient::factory()->create(['name' => 'Dodi', 'birth_date' => '2015-03-10', 'phone' => '6281211112222']);
+    $warning = '[role="dialog"] #similar_patient';
+
+    $page = null;
+    foreach ([390, 768, 1440] as $width) {
+        $page = ($page ?? visit('/family-members'))->resize($width, 700)->refresh()->assertNoJavaScriptErrors()
+            ->click('@add-family-member-button')
+            ->fill('#name', 'Dodi')->fill('#birth_date', '2015-03-10')
+            ->press('@save-family-member-button')
+            ->assertSeeIn($warning, 'Data ini mungkin sudah terdaftar di klinik. Silakan hubungi klinik bila perlu bantuan.')
+            ->assertSeeIn('@save-family-member-button', 'Tetap tambah anggota')
+            ->assertScript('document.activeElement.id', 'similar_patient')
+            ->assertValue('#name', 'Dodi')
+            ->assertDontSee($other->medical_record_number);
+        expect($page->script("() => { const r = document.querySelector('{$warning}').getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; }"))->toBeTrue("lebar {$width}: peringatan terlihat")
+            ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}: tanpa scroll horizontal");
+    }
+    expect(Patient::query()->where('account_user_id', $owner->id)->count())->toBe(1);
+
+    $page->press('@save-family-member-button')->assertSee('Anggota keluarga Dodi berhasil ditambahkan.')->assertMissing('[role="dialog"]');
+    expect(Patient::query()->where('account_user_id', $owner->id)->where('name', 'Dodi')->sole()->id)->not->toBe($other->id);
+});
+
+it('PK-21, B1, D-659, domains/01-auth-account/ui.md §4: tambah anggota dengan Nomor HP, kosongkan lewat Lengkapi identitas, dan fokus ke Nomor HP bila format salah', function () {
+    $owner = familyOwner();
+
+    $page = familyPage()
+        ->click('@add-family-member-button')
+        ->assertSee('Nomor HP (opsional)')
+        ->assertSee('Tidak dipakai untuk masuk ke akun. Contoh: 0812 3456 7890')
+        ->fill('#name', 'Rina Aminah')
+        ->fill('#phone', '0812 1111 2222')
+        ->press('@save-family-member-button')
+        ->assertSee('Anggota keluarga Rina Aminah berhasil ditambahkan.')
+        ->assertMissing('[role="dialog"]');
+
+    $member = Patient::query()->where('account_user_id', $owner->id)->where('name', 'Rina Aminah')->firstOrFail();
+    expect($member->phone)->toBe('6281211112222');
+
+    $page->click("@family-member-menu-{$member->id}")
+        ->click('Lengkapi identitas')
+        ->assertValue('#phone', '0812 1111 2222')
+        ->fill('#phone', 'abc')
+        ->press('@save-identity-button')
+        ->assertSeeIn('#phone-error', 'Nomor HP tidak valid. Contoh: 0812 3456 7890.')
+        ->assertAttribute('#phone', 'aria-describedby', 'phone-error phone-help')
+        ->assertScript('document.activeElement.id', 'phone')
+        ->fill('#phone', '')
+        ->press('@save-identity-button')
+        ->assertMissing('[role="dialog"]')
+        ->assertNoJavaScriptErrors();
+
+    expect($member->refresh()->phone)->toBeNull();
+});

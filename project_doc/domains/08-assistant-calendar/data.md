@@ -46,9 +46,12 @@ Tabel yang dibaca (pemilik menjelaskan kolomnya):
 |---|---|---|
 | Halaman dashboard asisten (seluruh permintaan) | ≤ 14 query | `tests/Feature/Calendar/AssistantCalendarPageTest.php` |
 | Penyusun data kalender (`AssistantCalendarData`) | ≤ 12 query | `tests/Feature/Calendar/AssistantCalendarPageTest.php:404` |
-| JSON detail pendaftaran | ≤ 40 query, tetap terhadap jumlah lampiran, permintaan, delegasi | `CalendarAppointmentDetailTest.php:276` |
+| Halaman dashboard asisten dengan kartu "perlu ditangani" (PK-26, PK-38) | tetap ≤ 14 query (terukur 14, sama dengan dan tanpa baris kartu, termasuk lebih dari lima baris dan kedua jenis; gerbang onboarding digabung jadi satu query, D-695); tiap jenis satu query | `tests/Feature/Calendar/AssistantCalendarNeedsAttentionTest.php` |
+| JSON detail pendaftaran (termasuk pasien tersisa dengan `no_show_notice`) | ≤ 40 query, tetap terhadap jumlah lampiran, permintaan, delegasi | `CalendarAppointmentDetailTest.php:276` |
 | JSON detail kotak menunggu | ≤ 40 query | `CalendarPendingDetailTest.php:158` |
 | JSON riwayat kunjungan | ≤ 8 query | `CalendarVisitHistoryTest.php:104` |
+
+Kartu "perlu ditangani" menambah satu query per jenis. Jenis sesi berpasien: join dokter dan cabang, `withCount` pendaftaran pemakai kuota, `COUNT(*) OVER ()` untuk total. Jenis pasien tersisa (PK-38, D-698): satu query sendiri (`RemainingPatientsAfterPassed`) yang memuat baris dan total sekaligus (`tests/Feature/Appointments/DashboardRemainingPatientsTest.php:225`) dan tidak dijalankan tanpa hak yang bersangkutan. Dua query itu hanya bisa memenuhi batas di atas karena scope "hari ini" memakai zona dari enum `BranchTimezone` tanpa query ke tabel cabang ([D-692](../03-schedule-sessions/spec.md#7-keputusan--alasan); risiko: cabang bezona di luar tiga zona tidak dianggap "hari ini").
 
 Izin dihitung sekali per respons (`walk_in`, `reschedule`, `reorder`, `approve` di `AssistantCalendarResource`), bukan per kotak, sehingga jumlah query tidak tumbuh bersama jumlah pasien.
 

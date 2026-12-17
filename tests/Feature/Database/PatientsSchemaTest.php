@@ -31,7 +31,7 @@ it('AUTH-16..18: menyimpan kolom patients persis domains/01-auth-account/data.md
     ]);
 });
 
-it('AUTH-17, DL-41: patients memiliki unique No. RM, indeks pencarian, dan FK restrict ke users', function () {
+it('AUTH-17, DL-41, D-517: patients memiliki unique No. RM dan NIK, indeks pencarian, dan FK restrict ke users', function () {
     $indexes = collect(Schema::getIndexes('patients'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -47,10 +47,11 @@ it('AUTH-17, DL-41: patients memiliki unique No. RM, indeks pencarian, dan FK re
         ['columns' => ['medical_record_number'], 'unique' => true, 'primary' => false],
         ['columns' => ['account_user_id'], 'unique' => false, 'primary' => false],
         ['columns' => ['phone'], 'unique' => false, 'primary' => false],
-        ['columns' => ['nik'], 'unique' => false, 'primary' => false],
+        ['columns' => ['nik'], 'unique' => true, 'primary' => false],
         ['columns' => ['name'], 'unique' => false, 'primary' => false],
         ['columns' => ['created_by_user_id'], 'unique' => false, 'primary' => false],
     ], $indexes);
+    expect(Schema::hasIndex('patients', 'patients_nik_unique', 'unique'))->toBeTrue();
     $this->assertEqualsCanonicalizing([
         ['columns' => ['account_user_id'], 'foreign_table' => 'users', 'foreign_columns' => ['id'], 'on_delete' => 'restrict'],
         ['columns' => ['created_by_user_id'], 'foreign_table' => 'users', 'foreign_columns' => ['id'], 'on_delete' => 'restrict'],
@@ -111,12 +112,26 @@ it('AUTH-17: menolak No. RM yang sama', function () {
         ->toThrow(UniqueConstraintViolationException::class);
 });
 
-it('DL-41: mengizinkan NIK, nama, dan kontak yang sama pada pasien berbeda', function () {
-    $patients = Patient::factory()->count(2)->create(['nik' => '1301010101900001', 'name' => 'Pasien Uji', 'phone' => '6281234567890']);
+it('DL-41: mengizinkan nama dan kontak yang sama pada pasien berbeda', function () {
+    $patients = Patient::factory()->count(2)->create(['name' => 'Pasien Uji', 'phone' => '6281234567890']);
 
     expect($patients)->toHaveCount(2)
         ->and($patients->pluck('medical_record_number')->unique())->toHaveCount(2);
     $this->assertDatabaseCount('patients', 2);
+});
+
+it('D-517, domains/01-auth-account/data.md §1: menolak NIK yang sama pada pasien berbeda', function () {
+    $patient = Patient::factory()->create(['nik' => '1301010101900001']);
+
+    expect(fn () => Patient::factory()->create(['nik' => '1301010101900001']))
+        ->toThrow(UniqueConstraintViolationException::class, 'patients_nik_unique');
+    expect(Patient::query()->where('nik', '1301010101900001')->pluck('id')->all())->toBe([$patient->id]);
+});
+
+it('D-517, domains/01-auth-account/data.md §1: mengizinkan banyak pasien tanpa NIK', function () {
+    Patient::factory()->count(3)->create(['nik' => null]);
+
+    expect(Patient::query()->whereNull('nik')->count())->toBe(3);
 });
 
 it('03-data-model.md §1 dan domains/01-auth-account/data.md §1: menolak FK pasien ke akun yang tidak ada', function (string $column) {

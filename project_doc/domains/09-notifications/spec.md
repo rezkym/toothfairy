@@ -106,7 +106,7 @@ Pemberitahuan WhatsApp belum memiliki ID kebutuhan sendiri; ID LIVE-07 dipakai s
 
 1. Lonceng ada di top bar semua peran yang login (aplikasi dan top bar pasien), tidak di halaman publik atau halaman auth. Klik membuka **panel di tempat** di bawah lonceng; tidak ada halaman notifikasi dan tidak ada tautan "Lihat semua".
 2. Jumlah belum dibaca diambil dari polling sekitar 10 detik (`POLLING_INTERVAL_SLOW_MS` = 10000, `resources/js/hooks/use-polling.ts:5`); setelah tandai dibaca, jumlah langsung dari flash respons. Nilai yang diterima paling akhir yang ditampilkan.
-3. Panel memuat paling banyak 20 notifikasi terbaru, sudah maupun belum dibaca, tanpa paginasi (`config/clinic.php:70`).
+3. Panel memuat paling banyak 20 notifikasi terbaru, sudah maupun belum dibaca, tanpa paginasi (`config/clinic.php:74`).
 4. Tandai dibaca: satu per satu (klik baris) atau semua (tombol "Tandai semua dibaca", tampil hanya bila ada yang belum dibaca). Klik ulang tidak mengubah waktu baca pertama.
 5. Notifikasi baru tidak memunculkan toast; hanya titik dan jumlah di lonceng, agar layar kerja petugas tidak terganggu.
 6. Klik baris yang punya tujuan: tandai dibaca, tutup panel, buka halaman objek. Baris tanpa tujuan hanya ditandai dibaca dan panel tetap terbuka. Tujuan dihitung server dari jenis dan izin pengguna ([backend.md](backend.md) §5.2):
@@ -144,7 +144,7 @@ Pemberitahuan WhatsApp belum memiliki ID kebutuhan sendiri; ID LIVE-07 dipakai s
 
 - WhatsApp hanya untuk OTP, pairing, dan health: empat rute di `whatsapp-service/src/server.ts:27-34`; satu-satunya job kirim `app/Jobs/SendPasswordResetOtp.php`; klien Laravel `app/Integrations/WhatsappServiceClient.php` memiliki `sendOtp`, `health`, `status`, `pairingQr`, `resetPairing`.
 - Tidak ada kelas Notification berkanal WhatsApp dan tidak ada pop-up konfirmasi pada halaman petugas.
-- Perubahan dan pembatalan sesi melewati pasien tanpa akun tanpa pemberitahuan apa pun (`app/Actions/Schedules/SaveSession.php:251-255`, `app/Actions/Appointments/CancelSessionAppointments.php:63-64`).
+- Perubahan dan pembatalan sesi melewati pasien tanpa akun tanpa pemberitahuan apa pun (`app/Actions/Schedules/SaveSession.php:319-323`, `app/Actions/Appointments/CancelSessionAppointments.php:63-64`).
 
 ### 4.5 Penerima pesan WhatsApp
 

@@ -97,7 +97,7 @@ it('domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP, 04-security-pri
         ->assertInertia(fn (Assert $page) => $page
             ->component('auth/verify-otp', false)
             ->where('maskedPhone', OTP_TEST_MASKED_PHONE)
-            ->where('resendAfterSeconds', config('clinic.otp_resend_seconds'))
+            ->where('resendAfterSeconds', config('clinic.otp_resend_seconds')[0])
             ->hasFlash('toast', ['type' => 'info', 'message' => OTP_TEST_NEUTRAL_MESSAGE])
             ->missingFlash('deliveryProblem'));
 })->with(['terdaftar', 'tidak terdaftar', 'nonaktif']);
@@ -243,31 +243,31 @@ it('04-security-privacy.md §Audit: audit auth hanya untuk nomor terdaftar dan a
         ->and($activity->toJson())->not->toContain(OTP_TEST_PHONE, $job->otp, $job->requestId, '10.0.0.1');
 });
 
-it('AUTH-11, TC-33: kirim ulang sebelum 60 detik ditolak dengan sisa detik, tanpa challenge atau job baru', function () {
+it('AUTH-11, TC-33: kirim ulang sebelum 30 detik ditolak dengan sisa detik, tanpa challenge atau job baru', function () {
     User::factory()->create(['phone' => OTP_TEST_PHONE]);
     otpRequest();
     $this->travel(17)->seconds();
 
     otpRequest('0812 3456 7890')
         ->assertRedirect(route('password.request'))
-        ->assertSessionHasErrors(['throttle' => 'Kirim ulang kode tersedia dalam 43 detik.']);
+        ->assertSessionHasErrors(['throttle' => 'Kirim ulang kode tersedia dalam 13 detik.']);
 
     expect(OtpChallenge::query()->count())->toBe(1);
     Queue::assertPushed(SendPasswordResetOtp::class, 1);
 });
 
-it('AUTH-11, TC-33: jeda 60 detik berlaku sama untuk nomor tidak terdaftar (tidak membocorkan akun)', function () {
+it('AUTH-11, TC-33: jeda 30 detik berlaku sama untuk nomor tidak terdaftar (tidak membocorkan akun)', function () {
     otpRequest();
     $this->travel(17)->seconds();
 
-    otpRequest()->assertSessionHasErrors(['throttle' => 'Kirim ulang kode tersedia dalam 43 detik.']);
+    otpRequest()->assertSessionHasErrors(['throttle' => 'Kirim ulang kode tersedia dalam 13 detik.']);
 });
 
-it('AUTH-11: pada detik ke-60 permintaan berikutnya diterima lagi dan challenge lama kedaluwarsa', function () {
+it('AUTH-11, D-654: pada detik ke-30 permintaan berikutnya diterima lagi dan challenge lama kedaluwarsa', function () {
     User::factory()->create(['phone' => OTP_TEST_PHONE]);
     otpRequest();
-    $this->travel(59)->seconds();
-    otpRequest()->assertSessionHasErrors('throttle');
+    $this->travel(29)->seconds();
+    otpRequest()->assertSessionHasErrors(['throttle' => 'Kirim ulang kode tersedia dalam 1 detik.']);
 
     $this->travel(1)->seconds();
     otpRequest()->assertSessionHasNoErrors()->assertRedirect(route('password.otp.verify'));
@@ -276,32 +276,113 @@ it('AUTH-11: pada detik ke-60 permintaan berikutnya diterima lagi dan challenge 
         ->and(OtpChallenge::query()->where('status', OtpStatus::Expired)->count())->toBe(1);
 });
 
-it('DL-28, TC-33: batas otp-request per nomor 5 per jam, pesan sisa detik, berlaku juga untuk nomor tak terdaftar', function (bool $registered) {
+it('AUTH-11, D-654, T2: setelah permintaan kedua jeda 60 detik; detik ke-59 ditolak dan detik ke-60 diterima', function () {
+    otpRequest()->assertSessionHasNoErrors();
+    $this->travel(30)->seconds();
+    otpRequest()->assertSessionHasNoErrors();
+
+    $this->travel(59)->seconds();
+    otpRequest()->assertSessionHasErrors(['throttle' => 'Kirim ulang kode tersedia dalam 1 detik.']);
+
+    $this->travel(1)->seconds();
+    otpRequest()->assertSessionHasNoErrors();
+});
+
+it('AUTH-11, D-654, T3: setelah permintaan ketiga jeda 120 detik, dan setelah keempat tetap 120 detik (tahap terakhir)', function () {
+    otpRequest()->assertSessionHasNoErrors();
+    $this->travel(30)->seconds();
+    otpRequest()->assertSessionHasNoErrors();
+    $this->travel(60)->seconds();
+    otpRequest()->assertSessionHasNoErrors();
+
+    $this->travel(119)->seconds();
+    otpRequest()->assertSessionHasErrors(['throttle' => 'Kirim ulang kode tersedia dalam 1 detik.']);
+    $this->travel(1)->seconds();
+    otpRequest()->assertSessionHasNoErrors();
+
+    $this->travel(119)->seconds();
+    otpRequest()->assertSessionHasErrors(['throttle' => 'Kirim ulang kode tersedia dalam 1 detik.']);
+    $this->travel(1)->seconds();
+    otpRequest()->assertSessionHasNoErrors();
+});
+
+it('DL-28, D-654, T4: batas otp-request per nomor 5 per jam, pesan sisa detik, berlaku juga untuk nomor tak terdaftar', function (bool $registered) {
     if ($registered) {
         User::factory()->create(['phone' => OTP_TEST_PHONE]);
     }
 
-    foreach (range(1, config('clinic.otp_requests_per_hour')) as $attempt) {
-        otpRequest(ip: '10.0.0.'.$attempt)->assertSessionHasNoErrors();
-        $this->travel(61)->seconds();
+    // Diterima pada detik 0, 30, 90, 210, dan 330 (jeda 30, 60, 120, 120 detik di antaranya).
+    otpRequest(ip: '10.0.0.1')->assertSessionHasNoErrors();
+    foreach ([30, 60, 120, 120] as $gap) {
+        $this->travel($gap)->seconds();
+        otpRequest(ip: '10.0.0.1')->assertSessionHasNoErrors();
     }
 
+    // Detik 450: jeda kelima sudah lepas, sisa jendela satu jam dihitung dari permintaan pertama (3600 - 450).
+    $this->travel(120)->seconds();
     otpRequest(ip: '10.0.0.77')
-        ->assertSessionHasErrors(['throttle' => 'Terlalu banyak permintaan kode. Coba lagi dalam 3295 detik.']);
+        ->assertSessionHasErrors(['throttle' => 'Terlalu banyak permintaan kode. Coba lagi dalam 3150 detik.']);
     expect(OtpChallenge::query()->count())->toBe($registered ? 5 : 0);
 })->with([true, false]);
 
-it('DL-28: permintaan yang ditolak jeda tidak menghabiskan kuota per jam', function () {
+it('DL-28, D-654, T6: permintaan yang ditolak jeda tidak menghabiskan kuota per jam', function () {
     otpRequest()->assertSessionHasNoErrors();
     foreach (range(1, 3) as $rejected) {
-        $this->travel(10)->seconds();
+        $this->travel(9)->seconds();
         otpRequest()->assertSessionHasErrors('throttle');
     }
-    $this->travel(31)->seconds();
+    $this->travel(3)->seconds();
 
-    foreach (range(1, config('clinic.otp_requests_per_hour') - 1) as $attempt) {
+    // Detik 30: diterima (kedua). Tiga permintaan berikutnya mengikuti jeda 60, 120, dan 120 detik.
+    otpRequest()->assertSessionHasNoErrors();
+    foreach ([60, 120, 120] as $gap) {
+        $this->travel($gap)->seconds();
         otpRequest()->assertSessionHasNoErrors();
-        $this->travel(61)->seconds();
+    }
+});
+
+it('AUTH-11, D-654, T7: tahap kembali ke 30 detik setelah jendela satu jam nomor itu berakhir', function () {
+    foreach ([0, 30, 60, 120, 120] as $gap) {
+        $this->travel($gap)->seconds();
+        otpRequest()->assertSessionHasNoErrors();
+    }
+
+    // Satu jam sejak permintaan pertama (10.00.00): jendela berakhir, hitungan kembali dari awal.
+    $this->travelTo(CarbonImmutable::parse('2026-11-13 11:00:00', 'UTC'));
+    otpRequest()->assertSessionHasNoErrors();
+    $this->travel(29)->seconds();
+    otpRequest()->assertSessionHasErrors(['throttle' => 'Kirim ulang kode tersedia dalam 1 detik.']);
+    $this->travel(1)->seconds();
+    otpRequest()->assertSessionHasNoErrors();
+});
+
+it('AUTH-11, D-654, T8: jeda, pesan, dan hitung mundur identik untuk nomor terdaftar dan tidak terdaftar', function (bool $registered) {
+    if ($registered) {
+        User::factory()->create(['phone' => OTP_TEST_PHONE]);
+    }
+    $countdowns = [];
+
+    // Tiga permintaan diterima, masing-masing diulang satu detik sebelum jedanya lepas.
+    foreach ([30, 60, 120] as $cooldown) {
+        otpRequest()->assertSessionHasNoErrors();
+        $countdowns[] = $this->get(route('password.otp.verify'))->inertiaProps('resendAfterSeconds');
+        $this->travel($cooldown - 1)->seconds();
+        otpRequest()->assertSessionHasErrors(['throttle' => 'Kirim ulang kode tersedia dalam 1 detik.']);
+        $this->travel(1)->seconds();
+    }
+
+    expect($countdowns)->toBe([30, 60, 120]);
+})->with([true, false]);
+
+it('DL-28, D-654, T11: variasi penulisan nomor berbagi tahap jeda yang sama', function () {
+    otpRequest('081234567890')->assertSessionHasNoErrors();
+    $this->travel(30)->seconds();
+    otpRequest('+6281234567890')->assertSessionHasNoErrors();
+
+    // Permintaan kedua tadi sudah menaikkan tahap ke 60 detik untuk semua penulisan nomor yang sama.
+    $this->travel(59)->seconds();
+    foreach (['081234567890', '+6281234567890', '81234567890', '6281234567890'] as $variant) {
+        otpRequest($variant)->assertSessionHasErrors(['throttle' => 'Kirim ulang kode tersedia dalam 1 detik.']);
     }
 });
 
@@ -338,7 +419,7 @@ it('DL-28: respons throttle berbentuk 422 JSON dengan key throttle', function ()
 
     $this->postJson(route('password.otp.request'), ['phone' => OTP_TEST_PHONE])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['throttle' => 'Kirim ulang kode tersedia dalam 60 detik.']);
+        ->assertJsonValidationErrors(['throttle' => 'Kirim ulang kode tersedia dalam 30 detik.']);
 });
 
 it('OPS-08, D-199: layanan WhatsApp bermasalah → tanpa challenge/job, kembali ke forgot-password dengan flash deliveryProblem', function (string $scenario, bool $registered) {
@@ -382,7 +463,7 @@ it('OPS-08: layanan sehat → tanpa flash deliveryProblem dan health dicek tepat
         && $request->url() === OTP_TEST_WA_URL.'/internal/health');
 });
 
-it('AUTH-10, D-199: halaman verify-otp hanya berisi maskedPhone dan resendAfterSeconds dari cache, sama untuk nomor tak terdaftar', function () {
+it('AUTH-10, D-199, D-655: halaman verify-otp hanya berisi maskedPhone dan resendAfterSeconds dari limiter, sama untuk nomor tak terdaftar', function () {
     otpRequest();
     $this->travel(17)->seconds();
 
@@ -393,13 +474,48 @@ it('AUTH-10, D-199: halaman verify-otp hanya berisi maskedPhone dan resendAfterS
 
             expect(array_intersect_key($props, array_flip(['maskedPhone', 'resendAfterSeconds'])))->toBe([
                 'maskedPhone' => OTP_TEST_MASKED_PHONE,
-                'resendAfterSeconds' => 43,
+                'resendAfterSeconds' => 13,
             ])->and(array_keys($props))->not->toContain('challenge', 'status', 'attemptsLeft', 'otp', 'phone');
         });
 
-    $this->travel(43)->seconds();
+    $this->travel(13)->seconds();
     $this->get(route('password.otp.verify'))
         ->assertInertia(fn (Assert $page) => $page->where('resendAfterSeconds', 0));
+});
+
+it('AUTH-11, D-655, T9: resendAfterSeconds di verify-otp adalah sisa jeda tahap yang berlaku, 0 setelah jeda lewat', function () {
+    $resendAfterSeconds = fn (): int => $this->get(route('password.otp.verify'))->inertiaProps('resendAfterSeconds');
+
+    otpRequest();
+    expect($resendAfterSeconds())->toBe(30);
+    $this->travel(17)->seconds();
+    expect($resendAfterSeconds())->toBe(13);
+    $this->travel(13)->seconds();
+    expect($resendAfterSeconds())->toBe(0);
+
+    otpRequest();
+    expect($resendAfterSeconds())->toBe(60);
+    $this->travel(60)->seconds();
+    expect($resendAfterSeconds())->toBe(0);
+
+    otpRequest();
+    expect($resendAfterSeconds())->toBe(120);
+    $this->travel(45)->seconds();
+    expect($resendAfterSeconds())->toBe(75);
+    $this->travel(75)->seconds();
+    expect($resendAfterSeconds())->toBe(0);
+});
+
+it('AUTH-11, D-655, T10: resendAfterSeconds mengikuti limiter walau permintaan terakhir gagal cek awal dan sesi masih dari permintaan sebelumnya', function () {
+    otpRequest()->assertSessionHasNoErrors();
+    $this->travel(31)->seconds();
+    $this->healthResponse = fn () => Http::response(['connection' => 'disconnected']);
+
+    // Lolos limiter (diterima kedua, jeda 60 detik) tetapi gagal cek awal: sesi tidak berubah, jeda tetap berlaku.
+    otpRequest()->assertRedirect(route('password.request'));
+    $this->travel(10)->seconds();
+
+    $this->get(route('password.otp.verify'))->assertInertia(fn (Assert $page) => $page->where('resendAfterSeconds', 50));
 });
 
 it('AUTH-10: halaman verify-otp tanpa nomor di session diarahkan kembali ke forgot-password', function () {
@@ -736,7 +852,7 @@ it('D-200: permintaan OTP baru memulai hitungan sisa percobaan dari awal (key li
     otpVerify('000000');
     otpVerify('000000');
 
-    $this->travel(config('clinic.otp_resend_seconds'))->seconds();
+    $this->travel(config('clinic.otp_resend_seconds')[0])->seconds();
     otpRequest();
 
     $this->get(route('password.otp.verify'))->assertInertia(fn (Assert $page) => $page->where('remainingAttempts', 5));
@@ -861,7 +977,7 @@ it('AUTH-10: permintaan OTP baru setelah verifikasi membatalkan token yang sudah
     otpVerify($otp);
     $token = session('password_reset.token');
 
-    $this->travel(config('clinic.otp_resend_seconds'))->seconds();
+    $this->travel(config('clinic.otp_resend_seconds')[0])->seconds();
     otpRequest();
     otpResetPost($token)->assertRedirect(route('password.request'))->assertInertiaFlash('resetExpired', true);
 

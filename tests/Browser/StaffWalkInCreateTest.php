@@ -565,3 +565,85 @@ it('NFR-01, design/03-layout-navigation.md §6, design/04-components/05-overlays
             ->and($m['dialogClipped'])->toBe(0, "lebar {$width}: tidak ada teks dialog terpotong");
     }
 });
+
+const SIMILAR_DIALOG = '[data-test="similar-patients-dialog"]';
+
+/** Isi "Pasien tanpa akun" yang nama dan tanggal lahirnya sama dengan pasien lama, pilih sesi, centang, lalu kirim. */
+function walkInSubmitSimilar(mixed $page, AppointmentSession $session): void
+{
+    walkInNewPatient($page, 'Pasien tanpa akun');
+    $page->type('#walk-in-name', 'Budi Santoso')->type('#walk-in-phone', '081399990000')->fill('#walk-in-birth-date', '1980-05-02')
+        ->click("@session-card-{$session->id}")->click('#booking-identity-verified')->click('@booking-submit')
+        ->assertPresent(SIMILAR_DIALOG)
+        ->assertScript('document.querySelector(\''.SIMILAR_DIALOG.'\').getAnimations().length === 0', true);
+}
+
+it('B1, D-493, D-665, design/06-accessibility.md §Fokus keyboard: pasien mirip → dialog → "Pakai data ini" lewat keyboard mendaftarkan pasien lama', function () {
+    [, $practice] = walkInFixture();
+    $session = walkInSession($practice, '08:00');
+    $budi = Patient::factory()->create(['name' => 'Budi Santoso', 'phone' => '6281211112222', 'birth_date' => '1980-05-02']);
+    $count = Patient::query()->count();
+
+    $page = walkInPage();
+    walkInSubmitSimilar($page, $session);
+    $page->assertSeeIn(SIMILAR_DIALOG, 'Kemungkinan pasien yang sama')
+        ->assertSeeIn("@similar-patient-{$budi->id}", $budi->medical_record_number)
+        ->assertSeeIn("@similar-patient-{$budi->id}", '0812 1111 2222')
+        ->assertScript('document.activeElement.textContent', 'Kembali');
+
+    // Esc menutup tanpa mengirim; isian tetap dan fokus kembali ke tombol kirim.
+    $page->keys(SIMILAR_DIALOG, ['Escape'])->assertMissing(SIMILAR_DIALOG)
+        ->assertValue('#walk-in-birth-date', '1980-05-02')
+        ->assertScript('document.activeElement.dataset.test', 'booking-submit');
+    expect(Patient::query()->count())->toBe($count);
+
+    $page->keys('@booking-submit', ['Enter'])->assertPresent(SIMILAR_DIALOG)
+        ->assertScript('document.activeElement.textContent', 'Kembali')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+        ->keys('html > body', ['Shift+Tab'])
+        ->assertScript('document.activeElement.textContent', 'Pakai data ini')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+        ->keys(SIMILAR_DIALOG.' li button', ['Enter'])
+        ->assertMissing(SIMILAR_DIALOG)
+        ->assertSeeIn('@walk-in-selected-patient', $budi->medical_record_number)
+        ->assertAttribute('#booking-identity-verified', 'aria-checked', 'false');
+
+    $page->click('#booking-identity-verified')->click('@booking-submit')->assertSeeIn(WALK_IN_SHEET, 'Pasien terdaftar');
+    expect(Appointment::query()->sole()->patient_id)->toBe($budi->id)
+        ->and(Patient::query()->count())->toBe($count);
+});
+
+it('B1, NFR-01, design/04-components/05-overlays-feedback.md §1: dialog pasien mirip 390/768/1440 — di dalam layar, tanpa scroll horizontal, tinggi tombol sesuai', function () {
+    [, $practice] = walkInFixture();
+    $session = walkInSession($practice, '08:00');
+    foreach (['Budi Santoso', 'Budi Santoso'] as $name) {
+        Patient::factory()->create(['name' => $name, 'birth_date' => '1980-05-02', 'phone' => '6281211112222',
+            'account_user_id' => User::factory()->create(['name' => 'Muhammad Abdurrahman Al-Fatih Prasetyo Wicaksono'])->id, 'relationship_to_account' => FamilyRelationship::Parent]);
+    }
+
+    $page = null;
+    foreach ([390, 768, 1440] as $width) {
+        $page = ($page ?? visit('/staff/walk-in/create?date='.walkInDate()))->resize($width, 700)->refresh()->assertNoJavaScriptErrors();
+        walkInSubmitSimilar($page, $session);
+        $m = $page->script(<<<'JS'
+            () => {
+                const dialog = document.querySelector('[data-test="similar-patients-dialog"]');
+                const rect = dialog.getBoundingClientRect();
+
+                return {
+                    overflow: document.documentElement.scrollWidth > window.innerWidth,
+                    inside: rect.left >= 0 && rect.right <= window.innerWidth && rect.top >= 0 && rect.bottom <= window.innerHeight,
+                    width: Math.round(rect.width),
+                    heights: [...dialog.querySelectorAll('[data-slot="button"]')].map((button) => Math.round(button.getBoundingClientRect().height)),
+                    clipped: [...dialog.querySelectorAll('h2, p, button')].filter((el) => el.scrollWidth > el.clientWidth + 1).length,
+                };
+            }
+            JS);
+
+        expect($m['overflow'])->toBeFalse("lebar {$width}: tanpa scroll horizontal")
+            ->and($m['inside'])->toBeTrue("lebar {$width}: dialog di dalam layar")
+            ->and($m['width'])->toBeLessThanOrEqual(480, "lebar {$width}: dialog maks 480px")
+            ->and($m['heights'])->toBe(array_fill(0, 4, $width < 768 ? 44 : 40), "lebar {$width}: tinggi tombol")
+            ->and($m['clipped'])->toBe(0, "lebar {$width}: tidak ada teks terpotong");
+    }
+});

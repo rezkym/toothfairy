@@ -5,15 +5,15 @@ namespace App\Actions\Admin;
 use App\Models\Branch;
 use App\Models\BranchOpeningException;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class DeleteBranchOpeningException
 {
+    public function __construct(private readonly ChangeBranchOpening $changeBranchOpening) {}
+
     public function handle(Branch $branch, BranchOpeningException $exception, User $actor): void
     {
-        DB::transaction(function () use ($branch, $exception, $actor): void {
-            $locked = Branch::query()->lockForUpdate()->findOrFail($branch->id);
+        $this->changeBranchOpening->handle($branch, $actor, 'date', function (Branch $locked) use ($exception, $actor): void {
             $row = $locked->openingExceptions()->lockForUpdate()->findOrFail($exception->id);
 
             if ($row->isPast()) {

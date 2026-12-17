@@ -9,6 +9,7 @@ use App\Models\DoctorBranch;
 use App\Models\Patient;
 use App\Models\User;
 use App\Notifications\AppointmentCancelledWithSession;
+use Carbon\CarbonImmutable;
 use Spatie\Activitylog\Models\Activity;
 
 /**
@@ -20,12 +21,21 @@ use Spatie\Activitylog\Models\Activity;
 const SESSION_TABLE = '[data-test="session-table"]';
 const SESSION_DATE = '2036-11-10';
 
+/**
+ * PK-58, D-678: sesi manual paling jauh 12 bulan ke depan, jadi tes yang membuat sesi lewat formulir pada SESSION_DATE (2036) membekukan jam sehari sebelumnya;
+ * pengujian Browser Pest melayani browser dari proses PHP yang sama, sehingga `travelTo` berlaku untuk permintaan browser.
+ */
+function freezeBeforeSessionDate(): void
+{
+    test()->travelTo(CarbonImmutable::parse('2036-11-09 03:00:00', 'UTC'));
+}
+
 /** Dokter pemilik praktik di satu cabang WIB, kuota default pengaturan = 9; toleransi bawaan 15 (PK-24, D-648: kosong = form Buat sesi manual memintanya). */
 function sessionDoctor(string $branchName = 'Cabang Cempaka', string $timezone = 'Asia/Jakarta', ?int $lateAfterMinutes = 15): User
 {
     $owner = User::factory()->doctor()->withCurrentConsent()->create();
     $owner->doctor->update(['display_name' => 'drg. Heidi Mariska', 'late_after_minutes' => $lateAfterMinutes]);
-    $branch = Branch::factory()->create(['name' => $branchName, 'timezone' => $timezone]);
+    $branch = Branch::factory()->withOpeningHours()->create(['name' => $branchName, 'timezone' => $timezone]);
     DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
     test()->actingAs($owner);
 
@@ -116,7 +126,7 @@ it('design/05-ux-writing.md §15.1, §15.3, design/04-components/02-cards-alerts
 
 it('SCHED-08, D-102, D-291, D-292: filter tanggal (popover kalender), dokter, dan cabang langsung diterapkan lewat URL', function () {
     $owner = sessionDoctor();
-    $second = Branch::factory()->create(['name' => 'Cabang Melati', 'timezone' => 'Asia/Jakarta']);
+    $second = Branch::factory()->withOpeningHours()->create(['name' => 'Cabang Melati', 'timezone' => 'Asia/Jakarta']);
     DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $second->id]);
     $first = ownerSession($owner);
     $other = AppointmentSession::factory()->create([
@@ -153,6 +163,7 @@ it('SCHED-08, D-102, D-291, D-292: filter tanggal (popover kalender), dokter, da
 });
 
 it('SCHED-06, D-100, D-102, D-292: buat sesi manual menyimpan, toast, dan tetap di tanggal filter', function () {
+    freezeBeforeSessionDate();
     $owner = sessionDoctor();
 
     $page = sessionPage()
@@ -179,6 +190,7 @@ it('SCHED-06, D-100, D-102, D-292: buat sesi manual menyimpan, toast, dan tetap 
 });
 
 it('SCHED-06, SCHED-10, design/04-components/01-buttons-forms.md §5: galat buat sesi di bawah field dengan aria dan fokus ke field pertama', function () {
+    freezeBeforeSessionDate();
     $owner = sessionDoctor();
     ownerSession($owner); // 08.00–08.30 WIB
 
@@ -353,6 +365,7 @@ it('SCHED-12, PK-28b, D-645, design/04-components/01-buttons-forms.md §5: pasie
 });
 
 it('domains/03-schedule-sessions/tests.md §2: keyboard — fokus terlihat, Enter membuka sheet, Enter di field mengirim, fokus kembali ke pemicu', function () {
+    freezeBeforeSessionDate();
     sessionDoctor();
 
     $page = sessionPage();
@@ -504,6 +517,7 @@ it('domains/03-schedule-sessions/tests.md §2, design/06-accessibility.md §Foku
 });
 
 it('PK-24, D-648, design/04-components/01-buttons-forms.md §5: Buat sesi manual untuk dokter tanpa toleransi memintanya, galatnya di bawah isian dengan fokus dan tidak ada sesi tersimpan; yang sah menyimpan sesi dan toleransi', function () {
+    freezeBeforeSessionDate();
     $owner = sessionDoctor(lateAfterMinutes: null);
 
     $page = sessionPage()

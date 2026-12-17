@@ -6,6 +6,7 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Enums\ConsentType;
 use App\Models\ConsentText;
 use App\Models\User;
+use App\Support\OtpResendCooldown;
 use App\Support\PhoneNumber;
 use Closure;
 use Illuminate\Auth\Events\Failed;
@@ -132,17 +133,18 @@ class FortifyServiceProvider extends ServiceProvider
                 });
         });
 
-        RateLimiter::for('otp-request', function (Request $request): array {
+        RateLimiter::for(OtpResendCooldown::LIMITER, function (Request $request): array {
             $limits = [];
             $phone = $this->normalizedPhoneOrNull($request->input('phone'));
 
             if ($phone !== null) {
                 // Jeda kirim ulang dinilai lebih dulu agar permintaan yang ditolak jeda tidak memakai kuota per jam.
-                $limits[] = (new Limit('', 1, config('clinic.otp_resend_seconds')))
-                    ->by('otp-resend|'.$phone)
+                // Lamanya jeda = tahap untuk permintaan ini bila diterima (D-654).
+                $limits[] = (new Limit('', 1, OtpResendCooldown::secondsAfter(OtpResendCooldown::acceptedRequests($phone) + 1)))
+                    ->by(OtpResendCooldown::cooldownKey($phone))
                     ->response($this->throttleResponse('otp.resend_throttle'));
                 $limits[] = Limit::perHour(config('clinic.otp_requests_per_hour'))
-                    ->by('otp-phone|'.$phone)
+                    ->by(OtpResendCooldown::hourKey($phone))
                     ->response($this->throttleResponse('otp.request_throttle'));
             }
 
@@ -174,6 +176,11 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('assistant-invite-accept', fn (Request $request): Limit => Limit::perMinute(config('clinic.assistant_invite_accepts_per_minute'))
             ->by('assistant-invite-accept|'.($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response($this->throttleResponse('assistants.accept_throttle')));
+
+        // Mempersulit menebak data pasien lewat peringatan pasien mirip dan galat NIK; semua kiriman terhitung, termasuk yang ditolak validasi (D-660).
+        RateLimiter::for('family-member-save', fn (Request $request): Limit => Limit::perMinute(config('clinic.family_member_saves_per_minute'))
+            ->by('family-member-save|'.($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response($this->throttleResponse('patients.family_member_throttle')));
 
         RateLimiter::for('login', function (Request $request): Limit {
             $phone = $request->input('phone');

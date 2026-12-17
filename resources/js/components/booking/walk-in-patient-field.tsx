@@ -2,6 +2,7 @@ import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
+import { OptionalLabel } from '@/components/family-members/family-member-sheets';
 import InputError from '@/components/input-error';
 import {
     SELECT_ITEM,
@@ -49,13 +50,34 @@ export type WalkInPatientMode =
     | 'offline'
     | 'family_member';
 
-/** Isian pasien baru (body POST D-128); field identitas opsional ditunda ke T4.10 [D-129 butir 2c]. */
+/** Isian pasien baru (body POST D-128). NIK dan tanggal lahir opsional, hanya untuk pasien tanpa akun dan anggota akun. */
 export type WalkInNewPatient = {
     name: string;
     phone: string;
     account_user_id: number | null;
     relationship_to_account: string;
+    nik: string;
+    birth_date: string;
 };
+
+export const EMPTY_NEW_PATIENT: WalkInNewPatient = {
+    name: '',
+    phone: '',
+    account_user_id: null,
+    relationship_to_account: 'other',
+    nik: '',
+    birth_date: '',
+};
+
+/** Galat server yang tampil di bawah isian pasien baru; galat lain tampil sebagai alert (D-129 butir 2h). */
+export const NEW_PATIENT_FIELDS = [
+    'name',
+    'phone',
+    'account_user_id',
+    'relationship_to_account',
+    'nik',
+    'birth_date',
+] as const;
 
 type EnumOption = { value: string; label: string };
 
@@ -160,7 +182,8 @@ export function WalkInPatientField(props: WalkInPatientFieldProps) {
     );
 }
 
-function patientMeta(patient: WalkInPatient): string {
+/** "{HP} · {akun}"; dipakai juga dialog pasien mirip. */
+export function patientMeta(patient: WalkInPatient): string {
     const account =
         patient.account_name === null
             ? 'Tanpa akun'
@@ -398,6 +421,8 @@ function TextField({
     value,
     error,
     inputMode,
+    type,
+    optional = false,
     autoComplete,
     onChange,
 }: {
@@ -406,16 +431,21 @@ function TextField({
     label: string;
     value: string;
     error?: string;
-    inputMode?: 'tel';
+    inputMode?: 'tel' | 'numeric';
+    type?: 'date';
+    optional?: boolean;
     autoComplete: string;
     onChange: (value: string) => void;
 }) {
+    const FieldLabel = optional ? OptionalLabel : Label;
+
     return (
         <div className="grid gap-2">
-            <Label htmlFor={id}>{label}</Label>
+            <FieldLabel htmlFor={id}>{label}</FieldLabel>
             <Input
                 id={id}
                 name={field}
+                type={type}
                 inputMode={inputMode}
                 autoComplete={autoComplete}
                 value={value}
@@ -522,6 +552,35 @@ function NewPatientForm({
                     error={errors.phone}
                     onChange={(phone) => onNewPatientChange({ phone })}
                 />
+            )}
+
+            {mode !== 'temporary_account' && (
+                <>
+                    <TextField
+                        id="walk-in-nik"
+                        field="nik"
+                        label="NIK"
+                        optional
+                        inputMode="numeric"
+                        autoComplete="off"
+                        value={newPatient.nik}
+                        error={errors.nik}
+                        onChange={(nik) => onNewPatientChange({ nik })}
+                    />
+                    <TextField
+                        id="walk-in-birth-date"
+                        field="birth_date"
+                        label="Tanggal lahir"
+                        optional
+                        type="date"
+                        autoComplete="off"
+                        value={newPatient.birth_date}
+                        error={errors.birth_date}
+                        onChange={(birth_date) =>
+                            onNewPatientChange({ birth_date })
+                        }
+                    />
+                </>
             )}
         </div>
     );

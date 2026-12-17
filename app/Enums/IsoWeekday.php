@@ -2,6 +2,8 @@
 
 namespace App\Enums;
 
+use Carbon\CarbonImmutable;
+
 /** Hari dalam seminggu menurut ISO 8601 (1 = Senin … 7 = Minggu), sama dengan `day_of_week` jadwal praktik dan jam buka. */
 enum IsoWeekday: int
 {
@@ -17,6 +19,12 @@ enum IsoWeekday: int
     public function key(): string
     {
         return strtolower($this->name);
+    }
+
+    /** Nama hari untuk teks petugas dalam bahasa aplikasi, mis. "Senin" (design/05-ux-writing.md §15). */
+    public function label(): string
+    {
+        return CarbonImmutable::now()->isoWeekday($this->value)->translatedFormat('l');
     }
 
     /** @return list<int> */

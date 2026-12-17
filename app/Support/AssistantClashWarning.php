@@ -46,7 +46,7 @@ final class AssistantClashWarning
             return null;
         }
 
-        return $this->message($this->clashes($schedule->branch_id, $this->scheduleIntervals([$schedule->id], $schedule->doctor_id), $this->practiceAssistantIds($schedule->doctor_id, $schedule->branch_id)), $actor);
+        return $this->message($this->clashes($schedule->branch_id, $this->scheduleIntervals([$schedule]), $this->practiceAssistantIds($schedule->doctor_id, $schedule->branch_id)), $actor);
     }
 
     /** Sesi manual baru, jam atau tanggal berubah, atau dibuka kembali dari Dibatalkan. */
@@ -72,11 +72,10 @@ final class AssistantClashWarning
     public function forOnboarding(DoctorAssistantAssignment $assignment, User $actor): ?string
     {
         $clashes = $this->clashes($assignment->branch_id, $this->practiceIntervals($assignment), [$assignment->assistant_user_id]);
-        $changedIds = $assignment->getRelation('savedSchedules')->filter(fn (PracticeSchedule $schedule): bool => $schedule->hasNewSlots())
-            ->map(fn (PracticeSchedule $schedule): int => $schedule->id)->values()->all();
+        $changed = $assignment->getRelation('savedSchedules')->filter(fn (PracticeSchedule $schedule): bool => $schedule->hasNewSlots())->values()->all();
         $others = array_values(array_diff($this->practiceAssistantIds($assignment->doctor_id, $assignment->branch_id), [$assignment->assistant_user_id]));
-        if ($changedIds !== []) {
-            array_push($clashes, ...$this->clashes($assignment->branch_id, $this->scheduleIntervals($changedIds, $assignment->doctor_id), $others));
+        if ($changed !== []) {
+            array_push($clashes, ...$this->clashes($assignment->branch_id, $this->scheduleIntervals($changed), $others));
         }
 
         return $this->message($clashes, $actor);
@@ -105,21 +104,29 @@ final class AssistantClashWarning
     }
 
     /**
-     * Slot yang masih akan terbit dari jadwal-jadwal itu; sesi lama yang sudah terbit dari pola sebelumnya tidak dihitung.
+     * Slot baru dari jadwal-jadwal itu: yang terbit dalam simpanan yang sama (relasi `issuedSlots` diisi `GenerateSessions`), atau yang masih
+     * akan terbit bila jadwalnya belum diterbitkan. Sesi lama yang sudah terbit dari pola sebelumnya tidak dihitung.
      *
-     * @param  list<int>  $scheduleIds
+     * @param  list<PracticeSchedule>  $savedSchedules  jadwal satu dokter
      * @return list<array{int, int}>
      */
-    private function scheduleIntervals(array $scheduleIds, int $doctorId): array
+    private function scheduleIntervals(array $savedSchedules): array
     {
-        $schedules = PracticeSchedule::query()->issuable()->whereKey($scheduleIds)->with('branch.scheduleExceptions')->get();
-        if ($schedules->isEmpty()) {
-            return [];
+        $intervals = [];
+        $unissued = [];
+        foreach ($savedSchedules as $schedule) {
+            if ($schedule->relationLoaded('issuedSlots')) {
+                array_push($intervals, ...$schedule->getRelation('issuedSlots')->map(fn (ScheduleSlot $slot): array => $slot->interval())->all());
+            } else {
+                $unissued[] = $schedule;
+            }
+        }
+        if ($unissued === []) {
+            return $intervals;
         }
 
-        $stored = DoctorStoredSessions::forDoctor($doctorId, CarbonImmutable::now('UTC'));
-        $intervals = [];
-        foreach ($schedules as $schedule) {
+        $stored = DoctorStoredSessions::forDoctor($unissued[0]->doctor_id, CarbonImmutable::now('UTC'));
+        foreach (PracticeSchedule::query()->issuable()->whereKey(array_column($unissued, 'id'))->withSlotData()->get() as $schedule) {
             foreach ($stored->pendingSlots(PracticeScheduleSlots::untilHorizon($schedule)) as $slot) {
                 $intervals[] = $slot->interval();
             }

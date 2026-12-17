@@ -28,6 +28,12 @@ class PhoneNumber
         return $normalized;
     }
 
+    /** Nomor HP opsional: kosong atau hanya spasi menjadi null, selain itu dinormalkan (galat `phone` bila bentuknya tidak sah). */
+    public static function normalizeOptional(?string $phone): ?string
+    {
+        return $phone === null || trim($phone) === '' ? null : self::normalize($phone);
+    }
+
     /** Nomor tersamar (design/05-ux-writing.md §15.3): 4 digit awal + "••••" + 4 digit akhir, dalam bentuk lokal yang diawali 0. */
     public static function mask(string $normalizedPhone): string
     {

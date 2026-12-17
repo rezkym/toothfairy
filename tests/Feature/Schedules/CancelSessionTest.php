@@ -33,7 +33,7 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-16 00:00:00', 'UTC'));
     $this->staff = User::factory()->doctor()->withCurrentConsent()->create();
     $this->doctor = $this->staff->doctor()->sole();
-    $this->branch = Branch::factory()->create(['timezone' => 'Asia/Jakarta']);
+    $this->branch = Branch::factory()->withOpeningHours()->create(['timezone' => 'Asia/Jakarta']);
     DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
     $this->makeSession = fn (string $startsAt, string $endsAt): AppointmentSession => AppointmentSession::factory()->create([
         'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'capacity' => 20, 'queue_version' => 7,
@@ -216,7 +216,7 @@ it('PK-27, D-645: pendaftaran yang masuk sesudah id pasien dibaca tetapi sebelum
         ->and($late->refresh()->status)->toBe(AppointmentStatus::Cancelled)->and($first->refresh()->status)->toBe(AppointmentStatus::Cancelled);
 });
 
-it('PK-27, D-645: kunci berurutan dokter, sesi, pasien, dan pendaftaran baru dibaca sesudahnya tanpa bacaan biasa di antaranya', function () {
+it('PK-27, D-645, D-680: kunci berurutan dokter, cabang (bersama), sesi, pasien, dan pendaftaran baru dibaca sesudahnya tanpa bacaan biasa di antaranya', function () {
     ($this->book)();
     $baseLevel = DB::transactionLevel();
     $selects = [];
@@ -228,8 +228,9 @@ it('PK-27, D-645: kunci berurutan dokter, sesi, pasien, dan pendaftaran baru dib
 
     ($this->cancelSession)();
 
-    foreach (['`doctors`', '`appointment_sessions`', '`patients`'] as $index => $table) {
-        expect($selects[$index])->toContain('from '.$table)->toContain('for update');
+    // D-680 (03-schedule-sessions/data.md §3): kunci bersama cabang tepat sesudah kunci dokter, sebelum sesi.
+    foreach ([['`doctors`', 'for update'], ['`branches`', 'lock in share mode'], ['`appointment_sessions`', 'for update'], ['`patients`', 'for update']] as $index => [$table, $lock]) {
+        expect($selects[$index])->toContain('from '.$table)->toContain($lock);
     }
     expect(collect($selects)->filter(fn (string $sql): bool => str_contains($sql, 'from `appointments`') && str_contains($sql, 'for update')))->toBeEmpty();
 });

@@ -12,6 +12,9 @@ return [
     'checked_in' => 'Pasien :name (nomor :number) sudah check-in.',
     'called' => 'Memanggil pasien :name (nomor :number).',
     'completed' => 'Pemeriksaan pasien :name (nomor :number) selesai.',
+    // D-536, D-699: kalimat kedua dialog Tandai Tidak Hadir bagi pasien tersisa setelah sesi lewat (domains/05-queue/ui.md); dikirim server
+    // bersama data pasien tersisa (kartu, panel detail kalender, halaman detail pendaftaran) agar klien tidak menghitung sendiri.
+    'no_show_remaining_notice' => 'Sesi ini sudah lewat, jadi pasien tidak dapat dipulihkan ke antrean setelah ditandai tidak hadir.',
     'marked_no_show' => 'Pasien :name (nomor :number) ditandai tidak hadir.',
     'marked_no_show_selected' => [
         'all' => ':processed pasien ditandai tidak hadir.',

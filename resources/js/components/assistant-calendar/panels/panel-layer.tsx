@@ -12,7 +12,8 @@ export type PanelKind =
     | 'wizard'
     | 'history'
     | 'walk-in'
-    | 'session-list';
+    | 'session-list'
+    | 'needs-attention';
 
 /** Lapisan dalam tumpukan: `index` 0 = paling bawah; `depth` = jumlah panel terbuka di atasnya. */
 export type PanelLayerProps = {

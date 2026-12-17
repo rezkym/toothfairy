@@ -21,7 +21,7 @@ function onboardingAssistant(?int $lateAfterMinutes = null): DoctorAssistantAssi
 {
     $doctor = User::factory()->doctor()->withCurrentConsent()->create()->doctor;
     $doctor->update(['display_name' => 'drg. Heidi Mariska', 'late_after_minutes' => $lateAfterMinutes]);
-    $branch = Branch::factory()->create(['name' => 'Cabang Cempaka', 'timezone' => 'Asia/Jakarta']);
+    $branch = Branch::factory()->withOpeningHours()->create(['name' => 'Cabang Cempaka', 'timezone' => 'Asia/Jakarta']);
     BranchSessionQuota::factory()->create(['branch_id' => $branch->id, 'initial_capacity' => 9, 'max_capacity' => 10]);
     DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
     $assistant = User::factory()->withCurrentConsent()->create(['name' => 'Rina Asisten']);

@@ -1,18 +1,33 @@
-import { cleanup, render, within } from '@testing-library/react';
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import type { DashboardSession } from '@/components/dashboard/today-session-list';
 import type { SessionDoctor } from '@/components/sessions/session-options';
+import {
+    needsAttention,
+    needsAttentionAppointments,
+} from '@/components/dashboard/needs-attention-fixtures';
 import Dashboard from '@/pages/staff/dashboard';
+import type { NeedsAttention } from '@/types/needs-attention';
 
-const { pageProps } = vi.hoisted(() => ({
+const { pageProps, post } = vi.hoisted(() => ({
     pageProps: {
         current: {} as Record<string, unknown>,
     },
+    post: vi.fn(),
 }));
 
 vi.mock('@inertiajs/react', () => ({
+    router: { post },
     usePage: () => ({ props: pageProps.current, url: '/staff/dashboard' }),
     Head: ({ title }: { title?: string }) => <title>{title}</title>,
     Link: ({
@@ -34,7 +49,7 @@ vi.mock('@inertiajs/react', () => ({
 // `Appointments/DashboardEntryTest`; menu Dashboard aktif: `app-sidebar.test.tsx`.
 afterEach(cleanup);
 
-function renderDashboard(pendingCount: number) {
+function dashboardElement(pendingCount: number, attention?: NeedsAttention) {
     pageProps.current = {
         auth: {
             user: {
@@ -43,7 +58,7 @@ function renderDashboard(pendingCount: number) {
         },
     };
 
-    return render(
+    return (
         <Dashboard
             pendingApprovalsReminderCount={pendingCount}
             dashboardCounts={{
@@ -55,8 +70,13 @@ function renderDashboard(pendingCount: number) {
             todaySessions={[]}
             handledDoctors={[]}
             nextQueueSessionId={null}
-        />,
+            needsAttention={attention}
+        />
     );
+}
+
+function renderDashboard(pendingCount: number, attention?: NeedsAttention) {
+    return render(dashboardElement(pendingCount, attention));
 }
 
 const byTest = (testId: string) =>
@@ -253,5 +273,69 @@ describe('staff/dashboard kartu, sesi, dokter, tombol utama (REPORT-01, D-161, D
         expect(byTest('dashboard-open-queue')).toBeNull();
         expect(byTest('dashboard-count-waiting')).not.toBeNull();
         expect(byTest('dashboard-doctors')).not.toBeNull();
+    });
+});
+
+// PK-26, D-529: kartu "Perlu ditangani" tepat di bawah Pengingat, sebelum kartu angka (project_doc/domains/04-booking/ui.md §2.7).
+describe('staff/dashboard kartu "Perlu ditangani" (PK-26, D-529)', () => {
+    it('PK-26: tanpa prop atau total 0 tidak ada kartu dan tidak ada placeholder', () => {
+        renderDashboard(0);
+        expect(byTest('dashboard-needs-attention')).toBeNull();
+
+        cleanup();
+        renderDashboard(0, needsAttention(0));
+        expect(byTest('dashboard-needs-attention')).toBeNull();
+        expect(document.querySelectorAll('[data-slot="card"]')).toHaveLength(6);
+    });
+
+    it('PK-26: kartu tampil tepat di bawah alert Pengingat dan sebelum kartu angka', () => {
+        renderDashboard(2, needsAttention(2));
+
+        const pending = byTest('dashboard-pending-alert') as Element;
+        const attention = byTest('dashboard-needs-attention') as Element;
+        const counts = byTest('dashboard-count-waiting') as Element;
+
+        expect(pending.nextElementSibling).toBe(attention);
+        expect(
+            attention.compareDocumentPosition(counts) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(document.querySelectorAll('h1')).toHaveLength(1);
+    });
+
+    it('PK-26: kartu berdiri sendiri bila tidak ada Pengingat', () => {
+        renderDashboard(0, needsAttention(1));
+
+        expect(byTest('dashboard-pending-alert')).toBeNull();
+        expect(byTest('dashboard-needs-attention')).not.toBeNull();
+    });
+});
+
+describe('staff/dashboard fokus setelah baris terakhir kartu ditangani (PK-38, D-698)', () => {
+    // domains/04-booking/ui.md §2.7 butir 1b dan design/06-accessibility.md §Fokus keyboard: dialog mengembalikan fokus ke pemicu atau ke
+    // tujuan yang masih tersedia (wadah isi halaman, pola `pages/staff/appointments/show.tsx:44-49`), tidak ke body.
+    it('PK-38, D-698: baris terakhir ditangani, prop menjadi kosong, fokus kembali ke wadah isi dashboard dan bukan ke body', async () => {
+        const { rerender } = renderDashboard(0, needsAttentionAppointments(1));
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Tandai Tidak Hadir' }),
+        );
+        const dialog = await screen.findByRole('dialog');
+        fireEvent.click(
+            within(dialog).getByRole('button', { name: 'Tandai Tidak Hadir' }),
+        );
+        // Urutan nyata Inertia: props baru (baris hilang) tiba, lalu `onSuccess` menutup dialog.
+        const options = post.mock.calls[0][2] as {
+            onSuccess: () => void;
+        };
+        rerender(dashboardElement(0, needsAttentionAppointments(0)));
+        expect(byTest('dashboard-needs-attention')).toBeNull();
+        act(() => options.onSuccess());
+
+        await waitFor(() =>
+            expect(document.activeElement).toBe(byTest('dashboard-content')),
+        );
+        expect(document.activeElement).not.toBe(document.body);
+        expect(byTest('dashboard-needs-attention')).toBeNull();
     });
 });

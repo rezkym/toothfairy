@@ -80,7 +80,7 @@ Pemetaan REPORT-01 per peran:
 
 | Peran | Halaman pertama | Isi rekap | Pemilik |
 |---|---|---|---|
-| Dokter, Admin | `staff/dashboard` | Empat kartu angka (Menunggu persetujuan, Terdaftar hari ini, Sedang menunggu, Selesai hari ini), daftar "Sesi hari ini", tombol "Buka antrean"; dihitung dengan SQL tiap permintaan, tanpa polling | [04-booking/spec.md](../04-booking/spec.md); sumber `resources/js/pages/staff/dashboard.tsx:30–43`, `app/Support/StaffDashboardData.php` |
+| Dokter, Admin | `staff/dashboard` | Empat kartu angka (Menunggu persetujuan, Terdaftar hari ini, Sedang menunggu, Selesai hari ini), daftar "Sesi hari ini", tombol "Buka antrean"; dihitung dengan SQL tiap permintaan, tanpa polling | [04-booking/spec.md](../04-booking/spec.md); sumber `resources/js/pages/staff/dashboard.tsx:35–48`, `app/Support/StaffDashboardData.php` |
 | Asisten | Kalender asisten | Rekap hanya "{jumlah} janji temu" di toolbar kalender, tanpa kartu angka dan daftar sesi | [08-assistant-calendar/spec.md](../08-assistant-calendar/spec.md); sumber `resources/js/components/assistant-calendar/toolbar-count.tsx`, `calendar-text.ts:10` |
 
 Kalimat produk "halaman pertama berbeda per peran" ada di [01-product.md](../../01-product.md).
@@ -177,7 +177,7 @@ Sumber: `app/Http/Controllers/Admin/AuditLogController.php`, `app/Actions/Admin/
 | `auth` | `user_id`, `result`, `method`, `verification_method`, `reason`, `branch_id` (hanya `create_temporary_account` untuk akun asisten buatan Admin cabang, D-627) | properti lain |
 | `branches` | `branch_id`, `contact_phone_changed` (penanda tanpa nomor, D-617), `before`, `after` (untuk aksi jam buka cabang: peta `monday` … `sunday` ke `HH:MM-HH:MM` atau kosong bila tutup, atau isi pengecualian `date`, `is_closed`, `opens_at`, `closes_at`, `reason`; D-620) | nomor kontak cabang tidak pernah disimpan di catatan (D-612) |
 | `access` | `giver_user_id`, `receiver_user_id`, `scope`, `before`, `after` | tidak ada |
-| `schedules` | `doctor_id`, `branch_id`, `affected_appointment_ids`, `before`, `after` | tidak ada |
+| `schedules` | `doctor_id`, `branch_id`, `reason`, `affected_appointment_ids`, `before`, `after` | tidak ada |
 | `medical-edit-rights` | `giver_user_id`, `receiver_user_id`, `scope`, `before`, `after` | tidak ada |
 | `system-settings` | `key`, `keys` (daftar nama kunci Kontak bantuan yang berubah, D-617), `before`, `after`; `update_audit_retention` hanya `key`, `log_name`, `before`, `after`; `update_branch_session_quota` hanya `branch_id`, `before`, `after` (masing-masing `initial_capacity` dan `max_capacity`; D-625) | nomor kontak tidak pernah disimpan di catatan (D-612) |
 | `tooth-conditions` | `code`, `before`, `after` | tidak ada |
@@ -186,7 +186,7 @@ Sumber: `app/Http/Controllers/Admin/AuditLogController.php`, `app/Actions/Admin/
 | `whatsapp` | `result`, `device_unlinked`, `error_code` | tidak ada |
 | `reports` | `filters`, `format`, `includes_treatments` | tidak ada |
 | `appointments` | `source`, `appointment_session_id`, `method`, `cancellation_reason`, `before`, `after` | tidak ada |
-| `patients` | `update_patient_identity`: hanya nama field berubah; aksi lain: `reason`, `before`, `after` | nilai identitas |
+| `patients` | `update_patient_identity`: nama field berubah dan penanda `phone_changed`; aksi lain: `reason`, `before`, `after` | nilai identitas (NIK, alamat, tanggal lahir, jenis kelamin) tersimpan di `before` dan `after` tetapi tidak ditampilkan; nomor HP anggota tidak disimpan di catatan |
 | `medical-records` | Per aksi: `version`, `method`, `delegation_ids`, `giver_user_id`, `change_request_id`, `tooth_number`, `field`, `old`/`new` (status atau boolean pada visibilitas dan permintaan perubahan), `patient_id`, `doctor_ids`, `sources`; nama field berubah untuk `save_medical_record` dan `save_follow_up`; `update_patient_dentition`: seluruh isi disembunyikan | seluruh nilai catatan, tindak lanjut, odontogram, ukuran periodontal, nilai jenis gigi |
 | `medical-files` | `visit_id`, `size`, `mime_type`, `old`/`new` (boolean) | nama berkas asli |
 
@@ -248,14 +248,14 @@ Keadaan kode: hanya `reset_whatsapp_pairing` yang diaudit (`app/Actions/Admin/Re
 
 ### 4.7 Audit pembatalan sesi otomatis; riwayat jadwal mundur bukan catatan aktivitas
 
-**Disetujui, belum di kode.** Aturan yang memicu pembatalan sesi otomatis milik [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md); domain ini hanya menetapkan bahwa pembatalan itu tercatat.
+Aturan yang memicu pembatalan sesi otomatis milik [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md); domain ini hanya menetapkan bahwa pembatalan itu tercatat.
 
 1. **Pembatalan sesi otomatis.** Setiap sesi yang dibatalkan otomatis karena jadwal, jam buka cabang, atau pengecualian/cuti diubah dicatat di catatan aktivitas, satu catatan per sesi: aktor (pihak yang mengubah jadwal, jam buka, atau pengecualian), sesi yang dibatalkan, dan alasan. Dasar: BR-06 (perubahan jadwal atau sesi diaudit).
 2. **Jadwal mundur.** Riwayat pasang, ubah, dan hapus jadwal mundur bukan catatan aktivitas: tidak masuk kelompok audit (§6.1), tidak punya baris masa simpan, dan tidak ikut pembersihan di §4.4. Isi dan aturan simpannya milik [03-schedule-sessions/data.md](../03-schedule-sessions/data.md#1-tabel-milik-domain).
-3. **Belum ditetapkan:** nama log dan nama aksi untuk pembatalan sesi otomatis serta kelompok audit tempatnya (§6.1) ditetapkan saat tiket.
+3. Nama aksi pembatalan sesi otomatis `auto_cancel_session`, di kelompok `schedules` (D-687 di [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md#7-keputusan--alasan)). `reason` tampil sebagai nilai mentah (mis. `pattern_changed`), sama seperti `state`.
 4. Aturan penulisan yang sama dengan aksi lain: [spec-audit-aksi.md](spec-audit-aksi.md) §4.3 (transaksi yang sama, tanpa data berlebih).
 
-**Keadaan kode sekarang** (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)): tidak ada pembatalan sesi otomatis dan tidak ada jadwal mundur; baris tabel aksi: [spec-audit-aksi.md](spec-audit-aksi.md) §4.3.
+**Keadaan kode sekarang:** pembatalan sesi otomatis dan catatannya sudah ada (`ReconcileAffectedSessions::cancel` menulis `auto_cancel_session` di kelompok `schedules`, satu catatan per sesi, D-687); jadwal mundur belum ada (pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah)); baris tabel aksi: [spec-audit-aksi.md](spec-audit-aksi.md) §4.3.
 
 ## 5. Status & transisi
 
@@ -373,7 +373,7 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 | Kepala tabel laporan menempel saat digulir | Gagasan terbuka; aplikasi sekarang tidak menempel. Apakah butir ini termasuk keputusan 12.20 (ukuran dan bentuk komponen terbuka) belum dipastikan | [OQ-122](../../09-open-items.md#oq-122) |
 | Hak lihat jejak aksi WhatsApp bagi Admin cabang | Terbuka; sekarang hanya lingkup `all` yang melihat kelompok `whatsapp` (§4.6) | [OQ-123](../../09-open-items.md#oq-123) |
 | Sesi login yang masih aktif ikut terhapus saat ganti atau reset password dan saat akun dinonaktifkan | Terbuka; aturan menyebut "sesi login kedaluwarsa", kode menghapus semua sesi akun (§4.5) | [01-auth-account/spec.md](../01-auth-account/spec.md); [OQ-124](../../09-open-items.md#oq-124) |
-| Pekerjaan kode terpisah: empat angka keterlambatan di laporan dan ekspor (§4.1), audit pembatalan sesi otomatis (§4.7) | Disetujui, belum dikerjakan; nama log dan nama aksi pembatalan sesi otomatis ditetapkan saat tiket | [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah); [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md), [05-queue/spec.md](../05-queue/spec.md) |
+| Pekerjaan kode terpisah: empat angka keterlambatan di laporan dan ekspor (§4.1) | Disetujui, belum dikerjakan | [09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah); [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md), [05-queue/spec.md](../05-queue/spec.md) |
 | Layar pengaturan masa simpan di Pengaturan sistem | Belum dikerjakan; backend (rute, props) sudah ada (§4.4) | [11-admin-settings/spec.md](../11-admin-settings/spec.md) §4.B.3; 09-open-items.md |
 | Pekerjaan kode tanda "belum sah" pada angka tindakan dan katalog tindakan | Belum dikerjakan | 09-open-items.md |
 | Pekerjaan kode audit aksi WhatsApp baru dan baris masa simpan "Pengiriman WhatsApp" | Belum dikerjakan | 09-open-items.md; [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) |

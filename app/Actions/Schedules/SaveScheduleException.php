@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\ScheduleException;
 use App\Models\User;
+use App\Support\AffectedSessionsRetry;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -14,16 +15,28 @@ use Illuminate\Validation\ValidationException;
 
 class SaveScheduleException
 {
-    public function __construct(private readonly EnsureNoOverlappingDoctorSession $ensureNoOverlappingDoctorSession) {}
+    public function __construct(
+        private readonly EnsureNoOverlappingDoctorSession $ensureNoOverlappingDoctorSession,
+        private readonly ReconcileAffectedSessions $reconcileAffectedSessions,
+        private readonly AffectedSessionsRetry $affectedSessionsRetry,
+    ) {}
 
     /** @param array<string, mixed> $attributes */
     public function handle(?ScheduleException $scheduleException, array $attributes, User $actor): ScheduleException
     {
+        return $this->affectedSessionsRetry->handle('date', fn (): ScheduleException => $this->save($scheduleException, $attributes, $actor));
+    }
+
+    /** @param array<string, mixed> $attributes */
+    private function save(?ScheduleException $scheduleException, array $attributes, User $actor): ScheduleException
+    {
         $doctorId = $scheduleException->doctor_id ?? $attributes['doctor_id'];
+        $branchId = (int) ($scheduleException->branch_id ?? $attributes['branch_id']);
         try {
-            return DB::transaction(function () use ($scheduleException, $attributes, $actor, $doctorId): ScheduleException {
-                // D-100: kunci dokter lebih dulu, sebelum bacaan apa pun (alasan di `SavePracticeSchedule`).
+            return DB::transaction(function () use ($scheduleException, $attributes, $actor, $doctorId, $branchId): ScheduleException {
+                // D-100: kunci dokter lebih dulu, sebelum bacaan apa pun (alasan di `SavePracticeSchedule`); D-680: lalu kunci bersama cabang.
                 Doctor::query()->whereKey($doctorId)->lockForUpdate()->firstOrFail();
+                $branch = Branch::query()->whereKey($branchId)->sharedLock()->firstOrFail();
                 $exception = $scheduleException === null ? new ScheduleException(['reason' => null, 'created_by_user_id' => $actor->id])
                     : ScheduleException::query()->lockForUpdate()->findOrFail($scheduleException->id);
                 $before = $exception->exists ? $this->snapshot($exception) : null;
@@ -34,6 +47,9 @@ class SaveScheduleException
                 }
 
                 $exception->save();
+                if ($before === null || $exception->wasChanged('date')) {
+                    $this->reconcileAffectedSessions->handleDoctorException($exception, $branch, $actor, $before['date'] ?? null);
+                }
                 if ($before !== null && $exception->wasChanged('date')) {
                     $this->ensureNoOverlappingDoctorSession->handleReopenedDate($exception, $before['date']);
                 }

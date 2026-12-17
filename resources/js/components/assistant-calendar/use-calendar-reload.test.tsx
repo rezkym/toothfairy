@@ -15,7 +15,7 @@ const reload = vi.hoisted(() => vi.fn());
 vi.mock('@inertiajs/react', () => ({ router: { reload } }));
 
 // Harapan: domains/08-assistant-calendar/ui.md §5 dan 02-architecture.md §Polling (reload parsial Inertia tiap 10 dtk, `only: ['calendar',
-// 'pendingApprovalsReminderCount']`, dijeda selama panel menyimpan, reload yang berjalan dibiarkan selesai), domains/08-assistant-calendar/ui.md
+// 'pendingApprovalsReminderCount', 'needsAttention']` (PK-26, D-529), dijeda selama panel menyimpan, reload yang berjalan dibiarkan selesai), domains/08-assistant-calendar/ui.md
 // §5 (tidak memindah scroll), LIVE-06 (basi bila gagal ≥2 kali berturut-turut atau data lebih tua dari 3× interval).
 const INTERVAL = 10_000;
 type ReloadOptions = {
@@ -51,7 +51,11 @@ describe('useCalendarReload', () => {
 
         expect(reload).toHaveBeenCalledTimes(1);
         expect(lastOptions()).toMatchObject({
-            only: ['calendar', 'pendingApprovalsReminderCount'],
+            only: [
+                'calendar',
+                'pendingApprovalsReminderCount',
+                'needsAttention',
+            ],
         });
     });
 

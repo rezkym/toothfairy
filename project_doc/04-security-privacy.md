@@ -83,16 +83,17 @@ Nilai di `config/clinic.php`; limiter didaftarkan di `FortifyServiceProvider` da
 | `login` | `login.store` (Fortify) | 5 per menit | nomor ternormalisasi + IP |
 | `settings-password` | `PUT settings/password` | 6 per menit | akun |
 | `temporary-password` | `POST password/change-temporary` | 5 per menit | akun |
-| `otp-request` | `POST forgot-password` | jeda 60 detik per nomor, 5 per jam per nomor, 5 per jam per IP | nomor, IP |
+| `otp-request` | `POST forgot-password` | jeda 30, 60, lalu 120 detik per nomor, 5 per jam per nomor, 5 per jam per IP | nomor, IP |
 | `otp-verify` | `POST verify-otp` | 5 per menit | IP |
 | `password-reset` | `POST reset-password` | 5 per menit | IP |
 | `manual-reset-code` | `POST reset-code` | 5 per menit | nomor + IP |
+| `family-member-save` | `POST family-members`, `PATCH family-members/{patient}` (satu hitungan) | 10 per menit | akun |
 | `assistant-invite-accept` | `POST staff/assistant-invites/accept` | 5 per menit | akun (IP bila tamu) |
 | `polling` | grup `polling.*` | 120 per menit | akun, atau IP untuk tamu |
 
 Setiap permintaan yang mencapai `otp-verify` atau `password-reset` memakai jatah IP untuk rute itu. Kedua jatah terpisah. Batas kesalahan per Kode OTP tetap berlaku [selama masa berlaku kode](domains/01-auth-account/spec.md#pemulihan-dengan-kode-otp). Penerbitan kode reset manual oleh staf dan admin tetap tanpa pembatas laju karena memerlukan login dan izin serta tercatat di audit. Bukti pengujian ada di [checklist butir 36](04-security-privacy-checklist.md#checklist).
 
-Aturan OTP yang diputuskan: jeda kirim ulang bertahap dan batas per jam per nomor serta per IP, dengan `RateLimiter` Laravel (angkanya: [01-auth-account AUTH-11](domains/01-auth-account/spec.md#3-kebutuhan)). Aplikasi belum mengikuti bagian jeda bertahap (jeda tetap `clinic.otp_resend_seconds`); pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Alur rinci OTP ada di [01-auth-account](domains/01-auth-account/spec.md).
+Aturan OTP yang diputuskan: jeda kirim ulang bertahap dan batas per jam per nomor serta per IP, dengan `RateLimiter` Laravel (angkanya: [01-auth-account AUTH-11](domains/01-auth-account/spec.md#3-kebutuhan)). Jeda bertahap dan batas itu sudah berlaku di limiter `otp-request`. Alur rinci OTP ada di [01-auth-account](domains/01-auth-account/spec.md).
 
 ### Alamat asli pengunjung
 
@@ -205,7 +206,7 @@ Prinsip: data medis tertutup secara default; data keluar hanya lewat Resource wh
 | Urut kolom daftar | Hanya kolom di whitelist `ListSort` pegangan FormRequest; kolom lain atau arah selain `asc`/`desc` adalah galat validasi, tidak pernah `orderBy` mentah. Urutan tidak boleh membocorkan data klinis (kolom klinis atau di luar hak baca tidak masuk whitelist; `sort=last_visit` di `staff/patients` ditolak) dan tidak memperluas lingkup (lingkup dan filter diterapkan sebelum urutan) |
 | Aksi massal | `POST staff/appointments/approve-selected` dan `no-show-selected`: 1 sampai 20 ID unik; ID diambil lewat lingkup pelaku lalu tiap baris diproses Action dan Policy yang sama dengan aksi tunggal; ID tidak ada, di luar lingkup, atau ditolak Policy mendapat satu alasan yang sama agar keberadaan baris tidak bocor |
 | Ekspor | Ekspor operasional tanpa kolom klinis dan tanpa nama, HP, atau No. RM pasien. Pengecualian tunggal: bagian "Tindakan terbanyak" (agregat per teks tindakan) hanya bila pengguna juga boleh melihatnya di layar. Sel teks diawali `=`, `+`, `-`, `@` diberi awalan `'`; `Cache-Control: private, no-store`; `nosniff`; setiap unduhan diaudit. Aturan di [10-reports-audit](domains/10-reports-audit/spec.md) |
-| NIK | Disimpan tanpa enkripsi kolom agar dapat dicari petugas; opsional. Saat ini kolom `patients.nik` hanya berindeks nonunik (`database/migrations/2026_11_07_152835_create_patients_table.php:21`) dan tidak ada pemeriksaan keunikan. Aturan yang diputuskan: NIK unik bila diisi dan boleh kosong, serta NIK persis sama tidak dapat dibuat ganda (petugas memakai data lama atau mengosongkan NIK), dimiliki [Akun dan autentikasi](domains/01-auth-account/spec.md#pasien-yang-mirip-dan-nik-unik). Pasien sendiri hanya melihat pesan netral tanpa data pasien lain (aturan di tautan yang sama). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md). |
+| NIK | Disimpan tanpa enkripsi kolom agar dapat dicari petugas; opsional. NIK unik bila diisi dan boleh kosong, dijaga indeks unik `patients_nik_unique`; NIK persis sama tidak dapat dibuat ganda (petugas memakai data lama atau mengosongkan NIK). Aturannya dimiliki [Akun dan autentikasi](domains/01-auth-account/spec.md#pasien-yang-mirip-dan-nik-unik). Pasien sendiri hanya melihat pesan netral tanpa data pasien lain (aturan di tautan yang sama). |
 | Data lokal dan demo | Hanya data fiktif; tidak ada data pasien nyata di local, testing, dan staging |
 | Log aplikasi | `storage/logs` tidak boleh memuat isi rekam medis, sandi, OTP, token, atau nomor HP lengkap. Level log per lingkungan (variabel `LOG_LEVEL`): [02-architecture §Level log per lingkungan](02-architecture.md#level-log-per-lingkungan); `config/logging.php` memakai `debug` bila variabel tidak diisi, jadi nilai wajib diisi di berkas lingkungan |
 | Hapus permanen | Data medis tidak pernah dihapus permanen oleh aplikasi dan tidak memakai soft delete. Hapus permanen hanya untuk data bukan medis: catatan aktivitas menurut masa simpan per kelompok ([Audit](#audit)), sesi login kedaluwarsa, pengecualian jam buka cabang yang dihapus, dan baris jam buka mingguan untuk hari yang ditandai tutup ([aturan jam buka](domains/02-access-organization/spec-aturan-operasional.md#414-jam-buka-cabang)). Aturan umum di [03-data-model.md](03-data-model.md) |
@@ -352,4 +353,4 @@ Kebijakan penghapusan data nyata ([OQ-10](09-open-items.md#oq-10)) tetap terbuka
 | Telaah hukum dasar pemrosesan, hak pasien, prosedur insiden, dan risiko pihak ketiga (rujukan PDP dan Permenkes hanya baseline) | [OQ-18](09-open-items.md#oq-18) |
 | Risiko tulis ulang sesi login database pada permintaan paralel (ukur dulu, lalu putuskan) | [OQ-111](09-open-items.md#oq-111) |
 | Berkas env container `whatsapp` staging memuat seluruh `.env.staging` | Catatan teknis, bukan pertanyaan untuk user: cara pemisahan ditetapkan saat tiket database dan antrean service WhatsApp |
-| Pekerjaan kode terpisah: baris "Pengiriman WhatsApp", HMAC dua arah, jeda OTP bertahap, Admin cabang WhatsApp | [09-open-items](09-open-items.md#pekerjaan-kode-terpisah) |
+| Pekerjaan kode terpisah: baris "Pengiriman WhatsApp", HMAC dua arah, Admin cabang WhatsApp | [09-open-items](09-open-items.md#pekerjaan-kode-terpisah) |

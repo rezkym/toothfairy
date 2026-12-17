@@ -30,6 +30,8 @@ return [
     'capacity_full' => 'Kuota sesi ini sudah penuh. Silakan pilih sesi lain.',
     'reschedule_cancellation_reason' => 'Dipindahkan ke :reference_number',
     'reschedule_status' => 'Hanya pendaftaran berstatus Terdaftar yang dapat diubah jadwalnya.',
+    // D-536, D-561, D-696: Batalkan oleh petugas tidak tersedia bagi pasien tersisa setelah sesi lewat (domains/04-booking/spec.md §4.6 butir 4).
+    'cancel_remaining_after_passed' => 'Pendaftaran pada sesi yang sudah lewat tidak dapat dibatalkan. Pilih Tandai Tidak Hadir atau Pindah jadwal.',
     'reschedule_status_staff' => 'Pendaftaran ini tidak dapat dipindahkan karena pasien sudah check-in atau pendaftaran sudah selesai.',
     'reschedule_cutoff' => 'Ubah jadwal mandiri paling lambat :minutes menit sebelum sesi dimulai. Silakan hubungi klinik.',
     'reschedule_pending' => 'Permintaan ubah jadwal untuk pendaftaran ini masih menunggu persetujuan.',

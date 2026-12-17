@@ -97,16 +97,22 @@ Penulisan hanya lewat `RecordAppointmentEvent` (`statusChanged`, `reordered`); `
 
 Semua operasi tulis pendaftaran berjalan dalam `DB::transaction` dan mengikuti urutan ini:
 
-1. Kunci baris sesi lebih dulu: `AppointmentSession::...->lockForUpdate()`. Tidak ada kolom `lock_version`.
+1. Kunci baris sesi lebih dulu: `AppointmentSession::...->lockForUpdate()`. Tidak ada kolom `lock_version`. Pengecualian: jalur yang menulis catatan aktivitas `appointments` di bawah kunci sesi (batal, ubah jadwal, setujui pengganti) mengunci dokter dan cabang sesi itu lebih dulu, lihat butir 8.
 2. Baca ulang pasien dan pendaftaran setelah kunci terpegang, lalu otorisasi, validasi aturan, tulis, catat event, naikkan `queue_version`.
 3. Operasi yang menyentuh dua sesi (ubah jadwal; setujui pengganti) mengunci keduanya dalam **satu** `SELECT ... ORDER BY id ... FOR UPDATE` agar tidak deadlock.
 4. Pendaftaran walk-in mengunci sesi sebelum mencari atau membuat pasien/akun, supaya semua jalur memakai urutan kunci yang sama.
-   - **Baris pasien (D-631).** Jalur yang memeriksa jam beririsan per pasien mengunci baris `patients` dengan `lockForUpdate` sesudah kunci sesi dan sebelum pemeriksaan irisan, supaya dua permintaan paralel untuk pasien yang sama di dua sesi berbeda berurutan. Urutan kunci global: dokter (hanya jalur yang mengunci dokter: simpan sesi dan Panggil, [antrean §3](../05-queue/data.md#3-transaksi--locking)) → sesi (urut id, satu SELECT) → baris pasien (urut id bila banyak).
+   - **Baris pasien (D-631).** Jalur yang memeriksa jam beririsan per pasien mengunci baris `patients` dengan `lockForUpdate` sesudah kunci sesi dan sebelum pemeriksaan irisan, supaya dua permintaan paralel untuk pasien yang sama di dua sesi berbeda berurutan. Urutan kunci global: dokter (jalur yang mengunci dokter: simpan sesi, Panggil, [antrean §3](../05-queue/data.md#3-transaksi--locking), dan butir 8) → cabang (jalur yang mengunci cabang: butir 8 dan [jadwal §3](../03-schedule-sessions/data.md#3-transaksi--locking)) → sesi (urut id, satu SELECT) → baris pasien (urut id bila banyak).
    - **Snapshot.** Kunci pasien dipasang segera sesudah kunci sesi, sebelum bacaan biasa mana pun (termasuk eager load relasi sesi), karena bacaan biasa pada MySQL REPEATABLE READ membuka snapshot yang tidak melihat pendaftaran yang di-commit proses lain selama menunggu kunci. Bacaan sesi, dokter, dan cabang untuk otorisasi dibuat sesudahnya.
    - **Geser sesi.** Id pasien yang berjalan di sesi dibaca sebelum transaksi (bacaan biasa di luar transaksi tidak membuka snapshot transaksi), lalu barisnya dikunci urut id sesudah kunci dokter dan sesi. Bacaan mengunci pada `appointments` tidak dipakai: ia menahan gap lock yang membuat INSERT pendaftaran di proses lain menunggu kunci pasien dan menimbulkan deadlock.
 5. `ReserveNextNumber::handle` wajib dipanggil di dalam transaksi (melempar `LogicException` bila tidak). Ia memakai `upsert` yang langsung mengambil kunci eksklusif baris `number_sequences`.
 6. Notifikasi dikirim lewat `DB::afterCommit`; muatan dan penerima dibekukan sebelum commit transaksi terluar. Isi notifikasi milik [09](../09-notifications/backend.md).
 7. Pembatalan otomatis (`CancelUndecidedAppointments`): sesi dicari dengan `lazyById`, tiap sesi diproses dalam transaksinya sendiri dengan sesi terkunci, kondisi "sesi selesai" dicek ulang setelah kunci.
+8. **Dokter dan cabang lebih dulu pada batal, ubah jadwal, dan setujui pengganti (D-691).** Alasan: dua petugas yang bekerja bersamaan pada sesi yang sama membuat salah satu simpanan gagal dengan galat server (deadlock). Catatan aktivitas `appointments` menyisipkan baris `activity_log_practices` dan `activity_log_branches` yang berkunci asing ke `doctors` dan `branches`, sehingga penulisannya meminta kunci bersama baris dokter dan cabang sesudah sesi terpegang, sedangkan simpan sesi dan Panggil memegang dokter lebih dulu lalu meminta sesi.
+   - Ketiga jalur mengambil kunci bersama (`sharedLock`) baris dokter, lalu baris cabang, sebagai query pertama di transaksi, sebelum bacaan biasa mana pun (D-631), lewat `LockSessionPractices` (`app/Actions/Appointments/LockSessionPractices.php`). Id dokter dan cabang dibaca sebelum transaksi; dokter dan cabang sebuah sesi tidak berubah sesudah sesi dibuat.
+   - Ubah jadwal mengunci dokter kedua sesi (bisa dua dokter) dalam satu query urut id, lalu cabang kedua sesi dalam satu query urut id, sebelum sesi.
+   - Setujui pengganti mengambilnya hanya bila ada pendaftaran asal, karena hanya jalur itu menulis catatan aktivitas (pembatalan pendaftaran asal); persetujuan biasa tidak menulis baris berkunci asing ke dokter atau cabang sehingga tidak mengunci dokter. Dokter dan cabang kedua sesi (pengganti dan asal) dikunci.
+   - Pembatalan oleh sistem tanpa audit (`CancelUndecidedAppointments`) tidak mengambilnya, dan `CancelSessionAppointments` sudah dipanggil di bawah kunci dokter pemanggilnya.
+   - Test: `tests/Concurrency/ParallelAppointmentLockOrderTest.php` (skrip `tests/Support/attempt-appointment-lock-order.php`).
 
 Tabel ringkas operasi → kunci:
 
@@ -114,12 +120,13 @@ Tabel ringkas operasi → kunci:
 |---|---|
 | Daftar online / daftar petugas | Sesi tujuan, lalu baris pasien |
 | Setujui | Sesi pendaftaran, lalu baris pasien |
-| Tolak, batal | Sesi pendaftaran |
-| Setujui pengganti | Sesi pengganti dan sesi asal (satu SELECT urut id), lalu baris pasien |
-| Ubah jadwal | Sesi asal dan sesi tujuan (satu SELECT urut id), lalu baris pasien |
+| Tolak | Sesi pendaftaran |
+| Batal | Dokter dan cabang sesi pendaftaran, lalu sesi pendaftaran |
+| Setujui pengganti | Dokter dan cabang kedua sesi (satu SELECT urut id per jenis), lalu sesi pengganti dan sesi asal (satu SELECT urut id), lalu baris pasien |
+| Ubah jadwal | Dokter dan cabang kedua sesi (satu SELECT urut id per jenis), lalu sesi asal dan sesi tujuan (satu SELECT urut id), lalu baris pasien |
 | Walk-in | Sesi, lalu pembuatan pasien/akun atau baris pasien yang ada, lalu daftar petugas |
 | Pulihkan antrean (milik 05) | Sesi, lalu baris pasien |
-| Geser sesi, batalkan sesi (milik 03) | Dokter, sesi, lalu baris pasien urut id |
+| Geser sesi, batalkan sesi (milik 03) | Dokter, cabang (kunci bersama), sesi, lalu baris pasien urut id |
 | Batal otomatis | Satu sesi per transaksi |
 
 ## 4. ERD mermaid domain

@@ -53,6 +53,8 @@ const EMPTY_NEW: WalkInNewPatient = {
     phone: '',
     account_user_id: null,
     relationship_to_account: 'other',
+    nik: '',
+    birth_date: '',
 };
 
 const RELATIONSHIPS = [
@@ -317,6 +319,32 @@ describe('WalkInPatientField pasien baru (domains/04-booking/spec.md §4.8, D-12
         expect(selected.textContent).toContain('Hendra Gunawan');
         expect(selected.textContent).toContain('0813 1111 2222');
         expect(selected.textContent).not.toContain('6281311112222');
+    });
+
+    it('V1, D-493, D-517: "NIK (opsional)" dan "Tanggal lahir (opsional)" hanya tampil untuk pasien tanpa akun dan anggota akun', () => {
+        const onNewPatientChange = vi.fn();
+
+        for (const mode of ['offline', 'family_member'] as const) {
+            const { unmount } = renderField({ mode, onNewPatientChange });
+            const nik = screen.getByLabelText('NIK (opsional)');
+            const birthDate = screen.getByLabelText('Tanggal lahir (opsional)');
+            expect(nik.getAttribute('inputmode')).toBe('numeric');
+            expect(birthDate.getAttribute('type')).toBe('date');
+
+            fireEvent.change(nik, { target: { value: '1371010101800001' } });
+            fireEvent.change(birthDate, { target: { value: '1980-05-02' } });
+            expect(onNewPatientChange).toHaveBeenCalledWith({
+                nik: '1371010101800001',
+            });
+            expect(onNewPatientChange).toHaveBeenLastCalledWith({
+                birth_date: '1980-05-02',
+            });
+            unmount();
+        }
+
+        renderField({ mode: 'temporary_account' });
+        expect(screen.queryByLabelText('NIK (opsional)')).toBeNull();
+        expect(screen.queryByLabelText('Tanggal lahir (opsional)')).toBeNull();
     });
 
     it('akun keluarga tidak ditemukan: "Akun tidak ditemukan."', async () => {

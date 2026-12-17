@@ -19,7 +19,7 @@ beforeEach(function () {
     // Kasus lokal mengisolasi satu tanggal; TC-46 menguji horizon tersendiri.
     config(['clinic.booking_horizon_months' => 0]);
     $this->doctor = Doctor::factory()->create();
-    $this->branch = Branch::factory()->create(['timezone' => 'Asia/Jakarta']);
+    $this->branch = Branch::factory()->withOpeningHours()->create(['timezone' => 'Asia/Jakarta']);
     $this->practice = DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
     $this->schedule = PracticeSchedule::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
 });
@@ -89,7 +89,7 @@ it('TC-15, SCHED-04, D-98: pengecualian hanya memblokir dokter cabang dan tangga
     $this->branch->update(['timezone' => 'Asia/Jayapura']);
     ScheduleException::factory()->create([
         'doctor_id' => $scope === 'doctor' ? Doctor::factory()->create()->id : $this->doctor->id,
-        'branch_id' => $scope === 'branch' ? Branch::factory()->create()->id : $this->branch->id,
+        'branch_id' => $scope === 'branch' ? Branch::factory()->withOpeningHours()->create()->id : $this->branch->id,
         'date' => $scope === 'date' ? '2026-11-08' : '2026-11-09',
     ]);
 
@@ -162,7 +162,7 @@ it('D-98: opsi hapus terbit ulang ditunda sehingga sesi kosong lama tetap utuh',
 it('TC-15, DL-25, D-98, D-642, D-644: generator mempertahankan sesi manual lintas cabang dalam semua state', function (SessionState $state) {
     $expectedCount = $state === SessionState::Cancelled ? 4 : 2;
     $manual = AppointmentSession::factory()->create([
-        'doctor_id' => $this->doctor->id, 'branch_id' => Branch::factory()->create()->id,
+        'doctor_id' => $this->doctor->id, 'branch_id' => Branch::factory()->withOpeningHours()->create()->id,
         'starts_at' => '2026-11-09 01:00:00', 'ends_at' => '2026-11-09 01:45:00',
         'capacity' => 11, 'state' => $state, 'queue_version' => 9,
     ]);
@@ -174,7 +174,7 @@ it('TC-15, DL-25, D-98, D-642, D-644: generator mempertahankan sesi manual linta
 })->with(SessionState::cases());
 
 it('TC-15, D-98: benturan jadwal memilih ID terkecil dan jumlah hanya menghitung insert yang berhasil', function () {
-    $otherBranch = Branch::factory()->create(['timezone' => 'Asia/Makassar']);
+    $otherBranch = Branch::factory()->withOpeningHours()->create(['timezone' => 'Asia/Makassar']);
     DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $otherBranch->id]);
     PracticeSchedule::factory()->create([
         'doctor_id' => $this->doctor->id, 'branch_id' => $otherBranch->id,

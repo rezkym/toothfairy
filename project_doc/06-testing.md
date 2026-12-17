@@ -27,7 +27,7 @@ Aturan:
 - Dilarang menyalin keluaran kode yang berjalan menjadi nilai harapan (snapshot perilaku kode) tanpa mencocokkannya dengan dokumen.
 - Test yang lulus sebelum kode fiturnya ditulis tidak menguji apa-apa: perbaiki test-nya.
 - Tidak ada pengecualian TDD untuk komponen dasar tanpa halaman pemakai (varian badge, `date-strip`, `usePolling`): Vitest ditulis lebih dulu. Satu-satunya pengecualian resmi ada di §Refaktor tanpa perubahan perilaku.
-- Harapan nomor HP pasien yang tampil di layar memakai bentuk lokal berkelompok (`0812 3456 7890`), bukan bentuk simpan `62…` mentah (contoh `resources/js/components/booking/walk-in-patient-field.test.tsx:212–213`).
+- Harapan nomor HP pasien yang tampil di layar memakai bentuk lokal berkelompok (`0812 3456 7890`), bukan bentuk simpan `62…` mentah (contoh `resources/js/components/booking/walk-in-patient-field.test.tsx:214–215`).
 - Persiapan alat (memasang paket, konfigurasi) bukan kode fitur dan boleh mendahului test.
 - Test tidak dimatikan atau dilewati agar hijau. Skip hanya dengan alasan tertulis.
 - Harapan lama diganti hanya bila ada keputusan tertulis dan dokumen pemiliknya sudah diperbarui; harapan tidak dilonggarkan. Test untuk fungsi yang dihapus dihapus bersama fungsinya, dalam commit terpisah.
@@ -195,6 +195,11 @@ Skrip pendukung hanya ada di `tests/Support/`, tidak ikut kode produksi. Detail 
 | `AuditRetentionLockedReadTest.php` | tanpa skrip (pendengar query + koneksi kedua dalam satu proses: tulis commit tepat di antara snapshot dan kunci) | [10-reports-audit](domains/10-reports-audit/tests.md) |
 | `ParallelPatientOverlapTest.php` | `attempt-overlap-booking.php` | [04-booking](domains/04-booking/tests.md) |
 | `ParallelCallTest.php` | `attempt-call.php` | [05-queue](domains/05-queue/tests.md) |
+| `ParallelOtpVerificationTest.php` | `attempt-otp-verification.php` | [01-auth-account](domains/01-auth-account/tests.md) |
+| `ParallelPatientNikTest.php` | `attempt-same-nik.php` | [01-auth-account](domains/01-auth-account/tests.md) |
+| `PatientNikUniqueMigrationTest.php` | tanpa skrip (migration dijalankan dari test; perintah ubah tabel MySQL langsung commit) | [01-auth-account](domains/01-auth-account/tests.md) |
+| `ParallelAppointmentLockOrderTest.php` | `attempt-appointment-lock-order.php` (urutan antarproses lewat berkas penanda dengan batas tunggu satu detik) | [04-booking](domains/04-booking/tests.md) |
+| `ParallelScheduleReconciliationTest.php` | `attempt-schedule-reconciliation.php` (urutan antarproses tetap lewat berkas penanda; percobaan habis memakai koneksi kedua) | [03-schedule-sessions](domains/03-schedule-sessions/tests.md) |
 | `FactoryNumberingTest.php` | tanpa skrip (factory dipanggil dari test, tanpa transaksi test) | [04-booking](domains/04-booking/tests.md), [06-clinical-records](domains/06-clinical-records/tests.md), [11-admin-settings](domains/11-admin-settings/tests.md) |
 
 Suite ini wajib dijalankan serial dan dengan `phpunit.xml` asli (lihat §Cara menjalankan).

@@ -23,6 +23,8 @@ class PatientResource extends JsonResource
             'gender' => $this->gender?->value,
             'gender_label' => $this->gender?->label(),
             'address' => $this->address,
+            // HP milik anggota sendiri untuk pemilik akun; "Diri sendiri" memakai HP akun dan tidak mengirim kunci ini (D-667).
+            ...($this->isFamilyMember() ? ['phone' => $this->phone] : []),
         ];
     }
 }

@@ -35,7 +35,8 @@ return [
 
     'otp_max_attempts' => 5,
 
-    'otp_resend_seconds' => 60,
+    // Jeda kirim ulang per nomor menurut urutan permintaan yang diterima dalam satu jam; tahap terakhir berlaku seterusnya (AUTH-11, D-654).
+    'otp_resend_seconds' => [30, 60, 120],
 
     // Berlaku per nomor dan per IP.
     'otp_requests_per_hour' => 5,
@@ -54,6 +55,9 @@ return [
 
     // Per IP + nomor, halaman auth/reset-code.
     'manual_reset_code_requests_per_minute' => 5,
+
+    // Per akun, satu hitungan untuk menambah anggota dan melengkapi identitas (AUTH-16, D-660).
+    'family_member_saves_per_minute' => 10,
 
     'medical_file_max_kilobytes' => 10240,
 

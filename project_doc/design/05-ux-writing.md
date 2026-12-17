@@ -44,7 +44,7 @@ Aturan tambahan:
 
 - Nama pasien selalu disebut di kartu, baris, notifikasi, dan toast yang menyangkut pasien, terutama di akun keluarga, agar anggota keluarga tidak tertukar. Contoh: "Pendaftaran Siti Aminah disetujui. Nomor antrean 7." (`lang/id/appointments.php:13`).
 - Efisien untuk petugas: informasi penting di baris pertama, aksi utama di posisi tetap ([03-layout-navigation.md](03-layout-navigation.md) §Header halaman).
-- **Nada teks jadwal mundur** (aturan disetujui, belum di kode): tenang, tanpa menyalahkan siapa pun, dan tanpa alasan kepada pasien; pasien hanya diberi tahu perkiraan mundur dan ucapan terima kasih. Contoh nada: "Pelayanan diperkirakan mundur sekitar 40 menit. Terima kasih atas kesabaran Anda." Teks persis tiap layar milik domain pemilik dan tidak ditulis di sini: halaman antrean dan kartu pasien [05-queue/ui.md](../domains/05-queue/ui.md) dan [04-booking/ui.md](../domains/04-booking/ui.md); pesan WhatsApp [09-notifications/spec.md](../domains/09-notifications/spec.md) §4.6; kalender asisten [08-assistant-calendar/ui.md](../domains/08-assistant-calendar/ui.md). Aturan jadwal mundur: [03-schedule-sessions/spec.md](../domains/03-schedule-sessions/spec.md).
+- **Nada teks jadwal mundur** (aturan disetujui, belum di kode): tenang, tanpa menyalahkan siapa pun, dan tanpa alasan kepada pasien; pasien hanya diberi tahu perkiraan mundur dan ucapan terima kasih. Teks persis tiap layar milik domain pemilik dan tidak ditulis di sini: halaman antrean dan kartu pasien (kalimat baku untuk pasien: [05-queue/ui.md](../domains/05-queue/ui.md) §4) [05-queue/ui.md](../domains/05-queue/ui.md) dan [04-booking/ui.md](../domains/04-booking/ui.md); pesan WhatsApp [09-notifications/spec.md](../domains/09-notifications/spec.md) §4.6; kalender asisten [08-assistant-calendar/ui.md](../domains/08-assistant-calendar/ui.md). Aturan jadwal mundur: [03-schedule-sessions/spec.md](../domains/03-schedule-sessions/spec.md).
 - Tidak ada istilah Inggris di teks tampak. Pengecualian hanya kata yang sudah umum: "password". Label "Check-in" (`resources/js/components/queue/queue-options.ts:88`, `resources/js/components/assistant-calendar/panels/panel-text.ts:44`) dan "Daftar walk-in" (`resources/js/components/nav-items.ts:80`, `resources/js/pages/staff/patients/index.tsx:54`) dicatat sebagai label yang dipakai kode sekarang, bukan pengecualian. Nama aksesibel juga berbahasa Indonesia. Keadaan kode sekarang yang menyimpang: nama aksesibel dan judul "Toggle sidebar" pada `SidebarRail` (`resources/js/components/ui/sidebar.tsx:324,327`) dan label tombol tutup toast bawaan Sonner (§8, §18).
 
 ## 3. Aturan bahasa
@@ -223,6 +223,8 @@ Empat jenis toast (`success`, `info`, `warning`, `error`) dikirim lewat `page.fl
 
 Contoh toast sukses dari server: "Pendaftaran {nama} dibatalkan." dan "Pendaftaran {nama} ditarik." (`lang/id/appointments.php:5,4`, tampil setelah dialog "Batalkan pendaftaran"/"Tarik pendaftaran" di detail pendaftaran pasien; tombol dan dialog: [../domains/04-booking/ui.md](../domains/04-booking/ui.md)). Toast yang menyangkut pasien selalu menyebut nama pasien. Label tombol tutup toast: terbuka (§18).
 
+Teks kartu "perlu ditangani" jenis pasien tersisa setelah sesi lewat (PK-38, D-698, D-699): subjudul bagian "Pasien yang tersisa setelah sesi lewat"; baris "{nama} · No. {n} · {status}" dan "{tanggal lengkap} · {jam–jam zona} · {dokter} · {cabang}"; tombol "Pindah jadwal" dan "Tandai Tidak Hadir"; dialog "Tandai {nama} tidak hadir?" dengan isi "Tempat pasien di kuota sesi langsung dibuka kembali. Sesi ini sudah lewat, jadi pasien tidak dapat dipulihkan ke antrean setelah ditandai tidak hadir." (kalimat kedua dari server, `queue.no_show_remaining_notice`); sisa "{n} lainnya tampil setelah baris di atas ditangani." Pemilik: [../domains/04-booking/ui.md](../domains/04-booking/ui.md#27-dashboard-petugas-staffdashboard) butir 1b.
+
 ### 8.2 Pola konfirmasi
 
 - Aksi kritis (batalkan, tolak, cabut, pindah, buang isian) dikonfirmasi lewat dialog. Judul = pertanyaan yang menyebut objek: "Tolak pendaftaran {nama}?", "Cabut asisten {nama}?". Isi = satu kalimat akibat. Isian alasan hanya bila wajib.
@@ -242,7 +244,7 @@ Data yang diambil berkala memakai penanda waktu pembaruan dan menyatakan saat da
 | Varian sebaris (kalender): basi | "Belum diperbarui sejak {HH.MM}" | `freshness-indicator.tsx:123–125` |
 | Varian sebaris: belum pernah ada data | "Data belum dapat dimuat" | `freshness-indicator.tsx:122–123` |
 
-- Varian sebaris menampilkan tautan **"Muat ulang"** di samping teks galat, yang memanggil `onRetry` (`freshness-indicator.tsx:139–147`; kalender memasangnya di `resources/js/components/assistant-calendar/calendar-toolbar.tsx:176–182`).
+- Varian sebaris menampilkan tautan **"Muat ulang"** di samping teks galat, yang memanggil `onRetry` (`freshness-indicator.tsx:139–147`; kalender memasangnya di `resources/js/components/assistant-calendar/calendar-toolbar.tsx:219–225`).
 - Data dianggap basi bila gagal dua kali berturut-turut, data lebih tua dari tiga kali interval polling, atau sesi berakhir. Teks tetap "Periksa koneksi internet" juga untuk kasus sesi berakhir (tidak ada teks khusus).
 - Teks "Diperbarui" dan "Belum diperbarui" memakai zona cabang sesi, atau zona klinik bila tanpa sesi (§15).
 - Polling tidak memindahkan fokus atau scroll.
@@ -374,7 +376,7 @@ Butir di bawah ini terbuka; tidak diputuskan di dokumen ini. Nomor OQ ada di [..
 
 ## Keputusan & alasan
 
-- D-524 — teks jadwal mundur di semua layar (petugas, kalender asisten, pasien, layar antrean umum) tenang dan tanpa menyalahkan, tanpa alasan kepada pasien; contoh nada "Pelayanan diperkirakan mundur sekitar 40 menit. Terima kasih atas kesabaran Anda." Teks persis tiap layar di domain pemilik.
+- D-524 — teks jadwal mundur di semua layar (petugas, kalender asisten, pasien, layar antrean umum) tenang dan tanpa menyalahkan, tanpa alasan kepada pasien. Teks persis tiap layar di domain pemilik; kalimat pasien ditetapkan D-703 di 05-queue/spec.md.
 - D-430 — dokumen memakai satu kutipan lengkap teks netral seperti di aplikasi; versi pendek dihapus.
 - D-431 — istilah baku untuk pasien adalah "Kode OTP"; alasan user: "Selalu gunakan Kode OTP (kuncinya ada di kata OTP) karena itu sudah menjadi bahasa yang dipahami oleh user". Panduan bahasa yang diubah; layar dan test tetap.
 - D-433 — judul tab mengikuti `APP_NAME` (sesuai kode); cadangan nama "Laravel" yang ganda dihapus di pekerjaan kode terpisah.

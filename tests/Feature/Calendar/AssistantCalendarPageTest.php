@@ -141,7 +141,7 @@ it('D-317 (i), D-315: kotak urut sort_order lalu id, hanya status baris antrean,
     $session = ($this->makeSession)(['starts_at' => '2036-11-10 02:00:00', 'ends_at' => '2036-11-10 03:00:00']);
     $make = fn (AppointmentStatus $status, ?int $queue, string $name, ?int $sort = null): Appointment => Appointment::factory()->registered()->for($session, 'session')->create([
         'status' => $status, 'queue_number' => $queue, 'sort_order' => $sort,
-        'patient_id' => Patient::factory()->create(['name' => $name, 'nik' => '3201010101010001', 'address' => 'Jl. Rahasia 1', 'birth_date' => '1990-01-01'])->id,
+        'patient_id' => Patient::factory()->create(['name' => $name, 'nik' => sprintf('32010101010100%02d', Patient::query()->count() + 1), 'address' => 'Jl. Rahasia 1', 'birth_date' => '1990-01-01'])->id,
     ]);
     // D-317 (i): sort_order berbeda dari queue_number agar urutan terbukti mengikuti sort_order; nomor yang tampil tetap queue_number.
     $third = $make(AppointmentStatus::Waiting, 3, 'Pasien C', 1);
