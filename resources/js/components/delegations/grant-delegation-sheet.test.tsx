@@ -94,6 +94,13 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
+/** Hari di kalender terbuka menurut namanya, mis. "20 November 2026". */
+function dayButton(label: string): HTMLButtonElement {
+    return screen.getAllByRole('button', {
+        name: new RegExp(`(^|, )${label}(,|$)`),
+    })[0] as HTMLButtonElement;
+}
+
 function renderSheet(assistants: DelegationAssistantOption[] = [SARI]) {
     return render(
         <GrantDelegationSheet
@@ -115,10 +122,15 @@ function lastOptions() {
 }
 
 describe('GrantDelegationSheet (D-169, D-170, D-171)', () => {
-    it('D-502/D-597 §4.7: batas 30 hari mengikuti waktu cabang Makassar', () => {
+    it('D-502/D-597 §4.7: batas 30 hari mengikuti waktu cabang Makassar: 1 Desember aktif, 2 Desember nonaktif', () => {
         renderSheet();
-        const input = screen.getByLabelText('Berlaku sampai');
-        expect(input.getAttribute('max')).toBe('2026-12-01T00:15');
+        fireEvent.click(screen.getByLabelText('Berlaku sampai'));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Ke bulan berikutnya' }),
+        );
+
+        expect(dayButton('1 Desember 2026').disabled).toBe(false);
+        expect(dayButton('2 Desember 2026').disabled).toBe(true);
     });
 
     it('D-597 §4.7: galat batas dari server terhubung ke Berlaku sampai', () => {
@@ -164,8 +176,16 @@ describe('GrantDelegationSheet (D-169, D-170, D-171)', () => {
                 .getAttribute('role'),
         ).toBe('checkbox');
         const validUntil = screen.getByLabelText('Berlaku sampai');
-        expect(validUntil.getAttribute('type')).toBe('datetime-local');
-        expect((validUntil as HTMLInputElement).value).toBe('');
+        expect(validUntil.tagName).toBe('BUTTON');
+        expect(validUntil.id).toBe('valid_until');
+        expect(validUntil.textContent).toBe('Pilih tanggal');
+        expect(
+            document.querySelector('input[type="datetime-local"]'),
+        ).toBeNull();
+        const time = screen.getByLabelText('Jam') as HTMLInputElement;
+        expect(time.id).toBe('valid_until-time');
+        expect(time.type).toBe('time');
+        expect(time.value).toBe('');
         expect(screen.getByRole('button', { name: 'Simpan' })).not.toBeNull();
         expect(screen.getByRole('button', { name: 'Kembali' })).not.toBeNull();
     });
@@ -193,8 +213,10 @@ describe('GrantDelegationSheet (D-169, D-170, D-171)', () => {
         fireEvent.click(
             screen.getByLabelText('Boleh mengatur apa yang dilihat pasien'),
         );
-        fireEvent.change(screen.getByLabelText('Berlaku sampai'), {
-            target: { value: '2026-11-20T17:00' },
+        fireEvent.click(screen.getByLabelText('Berlaku sampai'));
+        fireEvent.click(dayButton('20 November 2026'));
+        fireEvent.change(screen.getByLabelText('Jam'), {
+            target: { value: '17:00' },
         });
         submit();
 
@@ -293,12 +315,6 @@ describe('GrantDelegationSheet (D-169, D-170, D-171)', () => {
 });
 
 describe('GrantDelegationSheet isian Berlaku sampai (PK-65b)', () => {
-    function dayButton(label: string): HTMLButtonElement {
-        return screen.getAllByRole('button', {
-            name: new RegExp(`(^|, )${label}(,|$)`),
-        })[0] as HTMLButtonElement;
-    }
-
     it('PK-65b: tanggal terisi tetapi "Jam" kosong: valid_until terkirim kosong (server yang menolak)', () => {
         renderSheet([SARI]);
 
