@@ -102,6 +102,7 @@ Tombol berisi **kata kerja + objek** bila objeknya tidak jelas dari konteks ("Ba
 | Jumlah baris per halaman dan rentang | Baris per halaman · "1–10 dari 46" | Tampilkan N entri, Page size |
 | Filter pilihan di bar atas | "{label}: {nilai}" di pemicu, mis. "Dokter: Semua" | Label terpisah di atas pemicu |
 | Pemilih tanggal di halaman daftar | "Tanggal: {nilai}", pilihan cepat, "Hapus tanggal" (§7) | "Reset tanggal"; frasa "Pilih tanggal" pada tombol filter |
+| Isian tanggal formulir | Kosong "Pilih tanggal", nilai `d MMM yyyy`, "Hapus tanggal" (§7) | "Reset tanggal"; tanggal diketik |
 | Teks panjang di sel | Tampilkan selengkapnya · Tampilkan lebih sedikit | Selengkapnya, Lihat semua |
 | Unduh berkas yang sudah ada (lampiran) | Unduh, nama aksesibel "Unduh {nama berkas}" (`resources/js/components/medical-files/medical-file-list.tsx:76–86`, `patient-medical-file-table.tsx:69–78`) | Download, Ekspor |
 | Hasil yang dibuat sistem (laporan) | Ekspor PDF · Ekspor Excel (XLSX) · Ekspor CSV (`resources/js/components/reports/report-export-menu.tsx:17–19`) | Download, Unduh |
@@ -181,7 +182,7 @@ Pencarian Data Table otomatis; dua tombol "Cari" manual di walk-in (pasien dan a
 
 ## 7. Teks pemilih tanggal
 
-Komponen: `DateRangeFilter` (`resources/js/components/date-range-filter.tsx`) dan `DatePickerFilter` (`resources/js/components/date-picker-filter.tsx`); perilaku: [04-components/04-data-table.md](04-components/04-data-table.md) §Pemilih tanggal.
+Komponen: `DateRangeFilter` (`resources/js/components/date-range-filter.tsx`) dan `DatePickerFilter` (`resources/js/components/date-picker-filter.tsx`); perilaku: [04-components/04-data-table.md](04-components/04-data-table.md) §Pemilih tanggal. Isian tanggal formulir `DateField` (`resources/js/components/date-field.tsx`): [04-components/01-buttons-forms.md](04-components/01-buttons-forms.md) §9.
 
 | Elemen | Teks |
 |---|---|
@@ -192,8 +193,12 @@ Komponen: `DateRangeFilter` (`resources/js/components/date-range-filter.tsx`) da
 | Pilihan cepat satu tanggal (Persetujuan, Sesi) | Hari ini · Besok |
 | Tombol di bawah kalender (hanya bila ada nilai dan filter tidak wajib) | Hapus tanggal |
 | Kalimat bantuan setelah tanggal pertama diklik | Pilih tanggal akhir, atau klik tanggal yang sama untuk satu hari. |
+| Isian tanggal formulir (`DateField`): teks tombol tanpa nilai | Pilih tanggal |
+| Isian tanggal formulir: teks tombol berisi nilai | `d MMM yyyy`, mis. 11 Nov 2036 |
+| Isian tanggal formulir: tombol di bawah kalender (hanya bila isian tidak wajib dan ada nilai) | Hapus tanggal |
+| Dropdown bulan dan tahun kalender tanggal lahir | Pilih bulan · Pilih tahun |
 
-- **Larangan frasa "Pilih tanggal" hanya untuk tombol filter tanggal di halaman daftar** (pemicu memakai "Tanggal: {nilai}"). Frasa itu tidak dilarang pada nama aksesibel grup pilihan di alur pendaftaran (§4).
+- **Larangan frasa "Pilih tanggal" hanya untuk tombol filter tanggal di halaman daftar** (pemicu memakai "Tanggal: {nilai}"). Frasa itu tidak dilarang pada nama aksesibel grup pilihan di alur pendaftaran (§4) dan dipakai sebagai teks kosong isian tanggal formulir.
 - Format rentang: `formatCalendarRange` (`resources/js/lib/format-date.ts:344–355`).
 - Format bulan pendek di dropdown kalender: **belum diterapkan di kode; pekerjaan terpisah, lihat [../09-open-items.md](../09-open-items.md):** aturan yang disetujui memusatkan format bulan tampak di `resources/js/lib/format-date.ts`; keadaan kode sekarang `resources/js/components/ui/calendar.tsx:35–39` membentuknya langsung dengan `toLocaleString("id-ID", { month: "short" })`. Pembantu `formatMonthShort` sudah ada di `resources/js/lib/format-date.ts:72` dan dipakai kartu tanggal di sheet ringkasan pendaftaran (`resources/js/components/booking/booking-summary-sheet.tsx:179`) dan panel riwayat kunjungan kalender (`resources/js/components/assistant-calendar/panels/visit-history-panel.tsx:128`). Tampilan tidak berubah. Cakupan aturan format tanggal: §15.
 
