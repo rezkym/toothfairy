@@ -85,6 +85,16 @@ export type WaitingMessage = {
     scheduledAtMs: number;
 };
 
+/** Pesan final yang laporannya jatuh tempo (D-747, D-748); `phone` nomor lengkap. */
+export type DueReport = MessageStatus & {
+    kind: MessageKind;
+    sender: string;
+    phone: string;
+    finalAtMs: number;
+    /** Jumlah laporan yang sudah dicoba. */
+    reportAttempts: number;
+};
+
 export type PromoteResult =
     | { status: 'promoted'; scheduledAtMs: number }
     | { status: 'not_found' }
@@ -127,6 +137,10 @@ export interface MessageStore {
      */
     failWaiting(sender: string, nowMs: number): Promise<ExpiredMessage[]>;
     sendersWithQueued(): Promise<string[]>;
+    /** Laporan jatuh tempo paling lama yang belum diterima aplikasi; null = tidak ada. */
+    nextDueReport(nowMs: number): Promise<DueReport | null>;
+    markReported(requestId: string, nowMs: number): Promise<void>;
+    postponeReport(requestId: string, dueAtMs: number): Promise<void>;
 }
 
 /** Baris tidak (lagi) berstatus attempted: hasil kiriman tidak boleh ditulis. */
@@ -472,6 +486,35 @@ async function listWaitingOf(
     }));
 }
 
+async function nextDueReportOf(
+    pool: DatabasePool,
+    nowMs: number,
+): Promise<DueReport | null> {
+    const [rows] = await pool.query<RowDataPacket[]>(
+        `SELECT request_id, kind, sender, phone, state, attempt, error_code,
+                final_at, report_attempts
+           FROM outbound_messages
+          WHERE reported_at IS NULL AND report_due_at <= ?
+          ORDER BY report_due_at, id LIMIT 1`,
+        [new Date(nowMs)],
+    );
+    const row = rows[0];
+
+    return row === undefined
+        ? null
+        : {
+              requestId: row.request_id as string,
+              kind: row.kind as MessageKind,
+              sender: row.sender as string,
+              phone: row.phone as string,
+              state: row.state as MessageState,
+              attempt: row.attempt as number,
+              errorCode: row.error_code as StoredErrorCode | null,
+              finalAtMs: (row.final_at as Date).getTime(),
+              reportAttempts: row.report_attempts as number,
+          };
+}
+
 type ClaimResult = {
     claimed: ClaimedMessage | null;
     expired: ExpiredMessage[];
@@ -652,6 +695,23 @@ export function createMessageStore(pool: DatabasePool): MessageStore {
             );
 
             return rows.map((row) => row.sender as string);
+        },
+        nextDueReport: (nowMs) => nextDueReportOf(pool, nowMs),
+        markReported: async (requestId, nowMs) => {
+            await pool.query(
+                `UPDATE outbound_messages
+                    SET reported_at = ?, report_attempts = report_attempts + 1
+                  WHERE request_id = ?`,
+                [new Date(nowMs), requestId],
+            );
+        },
+        postponeReport: async (requestId, dueAtMs) => {
+            await pool.query(
+                `UPDATE outbound_messages
+                    SET report_due_at = ?, report_attempts = report_attempts + 1
+                  WHERE request_id = ?`,
+                [new Date(dueAtMs), requestId],
+            );
         },
     };
 }

@@ -1,10 +1,9 @@
-import { errorResponse } from './http-routes.ts';
+import { errorClass, errorResponse } from './http-routes.ts';
 import type { Route, RouteResponse } from './http-routes.ts';
 import type {
     SessionCommandResult,
     SessionRegistry,
 } from './session-registry.ts';
-import { errorClass } from './whatsapp-connection.ts';
 import type { Log } from './whatsapp-connection.ts';
 
 // Rute sesi per nomor: domains/12-whatsapp-service/backend.md §1, spec.md §4.10.

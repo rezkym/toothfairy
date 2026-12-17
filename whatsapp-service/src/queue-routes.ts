@@ -1,4 +1,5 @@
 import {
+    errorClass,
     errorResponse,
     parseJsonObject,
     PHONE_FORMAT,
@@ -10,7 +11,6 @@ import type { MessageKind } from './message-policy.ts';
 import type { MessageStore } from './message-store.ts';
 import { MAIN_SESSION, parseSessionKey } from './session-key.ts';
 import type { SessionKey } from './session-key.ts';
-import { errorClass } from './whatsapp-connection.ts';
 import type { Log } from './whatsapp-connection.ts';
 
 // Rute antrean: domains/12-whatsapp-service/backend.md §1, spec.md §4.13.

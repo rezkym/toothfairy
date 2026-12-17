@@ -16,13 +16,14 @@ class WhatsappSetupCommand extends Command
 
     private const string PASSWORD_PATTERN = '/^[\t ]*WHATSAPP_DB_PASSWORD[\t ]*=[\t ]*([^\r\n]*)/m';
 
-    /** Variabel database layanan yang dilengkapi dari contoh bila belum ada (D-736). */
-    private const array DATABASE_VARIABLES = [
+    /** Variabel layanan yang dilengkapi dari contoh bila belum ada (D-736, D-747). */
+    private const array SERVICE_VARIABLES = [
         'WHATSAPP_DB_HOST',
         'WHATSAPP_DB_PORT',
         'WHATSAPP_DB_DATABASE',
         'WHATSAPP_DB_USERNAME',
         'WHATSAPP_DB_PASSWORD',
+        'WHATSAPP_CALLBACK_URL',
     ];
 
     private const string SECRET_FILLED_MESSAGE = 'Kunci WhatsApp sudah terisi. Gunakan --force untuk mengganti kunci di kedua file. Setelah diganti, nyalakan ulang aplikasi dan layanan WhatsApp yang sedang berjalan.';
@@ -55,7 +56,7 @@ class WhatsappSetupCommand extends Command
                 return self::FAILURE;
             }
 
-            [$serviceBase, $passwordCreated] = $this->completeDatabaseVariables($contents);
+            [$serviceBase, $passwordCreated] = $this->completeServiceVariables($contents);
 
             if (! $rotateKey && $serviceBase === $contents['whatsapp-service/.env']) {
                 $this->error(self::SECRET_FILLED_MESSAGE);
@@ -180,18 +181,18 @@ class WhatsappSetupCommand extends Command
     }
 
     /**
-     * Menambah baris WHATSAPP_DB_* yang ada di contoh tetapi belum ada di file layanan,
+     * Menambah baris WHATSAPP_DB_* dan WHATSAPP_CALLBACK_URL yang ada di contoh tetapi belum ada di file layanan,
      * lalu mengisi sandi bila kosong. Baris yang sudah ada tidak diubah selain sandi kosong.
      *
      * @param  array{'.env': string, 'whatsapp-service/.env': string, 'example': string|null}  $contents
      * @return array{string, bool} Isi file layanan baru dan apakah sandi baru dibuat.
      */
-    private function completeDatabaseVariables(array $contents): array
+    private function completeServiceVariables(array $contents): array
     {
         $service = $contents['whatsapp-service/.env'];
         $ending = str_contains($service, "\r\n") ? "\r\n" : "\n";
 
-        foreach (self::DATABASE_VARIABLES as $name) {
+        foreach (self::SERVICE_VARIABLES as $name) {
             if ($contents['example'] === null || $this->variableValue($service, $name) !== null) {
                 continue;
             }

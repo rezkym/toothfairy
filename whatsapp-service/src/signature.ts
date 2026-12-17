@@ -13,6 +13,27 @@ type VerifySignatureInput = {
     nowSeconds: number;
 };
 
+function signatureDigest(
+    secret: string,
+    timestamp: string,
+    rawBody: Buffer,
+): Buffer {
+    return createHmac('sha256', secret)
+        .update(timestamp)
+        .update('.')
+        .update(rawBody)
+        .digest();
+}
+
+/** Isi header `X-Signature` untuk permintaan yang dikirim service ke aplikasi. */
+export function createSignature(
+    secret: string,
+    timestamp: string,
+    rawBody: Buffer,
+): string {
+    return signatureDigest(secret, timestamp, rawBody).toString('hex');
+}
+
 /**
  * Memeriksa header `X-Timestamp` dan `X-Signature` (domains/12-whatsapp-service/backend.md §1):
  * signature = hex HMAC-SHA256(secret, timestamp + "." + rawBody), dihitung atas
@@ -44,11 +65,7 @@ export function verifySignature(input: VerifySignatureInput): boolean {
         return false;
     }
 
-    const expected = createHmac('sha256', secret)
-        .update(timestamp)
-        .update('.')
-        .update(rawBody)
-        .digest();
+    const expected = signatureDigest(secret, timestamp, rawBody);
 
     return timingSafeEqual(expected, Buffer.from(signature, 'hex'));
 }

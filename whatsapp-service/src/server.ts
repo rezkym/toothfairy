@@ -5,12 +5,15 @@ import { fileURLToPath } from 'node:url';
 
 import QRCode from 'qrcode';
 
+import { readCallbackConfig } from './callback-config.ts';
 import {
     createDatabasePool,
     ensureSchema,
     readDatabaseConfig,
 } from './database.ts';
+import { createFinalReporter } from './final-reporter.ts';
 import {
+    errorClass,
     findRoute,
     parseJsonObject,
     PHONE_FORMAT,
@@ -117,10 +120,6 @@ export function readConfig(env: Record<string, string | undefined>): Config {
         port,
         host: rawHost === '' ? DEFAULT_HOST : rawHost,
     };
-}
-
-function errorClass(error: unknown): string {
-    return error instanceof Error ? error.name : 'unknown';
 }
 
 function writeJson(
@@ -582,6 +581,15 @@ async function main(): Promise<void> {
         return;
     }
 
+    // Tanpa alamat laporan, hasil kiriman tidak pernah sampai ke aplikasi (D-747).
+    const callbackConfig = readCallbackConfig(process.env);
+
+    if (!callbackConfig.ok) {
+        rejectConfig(callbackConfig.errorCode);
+
+        return;
+    }
+
     // File sesi dibuat hanya-pemilik (04-security-privacy.md §Secret).
     process.umask(0o077);
 
@@ -627,6 +635,14 @@ async function main(): Promise<void> {
         nowMs: () => Date.now(),
         log: consoleLog,
     });
+    const reporter = createFinalReporter({
+        store,
+        prepare: () => ensureSchema(pool),
+        url: callbackConfig.url,
+        secret: config.secret,
+        nowMs: () => Date.now(),
+        log: consoleLog,
+    });
     const server = createServer({
         secret: config.secret,
         connection,
@@ -655,7 +671,7 @@ async function main(): Promise<void> {
         stopping ??= (async () => {
             server.close();
             server.closeIdleConnections();
-            await dispatcher.stop();
+            await Promise.all([dispatcher.stop(), reporter.stop()]);
             await registry.stop();
 
             try {
@@ -681,6 +697,7 @@ async function main(): Promise<void> {
         consoleLog('info', 'server_started', { port: config.port });
     });
     dispatcher.start();
+    reporter.start();
 
     const shutdown = (signal: string): void => {
         consoleLog('info', 'shutdown', { signal });

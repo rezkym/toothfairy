@@ -370,6 +370,34 @@ it('D-737: kunci dan sandi terisi tetapi ada baris database yang kurang hanya me
         ->not->toContain('docker/mysql/whatsapp-database.sh');
 });
 
+it('D-747: file layanan lama mendapat baris alamat laporan dari contoh tanpa mengubah baris lain', function (string $ending) {
+    $this->withoutMockingConsoleOutput();
+    $key = str_repeat('ef', 32);
+    $root = "WHATSAPP_SERVICE_SECRET={$key}\n";
+    $service = "PORT=3001{$ending}# catatan{$ending}WHATSAPP_SERVICE_SECRET={$key}{$ending}".whatsappDatabaseLines('sandi-lama', $ending);
+    File::put($this->rootEnvironment, $root);
+    File::put($this->serviceEnvironment, $service);
+    File::put($this->serviceDirectory.'/.env.example', "PORT=3001\nWHATSAPP_SERVICE_SECRET=\n".whatsappDatabaseLines()."WHATSAPP_CALLBACK_URL=http://127.0.0.1:8000/internal/whatsapp/events\n");
+
+    expect($this->artisan('app:whatsapp-setup'))->toBe(0)
+        ->and(File::get($this->rootEnvironment))->toBe($root)
+        ->and(File::get($this->serviceEnvironment))->toBe($service."WHATSAPP_CALLBACK_URL=http://127.0.0.1:8000/internal/whatsapp/events{$ending}");
+})->with([
+    'LF' => "\n",
+    'CRLF' => "\r\n",
+]);
+
+it('D-747: alamat laporan yang sudah terisi tidak diubah, juga dengan force', function () {
+    $this->withoutMockingConsoleOutput();
+    $address = 'WHATSAPP_CALLBACK_URL=http://aplikasi.test/internal/whatsapp/events';
+    File::put($this->serviceEnvironment, "WHATSAPP_SERVICE_SECRET=\n{$address}\n".whatsappDatabaseLines('sandi-lama'));
+    File::put($this->serviceDirectory.'/.env.example', "WHATSAPP_SERVICE_SECRET=\n".whatsappDatabaseLines()."WHATSAPP_CALLBACK_URL=http://127.0.0.1:8000/internal/whatsapp/events\n");
+
+    expect($this->artisan('app:whatsapp-setup', ['--force' => true]))->toBe(0)
+        ->and(substr_count(File::get($this->serviceEnvironment), 'WHATSAPP_CALLBACK_URL='))->toBe(1)
+        ->and(File::get($this->serviceEnvironment))->toContain("\n{$address}\n");
+});
+
 it('D-737: sandi database tidak muncul di keluaran saat sukses maupun saat gagal menulis', function (bool $writeFails) {
     $this->withoutMockingConsoleOutput();
     File::put($this->serviceDirectory.'/.env.example', "PORT=3001\nWHATSAPP_SERVICE_SECRET=\n".whatsappDatabaseLines());
@@ -424,7 +452,7 @@ it('D-737: gagal menulis saat hanya sandi yang diisi membiarkan kedua file lama 
     File::swap($filesystem);
 });
 
-it('D-736: contoh env layanan asli memuat kelima baris database dan sandi kosong', function (string $file, array $expected) {
+it('D-736, D-747: contoh env layanan asli memuat kelima baris database, sandi kosong, dan alamat laporan', function (string $file, array $expected) {
     $example = File::get(base_path($file));
 
     foreach ($expected as $name => $value) {
@@ -438,6 +466,7 @@ it('D-736: contoh env layanan asli memuat kelima baris database dan sandi kosong
         'WHATSAPP_DB_DATABASE' => 'toothfairy_whatsapp',
         'WHATSAPP_DB_USERNAME' => 'toothfairy_whatsapp',
         'WHATSAPP_DB_PASSWORD' => '',
+        'WHATSAPP_CALLBACK_URL' => 'http://127.0.0.1:8000/internal/whatsapp/events',
     ]],
     'staging' => ['whatsapp-service/.env.staging.example', [
         'WHATSAPP_SERVICE_SECRET' => '',
@@ -446,5 +475,6 @@ it('D-736: contoh env layanan asli memuat kelima baris database dan sandi kosong
         'WHATSAPP_DB_DATABASE' => 'toothfairy_whatsapp_staging',
         'WHATSAPP_DB_USERNAME' => 'toothfairy_whatsapp',
         'WHATSAPP_DB_PASSWORD' => '',
+        'WHATSAPP_CALLBACK_URL' => 'http://web:8081/internal/whatsapp/events',
     ]],
 ]);

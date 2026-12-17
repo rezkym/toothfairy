@@ -110,3 +110,8 @@ export function parseJsonObject(rawBody: Buffer): object | null {
         ? parsed
         : null;
 }
+
+/** Nama kelas galat untuk log; pesan galatnya bisa memuat data. */
+export function errorClass(error: unknown): string {
+    return error instanceof Error ? error.name : 'unknown';
+}

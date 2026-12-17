@@ -102,6 +102,23 @@ void describe('D-740: service menolak menyala tanpa konfigurasi yang sah', () =>
         );
     });
 
+    void test('D-747: database sah tetapi WHATSAPP_CALLBACK_URL kosong atau salah: callback_url_invalid tanpa menampilkan nilainya', () => {
+        const base = { WHATSAPP_SERVICE_SECRET: secret, ...validDatabase };
+
+        assertRejected(startWith(base), 'callback_url_invalid', 'tanpa alamat');
+
+        for (const url of [
+            'ftp://web/internal',
+            `http://akun:${password}@web/internal`,
+        ]) {
+            assertRejected(
+                startWith({ ...base, WHATSAPP_CALLBACK_URL: url }),
+                'callback_url_invalid',
+                url.slice(0, 11),
+            );
+        }
+    });
+
     void test('PORT atau HOST service yang salah tetap ditolak lebih dulu dengan kodenya sendiri', () => {
         assertRejected(
             startWith({
@@ -121,5 +138,29 @@ void describe('D-740: service menolak menyala tanpa konfigurasi yang sah', () =>
             'host_invalid',
             'HOST salah',
         );
+    });
+
+    void test('memuat server.ts tidak memuat Baileys: pustaka itu baru dimuat setelah konfigurasi lolos', () => {
+        const script = `
+            import { registerHooks } from 'node:module';
+            registerHooks({
+                resolve(specifier, context, nextResolve) {
+                    if (specifier === '@whiskeysockets/baileys') {
+                        throw new Error('Baileys dimuat');
+                    }
+
+                    return nextResolve(specifier, context);
+                },
+            });
+            await import(${JSON.stringify(serverPath)});
+        `;
+        const result = spawnSync(
+            process.execPath,
+            ['--input-type=module', '--eval', script],
+            { env: {}, encoding: 'utf8', timeout: startupTimeoutMs },
+        );
+
+        assert.equal(result.stderr.includes('Baileys dimuat'), false);
+        assert.equal(result.status, 0, result.stderr);
     });
 });
