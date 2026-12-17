@@ -15,8 +15,8 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 
 | Nama | Metode | URL | Middleware | Controller |
 |---|---|---|---|---|
-| `staff.reports.index` | GET | `/staff/reports` | `auth` (grup `routes/staff.php:37`); izin `reports.view` diperiksa `ReportIndexRequest::authorize()` | `ReportController@index` (`routes/staff.php:86`) |
-| `staff.reports.export` | GET | `/staff/reports/export` | `auth`; izin `reports.view` dan `reports.export` diperiksa `ReportExportRequest::authorize()` | `ReportController@export` (`routes/staff.php:87`) |
+| `staff.reports.index` | GET | `/staff/reports` | `auth` (grup `routes/staff.php:38`); izin `reports.view` diperiksa `ReportIndexRequest::authorize()` | `ReportController@index` (`routes/staff.php:89`) |
+| `staff.reports.export` | GET | `/staff/reports/export` | `auth`; izin `reports.view` dan `reports.export` diperiksa `ReportExportRequest::authorize()` | `ReportController@export` (`routes/staff.php:90`) |
 | `admin.audit-log.index` | GET | `/admin/audit-log` | `auth` (grup `routes/admin.php:20`); ability `view-audit-log` (`AuditLogPolicy`, D-584) dipanggil `IndexAuditLogRequest::authorize()` | `AuditLogController@index` (`routes/admin.php:62`) |
 
 - Tidak memakai middleware `can:` pada route-nya; pemeriksaan izin ada di FormRequest (§2).
@@ -77,14 +77,14 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 
 ### 3.1 `BuildOperationalReport`
 
-- Urutan kerja (`:34–55`): izin → rentang UTC dari zona klinik (`:37–39`) → kueri pendaftaran terfilter (`:61–70`) → kunjungan selesai (`:135–139`) → angka.
-- Kueri pendaftaran: `Appointment::operableBy($actor, 'reports.view')` digabung `appointment_sessions` (`:63–65`); filter `branch_id`/`doctor_id` ke kolom sesi, `status`/`source` ke kolom pendaftaran (`:66–69`).
-- Tujuh angka: `registered`, `completed`, `cancelled`, `ever_late`, `no_show` dari satu kueri agregat (`:81–86`); `new_patients` dan `returning_patients` dari `patientCounts` (`:145–158`). `ever_late` memakai subkueri `EXISTS` pada `appointment_events.to_status = 'late'` dan tetap seperti itu.
+- Urutan kerja (`:37–59`): izin → rentang UTC dari zona klinik (`:40–42`) → kueri pendaftaran terfilter (`:65–74`) → kunjungan selesai (`:164–168`) → angka.
+- Kueri pendaftaran: `Appointment::operableBy($actor, 'reports.view')` digabung `appointment_sessions` (`:67–69`); filter `branch_id`/`doctor_id` ke kolom sesi, `status`/`source` ke kolom pendaftaran (`:70–73`).
+- Tujuh angka: `registered`, `completed`, `cancelled`, `ever_late`, `no_show` dari satu kueri agregat (`:85–90`); `new_patients` dan `returning_patients` dari `patientCounts` (`:174–187`). `ever_late` memakai subkueri `EXISTS` pada `appointment_events.to_status = 'late'` dan tetap seperti itu.
 - `practice_time` (`practiceTime`, [spec.md](spec.md) §4.1): satu kueri agregat atas pendaftaran terfilter yang digabung `INNER JOIN visits ON visits.appointment_id = appointments.id` (`visits.appointment_id` unik, jadi baris tidak berlipat). `average_exam_minutes` = `AVG(CASE WHEN appointments.status = ? AND visits.finished_at IS NOT NULL THEN TIMESTAMPDIFF(SECOND, visits.started_at, visits.finished_at) END)` dengan status terikat sebagai parameter, dibagi `SECONDS_PER_MINUTE` (60) dan dibulatkan setengah ke atas menjadi `int`, `null` bila tidak ada kunjungan selesai. `after_hours_exams` = `COUNT(CASE WHEN visits.started_at > appointment_sessions.ends_at THEN 1 END)` untuk status apa pun. Hasil: `practice_time` tepat sesudah `counts`, bentuk `ReportPracticeTime` `{average_exam_minutes: int|null, after_hours_exams: int}`; tidak ada pembulatan di layar atau ekspor.
 - `session_delays` (`sessionDelays`, [spec.md](spec.md) §4.1): satu kueri agregat atas riwayat jadwal mundur milik domain 03 (`session_delay_histories`, [03-schedule-sessions/data.md](../03-schedule-sessions/data.md)). Subkueri `SessionDelayHistory` dikelompokkan per `appointment_session_id` dengan `MAX(new_minutes)` (`whereNotNull('new_minutes')`, jadi baris hapus tanpa angka tidak ikut) dan dibatasi `whereIn('appointment_session_id', <pendaftaran terfilter>.select('appointments.appointment_session_id'))`, sehingga rentang tanggal sesi, filter cabang, dokter, status, sumber, dan lingkup `operableBy` sama dengan angka lain. Kueri luar (`fromSub`) menghitung `COUNT(*)` dan `AVG(largest_minutes)`; rata-rata dibulatkan setengah ke atas menjadi `int` oleh pembantu `roundHalfUp` yang sama dengan rata-rata lama pemeriksaan, `null` bila tidak ada sesi bertanda. Hasil: `session_delays` tepat sesudah `practice_time`, bentuk `ReportSessionDelays` `{marked_sessions: int, average_minutes: int|null}`. Kolom alasan, catatan, pelaku, dan `applied_to_following_sessions` tidak dibaca; Resource tidak punya kunci untuknya.
-- `status_counts`: sembilan slot menurut `AppointmentStatus::cases()` dengan label dari server (`:118–129`).
-- `visits_by_doctor`, `visits_by_branch`: `COUNT(*)` kunjungan selesai per dokter atau cabang, urut jumlah menurun lalu ID (`:164–184`).
-- `top_treatments`: hanya bila `$actor->mayViewClinicalRecords()` (`:42,52`); `REGEXP_REPLACE` memangkas spasi tepi, `COLLATE utf8mb4_bin`, isian kosong dibuang, batas `TOP_TREATMENTS_LIMIT = 10` (`:26,190–200`). Angka ini **dari teks bebas**; penandaan "dari teks bebas, belum sah" **Disetujui, belum di kode** ([spec.md](spec.md) §4.1).
+- `status_counts`: sembilan slot menurut `AppointmentStatus::cases()` dengan label dari server (`:147–158`).
+- `visits_by_doctor`, `visits_by_branch`: `COUNT(*)` kunjungan selesai per dokter atau cabang, urut jumlah menurun lalu ID (`:193–213`).
+- `top_treatments`: hanya bila `$actor->mayViewClinicalRecords()` (`:45,56`); `REGEXP_REPLACE` memangkas spasi tepi, `COLLATE utf8mb4_bin`, isian kosong dibuang, batas `TOP_TREATMENTS_LIMIT = 10` (`:29,219–229`). Angka ini **dari teks bebas**; penandaan "dari teks bebas, belum sah" **Disetujui, belum di kode** ([spec.md](spec.md) §4.1).
 - Tidak ada penulisan data; metode baca-saja. Jumlah query tetap saat data bertambah (delapan `SELECT` agregat; [tests.md](tests.md) §3).
 - Jenis hasil bertipe: `@phpstan-type ReportFilters`, `ReportCounts`, `ReportPracticeTime`, `ReportResult`.
 
@@ -256,7 +256,7 @@ Aturan umum: tanpa izin atau peran 403; di luar lingkup (data yang tidak berhak 
 
 | Peran | Path |
 |---|---|
-| Route | `routes/staff.php:86–87`, `routes/admin.php:62`, `routes/console.php:18` |
+| Route | `routes/staff.php:89–90`, `routes/admin.php:62`, `routes/console.php:18` |
 | Controller | `app/Http/Controllers/Staff/ReportController.php`, `app/Http/Controllers/Admin/AuditLogController.php` |
 | FormRequest | `app/Http/Requests/Staff/ReportIndexRequest.php`, `ReportExportRequest.php`; `app/Http/Requests/Admin/IndexAuditLogRequest.php`; Policy `app/Policies/AuditLogPolicy.php` |
 | Action laporan | `app/Actions/Reports/BuildOperationalReport.php`, `ExportOperationalReport.php` |
