@@ -97,7 +97,7 @@ Aturan:
 - Tidak ada method `static` di Action.
 - Contoh pemeriksaan ulang otorisasi setelah kunci dan pembacaan ulang model ada di `ApproveAppointment.php:45–52`.
 
-Pola yang dipakai lebih dari satu tempat dipusatkan satu konstanta, relasi, atau method, bukan disalin. Contoh: status yang boleh dipindah petugas = `RescheduleAppointment::STAFF_MOVABLE_STATUSES` (`app/Actions/Appointments/RescheduleAppointment.php:21`, dipakai `:128`); pengganti yang menunggu persetujuan = `Appointment::pendingReplacement()` (`app/Models/Appointment.php:75`); syarat menyetujui sesi = `AppointmentSession::isOpenForApproval()` (`app/Models/AppointmentSession.php:142`, dipakai `ApproveAppointment.php:55`). Aturan bisnis pindah jadwal dan persetujuan: [domains/04-booking/backend.md](domains/04-booking/backend.md) §3 Action.
+Pola yang dipakai lebih dari satu tempat dipusatkan satu konstanta, relasi, atau method, bukan disalin. Contoh: status yang boleh dipindah petugas = `RescheduleAppointment::STAFF_MOVABLE_STATUSES` (`app/Actions/Appointments/RescheduleAppointment.php:21`, dipakai `:128`); pengganti yang menunggu persetujuan = `Appointment::pendingReplacement()` (`app/Models/Appointment.php:75`); syarat menyetujui sesi = `AppointmentSession::isOpenForApproval()` (`app/Models/AppointmentSession.php:158`, dipakai `ApproveAppointment.php:55`). Aturan bisnis pindah jadwal dan persetujuan: [domains/04-booking/backend.md](domains/04-booking/backend.md) §3 Action.
 
 ### 3.6 FormRequest
 
@@ -257,7 +257,7 @@ Aturan tabel, kolom, kunci, dan penghapusan: [03-data-model.md](03-data-model.md
 ### 3.15 Waktu
 
 - Simpan dan bandingkan dalam UTC dengan `CarbonImmutable` (§3.2). Konfigurasi zona aplikasi langsung menetapkan UTC (`config/app.php:68`). Jam sesi memakai zona cabang. Generator memakai UTC dan pembersihan memakai zona klinik (`routes/console.php:14,18`). Cadangan zona kalender dan kontrak waktu lintas domain dirujuk dari [02-architecture.md](02-architecture.md) §Scheduler dan [domains/03-schedule-sessions/backend.md](domains/03-schedule-sessions/backend.md) §8 Path kode.
-- Pakai `app/Support/ClinicClock.php` untuk konversi zona dan pemeriksaan apakah sesi berjalan atau selesai. Method yang tersedia ialah `toBranchTimezone()` (`:9`), `toUtc()` (`:14`), `isSessionRunning()` (`:19`), `isSessionFinished()` (`:27`), serta `sessionDate()` (`:41`) dan `sessionTimeRange()` (`:47`) untuk tanggal dan jam sesi di zona cabang pada teks petugas.
+- Pakai `app/Support/ClinicClock.php` untuk konversi zona dan pemeriksaan apakah sesi berjalan atau selesai. Method yang tersedia ialah `toBranchTimezone()` (`:9`), `toUtc()` (`:14`), `isSessionRunning()` (`:19`), `isSessionFinished()` (`:27`), serta `sessionDate()` (`:45`) dan `sessionTimeRange()` (`:51`) untuk tanggal dan jam sesi di zona cabang pada teks petugas.
 - Di test, waktu dibekukan dengan `$this->travelTo(...)`, bukan `sleep` ([06-testing.md](06-testing.md) §Strategi).
 
 ### 3.16 Pelanggaran aturan bisnis menjadi 422

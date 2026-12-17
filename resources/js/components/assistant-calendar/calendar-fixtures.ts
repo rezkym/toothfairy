@@ -57,6 +57,7 @@ export function makeSession(
         move_target: { available: true, reason: null },
         can_reorder: true,
         delay_minutes: null,
+        past_hours_unserved_count: null,
         appointments: [],
         pending_appointments: [],
         ...overrides,

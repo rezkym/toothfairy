@@ -44,6 +44,7 @@ class CalendarAppointmentDetailResource extends JsonResource
             'branch_timezone' => $session->branch->timezone,
             'starts_at' => $session->starts_at->toISOString(), 'ends_at' => $session->ends_at->toISOString(),
             'session_delay_minutes' => $session->currentDelayMinutes(now('UTC')),
+            'session_past_hours_unserved_count' => $session->pastHoursUnservedCount(now('UTC'), fn (): int => $session->appointments()->whereIn('status', EnsureSessionAllowsQueueAction::REMAINING_STATUSES)->count()),
             'visit_id' => $visit?->id,
             // OQ-25: hanya bila kunjungan ada dan VisitPolicy::view mengizinkan; D-132: patient_url mengikuti PatientPolicy::viewForStaff.
             'visit_url' => $canViewVisit ? route('staff.visits.show', $visit, absolute: false) : null,

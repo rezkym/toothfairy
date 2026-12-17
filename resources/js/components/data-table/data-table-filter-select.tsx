@@ -16,22 +16,11 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { keepFocusMovedByUser } from '@/lib/select-focus';
 import { cn } from '@/lib/utils';
 
 /** Radix Select tidak menerima nilai kosong: pilihan "Semua …" memakai sentinel yang menjadi `null` (parameter dibuang). */
 const ALL = 'all';
-
-/**
- * Radix mengembalikan fokus ke pemicu lewat timer sesudah daftar pilihan dilepas. Bila pengguna sudah memindahkan fokus
- * ke kontrol lain (mis. membuka kalender filter Tanggal), fokus itu tidak direbut: kalau tidak, popover tertutup sendiri.
- * Daftar sudah lepas saat timer jalan, jadi `body` berarti tidak ada kontrol lain yang diberi fokus dan pemulihan tetap
- * berlaku (keyboard dan mouse).
- */
-function keepFocusMovedByUser(event: Event): void {
-    if (document.activeElement !== document.body) {
-        event.preventDefault();
-    }
-}
 
 export type FilterOption = { value: string; label: string };
 

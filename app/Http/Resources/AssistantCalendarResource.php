@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Actions\Appointments\RescheduleAppointment;
+use App\Actions\Queue\EnsureSessionAllowsQueueAction;
 use App\Actions\Queue\ReorderQueue;
 use App\Enums\FamilyRelationship;
 use App\Enums\SessionState;
@@ -113,6 +114,8 @@ class AssistantCalendarResource extends JsonResource
             'capacity' => $session->capacity, 'filled_capacity' => $filled, 'remaining_capacity' => $remaining,
             'delay_minutes' => $session->activeDelayMinutes(now('UTC'), $entry['appointments']
                 ->contains(fn (Appointment $appointment): bool => in_array($appointment->status, AppointmentSession::UNSERVED_STATUSES, true))),
+            'past_hours_unserved_count' => $session->pastHoursUnservedCount(now('UTC'), fn (): int => $entry['appointments']
+                ->whereIn('status', EnsureSessionAllowsQueueAction::REMAINING_STATUSES)->count()),
             'walk_in' => $this->availability('walk_in', $session->state, $finished, $remaining, $permissions['walk_in']),
             'move_target' => $this->availability('move', $session->state, $finished, $remaining, $permissions['reschedule']),
             // D-536, D-696: sesi lewat tidak punya urut ulang (tombol "Atur urutan" hilang); pindah jadwal pasien tersisa tetap ada.

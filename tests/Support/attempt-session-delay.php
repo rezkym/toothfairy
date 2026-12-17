@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Queue\CompleteAppointment;
+use App\Actions\Queue\MarkLateAppointments;
 use App\Actions\Queue\SaveSessionDelay;
 use App\Actions\Queue\StartAppointmentService;
 use App\Enums\SessionDelayReason;
@@ -20,6 +21,7 @@ use Illuminate\Validation\ValidationException;
  *   delay    <id petugas> <JSON {session_id, minutes, apply_to_following}>  pasang atau ubah jadwal mundur; galat yang dihitung: `status`, `minutes`
  *   call     <id petugas> <JSON {appointment_id}>                           Panggil pasien; galat yang dihitung: `status`
  *   complete <id petugas> <JSON {appointment_id}>                           Selesai; tidak boleh ditolak
+ *   late     <id petugas> <JSON {session_id}>                               evaluasi Terlambat satu sesi (`MarkLateAppointments::handle`); tidak boleh ditolak
  *
  * Argumen ke-4 (JSON) mengatur urutan antarproses dengan berkas penanda, sama dengan `attempt-appointment-lock-order.php`:
  *   wait_for: mulai sesudah berkas itu ada; after: pola SQL (regex); sesudah query pertama yang cocok selesai, tulis berkas `signal`,
@@ -86,6 +88,7 @@ try {
         ], $actor),
         'call' => $app->make(StartAppointmentService::class)->handle(Appointment::query()->findOrFail($data['appointment_id']), $actor),
         'complete' => $app->make(CompleteAppointment::class)->handle(Appointment::query()->findOrFail($data['appointment_id']), $actor),
+        'late' => $app->make(MarkLateAppointments::class)->handle(AppointmentSession::query()->findOrFail($data['session_id'])),
     };
     $accepted = true;
     $errors = [];

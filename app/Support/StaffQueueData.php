@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Actions\Queue\EnsureSessionAllowsQueueAction;
 use App\Actions\Queue\MarkLateAppointments;
 use App\Actions\Queue\ReorderQueue;
 use App\Actions\Queue\SaveSessionDelay;
@@ -51,7 +52,7 @@ class StaffQueueData
         $reorderIds = $rows->whereIn('status', ReorderQueue::REORDERABLE_STATUSES)->values()->modelKeys();
 
         return [
-            'session' => $session === null ? null : (new QueueSessionResource($session, $serving?->queue_number, $this->delayState($request, $session, $rows)))->resolve($request),
+            'session' => $session === null ? null : (new QueueSessionResource($session, $serving?->queue_number, $this->delayState($request, $session, $rows), $this->pastHoursUnservedCount($session, $rows)))->resolve($request),
             'counts' => [
                 'registered' => $rows->where('status', AppointmentStatus::Registered)->count(),
                 'waiting' => $rows->where('status', AppointmentStatus::Waiting)->count(),
@@ -82,6 +83,16 @@ class StaffQueueData
             'has_following_sessions' => $this->saveSessionDelay->followingSessions($session)
                 ->contains(fn (AppointmentSession $following): bool => $user->can('manageDelay', $following)),
         ];
+    }
+
+    /**
+     * Tanda "Melewati jam praktik" (D-781) dari baris yang sudah dimuat, tanpa query baru; penentunya `AppointmentSession::pastHoursUnservedCount`.
+     *
+     * @param  Collection<int, Appointment>  $rows
+     */
+    private function pastHoursUnservedCount(AppointmentSession $session, Collection $rows): ?int
+    {
+        return $session->pastHoursUnservedCount(now('UTC'), fn (): int => $rows->whereIn('status', EnsureSessionAllowsQueueAction::REMAINING_STATUSES)->count());
     }
 
     /**

@@ -51,8 +51,10 @@ class MarkLateAppointments
             $now = now('UTC');
             $markedCount = 0;
             $appointments = $session->appointments()->where('status', AppointmentStatus::Registered)->orderBy('id')->get();
+            // D-780: menit jadwal mundur dibaca sekali dari baris sesi yang sudah terkunci lewat penentu tunggal tanda aktif, dengan `$now` yang sama.
+            $delayMinutes = $session->activeDelayMinutes($now, $appointments->isNotEmpty()) ?? 0;
             foreach ($appointments as $appointment) {
-                if ($now->lessThanOrEqualTo(ClinicClock::lateDeadline($session->starts_at, $appointment->approved_at, $lateAfterMinutes))) {
+                if ($now->lessThanOrEqualTo(ClinicClock::lateDeadline($session->starts_at, $appointment->approved_at, $lateAfterMinutes, $delayMinutes))) {
                     continue;
                 }
 

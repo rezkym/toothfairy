@@ -186,6 +186,11 @@ export type CalendarSession = {
     can_reorder: boolean;
     /** Menit jadwal mundur aktif sesi; `null` bila tidak ada (domains/08-assistant-calendar/backend.md §5, D-717). */
     delay_minutes: number | null;
+    /**
+     * Jumlah pasien Terdaftar, Terlambat, dan Menunggu sejak `ends_at` sampai hari sesi berakhir; `null` bila sesi belum melewati jam praktik
+     * atau tidak ada yang tersisa (domains/08-assistant-calendar/backend.md §5, D-523, D-783).
+     */
+    past_hours_unserved_count: number | null;
     /** Pendaftaran berantrean, urut `sort_order` lalu `id` (D-317 (i)); semua dikirim (tidak dipotong "+N"). */
     appointments: CalendarAppointment[];
     /** Pendaftaran `pending_approval` sesi ini, urut `submitted_at` lalu `id` (D-315); tampil setelah `appointments`. */
@@ -352,6 +357,8 @@ export type CalendarAppointmentDetail = {
     session_id: number;
     /** Menit jadwal mundur aktif sesi pendaftaran ini; `null` bila tidak ada (domains/08-assistant-calendar/backend.md §5, D-717). */
     session_delay_minutes: number | null;
+    /** Jumlah pasien belum dilayani sesi ini sesudah jam praktik; `null` bila tidak ada (domains/08-assistant-calendar/backend.md §5, D-784). */
+    session_past_hours_unserved_count: number | null;
     doctor_name: string;
     branch_name: string;
     branch_timezone: string;

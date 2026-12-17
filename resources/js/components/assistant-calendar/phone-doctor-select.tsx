@@ -9,6 +9,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { keepFocusMovedByUser } from '@/lib/select-focus';
 import { cn } from '@/lib/utils';
 import type { CalendarDoctor } from '@/types/assistant-calendar';
 
@@ -50,7 +51,8 @@ export function PhoneDoctorSelect({
                 {/* Ponsel: hanya nama dokter agar terbaca di 390px; nama aksesibel tetap `label` (aria-label). */}
                 <SelectValue>{current?.display_name}</SelectValue>
             </SelectTrigger>
-            <SelectContent>
+            {/* D-785: memilih dokter lalu langsung membuka kalender tanggal-judul tidak menutup kalender itu. */}
+            <SelectContent onCloseAutoFocus={keepFocusMovedByUser}>
                 {doctors.map((doctor) => (
                     <SelectItem
                         key={doctor.id}

@@ -15,8 +15,8 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 
 | Nama | Metode | URL | Middleware | Controller |
 |---|---|---|---|---|
-| `staff.reports.index` | GET | `/staff/reports` | `auth` (grup `routes/staff.php:37`); izin `reports.view` diperiksa `ReportIndexRequest::authorize()` | `ReportController@index` (`routes/staff.php:86`) |
-| `staff.reports.export` | GET | `/staff/reports/export` | `auth`; izin `reports.view` dan `reports.export` diperiksa `ReportExportRequest::authorize()` | `ReportController@export` (`routes/staff.php:87`) |
+| `staff.reports.index` | GET | `/staff/reports` | `auth` (grup `routes/staff.php:38`); izin `reports.view` diperiksa `ReportIndexRequest::authorize()` | `ReportController@index` (`routes/staff.php:89`) |
+| `staff.reports.export` | GET | `/staff/reports/export` | `auth`; izin `reports.view` dan `reports.export` diperiksa `ReportExportRequest::authorize()` | `ReportController@export` (`routes/staff.php:90`) |
 | `admin.audit-log.index` | GET | `/admin/audit-log` | `auth` (grup `routes/admin.php:20`); ability `view-audit-log` (`AuditLogPolicy`, D-584) dipanggil `IndexAuditLogRequest::authorize()` | `AuditLogController@index` (`routes/admin.php:62`) |
 
 - Tidak memakai middleware `can:` pada route-nya; pemeriksaan izin ada di FormRequest (§2).
@@ -77,16 +77,16 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 
 ### 3.1 `BuildOperationalReport`
 
-- Urutan kerja (`:34–55`): izin → rentang UTC dari zona klinik (`:37–39`) → kueri pendaftaran terfilter (`:61–70`) → kunjungan selesai (`:135–139`) → angka.
-- Kueri pendaftaran: `Appointment::operableBy($actor, 'reports.view')` digabung `appointment_sessions` (`:63–65`); filter `branch_id`/`doctor_id` ke kolom sesi, `status`/`source` ke kolom pendaftaran (`:66–69`).
-- Tujuh angka: `registered`, `completed`, `cancelled`, `ever_late`, `no_show` dari satu kueri agregat (`:81–86`); `new_patients` dan `returning_patients` dari `patientCounts` (`:145–158`). `ever_late` memakai subkueri `EXISTS` pada `appointment_events.to_status = 'late'` dan tetap seperti itu.
-- `practice_time` (`practiceTime`, [spec.md](spec.md) §4.1): satu kueri agregat atas pendaftaran terfilter yang digabung `INNER JOIN visits ON visits.appointment_id = appointments.id` (`visits.appointment_id` unik, jadi baris tidak berlipat). `average_exam_minutes` = `AVG(CASE WHEN appointments.status = ? AND visits.finished_at IS NOT NULL THEN TIMESTAMPDIFF(SECOND, visits.started_at, visits.finished_at) END)` dengan status terikat sebagai parameter, dibagi `SECONDS_PER_MINUTE` (60) dan dibulatkan setengah ke atas menjadi `int`, `null` bila tidak ada kunjungan selesai. `after_hours_exams` = `COUNT(CASE WHEN visits.started_at > appointment_sessions.ends_at THEN 1 END)` untuk status apa pun. Hasil: `practice_time` di antara `counts` dan `status_counts`, bentuk `ReportPracticeTime` `{average_exam_minutes: int|null, after_hours_exams: int}`; tidak ada pembulatan di layar atau ekspor.
-- **Disetujui, belum di kode:** dua angka jadwal mundur ([spec.md](spec.md) §4.1), yaitu sesi ditandai jadwal mundur dan rata-rata menit jadwal mundur (angka terbesar per sesi), dihitung di Action yang sama pada rentang dan filter yang sama. Sumber riwayat jadwal mundur: tabel baru milik domain 03 ([03-data-model.md](../../03-data-model.md)); bentuk hasil dan props ditetapkan di tiket `[VERIFIKASI]`. Keadaan kode sekarang: belum ada keduanya.
-- `status_counts`: sembilan slot menurut `AppointmentStatus::cases()` dengan label dari server (`:118–129`).
-- `visits_by_doctor`, `visits_by_branch`: `COUNT(*)` kunjungan selesai per dokter atau cabang, urut jumlah menurun lalu ID (`:164–184`).
-- `top_treatments`: hanya bila `$actor->mayViewClinicalRecords()` (`:42,52`); `REGEXP_REPLACE` memangkas spasi tepi, `COLLATE utf8mb4_bin`, isian kosong dibuang, batas `TOP_TREATMENTS_LIMIT = 10` (`:26,190–200`). Angka ini **dari teks bebas**; penandaan "dari teks bebas, belum sah" **Disetujui, belum di kode** ([spec.md](spec.md) §4.1).
-- Tidak ada penulisan data; metode baca-saja. Jumlah query tetap saat data bertambah (tujuh `SELECT` agregat; [tests.md](tests.md) §3).
-- Jenis hasil bertipe: `@phpstan-type ReportFilters`, `ReportCounts`, `ReportPracticeTime`, `ReportResult`.
+- Urutan kerja (`:37–59`): izin → rentang UTC dari zona klinik (`:40–42`) → kueri pendaftaran terfilter (`:65–74`) → kunjungan selesai (`:164–168`) → angka.
+- Kueri pendaftaran: `Appointment::operableBy($actor, 'reports.view')` digabung `appointment_sessions` (`:67–69`); filter `branch_id`/`doctor_id` ke kolom sesi, `status`/`source` ke kolom pendaftaran (`:70–73`).
+- Tujuh angka: `registered`, `completed`, `cancelled`, `ever_late`, `no_show` dari satu kueri agregat (`:85–90`); `new_patients` dan `returning_patients` dari `patientCounts` (`:174–187`). `ever_late` memakai subkueri `EXISTS` pada `appointment_events.to_status = 'late'` dan tetap seperti itu.
+- `practice_time` (`practiceTime`, [spec.md](spec.md) §4.1): satu kueri agregat atas pendaftaran terfilter yang digabung `INNER JOIN visits ON visits.appointment_id = appointments.id` (`visits.appointment_id` unik, jadi baris tidak berlipat). `average_exam_minutes` = `AVG(CASE WHEN appointments.status = ? AND visits.finished_at IS NOT NULL THEN TIMESTAMPDIFF(SECOND, visits.started_at, visits.finished_at) END)` dengan status terikat sebagai parameter, dibagi `SECONDS_PER_MINUTE` (60) dan dibulatkan setengah ke atas menjadi `int`, `null` bila tidak ada kunjungan selesai. `after_hours_exams` = `COUNT(CASE WHEN visits.started_at > appointment_sessions.ends_at THEN 1 END)` untuk status apa pun. Hasil: `practice_time` tepat sesudah `counts`, bentuk `ReportPracticeTime` `{average_exam_minutes: int|null, after_hours_exams: int}`; tidak ada pembulatan di layar atau ekspor.
+- `session_delays` (`sessionDelays`, [spec.md](spec.md) §4.1): satu kueri agregat atas riwayat jadwal mundur milik domain 03 (`session_delay_histories`, [03-schedule-sessions/data.md](../03-schedule-sessions/data.md)). Subkueri `SessionDelayHistory` dikelompokkan per `appointment_session_id` dengan `MAX(new_minutes)` (`whereNotNull('new_minutes')`, jadi baris hapus tanpa angka tidak ikut) dan dibatasi `whereIn('appointment_session_id', <pendaftaran terfilter>.select('appointments.appointment_session_id'))`, sehingga rentang tanggal sesi, filter cabang, dokter, status, sumber, dan lingkup `operableBy` sama dengan angka lain. Kueri luar (`fromSub`) menghitung `COUNT(*)` dan `AVG(largest_minutes)`; rata-rata dibulatkan setengah ke atas menjadi `int` oleh pembantu `roundHalfUp` yang sama dengan rata-rata lama pemeriksaan, `null` bila tidak ada sesi bertanda. Hasil: `session_delays` tepat sesudah `practice_time`, bentuk `ReportSessionDelays` `{marked_sessions: int, average_minutes: int|null}`. Kolom alasan, catatan, pelaku, dan `applied_to_following_sessions` tidak dibaca; Resource tidak punya kunci untuknya.
+- `status_counts`: sembilan slot menurut `AppointmentStatus::cases()` dengan label dari server (`:147–158`).
+- `visits_by_doctor`, `visits_by_branch`: `COUNT(*)` kunjungan selesai per dokter atau cabang, urut jumlah menurun lalu ID (`:193–213`).
+- `top_treatments`: hanya bila `$actor->mayViewClinicalRecords()` (`:45,56`); `REGEXP_REPLACE` memangkas spasi tepi, `COLLATE utf8mb4_bin`, isian kosong dibuang, batas `TOP_TREATMENTS_LIMIT = 10` (`:29,219–229`). Angka ini **dari teks bebas**; penandaan "dari teks bebas, belum sah" **Disetujui, belum di kode** ([spec.md](spec.md) §4.1).
+- Tidak ada penulisan data; metode baca-saja. Jumlah query tetap saat data bertambah (delapan `SELECT` agregat; [tests.md](tests.md) §3).
+- Jenis hasil bertipe: `@phpstan-type ReportFilters`, `ReportCounts`, `ReportPracticeTime`, `ReportSessionDelays`, `ReportResult`.
 
 ### 3.2 `ExportOperationalReport`
 
@@ -94,12 +94,12 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 - Urutan (`:35–61`): otorisasi → `BuildOperationalReport` → waktu pembuatan zona klinik (`translatedFormat('l, j F Y H.i T')`) → `OperationalReportExport` → render → log → kembalikan isi.
 - Render: PDF `Pdf::loadView('pdf.operational-report', ...)->setPaper('a4')` (dompdf, `barryvdh/laravel-dompdf`); XLSX dan CSV `Excel::raw` (`maatwebsite/excel`).
 - Log ditulis **setelah** berkas jadi, dalam `DB::transaction` (`:54–58`): gagal render = tidak ada log palsu; gagal tulis log = permintaan gagal tanpa berkas. Properti log: `filters`, `format`, `includes_treatments` (`:55–57`), tanpa subjek dan tanpa isi laporan.
-- Bagian Ringkasan berkas ekspor memuat sembilan baris: tujuh kartu lalu dua angka waktu praktik dengan angka yang sama dengan layar. "Rata-rata lama pemeriksaan" berteks `":count menit"` (`lang/id/reports.php` `minutes`; menit dengan pemisah ribuan titik, mis. "1.234 menit") atau "—" (`empty_value`) bila `null`; "Diperiksa setelah jam praktik" bilangan bulat. Bagian Ringkasan membawa penanda `numeric` agar nilai teks seperti "24 menit" dan "—" juga rata kanan di PDF (kelas `number`). **Disetujui, belum di kode:** dua angka jadwal mundur masuk Ringkasan setelah dikerjakan.
+- Bagian Ringkasan berkas ekspor memuat sebelas baris: tujuh kartu, dua angka waktu praktik, lalu dua angka jadwal mundur, semuanya dengan angka yang sama dengan layar. "Rata-rata lama pemeriksaan" berteks `":count menit"` (`lang/id/reports.php` `minutes`; menit dengan pemisah ribuan titik, mis. "1.234 menit") atau "—" (`empty_value`) bila `null`; "Diperiksa setelah jam praktik" bilangan bulat; "Sesi jadwal mundur" bilangan bulat dan "Rata-rata jadwal mundur" berteks `":count menit"` atau "—" bila `null` (satu pembantu `minutesText` untuk kedua teks menit). Bagian Ringkasan membawa penanda `numeric` agar nilai teks seperti "24 menit" dan "—" juga rata kanan di PDF (kelas `number`).
 - `OperationalReportExport` (`app/Exports/OperationalReportExport.php`): satu sumber `sections()` untuk ketiga format; bagian Filter, Ringkasan, Kunjungan per dokter, Kunjungan per cabang, dan Tindakan terbanyak (hanya bila `can_view_treatments`; `:35–49`).
   - Tabel datar kolom Bagian, Keterangan, Nilai (`headings()`, `:52–55`).
   - CSV berpemisah `;` dengan BOM UTF-8 (`getCsvSettings()`, `:71–75`).
   - `WithStrictNullComparison` agar angka 0 tertulis "0" (`:23`).
-  - Teks yang diawali `=`, `+`, `-`, `@`, tab, atau CR diberi awalan `'` agar tidak dibaca Excel sebagai rumus (`safe()`, `:125–128`).
+  - Teks yang diawali `=`, `+`, `-`, `@`, tab, atau CR diberi awalan `'` agar tidak dibaca Excel sebagai rumus (`safe()`, `:137–140`).
 - Tampilan PDF: `resources/views/pdf/operational-report.blade.php`; teks dari `lang/id/reports.php`. Warna dan ukuran cetak: kontrak cetak netral di [design/02-design-tokens-khusus.md](../../design/02-design-tokens-khusus.md) §15 Kontrak cetak PDF.
 
 ### 3.3 `ListAuditLogs`
@@ -123,7 +123,7 @@ Domain ini **tidak punya Policy**. Otorisasi memakai izin Spatie (Gate) dan ling
 | Gerbang pusat | Admin tanpa cabang ditolak untuk semua kemampuan, sebelum izin lain diperiksa | `app/Providers/AppServiceProvider.php:82–87`; `User::isAdminWithoutBranch()` (`app/Models/User.php:100`) |
 | Izin halaman | `reports.view`, `reports.export`, `audit-log.view`; keempat peran petugas memilikinya (asisten, dokter, admin, superadmin), pasien tidak | `database/seeders/RoleAndPermissionSeeder.php:32,33,38` |
 | FormRequest | `Gate::authorize(...)` → 403 bila tanpa izin | §2 |
-| Action | `Gate::forUser($actor)->authorize(...)` ulang di `BuildOperationalReport:32` dan `ExportOperationalReport:37` | §3 |
+| Action | `Gate::forUser($actor)->authorize(...)` ulang di `BuildOperationalReport:39` dan `ExportOperationalReport:37` | §3 |
 | Lingkup data laporan | `Appointment::operableBy($actor, 'reports.view')` dan `DoctorBranch::operableBy` | `app/Models/Appointment.php:122–139`, `app/Models/DoctorBranch.php:21–51` |
 | Lingkup audit | `AuditLogViewerScope` (menentukan peran), `BranchAuditScope`, `PracticeAuditScope` | §4.2 |
 | Hak baca klinis | `User::mayViewClinicalRecords()` (bukan Superadmin, role dokter atau asisten, dan `medical-records.view`) | `app/Models/User.php:111–114` |
@@ -174,7 +174,7 @@ Superadmin melihat catatan `medical-*` hanya sebagai metadata (siapa, kapan, apa
 | Prop | Resource | Isi |
 |---|---|---|
 | `filters` | `ReportFiltersResource` (`app/Http/Resources/ReportFiltersResource.php`) | `period`, `date_from`, `date_to`, `branch_id`, `doctor_id`, `status`, `source` (nilai terpakai, bukan nilai mentah query) |
-| `report` | `OperationalReportResource` (`app/Http/Resources/OperationalReportResource.php`) | `timezone`, `counts` (tujuh angka), `practice_time` (`average_exam_minutes` bilangan bulat atau `null`, `after_hours_exams` bilangan bulat), `status_counts`, `visits_by_doctor`, `visits_by_branch`, `top_treatments`, `can_view_treatments`; `filters` dikirim terpisah |
+| `report` | `OperationalReportResource` (`app/Http/Resources/OperationalReportResource.php`) | `timezone`, `counts` (tujuh angka), `practice_time` (`average_exam_minutes` bilangan bulat atau `null`, `after_hours_exams` bilangan bulat), `session_delays` (`marked_sessions` bilangan bulat, `average_minutes` bilangan bulat atau `null`), `status_counts`, `visits_by_doctor`, `visits_by_branch`, `top_treatments`, `can_view_treatments`; `filters` dikirim terpisah |
 | `options` | `BranchOptionResource`, `ReportDoctorOptionResource`, `EnumOptionResource` | `branches` (`id`, `name`; urut `name`, lalu `id`), `doctors` (`id`, `display_name`; urut `display_name`, lalu `id`), `statuses` (`value`, `label`), `sources` (`value`, `label`); cabang dan dokter hanya dalam lingkup (§4.1) |
 
 - Tidak ada prop `can`. Menu "Ekspor" mengikuti `auth.user.permissions` yang memuat `reports.export`.
@@ -256,7 +256,7 @@ Aturan umum: tanpa izin atau peran 403; di luar lingkup (data yang tidak berhak 
 
 | Peran | Path |
 |---|---|
-| Route | `routes/staff.php:86–87`, `routes/admin.php:62`, `routes/console.php:18` |
+| Route | `routes/staff.php:89–90`, `routes/admin.php:62`, `routes/console.php:18` |
 | Controller | `app/Http/Controllers/Staff/ReportController.php`, `app/Http/Controllers/Admin/AuditLogController.php` |
 | FormRequest | `app/Http/Requests/Staff/ReportIndexRequest.php`, `ReportExportRequest.php`; `app/Http/Requests/Admin/IndexAuditLogRequest.php`; Policy `app/Policies/AuditLogPolicy.php` |
 | Action laporan | `app/Actions/Reports/BuildOperationalReport.php`, `ExportOperationalReport.php` |

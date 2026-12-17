@@ -24,6 +24,10 @@ import {
     makeSession,
 } from '@/components/assistant-calendar/calendar-fixtures';
 import { CalendarGrid } from '@/components/assistant-calendar/calendar-grid';
+import {
+    sessionBlockView,
+    sessionPastHours,
+} from '@/components/assistant-calendar/session-block-view';
 import type {
     AssistantCalendar,
     CalendarPendingAppointment,
@@ -2346,5 +2350,203 @@ describe('CalendarGrid — penanda jadwal mundur (D-717)', () => {
                 cards()[0],
             ),
         ).toBe(false);
+    });
+});
+
+// Harapan D-783 (domains/08-assistant-calendar/spec.md §7), domains/08-assistant-calendar/ui-calendar-grid.md §3.1 dan domains/08-assistant-calendar/ui.md §4: sesi yang
+// melewati jam praktik memakai baris label yang sama dengan penanda jadwal mundur (ikon `TimerOff` 12px aria-hidden + teks 12px/500
+// `--warning-foreground` tabular-nums, tanpa latar, garis, atau pil); urutan label → jadwal mundur → lewat jam; `aria-label`/`title` pita
+// memuat ", melewati jam praktik, N pasien belum dilayani" sesudah bagian jadwal mundur dan sebelum ", penuh"; tanpa penanda DOM tidak
+// berubah; pita tujuan sesi kosong saat drag tanpa penanda; angka mengikuti data terbaru tanpa muat ulang halaman.
+describe('CalendarGrid — penanda melewati jam praktik (D-783)', () => {
+    const pastSession = (
+        overrides: Partial<ReturnType<typeof makeSession>> = {},
+    ) =>
+        makeSession({
+            id: 10,
+            start_minute: 540,
+            end_minute: 720,
+            past_hours_unserved_count: 3,
+            appointments: [1, 2, 3].map((id) =>
+                makeAppointment({ id, queue_number: id }),
+            ),
+            ...overrides,
+        });
+    const calendarOf = (
+        sessions: ReturnType<typeof makeSession>[],
+    ): AssistantCalendar =>
+        makeCalendar({ columns: [makeColumn({ key: 'doctor-7', sessions })] });
+    const past = () => byTest('calendar-session-past-hours-10');
+    const labelText = () => byTest('calendar-session-label-10').textContent;
+    const band = () => byTest('calendar-session-10');
+
+    it('R1: bentuk penuh sebelum lebar terukur — kalimat utuh, ikon aria-hidden 12px, 12px/500 --warning-foreground tanpa latar; aria-label dan title memuat bagiannya sebelum ", penuh"', () => {
+        renderGrid(
+            calendarOf([
+                pastSession({
+                    is_running: true,
+                    delay_minutes: null,
+                    filled_capacity: 5,
+                    remaining_capacity: 0,
+                }),
+            ]),
+        );
+
+        expect(labelText()).toBe('09.00–12.00 · 5/5');
+        expect(past().textContent).toBe(
+            'Melewati jam praktik, 3 pasien belum dilayani',
+        );
+        expect(
+            byTest('calendar-session-label-10').parentElement?.contains(past()),
+        ).toBe(true);
+
+        for (const name of [
+            'text-xs',
+            'leading-4',
+            'font-medium',
+            'whitespace-nowrap',
+            'text-warning-foreground',
+            'tabular-nums',
+        ]) {
+            expect(past().className).toContain(name);
+        }
+
+        expect(past().className).not.toMatch(/(?:^|\s)bg-/);
+        expect(past().className).not.toMatch(
+            /(?:^|\s)(?:border|shadow|rounded)/,
+        );
+        expect(past().tagName).not.toBe('BUTTON');
+
+        const icon = past().querySelector('svg');
+
+        expect(icon?.getAttribute('aria-hidden')).toBe('true');
+        expect(icon?.getAttribute('class')).toContain('size-3');
+        expect(icon?.getAttribute('class')).toContain('lucide-timer-off');
+
+        const label = band().getAttribute('aria-label') ?? '';
+
+        expect(label).toContain(
+            ', sedang berjalan, melewati jam praktik, 3 pasien belum dilayani, penuh',
+        );
+        expect(band().getAttribute('title')).toBe(label);
+    });
+
+    it('R2: keduanya — urutan DOM label → jadwal mundur → lewat jam di satu sel; aria-label: jadwal mundur lalu lewat jam', () => {
+        renderGrid(calendarOf([pastSession({ delay_minutes: 40 })]));
+
+        const label = byTest('calendar-session-label-10');
+        const delay = byTest('calendar-session-delay-10');
+
+        expect(delay.textContent).toBe('40 menit');
+        expect(past().textContent).toBe('3 belum dilayani');
+        expect(label.parentElement?.contains(past())).toBe(true);
+        expect(
+            label.compareDocumentPosition(delay) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(
+            delay.compareDocumentPosition(past()) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(band().getAttribute('aria-label')).toMatch(
+            /, terisi 3 dari 5, jadwal mundur sekitar 40 menit, melewati jam praktik, 3 pasien belum dilayani$/,
+        );
+    });
+
+    it('R3: tanpa angka tidak ada penanda dan nama aksesibel tanpa bagiannya', () => {
+        renderGrid(
+            calendarOf([pastSession({ past_hours_unserved_count: null })]),
+        );
+
+        expect(queryByTest('calendar-session-past-hours-10')).toBeNull();
+        expect(band().getAttribute('aria-label')).not.toContain(
+            'melewati jam praktik',
+        );
+        expect(labelText()).toBe('09.00–12.00 · 3/5');
+    });
+
+    // Drag sungguhan (pola `calendar-grid-empty.test.tsx`) tidak dipakai di berkas ini: test keyboard lama di atas mengambil kotak dengan
+    // Spasi tanpa melepasnya, dan sisa drag itu membuat Spasi berikutnya di berkas yang sama tidak memulai drag baru (lulus bila berjalan
+    // sendiri, gagal sesudah blok keyboard). Pita tujuan sesi kosong diperiksa lewat turunan tampilan yang dipakai `SessionBlock` untuknya.
+    it('R3: pita tujuan sesi kosong saat drag (emptyTarget) tidak membawa penanda, juga bila datanya berisi angka', () => {
+        const session = makeSession({
+            id: 11,
+            filled_capacity: 0,
+            remaining_capacity: 5,
+            delay_minutes: 40,
+            past_hours_unserved_count: 2,
+            appointments: [],
+            pending_appointments: [],
+        });
+        const view = (emptyTarget: boolean) =>
+            sessionBlockView(session, {
+                emptyTarget,
+                variant: 'full',
+                layout: { narrow: false, width: null },
+                phone: false,
+                axisTimezone: 'Asia/Jakarta',
+                newAppointmentIds: new Set(),
+            });
+
+        expect(sessionPastHours(session, 'Asia/Jakarta')).not.toBeNull();
+        expect(view(false).fit.pastHoursMark).not.toBeNull();
+        expect(view(true).fit.pastHoursMark).toBeNull();
+        expect(view(true).fit.delayMark).toBeNull();
+    });
+
+    it('R4: data baru dari polling memperbarui angka 3 → 2 lalu hilang saat null, tanpa muat ulang halaman', () => {
+        const props = (calendar: AssistantCalendar) => ({
+            calendar,
+            view: 'day' as CalendarView,
+            openAppointmentId: null,
+            newAppointmentIds: new Set<number>(),
+            onOpenAppointment: vi.fn(),
+            onOpenWalkIn: vi.fn(),
+            onOpenSessionList: vi.fn(),
+            onReject: vi.fn(),
+            onChanged: vi.fn(),
+            onMoveRequest: vi.fn(),
+            onDraggingChange: vi.fn(),
+            movingAppointmentId: null,
+            pendingFocusId: null,
+            onPendingFocus: vi.fn(),
+        });
+        const view = render(
+            <CalendarGrid {...props(calendarOf([pastSession()]))} />,
+        );
+
+        expect(past().textContent).toBe(
+            'Melewati jam praktik, 3 pasien belum dilayani',
+        );
+
+        view.rerender(
+            <CalendarGrid
+                {...props(
+                    calendarOf([pastSession({ past_hours_unserved_count: 2 })]),
+                )}
+            />,
+        );
+
+        expect(past().textContent).toBe(
+            'Melewati jam praktik, 2 pasien belum dilayani',
+        );
+        expect(band().getAttribute('aria-label')).toContain(
+            'melewati jam praktik, 2 pasien belum dilayani',
+        );
+
+        view.rerender(
+            <CalendarGrid
+                {...props(
+                    calendarOf([
+                        pastSession({ past_hours_unserved_count: null }),
+                    ]),
+                )}
+            />,
+        );
+
+        expect(queryByTest('calendar-session-past-hours-10')).toBeNull();
+        expect(band().getAttribute('aria-label')).not.toContain(
+            'melewati jam praktik',
+        );
     });
 });

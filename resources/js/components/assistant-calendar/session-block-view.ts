@@ -8,6 +8,7 @@ import {
 import type {
     SessionDelay,
     SessionFit,
+    SessionPastHours,
     SessionWidth,
 } from '@/components/assistant-calendar/calendar-geometry';
 import {
@@ -77,6 +78,18 @@ export function sessionShortRange(
         : formatSessionTime(session);
 }
 
+/** Label kepala sesi "rentang · kuota" yang dibawa kedua penanda ke aturan muat. */
+function sessionHeadLabel(
+    session: CalendarSession,
+    axisTimezone: string,
+): string {
+    return sessionShortLabel(
+        sessionShortRange(session, axisTimezone),
+        session.filled_capacity,
+        session.capacity,
+    );
+}
+
 /** Masukan penanda jadwal mundur untuk aturan muat (D-717); null bila sesi tanpa jadwal mundur. */
 export function sessionDelay(
     session: CalendarSession,
@@ -86,11 +99,20 @@ export function sessionDelay(
         ? null
         : {
               minutes: session.delay_minutes,
-              headLabel: sessionShortLabel(
-                  sessionShortRange(session, axisTimezone),
-                  session.filled_capacity,
-                  session.capacity,
-              ),
+              headLabel: sessionHeadLabel(session, axisTimezone),
+          };
+}
+
+/** Masukan penanda melewati jam praktik untuk aturan muat (D-783); null bila server tidak mengirim angka. */
+export function sessionPastHours(
+    session: CalendarSession,
+    axisTimezone: string,
+): SessionPastHours | null {
+    return session.past_hours_unserved_count === null
+        ? null
+        : {
+              count: session.past_hours_unserved_count,
+              headLabel: sessionHeadLabel(session, axisTimezone),
           };
 }
 
@@ -121,8 +143,9 @@ export function sessionBlockView(
         phone,
         layout.narrow,
         layout.width,
-        // Sesi kosong yang hanya tujuan drag tanpa pasien: tanpa penanda (D-717).
+        // Sesi kosong yang hanya tujuan drag tanpa pasien: tanpa penanda (D-717, D-783).
         emptyTarget ? null : sessionDelay(session, axisTimezone),
+        emptyTarget ? null : sessionPastHours(session, axisTimezone),
     );
     // D-378 (b): teks status/badge seragam per sesi — tampak di semua kotak tampil atau tidak satu pun.
     const showStatus = sessionShowsStatus(
@@ -139,6 +162,7 @@ export function sessionBlockView(
         capacity: session.capacity,
         isRunning: session.is_running,
         delayMinutes: session.delay_minutes,
+        pastHoursCount: session.past_hours_unserved_count,
         isFull: session.remaining_capacity === 0,
         continuesBefore: session.continues_before,
         continuesAfter: session.continues_after,

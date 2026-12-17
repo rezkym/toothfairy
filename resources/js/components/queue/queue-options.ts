@@ -66,6 +66,8 @@ export type QueueSession = SessionBase & {
     can_manage_delay: boolean;
     /** Teks server bila jadwal mundur tidak dapat dipasang (sesi Dibatalkan, di luar hari sesi, tanpa pasien); `null` bila boleh. */
     delay_blocked_reason: string | null;
+    /** Pasien Terdaftar, Terlambat, atau Menunggu mulai `ends_at` sampai hari sesi berakhir; `null` di luar itu atau bila tidak ada (D-781). */
+    past_hours_unserved_count: number | null;
 };
 
 /** Prop `delayForm` (domains/05-queue/backend.md §5): batas dan tawaran sesi berikutnya untuk dialog; `null` bila tidak boleh mengelola. Tidak ikut polling. */

@@ -97,17 +97,24 @@ class OperationalReportExport implements FromArray, ShouldAutoSize, WithCustomCs
     {
         $counts = $this->report['counts'];
         $practiceTime = $this->report['practice_time'];
-        $averageMinutes = $practiceTime['average_exam_minutes'];
+        $sessionDelays = $this->report['session_delays'];
 
         return [
             [trans('reports.card_registered'), $counts['registered']], [trans('reports.card_completed'), $counts['completed']],
             [trans('reports.card_cancelled'), $counts['cancelled']], [trans('reports.card_ever_late'), $counts['ever_late']],
             [trans('reports.card_no_show'), $counts['no_show']], [trans('reports.card_new_patients'), $counts['new_patients']],
             [trans('reports.card_returning_patients'), $counts['returning_patients']],
-            // D-764: teks yang sama dengan kartu layar; menit memakai pemisah ribuan titik (design/05-ux-writing.md §15.3).
-            [trans('reports.card_average_exam_minutes'), $averageMinutes === null ? trans('reports.empty_value') : trans('reports.minutes', ['count' => number_format($averageMinutes, 0, ',', '.')])],
+            // D-764, D-770: teks yang sama dengan kartu layar; menit memakai pemisah ribuan titik (design/05-ux-writing.md §15.3).
+            [trans('reports.card_average_exam_minutes'), $this->minutesText($practiceTime['average_exam_minutes'])],
             [trans('reports.card_after_hours_exams'), $practiceTime['after_hours_exams']],
+            [trans('reports.card_delayed_sessions'), $sessionDelays['marked_sessions']],
+            [trans('reports.card_average_delay_minutes'), $this->minutesText($sessionDelays['average_minutes'])],
         ];
+    }
+
+    private function minutesText(?int $minutes): string
+    {
+        return $minutes === null ? trans('reports.empty_value') : trans('reports.minutes', ['count' => number_format($minutes, 0, ',', '.')]);
     }
 
     /**
