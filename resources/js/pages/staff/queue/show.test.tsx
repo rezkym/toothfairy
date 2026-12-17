@@ -806,3 +806,142 @@ describe('staff/queue/show — fokus sesudah jadwal mundur dipasang atau dihapus
         );
     });
 });
+
+// D-718 (domains/05-queue/spec.md §7, domains/05-queue/ui.md §2): pada sesi kosong (tabel tanpa pasien sama sekali dan alasan server `no_patient`) hanya satu
+// kalimat yang tampil dan ia menjadi keterangan kedua tombol; sesi yang punya pasien (termasuk yang hanya berisi pasien Selesai) tetap dua kalimat.
+const NO_WAITING = 'Belum ada pasien yang menunggu di sesi ini.';
+const CANCELLED =
+    'Sesi ini sudah dibatalkan. Aksi antrean tidak bisa dilakukan.';
+const NO_COUNTS = { registered: 0, waiting: 0, late: 0, completed: 0 };
+
+function emptySession(overrides: Partial<PageProps> = {}): PageProps {
+    return props({
+        ...managed({ delay_blocked_reason: NO_PATIENTS }),
+        appointments: [],
+        counts: NO_COUNTS,
+        call_next: { enabled: false, reason: NO_WAITING },
+        ...overrides,
+    });
+}
+
+describe('staff/queue/show — keterangan tombol pada sesi kosong (D-718)', () => {
+    it('sesi kosong: tepat satu kalimat "Belum ada pasien di sesi ini." dan kalimat "yang menunggu" tidak tampil', () => {
+        render(<QueueShow {...emptySession()} />);
+
+        expect(byTest('queue-delay-blocked-reason')?.textContent).toBe(
+            NO_PATIENTS,
+        );
+        expect(byTest('queue-call-next-reason')).toBeNull();
+        expect(document.body.textContent).not.toContain(NO_WAITING);
+        expect(document.body.textContent?.split(NO_PATIENTS).length).toBe(2);
+    });
+
+    it('sesi kosong: kedua tombol nonaktif dan memakai aria-describedby yang sama menuju id yang ada di DOM', () => {
+        render(<QueueShow {...emptySession()} />);
+
+        const delay = byTest('queue-delay-open') as HTMLButtonElement;
+        const callNext = byTest('queue-call-next') as HTMLButtonElement;
+        const id = delay.getAttribute('aria-describedby');
+
+        expect(delay.disabled).toBe(true);
+        expect(callNext.disabled).toBe(true);
+        expect(id).toBe('queue-delay-blocked-reason');
+        expect(callNext.getAttribute('aria-describedby')).toBe(id);
+        expect(document.getElementById(id as string)?.textContent).toBe(
+            NO_PATIENTS,
+        );
+    });
+
+    it('sesi kosong tanpa hak mengelola jadwal mundur: keterangan "Panggil berikutnya" tidak berubah', () => {
+        render(
+            <QueueShow
+                {...emptySession({ session: SESSION, delayForm: null })}
+            />,
+        );
+
+        expect(byTest('queue-delay-open')).toBeNull();
+        expect(byTest('queue-call-next-reason')?.textContent).toBe(NO_WAITING);
+        expect(
+            byTest('queue-call-next')?.getAttribute('aria-describedby'),
+        ).toBe('queue-call-next-reason');
+    });
+
+    it('sesi berpasien tanpa yang menunggu (satu pasien Terdaftar): "Panggil berikutnya" berketerangan "yang menunggu" dan "Jadwal mundur" aktif', () => {
+        render(
+            <QueueShow
+                {...props({
+                    ...managed(),
+                    appointments: [
+                        appointment(
+                            1,
+                            'registered',
+                            'Terdaftar',
+                            'Ani Lestari',
+                            {
+                                check_in: true,
+                            },
+                        ),
+                    ],
+                    counts: { ...NO_COUNTS, registered: 1 },
+                    call_next: { enabled: false, reason: NO_WAITING },
+                })}
+            />,
+        );
+
+        expect(byTest('queue-call-next-reason')?.textContent).toBe(NO_WAITING);
+        expect(
+            byTest('queue-call-next')?.getAttribute('aria-describedby'),
+        ).toBe('queue-call-next-reason');
+        expect((byTest('queue-delay-open') as HTMLButtonElement).disabled).toBe(
+            false,
+        );
+        expect(byTest('queue-delay-blocked-reason')).toBeNull();
+    });
+
+    it('sesi yang hanya berisi pasien Selesai bukan sesi kosong: dua kalimat tetap, masing-masing untuk tombolnya', () => {
+        render(
+            <QueueShow
+                {...emptySession({
+                    appointments: [
+                        appointment(1, 'completed', 'Selesai', 'Eka Putri'),
+                    ],
+                    counts: { ...NO_COUNTS, completed: 1 },
+                })}
+            />,
+        );
+
+        expect(byTest('queue-call-next-reason')?.textContent).toBe(NO_WAITING);
+        expect(byTest('queue-delay-blocked-reason')?.textContent).toBe(
+            NO_PATIENTS,
+        );
+        expect(
+            byTest('queue-call-next')?.getAttribute('aria-describedby'),
+        ).toBe('queue-call-next-reason');
+        expect(
+            byTest('queue-delay-open')?.getAttribute('aria-describedby'),
+        ).toBe('queue-delay-blocked-reason');
+    });
+
+    it('sesi kosong dengan alasan lain (mis. Dibatalkan): dua kalimat tetap seperti sebelumnya', () => {
+        render(
+            <QueueShow
+                {...emptySession({
+                    ...managed({ delay_blocked_reason: CANCELLED }),
+                })}
+            />,
+        );
+
+        expect(byTest('queue-call-next-reason')?.textContent).toBe(NO_WAITING);
+        expect(byTest('queue-delay-blocked-reason')?.textContent).toBe(
+            CANCELLED,
+        );
+    });
+
+    it('ruang keterangan tetap setinggi tiga baris pada sesi kosong (tabel tidak bergeser)', () => {
+        render(<QueueShow {...emptySession()} />);
+
+        expect(
+            byTest('queue-delay-blocked-reason')?.parentElement?.className,
+        ).toContain('min-h-[3lh]');
+    });
+});

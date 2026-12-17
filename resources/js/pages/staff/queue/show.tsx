@@ -90,6 +90,12 @@ type PendingFocus = { appointmentId: number } | 'called' | 'reorder' | null;
 const CALL_NEXT_REASON_SLOT = 'min-h-[3lh] text-sm md:max-w-xs md:text-right';
 const REORDER_START_SLOT = 'min-h-11 w-full md:min-h-10 md:w-auto';
 
+/**
+ * Alasan server `queue.delay.no_patient` (lang/id/queue.php) untuk "Jadwal mundur" pada sesi tanpa pasien yang belum dilayani. Dikenali dari teksnya karena server hanya
+ * mengirim teks alasan; dipakai bersama tabel kosong untuk mengenali sesi kosong [D-718].
+ */
+const NO_PATIENT_REASON = 'Belum ada pasien di sesi ini.';
+
 /** Teks bantuan "Panggil berikutnya" selama mode "Atur urutan" (D-154 butir 7). */
 const REORDERING_REASON =
     'Simpan atau tinggalkan pengaturan urutan dulu untuk memanggil pasien.';
@@ -331,6 +337,13 @@ export default function QueueShow({
         session.can_manage_delay &&
         session.delay === null &&
         delayForm !== null;
+    // Sesi kosong = tabel tanpa pasien sama sekali dan alasan server `no_patient`: satu kalimat menjadi keterangan kedua tombol, bukan dua kalimat yang hampir sama [D-718].
+    // Sesi yang hanya berisi pasien Selesai atau Tidak Hadir punya baris, jadi bukan sesi kosong.
+    const emptySession =
+        showDelayButton &&
+        session !== null &&
+        appointments.length === 0 &&
+        session.delay_blocked_reason === NO_PATIENT_REASON;
 
     return (
         <>
@@ -423,9 +436,11 @@ export default function QueueShow({
                                             reordering
                                         }
                                         aria-describedby={
-                                            callNextReason
-                                                ? 'queue-call-next-reason'
-                                                : undefined
+                                            emptySession
+                                                ? 'queue-delay-blocked-reason'
+                                                : callNextReason
+                                                  ? 'queue-call-next-reason'
+                                                  : undefined
                                         }
                                         className="h-11 flex-1 md:h-10 md:flex-none"
                                         onClick={() =>
@@ -439,7 +454,7 @@ export default function QueueShow({
                                     </Button>
                                 </div>
                                 <div className={CALL_NEXT_REASON_SLOT}>
-                                    {callNextReason && (
+                                    {callNextReason && !emptySession && (
                                         <p
                                             id="queue-call-next-reason"
                                             data-test="queue-call-next-reason"

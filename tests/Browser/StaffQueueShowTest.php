@@ -166,7 +166,9 @@ it('D-148, D-149 butir 4, design/04-components/05-overlays-feedback.md §8: pemi
         ->assertSeeIn('@queue-empty', 'Belum ada pasien terdaftar di sesi ini.')
         ->assertSeeIn('@queue-count-registered-value', '0')
         ->assertSeeIn('@now-serving-value', '—')
-        ->assertSeeIn('@queue-call-next-reason', 'Belum ada pasien yang menunggu di sesi ini.');
+        // D-718: sesi kosong memberi satu keterangan untuk kedua tombol (Panggil berikutnya dan Jadwal mundur).
+        ->assertMissing('@queue-call-next-reason')
+        ->assertSeeIn('@queue-delay-blocked-reason', 'Belum ada pasien di sesi ini.');
 
     $page->click('#queue-session')
         ->assertSeeIn('[role="listbox"]', $option($first))
@@ -899,5 +901,58 @@ it('D-715, design/03-layout-navigation.md §5 butir 4 dan §6, design/06-accessi
             ->and($d['clipped'])->toBe(0, "lebar {$width}: tanpa teks terpotong")
             ->and($d['noteInside'])->toBeTrue("lebar {$width}: catatan di dalam dialog");
         $page->keys(DELAY_DIALOG, ['Escape'])->assertMissing(DELAY_DIALOG);
+    }
+});
+
+it('D-718, domains/05-queue/ui.md §2, design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis, NFR-01 K1 (D-111): sesi kosong menampilkan satu kalimat sebagai keterangan kedua tombol; sesi berpasien tanpa yang menunggu dan sesi hanya Selesai tetap seperti semula (390/768/1440)', function () {
+    $practice = queueFixture();
+    $session = queueSession($practice);
+    $emptySentence = 'Belum ada pasien di sesi ini.';
+    $waitingSentence = 'Belum ada pasien yang menunggu di sesi ini.';
+    $describedBy = <<<'JS'
+        () => ['queue-delay-open', 'queue-call-next'].map((test) => {
+            const button = document.querySelector('[data-test="' + test + '"]');
+            const id = button.getAttribute('aria-describedby');
+
+            return { id, text: id === null ? null : (document.getElementById(id)?.textContent ?? null), disabled: button.disabled };
+        })
+        JS;
+    $slot = <<<'JS'
+        () => {
+            const reasons = ['queue-call-next-reason', 'queue-delay-blocked-reason'].map((id) => document.querySelector('[data-test="' + id + '"]')).filter((el) => el !== null);
+            const lines = reasons.reduce((sum, el) => sum + Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)), 0);
+            const container = reasons[0].closest('div');
+
+            return { lines, fits: container.scrollHeight <= container.clientHeight + 1 };
+        }
+        JS;
+
+    // Tiga sesi dokter yang sama hari ini; halaman memilih sesi lewat `session_id`.
+    $withWaiting = queueSession($practice, 20);
+    queueRow($withWaiting, AppointmentStatus::Registered, 1, 'Ani Lestari');
+    $onlyCompleted = queueSession($practice, 10);
+    queueRow($onlyCompleted, AppointmentStatus::Completed, 2, 'Eka Putri');
+
+    foreach ([390, 768, 1440] as $width) {
+        // Sesi kosong: satu kalimat untuk kedua tombol.
+        $page = queuePage("?session_id={$session->id}", $width)->assertSeeIn('@queue-delay-blocked-reason', $emptySentence)->assertMissing('@queue-call-next-reason')->assertDontSee($waitingSentence);
+        $state = $page->script($describedBy);
+        expect($state[0]['id'])->toBe('queue-delay-blocked-reason', "lebar {$width}: Jadwal mundur menunjuk kalimat tunggal")
+            ->and($state[1]['id'])->toBe($state[0]['id'], "lebar {$width}: Panggil berikutnya menunjuk id yang sama")
+            ->and($state[0]['text'])->toBe($emptySentence)
+            ->and($state[0]['disabled'])->toBeTrue()->and($state[1]['disabled'])->toBeTrue()
+            ->and($page->script($slot)['fits'])->toBeTrue("lebar {$width}: ruang keterangan memuat kalimat tunggal");
+
+        // Satu pasien Terdaftar, tidak ada yang menunggu: perilaku lama.
+        $page = queuePage("?session_id={$withWaiting->id}", $width)->assertSeeIn('@queue-call-next-reason', $waitingSentence)->assertMissing('@queue-delay-blocked-reason');
+        $state = $page->script($describedBy);
+        expect($state[0]['id'])->toBeNull()->and($state[0]['disabled'])->toBeFalse()
+            ->and($state[1]['id'])->toBe('queue-call-next-reason')->and($state[1]['text'])->toBe($waitingSentence);
+
+        // Hanya pasien Selesai: bukan sesi kosong, dua kalimat seperti semula.
+        $page = queuePage("?session_id={$onlyCompleted->id}", $width)->assertSeeIn('@queue-call-next-reason', $waitingSentence)->assertSeeIn('@queue-delay-blocked-reason', $emptySentence);
+        $state = $page->script($describedBy);
+        expect($state[0]['id'])->toBe('queue-delay-blocked-reason')->and($state[1]['id'])->toBe('queue-call-next-reason')
+            ->and($page->script($slot)['fits'])->toBeTrue("lebar {$width}: dua kalimat tetap muat");
     }
 });
