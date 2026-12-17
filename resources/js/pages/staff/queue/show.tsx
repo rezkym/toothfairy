@@ -327,9 +327,6 @@ export default function QueueShow({
         session.can_manage_delay &&
         session.delay === null &&
         delayForm !== null;
-    // Alasan server yang sama dengan alasan "Panggil berikutnya" (mis. sesi Dibatalkan) tampil sekali dan ditautkan ke kedua tombol.
-    const delayReasonIsCallNext =
-        session?.delay_blocked_reason === callNextReason;
 
     return (
         <>
@@ -393,9 +390,7 @@ export default function QueueShow({
                                                 session.delay_blocked_reason ===
                                                 null
                                                     ? undefined
-                                                    : delayReasonIsCallNext
-                                                      ? 'queue-call-next-reason'
-                                                      : 'queue-delay-blocked-reason'
+                                                    : 'queue-delay-blocked-reason'
                                             }
                                             className="h-11 shrink-0 md:h-10"
                                             onClick={() =>
@@ -450,8 +445,8 @@ export default function QueueShow({
                                         </p>
                                     )}
                                     {showDelayButton &&
-                                        session.delay_blocked_reason !== null &&
-                                        !delayReasonIsCallNext && (
+                                        session.delay_blocked_reason !==
+                                            null && (
                                             <p
                                                 id="queue-delay-blocked-reason"
                                                 data-test="queue-delay-blocked-reason"

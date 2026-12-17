@@ -435,24 +435,6 @@ describe('staff/queue/show — tombol Jadwal mundur (D-715)', () => {
         ).toContain('min-h-[3lh]');
     });
 
-    it('alasan server yang sama dengan alasan "Panggil berikutnya" (mis. sesi Dibatalkan) tampil sekali dan ditautkan ke kedua tombol', () => {
-        render(
-            <QueueShow
-                {...props({
-                    ...managed({ delay_blocked_reason: ANOTHER_IN_SERVICE }),
-                })}
-            />,
-        );
-
-        expect(byTest('queue-delay-blocked-reason')).toBeNull();
-        expect(
-            document.body.textContent?.split(ANOTHER_IN_SERVICE).length,
-        ).toBe(2);
-        expect(
-            byTest('queue-delay-open')?.getAttribute('aria-describedby'),
-        ).toBe('queue-call-next-reason');
-    });
-
     it('satu baris di semua lebar, urutan kode = urutan tampilan: "Jadwal mundur" (aksi kedua) di kiri "Panggil berikutnya" (utama, mengisi sisa lebar di ponsel)', () => {
         render(<QueueShow {...props(managed())} />);
 
