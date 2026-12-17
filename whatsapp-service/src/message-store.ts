@@ -1,0 +1,394 @@
+import type {
+    PoolConnection,
+    ResultSetHeader,
+    RowDataPacket,
+} from 'mysql2/promise';
+
+import type { DatabasePool } from './database.ts';
+import { OTP_MAX_AGE_MS, SEND_GAP_MS } from './message-policy.ts';
+import type {
+    AttemptErrorCode,
+    FinalFailureState,
+    MessageKind,
+} from './message-policy.ts';
+
+// Antrean pesan di database service: domains/12-whatsapp-service/data.md (tabel,
+// invarian, kunci sender_slots) dan spec.md §4.10–§4.13. Semua waktu dari
+// pemanggil (nowMs) agar dapat diuji; NOW() MySQL tidak dipakai.
+const PRIORITY_HIGH = 2;
+const PRIORITY_NORMAL = 0;
+
+export type MessageState =
+    | 'queued'
+    | 'attempted'
+    | 'accepted_by_client'
+    | 'failed'
+    | 'connection_disconnected';
+
+export type FinalErrorCode = AttemptErrorCode | 'otp_expired';
+
+export type EnqueueInput = {
+    requestId: string;
+    sender: string;
+    kind: MessageKind;
+    phone: string;
+    body: string;
+    nowMs: number;
+};
+
+export type ClaimedMessage = {
+    requestId: string;
+    sender: string;
+    kind: MessageKind;
+    phone: string;
+    body: string;
+    attempt: number;
+};
+
+export interface MessageStore {
+    /** Jadwal pertama (ms UTC) untuk request_id ini; request_id lama tidak mengubah apa pun. */
+    enqueue(input: EnqueueInput): Promise<number>;
+    claimNext(
+        sender: string,
+        connected: boolean,
+        nowMs: number,
+    ): Promise<ClaimedMessage | null>;
+    markAccepted(requestId: string, nowMs: number): Promise<void>;
+    markRetry(
+        requestId: string,
+        scheduledAtMs: number,
+        errorCode: AttemptErrorCode,
+    ): Promise<void>;
+    markFinal(
+        requestId: string,
+        state: FinalFailureState,
+        errorCode: FinalErrorCode,
+        nowMs: number,
+    ): Promise<void>;
+    returnToQueue(requestId: string, nowMs: number): Promise<void>;
+    failInterrupted(nowMs: number): Promise<number>;
+    sendersWithQueued(): Promise<string[]>;
+}
+
+const DUPLICATE_ENTRY = 'ER_DUP_ENTRY';
+
+function isDuplicateEntry(error: unknown): boolean {
+    return (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === DUPLICATE_ENTRY
+    );
+}
+
+async function inTransaction<T>(
+    pool: DatabasePool,
+    work: (connection: PoolConnection) => Promise<T>,
+): Promise<T> {
+    const connection = await pool.getConnection();
+    let broken = false;
+
+    try {
+        await connection.beginTransaction();
+        const result = await work(connection);
+        await connection.commit();
+
+        return result;
+    } catch (error) {
+        // Sambungan yang gagal rollback tidak dikembalikan ke pool.
+        await connection.rollback().catch(() => {
+            broken = true;
+        });
+        throw error;
+    } finally {
+        if (broken) {
+            connection.destroy();
+        } else {
+            connection.release();
+        }
+    }
+}
+
+/**
+ * Mengunci baris sender_slots milik nomor itu (dibuat bila belum ada). Satu
+ * pernyataan upsert langsung mengambil kunci eksklusif, seperti pola
+ * 03-data-model.md §5; hasilnya next_send_at dalam ms.
+ */
+async function lockSenderSlot(
+    connection: PoolConnection,
+    sender: string,
+    nowMs: number,
+): Promise<number> {
+    await connection.query(
+        `INSERT INTO sender_slots (sender, next_send_at) VALUES (?, ?)
+         ON DUPLICATE KEY UPDATE sender = sender`,
+        [sender, new Date(nowMs)],
+    );
+    const [rows] = await connection.query<RowDataPacket[]>(
+        'SELECT next_send_at FROM sender_slots WHERE sender = ? FOR UPDATE',
+        [sender],
+    );
+
+    const nextSendAt = rows[0]?.next_send_at as Date | undefined;
+
+    if (nextSendAt === undefined) {
+        throw new Error('sender slot missing after upsert');
+    }
+
+    return nextSendAt.getTime();
+}
+
+async function firstScheduleOf(
+    connection: PoolConnection | DatabasePool,
+    requestId: string,
+): Promise<number | null> {
+    const [rows] = await connection.query<RowDataPacket[]>(
+        'SELECT first_scheduled_at FROM outbound_messages WHERE request_id = ? FOR UPDATE',
+        [requestId],
+    );
+    const scheduled = rows[0]?.first_scheduled_at as Date | undefined;
+
+    return scheduled === undefined ? null : scheduled.getTime();
+}
+
+async function lastWaitingSchedule(
+    connection: PoolConnection,
+    sender: string,
+): Promise<number | null> {
+    // Hanya pesan yang belum pernah dicoba: pesan yang menunggu coba ulang tidak
+    // menunda pesan baru.
+    const [rows] = await connection.query<RowDataPacket[]>(
+        `SELECT MAX(scheduled_at) AS last_scheduled FROM outbound_messages
+          WHERE sender = ? AND state = 'queued' AND attempt = 0`,
+        [sender],
+    );
+    const last = rows[0]?.last_scheduled as Date | null | undefined;
+
+    return last ? last.getTime() : null;
+}
+
+async function scheduleFor(
+    connection: PoolConnection,
+    input: EnqueueInput,
+    nextSendAtMs: number,
+): Promise<number> {
+    const earliest = Math.max(input.nowMs, nextSendAtMs);
+
+    if (input.kind === 'otp') {
+        return earliest;
+    }
+
+    const last = await lastWaitingSchedule(connection, input.sender);
+
+    return last === null ? earliest : Math.max(earliest, last + SEND_GAP_MS);
+}
+
+async function insertMessage(
+    connection: PoolConnection,
+    input: EnqueueInput,
+    requestId: string,
+    scheduledAtMs: number,
+): Promise<void> {
+    const scheduledAt = new Date(scheduledAtMs);
+
+    await connection.query(
+        `INSERT INTO outbound_messages
+            (request_id, sender, kind, phone, body, priority_rank, state, attempt,
+             first_scheduled_at, scheduled_at, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, 'queued', 0, ?, ?, ?)`,
+        [
+            requestId,
+            input.sender,
+            input.kind,
+            input.phone,
+            input.body,
+            input.kind === 'otp' ? PRIORITY_HIGH : PRIORITY_NORMAL,
+            scheduledAt,
+            scheduledAt,
+            new Date(input.nowMs),
+        ],
+    );
+}
+
+async function enqueueLocked(
+    connection: PoolConnection,
+    input: EnqueueInput,
+    requestId: string,
+): Promise<number> {
+    const nextSendAtMs = await lockSenderSlot(
+        connection,
+        input.sender,
+        input.nowMs,
+    );
+    const existing = await firstScheduleOf(connection, requestId);
+
+    if (existing !== null) {
+        return existing;
+    }
+
+    const scheduledAtMs = await scheduleFor(connection, input, nextSendAtMs);
+    await insertMessage(connection, input, requestId, scheduledAtMs);
+
+    return scheduledAtMs;
+}
+
+async function expireOldOtps(
+    connection: PoolConnection,
+    sender: string,
+    nowMs: number,
+): Promise<void> {
+    await connection.query(
+        `UPDATE outbound_messages
+            SET state = 'failed', error_code = 'otp_expired', body = NULL, final_at = ?
+          WHERE sender = ? AND state = 'queued' AND kind = 'otp' AND created_at <= ?`,
+        [new Date(nowMs), sender, new Date(nowMs - OTP_MAX_AGE_MS)],
+    );
+}
+
+async function pickNext(
+    connection: PoolConnection,
+    sender: string,
+    connected: boolean,
+    nowMs: number,
+): Promise<RowDataPacket | null> {
+    // Tidak tersambung: hanya OTP yang dihitung sebagai percobaan
+    // (domains/12-whatsapp-service/spec.md §4.10, §4.11).
+    const kindFilter = connected ? '' : "AND kind = 'otp'";
+    const [rows] = await connection.query<RowDataPacket[]>(
+        `SELECT id, request_id, kind, phone, body, attempt FROM outbound_messages
+          WHERE sender = ? AND state = 'queued' AND scheduled_at <= ? ${kindFilter}
+          ORDER BY priority_rank DESC, scheduled_at, id
+          LIMIT 1 FOR UPDATE`,
+        [sender, new Date(nowMs)],
+    );
+
+    return rows[0] ?? null;
+}
+
+async function claimLocked(
+    connection: PoolConnection,
+    sender: string,
+    connected: boolean,
+    nowMs: number,
+): Promise<ClaimedMessage | null> {
+    const nextSendAtMs = await lockSenderSlot(connection, sender, nowMs);
+
+    if (nowMs < nextSendAtMs) {
+        return null;
+    }
+
+    await expireOldOtps(connection, sender, nowMs);
+    const row = await pickNext(connection, sender, connected, nowMs);
+
+    if (row === null) {
+        return null;
+    }
+
+    await connection.query(
+        "UPDATE outbound_messages SET state = 'attempted', attempt = attempt + 1 WHERE id = ?",
+        [row.id],
+    );
+
+    if (connected) {
+        await connection.query(
+            'UPDATE sender_slots SET next_send_at = ? WHERE sender = ?',
+            [new Date(nowMs + SEND_GAP_MS), sender],
+        );
+    }
+
+    return {
+        requestId: row.request_id as string,
+        sender,
+        kind: row.kind as MessageKind,
+        phone: row.phone as string,
+        body: row.body as string,
+        attempt: (row.attempt as number) + 1,
+    };
+}
+
+export function createMessageStore(pool: DatabasePool): MessageStore {
+    /** Perubahan hasil hanya untuk baris attempted; tidak ada baris berubah = galat pemanggil. */
+    const updateAttempted = async (
+        requestId: string,
+        assignments: string,
+        values: unknown[],
+    ): Promise<void> => {
+        const [result] = await pool.query<ResultSetHeader>(
+            `UPDATE outbound_messages SET ${assignments}
+              WHERE request_id = ? AND state = 'attempted'`,
+            [...values, requestId.toLowerCase()],
+        );
+
+        if (result.affectedRows !== 1) {
+            throw new Error('message is not attempted');
+        }
+    };
+
+    return {
+        enqueue: async (input) => {
+            const requestId = input.requestId.toLowerCase();
+
+            try {
+                return await inTransaction(pool, (connection) =>
+                    enqueueLocked(connection, input, requestId),
+                );
+            } catch (error) {
+                // request_id sama dari nomor lain: baris pertama yang menang.
+                const existing = isDuplicateEntry(error)
+                    ? await firstScheduleOf(pool, requestId)
+                    : null;
+
+                if (existing === null) {
+                    throw error;
+                }
+
+                return existing;
+            }
+        },
+        claimNext: (sender, connected, nowMs) =>
+            inTransaction(pool, (connection) =>
+                claimLocked(connection, sender, connected, nowMs),
+            ),
+        markAccepted: (requestId, nowMs) =>
+            updateAttempted(
+                requestId,
+                "state = 'accepted_by_client', body = NULL, final_at = ?",
+                [new Date(nowMs)],
+            ),
+        markRetry: (requestId, scheduledAtMs, errorCode) =>
+            updateAttempted(
+                requestId,
+                "state = 'queued', scheduled_at = ?, error_code = ?",
+                [new Date(scheduledAtMs), errorCode],
+            ),
+        markFinal: (requestId, state, errorCode, nowMs) =>
+            updateAttempted(
+                requestId,
+                'state = ?, error_code = ?, body = NULL, final_at = ?',
+                [state, errorCode, new Date(nowMs)],
+            ),
+        returnToQueue: (requestId, nowMs) =>
+            updateAttempted(
+                requestId,
+                "state = 'queued', attempt = attempt - 1, scheduled_at = ?",
+                [new Date(nowMs)],
+            ),
+        failInterrupted: async (nowMs) => {
+            const [result] = await pool.query<ResultSetHeader>(
+                `UPDATE outbound_messages
+                    SET state = 'failed', error_code = 'send_interrupted', body = NULL, final_at = ?
+                  WHERE state = 'attempted'`,
+                [new Date(nowMs)],
+            );
+
+            return result.affectedRows;
+        },
+        sendersWithQueued: async () => {
+            const [rows] = await pool.query<RowDataPacket[]>(
+                "SELECT DISTINCT sender FROM outbound_messages WHERE state = 'queued'",
+            );
+
+            return rows.map((row) => row.sender as string);
+        },
+    };
+}
