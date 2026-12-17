@@ -4,6 +4,7 @@ namespace App\Actions\Reports;
 
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
+use App\Models\SessionDelayHistory;
 use App\Models\User;
 use App\Models\Visit;
 use App\Support\ClinicClock;
@@ -15,11 +16,13 @@ use Illuminate\Support\Facades\Gate;
 /**
  * D-208: laporan baca-saja, tanggal sesi dalam rentang tetap zona klinik; bukan rentang sesi berjalan dashboard.
  * D-527, D-763, D-764: `practice_time` = rata-rata lama pemeriksaan selesai dan jumlah pemeriksaan yang dimulai setelah jam selesai sesi.
+ * D-527, D-769, D-770: `session_delays` = jumlah sesi dalam rentang yang pernah ditandai jadwal mundur dan rata-rata angka terbesar tiap sesi.
  *
  * @phpstan-type ReportFilters array{date_from: string, date_to: string, period: 'day'|'week'|'month', branch_id: int|null, doctor_id: int|null, status: string|null, source: string|null}
  * @phpstan-type ReportCounts array{registered: int, completed: int, cancelled: int, ever_late: int, no_show: int, new_patients: int, returning_patients: int}
  * @phpstan-type ReportPracticeTime array{average_exam_minutes: int|null, after_hours_exams: int}
- * @phpstan-type ReportResult array{filters: ReportFilters, timezone: string, counts: ReportCounts, practice_time: ReportPracticeTime, status_counts: array<string, array{label: string, count: int}>, visits_by_doctor: list<array{doctor_id: int, doctor_name: string, visit_count: int}>, visits_by_branch: list<array{branch_id: int, branch_name: string, visit_count: int}>, top_treatments: list<array{treatment: string, visit_count: int}>, can_view_treatments: bool}
+ * @phpstan-type ReportSessionDelays array{marked_sessions: int, average_minutes: int|null}
+ * @phpstan-type ReportResult array{filters: ReportFilters, timezone: string, counts: ReportCounts, practice_time: ReportPracticeTime, session_delays: ReportSessionDelays, status_counts: array<string, array{label: string, count: int}>, visits_by_doctor: list<array{doctor_id: int, doctor_name: string, visit_count: int}>, visits_by_branch: list<array{branch_id: int, branch_name: string, visit_count: int}>, top_treatments: list<array{treatment: string, visit_count: int}>, can_view_treatments: bool}
  */
 class BuildOperationalReport
 {
@@ -46,6 +49,7 @@ class BuildOperationalReport
             'timezone' => $timezone,
             'counts' => [...$this->appointmentCounts($appointments), ...$this->patientCounts($visits, $from)],
             'practice_time' => $this->practiceTime($appointments),
+            'session_delays' => $this->sessionDelays($appointments),
             'status_counts' => $this->statusCounts($appointments),
             'visits_by_doctor' => $this->visitsByDoctor($visits),
             'visits_by_branch' => $this->visitsByBranch($visits),
@@ -104,11 +108,36 @@ class BuildOperationalReport
             ->selectRaw('COUNT(CASE WHEN visits.started_at > appointment_sessions.ends_at THEN 1 END) AS after_hours_exams')->sole();
 
         return [
-            'average_exam_minutes' => $practice->average_exam_seconds === null
-                ? null
-                : (int) round((float) $practice->average_exam_seconds / self::SECONDS_PER_MINUTE, 0, PHP_ROUND_HALF_UP),
+            'average_exam_minutes' => $this->roundHalfUp($practice->average_exam_seconds, self::SECONDS_PER_MINUTE),
             'after_hours_exams' => (int) $practice->after_hours_exams,
         ];
+    }
+
+    /**
+     * Satu agregat atas riwayat jadwal mundur [D-527, D-769, D-770]: sesi dihitung sekali (`appointment_session_id` berbeda) bila pernah
+     * ditandai, juga bila tandanya kemudian diubah, dihapus, atau sesinya dibatalkan. Nilai tiap sesi = angka terbesar yang pernah dipasang
+     * (baris hapus tidak punya angka). Sesi dibatasi pada sesi milik pendaftaran terfilter, jadi rentang, filter, dan lingkup petugas sama
+     * dengan angka lain; alasan, catatan, dan pelaku tanda tidak dibaca.
+     *
+     * @param  Builder<Appointment>  $appointments
+     * @return ReportSessionDelays
+     */
+    private function sessionDelays(Builder $appointments): array
+    {
+        $largestPerSession = SessionDelayHistory::query()->select('appointment_session_id')->selectRaw('MAX(new_minutes) AS largest_minutes')
+            ->whereNotNull('new_minutes')
+            ->whereIn('appointment_session_id', (clone $appointments)->select('appointments.appointment_session_id'))
+            ->groupBy('appointment_session_id');
+        $delays = DB::query()->fromSub($largestPerSession, 'session_delay_peaks')
+            ->selectRaw('COUNT(*) AS marked_sessions')->selectRaw('AVG(largest_minutes) AS average_minutes')->sole();
+
+        return ['marked_sessions' => (int) $delays->marked_sessions, 'average_minutes' => $this->roundHalfUp($delays->average_minutes)];
+    }
+
+    /** Pembulatan bilangan bulat setengah ke atas yang dipakai semua rata-rata laporan; `null` tetap `null` (tanpa data). */
+    private function roundHalfUp(mixed $average, int $divisor = 1): ?int
+    {
+        return $average === null ? null : (int) round((float) $average / $divisor, 0, PHP_ROUND_HALF_UP);
     }
 
     /**
