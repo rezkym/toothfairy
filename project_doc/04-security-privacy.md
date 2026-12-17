@@ -195,7 +195,7 @@ Semua endpoint polling wajib login dan memakai pembatas `polling`, kecuali satu 
 
 Syarat "hanya membaca" dipenuhi: `SessionSummaryController` tidak menulis apa pun, jadi permintaan tamu tidak mengubah status atau versi antrean. Penandaan Terlambat hanya oleh scheduler tiap menit dan oleh endpoint yang wajib login. Aturan antrean di [05-queue](domains/05-queue/spec.md).
 
-Jadwal mundur sesi tampil kepada pasien dan layar umum hanya sebagai menit perkiraan; alasan dan nama pemasangnya tidak pernah tampil kepada pasien atau umum (aturan tampilan di [05-queue](domains/05-queue/spec.md) dan [04-booking](domains/04-booking/spec.md)). Server hanya mengirim `delay_minutes` ke kedua respons itu.
+Jadwal mundur sesi tampil kepada pasien dan pengunjung jadwal umum di website hanya sebagai menit perkiraan; alasan dan nama pemasangnya tidak pernah tampil kepada mereka (aturan tampilan di [05-queue](domains/05-queue/spec.md) dan [04-booking](domains/04-booking/spec.md)). Server hanya mengirim `delay_minutes` ke respons untuk pasien dan jadwal umum.
 
 ## Privasi
 

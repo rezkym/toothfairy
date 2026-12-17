@@ -80,7 +80,7 @@ Butir berikut sengaja belum dikerjakan. Tidak ada yang dimulai tanpa perintah us
 Berkas ini memiliki **status** tiap pekerjaan; **isi** tiap butir (apa yang dikerjakan, berkas, keputusan terkait) hanya ditulis di [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah) dan tidak disalin ke sini. Cara kerja per paket dan gelombang: [AGENTS.md](../AGENTS.md) §7 dan [05-code-style.md](05-code-style.md#75-branch-dan-alur-menuju-staging).
 
 - **No:** nomor tetap butir di 09. Butir yang dipecah memakai huruf (`PK-17a`), bagian paket WhatsApp memakai `PK-44.N`, dan butir yang satu pekerjaan dengan butir lain ditulis di kolom Pekerjaan sebagai "digabung dengan" atau "sama dengan"; keduanya punya gelombang dan paket yang sama.
-- **Gelombang:** urutan besar pengerjaan: G1 sampai G7, lalu butir terakhir. Satu nomor satu gelombang. Gelombang dimulai bila prasyarat keras dari gelombang sebelumnya sudah di `staging`. Butir yang prasyaratnya ada di gelombang yang sama baru dimulai setelah paket prasyarat itu masuk `pre-staging` ([05-code-style.md](05-code-style.md#75-branch-dan-alur-menuju-staging)).
+- **Gelombang:** urutan besar pengerjaan: G1 sampai G7, lalu butir terakhir. Tanda "—" berarti gelombangnya belum ditetapkan. Satu nomor satu gelombang. Gelombang dimulai bila prasyarat keras dari gelombang sebelumnya sudah di `staging`. Butir yang prasyaratnya ada di gelombang yang sama baru dimulai setelah paket prasyarat itu masuk `pre-staging` ([05-code-style.md](05-code-style.md#75-branch-dan-alur-menuju-staging)).
 - **Paket:** satu paket = satu mandor = satu branch. Paket gelombang 1 sampai 4 sudah ditetapkan; untuk gelombang 5 sampai 7 dan butir terakhir kolom ini diisi "ditetapkan sebelum gelombang dimulai". Orchestrator utama memutuskan pembagian paketnya dari kode terbaru dan melaporkannya ke user; PR status gelombang sebelumnya menuliskannya di kolom ini.
 - **Prasyarat keras:** nomor yang harus sudah selesai sebelum butir ini boleh dimulai; keterangan dalam kurung berarti hanya bagian itu yang menunggu. Tanda "—" berarti tidak ada. Hubungan yang hanya "sebaiknya lebih dulu" (berkas yang sama) tidak dicatat di sini dan dipakai saat menetapkan paket.
 - **Status:** `belum`, `di pre-staging`, atau `di staging`. Awalnya semua `belum`. PR paket mengubah barisnya menjadi `di pre-staging` (benar saat PR itu digabung). Sebelum PR `pre-staging` ke `staging` di akhir gelombang, satu PR kecil ke `pre-staging` oleh worker dokumen mengubah baris gelombang itu menjadi `di staging`, memperbarui "Nomor berikutnya" di [09-open-items.md](09-open-items.md) dan kolom Paket gelombang berikutnya. Keadaan sedang dikerjakan atau menunggu user hanya dilaporkan orchestrator utama ke user dan tidak ditulis di sini.
@@ -127,25 +127,25 @@ Urutan jalan gelombang 4 (paling banyak tiga mandor bersamaan): paket `G4-mundur
 | PK-28b | Notifikasi website dan daftar terdampak sesi batal (digabung dengan PK-27) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | di staging |
 | PK-28W | Pesan WhatsApp karena sesi dibatalkan | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.8, PK-44.9, PK-44.P | belum |
 | PK-29 | Kuota awal dan batas per cabang | Jadwal, sesi, dan pendaftaran | G2 | G2-cabang | — | di staging |
-| PK-30 | Jadwal mundur dan tampilannya | Jadwal, sesi, dan pendaftaran | G4 | G4-mundur | PK-15 (bagian batas menit sesi manual) | di pre-staging |
+| PK-30 | Jadwal mundur dan tampilannya | Jadwal, sesi, dan pendaftaran | G4 | G4-mundur | PK-15 (bagian batas menit sesi manual) | di staging |
 | PK-31 | Tidak ada pendaftaran aktif beririsan | Jadwal, sesi, dan pendaftaran | G2 | G2-antrean | — | di staging |
 | PK-32 | Alasan wajib saat pindah jadwal | Jadwal, sesi, dan pendaftaran | G2 | G2-antrean | — | di staging |
 | PK-33 | Aksi antrean hanya pada hari sesi (termasuk PK-37 bagian d) | Jadwal, sesi, dan pendaftaran | G2 | G2-antrean | — | di staging |
 | PK-34 | Satu pasien per dokter, tolak Panggil | Jadwal, sesi, dan pendaftaran | G2 | G2-antrean | — | di staging |
 | PK-35 | Tidak Hadir mengembalikan kuota seketika | Jadwal, sesi, dan pendaftaran | G2 | G2-antrean | — | di staging |
 | PK-36 | Ringkasan antrean publik hanya-baca | Jadwal, sesi, dan pendaftaran | G2 | G2-antrean | — | di staging |
-| PK-37 | Rumus Terlambat dan lewat jam praktik (bagian d ke PK-33, bagian e ke PK-38) | Jadwal, sesi, dan pendaftaran | G4 | G4-terlambat | PK-30 (bagian rumus Terlambat dan tampilan jadwal mundur), PK-33 (bagian tanda Melewati jam praktik) | di pre-staging |
+| PK-37 | Rumus Terlambat dan lewat jam praktik (bagian d ke PK-33, bagian e ke PK-38) | Jadwal, sesi, dan pendaftaran | G4 | G4-terlambat | PK-30 (bagian rumus Terlambat dan tampilan jadwal mundur), PK-33 (bagian tanda Melewati jam praktik) | di staging |
 | PK-38 | Pasien tersisa setelah sesi lewat (termasuk PK-37 bagian e) | Jadwal, sesi, dan pendaftaran | G3 | G3-jadwal | PK-33 | di staging |
-| PK-39 | Laporan empat angka keterlambatan | Jadwal, sesi, dan pendaftaran | G4 | G4-laporan | PK-30 (bagian dua angka jadwal mundur) | di pre-staging |
+| PK-39 | Laporan empat angka keterlambatan | Jadwal, sesi, dan pendaftaran | G4 | G4-laporan | PK-30 (bagian dua angka jadwal mundur) | di staging |
 | PK-40 | Penguncian optimistis simpanan klinis | Klinis dan odontogram | G6 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-41 | Test Browser tombol Spasi kalender | Klinis dan odontogram | G6 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-42 | Perbandingan riwayat satu gigi | Klinis dan odontogram | G6 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-43 | Tanda angka tindakan teks bebas | Klinis dan odontogram | G6 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-44.1 | Test balapan OTP (sama dengan PK-17a) | WhatsApp dan notifikasi | G3 | G3-pasien | PK-14 (bagian teks gagal dengan nomor) | di staging |
-| PK-44.2 | Database dan antrean service | WhatsApp dan notifikasi | G4 | G4-whatsapp | — | di pre-staging |
-| PK-44.3 | Multi-sesi service | WhatsApp dan notifikasi | G4 | G4-whatsapp | PK-44.2 | di pre-staging |
-| PK-44.4 | Kontrak endpoint dan callback HMAC | WhatsApp dan notifikasi | G4 | G4-whatsapp | PK-44.2 | di pre-staging |
-| PK-44.5 | Catatan pengiriman di Laravel | WhatsApp dan notifikasi | G4 | G4-whatsapp | PK-44.4 | di pre-staging |
+| PK-44.2 | Database dan antrean service | WhatsApp dan notifikasi | G4 | G4-whatsapp | — | di staging |
+| PK-44.3 | Multi-sesi service | WhatsApp dan notifikasi | G4 | G4-whatsapp | PK-44.2 | di staging |
+| PK-44.4 | Kontrak endpoint dan callback HMAC | WhatsApp dan notifikasi | G4 | G4-whatsapp | PK-44.2 | di staging |
+| PK-44.5 | Catatan pengiriman di Laravel | WhatsApp dan notifikasi | G4 | G4-whatsapp | PK-44.4 | di staging |
 | PK-44.6 | Alur OTP baru (sama dengan PK-17b) | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.2, PK-44.4, PK-44.5 | belum |
 | PK-44.7 | Kontak bantuan dan nomor kontak cabang (sama dengan PK-14) | WhatsApp dan notifikasi | G1 | G1-cabang | — | di staging |
 | PK-44.8 | Pengirim per cabang dan penerima | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.3, PK-44.4, PK-21 (bagian penerima anggota ber-HP) | belum |
@@ -155,7 +155,7 @@ Urutan jalan gelombang 4 (paling banyak tiga mandor bersamaan): paket `G4-mundur
 | PK-44.11 | Halaman Antrean pesan | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.4, PK-44.5, PK-44.10 | belum |
 | PK-44.12 | Peringatan sambungan lebih dari 3 menit | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.3, PK-44.4 (hanya bila deteksi memakai laporan status dari layanan) | belum |
 | PK-44.13 | Masa simpan Pengiriman WhatsApp | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.5 | belum |
-| PK-44.14 | Dokumen setup, env, dan compose | WhatsApp dan notifikasi | G4 | G4-whatsapp | PK-44.2 | di pre-staging |
+| PK-44.14 | Dokumen setup, env, dan compose | WhatsApp dan notifikasi | G4 | G4-whatsapp | PK-44.2 | di staging |
 | PK-45 | Pemberitahuan WhatsApp jadwal mundur (teks pesan satu pola dengan PK-44.9) | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-30, PK-44.8, PK-44.4 (PK-44.2 ikut), PK-44.9, PK-44.11, PK-14 | belum |
 | PK-46 | Hapus primitif paginasi tak terpakai (digabung dengan PK-47) | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-47 | Hapus varian Badge dan SidebarRail (digabung dengan PK-46) | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
@@ -174,12 +174,14 @@ Urutan jalan gelombang 4 (paling banyak tiga mandor bersamaan): paket `G4-mundur
 | PK-58 | Sesi wajib di dalam jam buka cabang | Jadwal, sesi, dan pendaftaran | G3 | G3-jadwal | PK-15 | di staging |
 | PK-59 | Urutan aria-describedby galat lalu bantuan di form delegasi dan isian kuota | Desain dan engineering | G2 | G2-cabang | — | di staging |
 | PK-60 | Policy persetujuan perubahan rekam medis memakai titik keputusan peran VisitPolicy | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-61 | Keterangan "Terakhir diubah" tabel kuota cabang pindah ke bawah nama cabang | Desain dan engineering | G4 | G4-laporan | — | di pre-staging |
+| PK-61 | Keterangan "Terakhir diubah" tabel kuota cabang pindah ke bawah nama cabang | Desain dan engineering | G4 | G4-laporan | — | di staging |
 | PK-62 | Urutan kunci basis data onboarding asisten disamakan dengan ubah toleransi dan ubah cabang dokter | Jadwal, sesi, dan pendaftaran | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-63 | Hubungan galat dan bantuan untuk pembaca layar di unggah berkas kunjungan dan form akses pengguna | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-64 | Periksa daftar lain berteks "Tampilkan selengkapnya" terhadap lebar kolom yang berubah | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-65 | Isian tanggal di formulir memakai pemilih tanggal kit | Desain dan engineering | G4 | G4-laporan | — | di pre-staging |
+| PK-65 | Isian tanggal di formulir memakai pemilih tanggal kit | Desain dan engineering | G4 | G4-laporan | — | di staging |
 | PK-66 | Urutan kunci basis data ganti nama Profil, ubah nomor HP, dan simpan jenis gigi disamakan | Jadwal, sesi, dan pendaftaran | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
+| PK-67 | Fungsi bantu `quotaOf()` kembar di dua berkas test digabung atau diberi nama berbeda | Desain dan engineering | — | — | — | belum |
+| PK-68 | Celah `ws` di layanan WhatsApp (lewat Baileys) diperbaiki | Keamanan dan konfigurasi | — | — | — | belum |
 
 ### Catatan butir
 

@@ -32,6 +32,7 @@ Berkas tambahan dari [07-environments.md](07-environments.md) (pola pemecahan be
 *Lokal, laptop baru maupun yang sudah dipakai* (MySQL lokal sudah berjalan, [07-environments.md](07-environments.md) §Lokal):
 
 ```bash
+npm --prefix whatsapp-service ci --ignore-scripts
 php artisan app:whatsapp-setup
 docker exec -i --env-file whatsapp-service/.env toothfairy-mysql sh -s -- toothfairy_whatsapp_testing < docker/mysql/whatsapp-database.sh
 npm --prefix whatsapp-service run start
@@ -68,6 +69,7 @@ secret=$(sed -n 's/^WHATSAPP_SERVICE_SECRET=//p' .env.staging)   # tidak ditampi
 sed -i.bak "s|^WHATSAPP_SERVICE_SECRET=.*|WHATSAPP_SERVICE_SECRET=${secret}|; s|^WHATSAPP_DB_PASSWORD=.*|WHATSAPP_DB_PASSWORD=$(openssl rand -hex 32)|" whatsapp-service/.env.staging
 rm whatsapp-service/.env.staging.bak; unset secret
 git pull --ff-only origin <branch yang dipasang>
+docker compose -f docker-compose.staging.yml up -d --wait mysql
 docker exec -i --env-file whatsapp-service/.env.staging toothfairy_staging-mysql-1 sh < docker/mysql/whatsapp-database.sh
 docker compose -f docker-compose.staging.yml up -d --build
 ```

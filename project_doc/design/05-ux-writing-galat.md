@@ -22,7 +22,7 @@ Halaman galat 403, 404, 419, 500, dan 503 merender satu halaman Inertia (`errors
 | 503 | Layanan sedang tidak tersedia | Layanan sedang dalam pemeliharaan. Coba lagi beberapa saat lagi. | `lang/id/errors.php:9` |
 
 - Aturan umum akses: tanpa izin atau peran = 403; data di luar lingkup (pengguna tidak berhak tahu keberadaannya) = 404. Kalimat 404 sama untuk alamat yang tidak ada dan data di luar lingkup, sehingga keberadaan data tidak bocor. Aturan otorisasinya: [../04-security-privacy.md](../04-security-privacy.md) §Otorisasi berlapis.
-- Respons JSON 419 tidak berubah (bukan halaman). Handler halaman galat hanya memproses status 403, 404, 419, 500, dan 503; permintaan JSON dan status lain (kode menyebut 405 sebagai contoh) tidak diubah (`bootstrap/app.php:47,52`), sehingga teks halaman untuk status itu tidak diatur di dokumen ini. `[VERIFIKASI]` status lain yang mungkin muncul, seperti 401 dan 429, dan bahasa halaman bawaannya: belum dicek.
+- Respons JSON 419 tidak berubah (bukan halaman). Handler halaman galat hanya memproses status 403, 404, 419, 500, dan 503; permintaan JSON dan status lain (kode menyebut 405 sebagai contoh) tidak diubah (`bootstrap/app.php:49,58`), sehingga teks halaman untuk status itu tidak diatur di dokumen ini. `[VERIFIKASI]` status lain yang mungkin muncul, seperti 401 dan 429, dan bahasa halaman bawaannya: belum dicek.
 - Test: `tests/Feature/Errors/ErrorPagesTest.php`, `resources/js/pages/errors/show.test.tsx`, `tests/Browser/ErrorPagesFlowTest.php`, `tests/Browser/ExpiredPageErrorTest.php`. Test mode pemeliharaan (503) memakai driver cache `array` per proses: [../06-testing.md](../06-testing.md) §Konvensi.
 
 ### 9.2 Galat global

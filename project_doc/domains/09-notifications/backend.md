@@ -20,7 +20,7 @@ Notifikasi in-app tidak punya route daftar dan tidak punya halaman sendiri. Daft
 Sumber: `routes/web.php:57-58`, `routes/polling.php:11,17-18`.
 
 - Parameter `{notification}` adalah string UUID, bukan route model binding. Pencarian lewat relasi pemilik di Action (§3) supaya UUID milik pengguna lain, UUID yang tidak ada, dan baris bertipe morph lain sama-sama menghasilkan 404 setelah gerbang global berjalan. Ini pengecualian dari aturan route model binding di [05-code-style.md](../../05-code-style.md) §Laravel.
-- Gerbang global grup `web`, urutan: `EnsurePasswordIsChanged`, `EnsureConsentIsCurrent`, `EnsureAssignmentOnboardingIsComplete` (`bootstrap/app.php:27-37`; letak dan urutan dijelaskan di [01-auth-account/backend.md](../01-auth-account/backend.md) §4 dan [02-access-organization/backend.md](../02-access-organization/backend.md) §4). Tidak ada pengecualian bagi route notifikasi.
+- Gerbang global grup `web`, urutan: `EnsurePasswordIsChanged`, `EnsureConsentIsCurrent`, `EnsureAssignmentOnboardingIsComplete` (`bootstrap/app.php:33-43`; letak dan urutan dijelaskan di [01-auth-account/backend.md](../01-auth-account/backend.md) §4 dan [02-access-organization/backend.md](../02-access-organization/backend.md) §4). Tidak ada pengecualian bagi route notifikasi.
 - Pemicu pemberitahuan WhatsApp tidak punya route di domain ini. Field konfirmasi kirim ikut route aksi yang sudah ada milik domain pemilik aksi ([spec.md](spec.md) §4.4). Route halaman WhatsApp dan route antrean pesan dimiliki [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §1.
 
 ## 2. FormRequest
