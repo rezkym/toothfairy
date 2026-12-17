@@ -97,7 +97,9 @@ Pengecualian pembungkus: tiga test memakai `Select` yang **membungkus** (sesi an
 
 ### Jam beku dan sesi
 
-Test kalender asisten membekukan jam ke 12.00 WIB pada tanggal WIB hari ini lewat `calFreezeClock()` (`tests/Browser/AssistantCalendarHelpers.php:56`, dipanggil di `beforeEach`); `session.lifetime` test 24 jam; jam browser tetap nyata. Selector `data-test` kalender (`calendar-frame`, `calendar-panel-*`, `calendar-count`); sesi dibuat pada hari lokal cabang WIB. Rincian: [08-assistant-calendar/tests.md](domains/08-assistant-calendar/tests.md) §3.
+Test kalender asisten membekukan jam ke 12.00 WIB pada tanggal WIB hari ini lewat `calFreezeClock()` (`tests/Browser/AssistantCalendarHelpers.php:56`, dipanggil di `beforeEach`); `session.lifetime` test 24 jam; jam browser tetap nyata. Data test Browser untuk sesi "hari ini" dibuat tanpa menyeberang tengah malam WIB (D-798): jam mulai tidak digeser dengan `addHours` dari `now()` ke hari berikutnya; dua sesi dokter yang sama dibuat pendek dan berurutan (tidak beririsan, dan sesi kedua mulai sebelum sekarang), bukan digeser jam ke depan. Selector `data-test` kalender (`calendar-frame`, `calendar-panel-*`, `calendar-count`); sesi dibuat pada hari lokal cabang WIB. Rincian: [08-assistant-calendar/tests.md](domains/08-assistant-calendar/tests.md) §3.
+
+Pola kedua membekukan tanggal peramban: `freezeBrowserDate()` (`tests/Browser/DateFieldHelpers.php:81`, skrip JS di baris 61) mengganti `Date` di halaman sehingga `new Date()` tanpa argumen dan `Date.now()` mengembalikan satu saat tetap. Dipanggil sesudah `refresh()` dan sebelum komponen yang membaca "hari ini" dirender, dan dipasangkan dengan `travelTo()` pada saat yang sama supaya batas `min` dan `max` dari server sejalan dengan "hari ini" di peramban. Saat yang dibekukan dipilih di bulan mendatang supaya cookie sesi tidak kedaluwarsa. Contoh pemakai: `tests/Browser/FormDateFieldFooterTest.php` (`travelTo()` di baris 234, `freezeBrowserDate()` di baris 244).
 
 ### Polling di Browser
 
@@ -115,3 +117,7 @@ Penanganan 419 (halaman kedaluwarsa) diuji Feature, Vitest, dan Browser (`tests/
 
 - Server uji Pest Browser belum memuat unggahan multi-berkas dengan benar: `LaravelHttpServer::parseMultipartBody` membiarkan `files[0]`/`files[1]` datar sehingga 422 pada `files` selalu terjadi. Multi-berkas dengan toast sukses dibuktikan Feature (`UploadMedicalFileTest`) dan urutan `files.N` oleh Vitest; unggah multi-berkas nyata dan galat per berkas masuk UAT. [VERIFIKASI] keadaan pada versi `pest-plugin-browser` terpasang belum diperiksa; dicatat di [OQ-133](09-open-items.md#oq-133) (lihat [06-testing.md](06-testing.md) §Strategi, Hal terbuka dan pekerjaan terpisah); vendor tidak diubah. Rincian: [06-clinical-records/tests.md](domains/06-clinical-records/tests.md) §3.
 - Pembantu Browser untuk drag kalender memakai properti privat Pest Browser (`$this->page`, `$this->guid`) dan awalan id `DndLiveRegion` dari `@dnd-kit`, karena Pest tidak membuka API mouse. Periksa ulang saat memperbarui `pest-plugin-browser` atau `@dnd-kit`. Vitest `calendar-grid-drag.test.tsx` memakai timer palsu (`advanceTimersByTime`, `advanceTimersByTimeAsync`) dan `user-event` + `waitFor`, tanpa jeda tetap. Rincian: [08-assistant-calendar/tests.md](domains/08-assistant-calendar/tests.md) §3.
+
+## Keputusan & alasan
+
+- D-798 — data test Browser untuk sesi hari ini dibuat tanpa menyeberang tengah malam WIB; alasan: test jadwal umum merah di CI setiap malam setelah 20.30 WIB.

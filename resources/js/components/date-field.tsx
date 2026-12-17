@@ -1,5 +1,5 @@
 import { CalendarDays, ChevronDown } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ClearDateButton } from '@/components/date-filter-popover';
 import { SingleDateCalendar } from '@/components/single-date-calendar';
@@ -18,6 +18,33 @@ export const EMPTY_DATE_LABEL = 'Pilih tanggal';
 
 /** Tahun paling awal dropdown tanggal lahir; tahun akhirnya tahun berjalan menurut zona field. */
 export const BIRTH_DATE_EARLIEST_YEAR = 1900;
+
+/** Jarak kalender dari tepi layar (design/04-components/05-overlays-feedback.md §5 Popover); di dalam sheet atau dialog, jarak bawah dihitung dari footer. */
+const POPOVER_EDGE_PADDING = 16;
+
+/**
+ * Jarak tabrakan bawah kalender di dalam sheet atau dialog: dari tepi bawah layar sampai tepi atas footer tombolnya
+ * (design/04-components/01-buttons-forms.md §9), sehingga kalender tidak menutupi "Simpan" dan "Kembali". Tanpa dialog atau tanpa
+ * footer, jaraknya sama dengan sisi lain.
+ */
+function bottomCollisionPadding(trigger: HTMLElement | null): number {
+    const footer = [
+        ...(trigger
+            ?.closest('[role="dialog"]')
+            ?.querySelectorAll(
+                '[data-slot="sheet-footer"], [data-slot="dialog-footer"], footer',
+            ) ?? []),
+    ].at(-1);
+
+    if (footer === undefined) {
+        return POPOVER_EDGE_PADDING;
+    }
+
+    return Math.max(
+        POPOVER_EDGE_PADDING,
+        window.innerHeight - footer.getBoundingClientRect().top,
+    );
+}
 
 type DateFieldProps = {
     /** Id tombol = kunci galat form (`FocusFirstError` mencarinya lewat `document.getElementById`). */
@@ -96,9 +123,34 @@ export function DateField({
 }: DateFieldProps) {
     const [open, setOpen] = useState(false);
     const [stored, setStored] = useState(defaultValue);
+    const [bottomPadding, setBottomPadding] = useState(POPOVER_EDGE_PADDING);
     const content = useRef<HTMLDivElement>(null);
+    const trigger = useRef<HTMLButtonElement>(null);
     const current = value ?? stored;
     const today = todayInZone(timeZone);
+
+    /** Letak footer dibaca saat kalender dibuka: sheet dan dialog bisa berbeda tinggi tiap kali. */
+    function changeOpen(next: boolean): void {
+        if (next) {
+            setBottomPadding(bottomCollisionPadding(trigger.current));
+        }
+
+        setOpen(next);
+    }
+
+    /** Layar berubah ukuran atau diputar saat kalender terbuka: batas bawah dihitung ulang, kalender tidak ditutup (bilah alamat ponsel juga memicu resize). */
+    useEffect(() => {
+        if (!open) {
+            return;
+        }
+
+        const recalculate = () =>
+            setBottomPadding(bottomCollisionPadding(trigger.current));
+
+        window.addEventListener('resize', recalculate);
+
+        return () => window.removeEventListener('resize', recalculate);
+    }, [open]);
 
     function apply(next: string): void {
         setOpen(false);
@@ -129,9 +181,10 @@ export function DateField({
             <Label id={`${id}-label`} htmlFor={id}>
                 {label}
             </Label>
-            <Popover open={open} onOpenChange={setOpen}>
+            <Popover open={open} onOpenChange={changeOpen}>
                 <PopoverTrigger asChild>
                     <Button
+                        ref={trigger}
                         id={id}
                         type="button"
                         variant="outline"
@@ -166,7 +219,12 @@ export function DateField({
                 <PopoverContent
                     ref={content}
                     align="start"
-                    collisionPadding={16}
+                    collisionPadding={{
+                        top: POPOVER_EDGE_PADDING,
+                        left: POPOVER_EDGE_PADDING,
+                        right: POPOVER_EDGE_PADDING,
+                        bottom: bottomPadding,
+                    }}
                     onOpenAutoFocus={focusDay}
                     data-test={testId ? `${testId}-popover` : undefined}
                     className="max-h-(--radix-popover-content-available-height) w-auto max-w-(--radix-popover-content-available-width) overflow-y-auto p-0"
