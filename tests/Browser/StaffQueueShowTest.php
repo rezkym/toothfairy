@@ -808,7 +808,7 @@ it('D-715, domains/05-queue/ui.md §2 dan §4, design/06-accessibility.md §Foku
         ->and($session->delay_set_by_user_id)->toBeNull();
 });
 
-it('D-715, design/03-layout-navigation.md §5 butir 4 dan §6, design/06-accessibility.md §Target sentuh, NFR-01 K1 (D-111): 390/768/1440 — dua tombol header satu baris, baris tanda dengan catatan 255 karakter dan dialog tanpa scroll mendatar, target sentuh sesuai lebar', function () {
+it('D-715, design/03-layout-navigation.md §5 butir 4 dan §6, design/06-accessibility.md §Target sentuh, NFR-01 K1 (D-111): 390/768/1440 — dua tombol header satu baris mulai 768px (bertumpuk di ponsel), baris tanda dengan catatan 255 karakter dan dialog tanpa scroll mendatar, target sentuh sesuai lebar', function () {
     $practice = queueFixture();
     $session = queueSession($practice);
     queueRow($session, AppointmentStatus::Registered, 1, 'Ani Lestari');
@@ -855,20 +855,22 @@ it('D-715, design/03-layout-navigation.md §5 butir 4 dan §6, design/06-accessi
         $touch = $width < 768 ? 44 : 40;
         $small = $width < 768 ? 44 : 32;
 
-        // Tanpa tanda: "Jadwal mundur" dan "Panggil berikutnya" satu baris, selebar blok di ponsel, tanpa teks terpotong.
+        // Tanpa tanda: satu baris mulai 768px ("Jadwal mundur" di kiri), bertumpuk selebar wadah di ponsel ("Panggil berikutnya" di atas), tanpa teks terpotong.
         queueClearDelay($session);
         $page = ($page ?? visit('/staff/queue'))->resize($width, $height)->refresh()->assertNoJavaScriptErrors()->assertPresent('@queue-delay-open');
         $m = $page->script($measure);
         expect($m['overflow'])->toBeFalse("lebar {$width}: tanpa scroll horizontal")
-            ->and(abs($m['open']['top'] - $m['callNext']['top']))->toBeLessThanOrEqual(1, "lebar {$width}: dua tombol satu baris")
             ->and(round($m['open']['height']))->toBe((float) $touch, "lebar {$width}: tinggi Jadwal mundur")
             ->and(round($m['callNext']['height']))->toBe((float) $touch, "lebar {$width}: tinggi Panggil berikutnya")
-            ->and($m['open']['right'])->toBeLessThanOrEqual($m['callNext']['left'] + 1, "lebar {$width}: urutan tampilan = urutan kode, Jadwal mundur di kiri")
             ->and($m['callNext']['right'])->toBeLessThanOrEqual($m['card']['right'] + 1, "lebar {$width}: di dalam kartu header");
         expect($page->script('() => [...document.querySelectorAll(\'[data-test="queue-delay-open"], [data-test="queue-call-next"]\')].filter((el) => el.scrollWidth > el.clientWidth + 1).length'))
             ->toBe(0, "lebar {$width}: teks tombol tidak terpotong");
         if ($width < 768) {
-            expect($m['callNext']['width'])->toBeGreaterThan($m['open']['width'], "lebar {$width}: Panggil berikutnya mengisi sisa lebar");
+            expect($m['callNext']['bottom'])->toBeLessThanOrEqual($m['open']['top'] + 1, "lebar {$width}: Panggil berikutnya di atas Jadwal mundur")
+                ->and(abs($m['callNext']['width'] - $m['open']['width']))->toBeLessThanOrEqual(1, "lebar {$width}: kedua tombol sama lebar");
+        } else {
+            expect(abs($m['open']['top'] - $m['callNext']['top']))->toBeLessThanOrEqual(1, "lebar {$width}: dua tombol satu baris")
+                ->and($m['open']['right'])->toBeLessThanOrEqual($m['callNext']['left'] + 1, "lebar {$width}: Jadwal mundur di kiri");
         }
 
         // Dengan tanda dan catatan "Lainnya" 255 karakter: baris tanda membungkus, tombol Ubah dan Hapus sesuai ukuran sentuh.
@@ -954,5 +956,45 @@ it('D-718, domains/05-queue/ui.md §2, design/06-accessibility.md §Nama aksesib
         $state = $page->script($describedBy);
         expect($state[0]['id'])->toBe('queue-delay-blocked-reason')->and($state[1]['id'])->toBe('queue-call-next-reason')
             ->and($page->script($slot)['fits'])->toBeTrue("lebar {$width}: dua kalimat tetap muat");
+    }
+});
+
+it('D-715, design/03-layout-navigation.md §5 butir 5, design/04-components/01-buttons-forms.md §11: ponsel 390px — kedua tombol bertumpuk selebar wadah dengan Panggil berikutnya di atas, keterangan di bawah keduanya; 768 dan 1440px satu baris dengan Jadwal mundur di kiri', function () {
+    $session = queueSession(queueFixture());
+    queueRow($session, AppointmentStatus::Registered, 1, 'Ani Lestari');
+    $measure = <<<'JS'
+        () => {
+            const rect = (selector) => document.querySelector(selector)?.getBoundingClientRect() ?? null;
+            const box = (selector) => { const r = rect(selector); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; };
+
+            return {
+                overflow: document.documentElement.scrollWidth > window.innerWidth,
+                open: box('[data-test="queue-delay-open"]'),
+                callNext: box('[data-test="queue-call-next"]'),
+                reason: box('[data-test="queue-call-next-reason"]'),
+                card: box('[data-test="queue-header"]'),
+                domOrder: document.querySelector('[data-test="queue-delay-open"]').compareDocumentPosition(document.querySelector('[data-test="queue-call-next"]')) === Node.DOCUMENT_POSITION_FOLLOWING,
+            };
+        }
+        JS;
+
+    $page = null;
+    foreach ([[390, 844], [768, 1024], [1440, 900]] as [$width, $height]) {
+        $page = ($page ?? visit('/staff/queue'))->resize($width, $height)->refresh()->assertNoJavaScriptErrors()->assertPresent('@queue-delay-open');
+        $m = $page->script($measure);
+        expect($m['overflow'])->toBeFalse("lebar {$width}: tanpa scroll horizontal")
+            ->and($m['domOrder'])->toBeTrue("lebar {$width}: urutan kode Jadwal mundur lalu Panggil berikutnya")
+            ->and($m['open']['height'])->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}: tinggi Jadwal mundur")
+            ->and($m['callNext']['height'])->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}: tinggi Panggil berikutnya")
+            ->and($m['reason']['top'])->toBeGreaterThanOrEqual(max($m['open']['bottom'], $m['callNext']['bottom']) - 1, "lebar {$width}: keterangan di bawah kedua tombol");
+        if ($width < 768) {
+            expect($m['callNext']['width'])->toBeGreaterThan(300, "lebar {$width}: Panggil berikutnya selebar wadah")
+                ->and(abs($m['callNext']['width'] - $m['open']['width']))->toBeLessThanOrEqual(1, "lebar {$width}: kedua tombol sama lebar")
+                ->and($m['callNext']['bottom'])->toBeLessThanOrEqual($m['open']['top'] + 1, "lebar {$width}: Panggil berikutnya di atas dan tidak bertumpang tindih")
+                ->and($m['callNext']['right'])->toBeLessThanOrEqual($m['card']['right'] + 1, "lebar {$width}: di dalam kartu header");
+        } else {
+            expect(abs($m['open']['top'] - $m['callNext']['top']))->toBeLessThanOrEqual(1, "lebar {$width}: satu baris")
+                ->and($m['open']['right'])->toBeLessThanOrEqual($m['callNext']['left'] + 1, "lebar {$width}: Jadwal mundur di kiri");
+        }
     }
 });

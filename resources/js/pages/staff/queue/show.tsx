@@ -392,8 +392,8 @@ export default function QueueShow({
                                 <NowServingNumber
                                     value={session.now_serving_number}
                                 />
-                                {/* Satu baris di semua lebar; urutan kode = urutan tampilan: aksi kedua di kiri tombol utama (design/03-layout-navigation.md §5 butir 4). */}
-                                <div className="flex w-full gap-2 md:w-auto">
+                                {/* Ponsel: bertumpuk selebar layar, "Panggil berikutnya" di atas (design/03-layout-navigation.md §5 butir 5; pola queue-reorder-panel.tsx); ≥768px satu baris, aksi kedua di kiri tombol utama (butir 4). Urutan kode: Jadwal mundur dulu. */}
+                                <div className="flex w-full flex-col-reverse gap-2 md:w-auto md:flex-row">
                                     {showDelayButton && delayForm !== null && (
                                         <Button
                                             type="button"
@@ -409,7 +409,7 @@ export default function QueueShow({
                                                     ? undefined
                                                     : 'queue-delay-blocked-reason'
                                             }
-                                            className="h-11 shrink-0 md:h-10"
+                                            className="h-11 w-full md:h-10 md:w-auto"
                                             onClick={() =>
                                                 openDelayDialog({
                                                     kind: 'save',
@@ -442,7 +442,7 @@ export default function QueueShow({
                                                   ? 'queue-call-next-reason'
                                                   : undefined
                                         }
-                                        className="h-11 flex-1 md:h-10 md:flex-none"
+                                        className="h-11 w-full md:h-10 md:w-auto"
                                         onClick={() =>
                                             post(
                                                 callNext.url(session.id),
