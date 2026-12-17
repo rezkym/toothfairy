@@ -48,12 +48,15 @@ export type SessionDelayReason =
  */
 export type QueueSessionDelay = {
     minutes: number;
-    reason: SessionDelayReason;
     reason_label: string;
-    note: string | null;
     set_by_name: string;
     set_at: string;
-};
+} &
+    // Aturan server (`SaveSessionDelayRequest`): catatan wajib untuk "Lainnya" dan dibuang untuk alasan lain.
+    (
+        | { reason: 'other'; note: string }
+        | { reason: Exclude<SessionDelayReason, 'other'>; note: null }
+    );
 
 /** Prop `session` (sesi terpilih, D-148). */
 export type QueueSession = SessionBase & {

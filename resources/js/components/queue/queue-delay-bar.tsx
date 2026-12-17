@@ -11,7 +11,7 @@ const DANGER_OUTLINE = 'text-danger-foreground hover:text-danger-foreground';
 /** "Lainnya" memuat catatan petugas; alasan lain cukup labelnya (domains/05-queue/ui.md §4). */
 function reasonText(delay: QueueSessionDelay): string {
     return delay.reason === 'other'
-        ? `${delay.reason_label}: ${delay.note ?? ''}`
+        ? `${delay.reason_label}: ${delay.note}`
         : delay.reason_label;
 }
 

@@ -270,7 +270,9 @@ export default function QueueShow({
                 ? ['queue-delay-edit', 'queue-delay-open']
                 : outcome === 'removed'
                   ? ['queue-delay-open']
-                  : [delayDialog?.trigger ?? ''];
+                  : delayDialog === null
+                    ? []
+                    : [delayDialog.trigger];
 
         for (const testId of [...candidates, 'queue-header-title']) {
             const element = document.querySelector<HTMLButtonElement>(
