@@ -216,6 +216,13 @@ describe('FollowUpSheet isian tanggal (PK-65b)', () => {
         renderSheet(staffFollowUp());
 
         expect(dateButton().textContent).toBe('18 Nov 2036');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+        expect(patch).toHaveBeenCalledWith(
+            '/staff/follow-ups/4',
+            expect.objectContaining({ due_on: '2036-11-18' }),
+            expect.anything(),
+        );
     });
 
     it('PK-65b: memilih hari mengirim Y-m-d yang sama dengan isian lama', () => {

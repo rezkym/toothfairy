@@ -12,18 +12,24 @@ import {
 import { ValidUntilField } from '@/components/delegations/delegation-form-fields';
 import { stubMatchMedia } from '@/hooks/stub-match-media';
 
+const pageState = vi.hoisted(() => ({
+    defaultMaxValidUntil: '2036-12-20T09:00:00.000000Z',
+    maxDelegationValidUntil: '2036-12-20T09:00:00.000000Z',
+}));
+
 vi.mock('@inertiajs/react', () => ({
     usePage: () => ({
         props: {
-            maxDelegationValidUntil: '2036-12-20T09:00:00.000000Z',
+            maxDelegationValidUntil: pageState.maxDelegationValidUntil,
             clinicTimezone: 'Asia/Jakarta',
         },
     }),
 }));
 
 beforeEach(() => {
+    pageState.maxDelegationValidUntil = pageState.defaultMaxValidUntil;
     stubMatchMedia();
-    // Rabu 2036-12-10 03.00 WIB: kalender terbuka di Desember 2036, bulan batas (2036-12-20).
+    // Rabu 2036-12-10 10.00 WIB (03.00 UTC): kalender terbuka di Desember 2036, bulan batas (2036-12-20).
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2036-12-10T03:00:00Z'));
     vi.stubGlobal(
@@ -37,6 +43,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    pageState.maxDelegationValidUntil = pageState.defaultMaxValidUntil;
     cleanup();
     vi.useRealTimers();
     vi.unstubAllGlobals();
@@ -238,6 +245,8 @@ describe('ValidUntilField tanggal dan jam (PK-65b)', () => {
     });
 
     it('PK-65b: tanpa pilihan cabang batas memakai zona klinik (Jakarta); jam tidak diberi batas', () => {
+        // 20 Des 23.30 WIB tetapi 21 Des 00.30 WITA: hanya zona Jakarta yang membuat 21 Desember nonaktif.
+        pageState.maxDelegationValidUntil = '2036-12-20T16:30:00.000000Z';
         render(<Controlled onChange={() => {}} timeZone={null} />);
 
         fireEvent.click(dateButton());
