@@ -281,3 +281,52 @@ it('domains/10-reports-audit/ui.md §2.1, design/03-layout-navigation.md §6, de
         }
     }
 });
+
+it('D-764, domains/10-reports-audit/ui.md §2.1, §6, K1: kelompok "Waktu praktik" di 390/768/1440 — di bawah dua kelompok lain, dua kartu sama tinggi satu baris, angka sama dengan Action, tanpa scroll horizontal dan tanpa teks terpotong', function () {
+    [$owner] = reportFixture();
+    $expected = reportExpected($owner)['practice_time'];
+    // Fixture: empat kunjungan selesai masing-masing 20 menit dan dimulai tepat pada jam mulai sesi, jadi tidak ada yang setelah jam praktik.
+    expect($expected)->toBe(['average_exam_minutes' => 20, 'after_hours_exams' => 0]);
+    $page = visit(REPORT_URL);
+
+    foreach ([390 => 844, 768 => 1024, 1440 => 900] as $width => $height) {
+        $page->resize($width, $height)->refresh()->assertNoJavaScriptErrors();
+        $page->assertSeeIn('#report-group-practice-time-title', 'Waktu praktik')
+            ->assertSeeIn('@report-time-average_exam_minutes-value', '20 menit')
+            ->assertSeeIn('@report-time-after_hours_exams-value', '0');
+
+        $box = $page->script(<<<'JS'
+            async () => {
+                await document.fonts.ready;
+                const rect = (element) => element.getBoundingClientRect();
+                const group = document.querySelector('[data-test="report-group-practice-time"]');
+                const cards = [...group.querySelectorAll('[data-test^="report-time-"]:not([data-test$="-value"])')];
+                const rects = cards.map(rect);
+                const otherGroups = ['report-group-registrations', 'report-group-patients']
+                    .map((id) => rect(document.querySelector(`[data-test="${id}"]`)));
+                const tables = [...document.querySelectorAll('[data-test="report-doctors"]')].map(rect);
+                return {
+                    overflow: document.documentElement.scrollWidth > window.innerWidth,
+                    labels: cards.map((card) => card.querySelector('p').textContent.trim()),
+                    cardTops: new Set(rects.map((r) => Math.round(r.top))).size,
+                    cardHeights: new Set(rects.map((r) => Math.round(r.height))).size,
+                    cardsInside: rects.every((r) => r.left >= 0 && r.right <= window.innerWidth),
+                    belowOtherGroups: otherGroups.every((r) => rect(group).top >= r.bottom - 1),
+                    aboveTables: tables.every((r) => rect(group).bottom <= r.top + 1),
+                    clipped: [...group.querySelectorAll('p')].filter((p) => p.scrollWidth > p.clientWidth).map((p) => p.textContent.trim()),
+                    valueLines: [...group.querySelectorAll('[data-test$="-value"]')].map((p) => Math.round(rect(p).height / parseFloat(getComputedStyle(p).lineHeight))),
+                };
+            }
+            JS);
+
+        expect($box['overflow'])->toBeFalse("lebar {$width}: scroll horizontal")
+            ->and($box['labels'])->toBe(['Rata-rata lama pemeriksaan', 'Diperiksa setelah jam praktik'], "lebar {$width}: label kartu")
+            ->and($box['cardTops'])->toBe(1, "lebar {$width}: dua kartu tidak satu baris")
+            ->and($box['cardHeights'])->toBe(1, "lebar {$width}: dua kartu tidak sama tinggi")
+            ->and($box['cardsInside'])->toBeTrue("lebar {$width}: kartu keluar layar")
+            ->and($box['belowOtherGroups'])->toBeTrue("lebar {$width}: kelompok tidak di bawah dua kelompok lain")
+            ->and($box['aboveTables'])->toBeTrue("lebar {$width}: kelompok tidak di atas tabel")
+            ->and($box['clipped'])->toBe([], "lebar {$width}: teks kartu terpotong")
+            ->and($box['valueLines'])->each->toBe(1, "lebar {$width}: angka kartu lebih dari satu baris");
+    }
+});

@@ -80,6 +80,7 @@ const FILLED: Props['report'] = {
         new_patients: 3,
         returning_patients: 1234,
     },
+    practice_time: { average_exam_minutes: 24, after_hours_exams: 1 },
     status_counts: {},
     visits_by_doctor: [
         { doctor_id: 2, doctor_name: 'drg. Rina Wijaya', visit_count: 4 },
@@ -106,6 +107,7 @@ const EMPTY: Props['report'] = {
         new_patients: 0,
         returning_patients: 0,
     },
+    practice_time: { average_exam_minutes: null, after_hours_exams: 0 },
     visits_by_doctor: [],
     visits_by_branch: [],
     top_treatments: [],
@@ -185,6 +187,82 @@ describe('staff/reports/index (domains/10-reports-audit/ui.md §2.1, D-210)', ()
             ['new_patients', 'Pasien baru', '3'],
             ['returning_patients', 'Kunjungan ulang', '1.234'],
         ]);
+    });
+
+    it('D-764: kelompok ketiga "Waktu praktik" di baris sendiri di bawah dua kelompok lain, dua kartu urut dengan label baku, "24 menit" dan "1"', () => {
+        renderPage();
+
+        expect(text('#report-group-practice-time-title')).toBe(
+            'Waktu praktik',
+        );
+
+        const group = document.querySelector(
+            '[data-test="report-group-practice-time"]',
+        ) as HTMLElement;
+        const registrations = document.querySelector(
+            '[data-test="report-group-registrations"]',
+        ) as HTMLElement;
+        const patients = document.querySelector(
+            '[data-test="report-group-patients"]',
+        ) as HTMLElement;
+
+        expect(group.getAttribute('aria-labelledby')).toBe(
+            'report-group-practice-time-title',
+        );
+        expect(group.parentElement).not.toBe(registrations.parentElement);
+        expect(
+            registrations.compareDocumentPosition(group) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(
+            patients.compareDocumentPosition(group) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(
+            group.querySelector('div.grid')?.classList.contains('md:grid-cols-4'),
+        ).toBe(true);
+        expect(
+            group.querySelector('[data-test^="report-count-"]'),
+        ).toBeNull();
+
+        const cards = [
+            ...group.querySelectorAll(
+                '[data-test^="report-time-"]:not([data-test$="-value"])',
+            ),
+        ].map((card) => [
+            (card as HTMLElement).dataset.test?.replace('report-time-', ''),
+            card.querySelector('p')?.textContent,
+            card.querySelector('[data-test$="-value"]')?.textContent,
+        ]);
+
+        expect(cards).toEqual([
+            ['average_exam_minutes', 'Rata-rata lama pemeriksaan', '24 menit'],
+            ['after_hours_exams', 'Diperiksa setelah jam praktik', '1'],
+        ]);
+    });
+
+    it('D-764: rata-rata null tampil "—" dan nol pemeriksaan setelah jam praktik tampil "0"; angka ≥ 1000 memakai pemisah ribuan id-ID', () => {
+        renderPage(EMPTY);
+
+        expect(text('[data-test="report-time-average_exam_minutes-value"]')).toBe(
+            '—',
+        );
+        expect(text('[data-test="report-time-after_hours_exams-value"]')).toBe(
+            '0',
+        );
+
+        cleanup();
+        renderPage({
+            ...FILLED,
+            practice_time: { average_exam_minutes: 1234, after_hours_exams: 1234 },
+        });
+
+        expect(text('[data-test="report-time-average_exam_minutes-value"]')).toBe(
+            '1.234 menit',
+        );
+        expect(text('[data-test="report-time-after_hours_exams-value"]')).toBe(
+            '1.234',
+        );
     });
 
     it('tabel dokter, cabang, dan tindakan: judul, catatan, kepala kolom, dan isi baris = props', () => {
