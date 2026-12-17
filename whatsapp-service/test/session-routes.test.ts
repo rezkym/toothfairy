@@ -17,11 +17,13 @@ import {
     call,
     callRawPath,
     json,
+    signRequest,
     startRouteServer,
 } from './support/http-client.ts';
 import type { TestServer } from './support/http-client.ts';
 
-// Harapan dari domains/12-whatsapp-service/backend.md §1 dan spec.md §4.10, D-743.
+// Harapan dari domains/12-whatsapp-service/backend.md §1 dan spec.md §4.1, §4.10,
+// D-743, D-751.
 // Registry palsu: perilaku registry nyata diuji di session-registry.test.ts.
 const T0 = Date.UTC(2026, 11, 18, 2, 0, 0);
 const QR = '2@string-qr-rahasia,kunci-publik,kunci-privat';
@@ -319,6 +321,86 @@ void describe('domains/12-whatsapp-service/spec.md §4.10: kunci sesi tidak sah'
         }
 
         assert.deepEqual(h.commands, []);
+    });
+});
+
+void describe('D-751, Contoh A: tanda tangan satu perintah tidak berlaku di perintah lain', () => {
+    void test('tanda tangan GET /internal/health ditolak di keempat rute sesi; sesi tetap utuh', async (t) => {
+        const h = await start(t);
+        const timestamp = String(Math.floor(T0 / 1000));
+        // Rute health masih rute lama: tanda tangannya bentuk lama atas body kosong.
+        const signature = signRequest(timestamp, Buffer.alloc(0), 'legacy');
+        const stolen = { timestamp, signature };
+
+        assert.equal(
+            (await call(h.server, 'GET', '/internal/health', stolen)).status,
+            200,
+            'pembanding: sah di rute health',
+        );
+
+        for (const [method, path] of [
+            ['DELETE', '/internal/sessions/main'],
+            ['POST', '/internal/sessions/main/reset'],
+            ['GET', '/internal/sessions'],
+            ['GET', '/internal/sessions/main/pairing-qr'],
+        ] as const) {
+            const response = await call(h.server, method, path, stolen);
+
+            assert.deepEqual(
+                [response.status, response.text],
+                [401, '{"error_code":"invalid_signature"}'],
+                `${method} ${path}`,
+            );
+        }
+
+        assert.deepEqual(h.commands, []);
+        assert.deepEqual([...h.sessions.keys()], ['main', 'branch:3']);
+        assert.equal(h.sessions.get('main')?.state, 'connected');
+    });
+
+    void test('bentuk lama ditolak di keempat rute sesi', async (t) => {
+        const h = await start(t);
+
+        for (const [method, path] of [
+            ['GET', '/internal/sessions'],
+            ['GET', '/internal/sessions/branch:3/pairing-qr'],
+            ['POST', '/internal/sessions/branch:3/reset'],
+            ['DELETE', '/internal/sessions/branch:3'],
+        ] as const) {
+            const response = await call(h.server, method, path, {
+                signedAs: 'legacy',
+            });
+
+            assert.equal(response.status, 401, `${method} ${path}`);
+        }
+
+        assert.deepEqual(h.commands, []);
+    });
+
+    void test('tanda tangan perintah untuk cabang 3 ditolak bila dipakai untuk nomor utama', async (t) => {
+        const h = await start(t);
+
+        for (const [method, suffix] of [
+            ['POST', '/reset'],
+            ['DELETE', ''],
+        ] as const) {
+            const response = await call(
+                h.server,
+                method,
+                `/internal/sessions/main${suffix}`,
+                {
+                    signedAs: {
+                        method,
+                        path: `/internal/sessions/branch:3${suffix}`,
+                    },
+                },
+            );
+
+            assert.equal(response.status, 401, `${method} ${suffix}`);
+        }
+
+        assert.deepEqual(h.commands, []);
+        assert.equal(h.sessions.get('main')?.state, 'connected');
     });
 });
 

@@ -11,7 +11,8 @@ import {
 } from './support/http-client.ts';
 
 // Harapan dari domains/12-whatsapp-service/backend.md §1 dan spec.md §4.1: urutan
-// 404, 405, 413, 401, lalu rute; jawaban no-store; galat tanpa nilai masukan.
+// 404, 405, 413, 401, lalu rute; jawaban no-store; galat tanpa nilai masukan;
+// D-751: bentuk tanda tangan ditentukan rute.
 const T0 = Date.UTC(2026, 11, 18, 2, 0, 0);
 const ID = '3f2b8c1e-6d4a-4b7e-9c10-2a5d7e8f9b01';
 const MAX_BODY_BYTES = 16 * 1024;
@@ -135,7 +136,14 @@ void describe('D-196: urutan pemeriksaan untuk rute dinamis', () => {
         for (const options of [
             { signed: false },
             { signature: 'a'.repeat(64) },
-            { signature: signRequest(String(now), empty, 'secret-lain') },
+            {
+                signature: signRequest(
+                    String(now),
+                    empty,
+                    { method: 'GET', path: `/internal/items/${ID}` },
+                    'secret-lain',
+                ),
+            },
             { timestamp: String(now - 301) },
             { timestamp: String(now + 301) },
         ]) {
@@ -177,5 +185,86 @@ void describe('D-196: urutan pemeriksaan untuk rute dinamis', () => {
 
         assert.equal(output.includes('/internal/items/{item_id}'), true);
         assert.equal(output.includes(ID), false);
+    });
+});
+
+void describe('D-751: bentuk tanda tangan ditentukan rute', () => {
+    const OTP_REQUEST = JSON.stringify({
+        request_id: ID,
+        phone: '6281234567890',
+        message: 'Kode pemulihan 482913.',
+    });
+
+    void test('empat rute lama: bentuk baru ditolak, bentuk lama tetap diterima', async (t) => {
+        const server = await startRouteServer(t, T0, () => probeRoutes([]));
+
+        for (const [method, path, body] of [
+            ['GET', '/internal/health', undefined],
+            ['GET', '/internal/pairing-qr', undefined],
+            ['POST', '/internal/pairing/reset', ''],
+            ['POST', '/internal/messages/send-otp', OTP_REQUEST],
+        ] as const) {
+            const scoped = await call(server, method, path, { body });
+            const legacy = await call(server, method, path, {
+                body,
+                signedAs: 'legacy',
+            });
+
+            assert.deepEqual(
+                [scoped.status, scoped.text],
+                [401, '{"error_code":"invalid_signature"}'],
+                `${method} ${path} bentuk baru`,
+            );
+            assert.equal(legacy.status, 200, `${method} ${path} bentuk lama`);
+        }
+
+        assert.equal(server.sent.length, 1, 'OTP terkirim sekali');
+    });
+
+    void test('rute baru: bentuk lama, metode lain, jalur lain, atau query lain ditolak', async (t) => {
+        const calls: Record<string, string>[] = [];
+        const server = await startRouteServer(t, T0, () => probeRoutes(calls));
+        const item = `/internal/items/${ID}`;
+
+        for (const [path, signedAs] of [
+            [item, 'legacy'],
+            [item, { method: 'POST', path: item }],
+            [item, { method: 'GET', path: '/internal/items/lain' }],
+            [`${item}?x=1`, { method: 'GET', path: item }],
+            [`${item}?x=2`, { method: 'GET', path: `${item}?x=1` }],
+            [item, { method: 'GET', path: `${item}?x=1` }],
+        ] as const) {
+            const response = await call(server, 'GET', path, { signedAs });
+
+            assert.deepEqual(
+                [response.status, response.text],
+                [401, '{"error_code":"invalid_signature"}'],
+                `${path} ${JSON.stringify(signedAs)}`,
+            );
+        }
+
+        assert.deepEqual(calls, [], 'rute tidak dijalankan');
+        assert.equal(
+            (await call(server, 'GET', `${item}?x=1`)).status,
+            200,
+            'pembanding: jalur dengan query yang sama diterima',
+        );
+    });
+
+    void test('jalur ter-encode ditandatangani persis seperti dikirim', async (t) => {
+        const calls: Record<string, string>[] = [];
+        const server = await startRouteServer(t, T0, () => probeRoutes(calls));
+        const sent = '/internal/items/branch%3A3';
+
+        const decoded = await call(server, 'GET', sent, {
+            signedAs: { method: 'GET', path: '/internal/items/branch:3' },
+        });
+        const exact = await call(server, 'GET', sent, {
+            signedAs: { method: 'GET', path: sent },
+        });
+
+        assert.equal(decoded.status, 401);
+        assert.equal(exact.status, 200);
+        assert.deepEqual(calls, [{ item_id: 'branch:3' }]);
     });
 });

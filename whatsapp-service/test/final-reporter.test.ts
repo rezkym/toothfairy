@@ -18,7 +18,7 @@ import {
 } from './support/test-database.ts';
 
 // Harapan dari domains/12-whatsapp-service/spec.md §4.14 (Contoh B), backend.md §1,
-// D-744, D-747, D-748. Database dan server penerima nyata di 127.0.0.1; jam disuntik.
+// D-744, D-747, D-748, D-751. Database dan server penerima nyata di 127.0.0.1; jam disuntik.
 // 18 Des 2026 09.00.00 WIB = 02.00.00 UTC.
 const T0 = Date.UTC(2026, 11, 18, 2, 0, 0);
 const SECOND = 1_000;
@@ -233,6 +233,20 @@ async function accepted(sender = SENDER, at = T0): Promise<string> {
     return requestId;
 }
 
+/** Pemeriksaan penerima: metode dan jalur mentah yang ia terima, rumus backend.md §1. */
+function receiverSignature(report: Received): string {
+    return createHmac('sha256', SECRET)
+        .update(
+            Buffer.concat([
+                Buffer.from(
+                    `${String(report.headers['x-timestamp'])}.${report.method}.${report.url}.`,
+                ),
+                report.rawBody,
+            ]),
+        )
+        .digest('hex');
+}
+
 const idsOf = (receiver: Receiver): unknown[] =>
     receiver.received.map((report) => report.body.request_id);
 
@@ -267,16 +281,24 @@ void describe('D-748: isi dan tanda tangan message.final', () => {
 
         const timestamp = String((T0 + 62 * SECOND) / 1000);
         assert.equal(report.headers['x-timestamp'], timestamp);
-        assert.equal(
+        assert.equal(report.headers['x-signature'], receiverSignature(report));
+    });
+
+    void test('D-751: alamat ber-query ditandatangani dengan query; fragmen tidak dikirim dan tidak ikut', async (t) => {
+        const receiver = await startReceiver(t);
+        await accepted();
+
+        startReporter(t, `${receiver.url}?sumber=layanan&x=1#bagian`);
+        await waitUntil(() => receiver.received.length > 0, 'laporan');
+
+        const report = receiver.received[0];
+        assert.ok(report);
+        assert.equal(report.url, `${PATH}?sumber=layanan&x=1`);
+        assert.equal(report.headers['x-signature'], receiverSignature(report));
+        assert.notEqual(
             report.headers['x-signature'],
-            createHmac('sha256', SECRET)
-                .update(
-                    Buffer.concat([
-                        Buffer.from(`${timestamp}.`),
-                        report.rawBody,
-                    ]),
-                )
-                .digest('hex'),
+            receiverSignature({ ...report, url: PATH }),
+            'jalur tanpa query tidak cocok',
         );
     });
 

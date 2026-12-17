@@ -429,6 +429,10 @@ export function createRequestHandler(
             signature: singleHeader(req, 'x-signature'),
             rawBody,
             nowSeconds: Math.floor(nowMs() / 1000),
+            // Rute baru: metode dan jalur mentah seperti diterima [D-751].
+            request: target.legacy
+                ? null
+                : { method: req.method ?? '', path: url },
         });
 
         if (!signed) {

@@ -8,7 +8,8 @@ import { createServer } from '../../src/server.ts';
 import type { WhatsappConnection } from '../../src/whatsapp-connection.ts';
 
 // Server nyata di 127.0.0.1 port 0 dengan koneksi WhatsApp palsu. Tanda tangan
-// dihitung sendiri di sini dari rumus domains/12-whatsapp-service/backend.md §1.
+// dihitung sendiri di sini dari rumus domains/12-whatsapp-service/backend.md §1:
+// rute baru mengikat metode dan jalur mentah, empat rute lama tidak.
 export const TEST_SECRET = 'rahasia-uji-rute';
 
 export type TestServer = {
@@ -77,13 +78,20 @@ export async function startRouteServer(
     return { baseUrl: `http://127.0.0.1:${port}`, port, clock, logs, sent };
 }
 
+/** Bentuk tanda tangan: metode dan jalur mentah (rute baru) atau bentuk lama. */
+export type SignedAs = { method: string; path: string } | 'legacy';
+
 export function signRequest(
     timestamp: string,
     rawBody: Buffer,
+    signedAs: SignedAs,
     key = TEST_SECRET,
 ): string {
+    const scope =
+        signedAs === 'legacy' ? '' : `${signedAs.method}.${signedAs.path}.`;
+
     return createHmac('sha256', key)
-        .update(Buffer.concat([Buffer.from(`${timestamp}.`), rawBody]))
+        .update(Buffer.concat([Buffer.from(`${timestamp}.${scope}`), rawBody]))
         .digest('hex');
 }
 
@@ -92,12 +100,15 @@ export type CallOptions = {
     signed?: boolean;
     timestamp?: string;
     signature?: string;
+    /** Bawaan: metode dan jalur permintaan ini persis seperti dikirim. */
+    signedAs?: SignedAs;
 };
 
 export type CallResult = { status: number; headers: Headers; text: string };
 
 function signedHeaders(
     server: TestServer,
+    request: { method: string; path: string },
     rawBody: Buffer,
     options: CallOptions,
 ): Record<string, string> {
@@ -110,7 +121,9 @@ function signedHeaders(
 
     return {
         'x-timestamp': timestamp,
-        'x-signature': options.signature ?? signRequest(timestamp, rawBody),
+        'x-signature':
+            options.signature ??
+            signRequest(timestamp, rawBody, options.signedAs ?? request),
     };
 }
 
@@ -123,7 +136,7 @@ export async function call(
     const rawBody = Buffer.from(options.body ?? '');
     const response = await fetch(`${server.baseUrl}${path}`, {
         method,
-        headers: signedHeaders(server, rawBody, options),
+        headers: signedHeaders(server, { method, path }, rawBody, options),
         ...(options.body === undefined ? {} : { body: rawBody }),
     });
 
@@ -151,7 +164,12 @@ export function callRawPath(
                 port: server.port,
                 method,
                 path,
-                headers: signedHeaders(server, Buffer.alloc(0), {}),
+                headers: signedHeaders(
+                    server,
+                    { method, path },
+                    Buffer.alloc(0),
+                    {},
+                ),
             },
             (res) => {
                 const chunks: Buffer[] = [];

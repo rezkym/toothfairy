@@ -71,6 +71,9 @@ export function createFinalReporter(deps: FinalReporterDeps): FinalReporter {
         pollIntervalMs = POLL_INTERVAL_MS,
     } = deps;
 
+    // Jalur dan query persis seperti dikirim fetch; fragmen tidak dikirim [D-751].
+    const { pathname, search } = new URL(url);
+    const signedRequest = { method: 'POST', path: `${pathname}${search}` };
     let started = false;
     let prepared = false;
     let stopping = false;
@@ -89,7 +92,12 @@ export function createFinalReporter(deps: FinalReporterDeps): FinalReporter {
                 headers: {
                     'content-type': 'application/json',
                     'x-timestamp': timestamp,
-                    'x-signature': createSignature(secret, timestamp, rawBody),
+                    'x-signature': createSignature(
+                        secret,
+                        timestamp,
+                        signedRequest,
+                        rawBody,
+                    ),
                 },
                 body: rawBody,
                 redirect: 'manual',

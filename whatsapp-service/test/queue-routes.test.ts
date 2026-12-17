@@ -7,7 +7,12 @@ import { createDatabasePool, ensureSchema } from '../src/database.ts';
 import { createMessageStore } from '../src/message-store.ts';
 import type { MessageStore } from '../src/message-store.ts';
 import { createQueueRoutes } from '../src/queue-routes.ts';
-import { call, json, startRouteServer } from './support/http-client.ts';
+import {
+    call,
+    json,
+    signRequest,
+    startRouteServer,
+} from './support/http-client.ts';
 import type { CallResult, TestServer } from './support/http-client.ts';
 import {
     deleteRowsOfSenders,
@@ -16,8 +21,8 @@ import {
     TEST_DATABASE,
 } from './support/test-database.ts';
 
-// Harapan dari domains/12-whatsapp-service/backend.md §1 dan spec.md §4.10, §4.13
-// (Contoh A, C, D), D-745, D-746. Store dan database nyata, jam disuntik.
+// Harapan dari domains/12-whatsapp-service/backend.md §1 dan spec.md §4.1, §4.10,
+// §4.13 (Contoh A, C, D), D-745, D-746, D-751. Store dan database nyata, jam disuntik.
 // 18 Des 2026 09.00.00 WIB = 02.00.00 UTC.
 const T0 = Date.UTC(2026, 11, 18, 2, 0, 0);
 const SECOND = 1_000;
@@ -532,11 +537,135 @@ void describe('D-740, Contoh D: database antrean mati', () => {
                     phone: PHONE,
                     message: OTP_BODY,
                 }),
+                signedAs: 'legacy',
             },
         );
 
         assert.equal(otp.status, 200);
         assert.deepEqual(h.server.sent, [{ phone: PHONE, message: OTP_BODY }]);
+    });
+});
+
+void describe('D-751: tanda tangan rute antrean terikat metode dan jalur', () => {
+    const rejected = (response: CallResult, label: string): void => {
+        assert.deepEqual(
+            [response.status, response.text],
+            [401, '{"error_code":"invalid_signature"}'],
+            label,
+        );
+    };
+
+    void test('tanda tangan GET /internal/health dan bentuk lama ditolak di keempat rute antrean; antrean tidak berubah', async (t) => {
+        const h = await start(t);
+        await enqueue(h);
+        await enqueue(h, { request_id: uuid(2) });
+        const before = (
+            await call(h.server, 'GET', `/internal/queue?sender=${BRANCH}`)
+        ).text;
+        const timestamp = String(Math.floor(T0 / 1000));
+        const health = {
+            timestamp,
+            signature: signRequest(timestamp, Buffer.alloc(0), 'legacy'),
+        };
+
+        assert.equal(
+            (await call(h.server, 'GET', '/internal/health', health)).status,
+            200,
+            'pembanding: sah di rute health',
+        );
+
+        for (const options of [health, { signedAs: 'legacy' as const }]) {
+            rejected(
+                await call(
+                    h.server,
+                    'GET',
+                    `/internal/messages/${uuid(1)}`,
+                    options,
+                ),
+                'status',
+            );
+            rejected(
+                await call(
+                    h.server,
+                    'GET',
+                    `/internal/queue?sender=${BRANCH}`,
+                    options,
+                ),
+                'daftar',
+            );
+            rejected(
+                await call(
+                    h.server,
+                    'POST',
+                    `/internal/messages/${uuid(2)}/send-now`,
+                    options,
+                ),
+                'kirim sekarang',
+            );
+        }
+
+        rejected(
+            await call(h.server, 'POST', '/internal/messages', {
+                body: payload({ request_id: uuid(3) }),
+                signedAs: 'legacy',
+            }),
+            'titip',
+        );
+
+        assert.equal(await countRows(), 2);
+        assert.equal(h.wakes.length, 2, 'dispatcher tidak dibangunkan lagi');
+        assert.equal(
+            (await call(h.server, 'GET', `/internal/queue?sender=${BRANCH}`))
+                .text,
+            before,
+        );
+    });
+
+    void test('Contoh B: tanda tangan daftar antrean nomor utama ditolak untuk cabang', async (t) => {
+        const h = await start(t);
+        await enqueue(h);
+        const mainQueue = {
+            method: 'GET',
+            path: '/internal/queue?sender=main',
+        };
+
+        rejected(
+            await call(h.server, 'GET', `/internal/queue?sender=${BRANCH}`, {
+                signedAs: mainQueue,
+            }),
+            'cabang',
+        );
+        assert.equal(
+            (
+                await call(h.server, 'GET', '/internal/queue?sender=main', {
+                    signedAs: mainQueue,
+                })
+            ).status,
+            200,
+            'pembanding: sah untuk nomor utama',
+        );
+    });
+
+    void test('tanda tangan kirim sekarang untuk satu pesan ditolak untuk pesan lain', async (t) => {
+        const h = await start(t);
+        await enqueue(h);
+        await enqueue(h, { request_id: uuid(2) });
+
+        rejected(
+            await call(
+                h.server,
+                'POST',
+                `/internal/messages/${uuid(2)}/send-now`,
+                {
+                    signedAs: {
+                        method: 'POST',
+                        path: `/internal/messages/${uuid(1)}/send-now`,
+                    },
+                },
+            ),
+            'pesan lain',
+        );
+        assert.equal(h.wakes.length, 2);
     });
 });
 
