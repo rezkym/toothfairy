@@ -169,6 +169,48 @@ it('D-768: tempel "2:30 PM" sungguhan di Chrome en-US tampil apa adanya, tidak m
     expect(AppointmentSession::query()->count())->toBe(0);
 });
 
+it('D-768: tempel "2:30 PM", urungkan, lalu ulangi sungguhan di Chrome en-US tetap "2:30 PM", tidak menjadi 02.30', function () {
+    // Urungkan dan ulangi datang sebagai `historyUndo` dan `historyRedo`, bukan ketikan: teks yang dikembalikan tidak boleh disaring menjadi jam lain.
+    test()->travelTo(CarbonImmutable::parse('2036-11-09 03:00:00', 'UTC'));
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $owner->doctor->update(['display_name' => 'drg. Heidi Mariska', 'late_after_minutes' => 15]);
+    $branch = Branch::factory()->withOpeningHours()->create(['name' => 'Cabang Cempaka', 'timezone' => 'Asia/Jakarta']);
+    DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
+    test()->actingAs($owner);
+
+    visit('/staff/sessions?date=2036-11-10')->withLocale('en-US')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
+        ->click('@add-session-button')->assertScript(FTI_SETTLED)
+        ->assertScript(FTI_CLIPBOARD_SOURCE, true)
+        ->keys('#clipboard-source', ['ControlOrMeta+A', 'ControlOrMeta+C'])
+        ->keys('#start_time', ['ControlOrMeta+V'])
+        ->assertValue('#start_time', '2:30 PM')
+        ->keys('#start_time', ['ControlOrMeta+Z'])
+        ->keys('#start_time', ['ControlOrMeta+Shift+Z'])
+        ->assertValue('#start_time', '2:30 PM')
+        ->assertNoJavaScriptErrors();
+});
+
+it('D-768: tempel "2:30 PM", pilih semua, Backspace, lalu urungkan sungguhan di Chrome en-US mengembalikan "2:30 PM", tidak menjadi 02.30', function () {
+    test()->travelTo(CarbonImmutable::parse('2036-11-09 03:00:00', 'UTC'));
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $owner->doctor->update(['display_name' => 'drg. Heidi Mariska', 'late_after_minutes' => 15]);
+    $branch = Branch::factory()->withOpeningHours()->create(['name' => 'Cabang Cempaka', 'timezone' => 'Asia/Jakarta']);
+    DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
+    test()->actingAs($owner);
+
+    visit('/staff/sessions?date=2036-11-10')->withLocale('en-US')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
+        ->click('@add-session-button')->assertScript(FTI_SETTLED)
+        ->assertScript(FTI_CLIPBOARD_SOURCE, true)
+        ->keys('#clipboard-source', ['ControlOrMeta+A', 'ControlOrMeta+C'])
+        ->keys('#start_time', ['ControlOrMeta+V'])
+        ->assertValue('#start_time', '2:30 PM')
+        ->keys('#start_time', ['ControlOrMeta+A', 'Backspace'])
+        ->assertValue('#start_time', '')
+        ->keys('#start_time', ['ControlOrMeta+Z'])
+        ->assertValue('#start_time', '2:30 PM')
+        ->assertNoJavaScriptErrors();
+});
+
 /** Seperti FTI_CLIPBOARD_SOURCE, tetapi satu baris tabel yang disalin: spasi di tepi dan baris baru di akhir ikut tersalin. */
 const FTI_CLIPBOARD_TABLE_CELL = '(() => { const source = document.createElement("textarea"); source.id = "clipboard-source"; source.value = " 14:30 \n"; document.querySelector(\'[role="dialog"]\').append(source); return true; })()';
 

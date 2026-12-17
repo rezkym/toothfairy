@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import {
     effectiveInputType,
-    hasNonTimeCharacters,
     toDisplay,
     toTyped,
     toValue,
@@ -154,21 +153,21 @@ describe('toTyped: menghapus seleksi (D-767)', () => {
 
 // D-768 (keputusan orchestrator 17 Des 2026 dalam aturan D-766): teks berhuruf yang masuk sekaligus atau yang menyunting teks berhuruf tidak
 // disaring menjadi jam lain. Harapan dari design/04-components/01-buttons-forms.md §9 (Isian tanggal dan jam di formulir), D-768.
-describe('hasNonTimeCharacters (D-768)', () => {
+describe('toTyped: karakter selain angka, titik, dan titik dua (D-768)', () => {
+    // Teks yang memuat karakter lain dipakai apa adanya bila teks semula juga begitu; teks tanpa karakter lain dirapikan.
     it.each([
-        ['2:30 PM', true],
-        ['14.30 pagi', true],
-        ['08.30 ', true],
-        ['14:30', false],
-        ['08.30', false],
-        ['830', false],
-        ['', false],
-    ])(
-        'teks "%s" memuat karakter selain angka, titik, dan titik dua: %s',
-        (text, expected) => {
-            expect(hasNonTimeCharacters(text)).toBe(expected);
-        },
-    );
+        ['2:30 PM', '2:30 PM'],
+        ['14.30 pagi', '14.30 pagi'],
+        ['08.30 ', '08.30 '],
+        ['14:30', '14.30'],
+        ['08.30', '08.30'],
+        ['830', '08.30'],
+        ['', ''],
+    ])('teks "%s" tampil "%s"', (text, shown) => {
+        expect(
+            toTyped(text, text.length, text, 'deleteContentBackward').text,
+        ).toBe(shown);
+    });
 });
 
 describe('toTyped: tempelan berhuruf (D-768)', () => {
@@ -285,16 +284,55 @@ describe('effectiveInputType (D-768)', () => {
         ['insertText', '09:00', 'insertFromPaste'],
         ['insertText', '1', 'insertText'],
         ['insertText', 'a', 'insertText'],
-        ['insertText', null, 'insertText'],
+        ['insertText', null, 'insertFromPaste'],
         ['insertFromPaste', '2:30 PM', 'insertFromPaste'],
         ['deleteContentBackward', null, 'deleteContentBackward'],
         ['', null, ''],
     ])(
         'jenis "%s" dengan data "%s" dibaca sebagai "%s"',
         (inputType, data, expected) => {
-            expect(effectiveInputType(inputType, data)).toBe(expected);
+            expect(effectiveInputType(inputType, data, '', '')).toBe(expected);
         },
     );
+
+    it.each([
+        ['insertCompositionText', '0', '0', '', 'insertText'],
+        ['insertCompositionText', '0830', '08.3', '08.', 'insertText'],
+        [
+            'insertCompositionText',
+            '02:30 PM',
+            '02:30 PM',
+            '',
+            'insertCompositionText',
+        ],
+        ['insertCompositionText', '08', '08', '08.', 'insertCompositionText'],
+        [
+            'insertCompositionText',
+            '08.',
+            '08.',
+            '08.30',
+            'insertCompositionText',
+        ],
+        ['historyUndo', null, '12:15 AM', '', 'historyUndo'],
+        ['historyRedo', null, '12:15 AM', '', 'historyRedo'],
+        ['insertFromYank', 'abc', 'abc', '', 'insertFromYank'],
+    ])(
+        'jenis "%s" dengan data "%s", teks baru "%s", dan teks semula "%s" dibaca sebagai "%s"',
+        (inputType, data, raw, previous, expected) => {
+            expect(effectiveInputType(inputType, data, raw, previous)).toBe(
+                expected,
+            );
+        },
+    );
+
+    it('satu karakter dihitung per code point: satu emoji adalah ketikan, dua code point bukan', () => {
+        expect(effectiveInputType('insertText', '😀', '😀', '')).toBe(
+            'insertText',
+        );
+        expect(effectiveInputType('insertText', '🇮🇩', '🇮🇩', '')).toBe(
+            'insertFromPaste',
+        );
+    });
 });
 
 describe('toTyped: batas empat angka ditegakkan di kode, bukan atribut maxLength (D-768)', () => {
@@ -326,7 +364,7 @@ describe('toTyped: batas empat angka ditegakkan di kode, bukan atribut maxLength
 
     it.each([
         ['14:30:00', 8, '14.30', 5],
-        ['14.30.00', 8, '14.30', 5],
+        ['14.30.00', 8, '14.30.00', 8],
         ['8:30:15', 7, '08.30', 5],
     ])(
         'tempelan jam dengan detik "%s" menjadi "%s"',
@@ -404,6 +442,192 @@ describe('toTyped: spasi di tepi teks sekaligus dibuang (D-768)', () => {
         expect(toTyped('08.30 ', 6, '08.30', 'insertText')).toEqual({
             text: '08.30',
             caret: 5,
+        });
+    });
+});
+
+// D-768, temuan peninjau 6: yang disaring hanya ketikan satu karakter; semua jenis ubahan lain adalah teks sekaligus. Harapan dari
+// design/04-components/01-buttons-forms.md §9 (Isian tanggal dan jam di formulir), D-768.
+describe('toTyped: jenis ubahan selain ketikan dan penghapusan adalah teks sekaligus (D-768)', () => {
+    it.each([
+        ['historyUndo'],
+        ['historyRedo'],
+        ['insertCompositionText'],
+        ['insertFromComposition'],
+        ['insertFromYank'],
+        ['jenisTakDikenal'],
+        [''],
+    ])('%s yang memuat huruf tampil apa adanya', (inputType) => {
+        for (const text of ['12:15 AM', '2:30 PM', '02:30 PM']) {
+            expect(toTyped(text, text.length, '', inputType)).toEqual({
+                text,
+                caret: text.length,
+            });
+        }
+    });
+
+    it.each([['historyUndo'], ['historyRedo']])(
+        '%s yang mengembalikan "08.30" tampil "08.30" dan keluar 08:30',
+        (inputType) => {
+            const { text } = toTyped('08.30', 5, '', inputType);
+
+            expect(text).toBe('08.30');
+            expect(toValue(text)).toBe('08:30');
+        },
+    );
+
+    it('insertText tanpa data atau berdata lebih dari satu karakter lewat effectiveInputType menjadi teks sekaligus yang tampil apa adanya', () => {
+        for (const data of [null, '02:30 PM']) {
+            const inputType = effectiveInputType(
+                'insertText',
+                data,
+                '02:30 PM',
+                '',
+            );
+
+            expect(toTyped('02:30 PM', 8, '', inputType)).toEqual({
+                text: '02:30 PM',
+                caret: 8,
+            });
+        }
+    });
+
+    it('komposisi karakter demi karakter "0", "8", "3", "0", "1" menjadi "08.30" dan angka kelima diabaikan', () => {
+        let text = '';
+
+        for (const character of ['0', '8', '3', '0', '1']) {
+            const raw = text + character;
+            const inputType = effectiveInputType(
+                'insertCompositionText',
+                raw,
+                raw,
+                text,
+            );
+
+            text = toTyped(raw, raw.length, text, inputType).text;
+        }
+
+        expect(text).toBe('08.30');
+        expect(toValue(text)).toBe('08:30');
+    });
+
+    it('komposisi karakter demi karakter "1", "a", "4" menjadi "14."', () => {
+        let text = '';
+
+        for (const character of ['1', 'a', '4']) {
+            const raw = text + character;
+            const inputType = effectiveInputType(
+                'insertCompositionText',
+                raw,
+                raw,
+                text,
+            );
+
+            text = toTyped(raw, raw.length, text, inputType).text;
+        }
+
+        expect(text).toBe('14.');
+    });
+});
+
+describe('toTyped: ketikan satu karakter yang ditolak mengembalikan teks dan kursor semula (D-768)', () => {
+    it.each([
+        ['08.30.', 6, '08.30', 5],
+        ['08.30:', 6, '08.30', 5],
+        ['08.:30', 4, '08.30', 3],
+    ])(
+        'pemisah kedua pada isian berisi empat angka (raw "%s", kursor %i, teks semula "%s") diabaikan, kursor kembali ke %i',
+        (raw, caret, previous, expectedCaret) => {
+            expect(toTyped(raw, caret, previous, 'insertText')).toEqual({
+                text: previous,
+                caret: expectedCaret,
+            });
+        },
+    );
+
+    it('mengetik "14:30:00" per karakter menghasilkan "14.30"', () => {
+        let text = '';
+        let caret = 0;
+
+        for (const character of '14:30:00') {
+            const raw = text.slice(0, caret) + character + text.slice(caret);
+
+            ({ text, caret } = toTyped(raw, caret + 1, text, 'insertText'));
+        }
+
+        expect(text).toBe('14.30');
+        expect(toValue(text)).toBe('14:30');
+    });
+
+    it.each([
+        ['08a.30', 3, '08.30', 2],
+        ['08 .30', 3, '08.30', 2],
+        ['08.30a', 6, '08.30', 5],
+        ['08-.30', 3, '08.30', 2],
+    ])(
+        'huruf, spasi, atau simbol yang tidak menggantikan seleksi (raw "%s", kursor %i, teks semula "%s") diabaikan, kursor kembali ke %i',
+        (raw, caret, previous, expectedCaret) => {
+            expect(toTyped(raw, caret, previous, 'insertText')).toEqual({
+                text: previous,
+                caret: expectedCaret,
+            });
+        },
+    );
+
+    it('huruf yang menggantikan seleksi tetap seperti sekarang: seleksi hilang dan huruf dibuang', () => {
+        expect(toTyped('8a', 2, '08.30', 'insertText')).toEqual({
+            text: '08.',
+            caret: 3,
+        });
+    });
+
+    it('isian yang sudah memuat huruf diperiksa lebih dulu: mengetik di teks itu dipakai apa adanya, bukan ditolak', () => {
+        expect(toTyped('2:30 PMx', 8, '2:30 PM', 'insertText')).toEqual({
+            text: '2:30 PMx',
+            caret: 8,
+        });
+        expect(toTyped('2:3a0 PM', 4, '2:30 PM', 'insertText')).toEqual({
+            text: '2:3a0 PM',
+            caret: 4,
+        });
+        expect(toTyped('2:30 PM.', 8, '2:30 PM', 'insertText')).toEqual({
+            text: '2:30 PM.',
+            caret: 8,
+        });
+    });
+});
+
+describe('toTyped: jam berdetik hanya dengan titik dua di kedua pemisah dan detik 00–59 (D-768)', () => {
+    it.each([
+        ['14:30:00', '14.30'],
+        ['8:30:15', '08.30'],
+        ['14:30:59', '14.30'],
+    ])('tempel "%s" menjadi "%s"', (raw, text) => {
+        expect(toTyped(raw, raw.length, '', 'insertFromPaste').text).toBe(text);
+    });
+
+    it.each([
+        ['17.12.36'],
+        ['14.30.00'],
+        ['14:30:75'],
+        ['14:30:60'],
+        ['14.30:00'],
+        ['14:30.00'],
+    ])('tempel "%s" tampil apa adanya dan bukan jam sah', (raw) => {
+        const { text } = toTyped(raw, raw.length, '', 'insertFromPaste');
+
+        expect(text).toBe(raw);
+        expect(toValue(text)).not.toMatch(/^\d\d:\d\d$/);
+    });
+
+    it('":15" ditempel di akhir "08.30" dan "14:" ditempel di depannya tampil apa adanya', () => {
+        expect(toTyped('08.30:15', 8, '08.30', 'insertFromPaste')).toEqual({
+            text: '08.30:15',
+            caret: 8,
+        });
+        expect(toTyped('14:08.30', 3, '08.30', 'insertFromPaste')).toEqual({
+            text: '14:08.30',
+            caret: 3,
         });
     });
 });

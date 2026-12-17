@@ -49,10 +49,12 @@ function edit(
 function typeAt(character: string, caret: number): void {
     const value = field().value;
 
+    // Peramban sungguhan mengirim karakter yang diketik sebagai `data` (D-768).
     edit(
         value.slice(0, caret) + character + value.slice(caret),
         caret + 1,
         'insertText',
+        character,
     );
 }
 
@@ -923,4 +925,194 @@ describe('TimeInput', () => {
         expect(field().value).toBe('08 14 .30');
         expect(onChange).toHaveBeenLastCalledWith('08 14 .30');
     });
+
+    // D-768, temuan peninjau 6: urungkan, ulangi, dan komposisi teks utuh adalah teks sekaligus, bukan ketikan.
+    it.each([['historyUndo'], ['historyRedo']])(
+        'D-768: %s yang mengembalikan "12:15 AM" tampil dan keluar apa adanya, tidak menjadi 12.15',
+        (inputType) => {
+            const onChange = vi.fn();
+            render(<Controlled onChange={onChange} />);
+
+            edit('12:15 AM', 8, inputType);
+
+            expect(field().value).toBe('12:15 AM');
+            expect(onChange).toHaveBeenLastCalledWith('12:15 AM');
+        },
+    );
+
+    it('D-768: tempel "2:30 PM", pilih semua, hapus, lalu urungkan mengembalikan "2:30 PM" apa adanya', () => {
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+        browserPaste('2:30 PM');
+        field().setSelectionRange(0, 7);
+        deleteSelection(0, 7);
+
+        expect(field().value).toBe('');
+
+        edit('2:30 PM', 7, 'historyUndo');
+
+        expect(field().value).toBe('2:30 PM');
+        expect(onChange).toHaveBeenLastCalledWith('2:30 PM');
+    });
+
+    it('D-768: historyUndo yang mengembalikan "08.30" tampil "08.30" dan keluar 08:30', () => {
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+
+        edit('08.30', 5, 'historyUndo');
+
+        expect(field().value).toBe('08.30');
+        expect(onChange).toHaveBeenLastCalledWith('08:30');
+    });
+
+    it.each([
+        ['insertCompositionText', '02:30 PM'],
+        ['insertText', '02:30 PM'],
+        ['jenisTakDikenal', '02:30 PM'],
+    ])(
+        'D-768: %s berisi "%s" ke isian kosong tampil dan keluar apa adanya',
+        (inputType, text) => {
+            const onChange = vi.fn();
+            render(<Controlled onChange={onChange} />);
+
+            edit(
+                text,
+                text.length,
+                inputType,
+                inputType === 'insertText' ? undefined : text,
+            );
+
+            expect(field().value).toBe(text);
+            expect(onChange).toHaveBeenLastCalledWith(text);
+        },
+    );
+
+    it('D-768: komposisi karakter demi karakter "0", "8", "3", "0", "1" menjadi "08.30" dan keluar 08:30', () => {
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+
+        for (const character of ['0', '8', '3', '0', '1']) {
+            const value = field().value;
+
+            edit(
+                value + character,
+                value.length + 1,
+                'insertCompositionText',
+                value + character,
+            );
+        }
+
+        expect(field().value).toBe('08.30');
+        expect(onChange).toHaveBeenLastCalledWith('08:30');
+    });
+
+    it('D-768: komposisi karakter demi karakter "1", "a", "4" menjadi "14."', () => {
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+
+        for (const character of ['1', 'a', '4']) {
+            const value = field().value;
+
+            edit(
+                value + character,
+                value.length + 1,
+                'insertCompositionText',
+                value + character,
+            );
+        }
+
+        expect(field().value).toBe('14.');
+        expect(onChange).toHaveBeenLastCalledWith('14.');
+    });
+
+    it.each([['.'], [':']])(
+        'D-768: "08.30|" lalu mengetik "%s" tidak mengubah teks, kursor, atau nilai',
+        (separator) => {
+            const onChange = vi.fn();
+            render(<Controlled onChange={onChange} />);
+            typedWithCaretAt('0830', 5);
+
+            typeAt(separator, 5);
+
+            expect(shown()).toBe('08.30|');
+            expect(onChange).toHaveBeenLastCalledWith('08:30');
+        },
+    );
+
+    it('D-768: mengetik "14:30:00" menghasilkan "14.30" dan nilai 14:30', () => {
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+
+        for (const character of '14:30:00') {
+            typeAt(character, field().selectionStart ?? field().value.length);
+        }
+
+        expect(field().value).toBe('14.30');
+        expect(onChange).toHaveBeenLastCalledWith('14:30');
+    });
+
+    it.each([['a'], [' ']])(
+        'D-768: "08|.30" lalu mengetik %j tidak mengubah teks dan kursor tetap di tempatnya',
+        (character) => {
+            const onChange = vi.fn();
+            render(<Controlled onChange={onChange} />);
+            typedWithCaretAt('0830', 2);
+
+            typeAt(character, 2);
+
+            expect(shown()).toBe('08|.30');
+            expect(onChange).toHaveBeenLastCalledWith('08:30');
+        },
+    );
+
+    it('D-768: mengetik di teks yang sudah memuat huruf dipakai apa adanya, bukan ditolak', () => {
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+        browserPaste('2:30 PM');
+
+        typeAt('x', 7);
+
+        expect(field().value).toBe('2:30 PMx');
+        expect(onChange).toHaveBeenLastCalledWith('2:30 PMx');
+    });
+
+    it('D-768: tempel "14:30:00" menjadi 14.30 dan nilai 14:30', () => {
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+
+        browserPaste('14:30:00');
+
+        expect(field().value).toBe('14.30');
+        expect(onChange).toHaveBeenLastCalledWith('14:30');
+    });
+
+    it.each([['17.12.36'], ['14.30.00'], ['14:30:75']])(
+        'D-768: tempel "%s" tampil dan keluar apa adanya',
+        (pasted) => {
+            const onChange = vi.fn();
+            render(<Controlled onChange={onChange} />);
+
+            browserPaste(pasted);
+
+            expect(field().value).toBe(pasted);
+            expect(onChange).toHaveBeenLastCalledWith(pasted);
+        },
+    );
+
+    it.each([
+        [':15', 5, '08.30:15'],
+        ['14:', 0, '14:08.30'],
+    ])(
+        'D-768: "08.30" lalu menempel "%s" di posisi %i tampil dan keluar apa adanya, bukan jam sah',
+        (pasted, position, expected) => {
+            const onChange = vi.fn();
+            render(<Controlled onChange={onChange} />);
+            typedWithCaretAt('0830', position);
+
+            browserPaste(pasted);
+
+            expect(field().value).toBe(expected);
+            expect(onChange).toHaveBeenLastCalledWith(expected);
+        },
+    );
 });
