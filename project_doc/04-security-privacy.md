@@ -129,13 +129,13 @@ Tiga middleware di grup `web` (`bootstrap/app.php`) berjalan berurutan setelah `
 
 Panggilan Laravel → service memakai header `X-Timestamp` dan `X-Signature` = heksadesimal HMAC-SHA256(`WHATSAPP_SERVICE_SECRET`, `timestamp + "." + rawBody`) atas byte mentah body. Service menolak selisih waktu lebih dari 300 detik, format timestamp atau tanda tangan yang tidak valid, dan membandingkan dengan `timingSafeEqual`. Semua penolakan memakai satu respons `401 {"error_code": "invalid_signature"}` agar penyebab tidak bocor (`whatsapp-service/src/signature.ts`, `server.ts`). Pemeriksaan berlaku untuk semua rute yang dikenal sebelum dispatch.
 
-Keadaan sekarang: HMAC satu arah (Laravel → service) dan empat rute: `POST /internal/messages/send-otp`, `GET /internal/health`, `GET /internal/pairing-qr`, `POST /internal/pairing/reset`. Aturan yang diputuskan:
+Keadaan sekarang: semua rute service (kirim OTP, status, pairing, antrean, dan sesi) memakai satu pemeriksa tanda tangan yang sama. Arah sebaliknya, service menandatangani laporan hasil ke aplikasi dengan secret dan rumus yang sama dan waktu baru tiap percobaan (`whatsapp-service/src/final-reporter.ts`); penerima yang memeriksanya di Laravel belum ada. Aturan yang diputuskan:
 
 - HMAC dua arah dengan secret yang sama: Laravel → service dan callback service → Laravel.
 - Akun database service hanya berhak pada database WhatsApp; kredensialnya hanya di berkas env service.
 - Port service tidak dipublikasikan ke luar jaringan internal.
 
-Dua aturan terakhir sudah diikuti (akun database lewat skrip, kredensial di berkas env service, port staging tidak dipublikasikan). HMAC dua arah belum; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Kontrak endpoint ada di [12-whatsapp-service](domains/12-whatsapp-service/spec.md).
+Dua aturan terakhir sudah diikuti (akun database lewat skrip, kredensial di berkas env service, port staging tidak dipublikasikan). HMAC dua arah baru lengkap di sisi service; penerima di Laravel belum ada. Pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Kontrak endpoint ada di [12-whatsapp-service](domains/12-whatsapp-service/spec.md).
 
 ### Aksi sensitif akun
 
@@ -243,7 +243,7 @@ Aturan tampilan privasi di layar: antrean publik tidak menampilkan identitas pas
 ### Privasi (WhatsApp)
 
 - Pesan pemberitahuan perubahan pendaftaran berisi nama pasien, jadwal, dokter, cabang, dan alasan yang diisi petugas. Tidak ada data klinis (keluhan, diagnosis, tindakan, catatan medis). Pesan dikirim lewat WhatsApp dari nomor klinik atau cabang. Alasan petugas ikut terkirim; kolom Alasan memberi petunjuk bahwa alasan ikut dikirim dan tidak boleh memuat keluhan atau hal medis. Teks persetujuan data tidak mengatur pengiriman ini ([Hal terbuka](#hal-terbuka)). Alur dan teks pesan di [09-notifications](domains/09-notifications/spec.md) dan [12-whatsapp-service](domains/12-whatsapp-service/spec.md).
-- Nomor tujuan tersamar di log service dan di layar daftar (`mask-phone`, contoh `6281****7890`); isi pesan tidak pernah masuk log. Catatan pengiriman tanpa isi pesan dan tanpa kode OTP.
+- Nomor tujuan tersamar di log service dan di layar daftar (`mask-phone`, contoh `6281****7890`); isi pesan tidak pernah masuk log. Nomor tujuan lengkap tersimpan di database service, juga setelah pesan selesai dan dilaporkan, sedangkan isi pesan dikosongkan; aplikasi hanya menyimpan nomor tersamar di catatan pengiriman, dan log tidak pernah memuat nomor lengkap. Laporan hasil dari service ke aplikasi memuat nomor lengkap lewat jaringan internal. Catatan pengiriman tanpa isi pesan dan tanpa kode OTP.
 - ID akun WhatsApp (JID) dan nama akun WhatsApp tidak masuk log teknis service maupun log aplikasi. Log service dijaga test (`whatsapp-service/test/whatsapp-connection.test.ts:799`, `whatsapp-service/test/server.test.ts:881`); bagian WhatsApp di website tidak menulis log teknis sendiri. Jejak aksi di halaman Audit log (kelompok `whatsapp`, aksi `reset_whatsapp_pairing`) hanya memuat `result`, `device_unlinked`, dan `error_code`, jadi juga tanpa JID atau nama akun WhatsApp; isi dan aturan audit itu milik [10-reports-audit/spec-audit-aksi.md](domains/10-reports-audit/spec-audit-aksi.md) §4.3.
 - Data akun pengirim (nomor dan nama akun WhatsApp) hanya ditampilkan di halaman WhatsApp admin, diambil dari service saat halaman dibuka, dan tidak disimpan website. Saat ini halaman itu hanya untuk Superadmin; rancangan tabel per cabang dan hak Admin cabangnya ada di [12-whatsapp-service/ui.md](domains/12-whatsapp-service/ui.md) §2 dan [12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md) §2. Riwayat akun WhatsApp tidak disimpan.
 - Nomor pengirim klinik boleh tampil penuh di halaman admin WhatsApp karena itu nomor klinik, bukan data pasien; halaman memakai `Cache-Control: no-store`, dan QR pairing (data URL) hanya ada di props halaman itu saat `needs_pairing`.
@@ -352,4 +352,4 @@ Kebijakan penghapusan data nyata ([OQ-10](09-open-items.md#oq-10)) tetap terbuka
 | Tinjauan privasi teks persetujuan: nama pasien, jadwal, dokter, cabang, dan alasan petugas dikirim lewat WhatsApp tetapi teks persetujuan tidak diubah | [OQ-161](09-open-items.md#oq-161) |
 | Telaah hukum dasar pemrosesan, hak pasien, prosedur insiden, dan risiko pihak ketiga (rujukan PDP dan Permenkes hanya baseline) | [OQ-18](09-open-items.md#oq-18) |
 | Risiko tulis ulang sesi login database pada permintaan paralel (ukur dulu, lalu putuskan) | [OQ-111](09-open-items.md#oq-111) |
-| Pekerjaan kode terpisah: baris "Pengiriman WhatsApp", HMAC dua arah, Admin cabang WhatsApp | [09-open-items](09-open-items.md#pekerjaan-kode-terpisah) |
+| Pekerjaan kode terpisah: baris "Pengiriman WhatsApp", penerima laporan service di Laravel (HMAC dua arah), Admin cabang WhatsApp | [09-open-items](09-open-items.md#pekerjaan-kode-terpisah) |

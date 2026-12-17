@@ -39,7 +39,7 @@ Database terpisah di server MySQL yang sama, satu per lingkungan, dengan akun da
 
 Kedua tabel dibuat service sendiri saat tersambung (`CREATE TABLE IF NOT EXISTS`, `ensureSchema` di `whatsapp-service/src/database.ts`), bukan migrasi Laravel. InnoDB, `utf8mb4_unicode_ci`. Bentuk persis dikunci `whatsapp-service/test/database.test.ts`. Semua waktu `datetime(3)` UTC, diisi dari jam service (bukan `NOW()` MySQL).
 
-Keadaan sekarang: antrean ada, teruji, dan dinyalakan proses service bersama pool database ([spec.md](spec.md) §4.13); yang belum ada hanya rute HTTP yang mengisinya, sehingga antrean belum menerima pesan dari aplikasi (pekerjaan terpisah, [spec.md](spec.md) §8).
+Keadaan sekarang: antrean ada, teruji, dinyalakan proses service bersama pool database ([spec.md](spec.md) §4.13), dan diisi lewat `POST /internal/messages`; aplikasi belum memanggil rute itu (pekerjaan terpisah, [spec.md](spec.md) §8).
 
 **`outbound_messages`**: satu baris per `request_id` (satu pesan).
 
@@ -73,7 +73,7 @@ Indeks: kunci primer `id`; unik `outbound_messages_request_id_unique (request_id
 | `sender` | varchar(40) | tidak | - | kunci primer; sama dengan `outbound_messages.sender` |
 | `next_send_at` | datetime(3) | tidak | - | waktu paling awal pesan berikutnya boleh diambil (kiriman terakhir + 4 dtk) |
 
-Tidak ada FK; isi database ini hanya pesan aktif dan jejak idempotensi, jadi ikut cadangan database biasa tanpa tambahan. Baris final tetap tersimpan (tanpa isi pesan) sebagai jejak idempotensi; pembersihannya belum ada.
+Tidak ada FK; isi database ini hanya pesan aktif, jejak idempotensi, status laporan, dan nomor tujuan (D-744), jadi ikut cadangan database biasa tanpa tambahan. Baris final tetap tersimpan (tanpa isi pesan) sebagai jejak idempotensi; pembersihannya belum ada.
 
 ### B. Rancangan disetujui: catatan pengiriman diperluas
 
@@ -118,7 +118,8 @@ Tidak ada FK; isi database ini hanya pesan aktif dan jejak idempotensi, jadi iku
 - `claimNext`: sebelum `next_send_at` tidak mengambil apa pun; OTP kedaluwarsa nomor itu ditutup dulu; lalu satu pesan `queued` dengan `scheduled_at` sudah tiba diambil `FOR UPDATE` dengan urutan `priority_rank` menurun, `promoted_at`, `scheduled_at`, `id`. Nomor tidak tersambung hanya mengambil OTP. Pesan menjadi `attempted`, `attempt` naik satu, dan hanya bila tersambung `next_send_at` = sekarang + 4 dtk.
 - `promote` ("Kirim sekarang", D-746): dalam satu transaksi `READ COMMITTED` yang lebih dulu mengunci baris `sender_slots` nomor itu, hanya baris `queued` yang diubah: `priority_rank` 1 (tetap 2 untuk OTP), `promoted_at` diisi bila masih null, `scheduled_at` = yang paling akhir dari sekarang dan `next_send_at`. `attempt` dan `first_scheduled_at` tidak berubah.
 - Daftar antrean satu nomor (`listWaiting`) dibaca tanpa kunci: `attempted` lebih dulu, lalu pesan yang jadwalnya sudah tiba pada giliran berikutnya (yang paling akhir dari sekarang dan `next_send_at`) memakai urutan `claimNext`, lalu sisanya menurut `scheduled_at`. Urutannya satu konstanta bersama (`TURN_ORDER` di `message-store.ts`).
-- `failWaiting(sender, nowMs)`: dalam satu transaksi `READ COMMITTED` yang lebih dulu mengunci baris `sender_slots` nomor itu (sama seperti `enqueue` dan `claimNext`), semua baris `queued` nomor itu dibaca `FOR UPDATE` urut `id` lalu diubah dalam satu `UPDATE` menjadi `failed`, `error_code` `session_deleted`, `body` null, `final_at` = sekarang. Hasilnya daftar pesan yang ditutup (tanpa isi) untuk log per pesan. Baris `attempted` dan baris nomor lain tidak berubah (`whatsapp-service/src/message-store.ts:314-345,482-485`).
+- Laporan hasil: `nextDueReport` membaca satu baris dengan `reported_at` null dan `report_due_at` yang sudah lewat, urut `report_due_at, id`, tanpa kunci (hanya satu pengirim laporan per service); `markReported` mengisi `reported_at`, `postponeReport` mengundurkan `report_due_at`, dan keduanya menambah `report_attempts`.
+- `failWaiting(sender, nowMs)`: dalam satu transaksi `READ COMMITTED` yang lebih dulu mengunci baris `sender_slots` nomor itu (sama seperti `enqueue` dan `claimNext`), semua baris `queued` nomor itu dibaca `FOR UPDATE` urut `id` lalu diubah dalam satu `UPDATE` menjadi `failed`, `error_code` `session_deleted`, `body` null, `final_at` = sekarang. Hasilnya daftar pesan yang ditutup (tanpa isi) untuk log per pesan. Baris `attempted` dan baris nomor lain tidak berubah (`failWaitingLocked` di `whatsapp-service/src/message-store.ts`).
 
 **B. Rancangan disetujui**
 - Penerimaan callback di Laravel idempoten; mekanisme (mis. unik pada kunci pesan dan percobaan) `[VERIFIKASI saat tiket]`.

@@ -99,10 +99,10 @@ Aturan paket:
 
 Keadaan sekarang di kode:
 
-- Service memegang banyak sesi WhatsApp dalam satu program: nomor utama `main` dan sesi cabang `branch:<id>`, satu folder `storage/auth/<kunci>/` dan satu socket per sesi. Aplikasi belum memakai sesi cabang: rute dan layar sesi belum ada.
+- Service memegang banyak sesi WhatsApp dalam satu program: nomor utama `main` dan sesi cabang `branch:<id>`, satu folder `storage/auth/<kunci>/` dan satu socket per sesi. Rute sesi sudah ada di service; aplikasi belum memanggilnya dan layarnya belum ada.
 - Idempotensi `request_id` rute `send-otp` disimpan di memori proses dan hilang saat service restart.
-- Kode antrean dengan database service sendiri (`mysql2` 3.26.6, variabel `WHATSAPP_DB_*`) sudah ada dan teruji, tetapi belum menerima pesan dari aplikasi.
-- Service memiliki empat rute (`POST /internal/messages/send-otp`, `GET /internal/health`, `GET /internal/pairing-qr`, `POST /internal/pairing/reset`). Tidak ada endpoint pemberitahuan.
+- Kode antrean dengan database service sendiri (`mysql2` 3.26.6, variabel `WHATSAPP_DB_*`) sudah ada dan teruji, dan diisi lewat `POST /internal/messages`; aplikasi belum memanggil rute itu. Hasil akhir tiap pesan dilaporkan service ke `POST /internal/whatsapp/events` ber-HMAC dan diulang sampai diterima; penerimanya di Laravel belum ada.
+- Rute service yang dipakai aplikasi: `POST /internal/messages/send-otp`, `GET /internal/health`, `GET /internal/pairing-qr`, `POST /internal/pairing/reset`. Daftar lengkap: [12-whatsapp-service/backend](domains/12-whatsapp-service/backend.md) §1.
 - Pengiriman OTP dan coba ulang dikendalikan sisi Laravel oleh `App\Jobs\SendPasswordResetOtp` (antrean `otp`, 3 percobaan, jeda 10 dan 30 detik); lihat [Queue](#queue).
 - Pemberitahuan perubahan pendaftaran hanya lewat kanal `database` (lonceng website).
 
