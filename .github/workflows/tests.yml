@@ -23,13 +23,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Pemeriksaan kode: tanpa MySQL. PHPStan hanya menganalisis kode (phpstan.neon
-  # tanpa path migrasi), Vitest dan test WhatsApp tidak memakai database, dan
-  # build/Wayfinder tidak membuka koneksi [VERIFIKASI: terbukti saat run].
+  # Pemeriksaan kode. MySQL hanya untuk test service WhatsApp (database antrean
+  # service sendiri, D-735). PHPStan hanya menganalisis kode (phpstan.neon tanpa
+  # path migrasi), Vitest tidak memakai database, dan build/Wayfinder tidak
+  # membuka koneksi [VERIFIKASI: terbukti saat run].
   cek:
     name: Pemeriksaan kode
     runs-on: ubuntu-latest
     timeout-minutes: 45
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          # Password uji ini BUKAN rahasia: hanya untuk container MySQL sementara
+          # di dalam run ini (tidak terbuka ke luar runner). Nilai yang sama ada
+          # di WHATSAPP_DB_PASSWORD pada langkah "Test service WhatsApp".
+          MYSQL_ROOT_PASSWORD: toothfairy-ci-test
+          MYSQL_DATABASE: toothfairy_whatsapp_testing
+          MYSQL_USER: toothfairy_whatsapp
+          MYSQL_PASSWORD: toothfairy-whatsapp-ci-test
+        ports:
+          - 3306:3306
+        # `mysqladmin ping` tetap berstatus 0 selama server hidup, termasuk saat
+        # akses ditolak, jadi tidak perlu menaruh password di opsi.
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
 
     steps:
       - name: Ambil kode
@@ -106,7 +128,15 @@ jobs:
       - name: Cek tipe service WhatsApp
         run: npm --prefix whatsapp-service run typecheck
 
+      # Akun service hanya berhak pada database testing-nya sendiri; test selalu
+      # memakai toothfairy_whatsapp_testing (whatsapp-service/test/support).
       - name: Test service WhatsApp
+        env:
+          WHATSAPP_DB_HOST: 127.0.0.1
+          WHATSAPP_DB_PORT: '3306'
+          WHATSAPP_DB_DATABASE: toothfairy_whatsapp_testing
+          WHATSAPP_DB_USERNAME: toothfairy_whatsapp
+          WHATSAPP_DB_PASSWORD: toothfairy-whatsapp-ci-test
         run: npm --prefix whatsapp-service test
 
   # Unit + Feature (paralel) lalu Concurrency (serial). Data junit run

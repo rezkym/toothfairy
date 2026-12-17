@@ -37,7 +37,7 @@ Format: `D-xx — alasan`. "Alasan tidak tertulis" berarti sumber keputusan tida
 - D-195 — Service WhatsApp: `package.json` bernama `toothfairy-whatsapp-service`, `private`, `type: module`, `engines.node >=24`, skrip `start` memakai `node --env-file-if-exists=.env src/server.ts` (tanpa `dotenv`); TypeScript dijalankan lewat type stripping Node dengan impor relatif berekstensi; alasan tidak tertulis.
 - DL-22 — Service TypeScript berjalan langsung di Node 24 dan memakai `node:http`, tanpa build dan framework tambahan.
 - D-36 (butir 6f) — Service memakai tipe Node untuk pengembangan dan `qrcode` untuk gambar QR pairing; alasan tidak tertulis.
-- D-483 — Paket npm penyambung MySQL untuk service WhatsApp disetujui (nama paket `mysql2` ditetapkan D-704; versi `[VERIFIKASI saat tiket]`); user memilih memberi service database sendiri.
+- D-483 — Paket npm penyambung MySQL untuk service WhatsApp disetujui (nama paket `mysql2` ditetapkan D-704; versi 3.26.6 dipin tepat); user memilih memberi service database sendiri.
 
 **Polling dan flash**
 

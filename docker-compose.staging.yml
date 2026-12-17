@@ -100,7 +100,11 @@ services:
             dockerfile: whatsapp-service/Dockerfile
         image: toothfairy-staging-whatsapp:local
         restart: unless-stopped
-        env_file: .env.staging
+        # Berkas env sendiri [D-739]: layanan yang tersambung ke internet tidak memegang sandi database aplikasi dan sandi root MySQL.
+        env_file: whatsapp-service/.env.staging
+        depends_on:
+            mysql:
+                condition: service_healthy
         environment:
             # 0.0.0.0 agar container app/queue bisa memanggil; port tidak dipublikasikan ke laptop [D-394].
             HOST: 0.0.0.0

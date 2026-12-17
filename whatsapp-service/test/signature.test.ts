@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { describe, test } from 'node:test';
 
-import { verifySignature } from '../src/signature.ts';
+import { createSignature, verifySignature } from '../src/signature.ts';
 
-// Harapan dihitung dari rumus domains/12-whatsapp-service/backend.md §1 [DL-23]:
-// hex HMAC-SHA256(secret, timestamp + "." + rawBody), toleransi 300 detik.
+// Harapan dihitung dari rumus domains/12-whatsapp-service/backend.md §1 [DL-23, D-751]:
+// bentuk lama hex HMAC-SHA256(secret, timestamp + "." + rawBody); bentuk baru
+// hex HMAC-SHA256(secret, timestamp + "." + METODE + "." + jalur + "." + rawBody);
+// toleransi 300 detik.
 const secret = 'rahasia-uji-bersama';
 const now = 1_800_000_000;
 
@@ -27,6 +29,7 @@ function check(
         signature: sign(secret, timestamp, rawBody),
         rawBody,
         nowSeconds: now,
+        request: null,
         ...overrides,
     });
 }
@@ -183,5 +186,150 @@ void describe('OPS-01, DL-23: format signature dan timestamp', () => {
                 `timestamp: ${JSON.stringify(timestamp)}`,
             );
         }
+    });
+});
+
+void describe('D-751: tanda tangan terikat metode dan jalur', () => {
+    const QUEUE_PATH = '/internal/queue?sender=branch:3';
+    const body = Buffer.from('{"a":1}');
+
+    function signScoped(method: string, path: string, rawBody = body): string {
+        return createHmac('sha256', secret)
+            .update(
+                Buffer.concat([
+                    Buffer.from(`${now}.${method}.${path}.`),
+                    rawBody,
+                ]),
+            )
+            .digest('hex');
+    }
+
+    function checkScoped(
+        signature: string,
+        request: { method: string; path: string } | null,
+        rawBody = body,
+    ): boolean {
+        return verifySignature({
+            secret,
+            timestamp: String(now),
+            signature,
+            rawBody,
+            nowSeconds: now,
+            request,
+        });
+    }
+
+    void test('vektor tetap: dihitung dengan openssl, dipakai ulang sisi Laravel', () => {
+        // printf '%s' '1800000000.GET./internal/queue?sender=branch:3.' |
+        //   openssl dgst -sha256 -hmac 'contoh-kunci-bersama'
+        const expected =
+            '5653c0e067aa880e97b02ec7fa56edcabfa00126e6e42c8b2bd5acbe8e9c125e';
+        const request = { method: 'GET', path: QUEUE_PATH };
+
+        assert.equal(
+            createSignature(
+                'contoh-kunci-bersama',
+                '1800000000',
+                request,
+                Buffer.alloc(0),
+            ),
+            expected,
+        );
+        assert.equal(
+            verifySignature({
+                secret: 'contoh-kunci-bersama',
+                timestamp: '1800000000',
+                signature: expected,
+                rawBody: Buffer.alloc(0),
+                nowSeconds: now,
+                request,
+            }),
+            true,
+        );
+    });
+
+    void test('pembuat: bentuk baru dari rumus, metode ditulis huruf besar; null = bentuk lama', () => {
+        const timestamp = String(now);
+
+        assert.equal(
+            createSignature(
+                secret,
+                timestamp,
+                { method: 'post', path: '/x' },
+                body,
+            ),
+            signScoped('POST', '/x'),
+        );
+        assert.equal(
+            createSignature(secret, timestamp, null, body),
+            sign(secret, timestamp, body),
+        );
+    });
+
+    void test('menerima bentuk baru untuk metode dan jalur yang sama persis', () => {
+        assert.equal(
+            checkScoped(signScoped('GET', QUEUE_PATH), {
+                method: 'GET',
+                path: QUEUE_PATH,
+            }),
+            true,
+        );
+    });
+
+    void test('bentuk lama ditolak di rute baru dan bentuk baru ditolak di rute lama', () => {
+        assert.equal(
+            checkScoped(sign(secret, String(now), body), {
+                method: 'POST',
+                path: '/internal/messages',
+            }),
+            false,
+        );
+        assert.equal(
+            checkScoped(
+                signScoped('POST', '/internal/messages/send-otp'),
+                null,
+            ),
+            false,
+        );
+    });
+
+    void test('metode lain, jalur lain, query lain, atau jalur ter-decode ditolak', () => {
+        const signature = signScoped(
+            'POST',
+            '/internal/sessions/branch%3A3/reset',
+        );
+
+        for (const request of [
+            { method: 'DELETE', path: '/internal/sessions/branch%3A3/reset' },
+            { method: 'POST', path: '/internal/sessions/main/reset' },
+            { method: 'POST', path: '/internal/sessions/branch:3/reset' },
+            { method: 'POST', path: '/internal/sessions/branch%3a3/reset' },
+            { method: 'POST', path: '/internal/sessions/branch%3A3/reset?x=1' },
+        ]) {
+            assert.equal(
+                checkScoped(signature, request),
+                false,
+                JSON.stringify(request),
+            );
+        }
+
+        assert.equal(
+            checkScoped(signScoped('GET', QUEUE_PATH), {
+                method: 'GET',
+                path: '/internal/queue?sender=main',
+            }),
+            false,
+            'Contoh B',
+        );
+    });
+
+    void test('pemeriksa tidak menormalkan metode', () => {
+        assert.equal(
+            checkScoped(signScoped('GET', QUEUE_PATH), {
+                method: 'get',
+                path: QUEUE_PATH,
+            }),
+            false,
+        );
     });
 });
