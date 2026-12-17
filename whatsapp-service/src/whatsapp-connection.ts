@@ -1,5 +1,5 @@
-import { chmodSync, mkdirSync, renameSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { chmodSync, mkdirSync, renameSync, rmSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 
 import makeWASocket, {
     DisconnectReason,
@@ -48,7 +48,14 @@ export interface WhatsappConnection {
     resetPairing(): Promise<PairingResetResult>;
 }
 
+/** `reopen` = langsung siapkan sesi baru (QR) setelah sesi lama dihapus (D-743). */
+export type DiscardOptions = { reopen: boolean };
+
 export type StartedConnection = WhatsappConnection & {
+    /** Waktu `open` terakhir sejak proses mulai; hanya di memori, hilang saat service dimulai ulang. */
+    getLastConnectedAt(): Date | null;
+    /** Hapus sesi (D-743): logout best-effort lalu hapus folder sesi; `ok: false` = folder gagal dihapus. */
+    discardSession(options: DiscardOptions): Promise<PairingResetResult>;
     stop(): Promise<void>;
 };
 
@@ -234,7 +241,19 @@ export function startWhatsappConnection(
     let generation = 0;
     let failures = 0;
     let stopped = false;
+    let lastConnectedAt: Date | null = null;
     let resetting: Promise<PairingResetResult> | null = null;
+    // Reset dan hapus sesi berjalan berurutan: tidak pernah dua socket hidup.
+    let lifecycle: Promise<void> = Promise.resolve();
+
+    const exclusive = (
+        work: () => Promise<PairingResetResult>,
+    ): Promise<PairingResetResult> => {
+        const run = lifecycle.then(work);
+        lifecycle = run.then(noop, noop);
+
+        return run;
+    };
 
     const setState = (next: ConnectionState): void => {
         if (next !== state) {
@@ -264,6 +283,8 @@ export function startWhatsappConnection(
 
     // Sesi lama dipindahkan, tidak dihapus: kredensial yang sudah ditolak
     // WhatsApp tidak berguna, tetapi keputusan membuangnya ada pada operator.
+    // Arsip di folder yang sama dengan folder sesi dan namanya memuat nama
+    // folder sesi (D-741), mis. storage/auth/branch:3-logged-out-<waktu>.
     const moveSessionAside = (): boolean => {
         const stamp = now()
             .toISOString()
@@ -273,7 +294,10 @@ export function startWhatsappConnection(
         try {
             renameSync(
                 authDir,
-                join(dirname(authDir), `auth-logged-out-${stamp}`),
+                join(
+                    dirname(authDir),
+                    `${basename(authDir)}-logged-out-${stamp}`,
+                ),
             );
             prepareAuthDirectory(authDir);
             log('warn', 'session_moved', {});
@@ -346,6 +370,7 @@ export function startWhatsappConnection(
             qr = null;
             failures = 0;
             account = accountFromUser(socket?.getUser());
+            lastConnectedAt = now();
             setState('connected');
         }
 
@@ -416,8 +441,18 @@ export function startWhatsappConnection(
         }
     };
 
-    const runPairingReset = async (): Promise<PairingResetResult> => {
-        const stateBefore = state;
+    const endSocket = async (current: WhatsappSocket | null): Promise<void> => {
+        try {
+            await current?.end();
+        } catch (error) {
+            log('error', 'socket_end_failed', {
+                error_class: errorClass(error),
+            });
+        }
+    };
+
+    /** Melepas socket aktif: event dan timer lama diabaikan, logout best-effort, socket ditutup. */
+    const releaseSocket = async (): Promise<boolean> => {
         const current = socket;
 
         // Event socket lama diabaikan mulai sekarang (mekanisme generation).
@@ -427,16 +462,16 @@ export function startWhatsappConnection(
         const deviceUnlinked =
             current === null ? false : await logoutBestEffort(current);
 
-        try {
-            await current?.end();
-        } catch (error) {
-            log('error', 'socket_end_failed', {
-                error_class: errorClass(error),
-            });
-        }
-
+        await endSocket(current);
         qr = null;
         account = null;
+
+        return deviceUnlinked;
+    };
+
+    const runPairingReset = async (): Promise<PairingResetResult> => {
+        const stateBefore = state;
+        const deviceUnlinked = await releaseSocket();
 
         if (!moveSessionAside()) {
             setState('disconnected');
@@ -460,6 +495,42 @@ export function startWhatsappConnection(
         return { ok: true, deviceUnlinked };
     };
 
+    // Hapus sesi bukan data medis: folder sesi aktif dihapus, arsip
+    // `*-logged-out-*` tidak disentuh (D-743).
+    const runDiscard = async (reopen: boolean): Promise<PairingResetResult> => {
+        const deviceUnlinked = await releaseSocket();
+
+        try {
+            rmSync(authDir, { recursive: true, force: true });
+
+            if (reopen) {
+                prepareAuthDirectory(authDir);
+            }
+        } catch (error) {
+            log('error', 'session_delete_failed', {
+                error_class: errorClass(error),
+            });
+            setState('disconnected');
+            scheduleReconnect();
+
+            return { ok: false };
+        }
+
+        log('info', 'session_removed', { device_unlinked: deviceUnlinked });
+
+        if (!reopen) {
+            stopped = true;
+            setState('disconnected');
+
+            return { ok: true, deviceUnlinked };
+        }
+
+        setState('needs_pairing');
+        void connect();
+
+        return { ok: true, deviceUnlinked };
+    };
+
     prepareAuthDirectory(authDir);
     void connect();
 
@@ -467,6 +538,7 @@ export function startWhatsappConnection(
         getState: () => state,
         getQr: () => qr,
         getAccount: () => account,
+        getLastConnectedAt: () => lastConnectedAt,
         sendText: async (phone, message) => {
             if (socket === null || state !== 'connected') {
                 throw new Error('whatsapp not connected');
@@ -481,25 +553,18 @@ export function startWhatsappConnection(
             }
 
             // Permintaan bersamaan berbagi satu reset.
-            resetting ??= runPairingReset().finally(() => {
+            resetting ??= exclusive(runPairingReset).finally(() => {
                 resetting = null;
             });
 
             return resetting;
         },
+        discardSession: ({ reopen }) => exclusive(() => runDiscard(reopen)),
         // Hanya menutup socket; tidak pernah logout (itu memutus tautan perangkat).
         stop: async () => {
             stopped = true;
             generation += 1;
-
-            try {
-                await socket?.end();
-            } catch (error) {
-                log('error', 'socket_end_failed', {
-                    error_class: errorClass(error),
-                });
-            }
-
+            await endSocket(socket);
             socket = null;
         },
     };
