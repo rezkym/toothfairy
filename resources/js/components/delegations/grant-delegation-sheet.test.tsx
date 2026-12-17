@@ -67,6 +67,9 @@ const BUDI: DelegationAssistantOption = {
 const onOpenChange = vi.fn();
 
 beforeEach(() => {
+    // PK-65b: jam dibekukan agar kalender tanggal "Berlaku sampai" terbuka di November 2026.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-10T03:00:00Z'));
     vi.stubGlobal('matchMedia', () => ({
         matches: false,
         addEventListener: () => {},
@@ -84,6 +87,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    vi.useRealTimers();
     cleanup();
     post.mockReset();
     onOpenChange.mockReset();
@@ -285,5 +289,41 @@ describe('GrantDelegationSheet (D-169, D-170, D-171)', () => {
         });
 
         expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+});
+
+describe('GrantDelegationSheet isian Berlaku sampai (PK-65b)', () => {
+    function dayButton(label: string): HTMLButtonElement {
+        return screen.getAllByRole('button', {
+            name: new RegExp(`(^|, )${label}(,|$)`),
+        })[0] as HTMLButtonElement;
+    }
+
+    it('PK-65b: tanggal terisi tetapi "Jam" kosong: valid_until terkirim kosong (server yang menolak)', () => {
+        renderSheet([SARI]);
+
+        fireEvent.click(screen.getByLabelText('Berlaku sampai'));
+        fireEvent.click(dayButton('20 November 2026'));
+        expect(screen.getByLabelText('Berlaku sampai').textContent).toBe(
+            '20 Nov 2026',
+        );
+        submit();
+
+        expect(post.mock.calls[0][1].valid_until).toBe('');
+    });
+
+    it('PK-65b: tanggal dan jam terisi: valid_until terkirim ber-offset zona cabang', () => {
+        renderSheet([SARI]);
+
+        fireEvent.click(screen.getByLabelText('Berlaku sampai'));
+        fireEvent.click(dayButton('20 November 2026'));
+        fireEvent.change(screen.getByLabelText('Jam'), {
+            target: { value: '17:00' },
+        });
+        submit();
+
+        expect(post.mock.calls[0][1].valid_until).toBe(
+            '2026-11-20T17:00:00+08:00',
+        );
     });
 });

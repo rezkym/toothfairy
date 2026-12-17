@@ -69,6 +69,9 @@ const CEMPAKA: DelegationDoctorOption = {
 const onOpenChange = vi.fn();
 
 beforeEach(() => {
+    // PK-65b: jam dibekukan agar kalender tanggal "Berlaku sampai" terbuka di November 2036.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2036-11-10T03:00:00Z'));
     vi.stubGlobal('matchMedia', () => ({
         matches: false,
         addEventListener: () => {},
@@ -86,6 +89,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    vi.useRealTimers();
     cleanup();
     post.mockReset();
     onOpenChange.mockReset();
@@ -309,5 +313,41 @@ describe('RequestDelegationSheet (D-172, D-173, D-174)', () => {
         });
 
         expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+});
+
+describe('RequestDelegationSheet isian Berlaku sampai (PK-65b)', () => {
+    function dayButton(label: string): HTMLButtonElement {
+        return screen.getAllByRole('button', {
+            name: new RegExp(`(^|, )${label}(,|$)`),
+        })[0] as HTMLButtonElement;
+    }
+
+    it('PK-65b: tanggal terisi tetapi "Jam" kosong: requested_valid_until terkirim kosong (server yang menolak)', () => {
+        renderSheet([MAKASSAR]);
+
+        fireEvent.click(screen.getByLabelText('Berlaku sampai'));
+        fireEvent.click(dayButton('20 November 2036'));
+        expect(screen.getByLabelText('Berlaku sampai').textContent).toBe(
+            '20 Nov 2036',
+        );
+        submit();
+
+        expect(post.mock.calls[0][1].requested_valid_until).toBe('');
+    });
+
+    it('PK-65b: tanggal dan jam terisi: requested_valid_until terkirim ber-offset zona cabang', () => {
+        renderSheet([MAKASSAR]);
+
+        fireEvent.click(screen.getByLabelText('Berlaku sampai'));
+        fireEvent.click(dayButton('20 November 2036'));
+        fireEvent.change(screen.getByLabelText('Jam'), {
+            target: { value: '17:00' },
+        });
+        submit();
+
+        expect(post.mock.calls[0][1].requested_valid_until).toBe(
+            '2036-11-20T17:00:00+08:00',
+        );
     });
 });
