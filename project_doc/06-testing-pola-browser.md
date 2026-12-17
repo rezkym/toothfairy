@@ -97,7 +97,7 @@ Pengecualian pembungkus: tiga test memakai `Select` yang **membungkus** (sesi an
 
 ### Jam beku dan sesi
 
-Test kalender asisten membekukan jam ke 12.00 WIB pada tanggal WIB hari ini lewat `calFreezeClock()` (`tests/Browser/AssistantCalendarHelpers.php:56`, dipanggil di `beforeEach`); `session.lifetime` test 24 jam; jam browser tetap nyata. Data test Browser untuk sesi "hari ini" dibuat tanpa menyeberang tengah malam WIB (D-798): jam mulai tidak digeser dengan `addHours` dari `now()` ke hari berikutnya; sesi tambahan dimulai beberapa menit setelah sesi pertama. Selector `data-test` kalender (`calendar-frame`, `calendar-panel-*`, `calendar-count`); sesi dibuat pada hari lokal cabang WIB. Rincian: [08-assistant-calendar/tests.md](domains/08-assistant-calendar/tests.md) §3.
+Test kalender asisten membekukan jam ke 12.00 WIB pada tanggal WIB hari ini lewat `calFreezeClock()` (`tests/Browser/AssistantCalendarHelpers.php:56`, dipanggil di `beforeEach`); `session.lifetime` test 24 jam; jam browser tetap nyata. Data test Browser untuk sesi "hari ini" dibuat tanpa menyeberang tengah malam WIB (D-798): jam mulai tidak digeser dengan `addHours` dari `now()` ke hari berikutnya; dua sesi dokter yang sama dibuat pendek dan berurutan (tidak beririsan, dan sesi kedua mulai sebelum sekarang), bukan digeser jam ke depan. Selector `data-test` kalender (`calendar-frame`, `calendar-panel-*`, `calendar-count`); sesi dibuat pada hari lokal cabang WIB. Rincian: [08-assistant-calendar/tests.md](domains/08-assistant-calendar/tests.md) §3.
 
 ### Polling di Browser
 
