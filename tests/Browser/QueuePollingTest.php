@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AppointmentStatus;
+use App\Enums\SessionDelayReason;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
@@ -352,4 +353,135 @@ it('NFR-01, design/02-design-tokens.md §11 [D-158]: kartu "Antrean hari ini" (B
                 ->toBeTrue("lebar {$width}, {$path}: angka di dalam kartu");
         }
     }
+});
+
+// Jadwal mundur (PK-30, D-715, D-716; domains/05-queue/ui.md §4 dan §5, domains/05-queue/spec.md §Jadwal mundur di antrean, 04-security-privacy.md §Privasi).
+const POLLING_DELAY_NOTE = 'Catatan internal rahasia petugas';
+
+/** Pasang tanda langsung di database seperti petugas lain; versi antrean naik supaya polling membawanya (domains/05-queue/backend.md §5). */
+function pollingMarkDelay(AppointmentSession $session, int $minutes = 40): void
+{
+    $session->forceFill([
+        'delay_minutes' => $minutes, 'delay_reason' => SessionDelayReason::Other, 'delay_note' => POLLING_DELAY_NOTE,
+        'delay_set_by_user_id' => User::factory()->create(['name' => 'Rina Pemasang'])->id, 'delay_set_at' => now(),
+    ])->save();
+    $session->increment('queue_version');
+}
+
+function pollingClearDelay(AppointmentSession $session): void
+{
+    $session->forceFill(array_fill_keys(AppointmentSession::DELAY_COLUMNS, null))->save();
+    $session->increment('queue_version');
+}
+
+it('D-715, domains/05-queue/ui.md §2 dan §5, design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis: tanda yang dipasang pengguna lain muncul lalu hilang tanpa memuat ulang; fokus tetap, tanpa live region, dan tidak menyisakan ruang kosong', function () {
+    $staff = User::factory()->doctor()->withCurrentConsent()->create();
+    test()->actingAs($staff);
+    $session = pollingSessionToday(pollingPractice($staff->doctor->id));
+    pollingRow($session, AppointmentStatus::Waiting, 1, 'Cici Rahma');
+    $budi = pollingRow($session, AppointmentStatus::Registered, 2, 'Budi Santoso');
+    $tableTop = '() => Math.round(document.querySelector(\'[data-test="queue-table"]\').getBoundingClientRect().top + scrollY)';
+
+    $page = visit('/staff/queue')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
+        ->assertPresent(POLLING_FRESH)->assertPresent('@queue-delay-open')->assertMissing('@queue-delay-bar');
+    $page->script(POLLING_MARK_SET);
+    $page->script("() => document.querySelector('[data-test=\"queue-menu-{$budi->id}\"]').focus()");
+    $expectedTop = $page->script($tableTop);
+    $scrollBefore = $page->script('() => scrollY');
+
+    // Siklus 1: pengguna lain memasang tanda.
+    pollingMarkDelay($session);
+    $page->assertSeeIn('@queue-delay-badge', 'Jadwal mundur sekitar 40 menit')
+        ->assertSeeIn('@queue-delay-reason', 'Lainnya: '.POLLING_DELAY_NOTE)
+        ->assertSeeIn('@queue-delay-set-by', 'Dipasang Rina Pemasang')
+        ->assertMissing('@queue-delay-open')
+        ->assertPresent('@queue-delay-edit')
+        ->assertScript(POLLING_MARK, 'tetap');
+    expect($page->script('() => document.activeElement.dataset.test'))->toBe("queue-menu-{$budi->id}")
+        ->and($page->script('() => scrollY'))->toBe($scrollBefore)
+        ->and($page->script('() => document.querySelectorAll("main [aria-live]").length'))->toBe(0);
+
+    // Siklus 2: pengguna lain menghapusnya; baris hilang dan tabel kembali ke tempat semula.
+    pollingClearDelay($session);
+    $page->assertMissing('@queue-delay-bar')->assertPresent('@queue-delay-open')
+        ->assertScript(POLLING_MARK, 'tetap')->assertNoJavaScriptErrors();
+    expect($page->script('() => document.activeElement.dataset.test'))->toBe("queue-menu-{$budi->id}")
+        ->and($page->script($tableTop))->toBe($expectedTop)
+        ->and($page->script('() => scrollY'))->toBe($scrollBefore);
+});
+
+it('D-715, D-158, domains/05-queue/ui.md §2: posisi tabel antrean tidak bergeser saat polling mengganti alasan "Panggil berikutnya" dan alasan "Jadwal mundur"; ruang keterangan memuat kedua alasan sekaligus (390/768/1440)', function () {
+    $staff = User::factory()->doctor()->withCurrentConsent()->create();
+    test()->actingAs($staff);
+    $session = pollingSessionToday(pollingPractice($staff->doctor->id));
+    $cici = pollingRow($session, AppointmentStatus::Waiting, 1, 'Cici Rahma');
+    $budi = pollingRow($session, AppointmentStatus::Registered, 2, 'Budi Santoso');
+    $tableTop = '() => Math.round(document.querySelector(\'[data-test="queue-table"]\').getBoundingClientRect().top + scrollY)';
+    // Baris teks alasan yang tampil dan tinggi ruang keterangan (kelas `min-h-[4lh]`): semua alasan harus muat di ruang itu.
+    $slot = <<<'JS'
+        () => {
+            const reasons = ['queue-call-next-reason', 'queue-delay-blocked-reason'].map((id) => document.querySelector('[data-test="' + id + '"]')).filter((el) => el !== null);
+            const lines = reasons.reduce((sum, el) => sum + Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)), 0);
+            const container = (reasons[0] ?? document.querySelector('[data-test="queue-call-next"]')).closest('div');
+
+            return { lines, fits: container.scrollHeight <= container.clientHeight + 1, reasons: reasons.length };
+        }
+        JS;
+    $page = visit('/staff/queue');
+
+    foreach ([390, 768, 1440] as $width) {
+        // Keadaan 1: Cici menunggu, tanpa alasan apa pun.
+        $cici->update(['status' => AppointmentStatus::Waiting]);
+        $budi->update(['status' => AppointmentStatus::Registered]);
+        $session->update(['current_appointment_id' => null]);
+        $session->increment('queue_version');
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent(POLLING_FRESH)
+            ->assertMissing('@queue-call-next-reason')->assertMissing('@queue-delay-blocked-reason');
+        $expected = $page->script($tableTop);
+
+        // Keadaan 2: Cici dipanggil → alasan "Panggil berikutnya".
+        pollingStartService($cici);
+        $page->assertPresent('@queue-call-next-reason');
+        expect($page->script($tableTop))->toBe($expected, "lebar {$width}: alasan Panggil berikutnya muncul");
+
+        // Keadaan 3: semua pasien selesai → alasan "Panggil berikutnya" berganti dan alasan "Jadwal mundur" muncul bersamaan.
+        $cici->update(['status' => AppointmentStatus::Completed]);
+        pollingSetStatus($budi, AppointmentStatus::Completed);
+        $session->update(['current_appointment_id' => null]);
+        $session->increment('queue_version');
+        $page->assertSeeIn('@queue-delay-blocked-reason', 'Belum ada pasien di sesi ini.');
+        $state = $page->script($slot);
+        expect($page->script($tableTop))->toBe($expected, "lebar {$width}: kedua alasan tampil")
+            ->and($state['fits'])->toBeTrue("lebar {$width}: ruang keterangan memuat kedua alasan")
+            ->and($state['lines'])->toBeLessThanOrEqual(4, "lebar {$width}: alasan paling banyak 4 baris ({$state['lines']} baris)");
+    }
+});
+
+it('D-524, D-703, D-716, 04-security-privacy.md §Privasi, domains/05-queue/ui.md §4: Beranda pasien menampilkan kalimat jadwal mundur lewat polling tanpa memuat ulang; alasan, catatan, dan nama pemasang tidak ada di halaman (satu nilai per pemeriksaan)', function () {
+    [, $child] = pollingPatientOwner();
+    $session = pollingSessionToday(pollingPractice());
+    $other = pollingRow($session, AppointmentStatus::InService, 4, 'Pasien Lain Rahasia');
+    $session->update(['current_appointment_id' => $other->id]);
+    $own = pollingRow($session, AppointmentStatus::Registered, 7, $child);
+    $card = "[data-test=\"queue-today-card-{$own->id}\"]";
+
+    $page = visit('/dashboard')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
+        ->assertPresent($card.' '.POLLING_FRESH)->assertMissing("@queue-today-delay-{$own->id}");
+    $page->script(POLLING_MARK_SET);
+
+    pollingMarkDelay($session);
+    $page->assertSeeIn("@queue-today-delay-{$own->id}", 'Pelayanan diperkirakan mundur sekitar 40 menit. Terima kasih atas kesabaran Anda.')
+        ->assertScript(POLLING_MARK, 'tetap')
+        ->assertSeeIn("@queue-today-serving-{$own->id}", '4');
+
+    // Alasan, catatan, nama pemasang, dan pasien lain tidak pernah sampai ke halaman pasien: satu nilai per asersi.
+    $page->assertDontSee('Lainnya')
+        ->assertDontSee(POLLING_DELAY_NOTE)
+        ->assertDontSee('Rina Pemasang')
+        ->assertDontSee('Dokter terlambat datang')
+        ->assertDontSee('Pasien Lain Rahasia');
+    expect($page->script("() => document.querySelector('[data-test=\"queue-today-delay-{$own->id}\"]').closest('[aria-live]')"))->toBeNull();
+
+    pollingClearDelay($session);
+    $page->assertMissing("@queue-today-delay-{$own->id}")->assertScript(POLLING_MARK, 'tetap');
 });
