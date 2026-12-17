@@ -1115,4 +1115,97 @@ describe('TimeInput', () => {
             expect(onChange).toHaveBeenLastCalledWith(expected);
         },
     );
+
+    // D-768, temuan peninjau 7: urungkan dan ulangi yang hanya angka tampil apa adanya; komposisi satu karakter harus teks lama ditambah satu
+    // karakter; emoji yang ditolak tidak menggeser kursor.
+    it.each([
+        ['historyUndo', '1414'],
+        ['historyRedo', '1414'],
+        ['historyRedo', '0808'],
+        ['historyUndo', '830'],
+        ['historyRedo', ' 1414'],
+    ])(
+        'D-768: %s yang mengembalikan "%s" tampil angka saja tanpa titik dan keluar bukan jam sah',
+        (inputType, restored) => {
+            const onChange = vi.fn();
+            render(<Controlled onChange={onChange} />);
+
+            edit(restored, restored.length, inputType);
+
+            expect(field().value).toBe(restored.trim());
+            expect(onChange).toHaveBeenLastCalledWith(restored.trim());
+        },
+    );
+
+    it('D-768: "14.30" diurungkan ke "1414" lalu diulang tidak membentuk 14.14', () => {
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+        typeChars('1430');
+        edit('', 0, 'deleteContentBackward');
+        edit('1414', 4, 'historyUndo');
+        edit('1414', 4, 'historyRedo');
+
+        expect(field().value).toBe('1414');
+        expect(onChange).toHaveBeenLastCalledWith('1414');
+    });
+
+    it.each([
+        ['historyUndo', '14:30', '14.30', '14:30'],
+        ['historyRedo', '08.30', '08.30', '08:30'],
+    ])(
+        'D-768: %s yang mengembalikan "%s" yang berpemisah tetap dirapikan menjadi "%s"',
+        (inputType, restored, shownText, value) => {
+            const onChange = vi.fn();
+            render(<Controlled onChange={onChange} />);
+
+            edit(restored, restored.length, inputType);
+
+            expect(field().value).toBe(shownText);
+            expect(onChange).toHaveBeenLastCalledWith(value);
+        },
+    );
+
+    it.each([['2:30PM'], ['14:30x']])(
+        'D-768: isian "08.30" diganti "%s" lewat komposisi tampil apa adanya, bukan tetap "08.30"',
+        (composed) => {
+            const onChange = vi.fn();
+            render(<Controlled onChange={onChange} />);
+            typedWithCaretAt('0830', 5);
+
+            edit(composed, composed.length, 'insertCompositionText', composed);
+
+            expect(field().value).toBe(composed);
+            expect(onChange).toHaveBeenLastCalledWith(composed);
+        },
+    );
+
+    it('D-768: komposisi karakter demi karakter "0", "8", "3", "0" menjadi "08.30" dan keluar 08:30', () => {
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+
+        for (const character of ['0', '8', '3', '0']) {
+            const value = field().value;
+
+            edit(
+                value + character,
+                value.length + 1,
+                'insertCompositionText',
+                value + character,
+            );
+        }
+
+        expect(field().value).toBe('08.30');
+        expect(onChange).toHaveBeenLastCalledWith('08:30');
+    });
+
+    it('D-768: "08|.30" lalu mengetik emoji tidak mengubah teks dan kursor tetap di depan titik', () => {
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+        typedWithCaretAt('0830', 2);
+
+        edit('08\u{1F600}.30', 4, 'insertText', '\u{1F600}');
+
+        expect(shown()).toBe('08|.30');
+        expect(onChange).toHaveBeenLastCalledWith('08:30');
+    });
 });

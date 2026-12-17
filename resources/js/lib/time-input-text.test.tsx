@@ -631,3 +631,124 @@ describe('toTyped: jam berdetik hanya dengan titik dua di kedua pemisah dan deti
         });
     });
 });
+
+// D-768, temuan peninjau 7: teks urungkan dan ulangi yang hanya angka tampil apa adanya (riwayat peramban bisa mengirim "1414" untuk "14.30");
+// komposisi hanya dianggap ketikan bila teks baru = teks lama + tepat satu karakter; emoji yang ditolak tidak menggeser kursor. Harapan dari
+// design/04-components/01-buttons-forms.md §9 (Isian tanggal dan jam di formulir), D-768.
+describe('toTyped: urungkan dan ulangi yang hanya angka tampil apa adanya (D-768)', () => {
+    it.each([['historyUndo'], ['historyRedo']])(
+        '%s: teks angka saja tidak diberi titik dan nol, dan bukan jam sah',
+        (inputType) => {
+            for (const [raw, caret, text, expectedCaret] of [
+                ['1414', 4, '1414', 4],
+                ['0808', 4, '0808', 4],
+                ['830', 3, '830', 3],
+                ['14', 2, '14', 2],
+                [' 1414', 5, '1414', 4],
+                ['1414\n', 5, '1414', 4],
+            ] as const) {
+                const typed = toTyped(raw, caret, '', inputType);
+
+                expect(typed).toEqual({ text, caret: expectedCaret });
+                expect(toValue(typed.text)).not.toMatch(/^\d\d:\d\d$/);
+            }
+        },
+    );
+
+    it.each([['historyUndo'], ['historyRedo']])(
+        '%s: teks berpemisah atau berhuruf tetap seperti sebelumnya ("08.30" tetap 08:30, "14:30" menjadi "14.30", "2:30 PM" apa adanya)',
+        (inputType) => {
+            expect(toTyped('08.30', 5, '', inputType)).toEqual({
+                text: '08.30',
+                caret: 5,
+            });
+            expect(toTyped('14:30', 5, '', inputType)).toEqual({
+                text: '14.30',
+                caret: 5,
+            });
+            expect(toTyped('2:30 PM', 7, '', inputType)).toEqual({
+                text: '2:30 PM',
+                caret: 7,
+            });
+            expect(toTyped('', 0, '14.30', inputType)).toEqual({
+                text: '',
+                caret: 0,
+            });
+        },
+    );
+
+    it('tempelan angka saja tetap dirapikan: "830" menjadi "08.30"', () => {
+        expect(toTyped('830', 3, '', 'insertFromPaste')).toEqual({
+            text: '08.30',
+            caret: 5,
+        });
+    });
+});
+
+describe('effectiveInputType: komposisi satu karakter harus teks lama ditambah tepat satu karakter (D-768)', () => {
+    it.each([
+        ['2:30PM', '08.30', 'insertCompositionText'],
+        ['14:30x', '08.30', 'insertCompositionText'],
+        ['08.31', '08.30', 'insertCompositionText'],
+        ['0830', '830', 'insertText'],
+        ['08.30', '0.30', 'insertText'],
+        ['08.3', '08.', 'insertText'],
+        ['0', '', 'insertText'],
+    ])(
+        'komposisi "%s" pada teks semula "%s" dibaca sebagai "%s"',
+        (raw, previous, expected) => {
+            expect(
+                effectiveInputType('insertCompositionText', raw, raw, previous),
+            ).toBe(expected);
+        },
+    );
+
+    it('komposisi "2:30PM" pada isian "08.30" tampil "2:30PM", bukan tetap "08.30"', () => {
+        const inputType = effectiveInputType(
+            'insertCompositionText',
+            '2:30PM',
+            '2:30PM',
+            '08.30',
+        );
+
+        expect(toTyped('2:30PM', 6, '08.30', inputType)).toEqual({
+            text: '2:30PM',
+            caret: 6,
+        });
+    });
+
+    it('komposisi karakter demi karakter "0", "8", "3", "0" menjadi "08.30"', () => {
+        let text = '';
+
+        for (const character of ['0', '8', '3', '0']) {
+            const raw = text + character;
+            const inputType = effectiveInputType(
+                'insertCompositionText',
+                raw,
+                raw,
+                text,
+            );
+
+            text = toTyped(raw, raw.length, text, inputType).text;
+        }
+
+        expect(text).toBe('08.30');
+    });
+});
+
+describe('toTyped: emoji yang ditolak mengembalikan kursor sepanjang emoji itu (D-768)', () => {
+    it.each([
+        ['08\u{1F600}.30', 4, 2],
+        ['\u{1F600}08.30', 2, 0],
+        ['08.3\u{1F600}0', 6, 4],
+        ['08.30\u{1F600}', 7, 5],
+    ])(
+        'emoji diketik (raw "%s", kursor %i) di "08.30": teks tetap dan kursor kembali ke %i',
+        (raw, caret, expectedCaret) => {
+            expect(toTyped(raw, caret, '08.30', 'insertText')).toEqual({
+                text: '08.30',
+                caret: expectedCaret,
+            });
+        },
+    );
+});

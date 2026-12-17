@@ -185,6 +185,7 @@ it('D-768: tempel "2:30 PM", urungkan, lalu ulangi sungguhan di Chrome en-US tet
         ->keys('#start_time', ['ControlOrMeta+V'])
         ->assertValue('#start_time', '2:30 PM')
         ->keys('#start_time', ['ControlOrMeta+Z'])
+        ->assertValue('#start_time', '')
         ->keys('#start_time', ['ControlOrMeta+Shift+Z'])
         ->assertValue('#start_time', '2:30 PM')
         ->assertNoJavaScriptErrors();
