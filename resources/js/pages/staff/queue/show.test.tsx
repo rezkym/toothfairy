@@ -423,7 +423,7 @@ describe('staff/queue/show — tombol Jadwal mundur (D-715)', () => {
         ).toBeTruthy();
     });
 
-    it('ruang keterangan cukup untuk tiga baris alasan "Panggil berikutnya" ditambah satu baris alasan jadwal mundur, supaya tabel tidak bergeser saat polling', () => {
+    it('ruang keterangan setinggi tiga baris, ukuran slot alasan "Panggil berikutnya" yang sudah ada (D-158), supaya tabel tidak bergeser saat polling', () => {
         render(
             <QueueShow
                 {...props(managed({ delay_blocked_reason: NO_PATIENTS }))}
@@ -432,7 +432,7 @@ describe('staff/queue/show — tombol Jadwal mundur (D-715)', () => {
 
         expect(
             byTest('queue-delay-blocked-reason')?.parentElement?.className,
-        ).toContain('min-h-[4lh]');
+        ).toContain('min-h-[3lh]');
     });
 
     it('alasan server yang sama dengan alasan "Panggil berikutnya" (mis. sesi Dibatalkan) tampil sekali dan ditautkan ke kedua tombol', () => {

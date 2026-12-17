@@ -417,7 +417,7 @@ it('D-715, D-158, domains/05-queue/ui.md §2: posisi tabel antrean tidak bergese
     $cici = pollingRow($session, AppointmentStatus::Waiting, 1, 'Cici Rahma');
     $budi = pollingRow($session, AppointmentStatus::Registered, 2, 'Budi Santoso');
     $tableTop = '() => Math.round(document.querySelector(\'[data-test="queue-table"]\').getBoundingClientRect().top + scrollY)';
-    // Baris teks alasan yang tampil dan tinggi ruang keterangan (kelas `min-h-[4lh]`): semua alasan harus muat di ruang itu.
+    // Baris teks alasan yang tampil dan tinggi ruang keterangan (kelas `min-h-[3lh]`): semua alasan yang bisa tampil bersamaan harus muat di ruang itu.
     $slot = <<<'JS'
         () => {
             const reasons = ['queue-call-next-reason', 'queue-delay-blocked-reason'].map((id) => document.querySelector('[data-test="' + id + '"]')).filter((el) => el !== null);
@@ -453,7 +453,7 @@ it('D-715, D-158, domains/05-queue/ui.md §2: posisi tabel antrean tidak bergese
         $state = $page->script($slot);
         expect($page->script($tableTop))->toBe($expected, "lebar {$width}: kedua alasan tampil")
             ->and($state['fits'])->toBeTrue("lebar {$width}: ruang keterangan memuat kedua alasan")
-            ->and($state['lines'])->toBeLessThanOrEqual(4, "lebar {$width}: alasan paling banyak 4 baris ({$state['lines']} baris)");
+            ->and($state['lines'])->toBeLessThanOrEqual(3, "lebar {$width}: alasan paling banyak 3 baris ({$state['lines']} baris)");
     }
 });
 
