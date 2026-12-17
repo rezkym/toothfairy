@@ -35,7 +35,7 @@ export function hasNonTimeCharacters(text: string): boolean {
 /** Jumlah angka jam dan menit yang sah ("08.30" = 4); batas panjang ketikan, pengganti atribut `maxLength`. */
 const TIME_DIGITS = 4;
 
-/** Jenis ubahan yang memasukkan teks utuh sekaligus (tempel, seret, isi otomatis), bukan ketikan satu per satu. */
+/** Jenis ubahan yang memasukkan teks utuh sekaligus (tempel, seret, isi otomatis), bukan ketikan satu per satu; `inputType` kosong juga dihitung sekaligus. */
 const INSERTED_AT_ONCE = new Set([
     'insertFromPaste',
     'insertFromDrop',
@@ -213,9 +213,21 @@ function keptAsIs(
     return hasForeign || tooManyDigits ? { text: raw, caret } : null;
 }
 
+/** Spasi putih (spasi, tab, baris baru, spasi tak terputus) di awal dan akhir dibuang; kursor ikut bergeser dan tetap di dalam teks. */
+function trimEdges(raw: string, caret: number): Typed {
+    const text = raw.trim();
+    const removedBefore = raw.length - raw.trimStart().length;
+
+    return {
+        text,
+        caret: Math.min(Math.max(caret - removedBefore, 0), text.length),
+    };
+}
+
 /**
  * Teks hasil ketikan dan posisi kursornya (design/04-components/01-buttons-forms.md §9, D-767, D-768). Teks tak sah tidak diubah menjadi
- * jam lain. `inputType` kosong (perubahan nilai lewat program, bukan ketikan peramban) tidak dianggap menghapus.
+ * jam lain. `inputType` kosong (nilai diganti skrip, ekstensi, atau pengelola isian, bukan ketikan peramban) dan jenis tempel, seret, atau
+ * isi otomatis adalah teks sekaligus: spasi di tepinya dibuang, dan teks sekaligus tidak dianggap menghapus.
  */
 export function toTyped(
     raw: string,
@@ -223,8 +235,9 @@ export function toTyped(
     previous: string,
     inputType: string,
 ): Typed {
-    const atOnce = INSERTED_AT_ONCE.has(inputType);
-    const asIs = keptAsIs(raw, caret, previous, atOnce);
+    const atOnce = inputType === '' || INSERTED_AT_ONCE.has(inputType);
+    const input = atOnce ? trimEdges(raw, caret) : { text: raw, caret };
+    const asIs = keptAsIs(input.text, input.caret, previous, atOnce);
 
     if (asIs) {
         return asIs;
@@ -233,20 +246,28 @@ export function toTyped(
     const typing = inputType.startsWith('insert') && !atOnce;
 
     // Angka kelima yang diketik diabaikan: teks semula, kursor kembali ke tempat sebelum ketikan.
-    if (typing && digitCount(raw) > TIME_DIGITS) {
-        return { text: previous, caret: Math.max(caret - 1, 0) };
+    if (typing && digitCount(input.text) > TIME_DIGITS) {
+        return { text: previous, caret: Math.max(input.caret - 1, 0) };
     }
 
     const separatorEdit =
-        backspaceBehindSeparator(raw, caret, previous, inputType) ??
-        deleteForwardOfSeparator(raw, caret, previous, inputType);
+        backspaceBehindSeparator(
+            input.text,
+            input.caret,
+            previous,
+            inputType,
+        ) ??
+        deleteForwardOfSeparator(input.text, input.caret, previous, inputType);
 
     if (separatorEdit) {
         return separatorEdit;
     }
 
-    const trimmed = atOnce ? withoutSeconds(raw) : raw;
-    const cleaned = sanitize(trimmed, trimmed === raw ? caret : trimmed.length);
+    const source = atOnce ? withoutSeconds(input.text) : input.text;
+    const cleaned = sanitize(
+        source,
+        source === input.text ? input.caret : source.length,
+    );
     const deleting = inputType.startsWith('delete');
     const shaped = deleting ? shapeDeleted(cleaned) : shapeInserted(cleaned);
 
