@@ -1,12 +1,14 @@
 <?php
 
 use App\Enums\AppointmentStatus;
+use App\Enums\SessionDelayReason;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Consent;
 use App\Models\Patient;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
@@ -28,7 +30,7 @@ it('QUEUE-03/09, D-155: pemilik menerima ringkasan dan status sendiri atau kelua
     foreach ([[$this->appointment, 'registered', 'Terdaftar', 2], [$family, 'pending_approval', 'Menunggu Persetujuan', null]] as [$appointment, $status, $label, $number]) {
         $this->actingAs($this->owner)->getJson('/polling/my-appointments/'.$appointment->id)->assertOk()->assertExactJson([
             'session_id' => $this->session->id, 'queue_version' => 7, 'capacity' => 5, 'remaining_capacity' => 2,
-            'current_queue_number' => 8, 'server_time' => '2036-11-11T08:00:00.000000Z',
+            'current_queue_number' => 8, 'server_time' => '2036-11-11T08:00:00.000000Z', 'delay_minutes' => null,
             'status' => $status, 'status_label' => $label, 'queue_number' => $number,
         ])->assertDontSee('Pasien lain rahasia')->assertDontSee('6281234567800')->assertDontSee('3201010101019999')
             ->assertDontSee($serving->reference_number);
@@ -119,4 +121,53 @@ it('D-155: bucket user sama lintas endpoint sesi IP dan sesi login tetapi akun b
     $otherPatient = Patient::query()->where('account_user_id', $other->id)->sole();
     $appointment = Appointment::factory()->for($otherPatient)->create();
     $this->actingAs($other)->getJson('/polling/my-appointments/'.$appointment->id)->assertOk();
+});
+
+/*
+| Jadwal mundur pada status pendaftaran pasien (domains/05-queue/spec.md §Jadwal mundur di antrean; domains/05-queue/backend.md §5;
+| domains/04-booking/backend.md §5): hanya angka menit, sama dengan ringkasan publik; query tidak bertambah tanpa tanda aktif.
+*/
+function markStatusDelay(AppointmentSession $session): void
+{
+    $session->forceFill([
+        'starts_at' => now()->subMinutes(10), 'ends_at' => now()->addHours(2),
+        'delay_minutes' => 40, 'delay_reason' => SessionDelayReason::Other, 'delay_note' => 'Catatan internal rahasia',
+        'delay_set_by_user_id' => User::factory()->create(['name' => 'Rina Pemasang'])->id, 'delay_set_at' => now()->subMinutes(5),
+    ])->save();
+}
+
+it('domains/05-queue/backend.md §5: status pasien membawa menit jadwal mundur aktif tanpa alasan, catatan, pelaku, atau pasien lain', function () {
+    markStatusDelay($this->session);
+    Appointment::factory()->registered()->for($this->session, 'session')->for(Patient::factory()->state(['name' => 'Pasien lain rahasia']))->create(['queue_number' => 3]);
+
+    $response = $this->actingAs($this->owner)->getJson($this->statusUrl)->assertOk()->assertJsonPath('delay_minutes', 40);
+
+    foreach (['Lainnya', 'other', 'Catatan internal rahasia', 'Rina Pemasang', 'Pasien lain rahasia'] as $hidden) {
+        expect($response->getContent())->not->toContain($hidden);
+    }
+});
+
+it('D-707: status pasien membawa null saat tanda tidak aktif', function () {
+    markStatusDelay($this->session);
+    $this->appointment->update(['status' => AppointmentStatus::Completed]);
+
+    $this->actingAs($this->owner)->getJson($this->statusUrl)->assertOk()->assertJsonPath('delay_minutes', null);
+});
+
+it('domains/05-queue/backend.md §5: jumlah query status pasien sama tanpa tanda aktif dan paling banyak satu query cabang dengan tanda aktif', function () {
+    $this->session->update(['starts_at' => now()->subMinutes(10), 'ends_at' => now()->addHours(2)]);
+    $measure = function (): int {
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $this->getJson($this->statusUrl)->assertOk();
+        $count = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $count;
+    };
+    $this->actingAs($this->owner)->getJson($this->statusUrl)->assertOk();
+
+    expect($measure())->toBe(11);
+    markStatusDelay($this->session);
+    expect($measure())->toBe(12);
 });

@@ -53,7 +53,7 @@ beforeEach(function () {
 it('D-311: whitelist datar tanpa NIK, HP, e-mail, alamat, tanggal lahir, atau akun', function () {
     $json = ($this->detail)();
     expect(array_keys($json))->toBe(['id', 'reference_number', 'source', 'source_label', 'status', 'status_label', 'queue_number', 'rejection_reason', 'cancellation_reason',
-        'patient_name', 'medical_record_number', 'session_id', 'doctor_name', 'branch_name', 'branch_timezone', 'starts_at', 'ends_at', 'visit_id', 'visit_url', 'patient_url', 'actions', 'wizard',
+        'patient_name', 'medical_record_number', 'session_id', 'doctor_name', 'branch_name', 'branch_timezone', 'starts_at', 'ends_at', 'session_delay_minutes', 'visit_id', 'visit_url', 'patient_url', 'actions', 'wizard',
         // D-323 (v2): ringkasan jadwal lama, null untuk pendaftaran yang bukan permintaan ubah jadwal menunggu.
         'reschedule_from'])
         ->and($json)->toMatchArray([
@@ -274,4 +274,13 @@ it('NFR-08, domains/08-assistant-calendar/data.md §2 (Anggaran query), keputusa
     $large = $measure();
     // Batas "≤ 15" di kontrak lama diganti keputusan orchestrator (batas berlaku: domains/08-assistant-calendar/data.md §2): konstan, tanpa N+1, ≤ 40 (tiap flag memanggil Policy yang memeriksa scope praktik sendiri).
     expect($large)->toBe($small)->and($large)->toBeLessThanOrEqual(40);
+});
+
+it('domains/08-assistant-calendar/backend.md §5: detail membawa session_delay_minutes bila jadwal mundur sesi aktif dan null bila tidak', function () {
+    expect(($this->detail)()['session_delay_minutes'])->toBeNull();
+    $this->session->forceFill(['delay_minutes' => 40, 'delay_reason' => 'doctor_late', 'delay_set_by_user_id' => $this->assistant->id, 'delay_set_at' => now()])->save();
+    expect(($this->detail)()['session_delay_minutes'])->toBe(40);
+
+    $this->appointment->update(['status' => AppointmentStatus::Completed]);
+    expect(($this->detail)()['session_delay_minutes'])->toBeNull();
 });

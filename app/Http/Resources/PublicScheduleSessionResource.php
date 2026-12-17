@@ -32,6 +32,17 @@ class PublicScheduleSessionResource extends JsonResource
             'is_running' => ClinicClock::isSessionRunning($this->session->starts_at, $this->session->ends_at), 'is_finished' => $isFinished,
             'can_book' => $this->session->state === SessionState::Open && ! $isFinished && $remainingCapacity > 0,
             'queue_version' => (int) $this->session->queue_version,
+            'delay_minutes' => $this->delayMinutes(),
         ];
+    }
+
+    /** D-524: hanya menit jadwal mundur aktif; zona cabang dari cabang yang sudah diterima resource ini, tanpa query. */
+    private function delayMinutes(): ?int
+    {
+        if (! $this->session->relationLoaded('branch')) {
+            $this->session->setRelation('branch', $this->branch);
+        }
+
+        return $this->session->currentDelayMinutes(now('UTC'));
     }
 }

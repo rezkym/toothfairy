@@ -102,7 +102,7 @@ it('BOOK-01/19, D-105/117: halaman mengirim kontrak whitelist keluarga dan jadwa
             'starts_at' => '2036-11-10T01:00:00.000000Z', 'ends_at' => '2036-11-10T02:00:00.000000Z',
             'capacity' => 3, 'remaining_capacity' => 2, 'is_full' => false,
             'state' => 'open', 'state_label' => 'Dibuka', 'is_running' => false, 'is_finished' => false,
-            'can_book' => true, 'queue_version' => 0,
+            'can_book' => true, 'queue_version' => 0, 'delay_minutes' => null,
         ]])->where('activeAppointments', [])->where('server_time', '2036-11-10T00:00:00.000000Z')
         ->missing('auth.user.password')->missing('auth.user.remember_token')->missingFlash('booking')->missingFlash('toast'));
     $response->assertDontSee('Pasien Rahasia')->assertDontSee('Alamat privat')->assertDontSee('1234567890123456');
@@ -235,7 +235,7 @@ it('BOOK-06/14/19, D-116/117: simpan pasien terpilih lewat Action lalu flash rin
     expect(array_keys($page->viewData('page')['flash']['booking']))->toBe(['appointment', 'session']);
     expect(array_keys($page->viewData('page')['flash']['booking']['session']))->toBe([
         'id', 'doctor_id', 'doctor_name', 'branch_id', 'branch_name', 'branch_timezone', 'starts_at', 'ends_at',
-        'capacity', 'remaining_capacity', 'is_full', 'state', 'state_label', 'is_running', 'is_finished', 'can_book', 'queue_version',
+        'capacity', 'remaining_capacity', 'is_full', 'state', 'state_label', 'is_running', 'is_finished', 'can_book', 'queue_version', 'delay_minutes',
     ]);
     Notification::assertNothingSent();
     $this->get($target)->assertInertia(fn (Assert $page) => $page->missingFlash('booking'));

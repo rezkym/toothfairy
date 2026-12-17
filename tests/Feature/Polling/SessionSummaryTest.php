@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AppointmentStatus;
+use App\Enums\SessionDelayReason;
 use App\Enums\SessionState;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
@@ -28,7 +29,7 @@ it('LIVE-02, QUEUE-03, D-155: tamu menerima JSON datar persis whitelist dan nomo
     DB::flushQueryLog();
     $response = $this->getJson($this->summaryUrl)->assertOk()->assertExactJson([
         'session_id' => $this->session->id, 'queue_version' => 7, 'capacity' => 5,
-        'remaining_capacity' => 4, 'current_queue_number' => 8, 'server_time' => '2036-11-11T08:00:00.000000Z',
+        'remaining_capacity' => 4, 'current_queue_number' => 8, 'server_time' => '2036-11-11T08:00:00.000000Z', 'delay_minutes' => null,
     ])->assertDontSee($patient->name)->assertDontSee($patient->phone)->assertDontSee($patient->nik)
         ->assertDontSee($patient->medical_record_number)->assertDontSee($serving->reference_number);
     $queries = collect(DB::getQueryLog())->pluck('query');
@@ -62,19 +63,19 @@ it('QUEUE-03, D-155: nomor dilayani null tanpa pointer atau saat pointer bukan i
     $this->getJson($this->summaryUrl)->assertOk()->assertJsonPath('current_queue_number', null);
 });
 
-it('DL-43, D-155: ringkasan tersedia dengan enam field untuk sesi yang sudah Ditutup atau Dibatalkan', function (SessionState $state) {
+it('DL-43, D-155: ringkasan tersedia dengan tujuh field untuk sesi yang sudah Ditutup atau Dibatalkan', function (SessionState $state) {
     $this->session->update(['state' => $state]);
-    $this->getJson($this->summaryUrl)->assertOk()->assertJsonCount(6)->assertJsonPath('session_id', $this->session->id);
+    $this->getJson($this->summaryUrl)->assertOk()->assertJsonCount(7)->assertJsonPath('session_id', $this->session->id);
 })->with([SessionState::Closed, SessionState::Cancelled]);
 
-it('DL-43, D-155: ringkasan tersedia dengan enam field untuk sesi lampau dan sesi di luar horizon pendaftaran', function (int $yearsFromNow) {
+it('DL-43, D-155: ringkasan tersedia dengan tujuh field untuk sesi lampau dan sesi di luar horizon pendaftaran', function (int $yearsFromNow) {
     $this->session->update(['starts_at' => now()->addYears($yearsFromNow), 'ends_at' => now()->addYears($yearsFromNow)->addHour()]);
-    $this->getJson($this->summaryUrl)->assertOk()->assertJsonCount(6)->assertJsonPath('session_id', $this->session->id);
+    $this->getJson($this->summaryUrl)->assertOk()->assertJsonCount(7)->assertJsonPath('session_id', $this->session->id);
 })->with([-2, 2]);
 
-it('DL-43, D-155: ringkasan tersedia dengan enam field saat dokter atau cabang sesi nonaktif', function (string $relation) {
+it('DL-43, D-155: ringkasan tersedia dengan tujuh field saat dokter atau cabang sesi nonaktif', function (string $relation) {
     $this->session->{$relation}()->update(['is_active' => false]);
-    $this->getJson($this->summaryUrl)->assertOk()->assertJsonCount(6)->assertJsonPath('session_id', $this->session->id);
+    $this->getJson($this->summaryUrl)->assertOk()->assertJsonCount(7)->assertJsonPath('session_id', $this->session->id);
 })->with(['doctor', 'branch']);
 
 it('DL-43, D-155: id sesi yang tidak ada tetap 404', function () {
@@ -133,4 +134,64 @@ it('D-62/64/155: gerbang web tetap mengunci summary bagi akun login', function (
     $assistant = User::factory()->withCurrentConsent()->create()->assignRole('assistant');
     $assignment = DoctorAssistantAssignment::factory()->create(['assistant_user_id' => $assistant->id, 'doctor_id' => $doctor->id]);
     $this->actingAs($assistant)->getJson($this->summaryUrl)->assertRedirect(route('staff.onboarding.show', $assignment));
+});
+
+/*
+| Jadwal mundur pada ringkasan publik (domains/05-queue/spec.md §Jadwal mundur di antrean; domains/05-queue/backend.md §5; 04-security-privacy.md
+| §Polling): hanya angka menit; alasan, catatan, pelaku, dan identitas pasien tidak keluar; tetap hanya membaca; query tidak bertambah tanpa tanda aktif.
+*/
+function markSummaryDelay(AppointmentSession $session, ?User $actor = null): void
+{
+    $actor ??= User::factory()->create(['name' => 'Rina Pemasang']);
+    $session->forceFill([
+        'starts_at' => now()->subMinutes(10), 'ends_at' => now()->addHours(2),
+        'delay_minutes' => 40, 'delay_reason' => SessionDelayReason::Other, 'delay_note' => 'Catatan internal rahasia',
+        'delay_set_by_user_id' => $actor->id, 'delay_set_at' => now()->subMinutes(5),
+    ])->save();
+}
+
+it('domains/05-queue/backend.md §5: jadwal mundur aktif tampil hanya sebagai menit tanpa alasan, catatan, pelaku, atau pasien lain', function () {
+    markSummaryDelay($this->session);
+    Appointment::factory()->registered()->for($this->session, 'session')->for(Patient::factory()->state(['name' => 'Pasien lain rahasia']))->create();
+
+    $response = $this->getJson($this->summaryUrl)->assertOk()->assertJsonCount(7)->assertJsonPath('delay_minutes', 40);
+
+    foreach (['Lainnya', 'other', 'Catatan internal rahasia', 'Rina Pemasang', 'Pasien lain rahasia'] as $hidden) {
+        expect($response->getContent())->not->toContain($hidden);
+    }
+});
+
+it('D-707: ringkasan membawa null saat tanda tidak aktif (tanpa pasien belum dilayani, sesi Dibatalkan, atau hari sesi sudah lewat)', function () {
+    markSummaryDelay($this->session);
+    $this->getJson($this->summaryUrl)->assertOk()->assertJsonPath('delay_minutes', null);
+
+    $appointment = Appointment::factory()->registered()->for($this->session, 'session')->create();
+    $this->session->update(['state' => SessionState::Cancelled]);
+    $this->getJson($this->summaryUrl)->assertOk()->assertJsonPath('delay_minutes', null);
+
+    $this->session->update(['state' => SessionState::Open]);
+    $this->travel(2)->days();
+    $this->getJson($this->summaryUrl)->assertOk()->assertJsonPath('delay_minutes', null);
+    expect($appointment->refresh()->status)->toBe(AppointmentStatus::Registered);
+});
+
+it('domains/05-queue/backend.md §5: jumlah query ringkasan sama tanpa tanda aktif, paling banyak satu query cabang dengan tanda aktif, tanpa mengunci', function () {
+    $this->session->update(['starts_at' => now()->subMinutes(10), 'ends_at' => now()->addHours(2)]);
+    Appointment::factory()->registered()->for($this->session, 'session')->create();
+    $measure = function (): array {
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $this->getJson($this->summaryUrl)->assertOk();
+        $queries = collect(DB::getQueryLog())->pluck('query');
+        DB::disableQueryLog();
+
+        return [$queries->count(), $queries->contains(fn (string $query): bool => str_contains($query, 'for update') || str_contains($query, 'lock in share mode'))];
+    };
+    $this->getJson($this->summaryUrl)->assertOk();
+
+    expect($measure())->toBe([2, false]);
+    markSummaryDelay($this->session);
+    expect($measure())->toBe([3, false]);
+    Appointment::query()->update(['status' => AppointmentStatus::Completed]);
+    expect($measure())->toBe([2, false]);
 });

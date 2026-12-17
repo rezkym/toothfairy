@@ -6,6 +6,7 @@ use App\Actions\Queue\MarkLateAppointments;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\MyAppointmentStatusResource;
 use App\Models\Appointment;
+use App\Models\AppointmentSession;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ class MyAppointmentStatusController extends Controller
         $markLateAppointments->handle($session);
         $appointment->refresh();
         $session->refresh()->load('currentAppointment');
-        $session->loadCount(['appointments as filled_capacity' => $this->filterConsumingCapacity(...)]);
+        $session->loadCount(['appointments as filled_capacity' => $this->filterConsumingCapacity(...), ...AppointmentSession::unservedCount()]);
 
         return response()->json((new MyAppointmentStatusResource($appointment, $session))->resolve($request));
     }

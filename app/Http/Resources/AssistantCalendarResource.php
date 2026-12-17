@@ -111,6 +111,8 @@ class AssistantCalendarResource extends JsonResource
             'state' => $session->state->value, 'state_label' => $session->state->label(),
             'is_running' => $running,
             'capacity' => $session->capacity, 'filled_capacity' => $filled, 'remaining_capacity' => $remaining,
+            'delay_minutes' => $session->activeDelayMinutes(now('UTC'), $entry['appointments']
+                ->contains(fn (Appointment $appointment): bool => in_array($appointment->status, AppointmentSession::UNSERVED_STATUSES, true))),
             'walk_in' => $this->availability('walk_in', $session->state, $finished, $remaining, $permissions['walk_in']),
             'move_target' => $this->availability('move', $session->state, $finished, $remaining, $permissions['reschedule']),
             // D-536, D-696: sesi lewat tidak punya urut ulang (tombol "Atur urutan" hilang); pindah jadwal pasien tersisa tetap ada.
