@@ -33,9 +33,15 @@ function paste(text: string): void {
 }
 
 /** Satu ubahan seperti peramban: teks baru, posisi kursor sesudahnya, dan jenis ketikan (`inputType`). */
-function edit(next: string, caret: number, inputType: string): void {
+function edit(
+    next: string,
+    caret: number,
+    inputType: string,
+    data?: string,
+): void {
     fireEvent.input(field(), {
         inputType,
+        data,
         target: { value: next, selectionStart: caret, selectionEnd: caret },
     });
 }
@@ -75,6 +81,22 @@ function deleteSelection(from: number, to: number): void {
     const value = field().value;
 
     edit(value.slice(0, from) + value.slice(to), from, 'deleteContentBackward');
+}
+
+/**
+ * Tempel seperti peramban sesudah `maxLength` dibuang (D-768): teks utuh disisipkan di seleksi atau kursor dan peramban mengirim `input`
+ * bertipe `insertFromPaste`.
+ */
+function browserPaste(text: string): void {
+    const input = field();
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? start;
+
+    edit(
+        input.value.slice(0, start) + text + input.value.slice(end),
+        start + text.length,
+        'insertFromPaste',
+    );
 }
 
 function caretIs(position: number): void {
@@ -121,13 +143,13 @@ function Controlled({
 // langsung jam satu digit berawalan nol, titik muncul begitu jam dua angka lengkap, Backspace di belakang titik menghapus angka sebelum
 // titik dengan kursor tetap di tempatnya).
 describe('TimeInput', () => {
-    it('PK-65, D-766: isian teks numerik (bukan type time) dengan maxLength 5 dan ikon Clock tersembunyi dari pembaca layar di kiri', () => {
+    it('PK-65, D-766: isian teks numerik (bukan type time) tanpa atribut maxlength dan ikon Clock tersembunyi dari pembaca layar di kiri', () => {
         render(<TimeInput id="start_time" />);
 
         expect(field().type).toBe('text');
         expect(field().getAttribute('inputmode')).toBe('numeric');
         expect(field().getAttribute('autocomplete')).toBe('off');
-        expect(field().maxLength).toBe(5);
+        expect(field().hasAttribute('maxlength')).toBe(false);
 
         const icon = document.querySelector('svg')!;
 
@@ -223,7 +245,7 @@ describe('TimeInput', () => {
             expect(input.type).toBe('text');
             expect(input.hasAttribute('step')).toBe(false);
             expect(input.getAttribute('inputmode')).toBe('numeric');
-            expect(input.maxLength).toBe(5);
+            expect(input.hasAttribute('maxlength')).toBe(false);
         }
 
         expect(screen.queryByRole('spinbutton')).toBeNull();
@@ -375,10 +397,10 @@ describe('TimeInput', () => {
         ['1.30', '1.30', '01:30'],
         ['8.', '08.', '08.'],
         ['8:', '08.', '08.'],
-        // Enam karakter tidak bisa diketik (`maxLength` 5 menahannya); kasus ini jalur program (tempel atau `fill`), bukan ketikan.
+        // Enam karakter tidak bisa diketik (empat angka ditegakkan `toTyped`, D-768); kasus ini jalur program tanpa inputType, bukan ketikan.
         ['830.', '08.30.', '08.30.'],
     ])(
-        'D-767: per karakter dari kosong (lewat jalur program, bukan batas `maxLength` peramban): "%s" tampil "%s" dan nilai keluar "%s"',
+        'D-767: per karakter dari kosong (lewat jalur program, bukan batas empat angka ketikan): "%s" tampil "%s" dan nilai keluar "%s"',
         (typed, shownText, value) => {
             const onChange = vi.fn();
             render(<Controlled onChange={onChange} />);
@@ -659,5 +681,193 @@ describe('TimeInput', () => {
         expect(
             new FormData(document.querySelector('form')!).has('start_time'),
         ).toBe(false);
+    });
+    // D-768 (keputusan orchestrator 17 Des 2026 dalam aturan D-766): tempelan atau isi otomatis yang memuat huruf ditampilkan dan dikirim apa
+    // adanya (ditolak server), tanpa konversi AM/PM. Sebelumnya `maxLength` 5 memotong "2:30 PM" menjadi "2:30 " sebelum `onChange`, lalu
+    // huruf disaring dan tampil "2.30" (02:30), jam sah yang berbeda dari maksud petugas. Atribut `maxLength` dibuang; batas empat angka
+    // ditegakkan `toTyped`.
+    it.each([
+        ['2:30 PM', '2:30 PM'],
+        ['02:30 PM', '02:30 PM'],
+        ['14.30 pagi', '14.30 pagi'],
+    ])(
+        'D-768: tempel "%s" tampil dan keluar apa adanya, tidak dipotong dan tidak disaring menjadi jam lain, juga saat blur',
+        (pasted, expected) => {
+            const onChange = vi.fn();
+            render(<Controlled onChange={onChange} />);
+
+            browserPaste(pasted);
+
+            expect(field().value).toBe(expected);
+            expect(onChange).toHaveBeenLastCalledWith(expected);
+
+            fireEvent.blur(field());
+
+            expect(field().value).toBe(expected);
+        },
+    );
+
+    it.each([
+        ['14:30', '14.30', '14:30'],
+        ['08.30', '08.30', '08:30'],
+        ['830', '08.30', '08:30'],
+    ])(
+        'D-768: tempel "%s" tanpa huruf tetap menjadi "%s" dan nilai keluar "%s"',
+        (pasted, shownText, value) => {
+            const onChange = vi.fn();
+            render(<Controlled onChange={onChange} />);
+
+            browserPaste(pasted);
+
+            expect(field().value).toBe(shownText);
+            expect(onChange).toHaveBeenLastCalledWith(value);
+        },
+    );
+
+    it('D-768: mengetik "1", "a", "4" tetap mengabaikan huruf dan menjadi "14."', () => {
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+
+        typeAt('1', 0);
+        typeAt('a', 1);
+
+        expect(shown()).toBe('1|');
+
+        typeAt('4', 1);
+
+        expect(shown()).toBe('14.|');
+        expect(onChange).toHaveBeenLastCalledWith('14.');
+    });
+
+    it('D-768: tempelan berhuruf disisipkan di kursor atau menggantikan seleksi, bukan seluruh isi', () => {
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+        typedWithCaretAt('0830', 5);
+
+        browserPaste('PM');
+
+        expect(shown()).toBe('08.30PM|');
+        expect(onChange).toHaveBeenLastCalledWith('08.30PM');
+
+        field().setSelectionRange(0, 5);
+        browserPaste('2:30 ');
+
+        expect(field().value).toBe('2:30 PM');
+        expect(onChange).toHaveBeenLastCalledWith('2:30 PM');
+    });
+
+    it('D-768: menghapus "PM" dari "2:30 PM" dipakai apa adanya selama masih ada huruf atau spasi; begitu habis, diproses seperti biasa dan terlihat di isian', () => {
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+        browserPaste('2:30 PM');
+
+        backspaceAt(7);
+
+        expect(shown()).toBe('2:30 P|');
+        expect(onChange).toHaveBeenLastCalledWith('2:30 P');
+
+        backspaceAt(6);
+
+        expect(shown()).toBe('2:30 |');
+        expect(onChange).toHaveBeenLastCalledWith('2:30 ');
+
+        backspaceAt(5);
+
+        expect(shown()).toBe('2.30|');
+        expect(onChange).toHaveBeenLastCalledWith('02:30');
+    });
+
+    it('D-768: seret teks (insertFromDrop) berhuruf tampil apa adanya', () => {
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+
+        edit('2:30 PM', 7, 'insertFromDrop');
+
+        expect(field().value).toBe('2:30 PM');
+        expect(onChange).toHaveBeenLastCalledWith('2:30 PM');
+    });
+
+    it.each([
+        ['insertText', '2:30 PM'],
+        ['insertText', '02:30 PM'],
+        ['insertReplacementText', '02:30 PM'],
+    ])(
+        'D-768: teks berhuruf yang masuk sekaligus lewat %s ("%s", seperti fill atau isi otomatis) tidak dipotong menjadi jam lain',
+        (inputType, text) => {
+            const onChange = vi.fn();
+            render(<Controlled onChange={onChange} />);
+
+            edit(text, text.length, inputType, text);
+
+            expect(field().value).toBe(text);
+            expect(onChange).toHaveBeenLastCalledWith(text);
+        },
+    );
+
+    it('D-768: fill "09:00" (insertText sekaligus tanpa huruf) tetap menjadi 09.00 dan keluar 09:00', () => {
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+
+        edit('09:00', 5, 'insertText', '09:00');
+
+        expect(field().value).toBe('09.00');
+        expect(onChange).toHaveBeenLastCalledWith('09:00');
+    });
+
+    it('D-768: tempel jam dengan detik "14:30:00" menjadi 14.30 dan "08.00-12.00" tidak menjadi 08.00', () => {
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+
+        browserPaste('14:30:00');
+
+        expect(field().value).toBe('14.30');
+        expect(onChange).toHaveBeenLastCalledWith('14:30');
+
+        field().setSelectionRange(0, 5);
+        browserPaste('08.00-12.00');
+
+        expect(field().value).toBe('08.00-12.00');
+        expect(onChange).toHaveBeenLastCalledWith('08.00-12.00');
+    });
+
+    it('D-768: angka kelima yang diketik diabaikan tanpa atribut maxLength, teks dan kursor tidak berubah', () => {
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+        typedWithCaretAt('0830', 5);
+        onChange.mockClear();
+
+        typeAt('1', 5);
+
+        expect(shown()).toBe('08.30|');
+
+        field().setSelectionRange(0, 0);
+        typeAt('1', 0);
+
+        expect(shown()).toBe('|08.30');
+        expect(onChange).toHaveBeenLastCalledWith('08:30');
+    });
+
+    it('D-768: isi otomatis yang memuat huruf (insertReplacementText) tampil apa adanya', () => {
+        const onChange = vi.fn();
+        render(<Controlled onChange={onChange} />);
+
+        edit('2:30 PM', 7, 'insertReplacementText');
+
+        expect(field().value).toBe('2:30 PM');
+        expect(onChange).toHaveBeenLastCalledWith('2:30 PM');
+    });
+
+    it('D-768: tak terkontrol: tempel "2:30 PM" dikirim apa adanya lewat isian tersembunyi', () => {
+        render(
+            <form data-test="form">
+                <TimeInput id="start_time" name="start_time" defaultValue="" />
+            </form>,
+        );
+
+        browserPaste('2:30 PM');
+
+        expect(
+            new FormData(document.querySelector('form')!).getAll('start_time'),
+        ).toEqual(['2:30 PM']);
     });
 });

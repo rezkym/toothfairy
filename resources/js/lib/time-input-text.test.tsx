@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { toDisplay, toTyped, toValue } from '@/lib/time-input-text';
+import {
+    effectiveInputType,
+    hasNonTimeCharacters,
+    toDisplay,
+    toTyped,
+    toValue,
+} from '@/lib/time-input-text';
 
 // Karakterisasi (06-testing.md §Refaktor tanpa perubahan perilaku): fungsi-fungsi ini dipindah dari `components/time-input.tsx` tanpa mengubah
 // perilaku. Perilaku sebelum dan sesudah pemindahan dijaga `components/time-input.test.tsx`; berkas ini adalah test karakterisasi fungsi yang
@@ -142,6 +148,194 @@ describe('toTyped: menghapus seleksi (D-767)', () => {
             expect(
                 toTyped(raw, caret, previous, 'deleteContentBackward'),
             ).toEqual({ text, caret: expectedCaret });
+        },
+    );
+});
+
+// D-768 (keputusan orchestrator 17 Des 2026 dalam aturan D-766): teks berhuruf yang masuk sekaligus atau yang menyunting teks berhuruf tidak
+// disaring menjadi jam lain. Harapan dari design/04-components/01-buttons-forms.md §9 (Isian tanggal dan jam di formulir), D-768.
+describe('hasNonTimeCharacters (D-768)', () => {
+    it.each([
+        ['2:30 PM', true],
+        ['14.30 pagi', true],
+        ['08.30 ', true],
+        ['14:30', false],
+        ['08.30', false],
+        ['830', false],
+        ['', false],
+    ])('teks "%s" memuat karakter selain angka, titik, dan titik dua: %s', (text, expected) => {
+        expect(hasNonTimeCharacters(text)).toBe(expected);
+    });
+});
+
+describe('toTyped: tempelan berhuruf (D-768)', () => {
+    it.each([
+        ['insertFromPaste'],
+        ['insertFromDrop'],
+        ['insertReplacementText'],
+    ])('%s yang memuat huruf tampil apa adanya, tidak disaring', (inputType) => {
+        expect(toTyped('2:30 PM', 7, '', inputType)).toEqual({
+            text: '2:30 PM',
+            caret: 7,
+        });
+        expect(toTyped('14.30 pagi', 10, '', inputType)).toEqual({
+            text: '14.30 pagi',
+            caret: 10,
+        });
+        expect(toTyped('02:30 PM', 8, '', inputType)).toEqual({
+            text: '02:30 PM',
+            caret: 8,
+        });
+    });
+
+    it.each([
+        ['14:30', 5, '14.30', 5],
+        ['08.30', 5, '08.30', 5],
+        ['830', 3, '08.30', 5],
+    ])(
+        'tempelan "%s" tanpa huruf tetap dirapikan seperti sekarang menjadi "%s"',
+        (raw, caret, text, expectedCaret) => {
+            expect(toTyped(raw, caret, '', 'insertFromPaste')).toEqual({
+                text,
+                caret: expectedCaret,
+            });
+        },
+    );
+
+    it('huruf yang diketik satu per satu tetap diabaikan', () => {
+        expect(toTyped('1a', 2, '1', 'insertText')).toEqual({
+            text: '1',
+            caret: 1,
+        });
+    });
+
+    it('perubahan lewat program tanpa inputType yang memuat huruf tetap disaring', () => {
+        expect(toTyped('0a8-3 0', 7, '', '')).toEqual({
+            text: '08.30',
+            caret: 5,
+        });
+    });
+});
+
+describe('toTyped: menyunting teks berhuruf (D-768)', () => {
+    it.each([
+        ['2:30 P', 6, '2:30 PM'],
+        ['2:30 ', 5, '2:30 P'],
+        [':30 PM', 0, '2:30 PM'],
+    ])(
+        'Backspace pada teks berhuruf (raw "%s", kursor %i, teks semula "%s") dipakai apa adanya, tidak disaring menjadi jam',
+        (raw, caret, previous) => {
+            expect(
+                toTyped(raw, caret, previous, 'deleteContentBackward'),
+            ).toEqual({ text: raw, caret });
+        },
+    );
+
+    it('Delete pada teks berhuruf dipakai apa adanya', () => {
+        expect(toTyped('2:30 M', 5, '2:30 PM', 'deleteContentForward')).toEqual(
+            { text: '2:30 M', caret: 5 },
+        );
+    });
+
+    it('huruf yang diketik di teks yang sudah berhuruf juga dipakai apa adanya', () => {
+        expect(toTyped('2:30 PMx', 8, '2:30 PM', 'insertText')).toEqual({
+            text: '2:30 PMx',
+            caret: 8,
+        });
+    });
+
+    it('begitu huruf habis karena dihapus petugas, teks diproses seperti biasa', () => {
+        expect(toTyped('2:30', 4, '2:30 P', 'deleteContentBackward')).toEqual({
+            text: '2.30',
+            caret: 4,
+        });
+    });
+
+    it('seleksi semua teks berhuruf diganti satu angka diproses seperti biasa', () => {
+        expect(toTyped('8', 1, '2:30 PM', 'insertText')).toEqual({
+            text: '08.',
+            caret: 3,
+        });
+    });
+});
+
+describe('effectiveInputType (D-768)', () => {
+    it.each([
+        ['insertText', '2:30 PM', 'insertFromPaste'],
+        ['insertText', '09:00', 'insertFromPaste'],
+        ['insertText', '1', 'insertText'],
+        ['insertText', 'a', 'insertText'],
+        ['insertText', null, 'insertText'],
+        ['insertFromPaste', '2:30 PM', 'insertFromPaste'],
+        ['deleteContentBackward', null, 'deleteContentBackward'],
+        ['', null, ''],
+    ])(
+        'jenis "%s" dengan data "%s" dibaca sebagai "%s"',
+        (inputType, data, expected) => {
+            expect(effectiveInputType(inputType, data)).toBe(expected);
+        },
+    );
+});
+
+describe('toTyped: batas empat angka ditegakkan di kode, bukan atribut maxLength (D-768)', () => {
+    it.each([
+        ['08.301', 6, '08.30', 5],
+        ['018.30', 2, '08.30', 1],
+        ['1.3005', 6, '1.300', 5],
+        ['08.30a', 6, '08.30', 5],
+    ])(
+        'ketikan yang membuat angka lebih dari empat (raw "%s", kursor %i, teks semula "%s") diabaikan: teks tetap, kursor kembali ke kursor %i',
+        (raw, caret, previous, expectedCaret) => {
+            expect(toTyped(raw, caret, previous, 'insertText')).toEqual({
+                text: previous,
+                caret: expectedCaret,
+            });
+        },
+    );
+
+    it('ketikan dengan empat angka atau kurang tetap diterima', () => {
+        expect(toTyped('1.305', 5, '1.30', 'insertText')).toEqual({
+            text: '1.305',
+            caret: 5,
+        });
+        expect(toTyped('1.3.0', 5, '1.3.', 'insertText')).toEqual({
+            text: '1.3.0',
+            caret: 5,
+        });
+    });
+
+    it.each([
+        ['14:30:00', 8, '14.30', 5],
+        ['14.30.00', 8, '14.30', 5],
+        ['8:30:15', 7, '08.30', 5],
+    ])(
+        'tempelan jam dengan detik "%s" menjadi "%s"',
+        (raw, caret, text, expectedCaret) => {
+            expect(toTyped(raw, caret, '', 'insertFromPaste')).toEqual({
+                text,
+                caret: expectedCaret,
+            });
+        },
+    );
+
+    it.each([
+        ['08.00-12.00'],
+        ['08.00:12.00'],
+        ['08305'],
+        ['1430:00:00'],
+    ])(
+        'teks sekaligus "%s" dengan lebih dari empat angka tampil apa adanya, tidak dipotong menjadi jam',
+        (raw) => {
+            for (const inputType of [
+                'insertFromPaste',
+                'insertFromDrop',
+                'insertReplacementText',
+            ]) {
+                expect(toTyped(raw, raw.length, '', inputType)).toEqual({
+                    text: raw,
+                    caret: raw.length,
+                });
+            }
         },
     );
 });

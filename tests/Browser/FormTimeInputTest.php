@@ -127,8 +127,46 @@ it('D-767: tombol sungguhan di Chrome en-US — angka pertama 3-9 menjadi 08., B
         ->keys('#start_time', ['4', '5'])
         ->assertValue('#start_time', '08.45')
         ->assertScript(FTI_CARET, '5:5')
+        // Penjaga hijau (bukan bukti merah): angka kelima diabaikan; batas ini dulu dari atribut `maxLength`, sekarang dari `toTyped` (D-768).
+        ->keys('#start_time', ['6'])
+        ->assertValue('#start_time', '08.45')
+        ->assertScript(FTI_CARET, '5:5')
         ->assertScript(FTI_NO_MERIDIEM, true)
         ->assertNoJavaScriptErrors();
+});
+
+/** Menaruh isian sementara berisi teks salinan di dalam dialog (di luar dialog fokus dikembalikan Radix) dan menyalinnya lewat keyboard sungguhan. */
+const FTI_CLIPBOARD_SOURCE = '(() => { const source = document.createElement("input"); source.id = "clipboard-source"; source.value = "2:30 PM"; document.querySelector(\'[role="dialog"]\').append(source); return true; })()';
+
+it('D-768: tempel "2:30 PM" sungguhan di Chrome en-US tampil apa adanya, tidak menjadi 02.30, dan ditolak server tanpa menyimpan sesi', function () {
+    // Tempel lewat keyboard Chrome (salin dari isian sementara, lalu ControlOrMeta+V), supaya yang dibuktikan adalah jalur `paste` peramban
+    // beserta teks utuh tanpa pemotongan, bukan `insertText` yang tidak menempuh jalur itu. Isian sementara hanya ada di test ini.
+    test()->travelTo(CarbonImmutable::parse('2036-11-09 03:00:00', 'UTC'));
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $owner->doctor->update(['display_name' => 'drg. Heidi Mariska', 'late_after_minutes' => 15]);
+    $branch = Branch::factory()->withOpeningHours()->create(['name' => 'Cabang Cempaka', 'timezone' => 'Asia/Jakarta']);
+    DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
+    test()->actingAs($owner);
+
+    visit('/staff/sessions?date=2036-11-10')->withLocale('en-US')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
+        ->click('@add-session-button')->assertScript(FTI_SETTLED)
+        ->assertScript(FTI_CLIPBOARD_SOURCE, true)
+        ->keys('#clipboard-source', ['ControlOrMeta+A', 'ControlOrMeta+C'])
+        ->keys('#start_time', ['ControlOrMeta+V'])
+        ->assertValue('#start_time', '2:30 PM')
+        ->assertScript('document.querySelector("#clipboard-source").remove() || true', true)
+        // `fill` mengirim teks sekaligus (insertText multi-karakter), jalur lain yang dulu dipotong `maxLength`.
+        ->fill('#end_time', '02:30 PM')
+        ->assertValue('#end_time', '02:30 PM')
+        ->fill('#capacity', '4')
+        ->press('@save-session-button')
+        ->assertScript('document.querySelector("#start_time-error") !== null', true)
+        ->assertValue('#start_time', '2:30 PM')
+        ->assertAttribute('#start_time', 'aria-invalid', 'true')
+        ->assertPresent('[role="dialog"]')
+        ->assertNoJavaScriptErrors();
+
+    expect(AppointmentSession::query()->count())->toBe(0);
 });
 
 it('D-766: sheet "Beri delegasi" di Chrome en-US — "Berlaku sampai" tampil 24 jam dan tersimpan 14.30 waktu setempat cabang', function () {
