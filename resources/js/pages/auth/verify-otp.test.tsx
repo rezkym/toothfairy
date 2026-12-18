@@ -180,7 +180,9 @@ describe('auth/verify-otp (AUTH-11, D-200, D-201)', () => {
             vi.advanceTimersByTime(1000);
         });
         expect(
-            document.querySelector('[data-slot="alert"][data-variant="warning"]'),
+            document.querySelector(
+                '[data-slot="alert"][data-variant="warning"]',
+            ),
         ).toBeNull();
         formKept();
         expect(screen.getByText('Sisa percobaan: 2.')).not.toBeNull();
@@ -210,9 +212,7 @@ describe('auth/verify-otp (AUTH-11, D-200, D-201)', () => {
         act(() => {
             vi.advanceTimersByTime(2000);
         });
-        expect(throttleAlert().textContent).toContain(
-            'dalam 3 detik',
-        );
+        expect(throttleAlert().textContent).toContain('dalam 3 detik');
 
         act(() => {
             state.errors = {
@@ -221,9 +221,7 @@ describe('auth/verify-otp (AUTH-11, D-200, D-201)', () => {
             };
             state.listeners.forEach((listener) => listener());
         });
-        expect(throttleAlert().textContent).toContain(
-            'dalam 41 detik',
-        );
+        expect(throttleAlert().textContent).toContain('dalam 41 detik');
         vi.useRealTimers();
     });
 
@@ -248,9 +246,7 @@ describe('auth/verify-otp (AUTH-11, D-200, D-201)', () => {
         state.errors = { minute_throttle: 'Terlalu banyak percobaan.' };
         renderPage({ remainingAttempts: 2 });
 
-        expect(throttleAlert().textContent).toBe(
-            'Terlalu banyak percobaan.',
-        );
+        expect(throttleAlert().textContent).toBe('Terlalu banyak percobaan.');
     });
 
     it('AUTH-10, domains/01-auth-account/ui.md §5: halaman verifikasi berisi nomor tersamar, satu input OTP, sisa percobaan, hitung mundur, dan satu tombol', () => {
@@ -401,7 +397,9 @@ describe('auth/verify-otp (AUTH-11, D-200, D-201)', () => {
             document.querySelector('[data-test="freshness-indicator"]'),
         ).not.toBeNull();
         expect(screen.getByLabelText('Kode OTP')).not.toBeNull();
-        expect(screen.getByRole('button', { name: 'Verifikasi' })).not.toBeNull();
+        expect(
+            screen.getByRole('button', { name: 'Verifikasi' }),
+        ).not.toBeNull();
         expect(document.getElementById('code-help')?.textContent).toBe(
             'Sisa percobaan: 5.',
         );
@@ -459,7 +457,9 @@ describe('auth/verify-otp (AUTH-11, D-200, D-201)', () => {
             document.querySelector('[data-test="freshness-indicator"]'),
         ).toBeNull();
         expect(screen.getByLabelText('Kode OTP')).not.toBeNull();
-        expect(screen.getByRole('button', { name: 'Verifikasi' })).not.toBeNull();
+        expect(
+            screen.getByRole('button', { name: 'Verifikasi' }),
+        ).not.toBeNull();
         expect(state.usePolling).toHaveBeenLastCalledWith(
             '/polling/password-reset/otp-delivery',
             2000,

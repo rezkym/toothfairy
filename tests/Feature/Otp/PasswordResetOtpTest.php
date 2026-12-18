@@ -147,7 +147,7 @@ it('DL-34: kode OTP selalu 6 digit termasuk nol di depan', function () {
     $action = app(RequestPasswordResetOtp::class);
 
     for ($index = 0; $index < 150; $index++) {
-        $action->handle(OTP_TEST_PHONE);
+        $action->handle(OTP_TEST_PHONE, (string) Str::uuid());
     }
 
     $codes = collect(otpSentCodes());

@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 
 /**
  * Proses anak test Concurrency permintaan Kode OTP (PK-44.6; domains/12-whatsapp-service/spec.md §4.11 butir 8, D-803).
@@ -56,7 +57,7 @@ Http::fake([
 echo 'ready'.PHP_EOL;
 fflush(STDOUT);
 
-$delivery = $app->make(RequestPasswordResetOtp::class)->handle($phone);
+$delivery = $app->make(RequestPasswordResetOtp::class)->handle($phone, (string) Str::uuid());
 $enqueued = Http::recorded(fn (Request $request): bool => $request->method() === 'POST')
     ->map(fn (array $pair): string => $pair[0]->data()['request_id'])
     ->values()
