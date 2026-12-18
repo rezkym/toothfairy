@@ -481,7 +481,7 @@ it('D-819, C-t1: nomor tak terdaftar yang nomor utamanya putus sesudah batas tun
         ->and(array_slice(deliveryServiceCalls(), $before))->toBe(['GET /internal/messages/{request_id}', 'GET /internal/sessions']);
 })->with(['disconnected', 'needs_pairing'])->with(['rute cek', 'props verifikasi']);
 
-it('D-819, C-t2, kasus batas: nomor tak terdaftar yang nomor utamanya putus → gagal di 59 detik (D-817 di dalam batas tunggu), terkirim tepat di 60 detik (aturan sesudah batas tunggu)', function (string $connection) {
+it('D-820 (mengganti harapan D-819 C-t2), kasus batas: nomor tak terdaftar yang nomor utamanya putus → gagal di 59 detik (D-817 di dalam batas tunggu) dan hasil itu beku, jadi tetap gagal di 60 detik dan sesudahnya', function (string $connection) {
     expect(config('clinic.otp_delivery_wait_seconds'))->toBe(60);
     deliveryStart(false);
     $this->sessionsResponse = fn () => whatsappMainSessionResponse(['connection' => $connection]);
@@ -490,8 +490,10 @@ it('D-819, C-t2, kasus batas: nomor tak terdaftar yang nomor utamanya putus → 
     deliveryPoll()->assertExactJson(['state' => 'failed']);
     expect(deliveryVerifyProps()['otpDelivery'])->toBe(['state' => 'failed']);
     $this->travel(1)->seconds();
-    deliveryPoll()->assertExactJson(['state' => 'sent']);
-    expect(deliveryVerifyProps()['otpDelivery'])->toBe(['state' => 'sent']);
+    deliveryPoll()->assertExactJson(['state' => 'failed']);
+    expect(deliveryVerifyProps()['otpDelivery'])->toBe(['state' => 'failed']);
+    $this->travel(15)->seconds();
+    deliveryPoll()->assertExactJson(['state' => 'failed']);
 })->with(['disconnected', 'needs_pairing']);
 
 it('D-819, C-t4: nomor terdaftar yang pesannya sudah diterima klien tetap terkirim walau nomor utama putus, di dalam batas tunggu (6 detik) maupun sesudahnya (61 detik)', function (string $connection, int $seconds) {
@@ -504,3 +506,167 @@ it('D-819, C-t4: nomor terdaftar yang pesannya sudah diterima klien tetap terkir
     deliveryPoll()->assertExactJson(['state' => 'sent']);
     expect(deliveryVerifyProps()['otpDelivery'])->toBe(['state' => 'sent']);
 })->with(['disconnected', 'needs_pairing'])->with(['di 6 detik' => 6, 'di 61 detik' => 61]);
+
+/** Jawaban penilaian hasil kirim lewat rute cek atau props halaman verifikasi. */
+function deliveryAnswer(string $via): array
+{
+    return $via === 'rute cek' ? deliveryPoll()->assertOk()->json() : deliveryVerifyProps()['otpDelivery'];
+}
+
+it('D-820, D-t1: nomor utama putus lalu pulih di dalam jendela → nomor tak terdaftar tetap gagal sesudah pulih, sama dengan nomor terdaftar yang pesannya connection_disconnected', function (bool $registered, string $via) {
+    deliveryStart($registered);
+    $this->statusResponse = fn (Request $request) => $registered
+        ? whatsappMessageStatus($request, 'connection_disconnected')
+        : whatsappMessageNotFound();
+    $this->sessionsResponse = fn () => whatsappMainSessionResponse(['connection' => 'disconnected']);
+
+    $this->travel(6)->seconds();
+    expect(deliveryAnswer($via))->toBe(['state' => 'failed']);
+
+    $this->sessionsResponse = fn () => whatsappMainSessionResponse(['connection' => 'connected']);
+    $this->statusResponse = fn (Request $request) => $registered
+        ? whatsappMessageStatus($request, 'accepted_by_client')
+        : whatsappMessageNotFound();
+    $this->travel(10)->seconds();
+
+    expect(deliveryAnswer($via))->toBe(['state' => 'failed'])
+        ->and(session('password_reset.delivery_result'))->toBe('failed');
+})->with(['terdaftar' => true, 'tak terdaftar' => false])->with(['rute cek', 'props verifikasi']);
+
+it('D-820, D-t2: hasil yang sudah beku tidak berubah sesudah batas tunggu, apa pun jawaban layanan berikutnya', function (string $scenario, string $via) {
+    $registered = $scenario === 'terdaftar sent lalu layanan galat';
+    deliveryStart($registered);
+    $this->statusResponse = fn (Request $request) => $registered
+        ? whatsappMessageStatus($request, 'accepted_by_client')
+        : whatsappMessageNotFound();
+    $this->sessionsResponse = fn () => whatsappMainSessionResponse([
+        'connection' => $scenario === 'tak terdaftar failed lalu pulih' ? 'disconnected' : 'connected',
+    ]);
+    $frozen = $scenario === 'tak terdaftar failed lalu pulih' ? 'failed' : 'sent';
+
+    $this->travel(6)->seconds();
+    expect(deliveryAnswer($via))->toBe(['state' => $frozen]);
+
+    if ($scenario === 'terdaftar sent lalu layanan galat') {
+        $this->statusResponse = fn () => Http::failedConnection();
+        $this->sessionsResponse = fn () => Http::failedConnection();
+    } else {
+        $connection = $scenario === 'tak terdaftar failed lalu pulih' ? 'connected' : 'disconnected';
+        $this->sessionsResponse = fn () => whatsappMainSessionResponse(['connection' => $connection]);
+    }
+    $this->travel(55)->seconds();
+
+    expect(deliveryAnswer($via))->toBe(['state' => $frozen]);
+    $this->travel(30)->seconds();
+    expect(deliveryAnswer($via))->toBe(['state' => $frozen]);
+})->with([
+    'tak terdaftar failed lalu pulih',
+    'tak terdaftar sent lalu nomor utama putus',
+    'terdaftar sent lalu layanan galat',
+])->with(['rute cek', 'props verifikasi']);
+
+it('D-820, D-t3, 12/spec §4.11 butir 4 dan 6: jumlah, jenis, dan urutan panggilan ke layanan sama untuk nomor terdaftar dan tak terdaftar sebelum dan sesudah hasil beku', function () {
+    $observe = function (bool $registered, string $phone, string $ip): array {
+        $this->travelTo(CarbonImmutable::parse('2026-12-18 10:00:00', 'UTC'));
+        $this->flushSession();
+        $start = now()->getTimestamp();
+        $this->statusResponse = fn (Request $request) => $registered
+            ? whatsappMessageStatus($request, now()->getTimestamp() - $start < 10 ? 'queued' : 'accepted_by_client')
+            : whatsappMessageNotFound();
+        if ($registered) {
+            User::factory()->create(['phone' => $phone]);
+        }
+        deliveryRequest($phone, $ip)->assertRedirect(route('password.otp.verify'));
+
+        $steps = [];
+        foreach ([6, 6, 8, 41] as $index => $seconds) {
+            $this->travel($seconds)->seconds();
+            $before = count(deliveryServiceCalls());
+            $answer = deliveryAnswer($index % 2 === 0 ? 'rute cek' : 'props verifikasi');
+            $steps[] = ['answer' => $answer['state'], 'calls' => array_slice(deliveryServiceCalls(), $before)];
+        }
+
+        return ['steps' => $steps, 'frozen' => session('password_reset.delivery_result')];
+    };
+
+    $registered = $observe(true, DELIVERY_PHONE, '10.0.0.1');
+    $unregistered = $observe(false, DELIVERY_OTHER_PHONE, '10.0.0.2');
+
+    expect(array_column($registered['steps'], 'answer'))->toBe(['sending', 'sent', 'sent', 'sent'])
+        ->and(array_column($unregistered['steps'], 'answer'))->toBe(['sent', 'sent', 'sent', 'sent'])
+        ->and($registered['frozen'])->toBe('sent')
+        ->and($unregistered['frozen'])->toBe('sent');
+    foreach (array_keys($registered['steps']) as $index) {
+        expect($registered['steps'][$index]['calls'])->toBe(['GET /internal/messages/{request_id}', 'GET /internal/sessions'])
+            ->and($unregistered['steps'][$index]['calls'])->toBe($registered['steps'][$index]['calls']);
+    }
+});
+
+it('D-820, D-t4: permintaan kode baru menghapus hasil beku sehingga hasil berikutnya dinilai lagi dari permintaan baru', function (bool $registered) {
+    deliveryStart($registered);
+    $this->statusResponse = fn (Request $request) => $registered
+        ? whatsappMessageStatus($request, 'accepted_by_client')
+        : whatsappMessageNotFound();
+    $this->travel(6)->seconds();
+    deliveryPoll()->assertExactJson(['state' => 'sent']);
+    expect(session('password_reset.delivery_result'))->toBe('sent');
+    $firstRequestId = session('password_reset.request_id');
+
+    $this->statusResponse = fn (Request $request) => $registered
+        ? whatsappMessageStatus($request, 'failed')
+        : Http::failedConnection();
+    $this->travel(config('clinic.otp_resend_seconds')[0])->seconds();
+    deliveryRequest()->assertRedirect(route('password.otp.verify'));
+
+    expect(session('password_reset.request_id'))->not->toBe($firstRequestId)
+        ->and(session()->has('password_reset.delivery_result'))->toBeFalse();
+    $this->travel(6)->seconds();
+    deliveryPoll()->assertExactJson(['state' => 'failed']);
+    expect(session('password_reset.delivery_result'))->toBe('failed');
+})->with(['terdaftar' => true, 'tak terdaftar' => false]);
+
+it('D-820, D-t4: permintaan yang gagal cek awal tidak menyentuh sesi, hasil beku tetap menempel pada request_id lamanya', function () {
+    deliveryStart(true);
+    $this->statusResponse = fn (Request $request) => whatsappMessageStatus($request, 'accepted_by_client');
+    $this->travel(6)->seconds();
+    deliveryPoll()->assertExactJson(['state' => 'sent']);
+    $session = session('password_reset');
+    expect($session['delivery_result'])->toBe('sent');
+
+    $this->sessionsResponse = fn () => whatsappMainSessionResponse(['connection' => 'disconnected']);
+    $this->travel(config('clinic.otp_resend_seconds')[0])->seconds();
+    deliveryRequest()->assertRedirect(route('password.request'));
+
+    expect(session('password_reset'))->toBe($session);
+});
+
+it('D-820, D-t5, 04-security-privacy.md §Privasi (OTP): hasil beku tidak ada di props, respons rute cek, atau log; props dan respons tetap hanya state', function (bool $registered) {
+    $logged = [];
+    Event::listen(MessageLogged::class, function (MessageLogged $event) use (&$logged): void {
+        $logged[] = $event->message.' '.json_encode($event->context);
+    });
+    deliveryStart($registered);
+    $this->statusResponse = fn (Request $request) => $registered
+        ? whatsappMessageStatus($request, 'accepted_by_client')
+        : whatsappMessageNotFound();
+    $this->travel(6)->seconds();
+
+    $poll = deliveryPoll()->assertOk()->assertExactJson(['state' => 'sent']);
+    $props = deliveryVerifyProps();
+    expect(session('password_reset.delivery_result'))->toBe('sent')
+        ->and($props['otpDelivery'])->toBe(['state' => 'sent'])
+        ->and(json_encode($props))->not->toContain('delivery_result')->not->toContain('deliveryResult')
+        ->and($poll->getContent())->not->toContain('delivery_result')
+        ->and(implode(PHP_EOL, $logged))->not->toContain('delivery_result');
+})->with(['terdaftar' => true, 'tak terdaftar' => false]);
+
+it('D-820, D-t7, D-805: menulis hasil beku hanya menambah kunci delivery_result dan tidak mengubah phone, requested_at, request_id, atau delivery', function (string $via) {
+    deliveryStart(false);
+    $before = session('password_reset');
+    $this->travel(6)->seconds();
+
+    deliveryAnswer($via);
+
+    expect($before)->not->toHaveKey('delivery_result')
+        ->and(session('password_reset'))->toBe([...$before, 'delivery_result' => 'sent']);
+})->with(['rute cek', 'props verifikasi']);

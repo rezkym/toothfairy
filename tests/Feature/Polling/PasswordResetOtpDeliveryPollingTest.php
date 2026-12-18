@@ -7,6 +7,7 @@ use App\Support\OtpResendCooldown;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
@@ -128,12 +129,12 @@ it('kasus 10, D-804, 04-security-privacy.md §Pembatas laju: permintaan ke-121 d
     pollOtpCheck()->assertTooManyRequests();
 });
 
-it('kasus 11 dan 17, D-804: rute cek hanya membaca — sesi pemulihan, tantangan, audit, dan pembatas OTP tidak berubah', function () {
+it('kasus 11 dan 17, D-804, D-820: rute cek hanya menulis hasil beku ke sesi pemanggil sendiri — isi sesi pemulihan lain, tantangan, audit, dan pembatas OTP tidak berubah', function () {
     pollOtpRegisteredRequest();
     $this->statusResponse = fn (Request $request) => whatsappMessageStatus($request, 'accepted_by_client');
     $this->travel(6)->seconds();
     $snapshot = fn (): array => [
-        'password_reset' => session('password_reset'),
+        'password_reset' => Arr::except(session('password_reset'), ['delivery_result']),
         'otp_challenges' => DB::table('otp_challenges')->get()->toJson(),
         'activity_log' => DB::table('activity_log')->count(),
         'jeda kirim ulang' => OtpResendCooldown::remainingSeconds(POLL_OTP_PHONE),
@@ -149,6 +150,7 @@ it('kasus 11 dan 17, D-804: rute cek hanya membaca — sesi pemulihan, tantangan
     pollOtpCheck()->assertOk()->assertExactJson(['state' => 'sent']);
 
     expect($snapshot())->toBe($before)
+        ->and(session('password_reset.delivery_result'))->toBe('sent')
         ->and(OtpChallenge::query()->count())->toBe(1);
 });
 
