@@ -554,3 +554,13 @@ it('OPS-05, D-218: jumlah query tetap saat log bertambah (tanpa N+1; subjek tida
 
     expect($many)->toBe($few)->and($many[1])->toBeLessThanOrEqual(2)->and($many[2])->toBeLessThanOrEqual(1)->and($many[3])->toBe(0);
 });
+
+it('D-825, PK-44.13 (penjaga, hijau sejak awal): "Pengiriman WhatsApp" bukan kelompok catatan aktivitas, jadi filter Jenis log tetap 15 kelompok dan ?log_name=whatsapp-deliveries ditolak 422 (domains/10-reports-audit/spec.md §4.4, §6.1)', function () {
+    $this->actingAs($this->admin)->get('/admin/audit-log')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->has('options.log_names', 15)
+        ->where('options.log_names', fn ($options) => ! collect($options)->pluck('value')->contains('whatsapp-deliveries')
+            && ! collect($options)->pluck('label')->contains('Pengiriman WhatsApp')));
+
+    $this->actingAs($this->admin)->getJson('/admin/audit-log?log_name=whatsapp-deliveries')
+        ->assertUnprocessable()->assertJsonValidationErrors(['log_name']);
+});

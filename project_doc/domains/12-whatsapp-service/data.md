@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: tabel apa yang dimiliki domain ini, aturan datanya, dan bagaimana catatan pengiriman WhatsApp disimpan. |
-| Sumber kebenaran | `database/migrations/2026_11_13_090001_create_whatsapp_delivery_attempts_table.php`, `database/migrations/2026_12_18_200000_extend_whatsapp_delivery_attempts_table.php`, `app/Models/WhatsappDeliveryAttempt.php`, `app/Enums/WhatsappMessageKind.php`, `app/Actions/Whatsapp/RecordWhatsappFinalResult.php`, `database/factories/WhatsappDeliveryAttemptFactory.php`, `whatsapp-service/src/database.ts`, `whatsapp-service/src/message-store.ts` |
+| Sumber kebenaran | `database/migrations/2026_11_13_090001_create_whatsapp_delivery_attempts_table.php`, `database/migrations/2026_12_18_200000_extend_whatsapp_delivery_attempts_table.php`, `database/migrations/2026_12_19_200000_add_created_at_index_to_whatsapp_delivery_attempts_table.php`, `app/Models/WhatsappDeliveryAttempt.php`, `app/Enums/WhatsappMessageKind.php`, `app/Actions/Whatsapp/RecordWhatsappFinalResult.php`, `app/Actions/Whatsapp/CleanWhatsappDeliveryAttempts.php`, `database/factories/WhatsappDeliveryAttemptFactory.php`, `whatsapp-service/src/database.ts`, `whatsapp-service/src/message-store.ts` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [spec.md](spec.md), [backend.md](backend.md), [01-auth-account/data.md](../01-auth-account/data.md), [03-data-model.md](../../03-data-model.md), [11-admin-settings/spec.md](../11-admin-settings/spec.md) |
 
@@ -28,13 +28,17 @@ Satu baris per hasil pesan, dari dua sumber. Job OTP menulis satu baris per pang
 | `error_code` | varchar(50) | ya | null | kode galat service atau klien ([backend.md](backend.md) §7); tidak pernah memuat OTP |
 | `created_at`, `updated_at` | timestamp | ya | null | `created_at` = waktu percobaan (job OTP) atau waktu hasil akhir menurut layanan (`final_at`, laporan layanan), juga bila laporan datang terlambat; dipakai halaman admin dan hitungan gagal 24 jam. `updated_at` = waktu baris ditulis |
 
-Indeks: kunci primer `id`; unik `(request_id, attempt_number)`; indeks biasa `otp_challenge_id` (otomatis dari FK).
+Indeks: kunci primer `id`; unik `(request_id, attempt_number)`; indeks biasa `otp_challenge_id` (otomatis dari FK); indeks biasa `created_at` (`whatsapp_delivery_attempts_created_at_index`, migrasi `2026_12_19_200000_add_created_at_index_to_whatsapp_delivery_attempts_table.php`), karena perkiraan jumlah di layar Pengaturan sistem dan penghapusan harian menurut masa simpan menyaring kolom itu.
 
 Model `App\Models\WhatsappDeliveryAttempt`: `fillable` `otp_challenge_id`, `kind`, `sender`, `destination_masked`, `request_id`, `attempt_number`, `delivery_state`, `error_code`; cast `kind` ke enum `WhatsappMessageKind` dan `delivery_state` ke enum `WhatsappDeliveryState`; relasi `otpChallenge()` (`belongsTo`). Pasangan `OtpChallenge::hasMany` ada di `app/Models/OtpChallenge.php:42`.
 
 Kolom bertipe waktu milik `otp_challenges` (`expires_at`, `verified_at`, `reset_token_expires_at`, `used_at`, beserta cast `datetime`) dimiliki [01-auth-account/data.md](../01-auth-account/data.md) §1; tabel itu hanya ditautkan dari domain ini.
 
 Pembaca data: `app/Actions/Admin/ListWhatsappDeliveries.php` (daftar admin hanya baris `kind = otp`: terbaru dulu, `id` penentu akhir; nomor dari `destination_masked`, atau untuk baris lama dari `otp_challenges.phone` yang disamarkan) dan `app/Support/WhatsappStatusData.php` (hitungan `failed` dan `connection_disconnected` dalam 24 jam, hanya `kind = otp`, satu agregasi SQL). Baris pemberitahuan belum punya pembaca; tabel dan hitungannya dikerjakan terpisah ([spec.md](spec.md) §8).
+
+### A. Keadaan sekarang: masa simpan catatan pengiriman
+
+**Masa simpan.** Baris pengaturan masa simpan "Pengiriman WhatsApp" (kunci peta `whatsapp-deliveries` pada `audit_retention`; bawaan satu tahun, pilihan sama dengan masa simpan audit, bukan kelompok terkunci) berlaku untuk tabel ini. Perintah `app:clean-whatsapp-delivery-attempts` (harian 03:00 zona klinik, [backend.md](backend.md) §6.A) menghapus baris, jenis `otp` maupun `notification`, yang `created_at`-nya lebih tua dari N × 365 hari; baris tepat di batas umur dipertahankan, dan Selamanya tidak menghapus apa pun. Catatan pengiriman bukan data medis. Aturan pengaturannya dimiliki [11-admin-settings](../11-admin-settings/spec.md) dan [10-reports-audit/spec.md](../10-reports-audit/spec.md) §4.4.
 
 ### A. Keadaan sekarang: database antrean service
 
@@ -78,21 +82,17 @@ Indeks: kunci primer `id`; unik `outbound_messages_request_id_unique (request_id
 
 Tidak ada FK; isi database ini hanya pesan aktif, jejak idempotensi, status laporan, dan nomor tujuan, jadi ikut cadangan database biasa tanpa tambahan. Baris final tetap tersimpan (tanpa isi pesan) sebagai jejak idempotensi; pembersihannya belum ada.
 
-### B. Rancangan disetujui: masa simpan catatan pengiriman
-
-**Masa simpan.** Baris pengaturan masa simpan "Pengiriman WhatsApp": bawaan satu tahun, pilihan sama dengan masa simpan audit, bukan kelompok terkunci, dibersihkan di jadwal 03:00. Catatan pengiriman bukan data medis. Aturan pengaturannya dimiliki [11-admin-settings](../11-admin-settings/spec.md).
-
 ## 2. Invarian
 
 **A. Keadaan sekarang**
 - Unik `(request_id, attempt_number)`: dua percobaan dengan nomor sama untuk `request_id` yang sama ditolak; `request_id` sama dengan `attempt_number` berbeda boleh.
 - `request_id` dibuat sekali oleh Action permintaan OTP dan sama untuk semua percobaan satu tantangan (`RequestPasswordResetOtp.php:42`; job meneruskannya).
-- FK `otp_challenge_id` `restrict`: tantangan yang punya percobaan tidak bisa dihapus; percobaan tidak bisa menunjuk tantangan yang tidak ada. Tidak ada hapus otomatis.
+- FK `otp_challenge_id` `restrict`: tantangan yang punya percobaan tidak bisa dihapus; percobaan tidak bisa menunjuk tantangan yang tidak ada. Tidak ada hapus berantai; baris tabel ini dihapus hanya oleh pembersihan menurut masa simpan (butir di bawah).
 - Kode OTP, hash OTP, pesan, nomor lengkap, dan secret tidak pernah disimpan di tabel ini maupun di `error_code`. Penerima laporan menyamarkan nomor sebelum menyimpan, jadi nomor lengkap tidak pernah sampai ke penyimpanan, log, atau pesan galat; kolom dan isi pesan yang tidak ada di kontrak laporan tidak disimpan.
 - Satu baris per panggilan job (bukan per percobaan yang dilepas tanpa panggilan); job tidak menulis baris bila tantangan bukan `pending` atau sudah kedaluwarsa.
 - Laporan `message.final` yang sama boleh datang berulang atau serentak: (`request_id`, nomor percobaan) yang sudah ada dijawab seperti laporan pertama (204) tanpa mengubah baris pertama, dan tetap satu baris. Laporan terlambat tetap dicatat dengan waktu hasil akhir menurut layanan.
 - Jenis `otp` dan `notification` hidup berdampingan di tabel ini, tetapi tabel dan hitungan di halaman admin WhatsApp hanya membaca `kind = otp`.
-- Tidak ada kode aplikasi yang menghapus baris tabel ini pada `52c8d6b` (penghapusan data hanya untuk sesi login lama dan audit log: `app/Actions/Auth/InvalidateOtherSessions.php:17`, `app/Actions/Admin/CleanAuditLogs.php:25`). Penghapusan permanen hanya boleh untuk data bukan medis.
+- Satu-satunya kode aplikasi yang menghapus baris tabel ini adalah `app/Actions/Whatsapp/CleanWhatsappDeliveryAttempts.php` (dipanggil `app:clean-whatsapp-delivery-attempts`): hanya baris yang melewati masa simpannya (§1.A, bagian "Masa simpan catatan pengiriman"). Penghapusan data lain di aplikasi tidak menyentuh tabel ini (sesi login lama: `app/Actions/Auth/InvalidateOtherSessions.php:17`; audit log: `app/Actions/Admin/CleanAuditLogs.php:38,62`). Penghapusan permanen hanya boleh untuk data bukan medis.
 - Idempotensi rute `send-otp` yang berjalan sekarang hanya di memori proses ([spec.md](spec.md) §4.2); antrean database di bawah belum dipakai rute itu.
 - Bila OTP kelak berjalan lewat antrean service, job OTP lama dan laporan service dapat menulis (`request_id`, nomor percobaan) yang sama; penerima memperlakukannya sebagai ulangan.
 - `outbound_messages.request_id` unik dan disimpan huruf kecil; `request_id` yang sudah ada (juga setelah service restart, juga dengan nomor atau isi berbeda) tidak mengubah baris dan dijawab dengan `first_scheduled_at` baris pertama.

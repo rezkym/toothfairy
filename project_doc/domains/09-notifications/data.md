@@ -23,7 +23,7 @@ Tabel bawaan Laravel (`php artisan make:notifications-table`), tanpa model atau 
 | `created_at`, `updated_at` | `timestamp` | ya | `null` | Dibuat oleh `timestamps()` |
 
 - Indeks: kunci utama `id` dan indeks gabungan `(notifiable_type, notifiable_id)` dari `morphs()`.
-- FK: tidak ada (relasi morph). Aksi hapus: tidak ada; aplikasi tidak menghapus notifikasi dan tidak ada tugas terjadwal pembersih notifikasi (`routes/console.php:14-18` hanya menjadwalkan penerbitan sesi, pembatalan otomatis, penandaan Terlambat, dan pembersihan catatan aktivitas).
+- FK: tidak ada (relasi morph). Aksi hapus: tidak ada; aplikasi tidak menghapus notifikasi dan tidak ada tugas terjadwal pembersih notifikasi (`routes/console.php:14–20` hanya menjadwalkan penerbitan sesi, pembatalan otomatis, penandaan Terlambat, pembersihan catatan aktivitas, dan pembersihan catatan pengiriman WhatsApp).
 - Sumber: `database/migrations/2026_11_09_094120_create_notifications_table.php:14-21`.
 
 ### 1.2 Tabel baru untuk pemberitahuan WhatsApp

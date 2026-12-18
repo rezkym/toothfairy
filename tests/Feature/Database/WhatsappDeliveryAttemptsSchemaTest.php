@@ -27,7 +27,7 @@ it('OPS-03: kolom whatsapp_delivery_attempts persis domains/12-whatsapp-service/
     ]);
 });
 
-it('OPS-03: indeks, unique (request_id, attempt_number) dan FK restrict persis domains/12-whatsapp-service/data.md §A. Keadaan sekarang: `whatsapp_delivery_attempts` dan 03-data-model.md §1', function () {
+it('OPS-03, D-828: indeks (termasuk indeks biasa created_at untuk perkiraan dan pembersihan masa simpan), unique (request_id, attempt_number) dan FK restrict persis domains/12-whatsapp-service/data.md §A. Keadaan sekarang: `whatsapp_delivery_attempts` dan 03-data-model.md §1', function () {
     $indexes = collect(Schema::getIndexes('whatsapp_delivery_attempts'))->map(fn (array $index): array => [
         'columns' => $index['columns'], 'unique' => $index['unique'], 'primary' => $index['primary'],
     ])->all();
@@ -40,6 +40,7 @@ it('OPS-03: indeks, unique (request_id, attempt_number) dan FK restrict persis d
         ['columns' => ['id'], 'unique' => true, 'primary' => true],
         ['columns' => ['request_id', 'attempt_number'], 'unique' => true, 'primary' => false],
         ['columns' => ['otp_challenge_id'], 'unique' => false, 'primary' => false],
+        ['columns' => ['created_at'], 'unique' => false, 'primary' => false],
     ], $indexes);
     expect($foreignKeys)->toEqual([
         ['columns' => ['otp_challenge_id'], 'foreign_table' => 'otp_challenges', 'foreign_columns' => ['id'], 'on_delete' => 'restrict'],
