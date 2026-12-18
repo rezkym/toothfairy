@@ -28,7 +28,7 @@ Satu baris per hasil pesan, dari dua sumber. Job OTP menulis satu baris per pang
 | `error_code` | varchar(50) | ya | null | kode galat service atau klien ([backend.md](backend.md) §7); tidak pernah memuat OTP |
 | `created_at`, `updated_at` | timestamp | ya | null | `created_at` = waktu percobaan (job OTP) atau waktu hasil akhir menurut layanan (`final_at`, laporan layanan), juga bila laporan datang terlambat; dipakai halaman admin dan hitungan gagal 24 jam. `updated_at` = waktu baris ditulis |
 
-Indeks: kunci primer `id`; unik `(request_id, attempt_number)`; indeks biasa `otp_challenge_id` (otomatis dari FK).
+Indeks: kunci primer `id`; unik `(request_id, attempt_number)`; indeks biasa `otp_challenge_id` (otomatis dari FK); indeks biasa `created_at` (`whatsapp_delivery_attempts_created_at_index`, migrasi `2026_12_19_200000_add_created_at_index_to_whatsapp_delivery_attempts_table.php`), karena perkiraan jumlah di layar Pengaturan sistem dan penghapusan harian menurut masa simpan menyaring kolom itu.
 
 Model `App\Models\WhatsappDeliveryAttempt`: `fillable` `otp_challenge_id`, `kind`, `sender`, `destination_masked`, `request_id`, `attempt_number`, `delivery_state`, `error_code`; cast `kind` ke enum `WhatsappMessageKind` dan `delivery_state` ke enum `WhatsappDeliveryState`; relasi `otpChallenge()` (`belongsTo`). Pasangan `OtpChallenge::hasMany` ada di `app/Models/OtpChallenge.php:42`.
 
