@@ -1,6 +1,11 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
 import InputError from '@/components/input-error';
+import {
+    OtpDeliveryFailedAlert,
+    telHref,
+    type HelpContact,
+} from '@/components/password-reset/otp-delivery-failed-alert';
 import TextLink, { TEXT_LINK_CLASS } from '@/components/text-link';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -16,17 +21,6 @@ type ForgotPasswordFlash = {
     deliveryProblem?: boolean;
     resetExpired?: boolean;
 };
-
-/** Kontak bantuan klinik apa adanya seperti tersimpan (domains/11-admin-settings/spec.md §4.A.2a, D-611). */
-type HelpContact = {
-    help_contact_phone: string | null;
-    help_contact_hours: string | null;
-};
-
-/** `tel:` tanpa spasi dan tanda hubung; `+` di depan dipertahankan (domains/01-auth-account/ui.md §4). */
-function telHref(phone: string): string {
-    return `tel:${phone.replace(/[\s-]/g, '')}`;
-}
 
 function describedBy(...ids: Array<string | false | undefined>) {
     const value = ids.filter(Boolean).join(' ');
@@ -52,7 +46,7 @@ function FocusPhoneError({
 }
 
 /**
- * Kontrak [D-199, domains/01-auth-account/backend.md §2, §7]: sukses → `auth/verify-otp` + toast netral; `errors.phone` = format salah;
+ * Kontrak [D-199, domains/01-auth-account/backend.md §2, §7]: sukses → `auth/verify-otp` tanpa toast (D-814); `errors.phone` = format salah;
  * `errors.throttle` = jeda/batas permintaan (sisa detik di dalam pesan); flash `deliveryProblem` = layanan WhatsApp
  * bermasalah (OPS-08); flash `resetExpired` = token password baru tidak berlaku (D-200). Teks D-201. Link ke
  * `auth/reset-code` untuk kode reset dari klinik (D-36, D-205).
@@ -80,37 +74,9 @@ export default function ForgotPassword() {
                         />
                         <div className="grid gap-4">
                             {flash.deliveryProblem === true && (
-                                <Alert variant="warning">
-                                    <AlertDescription>
-                                        {helpPhone === null ? (
-                                            'Sistem gagal mengirim Kode OTP. Hubungi petugas klinik.'
-                                        ) : (
-                                            <span>
-                                                Sistem gagal mengirim Kode OTP.
-                                                Hubungi bantuan klinik:{' '}
-                                                <a
-                                                    href={telHref(helpPhone)}
-                                                    className={cn(
-                                                        TEXT_LINK_CLASS,
-                                                        'whitespace-nowrap',
-                                                    )}
-                                                >
-                                                    {helpPhone}
-                                                </a>
-                                                .
-                                                {helpHours !== null && (
-                                                    <>
-                                                        {' '}
-                                                        <span className="block">
-                                                            Jam layanan:{' '}
-                                                            {helpHours}
-                                                        </span>
-                                                    </>
-                                                )}
-                                            </span>
-                                        )}
-                                    </AlertDescription>
-                                </Alert>
+                                <OtpDeliveryFailedAlert
+                                    helpContact={page.props.helpContact}
+                                />
                             )}
 
                             {flash.resetExpired === true && (

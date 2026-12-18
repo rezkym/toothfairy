@@ -1,6 +1,11 @@
-import { Form, Head, Link, setLayoutProps } from '@inertiajs/react';
-import { useEffect } from 'react';
+import { Form, Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 import InputError from '@/components/input-error';
+import { FreshnessIndicator } from '@/components/live/freshness-indicator';
+import {
+    OtpDeliveryFailedAlert,
+    type HelpContact,
+} from '@/components/password-reset/otp-delivery-failed-alert';
 import TextLink from '@/components/text-link';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -12,15 +17,22 @@ import {
     splitSecondsMessage,
     useCountdown,
 } from '@/hooks/use-countdown';
+import { POLLING_INTERVAL_FAST_MS, usePolling } from '@/hooks/use-polling';
 import { request } from '@/routes/password';
 import { store } from '@/routes/password/otp/verify';
+import { otpDelivery as otpDeliveryRoute } from '@/routes/polling/password-reset';
 
-/** Props tepat dari `OtpPasswordResetController::showVerify` (domains/01-auth-account/backend.md §5, D-199/D-200). */
+/** Hasil kirim Kode OTP yang sama bentuknya untuk semua nomor (D-805, D-809). */
+type OtpDelivery = { state: 'sending' | 'sent' | 'failed' };
+
+/** Props tepat dari `OtpPasswordResetController::showVerify` (domains/01-auth-account/backend.md §5, D-199/D-200, D-814). */
 type Props = {
     maskedPhone: string;
     resendAfterSeconds: number;
     remainingAttempts: number;
     codeExpired: boolean;
+    otpDelivery: OtpDelivery;
+    helpContact: HelpContact;
 };
 
 function describedBy(...ids: Array<string | false | undefined>) {
@@ -61,6 +73,69 @@ function CodeUnavailable({ message }: { message: string }) {
                     Minta kode baru
                 </Link>
             </Button>
+        </div>
+    );
+}
+
+/**
+ * Hasil kirim Kode OTP di atas isian (domains/01-auth-account/ui.md §5, keputusan user 18 Des 2026 B2, D-814): sedang mengirim = alert info dengan
+ * spinner tersembunyi (alert sudah `role="status"`) dan indikator kesegaran; terkirim = teks netral yang sama untuk semua nomor; gagal =
+ * alert gagal kirim bersama Lupa password. Pemeriksaan berkala berhenti begitu hasil final.
+ */
+function OtpDeliveryAlert({
+    initial,
+    helpContact,
+}: {
+    initial: OtpDelivery;
+    helpContact: HelpContact;
+}) {
+    const { clinicTimezone } = usePage().props;
+    const [settled, setSettled] = useState(initial.state !== 'sending');
+    const polling = usePolling<OtpDelivery>(
+        otpDeliveryRoute.url(),
+        POLLING_INTERVAL_FAST_MS,
+        { enabled: !settled, initialData: initial },
+    );
+    const state = polling.data?.state ?? initial.state;
+
+    // Hasil final (terkirim/gagal) menghentikan pemeriksaan berkala; disesuaikan saat render, bukan lewat efek.
+    if (state !== 'sending' && !settled) {
+        setSettled(true);
+    }
+
+    if (state === 'failed') {
+        return (
+            <OtpDeliveryFailedAlert
+                helpContact={helpContact}
+                data-test="otp-delivery"
+            />
+        );
+    }
+
+    if (state === 'sent') {
+        return (
+            <Alert variant="info" data-test="otp-delivery">
+                <AlertDescription>
+                    Jika nomor terdaftar, kode dikirim lewat WhatsApp.
+                </AlertDescription>
+            </Alert>
+        );
+    }
+
+    return (
+        <div className="grid gap-2">
+            <Alert variant="info" data-test="otp-delivery">
+                <AlertDescription className="flex items-center gap-2">
+                    <Spinner aria-hidden />
+                    Sedang mengirim kode…
+                </AlertDescription>
+            </Alert>
+            <FreshnessIndicator
+                lastUpdatedAt={polling.lastUpdatedAt}
+                isStale={polling.isStale}
+                timeZone={clinicTimezone}
+                onRetry={polling.refresh}
+            />
         </div>
     );
 }
@@ -123,9 +198,13 @@ export default function VerifyOtp({
     resendAfterSeconds,
     remainingAttempts,
     codeExpired,
+    otpDelivery,
+    helpContact,
 }: Props) {
-    // Deskripsi kartu memuat nomor tersamar dari server (design/05-ux-writing.md §15.3); nomor asli tidak pernah dikirim ke halaman.
-    setLayoutProps({ description: `Kode dikirim ke ${maskedPhone}.` });
+    // Deskripsi kartu memuat nomor tersamar dari server (design/05-ux-writing.md §15.3, D-815); nomor asli tidak pernah dikirim ke halaman.
+    setLayoutProps({
+        description: `Masukkan kode dari WhatsApp nomor ${maskedPhone}.`,
+    });
 
     return (
         <>
@@ -163,6 +242,10 @@ export default function VerifyOtp({
                                             message={errors.minute_throttle}
                                         />
                                     )}
+                                    <OtpDeliveryAlert
+                                        initial={otpDelivery}
+                                        helpContact={helpContact}
+                                    />
                                     <div className="grid gap-2">
                                         <Label htmlFor="code">Kode OTP</Label>
                                         <Input

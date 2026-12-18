@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Actions\Auth\ResetPasswordWithManualCode;
+use App\Actions\Otp\CheckPasswordResetOtpDelivery;
 use App\Actions\Otp\RequestPasswordResetOtp;
 use App\Actions\Otp\ResetPasswordWithToken;
 use App\Actions\Otp\VerifyPasswordResetOtp;
+use App\Enums\OtpDeliveryState;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RequestPasswordResetOtpRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
@@ -17,6 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -32,34 +35,60 @@ class OtpPasswordResetController extends Controller
         ]);
     }
 
+    /**
+     * Sesi `password_reset` utuh (D-805): `request_id` dan `delivery` hanya dibaca server, tidak pernah dikirim ke browser.
+     * `null` bila sesi kosong, berbentuk lama, atau berisi nilai yang tidak dikenal; pemanggil mengarahkan ke Lupa password.
+     *
+     * @return array{phone: string, requestedAt: int, requestId: string, delivery: OtpDeliveryState}|null
+     */
+    public static function recoveryRequest(Request $request): ?array
+    {
+        $session = $request->session()->get(self::SESSION_KEY);
+        $phone = $session['phone'] ?? null;
+        $requestedAt = $session['requested_at'] ?? null;
+        $requestId = $session['request_id'] ?? null;
+        $delivery = is_string($session['delivery'] ?? null) ? OtpDeliveryState::tryFrom($session['delivery']) : null;
+
+        if (! is_string($phone) || ! is_int($requestedAt) || ! is_string($requestId) || $delivery === null) {
+            return null;
+        }
+
+        return ['phone' => $phone, 'requestedAt' => $requestedAt, 'requestId' => $requestId, 'delivery' => $delivery];
+    }
+
     public function store(RequestPasswordResetOtpRequest $request, RequestPasswordResetOtp $requestPasswordResetOtp): RedirectResponse
     {
         $phone = $request->validated('phone');
+        $requestId = (string) Str::uuid();
+        $delivery = $requestPasswordResetOtp->handle($phone, $requestId);
 
-        if (! $requestPasswordResetOtp->handle($phone)) {
+        if ($delivery === null) {
             Inertia::flash('deliveryProblem', true);
 
             return to_route('password.request');
         }
 
+        // Menimpa isi lama: halaman hanya menilai permintaan terbaru (D-803).
         $request->session()->put(self::SESSION_KEY, [
             'phone' => $phone,
             'requested_at' => now()->getTimestamp(),
+            'request_id' => $requestId,
+            'delivery' => $delivery->value,
         ]);
-        Inertia::flash('toast', ['type' => 'info', 'message' => trans('otp.request_neutral')]);
 
         return to_route('password.otp.verify');
     }
 
-    public function showVerify(Request $request): Response|RedirectResponse
+    public function showVerify(Request $request, CheckPasswordResetOtpDelivery $checkPasswordResetOtpDelivery): Response|RedirectResponse
     {
-        $phone = $request->session()->get(self::SESSION_KEY.'.phone');
-        $requestedAt = $request->session()->get(self::SESSION_KEY.'.requested_at');
+        $recovery = self::recoveryRequest($request);
 
-        if (! is_string($phone) || ! is_int($requestedAt)) {
+        if ($recovery === null) {
             return to_route('password.request');
         }
 
+        $phone = $recovery['phone'];
+        $requestedAt = $recovery['requestedAt'];
         $elapsedSeconds = now()->getTimestamp() - $requestedAt;
         $codeExpired = $elapsedSeconds >= config()->integer('clinic.otp_valid_minutes') * 60;
 
@@ -72,6 +101,9 @@ class OtpPasswordResetController extends Controller
                 config()->integer('clinic.otp_max_attempts'),
             ),
             'codeExpired' => $codeExpired,
+            // Sama dengan jawaban rute cek berkala pada saat yang sama (D-809); bentuk seragam untuk semua nomor.
+            'otpDelivery' => ['state' => $checkPasswordResetOtpDelivery->handle($recovery['requestId'], $recovery['delivery'], $requestedAt)->value],
+            'helpContact' => HelpContactResource::current()->resolve($request),
         ]);
     }
 

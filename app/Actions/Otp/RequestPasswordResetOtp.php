@@ -3,20 +3,22 @@
 namespace App\Actions\Otp;
 
 use App\Enums\AccountStatus;
+use App\Enums\OtpDeliveryState;
 use App\Enums\OtpStatus;
 use App\Enums\WhatsappConnectionState;
+use App\Enums\WhatsappMessageKind;
 use App\Integrations\WhatsappServiceClient;
 use App\Integrations\WhatsappServiceUnavailable;
-use App\Jobs\SendPasswordResetOtp;
 use App\Models\OtpChallenge;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 /**
- * Permintaan OTP pemulihan password (domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP, D-199). Hasilnya sengaja tidak memberi tahu apakah
- * nomor terdaftar: `true` = permintaan diproses, `false` = layanan pengiriman bermasalah (status global, OPS-08).
+ * Permintaan OTP pemulihan password (domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP, domains/12-whatsapp-service/spec.md §4.11,
+ * D-199, D-805, D-807, D-810). Hasilnya sengaja tidak memberi tahu apakah nomor terdaftar: `null` = cek awal layanan gagal (status global,
+ * OPS-08); selain itu hasil kiriman awal yang sama bentuknya untuk semua nomor. Kedua jenis nomor melakukan satu panggilan antrean
+ * (enqueue atau cek kesiapan) agar waktu respons seragam. Tidak membaca atau menulis sesi.
  */
 class RequestPasswordResetOtp
 {
@@ -26,10 +28,11 @@ class RequestPasswordResetOtp
         private readonly WhatsappServiceClient $whatsappServiceClient,
     ) {}
 
-    public function handle(string $phone): bool
+    /** @param  string  $requestId  UUID permintaan ini; menjadi `request_id` pesan antrean dan disimpan pemanggil di sesi */
+    public function handle(string $phone, string $requestId): ?OtpDeliveryState
     {
         if (! $this->isDeliveryServiceReady()) {
-            return false;
+            return null;
         }
 
         $otp = $this->generateOtp();
@@ -38,11 +41,9 @@ class RequestPasswordResetOtp
 
         $challenge = DB::transaction(fn (): ?OtpChallenge => $this->createChallenge($phone, $otpHash));
 
-        if ($challenge !== null) {
-            SendPasswordResetOtp::dispatch($challenge->id, (string) Str::uuid(), $otp);
-        }
-
-        return true;
+        return $challenge === null
+            ? $this->queueReadiness($requestId)
+            : $this->enqueueOtp($requestId, $phone, $otp);
     }
 
     private function isDeliveryServiceReady(): bool
@@ -50,9 +51,46 @@ class RequestPasswordResetOtp
         try {
             return $this->whatsappServiceClient->health() === WhatsappConnectionState::Connected;
         } catch (WhatsappServiceUnavailable) {
-            // Dilaporkan ke pengguna lewat nilai balik false (OPS-08), bukan ditelan.
+            // Dilaporkan ke pengguna lewat nilai balik null (OPS-08), bukan ditelan.
             return false;
         }
+    }
+
+    /** Setelah transaksi selesai: tantangan tetap berlaku walau antrean menolak; peminta melihat gagal kirim (D-807). */
+    private function enqueueOtp(string $requestId, string $phone, string $otp): OtpDeliveryState
+    {
+        try {
+            $this->whatsappServiceClient->enqueueMessage(
+                $requestId,
+                WhatsappServiceClient::MAIN_SESSION,
+                WhatsappMessageKind::Otp,
+                $phone,
+                trans('otp.message', [
+                    'clinic' => config('app.name'),
+                    'code' => $otp,
+                    'minutes' => config()->integer('clinic.otp_valid_minutes'),
+                ]),
+            );
+        } catch (WhatsappServiceUnavailable) {
+            return OtpDeliveryState::Failed;
+        }
+
+        return OtpDeliveryState::Sending;
+    }
+
+    /**
+     * Nomor tak terdaftar (D-810): antrean siap bila layanan tidak mengenal `request_id` permintaan ini (404). Apa pun selain itu,
+     * termasuk antrean tidak tersedia, berarti nomor utama tidak sanggup mengirim → gagal, sama dengan nomor terdaftar.
+     */
+    private function queueReadiness(string $requestId): OtpDeliveryState
+    {
+        try {
+            $status = $this->whatsappServiceClient->messageStatus($requestId);
+        } catch (WhatsappServiceUnavailable) {
+            return OtpDeliveryState::Failed;
+        }
+
+        return $status === null ? OtpDeliveryState::Sent : OtpDeliveryState::Failed;
     }
 
     private function generateOtp(): string
