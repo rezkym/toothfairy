@@ -44,7 +44,7 @@ function retentionBox(string $selector, string $property): string
     return "() => Math.round(document.querySelector('{$selector}').getBoundingClientRect().{$property})";
 }
 
-it('D-605, D-826, ui.md §2.A, §4.A, design/02-design-tokens-ukuran.md §7.2: tanpa scroll horizontal, satu h1, 16 baris (12 Select + 4 terkunci, baris terakhir Pengiriman WhatsApp), Select setinggi 44/40, label di kiri atau di atas kontrol (390/768/1440)', function () {
+it('D-605, D-826, domains/11-admin-settings/ui.md §2.A, §4.A, design/02-design-tokens-ukuran.md §7.2: tanpa scroll horizontal, satu h1, 16 baris (12 Select + 4 terkunci, baris terakhir Pengiriman WhatsApp), Select setinggi 44/40, label di kiri atau di atas kontrol (390/768/1440)', function () {
     retentionAdmin();
 
     $page = visit('/admin/settings');

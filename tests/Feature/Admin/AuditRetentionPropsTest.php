@@ -48,7 +48,7 @@ function retentionLogRow(string $logName, int $days, int $extraSeconds = 0): voi
     DB::table('activity_log')->insert(['log_name' => $logName, 'description' => 'contoh', 'created_at' => $at, 'updated_at' => $at]);
 }
 
-it('D-604, D-826: 16 baris berurutan (15 kelompok sesuai spec 10 §6.1, lalu Pengiriman WhatsApp); empat terkunci selamanya tanpa estimates; label dari audit-log.logs', function () {
+it('D-604, D-826: 16 baris berurutan (15 kelompok sesuai domains/10-reports-audit/spec.md §6.1, lalu Pengiriman WhatsApp); empat terkunci selamanya tanpa estimates; label dari audit-log.logs', function () {
     $this->actingAs($this->admin)->get('/admin/settings')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('admin/settings')->has('auditRetention', 16)
         ->where('auditRetention', fn ($rows) => collect($rows)->pluck('log_name')->all() === AUDIT_RETENTION_ORDER));

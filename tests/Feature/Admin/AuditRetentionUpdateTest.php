@@ -318,16 +318,27 @@ it('D-603, D-826, PK-44.13, kasus 12: nilai sama untuk whatsapp-deliveries (term
     'selamanya tersimpan' => [['whatsapp-deliveries' => null], 'forever'],
 ]);
 
-it('D-602, D-826, PK-44.13, kasus 8: menyimpan auth sesudah whatsapp-deliveries (dan sebaliknya) mempertahankan nilai keduanya di peta (urutan kunci JSON tidak penting)', function () {
+it('D-602, D-826, PK-44.13, kasus 8: menyimpan auth sesudah whatsapp-deliveries (dan sebaliknya) mempertahankan nilai keduanya di peta (nilai diperiksa per kunci dengan tipe persis)', function () {
     $this->actingAs($this->admin)->patch(AUDIT_RETENTION_URL, ['log_name' => 'whatsapp-deliveries', 'retention' => 3])->assertSessionHasNoErrors();
     $this->actingAs($this->admin)->patch(AUDIT_RETENTION_URL, ['log_name' => 'auth', 'retention' => 5])->assertSessionHasNoErrors();
-    expect(storedRetention())->toEqual(['whatsapp-deliveries' => 3, 'auth' => 5]);
+    $map = storedRetention();
+    expect($map)->toHaveCount(2);
+    expect($map['whatsapp-deliveries'])->toBe(3);
+    expect($map['auth'])->toBe(5);
 
     $this->actingAs($this->admin)->patch(AUDIT_RETENTION_URL, ['log_name' => 'whatsapp-deliveries', 'retention' => 'forever'])->assertSessionHasNoErrors();
-    expect(storedRetention())->toEqual(['whatsapp-deliveries' => null, 'auth' => 5]);
+    $map = storedRetention();
+    expect($map)->toHaveCount(2);
+    expect(array_key_exists('whatsapp-deliveries', $map))->toBeTrue();
+    expect($map['whatsapp-deliveries'])->toBeNull();
+    expect($map['auth'])->toBe(5);
 
     $this->actingAs($this->admin)->patch(AUDIT_RETENTION_URL, ['log_name' => 'auth', 'retention' => 2, 'confirm_shorten' => true])->assertSessionHasNoErrors();
-    expect(storedRetention())->toEqual(['whatsapp-deliveries' => null, 'auth' => 2]);
+    $map = storedRetention();
+    expect($map)->toHaveCount(2);
+    expect(array_key_exists('whatsapp-deliveries', $map))->toBeTrue();
+    expect($map['whatsapp-deliveries'])->toBeNull();
+    expect($map['auth'])->toBe(2);
     $this->assertDatabaseCount('activity_log', 4);
 });
 
