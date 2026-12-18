@@ -152,7 +152,7 @@ Keterangan tambahan per kelas:
 - Layanan WhatsApp punya rute antrean dan rute sesi (`whatsapp-service/src/queue-routes.ts`, `whatsapp-service/src/session-routes.ts`). Klien Laravel `app/Integrations/WhatsappServiceClient.php` memakai rute sesi untuk status, QR, dan reset. Untuk OTP, `enqueueMessage` memasukkan pesan ke antrean layanan dan `messageStatus` membaca hasil kirim.
 - Tidak ada kelas Notification berkanal WhatsApp dan tidak ada pop-up konfirmasi di halaman petugas.
 - Perubahan dan pembatalan sesi melewati pasien tanpa akun tanpa pemberitahuan apa pun (`app/Actions/Schedules/SaveSession.php:319-323`, `app/Actions/Appointments/CancelSessionAppointments.php:68-69`).
-- Tidak ada pemeriksaan terjadwal status WhatsApp: `routes/console.php:14-18` tidak punya jadwal untuk itu.
+- Tidak ada pemeriksaan terjadwal status WhatsApp: `routes/console.php:14–20` tidak punya jadwal untuk itu (satu-satunya jadwal WhatsApp di sana adalah pembersihan catatan pengiriman menurut masa simpan, milik [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §6.A).
 - Tidak ada pemberitahuan keterlambatan: `app/Actions/Queue/MarkLateAppointments.php` tidak memanggil `notify()`; penandaan Terlambat berjalan tiap menit (`routes/console.php:16`) dan tidak mengirim pesan.
 
 ### 6.4 Notifikasi lonceng untuk kegagalan kirim dan sambungan WhatsApp

@@ -112,7 +112,7 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 
 - **Keadaan kode sekarang:** `execute($maxAgeInDays, $logName)` menghapus per kelompok. `RETAINED_LOG_NAMES` (= `AuditRetention::LOCKED`: `medical-records`, `medical-files`, `medical-edit-rights`, `system-settings`) tidak pernah dihapus. Tiap kelompok yang dapat diatur (`AuditRetention::CONFIGURABLE`, sebelas) dihapus bila `created_at` lebih tua dari N × 365 hari menurut masa simpannya di baris `system_settings` `audit_retention` (kelompok atau baris tak ada = 1 tahun; `null` = Selamanya, tidak dihapus). `$maxAgeInDays` (`--days` atau `clean_after_days = 365` di `config/activitylog.php`) hanya berlaku untuk `log_name` kosong atau tak dikenal (`NULL` ikut). Argumen `log` membatasi ke satu kelompok dengan aturan yang sama. Keluaran perintah bawaan menyebut jumlah total yang dihapus.
 - Bentuk simpan, daftar kelompok, dan simpan masa simpan: [spec.md](spec.md) §4.4 "Keadaan kode sekarang"; pembaca peta ada di `app/Support/Audit/AuditRetention.php`, penyimpan di `app/Actions/Admin/UpdateAuditRetention.php` ([11-admin-settings/backend.md](../11-admin-settings/backend.md) §2.B).
-- **Disetujui, belum di kode:** baris masa simpan "Pengiriman WhatsApp" membersihkan catatan pengiriman, bukan `activity_log` (pekerjaan terpisah; [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md)).
+- **Baris "Pengiriman WhatsApp":** membersihkan catatan pengiriman (`whatsapp_delivery_attempts`), bukan `activity_log`, lewat perintah terpisah `app:clean-whatsapp-delivery-attempts`; `CleanAuditLogs` dan `activitylog:clean` tidak membacanya dan tidak berubah ([12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §6.A).
 
 ## 4. Policy & otorisasi
 
@@ -228,11 +228,12 @@ Tidak ada Job, Notification, atau queue di domain ini; ekspor dan laporan berjal
 | Jadwal | Perintah | Waktu | Sumber |
 |---|---|---|---|
 | Pembersihan audit | `activitylog:clean --force` | Harian 03:00 zona klinik (`config('clinic.timezone')`, nilai di `config/clinic.php:12`) | `routes/console.php:18` |
+| Pembersihan catatan pengiriman WhatsApp (bukan catatan aktivitas; milik 12) | `app:clean-whatsapp-delivery-attempts` | Harian 03:00 zona klinik, jadwal terpisah | `routes/console.php:19–20` |
 
 - `--force` agar tidak menunggu konfirmasi di production. Perintah memakai `CleanAuditLogs` lewat `config/activitylog.php:18`, sehingga jadwal maupun perintah manual sama-sama tidak menghapus `medical-records` dan `medical-files` (keadaan kode sekarang; aturan per kelompok: §3.4).
 - Tanpa mutex tambahan. Perintah manual dapat membersihkan satu kelompok lewat argumen `log` (perintah bawaan paket).
 - Perintah generator sesi, pembatalan otomatis, dan penanda terlambat di `routes/console.php:14–16` bukan milik domain ini; lihat [02-architecture.md](../../02-architecture.md) §Scheduler.
-- Pembersihan catatan pengiriman WhatsApp per baris masa simpan "Pengiriman WhatsApp" (Disetujui, belum di kode): milik [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) dan [11-admin-settings/backend.md](../11-admin-settings/backend.md).
+- Pembersihan catatan pengiriman WhatsApp per baris masa simpan "Pengiriman WhatsApp": milik [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §6.A dan [11-admin-settings/backend.md](../11-admin-settings/backend.md) §6.A.
 - Penghapusan sesi login bukan job terjadwal dan bukan milik domain ini: [01-auth-account/backend.md](../01-auth-account/backend.md). Hubungannya dengan aturan hapus permanen data bukan medis: [spec.md](spec.md) §4.5.
 
 ## 7. Kode galat & pesan
@@ -256,7 +257,7 @@ Aturan umum: tanpa izin atau peran 403; di luar lingkup (data yang tidak berhak 
 
 | Peran | Path |
 |---|---|
-| Route | `routes/staff.php:89–90`, `routes/admin.php:62`, `routes/console.php:18` |
+| Route | `routes/staff.php:89–90`, `routes/admin.php:62`, `routes/console.php:18` (pembersihan audit; `routes/console.php:19–20` milik 12) |
 | Controller | `app/Http/Controllers/Staff/ReportController.php`, `app/Http/Controllers/Admin/AuditLogController.php` |
 | FormRequest | `app/Http/Requests/Staff/ReportIndexRequest.php`, `ReportExportRequest.php`; `app/Http/Requests/Admin/IndexAuditLogRequest.php`; Policy `app/Policies/AuditLogPolicy.php` |
 | Action laporan | `app/Actions/Reports/BuildOperationalReport.php`, `ExportOperationalReport.php` |

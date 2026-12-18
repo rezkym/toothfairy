@@ -4,18 +4,21 @@ use App\Models\SystemSetting;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /*
 | Prop `auditRetention` di GET admin/settings (PK-16a). Harapan dari domains/11-admin-settings/spec.md §4.B.3 + backend.md §2.B,
-| domains/10-reports-audit/spec.md §4.4 + §6.1, D-602 (peta tersimpan), D-604 (bentuk prop): 15 baris berurutan sesuai §6.1,
-| empat terkunci (selamanya), sebelas yang dapat diatur dengan `estimates` = pilihan yang LEBIH PENDEK dari nilai sekarang →
-| jumlah catatan kelompok itu yang lebih tua dari batas pilihan, jumlah query tetap, lewat Resource whitelist.
+| domains/10-reports-audit/spec.md §4.4 + §6.1, D-602 (peta tersimpan), D-604 (bentuk prop): 15 kelompok berurutan sesuai §6.1
+| ditambah baris ke-16 "Pengiriman WhatsApp" (PK-44.13, D-825, D-826), empat terkunci (selamanya), sebelas kelompok dan satu baris
+| Pengiriman WhatsApp yang dapat diatur dengan `estimates` = pilihan yang LEBIH PENDEK dari nilai sekarang → jumlah catatan yang lebih
+| tua dari batas pilihan, jumlah query tetap, lewat Resource whitelist.
 */
 
 const AUDIT_RETENTION_ORDER = [
     'medical-records', 'medical-files', 'medical-edit-rights', 'system-settings',
     'auth', 'access', 'schedules', 'doctor-settings', 'appointments', 'patients', 'branches', 'tooth-conditions', 'consents', 'whatsapp', 'reports',
+    'whatsapp-deliveries',
 ];
 
 beforeEach(function () {
@@ -28,15 +31,26 @@ function retentionProp(): array
     return collect(test()->actingAs(test()->admin)->get('/admin/settings')->assertOk()->inertiaProps('auditRetention'))->keyBy('log_name')->all();
 }
 
+/** Satu catatan pengiriman WhatsApp berumur `$days` hari (+ `$extraSeconds` detik); tanpa tantangan OTP, seperti baris dari laporan layanan. */
+function deliveryAttemptRow(int $days, int $extraSeconds = 0, string $kind = 'otp', ?string $requestId = null): void
+{
+    $at = now()->subDays($days)->subSeconds($extraSeconds);
+    DB::table('whatsapp_delivery_attempts')->insert([
+        'otp_challenge_id' => null, 'kind' => $kind, 'sender' => 'main', 'destination_masked' => '0812••••7890',
+        'request_id' => $requestId ?? (string) Str::uuid(), 'attempt_number' => 1, 'delivery_state' => 'accepted_by_client',
+        'created_at' => $at, 'updated_at' => $at,
+    ]);
+}
+
 function retentionLogRow(string $logName, int $days, int $extraSeconds = 0): void
 {
     $at = now()->subDays($days)->subSeconds($extraSeconds);
     DB::table('activity_log')->insert(['log_name' => $logName, 'description' => 'contoh', 'created_at' => $at, 'updated_at' => $at]);
 }
 
-it('D-604: 15 baris berurutan sesuai spec 10 §6.1; empat terkunci selamanya tanpa estimates; label dari audit-log.logs', function () {
+it('D-604, D-826: 16 baris berurutan (15 kelompok sesuai domains/10-reports-audit/spec.md §6.1, lalu Pengiriman WhatsApp); empat terkunci selamanya tanpa estimates; label dari audit-log.logs', function () {
     $this->actingAs($this->admin)->get('/admin/settings')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('admin/settings')->has('auditRetention', 15)
+        ->component('admin/settings')->has('auditRetention', 16)
         ->where('auditRetention', fn ($rows) => collect($rows)->pluck('log_name')->all() === AUDIT_RETENTION_ORDER));
 
     $rows = retentionProp();
@@ -44,10 +58,16 @@ it('D-604: 15 baris berurutan sesuai spec 10 §6.1; empat terkunci selamanya tan
         expect($rows[$locked])->toBe(['log_name' => $locked, 'label' => trans("audit-log.logs.{$locked}"), 'locked' => true, 'retention' => 'forever']);
     }
     expect($rows['medical-edit-rights']['label'])->toBe('Hak ubah rekam medis')->and($rows['system-settings']['label'])->toBe('Pengaturan sistem');
-    foreach (array_slice(AUDIT_RETENTION_ORDER, 4) as $logName) {
+    foreach (array_slice(AUDIT_RETENTION_ORDER, 4, 11) as $logName) {
         expect($rows[$logName])->toHaveKeys(['log_name', 'label', 'locked', 'retention', 'estimates'])
             ->and($rows[$logName]['locked'])->toBeFalse()->and($rows[$logName]['label'])->toBe(trans("audit-log.logs.{$logName}"));
     }
+});
+
+it('D-826, PK-44.13, kasus 3: tanpa baris audit_retention baris ke-16 = {whatsapp-deliveries, "Pengiriman WhatsApp", tidak terkunci, 1 tahun, estimates kosong}', function () {
+    expect(retentionProp()['whatsapp-deliveries'])->toBe([
+        'log_name' => 'whatsapp-deliveries', 'label' => 'Pengiriman WhatsApp', 'locked' => false, 'retention' => 1, 'estimates' => [],
+    ]);
 });
 
 it('D-602, D-604: tanpa baris audit_retention semua kelompok yang dapat diatur bernilai bawaan 1 tahun, tanpa estimasi lebih pendek', function () {
@@ -90,6 +110,63 @@ it('D-604: estimates = hanya pilihan lebih pendek dari nilai sekarang → jumlah
         ->and($rows['reports']['estimates'])->toBe([]);
 });
 
+it('D-826, D-825, PK-44.13, kasus 4 dan 5: nilai tersimpan whatsapp-deliveries dibaca (2 tahun, Selamanya = forever); nilai tidak sah (4, "x") dianggap bawaan 1 tahun', function (mixed $stored, int|string $expected) {
+    SystemSetting::factory()->create(['key' => 'audit_retention', 'value' => ['whatsapp-deliveries' => $stored, 'auth' => 3]]);
+
+    $rows = retentionProp();
+
+    expect($rows['whatsapp-deliveries']['retention'])->toBe($expected)->and($rows['auth']['retention'])->toBe(3);
+})->with([
+    '2 tahun' => [2, 2],
+    '10 tahun' => [10, 10],
+    'selamanya' => [null, 'forever'],
+    'angka di luar pilihan' => [4, 1],
+    'teks' => ['x', 1],
+]);
+
+it('D-826, D-604, PK-44.13, kasus 1 dan 6: estimates Pengiriman WhatsApp menghitung catatan lebih tua dari batas pilihan (tepat batas tidak), jenis otp dan notification sama-sama', function () {
+    SystemSetting::factory()->create(['key' => 'audit_retention', 'value' => ['whatsapp-deliveries' => 5]]);
+    // Tepat 365 hari tidak lebih tua dari 1 tahun; satu detik lebih tua dihitung. Dua jenis pesan dihitung.
+    deliveryAttemptRow(365);
+    deliveryAttemptRow(365, 1);
+    deliveryAttemptRow(365, 1, 'notification');
+    deliveryAttemptRow(2 * 365, 1, 'notification');
+    deliveryAttemptRow(2 * 365);
+    deliveryAttemptRow(3 * 365, 1);
+    deliveryAttemptRow(6 * 365);
+    deliveryAttemptRow(100);
+
+    // 5 tahun: pilihan lebih pendek 1, 2, 3. Lebih tua dari 1 tahun: 6; dari 2 tahun: 3; dari 3 tahun: 2.
+    expect(retentionProp()['whatsapp-deliveries']['estimates'])->toBe([1 => 6, 2 => 3, 3 => 2]);
+});
+
+it('D-826, PK-44.13, kasus 2: tabel catatan pengiriman kosong → estimates bernilai 0 untuk setiap pilihan yang lebih pendek', function () {
+    SystemSetting::factory()->create(['key' => 'audit_retention', 'value' => ['whatsapp-deliveries' => 3]]);
+
+    expect(retentionProp()['whatsapp-deliveries']['estimates'])->toBe([1 => 0, 2 => 0]);
+});
+
+it('D-826, PK-44.13, kasus 4: Selamanya → estimates memuat kelima pilihan', function () {
+    SystemSetting::factory()->create(['key' => 'audit_retention', 'value' => ['whatsapp-deliveries' => null]]);
+    deliveryAttemptRow(10 * 365, 1);
+    deliveryAttemptRow(20 * 365);
+
+    expect(retentionProp()['whatsapp-deliveries']['estimates'])->toBe([1 => 2, 2 => 2, 3 => 2, 5 => 2, 10 => 2]);
+});
+
+it('D-826, D-825, PK-44.13, kasus 7: catatan aktivitas kelompok whatsapp tidak dihitung di Pengiriman WhatsApp, dan catatan pengiriman tidak dihitung di kelompok whatsapp', function () {
+    SystemSetting::factory()->create(['key' => 'audit_retention', 'value' => ['whatsapp-deliveries' => 2, 'whatsapp' => 2]]);
+    retentionLogRow('whatsapp', 400);
+    retentionLogRow('whatsapp', 500);
+    retentionLogRow('whatsapp', 600);
+    deliveryAttemptRow(400);
+
+    $rows = retentionProp();
+
+    expect($rows['whatsapp']['estimates'])->toBe([1 => 3])
+        ->and($rows['whatsapp-deliveries']['estimates'])->toBe([1 => 1]);
+});
+
 it('D-604: jumlah query halaman tetap, tidak tumbuh dengan jumlah baris atau kelompok yang diisi', function () {
     SystemSetting::factory()->create(['key' => 'audit_retention', 'value' => array_fill_keys(array_slice(AUDIT_RETENTION_ORDER, 4), null)]);
     $count = function (): int {
@@ -108,6 +185,10 @@ it('D-604: jumlah query halaman tetap, tidak tumbuh dengan jumlah baris atau kel
         foreach ([100, 400, 800, 1500, 2500, 4000] as $days) {
             retentionLogRow($logName, $days);
         }
+    }
+    foreach ([100, 400, 800, 1500, 2500, 4000] as $days) {
+        deliveryAttemptRow($days);
+        deliveryAttemptRow($days, kind: 'notification');
     }
 
     expect($count())->toBe($empty);

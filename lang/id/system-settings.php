@@ -3,6 +3,7 @@
 return [
     'saved' => 'Pengaturan berhasil disimpan.',
     'audit_retention_saved' => 'Masa simpan :group disimpan.',
+    'whatsapp_deliveries_label' => 'Pengiriman WhatsApp',
     'audit_retention' => [
         'log_name' => 'Pilih kelompok catatan yang dapat diatur.',
         'retention' => 'Pilih masa simpan: :years tahun atau Selamanya.',
