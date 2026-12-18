@@ -318,16 +318,16 @@ it('D-603, D-826, PK-44.13, kasus 12: nilai sama untuk whatsapp-deliveries (term
     'selamanya tersimpan' => [['whatsapp-deliveries' => null], 'forever'],
 ]);
 
-it('D-602, D-826, PK-44.13, kasus 8: menyimpan auth sesudah whatsapp-deliveries (dan sebaliknya) mempertahankan nilai keduanya di peta', function () {
+it('D-602, D-826, PK-44.13, kasus 8: menyimpan auth sesudah whatsapp-deliveries (dan sebaliknya) mempertahankan nilai keduanya di peta (urutan kunci JSON tidak penting)', function () {
     $this->actingAs($this->admin)->patch(AUDIT_RETENTION_URL, ['log_name' => 'whatsapp-deliveries', 'retention' => 3])->assertSessionHasNoErrors();
     $this->actingAs($this->admin)->patch(AUDIT_RETENTION_URL, ['log_name' => 'auth', 'retention' => 5])->assertSessionHasNoErrors();
-    expect(storedRetention())->toBe(['whatsapp-deliveries' => 3, 'auth' => 5]);
+    expect(storedRetention())->toEqual(['whatsapp-deliveries' => 3, 'auth' => 5]);
 
     $this->actingAs($this->admin)->patch(AUDIT_RETENTION_URL, ['log_name' => 'whatsapp-deliveries', 'retention' => 'forever'])->assertSessionHasNoErrors();
-    expect(storedRetention())->toBe(['whatsapp-deliveries' => null, 'auth' => 5]);
+    expect(storedRetention())->toEqual(['whatsapp-deliveries' => null, 'auth' => 5]);
 
     $this->actingAs($this->admin)->patch(AUDIT_RETENTION_URL, ['log_name' => 'auth', 'retention' => 2, 'confirm_shorten' => true])->assertSessionHasNoErrors();
-    expect(storedRetention())->toBe(['whatsapp-deliveries' => null, 'auth' => 2]);
+    expect(storedRetention())->toEqual(['whatsapp-deliveries' => null, 'auth' => 2]);
     $this->assertDatabaseCount('activity_log', 4);
 });
 

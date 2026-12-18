@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\In;
 
-/** Satu kelompok per permintaan [D-603]; kelompok terkunci dan nilai di luar pilihan tetap ditolak di server. */
+/** Satu baris per permintaan [D-603, D-826]; kelompok terkunci dan nilai di luar pilihan tetap ditolak di server. */
 class UpdateAuditRetentionRequest extends FormRequest
 {
     public function authorize(): bool
@@ -29,7 +29,7 @@ class UpdateAuditRetentionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'log_name' => ['bail', 'required', 'string', Rule::in(AuditRetention::CONFIGURABLE)],
+            'log_name' => ['bail', 'required', 'string', Rule::in(AuditRetention::ADJUSTABLE)],
             'retention' => ['bail', 'required', 'string', Rule::in([...array_map('strval', AuditRetention::YEARS), AuditRetention::FOREVER])],
             'confirm_shorten' => ['sometimes', 'boolean'],
         ];

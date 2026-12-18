@@ -18,7 +18,7 @@ type Props = {
     sessionQuotas: SessionQuotaRow[];
     quotaDefaults?: SessionQuotaValues;
     canApplyToAll: boolean;
-    /** 15 baris menurut urutan server (kontrak PK-16a, domains/11-admin-settings/backend.md §5). */
+    /** 16 baris (15 kelompok + Pengiriman WhatsApp) menurut urutan server (kontrak PK-16a, domains/11-admin-settings/backend.md §5). */
     auditRetention?: AuditRetentionRow[];
     helpContact?: HelpContact;
 };
