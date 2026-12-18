@@ -48,6 +48,7 @@ Berkas ini tidak memuat kolom tabel, kecuali satu pengecualian: `number_sequence
 - Data medis tidak pernah dihapus permanen. Perubahan dilakukan dengan menambah versi, riwayat, atau status, bukan menghapus baris.
 - Hapus permanen hanya berlaku untuk data bukan medis:
   - catatan aktivitas yang melewati masa simpan per kelompok (perintah `activitylog:clean`; empat kelompok terkunci `medical-records`, `medical-files`, `medical-edit-rights`, `system-settings` dikecualikan dari pembersihan oleh `CleanAuditLogs::RETAINED_LOG_NAMES`);
+  - catatan pengiriman WhatsApp (`whatsapp_delivery_attempts`, OTP dan pemberitahuan) yang melewati masa simpan baris "Pengiriman WhatsApp" (perintah `app:clean-whatsapp-delivery-attempts`, harian 03.00 zona klinik; aturan di [12-whatsapp-service/data §1.B](domains/12-whatsapp-service/data.md));
   - baris `sessions` yang kedaluwarsa dan sesi lain milik pengguna yang mengganti sandi (`InvalidateOtherSessions`).
   - baris pengecualian jam buka cabang yang dihapus Admin atau Superadmin, dan baris jam buka mingguan untuk hari yang ditandai tutup saat jam buka disimpan; aturannya di [jam buka cabang](domains/02-access-organization/spec-aturan-operasional.md#414-jam-buka-cabang).
 - Keadaan sekarang untuk masa simpan catatan aktivitas: kode memakai masa simpan per kelompok (bawaan 365 hari, diatur lewat kunci `audit_retention` di `system_settings`). Aturan dan keadaan aplikasi ada di [keamanan §Kelompok dan masa simpan](04-security-privacy.md#kelompok-dan-masa-simpan).

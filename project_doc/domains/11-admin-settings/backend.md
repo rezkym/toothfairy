@@ -178,12 +178,13 @@ Props layar WhatsApp baru (tabel WhatsApp per nomor dan Antrean pesan) `[VERIFIK
 
 ### A. Keadaan sekarang
 
-Domain ini tidak memiliki job, command, atau notifikasi sendiri. Satu jadwal yang menyentuh datanya:
+Domain ini tidak memiliki job, command, atau notifikasi sendiri. Dua jadwal yang menyentuh datanya:
 - `activitylog:clean --force` harian 03:00 zona klinik (`routes/console.php:18`) memakai `app/Actions/Admin/CleanAuditLogs.php` dan `config/activitylog.php:13`; dimiliki [10-reports-audit](../10-reports-audit/spec.md). Jadwal ini tidak menyentuh `system_settings`, `consent_texts`, atau `whatsapp_delivery_attempts`.
+- `app:clean-whatsapp-delivery-attempts` harian 03:00 zona klinik (`routes/console.php:19–20`) membaca masa simpan baris "Pengiriman WhatsApp" (kunci peta `whatsapp-deliveries`) dan menghapus catatan pengiriman yang lebih tua; dimiliki [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §6.A.
 
 ### B. Rancangan disetujui
 
-Pembersihan harian 03:00 sudah membaca masa simpan per kelompok (`CleanAuditLogs`, [10-reports-audit/spec.md](../10-reports-audit/spec.md) §4.4); penghapusan tetap hanya di pekerjaan harian itu, bukan saat pengaturan diubah. Membaca baris "Pengiriman WhatsApp" ([data.md](data.md) §1.B) belum diterapkan di kode; pekerjaan terpisah.
+Pembersihan harian 03:00 sudah membaca masa simpan per kelompok (`CleanAuditLogs`, [10-reports-audit/spec.md](../10-reports-audit/spec.md) §4.4); penghapusan tetap hanya di pekerjaan harian itu, bukan saat pengaturan diubah. Baris "Pengiriman WhatsApp" ([data.md](data.md) §1.B) dibaca pembersihan harian terpisah (§6.A); keduanya tidak saling menyentuh.
 
 ## 7. Kode galat & pesan
 
@@ -243,4 +244,4 @@ Label aksi dan kelompok audit di layar Audit log (`lang/id/audit-log.php`): kelo
 | `lang/id/{system-settings,consent-texts,whatsapp}.php` | teks galat dan toast |
 | `database/seeders/{BranchSessionQuotaSeeder,ConsentTextSeeder}.php` | data awal |
 
-Berkas milik domain lain yang dipanggil: `app/Integrations/` (klien service, [12-whatsapp-service](../12-whatsapp-service/backend.md) §8), `app/Http/Middleware/EnsureConsentIsCurrent.php` ([01-auth-account](../01-auth-account/backend.md)), `app/Actions/Admin/CleanAuditLogs.php` ([10-reports-audit](../10-reports-audit/backend.md)).
+Berkas milik domain lain yang dipanggil: `app/Integrations/` (klien service, [12-whatsapp-service](../12-whatsapp-service/backend.md) §8), `app/Http/Middleware/EnsureConsentIsCurrent.php` ([01-auth-account](../01-auth-account/backend.md)), `app/Actions/Admin/CleanAuditLogs.php` ([10-reports-audit](../10-reports-audit/backend.md)), `app/Actions/Whatsapp/CleanWhatsappDeliveryAttempts.php` dan `app/Console/Commands/CleanWhatsappDeliveryAttemptsCommand.php` ([12-whatsapp-service](../12-whatsapp-service/backend.md) §6.A). Daftar baris masa simpan dan labelnya: `app/Support/Audit/AuditRetention.php` (`rows()`, `rowLabel()`).
