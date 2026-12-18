@@ -125,10 +125,7 @@ function OtpDeliveryAlert({
     return (
         <div className="grid gap-2">
             <Alert variant="info" data-test="otp-delivery">
-                <AlertDescription className="flex items-center gap-2">
-                    <Spinner aria-hidden />
-                    Sedang mengirim kode…
-                </AlertDescription>
+                <AlertDescription>Sedang mengirim kode…</AlertDescription>
             </Alert>
             <FreshnessIndicator
                 lastUpdatedAt={polling.lastUpdatedAt}
