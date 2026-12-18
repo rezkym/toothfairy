@@ -11,17 +11,37 @@ import {
 
 import VerifyOtp from '@/pages/auth/verify-otp';
 
-// Harapan dari domains/01-auth-account/ui.md §1, §5 (baris `auth/verify-otp`), D-201 (teks), D-199/D-200 (props), AUTH-11 (kode OTP, sisa percobaan,
-// terkunci, kedaluwarsa), design/05-ux-writing.md §15.3 (nomor tersamar). Kerangka (h1 dari layout) diuji lewat Browser.
+// Harapan dari domains/01-auth-account/ui.md §1, §4, §5 (baris `auth/verify-otp`), D-201 (teks), D-199/D-200 (props), AUTH-11 (kode OTP, sisa percobaan,
+// terkunci, kedaluwarsa), design/05-ux-writing.md §15.3 (nomor tersamar), dan hasil kirim OTP: 12-whatsapp-service/spec.md §4.11 butir 4–5,
+// keputusan user 18 Des 2026 (B2), D-804, D-809, D-814, D-815. Kerangka (h1 dari layout) diuji lewat Browser.
 const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,
     listeners: new Set<() => void>(),
     setLayoutProps: vi.fn(),
+    polling: {
+        data: null as { state: string } | null,
+        isStale: false,
+        lastUpdatedAt: null as string | null,
+        error: null,
+        refresh: vi.fn(),
+    },
+    usePolling: vi.fn(),
+}));
+
+vi.mock('@/hooks/use-polling', () => ({
+    POLLING_INTERVAL_FAST_MS: 2000,
+    POLLING_INTERVAL_SLOW_MS: 10000,
+    usePolling: (...args: unknown[]) => {
+        state.usePolling(...args);
+
+        return state.polling;
+    },
 }));
 
 vi.mock('@inertiajs/react', () => ({
     Head: ({ title }: { title?: string }) => <title>{title}</title>,
     setLayoutProps: state.setLayoutProps,
+    usePage: () => ({ props: { clinicTimezone: 'Asia/Jakarta' } }),
     Form: ({
         children,
         action,
@@ -65,20 +85,45 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
+type DeliveryState = 'sending' | 'sent' | 'failed';
+
 const defaults = {
     maskedPhone: '0812••••7890',
     resendAfterSeconds: 43,
     remainingAttempts: 5,
     codeExpired: false,
+    otpDelivery: { state: 'sent' as DeliveryState },
+    helpContact: {
+        help_contact_phone: null as string | null,
+        help_contact_hours: null as string | null,
+    },
 };
 
 function renderPage(overrides: Partial<typeof defaults> = {}) {
     return render(<VerifyOtp {...defaults} {...overrides} />);
 }
 
+/** Peringatan batas per menit (alert warning di atas isian); alert hasil kirim tampil di sampingnya (D-814). */
+function throttleAlert(): HTMLElement {
+    const alert = document.querySelector<HTMLElement>(
+        '[data-slot="alert"][data-variant="warning"]',
+    );
+    expect(alert).not.toBeNull();
+
+    return alert as HTMLElement;
+}
+
 beforeEach(() => {
     state.errors = {};
     state.setLayoutProps.mockClear();
+    state.usePolling.mockClear();
+    state.polling = {
+        data: null,
+        isStale: false,
+        lastUpdatedAt: null,
+        error: null,
+        refresh: vi.fn(),
+    };
 });
 afterEach(() => cleanup());
 
@@ -89,7 +134,7 @@ describe('auth/verify-otp (AUTH-11, D-200, D-201)', () => {
         state.errors = { minute_throttle: message };
         renderPage({ remainingAttempts: 2 });
 
-        const alert = screen.getByRole('status');
+        const alert = throttleAlert();
         expect(alert.getAttribute('data-variant')).toBe('warning');
         expect(alert.textContent).toBe(message);
         const code = screen.getByLabelText('Kode OTP');
@@ -120,21 +165,23 @@ describe('auth/verify-otp (AUTH-11, D-200, D-201)', () => {
             ).not.toBeNull();
         };
 
-        expect(screen.getByRole('status').textContent).toBe(sentence(3));
+        expect(throttleAlert().textContent).toBe(sentence(3));
         formKept();
         act(() => {
             vi.advanceTimersByTime(1000);
         });
-        expect(screen.getByRole('status').textContent).toBe(sentence(2));
+        expect(throttleAlert().textContent).toBe(sentence(2));
         act(() => {
             vi.advanceTimersByTime(1000);
         });
-        expect(screen.getByRole('status').textContent).toBe(sentence(1));
+        expect(throttleAlert().textContent).toBe(sentence(1));
         formKept();
         act(() => {
             vi.advanceTimersByTime(1000);
         });
-        expect(document.querySelector('[data-slot="alert"]')).toBeNull();
+        expect(
+            document.querySelector('[data-slot="alert"][data-variant="warning"]'),
+        ).toBeNull();
         formKept();
         expect(screen.getByText('Sisa percobaan: 2.')).not.toBeNull();
         vi.useRealTimers();
@@ -163,7 +210,7 @@ describe('auth/verify-otp (AUTH-11, D-200, D-201)', () => {
         act(() => {
             vi.advanceTimersByTime(2000);
         });
-        expect(screen.getByRole('status').textContent).toContain(
+        expect(throttleAlert().textContent).toContain(
             'dalam 3 detik',
         );
 
@@ -174,7 +221,7 @@ describe('auth/verify-otp (AUTH-11, D-200, D-201)', () => {
             };
             state.listeners.forEach((listener) => listener());
         });
-        expect(screen.getByRole('status').textContent).toContain(
+        expect(throttleAlert().textContent).toContain(
             'dalam 41 detik',
         );
         vi.useRealTimers();
@@ -201,7 +248,7 @@ describe('auth/verify-otp (AUTH-11, D-200, D-201)', () => {
         state.errors = { minute_throttle: 'Terlalu banyak percobaan.' };
         renderPage({ remainingAttempts: 2 });
 
-        expect(screen.getByRole('status').textContent).toBe(
+        expect(throttleAlert().textContent).toBe(
             'Terlalu banyak percobaan.',
         );
     });
@@ -214,7 +261,7 @@ describe('auth/verify-otp (AUTH-11, D-200, D-201)', () => {
         );
         expect(VerifyOtp.layout).toEqual({ title: 'Verifikasi kode' });
         expect(state.setLayoutProps).toHaveBeenCalledWith({
-            description: 'Kode dikirim ke 0812••••7890.',
+            description: 'Masukkan kode dari WhatsApp nomor 0812••••7890.',
         });
 
         const code = screen.getByLabelText('Kode OTP');
@@ -242,14 +289,17 @@ describe('auth/verify-otp (AUTH-11, D-200, D-201)', () => {
         expect(document.querySelectorAll('button[type="submit"]')).toHaveLength(
             1,
         );
-        expect(document.querySelector('[data-slot="alert"]')).toBeNull();
+        // Selain alert hasil kirim (D-814) tidak ada alert lain.
+        const alerts = document.querySelectorAll('[data-slot="alert"]');
+        expect(alerts).toHaveLength(1);
+        expect(alerts[0].getAttribute('data-test')).toBe('otp-delivery');
     });
 
     it('AUTH-11, domains/01-auth-account/ui.md §5: nomor tidak terdaftar mendapat tampilan yang sama (sisa percobaan 5, nomor tersamar dari server)', () => {
         renderPage({ maskedPhone: '0899••••2222' });
 
         expect(state.setLayoutProps).toHaveBeenCalledWith({
-            description: 'Kode dikirim ke 0899••••2222.',
+            description: 'Masukkan kode dari WhatsApp nomor 0899••••2222.',
         });
         expect(document.getElementById('code-help')?.textContent).toBe(
             'Sisa percobaan: 5.',
@@ -337,5 +387,100 @@ describe('auth/verify-otp (AUTH-11, D-200, D-201)', () => {
             'code-error code-help',
         );
         expect(document.getElementById('code-help')).not.toBeNull();
+    });
+    it('T2-p, 12-whatsapp-service/spec.md §4.11 butir 4, D-814: sedang mengirim → alert info "Sedang mengirim kode…" dengan spinner tersembunyi dan indikator kesegaran, isian kode tetap ada, polling 2 detik berjalan', () => {
+        renderPage({ otpDelivery: { state: 'sending' } });
+
+        const alert = document.querySelector('[data-test="otp-delivery"]');
+        expect(alert?.getAttribute('data-variant')).toBe('info');
+        expect(alert?.getAttribute('role')).toBe('status');
+        expect(alert?.textContent).toBe('Sedang mengirim kode…');
+        const spinner = alert?.querySelector('.animate-spin');
+        expect(spinner?.getAttribute('aria-hidden')).toBe('true');
+        expect(
+            document.querySelector('[data-test="freshness-indicator"]'),
+        ).not.toBeNull();
+        expect(screen.getByLabelText('Kode OTP')).not.toBeNull();
+        expect(screen.getByRole('button', { name: 'Verifikasi' })).not.toBeNull();
+        expect(document.getElementById('code-help')?.textContent).toBe(
+            'Sisa percobaan: 5.',
+        );
+        expect(
+            document.querySelector('[data-test="otp-resend-countdown"]'),
+        ).not.toBeNull();
+        expect(state.usePolling).toHaveBeenLastCalledWith(
+            '/polling/password-reset/otp-delivery',
+            2000,
+            { enabled: true, initialData: { state: 'sending' } },
+        );
+    });
+
+    it('T2-q, 12-whatsapp-service/spec.md §4.11 butir 5, keputusan user B2, D-814: data polling terkirim → teks netral di alert info, indikator hilang, polling berhenti', () => {
+        state.polling.data = { state: 'sent' };
+        state.polling.lastUpdatedAt = '2026-12-18T10:00:06.000Z';
+        renderPage({ otpDelivery: { state: 'sending' } });
+
+        const alert = document.querySelector('[data-test="otp-delivery"]');
+        expect(alert?.getAttribute('data-variant')).toBe('info');
+        expect(alert?.textContent).toBe(
+            'Jika nomor terdaftar, kode dikirim lewat WhatsApp.',
+        );
+        expect(alert?.querySelector('.animate-spin')).toBeNull();
+        expect(
+            document.querySelector('[data-test="freshness-indicator"]'),
+        ).toBeNull();
+        expect(state.usePolling).toHaveBeenLastCalledWith(
+            '/polling/password-reset/otp-delivery',
+            2000,
+            { enabled: false, initialData: { state: 'sending' } },
+        );
+        expect(screen.getByLabelText('Kode OTP')).not.toBeNull();
+    });
+
+    it('T2-r, 12-whatsapp-service/spec.md §4.11 butir 5, D-656, D-814: gagal → alert gagal kirim yang sama dengan Lupa password berisi kontak bantuan, isian kode tetap ada', () => {
+        renderPage({
+            otpDelivery: { state: 'failed' },
+            helpContact: {
+                help_contact_phone: '0751-123 456',
+                help_contact_hours: 'Senin–Sabtu, 08.00–16.00 WIB.',
+            },
+        });
+
+        const alerts = document.querySelectorAll('[data-slot="alert"]');
+        expect(alerts).toHaveLength(1);
+        expect(alerts[0].getAttribute('data-variant')).toBe('warning');
+        expect(alerts[0].textContent).toBe(
+            'Sistem gagal mengirim Kode OTP. Hubungi bantuan klinik: 0751-123 456. Jam layanan: Senin–Sabtu, 08.00–16.00 WIB.',
+        );
+        expect(alerts[0].querySelector('a')?.getAttribute('href')).toBe(
+            'tel:0751123456',
+        );
+        expect(
+            document.querySelector('[data-test="freshness-indicator"]'),
+        ).toBeNull();
+        expect(screen.getByLabelText('Kode OTP')).not.toBeNull();
+        expect(screen.getByRole('button', { name: 'Verifikasi' })).not.toBeNull();
+        expect(state.usePolling).toHaveBeenLastCalledWith(
+            '/polling/password-reset/otp-delivery',
+            2000,
+            { enabled: false, initialData: { state: 'failed' } },
+        );
+    });
+
+    it('T2-s, domains/01-auth-account/ui.md §5, D-814: kode kedaluwarsa atau terkunci → hanya alert danger, tanpa alert hasil kirim', () => {
+        for (const props of [
+            { codeExpired: true, remainingAttempts: 0 },
+            { remainingAttempts: 0 },
+        ]) {
+            renderPage({ ...props, otpDelivery: { state: 'failed' } });
+
+            const alerts = document.querySelectorAll('[data-slot="alert"]');
+            expect(alerts).toHaveLength(1);
+            expect(alerts[0].getAttribute('data-variant')).toBe('danger');
+            expect(
+                document.querySelector('[data-test="otp-delivery"]'),
+            ).toBeNull();
+            cleanup();
+        }
     });
 });

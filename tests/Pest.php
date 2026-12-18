@@ -140,3 +140,64 @@ function whatsappMainSessionResponse(array|string $body, int $status = 200): Pro
 
     return Http::response($body, $status);
 }
+
+/*
+|--------------------------------------------------------------------------
+| Jawaban palsu antrean pesan layanan WhatsApp untuk alur OTP [D-801, D-805, D-810]
+|--------------------------------------------------------------------------
+|
+| `POST /internal/messages` diterima dengan 202 dan `request_id` dari body (domains/12-whatsapp-service/backend.md §1);
+| `GET /internal/messages/{request_id}` menjawab status pesan itu, atau 404 `message_not_found` (bawaan: antrean siap,
+| pesan tidak dikenal). Kode OTP dibaca dari body kiriman yang direkam, bukan dicetak ke keluaran test.
+*/
+
+function whatsappEnqueueAccepted(Illuminate\Http\Client\Request $request): PromiseInterface
+{
+    return Http::response(['request_id' => $request->data()['request_id'], 'state' => 'queued', 'scheduled_at' => '2026-12-18T10:00:00.000Z'], 202);
+}
+
+function whatsappMessageNotFound(): PromiseInterface
+{
+    return Http::response(['error_code' => 'message_not_found'], 404);
+}
+
+/** Status satu pesan antrean; `request_id` diambil dari jalur permintaan. */
+function whatsappMessageStatus(Illuminate\Http\Client\Request $request, string $state, int $attempt = 1, ?string $errorCode = null): PromiseInterface
+{
+    return Http::response([
+        'request_id' => rawurldecode(basename((string) parse_url($request->url(), PHP_URL_PATH))),
+        'state' => $state,
+        'attempt' => $attempt,
+        'error_code' => $errorCode,
+    ]);
+}
+
+/** @return list<array<string, mixed>> body `POST /internal/messages` yang terkirim, berurutan */
+function whatsappEnqueuedMessages(): array
+{
+    return Http::recorded(fn (Illuminate\Http\Client\Request $request): bool => $request->method() === 'POST'
+        && str_ends_with((string) parse_url($request->url(), PHP_URL_PATH), '/internal/messages'))
+        ->map(fn (array $pair): array => $pair[0]->data())
+        ->values()
+        ->all();
+}
+
+/** Kode OTP enam digit di pesan antrean terakhir (`lang/id/otp.php` kunci `message`). */
+function whatsappLastEnqueuedOtp(): string
+{
+    $messages = whatsappEnqueuedMessages();
+    expect($messages)->not->toBeEmpty('Belum ada pesan OTP yang masuk antrean.');
+    preg_match('/\b(\d{6})\b/', (string) end($messages)['message'], $match);
+
+    return $match[1];
+}
+
+/** @return list<string> jalur `GET /internal/messages/{request_id}` yang dipanggil, berurutan */
+function whatsappStatusRequestIds(): array
+{
+    return Http::recorded(fn (Illuminate\Http\Client\Request $request): bool => $request->method() === 'GET'
+        && str_contains((string) parse_url($request->url(), PHP_URL_PATH), '/internal/messages/'))
+        ->map(fn (array $pair): string => rawurldecode(basename((string) parse_url($pair[0]->url(), PHP_URL_PATH))))
+        ->values()
+        ->all();
+}
