@@ -27,10 +27,10 @@ it('DL-56: mendaftarkan scheduler ke daftar proses php artisan dev tanpa membuan
         ->and($processes->keys()->all())->toContain('server', 'queue', 'vite');
 });
 
-it('MT-T7.3-01, DL-56: proses queue php artisan dev membaca antrean otp lebih dulu lalu default', function () {
+it('D-570: proses queue php artisan dev hanya membaca antrean default', function () {
     $processes = collect(DevCommands::commands())->pluck('command', 'name');
 
-    expect($processes->get('queue'))->toBe('php artisan queue:listen --queue=otp,default --tries=1 --timeout=0');
+    expect($processes->get('queue'))->toBe('php artisan queue:listen --queue=default --tries=1 --timeout=0');
 });
 
 // D-395 (keputusan user 4 Des 2026): 04-security-privacy.md §Auth (baris "Aturan sandi") = minimal 8 karakter tanpa syarat tambahan, di semua mode termasuk production.

@@ -6,7 +6,6 @@ use App\Actions\Otp\ResetPasswordWithToken;
 use App\Actions\Otp\VerifyPasswordResetOtp;
 use App\Enums\AccountStatus;
 use App\Enums\OtpStatus;
-use App\Jobs\SendPasswordResetOtp;
 use App\Models\OtpChallenge;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -170,7 +169,7 @@ it('OPS-03, DL-28, domains/12-whatsapp-service/spec.md §4.11, D-570, D-805: OTP
         ->and($messages[0]['request_id'])->toBe(session('password_reset.request_id'))
         ->and($messages[0]['sender'])->toBe('main')
         ->and($messages[0]['kind'])->toBe('otp');
-    Queue::assertNotPushed(SendPasswordResetOtp::class);
+    Queue::assertNothingPushed();
 });
 
 it('domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP: nomor tidak terdaftar atau akun nonaktif tidak membuat challenge atau job', function (bool $inactive) {

@@ -3,7 +3,6 @@
 use App\Enums\AccountStatus;
 use App\Enums\OtpStatus;
 use App\Enums\SystemSettingKey;
-use App\Jobs\SendPasswordResetOtp;
 use App\Models\OtpChallenge;
 use App\Models\SystemSetting;
 use App\Models\User;
@@ -104,7 +103,7 @@ it('kasus 3, domains/12-whatsapp-service/spec.md §4.11 butir 3, D-805: nomor te
         ->and(Hash::check($otp, $challenge->otp_hash))->toBeTrue()
         ->and(session('password_reset.delivery'))->toBe('sending')
         ->and(whatsappStatusRequestIds())->toBe([]);
-    Queue::assertNotPushed(SendPasswordResetOtp::class);
+    Queue::assertNothingPushed();
 });
 
 it('kasus 4, D-807, D-809: antrean gagal menerima OTP nomor terdaftar → tantangan tetap sah, hasil gagal tampil setelah 5 detik tanpa panggilan cek', function (Closure $failure) {
