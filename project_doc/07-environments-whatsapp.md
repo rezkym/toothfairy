@@ -29,7 +29,7 @@ Berkas tambahan dari [07-environments.md](07-environments.md) (pola pemecahan be
 
 **Langkah pemasangan (sekali per lingkungan, wajib).** Tanpa konfigurasi database yang sah, atau tanpa `WHATSAPP_CALLBACK_URL`, service menolak menyala (`config_invalid`, kode keluar 1), jadi OTP berhenti sampai langkah ini selesai. Bila konfigurasinya sah tetapi database atau akunnya belum dibuat, atau MySQL mati saat service hidup, service tetap menyala tetapi OTP gagal dikirim (peminta melihat teks gagal dengan kontak bantuan, D-812) dan antrean mencoba menyambung lagi sendiri (log `queue_database_unavailable`, dengan `error_code` bila ada, mis. `HANDSHAKE_NO_SSL_SUPPORT` bila MySQL tidak menawarkan TLS).
 
-- Setelah menarik versi ini, proses queue cukup memakai `--queue=default`. Buat ulang container staging `queue` dengan `docker compose -f docker-compose.staging.yml up -d queue`.
+- Proses queue memakai `--queue=default`; container staging `queue` yang dibuat sebelumnya dibuat ulang dengan `docker compose -f docker-compose.staging.yml up -d queue`.
 
 *Lokal, laptop baru maupun yang sudah dipakai* (MySQL lokal sudah berjalan, [07-environments.md](07-environments.md) §Lokal):
 

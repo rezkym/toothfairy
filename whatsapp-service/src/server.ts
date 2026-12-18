@@ -285,7 +285,7 @@ async function main(): Promise<void> {
         return;
     }
 
-    // D-740: tanpa konfigurasi database yang sah service menolak menyala.
+    // D-812: tanpa konfigurasi database yang sah service menolak menyala.
     const databaseConfig = readDatabaseConfig(process.env);
 
     if (!databaseConfig.ok) {

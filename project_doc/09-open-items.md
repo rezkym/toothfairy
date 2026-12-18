@@ -287,7 +287,7 @@ Pekerjaan berikut sudah diputuskan user; status tiap butir (`belum`, `di pre-sta
 - **PK-03** — `LOG_LEVEL` di contoh konfigurasi: lokal `debug`, staging `info`, produksi `info`. Keputusan terkait: D-417, D-427.
 - **PK-04** — Pembatas laju untuk `POST /verify-otp` dan `POST /reset-password`. Keputusan terkait: D-506.
 - **PK-05** — Alamat asli pengunjung di kode repo: proxy tepercaya Laravel dari env (bukan semua perantara; daftar kosong = tanpa perantara), pengaturan `real_ip` di `docker/staging/nginx.conf`, dan test bahwa header palsu dari sumber tidak tepercaya diabaikan; nama variabel env ditetapkan saat tiket dan dicatat di [07-environments-env.md](07-environments-env.md). Daftar periksa Produksi tetap berlaku. Keputusan terkait: D-472, D-553.
-- **PK-68** — `npm audit` di `whatsapp-service` melaporkan satu celah tinggi pada paket `ws` 8.0.0 sampai 8.22.2 (GHSA-37g9-w4hg-h9qr, kehabisan memori lewat balasan pong otomatis tanpa batas) yang masuk lewat Baileys 7.0.1. Baileys menerima `ws` `^8.13.0`, jadi `ws` dapat dinaikkan di `package-lock.json` (`npm audit fix`) tanpa mengubah versi Baileys; dikerjakan hanya setelah izin user ([AGENTS.md](../AGENTS.md) §4).
+- **PK-68** — `npm audit` di `whatsapp-service` melaporkan satu celah tinggi pada paket `ws` 8.0.0 sampai 8.22.2 (GHSA-37g9-w4hg-h9qr, kehabisan memori lewat balasan pong otomatis tanpa batas) yang masuk lewat Baileys 7.0.1. Baileys menerima `ws` `^8.13.0`, jadi `ws` dapat dinaikkan di `package-lock.json` (`npm audit fix`) tanpa mengubah versi Baileys; dikerjakan hanya setelah izin user ([AGENTS.md](../AGENTS.md) §4). Izin user 18 Des 2026; dikerjakan G5-otp (D-808).
 
 ### Akses dan organisasi
 

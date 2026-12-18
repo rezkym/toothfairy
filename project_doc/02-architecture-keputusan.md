@@ -63,7 +63,7 @@ Format: `D-xx — alasan`. "Alasan tidak tertulis" berarti sumber keputusan tida
 **Scheduler dan queue**
 
 - DL-56 — Scheduler didaftarkan lewat `DevCommands::artisan('schedule:work', 'scheduler')` di `AppServiceProvider::boot()`, karena proses `artisan dev` tidak selesai sehingga penambahan perintah sesudahnya tidak cocok.
-- DL-56 — Antrean `otp` dibaca lebih awal dari `default` pada proses queue lokal dan staging, agar OTP tidak menunggu pekerjaan lain; nama proses `queue` menimpa proses bawaan framework.
+- DL-56 — Antrean `otp` dibaca lebih awal dari `default` pada proses queue lokal dan staging, agar OTP tidak menunggu pekerjaan lain; nama proses `queue` menimpa proses bawaan framework; diganti D-570.
 - D-478 — Coba ulang OTP berpindah ke service (langsung, +5, +15 detik); jeda kirim ulang bertahap 30, 60, 120 detik; alasan: hasil kirim nyata harus tampil ke pasien dengan respons seragam.
 - D-483 — Service WhatsApp memiliki antrean dan database sendiri, idempotensi `request_id` di database, jeda per nomor, OTP didahulukan, callback HMAC ke Laravel; keputusan user ("pilih nomor 2 dan bisa buat database baru"). Retry OTP bukan aturan Job Laravel.
 - D-481 — Satu program Node banyak sesi: nomor utama aplikasi (OTP) dan nomor per cabang (pemberitahuan); permintaan user agar tiap cabang dapat mengatur nomornya sendiri.

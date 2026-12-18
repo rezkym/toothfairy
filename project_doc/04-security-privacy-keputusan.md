@@ -112,5 +112,5 @@ Format: `D-xx — alasan satu kalimat`. Keputusan di bagian ini jangan "diperbai
 - D-484 — Tidak ada panduan darurat bila nomor diblokir, tidak ada allowlist nomor di laptop, dan sesi disimpan lokal tanpa cadangan; risiko akun tidak resmi diterima user.
 - D-739 — Container `whatsapp` staging memakai berkas env sendiri `whatsapp-service/.env.staging`, bukan `.env.staging`; alasan: layanan yang tersambung ke internet tidak boleh memegang sandi database aplikasi (rekam medis) dan sandi root MySQL. Pemisahan ini menjawab catatan teknis "env container `whatsapp` memuat seluruh `.env.staging`".
 - D-394 — Staging Docker meniru production tanpa HTTPS dan tidak memublikasikan port service WhatsApp.
-- DL-28 — OTP dibatasi `RateLimiter` per nomor dan IP dan job pengirim dienkripsi.
+- DL-28 — OTP dibatasi `RateLimiter` per nomor dan IP dan job pengirim dienkripsi; bagian job pengirim dienkripsi diganti D-570.
 - DL-32 — Semua data ke frontend lewat Resource whitelist.
