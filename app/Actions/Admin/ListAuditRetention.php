@@ -7,7 +7,7 @@ use App\Support\Audit\AuditRetention;
 use Spatie\Activitylog\Models\Activity;
 
 /**
- * Baris masa simpan untuk layar Pengaturan sistem [D-604, D-826; domains/11-admin-settings/backend.md §5.B]: 15 kelompok berurutan seperti
+ * Baris masa simpan untuk layar Pengaturan sistem [D-604, D-826; domains/11-admin-settings/backend.md §5.A]: 15 kelompok berurutan seperti
  * domains/10-reports-audit/spec.md §6.1, lalu Pengiriman WhatsApp. Untuk baris yang dapat diatur, `estimates` = pilihan yang LEBIH PENDEK dari nilai sekarang → jumlah
  * catatan baris itu yang lebih tua dari batas pilihan (perkiraan sebelum konfirmasi; tidak menghapus apa pun). Pengiriman WhatsApp menghitung
  * semua jenis catatan `whatsapp_delivery_attempts` menurut `created_at`. Jumlah query tetap: satu agregat per sumber.
