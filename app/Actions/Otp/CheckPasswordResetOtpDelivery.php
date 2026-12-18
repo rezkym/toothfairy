@@ -10,7 +10,7 @@ use App\Integrations\WhatsappServiceClient;
 use App\Integrations\WhatsappServiceUnavailable;
 
 /**
- * Hasil kirim Kode OTP yang ditampilkan di halaman Verifikasi kode (domains/12-whatsapp-service/spec.md §4.11 butir 4–6, D-809, D-817):
+ * Hasil kirim Kode OTP yang ditampilkan di halaman Verifikasi kode (domains/12-whatsapp-service/spec.md §4.11 butir 4–6, D-809, D-817, D-819):
  * satu penilaian untuk props awal halaman dan rute cek berkala, sehingga muat ulang memberi hasil yang sama. Hanya membaca.
  * Sesudah jeda ungkap, nomor terdaftar (sesi `sending`) dan tak terdaftar (sesi `sent`) menjalankan dua panggilan yang sama dengan
  * urutan yang sama (status `request_id`, lalu status nomor utama) supaya waktu jawabannya tidak membedakan keduanya.
@@ -35,6 +35,7 @@ class CheckPasswordResetOtpDelivery
             return OtpDeliveryState::Failed;
         }
 
+        // Tepat di batas tunggu sudah dianggap sesudah batas (D-809: 59 detik masih menunggu, 60 detik gagal).
         $stillWaiting = $elapsedSeconds < config()->integer('clinic.otp_delivery_wait_seconds');
         $waiting = $stillWaiting ? OtpDeliveryState::Sending : OtpDeliveryState::Failed;
 
@@ -53,7 +54,7 @@ class CheckPasswordResetOtpDelivery
 
         return $delivery === OtpDeliveryState::Sending
             ? $this->registered($queueAnswered, $messageStatus, $waiting)
-            : $this->unregistered($queueAnswered, $messageStatus, $mainSession, $waiting);
+            : $this->unregistered($queueAnswered, $messageStatus, $mainSession, $stillWaiting, $waiting);
     }
 
     /** Nomor terdaftar: hasil dari status pesan di antrean; status nomor utama hanya penyama panggilan dan tidak memengaruhi hasil. */
@@ -72,16 +73,24 @@ class CheckPasswordResetOtpDelivery
     }
 
     /**
-     * Nomor tak terdaftar (D-817): terkirim hanya bila layanan tidak mengenal `request_id` dan nomor utama tersambung; nomor utama yang
-     * terbukti tidak tersambung langsung gagal; galat layanan atau pesan yang dikenal layanan menunggu sampai batas lalu gagal.
+     * Nomor tak terdaftar (D-817, D-819). Di dalam batas tunggu: terkirim hanya bila layanan tidak mengenal `request_id` dan nomor utama
+     * tersambung; nomor utama yang terbukti tidak tersambung langsung gagal; galat layanan atau pesan yang dikenal layanan menunggu.
+     * Sesudah batas tunggu status nomor utama diabaikan (seperti nomor terdaftar yang sudah final) dan hasilnya hanya dari status
+     * `request_id`: tidak dikenal layanan terkirim, selain itu gagal.
      */
-    private function unregistered(bool $queueAnswered, ?WhatsappMessageStatus $status, ?WhatsappConnectionState $mainSession, OtpDeliveryState $waiting): OtpDeliveryState
+    private function unregistered(bool $queueAnswered, ?WhatsappMessageStatus $status, ?WhatsappConnectionState $mainSession, bool $stillWaiting, OtpDeliveryState $waiting): OtpDeliveryState
     {
+        $unknownToQueue = $queueAnswered && $status === null;
+
+        if (! $stillWaiting) {
+            return $unknownToQueue ? OtpDeliveryState::Sent : OtpDeliveryState::Failed;
+        }
+
         if ($mainSession !== null && $mainSession !== WhatsappConnectionState::Connected) {
             return OtpDeliveryState::Failed;
         }
 
-        return $queueAnswered && $status === null && $mainSession === WhatsappConnectionState::Connected
+        return $unknownToQueue && $mainSession === WhatsappConnectionState::Connected
             ? OtpDeliveryState::Sent
             : $waiting;
     }
