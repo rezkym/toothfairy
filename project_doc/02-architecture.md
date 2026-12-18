@@ -337,11 +337,11 @@ Jadwal didefinisikan di `routes/console.php`. Tugas tanpa `->timezone()` mengiku
 
 ### Queue
 
-- Driver antrean: `QUEUE_CONNECTION` (bawaan `database`; tabel `jobs`, `job_batches`, `failed_jobs`: [03-data-model §Aturan DB umum](03-data-model.md#1-aturan-db-umum)). Antrean yang dipakai: `otp` (dibaca lebih dulu) dan `default`.
-- Satu-satunya job saat ini adalah `App\Jobs\SendPasswordResetOtp` (`#[Queue('otp')]`). Notifikasi in-app memakai kanal `database` dan dikirim langsung lewat `notify()` setelah commit (`DB::afterCommit`), tidak lewat queue.
+- Driver antrean: `QUEUE_CONNECTION` (bawaan `database`; tabel `jobs`, `job_batches`, `failed_jobs`: [03-data-model §Aturan DB umum](03-data-model.md#1-aturan-db-umum)). Laravel hanya membaca antrean `default`.
+- Aplikasi mengantrekan OTP langsung ke service WhatsApp tanpa job Laravel. Notifikasi in-app memakai kanal `database` dan dikirim langsung lewat `notify()` setelah commit (`DB::afterCommit`), tidak lewat queue.
 - Proses queue:
-  - Lokal: `php artisan dev` menjalankan `queue:listen --queue=otp,default --tries=1 --timeout=0` lewat `DevCommands::artisan(...)` di `AppServiceProvider::boot()`. Nama proses `queue` menimpa proses bawaan framework.
-  - Staging: service `queue` menjalankan `php artisan queue:work --queue=otp,default`.
+  - Lokal: `php artisan dev` menjalankan `queue:listen --queue=default --tries=1 --timeout=0` lewat `DevCommands::artisan(...)` di `AppServiceProvider::boot()`. Nama proses `queue` menimpa proses bawaan framework.
+  - Staging: service `queue` menjalankan `php artisan queue:work --queue=default`.
 
 Alur OTP lupa sandi, tingkat atas (keadaan sekarang):
 

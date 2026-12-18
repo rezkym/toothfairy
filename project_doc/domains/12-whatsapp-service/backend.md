@@ -13,14 +13,10 @@ Berkas ini berisi **dua kontrak** yang dipisahkan jelas: **A. Keadaan sekarang (
 
 ### Daftar lengkap endpoint service
 
-Semua rute service berlaku HMAC (§4), termasuk `GET`; bentuk tanda tangan per kelompok rute ada di "Keamanan umum" di bawah. Jumlah rute akan bertambah; jangan menulis angka tetap.
+Semua rute service, termasuk `GET`, memakai tanda tangan HMAC yang mengikat metode, jalur, dan isi permintaan (§4 dan "Keamanan umum" di bawah).
 
 | Endpoint | Status | Kegunaan |
 |---|---|---|
-| `POST /internal/messages/send-otp` | ada di kode | kirim OTP |
-| `GET /internal/health` | ada di kode | status koneksi + akun pengirim |
-| `GET /internal/pairing-qr` | ada di kode | QR pairing sebagai data URL PNG |
-| `POST /internal/pairing/reset` | ada di kode | paksa pairing ulang |
 | `POST /internal/messages` | ada di kode; dipanggil aplikasi untuk OTP lupa sandi | enqueue pesan (OTP atau pemberitahuan) |
 | `GET /internal/messages/{request_id}` | ada di kode; dipanggil aplikasi untuk hasil kirim OTP lupa sandi | status satu pesan |
 | `GET /internal/queue?sender=…` | ada di kode; belum dipanggil aplikasi | daftar pesan menunggu |
@@ -32,27 +28,18 @@ Semua rute service berlaku HMAC (§4), termasuk `GET`; bentuk tanda tangan per k
 | `DELETE /internal/sessions/{key}` | ada di kode; belum dipanggil aplikasi | hapus satu sesi |
 | `POST /internal/whatsapp/events` (pada Laravel) | ada di kode untuk `message.final` (service mengirim, aplikasi menerima); `session.state` rancangan | laporan service ke Laravel |
 
-Nama final rute yang masih rancangan `[VERIFIKASI saat tiket]`. Setelah jalur baru lulus test, `send-otp` dihapus bersama queue `otp` dan job `SendPasswordResetOtp` di Laravel, dan OTP ikut `POST /internal/messages`; `health`, `pairing-qr`, dan `pairing/reset` dipertahankan hanya bila dipakai rute atau layar baru.
+Nama final rute yang masih rancangan `[VERIFIKASI saat tiket]`. Aplikasi mengirim OTP lewat `POST /internal/messages` dan mengelola nomor utama lewat rute sesi `main`.
 
 **Dokumentasi integrasi.** Tabel di §1 dan kode galat di §7 adalah spesifikasi API internal dengan keadaan galat yang dibutuhkan artefak pengembangan produk. README setup lokal, panduan pengguna, dan prosedur pairing ulang WhatsApp: lokasi berkasnya diputuskan saat pekerjaan dimulai ([08-roadmap-status.md](../../08-roadmap-status.md) §Yang ditunda; variabel dan panduan lokal: [07-environments.md](../../07-environments.md) §Lokal, §.env).
 
 ### A. Keadaan sekarang — kontrak service
-
-Sumber: `whatsapp-service/src/server.ts:43-50` (`ROUTES`), `:379-515` (`handle`).
-
-| Endpoint | Request | Respons sukses |
-|---|---|---|
-| `POST /internal/messages/send-otp` | JSON `{ "request_id": "<uuid>", "phone": "62…", "message": "…" }` | `200 { "request_id", "state": "accepted_by_client" }` |
-| `GET /internal/health` | tanpa body | `200 { "connection": "connected" \| "disconnected" \| "needs_pairing", "account": { "phone": "62…" \| null, "name": "…" \| null } \| null }` |
-| `GET /internal/pairing-qr` | tanpa body | `200 { "qr": "data:image/png;base64,…" \| null }` (PNG, `margin` 2, `width` 320; `server.ts:84-86`) |
-| `POST /internal/pairing/reset` | tanpa body (tetap ditandatangani) | `200 { "connection": "needs_pairing", "device_unlinked": true \| false }` |
 
 Aturan isi respons:
 - `account` bernilai non-null hanya saat `connected` dan WhatsApp memberi data akun; selain itu `null` (terputus, perlu pairing, reset). `phone` = `62…` tanpa `+`, sufiks perangkat, atau domain; `null` bila hanya ada LID (nomor tidak pernah ditebak dari LID). `name` = `notify`, lalu `verifiedName`, lalu `name` (di-trim; kosong menjadi `null`) (`whatsapp-connection.ts:103-134`).
 - QR pairing nomor utama hanya diteruskan Laravel ke halaman berwenang dan hanya saat `needs_pairing`; Laravel mengambilnya lewat rute sesi `GET /internal/sessions/main/pairing-qr` ([11-admin-settings](../11-admin-settings/backend.md) §5).
 - Semua jawaban `Content-Type: application/json; charset=utf-8` dan `Cache-Control: no-store` (`server.ts:125-140`).
 
-**Rute antrean dan sesi** (`queue-routes.ts`, `session-routes.ts`; pencocokan jalur di `http-routes.ts`). Klien Laravel memanggil `POST /internal/messages`, `GET /internal/messages/{request_id}`, `GET /internal/sessions`, `GET /internal/sessions/main/pairing-qr`, dan `POST /internal/sessions/main/reset` (§3 A); dari empat rute di atas klien hanya memanggil `POST /internal/messages/send-otp`.
+**Rute antrean dan sesi** (`queue-routes.ts`, `session-routes.ts`; pencocokan jalur di `http-routes.ts`). Klien Laravel memanggil `POST /internal/messages`, `GET /internal/messages/{request_id}`, `GET /internal/sessions`, `GET /internal/sessions/main/pairing-qr`, dan `POST /internal/sessions/main/reset` (§3 A).
 
 | Endpoint | Request | Sukses | Galat |
 |---|---|---|---|
@@ -61,7 +48,7 @@ Aturan isi respons:
 | `GET /internal/queue?sender=…` | tanpa body | `200 { messages: [{ request_id, kind, sender, phone, state, attempt, scheduled_at }] }` | 422 `invalid_sender`; 503 `queue_unavailable` |
 | `POST /internal/messages/{request_id}/send-now` | tanpa body | `200 { request_id, state: "queued", scheduled_at }` | 404 `message_not_found`; 409 `message_not_waiting`; 503 `queue_unavailable` |
 | `GET /internal/sessions` | tanpa body | `200 { sessions: [{ key, connection, account: { phone, name } \| null, last_connected_at }] }`, `main` lebih dulu | |
-| `GET /internal/sessions/{key}/pairing-qr` | tanpa body | `200 { qr: data URL PNG \| null }`, gambar yang sama dengan rute lama | 404 `session_not_found`; 500 `qr_render_failed` |
+| `GET /internal/sessions/{key}/pairing-qr` | tanpa body | `200 { qr: data URL PNG \| null }` (PNG, `margin` 2, `width` 320, `renderQrDataUrl` di `server.ts`) | 404 `session_not_found`; 500 `qr_render_failed` |
 | `POST /internal/sessions/{key}/reset` | tanpa body | `200 { key, connection, device_unlinked }`; sesi cabang yang belum ada dibuat | 404 `session_not_found` (kunci tidak sah); 500 `reset_failed` |
 | `DELETE /internal/sessions/{key}` | tanpa body | `200 { key, device_unlinked }` | 404 `session_not_found`; 500 `delete_failed` |
 
@@ -73,14 +60,14 @@ Aturan:
 - `GET /internal/queue` memuat `queued` dan `attempted` milik satu pengirim menurut giliran kirim, dengan `phone` tersamar dan tanpa isi pesan. `sender` wajib, satu nilai, dan berbentuk kunci sah; cabang tanpa sesi dijawab dengan antreannya apa adanya.
 - `send-now` hanya untuk pesan `queued`; pesan `attempted` dan final dijawab `message_not_waiting`. Jadwal baru = yang lebih akhir dari sekarang dan akhir jeda nomor itu; `attempt` tidak berubah (urutan: [spec.md](spec.md) §4.13).
 - Pengirim antrean dibangunkan setelah pesan baru tersimpan dan setelah `send-now`.
-- `connection` pada jawaban reset adalah keadaan sebenarnya dari registry, sama dengan `GET /internal/sessions`: cabang yang baru dibuat `disconnected` sampai QR pertamanya tiba, lalu `needs_pairing`. Rute lama `POST /internal/pairing/reset` tetap menjawab `needs_pairing`.
+- `connection` pada jawaban reset adalah keadaan sebenarnya dari registry, sama dengan `GET /internal/sessions`: cabang yang baru dibuat `disconnected` sampai QR pertamanya tiba, lalu `needs_pairing`.
 - `DELETE` untuk `main` menghapus sesinya lalu langsung menyiapkan QR baru.
 - Segmen jalur yang tidak bisa di-decode: 404 `not_found`.
 - Log permintaan memuat pola jalur (`/internal/messages/{request_id}`), bukan nilai yang dikirim.
 
 **Laporan service ke aplikasi: `message.final`** (`final-reporter.ts`). Penerimanya di Laravel ada (rute `POST /internal/whatsapp/events`, §1 A "rute Laravel terkait").
 
-`POST <WHATSAPP_CALLBACK_URL>`, `Content-Type: application/json`, ditandatangani dengan bentuk rute baru (`X-Timestamp`, `X-Signature`, secret yang sama; rumus di "Keamanan umum" di bawah) atas metode `POST`, jalur dan query alamat laporan persis seperti dikirim (`pathname` + `search` dari `new URL(WHATSAPP_CALLBACK_URL)`; fragmen `#…` tidak dikirim sehingga tidak ikut), dan byte body yang benar-benar dikirim; waktu tanda tangan dibuat baru tiap percobaan. Penerima memeriksa tanda tangan atas metode dan jalur mentah yang ia terima, termasuk query.
+`POST <WHATSAPP_CALLBACK_URL>`, `Content-Type: application/json`, ditandatangani dengan HMAC (`X-Timestamp`, `X-Signature`, secret yang sama; rumus di "Keamanan umum" di bawah) atas metode `POST`, jalur dan query alamat laporan persis seperti dikirim (`pathname` + `search` dari `new URL(WHATSAPP_CALLBACK_URL)`; fragmen `#…` tidak dikirim sehingga tidak ikut), dan byte body yang benar-benar dikirim; waktu tanda tangan dibuat baru tiap percobaan. Penerima memeriksa tanda tangan atas metode dan jalur mentah yang ia terima, termasuk query.
 
 ```json
 { "event": "message.final", "request_id": "<uuid>", "kind": "otp | notification", "sender": "main | branch:<id>", "phone": "62…", "state": "accepted_by_client | failed | connection_disconnected", "attempts": 1, "error_code": null, "final_at": "<ISO UTC>" }
@@ -92,10 +79,9 @@ Aturan:
 - Body memuat nomor tujuan lengkap; isi pesan tidak pernah ikut. Body dan jawaban aplikasi tidak pernah dicatat di log.
 
 **Keamanan umum (keadaan sekarang)**
-- Header `X-Timestamp` (detik UNIX) dan `X-Signature`. Bentuk tanda tangan ditentukan rute, tanpa cadangan dan tanpa penanda versi:
-  - Rute antrean (`POST /internal/messages`, `GET /internal/messages/{request_id}`, `GET /internal/queue?sender=…`, `POST /internal/messages/{request_id}/send-now`), rute sesi (`GET /internal/sessions`, `GET /internal/sessions/{key}/pairing-qr`, `POST /internal/sessions/{key}/reset`, `DELETE /internal/sessions/{key}`), dan laporan `message.final`: `X-Signature` = hex HMAC-SHA256(`WHATSAPP_SERVICE_SECRET`, `timestamp + "." + METODE + "." + jalur + "." + rawBody`). METODE huruf besar; jalur = jalur mentah persis seperti dikirim termasuk query (mis. `/internal/sessions/branch%3A3/reset` tetap ter-encode), tanpa decode atau perapian. Bentuk lama di rute ini ditolak.
-  - Empat rute lama (`POST /internal/messages/send-otp`, `GET /internal/health`, `GET /internal/pairing-qr`, `POST /internal/pairing/reset`): `X-Signature` = hex HMAC-SHA256(`WHATSAPP_SERVICE_SECRET`, `timestamp + "." + rawBody`) sampai dipindah ke bentuk baru di PK-44.6. Bentuk baru di rute ini ditolak.
-  - Body kosong (`GET`, reset, hapus, `send-now`) ditandatangani sebagai string kosong, jadi bentuk baru berakhir dengan titik.
+- Header `X-Timestamp` (detik UNIX) dan `X-Signature` berlaku untuk semua permintaan dan laporan `message.final` tanpa cadangan atau penanda versi.
+  - `X-Signature` = hex HMAC-SHA256(`WHATSAPP_SERVICE_SECRET`, `timestamp + "." + METODE + "." + jalur + "." + rawBody`). METODE huruf besar; jalur = jalur mentah persis seperti dikirim termasuk query (mis. `/internal/sessions/branch%3A3/reset` tetap ter-encode), tanpa decode atau perapian. Tanda tangan tanpa metode dan jalur ditolak.
+  - Body kosong (`GET`, reset, hapus, `send-now`) ditandatangani sebagai string kosong sehingga masukan HMAC berakhir dengan titik.
   - Vektor contoh (secret contoh, bukan secret lingkungan mana pun): secret `contoh-kunci-bersama`, timestamp `1800000000`, `GET /internal/queue?sender=branch:3`, body kosong; string yang ditandatangani `1800000000.GET./internal/queue?sender=branch:3.`; hasil `5653c0e067aa880e97b02ec7fa56edcabfa00126e6e42c8b2bd5acbe8e9c125e` (`printf '%s' '1800000000.GET./internal/queue?sender=branch:3.' | openssl dgst -sha256 -hmac 'contoh-kunci-bersama'`; diuji di `whatsapp-service/test/signature.test.ts`).
 - Penolakan: selisih waktu lebih dari 300 detik, signature salah atau berformat salah, atau header tidak ada: satu kode `invalid_signature`.
 - Alamat listen bawaan `127.0.0.1`, port `3001`; diatur `HOST` dan `PORT`. Staging: `HOST` 0.0.0.0 di jaringan container, port tidak dipublikasikan ke laptop (`docker-compose.staging.yml:96-124`).
@@ -108,10 +94,10 @@ Aturan:
 | `admin.whatsapp.show` | `GET /admin/whatsapp` | FormRequest `ShowWhatsappConnectionRequest` → ability `manage-whatsapp` | [11-admin-settings](../11-admin-settings/backend.md) |
 | `admin.whatsapp.pairing-reset` | `POST /admin/whatsapp/pairing-reset` | FormRequest `ResetWhatsappPairingRequest` → ability `manage-whatsapp` | [11-admin-settings](../11-admin-settings/backend.md); panggilan klien di §3 |
 | `password.request`, `password.otp.request`, `password.otp.verify` | `GET/POST /forgot-password`, `GET /verify-otp` (`routes/web.php:25-30`) | `guest`; POST permintaan `throttle:otp-request` | [01-auth-account](../01-auth-account/backend.md) |
-| `internal.whatsapp.events` | `POST /internal/whatsapp/events` (`routes/internal.php`) | middleware `VerifyWhatsappServiceSignature` (tanda tangan HMAC bentuk baru); tanpa login | `WhatsappEventController@store` |
+| `internal.whatsapp.events` | `POST /internal/whatsapp/events` (`routes/internal.php`) | middleware `VerifyWhatsappServiceSignature` (tanda tangan HMAC); tanpa login | `WhatsappEventController@store` |
 
 **Penerima laporan `message.final`** (keadaan sekarang). Rute berada di `routes/internal.php`, didaftarkan `bootstrap/app.php` di luar grup `web`: tanpa sesi, cookie, dan CSRF; satu-satunya gerbangnya tanda tangan HMAC. Alur dalam urutan ini:
-1. `VerifyWhatsappServiceSignature` memeriksa `X-Timestamp` dan `X-Signature` dengan kunci `WHATSAPP_SERVICE_SECRET` (`config('services.whatsapp.secret')`) sebelum isi dibaca: selisih waktu paling banyak 300 detik, tanda tangan = heksadesimal HMAC-SHA256(kunci, `timestamp + "." + METODE + "." + jalur + "." + rawBody`), dibandingkan dengan `hash_equals`. METODE dari metode permintaan sebenarnya; jalur = `REQUEST_URI` mentah termasuk query, bukan jalur yang sudah dirapikan (`path()`, `getPathInfo()`, `fullUrl()`). Perhitungannya satu tempat, `App\Support\WhatsappSignature::compute`, diuji terhadap vektor contoh di bagian "Keamanan umum" di atas. Bentuk lama (tanpa metode dan jalur), metode lain, jalur lain, query lain, kunci kosong, dan semua penyebab lain: satu jawaban `401 {"error_code":"invalid_signature"}`, tanpa menyimpan apa pun.
+1. `VerifyWhatsappServiceSignature` memeriksa `X-Timestamp` dan `X-Signature` dengan kunci `WHATSAPP_SERVICE_SECRET` (`config('services.whatsapp.secret')`) sebelum isi dibaca: selisih waktu paling banyak 300 detik, tanda tangan = heksadesimal HMAC-SHA256(kunci, `timestamp + "." + METODE + "." + jalur + "." + rawBody`), dibandingkan dengan `hash_equals`. METODE dari metode permintaan sebenarnya; jalur = `REQUEST_URI` mentah termasuk query, bukan jalur yang sudah dirapikan (`path()`, `getPathInfo()`, `fullUrl()`). Perhitungannya satu tempat, `App\Support\WhatsappSignature::compute`, diuji terhadap vektor contoh di bagian "Keamanan umum" di atas. Tanda tangan tanpa metode dan jalur, metode lain, jalur lain, query lain, kunci kosong, dan semua penyebab lain: satu jawaban `401 {"error_code":"invalid_signature"}`, tanpa menyimpan apa pun.
 2. `StoreWhatsappEventRequest` memeriksa isi (§2). Gagal: `422 {"error_code":"invalid_event"}`, tetap, tanpa memantulkan nilai kiriman. Penerima tidak mengirim `Accept: application/json`, sehingga jawabannya dibuat langsung oleh request itu.
 3. `RecordWhatsappFinalResult` menyamarkan nomor dan menyimpan satu baris (data.md §1); laporan ulang tidak mengubah baris pertama.
 4. Jawaban `204` tanpa isi dengan `Cache-Control: no-store`, sama untuk laporan pertama dan ulangan, sehingga layanan berhenti mengulang. Galat penyimpanan: 500 (layanan mengulang sesuai jadwal di atas). `GET` ke alamat yang sama: 405.
