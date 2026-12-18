@@ -384,15 +384,15 @@ describe('auth/verify-otp (AUTH-11, D-200, D-201)', () => {
         );
         expect(document.getElementById('code-help')).not.toBeNull();
     });
-    it('T2-p, 12-whatsapp-service/spec.md §4.11 butir 4, D-814: sedang mengirim → alert info "Sedang mengirim kode…" dengan spinner tersembunyi dan indikator kesegaran, isian kode tetap ada, polling 2 detik berjalan', () => {
+    it('T2-p, 12-whatsapp-service/spec.md §4.11 butir 4, D-814, D-818: sedang mengirim → alert info "Sedang mengirim kode…" tanpa spinner dengan indikator kesegaran, isian kode tetap ada, polling 2 detik berjalan', () => {
         renderPage({ otpDelivery: { state: 'sending' } });
 
         const alert = document.querySelector('[data-test="otp-delivery"]');
         expect(alert?.getAttribute('data-variant')).toBe('info');
         expect(alert?.getAttribute('role')).toBe('status');
         expect(alert?.textContent).toBe('Sedang mengirim kode…');
-        const spinner = alert?.querySelector('.animate-spin');
-        expect(spinner?.getAttribute('aria-hidden')).toBe('true');
+        expect(alert?.querySelector('.animate-spin')).toBeNull();
+        expect(alert?.querySelector('[role="status"]')).toBeNull();
         expect(
             document.querySelector('[data-test="freshness-indicator"]'),
         ).not.toBeNull();
