@@ -21,8 +21,8 @@ Semua rute service berlaku HMAC (§4), termasuk `GET`; bentuk tanda tangan per k
 | `GET /internal/health` | ada di kode | status koneksi + akun pengirim |
 | `GET /internal/pairing-qr` | ada di kode | QR pairing sebagai data URL PNG |
 | `POST /internal/pairing/reset` | ada di kode | paksa pairing ulang |
-| `POST /internal/messages` | ada di kode; belum dipanggil aplikasi | enqueue pesan (OTP atau pemberitahuan) |
-| `GET /internal/messages/{request_id}` | ada di kode; belum dipanggil aplikasi | status satu pesan |
+| `POST /internal/messages` | ada di kode; dipanggil aplikasi untuk OTP lupa sandi | enqueue pesan (OTP atau pemberitahuan) |
+| `GET /internal/messages/{request_id}` | ada di kode; dipanggil aplikasi untuk hasil kirim OTP lupa sandi | status satu pesan |
 | `GET /internal/queue?sender=…` | ada di kode; belum dipanggil aplikasi | daftar pesan menunggu |
 | `POST /internal/messages/{request_id}/send-now` | ada di kode; belum dipanggil aplikasi | majukan ke depan antrean nomor itu |
 | `POST /internal/messages/{request_id}/retry` | rancangan | antre ulang pesan gagal final |
@@ -198,7 +198,7 @@ Aturan klien:
 
 **Hasil dan exception** (`app/Integrations/`): `WhatsappSendResult` (`state`, `errorCode`, `retryable`), `WhatsappServiceStatus`, `WhatsappAccount` (`phone`, `name`), `WhatsappMessageStatus` (`state`, `attempt`, `errorCode`), `WhatsappServiceUnavailable` (`final`, turunan `RuntimeException`, konstruktor privat dengan named constructor, properti `public readonly string $errorCode`; kode dan pesan di §7). Aksi `ResetWhatsappPairing` (`app/Actions/Admin/ResetWhatsappPairing.php`) memanggil `resetPairing()` dan mengaudit; dimiliki [11-admin-settings](../11-admin-settings/backend.md) §3.
 
-**Pemakai klien di domain lain:** `app/Actions/Otp/RequestPasswordResetOtp.php` (cek awal `health()`, dimiliki [01-auth-account](../01-auth-account/backend.md) §3); `WhatsappConnectionController` ([11-admin-settings](../11-admin-settings/backend.md)).
+**Pemakai klien di domain lain:** `app/Actions/Otp/RequestPasswordResetOtp.php` (cek awal `health()`, `enqueueMessage` OTP nomor terdaftar, dan `messageStatus` sebagai cek kesiapan antrean untuk nomor tak terdaftar) dan `app/Actions/Otp/CheckPasswordResetOtpDelivery.php` (`messageStatus` untuk hasil kirim di Verifikasi kode), keduanya dimiliki [01-auth-account](../01-auth-account/backend.md) §3; `WhatsappConnectionController` ([11-admin-settings](../11-admin-settings/backend.md)).
 
 **Penerima laporan** (sisi Laravel, `app/`)
 
@@ -270,11 +270,12 @@ Bentuk respons service dan hasil klien (kontrak data; props halaman `admin/whats
 
 ### A. Keadaan sekarang
 
-**Alur pengiriman OTP (keadaan sekarang)**
-1. Permintaan OTP: cek awal `health()` sinkron; bukan `connected` berarti berhenti ([01-auth-account](../01-auth-account/spec.md)).
-2. Nomor terdaftar aktif: tantangan dibuat dan `SendPasswordResetOtp::dispatch($challenge->id, <uuid>, $otp)` (`RequestPasswordResetOtp.php:39-43`).
-3. Job memanggil `sendOtp`, menulis satu baris `whatsapp_delivery_attempts`, dan melepas ulang job bila `retryable` dan percobaan belum habis.
-4. Service mengirim lewat Baileys dan menjawab `accepted_by_client` atau galat; permintaan ulang dengan `request_id` sama setelah sukses tidak mengirim lagi (idempotensi di memori, [spec.md](spec.md) §4.2).
+**Alur pengiriman OTP (keadaan sekarang)** (aturan: [spec.md](spec.md) §4.11)
+1. Permintaan OTP: cek awal `health()` sinkron; bukan `connected` berarti berhenti ([01-auth-account](../01-auth-account/spec.md)). Controller membuat `request_id` UUID untuk permintaan itu.
+2. Nomor terdaftar aktif: tantangan dibuat di transaksi, lalu sesudahnya `enqueueMessage($requestId, 'main', otp, $phone, <pesan>)` dengan pesan `trans('otp.message', …)` (`lang/id/otp.php:9`). 202 = `sending`; `WhatsappServiceUnavailable` apa pun = `failed`, tantangan tetap berlaku (`RequestPasswordResetOtp.php:60-78`).
+3. Nomor tak terdaftar atau nonaktif: hash tetap dibuat, lalu `messageStatus($requestId)` sendiri: `null` (404) = antrean siap, `sent`; selain itu `failed` (`RequestPasswordResetOtp.php:85-94`).
+4. Service mengantrekan, mengirim lewat Baileys, dan mencoba ulang menurut [spec.md](spec.md) §4.11 dan §4.13; hasil akhirnya dilaporkan lewat `message.final` (§1 A).
+5. Hasil untuk Verifikasi kode: `CheckPasswordResetOtpDelivery` membaca `GET /internal/messages/{request_id}` hanya bila hasil awal `sending` dan sudah lewat 5 dtk, tiap pemeriksaan berkala 2 dtk, dan menyatakan gagal bila masih `queued`/`attempted` atau layanan tak terjangkau sampai 60 dtk ([01-auth-account/backend.md](../01-auth-account/backend.md)). Job `SendPasswordResetOtp` di bawah tidak lagi di-dispatch.
 
 **Job `App\Jobs\SendPasswordResetOtp`** (`app/Jobs/SendPasswordResetOtp.php`)
 - Konstruktor `(int $otpChallengeId, string $requestId, string $otp)`; `ShouldQueue`, `ShouldBeEncrypted`; queue `otp` (`:26`).
@@ -298,7 +299,7 @@ Bentuk respons service dan hasil klien (kontrak data; props halaman `admin/whats
 
 **Notification dan Scheduler:** tidak ada kelas Notification WhatsApp dan tidak ada jadwal pemeriksaan WhatsApp (`routes/console.php:14-18` memuat jadwal sesi, pembatalan, tanda Terlambat, dan pembersihan audit saja). Arsitektur scheduler: [02-architecture.md](../../02-architecture.md) §Scheduler.
 
-**Pengirim antrean service** (`whatsapp-service/src/message-dispatcher.ts`; dinyalakan oleh `main()` di `server.ts` bersama pool database; diisi lewat `POST /internal/messages`; aplikasi belum memanggil rute itu)
+**Pengirim antrean service** (`whatsapp-service/src/message-dispatcher.ts`; dinyalakan oleh `main()` di `server.ts` bersama pool database; diisi lewat `POST /internal/messages`; aplikasi memanggil rute itu untuk OTP lupa sandi)
 - `start()`: menyiapkan skema (`prepare` = `ensureSchema` lalu `failInterrupted`) dan menutup pesan `attempted` lama (`send_interrupted`) sampai berhasil, lalu memeriksa antrean tiap 1 dtk; `wake()` memeriksa segera. Satu nomor memproses satu pesan pada satu waktu; nomor berbeda berjalan bersamaan. Koneksi per pengirim diambil dari registry (`registry.get(sender)`). Pengirim tanpa sesi (`null`): semua pesan `queued`-nya ditutup `store.failWaiting` menjadi `failed` `session_deleted` dengan isi kosong, satu log `message_attempt` (`warn`) per pesan; kiriman yang gagal atau terlambat setelah sesinya hilang langsung `failed` `session_deleted` tanpa kembali ke `queued` (`message-dispatcher.ts:233-250,316-363,387-391,412-419`).
 - Batas kirim 20 dtk; aturan coba ulang, jeda, dan hasil terlambat: [spec.md](spec.md) §4.11 sampai §4.13.
 - Database tidak terjangkau: dicoba lagi dengan jeda 1 dtk berlipat dua sampai 30 dtk; penulisan hasil kirim menahan nomor itu sampai berhasil, sehingga pesan tidak dikirim ulang.
@@ -314,12 +315,11 @@ Bentuk respons service dan hasil klien (kontrak data; props halaman `admin/whats
 
 ### B. Rancangan disetujui (belum di kode)
 
-- **Coba ulang pindah ke service:** aturannya di [spec.md](spec.md) §4.11 dan §4.12; kodenya ada di service, penyambungannya belum. Pengatur coba ulang adalah service, bukan job Laravel; queue `otp` dan job `SendPasswordResetOtp` dihapus dalam pekerjaan yang sama setelah jalur baru lulus test.
+- **Coba ulang pindah ke service:** aturannya di [spec.md](spec.md) §4.11 dan §4.12; kodenya ada di service dan OTP sudah memakainya (§6 A), pemberitahuan belum. Pengatur coba ulang adalah service, bukan job Laravel; queue `otp` dan job `SendPasswordResetOtp` dihapus dalam pekerjaan yang sama setelah jalur baru lulus test.
 - **Idempotensi:** satu `request_id` per (perubahan × nomor tujuan) untuk pemberitahuan.
 - **Laporan ke Laravel:** laporan `session.state` (penerima `message.final` sudah ada, §1 A).
 - **Scheduler Laravel tiap menit:** membaca status semua sesi (atau memakai `session.state`); bermasalah lebih dari 3 menit berturut-turut menghasilkan satu lonceng per kejadian, pulih menghasilkan satu lonceng. Penerima: nomor utama untuk semua Superadmin; nomor cabang untuk Admin cabang itu dan semua Superadmin. Isi dan kelas Notification dimiliki [09-notifications](../09-notifications/backend.md).
 - **Pembersihan catatan "Pengiriman WhatsApp"** di jadwal 03:00 menurut masa simpan (bawaan satu tahun); aturan pengaturannya dimiliki [11-admin-settings](../11-admin-settings/spec.md).
-- **Hasil akhir OTP untuk halaman verifikasi:** halaman membaca `GET /internal/messages/{request_id}` secara ringan sampai sekitar 20 sampai 25 dtk ([spec.md](spec.md) §4.11).
 - **Pemberitahuan jadwal mundur** ([09-notifications/spec.md](../09-notifications/spec.md) §4.11) dikirim sebagai `kind=notification` lewat `POST /internal/messages` yang sama; service tidak membedakannya dari pemberitahuan lain, jadi tidak ada rute atau kolom baru di service.
 
 ## 7. Kode galat & pesan
@@ -431,7 +431,7 @@ Sumber: `WhatsappServiceClient.php:24-41,72-165,188-239,279-366`.
 
 Pesan exception, log, dan baris percobaan tidak pernah memuat secret, OTP, atau nomor lengkap. Teks toast `admin/whatsapp` (`lang/id/whatsapp.php`): [11-admin-settings](../11-admin-settings/ui.md) §4. Teks pengguna untuk Lupa sandi: [01-auth-account](../01-auth-account/ui.md) §4.
 
-**Keadaan sekarang untuk pasien:** gagal cek awal menampilkan "Sistem gagal mengirim Kode OTP. Hubungi bantuan klinik: <nomor>." ("Hubungi petugas klinik." bila nomor bantuan kosong) di Lupa password (`resources/js/pages/auth/forgot-password.tsx`); kegagalan setelah cek awal tidak diberitahukan (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md)).
+**Keadaan sekarang untuk pasien:** gagal cek awal menampilkan "Sistem gagal mengirim Kode OTP. Hubungi bantuan klinik: <nomor>." ("Hubungi petugas klinik." bila nomor bantuan kosong) di Lupa password, dan hasil kirim gagal menampilkan teks yang sama di Verifikasi kode, lewat satu komponen (`resources/js/components/password-reset/otp-delivery-failed-alert.tsx`). Hasil terkirim menampilkan teks netral "Jika nomor terdaftar, kode dikirim lewat WhatsApp." Teks dan perilaku halaman dimiliki [01-auth-account](../01-auth-account/ui.md).
 
 ### A. Keadaan sekarang — jawaban penerima laporan di Laravel
 
@@ -445,7 +445,6 @@ Pesan exception, log, dan baris percobaan tidak pernah memuat secret, OTP, atau 
 
 ### B. Rancangan disetujui
 
-- Teks gagal OTP untuk pasien: "Sistem gagal mengirim Kode OTP. Hubungi bantuan klinik: <nomor>." Tanpa nomor bantuan di pengaturan: "Sistem gagal mengirim Kode OTP. Hubungi petugas klinik." Teks netral sukses tetap "Jika nomor terdaftar, kode dikirim lewat WhatsApp." Teks dan perilaku halaman dimiliki [01-auth-account](../01-auth-account/ui.md).
 - Kode galat rute `retry` `[VERIFIKASI saat tiket]`; kode yang ada tetap berlaku.
 - Pesan lonceng sambungan dan gagal kirim dimiliki [09-notifications](../09-notifications/ui.md).
 
@@ -456,7 +455,7 @@ Pesan exception, log, dan baris percobaan tidak pernah memuat secret, OTP, atau 
 | Bagian | Tanggung jawab | Tidak boleh |
 |---|---|---|
 | `whatsapp-service/` (keadaan sekarang) | Kirim pesan OTP, kelola koneksi dan QR | Menyimpan data pasien atau rekam medis (idempotensi hanya di memori proses) |
-| `whatsapp-service/` (antrean, banyak sesi, dan laporan hasil: menyala bersama service; aplikasi belum memanggil rutenya, tetapi sudah menerima laporannya) | Antrean pesan, idempotensi `request_id`, jeda per nomor, banyak sesi, callback | Menyimpan data klinis; menyimpan isi pesan setelah `accepted_by_client` atau gagal final |
+| `whatsapp-service/` (antrean, banyak sesi, dan laporan hasil: menyala bersama service; aplikasi memanggil rute antrean untuk OTP lupa sandi dan menerima laporannya) | Antrean pesan, idempotensi `request_id`, jeda per nomor, banyak sesi, callback | Menyimpan data klinis; menyimpan isi pesan setelah `accepted_by_client` atau gagal final |
 | `app/Integrations/` (klien, hasil, exception) | Memanggil service dengan HMAC dan memetakan jawaban | Menulis log, menulis database, mengulang request (keputusan coba ulang ada di job) |
 
 **Service Node** (`whatsapp-service/`)
@@ -498,7 +497,7 @@ Arsip sesi versi lama (`storage/auth-logged-out-<waktu>/`, di luar `storage/auth
 | `app/Integrations/WhatsappSendResult.php`, `WhatsappServiceStatus.php`, `WhatsappAccount.php`, `WhatsappMessageStatus.php`, `WhatsappServiceUnavailable.php` | hasil dan exception |
 | `app/Jobs/SendPasswordResetOtp.php` | job kirim OTP |
 | `app/Console/Commands/WhatsappSetupCommand.php` | `app:whatsapp-setup` |
-| `app/Actions/Otp/` | `RequestPasswordResetOtp`, `VerifyPasswordResetOtp`, `ResetPasswordWithToken` (dimiliki [01-auth-account](../01-auth-account/backend.md)) |
+| `app/Actions/Otp/` | `RequestPasswordResetOtp`, `CheckPasswordResetOtpDelivery`, `VerifyPasswordResetOtp`, `ResetPasswordWithToken` (dimiliki [01-auth-account](../01-auth-account/backend.md)) |
 | `app/Actions/Admin/ResetWhatsappPairing.php`, `ListWhatsappDeliveries.php` | aksi halaman admin |
 | `app/Http/Middleware/VerifyWhatsappServiceSignature.php`, `app/Support/WhatsappSignature.php` | pemeriksa dan penghitung tanda tangan laporan |
 | `app/Http/Controllers/Internal/WhatsappEventController.php`, `app/Http/Requests/Internal/StoreWhatsappEventRequest.php`, `app/Actions/Whatsapp/RecordWhatsappFinalResult.php`, `routes/internal.php` | penerima laporan `message.final` |

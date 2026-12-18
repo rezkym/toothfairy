@@ -65,7 +65,7 @@ Aturan tambahan:
 
 ### 3.3 Teks netral untuk pemulihan lewat WhatsApp
 
-Satu kutipan lengkap, persis seperti di aplikasi (`lang/id/otp.php:4`): **"Jika nomor terdaftar, kode dikirim lewat WhatsApp."** Teks ini netral supaya respons tidak memberi tahu apakah nomor terdaftar. Versi pendek tidak dipakai di dokumen mana pun. Pemilik alur: [../domains/01-auth-account/ui.md](../domains/01-auth-account/ui.md).
+Satu kutipan lengkap, persis seperti di aplikasi (`resources/js/pages/auth/verify-otp.tsx`): **"Jika nomor terdaftar, kode dikirim lewat WhatsApp."** Teks ini netral supaya respons tidak memberi tahu apakah nomor terdaftar. Versi pendek tidak dipakai di dokumen mana pun. Pemilik alur: [../domains/01-auth-account/ui.md](../domains/01-auth-account/ui.md).
 
 ### 3.4 Nama klinik: satu sumber
 

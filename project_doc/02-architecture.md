@@ -101,9 +101,9 @@ Keadaan sekarang di kode:
 
 - Service memegang banyak sesi WhatsApp dalam satu program: nomor utama `main` dan sesi cabang `branch:<id>`, satu folder `storage/auth/<kunci>/` dan satu socket per sesi. Rute sesi sudah ada di service; aplikasi memanggilnya hanya untuk sesi `main`, dan layar sesi cabang belum ada.
 - Idempotensi `request_id` rute `send-otp` disimpan di memori proses dan hilang saat service restart.
-- Kode antrean dengan database service sendiri (`mysql2` 3.26.6, variabel `WHATSAPP_DB_*`) sudah ada dan teruji, dan diisi lewat `POST /internal/messages`; aplikasi belum memanggil rute itu. Hasil akhir tiap pesan dilaporkan service ke `POST /internal/whatsapp/events` ber-HMAC dan diulang sampai diterima; penerimanya di Laravel ada (`routes/internal.php`, di luar grup `web`, dijaga tanda tangan HMAC) dan menyimpan satu catatan tanpa isi pesan dan tanpa nomor lengkap di `whatsapp_delivery_attempts`.
+- Kode antrean dengan database service sendiri (`mysql2` 3.26.6, variabel `WHATSAPP_DB_*`) sudah ada dan teruji, dan diisi lewat `POST /internal/messages`; aplikasi memanggil rute itu untuk OTP lupa sandi. Hasil akhir tiap pesan dilaporkan service ke `POST /internal/whatsapp/events` ber-HMAC dan diulang sampai diterima; penerimanya di Laravel ada (`routes/internal.php`, di luar grup `web`, dijaga tanda tangan HMAC) dan menyimpan satu catatan tanpa isi pesan dan tanpa nomor lengkap di `whatsapp_delivery_attempts`.
 - Rute service yang dipakai aplikasi: `POST /internal/messages/send-otp`, `POST /internal/messages`, `GET /internal/messages/{request_id}`, `GET /internal/sessions`, `GET /internal/sessions/main/pairing-qr`, `POST /internal/sessions/main/reset`. Daftar lengkap: [12-whatsapp-service/backend](domains/12-whatsapp-service/backend.md) §1.
-- Pengiriman OTP dan coba ulang dikendalikan sisi Laravel oleh `App\Jobs\SendPasswordResetOtp` (antrean `otp`, 3 percobaan, jeda 10 dan 30 detik); lihat [Queue](#queue).
+- OTP lupa sandi masuk antrean service, dan coba ulangnya dikendalikan service (langsung, +5, +15 detik); permintaan OTP tidak lagi men-dispatch job Laravel.
 - Pemberitahuan perubahan pendaftaran hanya lewat kanal `database` (lonceng website).
 
 Aturan yang diputuskan dan belum diikuti aplikasi (pekerjaan kode terpisah):
@@ -165,7 +165,7 @@ Pembagian tugas per kelas dan nama kelas per domain ada di bagian `backend.md` t
 | `routes/settings.php` | Pengaturan akun sendiri (`settings/profile`, `settings/phone`, `settings/security`, `settings/password`). | `profile.*`, `phone.*`, `security.*`, `user-password.update` |
 | `routes/staff.php` | Rute petugas. Grup `auth`. | `/staff`, `staff.*` |
 | `routes/admin.php` | Rute admin. Grup `auth`. | `/admin`, `admin.*` |
-| `routes/polling.php` | Empat GET JSON. Middleware grup `KeepFlashDataOnPolling` dan `throttle:polling`. | `/polling`, `polling.*` |
+| `routes/polling.php` | Lima GET JSON. Middleware grup `KeepFlashDataOnPolling` dan `throttle:polling`. | `/polling`, `polling.*` |
 | `routes/console.php` | Jadwal scheduler ([Scheduler](#scheduler)) dan command `inspire` bawaan kit. | - |
 
 `bootstrap/app.php` hanya mendaftarkan `web`, `commands` (`routes/console.php`), dan health check `/up`. Daftar route per domain ada di `backend.md` tiap domain.
@@ -274,7 +274,7 @@ Rujukan untuk alamat asli pengunjung (limiter berbasis IP): [keamanan §Alamat a
 
 ### Polling
 
-Polling dipakai untuk antrean, sisa kuota, status pendaftaran sendiri, dan jumlah notifikasi. Semua data yang di-poll memakai sesi web dan route di `routes/polling.php` (awalan `/polling`, bukan `/api`, karena memakai sesi web, bukan token).
+Polling dipakai untuk antrean, sisa kuota, status pendaftaran sendiri, jumlah notifikasi, dan hasil kirim Kode OTP lupa sandi. Semua data yang di-poll memakai sesi web dan route di `routes/polling.php` (awalan `/polling`, bukan `/api`, karena memakai sesi web, bukan token).
 
 | Route (GET) | Nama | Interval | Siapa | Gerbang |
 |---|---|---|---|---|
@@ -282,10 +282,11 @@ Polling dipakai untuk antrean, sisa kuota, status pendaftaran sendiri, dan jumla
 | `/polling/my-appointments/{appointment}` | `polling.my-appointments.show` | 2 dtk | Pemilik akun | `auth`, `can('view', 'appointment')` |
 | `/polling/staff/sessions/{session}/queue` | `polling.staff.sessions.queue` | 2 dtk | Petugas dalam lingkup | `auth`, `can('viewQueue', Appointment::class)` |
 | `/polling/notifications/unread-count` | `polling.notifications.unread-count` | 10 dtk | Pengguna login | `auth` |
+| `/polling/password-reset/otp-delivery` | `polling.password-reset.otp-delivery` | 2 dtk | Tamu dengan sesi pemulihan | `guest`; tanpa parameter; hanya `state` dari sesi pemanggil sendiri; dibatasi `throttle:polling` |
 
 Aturan:
 
-- **Ringkasan sesi publik adalah satu-satunya polling tanpa login.** Semua polling lain wajib login. Ringkasan publik hanya boleh membaca: tanpa mutasi, hanya angka dan waktu sesi, tanpa identitas pasien, dibatasi jumlah permintaannya. Kontrak JSON tiap endpoint (field, bentuk, kode HTTP) ada di [05-queue/backend](domains/05-queue/backend.md) dan [09-notifications/backend](domains/09-notifications/backend.md#1-route); aturan kuota dan status di [03-schedule-sessions/backend](domains/03-schedule-sessions/backend.md) dan [04-booking/backend](domains/04-booking/backend.md).
+- **Dua pengecualian polling tanpa login: ringkasan sesi publik dan hasil kirim Kode OTP.** Semua polling lain wajib login. Ringkasan publik hanya boleh membaca: tanpa mutasi, hanya angka dan waktu sesi, tanpa identitas pasien, dibatasi jumlah permintaannya. Hasil kirim Kode OTP hanya untuk tamu, hanya membaca sesi pemulihan pemanggil sendiri, dan hanya menjawab `state` (syarat lengkap: [keamanan](04-security-privacy.md#polling)). Kontrak JSON tiap endpoint (field, bentuk, kode HTTP) ada di [05-queue/backend](domains/05-queue/backend.md), [09-notifications/backend](domains/09-notifications/backend.md#1-route), dan [01-auth-account/backend](domains/01-auth-account/backend.md#1-route); aturan kuota dan status di [03-schedule-sessions/backend](domains/03-schedule-sessions/backend.md) dan [04-booking/backend](domains/04-booking/backend.md).
 - **Keadaan sekarang untuk ringkasan publik:** `SessionSummaryController::show` hanya membaca: tidak memanggil `MarkLateAppointments`, sehingga permintaan tanpa login tidak mengubah status pendaftaran dan tidak menaikkan `queue_version`. Penandaan Terlambat dilakukan scheduler tiap menit dan halaman berlogin (antrean petugas, status pasien). Dibuktikan `tests/Feature/Polling/SessionSummaryTest.php`.
 - **Jadwal mundur ikut polling yang ada.** Keterangan jadwal mundur sesi dibawa oleh respons ringkasan sesi dan polling antrean yang sudah ada, tanpa endpoint baru; isi dan batas tampilannya milik [05-queue/spec](domains/05-queue/spec.md) dan [03-schedule-sessions/spec](domains/03-schedule-sessions/spec.md#6-istilah--enum). Pemberitahuan WhatsApp-nya belum ada; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah).
 - **Limiter `polling`** didaftarkan di `AppServiceProvider`: `config('clinic.polling_requests_per_minute')` = 120 per menit. Kunci pembatas: `user:{id}` bila login (satu bucket untuk semua endpoint polling lintas IP dan sesi), `ip:{IP}` untuk tamu. Respons berlebih 429 dengan `Retry-After`. Halaman jadwal publik dengan lebih dari 4 kartu sesi dapat melewati batas per IP dan menampilkan angka basi; ini keterbatasan yang diketahui.
@@ -300,6 +301,7 @@ Pemasangan di halaman:
 | `components/appointments/queue-today-card.tsx` (beranda pasien, detail pendaftaran) | `polling.my-appointments.show` | Kartu "Antrean hari ini" |
 | `components/booking/live-session-card.tsx` (jadwal publik) dan `useSessionSummary` di `pages/patient/booking/create.tsx` | `polling.sessions.summary` | Sisa kuota kartu sesi |
 | `components/notifications/notification-bell.tsx` | `polling.notifications.unread-count` | Angka belum dibaca di lonceng |
+| `pages/auth/verify-otp.tsx` | `polling.password-reset.otp-delivery` | Alert hasil kirim Kode OTP (`initialData` = props `otpDelivery`); berhenti saat hasil terkirim atau gagal |
 
 Hook `usePolling<T>(url, intervalMs, options?)` di `resources/js/hooks/use-polling.ts` mengembalikan `{ data, isStale, lastUpdatedAt, error, refresh }`:
 
@@ -343,13 +345,11 @@ Jadwal didefinisikan di `routes/console.php`. Tugas tanpa `->timezone()` mengiku
 
 Alur OTP lupa sandi, tingkat atas (keadaan sekarang):
 
-1. `RequestPasswordResetOtp` mengecek status service WhatsApp secara sinkron (`WhatsappServiceClient::health()`). Bila tidak tersambung, pengguna menerima pesan gangguan dan tidak ada job.
-2. Untuk nomor terdaftar dan aktif, Action membuat tantangan OTP (hash kode, masa berlaku) dan men-dispatch `SendPasswordResetOtp` dengan `request_id` baru. Hash dibuat juga untuk nomor tidak terdaftar agar waktu respons tidak membedakan.
-3. Job memanggil `WhatsappServiceClient::sendOtp` (HTTP + HMAC) dan menulis satu baris `whatsapp_delivery_attempts` per percobaan. Kegagalan sementara (`disconnected`, `send_failed`, `send_timeout`, atau koneksi gagal) di-release dengan jeda 10 lalu 30 detik, maksimal 3 percobaan. Job berhenti bila tantangan tidak lagi `pending` atau sudah kedaluwarsa. Kode OTP hanya ada di payload job terenkripsi (`ShouldBeEncrypted`).
-4. Kegagalan setelah cek awal tidak diberitahukan ke pasien; hanya tercatat di `whatsapp_delivery_attempts`.
+1. `RequestPasswordResetOtp` mengecek status service WhatsApp secara sinkron (`WhatsappServiceClient::health()`). Bila tidak tersambung, pengguna menerima pesan gangguan di Lupa password.
+2. Untuk nomor terdaftar dan aktif, Action membuat tantangan OTP (hash kode, masa berlaku) dalam transaksi, lalu memasukkan pesan ke antrean service (`WhatsappServiceClient::enqueueMessage`, `kind=otp`, `sender=main`) dengan `request_id` baru dari controller. Untuk nomor tidak terdaftar hash tetap dibuat dan kesiapan antrean diperiksa (`messageStatus` atas `request_id` sendiri), sehingga waktu respons tidak membedakan.
+3. Service mengirim, mencoba ulang, dan melaporkan hasil akhir lewat `message.final`; penerimanya menulis `whatsapp_delivery_attempts` ([12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md) §4.11 sampai §4.14).
+4. Verifikasi kode menampilkan hasil kirim dari props awal lalu dari polling `polling.password-reset.otp-delivery`, dinilai `CheckPasswordResetOtpDelivery` dengan aturan seragam untuk nomor terdaftar dan tidak ([01-auth-account/spec](domains/01-auth-account/spec.md#pemulihan-dengan-kode-otp)).
 5. Jeda kirim ulang bertahap berlaku di limiter `otp-request` (aturan jeda dan batas OTP: [01-auth-account AUTH-11](domains/01-auth-account/spec.md#3-kebutuhan)).
-
-Aturan yang diputuskan dan belum diikuti aplikasi (pekerjaan kode terpisah): hasil kirim nyata ditampilkan ke pasien dengan respons seragam untuk nomor terdaftar dan tidak terdaftar; coba ulang berpindah ke service (langsung, +5, +15 detik). Rincian: [01-auth-account/spec](domains/01-auth-account/spec.md) dan [12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah).
 
 ## 4. Aturan lintas bagian
 

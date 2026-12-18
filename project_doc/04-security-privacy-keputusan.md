@@ -53,6 +53,7 @@ Format: `D-xx — alasan satu kalimat`. Keputusan di bagian ini jangan "diperbai
 - D-444 — Tanpa izin atau peran 403, di luar lingkup 404, mengikuti pola 14 Policy dan praktik OWASP agar keberadaan data tidak bocor.
 - D-481 — Admin cabang mengatur WhatsApp cabangnya (termasuk hapus sesi) tanpa memberi hak di luar WhatsApp; nomor utama hanya Superadmin.
 - D-452 — Ringkasan jadwal umum boleh tanpa login hanya sebagai angka tanpa identitas, hanya membaca, dan dibatasi; semua polling lain wajib login.
+- D-811 — Pengecualian kedua polling tanpa login: hasil kirim Kode OTP `GET polling/password-reset/otp-delivery`, hanya untuk tamu, tanpa parameter, hanya membaca sesi pemulihan pemanggil sendiri, jawaban hanya `state` yang seragam untuk nomor terdaftar dan tidak, tanpa penulisan, dan dibatasi pembatas `polling`; alasan: keputusan user 18 Des 2026.
 - D-86 — Pencabutan assignment juga mencabut delegasi medis aktif pasangan dokter–asisten–cabang itu agar izin lama tidak hidup lagi.
 - D-232 — Pendaftaran baru ke praktik dokter, pasangan, atau cabang nonaktif ditolak untuk semua pelaku.
 - D-220 (butir 1) — Superadmin utama tidak dapat disentuh akun mana pun lewat aplikasi.

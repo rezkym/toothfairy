@@ -42,7 +42,7 @@ Database terpisah di server MySQL yang sama, satu per lingkungan, dengan akun da
 
 Kedua tabel dibuat service sendiri saat tersambung (`CREATE TABLE IF NOT EXISTS`, `ensureSchema` di `whatsapp-service/src/database.ts`), bukan migrasi Laravel. InnoDB, `utf8mb4_unicode_ci`. Bentuk persis dikunci `whatsapp-service/test/database.test.ts`. Semua waktu `datetime(3)` UTC, diisi dari jam service (bukan `NOW()` MySQL).
 
-Keadaan sekarang: antrean ada, teruji, dinyalakan proses service bersama pool database ([spec.md](spec.md) §4.13), dan diisi lewat `POST /internal/messages`; aplikasi belum memanggil rute itu (pekerjaan terpisah, [spec.md](spec.md) §8).
+Keadaan sekarang: antrean ada, teruji, dinyalakan proses service bersama pool database ([spec.md](spec.md) §4.13), dan diisi lewat `POST /internal/messages`; aplikasi memanggil rute itu untuk OTP lupa sandi ([spec.md](spec.md) §4.11), pemberitahuan belum ([spec.md](spec.md) §8).
 
 **`outbound_messages`**: satu baris per `request_id` (satu pesan).
 
@@ -86,7 +86,7 @@ Tidak ada FK; isi database ini hanya pesan aktif, jejak idempotensi, status lapo
 
 **A. Keadaan sekarang**
 - Unik `(request_id, attempt_number)`: dua percobaan dengan nomor sama untuk `request_id` yang sama ditolak; `request_id` sama dengan `attempt_number` berbeda boleh.
-- `request_id` dibuat sekali oleh Action permintaan OTP dan sama untuk semua percobaan satu tantangan (`RequestPasswordResetOtp.php:42`; job meneruskannya).
+- `request_id` dibuat sekali per permintaan OTP yang lolos cek awal (UUID, `app/Http/Controllers/Auth/OtpPasswordResetController.php:62`), diteruskan ke antrean layanan, dan sama untuk semua percobaan kirim pesan itu; laporan `message.final` membawa nilai yang sama.
 - FK `otp_challenge_id` `restrict`: tantangan yang punya percobaan tidak bisa dihapus; percobaan tidak bisa menunjuk tantangan yang tidak ada. Tidak ada hapus otomatis.
 - Kode OTP, hash OTP, pesan, nomor lengkap, dan secret tidak pernah disimpan di tabel ini maupun di `error_code`. Penerima laporan menyamarkan nomor sebelum menyimpan, jadi nomor lengkap tidak pernah sampai ke penyimpanan, log, atau pesan galat; kolom dan isi pesan yang tidak ada di kontrak laporan tidak disimpan.
 - Satu baris per panggilan job (bukan per percobaan yang dilepas tanpa panggilan); job tidak menulis baris bila tantangan bukan `pending` atau sudah kedaluwarsa.
@@ -94,7 +94,7 @@ Tidak ada FK; isi database ini hanya pesan aktif, jejak idempotensi, status lapo
 - Jenis `otp` dan `notification` hidup berdampingan di tabel ini, tetapi tabel dan hitungan di halaman admin WhatsApp hanya membaca `kind = otp`.
 - Tidak ada kode aplikasi yang menghapus baris tabel ini pada `52c8d6b` (penghapusan data hanya untuk sesi login lama dan audit log: `app/Actions/Auth/InvalidateOtherSessions.php:17`, `app/Actions/Admin/CleanAuditLogs.php:25`). Penghapusan permanen hanya boleh untuk data bukan medis.
 - Idempotensi rute `send-otp` yang berjalan sekarang hanya di memori proses ([spec.md](spec.md) §4.2); antrean database di bawah belum dipakai rute itu.
-- Bila OTP kelak berjalan lewat antrean service, job OTP lama dan laporan service dapat menulis (`request_id`, nomor percobaan) yang sama; penerima memperlakukannya sebagai ulangan.
+- OTP berjalan lewat antrean service, dan barisnya ditulis penerima laporan `message.final`; Action permintaan OTP tidak lagi men-dispatch job OTP lama. Bila (`request_id`, nomor percobaan) yang sama sudah ada, penerima memperlakukannya sebagai ulangan.
 - `outbound_messages.request_id` unik dan disimpan huruf kecil; `request_id` yang sudah ada (juga setelah service restart, juga dengan nomor atau isi berbeda) tidak mengubah baris dan dijawab dengan `first_scheduled_at` baris pertama.
 - `body` null sejak `accepted_by_client` atau status gagal final; dikosongkan dalam `UPDATE` yang sama yang mengisi `final_at`. Selama menunggu coba ulang (`queued`) isi tetap ada.
 - Hasil kiriman (`accepted_by_client`, coba ulang, final, kembali ke antrean) hanya ditulis ke baris `attempted`; baris lain ditolak dengan galat.

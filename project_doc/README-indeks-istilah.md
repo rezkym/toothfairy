@@ -11,7 +11,7 @@ Berkas tambahan dari [README.md](README.md) (pola pemecahan berkas melewati seki
 
 ## Daftar istilah
 
-Jumlah baris: 309.
+Jumlah baris: 310.
 
 | Istilah | Jenis | Definisi di |
 |---|---|---|
@@ -201,6 +201,7 @@ Jumlah baris: 309.
 | Onboarding | istilah | [02-access-organization/spec 6.1 Istilah](domains/02-access-organization/spec.md#61-istilah) |
 | `online` | nilai `AppointmentSource` | [04-booking/spec `AppointmentSource`](domains/04-booking/spec.md#appointmentsource-appointmentssource) |
 | `open` | nilai `SessionState` | [03-schedule-sessions/spec 6. Istilah & enum](domains/03-schedule-sessions/spec.md#6-istilah--enum) |
+| `OtpDeliveryState` | enum | [01-auth-account/spec 6. Istilah & enum](domains/01-auth-account/spec.md#6-istilah--enum) |
 | `OtpStatus` | enum | [01-auth-account/spec 6. Istilah & enum](domains/01-auth-account/spec.md#6-istilah--enum) |
 | Paginasi (baris bawah) | istilah komponen | [design/04/04-data-table Paginasi](design/04-components/04-data-table.md#paginasi) |
 | Panel bertumpuk | istilah | [08-assistant-calendar/spec 6. Istilah & enum](domains/08-assistant-calendar/spec.md#6-istilah--enum) |
