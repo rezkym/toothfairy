@@ -112,7 +112,7 @@ Urutan jalan gelombang 4 (paling banyak tiga mandor bersamaan): paket `G4-mundur
 | PK-15 | Jam buka cabang | Akses dan organisasi | G2 | G2-cabang | — | di staging |
 | PK-16 | Hak ubah rekam medis dan masa simpan audit | Akses dan organisasi | G1 | G1-rekam-medis | — | di staging |
 | PK-17a | Jeda kirim ulang OTP dan teks gagal (sama dengan PK-44.1) | Auth dan akun | G3 | G3-pasien | PK-14 (bagian teks gagal dengan nomor) | di staging |
-| PK-17b | Coba ulang OTP di layanan dan hasil kirim (sama dengan PK-44.6) | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.2, PK-44.4, PK-44.5 | belum |
+| PK-17b | Coba ulang OTP di layanan dan hasil kirim (sama dengan PK-44.6) | WhatsApp dan notifikasi | G5 | G5-otp | PK-44.2, PK-44.4, PK-44.5 | di pre-staging |
 | PK-18 | Nama pasien ikut nama Profil (digabung dengan PK-19) | Auth dan akun | G3 | G3-pasien | — | di staging |
 | PK-19 | Uji Profil tidak mengubah pendaftaran (digabung dengan PK-18) | Auth dan akun | G3 | G3-pasien | — | di staging |
 | PK-20 | Peringatan pasien mirip dan NIK unik | Auth dan akun | G3 | G3-pasien | — | di staging |
@@ -146,7 +146,7 @@ Urutan jalan gelombang 4 (paling banyak tiga mandor bersamaan): paket `G4-mundur
 | PK-44.3 | Multi-sesi service | WhatsApp dan notifikasi | G4 | G4-whatsapp | PK-44.2 | di staging |
 | PK-44.4 | Kontrak endpoint dan callback HMAC | WhatsApp dan notifikasi | G4 | G4-whatsapp | PK-44.2 | di staging |
 | PK-44.5 | Catatan pengiriman di Laravel | WhatsApp dan notifikasi | G4 | G4-whatsapp | PK-44.4 | di staging |
-| PK-44.6 | Alur OTP baru (sama dengan PK-17b) | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.2, PK-44.4, PK-44.5 | belum |
+| PK-44.6 | Alur OTP baru (sama dengan PK-17b) | WhatsApp dan notifikasi | G5 | G5-otp | PK-44.2, PK-44.4, PK-44.5 | di pre-staging |
 | PK-44.7 | Kontak bantuan dan nomor kontak cabang (sama dengan PK-14) | WhatsApp dan notifikasi | G1 | G1-cabang | — | di staging |
 | PK-44.8 | Pengirim per cabang dan penerima | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.3, PK-44.4, PK-21 (bagian penerima anggota ber-HP) | belum |
 | PK-44.P | Pemicu dan pop-up Kirim WhatsApp | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.8 | belum |
@@ -181,7 +181,7 @@ Urutan jalan gelombang 4 (paling banyak tiga mandor bersamaan): paket `G4-mundur
 | PK-65 | Isian tanggal di formulir memakai pemilih tanggal kit | Desain dan engineering | G4 | G4-laporan | — | di staging |
 | PK-66 | Urutan kunci basis data ganti nama Profil, ubah nomor HP, dan simpan jenis gigi disamakan | Jadwal, sesi, dan pendaftaran | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-67 | Fungsi bantu `quotaOf()` kembar di dua berkas test digabung atau diberi nama berbeda | Desain dan engineering | — | — | — | belum |
-| PK-68 | Celah `ws` di layanan WhatsApp (lewat Baileys) diperbaiki | Keamanan dan konfigurasi | — | — | — | belum |
+| PK-68 | Celah `ws` di layanan WhatsApp (lewat Baileys) diperbaiki | Keamanan dan konfigurasi | G5 | G5-otp | — | di pre-staging |
 
 ### Catatan butir
 

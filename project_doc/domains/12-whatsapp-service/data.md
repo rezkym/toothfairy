@@ -13,20 +13,20 @@ Berkas ini memisahkan **A. Keadaan sekarang (kode)** dan **B. Rancangan disetuju
 
 ### A. Keadaan sekarang: `whatsapp_delivery_attempts`
 
-Satu baris per hasil pesan, dari dua sumber. Job OTP menulis satu baris per panggilan kirim OTP ke service (`otp_challenge_id` terisi, `destination_masked` kosong). Laporan `message.final` dari service ditulis oleh penerima laporan ([backend.md](backend.md) §1): satu baris per pesan final dan nomor percobaan, untuk OTP maupun pemberitahuan, tanpa tantangan OTP (`otp_challenge_id` kosong, `destination_masked` terisi). Bentuk persis dikunci `tests/Feature/Database/WhatsappDeliveryAttemptsSchemaTest.php`.
+Laporan `message.final` dari service ditulis oleh penerima laporan ([backend.md](backend.md) §1): satu baris per pesan final dan nomor percobaan, untuk OTP maupun pemberitahuan, tanpa tantangan OTP (`otp_challenge_id` kosong, `destination_masked` terisi). Bentuk persis dikunci `tests/Feature/Database/WhatsappDeliveryAttemptsSchemaTest.php`.
 
 | Kolom | Tipe | Null | Default | Keterangan |
 |---|---|---|---|---|
 | `id` | bigint unsigned, auto increment | tidak | - | kunci primer |
-| `otp_challenge_id` | bigint unsigned | ya | null | FK ke `otp_challenges.id`, `restrictOnDelete`; terisi untuk baris dari job OTP, kosong untuk baris dari laporan layanan |
+| `otp_challenge_id` | bigint unsigned | ya | null | FK ke `otp_challenges.id`, `restrictOnDelete`; kosong untuk laporan layanan |
 | `kind` | varchar(20) | tidak | `otp` | jenis pesan: `otp` atau `notification` (`WhatsappMessageKind`) |
 | `sender` | varchar(40) | tidak | `main` | kunci sesi pengirim: `main` atau `branch:<id>` ([spec.md](spec.md) §6) |
-| `destination_masked` | varchar(20) | ya | null | nomor tujuan tersamar (`0812••••7890`, `PhoneNumber::mask`); kosong pada baris dari job OTP, yang nomornya disamarkan dari tantangan OTP saat ditampilkan |
+| `destination_masked` | varchar(20) | ya | null | nomor tujuan tersamar (`0812••••7890`, `PhoneNumber::mask`); kosong pada baris lama, yang nomornya disamarkan dari tantangan OTP saat ditampilkan |
 | `request_id` | char(36) (uuid) | tidak | - | sama untuk semua percobaan satu pesan |
-| `attempt_number` | tinyint unsigned | tidak | - | nomor percobaan; job OTP memberi 1 sampai 3 (`app/Jobs/SendPasswordResetOtp.php:31`); laporan layanan memberi jumlah percobaan kirim 0 sampai 255, dan 0 berarti pesan ditutup sebelum sempat dikirim; basis data tidak membatasi sampai 3 |
+| `attempt_number` | tinyint unsigned | tidak | - | laporan layanan memberi jumlah percobaan kirim 0 sampai 255, dan 0 berarti pesan ditutup sebelum sempat dikirim; basis data tidak membatasi sampai 3 |
 | `delivery_state` | varchar(30) | tidak | - | nilai `WhatsappDeliveryState` (lihat [spec.md](spec.md) §6) |
 | `error_code` | varchar(50) | ya | null | kode galat service atau klien ([backend.md](backend.md) §7); tidak pernah memuat OTP |
-| `created_at`, `updated_at` | timestamp | ya | null | `created_at` = waktu percobaan (job OTP) atau waktu hasil akhir menurut layanan (`final_at`, laporan layanan), juga bila laporan datang terlambat; dipakai halaman admin dan hitungan gagal 24 jam. `updated_at` = waktu baris ditulis |
+| `created_at`, `updated_at` | timestamp | ya | null | `created_at` = waktu hasil akhir menurut layanan (`final_at`, laporan layanan), juga bila laporan datang terlambat; dipakai halaman admin dan hitungan gagal 24 jam. `updated_at` = waktu baris ditulis |
 
 Indeks: kunci primer `id`; unik `(request_id, attempt_number)`; indeks biasa `otp_challenge_id` (otomatis dari FK).
 
@@ -89,12 +89,10 @@ Tidak ada FK; isi database ini hanya pesan aktif, jejak idempotensi, status lapo
 - `request_id` dibuat sekali per permintaan OTP yang lolos cek awal (UUID, `app/Http/Controllers/Auth/OtpPasswordResetController.php:62`), diteruskan ke antrean layanan, dan sama untuk semua percobaan kirim pesan itu; laporan `message.final` membawa nilai yang sama.
 - FK `otp_challenge_id` `restrict`: tantangan yang punya percobaan tidak bisa dihapus; percobaan tidak bisa menunjuk tantangan yang tidak ada. Tidak ada hapus otomatis.
 - Kode OTP, hash OTP, pesan, nomor lengkap, dan secret tidak pernah disimpan di tabel ini maupun di `error_code`. Penerima laporan menyamarkan nomor sebelum menyimpan, jadi nomor lengkap tidak pernah sampai ke penyimpanan, log, atau pesan galat; kolom dan isi pesan yang tidak ada di kontrak laporan tidak disimpan.
-- Satu baris per panggilan job (bukan per percobaan yang dilepas tanpa panggilan); job tidak menulis baris bila tantangan bukan `pending` atau sudah kedaluwarsa.
 - Laporan `message.final` yang sama boleh datang berulang atau serentak: (`request_id`, nomor percobaan) yang sudah ada dijawab seperti laporan pertama (204) tanpa mengubah baris pertama, dan tetap satu baris. Laporan terlambat tetap dicatat dengan waktu hasil akhir menurut layanan.
 - Jenis `otp` dan `notification` hidup berdampingan di tabel ini, tetapi tabel dan hitungan di halaman admin WhatsApp hanya membaca `kind = otp`.
 - Tidak ada kode aplikasi yang menghapus baris tabel ini pada `52c8d6b` (penghapusan data hanya untuk sesi login lama dan audit log: `app/Actions/Auth/InvalidateOtherSessions.php:17`, `app/Actions/Admin/CleanAuditLogs.php:25`). Penghapusan permanen hanya boleh untuk data bukan medis.
-- Idempotensi rute `send-otp` yang berjalan sekarang hanya di memori proses ([spec.md](spec.md) §4.2); antrean database di bawah belum dipakai rute itu.
-- OTP berjalan lewat antrean service, dan barisnya ditulis penerima laporan `message.final`; Action permintaan OTP tidak lagi men-dispatch job OTP lama. Bila (`request_id`, nomor percobaan) yang sama sudah ada, penerima memperlakukannya sebagai ulangan.
+- Pesan OTP masuk antrean layanan. Penerima `message.final` mencatat hasil akhirnya seperti pemberitahuan.
 - `outbound_messages.request_id` unik dan disimpan huruf kecil; `request_id` yang sudah ada (juga setelah service restart, juga dengan nomor atau isi berbeda) tidak mengubah baris dan dijawab dengan `first_scheduled_at` baris pertama.
 - `body` null sejak `accepted_by_client` atau status gagal final; dikosongkan dalam `UPDATE` yang sama yang mengisi `final_at`. Selama menunggu coba ulang (`queued`) isi tetap ada.
 - Hasil kiriman (`accepted_by_client`, coba ulang, final, kembali ke antrean) hanya ditulis ke baris `attempted`; baris lain ditolak dengan galat.
@@ -111,7 +109,6 @@ Tidak ada FK; isi database ini hanya pesan aktif, jejak idempotensi, status lapo
 ## 3. Transaksi & locking
 
 **A. Keadaan sekarang**
-- Baris percobaan job OTP ditulis dengan `create` langsung setelah panggilan ke service, tanpa transaksi khusus (`SendPasswordResetOtp.php:92-98`).
 - Penerima laporan menulis satu baris dengan satu upsert (`INSERT … ON DUPLICATE KEY UPDATE` yang tidak mengubah apa pun) pada indeks unik (`request_id`, nomor percobaan), tanpa transaksi khusus; pola yang sama dengan [03-data-model.md](../../03-data-model.md) §5. Sisipan biasa yang ditangkap galat duplikatnya tidak dipakai: dua laporan serentak yang tertahan di kunci yang sama dapat saling mengunci (deadlock). Tes balapan: `tests/Concurrency/ParallelWhatsappEventTest.php`.
 - `lockForUpdate` pada tantangan OTP (permintaan dan verifikasi) dimiliki [01-auth-account/data.md](../01-auth-account/data.md) §3. Tes balapan verifikasi OTP ada di `tests/Concurrency/ParallelOtpVerificationTest.php` (pemilik [01-auth-account/tests.md](../01-auth-account/tests.md)).
 
@@ -172,7 +169,7 @@ erDiagram
 ## 5. Seeder/factory terkait
 
 **A. Keadaan sekarang**
-- `WhatsappDeliveryAttemptFactory` (`database/factories/WhatsappDeliveryAttemptFactory.php`): `otp_challenge_id` dari `OtpChallenge::factory()`, `kind` `otp`, `sender` `main`, `destination_masked` kosong (bentuk baris job OTP), `request_id` UUID acak, `attempt_number` 1, `delivery_state` `queued`, `error_code` null. Baris dari laporan layanan dibuat test dengan `otp_challenge_id` null dan `destination_masked` terisi. `OtpChallengeFactory` dimiliki [01-auth-account/data.md](../01-auth-account/data.md) §5.
+- `WhatsappDeliveryAttemptFactory` (`database/factories/WhatsappDeliveryAttemptFactory.php`): `otp_challenge_id` dari `OtpChallenge::factory()`, `kind` `otp`, `sender` `main`, `destination_masked` kosong (bentuk baris lama), `request_id` UUID acak, `attempt_number` 1, `delivery_state` `queued`, `error_code` null. Baris dari laporan layanan dibuat test dengan `otp_challenge_id` null dan `destination_masked` terisi. `OtpChallengeFactory` dimiliki [01-auth-account/data.md](../01-auth-account/data.md) §5.
 - Tidak ada seeder untuk tabel ini. Nomor fixture seeder demo dan uji bukan tujuan WhatsApp (`database/seeders/DemoDataSeeder.php:21`, `database/seeders/NearNow/NearNowTestPatients.php:22`).
 - Migrasi: `2026_11_13_090000_create_otp_challenges_table.php` (01), `2026_11_13_090001_create_whatsapp_delivery_attempts_table.php`, lalu `2026_12_18_200000_extend_whatsapp_delivery_attempts_table.php` (kolom `kind`, `sender`, `destination_masked`, dan `otp_challenge_id` boleh kosong). `down()` migrasi terakhir menolak dengan galat jelas bila masih ada baris tanpa `otp_challenge_id`, karena kolom itu tidak dapat dikembalikan menjadi wajib.
 

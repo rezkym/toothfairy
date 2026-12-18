@@ -159,7 +159,7 @@ Kolom "Level" di `domains/*/tests.md` §1 memakai nilai tabel ini. Database test
 
 - Testsuite: `Unit` (`tests/Unit`), `Feature`, `Concurrency`, `Browser`. Sumber cakupan: `app/`. Bila direktori suite tidak ada, PHPUnit berhenti dengan galat.
 - `memory_limit` 1G (`<ini>`).
-- `<env>`: `APP_ENV=testing`, `APP_MAINTENANCE_DRIVER=file`, `APP_NAME="Klinik Gigi Dr. Edrizal"`, `BCRYPT_ROUNDS=4`, `BROADCAST_CONNECTION=null`, `CACHE_STORE=array`, `DB_CONNECTION=mysql`, `DB_DATABASE=toothfairy_poli_gigi_testing`, `DB_URL` kosong, `MAIL_MAILER=array`, `QUEUE_CONNECTION=sync`, `SESSION_DRIVER=array`, `PULSE_ENABLED`, `TELESCOPE_ENABLED`, `NIGHTWATCH_ENABLED` = `false`. `APP_NAME` dikunci di `phpunit.xml` (baris 30) agar test tidak bergantung pada `.env` mesin; test yang butuh nama lain mengubah `config('app.name')` di dalam test (contoh `tests/Feature/Otp/SendPasswordResetOtpJobTest.php:97–98`).
+- `<env>`: `APP_ENV=testing`, `APP_MAINTENANCE_DRIVER=file`, `APP_NAME="Klinik Gigi Dr. Edrizal"`, `BCRYPT_ROUNDS=4`, `BROADCAST_CONNECTION=null`, `CACHE_STORE=array`, `DB_CONNECTION=mysql`, `DB_DATABASE=toothfairy_poli_gigi_testing`, `DB_URL` kosong, `MAIL_MAILER=array`, `QUEUE_CONNECTION=sync`, `SESSION_DRIVER=array`, `PULSE_ENABLED`, `TELESCOPE_ENABLED`, `NIGHTWATCH_ENABLED` = `false`. `APP_NAME` dikunci di `phpunit.xml` (baris 30) agar test tidak bergantung pada `.env` mesin; test yang butuh nama lain mengubah `config('app.name')` di dalam test (contoh `tests/Feature/Otp/PasswordResetOtpMessageTest.php:11–34`).
 - `<server>` untuk `DB_CONNECTION` dan `DB_DATABASE` dengan nilai yang sama (pengaman database test): variabel yang sudah di-export di shell dapat mengalahkan `<env>`, sehingga test bisa menyentuh database development. Host, pengguna, dan sandi database test dibaca dari variabel `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` (dari `.env` di lokal, dari env job di CI). Jangan menyetel `DB_CONNECTION` atau `DB_DATABASE` di env job CI.
 
 `tests/Pest.php`: `Feature` dan `Browser` memakai `TestCase` + `RefreshDatabase`; `Concurrency` memakai `TestCase` + `DatabaseTruncation`; `Unit` tidak diikat (pakai `uses(TestCase::class)` bila butuh container, contoh `tests/Unit/AppNameConfigTest.php`). `tests/TestCase.php` menetapkan `$seeder = RoleAndPermissionSeeder::class`: role dan izin di-seed sekali per proses lewat `migrate:fresh` (`RefreshDatabase`) dan setelah tiap pengosongan tabel (`DatabaseTruncation`). Tidak ada `beforeEach` global untuk seed. Seeder lain tidak ada di seeding global; test yang butuh memanggilnya sendiri (contoh `ToothConditionSeeder`: [07-odontogram/tests.md](domains/07-odontogram/tests.md) §3).
@@ -196,6 +196,7 @@ Skrip pendukung hanya ada di `tests/Support/`, tidak ikut kode produksi. Detail 
 | `ParallelPatientOverlapTest.php` | `attempt-overlap-booking.php` | [04-booking](domains/04-booking/tests.md) |
 | `ParallelCallTest.php` | `attempt-call.php` | [05-queue](domains/05-queue/tests.md) |
 | `ParallelOtpVerificationTest.php` | `attempt-otp-verification.php` | [01-auth-account](domains/01-auth-account/tests.md) |
+| `ParallelOtpRequestTest.php` | `request-password-reset-otp.php` | [01-auth-account](domains/01-auth-account/tests.md) |
 | `ParallelPatientNikTest.php` | `attempt-same-nik.php` | [01-auth-account](domains/01-auth-account/tests.md) |
 | `PatientNikUniqueMigrationTest.php` | tanpa skrip (migration dijalankan dari test; perintah ubah tabel MySQL langsung commit) | [01-auth-account](domains/01-auth-account/tests.md) |
 | `ParallelAppointmentLockOrderTest.php` | `attempt-appointment-lock-order.php` (urutan antarproses lewat berkas penanda dengan batas tunggu satu detik) | [04-booking](domains/04-booking/tests.md) |
@@ -257,7 +258,6 @@ Butir berikut berstatus [VERIFIKASI] — belum diverifikasi:
 1. [VERIFIKASI] Timeout 5000 ms pada test Browser kadang muncul di run lama (pada `StaffQueueShowTest`). Perbaikannya (penantian khusus elemen dialog) masih dugaan; belum dijamin tidak kembali sampai banyak run hijau. Aturan: akar dicari, run ulang bukan bukti ([06-testing-konvensi.md](06-testing-konvensi.md) §Test gagal atau tidak stabil).
 2. [VERIFIKASI] Keseimbangan tiga shard hanya terukur pada beberapa run. Bila bergeser, pembagian berimbang lewat berkas pembagian tetap opsi.
 3. [VERIFIKASI] Varians waktu runner (jumlah waktu per test Unit+Feature berbeda ratusan detik antara dua run pada runner berbeda) belum dijelaskan.
-4. [VERIFIKASI] Perintah Vitest per berkas (`npm run test -- <path>`, §Cara menjalankan) belum dicoba. Script `test` bernilai `vp test` (`package.json`), jadi argumen sesudah `--` diteruskan ke `vp test`; bahwa `vp test` menerima path sebagai penyaring berkas belum dibuktikan.
 
 ## Cara menjalankan
 
@@ -274,7 +274,7 @@ php artisan test --testsuite=Unit                      # murah
 php artisan test tests/Browser/NamaHalamanTest.php     # Browser: hanya berkas halaman yang disentuh, serial (butuh Playwright dan hasil npm run build)
 php artisan test --parallel --processes=2 tests/Browser/NamaHalamanTest.php   # bila berkasnya besar; tidak lebih dari 2 proses
 php artisan test --testsuite=Concurrency               # SERIAL, hanya bila menyentuh kuota atau penomoran
-npm run test -- resources/js/components/ui/button.test.tsx   # [VERIFIKASI] penerusan path belum dicoba (lihat CI §Belum diverifikasi)
+npm run test -- resources/js/components/ui/button.test.tsx   # vp test menerima path berkas (G5-otp/tukang-2b-hijau-vitest-2.txt, 3 berkas lulus)
 npm --prefix whatsapp-service test                     # bila menyentuh service
 ```
 
@@ -308,7 +308,7 @@ Test wajib keamanan dan tampilan ditulis di `tests.md` §2 domain pemilik, tidak
 | 09 Notifikasi | [09-notifications/tests.md](domains/09-notifications/tests.md) §2, §3 (menaut pola `afterCommit` di domain 03) |
 | 10 Laporan dan audit | [10-reports-audit/tests.md](domains/10-reports-audit/tests.md) §2, §3 |
 | 11 Pengaturan admin | [11-admin-settings/tests.md](domains/11-admin-settings/tests.md) §2, §3 (teks persetujuan, versi factory) |
-| 12 Service WhatsApp | [12-whatsapp-service/tests.md](domains/12-whatsapp-service/tests.md) §2, §3 (job kirim OTP lupa sandi `tests/Feature/Otp/SendPasswordResetOtpJobTest.php`) |
+| 12 Service WhatsApp | [12-whatsapp-service/tests.md](domains/12-whatsapp-service/tests.md) §2, §3 (pesan OTP lupa sandi `tests/Feature/Otp/PasswordResetOtpMessageTest.php`) |
 
 Keadaan terkini yang perlu diketahui saat menelusuri penempatan:
 

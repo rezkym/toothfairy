@@ -93,7 +93,7 @@ Pencarian akun untuk dialog pindah atau tautkan memakai endpoint bersama `staff.
 
 ## 6. Job/Command/Notification/Scheduler
 
-- Permintaan OTP tidak lagi menjadwalkan job: pesan masuk antrean layanan WhatsApp setelah commit, dan coba ulang berjalan di layanan. Kontrak pengiriman, hasil percobaan dan perilaku retry dibahas di [layanan WhatsApp](../12-whatsapp-service/backend.md).
+- Pesan OTP masuk antrean layanan WhatsApp setelah commit, dan coba ulang berjalan di layanan. Kontrak pengiriman, hasil percobaan dan perilaku retry dibahas di [layanan WhatsApp](../12-whatsapp-service/backend.md).
 - `ManualPasswordResetIssued` memberi tahu akun yang menjadi sasaran setelah commit. Notifikasi mencantumkan peran penerbit dan waktu, tanpa kode.
 - Pembentukan akun Superadmin dan seeder operasional mengikuti [akses dan organisasi](../02-access-organization/backend.md) dan [lingkungan](../../07-environments.md).
 
@@ -123,5 +123,5 @@ Terjemahan autentikasi dan OTP ada di `lang/id/{auth,otp,manual-reset,validation
 | Rute dan konfigurasi | `routes/{web,settings,staff,polling}.php`, `config/{fortify,clinic}.php`, `app/Providers/FortifyServiceProvider.php`, `bootstrap/app.php`. |
 | Controller | `app/Http/Controllers/{Auth,Settings}/`, `app/Http/Controllers/Polling/PasswordResetOtpDeliveryController.php`, `app/Http/Controllers/Patient/FamilyMemberController.php`, `app/Http/Controllers/Staff/{PatientController,PatientPasswordResetController}.php`. |
 | Validasi dan kebijakan | `app/Http/Requests/{Auth,Settings,Patient,Staff}/`, `app/Concerns/`, `app/Policies/PatientPolicy.php`, `app/Support/PhoneNumber.php`. |
-| Aksi dan pengiriman | `app/Actions/{Auth,Fortify,Otp,Patients,Consents}/`, `app/Jobs/SendPasswordResetOtp.php`, `app/Notifications/ManualPasswordResetIssued.php`. |
+| Aksi dan pengiriman | `app/Actions/{Auth,Fortify,Otp,Patients,Consents}/`, `app/Integrations/WhatsappServiceClient.php`, `app/Notifications/ManualPasswordResetIssued.php`. |
 | Proyeksi | `app/Http/Resources/{PatientResource,StaffPatientResource,StaffPatientListResource}.php`, `app/Http/Middleware/HandleInertiaRequests.php`. |

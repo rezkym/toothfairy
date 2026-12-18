@@ -67,7 +67,7 @@ Berkas ini adalah isi bagian **Konvensi** dari [06-testing.md](06-testing.md); d
 
 Aturan: test kebocoran (sandi, kode OTP, token, nomor HP, dan data sensitif lain) memeriksa **satu nilai per asersi**: satu `not->toContain($nilai)` untuk tiap nilai. Alasan: semantik `not->toContain` dengan banyak nilai belum terbukti. Dugaan yang tercatat: negasi itu hanya membuktikan "tidak semua nilai ada", sehingga satu nilai yang bocor dapat lolos. Arah semantik sebenarnya di Pest `^5.3` [VERIFIKASI] belum diperiksa.
 
-**Keadaan sekarang (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah)):** test lama masih memakai banyak nilai dalam satu pemanggilan, contoh `tests/Feature/Auth/LoginTest.php:159,177`, `tests/Feature/Auth/TemporaryPasswordGateTest.php:235,255`, `tests/Feature/Auth/ManualPasswordResetTest.php:219,338,514`, `tests/Feature/Otp/PasswordResetOtpTest.php:220,663–665,688,880`. Di `PasswordResetOtpTest.php` empat pemanggilan juga menaruh kalimat pesan gagal sebagai nilai kedua. Pekerjaan terpisah: buktikan semantiknya dengan percobaan kecil; bila lemah, pecah test lama menjadi satu nilai per asersi.
+**Keadaan sekarang (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah)):** test lama masih memakai banyak nilai dalam satu pemanggilan, contoh `tests/Feature/Auth/LoginTest.php:159,177`, `tests/Feature/Auth/TemporaryPasswordGateTest.php:235,255`, `tests/Feature/Auth/ManualPasswordResetTest.php:219,338,514`, `tests/Feature/Otp/PasswordResetOtpTest.php:233,709–711,734,926`. Di `PasswordResetOtpTest.php` empat pemanggilan juga menaruh kalimat pesan gagal sebagai nilai kedua. Pekerjaan terpisah: buktikan semantiknya dengan percobaan kecil; bila lemah, pecah test lama menjadi satu nilai per asersi.
 
 ### Asersi halaman Inertia
 
@@ -130,7 +130,7 @@ Test yang mengubah variabel lingkungan (contoh `tests/Unit/AppNameConfigTest.php
 - Test merek memeriksa nama dari konfigurasi, bukan teks yang disalin; aturan teks: [design/05-ux-writing.md](design/05-ux-writing.md). Pembagiannya:
   - merek kerangka publik: `tests/Browser/PublicBrandTest.php` (teks dari `config('app.name')` di baris 56, target sentuh 44/40 px di baris 46, jumlah baris nama paling banyak satu di 390/768/1440 dan dua di 360; header berkas baris 5–8);
   - merek layout auth: Vitest `resources/js/layouts/auth/auth-card-layout.test.tsx` memeriksa keluaran yang terlihat (`data-test="auth-brand"` berisi satu nama dari prop `name`, dan tetap tautan ke beranda);
-  - nama klinik di pesan OTP: `tests/Feature/Otp/SendPasswordResetOtpJobTest.php:97–98` mengubah `config('app.name')` dan memeriksa nama di pesan; test ini tidak memeriksa target sentuh atau jumlah baris.
+  - nama klinik di pesan OTP: `tests/Feature/Otp/PasswordResetOtpMessageTest.php:11–34` mengubah `config('app.name')` dan memeriksa nama di pesan; test ini tidak memeriksa target sentuh atau jumlah baris.
 
 ### Pola test khusus lain
 

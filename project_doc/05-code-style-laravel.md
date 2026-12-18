@@ -45,7 +45,7 @@ Route::post('appointments/{appointment}/approve', [AppointmentApprovalController
 - Tanpa closure route untuk logika; closure hanya untuk pengelompokan (`Route::middleware([...])->group(function () {...})`, mis. `routes/settings.php:9`).
 - Tiga gerbang akun tidak ditulis per route: `EnsurePasswordIsChanged`, `EnsureConsentIsCurrent`, dan `EnsureAssignmentOnboardingIsComplete` dipasang global di grup `web` (`bootstrap/app.php:33–39`) dan ditetapkan berurutan setelah autentikasi. Gerbang pertama wajib ganti sandi, kemudian persetujuan data dan onboarding asisten (`bootstrap/app.php:41–43`). Aturan tiap gerbang milik [domains/01-auth-account/backend.md](domains/01-auth-account/backend.md) §4 dan [domains/02-access-organization/backend.md](domains/02-access-organization/backend.md) §4 Policy & otorisasi.
 - Daftar route per domain: `domains/<NN-nama>/backend.md` §1.
-- Route polling memakai middleware `KeepFlashDataOnPolling` dan `throttle:polling` (`routes/polling.php:11`) agar permintaan polling tidak menghabiskan data flash; arsitektur polling: [02-architecture.md](02-architecture.md) §Polling.
+- Route polling memakai middleware `KeepFlashDataOnPolling` dan `throttle:polling` (`routes/polling.php:12`) agar permintaan polling tidak menghabiskan data flash; arsitektur polling: [02-architecture.md](02-architecture.md) §Polling.
 
 ### 3.4 Controller tipis
 
@@ -250,7 +250,7 @@ Aturan tabel, kolom, kunci, dan penghapusan: [03-data-model.md](03-data-model.md
 
 ### 3.14 Job, command, notifikasi
 
-- Job menerima ID atau model yang diserialisasi, idempoten, dengan `tries` dan `backoff` eksplisit. Contoh: `app/Jobs/SendPasswordResetOtp.php:31`, `:34`, `:45–54`.
+- Job menerima ID atau model yang diserialisasi, idempoten, dengan `tries` dan `backoff` eksplisit.
 - Command tipis memanggil Action dan mencetak ringkasan hasil (`app/Console/Commands/GenerateSessionsCommand.php:14–21`).
 - Notifikasi memakai channel `database`; `toArray()` hanya berisi data non-klinis dan nama pasien (`app/Notifications/AppointmentApproved.php:31–39`). Notifikasi dan lonceng: [domains/09-notifications/spec.md](domains/09-notifications/spec.md). Antrean dan jadwal: [02-architecture.md](02-architecture.md) §Queue dan §Scheduler.
 

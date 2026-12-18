@@ -35,8 +35,8 @@ flowchart TB
     Perantara --> Polling --> Http
     Http --> MySQL
     Http --> Disk
-    Http -->|"dispatch job OTP"| Queue
-    Queue -->|"HTTP + HMAC"| WA --> WhatsApp
+    Http -->|"POST /internal/messages (HMAC)"| WA --> WhatsApp
+    Queue -->|"default"| MySQL
     Http -->|"cek status, QR, reset (HTTP + HMAC)"| WA
     Scheduler --> Http
 ```
@@ -100,17 +100,16 @@ Aturan paket:
 Keadaan sekarang di kode:
 
 - Service memegang banyak sesi WhatsApp dalam satu program: nomor utama `main` dan sesi cabang `branch:<id>`, satu folder `storage/auth/<kunci>/` dan satu socket per sesi. Rute sesi sudah ada di service; aplikasi memanggilnya hanya untuk sesi `main`, dan layar sesi cabang belum ada.
-- Idempotensi `request_id` rute `send-otp` disimpan di memori proses dan hilang saat service restart.
+- Service menyimpan `request_id` di database antrean. Permintaan ulang dengan ID yang sama mendapat jawaban pertama, termasuk setelah service dimulai ulang.
 - Kode antrean dengan database service sendiri (`mysql2` 3.26.6, variabel `WHATSAPP_DB_*`) sudah ada dan teruji, dan diisi lewat `POST /internal/messages`; aplikasi memanggil rute itu untuk OTP lupa sandi. Hasil akhir tiap pesan dilaporkan service ke `POST /internal/whatsapp/events` ber-HMAC dan diulang sampai diterima; penerimanya di Laravel ada (`routes/internal.php`, di luar grup `web`, dijaga tanda tangan HMAC) dan menyimpan satu catatan tanpa isi pesan dan tanpa nomor lengkap di `whatsapp_delivery_attempts`.
-- Rute service yang dipakai aplikasi: `POST /internal/messages/send-otp`, `POST /internal/messages`, `GET /internal/messages/{request_id}`, `GET /internal/sessions`, `GET /internal/sessions/main/pairing-qr`, `POST /internal/sessions/main/reset`. Daftar lengkap: [12-whatsapp-service/backend](domains/12-whatsapp-service/backend.md) §1.
-- OTP lupa sandi masuk antrean service, dan coba ulangnya dikendalikan service (langsung, +5, +15 detik); permintaan OTP tidak lagi men-dispatch job Laravel.
+- Rute service yang dipakai aplikasi: `POST /internal/messages`, `GET /internal/messages/{request_id}`, `GET /internal/sessions`, `GET /internal/sessions/main/pairing-qr`, `POST /internal/sessions/main/reset`. Daftar lengkap: [12-whatsapp-service/backend](domains/12-whatsapp-service/backend.md) §1.
+- Service mengatur coba ulang OTP lupa sandi sesuai [aturan pengiriman](domains/12-whatsapp-service/spec.md) §4.11.
 - Pemberitahuan perubahan pendaftaran hanya lewat kanal `database` (lonceng website).
 
 Aturan yang diputuskan dan belum diikuti aplikasi (pekerjaan kode terpisah):
 
 - Satu program Node memegang banyak sesi: nomor utama aplikasi (OTP) dan satu nomor per cabang (pemberitahuan).
 - Semua pesan lewat antrean dan database service sendiri (database terpisah di server MySQL yang sama). Idempotensi `request_id` disimpan di database, ada jeda antarpesan per nomor, OTP didahulukan, dan service melapor ke Laravel lewat callback ber-HMAC.
-- Coba ulang OTP pindah ke service: langsung, lalu +5 detik, lalu +15 detik. Retry di Job Laravel tidak menjadi aturan.
 - Kebutuhan memori banyak sesi: batas bawah terukur dan yang masih terbuka di [12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md) §4.10.
 
 Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Rancangan dan kontrak endpoint ada di [12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md) dan [backend](domains/12-whatsapp-service/backend.md). Alur OTP dari sisi pasien: [01-auth-account/spec](domains/01-auth-account/spec.md).
@@ -147,8 +146,7 @@ Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-ope
 | `Http/Middleware/` | Gerbang dan pembantu request. | `EnsurePasswordIsChanged`, `EnsureConsentIsCurrent`, `EnsureAssignmentOnboardingIsComplete`, `KeepFlashDataOnPolling`, `HandleInertiaRequests` |
 | `Http/Requests/` | Satu FormRequest per aksi tulis atau daftar, per area: `Patient/`, `Staff/`, `Admin/`, `Auth/`, `Settings/` (profil, sandi, nomor HP), `Concerns/`. Kelas pencarian daftar di akar: `SearchListRequest`, `PatientSearchListRequest`, `PublicScheduleRequest`; `Admin/PagedSearchListRequest`. | `Settings/ProfileUpdateRequest`, `Staff/ReportIndexRequest` |
 | `Http/Resources/` | API Resource untuk semua data yang dikirim ke frontend (whitelist kolom). | `SessionSummaryResource`, `StaffPatientResource`, `NotificationResource` |
-| `Integrations/` | Klien HTTP ke service luar. | `WhatsappServiceClient`, `WhatsappSendResult`, `WhatsappServiceStatus`, `WhatsappAccount`, `WhatsappMessageStatus`, `WhatsappServiceUnavailable` |
-| `Jobs/` | Job queue. Saat ini satu: `SendPasswordResetOtp`. | `SendPasswordResetOtp` |
+| `Integrations/` | Klien HTTP ke service luar. | `WhatsappServiceClient`, `WhatsappServiceStatus`, `WhatsappAccount`, `WhatsappMessageStatus`, `WhatsappServiceUnavailable` |
 | `Models/` | Model Eloquent (relasi, cast, scope). | `User`, `Patient`, `Appointment`, `AppointmentSession`, `Visit` |
 | `Notifications/` | Notifikasi in-app (kanal `database`). Daftar: [09-notifications](domains/09-notifications/backend.md). | `AppointmentApproved`, `SessionChanged` |
 | `Policies/` | Policy per model. Aturan: [keamanan §Otorisasi berlapis](04-security-privacy.md#otorisasi-berlapis). | `AppointmentPolicy`, `VisitPolicy`, `MedicalFilePolicy` |
