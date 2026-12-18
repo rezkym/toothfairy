@@ -55,8 +55,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('view-audit-log', [AuditLogPolicy::class, 'view']);
 
         DevCommands::artisan('schedule:work', 'scheduler');
-        // Antrean `otp` dibaca lebih dulu (02-architecture.md §Queue, DL-56); nama `queue` menimpa proses bawaan framework.
-        DevCommands::artisan('queue:listen --queue=otp,default --tries=1 --timeout=0', 'queue');
+        // Hanya antrean `default` (02-architecture.md §Queue, D-570). Nama `queue` menimpa proses bawaan framework.
+        DevCommands::artisan('queue:listen --queue=default --tries=1 --timeout=0', 'queue');
     }
 
     /**

@@ -6,6 +6,8 @@ import makeWASocket, {
     useMultiFileAuthState,
 } from '@whiskeysockets/baileys';
 
+import { errorClass } from './http-routes.ts';
+
 export type ConnectionState = 'connected' | 'disconnected' | 'needs_pairing';
 
 export type LogLevel = 'info' | 'warn' | 'error';
@@ -155,10 +157,6 @@ const silentLogger: SilentLogger = {
     warn: noop,
     error: noop,
 };
-
-export function errorClass(error: unknown): string {
-    return error instanceof Error ? error.name : 'unknown';
-}
 
 function statusCodeOf(error: unknown): number | undefined {
     if (typeof error !== 'object' || error === null || !('output' in error)) {

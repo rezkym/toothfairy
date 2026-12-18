@@ -81,7 +81,7 @@ services:
 
     queue:
         <<: *app
-        command: ["php", "artisan", "queue:work", "--queue=otp,default"]
+        command: ["php", "artisan", "queue:work", "--queue=default"]
         depends_on:
             app:
                 condition: service_healthy

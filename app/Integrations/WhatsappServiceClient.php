@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Http;
 /**
  * Klien HTTP ke whatsapp-service (domains/12-whatsapp-service/backend.md §3, D-198, D-800). Rute antrean dan sesi
  * ditandatangani `WhatsappSignature::compute` atas metode, jalur persis yang dikirim, dan body persis yang dikirim (D-751).
- * Tidak menulis log dan tidak mengulang request: retry adalah urusan Job.
+ * Klien tidak menulis log atau mengulang permintaan. Layanan menangani coba ulang pengiriman.
  */
 final class WhatsappServiceClient
 {
@@ -33,30 +33,6 @@ final class WhatsappServiceClient
     private const string PHONE_FORMAT = '/^62\d{8,13}$/';
 
     private const string ERROR_CODE_FORMAT = '/^[a-z_]{1,50}$/';
-
-    /** Status error yang tertulis di domains/12-whatsapp-service/backend.md §7 / D-196 (selain 401, yang dinilai terpisah). */
-    private const array ERROR_STATUSES = [400, 413, 422, 500, 502, 503, 504];
-
-    /** Kegagalan sementara menurut domains/12-whatsapp-service/backend.md §7; selain ini tidak di-retry. */
-    private const array RETRYABLE_ERROR_CODES = ['disconnected', 'send_failed', 'send_timeout'];
-
-    /** @throws WhatsappServiceUnavailable */
-    public function sendOtp(string $requestId, string $phone, string $message): WhatsappSendResult
-    {
-        $body = json_encode([
-            'request_id' => $requestId,
-            'phone' => $phone,
-            'message' => $message,
-        ], JSON_THROW_ON_ERROR);
-
-        $response = $this->send(
-            $this->legacySignedRequest($body, 'send_timeout')->withBody($body, 'application/json'),
-            'POST',
-            '/internal/messages/send-otp',
-        );
-
-        return $this->sendResult($response);
-    }
 
     /** @throws WhatsappServiceUnavailable */
     public function health(): WhatsappConnectionState
@@ -257,17 +233,6 @@ final class WhatsappServiceClient
         return $this->send($request, $method, $path);
     }
 
-    /** Tanda tangan bentuk lama `timestamp + "." + body` hanya untuk `sendOtp()`; dihapus bersama `sendOtp()` (D-570). */
-    private function legacySignedRequest(string $body, string $timeoutKey): PendingRequest
-    {
-        $timestamp = (string) now()->getTimestamp();
-
-        return $this->pendingRequest($timeoutKey)->withHeaders([
-            'X-Timestamp' => $timestamp,
-            'X-Signature' => hash_hmac('sha256', $timestamp.'.'.$body, $this->secret()),
-        ]);
-    }
-
     private function pendingRequest(string $timeoutKey): PendingRequest
     {
         return Http::acceptJson()
@@ -307,46 +272,6 @@ final class WhatsappServiceClient
         } catch (ConnectionException $e) {
             throw WhatsappServiceUnavailable::connectionFailed($e);
         }
-    }
-
-    private function sendResult(Response $response): WhatsappSendResult
-    {
-        $status = $response->status();
-        $data = $response->json();
-
-        if ($status === 401) {
-            throw WhatsappServiceUnavailable::invalidSignature();
-        }
-
-        if (! is_array($data)) {
-            throw WhatsappServiceUnavailable::unexpectedResponse();
-        }
-
-        $state = $data['state'] ?? null;
-
-        if ($status === 200 && $state === WhatsappDeliveryState::AcceptedByClient->value) {
-            return new WhatsappSendResult(WhatsappDeliveryState::AcceptedByClient, null, false);
-        }
-
-        $errorCode = $data['error_code'] ?? null;
-        $failedState = $state === WhatsappDeliveryState::Failed->value || $state === WhatsappDeliveryState::ConnectionDisconnected->value
-            ? WhatsappDeliveryState::from($state)
-            : null;
-
-        if (
-            ! in_array($status, self::ERROR_STATUSES, true)
-            || $failedState === null
-            || ! is_string($errorCode)
-            || preg_match(self::ERROR_CODE_FORMAT, $errorCode) !== 1
-        ) {
-            throw WhatsappServiceUnavailable::unexpectedResponse();
-        }
-
-        return new WhatsappSendResult(
-            $failedState,
-            $errorCode,
-            in_array($errorCode, self::RETRYABLE_ERROR_CODES, true),
-        );
     }
 
     /** @return array<mixed> */
