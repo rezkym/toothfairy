@@ -201,6 +201,8 @@ Aturan klien:
 | `Http\Controllers\Internal\WhatsappEventController@store` | memanggil Action lalu menjawab 204 `no-store` |
 | `Actions\Whatsapp\RecordWhatsappFinalResult::handle(array $report): void` | menyamarkan nomor dengan `PhoneNumber::mask` dan menyimpan satu baris `whatsapp_delivery_attempts` dengan satu upsert yang tidak mengubah baris yang sudah ada; `created_at` = `final_at`; `otp_challenge_id` kosong ([data.md](data.md) §1 dan §3) |
 
+**Pembersihan** (sisi Laravel, `app/`): `Actions\Whatsapp\CleanWhatsappDeliveryAttempts::handle(): int` menghapus catatan pengiriman yang melewati masa simpan `whatsapp-deliveries`; dipanggil perintah `app:clean-whatsapp-delivery-attempts` (§6.A).
+
 ### A. Keadaan sekarang — sisi service
 
 | Modul | Isi |

@@ -109,7 +109,7 @@ Aturan tampilan yang diuji di semua layar domain: tanpa scroll horizontal di 390
 
 ### B. Rancangan disetujui
 
-Baris Pengiriman WhatsApp diuji di tiga lebar dan dengan keyboard memakai pola yang sama dengan layar di atas (`AuditRetentionSettingsTest.php`). Test layar WhatsApp baru: [12-whatsapp-service/tests.md](../12-whatsapp-service/tests.md) §2.B.
+Test layar WhatsApp baru: [12-whatsapp-service/tests.md](../12-whatsapp-service/tests.md) §2.B.
 
 ## 3. Pola khusus domain
 
