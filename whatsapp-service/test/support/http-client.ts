@@ -5,11 +5,9 @@ import type { TestContext } from 'node:test';
 
 import type { Route } from '../../src/http-routes.ts';
 import { createServer } from '../../src/server.ts';
-import type { WhatsappConnection } from '../../src/whatsapp-connection.ts';
 
-// Server nyata di 127.0.0.1 port 0 dengan koneksi WhatsApp palsu. Tanda tangan
-// dihitung sendiri di sini dari rumus domains/12-whatsapp-service/backend.md §1:
-// rute baru mengikat metode dan jalur mentah, empat rute lama tidak.
+// Server nyata di 127.0.0.1 port 0. Tanda tangan dihitung sendiri dari
+// rumus domains/12-whatsapp-service/backend.md §1.
 export const TEST_SECRET = 'rahasia-uji-rute';
 
 export type TestServer = {
@@ -17,8 +15,6 @@ export type TestServer = {
     port: number;
     clock: { now: number };
     logs: string[];
-    /** Pesan yang terkirim lewat rute lama send-otp. */
-    sent: { phone: string; message: string }[];
 };
 
 export type TestLog = (
@@ -37,25 +33,11 @@ export async function startRouteServer(
 ): Promise<TestServer> {
     const clock = { now: startMs };
     const logs: string[] = [];
-    const sent: TestServer['sent'] = [];
     const log: TestLog = (level, event, fields) => {
         logs.push(JSON.stringify({ level, event, ...fields }));
     };
-    const connection: WhatsappConnection = {
-        getState: () => 'connected',
-        getAccount: () => null,
-        getQr: () => null,
-        sendText: (phone, message) => {
-            sent.push({ phone, message });
-
-            return Promise.resolve();
-        },
-        resetPairing: () =>
-            Promise.resolve({ ok: true, deviceUnlinked: false }),
-    };
     const server = createServer({
         secret: TEST_SECRET,
-        connection,
         nowMs: () => clock.now,
         log,
         routes: createRoutes({ clock, log }),
@@ -75,10 +57,10 @@ export async function startRouteServer(
 
     const { port } = server.address() as AddressInfo;
 
-    return { baseUrl: `http://127.0.0.1:${port}`, port, clock, logs, sent };
+    return { baseUrl: `http://127.0.0.1:${port}`, port, clock, logs };
 }
 
-/** Bentuk tanda tangan: metode dan jalur mentah (rute baru) atau bentuk lama. */
+/** Bentuk tanpa metode dan jalur hanya dipakai untuk menguji penolakan. */
 export type SignedAs = { method: string; path: string } | 'legacy';
 
 export function signRequest(

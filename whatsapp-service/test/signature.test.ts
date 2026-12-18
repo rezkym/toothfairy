@@ -5,7 +5,6 @@ import { describe, test } from 'node:test';
 import { createSignature, verifySignature } from '../src/signature.ts';
 
 // Harapan dihitung dari rumus domains/12-whatsapp-service/backend.md §1 [DL-23, D-751]:
-// bentuk lama hex HMAC-SHA256(secret, timestamp + "." + rawBody); bentuk baru
 // hex HMAC-SHA256(secret, timestamp + "." + METODE + "." + jalur + "." + rawBody);
 // toleransi 300 detik.
 const secret = 'rahasia-uji-bersama';
@@ -13,7 +12,8 @@ const now = 1_800_000_000;
 
 function sign(key: string, timestamp: string, rawBody: Buffer): string {
     return createHmac('sha256', key)
-        .update(Buffer.concat([Buffer.from(`${timestamp}.`), rawBody]))
+        .update(`${timestamp}.POST./internal/messages.`)
+        .update(rawBody)
         .digest('hex');
 }
 
@@ -29,7 +29,7 @@ function check(
         signature: sign(secret, timestamp, rawBody),
         rawBody,
         nowSeconds: now,
-        request: null,
+        request: { method: 'POST', path: '/internal/messages' },
         ...overrides,
     });
 }
@@ -206,7 +206,7 @@ void describe('D-751: tanda tangan terikat metode dan jalur', () => {
 
     function checkScoped(
         signature: string,
-        request: { method: string; path: string } | null,
+        request: { method: string; path: string },
         rawBody = body,
     ): boolean {
         return verifySignature({
@@ -248,7 +248,7 @@ void describe('D-751: tanda tangan terikat metode dan jalur', () => {
         );
     });
 
-    void test('pembuat: bentuk baru dari rumus, metode ditulis huruf besar; null = bentuk lama', () => {
+    void test('pembuat mengikuti rumus dan menulis metode dengan huruf besar', () => {
         const timestamp = String(now);
 
         assert.equal(
@@ -259,10 +259,6 @@ void describe('D-751: tanda tangan terikat metode dan jalur', () => {
                 body,
             ),
             signScoped('POST', '/x'),
-        );
-        assert.equal(
-            createSignature(secret, timestamp, null, body),
-            sign(secret, timestamp, body),
         );
     });
 
@@ -276,19 +272,17 @@ void describe('D-751: tanda tangan terikat metode dan jalur', () => {
         );
     });
 
-    void test('bentuk lama ditolak di rute baru dan bentuk baru ditolak di rute lama', () => {
+    void test('menolak tanda tangan tanpa metode dan jalur', () => {
+        const signature = createHmac('sha256', secret)
+            .update(`${now}.`)
+            .update(body)
+            .digest('hex');
+
         assert.equal(
-            checkScoped(sign(secret, String(now), body), {
+            checkScoped(signature, {
                 method: 'POST',
                 path: '/internal/messages',
             }),
-            false,
-        );
-        assert.equal(
-            checkScoped(
-                signScoped('POST', '/internal/messages/send-otp'),
-                null,
-            ),
             false,
         );
     });

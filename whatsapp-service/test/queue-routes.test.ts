@@ -153,6 +153,44 @@ void test('D-816: jalur send-otp hanya cocok dengan pola status, tanpa pengirima
 });
 
 void describe('D-745: POST /internal/messages', () => {
+    void test('OTP menerima 62 diikuti 8 sampai 13 digit dan menolak UUID terpotong', async (t) => {
+        const h = await start(t);
+        const otp = { sender: 'main', kind: 'otp', message: OTP_BODY };
+        const invalidId = await enqueue(h, {
+            ...otp,
+            request_id: uuid(1).slice(0, -1),
+        });
+
+        assert.equal(invalidId.status, 422);
+        assert.deepEqual(json(invalidId), { error_code: 'invalid_request_id' });
+
+        for (const phone of [
+            '62 812 3456 7890',
+            '628123456789012345',
+            'abc',
+            '',
+            '62' + '1'.repeat(7),
+            '62' + '1'.repeat(14),
+        ]) {
+            const response = await enqueue(h, { ...otp, phone });
+
+            assert.equal(response.status, 422);
+            assert.deepEqual(json(response), { error_code: 'invalid_phone' });
+        }
+
+        assert.equal(await countRows(), 0);
+        for (const length of [8, 13]) {
+            const response = await enqueue(h, {
+                ...otp,
+                request_id: uuid(length),
+                phone: '62' + '1'.repeat(length),
+            });
+
+            assert.equal(response.status, 202);
+        }
+        assert.equal(await countRows(), 2);
+    });
+
     void test('diterima: 202 queued dengan jadwal ISO UTC, tersimpan, dispatcher dibangunkan', async (t) => {
         const h = await start(t);
 
@@ -559,8 +597,8 @@ void describe('D-752: log galat database memuat kodenya', () => {
     });
 });
 
-void describe('D-740, Contoh D: database antrean mati', () => {
-    void test('semua rute antrean 503 queue_unavailable tanpa membangunkan dispatcher; OTP jalur lama tetap terkirim', async (t) => {
+void describe('Contoh D: database antrean mati', () => {
+    void test('semua rute antrean termasuk OTP menjawab 503 queue_unavailable tanpa membangunkan dispatcher', async (t) => {
         const deadPool = createDatabasePool({
             host: '127.0.0.1',
             port: 1,
@@ -573,6 +611,11 @@ void describe('D-740, Contoh D: database antrean mati', () => {
 
         for (const response of [
             await enqueue(h),
+            await enqueue(h, {
+                sender: 'main',
+                kind: 'otp',
+                message: OTP_BODY,
+            }),
             await call(h.server, 'GET', `/internal/messages/${uuid(1)}`),
             await call(h.server, 'GET', `/internal/queue?sender=${BRANCH}`),
             await call(
@@ -590,25 +633,8 @@ void describe('D-740, Contoh D: database antrean mati', () => {
             h.server.logs.filter((line) =>
                 line.includes('queue_database_unavailable'),
             ).length,
-            4,
+            5,
         );
-
-        const otp = await call(
-            h.server,
-            'POST',
-            '/internal/messages/send-otp',
-            {
-                body: JSON.stringify({
-                    request_id: uuid(9),
-                    phone: PHONE,
-                    message: OTP_BODY,
-                }),
-                signedAs: 'legacy',
-            },
-        );
-
-        assert.equal(otp.status, 200);
-        assert.deepEqual(h.server.sent, [{ phone: PHONE, message: OTP_BODY }]);
     });
 });
 

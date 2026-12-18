@@ -40,11 +40,6 @@ function waClient(): WhatsappServiceClient
     return app(WhatsappServiceClient::class);
 }
 
-function waSend(): mixed
-{
-    return waClient()->sendOtp(WA_REQUEST_ID, WA_PHONE, WA_MESSAGE);
-}
-
 /** @param string|array{0: int, 1: mixed} $spec 'gagal_koneksi' atau [status, body] */
 function waFake(string|array $spec): void
 {
@@ -99,29 +94,6 @@ function waSession(string $key, string $connection, mixed $account = null): arra
     return ['key' => $key, 'connection' => $connection, 'account' => $account, 'last_connected_at' => null];
 }
 
-it('OPS-01, 04-security-privacy.md §Service WhatsApp: tanda tangan HMAC: send-otp menandatangani byte body yang persis terkirim (X-Timestamp + X-Signature)', function () {
-    Http::fake([WA_URL.'/*' => Http::response(['request_id' => WA_REQUEST_ID, 'state' => 'accepted_by_client'])]);
-
-    waSend();
-
-    Http::assertSentCount(1);
-    Http::assertSent(function (Request $request) {
-        $rawBody = $request->body();
-
-        return $request->method() === 'POST'
-            && $request->url() === WA_URL.'/internal/messages/send-otp'
-            && $request->header('X-Timestamp') === [(string) $this->frozenTimestamp]
-            && $request->header('X-Signature') === [waExpectedSignature((string) $this->frozenTimestamp, $rawBody)]
-            && $request->header('Content-Type') === ['application/json']
-            && $request->header('Accept') === ['application/json']
-            && json_decode($rawBody, true) === [
-                'request_id' => WA_REQUEST_ID,
-                'phone' => WA_PHONE,
-                'message' => WA_MESSAGE,
-            ];
-    });
-});
-
 it('T1-a, D-751, D-800, 12/backend §1: sessions() GET ke /internal/sessions ditandatangani "<ts>.GET./internal/sessions." (body kosong, detik perbatasan 1800000000)', function () {
     $this->travelTo(Carbon::createFromTimestampUTC(1800000000));
     Http::fake([WA_URL.'/internal/sessions' => Http::response(['sessions' => [waSession('main', 'connected')]])]);
@@ -171,41 +143,10 @@ it('OPS-01, D-198: URL dan secret dibaca dari config, garis miring akhir URL tid
     Http::assertSent(fn (Request $request) => $request->url() === 'http://lain.test:4000/internal/sessions');
 });
 
-it('D-198: nilai timeout config sesuai keputusan (connect 2, kirim 25, status 5 detik) dan bukan dari env', function () {
+it('D-198: nilai timeout config sesuai keputusan (connect 2, status 5 detik) dan bukan dari env', function () {
     expect(config('services.whatsapp.connect_timeout'))->toBe(2)
-        ->and(config('services.whatsapp.send_timeout'))->toBe(25)
         ->and(config('services.whatsapp.status_timeout'))->toBe(5);
 });
-
-it('OPS-01, domains/12-whatsapp-service/backend.md §7 D-196: respons send-otp dipetakan ke state, errorCode, dan retryable; tanpa retry otomatis', function (
-    int $status,
-    array $body,
-    WhatsappDeliveryState $state,
-    ?string $errorCode,
-    bool $retryable,
-) {
-    Http::fake([WA_URL.'/*' => Http::response($body, $status)]);
-
-    $result = waSend();
-
-    expect($result->state)->toBe($state)
-        ->and($result->errorCode)->toBe($errorCode)
-        ->and($result->retryable)->toBe($retryable);
-    Http::assertSentCount(1);
-})->with([
-    'sukses' => [200, ['request_id' => WA_REQUEST_ID, 'state' => 'accepted_by_client'], WhatsappDeliveryState::AcceptedByClient, null, false],
-    'disconnected (sementara)' => [503, ['request_id' => WA_REQUEST_ID, 'state' => 'connection_disconnected', 'error_code' => 'disconnected'], WhatsappDeliveryState::ConnectionDisconnected, 'disconnected', true],
-    'needs_pairing (bukan sementara)' => [503, ['request_id' => WA_REQUEST_ID, 'state' => 'connection_disconnected', 'error_code' => 'needs_pairing'], WhatsappDeliveryState::ConnectionDisconnected, 'needs_pairing', false],
-    'send_failed (sementara)' => [502, ['request_id' => WA_REQUEST_ID, 'state' => 'failed', 'error_code' => 'send_failed'], WhatsappDeliveryState::Failed, 'send_failed', true],
-    'send_timeout (sementara)' => [504, ['request_id' => WA_REQUEST_ID, 'state' => 'failed', 'error_code' => 'send_timeout'], WhatsappDeliveryState::Failed, 'send_timeout', true],
-    'invalid_phone' => [422, ['request_id' => WA_REQUEST_ID, 'state' => 'failed', 'error_code' => 'invalid_phone'], WhatsappDeliveryState::Failed, 'invalid_phone', false],
-    'invalid_request_id (tanpa request_id)' => [422, ['state' => 'failed', 'error_code' => 'invalid_request_id'], WhatsappDeliveryState::Failed, 'invalid_request_id', false],
-    'invalid_message' => [422, ['request_id' => WA_REQUEST_ID, 'state' => 'failed', 'error_code' => 'invalid_message'], WhatsappDeliveryState::Failed, 'invalid_message', false],
-    'invalid_json' => [400, ['state' => 'failed', 'error_code' => 'invalid_json'], WhatsappDeliveryState::Failed, 'invalid_json', false],
-    'payload_too_large' => [413, ['state' => 'failed', 'error_code' => 'payload_too_large'], WhatsappDeliveryState::Failed, 'payload_too_large', false],
-    'internal_error (D-198: tidak retry)' => [500, ['state' => 'failed', 'error_code' => 'internal_error'], WhatsappDeliveryState::Failed, 'internal_error', false],
-    'kode baru yang bentuknya valid' => [500, ['state' => 'failed', 'error_code' => 'kode_baru_service'], WhatsappDeliveryState::Failed, 'kode_baru_service', false],
-]);
 
 it('OPS-01, A6, D-198: jawaban yang tidak dipahami atau masalah integrasi melempar WhatsappServiceUnavailable berkode', function (
     string|array $fake,
@@ -213,7 +154,7 @@ it('OPS-01, A6, D-198: jawaban yang tidak dipahami atau masalah integrasi melemp
 ) {
     waFake($fake);
 
-    expect(waUnavailableCode(fn () => waSend()))->toBe($expectedCode);
+    expect(waUnavailableCode(fn () => waEnqueue()))->toBe($expectedCode);
 })->with([
     'gagal koneksi atau timeout jaringan' => ['gagal_koneksi', 'connection_failed'],
     '401 invalid_signature (secret beda)' => [[401, ['error_code' => 'invalid_signature']], 'invalid_signature'],
@@ -282,7 +223,7 @@ it('OPS-01, D-198: secret atau URL kosong ditolak sebelum request keluar (not_co
     config(["services.whatsapp.$key" => $value]);
     Http::fake();
 
-    expect(waUnavailableCode(fn () => waSend()))->toBe('not_configured')
+    expect(waUnavailableCode(fn () => waEnqueue()))->toBe('not_configured')
         ->and(waUnavailableCode(fn () => waClient()->health()))->toBe('not_configured')
         ->and(waUnavailableCode(fn () => waClient()->pairingQr()))->toBe('not_configured');
     Http::assertNothingSent();
@@ -301,7 +242,7 @@ it('domains/12-whatsapp-service/backend.md §7, 04-security-privacy.md §Privasi
     $previous = '';
 
     try {
-        waSend();
+        waEnqueue();
     } catch (WhatsappServiceUnavailable $e) {
         $message = $e->getMessage();
         $previous = (string) $e->getPrevious()?->getMessage();
@@ -429,7 +370,7 @@ it('T1-c, D-751, D-801, 12/backend §1: messageStatus menandatangani jalur berpa
         && $request->header('X-Signature') === [WhatsappSignature::compute(WA_SECRET, (string) $this->frozenTimestamp, 'GET', '/internal/messages/'.$upper, '')]);
 });
 
-it('T1-e, D-751, D-800: metode selain sendOtp tidak memanggil empat rute lama dan tidak memakai bentuk tanda tangan lama', function () {
+it('T1-e, D-751, D-800: klien tidak memanggil empat rute lama dan tidak memakai bentuk tanda tangan lama', function () {
     Http::fake([
         WA_URL.'/internal/sessions' => Http::response(['sessions' => [waSession('main', 'connected')]]),
         WA_URL.'/internal/sessions/main/pairing-qr' => Http::response(['qr' => null]),
