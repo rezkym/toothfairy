@@ -27,7 +27,7 @@ beforeEach(function () {
     ]);
     Http::preventStrayRequests();
     $this->whatsappConnection = 'connected';
-    Http::fake([FORGOT_FLOW_WA_URL.'/internal/health' => fn () => Http::response(['connection' => $this->whatsappConnection])]);
+    Http::fake([FORGOT_FLOW_WA_URL.'/internal/sessions' => fn () => whatsappMainSessionResponse(['connection' => $this->whatsappConnection])]);
     Queue::fake();
 });
 

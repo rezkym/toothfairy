@@ -6,7 +6,7 @@ use App\Integrations\WhatsappServiceUnavailable;
 use Illuminate\Support\Facades\Http;
 
 /*
-| MT-T11.2-02 (OPS-02, D-241 butir 2; D-198): klien membaca `account` dari `/internal/health` {connection, account}
+| MT-T11.2-02 (OPS-02, D-241 butir 2; D-198, D-800): klien membaca `account` sesi `main` dari `GET /internal/sessions` {connection, account}
 | (kontrak MT-T11.2-01). `health()` tetap mengembalikan hanya status koneksi untuk pemakai lama (OTP, OPS-08).
 */
 beforeEach(function () {
@@ -16,7 +16,7 @@ beforeEach(function () {
 
 function accountFake(array $body, int $status = 200): void
 {
-    Http::fake(['http://whatsapp.test:3001/*' => Http::response($body, $status)]);
+    Http::fake(['http://whatsapp.test:3001/*' => whatsappMainSessionResponse($body, $status)]);
 }
 
 it('OPS-02, D-241: status() membaca state dan account {phone, name}', function () {

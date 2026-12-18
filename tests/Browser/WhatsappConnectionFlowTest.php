@@ -25,13 +25,13 @@ beforeEach(function () {
     $this->travelTo(Carbon::parse('2026-11-13 10:00:00', 'UTC'));
     Http::preventStrayRequests();
     $this->waHealth = 'connected';
-    $this->waReset = [200, ['connection' => 'needs_pairing', 'device_unlinked' => true]];
+    $this->waReset = [200, ['key' => 'main', 'connection' => 'needs_pairing', 'device_unlinked' => true]];
     Http::fake([
-        WA_FLOW_URL.'/internal/health' => fn () => $this->waHealth === 'gagal_koneksi'
+        WA_FLOW_URL.'/internal/sessions' => fn () => $this->waHealth === 'gagal_koneksi'
             ? Http::failedConnection()
-            : Http::response(['connection' => $this->waHealth]),
-        WA_FLOW_URL.'/internal/pairing-qr' => fn () => Http::response(['qr' => WA_FLOW_QR]),
-        WA_FLOW_URL.'/internal/pairing/reset' => function () {
+            : whatsappMainSessionResponse(['connection' => $this->waHealth]),
+        WA_FLOW_URL.'/internal/sessions/main/pairing-qr' => fn () => Http::response(['qr' => WA_FLOW_QR]),
+        WA_FLOW_URL.'/internal/sessions/main/reset' => function () {
             $this->waHealth = 'needs_pairing';
 
             return Http::response($this->waReset[1], $this->waReset[0]);
@@ -49,7 +49,7 @@ function waFlowPage(int $width = 1440): mixed
 
 function waFlowResetRequests(): int
 {
-    return Http::recorded(fn (Request $request) => $request->url() === WA_FLOW_URL.'/internal/pairing/reset')->count();
+    return Http::recorded(fn (Request $request) => $request->url() === WA_FLOW_URL.'/internal/sessions/main/reset')->count();
 }
 
 it('OPS-04, domains/12-whatsapp-service/backend.md §1, D-203: perlu pairing — QR dari service dengan alt dan langkah, tanpa Pairing ulang; layanan mati → alert in-place', function () {

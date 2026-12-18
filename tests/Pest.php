@@ -1,7 +1,10 @@
 <?php
 
+use App\Integrations\WhatsappServiceClient;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /*
@@ -116,4 +119,24 @@ function tabUntilFocused(mixed $page, string $dataTest, int $max = 80): mixed
     expect($focused['test'])->toBe($dataTest, "Tab {$max} kali tidak mencapai [data-test={$dataTest}]; elemen terakhir yang terfokus: {$focused['description']}");
 
     return $page;
+}
+
+/*
+|--------------------------------------------------------------------------
+| Jawaban palsu status nomor utama layanan WhatsApp [D-800]
+|--------------------------------------------------------------------------
+|
+| Klien membaca status nomor utama dari `GET /internal/sessions` (domains/12-whatsapp-service/backend.md §1).
+| Jawaban 200 berbentuk array `{connection, account}` dibungkus menjadi `{"sessions":[{"key":"main", ...}]}`;
+| status lain dan body bukan array diteruskan apa adanya.
+*/
+
+/** @param array<mixed>|string $body */
+function whatsappMainSessionResponse(array|string $body, int $status = 200): PromiseInterface
+{
+    if ($status === 200 && is_array($body)) {
+        $body = ['sessions' => [['key' => WhatsappServiceClient::MAIN_SESSION, ...$body]]];
+    }
+
+    return Http::response($body, $status);
 }

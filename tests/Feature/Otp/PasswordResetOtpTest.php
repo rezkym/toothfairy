@@ -43,8 +43,8 @@ beforeEach(function () {
         'services.whatsapp.secret' => 'rahasia-uji-otp',
     ]);
     Http::preventStrayRequests();
-    $this->healthResponse = fn () => Http::response(['connection' => 'connected']);
-    Http::fake([OTP_TEST_WA_URL.'/internal/health' => fn () => ($this->healthResponse)()]);
+    $this->healthResponse = fn () => whatsappMainSessionResponse(['connection' => 'connected']);
+    Http::fake([OTP_TEST_WA_URL.'/internal/sessions' => fn () => ($this->healthResponse)()]);
     Queue::fake();
 });
 
@@ -427,8 +427,8 @@ it('OPS-08, D-199: layanan WhatsApp bermasalah → tanpa challenge/job, kembali 
         User::factory()->create(['phone' => OTP_TEST_PHONE]);
     }
     match ($scenario) {
-        'disconnected' => $this->healthResponse = fn () => Http::response(['connection' => 'disconnected']),
-        'needs_pairing' => $this->healthResponse = fn () => Http::response(['connection' => 'needs_pairing']),
+        'disconnected' => $this->healthResponse = fn () => whatsappMainSessionResponse(['connection' => 'disconnected']),
+        'needs_pairing' => $this->healthResponse = fn () => whatsappMainSessionResponse(['connection' => 'needs_pairing']),
         'tidak terjangkau' => $this->healthResponse = fn () => Http::failedConnection(),
         'signature ditolak' => $this->healthResponse = fn () => Http::response(['error_code' => 'invalid_signature'], 401),
         'belum dikonfigurasi' => config(['services.whatsapp.secret' => '']),
@@ -460,7 +460,7 @@ it('OPS-08: layanan sehat → tanpa flash deliveryProblem dan health dicek tepat
 
     Http::assertSentCount(1);
     Http::assertSent(fn (Request $request): bool => $request->method() === 'GET'
-        && $request->url() === OTP_TEST_WA_URL.'/internal/health');
+        && $request->url() === OTP_TEST_WA_URL.'/internal/sessions');
 });
 
 it('AUTH-10, D-199, D-655: halaman verify-otp hanya berisi maskedPhone dan resendAfterSeconds dari limiter, sama untuk nomor tak terdaftar', function () {
@@ -509,7 +509,7 @@ it('AUTH-11, D-655, T9: resendAfterSeconds di verify-otp adalah sisa jeda tahap 
 it('AUTH-11, D-655, T10: resendAfterSeconds mengikuti limiter walau permintaan terakhir gagal cek awal dan sesi masih dari permintaan sebelumnya', function () {
     otpRequest()->assertSessionHasNoErrors();
     $this->travel(31)->seconds();
-    $this->healthResponse = fn () => Http::response(['connection' => 'disconnected']);
+    $this->healthResponse = fn () => whatsappMainSessionResponse(['connection' => 'disconnected']);
 
     // Lolos limiter (diterima kedua, jeda 60 detik) tetapi gagal cek awal: sesi tidak berubah, jeda tetap berlaku.
     otpRequest()->assertRedirect(route('password.request'));

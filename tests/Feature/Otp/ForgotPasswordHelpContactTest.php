@@ -27,7 +27,7 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-13 10:00:00', 'UTC'));
     config(['services.whatsapp.url' => HELP_CONTACT_WA_URL, 'services.whatsapp.secret' => 'rahasia-uji-otp']);
     Http::preventStrayRequests();
-    Http::fake([HELP_CONTACT_WA_URL.'/internal/health' => Http::response(['connection' => 'disconnected'])]);
+    Http::fake([HELP_CONTACT_WA_URL.'/internal/sessions' => whatsappMainSessionResponse(['connection' => 'disconnected'])]);
     Queue::fake();
 });
 

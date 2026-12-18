@@ -412,7 +412,7 @@ it('PK-21, H9, D-480: HP anggota tidak dipakai masuk dan tidak memicu OTP, respo
     Queue::fake();
     config(['services.whatsapp.url' => 'http://whatsapp.test:3001', 'services.whatsapp.secret' => 'rahasia-uji-otp']);
     Http::preventStrayRequests();
-    Http::fake(['http://whatsapp.test:3001/internal/health' => Http::response(['connection' => 'connected'])]);
+    Http::fake(['http://whatsapp.test:3001/internal/sessions' => whatsappMainSessionResponse(['connection' => 'connected'])]);
     memberOf($this->owner, ['phone' => '6281355556666']);
 
     $this->from(route('login'))->post(route('login.store'), ['phone' => '0813 5555 6666', 'password' => 'password'])
