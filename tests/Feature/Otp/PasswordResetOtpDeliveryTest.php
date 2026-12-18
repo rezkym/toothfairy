@@ -346,8 +346,8 @@ it('P5, D-805: sesi pemulihan lama atau tidak lengkap mengarahkan halaman verifi
     'delivery tak dikenal' => [['phone' => DELIVERY_PHONE, 'requested_at' => 1797588000, 'request_id' => '0b7f5a5e-3c1d-4f2a-9e8b-2f6a1c9d7e40', 'delivery' => 'queued']],
 ]);
 
-it('D-817, A-t1, 12/spec §4.11 butir 3 dan 6: sesudah 5 detik nomor terdaftar dan tak terdaftar menjalankan permintaan layanan yang sama (jumlah, metode, jalur, urutan) pada rute cek dan props verifikasi, dan menjawab sama', function (string $via) {
-    $observe = function (bool $registered, string $phone, string $ip) use ($via): array {
+it('D-817, D-819, A-t1, 12/spec §4.11 butir 3 dan 6: sesudah 5 detik dan juga sesudah batas tunggu nomor terdaftar dan tak terdaftar menjalankan permintaan layanan yang sama (jumlah, metode, jalur, urutan) pada rute cek dan props verifikasi, dan menjawab sama', function (string $via, int $seconds) {
+    $observe = function (bool $registered, string $phone, string $ip) use ($via, $seconds): array {
         $this->travelTo(CarbonImmutable::parse('2026-12-18 10:00:00', 'UTC'));
         $this->flushSession();
         $this->statusResponse = fn (Request $request) => $registered
@@ -358,7 +358,7 @@ it('D-817, A-t1, 12/spec §4.11 butir 3 dan 6: sesudah 5 detik nomor terdaftar d
         }
         deliveryRequest($phone, $ip)->assertRedirect(route('password.otp.verify'));
 
-        $this->travel(6)->seconds();
+        $this->travel($seconds)->seconds();
         $before = count(deliveryServiceCalls());
         $answer = $via === 'rute cek' ? deliveryPoll()->assertOk()->json() : deliveryVerifyProps()['otpDelivery'];
 
@@ -372,7 +372,7 @@ it('D-817, A-t1, 12/spec §4.11 butir 3 dan 6: sesudah 5 detik nomor terdaftar d
         ->and($unregistered['answer'])->toBe(['state' => 'sent'])
         ->and($registered['calls'])->toBe(['GET /internal/messages/{request_id}', 'GET /internal/sessions'])
         ->and($unregistered['calls'])->toBe($registered['calls']);
-})->with(['rute cek', 'props verifikasi']);
+})->with(['rute cek', 'props verifikasi'])->with(['di 6 detik' => 6, 'di 61 detik' => 61]);
 
 it('D-817, A-t2, kasus batas: antrean atau layanan galat sesudah permintaan → nomor terdaftar dan tak terdaftar sama-sama sedang mengirim sampai 59 detik dan gagal di 60 detik', function (bool $registered, Closure $failure) {
     deliveryStart($registered);
@@ -430,13 +430,9 @@ it('D-817, A-t4: sesi nomor utama galat tidak mengubah hasil nomor terdaftar, da
     expect(array_slice(deliveryServiceCalls(), $before))->toBe(['GET /internal/messages/{request_id}', 'GET /internal/sessions']);
 })->with('layanan galat');
 
-it('D-817, 12/spec §4.11 butir 5: nomor tak terdaftar dengan sesi nomor utama galat, atau dengan request_id yang dikenal layanan → sedang mengirim sampai batas tunggu, lalu gagal', function (string $scenario) {
+it('D-817, 12/spec §4.11 butir 5: nomor tak terdaftar dengan request_id yang dikenal layanan → sedang mengirim sampai batas tunggu, lalu gagal', function () {
     deliveryStart(false);
-    if ($scenario === 'sesi galat') {
-        $this->sessionsResponse = fn () => Http::failedConnection();
-    } else {
-        $this->statusResponse = fn (Request $request) => whatsappMessageStatus($request, 'queued');
-    }
+    $this->statusResponse = fn (Request $request) => whatsappMessageStatus($request, 'queued');
 
     $this->travel(6)->seconds();
     deliveryPoll()->assertExactJson(['state' => 'sending']);
@@ -444,4 +440,67 @@ it('D-817, 12/spec §4.11 butir 5: nomor tak terdaftar dengan sesi nomor utama g
     deliveryPoll()->assertExactJson(['state' => 'sending']);
     $this->travel(1)->seconds();
     deliveryPoll()->assertExactJson(['state' => 'failed']);
-})->with(['sesi galat', 'request_id dikenal']);
+});
+
+it('D-819, C-t3: nomor tak terdaftar dengan sesi nomor utama galat → sedang mengirim di dalam batas tunggu (6 dan 59 detik), terkirim tepat di batas (60 detik) dan sesudahnya karena status request_id 404', function (Closure $failure) {
+    deliveryStart(false);
+    $this->sessionsResponse = $failure;
+
+    $this->travel(6)->seconds();
+    deliveryPoll()->assertExactJson(['state' => 'sending']);
+    $this->travel(53)->seconds();
+    deliveryPoll()->assertExactJson(['state' => 'sending']);
+    expect(deliveryVerifyProps()['otpDelivery'])->toBe(['state' => 'sending']);
+    $this->travel(1)->seconds();
+    deliveryPoll()->assertExactJson(['state' => 'sent']);
+    expect(deliveryVerifyProps()['otpDelivery'])->toBe(['state' => 'sent']);
+    $this->travel(15)->seconds();
+    deliveryPoll()->assertExactJson(['state' => 'sent']);
+})->with('layanan galat');
+
+it('D-819, C-t3: nomor tak terdaftar dengan status request_id galat sesudah batas tunggu → gagal, apa pun status nomor utama', function (string $connection, Closure $failure) {
+    deliveryStart(false);
+    $this->statusResponse = $failure;
+    $this->sessionsResponse = fn () => whatsappMainSessionResponse(['connection' => $connection]);
+
+    $this->travel(61)->seconds();
+
+    deliveryPoll()->assertExactJson(['state' => 'failed']);
+    expect(deliveryVerifyProps()['otpDelivery'])->toBe(['state' => 'failed']);
+})->with(['connected', 'disconnected', 'needs_pairing'])->with('layanan galat');
+
+it('D-819, C-t1: nomor tak terdaftar yang nomor utamanya putus sesudah batas tunggu (61 detik) → terkirim karena status request_id 404, lewat rute cek dan props verifikasi', function (string $connection, string $via) {
+    deliveryStart(false);
+    $this->sessionsResponse = fn () => whatsappMainSessionResponse(['connection' => $connection]);
+
+    $this->travel(61)->seconds();
+    $before = count(deliveryServiceCalls());
+    $answer = $via === 'rute cek' ? deliveryPoll()->assertOk()->json() : deliveryVerifyProps()['otpDelivery'];
+
+    expect($answer)->toBe(['state' => 'sent'])
+        ->and(array_slice(deliveryServiceCalls(), $before))->toBe(['GET /internal/messages/{request_id}', 'GET /internal/sessions']);
+})->with(['disconnected', 'needs_pairing'])->with(['rute cek', 'props verifikasi']);
+
+it('D-819, C-t2, kasus batas: nomor tak terdaftar yang nomor utamanya putus → gagal di 59 detik (D-817 di dalam batas tunggu), terkirim tepat di 60 detik (aturan sesudah batas tunggu)', function (string $connection) {
+    expect(config('clinic.otp_delivery_wait_seconds'))->toBe(60);
+    deliveryStart(false);
+    $this->sessionsResponse = fn () => whatsappMainSessionResponse(['connection' => $connection]);
+
+    $this->travel(59)->seconds();
+    deliveryPoll()->assertExactJson(['state' => 'failed']);
+    expect(deliveryVerifyProps()['otpDelivery'])->toBe(['state' => 'failed']);
+    $this->travel(1)->seconds();
+    deliveryPoll()->assertExactJson(['state' => 'sent']);
+    expect(deliveryVerifyProps()['otpDelivery'])->toBe(['state' => 'sent']);
+})->with(['disconnected', 'needs_pairing']);
+
+it('D-819, C-t4: nomor terdaftar yang pesannya sudah diterima klien tetap terkirim walau nomor utama putus, di dalam batas tunggu (6 detik) maupun sesudahnya (61 detik)', function (string $connection, int $seconds) {
+    deliveryStart(true);
+    $this->statusResponse = fn (Request $request) => whatsappMessageStatus($request, 'accepted_by_client');
+    $this->sessionsResponse = fn () => whatsappMainSessionResponse(['connection' => $connection]);
+
+    $this->travel($seconds)->seconds();
+
+    deliveryPoll()->assertExactJson(['state' => 'sent']);
+    expect(deliveryVerifyProps()['otpDelivery'])->toBe(['state' => 'sent']);
+})->with(['disconnected', 'needs_pairing'])->with(['di 6 detik' => 6, 'di 61 detik' => 61]);
