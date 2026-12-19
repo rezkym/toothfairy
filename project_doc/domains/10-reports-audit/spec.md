@@ -364,7 +364,7 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 - D-145 — Pembuatan akun sementara, pemberian role, dan pemindahan pasien diaudit dalam satu transaksi; alasan tidak tertulis di sumber.
 - D-169 (d), D-181 (d), D-184 (d), D-188 (d), D-191 (c), D-193 (c)(d) — Audit catatan medis jalur delegasi, visibilitas, berkas, tindak lanjut, pembacaan lintas dokter, dan cetak ringkasan kunjungan ditulis tanpa isi klinis; alasan tidak tertulis di sumber.
 - D-199 (h), D-200 (g), D-204 (4)(d) — Audit OTP dan reset manual mencatat peristiwa dan hasil tanpa kode, hash, HP, atau IP; alasan tidak tertulis di sumber.
-- D-202 (g) — QR pairing diberi `Cache-Control: no-store` karena QR adalah kredensial pairing; reset pairing diaudit tanpa merekam kunjungan halaman.
+- D-202 (g) — QR pairing diberi `Cache-Control: no-store` karena QR adalah kredensial pairing; reset pairing diaudit tanpa merekam kunjungan halaman. Diubah D-885: membuka rute QR saat `needs_pairing` diaudit; halaman status tetap tidak.
 - D-216 — Teks persetujuan berversi dibuat dan diterbitkan lewat Action dan diaudit di kelompok `consents`; alasan tidak tertulis di sumber.
 - D-477 — Lampiran pasien tetap di disk privat server; pemakaiannya diaudit per berkas.
 
