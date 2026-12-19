@@ -1,4 +1,3 @@
-import { router } from '@inertiajs/react';
 import {
     cleanup,
     fireEvent,
@@ -9,8 +8,10 @@ import {
 import { afterEach, expect, it, vi } from 'vite-plus/test';
 import { WhatsappSessionDialog } from '@/components/admin/whatsapp-session-dialogs';
 
+const router = vi.hoisted(() => ({ post: vi.fn(), delete: vi.fn() }));
+
 vi.mock('@inertiajs/react', () => ({
-    router: { post: vi.fn(), delete: vi.fn() },
+    router,
 }));
 afterEach(() => {
     cleanup();

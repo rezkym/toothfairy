@@ -50,7 +50,6 @@ class AppServiceProvider extends ServiceProvider
         $this->configureMedicalFiles();
 
         // Halaman WhatsApp tidak punya model, jadi gerbangnya ability bernama [D-583].
-        Gate::define('manage-whatsapp', [WhatsappConnectionPolicy::class, 'manage']);
         // Hak per nomor WhatsApp: lihat halaman, nomor utama, dan nomor satu cabang [D-880].
         Gate::define('view-whatsapp', [WhatsappConnectionPolicy::class, 'view']);
         Gate::define('manage-whatsapp-main', [WhatsappConnectionPolicy::class, 'manageMain']);

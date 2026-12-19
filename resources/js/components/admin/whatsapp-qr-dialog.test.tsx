@@ -1,11 +1,12 @@
 import type { ComponentProps } from 'react';
-import { router } from '@inertiajs/react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vite-plus/test';
 import { WhatsappQrDialog } from '@/components/admin/whatsapp-qr-dialog';
 
+const router = vi.hoisted(() => ({ get: vi.fn(), reload: vi.fn() }));
+
 vi.mock('@inertiajs/react', () => ({
-    router: { get: vi.fn(), reload: vi.fn() },
+    router,
 }));
 afterEach(() => {
     cleanup();

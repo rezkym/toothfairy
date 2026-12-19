@@ -1,5 +1,4 @@
 import type { ComponentProps } from 'react';
-import { router } from '@inertiajs/react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import {
     afterEach,
@@ -14,9 +13,11 @@ import {
 import { stubMatchMedia } from '@/hooks/stub-match-media';
 import Whatsapp from '@/pages/admin/whatsapp';
 
+const router = vi.hoisted(() => ({ reload: vi.fn(), get: vi.fn() }));
+
 vi.mock('@inertiajs/react', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@inertiajs/react')>()),
-    router: { reload: vi.fn(), get: vi.fn() },
+    router,
     Head: ({ title }: { title?: string }) => <title>{title}</title>,
     usePage: () => ({
         url: '/admin/whatsapp',

@@ -85,7 +85,7 @@ it('OPS-08, D-887: gangguan layanan mengganti tabel nomor tanpa menghilangkan pe
 });
 
 it('D-890: Muat ulang membaca status terbaru tanpa pindah halaman', function () {
-    $page = waFlowPage()->assertSeeIn(WA_FLOW_TABLE.' tbody tr:first-child', 'Tersambung');
+    $page = waFlowPage()->assertSeeIn(WA_FLOW_TABLE.' tbody tr:first-child [data-slot="badge"]', 'Tersambung');
     $this->waHealth = 'disconnected';
     $page->click('@whatsapp-reload-button')
         ->assertSeeIn(WA_FLOW_TABLE.' tbody tr:first-child', 'Terputus')
@@ -145,7 +145,7 @@ it('D-893: sambung ulang gagal menampilkan toast server dan mempertahankan statu
         ->assertScript(WA_FLOW_DIALOG_SETTLED, true)
         ->click('[role="dialog"] button[data-variant="destructive"]')
         ->assertSee('Sambung ulang WhatsApp nomor utama gagal dimulai. Periksa status layanan lalu coba lagi.')
-        ->assertMissing(WA_FLOW_DIALOG)->assertSeeIn(WA_FLOW_TABLE.' tbody tr:first-child', 'Tersambung');
+        ->assertMissing(WA_FLOW_DIALOG)->assertSeeIn(WA_FLOW_TABLE.' tbody tr:first-child [data-slot="badge"]', 'Tersambung');
 });
 
 it('NFR-01, D-111 K1, D-893: 390/768/1440 tanpa gulir halaman, satu h1, tabel responsif dan target aksi', function () {

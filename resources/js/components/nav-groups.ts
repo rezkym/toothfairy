@@ -188,11 +188,9 @@ function doctorEntries(access: NavAccess): NavEntry[] {
         : [];
 }
 
-// Pengaturan sistem: izin `settings.manage` (Superadmin) ATAU Admin cabang, yaitu role `admin` + `branches.manage`, yang di sana hanya melihat
-// kuota cabangnya dan tidak mendapat anak menu karena anak punya izin Superadmin sendiri [D-625].
-const canOpenSettings = (access: NavAccess) =>
-    can(access, settingsNavItem.permission) ||
-    (hasRole(access, 'admin') && can(access, branchesNavItem.permission));
+// Admin cabang membuka Pengaturan sistem dengan satu anak WhatsApp [D-891].
+const isBranchAdmin = (access: NavAccess) =>
+    hasRole(access, 'admin') && can(access, branchesNavItem.permission);
 
 // Tiap item Administrasi punya izin sendiri tanpa syarat role (D-76..D-81, D-109, D-203, D-215, D-217, D-219); pengecualian Pengaturan sistem di atas.
 function adminEntries(access: NavAccess): NavEntry[] {
@@ -205,12 +203,17 @@ function adminEntries(access: NavAccess): NavEntry[] {
         ),
         ...nest(
             settingsNavItem,
-            canOpenSettings(access),
-            visibleBy(access, [
-                toothConditionsNavItem,
-                consentTextsNavItem,
-                whatsappNavItem,
-            ]),
+            can(access, settingsNavItem.permission) || isBranchAdmin(access),
+            [
+                ...visibleBy(access, [
+                    toothConditionsNavItem,
+                    consentTextsNavItem,
+                ]),
+                ...(can(access, whatsappNavItem.permission) ||
+                isBranchAdmin(access)
+                    ? [whatsappNavItem]
+                    : []),
+            ],
         ),
         ...visibleBy(access, [auditLogNavItem]),
     ];

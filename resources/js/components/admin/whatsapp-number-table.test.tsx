@@ -1,5 +1,4 @@
 import type { ComponentProps } from 'react';
-import { router } from '@inertiajs/react';
 import {
     cleanup,
     fireEvent,
@@ -11,9 +10,11 @@ import { afterEach, expect, it, vi } from 'vite-plus/test';
 import { WhatsappNumberTable } from '@/components/admin/whatsapp-number-table';
 import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
 
+const router = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }));
+
 vi.mock('@inertiajs/react', async (original) => ({
     ...(await original<typeof import('@inertiajs/react')>()),
-    router: { post: vi.fn(), get: vi.fn() },
+    router,
     usePage: () => ({
         url: '/admin/whatsapp',
         props: { clinicTimezone: 'Asia/Jakarta', errors: {} },

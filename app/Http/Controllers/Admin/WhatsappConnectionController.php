@@ -11,7 +11,6 @@ use App\Enums\WhatsappConnectionState;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ManageWhatsappSessionRequest;
 use App\Http\Requests\Admin\PagedSearchListRequest;
-use App\Http\Requests\Admin\ResetWhatsappPairingRequest;
 use App\Http\Requests\Admin\ShowWhatsappConnectionRequest;
 use App\Http\Resources\WhatsappDeliveryAttemptResource;
 use App\Integrations\WhatsappServiceClient;
@@ -19,7 +18,6 @@ use App\Integrations\WhatsappServiceUnavailable;
 use App\Models\Branch;
 use App\Models\User;
 use App\Support\WhatsappNumberRows;
-use App\Support\WhatsappStatusData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -29,45 +27,20 @@ class WhatsappConnectionController extends Controller
 {
     public function __construct(
         private readonly WhatsappServiceClient $whatsappServiceClient,
-        private readonly WhatsappStatusData $statusData,
         private readonly WhatsappNumberRows $numberRows,
         private readonly AuditWhatsappSession $auditWhatsappSession,
     ) {}
 
-    /**
-     * Tabel nomor + (Superadmin) status nomor utama, QR, dan pengiriman OTP (berpaginasi dan bisa dicari, D-255) [D-202, D-889]. Read-only; service
-     * dihubungi setiap halaman dibuka (tanpa cache). `no-store` karena QR adalah kredensial pairing akun WhatsApp.
-     */
+    /** Status per nomor tanpa cache. Pengiriman OTP hanya untuk Superadmin [D-890]. */
     public function show(ShowWhatsappConnectionRequest $request, ListWhatsappDeliveries $listDeliveries): Response
     {
         return $this->page($request, $listDeliveries);
     }
 
-    /** Halaman yang sama dengan prop `pairing` berisi QR satu sesi [D-881]; membuka QR tidak diaudit. */
+    /** Permintaan QR untuk satu sesi dicatat dalam audit [D-885]. */
     public function qr(ManageWhatsappSessionRequest $request, ListWhatsappDeliveries $listDeliveries, ?Branch $branch = null): Response
     {
         return $this->page($request, $listDeliveries, ['session' => $this->sessionKey($branch), 'name' => $branch->name ?? trans('whatsapp.main_number_label')]);
-    }
-
-    /**
-     * "Paksa pairing ulang" nomor utama lewat rute lama [D-202]: service memutus sesi lama dan menyiapkan QR baru. Hasil aksi = toast; masalah
-     * layanan selanjutnya tampil in-place lewat `serviceError` pada halaman status.
-     */
-    public function resetPairing(ResetWhatsappPairingRequest $request, ResetWhatsappPairing $resetWhatsappPairing): RedirectResponse
-    {
-        try {
-            $deviceUnlinked = $resetWhatsappPairing->handle($request->user());
-        } catch (WhatsappServiceUnavailable) {
-            Inertia::flash('toast', ['type' => 'error', 'message' => trans('whatsapp.pairing_reset_failed')]);
-
-            return to_route('admin.whatsapp.show');
-        }
-
-        Inertia::flash('toast', $deviceUnlinked
-            ? ['type' => 'success', 'message' => trans('whatsapp.pairing_reset_started')]
-            : ['type' => 'warning', 'message' => trans('whatsapp.pairing_reset_device_not_unlinked')]);
-
-        return to_route('admin.whatsapp.show');
     }
 
     /** Sambung ulang satu sesi (nomor utama atau cabang): sukses menuju halaman QR sesi itu, gagal kembali ke halaman status [D-881, D-885]. */
@@ -134,48 +107,30 @@ class WhatsappConnectionController extends Controller
     }
 
     /**
-     * Susun halaman. Daftar sesi dibaca sekali; prop nomor utama dan OTP (`connection`, `qr`, `account`, `summary`, `deliveryFailures`,
-     * `deliveries`) hanya untuk Superadmin dan Admin cabang menerima `null` [D-889]. `$pairing` = sesi yang QR-nya dibuka.
-     *
      * @param  array{session: string, name: string}|null  $pairing
      */
     private function page(PagedSearchListRequest $request, ListWhatsappDeliveries $listDeliveries, ?array $pairing = null): Response
     {
         $isSuperadmin = Gate::allows('manage-whatsapp-main');
         $numbers = null;
-        $connection = null;
-        $state = null;
-        $account = null;
-        $qr = null;
         $pairingState = null;
         $pairingQr = null;
         $serviceError = null;
 
         try {
             $sessions = $this->whatsappServiceClient->sessions();
-            $main = $sessions[WhatsappServiceClient::MAIN_SESSION] ?? null;
-
-            if ($isSuperadmin) {
-                $main ?? throw WhatsappServiceUnavailable::unexpectedResponse();
-                $state = $main->state;
-                $account = $main->account;
-                $connection = ['state' => $state->value, 'label' => $state->label()];
+            if ($isSuperadmin && ! isset($sessions[WhatsappServiceClient::MAIN_SESSION])) {
+                throw WhatsappServiceUnavailable::unexpectedResponse();
             }
 
             $numbers = $this->numberRows->handle($request->user(), $isSuperadmin, $sessions);
-
-            if ($state === WhatsappConnectionState::NeedsPairing) {
-                $qr = ($pairing['session'] ?? null) === WhatsappServiceClient::MAIN_SESSION
-                    ? $this->requestAuditedQr($request->user(), WhatsappServiceClient::MAIN_SESSION)
-                    : $this->whatsappServiceClient->pairingQr();
-            }
 
             if ($pairing !== null) {
                 $pairingStatus = $sessions[$pairing['session']] ?? null;
                 $pairingState = $pairingStatus === null ? WhatsappNumberRows::NOT_CONFIGURED : $pairingStatus->state->value;
 
                 if ($pairingStatus?->state === WhatsappConnectionState::NeedsPairing) {
-                    $pairingQr = $pairing['session'] === WhatsappServiceClient::MAIN_SESSION ? $qr : $this->requestAuditedQr($request->user(), $pairing['session']);
+                    $pairingQr = $this->requestAuditedQr($request->user(), $pairing['session']);
                 }
             }
         } catch (WhatsappServiceUnavailable $unavailable) {
@@ -185,16 +140,10 @@ class WhatsappConnectionController extends Controller
         $response = Inertia::render('admin/whatsapp', [
             'numbers' => $numbers,
             'pairing' => $pairing === null ? null : [...$pairing, 'state' => $pairingState, 'qr' => $pairingQr],
-            'connection' => $connection,
-            'qr' => $qr,
             'serviceError' => $serviceError,
             'checkedAt' => now()->toISOString(),
             'deliveries' => $isSuperadmin ? WhatsappDeliveryAttemptResource::collection($listDeliveries->handle($request->validated('q'), $request->perPage())) : null,
-            'filters' => ['q' => $request->validated('q')],
-            // D-241 butir 2–3: akun pengirim, ringkasan Sehat/Bermasalah, kegagalan OTP 24 jam terakhir.
-            'account' => $isSuperadmin ? $this->statusData->account($state, $account) : null,
-            'summary' => $isSuperadmin ? $this->statusData->summary($state) : null,
-            'deliveryFailures' => $isSuperadmin ? $this->statusData->deliveryFailures() : null,
+            'filters' => $isSuperadmin ? ['q' => $request->validated('q')] : null,
         ])->toResponse($request);
         $response->headers->set('Cache-Control', 'no-store');
 
