@@ -76,7 +76,7 @@ Aturan:
 
 - Satu laporan per pesan final, untuk semua jalan menuju final. `attempts` = jumlah percobaan kirim; `error_code` null bila pesan diterima WhatsApp, juga setelah sempat gagal.
 - Jawaban 2xx = laporan diterima dan tidak dikirim lagi. Status lain (termasuk 4xx dan pengalihan, yang tidak diikuti), batas waktu 5 dtk, atau sambungan gagal = diulang setelah 1, 2, 4 dtk dan seterusnya sampai paling lama tiap 300 dtk, tanpa batas jumlah.
-- Laporan yang sama bisa datang dua kali (aplikasi menjawab 2xx tetapi jawabannya tidak sampai); penerima wajib idempoten menurut `request_id`; penerima di aplikasi menyimpan satu baris per `request_id` dan nomor percobaan (`attempts`).
+- Laporan yang sama bisa datang dua kali (aplikasi menjawab 2xx tetapi jawabannya tidak sampai); penerima wajib idempoten menurut `request_id`; penerima di aplikasi menyimpan satu baris per `request_id` dan nomor percobaan (`attempts`). Untuk `kind = notification` yang gagal final dan `request_id`-nya ada di tabel kaitan pesan, penerima juga membunyikan lonceng gagal kirim satu kali per `request_id` ([09-notifications/backend.md](../09-notifications/backend.md) §6.4, D-843); OTP tidak berubah.
 - Body memuat nomor tujuan lengkap; isi pesan tidak pernah ikut. Body dan jawaban aplikasi tidak pernah dicatat di log.
 
 **Keamanan umum (keadaan sekarang)**

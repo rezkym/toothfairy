@@ -143,21 +143,30 @@ Keterangan tambahan per kelas:
 3. Satu `request_id` per kombinasi perubahan dan nomor tujuan. Kontrak HTTP, idempotensi, antrean, dan jeda antarpesan per nomor dimiliki [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md).
 4. Pengirim adalah nomor cabang pendaftaran; cabang yang belum diatur memakai nomor utama; cabang yang terputus tetap mengantre di nomor cabang tanpa pindah ke nomor utama. Sisi service dimiliki [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md).
 5. Teks pesan mengikuti pola di §7.2; kontak di pesan: "Nomor kontak cabang" bila terisi, bila kosong kontak bantuan aplikasi (data cabang: [02-access-organization/data.md](../02-access-organization/data.md); pengaturan kontak bantuan: [11-admin-settings/spec.md](../11-admin-settings/spec.md)).
-6. Coba ulang bila gagal: langsung, lalu +1 menit, lalu +5 menit; gagal pada percobaan terakhir adalah gagal final.
-7. Gagal final menghasilkan notifikasi lonceng (§6.4) dan perubahan pendaftaran tetap tersimpan.
+6. Coba ulang bila gagal: langsung, lalu +1 menit, lalu +5 menit, dikerjakan layanan WhatsApp ([12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §4); Laravel tidak mencoba ulang. Gagal pada percobaan terakhir adalah gagal final.
+7. Gagal final, dan layanan yang menolak antrean (layanan mati), menghasilkan notifikasi lonceng (§6.4) dan perubahan pendaftaran tetap tersimpan.
 8. Pemberitahuan jadwal mundur memakai jalur kirim yang sama (butir 3 sampai 7) sebagai jenis pesan tambahan; pemicu, penerima, dan isi: [spec.md](spec.md) §4.11. Nama kelas, job, dan enum jenis ditetapkan di tiket.
 
-**Keadaan kode sekarang** (belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md) §OQ):
+**Fondasi yang sudah ada di kode (D-841, D-842).** Pemicu di aksi petugas, teks pesan, dan pop-up masih pekerjaan terpisah; yang sudah ada:
+
+- `App\Support\AppointmentWhatsappRecipients` (`resolve`, `resolveMany`): menentukan nomor tujuan dari profil pasien menurut [01-auth-account/spec.md](../01-auth-account/spec.md) §4: urutan anggota lalu akun, nomor kosong dibuang, nomor sama (bentuk apa pun) satu kiriman, akun induk dimuat sekali untuk banyak pasien. Kiriman petugas ke anggota ber-HP tanpa pilihan melempar `InvalidArgumentException`: tidak ada bawaan diam-diam, validasi pilihan ada di FormRequest aksi.
+- `App\Support\WhatsappNotificationSender::for($branch, $sessions)`: `branch:<id>` bila layanan punya sesi cabang itu (apa pun keadaan sambungannya), selain itu `main`.
+- `App\Actions\Whatsapp\QueueAppointmentWhatsapp::handle(...)`: dipanggil di dalam transaksi aksi; per nomor tujuan membuat satu baris kaitan ([data.md](data.md) §1.2, `request_id` UUID baru) dan mendaftarkan job lewat `DB::afterCommit`; mengembalikan jumlah pesan (0 bila pasien tanpa nomor). Argumen `$requestedBy` kosong berarti kiriman otomatis.
+- `App\Jobs\SendAppointmentWhatsapp` (`ShouldQueue`, `ShouldBeEncrypted`, `$tries = 1`): memuat id kaitan, nomor lengkap, dan teks pesan hanya di payload terenkripsi. Langkahnya: baca `sessions()`, tentukan pengirim, panggil `enqueueMessage(..., WhatsappMessageKind::Notification, ...)`, lalu isi `sender` di kaitan. Bila `sessions()` atau `enqueueMessage` melempar `WhatsappServiceUnavailable`: tulis satu baris `whatsapp_delivery_attempts` (`kind = notification`, `delivery_state = failed`, `error_code` dari exception, pengirim `main` bila `sessions()` yang gagal), bunyikan lonceng §6.4, dan **tidak melempar ulang** (tidak ada failed job yang dicoba lagi tanpa batas; kegagalan tercatat di tabel dan lonceng). Job ini satu-satunya pemakai antrean Laravel untuk WhatsApp; OTP tetap tanpa job ([02-architecture.md](../../02-architecture.md) §Queue).
+
+**Keadaan kode sekarang** (sebagian sudah dijawab fondasi di atas; yang tersisa belum diterapkan, pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md) §OQ):
 
 - Layanan WhatsApp punya rute antrean dan rute sesi (`whatsapp-service/src/queue-routes.ts`, `whatsapp-service/src/session-routes.ts`). Klien Laravel `app/Integrations/WhatsappServiceClient.php` memakai rute sesi untuk status, QR, dan reset. Untuk OTP, `enqueueMessage` memasukkan pesan ke antrean layanan dan `messageStatus` membaca hasil kirim.
-- Tidak ada kelas Notification berkanal WhatsApp dan tidak ada pop-up konfirmasi di halaman petugas.
+- Belum ada pemicu di aksi petugas, teks pesan, dan pop-up konfirmasi di halaman petugas; fondasinya di atas belum dipanggil aksi mana pun.
 - Perubahan dan pembatalan sesi melewati pasien tanpa akun tanpa pemberitahuan apa pun (`app/Actions/Schedules/SaveSession.php:319-323`, `app/Actions/Appointments/CancelSessionAppointments.php:68-69`).
 - Tidak ada pemeriksaan terjadwal status WhatsApp: `routes/console.php:14–20` tidak punya jadwal untuk itu (satu-satunya jadwal WhatsApp di sana adalah pembersihan catatan pengiriman menurut masa simpan, milik [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §6.A).
 - Tidak ada pemberitahuan keterlambatan: `app/Actions/Queue/MarkLateAppointments.php` tidak memanggil `notify()`; penandaan Terlambat berjalan tiap menit (`routes/console.php:16`) dan tidak mengirim pesan.
 
 ### 6.4 Notifikasi lonceng untuk kegagalan kirim dan sambungan WhatsApp
 
-**Aturan yang disetujui** (belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md) §OQ). Kelas Notification baru; nama kelas dan tujuan tautan belum ditetapkan `[VERIFIKASI]`.
+**Lonceng gagal kirim sudah diterapkan (D-843); lonceng sambungan masih pekerjaan terpisah** (lihat [../../09-open-items.md](../../09-open-items.md) §OQ). Kelas `App\Notifications\AppointmentWhatsappFailed` (kanal `database`; `data` dibekukan di konstruktor: `appointment_id`, `patient_name`, `message` dari `appointments.whatsapp_failed_notification`). Tautan: `staff.appointments.show` lewat `NotificationResource` (kelas ini masuk daftar kelas pendaftaran yang sama dengan lainnya, §5.2).
+
+Jalur tunggal `App\Actions\Whatsapp\NotifyAppointmentWhatsappFailed`: transaksi pendek, baris kaitan dikunci (`lockForUpdate`), bila `failure_notified_at` kosong diisi dan lonceng dikirim lewat `DB::afterCommit`; bila sudah terisi tidak ada lonceng. Jalur ini dipakai (1) job saat layanan menolak antrean dan (2) `RecordWhatsappFinalResult` untuk laporan `message.final` dengan `kind = notification`, status bukan `accepted_by_client`, dan `request_id` yang ada di tabel kaitan; upsert catatan pengiriman tidak berubah dan kait dipanggil sesudahnya. Laporan ganda, serentak, atau dengan nomor percobaan berbeda, dan kegagalan antrean yang disusul laporan final, tetap satu lonceng per `request_id`. Penerima lonceng gagal kirim: `requested_by_user_id` bila terisi; bila kosong (kiriman otomatis, atau petugas peminta yang akunnya sudah dihapus sehingga kolomnya kosong), dokter sesi dan asisten dengan penugasan aktif untuk pasangan (dokter, cabang) sesi pada potret kaitan; tanpa duplikat, tanpa petugas cabang lain. Tidak ada galat bila dokter atau asisten tidak ada.
 
 | Notifikasi | Pemicu | Penerima | Teks |
 |---|---|---|---|

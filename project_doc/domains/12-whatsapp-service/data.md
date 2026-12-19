@@ -34,7 +34,7 @@ Model `App\Models\WhatsappDeliveryAttempt`: `fillable` `otp_challenge_id`, `kind
 
 Kolom bertipe waktu milik `otp_challenges` (`expires_at`, `verified_at`, `reset_token_expires_at`, `used_at`, beserta cast `datetime`) dimiliki [01-auth-account/data.md](../01-auth-account/data.md) §1; tabel itu hanya ditautkan dari domain ini.
 
-Pembaca data: `app/Actions/Admin/ListWhatsappDeliveries.php` (daftar admin hanya baris `kind = otp`: terbaru dulu, `id` penentu akhir; nomor dari `destination_masked`, atau untuk baris lama dari `otp_challenges.phone` yang disamarkan) dan `app/Support/WhatsappStatusData.php` (hitungan `failed` dan `connection_disconnected` dalam 24 jam, hanya `kind = otp`, satu agregasi SQL). Baris pemberitahuan belum punya pembaca; tabel dan hitungannya dikerjakan terpisah ([spec.md](spec.md) §8).
+Pembaca data: `app/Actions/Admin/ListWhatsappDeliveries.php` (daftar admin hanya baris `kind = otp`: terbaru dulu, `id` penentu akhir; nomor dari `destination_masked`, atau untuk baris lama dari `otp_challenges.phone` yang disamarkan) dan `app/Support/WhatsappStatusData.php` (hitungan `failed` dan `connection_disconnected` dalam 24 jam, hanya `kind = otp`, satu agregasi SQL). Baris pemberitahuan belum punya pembaca; tabel dan hitungannya dikerjakan terpisah ([spec.md](spec.md) §8). Job pengirim pemberitahuan menulis satu baris `kind = notification`, `delivery_state = failed` bila layanan menolak antrean ([09-notifications/backend.md](../09-notifications/backend.md) §6.3). Kaitan `request_id` → pendaftaran dan jenis perubahan ada di tabel `appointment_whatsapp_messages` milik [09-notifications/data.md](../09-notifications/data.md) §1.2; tabel itu tidak ikut masa simpan di bawah (D-851).
 
 ### A. Keadaan sekarang: masa simpan catatan pengiriman
 

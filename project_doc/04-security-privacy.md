@@ -337,6 +337,8 @@ Aturan:
 
 Baris masa simpan "Pengiriman WhatsApp" sudah ada di kode (kunci `whatsapp-deliveries`, hanya Superadmin) dan catatan pengirimannya dibersihkan perintah harian 03:00 yang terpisah dari `activitylog:clean` ([12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) §6.A). Tabel `appointment_events` ([04-booking/data](domains/04-booking/data.md)) menyimpan transisi status dan antrean; tabel itu bukan activitylog dan tidak ikut pembersihan. Riwayat jadwal mundur (`session_delay_histories`) juga data domain sesi, bukan catatan aktivitas, dan tidak ikut pembersihan ([03-schedule-sessions/data](domains/03-schedule-sessions/data.md#1-tabel-milik-domain)).
 
+Tabel kaitan pesan WhatsApp `appointment_whatsapp_messages` ([09-notifications/data.md](domains/09-notifications/data.md) §1.2) disimpan selamanya beserta isinya (alasan petugas dan nomor tersamar), bukan baris pengaturan masa simpan, dan tidak ikut `activitylog:clean` maupun `app:clean-whatsapp-delivery-attempts` (D-851, keputusan user 19 Des 2026).
+
 Kebijakan penghapusan data nyata ([OQ-10](09-open-items.md#oq-10)) tetap terbuka dan wajib diputuskan sebelum data nyata. Pilihan masa simpan 10 tahun atau Selamanya tidak menjawab [OQ-10](09-open-items.md#oq-10).
 
 ## Secret

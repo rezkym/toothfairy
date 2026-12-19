@@ -222,7 +222,7 @@ Aturan penulisan dan katalog aksi ada di [spec-audit-aksi.md](spec-audit-aksi.md
 - Layar, props, validasi, dan teks pengaturan masa simpan: [11-admin-settings/spec.md](../11-admin-settings/spec.md). Aturan retensi umum: [04-security-privacy.md](../../04-security-privacy.md) §Audit.
 
 **Baris "Pengiriman WhatsApp".**
-- Baris masa simpan **"Pengiriman WhatsApp"**: bawaan 1 tahun, pilihan sama dengan di atas, **bukan** kelompok terkunci. Baris ini mengatur catatan pengiriman WhatsApp (OTP dan pemberitahuan; tabel milik [12-whatsapp-service/data.md](../12-whatsapp-service/data.md)), bukan kelompok `whatsapp` di audit log, dan dibersihkan pada jadwal 03:00 oleh perintah tersendiri. Bukan data medis.
+- Baris masa simpan **"Pengiriman WhatsApp"**: bawaan 1 tahun, pilihan sama dengan di atas, **bukan** kelompok terkunci. Baris ini mengatur catatan pengiriman WhatsApp (OTP dan pemberitahuan; tabel milik [12-whatsapp-service/data.md](../12-whatsapp-service/data.md)), bukan kelompok `whatsapp` di audit log, dan dibersihkan pada jadwal 03:00 oleh perintah tersendiri. Bukan data medis. Tabel kaitan pesan `appointment_whatsapp_messages` ([09-notifications/data.md](../09-notifications/data.md) §1.2) tidak diatur baris ini dan tidak ikut pembersihan apa pun: disimpan selamanya (D-851).
 - Kebijakan penghapusan data nyata ([OQ-10](../../09-open-items.md#oq-10)) tetap terbuka dan wajib diputuskan sebelum data nyata; pilihan 10 tahun atau Selamanya tidak menjawabnya (§8).
 
 **Keadaan kode sekarang** (satu-satunya pemilik isi ini; [04-security-privacy.md](../../04-security-privacy.md#kelompok-dan-masa-simpan) hanya menautkan ke sini):

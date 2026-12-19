@@ -24,7 +24,13 @@ Nomor baris menunjuk judul `it(...)` pada `52c8d6b`.
 | LIVE-03 | `resources/js/components/notifications/notification-bell.test.tsx:140` | Jumlah dari polling 10 detik |
 | LIVE-04 | `MarkNotificationReadTest.php:51,70` | Tandai satu dan semua: redirect kembali dengan flash `unread_count` seluruh unread, tanpa toast, klik ulang idempoten |
 | LIVE-04 | `NotificationPanelTest.php:126`, `notification-bell.test.tsx:376,405,420,430,450` | Angka dari respons POST tanpa menunggu polling; panel tetap terbuka bila tanpa objek; nilai terbaru menang |
-| LIVE-07 | (belum ada) | Pemberitahuan WhatsApp: lihat §3.2 |
+| LIVE-07 (fondasi, D-841, D-842, D-843, D-851) | `tests/Feature/Notifications/Whatsapp/AppointmentWhatsappRecipientsTest.php` | Penerima per kombinasi aturan, pilihan petugas, nomor sama beda bentuk, akun induk tanpa HP, 20 pasien tanpa N+1 |
+| LIVE-07 | `WhatsappNotificationSenderTest.php` | Pengirim: cabang tanpa sesi → `main`; cabang punya sesi (tersambung, terputus, perlu scan QR) → `branch:<id>`; sesi cabang lain tidak dihitung |
+| LIVE-07 | `QueueAppointmentWhatsappTest.php` | Satu job dan satu baris kaitan per nomor, `request_id` unik, potret jadwal tetap, job baru terdaftar sesudah commit, rollback membuang job dan baris, pasien tanpa nomor 0 pesan, tanpa nomor lengkap dan teks di tabel, kiriman otomatis |
+| LIVE-07 | `SendAppointmentWhatsappJobTest.php` | Kirim ke `POST /internal/messages` dengan pengirim yang benar, `sender` terisi, layanan menolak atau `sessions()` gagal → catatan `failed` + lonceng tanpa melempar, job terenkripsi `tries = 1` |
+| LIVE-07 | `AppointmentWhatsappFailedNotificationTest.php` | Teks dan `data` lonceng, penerima petugas atau dokter+asisten aktif pasangan dokter-cabang, `NotificationResource` memberi `staff.appointments.show` |
+| LIVE-07 | `WhatsappNotificationFinalReportTest.php` | Gagal final → satu lonceng; laporan ganda, nomor percobaan berbeda, dan gagal antrean + gagal final tetap satu; `accepted_by_client`, `kind = otp`, `request_id` tak dikenal tanpa lonceng; lewat rute bertanda tangan |
+| LIVE-07 | `AppointmentWhatsappMessageSchemaTest.php`, `AppointmentWhatsappMessageRetentionTest.php` | Bentuk tabel kaitan; pembersihan masa simpan menghapus catatan pengiriman lama tetapi tidak baris kaitan (D-851) |
 | SCHED-12, TC-16 | `tests/Feature/Schedules/SessionChangedTest.php:33,97,109,133,183,218,237,252,264` | `SessionChanged` sesudah commit, tanpa kapasitas-saja, per status pemakai kuota, per transisi selain pembatalan, akun keluarga satu per pasien, rollback, payload dibekukan; milik [03-schedule-sessions/tests.md](../03-schedule-sessions/tests.md) |
 | SCHED-12 (sesi dibatalkan) | `tests/Feature/Schedules/CancelSessionTest.php:311,333,343,361,379,396`, `SessionChangedTest.php:151` | `AppointmentCancelledWithSession`: teks persis di tiga zona, jam lama, satu per pendaftaran, tanpa akun dilewati, sesudah commit, rollback, tanpa `SessionChanged`; perubahan jam tetap `SessionChanged` |
 | BOOK-16, TC-42 | `tests/Feature/Appointments/CancelUndecidedAppointmentsTest.php:31,112,123,137` | Pembatalan otomatis: aktor sistem, event, kuota, notifikasi; dua kali jalan tidak menggandakan; satu per pasien termasuk keluarga; penerima pemilik terkini tanpa fallback pasien offline |
@@ -39,7 +45,7 @@ Nomor baris menunjuk judul `it(...)` pada `52c8d6b`.
 
 Test Vitest `notification-bell.test.tsx` per kelompok: lonceng (baris 139-189), komponen kit (190-210), memuat/kosong/gagal (211-283), isi panel (284-374), tandai dibaca (375-475).
 
-Tidak ada test untuk: pemberitahuan WhatsApp perubahan pendaftaran, lonceng gagal kirim, dan lonceng sambungan (§3.2).
+Fondasi pemberitahuan WhatsApp (penerima, pengirim, kaitan pesan, job, lonceng gagal kirim) sudah teruji (baris LIVE-07 di atas). Belum ada test untuk: pemicu di aksi petugas, teks pesan, pop-up, dan lonceng sambungan (§3.2).
 
 ## 2. Test wajib keamanan/tampilan
 
@@ -78,7 +84,7 @@ Test layout lain yang memuat lonceng memakai tiruan `NotificationBell` (`resourc
 4. **Atribut `data-test`** lonceng dan panel ada di [ui.md](ui.md) §3.1; Vitest dan Browser memilih elemen lewat atribut itu.
 5. **Hitungan sidebar** (misalnya "Delegasi N") bukan notifikasi; testnya di [06-clinical-records/tests.md](../06-clinical-records/tests.md).
 
-### 3.2 Harapan test untuk pekerjaan terpisah (belum ada berkas)
+### 3.2 Harapan test untuk pekerjaan terpisah (baris Penerima, Pengirim, Coba ulang, Penerima lonceng gagal, dan Layanan mati dipenuhi fondasi di §1; sisanya belum ada berkas)
 
 Harapan diambil dari keputusan, bukan dari kode. Test ditulis lebih dulu dan harus merah sebelum kode ([06-testing.md](../../06-testing.md) §Strategi).
 
