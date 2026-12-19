@@ -30,7 +30,7 @@ beforeEach(function () {
     Http::fake([
         WA_FLOW_URL.'/internal/sessions' => fn () => $this->waHealth === 'gagal_koneksi'
             ? Http::failedConnection()
-            : whatsappSessionsResponse([
+            : whatsappSessionsResponse($this->waSessions ?? [
                 ['key' => 'main', 'connection' => $this->waHealth, 'account' => null, 'last_connected_at' => null],
                 ['key' => 'branch:3', 'connection' => 'needs_pairing', 'account' => null, 'last_connected_at' => null],
             ]),
@@ -177,4 +177,45 @@ it('D-203, D-894: gambar QR tetap 256 px dan dialog muat di 390/768/1440', funct
         expect($page->script('() => { const el = document.querySelector("[role=dialog]"); return el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth; }'))->toBeTrue("lebar {$width}")
             ->and($page->script('() => { const qr = document.querySelector(\'[data-test="whatsapp-qr"]\'); const style = getComputedStyle(qr); return Math.round(qr.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)); }'))->toBe(256, "lebar {$width}");
     }
+});
+
+it('T-2, UI selaras butir 3: pada 1440 px setiap judul kolom, nama dan waktu terakhir tersambung di tabel nomor Superadmin satu baris', function () {
+    Branch::factory()->create(['id' => 5, 'name' => 'Cabang Bukittinggi']);
+    Branch::factory()->create(['id' => 7, 'name' => 'Cabang Solok']);
+    $this->waSessions = [
+        ['key' => 'main', 'connection' => 'connected', 'account' => ['phone' => '6281234567890', 'name' => 'Klinik Dr. Edrizal Anis'], 'last_connected_at' => '2026-11-13T01:15:00.000Z'],
+        ['key' => 'branch:3', 'connection' => 'disconnected', 'account' => null, 'last_connected_at' => null],
+        ['key' => 'branch:5', 'connection' => 'needs_pairing', 'account' => null, 'last_connected_at' => null],
+    ];
+
+    $page = waFlowPage(1440)
+        ->assertSeeIn(WA_FLOW_TABLE.' tbody tr:first-child', '13 Nov 2026, 08.15 WIB')
+        ->assertSeeIn(WA_FLOW_TABLE, 'Cabang Bukittinggi')
+        ->assertScript('document.fonts.status', 'loaded');
+
+    $lines = $page->script(<<<'JS'
+() => {
+    const table = document.querySelector('[data-test="whatsapp-number-table"]');
+    const heads = [...table.querySelectorAll('thead th')];
+    const main = table.querySelector('tbody tr');
+    const branch = [...table.querySelectorAll('tbody td:first-child p')].find(p => p.textContent === 'Cabang Bukittinggi');
+    const last = heads.find(th => th.textContent === 'Terakhir tersambung');
+    const lines = el => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getClientRects().length;
+    };
+    return {
+        heads: heads.map(th => lines(th.firstElementChild ?? th)),
+        main: lines(main.querySelector('td:first-child p')),
+        branch: lines(branch),
+        last: lines(main.cells[last.cellIndex].querySelector('span:last-child')),
+    };
+}
+JS);
+
+    expect($lines['heads'])->toBe(array_fill(0, 7, 1))
+        ->and($lines['main'])->toBe(1)
+        ->and($lines['branch'])->toBe(1)
+        ->and($lines['last'])->toBe(1);
 });
