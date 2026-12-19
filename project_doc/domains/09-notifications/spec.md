@@ -160,9 +160,9 @@ Seluruh aturan penerima pesan WhatsApp dimiliki [01-auth-account/spec.md](../01-
 1. Pola, baris demi baris: `[<nama aplikasi>]`; "Pendaftaran atas nama <nama pasien>"; jenis perubahan dengan huruf besar; hari dan tanggal, jam sesi, nama dokter, cabang; "Alasan: <alasan petugas>" bila ada; ajakan "Lihat rinciannya di website klinik atau hubungi <kontak cabang / kontak bantuan>".
 2. Tanpa emoji. Tanpa data klinis: keluhan, diagnosis, tindakan, dan catatan medis tidak pernah dikirim.
 3. **Alasan petugas ikut dikirim.** Akibatnya alasan yang berisi hal medis dapat terbaca orang lain di HP penerima, sehingga petugas wajib menulis alasan tanpa hal medis. Pada ubah jam sesi dan batalkan sesi isian Alasan **opsional**: bila diisi, alasan ikut ke pesan DIPINDAHKAN atau DIBATALKAN karena sesi dibatalkan; bila kosong, pesan tanpa baris Alasan. Pengaman: di bawah kolom Alasan, hanya bila pesan akan dikirim, tampil petunjuk "Alasan ini ikut dikirim ke WhatsApp pasien. Jangan tulis keluhan atau hal medis." ([ui.md](ui.md) §4).
-4. Kontak di ajakan: "Nomor kontak cabang" bila terisi; bila kosong memakai kontak bantuan aplikasi (pengaturan Superadmin; sumber kolom: [02-access-organization/data.md](../02-access-organization/data.md), pengaturan: [11-admin-settings/spec.md](../11-admin-settings/spec.md)).
+4. Gunakan [nomor kontak cabang](../02-access-organization/data.md) bila terisi. Bila kosong, gunakan [kontak bantuan aplikasi](../11-admin-settings/spec.md) yang diatur Superadmin. Bila kontak bantuan juga kosong, baris penutup menjadi `atau hubungi petugas klinik.`
 5. Jenis perubahan dan ada tidaknya alasan: §6 tabel "Jenis perubahan pesan WhatsApp". Contoh pesan (data fiktif) dan teks pendukung: [backend.md](backend.md) §7.2.
-6. **Teks persis per jenis.** Teks disetujui untuk diterapkan; kode belum ada (pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md) §OQ). Disusun dari pola butir 1 dan dua contoh di [backend.md](backend.md) §7.2. Teks DIPINDAHKAN dan DIBATALKAN karena belum disetujui sebelum batas waktu mengikuti kedua contoh itu persis; lima jenis lain mengikuti pola dan menaruh jadwal pada dua baris di bawah jenis, dengan bentuk baris jadwal seperti contoh DIPINDAHKAN dan tanpa kata sambung antara jenis dan tanggal. Jenis kedelapan, JADWAL MUNDUR (§4.11), mengikuti pola yang sama dengan kalimat inti sendiri sebagai pengganti baris "Alasan".
+6. **Teks persis per jenis.** Berkas bahasa `lang/id/whatsapp-notifications.php` dan penyusun `AppointmentWhatsappMessage` memuat tujuh jenis perubahan pendaftaran. Teks JADWAL MUNDUR sudah disetujui dan penerapannya masuk PK-45. Teks disusun dari pola butir 1 dan dua contoh di [backend.md](backend.md) §7.2. Teks DIPINDAHKAN dan DIBATALKAN karena belum disetujui sebelum batas waktu mengikuti kedua contoh itu persis; lima jenis lain mengikuti pola dan menaruh jadwal pada dua baris di bawah jenis, dengan bentuk baris jadwal seperti contoh DIPINDAHKAN dan tanpa kata sambung antara jenis dan tanggal. Jenis kedelapan, JADWAL MUNDUR (§4.11), mengikuti pola yang sama dengan kalimat inti sendiri sebagai pengganti baris "Alasan".
 
    Isian (placeholder bernama, satu isian per kurung sudut):
 
@@ -170,12 +170,12 @@ Seluruh aturan penerima pesan WhatsApp dimiliki [01-auth-account/spec.md](../01-
    |---|---|---|
    | `<APP_NAME>` | Nama aplikasi dari konfigurasi | Apa adanya |
    | `<nama_pasien>` | Nama pasien yang didaftarkan | Apa adanya |
-   | `<hari_tanggal>` | Hari dan tanggal sesi (untuk DIPINDAHKAN: sesi baru) | `Kamis, 10 Desember 2026` |
-   | `<jam_mulai>`, `<jam_selesai>` | Jam sesi (untuk DIPINDAHKAN: sesi baru) | `09.00–12.00` (titik pemisah jam dan menit, tanda – di antara jam) |
+   | `<hari_tanggal>` | Hari dan tanggal sesi di zona cabang (untuk DIPINDAHKAN: sesi baru) | `Kamis, 10 Desember 2026` |
+   | `<jam_mulai>`, `<jam_selesai>` | Jam sesi di zona cabang (untuk DIPINDAHKAN: sesi baru) | `09.00–12.00` (titik pemisah jam dan menit, tanda – di antara jam, tanpa singkatan zona) |
    | `<nama_dokter>` | Nama dokter sesi | `drg. Sari` |
    | `<nama_cabang>` | Cabang sesi | `Cabang Padang` |
-   | `<alasan_petugas>` | Alasan yang diisi petugas | Apa adanya |
-   | `<nomor_kontak>` | Nomor kontak cabang; bila kosong, kontak bantuan aplikasi (butir 4) | Apa adanya |
+   | `<alasan_petugas>` | Alasan yang diisi petugas | Pangkas spasi tepi dan hapus satu titik terakhir bila ada sebelum menambahkan titik pada akhir baris. Alasan yang hanya berisi spasi dianggap kosong. |
+   | `<nomor_kontak>` | Nomor kontak cabang atau kontak bantuan aplikasi (butir 4) | Pertahankan bentuk nomor setelah memangkas spasi tepi. Bila keduanya kosong, baris penutup menjadi `atau hubungi petugas klinik.` |
    | `<menit_mundur>` | Perkiraan mundur dari jadwal, hanya untuk JADWAL MUNDUR | Bilangan bulat, satuan menit |
 
    Kata jenis (DISETUJUI, DITOLAK, DIPINDAHKAN, DIBATALKAN, TIDAK HADIR, JADWAL MUNDUR) ditulis huruf besar; keterangan sesudahnya ("oleh petugas", "karena sesi dibatalkan", "ke <hari_tanggal>") huruf kecil seperti pada contoh. Baris "Alasan" hanya ada bila ada alasan (§6 kolom "Alasan petugas ikut"). Baris kosong sebelum ajakan sama dengan contoh.
@@ -378,6 +378,7 @@ Tidak ada transisi hapus atau arsip.
 | Panel notifikasi | Definisi istilah komponen: [design/04-components/05-overlays-feedback.md](../../design/04-components/05-overlays-feedback.md) §6 Lonceng dan Panel notifikasi. Perilaku domain: §4.3 |
 | Pemberitahuan WhatsApp | Pesan WhatsApp yang memberi tahu pasien perubahan pendaftaran (§4.4); berbeda dari OTP |
 | Pop-up petugas | Pertanyaan saat petugas menyimpan aksi: kirim atau jangan kirim pesan WhatsApp (§4.4 butir 3) |
+| Penyusun pesan WhatsApp | Kelas yang mengisi teks sesuai jenis perubahan, data pendaftaran dan alasan petugas yang berlaku (§4.6). Cara pemakaian ada di [backend.md](backend.md) §6.3. |
 | Kiriman otomatis | Pemberitahuan WhatsApp yang dikirim sistem tanpa pop-up (batal otomatis karena belum disetujui) |
 | Gagal final | Pesan yang gagal pada percobaan terakhir (§4.8) |
 | Jadwal mundur | Keterangan bahwa pelayanan sesi diperkirakan mundur sekitar N menit; definisi dan aturan: [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md). Pemberitahuan ke pasien: §4.11 |
@@ -386,7 +387,7 @@ Istilah "akun induk", "anggota keluarga": [01-auth-account/spec.md](../01-auth-a
 
 **Jenis notifikasi in-app.** Nilainya adalah nama kelas lengkap yang tersimpan di kolom `type` (bukan enum PHP); daftar 13 kelas di §4.2 dan label teksnya di [backend.md](backend.md) §6.2.
 
-**Jenis pesan WhatsApp** (aturan disetujui, huruf besar di pesan; belum ada di kode, tidak ada enum PHP sekarang; baris terakhir adalah jenis pemberitahuan jadwal mundur, bukan perubahan pendaftaran):
+**Jenis pesan WhatsApp.** Enum PHP `AppointmentWhatsappType` memuat tujuh jenis perubahan pendaftaran pada tujuh baris pertama ([data.md](data.md) §1.2). JADWAL MUNDUR belum menjadi nilai enum.
 
 | Jenis di pesan | Dikirim saat | Alasan petugas ikut |
 |---|---|---|
@@ -397,7 +398,7 @@ Istilah "akun induk", "anggota keluarga": [01-auth-account/spec.md](../01-auth-a
 | DIBATALKAN karena belum disetujui sebelum batas waktu | Pembatalan otomatis sistem | Tidak (tanpa petugas) |
 | DIBATALKAN karena sesi dibatalkan | Sesi dibatalkan, pendaftaran aktif dibatalkan | Ya bila petugas mengisi Alasan (opsional) |
 | TIDAK HADIR | Petugas menandai Tidak Hadir | Tidak (tanpa isian alasan) |
-| JADWAL MUNDUR (Disetujui, belum di kode; nama enum ditetapkan di tiket) | Petugas menyimpan tanda jadwal mundur dan memilih "Kirim" di pop-up (§4.11) | Tidak (alasan jadwal mundur tidak dikirim) |
+| JADWAL MUNDUR | Petugas menyimpan tanda jadwal mundur dan memilih "Kirim" di pop-up (§4.11) | Tidak (alasan jadwal mundur tidak dikirim) |
 
 Sumber kolom "Alasan petugas ikut": [backend.md](backend.md) §7.2.
 
@@ -432,10 +433,13 @@ Sumber kolom "Alasan petugas ikut": [backend.md](backend.md) §7.2.
 | D-568 | Isian Alasan pada ubah jam sesi dan batalkan sesi opsional; bila diisi ikut ke WhatsApp dengan petunjuk "jangan tulis hal medis", bila kosong pesan tanpa baris Alasan; alasan: keputusan user 13 Des 2026 (alasan membantu pasien memahami perubahan, tetapi tidak boleh memaksa petugas menulis saat keadaan mendesak). |
 | D-646 | Alasan pembatalan karena sesi berbunyi "Sesi dibatalkan oleh klinik." dan teks notifikasi website pembatalan sesi seperti di §4.10 butir 2; alasan: keputusan user 16 Des 2026 (pasien langsung tahu sesi mana yang batal dan apa yang bisa dilakukan). |
 | D-525 | Jadwal mundur diberitahukan ke website lewat polling yang ada dan ke WhatsApp sebagai jenis pemberitahuan baru dalam rancangan WhatsApp yang sama (disetujui tim dokumen A), ditawarkan lewat pop-up bawaan "Kirim" yang muncul lagi saat angka diubah, agar petugas yang memutuskan dan pasien tidak dibanjiri pesan; isi tanpa data medis dan tanpa alasan. Aturan jadwal mundur: D-520 di [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md). |
+| D-840 | Bila kedua nomor kontak kosong, pesan ditutup dengan “atau hubungi petugas klinik.” agar pasien tetap tahu siapa yang dapat dihubungi, selaras dengan pesan OTP (keputusan user 18 Des 2026, melengkapi D-479). |
 | D-841 | Setiap pesan WhatsApp pemberitahuan dicatat di tabel kaitan `appointment_whatsapp_messages` (`request_id`, pendaftaran, jenis perubahan, peran penerima, nomor tersamar, peminta, potret status dan jadwal; tanpa isi pesan dan nomor lengkap); kolom dan aturan di [data.md](data.md) §1.2; alasan: "Kirim ulang" menyusun ulang pesan dari data pendaftaran dan menolaknya bila pendaftaran sudah berubah (keputusan user 18 Des 2026), dan lonceng gagal kirim perlu tahu pendaftaran dan penerimanya; kolom `failure_notified_at` untuk satu lonceng per pesan. |
 | D-842 | Pesan dikirim lewat job `SendAppointmentWhatsapp` (terdaftar sesudah commit, payload terenkripsi, `tries = 1`); coba ulang langsung, +1, +5 menit dikerjakan layanan WhatsApp, bukan Laravel; layanan yang menolak antrean dicatat gagal dan dilonceng tanpa melempar ulang, agar tidak ada failed job yang dicoba lagi tanpa batas; jalur teknis di [backend.md](backend.md) §6.3; alasan: kegagalan harus tercatat jujur dan perubahan pendaftaran tetap tersimpan (D-480). |
 | D-843 | Lonceng gagal kirim memakai kelas `AppointmentWhatsappFailed` dengan tautan `staff.appointments.show`, dibunyikan sekali per `request_id` lewat penanda di baris kaitan dan satu jalur bersama untuk job dan laporan gagal final (kait di `RecordWhatsappFinalResult`, izin orchestrator); petugas peminta yang akunnya sudah dihapus membuat lonceng jatuh ke dokter dan asisten aktif cabang itu; rincian di [backend.md](backend.md) §6.4. |
+| D-844 | Teks tujuh jenis perubahan pendaftaran disimpan di `lang/id/whatsapp-notifications.php` dan disusun oleh `AppointmentWhatsappMessage` agar pemicu dan Kirim ulang dapat memakai pola yang sama dari data pendaftaran tersimpan. |
 | D-851 | Tabel kaitan `appointment_whatsapp_messages` disimpan selamanya beserta isinya (alasan petugas dan nomor tersamar) dan tidak ikut pembersihan masa simpan; alasan: keputusan user 19 Des 2026. Aturan masa simpan: [04-security-privacy.md](../../04-security-privacy.md) §Kelompok dan masa simpan. |
+| D-852 | Penyusun menghapus satu titik di akhir alasan setelah memangkas spasi tepi agar titik dari petugas dan titik dari pola pesan tidak muncul berurutan. |
 
 ## 8. Hal terbuka
 
@@ -444,5 +448,5 @@ Nomor OQ dan teks resminya di [../../09-open-items.md](../../09-open-items.md) �
 1. **LIVE-01 "status antrean":** PRD menyebut notifikasi status antrean; kode tidak punya kelas Notification untuk check-in, panggil, selesai, atau Terlambat (§4.2 butir 6). Belum diputuskan apakah kebutuhan itu dipertahankan sebagai notifikasi atau cukup lewat polling. [OQ-131](../../09-open-items.md#oq-131).
 2. **Dampak privasi pengiriman nama pasien, jadwal, dokter, cabang, dan alasan petugas lewat WhatsApp** dari nomor klinik atau cabang: dicatat di [04-security-privacy.md](../../04-security-privacy.md) §Privasi (milik domain B); teks persetujuan data tidak diubah (§4.4 butir 9).
 3. **Mekanisme deteksi sambungan bermasalah** (§4.9 butir 5) dan angka jeda antarpesan per nomor: keputusan teknis saat tiket ([12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §8).
-4. **Pekerjaan kode terpisah** untuk seluruh bagian "aturan yang disetujui": pemberitahuan WhatsApp (§4.4–§4.8), lonceng sambungan (§4.9), pemberitahuan jadwal mundur (§4.11), serta teks persis per jenis pesan (§4.6 butir 6); lihat `09-open-items.md` §OQ.
+4. **Pekerjaan kode terpisah** meliputi pemicu dan pop-up pemberitahuan WhatsApp (§4.4), lonceng sambungan (§4.9), serta pemberitahuan jadwal mundur termasuk teksnya (§4.11, PK-45). Lihat [daftar pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah).
 5. **Ukuran titik lonceng belum dibaca:** kode memakai 10 px (`size-2.5`, `resources/js/components/notifications/notification-bell.tsx:157`), sedangkan aturan yang diputuskan menyebut 8 px (lihat §7); judul test Vitest `notification-bell.test.tsx:149` juga menyebut "8px" padahal hanya memeriksa substring `size-2`. Belum diputuskan ukuran yang berlaku. [OQ-132](../../09-open-items.md#oq-132).

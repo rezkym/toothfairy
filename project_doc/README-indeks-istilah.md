@@ -237,6 +237,7 @@ Jumlah baris: 310.
 | Pengganti menunggu persetujuan | istilah | [04-booking/spec 6. Istilah & enum](domains/04-booking/spec.md#6-istilah--enum) |
 | Pengingat | istilah | [04-booking/spec 6. Istilah & enum](domains/04-booking/spec.md#6-istilah--enum) |
 | Penugasan (assignment) | istilah | [02-access-organization/spec 6.1 Istilah](domains/02-access-organization/spec.md#61-istilah) |
+| Penyusun pesan WhatsApp | istilah | [09-notifications/spec 6. Istilah & enum](domains/09-notifications/spec.md#6-istilah--enum) |
 | Perdarahan, Plak, Pus, Karang gigi | istilah | [07-odontogram/spec 6.8 Istilah periodontal](domains/07-odontogram/spec.md#68-istilah-periodontal) |
 | Periode (`period`) | istilah | [10-reports-audit/spec 6.2 Istilah](domains/10-reports-audit/spec.md#62-istilah) |
 | `PeriodontalSite` | enum | [07-odontogram/spec 6.5 Situs periodontal](domains/07-odontogram/spec.md#65-situs-periodontal--periodontalsite-appenumsperiodontalsitephp) |

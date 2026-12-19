@@ -83,8 +83,11 @@ Test layout lain yang memuat lonceng memakai tiruan `NotificationBell` (`resourc
 3. **Penerima dan rollback.** Pembatalan otomatis dan keputusan diuji dengan dua hal: penerima adalah pemilik akun terkini tanpa fallback ke pembuat untuk pasien tanpa akun, dan rollback luar membuang pembatalan, event, versi, serta callback (`CancelUndecidedAppointmentsTest.php:137,170,183`).
 4. **Atribut `data-test`** lonceng dan panel ada di [ui.md](ui.md) §3.1; Vitest dan Browser memilih elemen lewat atribut itu.
 5. **Hitungan sidebar** (misalnya "Delegasi N") bukan notifikasi; testnya di [06-clinical-records/tests.md](../06-clinical-records/tests.md).
+6. **Isi pesan WhatsApp.** `tests/Feature/Notifications/Whatsapp/AppointmentWhatsappMessageTest.php` membandingkan tujuh pesan perubahan pendaftaran dengan teks persis dari [spec.md](spec.md) §4.6. Test mencakup sesi baru, tanggal dan jam lokal cabang, nama pasien, pilihan kontak, alasan wajib dan opsional, titik penutup, serta ketiadaan emoji, keluhan, NIK, alamat dan nomor referensi.
 
-### 3.2 Harapan test untuk pekerjaan terpisah (baris Penerima, Pengirim, Coba ulang, Penerima lonceng gagal, dan Layanan mati dipenuhi fondasi di §1; sisanya belum ada berkas)
+### 3.2 Harapan test untuk pekerjaan terpisah
+
+Fondasi di §1 mencakup Penerima, Pengirim, Coba ulang, Penerima lonceng gagal dan Layanan mati. Test di §3.1 butir 6 mencakup Isi pesan dan Alasan opsional pada penyusun. Pengujian pemicu dan JADWAL MUNDUR masih terpisah.
 
 Harapan diambil dari keputusan, bukan dari kode. Test ditulis lebih dulu dan harus merah sebelum kode ([06-testing.md](../../06-testing.md) §Strategi).
 
