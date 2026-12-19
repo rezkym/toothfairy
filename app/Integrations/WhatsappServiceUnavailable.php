@@ -22,6 +22,8 @@ final class WhatsappServiceUnavailable extends RuntimeException
 
     public const string RESET_FAILED = 'reset_failed';
 
+    public const string QUEUE_UNAVAILABLE = 'queue_unavailable';
+
     private function __construct(
         public readonly string $errorCode,
         string $message,
@@ -48,6 +50,11 @@ final class WhatsappServiceUnavailable extends RuntimeException
     public static function resetFailed(): self
     {
         return new self(self::RESET_FAILED, 'Layanan WhatsApp gagal memulai pairing ulang.');
+    }
+
+    public static function queueUnavailable(): self
+    {
+        return new self(self::QUEUE_UNAVAILABLE, 'Antrean layanan WhatsApp tidak tersedia.');
     }
 
     public static function unexpectedResponse(): self

@@ -142,7 +142,7 @@ Pemberitahuan WhatsApp belum memiliki ID kebutuhan sendiri; ID LIVE-07 dipakai s
 
 **Keadaan kode sekarang** (belum diterapkan di kode; pekerjaan terpisah, lihat `09-open-items.md` §OQ):
 
-- Layanan WhatsApp sudah punya rute antrean dan rute sesi (`whatsapp-service/src/queue-routes.ts`, `whatsapp-service/src/session-routes.ts`), tetapi aplikasi masih hanya memakai empat rute lama untuk OTP, pairing, dan health (`whatsapp-service/src/server.ts:43-50`); satu-satunya job kirim `app/Jobs/SendPasswordResetOtp.php`; klien Laravel `app/Integrations/WhatsappServiceClient.php` memiliki `sendOtp`, `health`, `status`, `pairingQr`, `resetPairing`.
+- Layanan WhatsApp punya rute antrean dan rute sesi (`whatsapp-service/src/queue-routes.ts`, `whatsapp-service/src/session-routes.ts`). Klien Laravel `app/Integrations/WhatsappServiceClient.php` memakai rute sesi untuk status, QR, dan reset. Untuk OTP, `enqueueMessage` memasukkan pesan ke antrean layanan dan `messageStatus` membaca hasil kirim.
 - Tidak ada kelas Notification berkanal WhatsApp dan tidak ada pop-up konfirmasi pada halaman petugas.
 - Perubahan dan pembatalan sesi melewati pasien tanpa akun tanpa pemberitahuan apa pun (`app/Actions/Schedules/SaveSession.php:319-323`, `app/Actions/Appointments/CancelSessionAppointments.php:68-69`).
 

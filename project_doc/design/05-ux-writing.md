@@ -58,14 +58,14 @@ Aturan tambahan:
 
 ### 3.2 "Kode OTP"
 
-- Sebutan untuk pasien di layar, di pesan, dan di teks gagal adalah **"Kode OTP"** (keputusan user: "OTP" sudah menjadi bahasa yang dipahami pengguna). Contoh benar: label isian "Kode OTP" (`resources/js/pages/auth/verify-otp.tsx:167`), diuji `resources/js/pages/auth/verify-otp.test.tsx:85`.
+- Sebutan untuk pasien di layar, di pesan, dan di teks gagal adalah **"Kode OTP"** (keputusan user: "OTP" sudah menjadi bahasa yang dipahami pengguna). Contoh benar: label isian "Kode OTP" (`resources/js/pages/auth/verify-otp.tsx:247`), diuji `resources/js/pages/auth/verify-otp.test.tsx:459`.
 - "Kode verifikasi" tidak dipakai.
 - Istilah "pengiriman OTP" dipakai untuk statistik admin ("{n} pengiriman OTP gagal dalam 24 jam terakhir", `resources/js/components/admin/whatsapp-status-card.tsx:257–261`); pemilik teksnya: [../domains/11-admin-settings/ui.md](../domains/11-admin-settings/ui.md) dan [../domains/12-whatsapp-service/ui.md](../domains/12-whatsapp-service/ui.md).
 - Layar dan test memakai "Kode OTP" sekarang; tidak ada pekerjaan kode terkait.
 
 ### 3.3 Teks netral untuk pemulihan lewat WhatsApp
 
-Satu kutipan lengkap, persis seperti di aplikasi (`lang/id/otp.php:4`): **"Jika nomor terdaftar, kode dikirim lewat WhatsApp."** Teks ini netral supaya respons tidak memberi tahu apakah nomor terdaftar. Versi pendek tidak dipakai di dokumen mana pun. Pemilik alur: [../domains/01-auth-account/ui.md](../domains/01-auth-account/ui.md).
+Satu kutipan lengkap, persis seperti di aplikasi (`resources/js/pages/auth/verify-otp.tsx`): **"Jika nomor terdaftar, kode dikirim lewat WhatsApp."** Teks ini netral supaya respons tidak memberi tahu apakah nomor terdaftar. Versi pendek tidak dipakai di dokumen mana pun. Pemilik alur: [../domains/01-auth-account/ui.md](../domains/01-auth-account/ui.md).
 
 ### 3.4 Nama klinik: satu sumber
 

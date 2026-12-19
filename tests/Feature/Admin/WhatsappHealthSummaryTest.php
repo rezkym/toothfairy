@@ -25,8 +25,8 @@ beforeEach(function () {
 function whsFake(array|string $health): void
 {
     Http::fake([
-        WHS_URL.'/internal/health' => $health === 'gagal_koneksi' ? Http::failedConnection() : Http::response($health, 200),
-        WHS_URL.'/internal/pairing-qr' => Http::response(['qr' => null], 200),
+        WHS_URL.'/internal/sessions' => $health === 'gagal_koneksi' ? Http::failedConnection() : whatsappMainSessionResponse($health),
+        WHS_URL.'/internal/sessions/main/pairing-qr' => Http::response(['qr' => null], 200),
     ]);
 }
 

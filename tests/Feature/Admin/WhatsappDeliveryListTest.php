@@ -18,7 +18,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 beforeEach(function () {
     config(['services.whatsapp.url' => 'http://whatsapp.test:3001', 'services.whatsapp.secret' => str_repeat('s', 40)]);
     Http::preventStrayRequests();
-    Http::fake(['http://whatsapp.test:3001/internal/health' => Http::response(['connection' => 'connected'])]);
+    Http::fake(['http://whatsapp.test:3001/internal/sessions' => whatsappMainSessionResponse(['connection' => 'connected'])]);
     $this->travelTo(Carbon::parse('2026-11-13 10:00:00', 'UTC'));
     $this->superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
 });

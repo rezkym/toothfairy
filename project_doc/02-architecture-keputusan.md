@@ -43,6 +43,7 @@ Format: `D-xx — alasan`. "Alasan tidak tertulis" berarti sumber keputusan tida
 
 - DL-33 — Polling memakai route web `/polling` dengan 120 permintaan per menit per pengguna, karena awalan `/api` lazim dipakai untuk API token stateless.
 - DL-43 — Jadwal dan sisa kuota boleh dilihat tanpa login lewat ringkasan sesi publik (tanpa data pasien), agar calon pasien melihat ketersediaan sebelum login.
+- D-811 — Hasil kirim Kode OTP menjadi pengecualian kedua polling tanpa login, hanya untuk tamu dan hanya membaca sesi pemulihan pemanggil sendiri (menulis hasil kirim yang sudah pasti ke sesi itu diubah D-820). Alasan: keputusan user 18 Des 2026; syarat lengkap di [04-security-privacy-keputusan.md](04-security-privacy-keputusan.md).
 - D-452 — Ringkasan sesi publik hanya membaca; Terlambat ditandai scheduler tiap menit dan halaman berlogin. Alasan: GET anonim tidak boleh menulis data dan tiap permintaan tamu tidak boleh menahan kunci sesi yang dipakai petugas.
 - D-155 (butir 3) — Limiter `polling` satu bucket bersama untuk semua endpoint dan sesi: `user:{id}` untuk login, `ip:{IP}` untuk tamu; alasan tidak tertulis.
 - D-157 (butir 1) — Bentuk hook `usePolling` seperti di bagian Polling, dengan dua konstanta interval; alasan tidak tertulis.
@@ -62,7 +63,7 @@ Format: `D-xx — alasan`. "Alasan tidak tertulis" berarti sumber keputusan tida
 **Scheduler dan queue**
 
 - DL-56 — Scheduler didaftarkan lewat `DevCommands::artisan('schedule:work', 'scheduler')` di `AppServiceProvider::boot()`, karena proses `artisan dev` tidak selesai sehingga penambahan perintah sesudahnya tidak cocok.
-- DL-56 — Antrean `otp` dibaca lebih awal dari `default` pada proses queue lokal dan staging, agar OTP tidak menunggu pekerjaan lain; nama proses `queue` menimpa proses bawaan framework.
+- DL-56 — Antrean `otp` dibaca lebih awal dari `default` pada proses queue lokal dan staging, agar OTP tidak menunggu pekerjaan lain; nama proses `queue` menimpa proses bawaan framework; diganti D-570.
 - D-478 — Coba ulang OTP berpindah ke service (langsung, +5, +15 detik); jeda kirim ulang bertahap 30, 60, 120 detik; alasan: hasil kirim nyata harus tampil ke pasien dengan respons seragam.
 - D-483 — Service WhatsApp memiliki antrean dan database sendiri, idempotensi `request_id` di database, jeda per nomor, OTP didahulukan, callback HMAC ke Laravel; keputusan user ("pilih nomor 2 dan bisa buat database baru"). Retry OTP bukan aturan Job Laravel.
 - D-481 — Satu program Node banyak sesi: nomor utama aplikasi (OTP) dan nomor per cabang (pemberitahuan); permintaan user agar tiap cabang dapat mengatur nomornya sendiri.

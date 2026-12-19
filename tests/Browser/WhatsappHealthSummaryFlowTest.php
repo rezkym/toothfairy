@@ -19,8 +19,8 @@ beforeEach(function () {
     Http::preventStrayRequests();
     $this->whsHealth = ['connection' => 'connected', 'account' => ['phone' => '6289876543210', 'name' => 'Klinik Edrizal']];
     Http::fake([
-        WHS_FLOW_URL.'/internal/health' => fn () => $this->whsHealth === 'gagal_koneksi' ? Http::failedConnection() : Http::response($this->whsHealth),
-        WHS_FLOW_URL.'/internal/pairing-qr' => Http::response(['qr' => null]),
+        WHS_FLOW_URL.'/internal/sessions' => fn () => $this->whsHealth === 'gagal_koneksi' ? Http::failedConnection() : whatsappMainSessionResponse($this->whsHealth),
+        WHS_FLOW_URL.'/internal/sessions/main/pairing-qr' => Http::response(['qr' => null]),
     ]);
     $superadmin = User::factory()->withCurrentConsent()->create();
     $superadmin->assignRole('superadmin');

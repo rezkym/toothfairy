@@ -8,6 +8,7 @@ use App\Models\OtpChallenge;
 use App\Models\User;
 use App\Models\WhatsappDeliveryAttempt;
 use App\Support\ListPagination;
+use App\Support\WhatsappSignature;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -35,17 +36,15 @@ beforeEach(function () {
 /** @param array{0: int, 1: mixed}|string $health 'gagal_koneksi' atau [status, body]; @param array{0: int, 1: mixed}|string $qr idem */
 function wacFake(array|string $health, array|string $qr = [200, ['qr' => null]]): void
 {
-    $make = fn (array|string $spec) => $spec === 'gagal_koneksi' ? Http::failedConnection() : Http::response($spec[1], $spec[0]);
-
     Http::fake([
-        WAC_URL.'/internal/health' => $make($health),
-        WAC_URL.'/internal/pairing-qr' => $make($qr),
+        WAC_URL.'/internal/sessions' => $health === 'gagal_koneksi' ? Http::failedConnection() : whatsappMainSessionResponse($health[1], $health[0]),
+        WAC_URL.'/internal/sessions/main/pairing-qr' => $qr === 'gagal_koneksi' ? Http::failedConnection() : Http::response($qr[1], $qr[0]),
     ]);
 }
 
 function wacQrRequests(): int
 {
-    return Http::recorded(fn (Request $request) => str_ends_with($request->url(), '/internal/pairing-qr'))->count();
+    return Http::recorded(fn (Request $request) => str_ends_with($request->url(), '/internal/sessions/main/pairing-qr'))->count();
 }
 
 it('OPS-04, D-202: kontrak route GET /admin/whatsapp, nama admin.whatsapp.show, render admin/whatsapp', function () {
@@ -254,7 +253,7 @@ it('AUTH-07, AUTH-15, D-202: tamu, password sementara, dan consent tetap digerba
 function wacFakeReset(array|string $reset): void
 {
     Http::fake([
-        WAC_URL.'/internal/pairing/reset' => $reset === 'gagal_koneksi' ? Http::failedConnection() : Http::response($reset[1], $reset[0]),
+        WAC_URL.'/internal/sessions/main/reset' => $reset === 'gagal_koneksi' ? Http::failedConnection() : Http::response($reset[1], $reset[0]),
     ]);
 }
 
@@ -263,16 +262,16 @@ it('OPS-04, D-202: kontrak route POST /admin/whatsapp/pairing-reset, nama admin.
 });
 
 it('OPS-04, D-202: reset sukses — POST bertanda tangan ke service, redirect, toast success, audit persis', function () {
-    wacFakeReset([200, ['connection' => 'needs_pairing', 'device_unlinked' => true]]);
+    wacFakeReset([200, ['key' => 'main', 'connection' => 'needs_pairing', 'device_unlinked' => true]]);
 
     $this->actingAs($this->superadmin)->post('/admin/whatsapp/pairing-reset')
         ->assertRedirect('/admin/whatsapp')->assertSessionHasNoErrors();
 
     Http::assertSentCount(1);
     Http::assertSent(fn (Request $request) => $request->method() === 'POST'
-        && $request->url() === WAC_URL.'/internal/pairing/reset'
+        && $request->url() === WAC_URL.'/internal/sessions/main/reset'
         && $request->body() === ''
-        && $request->header('X-Signature') === [hash_hmac('sha256', now()->getTimestamp().'.', WAC_SECRET)]);
+        && $request->header('X-Signature') === [WhatsappSignature::compute(WAC_SECRET, (string) now()->getTimestamp(), 'POST', '/internal/sessions/main/reset', '')]);
     $audit = Activity::query()->sole();
     expect($audit->log_name)->toBe('whatsapp')->and($audit->description)->toBe('reset_whatsapp_pairing')
         ->and($audit->causer_type)->toBe(User::class)->and($audit->causer_id)->toBe($this->superadmin->id)
@@ -285,7 +284,7 @@ it('OPS-04, D-202: reset sukses — POST bertanda tangan ke service, redirect, t
 });
 
 it('OPS-04, D-202: perangkat lama belum terputus — toast warning dan audit device_unlinked=false', function () {
-    wacFakeReset([200, ['connection' => 'needs_pairing', 'device_unlinked' => false]]);
+    wacFakeReset([200, ['key' => 'main', 'connection' => 'needs_pairing', 'device_unlinked' => false]]);
 
     $this->actingAs($this->superadmin)->post('/admin/whatsapp/pairing-reset')->assertRedirect('/admin/whatsapp');
 
@@ -324,7 +323,7 @@ it('OPS-04, D-202: secret kosong — not_configured, tanpa request, audit failed
 });
 
 it('domains/12-whatsapp-service/backend.md §1, 04-security-privacy.md §Audit, D-202: audit reset tidak memuat QR, nomor, URL, atau secret; tidak menulis tabel pengiriman', function () {
-    wacFakeReset([200, ['connection' => 'needs_pairing', 'device_unlinked' => true]]);
+    wacFakeReset([200, ['key' => 'main', 'connection' => 'needs_pairing', 'device_unlinked' => true]]);
 
     $this->actingAs($this->superadmin)->post('/admin/whatsapp/pairing-reset');
 

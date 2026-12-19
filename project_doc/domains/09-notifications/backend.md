@@ -17,7 +17,7 @@ Notifikasi in-app tidak punya route daftar dan tidak punya halaman sendiri. Daft
 | `notifications.read-all` | POST | `/notifications/read-all` | `NotificationController@markAllAsRead` | sama |
 | `polling.notifications.unread-count` | GET | `/polling/notifications/unread-count` | `Polling\NotificationCountController@show` | `KeepFlashDataOnPolling`, `throttle:polling`, `auth`; tanpa `can` |
 
-Sumber: `routes/web.php:57-58`, `routes/polling.php:11,17-18`.
+Sumber: `routes/web.php:57-58`, `routes/polling.php:12,18-19`.
 
 - Parameter `{notification}` adalah string UUID, bukan route model binding. Pencarian lewat relasi pemilik di Action (§3) supaya UUID milik pengguna lain, UUID yang tidak ada, dan baris bertipe morph lain sama-sama menghasilkan 404 setelah gerbang global berjalan. Ini pengecualian dari aturan route model binding di [05-code-style.md](../../05-code-style.md) §Laravel.
 - Gerbang global grup `web`, urutan: `EnsurePasswordIsChanged`, `EnsureConsentIsCurrent`, `EnsureAssignmentOnboardingIsComplete` (`bootstrap/app.php:33-43`; letak dan urutan dijelaskan di [01-auth-account/backend.md](../01-auth-account/backend.md) §4 dan [02-access-organization/backend.md](../02-access-organization/backend.md) §4). Tidak ada pengecualian bagi route notifikasi.
@@ -149,7 +149,7 @@ Keterangan tambahan per kelas:
 
 **Keadaan kode sekarang** (belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md) §OQ):
 
-- Layanan WhatsApp sudah punya rute antrean dan rute sesi (`whatsapp-service/src/queue-routes.ts`, `whatsapp-service/src/session-routes.ts`), tetapi aplikasi masih hanya memakai empat rute lama untuk OTP, pairing, dan health (`whatsapp-service/src/server.ts:43-50`); klien Laravel `app/Integrations/WhatsappServiceClient.php` hanya punya `sendOtp` (baris 35-50), `health`, `status`, `pairingQr`, `resetPairing`; satu-satunya job kirim adalah `app/Jobs/SendPasswordResetOtp.php`.
+- Layanan WhatsApp punya rute antrean dan rute sesi (`whatsapp-service/src/queue-routes.ts`, `whatsapp-service/src/session-routes.ts`). Klien Laravel `app/Integrations/WhatsappServiceClient.php` memakai rute sesi untuk status, QR, dan reset. Untuk OTP, `enqueueMessage` memasukkan pesan ke antrean layanan dan `messageStatus` membaca hasil kirim.
 - Tidak ada kelas Notification berkanal WhatsApp dan tidak ada pop-up konfirmasi di halaman petugas.
 - Perubahan dan pembatalan sesi melewati pasien tanpa akun tanpa pemberitahuan apa pun (`app/Actions/Schedules/SaveSession.php:319-323`, `app/Actions/Appointments/CancelSessionAppointments.php:68-69`).
 - Tidak ada pemeriksaan terjadwal status WhatsApp: `routes/console.php:14–20` tidak punya jadwal untuk itu (satu-satunya jadwal WhatsApp di sana adalah pembersihan catatan pengiriman menurut masa simpan, milik [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §6.A).
@@ -258,8 +258,8 @@ Teks persetujuan data (consent) tidak diubah oleh fitur ini; dampak privasinya d
 | Kelas Notification | `app/Notifications/` (13 kelas, §6.2) |
 | Prop opsional | `app/Http/Middleware/HandleInertiaRequests.php:56-58` |
 | Middleware polling | `app/Http/Middleware/KeepFlashDataOnPolling.php`; limiter `app/Providers/AppServiceProvider.php:43-47` |
-| Route | `routes/web.php:57-58`, `routes/polling.php:17-18` |
+| Route | `routes/web.php:57-58`, `routes/polling.php:18-19` |
 | Konfigurasi | `config/clinic.php:74` (`notification_panel_limit` = 20), `config/clinic.php:76` (`polling_requests_per_minute` = 120) |
 | Teks notifikasi | `lang/id/appointments.php`, `lang/id/sessions.php`, `lang/id/follow-ups.php`, `lang/id/delegations.php`, `lang/id/medical-records.php`, `lang/id/manual-reset.php` |
 | Pemicu (pemanggil `notify()`) | `app/Actions/Appointments/{ApproveAppointment,RejectAppointment,CancelAppointment,CancelSessionAppointments,CancelUndecidedAppointments,RescheduleAppointment}.php`, `app/Actions/Schedules/SaveSession.php`, `app/Actions/MedicalRecords/{SaveFollowUp,RequestMedicalRecordChange,ApproveMedicalChangeRequest,RejectMedicalChangeRequest}.php`, `app/Actions/Assistants/{RequestMedicalEditDelegation,ApproveMedicalEditDelegationRequest,RejectMedicalEditDelegationRequest}.php`, `app/Actions/Auth/IssueManualPasswordReset.php` |
-| Sisi WhatsApp saat ini (hanya OTP) | `app/Integrations/WhatsappServiceClient.php`, `app/Jobs/SendPasswordResetOtp.php`, `whatsapp-service/src/server.ts` |
+| Sisi WhatsApp saat ini (hanya OTP) | `app/Integrations/WhatsappServiceClient.php`, `app/Actions/Otp/RequestPasswordResetOtp.php`, `whatsapp-service/src/server.ts` |

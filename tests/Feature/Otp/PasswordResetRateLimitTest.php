@@ -5,6 +5,7 @@ use App\Models\OtpChallenge;
 use Carbon\CarbonImmutable;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -24,7 +25,8 @@ it('D-506, D-591, D-592, domains/01-auth-account/spec.md §4: batas verifikasi p
     }
 
     $challenge = OtpChallenge::factory()->create();
-    $session = ['phone' => $challenge->phone, 'requested_at' => now()->timestamp];
+    // Sesi pemulihan lengkap (D-804, D-805); `delivery` sent agar halaman tidak memanggil layanan WhatsApp (D-809).
+    $session = ['phone' => $challenge->phone, 'requested_at' => now()->timestamp, 'request_id' => (string) Str::uuid(), 'delivery' => 'sent'];
     $this->withSession(['password_reset' => $session]);
     $this->travel(17)->seconds();
 

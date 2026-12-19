@@ -16,7 +16,7 @@ Domain pemilik menulis aksinya; domain ini memegang katalog kelompok ([spec.md](
 
 | Aksi (`description`) | Kelompok | Penulis | Aturan di |
 |---|---|---|---|
-| `request_password_reset_otp` (hanya nomor terdaftar aktif, pelaku tamu, `result: requested`, `method: whatsapp_otp`) | `auth` | `app/Actions/Otp/RequestPasswordResetOtp.php:88–92` | [01-auth-account/spec.md](../01-auth-account/spec.md) |
+| `request_password_reset_otp` (hanya nomor terdaftar aktif, pelaku tamu, `result: requested`, `method: whatsapp_otp`) | `auth` | `app/Actions/Otp/RequestPasswordResetOtp.php:126–130` | [01-auth-account/spec.md](../01-auth-account/spec.md) |
 | `verify_password_reset_otp` (`success`/`failed`/`locked`/`expired`; satu baris `locked` pada kesalahan ke-5; tanpa audit untuk nomor tak terdaftar), `reset_password` (`method: whatsapp_otp`) | `auth` | `app/Actions/Otp/VerifyPasswordResetOtp.php:77–81`, `ResetPasswordWithToken.php:64–68` | 01-auth-account |
 | `issue_manual_password_reset` (`result: issued`, `method: manual_code`, `verification_method`, `reason` maksimum 255 karakter), `verify_manual_reset_code`, `reset_password` (`method: manual_code`); kode reset tidak pernah dicatat | `auth` | `app/Actions/Auth/IssueManualPasswordReset.php:45–51`, `VerifyManualResetCode.php:66–70`, `ResetPasswordWithManualCode.php:59–63` | 01-auth-account |
 | `login`, `change_password`, `change_phone` (ganti nomor sendiri) | `auth` | `app/Providers/FortifyServiceProvider.php:68–85`, `app/Actions/Auth/ChangePassword.php`, `ChangePhone.php:21`, `ChangeTemporaryPassword.php` | 01-auth-account |

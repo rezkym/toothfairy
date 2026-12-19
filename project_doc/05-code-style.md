@@ -71,7 +71,7 @@ if (! $session->isOpenForApproval()) {
 }
 ```
 
-Contoh lain: `app/Jobs/SendPasswordResetOtp.php:60–62` (return awal bila tantangan OTP sudah tidak berlaku).
+Contoh lain ada di `app/Integrations/WhatsappServiceClient.php:120–122` (return awal bila pesan tidak ditemukan).
 
 ### 1.4 Komentar
 
@@ -88,7 +88,7 @@ Contoh lain: `app/Jobs/SendPasswordResetOtp.php:60–62` (return awal bila tanta
 | Input atau aturan bisnis yang bisa diperbaiki pengguna | `ValidationException::withMessages([...])` dengan pesan Indonesia dari `lang/id/*.php`; tampil di dekat isian (status 422 untuk JSON, 302 dengan `errors` untuk Inertia) | `ApproveAppointment.php:55–57`; `AppointmentStatus.php:147–161` |
 | Tanpa izin atau peran | Policy menolak: 403 | `AppointmentPolicy.php:46–48` |
 | Di luar lingkup (data yang pemanggil tidak berhak tahu keberadaannya) | Policy `Response::denyAsNotFound()` atau `findOrFail` dengan binding terlingkup: 404 | `AppointmentPolicy.php:50–51` |
-| Gagal integrasi (WhatsApp) | Lempar exception spesifik; job menangani retry; UI menampilkan status jujur | `SendPasswordResetOtp.php:64–72` (`WhatsappServiceUnavailable`) |
+| Gagal integrasi (WhatsApp) | Lempar exception spesifik. Layanan menangani coba ulang dan UI menampilkan status jujur. | `WhatsappServiceClient.php:270–274` (`WhatsappServiceUnavailable`) |
 | Bug atau kondisi mustahil | Biarkan exception muncul (tidak ditangkap) agar terlihat di log | — |
 
 Pesan untuk pengguna: bahasa Indonesia, sopan, menyebut apa yang bisa dilakukan, dan tidak membocorkan data pribadi. Teks baku UI: [design/05-ux-writing.md](design/05-ux-writing.md). Aturan 403 vs 404 di sisi keamanan: [04-security-privacy.md](04-security-privacy.md) §Otorisasi berlapis; pola test: [06-testing-konvensi.md](06-testing-konvensi.md) §Status HTTP penolakan: 403 dan 404.
@@ -164,12 +164,12 @@ Aturan kode TypeScript dan React (gaya dasar, struktur komponen, penulisan kelas
 
 Kontrak HTTP, idempotensi, dan path kode service: [domains/12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) §8 Path kode.
 
-- TypeScript `strict`, ESM, hanya sintaks yang dapat dihapus tipenya (tanpa `enum` dan `namespace`; `erasableSyntaxOnly`), impor relatif memakai ekstensi `.ts` (`whatsapp-service/tsconfig.json:6–9`). Node (`engines` `>=24`) menjalankan `.ts` langsung tanpa langkah build: `node --env-file-if-exists=.env src/server.ts` (`whatsapp-service/package.json:5–8,19–21`). Contoh impor: `import('./whatsapp-connection.ts')` (`src/server.ts:601–602`), `import { maskPhone } from '../src/mask-phone.ts'` (`test/mask-phone.test.ts:4`).
-- Pakai union string, bukan enum: `export type ConnectionState = 'connected' | 'disconnected' | 'needs_pairing';` (`src/whatsapp-connection.ts:9`).
+- TypeScript `strict`, ESM, hanya sintaks yang dapat dihapus tipenya (tanpa `enum` dan `namespace`; `erasableSyntaxOnly`), impor relatif memakai ekstensi `.ts` (`whatsapp-service/tsconfig.json:6–9`). Node (`engines` `>=24`) menjalankan `.ts` langsung tanpa langkah build: `node --env-file-if-exists=.env src/server.ts` (`whatsapp-service/package.json:5–8,19–21`). Contoh impor: `import('./whatsapp-connection.ts')` (`src/server.ts:310–311`), `import { maskPhone } from '../src/mask-phone.ts'` (`test/mask-phone.test.ts:4`).
+- Pakai union string, bukan enum: `export type ConnectionState = 'connected' | 'disconnected' | 'needs_pairing';` (`src/whatsapp-connection.ts:11`).
 - Berkas kecil per tanggung jawab; tanpa framework: server memakai `node:http` (`src/server.ts:1–2`).
-- `async/await`; setiap `catch` mencatat error terklasifikasi (`errorClass`, `src/http-routes.ts:115–117`) dan mengembalikan respons yang jelas (`src/server.ts:307–311`); tidak ada promise yang dibiarkan tanpa penanganan (`src/server.ts:530–532` menangkap kegagalan handler dan menjawab 500).
-- Konfigurasi dari environment divalidasi saat start; service menolak start bila secret kosong atau konfigurasi tidak valid (`readConfig`, `src/server.ts:89–123`; penolakan `rejectConfig` `:565–568`).
-- Log tanpa isi OTP dan tanpa nomor lengkap: log lewat satu fungsi `consoleLog` berbentuk JSON (`whatsapp-service/src/server.ts:550–563`), dan nomor disamarkan dengan `maskPhone` (`src/mask-phone.ts:10–16`, `6281234567890` menjadi `6281****7890`). Satu fungsi log itu adalah satu-satunya pemakai `console.log` di service.
+- `async/await`; setiap `catch` mencatat error terklasifikasi (`errorClass`, `src/http-routes.ts:115–117`) dan mengembalikan respons yang jelas (contoh `catch` yang menjawab 503 `queue_unavailable`: `src/queue-routes.ts:113–127`); tidak ada promise yang dibiarkan tanpa penanganan (`src/server.ts:239–245` menangkap kegagalan handler dan menjawab 500).
+- Konfigurasi dari environment divalidasi saat start; service menolak start bila secret kosong atau konfigurasi tidak valid (`readConfig`, `src/server.ts:51–85`; penolakan `rejectConfig` `:274–277`).
+- Log tanpa isi OTP dan tanpa nomor lengkap: log lewat satu fungsi `consoleLog` berbentuk JSON (`whatsapp-service/src/server.ts:259–272`), dan nomor disamarkan dengan `maskPhone` (`src/mask-phone.ts:10–16`, `6281234567890` menjadi `6281****7890`). Satu fungsi log itu adalah satu-satunya pemakai `console.log` di service.
 - Test memakai `node:test` dan `node:assert/strict`. Awali pemanggilan `describe` dan `test` dengan `void` agar memenuhi lint promise (`whatsapp-service/test/mask-phone.test.ts:8–9`). Pemeriksaan tipe ada di §7.2. Perintah test ada di [06-testing.md](06-testing.md) §Cara menjalankan.
 - Tipe lokal `qrcode` sebatas API yang dipakai (`whatsapp-service/src/types/qrcode.d.ts:1–5`).
 - Lint tipe-aware dari `npm run check` mencakup TypeScript service (`vite.config.ts:40–55`).

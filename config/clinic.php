@@ -35,6 +35,12 @@ return [
 
     'otp_max_attempts' => 5,
 
+    // Hasil kirim OTP baru diungkap setelah sekian detik untuk semua nomor agar waktu tampil seragam (D-809).
+    'otp_delivery_reveal_seconds' => 5,
+
+    // Batas menunggu pesan OTP yang masih antre atau dicoba di layanan sebelum ditampilkan gagal (D-809).
+    'otp_delivery_wait_seconds' => 60,
+
     // Jeda kirim ulang per nomor menurut urutan permintaan yang diterima dalam satu jam; tahap terakhir berlaku seterusnya (AUTH-11, D-654).
     'otp_resend_seconds' => [30, 60, 120],
 

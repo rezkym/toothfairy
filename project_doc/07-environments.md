@@ -111,7 +111,7 @@ Berkas yang diabaikan Git (`.gitignore`): `.env`, `.env.backup`, `.env.productio
 | Proses | Perintah | Catatan |
 |---|---|---|
 | Server, queue, log, Vite, scheduler | `composer run dev` (menjalankan `php artisan dev`, `composer.json:59–62`) | `php artisan dev:list` menampilkan lima proses: `scheduler`, `server`, `queue`, `logs`, `vite` |
-| Queue | di `composer run dev`: `php artisan queue:listen --queue=otp,default --tries=1 --timeout=0` (`AppServiceProvider.php:59`). Manual: `php artisan queue:work --queue=otp,default` | antrean `otp` dibaca lebih dulu; job dapat menentukan jumlah percobaan sendiri (contoh `SendPasswordResetOtp::tries()`, `app/Jobs/SendPasswordResetOtp.php:45–48`) |
+| Queue | di `composer run dev`: `php artisan queue:listen --queue=default --tries=1 --timeout=0` (`AppServiceProvider.php:59`). Manual: `php artisan queue:work --queue=default` | OTP masuk ke antrean service WhatsApp |
 | Scheduler | di `composer run dev`: `php artisan schedule:work` (`AppServiceProvider.php:57`) | daftar tugas dan jamnya ada di `routes/console.php:14–20`; penjelasan di [02-architecture.md](02-architecture.md) §Scheduler |
 | Log langsung | proses `logs` (Pail) | hanya bila ekstensi `pcntl` dan Pail tersedia |
 | WhatsApp | `npm --prefix whatsapp-service run start` | dinyalakan manual di terminal kedua; tidak ikut `composer run dev` |
@@ -212,7 +212,7 @@ Belum ada lingkungan produksi; hosting belum dipilih ([OQ-14](09-open-items.md#o
 - Periksa [header keamanan global](04-security-privacy.md#header-keamanan-global) pada respons akhir HTTPS produksi. Middleware `SetSecurityHeaders` memasangnya di Laravel. Pastikan hosting atau perantara tidak menghapus atau menggandakannya.
 - Pengaturan aplikasi produksi: `LOG_LEVEL` diisi eksplisit (level log produksi `info`, [07-environments-env.md](07-environments-env.md) §Log); `SESSION_ENCRYPT` diaktifkan karena token reset kata sandi disimpan di sesi; `APP_KEY`, kata sandi database, dan `WHATSAPP_SERVICE_SECRET` acak khusus produksi. Seeder demo tidak berjalan di produksi (§Lokal).
 - Pengaman: `DB::prohibitDestructiveCommands` aktif hanya di production (`AppServiceProvider.php:98–100`).
-- Proses yang harus berjalan terus: queue worker `php artisan queue:work --queue=otp,default` dan scheduler `php artisan schedule:work` (contoh susunan di [07-environments-docker-staging.md](07-environments-docker-staging.md) §Container); service WhatsApp sebagai proses terpisah.
+- Proses yang harus berjalan terus: queue worker `php artisan queue:work --queue=default` dan scheduler `php artisan schedule:work` (contoh susunan di [07-environments-docker-staging.md](07-environments-docker-staging.md) §Container); service WhatsApp sebagai proses terpisah.
 - Collation database produksi tidak peka huruf besar/kecil (§Lokal, "Cek collation database").
 - Alamat penerima laporan WhatsApp `/internal/whatsapp/events` wajib tidak terjangkau dari internet dan hanya dapat dicapai service WhatsApp (jaringan internal atau aturan perantara yang menolak jalur `/internal/` dari luar, termasuk lewat `/index.php/…`). Alamat laporan (`WHATSAPP_CALLBACK_URL`) diatur sendiri di dev-staging dan produksi; contoh di staging Docker: [07-environments-docker-staging.md](07-environments-docker-staging.md) §nginx.
 

@@ -12,7 +12,7 @@ import {
 
 // Harapan dari domains/12-whatsapp-service/backend.md §1 dan spec.md §4.1: urutan
 // 404, 405, 413, 401, lalu rute; jawaban no-store; galat tanpa nilai masukan;
-// D-751: bentuk tanda tangan ditentukan rute.
+// D-751: tanda tangan mengikat metode dan jalur mentah.
 const T0 = Date.UTC(2026, 11, 18, 2, 0, 0);
 const ID = '3f2b8c1e-6d4a-4b7e-9c10-2a5d7e8f9b01';
 const MAX_BODY_BYTES = 16 * 1024;
@@ -188,38 +188,30 @@ void describe('D-196: urutan pemeriksaan untuk rute dinamis', () => {
     });
 });
 
-void describe('D-751: bentuk tanda tangan ditentukan rute', () => {
-    const OTP_REQUEST = JSON.stringify({
-        request_id: ID,
-        phone: '6281234567890',
-        message: 'Kode pemulihan 482913.',
-    });
+void describe('D-751, D-800: hanya rute bertanda tangan metode dan jalur yang tersedia', () => {
+    for (const [method, path] of [
+        ['GET', '/internal/health'],
+        ['GET', '/internal/pairing-qr'],
+        ['POST', '/internal/pairing/reset'],
+    ] as const) {
+        void test(`D-816: ${method} ${path} selalu 404 sebelum pemeriksaan tanda tangan`, async (t) => {
+            const server = await startRouteServer(t, T0, () => probeRoutes([]));
 
-    void test('empat rute lama: bentuk baru ditolak, bentuk lama tetap diterima', async (t) => {
-        const server = await startRouteServer(t, T0, () => probeRoutes([]));
+            for (const options of [
+                { signedAs: 'legacy' },
+                {},
+                { signed: false },
+            ] as const) {
+                const result = await call(server, method, path, options);
 
-        for (const [method, path, body] of [
-            ['GET', '/internal/health', undefined],
-            ['GET', '/internal/pairing-qr', undefined],
-            ['POST', '/internal/pairing/reset', ''],
-            ['POST', '/internal/messages/send-otp', OTP_REQUEST],
-        ] as const) {
-            const scoped = await call(server, method, path, { body });
-            const legacy = await call(server, method, path, {
-                body,
-                signedAs: 'legacy',
-            });
-
-            assert.deepEqual(
-                [scoped.status, scoped.text],
-                [401, '{"error_code":"invalid_signature"}'],
-                `${method} ${path} bentuk baru`,
-            );
-            assert.equal(legacy.status, 200, `${method} ${path} bentuk lama`);
-        }
-
-        assert.equal(server.sent.length, 1, 'OTP terkirim sekali');
-    });
+                assert.deepEqual(
+                    [result.status, result.text],
+                    [404, '{"error_code":"not_found"}'],
+                    JSON.stringify(options),
+                );
+            }
+        });
+    }
 
     void test('rute baru: bentuk lama, metode lain, jalur lain, atau query lain ditolak', async (t) => {
         const calls: Record<string, string>[] = [];

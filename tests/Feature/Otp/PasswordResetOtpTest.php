@@ -6,7 +6,6 @@ use App\Actions\Otp\ResetPasswordWithToken;
 use App\Actions\Otp\VerifyPasswordResetOtp;
 use App\Enums\AccountStatus;
 use App\Enums\OtpStatus;
-use App\Jobs\SendPasswordResetOtp;
 use App\Models\OtpChallenge;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -43,8 +42,13 @@ beforeEach(function () {
         'services.whatsapp.secret' => 'rahasia-uji-otp',
     ]);
     Http::preventStrayRequests();
-    $this->healthResponse = fn () => Http::response(['connection' => 'connected']);
-    Http::fake([OTP_TEST_WA_URL.'/internal/health' => fn () => ($this->healthResponse)()]);
+    $this->healthResponse = fn () => whatsappMainSessionResponse(['connection' => 'connected']);
+    // Antrean layanan (D-805, D-810): OTP masuk lewat POST /internal/messages; nomor tak terdaftar memeriksa kesiapan antrean (404 = siap).
+    Http::fake([
+        OTP_TEST_WA_URL.'/internal/sessions' => fn () => ($this->healthResponse)(),
+        OTP_TEST_WA_URL.'/internal/messages' => fn (Request $request) => whatsappEnqueueAccepted($request),
+        OTP_TEST_WA_URL.'/internal/messages/*' => fn () => whatsappMessageNotFound(),
+    ]);
     Queue::fake();
 });
 
@@ -55,10 +59,14 @@ function otpRequest(string $phone = OTP_TEST_PHONE, string $ip = '10.0.0.1'): Te
         ->post(route('password.otp.request'), ['phone' => $phone]);
 }
 
-/** @return list<SendPasswordResetOtp> */
-function otpPushedJobs(): array
+/** Kode OTP asli tiap pesan yang masuk antrean layanan, berurutan (body `POST /internal/messages`, D-805). @return list<string> */
+function otpSentCodes(): array
 {
-    return Queue::pushed(SendPasswordResetOtp::class)->all();
+    return array_map(function (array $message): string {
+        preg_match('/\b(\d{6})\b/', (string) $message['message'], $match);
+
+        return $match[1];
+    }, whatsappEnqueuedMessages());
 }
 
 it('AUTH-10: GET /forgot-password menampilkan halaman auth/forgot-password untuk tamu', function () {
@@ -98,7 +106,8 @@ it('domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP, 04-security-pri
             ->component('auth/verify-otp', false)
             ->where('maskedPhone', OTP_TEST_MASKED_PHONE)
             ->where('resendAfterSeconds', config('clinic.otp_resend_seconds')[0])
-            ->hasFlash('toast', ['type' => 'info', 'message' => OTP_TEST_NEUTRAL_MESSAGE])
+            // Tanpa toast: teks netral tampil di halaman Verifikasi kode setelah hasil kiriman ada (keputusan user B2, domains/01-auth-account/ui.md §4, D-814).
+            ->missingFlash('toast')
             ->missingFlash('deliveryProblem'));
 })->with(['terdaftar', 'tidak terdaftar', 'nonaktif']);
 
@@ -118,7 +127,7 @@ it('AUTH-11, DL-34: nomor terdaftar mendapat challenge pending 6 digit yang hany
     otpRequest('+62 812 3456 7890');
 
     $challenge = OtpChallenge::query()->sole();
-    $job = otpPushedJobs()[0];
+    $otp = otpSentCodes()[0];
 
     expect($challenge->user_id)->toBe($user->id)
         ->and($challenge->phone)->toBe(OTP_TEST_PHONE)
@@ -127,9 +136,9 @@ it('AUTH-11, DL-34: nomor terdaftar mendapat challenge pending 6 digit yang hany
         ->and($challenge->expires_at->equalTo(now()->addMinutes(config('clinic.otp_valid_minutes'))))->toBeTrue()
         ->and($challenge->verified_at)->toBeNull()
         ->and($challenge->reset_token_hash)->toBeNull()
-        ->and($job->otp)->toMatch('/^\d{6}$/')
-        ->and($challenge->otp_hash)->not->toBe($job->otp)
-        ->and(Hash::check($job->otp, $challenge->otp_hash))->toBeTrue();
+        ->and($otp)->toMatch('/^\d{6}$/')
+        ->and($challenge->otp_hash)->not->toBe($otp)
+        ->and(Hash::check($otp, $challenge->otp_hash))->toBeTrue();
 });
 
 it('DL-34: kode OTP selalu 6 digit termasuk nol di depan', function () {
@@ -137,10 +146,10 @@ it('DL-34: kode OTP selalu 6 digit termasuk nol di depan', function () {
     $action = app(RequestPasswordResetOtp::class);
 
     for ($index = 0; $index < 150; $index++) {
-        $action->handle(OTP_TEST_PHONE);
+        $action->handle(OTP_TEST_PHONE, (string) Str::uuid());
     }
 
-    $codes = collect(otpPushedJobs())->map(fn (SendPasswordResetOtp $job): string => $job->otp);
+    $codes = collect(otpSentCodes());
 
     expect($codes)->toHaveCount(150)
         ->and($codes->every(fn (string $code): bool => preg_match('/^\d{6}$/', $code) === 1))->toBeTrue()
@@ -148,15 +157,19 @@ it('DL-34: kode OTP selalu 6 digit termasuk nol di depan', function () {
         ->and(OtpChallenge::query()->where('user_id', $user->id)->count())->toBe(150);
 });
 
-it('OPS-03, DL-28: job dikirim ke queue otp membawa ID challenge dan request_id UUID', function () {
+it('OPS-03, DL-28, domains/12-whatsapp-service/spec.md §4.11, D-570, D-805: OTP masuk antrean layanan tepat sekali dengan request_id UUID yang sama dengan sesi, dari nomor utama, tanpa job', function () {
     User::factory()->create(['phone' => OTP_TEST_PHONE]);
 
     otpRequest();
 
-    $challenge = OtpChallenge::query()->sole();
-    Queue::assertPushedOn('otp', SendPasswordResetOtp::class, fn (SendPasswordResetOtp $job): bool => $job->otpChallengeId === $challenge->id
-        && Str::isUuid($job->requestId));
-    Queue::assertPushed(SendPasswordResetOtp::class, 1);
+    $messages = whatsappEnqueuedMessages();
+    expect(OtpChallenge::query()->count())->toBe(1)
+        ->and($messages)->toHaveCount(1)
+        ->and(Str::isUuid($messages[0]['request_id']))->toBeTrue()
+        ->and($messages[0]['request_id'])->toBe(session('password_reset.request_id'))
+        ->and($messages[0]['sender'])->toBe('main')
+        ->and($messages[0]['kind'])->toBe('otp');
+    Queue::assertNothingPushed();
 });
 
 it('domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP: nomor tidak terdaftar atau akun nonaktif tidak membuat challenge atau job', function (bool $inactive) {
@@ -205,7 +218,7 @@ it('04-security-privacy.md §Privasi (OTP): kode OTP asli tidak ada di database,
 
     $response = otpRequest();
     $page = $this->get($response->headers->get('Location'));
-    $otp = otpPushedJobs()[0]->otp;
+    $otp = otpSentCodes()[0];
 
     $stored = [
         'otp_challenges' => DB::table('otp_challenges')->get()->toJson(),
@@ -228,7 +241,8 @@ it('04-security-privacy.md §Audit: audit auth hanya untuk nomor terdaftar dan a
     otpRequest('081299990000', '10.0.0.9');
 
     $activity = Activity::query()->sole();
-    $job = otpPushedJobs()[0];
+    $otp = otpSentCodes()[0];
+    $requestId = whatsappEnqueuedMessages()[0]['request_id'];
 
     expect($activity->log_name)->toBe('auth')
         ->and($activity->description)->toBe('request_password_reset_otp')
@@ -240,7 +254,7 @@ it('04-security-privacy.md §Audit: audit auth hanya untuk nomor terdaftar dan a
             'result' => 'requested',
             'method' => 'whatsapp_otp',
         ])
-        ->and($activity->toJson())->not->toContain(OTP_TEST_PHONE, $job->otp, $job->requestId, '10.0.0.1');
+        ->and($activity->toJson())->not->toContain(OTP_TEST_PHONE, $otp, $requestId, '10.0.0.1');
 });
 
 it('AUTH-11, TC-33: kirim ulang sebelum 30 detik ditolak dengan sisa detik, tanpa challenge atau job baru', function () {
@@ -252,8 +266,8 @@ it('AUTH-11, TC-33: kirim ulang sebelum 30 detik ditolak dengan sisa detik, tanp
         ->assertRedirect(route('password.request'))
         ->assertSessionHasErrors(['throttle' => 'Kirim ulang kode tersedia dalam 13 detik.']);
 
-    expect(OtpChallenge::query()->count())->toBe(1);
-    Queue::assertPushed(SendPasswordResetOtp::class, 1);
+    expect(OtpChallenge::query()->count())->toBe(1)
+        ->and(whatsappEnqueuedMessages())->toHaveCount(1);
 });
 
 it('AUTH-11, TC-33: jeda 30 detik berlaku sama untuk nomor tidak terdaftar (tidak membocorkan akun)', function () {
@@ -427,8 +441,8 @@ it('OPS-08, D-199: layanan WhatsApp bermasalah → tanpa challenge/job, kembali 
         User::factory()->create(['phone' => OTP_TEST_PHONE]);
     }
     match ($scenario) {
-        'disconnected' => $this->healthResponse = fn () => Http::response(['connection' => 'disconnected']),
-        'needs_pairing' => $this->healthResponse = fn () => Http::response(['connection' => 'needs_pairing']),
+        'disconnected' => $this->healthResponse = fn () => whatsappMainSessionResponse(['connection' => 'disconnected']),
+        'needs_pairing' => $this->healthResponse = fn () => whatsappMainSessionResponse(['connection' => 'needs_pairing']),
         'tidak terjangkau' => $this->healthResponse = fn () => Http::failedConnection(),
         'signature ditolak' => $this->healthResponse = fn () => Http::response(['error_code' => 'invalid_signature'], 401),
         'belum dikonfigurasi' => config(['services.whatsapp.secret' => '']),
@@ -453,15 +467,47 @@ it('OPS-08, D-199: layanan WhatsApp bermasalah → tanpa challenge/job, kembali 
     'belum dikonfigurasi' => ['belum dikonfigurasi', true],
 ]);
 
-it('OPS-08: layanan sehat → tanpa flash deliveryProblem dan health dicek tepat sekali per permintaan', function () {
-    User::factory()->create(['phone' => OTP_TEST_PHONE]);
+it('OPS-08, D-810: layanan sehat → cek awal tepat sekali per permintaan, ditambah satu panggilan antrean menurut jenis nomor', function (bool $registered) {
+    if ($registered) {
+        User::factory()->create(['phone' => OTP_TEST_PHONE]);
+    }
 
     otpRequest();
 
-    Http::assertSentCount(1);
-    Http::assertSent(fn (Request $request): bool => $request->method() === 'GET'
-        && $request->url() === OTP_TEST_WA_URL.'/internal/health');
+    $sessions = Http::recorded(fn (Request $request): bool => $request->method() === 'GET'
+        && $request->url() === OTP_TEST_WA_URL.'/internal/sessions');
+    expect($sessions)->toHaveCount(1)
+        // Terdaftar: satu POST antrean; tak terdaftar: satu GET status untuk request_id sendiri (waktu seragam, D-810).
+        ->and(whatsappEnqueuedMessages())->toHaveCount($registered ? 1 : 0)
+        ->and(whatsappStatusRequestIds())->toBe($registered ? [] : [session('password_reset.request_id')]);
+    Http::assertSentCount(2);
+})->with(['terdaftar' => true, 'tidak terdaftar' => false]);
+
+it('AUTH-11, domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP: limiter berjalan sebelum cek awal; permintaan yang ditolak jeda tidak menghubungi layanan dan tidak mengubah sesi', function () {
+    User::factory()->create(['phone' => OTP_TEST_PHONE]);
+    otpRequest();
+    $session = session('password_reset');
+    $sentBefore = Http::recorded()->count();
+    $this->travel(10)->seconds();
+
+    otpRequest()->assertSessionHasErrors('throttle');
+
+    expect(Http::recorded()->count())->toBe($sentBefore)
+        ->and(session('password_reset'))->toBe($session);
 });
+
+it('OPS-08, D-199: gagal cek awal tidak memanggil antrean layanan dan tidak menulis sesi pemulihan', function (bool $registered) {
+    if ($registered) {
+        User::factory()->create(['phone' => OTP_TEST_PHONE]);
+    }
+    $this->healthResponse = fn () => whatsappMainSessionResponse(['connection' => 'disconnected']);
+
+    otpRequest()->assertRedirect(route('password.request'));
+
+    expect(whatsappEnqueuedMessages())->toBe([])
+        ->and(whatsappStatusRequestIds())->toBe([])
+        ->and(session()->has('password_reset'))->toBeFalse();
+})->with(['terdaftar' => true, 'tidak terdaftar' => false]);
 
 it('AUTH-10, D-199, D-655: halaman verify-otp hanya berisi maskedPhone dan resendAfterSeconds dari limiter, sama untuk nomor tak terdaftar', function () {
     otpRequest();
@@ -509,7 +555,7 @@ it('AUTH-11, D-655, T9: resendAfterSeconds di verify-otp adalah sisa jeda tahap 
 it('AUTH-11, D-655, T10: resendAfterSeconds mengikuti limiter walau permintaan terakhir gagal cek awal dan sesi masih dari permintaan sebelumnya', function () {
     otpRequest()->assertSessionHasNoErrors();
     $this->travel(31)->seconds();
-    $this->healthResponse = fn () => Http::response(['connection' => 'disconnected']);
+    $this->healthResponse = fn () => whatsappMainSessionResponse(['connection' => 'disconnected']);
 
     // Lolos limiter (diterima kedua, jeda 60 detik) tetapi gagal cek awal: sesi tidak berubah, jeda tetap berlaku.
     otpRequest()->assertRedirect(route('password.request'));
@@ -550,7 +596,7 @@ function otpStartedFlow(bool $temporaryAccount = false): array
     $user = $factory->create(['phone' => OTP_TEST_PHONE]);
     otpRequest();
 
-    return [$user, otpPushedJobs()[0]->otp];
+    return [$user, otpSentCodes()[0]];
 }
 
 function otpVerify(string $code): TestResponse
@@ -798,7 +844,7 @@ it('D-200 (keputusan user): sisa percobaan dan alert terkunci/kedaluwarsa netral
         User::factory()->create(['phone' => OTP_TEST_PHONE, 'account_status' => $scenario === 'nonaktif' ? AccountStatus::Inactive : AccountStatus::Active]);
     }
     otpRequest();
-    $otp = $scenario === 'terdaftar' ? otpPushedJobs()[0]->otp : '123456';
+    $otp = $scenario === 'terdaftar' ? otpSentCodes()[0] : '123456';
 
     $this->get(route('password.otp.verify'))->assertInertia(fn (Assert $page) => $page
         ->where('remainingAttempts', 5)->where('codeExpired', false));

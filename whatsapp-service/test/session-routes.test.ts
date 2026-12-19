@@ -325,25 +325,29 @@ void describe('domains/12-whatsapp-service/spec.md §4.10: kunci sesi tidak sah'
 });
 
 void describe('D-751, Contoh A: tanda tangan satu perintah tidak berlaku di perintah lain', () => {
-    void test('tanda tangan GET /internal/health ditolak di keempat rute sesi; sesi tetap utuh', async (t) => {
+    void test('tanda tangan perintah lain ditolak di keempat rute sesi dan sesi tetap utuh', async (t) => {
         const h = await start(t);
         const timestamp = String(Math.floor(T0 / 1000));
-        // Rute health masih rute lama: tanda tangannya bentuk lama atas body kosong.
-        const signature = signRequest(timestamp, Buffer.alloc(0), 'legacy');
-        const stolen = { timestamp, signature };
+        const list = '/internal/sessions';
+        const qr = '/internal/sessions/main/pairing-qr';
 
-        assert.equal(
-            (await call(h.server, 'GET', '/internal/health', stolen)).status,
-            200,
-            'pembanding: sah di rute health',
-        );
-
-        for (const [method, path] of [
-            ['DELETE', '/internal/sessions/main'],
-            ['POST', '/internal/sessions/main/reset'],
-            ['GET', '/internal/sessions'],
-            ['GET', '/internal/sessions/main/pairing-qr'],
+        for (const [source, method, path] of [
+            [list, 'DELETE', '/internal/sessions/main'],
+            [list, 'POST', '/internal/sessions/main/reset'],
+            [qr, 'GET', list],
+            [list, 'GET', qr],
         ] as const) {
+            const signature = signRequest(timestamp, Buffer.alloc(0), {
+                method: 'GET',
+                path: source,
+            });
+            const stolen = { timestamp, signature };
+
+            assert.equal(
+                (await call(h.server, 'GET', source, stolen)).status,
+                200,
+                `pembanding: sah di ${source}`,
+            );
             const response = await call(h.server, method, path, stolen);
 
             assert.deepEqual(
@@ -371,7 +375,11 @@ void describe('D-751, Contoh A: tanda tangan satu perintah tidak berlaku di peri
                 signedAs: 'legacy',
             });
 
-            assert.equal(response.status, 401, `${method} ${path}`);
+            assert.deepEqual(
+                [response.status, response.text],
+                [401, '{"error_code":"invalid_signature"}'],
+                `${method} ${path}`,
+            );
         }
 
         assert.deepEqual(h.commands, []);
