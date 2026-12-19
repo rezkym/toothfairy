@@ -265,6 +265,8 @@ it('PK-17a, D-114, B2: tautan telepon dapat dicapai dengan Tab dan cincin fokusn
 it('T2-t, 12-whatsapp-service/spec.md §4.11 butir 4–5, keputusan user 18 Des 2026 (B2), D-814, D-114, NFR-01: hasil kirim tampil tanpa muat ulang dari sedang mengirim ke teks netral, dan keadaan gagal memberi tautan telepon yang dicapai dengan Tab, di 390/768/1440', function () {
     User::factory()->create(['phone' => '6281234567890']);
     SystemSetting::factory()->create(['key' => SystemSettingKey::HelpContactPhone->value, 'value' => FORGOT_FLOW_HELP_PHONE]);
+    // Dua permintaan kode tiap lebar (terkirim, lalu gagal sesudah hasil beku dihapus permintaan baru, D-820) melebihi batas per jam bawaan.
+    config(['clinic.otp_requests_per_hour' => 10]);
     $page = visit('/forgot-password')->assertNoJavaScriptErrors();
 
     foreach ([390, 768, 1440] as $width) {
@@ -286,8 +288,18 @@ it('T2-t, 12-whatsapp-service/spec.md §4.11 butir 4–5, keputusan user 18 Des 
             ->assertNoJavaScriptErrors();
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("verify-otp terkirim lebar {$width}");
 
+        // D-820: hasil terkirim yang sudah pasti dikunci di sesi, jadi muat ulang tidak berubah walau jawaban layanan menjadi gagal.
         $this->statusDefault = 'failed';
         $page->refresh()
+            ->assertSeeIn('[data-test="otp-delivery"]', 'Jika nomor terdaftar, kode dikirim lewat WhatsApp.')
+            ->assertDontSee('Sistem gagal mengirim Kode OTP.');
+
+        // Permintaan kode baru menghapus hasil beku dan dinilai lagi (D-820).
+        $this->travel(config('clinic.otp_resend_seconds')[2] + 1)->seconds();
+        $page->navigate('/forgot-password')
+            ->fill('phone', '0812 3456 7890')
+            ->press('@request-otp-button')
+            ->assertPathIs('/verify-otp')
             ->assertSeeIn('[data-slot="alert"][data-variant="warning"]', 'Sistem gagal mengirim Kode OTP. Hubungi bantuan klinik: '.FORGOT_FLOW_HELP_PHONE.'.')
             ->assertPresent('#code')
             ->assertNoJavaScriptErrors();

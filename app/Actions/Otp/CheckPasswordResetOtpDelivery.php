@@ -10,10 +10,12 @@ use App\Integrations\WhatsappServiceClient;
 use App\Integrations\WhatsappServiceUnavailable;
 
 /**
- * Hasil kirim Kode OTP yang ditampilkan di halaman Verifikasi kode (domains/12-whatsapp-service/spec.md §4.11 butir 4–6, D-809, D-817, D-819):
- * satu penilaian untuk props awal halaman dan rute cek berkala, sehingga muat ulang memberi hasil yang sama. Hanya membaca.
+ * Hasil kirim Kode OTP yang ditampilkan di halaman Verifikasi kode (domains/12-whatsapp-service/spec.md §4.11 butir 4–6, D-809, D-817, D-819, D-820):
+ * satu penilaian untuk props awal halaman dan rute cek berkala, sehingga muat ulang memberi hasil yang sama. Hanya membaca; hasil yang sudah
+ * pasti (terkirim atau gagal) dikunci pemanggil di sesi dan diberikan kembali ke sini sebagai `$frozenResult` (`PasswordResetOtpDeliverySession`).
  * Sesudah jeda ungkap, nomor terdaftar (sesi `sending`) dan tak terdaftar (sesi `sent`) menjalankan dua panggilan yang sama dengan
- * urutan yang sama (status `request_id`, lalu status nomor utama) supaya waktu jawabannya tidak membedakan keduanya.
+ * urutan yang sama (status `request_id`, lalu status nomor utama), juga bila hasil sudah beku (jawabannya diabaikan), supaya jumlah dan
+ * waktu jawabannya tidak membedakan keduanya saat salah satunya membeku lebih lambat.
  */
 class CheckPasswordResetOtpDelivery
 {
@@ -21,7 +23,7 @@ class CheckPasswordResetOtpDelivery
         private readonly WhatsappServiceClient $whatsappServiceClient,
     ) {}
 
-    public function handle(string $requestId, OtpDeliveryState $delivery, int $requestedAt): OtpDeliveryState
+    public function handle(string $requestId, OtpDeliveryState $delivery, int $requestedAt, ?OtpDeliveryState $frozenResult = null): OtpDeliveryState
     {
         $elapsedSeconds = now()->getTimestamp() - $requestedAt;
 
@@ -51,6 +53,11 @@ class CheckPasswordResetOtpDelivery
         }
 
         $mainSession = $this->mainSessionState();
+
+        // Hasil yang sudah pasti tidak dinilai ulang (D-820); dua panggilan di atas tetap dijalankan agar jumlahnya sama untuk semua nomor.
+        if ($frozenResult !== null) {
+            return $frozenResult;
+        }
 
         return $delivery === OtpDeliveryState::Sending
             ? $this->registered($queueAnswered, $messageStatus, $waiting)
