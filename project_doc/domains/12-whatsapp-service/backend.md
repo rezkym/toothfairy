@@ -245,7 +245,7 @@ Tindakan baru (nama kelas `[VERIFIKASI saat tiket]`):
 
   `{branch}` memakai pengikatan model `Branch`: id yang tidak ada = 404 sebelum Policy. Admin tanpa cabang ditolak 403 oleh `Gate::before` ([02-access-organization](../02-access-organization/spec.md)). Setiap penolakan terjadi sebelum service dihubungi dan sebelum audit. Superadmin tanpa izin `whatsapp.manage` tidak mendapat bypass peran. Role Admin tidak memegang `whatsapp.manage`. Model hak akses: [02-access-organization](../02-access-organization/spec.md).
 - Service tidak mengenal pengguna; satu-satunya otorisasi adalah HMAC. Penerima laporan di Laravel juga tanpa pengguna: rute `internal.whatsapp.events` tanpa login dan tanpa Policy, dijaga hanya oleh tanda tangan HMAC dan jangkauan jaringan (§1 A).
-- Pembacaan status dan QR tidak diaudit; sambung ulang (`reset_whatsapp_pairing`), hubungkan (`connect_whatsapp_session`), dan hapus sesi (`delete_whatsapp_session`) diaudit di kelompok `whatsapp`, juga bila gagal, dengan properti `session`, `result`, `device_unlinked`, `error_code` saja ([10-reports-audit](../10-reports-audit/spec.md) §4.6).
+- Pembacaan status dan antrean tidak diaudit; membuka kode QR sesi yang perlu scan QR (`open_whatsapp_qr`, hanya bila aplikasi benar-benar meminta QR ke layanan; `result` `success`, `unavailable`, atau `failed`), sambung ulang (`reset_whatsapp_pairing`), hubungkan (`connect_whatsapp_session`), dan hapus sesi (`delete_whatsapp_session`) diaudit di kelompok `whatsapp`, juga bila gagal, dengan properti `session`, `result`, `device_unlinked`, `error_code` saja ([10-reports-audit](../10-reports-audit/spec.md) §4.6).
 
 **B. Rancangan disetujui**
 - Policy untuk antrean pesan mengikuti tabel hak di [spec.md](spec.md) §2: antrean OTP tidak terlihat dan tidak dapat diubah Admin cabang (disaring di server, bukan di UI). Hak per nomor (nomor utama dan nomor cabang) sudah berlaku (A).
@@ -271,11 +271,12 @@ Bentuk respons service dan hasil klien (kontrak data; props halaman `admin/whats
 
 **`WhatsappDeliveryAttemptResource`** (`app/Http/Resources/WhatsappDeliveryAttemptResource.php`; baris tabel pengiriman di `admin/whatsapp`; whitelist): `id`, `attempted_at` (ISO), `phone_masked` (`destination_masked`; baris lama tanpa kolom itu: `PhoneNumber::mask` dari `otp_challenges.phone`; bentuk `0812••••1111`), `attempt_number`, `delivery_state`, `delivery_state_label`, `error_code`. Tidak memuat `request_id`, `otp_challenge_id`, OTP, hash, pesan, atau nomor penuh. Pemanggil wajib memuat relasi `otpChallenge` untuk baris lama. Daftar hanya memuat baris `kind = otp`.
 
-**Baris tabel nomor** (`app/Support/WhatsappNumberRows.php:28-45`, prop `numbers` di `admin/whatsapp`; daftar urut, bukan Resource karena barisnya gabungan cabang, sesi service, dan hitungan). Whitelist persis, urutan kunci tetap:
+**Baris tabel nomor** (`app/Support/WhatsappNumberRows.php:28-45,48-61`, prop `numbers` di `admin/whatsapp`; daftar urut, bukan Resource karena barisnya gabungan cabang, sesi service, dan hitungan). Whitelist persis (9 kunci), urutan kunci tetap:
 
 | Kunci | Isi |
 |---|---|
 | `session` | `main` atau `branch:<id>` |
+| `name` | nama cabang persis, atau "Nomor utama (OTP)" (`lang/id/whatsapp.php` `main_number_label`) untuk nomor utama; label tampilan berasal dari server |
 | `branch` | `{ id, name }` atau `null` untuk nomor utama |
 | `phone_masked` | nomor akun tersamar `0813••••1111` (`PhoneNumber::mask`); `null` bila akun tidak diketahui atau cabang belum diatur |
 | `account_name` | nama akun atau `null` |
@@ -286,7 +287,7 @@ Bentuk respons service dan hasil klien (kontrak data; props halaman `admin/whats
 
 Urutan dan lingkup baris, serta `numbers = null` saat service tidak terjangkau: [spec.md](spec.md) §7 (D-886, D-887). Tanpa nomor penuh, QR, atau data pasien.
 
-**Prop `pairing`** (halaman QR `GET main/qr` dan `GET branches/{branch}/qr`, `WhatsappConnectionController.php:44-47`): `{ session, name, state, qr }` dan `null` pada `admin.whatsapp.show`. `name` = nama cabang atau "Nomor utama (OTP)"; `state` = nilai `state` baris di atas, atau `null` bila daftar sesi tidak terbaca; `qr` hanya saat `needs_pairing` (data URL PNG; QR hanya diminta ke service bila perlu) dan `null` bila gagal diambil (`serviceError` terisi). Halaman memakai `Cache-Control: no-store`.
+**Prop `pairing`** (halaman QR `GET main/qr` dan `GET branches/{branch}/qr`, `WhatsappConnectionController.php:47-50`): `{ session, name, state, qr }` dan `null` pada `admin.whatsapp.show`. `name` = nama cabang atau "Nomor utama (OTP)"; `state` = nilai `state` baris di atas, atau `null` bila daftar sesi tidak terbaca; `qr` hanya saat `needs_pairing` (data URL PNG; QR hanya diminta ke service bila perlu) dan `null` bila gagal diambil (`serviceError` terisi). Halaman memakai `Cache-Control: no-store`.
 
 **Prop lama halaman** (`connection`, `qr`, `account`, `summary`, `deliveryFailures`, `deliveries`: data nomor utama dan OTP) hanya dikirim untuk Superadmin; Admin cabang menerimanya `null` dan daftar pengiriman tidak dibaca (D-889; props lengkap: [11-admin-settings](../11-admin-settings/backend.md) §5).
 

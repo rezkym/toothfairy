@@ -121,7 +121,7 @@ Pemeriksaan tampilan dikerjakan sesuai [ui.md §6](ui.md#6-responsif-3907681440)
 
 ## 3. Pola khusus domain ini
 
-1. **Katalog IDOR (TC-36):** `Feature/Access/IdorTest` memakai dataset yang memuat semua route berparameter aplikasi, termasuk milik domain lain. Route baru berparameter wajib ditambahkan ke dataset; domain lain menaut ke katalog ini, bukan menyalin.
+1. **Katalog IDOR (TC-36):** `Feature/Access/IdorTest` memakai dataset yang memuat semua route berparameter aplikasi, termasuk milik domain lain. Route baru berparameter wajib ditambahkan ke dataset; domain lain menaut ke katalog ini, bukan menyalin. Termasuk empat rute WhatsApp cabang (`admin.whatsapp.branches.qr`, `.connect`, `.reset`, `.destroy`): dataset `route WhatsApp cabang berparameter`, Admin cabang lain dan ID hilang 404 tanpa nama cabang, panggilan layanan, atau audit.
 2. **Uji keyboard menu "Ubah cabang praktik":** tidak boleh bergantung pada dua ketikan dalam satu detik; setiap langkah menunggu keadaan menu, bukan jeda waktu.
 3. **Redirect setelah cabut penugasan:** `AssistantRevokeRedirectQueryTest` memastikan redirect mempertahankan kunci query daftar putih (daftar asisten) dan membuang yang lain.
 4. **Tata letak 1600px:** `StaffAssistantsLayoutTest` memeriksa dua kolom berdampingan di lebar besar, ambang 560px, dan segmen di 390px.
