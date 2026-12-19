@@ -82,15 +82,16 @@ it('D-881, D-882: GET branches/3/qr saat perlu scan QR — prop pairing, permint
     Http::assertSent(fn (Request $request) => $request->method() === 'GET'
         && $request->url() === WSC_URL.'/internal/sessions/branch%3A3/pairing-qr'
         && $request->header('X-Signature') === [WhatsappSignature::compute(WSC_SECRET, (string) now()->getTimestamp(), 'GET', '/internal/sessions/branch%3A3/pairing-qr', '')]);
-    $this->assertDatabaseCount('activity_log', 0);
+    expect(wscAudit()['properties'])->toEqual(['session' => 'branch:3', 'result' => 'success', 'device_unlinked' => null, 'error_code' => null]);
 });
 
-it('D-881: GET branches/5/qr saat tersambung — qr null, state connected, layanan QR tidak dipanggil', function () {
+it('D-881: GET branches/5/qr saat tersambung — qr null, state connected, layanan QR tidak dipanggil, tanpa audit', function () {
     wscFake();
 
     $this->actingAs($this->superadmin)->get(route('admin.whatsapp.branches.qr', $this->bukittinggi))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('pairing', ['session' => 'branch:5', 'name' => 'Cabang Bukittinggi', 'state' => 'connected', 'qr' => null]));
     expect(wscRequests('GET', '/internal/sessions/branch%3A5/pairing-qr'))->toBe(0);
+    $this->assertDatabaseCount('activity_log', 0);
 });
 
 it('D-881, D-569: GET branches/7/qr saat cabang belum diatur — state not_configured, qr null, QR tidak diminta', function () {
@@ -99,6 +100,7 @@ it('D-881, D-569: GET branches/7/qr saat cabang belum diatur — state not_confi
     $this->actingAs($this->superadmin)->get(route('admin.whatsapp.branches.qr', $this->solok))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('pairing', ['session' => 'branch:7', 'name' => 'Cabang Solok', 'state' => 'not_configured', 'qr' => null]));
     expect(wscRequests('GET', '/internal/sessions/branch%3A7/pairing-qr'))->toBe(0);
+    $this->assertDatabaseCount('activity_log', 0);
 });
 
 it('D-881: GET main/qr — pairing.session main dan nama Nomor utama (OTP)', function () {
@@ -106,6 +108,8 @@ it('D-881: GET main/qr — pairing.session main dan nama Nomor utama (OTP)', fun
 
     $this->actingAs($this->superadmin)->get(route('admin.whatsapp.main.qr'))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('pairing', ['session' => 'main', 'name' => 'Nomor utama (OTP)', 'state' => 'needs_pairing', 'qr' => WSC_QR]));
+    expect(wscRequests('GET', '/internal/sessions/main/pairing-qr'))->toBe(1);
+    expect(wscAudit()['properties'])->toEqual(['session' => 'main', 'result' => 'success', 'device_unlinked' => null, 'error_code' => null]);
 });
 
 it('D-881, D-887: QR gagal diambil — halaman 200, qr null, serviceError terisi', function (array|string $qrAnswer, string $code) {
@@ -118,11 +122,66 @@ it('D-881, D-887: QR gagal diambil — halaman 200, qr null, serviceError terisi
     'gagal koneksi' => ['gagal_koneksi', 'connection_failed'],
 ]);
 
+it('D-481: membuka QR cabang dicatat open_whatsapp_qr — QR diterima = success, layanan menjawab QR null = unavailable', function (array $answer, string $result) {
+    wscFake([WSC_URL.'/internal/sessions/branch%3A3/pairing-qr' => Http::response($answer)]);
+
+    $this->actingAs($this->adminPadang)->get(route('admin.whatsapp.branches.qr', $this->padang))->assertOk();
+
+    $audit = wscAudit();
+    expect($audit['description'])->toBe('open_whatsapp_qr')
+        ->and($audit['causer_id'])->toBe($this->adminPadang->id)
+        ->and($audit['properties'])->toEqual(['session' => 'branch:3', 'result' => $result, 'device_unlinked' => null, 'error_code' => null]);
+})->with([
+    'QR diterima' => [['qr' => WSC_QR], 'success'],
+    'QR belum siap' => [['qr' => null], 'unavailable'],
+]);
+
+it('D-481: QR galat di layanan — open_whatsapp_qr failed berisi error_code, halaman tetap 200 dengan serviceError', function (array|string $answer, string $code) {
+    wscFake([WSC_URL.'/internal/sessions/branch%3A3/pairing-qr' => $answer === 'gagal_koneksi' ? Http::failedConnection() : Http::response($answer[1], $answer[0])]);
+
+    $this->actingAs($this->adminPadang)->get(route('admin.whatsapp.branches.qr', $this->padang))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('serviceError.code', $code));
+
+    $audit = wscAudit();
+    expect($audit['description'])->toBe('open_whatsapp_qr')
+        ->and($audit['properties'])->toEqual(['session' => 'branch:3', 'result' => 'failed', 'device_unlinked' => null, 'error_code' => $code]);
+})->with([
+    'qr_render_failed' => [[500, ['error_code' => 'qr_render_failed']], 'unexpected_response'],
+    'gagal koneksi' => ['gagal_koneksi', 'connection_failed'],
+]);
+
+it('D-481: Superadmin melihat open_whatsapp_qr di Audit log dengan label Buka kode QR WhatsApp', function () {
+    wscFake([WSC_URL.'/internal/sessions/branch%3A3/pairing-qr' => Http::response(['qr' => WSC_QR])]);
+    $this->actingAs($this->adminPadang)->get(route('admin.whatsapp.branches.qr', $this->padang))->assertOk();
+
+    $props = json_encode($this->actingAs($this->superadmin)->get('/admin/audit-log')->assertOk()->viewData('page')['props'], JSON_THROW_ON_ERROR);
+
+    expect($props)->toContain('open_whatsapp_qr')->toContain('Buka kode QR WhatsApp');
+});
+
+it('D-481: setiap pembukaan QR yang meminta QR ke layanan dicatat satu audit', function () {
+    wscFake([WSC_URL.'/internal/sessions/branch%3A3/pairing-qr' => Http::response(['qr' => WSC_QR])]);
+
+    $this->actingAs($this->adminPadang)->get(route('admin.whatsapp.branches.qr', $this->padang))->assertOk();
+    $this->get(route('admin.whatsapp.branches.qr', $this->padang))->assertOk();
+
+    expect(Activity::query()->where('description', 'open_whatsapp_qr')->count())->toBe(2)->and(wscRequests('GET', '/internal/sessions/branch%3A3/pairing-qr'))->toBe(2);
+});
+
+it('D-481: halaman status tanpa membuka rute QR tidak menulis audit walau nomor utama perlu scan QR', function () {
+    wscFake([WSC_URL.'/internal/sessions/main/pairing-qr' => Http::response(['qr' => WSC_QR])], [wscSession('main', 'needs_pairing'), wscSession('branch:3', 'connected')]);
+
+    $this->actingAs($this->superadmin)->get('/admin/whatsapp')->assertOk();
+
+    $this->assertDatabaseCount('activity_log', 0);
+});
+
 it('D-887: daftar sesi tidak terjangkau saat membuka QR — halaman 200, qr null, serviceError terisi', function () {
     Http::fake([WSC_URL.'/internal/sessions' => Http::failedConnection()]);
 
     $this->actingAs($this->adminPadang)->get(route('admin.whatsapp.branches.qr', $this->padang))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('pairing.qr', null)->where('serviceError.code', 'connection_failed'));
+    $this->assertDatabaseCount('activity_log', 0);
 });
 
 it('D-885: reset cabang — toast menurut device_unlinked, redirect ke QR cabang, audit dengan properti persis', function (bool $unlinked, string $type, string $message) {
@@ -265,17 +324,37 @@ it('D-885, 04-security-privacy.md §Audit: audit tidak memuat QR, nomor (lengkap
     'secret' => [WSC_SECRET],
 ]);
 
+it('D-481, 04-security-privacy.md §Audit: audit open_whatsapp_qr tidak memuat QR, nomor, URL layanan, atau secret', function (string $forbidden) {
+    wscFake([WSC_URL.'/internal/sessions/branch%3A3/pairing-qr' => Http::response(['qr' => WSC_QR])]);
+
+    $this->actingAs($this->adminPadang)->get(route('admin.whatsapp.branches.qr', $this->padang))->assertOk();
+
+    expect(json_encode(Activity::query()->sole()->toArray(), JSON_THROW_ON_ERROR))->not->toContain($forbidden);
+})->with([
+    'QR' => [WSC_QR],
+    'awal data URL' => ['data:image'],
+    'nomor lengkap' => [WSC_PHONE],
+    'nomor lokal' => ['081300001111'],
+    'nomor tersamar' => ['0813••••1111'],
+    'host layanan' => ['whatsapp.test'],
+    'secret' => [WSC_SECRET],
+]);
+
 it('OQ-123, D-885: aksi WhatsApp tidak muncul di Audit log Admin cabang', function () {
     wscFake([WSC_URL.'/internal/sessions/branch%3A3/reset' => Http::response(['key' => 'branch:3', 'connection' => 'needs_pairing', 'device_unlinked' => true])]);
     $this->actingAs($this->adminPadang)->post(route('admin.whatsapp.branches.reset', $this->padang));
     wscFake([WSC_URL.'/internal/sessions/branch%3A5' => Http::response(['key' => 'branch:5', 'device_unlinked' => true])]);
     $this->actingAs($this->superadmin)->delete(route('admin.whatsapp.branches.destroy', $this->bukittinggi));
+    wscFake([WSC_URL.'/internal/sessions/branch%3A3/pairing-qr' => Http::response(['qr' => WSC_QR])]);
+    $this->actingAs($this->superadmin)->get(route('admin.whatsapp.branches.qr', $this->padang));
 
     $page = json_encode($this->actingAs($this->adminPadang)->get('/admin/audit-log')->assertOk()->viewData('page')['props'], JSON_THROW_ON_ERROR);
 
     expect($page)->not->toContain('delete_whatsapp_session');
     expect($page)->not->toContain('reset_whatsapp_pairing');
     expect($page)->not->toContain('Hapus sesi WhatsApp');
+    expect($page)->not->toContain('open_whatsapp_qr');
+    expect($page)->not->toContain('Buka kode QR WhatsApp');
 });
 
 it('D-885: dua reset berurutan menghasilkan dua panggilan layanan dan dua audit (aplikasi tidak menambah kunci)', function () {

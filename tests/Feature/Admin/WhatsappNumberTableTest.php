@@ -19,7 +19,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 const WNT_URL = 'http://whatsapp.test:3001';
 const WNT_SECRET = 'f3a1c9d07b5e42a688d0e1f4a9c27b36510de8a47c93b2f6e0d18a5c4b7f9e21';
-const WNT_ROW_KEYS = ['session', 'branch', 'phone_masked', 'account_name', 'state', 'state_label', 'last_connected_at', 'failures_24h'];
+const WNT_ROW_KEYS = ['session', 'name', 'branch', 'phone_masked', 'account_name', 'state', 'state_label', 'last_connected_at', 'failures_24h'];
 
 beforeEach(function () {
     config(['services.whatsapp.url' => WNT_URL, 'services.whatsapp.secret' => WNT_SECRET]);
@@ -75,6 +75,9 @@ it('D-886, D-569: Superadmin menerima nomor utama lebih dulu, lalu semua cabang 
 
     expect(array_column($rows, 'session'))->toBe(['main', 'branch:5', 'branch:3', 'branch:7'])
         ->and($rows[0]['branch'])->toBeNull()
+        ->and($rows[0]['name'])->toBe('Nomor utama (OTP)')
+        ->and($rows[1]['name'])->toBe('Cabang Bukittinggi')
+        ->and($rows[2]['name'])->toBe('Cabang Padang')
         ->and($rows[1]['branch'])->toBe(['id' => 5, 'name' => 'Cabang Bukittinggi'])
         ->and(trans('whatsapp.main_number_label'))->toBe('Nomor utama (OTP)');
 });
