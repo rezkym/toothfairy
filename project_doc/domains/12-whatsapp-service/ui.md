@@ -184,7 +184,7 @@ Teks yang dimiliki domain lain dan hanya ditautkan:
 
 ## 6. Responsif (390/768/1440)
 
-Di bawah 768 px, nama dan badge berada di baris pertama. Nilai berikutnya berlabel “Nomor:”, “Nama akun:”, “Terakhir tersambung:” dan “Gagal kirim 24 jam:”. Aksi rata kanan. Mulai 768 px tampil kepala tabel. Tinggi aksi baris 44 px di ponsel dan 32 px mulai 768 px. Di bawah 1024 px kepala kolom, nama, Nama akun dan Terakhir tersambung membungkus di antara kata, dan tombol aksi baris boleh turun baris, sehingga semua tombol baris terlihat tanpa menggulir; mulai 1024 px semuanya satu baris. Nama panjang membungkus. Gambar QR berukuran 256 px dengan ruang putih 16 px di luar gambar. Dialog dapat digulir secara vertikal. Halaman tidak bergulir mendatar pada 390, 768 dan 1440 px. [Test Browser](tests.md) §2 memeriksa fokus, ukuran dan kontras.
+Di bawah 768 px, nama dan badge berada di baris pertama. Nilai berikutnya berlabel “Nomor:”, “Nama akun:”, “Terakhir tersambung:” dan “Gagal kirim 24 jam:”. Aksi rata kanan. Mulai 768 px tampil kepala tabel. Tinggi aksi baris 44 px di ponsel dan 32 px mulai 768 px. Di bawah 1024 px kepala kolom, nama, Nama akun dan Terakhir tersambung membungkus di antara kata sehingga semua tombol baris terlihat tanpa menggulir; mulai 1024 px semuanya satu baris. Tombol aksi dan menu titik tiga dalam satu baris tabel boleh turun baris bila kolom Aksi sempit, di lebar mana pun, agar tidak terpotong di tepi bingkai. Nama panjang membungkus. Gambar QR berukuran 256 px dengan ruang putih 16 px di luar gambar. Dialog dapat digulir secara vertikal. Halaman tidak bergulir mendatar pada 390, 768 dan 1440 px. [Test Browser](tests.md) §2 memeriksa fokus, ukuran dan kontras.
 
 Antrean pesan mengikuti [pola tabel responsif](../../design/04-components/03-tables-lists.md).
 
@@ -198,4 +198,4 @@ Antrean pesan mengikuti [pola tabel responsif](../../design/04-components/03-tab
 - D-895 — Teks petugas di §4–5 menyebut objek dan akibat tindakan. Label “Scan QR” mengikuti keputusan user 19 Des 2026.
 - D-896 — Aksi per sesi menggantikan jalur lama. Rincian di [spec.md](spec.md) §7.
 - D-897 — Empat nada badge mengikuti [peta status](../../design/04-components/02-cards-alerts-badges.md) §8. Nilai kosong dibedakan dari nol dan cabang tanpa sesi menyebut pemakaian nomor utama.
-- D-898 — tabel nomor satu baris hanya mulai 1024 px, di bawahnya membungkus dan tombol aksi baris boleh turun baris; alasan: di 768 px tombol baris tersembunyi di luar bingkai (peninjau 2 P-1), menyelaraskan dengan Kondisi gigi dan Pengguna (D-270).
+- D-898 — tabel nomor satu baris hanya mulai 1024 px, di bawahnya membungkus, dan tombol aksi baris boleh turun baris bila kolom sempit; alasan: di 768 px, dan di 1440 px saat catatan "(memakai nomor utama)" satu baris, tombol baris tersembunyi di luar bingkai (peninjau 2 P-1), menyelaraskan dengan Kondisi gigi dan Pengguna (D-270).
