@@ -192,15 +192,10 @@ function waFlowTableSessions(): array
     ];
 }
 
-it('D-898: pada 768 px semua aksi baris terlihat tanpa menggulir tabel nomor', function (bool $branchAdmin) {
-    $this->waSessions = waFlowTableSessions();
-    if ($branchAdmin) {
-        $this->actingAs(User::factory()->withCurrentConsent()->adminOf(Branch::findOrFail(3))->create());
-    }
-
-    $page = waFlowPage(768)->assertSeeIn(WA_FLOW_TABLE, 'Cabang Padang')
-        ->assertScript('document.fonts.status', 'loaded');
-    $layout = $page->script(<<<'JS'
+/** @return array{rows: int, right: list<float>, frameRight: float, scrollWidth: int, clientWidth: int} */
+function waFlowActionLayout(mixed $page): array
+{
+    return $page->script(<<<'JS'
 () => {
     const table = document.querySelector('[data-test="whatsapp-number-table"]');
     const frame = table.closest('[data-slot="table-frame"]');
@@ -214,12 +209,35 @@ it('D-898: pada 768 px semua aksi baris terlihat tanpa menggulir tabel nomor', f
     };
 }
 JS);
+}
+
+it('D-898: pada 768 px semua aksi baris terlihat tanpa menggulir tabel nomor', function (bool $branchAdmin) {
+    $this->waSessions = waFlowTableSessions();
+    if ($branchAdmin) {
+        $this->actingAs(User::factory()->withCurrentConsent()->adminOf(Branch::findOrFail(3))->create());
+    }
+
+    $page = waFlowPage(768)->assertSeeIn(WA_FLOW_TABLE, 'Cabang Padang')
+        ->assertScript('document.fonts.status', 'loaded');
+    $layout = waFlowActionLayout($page);
 
     expect($layout['rows'])->toBe($branchAdmin ? 1 : 4)
         ->and($layout['right'])->not->toBeEmpty()
         ->each->toBeLessThanOrEqual($layout['frameRight']);
     expect($layout['scrollWidth'])->toBeLessThanOrEqual($layout['clientWidth']);
 })->with(['Superadmin' => false, 'Admin cabang' => true]);
+
+it('D-898: pada 1440 px semua aksi baris terlihat tanpa menggulir tabel nomor Superadmin', function () {
+    $this->waSessions = waFlowTableSessions();
+    $page = waFlowPage(1440)->assertSeeIn(WA_FLOW_TABLE, 'Cabang Solok')
+        ->assertScript('document.fonts.status', 'loaded');
+    $layout = waFlowActionLayout($page);
+
+    expect($layout['rows'])->toBe(4)
+        ->and($layout['right'])->not->toBeEmpty()
+        ->each->toBeLessThanOrEqual($layout['frameRight']);
+    expect($layout['scrollWidth'])->toBeLessThanOrEqual($layout['clientWidth']);
+});
 
 it('T-2, UI selaras butir 3: pada 1440 px setiap judul kolom, nama dan waktu terakhir tersambung di tabel nomor Superadmin satu baris', function () {
     $this->waSessions = waFlowTableSessions();
