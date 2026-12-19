@@ -63,7 +63,7 @@ it('OPS-02, OPS-04, D-202: status terhubung — label, tanpa QR, tanpa panggilan
 
     $response->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('admin/whatsapp', false)
-        ->where('connection', ['state' => 'connected', 'label' => 'Terhubung'])
+        ->where('connection', ['state' => 'connected', 'label' => 'Tersambung'])
         ->where('qr', null)->where('serviceError', null)
         ->where('checkedAt', '2026-11-13T10:00:00.000000Z')->where('deliveries.data', []));
     expect($response->headers->get('Cache-Control'))->toContain('no-store')
@@ -85,7 +85,7 @@ it('OPS-04, domains/12-whatsapp-service/backend.md §1, D-202: perlu pairing —
 
     $this->withoutVite()->actingAs($this->superadmin)->get('/admin/whatsapp')->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('connection', ['state' => 'needs_pairing', 'label' => 'Perlu pairing'])
+            ->where('connection', ['state' => 'needs_pairing', 'label' => 'Perlu scan QR'])
             ->where('qr', $serviceQr)->where('serviceError', null));
     expect(wacQrRequests())->toBe(1);
 })->with(['ada QR' => [WAC_QR], 'belum ada QR' => [null]]);
@@ -121,7 +121,7 @@ it('OPS-04, D-202: perlu pairing tetapi QR gagal diambil → status tetap tampil
 
     $this->withoutVite()->actingAs($this->superadmin)->get('/admin/whatsapp')->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('connection', ['state' => 'needs_pairing', 'label' => 'Perlu pairing'])->where('qr', null)
+            ->where('connection', ['state' => 'needs_pairing', 'label' => 'Perlu scan QR'])->where('qr', null)
             ->where('serviceError', ['code' => 'connection_failed', 'message' => 'Layanan WhatsApp tidak dapat dihubungi.']));
 });
 

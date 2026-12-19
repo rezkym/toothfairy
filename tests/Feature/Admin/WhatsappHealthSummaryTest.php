@@ -70,7 +70,7 @@ it('D-241: tiap alasan Bermasalah memakai kode mesin dan label dari lang/id/what
     expect(trans('whatsapp.summary_problem_label'))->toBe('Bermasalah')->and(trans("whatsapp.summary_reason_{$reason}"))->toBe($label);
 })->with([
     'terputus' => [['connection' => 'disconnected'], 'disconnected', 'Terputus'],
-    'perlu pairing' => [['connection' => 'needs_pairing'], 'needs_pairing', 'Perlu pairing'],
+    'perlu pairing' => [['connection' => 'needs_pairing'], 'needs_pairing', 'Perlu scan QR'],
     'layanan tidak dapat dihubungi' => ['gagal_koneksi', 'unreachable', 'Layanan tidak dapat dihubungi'],
     'jawaban tidak dikenal' => [['connection' => 'aneh'], 'unreachable', 'Layanan tidak dapat dihubungi'],
 ]);

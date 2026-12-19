@@ -56,7 +56,7 @@ it('OPS-04, domains/12-whatsapp-service/backend.md §1, D-203: perlu pairing —
     $this->waHealth = 'needs_pairing';
 
     waFlowPage()
-        ->assertSeeIn('[data-test="whatsapp-connection-badge"]', 'Perlu pairing')
+        ->assertSeeIn('[data-test="whatsapp-connection-badge"]', 'Perlu scan QR')
         ->assertAttribute('[data-test="whatsapp-qr"]', 'src', WA_FLOW_QR)
         ->assertAttribute('[data-test="whatsapp-qr"]', 'alt', 'Kode QR untuk menautkan WhatsApp klinik')
         ->assertSeeIn('[data-test="whatsapp-pairing-steps"]', 'Ketuk Tautkan perangkat.')
@@ -74,7 +74,7 @@ it('OPS-04, domains/12-whatsapp-service/backend.md §1, D-203: perlu pairing —
 });
 
 it('D-202: Muat ulang membaca status terbaru tanpa pindah halaman', function () {
-    $page = waFlowPage()->assertSeeIn('[data-test="whatsapp-connection-badge"]', 'Terhubung');
+    $page = waFlowPage()->assertSeeIn('[data-test="whatsapp-connection-badge"]', 'Tersambung');
 
     $this->waHealth = 'disconnected';
 
@@ -116,7 +116,7 @@ it('OPS-04, D-202, design/04-components/05-overlays-feedback.md §1, design/06-a
         ->click('@confirm-pairing-reset-button')
         ->assertSee('Pairing ulang dimulai. Pindai kode QR baru dengan WhatsApp klinik.')
         ->assertMissing(WA_FLOW_DIALOG)
-        ->assertSeeIn('[data-test="whatsapp-connection-badge"]', 'Perlu pairing')
+        ->assertSeeIn('[data-test="whatsapp-connection-badge"]', 'Perlu scan QR')
         ->assertPresent('[data-test="whatsapp-qr"]')
         ->assertScript('document.activeElement.id', 'whatsapp-status-title')
         ->assertNoJavaScriptErrors();

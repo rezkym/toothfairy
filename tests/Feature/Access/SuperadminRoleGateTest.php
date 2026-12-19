@@ -92,10 +92,10 @@ it('D-439, ACCESS-09, D-628: Admin cabang tetap tidak membuat cabang dan tidak m
     $this->putJson(route('admin.doctors.branches.update', $doctor), ['branch_ids' => [$branch->id]])->assertRedirect();
 });
 
-it('D-439, D-577, D-625: Admin cabang tetap tidak mengubah pengaturan lain dan tidak membuka kondisi gigi, teks persetujuan, dan WhatsApp', function () {
+it('D-439, D-577, D-625: Admin cabang tetap tidak mengubah pengaturan lain dan tidak membuka kondisi gigi, teks persetujuan, dan nomor utama WhatsApp', function () {
     $admin = User::factory()->withCurrentConsent()->adminOf(Branch::factory()->create())->create();
 
-    foreach (['admin.tooth-conditions.index', 'admin.consent-texts.index', 'admin.whatsapp.show'] as $route) {
+    foreach (['admin.tooth-conditions.index', 'admin.consent-texts.index', 'admin.whatsapp.main.qr'] as $route) {
         $this->withoutVite()->actingAs($admin)->get(route($route))->assertForbidden();
     }
     $this->patchJson(route('admin.settings.audit-retention.update'), ['log_name' => 'auth', 'retention' => 2])->assertForbidden();

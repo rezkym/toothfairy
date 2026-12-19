@@ -17,7 +17,7 @@ it('memiliki nilai sesuai domains/12-whatsapp-service/spec.md §6 (D-36)', funct
 it('menampilkan label UI sesuai domains/12-whatsapp-service/spec.md §6 (D-36)', function (WhatsappConnectionState $case, string $label) {
     expect($case->label())->toBe($label);
 })->with([
-    [WhatsappConnectionState::Connected, 'Terhubung'],
+    [WhatsappConnectionState::Connected, 'Tersambung'],
     [WhatsappConnectionState::Disconnected, 'Terputus'],
-    [WhatsappConnectionState::NeedsPairing, 'Perlu pairing'],
+    [WhatsappConnectionState::NeedsPairing, 'Perlu scan QR'],
 ]);

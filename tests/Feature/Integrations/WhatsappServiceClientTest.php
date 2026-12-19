@@ -601,3 +601,128 @@ it('T1-k, 12/backend §7 A, 04-security-privacy.md §Privasi (WhatsApp), 06-test
     'sessions 401' => ['sessions', [401, ['error_code' => 'invalid_signature']]],
     'sessions tidak sah' => ['sessions', [200, ['sessions' => [waSession('main', 'connecting', ['phone' => WA_PHONE, 'name' => null])]]]],
 ]);
+
+it('D-882, D-800, 12/backend §1: pairingQr(kunci) GET ke jalur ter-encode, bertanda tangan atas jalur itu; tanpa argumen tetap sesi main', function () {
+    Http::fake([
+        WA_URL.'/internal/sessions/branch%3A3/pairing-qr' => Http::response(['qr' => null]),
+        WA_URL.'/internal/sessions/main/pairing-qr' => Http::response(['qr' => null]),
+    ]);
+
+    waClient()->pairingQr('branch:3');
+    waClient()->pairingQr();
+
+    $ts = (string) $this->frozenTimestamp;
+    Http::assertSentCount(2);
+    Http::assertSent(fn (Request $request) => $request->method() === 'GET'
+        && $request->url() === WA_URL.'/internal/sessions/branch%3A3/pairing-qr'
+        && $request->body() === ''
+        && $request->header('X-Signature') === [hash_hmac('sha256', $ts.'.GET./internal/sessions/branch%3A3/pairing-qr.', WA_SECRET)]);
+    Http::assertSent(fn (Request $request) => $request->url() === WA_URL.'/internal/sessions/main/pairing-qr');
+});
+
+it('D-882, D-800: resetPairing(kunci) menerima jawaban dengan kunci yang sama; kunci lain atau 404 session_not_found ditolak berkode', function () {
+    waFake([200, ['key' => 'branch:3', 'connection' => 'needs_pairing', 'device_unlinked' => true]]);
+    expect(waClient()->resetPairing('branch:3'))->toBeTrue();
+    Http::assertSent(fn (Request $request) => $request->method() === 'POST'
+        && $request->url() === WA_URL.'/internal/sessions/branch%3A3/reset'
+        && $request->header('X-Signature') === [hash_hmac('sha256', $this->frozenTimestamp.'.POST./internal/sessions/branch%3A3/reset.', WA_SECRET)]);
+
+    waFake([200, ['key' => 'branch:5', 'connection' => 'needs_pairing', 'device_unlinked' => true]]);
+    expect(waUnavailableCode(fn () => waClient()->resetPairing('branch:3')))->toBe('unexpected_response');
+
+    waFake([404, ['error_code' => 'session_not_found']]);
+    expect(waUnavailableCode(fn () => waClient()->resetPairing('branch:3')))->toBe('session_not_found');
+});
+
+it('D-882, D-800: deleteSession(kunci) DELETE bertanda tangan atas jalur ter-encode dan mengembalikan device_unlinked', function (bool $unlinked) {
+    waFake([200, ['key' => 'branch:5', 'device_unlinked' => $unlinked]]);
+
+    expect(waClient()->deleteSession('branch:5'))->toBe($unlinked);
+
+    Http::assertSent(fn (Request $request) => $request->method() === 'DELETE'
+        && $request->url() === WA_URL.'/internal/sessions/branch%3A5'
+        && $request->body() === ''
+        && $request->header('X-Signature') === [hash_hmac('sha256', $this->frozenTimestamp.'.DELETE./internal/sessions/branch%3A5.', WA_SECRET)]);
+})->with([true, false]);
+
+it('D-882, D-800: deleteSession gagal atau tidak sah melempar WhatsappServiceUnavailable berkode', function (string|array $fake, string $expectedCode) {
+    waFake($fake);
+
+    expect(waUnavailableCode(fn () => waClient()->deleteSession('branch:5')))->toBe($expectedCode);
+})->with([
+    '404 session_not_found' => [[404, ['error_code' => 'session_not_found']], 'session_not_found'],
+    '500 delete_failed' => [[500, ['error_code' => 'delete_failed']], 'delete_failed'],
+    '500 kode lain' => [[500, ['error_code' => 'internal_error']], 'unexpected_response'],
+    '401' => [[401, ['error_code' => 'invalid_signature']], 'invalid_signature'],
+    'kunci lain pada jawaban' => [[200, ['key' => 'branch:6', 'device_unlinked' => true]], 'unexpected_response'],
+    'tanpa key' => [[200, ['device_unlinked' => true]], 'unexpected_response'],
+    'device_unlinked bukan boolean' => [[200, ['key' => 'branch:5', 'device_unlinked' => 'ya']], 'unexpected_response'],
+    'gagal koneksi' => ['gagal_koneksi', 'connection_failed'],
+]);
+
+it('D-882, 12/spec §4.10: kunci sesi tidak sah ditolak sebelum request keluar', function (string $key, string $method) {
+    Http::fake();
+
+    expect(fn () => match ($method) {
+        'pairingQr' => waClient()->pairingQr($key),
+        'resetPairing' => waClient()->resetPairing($key),
+        'deleteSession' => waClient()->deleteSession($key),
+    })->toThrow(InvalidArgumentException::class);
+    Http::assertNothingSent();
+})->with([
+    'branch:0' => ['branch:0'], 'branch:01' => ['branch:01'], 'jalur naik' => ['../main'], 'huruf besar' => ['MAIN'],
+    'kosong' => [''], 'branch tanpa id' => ['branch:'], 'id 21 digit' => ['branch:'.str_repeat('1', 21)], 'ada spasi' => ['main '], 'baris baru' => ["main\n"],
+])->with(['pairingQr', 'resetPairing', 'deleteSession']);
+
+it('D-882: sessions() membaca last_connected_at ke lastConnectedAt (ISO menjadi UTC; null atau rusak menjadi null)', function () {
+    $session = fn (string $key, mixed $lastConnectedAt) => ['key' => $key, 'connection' => 'connected', 'account' => null, 'last_connected_at' => $lastConnectedAt];
+    Http::fake([WA_URL.'/internal/sessions' => Http::response(['sessions' => [
+        $session('main', '2026-12-18T08:30:00.000Z'), $session('branch:3', null), $session('branch:5', 'kemarin sore'), $session('branch:7', 12345),
+    ]])]);
+
+    $sessions = waClient()->sessions();
+
+    expect($sessions['main']->lastConnectedAt?->toISOString())->toBe('2026-12-18T08:30:00.000000Z')
+        ->and($sessions['branch:3']->lastConnectedAt)->toBeNull()
+        ->and($sessions['branch:5']->lastConnectedAt)->toBeNull()
+        ->and($sessions['branch:7']->lastConnectedAt)->toBeNull();
+});
+
+it('D-882: sessions() dengan kunci ganda memakai entri pertama', function () {
+    Http::fake([WA_URL.'/internal/sessions' => Http::response(['sessions' => [waSession('main', 'connected'), waSession('branch:3', 'connected'), waSession('branch:3', 'needs_pairing')]])]);
+
+    expect(waClient()->sessions()['branch:3']->state)->toBe(WhatsappConnectionState::Connected);
+});
+
+it('D-882, 04-security-privacy.md §Privasi (WhatsApp): pesan exception dan log metode sesi tidak memuat secret, nomor, atau QR', function (string $method, string|array $fake) {
+    Log::spy();
+    waFake($fake);
+
+    $message = null;
+
+    try {
+        match ($method) {
+            'pairingQr' => waClient()->pairingQr('branch:3'),
+            'resetPairing' => waClient()->resetPairing('branch:3'),
+            'deleteSession' => waClient()->deleteSession('branch:3'),
+        };
+    } catch (WhatsappServiceUnavailable $e) {
+        $message = $e->getMessage().(string) $e->getPrevious()?->getMessage();
+    }
+
+    expect($message)->toBeString()->not->toBe('');
+
+    foreach ([WA_SECRET, WA_PHONE, 'data:image/png;base64,AAAA'] as $sensitive) {
+        expect($message)->not->toContain($sensitive);
+    }
+
+    foreach (['emergency', 'alert', 'critical', 'error', 'warning', 'notice', 'info', 'debug', 'log'] as $level) {
+        Log::shouldNotHaveReceived($level);
+    }
+})->with([
+    'qr gagal koneksi' => ['pairingQr', 'gagal_koneksi'],
+    'qr menggaungkan nomor dan QR' => ['pairingQr', [500, ['error_code' => 'qr_render_failed', 'phone' => WA_PHONE, 'qr' => 'data:image/png;base64,AAAA']]],
+    'reset 404' => ['resetPairing', [404, ['error_code' => 'session_not_found', 'phone' => WA_PHONE]]],
+    'delete 500 menggaungkan nomor' => ['deleteSession', [500, ['error_code' => 'delete_failed', 'phone' => WA_PHONE]]],
+    'delete gagal koneksi' => ['deleteSession', 'gagal_koneksi'],
+]);
