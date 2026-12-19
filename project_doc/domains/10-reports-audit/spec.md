@@ -51,7 +51,7 @@ Izin dari `database/seeders/RoleAndPermissionSeeder.php:32–38`: `reports.view`
 Aturan peran:
 - Tanpa izin atau peran: 403. Di luar lingkup (dokter atau cabang yang tidak berhak diketahui keberadaannya): 404. Aturan umum seluruh aplikasi, lihat [04-security-privacy.md](../../04-security-privacy.md) §Otorisasi berlapis.
 - Superadmin tanpa akses rekam medis: `User::mayViewClinicalRecords()` mensyaratkan bukan Superadmin, punya role dokter atau asisten, dan `medical-records.view` (`app/Models/User.php:111–114`).
-- Admin tanpa cabang ditolak untuk semua kemampuan oleh `Gate::before` (`app/Providers/AppServiceProvider.php:82–87`), termasuk laporan dan audit log.
+- Admin tanpa cabang ditolak untuk semua kemampuan oleh `Gate::before` (`app/Providers/AppServiceProvider.php:86–91`), termasuk laporan dan audit log.
 - Hak hanya dari role (plus cabang Admin, profil dokter, penugasan asisten); izin langsung per akun tidak ada (D-439). `AuditLogViewerScope::for()` memberi lingkup `all` hanya kepada Superadmin; akun tanpa role admin, dokter, asisten, atau Superadmin mendapat 403 di halaman audit dan lingkupnya gagal-tertutup sebagai lapis kedua (D-581). `Appointment::scopeOperableBy()` dan `DoctorBranch::scopeOperableBy()` memakai `$user->can($permission)`; karena izin langsung tidak ada, hasilnya hanya dari paket role (`app/Models/Appointment.php:122–139`, `app/Models/DoctorBranch.php:21–51`). Aturan akses lengkap: [02-access-organization/spec.md](../02-access-organization/spec.md).
 - Hak Admin cabang atas cabangnya dimiliki [02-access-organization](../02-access-organization/spec.md#43-admin-cabang); di domain ini Admin cabang hanya melihat laporan dan audit cabangnya dan tidak melihat log medis (matriks [§4.2](../02-access-organization/spec.md#42-matriks-hak-akses)).
 
@@ -72,7 +72,7 @@ ID lama dipertahankan. Kolom "Diuji di" menaut ke [tests.md](tests.md).
 | REPORT-08 | Asisten dan dokter hanya melihat lingkup kerja; URL tidak membuka data lintas lingkup. | Terpenuhi | tests.md §2 |
 | REPORT-09 | Rekap harian tampil ≤ 5 detik; pekerjaan rekap ≤ 30 menit. | **Belum terbukti** (§4.1, §8) | Tidak ada uji (tests.md §3) |
 | REPORT-10 | Ekspor data sensitif dibatasi kolomnya dan unduhan dicatat. | Terpenuhi | tests.md §2 |
-| OPS-05 | Audit mencatat login sensitif, reset, perubahan permission, antrean, jadwal, approval, rekam medis, berkas; dapat ditelusuri dengan aktor, waktu, target. | Terpenuhi untuk 15 kelompok sekarang; aksi WhatsApp baru **disetujui, belum di kode** (§4.3, §4.6) | tests.md §2 |
+| OPS-05 | Audit mencatat login sensitif, reset, perubahan permission, antrean, jadwal, approval, rekam medis, berkas; dapat ditelusuri dengan aktor, waktu, target. | Terpenuhi untuk 15 kelompok sekarang; aksi WhatsApp per sesi sudah diaudit, aksi Antrean pesan **disetujui, belum di kode** (§4.3, §4.6) | tests.md §2 |
 | NFR-15 | Keutuhan audit: perubahan medis, jadwal, antrean, izin, reset, dan ekspor terlacak. | Terpenuhi (antrean lewat `appointment_events`, bukan activitylog) | tests.md §2 |
 | ACCESS-12 | Setiap pembukaan riwayat lintas dokter dicatat. | Penulis di domain 06; katalog di §6 | [06-clinical-records/tests.md](../06-clinical-records/tests.md) |
 
@@ -186,7 +186,7 @@ Sumber: `app/Http/Controllers/Admin/AuditLogController.php`, `app/Actions/Admin/
 | `tooth-conditions` | `code`, `before`, `after` | tidak ada |
 | `doctor-settings` | `doctor_id`, `before`, `after` | tidak ada |
 | `consents` | `consent_type`, `version`, `previous_version` | isi teks tidak disimpan |
-| `whatsapp` | `result`, `device_unlinked`, `error_code` | tidak ada |
+| `whatsapp` | `session`, `result`, `device_unlinked`, `error_code` | tidak ada |
 | `reports` | `filters`, `format`, `includes_treatments` | tidak ada |
 | `appointments` | `source`, `appointment_session_id`, `method`, `cancellation_reason`, `before`, `after` | tidak ada |
 | `patients` | `update_patient_identity`: nama field berubah dan penanda `phone_changed`; aksi lain: `reason`, `before`, `after` | nilai identitas (NIK, alamat, tanggal lahir, jenis kelamin) tersimpan di `before` dan `after` tetapi tidak ditampilkan; nomor HP anggota tidak disimpan di catatan |
@@ -238,16 +238,15 @@ Aturan penulisan dan katalog aksi ada di [spec-audit-aksi.md](spec-audit-aksi.md
 - Hapus permanen hanya untuk data bukan medis: catatan aktivitas sesuai masa simpan per kelompok (§4.4) dan sesi login kedaluwarsa. Kelompok rekam medis tetap selamanya.
 - Keadaan kode: `CleanAuditLogs::execute` menghapus baris `activity_log` dengan `->delete()` per kelompok menurut masa simpannya (§4.4). `InvalidateOtherSessions` menghapus baris sesi login akun, termasuk sesi yang masih aktif, saat ganti atau reset password dan saat akun dinonaktifkan (`app/Actions/Auth/InvalidateOtherSessions.php:11–17`; milik [01-auth-account/backend.md](../01-auth-account/backend.md)). Ini lebih luas daripada aturan "sesi login kedaluwarsa"; selisihnya belum diputuskan (§8). Penghapusan sesi yang kedaluwarsa oleh Laravel: `[VERIFIKASI]` (tidak ada kodenya di repo). Tidak ada hapus permanen data medis. Aturan umum DB: [03-data-model.md](../../03-data-model.md) §Aturan DB umum.
 
-### 4.6 Audit aksi WhatsApp baru
+### 4.6 Audit aksi WhatsApp
 
-**Disetujui, belum di kode** (kodenya belum ada). Aksi tulis baru diaudit di kelompok `whatsapp` dengan properti tanpa QR, nomor lengkap, isi pesan, URL, dan secret:
-- scan QR dan sambung ulang nomor utama atau nomor cabang;
-- hapus sesi cabang;
-- "Kirim sekarang" dan "Kirim ulang" di halaman Antrean pesan WhatsApp.
+**Sudah di kode (aksi per sesi):** aksi tulis diaudit di kelompok `whatsapp` dengan properti tanpa QR, nomor lengkap, isi pesan, URL, dan secret: `reset_whatsapp_pairing` (sambung ulang nomor utama atau nomor cabang), `connect_whatsapp_session` (hubungkan cabang yang belum punya sesi), dan `delete_whatsapp_session` (hapus sesi nomor utama atau cabang), masing-masing dengan properti `session` (`main` atau `branch:<id>`), `result`, `device_unlinked`, `error_code`, dicatat juga saat gagal (D-885).
 
-Tidak ada tombol untuk OTP dan kode OTP tidak pernah tampil. Pembacaan status dan antrean tidak diaudit. Hak lihat kelompok `whatsapp` sekarang: hanya lingkup `all` (Superadmin); `whatsapp` tidak ada di `BranchAuditScope::ADMIN_LOG_NAMES` (`BranchAuditScope.php:17`) maupun di jenis praktik (`PracticeAuditScope.php:16–26`), sehingga Admin cabang tidak melihat jejak aksi WhatsApp cabangnya sendiri. Apakah itu berubah belum diputuskan (§8). Hak aksi (Superadmin semua; Admin cabang untuk cabangnya, tanpa nomor utama dan tanpa OTP): [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) dan [11-admin-settings/spec.md](../11-admin-settings/spec.md).
+**Disetujui, belum di kode:** "Kirim sekarang" dan "Kirim ulang" di halaman Antrean pesan WhatsApp.
 
-Keadaan kode: hanya `reset_whatsapp_pairing` yang diaudit (`app/Actions/Admin/ResetWhatsappPairing.php:39–43`). Admin cabang belum punya akses WhatsApp (route `admin.whatsapp.*` dijaga ability `manage-whatsapp`: role `superadmin` dan izin `whatsapp.manage`).
+Tidak ada tombol untuk OTP dan kode OTP tidak pernah tampil. Membuka halaman QR, pembacaan status, dan pembacaan antrean tidak diaudit (D-885). Hak lihat kelompok `whatsapp` sekarang: hanya lingkup `all` (Superadmin); `whatsapp` tidak ada di `BranchAuditScope::ADMIN_LOG_NAMES` (`BranchAuditScope.php:17`) maupun di jenis praktik (`PracticeAuditScope.php:16–26`), sehingga Admin cabang tidak melihat jejak aksi WhatsApp cabangnya sendiri. Apakah itu berubah belum diputuskan (§8). Hak aksi (Superadmin semua; Admin cabang untuk cabangnya, tanpa nomor utama dan tanpa OTP): [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) dan [11-admin-settings/spec.md](../11-admin-settings/spec.md).
+
+Keadaan kode: tiga aksi di atas diaudit lewat `AuditWhatsappSession` (`app/Actions/Admin/AuditWhatsappSession.php:13-21`; dipanggil `ResetWhatsappPairing.php:25-38`, `ConnectWhatsappBranch.php:26-45`, `DeleteWhatsappSession.php:25-38`); label di `lang/id/audit-log.php:115-117` dan properti yang tampil di `AuditLogResource::RULES` (`session`, `result`, `device_unlinked`, `error_code`). Admin cabang sudah dapat menjalankan aksi untuk cabangnya (ability `manage-whatsapp-branch`, [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §4 A), tetapi belum melihat jejaknya ([OQ-123](../../09-open-items.md#oq-123)).
 
 ### 4.7 Audit pembatalan sesi otomatis; riwayat jadwal mundur bukan catatan aktivitas
 
@@ -285,7 +284,7 @@ Satu katalog, domain pemilik aksi menautkan. Label dari `lang/id/audit-log.php` 
 | `branches` | Cabang | `create_branch`, `update_branch`, `update_branch_opening_hours`, `create_branch_opening_exception`, `update_branch_opening_exception`, `delete_branch_opening_exception` | ya | tidak | tidak | 365 hari bawaan, bisa diatur |
 | `tooth-conditions` | Kondisi gigi | `create_tooth_condition`, `update_tooth_condition` | tidak | tidak | tidak | 365 hari bawaan, bisa diatur |
 | `consents` | Teks persetujuan | `create_consent_text`, `publish_consent_text` | tidak | tidak | tidak | 365 hari bawaan, bisa diatur |
-| `whatsapp` | WhatsApp | `reset_whatsapp_pairing`; aksi baru §4.6 | tidak | tidak | tidak | 365 hari bawaan, bisa diatur |
+| `whatsapp` | WhatsApp | `reset_whatsapp_pairing`, `connect_whatsapp_session`, `delete_whatsapp_session`; aksi Antrean pesan §4.6 | tidak | tidak | tidak | 365 hari bawaan, bisa diatur |
 | `reports` | Laporan | `export_operational_report` | tidak | tidak | tidak | 365 hari bawaan, bisa diatur |
 
 Kelompok yang ditulis kode: 15 (`lang/id/audit-log.php`, `logs`): empat terkunci, sebelas bisa diatur (`app/Support/Audit/AuditRetention.php`). "Pengiriman WhatsApp" (§4.4) adalah baris masa simpan tambahan (baris ke-16 di layar, label `lang/id/system-settings.php`), bukan kelompok audit log; filter Jenis log tetap 15 kelompok.
@@ -329,7 +328,7 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 - D-451 — Masa simpan diatur per kelompok oleh Superadmin dan empat kelompok dikunci selamanya, supaya jejak medis dan jejak siapa yang mengatur penghapusan tidak pernah hilang sementara catatan operasional tetap bisa dibersihkan.
 - D-418 — 365 hari untuk audit nonmedis dikonfirmasi sebagai nilai bawaan (bukan batas tunggal); kebijakan penghapusan data nyata ([OQ-10](../../09-open-items.md#oq-10)) tetap terbuka.
 - D-482 — Catatan pengiriman WhatsApp diberi baris masa simpan sendiri, bawaan 1 tahun, bukan kelompok terkunci karena bukan data medis.
-- D-481 — Aksi WhatsApp baru (scan QR, sambung ulang, hapus sesi cabang, kirim sekarang atau ulang) diaudit di kelompok `whatsapp`; Admin cabang mengelola WhatsApp cabangnya.
+- D-481 — Aksi WhatsApp baru (scan QR, sambung ulang, hapus sesi cabang, kirim sekarang atau ulang) diaudit di kelompok `whatsapp`; Admin cabang mengelola WhatsApp cabangnya. Dipersempit D-885: membuka QR tidak diaudit; yang diaudit sambung ulang, hubungkan, dan hapus sesi.
 - D-476 — Angka tindakan hanya sah bila ada katalog tindakan; sampai itu laporan menandai angkanya "dari teks bebas, belum sah" dan rancangan katalog menunggu persetujuan user.
 - D-557 — Penanda angka tindakan di layar dan ekspor memakai satu kalimat pendek "dari teks bebas, belum sah" di semua dokumen, tanpa tambahan "sampai katalog ada" (keputusan orchestrator, 13 Des 2026, atas persetujuan user untuk perapian salah tulis kecil); alasan: satu label di semua dokumen agar teks UI dan ekspor tidak berbeda.
 - D-463 — Target performa rekap (≤ 5 detik, ≤ 30 menit) dicatat "belum terbukti" agar tidak dianggap terpenuhi; target dan jadwal ukur diputuskan user kemudian.
@@ -383,7 +382,7 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 | Sesi login yang masih aktif ikut terhapus saat ganti atau reset password dan saat akun dinonaktifkan | Terbuka; aturan menyebut "sesi login kedaluwarsa", kode menghapus semua sesi akun (§4.5) | [01-auth-account/spec.md](../01-auth-account/spec.md); [OQ-124](../../09-open-items.md#oq-124) |
 | Layar pengaturan masa simpan di Pengaturan sistem | Sudah dikerjakan, termasuk baris "Pengiriman WhatsApp" (§4.4) | [11-admin-settings/spec.md](../11-admin-settings/spec.md) §4.B.3; 09-open-items.md |
 | Pekerjaan kode tanda "belum sah" pada angka tindakan dan katalog tindakan | Belum dikerjakan | 09-open-items.md |
-| Pekerjaan kode audit aksi WhatsApp baru | Belum dikerjakan | 09-open-items.md; [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) |
+| Pekerjaan kode audit aksi WhatsApp per sesi | Sudah dikerjakan (D-885); audit Antrean pesan belum | 09-open-items.md; [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) |
 | Baris masa simpan "Pengiriman WhatsApp" dan pembersihan catatan pengiriman | Sudah dikerjakan | [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §8 butir 13 |
 | Dampak tempat Tidak Hadir yang kembali ke kuota pada metrik `registered` | **Terjawab (PK-35, D-641):** `registered` memakai `AppointmentStatus::approvedValues()` (enam status disetujui, Tidak Hadir ikut) sehingga angkanya tidak berubah walau Tidak Hadir tidak lagi memakai kuota; definisi kartu ada di [04-booking/spec.md §4.13](../04-booking/spec.md) | [04-booking/spec.md](../04-booking/spec.md) |
 | Uji beban dan uji keamanan resmi | Ditunda; sebaiknya sebelum data nyata | 09-open-items.md |

@@ -99,7 +99,7 @@ Teks baku umum ada di [design/05-ux-writing.md](../../design/05-ux-writing.md).
 
 Aturan: label tidak memakai "Terkirim" atau "Sampai", karena sistem hanya tahu pesan diterima klien WhatsApp, bukan sampai atau dibaca.
 
-**Label status sambungan** (`WhatsappConnectionState::label()`, `app/Enums/WhatsappConnectionState.php:14-16`): keadaan kode sekarang Terhubung, Terputus, Perlu pairing. Label yang disetujui untuk semua layar: Tersambung, Terputus, Perlu scan QR, dan Belum diatur untuk cabang tanpa nomor sendiri ([spec.md](spec.md) §6); label enum diganti saat pekerjaan kode terpisah dikerjakan.
+**Label status sambungan** (`WhatsappConnectionState::label()`, `app/Enums/WhatsappConnectionState.php`): Tersambung, Terputus, Perlu scan QR. "Belum diatur" untuk cabang tanpa nomor sendiri bukan nilai enum, melainkan keadaan baris tabel ([spec.md](spec.md) §6).
 
 **Teks lain milik layar status** (toast pairing ulang, ringkasan Sehat dan Bermasalah, alasan, teks kosong): `lang/id/whatsapp.php` dan [11-admin-settings/ui.md](../11-admin-settings/ui.md) §4.
 

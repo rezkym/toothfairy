@@ -23,15 +23,19 @@ Berkas ini memisahkan **A. Keadaan sekarang (kode)** dan **B. Rancangan disetuju
 | ID | Dibuktikan oleh |
 |---|---|
 | OPS-01 | `whatsapp-service/test/server.test.ts`, `whatsapp-service/test/startup.test.ts`, `whatsapp-service/test/signature.test.ts`, `whatsapp-service/test/http-routes.test.ts`, `whatsapp-service/test/callback-config.test.ts`, `whatsapp-service/test/session-routes.test.ts` dan `whatsapp-service/test/queue-routes.test.ts` (tanda tangan terikat metode dan jalur), `tests/Feature/Integrations/WhatsappServiceClientTest.php`, `tests/Feature/Console/WhatsappSetupCommandTest.php` |
-| OPS-02 | `session-routes.test.ts` (daftar sesi memuat `account`), `whatsapp-connection.test.ts` (identitas akun), `tests/Feature/Integrations/WhatsappServiceClientAccountTest.php`, `tests/Feature/Admin/WhatsappHealthSummaryTest.php` |
+| OPS-02 | `session-routes.test.ts` (daftar sesi memuat `account`), `whatsapp-connection.test.ts` (identitas akun), `tests/Feature/Integrations/WhatsappServiceClientAccountTest.php`, `tests/Feature/Admin/WhatsappHealthSummaryTest.php`, `tests/Feature/Admin/WhatsappNumberTableTest.php` (baris tabel nomor), `tests/Feature/Admin/WhatsappSessionAccessTest.php` (hak per nomor), `tests/Feature/Admin/WhatsappSessionActionTest.php` (QR, sambung ulang, hubungkan, hapus sesi) |
 | OPS-03 | `tests/Feature/Database/WhatsappDeliveryAttemptsSchemaTest.php`, `tests/Feature/Integrations/WhatsappEventReceiverTest.php`, `tests/Concurrency/ParallelWhatsappEventTest.php`, `tests/Feature/Admin/WhatsappDeliveryKindScopeTest.php`, `tests/Feature/Admin/WhatsappDeliveryListTest.php`; antrean service: `message-policy.test.ts`, `message-store.test.ts`, `message-dispatcher.test.ts`, `database.test.ts`; rute antrean: `queue-routes.test.ts`; laporan hasil: `final-reporter.test.ts` |
-| OPS-04 | `whatsapp-connection.test.ts` (reconnect, `loggedOut`, reset pairing), `session-routes.test.ts` (daftar, QR, reset, hapus per sesi), `WhatsappConnectionTest.php`, `tests/Browser/WhatsappConnectionFlowTest.php` |
+| OPS-04 | `whatsapp-connection.test.ts` (reconnect, `loggedOut`, reset pairing), `session-routes.test.ts` (daftar, QR, reset, hapus per sesi), `WhatsappConnectionTest.php`, `WhatsappSessionActionTest.php`, `tests/Browser/WhatsappConnectionFlowTest.php` |
 | OPS-08 | `WhatsappEventReceiverTest.php` (kegagalan tercatat), `WhatsappConnectionTest.php` (galat layanan ditampilkan jujur), `tests/Feature/Otp/PasswordResetOtpTest.php` (cek awal; milik 01) |
 | AUTH-10, AUTH-11 (pengiriman) | `PasswordResetOtpMessageTest.php` (kode, nama klinik dan masa berlaku dari konfigurasi), `message-policy.test.ts` (jeda coba ulang), `PasswordResetOtpTest.php` (milik 01) |
 
 **Pemetaan lain**
 - Pemeriksaan kartu status, ringkasan Sehat atau Bermasalah, dan `account`: `WhatsappHealthSummaryTest.php`, `WhatsappServiceClientAccountTest.php`, `whatsapp-service/test/session-routes.test.ts`, `resources/js/components/admin/whatsapp-status-card.test.tsx`.
 - Daftar pengiriman berpaginasi dan cari: `WhatsappDeliveryListTest.php`.
+- Hak per nomor (Superadmin semua; Admin cabang hanya cabangnya; nomor utama 403; cabang lain atau tidak ada 404; peran lain dan Admin tanpa cabang 403; tamu ke login; setiap penolakan tanpa panggilan service dan tanpa audit; Superadmin yang juga Admin cabang): `WhatsappSessionAccessTest.php`.
+- Baris tabel nomor (urutan, lingkup Admin cabang, cabang nonaktif, "Belum diatur", label D-569, nomor tersamar, `last_connected_at`, gagal 24 jam per pengirim dengan batas tepat 24 jam, jumlah query tetap, service tidak terjangkau, kunci ganda dan tak dikenal, whitelist, `no-store`, prop nomor utama dan OTP hanya untuk Superadmin): `WhatsappNumberTableTest.php`.
+- Halaman QR per sesi, sambung ulang, hubungkan (termasuk penolakan bila cabang sudah punya sesi dan bila daftar sesi gagal dibaca), hapus sesi, toast dan redirect, audit tanpa QR, nomor, URL, atau secret, dan jejak tidak terlihat Admin cabang: `WhatsappSessionActionTest.php`.
+- Metode sesi klien (kunci, jalur ter-encode, tanda tangan, kode galat, kunci tidak sah tanpa request, `last_connected_at`): `WhatsappServiceClientTest.php`.
 - Enum: `tests/Unit/Enums/WhatsappConnectionStateTest.php`, `tests/Unit/Enums/WhatsappDeliveryStateTest.php` (nilai dan label).
 
 ### B. Rancangan disetujui
@@ -75,7 +79,7 @@ Pemetaan TC dan ID kebutuhan untuk rancangan ditulis saat tiket. Test yang dihar
 
 | Cakupan | Test |
 |---|---|
-| Kartu status: Terhubung, Terputus, Perlu pairing (dengan dan tanpa QR), layanan tak terjangkau, QR gagal diambil; tombol Muat ulang dan Pairing ulang; ringkasan Sehat atau Bermasalah dan akun pengirim | `resources/js/components/admin/whatsapp-status-card.test.tsx` |
+| Kartu status: Tersambung, Terputus, Perlu scan QR (dengan dan tanpa QR), layanan tak terjangkau, QR gagal diambil; tombol Muat ulang dan Pairing ulang; ringkasan Sehat atau Bermasalah dan akun pengirim | `resources/js/components/admin/whatsapp-status-card.test.tsx` |
 | Tabel pengiriman: kolom, nomor tersamar, tone badge per status, keadaan kosong, pencarian dan rentang | `resources/js/components/admin/whatsapp-delivery-table.test.tsx` |
 | Halaman `admin/whatsapp`: judul, tanpa tombol utama, meneruskan ringkasan dan akun | `resources/js/pages/admin/whatsapp.test.tsx` |
 | Alur ujung-ke-ujung: QR dengan teks alternatif dan langkah, Muat ulang, dialog pairing ulang (keyboard, Escape, fokus kembali, konfirmasi), pairing gagal; 390/768/1440 tanpa scroll horizontal | `tests/Browser/WhatsappConnectionFlowTest.php` |
@@ -125,6 +129,7 @@ Test wajib untuk layar dan hak baru (tabel nomor, Antrean pesan, hak Admin caban
 **Pola test klien Laravel dan pengiriman OTP**
 - Jawaban tak dikenal dan masalah integrasi melempar `WhatsappServiceUnavailable` berkode.
 - Test kontrak klien memeriksa nilai konfigurasi batas waktu sambungan 2 detik, status dan antrean 5 detik, serta reset 10 detik.
+- Test layar WhatsApp per nomor memalsukan service dengan `Http::fake` (jawaban `GET /internal/sessions` dengan beberapa sesi lewat helper `whatsappSessionsResponse` di `tests/Pest.php`), membekukan waktu dengan `travelTo` untuk hitungan 24 jam, dan membaca toast pada permintaan halaman berikutnya (`hasFlash`); properti audit dibandingkan dengan `toEqual` karena kolom JSON database tidak menjaga urutan kunci.
 - `tests/Feature/Otp/PasswordResetOtpMessageTest.php:11–34` memeriksa kode dalam pesan yang masuk antrean, nama klinik dari `config('app.name')` dan masa berlaku dari `config('clinic.otp_valid_minutes')`.
 - Test klien dan lapisan Integrations: kontrak klien, hasil, dan exception diuji sebagai satu kelompok di `tests/Feature/Integrations/`.
 
@@ -173,7 +178,7 @@ Urutan mengikuti [spec.md](spec.md) §8. Harapan diambil dari rancangan yang dis
 | 7. Pemakaian Kontak bantuan dan nomor kontak cabang di pesan | tampil dan kosong; pengaturan, kolom, dan hak isi sudah diuji di 11 dan 02 |
 | 8. Pengirim per cabang dan penerima | cabang pendaftaran menentukan pengirim; cabang belum diatur memakai nomor utama; aturan penerima dan nomor sama sekali kirim (aturan penerima milik [01-auth-account](../01-auth-account/spec.md); diuji di [01-auth-account/tests.md](../01-auth-account/tests.md)) |
 | 9. Teks pesan dan petunjuk kolom Alasan | diuji di [09-notifications/tests.md](../09-notifications/tests.md) (urutan: [spec.md](spec.md) §8 butir 9) |
-| 10. Tabel WhatsApp dan hak Admin cabang | policy per cabang; 403 dan 404; audit; Admin cabang lain ditolak; Admin cabang tidak menyentuh nomor utama |
+| 10. Tabel WhatsApp dan hak Admin cabang | sisi server sudah ada (`WhatsappNumberTableTest`, `WhatsappSessionAccessTest`, `WhatsappSessionActionTest`, bagian A di atas): policy per cabang; 403 dan 404; audit; Admin cabang lain ditolak; Admin cabang tidak menyentuh nomor utama. Belum ada: tes tampilan layar tabel nomor
 | 11. Antrean pesan | hitung mundur; "Kirim sekarang" tetap lewat jeda minimal; "Kirim ulang"; Admin cabang tanpa OTP; audit |
 | 12. Peringatan sambungan | ambang 3 menit; satu lonceng per kejadian dan satu saat pulih; penerima (nomor utama ke Superadmin; nomor cabang ke Admin cabang itu dan Superadmin) |
 | 13. Masa simpan | baris "Pengiriman WhatsApp", bawaan satu tahun, pembersihan jadwal 03:00: sudah ada, lihat bagian A "Pembersihan catatan pengiriman" |

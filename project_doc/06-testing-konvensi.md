@@ -102,7 +102,7 @@ Test menu dan izin pasien-akun: izin yang dikirim ke menu untuk asisten dan dokt
 
 ### Bukti tanpa N+1
 
-- `Model::preventLazyLoading` aktif di luar produksi (`app/Providers/AppServiceProvider.php:96`), jadi aktif di test.
+- `Model::preventLazyLoading` aktif di luar produksi (`app/Providers/AppServiceProvider.php:100`), jadi aktif di test.
 - Test daftar berpaginasi atau cari **memanaskan** satu permintaan (cache izin Spatie dimuat sekali; permintaan pertama dalam proses memuat lebih banyak query, itu bukan N+1), lalu membandingkan `DB::getQueryLog()` halaman kecil (mis. 2–3 baris atau halaman 2 berisi 1 baris) dengan halaman penuh (bawaan 10 baris, atau `per_page` pilihan test). Jumlah query harus **sama**.
 - Test yang lulus sejak awal pada kode yang memang tidak N+1 adalah bukti, bukan test merah.
 - Laravel hanya menandai lazy loading terlarang bila satu query memuat lebih dari satu model. Test policy asisten pada relasi yang di-eager-load wajib memakai minimal dua baris; satu baris lulus walau relasi lupa dimuat.
