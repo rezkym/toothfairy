@@ -198,11 +198,14 @@ const columns = column.columns([
         id: 'name',
         header: 'Cabang',
         cell: ({ row }) => (
-            <p className="text-base font-semibold wrap-anywhere md:text-sm md:font-medium">
+            <p className="text-base font-semibold break-words md:text-sm md:font-medium">
                 {row.original.name}
             </p>
         ),
-        meta: { cell: 'col-start-1 row-start-1 min-w-0 md:whitespace-normal' },
+        meta: {
+            cell: 'col-start-1 row-start-1 min-w-0 md:whitespace-nowrap',
+            head: 'whitespace-nowrap',
+        },
     }),
     column.accessor('phone_masked', {
         id: 'phone',
@@ -210,7 +213,10 @@ const columns = column.columns([
         cell: ({ row }) => (
             <Value label="Nomor:" value={row.original.phone_masked} />
         ),
-        meta: { cell: 'col-span-full row-start-2 text-sm tabular-nums' },
+        meta: {
+            cell: 'col-span-full row-start-2 text-sm tabular-nums',
+            head: 'whitespace-nowrap',
+        },
     }),
     column.accessor('account_name', {
         id: 'account',
@@ -219,7 +225,8 @@ const columns = column.columns([
             <Value label="Nama akun:" value={row.original.account_name} />
         ),
         meta: {
-            cell: 'col-span-full row-start-3 min-w-0 text-sm wrap-anywhere md:whitespace-normal',
+            cell: 'col-span-full row-start-3 min-w-0 text-sm break-words md:whitespace-nowrap',
+            head: 'whitespace-nowrap',
         },
     }),
     column.accessor('state', {
@@ -241,7 +248,8 @@ const columns = column.columns([
             </>
         ),
         meta: {
-            cell: 'col-start-2 row-start-1 text-right md:text-left md:whitespace-normal',
+            cell: 'col-start-2 row-start-1 text-right md:text-left',
+            head: 'whitespace-nowrap',
         },
     }),
     column.accessor('last_connected_at', {
@@ -251,8 +259,8 @@ const columns = column.columns([
             <LastConnected iso={row.original.last_connected_at} />
         ),
         meta: {
-            cell: 'col-span-full row-start-4 text-sm tabular-nums md:whitespace-normal',
-            head: 'whitespace-normal',
+            cell: 'col-span-full row-start-4 text-sm break-words tabular-nums md:whitespace-nowrap',
+            head: 'whitespace-nowrap',
         },
     }),
     column.accessor('failures_24h', {
@@ -266,7 +274,7 @@ const columns = column.columns([
         ),
         meta: {
             cell: 'col-span-full row-start-5 text-sm tabular-nums md:text-right',
-            head: 'text-right whitespace-normal',
+            head: 'whitespace-nowrap text-right',
         },
     }),
     column.display({
@@ -275,6 +283,7 @@ const columns = column.columns([
         cell: ({ row }) => <NumberActions row={row.original} />,
         meta: {
             cell: 'col-span-full row-start-6 text-right',
+            head: 'whitespace-nowrap',
             hideHeader: true,
         },
     }),

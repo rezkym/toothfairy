@@ -22,7 +22,7 @@ class ResetWhatsappPairing
      *
      * @throws WhatsappServiceUnavailable setelah audit `failed` ditulis
      */
-    public function handle(User $actor, string $session = WhatsappServiceClient::MAIN_SESSION): bool
+    public function handle(User $actor, string $session): bool
     {
         try {
             $deviceUnlinked = $this->whatsappServiceClient->resetPairing($session);

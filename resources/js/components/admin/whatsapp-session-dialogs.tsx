@@ -100,7 +100,7 @@ export function WhatsappSessionDialog({
                 }}
             >
                 <DialogHeader>
-                    <DialogTitle className="pr-6 wrap-anywhere">
+                    <DialogTitle className="pr-6 break-words">
                         {title}
                     </DialogTitle>
                     <DialogDescription>{description}</DialogDescription>

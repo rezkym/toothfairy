@@ -107,7 +107,7 @@ export function WhatsappQrDialog({
                 }}
             >
                 <DialogHeader>
-                    <DialogTitle className="pr-6 wrap-anywhere">
+                    <DialogTitle className="pr-6 break-words">
                         Pindai kode QR WhatsApp {label}
                     </DialogTitle>
                 </DialogHeader>

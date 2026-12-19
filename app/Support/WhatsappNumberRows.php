@@ -10,7 +10,7 @@ use App\Models\User;
 /**
  * Baris tabel nomor WhatsApp di `admin/whatsapp` [D-883, D-884, D-886]: nomor utama (hanya bila `$includeMain`) lalu cabang urut
  * `name`, `id`. Superadmin menerima semua cabang; Admin cabang hanya cabang yang ia pegang. Cabang tanpa sesi di layanan tampil
- * "Belum diatur"; kunci sesi layanan yang bukan cabang tampil diabaikan. Whitelist: tanpa nomor penuh, QR, atau data pasien.
+ * "Belum diatur"; kunci sesi layanan untuk cabang yang tidak tampil diabaikan. Whitelist: tanpa nomor penuh, QR, atau data pasien.
  */
 class WhatsappNumberRows
 {
