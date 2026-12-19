@@ -9,6 +9,7 @@ return [
     'cancelled_by_staff_notification' => 'Pendaftaran :reference_number untuk :name dibatalkan oleh petugas. Alasan: :reason.',
     'temporary_account_message' => 'Minta pasien login dan mengganti password sekarang di klinik.',
     'cancelled_by_system_reason' => 'Sesi telah selesai sebelum pendaftaran diputuskan.',
+    'whatsapp_failed_notification' => 'Pesan WhatsApp ke :nama gagal terkirim. Silakan hubungi pasien.',
     'cancelled_by_system_notification' => 'Pendaftaran :reference_number untuk :name dibatalkan otomatis karena sesi telah selesai. Silakan pilih sesi baru atau hubungi klinik.',
     'approved' => 'Pendaftaran :name disetujui. Nomor antrean :number.',
     'approved_selected' => [
