@@ -23,7 +23,7 @@ Berkas tambahan dari [05-code-style.md](05-code-style.md) (pecahan karena batas 
 
 ### 3.2 Konfigurasi default model, tanggal, dan password
 
-Satu tempat: `AppServiceProvider::configureDefaults()` (`app/Providers/AppServiceProvider.php:96–107`):
+Satu tempat: `AppServiceProvider::configureDefaults()` (`app/Providers/AppServiceProvider.php:95–106`):
 
 | Pengaturan | Efek |
 |---|---|
@@ -148,7 +148,7 @@ public function createForStaff(User $user, AppointmentSession $session): Respons
 }
 ```
 
-- Superadmin tidak di-bypass global lewat `Gate::before`, karena akses medis Superadmin harus tetap ditolak. `Gate::before` yang didaftarkan aplikasi memblokir Admin tanpa cabang: mengembalikan `false` atau `null`, tidak pernah `true` (`app/Providers/AppServiceProvider.php:80–91`).
+- Superadmin tidak di-bypass global lewat `Gate::before`, karena akses medis Superadmin harus tetap ditolak. `Gate::before` yang didaftarkan aplikasi memblokir Admin tanpa cabang: mengembalikan `false` atau `null`, tidak pernah `true` (`app/Providers/AppServiceProvider.php:79–90`).
 - Aturan keamanan (apa yang 403 dan apa yang 404) milik [04-security-privacy.md](04-security-privacy.md) §Otorisasi berlapis; pola test milik [06-testing-konvensi.md](06-testing-konvensi.md) §Status HTTP penolakan: 403 dan 404; matriks akses milik [domains/02-access-organization/spec.md](domains/02-access-organization/spec.md).
 
 ### 3.8 Model Eloquent

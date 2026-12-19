@@ -78,10 +78,10 @@ docker compose -f docker-compose.staging.yml exec app php artisan db:seed --clas
 
 ### Beda staging dan production
 
-Penjaga perilaku di `AppServiceProvider.php:100–107`:
+Penjaga perilaku di `AppServiceProvider.php:99–106`:
 - `DB::prohibitDestructiveCommands` aktif hanya di production; di staging (dan lokal) data demo boleh dikosongkan dan diisi ulang.
 - `Model::preventLazyLoading` aktif di semua mode selain production, jadi menyala di staging dan lokal.
-- Aturan kata sandi sama di semua mode (`AppServiceProvider.php:107`); isinya: [04-security-privacy.md](04-security-privacy.md) §Auth.
+- Aturan kata sandi sama di semua mode (`AppServiceProvider.php:106`); isinya: [04-security-privacy.md](04-security-privacy.md) §Auth.
 - Seeder demo berjalan di staging, tidak di production ([07-environments.md](07-environments.md) §Lokal, "Seeder per lingkungan").
 
 ### Variabel `.env.staging`

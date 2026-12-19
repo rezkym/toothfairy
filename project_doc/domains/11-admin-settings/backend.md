@@ -27,8 +27,7 @@ Semua route berada di grup `Route::middleware(['auth'])->prefix('admin')->name('
 | `admin.consent-texts.store` | `POST /admin/consent-texts` (`:33`) | `auth`; `StoreConsentTextRequest::authorize()` memanggil `can('create', ConsentText::class)` | `ConsentTextController@store` | redirect ke `admin.consent-texts.show` versi baru |
 | `admin.consent-texts.activate` | `POST /admin/consent-texts/{consentText}/activate` (`:34`) | `auth`; `Gate::authorize('publish', $consentText)` (`ConsentTextController.php:59`) | `ConsentTextController@activate` | redirect ke `admin.consent-texts.index` |
 | `admin.whatsapp.show` | `GET /admin/whatsapp` (`:64`) | `auth`; `ShowWhatsappConnectionRequest` → ability `view-whatsapp` (`WhatsappConnectionPolicy::view`: Superadmin dan Admin cabang) | `WhatsappConnectionController@show` | `admin/whatsapp` |
-| `admin.whatsapp.pairing-reset` | `POST /admin/whatsapp/pairing-reset` (`:65`) | `auth`; `ResetWhatsappPairingRequest` → ability `manage-whatsapp` | `WhatsappConnectionController@resetPairing` | redirect ke `admin.whatsapp.show` |
-| `admin.whatsapp.main.*`, `admin.whatsapp.branches.*` (7 route: QR (diaudit `open_whatsapp_qr` bila QR diminta), sambung ulang, hubungkan, hapus sesi; `routes/admin.php:66-72`) | lihat [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §1 A | `auth`; `ManageWhatsappSessionRequest` → ability `manage-whatsapp-main` atau `manage-whatsapp-branch` | `WhatsappConnectionController@{qr,reset,connect,destroy}` | `admin/whatsapp` (QR) atau redirect |
+| `admin.whatsapp.main.*`, `admin.whatsapp.branches.*` (7 route: QR (diaudit `open_whatsapp_qr` bila QR diminta), sambung ulang, hubungkan, hapus sesi; `routes/admin.php:65-71`) | lihat [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §1 A | `auth`; `ManageWhatsappSessionRequest` → ability `manage-whatsapp-main` atau `manage-whatsapp-branch` | `WhatsappConnectionController@{qr,reset,connect,destroy}` | `admin/whatsapp` (QR) atau redirect |
 
 Tidak ada route ubah, hapus, atau nonaktifkan teks persetujuan; tidak ada halaman "buat" terpisah (editor ada di halaman detail); tidak ada endpoint JSON status WhatsApp dan tidak ada polling (penyegaran = muat ulang halaman). `{consentText}` memakai pengikatan model biasa: id yang tidak ada menghasilkan 404.
 
@@ -40,7 +39,7 @@ Route lain di file yang sama (kondisi gigi `tooth-conditions.*`, cabang, dokter,
 
 Route baru untuk layar yang belum ada (nama dan URL `[VERIFIKASI saat tiket]`):
 - Layar pengaturan masa simpan catatan aktivitas per kelompok: backend (§1.A) dan layar ([ui.md](ui.md) §2.A) sudah ada; layarnya Superadmin saja.
-- WhatsApp per nomor: route dan kontrak service dimiliki [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §1 A; hak per aksi di [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §2 (ringkasan: [spec.md](spec.md) §4.B.4). Route lama `admin.whatsapp.pairing-reset` tetap sampai tampilan pindah ke route per sesi (kode terpisah). "Antrean pesan WhatsApp" belum di kode.
+- Rute Antrean pesan WhatsApp belum tersedia. Rute per nomor mengikuti [domain WhatsApp](../12-whatsapp-service/backend.md) §1.
 
 ## 2. FormRequest
 
@@ -111,7 +110,7 @@ Aksi `activate` memakai satu perhitungan tambahan di controller: `$previouslyPub
 
 Pembersihan audit (`app/Actions/Admin/CleanAuditLogs.php`) dan format baris audit dimiliki [10-reports-audit](../10-reports-audit/backend.md).
 
-Klien service (`app/Integrations/WhatsappServiceClient.php`) dimiliki [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §3; halaman ini memanggil `sessions()`, `pairingQr()`, `resetPairing()`, `deleteSession()` (`WhatsappConnectionController.php:155,170,211`; `ResetWhatsappPairing.php`, `ConnectWhatsappBranch.php`, `DeleteWhatsappSession.php`).
+Klien service (`app/Integrations/WhatsappServiceClient.php`) dimiliki [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §3; halaman ini memanggil `sessions()`, `pairingQr()`, `resetPairing()`, `deleteSession()` (`WhatsappConnectionController.php:121,160`; `ResetWhatsappPairing.php`, `ConnectWhatsappBranch.php`, `DeleteWhatsappSession.php`).
 
 ### B. Rancangan disetujui
 
@@ -125,13 +124,13 @@ Action masa simpan per kelompok dan Kontak bantuan sudah ada (§3.A). Pembersiha
 |---|---|---|---|
 | `SystemSettingPolicy` | `viewAny`, `update`, `updateAuditRetention`, `updateSessionQuota`, `updateAllSessionQuotas` | `viewAny`: role `superadmin` dan izin `settings.manage`, atau role `admin` dan izin `branches.manage`; `update` (Kontak bantuan) dan `updateAuditRetention`: hanya Superadmin (role dan izin); `updateSessionQuota(User, Branch)`: 403 bila `viewAny` ditolak, diizinkan untuk Superadmin atau Admin yang memegang cabang itu (`administersBranch`), selain itu 404; `updateAllSessionQuotas`: hanya Superadmin | `app/Policies/SystemSettingPolicy.php` |
 | `ConsentTextPolicy` | `viewAny`, `view`, `create`, `publish` | semuanya role `superadmin` dan izin `consent-texts.manage` | `app/Policies/ConsentTextPolicy.php:10-28` |
-| `WhatsappConnectionPolicy` | `manage` (ability `manage-whatsapp`), `view` (`view-whatsapp`), `manageMain` (`manage-whatsapp-main`), `manageBranch` (`manage-whatsapp-branch`) | Superadmin (role `superadmin` dan izin `whatsapp.manage`); `view` dan `manageBranch` juga Admin cabang (role `admin`, izin `branches.manage`, cabang yang dipegang; cabang lain 404); didaftarkan `Gate::define` di `AppServiceProvider::boot()` karena halaman tanpa model [D-583, D-880]; tabel lengkap: [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §4 A | `app/Policies/WhatsappConnectionPolicy.php:12-47` |
+| `WhatsappConnectionPolicy` | `view` (`view-whatsapp`), `manageMain` (`manage-whatsapp-main`), `manageBranch` (`manage-whatsapp-branch`) | Superadmin (role `superadmin` dan izin `whatsapp.manage`); `view` dan `manageBranch` juga Admin cabang (role `admin`, izin `branches.manage`, cabang yang dipegang; cabang lain 404); didaftarkan `Gate::define` di `AppServiceProvider::boot()` karena halaman tanpa model [D-583, D-880]; tabel lengkap: [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §4 A | `app/Policies/WhatsappConnectionPolicy.php:12-47` |
 
-Policy model ditemukan lewat konvensi nama (di `AppServiceProvider` hanya `Media` dan empat ability WhatsApp). Ketiga izin dipegang **hanya oleh role `superadmin`** (`database/seeders/RoleAndPermissionSeeder.php:36,37,39`). **Tidak ada pintasan role**: Superadmin yang izinnya dicabut mendapat 403 pada ketiga layar (`SystemSettingManagementTest.php` (D-577), `ConsentTextManagementTest.php:302`, `WhatsappConnectionTest.php:231`). Role lain tanpa izin mendapat 403 (dataset `patient`, `doctor`, `assistant`, `admin`: `SystemSettingManagementTest.php`, `ConsentTextManagementTest.php:267-285`, `WhatsappConnectionTest.php:211`); tamu diarahkan ke login (`ConsentTextManagementTest.php:260`).
+Policy model ditemukan lewat konvensi nama (di `AppServiceProvider` hanya `Media` dan tiga ability WhatsApp). Ketiga izin dipegang **hanya oleh role `superadmin`** (`database/seeders/RoleAndPermissionSeeder.php:36,37,39`). **Tidak ada pintasan role**: Superadmin yang izinnya dicabut mendapat 403 pada ketiga layar (`SystemSettingManagementTest.php` (D-577), `ConsentTextManagementTest.php:302`, `WhatsappConnectionTest.php:249`). Role lain tanpa izin mendapat 403 (dataset `patient`, `doctor`, `assistant`, `admin`: `SystemSettingManagementTest.php`, `ConsentTextManagementTest.php:267-285`, `WhatsappConnectionTest.php:228`); tamu diarahkan ke login (`ConsentTextManagementTest.php:260`).
 
-Gerbang pusat `Gate::before` menolak semua kemampuan Admin yang tidak punya cabang (`app/Providers/AppServiceProvider.php:86-91`); dimiliki [02-access-organization](../02-access-organization/backend.md). Untuk Pengaturan sistem ini berarti Admin tanpa cabang selalu 403, termasuk di halaman kuota.
+Gerbang pusat `Gate::before` menolak semua kemampuan Admin yang tidak punya cabang (`app/Providers/AppServiceProvider.php:85-90`); dimiliki [02-access-organization](../02-access-organization/backend.md). Untuk Pengaturan sistem ini berarti Admin tanpa cabang selalu 403, termasuk di halaman kuota.
 
-**Gerbang role Superadmin.** Teks persetujuan, kondisi gigi, WhatsApp, serta Masa simpan dan Kontak bantuan di Pengaturan sistem hanya untuk Superadmin lewat role: `SystemSettingPolicy::update`/`updateAuditRetention`, `ToothConditionPolicy`, `ConsentTextPolicy` memeriksa role `superadmin` dan izinnya; route `admin.whatsapp.show` dan `admin.whatsapp.pairing-reset` memeriksanya lewat ability `manage-whatsapp` yang dipanggil `ShowWhatsappConnectionRequest` dan `ResetWhatsappPairingRequest` (D-577, D-578, D-583). Izin langsung per akun tidak ada, sehingga pemegang izin non-Admin tanpa role Superadmin ditolak 403 (diuji di `SystemSettingManagementTest`, `ConsentTextManagementTest`, `WhatsappConnectionTest`). Satu pengecualian: kuota per cabang dapat dibuka dan diubah Admin cabang untuk cabangnya ([spec.md](spec.md) §4.A.2, D-623, D-625). Pemilik model hak akses: [02-access-organization](../02-access-organization/spec.md).
+**Gerbang Superadmin.** Teks persetujuan, kondisi gigi, masa simpan, Kontak bantuan dan nomor WhatsApp utama mensyaratkan role `superadmin` serta izin terkait. Admin cabang dapat mengelola kuota dan WhatsApp cabangnya. Lihat [hak akses](../02-access-organization/spec.md) dan [gerbang per nomor](../12-whatsapp-service/backend.md) §4.
 
 Izin `settings.manage`, `consent-texts.manage`, dan `whatsapp.manage` hanya dipegang role `superadmin` (`RoleAndPermissionSeeder.php:36,37,39`), dan gerbang role di atas melapisinya.
 
@@ -158,21 +157,18 @@ Hak Admin cabang atas cabangnya dimiliki [02-access-organization](../02-access-o
 
 **`admin/consent-texts/show`** (`ConsentTextController.php:38-41`): `consentText` = `ConsentTextDetailResource` (kolom resource daftar ditambah `body`, `ConsentTextDetailResource.php:14`) dan `consentTypes` seperti di atas. Versi lama tetap dapat dibuka.
 
-**`admin/whatsapp`** (`WhatsappConnectionController.php:185-198`): sebelas prop; header respons `Cache-Control: no-store` (`:199`) karena QR adalah kredensial pairing. Prop `numbers` dan `pairing` dimiliki [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §5 A. Prop `connection`, `qr`, `account`, `summary`, `deliveryFailures`, dan `deliveries` (data nomor utama dan OTP) hanya dikirim untuk Superadmin; Admin cabang menerimanya `null` dan daftar pengiriman tidak dibaca (D-889).
+**`admin/whatsapp`** mengirim enam prop halaman dan header `Cache-Control: no-store` karena QR adalah kredensial (`WhatsappConnectionController.php:140-148`). Untuk Admin cabang, `deliveries` dan `filters` bernilai `null` dan daftar pengiriman OTP tidak dibaca.
 
 | Prop | Isi | Sumber |
 |---|---|---|
-| `connection` | `{ state, label }` (`WhatsappConnectionState`) atau `null` bila layanan tidak terjangkau atau pemintanya bukan Superadmin | `:158-163` |
-| `qr` | data URL QR nomor utama hanya saat `state = needs_pairing`; selain itu `null`; `null` juga bila pengambilan QR gagal | `:167-171` |
-| `serviceError` | `{ code, message }` dari `WhatsappServiceUnavailable`, atau `null` | `:181-183` |
-| `checkedAt` | `now()->toISOString()` (UTC) | `:191` |
-| `deliveries` | `WhatsappDeliveryAttemptResource::collection` (paginator): `id`, `attempted_at`, `phone_masked`, `attempt_number`, `delivery_state`, `delivery_state_label`, `error_code`; whitelist: tanpa `request_id`, `otp_challenge_id`, OTP, isi pesan, atau nomor penuh | `WhatsappDeliveryAttemptResource.php:22-30` |
-| `filters` | `{ q }` | `:193` |
-| `account` | `{ phone, name }` bila Tersambung dan akun diketahui; selain itu `null` | `WhatsappStatusData.php:48-53` |
-| `summary` | `{ status, label, reason, reason_label }`: `healthy`/"Sehat" bila Tersambung; selain itu `problem`/"Bermasalah" dengan `reason` `disconnected`, `needs_pairing`, atau `unreachable` (layanan tidak terjangkau) beserta labelnya | `WhatsappStatusData.php:23-41` |
-| `deliveryFailures` | `{ count, last_failed_at }`: jumlah percobaan OTP (`kind = otp`) berstatus `failed` atau `connection_disconnected` dengan `created_at` dalam 24 jam terakhir (batas tepat 24 jam ikut) dan waktu terakhir (ISO UTC); satu agregasi SQL; dihitung dari database sehingga tetap ada saat layanan tidak terjangkau | `WhatsappStatusData.php:15,81-94` |
+| `numbers` | Daftar nomor sesuai lingkup atau `null` jika sesi gagal dibaca | [WhatsApp](../12-whatsapp-service/backend.md) §5 |
+| `pairing` | `{ session, name, state, qr }` pada rute QR, `null` pada halaman status | [WhatsApp](../12-whatsapp-service/backend.md) §5 |
+| `serviceError` | `{ code, message }` dari `WhatsappServiceUnavailable`, atau `null` | `:136-138` |
+| `checkedAt` | `now()->toISOString()` (UTC) | `:144` |
+| `deliveries` | Untuk Superadmin, `WhatsappDeliveryAttemptResource::collection` (paginator): `id`, `attempted_at`, `phone_masked`, `attempt_number`, `delivery_state`, `delivery_state_label`, `error_code`; whitelist: tanpa `request_id`, `otp_challenge_id`, OTP, isi pesan, atau nomor penuh | `WhatsappDeliveryAttemptResource.php:22-30` |
+| `filters` | `{ q }` untuk Superadmin | `:146` |
 
-Aturan: nomor pengirim yang tidak diketahui dan kegagalan OTP **tidak** mengubah `summary` (hanya keterangan) (`WhatsappStatusData.php:18-19`). Halaman status hanya-baca: `GET admin.whatsapp.show` tidak menulis database maupun audit (`WhatsappConnectionTest.php:200,370`); halaman QR per sesi menulis satu audit `open_whatsapp_qr` hanya bila QR diminta ke layanan ([12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §4 A). Daftar `deliveries` berpaginasi di server dan dicari lewat `q` (`ListWhatsappDeliveries`); nomor tujuan dari `destination_masked`, atau untuk baris lama `PhoneNumber::mask` dari `otp_challenges.phone` (`WhatsappDeliveryAttemptResource.php:25`; aturan nomor [01-auth-account](../01-auth-account/spec.md)). Pengambilan `deliveries` tidak menimbulkan N+1 (`WhatsappDeliveryListTest.php:90`).
+Halaman status hanya-baca: `GET admin.whatsapp.show` tidak menulis database maupun audit (`WhatsappConnectionTest.php:217,392`); halaman QR per sesi menulis satu audit `open_whatsapp_qr` hanya bila QR diminta ke layanan ([12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §4 A). Daftar `deliveries` berpaginasi di server dan dicari lewat `q` (`ListWhatsappDeliveries`); nomor tujuan dari `destination_masked`, atau untuk baris lama `PhoneNumber::mask` dari `otp_challenges.phone` (`WhatsappDeliveryAttemptResource.php:25`; aturan nomor [01-auth-account](../01-auth-account/spec.md)). Pengambilan `deliveries` tidak menimbulkan N+1 (`WhatsappDeliveryListTest.php:90`).
 
 Props bersama (`name` = `config('app.name')`, `clinicTimezone` = `config('clinic.timezone')`) dimiliki [02-architecture.md](../../02-architecture.md) §Alur request; `app/Http/Middleware/HandleInertiaRequests.php:54-55`.
 
@@ -217,12 +213,9 @@ Pembersihan harian 03:00 sudah membaca masa simpan per kelompok (`CleanAuditLogs
 | Layanan tidak terjangkau (`connection_failed`) | 200; `serviceError` terisi | Layanan WhatsApp tidak dapat dihubungi. | `WhatsappServiceUnavailable.php:46` |
 | Tanda tangan ditolak (`invalid_signature`) | 200; `serviceError` terisi | Layanan WhatsApp menolak tanda tangan permintaan. | `WhatsappServiceUnavailable.php:51` |
 | Jawaban tak dikenal (`unexpected_response`) | 200; `serviceError` terisi | Layanan WhatsApp memberi jawaban yang tidak dikenal. | `WhatsappServiceUnavailable.php:76` |
-| Pairing ulang gagal dimulai (`reset_failed`) | redirect + toast `error` | Pairing ulang gagal dimulai. Periksa status layanan lalu coba lagi. (toast); pesan galat internal "Layanan WhatsApp gagal memulai pairing ulang." tidak ditampilkan | `WhatsappConnectionController.php:60-64`; `lang/id/whatsapp.php:6`; `WhatsappServiceUnavailable.php:56` |
-| Pairing ulang sukses, perangkat lama terputus | redirect + toast `success` | Pairing ulang dimulai. Pindai kode QR baru dengan WhatsApp klinik. | `WhatsappConnectionController.php:66-67`; `lang/id/whatsapp.php:4` |
-| Pairing ulang sukses, perangkat lama belum terputus | redirect + toast `warning` | Pairing ulang dimulai, tetapi perangkat lama belum terputus. Hapus perangkat tertaut lama di ponsel klinik, lalu pindai kode QR baru. | `WhatsappConnectionController.php:68`; `lang/id/whatsapp.php:5` |
-| Teks ringkasan Sehat / Bermasalah dan alasan | label di props `summary` | Sehat; Bermasalah; Terputus; Perlu scan QR; Layanan tidak dapat dihubungi | `lang/id/whatsapp.php:7-11` |
+| Sambung ulang, hubungkan dan hapus sesi | Redirect dengan toast sesuai hasil aksi | [Pesan aksi per sesi](../12-whatsapp-service/ui.md) §4 | `lang/id/whatsapp.php:7-17` |
 
-Pesan `serviceError` sengaja tetap dan tanpa data: tidak memuat secret, nomor, atau URL. Audit `whatsapp` mencatat hasil pairing ulang, sambung ulang, hubungkan, hapus sesi, dan pembukaan QR yang meminta QR ke layanan termasuk saat gagal (aksi sensitif karena dapat memutus kanal pengiriman). Teks toast aksi per sesi (`lang/id/whatsapp.php:15-25`): [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §7. Kode galat service dan klien (`error_code` di tabel pengiriman): [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §7.
+Pesan `serviceError` sengaja tetap dan tanpa data: tidak memuat secret, nomor, atau URL. Audit `whatsapp` mencatat hasil sambung ulang, hubungkan, hapus sesi, dan pembukaan QR yang meminta QR ke layanan termasuk saat gagal (aksi sensitif karena dapat memutus kanal pengiriman). Teks toast aksi per sesi (`lang/id/whatsapp.php:7-17`): [12-whatsapp-service/ui.md](../12-whatsapp-service/ui.md) §4. Kode galat service dan klien (`error_code` di tabel pengiriman): [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §7.
 
 Label aksi dan kelompok audit di layar Audit log (`lang/id/audit-log.php`): kelompok `system-settings` = "Pengaturan sistem", `consents` = "Teks persetujuan", `whatsapp` = "WhatsApp"; aksi `update_system_setting` = "Ubah pengaturan sistem" (Kontak bantuan), `update_branch_session_quota` = "Ubah kuota sesi cabang" (properti `initial_capacity` = "Kuota awal", `max_capacity` = "Batas maksimal"; hanya terlihat Superadmin, [10-reports-audit](../10-reports-audit/spec.md) §3, §4.2), `create_consent_text` = "Simpan versi teks persetujuan", `publish_consent_text` = "Aktifkan teks persetujuan", `reset_whatsapp_pairing` = "Pasangkan ulang WhatsApp", `connect_whatsapp_session` = "Hubungkan WhatsApp cabang", `delete_whatsapp_session` = "Hapus sesi WhatsApp", `open_whatsapp_qr` = "Buka kode QR WhatsApp" (`lang/id/audit-log.php:32-47,82,84,113-118`). Pemilik layar audit: [10-reports-audit](../10-reports-audit/spec.md).
 
@@ -238,13 +231,13 @@ Label aksi dan kelompok audit di layar Audit log (`lang/id/audit-log.php`): kelo
 | `routes/admin.php` | route `admin.settings.*`, `admin.consent-texts.*`, `admin.whatsapp.*` |
 | `app/Http/Controllers/Admin/{SystemSettingController,BranchSessionQuotaController}.php` | halaman pengaturan sistem; simpan kuota satu cabang dan semua cabang |
 | `app/Http/Controllers/Admin/ConsentTextController.php` | daftar, detail, simpan, aktifkan teks persetujuan |
-| `app/Http/Controllers/Admin/WhatsappConnectionController.php` | halaman WhatsApp, aksi per sesi, dan pairing ulang |
+| `app/Http/Controllers/Admin/WhatsappConnectionController.php` | halaman WhatsApp dan aksi per sesi |
 | `app/Http/Requests/Admin/{SessionQuotaRequest,UpdateBranchSessionQuotaRequest,UpdateAllBranchSessionQuotasRequest,StoreConsentTextRequest,IndexConsentTextRequest,PagedSearchListRequest}.php` | validasi dan otorisasi |
 | `app/Actions/Admin/{UpdateBranchSessionQuota,ApplySessionQuotaToAllBranches,ListConsentTexts,ListWhatsappDeliveries,ResetWhatsappPairing,ConnectWhatsappBranch,DeleteWhatsappSession,AuditWhatsappSession}.php` | operasi halaman admin |
 | `app/Actions/Consents/{CreateConsentTextVersion,ResolveNextConsentTextVersion,PublishConsentText}.php` | versi teks persetujuan (`AcceptConsent.php` milik 01) |
 | `app/Policies/{SystemSettingPolicy,ConsentTextPolicy}.php` | otorisasi |
 | `app/Http/Resources/{BranchSessionQuotaResource,ConsentTextResource,ConsentTextDetailResource,EnumOptionResource,WhatsappDeliveryAttemptResource}.php` | bentuk props |
-| `app/Support/{WhatsappStatusData,WhatsappNumberRows}.php` | ringkasan Sehat/Bermasalah, akun pengirim, kegagalan 24 jam, baris tabel nomor |
+| `app/Support/{WhatsappStatusData,WhatsappNumberRows}.php` | kegagalan per pengirim dalam 24 jam dan baris tabel nomor |
 | `app/Support/BranchSessionQuotas.php` | satu-satunya pembaca kuota per cabang (D-624); juga dipakai FormRequest staf dan prop `branchQuotas` ([03-schedule-sessions/backend.md](../03-schedule-sessions/backend.md)) |
 | `app/Models/{SystemSetting,BranchSessionQuota,ConsentText}.php`, `app/Enums/{SystemSettingKey,ConsentType,WhatsappConnectionState,WhatsappDeliveryState}.php` | model dan enum |
 | `lang/id/{system-settings,consent-texts,whatsapp}.php` | teks galat dan toast |
