@@ -379,7 +379,9 @@ it('D-817, A-t2, kasus batas: antrean atau layanan galat sesudah permintaan → 
     $this->statusResponse = $failure;
 
     $this->travel(6)->seconds();
+    $before = count(deliveryServiceCalls());
     deliveryPoll()->assertExactJson(['state' => 'sending']);
+    expect(array_slice(deliveryServiceCalls(), $before))->toBe(['GET /internal/messages/{request_id}', 'GET /internal/sessions']);
     expect(deliveryVerifyProps()['otpDelivery'])->toBe(['state' => 'sending']);
     $this->travel(53)->seconds();
     deliveryPoll()->assertExactJson(['state' => 'sending']);
