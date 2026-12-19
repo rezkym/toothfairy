@@ -9,6 +9,7 @@ use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\User;
 use App\Notifications\AppointmentApproved;
+use App\Support\WhatsappSendChoice;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -32,7 +33,7 @@ beforeEach(function () {
     $this->registered = fn (int $queueNumber): Appointment => Appointment::factory()->registered()
         ->create(['appointment_session_id' => $this->session->id, 'queue_number' => $queueNumber, 'sort_order' => $queueNumber]);
     $this->approveSelected = fn (array $ids) => $this->actingAs($this->staff)->from(route('staff.approvals.index'))
-        ->post(route('staff.appointments.approve-selected'), ['ids' => $ids]);
+        ->post(route('staff.appointments.approve-selected'), ['whatsapp_send' => false, 'ids' => $ids]);
     $this->toast = function () {
         $toast = null;
         $this->get(route('staff.approvals.index'))->assertInertia(function (Assert $page) use (&$toast): void {
@@ -109,7 +110,7 @@ it('D-271 (2): tidak ada yang berhasil dilaporkan sebagai peringatan tanpa error
 
 it('D-271 (2): baris yang sudah diproses lebih dulu dilewati dengan alasan status, tanpa menggandakan efek', function () {
     $appointment = ($this->pending)();
-    app(ApproveAppointment::class)->handle($appointment, $this->staff);
+    app(ApproveAppointment::class)->handle($appointment, $this->staff, new WhatsappSendChoice(false, null));
     $number = $appointment->refresh()->queue_number;
 
     ($this->approveSelected)([$appointment->id])->assertSessionHasNoErrors();
@@ -149,9 +150,9 @@ it('D-255, D-271: jumlah query massal naik persis sebesar biaya satu Action per 
 
         return $count;
     };
-    app(ApproveAppointment::class)->handle(($this->pending)(), $this->staff); // pemanasan cache izin dan Gate
+    app(ApproveAppointment::class)->handle(($this->pending)(), $this->staff, new WhatsappSendChoice(false, null)); // pemanasan cache izin dan Gate
     $measured = ($this->pending)();
-    $perRow = $countQueries(fn () => app(ApproveAppointment::class)->handle($measured, $this->staff));
+    $perRow = $countQueries(fn () => app(ApproveAppointment::class)->handle($measured, $this->staff, new WhatsappSendChoice(false, null)));
     $two = collect(range(1, 2))->map(fn () => ($this->pending)())->pluck('id')->all();
     $six = collect(range(1, 6))->map(fn () => ($this->pending)())->pluck('id')->all();
 

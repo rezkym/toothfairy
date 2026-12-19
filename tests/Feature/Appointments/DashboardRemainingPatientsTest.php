@@ -133,7 +133,7 @@ it('PK-38, D-561: baris keluar setelah pasien ditandai Tidak Hadir', function ()
     $appointment = ($this->make)(AppointmentStatus::Registered);
     $keep = ($this->make)(AppointmentStatus::Waiting);
 
-    $this->actingAs($this->assistant)->post(route('staff.appointments.no-show', $appointment))->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($this->assistant)->post(route('staff.appointments.no-show', $appointment), ['whatsapp_send' => false])->assertRedirect()->assertSessionHasNoErrors();
 
     expect(array_column(($this->card)($this->assistant)['rows'], 'appointment_id'))->toBe([$keep->id]);
 });
@@ -142,7 +142,7 @@ it('PK-38, D-561: baris keluar setelah pasien dipindah jadwal', function () {
     $appointment = ($this->make)(AppointmentStatus::Waiting);
     $target = ($this->makeSession)(['starts_at' => '2036-11-14 02:00:00', 'ends_at' => '2036-11-14 03:00:00']);
 
-    $this->actingAs($this->assistant)->postJson(route('staff.appointments.reschedule', $appointment), ['appointment_session_id' => $target->id, 'reason' => 'Sesi sudah lewat'])->assertCreated();
+    $this->actingAs($this->assistant)->postJson(route('staff.appointments.reschedule', $appointment), ['whatsapp_send' => false, 'appointment_session_id' => $target->id, 'reason' => 'Sesi sudah lewat'])->assertCreated();
 
     expect(($this->card)($this->assistant)['rows'])->toBe([])->and(($this->card)($this->assistant)['total'])->toBe(0);
 });

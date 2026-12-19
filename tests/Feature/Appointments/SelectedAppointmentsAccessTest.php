@@ -82,7 +82,7 @@ it('D-286: tepat MAX_PER_PAGE (50) id diterima validasi; satu halaman terbesar d
     $ids = range($appointment->id + 1000, $appointment->id + 1000 + ListPagination::MAX_PER_PAGE - 1); // id yang tidak ada dilewati, bukan galat
 
     expect($ids)->toHaveCount(ListPagination::MAX_PER_PAGE);
-    $this->actingAs($scope['adminA'])->from(route('staff.approvals.index'))->post(route($routeName), ['ids' => $ids])
+    $this->actingAs($scope['adminA'])->from(route('staff.approvals.index'))->post(route($routeName), ['ids' => $ids, 'whatsapp_send' => false])
         ->assertRedirect(route('staff.approvals.index'))->assertSessionHasNoErrors();
 
     expect($appointment->refresh()->getRawOriginal())->toBe($before);
@@ -106,10 +106,10 @@ it('TC-36, D-271: id praktik lain dan id yang tidak ada dilewati dengan alasan y
     $foreign = selectedAppointment($scope['sessionB'], $state, 'Identitas privat');
     $before = $foreign->refresh()->getRawOriginal();
 
-    $this->actingAs($scope['adminA'])->from(route('staff.approvals.index'))->post(route($routeName), ['ids' => [$foreign->id]])
+    $this->actingAs($scope['adminA'])->from(route('staff.approvals.index'))->post(route($routeName), ['ids' => [$foreign->id], 'whatsapp_send' => false])
         ->assertRedirect(route('staff.approvals.index'))->assertSessionHasNoErrors();
     $foreignToast = ($this->toast)();
-    $this->from(route('staff.approvals.index'))->post(route($routeName), ['ids' => [$foreign->id + 1000]])->assertSessionHasNoErrors();
+    $this->from(route('staff.approvals.index'))->post(route($routeName), ['ids' => [$foreign->id + 1000], 'whatsapp_send' => false])->assertSessionHasNoErrors();
     $missingToast = ($this->toast)();
 
     expect($foreignToast)->toBe($missingToast)->and($foreignToast['type'])->toBe('warning')
@@ -124,7 +124,7 @@ it('TC-36, D-271: id praktik lain tidak menghalangi baris sendiri yang sah', fun
     $foreign = selectedAppointment($scope['sessionB'], $state);
     $this->travelTo($scope['sessionA']->starts_at); // D-635: aksi antrean hanya pada hari sesi; harapan tidak berubah.
 
-    $this->actingAs($scope['adminA'])->from(route('staff.approvals.index'))->post(route($routeName), ['ids' => [$foreign->id, $own->id]])
+    $this->actingAs($scope['adminA'])->from(route('staff.approvals.index'))->post(route($routeName), ['ids' => [$foreign->id, $own->id], 'whatsapp_send' => false])
         ->assertSessionHasNoErrors();
 
     expect($own->refresh()->status)->not->toBe($foreign->refresh()->status);

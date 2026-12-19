@@ -32,7 +32,7 @@ it('batal otomatis mengirim pesan DIBATALKAN otomatis untuk setiap pendaftaran b
         ->and($links->pluck('requested_by_user_id')->unique()->all())->toBe([null])
         ->and($links->pluck('reason')->unique()->all())->toBe([null])
         ->and($links->where('appointment_id', $ani->id)->pluck('recipient_role')->all())->toBe([WhatsappRecipientRole::Patient])
-        ->and(TriggerData::phones())->toBe([WhatsappScenario::ACCOUNT_PHONE, WhatsappScenario::MEMBER_PHONE, TriggerData::ANI_PHONE]);
+        ->and(TriggerData::phones())->toBe([WhatsappScenario::MEMBER_PHONE, WhatsappScenario::ACCOUNT_PHONE, TriggerData::ANI_PHONE]);
     expect(TriggerData::jobs()->first()->message)->toContain('DIBATALKAN karena belum disetujui');
 });
 

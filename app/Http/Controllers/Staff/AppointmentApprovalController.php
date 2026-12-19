@@ -17,8 +17,10 @@ use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
+use App\Models\User;
 use App\Support\ClinicClock;
 use App\Support\ListSearch;
+use App\Support\WhatsappSendChoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -79,7 +81,7 @@ class AppointmentApprovalController extends Controller
 
     public function approve(ApproveAppointmentRequest $request, Appointment $appointment, ApproveAppointment $approveAppointment): RedirectResponse
     {
-        $approved = $approveAppointment->handle($appointment, $request->user());
+        $approved = $approveAppointment->handle($appointment, $request->user(), WhatsappSendChoice::fromRequest($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => trans('appointments.approved', [
             'name' => $approved->patient->name, 'number' => $approved->queue_number,
         ])]);
@@ -89,7 +91,8 @@ class AppointmentApprovalController extends Controller
 
     public function approveSelected(ApproveSelectedAppointmentsRequest $request, ApplyToSelectedAppointments $applyToSelected, ApproveAppointment $approveAppointment): RedirectResponse
     {
-        $result = $applyToSelected->handle($request->ids(), $request->user(), 'appointments.manage', $approveAppointment->handle(...));
+        $result = $applyToSelected->handle($request->ids(), $request->user(), 'appointments.manage',
+            fn (Appointment $row, User $actor): Appointment => $approveAppointment->handle($row, $actor, WhatsappSendChoice::forSelected($request, $row->id)));
         Inertia::flash('toast', $result->toast('appointments.approved_selected'));
 
         return back();
@@ -97,7 +100,7 @@ class AppointmentApprovalController extends Controller
 
     public function reject(RejectAppointmentRequest $request, Appointment $appointment, RejectAppointment $rejectAppointment): RedirectResponse
     {
-        $rejected = $rejectAppointment->handle($appointment, $request->user(), $request->validated('rejection_reason'));
+        $rejected = $rejectAppointment->handle($appointment, $request->user(), $request->validated('rejection_reason'), WhatsappSendChoice::fromRequest($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => trans('appointments.rejected', ['name' => $rejected->patient->name])]);
 
         return back();

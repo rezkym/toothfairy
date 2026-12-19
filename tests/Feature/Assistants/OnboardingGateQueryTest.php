@@ -46,7 +46,7 @@ it('PK-38, D-695, karakterisasi: tanpa penugasan Perlu Konfigurasi dan Aktif dia
     ($this->assignmentFor)(AssignmentStatus::Revoked);
 
     $this->get(route('staff.dashboard'))->assertRedirect(route('staff.onboarding.index'));
-    $this->post(route('staff.appointments.no-show', 999999))->assertForbidden();
+    $this->post(route('staff.appointments.no-show', 999999), ['whatsapp_send' => false])->assertForbidden();
 });
 
 it('PK-38, D-695, karakterisasi: hanya penugasan Aktif meneruskan permintaan', function () {

@@ -6,6 +6,7 @@ use App\Enums\AppointmentWhatsappType;
 use App\Models\Appointment;
 use App\Models\AppointmentWhatsappMessage;
 use App\Notifications\AppointmentCancelledByStaff;
+use App\Support\WhatsappSendChoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
@@ -25,10 +26,10 @@ beforeEach(function () {
 });
 
 it('D-854: Kirim membuat pesan DIBATALKAN oleh petugas dengan alasan, tercatat di kaitan', function () {
-    ($this->cancel)(['cancellation_reason' => 'Dokter berhalangan', 'whatsapp_send' => true, 'whatsapp_recipient' => 'member_and_account'])->assertSuccessful();
+    ($this->cancel)(['cancellation_reason' => 'Dokter berhalangan', 'whatsapp_send' => true, 'whatsapp_recipient' => 'member_and_account'])->assertRedirect();
 
     expect($this->appointment->refresh()->status)->toBe(AppointmentStatus::Cancelled)
-        ->and(TriggerData::phones())->toBe([WhatsappScenario::ACCOUNT_PHONE, WhatsappScenario::MEMBER_PHONE]);
+        ->and(TriggerData::phones())->toBe([WhatsappScenario::MEMBER_PHONE, WhatsappScenario::ACCOUNT_PHONE]);
     $link = AppointmentWhatsappMessage::query()->orderBy('id')->first();
     expect($link->type)->toBe(AppointmentWhatsappType::CancelledByStaff)->and($link->reason)->toBe('Dokter berhalangan')
         ->and($link->requested_by_user_id)->toBe($this->scenario->assistant->id);
@@ -36,7 +37,7 @@ it('D-854: Kirim membuat pesan DIBATALKAN oleh petugas dengan alasan, tercatat d
 });
 
 it('D-846: Jangan kirim tidak membuat pesan; pembatalan dan notifikasi in-app tetap', function () {
-    ($this->cancel)(['cancellation_reason' => 'Dokter berhalangan', 'whatsapp_send' => false])->assertSuccessful();
+    ($this->cancel)(['cancellation_reason' => 'Dokter berhalangan', 'whatsapp_send' => false])->assertRedirect();
 
     expect($this->appointment->refresh()->status)->toBe(AppointmentStatus::Cancelled);
     Queue::assertNothingPushed();
@@ -62,6 +63,7 @@ it('pembatalan oleh pasien sendiri (rute pasien) tidak membuat pesan WhatsApp', 
         'patient_id' => $this->scenario->patient->id, 'appointment_session_id' => $later->id, 'created_by_user_id' => $this->scenario->account->id,
     ]);
 
+    TriggerData::consent($this->scenario->account)->assignRole('patient');
     $this->actingAs($this->scenario->account)->post(route('patient.appointments.cancel', $mine))->assertSessionHasNoErrors();
 
     expect($mine->refresh()->status)->toBe(AppointmentStatus::Cancelled);
@@ -75,6 +77,6 @@ it('B1: jalur petugas tanpa pilihan adalah kesalahan program (LogicException), j
     expect(fn () => app(CancelAppointment::class)->handle($this->appointment, $assistant, ['by_staff' => true, 'cancellation_reason' => 'Alasan']))
         ->toThrow(LogicException::class);
     expect($this->appointment->refresh()->status)->toBe(AppointmentStatus::Registered);
-    expect(fn () => app(CancelAppointment::class)->handle($this->appointment, $this->scenario->account, ['by_staff' => false, 'cancellation_reason' => null], new App\Support\WhatsappSendChoice(false, null)))
+    expect(fn () => app(CancelAppointment::class)->handle($this->appointment, $this->scenario->account, ['by_staff' => false, 'cancellation_reason' => null], new WhatsappSendChoice(false, null)))
         ->toThrow(LogicException::class);
 });

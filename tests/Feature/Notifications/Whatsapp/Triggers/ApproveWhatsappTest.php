@@ -33,7 +33,7 @@ beforeEach(function () {
 });
 
 it('D-846: Kirim membuat satu pesan DISETUJUI ke nomor anggota, tercatat atas nama petugas peminta', function () {
-    ($this->approve)(['whatsapp_send' => true, 'whatsapp_recipient' => 'member'])->assertSuccessful();
+    ($this->approve)(['whatsapp_send' => true, 'whatsapp_recipient' => 'member'])->assertRedirect();
 
     expect($this->appointment->refresh()->status)->toBe(AppointmentStatus::Registered)
         ->and(TriggerData::phones())->toBe([WhatsappScenario::MEMBER_PHONE]);
@@ -47,7 +47,7 @@ it('D-846: Kirim membuat satu pesan DISETUJUI ke nomor anggota, tercatat atas na
 });
 
 it('D-846: Jangan kirim tidak membuat pesan, pendaftaran tetap disetujui, notifikasi in-app untuk pemilik akun tetap dibuat', function () {
-    ($this->approve)(['whatsapp_send' => false])->assertSuccessful();
+    ($this->approve)(['whatsapp_send' => false])->assertRedirect();
 
     expect($this->appointment->refresh()->status)->toBe(AppointmentStatus::Registered);
     Queue::assertNothingPushed();
@@ -67,12 +67,12 @@ it('D-855, D-667: anggota ber-HP tanpa pilihan penerima ditolak 422 pada whatsap
 });
 
 it('D-659, D-667: pilihan "member" mengirim satu pesan, "member_and_account" dua pesan', function (string $choice, array $phones) {
-    ($this->approve)(['whatsapp_send' => true, 'whatsapp_recipient' => $choice])->assertSuccessful();
+    ($this->approve)(['whatsapp_send' => true, 'whatsapp_recipient' => $choice])->assertRedirect();
 
     expect(TriggerData::phones())->toBe($phones);
 })->with([
     'anggota saja' => ['member', [WhatsappScenario::MEMBER_PHONE]],
-    'anggota dan akun induk' => ['member_and_account', [WhatsappScenario::ACCOUNT_PHONE, WhatsappScenario::MEMBER_PHONE]],
+    'anggota dan akun induk' => ['member_and_account', [WhatsappScenario::MEMBER_PHONE, WhatsappScenario::ACCOUNT_PHONE]],
 ]);
 
 it('D-846: whatsapp_recipient di luar daftar pilihan ditolak 422 tanpa perubahan', function () {
@@ -85,7 +85,7 @@ it('D-846: whatsapp_recipient di luar daftar pilihan ditolak 422 tanpa perubahan
 it('D-667: pasien tanpa akun dikirimi pesan ke HP pasien; pilihan penerima diabaikan', function () {
     $ani = TriggerData::ani($this->scenario, AppointmentStatus::PendingApproval);
 
-    ($this->approve)(['whatsapp_send' => true, 'whatsapp_recipient' => 'member'], $ani)->assertSuccessful();
+    ($this->approve)(['whatsapp_send' => true, 'whatsapp_recipient' => 'member'], $ani)->assertRedirect();
 
     expect(TriggerData::phones())->toBe([TriggerData::ANI_PHONE]);
     expect(AppointmentWhatsappMessage::query()->sole()->appointment_id)->toBe($ani->id);
@@ -94,7 +94,7 @@ it('D-667: pasien tanpa akun dikirimi pesan ke HP pasien; pilihan penerima diaba
 it('D-667: pasien Diri sendiri dikirimi pesan ke HP akun', function () {
     $joko = TriggerData::joko($this->scenario, AppointmentStatus::PendingApproval);
 
-    ($this->approve)(['whatsapp_send' => true], $joko)->assertSuccessful();
+    ($this->approve)(['whatsapp_send' => true], $joko)->assertRedirect();
 
     expect(TriggerData::phones())->toBe([TriggerData::JOKO_PHONE]);
 });
@@ -102,7 +102,7 @@ it('D-667: pasien Diri sendiri dikirimi pesan ke HP akun', function () {
 it('D-667: anggota tanpa HP dikirimi pesan ke akun induk tanpa pilihan', function () {
     $dewi = TriggerData::memberWithoutPhone($this->scenario, AppointmentStatus::PendingApproval);
 
-    ($this->approve)(['whatsapp_send' => true], $dewi)->assertSuccessful();
+    ($this->approve)(['whatsapp_send' => true], $dewi)->assertRedirect();
 
     expect(TriggerData::phones())->toBe([WhatsappScenario::ACCOUNT_PHONE]);
 });
@@ -128,7 +128,7 @@ it('D-849: setujui pengganti ubah jadwal pasien mengirim satu pesan DISETUJUI un
         'created_by_user_id' => $this->scenario->account->id, 'rescheduled_from_appointment_id' => $original->id,
     ]);
 
-    ($this->approve)(['whatsapp_send' => true, 'whatsapp_recipient' => 'member'], $replacement)->assertSuccessful();
+    ($this->approve)(['whatsapp_send' => true, 'whatsapp_recipient' => 'member'], $replacement)->assertRedirect();
 
     expect($original->refresh()->status)->toBe(AppointmentStatus::Cancelled)
         ->and($replacement->refresh()->status)->toBe(AppointmentStatus::Registered);
@@ -160,7 +160,7 @@ it('D-842: transaksi luar yang dibatalkan tidak mengirim dan tidak meninggalkan 
 });
 
 it('permintaan kedua pada pendaftaran yang sama gagal transisi dan tidak mengirim pesan kedua', function () {
-    ($this->approve)(['whatsapp_send' => true, 'whatsapp_recipient' => 'member'])->assertSuccessful();
+    ($this->approve)(['whatsapp_send' => true, 'whatsapp_recipient' => 'member'])->assertRedirect();
     ($this->approve)(['whatsapp_send' => true, 'whatsapp_recipient' => 'member'])->assertUnprocessable();
 
     Queue::assertPushed(SendAppointmentWhatsapp::class, 1);
@@ -175,7 +175,7 @@ it('D-846: pasien lain tidak terpengaruh; satu aksi hanya membuat pesan untuk pe
     $other = Patient::factory()->create(['account_user_id' => null, 'name' => 'Ani Lestari', 'phone' => TriggerData::ANI_PHONE]);
     Appointment::factory()->pendingApproval()->create(['patient_id' => $other->id, 'appointment_session_id' => $this->scenario->session->id, 'created_by_user_id' => $this->scenario->assistant->id]);
 
-    ($this->approve)(['whatsapp_send' => true, 'whatsapp_recipient' => 'member'])->assertSuccessful();
+    ($this->approve)(['whatsapp_send' => true, 'whatsapp_recipient' => 'member'])->assertRedirect();
 
     expect(TriggerData::phones())->toBe([WhatsappScenario::MEMBER_PHONE]);
 });

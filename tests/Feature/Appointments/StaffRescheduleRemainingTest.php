@@ -38,7 +38,7 @@ beforeEach(function () {
         'appointment_session_id' => $this->origin->id, 'status' => $status, 'queue_number' => 1, 'sort_order' => 1,
     ]);
     $this->move = fn (Appointment $appointment, ?User $actor = null, array $payload = []) => $this->actingAs($actor ?? $this->registrar)
-        ->postJson(route('staff.appointments.reschedule', $appointment), $payload + ['appointment_session_id' => $this->target->id, 'reason' => 'Sesi sudah lewat']);
+        ->postJson(route('staff.appointments.reschedule', $appointment), $payload + ['appointment_session_id' => $this->target->id, 'reason' => 'Sesi sudah lewat', 'whatsapp_send' => false]);
 });
 
 it('PK-38, D-697: petugas memindah pasien Menunggu yang tersisa setelah sesi lewat; asal dibatalkan, pasien diberi tahu', function (string $zone) {

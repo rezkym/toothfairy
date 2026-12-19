@@ -22,10 +22,10 @@ beforeEach(function () {
 });
 
 it('Kirim: satu pesan TIDAK HADIR ke nomor pilihan petugas, tercatat atas namanya, tanpa alasan', function () {
-    ($this->noShow)(['whatsapp_send' => true, 'whatsapp_recipient' => 'member_and_account'])->assertSuccessful();
+    ($this->noShow)(['whatsapp_send' => true, 'whatsapp_recipient' => 'member_and_account'])->assertRedirect();
 
     expect($this->budi->refresh()->status)->toBe(AppointmentStatus::NoShow)
-        ->and(TriggerData::phones())->toBe([WhatsappScenario::ACCOUNT_PHONE, WhatsappScenario::MEMBER_PHONE]);
+        ->and(TriggerData::phones())->toBe([WhatsappScenario::MEMBER_PHONE, WhatsappScenario::ACCOUNT_PHONE]);
     $link = AppointmentWhatsappMessage::query()->first();
     expect($link->type)->toBe(AppointmentWhatsappType::NoShow)->and($link->reason)->toBeNull()
         ->and($link->requested_by_user_id)->toBe($this->scenario->assistant->id)
@@ -33,7 +33,7 @@ it('Kirim: satu pesan TIDAK HADIR ke nomor pilihan petugas, tercatat atas namany
 });
 
 it('Jangan kirim: tanpa pesan, pasien tetap ditandai Tidak Hadir', function () {
-    ($this->noShow)(['whatsapp_send' => false])->assertSuccessful();
+    ($this->noShow)(['whatsapp_send' => false])->assertRedirect();
 
     expect($this->budi->refresh()->status)->toBe(AppointmentStatus::NoShow);
     Queue::assertNothingPushed();

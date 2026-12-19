@@ -15,6 +15,7 @@ use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\User;
 use App\Models\Visit;
+use App\Support\WhatsappSendChoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -76,9 +77,9 @@ beforeEach(function () {
             'panggil' => app(StartAppointmentService::class)->handle($row, $this->staff),
             'panggil berikutnya' => app(CallNextAppointment::class)->handle($this->session, $this->staff),
             'pulihkan' => app(RestoreAppointmentToQueue::class)->handle($row, $this->staff),
-            'tidak hadir' => app(MarkAppointmentNoShow::class)->handle($row, $this->staff),
+            'tidak hadir' => app(MarkAppointmentNoShow::class)->handle($row, $this->staff, new WhatsappSendChoice(false, null)),
             'selesai' => app(CompleteAppointment::class)->handle($row, $this->staff),
-            'tidak hadir massal' => $this->actingAs($this->staff)->post(route('staff.appointments.no-show-selected'), ['ids' => [$row->id]]),
+            'tidak hadir massal' => $this->actingAs($this->staff)->post(route('staff.appointments.no-show-selected'), ['whatsapp_send' => false, 'ids' => [$row->id]]),
         };
     };
     $this->expectAccepted = function (string $action, ?AppointmentStatus $from = null): void {
@@ -235,7 +236,7 @@ it('QUEUE-04, D-148, D-494: setiap route aksi menolak di luar hari sesi atau pad
     $response = match ($routeName) {
         'staff.queue.call-next' => $this->postJson(route($routeName, $this->session)),
         'staff.queue.reorder' => $this->postJson(route($routeName, $this->session), ['ordered_appointment_ids' => [$second->id, $row->id], 'reason' => 'Tukar urutan']),
-        default => $this->postJson(route($routeName, $row)),
+        default => $this->postJson(route($routeName, $row), ['whatsapp_send' => false]),
     };
 
     $response->assertUnprocessable()->assertJsonValidationErrors(['status' => $message]);

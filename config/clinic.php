@@ -81,4 +81,7 @@ return [
 
     'polling_requests_per_minute' => 120,
 
+    // D-853: batas pratinjau penerima WhatsApp per pengguna per menit (limiter `whatsapp-recipient-preview`).
+    'whatsapp_recipient_previews_per_minute' => 60,
+
 ];

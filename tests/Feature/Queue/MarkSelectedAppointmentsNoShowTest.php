@@ -8,6 +8,7 @@ use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\User;
+use App\Support\WhatsappSendChoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -36,7 +37,7 @@ beforeEach(function () {
         ]);
     };
     $this->markSelected = fn (array $ids) => $this->actingAs($this->staff)->from(route('staff.queue.show'))
-        ->post(route('staff.appointments.no-show-selected'), ['ids' => $ids]);
+        ->post(route('staff.appointments.no-show-selected'), ['whatsapp_send' => false, 'ids' => $ids]);
     $this->toast = function () {
         $toast = null;
         $this->get(route('staff.queue.show'))->assertInertia(function (Assert $page) use (&$toast): void {
@@ -98,9 +99,9 @@ it('D-255, D-271: jumlah query massal naik persis sebesar biaya satu Action per 
 
         return $count;
     };
-    app(MarkAppointmentNoShow::class)->handle(($this->row)(), $this->staff);
+    app(MarkAppointmentNoShow::class)->handle(($this->row)(), $this->staff, new WhatsappSendChoice(false, null));
     $measured = ($this->row)();
-    $perRow = $countQueries(fn () => app(MarkAppointmentNoShow::class)->handle($measured, $this->staff));
+    $perRow = $countQueries(fn () => app(MarkAppointmentNoShow::class)->handle($measured, $this->staff, new WhatsappSendChoice(false, null)));
     $two = collect(range(1, 2))->map(fn () => ($this->row)())->pluck('id')->all();
     $six = collect(range(1, 6))->map(fn () => ($this->row)())->pluck('id')->all();
 

@@ -1,6 +1,8 @@
 <?php
 
 use App\Enums\AppointmentStatus;
+use App\Enums\FamilyRelationship;
+use App\Models\Appointment;
 use App\Models\Patient;
 use App\Models\User;
 use App\Support\ListPagination;
@@ -65,7 +67,7 @@ it('D-853: id cabang lain dan id yang tidak ada hilang dari daftar dan hanya men
 
     expect($response->json('recipients'))->toHaveCount(1)->and($response->json('recipients.0.appointment_id'))->toBe($this->ani->id)
         ->and($response->json('not_found_count'))->toBe(2);
-    $response->assertDontSee('Ani Lestari', false)->assertJsonMissing(['appointment_id' => $foreign->id]);
+    $response->assertDontSee('Pasien Asing', false)->assertJsonMissing(['appointment_id' => $foreign->id]);
 });
 
 it('D-853: Superadmin melihat pendaftaran semua cabang', function () {
@@ -125,7 +127,7 @@ it('D-853, 04-security-privacy: tanpa NIK, alamat, nomor referensi, atau keluhan
         ->not->toContain('nik')->not->toContain('address')->not->toContain('reference_number')->not->toContain('complaint');
 });
 
-it('tanpa N+1: jumlah query pratinjau sama untuk 1 pasien dan 50 pasien', function () {
+it('tanpa N+1: jumlah query pratinjau sama untuk 2 pasien dan 50 pasien (profil akun dan tanpa akun)', function () {
     $count = function (array $ids): int {
         DB::flushQueryLog();
         DB::enableQueryLog();
@@ -135,19 +137,21 @@ it('tanpa N+1: jumlah query pratinjau sama untuk 1 pasien dan 50 pasien', functi
 
         return $queries;
     };
-    $count([$this->ani->id]); // pemanasan cache izin
+    $baseline = [$this->budi->id, $this->ani->id];
+    $count($baseline); // pemanasan cache izin
     $many = collect(range(1, ListPagination::MAX_PER_PAGE))->map(function (int $i): int {
         $patient = Patient::factory()->create([
             'account_user_id' => $i % 2 === 0 ? $this->scenario->account->id : null, 'name' => "Pasien $i", 'phone' => '6281500000'.str_pad((string) $i, 3, '0', STR_PAD_LEFT),
-            'relationship_to_account' => $i % 2 === 0 ? App\Enums\FamilyRelationship::Child : null,
+            'relationship_to_account' => $i % 2 === 0 ? FamilyRelationship::Child : null,
         ]);
 
-        return App\Models\Appointment::factory()->registered()->create([
+        return Appointment::factory()->registered()->create([
             'patient_id' => $patient->id, 'appointment_session_id' => $this->scenario->session->id, 'created_by_user_id' => $this->scenario->assistant->id,
+            'queue_number' => $i + 100, 'sort_order' => $i + 100,
         ])->id;
     })->all();
 
-    expect($count($many))->toBe($count([$this->ani->id]));
+    expect($count($many))->toBe($count($baseline));
 });
 
 it('D-853: pembatas whatsapp-recipient-preview 60 per menit per pengguna; permintaan ke-61 mendapat 429', function () {

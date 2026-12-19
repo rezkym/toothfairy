@@ -45,7 +45,7 @@ it('D-166, D-48, design/04-components/05-overlays-feedback.md §7: galat 422 Tid
     $completed = ($this->makeRow)(AppointmentStatus::Completed, 1);
     $url = $pollingUrl->call($this);
 
-    $this->from($this->pageUrl)->post(route('staff.appointments.no-show', $completed))->assertRedirect($this->pageUrl);
+    $this->from($this->pageUrl)->post(route('staff.appointments.no-show', $completed), ['whatsapp_send' => false])->assertRedirect($this->pageUrl);
     $this->getJson($url);
     $this->get($this->pageUrl)->assertInertia(fn (Assert $page) => $page->has('errors.status'));
 
@@ -60,7 +60,7 @@ it('D-166, DL-48, D-152: toast sukses Tidak Hadir tetap sampai ke halaman walau 
     $late = ($this->makeRow)(AppointmentStatus::Late, 4);
     $url = $pollingUrl->call($this);
 
-    $this->from($this->pageUrl)->post(route('staff.appointments.no-show', $late))->assertRedirect($this->pageUrl);
+    $this->from($this->pageUrl)->post(route('staff.appointments.no-show', $late), ['whatsapp_send' => false])->assertRedirect($this->pageUrl);
     $this->getJson($url);
     $this->get($this->pageUrl)->assertInertia(fn (Assert $page) => $page
         ->hasFlash('toast', ['type' => 'success', 'message' => 'Pasien Nadia Putri (nomor 4) ditandai tidak hadir.']));

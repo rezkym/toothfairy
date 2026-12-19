@@ -87,9 +87,10 @@ it('ubah jadwal oleh pasien sendiri tidak membuat pesan WhatsApp', function () {
     ]);
     $target = TriggerData::laterSession($this->scenario, '2036-11-13 03:00:00', '2036-11-13 03:30:00');
 
-    $this->actingAs($this->scenario->account)->postJson(route('patient.appointments.reschedule', $mine), ['appointment_session_id' => $target->id])->assertSuccessful();
+    TriggerData::consent($this->scenario->account)->assignRole('patient');
+    $this->actingAs($this->scenario->account)->post(route('patient.appointments.reschedule', $mine), ['appointment_session_id' => $target->id])->assertSessionHasNoErrors();
 
-    expect($mine->refresh()->status)->toBe(AppointmentStatus::Registered);
+    expect(Appointment::query()->where('rescheduled_from_appointment_id', $mine->id)->exists())->toBeTrue();
     Queue::assertNothingPushed();
     $this->assertDatabaseCount('appointment_whatsapp_messages', 0);
 });

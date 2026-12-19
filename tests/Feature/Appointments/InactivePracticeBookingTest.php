@@ -74,7 +74,7 @@ function attemptPracticeBooking(object $test, string $path): TestResponse
             'birth_date' => '2001-01-02', 'gender' => 'female', 'address' => 'Alamat baru', 'appointment_session_id' => $sessionId, 'identity_verified' => true,
         ]),
         'pindah jadwal pasien' => $test->actingAs($test->owner)->postJson(route('patient.appointments.reschedule', $test->old), ['appointment_session_id' => $sessionId]),
-        'pindah jadwal petugas' => $test->actingAs($test->superadmin)->postJson(route('staff.appointments.reschedule', $test->old), ['appointment_session_id' => $sessionId, 'reason' => 'Alasan uji']),
+        'pindah jadwal petugas' => $test->actingAs($test->superadmin)->postJson(route('staff.appointments.reschedule', $test->old), ['whatsapp_send' => false, 'appointment_session_id' => $sessionId, 'reason' => 'Alasan uji']),
     };
 }
 
@@ -118,7 +118,7 @@ it('D-232: pendaftaran lama pada praktik nonaktif tidak diubah dan tetap dikelol
     makePracticeUnavailable($this, 'dokter nonaktif');
     makePracticeUnavailable($this, 'pasangan terlepas');
 
-    $this->actingAs($this->superadmin)->postJson(route('staff.appointments.cancel', $this->old), ['cancellation_reason' => 'Dokter tidak praktik'])->assertSessionHasNoErrors();
+    $this->actingAs($this->superadmin)->postJson(route('staff.appointments.cancel', $this->old), ['whatsapp_send' => false, 'cancellation_reason' => 'Dokter tidak praktik'])->assertSessionHasNoErrors();
 
     expect($this->old->fresh()->status->value)->toBe('cancelled');
 });

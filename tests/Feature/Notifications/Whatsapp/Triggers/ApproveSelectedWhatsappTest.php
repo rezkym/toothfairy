@@ -3,6 +3,7 @@
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentWhatsappMessage;
+use App\Notifications\AppointmentApproved;
 use App\Support\ListPagination;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -50,7 +51,7 @@ it('D-846: contoh Rina, tiga disetujui, Joko dikecualikan, Budi "anggota saja": 
     $links = AppointmentWhatsappMessage::query()->orderBy('id')->get();
     expect($links->pluck('appointment_id')->sort()->values()->all())->toBe([$this->budi->id, $this->ani->id])
         ->and($links->pluck('requested_by_user_id')->unique()->all())->toBe([$this->scenario->assistant->id]);
-    Notification::assertSentTo($this->scenario->account, \App\Notifications\AppointmentApproved::class);
+    Notification::assertSentTo($this->scenario->account, AppointmentApproved::class);
 });
 
 it('D-846: Jangan kirim membuat nol pesan tetapi semua pendaftaran tetap disetujui', function () {

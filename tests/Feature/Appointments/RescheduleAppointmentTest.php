@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Notifications\AppointmentApproved;
 use App\Notifications\AppointmentRejected;
 use App\Notifications\AppointmentRescheduled;
+use App\Support\WhatsappSendChoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -153,7 +154,7 @@ it('D-131: permintaan ubah jadwal ganda ditolak selama pengganti masih menunggu'
     $other = AppointmentSession::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'starts_at' => '2036-11-12 03:00:00', 'ends_at' => '2036-11-12 04:00:00']);
     $message = ['status' => 'Permintaan ubah jadwal untuk pendaftaran ini masih menunggu persetujuan.'];
     requestPatientReschedule($this, ['appointment_session_id' => $other->id])->assertUnprocessable()->assertJsonValidationErrors($message);
-    $this->actingAs($this->registrar)->postJson(route('staff.appointments.reschedule', $this->old), ['appointment_session_id' => $other->id, 'reason' => 'Alasan uji'])
+    $this->actingAs($this->registrar)->postJson(route('staff.appointments.reschedule', $this->old), ['whatsapp_send' => false, 'appointment_session_id' => $other->id, 'reason' => 'Alasan uji'])
         ->assertUnprocessable()->assertJsonValidationErrors($message);
     $this->assertDatabaseCount('appointments', 2);
     expect($this->old->refresh()->status)->toBe(AppointmentStatus::Registered);
@@ -185,7 +186,7 @@ it('D-116/131: aturan sesi target sama dengan pendaftaran online', function (arr
 
 it('PK-27, D-131: petugas tidak bisa memindahkan pendaftaran ke sesi Dibatalkan', function () {
     $this->target->update(['state' => 'cancelled']);
-    $this->actingAs($this->registrar)->postJson(route('staff.appointments.reschedule', $this->old), ['appointment_session_id' => $this->target->id, 'reason' => 'Alasan uji'])
+    $this->actingAs($this->registrar)->postJson(route('staff.appointments.reschedule', $this->old), ['whatsapp_send' => false, 'appointment_session_id' => $this->target->id, 'reason' => 'Alasan uji'])
         ->assertUnprocessable()->assertJsonValidationErrors(['appointment_session_id' => 'Sesi ini sudah ditutup']);
     expect($this->old->refresh()->status)->toBe(AppointmentStatus::Registered);
     $this->assertDatabaseCount('appointments', 1);
@@ -214,7 +215,7 @@ it('TC-20: target hampir penuh — slot terakhir dipakai sekali dan booking lama
 
     $staffOld = Appointment::factory()->registered()->create(['appointment_session_id' => $this->oldSession->id, 'queue_number' => 5, 'sort_order' => 5]);
     $staffBefore = $staffOld->refresh()->getRawOriginal();
-    $this->actingAs($this->registrar)->postJson(route('staff.appointments.reschedule', $staffOld), ['appointment_session_id' => $this->target->id, 'reason' => 'Alasan uji'])
+    $this->actingAs($this->registrar)->postJson(route('staff.appointments.reschedule', $staffOld), ['whatsapp_send' => false, 'appointment_session_id' => $this->target->id, 'reason' => 'Alasan uji'])
         ->assertUnprocessable()->assertJsonValidationErrors(['appointment_session_id' => 'Kuota sesi ini sudah penuh. Silakan pilih sesi lain.'])
         ->assertJsonStructure(['alternativeSessions']);
     expect($staffOld->refresh()->getRawOriginal())->toBe($staffBefore)->and(replacementOf($staffOld))->toBeNull()
@@ -225,7 +226,7 @@ it('domains/04-booking/spec.md §4.7 (dulu Q61), D-131: pengganti ditolak membua
     Notification::fake();
     requestPatientReschedule($this)->assertRedirect();
     $before = $this->old->refresh()->getRawOriginal();
-    $this->actingAs($this->staff)->post(route('staff.appointments.reject', replacementOf($this->old)), ['rejection_reason' => 'Dokter cuti'])
+    $this->actingAs($this->staff)->post(route('staff.appointments.reject', replacementOf($this->old)), ['whatsapp_send' => false, 'rejection_reason' => 'Dokter cuti'])
         ->assertRedirect()->assertSessionHasNoErrors();
     expect(replacementOf($this->old)->status)->toBe(AppointmentStatus::Rejected)
         ->and($this->old->refresh()->getRawOriginal())->toBe($before)->and($this->oldSession->refresh()->queue_version)->toBe(4);
@@ -243,7 +244,7 @@ it('domains/04-booking/spec.md §4.7 (dulu Q61) dan domains/04-booking/backend.m
     Activity::query()->delete();
     AppointmentEvent::query()->delete();
 
-    $this->actingAs($this->staff)->from(route('staff.dashboard'))->post(route('staff.appointments.approve', $new))
+    $this->actingAs($this->staff)->from(route('staff.dashboard'))->post(route('staff.appointments.approve', $new), ['whatsapp_send' => false])
         ->assertRedirect(route('staff.dashboard'))->assertSessionHasNoErrors();
 
     $new->refresh();
@@ -288,7 +289,7 @@ it('D-131: booking lama yang sudah tidak memakai kuota tidak diubah dan penggant
     $this->old->update(['status' => $oldStatus]);
     $before = $this->old->refresh()->getRawOriginal();
     Activity::query()->delete();
-    $this->actingAs($this->staff)->post(route('staff.appointments.approve', replacementOf($this->old)))->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($this->staff)->post(route('staff.appointments.approve', replacementOf($this->old)), ['whatsapp_send' => false])->assertRedirect()->assertSessionHasNoErrors();
     expect(replacementOf($this->old)->status)->toBe(AppointmentStatus::Registered)
         ->and($this->old->refresh()->getRawOriginal())->toBe($before)->and($this->oldSession->refresh()->queue_version)->toBe(4);
     $this->assertDatabaseCount('activity_log', 0);
@@ -303,7 +304,7 @@ it('D-131: pengganti tidak dapat disetujui bila jadwal lama sudah berjalan', fun
     $this->old->update(['status' => $oldStatus]);
     $oldBefore = $this->old->refresh()->getRawOriginal();
     $newBefore = $new->refresh()->getRawOriginal();
-    $this->actingAs($this->staff)->postJson(route('staff.appointments.approve', $new))->assertUnprocessable()
+    $this->actingAs($this->staff)->postJson(route('staff.appointments.approve', $new), ['whatsapp_send' => false])->assertUnprocessable()
         ->assertJsonValidationErrors(['status' => 'Pendaftaran tidak dapat disetujui karena jadwal lama '.$this->old->reference_number.' sudah berjalan.']);
     expect($this->old->refresh()->getRawOriginal())->toBe($oldBefore)->and($new->refresh()->getRawOriginal())->toBe($newBefore)
         ->and($this->target->refresh()->queue_version)->toBe(10)->and($this->oldSession->refresh()->queue_version)->toBe(4);
@@ -314,7 +315,7 @@ it('BOOK-10, D-131: petugas memindahkan jadwal langsung Terdaftar dan membatalka
     Notification::fake();
     $this->old->update(['status' => $oldStatus]);
     Appointment::factory()->registered()->create(['appointment_session_id' => $this->target->id, 'queue_number' => 6, 'status' => AppointmentStatus::Cancelled]);
-    $response = $this->actingAs($this->registrar)->post(route('staff.appointments.reschedule', $this->old), [
+    $response = $this->actingAs($this->registrar)->post(route('staff.appointments.reschedule', $this->old), ['whatsapp_send' => false,
         'appointment_session_id' => $this->target->id, 'reason' => 'Alasan uji', 'cancellation_reason' => 'Sisipan', 'status' => 'completed',
     ]);
     $new = replacementOf($this->old);
@@ -345,7 +346,7 @@ it('BOOK-10, D-131: petugas memindahkan jadwal langsung Terdaftar dan membatalka
 })->with(['registered', 'late']);
 
 it('D-128/131: petugas menerima JSON 201 berisi ringkasan walk-in', function () {
-    $this->actingAs($this->registrar)->postJson(route('staff.appointments.reschedule', $this->old), ['appointment_session_id' => $this->target->id, 'reason' => 'Alasan uji'])
+    $this->actingAs($this->registrar)->postJson(route('staff.appointments.reschedule', $this->old), ['whatsapp_send' => false, 'appointment_session_id' => $this->target->id, 'reason' => 'Alasan uji'])
         ->assertCreated()->assertJsonPath('booking.appointment.id', replacementOf($this->old)->id)
         ->assertJsonPath('booking.appointment.status', 'registered')->assertJsonPath('booking.temporary_account_message', null);
 });
@@ -353,7 +354,7 @@ it('D-128/131: petugas menerima JSON 201 berisi ringkasan walk-in', function () 
 it('D-131: petugas tidak memindahkan status selain Terdaftar atau Terlambat', function (string $status) {
     $this->old->update(['status' => $status]);
     $before = $this->old->refresh()->getRawOriginal();
-    $this->actingAs($this->registrar)->postJson(route('staff.appointments.reschedule', $this->old), ['appointment_session_id' => $this->target->id, 'reason' => 'Alasan uji'])
+    $this->actingAs($this->registrar)->postJson(route('staff.appointments.reschedule', $this->old), ['whatsapp_send' => false, 'appointment_session_id' => $this->target->id, 'reason' => 'Alasan uji'])
         ->assertUnprocessable()->assertJsonValidationErrors(['status' => 'Pendaftaran ini tidak dapat dipindahkan karena pasien sudah check-in atau pendaftaran sudah selesai.']);
     expect($this->old->refresh()->getRawOriginal())->toBe($before)->and($this->target->refresh()->queue_version)->toBe(9);
     $this->assertDatabaseCount('appointments', 1);
@@ -362,7 +363,7 @@ it('D-131: petugas tidak memindahkan status selain Terdaftar atau Terlambat', fu
 it('D-131: petugas tanpa batas waktu dan state sesi lama', function (string $state) {
     $this->oldSession->update(['state' => $state]);
     $this->travelTo(CarbonImmutable::parse('2036-11-10 03:30:00', 'UTC'));
-    $this->actingAs($this->registrar)->postJson(route('staff.appointments.reschedule', $this->old), ['appointment_session_id' => $this->target->id, 'reason' => 'Alasan uji'])->assertCreated();
+    $this->actingAs($this->registrar)->postJson(route('staff.appointments.reschedule', $this->old), ['whatsapp_send' => false, 'appointment_session_id' => $this->target->id, 'reason' => 'Alasan uji'])->assertCreated();
     expect($this->old->refresh()->status)->toBe(AppointmentStatus::Cancelled);
 })->with(['open', 'closed', 'cancelled']);
 
@@ -371,7 +372,7 @@ it('D-131: kegagalan event atau audit membatalkan pemindahan petugas seluruhnya'
     $before = $this->old->refresh()->getRawOriginal();
     $model = $failing === 'event' ? AppointmentEvent::class : Activity::class;
     Event::listen('eloquent.creating: '.$model, fn () => throw new RuntimeException('Gagal'));
-    expect(fn () => app(RescheduleAppointment::class)->handle($this->old, $this->registrar, $this->target, true))->toThrow(RuntimeException::class, 'Gagal');
+    expect(fn () => app(RescheduleAppointment::class)->handle($this->old, $this->registrar, $this->target, true, whatsapp: new WhatsappSendChoice(false, null)))->toThrow(RuntimeException::class, 'Gagal');
     expect($this->old->refresh()->getRawOriginal())->toBe($before)->and($this->oldSession->refresh()->queue_version)->toBe(4)
         ->and($this->target->refresh()->queue_version)->toBe(9);
     $this->assertDatabaseCount('appointments', 1);
@@ -386,7 +387,7 @@ it('D-131: kegagalan pembatalan booking lama saat persetujuan membatalkan perset
     $newBefore = $new->refresh()->getRawOriginal();
     $oldBefore = $this->old->refresh()->getRawOriginal();
     Event::listen('eloquent.creating: '.Activity::class, fn () => throw new RuntimeException('Gagal'));
-    expect(fn () => app(ApproveAppointment::class)->handle($new, $this->staff))->toThrow(RuntimeException::class, 'Gagal');
+    expect(fn () => app(ApproveAppointment::class)->handle($new, $this->staff, new WhatsappSendChoice(false, null)))->toThrow(RuntimeException::class, 'Gagal');
     expect($new->refresh()->getRawOriginal())->toBe($newBefore)->and($this->old->refresh()->getRawOriginal())->toBe($oldBefore)
         ->and($this->target->refresh()->queue_version)->toBe(10)->and($this->oldSession->refresh()->queue_version)->toBe(4);
     Notification::assertNothingSent();
@@ -414,8 +415,8 @@ it('domains/04-booking/data.md §3, D-131, D-691: kunci kedua sesi urut id dalam
     });
     match ($operation) {
         'patient' => app(RescheduleAppointment::class)->handle($this->old, $this->owner, $this->target, false),
-        'staff' => app(RescheduleAppointment::class)->handle($this->old, $this->registrar, $this->target, true),
-        'approve' => app(ApproveAppointment::class)->handle($new, $this->staff),
+        'staff' => app(RescheduleAppointment::class)->handle($this->old, $this->registrar, $this->target, true, whatsapp: new WhatsappSendChoice(false, null)),
+        'approve' => app(ApproveAppointment::class)->handle($new, $this->staff, new WhatsappSendChoice(false, null)),
     };
     // D-691: sebelum kunci sesi hanya ada bacaan id (di luar transaksi) lalu kunci bersama dokter dan cabang, urutan itu.
     $sessionLock = collect($queries)->search(fn (array $query): bool => str_starts_with($query['sql'], 'select * from `appointment_sessions`'));
@@ -443,13 +444,13 @@ it('ACCESS, D-131: pasien tanpa role atau izin 403 dan booking asing atau offlin
 
 it('ACCESS, D-131: petugas wajib appointments.manage dan scope sesi lama serta sesi target', function () {
     $foreignSession = AppointmentSession::factory()->create();
-    $this->actingAs($this->registrar)->postJson(route('staff.appointments.reschedule', $this->old), ['appointment_session_id' => $foreignSession->id, 'reason' => 'Alasan uji'])->assertNotFound();
-    $this->actingAs($this->registrar)->postJson(route('staff.appointments.reschedule', $this->old), ['appointment_session_id' => 99999999, 'reason' => 'Alasan uji'])->assertNotFound();
+    $this->actingAs($this->registrar)->postJson(route('staff.appointments.reschedule', $this->old), ['whatsapp_send' => false, 'appointment_session_id' => $foreignSession->id, 'reason' => 'Alasan uji'])->assertNotFound();
+    $this->actingAs($this->registrar)->postJson(route('staff.appointments.reschedule', $this->old), ['whatsapp_send' => false, 'appointment_session_id' => 99999999, 'reason' => 'Alasan uji'])->assertNotFound();
     $foreignOld = Appointment::factory()->registered()->create(['appointment_session_id' => $foreignSession->id]);
-    $this->actingAs($this->registrar)->postJson(route('staff.appointments.reschedule', $foreignOld), ['appointment_session_id' => $this->target->id])->assertNotFound();
-    $this->actingAs($this->owner)->postJson(route('staff.appointments.reschedule', $this->old), ['appointment_session_id' => $this->target->id])->assertForbidden();
+    $this->actingAs($this->registrar)->postJson(route('staff.appointments.reschedule', $foreignOld), ['whatsapp_send' => false, 'appointment_session_id' => $this->target->id])->assertNotFound();
+    $this->actingAs($this->owner)->postJson(route('staff.appointments.reschedule', $this->old), ['whatsapp_send' => false, 'appointment_session_id' => $this->target->id])->assertForbidden();
     $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create();
-    $this->actingAs($assistant)->postJson(route('staff.appointments.reschedule', $this->old), ['appointment_session_id' => $this->target->id, 'reason' => 'Alasan uji'])->assertCreated();
+    $this->actingAs($assistant)->postJson(route('staff.appointments.reschedule', $this->old), ['whatsapp_send' => false, 'appointment_session_id' => $this->target->id, 'reason' => 'Alasan uji'])->assertCreated();
     $this->assertDatabaseCount('appointments', 3);
     expect($foreignOld->refresh()->status)->toBe(AppointmentStatus::Registered);
 });

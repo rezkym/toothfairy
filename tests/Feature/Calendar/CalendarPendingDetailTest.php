@@ -136,7 +136,7 @@ it('D-323: reschedule_from null untuk pendaftaran yang bukan permintaan ubah jad
 it('R2a T13 (b): can_approve tidak memeriksa jadwal lama; persetujuan tetap 422 bila jadwal lama sudah berjalan', function () {
     $origin = ($this->origin)(AppointmentStatus::Waiting);
     expect(($this->detail)($this->pending)['actions']['approve'])->toBeTrue();
-    $this->actingAs($this->assistant)->postJson(route('staff.appointments.approve', $this->pending))
+    $this->actingAs($this->assistant)->postJson(route('staff.appointments.approve', $this->pending), ['whatsapp_send' => false])
         ->assertUnprocessable()->assertJsonValidationErrors(['status' => "Pendaftaran tidak dapat disetujui karena jadwal lama {$origin->reference_number} sudah berjalan."]);
     expect($this->pending->refresh()->status)->toBe(AppointmentStatus::PendingApproval);
 });

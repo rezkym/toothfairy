@@ -2,22 +2,30 @@
 
 namespace App\Actions\Appointments;
 
+use App\Actions\Whatsapp\QueueAppointmentWhatsapp;
 use App\Enums\AppointmentStatus;
+use App\Enums\AppointmentWhatsappType;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\User;
 use App\Notifications\AppointmentRejected;
+use App\Support\AppointmentWhatsappMessage;
+use App\Support\WhatsappSendChoice;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
 class RejectAppointment
 {
-    public function __construct(private readonly RecordAppointmentEvent $recordAppointmentEvent) {}
+    public function __construct(
+        private readonly RecordAppointmentEvent $recordAppointmentEvent,
+        private readonly QueueAppointmentWhatsapp $queueWhatsapp,
+        private readonly AppointmentWhatsappMessage $whatsappMessage,
+    ) {}
 
-    public function handle(Appointment $appointment, User $actor, string $reason): Appointment
+    public function handle(Appointment $appointment, User $actor, string $reason, WhatsappSendChoice $whatsapp): Appointment
     {
-        return DB::transaction(function () use ($appointment, $actor, $reason): Appointment {
+        return DB::transaction(function () use ($appointment, $actor, $reason, $whatsapp): Appointment {
             $session = AppointmentSession::query()->with(['doctor', 'branch'])
                 ->lockForUpdate()->findOrFail($appointment->appointment_session_id);
             $currentAppointment = Appointment::query()->findOrFail($appointment->id);
@@ -31,6 +39,7 @@ class RejectAppointment
             $session->increment('queue_version');
 
             $currentAppointment->load('patient.accountUser');
+            $whatsapp->queueFor($this->queueWhatsapp, $this->whatsappMessage, $currentAppointment, AppointmentWhatsappType::Rejected, $actor, $reason);
             $accountUser = $currentAppointment->patient->accountUser;
             if ($accountUser !== null) {
                 $notification = new AppointmentRejected($currentAppointment);

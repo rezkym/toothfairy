@@ -23,7 +23,7 @@ beforeEach(function () {
 });
 
 it('D-854: Kirim membuat pesan DITOLAK dengan baris Alasan, dan alasan tersimpan di baris kaitan', function () {
-    ($this->reject)(['rejection_reason' => 'Dokter berhalangan', 'whatsapp_send' => true, 'whatsapp_recipient' => 'member'])->assertSuccessful();
+    ($this->reject)(['rejection_reason' => 'Dokter berhalangan', 'whatsapp_send' => true, 'whatsapp_recipient' => 'member'])->assertRedirect();
 
     expect($this->appointment->refresh()->status)->toBe(AppointmentStatus::Rejected);
     $link = AppointmentWhatsappMessage::query()->sole();
@@ -34,7 +34,7 @@ it('D-854: Kirim membuat pesan DITOLAK dengan baris Alasan, dan alasan tersimpan
 });
 
 it('D-846: Jangan kirim tidak membuat pesan; penolakan dan notifikasi in-app tetap', function () {
-    ($this->reject)(['rejection_reason' => 'Dokter berhalangan', 'whatsapp_send' => false])->assertSuccessful();
+    ($this->reject)(['rejection_reason' => 'Dokter berhalangan', 'whatsapp_send' => false])->assertRedirect();
 
     expect($this->appointment->refresh()->status)->toBe(AppointmentStatus::Rejected);
     Queue::assertNothingPushed();

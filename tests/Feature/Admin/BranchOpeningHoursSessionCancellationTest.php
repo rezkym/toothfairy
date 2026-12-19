@@ -370,7 +370,7 @@ it('PK-26, D-670, D-672: sesi hasil jadwal yang sudah digeser ke dalam jam buka 
     $reason = fn (): ?string => $session->refresh()->getRawOriginal('attention_reason');
     ($this->saveWeekly)([1 => ['07:00', '16:00']])->assertRedirect()->assertSessionHasNoErrors();
     $afterShortened = $reason();
-    $this->actingAs($this->sari->user)->patchJson(route('staff.sessions.update', $session), ['start_time' => '15:00', 'end_time' => '16:00'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($this->sari->user)->patchJson(route('staff.sessions.update', $session), ['start_time' => '15:00', 'end_time' => '16:00', 'whatsapp_send' => false])->assertRedirect()->assertSessionHasNoErrors();
     $afterShift = $reason();
     // Admin salah mengisi Senin sampai 12.00, lalu membetulkannya ke 16.00: sesi 15.00 sudah di dalam jam buka dan polanya tidak pernah diubah.
     ($this->saveWeekly)([1 => ['07:00', '12:00']])->assertRedirect()->assertSessionHasNoErrors();
@@ -388,7 +388,7 @@ it('PK-26, D-670, D-672: sesi yang digeser setelah pola jadwal diubah tidak kemb
     $reason = fn (): ?string => $session->refresh()->getRawOriginal('attention_reason');
     $this->actingAs($this->sari->user)->patchJson(route('staff.schedules.update', $schedule), ['day_of_week' => 2])->assertRedirect()->assertSessionHasNoErrors();
     $afterPattern = $reason();
-    $this->actingAs($this->sari->user)->patchJson(route('staff.sessions.update', $session), ['start_time' => '15:00', 'end_time' => '16:00'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($this->sari->user)->patchJson(route('staff.sessions.update', $session), ['start_time' => '15:00', 'end_time' => '16:00', 'whatsapp_send' => false])->assertRedirect()->assertSessionHasNoErrors();
     $afterShift = $reason();
     // Jam buka Senin salah diisi sampai 12.00, lalu dibetulkan ke 21.00.
     ($this->saveWeekly)([1 => ['07:00', '12:00']])->assertRedirect()->assertSessionHasNoErrors();
@@ -421,7 +421,7 @@ it('PK-26, D-672: sesi yang sudah digeser dan bertanda pattern_changed tetap ber
     $session = ($this->session)('2026-12-28', '09:00', '10:00', ['practice_schedule_id' => $schedule->id]);
     ($this->book)($session);
     $reason = fn (): ?string => $session->refresh()->getRawOriginal('attention_reason');
-    $this->actingAs($this->sari->user)->patchJson(route('staff.sessions.update', $session), ['start_time' => '15:00', 'end_time' => '16:00'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($this->sari->user)->patchJson(route('staff.sessions.update', $session), ['start_time' => '15:00', 'end_time' => '16:00', 'whatsapp_send' => false])->assertRedirect()->assertSessionHasNoErrors();
     $this->actingAs($this->sari->user)->patchJson(route('staff.schedules.update', $schedule), ['day_of_week' => 2])->assertRedirect()->assertSessionHasNoErrors();
     $afterPattern = $reason();
     // Jam buka Senin diubah ke 20.00 lalu 21.00; sesi 15.00 tidak terkena dan penandanya bukan urusan jalur jam buka.

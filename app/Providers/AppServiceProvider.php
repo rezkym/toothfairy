@@ -47,6 +47,10 @@ class AppServiceProvider extends ServiceProvider
                 ->by($userId === null ? 'ip:'.$request->ip() : 'user:'.$userId);
         });
 
+        RateLimiter::for('whatsapp-recipient-preview', function (Request $request): Limit {
+            return Limit::perMinute(config('clinic.whatsapp_recipient_previews_per_minute'))->by('user:'.$request->user()?->getAuthIdentifier());
+        });
+
         $this->configureMedicalFiles();
 
         // Halaman WhatsApp tidak punya model, jadi gerbangnya ability bernama [D-583].

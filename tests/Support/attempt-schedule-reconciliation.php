@@ -13,6 +13,7 @@ use App\Models\Branch;
 use App\Models\Patient;
 use App\Models\PracticeSchedule;
 use App\Models\User;
+use App\Support\WhatsappSendChoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Events\QueryExecuted;
@@ -93,7 +94,7 @@ try {
         'session' => $app->make(CreateManualSession::class)->handle($data, $actor),
         'shift' => $app->make(SaveSession::class)->handle(AppointmentSession::query()->findOrFail($data['id']), Arr::except($data, 'id'), $actor),
         'book' => $app->make(CreateStaffAppointment::class)->handle($actor, Patient::query()->findOrFail($data['patient_id']), AppointmentSession::query()->findOrFail($data['session_id'])),
-        'cancel' => $app->make(CancelAppointment::class)->handle(Appointment::query()->findOrFail($data['appointment_id']), $actor, ['cancellation_reason' => 'Uji', 'by_staff' => true]),
+        'cancel' => $app->make(CancelAppointment::class)->handle(Appointment::query()->findOrFail($data['appointment_id']), $actor, ['cancellation_reason' => 'Uji', 'by_staff' => true], new WhatsappSendChoice(false, null)),
         'call' => $app->make(StartAppointmentService::class)->handle(Appointment::query()->findOrFail($data['appointment_id']), $actor),
     };
     $accepted = true;

@@ -8,6 +8,7 @@ use App\Actions\Schedules\UpdateSession;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\User;
+use App\Support\WhatsappSendChoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Events\QueryExecuted;
@@ -86,12 +87,12 @@ if (isset($order['wait_for']) && ! $waitFor($order['wait_for'], MARKER_TIMEOUT_S
 
 try {
     match ($mode) {
-        'cancel' => $app->make(CancelAppointment::class)->handle(Appointment::query()->findOrFail($data['appointment_id']), $actor, ['cancellation_reason' => 'Uji', 'by_staff' => true]),
+        'cancel' => $app->make(CancelAppointment::class)->handle(Appointment::query()->findOrFail($data['appointment_id']), $actor, ['cancellation_reason' => 'Uji', 'by_staff' => true], new WhatsappSendChoice(false, null)),
         'reschedule' => $app->make(RescheduleAppointment::class)->handle(
-            Appointment::query()->findOrFail($data['appointment_id']), $actor, AppointmentSession::query()->findOrFail($data['session_id']), true, 'Uji',
+            Appointment::query()->findOrFail($data['appointment_id']), $actor, AppointmentSession::query()->findOrFail($data['session_id']), true, 'Uji', whatsapp: new WhatsappSendChoice(false, null),
         ),
-        'approve' => $app->make(ApproveAppointment::class)->handle(Appointment::query()->findOrFail($data['appointment_id']), $actor),
-        'shift' => $app->make(UpdateSession::class)->handle(AppointmentSession::query()->findOrFail($data['session_id']), ['start_time' => '15:00', 'end_time' => '16:00'], $actor),
+        'approve' => $app->make(ApproveAppointment::class)->handle(Appointment::query()->findOrFail($data['appointment_id']), $actor, new WhatsappSendChoice(false, null)),
+        'shift' => $app->make(UpdateSession::class)->handle(AppointmentSession::query()->findOrFail($data['session_id']), ['start_time' => '15:00', 'end_time' => '16:00'], $actor, fn (): WhatsappSendChoice => new WhatsappSendChoice(false, null)),
         'call' => $app->make(StartAppointmentService::class)->handle(Appointment::query()->findOrFail($data['appointment_id']), $actor),
     };
     $accepted = true;

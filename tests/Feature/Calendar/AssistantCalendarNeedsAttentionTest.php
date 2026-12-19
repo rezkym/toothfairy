@@ -174,7 +174,7 @@ it('PK-26, D-670: baris keluar dari kartu kalender setelah sesinya digeser ke da
     ($this->calendar)($this->rina); // Hangatkan izin dan middleware.
     [$before, $queriesBefore] = $measure();
 
-    $this->patchJson(route('staff.sessions.update', $session), ['start_time' => '15:00', 'end_time' => '16:00'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->patchJson(route('staff.sessions.update', $session), ['start_time' => '15:00', 'end_time' => '16:00', 'whatsapp_send' => false])->assertRedirect()->assertSessionHasNoErrors();
     [$after, $queriesAfter] = $measure();
 
     expect($before)->toBe(1)->and($after)->toBe(0)->and($queriesAfter)->toBe($queriesBefore)->and($queriesAfter)->toBeLessThanOrEqual(14);

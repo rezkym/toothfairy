@@ -3,10 +3,14 @@
 namespace App\Actions\Queue;
 
 use App\Actions\Appointments\RecordAppointmentEvent;
+use App\Actions\Whatsapp\QueueAppointmentWhatsapp;
 use App\Enums\AppointmentStatus;
+use App\Enums\AppointmentWhatsappType;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\User;
+use App\Support\AppointmentWhatsappMessage;
+use App\Support\WhatsappSendChoice;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -21,11 +25,13 @@ class MarkAppointmentNoShow
         private readonly RecordAppointmentEvent $recordAppointmentEvent,
         private readonly EnsureSessionAllowsQueueAction $ensureSessionAllowsQueueAction,
         private readonly EndServedSessionDelay $endServedSessionDelay,
+        private readonly QueueAppointmentWhatsapp $queueWhatsapp,
+        private readonly AppointmentWhatsappMessage $whatsappMessage,
     ) {}
 
-    public function handle(Appointment $appointment, User $actor): Appointment
+    public function handle(Appointment $appointment, User $actor, WhatsappSendChoice $whatsapp): Appointment
     {
-        return DB::transaction(function () use ($appointment, $actor): Appointment {
+        return DB::transaction(function () use ($appointment, $actor, $whatsapp): Appointment {
             $session = AppointmentSession::query()->with(['doctor', 'branch'])
                 ->lockForUpdate()->findOrFail($appointment->appointment_session_id);
             $currentAppointment = Appointment::query()->findOrFail($appointment->id);
@@ -40,6 +46,8 @@ class MarkAppointmentNoShow
             $this->recordAppointmentEvent->statusChanged($currentAppointment, from: $from, actor: $actor);
             $this->endServedSessionDelay->handle($session);
             $session->increment('queue_version');
+            $currentAppointment->load('patient.accountUser');
+            $whatsapp->queueFor($this->queueWhatsapp, $this->whatsappMessage, $currentAppointment, AppointmentWhatsappType::NoShow, $actor);
 
             return $currentAppointment;
         });

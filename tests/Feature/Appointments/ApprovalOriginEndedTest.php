@@ -105,7 +105,7 @@ it('D-246: membuka daftar tidak mengubah apa pun — status permintaan, asal, da
 it('D-246, D-131: Setujui tetap bekerja seperti biasa untuk permintaan dengan asal Dibatalkan/Tidak Hadir (asal dibiarkan, tanpa penolakan otomatis)', function (AppointmentStatus $status) {
     $replacement = ($this->replacementOf)($status);
 
-    $this->actingAs($this->staff)->post(route('staff.appointments.approve', $replacement))->assertRedirect();
+    $this->actingAs($this->staff)->post(route('staff.appointments.approve', $replacement), ['whatsapp_send' => false])->assertRedirect();
 
     expect($replacement->refresh()->status)->toBe(AppointmentStatus::Registered)
         ->and($replacement->rescheduledFromAppointment->status)->toBe($status);
