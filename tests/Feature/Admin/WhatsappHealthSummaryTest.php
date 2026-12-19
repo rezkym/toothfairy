@@ -8,10 +8,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 
-/*
-| MT-T11.2-02 (OPS-02, D-241 butir 2–3, D-202 butir d diganti): props `admin/whatsapp` bertambah `account`, `summary`,
-| `deliveryFailures` (kontrak: m11-catatan). Lima props lama tidak berubah (dibuktikan WhatsappConnectionTest).
-*/
+// OPS-02, D-883, D-884, D-890. Data akun dan kegagalan hanya ada di baris nomor.
 const WHS_URL = 'http://whatsapp.test:3001';
 
 beforeEach(function () {
@@ -40,48 +37,44 @@ function whsFailure(WhatsappDeliveryState $state, string $createdAt): WhatsappDe
     return WhatsappDeliveryAttempt::factory()->create(['delivery_state' => $state, 'error_code' => 'send_failed', 'created_at' => $createdAt, 'updated_at' => $createdAt]);
 }
 
-it('D-241 butir 2: tersambung dengan akun → Sehat dan account {phone, name} lengkap', function () {
+it('D-883: akun tersambung hanya mengirim nomor tersamar dan nama', function () {
     whsFake(['connection' => 'connected', 'account' => ['phone' => '6289876543210', 'name' => 'Klinik Edrizal']]);
-
-    whsPage($this)->assertInertia(fn (Assert $page) => $page
-        ->where('account', ['phone' => '6289876543210', 'name' => 'Klinik Edrizal'])
-        ->where('summary', ['status' => 'healthy', 'label' => 'Sehat', 'reason' => null, 'reason_label' => null]));
+    whsPage($this)->assertInertia(fn (Assert $page) => $page->missing('account')->missing('summary')
+        ->where('numbers.0.phone_masked', '0898••••3210')->where('numbers.0.account_name', 'Klinik Edrizal'));
 });
 
-it('D-198: jawaban lama tanpa account → account null, tetap Sehat bila Terhubung', function () {
+it('D-198, D-890: jawaban tanpa akun tetap tersambung dengan dua nilai kosong', function () {
     whsFake(['connection' => 'connected']);
-
-    whsPage($this)->assertInertia(fn (Assert $page) => $page->where('account', null)->where('summary.status', 'healthy'));
+    whsPage($this)->assertInertia(fn (Assert $page) => $page->missing('account')->missing('summary')
+        ->where('numbers.0.state', 'connected')->where('numbers.0.phone_masked', null)->where('numbers.0.account_name', null));
 });
 
-it('MT-T11.2-01: tersambung tetapi phone null (akun LID) tetap Sehat; account membawa phone null', function () {
+it('D-883: akun LID tetap tersambung dan membawa nama tanpa nomor', function () {
     whsFake(['connection' => 'connected', 'account' => ['phone' => null, 'name' => 'Klinik Edrizal']]);
-
-    whsPage($this)->assertInertia(fn (Assert $page) => $page
-        ->where('account', ['phone' => null, 'name' => 'Klinik Edrizal'])->where('summary.status', 'healthy')->where('summary.reason', null));
+    whsPage($this)->assertInertia(fn (Assert $page) => $page->missing('summary')->where('numbers.0.state', 'connected')
+        ->where('numbers.0.phone_masked', null)->where('numbers.0.account_name', 'Klinik Edrizal'));
 });
 
-it('D-241: tiap alasan Bermasalah memakai kode mesin dan label dari lang/id/whatsapp.php', function (array|string $health, string $reason, string $label) {
+it('D-569, D-890: label pada baris menggantikan alasan ringkasan', function (string $state, string $label) {
+    whsFake(['connection' => $state]);
+    whsPage($this)->assertInertia(fn (Assert $page) => $page->missing('summary')->missing('account')
+        ->where('numbers.0.state', $state)->where('numbers.0.state_label', $label));
+})->with([['disconnected', 'Terputus'], ['needs_pairing', 'Perlu scan QR']]);
+
+it('D-887: layanan atau jawaban gagal tidak menghasilkan baris tebakan', function (array|string $health, string $code) {
     whsFake($health);
+    whsPage($this)->assertInertia(fn (Assert $page) => $page->missing('summary')->missing('account')
+        ->where('numbers', null)->where('serviceError.code', $code));
+})->with([['gagal_koneksi', 'connection_failed'], [['connection' => 'aneh'], 'unexpected_response']]);
 
-    whsPage($this)->assertInertia(fn (Assert $page) => $page
-        ->where('summary', ['status' => 'problem', 'label' => 'Bermasalah', 'reason' => $reason, 'reason_label' => $label])
-        ->where('account', null));
-    expect(trans('whatsapp.summary_problem_label'))->toBe('Bermasalah')->and(trans("whatsapp.summary_reason_{$reason}"))->toBe($label);
-})->with([
-    'terputus' => [['connection' => 'disconnected'], 'disconnected', 'Terputus'],
-    'perlu pairing' => [['connection' => 'needs_pairing'], 'needs_pairing', 'Perlu scan QR'],
-    'layanan tidak dapat dihubungi' => ['gagal_koneksi', 'unreachable', 'Layanan tidak dapat dihubungi'],
-    'jawaban tidak dikenal' => [['connection' => 'aneh'], 'unreachable', 'Layanan tidak dapat dihubungi'],
-]);
-
-it('D-241: account tidak diteruskan bila tidak Terhubung walau service mengirimnya', function () {
+it('D-890: saat terputus akun mentah tidak diteruskan walau dikirim layanan', function () {
     whsFake(['connection' => 'disconnected', 'account' => ['phone' => '6289876543210', 'name' => 'Lama']]);
-
-    whsPage($this)->assertInertia(fn (Assert $page) => $page->where('account', null));
+    $response = whsPage($this);
+    $response->assertInertia(fn (Assert $page) => $page->missing('account')->missing('summary'));
+    expect(json_encode($response->viewData('page')['props'], JSON_THROW_ON_ERROR))->not->toContain('6289876543210');
 });
 
-it('OQ-29, D-241 butir 3: gagal 24 jam terakhir = failed + connection_disconnected, batas tepat 24 jam ikut, waktu terakhir ISO UTC', function () {
+it('OQ-29, D-884: gagal 24 jam terakhir = failed + connection_disconnected, batas tepat 24 jam ikut', function () {
     whsFake(['connection' => 'connected']);
     whsFailure(WhatsappDeliveryState::Failed, '2026-11-12 10:00:00'); // tepat 24 jam: ikut
     whsFailure(WhatsappDeliveryState::ConnectionDisconnected, '2026-11-13 08:30:00');
@@ -92,35 +85,34 @@ it('OQ-29, D-241 butir 3: gagal 24 jam terakhir = failed + connection_disconnect
     }
 
     whsPage($this)->assertInertia(fn (Assert $page) => $page
-        ->where('deliveryFailures', ['count' => 3, 'last_failed_at' => '2026-11-13T09:15:00.000000Z']));
+        ->missing('deliveryFailures')->where('numbers.0.failures_24h', 3));
 });
 
-it('OQ-29: tanpa kegagalan → count 0 dan last_failed_at null; kegagalan lama saja juga 0', function () {
+it('OQ-29: tanpa kegagalan → angka nol; kegagalan lama saja juga 0', function () {
     whsFake(['connection' => 'connected']);
 
-    whsPage($this)->assertInertia(fn (Assert $page) => $page->where('deliveryFailures', ['count' => 0, 'last_failed_at' => null]));
+    whsPage($this)->assertInertia(fn (Assert $page) => $page->missing('deliveryFailures')->where('numbers.0.failures_24h', 0));
 
     whsFailure(WhatsappDeliveryState::Failed, '2026-11-01 00:00:00');
-    whsPage($this)->assertInertia(fn (Assert $page) => $page->where('deliveryFailures', ['count' => 0, 'last_failed_at' => null]));
+    whsPage($this)->assertInertia(fn (Assert $page) => $page->missing('deliveryFailures')->where('numbers.0.failures_24h', 0));
 });
 
-it('D-241: kegagalan tetap dihitung saat layanan tak terjangkau (hanya dari database)', function () {
+it('D-887: saat layanan tidak terjangkau pengiriman gagal tetap terlihat di tabel OTP', function () {
     whsFake('gagal_koneksi');
     whsFailure(WhatsappDeliveryState::Failed, '2026-11-13 09:00:00');
 
-    whsPage($this)->assertInertia(fn (Assert $page) => $page->where('deliveryFailures.count', 1)->where('summary.reason', 'unreachable'));
+    whsPage($this)->assertInertia(fn (Assert $page) => $page->missing('deliveryFailures')->missing('summary')->where('numbers', null)->where('serviceError.code', 'connection_failed')->where('deliveries.data.0.delivery_state', 'failed'));
 });
 
-it('DL-32, D-202: props whitelist — delapan key, bentuk persis, tanpa data pasien atau bidang mentah service', function () {
+it('DL-32, D-890: props whitelist — enam kunci halaman, bentuk persis, tanpa data pasien atau bidang mentah service', function () {
     whsFake(['connection' => 'connected', 'account' => ['phone' => '6289876543210', 'name' => 'Klinik Edrizal'], 'secret' => 'RAHASIA-LAIN']);
     whsFailure(WhatsappDeliveryState::Failed, '2026-11-13 09:00:00');
 
     $response = whsPage($this);
     $props = $response->viewData('page')['props'];
 
-    expect(array_keys($props))->toContain('connection', 'qr', 'serviceError', 'checkedAt', 'deliveries', 'account', 'summary', 'deliveryFailures')
-        ->and(array_keys($props['account']))->toBe(['phone', 'name'])
-        ->and(array_keys($props['summary']))->toBe(['status', 'label', 'reason', 'reason_label'])
-        ->and(array_keys($props['deliveryFailures']))->toBe(['count', 'last_failed_at'])
-        ->and(json_encode($props))->not->toContain('RAHASIA-LAIN');
+    $shared = ['errors', 'name', 'clinicTimezone', 'notifications', 'pendingApprovalsCount', 'pendingDelegationRequestsCount', 'pendingMedicalChangeRequestsCount', 'auth', 'sidebarOpen'];
+    expect(array_values(array_diff(array_keys($props), $shared)))->toEqualCanonicalizing(['numbers', 'pairing', 'serviceError', 'checkedAt', 'deliveries', 'filters'])
+        ->and(array_keys($props['numbers'][0]))->toEqualCanonicalizing(['session', 'name', 'branch', 'phone_masked', 'account_name', 'state', 'state_label', 'last_connected_at', 'failures_24h'])
+        ->and(json_encode($props, JSON_THROW_ON_ERROR))->not->toContain('RAHASIA-LAIN')->not->toContain('6289876543210');
 });

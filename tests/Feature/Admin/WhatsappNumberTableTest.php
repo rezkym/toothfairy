@@ -97,8 +97,8 @@ it('D-880, D-889: Admin cabang tidak menerima prop nomor utama dan OTP, daftar p
     $response = $this->actingAs($this->adminPadang)->get('/admin/whatsapp')->assertOk();
 
     $response->assertInertia(fn (Assert $page) => $page
-        ->where('connection', null)->where('qr', null)->where('account', null)
-        ->where('summary', null)->where('deliveryFailures', null)->where('deliveries', null)
+        ->missing('connection')->missing('qr')->missing('account')
+        ->missing('summary')->missing('deliveryFailures')->where('deliveries', null)
         ->where('serviceError', null));
     expect(json_encode($response->viewData('page')['props'], JSON_THROW_ON_ERROR))->not->toContain('6281200009999')->not->toContain('Klinik Utama');
     expect(Http::recorded(fn (Request $request) => str_ends_with($request->url(), '/pairing-qr'))->count())->toBe(0);

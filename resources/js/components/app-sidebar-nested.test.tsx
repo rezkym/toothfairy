@@ -278,6 +278,7 @@ describe('AppSidebar pohon menu bersarang per peran (D-262)', () => {
                 'nav-admin-branches',
                 'nav-admin-doctors',
                 'nav-admin-settings',
+                'nav-admin-whatsapp',
                 'nav-admin-audit-log',
             ],
         ],
@@ -761,16 +762,29 @@ describe('AppSidebar izin induk dan anak dievaluasi sendiri (D-262)', () => {
         expect(navTest('nav-patients-toggle')).toBeNull();
     });
 
-    it('D-625: Pengaturan sistem untuk Admin cabang tampil sebagai item biasa tanpa anak (tanpa tombol buka)', () => {
+    it('D-891: Pengaturan sistem Admin cabang hanya memiliki anak WhatsApp', () => {
         renderSidebar(BRANCH_ADMIN);
-
         expect(navTest('nav-admin-settings')?.tagName).toBe('A');
         expect(navTest('nav-admin-settings')?.getAttribute('href')).toBe(
             '/admin/settings',
         );
-        expect(navTest('nav-admin-settings-toggle')).toBeNull();
+        expect(navTest('nav-admin-whatsapp')).toBeNull();
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Buka submenu Pengaturan sistem',
+            }),
+        );
+        expect(navTest('nav-admin-whatsapp')?.getAttribute('href')).toBe(
+            '/admin/whatsapp',
+        );
         expect(navTest('nav-admin-tooth-conditions')).toBeNull();
         expect(navTest('nav-admin-consent-texts')).toBeNull();
+        expect(menuIds()).toHaveLength(12);
+    });
+
+    it('D-891: admin tanpa branches.manage maupun whatsapp.manage tidak melihat WhatsApp', () => {
+        renderSidebar({ roles: ['admin'], permissions: [] });
+        openAllParents();
         expect(navTest('nav-admin-whatsapp')).toBeNull();
     });
 

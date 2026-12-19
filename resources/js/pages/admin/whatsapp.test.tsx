@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
-import { cleanup, render, screen } from '@testing-library/react';
+import { router } from '@inertiajs/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import {
     afterEach,
     beforeAll,
@@ -15,6 +16,7 @@ import Whatsapp from '@/pages/admin/whatsapp';
 
 vi.mock('@inertiajs/react', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@inertiajs/react')>()),
+    router: { reload: vi.fn(), get: vi.fn() },
     Head: ({ title }: { title?: string }) => <title>{title}</title>,
     usePage: () => ({
         url: '/admin/whatsapp',
@@ -55,8 +57,20 @@ const DELIVERY = {
 function renderPage(overrides: Partial<ComponentProps<typeof Whatsapp>> = {}) {
     return render(
         <Whatsapp
-            connection={{ state: 'connected', label: 'Terhubung' }}
-            qr={null}
+            numbers={[
+                {
+                    session: 'main',
+                    name: 'Nomor utama (OTP)',
+                    branch: null,
+                    phone_masked: '0898••••3210',
+                    account_name: 'Klinik Edrizal',
+                    state: 'connected',
+                    state_label: 'Tersambung',
+                    last_connected_at: null,
+                    failures_24h: 1,
+                },
+            ]}
+            pairing={null}
             serviceError={null}
             checkedAt="2026-11-13T10:00:00.000000Z"
             deliveries={{
@@ -72,23 +86,12 @@ function renderPage(overrides: Partial<ComponentProps<typeof Whatsapp>> = {}) {
                 links: { prev: null, next: null },
             }}
             filters={{ q: null }}
-            account={null}
-            summary={{
-                status: 'healthy',
-                label: 'Sehat',
-                reason: null,
-                reason_label: null,
-            }}
-            deliveryFailures={{ count: 0, last_failed_at: null }}
             {...overrides}
         />,
     );
 }
 
-// Harapan dipindah dari Browser (D-402): domains/11-admin-settings/ui.md §2 (baris admin/whatsapp), D-202 dan D-203 (judul, h1; kartu status lalu kartu
-// pengiriman; "Diperiksa pada" zona klinik; nomor tujuan tersamar; QR hanya saat perlu pairing; tanpa tombol utama —
-// "Pairing ulang" berupa outline merah).
-describe('admin/whatsapp (OPS-02, OPS-04, D-202, D-203)', () => {
+describe('admin/whatsapp (OPS-02, OPS-04, D-890)', () => {
     it('judul halaman dan h1 "WhatsApp"', () => {
         renderPage();
 
@@ -101,14 +104,13 @@ describe('admin/whatsapp (OPS-02, OPS-04, D-202, D-203)', () => {
     it('terhubung: badge, "Diperiksa pada" zona klinik, tabel pengiriman dengan nomor tersamar dan label status; tanpa nomor penuh dan tanpa QR', () => {
         renderPage();
 
+        expect(screen.getByText('Tersambung').dataset.tone).toBe('success');
         expect(
-            document.querySelector('[data-test="whatsapp-connection-badge"]')
-                ?.textContent,
-        ).toBe('Terhubung');
-        expect(
-            document.querySelector('[data-test="whatsapp-checked-at"]')
-                ?.textContent,
-        ).toBe('Diperiksa pada 13 Nov 2026, 17.00');
+            screen.getByText('Diperiksa pada 13 Nov 2026, 17.00 WIB'),
+        ).toBeTruthy();
+        expect(screen.getByText('Pengiriman terakhir')).toBeTruthy();
+        expect(screen.getByText('Klinik Edrizal')).toBeTruthy();
+        expect(screen.getByText('0898••••3210')).toBeTruthy();
         const table = document.querySelector(
             '[data-test="whatsapp-delivery-table"]',
         );
@@ -119,60 +121,81 @@ describe('admin/whatsapp (OPS-02, OPS-04, D-202, D-203)', () => {
         expect(document.querySelector('[data-test="whatsapp-qr"]')).toBeNull();
     });
 
-    it('domains/11-admin-settings/ui.md §2: tanpa tombol utama di halaman (Pairing ulang berupa outline)', () => {
+    it('D-890: tetap tanpa tombol utama dan tanpa istilah kartu lama', () => {
         renderPage();
-
-        const primary = Array.from(
-            document.querySelectorAll('button[data-slot="button"]'),
-        ).filter((button) => button.getAttribute('data-variant') === 'default');
-
-        expect(primary).toHaveLength(0);
         expect(
-            screen.getByRole('button', { name: 'Pairing ulang' }),
-        ).not.toBeNull();
-    });
-
-    // Dipindah dari Browser (D-402): D-241 butir 2–3 — props `summary`, `account`, `deliveryFailures` diteruskan ke kartu status.
-    // Isi tiap kondisi: `whatsapp-status-card.test.tsx`; data dari server: Feature `WhatsappHealthSummaryTest`.
-    it('D-241: ringkasan Sehat, akun pengirim terformat, dan keterangan gagal 24 jam diteruskan ke kartu status', () => {
-        renderPage({
-            account: { phone: '6289876543210', name: 'Klinik Edrizal' },
-            deliveryFailures: {
-                count: 1,
-                last_failed_at: '2026-11-13T09:15:00.000000Z',
-            },
-        });
-        const text = (id: string) =>
-            document.querySelector(`[data-test="${id}"]`)?.textContent;
-
-        expect(text('whatsapp-summary')).toContain('Sehat');
-        expect(text('whatsapp-account-phone')).toBe('0898 7654 3210');
-        expect(text('whatsapp-account-name')).toBe('Klinik Edrizal');
-        expect(text('whatsapp-delivery-failures')).toBe(
-            '1 pengiriman OTP gagal dalam 24 jam terakhir · terakhir 13 Nov 2026, 16.15',
-        );
-    });
-
-    it('D-241: Bermasalah menampilkan alasan dan tanpa blok akun', () => {
-        renderPage({
-            summary: {
-                status: 'problem',
-                label: 'Bermasalah',
-                reason: 'needs_pairing',
-                reason_label: 'Perlu pairing',
-            },
-        });
-
-        expect(
-            document.querySelector('[data-test="whatsapp-summary"]')
-                ?.textContent,
-        ).toContain('Bermasalah');
-        expect(
-            document.querySelector('[data-test="whatsapp-summary-reason"]')
-                ?.textContent,
-        ).toBe('Alasan: Perlu pairing');
-        expect(
-            document.querySelector('[data-test="whatsapp-account"]'),
+            document.querySelector('button[data-variant="default"]'),
         ).toBeNull();
+        expect(
+            screen.getByRole('button', {
+                name: 'Sambung ulang Nomor utama (OTP)',
+            }).dataset.variant,
+        ).toBe('outline');
+        expect(screen.queryByRole('dialog')).toBeNull();
+        for (const old of [
+            'Sehat',
+            'Bermasalah',
+            'Status koneksi',
+            'Pairing ulang',
+            'Paksa pairing ulang',
+        ])
+            expect(document.body.textContent).not.toContain(old);
+    });
+    it('D-887: alert layanan menggantikan tabel nomor, Muat ulang dan pengiriman tetap tersedia', () => {
+        const message = 'Layanan WhatsApp tidak dapat dihubungi.';
+        renderPage({
+            numbers: null,
+            serviceError: { code: 'connection_failed', message },
+        });
+        const alert = screen.getByRole('alert');
+        expect(alert.dataset.variant).toBe('danger');
+        expect(alert.textContent).toContain('Status tidak dapat diperiksa');
+        expect(alert.textContent).toContain(message);
+        expect(screen.getAllByRole('table')).toHaveLength(1);
+        expect(screen.getByText('Pengiriman terakhir')).toBeTruthy();
+        expect(screen.queryByText('Nomor WhatsApp')).toBeNull();
+        const reload = screen.getByRole('button', { name: 'Muat ulang' });
+        expect(reload.dataset.variant).toBe('ghost');
+        fireEvent.click(reload);
+        expect(router.reload).toHaveBeenCalledTimes(1);
+    });
+    it('D-880: Admin cabang tanpa tabel pengiriman atau nomor utama', () => {
+        renderPage({
+            numbers: [
+                {
+                    session: 'branch:3',
+                    name: 'Cabang Padang',
+                    branch: { id: 3, name: 'Cabang Padang' },
+                    phone_masked: null,
+                    account_name: null,
+                    state: 'not_configured',
+                    state_label: 'Belum diatur',
+                    last_connected_at: null,
+                    failures_24h: null,
+                },
+            ],
+            deliveries: null,
+            filters: null,
+        });
+        expect(screen.getByText('Cabang Padang')).toBeTruthy();
+        expect(screen.getAllByRole('table')).toHaveLength(1);
+        expect(screen.queryByText('Nomor utama (OTP)')).toBeNull();
+        expect(screen.queryByText('Pengiriman terakhir')).toBeNull();
+        expect(screen.queryByRole('search')).toBeNull();
+    });
+    it('D-894: pairing membuka dialog sesi saat halaman dimuat', () => {
+        renderPage({
+            pairing: {
+                session: 'main',
+                name: 'Nomor utama (OTP)',
+                state: 'connected',
+                qr: null,
+            },
+        });
+        expect(
+            screen.getByRole('dialog', {
+                name: 'Pindai kode QR WhatsApp nomor utama',
+            }).textContent,
+        ).toContain('WhatsApp nomor utama sudah tersambung.');
     });
 });

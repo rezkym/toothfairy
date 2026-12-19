@@ -1,38 +1,45 @@
 <?php
 
 use App\Enums\WhatsappDeliveryState;
+use App\Models\Branch;
 use App\Models\User;
 use App\Models\WhatsappDeliveryAttempt;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 
-/**
- * OPS-02, OPS-04, TC-32 (bagian status); halaman `admin/whatsapp` (domains/11-admin-settings/ui.md §1 baris admin/whatsapp, D-202 kontrak
- * domains/11-admin-settings/backend.md §1 dan §5, teks D-203): status koneksi + "Diperiksa pada", QR + langkah saat perlu pairing, alert galat
- * in-place (aturan emas #8), tabel pengiriman, "Muat ulang" (router.reload, tanpa polling), "Pairing ulang" → dialog
- * konfirmasi (design/04-components/05-overlays-feedback.md §1) → POST → toast (design/04-components/05-overlays-feedback.md §7), menu design/03-layout-navigation-sidebar.md §2.1, fokus design/06-accessibility.md §Fokus keyboard + D-114, K1 D-111.
- * Isi per state/tone sudah dibuktikan Vitest komponen; [D-402] isi halaman keadaan Terhubung (judul, h1, badge, "Diperiksa pada",
- * tabel pengiriman, tanpa tombol utama) kini di `pages/admin/whatsapp.test.tsx`; di sini hanya alur ujung-ke-ujung, keyboard, dan tata letak.
- */
+// OPS-02, OPS-04, D-890, D-893–895. Alur per sesi, fokus keyboard dan pengukuran K1.
 const WA_FLOW_URL = 'http://whatsapp.test:3001';
 const WA_FLOW_QR = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-const WA_FLOW_CARD = '[data-test="whatsapp-status-card"]';
-const WA_FLOW_DIALOG = '[data-test="pairing-reset-dialog"]';
+const WA_FLOW_TABLE = '[data-test="whatsapp-number-table"]';
+const WA_FLOW_DIALOG = '[role="dialog"]';
+const WA_FLOW_DIALOG_SETTLED = <<<'JS'
+() => {
+    const dialogs = document.querySelectorAll('[role="dialog"][data-state="open"]');
+    return dialogs.length === 1 && dialogs[0].getAnimations({subtree:true}).every(a => a.playState !== 'running');
+}
+JS;
 
 beforeEach(function () {
     config(['services.whatsapp.url' => WA_FLOW_URL, 'services.whatsapp.secret' => 'rahasia-uji-browser-whatsapp']);
     $this->travelTo(Carbon::parse('2026-11-13 10:00:00', 'UTC'));
     Http::preventStrayRequests();
+    Branch::factory()->create(['id' => 3, 'name' => 'Cabang Padang']);
     $this->waHealth = 'connected';
     $this->waReset = [200, ['key' => 'main', 'connection' => 'needs_pairing', 'device_unlinked' => true]];
     Http::fake([
         WA_FLOW_URL.'/internal/sessions' => fn () => $this->waHealth === 'gagal_koneksi'
             ? Http::failedConnection()
-            : whatsappMainSessionResponse(['connection' => $this->waHealth]),
+            : whatsappSessionsResponse([
+                ['key' => 'main', 'connection' => $this->waHealth, 'account' => null, 'last_connected_at' => null],
+                ['key' => 'branch:3', 'connection' => 'needs_pairing', 'account' => null, 'last_connected_at' => null],
+            ]),
+        WA_FLOW_URL.'/internal/sessions/branch%3A3/pairing-qr' => Http::response(['qr' => WA_FLOW_QR]),
         WA_FLOW_URL.'/internal/sessions/main/pairing-qr' => fn () => Http::response(['qr' => WA_FLOW_QR]),
         WA_FLOW_URL.'/internal/sessions/main/reset' => function () {
-            $this->waHealth = 'needs_pairing';
+            if ($this->waReset[0] === 200) {
+                $this->waHealth = 'needs_pairing';
+            }
 
             return Http::response($this->waReset[1], $this->waReset[0]);
         },
@@ -52,113 +59,122 @@ function waFlowResetRequests(): int
     return Http::recorded(fn (Request $request) => $request->url() === WA_FLOW_URL.'/internal/sessions/main/reset')->count();
 }
 
-it('OPS-04, domains/12-whatsapp-service/backend.md §1, D-203: perlu pairing — QR dari service dengan alt dan langkah, tanpa Pairing ulang; layanan mati → alert in-place', function () {
-    $this->waHealth = 'needs_pairing';
-
-    waFlowPage()
-        ->assertSeeIn('[data-test="whatsapp-connection-badge"]', 'Perlu scan QR')
+it('D-894: Scan QR cabang membuka gambar, Kembali menutup dialog dengan fokus yang tersedia', function () {
+    waFlowPage()->click('[aria-label="Scan QR Cabang Padang"]')
+        ->assertPathIs('/admin/whatsapp/branches/3/qr')
+        ->assertScript(WA_FLOW_DIALOG_SETTLED, true)
+        ->assertSeeIn(WA_FLOW_DIALOG, 'Pindai kode QR WhatsApp Cabang Padang')
         ->assertAttribute('[data-test="whatsapp-qr"]', 'src', WA_FLOW_QR)
-        ->assertAttribute('[data-test="whatsapp-qr"]', 'alt', 'Kode QR untuk menautkan WhatsApp klinik')
+        ->assertAttribute('[data-test="whatsapp-qr"]', 'alt', 'Kode QR untuk menautkan WhatsApp Cabang Padang')
         ->assertSeeIn('[data-test="whatsapp-pairing-steps"]', 'Ketuk Tautkan perangkat.')
-        ->assertMissing('[data-test="pairing-reset-button"]')
-        ->assertScript('localStorage.length + sessionStorage.length', 0);
+        ->assertScript('localStorage.length + sessionStorage.length', 0)
+        ->click('@whatsapp-qr-back')
+        ->assertPathIs('/admin/whatsapp')
+        ->assertMissing(WA_FLOW_DIALOG)
+        ->assertScript('document.activeElement !== document.body && document.activeElement !== null', true)
+        ->assertNoJavaScriptErrors();
+});
 
+it('OPS-08, D-887: gangguan layanan mengganti tabel nomor tanpa menghilangkan pengiriman', function () {
     $this->waHealth = 'gagal_koneksi';
-
-    waFlowPage()
-        ->assertSeeIn(WA_FLOW_CARD.' [role="alert"]', 'Status tidak dapat diperiksa')
-        ->assertSeeIn(WA_FLOW_CARD.' [role="alert"]', 'Layanan WhatsApp tidak dapat dihubungi.')
-        ->assertMissing('[data-test="whatsapp-connection-badge"]')
-        ->assertMissing('[data-test="pairing-reset-button"]')
+    waFlowPage()->assertSeeIn('main [role="alert"]', 'Status tidak dapat diperiksa')
+        ->assertSeeIn('main [role="alert"]', 'Layanan WhatsApp tidak dapat dihubungi.')
+        ->assertMissing(WA_FLOW_TABLE)
+        ->assertPresent('[data-test="whatsapp-delivery-table"]')
         ->assertPresent('[data-test="whatsapp-reload-button"]');
 });
 
-it('D-202: Muat ulang membaca status terbaru tanpa pindah halaman', function () {
-    $page = waFlowPage()->assertSeeIn('[data-test="whatsapp-connection-badge"]', 'Tersambung');
-
+it('D-890: Muat ulang membaca status terbaru tanpa pindah halaman', function () {
+    $page = waFlowPage()->assertSeeIn(WA_FLOW_TABLE.' tbody tr:first-child', 'Tersambung');
     $this->waHealth = 'disconnected';
-
     $page->click('@whatsapp-reload-button')
-        ->assertSeeIn('[data-test="whatsapp-connection-badge"]', 'Terputus')
-        ->assertSeeIn('[data-test="whatsapp-disconnected-alert"]', 'Bila tetap terputus, gunakan Pairing ulang.')
+        ->assertSeeIn(WA_FLOW_TABLE.' tbody tr:first-child', 'Terputus')
         ->assertPathIs('/admin/whatsapp');
 });
 
-it('OPS-04, D-202, design/04-components/05-overlays-feedback.md §1, design/06-accessibility.md §Fokus keyboard: dialog Paksa pairing ulang — keyboard, Escape, fokus kembali, konfirmasi POST → toast + QR', function () {
+it('D-893: keyboard saja membuka Hapus sesi cabang, Kembali terfokus dan Esc mengembalikan fokus ke menu', function () {
     $page = waFlowPage();
-
-    // Tulisan "Pairing ulang" merah = warna terhitung sama dengan token --danger-foreground, bukan sekadar nama kelas [D-404].
-    $page->assertScript(textColorIsDangerForeground('[data-test="pairing-reset-button"]'), true);
-    $page->script('() => document.querySelector(\'[data-test="whatsapp-reload-button"]\').focus()');
-    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-    $page->keys('@whatsapp-reload-button', ['Tab'])
-        ->assertScript('document.activeElement.dataset.test', 'pairing-reset-button');
-    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-
-    $page->keys('@pairing-reset-button', ['Enter'])
-        ->assertPresent(WA_FLOW_DIALOG)
-        ->assertSeeIn(WA_FLOW_DIALOG, 'Paksa pairing ulang?')
-        ->assertSeeIn(WA_FLOW_DIALOG, 'Tautan WhatsApp klinik saat ini akan diputus dan kode OTP tidak bisa dikirim sampai kode QR baru dipindai. Pasien yang lupa password akan diarahkan menghubungi asisten klinik.')
-        ->assertScript('document.activeElement.dataset.test', 'cancel-pairing-reset-button')
-        ->assertScript('document.querySelector(\'[data-test="confirm-pairing-reset-button"]\').textContent.trim()', 'Paksa pairing ulang')
-        ->assertScript('document.querySelector(\'[data-test="confirm-pairing-reset-button"]\').dataset.variant === "destructive"', true);
-    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
-
-    // Escape yang ditekan saat dialog masih beranimasi tidak menutupnya (D-111 b): tunggu animasi selesai.
-    $page->assertScript('document.querySelector(\'[data-test="pairing-reset-dialog"]\').getAnimations().length === 0', true)
-        ->keys(WA_FLOW_DIALOG, ['Escape'])
+    tabUntilFocused($page, 'whatsapp-menu-3');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+        ->keys('html > body', ['Enter'])
+        ->assertScript('document.activeElement.textContent', 'Sambung ulang')
+        ->keys('html > body', ['End'])
+        ->assertScript('document.activeElement.textContent', 'Hapus sesi')
+        ->keys('html > body', ['Enter'])
+        ->assertScript(WA_FLOW_DIALOG_SETTLED, true)
+        ->assertSeeIn(WA_FLOW_DIALOG, 'Hapus sesi WhatsApp Cabang Padang?')
+        ->assertScript('document.activeElement.textContent', 'Kembali')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+        ->keys('html > body', ['Escape'])
         ->assertMissing(WA_FLOW_DIALOG)
-        ->assertScript('document.activeElement.dataset.test', 'pairing-reset-button');
+        ->assertScript('document.activeElement.dataset.test', 'whatsapp-menu-3')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+        ->assertNoJavaScriptErrors();
+    Http::assertNotSent(fn (Request $request) => $request->method() === 'DELETE');
+});
+
+it('OPS-04, D-893: Sambung ulang dengan keyboard, Esc kembali ke pemicu, konfirmasi sekali membuka QR', function () {
+    $page = waFlowPage();
+    tabUntilFocused($page, 'whatsapp-reload-button');
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+        ->keys('html > body', ['Tab'])
+        ->assertScript('document.activeElement.getAttribute("aria-label")', 'Sambung ulang Nomor utama (OTP)')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+        ->assertScript(textColorIsDangerForeground('[aria-label="Sambung ulang Nomor utama (OTP)"]'), true)
+        ->keys('html > body', ['Enter'])
+        ->assertScript(WA_FLOW_DIALOG_SETTLED, true)
+        ->assertScript('document.activeElement.textContent', 'Kembali')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+        ->keys('html > body', ['Escape'])
+        ->assertMissing(WA_FLOW_DIALOG)
+        ->assertScript('document.activeElement.getAttribute("aria-label")', 'Sambung ulang Nomor utama (OTP)');
     expect(waFlowResetRequests())->toBe(0);
-
-    $page->click('@pairing-reset-button')
-        ->assertPresent(WA_FLOW_DIALOG)
-        ->click('@confirm-pairing-reset-button')
-        ->assertSee('Pairing ulang dimulai. Pindai kode QR baru dengan WhatsApp klinik.')
-        ->assertMissing(WA_FLOW_DIALOG)
-        ->assertSeeIn('[data-test="whatsapp-connection-badge"]', 'Perlu scan QR')
+    $page->keys('html > body', ['Enter'])->assertScript(WA_FLOW_DIALOG_SETTLED, true)
+        ->click('[role="dialog"] button[data-variant="destructive"]')
+        ->assertPathIs('/admin/whatsapp/main/qr')
+        ->assertSee('Sambung ulang WhatsApp nomor utama dimulai. Pindai kode QR baru.')
         ->assertPresent('[data-test="whatsapp-qr"]')
-        ->assertScript('document.activeElement.id', 'whatsapp-status-title')
+        ->assertScript('document.activeElement.closest("[role=dialog]") !== null', true)
         ->assertNoJavaScriptErrors();
     expect(waFlowResetRequests())->toBe(1);
 });
 
-it('D-202: pairing ulang gagal → toast galat dari server, status tetap tampil', function () {
+it('D-893: sambung ulang gagal menampilkan toast server dan mempertahankan status', function () {
     $this->waReset = [500, ['error_code' => 'reset_failed']];
-
-    waFlowPage()
-        ->click('@pairing-reset-button')
-        ->click('@confirm-pairing-reset-button')
-        ->assertSee('Pairing ulang gagal dimulai. Periksa status layanan lalu coba lagi.')
-        ->assertMissing(WA_FLOW_DIALOG)
-        ->assertPresent('[data-test="whatsapp-connection-badge"]');
+    waFlowPage()->click('[aria-label="Sambung ulang Nomor utama (OTP)"]')
+        ->assertScript(WA_FLOW_DIALOG_SETTLED, true)
+        ->click('[role="dialog"] button[data-variant="destructive"]')
+        ->assertSee('Sambung ulang WhatsApp nomor utama gagal dimulai. Periksa status layanan lalu coba lagi.')
+        ->assertMissing(WA_FLOW_DIALOG)->assertSeeIn(WA_FLOW_TABLE.' tbody tr:first-child', 'Tersambung');
 });
 
-it('NFR-01, design/03-layout-navigation.md §3.2 dan §6, design/04-components/01-buttons-forms.md §1, D-111 K1: 390/768/1440 tanpa scroll horizontal, satu h1, tabel ↔ daftar, QR muat, target sentuh', function () {
-    $this->waHealth = 'needs_pairing';
-    WhatsappDeliveryAttempt::factory()->create([
-        'delivery_state' => WhatsappDeliveryState::ConnectionDisconnected, 'error_code' => 'needs_pairing',
-    ]);
+it('NFR-01, D-111 K1, D-893: 390/768/1440 tanpa gulir halaman, satu h1, tabel responsif dan target aksi', function () {
+    WhatsappDeliveryAttempt::factory()->create(['delivery_state' => WhatsappDeliveryState::ConnectionDisconnected, 'error_code' => 'needs_pairing']);
+    Branch::factory()->create(['name' => 'Cabang '.str_repeat('b', 33)]);
     $page = visit('/admin/whatsapp');
-
     foreach ([390, 768, 1440] as $width) {
-        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
+        $page->resize($width, 900)->refresh()->assertPresent(WA_FLOW_TABLE)->assertNoJavaScriptErrors();
         $heading = $width >= 1024 ? 'main h1' : '[data-test="app-top-bar"] h1';
-
-        $page->assertScript("document.querySelector('{$heading}').textContent", 'WhatsApp')
-            ->assertPresent('[data-test="whatsapp-qr"]');
-        expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
-            ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
-            // Lebar isi gambar (tanpa padding putih 16px dan border), D-203 (d).
-            ->and($page->script('() => { const qr = document.querySelector(\'[data-test="whatsapp-qr"]\'); const style = getComputedStyle(qr); return Math.round(qr.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)); }'))->toBe(256, "lebar {$width}")
-            ->and($page->script('() => getComputedStyle(document.querySelector(\'[data-test="whatsapp-delivery-table"] thead\')).position !== "absolute"'))
-            ->toBe($width >= 768, "lebar {$width}")
-            ->and($page->script('() => Math.round(document.querySelector(\'[data-test="whatsapp-reload-button"]\').getBoundingClientRect().height)'))
-            ->toBeGreaterThanOrEqual($width < 768 ? 44 : 32, "lebar {$width}");
+        $page->assertScript("document.querySelector('{$heading}').textContent", 'WhatsApp');
+        expect($page->script('() => [...document.querySelectorAll("h1")].filter(h=>h.offsetParent!==null).length'))->toBe(1, "lebar {$width}")
+            ->and($page->script('() => document.documentElement.scrollWidth <= window.innerWidth'))->toBeTrue("lebar {$width}")
+            ->and($page->script('() => Math.round(document.querySelector(\'[data-test="whatsapp-reload-button"]\').getBoundingClientRect().height)'))->toBeGreaterThanOrEqual($width < 768 ? 44 : 32, "lebar {$width}");
+        foreach (['whatsapp-number-table', 'whatsapp-delivery-table'] as $id) {
+            expect($page->script("() => getComputedStyle(document.querySelector('[data-test=\"{$id}\"] thead')).position !== 'absolute'"))->toBe($width >= 768, "lebar {$width}");
+        }
+        $heights = $page->script(<<<'JS'
+() => [...document.querySelectorAll('[data-test="whatsapp-number-table"] tbody :is(button,a)')].map(el=>Math.round(el.getBoundingClientRect().height))
+JS);
+        expect($heights)->toBe(array_fill(0, 5, $width < 768 ? 44 : 32), "lebar {$width}");
     }
+});
 
-    $this->waHealth = 'connected';
-    $page->resize(390, 900)->refresh()->assertNoJavaScriptErrors();
-    expect($page->script('() => Math.round(document.querySelector(\'[data-test="pairing-reset-button"]\').getBoundingClientRect().height)'))->toBeGreaterThanOrEqual(44)
-        ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse();
+it('D-203, D-894: gambar QR tetap 256 px dan dialog muat di 390/768/1440', function () {
+    $page = visit('/admin/whatsapp/branches/3/qr');
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertScript(WA_FLOW_DIALOG_SETTLED, true)
+            ->assertPresent('[data-test="whatsapp-qr"]')->assertNoJavaScriptErrors();
+        expect($page->script('() => { const el = document.querySelector("[role=dialog]"); return el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth; }'))->toBeTrue("lebar {$width}")
+            ->and($page->script('() => { const qr = document.querySelector(\'[data-test="whatsapp-qr"]\'); const style = getComputedStyle(qr); return Math.round(qr.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)); }'))->toBe(256, "lebar {$width}");
+    }
 });

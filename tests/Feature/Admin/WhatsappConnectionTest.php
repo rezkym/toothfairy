@@ -2,6 +2,7 @@
 
 use App\Enums\AssignmentStatus;
 use App\Enums\WhatsappDeliveryState;
+use App\Models\Branch;
 use App\Models\Consent;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\OtpChallenge;
@@ -12,16 +13,12 @@ use App\Support\WhatsappSignature;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 
-/*
-| Harapan dari domains/11-admin-settings/ui.md §2 (halaman admin/whatsapp), domains/12-whatsapp-service/backend.md §1 (kontrak service, D-196, D-198),
-| domains/02-access-organization/spec.md §6.3, domains/12-whatsapp-service/spec.md §6, design/05-ux-writing.md §15, PRD OPS-02/OPS-04, domains/12-whatsapp-service/backend.md §1 dan keputusan D-202 (props, otorisasi, tanpa audit,
-| tanpa polling, no-store). Bagian status saja; bagian "Pairing ulang" ada di blok lain file ini.
-*/
-
+// OPS-02–04, domains/12-whatsapp-service/backend.md §4–5. Status hanya membaca daftar sesi, QR melalui rute sesi.
 const WAC_URL = 'http://whatsapp.test:3001';
 const WAC_SECRET = 'f3a1c9d07b5e42a688d0e1f4a9c27b36510de8a47c93b2f6e0d18a5c4b7f9e21';
 const WAC_QR = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA';
@@ -53,7 +50,28 @@ it('OPS-04, D-202: kontrak route GET /admin/whatsapp, nama admin.whatsapp.show, 
     expect(route('admin.whatsapp.show', absolute: false))->toBe('/admin/whatsapp');
     $this->withoutVite()->actingAs($this->superadmin)->get('/admin/whatsapp')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('admin/whatsapp', false)
-            ->hasAll(['connection', 'qr', 'serviceError', 'checkedAt', 'deliveries', 'account', 'summary', 'deliveryFailures']));
+            ->hasAll(['numbers', 'pairing', 'serviceError', 'checkedAt', 'deliveries', 'filters'])
+            ->where('filters', ['q' => null])->missing('connection')->missing('qr')->missing('account')->missing('summary')->missing('deliveryFailures'));
+});
+
+it('D-880, D-890: Admin cabang tidak menerima pengiriman maupun filter OTP', function () {
+    $branch = Branch::factory()->create(['name' => 'Cabang Padang']);
+    $admin = User::factory()->withCurrentConsent()->adminOf($branch)->create();
+    wacFake([200, ['connection' => 'connected']]);
+
+    $this->withoutVite()->actingAs($admin)->get('/admin/whatsapp?q=gagal')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('numbers', 1)->where('numbers.0.branch.id', $branch->id)
+            ->where('deliveries', null)->where('filters', null)->where('pairing', null));
+});
+
+it('D-890: membuka status saat nomor utama perlu scan QR tidak meminta QR dan tidak menulis audit', function () {
+    wacFake([200, ['connection' => 'needs_pairing']], [200, ['qr' => WAC_QR]]);
+
+    $response = $this->withoutVite()->actingAs($this->superadmin)->get('/admin/whatsapp')->assertOk();
+    Http::assertNotSent(fn (Request $request) => str_ends_with($request->url(), '/pairing-qr'));
+    $this->assertDatabaseCount('activity_log', 0);
+    $response->assertInertia(fn (Assert $page) => $page->where('numbers.0.state', 'needs_pairing')
+        ->where('numbers.0.state_label', 'Perlu scan QR')->where('pairing', null)->missing('qr'));
 });
 
 it('OPS-02, OPS-04, D-202: status terhubung — label, tanpa QR, tanpa panggilan QR, checkedAt UTC, no-store', function () {
@@ -63,8 +81,8 @@ it('OPS-02, OPS-04, D-202: status terhubung — label, tanpa QR, tanpa panggilan
 
     $response->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('admin/whatsapp', false)
-        ->where('connection', ['state' => 'connected', 'label' => 'Tersambung'])
-        ->where('qr', null)->where('serviceError', null)
+        ->where('numbers.0.state', 'connected')->where('numbers.0.state_label', 'Tersambung')
+        ->where('pairing', null)->missing('qr')->where('serviceError', null)
         ->where('checkedAt', '2026-11-13T10:00:00.000000Z')->where('deliveries.data', []));
     expect($response->headers->get('Cache-Control'))->toContain('no-store')
         ->and(wacQrRequests())->toBe(0);
@@ -75,18 +93,18 @@ it('OPS-04, D-202: status terputus — label Terputus, QR tidak diminta dan tida
 
     $this->withoutVite()->actingAs($this->superadmin)->get('/admin/whatsapp')->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('connection', ['state' => 'disconnected', 'label' => 'Terputus'])
-            ->where('qr', null)->where('serviceError', null));
+            ->where('numbers.0.state', 'disconnected')->where('numbers.0.state_label', 'Terputus')
+            ->where('pairing', null)->missing('qr')->where('serviceError', null));
     expect(wacQrRequests())->toBe(0);
 });
 
 it('OPS-04, domains/12-whatsapp-service/backend.md §1, D-202: perlu pairing — QR data URL dikirim hanya ke halaman ini; belum ada QR → null', function (?string $serviceQr) {
     wacFake([200, ['connection' => 'needs_pairing']], [200, ['qr' => $serviceQr]]);
 
-    $this->withoutVite()->actingAs($this->superadmin)->get('/admin/whatsapp')->assertOk()
+    $this->withoutVite()->actingAs($this->superadmin)->get('/admin/whatsapp/main/qr')->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('connection', ['state' => 'needs_pairing', 'label' => 'Perlu scan QR'])
-            ->where('qr', $serviceQr)->where('serviceError', null));
+            ->where('numbers.0.state', 'needs_pairing')->where('numbers.0.state_label', 'Perlu scan QR')
+            ->where('pairing.qr', $serviceQr)->missing('qr')->where('serviceError', null));
     expect(wacQrRequests())->toBe(1);
 })->with(['ada QR' => [WAC_QR], 'belum ada QR' => [null]]);
 
@@ -96,7 +114,7 @@ it('OPS-08, D-198, D-202: layanan tidak bisa dipakai → 200 dengan serviceError
 
     $this->withoutVite()->actingAs($this->superadmin)->get('/admin/whatsapp')->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('connection', null)->where('qr', null)
+            ->where('numbers', null)->where('pairing', null)->missing('qr')
             ->where('serviceError', ['code' => $code, 'message' => $message])
             ->has('deliveries.data', 1)->where('deliveries.data.0.id', $attempt->id));
     expect(wacQrRequests())->toBe(0);
@@ -111,7 +129,7 @@ it('OPS-08, D-198, D-202: secret kosong → not_configured tanpa mengirim reques
     config([$key => '']);
 
     $this->withoutVite()->actingAs($this->superadmin)->get('/admin/whatsapp')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('connection', null)->where('qr', null)
+        ->assertInertia(fn (Assert $page) => $page->where('numbers', null)->where('pairing', null)->missing('qr')
             ->where('serviceError', ['code' => 'not_configured', 'message' => 'Layanan WhatsApp belum dikonfigurasi.']));
     Http::assertNothingSent();
 })->with(['services.whatsapp.secret', 'services.whatsapp.url']);
@@ -119,9 +137,9 @@ it('OPS-08, D-198, D-202: secret kosong → not_configured tanpa mengirim reques
 it('OPS-04, D-202: perlu pairing tetapi QR gagal diambil → status tetap tampil, qr null, serviceError terisi', function () {
     wacFake([200, ['connection' => 'needs_pairing']], 'gagal_koneksi');
 
-    $this->withoutVite()->actingAs($this->superadmin)->get('/admin/whatsapp')->assertOk()
+    $this->withoutVite()->actingAs($this->superadmin)->get('/admin/whatsapp/main/qr')->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('connection', ['state' => 'needs_pairing', 'label' => 'Perlu scan QR'])->where('qr', null)
+            ->where('numbers.0.state', 'needs_pairing')->where('numbers.0.state_label', 'Perlu scan QR')->where('pairing.qr', null)->missing('qr')
             ->where('serviceError', ['code' => 'connection_failed', 'message' => 'Layanan WhatsApp tidak dapat dihubungi.']));
 });
 
@@ -245,11 +263,7 @@ it('AUTH-07, AUTH-15, D-202: tamu, password sementara, dan consent tetap digerba
     Http::assertNothingSent();
 });
 
-/*
-| "Paksa pairing ulang" [D-202]: POST /admin/whatsapp/pairing-reset memanggil service (sesi lama dipindah, QR baru),
-| redirect ke halaman status + toast, audit `whatsapp/reset_whatsapp_pairing` (sukses dan gagal).
-*/
-
+// D-881, D-885, D-896. Sambung ulang nomor utama tetap memeriksa tanda tangan, gerbang, hasil dan audit.
 function wacFakeReset(array|string $reset): void
 {
     Http::fake([
@@ -257,15 +271,23 @@ function wacFakeReset(array|string $reset): void
     ]);
 }
 
-it('OPS-04, D-202: kontrak route POST /admin/whatsapp/pairing-reset, nama admin.whatsapp.pairing-reset', function () {
-    expect(route('admin.whatsapp.pairing-reset', absolute: false))->toBe('/admin/whatsapp/pairing-reset');
+it('D-896: rute pairing-reset tidak terdaftar', function () {
+    expect(Route::has('admin.whatsapp.pairing-reset'))->toBeFalse();
+});
+
+it('D-896: POST ke jalur lama mendapat 404 tanpa menyentuh layanan atau audit', function () {
+    wacFakeReset([200, ['key' => 'main', 'connection' => 'needs_pairing', 'device_unlinked' => true]]);
+
+    $this->withoutVite()->actingAs($this->superadmin)->post('/admin/whatsapp/pairing-reset')->assertNotFound();
+    Http::assertNothingSent();
+    $this->assertDatabaseCount('activity_log', 0);
 });
 
 it('OPS-04, D-202: reset sukses — POST bertanda tangan ke service, redirect, toast success, audit persis', function () {
     wacFakeReset([200, ['key' => 'main', 'connection' => 'needs_pairing', 'device_unlinked' => true]]);
 
-    $this->actingAs($this->superadmin)->post('/admin/whatsapp/pairing-reset')
-        ->assertRedirect('/admin/whatsapp')->assertSessionHasNoErrors();
+    $this->actingAs($this->superadmin)->post('/admin/whatsapp/main/reset')
+        ->assertRedirect('/admin/whatsapp/main/qr')->assertSessionHasNoErrors();
 
     Http::assertSentCount(1);
     Http::assertSent(fn (Request $request) => $request->method() === 'POST'
@@ -279,25 +301,25 @@ it('OPS-04, D-202: reset sukses — POST bertanda tangan ke service, redirect, t
         ->and($audit->properties->all())->toEqual(['session' => 'main', 'result' => 'success', 'device_unlinked' => true, 'error_code' => null]);
 
     wacFake([200, ['connection' => 'needs_pairing']], [200, ['qr' => WAC_QR]]);
-    $this->withoutVite()->get('/admin/whatsapp')->assertInertia(fn (Assert $page) => $page
-        ->hasFlash('toast', ['type' => 'success', 'message' => 'Pairing ulang dimulai. Pindai kode QR baru dengan WhatsApp klinik.']));
+    $this->withoutVite()->get('/admin/whatsapp/main/qr')->assertInertia(fn (Assert $page) => $page
+        ->hasFlash('toast', ['type' => 'success', 'message' => 'Sambung ulang WhatsApp nomor utama dimulai. Pindai kode QR baru.']));
 });
 
 it('OPS-04, D-202: perangkat lama belum terputus — toast warning dan audit device_unlinked=false', function () {
     wacFakeReset([200, ['key' => 'main', 'connection' => 'needs_pairing', 'device_unlinked' => false]]);
 
-    $this->actingAs($this->superadmin)->post('/admin/whatsapp/pairing-reset')->assertRedirect('/admin/whatsapp');
+    $this->actingAs($this->superadmin)->post('/admin/whatsapp/main/reset')->assertRedirect('/admin/whatsapp/main/qr');
 
     expect(Activity::query()->sole()->properties->all())->toEqual(['session' => 'main', 'result' => 'success', 'device_unlinked' => false, 'error_code' => null]);
     wacFake([200, ['connection' => 'needs_pairing']]);
-    $this->withoutVite()->get('/admin/whatsapp')->assertInertia(fn (Assert $page) => $page
-        ->hasFlash('toast', ['type' => 'warning', 'message' => 'Pairing ulang dimulai, tetapi perangkat lama belum terputus. Hapus perangkat tertaut lama di ponsel klinik, lalu pindai kode QR baru.']));
+    $this->withoutVite()->get('/admin/whatsapp/main/qr')->assertInertia(fn (Assert $page) => $page
+        ->hasFlash('toast', ['type' => 'warning', 'message' => 'Sambung ulang WhatsApp nomor utama dimulai, tetapi perangkat lama belum terputus. Hapus perangkat tertaut lama di ponsel, lalu pindai kode QR baru.']));
 });
 
 it('OPS-04, OPS-08, D-202: reset gagal — toast error, audit failed berisi error_code, tanpa 500', function (array|string $reset, string $code) {
     wacFakeReset($reset);
 
-    $this->actingAs($this->superadmin)->post('/admin/whatsapp/pairing-reset')
+    $this->actingAs($this->superadmin)->post('/admin/whatsapp/main/reset')
         ->assertRedirect('/admin/whatsapp')->assertSessionHasNoErrors();
 
     $audit = Activity::query()->sole();
@@ -305,7 +327,7 @@ it('OPS-04, OPS-08, D-202: reset gagal — toast error, audit failed berisi erro
         ->and($audit->properties->all())->toEqual(['session' => 'main', 'result' => 'failed', 'device_unlinked' => null, 'error_code' => $code]);
     wacFake([200, ['connection' => 'connected']]);
     $this->withoutVite()->get('/admin/whatsapp')->assertInertia(fn (Assert $page) => $page
-        ->hasFlash('toast', ['type' => 'error', 'message' => 'Pairing ulang gagal dimulai. Periksa status layanan lalu coba lagi.']));
+        ->hasFlash('toast', ['type' => 'error', 'message' => 'Sambung ulang WhatsApp nomor utama gagal dimulai. Periksa status layanan lalu coba lagi.']));
 })->with([
     'reset_failed' => [[500, ['error_code' => 'reset_failed']], 'reset_failed'],
     'gagal koneksi' => ['gagal_koneksi', 'connection_failed'],
@@ -316,7 +338,7 @@ it('OPS-04, OPS-08, D-202: reset gagal — toast error, audit failed berisi erro
 it('OPS-04, D-202: secret kosong — not_configured, tanpa request, audit failed', function () {
     config(['services.whatsapp.secret' => '']);
 
-    $this->actingAs($this->superadmin)->post('/admin/whatsapp/pairing-reset')->assertRedirect('/admin/whatsapp');
+    $this->actingAs($this->superadmin)->post('/admin/whatsapp/main/reset')->assertRedirect('/admin/whatsapp');
 
     Http::assertNothingSent();
     expect(Activity::query()->sole()->properties->all())->toEqual(['session' => 'main', 'result' => 'failed', 'device_unlinked' => null, 'error_code' => 'not_configured']);
@@ -325,7 +347,7 @@ it('OPS-04, D-202: secret kosong — not_configured, tanpa request, audit failed
 it('domains/12-whatsapp-service/backend.md §1, 04-security-privacy.md §Audit, D-202: audit reset tidak memuat QR, nomor, URL, atau secret; tidak menulis tabel pengiriman', function () {
     wacFakeReset([200, ['key' => 'main', 'connection' => 'needs_pairing', 'device_unlinked' => true]]);
 
-    $this->actingAs($this->superadmin)->post('/admin/whatsapp/pairing-reset');
+    $this->actingAs($this->superadmin)->post('/admin/whatsapp/main/reset');
 
     $audit = json_encode(Activity::query()->sole()->toArray(), JSON_THROW_ON_ERROR);
     expect($audit)->not->toContain(WAC_QR)->not->toContain('whatsapp.test')->not->toContain(WAC_SECRET)->not->toContain('data:image');
@@ -340,7 +362,7 @@ it('OPS-04, ACCESS-09, D-202: reset ditolak 403 untuk role lain dan service tida
         ]);
     }
 
-    $this->actingAs($user)->post('/admin/whatsapp/pairing-reset')->assertForbidden();
+    $this->actingAs($user)->post('/admin/whatsapp/main/reset')->assertForbidden();
 
     Http::assertNothingSent();
     $this->assertDatabaseCount('activity_log', 0);
@@ -349,19 +371,19 @@ it('OPS-04, ACCESS-09, D-202: reset ditolak 403 untuk role lain dan service tida
 it('OPS-04, D-202: Superadmin tanpa permission tidak mendapat bypass pada reset', function () {
     Role::findByName('superadmin')->revokePermissionTo('whatsapp.manage');
 
-    $this->actingAs($this->superadmin)->post('/admin/whatsapp/pairing-reset')->assertForbidden();
+    $this->actingAs($this->superadmin)->post('/admin/whatsapp/main/reset')->assertForbidden();
 
     Http::assertNothingSent();
     $this->assertDatabaseCount('activity_log', 0);
 });
 
 it('AUTH-07, AUTH-15, D-202: reset oleh tamu, password sementara, dan tanpa consent digerbang', function () {
-    $this->post('/admin/whatsapp/pairing-reset')->assertRedirect(route('login'));
+    $this->post('/admin/whatsapp/main/reset')->assertRedirect(route('login'));
     $this->superadmin->update(['must_change_password' => true]);
-    $this->actingAs($this->superadmin)->post('/admin/whatsapp/pairing-reset')->assertRedirect(route('temporary-password.edit'));
+    $this->actingAs($this->superadmin)->post('/admin/whatsapp/main/reset')->assertRedirect(route('temporary-password.edit'));
     $this->superadmin->update(['must_change_password' => false]);
     Consent::query()->where('user_id', $this->superadmin->id)->delete();
-    $this->post('/admin/whatsapp/pairing-reset')->assertRedirect(route('consent.edit'));
+    $this->post('/admin/whatsapp/main/reset')->assertRedirect(route('consent.edit'));
 
     Http::assertNothingSent();
     $this->assertDatabaseCount('activity_log', 0);

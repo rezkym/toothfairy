@@ -31,7 +31,7 @@ dataset('srg-routes', [
     'teks persetujuan daftar' => ['consent-texts.manage', 'get', 'admin.consent-texts.index', []],
     'teks persetujuan buat' => ['consent-texts.manage', 'post', 'admin.consent-texts.store', []],
     'WhatsApp lihat' => ['whatsapp.manage', 'get', 'admin.whatsapp.show', []],
-    'WhatsApp pairing ulang' => ['whatsapp.manage', 'post', 'admin.whatsapp.pairing-reset', []],
+    'WhatsApp sambung ulang nomor utama' => ['whatsapp.manage', 'post', 'admin.whatsapp.main.reset', []],
 ]);
 
 dataset('srg-holder-roles', [null, 'patient', 'doctor']);
@@ -101,7 +101,7 @@ it('D-439, D-577, D-625: Admin cabang tetap tidak mengubah pengaturan lain dan t
     $this->patchJson(route('admin.settings.audit-retention.update'), ['log_name' => 'auth', 'retention' => 2])->assertForbidden();
     $this->patchJson(route('admin.settings.help-contact.update'), ['help_contact_phone' => '0751123456'])->assertForbidden();
     $this->patchJson(route('admin.settings.session-quotas.update-all'), ['initial_capacity' => 6, 'max_capacity' => 12])->assertForbidden();
-    $this->post(route('admin.whatsapp.pairing-reset'))->assertForbidden();
+    $this->post(route('admin.whatsapp.main.reset'))->assertForbidden();
     Http::assertNothingSent();
 });
 
@@ -118,7 +118,7 @@ it('D-439, D-578: Superadmin tanpa izin whatsapp.manage ditolak di route WhatsAp
     Role::findByName('superadmin', 'web')->revokePermissionTo('whatsapp.manage');
 
     $this->actingAs($superadmin)->get(route('admin.whatsapp.show'))->assertForbidden();
-    $this->post(route('admin.whatsapp.pairing-reset'))->assertForbidden();
+    $this->post(route('admin.whatsapp.main.reset'))->assertForbidden();
     Http::assertNothingSent();
 });
 
