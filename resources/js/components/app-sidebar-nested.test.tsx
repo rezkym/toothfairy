@@ -620,6 +620,30 @@ describe('AppSidebar item aktif dan induk terbuka (D-262)', () => {
         );
     });
 
+    it.each([
+        ['Superadmin', '/admin/whatsapp/branches/3/qr', SUPERADMIN],
+        ['Superadmin', '/admin/whatsapp/main/qr', SUPERADMIN],
+        ['Admin cabang', '/admin/whatsapp/branches/3/qr', BRANCH_ADMIN],
+    ] as [string, string, Account][])(
+        '%s di %s: WhatsApp aktif, Pengaturan sistem terbuka tetapi tidak aktif',
+        (_role, url, account) => {
+            mocks.url = url;
+            renderSidebar(account);
+
+            expect(
+                navTest('nav-admin-whatsapp')?.getAttribute('data-active'),
+            ).toBe('true');
+            expect(
+                navTest('nav-admin-settings-toggle')?.getAttribute(
+                    'aria-expanded',
+                ),
+            ).toBe('true');
+            expect(
+                navTest('nav-admin-settings')?.getAttribute('data-active'),
+            ).toBe('false');
+        },
+    );
+
     it('induk yang terbuka karena anaknya aktif bisa ditutup manual', () => {
         mocks.url = '/staff/sessions';
         renderSidebar(DOCTOR);

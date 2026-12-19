@@ -179,15 +179,50 @@ it('D-203, D-894: gambar QR tetap 256 px dan dialog muat di 390/768/1440', funct
     }
 });
 
-it('T-2, UI selaras butir 3: pada 1440 px setiap judul kolom, nama dan waktu terakhir tersambung di tabel nomor Superadmin satu baris', function () {
+/** @return list<array<string, mixed>> */
+function waFlowTableSessions(): array
+{
     Branch::factory()->create(['id' => 5, 'name' => 'Cabang Bukittinggi']);
     Branch::factory()->create(['id' => 7, 'name' => 'Cabang Solok']);
-    $this->waSessions = [
+
+    return [
         ['key' => 'main', 'connection' => 'connected', 'account' => ['phone' => '6281234567890', 'name' => 'Klinik Dr. Edrizal Anis'], 'last_connected_at' => '2026-11-13T01:15:00.000Z'],
         ['key' => 'branch:3', 'connection' => 'disconnected', 'account' => null, 'last_connected_at' => null],
         ['key' => 'branch:5', 'connection' => 'needs_pairing', 'account' => null, 'last_connected_at' => null],
     ];
+}
 
+it('D-898: pada 768 px semua aksi baris terlihat tanpa menggulir tabel nomor', function (bool $branchAdmin) {
+    $this->waSessions = waFlowTableSessions();
+    if ($branchAdmin) {
+        $this->actingAs(User::factory()->withCurrentConsent()->adminOf(Branch::findOrFail(3))->create());
+    }
+
+    $page = waFlowPage(768)->assertSeeIn(WA_FLOW_TABLE, 'Cabang Padang')
+        ->assertScript('document.fonts.status', 'loaded');
+    $layout = $page->script(<<<'JS'
+() => {
+    const table = document.querySelector('[data-test="whatsapp-number-table"]');
+    const frame = table.closest('[data-slot="table-frame"]');
+    const actions = [...table.querySelectorAll('tbody :is(button,a)')];
+    return {
+        rows: table.tBodies[0].rows.length,
+        right: actions.map(action => action.getBoundingClientRect().right),
+        frameRight: frame.getBoundingClientRect().right,
+        scrollWidth: frame.scrollWidth,
+        clientWidth: frame.clientWidth,
+    };
+}
+JS);
+
+    expect($layout['rows'])->toBe($branchAdmin ? 1 : 4)
+        ->and($layout['right'])->not->toBeEmpty()
+        ->each->toBeLessThanOrEqual($layout['frameRight']);
+    expect($layout['scrollWidth'])->toBeLessThanOrEqual($layout['clientWidth']);
+})->with(['Superadmin' => false, 'Admin cabang' => true]);
+
+it('T-2, UI selaras butir 3: pada 1440 px setiap judul kolom, nama dan waktu terakhir tersambung di tabel nomor Superadmin satu baris', function () {
+    $this->waSessions = waFlowTableSessions();
     $page = waFlowPage(1440)
         ->assertSeeIn(WA_FLOW_TABLE.' tbody tr:first-child', '13 Nov 2026, 08.15 WIB')
         ->assertSeeIn(WA_FLOW_TABLE, 'Cabang Bukittinggi')
@@ -209,6 +244,7 @@ it('T-2, UI selaras butir 3: pada 1440 px setiap judul kolom, nama dan waktu ter
         heads: heads.map(th => lines(th.firstElementChild ?? th)),
         main: lines(main.querySelector('td:first-child p')),
         branch: lines(branch),
+        fallback: lines(table.querySelector('[data-test="whatsapp-main-fallback"]')),
         last: lines(main.cells[last.cellIndex].querySelector('span:last-child')),
     };
 }
@@ -217,5 +253,6 @@ JS);
     expect($lines['heads'])->toBe(array_fill(0, 7, 1))
         ->and($lines['main'])->toBe(1)
         ->and($lines['branch'])->toBe(1)
+        ->and($lines['fallback'])->toBe(1)
         ->and($lines['last'])->toBe(1);
 });
