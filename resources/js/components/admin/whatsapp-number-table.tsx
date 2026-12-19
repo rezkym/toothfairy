@@ -75,7 +75,7 @@ function NumberActions({ row }: { row: WhatsappNumber }) {
     }
     const scan = state === 'needs_pairing';
     return (
-        <div className="flex items-center justify-end gap-1">
+        <div className="flex flex-wrap items-center justify-end gap-1">
             {scan ? (
                 <Button
                     asChild
@@ -203,8 +203,8 @@ const columns = column.columns([
             </p>
         ),
         meta: {
-            cell: 'col-start-1 row-start-1 min-w-0 md:whitespace-nowrap',
-            head: 'whitespace-nowrap',
+            cell: 'col-start-1 row-start-1 min-w-0 lg:whitespace-nowrap',
+            head: 'lg:whitespace-nowrap',
         },
     }),
     column.accessor('phone_masked', {
@@ -215,7 +215,7 @@ const columns = column.columns([
         ),
         meta: {
             cell: 'col-span-full row-start-2 text-sm tabular-nums',
-            head: 'whitespace-nowrap',
+            head: 'lg:whitespace-nowrap',
         },
     }),
     column.accessor('account_name', {
@@ -225,8 +225,8 @@ const columns = column.columns([
             <Value label="Nama akun:" value={row.original.account_name} />
         ),
         meta: {
-            cell: 'col-span-full row-start-3 min-w-0 text-sm break-words md:whitespace-nowrap',
-            head: 'whitespace-nowrap',
+            cell: 'col-span-full row-start-3 min-w-0 text-sm break-words lg:whitespace-nowrap',
+            head: 'lg:whitespace-nowrap',
         },
     }),
     column.accessor('state', {
@@ -240,7 +240,7 @@ const columns = column.columns([
                 {row.original.state === 'not_configured' && (
                     <p
                         data-test="whatsapp-main-fallback"
-                        className="text-xs text-muted-foreground"
+                        className="text-xs text-muted-foreground lg:whitespace-nowrap"
                     >
                         (memakai nomor utama)
                     </p>
@@ -249,7 +249,7 @@ const columns = column.columns([
         ),
         meta: {
             cell: 'col-start-2 row-start-1 text-right md:text-left',
-            head: 'whitespace-nowrap',
+            head: 'lg:whitespace-nowrap',
         },
     }),
     column.accessor('last_connected_at', {
@@ -259,8 +259,8 @@ const columns = column.columns([
             <LastConnected iso={row.original.last_connected_at} />
         ),
         meta: {
-            cell: 'col-span-full row-start-4 text-sm break-words tabular-nums md:whitespace-nowrap',
-            head: 'whitespace-nowrap',
+            cell: 'col-span-full row-start-4 text-sm break-words tabular-nums lg:whitespace-nowrap',
+            head: 'lg:whitespace-nowrap',
         },
     }),
     column.accessor('failures_24h', {
@@ -274,7 +274,7 @@ const columns = column.columns([
         ),
         meta: {
             cell: 'col-span-full row-start-5 text-sm tabular-nums md:text-right',
-            head: 'whitespace-nowrap text-right',
+            head: 'lg:whitespace-nowrap text-right',
         },
     }),
     column.display({
@@ -283,7 +283,7 @@ const columns = column.columns([
         cell: ({ row }) => <NumberActions row={row.original} />,
         meta: {
             cell: 'col-span-full row-start-6 text-right',
-            head: 'whitespace-nowrap',
+            head: 'lg:whitespace-nowrap',
             hideHeader: true,
         },
     }),

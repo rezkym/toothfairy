@@ -224,6 +224,7 @@ export const whatsappNavItem: PermissionNavLeaf = {
     icon: MessageCircle,
     testId: 'nav-admin-whatsapp',
     permission: 'whatsapp.manage',
+    activePrefixes: ['/admin/whatsapp/'],
 };
 
 export const auditLogNavItem: PermissionNavLeaf = {
