@@ -43,7 +43,7 @@ Format: `D-xx — alasan`. "Alasan tidak tertulis" berarti sumber keputusan tida
 
 - DL-33 — Polling memakai route web `/polling` dengan 120 permintaan per menit per pengguna, karena awalan `/api` lazim dipakai untuk API token stateless.
 - DL-43 — Jadwal dan sisa kuota boleh dilihat tanpa login lewat ringkasan sesi publik (tanpa data pasien), agar calon pasien melihat ketersediaan sebelum login.
-- D-811 — Hasil kirim Kode OTP menjadi pengecualian kedua polling tanpa login, hanya untuk tamu dan hanya membaca sesi pemulihan pemanggil sendiri. Alasan: keputusan user 18 Des 2026; syarat lengkap di [04-security-privacy-keputusan.md](04-security-privacy-keputusan.md).
+- D-811 — Hasil kirim Kode OTP menjadi pengecualian kedua polling tanpa login, hanya untuk tamu dan hanya membaca sesi pemulihan pemanggil sendiri (menulis hasil kirim yang sudah pasti ke sesi itu diubah D-820). Alasan: keputusan user 18 Des 2026; syarat lengkap di [04-security-privacy-keputusan.md](04-security-privacy-keputusan.md).
 - D-452 — Ringkasan sesi publik hanya membaca; Terlambat ditandai scheduler tiap menit dan halaman berlogin. Alasan: GET anonim tidak boleh menulis data dan tiap permintaan tamu tidak boleh menahan kunci sesi yang dipakai petugas.
 - D-155 (butir 3) — Limiter `polling` satu bucket bersama untuk semua endpoint dan sesi: `user:{id}` untuk login, `ip:{IP}` untuk tamu; alasan tidak tertulis.
 - D-157 (butir 1) — Bentuk hook `usePolling` seperti di bagian Polling, dengan dua konstanta interval; alasan tidak tertulis.
