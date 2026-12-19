@@ -113,7 +113,7 @@ Dikunci `app-sidebar-nested.test.tsx` (pohon, buka-tutup, aktif, izin) dan `test
 | | Pengaturan sistem → `admin/settings` | `SlidersHorizontal` | `nav-admin-settings` | `settings.manage`, atau role `admin` dengan `branches.manage` |
 | | ▸ Kondisi gigi → `admin/tooth-conditions` | `Smile` (lucide tidak punya ikon gigi) | `nav-admin-tooth-conditions` | `settings.manage` |
 | | ▸ Teks persetujuan → `admin/consent-texts` (aktif juga di `/admin/consent-texts/{id}`) | `ScrollText` | `nav-admin-consent-texts` | `consent-texts.manage` |
-| | ▸ WhatsApp → `admin/whatsapp` | `MessageCircle` | `nav-admin-whatsapp` | `whatsapp.manage` atau role `admin` dengan `branches.manage` |
+| | ▸ WhatsApp → `admin/whatsapp` (aktif juga di `/admin/whatsapp/…`) | `MessageCircle` | `nav-admin-whatsapp` | `whatsapp.manage` atau role `admin` dengan `branches.manage` |
 | | Audit log → `admin/audit-log` | `FileClock` | `nav-admin-audit-log` | `audit-log.view`, tanpa syarat role |
 | (tanpa judul) | Onboarding → `staff/onboarding/index` (mengalihkan ke `staff/onboarding/show` bila ada penugasan menunggu), didefinisikan di `app-sidebar.tsx` (`OnboardingNav`), bukan di `nav-items.ts` | `ClipboardCheck` | `nav-onboarding` | hanya selama halaman `staff/onboarding/show`; selalu aktif |
 

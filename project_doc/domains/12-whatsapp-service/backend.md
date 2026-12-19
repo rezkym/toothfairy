@@ -283,7 +283,7 @@ Bentuk respons service dan hasil klien (kontrak data; props halaman `admin/whats
 | `last_connected_at` | ISO UTC atau `null` |
 | `failures_24h` | jumlah gagal 24 jam per pengirim (`WhatsappStatusData::failuresBySender`, `:19-30`; [data.md](data.md) §1); `null` untuk "Belum diatur" (tampil "—") |
 
-Urutan dan lingkup baris, serta `numbers = null` saat service tidak terjangkau: [spec.md](spec.md) §7 (D-886, D-887). Tanpa nomor penuh, QR, atau data pasien.
+Urutan dan lingkup baris, serta `numbers = null` saat service tidak terjangkau: [spec.md](spec.md) §7. Tanpa nomor penuh, QR, atau data pasien.
 
 **Prop `pairing`** (halaman QR `GET main/qr` dan `GET branches/{branch}/qr`, `WhatsappConnectionController.php:41-44`): `{ session, name, state, qr }` dan `null` pada `admin.whatsapp.show`. `name` = nama cabang atau "Nomor utama (OTP)"; `state` = nilai `state` baris di atas, atau `null` bila daftar sesi tidak terbaca; `qr` hanya saat `needs_pairing` (data URL PNG; QR hanya diminta ke service bila perlu) dan `null` bila gagal diambil (`serviceError` terisi). Halaman memakai `Cache-Control: no-store`.
 
@@ -442,7 +442,7 @@ Sumber: `WhatsappServiceClient.php:25-48,51-190,198-297,303-395`.
 | `queue_unavailable` | Antrean layanan WhatsApp tidak tersedia. |
 | `unexpected_response` | Layanan WhatsApp memberi jawaban yang tidak dikenal. |
 
-Pesan exception, log, dan baris percobaan tidak pernah memuat secret, OTP, atau nomor lengkap. Teks toast `admin/whatsapp` (`lang/id/whatsapp.php`): [layar WhatsApp](ui.md) §4. Teks pengguna untuk Lupa sandi: [01-auth-account](../01-auth-account/ui.md) §4.
+Pesan exception, log, dan baris percobaan tidak pernah memuat secret, OTP, atau nomor lengkap. Teks toast `admin/whatsapp` (`lang/id/whatsapp.php`): [tabel Toast aksi per sesi](ui.md#toast-aksi-per-sesi) di §4. Teks pengguna untuk Lupa sandi: [01-auth-account](../01-auth-account/ui.md) §4.
 
 **Keadaan sekarang untuk pasien:** gagal cek awal menampilkan "Sistem gagal mengirim Kode OTP. Hubungi bantuan klinik: <nomor>." ("Hubungi petugas klinik." bila nomor bantuan kosong) di Lupa password, dan hasil kirim gagal menampilkan teks yang sama di Verifikasi kode, lewat satu komponen (`resources/js/components/password-reset/otp-delivery-failed-alert.tsx`). Hasil terkirim menampilkan teks netral "Jika nomor terdaftar, kode dikirim lewat WhatsApp." Teks dan perilaku halaman dimiliki [01-auth-account](../01-auth-account/ui.md).
 

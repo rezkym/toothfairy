@@ -104,7 +104,27 @@ Aturan: label tidak memakai "Terkirim" atau "Sampai", karena sistem hanya tahu p
 
 **Label status sambungan** (`WhatsappConnectionState::label()`, `app/Enums/WhatsappConnectionState.php`): Tersambung, Terputus, Perlu scan QR. "Belum diatur" untuk cabang tanpa nomor sendiri bukan nilai enum, melainkan keadaan baris tabel ([spec.md](spec.md) §6).
 
-Judul, breadcrumb dan `h1` memakai “WhatsApp”. Waktu pemeriksaan berbunyi “Diperiksa pada {tanggal jam zona klinik}”. Judul kolom dan aksi mengikuti §2. Pesan toast berasal dari `lang/id/whatsapp.php`.
+Judul, breadcrumb dan `h1` memakai “WhatsApp”. Waktu pemeriksaan berbunyi “Diperiksa pada {tanggal jam zona klinik}”. Judul kolom dan aksi mengikuti §2. Pesan toast aksi per sesi ada di tabel berikut; sumber teksnya `lang/id/whatsapp.php:7-17`, pemanggilnya `app/Http/Controllers/Admin/WhatsappConnectionController.php:54-103`.
+
+<a id="toast-aksi-per-sesi"></a>
+
+**Toast aksi per sesi** ({nama} = nama cabang, atau “nomor utama” untuk nomor utama)
+
+| Aksi | Keadaan | Jenis toast | Teks |
+|---|---|---|---|
+| Sambung ulang | Berhasil dan perangkat lama terputus | `success` | Sambung ulang WhatsApp {nama} dimulai. Pindai kode QR baru. |
+| Sambung ulang | Berhasil tetapi perangkat lama belum terputus | `warning` | Sambung ulang WhatsApp {nama} dimulai, tetapi perangkat lama belum terputus. Hapus perangkat tertaut lama di ponsel, lalu pindai kode QR baru. |
+| Sambung ulang | Layanan gagal | `error` | Sambung ulang WhatsApp {nama} gagal dimulai. Periksa status layanan lalu coba lagi. |
+| Hubungkan | Berhasil | `success` | WhatsApp {nama} siap dihubungkan. Pindai kode QR dengan WhatsApp cabang. |
+| Hubungkan | Cabang sudah punya sesi | `warning` | {nama} sudah punya sesi WhatsApp. Muat ulang halaman untuk melihat statusnya. |
+| Hubungkan | Layanan gagal | `error` | WhatsApp {nama} gagal dihubungkan. Periksa status layanan lalu coba lagi. |
+| Hapus sesi | Berhasil, sesi cabang | `success` | Sesi WhatsApp {nama} dihapus. Cabang kembali memakai nomor utama. |
+| Hapus sesi | Berhasil, sesi nomor utama | `success` | Sesi WhatsApp nomor utama dihapus. Pindai kode QR baru. |
+| Hapus sesi | Dihapus tetapi perangkat lama belum terputus | `warning` | Sesi WhatsApp {nama} dihapus, tetapi perangkat lama belum terputus. Hapus perangkat tertaut lama di ponsel. |
+| Hapus sesi | Sesi sudah tidak ada di layanan | `info` | Sesi WhatsApp {nama} sudah tidak ada. |
+| Hapus sesi | Layanan gagal | `error` | Sesi WhatsApp {nama} gagal dihapus. Periksa status layanan lalu coba lagi. |
+
+Test yang memeriksa kalimat-kalimat itu: `tests/Feature/Admin/WhatsappSessionActionTest.php` (semua sebelas kalimat), `WhatsappConnectionTest.php` (sambung ulang) dan `tests/Browser/WhatsappConnectionFlowTest.php` (sambung ulang berhasil dan gagal).
 
 | Judul konfirmasi | Isi |
 |---|---|
@@ -164,7 +184,7 @@ Teks yang dimiliki domain lain dan hanya ditautkan:
 
 ## 6. Responsif (390/768/1440)
 
-Di bawah 768 px, nama dan badge berada di baris pertama. Nilai berikutnya berlabel “Nomor:”, “Nama akun:”, “Terakhir tersambung:” dan “Gagal kirim 24 jam:”. Aksi rata kanan. Mulai 768 px tampil kepala tabel. Tinggi aksi baris 44 px di ponsel dan 32 px mulai 768 px. Nama panjang membungkus. Gambar QR berukuran 256 px dengan ruang putih 16 px di luar gambar. Dialog dapat digulir secara vertikal. Halaman tidak bergulir mendatar pada 390, 768 dan 1440 px. [Test Browser](tests.md) §2 memeriksa fokus, ukuran dan kontras.
+Di bawah 768 px, nama dan badge berada di baris pertama. Nilai berikutnya berlabel “Nomor:”, “Nama akun:”, “Terakhir tersambung:” dan “Gagal kirim 24 jam:”. Aksi rata kanan. Mulai 768 px tampil kepala tabel. Tinggi aksi baris 44 px di ponsel dan 32 px mulai 768 px. Di bawah 1024 px kepala kolom, nama, Nama akun dan Terakhir tersambung membungkus di antara kata, dan tombol aksi baris boleh turun baris, sehingga semua tombol baris terlihat tanpa menggulir; mulai 1024 px semuanya satu baris. Nama panjang membungkus. Gambar QR berukuran 256 px dengan ruang putih 16 px di luar gambar. Dialog dapat digulir secara vertikal. Halaman tidak bergulir mendatar pada 390, 768 dan 1440 px. [Test Browser](tests.md) §2 memeriksa fokus, ukuran dan kontras.
 
 Antrean pesan mengikuti [pola tabel responsif](../../design/04-components/03-tables-lists.md).
 
@@ -178,3 +198,4 @@ Antrean pesan mengikuti [pola tabel responsif](../../design/04-components/03-tab
 - D-895 — Teks petugas di §4–5 menyebut objek dan akibat tindakan. Label “Scan QR” mengikuti keputusan user 19 Des 2026.
 - D-896 — Aksi per sesi menggantikan jalur lama. Rincian di [spec.md](spec.md) §7.
 - D-897 — Empat nada badge mengikuti [peta status](../../design/04-components/02-cards-alerts-badges.md) §8. Nilai kosong dibedakan dari nol dan cabang tanpa sesi menyebut pemakaian nomor utama.
+- D-898 — tabel nomor satu baris hanya mulai 1024 px, di bawahnya membungkus dan tombol aksi baris boleh turun baris; alasan: di 768 px tombol baris tersembunyi di luar bingkai (peninjau 2 P-1), menyelaraskan dengan Kondisi gigi dan Pengguna (D-270).
