@@ -255,6 +255,7 @@ Jumlah baris: 310.
 | Pita sesi | istilah | [08-assistant-calendar/spec 6. Istilah & enum](domains/08-assistant-calendar/spec.md#6-istilah--enum) |
 | Pola nama kelas, berkas, route, dan test | penamaan | [05-code-style 2.3 Nama kelas, berkas, route, dan test per jenis](05-code-style.md#23-nama-kelas-berkas-route-dan-test-per-jenis) |
 | Pop-up petugas | istilah | [09-notifications/spec 6. Istilah & enum](domains/09-notifications/spec.md#6-istilah--enum) |
+| Pratinjau penerima WhatsApp | istilah | [09-notifications/spec 6. Istilah & enum](domains/09-notifications/spec.md#6-istilah--enum) |
 | Praktik | istilah | [02-access-organization/spec 6.1 Istilah](domains/02-access-organization/spec.md#61-istilah) |
 | `primary` | nilai `Dentition` | [07-odontogram/spec 6.6 Jenis gigi](domains/07-odontogram/spec.md#66-jenis-gigi--dentition-appenumsdentitionphp) |
 | `queue.manage` | izin | [02-access-organization/spec 6.3 Permission](domains/02-access-organization/spec.md#63-permission-19-roleandpermissionseeder) |

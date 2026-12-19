@@ -45,7 +45,7 @@ Nomor baris menunjuk judul `it(...)` pada `52c8d6b`.
 
 Test Vitest `notification-bell.test.tsx` per kelompok: lonceng (baris 139-189), komponen kit (190-210), memuat/kosong/gagal (211-283), isi panel (284-374), tandai dibaca (375-475).
 
-Fondasi pemberitahuan WhatsApp (penerima, pengirim, kaitan pesan, job, lonceng gagal kirim) sudah teruji (baris LIVE-07 di atas). Belum ada test untuk: pemicu di aksi petugas, teks pesan, pop-up, dan lonceng sambungan (§3.2).
+Fondasi pemberitahuan WhatsApp (penerima, pengirim, kaitan pesan, job, lonceng gagal kirim) sudah teruji (baris LIVE-07 di atas). Pemicu di sisi server pada aksi petugas, kiriman otomatis, dan rute pratinjau penerima sudah teruji di `tests/Feature/Notifications/Whatsapp/Triggers/` (§3.2). Belum ada test untuk pop-up, pesan batal sesi, dan lonceng sambungan.
 
 ## 2. Test wajib keamanan/tampilan
 
@@ -87,17 +87,18 @@ Test layout lain yang memuat lonceng memakai tiruan `NotificationBell` (`resourc
 
 ### 3.2 Harapan test untuk pekerjaan terpisah
 
-Fondasi di §1 mencakup Penerima, Pengirim, Coba ulang, Penerima lonceng gagal dan Layanan mati. Test di §3.1 butir 6 mencakup Isi pesan dan Alasan opsional pada penyusun. Pengujian pemicu dan JADWAL MUNDUR masih terpisah.
+Fondasi di §1 mencakup Penerima, Pengirim, Coba ulang, Penerima lonceng gagal dan Layanan mati. Test di §3.1 butir 6 mencakup Isi pesan dan Alasan opsional pada penyusun. Pemicu di sisi server sudah teruji di `tests/Feature/Notifications/Whatsapp/Triggers/` (`ApproveWhatsappTest`, `ApproveSelectedWhatsappTest`, `RejectWhatsappTest`, `CancelByStaffWhatsappTest`, `RescheduleByStaffWhatsappTest`, `NoShowWhatsappTest`, `CancelUndecidedWhatsappTest`, `SessionTimeChangeWhatsappTest`, `WhatsappRecipientPreviewTest`, `SessionWhatsappRecipientPreviewTest`) dan dataset `IdorTest`; pengujian pop-up, pesan batal sesi, dan JADWAL MUNDUR masih terpisah.
 
 Harapan diambil dari keputusan, bukan dari kode. Test ditulis lebih dulu dan harus merah sebelum kode ([06-testing.md](../../06-testing.md) §Strategi).
 
 | Hal | Harapan | Jenis |
 |---|---|---|
-| Pop-up petugas | Aksi setujui, tolak, pindah, batal, tidak hadir, ubah jam sesi, batal sesi: bila field konfirmasi "kirim" dikirim, job WhatsApp dibuat sesuai pilihan; "jangan kirim" tidak membuat pesan; notifikasi in-app tetap dibuat | Feature |
+| Pop-up petugas | Aksi setujui, tolak, pindah, batal, tidak hadir, ubah jam sesi, batal sesi (batal sesi belum diuji): bila field konfirmasi "kirim" dikirim, job WhatsApp dibuat sesuai pilihan; "jangan kirim" tidak membuat pesan; notifikasi in-app tetap dibuat | Feature |
 | Pop-up | Tampil, bawaan "Kirim", menampilkan nama dan nomor tujuan, fokus keyboard | Vitest dan Browser |
 | Pop-up banyak pasien | Aksi setujui terpilih, Tandai Tidak Hadir terpilih, ubah jam sesi, dan batal sesi menampilkan satu pop-up berisi semua pasien terdampak; pasien yang dikecualikan tidak dibuatkan job WhatsApp tetapi tetap mendapat notifikasi in-app | Feature; pop-up: Vitest dan Browser |
 | Alasan opsional | Ubah jam sesi dan batal sesi: Alasan terisi → baris Alasan ada di pesan; kosong → tanpa baris Alasan | Feature |
 | Kiriman otomatis | Batal otomatis karena belum disetujui → pesan WhatsApp otomatis; Terlambat → tidak ada pesan; pembatalan oleh pasien sendiri → tidak ada pesan | Feature |
+| Pratinjau penerima | Dua route baca (D-853): bentuk JSON empat profil pasien, id cabang lain dibuang dan dihitung `not_found_count`, 403 tanpa izin, tanpa NIK, alamat, nomor referensi, atau keluhan, jumlah query tetap untuk 50 id, 429 pada permintaan ke-61 dalam semenit, route sesi `time` dan `cancel` memberi himpunan status yang benar | Feature |
 | Penerima | Dataset setiap kombinasi aturan penerima (milik [01-auth-account/tests.md](../01-auth-account/tests.md)); di sini hanya diuji bahwa job dibuat untuk nomor hasil aturan itu dan satu `request_id` per perubahan dan nomor | Feature |
 | Coba ulang | Gagal → ulang langsung, +1 menit, +5 menit; gagal final → lonceng "Pesan WhatsApp ke :nama gagal terkirim. Silakan hubungi pasien."; perubahan pendaftaran tetap tersimpan | Feature |
 | Penerima lonceng gagal | Aksi petugas → petugas yang menekan "Kirim"; kiriman otomatis → dokter dan asisten praktik itu di cabang itu | Feature |

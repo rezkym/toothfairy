@@ -23,7 +23,7 @@ Berkas tambahan dari [05-code-style.md](05-code-style.md) (pecahan karena batas 
 
 ### 3.2 Konfigurasi default model, tanggal, dan password
 
-Satu tempat: `AppServiceProvider::configureDefaults()` (`app/Providers/AppServiceProvider.php:92–103`):
+Satu tempat: `AppServiceProvider::configureDefaults()` (`app/Providers/AppServiceProvider.php:96–107`):
 
 | Pengaturan | Efek |
 |---|---|
@@ -34,7 +34,7 @@ Satu tempat: `AppServiceProvider::configureDefaults()` (`app/Providers/AppServic
 
 ### 3.3 Route
 
-Contoh (`routes/staff.php:70`):
+Contoh (`routes/staff.php:73`):
 
 ```php
 Route::post('appointments/{appointment}/approve', [AppointmentApprovalController::class, 'approve'])->name('appointments.approve');
@@ -51,7 +51,7 @@ Route::post('appointments/{appointment}/approve', [AppointmentApprovalController
 
 Controller menerima request tervalidasi, memanggil Action, dan mengembalikan response. Tanpa `if` aturan bisnis, tanpa transaksi atau kunci. Untuk halaman baca, controller boleh menyusun query (scope model, filter, subquery, eager loading) lalu mengembalikan Resource.
 
-Contoh berikut menerima Request, menjalankan Action, mengirim flash toast dengan teks dari `lang/id`, lalu memanggil `back()`. Sumbernya `app/Http/Controllers/Staff/AppointmentApprovalController.php:80–88`.
+Contoh berikut menerima Request, menjalankan Action, mengirim flash toast dengan teks dari `lang/id`, lalu memanggil `back()`. Sumbernya `app/Http/Controllers/Staff/AppointmentApprovalController.php:82–90`.
 
 ```php
 public function approve(ApproveAppointmentRequest $request, Appointment $appointment, ApproveAppointment $approveAppointment): RedirectResponse
@@ -67,11 +67,11 @@ public function approve(ApproveAppointmentRequest $request, Appointment $appoint
 
 Alur request standar: middleware global, FormRequest (validasi dan `authorize()`), Policy, Action (transaksi), Resource whitelist, lalu respons redirect atau `Inertia::render`; diagram dan tanggung jawab tiap lapisan: [02-architecture.md](02-architecture.md) §Alur request.
 
-Contoh baca: `AppointmentApprovalController.php:31–57` (query disusun di controller, `Inertia::render` dengan Resource). Bentuk flash: `Inertia::flash('toast', ['type' => ..., 'message' => ...])`, dibaca di `page.flash.toast`; jenis dan perilaku toast: [design/04-components/05-overlays-feedback.md](design/04-components/05-overlays-feedback.md).
+Contoh baca: `AppointmentApprovalController.php:33–59` (query disusun di controller, `Inertia::render` dengan Resource). Bentuk flash: `Inertia::flash('toast', ['type' => ..., 'message' => ...])`, dibaca di `page.flash.toast`; jenis dan perilaku toast: [design/04-components/05-overlays-feedback.md](design/04-components/05-overlays-feedback.md).
 
 ### 3.5 Action
 
-Contoh `ApproveAppointment::handle()` membungkus penulisan dalam transaksi (`app/Actions/Appointments/ApproveAppointment.php:25–34`), mengunci sesi (`:39–45`), membaca ulang model (`:47–50`), lalu mencatat perubahan status (`:74`). Pengiriman notifikasi dijadwalkan setelah commit sebagaimana potongan kode pada `:84–90` (kutipan persis, termasuk komentar aslinya).
+Contoh `ApproveAppointment::handle()` membungkus penulisan dalam transaksi (`app/Actions/Appointments/ApproveAppointment.php:32–41`), mengunci sesi (`:46–52`), membaca ulang model (`:54–57`), lalu mencatat perubahan status (`:81`). Pengiriman notifikasi dijadwalkan setelah commit sebagaimana potongan kode pada `:93–99` (kutipan persis, termasuk komentar aslinya).
 
 ```php
 $currentAppointment->load('patient.accountUser');
@@ -90,18 +90,18 @@ Aturan:
 - Satu class, satu method publik `handle()`; nama class kata kerja + objek.
 - Menerima model, nilai tervalidasi, dan aktor. Tidak memanggil `request()`, `auth()`, atau `session()`. Satu pengecualian adalah adaptor kontrak framework Fortify: `CreateNewUser::create()` (`app/Actions/Fortify/CreateNewUser.php:25`) menyediakan `create()` sesuai kontrak Fortify dan meneruskan `request()->ip()` (`:43`) ke Action bisnis.
 - Semua tulis yang saling bergantung dalam satu `DB::transaction`; aturan kunci dan urutan kunci: [03-data-model.md](03-data-model.md) §Transaksi & locking.
-- Setelah mengunci, baca ulang model dari database dan jangan memakai instance lama dari request (`ApproveAppointment.php:49–51`).
+- Setelah mengunci, baca ulang model dari database dan jangan memakai instance lama dari request (`ApproveAppointment.php:56–58`).
 - Efek ke luar (notifikasi, dispatch job) dijadwalkan dengan `DB::afterCommit` (`:88–89`).
 - Pencatatan `appointment_events` selalu lewat `RecordAppointmentEvent`, tidak menulis tabel itu langsung. Kelas ini adalah pembantu pencatat dengan dua method publik `statusChanged()` dan `reordered()` (`app/Actions/Appointments/RecordAppointmentEvent.php:13` dan `:31`), bukan pola Action umum dan tidak punya `handle()`; jangan disalin sebagai pola Action dan jangan menamai ulang method kontrak framework. Tabel kejadian: [domains/04-booking/data.md](domains/04-booking/data.md) dan [domains/04-booking/backend.md](domains/04-booking/backend.md) §3 Action.
 - Tidak mengembalikan response HTTP.
 - Tidak ada method `static` di Action.
-- Contoh pemeriksaan ulang otorisasi setelah kunci dan pembacaan ulang model ada di `ApproveAppointment.php:45–52`.
+- Contoh pemeriksaan ulang otorisasi setelah kunci dan pembacaan ulang model ada di `ApproveAppointment.php:52–59`.
 
-Pola yang dipakai lebih dari satu tempat dipusatkan satu konstanta, relasi, atau method, bukan disalin. Contoh: status yang boleh dipindah petugas = `RescheduleAppointment::STAFF_MOVABLE_STATUSES` (`app/Actions/Appointments/RescheduleAppointment.php:21`, dipakai `:128`); pengganti yang menunggu persetujuan = `Appointment::pendingReplacement()` (`app/Models/Appointment.php:75`); syarat menyetujui sesi = `AppointmentSession::isOpenForApproval()` (`app/Models/AppointmentSession.php:158`, dipakai `ApproveAppointment.php:55`). Aturan bisnis pindah jadwal dan persetujuan: [domains/04-booking/backend.md](domains/04-booking/backend.md) §3 Action.
+Pola yang dipakai lebih dari satu tempat dipusatkan satu konstanta, relasi, atau method, bukan disalin. Contoh: status yang boleh dipindah petugas = `RescheduleAppointment::STAFF_MOVABLE_STATUSES` (`app/Actions/Appointments/RescheduleAppointment.php:26`, dipakai `:143`); pengganti yang menunggu persetujuan = `Appointment::pendingReplacement()` (`app/Models/Appointment.php:75`); syarat menyetujui sesi = `AppointmentSession::isOpenForApproval()` (`app/Models/AppointmentSession.php:158`, dipakai `ApproveAppointment.php:62`). Aturan bisnis pindah jadwal dan persetujuan: [domains/04-booking/backend.md](domains/04-booking/backend.md) §3 Action.
 
 ### 3.6 FormRequest
 
-Contoh bentuk bool (`app/Http/Requests/Staff/ApproveAppointmentRequest.php:10–13`) dan bentuk Response (`app/Http/Requests/Admin/UpdateUserAccessRequest.php:15–18`):
+Contoh bentuk bool (`app/Http/Requests/Staff/ApproveAppointmentRequest.php:11–14`) dan bentuk Response (`app/Http/Requests/Admin/UpdateUserAccessRequest.php:15–18`):
 
 ```php
 public function authorize(): bool
@@ -148,7 +148,7 @@ public function createForStaff(User $user, AppointmentSession $session): Respons
 }
 ```
 
-- Superadmin tidak di-bypass global lewat `Gate::before`, karena akses medis Superadmin harus tetap ditolak. `Gate::before` yang didaftarkan aplikasi memblokir Admin tanpa cabang: mengembalikan `false` atau `null`, tidak pernah `true` (`app/Providers/AppServiceProvider.php:76–87`).
+- Superadmin tidak di-bypass global lewat `Gate::before`, karena akses medis Superadmin harus tetap ditolak. `Gate::before` yang didaftarkan aplikasi memblokir Admin tanpa cabang: mengembalikan `false` atau `null`, tidak pernah `true` (`app/Providers/AppServiceProvider.php:80–91`).
 - Aturan keamanan (apa yang 403 dan apa yang 404) milik [04-security-privacy.md](04-security-privacy.md) §Otorisasi berlapis; pola test milik [06-testing-konvensi.md](06-testing-konvensi.md) §Status HTTP penolakan: 403 dan 404; matriks akses milik [domains/02-access-organization/spec.md](domains/02-access-organization/spec.md).
 
 ### 3.8 Model Eloquent
@@ -159,7 +159,7 @@ Contoh: `app/Models/Appointment.php`.
 - Cast semua enum, tanggal, boolean, json lewat `casts()` (`Appointment.php:23–32`).
 - Tipe return relasi wajib, dengan PHPDoc generik (`/** @return BelongsTo<AppointmentSession, $this> */`, `Appointment.php:34–36`).
 - Query yang dipakai ulang menjadi local scope (`scopeConsumingCapacity`, `Appointment.php:80–84`), bukan disalin.
-- Eager loading wajib untuk relasi yang ditampilkan di daftar (`with([...])`, `AppointmentApprovalController.php:48–50`); `preventLazyLoading` menjaganya (§3.2).
+- Eager loading wajib untuk relasi yang ditampilkan di daftar (`with([...])`, `AppointmentApprovalController.php:50–52`); `preventLazyLoading` menjaganya (§3.2).
 - Accessor hanya untuk turunan murni yang murah; logika berat ke Action.
 
 ### 3.9 Daftar berpaginasi, pencarian, dan urut
@@ -176,21 +176,21 @@ Semua daftar petugas, admin, dan pasien yang berpaginasi dan bisa dicari memakai
 | `rules($key)` | `nullable`, `integer` | `:28–31` |
 | `perPage($validated, $key)` | nilai di `PER_PAGE_OPTIONS` dipakai; selain itu bawaan 10 tanpa galat; hanya nilai bukan bilangan bulat (`?per_page=abc`) ditolak validasi | `:34–39` |
 
-- Satu daftar memakai `->paginate($request->perPage())->withQueryString()` (`AppointmentApprovalController.php:53`). Halaman dengan banyak daftar memberi kunci per daftar (`$request->perPage('<daftar>_per_page')`, dan `...ListPagination::rules('<daftar>_per_page')` di `rules()`).
+- Satu daftar memakai `->paginate($request->perPage())->withQueryString()` (`AppointmentApprovalController.php:55`). Halaman dengan banyak daftar memberi kunci per daftar (`$request->perPage('<daftar>_per_page')`, dan `...ListPagination::rules('<daftar>_per_page')` di `rules()`).
 - Action daftar menerima `int $perPage = ListPagination::PER_PAGE` (contoh `app/Actions/Admin/ListUsers.php:25`). Tidak ada konstanta `PER_PAGE` atau angka 10/20 lokal di controller, Action, atau Resource.
 - Kunci per halaman dan peta kunci: `domains/<NN-nama>/backend.md` §2 FormRequest dan §5 Resource & props Inertia (daftar pasien dan riwayat: [domains/01-auth-account/backend.md](domains/01-auth-account/backend.md) dan [domains/06-clinical-records/backend.md](domains/06-clinical-records/backend.md); data periodontal dan odontogram: [domains/07-odontogram/backend.md](domains/07-odontogram/backend.md)).
 
-**Pencarian `LIKE`.** Hanya lewat `App\Support\ListSearch` (`app/Support/ListSearch.php`): `pattern($term)` (`:11–14`, karakter `\`, `%`, `_` dicari apa adanya) dan `apply($query, $term, $relationColumns, $ownColumns)` (`:25`; relasi bertitik boleh). Dilarang menulis `addcslashes(...)` atau `'%'.$x.'%'` sendiri. Data uji test pencarian: [06-testing-konvensi.md](06-testing-konvensi.md#nilai-tetap-pada-test-pencarian). Contoh pakai: `AppointmentApprovalController.php:44`. Kata cari hanya dicocokkan ke kolom yang tampil dan tidak mencari data klinis atau yang disamarkan: [04-security-privacy.md](04-security-privacy.md) §Privasi.
+**Pencarian `LIKE`.** Hanya lewat `App\Support\ListSearch` (`app/Support/ListSearch.php`): `pattern($term)` (`:11–14`, karakter `\`, `%`, `_` dicari apa adanya) dan `apply($query, $term, $relationColumns, $ownColumns)` (`:25`; relasi bertitik boleh). Dilarang menulis `addcslashes(...)` atau `'%'.$x.'%'` sendiri. Data uji test pencarian: [06-testing-konvensi.md](06-testing-konvensi.md#nilai-tetap-pada-test-pencarian). Contoh pakai: `AppointmentApprovalController.php:46`. Kata cari hanya dicocokkan ke kolom yang tampil dan tidak mencari data klinis atau yang disamarkan: [04-security-privacy.md](04-security-privacy.md) §Privasi.
 
 **Kata cari `q`.** Divalidasi oleh keluarga request, bukan rule `q` inline: `SearchListRequest` (`q` boleh kosong, maksimal 100; `MIN_LENGTH`, `MAX_LENGTH`, `REQUIRED` dapat ditimpa subkelas, `app/Http/Requests/SearchListRequest.php:16–21`), `PatientSearchListRequest` (2–150, untuk pasien, riwayat, dan kontrol), `Admin\PagedSearchListRequest`. Subkelas yang menimpa `rules()` memanggil `parent::rules()`. Batas yang sama di frontend hanya dari `resources/js/components/list-search.ts` (`LIST_SEARCH_MAX_LENGTH`, `PATIENT_LIST_SEARCH_MAX_LENGTH`, `PATIENT_LIST_SEARCH_MIN_LENGTH`, `LIST_SEARCH_DEBOUNCE_MS`, `list-search.ts:2–11`).
 
-**Bentuk props.** Daftar = paginator Resource `{data, links, meta}` (`Resource::collection($paginator)`) dengan `filters: {q}` (`AppointmentApprovalController.php:52–56`). Halaman dengan lebih dari satu daftar memakai nama halaman paginator dan kunci jumlah baris berbeda per daftar.
+**Bentuk props.** Daftar = paginator Resource `{data, links, meta}` (`Resource::collection($paginator)`) dengan `filters: {q}` (`AppointmentApprovalController.php:54–58`). Halaman dengan lebih dari satu daftar memakai nama halaman paginator dan kunci jumlah baris berbeda per daftar.
 
 **Urutan.** Ditulis di SQL, deterministik (penutup `id`); tidak mengurutkan di PHP atau klien.
 
-**Urut kolom oleh pengguna.** Terapkan scope dan filter terlebih dahulu, lalu urutkan sebelum paginasi (`app/Http/Controllers/Staff/AppointmentApprovalController.php:34–54`). Untuk urutan pilihan pengguna, pakai `App\Support\ListSort` (`app/Support/ListSort.php`): whitelist `id kolom frontend => nama kolom atau closure`, `defaultOrder` (selalu kunci terakhir), `rules()` ke FormRequest (kolom di luar whitelist = galat validasi: 302 dengan `errors.sort` untuk Inertia, 422 untuk JSON), dan `apply()` di controller. Kolom relasi memakai subquery di `orderBy`, bukan join atau `with`. Dilarang `orderBy($request->input('sort'))`. Kolom data klinis atau di luar hak baca petugas tidak boleh masuk whitelist (urutan tidak boleh membocorkan data klinis: [04-security-privacy.md](04-security-privacy.md) §Privasi).
+**Urut kolom oleh pengguna.** Terapkan scope dan filter terlebih dahulu, lalu urutkan sebelum paginasi (`app/Http/Controllers/Staff/AppointmentApprovalController.php:36–56`). Untuk urutan pilihan pengguna, pakai `App\Support\ListSort` (`app/Support/ListSort.php`): whitelist `id kolom frontend => nama kolom atau closure`, `defaultOrder` (selalu kunci terakhir), `rules()` ke FormRequest (kolom di luar whitelist = galat validasi: 302 dengan `errors.sort` untuk Inertia, 422 untuk JSON), dan `apply()` di controller. Kolom relasi memakai subquery di `orderBy`, bukan join atau `with`. Dilarang `orderBy($request->input('sort'))`. Kolom data klinis atau di luar hak baca petugas tidak boleh masuk whitelist (urutan tidak boleh membocorkan data klinis: [04-security-privacy.md](04-security-privacy.md) §Privasi).
 
-Contoh (`app/Http/Requests/Staff/AppointmentApprovalIndexRequest.php:39–56`; dipakai di `AppointmentApprovalController.php:47`):
+Contoh (`app/Http/Requests/Staff/AppointmentApprovalIndexRequest.php:39–56`; dipakai di `AppointmentApprovalController.php:49`):
 
 ```php
 public function listSort(): ListSort
@@ -231,7 +231,7 @@ Contoh: `app/Enums/AppointmentStatus.php` (nilai enum dan label tampilan: [domai
 - Setiap data ke frontend (props Inertia dan JSON polling) melalui `JsonResource`; Resource berbeda per audiens bila isinya berbeda, dan selalu whitelist.
 - Contoh (`app/Http/Resources/PatientVisitResource.php:14–41`): kunjungan untuk pasien, tanpa `internal_note`, hanya kolom dan odontogram yang terlihat.
 - Tanggal dikirim ISO-8601 UTC; frontend memformat ke zona cabang yang ikut dikirim (`branch_timezone`, `PatientVisitResource.php:37–38`).
-- Struktur whitelist output dan privasi: [04-security-privacy.md](04-security-privacy.md) §Privasi. Untuk PDF ringkasan kunjungan, controller membentuk data dari `StaffVisitSummaryResource` dan mengirim header privat (`app/Http/Controllers/Staff/VisitSummaryPdfController.php:19–26`). Route memakai Policy baca (`routes/staff.php:40`) dan Action mencatat audit dalam transaksi (`app/Actions/MedicalRecords/PrintVisitSummary.php:27–33`). Kontrak PDF ada di [domains/06-clinical-records/backend.md](domains/06-clinical-records/backend.md) §3 Action dan §5 Resource & props Inertia.
+- Struktur whitelist output dan privasi: [04-security-privacy.md](04-security-privacy.md) §Privasi. Untuk PDF ringkasan kunjungan, controller membentuk data dari `StaffVisitSummaryResource` dan mengirim header privat (`app/Http/Controllers/Staff/VisitSummaryPdfController.php:19–26`). Route memakai Policy baca (`routes/staff.php:42`) dan Action mencatat audit dalam transaksi (`app/Actions/MedicalRecords/PrintVisitSummary.php:27–33`). Kontrak PDF ada di [domains/06-clinical-records/backend.md](domains/06-clinical-records/backend.md) §3 Action dan §5 Resource & props Inertia.
 
 ### 3.12 Database dan migration
 
@@ -262,5 +262,5 @@ Aturan tabel, kolom, kunci, dan penghapusan: [03-data-model.md](03-data-model.md
 
 ### 3.16 Pelanggaran aturan bisnis menjadi 422
 
-Pelanggaran aturan bisnis dipetakan ke `ValidationException` (status 422 untuk JSON, 302 dengan `errors` untuk Inertia), sehingga galat tampil di dekat isian tanpa penanganan khusus (`ApproveAppointment.php:55–57`, `app/Enums/AppointmentStatus.php:153–160`). Kode galat dan pesan per domain: `domains/<NN-nama>/backend.md` §7.
+Pelanggaran aturan bisnis dipetakan ke `ValidationException` (status 422 untuk JSON, 302 dengan `errors` untuk Inertia), sehingga galat tampil di dekat isian tanpa penanganan khusus (`ApproveAppointment.php:62–64`, `app/Enums/AppointmentStatus.php:153–160`). Kode galat dan pesan per domain: `domains/<NN-nama>/backend.md` §7.
 

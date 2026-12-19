@@ -162,6 +162,8 @@ Alur booking harus bisa diselesaikan dengan keyboard dan fokus selalu terlihat; 
 
 ### 3.4 Dataset dan pola test lain
 
+- Pemicu WhatsApp pada setujui, tolak, batal oleh petugas, pindah jadwal oleh petugas, setujui terpilih, dan batal otomatis diuji di `tests/Feature/Notifications/Whatsapp/Triggers/` (daftar berkas: [../09-notifications/tests.md](../09-notifications/tests.md) §3.2). Test lama yang mem-POST ke route aksi itu menambahkan `whatsapp_send` (`false`) ke payload, dan test yang memanggil Action langsung memberi `new WhatsappSendChoice(false, null)`; harapan lamanya tidak berubah.
+
 - Batas waktu pembatalan memakai dataset `batas waktu pembatalan mandiri` (status, jam, diizinkan atau tidak, pesan): cutoff inklusif, akhir sesi eksklusif. Nilai cutoff dibaca dari konfigurasi, tidak ditulis keras di test.
 - Daftar sesi alternatif walk-in: kuota penuh mengembalikan JSON 422 dengan daftar alternatif serta flash validasi Inertia standar; kuota penuh tanpa alternatif membawa pesan persis dan daftar kosong.
 - Seeder uji `NearNowScheduleSeeder` membuat jadwal dekat waktu sekarang, pendaftaran, dan kunjungan untuk keadaan hari ini; diuji `Feature/Database/NearNowScheduleSeederTest.php` dan `NearNowScheduleSeederAppointmentDataTest.php`. Seeder hanya untuk lingkungan local, testing, dan staging, tidak untuk production.

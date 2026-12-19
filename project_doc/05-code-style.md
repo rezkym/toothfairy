@@ -60,7 +60,7 @@ Sikap kerja lengkap ada di [SOUL.md](../SOUL.md). Ringkasan nilai yang berlaku u
 - Tidak mengubah parameter input secara diam-diam.
 - Tanpa flag argument; buat dua method yang jelas.
 
-Contoh benar (`app/Actions/Appointments/ApproveAppointment.php:52–57`): urutan guard otorisasi, transisi status, lalu aturan sesi; tiap pelanggaran berhenti di tempat dengan galat yang jelas.
+Contoh benar (`app/Actions/Appointments/ApproveAppointment.php:59–64`): urutan guard otorisasi, transisi status, lalu aturan sesi; tiap pelanggaran berhenti di tempat dengan galat yang jelas.
 
 ```php
 Gate::forUser($approver)->authorize('approve', $currentAppointment);
@@ -75,7 +75,7 @@ Contoh lain ada di `app/Integrations/WhatsappServiceClient.php:120–122` (retur
 
 ### 1.4 Komentar
 
-- Kode menjelaskan apa; komentar hanya menjelaskan mengapa (alasan bisnis, rujukan ID kebutuhan, jebakan teknis). Contoh: `ApproveAppointment.php:38` dan `:88`.
+- Kode menjelaskan apa; komentar hanya menjelaskan mengapa (alasan bisnis, rujukan ID kebutuhan, jebakan teknis). Contoh: `ApproveAppointment.php:45` dan `:97`.
 - Rujuk ID kebutuhan (`BOOK-03`, `AUTH-11`) bila aturan tidak jelas dari kode.
 - Tanpa komentar yang mengulang kode dan tanpa TODO tanpa pemilik.
 - PHPDoc hanya untuk informasi yang tidak bisa diungkapkan tipe native (mis. `@return list<string>`, `@param Builder<Appointment>`), seperti `app/Models/Appointment.php:80`.
@@ -85,7 +85,7 @@ Contoh lain ada di `app/Integrations/WhatsappServiceClient.php:120–122` (retur
 
 | Situasi | Cara | Contoh di kode |
 |---|---|---|
-| Input atau aturan bisnis yang bisa diperbaiki pengguna | `ValidationException::withMessages([...])` dengan pesan Indonesia dari `lang/id/*.php`; tampil di dekat isian (status 422 untuk JSON, 302 dengan `errors` untuk Inertia) | `ApproveAppointment.php:55–57`; `AppointmentStatus.php:147–161` |
+| Input atau aturan bisnis yang bisa diperbaiki pengguna | `ValidationException::withMessages([...])` dengan pesan Indonesia dari `lang/id/*.php`; tampil di dekat isian (status 422 untuk JSON, 302 dengan `errors` untuk Inertia) | `ApproveAppointment.php:62–64`; `AppointmentStatus.php:147–161` |
 | Tanpa izin atau peran | Policy menolak: 403 | `AppointmentPolicy.php:46–48` |
 | Di luar lingkup (data yang pemanggil tidak berhak tahu keberadaannya) | Policy `Response::denyAsNotFound()` atau `findOrFail` dengan binding terlingkup: 404 | `AppointmentPolicy.php:50–51` |
 | Gagal integrasi (WhatsApp) | Lempar exception spesifik. Layanan menangani coba ulang dan UI menampilkan status jujur. | `WhatsappServiceClient.php:270–274` (`WhatsappServiceUnavailable`) |
@@ -102,9 +102,9 @@ Istilah domain dan enum tidak didefinisikan di sini: nilai enum dan label tampil
 | Lapisan | Bahasa | Contoh |
 |---|---|---|
 | Dokumen proyek | Indonesia | dokumen ini |
-| Nama di kode (class, function, variabel, tabel, kolom, enum, route name, permission) | Inggris | `ApproveAppointment` (`app/Actions/Appointments/ApproveAppointment.php:16`), `pending_approval` (`app/Enums/AppointmentStatus.php:9`), `staff.appointments.approve` (`routes/staff.php:38,70`) |
+| Nama di kode (class, function, variabel, tabel, kolom, enum, route name, permission) | Inggris | `ApproveAppointment` (`app/Actions/Appointments/ApproveAppointment.php:20`), `pending_approval` (`app/Enums/AppointmentStatus.php:9`), `staff.appointments.approve` (`routes/staff.php:40,73`) |
 | Teks yang tampil di layar (label, pesan galat, notifikasi) | Indonesia | `'Menunggu Persetujuan'` (`AppointmentStatus.php:22`) |
-| Komentar kode | Indonesia atau Inggris, konsisten per berkas; hanya menjelaskan mengapa | `ApproveAppointment.php:38` |
+| Komentar kode | Indonesia atau Inggris, konsisten per berkas; hanya menjelaskan mengapa | `ApproveAppointment.php:45` |
 
 ### 2.2 Konvensi nama
 
@@ -112,22 +112,22 @@ Nama deskriptif, boleh panjang, tanpa singkatan yang tidak umum.
 
 | Jenis | Konvensi | Contoh di kode |
 |---|---|---|
-| Variabel | Kata benda, camelCase (PHP dan TS) | `$nextQueueNumber` (`ApproveAppointment.php:66`) |
+| Variabel | Kata benda, camelCase (PHP dan TS) | `$nextQueueNumber` (`ApproveAppointment.php:73`) |
 | Boolean | Awalan `is`, `has`, `can`, `should` | `isOpenForApproval()` (`app/Models/AppointmentSession.php:158`), `hasActivePractice()` (`:148`) |
 | Function / method | Kata kerja + objek | `ensureCanTransitionTo()` (`AppointmentStatus.php:147`), `nextQueueNumber()` (`app/Models/AppointmentSession.php:228`) |
-| Collection / array | Jamak | `$sessions` (`ApproveAppointment.php:39`), `$practices` (`AppointmentApprovalController.php:34`) |
+| Collection / array | Jamak | `$sessions` (`ApproveAppointment.php:46`), `$practices` (`AppointmentApprovalController.php:36`) |
 | Class | Kata benda, PascalCase | `AppointmentPolicy` (`app/Policies/AppointmentPolicy.php:11`), `ClinicClock` (`app/Support/ClinicClock.php:7`) |
-| Action | KataKerja + Objek, satu method `handle()` | `app/Actions/Appointments/ApproveAppointment.php:16,25` |
+| Action | KataKerja + Objek, satu method `handle()` | `app/Actions/Appointments/ApproveAppointment.php:20,32` |
 | Enum | Case PascalCase, nilai snake_case, di `app/Enums/` | `case PendingApproval = 'pending_approval';` (`AppointmentStatus.php:9`) |
 | Konstanta PHP | SCREAMING_SNAKE_CASE | `PER_PAGE_OPTIONS` (`app/Support/ListPagination.php:17`) |
 | Berkas React | kebab-case, sama dengan nama komponen | `resources/js/components/follow-ups/follow-up-status-badge.tsx:7` |
 | Komponen React | PascalCase | `FollowUpStatusBadge` (`resources/js/components/follow-ups/follow-up-status-badge.tsx:7`) |
 | Hook | `use` + kata benda atau kerja | `usePolling` (`resources/js/hooks/use-polling.ts:57`) |
 | Tipe props | `<Komponen>Props` bila dipisah dari fungsi; tipe sebaris boleh untuk props pendek | `resources/js/components/follow-ups/follow-up-status-badge.tsx:7–15` (sebaris) |
-| Route name | `area.resource.action` | `staff.appointments.approve` (`routes/staff.php:70`) |
+| Route name | `area.resource.action` | `staff.appointments.approve` (`routes/staff.php:73`) |
 | Kolom DB | snake_case, satuan di nama | `session_duration_minutes` (`database/migrations/2026_11_09_070000_create_practice_schedules_table.php:18`) |
-| Timestamp | `*_at` (datetime), `*_on` (date) | `approved_at` (`ApproveAppointment.php:70`), `due_on` (`database/migrations/2026_11_12_013015_create_follow_ups_table.php:16`) |
-| Tabel DB | Jamak, snake_case; FK `<model>_id`, `<peran>_user_id` | `approved_by_user_id` (`ApproveAppointment.php:69`); aturan DB umum: [03-data-model.md](03-data-model.md) §Aturan DB umum |
+| Timestamp | `*_at` (datetime), `*_on` (date) | `approved_at` (`ApproveAppointment.php:77`), `due_on` (`database/migrations/2026_11_12_013015_create_follow_ups_table.php:16`) |
+| Tabel DB | Jamak, snake_case; FK `<model>_id`, `<peran>_user_id` | `approved_by_user_id` (`ApproveAppointment.php:76`); aturan DB umum: [03-data-model.md](03-data-model.md) §Aturan DB umum |
 
 Singkatan yang boleh: `id`, `url`, `otp`, `fdi`, `nik`, `pdf`, `csv`, `xlsx`, `uuid`, `http`, `api`. Selain itu tulis lengkap.
 
@@ -135,8 +135,8 @@ Singkatan yang boleh: `id`, `url`, `otp`, `fdi`, `nik`, `pdf`, `csv`, `xlsx`, `u
 
 | Jenis | Pola nama | Contoh di kode |
 |---|---|---|
-| Controller | `<Resource><Aksi>Controller` di `app/Http/Controllers/<Area>/` | `app/Http/Controllers/Staff/AppointmentApprovalController.php:29` |
-| FormRequest | `<Aksi><Resource>Request` | `app/Http/Requests/Staff/ApproveAppointmentRequest.php:8` |
+| Controller | `<Resource><Aksi>Controller` di `app/Http/Controllers/<Area>/` | `app/Http/Controllers/Staff/AppointmentApprovalController.php:31` |
+| FormRequest | `<Aksi><Resource>Request` | `app/Http/Requests/Staff/ApproveAppointmentRequest.php:9` |
 | Policy | `<Model>Policy` | `app/Policies/AppointmentPolicy.php:11` |
 | Resource | `<Audiens/Isi>Resource` | `app/Http/Resources/PatientVisitResource.php:20` |
 | Command | `<Aksi>Command`; signature `app:<kata-kerja>-<objek>` | `GenerateSessionsCommand`, `app:generate-sessions` (`app/Console/Commands/GenerateSessionsCommand.php:8–10`) |

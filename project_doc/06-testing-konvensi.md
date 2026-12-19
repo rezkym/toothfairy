@@ -102,7 +102,7 @@ Test menu dan izin pasien-akun: izin yang dikirim ke menu untuk asisten dan dokt
 
 ### Bukti tanpa N+1
 
-- `Model::preventLazyLoading` aktif di luar produksi (`app/Providers/AppServiceProvider.php:96`), jadi aktif di test.
+- `Model::preventLazyLoading` aktif di luar produksi (`app/Providers/AppServiceProvider.php:100`), jadi aktif di test.
 - Test daftar berpaginasi atau cari **memanaskan** satu permintaan (cache izin Spatie dimuat sekali; permintaan pertama dalam proses memuat lebih banyak query, itu bukan N+1), lalu membandingkan `DB::getQueryLog()` halaman kecil (mis. 2–3 baris atau halaman 2 berisi 1 baris) dengan halaman penuh (bawaan 10 baris, atau `per_page` pilihan test). Jumlah query harus **sama**.
 - Test yang lulus sejak awal pada kode yang memang tidak N+1 adalah bukti, bukan test merah.
 - Laravel hanya menandai lazy loading terlarang bila satu query memuat lebih dari satu model. Test policy asisten pada relasi yang di-eager-load wajib memakai minimal dua baris; satu baris lulus walau relasi lupa dimuat.
@@ -110,7 +110,7 @@ Test menu dan izin pasien-akun: izin yang dikirim ke menu untuk asisten dan dokt
 
 ### Batas aksi massal
 
-Validasi `ids` aksi massal (mis. "Setujui yang dipilih", "Tandai tidak hadir") menerima satu sampai `ListPagination::MAX_PER_PAGE` id, saat ini 50 (pilihan halaman terbesar, `app/Support/ListPagination.php:23`); aturan di `app/Http/Requests/Staff/SelectedAppointmentsRequest.php:15`, test `tests/Feature/Appointments/SelectedAppointmentsAccessTest.php`. Test baru memakai konstanta itu, bukan angka tetap: kasus batas = 1, `MAX_PER_PAGE`, dan `MAX_PER_PAGE + 1`. Pilihan jumlah baris per halaman: 10, 20, 25, 30, 40, 50 (`ListPagination::PER_PAGE_OPTIONS`), bawaan 10; nilai di luar pilihan jatuh ke 10 dan bukan bilangan bulat ditolak; rincian perilaku: [design/04-components/README.md](design/04-components/README.md), logika: [02-architecture.md](02-architecture.md) §Lapisan. Pemilik test aksi massal: [04-booking/tests.md](domains/04-booking/tests.md) dan [05-queue/tests.md](domains/05-queue/tests.md).
+Validasi `ids` aksi massal (mis. "Setujui yang dipilih", "Tandai tidak hadir") menerima satu sampai `ListPagination::MAX_PER_PAGE` id, saat ini 50 (pilihan halaman terbesar, `app/Support/ListPagination.php:23`); aturan di `app/Http/Requests/Staff/SelectedAppointmentsRequest.php:22`, test `tests/Feature/Appointments/SelectedAppointmentsAccessTest.php`. Test baru memakai konstanta itu, bukan angka tetap: kasus batas = 1, `MAX_PER_PAGE`, dan `MAX_PER_PAGE + 1`. Pilihan jumlah baris per halaman: 10, 20, 25, 30, 40, 50 (`ListPagination::PER_PAGE_OPTIONS`), bawaan 10; nilai di luar pilihan jatuh ke 10 dan bukan bilangan bulat ditolak; rincian perilaku: [design/04-components/README.md](design/04-components/README.md), logika: [02-architecture.md](02-architecture.md) §Lapisan. Pemilik test aksi massal: [04-booking/tests.md](domains/04-booking/tests.md) dan [05-queue/tests.md](domains/05-queue/tests.md).
 
 ### Test gagal atau tidak stabil
 
