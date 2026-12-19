@@ -276,7 +276,7 @@ it('OPS-04, D-202: reset sukses — POST bertanda tangan ke service, redirect, t
     expect($audit->log_name)->toBe('whatsapp')->and($audit->description)->toBe('reset_whatsapp_pairing')
         ->and($audit->causer_type)->toBe(User::class)->and($audit->causer_id)->toBe($this->superadmin->id)
         ->and($audit->subject_type)->toBeNull()->and($audit->subject_id)->toBeNull()
-        ->and($audit->properties->all())->toEqual(['result' => 'success', 'device_unlinked' => true, 'error_code' => null]);
+        ->and($audit->properties->all())->toEqual(['session' => 'main', 'result' => 'success', 'device_unlinked' => true, 'error_code' => null]);
 
     wacFake([200, ['connection' => 'needs_pairing']], [200, ['qr' => WAC_QR]]);
     $this->withoutVite()->get('/admin/whatsapp')->assertInertia(fn (Assert $page) => $page
@@ -288,7 +288,7 @@ it('OPS-04, D-202: perangkat lama belum terputus — toast warning dan audit dev
 
     $this->actingAs($this->superadmin)->post('/admin/whatsapp/pairing-reset')->assertRedirect('/admin/whatsapp');
 
-    expect(Activity::query()->sole()->properties->all())->toEqual(['result' => 'success', 'device_unlinked' => false, 'error_code' => null]);
+    expect(Activity::query()->sole()->properties->all())->toEqual(['session' => 'main', 'result' => 'success', 'device_unlinked' => false, 'error_code' => null]);
     wacFake([200, ['connection' => 'needs_pairing']]);
     $this->withoutVite()->get('/admin/whatsapp')->assertInertia(fn (Assert $page) => $page
         ->hasFlash('toast', ['type' => 'warning', 'message' => 'Pairing ulang dimulai, tetapi perangkat lama belum terputus. Hapus perangkat tertaut lama di ponsel klinik, lalu pindai kode QR baru.']));
@@ -302,7 +302,7 @@ it('OPS-04, OPS-08, D-202: reset gagal — toast error, audit failed berisi erro
 
     $audit = Activity::query()->sole();
     expect($audit->log_name)->toBe('whatsapp')->and($audit->description)->toBe('reset_whatsapp_pairing')
-        ->and($audit->properties->all())->toEqual(['result' => 'failed', 'device_unlinked' => null, 'error_code' => $code]);
+        ->and($audit->properties->all())->toEqual(['session' => 'main', 'result' => 'failed', 'device_unlinked' => null, 'error_code' => $code]);
     wacFake([200, ['connection' => 'connected']]);
     $this->withoutVite()->get('/admin/whatsapp')->assertInertia(fn (Assert $page) => $page
         ->hasFlash('toast', ['type' => 'error', 'message' => 'Pairing ulang gagal dimulai. Periksa status layanan lalu coba lagi.']));
@@ -319,7 +319,7 @@ it('OPS-04, D-202: secret kosong — not_configured, tanpa request, audit failed
     $this->actingAs($this->superadmin)->post('/admin/whatsapp/pairing-reset')->assertRedirect('/admin/whatsapp');
 
     Http::assertNothingSent();
-    expect(Activity::query()->sole()->properties->all())->toEqual(['result' => 'failed', 'device_unlinked' => null, 'error_code' => 'not_configured']);
+    expect(Activity::query()->sole()->properties->all())->toEqual(['session' => 'main', 'result' => 'failed', 'device_unlinked' => null, 'error_code' => 'not_configured']);
 });
 
 it('domains/12-whatsapp-service/backend.md §1, 04-security-privacy.md §Audit, D-202: audit reset tidak memuat QR, nomor, URL, atau secret; tidak menulis tabel pengiriman', function () {

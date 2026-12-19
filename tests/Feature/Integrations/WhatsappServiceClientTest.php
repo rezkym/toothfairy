@@ -620,19 +620,24 @@ it('D-882, D-800, 12/backend §1: pairingQr(kunci) GET ke jalur ter-encode, bert
     Http::assertSent(fn (Request $request) => $request->url() === WA_URL.'/internal/sessions/main/pairing-qr');
 });
 
-it('D-882, D-800: resetPairing(kunci) menerima jawaban dengan kunci yang sama; kunci lain atau 404 session_not_found ditolak berkode', function () {
+it('D-882, D-800: resetPairing(kunci) POST bertanda tangan atas jalur ter-encode dan menerima jawaban berkunci sama', function () {
     waFake([200, ['key' => 'branch:3', 'connection' => 'needs_pairing', 'device_unlinked' => true]]);
+
     expect(waClient()->resetPairing('branch:3'))->toBeTrue();
+
     Http::assertSent(fn (Request $request) => $request->method() === 'POST'
         && $request->url() === WA_URL.'/internal/sessions/branch%3A3/reset'
         && $request->header('X-Signature') === [hash_hmac('sha256', $this->frozenTimestamp.'.POST./internal/sessions/branch%3A3/reset.', WA_SECRET)]);
-
-    waFake([200, ['key' => 'branch:5', 'connection' => 'needs_pairing', 'device_unlinked' => true]]);
-    expect(waUnavailableCode(fn () => waClient()->resetPairing('branch:3')))->toBe('unexpected_response');
-
-    waFake([404, ['error_code' => 'session_not_found']]);
-    expect(waUnavailableCode(fn () => waClient()->resetPairing('branch:3')))->toBe('session_not_found');
 });
+
+it('D-882, D-800: resetPairing(kunci) menolak jawaban berkunci lain dan memberi kode session_not_found untuk 404 sesi cabang', function (array $fake, string $expectedCode) {
+    waFake($fake);
+
+    expect(waUnavailableCode(fn () => waClient()->resetPairing('branch:3')))->toBe($expectedCode);
+})->with([
+    'kunci lain pada jawaban' => [[200, ['key' => 'branch:5', 'connection' => 'needs_pairing', 'device_unlinked' => true]], 'unexpected_response'],
+    '404 session_not_found' => [[404, ['error_code' => 'session_not_found']], 'session_not_found'],
+]);
 
 it('D-882, D-800: deleteSession(kunci) DELETE bertanda tangan atas jalur ter-encode dan mengembalikan device_unlinked', function (bool $unlinked) {
     waFake([200, ['key' => 'branch:5', 'device_unlinked' => $unlinked]]);

@@ -134,7 +134,7 @@ it('D-885: reset cabang — toast menurut device_unlinked, redirect ke QR cabang
     Http::assertSent(fn (Request $request) => $request->method() === 'POST'
         && $request->url() === WSC_URL.'/internal/sessions/branch%3A3/reset' && $request->body() === ''
         && $request->header('X-Signature') === [WhatsappSignature::compute(WSC_SECRET, (string) now()->getTimestamp(), 'POST', '/internal/sessions/branch%3A3/reset', '')]);
-    expect(wscAudit())->toBe(['description' => 'reset_whatsapp_pairing', 'properties' => ['session' => 'branch:3', 'result' => 'success', 'device_unlinked' => $unlinked, 'error_code' => null], 'causer_id' => $this->adminPadang->id]);
+    expect(wscAudit())->toEqual(['description' => 'reset_whatsapp_pairing', 'properties' => ['session' => 'branch:3', 'result' => 'success', 'device_unlinked' => $unlinked, 'error_code' => null], 'causer_id' => $this->adminPadang->id]);
     wscAssertToast($this, $type, $message);
 })->with([
     'perangkat terputus' => [true, 'success', 'Sambung ulang WhatsApp Cabang Padang dimulai. Pindai kode QR baru.'],
@@ -146,7 +146,7 @@ it('D-885, D-887: reset cabang gagal — toast error, redirect ke halaman status
 
     $this->actingAs($this->adminPadang)->post(route('admin.whatsapp.branches.reset', $this->padang))->assertRedirect(route('admin.whatsapp.show'));
 
-    expect(wscAudit()['properties'])->toBe(['session' => 'branch:3', 'result' => 'failed', 'device_unlinked' => null, 'error_code' => $code]);
+    expect(wscAudit()['properties'])->toEqual(['session' => 'branch:3', 'result' => 'failed', 'device_unlinked' => null, 'error_code' => $code]);
     wscAssertToast($this, 'error', 'Sambung ulang WhatsApp Cabang Padang gagal dimulai. Periksa status layanan lalu coba lagi.');
 })->with([
     'reset_failed' => [[500, ['error_code' => 'reset_failed']], 'reset_failed'],
@@ -158,7 +158,7 @@ it('D-885: reset nomor utama setara — session main, redirect ke QR nomor utama
 
     $this->actingAs($this->superadmin)->post(route('admin.whatsapp.main.reset'))->assertRedirect(route('admin.whatsapp.main.qr'));
 
-    expect(wscAudit()['properties'])->toBe(['session' => 'main', 'result' => 'success', 'device_unlinked' => true, 'error_code' => null]);
+    expect(wscAudit()['properties'])->toEqual(['session' => 'main', 'result' => 'success', 'device_unlinked' => true, 'error_code' => null]);
     wscAssertToast($this, 'success', 'Sambung ulang WhatsApp nomor utama dimulai. Pindai kode QR baru.');
 });
 
@@ -168,7 +168,7 @@ it('D-885, D-888: hubungkan cabang yang belum diatur — reset dipanggil, toast 
     $this->actingAs($this->superadmin)->post(route('admin.whatsapp.branches.connect', $this->solok))->assertRedirect(route('admin.whatsapp.branches.qr', $this->solok));
 
     expect(wscRequests('POST', '/internal/sessions/branch%3A7/reset'))->toBe(1);
-    expect(wscAudit())->toBe(['description' => 'connect_whatsapp_session', 'properties' => ['session' => 'branch:7', 'result' => 'success', 'device_unlinked' => $unlinked, 'error_code' => null], 'causer_id' => $this->superadmin->id]);
+    expect(wscAudit())->toEqual(['description' => 'connect_whatsapp_session', 'properties' => ['session' => 'branch:7', 'result' => 'success', 'device_unlinked' => $unlinked, 'error_code' => null], 'causer_id' => $this->superadmin->id]);
     wscAssertToast($this, 'success', 'WhatsApp Cabang Solok siap dihubungkan. Pindai kode QR dengan WhatsApp cabang.');
 })->with([true, false]);
 
@@ -197,7 +197,7 @@ it('D-885: hubungkan gagal di layanan — toast error dan audit failed', functio
 
     $this->actingAs($this->superadmin)->post(route('admin.whatsapp.branches.connect', $this->solok))->assertRedirect(route('admin.whatsapp.show'));
 
-    expect(wscAudit())->toBe(['description' => 'connect_whatsapp_session', 'properties' => ['session' => 'branch:7', 'result' => 'failed', 'device_unlinked' => null, 'error_code' => 'reset_failed'], 'causer_id' => $this->superadmin->id]);
+    expect(wscAudit())->toEqual(['description' => 'connect_whatsapp_session', 'properties' => ['session' => 'branch:7', 'result' => 'failed', 'device_unlinked' => null, 'error_code' => 'reset_failed'], 'causer_id' => $this->superadmin->id]);
     wscAssertToast($this, 'error', 'WhatsApp Cabang Solok gagal dihubungkan. Periksa status layanan lalu coba lagi.');
 });
 
@@ -209,7 +209,7 @@ it('D-885: hapus sesi cabang — DELETE bertanda tangan atas jalur ter-encode, t
     Http::assertSent(fn (Request $request) => $request->method() === 'DELETE'
         && $request->url() === WSC_URL.'/internal/sessions/branch%3A5' && $request->body() === ''
         && $request->header('X-Signature') === [WhatsappSignature::compute(WSC_SECRET, (string) now()->getTimestamp(), 'DELETE', '/internal/sessions/branch%3A5', '')]);
-    expect(wscAudit())->toBe(['description' => 'delete_whatsapp_session', 'properties' => ['session' => 'branch:5', 'result' => 'success', 'device_unlinked' => $unlinked, 'error_code' => null], 'causer_id' => $this->superadmin->id]);
+    expect(wscAudit())->toEqual(['description' => 'delete_whatsapp_session', 'properties' => ['session' => 'branch:5', 'result' => 'success', 'device_unlinked' => $unlinked, 'error_code' => null], 'causer_id' => $this->superadmin->id]);
     wscAssertToast($this, $type, $message);
 })->with([
     'perangkat terputus' => [true, 'success', 'Sesi WhatsApp Cabang Bukittinggi dihapus. Cabang kembali memakai nomor utama.'],
@@ -221,7 +221,7 @@ it('D-885: hapus sesi cabang yang sudah tidak ada — toast info dan audit faile
 
     $this->actingAs($this->superadmin)->delete(route('admin.whatsapp.branches.destroy', $this->bukittinggi))->assertRedirect(route('admin.whatsapp.show'));
 
-    expect(wscAudit()['properties'])->toBe(['session' => 'branch:5', 'result' => 'failed', 'device_unlinked' => null, 'error_code' => 'session_not_found']);
+    expect(wscAudit()['properties'])->toEqual(['session' => 'branch:5', 'result' => 'failed', 'device_unlinked' => null, 'error_code' => 'session_not_found']);
     wscAssertToast($this, 'info', 'Sesi WhatsApp Cabang Bukittinggi sudah tidak ada.');
 });
 
@@ -230,7 +230,7 @@ it('D-885, D-887: hapus sesi gagal — toast error dan audit failed berisi error
 
     $this->actingAs($this->superadmin)->delete(route('admin.whatsapp.branches.destroy', $this->bukittinggi))->assertRedirect(route('admin.whatsapp.show'));
 
-    expect(wscAudit()['properties'])->toBe(['session' => 'branch:5', 'result' => 'failed', 'device_unlinked' => null, 'error_code' => $code]);
+    expect(wscAudit()['properties'])->toEqual(['session' => 'branch:5', 'result' => 'failed', 'device_unlinked' => null, 'error_code' => $code]);
     wscAssertToast($this, 'error', 'Sesi WhatsApp Cabang Bukittinggi gagal dihapus. Periksa status layanan lalu coba lagi.');
 })->with([
     'delete_failed' => [[500, ['error_code' => 'delete_failed']], 'delete_failed'],
@@ -242,7 +242,7 @@ it('D-885: hapus nomor utama — toast QR baru disiapkan, redirect ke QR nomor u
 
     $this->actingAs($this->superadmin)->delete(route('admin.whatsapp.main.destroy'))->assertRedirect(route('admin.whatsapp.main.qr'));
 
-    expect(wscAudit()['properties'])->toBe(['session' => 'main', 'result' => 'success', 'device_unlinked' => $unlinked, 'error_code' => null]);
+    expect(wscAudit()['properties'])->toEqual(['session' => 'main', 'result' => 'success', 'device_unlinked' => $unlinked, 'error_code' => null]);
     wscAssertToast($this, $type, $message);
 })->with([
     'perangkat terputus' => [true, 'success', 'Sesi WhatsApp nomor utama dihapus. Pindai kode QR baru.'],

@@ -63,4 +63,11 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 
     Route::get('whatsapp', [WhatsappConnectionController::class, 'show'])->name('whatsapp.show');
     Route::post('whatsapp/pairing-reset', [WhatsappConnectionController::class, 'resetPairing'])->name('whatsapp.pairing-reset');
+    Route::get('whatsapp/main/qr', [WhatsappConnectionController::class, 'qr'])->name('whatsapp.main.qr');
+    Route::post('whatsapp/main/reset', [WhatsappConnectionController::class, 'reset'])->name('whatsapp.main.reset');
+    Route::delete('whatsapp/main', [WhatsappConnectionController::class, 'destroy'])->name('whatsapp.main.destroy');
+    Route::get('whatsapp/branches/{branch}/qr', [WhatsappConnectionController::class, 'qr'])->name('whatsapp.branches.qr');
+    Route::post('whatsapp/branches/{branch}/connect', [WhatsappConnectionController::class, 'connect'])->name('whatsapp.branches.connect');
+    Route::post('whatsapp/branches/{branch}/reset', [WhatsappConnectionController::class, 'reset'])->name('whatsapp.branches.reset');
+    Route::delete('whatsapp/branches/{branch}', [WhatsappConnectionController::class, 'destroy'])->name('whatsapp.branches.destroy');
 });

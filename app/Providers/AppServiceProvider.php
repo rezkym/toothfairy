@@ -51,6 +51,10 @@ class AppServiceProvider extends ServiceProvider
 
         // Halaman WhatsApp tidak punya model, jadi gerbangnya ability bernama [D-583].
         Gate::define('manage-whatsapp', [WhatsappConnectionPolicy::class, 'manage']);
+        // Hak per nomor WhatsApp: lihat halaman, nomor utama, dan nomor satu cabang [D-880].
+        Gate::define('view-whatsapp', [WhatsappConnectionPolicy::class, 'view']);
+        Gate::define('manage-whatsapp-main', [WhatsappConnectionPolicy::class, 'manageMain']);
+        Gate::define('manage-whatsapp-branch', [WhatsappConnectionPolicy::class, 'manageBranch']);
         // Halaman audit log juga tanpa model: ability bernama [D-584].
         Gate::define('view-audit-log', [AuditLogPolicy::class, 'view']);
 
