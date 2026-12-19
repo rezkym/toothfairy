@@ -49,6 +49,7 @@ class WhatsappNumberRows
     {
         return [
             'session' => $key,
+            'name' => $branch === null ? trans('whatsapp.main_number_label') : $branch->name,
             'branch' => $branch === null ? null : ['id' => $branch->id, 'name' => $branch->name],
             'phone_masked' => $status?->account?->phone === null ? null : PhoneNumber::mask($status->account->phone),
             'account_name' => $status?->account?->name,

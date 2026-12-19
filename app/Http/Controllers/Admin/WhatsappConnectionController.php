@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Admin\AuditWhatsappSession;
 use App\Actions\Admin\ConnectWhatsappBranch;
 use App\Actions\Admin\DeleteWhatsappSession;
 use App\Actions\Admin\ListWhatsappDeliveries;
@@ -16,6 +17,7 @@ use App\Http\Resources\WhatsappDeliveryAttemptResource;
 use App\Integrations\WhatsappServiceClient;
 use App\Integrations\WhatsappServiceUnavailable;
 use App\Models\Branch;
+use App\Models\User;
 use App\Support\WhatsappNumberRows;
 use App\Support\WhatsappStatusData;
 use Illuminate\Http\RedirectResponse;
@@ -29,6 +31,7 @@ class WhatsappConnectionController extends Controller
         private readonly WhatsappServiceClient $whatsappServiceClient,
         private readonly WhatsappStatusData $statusData,
         private readonly WhatsappNumberRows $numberRows,
+        private readonly AuditWhatsappSession $auditWhatsappSession,
     ) {}
 
     /**
@@ -162,7 +165,9 @@ class WhatsappConnectionController extends Controller
             $numbers = $this->numberRows->handle($request->user(), $isSuperadmin, $sessions);
 
             if ($state === WhatsappConnectionState::NeedsPairing) {
-                $qr = $this->whatsappServiceClient->pairingQr();
+                $qr = ($pairing['session'] ?? null) === WhatsappServiceClient::MAIN_SESSION
+                    ? $this->requestAuditedQr($request->user(), WhatsappServiceClient::MAIN_SESSION)
+                    : $this->whatsappServiceClient->pairingQr();
             }
 
             if ($pairing !== null) {
@@ -170,7 +175,7 @@ class WhatsappConnectionController extends Controller
                 $pairingState = $pairingStatus === null ? WhatsappNumberRows::NOT_CONFIGURED : $pairingStatus->state->value;
 
                 if ($pairingStatus?->state === WhatsappConnectionState::NeedsPairing) {
-                    $pairingQr = $pairing['session'] === WhatsappServiceClient::MAIN_SESSION ? $qr : $this->whatsappServiceClient->pairingQr($pairing['session']);
+                    $pairingQr = $pairing['session'] === WhatsappServiceClient::MAIN_SESSION ? $qr : $this->requestAuditedQr($request->user(), $pairing['session']);
                 }
             }
         } catch (WhatsappServiceUnavailable $unavailable) {
@@ -194,6 +199,25 @@ class WhatsappConnectionController extends Controller
         $response->headers->set('Cache-Control', 'no-store');
 
         return $response;
+    }
+
+    /**
+     * Minta QR satu sesi untuk halaman QR dan catat `open_whatsapp_qr` [D-481]: `success` bila gambar diterima, `unavailable` bila
+     * layanan menjawab QR belum siap, `failed` (dengan kode galat) bila layanan galat; galatnya dilempar ulang.
+     */
+    private function requestAuditedQr(User $actor, string $session): ?string
+    {
+        try {
+            $qr = $this->whatsappServiceClient->pairingQr($session);
+        } catch (WhatsappServiceUnavailable $unavailable) {
+            $this->auditWhatsappSession->handle($actor, 'open_whatsapp_qr', $session, 'failed', null, $unavailable->errorCode);
+
+            throw $unavailable;
+        }
+
+        $this->auditWhatsappSession->handle($actor, 'open_whatsapp_qr', $session, $qr === null ? 'unavailable' : 'success', null, null);
+
+        return $qr;
     }
 
     private function sessionKey(?Branch $branch): string

@@ -115,6 +115,7 @@ return [
         'reset_whatsapp_pairing' => 'Pasangkan ulang WhatsApp',
         'connect_whatsapp_session' => 'Hubungkan WhatsApp cabang',
         'delete_whatsapp_session' => 'Hapus sesi WhatsApp',
+        'open_whatsapp_qr' => 'Buka kode QR WhatsApp',
     ],
     'subject_other' => 'Objek lain',
     'subjects' => [
