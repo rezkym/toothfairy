@@ -26,11 +26,34 @@ Tabel bawaan Laravel (`php artisan make:notifications-table`), tanpa model atau 
 - FK: tidak ada (relasi morph). Aksi hapus: tidak ada; aplikasi tidak menghapus notifikasi dan tidak ada tugas terjadwal pembersih notifikasi (`routes/console.php:14–20` hanya menjadwalkan penerbitan sesi, pembatalan otomatis, penandaan Terlambat, pembersihan catatan aktivitas, dan pembersihan catatan pengiriman WhatsApp).
 - Sumber: `database/migrations/2026_11_09_094120_create_notifications_table.php:14-21`.
 
-### 1.2 Tabel baru untuk pemberitahuan WhatsApp
+### 1.2 Tabel kaitan pesan WhatsApp (`appointment_whatsapp_messages`)
 
-Tidak ada tabel di domain ini. Catatan pengiriman pemberitahuan WhatsApp (waktu, jenis, nomor pengirim, nomor tujuan tersamar, status, percobaan, `error_code`; tanpa isi pesan dan tanpa kode OTP) dimiliki [12-whatsapp-service/data.md](../12-whatsapp-service/data.md) §1. Bentuk tabelnya belum diputuskan (perluasan tabel yang ada atau tabel baru), lihat [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §8 dan [../../09-open-items.md](../../09-open-items.md) §OQ.
+Satu tabel milik domain ini: `appointment_whatsapp_messages` (kaitan pesan, D-841; model `App\Models\AppointmentWhatsappMessage`, migrasi `2026_12_19_300000_create_appointment_whatsapp_messages_table.php`). Satu baris per pesan WhatsApp pemberitahuan pendaftaran, yaitu per (perubahan × nomor tujuan). Fungsinya: menghubungkan `request_id` yang dikenal layanan WhatsApp dengan pendaftaran, jenis perubahan, peran penerima, dan jadwal saat pesan dikirim, sehingga halaman Antrean pesan dapat menyusun ulang pesan dari data pendaftaran ("Kirim ulang") dan menolaknya bila pendaftaran sudah berubah, dan lonceng gagal kirim tahu pendaftaran dan penerimanya.
 
-Notifikasi lonceng untuk kegagalan kirim dan untuk sambungan WhatsApp bermasalah memakai tabel `notifications` §1.1 tanpa kolom baru.
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `id` | bigint unsigned PK | |
+| `request_id` | char(36), unik | UUID baru per pesan; sama dengan `request_id` di layanan dan di `whatsapp_delivery_attempts` |
+| `appointment_id` | FK `appointments`, restrict | |
+| `type` | string(40) | enum `AppointmentWhatsappType`: `approved`, `rejected`, `rescheduled`, `cancelled_by_staff`, `cancelled_by_system`, `cancelled_with_session`, `no_show` |
+| `recipient_role` | string(20) | enum `WhatsappRecipientRole`: `patient` (HP pasien atau anggota), `account` (HP akun induk) |
+| `destination_masked` | string(20) | nomor tersamar (`PhoneNumber::mask`); tidak ada nomor lengkap di tabel |
+| `sender` | string(40), kosong boleh | `main` atau `branch:<id>`; diisi job saat layanan menerima pesan ke antrean |
+| `reason` | string(255), kosong boleh | alasan petugas yang ikut dikirim: tolak, batal oleh petugas, pindah jadwal, ubah jam sesi, dan batalkan sesi (D-854, D-857); kosong untuk pesan tanpa alasan. |
+| `requested_by_user_id` | FK `users`, null saat user dihapus | petugas yang menekan "Kirim"; kosong = kiriman otomatis sistem |
+| `appointment_status` | string(30) | status pendaftaran saat pesan dikirim (potret) |
+| `appointment_session_id` | FK `appointment_sessions`, restrict | sesi pendaftaran saat pesan dikirim (potret) |
+| `session_starts_at`, `session_ends_at` | datetime | jam sesi saat pesan dikirim (potret) |
+| `failure_notified_at` | datetime, kosong boleh | diisi sekali saat lonceng gagal kirim dibunyikan; penanda satu lonceng per `request_id` ([backend.md](backend.md) §6.4, D-843) |
+| `created_at`, `updated_at` | timestamp | |
+
+Indeks: unik `request_id`; `(appointment_id, created_at)`. Tidak ada kolom isi pesan dan tidak ada nomor lengkap: nomor lengkap dan teks hanya ada di payload job yang terenkripsi ([backend.md](backend.md) §6.3). Potret jadwal tidak ikut berubah bila pendaftaran, sesi, atau keluarga pasien berubah sesudahnya.
+
+**Masa simpan (D-851).** Tabel ini disimpan selamanya beserta isinya (alasan petugas, nomor tersamar). Tabel ini bukan catatan audit dan bukan catatan pengiriman: tidak ikut `activitylog:clean` maupun `app:clean-whatsapp-delivery-attempts`, dan baris masa simpan "Pengiriman WhatsApp" tidak mengaturnya ([04-security-privacy.md](../../04-security-privacy.md) §Kelompok dan masa simpan).
+
+Catatan pengiriman pemberitahuan WhatsApp (waktu, jenis, nomor pengirim, nomor tujuan tersamar, status, percobaan, `error_code`; tanpa isi pesan dan tanpa kode OTP) tetap dimiliki [12-whatsapp-service/data.md](../12-whatsapp-service/data.md) §1: satu baris per laporan hasil akhir dari layanan, dan satu baris `failed` yang ditulis job bila layanan menolak antrean. Kaitan pesan dan catatan pengiriman bertemu pada `request_id`.
+
+Notifikasi lonceng untuk kegagalan kirim dan untuk sambungan WhatsApp bermasalah memakai tabel `notifications` §1.1 tanpa kolom baru. Bentuk `data` lonceng gagal kirim (`AppointmentWhatsappFailed`, D-843): `appointment_id`, `patient_name`, `message`; tanpa nomor, isi pesan, atau data klinis.
 
 ### 1.3 Bentuk `data` per jenis notifikasi (keadaan sekarang)
 
@@ -44,6 +67,7 @@ Semua jenis berkas di `app/Notifications/`; `via()` = `['database']` untuk semua
 | `AppointmentCancelledBySystem` | `appointment_id`, `appointment_session_id`, `patient_id`, `patient_name`, `reference_number`, `message`, `cancellation_reason` |
 | `AppointmentCancelledWithSession` | `appointment_id`, `appointment_session_id`, `patient_id`, `patient_name`, `reference_number`, `message`, `cancellation_reason` |
 | `AppointmentRescheduled` | `appointment_id`, `appointment_session_id`, `patient_id`, `patient_name`, `reference_number`, `previous_appointment_id`, `previous_reference_number`, `queue_number`, `message` |
+| `AppointmentWhatsappFailed` | `appointment_id`, `patient_name`, `message` |
 | `SessionChanged` | `appointment_id`, `appointment_session_id`, `patient_id`, `patient_name`, `reference_number`, `branch_timezone`, `before` {`starts_at`, `ends_at`, `state`}, `after` {`starts_at`, `ends_at`, `state`}, `message` |
 | `FollowUpScheduled` | `follow_up_id`, `patient_name`, `status`, `message` |
 | `MedicalChangeRequestSubmitted` | `change_request_id`, `patient_name`, `status`, `message` |
@@ -86,6 +110,25 @@ erDiagram
 
 Relasi `notifiable` adalah relasi morph tanpa FK; semua baris yang dibuat kode sekarang bertipe `App\Models\User`.
 
+```mermaid
+erDiagram
+    APPOINTMENTS ||--o{ APPOINTMENT_WHATSAPP_MESSAGES : "pesan WhatsApp"
+    APPOINTMENT_SESSIONS ||--o{ APPOINTMENT_WHATSAPP_MESSAGES : "potret sesi"
+    USERS |o--o{ APPOINTMENT_WHATSAPP_MESSAGES : "petugas peminta"
+    APPOINTMENT_WHATSAPP_MESSAGES {
+        bigint id PK
+        char request_id UK
+        bigint appointment_id FK
+        string type
+        string recipient_role
+        string destination_masked
+        string sender
+        bigint requested_by_user_id FK
+        bigint appointment_session_id FK
+        datetime failure_notified_at
+    }
+```
+
 ## 5. Seeder/factory terkait
 
-Tidak ada. Tidak ada seeder atau factory yang membuat baris `notifications`; test membuat baris lewat `$user->notifications()->create([...])` ([tests.md](tests.md) §3).
+Tidak ada seeder. Tidak ada factory yang membuat baris `notifications`; test membuat baris lewat `$user->notifications()->create([...])` ([tests.md](tests.md) §3). Baris `appointment_whatsapp_messages` untuk test dibuat `AppointmentWhatsappMessageFactory` (`database/factories/AppointmentWhatsappMessageFactory.php`).

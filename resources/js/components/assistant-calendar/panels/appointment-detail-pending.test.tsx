@@ -23,6 +23,12 @@ import {
     panelElement,
     renderPanels,
 } from '@/components/assistant-calendar/panels/panel-harness';
+import {
+    recipientsHookControl,
+    recipientsState,
+    resetRecipientsHook,
+    SITI,
+} from '@/components/whatsapp/whatsapp-test-fixtures';
 import type { PanelSpies } from '@/components/assistant-calendar/panels/panel-harness';
 import type {
     CalendarAppointmentDetail,
@@ -53,6 +59,12 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 vi.mock('sonner', () => ({ toast }));
+vi.mock(
+    '@/hooks/use-whatsapp-recipients',
+    async () =>
+        (await import('@/components/whatsapp/whatsapp-test-fixtures'))
+            .recipientsHookMock,
+);
 
 // Harapan dari domains/08-assistant-calendar/ui.md §2.9, domains/08-assistant-calendar/ui-panels.md §3.10 (pending D-315, jadwal lama D-323, "Pindahkan…" D-316 (6)), domains/08-assistant-calendar/ui-calendar-grid.md §3.5 (Setujui langsung,
 // Tolak = RejectDialog apa adanya, galat approve = toast error + muat ulang), domains/08-assistant-calendar/backend.md §1 (route approve/reject lewat
@@ -106,6 +118,11 @@ function pendingFixture(
 
 beforeEach(() => {
     detail = pendingFixture();
+    // Pendaftaran fixture (id 12) = pasien ber-HP tanpa akun induk: body tanpa pilihan penerima (pilihan anggota diuji di
+    // `whatsapp-send-choice.test.tsx` dan dialog lain).
+    recipientsHookControl.state = recipientsState('ready', [
+        { ...SITI, appointment_id: 12, patient_name: 'Budi Santoso' },
+    ]);
     fetchMock = vi.fn(async () => jsonResponse(detail));
     vi.stubGlobal('fetch', fetchMock);
     spies = {
@@ -119,6 +136,7 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanupPanels();
+    resetRecipientsHook();
     vi.unstubAllGlobals();
     vi.clearAllMocks();
 });
@@ -139,6 +157,16 @@ function lastPost(): [string, Record<string, unknown>, VisitOptions] {
         Record<string, unknown>,
         VisitOptions,
     ];
+}
+
+/** D-847: "Setujui" di kaki panel membuka dialog setujui; "Setujui" di dialog mengirim. Polling dijeda selama dialog terbuka. */
+async function approveFromFooter(): Promise<void> {
+    fireEvent.click(screen.getByRole('button', { name: 'Setujui' }));
+    const dialog = await screen.findByRole('dialog', {
+        name: 'Setujui pendaftaran Budi Santoso?',
+    });
+    expect(spies.onSavingChange).toHaveBeenLastCalledWith(true);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Setujui' }));
 }
 
 describe('Panel detail pendaftaran menunggu persetujuan (domains/08-assistant-calendar/ui-panels.md §3.10, D-315)', () => {
@@ -166,13 +194,14 @@ describe('Panel detail pendaftaran menunggu persetujuan (domains/08-assistant-ca
         expect(within(panel).getByText('—')).not.toBeNull();
     });
 
-    it('Setujui = POST approve tanpa body (router, preserveScroll); sukses memuat ulang detail dan onChanged()', async () => {
+    it('Setujui = dialog setujui lalu POST approve berisi pilihan Kirim (router, preserveScroll); sukses memuat ulang detail dan onChanged()', async () => {
         await openDetail();
-        fireEvent.click(screen.getByRole('button', { name: 'Setujui' }));
+        await approveFromFooter();
 
         const [url, body, options] = lastPost();
         expect(url).toBe('/staff/appointments/12/approve');
-        expect(body).toEqual({});
+        // D-856: pilihan Kirim ikut terkirim (D-847).
+        expect(body).toEqual({ whatsapp_send: true });
         expect(options.preserveScroll).toBe(true);
 
         const calls = fetchMock.mock.calls.length;
@@ -185,7 +214,7 @@ describe('Panel detail pendaftaran menunggu persetujuan (domains/08-assistant-ca
 
     it('Setujui gagal 422: toast error berisi pesan server dan kalender dimuat ulang (domains/08-assistant-calendar/ui-calendar-grid.md §3.5)', async () => {
         await openDetail();
-        fireEvent.click(screen.getByRole('button', { name: 'Setujui' }));
+        await approveFromFooter();
 
         await act(async () =>
             lastPost()[2].onError?.({
@@ -218,7 +247,11 @@ describe('Panel detail pendaftaran menunggu persetujuan (domains/08-assistant-ca
 
         const [url, body, options] = lastPost();
         expect(url).toBe('/staff/appointments/12/reject');
-        expect(body).toEqual({ rejection_reason: 'Jadwal dokter berubah' });
+        // D-856: pilihan Kirim WhatsApp ikut terkirim (D-847).
+        expect(body).toEqual({
+            rejection_reason: 'Jadwal dokter berubah',
+            whatsapp_send: true,
+        });
         await act(async () => options.onSuccess?.());
         expect(spies.onChanged).toHaveBeenCalledTimes(1);
     });
@@ -282,7 +315,7 @@ describe('Panel detail: putaran perbaikan (R2 + V5)', () => {
 
     it('R5: Setujui 404 = tumpukan ditutup + toast akses hilang (sama aksi status panel)', async () => {
         await openDetail();
-        fireEvent.click(screen.getByRole('button', { name: 'Setujui' }));
+        await approveFromFooter();
         const options = lastPost()[2];
 
         await act(async () => {

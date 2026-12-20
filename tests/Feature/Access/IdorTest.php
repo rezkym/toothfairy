@@ -448,6 +448,32 @@ it('TC-36, D-100: ID sesi di luar scope dan ID hilang memberi 404 tanpa perubaha
     $this->assertDatabaseCount('activity_log', 0);
 })->with('route sesi berparameter');
 
+dataset('route pratinjau penerima WhatsApp sesi', [
+    'ubah jam' => ['time'],
+    'batal sesi' => ['cancel'],
+]);
+
+it('TC-36, D-853: ID sesi pratinjau penerima WhatsApp di luar scope dan ID hilang memberi 404, peran tanpa izin 403, tanpa data pasien bocor', function (string $change) {
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $session = AppointmentSession::factory()->create();
+    Appointment::factory()->registered()->for(Patient::factory()->state(['name' => 'Identitas privat', 'phone' => '6281200001111']), 'patient')->create(['appointment_session_id' => $session->id]);
+    $this->actingAs($owner)->getJson(route('staff.sessions.whatsapp-recipients', ['session' => $session, 'change' => $change]))
+        ->assertNotFound()->assertDontSee('Identitas privat')->assertDontSee('6281200001111');
+    $this->getJson(route('staff.sessions.whatsapp-recipients', ['session' => $session->id + 1000, 'change' => $change]))->assertNotFound();
+    $patient = User::factory()->withCurrentConsent()->create();
+    $patient->assignRole('patient');
+    $this->actingAs($patient)->getJson(route('staff.sessions.whatsapp-recipients', ['session' => $session, 'change' => $change]))->assertForbidden();
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route pratinjau penerima WhatsApp sesi');
+
+it('TC-36, D-853: pratinjau penerima WhatsApp pendaftaran membuang ID di luar scope dan ID hilang tanpa membedakannya', function () {
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $foreign = Appointment::factory()->registered()->for(Patient::factory()->state(['name' => 'Identitas privat', 'phone' => '6281200001111']), 'patient')->create();
+
+    $this->actingAs($owner)->postJson(route('staff.appointments.whatsapp-recipients'), ['ids' => [$foreign->id, $foreign->id + 1000], 'action' => 'approve'])
+        ->assertOk()->assertExactJson(['recipients' => [], 'not_found_count' => 2])->assertDontSee('Identitas privat')->assertDontSee('6281200001111');
+});
+
 dataset('route onboarding berparameter', [
     'halaman onboarding' => ['staff.onboarding.show', 'get'],
     'selesaikan onboarding' => ['staff.onboarding.complete', 'post'],

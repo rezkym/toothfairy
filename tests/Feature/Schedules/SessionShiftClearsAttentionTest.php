@@ -52,7 +52,7 @@ beforeEach(function () {
 
         return $session;
     };
-    $this->shift = fn (AppointmentSession $session, array $changes) => $this->actingAs($this->owner)->patchJson(route('staff.sessions.update', $session), $changes);
+    $this->shift = fn (AppointmentSession $session, array $changes) => $this->actingAs($this->owner)->patchJson(route('staff.sessions.update', $session), [...$changes, 'whatsapp_send' => false]);
     /** "alasan versi jam" satu sesi: penanda mentah dari database, `queue_version`, dan jam lokal. */
     $this->is = fn (AppointmentSession $session): string => implode(' ', [
         $session->refresh()->getRawOriginal('attention_reason') ?? '-', 'v'.$session->queue_version,

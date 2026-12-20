@@ -76,7 +76,7 @@ Aturan:
 
 - Satu laporan per pesan final, untuk semua jalan menuju final. `attempts` = jumlah percobaan kirim; `error_code` null bila pesan diterima WhatsApp, juga setelah sempat gagal.
 - Jawaban 2xx = laporan diterima dan tidak dikirim lagi. Status lain (termasuk 4xx dan pengalihan, yang tidak diikuti), batas waktu 5 dtk, atau sambungan gagal = diulang setelah 1, 2, 4 dtk dan seterusnya sampai paling lama tiap 300 dtk, tanpa batas jumlah.
-- Laporan yang sama bisa datang dua kali (aplikasi menjawab 2xx tetapi jawabannya tidak sampai); penerima wajib idempoten menurut `request_id`; penerima di aplikasi menyimpan satu baris per `request_id` dan nomor percobaan (`attempts`).
+- Laporan yang sama bisa datang dua kali (aplikasi menjawab 2xx tetapi jawabannya tidak sampai); penerima wajib idempoten menurut `request_id`; penerima di aplikasi menyimpan satu baris per `request_id` dan nomor percobaan (`attempts`). Untuk `kind = notification` yang gagal final dan `request_id`-nya ada di tabel kaitan pesan, penerima juga membunyikan lonceng gagal kirim satu kali per `request_id` ([09-notifications/backend.md](../09-notifications/backend.md) §6.4, D-843); OTP tidak berubah.
 - Body memuat nomor tujuan lengkap; isi pesan tidak pernah ikut. Body dan jawaban aplikasi tidak pernah dicatat di log.
 
 **Keamanan umum (keadaan sekarang)**
@@ -233,7 +233,7 @@ Tindakan baru (nama kelas `[VERIFIKASI saat tiket]`):
 ## 4. Policy & otorisasi
 
 **A. Keadaan sekarang**
-- Gerbang di `WhatsappConnectionPolicy` (`app/Policies/WhatsappConnectionPolicy.php:12-47`), didaftarkan `Gate::define` di `AppServiceProvider::boot()` (`:54-56`) karena halaman tanpa model, dan dipanggil FormRequest lewat `Gate::authorize` supaya status penolakan (403 atau 404) tidak berubah:
+- Gerbang di `WhatsappConnectionPolicy` (`app/Policies/WhatsappConnectionPolicy.php:12-47`), didaftarkan `Gate::define` di `AppServiceProvider::boot()` (`:58-60`) karena halaman tanpa model, dan dipanggil FormRequest lewat `Gate::authorize` supaya status penolakan (403 atau 404) tidak berubah:
 
 | Ability | Metode | Izinkan | Tolak |
 |---|---|---|---|
@@ -338,7 +338,7 @@ Pesan memuat nama klinik dari `config('app.name')`, kode, dan masa berlaku dari 
 
 ### B. Rancangan disetujui (belum di kode)
 
-- **Coba ulang pengiriman** dikendalikan service. OTP sudah mengikuti [spec.md](spec.md) §4.11. Aturan pemberitahuan ada di §4.12 dan belum dipakai aplikasi.
+- **Coba ulang pengiriman** dikendalikan service. OTP sudah mengikuti [spec.md](spec.md) §4.11. Aturan pemberitahuan ada di §4.12 dan dipakai aplikasi untuk perubahan pendaftaran (`SendAppointmentWhatsapp`); jadwal mundur belum.
 - **Idempotensi:** satu `request_id` per (perubahan × nomor tujuan) untuk pemberitahuan.
 - **Laporan ke Laravel:** laporan `session.state` (penerima `message.final` sudah ada, §1 A).
 - **Scheduler Laravel tiap menit:** membaca status semua sesi (atau memakai `session.state`); bermasalah lebih dari 3 menit berturut-turut menghasilkan satu lonceng per kejadian, pulih menghasilkan satu lonceng. Penerima: nomor utama untuk semua Superadmin; nomor cabang untuk Admin cabang itu dan semua Superadmin. Isi dan kelas Notification dimiliki [09-notifications](../09-notifications/backend.md).

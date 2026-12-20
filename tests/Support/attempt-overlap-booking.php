@@ -5,6 +5,7 @@ use App\Actions\Schedules\UpdateSession;
 use App\Models\AppointmentSession;
 use App\Models\Patient;
 use App\Models\User;
+use App\Support\WhatsappSendChoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Date;
@@ -49,7 +50,7 @@ try {
         $app->make(CreateOnlineAppointment::class)->handle($owner, $patient, $session);
     } else {
         $staff = User::query()->findOrFail($argv[3]);
-        $app->make(UpdateSession::class)->handle($session, ['date' => $argv[4], 'start_time' => $argv[5], 'end_time' => $argv[6]], $staff);
+        $app->make(UpdateSession::class)->handle($session, ['date' => $argv[4], 'start_time' => $argv[5], 'end_time' => $argv[6]], $staff, fn (): WhatsappSendChoice => new WhatsappSendChoice(false, null));
     }
     $accepted = true;
     $errors = [];

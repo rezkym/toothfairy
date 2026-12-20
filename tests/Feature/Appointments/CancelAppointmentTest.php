@@ -13,6 +13,7 @@ use App\Models\DoctorBranch;
 use App\Models\Patient;
 use App\Models\User;
 use App\Notifications\AppointmentCancelledByStaff;
+use App\Support\WhatsappSendChoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Events\QueryExecuted;
@@ -88,7 +89,7 @@ it('BOOK-08, D-130: batal mencatat aktor alasan event audit dan versi sekali tan
     $reason = $byStaff ? 'Dokter berhalangan' : null;
     $routeName = $byStaff ? 'staff.appointments.cancel' : 'patient.appointments.cancel';
     $this->actingAs($actor)->from(route('dashboard'))->post(route($routeName, $this->appointment), [
-        'cancellation_reason' => $reason ?? 'Sisipan diabaikan', 'by_staff' => ! $byStaff,
+        'whatsapp_send' => false, 'cancellation_reason' => $reason ?? 'Sisipan diabaikan', 'by_staff' => ! $byStaff,
         'cancelled_by_user_id' => $this->staff->id, 'queue_number' => 90, 'status' => 'completed',
     ])->assertRedirect(route('dashboard'))->assertSessionHasNoErrors();
     $result = $this->appointment->refresh();
@@ -114,7 +115,7 @@ it('BOOK-08, D-130: batal mencatat aktor alasan event audit dan versi sekali tan
     ]));
     $before = $result->getRawOriginal();
     $this->travel(1)->minutes();
-    $this->postJson(route($routeName, $result), ['cancellation_reason' => 'Alasan lain'])->assertUnprocessable()
+    $this->postJson(route($routeName, $result), ['whatsapp_send' => false, 'cancellation_reason' => 'Alasan lain'])->assertUnprocessable()
         ->assertJsonValidationErrors(['status' => 'Status pendaftaran tidak dapat diubah dari "Dibatalkan" ke "Dibatalkan".']);
     expect($result->refresh()->getRawOriginal())->toBe($before)->and($this->session->refresh()->queue_version)->toBe(8)
         ->and($this->session->appointments()->consumingCapacity()->count())->toBe(0);
@@ -127,7 +128,7 @@ it('BOOK-10, D-130: petugas membatalkan setiap status sah kapan pun dan pada sem
     $this->appointment->update(['status' => $status]);
     $this->session->update(['state' => $state]);
     $this->travelTo(CarbonImmutable::parse('2036-11-11 '.$time, 'UTC'));
-    $this->actingAs($this->staff)->post(route('staff.appointments.cancel', $this->appointment), ['cancellation_reason' => 'Dokter berhalangan'])
+    $this->actingAs($this->staff)->post(route('staff.appointments.cancel', $this->appointment), ['whatsapp_send' => false, 'cancellation_reason' => 'Dokter berhalangan'])
         ->assertRedirect()->assertSessionHasNoErrors();
     expect($this->appointment->refresh()->status)->toBe(AppointmentStatus::Cancelled);
 })->with(['pending_approval', 'registered', 'waiting', 'late'])->with(['open', 'closed', 'cancelled'])->with(['00:00:01', '03:00:00']);
@@ -136,7 +137,7 @@ it('D-48/130: status tanpa transisi cancelled ditolak dengan pesan enum', functi
     $this->appointment->update(['status' => $status]);
     $actor = $routeName === 'patient.appointments.cancel' ? $this->owner : $this->staff;
     $before = $this->appointment->refresh()->getRawOriginal();
-    $this->actingAs($actor)->postJson(route($routeName, $this->appointment), ['cancellation_reason' => 'Alasan'])
+    $this->actingAs($actor)->postJson(route($routeName, $this->appointment), ['whatsapp_send' => false, 'cancellation_reason' => 'Alasan'])
         ->assertUnprocessable()->assertJsonValidationErrors(['status' => 'Status pendaftaran tidak dapat diubah dari "'.AppointmentStatus::from($status)->label().'" ke "Dibatalkan".']);
     expect($this->appointment->refresh()->getRawOriginal())->toBe($before)->and($this->session->refresh()->queue_version)->toBe(7);
     $this->assertDatabaseCount('activity_log', 0);
@@ -153,9 +154,9 @@ it('D-130: pasien tidak bisa memakai transisi petugas waiting atau late', functi
 })->with(['waiting', 'late']);
 
 it('BOOK-10, D-130: alasan wajib string maksimum 255 pada HTTP maupun Action petugas', function (mixed $reason, string $message) {
-    $this->actingAs($this->staff)->postJson(route('staff.appointments.cancel', $this->appointment), ['cancellation_reason' => $reason])
+    $this->actingAs($this->staff)->postJson(route('staff.appointments.cancel', $this->appointment), ['whatsapp_send' => false, 'cancellation_reason' => $reason])
         ->assertUnprocessable()->assertJsonValidationErrors(['cancellation_reason' => $message]);
-    expect(fn () => app(CancelAppointment::class)->handle($this->appointment, $this->staff, ['by_staff' => true, 'cancellation_reason' => $reason]))
+    expect(fn () => app(CancelAppointment::class)->handle($this->appointment, $this->staff, ['by_staff' => true, 'cancellation_reason' => $reason], new WhatsappSendChoice(false, null)))
         ->toThrow(ValidationException::class);
     expect($this->appointment->refresh()->status)->toBe(AppointmentStatus::PendingApproval)->and($this->session->refresh()->queue_version)->toBe(7);
     $this->assertDatabaseCount('activity_log', 0);
@@ -167,12 +168,12 @@ it('BOOK-10, D-130: alasan 255 karakter diterima dan notifikasi tersimpan hanya 
     $currentOwner = User::factory()->create();
     $this->patient->update(['account_user_id' => $currentOwner->id]);
     $reason = str_repeat('a', 255);
-    app(CancelAppointment::class)->handle($this->appointment, $this->staff, ['by_staff' => true, 'cancellation_reason' => $reason]);
+    app(CancelAppointment::class)->handle($this->appointment, $this->staff, ['by_staff' => true, 'cancellation_reason' => $reason], new WhatsappSendChoice(false, null));
     $stored = $currentOwner->notifications()->sole();
     expect($stored->type)->toBe(AppointmentCancelledByStaff::class)->and($stored->read_at)->toBeNull()
         ->and($stored->data['cancellation_reason'])->toBe($reason)->and($this->owner->notifications()->count())->toBe(0);
     $offline = Appointment::factory()->for(Patient::factory()->state(['account_user_id' => null]))->create(['appointment_session_id' => $this->session->id]);
-    app(CancelAppointment::class)->handle($offline, $this->staff, ['by_staff' => true, 'cancellation_reason' => 'Dokter berhalangan']);
+    app(CancelAppointment::class)->handle($offline, $this->staff, ['by_staff' => true, 'cancellation_reason' => 'Dokter berhalangan'], new WhatsappSendChoice(false, null));
     $this->assertDatabaseCount('notifications', 1);
 });
 
@@ -200,7 +201,7 @@ it('D-130: petugas ber-role patient tetap tunduk cutoff pada endpoint mandiri', 
     $this->travel(1)->seconds();
     $this->actingAs($this->staff)->postJson(route('patient.appointments.cancel', $this->appointment), ['by_staff' => true, 'cancellation_reason' => 'Alasan'])
         ->assertUnprocessable()->assertJsonValidationErrors('appointment_session_id');
-    $this->post(route('staff.appointments.cancel', $this->appointment), ['cancellation_reason' => 'Alasan'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->post(route('staff.appointments.cancel', $this->appointment), ['whatsapp_send' => false, 'cancellation_reason' => 'Alasan'])->assertRedirect()->assertSessionHasNoErrors();
 });
 
 it('D-120/130: Action memeriksa scope ulang setelah assignment dicabut atau pasien pindah', function (bool $byStaff) {
@@ -212,7 +213,7 @@ it('D-120/130: Action memeriksa scope ulang setelah assignment dicabut atau pasi
         $this->patient->update(['account_user_id' => $this->staff->id]);
     }
     try {
-        app(CancelAppointment::class)->handle($this->appointment, $actor, ['by_staff' => $byStaff, 'cancellation_reason' => $byStaff ? 'Alasan' : null]);
+        app(CancelAppointment::class)->handle($this->appointment, $actor, ['by_staff' => $byStaff, 'cancellation_reason' => $byStaff ? 'Alasan' : null], $byStaff ? new WhatsappSendChoice(false, null) : null);
         $this->fail('Scope terkini harus ditolak.');
     } catch (AuthorizationException $exception) {
         expect($exception->status())->toBe(404);
@@ -224,13 +225,13 @@ it('D-120/130: Action memeriksa scope ulang setelah assignment dicabut atau pasi
 it('D-120/130: asisten hanya pasangan cabang aktif dan Superadmin berizin bisa praktik nonaktif', function () {
     $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create();
     $foreign = Appointment::factory()->create();
-    $this->actingAs($assistant)->postJson(route('staff.appointments.cancel', $foreign), ['cancellation_reason' => 'Alasan'])->assertNotFound();
-    $this->post(route('staff.appointments.cancel', $this->appointment), ['cancellation_reason' => 'Alasan'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($assistant)->postJson(route('staff.appointments.cancel', $foreign), ['whatsapp_send' => false, 'cancellation_reason' => 'Alasan'])->assertNotFound();
+    $this->post(route('staff.appointments.cancel', $this->appointment), ['whatsapp_send' => false, 'cancellation_reason' => 'Alasan'])->assertRedirect()->assertSessionHasNoErrors();
     $this->doctor->update(['is_active' => false]);
     $second = Appointment::factory()->create(['appointment_session_id' => $this->session->id]);
-    $this->actingAs($this->staff)->postJson(route('staff.appointments.cancel', $second), ['cancellation_reason' => 'Alasan'])->assertNotFound();
+    $this->actingAs($this->staff)->postJson(route('staff.appointments.cancel', $second), ['whatsapp_send' => false, 'cancellation_reason' => 'Alasan'])->assertNotFound();
     $admin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
-    $this->actingAs($admin)->post(route('staff.appointments.cancel', $second), ['cancellation_reason' => 'Alasan'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($admin)->post(route('staff.appointments.cancel', $second), ['whatsapp_send' => false, 'cancellation_reason' => 'Alasan'])->assertRedirect()->assertSessionHasNoErrors();
 });
 
 it('AUTH-07, TC-53, D-130: kedua endpoint mengikuti login password dan persetujuan', function (bool $byStaff) {
@@ -270,7 +271,7 @@ it('D-130: kegagalan event atau audit rollback seluruh perubahan termasuk callba
     Notification::fake();
     $before = $this->appointment->refresh()->getRawOriginal();
     Event::listen('eloquent.creating: '.$model, fn () => throw new RuntimeException('Pencatatan gagal'));
-    expect(fn () => app(CancelAppointment::class)->handle($this->appointment, $this->staff, ['by_staff' => true, 'cancellation_reason' => 'Alasan']))
+    expect(fn () => app(CancelAppointment::class)->handle($this->appointment, $this->staff, ['by_staff' => true, 'cancellation_reason' => 'Alasan'], new WhatsappSendChoice(false, null)))
         ->toThrow(RuntimeException::class, 'Pencatatan gagal');
     expect($this->appointment->refresh()->getRawOriginal())->toBe($before)->and($this->session->refresh()->queue_version)->toBe(7)
         ->and($this->session->appointments()->consumingCapacity()->count())->toBe(1);
@@ -283,7 +284,7 @@ it('LIVE-01, D-103/130: notifikasi menunggu commit terluar dan payload serta pen
     Notification::fake();
     $reference = $this->appointment->reference_number;
     DB::beginTransaction();
-    $result = app(CancelAppointment::class)->handle($this->appointment, $this->staff, ['by_staff' => true, 'cancellation_reason' => 'Dokter berhalangan']);
+    $result = app(CancelAppointment::class)->handle($this->appointment, $this->staff, ['by_staff' => true, 'cancellation_reason' => 'Dokter berhalangan'], new WhatsappSendChoice(false, null));
     $result->reference_number = 'BK-berubah';
     $result->cancellation_reason = 'Berubah';
     $this->patient->update(['name' => 'Nama berubah', 'account_user_id' => $this->staff->id]);
@@ -303,13 +304,13 @@ it('LIVE-01, D-103/130: notifikasi menunggu commit terluar dan payload serta pen
 it('D-103/130: rollback luar membuang audit event versi pembatalan dan callback', function () {
     Notification::fake();
     DB::beginTransaction();
-    app(CancelAppointment::class)->handle($this->appointment, $this->staff, ['by_staff' => true, 'cancellation_reason' => 'Alasan']);
+    app(CancelAppointment::class)->handle($this->appointment, $this->staff, ['by_staff' => true, 'cancellation_reason' => 'Alasan'], new WhatsappSendChoice(false, null));
     $this->assertDatabaseCount('activity_log', 1);
     Notification::assertNothingSent();
     DB::rollBack();
     expect($this->appointment->refresh()->status)->toBe(AppointmentStatus::PendingApproval)->and($this->session->refresh()->queue_version)->toBe(7);
     $this->assertDatabaseCount('appointment_events', 0);
     $this->assertDatabaseCount('activity_log', 0);
-    app(CancelAppointment::class)->handle($this->appointment, $this->staff, ['by_staff' => true, 'cancellation_reason' => 'Alasan']);
+    app(CancelAppointment::class)->handle($this->appointment, $this->staff, ['by_staff' => true, 'cancellation_reason' => 'Alasan'], new WhatsappSendChoice(false, null));
     Notification::assertSentTimes(AppointmentCancelledByStaff::class, 1);
 });

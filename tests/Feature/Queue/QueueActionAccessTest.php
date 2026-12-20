@@ -14,6 +14,7 @@ use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorBranch;
 use App\Models\User;
 use App\Models\Visit;
+use App\Support\WhatsappSendChoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Events\QueryExecuted;
@@ -32,6 +33,8 @@ beforeEach(function () {
         'doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id,
         'starts_at' => '2036-11-10 01:00:00', 'ends_at' => '2036-11-10 02:00:00',
     ]);
+    // Tandai Tidak Hadir menerima pilihan WhatsApp sebagai argumen terakhir; aksi antrean lain tidak.
+    $this->extraArguments = fn (string $action): array => $action === MarkAppointmentNoShow::class ? [new WhatsappSendChoice(false, null)] : [];
     $this->prepare = function (AppointmentSession $session, AppointmentStatus $status): Appointment {
         $appointment = Appointment::factory()->registered()->create(['appointment_session_id' => $session->id, 'status' => $status]);
         if ($status === AppointmentStatus::InService) {
@@ -58,7 +61,7 @@ it('domains/02-access-organization/spec.md §6.3, D-147: permission queue.manage
     $appointment = ($this->prepare)($this->session, $from);
     Role::findByName('doctor')->revokePermissionTo('queue.manage');
     try {
-        app($action)->handle($appointment, $this->staff);
+        app($action)->handle($appointment, $this->staff, ...($this->extraArguments)($action));
         $this->fail('Tanpa queue.manage harus ditolak.');
     } catch (AuthorizationException $exception) {
         expect($exception->status())->toBeNull();
@@ -67,7 +70,7 @@ it('domains/02-access-organization/spec.md §6.3, D-147: permission queue.manage
     $superadmin->assignRole('superadmin');
     Role::findByName('superadmin')->revokePermissionTo('queue.manage');
     expect(Gate::forUser($superadmin)->inspect($ability, $appointment)->allowed())->toBeFalse();
-    expect(fn () => app($action)->handle($appointment, $superadmin))->toThrow(AuthorizationException::class);
+    expect(fn () => app($action)->handle($appointment, $superadmin, ...($this->extraArguments)($action)))->toThrow(AuthorizationException::class);
     expect($appointment->refresh()->status)->toBe($from);
     $this->assertDatabaseCount('appointment_events', 0);
 })->with('aksi antrean');
@@ -75,7 +78,7 @@ it('domains/02-access-organization/spec.md §6.3, D-147: permission queue.manage
 it('D-147: queue.manage tanpa appointments.manage tetap boleh', function (string $ability, string $action, AppointmentStatus $from, AppointmentStatus $to) {
     $appointment = ($this->prepare)($this->session, $from);
     Role::findByName('doctor')->revokePermissionTo('appointments.manage');
-    app($action)->handle($appointment, $this->staff);
+    app($action)->handle($appointment, $this->staff, ...($this->extraArguments)($action));
     expect($appointment->refresh()->status)->toBe($to);
 })->with('aksi antrean');
 
@@ -87,12 +90,12 @@ it('TC-36, D-90/147: asisten hanya pada pasangan dokter dan cabang aktifnya; lua
     $own = ($this->prepare)($this->session, $from);
 
     try {
-        app($action)->handle($foreign, $assistant);
+        app($action)->handle($foreign, $assistant, ...($this->extraArguments)($action));
         $this->fail('Luar scope harus ditolak.');
     } catch (AuthorizationException $exception) {
         expect($exception->status())->toBe(404);
     }
-    app($action)->handle($own, $assistant);
+    app($action)->handle($own, $assistant, ...($this->extraArguments)($action));
 
     expect($foreign->refresh()->status)->toBe($from)->and($own->refresh()->status)->toBe($to);
     expect(AppointmentEvent::query()->sole()->appointment_id)->toBe($own->id);
@@ -105,7 +108,7 @@ it('D-120/147: Action memeriksa ulang scope setelah assignment dicabut', functio
     DoctorAssistantAssignment::query()->where('assistant_user_id', $assistant->id)->update(['status' => 'revoked']);
 
     try {
-        app($action)->handle($appointment, $assistant);
+        app($action)->handle($appointment, $assistant, ...($this->extraArguments)($action));
         $this->fail('Scope yang dicabut harus ditolak.');
     } catch (AuthorizationException $exception) {
         expect($exception->status())->toBe(404);
@@ -118,14 +121,14 @@ it('D-120/147: dokter nonaktif ditolak 404 tetapi Superadmin berizin tetap boleh
     $appointment = ($this->prepare)($this->session, $from);
     $this->doctor->update(['is_active' => false]);
     try {
-        app($action)->handle($appointment, $this->staff);
+        app($action)->handle($appointment, $this->staff, ...($this->extraArguments)($action));
         $this->fail('Dokter nonaktif harus ditolak.');
     } catch (AuthorizationException $exception) {
         expect($exception->status())->toBe(404);
     }
     $superadmin = User::factory()->withCurrentConsent()->create();
     $superadmin->assignRole('superadmin');
-    app($action)->handle($appointment, $superadmin);
+    app($action)->handle($appointment, $superadmin, ...($this->extraArguments)($action));
     expect($appointment->refresh()->status)->toBe($to);
 })->with('aksi antrean');
 
@@ -137,7 +140,7 @@ it('domains/05-queue/data.md §3, D-147: SELECT pertama Action mengunci baris se
             $queries[] = strtolower($query->sql);
         }
     });
-    app($action)->handle($appointment, $this->staff);
+    app($action)->handle($appointment, $this->staff, ...($this->extraArguments)($action));
     if ($action === StartAppointmentService::class) {
         // D-638 (c): Panggil membaca id dokter dari `appointment_sessions` sebelum transaksi (bacaan biasa, tanpa kunci), lalu kunci
         // pertama `doctors` dan kedua `appointment_sessions`; tanpa SELECT biasa dari appointments, patients, atau branches sebelum keduanya.
@@ -161,7 +164,7 @@ it('QUEUE-10, D-147: event gagal membatalkan status, visit, pointer, dan versi s
     $visitsBefore = Visit::query()->get()->map->getRawOriginal()->all();
     Event::listen('eloquent.creating: '.AppointmentEvent::class, fn () => throw new RuntimeException('Event gagal'));
 
-    expect(fn () => app($action)->handle($appointment, $this->staff))->toThrow(RuntimeException::class, 'Event gagal');
+    expect(fn () => app($action)->handle($appointment, $this->staff, ...($this->extraArguments)($action)))->toThrow(RuntimeException::class, 'Event gagal');
 
     expect($appointment->refresh()->getRawOriginal())->toBe($appointmentBefore)
         ->and($this->session->refresh()->getRawOriginal())->toBe($sessionBefore)

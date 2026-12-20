@@ -12,6 +12,10 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
+import {
+    useAppointmentWhatsappSend,
+    WhatsappSendChoice,
+} from '@/components/whatsapp/whatsapp-send-choice';
 import { noShow } from '@/routes/staff/appointments';
 
 /**
@@ -38,24 +42,22 @@ function MarkNoShowBody({
 }) {
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
+    // Pop-up Kirim WhatsApp (domains/09-notifications/ui.md §3.3, D-847).
+    const whatsapp = useAppointmentWhatsappSend([target.id], 'no_show');
 
     function submit(event: FormEvent) {
         event.preventDefault();
-        // Body kosong (D-152); toast sukses datang dari flash server.
-        router.post(
-            noShow.url(target.id),
-            {},
-            {
-                preserveScroll: true,
-                onStart: () => {
-                    setProcessing(true);
-                    setErrors({});
-                },
-                onSuccess: () => onOpenChange(false),
-                onError: (received) => setErrors(received),
-                onFinish: () => setProcessing(false),
+        // Body hanya pilihan Kirim WhatsApp (D-152, D-856); toast sukses datang dari flash server.
+        router.post(noShow.url(target.id), whatsapp.fields(), {
+            preserveScroll: true,
+            onStart: () => {
+                setProcessing(true);
+                setErrors({});
             },
-        );
+            onSuccess: () => onOpenChange(false),
+            onError: (received) => setErrors(received),
+            onFinish: () => setProcessing(false),
+        });
     }
 
     // Galat bisnis (key `status`, D-48) = alert danger di dalam dialog, tanpa toast ganda (design/04-components/05-overlays-feedback.md §7).
@@ -79,6 +81,8 @@ function MarkNoShowBody({
                 </Alert>
             )}
 
+            <WhatsappSendChoice choice={whatsapp} />
+
             <DialogFooter>
                 <Button
                     ref={backRef}
@@ -92,7 +96,7 @@ function MarkNoShowBody({
                 <Button
                     type="submit"
                     variant="destructive"
-                    disabled={processing}
+                    disabled={processing || whatsapp.blocksSubmit}
                     data-test="mark-no-show-confirm"
                 >
                     {processing && <Spinner />}

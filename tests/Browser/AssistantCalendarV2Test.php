@@ -108,6 +108,10 @@ it('D-315, D-323, domains/08-assistant-calendar/ui.md §2.2, domains/08-assistan
     $page->assertScript($actions, '0');
     $page->hover(calCard($dewi))->assertScript($actions, '1')
         ->click('button[aria-label="Setujui Dewi Lestari"]')
+        // D-847: Setujui membuka dialog Kirim WhatsApp lebih dulu; bawaan Kirim.
+        ->assertScript(CAL_WHATSAPP_DIALOG_SETTLED)
+        ->assertSeeIn('@whatsapp-send-dialog', 'Setujui pendaftaran Dewi Lestari?')
+        ->click('@whatsapp-send-confirm')
         ->assertMissing("@calendar-pending-{$dewi->id}")
         ->assertPresent('[data-test="calendar-card-'.$dewi->id.'"] [data-test="card-number"]')
         ->assertSeeIn('@calendar-count', '3 janji temu')
@@ -1184,4 +1188,29 @@ it('D-377, domains/08-assistant-calendar/ui-calendar-grid.md §3.2 [domains/08-a
         $page->assertSeeIn("@calendar-session-chip-{$short->id}", '2 pasien')
             ->assertAttributeContains("@calendar-session-chip-{$short->id}", 'aria-label', '1 belum disetujui');
     }
+});
+
+it('D-316 (7), D-847, domains/08-assistant-calendar/ui.md §5 (memuat ulang), domains/09-notifications/ui.md §3.3: Setujui dari kalender membuka dialog Kirim WhatsApp; reload berkala dijeda selama dialog terbuka (fokus tetap di dialog), lalu Setujui menyimpan dan polling berjalan lagi', function () {
+    [, , , $session, $appointments] = calFixture(['Budi Santoso' => AppointmentStatus::Registered]);
+    $dewi = calPending($session, 'Dewi Lestari');
+
+    $page = calPage()->assertSeeIn('@calendar-count', '1 janji temu');
+    $page->hover(calCard($dewi))->click('button[aria-label="Setujui Dewi Lestari"]')
+        ->assertScript(CAL_WHATSAPP_DIALOG_SETTLED)
+        ->assertSeeIn('@whatsapp-send-dialog', 'Setujui pendaftaran Dewi Lestari?')
+        ->assertSeeIn('@whatsapp-send-dialog', 'Pasien mendapat nomor antrean di sesi ini.')
+        ->assertSeeIn('@whatsapp-send-dialog', 'Pesan WhatsApp ke pasien')
+        ->assertScript('document.activeElement.dataset.test', 'whatsapp-send-back');
+    $eka = calAppointment($session, 'Eka Putri', AppointmentStatus::Registered, 2);
+    // Satu siklus polling penuh (alasan di test reload berkala di atas): dialog, fokus, dan data lama tetap.
+    $page->wait(11);
+    $page->assertPresent('@whatsapp-send-dialog')->assertSeeIn('@calendar-count', '1 janji temu')->assertMissing(calCard($eka))
+        ->assertScript('document.activeElement.dataset.test', 'whatsapp-send-back');
+
+    $page->click('@whatsapp-send-confirm')
+        ->assertMissing('@whatsapp-send-dialog')
+        ->assertPresent('[data-test="calendar-card-'.$dewi->id.'"] [data-test="card-number"]');
+    expect($dewi->fresh()->status)->toBe(AppointmentStatus::Registered);
+    $page->wait(11);
+    $page->assertPresent(calCard($eka));
 });

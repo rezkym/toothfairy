@@ -5,6 +5,7 @@ import type { SessionFit } from '@/components/assistant-calendar/calendar-geomet
 import { PendingAppointmentCard } from '@/components/assistant-calendar/pending-appointment-card';
 import type { InsertMark } from '@/components/assistant-calendar/session-block';
 import type { RejectTarget } from '@/components/appointments/reject-dialog';
+import type { ApproveTarget } from '@/components/assistant-calendar/panels/use-approve-appointment';
 import { cn } from '@/lib/utils';
 import type {
     CalendarSession,
@@ -34,7 +35,7 @@ type SessionBoxRowProps = {
     cardRef: Ref<HTMLButtonElement>;
     onOpen: (trigger: HTMLElement) => void;
     onReject: (target: RejectTarget, trigger: HTMLElement) => void;
-    onChanged: () => void;
+    onApprove: (target: ApproveTarget, trigger: HTMLElement) => void;
 };
 
 /**
@@ -61,7 +62,7 @@ export function SessionBoxRow({
     cardRef,
     onOpen,
     onReject,
-    onChanged,
+    onApprove,
 }: SessionBoxRowProps) {
     const key = `${columnKey}:${box.id}`;
 
@@ -97,7 +98,7 @@ export function SessionBoxRow({
                         phone={phone}
                         onOpen={onOpen}
                         onReject={onReject}
-                        onChanged={onChanged}
+                        onApprove={onApprove}
                     />
                 </div>
             ) : (

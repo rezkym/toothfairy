@@ -133,12 +133,12 @@ it('D-141, D-130/131: can_cancel dan can_reschedule mengikuti hasil Action untuk
         $flags = [$props['can_cancel'], $props['can_reschedule']];
     });
 
-    $cancel = $this->postJson(route('staff.appointments.cancel', $appointment), ['cancellation_reason' => 'Uji aturan']);
+    $cancel = $this->postJson(route('staff.appointments.cancel', $appointment), ['whatsapp_send' => false, 'cancellation_reason' => 'Uji aturan']);
     expect($cancel->status())->toBeIn([200, 201, 302, 422])->and($cancel->status() !== 422)->toBe($flags[0]);
 
     // Pendaftaran dikembalikan ke status awal agar reschedule diuji dari state yang sama.
     Appointment::query()->whereKey($appointment->id)->update(['status' => $status, 'cancelled_at' => null, 'cancelled_by_user_id' => null, 'cancellation_reason' => null]);
-    $reschedule = $this->postJson(route('staff.appointments.reschedule', $appointment), ['appointment_session_id' => $this->target->id, 'reason' => 'Alasan uji']);
+    $reschedule = $this->postJson(route('staff.appointments.reschedule', $appointment), ['whatsapp_send' => false, 'appointment_session_id' => $this->target->id, 'reason' => 'Alasan uji']);
     expect($reschedule->status())->toBeIn([200, 201, 302, 422])->and($reschedule->status() !== 422)->toBe($flags[1]);
 })->with(AppointmentStatus::cases());
 
@@ -167,7 +167,7 @@ it('D-141, D-131: pengganti ubah jadwal pending membuat can_reschedule false dan
     $replacement = staffShowBooking($this, attributes: ['rescheduled_from_appointment_id' => $original->id, 'appointment_session_id' => $this->target->id]);
     staffShowPage($this, $original, $this->registrar)->assertInertia(fn (Assert $page) => $page->where('appointment.has_pending_reschedule', true)
         ->where('appointment.can_reschedule', false)->where('appointment.can_cancel', true)->etc());
-    $this->postJson(route('staff.appointments.reschedule', $original), ['appointment_session_id' => $this->target->id, 'reason' => 'Alasan uji'])->assertStatus(422);
+    $this->postJson(route('staff.appointments.reschedule', $original), ['whatsapp_send' => false, 'appointment_session_id' => $this->target->id, 'reason' => 'Alasan uji'])->assertStatus(422);
 
     $replacement->update(['status' => AppointmentStatus::Rejected]);
     staffShowPage($this, $original, $this->registrar)->assertInertia(fn (Assert $page) => $page->where('appointment.has_pending_reschedule', false)

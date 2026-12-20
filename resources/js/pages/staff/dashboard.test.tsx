@@ -18,6 +18,7 @@ import {
 } from '@/components/dashboard/needs-attention-fixtures';
 import Dashboard from '@/pages/staff/dashboard';
 import type { NeedsAttention } from '@/types/needs-attention';
+import { resetRecipientsHook } from '@/components/whatsapp/whatsapp-test-fixtures';
 
 const { pageProps, post } = vi.hoisted(() => ({
     pageProps: {
@@ -47,7 +48,17 @@ vi.mock('@inertiajs/react', () => ({
 // D-402: isi halaman `staff/dashboard` bagian pengingat (BOOK-17, D-123, D-124, domains/04-booking/ui.md §2.7) dibuktikan di sini (dulu
 // Browser `StaffDashboardTest`, ID sumber sama). Pengalihan `/dashboard` → `/staff/dashboard`: Feature
 // `Appointments/DashboardEntryTest`; menu Dashboard aktif: `app-sidebar.test.tsx`.
-afterEach(cleanup);
+vi.mock(
+    '@/hooks/use-whatsapp-recipients',
+    async () =>
+        (await import('@/components/whatsapp/whatsapp-test-fixtures'))
+            .recipientsHookMock,
+);
+
+afterEach(() => {
+    cleanup();
+    resetRecipientsHook();
+});
 
 function dashboardElement(pendingCount: number, attention?: NeedsAttention) {
     pageProps.current = {

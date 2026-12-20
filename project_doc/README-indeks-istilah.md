@@ -32,6 +32,8 @@ Jumlah baris: 310.
 | `appointments.manage` | izin | [02-access-organization/spec 6.3 Permission](domains/02-access-organization/spec.md#63-permission-19-roleandpermissionseeder) |
 | `AppointmentSource` | enum | [04-booking/spec `AppointmentSource`](domains/04-booking/spec.md#appointmentsource-appointmentssource) |
 | `AppointmentStatus` | enum | [04-booking/spec `AppointmentStatus`](domains/04-booking/spec.md#appointmentstatus-appointmentsstatus) |
+| `AppointmentWhatsappFailed` | kelas notifikasi | [09-notifications/backend §6.4](domains/09-notifications/backend.md) |
+| `appointment_whatsapp_messages` (kaitan pesan WhatsApp) | tabel | [09-notifications/data §1.2](domains/09-notifications/data.md) |
 | Asisten (asisten dokter) | istilah | [02-access-organization/spec 6.1 Istilah](domains/02-access-organization/spec.md#61-istilah) |
 | `AssignmentStatus` | enum | [02-access-organization/spec 6.4 Enum](domains/02-access-organization/spec.md#64-enum) |
 | `assistant` | role | [02-access-organization/spec 6.2 Role](domains/02-access-organization/spec.md#62-role-spatie-guard-web) |
@@ -88,6 +90,7 @@ Jumlah baris: 310.
 | Entri | istilah | [07-odontogram/spec 6.1 Istilah umum](domains/07-odontogram/spec.md#61-istilah-umum) |
 | `error_code` | istilah | [12-whatsapp-service/spec 6. Istilah & enum](domains/12-whatsapp-service/spec.md#6-istilah--enum) |
 | `extracted` | nilai kondisi gigi bawaan | [07-odontogram/spec 6.7 Kondisi gigi bawaan](domains/07-odontogram/spec.md#67-kondisi-gigi-bawaan-seed-tooth_conditions) |
+| `failure_notified_at` | kolom | [09-notifications/data §1.2](domains/09-notifications/data.md) |
 | `FamilyRelationship` | enum | [01-auth-account/spec 6. Istilah & enum](domains/01-auth-account/spec.md#6-istilah--enum) |
 | `filling` | nilai kondisi gigi bawaan | [07-odontogram/spec 6.7 Kondisi gigi bawaan](domains/07-odontogram/spec.md#67-kondisi-gigi-bawaan-seed-tooth_conditions) |
 | Filter pilihan | istilah komponen | [design/04/04-data-table Filter pilihan](design/04-components/04-data-table.md#filter-pilihan) |
@@ -234,6 +237,7 @@ Jumlah baris: 310.
 | Pengganti menunggu persetujuan | istilah | [04-booking/spec 6. Istilah & enum](domains/04-booking/spec.md#6-istilah--enum) |
 | Pengingat | istilah | [04-booking/spec 6. Istilah & enum](domains/04-booking/spec.md#6-istilah--enum) |
 | Penugasan (assignment) | istilah | [02-access-organization/spec 6.1 Istilah](domains/02-access-organization/spec.md#61-istilah) |
+| Penyusun pesan WhatsApp | istilah | [09-notifications/spec 6. Istilah & enum](domains/09-notifications/spec.md#6-istilah--enum) |
 | Perdarahan, Plak, Pus, Karang gigi | istilah | [07-odontogram/spec 6.8 Istilah periodontal](domains/07-odontogram/spec.md#68-istilah-periodontal) |
 | Periode (`period`) | istilah | [10-reports-audit/spec 6.2 Istilah](domains/10-reports-audit/spec.md#62-istilah) |
 | `PeriodontalSite` | enum | [07-odontogram/spec 6.5 Situs periodontal](domains/07-odontogram/spec.md#65-situs-periodontal--periodontalsite-appenumsperiodontalsitephp) |
@@ -251,6 +255,7 @@ Jumlah baris: 310.
 | Pita sesi | istilah | [08-assistant-calendar/spec 6. Istilah & enum](domains/08-assistant-calendar/spec.md#6-istilah--enum) |
 | Pola nama kelas, berkas, route, dan test | penamaan | [05-code-style 2.3 Nama kelas, berkas, route, dan test per jenis](05-code-style.md#23-nama-kelas-berkas-route-dan-test-per-jenis) |
 | Pop-up petugas | istilah | [09-notifications/spec 6. Istilah & enum](domains/09-notifications/spec.md#6-istilah--enum) |
+| Pratinjau penerima WhatsApp | istilah | [09-notifications/spec 6. Istilah & enum](domains/09-notifications/spec.md#6-istilah--enum) |
 | Praktik | istilah | [02-access-organization/spec 6.1 Istilah](domains/02-access-organization/spec.md#61-istilah) |
 | `primary` | nilai `Dentition` | [07-odontogram/spec 6.6 Jenis gigi](domains/07-odontogram/spec.md#66-jenis-gigi--dentition-appenumsdentitionphp) |
 | `queue.manage` | izin | [02-access-organization/spec 6.3 Permission](domains/02-access-organization/spec.md#63-permission-19-roleandpermissionseeder) |

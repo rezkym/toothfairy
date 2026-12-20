@@ -10,6 +10,7 @@ use App\Notifications\AppointmentCancelledBySystem;
 use App\Notifications\AppointmentCancelledWithSession;
 use App\Notifications\AppointmentRejected;
 use App\Notifications\AppointmentRescheduled;
+use App\Notifications\AppointmentWhatsappFailed;
 use App\Notifications\DelegationRequestReviewed;
 use App\Notifications\DelegationRequestSubmitted;
 use App\Notifications\FollowUpScheduled;
@@ -57,7 +58,7 @@ class NotificationResource extends JsonResource
         $appointmentId = $this->data['appointment_id'] ?? null;
         if (! in_array($this->type, [AppointmentApproved::class, AppointmentRejected::class,
             AppointmentCancelledBySystem::class, AppointmentCancelledByStaff::class,
-            AppointmentCancelledWithSession::class, AppointmentRescheduled::class, SessionChanged::class], true)
+            AppointmentCancelledWithSession::class, AppointmentRescheduled::class, SessionChanged::class, AppointmentWhatsappFailed::class], true)
             || ! is_int($appointmentId) || $appointmentId <= 0) {
             return null;
         }

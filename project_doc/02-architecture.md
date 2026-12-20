@@ -337,7 +337,7 @@ Jadwal didefinisikan di `routes/console.php`. Tugas tanpa `->timezone()` mengiku
 ### Queue
 
 - Driver antrean: `QUEUE_CONNECTION` (bawaan `database`; tabel `jobs`, `job_batches`, `failed_jobs`: [03-data-model §Aturan DB umum](03-data-model.md#1-aturan-db-umum)). Laravel hanya membaca antrean `default`.
-- Aplikasi mengantrekan OTP langsung ke service WhatsApp tanpa job Laravel. Notifikasi in-app memakai kanal `database` dan dikirim langsung lewat `notify()` setelah commit (`DB::afterCommit`), tidak lewat queue.
+- Aplikasi mengantrekan OTP langsung ke service WhatsApp tanpa job Laravel. Pemberitahuan WhatsApp perubahan pendaftaran memakai job `SendAppointmentWhatsapp` (terdaftar sesudah commit, payload terenkripsi, dicoba sekali; coba ulang dikerjakan service; [domains/09-notifications/backend.md](domains/09-notifications/backend.md) §6.3). Notifikasi in-app memakai kanal `database` dan dikirim langsung lewat `notify()` setelah commit (`DB::afterCommit`), tidak lewat queue.
 - Proses queue:
   - Lokal: `php artisan dev` menjalankan `queue:listen --queue=default --tries=1 --timeout=0` lewat `DevCommands::artisan(...)` di `AppServiceProvider::boot()`. Nama proses `queue` menimpa proses bawaan framework.
   - Staging: service `queue` menjalankan `php artisan queue:work --queue=default`.

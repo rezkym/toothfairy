@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
 import { panelVisitOptions } from '@/components/assistant-calendar/panels/panel-visit';
 import type { Errors } from '@/components/form-sheet';
+import type { WhatsappFields } from '@/components/whatsapp/whatsapp-send-choice';
 import {
     firstErrors,
     postJson,
@@ -112,6 +113,7 @@ export function useMoveSubmit({
         appointmentId: number,
         sessionId: number,
         reason: string,
+        whatsappFields: WhatsappFields,
     ): Promise<void> {
         const token = xsrfToken();
 
@@ -130,7 +132,12 @@ export function useMoveSubmit({
         try {
             response = await postJson(
                 reschedule.url(appointmentId),
-                { appointment_session_id: sessionId, reason },
+                // D-847, D-856: pilihan Kirim WhatsApp ikut terkirim; galat `whatsapp_*` tampil di Alert dialog (`problem`).
+                {
+                    appointment_session_id: sessionId,
+                    reason,
+                    ...whatsappFields,
+                },
                 token,
             );
         } catch {

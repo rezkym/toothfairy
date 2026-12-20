@@ -6,10 +6,21 @@ import {
     screen,
 } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
 
 import type { QueueAppointment } from '@/components/queue/queue-options';
 import { QueueTable } from '@/components/queue/queue-table';
+import {
+    resetRecipientsHook,
+    ResizeObserverStub,
+} from '@/components/whatsapp/whatsapp-test-fixtures';
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 
@@ -24,7 +35,21 @@ vi.mock('@inertiajs/react', () => ({
 // Sumber harapan: D-271 butir 1-3 ("Tandai tidak hadir" untuk baris terpilih, konfirmasi, ringkasan lewat toast server),
 // jawaban orchestrator jalur H (kirim semua id terpilih, backend yang melewati; pilihan bertahan saat polling; setelah
 // sukses pilihan di-reset dan fokus ke kotak "Pilih semua baris di halaman ini").
+vi.mock(
+    '@/hooks/use-whatsapp-recipients',
+    async () =>
+        (await import('@/components/whatsapp/whatsapp-test-fixtures'))
+            .recipientsHookMock,
+);
+
+beforeEach(() => {
+    // Kotak centang Radix di daftar penerima dialog (D-847) memakai ResizeObserver.
+    vi.stubGlobal('ResizeObserver', ResizeObserverStub);
+});
+
 afterEach(() => {
+    resetRecipientsHook();
+    vi.unstubAllGlobals();
     cleanup();
     get.mockReset();
     post.mockReset();
@@ -146,7 +171,13 @@ describe('QueueTable aksi massal Tandai tidak hadir (D-271)', () => {
         expect(post.mock.calls[0][0]).toBe(
             '/staff/appointments/no-show-selected',
         );
-        expect(post.mock.calls[0][1]).toEqual({ ids: [1, 3] });
+        // D-856: pilihan Kirim WhatsApp mode banyak ikut terkirim (D-847).
+        expect(post.mock.calls[0][1]).toEqual({
+            ids: [1, 3],
+            whatsapp_send: true,
+            whatsapp_excluded_ids: [],
+            whatsapp_recipients: {},
+        });
     });
 
     it('isi dialog memakai salinan pilihan saat dibuka (polling tidak menggesernya)', () => {
@@ -169,7 +200,12 @@ describe('QueueTable aksi massal Tandai tidak hadir (D-271)', () => {
             screen.getByRole('button', { name: 'Tandai Tidak Hadir' }),
         );
 
-        expect(post.mock.calls[0][1]).toEqual({ ids: [1, 2] });
+        expect(post.mock.calls[0][1]).toEqual({
+            ids: [1, 2],
+            whatsapp_send: true,
+            whatsapp_excluded_ids: [],
+            whatsapp_recipients: {},
+        });
     });
 
     it('sukses: pilihan di-reset, bilah hilang, fokus ke kotak "Pilih semua baris di halaman ini"', async () => {

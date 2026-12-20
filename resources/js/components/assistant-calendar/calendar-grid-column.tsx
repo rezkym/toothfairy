@@ -45,7 +45,7 @@ export type GridBlockProps = Pick<
     | 'onOpenWalkIn'
     | 'onOpenSessionList'
     | 'onReject'
-    | 'onChanged'
+    | 'onApprove'
 >;
 
 type CalendarGridColumnProps = {

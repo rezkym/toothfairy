@@ -7,11 +7,25 @@ import {
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
+import {
+    resetRecipientsHook,
+    recipientsHookControl,
+    recipientsState,
+    BUDI,
+} from '@/components/whatsapp/whatsapp-test-fixtures';
+
 import { MarkNoShowDialog } from '@/components/queue/mark-no-show-dialog';
 
 const post = vi.hoisted(() => vi.fn());
 
 vi.mock('@inertiajs/react', () => ({ router: { post } }));
+
+vi.mock(
+    '@/hooks/use-whatsapp-recipients',
+    async () =>
+        (await import('@/components/whatsapp/whatsapp-test-fixtures'))
+            .recipientsHookMock,
+);
 
 // Harapan dari domains/05-queue/backend.md §1 dan §7 D-152 (POST staff.appointments.no-show body kosong; galat 422 key `status`; toast
 // sukses dari flash server), design/04-components/05-overlays-feedback.md §1 (judul menyebut objek, satu kalimat akibat, "Kembali" outline + aksi
@@ -21,6 +35,7 @@ const onOpenChange = vi.fn();
 
 afterEach(() => {
     cleanup();
+    resetRecipientsHook();
     post.mockReset();
     onOpenChange.mockReset();
 });
@@ -90,7 +105,8 @@ describe('MarkNoShowDialog (D-152, D-154 butir 2)', () => {
 
         expect(post).toHaveBeenCalledTimes(1);
         expect(post.mock.calls[0][0]).toBe('/staff/appointments/7/no-show');
-        expect(post.mock.calls[0][1]).toEqual({});
+        // D-856: pilihan Kirim ikut terkirim (bawaan Kirim, domains/09-notifications/spec.md §4.4).
+        expect(post.mock.calls[0][1]).toEqual({ whatsapp_send: true });
         expect(post.mock.calls[0][2]).toMatchObject({ preserveScroll: true });
     });
 
@@ -180,5 +196,45 @@ describe('MarkNoShowDialog: kalimat akibat dari server bagi pasien tersisa (PK-3
                 'Tempat pasien di kuota sesi langsung dibuka kembali. Pasien bisa dipulihkan ke antrean nanti.',
             ),
         ).not.toBeNull();
+    });
+});
+
+// Sumber: domains/09-notifications/spec.md §4.4 butir 3, domains/09-notifications/ui.md §3.3 (D-847, D-848).
+describe('MarkNoShowDialog — pop-up Kirim WhatsApp (D-847)', () => {
+    it('memuat pratinjau untuk aksi Tidak Hadir dan menampilkan nama serta nomor tujuan', () => {
+        renderDialog();
+
+        expect(recipientsHookControl.calls[0]).toEqual([[7], 'no_show']);
+        expect(screen.getByText('Pasien 7 · 0812 3456 7890')).not.toBeNull();
+    });
+
+    it('"Jangan kirim" mengirim `whatsapp_send=false`', () => {
+        renderDialog();
+        fireEvent.click(screen.getByRole('radio', { name: 'Jangan kirim' }));
+        confirm();
+
+        expect(post.mock.calls[0][1]).toEqual({ whatsapp_send: false });
+    });
+
+    it('anggota keluarga ber-HP: bawaan penerima anggota dan akun induk (D-848)', () => {
+        recipientsHookControl.state = recipientsState('ready', [BUDI]);
+        renderDialog();
+        confirm();
+
+        expect(post.mock.calls[0][1]).toEqual({
+            whatsapp_send: true,
+            whatsapp_recipient: 'member_and_account',
+        });
+    });
+
+    it('pratinjau galat dengan Kirim: tombol aksi nonaktif', () => {
+        recipientsHookControl.state = recipientsState('error');
+        renderDialog();
+
+        expect(
+            screen
+                .getByRole('button', { name: 'Tandai Tidak Hadir' })
+                .hasAttribute('disabled'),
+        ).toBe(true);
     });
 });

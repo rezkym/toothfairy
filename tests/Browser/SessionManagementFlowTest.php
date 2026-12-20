@@ -4,12 +4,14 @@ use App\Enums\AppointmentStatus;
 use App\Enums\SessionState;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
+use App\Models\AppointmentWhatsappMessage;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\Patient;
 use App\Models\User;
 use App\Notifications\AppointmentCancelledWithSession;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Queue;
 use Spatie\Activitylog\Models\Activity;
 
 /**
@@ -263,7 +265,8 @@ it('SCHED-06, D-102: ubah kuota dan status menyimpan, toast, badge baru, tetap d
     expect($session->capacity)->toBe(7)->and($session->state)->toBe(SessionState::Closed);
 });
 
-it('SCHED-12, PK-27, PK-28a, D-436, D-453: pembatalan sesi berpendaftar ikut membatalkan pendaftarannya dan menghasilkan notifikasi pembatalan', function () {
+it('SCHED-12, PK-27, PK-28a, D-436, D-453, D-857: pembatalan sesi berpendaftar (lewat dialog Kirim WhatsApp) ikut membatalkan pendaftarannya dan menghasilkan notifikasi pembatalan', function () {
+    Queue::fake();
     $owner = sessionDoctor();
     $session = ownerSession($owner);
     $appointment = Appointment::factory()->create(['appointment_session_id' => $session->id]);
@@ -271,6 +274,8 @@ it('SCHED-12, PK-27, PK-28a, D-436, D-453: pembatalan sesi berpendaftar ikut mem
     $page = sessionPage()->click("@edit-session-{$session->id}");
     pickSessionOption($page, 'state', 'Dibatalkan');
     $page->press('@save-session-button')
+        ->assertScript(SESSION_WHATSAPP_SETTLED)
+        ->click('@whatsapp-send-confirm')
         ->assertSee('Sesi berhasil diperbarui.')
         ->assertMissing('[role="dialog"]')
         ->assertSeeIn("[data-test=\"session-{$session->id}\"] [data-slot=\"badge\"]", 'Dibatalkan');
@@ -294,7 +299,8 @@ function sessionBooking(AppointmentSession $session, string $name, ?string $phon
     ]);
 }
 
-it('SCHED-12, PK-28b, D-645, D-104: sesi yang dibatalkan tetap bertanda Terdampak dan sheet Ubah sesi menampilkan HP, "Tanpa akun", keterangan, dan "Nomor HP belum ada." tanpa gulir mendatar di 390/768/1440', function () {
+it('SCHED-12, PK-28b, D-645, D-858, D-104: sesi yang dibatalkan tetap bertanda Terdampak dan sheet Ubah sesi menampilkan HP, "Tanpa akun", keterangan, dan "Nomor HP belum ada." tanpa gulir mendatar di 390/768/1440', function () {
+    Queue::fake();
     $owner = sessionDoctor();
     $session = ownerSession($owner);
     $withAccount = sessionBooking($session, 'Siti Aminah', '6281234567890', true);
@@ -303,7 +309,8 @@ it('SCHED-12, PK-28b, D-645, D-104: sesi yang dibatalkan tetap bertanda Terdampa
 
     $page = sessionPage()->click("@edit-session-{$session->id}");
     pickSessionOption($page, 'state', 'Dibatalkan');
-    $page->press('@save-session-button')->assertSee('Sesi berhasil diperbarui.')->assertMissing('[role="dialog"]');
+    $page->press('@save-session-button')->assertScript(SESSION_WHATSAPP_SETTLED)->click('@whatsapp-send-confirm')
+        ->assertSee('Sesi berhasil diperbarui.')->assertMissing('[role="dialog"]');
 
     expect($session->refresh()->state)->toBe(SessionState::Cancelled)
         ->and($noAccount->refresh()->status)->toBe(AppointmentStatus::Cancelled);
@@ -322,7 +329,7 @@ it('SCHED-12, PK-28b, D-645, D-104: sesi yang dibatalkan tetap bertanda Terdampa
             ->assertMissing("@affected-no-account-{$withAccount->id}")
             ->assertSeeIn("@affected-no-account-{$noAccount->id}", 'Tanpa akun')
             ->assertSeeIn("@affected-no-account-{$noPhone->id}", 'Tanpa akun')
-            ->assertSeeIn('@affected-appointments-no-account-note', 'Pasien tanpa akun belum diberi tahu otomatis. Hubungi lewat nomor HP.')
+            ->assertSeeIn('@affected-appointments-no-account-note', 'Pasien tanpa akun tidak mendapat notifikasi di website. Bila pesan WhatsApp tidak dikirim, hubungi lewat nomor HP.')
             ->assertSeeIn("[data-test=\"affected-appointment-{$withAccount->id}\"] [data-slot=\"badge\"]", 'Dibatalkan');
 
         // design/02-design-tokens.md §5: "Tanpa akun" = warning-soft (#FFFBEB), Dibatalkan = neutral (muted), sebagai warna terhitung.
@@ -336,7 +343,8 @@ it('SCHED-12, PK-28b, D-645, D-104: sesi yang dibatalkan tetap bertanda Terdampa
     }
 });
 
-it('SCHED-12, PK-28b, D-645, design/04-components/01-buttons-forms.md §5: pasien Sedang Diperiksa menahan pembatalan sesi; galatnya tampil di bawah isian Status dengan fokus dan aria-describedby tanpa gulir mendatar di 390/768/1440', function () {
+it('SCHED-12, PK-28b, D-645, D-857, design/04-components/01-buttons-forms.md §5: pasien Sedang Diperiksa menahan pembatalan sesi; galatnya tampil di bawah isian Status dengan fokus dan aria-describedby tanpa gulir mendatar di 390/768/1440', function () {
+    Queue::fake();
     $owner = sessionDoctor();
     $session = ownerSession($owner);
     $inService = sessionBooking($session, 'Siti Aminah', '6281234567890', true, AppointmentStatus::InService);
@@ -348,6 +356,9 @@ it('SCHED-12, PK-28b, D-645, design/04-components/01-buttons-forms.md §5: pasie
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->click("@edit-session-{$session->id}");
         pickSessionOption($page, 'state', 'Dibatalkan');
         $page->press('@save-session-button')
+            ->assertScript(SESSION_WHATSAPP_SETTLED)
+            ->click('@whatsapp-send-confirm')
+            ->assertMissing('@whatsapp-send-dialog')
             ->assertSeeIn('#state-error', 'Sesi tidak dapat dibatalkan karena Siti Aminah sedang diperiksa. Tandai pasien itu Selesai dulu, lalu batalkan sesi.')
             ->assertAttribute('#state', 'aria-invalid', 'true')
             ->assertAttribute('#state', 'aria-describedby', 'state-error')
@@ -363,6 +374,7 @@ it('SCHED-12, PK-28b, D-645, design/04-components/01-buttons-forms.md §5: pasie
         ->and($inService->refresh()->status)->toBe(AppointmentStatus::InService)
         ->and($registered->refresh()->status)->toBe(AppointmentStatus::Registered)
         ->and($registered->patient->accountUser->notifications()->count())->toBe(0);
+    Queue::assertNothingPushed();
 });
 
 it('domains/03-schedule-sessions/tests.md §2: keyboard — fokus terlihat, Enter membuka sheet, Enter di field mengirim, fokus kembali ke pemicu', function () {
@@ -550,4 +562,135 @@ it('PK-24, D-648, design/04-components/01-buttons-forms.md §5: Buat sesi manual
 
     // Dokter yang sudah punya toleransi tidak ditanya lagi.
     $page->click('@add-session-button')->assertDontSee('Toleransi keterlambatan (menit)');
+});
+
+// Dialog "Beri tahu N pasien" terbuka, animasi selesai, dan daftar penerima sudah dimuat (D-847).
+const SESSION_WHATSAPP_SETTLED = '() => { const dialog = document.querySelector(\'[data-test="whatsapp-send-dialog"]\'); return dialog !== null && dialog.dataset.state === "open" && dialog.querySelector(\'[data-test="whatsapp-recipients"]\') !== null && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
+
+it('D-845, D-847, D-850, domains/03-schedule-sessions/ui.md, domains/09-notifications/ui.md §3.3: ubah jam sesi berpendaftar → dialog "Beri tahu N pasien" dengan kotak per pasien dan Alasan (opsional); Simpan perubahan menyimpan jam dan mengantrekan pesan; tanpa gulir mendatar di 390/768/1440', function () {
+    Queue::fake();
+    freezeBeforeSessionDate();
+    $owner = sessionDoctor();
+    $session = ownerSession($owner, '2036-11-10 02:00:00');
+    $siti = sessionBooking($session, 'Siti Aminah', '6281234567890', false);
+    $budi = sessionBooking($session, 'Budi Santoso', '6281299990000', false);
+    $page = sessionPage();
+
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->click("@edit-session-{$session->id}")->assertScript(SESSION_SHEET_SETTLED)
+            ->fill('#start_time', '09:30')
+            ->fill('#end_time', '10:00')
+            ->press('@save-session-button')
+            ->assertScript(SESSION_WHATSAPP_SETTLED)
+            ->assertSeeIn('@whatsapp-send-dialog', 'Beri tahu 2 pasien tentang perubahan jam sesi?')
+            ->assertSeeIn("@whatsapp-recipient-{$siti->id}", 'Siti Aminah · 0812 3456 7890')
+            ->assertAttribute('[aria-label="Kirim ke Budi Santoso"]', 'data-state', 'checked')
+            ->assertSeeIn('label[for="whatsapp_reason"]', 'Alasan (opsional)')
+            ->assertAttribute('#whatsapp_reason', 'maxlength', '255')
+            ->assertSeeIn('@whatsapp-reason-hint', 'Alasan ini ikut dikirim ke WhatsApp pasien. Jangan tulis keluhan atau hal medis.')
+            ->assertSeeIn('@whatsapp-send-confirm', 'Simpan perubahan')
+            ->assertScript('document.activeElement.dataset.test', 'whatsapp-send-back');
+        expect($page->script(sessionHorizontalScroll()))->toBeFalse("dialog sesi, lebar {$width}");
+        // Kembali = sesi belum disimpan, sheet tetap terbuka dengan isian utuh.
+        $page->click('@whatsapp-send-back')->assertMissing('@whatsapp-send-dialog')->assertPresent('[role="dialog"]');
+        expect($session->fresh()->starts_at->format('Y-m-d H:i'))->toBe('2036-11-10 02:00', "belum tersimpan, lebar {$width}");
+        $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
+    }
+
+    $page->click("@edit-session-{$session->id}")->assertScript(SESSION_SHEET_SETTLED)
+        ->fill('#start_time', '09:30')
+        ->fill('#end_time', '10:00')
+        ->press('@save-session-button')
+        ->assertScript(SESSION_WHATSAPP_SETTLED)
+        ->fill('#whatsapp_reason', 'Dokter ada rapat pagi')
+        ->click('[aria-label="Kirim ke Budi Santoso"]')
+        ->click('@whatsapp-send-confirm')
+        ->assertSee('Sesi berhasil diperbarui.')
+        ->assertMissing('@whatsapp-send-dialog')
+        ->assertMissing('[role="dialog"]');
+
+    expect($session->fresh()->starts_at->format('Y-m-d H:i'))->toBe('2036-11-10 02:30')
+        ->and(AppointmentWhatsappMessage::query()->pluck('appointment_id')->all())->toBe([$siti->id])
+        ->and(AppointmentWhatsappMessage::query()->sole()->reason)->toBe('Dokter ada rapat pagi');
+});
+
+it('D-847, D-856, domains/03-schedule-sessions/ui.md: ubah jam sesi tanpa pendaftar menyimpan langsung tanpa dialog WhatsApp', function () {
+    Queue::fake();
+    freezeBeforeSessionDate();
+    $owner = sessionDoctor();
+    $session = ownerSession($owner, '2036-11-10 02:00:00');
+
+    sessionPage()->click("@edit-session-{$session->id}")->assertScript(SESSION_SHEET_SETTLED)
+        ->fill('#start_time', '09:30')
+        ->fill('#end_time', '10:00')
+        ->press('@save-session-button')
+        ->assertSee('Sesi berhasil diperbarui.')
+        ->assertMissing('@whatsapp-send-dialog');
+
+    expect($session->fresh()->starts_at->format('Y-m-d H:i'))->toBe('2036-11-10 02:30');
+    Queue::assertNothingPushed();
+});
+
+it('D-845, D-847, D-857, domains/03-schedule-sessions/ui.md, domains/09-notifications/ui.md §3.3: batal sesi berpendaftar → dialog "Beri tahu N pasien tentang pembatalan sesi?" dengan kotak per pasien dan Alasan (opsional); Simpan perubahan membatalkan sesi dan mengantrekan pesan hanya untuk yang tercentang; tanpa gulir mendatar di 390/768/1440', function () {
+    Queue::fake();
+    $owner = sessionDoctor();
+    $session = ownerSession($owner, '2036-11-10 02:00:00');
+    $siti = sessionBooking($session, 'Siti Aminah', '6281234567890', false);
+    $budi = sessionBooking($session, 'Budi Santoso', '6281299990000', false);
+    $page = sessionPage();
+
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->click("@edit-session-{$session->id}")->assertScript(SESSION_SHEET_SETTLED);
+        pickSessionOption($page, 'state', 'Dibatalkan');
+        $page->press('@save-session-button')
+            ->assertScript(SESSION_WHATSAPP_SETTLED)
+            ->assertSeeIn('@whatsapp-send-dialog', 'Beri tahu 2 pasien tentang pembatalan sesi?')
+            ->assertSeeIn("@whatsapp-recipient-{$siti->id}", 'Siti Aminah · 0812 3456 7890')
+            ->assertAttribute('[aria-label="Kirim ke Budi Santoso"]', 'data-state', 'checked')
+            ->assertSeeIn('label[for="whatsapp_reason"]', 'Alasan (opsional)')
+            ->assertAttribute('#whatsapp_reason', 'maxlength', '255')
+            ->assertSeeIn('@whatsapp-reason-hint', 'Alasan ini ikut dikirim ke WhatsApp pasien. Jangan tulis keluhan atau hal medis.')
+            ->assertSeeIn('@whatsapp-send-confirm', 'Simpan perubahan')
+            ->assertScript('document.activeElement.dataset.test', 'whatsapp-send-back');
+        expect($page->script(sessionHorizontalScroll()))->toBeFalse("dialog batal sesi, lebar {$width}");
+        // Kembali = sesi belum dibatalkan, sheet tetap terbuka.
+        $page->click('@whatsapp-send-back')->assertMissing('@whatsapp-send-dialog')->assertPresent('[role="dialog"]');
+        expect($session->fresh()->state)->toBe(SessionState::Open, "belum tersimpan, lebar {$width}")
+            ->and($siti->fresh()->status)->toBe(AppointmentStatus::Registered);
+        $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
+    }
+
+    $page->click("@edit-session-{$session->id}")->assertScript(SESSION_SHEET_SETTLED);
+    pickSessionOption($page, 'state', 'Dibatalkan');
+    $page->press('@save-session-button')
+        ->assertScript(SESSION_WHATSAPP_SETTLED)
+        ->fill('#whatsapp_reason', 'Dokter berhalangan hadir')
+        ->click('[aria-label="Kirim ke Budi Santoso"]')
+        ->click('@whatsapp-send-confirm')
+        ->assertSee('Sesi berhasil diperbarui.')
+        ->assertMissing('@whatsapp-send-dialog')
+        ->assertMissing('[role="dialog"]');
+
+    expect($session->fresh()->state)->toBe(SessionState::Cancelled)
+        ->and($siti->fresh()->status)->toBe(AppointmentStatus::Cancelled)
+        ->and($budi->fresh()->status)->toBe(AppointmentStatus::Cancelled)
+        ->and($budi->fresh()->cancellation_reason)->toBe('Sesi dibatalkan oleh klinik.')
+        ->and(AppointmentWhatsappMessage::query()->pluck('appointment_id')->all())->toBe([$siti->id])
+        ->and(AppointmentWhatsappMessage::query()->sole()->reason)->toBe('Dokter berhalangan hadir');
+});
+
+it('D-857, domains/03-schedule-sessions/ui.md: batal sesi tanpa pendaftaran yang ikut batal menyimpan langsung tanpa dialog WhatsApp', function () {
+    Queue::fake();
+    $owner = sessionDoctor();
+    $session = ownerSession($owner, '2036-11-10 02:00:00');
+    sessionBooking($session, 'Siti Aminah', '6281234567890', false, AppointmentStatus::Completed);
+
+    $page = sessionPage()->click("@edit-session-{$session->id}")->assertScript(SESSION_SHEET_SETTLED);
+    pickSessionOption($page, 'state', 'Dibatalkan');
+    $page->press('@save-session-button')
+        ->assertSee('Sesi berhasil diperbarui.')
+        ->assertMissing('@whatsapp-send-dialog');
+
+    expect($session->fresh()->state)->toBe(SessionState::Cancelled);
+    Queue::assertNothingPushed();
 });

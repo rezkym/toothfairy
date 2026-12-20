@@ -187,14 +187,14 @@ Command `app:cancel-undecided-appointments` (tiap menit) membatalkan semua penda
    - Pendaftaran asal yang batal tidak mengubah pengganti yang menunggu di sesi lain. Pengganti yang menunggu di sesi yang dibatalkan ikut batal, dan pendaftaran asalnya tetap sah.
    - Membuka kembali sesi tidak menghidupkan pendaftaran yang sudah batal. Sesi Dibatalkan tidak menerima pendaftaran, persetujuan, atau pindah jadwal baru.
    - Pasien yang punya akun mendapat satu notifikasi website per pendaftaran. Daftar pasien terdampak di halaman sesi tetap memuat pendaftaran itu beserta nomor HP dan penanda akun.
-2. **Keadaan sekarang:** butir 1 sudah diikuti aplikasi. Pemberitahuan WhatsApp belum ada (pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md)), sehingga pasien tanpa akun belum diberi tahu otomatis; petugas menghubungi mereka dari daftar terdampak.
+2. **Keadaan sekarang:** butir 1 sudah diikuti aplikasi. Pemberitahuan WhatsApp sudah ada di server untuk aksi petugas yang disebut di [../09-notifications/spec.md](../09-notifications/spec.md) §4.4, sehingga pasien tanpa akun dapat diberi tahu bila petugas memilih Kirim; pembatalan dan perubahan jam sesi juga dikirim lewat pop-up petugas (D-857, D-850), jadi petugas hanya perlu menghubungi pasien tanpa akun dari daftar terdampak bila memilih Jangan kirim.
 3. Pemicu, saluran, pop-up konfirmasi, teks pesan, coba ulang, dan pengirim (nomor WhatsApp cabang pendaftaran; cabang belum diatur memakai nomor utama) dimiliki [../09-notifications/spec.md](../09-notifications/spec.md) dan [../12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md). Aturan penerima (anggota atau akun induk) dimiliki [../01-auth-account/spec.md](../01-auth-account/spec.md). Perubahan sesi dan daftar terdampak: [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md).
 
 ### 4.10 Pemberitahuan ke pasien (aksi mana yang memicu)
 
 Aksi di domain ini yang memicu pemberitahuan ke pasien mengikuti [daftar pemicu](../09-notifications/spec.md#44-pemberitahuan-whatsapp-perubahan-pendaftaran-pemicu-dan-pop-up-petugas), termasuk perubahan jam sesi dan Tidak Hadir (aksinya di [05](../05-queue/spec.md)); aksi yang tidak dikirim lewat WhatsApp juga tertulis di sana.
 
-1. **Keadaan sekarang:** semua pemberitahuan di atas hanya masuk ke lonceng website (kanal `database`) untuk pasien yang punya akun. Aplikasi belum mengirim WhatsApp untuk perubahan pendaftaran dan belum menampilkan pop-up konfirmasi petugas; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+1. **Keadaan sekarang:** semua pemberitahuan di atas hanya masuk ke lonceng website (kanal `database`) untuk pasien yang punya akun. Pemberitahuan WhatsApp untuk setujui, tolak, pindah jadwal, batal oleh petugas, dan batal otomatis sudah dibuat di server; pop-up konfirmasi petugas dan pesan batal sesi (D-857) juga sudah ada; yang belum ada hanya jadwal mundur (PK-45).
 2. **Alasan petugas ikut dikirim ke WhatsApp pasien** (tolak, batal, pindah jadwal). Data klinis tidak pernah dikirim. Karena itu kolom Alasan memuat petunjuk "Alasan ini ikut dikirim ke WhatsApp pasien. Jangan tulis keluhan atau hal medis." (teks persis milik 09; letak di UI: [ui.md §4](ui.md#4-teks-ui-khusus-domain)).
 3. Aturan kanal, pop-up "Kirim" atau "Jangan kirim", penerima, pengirim, teks pesan, gagal kirim, dan coba ulang tidak disalin di sini: [../09-notifications/spec.md](../09-notifications/spec.md), [../12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md), [../01-auth-account/spec.md](../01-auth-account/spec.md).
 
@@ -418,4 +418,4 @@ Keputusan yang masih berlaku dan sengaja; jangan "diperbaiki balik".
 |---|---|
 | Batas waktu ubah jadwal mandiri (sementara sama dengan pembatalan 60 menit) | [OQ-05](../../09-open-items.md#oq-05) |
 | [OQ-90](../../09-open-items.md#oq-90) — Status Tidak Hadir belum ikut daftar pendaftaran mendatang; revisi menunggu penjelasan PRD | [09-open-items](../../09-open-items.md#oq-90) |
-| Pekerjaan kode terpisah (aturan diputuskan, aplikasi belum mengikuti): alasan wajib pindah jadwal petugas; pemberitahuan WhatsApp dan pop-up konfirmasi | [09-open-items](../../09-open-items.md) |
+| Pekerjaan kode terpisah (aturan diputuskan, aplikasi belum mengikuti): alasan wajib pindah jadwal petugas; pop-up konfirmasi WhatsApp di halaman dan pesan batal sesi | [09-open-items](../../09-open-items.md) |

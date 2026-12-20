@@ -74,7 +74,7 @@ function renderGrid(
             onOpenWalkIn={onOpenWalkIn}
             onOpenSessionList={onOpenSessionList}
             onReject={onReject}
-            onChanged={vi.fn()}
+            onApprove={vi.fn()}
             onMoveRequest={onMoveRequest}
             onDraggingChange={vi.fn()}
             movingAppointmentId={null}
@@ -2504,7 +2504,7 @@ describe('CalendarGrid — penanda melewati jam praktik (D-783)', () => {
             onOpenWalkIn: vi.fn(),
             onOpenSessionList: vi.fn(),
             onReject: vi.fn(),
-            onChanged: vi.fn(),
+            onApprove: vi.fn(),
             onMoveRequest: vi.fn(),
             onDraggingChange: vi.fn(),
             movingAppointmentId: null,

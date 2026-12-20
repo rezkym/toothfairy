@@ -9,6 +9,7 @@ use App\Models\DoctorBranch;
 use App\Models\Patient;
 use App\Models\User;
 use App\Notifications\AppointmentCancelledByStaff;
+use App\Support\WhatsappSendChoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
@@ -38,7 +39,7 @@ beforeEach(function () {
         'queue_number' => ++$this->queueNumber, 'sort_order' => $this->queueNumber,
     ]);
     $this->cancel = fn (Appointment $appointment, ?string $reason = 'Dokter berhalangan') => $this->actingAs($this->staff)
-        ->postJson(route('staff.appointments.cancel', $appointment), $reason === null ? [] : ['cancellation_reason' => $reason]);
+        ->postJson(route('staff.appointments.cancel', $appointment), ['whatsapp_send' => false, ...($reason === null ? [] : ['cancellation_reason' => $reason])]);
 });
 
 it('PK-38, D-561, D-696: petugas tidak dapat membatalkan pasien tersisa setelah sesi lewat; tidak ada yang berubah', function (string $zone, string $status) {
@@ -99,7 +100,7 @@ it('PK-38, D-696: galat alasan wajib mendahului penolakan sesi lewat; Action tid
 
     ($this->cancel)($appointment, null)->assertUnprocessable()->assertJsonValidationErrors(['cancellation_reason'])
         ->assertJsonMissingValidationErrors(['status']);
-    expect(fn () => app(CancelAppointment::class)->handle($appointment, $this->staff, ['by_staff' => true, 'cancellation_reason' => null]))
+    expect(fn () => app(CancelAppointment::class)->handle($appointment, $this->staff, ['by_staff' => true, 'cancellation_reason' => null], new WhatsappSendChoice(false, null)))
         ->toThrow(ValidationException::class);
 });
 
@@ -109,7 +110,7 @@ it('PK-38, D-696: petugas di luar cakupan tetap 404 sebelum aturan sesi lewat', 
     ($this->at)('2036-11-12 09:00:00');
     $outsider = User::factory()->doctor()->withCurrentConsent()->create();
 
-    $this->actingAs($outsider)->postJson(route('staff.appointments.cancel', $appointment), ['cancellation_reason' => 'Alasan'])->assertNotFound();
+    $this->actingAs($outsider)->postJson(route('staff.appointments.cancel', $appointment), ['whatsapp_send' => false, 'cancellation_reason' => 'Alasan'])->assertNotFound();
 });
 
 it('PK-38, D-696: pembatalan oleh pasien dan oleh sistem tidak berubah (pasien tetap memakai batas 60 menit)', function () {

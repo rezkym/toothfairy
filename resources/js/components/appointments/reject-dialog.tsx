@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
+import { errorProps } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -15,7 +16,16 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import {
+    reasonHelpIds,
+    useAppointmentWhatsappSend,
+    whatsappHintId,
+    WhatsappReasonHint,
+    WhatsappSendChoice,
+} from '@/components/whatsapp/whatsapp-send-choice';
 import { reject } from '@/routes/staff/appointments';
+
+const FIELD = 'rejection_reason';
 
 /** Bagian baris persetujuan yang dipakai dialog (D-121). */
 export type RejectTarget = { id: number; patientName: string };
@@ -38,12 +48,14 @@ function RejectDialogBody({
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const fieldRef = useRef<HTMLInputElement>(null);
+    // Pop-up Kirim WhatsApp (domains/09-notifications/ui.md §3.3, D-847).
+    const whatsapp = useAppointmentWhatsappSend([target.id], 'reject');
 
     function submit(event: FormEvent) {
         event.preventDefault();
         router.post(
             reject.url(target.id),
-            { rejection_reason: reason },
+            { rejection_reason: reason, ...whatsapp.fields() },
             {
                 preserveScroll: true,
                 onStart: () => {
@@ -100,13 +112,19 @@ function RejectDialogBody({
                     value={reason}
                     onChange={(event) => setReason(event.target.value)}
                     className="bg-card"
-                    aria-invalid={fieldError ? true : undefined}
-                    aria-describedby={
-                        fieldError ? 'rejection_reason-error' : undefined
-                    }
+                    {...errorProps(
+                        errors,
+                        FIELD,
+                        reasonHelpIds(whatsapp, FIELD),
+                    )}
                 />
                 <InputError id="rejection_reason-error" message={fieldError} />
+                {whatsapp.showsReasonHint && (
+                    <WhatsappReasonHint id={whatsappHintId(FIELD)} />
+                )}
             </div>
+
+            <WhatsappSendChoice choice={whatsapp} />
 
             <DialogFooter>
                 <Button
@@ -121,7 +139,7 @@ function RejectDialogBody({
                 <Button
                     type="submit"
                     variant="destructive"
-                    disabled={processing}
+                    disabled={processing || whatsapp.blocksSubmit}
                     data-test="confirm-reject-button"
                 >
                     {processing && <Spinner />}

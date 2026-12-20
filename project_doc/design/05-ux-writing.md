@@ -42,7 +42,7 @@ Pengguna: pasien segala usia (termasuk lansia dan orang tua yang mendaftarkan an
 
 Aturan tambahan:
 
-- Nama pasien selalu disebut di kartu, baris, notifikasi, dan toast yang menyangkut pasien, terutama di akun keluarga, agar anggota keluarga tidak tertukar. Contoh: "Pendaftaran Siti Aminah disetujui. Nomor antrean 7." (`lang/id/appointments.php:13`).
+- Nama pasien selalu disebut di kartu, baris, notifikasi, dan toast yang menyangkut pasien, terutama di akun keluarga, agar anggota keluarga tidak tertukar. Contoh: "Pendaftaran Siti Aminah disetujui. Nomor antrean 7." (`lang/id/appointments.php:17`).
 - Efisien untuk petugas: informasi penting di baris pertama, aksi utama di posisi tetap ([03-layout-navigation.md](03-layout-navigation.md) §Header halaman).
 - **Nada teks jadwal mundur** (teks di layar sudah ada, PK-30; pesan WhatsApp aturan disetujui, belum di kode): tenang, tanpa menyalahkan siapa pun, dan tanpa alasan kepada pasien; pasien hanya diberi tahu perkiraan mundur dan ucapan terima kasih. Teks persis tiap layar milik domain pemilik dan tidak ditulis di sini: halaman antrean dan kartu pasien (kalimat baku untuk pasien: [05-queue/ui.md](../domains/05-queue/ui.md) §4) [05-queue/ui.md](../domains/05-queue/ui.md) dan [04-booking/ui.md](../domains/04-booking/ui.md); pesan WhatsApp [09-notifications/spec.md](../domains/09-notifications/spec.md) §4.6; kalender asisten [08-assistant-calendar/ui.md](../domains/08-assistant-calendar/ui.md). Aturan jadwal mundur: [03-schedule-sessions/spec.md](../domains/03-schedule-sessions/spec.md).
 - Tidak ada istilah Inggris di teks tampak. Pengecualian hanya kata yang sudah umum: "password". Label "Check-in" (`resources/js/components/queue/queue-options.ts:126`, `resources/js/components/assistant-calendar/panels/panel-text.ts:47`) dan "Daftar walk-in" (`resources/js/components/nav-items.ts:80`, `resources/js/pages/staff/patients/index.tsx:54`) dicatat sebagai label yang dipakai kode sekarang, bukan pengecualian. Atas keputusan user, kode memakai label “Perlu scan QR” (`app/Enums/WhatsappConnectionState.php:16`) dan “Scan QR” (`resources/js/components/admin/whatsapp-number-table.tsx:90–93`) sesuai [status WhatsApp](../domains/12-whatsapp-service/spec.md) §6 dan [teks layar](../domains/12-whatsapp-service/ui.md) §4. Nama aksesibel juga berbahasa Indonesia. Keadaan kode sekarang yang menyimpang: nama aksesibel dan judul "Toggle sidebar" pada `SidebarRail` (`resources/js/components/ui/sidebar.tsx:324,327`) dan label tombol tutup toast bawaan Sonner (§8, §18).
@@ -211,7 +211,7 @@ Komponen: `DateRangeFilter` (`resources/js/components/date-range-filter.tsx`) da
 |---|---|---|
 | Validasi field | Apa yang salah + bentuk yang benar | "Nomor HP tidak valid. Contoh: 0812 3456 7890." |
 | Aturan bisnis (422) | Fakta + jalan keluar | "Siti Aminah sudah terdaftar di sesi ini. Pilih sesi lain." |
-| Sukses (toast) | Objek + hasil, sebut nama pasien | "Pendaftaran Siti Aminah disetujui. Nomor antrean 7." (`lang/id/appointments.php:13`) |
+| Sukses (toast) | Objek + hasil, sebut nama pasien | "Pendaftaran Siti Aminah disetujui. Nomor antrean 7." (`lang/id/appointments.php:17`) |
 | Gagal teknis | Apa yang gagal + langkah | "Gagal menyimpan. Periksa koneksi lalu coba lagi." |
 | Kosong | Apa yang belum ada + (opsional) aksi | "Belum ada anggota keluarga." |
 | Konfirmasi | Judul pertanyaan bernama objek + satu kalimat akibat | "Tolak pendaftaran Siti Aminah?" / "Pasien akan menerima notifikasi beserta alasannya." |

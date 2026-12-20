@@ -128,7 +128,7 @@ Action masa simpan per kelompok dan Kontak bantuan sudah ada (§3.A). Pembersiha
 
 Policy model ditemukan lewat konvensi nama (di `AppServiceProvider` hanya `Media` dan tiga ability WhatsApp). Ketiga izin dipegang **hanya oleh role `superadmin`** (`database/seeders/RoleAndPermissionSeeder.php:36,37,39`). **Tidak ada pintasan role**: Superadmin yang izinnya dicabut mendapat 403 pada ketiga layar (`SystemSettingManagementTest.php` (D-577), `ConsentTextManagementTest.php:302`, `WhatsappConnectionTest.php:249`). Role lain tanpa izin mendapat 403 (dataset `patient`, `doctor`, `assistant`, `admin`: `SystemSettingManagementTest.php`, `ConsentTextManagementTest.php:267-285`, `WhatsappConnectionTest.php:228`); tamu diarahkan ke login (`ConsentTextManagementTest.php:260`).
 
-Gerbang pusat `Gate::before` menolak semua kemampuan Admin yang tidak punya cabang (`app/Providers/AppServiceProvider.php:85-90`); dimiliki [02-access-organization](../02-access-organization/backend.md). Untuk Pengaturan sistem ini berarti Admin tanpa cabang selalu 403, termasuk di halaman kuota.
+Gerbang pusat `Gate::before` menolak semua kemampuan Admin yang tidak punya cabang (`app/Providers/AppServiceProvider.php:89-94`); dimiliki [02-access-organization](../02-access-organization/backend.md). Untuk Pengaturan sistem ini berarti Admin tanpa cabang selalu 403, termasuk di halaman kuota.
 
 **Gerbang Superadmin.** Teks persetujuan, kondisi gigi, masa simpan, Kontak bantuan dan nomor WhatsApp utama mensyaratkan role `superadmin` serta izin terkait. Admin cabang dapat mengelola kuota dan WhatsApp cabangnya. Lihat [hak akses](../02-access-organization/spec.md) dan [gerbang per nomor](../12-whatsapp-service/backend.md) §4.
 

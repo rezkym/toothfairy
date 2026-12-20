@@ -18,6 +18,7 @@ import { SessionLabelCell } from '@/components/assistant-calendar/session-label-
 import { SessionTextButton } from '@/components/assistant-calendar/session-text-button';
 import { SessionWalkInReason } from '@/components/assistant-calendar/session-walk-in-reason';
 import type { RejectTarget } from '@/components/appointments/reject-dialog';
+import type { ApproveTarget } from '@/components/assistant-calendar/panels/use-approve-appointment';
 import { cn } from '@/lib/utils';
 import type { CalendarSession } from '@/types/assistant-calendar';
 
@@ -75,7 +76,7 @@ export type SessionBlockProps = {
         trigger: HTMLElement,
     ) => void;
     onReject: (target: RejectTarget, trigger: HTMLElement) => void;
-    onChanged: () => void;
+    onApprove: (target: ApproveTarget, trigger: HTMLElement) => void;
 };
 
 /**
@@ -107,7 +108,7 @@ export function SessionBlock({
     onOpenWalkIn,
     onOpenSessionList,
     onReject,
-    onChanged,
+    onApprove,
 }: SessionBlockProps) {
     const sessionKey = `${columnKey}:${session.id}`;
     const { setNodeRef } = useDroppable({
@@ -275,7 +276,7 @@ export function SessionBlock({
                                     onOpenAppointment(box.id, trigger)
                                 }
                                 onReject={onReject}
-                                onChanged={onChanged}
+                                onApprove={onApprove}
                             />
                         );
                     })}

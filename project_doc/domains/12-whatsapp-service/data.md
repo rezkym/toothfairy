@@ -34,7 +34,7 @@ Model `App\Models\WhatsappDeliveryAttempt`: `fillable` `otp_challenge_id`, `kind
 
 Kolom bertipe waktu milik `otp_challenges` (`expires_at`, `verified_at`, `reset_token_expires_at`, `used_at`, beserta cast `datetime`) dimiliki [01-auth-account/data.md](../01-auth-account/data.md) §1; tabel itu hanya ditautkan dari domain ini.
 
-Pembaca data: `app/Actions/Admin/ListWhatsappDeliveries.php` (daftar admin hanya baris `kind = otp`: terbaru dulu, `id` penentu akhir; nomor dari `destination_masked`, atau untuk baris lama dari `otp_challenges.phone` yang disamarkan) dan `WhatsappStatusData::failuresBySender()` (`WhatsappStatusData.php:19-30`): hitungan `failed` dan `connection_disconnected` per kolom `sender` untuk tabel nomor, semua `kind` (OTP dan pemberitahuan), `created_at` ≥ sekarang − 24 jam (batas tepat 24 jam ikut; `created_at` UTC, tidak bergantung zona cabang), satu query `GROUP BY sender`; pengirim tanpa catatan gagal bernilai 0 dan cabang yang belum diatur bernilai `null` ([spec.md](spec.md) §7). Daftar pengiriman di layar tetap hanya baris `kind = otp`.
+Pembaca data: `app/Actions/Admin/ListWhatsappDeliveries.php` (daftar admin hanya baris `kind = otp`: terbaru dulu, `id` penentu akhir; nomor dari `destination_masked`, atau untuk baris lama dari `otp_challenges.phone` yang disamarkan) dan `WhatsappStatusData::failuresBySender()` (`WhatsappStatusData.php:19-30`): hitungan `failed` dan `connection_disconnected` per kolom `sender` untuk tabel nomor, semua `kind` (OTP dan pemberitahuan), `created_at` ≥ sekarang − 24 jam (batas tepat 24 jam ikut; `created_at` UTC, tidak bergantung zona cabang), satu query `GROUP BY sender`; pengirim tanpa catatan gagal bernilai 0 dan cabang yang belum diatur bernilai `null` ([spec.md](spec.md) §7). Daftar pengiriman di layar tetap hanya baris `kind = otp`. Job pengirim pemberitahuan menulis satu baris `kind = notification`, `delivery_state = failed` bila layanan menolak antrean ([09-notifications/backend.md](../09-notifications/backend.md) §6.3). Kaitan `request_id` → pendaftaran dan jenis perubahan ada di tabel `appointment_whatsapp_messages` milik [09-notifications/data.md](../09-notifications/data.md) §1.2; tabel itu tidak ikut masa simpan di bawah (D-851).
 
 ### A. Keadaan sekarang: masa simpan catatan pengiriman
 
@@ -46,7 +46,7 @@ Database terpisah di server MySQL yang sama, satu per lingkungan, dengan akun da
 
 Kedua tabel dibuat service sendiri saat tersambung (`CREATE TABLE IF NOT EXISTS`, `ensureSchema` di `whatsapp-service/src/database.ts`), bukan migrasi Laravel. InnoDB, `utf8mb4_unicode_ci`. Bentuk persis dikunci `whatsapp-service/test/database.test.ts`. Semua waktu `datetime(3)` UTC, diisi dari jam service (bukan `NOW()` MySQL).
 
-Keadaan sekarang: antrean ada, teruji, dinyalakan proses service bersama pool database ([spec.md](spec.md) §4.13), dan diisi lewat `POST /internal/messages`; aplikasi memanggil rute itu untuk OTP lupa sandi ([spec.md](spec.md) §4.11), pemberitahuan belum ([spec.md](spec.md) §8).
+Keadaan sekarang: antrean ada, teruji, dinyalakan proses service bersama pool database ([spec.md](spec.md) §4.13), dan diisi lewat `POST /internal/messages`; aplikasi memanggil rute itu untuk OTP lupa sandi ([spec.md](spec.md) §4.11), pemberitahuan perubahan pendaftaran juga memakainya lewat `SendAppointmentWhatsapp`; jadwal mundur belum ([spec.md](spec.md) §8).
 
 **`outbound_messages`**: satu baris per `request_id` (satu pesan).
 

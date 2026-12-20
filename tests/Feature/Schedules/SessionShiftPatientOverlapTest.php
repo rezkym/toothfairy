@@ -9,6 +9,7 @@ use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\Patient;
 use App\Models\User;
+use App\Support\WhatsappSendChoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -49,7 +50,7 @@ beforeEach(function () {
     $this->mine = ($this->book)($this->patient, $this->session);
     $this->other = fn (AppointmentStatus $status = AppointmentStatus::Registered): Appointment => ($this->book)($this->patient, $this->sessionOther, $status);
     $this->shift = fn (string $start, string $end, string $date = '2036-11-20') => app(UpdateSession::class)
-        ->handle($this->session, ['date' => $date, 'start_time' => $start, 'end_time' => $end], $this->staff);
+        ->handle($this->session, ['date' => $date, 'start_time' => $start, 'end_time' => $end], $this->staff, fn (): WhatsappSendChoice => new WhatsappSendChoice(false, null));
 });
 
 it('D-498, D-633: geser jam ke jam yang beririsan dengan janji aktif lain pasien ditolak dengan pesan nama dan janji bentrok', function () {
@@ -127,7 +128,7 @@ it('D-633: perubahan kuota saja dan sesi Dibatalkan tidak memeriksa irisan pasie
     ($this->other)();
 
     $capacityOnly = app(UpdateSession::class)->handle($this->session, ['capacity' => 8], $this->staff);
-    $cancelled = app(UpdateSession::class)->handle($this->session, ['state' => SessionState::Cancelled->value], $this->staff);
+    $cancelled = app(UpdateSession::class)->handle($this->session, ['state' => SessionState::Cancelled->value], $this->staff, fn (): WhatsappSendChoice => new WhatsappSendChoice(false, null));
 
     expect($capacityOnly->capacity)->toBe(8)->and($cancelled->state)->toBe(SessionState::Cancelled);
 });

@@ -114,3 +114,4 @@ Format: `D-xx — alasan satu kalimat`. Keputusan di bagian ini jangan "diperbai
 - D-394 — Staging Docker meniru production tanpa HTTPS dan tidak memublikasikan port service WhatsApp.
 - DL-28 — OTP dibatasi `RateLimiter` per nomor dan IP dan job pengirim dienkripsi; bagian job pengirim dienkripsi diganti D-570.
 - DL-32 — Semua data ke frontend lewat Resource whitelist.
+- D-851 — Tabel kaitan pesan WhatsApp `appointment_whatsapp_messages` disimpan selamanya beserta isinya dan tidak ikut pembersihan masa simpan; alasan: keputusan user 19 Des 2026.

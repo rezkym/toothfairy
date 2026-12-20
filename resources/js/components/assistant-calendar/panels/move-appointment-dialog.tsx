@@ -22,6 +22,13 @@ import {
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import {
+    reasonHelpIds,
+    useAppointmentWhatsappSend,
+    whatsappHintId,
+    WhatsappReasonHint,
+    WhatsappSendChoice,
+} from '@/components/whatsapp/whatsapp-send-choice';
 import type { MoveAppointmentDialogProps } from '@/types/assistant-calendar';
 
 /**
@@ -74,6 +81,14 @@ function MoveDialogBody({
     const { appointment, session, otherDateHref, onClose } = props;
     const move = useMoveChoice(props);
     const { choice, isReorder, submit } = move;
+    // Pop-up Kirim WhatsApp hanya untuk pindah sesi (D-847); ubah urutan tidak memicu pesan (jawaban mandor P6).
+    const isReschedule = choice?.kind === 'reschedule';
+    const whatsapp = useAppointmentWhatsappSend(
+        isReschedule ? [appointment.id] : null,
+        'reschedule',
+    );
+    const canSubmit =
+        move.canSubmit && !(isReschedule && whatsapp.blocksSubmit);
     const title = dialogTitle(
         choice,
         appointment.patient_name,
@@ -88,7 +103,15 @@ function MoveDialogBody({
 
     return (
         <form
-            onSubmit={move.onSubmit}
+            onSubmit={(event) => {
+                if (!canSubmit) {
+                    event.preventDefault();
+
+                    return;
+                }
+
+                move.onSubmit(event, whatsapp.fields());
+            }}
             className="flex min-h-0 flex-1 flex-col gap-4"
         >
             <DialogHeader>
@@ -152,14 +175,27 @@ function MoveDialogBody({
                                 move.setReason(event.target.value)
                             }
                             className="bg-card"
-                            {...errorProps(submit.errors, REASON_FIELD)}
+                            {...errorProps(
+                                submit.errors,
+                                REASON_FIELD,
+                                isReschedule
+                                    ? reasonHelpIds(whatsapp, REASON_FIELD)
+                                    : [],
+                            )}
                         />
                         <InputError
                             id={`${REASON_FIELD}-error`}
                             message={submit.errors[REASON_FIELD]}
                         />
+                        {isReschedule && whatsapp.showsReasonHint && (
+                            <WhatsappReasonHint
+                                id={whatsappHintId(REASON_FIELD)}
+                            />
+                        )}
                     </div>
                 )}
+
+                {isReschedule && <WhatsappSendChoice choice={whatsapp} />}
             </div>
 
             <DialogFooter>
@@ -171,7 +207,7 @@ function MoveDialogBody({
                 >
                     {PANEL_TEXT.back}
                 </Button>
-                <Button type="submit" disabled={!move.canSubmit}>
+                <Button type="submit" disabled={!canSubmit}>
                     {submit.processing && <Spinner />}
                     {isReorder
                         ? PANEL_TEXT.move.submitReorder

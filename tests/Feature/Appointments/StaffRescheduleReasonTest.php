@@ -23,7 +23,7 @@ beforeEach(function () {
     $this->target = AppointmentSession::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'starts_at' => '2036-11-11 03:00:00', 'ends_at' => '2036-11-11 04:00:00']);
     $this->old = Appointment::factory()->registered()->for($oldSession, 'session')->create();
     $this->move = fn (array $payload = []) => $this->actingAs($this->assistant)
-        ->postJson(route('staff.appointments.reschedule', $this->old), ['appointment_session_id' => $this->target->id, ...$payload]);
+        ->postJson(route('staff.appointments.reschedule', $this->old), ['whatsapp_send' => false, 'appointment_session_id' => $this->target->id, ...$payload]);
     $this->cancelEvent = fn (): AppointmentEvent => AppointmentEvent::query()->where('appointment_id', $this->old->id)
         ->where('event_type', AppointmentEventType::StatusChanged)->where('to_status', AppointmentStatus::Cancelled)->sole();
     $this->replacement = fn (): Appointment => Appointment::query()->where('rescheduled_from_appointment_id', $this->old->id)->sole();
@@ -59,7 +59,7 @@ it('D-434: tanpa alasan (04-booking/spec.md §4.7 butir 4) ditolak 422 kunci rea
 
 it('D-434: jalur halaman (Inertia) tanpa alasan kembali dengan galat sesi kunci reason', function () {
     $this->actingAs($this->assistant)
-        ->post(route('staff.appointments.reschedule', $this->old), ['appointment_session_id' => $this->target->id])
+        ->post(route('staff.appointments.reschedule', $this->old), ['whatsapp_send' => false, 'appointment_session_id' => $this->target->id])
         ->assertSessionHasErrors('reason');
     expect(Appointment::query()->where('rescheduled_from_appointment_id', $this->old->id)->exists())->toBeFalse();
 });
@@ -104,6 +104,6 @@ it('D-316 (a): reason yang masih muat tidak dipotong', function () {
 it('D-316 (a): persetujuan permintaan pasien tetap memakai teks otomatis tanpa reason', function () {
     $this->old->update(['status' => AppointmentStatus::Registered]);
     $pending = Appointment::factory()->pendingApproval()->for($this->target, 'session')->create(['patient_id' => $this->old->patient_id, 'rescheduled_from_appointment_id' => $this->old->id]);
-    $this->actingAs($this->assistant)->postJson(route('staff.appointments.approve', $pending))->assertRedirect();
+    $this->actingAs($this->assistant)->postJson(route('staff.appointments.approve', $pending), ['whatsapp_send' => false])->assertRedirect();
     expect(($this->cancelEvent)()->reason)->toBe("Dipindahkan ke {$pending->reference_number}");
 });

@@ -4,6 +4,8 @@ namespace App\Actions\Schedules;
 
 use App\Actions\Appointments\CancelSessionAppointments;
 use App\Actions\Appointments\EnsureNoOverlappingAppointment;
+use App\Actions\Whatsapp\QueueAppointmentWhatsapp;
+use App\Enums\AppointmentWhatsappType;
 use App\Enums\BranchOpeningState;
 use App\Enums\SessionState;
 use App\Models\Appointment;
@@ -13,10 +15,13 @@ use App\Models\Doctor;
 use App\Models\PracticeSchedule;
 use App\Models\User;
 use App\Notifications\SessionChanged;
+use App\Support\AppointmentWhatsappMessage;
 use App\Support\BranchOpeningHours;
 use App\Support\ClinicClock;
 use App\Support\SessionAttentionAssessment;
+use App\Support\WhatsappSendChoice;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -35,14 +40,20 @@ class SaveSession
         private readonly UpdateDoctorLateTolerance $updateDoctorLateTolerance,
         private readonly BranchOpeningHours $branchOpeningHours,
         private readonly SessionAttentionAssessment $sessionAttentionAssessment,
+        private readonly QueueAppointmentWhatsapp $queueWhatsapp,
+        private readonly AppointmentWhatsappMessage $whatsappMessage,
     ) {}
 
     /**
      * Sesi manual baru membawa `late_after_minutes`, wajib selama toleransi dokter kosong [D-648].
      *
+     * `$whatsappFor` memberi pilihan pop-up Kirim WhatsApp per id pendaftaran terdampak (D-850, D-856, D-857): wajib bila jam atau tanggal
+     * berubah, atau sesi dibatalkan, dan ada pendaftaran terdampak; null berarti petugas tidak memilih.
+     *
      * @param  array<string, mixed>  $attributes
+     * @param  Closure(int): WhatsappSendChoice|null  $whatsappFor
      */
-    public function handle(?AppointmentSession $session, array $attributes, User $actor): AppointmentSession
+    public function handle(?AppointmentSession $session, array $attributes, User $actor, ?Closure $whatsappFor = null): AppointmentSession
     {
         // Identitas dokter dan cabang tidak dapat diubah; baca sebelum transaksi agar snapshot tidak terbentuk sebelum menunggu kunci.
         $stored = $session === null ? null : AppointmentSession::query()->whereKey($session->id)->firstOrFail(['id', 'doctor_id', 'branch_id']);
@@ -52,7 +63,7 @@ class SaveSession
         $patientIds = $session !== null && (Arr::hasAny($attributes, ['date', 'start_time', 'end_time']) || $this->requestsCancellation($attributes))
             ? $this->ensureNoOverlappingAppointment->patientIdsOfSession($session) : [];
         try {
-            return DB::transaction(function () use ($session, $attributes, $actor, $doctorId, $branchId, $patientIds): AppointmentSession {
+            return DB::transaction(function () use ($session, $attributes, $actor, $whatsappFor, $doctorId, $branchId, $patientIds): AppointmentSession {
                 $current = $this->lockSession($session, $attributes, $doctorId, $branchId, $patientIds);
                 $this->authorizeSession($current, $actor);
                 $before = $current->exists ? $current->auditValues() : null;
@@ -64,10 +75,13 @@ class SaveSession
                 }
 
                 $isCancelling = $this->isCancelling($current);
+                // D-857: sebelum `save`, karena sesudahnya `getRawOriginal` sudah berisi jam baru.
+                $scheduleBefore = $isCancelling ? $this->scheduleBefore($current) : null;
                 // D-645: jam sebelum perubahan, karena itu yang dikenal pasien bila jam dan status diubah dalam satu simpanan.
                 $affectedAppointments = $isCancelling
                     ? $this->cancelSessionAppointments->handle($current, $actor, $current->getOriginal('starts_at'), $current->getOriginal('ends_at'))
                     : $this->affectedAppointments($current);
+                $this->ensureWhatsappChosen($current, $isCancelling, $affectedAppointments, $whatsappFor);
                 $current->queue_version = $current->exists ? $current->queue_version + 1 : 0;
                 $this->clearAttentionMarkOnShift($current, $isCancelling);
                 $current->save();
@@ -77,8 +91,14 @@ class SaveSession
                     $this->updateDoctorLateTolerance->fillWhenEmpty($current->doctor, isset($attributes['late_after_minutes']) ? (int) $attributes['late_after_minutes'] : null, $actor);
                 }
 
+                if ($scheduleBefore !== null) {
+                    $this->queueWhatsapp($scheduleBefore, $affectedAppointments, AppointmentWhatsappType::CancelledWithSession, $actor, $whatsappFor);
+                }
                 if ($before !== null && ! $isCancelling) {
                     $this->notifyAffectedPatientsAfterCommit($current, $affectedAppointments, $before);
+                    if ($current->wasChanged(['starts_at', 'ends_at'])) {
+                        $this->queueWhatsapp($current, $affectedAppointments, AppointmentWhatsappType::Rescheduled, $actor, $whatsappFor);
+                    }
                 }
 
                 return $current;
@@ -278,6 +298,54 @@ class SaveSession
         $filledCapacity = $session->exists ? $session->appointments()->consumingCapacity()->count() : 0;
         if ($session->capacity < $filledCapacity && $session->isDirty('capacity')) {
             throw ValidationException::withMessages(['capacity' => trans('sessions.capacity_below_bookings', ['count' => $filledCapacity])]);
+        }
+    }
+
+    /**
+     * D-856, D-857: jam atau tanggal berubah, atau sesi dibatalkan, dan ada pendaftaran terdampak (pada pembatalan: yang ikut batal), maka
+     * petugas wajib memilih Kirim atau Jangan kirim. Perubahan lain (kuota, status bukan Dibatalkan) dan sesi tanpa pendaftaran terdampak
+     * tidak mewajibkannya.
+     *
+     * @param  Collection<int, Appointment>  $affected
+     */
+    private function ensureWhatsappChosen(AppointmentSession $session, bool $isCancelling, Collection $affected, ?Closure $whatsappFor): void
+    {
+        $notifies = $isCancelling || ($session->exists && $session->isDirty(['starts_at', 'ends_at']));
+        if ($whatsappFor === null && $notifies && $affected->isNotEmpty()) {
+            throw ValidationException::withMessages(['whatsapp_send' => trans('appointments.whatsapp_send_required')]);
+        }
+    }
+
+    /**
+     * D-857: salinan sesi dengan jam sebelum simpanan (id sama, dokter dan cabang dimuat) yang dikenal pasien; pesan batal sesi dan potret
+     * kaitannya memakai jam ini, sama dengan notifikasi website (`CancelSessionAppointments`, 09/spec §4.10 butir 2).
+     */
+    private function scheduleBefore(AppointmentSession $session): AppointmentSession
+    {
+        $before = $session->newFromBuilder($session->getRawOriginal());
+        $before->setRelation('doctor', $session->doctor);
+        $before->setRelation('branch', $session->branch);
+
+        return $before;
+    }
+
+    /**
+     * D-850, D-857: satu pesan per pendaftaran terdampak sesuai pilihan petugas. `$schedule` adalah sesi yang jadwalnya tertulis di pesan:
+     * jadwal baru untuk DIPINDAHKAN (dibuat sesudah sesi disimpan), jadwal sebelum simpanan untuk DIBATALKAN karena sesi dibatalkan.
+     * Perubahan yang hanya mengubah status (selain Dibatalkan) tidak mengirim pesan.
+     *
+     * @param  Collection<int, Appointment>  $appointments
+     */
+    private function queueWhatsapp(AppointmentSession $schedule, Collection $appointments, AppointmentWhatsappType $type, User $actor, ?Closure $whatsappFor): void
+    {
+        if ($whatsappFor === null) {
+            return;
+        }
+
+        foreach ($appointments as $appointment) {
+            $appointment->setRelation('session', $schedule);
+            $choice = $whatsappFor($appointment->id);
+            $choice->queueFor($this->queueWhatsapp, $this->whatsappMessage, $appointment, $type, $actor, $choice->reason);
         }
     }
 

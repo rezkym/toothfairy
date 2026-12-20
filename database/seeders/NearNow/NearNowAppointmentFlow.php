@@ -17,6 +17,7 @@ use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Patient;
 use App\Models\User;
+use App\Support\WhatsappSendChoice;
 use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Support\Carbon;
@@ -54,9 +55,15 @@ class NearNowAppointmentFlow
         return $this->createOnlineAppointment->handle($patient->accountUser()->firstOrFail(), $patient, $session);
     }
 
+    /** Data uji lokal tidak boleh mengirim WhatsApp sungguhan. */
+    private function noWhatsapp(): WhatsappSendChoice
+    {
+        return new WhatsappSendChoice(false, null);
+    }
+
     public function approve(Appointment $appointment, User $actor): Appointment
     {
-        return $this->approveAppointment->handle($appointment, $actor);
+        return $this->approveAppointment->handle($appointment, $actor, $this->noWhatsapp());
     }
 
     public function checkIn(Appointment $appointment, User $actor): Appointment
@@ -88,8 +95,8 @@ class NearNowAppointmentFlow
             AppointmentStatus::Waiting => $this->checkIn($appointment, $actor),
             AppointmentStatus::InService => $this->start($this->checkIn($appointment, $actor), $actor),
             AppointmentStatus::Completed => $this->complete($this->start($this->checkIn($appointment, $actor), $actor), $actor),
-            AppointmentStatus::NoShow => $this->markAppointmentNoShow->handle($appointment, $actor),
-            AppointmentStatus::Cancelled => $this->cancelAppointment->handle($appointment, $actor, ['cancellation_reason' => self::CANCELLATION_REASON, 'by_staff' => true]),
+            AppointmentStatus::NoShow => $this->markAppointmentNoShow->handle($appointment, $actor, $this->noWhatsapp()),
+            AppointmentStatus::Cancelled => $this->cancelAppointment->handle($appointment, $actor, ['cancellation_reason' => self::CANCELLATION_REASON, 'by_staff' => true], $this->noWhatsapp()),
             default => throw new \LogicException("Status {$target->value} tidak dapat dicapai dari Terdaftar."),
         };
     }

@@ -23,7 +23,9 @@ use App\Http\Requests\Staff\StartAppointmentServiceRequest;
 use App\Http\Resources\QueueSessionOptionResource;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
+use App\Models\User;
 use App\Support\StaffQueueData;
+use App\Support\WhatsappSendChoice;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -62,12 +64,13 @@ class QueueController extends Controller
 
     public function markNoShow(MarkAppointmentNoShowRequest $request, Appointment $appointment, MarkAppointmentNoShow $markAppointmentNoShow): RedirectResponse
     {
-        return $this->done('marked_no_show', $markAppointmentNoShow->handle($appointment, $request->user()));
+        return $this->done('marked_no_show', $markAppointmentNoShow->handle($appointment, $request->user(), WhatsappSendChoice::fromRequest($request)));
     }
 
     public function markSelectedNoShow(MarkSelectedAppointmentsNoShowRequest $request, ApplyToSelectedAppointments $applyToSelected, MarkAppointmentNoShow $markAppointmentNoShow): RedirectResponse
     {
-        $result = $applyToSelected->handle($request->ids(), $request->user(), 'queue.manage', $markAppointmentNoShow->handle(...));
+        $result = $applyToSelected->handle($request->ids(), $request->user(), 'queue.manage',
+            fn (Appointment $row, User $actor): Appointment => $markAppointmentNoShow->handle($row, $actor, WhatsappSendChoice::forSelected($request, $row->id)));
         Inertia::flash('toast', $result->toast('queue.marked_no_show_selected'));
 
         return back();

@@ -1,15 +1,18 @@
 <?php
 
 use App\Enums\AppointmentStatus;
+use App\Enums\FamilyRelationship;
 use App\Enums\SessionState;
 use App\Models\Appointment;
 use App\Models\AppointmentEvent;
 use App\Models\AppointmentSession;
+use App\Models\AppointmentWhatsappMessage;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\Patient;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Queue;
 
 /**
  * BOOK-14, BOOK-16, BOOK-17; halaman `staff/approvals/index` (domains/04-booking/ui.md §2.5, teks & pola D-122): filter dokter/cabang/tanggal,
@@ -19,6 +22,8 @@ use Carbon\CarbonImmutable;
  */
 const APPROVAL_SHEET = '[data-test="approval-sheet"]';
 const REJECT_DIALOG = '[data-test="reject-dialog"]';
+// Dialog setujui berisi pilihan Kirim WhatsApp (D-847): terbuka, animasi selesai, dan pratinjau penerima sudah dimuat.
+const APPROVAL_WHATSAPP_DIALOG_SETTLED = '() => { const dialogs = document.querySelectorAll(\'[data-test="whatsapp-send-dialog"]\'); if (dialogs.length !== 1) { return false; } const dialog = dialogs[0]; return dialog.dataset.state === "open" && dialog.querySelector(\'[data-test="whatsapp-recipients-loading"]\') === null && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
 // D-291, D-294: rentang "1–10 dari N" di baris bawah tabel; tombol paginasi di `approval-pagination`.
 const APPROVAL_RANGE = '[data-test="approval-pagination"] [data-slot="pagination-range"]';
 
@@ -140,6 +145,9 @@ it('BOOK-14, D-120, D-122: Setujui di sheet menyimpan, toast menyebut nama dan n
         ->click("@view-approval-{$appointment->id}")
         ->assertPresent(APPROVAL_SHEET)
         ->click('@sheet-approve-button')
+        // D-847: Setujui membuka dialog Kirim WhatsApp lebih dulu; bawaan Kirim.
+        ->assertScript(APPROVAL_WHATSAPP_DIALOG_SETTLED)
+        ->click('@whatsapp-send-confirm')
         ->assertSeeIn('[data-sonner-toast]', 'Pendaftaran Siti Aminah disetujui. Nomor antrean 1.')
         ->assertMissing(APPROVAL_SHEET)
         ->assertMissing("@approval-{$appointment->id}")
@@ -170,6 +178,8 @@ it('BOOK-14, D-120, D-122, design/04-components/05-overlays-feedback.md §1: Tol
         ->assertSeeIn('@cancel-reject-button', 'Kembali')
         ->assertSeeIn('@confirm-reject-button', 'Tolak')
         ->assertScript('document.activeElement.dataset.test', 'cancel-reject-button')
+        // D-847: "Jangan kirim" agar kolom alasan tanpa petunjuk WhatsApp (D-845); jalur Kirim diuji di test pop-up di bawah.
+        ->click('@whatsapp-skip')
         ->click('@confirm-reject-button')
         ->assertSeeIn('#rejection_reason-error', 'Alasan penolakan wajib diisi.')
         ->assertAttribute('#rejection_reason', 'aria-invalid', 'true')
@@ -295,4 +305,79 @@ it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-
             ->and($page->script('() => Math.round(document.querySelector(\'[data-test="sheet-approve-button"]\').getBoundingClientRect().height)'))
             ->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
     }
+});
+
+/** Pendaftaran menunggu milik anggota keluarga ber-HP dari akun Siti Aminah (contoh 1 spec pop-up, D-848). */
+function pendingFamilyApproval(AppointmentSession $session, string $name, string $rm, string $memberPhone): Appointment
+{
+    $account = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create(['name' => 'Siti Aminah', 'phone' => '6281299990000']);
+    $appointment = Appointment::factory()->create([
+        'patient_id' => Patient::factory()->create([
+            'name' => $name, 'medical_record_number' => $rm, 'phone' => $memberPhone,
+            'account_user_id' => $account->id, 'relationship_to_account' => FamilyRelationship::Child,
+        ])->id,
+        'appointment_session_id' => $session->id,
+    ]);
+    $appointment->forceFill(['created_at' => '2036-11-01 02:15:00'])->save();
+
+    return $appointment;
+}
+
+// Dialog tolak terbuka, animasi selesai, dan daftar penerima WhatsApp sudah dimuat (D-847).
+const REJECT_WHATSAPP_SETTLED = '() => { const dialog = document.querySelector(\'[data-test="reject-dialog"]\'); return dialog !== null && dialog.dataset.state === "open" && dialog.querySelector(\'[data-test="whatsapp-recipients"]\') !== null && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
+
+it('D-845, D-847, D-848, domains/09-notifications/ui.md §3.3: Tolak dengan Kirim — penerima anggota dan akun induk bernomor lokal utuh, petunjuk WhatsApp di bawah Alasan, pesan diantrekan ke dua nomor; tanpa gulir mendatar di 390/768/1440', function () {
+    Queue::fake();
+    $owner = approvalDoctor();
+    $session = approvalSession($owner);
+    $appointment = pendingFamilyApproval($session, 'Budi Santoso', 'RM-2036-00007', '6281234567890');
+    $page = approvalPage();
+
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->click("@view-approval-{$appointment->id}")->assertPresent(APPROVAL_SHEET)
+            ->click('@sheet-reject-button')
+            ->assertScript(REJECT_WHATSAPP_SETTLED)
+            ->assertSeeIn(REJECT_DIALOG.' legend', 'Pesan WhatsApp ke pasien')
+            ->assertAttribute('@whatsapp-send', 'data-state', 'on')
+            ->assertSeeIn("@whatsapp-recipient-{$appointment->id}", 'Budi Santoso · 0812 3456 7890 (anggota) · 0812 9999 0000 (akun Siti Aminah)')
+            ->assertSeeIn("@whatsapp-recipient-{$appointment->id}", 'Penerima untuk Budi Santoso')
+            ->assertSeeIn("[data-test=\"whatsapp-recipient-{$appointment->id}\"] [aria-checked=\"true\"]", 'Anggota dan akun induk')
+            ->assertSeeIn('@whatsapp-reason-hint', 'Alasan ini ikut dikirim ke WhatsApp pasien. Jangan tulis keluhan atau hal medis.')
+            ->assertAttribute('#rejection_reason', 'aria-describedby', 'rejection_reason-whatsapp-hint')
+            ->assertScript('document.activeElement.dataset.test', 'cancel-reject-button');
+        expect($page->script(approvalHorizontalScroll()))->toBeFalse("dialog tolak, lebar {$width}");
+        $page->keys(REJECT_DIALOG, ['Escape'])->assertMissing(REJECT_DIALOG)->keys(APPROVAL_SHEET, ['Escape'])->assertMissing(APPROVAL_SHEET);
+    }
+
+    $page->click("@view-approval-{$appointment->id}")->click('@sheet-reject-button')->assertScript(REJECT_WHATSAPP_SETTLED)
+        ->fill('#rejection_reason', 'Dokter berhalangan')
+        ->click('@confirm-reject-button')
+        ->assertSeeIn('[data-sonner-toast]', 'Pendaftaran Budi Santoso ditolak.');
+
+    $messages = AppointmentWhatsappMessage::query()->where('appointment_id', $appointment->id)->orderBy('id')->get();
+    expect($appointment->fresh()->status)->toBe(AppointmentStatus::Rejected)
+        ->and($messages->pluck('recipient_role')->map->value->all())->toBe(['patient', 'account'])
+        ->and($messages->pluck('reason')->unique()->all())->toBe(['Dokter berhalangan']);
+});
+
+it('D-845, D-847, D-856: Tolak dengan "Jangan kirim" — pilihan penerima dan petunjuk WhatsApp hilang, tidak ada pesan diantrekan', function () {
+    Queue::fake();
+    $owner = approvalDoctor();
+    $appointment = pendingFamilyApproval(approvalSession($owner), 'Budi Santoso', 'RM-2036-00007', '6281234567890');
+
+    approvalPage(width: 390)->click("@view-approval-{$appointment->id}")->click('@sheet-reject-button')
+        ->assertScript(REJECT_WHATSAPP_SETTLED)
+        ->assertPresent('@whatsapp-reason-hint')
+        ->click('@whatsapp-skip')
+        ->assertAttribute('@whatsapp-skip', 'data-state', 'on')
+        ->assertMissing('@whatsapp-reason-hint')
+        ->assertDontSeeIn(REJECT_DIALOG, 'Penerima untuk Budi Santoso')
+        ->assertAttributeMissing('#rejection_reason', 'aria-describedby')
+        ->fill('#rejection_reason', 'Dokter berhalangan')
+        ->click('@confirm-reject-button')
+        ->assertSeeIn('[data-sonner-toast]', 'Pendaftaran Budi Santoso ditolak.');
+
+    expect($appointment->fresh()->status)->toBe(AppointmentStatus::Rejected)
+        ->and(AppointmentWhatsappMessage::query()->where('appointment_id', $appointment->id)->exists())->toBeFalse();
+    Queue::assertNothingPushed();
 });

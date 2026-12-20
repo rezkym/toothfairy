@@ -2,7 +2,10 @@
 
 namespace App\Actions\Whatsapp;
 
+use App\Enums\WhatsappDeliveryState;
+use App\Enums\WhatsappMessageKind;
 use App\Http\Requests\Internal\StoreWhatsappEventRequest;
+use App\Models\AppointmentWhatsappMessage;
 use App\Models\WhatsappDeliveryAttempt;
 use App\Support\PhoneNumber;
 use Carbon\CarbonImmutable;
@@ -11,10 +14,13 @@ use Carbon\CarbonImmutable;
  * Mencatat hasil akhir satu pesan dari laporan `message.final` (domains/12-whatsapp-service/data.md §1, §2). Nomor disamarkan lebih dulu dan
  * tidak pernah diteruskan ke penyimpanan; isi pesan tidak ada di laporan. Laporan yang sama boleh datang berulang atau serentak: satu upsert
  * yang tidak mengubah apa pun bila (request_id, nomor percobaan) sudah ada, sehingga catatan pertama tetap dan dua laporan serentak tidak saling
- * mengunci (pola 03-data-model.md §5; `insert` biasa yang ditangkap galat duplikatnya dapat saling mengunci).
+ * mengunci (pola 03-data-model.md §5; `insert` biasa yang ditangkap galat duplikatnya dapat saling mengunci). Gagal final pesan pemberitahuan
+ * pendaftaran juga memicu lonceng lewat `NotifyAppointmentWhatsappFailed`.
  */
 class RecordWhatsappFinalResult
 {
+    public function __construct(private readonly NotifyAppointmentWhatsappFailed $notifyFailed) {}
+
     /**
      * @param  array{request_id: string, kind: string, sender: string, phone: string, state: string, attempts: int, error_code: string|null, final_at: string}  $report
      */
@@ -35,5 +41,24 @@ class RecordWhatsappFinalResult
             ['request_id', 'attempt_number'],
             ['request_id'],
         );
+
+        $this->notifyFailedNotification($report);
+    }
+
+    /**
+     * Gagal final pesan pemberitahuan pendaftaran → lonceng satu kali per `request_id` (D-843); kind lain dan `request_id` tanpa kaitan tidak melonceng.
+     *
+     * @param  array{request_id: string, kind: string, state: string}  $report
+     */
+    private function notifyFailedNotification(array $report): void
+    {
+        if ($report['kind'] !== WhatsappMessageKind::Notification->value || $report['state'] === WhatsappDeliveryState::AcceptedByClient->value) {
+            return;
+        }
+
+        $link = AppointmentWhatsappMessage::query()->where('request_id', $report['request_id'])->first();
+        if ($link !== null) {
+            $this->notifyFailed->handle($link);
+        }
     }
 }

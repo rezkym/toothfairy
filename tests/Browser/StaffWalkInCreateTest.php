@@ -480,6 +480,8 @@ it('D-434, domains/04-booking/spec.md §4.7 butir 4: server menolak alasan koson
         ->click("@session-card-{$target->id}")
         ->click('#booking-identity-verified')
         ->click('@booking-submit')
+        // D-847: "Jangan kirim" agar kolom alasan tanpa petunjuk WhatsApp (D-845); jalur Kirim diuji Vitest `reschedule-confirm-dialog`.
+        ->click('@whatsapp-skip')
         ->type('#reason', 'Dokter berhalangan');
     // Menyimulasikan klien lama yang mengirim alasan kosong: isi body diganti spasi sebelum terkirim.
     $page->script(<<<'JS'

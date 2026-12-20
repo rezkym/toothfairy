@@ -128,9 +128,9 @@ it('domains/05-queue/spec.md §Lewat jam praktik: angka turun saat pasien ditand
     $this->actingAs($this->assistant);
 
     expect(($this->pollSession)()['past_hours_unserved_count'])->toBe(2);
-    $this->post(route('staff.appointments.no-show', $first))->assertRedirect();
+    $this->post(route('staff.appointments.no-show', $first), ['whatsapp_send' => false])->assertRedirect();
     expect(($this->pollSession)()['past_hours_unserved_count'])->toBe(1);
-    $this->post(route('staff.appointments.no-show', $second))->assertRedirect();
+    $this->post(route('staff.appointments.no-show', $second), ['whatsapp_send' => false])->assertRedirect();
     expect(($this->pollSession)()['past_hours_unserved_count'])->toBeNull()->and(($this->pageSession)()['past_hours_unserved_count'])->toBeNull();
 });
 
@@ -210,7 +210,7 @@ it('domains/05-queue/spec.md §Lewat jam praktik, domains/04-booking/spec.md §4
     ($this->at)('2026-12-16 12:10:00');
 
     expect(($this->pollSession)()['past_hours_unserved_count'])->toBe(3);
-    $this->actingAs($this->assistant)->postJson(route('staff.appointments.reschedule', $moving), ['appointment_session_id' => $tomorrow->id, 'reason' => 'Pasien minta besok'])->assertCreated();
+    $this->actingAs($this->assistant)->postJson(route('staff.appointments.reschedule', $moving), ['whatsapp_send' => false, 'appointment_session_id' => $tomorrow->id, 'reason' => 'Pasien minta besok'])->assertCreated();
 
     expect(($this->pollSession)()['past_hours_unserved_count'])->toBe(2)->and(($this->pageSession)()['past_hours_unserved_count'])->toBe(2);
 });

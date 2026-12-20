@@ -40,8 +40,8 @@ export function AffectedAppointments({
                     data-test="affected-appointments-no-account-note"
                     className="text-sm"
                 >
-                    Pasien tanpa akun belum diberi tahu otomatis. Hubungi lewat
-                    nomor HP.
+                    Pasien tanpa akun tidak mendapat notifikasi di website. Bila
+                    pesan WhatsApp tidak dikirim, hubungi lewat nomor HP.
                 </p>
             )}
             <ul>

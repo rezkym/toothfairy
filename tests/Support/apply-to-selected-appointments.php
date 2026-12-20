@@ -3,7 +3,9 @@
 use App\Actions\Appointments\ApplyToSelectedAppointments;
 use App\Actions\Appointments\ApproveAppointment;
 use App\Actions\Queue\MarkAppointmentNoShow;
+use App\Models\Appointment;
 use App\Models\User;
+use App\Support\WhatsappSendChoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Date;
@@ -31,8 +33,8 @@ Date::setTestNow(CarbonImmutable::parse(stream_get_contents(STDIN)));
 $actor = User::query()->findOrFail($actorId);
 $ids = array_map(intval(...), explode(',', $idList));
 [$permission, $action] = match ($kind) {
-    'approve' => ['appointments.manage', $app->make(ApproveAppointment::class)->handle(...)],
-    'no-show' => ['queue.manage', $app->make(MarkAppointmentNoShow::class)->handle(...)],
+    'approve' => ['appointments.manage', fn (Appointment $row, User $actor): Appointment => $app->make(ApproveAppointment::class)->handle($row, $actor, new WhatsappSendChoice(false, null))],
+    'no-show' => ['queue.manage', fn (Appointment $row, User $actor): Appointment => $app->make(MarkAppointmentNoShow::class)->handle($row, $actor, new WhatsappSendChoice(false, null))],
 };
 
 $result = $app->make(ApplyToSelectedAppointments::class)->handle($ids, $actor, $permission, $action);
