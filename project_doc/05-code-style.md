@@ -71,7 +71,7 @@ if (! $session->isOpenForApproval()) {
 }
 ```
 
-Contoh lain ada di `app/Integrations/WhatsappServiceClient.php:120–122` (return awal bila pesan tidak ditemukan).
+Contoh lain ada di `app/Integrations/WhatsappServiceClient.php:139–141` (return awal bila pesan tidak ditemukan).
 
 ### 1.4 Komentar
 
@@ -88,7 +88,7 @@ Contoh lain ada di `app/Integrations/WhatsappServiceClient.php:120–122` (retur
 | Input atau aturan bisnis yang bisa diperbaiki pengguna | `ValidationException::withMessages([...])` dengan pesan Indonesia dari `lang/id/*.php`; tampil di dekat isian (status 422 untuk JSON, 302 dengan `errors` untuk Inertia) | `ApproveAppointment.php:55–57`; `AppointmentStatus.php:147–161` |
 | Tanpa izin atau peran | Policy menolak: 403 | `AppointmentPolicy.php:46–48` |
 | Di luar lingkup (data yang pemanggil tidak berhak tahu keberadaannya) | Policy `Response::denyAsNotFound()` atau `findOrFail` dengan binding terlingkup: 404 | `AppointmentPolicy.php:50–51` |
-| Gagal integrasi (WhatsApp) | Lempar exception spesifik. Layanan menangani coba ulang dan UI menampilkan status jujur. | `WhatsappServiceClient.php:270–274` (`WhatsappServiceUnavailable`) |
+| Gagal integrasi (WhatsApp) | Lempar exception spesifik. Layanan menangani coba ulang dan UI menampilkan status jujur. | `WhatsappServiceClient.php:350–356` (`WhatsappServiceUnavailable`) |
 | Bug atau kondisi mustahil | Biarkan exception muncul (tidak ditangkap) agar terlihat di log | — |
 
 Pesan untuk pengguna: bahasa Indonesia, sopan, menyebut apa yang bisa dilakukan, dan tidak membocorkan data pribadi. Teks baku UI: [design/05-ux-writing.md](design/05-ux-writing.md). Aturan 403 vs 404 di sisi keamanan: [04-security-privacy.md](04-security-privacy.md) §Otorisasi berlapis; pola test: [06-testing-konvensi.md](06-testing-konvensi.md) §Status HTTP penolakan: 403 dan 404.

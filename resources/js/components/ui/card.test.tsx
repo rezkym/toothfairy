@@ -3,7 +3,6 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 
 import { stubMatchMedia } from '@/hooks/stub-match-media';
 import { WhatsappDeliveryTable } from '@/components/admin/whatsapp-delivery-table';
-import { WhatsappStatusCard } from '@/components/admin/whatsapp-status-card';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
@@ -44,26 +43,10 @@ describe('Card (design/04-components/02-cards-alerts-badges.md §1, D-240)', () 
         expect(classes?.contains('gap-6')).toBe(false);
     });
 
-    it.each(['status', 'delivery'])('D-240: kelas efektif pemakai %s sama dengan sebelum refactor setelah twMerge', (kind) => {
+    it.each(['card', 'delivery'])('D-240: kelas efektif pemakai %s sama dengan sebelum refactor setelah twMerge', (kind) => {
         const { container } = render(
-            kind === 'status' ? (
-                <WhatsappStatusCard
-                    connection={null}
-                    account={null}
-                    summary={{
-                        status: 'problem',
-                        label: 'Bermasalah',
-                        reason: 'unreachable',
-                        reason_label: 'Layanan tidak dapat dihubungi',
-                    }}
-                    deliveryFailures={{ count: 0, last_failed_at: null }}
-                    qr={null}
-                    serviceError={null}
-                    checkedAt="2026-11-13T10:00:00Z"
-                    timeZone="Asia/Jakarta"
-                    onReload={() => {}}
-                    onPairingReset={() => {}}
-                />
+            kind === 'card' ? (
+                <Card />
             ) : (
                 <WhatsappDeliveryTable
                     deliveries={{

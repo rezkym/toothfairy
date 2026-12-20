@@ -47,7 +47,7 @@ class AuditLogResource extends JsonResource
         'tooth-conditions' => ['*' => ['info' => ['code'], 'diff' => true]],
         'doctor-settings' => ['*' => ['info' => ['doctor_id'], 'diff' => true]],
         'consents' => ['*' => ['info' => ['consent_type', 'version', 'previous_version']]],
-        'whatsapp' => ['*' => ['info' => ['result', 'device_unlinked', 'error_code']]],
+        'whatsapp' => ['*' => ['info' => ['session', 'result', 'device_unlinked', 'error_code']]],
         'reports' => ['*' => ['info' => ['filters', 'format', 'includes_treatments']]],
         'appointments' => ['*' => ['info' => ['source', 'appointment_session_id', 'method', 'cancellation_reason'], 'diff' => true]],
         'patients' => [

@@ -202,3 +202,13 @@ function whatsappStatusRequestIds(): array
         ->values()
         ->all();
 }
+
+/**
+ * Jawaban palsu `GET /internal/sessions` berisi beberapa sesi (nomor utama dan cabang) [D-800, D-882].
+ *
+ * @param  list<array<string, mixed>>  $sessions
+ */
+function whatsappSessionsResponse(array $sessions, int $status = 200): PromiseInterface
+{
+    return Http::response(['sessions' => $sessions], $status);
+}

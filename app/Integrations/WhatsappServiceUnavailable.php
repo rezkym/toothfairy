@@ -24,6 +24,10 @@ final class WhatsappServiceUnavailable extends RuntimeException
 
     public const string QUEUE_UNAVAILABLE = 'queue_unavailable';
 
+    public const string SESSION_NOT_FOUND = 'session_not_found';
+
+    public const string DELETE_FAILED = 'delete_failed';
+
     private function __construct(
         public readonly string $errorCode,
         string $message,
@@ -50,6 +54,16 @@ final class WhatsappServiceUnavailable extends RuntimeException
     public static function resetFailed(): self
     {
         return new self(self::RESET_FAILED, 'Layanan WhatsApp gagal memulai pairing ulang.');
+    }
+
+    public static function sessionNotFound(): self
+    {
+        return new self(self::SESSION_NOT_FOUND, 'Sesi WhatsApp tidak ditemukan di layanan.');
+    }
+
+    public static function deleteFailed(): self
+    {
+        return new self(self::DELETE_FAILED, 'Layanan WhatsApp gagal menghapus sesi.');
     }
 
     public static function queueUnavailable(): self

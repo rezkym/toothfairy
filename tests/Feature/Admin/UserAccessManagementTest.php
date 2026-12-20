@@ -9,6 +9,7 @@ use App\Models\DoctorAssistantAssignment;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
@@ -163,7 +164,7 @@ it('04-security-privacy.md §Otorisasi berlapis, D-213: cache izin di-reset saat
     $this->actingAs(User::query()->findOrFail($targetId))->get('/admin/branches')->assertOk();
 });
 
-it('ACCESS-09, D-242 (2), D-244 (2), D-625: role admin hanya punya paket 10 izin (7 operasional + branches.manage + audit-log.view + users.manage); WhatsApp tetap tertutup dan Pengaturan sistem hanya terbuka untuk seksi kuota cabangnya', function () {
+it('ACCESS-09, D-242 (2), D-244 (2), D-625, D-880, D-890: role admin hanya punya paket 10 izin (7 operasional + branches.manage + audit-log.view + users.manage); WhatsApp dan kuota hanya untuk cabangnya', function () {
     expect(Role::findByName('admin', 'web')->permissions()->count())->toBe(10);
     $plain = User::factory()->withCurrentConsent()->create();
     $branch = Branch::factory()->create(['name' => 'Cabang Uji Akses']);
@@ -172,7 +173,20 @@ it('ACCESS-09, D-242 (2), D-244 (2), D-625: role admin hanya punya paket 10 izin
 
     expect(uaRoleNames($plain))->toBe(['admin'])->and(User::query()->findOrFail($plain->id)->getAllPermissions())->toHaveCount(10);
     // D-244 (2), MT-T10.4-01: /admin/branches kini terbuka bagi Admin ber-cabang (lingkup cabangnya); /admin/doctors terbuka terbatas sejak MT-T10.4-02; /admin/users sejak MT-T10.4-03.
-    $this->actingAs(User::query()->findOrFail($plain->id))->get('/admin/whatsapp')->assertForbidden();
+    $admin = User::query()->findOrFail($plain->id);
+    expect($admin->can('whatsapp.manage'))->toBeFalse();
+    config(['services.whatsapp.url' => 'http://whatsapp.test:3001', 'services.whatsapp.secret' => 'rahasia-uji-akses']);
+    Http::preventStrayRequests();
+    Http::fake(['http://whatsapp.test:3001/internal/sessions' => whatsappSessionsResponse([
+        ['key' => 'main', 'connection' => 'connected'],
+        ['key' => 'branch:'.$branch->id, 'connection' => 'connected'],
+    ])]);
+    $this->actingAs($admin)->get('/admin/whatsapp')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('admin/whatsapp')
+        ->has('numbers', 1)
+        ->where('numbers.0.session', 'branch:'.$branch->id)
+        ->where('numbers.0.branch.id', $branch->id)
+        ->where('deliveries', null)->where('filters', null));
     // D-625: /admin/settings terbuka bagi Admin cabang, tetapi hanya dengan seksi kuota cabangnya; tanpa props milik Superadmin (padanan di SystemSettingManagementTest).
     $this->actingAs(User::query()->findOrFail($plain->id))->get('/admin/settings')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('admin/settings')
