@@ -125,7 +125,7 @@ Urutan jalan gelombang 4 (paling banyak tiga mandor bersamaan): paket `G4-mundur
 | PK-27 | Sesi tidak batal bila ada pasien diperiksa (digabung dengan PK-28a dan PK-28b) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | di staging |
 | PK-28a | Sesi batal membatalkan pendaftaran otomatis (digabung dengan PK-27) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | di staging |
 | PK-28b | Notifikasi website dan daftar terdampak sesi batal (digabung dengan PK-27) | Jadwal, sesi, dan pendaftaran | G2 | G2-sesi | — | di staging |
-| PK-28W | Pesan WhatsApp karena sesi dibatalkan | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.8, PK-44.9, PK-44.P | belum |
+| PK-28W | Pesan WhatsApp karena sesi dibatalkan | WhatsApp dan notifikasi | G5 | G5-pemberitahuan | PK-44.8, PK-44.9, PK-44.P | di pre-staging |
 | PK-29 | Kuota awal dan batas per cabang | Jadwal, sesi, dan pendaftaran | G2 | G2-cabang | — | di staging |
 | PK-30 | Jadwal mundur dan tampilannya | Jadwal, sesi, dan pendaftaran | G4 | G4-mundur | PK-15 (bagian batas menit sesi manual) | di staging |
 | PK-31 | Tidak ada pendaftaran aktif beririsan | Jadwal, sesi, dan pendaftaran | G2 | G2-antrean | — | di staging |
@@ -148,9 +148,9 @@ Urutan jalan gelombang 4 (paling banyak tiga mandor bersamaan): paket `G4-mundur
 | PK-44.5 | Catatan pengiriman di Laravel | WhatsApp dan notifikasi | G4 | G4-whatsapp | PK-44.4 | di staging |
 | PK-44.6 | Alur OTP baru (sama dengan PK-17b) | WhatsApp dan notifikasi | G5 | G5-otp | PK-44.2, PK-44.4, PK-44.5 | di pre-staging |
 | PK-44.7 | Kontak bantuan dan nomor kontak cabang (sama dengan PK-14) | WhatsApp dan notifikasi | G1 | G1-cabang | — | di staging |
-| PK-44.8 | Pengirim per cabang dan penerima | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.3, PK-44.4, PK-21 (bagian penerima anggota ber-HP) | belum |
-| PK-44.P | Pemicu dan pop-up Kirim WhatsApp | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.8 | belum |
-| PK-44.9 | Teks pesan dan petunjuk Alasan (teks JADWAL MUNDUR ikut di PK-45) | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.8, PK-14 | belum |
+| PK-44.8 | Pengirim per cabang dan penerima | WhatsApp dan notifikasi | G5 | G5-pemberitahuan | PK-44.3, PK-44.4, PK-21 (bagian penerima anggota ber-HP) | di pre-staging |
+| PK-44.P | Pemicu dan pop-up Kirim WhatsApp | WhatsApp dan notifikasi | G5 | G5-pemberitahuan | PK-44.8 | di pre-staging |
+| PK-44.9 | Teks pesan dan petunjuk Alasan (teks JADWAL MUNDUR ikut di PK-45) | WhatsApp dan notifikasi | G5 | G5-pemberitahuan | PK-44.8, PK-14 | di pre-staging |
 | PK-44.10 | Tabel WhatsApp dan hak Admin cabang (sama dengan PK-08) | WhatsApp dan notifikasi | G5 | G5-nomor | PK-44.3, PK-07 | di pre-staging |
 | PK-44.11 | Halaman Antrean pesan | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.4, PK-44.5, PK-44.10 | belum |
 | PK-44.12 | Peringatan sambungan lebih dari 3 menit | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.3, PK-44.4 (hanya bila deteksi memakai laporan status dari layanan) | belum |
