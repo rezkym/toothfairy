@@ -246,15 +246,19 @@ it('D-898: semua aksi terlihat tanpa menggulir tabel nomor dan sebaris mulai 128
     'Superadmin 1024' => [1024, false, 'Cabang Solok'],
     'Superadmin 1280' => [1280, false, 'Cabang Solok'],
     'Superadmin 1440' => [1440, false, 'Cabang Solok'],
+    'Superadmin 768 nama 40 karakter' => [768, false, 'Cabang '.str_repeat('a', 33)],
+    'Superadmin 1024 nama 40 karakter' => [1024, false, 'Cabang '.str_repeat('a', 33)],
+    'Superadmin 1280 nama 40 karakter' => [1280, false, 'Cabang '.str_repeat('a', 33)],
     'Superadmin 1440 nama 40 karakter' => [1440, false, 'Cabang '.str_repeat('a', 33)],
 ]);
 
-it('T-2, D-898: judul kolom dan nama di tabel nomor membungkus hanya di antara kata pada 1024 dan 1440 px', function () {
+it('T-2, D-898: judul, nama, waktu dan catatan di tabel nomor membungkus hanya di antara kata pada 768, 1024 dan 1440 px', function () {
     $this->waSessions = waFlowTableSessions();
     $page = visit('/admin/whatsapp');
 
-    foreach ([1024, 1440] as $width) {
+    foreach ([768, 1024, 1440] as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+            ->assertSeeIn(WA_FLOW_TABLE.' tbody tr:first-child', 'Klinik Dr. Edrizal Anis')
             ->assertSeeIn(WA_FLOW_TABLE.' tbody tr:first-child', '13 Nov 2026, 08.15 WIB')
             ->assertSeeIn(WA_FLOW_TABLE, 'Cabang Bukittinggi')
             ->assertSeeIn(WA_FLOW_TABLE.' [data-test="whatsapp-main-fallback"]', '(memakai nomor utama)')
@@ -265,9 +269,12 @@ it('T-2, D-898: judul kolom dan nama di tabel nomor membungkus hanya di antara k
     const table = document.querySelector('[data-test="whatsapp-number-table"]');
     const heads = table.querySelectorAll('thead th');
     const names = table.querySelectorAll('tbody td:first-child p');
+    const accounts = table.querySelectorAll('tbody td:nth-child(3) > span:last-child');
+    const dates = table.querySelectorAll('tbody td:nth-child(5) > span:last-child');
+    const notes = table.querySelectorAll('[data-test="whatsapp-main-fallback"]');
     const range = document.createRange();
     const split = [];
-    for (const cell of [...heads, ...names]) {
+    for (const cell of [...heads, ...names, ...accounts, ...dates, ...notes]) {
         const text = (cell.firstElementChild ?? cell).firstChild;
         for (const word of text.data.matchAll(/\S+/g)) {
             range.setStart(text, word.index);
@@ -275,12 +282,22 @@ it('T-2, D-898: judul kolom dan nama di tabel nomor membungkus hanya di antara k
             if (range.getClientRects().length !== 1) split.push(word[0]);
         }
     }
-    return { heads: heads.length, names: names.length, split };
+    return {
+        heads: heads.length,
+        names: names.length,
+        accounts: accounts.length,
+        dates: dates.length,
+        notes: notes.length,
+        split,
+    };
 }
 JS);
 
         expect($words['heads'])->toBe(7, "lebar {$width}")
             ->and($words['names'])->toBe(4, "lebar {$width}")
+            ->and($words['accounts'])->toBe(4, "lebar {$width}")
+            ->and($words['dates'])->toBe(4, "lebar {$width}")
+            ->and($words['notes'])->toBe(1, "lebar {$width}")
             ->and($words['split'])->toBe([], "lebar {$width}");
     }
 });
