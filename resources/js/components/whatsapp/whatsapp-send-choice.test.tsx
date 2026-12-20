@@ -67,7 +67,9 @@ describe('WhatsappSendChoice (D-847)', () => {
             screen.getByRole('group', { name: 'Pesan WhatsApp ke pasien' }),
         ).not.toBeNull();
         expect(
-            screen.getByRole('radiogroup', { name: 'Pesan WhatsApp ke pasien' }),
+            screen.getByRole('radiogroup', {
+                name: 'Pesan WhatsApp ke pasien',
+            }),
         ).not.toBeNull();
         expect(
             screen
@@ -144,7 +146,9 @@ describe('WhatsappSendChoice (D-847)', () => {
         renderChoice('single', recipientsState('ready', [ANI]));
 
         expect(
-            screen.getByText("Ani Nur'aini · 0812 9999 0000 (akun Siti Aminah)"),
+            screen.getByText(
+                "Ani Nur'aini · 0812 9999 0000 (akun Siti Aminah)",
+            ),
         ).not.toBeNull();
         expect(screen.queryByText(/Penerima untuk/)).toBeNull();
         expect(fields()).toEqual({ whatsapp_send: true });
@@ -189,9 +193,8 @@ describe('WhatsappSendChoice (D-847)', () => {
         expect(joko.hasAttribute('disabled')).toBe(true);
         expect(joko.getAttribute('aria-describedby')).not.toBeNull();
         expect(
-            document.getElementById(
-                joko.getAttribute('aria-describedby') ?? '',
-            )?.textContent,
+            document.getElementById(joko.getAttribute('aria-describedby') ?? '')
+                ?.textContent,
         ).toBe('Nomor HP belum ada.');
 
         fireEvent.click(screen.getByRole('radio', { name: 'Jangan kirim' }));
@@ -266,7 +269,8 @@ describe('WhatsappSendChoice (D-847)', () => {
     });
 
     it('nama panjang dan berapostrof membungkus, tidak dipotong', () => {
-        const longName = 'Raden Ajeng Siti Nurhaliza binti Muhammad Abdurrahman';
+        const longName =
+            'Raden Ajeng Siti Nurhaliza binti Muhammad Abdurrahman';
         renderChoice(
             'many',
             recipientsState('ready', [{ ...ANI, patient_name: longName }]),
@@ -314,7 +318,10 @@ describe('fungsi bantu pop-up (D-845, D-847)', () => {
 
     it('tombol simpan tertahan saat memuat atau galat hanya bila Kirim', () => {
         expect(
-            whatsappBlocksSubmit(INITIAL_WHATSAPP_SEND, recipientsState('error')),
+            whatsappBlocksSubmit(
+                INITIAL_WHATSAPP_SEND,
+                recipientsState('error'),
+            ),
         ).toBe(true);
         expect(
             whatsappBlocksSubmit(
@@ -326,9 +333,9 @@ describe('fungsi bantu pop-up (D-845, D-847)', () => {
     });
 
     it('toWhatsappFields mode satu dan banyak', () => {
-        expect(toWhatsappFields(INITIAL_WHATSAPP_SEND, 'single', [SITI])).toEqual(
-            { whatsapp_send: true },
-        );
+        expect(
+            toWhatsappFields(INITIAL_WHATSAPP_SEND, 'single', [SITI]),
+        ).toEqual({ whatsapp_send: true });
         expect(
             toWhatsappFields(
                 { ...INITIAL_WHATSAPP_SEND, recipients: { 12: 'member' } },

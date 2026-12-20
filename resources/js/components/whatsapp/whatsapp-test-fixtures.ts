@@ -22,7 +22,11 @@ export const BUDI: WhatsappRecipient = {
     needs_recipient_choice: true,
     numbers: [
         { role: 'patient', phone: '6281234567890', account_name: null },
-        { role: 'account', phone: '6281299990000', account_name: 'Siti Aminah' },
+        {
+            role: 'account',
+            phone: '6281299990000',
+            account_name: 'Siti Aminah',
+        },
     ],
 };
 
@@ -32,7 +36,11 @@ export const ANI: WhatsappRecipient = {
     patient_name: "Ani Nur'aini",
     needs_recipient_choice: false,
     numbers: [
-        { role: 'account', phone: '6281299990000', account_name: 'Siti Aminah' },
+        {
+            role: 'account',
+            phone: '6281299990000',
+            account_name: 'Siti Aminah',
+        },
     ],
 };
 
@@ -83,7 +91,10 @@ export function resetRecipientsHook(): void {
  * import('@/components/whatsapp/whatsapp-test-fixtures')).recipientsHookMock)` dan `resetRecipientsHook()` di `afterEach`.
  */
 export const recipientsHookMock = {
-    useAppointmentWhatsappRecipients: (ids: number[] | null, action: string) => {
+    useAppointmentWhatsappRecipients: (
+        ids: number[] | null,
+        action: string,
+    ) => {
         if (ids !== null) {
             recipientsHookControl.calls.push([ids, action]);
         }
@@ -93,7 +104,10 @@ export const recipientsHookMock = {
             recipientsState('ready', ids === null ? [] : recipientsFor(ids))
         );
     },
-    useSessionWhatsappRecipients: (sessionId: number | null, change: string) => {
+    useSessionWhatsappRecipients: (
+        sessionId: number | null,
+        change: string,
+    ) => {
         if (sessionId !== null) {
             recipientsHookControl.calls.push([sessionId, change]);
         }

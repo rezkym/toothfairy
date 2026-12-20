@@ -303,10 +303,8 @@ describe('StaffCancelAppointmentDialog — pop-up Kirim WhatsApp (D-845, D-847)'
             });
         });
 
-            expect(
-            document
-                .querySelector('[data-test="cancel-error"]')
-                ?.textContent,
+        expect(
+            document.querySelector('[data-test="cancel-error"]')?.textContent,
         ).toBe('Pilih penerima pesan WhatsApp untuk Pasien 7.');
     });
 });

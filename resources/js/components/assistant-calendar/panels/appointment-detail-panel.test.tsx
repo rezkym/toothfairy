@@ -26,7 +26,9 @@ import {
 } from '@/components/assistant-calendar/panels/panel-harness';
 import {
     recipientsHookControl,
+    recipientsState,
     resetRecipientsHook,
+    SITI,
 } from '@/components/whatsapp/whatsapp-test-fixtures';
 import type { CalendarAppointmentDetail } from '@/types/assistant-calendar';
 
@@ -76,6 +78,11 @@ let fetchMock: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
     detail = detailFixture();
+    // Pendaftaran fixture (id 12) = pasien ber-HP tanpa akun induk: body tanpa pilihan penerima (pilihan anggota diuji di
+    // `whatsapp-send-choice.test.tsx` dan dialog lain).
+    recipientsHookControl.state = recipientsState('ready', [
+        { ...SITI, appointment_id: 12, patient_name: 'Budi Santoso' },
+    ]);
     fetchMock = vi.fn(async () => jsonResponse(detail));
     vi.stubGlobal('fetch', fetchMock);
 });
@@ -840,7 +847,9 @@ describe('AppointmentDetailPanel: pop-up Kirim WhatsApp di dialog status (D-845,
     async function openConfirm(menuName: string, dialogName: string) {
         await openDetail();
         openStatusMenu();
-        fireEvent.click(await screen.findByRole('menuitem', { name: menuName }));
+        fireEvent.click(
+            await screen.findByRole('menuitem', { name: menuName }),
+        );
 
         return screen.findByRole('dialog', { name: dialogName });
     }

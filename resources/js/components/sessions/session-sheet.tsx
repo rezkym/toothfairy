@@ -1,10 +1,13 @@
 import { Form, usePage } from '@inertiajs/react';
-import { useCallback, useState } from 'react';
+import type { useFormContext } from '@inertiajs/react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import SessionController from '@/actions/App/Http/Controllers/Staff/SessionController';
 import { DateField } from '@/components/date-field';
 import {
     errorProps,
     FocusFirstError,
+    focusTrigger,
     FormSheet,
     SheetActions,
 } from '@/components/form-sheet';
@@ -39,6 +42,10 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { whatsappError } from '@/components/whatsapp/whatsapp-send-choice';
+import type { WhatsappFields } from '@/components/whatsapp/whatsapp-send-choice';
+import { WhatsappSendDialog } from '@/components/whatsapp/whatsapp-send-dialog';
+import { useSessionWhatsappRecipients } from '@/hooks/use-whatsapp-recipients';
 import { quotaOfBranch } from '@/lib/branch-quota';
 import type { BranchQuota } from '@/types';
 
@@ -53,6 +60,114 @@ const FIELDS = [
     'late_after_minutes',
     'state',
 ];
+
+const SAVE_TEST_ID = 'save-session-button';
+
+/** Ref `<Form>` Inertia (`submit`, `getData`); tipenya tidak diekspor paket React, jadi diambil dari `useFormContext`. */
+type FormRef = NonNullable<ReturnType<typeof useFormContext<SessionFormData>>>;
+
+/** Isian sheet sesi (nilai dari `getData()`); kunci bebas karena tiap isian bernama. */
+type SessionFormData = Record<string, unknown>;
+
+/** Tanggal atau jam berbeda dari nilai tersimpan (lokal cabang): pasien terdampak diberi tahu lewat WhatsApp (D-850). */
+function timeChanged(session: Session, data: Record<string, unknown>): boolean {
+    const zone = session.branch_timezone;
+
+    return (
+        data.date !== sessionLocalDate(session.starts_at, zone) ||
+        data.start_time !== sessionLocalTime(session.starts_at, zone) ||
+        data.end_time !== sessionLocalTime(session.ends_at, zone)
+    );
+}
+
+/**
+ * Pemberitahuan ubah jam sesi (domains/03-schedule-sessions/ui.md, domains/09-notifications/ui.md §3.3, D-847, D-850): Simpan pada
+ * sheet Ubah dengan tanggal/jam berubah menahan kiriman dan memuat pasien terdampak (tombol Simpan berputar). Tanpa pasien = simpan
+ * langsung tanpa field `whatsapp_*` (D-856); ada pasien atau pratinjau gagal = dialog "Beri tahu {N} pasien …". Konfirmasi dialog
+ * mengirim form bersama field pilihan; dialog tetap terbuka sampai berhasil, galat `whatsapp_*` tampil di dalamnya.
+ */
+function useSessionNotify(
+    session: Session | null,
+    formRef: RefObject<FormRef | null>,
+) {
+    // `requested` = pratinjau dimuat setelah Simpan; `dialog` = dialog terbuka (tetap terbuka selama "Coba lagi" memuat ulang).
+    const [phase, setPhase] = useState<'idle' | 'requested' | 'dialog'>('idle');
+    const [saving, setSaving] = useState(false);
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    // Field pilihan untuk kiriman berikutnya; null = Simpan biasa (dicek dulu apakah jam berubah).
+    const fieldsRef = useRef<WhatsappFields | null>(null);
+    const preview = useSessionWhatsappRecipients(
+        session !== null && phase !== 'idle' ? session.id : null,
+        'time',
+    );
+    const empty = preview.status === 'ready' && preview.recipients.length === 0;
+
+    if (phase === 'requested' && preview.status !== 'loading' && !empty) {
+        setPhase('dialog');
+    }
+
+    const submitDirect = phase === 'requested' && empty;
+
+    useEffect(() => {
+        if (submitDirect) {
+            fieldsRef.current = {};
+            formRef.current?.submit();
+        }
+    }, [submitDirect, formRef]);
+
+    return {
+        preview,
+        loading: phase === 'requested' && preview.status === 'loading',
+        dialogOpen: phase === 'dialog',
+        saving,
+        errors,
+        closeDialog: () => setPhase('idle'),
+        confirm: (fields: WhatsappFields) => {
+            fieldsRef.current = fields;
+            formRef.current?.submit();
+        },
+        formProps: {
+            onBefore: () => {
+                if (session === null || fieldsRef.current !== null) {
+                    return true;
+                }
+
+                const data = formRef.current?.getData() ?? {};
+
+                if (!timeChanged(session, data)) {
+                    return true;
+                }
+
+                setPhase('requested');
+
+                return false;
+            },
+            transform: (data: object) =>
+                ({ ...data, ...fieldsRef.current }) as WhatsappFields,
+            onStart: () => {
+                setSaving(true);
+                setErrors({});
+            },
+            onSuccess: () => setPhase('idle'),
+            onError: (received: Record<string, string>) => {
+                if (whatsappError(received) !== undefined) {
+                    setErrors(received);
+
+                    return;
+                }
+
+                setPhase('idle');
+            },
+            onFinish: () => {
+                fieldsRef.current = null;
+                setSaving(false);
+                setPhase((current) =>
+                    current === 'requested' ? 'idle' : current,
+                );
+            },
+        },
+    };
+}
 
 /**
  * Isi sheet sesi. Berdiri sendiri agar state cabang terpilih dan kuota ikut hilang saat sheet tertutup (Radix membuang isinya) dan
@@ -239,6 +354,8 @@ export function SessionSheet({
     const form = session
         ? SessionController.update.form(session.id)
         : SessionController.store.form();
+    const formRef = useRef<FormRef>(null);
+    const notify = useSessionNotify(session, formRef);
 
     return (
         <FormSheet
@@ -258,10 +375,13 @@ export function SessionSheet({
         >
             <Form
                 key={session?.id ?? 'new'}
+                ref={formRef}
                 {...form}
                 noValidate
                 options={{ preserveScroll: true, preserveState: true }}
+                {...notify.formProps}
                 onSuccess={() => {
+                    notify.formProps.onSuccess();
                     onOpenChange(false);
                     onSaved();
                 }}
@@ -284,13 +404,36 @@ export function SessionSheet({
                         />
 
                         <SheetActions
-                            processing={processing}
-                            saveTestId="save-session-button"
+                            processing={processing || notify.loading}
+                            saveTestId={SAVE_TEST_ID}
                             cancelTestId="cancel-session-button"
                         />
                     </>
                 )}
             </Form>
+
+            {/* Di luar `<Form>`: kiriman form dialog tidak boleh merambat (lewat portal React) ke form sheet. */}
+            {session !== null && (
+                <WhatsappSendDialog
+                    target={{
+                        kind: 'session',
+                        change: 'time',
+                        state: notify.preview,
+                    }}
+                    open={notify.dialogOpen}
+                    onOpenChange={(next) => {
+                        if (!next) {
+                            notify.closeDialog();
+                        }
+                    }}
+                    onCloseAutoFocus={(event) =>
+                        focusTrigger(event, SAVE_TEST_ID)
+                    }
+                    onConfirm={notify.confirm}
+                    processing={notify.saving}
+                    errors={notify.errors}
+                />
+            )}
         </FormSheet>
     );
 }

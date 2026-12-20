@@ -65,7 +65,6 @@ vi.mock(
             .recipientsHookMock,
 );
 
-
 // Harapan dari domains/08-assistant-calendar/ui-panels.md §3.9 (D-313, D-317 (iv)), domains/08-assistant-calendar/ui-calendar-grid.md §3.4, §3.5 (anatomi kotak, Setujui/Tolak), domains/08-assistant-calendar/ui.md §2.8 (tumpukan:
 // session-list paling bawah, detail/walk-in di atasnya), domains/08-assistant-calendar/ui-panels.md §3.9 (isi dari props kalender,
 // sesi hilang = panel menutup diri; reorder `router.post` seluruh id + alasan), domains/08-assistant-calendar/ui.md §4 "Panel daftar sesi",

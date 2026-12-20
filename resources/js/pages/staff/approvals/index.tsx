@@ -28,6 +28,9 @@ import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import type { Paginated } from '@/components/paginated';
 import type { SessionDoctor } from '@/components/sessions/session-options';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { whatsappError } from '@/components/whatsapp/whatsapp-send-choice';
+import type { WhatsappFields } from '@/components/whatsapp/whatsapp-send-choice';
+import { WhatsappSendDialog } from '@/components/whatsapp/whatsapp-send-dialog';
 import { approve } from '@/routes/staff/appointments';
 import { index } from '@/routes/staff/approvals';
 
@@ -68,6 +71,15 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
         message: string;
     } | null>(null);
     const [processingId, setProcessingId] = useState<number | null>(null);
+    // Dialog setujui (Kirim WhatsApp, D-847): baris yang disetujui dan `data-test` pemicunya untuk fokus kembali.
+    const [approveDialog, setApproveDialog] = useState<{
+        approval: Approval;
+        triggerTestId: string;
+        open: boolean;
+    } | null>(null);
+    const [approveDialogErrors, setApproveDialogErrors] = useState<
+        Record<string, string>
+    >({});
     // Disimpan sebagai ID: nilai diambil dari props terbaru; baris yang sudah diputuskan hilang dari daftar.
     const selected =
         approvals.data.find((approval) => approval.id === sheet.id) ?? null;
@@ -88,30 +100,47 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
         setSheet({ open: true, id: approval.id });
     }
 
-    function approveAppointment(approval: Approval) {
-        router.post(
-            approve.url(approval.id),
-            {},
-            {
-                preserveScroll: true,
-                onStart: () => {
-                    setProcessingId(approval.id);
-                    setApproveError(null);
-                },
-                // Toast sukses datang dari flash server (`page.flash.toast`, D-120).
-                onSuccess: () =>
-                    setSheet((state) => ({ ...state, open: false })),
-                // 422 aturan bisnis (sesi ditutup/keputusan ulang, D-120) → alert danger di sheet (design/04-components/05-overlays-feedback.md §7).
-                onError: (received) => {
-                    setApproveError({
-                        id: approval.id,
-                        message: Object.values(received)[0] ?? '',
-                    });
-                    setSheet({ open: true, id: approval.id });
-                },
-                onFinish: () => setProcessingId(null),
+    function setApproveDialogOpen(open: boolean): void {
+        setApproveDialog((current) => current && { ...current, open });
+    }
+
+    /** Setujui (baris atau sheet) membuka dialog setujui berisi pilihan Kirim WhatsApp lebih dulu (D-847). */
+    function requestApprove(approval: Approval, triggerTestId: string) {
+        setApproveDialogErrors({});
+        setApproveDialog({ approval, triggerTestId, open: true });
+    }
+
+    function approveAppointment(approval: Approval, fields: WhatsappFields) {
+        router.post(approve.url(approval.id), fields, {
+            preserveScroll: true,
+            onStart: () => {
+                setProcessingId(approval.id);
+                setApproveError(null);
+                setApproveDialogErrors({});
             },
-        );
+            // Toast sukses datang dari flash server (`page.flash.toast`, D-120).
+            onSuccess: () => {
+                setApproveDialogOpen(false);
+                setSheet((state) => ({ ...state, open: false }));
+            },
+            onError: (received) => {
+                // Galat `whatsapp_*` (mis. penerima belum dipilih) tampil di dalam dialog yang tetap terbuka (D-847).
+                if (whatsappError(received) !== undefined) {
+                    setApproveDialogErrors(received);
+
+                    return;
+                }
+
+                // 422 aturan bisnis (sesi ditutup/keputusan ulang, D-120) → alert danger di sheet (design/04-components/05-overlays-feedback.md §7).
+                setApproveDialogOpen(false);
+                setApproveError({
+                    id: approval.id,
+                    message: Object.values(received)[0] ?? '',
+                });
+                setSheet({ open: true, id: approval.id });
+            },
+            onFinish: () => setProcessingId(null),
+        });
     }
 
     const emptyState = (
@@ -129,7 +158,9 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
             table={model}
             processingId={processingId}
             onOpen={openSheet}
-            onApprove={approveAppointment}
+            onApprove={(approval) =>
+                requestApprove(approval, `approve-approval-${approval.id}`)
+            }
             showSortSelect={false}
             emptyState={emptyState}
         />
@@ -255,8 +286,37 @@ export default function Approvals({ approvals, doctors, filters }: Props) {
                 onCloseAutoFocus={(event) =>
                     focusTriggerOrList(event, `view-approval-${sheet.id}`)
                 }
-                onApprove={() => selected && approveAppointment(selected)}
+                onApprove={() =>
+                    selected && requestApprove(selected, 'sheet-approve-button')
+                }
                 onReject={() => setRejectOpen(true)}
+            />
+
+            <WhatsappSendDialog
+                target={
+                    approveDialog && {
+                        kind: 'approve',
+                        appointmentId: approveDialog.approval.id,
+                        patientName: approveDialog.approval.patient.name,
+                    }
+                }
+                open={approveDialog?.open === true}
+                onOpenChange={setApproveDialogOpen}
+                onCloseAutoFocus={(event) =>
+                    focusTriggerOrList(
+                        event,
+                        approveDialog?.triggerTestId ?? 'approval-list',
+                    )
+                }
+                onConfirm={(fields) =>
+                    approveDialog &&
+                    approveAppointment(approveDialog.approval, fields)
+                }
+                processing={
+                    processingId !== null &&
+                    processingId === approveDialog?.approval.id
+                }
+                errors={approveDialogErrors}
             />
 
             <RejectDialog

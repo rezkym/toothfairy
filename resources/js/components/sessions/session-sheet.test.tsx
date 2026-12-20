@@ -48,7 +48,9 @@ vi.mock('@inertiajs/react', async () => {
             }) => ReactNode;
             ref?: Ref<unknown>;
             onBefore?: () => boolean | void;
-            transform?: (data: Record<string, unknown>) => Record<string, unknown>;
+            transform?: (
+                data: Record<string, unknown>,
+            ) => Record<string, unknown>;
         }) => {
             const element = useRef<HTMLFormElement>(null);
             const getData = () =>

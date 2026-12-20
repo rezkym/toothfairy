@@ -130,7 +130,8 @@ export function PendingRow({
     sessionTime: string;
     approving: boolean;
     onOpen: (trigger: HTMLElement) => void;
-    onApprove: () => void;
+    /** Pemicu = tombol Setujui: fokus kembali ke sini setelah dialog setujui ditutup (D-847). */
+    onApprove: (trigger: HTMLElement) => void;
     onReject: (trigger: HTMLElement) => void;
 }) {
     const label = PANEL_TEXT.sessionList.pendingLabel(
@@ -185,7 +186,7 @@ export function PendingRow({
                                 box.patient_name,
                             )}
                             disabled={approving}
-                            onClick={onApprove}
+                            onClick={(event) => onApprove(event.currentTarget)}
                         >
                             {approving ? <Spinner /> : <Check aria-hidden />}
                         </Button>

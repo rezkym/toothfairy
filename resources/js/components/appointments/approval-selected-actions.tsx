@@ -15,6 +15,7 @@ const APPROVE_SELECTED: SelectedAction = {
         'Pendaftaran yang tidak dapat disetujui akan dilewati dan dilaporkan.',
     confirmLabel: 'Setujui',
     confirmVariant: 'default',
+    whatsappAction: 'approve',
     url: approveSelected.url(),
 };
 

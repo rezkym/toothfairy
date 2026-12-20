@@ -13,11 +13,10 @@ import {
     pendingLabel,
     rejectLabel,
 } from '@/components/assistant-calendar/calendar-text';
-import { useApproveAppointment } from '@/components/assistant-calendar/panels/use-approve-appointment';
+import type { ApproveTarget } from '@/components/assistant-calendar/panels/use-approve-appointment';
 import type { RejectTarget } from '@/components/appointments/reject-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
 import type { CalendarPendingAppointment } from '@/types/assistant-calendar';
@@ -37,8 +36,8 @@ type PendingAppointmentCardProps = {
     onOpen: (trigger: HTMLElement) => void;
     /** Tolak: halaman membuka `RejectDialog` (dipakai ulang tanpa diubah); pemicu = kotak, untuk fokus kembali. */
     onReject: (target: RejectTarget, trigger: HTMLElement) => void;
-    /** Setujui sukses atau gagal: kalender dimuat ulang. */
-    onChanged: () => void;
+    /** Setujui: halaman membuka dialog setujui (Kirim WhatsApp, D-847); pemicu = tombol Setujui, untuk fokus kembali. */
+    onApprove: (target: ApproveTarget, trigger: HTMLElement) => void;
     ref?: Ref<HTMLButtonElement>;
 };
 
@@ -58,13 +57,10 @@ export function PendingAppointmentCard({
     showStatus = true,
     onOpen,
     onReject,
-    onChanged,
+    onApprove,
     ref,
 }: PendingAppointmentCardProps) {
     const getInitials = useInitials();
-    // Setujui bersama panel (R2-REVIEW R5, P2): toast galat, 403/404, dan muat ulang seragam.
-    const approval = useApproveAppointment({ onDone: onChanged });
-    const approving = approval.approvingId === pending.id;
     const boxRef = useRef<HTMLButtonElement | null>(null);
     const showActions = !phone && (pending.can_approve || pending.can_reject);
     const isReschedule = pending.is_reschedule_request;
@@ -194,14 +190,17 @@ export function PendingAppointmentCard({
                             // 28px juga di ≥768px: `md:size-7` mengalahkan `md:size-10` varian icon (V5 B9).
                             className="size-7 bg-card md:size-7"
                             aria-label={approveLabel(pending.patient_name)}
-                            disabled={approving}
-                            onClick={() => approval.approve(pending.id)}
+                            onClick={(event) =>
+                                onApprove(
+                                    {
+                                        id: pending.id,
+                                        patientName: pending.patient_name,
+                                    },
+                                    event.currentTarget,
+                                )
+                            }
                         >
-                            {approving ? (
-                                <Spinner />
-                            ) : (
-                                <Check aria-hidden="true" className="size-4" />
-                            )}
+                            <Check aria-hidden="true" className="size-4" />
                         </Button>
                     )}
                     {pending.can_reject && (

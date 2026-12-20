@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
+import { errorProps } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -15,7 +16,17 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import {
+    reasonHelpIds,
+    useAppointmentWhatsappSend,
+    whatsappHintId,
+    WhatsappReasonHint,
+    WhatsappSendChoice,
+} from '@/components/whatsapp/whatsapp-send-choice';
 import { cancel } from '@/routes/staff/appointments';
+
+const FIELD = 'cancellation_reason';
+const HINT_ID = `${FIELD}-hint`;
 
 /** Teks bantuan field (design/04-components/01-buttons-forms.md §3), pola `tooth-condition-sheet.tsx`. */
 const HELP = 'text-sm text-muted-foreground';
@@ -39,12 +50,14 @@ function StaffCancelDialogBody({
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const fieldRef = useRef<HTMLInputElement>(null);
+    // Pop-up Kirim WhatsApp (domains/09-notifications/ui.md §3.3, D-847).
+    const whatsapp = useAppointmentWhatsappSend([target.id], 'cancel');
 
     function submit(event: FormEvent) {
         event.preventDefault();
         router.post(
             cancel.url(target.id),
-            { cancellation_reason: reason },
+            { cancellation_reason: reason, ...whatsapp.fields() },
             {
                 preserveScroll: true,
                 onStart: () => {
@@ -100,22 +113,27 @@ function StaffCancelDialogBody({
                     value={reason}
                     onChange={(event) => setReason(event.target.value)}
                     className="bg-card"
-                    aria-invalid={fieldError ? true : undefined}
-                    aria-describedby={
-                        fieldError
-                            ? 'cancellation_reason-error cancellation_reason-hint'
-                            : 'cancellation_reason-hint'
-                    }
+                    {...errorProps(
+                        errors,
+                        FIELD,
+                        reasonHelpIds(whatsapp, FIELD, [HINT_ID]),
+                    )}
                 />
                 {/* D-220 (3): teks alasan tampil di audit log (D-218). */}
-                <p id="cancellation_reason-hint" className={HELP}>
+                <p id={HINT_ID} className={HELP}>
                     Jangan menulis NIK, alamat, atau data medis.
                 </p>
+                {/* D-845: petunjuk kedua, hanya bila pesan akan dikirim (G-6: petunjuk lama tetap). */}
+                {whatsapp.showsReasonHint && (
+                    <WhatsappReasonHint id={whatsappHintId(FIELD)} />
+                )}
                 <InputError
                     id="cancellation_reason-error"
                     message={fieldError}
                 />
             </div>
+
+            <WhatsappSendChoice choice={whatsapp} />
 
             <DialogFooter>
                 <Button
@@ -130,7 +148,7 @@ function StaffCancelDialogBody({
                 <Button
                     type="submit"
                     variant="destructive"
-                    disabled={processing}
+                    disabled={processing || whatsapp.blocksSubmit}
                     data-test="cancel-appointment-confirm"
                 >
                     {processing && <Spinner />}

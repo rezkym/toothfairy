@@ -1,5 +1,12 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
 
 import { SITI } from '@/components/whatsapp/whatsapp-test-fixtures';
 import {
@@ -57,13 +64,13 @@ describe('useAppointmentWhatsappRecipients', () => {
         expect(init.method).toBe('POST');
         expect(init.credentials).toBe('same-origin');
         expect(init.cache).toBe('no-store');
-        expect(JSON.parse(String(init.body))).toEqual({
+        expect(JSON.parse(init.body as string)).toEqual({
             ids: [11, 98, 99],
             action: 'no_show',
         });
-        expect(
-            (init.headers as Record<string, string>)['X-XSRF-TOKEN'],
-        ).toBe('token=1');
+        expect((init.headers as Record<string, string>)['X-XSRF-TOKEN']).toBe(
+            'token=1',
+        );
     });
 
     it('galat server = keadaan `error`; "Coba lagi" memuat ulang', async () => {

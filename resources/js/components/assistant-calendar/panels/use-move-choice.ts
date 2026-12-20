@@ -13,6 +13,7 @@ import type { Choice } from '@/components/assistant-calendar/panels/move-dialog-
 import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
 import { useMoveSubmit } from '@/components/assistant-calendar/panels/use-move-submit';
 import { formatSessionTime } from '@/components/sessions/session-options';
+import type { WhatsappFields } from '@/components/whatsapp/whatsapp-send-choice';
 import { SUCCESS_TOAST_MS } from '@/lib/json-post';
 import type {
     CalendarWalkInAlternative,
@@ -93,7 +94,8 @@ export function useMoveChoice({
         choose({ kind: 'reschedule', sessionId: picked.id });
     }
 
-    function onSubmit(event: FormEvent): void {
+    /** `whatsappFields` = pilihan pop-up Kirim WhatsApp; hanya dipakai pindah sesi (ubah urutan tidak memicu pesan). */
+    function onSubmit(event: FormEvent, whatsappFields: WhatsappFields): void {
         event.preventDefault();
 
         if (!canSubmit || choice === null) {
@@ -108,7 +110,12 @@ export function useMoveChoice({
             return;
         }
 
-        void submit.submitReschedule(appointment.id, choice.sessionId, reason);
+        void submit.submitReschedule(
+            appointment.id,
+            choice.sessionId,
+            reason,
+            whatsappFields,
+        );
     }
 
     return {

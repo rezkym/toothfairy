@@ -16,6 +16,7 @@ const MARK_NO_SHOW_SELECTED: SelectedAction = {
         'Tempat pasien di kuota sesi langsung dibuka kembali. Pasien yang tidak dapat ditandai akan dilewati dan dilaporkan.',
     confirmLabel: 'Tandai Tidak Hadir',
     confirmVariant: 'destructive',
+    whatsappAction: 'no_show',
     url: noShowSelected.url(),
 };
 

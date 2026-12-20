@@ -23,7 +23,12 @@ import {
     panelElement,
     renderPanels,
 } from '@/components/assistant-calendar/panels/panel-harness';
-import { resetRecipientsHook } from '@/components/whatsapp/whatsapp-test-fixtures';
+import {
+    recipientsHookControl,
+    recipientsState,
+    resetRecipientsHook,
+    SITI,
+} from '@/components/whatsapp/whatsapp-test-fixtures';
 import type { PanelSpies } from '@/components/assistant-calendar/panels/panel-harness';
 import type {
     CalendarAppointmentDetail,
@@ -60,7 +65,6 @@ vi.mock(
         (await import('@/components/whatsapp/whatsapp-test-fixtures'))
             .recipientsHookMock,
 );
-
 
 // Harapan dari domains/08-assistant-calendar/ui.md §2.9, domains/08-assistant-calendar/ui-panels.md §3.10 (pending D-315, jadwal lama D-323, "Pindahkan…" D-316 (6)), domains/08-assistant-calendar/ui-calendar-grid.md §3.5 (Setujui langsung,
 // Tolak = RejectDialog apa adanya, galat approve = toast error + muat ulang), domains/08-assistant-calendar/backend.md §1 (route approve/reject lewat
@@ -114,6 +118,11 @@ function pendingFixture(
 
 beforeEach(() => {
     detail = pendingFixture();
+    // Pendaftaran fixture (id 12) = pasien ber-HP tanpa akun induk: body tanpa pilihan penerima (pilihan anggota diuji di
+    // `whatsapp-send-choice.test.tsx` dan dialog lain).
+    recipientsHookControl.state = recipientsState('ready', [
+        { ...SITI, appointment_id: 12, patient_name: 'Budi Santoso' },
+    ]);
     fetchMock = vi.fn(async () => jsonResponse(detail));
     vi.stubGlobal('fetch', fetchMock);
     spies = {
@@ -238,7 +247,11 @@ describe('Panel detail pendaftaran menunggu persetujuan (domains/08-assistant-ca
 
         const [url, body, options] = lastPost();
         expect(url).toBe('/staff/appointments/12/reject');
-        expect(body).toEqual({ rejection_reason: 'Jadwal dokter berubah' });
+        // D-856: pilihan Kirim WhatsApp ikut terkirim (D-847).
+        expect(body).toEqual({
+            rejection_reason: 'Jadwal dokter berubah',
+            whatsapp_send: true,
+        });
         await act(async () => options.onSuccess?.());
         expect(spies.onChanged).toHaveBeenCalledTimes(1);
     });

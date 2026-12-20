@@ -272,13 +272,10 @@ describe('SelectedAppointmentsDialog — pop-up Kirim WhatsApp (D-847)', () => {
     it('daftar bergulir di dalam dialog: isi dialog berbatas tinggi dengan area gulir', () => {
         renderDialog();
 
+        expect(screen.getByRole('dialog').className).toContain('max-h-11/12');
         expect(
-            screen.getByRole('dialog').className,
-        ).toContain('max-h-11/12');
-        expect(
-            document.querySelector(
-                '[data-test="selected-appointments-body"]',
-            )?.className,
+            document.querySelector('[data-test="selected-appointments-body"]')
+                ?.className,
         ).toContain('overflow-y-auto');
     });
 });

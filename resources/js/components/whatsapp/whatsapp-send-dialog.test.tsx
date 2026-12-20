@@ -113,7 +113,8 @@ describe('WhatsappSendDialog — Setujui satu pendaftaran (D-847)', () => {
             screen
                 .getAllByRole('button')
                 .filter(
-                    (button) => button.getAttribute('data-variant') === 'default',
+                    (button) =>
+                        button.getAttribute('data-variant') === 'default',
                 ),
         ).toHaveLength(1);
         expect(confirmButton('Setujui').getAttribute('data-variant')).toBe(
@@ -177,7 +178,9 @@ describe('WhatsappSendDialog — Setujui satu pendaftaran (D-847)', () => {
 
 describe('WhatsappSendDialog — ubah jam sesi (D-847, D-850)', () => {
     it('judul menyebut jumlah pasien, tombol "Kembali" dan "Simpan perubahan", kotak centang per pasien', () => {
-        renderDialog(sessionTarget(recipientsState('ready', [SITI, BUDI, JOKO])));
+        renderDialog(
+            sessionTarget(recipientsState('ready', [SITI, BUDI, JOKO])),
+        );
 
         expect(
             screen.getByRole('heading', {

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { RescheduleConfirmDialog } from '@/components/booking/reschedule-confirm-dialog';
 import {
     BUDI,
+    JOKO,
     recipientsHookControl,
     recipientsState,
     resetRecipientsHook,
@@ -156,6 +157,7 @@ describe('RescheduleConfirmDialog (domains/04-booking/ui.md §3.1, design/04-com
             open: true,
             onOpenChange: () => {},
             onConfirm: () => {},
+            appointmentId: 30,
             patientName: 'Siti Aminah',
             referenceNumber: 'BK-20261110-0030',
             session: {
@@ -182,6 +184,8 @@ describe('RescheduleConfirmDialog (domains/04-booking/ui.md §3.1, design/04-com
     });
 
     it('tanpa galat, field tidak ditandai tidak valid', () => {
+        // Pasien tanpa nomor: petunjuk WhatsApp tidak tampil (D-845), jadi kolom tanpa teks bantu sama sekali seperti sebelumnya.
+        recipientsHookControl.state = recipientsState('ready', [JOKO]);
         renderDialog();
 
         const field = screen.getByLabelText('Alasan pindah jadwal');

@@ -20,7 +20,10 @@ import {
 import { approvalFixture } from '@/components/appointments/approval-fixture';
 import type { Approval } from '@/components/appointments/approval-options';
 import { singlePage } from '@/components/paginated';
-import { resetRecipientsHook } from '@/components/whatsapp/whatsapp-test-fixtures';
+import {
+    resetRecipientsHook,
+    ResizeObserverStub,
+} from '@/components/whatsapp/whatsapp-test-fixtures';
 import Approvals from '@/pages/staff/approvals/index';
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
@@ -68,6 +71,8 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+    // Kotak centang Radix di daftar penerima dialog aksi massal (D-847) memakai ResizeObserver.
+    vi.stubGlobal('ResizeObserver', ResizeObserverStub);
     get.mockReset();
     post.mockReset();
 });
@@ -75,6 +80,7 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     resetRecipientsHook();
+    vi.unstubAllGlobals();
 });
 
 function row(id: number, name: string, isPriority: boolean): Approval {

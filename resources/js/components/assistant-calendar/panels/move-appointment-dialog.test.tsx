@@ -744,7 +744,8 @@ describe('MoveAppointmentDialog: pop-up Kirim WhatsApp (D-845, D-847)', () => {
         fetchMock.mockResolvedValueOnce(
             jsonResponse(
                 {
-                    message: 'Pilih penerima pesan WhatsApp untuk Budi Santoso.',
+                    message:
+                        'Pilih penerima pesan WhatsApp untuk Budi Santoso.',
                     errors: {
                         whatsapp_recipient: [
                             'Pilih penerima pesan WhatsApp untuk Budi Santoso.',
@@ -760,8 +761,7 @@ describe('MoveAppointmentDialog: pop-up Kirim WhatsApp (D-845, D-847)', () => {
 
         await waitFor(() =>
             expect(
-                document.querySelector('[data-test="move-error"]')
-                    ?.textContent,
+                document.querySelector('[data-test="move-error"]')?.textContent,
             ).toContain('Pilih penerima pesan WhatsApp untuk Budi Santoso.'),
         );
     });
