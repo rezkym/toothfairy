@@ -55,18 +55,18 @@
 ## Tampilkan selengkapnya
 
 - **Kapan dipakai / tidak.** Gunakan `ExpandableText` untuk teks panjang seperti alamat, alasan, atau catatan pada sel dan daftar. Isi singkat tetap terlihat tanpa kontrol tambahan.
-- **Anatomi.** Paragraf dengan id lokal dan tombol tautan di bawahnya. `resources/js/components/expandable-text.tsx:9–13,32–54`.
+- **Anatomi.** Paragraf dengan id lokal dan tombol tautan di bawahnya. `resources/js/components/expandable-text.tsx:11–15,34–56`.
 - **Varian & semua keadaan.** Saat terlipat, `line-clamp-2` membatasi tampilan dan `scrollHeight > clientHeight` menentukan apakah tombol perlu muncul. `ResizeObserver` mengukur ulang ketika lebar berubah. Saat terbuka, tombol tetap ada untuk menutup kembali. Jeda baris ikut aturan spasi HTML biasa. **Tombol tidak boleh ikut menentukan lebar kolom** ([D-955](#keputusan--alasan)): kelas `w-0 min-w-full` memberinya lebar intrinsik nol tetapi tetap selebar kolom, dan `whitespace-normal` membuat labelnya membungkus bila kolom sempit (menimpa `whitespace-nowrap` dari gaya dasar). Tanpa itu, tombol yang muncul menaikkan lebar minimum kolom berlebar otomatis, teks menjadi muat dua baris, hasil ukur menjadi "tidak terpotong", tombol dibuang, kolom menyempit lagi, dan seterusnya sehingga baris tabel bergoyang setiap frame (terukur di lebar 768 sampai 1024). Tinggi sentuh dan cincin fokus tombol tidak berubah. `expandable-text.tsx:6–10,44–55`, `resources/js/components/ui/button.tsx`.
-- **Token.** Gunakan [Button](01-buttons-forms.md) varian `link` dan token fokusnya. Paragraf memakai `break-words`. `expandable-text.tsx:34–47`.
-- **Teks.** “Tampilkan selengkapnya” saat terlipat dan “Tampilkan lebih sedikit” saat terbuka. `expandable-text.tsx:50–52` dan [Teks UI](../05-ux-writing.md) §Kata baku tindakan.
-- **Aksesibilitas.** Teks lengkap tetap di DOM. Tombol memakai `aria-expanded` dan `aria-controls` yang menunjuk id paragraf. `expandable-text.tsx:34–52`.
+- **Token.** Gunakan [Button](01-buttons-forms.md) varian `link` dan token fokusnya. Paragraf memakai `break-words`. `expandable-text.tsx:36–49`.
+- **Teks.** “Tampilkan selengkapnya” saat terlipat dan “Tampilkan lebih sedikit” saat terbuka. `expandable-text.tsx:52–54` dan [Teks UI](../05-ux-writing.md) §Kata baku tindakan.
+- **Aksesibilitas.** Teks lengkap tetap di DOM. Tombol memakai `aria-expanded` dan `aria-controls` yang menunjuk id paragraf. `expandable-text.tsx:36–54`.
 - **Path kode.** `resources/js/components/expandable-text.tsx`.
 - **Test penjaga.** `resources/js/components/expandable-text.test.tsx:47–165` memeriksa pengukuran, buka-tutup, asosiasi ARIA, isi DOM, target sentuh dan fokus. Kestabilan tata letak hanya dapat dibuktikan di Browser (jsdom tidak punya lebar kolom): `tests/Browser/BranchManagementFlowTest.php`, test D-955 (posisi tombol ⋮ baris tetap selama 60 frame di 768, 800 dan 1024 untuk dua alamat tetap yang mendekati batas dua baris, lalu menu Ubah membuka sheet).
 
 ## Hal terbuka
 
 - [OQ-122](../../09-open-items.md#oq-122) — Kepala tabel bergulir bersama badan pada `ui/table.tsx:38–64,84–94`. Kepala yang menempel saat gulir vertikal dan jaraknya terhadap top bar menunggu keputusan.
-- [OQ-151](../../09-open-items.md#oq-151) — `ExpandableText` memakai spasi HTML biasa sehingga jeda baris pada teks asli tidak dipertahankan (`expandable-text.tsx:34–47`), Usulan mempertahankan jeda baris pada teks panjang menunggu keputusan. Pembungkusan tombol pada sel sempit sudah diterapkan oleh D-955.
+- [OQ-151](../../09-open-items.md#oq-151) — `ExpandableText` memakai spasi HTML biasa sehingga jeda baris pada teks asli tidak dipertahankan (`expandable-text.tsx:36–49`), Usulan mempertahankan jeda baris pada teks panjang menunggu keputusan. Pembungkusan tombol pada sel sempit sudah diterapkan oleh D-955.
 
 ## Keputusan & alasan
 
