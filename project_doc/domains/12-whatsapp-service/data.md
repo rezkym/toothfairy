@@ -36,6 +36,19 @@ Kolom bertipe waktu milik `otp_challenges` (`expires_at`, `verified_at`, `reset_
 
 Pembaca data: `app/Actions/Admin/ListWhatsappDeliveries.php` (daftar admin hanya baris `kind = otp`: terbaru dulu, `id` penentu akhir; nomor dari `destination_masked`, atau untuk baris lama dari `otp_challenges.phone` yang disamarkan) dan `WhatsappStatusData::failuresBySender()` (`WhatsappStatusData.php:19-30`): hitungan `failed` dan `connection_disconnected` per kolom `sender` untuk tabel nomor, semua `kind` (OTP dan pemberitahuan), `created_at` ≥ sekarang − 24 jam (batas tepat 24 jam ikut; `created_at` UTC, tidak bergantung zona cabang), satu query `GROUP BY sender`; pengirim tanpa catatan gagal bernilai 0 dan cabang yang belum diatur bernilai `null` ([spec.md](spec.md) §7). Daftar pengiriman di layar tetap hanya baris `kind = otp`. Job pengirim pemberitahuan menulis satu baris `kind = notification`, `delivery_state = failed` bila layanan menolak antrean ([09-notifications/backend.md](../09-notifications/backend.md) §6.3). Kaitan `request_id` → pendaftaran dan jenis perubahan ada di tabel `appointment_whatsapp_messages` milik [09-notifications/data.md](../09-notifications/data.md) §1.2; tabel itu tidak ikut masa simpan di bawah (D-851).
 
+### A. Keadaan sekarang: `whatsapp_connection_alerts`
+
+Tabel Laravel ini menyimpan keadaan teknis sementara, tanpa data medis atau riwayat. Migrasi `2026_12_19_600000_create_whatsapp_connection_alerts_table.php`, model `WhatsappConnectionAlert`. Action `CheckWhatsappConnections` membuat, memperbarui dan menghapus baris.
+
+| Kolom | Tipe | Makna |
+|---|---|---|
+| `id` | bigint unsigned, PK | ID kejadian |
+| `session_key` | varchar(32), unik | `main` atau `branch:<id>` |
+| `problem_since` | timestamp wajib | Pemeriksaan pertama yang melihat gangguan, UTC |
+| `alerted_at` | timestamp nullable | Waktu peringatan, UTC |
+| `recipient_ids` | JSON nullable | Daftar ID penerima peringatan untuk pemulihan |
+| `created_at`, `updated_at` | timestamp nullable | Waktu pencatatan dan perubahan |
+
 ### A. Keadaan sekarang: masa simpan catatan pengiriman
 
 **Masa simpan.** Baris pengaturan masa simpan "Pengiriman WhatsApp" (kunci peta `whatsapp-deliveries` pada `audit_retention`; bawaan satu tahun, pilihan sama dengan masa simpan audit, bukan kelompok terkunci) berlaku untuk tabel ini. Perintah `app:clean-whatsapp-delivery-attempts` (harian 03:00 zona klinik, [backend.md](backend.md) §6.A) menghapus baris, jenis `otp` maupun `notification`, yang `created_at`-nya lebih tua dari N × 365 hari; baris tepat di batas umur dipertahankan, dan Selamanya tidak menghapus apa pun. Catatan pengiriman bukan data medis. Aturan pengaturannya dimiliki [11-admin-settings](../11-admin-settings/spec.md) dan [10-reports-audit/spec.md](../10-reports-audit/spec.md) §4.4.
@@ -84,6 +97,8 @@ Tidak ada FK; isi database ini hanya pesan aktif, jejak idempotensi, status lapo
 
 ## 2. Invarian
 
+- Maksimal satu kejadian terbuka per sesi. `alerted_at` dan `recipient_ids` kosong sampai peringatan dibuat, lalu diisi bersama. Hapus baris saat pulih atau sesi hilang dari pembacaan sah ([spec.md](spec.md) §4.15).
+
 **A. Keadaan sekarang**
 - Unik `(request_id, attempt_number)`: dua percobaan dengan nomor sama untuk `request_id` yang sama ditolak; `request_id` sama dengan `attempt_number` berbeda boleh.
 - `request_id` dibuat sekali per permintaan OTP yang lolos cek awal (UUID, `app/Http/Controllers/Auth/OtpPasswordResetController.php:73`), diteruskan ke antrean layanan, dan sama untuk semua percobaan kirim pesan itu; laporan `message.final` membawa nilai yang sama.
@@ -108,6 +123,8 @@ Tidak ada FK; isi database ini hanya pesan aktif, jejak idempotensi, status lapo
 
 ## 3. Transaksi & locking
 
+- Setelah pembacaan berhasil, `CheckWhatsappConnections` mengunci baris gangguan dengan `lockForUpdate` dalam satu transaksi. Lonceng dikirim melalui `DB::afterCommit` setelah pencatatan peringatan atau penghapusan kejadian yang pulih.
+
 **A. Keadaan sekarang**
 - Penerima laporan menulis satu baris dengan satu upsert (`INSERT … ON DUPLICATE KEY UPDATE` yang tidak mengubah apa pun) pada indeks unik (`request_id`, nomor percobaan), tanpa transaksi khusus; pola yang sama dengan [03-data-model.md](../../03-data-model.md) §5. Sisipan biasa yang ditangkap galat duplikatnya tidak dipakai: dua laporan serentak yang tertahan di kunci yang sama dapat saling mengunci (deadlock). Tes balapan: `tests/Concurrency/ParallelWhatsappEventTest.php`.
 - `lockForUpdate` pada tantangan OTP (permintaan dan verifikasi) dimiliki [01-auth-account/data.md](../01-auth-account/data.md) §3. Tes balapan verifikasi OTP ada di `tests/Concurrency/ParallelOtpVerificationTest.php` (pemilik [01-auth-account/tests.md](../01-auth-account/tests.md)).
@@ -122,6 +139,8 @@ Tidak ada FK; isi database ini hanya pesan aktif, jejak idempotensi, status lapo
 - `failWaiting(sender, nowMs)`: dalam satu transaksi `READ COMMITTED` yang lebih dulu mengunci baris `sender_slots` nomor itu (sama seperti `enqueue` dan `claimNext`), semua baris `queued` nomor itu dibaca `FOR UPDATE` urut `id` lalu diubah dalam satu `UPDATE` menjadi `failed`, `error_code` `session_deleted`, `body` null, `final_at` = sekarang. Hasilnya daftar pesan yang ditutup (tanpa isi) untuk log per pesan. Baris `attempted` dan baris nomor lain tidak berubah (`failWaitingLocked` di `whatsapp-service/src/message-store.ts`).
 
 ## 4. ERD mermaid domain
+
+`whatsapp_connection_alerts` berdiri sendiri tanpa foreign key.
 
 **A. Keadaan sekarang**
 ```mermaid

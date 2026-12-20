@@ -26,7 +26,7 @@ Semua rute service, termasuk `GET`, memakai tanda tangan HMAC yang mengikat meto
 | `GET /internal/sessions/{key}/pairing-qr` | ada di kode; dipanggil aplikasi untuk `main` dan `branch:<id>` | QR satu sesi |
 | `POST /internal/sessions/{key}/reset` | ada di kode; dipanggil aplikasi untuk `main` dan `branch:<id>` (juga membuat sesi cabang baru) | reset satu sesi |
 | `DELETE /internal/sessions/{key}` | ada di kode; dipanggil aplikasi untuk `main` dan `branch:<id>` | hapus satu sesi |
-| `POST /internal/whatsapp/events` (pada Laravel) | ada di kode untuk `message.final` (service mengirim, aplikasi menerima); `session.state` rancangan | laporan service ke Laravel |
+| `POST /internal/whatsapp/events` (pada Laravel) | ada di kode untuk `message.final` (service mengirim, aplikasi menerima); `session.state` tidak dipakai | laporan service ke Laravel |
 
 Nama final rute yang masih rancangan `[VERIFIKASI saat tiket]`. Aplikasi mengirim OTP lewat `POST /internal/messages` dan mengelola nomor utama dan nomor cabang lewat rute sesi `main` dan `branch:<id>`.
 
@@ -124,7 +124,7 @@ Aturan tanda tangan, batas body, dan `no-store` sama dengan §1 A.
 **Pertentangan yang belum diselesaikan:** isi pesan dikosongkan begitu pesan final ([data.md](data.md)), sedangkan kirim ulang membutuhkan isinya. Jalan keluarnya belum diputuskan.
 
 **Service ke Laravel** (`POST /internal/whatsapp/events`; HMAC sama; hanya terjangkau jaringan internal):
-- `session.state` `{ key, connection, since }`; dikerjakan bersama peringatan sambungan.
+- `session.state` tidak dipakai. Laravel membaca status sesi setiap menit (§6.A).
 
 `accepted_by_client` bukan bukti pesan dibaca.
 
@@ -227,8 +227,8 @@ API Baileys yang dipakai: `makeWASocket`, `useMultiFileAuthState`, `DisconnectRe
 ### B. Rancangan disetujui
 
 Tindakan baru (nama kelas `[VERIFIKASI saat tiket]`):
-- sisi Laravel: enqueue pesan ke service; baca status semua sesi; baca antrean; kirim sekarang; kirim ulang; hapus sesi; reset sesi per kunci; penerima laporan `session.state`;
-- sisi service: rute `retry` dan laporan `session.state`. Rute antrean, rute sesi, banyak sesi, antrean, database, idempotensi `request_id`, jeda per nomor, OTP didahulukan, dan coba ulang sudah ada di kode service.
+- sisi Laravel: enqueue pesan ke service; baca antrean; kirim sekarang; kirim ulang; hapus sesi; reset sesi per kunci;
+- sisi service: rute `retry`. Rute antrean, rute sesi, banyak sesi, antrean, database, idempotensi `request_id`, jeda per nomor, OTP didahulukan, dan coba ulang sudah ada di kode service.
 
 ## 4. Policy & otorisasi
 
@@ -320,7 +320,7 @@ Pesan memuat nama klinik dari `config('app.name')`, kode, dan masa berlaku dari 
 - Action membaca masa simpan dari kunci `whatsapp-deliveries` pada `audit_retention` lewat `AuditRetention` (bawaan 1 tahun; Selamanya = tidak menjalankan query hapus sama sekali) dan menghapus baris `whatsapp_delivery_attempts` yang `created_at`-nya lebih tua dari N × 365 hari (jenis `otp` dan `notification` sama-sama; baris tepat di batas dipertahankan). Tanpa transaksi dan tanpa potongan. Tabel lain (`activity_log`, `otp_challenges`, `notifications`, `system_settings`) tidak disentuh, dan `CleanAuditLogs`/`activitylog:clean` tidak berubah.
 - Jadwal: harian 03:00 zona klinik (`config('clinic.timezone')`), terpisah dari `activitylog:clean`, tanpa mutex tambahan (`routes/console.php:19–20`). Penghapusan hanya terjadi di sini, bukan saat Superadmin mengubah masa simpan ([11-admin-settings/spec.md](../11-admin-settings/spec.md) §4.B.3).
 
-**Notification dan Scheduler:** tidak ada kelas Notification WhatsApp dan tidak ada jadwal pemeriksaan status WhatsApp (`routes/console.php:14–20` memuat jadwal sesi, pembatalan, tanda Terlambat, pembersihan audit, dan pembersihan catatan pengiriman WhatsApp). Arsitektur scheduler: [02-architecture.md](../../02-architecture.md) §Scheduler.
+**Pemeriksaan sambungan.** `app:check-whatsapp-connections` (`CheckWhatsappConnectionsCommand`) menjalankan `CheckWhatsappConnections` tiap menit tanpa tumpang tindih (`routes/console.php:22`). Action membaca `WhatsappServiceClient::sessions()` sekali lalu memproses kejadian menurut [spec.md](spec.md) §4.15 dan [data.md](data.md) §3. Jika `WhatsappServiceUnavailable`, command mencatat satu peringatan berisi kode galat saja, menampilkan satu baris keterangan, lalu keluar dengan kode 1 tanpa mengubah kejadian. Kelas dan teks lonceng mengikuti [09-notifications](../09-notifications/backend.md) §6.4.
 
 **Pengirim antrean service** (`whatsapp-service/src/message-dispatcher.ts`; dinyalakan oleh `main()` di `server.ts` bersama pool database; diisi lewat `POST /internal/messages`; aplikasi memanggil rute itu untuk OTP lupa sandi)
 - `start()`: menyiapkan skema (`prepare` = `ensureSchema` lalu `failInterrupted`) dan menutup pesan `attempted` lama (`send_interrupted`) sampai berhasil, lalu memeriksa antrean tiap 1 dtk; `wake()` memeriksa segera. Satu nomor memproses satu pesan pada satu waktu; nomor berbeda berjalan bersamaan. Koneksi per pengirim diambil dari registry (`registry.get(sender)`). Pengirim tanpa sesi (`null`): semua pesan `queued`-nya ditutup `store.failWaiting` menjadi `failed` `session_deleted` dengan isi kosong, satu log `message_attempt` (`warn`) per pesan; kiriman yang gagal atau terlambat setelah sesinya hilang langsung `failed` `session_deleted` tanpa kembali ke `queued` (`message-dispatcher.ts:233-250,316-363,387-391,412-419`).
@@ -340,8 +340,6 @@ Pesan memuat nama klinik dari `config('app.name')`, kode, dan masa berlaku dari 
 
 - **Coba ulang pengiriman** dikendalikan service. OTP sudah mengikuti [spec.md](spec.md) §4.11. Aturan pemberitahuan ada di §4.12 dan dipakai aplikasi untuk perubahan pendaftaran (`SendAppointmentWhatsapp`); jadwal mundur belum.
 - **Idempotensi:** satu `request_id` per (perubahan × nomor tujuan) untuk pemberitahuan.
-- **Laporan ke Laravel:** laporan `session.state` (penerima `message.final` sudah ada, §1 A).
-- **Scheduler Laravel tiap menit:** membaca status semua sesi (atau memakai `session.state`); bermasalah lebih dari 3 menit berturut-turut menghasilkan satu lonceng per kejadian, pulih menghasilkan satu lonceng. Penerima: nomor utama untuk semua Superadmin; nomor cabang untuk Admin cabang itu dan semua Superadmin. Isi dan kelas Notification dimiliki [09-notifications](../09-notifications/backend.md).
 - **Pemberitahuan jadwal mundur** ([09-notifications/spec.md](../09-notifications/spec.md) §4.11) dikirim sebagai `kind=notification` lewat `POST /internal/messages` yang sama; service tidak membedakannya dari pemberitahuan lain, jadi tidak ada rute atau kolom baru di service.
 
 ## 7. Kode galat & pesan
@@ -511,6 +509,7 @@ Arsip sesi versi lama (`storage/auth-logged-out-<waktu>/`, di luar `storage/auth
 | `app/Actions/Otp/` | `RequestPasswordResetOtp`, `CheckPasswordResetOtpDelivery`, `VerifyPasswordResetOtp`, `ResetPasswordWithToken` (dimiliki [01-auth-account](../01-auth-account/backend.md)) |
 | `app/Actions/Admin/ResetWhatsappPairing.php`, `ConnectWhatsappBranch.php`, `DeleteWhatsappSession.php`, `AuditWhatsappSession.php`, `ListWhatsappDeliveries.php` | aksi halaman admin |
 | `app/Actions/Whatsapp/CleanWhatsappDeliveryAttempts.php`, `app/Console/Commands/CleanWhatsappDeliveryAttemptsCommand.php`, `routes/console.php:19–20` | pembersihan harian catatan pengiriman menurut masa simpan (§6.A) |
+| `app/Actions/Whatsapp/CheckWhatsappConnections.php`, `app/Console/Commands/CheckWhatsappConnectionsCommand.php`, `app/Models/WhatsappConnectionAlert.php`, `routes/console.php:22` | Pemeriksaan sambungan dan kejadian terbuka (§6.A) |
 | `app/Http/Middleware/VerifyWhatsappServiceSignature.php`, `app/Support/WhatsappSignature.php` | pemeriksa dan penghitung tanda tangan laporan |
 | `app/Http/Controllers/Internal/WhatsappEventController.php`, `app/Http/Requests/Internal/StoreWhatsappEventRequest.php`, `app/Actions/Whatsapp/RecordWhatsappFinalResult.php`, `routes/internal.php` | penerima laporan `message.final` |
 | `app/Http/Controllers/Admin/WhatsappConnectionController.php`, `app/Http/Requests/Admin/{ShowWhatsappConnectionRequest,ManageWhatsappSessionRequest}.php`, `app/Policies/WhatsappConnectionPolicy.php` | halaman `admin/whatsapp` dan aksi per sesi ([11-admin-settings](../11-admin-settings/backend.md)) |

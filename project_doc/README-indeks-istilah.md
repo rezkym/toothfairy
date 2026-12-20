@@ -239,6 +239,7 @@ Jumlah baris: 310.
 | Penugasan (assignment) | istilah | [02-access-organization/spec 6.1 Istilah](domains/02-access-organization/spec.md#61-istilah) |
 | Penyusun pesan WhatsApp | istilah | [09-notifications/spec 6. Istilah & enum](domains/09-notifications/spec.md#6-istilah--enum) |
 | Perdarahan, Plak, Pus, Karang gigi | istilah | [07-odontogram/spec 6.8 Istilah periodontal](domains/07-odontogram/spec.md#68-istilah-periodontal) |
+| Peringatan sambungan WhatsApp | istilah | [12-whatsapp-service/spec 4.15 Pemantauan dan peringatan](domains/12-whatsapp-service/spec.md#415-pemantauan-dan-peringatan) |
 | Periode (`period`) | istilah | [10-reports-audit/spec 6.2 Istilah](domains/10-reports-audit/spec.md#62-istilah) |
 | `PeriodontalSite` | enum | [07-odontogram/spec 6.5 Situs periodontal](domains/07-odontogram/spec.md#65-situs-periodontal--periodontalsite-appenumsperiodontalsitephp) |
 | `permanent` | nilai `Dentition` | [07-odontogram/spec 6.6 Jenis gigi](domains/07-odontogram/spec.md#66-jenis-gigi--dentition-appenumsdentitionphp) |

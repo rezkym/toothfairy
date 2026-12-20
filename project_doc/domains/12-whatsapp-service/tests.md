@@ -165,6 +165,10 @@ Pengujian Antrean pesan mengikuti §3.B dan [ui.md](ui.md) §6.
 **Tes balapan verifikasi OTP (sudah ada)**
 - Dua verifikasi serentak diuji di `tests/Concurrency/ParallelOtpVerificationTest.php` (anak: `tests/Support/attempt-otp-verification.php`). Kuncinya ada di `app/Actions/Otp/VerifyPasswordResetOtp.php:26,31-38`. Isi tes dan pemiliknya: [01-auth-account/tests.md](../01-auth-account/tests.md) (urutan: [spec.md](spec.md) §8 butir 1). Daftar berkas Concurrency lain: [06-testing.md](../../06-testing.md) §Concurrency.
 
+**Peringatan sambungan (butir 12)**
+
+Di `tests/Feature/Notifications/Whatsapp/`, `WhatsappConnectionAlertTest.php`, `WhatsappConnectionAlertLinkTest.php`, `WhatsappConnectionAlertSchemaTest.php` menguji batas tiga menit, satu lonceng per kejadian dan saat pulih, penerima, privasi, zona waktu, gangguan layanan, sesi hilang, jadwal, audit, tautan dan skema.
+
 ### B. Rancangan disetujui: test yang diharapkan tiket (belum ada)
 
 Urutan mengikuti [spec.md](spec.md) §8. Harapan diambil dari rancangan yang disetujui, bukan dari kode. Test tidak ditulis seolah sudah ada.
@@ -174,7 +178,7 @@ Urutan mengikuti [spec.md](spec.md) §8. Harapan diambil dari rancangan yang dis
 | 1. Tes balapan OTP | sudah ada, pemilik [01-auth-account/tests.md](../01-auth-account/tests.md) |
 | 2. Database dan antrean service | sudah ada, lihat bagian A "Antrean service" |
 | 3. Multi-sesi | sudah ada, lihat bagian A "Banyak sesi" |
-| 4. Kontrak endpoint dan callback | sisi service sudah ada, lihat bagian A "Rute antrean, rute sesi, dan laporan hasil" dan tabel tanda tangan di §2 (bentuk dengan metode dan jalur); Laravel menerima `message.final` sudah ada, lihat bagian A "Penerima laporan"; belum ada: `retry`, `session.state` |
+| 4. Kontrak endpoint dan callback | sisi service sudah ada, lihat bagian A "Rute antrean, rute sesi, dan laporan hasil" dan tabel tanda tangan di §2 (bentuk dengan metode dan jalur); Laravel menerima `message.final` sudah ada, lihat bagian A "Penerima laporan"; belum ada: `retry`. `session.state` tidak dipakai |
 | 5. Catatan pengiriman diperluas | sudah ada, lihat bagian A "Skema" dan "Penerima laporan" |
 | 6. Alur OTP baru | sudah ada (pemilik [01-auth-account/tests.md](../01-auth-account/tests.md)): limiter bertahap 30, 60, 120 dtk dan 5 per jam, anti-enumerasi permintaan awal, kontak bantuan saat cek awal gagal, hasil kirim lewat antrean dan rute cek, anti-enumerasi hasil kirim (dataset nomor terdaftar dan tidak, antrean siap dan tidak), teks gagal dan kontak bantuan pada hasil kirim, permintaan serentak (`tests/Concurrency/ParallelOtpRequestTest.php`), Vitest dan Browser untuk halaman |
 | 7. Pemakaian Kontak bantuan dan nomor kontak cabang di pesan | tampil dan kosong; pengaturan, kolom, dan hak isi sudah diuji di 11 dan 02 |
@@ -182,7 +186,6 @@ Urutan mengikuti [spec.md](spec.md) §8. Harapan diambil dari rancangan yang dis
 | 9. Teks pesan dan petunjuk kolom Alasan | diuji di [09-notifications/tests.md](../09-notifications/tests.md) (urutan: [spec.md](spec.md) §8 butir 9) |
 | 10. Tabel WhatsApp dan hak Admin cabang | Akses, lingkup, audit, aksi dan tampilan diuji di §1 dan §2.A. `UserAccessManagementTest.php` memastikan Admin cabang hanya menerima nomor cabangnya, tanpa izin `whatsapp.manage`, pengiriman atau filter OTP. |
 | 11. Antrean pesan | hitung mundur; "Kirim sekarang" tetap lewat jeda minimal; "Kirim ulang"; Admin cabang tanpa OTP; audit |
-| 12. Peringatan sambungan | ambang 3 menit; satu lonceng per kejadian dan satu saat pulih; penerima (nomor utama ke Superadmin; nomor cabang ke Admin cabang itu dan Superadmin) |
 | 13. Masa simpan | baris "Pengiriman WhatsApp", bawaan satu tahun, pembersihan jadwal 03:00: sudah ada, lihat bagian A "Pembersihan catatan pengiriman" |
 | 14. Setup | `app:whatsapp-setup` dan contoh `.env` untuk variabel database service |
 

@@ -112,12 +112,12 @@ Berkas yang diabaikan Git (`.gitignore`): `.env`, `.env.backup`, `.env.productio
 |---|---|---|
 | Server, queue, log, Vite, scheduler | `composer run dev` (menjalankan `php artisan dev`, `composer.json:59–62`) | `php artisan dev:list` menampilkan lima proses: `scheduler`, `server`, `queue`, `logs`, `vite` |
 | Queue | di `composer run dev`: `php artisan queue:listen --queue=default --tries=1 --timeout=0` (`AppServiceProvider.php:66`). Manual: `php artisan queue:work --queue=default` | OTP masuk ke antrean service WhatsApp |
-| Scheduler | di `composer run dev`: `php artisan schedule:work` (`AppServiceProvider.php:64`) | daftar tugas dan jamnya ada di `routes/console.php:14–20`; penjelasan di [02-architecture.md](02-architecture.md) §Scheduler |
+| Scheduler | di `composer run dev`: `php artisan schedule:work` (`AppServiceProvider.php:64`) | daftar tugas dan jamnya ada di `routes/console.php:14–22`; penjelasan di [02-architecture.md](02-architecture.md) §Scheduler |
 | Log langsung | proses `logs` (Pail) | hanya bila ekstensi `pcntl` dan Pail tersedia |
 | WhatsApp | `npm --prefix whatsapp-service run start` | dinyalakan manual di terminal kedua; tidak ikut `composer run dev` |
 | MySQL | `docker compose up -d` | lihat "Database lokal" |
 
-Tugas terjadwal di `routes/console.php`: generator sesi harian `01:00` (zona aplikasi UTC), pembatalan pendaftaran yang belum diputuskan tiap menit, penanda terlambat tiap menit (`routes/console.php:16`; rumus batasnya milik [domains/05-queue/spec.md](domains/05-queue/spec.md)), `activitylog:clean --force` harian `03:00` menurut zona klinik (`config/clinic.php:12`), dan `app:clean-whatsapp-delivery-attempts` harian `03:00` menurut zona klinik yang sama (`routes/console.php:19–20`; pembersihan catatan pengiriman WhatsApp menurut masa simpannya, [domains/12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) §6.A). Command contoh `inspire` (`routes/console.php:10–12`) masih terdaftar.
+Tugas terjadwal di `routes/console.php`: generator sesi harian `01:00` (zona aplikasi UTC), pembatalan pendaftaran yang belum diputuskan tiap menit, penanda terlambat tiap menit (`routes/console.php:16`; rumus batasnya milik [domains/05-queue/spec.md](domains/05-queue/spec.md)), `activitylog:clean --force` harian `03:00` menurut zona klinik (`config/clinic.php:12`), dan `app:clean-whatsapp-delivery-attempts` harian `03:00` menurut zona klinik yang sama (`routes/console.php:19–20`; pembersihan catatan pengiriman WhatsApp menurut masa simpannya, [domains/12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) §6.A). `app:check-whatsapp-connections` berjalan tiap menit (`routes/console.php:22`, [12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) §6). Command contoh `inspire` (`routes/console.php:10–12`) masih terdaftar.
 
 ### Database lokal
 

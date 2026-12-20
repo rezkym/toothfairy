@@ -164,7 +164,7 @@ Teks baku umum (tombol, tanggal, dan sebagainya): [design/05-ux-writing.md](../.
 | Galat | `Gagal memuat notifikasi.` dan tombol `Coba lagi` | `notification-bell.tsx:279,289` |
 | Teks tersembunyi saat memuat | `Memuat notifikasi` | `notification-bell.tsx:270` |
 
-**Kalimat isi notifikasi** (kolom `message`): 14 kelas, teks lengkap dan berkas bahasanya di [backend.md](backend.md) §6.2. Judul baris selalu nama pasien bila ada, agar anggota keluarga tidak tertukar.
+**Kalimat isi notifikasi** (kolom `message`): 16 kelas, teks lengkap dan berkas bahasanya di [backend.md](backend.md) §6.2. Judul baris selalu nama pasien bila ada, agar anggota keluarga tidak tertukar.
 
 **Pop-up Kirim WhatsApp di layar petugas (D-847; kata ditetapkan mandor)**
 
@@ -183,17 +183,21 @@ Teks baku umum (tombol, tanggal, dan sebagainya): [design/05-ux-writing.md](../.
 | Dialog ubah jam sesi | Judul `Beri tahu {N} pasien tentang perubahan jam sesi?`, label `Alasan (opsional)`, tombol `Kembali` / `Simpan perubahan` | `whatsapp-send-dialog.tsx:55-60` |
 | Dialog batalkan sesi (D-857) | Judul `Beri tahu {N} pasien tentang pembatalan sesi?`, label `Alasan (opsional)`, tombol `Kembali` / `Simpan perubahan` | `whatsapp-send-dialog.tsx:55-62` |
 
-**Teks pemberitahuan WhatsApp dan petunjuk** (petunjuk Alasan dan lonceng gagal kirim sudah ada di kode; lonceng sambungan dan pop-up jadwal mundur belum)
+**Teks pemberitahuan WhatsApp dan petunjuk**
+
+`:jam` adalah awal gangguan dalam format `HH.mm` dan singkatan zona, misalnya `10.02 WIB`. Gunakan zona klinik untuk nomor utama dan zona cabang untuk `:cabang` (nama cabang apa adanya).
 
 | Tempat | Teks |
 |---|---|
 | Petunjuk di bawah kolom Alasan, hanya bila pesan WhatsApp akan dikirim (D-845; `whatsapp-send-choice.tsx:47`) | "Alasan ini ikut dikirim ke WhatsApp pasien. Jangan tulis keluhan atau hal medis." |
 | Lonceng gagal kirim | "Pesan WhatsApp ke :nama gagal terkirim. Silakan hubungi pasien." |
-| Lonceng sambungan bermasalah | "WhatsApp <nomor utama / Cabang X> terputus sejak <jam>. <Kode OTP / Pemberitahuan cabang> tidak terkirim. Buka halaman WhatsApp." |
-| Lonceng sambungan pulih | "WhatsApp <nomor utama / Cabang X> tersambung kembali." |
+| Gangguan nomor utama | "WhatsApp nomor utama terputus sejak :jam. Kode OTP tidak terkirim. Buka halaman WhatsApp." |
+| Gangguan nomor cabang | "WhatsApp :cabang terputus sejak :jam. Pemberitahuan cabang tidak terkirim. Buka halaman WhatsApp." |
+| Nomor utama pulih | "WhatsApp nomor utama tersambung kembali." |
+| Nomor cabang pulih | "WhatsApp :cabang tersambung kembali." |
 | Pop-up jadwal mundur | "Kirim pemberitahuan ke N pasien yang belum dilayani?" |
 
-Isi pesan WhatsApp ke pasien (pola dan contoh): [backend.md](backend.md) §7.2. Lonceng sambungan dan pop-up jadwal mundur dikerjakan paket lain.
+Isi pesan WhatsApp ke pasien (pola dan contoh): [backend.md](backend.md) §7.2. Pop-up jadwal mundur dikerjakan paket lain.
 
 ## 5. Keadaan
 
