@@ -146,6 +146,28 @@ it('hanya Superadmin untuk utama', function () {
     assertAlertRecipients($this->superIds);
 });
 
+it('OPS-04 mencatat gangguan dan pemulihan tanpa penerima', function () {
+    foreach (['superadmin', 'admin'] as $role) {
+        foreach (User::role($role)->get() as $user) {
+            $user->removeRole($role);
+        }
+    }
+
+    checkAlertAt('02:00', ['main' => 'disconnected']);
+    checkAlertAt('05:01', ['main' => 'disconnected']);
+    $this->assertDatabaseHas('whatsapp_connection_alerts', [
+        'session_key' => 'main',
+        'alerted_at' => '2026-12-21 03:05:01',
+    ]);
+    $recipientIds = $this->alerts->where('session_key', 'main')->value('recipient_ids');
+    expect(json_decode($recipientIds, true, flags: JSON_THROW_ON_ERROR))->toBe([]);
+    $this->assertDatabaseCount('notifications', 0);
+
+    checkAlertAt('20:00', ['main' => 'connected']);
+    $this->assertDatabaseMissing('whatsapp_connection_alerts', ['session_key' => 'main']);
+    $this->assertDatabaseCount('notifications', 0);
+});
+
 it('hanya pengelola Padang dan Superadmin', function () {
     checkAlertAt('02:00');
     checkAlertAt('05:01');
@@ -270,6 +292,7 @@ it('jadwal tiap menit tanpa tumpang tindih', function () {
     $events = collect(Schedule::events())->filter(fn ($event): bool => str_contains($event->command ?? '', ALERT_COMMAND));
     expect($events)->toHaveCount(1);
     expect($events->first()->expression)->toBe('* * * * *')->and($events->first()->withoutOverlapping)->toBeTrue();
+    expect($events->first()->expiresAt)->toBe(5);
 });
 
 it('tanpa audit', function () {
