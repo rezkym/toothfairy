@@ -175,6 +175,6 @@ it('D-902: tolak akses tanpa efek samping', function (string $role) {
     }
     Http::assertNothingSent();
     Queue::assertNothingPushed();
-    $this->assertDatabaseCount('activity_log',0);
-    $this->assertDatabaseCount('appointment_whatsapp_messages',1);
+    $this->assertDatabaseCount('activity_log', 0);
+    $this->assertDatabaseCount('appointment_whatsapp_messages', 1);
 })->with(['guest', 'doctor', 'assistant', 'patient', 'admin', 'foreign', 'unknown', 'invalid', 'otp']);

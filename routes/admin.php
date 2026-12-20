@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\ToothConditionController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserPasswordResetController;
 use App\Http\Controllers\Admin\WhatsappConnectionController;
+use App\Http\Controllers\Admin\WhatsappQueueController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
@@ -69,4 +70,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::post('whatsapp/branches/{branch}/connect', [WhatsappConnectionController::class, 'connect'])->name('whatsapp.branches.connect');
     Route::post('whatsapp/branches/{branch}/reset', [WhatsappConnectionController::class, 'reset'])->name('whatsapp.branches.reset');
     Route::delete('whatsapp/branches/{branch}', [WhatsappConnectionController::class, 'destroy'])->name('whatsapp.branches.destroy');
+    Route::get('whatsapp/queue', [WhatsappQueueController::class, 'show'])->name('whatsapp.queue');
+    Route::post('whatsapp/queue/{message:request_id}/send-now', [WhatsappQueueController::class, 'sendNow'])->name('whatsapp.queue.send-now');
+    Route::post('whatsapp/queue/{message:request_id}/resend', [WhatsappQueueController::class, 'resend'])->name('whatsapp.queue.resend');
 });
