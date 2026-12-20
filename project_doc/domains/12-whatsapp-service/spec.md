@@ -8,8 +8,8 @@
 | Baca bersama | [backend.md](backend.md), [data.md](data.md), [ui.md](ui.md), [tests.md](tests.md), [01-auth-account/spec.md](../01-auth-account/spec.md), [09-notifications/spec.md](../09-notifications/spec.md), [11-admin-settings/spec.md](../11-admin-settings/spec.md), [10-reports-audit/spec.md](../10-reports-audit/spec.md), [02-architecture.md](../../02-architecture.md), [04-security-privacy.md](../../04-security-privacy.md), [09-open-items.md](../../09-open-items.md) |
 
 Cara membaca berkas domain ini: setiap berkas memisahkan dua hal, dan tiap bagian menyebut sendiri keadaan kodenya.
-- **A. Keadaan sekarang (kode):** keadaan kode sekarang, dengan `path:baris`. Aplikasi memakai antrean service untuk OTP dan rute sesi untuk status, QR, dan pairing ulang nomor utama.
-- **B. Rancangan disetujui user:** aturan yang sudah **disetujui user**, bukan usulan; sebagian sudah ada di kode service dan teruji, sebagian belum. Sudah di kode service dan teruji: banyak sesi (§4.10), database dan antrean service (§4.11 sampai §4.13), rute antrean dan rute sesi, laporan `message.final` (§4.14), dan tanda tangan yang mengikat metode dan jalur (§4.1). Penerima laporan `message.final` di Laravel sudah ada di kode dan teruji (§4.14). Belum di kode: pemberitahuan WhatsApp dari aplikasi, halaman baru, rute `retry`, laporan `session.state`, dan peringatan sambungan. Pekerjaan kode yang tersisa terpisah (urutan di §8). Yang masih terbuka ditandai `[VERIFIKASI saat tiket]`.
+- **A. Keadaan sekarang (kode):** keadaan kode sekarang, dengan `path:baris`. Aplikasi memakai antrean service untuk OTP dan rute sesi untuk status semua sesi, QR, sambung ulang, hubungkan, dan hapus sesi nomor utama dan nomor cabang; hak per nomor dan baris tabel nomor berlaku di server dan layar.
+- **B. Rancangan disetujui user:** aturan yang sudah **disetujui user**, bukan usulan; sebagian sudah ada di kode service dan teruji, sebagian belum. Sudah di kode service dan teruji: banyak sesi (§4.10), database dan antrean service (§4.11 sampai §4.13), rute antrean dan rute sesi, laporan `message.final` (§4.14), dan tanda tangan yang mengikat metode dan jalur (§4.1). Penerima laporan `message.final` di Laravel sudah ada di kode dan teruji (§4.14). Belum di kode: pemberitahuan WhatsApp dari aplikasi, halaman Antrean pesan, rute `retry`, laporan `session.state`, dan peringatan sambungan. Pekerjaan kode yang tersisa terpisah (urutan di §8). Yang masih terbuka ditandai `[VERIFIKASI saat tiket]`.
 
 Jangan membaca bagian yang berstatus "belum di kode" seolah kodenya sudah ada.
 
@@ -27,7 +27,7 @@ Jangan membaca bagian yang berstatus "belum di kode" seolah kodenya sudah ada.
 | Alur Lupa sandi (tantangan, verifikasi, limiter permintaan, teks netral, teks pasien) | [01-auth-account](../01-auth-account/spec.md) |
 | Aturan penerima pemberitahuan (pasien tanpa akun, diri sendiri, anggota keluarga, nomor sama dikirim sekali) | [01-auth-account](../01-auth-account/spec.md) |
 | Isi, teks per jenis, pop-up petugas, lonceng, notifikasi website (LIVE-01..LIVE-07), polling | [09-notifications](../09-notifications/spec.md) |
-| Halaman `admin/whatsapp` (status, QR, pairing ulang), izin `whatsapp.manage`, pengaturan "Kontak bantuan" dan masa simpan | [11-admin-settings](../11-admin-settings/spec.md) |
+| Pengaturan “Kontak bantuan”, masa simpan dan tabel pengiriman OTP | [Pengaturan admin](../11-admin-settings/spec.md) |
 | Audit log kelompok `whatsapp`, pembersihan | [10-reports-audit](../10-reports-audit/spec.md) |
 | Kolom "Nomor kontak cabang" | [02-access-organization/data.md](../02-access-organization/data.md) |
 | `otp_challenges` | [01-auth-account/data.md](../01-auth-account/data.md) |
@@ -49,9 +49,9 @@ whatsapp-service -(callback HMAC: hasil akhir, status sambungan)-> Laravel
 
 ## 2. Peran yang terlibat
 
-**Keadaan sekarang:** hak `whatsapp.manage` dipegang role Superadmin (`database/seeders/RoleAndPermissionSeeder.php:39`); rute `admin/whatsapp` dijaga FormRequest dengan ability `manage-whatsapp` (role `superadmin` dan izin `whatsapp.manage`). Pasien hanya menerima OTP dan tidak berinteraksi dengan service. Model hak akses milik [02-access-organization](../02-access-organization/spec.md).
+**Keadaan sekarang:** hak `whatsapp.manage` dipegang role Superadmin (`database/seeders/RoleAndPermissionSeeder.php:39`). Tiga baris pertama tabel di bawah (lihat tabel, nomor utama, nomor cabang) ditegakkan di server oleh `WhatsappConnectionPolicy` lewat tiga ability (`view-whatsapp`, `manage-whatsapp-main`, `manage-whatsapp-branch`) yang dipanggil FormRequest: Superadmin (role `superadmin` dan izin `whatsapp.manage`) semua nomor; Admin cabang (role `admin`, izin `branches.manage`, dan cabang yang ia pegang) hanya nomor cabangnya; nomor utama bagi Admin cabang 403; cabang lain atau yang tidak ada 404; peran lain dan Admin tanpa cabang 403; setiap penolakan tanpa menghubungi service. Role Admin tidak memegang `whatsapp.manage`. Pasien hanya menerima OTP dan tidak berinteraksi dengan service. Model hak akses milik [02-access-organization](../02-access-organization/spec.md).
 
-**Rancangan disetujui:** hak per nomor.
+**Rancangan disetujui:** hak per nomor (tiga baris pertama sudah berlaku di server; baris antrean dan kirim belum di kode).
 
 | Aksi | Superadmin | Admin cabang (cabang yang ditugaskan) | Lainnya |
 |---|---|---|---|
@@ -75,10 +75,10 @@ Kolom "diuji di" menaut ke [tests.md](tests.md).
 | ID | Kebutuhan | Keadaan sekarang (kode) | Rancangan disetujui | Diuji di |
 |---|---|---|---|---|
 | OPS-01 | Service Node + Baileys terpisah dari Laravel; API internal terlindungi; bisa hidup dan mati terpisah. | Ada: `whatsapp-service/`, HMAC di semua rute (`server.ts:199-213`). | Tetap; rute `retry` dan `session.state` menyusul. | tests.md §1, §2 |
-| OPS-02 | Nomor pengirim dikonfigurasi dan status koneksi diketahui petugas. | Service memegang banyak sesi dalam satu program: `main` dan sesi cabang tersimpan, masing-masing di `storage/auth/<kunci>/` (`server.ts:314-326`, `session-registry.ts`; §4.10). Rute sesi ada di service; pengaturan nomor cabang dari aplikasi belum ada; `GET /internal/sessions` memberi `connection` dan `account` nomor utama (`session-routes.ts`). | Nomor utama aplikasi (OTP, Superadmin) + nomor per cabang (pemberitahuan); satu program, banyak sesi. | tests.md §1, §2 |
+| OPS-02 | Nomor pengirim dikonfigurasi dan status koneksi diketahui petugas. | Service memegang banyak sesi dalam satu program: `main` dan sesi cabang tersimpan, masing-masing di `storage/auth/<kunci>/` (`server.ts:314-326`, `session-registry.ts`; §4.10). Rute sesi ada di service; aplikasi mengatur nomor cabang lewat rute per sesi (QR, sambung ulang, hubungkan, hapus) dan membaca tabel nomor dari `GET /internal/sessions`, yang memberi `connection`, `account`, dan `last_connected_at` tiap sesi (`session-routes.ts`). | Nomor utama aplikasi (OTP, Superadmin) + nomor per cabang (pemberitahuan); satu program, banyak sesi. | tests.md §1, §2 |
 | OPS-03 | Pengiriman lewat antrean dan mencatat status; tidak memblokir request web. | OTP masuk antrean service. Laravel mencatat laporan akhir di `whatsapp_delivery_attempts` (§4.14). | Antrean dan idempotensi `request_id` di database service; Laravel menyimpan catatan resmi dari callback (penerima `message.final`, §4.14). | tests.md §1, §3 |
-| OPS-04 | Koneksi disconnected atau logout diketahui; ada proses re-pairing. | Halaman status + QR + pairing ulang (Superadmin) di [11-admin-settings](../11-admin-settings/ui.md); tanpa peringatan proaktif (`routes/console.php:14–20` tanpa jadwal pemeriksaan status WhatsApp; satu-satunya jadwal WhatsApp adalah pembersihan catatan pengiriman, §4.15). | Lonceng bila sambungan bermasalah lebih dari 3 menit dan saat pulih; Admin cabang mengelola sesi cabangnya. | tests.md §1, §2 |
-| OPS-05 | Audit mencatat aktivitas sensitif. | Pairing ulang diaudit kelompok `whatsapp` (`app/Actions/Admin/ResetWhatsappPairing.php:39-43`). | Semua aksi tulis WhatsApp diaudit. | Dimiliki [10-reports-audit](../10-reports-audit/spec.md) |
+| OPS-04 | Koneksi disconnected atau logout diketahui; ada proses re-pairing. | [Status, Scan QR, dan Sambung ulang per nomor](ui.md); tanpa peringatan proaktif (`routes/console.php:14–20` tanpa jadwal pemeriksaan status WhatsApp; satu-satunya jadwal WhatsApp adalah pembersihan catatan pengiriman, §4.15). | Lonceng bila sambungan bermasalah lebih dari 3 menit dan saat pulih; Admin cabang mengelola sesi cabangnya. | tests.md §1, §2 |
+| OPS-05 | Audit mencatat aktivitas sensitif. | Sambung ulang, hubungkan, hapus sesi dan permintaan QR diaudit kelompok `whatsapp` (`app/Actions/Admin/AuditWhatsappSession.php:13-21`). | Semua aksi tulis WhatsApp diaudit. | Dimiliki [10-reports-audit](../10-reports-audit/spec.md) |
 | OPS-08 | Saat service gagal, pasien mendapat informasi dan diarahkan ke pemulihan berbantuan. | Cek awal sebelum kirim dengan teks gagal dan nomor bantuan di Lupa password (§4.4); hasil kirim nyata tampil di Verifikasi kode dengan anti-enumerasi (§4.11). | Hasil kirim nyata ditampilkan dengan anti-enumerasi (§4.11). | tests.md §1 (TC-32) |
 | AUTH-10, AUTH-11 (bagian pengiriman) | Kode OTP dikirim lewat WhatsApp; jeda kirim ulang dan coba ulang kirim terbatas. | Jeda kirim ulang bertahap 30, 60, 120 dtk (`config/clinic.php:39`); service mengatur percobaan kirim (§4.11). | Jeda kirim ulang bertahap dan coba ulang di service; angkanya di [01-auth-account AUTH-11](../01-auth-account/spec.md#3-kebutuhan). Aturan Lupa sandi dimiliki [01-auth-account](../01-auth-account/spec.md). | tests.md §1 (TC-32, TC-33) |
 | (baru, tanpa ID lama) | Pemberitahuan perubahan pendaftaran lewat WhatsApp: sisi service (jenis kiriman, antrean, coba ulang, callback). | Tidak ada endpoint pemberitahuan; kanal pemberitahuan hanya `database`. | §4.12. Isi dan teks milik [09-notifications](../09-notifications/spec.md); aturan penerima milik [01-auth-account](../01-auth-account/spec.md). | tests.md §3 (rancangan) |
@@ -114,7 +114,7 @@ Catatan ID: OPS-06 dihapus. OPS-07 dan OPS-09 dimiliki [11-admin-settings](../11
 - Cek awal sinkron: `health()` dipanggil sebelum tantangan dibuat; hanya `connected` yang lolos, status lain atau service tidak terjangkau berarti gagal cek awal (`app/Actions/Otp/RequestPasswordResetOtp.php:34-36,49-57`). Gagal cek awal menampilkan "Sistem gagal mengirim Kode OTP. Hubungi bantuan klinik: <nomor>." ("Hubungi petugas klinik." bila nomor bantuan kosong) di Lupa password (`resources/js/pages/auth/forgot-password.tsx`).
 - Tantangan dibuat dan pesannya masuk antrean layanan hanya untuk nomor terdaftar dan aktif; hash dibuat juga untuk nomor tak terdaftar agar waktu respons sama, lalu kesiapan antrean diperiksa (`RequestPasswordResetOtp.php:38-46,60-94,101-111`; §4.11). Alur lengkap milik [01-auth-account](../01-auth-account/spec.md).
 - Service memakai `request_id` yang sama selama mencoba ulang. Aplikasi hanya mencatat hasil akhir dari `message.final` (§4.14). Kode ada di isi pesan antrean sampai pesan final (§4.13), tanpa masuk log, audit, `error_code`, atau respons.
-- Klien tidak menulis log dan tidak mengulang request sendiri (`WhatsappServiceClient.php:14-18`).
+- Klien tidak menulis log dan tidak mengulang request sendiri (`WhatsappServiceClient.php:17-21`).
 - Kegagalan kirim setelah cek awal ditampilkan ke peminta di Verifikasi kode (§4.11).
 
 **4.5 Koneksi dan pairing (per sesi)**
@@ -147,11 +147,11 @@ Aturan di bawah berlaku untuk setiap sesi sendiri-sendiri (`main` dan tiap `bran
 
 **4.8 Risiko akun tidak resmi (R-02)**
 - Baileys memakai WhatsApp Web yang bukan API resmi; protokol atau kebijakan bisa berubah, sesi bisa logout, nomor bisa diblokir. Dampak: OTP gagal dikirim. Ini risiko yang diterima dan bukan jaminan layanan (SLA).
-- Penanganan yang ada: halaman status dan pairing ulang, coba ulang terbatas, pemulihan berbantuan petugas setelah cek identitas ([01-auth-account](../01-auth-account/spec.md)). Tidak ada panduan darurat tambahan bila nomor diblokir (§4.18).
+- Penanganan yang ada: tabel nomor dan Sambung ulang, coba ulang terbatas, pemulihan berbantuan petugas setelah cek identitas ([01-auth-account](../01-auth-account/spec.md)). Tidak ada panduan darurat tambahan bila nomor diblokir (§4.18).
 
 **4.9 Pemberitahuan di dokumen produk**
 - Kanal pemberitahuan website saat ini hanya `database`; WhatsApp belum dipakai di luar OTP. Cakupan pemberitahuan WhatsApp: [09-notifications/spec.md](../09-notifications/spec.md) §4 dan §4.12 di bawah. Pengingat sebelum hari-H tetap di luar cakupan.
-- Keadaan kode: service sudah memegang sesi `main` dan sesi cabang (§4.10), tetapi aplikasi belum bisa mengatur nomor cabang dan belum mengirim pemberitahuan WhatsApp; kanal pemberitahuan hanya `database`.
+- Keadaan kode: service sudah memegang sesi `main` dan sesi cabang (§4.10), dan aplikasi sudah mengatur nomor cabang dari server (§4.10, [backend.md](backend.md) §1 A), tetapi belum mengirim pemberitahuan WhatsApp; kanal pemberitahuan hanya `database`.
 
 ### B. Rancangan disetujui user (sebagian sudah di kode service dan teruji; sisanya pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md); tiap bagian menyebut keadaan kodenya)
 
@@ -164,7 +164,7 @@ Aturan di bawah berlaku untuk setiap sesi sendiri-sendiri (`main` dan tiap `bran
   - Cara ukur: MacBook Apple silicon, Node 24.19.0 dengan `--expose-gc`, Baileys 7.0.1 dengan pilihan socket yang sama dengan service (log senyap, `markOnlineOnConnect: false`), kredensial baru per sesi di folder sementara. Tiap sesi menyambung ke server WebSocket palsu di `127.0.0.1`, bukan WhatsApp, dan hanya sampai mengirim satu bingkai pembuka: tanpa login, pairing, atau sinkronisasi. Satu proses untuk tiap jumlah sesi (0, 1, 5, 10), diukur 15 dtk setelah semua sesi dibuat, sesudah gc dua kali, dengan `process.memoryUsage()`.
   - Angka ini batas bawah: sesi yang sudah dipasangkan menyimpan kunci Signal dan data sinkronisasi aplikasi serta menerima pesan masuk, sehingga butuh lebih banyak. Pengukuran di Mac, bukan di container Linux. Ukuran sesi yang sudah dipasangkan di container staging masih terbuka (§8).
 
-Keadaan kode (sisi service; rute sesi sudah ada dan aplikasi memanggilnya hanya untuk sesi `main`; layar dan hak Admin cabang serta peringatan sambungan belum ada):
+Aplikasi mengelola sesi `main` dan sesi cabang melalui [tabel nomor](ui.md). Peringatan sambungan belum tersedia.
 - Kunci sesi divalidasi dengan pola `^(main|branch:[1-9]\d{0,19})$` sebelum dipakai sebagai nama folder; nilai lain ditolak tanpa menyentuh disk (`session-key.ts`). Folder sesi = `storage/auth/<kunci>/` persis, mis. `storage/auth/branch:3/`.
 - Saat mulai, registry sesi lebih dulu memindah sesi versi lama (berkas langsung di `storage/auth/`) ke `storage/auth/main/`: hanya berkas `.json` biasa di akar, `creds.json` paling akhir, tanpa menimpa atau menghapus. Terhenti di tengah: dilanjutkan saat mulai berikutnya. `creds.json` ada di akar dan di `main/`: `main/` dipakai, akar dibiarkan (`legacy_session_ignored`). Nama berkas yang sama ada di keduanya, atau pemindahan gagal: tidak ada yang diubah sesudahnya, `session_migration_failed`, service menolak menyala (kode keluar 1) tanpa membuka koneksi (`session-storage.ts`).
 - Lalu `main` selalu dibuka, ditambah setiap folder `storage/auth/<kunci>/` yang namanya kunci cabang sah, juga folder kosong (mis. setelah WhatsApp memutus tautan dan service dimulai ulang). Arsip `*-logged-out-*` dan nama lain diabaikan (`session-registry.ts`, `session-storage.ts`).
@@ -306,17 +306,17 @@ Keadaan kode: sudah berlaku di repo (compose staging, skrip database, `app:whats
 | Laporan hasil | Kiriman `message.final` dari service ke aplikasi setelah satu pesan mencapai hasil akhir (§4.14). |
 | Kontak bantuan | Didefinisikan di [Pengaturan admin](../11-admin-settings/spec.md#6-istilah--enum); dipakai di pesan gagal OTP (§4.11). |
 | Kode OTP | Didefinisikan di [01-auth-account](../01-auth-account/spec.md#6-istilah--enum); aturan sebutan di [design/05](../../design/05-ux-writing.md#32-kode-otp). |
-| Nomor pengirim | Nomor WhatsApp klinik sendiri (`account.phone` sesi `main` di `GET /internal/sessions` dan props `admin/whatsapp`). Tersimpan dan dikirim sebagai `62` + digit; tampil berawalan `0`, dikelompokkan 4-4-sisa (`resources/js/lib/format-phone.ts:5-11`), contoh fiktif `6280000001111` (rentang fixture `628000000…`, `database/seeders/NearNow/NearNowTestPatients.php:22-23`) tampil `0800 0000 1111`. Nomor tujuan selalu tampil tersamar. |
+| Nomor pengirim | Nomor akun sesi utama atau cabang. Layanan mengirim `account.phone` dalam bentuk `62…`. Laravel hanya meneruskan `phone_masked` seperti `0812••••7890` ke tabel. Jika nomor tidak diketahui, tabel menampilkan “—”. |
 
 **`WhatsappConnectionState`** (`app/Enums/WhatsappConnectionState.php`, tidak disimpan di database; sumber `connection` tiap sesi di `GET /internal/sessions`)
 
-| Nilai | Label (enum sekarang) |
+| Nilai | Label |
 |---|---|
-| `connected` | Terhubung |
+| `connected` | Tersambung |
 | `disconnected` | Terputus |
-| `needs_pairing` | Perlu pairing |
+| `needs_pairing` | Perlu scan QR |
 
-Label tampilan yang disetujui untuk semua layar WhatsApp (tabel nomor, kartu status, ringkasan): `connected` → "Tersambung", `disconnected` → "Terputus", `needs_pairing` → "Perlu scan QR", dan "Belum diatur" untuk cabang yang belum punya nomor sendiri. Label "Terhubung" dan "Perlu pairing" di tabel di atas adalah keadaan kode sekarang dan diganti saat pekerjaan kode terpisah dikerjakan ([ui.md](ui.md) §4).
+Label ini berlaku untuk tabel nomor. "Belum diatur" adalah keadaan baris tabel untuk cabang yang belum punya sesi di service, bukan nilai enum (`state` = `not_configured`, teks `whatsapp.state_not_configured`); teks tampilan: [ui.md](ui.md) §4.
 
 **`WhatsappMessageKind`** (`app/Enums/WhatsappMessageKind.php`; kolom `whatsapp_delivery_attempts.kind`, juga kolom `kind` laporan `message.final`)
 
@@ -359,7 +359,7 @@ Definisi lain: `session_deleted` = kode galat pesan yang ditutup karena nomor pe
 - D-199 — job kirim OTP: payload terenkripsi, queue `otp`, cek `health` sebelum menerbitkan tantangan; bagian job dan queue `otp` diganti D-570.
 - D-202 — reset pairing eksplisit memutus tautan, memindah sesi, dan membuat QR baru: menghindari socket lama hidup bersamaan.
 - D-241 — akun pengirim (`account`) ditampilkan dan `/internal/health` memuatnya: petugas perlu tahu nomor yang terhubung.
-- D-246 — kegagalan OTP 24 jam hanya keterangan dan tidak mengubah status Sehat/Bermasalah: status mengikuti koneksi.
+- D-246 — kegagalan OTP 24 jam hanya keterangan dan tidak mengubah status Sehat/Bermasalah: status mengikuti koneksi. Diubah D-890.
 - D-394 (4), D-461 — bind bawaan `127.0.0.1` diatur `HOST`; staging `0.0.0.0` di jaringan container tanpa publikasi port, HMAC tetap: container `app` dan `queue` perlu memanggil service.
 - D-462 — tabel status health `{connection, account}`; daftar endpoint ditulis lengkap (rute sekarang dan rute rancangan) tanpa menyebut angka: jumlah rute akan bertambah.
 - D-430, D-431 — satu kutipan teks netral dan istilah "Kode OTP" untuk pasien: "OTP" sudah dipahami pengguna.
@@ -414,6 +414,18 @@ Definisi lain: `session_deleted` = kode galat pesan yang ditutup karena nomor pe
 - D-821 — sesudah permintaan diterima, hasil kirim Kode OTP untuk nomor tak terdaftar hanya dinilai dari status request_id (tidak dikenal layanan = terkirim; layanan galat atau request_id dikenal = sedang mengirim sampai batas tunggu lalu gagal), dan status nomor utama tidak lagi menggagalkannya; GET /internal/sessions tetap dipanggil untuk kedua jenis nomor sebagai penyama panggilan; cek nomor utama saat permintaan tetap (kedua jenis langsung gagal); mengubah keputusan user 18 Des 2026 §6 (nomor utama terputus di jendela itu = pesan gagal), D-817, dan D-819; alasan: keputusan user 19 Des 2026 (pilihan 1): bila ada masalah setelah kode terkirim, pengguna meminta kode lagi dan saat itulah kegagalan diberitahukan; tanpa aturan ini nomor utama yang putus sesudah pesan nomor terdaftar diterima memberi beda isi yang dikunci D-820 (temuan peninjau T3-1).
 - D-827 — catatan pengiriman WhatsApp dibersihkan perintah tersendiri `app:clean-whatsapp-delivery-attempts` (Action `App\Actions\Whatsapp\CleanWhatsappDeliveryAttempts`), harian 03:00 zona klinik tanpa mutex tambahan, terpisah dari `activitylog:clean`; menghapus baris yang `created_at`-nya lebih tua dari N × 365 hari (tepat di batas dipertahankan; Selamanya tidak menghapus). Alasan: `activitylog:clean` dan `CleanAuditLogs` tetap hanya untuk catatan aktivitas ([10-reports-audit/backend.md](../10-reports-audit/backend.md) §3.4), dan pola jadwal sama dengan pembersihan audit (D-220 (4)).
 - D-828 — indeks biasa pada `whatsapp_delivery_attempts.created_at` (migrasi `2026_12_19_200000_add_created_at_index_to_whatsapp_delivery_attempts_table.php`, tanpa perubahan data). Alasan: perkiraan jumlah di layar masa simpan dan penghapusan harian sama-sama menyaring kolom itu, dan tabel bertambah dengan tiap OTP dan pemberitahuan.
+- D-880 — gerbang Admin cabang meniru `SystemSettingPolicy`: role `admin` + izin `branches.manage` + `administersBranch($branch)`; `whatsapp.manage` tidak ditambahkan ke role Admin. Nomor utama bagi Admin cabang = 403 (tidak punya peran untuk nomor utama); cabang yang tidak dipegang atau tidak ada = 404 (`Response::denyAsNotFound()`); peran lain dan Admin tanpa cabang = 403. Pola 403 dan 404 mengikuti D-444 dan hak Admin cabang D-481; alasan lain tidak tertulis di sumber.
+- D-881 — rute aksi per sesi: `main/qr`, `main/reset`, `main` (hapus), `branches/{branch}/qr`, `branches/{branch}/connect`, `branches/{branch}/reset`, `branches/{branch}` (hapus). QR tampil lewat rute GET yang merender halaman yang sama dengan prop `pairing`; rute lama `POST admin/whatsapp/pairing-reset` tetap ada sampai tampilan pindah. Alasan tidak tertulis di sumber. Diubah D-896.
+- D-882 — `pairingQr()` dan `resetPairing()` menerima kunci sesi (bawaan `main`); `deleteSession(string $key)` baru; `sessions()` membaca `last_connected_at` ke `WhatsappServiceStatus::$lastConnectedAt`. Diizinkan orchestrator 19 Des 2026 dengan syarat pemanggil lama dan semua test OTP tetap hijau tanpa harapannya diubah. Rincian: kunci diperiksa dengan pola layanan sebelum permintaan; jawaban reset dan hapus harus berkunci sama dengan yang diminta; 404 `session_not_found` untuk sesi cabang menjadi `WhatsappServiceUnavailable` berkode, sedangkan untuk `main` yang selalu ada tetap `unexpected_response` (keputusan mandor paket G5-nomor 19 Des 2026); kunci ganda di jawaban memakai entri pertama.
+- D-883 — nomor di tabel memakai `PhoneNumber::mask` (`0812••••7890`), sama dengan layar pengiriman dan `design/05-ux-writing.md` §15.3. Alasan tidak tertulis di sumber.
+- D-884 — gagal kirim 24 jam per pengirim: jumlah baris `whatsapp_delivery_attempts` dengan `sender` = kunci sesi, `delivery_state` ∈ {`failed`, `connection_disconnected`}, `created_at` ≥ sekarang − 24 jam, semua jenis (OTP dan pemberitahuan), satu query berkelompok; baris "Belum diatur" bernilai `null` (tampil "—"). Alasan tidak tertulis di sumber.
+- D-885 — Audit: `reset_whatsapp_pairing` (label tetap) mendapat properti `session`; aksi baru `connect_whatsapp_session`, `delete_whatsapp_session`, dan `open_whatsapp_qr` (membuka kode QR sesi yang perlu scan QR, sesuai D-481), masing-masing berproperti `session`, `result`, `device_unlinked`, `error_code`; whitelist `AuditLogResource::RULES['whatsapp']` hanya ditambah `session`. `BranchAuditScope` tidak berubah ([OQ-123](../../09-open-items.md#oq-123)). Label: "Pasangkan ulang WhatsApp", "Hubungkan WhatsApp cabang", "Hapus sesi WhatsApp", "Buka kode QR WhatsApp". `open_whatsapp_qr` dicatat saat rute QR dibuka dan sesinya `needs_pairing` sehingga aplikasi meminta QR: `result` `success` (gambar diterima), `unavailable` (layanan menjawab QR belum siap, `error_code` kosong), atau `failed` dengan `error_code`; status `connected`, `not_configured`, atau daftar sesi gagal dibaca tidak diaudit (tidak ada QR yang diminta). Alasan tidak tertulis di sumber; bagian "membuka QR tidak diaudit" dari rumusan awal dibatalkan karena menyempitkan D-481.
+- D-886 — urutan baris: Superadmin = nomor utama lalu semua cabang (aktif dan nonaktif) urut `name` lalu `id`; Admin cabang = cabang yang ia pegang (`adminBranches`, aktif dan nonaktif) dengan urutan sama; kunci sesi di service untuk cabang yang tidak tampil diabaikan. Alasan tidak tertulis di sumber.
+- D-887 — layanan tidak terjangkau: prop `numbers` = `null` dan `serviceError` terisi (teks galat yang sudah ada); tidak ada baris tebakan. Alasan tidak tertulis di sumber.
+- D-888 — "Hubungkan" menolak bila cabang sudah punya sesi (cek `sessions()` dulu): toast peringatan, tanpa reset dan tanpa audit; bila pengecekan itu gagal: toast galat, tanpa reset dan tanpa audit (keputusan mandor paket). Alasan: supaya halaman basi tidak memutus sesi yang baru tersambung.
+- D-889 — prop lama halaman `admin/whatsapp` (`connection`, `qr`, `account`, `summary`, `deliveryFailures`, `deliveries`) hanya dikirim untuk Superadmin; Admin cabang menerimanya `null` dan daftar pengiriman tidak dibaca. Alasan: data itu milik nomor utama dan OTP, yang tidak boleh dilihat Admin cabang; props lama tetap sampai tampilan baru menggantikannya (keputusan mandor paket G5-nomor 19 Des 2026). Diubah D-890.
+- D-890 — User menghapus kartu status pada 19 Des 2026. Halaman hanya mengirim enam prop sesuai [backend.md](backend.md) §5. Lima prop lama `connection`, `qr`, `account`, `summary` dan `deliveryFailures` dihapus. Admin cabang menerima `deliveries` dan `filters` bernilai `null` karena pengiriman OTP hanya untuk Superadmin. Halaman status tidak meminta QR.
+- D-896 — Rute `admin.whatsapp.pairing-reset` dan ability `manage-whatsapp` dihapus karena semua aksi memakai rute per sesi. Pemeriksaan Superadmin tinggal metode private `isSuperadmin` di `WhatsappConnectionPolicy`.
 - D-471 — cakupan test WhatsApp ditulis tanpa jumlah tetap; test job kirim OTP lupa sandi di domain ini: jumlah kasus cepat usang.
 - D-473 (12.23) — pengatur waktu pairing ulang ditulis sebagai perilaku terbukti; tes balapan verifikasi OTP sudah ada ([01-auth-account/tests.md](../01-auth-account/tests.md)).
 
@@ -432,7 +444,7 @@ Tautan: [09-open-items.md](../../09-open-items.md) §OQ.
 8. Pengirim per cabang dan penerima pemberitahuan.
 P. Pemicu dan pop-up "Kirim WhatsApp" di enam aksi petugas serta kiriman otomatis ([09-notifications/spec.md](../09-notifications/spec.md#44-pemberitahuan-whatsapp-perubahan-pendaftaran-pemicu-dan-pop-up-petugas) butir 3 sampai 8); dikerjakan setelah bagian 8.
 9. Teks pesan dan petunjuk kolom Alasan.
-10. Tabel WhatsApp dan hak Admin cabang.
+10. Tabel WhatsApp dan hak Admin cabang sudah diterapkan pada server dan [layar per nomor](ui.md).
 11. Halaman Antrean pesan.
 12. Peringatan sambungan.
 13. Masa simpan "Pengiriman WhatsApp". Sudah diterapkan.

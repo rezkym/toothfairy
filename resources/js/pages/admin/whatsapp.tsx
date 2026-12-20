@@ -1,56 +1,41 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { RotateCw } from 'lucide-react';
 import type { SearchFilter } from '@/components/admin/admin-list-section';
 import type { Paginated } from '@/components/paginated';
 import { WhatsappDeliveryTable } from '@/components/admin/whatsapp-delivery-table';
 import type { WhatsappDelivery } from '@/components/admin/whatsapp-delivery-table';
-import { WhatsappPairingResetDialog } from '@/components/admin/whatsapp-pairing-reset-dialog';
-import { WhatsappStatusCard } from '@/components/admin/whatsapp-status-card';
+import { WhatsappNumberTable } from '@/components/admin/whatsapp-number-table';
+import type { WhatsappNumber } from '@/components/admin/whatsapp-number-table';
+import {
+    WhatsappQrDialog,
+    WhatsappServiceAlert,
+} from '@/components/admin/whatsapp-qr-dialog';
 import type {
-    WhatsappAccount,
-    WhatsappConnection,
-    WhatsappDeliveryFailures,
+    WhatsappPairing,
     WhatsappServiceError,
-    WhatsappSummary,
-} from '@/components/admin/whatsapp-status-card';
+} from '@/components/admin/whatsapp-qr-dialog';
+import { Button } from '@/components/ui/button';
+import { formatDateTimeWithZone } from '@/lib/format-date';
 import { show } from '@/routes/admin/whatsapp';
 
-/**
- * Props kontrak D-202 + D-241 (domains/11-admin-settings/backend.md §5): lima key lama ditambah `account`, `summary`, `deliveryFailures`; D-255:
- * `deliveries` berpaginasi server dan bisa dicari (`filters.q`).
- */
 type Props = {
-    connection: WhatsappConnection | null;
-    qr: string | null;
+    numbers: WhatsappNumber[] | null;
+    pairing: WhatsappPairing | null;
     serviceError: WhatsappServiceError | null;
     checkedAt: string;
-    deliveries: Paginated<WhatsappDelivery>;
-    filters: SearchFilter;
-    account: WhatsappAccount | null;
-    summary: WhatsappSummary;
-    deliveryFailures: WhatsappDeliveryFailures;
+    deliveries: Paginated<WhatsappDelivery> | null;
+    filters: SearchFilter | null;
 };
 
-/**
- * `admin/whatsapp` (domains/11-admin-settings/ui.md §2, OPS-02, OPS-04, D-202, teks D-203): kartu status koneksi lalu kartu pengiriman terakhir.
- * Tanpa polling; "Muat ulang" = `router.reload`. Tanpa tombol utama: "Pairing ulang" (outline merah) membuka dialog
- * konfirmasi. Fokus setelah dialog ditutup: kembali ke pemicu, atau ke judul kartu status bila pemicu sudah hilang
- * (status berubah menjadi Perlu pairing), agar fokus tidak jatuh ke body (design/04-components/05-overlays-feedback.md §1).
- */
 export default function Whatsapp({
-    connection,
-    qr,
+    numbers,
+    pairing,
     serviceError,
     checkedAt,
     deliveries,
     filters,
-    account,
-    summary,
-    deliveryFailures,
 }: Props) {
     const { clinicTimezone } = usePage().props;
-    const [isResetOpen, setResetOpen] = useState(false);
-
     return (
         <>
             <Head title="WhatsApp" />
@@ -63,34 +48,47 @@ export default function Whatsapp({
                     </h1>
                 </header>
 
-                <WhatsappStatusCard
-                    connection={connection}
-                    account={account}
-                    summary={summary}
-                    deliveryFailures={deliveryFailures}
-                    qr={qr}
-                    serviceError={serviceError}
-                    checkedAt={checkedAt}
-                    timeZone={clinicTimezone}
-                    onReload={() => router.reload()}
-                    onPairingReset={() => setResetOpen(true)}
-                />
-
-                <WhatsappDeliveryTable deliveries={deliveries} q={filters.q} />
+                <div className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p
+                            data-test="whatsapp-checked-at"
+                            className="text-xs font-medium text-muted-foreground tabular-nums"
+                        >
+                            Diperiksa pada{' '}
+                            {formatDateTimeWithZone(checkedAt, clinicTimezone)}
+                        </p>
+                        <Button
+                            id="whatsapp-reload"
+                            type="button"
+                            variant="ghost"
+                            data-test="whatsapp-reload-button"
+                            onClick={() => router.reload()}
+                        >
+                            <RotateCw aria-hidden />
+                            Muat ulang
+                        </Button>
+                    </div>
+                    {numbers !== null ? (
+                        <WhatsappNumberTable numbers={numbers} />
+                    ) : (
+                        serviceError && (
+                            <WhatsappServiceAlert error={serviceError} />
+                        )
+                    )}
+                </div>
+                {deliveries && filters && (
+                    <WhatsappDeliveryTable
+                        deliveries={deliveries}
+                        q={filters.q}
+                    />
+                )}
             </div>
-
-            <WhatsappPairingResetDialog
-                open={isResetOpen}
-                onOpenChange={setResetOpen}
-                onCloseAutoFocus={(event) => {
-                    event.preventDefault();
-                    (
-                        document.querySelector<HTMLElement>(
-                            '[data-test="pairing-reset-button"]',
-                        ) ?? document.getElementById('whatsapp-status-title')
-                    )?.focus();
-                }}
-            />
+            {pairing && (
+                <WhatsappQrDialog
+                    pairing={pairing}
+                    serviceError={serviceError}
+                />
+            )}
         </>
     );
 }

@@ -74,7 +74,7 @@ Aturan: test kebocoran (sandi, kode OTP, token, nomor HP, dan data sensitif lain
 - `Feature` dengan `assertInertia` memeriksa nama komponen dan props. Pemeriksaan keberadaan berkas halaman sudah dijaga `config/inertia.php` (`testing.ensure_pages_exist` bernilai `true`).
 - `withoutVite()` hanya dipakai test yang menguji props tanpa memerlukan aset build (manifest Vite). Test yang merender halaman penuh membutuhkan hasil `npm run build` (lihat [06-testing.md](06-testing.md) §Cara menjalankan).
 - `component('nama', false)` tidak dipakai untuk halaman yang sudah ada: argumen `false` melemahkan asersi tanpa manfaat.
-- **Keadaan sekarang (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah)):** `component('…', false)` masih ada di test halaman yang sudah ada, contoh `tests/Feature/Calendar/AssistantCalendarPageTest.php:47,52,64,72`, `tests/Feature/Admin/WhatsappConnectionTest.php:56,66`, `tests/Feature/FollowUps/StaffFollowUpsPropsTest.php:58`, `tests/Feature/MedicalFiles/StaffMedicalFilesPropsTest.php:67`. Pelepasan `false` dikerjakan terpisah.
+- **Keadaan sekarang (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah)):** `component('…', false)` masih ada di test halaman yang sudah ada, contoh `tests/Feature/Calendar/AssistantCalendarPageTest.php:47,52,64,72`, `tests/Feature/Admin/WhatsappConnectionTest.php:52,83`, `tests/Feature/FollowUps/StaffFollowUpsPropsTest.php:58`, `tests/Feature/MedicalFiles/StaffMedicalFilesPropsTest.php:67`. Pelepasan `false` dikerjakan terpisah.
 
 ### Status HTTP penolakan: 403 dan 404
 
@@ -102,7 +102,7 @@ Test menu dan izin pasien-akun: izin yang dikirim ke menu untuk asisten dan dokt
 
 ### Bukti tanpa N+1
 
-- `Model::preventLazyLoading` aktif di luar produksi (`app/Providers/AppServiceProvider.php:100`), jadi aktif di test.
+- `Model::preventLazyLoading` aktif di luar produksi (`app/Providers/AppServiceProvider.php:103`), jadi aktif di test.
 - Test daftar berpaginasi atau cari **memanaskan** satu permintaan (cache izin Spatie dimuat sekali; permintaan pertama dalam proses memuat lebih banyak query, itu bukan N+1), lalu membandingkan `DB::getQueryLog()` halaman kecil (mis. 2–3 baris atau halaman 2 berisi 1 baris) dengan halaman penuh (bawaan 10 baris, atau `per_page` pilihan test). Jumlah query harus **sama**.
 - Test yang lulus sejak awal pada kode yang memang tidak N+1 adalah bukti, bukan test merah.
 - Laravel hanya menandai lazy loading terlarang bila satu query memuat lebih dari satu model. Test policy asisten pada relasi yang di-eager-load wajib memakai minimal dua baris; satu baris lulus walau relasi lupa dimuat.

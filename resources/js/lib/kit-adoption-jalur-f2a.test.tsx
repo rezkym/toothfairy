@@ -16,7 +16,7 @@ const OWNED_DIRECTORIES = [
 ];
 
 // Bingkai gambar kode QR (bukan kartu): `<img>` berbingkai agar QR terbaca di atas latar kartu.
-const QR_FRAME_FILES = ['components/admin/whatsapp-status-card.tsx'];
+const QR_FRAME_FILES = ['components/admin/whatsapp-qr-dialog.tsx'];
 
 // Warna kondisi gigi berasal dari data klinik, diteruskan lewat variabel CSS `--condition-color` [D-228].
 const INLINE_STYLE_FILES = ['components/admin/tooth-condition-color.tsx'];

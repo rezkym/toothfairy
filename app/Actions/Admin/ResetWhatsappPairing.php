@@ -7,39 +7,33 @@ use App\Integrations\WhatsappServiceUnavailable;
 use App\Models\User;
 
 /**
- * Paksa pairing ulang WhatsApp klinik oleh Superadmin (D-202). Hasil dicatat di activitylog `whatsapp`, juga saat gagal
- * (aksi sensitif: memutus kanal OTP); properti hanya `result`, `device_unlinked`, `error_code` (tanpa QR/nomor/URL).
+ * Paksa pairing ulang satu sesi WhatsApp (D-202, D-885). Hasil dicatat di activitylog `whatsapp`, juga saat gagal (aksi sensitif:
+ * memutus kanal pengiriman); properti hanya `session`, `result`, `device_unlinked`, `error_code` (tanpa QR/nomor/URL).
  */
 class ResetWhatsappPairing
 {
-    public function __construct(private readonly WhatsappServiceClient $whatsappServiceClient) {}
+    public function __construct(
+        private readonly WhatsappServiceClient $whatsappServiceClient,
+        private readonly AuditWhatsappSession $audit,
+    ) {}
 
     /**
      * @return bool `device_unlinked` dari service
      *
      * @throws WhatsappServiceUnavailable setelah audit `failed` ditulis
      */
-    public function handle(User $actor): bool
+    public function handle(User $actor, string $session): bool
     {
         try {
-            $deviceUnlinked = $this->whatsappServiceClient->resetPairing();
+            $deviceUnlinked = $this->whatsappServiceClient->resetPairing($session);
         } catch (WhatsappServiceUnavailable $unavailable) {
-            $this->audit($actor, 'failed', null, $unavailable->errorCode);
+            $this->audit->handle($actor, 'reset_whatsapp_pairing', $session, 'failed', null, $unavailable->errorCode);
 
             throw $unavailable;
         }
 
-        $this->audit($actor, 'success', $deviceUnlinked, null);
+        $this->audit->handle($actor, 'reset_whatsapp_pairing', $session, 'success', $deviceUnlinked, null);
 
         return $deviceUnlinked;
-    }
-
-    private function audit(User $actor, string $result, ?bool $deviceUnlinked, ?string $errorCode): void
-    {
-        activity('whatsapp')->causedBy($actor)->withProperties([
-            'result' => $result,
-            'device_unlinked' => $deviceUnlinked,
-            'error_code' => $errorCode,
-        ])->log('reset_whatsapp_pairing');
     }
 }

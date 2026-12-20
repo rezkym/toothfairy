@@ -6,10 +6,13 @@ use App\Enums\WhatsappConnectionState;
 use App\Enums\WhatsappDeliveryState;
 use App\Enums\WhatsappMessageKind;
 use App\Support\WhatsappSignature;
+use Carbon\CarbonImmutable;
+use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use InvalidArgumentException;
 
 /**
  * Klien HTTP ke whatsapp-service (domains/12-whatsapp-service/backend.md §3, D-198, D-800). Rute antrean dan sesi
@@ -21,11 +24,21 @@ final class WhatsappServiceClient
     /** Kunci sesi nomor utama (domains/12-whatsapp-service/spec.md §4.10). */
     public const string MAIN_SESSION = 'main';
 
+    /** Awalan kunci sesi nomor cabang: `branch:<id>` (domains/12-whatsapp-service/spec.md §4.10). */
+    private const string BRANCH_SESSION_PREFIX = 'branch:';
+
+    /** Pola kunci sesi yang sama dengan layanan (`whatsapp-service/src/session-key.ts`); kunci lain tidak pernah menjadi jalur permintaan. */
+    private const string SESSION_KEY_FORMAT = '/^(main|branch:[1-9]\d{0,19})$/D';
+
     private const string QR_PREFIX = 'data:image/png;base64,';
 
     private const string RESET_FAILED_CODE = 'reset_failed';
 
     private const string QUEUE_UNAVAILABLE_CODE = 'queue_unavailable';
+
+    private const string SESSION_NOT_FOUND_CODE = 'session_not_found';
+
+    private const string DELETE_FAILED_CODE = 'delete_failed';
 
     private const string MESSAGE_NOT_FOUND_CODE = 'message_not_found';
 
@@ -40,6 +53,12 @@ final class WhatsappServiceClient
         return $this->status()->state;
     }
 
+    /** Kunci sesi nomor satu cabang (D-882). */
+    public function branchSession(int $branchId): string
+    {
+        return self::BRANCH_SESSION_PREFIX.$branchId;
+    }
+
     /**
      * Status koneksi + akun pengirim nomor utama (D-241 butir 2, D-801): sesi `main` dari `sessions()`.
      *
@@ -51,8 +70,9 @@ final class WhatsappServiceClient
     }
 
     /**
-     * Semua sesi layanan, berkunci `key`, urutan jawaban layanan. `account` tak ada atau berbentuk tak valid dibaca sebagai
-     * tanpa akun (bukan error); `key` dan `connection` menentukan keabsahan jawaban.
+     * Semua sesi layanan, berkunci `key`, urutan jawaban layanan; kunci ganda memakai entri pertama. `account` tak ada atau berbentuk
+     * tak valid dibaca sebagai tanpa akun, dan `last_connected_at` yang bukan waktu ISO sah dibaca sebagai tanpa waktu (bukan error);
+     * `key` dan `connection` menentukan keabsahan jawaban.
      *
      * @return array<string, WhatsappServiceStatus>
      *
@@ -75,7 +95,7 @@ final class WhatsappServiceClient
             }
 
             $state = WhatsappConnectionState::tryFrom($session['connection']) ?? throw WhatsappServiceUnavailable::unexpectedResponse();
-            $result[$session['key']] = new WhatsappServiceStatus($state, $this->account($session['account'] ?? null));
+            $result[$session['key']] ??= new WhatsappServiceStatus($state, $this->account($session['account'] ?? null), $this->lastConnectedAt($session['last_connected_at'] ?? null));
         }
 
         return $result;
@@ -140,6 +160,19 @@ final class WhatsappServiceClient
         return new WhatsappMessageStatus($state, $attempt, $errorCode);
     }
 
+    private function lastConnectedAt(mixed $value): ?CarbonImmutable
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+
+        try {
+            return CarbonImmutable::createFromFormat(DATE_RFC3339_EXTENDED, $value)->utc();
+        } catch (InvalidFormatException) {
+            return null;
+        }
+    }
+
     private function account(mixed $account): ?WhatsappAccount
     {
         if (! is_array($account) || ! array_key_exists('phone', $account) || ! array_key_exists('name', $account)) {
@@ -157,13 +190,14 @@ final class WhatsappServiceClient
     }
 
     /**
-     * @return string|null data URL PNG QR pairing, atau null bila belum ada QR
+     * @return string|null data URL PNG QR pairing sesi `$key`, atau null bila belum ada QR
      *
      * @throws WhatsappServiceUnavailable
+     * @throws InvalidArgumentException kunci sesi tidak sah
      */
-    public function pairingQr(): ?string
+    public function pairingQr(string $key = self::MAIN_SESSION): ?string
     {
-        $data = $this->successBody($this->signedSend('GET', '/internal/sessions/'.self::MAIN_SESSION.'/pairing-qr', '', 'status_timeout'));
+        $data = $this->successBody($this->signedSend('GET', $this->sessionPath($key, '/pairing-qr'), '', 'status_timeout'));
 
         if (! array_key_exists('qr', $data)) {
             throw WhatsappServiceUnavailable::unexpectedResponse();
@@ -183,27 +217,30 @@ final class WhatsappServiceClient
     }
 
     /**
-     * Paksa pairing ulang nomor utama (D-202, D-800): service memutus tautan perangkat (best-effort), memindahkan sesi lama,
-     * dan menyiapkan QR baru. POST tanpa body; jawaban memuat keadaan sesi sebenarnya sesudah reset.
+     * Paksa pairing ulang satu sesi (D-202, D-800, D-882): service memutus tautan perangkat (best-effort), memindahkan sesi lama,
+     * dan menyiapkan QR baru; untuk cabang tanpa sesi, membuat sesinya. POST tanpa body; jawaban memuat keadaan sesi sebenarnya
+     * sesudah reset dan harus berkunci sama dengan yang diminta.
      *
      * @return bool `device_unlinked`: false = tautan di ponsel belum terhapus (operator menghapusnya manual)
      *
      * @throws WhatsappServiceUnavailable
+     * @throws InvalidArgumentException kunci sesi tidak sah
      */
-    public function resetPairing(): bool
+    public function resetPairing(string $key = self::MAIN_SESSION): bool
     {
-        $response = $this->signedSend('POST', '/internal/sessions/'.self::MAIN_SESSION.'/reset', '', 'reset_timeout');
+        $response = $this->signedSend('POST', $this->sessionPath($key, '/reset'), '', 'reset_timeout');
 
         if ($response->status() === 500 && $this->errorCode($response) === self::RESET_FAILED_CODE) {
             throw WhatsappServiceUnavailable::resetFailed();
         }
 
+        $this->rejectMissingBranchSession($response, $key);
         $data = $this->successBody($response);
         $connection = $data['connection'] ?? null;
         $unlinked = $data['device_unlinked'] ?? null;
 
         if (
-            ($data['key'] ?? null) !== self::MAIN_SESSION
+            ($data['key'] ?? null) !== $key
             || ! is_string($connection)
             || WhatsappConnectionState::tryFrom($connection) === null
             || ! is_bool($unlinked)
@@ -212,6 +249,51 @@ final class WhatsappServiceClient
         }
 
         return $unlinked;
+    }
+
+    /**
+     * Hapus satu sesi di layanan (D-800, D-882): menutup pesan yang menunggu dan, bila nomor utama, membukanya ulang dengan QR baru.
+     *
+     * @return bool `device_unlinked`: false = tautan di ponsel belum terhapus (operator menghapusnya manual)
+     *
+     * @throws WhatsappServiceUnavailable
+     * @throws InvalidArgumentException kunci sesi tidak sah
+     */
+    public function deleteSession(string $key): bool
+    {
+        $response = $this->signedSend('DELETE', $this->sessionPath($key), '', 'reset_timeout');
+
+        if ($response->status() === 500 && $this->errorCode($response) === self::DELETE_FAILED_CODE) {
+            throw WhatsappServiceUnavailable::deleteFailed();
+        }
+
+        $this->rejectMissingBranchSession($response, $key);
+        $data = $this->successBody($response);
+        $unlinked = $data['device_unlinked'] ?? null;
+
+        if (($data['key'] ?? null) !== $key || ! is_bool($unlinked)) {
+            throw WhatsappServiceUnavailable::unexpectedResponse();
+        }
+
+        return $unlinked;
+    }
+
+    /** Jalur sesi dengan kunci ter-encode (`branch%3A3`); kunci yang tidak lolos pola layanan ditolak sebelum permintaan keluar. */
+    private function sessionPath(string $key, string $suffix = ''): string
+    {
+        if (preg_match(self::SESSION_KEY_FORMAT, $key) !== 1) {
+            throw new InvalidArgumentException('Kunci sesi WhatsApp tidak sah.');
+        }
+
+        return '/internal/sessions/'.rawurlencode($key).$suffix;
+    }
+
+    /** 404 `session_not_found` untuk sesi cabang yang diminta; sesi `main` selalu ada, jadi 404-nya jawaban tak dikenal. */
+    private function rejectMissingBranchSession(Response $response, string $key): void
+    {
+        if ($key !== self::MAIN_SESSION && $response->status() === 404 && $this->errorCode($response) === self::SESSION_NOT_FOUND_CODE) {
+            throw WhatsappServiceUnavailable::sessionNotFound();
+        }
     }
 
     /**

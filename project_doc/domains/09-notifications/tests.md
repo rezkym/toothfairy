@@ -40,7 +40,7 @@ Nomor baris menunjuk judul `it(...)` pada `52c8d6b`.
 | PRD §5.6 butir 6 | `tests/Feature/MedicalRecords/RequestMedicalRecordChangeTest.php:156,226`, `ReviewMedicalChangeRequestTest.php:69,121,228` | Notifikasi pengajuan dan keputusan perubahan medis, termasuk konflik dan rollback |
 | PRD §5.6 butir 7, ACCESS-10 | `tests/Feature/Assistants/MedicalEditDelegationRequestTest.php:60,190,198,231,362,382` | Notifikasi permintaan delegasi: pengajuan, setuju, tolak (catatan wajib), setelah commit, rollback |
 | PRD §12.3 butir 5, AUTH-14 | `tests/Feature/Auth/ManualPasswordResetTest.php:222,280,306`, `ManualPasswordResetIssuedTimeTest.php:7` | `ManualPasswordResetIssued`: tanpa kode, nama penerbit, nomor, URL; satu per kode baru; waktu mengikuti zona klinik termasuk pergantian tanggal |
-| TC-36 | `MarkNotificationReadTest.php:99`, `tests/Feature/Notifications/MarkNotificationAsReadTest.php:33`, `IdorTest.php:160-178` | Notifikasi milik pengguna lain dan baris morph lain: 404, `read_at` utuh |
+| TC-36 | `MarkNotificationReadTest.php:99`, `tests/Feature/Notifications/MarkNotificationAsReadTest.php:33`, `IdorTest.php:161-179` | Notifikasi milik pengguna lain dan baris morph lain: 404, `read_at` utuh |
 | (Action) | `MarkNotificationAsReadTest.php:23,33,45` | `MarkNotificationAsRead` dan `MarkAllNotificationsAsRead`: satu dan semua dibaca, klik ulang menjaga waktu pertama, satu `UPDATE` tanpa mengubah notifikasi lain |
 
 Test Vitest `notification-bell.test.tsx` per kelompok: lonceng (baris 139-189), komponen kit (190-210), memuat/kosong/gagal (211-283), isi panel (284-374), tandai dibaca (375-475).
@@ -53,7 +53,7 @@ Fondasi pemberitahuan WhatsApp (penerima, pengirim, kaitan pesan, job, lonceng g
 
 | Test | Berkas | Membuktikan |
 |---|---|---|
-| Notifikasi asing 404 | `MarkNotificationReadTest.php:99`, `IdorTest.php:160-178` (dataset `route notifikasi berparameter`), `MarkNotificationAsReadTest.php:33` | UUID milik pengguna lain, UUID tidak ada, dan morph lain 404; isi tidak bocor; data tidak berubah |
+| Notifikasi asing 404 | `MarkNotificationReadTest.php:99`, `IdorTest.php:161-179` (dataset `route notifikasi berparameter`), `MarkNotificationAsReadTest.php:33` | UUID milik pengguna lain, UUID tidak ada, dan morph lain 404; isi tidak bocor; data tidak berubah |
 | Gerbang global tanpa pengecualian | `MarkNotificationReadTest.php:107`, `NotificationUnreadCountTest.php:59` | Tamu 302 (JSON 401); gerbang password, persetujuan, dan onboarding tetap berlaku untuk kedua POST dan polling |
 | Hitungan hanya milik sendiri | `NotificationUnreadCountTest.php:19,48` | Tidak membaca `user_id` dari input, tanpa payload, tersedia untuk semua peran login tanpa permission tambahan |
 | Pembatas laju polling | `NotificationUnreadCountTest.php:72` | 120 permintaan per menit lalu 429 dengan `Retry-After`, pulih detik ke-60 |
@@ -79,7 +79,7 @@ Test layout lain yang memuat lonceng memakai tiruan `NotificationBell` (`resourc
 ### 3.1 Pola yang berlaku sekarang
 
 1. **Notifikasi setelah commit.** Pola test (transaksi aplikasi di dalam transaksi pembungkus, notifikasi baru ada setelah commit luar, rollback luar membuang callback, payload dan penerima dibekukan) **ditulis di [03-schedule-sessions/tests.md](../03-schedule-sessions/tests.md) §3**; domain ini hanya menautkannya. Pola yang sama diterapkan test per Action pemicu di §1 (jadwal, pendaftaran, asisten, rekam medis, akun).
-2. **Membuat notifikasi di test.** Baris dibuat lewat `$user->notifications()->create([...])` dengan `id` UUID, `type` nama kelas, dan `data` (tidak ada factory atau seeder notifikasi; [data.md](data.md) §5). Morph lain dibuat lewat `DB::table('notifications')->insert(...)` (`tests/Feature/Access/IdorTest.php:169-172`).
+2. **Membuat notifikasi di test.** Baris dibuat lewat `$user->notifications()->create([...])` dengan `id` UUID, `type` nama kelas, dan `data` (tidak ada factory atau seeder notifikasi; [data.md](data.md) §5). Morph lain dibuat lewat `DB::table('notifications')->insert(...)` (`tests/Feature/Access/IdorTest.php:170-173`).
 3. **Penerima dan rollback.** Pembatalan otomatis dan keputusan diuji dengan dua hal: penerima adalah pemilik akun terkini tanpa fallback ke pembuat untuk pasien tanpa akun, dan rollback luar membuang pembatalan, event, versi, serta callback (`CancelUndecidedAppointmentsTest.php:137,170,183`).
 4. **Atribut `data-test`** lonceng dan panel ada di [ui.md](ui.md) §3.1; Vitest dan Browser memilih elemen lewat atribut itu.
 5. **Hitungan sidebar** (misalnya "Delegasi N") bukan notifikasi; testnya di [06-clinical-records/tests.md](../06-clinical-records/tests.md).

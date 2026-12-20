@@ -171,7 +171,7 @@ Test ini tidak boleh dimatikan atau dilonggarkan agar hijau. Bila gagal, cari ak
 Test ditulis lebih dulu dan merah, lalu kode mengikutinya. Harapan di bawah diambil dari keputusan, bukan dari perilaku kode. Layar dan validasi pengaturan masa simpan diuji di [11-admin-settings/tests.md](../11-admin-settings/tests.md).
 
 **Audit aksi WhatsApp baru** ([spec.md](spec.md) §4.6)
-- Setiap aksi baru (scan QR, sambung ulang, hapus sesi cabang, "Kirim sekarang", "Kirim ulang") menulis satu catatan di kelompok `whatsapp` dengan properti tanpa QR, nomor lengkap, isi pesan, URL, dan secret.
+- Setiap aksi tulis (sambung ulang, hubungkan, hapus sesi, dan membuka QR sesi yang perlu scan QR: sudah ada di `WhatsappSessionActionTest.php`; "Kirim sekarang", "Kirim ulang": belum ada) menulis satu catatan di kelompok `whatsapp` dengan properti tanpa QR, nomor lengkap, isi pesan, URL, dan secret; status `connected` atau `not_configured` tidak menulis catatan.
 - Pembacaan status dan antrean tidak menulis catatan.
 - Test label di `AuditLogTest.php:499` memaksa label Indonesia untuk setiap aksi baru.
 

@@ -190,11 +190,11 @@ it('D-623: Terapkan ke semua cabang mengganti kuota semua cabang dan menampilkan
     expect(quotaOf($alpha))->toBe([4, 8])->and(quotaOf($beta))->toBe([4, 8]);
 });
 
-it('D-625: Admin cabang membuka Pengaturan sistem dari sidebar, hanya melihat kuota cabangnya, mengubahnya dengan keyboard saja, tanpa terapkan ke semua, Masa simpan, dan Kontak bantuan', function () {
+it('D-625, D-891: Admin cabang membuka Pengaturan sistem dari sidebar, hanya melihat kuota cabangnya, mengubahnya dengan keyboard saja, tanpa terapkan ke semua, Masa simpan, dan Kontak bantuan', function () {
     [$alpha, $beta] = settingFixture('admin');
 
     $page = visit('/dashboard')->resize(1440, 900)->refresh()
-        ->assertCount('[data-test="nav-admin-settings-toggle"]', 0)
+        ->assertCount('[data-test="nav-admin-settings-toggle"]', 1)
         ->click(SETTING_NAV)
         ->assertPathIs('/admin/settings')
         ->assertSeeIn(SETTING_SECTION, 'Kuota per cabang')

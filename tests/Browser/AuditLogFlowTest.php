@@ -248,7 +248,7 @@ it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-
  * cabang mendapat izin kosong, D-244 (3)), serta `app-sidebar*.test.tsx` (izin → menu). Induk yang tertutup dibuka dulu (D-262);
  * urutan superadmin = design/03-layout-navigation-sidebar.md §2.1.
  */
-it('ACCESS-08, ACCESS-09, design/03-layout-navigation-sidebar.md §2.1, D-262, D-244 (3), D-625: menu Administrasi per peran — pasien tanpa; asisten dan dokter hanya Audit log; Admin cabang Pengguna, Cabang, Dokter, Pengaturan sistem, Audit log; Admin tanpa cabang berizin eksplisit tanpa; Superadmin delapan item berurut', function () {
+it('ACCESS-08, ACCESS-09, design/03-layout-navigation-sidebar.md §2.1, D-262, D-244 (3), D-891: menu Administrasi per peran — pasien tanpa; asisten dan dokter hanya Audit log; Admin cabang Pengguna, Cabang, Dokter, Pengaturan sistem, WhatsApp, Audit log; Admin tanpa cabang berizin eksplisit tanpa; Superadmin delapan item berurut', function () {
     $doctor = Doctor::factory()->create();
     $branch = Branch::factory()->create();
     $unfold = '() => document.querySelectorAll(\'[data-sidebar="sidebar"] [data-test$="-toggle"][aria-expanded="false"]\').forEach((button) => button.click())';
@@ -260,7 +260,7 @@ it('ACCESS-08, ACCESS-09, design/03-layout-navigation-sidebar.md §2.1, D-262, D
         'pasien' => [User::factory()->withCurrentConsent()->create()->assignRole('patient'), []],
         'asisten' => [User::factory()->assistantOf($doctor, $branch)->withCurrentConsent()->create()->assignRole('assistant'), ['nav-admin-audit-log']],
         'dokter' => [User::factory()->doctor()->withCurrentConsent()->create(), ['nav-admin-audit-log']],
-        'admin cabang' => [User::factory()->withCurrentConsent()->adminOf($branch)->create(), ['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors', 'nav-admin-settings', 'nav-admin-audit-log']],
+        'admin cabang' => [User::factory()->withCurrentConsent()->adminOf($branch)->create(), ['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors', 'nav-admin-settings', 'nav-admin-whatsapp', 'nav-admin-audit-log']],
         'admin tanpa cabang berizin eksplisit' => [$adminWithoutBranch, []],
         'superadmin' => [User::factory()->withCurrentConsent()->create()->assignRole('superadmin'), ['nav-admin-users', 'nav-admin-branches', 'nav-admin-doctors', 'nav-admin-settings', 'nav-admin-tooth-conditions', 'nav-admin-consent-texts', 'nav-admin-whatsapp', 'nav-admin-audit-log']],
     ];

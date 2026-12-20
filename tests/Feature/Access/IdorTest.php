@@ -26,6 +26,7 @@ use App\Models\User;
 use App\Models\Visit;
 use App\Notifications\AppointmentApproved;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -1256,3 +1257,28 @@ it('TC-36, D-242 (3c), D-244 (2): Admin cabang lain mendapat 404 pada reset pass
     $this->assertDatabaseCount('manual_password_resets', 0);
     $this->assertDatabaseCount('activity_log', 0);
 })->with('route akun Admin cabang lain');
+
+dataset('route WhatsApp cabang berparameter', [
+    'QR cabang' => ['GET', 'admin.whatsapp.branches.qr'],
+    'hubungkan cabang' => ['POST', 'admin.whatsapp.branches.connect'],
+    'sambung ulang cabang' => ['POST', 'admin.whatsapp.branches.reset'],
+    'hapus sesi cabang' => ['DELETE', 'admin.whatsapp.branches.destroy'],
+]);
+
+it('TC-36, D-880: Admin cabang lain dan ID cabang hilang memberi 404 pada rute WhatsApp cabang, tanpa nama cabang, panggilan layanan, atau audit', function (string $method, string $routeName) {
+    config(['services.whatsapp.url' => 'http://whatsapp.test:3001', 'services.whatsapp.secret' => 'f3a1c9d07b5e42a688d0e1f4a9c27b36510de8a47c93b2f6e0d18a5c4b7f9e21']);
+    Http::preventStrayRequests();
+    Http::fake();
+    $clinic = Clinic::factory()->create();
+    $own = Branch::factory()->create(['clinic_id' => $clinic->id, 'name' => 'Cabang Milik Sendiri']);
+    $foreign = Branch::factory()->create(['clinic_id' => $clinic->id, 'name' => 'Cabang Asing Rahasia']);
+    $admin = User::factory()->withCurrentConsent()->adminOf($own)->create();
+
+    foreach ([$foreign->id, $foreign->id + 1000] as $branchId) {
+        $response = $this->actingAs($admin)->call($method, route($routeName, ['branch' => $branchId]))->assertNotFound();
+        expect($response->getContent())->not->toContain('Cabang Asing Rahasia');
+    }
+
+    Http::assertNothingSent();
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route WhatsApp cabang berparameter');
