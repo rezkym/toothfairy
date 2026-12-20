@@ -44,7 +44,7 @@ Browser -> Laravel (admin/whatsapp, Lupa sandi) -(HTTP + HMAC, sinkron)-> whatsa
 **Diagram logis (rancangan disetujui)**
 ```
 Laravel -(enqueue, status, QR, reset, hapus sesi, antrean)-> whatsapp-service [database service sendiri] -> sesi main + sesi branch:<id> -> WhatsApp
-whatsapp-service -(callback HMAC: hasil akhir, status sambungan)-> Laravel
+whatsapp-service -(callback HMAC: hasil akhir)-> Laravel
 ```
 
 ## 2. Peran yang terlibat
@@ -230,7 +230,8 @@ Keadaan kode: service mengirim `message.final` dan aplikasi menerimanya (rute `P
 - Laravel membalas 2xx secara idempoten (event yang sama boleh datang dua kali). Rincian: [backend.md](backend.md) §1 dan §6.
 - Aplikasi mencatat tiap laporan sebagai satu baris catatan pengiriman: jenis pesan, nomor pengirim, nomor tujuan tersamar, status, nomor percobaan, kode galat, dan waktu hasil akhir; tanpa isi pesan dan tanpa nomor lengkap ([data.md](data.md) §1). Contoh A: laporan pemberitahuan diterima untuk nomor 0812 3456 7890 dari `branch:3`, percobaan 2, pukul 09.01; yang disimpan: pemberitahuan, `branch:3`, `0812••••7890`, diterima, percobaan 2, waktu 09.01. Contoh B: laporan yang sama datang dua kali, juga serentak; tetap satu catatan dan keduanya dijawab 204. Laporan terlambat dua jam tetap tercatat dengan waktu hasil akhir (09.01), bukan waktu diterima. Contoh C: dari internet alamat laporan menjawab 404 di port web biasa, dan tanpa tanda tangan sah menjawab 401 `invalid_signature` tanpa menyimpan apa pun ([backend.md](backend.md) §1). Contoh D: tabel pengiriman OTP di halaman Superadmin dan hitungan "gagal 24 jam" hanya menghitung catatan jenis OTP; catatan pemberitahuan belum punya tabel dan hitungan sendiri.
 
-### 4.15 Pemantauan dan peringatan
+<a id="415-pemantauan-dan-peringatan"></a>
+**4.15 Pemantauan dan peringatan**
 
 Laravel membaca `GET /internal/sessions` tiap menit tanpa laporan `session.state`. Pemeriksaan meliputi `main` bila dilaporkan serta sesi cabang yang ada di aplikasi, termasuk cabang nonaktif. Pembacaan status dan lonceng tidak dicatat dalam audit.
 
