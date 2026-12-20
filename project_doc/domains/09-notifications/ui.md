@@ -164,7 +164,7 @@ Teks baku umum (tombol, tanggal, dan sebagainya): [design/05-ux-writing.md](../.
 | Galat | `Gagal memuat notifikasi.` dan tombol `Coba lagi` | `notification-bell.tsx:279,289` |
 | Teks tersembunyi saat memuat | `Memuat notifikasi` | `notification-bell.tsx:270` |
 
-**Kalimat isi notifikasi** (kolom `message`): 13 kelas, teks lengkap dan berkas bahasanya di [backend.md](backend.md) §6.2. Judul baris selalu nama pasien bila ada, agar anggota keluarga tidak tertukar.
+**Kalimat isi notifikasi** (kolom `message`): 14 kelas, teks lengkap dan berkas bahasanya di [backend.md](backend.md) §6.2. Judul baris selalu nama pasien bila ada, agar anggota keluarga tidak tertukar.
 
 **Pop-up Kirim WhatsApp di layar petugas (D-847; kata ditetapkan mandor)**
 

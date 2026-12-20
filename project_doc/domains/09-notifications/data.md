@@ -39,7 +39,7 @@ Satu tabel milik domain ini: `appointment_whatsapp_messages` (kaitan pesan, D-84
 | `recipient_role` | string(20) | enum `WhatsappRecipientRole`: `patient` (HP pasien atau anggota), `account` (HP akun induk) |
 | `destination_masked` | string(20) | nomor tersamar (`PhoneNumber::mask`); tidak ada nomor lengkap di tabel |
 | `sender` | string(40), kosong boleh | `main` atau `branch:<id>`; diisi job saat layanan menerima pesan ke antrean |
-| `reason` | string(255), kosong boleh | hanya alasan yang tidak tersimpan di kolom pendaftaran: alasan opsional ubah jam sesi dan batalkan sesi |
+| `reason` | string(255), kosong boleh | alasan petugas yang ikut dikirim: tolak, batal oleh petugas, pindah jadwal, ubah jam sesi, dan batalkan sesi (D-854, D-857); kosong untuk pesan tanpa alasan. |
 | `requested_by_user_id` | FK `users`, null saat user dihapus | petugas yang menekan "Kirim"; kosong = kiriman otomatis sistem |
 | `appointment_status` | string(30) | status pendaftaran saat pesan dikirim (potret) |
 | `appointment_session_id` | FK `appointment_sessions`, restrict | sesi pendaftaran saat pesan dikirim (potret) |
@@ -67,6 +67,7 @@ Semua jenis berkas di `app/Notifications/`; `via()` = `['database']` untuk semua
 | `AppointmentCancelledBySystem` | `appointment_id`, `appointment_session_id`, `patient_id`, `patient_name`, `reference_number`, `message`, `cancellation_reason` |
 | `AppointmentCancelledWithSession` | `appointment_id`, `appointment_session_id`, `patient_id`, `patient_name`, `reference_number`, `message`, `cancellation_reason` |
 | `AppointmentRescheduled` | `appointment_id`, `appointment_session_id`, `patient_id`, `patient_name`, `reference_number`, `previous_appointment_id`, `previous_reference_number`, `queue_number`, `message` |
+| `AppointmentWhatsappFailed` | `appointment_id`, `patient_name`, `message` |
 | `SessionChanged` | `appointment_id`, `appointment_session_id`, `patient_id`, `patient_name`, `reference_number`, `branch_timezone`, `before` {`starts_at`, `ends_at`, `state`}, `after` {`starts_at`, `ends_at`, `state`}, `message` |
 | `FollowUpScheduled` | `follow_up_id`, `patient_name`, `status`, `message` |
 | `MedicalChangeRequestSubmitted` | `change_request_id`, `patient_name`, `status`, `message` |
