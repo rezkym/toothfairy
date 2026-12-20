@@ -234,3 +234,45 @@ it('PK-44.7, 06-testing-pola-browser.md §Sheet dan dialog: isian Nomor kontak c
         $page->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]');
     }
 });
+
+const BRANCH_EDIT_SHEET_SETTLED = <<<'JS'
+() => {
+    const sheet = document.querySelector('[role="dialog"][data-state="open"]');
+    return sheet !== null && sheet.getAnimations({ subtree: true }).every(animation => animation.playState !== 'running');
+}
+JS;
+
+it('D-955: menu cabang tetap di tempat dan membuka sheet Ubah di 768/800/1024 saat alamat mendekati batas dua baris', function (string $address) {
+    branchAdmin();
+    $branch = Branch::factory()->create([
+        'name' => str_repeat('Cabang Nama Sangat Panjang ', 2),
+        'address' => $address,
+        'timezone' => 'Asia/Jakarta',
+    ]);
+    $page = visit('/admin/branches');
+
+    foreach ([768, 800, 1024] as $width) {
+        $page->resize($width, 900)->refresh()->assertPresent("@branch-{$branch->id}-menu")
+            ->assertScript(<<<JS
+                async () => {
+                    await document.fonts.ready;
+                    const menu = document.querySelector('[data-test="branch-{$branch->id}-menu"]');
+                    const positions = new Set();
+                    for (let frame = 0; frame < 60; frame++) {
+                        await new Promise(requestAnimationFrame);
+                        positions.add(menu.getBoundingClientRect().y);
+                    }
+                    return positions.size;
+                }
+                JS, 1)
+            ->click("@branch-{$branch->id}-menu")
+            ->click("@edit-branch-{$branch->id}")
+            ->assertPresent('[role="dialog"][data-state="open"] #contact_phone')
+            ->assertScript(BRANCH_EDIT_SHEET_SETTLED)
+            ->keys('[role="dialog"]', ['Escape'])->assertMissing('[role="dialog"]')
+            ->assertNoJavaScriptErrors();
+    }
+})->with([
+    'Rajawali' => 'Jln. Rajawali Barat No. 168, Administrasi Jakarta Pusat 97801, Jatim',
+    'Setiabudhi' => 'Psr. Raya Setiabudhi No. 815, Administrasi Jakarta Utara 95047, Sulsel',
+]);
