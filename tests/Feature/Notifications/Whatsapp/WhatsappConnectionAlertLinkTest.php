@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Branch;
 use App\Models\User;
@@ -11,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 
-// Panel lonceng sambungan, 09-notifications §4.9, D-921.
+// Panel lonceng sambungan, domains/09-notifications/spec.md §4.9, D-921.
 beforeEach(function () {
     $this->withoutVite();
     $this->travelTo(Carbon::parse('2026-12-21 03:02:00', 'UTC'));
@@ -28,7 +26,7 @@ beforeEach(function () {
     }
 });
 
-it('menampilkan enam field dan dua tautan untuk Superadmin', function () {
+it('D-921: menampilkan enam field dan dua tautan untuk Superadmin', function () {
     $rows = $this->actingAs($this->super)->get(route('profile.edit'), $this->headers)->assertOk()->json('props.notifications');
     expect($rows)->toHaveCount(2);
     foreach ($rows as $row) {
@@ -38,16 +36,16 @@ it('menampilkan enam field dan dua tautan untuk Superadmin', function () {
     expect(array_column($rows, 'message'))->toEqualCanonicalizing(['WhatsApp Cabang Padang terputus sejak 10.02 WIB. Pemberitahuan cabang tidak terkirim. Buka halaman WhatsApp.', 'WhatsApp Cabang Padang tersambung kembali.']);
 });
 
-it('menautkan halaman untuk Admin Padang', function () {
+it('D-921: menautkan halaman untuk Admin Padang', function () {
     $this->actingAs($this->admin)->get(route('profile.edit'), $this->headers)->assertJsonPath('props.notifications.0.url', '/admin/whatsapp')->assertJsonPath('props.notifications.1.url', '/admin/whatsapp');
 });
 
-it('menyembunyikan tautan ketika hak dicabut', function () {
+it('D-921: menyembunyikan tautan ketika hak dicabut', function () {
     $this->admin->syncRoles(['patient']);
     $this->actingAs($this->admin->fresh())->get(route('profile.edit'), $this->headers)->assertJsonCount(2, 'props.notifications')->assertJsonPath('props.notifications.0.url', null)->assertJsonPath('props.notifications.1.url', null);
 });
 
-it('membuka tujuan sebagai Admin Padang', function () {
+it('D-921: membuka tujuan sebagai Admin Padang', function () {
     $url = $this->actingAs($this->admin)->get(route('profile.edit'), $this->headers)->json('props.notifications.0.url');
     expect($url)->toBe('/admin/whatsapp');
     $this->get($url)->assertOk();
