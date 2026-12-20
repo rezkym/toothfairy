@@ -17,6 +17,8 @@ use App\Notifications\FollowUpScheduled;
 use App\Notifications\MedicalChangeRequestReviewed;
 use App\Notifications\MedicalChangeRequestSubmitted;
 use App\Notifications\SessionChanged;
+use App\Notifications\WhatsappConnectionProblem;
+use App\Notifications\WhatsappConnectionRestored;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Notifications\DatabaseNotification;
@@ -39,6 +41,10 @@ class NotificationResource extends JsonResource
 
     private function destinationUrl(Request $request): ?string
     {
+        if (in_array($this->type, [WhatsappConnectionProblem::class, WhatsappConnectionRestored::class], true)) {
+            return $request->user()?->can('view-whatsapp') ? route('admin.whatsapp.show', absolute: false) : null;
+        }
+
         if (in_array($this->type, [DelegationRequestSubmitted::class, DelegationRequestReviewed::class], true)) {
             return $this->delegationDestinationUrl($request);
         }

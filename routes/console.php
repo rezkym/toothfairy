@@ -18,3 +18,5 @@ Schedule::command(MarkLateAppointmentsCommand::class)->everyMinute();
 Schedule::command('activitylog:clean', ['--force'])->dailyAt('03:00')->timezone(config('clinic.timezone'));
 // Harian 03:00 zona klinik: catatan pengiriman WhatsApp melewati masa simpannya, terpisah dari catatan aktivitas [D-827].
 Schedule::command('app:clean-whatsapp-delivery-attempts')->dailyAt('03:00')->timezone(config('clinic.timezone'));
+// Periksa sambungan setiap nomor WhatsApp [D-915].
+Schedule::command('app:check-whatsapp-connections')->everyMinute()->withoutOverlapping();
