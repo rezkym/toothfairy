@@ -46,7 +46,7 @@ Database terpisah di server MySQL yang sama, satu per lingkungan, dengan akun da
 
 Kedua tabel dibuat service sendiri saat tersambung (`CREATE TABLE IF NOT EXISTS`, `ensureSchema` di `whatsapp-service/src/database.ts`), bukan migrasi Laravel. InnoDB, `utf8mb4_unicode_ci`. Bentuk persis dikunci `whatsapp-service/test/database.test.ts`. Semua waktu `datetime(3)` UTC, diisi dari jam service (bukan `NOW()` MySQL).
 
-Keadaan sekarang: antrean ada, teruji, dinyalakan proses service bersama pool database ([spec.md](spec.md) §4.13), dan diisi lewat `POST /internal/messages`; aplikasi memanggil rute itu untuk OTP lupa sandi ([spec.md](spec.md) §4.11), pemberitahuan belum ([spec.md](spec.md) §8).
+Keadaan sekarang: antrean ada, teruji, dinyalakan proses service bersama pool database ([spec.md](spec.md) §4.13), dan diisi lewat `POST /internal/messages`; aplikasi memanggil rute itu untuk OTP lupa sandi ([spec.md](spec.md) §4.11), pemberitahuan perubahan pendaftaran juga memakainya lewat `SendAppointmentWhatsapp`; jadwal mundur belum ([spec.md](spec.md) §8).
 
 **`outbound_messages`**: satu baris per `request_id` (satu pesan).
 

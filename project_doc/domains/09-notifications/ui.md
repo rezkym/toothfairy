@@ -99,8 +99,8 @@ Aturan dari [spec.md](spec.md) §4.4:
 | Berkas | Isi |
 |---|---|
 | `components/whatsapp/whatsapp-send-choice.tsx` | Fieldset "Pesan WhatsApp ke pasien" (`WhatsappSendChoice`, baris 258): ToggleGroup tunggal Kirim / Jangan kirim (bawaan Kirim, nilai kosong dari Radix diabaikan), satu baris per pasien, pilihan penerima, kotak centang di mode banyak, keadaan memuat dan galat. Juga hook `useWhatsappSend` / `useAppointmentWhatsappSend` (baris 196, 219), `toWhatsappFields` (baris 147) yang menghasilkan field kontrak D-846, dan petunjuk Alasan `WhatsappReasonHint` (baris 184). |
-| `components/whatsapp/whatsapp-send-dialog.tsx` | `WhatsappSendDialog` (baris 70): dialog untuk aksi yang sebelumnya tanpa dialog, yaitu Setujui satu pendaftaran (memuat pratinjau sendiri) dan ubah tanggal/jam sesi (pratinjau dimuat sheet sesi). Prop `change` hanya `time`; jalur batalkan sesi belum dipasang. |
-| `hooks/use-whatsapp-recipients.ts` | `useAppointmentWhatsappRecipients` (baris 130, `POST staff.appointments.whatsapp-recipients`) dan `useSessionWhatsappRecipients` (baris 153, `GET staff.sessions.whatsapp-recipients`, D-853); hanya meminta saat id diberikan, yaitu saat dialog terbuka atau saat sheet sesi menyimpan perubahan jam. |
+| `components/whatsapp/whatsapp-send-dialog.tsx` | `WhatsappSendDialog` (baris 70): dialog untuk aksi yang sebelumnya tanpa dialog, yaitu Setujui satu pendaftaran (memuat pratinjau sendiri) dan ubah tanggal/jam serta batalkan sesi (pratinjau dimuat sheet sesi). Prop `change` bernilai `time` atau `cancel` (D-857). |
+| `hooks/use-whatsapp-recipients.ts` | `useAppointmentWhatsappRecipients` (baris 130, `POST staff.appointments.whatsapp-recipients`) dan `useSessionWhatsappRecipients` (baris 153, `GET staff.sessions.whatsapp-recipients`, D-853); hanya meminta saat id diberikan, yaitu saat dialog terbuka atau saat sheet sesi menyimpan perubahan jam atau status Dibatalkan. |
 
 **Isi fieldset.**
 
@@ -130,9 +130,11 @@ Aturan dari [spec.md](spec.md) §4.4:
 | Pindah jadwal oleh petugas | `components/booking/reschedule-confirm-dialog.tsx` (walk-in mode ubah jadwal); `components/assistant-calendar/panels/move-appointment-dialog.tsx` hanya saat pindah ke sesi lain (urut ulang di sesi yang sama tidak mengirim pesan) | satu |
 | Setujui terpilih, Tidak Hadir terpilih | `components/appointments/selected-appointments-dialog.tsx` | banyak |
 | Setujui satu | `WhatsappSendDialog` dari `pages/staff/approvals/index.tsx` (baris dan sheet) dan `components/assistant-calendar/panels/use-approve-appointment.tsx` (panel, kartu menunggu di kisi, dashboard asisten) | satu |
-| Ubah tanggal/jam sesi | `components/sessions/session-sheet.tsx` + `WhatsappSendDialog` | banyak |
+| Ubah tanggal/jam sesi, batalkan sesi | `components/sessions/session-sheet.tsx` + `WhatsappSendDialog` | banyak |
 
 **Ubah tanggal/jam sesi.** Saat Simpan ditekan dan tanggal atau jam berbeda dari nilai tersimpan, sheet meminta pratinjau `change=time` lebih dulu (tombol Simpan berputar). Pratinjau kosong: sesi disimpan langsung tanpa field `whatsapp_*` (D-856). Ada pasien atau pratinjau gagal: dialog "Beri tahu {N} pasien tentang perubahan jam sesi?" terbuka (dalam keadaan galat bila gagal) dengan Alasan (opsional) `whatsapp_reason` maksimal 255 karakter; "Simpan perubahan" mengirim form sheet bersama field pilihan. Dialog dirender di luar `<form>` sheet agar submit dialog tidak ikut mengirim form sheet.
+
+**Batalkan sesi (D-857).** Saat Simpan ditekan pada sesi yang ada dan Status berubah dari selain Dibatalkan menjadi Dibatalkan, sheet meminta pratinjau `change=cancel` lebih dulu (tombol Simpan berputar). Pratinjau kosong (tidak ada pendaftaran yang ikut batal): sesi disimpan langsung tanpa field `whatsapp_*`. Ada pasien atau pratinjau gagal: dialog "Beri tahu {N} pasien tentang pembatalan sesi?" terbuka dengan isi yang sama seperti dialog ubah jam (satu pilihan Kirim / Jangan kirim, kotak "Kirim ke {nama}" per pasien, pilihan penerima anggota, Alasan (opsional) maksimal 255 karakter dengan petunjuk WhatsApp saat Kirim) dan tombol "Simpan perubahan". Bila jam dan Status berubah bersamaan, hanya dialog batal sesi yang muncul. Galat server di luar `whatsapp_*` (mis. pasien Sedang Diperiksa) menutup dialog dan fokus tetap di isian Status bergalat tanpa pesan apa pun.
 
 **Kalender.** Selama dialog Setujui terbuka atau menyimpan, reload berkala dijeda lewat `onSavingChange` / `paused` yang sudah ada, sehingga dialog dan fokus tidak berubah.
 
@@ -179,6 +181,7 @@ Teks baku umum (tombol, tanggal, dan sebagainya): [design/05-ux-writing.md](../.
 | Galat pratinjau | `Gagal memuat penerima WhatsApp.` dan tombol `Coba lagi` | `whatsapp-send-choice.tsx:63-64` |
 | Dialog Setujui satu | Judul `Setujui pendaftaran {nama}?`, kalimat `Pasien mendapat nomor antrean di sesi ini.`, tombol `Kembali` / `Setujui` | `whatsapp-send-dialog.tsx:52-54` |
 | Dialog ubah jam sesi | Judul `Beri tahu {N} pasien tentang perubahan jam sesi?`, label `Alasan (opsional)`, tombol `Kembali` / `Simpan perubahan` | `whatsapp-send-dialog.tsx:55-60` |
+| Dialog batalkan sesi (D-857) | Judul `Beri tahu {N} pasien tentang pembatalan sesi?`, label `Alasan (opsional)`, tombol `Kembali` / `Simpan perubahan` | `whatsapp-send-dialog.tsx:55-62` |
 
 **Teks pemberitahuan WhatsApp dan petunjuk** (petunjuk Alasan dan lonceng gagal kirim sudah ada di kode; lonceng sambungan dan pop-up jadwal mundur belum)
 
