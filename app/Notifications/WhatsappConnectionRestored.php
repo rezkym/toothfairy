@@ -1,13 +1,11 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Notifications;
 
 use App\Models\Branch;
 use Illuminate\Notifications\Notification;
 
-/** Lonceng pulih tanpa identitas akun (09-notifications/backend.md §6.4, D-921). */
+/** Lonceng pulih tanpa identitas akun (domains/09-notifications/backend.md §6.4, D-921). */
 class WhatsappConnectionRestored extends Notification
 {
     /** @var array{message:string} */

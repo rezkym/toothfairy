@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Console\Commands;
 
 use App\Actions\Whatsapp\CheckWhatsappConnections;
@@ -9,7 +7,7 @@ use App\Integrations\WhatsappServiceUnavailable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
-/** Pemeriksaan terjadwal (12-whatsapp-service/backend.md §6, D-915, D-918). */
+/** Pemeriksaan terjadwal (domains/12-whatsapp-service/backend.md §6, D-915, D-918). */
 class CheckWhatsappConnectionsCommand extends Command
 {
     protected $signature = 'app:check-whatsapp-connections';

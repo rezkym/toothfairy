@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Actions\Whatsapp;
 
 use App\Enums\WhatsappConnectionState;
@@ -16,10 +14,10 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
-/** Pantau satu kejadian per sesi dari pembacaan yang berhasil (12-whatsapp-service §4.15, D-915..D-919). */
+/** Pantau satu kejadian per sesi dari pembacaan yang berhasil (domains/12-whatsapp-service/spec.md §4.15, D-915..D-919). */
 class CheckWhatsappConnections
 {
-    /** 12-whatsapp-service/spec.md §4.15, D-482. */
+    /** domains/12-whatsapp-service/spec.md §4.15, D-482. */
     public const int PROBLEM_THRESHOLD_MINUTES = 3;
 
     public function __construct(private readonly WhatsappServiceClient $client) {}
@@ -27,18 +25,12 @@ class CheckWhatsappConnections
     public function handle(): void
     {
         $sessions = $this->client->sessions();
-        $ids = [];
-        foreach (array_keys($sessions) as $key) {
-            if (preg_match('/^branch:([1-9][0-9]*)$/D', (string) $key, $matches)) {
-                $ids[] = (int) $matches[1];
-            }
-        }
 
         $targets = [];
         if (isset($sessions[WhatsappServiceClient::MAIN_SESSION])) {
             $targets[WhatsappServiceClient::MAIN_SESSION] = null;
         }
-        foreach (Branch::query()->whereIn('id', $ids)->get() as $branch) {
+        foreach (Branch::query()->select(['id', 'name', 'timezone'])->get() as $branch) {
             $key = $this->client->branchSession($branch->id);
             if (isset($sessions[$key])) {
                 $targets[$key] = $branch;

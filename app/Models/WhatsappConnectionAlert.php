@@ -1,13 +1,11 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
-/** Gangguan yang belum selesai (12-whatsapp-service/data.md, D-916). */
+/** Gangguan yang belum selesai (domains/12-whatsapp-service/data.md §1, D-916). */
 #[Fillable(['session_key', 'problem_since', 'alerted_at', 'recipient_ids'])]
 class WhatsappConnectionAlert extends Model
 {

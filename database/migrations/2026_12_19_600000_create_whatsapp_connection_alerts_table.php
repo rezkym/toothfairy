@@ -1,12 +1,10 @@
 <?php
 
-declare(strict_types=1);
-
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// Satu kejadian terbuka per sesi (12-whatsapp-service/data.md, D-916).
+// Satu kejadian terbuka per sesi (domains/12-whatsapp-service/data.md §1, D-916).
 return new class extends Migration
 {
     public function up(): void
