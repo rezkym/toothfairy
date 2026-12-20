@@ -2,17 +2,34 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { RescheduleConfirmDialog } from '@/components/booking/reschedule-confirm-dialog';
+import {
+    BUDI,
+    recipientsHookControl,
+    recipientsState,
+    resetRecipientsHook,
+} from '@/components/whatsapp/whatsapp-test-fixtures';
+
+vi.mock(
+    '@/hooks/use-whatsapp-recipients',
+    async () =>
+        (await import('@/components/whatsapp/whatsapp-test-fixtures'))
+            .recipientsHookMock,
+);
 
 // Harapan dari domains/04-booking/ui.md §3.1 (dialog petugas "Pindahkan Siti Aminah ke Sel 10 Nov 08.00?"), design/04-components/05-overlays-feedback.md §1 (judul
 // menyebut objek, satu kalimat akibat, "Kembali" outline kiri + aksi kanan, fokus awal "Kembali" untuk aksi merusak, Esc
 // menutup), design/05-ux-writing.md §4 (kata baku "Ubah jadwal"), teks D-143 butir 6.
-afterEach(() => cleanup());
+afterEach(() => {
+    cleanup();
+    resetRecipientsHook();
+});
 
 function renderDialog(
     overrides: {
         onOpenChange?: (open: boolean) => void;
-        onConfirm?: (reason: string) => void;
+        onConfirm?: (reason: string, fields: Record<string, unknown>) => void;
         reasonError?: string;
+        whatsappError?: string;
     } = {},
 ) {
     return render(
@@ -21,6 +38,8 @@ function renderDialog(
             onOpenChange={overrides.onOpenChange ?? (() => {})}
             onConfirm={overrides.onConfirm ?? (() => {})}
             reasonError={overrides.reasonError}
+            whatsappError={overrides.whatsappError}
+            appointmentId={30}
             patientName="Siti Aminah"
             referenceNumber="BK-20261110-0030"
             session={{
@@ -80,7 +99,10 @@ describe('RescheduleConfirmDialog (domains/04-booking/ui.md §3.1, design/04-com
         });
         fireEvent.click(screen.getByRole('button', { name: 'Ubah jadwal' }));
         expect(onConfirm).toHaveBeenCalledTimes(1);
-        expect(onConfirm).toHaveBeenCalledWith('Dokter berhalangan');
+        // D-856: pilihan Kirim ikut ke pemanggil (bawaan Kirim, domains/09-notifications/spec.md §4.4).
+        expect(onConfirm).toHaveBeenCalledWith('Dokter berhalangan', {
+            whatsapp_send: true,
+        });
     });
 
     // D-434 (domains/04-booking/spec.md §4.7 butir 4): alasan wajib, maksimal 255, galat server di bawah field.
@@ -119,7 +141,10 @@ describe('RescheduleConfirmDialog (domains/04-booking/ui.md §3.1, design/04-com
 
         expect(field.getAttribute('aria-invalid')).toBe('true');
         expect(error?.id).toBe('reason-error');
-        expect(field.getAttribute('aria-describedby')).toBe('reason-error');
+        // D-845: petunjuk WhatsApp sesudah galat selama Kirim dan pasien bernomor.
+        expect(field.getAttribute('aria-describedby')).toBe(
+            'reason-error reason-whatsapp-hint',
+        );
         expect(document.activeElement).toBe(
             screen.getByRole('button', { name: 'Kembali' }),
         );
@@ -163,5 +188,82 @@ describe('RescheduleConfirmDialog (domains/04-booking/ui.md §3.1, design/04-com
 
         expect(field.hasAttribute('aria-invalid')).toBe(false);
         expect(field.hasAttribute('aria-describedby')).toBe(false);
+    });
+});
+
+// Sumber: domains/09-notifications/spec.md §4.4 butir 3 dan §4.6 butir 3, domains/09-notifications/ui.md §3.3 dan §4 (D-845, D-847, D-848).
+describe('RescheduleConfirmDialog — pop-up Kirim WhatsApp (D-845, D-847)', () => {
+    const WHATSAPP_HINT =
+        'Alasan ini ikut dikirim ke WhatsApp pasien. Jangan tulis keluhan atau hal medis.';
+
+    it('memuat pratinjau untuk aksi pindah jadwal; petunjuk WhatsApp terhubung ke kolom alasan selama Kirim', () => {
+        renderDialog();
+
+        expect(recipientsHookControl.calls[0]).toEqual([[30], 'reschedule']);
+        expect(
+            screen
+                .getByLabelText('Alasan pindah jadwal')
+                .getAttribute('aria-describedby'),
+        ).toBe('reason-whatsapp-hint');
+        expect(screen.getByText(WHATSAPP_HINT)).not.toBeNull();
+    });
+
+    it('"Jangan kirim": petunjuk hilang dan pemanggil menerima `whatsapp_send=false`', () => {
+        const onConfirm = vi.fn();
+        renderDialog({ onConfirm });
+        fireEvent.click(screen.getByRole('radio', { name: 'Jangan kirim' }));
+
+        expect(screen.queryByText(WHATSAPP_HINT)).toBeNull();
+
+        fireEvent.change(screen.getByLabelText('Alasan pindah jadwal'), {
+            target: { value: 'Dokter berhalangan' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Ubah jadwal' }));
+
+        expect(onConfirm).toHaveBeenCalledWith('Dokter berhalangan', {
+            whatsapp_send: false,
+        });
+    });
+
+    it('anggota ber-HP: pilihan penerima ikut ke pemanggil', () => {
+        recipientsHookControl.state = recipientsState('ready', [BUDI]);
+        const onConfirm = vi.fn();
+        renderDialog({ onConfirm });
+        fireEvent.change(screen.getByLabelText('Alasan pindah jadwal'), {
+            target: { value: 'Dokter berhalangan' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Ubah jadwal' }));
+
+        expect(onConfirm).toHaveBeenCalledWith('Dokter berhalangan', {
+            whatsapp_send: true,
+            whatsapp_recipient: 'member_and_account',
+        });
+    });
+
+    it('pratinjau memuat dengan Kirim: "Ubah jadwal" nonaktif walau alasan terisi', () => {
+        recipientsHookControl.state = recipientsState('loading');
+        renderDialog();
+        fireEvent.change(screen.getByLabelText('Alasan pindah jadwal'), {
+            target: { value: 'Dokter berhalangan' },
+        });
+
+        expect(
+            (
+                screen.getByRole('button', {
+                    name: 'Ubah jadwal',
+                }) as HTMLButtonElement
+            ).disabled,
+        ).toBe(true);
+    });
+
+    it('galat server `whatsapp_*` tampil sebagai alert danger di dalam dialog', () => {
+        renderDialog({
+            whatsappError: 'Pilih penerima pesan WhatsApp untuk Siti Aminah.',
+        });
+
+        expect(
+            document.querySelector('[data-test="reschedule-whatsapp-error"]')
+                ?.textContent,
+        ).toBe('Pilih penerima pesan WhatsApp untuk Siti Aminah.');
     });
 });

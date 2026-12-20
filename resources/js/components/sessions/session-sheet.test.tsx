@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import {
     afterEach,
     beforeEach,
@@ -14,20 +14,78 @@ import type {
     SessionDoctor,
 } from '@/components/sessions/session-options';
 import { SessionSheet } from '@/components/sessions/session-sheet';
+import {
+    BUDI,
+    recipientsHookControl,
+    recipientsState,
+    resetRecipientsHook,
+    SITI,
+} from '@/components/whatsapp/whatsapp-test-fixtures';
 import { stubMatchMedia } from '@/hooks/stub-match-media';
 
-vi.mock('@inertiajs/react', () => ({
-    // Zona klinik Jakarta; cabang uji di Jayapura (UTC+9) supaya zona yang dipakai terbukti dari tanggal "hari ini".
-    usePage: () => ({ props: { clinicTimezone: 'Asia/Jakarta' } }),
-    Form: ({
-        children,
-    }: {
-        children: (props: {
-            processing: boolean;
-            errors: Record<string, string>;
-        }) => ReactNode;
-    }) => <form>{children({ processing: false, errors: {} })}</form>,
+const formState = vi.hoisted(() => ({
+    posts: [] as Array<Record<string, unknown>>,
+    errors: {} as Record<string, string>,
 }));
+
+vi.mock('@inertiajs/react', async () => {
+    const { useImperativeHandle, useRef } = await import('react');
+
+    return {
+        // Zona klinik Jakarta; cabang uji di Jayapura (UTC+9) supaya zona yang dipakai terbukti dari tanggal "hari ini".
+        usePage: () => ({ props: { clinicTimezone: 'Asia/Jakarta' } }),
+        // Pengganti `<Form>`: `onBefore` yang mengembalikan false membatalkan kiriman (perilaku Inertia), `transform` membentuk body,
+        // `ref` membuka `submit()` dan `getData()`.
+        Form: ({
+            children,
+            ref,
+            onBefore,
+            transform,
+        }: {
+            children: (props: {
+                processing: boolean;
+                errors: Record<string, string>;
+            }) => ReactNode;
+            ref?: Ref<unknown>;
+            onBefore?: () => boolean | void;
+            transform?: (data: Record<string, unknown>) => Record<string, unknown>;
+        }) => {
+            const element = useRef<HTMLFormElement>(null);
+            const getData = () =>
+                Object.fromEntries(new FormData(element.current ?? undefined));
+            const submit = () => {
+                if (onBefore?.() === false) {
+                    return;
+                }
+
+                formState.posts.push(
+                    transform === undefined ? getData() : transform(getData()),
+                );
+            };
+
+            useImperativeHandle(ref, () => ({ submit, getData }));
+
+            return (
+                <form
+                    ref={element}
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        submit();
+                    }}
+                >
+                    {children({ processing: false, errors: formState.errors })}
+                </form>
+            );
+        },
+    };
+});
+
+vi.mock(
+    '@/hooks/use-whatsapp-recipients',
+    async () =>
+        (await import('@/components/whatsapp/whatsapp-test-fixtures'))
+            .recipientsHookMock,
+);
 
 vi.mock('@/hooks/use-is-phone', () => ({ useIsPhone: () => false }));
 
@@ -50,6 +108,9 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup();
+    resetRecipientsHook();
+    formState.posts = [];
+    formState.errors = {};
     vi.useRealTimers();
     vi.unstubAllGlobals();
 });
@@ -179,5 +240,109 @@ describe('SessionSheet isian tanggal (PK-65b)', () => {
         fireEvent.click(dateButton());
 
         expect(screen.queryByText('Hapus tanggal')).toBeNull();
+    });
+});
+
+// Sumber: spec tukang 3b §2 contoh 3 dan §3.4 catatan sesi, jawaban mandor P4 (pratinjau diambil saat Simpan bila tanggal/jam berubah;
+// kosong = simpan langsung tanpa field; gagal = dialog dalam keadaan galat), D-850 dan D-856 (kontrak `whatsapp_*` sesi), D-847.
+describe('SessionSheet — pemberitahuan WhatsApp ubah jam sesi (D-847, D-850)', () => {
+    function save() {
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+    }
+
+    function changeStart(value = '01.00') {
+        fireEvent.change(screen.getByLabelText('Jam mulai'), {
+            target: { value },
+        });
+    }
+
+    it('jam tidak berubah: tersimpan langsung tanpa pratinjau dan tanpa field `whatsapp_*`', () => {
+        renderSheet(session());
+        save();
+
+        expect(recipientsHookControl.calls).toEqual([]);
+        expect(formState.posts).toHaveLength(1);
+        expect(
+            Object.keys(formState.posts[0]).some((key) =>
+                key.startsWith('whatsapp_'),
+            ),
+        ).toBe(false);
+        expect(screen.queryByRole('dialog', { name: /Beri tahu/ })).toBeNull();
+    });
+
+    it('jam berubah dan ada pasien: kiriman ditahan, dialog "Beri tahu {N} pasien …" terbuka; konfirmasi mengirim field dan alasan', () => {
+        recipientsHookControl.state = recipientsState('ready', [SITI, BUDI]);
+        renderSheet(session());
+        changeStart();
+        save();
+
+        expect(recipientsHookControl.calls[0]).toEqual([7, 'time']);
+        expect(formState.posts).toHaveLength(0);
+        expect(
+            screen.getByRole('heading', {
+                name: 'Beri tahu 2 pasien tentang perubahan jam sesi?',
+            }),
+        ).not.toBeNull();
+
+        fireEvent.change(screen.getByLabelText('Alasan (opsional)'), {
+            target: { value: 'Dokter ada rapat' },
+        });
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Simpan perubahan' }),
+        );
+
+        expect(formState.posts).toHaveLength(1);
+        expect(formState.posts[0]).toMatchObject({
+            start_time: '01:00',
+            whatsapp_send: true,
+            whatsapp_excluded_ids: [],
+            whatsapp_recipients: { 12: 'member_and_account' },
+            whatsapp_reason: 'Dokter ada rapat',
+        });
+    });
+
+    it('jam berubah tanpa pasien terdampak: tersimpan langsung tanpa dialog dan tanpa field `whatsapp_*`', () => {
+        recipientsHookControl.state = recipientsState('ready', []);
+        renderSheet(session());
+        changeStart();
+        save();
+
+        expect(screen.queryByRole('heading', { name: /Beri tahu/ })).toBeNull();
+        expect(formState.posts).toHaveLength(1);
+        expect(
+            Object.keys(formState.posts[0]).some((key) =>
+                key.startsWith('whatsapp_'),
+            ),
+        ).toBe(false);
+    });
+
+    it('pratinjau gagal: dialog terbuka dalam keadaan galat; "Jangan kirim" lalu simpan mengirim `whatsapp_send=false`', () => {
+        recipientsHookControl.state = recipientsState('error');
+        renderSheet(session());
+        changeStart();
+        save();
+
+        expect(
+            screen.getByText('Gagal memuat penerima WhatsApp.'),
+        ).not.toBeNull();
+
+        const confirm = screen.getByRole('button', {
+            name: 'Simpan perubahan',
+        });
+
+        expect(confirm.hasAttribute('disabled')).toBe(true);
+
+        fireEvent.click(screen.getByRole('radio', { name: 'Jangan kirim' }));
+        fireEvent.click(confirm);
+
+        expect(formState.posts[0]).toMatchObject({ whatsapp_send: false });
+    });
+
+    it('Buat sesi manual tidak memakai pop-up', () => {
+        renderSheet(null);
+        save();
+
+        expect(recipientsHookControl.calls).toEqual([]);
+        expect(formState.posts).toHaveLength(1);
     });
 });

@@ -26,6 +26,7 @@ import {
     panelElement,
     renderPanels,
 } from '@/components/assistant-calendar/panels/panel-harness';
+import { resetRecipientsHook } from '@/components/whatsapp/whatsapp-test-fixtures';
 import type { PanelSpies } from '@/components/assistant-calendar/panels/panel-harness';
 import type {
     AssistantCalendar,
@@ -57,6 +58,13 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 vi.mock('sonner', () => ({ toast }));
+vi.mock(
+    '@/hooks/use-whatsapp-recipients',
+    async () =>
+        (await import('@/components/whatsapp/whatsapp-test-fixtures'))
+            .recipientsHookMock,
+);
+
 
 // Harapan dari domains/08-assistant-calendar/ui-panels.md §3.9 (D-313, D-317 (iv)), domains/08-assistant-calendar/ui-calendar-grid.md §3.4, §3.5 (anatomi kotak, Setujui/Tolak), domains/08-assistant-calendar/ui.md §2.8 (tumpukan:
 // session-list paling bawah, detail/walk-in di atasnya), domains/08-assistant-calendar/ui-panels.md §3.9 (isi dari props kalender,
@@ -118,6 +126,7 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanupPanels();
+    resetRecipientsHook();
     vi.unstubAllGlobals();
     vi.clearAllMocks();
 });
@@ -226,7 +235,7 @@ describe('SessionListPanel: isi (domains/08-assistant-calendar/ui-panels.md §3.
         expect(onMoveRequest).toHaveBeenCalledWith(1, move);
     });
 
-    it('pending: Setujui dan Tolak selalu tampak; Setujui = POST approve lalu onChanged(); Tolak membuka RejectDialog', async () => {
+    it('pending: Setujui dan Tolak selalu tampak; Setujui = dialog setujui lalu POST approve dan onChanged(); Tolak membuka RejectDialog', async () => {
         const panel = await openList();
         const pendingRow = within(list(panel)).getAllByRole('listitem')[4];
 
@@ -235,9 +244,17 @@ describe('SessionListPanel: isi (domains/08-assistant-calendar/ui-panels.md §3.
                 name: 'Setujui Wati Lestari',
             }),
         );
+        // D-847: Setujui satu pendaftaran lewat dialog Kirim WhatsApp; polling dijeda selama dialog terbuka.
+        const approveDialog = await screen.findByRole('dialog', {
+            name: 'Setujui pendaftaran Wati Lestari?',
+        });
+        expect(spies.onSavingChange).toHaveBeenLastCalledWith(true);
+        fireEvent.click(
+            within(approveDialog).getByRole('button', { name: 'Setujui' }),
+        );
         const [url, body, options] = lastPost();
         expect(url).toBe('/staff/appointments/50/approve');
-        expect(body).toEqual({});
+        expect(body).toEqual({ whatsapp_send: true });
         await act(async () => options.onSuccess?.());
         expect(spies.onChanged).toHaveBeenCalledTimes(1);
 
@@ -394,8 +411,18 @@ describe('SessionListPanel: putaran perbaikan (R2 + V5)', () => {
                 'button',
                 { name: 'Setujui Wati Lestari' },
             );
+        // D-847: tombol baris membuka dialog setujui; "Setujui" di dialog mengirim.
+        const confirmApprove = async () =>
+            fireEvent.click(
+                within(
+                    await screen.findByRole('dialog', {
+                        name: 'Setujui pendaftaran Wati Lestari?',
+                    }),
+                ).getByRole('button', { name: 'Setujui' }),
+            );
 
         fireEvent.click(approveButton());
+        await confirmApprove();
         await act(async () =>
             lastPost()[2].onError?.({ session: 'Sesi sudah ditutup.' }),
         );
@@ -405,6 +432,7 @@ describe('SessionListPanel: putaran perbaikan (R2 + V5)', () => {
         expect(spies.onChanged).toHaveBeenCalledTimes(1);
 
         fireEvent.click(approveButton());
+        await confirmApprove();
         const options = lastPost()[2] as VisitOptions & {
             onHttpException?: (response: { status: number }) => boolean;
         };

@@ -24,6 +24,10 @@ import {
     cleanupPanels,
     renderPanels,
 } from '@/components/assistant-calendar/panels/panel-harness';
+import {
+    recipientsHookControl,
+    resetRecipientsHook,
+} from '@/components/whatsapp/whatsapp-test-fixtures';
 import type { CalendarAppointmentDetail } from '@/types/assistant-calendar';
 
 type VisitOptions = {
@@ -51,6 +55,12 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 vi.mock('sonner', () => ({ toast }));
+vi.mock(
+    '@/hooks/use-whatsapp-recipients',
+    async () =>
+        (await import('@/components/whatsapp/whatsapp-test-fixtures'))
+            .recipientsHookMock,
+);
 
 // Harapan dari domains/08-assistant-calendar/ui.md §2.9, domains/08-assistant-calendar/ui-panels.md §3.10 (D-310 butir 2, 5, 6; D-312 U3), domains/08-assistant-calendar/backend.md §1 dan §5 (JSON detail, `actions`, `complete_reason`,
 // route lama lewat `router` Inertia, 403/404 menutup tumpukan), design/04-components/05-overlays-feedback.md §1 (dialog batal), design/04-components/05-overlays-feedback.md §8 (skeleton `bg-muted`),
@@ -72,6 +82,7 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanupPanels();
+    resetRecipientsHook();
     vi.unstubAllGlobals();
     vi.clearAllMocks();
 });
@@ -461,7 +472,11 @@ describe('AppointmentDetailPanel: dropdown Status (D-310 butir 6)', () => {
 
         const [url, body] = lastVisit();
         expect(url).toBe('/staff/appointments/12/cancel');
-        expect(body).toEqual({ cancellation_reason: 'Pasien pulang' });
+        // D-856: pilihan Kirim ikut terkirim (D-847).
+        expect(body).toEqual({
+            cancellation_reason: 'Pasien pulang',
+            whatsapp_send: true,
+        });
     });
 
     it('"Tandai Tidak Hadir" lewat dialog konfirmasi, lalu POST no-show', async () => {
@@ -813,5 +828,73 @@ describe('AppointmentDetailPanel: penanda melewati jam praktik (D-784)', () => {
         expect(line).not.toBeNull();
         expectRowLook(line);
         expect(date.nextElementSibling).toBe(line);
+    });
+});
+
+// Sumber: domains/09-notifications/spec.md §4.4 butir 3 dan §4.6 butir 3, domains/09-notifications/ui.md §3.3 dan §4 (D-845, D-847);
+// spec tukang 3b §3.4 (cabang batal dan Tidak Hadir `status-confirm-dialog`).
+describe('AppointmentDetailPanel: pop-up Kirim WhatsApp di dialog status (D-845, D-847)', () => {
+    const WHATSAPP_HINT =
+        'Alasan ini ikut dikirim ke WhatsApp pasien. Jangan tulis keluhan atau hal medis.';
+
+    async function openConfirm(menuName: string, dialogName: string) {
+        await openDetail();
+        openStatusMenu();
+        fireEvent.click(await screen.findByRole('menuitem', { name: menuName }));
+
+        return screen.findByRole('dialog', { name: dialogName });
+    }
+
+    it('batal: petunjuk WhatsApp di bawah alasan selama Kirim; "Jangan kirim" mengirim `whatsapp_send=false`', async () => {
+        detail = detailFixture({
+            actions: { ...detailFixture().actions, cancel: true },
+        });
+        const dialog = await openConfirm(
+            'Batalkan pendaftaran',
+            'Batalkan pendaftaran Budi Santoso?',
+        );
+
+        expect(recipientsHookControl.calls.at(-1)).toEqual([[12], 'cancel']);
+        expect(
+            within(dialog)
+                .getByLabelText('Alasan pembatalan')
+                .getAttribute('aria-describedby'),
+        ).toBe('panel-cancellation-reason-whatsapp-hint');
+        expect(within(dialog).getByText(WHATSAPP_HINT)).not.toBeNull();
+
+        fireEvent.click(
+            within(dialog).getByRole('radio', { name: 'Jangan kirim' }),
+        );
+        expect(within(dialog).queryByText(WHATSAPP_HINT)).toBeNull();
+        fireEvent.change(within(dialog).getByLabelText('Alasan pembatalan'), {
+            target: { value: 'Pasien pulang' },
+        });
+        fireEvent.click(
+            within(dialog).getByRole('button', {
+                name: 'Batalkan pendaftaran',
+            }),
+        );
+
+        expect(lastVisit()[1]).toEqual({
+            cancellation_reason: 'Pasien pulang',
+            whatsapp_send: false,
+        });
+    });
+
+    it('Tidak Hadir: pilihan Kirim tampil dan body membawa `whatsapp_send`', async () => {
+        detail = detailFixture({
+            actions: { ...detailFixture().actions, mark_no_show: true },
+        });
+        const dialog = await openConfirm(
+            'Tandai Tidak Hadir',
+            'Tandai Budi Santoso tidak hadir?',
+        );
+
+        expect(recipientsHookControl.calls.at(-1)).toEqual([[12], 'no_show']);
+        fireEvent.click(
+            within(dialog).getByRole('button', { name: 'Tandai Tidak Hadir' }),
+        );
+
+        expect(lastVisit()[1]).toEqual({ whatsapp_send: true });
     });
 });

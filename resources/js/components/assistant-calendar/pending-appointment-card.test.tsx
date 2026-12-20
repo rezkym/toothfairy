@@ -1,10 +1,12 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { makePendingAppointment } from '@/components/assistant-calendar/calendar-fixtures';
 import { PendingAppointmentCard } from '@/components/assistant-calendar/pending-appointment-card';
 
-vi.mock('@inertiajs/react', () => ({ router: { post: vi.fn() } }));
+const post = vi.hoisted(() => vi.fn());
+
+vi.mock('@inertiajs/react', () => ({ router: { post } }));
 
 afterEach(() => cleanup());
 
@@ -24,7 +26,7 @@ function renderCard(isRescheduleRequest = true) {
             phone={false}
             onOpen={vi.fn()}
             onReject={vi.fn()}
-            onChanged={vi.fn()}
+            onApprove={vi.fn()}
         />,
     );
 }
@@ -66,7 +68,7 @@ function renderSized(isRescheduleRequest: boolean, cardPx: number | null) {
             cardPx={cardPx}
             onOpen={vi.fn()}
             onReject={vi.fn()}
-            onChanged={vi.fn()}
+            onApprove={vi.fn()}
         />,
     );
 }
@@ -165,5 +167,37 @@ describe('PendingAppointmentCard — penanda utuh per lebar kotak (D-375, D-377)
                 .querySelector('[data-test^="calendar-card-"]')
                 ?.getAttribute('title'),
         ).toBe('Uji Fiktif Bakiadi Dongoran · Belum disetujui · Pindah jadwal');
+    });
+});
+
+// Sumber: spec tukang 3b §3.3 dan jawaban mandor P2 (Setujui dari kotak menunggu membuka dialog setujui milik halaman, seperti Tolak;
+// polling kalender dijeda selama dialog terbuka), D-847.
+describe('PendingAppointmentCard — Setujui lewat dialog (D-847)', () => {
+    it('"Setujui" tidak mengirim langsung: meminta dialog setujui bernama pasien dengan tombol sebagai pemicu', () => {
+        const onApprove = vi.fn();
+        render(
+            <PendingAppointmentCard
+                pending={makePendingAppointment({
+                    id: 50,
+                    patient_name: 'Siti',
+                })}
+                range="09.00–12.00 WIB"
+                isOpen={false}
+                tabIndex={0}
+                variant="full"
+                phone={false}
+                onOpen={vi.fn()}
+                onReject={vi.fn()}
+                onApprove={onApprove}
+            />,
+        );
+        const button = screen.getByRole('button', { name: 'Setujui Siti' });
+        fireEvent.click(button);
+
+        expect(post).not.toHaveBeenCalled();
+        expect(onApprove).toHaveBeenCalledWith(
+            { id: 50, patientName: 'Siti' },
+            button,
+        );
     });
 });
