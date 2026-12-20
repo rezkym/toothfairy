@@ -86,7 +86,7 @@ Perilaku:
 
 Keadaan kode sekarang: kelompok "Hak ubah rekam medis" tampil sebagai pilihan di filter "Jenis log" bagi pemirsa yang dulu melihat aksi delegasi di "Hak akses"; opsi filter datang dari server (`options.log_names`) sehingga tidak ada komponen baru. Label kelompok, aksi `update_audit_retention` ("Ubah masa simpan catatan aktivitas"), dan nama properti `log_name` ("Kelompok catatan") dan `retention` ("Masa simpan") sudah ada di `lang/id/audit-log.php`.
 
-Disetujui, belum di kode: aksi WhatsApp baru tampil sebagai baris di kelompok "WhatsApp" dengan komponen yang sama; labelnya ditambahkan di `lang/id/audit-log.php` saat implementasi ([backend.md](backend.md) §8).
+Aksi Antrean pesan WhatsApp tampil sebagai baris di kelompok "WhatsApp" dengan komponen yang sama, berlabel "Kirim sekarang pesan WhatsApp" (`send_whatsapp_message_now`) dan "Kirim ulang pesan WhatsApp" (`resend_whatsapp_message`) di `lang/id/audit-log.php` ([backend.md](backend.md) §8).
 
 ## 4. Teks UI khusus domain
 

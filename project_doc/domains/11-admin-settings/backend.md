@@ -39,7 +39,7 @@ Route lain di file yang sama (kondisi gigi `tooth-conditions.*`, cabang, dokter,
 
 Route baru untuk layar yang belum ada (nama dan URL `[VERIFIKASI saat tiket]`):
 - Layar pengaturan masa simpan catatan aktivitas per kelompok: backend (§1.A) dan layar ([ui.md](ui.md) §2.A) sudah ada; layarnya Superadmin saja.
-- Rute Antrean pesan WhatsApp belum tersedia. Rute per nomor mengikuti [domain WhatsApp](../12-whatsapp-service/backend.md) §1.
+- Rute Antrean pesan WhatsApp sudah tersedia: `admin.whatsapp.queue` (GET), `admin.whatsapp.queue.send-now` dan `admin.whatsapp.queue.resend` (POST); gerbang dan isinya di [domain WhatsApp](../12-whatsapp-service/backend.md) §1 A. Rute per nomor mengikuti bagian yang sama.
 
 ## 2. FormRequest
 
@@ -174,7 +174,7 @@ Props bersama (`name` = `config('app.name')`, `clinicTimezone` = `config('clinic
 
 ### B. Rancangan disetujui
 
-Props layar "Antrean pesan WhatsApp" `[VERIFIKASI saat tiket]`; props tabel WhatsApp per nomor sudah ada (di atas); prop kuota per cabang, masa simpan, dan Kontak bantuan sudah ada (§5.A). Aturan isi layar: [ui.md](ui.md) §1.B dan §2.B. Props layar WhatsApp baru dan kontrak service: [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §5.
+Props layar "Antrean pesan WhatsApp" sudah ada di server ([12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §5 A); props tabel WhatsApp per nomor sudah ada (di atas); prop kuota per cabang, masa simpan, dan Kontak bantuan sudah ada (§5.A). Aturan isi layar: [ui.md](ui.md) §1.B dan §2.B. Props layar WhatsApp baru dan kontrak service: [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §5.
 
 ## 6. Job/Command/Notification/Scheduler
 

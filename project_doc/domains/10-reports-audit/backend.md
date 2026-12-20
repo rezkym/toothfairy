@@ -23,7 +23,7 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 - Ekspor memakai GET: respons berupa berkas (`attachment`), tautan unduh biasa, bukan kunjungan Inertia. Tidak ada tabel `export_jobs` dan tidak ada antrean ekspor.
 - Halaman audit log baca-saja: satu route GET; metode lain (ubah, hapus) tidak terdaftar sehingga 405; tidak ada route detail berparameter (detail diambil dari baris daftar).
 - Route pengaturan masa simpan audit (`PATCH admin/settings/audit-retention`) milik [11-admin-settings/backend.md](../11-admin-settings/backend.md) §2.B; halaman audit log tetap baca-saja.
-- Daftar WhatsApp untuk audit aksi: route sambung ulang, hubungkan, dan hapus sesi sudah di kode; "Kirim sekarang"/"Kirim ulang" (Disetujui, belum di kode); semuanya milik [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md); domain ini hanya mencatat auditnya (spec.md §4.6).
+- Daftar WhatsApp untuk audit aksi: route sambung ulang, hubungkan, dan hapus sesi sudah di kode, begitu juga "Kirim sekarang" dan "Kirim ulang" (`admin.whatsapp.queue.send-now`, `admin.whatsapp.queue.resend`); semuanya milik [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md); domain ini hanya mencatat auditnya (spec.md §4.6).
 
 ## 2. FormRequest
 

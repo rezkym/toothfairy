@@ -40,7 +40,7 @@ Test berikut **belum ada** dan ditulis bersama kodenya (pekerjaan terpisah, liha
 | Butir | Test yang diharapkan |
 |---|---|
 | Pemakaian Kontak bantuan | tampil di pesan gagal cek awal Lupa sandi, kosong memakai "Hubungi petugas klinik." (diuji `tests/Feature/Otp/ForgotPasswordHelpContactTest.php` dan `resources/js/pages/auth/forgot-password.test.tsx`; dimiliki [01-auth-account/tests.md](../01-auth-account/tests.md)); baris bantuan tetap di halaman sudah tampil dan diuji; hanya pesan gagal hasil kirim akhir yang belum |
-| Hak Admin cabang pada WhatsApp | Admin cabang boleh status, QR, sambung ulang, hubungkan, hapus sesi cabangnya; nomor utama hanya Superadmin (403); cabang lain 404 (`WhatsappSessionAccessTest.php`, pemilik: [12-whatsapp-service/tests.md](../12-whatsapp-service/tests.md) §1 A); antrean cabang belum di kode (§3.B) |
+| Hak Admin cabang pada WhatsApp | Admin cabang boleh status, QR, sambung ulang, hubungkan, hapus sesi cabangnya; nomor utama hanya Superadmin (403); cabang lain 404 (`WhatsappSessionAccessTest.php`, pemilik: [12-whatsapp-service/tests.md](../12-whatsapp-service/tests.md) §1 A); antrean cabang di server: [12-whatsapp-service/tests.md](../12-whatsapp-service/tests.md) §3 A "Antrean pesan, sisi server" |
 | Penggantian teks versi 1 | sebelum data nyata: cek bahwa teks aktif tidak lagi memuat "[alamat klinik]" dan "[nomor kontak klinik]" (bentuk cek menunggu cara penggantian diputuskan) |
 
 ## 2. Test wajib keamanan/tampilan
@@ -109,7 +109,7 @@ Aturan tampilan yang diuji di semua layar domain: tanpa scroll horizontal di 390
 
 ### B. Rancangan disetujui
 
-Test Antrean pesan mengikuti [WhatsApp](../12-whatsapp-service/tests.md) §2.B.
+Test sisi server Antrean pesan ada di [WhatsApp](../12-whatsapp-service/tests.md) §3 A "Antrean pesan, sisi server"; test tampilannya mengikuti §3 B bagian yang sama.
 
 ## 3. Pola khusus domain
 
