@@ -9,8 +9,9 @@ import type { AffectedAppointment } from '@/components/sessions/session-options'
 // bernada warning (design/04-components/02-cards-alerts-badges.md §8.2) bagi pasien tanpa akun, dan "Nomor HP belum ada." bila
 // tanpa nomor; satu kalimat keterangan di atas daftar hanya bila ada baris tanpa akun. Seksi tetap baca-saja (D-104).
 
+// D-858 (mengubah sebagian D-645): domains/03-schedule-sessions/ui.md §4 "Dampak sesi".
 const NOTE =
-    'Pasien tanpa akun belum diberi tahu otomatis. Hubungi lewat nomor HP.';
+    'Pasien tanpa akun tidak mendapat notifikasi di website. Bila pesan WhatsApp tidak dikirim, hubungi lewat nomor HP.';
 
 function appointment(
     overrides: Partial<AffectedAppointment> = {},
@@ -188,7 +189,7 @@ describe('AffectedAppointments — kalimat keterangan (PK-28b, D-645)', () => {
 
         expect(missing('affected-appointments-no-account-note')).toBe(true);
         expect(byTest('affected-appointments').textContent).not.toContain(
-            'belum diberi tahu otomatis',
+            'tidak mendapat notifikasi di website',
         );
     });
 });

@@ -152,12 +152,13 @@ function renderSheet(
     editing: Session | null,
     doctors = DOCTORS,
     defaultDate = '2036-11-10',
+    states = [{ value: 'open', label: 'Dibuka' }],
 ) {
     return render(
         <SessionSheet
             session={editing}
             doctors={doctors}
-            states={[{ value: 'open', label: 'Dibuka' }]}
+            states={states}
             defaultDate={defaultDate}
             branchQuotas={[]}
             open
@@ -346,5 +347,138 @@ describe('SessionSheet — pemberitahuan WhatsApp ubah jam sesi (D-847, D-850)',
 
         expect(recipientsHookControl.calls).toEqual([]);
         expect(formState.posts).toHaveLength(1);
+    });
+});
+
+// Sumber: spec tukang 4 §3.2 dan contoh 1 sampai 3 (D-857): Status menjadi Dibatalkan menahan kiriman dan memuat pratinjau `cancel`;
+// kosong = simpan langsung tanpa field `whatsapp_*`; jam dan status bersamaan hanya memakai jalur batal; membuka kembali tidak bertanya.
+describe('SessionSheet — pemberitahuan WhatsApp batalkan sesi (D-857)', () => {
+    const STATES = [
+        { value: 'open', label: 'Dibuka' },
+        { value: 'cancelled', label: 'Dibatalkan' },
+    ];
+
+    function chooseState(label: string) {
+        fireEvent.pointerDown(screen.getByRole('combobox', { name: 'Status' }), {
+            button: 0,
+            ctrlKey: false,
+            pointerType: 'mouse',
+        });
+
+        const option = screen.getByRole('option', { name: label });
+
+        fireEvent.pointerUp(option, { pointerType: 'mouse' });
+        fireEvent.click(option);
+    }
+
+    function save() {
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+    }
+
+    it('Status menjadi Dibatalkan dan ada pasien: kiriman ditahan, pratinjau cancel dimuat, dialog "pembatalan sesi" terbuka; konfirmasi mengirim state dan field', () => {
+        recipientsHookControl.state = recipientsState('ready', [SITI, BUDI]);
+        renderSheet(session(), DOCTORS, '2036-11-10', STATES);
+        chooseState('Dibatalkan');
+        save();
+
+        expect(recipientsHookControl.calls[0]).toEqual([7, 'cancel']);
+        expect(formState.posts).toHaveLength(0);
+        expect(
+            screen.getByRole('heading', {
+                name: 'Beri tahu 2 pasien tentang pembatalan sesi?',
+            }),
+        ).not.toBeNull();
+
+        fireEvent.change(screen.getByLabelText('Alasan (opsional)'), {
+            target: { value: 'Dokter berhalangan hadir' },
+        });
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Simpan perubahan' }),
+        );
+
+        expect(formState.posts).toHaveLength(1);
+        expect(formState.posts[0]).toMatchObject({
+            state: 'cancelled',
+            whatsapp_send: true,
+            whatsapp_excluded_ids: [],
+            whatsapp_recipients: { 12: 'member_and_account' },
+            whatsapp_reason: 'Dokter berhalangan hadir',
+        });
+    });
+
+    it('Status menjadi Dibatalkan tanpa pendaftaran yang ikut batal: tersimpan langsung tanpa dialog dan tanpa field `whatsapp_*`', () => {
+        recipientsHookControl.state = recipientsState('ready', []);
+        renderSheet(session(), DOCTORS, '2036-11-10', STATES);
+        chooseState('Dibatalkan');
+        save();
+
+        expect(recipientsHookControl.calls[0]).toEqual([7, 'cancel']);
+        expect(screen.queryByRole('heading', { name: /Beri tahu/ })).toBeNull();
+        expect(formState.posts).toHaveLength(1);
+        expect(formState.posts[0]).toMatchObject({ state: 'cancelled' });
+        expect(
+            Object.keys(formState.posts[0]).some((key) =>
+                key.startsWith('whatsapp_'),
+            ),
+        ).toBe(false);
+    });
+
+    it('jam dan Status berubah bersamaan: hanya pratinjau dan dialog batal sesi, tanpa jalur ubah jam', () => {
+        recipientsHookControl.state = recipientsState('ready', [SITI]);
+        renderSheet(session(), DOCTORS, '2036-11-10', STATES);
+        fireEvent.change(screen.getByLabelText('Jam mulai'), {
+            target: { value: '01.00' },
+        });
+        chooseState('Dibatalkan');
+        save();
+
+        expect(recipientsHookControl.calls.length).toBeGreaterThan(0);
+        expect(
+            recipientsHookControl.calls.every(([, change]) => change === 'cancel'),
+        ).toBe(true);
+        expect(
+            screen.getByRole('heading', {
+                name: 'Beri tahu 1 pasien tentang pembatalan sesi?',
+            }),
+        ).not.toBeNull();
+        expect(
+            screen.queryByRole('heading', { name: /perubahan jam sesi/ }),
+        ).toBeNull();
+    });
+
+    it('pratinjau gagal: dialog batal sesi terbuka dalam keadaan galat; "Jangan kirim" lalu simpan mengirim `whatsapp_send=false`', () => {
+        recipientsHookControl.state = recipientsState('error');
+        renderSheet(session(), DOCTORS, '2036-11-10', STATES);
+        chooseState('Dibatalkan');
+        save();
+
+        expect(
+            screen.getByText('Gagal memuat penerima WhatsApp.'),
+        ).not.toBeNull();
+
+        fireEvent.click(screen.getByRole('radio', { name: 'Jangan kirim' }));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Simpan perubahan' }),
+        );
+
+        expect(formState.posts[0]).toMatchObject({
+            state: 'cancelled',
+            whatsapp_send: false,
+        });
+    });
+
+    it('membuka kembali sesi Dibatalkan tidak memuat pratinjau dan tidak membuka dialog', () => {
+        renderSheet(
+            { ...session(), state: 'cancelled', state_label: 'Dibatalkan' },
+            DOCTORS,
+            '2036-11-10',
+            STATES,
+        );
+        chooseState('Dibuka');
+        save();
+
+        expect(recipientsHookControl.calls).toEqual([]);
+        expect(formState.posts).toHaveLength(1);
+        expect(formState.posts[0]).toMatchObject({ state: 'open' });
     });
 });

@@ -60,8 +60,11 @@ const APPROVE: WhatsappSendTarget = {
     patientName: 'Budi Santoso',
 };
 
-function sessionTarget(state: WhatsappRecipientsState): WhatsappSendTarget {
-    return { kind: 'session', change: 'time', state };
+function sessionTarget(
+    state: WhatsappRecipientsState,
+    change: 'time' | 'cancel' = 'time',
+): WhatsappSendTarget {
+    return { kind: 'session', change, state };
 }
 
 function renderDialog(
@@ -268,5 +271,87 @@ describe('WhatsappSendDialog — ubah jam sesi (D-847, D-850)', () => {
                 .getAttribute('aria-describedby'),
         ).toBe('whatsapp_reason-error whatsapp_reason-whatsapp-hint');
         expect(screen.queryByTestId('whatsapp-send-error')).toBeNull();
+    });
+});
+
+// Sumber: spec tukang 4 §3.2 (D-857): judul "Beri tahu {N} pasien tentang pembatalan sesi?", tombol utama "Simpan perubahan", Alasan
+// (opsional) maksimal 255 dengan petunjuk WhatsApp hanya saat Kirim (D-845), mode banyak pasien sama dengan jalur ubah jam.
+describe('WhatsappSendDialog — batalkan sesi (D-857)', () => {
+    it('judul menyebut jumlah pasien tentang pembatalan sesi, fokus awal "Kembali", satu tombol utama "Simpan perubahan", kotak centang per pasien', () => {
+        renderDialog(
+            sessionTarget(recipientsState('ready', [SITI, BUDI, JOKO]), 'cancel'),
+        );
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'Beri tahu 3 pasien tentang pembatalan sesi?',
+            }),
+        ).not.toBeNull();
+        expect(
+            screen.queryByRole('heading', { name: /perubahan jam sesi/ }),
+        ).toBeNull();
+        expect(document.activeElement).toBe(
+            screen.getByRole('button', { name: 'Kembali' }),
+        );
+        expect(
+            screen
+                .getAllByRole('button')
+                .filter(
+                    (button) =>
+                        button.getAttribute('data-variant') === 'default',
+                ),
+        ).toHaveLength(1);
+        expect(confirmButton('Simpan perubahan')).not.toBeNull();
+        expect(screen.getAllByRole('checkbox')).toHaveLength(3);
+    });
+
+    it('"Alasan (opsional)" maksimal 255 dengan petunjuk WhatsApp hanya saat Kirim terpilih dan ada nomor', () => {
+        renderDialog(sessionTarget(recipientsState('ready', [SITI]), 'cancel'));
+
+        const reason = screen.getByLabelText('Alasan (opsional)');
+
+        expect(reason.getAttribute('maxlength')).toBe('255');
+        expect(reason.hasAttribute('required')).toBe(false);
+        expect(
+            document.getElementById('whatsapp_reason-whatsapp-hint')
+                ?.textContent,
+        ).toBe(
+            'Alasan ini ikut dikirim ke WhatsApp pasien. Jangan tulis keluhan atau hal medis.',
+        );
+
+        fireEvent.click(screen.getByRole('radio', { name: 'Jangan kirim' }));
+
+        expect(screen.queryByLabelText('Alasan (opsional)')).toBeNull();
+        expect(
+            document.getElementById('whatsapp_reason-whatsapp-hint'),
+        ).toBeNull();
+    });
+
+    it('mengirim field banyak pasien beserta alasan; galat pratinjau dengan Kirim menonaktifkan "Simpan perubahan"', () => {
+        renderDialog(
+            sessionTarget(recipientsState('ready', [SITI, BUDI]), 'cancel'),
+        );
+
+        fireEvent.change(screen.getByLabelText('Alasan (opsional)'), {
+            target: { value: ' Dokter berhalangan hadir ' },
+        });
+        fireEvent.click(
+            screen.getByRole('checkbox', { name: 'Kirim ke Siti Aminah' }),
+        );
+        fireEvent.click(confirmButton('Simpan perubahan'));
+
+        expect(onConfirm).toHaveBeenLastCalledWith({
+            whatsapp_send: true,
+            whatsapp_excluded_ids: [11],
+            whatsapp_recipients: { 12: 'member_and_account' },
+            whatsapp_reason: 'Dokter berhalangan hadir',
+        });
+
+        cleanup();
+        renderDialog(sessionTarget(recipientsState('error'), 'cancel'));
+
+        expect(confirmButton('Simpan perubahan').hasAttribute('disabled')).toBe(
+            true,
+        );
     });
 });
