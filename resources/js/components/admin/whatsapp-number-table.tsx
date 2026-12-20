@@ -75,7 +75,7 @@ function NumberActions({ row }: { row: WhatsappNumber }) {
     }
     const scan = state === 'needs_pairing';
     return (
-        <div className="flex flex-wrap items-center justify-end gap-1">
+        <div className="flex flex-wrap items-center justify-end gap-1 xl:flex-nowrap">
             {scan ? (
                 <Button
                     asChild
@@ -192,6 +192,8 @@ function LastConnected({ iso }: { iso: string | null }) {
     );
 }
 
+// Saat sidebar mulai tampil, ruang tabel masih selebar tablet.
+const COLUMN_PADDING = 'lg:px-2 xl:px-3';
 const column = createDataTableColumnHelper<WhatsappNumber>();
 const columns = column.columns([
     column.accessor('name', {
@@ -203,8 +205,8 @@ const columns = column.columns([
             </p>
         ),
         meta: {
-            cell: 'col-start-1 row-start-1 min-w-0 lg:whitespace-nowrap',
-            head: 'lg:whitespace-nowrap',
+            cell: `${COLUMN_PADDING} col-start-1 row-start-1 min-w-0`,
+            head: COLUMN_PADDING,
         },
     }),
     column.accessor('phone_masked', {
@@ -214,8 +216,8 @@ const columns = column.columns([
             <Value label="Nomor:" value={row.original.phone_masked} />
         ),
         meta: {
-            cell: 'col-span-full row-start-2 text-sm tabular-nums',
-            head: 'lg:whitespace-nowrap',
+            cell: `${COLUMN_PADDING} col-span-full row-start-2 text-sm tabular-nums`,
+            head: COLUMN_PADDING,
         },
     }),
     column.accessor('account_name', {
@@ -225,8 +227,8 @@ const columns = column.columns([
             <Value label="Nama akun:" value={row.original.account_name} />
         ),
         meta: {
-            cell: 'col-span-full row-start-3 min-w-0 text-sm break-words lg:whitespace-nowrap',
-            head: 'lg:whitespace-nowrap',
+            cell: `${COLUMN_PADDING} col-span-full row-start-3 min-w-0 text-sm break-words`,
+            head: COLUMN_PADDING,
         },
     }),
     column.accessor('state', {
@@ -240,7 +242,7 @@ const columns = column.columns([
                 {row.original.state === 'not_configured' && (
                     <p
                         data-test="whatsapp-main-fallback"
-                        className="text-xs text-muted-foreground lg:whitespace-nowrap"
+                        className="text-xs text-muted-foreground"
                     >
                         (memakai nomor utama)
                     </p>
@@ -248,8 +250,8 @@ const columns = column.columns([
             </>
         ),
         meta: {
-            cell: 'col-start-2 row-start-1 text-right md:text-left',
-            head: 'lg:whitespace-nowrap',
+            cell: `${COLUMN_PADDING} col-start-2 row-start-1 text-right md:text-left`,
+            head: COLUMN_PADDING,
         },
     }),
     column.accessor('last_connected_at', {
@@ -259,8 +261,8 @@ const columns = column.columns([
             <LastConnected iso={row.original.last_connected_at} />
         ),
         meta: {
-            cell: 'col-span-full row-start-4 text-sm break-words tabular-nums lg:whitespace-nowrap',
-            head: 'lg:whitespace-nowrap',
+            cell: `${COLUMN_PADDING} col-span-full row-start-4 text-sm break-words tabular-nums`,
+            head: COLUMN_PADDING,
         },
     }),
     column.accessor('failures_24h', {
@@ -273,8 +275,8 @@ const columns = column.columns([
             />
         ),
         meta: {
-            cell: 'col-span-full row-start-5 text-sm tabular-nums md:text-right',
-            head: 'lg:whitespace-nowrap text-right',
+            cell: `${COLUMN_PADDING} col-span-full row-start-5 text-sm tabular-nums md:text-right`,
+            head: `${COLUMN_PADDING} text-right`,
         },
     }),
     column.display({
@@ -282,8 +284,8 @@ const columns = column.columns([
         header: 'Aksi',
         cell: ({ row }) => <NumberActions row={row.original} />,
         meta: {
-            cell: 'col-span-full row-start-6 text-right',
-            head: 'lg:whitespace-nowrap',
+            cell: `${COLUMN_PADDING} col-span-full row-start-6 text-right`,
+            head: COLUMN_PADDING,
             hideHeader: true,
         },
     }),
