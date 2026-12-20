@@ -16,6 +16,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Throwable;
 
 /**
  * Mengantrekan satu pesan pendaftaran ke layanan WhatsApp (domains/09-notifications/backend.md §6.3, D-842). Nomor lengkap dan teks pesan hanya
@@ -62,5 +63,13 @@ class SendAppointmentWhatsapp implements ShouldBeEncrypted, ShouldQueue
         }
 
         $link->forceFill(['sender' => $sender])->save();
+    }
+
+    public function failed(Throwable $exception): void
+    {
+        $link = AppointmentWhatsappMessage::query()->find($this->linkId);
+        if ($link !== null) {
+            app(NotifyAppointmentWhatsappFailed::class)->handle($link);
+        }
     }
 }
