@@ -116,6 +116,7 @@ Validasi `ids` aksi massal (mis. "Setujui yang dipilih", "Tandai tidak hadir") m
 
 - Test yang gagal atau kadang gagal di CI dicari akarnya (lingkungan atau kode: hit-test, animasi, penantian `*_SETTLED`, beban). Test tidak dilonggarkan, dilewati, atau dihapus agar hijau.
 - **Run ulang yang lulus bukan bukti hijau.** Timeout Browser yang hanya muncul saat paralel dicatat dan akarnya dicari; menjalankannya serial membantu mengisolasi, tetapi hasil serial dan paralel dilaporkan apa adanya.
+- **Alamat atau teks acak Faker yang mendekati batas pemotongan dapat memicu osilasi tata letak** (kasus PK-44.7, run `50089315091`: menu cabang tidak "stabil" sehingga `click` habis waktu). Akarnya ada di komponen ([D-955](design/04-components/03-tables-lists.md#keputusan--alasan)), bukan di test; buktinya memakai nilai tetap dan mengukur posisi elemen selama beberapa frame (`BranchManagementFlowTest`, test D-955).
 - Dugaan penyebab tetap berlabel dugaan sampai terbukti. Keadaan: akar timeout `StaffQueueShowTest` (kasus "Tandai Tidak Hadir") dan test Browser v1 "Esc menutup panel teratas" yang kadang gagal pada run gabungan belum dipastikan, lihat [06-testing.md](06-testing.md) §Strategi, Hal terbuka dan pekerjaan terpisah, dan §CI, Belum diverifikasi.
 
 ### Test konfigurasi
