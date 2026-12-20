@@ -41,7 +41,7 @@ readonly class WhatsappSendChoice
         );
     }
 
-    /** Ubah jam sesi (D-850): sama dengan `forSelected` ditambah `whatsapp_reason`; id yang bukan pendaftaran terdampak tidak berpengaruh. */
+    /** Ubah jam sesi dan batal sesi (D-850, D-857): sama dengan `forSelected` ditambah `whatsapp_reason`; id yang bukan pendaftaran terdampak tidak berpengaruh. */
     public static function forSession(FormRequest $request, int $appointmentId): self
     {
         return new self(

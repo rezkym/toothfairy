@@ -279,7 +279,10 @@ describe('WhatsappSendDialog — ubah jam sesi (D-847, D-850)', () => {
 describe('WhatsappSendDialog — batalkan sesi (D-857)', () => {
     it('judul menyebut jumlah pasien tentang pembatalan sesi, fokus awal "Kembali", satu tombol utama "Simpan perubahan", kotak centang per pasien', () => {
         renderDialog(
-            sessionTarget(recipientsState('ready', [SITI, BUDI, JOKO]), 'cancel'),
+            sessionTarget(
+                recipientsState('ready', [SITI, BUDI, JOKO]),
+                'cancel',
+            ),
         );
 
         expect(

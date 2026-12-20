@@ -128,7 +128,7 @@ it('D-633: perubahan kuota saja dan sesi Dibatalkan tidak memeriksa irisan pasie
     ($this->other)();
 
     $capacityOnly = app(UpdateSession::class)->handle($this->session, ['capacity' => 8], $this->staff);
-    $cancelled = app(UpdateSession::class)->handle($this->session, ['state' => SessionState::Cancelled->value], $this->staff);
+    $cancelled = app(UpdateSession::class)->handle($this->session, ['state' => SessionState::Cancelled->value], $this->staff, fn (): WhatsappSendChoice => new WhatsappSendChoice(false, null));
 
     expect($capacityOnly->capacity)->toBe(8)->and($cancelled->state)->toBe(SessionState::Cancelled);
 });

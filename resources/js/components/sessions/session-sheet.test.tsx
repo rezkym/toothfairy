@@ -359,11 +359,14 @@ describe('SessionSheet — pemberitahuan WhatsApp batalkan sesi (D-857)', () => 
     ];
 
     function chooseState(label: string) {
-        fireEvent.pointerDown(screen.getByRole('combobox', { name: 'Status' }), {
-            button: 0,
-            ctrlKey: false,
-            pointerType: 'mouse',
-        });
+        fireEvent.pointerDown(
+            screen.getByRole('combobox', { name: 'Status' }),
+            {
+                button: 0,
+                ctrlKey: false,
+                pointerType: 'mouse',
+            },
+        );
 
         const option = screen.getByRole('option', { name: label });
 
@@ -434,7 +437,9 @@ describe('SessionSheet — pemberitahuan WhatsApp batalkan sesi (D-857)', () => 
 
         expect(recipientsHookControl.calls.length).toBeGreaterThan(0);
         expect(
-            recipientsHookControl.calls.every(([, change]) => change === 'cancel'),
+            recipientsHookControl.calls.every(
+                ([, change]) => change === 'cancel',
+            ),
         ).toBe(true);
         expect(
             screen.getByRole('heading', {

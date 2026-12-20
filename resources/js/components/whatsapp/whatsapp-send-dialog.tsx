@@ -37,7 +37,7 @@ const REASON_FIELD = 'whatsapp_reason';
  * Perubahan sesi yang sudah memakai dialog ini. Batalkan sesi (`cancel`) memakai dialog yang sama di pekerjaan berikutnya; jalurnya
  * belum dipasang, jadi tipenya belum menerimanya.
  */
-export type SessionDialogChange = Extract<WhatsappSessionChange, 'time'>;
+export type SessionDialogChange = WhatsappSessionChange;
 
 /** `approve` = Setujui satu pendaftaran (dialog memuat pratinjau sendiri); `session` = pratinjau sudah dimuat pemanggil (sheet sesi). */
 export type WhatsappSendTarget =
@@ -55,6 +55,8 @@ const TEXT = {
     sessionTitle: {
         time: (count: number) =>
             `Beri tahu ${count} pasien tentang perubahan jam sesi?`,
+        cancel: (count: number) =>
+            `Beri tahu ${count} pasien tentang pembatalan sesi?`,
     },
     sessionConfirm: 'Simpan perubahan',
     reasonLabel: 'Alasan (opsional)',

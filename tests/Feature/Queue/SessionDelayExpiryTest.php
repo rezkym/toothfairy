@@ -187,7 +187,7 @@ it('D-707: sesi Dibatalkan menghapus tanda, dan dibuka lagi tidak menghidupkanny
     ($this->addPatient)();
     ($this->setDelay)();
 
-    app(UpdateSession::class)->handle($this->session, ['state' => 'cancelled'], $this->actor);
+    app(UpdateSession::class)->handle($this->session, ['state' => 'cancelled'], $this->actor, fn (): WhatsappSendChoice => new WhatsappSendChoice(false, null));
     ($this->expectCleared)(1);
 
     app(UpdateSession::class)->handle($this->session->refresh(), ['state' => 'open'], $this->actor);

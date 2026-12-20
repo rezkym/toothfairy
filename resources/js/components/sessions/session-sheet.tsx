@@ -45,7 +45,10 @@ import {
 import { whatsappError } from '@/components/whatsapp/whatsapp-send-choice';
 import type { WhatsappFields } from '@/components/whatsapp/whatsapp-send-choice';
 import { WhatsappSendDialog } from '@/components/whatsapp/whatsapp-send-dialog';
-import { useSessionWhatsappRecipients } from '@/hooks/use-whatsapp-recipients';
+import {
+    useSessionWhatsappRecipients,
+    type WhatsappSessionChange,
+} from '@/hooks/use-whatsapp-recipients';
 import { quotaOfBranch } from '@/lib/branch-quota';
 import type { BranchQuota } from '@/types';
 
@@ -62,6 +65,7 @@ const FIELDS = [
 ];
 
 const SAVE_TEST_ID = 'save-session-button';
+const CANCELLED_STATE = 'cancelled';
 
 /** Ref `<Form>` Inertia (`submit`, `getData`); tipenya tidak diekspor paket React, jadi diambil dari `useFormContext`. */
 type FormRef = NonNullable<ReturnType<typeof useFormContext<SessionFormData>>>;
@@ -80,9 +84,14 @@ function timeChanged(session: Session, data: Record<string, unknown>): boolean {
     );
 }
 
+/** Status berubah dari selain Dibatalkan menjadi Dibatalkan: pasien yang ikut batal diberi tahu lewat WhatsApp (D-857). */
+function cancelling(session: Session, data: Record<string, unknown>): boolean {
+    return data.state === CANCELLED_STATE && session.state !== CANCELLED_STATE;
+}
+
 /**
- * Pemberitahuan ubah jam sesi (domains/03-schedule-sessions/ui.md, domains/09-notifications/ui.md §3.3, D-847, D-850): Simpan pada
- * sheet Ubah dengan tanggal/jam berubah menahan kiriman dan memuat pasien terdampak (tombol Simpan berputar). Tanpa pasien = simpan
+ * Pemberitahuan ubah jam dan batal sesi (domains/03-schedule-sessions/ui.md, domains/09-notifications/ui.md §3.3, D-847, D-850, D-857):
+ * Simpan pada sheet Ubah dengan tanggal/jam berubah, atau Status menjadi Dibatalkan, menahan kiriman dan memuat pasien terdampak (tombol Simpan berputar). Tanpa pasien = simpan
  * langsung tanpa field `whatsapp_*` (D-856); ada pasien atau pratinjau gagal = dialog "Beri tahu {N} pasien …". Konfirmasi dialog
  * mengirim form bersama field pilihan; dialog tetap terbuka sampai berhasil, galat `whatsapp_*` tampil di dalamnya.
  */
@@ -92,13 +101,17 @@ function useSessionNotify(
 ) {
     // `requested` = pratinjau dimuat setelah Simpan; `dialog` = dialog terbuka (tetap terbuka selama "Coba lagi" memuat ulang).
     const [phase, setPhase] = useState<'idle' | 'requested' | 'dialog'>('idle');
+    // Jalur yang ditahan: jam dan status bersamaan memakai jalur batal saja (D-857).
+    const [change, setChange] = useState<WhatsappSessionChange>('time');
     const [saving, setSaving] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
     // Field pilihan untuk kiriman berikutnya; null = Simpan biasa (dicek dulu apakah jam berubah).
     const fieldsRef = useRef<WhatsappFields | null>(null);
+    // Galat di luar `whatsapp_*` menutup dialog; fokus lalu tetap di isian bergalat (`FocusFirstError`), bukan kembali ke Simpan.
+    const fieldErrorRef = useRef(false);
     const preview = useSessionWhatsappRecipients(
         session !== null && phase !== 'idle' ? session.id : null,
-        'time',
+        change,
     );
     const empty = preview.status === 'ready' && preview.recipients.length === 0;
 
@@ -117,11 +130,22 @@ function useSessionNotify(
 
     return {
         preview,
+        change,
         loading: phase === 'requested' && preview.status === 'loading',
         dialogOpen: phase === 'dialog',
         saving,
         errors,
         closeDialog: () => setPhase('idle'),
+        onCloseAutoFocus: (event: Event) => {
+            if (fieldErrorRef.current) {
+                fieldErrorRef.current = false;
+                event.preventDefault();
+
+                return;
+            }
+
+            focusTrigger(event, SAVE_TEST_ID);
+        },
         confirm: (fields: WhatsappFields) => {
             fieldsRef.current = fields;
             formRef.current?.submit();
@@ -134,10 +158,13 @@ function useSessionNotify(
 
                 const data = formRef.current?.getData() ?? {};
 
-                if (!timeChanged(session, data)) {
+                const isCancelling = cancelling(session, data);
+
+                if (!isCancelling && !timeChanged(session, data)) {
                     return true;
                 }
 
+                setChange(isCancelling ? 'cancel' : 'time');
                 setPhase('requested');
 
                 return false;
@@ -156,6 +183,7 @@ function useSessionNotify(
                     return;
                 }
 
+                fieldErrorRef.current = true;
                 setPhase('idle');
             },
             onFinish: () => {
@@ -417,7 +445,7 @@ export function SessionSheet({
                 <WhatsappSendDialog
                     target={{
                         kind: 'session',
-                        change: 'time',
+                        change: notify.change,
                         state: notify.preview,
                     }}
                     open={notify.dialogOpen}
@@ -426,9 +454,7 @@ export function SessionSheet({
                             notify.closeDialog();
                         }
                     }}
-                    onCloseAutoFocus={(event) =>
-                        focusTrigger(event, SAVE_TEST_ID)
-                    }
+                    onCloseAutoFocus={notify.onCloseAutoFocus}
                     onConfirm={notify.confirm}
                     processing={notify.saving}
                     errors={notify.errors}

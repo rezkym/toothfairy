@@ -46,7 +46,7 @@ beforeEach(function () {
         ->for(Patient::factory()->state(['account_user_id' => User::factory(), ...$patient]))
         ->create(['appointment_session_id' => $this->session->id, 'status' => $status, ...$appointment]);
     $this->cancelSession = fn (array $changes = []): AppointmentSession => app(UpdateSession::class)
-        ->handle($this->session, ['state' => 'cancelled', ...$changes], $this->staff);
+        ->handle($this->session, ['state' => 'cancelled', ...$changes], $this->staff, fn (): WhatsappSendChoice => new WhatsappSendChoice(false, null));
     $this->affectedRows = fn (): array => $this->actingAs($this->staff)->get(route('staff.sessions.index', ['date' => '2026-12-21']))
         ->assertOk()->viewData('page')['props']['sessions']['data'][0]['affected_appointments'];
 });
@@ -60,7 +60,7 @@ it('PK-27, D-436: pendaftaran berjalan ikut Dibatalkan dengan pelaku, alasan, sa
     $appointment = ($this->book)($status, appointment: ['queue_number' => 5, 'sort_order' => 8]);
     expect($this->session->appointments()->consumingCapacity()->count())->toBe(1);
 
-    $this->actingAs($this->staff)->patch(route('staff.sessions.update', $this->session), ['state' => 'cancelled'])
+    $this->actingAs($this->staff)->patch(route('staff.sessions.update', $this->session), ['state' => 'cancelled', 'whatsapp_send' => false])
         ->assertRedirect(route('staff.sessions.index'))->assertSessionHasNoErrors();
 
     $appointment->refresh();
@@ -483,7 +483,7 @@ it('PK-28b, D-104: jumlah query daftar sesi sama untuk satu dan banyak pendaftar
     foreach (range(1, 3) as $index) {
         Appointment::factory()->for(Patient::factory()->state(['phone' => null, 'account_user_id' => User::factory()]))->create(['appointment_session_id' => $other->id]);
     }
-    app(UpdateSession::class)->handle($other, ['state' => 'cancelled'], $this->staff);
+    app(UpdateSession::class)->handle($other, ['state' => 'cancelled'], $this->staff, fn (): WhatsappSendChoice => new WhatsappSendChoice(false, null));
 
     expect($load())->toBe($single);
     $this->get(route('staff.sessions.index', ['date' => '2026-12-21']))->assertInertia(fn (Assert $page) => $page

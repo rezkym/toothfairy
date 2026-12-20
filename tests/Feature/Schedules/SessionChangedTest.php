@@ -87,7 +87,7 @@ it('SCHED-12, D-103: rollback tidak mengirim SessionChanged atau menyimpan dafta
     Appointment::factory()->create(['patient_id' => $patient->id, 'appointment_session_id' => $this->session->id]);
     Event::listen('eloquent.creating: '.Activity::class, fn () => throw new RuntimeException('Audit gagal'));
 
-    expect(fn () => app(UpdateSession::class)->handle($this->session, ['state' => 'cancelled'], $this->owner))
+    expect(fn () => app(UpdateSession::class)->handle($this->session, ['state' => 'cancelled'], $this->owner, fn (): WhatsappSendChoice => new WhatsappSendChoice(false, null)))
         ->toThrow(RuntimeException::class, 'Audit gagal');
 
     Notification::assertNothingSent();
@@ -154,7 +154,7 @@ it('SCHED-12, PK-28a, D-453: pembatalan sesi dari Dibuka atau Ditutup mengirim s
     $this->session->update(['state' => $from]);
     $account = Appointment::factory()->create(['appointment_session_id' => $this->session->id])->patient->accountUser;
 
-    $this->actingAs($this->owner)->patch(route('staff.sessions.update', $this->session), ['state' => 'cancelled'])->assertSessionHasNoErrors();
+    $this->actingAs($this->owner)->patch(route('staff.sessions.update', $this->session), ['state' => 'cancelled', 'whatsapp_send' => false])->assertSessionHasNoErrors();
 
     Notification::assertSentToTimes($account, AppointmentCancelledWithSession::class, 1);
     Notification::assertNotSentTo($account, SessionChanged::class);

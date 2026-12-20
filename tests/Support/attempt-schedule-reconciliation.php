@@ -92,7 +92,7 @@ try {
         'schedule' => $app->make(SavePracticeSchedule::class)->handle(PracticeSchedule::query()->findOrFail($data['id']), $data, $actor),
         'hours' => $app->make(UpdateBranchOpeningHours::class)->handle(Branch::query()->findOrFail($data['branch_id']), $data['days'], $actor),
         'session' => $app->make(CreateManualSession::class)->handle($data, $actor),
-        'shift' => $app->make(SaveSession::class)->handle(AppointmentSession::query()->findOrFail($data['id']), Arr::except($data, 'id'), $actor),
+        'shift' => $app->make(SaveSession::class)->handle(AppointmentSession::query()->findOrFail($data['id']), Arr::except($data, 'id'), $actor, fn (): WhatsappSendChoice => new WhatsappSendChoice(false, null)),
         'book' => $app->make(CreateStaffAppointment::class)->handle($actor, Patient::query()->findOrFail($data['patient_id']), AppointmentSession::query()->findOrFail($data['session_id'])),
         'cancel' => $app->make(CancelAppointment::class)->handle(Appointment::query()->findOrFail($data['appointment_id']), $actor, ['cancellation_reason' => 'Uji', 'by_staff' => true], new WhatsappSendChoice(false, null)),
         'call' => $app->make(StartAppointmentService::class)->handle(Appointment::query()->findOrFail($data['appointment_id']), $actor),
