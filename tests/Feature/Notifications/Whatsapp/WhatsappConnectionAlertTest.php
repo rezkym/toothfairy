@@ -1,0 +1,278 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\Branch;
+use App\Models\User;
+use App\Notifications\WhatsappConnectionProblem;
+use App\Notifications\WhatsappConnectionRestored;
+use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schedule;
+
+// 12-whatsapp-service §4.15 dan 09-notifications §4.9, D-915..D-922.
+const ALERT_PADANG = 'WhatsApp Cabang Padang terputus sejak 10.02 WIB. Pemberitahuan cabang tidak terkirim. Buka halaman WhatsApp.';
+const ALERT_MAIN = 'WhatsApp nomor utama terputus sejak 10.02 WIB. Kode OTP tidak terkirim. Buka halaman WhatsApp.';
+const ALERT_COMMAND = 'app:check-whatsapp-connections';
+
+beforeEach(function () {
+    config(['services.whatsapp.url' => 'http://whatsapp.test:3001', 'services.whatsapp.secret' => str_repeat('ab', 32), 'clinic.timezone' => 'Asia/Jakarta']);
+    $this->travelTo(Carbon::parse('2026-12-21 03:02:00', 'UTC'));
+    Http::preventStrayRequests();
+    $this->padang = Branch::factory()->create(['id' => 3, 'name' => 'Cabang Padang', 'timezone' => 'Asia/Jakarta']);
+    $other = Branch::factory()->create(['id' => 5, 'name' => 'Cabang Bukittinggi', 'timezone' => 'Asia/Jakarta']);
+    Branch::factory()->create(['id' => 7, 'name' => 'Cabang Makassar', 'timezone' => 'Asia/Makassar']);
+    $this->admin = User::factory()->adminOf($this->padang)->create();
+    User::factory()->adminOf($other)->create();
+    foreach (['admin', 'doctor', 'assistant', 'patient'] as $role) {
+        User::factory()->create()->assignRole($role);
+    }
+    $this->dual = User::factory()->adminOf($this->padang)->create()->assignRole('superadmin');
+    $this->superIds = [$this->dual->id, User::factory()->create()->assignRole('superadmin')->id, User::factory()->create()->assignRole('superadmin')->id];
+    $this->padangIds = [...$this->superIds, $this->admin->id];
+    $this->alerts = DB::table('whatsapp_connection_alerts');
+    Http::fake(['http://whatsapp.test:3001/internal/sessions' => function ($request) {
+        if ($this->reading === 'offline') {
+            return Http::failedConnection()($request);
+        }
+        if (is_int($this->reading)) {
+            return Http::response(['account' => 'Akun Rahasia Padang 6281234567890@s.whatsapp.net'], $this->reading);
+        }
+        $sessions = [];
+        foreach ($this->reading as $key => $connection) {
+            $sessions[] = ['key' => $key, 'connection' => $connection, 'account' => ['phone' => '6281234567890', 'name' => 'Akun Rahasia Padang'], 'last_connected_at' => null];
+        }
+
+        return whatsappSessionsResponse($sessions);
+    }]);
+});
+
+/** @param array<string,string>|string|int $reading */
+function checkAlertAt(string $time, array|string|int $reading = 'disconnected'): void
+{
+    test()->travelTo(Carbon::parse('2026-12-21 03:'.$time, 'UTC'));
+    $failed = is_int($reading) || $reading === 'offline';
+    test()->reading = is_string($reading) && ! $failed ? ['branch:3' => $reading] : $reading;
+    test()->artisan(ALERT_COMMAND)->assertExitCode($failed ? 1 : 0);
+}
+
+/** @param list<int> $ids */
+function assertAlertRecipients(array $ids, string $type = WhatsappConnectionProblem::class): void
+{
+    expect(DatabaseNotification::where('type', $type)->pluck('notifiable_id')->all())->toEqualCanonicalizing($ids);
+}
+
+it('catat awal gangguan dalam UTC', function () {
+    checkAlertAt('02:00');
+    $this->assertDatabaseHas('whatsapp_connection_alerts', ['session_key' => 'branch:3', 'problem_since' => '2026-12-21 03:02:00', 'alerted_at' => null]);
+    expect($this->alerts->count())->toBe(1);
+    $this->assertDatabaseCount('notifications', 0);
+});
+
+it('belum berbunyi tepat tiga menit', function () {
+    checkAlertAt('02:00');
+    checkAlertAt('05:00');
+    $this->assertDatabaseCount('notifications', 0);
+});
+
+it('berbunyi setelah tiga menit satu detik', function () {
+    checkAlertAt('02:00');
+    checkAlertAt('05:01');
+    assertAlertRecipients($this->padangIds);
+    expect($this->alerts->value('alerted_at'))->toBe('2026-12-21 03:05:01');
+});
+
+it('tidak mengulang selama putus', function () {
+    checkAlertAt('02:00');
+    checkAlertAt('05:01');
+    checkAlertAt('06:00');
+    checkAlertAt('07:00');
+    checkAlertAt('19:00');
+    assertAlertRecipients($this->padangIds);
+});
+
+it('gangguan pendek selesai tanpa lonceng', function () {
+    checkAlertAt('02:00');
+    checkAlertAt('03:00', 'connected');
+    expect($this->alerts->count())->toBe(0);
+    $this->assertDatabaseCount('notifications', 0);
+    checkAlertAt('10:00');
+    expect($this->alerts->value('problem_since'))->toBe('2026-12-21 03:10:00');
+    $this->assertDatabaseCount('notifications', 0);
+});
+
+it('pulih sekali', function () {
+    checkAlertAt('02:00');
+    checkAlertAt('05:01');
+    checkAlertAt('20:00', 'connected');
+    checkAlertAt('21:00', 'connected');
+    expect($this->alerts->count())->toBe(0);
+    assertAlertRecipients($this->padangIds, WhatsappConnectionRestored::class);
+});
+
+it('kejadian kedua punya dua lonceng sendiri', function () {
+    checkAlertAt('02:00');
+    checkAlertAt('05:01');
+    checkAlertAt('20:00', 'connected');
+    checkAlertAt('21:00');
+    checkAlertAt('25:00');
+    checkAlertAt('26:00', 'connected');
+    $ids = [...$this->padangIds, ...$this->padangIds];
+    assertAlertRecipients($ids);
+    assertAlertRecipients($ids, WhatsappConnectionRestored::class);
+});
+
+it('perlu QR meneruskan waktu putus', function () {
+    checkAlertAt('02:00');
+    checkAlertAt('04:00', 'needs_pairing');
+    checkAlertAt('05:01', 'needs_pairing');
+    assertAlertRecipients($this->padangIds);
+    expect(DatabaseNotification::all()->pluck('data')->unique()->values()->all())->toBe([['message' => ALERT_PADANG]]);
+});
+
+it('dua nomor terpisah', function () {
+    checkAlertAt('02:00', ['branch:3' => 'disconnected', 'main' => 'disconnected']);
+    checkAlertAt('05:01', ['branch:3' => 'disconnected', 'main' => 'disconnected']);
+    expect($this->alerts->count())->toBe(2);
+    assertAlertRecipients([...$this->superIds, ...$this->padangIds]);
+});
+
+it('hanya Superadmin untuk utama', function () {
+    checkAlertAt('02:00', ['main' => 'disconnected']);
+    checkAlertAt('05:01', ['main' => 'disconnected']);
+    assertAlertRecipients($this->superIds);
+});
+
+it('hanya pengelola Padang dan Superadmin', function () {
+    checkAlertAt('02:00');
+    checkAlertAt('05:01');
+    assertAlertRecipients($this->padangIds);
+});
+
+it('peran ganda sekali', function () {
+    checkAlertAt('02:00');
+    checkAlertAt('05:01');
+    expect($this->dual->notifications()->count())->toBe(1);
+});
+
+it('pulih ke penerima awal yang masih ada', function () {
+    checkAlertAt('02:00');
+    checkAlertAt('05:01');
+    User::factory()->create()->assignRole('superadmin');
+    $this->admin->adminBranches()->detach();
+    User::findOrFail($this->superIds[2])->delete();
+    checkAlertAt('20:00', 'connected');
+    assertAlertRecipients([$this->dual->id, $this->admin->id, $this->superIds[1]], WhatsappConnectionRestored::class);
+});
+
+it('teks utama', function () {
+    checkAlertAt('02:00', ['main' => 'disconnected']);
+    checkAlertAt('05:01', ['main' => 'disconnected']);
+    expect(DatabaseNotification::all()->pluck('data')->unique()->values()->all())->toBe([['message' => ALERT_MAIN]]);
+});
+
+it('teks Padang', function () {
+    checkAlertAt('02:00');
+    checkAlertAt('05:01');
+    expect(DatabaseNotification::all()->pluck('data')->unique()->values()->all())->toBe([['message' => ALERT_PADANG]]);
+});
+
+it('teks Makassar', function () {
+    checkAlertAt('02:00', ['branch:7' => 'disconnected']);
+    checkAlertAt('05:01', ['branch:7' => 'disconnected']);
+    expect(DatabaseNotification::all()->pluck('data')->unique()->values()->all())->toBe([['message' => 'WhatsApp Cabang Makassar terputus sejak 11.02 WITA. Pemberitahuan cabang tidak terkirim. Buka halaman WhatsApp.']]);
+});
+
+it('teks pulih dua nomor', function () {
+    checkAlertAt('02:00', ['branch:3' => 'disconnected', 'main' => 'disconnected']);
+    checkAlertAt('05:01', ['branch:3' => 'disconnected', 'main' => 'disconnected']);
+    checkAlertAt('20:00', ['branch:3' => 'connected', 'main' => 'connected']);
+    expect(DatabaseNotification::where('type', WhatsappConnectionRestored::class)->get()->pluck('data')->unique()->values()->all())->toEqualCanonicalizing([['message' => 'WhatsApp nomor utama tersambung kembali.'], ['message' => 'WhatsApp Cabang Padang tersambung kembali.']]);
+});
+
+it('data hanya pesan dan log tanpa akun', function () {
+
+    Log::spy();
+    checkAlertAt('02:00');
+    checkAlertAt('05:01');
+    checkAlertAt('06:00', 500);
+    checkAlertAt('20:00', 'connected');
+    expect(DatabaseNotification::count())->toBe(8);
+    foreach (DatabaseNotification::all() as $notification) {
+        expect(array_keys($notification->data))->toBe(['message']);
+        expect($notification->data['message'])->not->toContain('6281234567890', 'Akun Rahasia Padang', '@s.whatsapp.net');
+    }Log::shouldHaveReceived('warning')->once()->with('unexpected_response');
+});
+
+it('waktu awal bertahan selama layanan mati', function () {
+    checkAlertAt('02:00');
+    checkAlertAt('03:00', 'offline');
+    checkAlertAt('04:00', 'offline');
+    checkAlertAt('05:01');
+    assertAlertRecipients($this->padangIds);
+    expect(DatabaseNotification::all()->pluck('data')->unique()->values()->all())->toBe([['message' => ALERT_PADANG]]);
+});
+
+it('koneksi gagal HTTP 500 dan jawaban cacat mempertahankan keadaan', function () {
+    checkAlertAt('02:00');
+    Log::spy();
+    $before = $this->alerts->get()->all();
+    foreach (['offline', 500, 200] as $failure) {
+        checkAlertAt('04:00', $failure);
+        expect($this->alerts->get()->all())->toEqual($before);
+    }Log::shouldHaveReceived('warning')->times(3);
+    Log::shouldHaveReceived('warning')->once()->with('connection_failed');
+    Log::shouldHaveReceived('warning')->twice()->with('unexpected_response');
+    $this->assertDatabaseCount('notifications', 0);
+});
+
+it('pulih sekali setelah restart', function () {
+    checkAlertAt('02:00');
+    checkAlertAt('05:01');
+    checkAlertAt('06:00', 'offline');
+    checkAlertAt('07:00', 'offline');
+    checkAlertAt('20:00', 'connected');
+    assertAlertRecipients($this->padangIds, WhatsappConnectionRestored::class);
+});
+
+it('sesi hilang tanpa pulih', function () {
+    checkAlertAt('02:00');
+    checkAlertAt('05:01');
+    checkAlertAt('06:00', []);
+    expect($this->alerts->count())->toBe(0);
+    assertAlertRecipients([], WhatsappConnectionRestored::class);
+});
+
+it('abaikan cabang tak dikenal', function () {
+    checkAlertAt('02:00', ['branch:99' => 'disconnected']);
+    checkAlertAt('06:00', ['branch:99' => 'disconnected']);
+    expect($this->alerts->count())->toBe(0);
+    $this->assertDatabaseCount('notifications', 0);
+});
+
+it('pantau cabang nonaktif', function () {
+
+    $this->padang->update(['is_active' => false]);
+    checkAlertAt('02:00');
+    checkAlertAt('05:01');
+    assertAlertRecipients($this->padangIds);
+});
+
+it('jadwal tiap menit tanpa tumpang tindih', function () {
+
+    $events = collect(Schedule::events())->filter(fn ($event): bool => str_contains($event->command ?? '', ALERT_COMMAND));
+    expect($events)->toHaveCount(1);
+    expect($events->first()->expression)->toBe('* * * * *')->and($events->first()->withoutOverlapping)->toBeTrue();
+});
+
+it('tanpa audit',function () {
+
+    $count = DB::table('activity_log')->count();
+    checkAlertAt('02:00');
+    checkAlertAt('05:01');
+    checkAlertAt('20:00','connected');
+    $this->assertDatabaseCount('activity_log',$count);
+});
