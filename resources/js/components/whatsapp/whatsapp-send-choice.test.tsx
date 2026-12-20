@@ -204,6 +204,32 @@ describe('WhatsappSendChoice (D-847)', () => {
         }
     });
 
+    it.each([
+        ['tanpa nomor', 'Joko Susilo'],
+        ['Jangan kirim', 'Siti Aminah'],
+    ])('mode banyak: kotak dan nama tetap terbaca saat %s', (state, name) => {
+        renderChoice('many', recipientsState('ready', [SITI, JOKO]));
+
+        if (state === 'Jangan kirim') {
+            fireEvent.click(screen.getByRole('radio', { name: state }));
+        }
+
+        const box = screen.getByRole('checkbox', { name: `Kirim ke ${name}` });
+        const label = document.querySelector(`label[for="${box.id}"]`);
+
+        expect(box.hasAttribute('disabled')).toBe(true);
+        expect(box.classList).toContain('disabled:opacity-100');
+        expect(box.classList).not.toContain('disabled:opacity-50');
+        expect(box.classList).toContain(
+            'data-[state=checked]:bg-muted-foreground',
+        );
+        expect(box.classList).toContain(
+            'data-[state=checked]:border-muted-foreground',
+        );
+        expect(label?.classList).toContain('peer-disabled:opacity-100');
+        expect(label?.classList).not.toContain('peer-disabled:opacity-50');
+    });
+
     it('mode banyak: menghapus centang mengecualikan id; anggota ber-HP mengirim pilihan per id', () => {
         renderChoice('many', recipientsState('ready', [SITI, BUDI]));
 
