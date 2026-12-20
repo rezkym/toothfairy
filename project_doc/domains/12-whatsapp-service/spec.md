@@ -17,8 +17,8 @@ Jangan membaca bagian yang berstatus "belum di kode" seolah kodenya sudah ada.
 
 **Termasuk**
 - Service Node `whatsapp-service/`: kontrak HTTP + HMAC, idempotensi, koneksi Baileys, pairing, kirim teks.
-- Sisi Laravel: `WhatsappServiceClient` dan hasilnya, permintaan OTP lewat antrean service, command `app:whatsapp-setup`, catatan pengiriman `whatsapp_delivery_attempts`, penerima laporan `message.final`.
-- Rancangan: banyak sesi, antrean dan database service sendiri, endpoint pemberitahuan, callback service ke Laravel, halaman "Antrean pesan WhatsApp", peringatan sambungan.
+- Sisi Laravel: `WhatsappServiceClient` dan hasilnya, permintaan OTP lewat antrean service, command `app:whatsapp-setup`, catatan pengiriman `whatsapp_delivery_attempts`, penerima laporan `message.final`, peringatan sambungan (command `app:check-whatsapp-connections`, §4.15).
+- Rancangan: banyak sesi, antrean dan database service sendiri, endpoint pemberitahuan, callback service ke Laravel, halaman "Antrean pesan WhatsApp".
 
 **Tidak termasuk (hanya ditautkan)**
 
@@ -434,6 +434,7 @@ Definisi lain: `session_deleted` = kode galat pesan yang ditutup karena nomor pe
 - D-917 — Terputus dan Perlu scan QR sama-sama menghalangi pengiriman sehingga dihitung sebagai satu gangguan berkelanjutan.
 - D-918 — Saat layanan gagal dibaca, status tiap nomor tidak diketahui. Halaman WhatsApp menampilkan galat layanan (D-887). Tidak ada lonceng untuk layanan mati.
 - D-919 — Sesi yang hilang ditutup tanpa lonceng pulih karena penghapusan sesi tidak membuktikan sambungan pulih. Cabang kembali memakai nomor utama.
+- D-923 — Jadwal pemeriksaan sambungan memakai kunci tanpa tumpang tindih yang kedaluwarsa 5 menit. Mandor menetapkan batas ini atas saran peninjau agar proses yang mati di tengah pemeriksaan tidak menghentikan pemantauan sampai 24 jam tanpa tanda. Lima menit lebih panjang dari batas waktu pembacaan status.
 
 ## 8. Hal terbuka
 

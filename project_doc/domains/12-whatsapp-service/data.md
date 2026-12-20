@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: tabel apa yang dimiliki domain ini, aturan datanya, dan bagaimana catatan pengiriman WhatsApp disimpan. |
-| Sumber kebenaran | `database/migrations/2026_11_13_090001_create_whatsapp_delivery_attempts_table.php`, `database/migrations/2026_12_18_200000_extend_whatsapp_delivery_attempts_table.php`, `database/migrations/2026_12_19_200000_add_created_at_index_to_whatsapp_delivery_attempts_table.php`, `app/Models/WhatsappDeliveryAttempt.php`, `app/Enums/WhatsappMessageKind.php`, `app/Actions/Whatsapp/RecordWhatsappFinalResult.php`, `app/Actions/Whatsapp/CleanWhatsappDeliveryAttempts.php`, `database/factories/WhatsappDeliveryAttemptFactory.php`, `whatsapp-service/src/database.ts`, `whatsapp-service/src/message-store.ts` |
+| Sumber kebenaran | `database/migrations/2026_11_13_090001_create_whatsapp_delivery_attempts_table.php`, `database/migrations/2026_12_18_200000_extend_whatsapp_delivery_attempts_table.php`, `database/migrations/2026_12_19_200000_add_created_at_index_to_whatsapp_delivery_attempts_table.php`, `app/Models/WhatsappDeliveryAttempt.php`, `app/Enums/WhatsappMessageKind.php`, `app/Actions/Whatsapp/RecordWhatsappFinalResult.php`, `app/Actions/Whatsapp/CleanWhatsappDeliveryAttempts.php`, `database/factories/WhatsappDeliveryAttemptFactory.php`, `whatsapp-service/src/database.ts`, `whatsapp-service/src/message-store.ts`, `database/migrations/2026_12_19_600000_create_whatsapp_connection_alerts_table.php`, `app/Models/WhatsappConnectionAlert.php` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [spec.md](spec.md), [backend.md](backend.md), [01-auth-account/data.md](../01-auth-account/data.md), [03-data-model.md](../../03-data-model.md), [11-admin-settings/spec.md](../11-admin-settings/spec.md) |
 
@@ -97,9 +97,8 @@ Tidak ada FK; isi database ini hanya pesan aktif, jejak idempotensi, status lapo
 
 ## 2. Invarian
 
-- Maksimal satu kejadian terbuka per sesi. `alerted_at` dan `recipient_ids` kosong sampai peringatan dibuat, lalu diisi bersama. Hapus baris saat pulih atau sesi hilang dari pembacaan sah ([spec.md](spec.md) §4.15).
-
 **A. Keadaan sekarang**
+- Maksimal satu kejadian terbuka per sesi. `alerted_at` dan `recipient_ids` kosong sampai peringatan dibuat, lalu diisi bersama. Hapus baris saat pulih atau sesi hilang dari pembacaan sah ([spec.md](spec.md) §4.15).
 - Unik `(request_id, attempt_number)`: dua percobaan dengan nomor sama untuk `request_id` yang sama ditolak; `request_id` sama dengan `attempt_number` berbeda boleh.
 - `request_id` dibuat sekali per permintaan OTP yang lolos cek awal (UUID, `app/Http/Controllers/Auth/OtpPasswordResetController.php:73`), diteruskan ke antrean layanan, dan sama untuk semua percobaan kirim pesan itu; laporan `message.final` membawa nilai yang sama.
 - FK `otp_challenge_id` `restrict`: tantangan yang punya percobaan tidak bisa dihapus; percobaan tidak bisa menunjuk tantangan yang tidak ada. Tidak ada hapus berantai; baris tabel ini dihapus hanya oleh pembersihan menurut masa simpan (butir di bawah).
@@ -123,9 +122,8 @@ Tidak ada FK; isi database ini hanya pesan aktif, jejak idempotensi, status lapo
 
 ## 3. Transaksi & locking
 
-- Setelah pembacaan berhasil, `CheckWhatsappConnections` mengunci baris gangguan dengan `lockForUpdate` dalam satu transaksi. Lonceng dikirim melalui `DB::afterCommit` setelah pencatatan peringatan atau penghapusan kejadian yang pulih.
-
 **A. Keadaan sekarang**
+- Setelah pembacaan berhasil, `CheckWhatsappConnections` mengunci baris gangguan dengan `lockForUpdate` dalam satu transaksi. Lonceng dikirim melalui `DB::afterCommit` setelah pencatatan peringatan atau penghapusan kejadian yang pulih.
 - Penerima laporan menulis satu baris dengan satu upsert (`INSERT … ON DUPLICATE KEY UPDATE` yang tidak mengubah apa pun) pada indeks unik (`request_id`, nomor percobaan), tanpa transaksi khusus; pola yang sama dengan [03-data-model.md](../../03-data-model.md) §5. Sisipan biasa yang ditangkap galat duplikatnya tidak dipakai: dua laporan serentak yang tertahan di kunci yang sama dapat saling mengunci (deadlock). Tes balapan: `tests/Concurrency/ParallelWhatsappEventTest.php`.
 - `lockForUpdate` pada tantangan OTP (permintaan dan verifikasi) dimiliki [01-auth-account/data.md](../01-auth-account/data.md) §3. Tes balapan verifikasi OTP ada di `tests/Concurrency/ParallelOtpVerificationTest.php` (pemilik [01-auth-account/tests.md](../01-auth-account/tests.md)).
 
@@ -140,9 +138,10 @@ Tidak ada FK; isi database ini hanya pesan aktif, jejak idempotensi, status lapo
 
 ## 4. ERD mermaid domain
 
+**A. Keadaan sekarang**
+
 `whatsapp_connection_alerts` berdiri sendiri tanpa foreign key.
 
-**A. Keadaan sekarang**
 ```mermaid
 erDiagram
     USERS ||--o{ OTP_CHALLENGES : "user_id"
@@ -191,5 +190,6 @@ erDiagram
 - `WhatsappDeliveryAttemptFactory` (`database/factories/WhatsappDeliveryAttemptFactory.php`): `otp_challenge_id` dari `OtpChallenge::factory()`, `kind` `otp`, `sender` `main`, `destination_masked` kosong (bentuk baris lama), `request_id` UUID acak, `attempt_number` 1, `delivery_state` `queued`, `error_code` null. Baris dari laporan layanan dibuat test dengan `otp_challenge_id` null dan `destination_masked` terisi. `OtpChallengeFactory` dimiliki [01-auth-account/data.md](../01-auth-account/data.md) §5.
 - Tidak ada seeder untuk tabel ini. Nomor fixture seeder demo dan uji bukan tujuan WhatsApp (`database/seeders/DemoDataSeeder.php:21`, `database/seeders/NearNow/NearNowTestPatients.php:22`).
 - Migrasi: `2026_11_13_090000_create_otp_challenges_table.php` (01), `2026_11_13_090001_create_whatsapp_delivery_attempts_table.php`, lalu `2026_12_18_200000_extend_whatsapp_delivery_attempts_table.php` (kolom `kind`, `sender`, `destination_masked`, dan `otp_challenge_id` boleh kosong). `down()` migrasi terakhir menolak dengan galat jelas bila masih ada baris tanpa `otp_challenge_id`, karena kolom itu tidak dapat dikembalikan menjadi wajib.
+- Migrasi `2026_12_19_600000_create_whatsapp_connection_alerts_table.php` membuat tabel kejadian sambungan tanpa factory dan seeder.
 
 - Database service tidak punya seeder atau factory; test membuat baris lewat `enqueue` dengan nomor pengirim berawalan acak per berkas dan menghapus barisnya sendiri (`whatsapp-service/test/support/test-database.ts`).
