@@ -29,6 +29,7 @@ dataset('aturan bisnis klinik', [
     'alternative_sessions_max' => ['alternative_sessions_max', 5],
     'notification_panel_limit' => ['notification_panel_limit', 20],
     'polling_requests_per_minute' => ['polling_requests_per_minute', 120],
+    'whatsapp_recipient_previews_per_minute' => ['whatsapp_recipient_previews_per_minute', 60],
     'assistant_invite_accepts_per_minute' => ['assistant_invite_accepts_per_minute', 5],
     'login_attempts_per_minute' => ['login_attempts_per_minute', 5],
     'family_member_saves_per_minute' => ['family_member_saves_per_minute', 10],
@@ -70,6 +71,7 @@ it('hanya berisi key yang dimiliki dokumen pemilik aturannya (README.md §Pemili
         'family_member_saves_per_minute',
         'notification_panel_limit',
         'polling_requests_per_minute',
+        'whatsapp_recipient_previews_per_minute',
     ]);
 });
 
