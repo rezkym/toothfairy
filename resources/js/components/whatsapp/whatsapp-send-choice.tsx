@@ -13,6 +13,7 @@ import type {
     WhatsappRecipientsState,
 } from '@/hooks/use-whatsapp-recipients';
 import { formatPhone } from '@/lib/format-phone';
+import { cn } from '@/lib/utils';
 
 /** Pilihan penerima anggota keluarga ber-HP (`WhatsappRecipientChoice`, D-848). */
 export type WhatsappRecipientChoice = 'member' | 'member_and_account';
@@ -370,6 +371,7 @@ function RecipientRow({
     const noPhoneId = `whatsapp-no-phone-${id}`;
     const choiceLabelId = `whatsapp-recipient-${id}-label`;
     const hasPhone = recipient.numbers.length > 0;
+    const disabled = !value.send || !hasPhone;
     const choice = choiceOf(value, recipient);
     const line = recipientLine(recipient, choice);
 
@@ -379,9 +381,13 @@ function RecipientRow({
                 <div className="flex min-h-11 items-start gap-3 md:min-h-10">
                     <Checkbox
                         id={checkboxId}
-                        className="mt-3 size-5 md:mt-2.5"
+                        className={cn(
+                            'mt-3 size-5 md:mt-2.5',
+                            disabled &&
+                                'disabled:opacity-100 data-[state=checked]:border-muted-foreground data-[state=checked]:bg-muted-foreground',
+                        )}
                         checked={hasPhone && !value.excludedIds.includes(id)}
-                        disabled={!value.send || !hasPhone}
+                        disabled={disabled}
                         aria-label={TEXT.sendTo(recipient.patient_name)}
                         aria-describedby={hasPhone ? undefined : noPhoneId}
                         onCheckedChange={(checked) =>
@@ -390,7 +396,7 @@ function RecipientRow({
                     />
                     <Label
                         htmlFor={checkboxId}
-                        className="min-h-11 min-w-0 py-3 leading-normal break-words md:min-h-10 md:py-2.5"
+                        className="min-h-11 min-w-0 py-3 leading-normal break-words peer-disabled:opacity-100 md:min-h-10 md:py-2.5"
                     >
                         {line}
                     </Label>

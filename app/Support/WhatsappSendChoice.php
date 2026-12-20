@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Pilihan petugas di pop-up "Kirim WhatsApp" untuk satu pendaftaran (domains/09-notifications/spec.md §4.4, D-846): Kirim atau Jangan kirim,
- * pilihan penerima untuk anggota keluarga ber-HP, dan alasan (hanya ubah jam sesi, D-854). Tanpa nilai bawaan diam-diam: pemanggil menyebut
+ * pilihan penerima untuk anggota keluarga ber-HP, dan alasan (ubah jam dan batalkan sesi, D-854, D-857). Tanpa nilai bawaan diam-diam: pemanggil menyebut
  * `send` secara eksplisit; pemanggil sistem yang tidak boleh mengirim memakai `new WhatsappSendChoice(false, null)`.
  */
 readonly class WhatsappSendChoice
