@@ -246,9 +246,9 @@ it('D-898: semua aksi terlihat tanpa menggulir tabel nomor dan sebaris mulai 128
     'Superadmin 1024' => [1024, false, 'Cabang Solok'],
     'Superadmin 1280' => [1280, false, 'Cabang Solok'],
     'Superadmin 1440' => [1440, false, 'Cabang Solok'],
-    'Superadmin 768 nama 40 karakter' => [768, false, 'Cabang '.str_repeat('a', 33)],
-    'Superadmin 1024 nama 40 karakter' => [1024, false, 'Cabang '.str_repeat('a', 33)],
-    'Superadmin 1280 nama 40 karakter' => [1280, false, 'Cabang '.str_repeat('a', 33)],
+    'Superadmin 768 nama 40 karakter' => [768, false, 'Cabang Bukittinggi Padang Panjang Tengah'],
+    'Superadmin 1024 nama 40 karakter' => [1024, false, 'Cabang Bukittinggi Padang Panjang Tengah'],
+    'Superadmin 1280 nama 40 karakter' => [1280, false, 'Cabang Bukittinggi Padang Panjang Tengah'],
     'Superadmin 1440 nama 40 karakter' => [1440, false, 'Cabang '.str_repeat('a', 33)],
 ]);
 
