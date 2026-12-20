@@ -56,23 +56,24 @@
 
 - **Kapan dipakai / tidak.** Gunakan `ExpandableText` untuk teks panjang seperti alamat, alasan, atau catatan pada sel dan daftar. Isi singkat tetap terlihat tanpa kontrol tambahan.
 - **Anatomi.** Paragraf dengan id lokal dan tombol tautan di bawahnya. `resources/js/components/expandable-text.tsx:9–13,32–54`.
-- **Varian & semua keadaan.** Saat terlipat, `line-clamp-2` membatasi tampilan dan `scrollHeight > clientHeight` menentukan apakah tombol perlu muncul. `ResizeObserver` mengukur ulang ketika lebar berubah. Saat terbuka, tombol tetap ada untuk menutup kembali. Jeda baris ikut aturan spasi HTML biasa. Tombol memakai gaya dasar yang tidak membungkus; pemanggil tabel padat dapat mengatur pembungkusan di selnya. `expandable-text.tsx:15–53`, `resources/js/components/ui/button.tsx`.
+- **Varian & semua keadaan.** Saat terlipat, `line-clamp-2` membatasi tampilan dan `scrollHeight > clientHeight` menentukan apakah tombol perlu muncul. `ResizeObserver` mengukur ulang ketika lebar berubah. Saat terbuka, tombol tetap ada untuk menutup kembali. Jeda baris ikut aturan spasi HTML biasa. **Tombol tidak boleh ikut menentukan lebar kolom** ([D-955](#keputusan--alasan)): kelas `w-0 min-w-full` memberinya lebar intrinsik nol tetapi tetap selebar kolom, dan `whitespace-normal` membuat labelnya membungkus bila kolom sempit (menimpa `whitespace-nowrap` dari gaya dasar). Tanpa itu, tombol yang muncul menaikkan lebar minimum kolom berlebar otomatis, teks menjadi muat dua baris, hasil ukur menjadi "tidak terpotong", tombol dibuang, kolom menyempit lagi, dan seterusnya sehingga baris tabel bergoyang setiap frame (terukur di lebar 768 sampai 1024). Tinggi sentuh dan cincin fokus tombol tidak berubah. `expandable-text.tsx:6–10,46–52`, `resources/js/components/ui/button.tsx`.
 - **Token.** Gunakan [Button](01-buttons-forms.md) varian `link` dan token fokusnya. Paragraf memakai `break-words`. `expandable-text.tsx:34–47`.
 - **Teks.** “Tampilkan selengkapnya” saat terlipat dan “Tampilkan lebih sedikit” saat terbuka. `expandable-text.tsx:50–52` dan [Teks UI](../05-ux-writing.md) §Kata baku tindakan.
 - **Aksesibilitas.** Teks lengkap tetap di DOM. Tombol memakai `aria-expanded` dan `aria-controls` yang menunjuk id paragraf. `expandable-text.tsx:34–52`.
 - **Path kode.** `resources/js/components/expandable-text.tsx`.
-- **Test penjaga.** `resources/js/components/expandable-text.test.tsx:47–165` memeriksa pengukuran, buka-tutup, asosiasi ARIA, isi DOM, target sentuh dan fokus.
+- **Test penjaga.** `resources/js/components/expandable-text.test.tsx:47–165` memeriksa pengukuran, buka-tutup, asosiasi ARIA, isi DOM, target sentuh dan fokus. Kestabilan tata letak hanya dapat dibuktikan di Browser (jsdom tidak punya lebar kolom): `tests/Browser/BranchManagementFlowTest.php`, test D-955 (posisi tombol ⋮ baris tetap selama 60 frame di 768, 800 dan 1024 untuk dua alamat tetap yang mendekati batas dua baris, lalu menu Ubah membuka sheet).
 
 ## Hal terbuka
 
 - [OQ-122](../../09-open-items.md#oq-122) — Kepala tabel bergulir bersama badan pada `ui/table.tsx:38–64,84–94`. Kepala yang menempel saat gulir vertikal dan jaraknya terhadap top bar menunggu keputusan.
-- [OQ-151](../../09-open-items.md#oq-151) — `ExpandableText` memakai spasi HTML biasa sehingga jeda baris pada teks asli tidak dipertahankan (`expandable-text.tsx:34–47`), dan tombolnya tidak membungkus (gaya dasar [Button](01-buttons-forms.md) §Button). Usulan mempertahankan jeda baris pada teks panjang dan pembungkusan tombol pada sel sempit menunggu keputusan.
+- [OQ-151](../../09-open-items.md#oq-151) — `ExpandableText` memakai spasi HTML biasa sehingga jeda baris pada teks asli tidak dipertahankan (`expandable-text.tsx:34–47`), Usulan mempertahankan jeda baris pada teks panjang menunggu keputusan. Pembungkusan tombol pada sel sempit sudah diterapkan oleh D-955.
 
 ## Keputusan & alasan
 
 - D-210 — Laporan memakai gulir di bingkai tabel agar kolom pertama dapat tetap terlihat.
 - D-255 — Tabel berbentuk daftar ringkas di ponsel dan memakai kontrol buka-tutup untuk teks sel panjang.
 - D-273 — Bingkai, garis antarbaris dan kepala kolom tetap memberi bentuk tabel ketika datanya kosong.
+- D-955 — Tombol "Tampilkan selengkapnya" di `ExpandableText` tidak ikut menentukan lebar kolom (`w-0 min-w-full whitespace-normal`); alasan: tombol yang muncul atau hilang mengubah lebar kolom, hasil ukur terpotong berbalik, dan tata letak berosilasi di lebar 768 sampai 1024 (baris tabel Cabang bergoyang sekitar 20 px per frame), ditemukan dari test PK-44.7 yang kadang gagal di CI run 50089315091 saat alamat acak kebetulan pas; perbaikan di komponen, bukan di test. Izin user 20 Des 2026.
 - D-277 — Jarak isi terhadap bingkai mempertahankan cincin fokus yang terlihat.
 - D-289 — Daftar rekaman klinis dan operasional memakai tabel bergaris agar data dan aksi berada di kolom.
 - D-290 — Sel kosong menjadi blok selebar bingkai pada bentuk daftar agar pesannya terpusat.
