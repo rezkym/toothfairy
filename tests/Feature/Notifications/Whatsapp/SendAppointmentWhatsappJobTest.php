@@ -11,6 +11,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Tests\Feature\Notifications\Whatsapp\WhatsappScenario;
 
 /*
@@ -137,4 +138,59 @@ it('D-843: lonceng gagal kirim untuk baris kaitan yang sama dibunyikan satu kali
     app(NotifyAppointmentWhatsappFailed::class)->handle($link->fresh());
 
     Notification::assertSentTimes(AppointmentWhatsappFailed::class, 1);
+});
+
+it('D-859, D-843: galat job tetap dilempar dan lonceng hanya memuat data pendaftaran untuk penerima yang tepat', function (bool $automatic) {
+    Notification::fake();
+    $scenario = WhatsappScenario::make();
+    $link = $scenario->link([
+        'requested_by_user_id' => $automatic ? null : $scenario->assistant->id,
+        'reason' => $automatic ? null : 'Dokter berhalangan',
+    ]);
+    Http::fake([
+        JOB_URL.'/internal/sessions' => jobSessionsResponse(['main']),
+        JOB_URL.'/internal/messages' => fn () => throw new RuntimeException('Galat pengiriman uji'),
+    ]);
+    $job = new SendAppointmentWhatsapp($link->id, WhatsappScenario::MEMBER_PHONE, JOB_MESSAGE);
+
+    expect(fn () => Queue::connection('sync')->push($job))->toThrow(RuntimeException::class, 'Galat pengiriman uji');
+
+    $recipients = $automatic ? [$scenario->doctor->user, $scenario->assistant] : [$scenario->assistant];
+    foreach ($recipients as $recipient) {
+        $notification = Notification::sent($recipient, AppointmentWhatsappFailed::class)->sole();
+        expect($notification->toArray($recipient))->toBe([
+            'appointment_id' => $scenario->appointment->id,
+            'patient_name' => 'Budi Santoso',
+            'message' => 'Pesan WhatsApp ke Budi Santoso gagal terkirim. Silakan hubungi pasien.',
+        ]);
+    }
+    Notification::assertSentTimes(AppointmentWhatsappFailed::class, count($recipients));
+    expect($link->fresh()->failure_notified_at)->not->toBeNull();
+    $this->assertDatabaseCount('whatsapp_delivery_attempts', 0);
+})->with(['peminta saja' => [false], 'otomatis ke dokter dan asisten cabang' => [true]]);
+
+it('D-859: failed tidak menggandakan lonceng yang sudah dikirim saat layanan tidak terjangkau', function () {
+    Notification::fake();
+    $scenario = WhatsappScenario::make();
+    $link = $scenario->link();
+    Http::fake([JOB_URL.'/internal/sessions' => Http::failedConnection()]);
+    runJob($link);
+    expect($link->fresh()->failure_notified_at)->not->toBeNull();
+
+    $job = new SendAppointmentWhatsapp($link->id, WhatsappScenario::MEMBER_PHONE, JOB_MESSAGE);
+    $job->failed(new RuntimeException('Galat lanjutan'));
+
+    Notification::assertSentTo($scenario->assistant, AppointmentWhatsappFailed::class);
+    Notification::assertSentTimes(AppointmentWhatsappFailed::class, 1);
+    $this->assertDatabaseCount('whatsapp_delivery_attempts', 1);
+});
+
+it('D-859: failed tanpa baris kaitan selesai tanpa galat baru dan tanpa lonceng', function () {
+    Notification::fake();
+    $job = new SendAppointmentWhatsapp(1, WhatsappScenario::MEMBER_PHONE, JOB_MESSAGE);
+
+    $job->failed(new RuntimeException('Kaitan tidak ditemukan'));
+
+    Notification::assertNothingSent();
+    $this->assertDatabaseCount('whatsapp_delivery_attempts', 0);
 });
