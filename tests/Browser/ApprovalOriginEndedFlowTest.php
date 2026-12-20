@@ -9,6 +9,9 @@ use App\Models\Patient;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 
+// Dialog setujui berisi pilihan Kirim WhatsApp (D-847): terbuka, animasi selesai, dan pratinjau penerima sudah dimuat.
+const ORIGIN_WHATSAPP_DIALOG_SETTLED = '() => { const dialogs = document.querySelectorAll(\'[data-test="whatsapp-send-dialog"]\'); if (dialogs.length !== 1) { return false; } const dialog = dialogs[0]; return dialog.dataset.state === "open" && dialog.querySelector(\'[data-test="whatsapp-recipients-loading"]\') === null && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
+
 /**
  * MT-T11.4-02 (OQ-38, D-246 butir 1; domains/04-booking/ui.md §2.5 `staff/approvals/index`): permintaan ubah jadwal yang pendaftaran asalnya sudah
  * Dibatalkan/Tidak Hadir tetap menunggu dan diberi catatan teks di baris dan sheet; Setujui tetap bekerja. Data: Feature
@@ -55,6 +58,9 @@ it('D-246: asal Dibatalkan — catatan di baris dan di sheet; permintaan tetap b
     $page->click("@view-approval-{$replacement->id}")
         ->assertSeeIn('@approval-sheet-original-ended', 'Pendaftaran asal sudah Dibatalkan.')
         ->click('@sheet-approve-button')
+        // D-847: Setujui membuka dialog Kirim WhatsApp lebih dulu; bawaan Kirim.
+        ->assertScript(ORIGIN_WHATSAPP_DIALOG_SETTLED)
+        ->click('@whatsapp-send-confirm')
         ->assertSeeIn('[data-sonner-toast]', 'Siti Aminah');
 
     expect($replacement->refresh()->status)->toBe(AppointmentStatus::Registered);

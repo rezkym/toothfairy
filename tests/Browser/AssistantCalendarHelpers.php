@@ -251,6 +251,8 @@ function calBandScroll(int $sessionId): string
  * (skeleton `animate-pulse`, indikator) tidak boleh membuat kondisi ini tak pernah benar.
  */
 const CAL_DIALOG_SETTLED = '() => { const dialog = document.querySelector(\'[data-test="move-appointment-dialog"]\'); return dialog !== null && document.querySelector(\'[data-test="calendar-drag-ghost"]\') === null && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
+// Dialog setujui berisi pilihan Kirim WhatsApp (D-847): terbuka, animasi selesai, dan pratinjau penerima sudah dimuat.
+const CAL_WHATSAPP_DIALOG_SETTLED = '() => { const dialogs = document.querySelectorAll(\'[data-test="whatsapp-send-dialog"]\'); if (dialogs.length !== 1) { return false; } const dialog = dialogs[0]; return dialog.dataset.state === "open" && dialog.querySelector(\'[data-test="whatsapp-recipients-loading"]\') === null && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
 
 /**
  * Ekspresi JS: wilayah `aria-live` `@dnd-kit` memuat teks yang cocok dengan `$pattern` (regex JS). Dipakai karena teks
