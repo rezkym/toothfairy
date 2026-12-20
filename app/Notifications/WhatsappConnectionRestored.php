@@ -15,7 +15,6 @@ class WhatsappConnectionRestored extends Notification
 
     public function __construct(?Branch $branch)
     {
-
         $this->data = [
             'message' => $branch === null
                 ? trans('whatsapp-connection-alerts.main_restored', ['utama' => trans('whatsapp.main_number_name')])

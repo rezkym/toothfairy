@@ -216,7 +216,6 @@ it('teks pulih dua nomor', function () {
 });
 
 it('data hanya pesan dan log tanpa akun', function () {
-
     Log::spy();
     checkAlertAt('02:00');
     checkAlertAt('05:01');
@@ -280,7 +279,6 @@ it('abaikan cabang tak dikenal', function () {
 });
 
 it('pantau cabang nonaktif', function () {
-
     $this->padang->update(['is_active' => false]);
     checkAlertAt('02:00');
     checkAlertAt('05:01');
@@ -288,7 +286,6 @@ it('pantau cabang nonaktif', function () {
 });
 
 it('jadwal tiap menit tanpa tumpang tindih', function () {
-
     $events = collect(Schedule::events())->filter(fn ($event): bool => str_contains($event->command ?? '', ALERT_COMMAND));
     expect($events)->toHaveCount(1);
     expect($events->first()->expression)->toBe('* * * * *')->and($events->first()->withoutOverlapping)->toBeTrue();
@@ -296,7 +293,6 @@ it('jadwal tiap menit tanpa tumpang tindih', function () {
 });
 
 it('tanpa audit', function () {
-
     $count = DB::table('activity_log')->count();
     checkAlertAt('02:00');
     checkAlertAt('05:01');
