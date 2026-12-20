@@ -204,7 +204,9 @@ it('data hanya pesan dan log tanpa akun', function () {
     foreach (DatabaseNotification::all() as $notification) {
         expect(array_keys($notification->data))->toBe(['message']);
         expect($notification->data['message'])->not->toContain('6281234567890', 'Akun Rahasia Padang', '@s.whatsapp.net');
-    }Log::shouldHaveReceived('warning')->once()->with('unexpected_response');
+    }
+
+    Log::shouldHaveReceived('warning')->once()->with('unexpected_response');
 });
 
 it('waktu awal bertahan selama layanan mati', function () {
@@ -223,9 +225,11 @@ it('koneksi gagal HTTP 500 dan jawaban cacat mempertahankan keadaan', function (
     foreach (['offline', 500, 200] as $failure) {
         checkAlertAt('04:00', $failure);
         expect($this->alerts->get()->all())->toEqual($before);
-    }Log::shouldHaveReceived('warning')->times(3);
-    Log::shouldHaveReceived('warning')->once()->with('connection_failed');
-    Log::shouldHaveReceived('warning')->twice()->with('unexpected_response');
+    }
+
+    Log::shouldHaveReceived('warning')->times(3);
+    Log::shouldHaveReceived('warning')->with('connection_failed')->once();
+    Log::shouldHaveReceived('warning')->with('unexpected_response')->twice();
     $this->assertDatabaseCount('notifications', 0);
 });
 
@@ -268,11 +272,11 @@ it('jadwal tiap menit tanpa tumpang tindih', function () {
     expect($events->first()->expression)->toBe('* * * * *')->and($events->first()->withoutOverlapping)->toBeTrue();
 });
 
-it('tanpa audit',function () {
+it('tanpa audit', function () {
 
     $count = DB::table('activity_log')->count();
     checkAlertAt('02:00');
     checkAlertAt('05:01');
-    checkAlertAt('20:00','connected');
-    $this->assertDatabaseCount('activity_log',$count);
+    checkAlertAt('20:00', 'connected');
+    $this->assertDatabaseCount('activity_log', $count);
 });
