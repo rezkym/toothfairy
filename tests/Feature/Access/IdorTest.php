@@ -25,12 +25,15 @@ use App\Models\ToothCondition;
 use App\Models\User;
 use App\Models\Visit;
 use App\Notifications\AppointmentApproved;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
+use Tests\Feature\Notifications\Whatsapp\WhatsappScenario;
 
 dataset('route catatan medis berparameter', [
     'simpan catatan medis' => ['PATCH', 'staff.visits.medical-record.update', ['diagnosis' => 'Dicoba ubah']],
@@ -1282,3 +1285,30 @@ it('TC-36, D-880: Admin cabang lain dan ID cabang hilang memberi 404 pada rute W
     Http::assertNothingSent();
     $this->assertDatabaseCount('activity_log', 0);
 })->with('route WhatsApp cabang berparameter');
+
+dataset('route pesan WhatsApp berparameter', [
+    'Kirim sekarang' => ['POST', 'admin.whatsapp.queue.send-now'],
+    'Kirim ulang' => ['POST', 'admin.whatsapp.queue.resend'],
+]);
+
+it('TC-36, D-902: pesan cabang asing dan UUID hilang sama-sama 404 tanpa identitas atau efek samping', function (string $method, string $routeName) {
+    $this->travelTo(Carbon::parse('2036-11-10 10:00:00 UTC'));
+    Http::preventStrayRequests();
+    Http::fake();
+    Queue::fake();
+    $scenario = WhatsappScenario::make();
+    $scenario->branch->update(['name' => 'Cabang Asing Rahasia']);
+    $link = $scenario->link(['sender' => 'main']);
+    $own = Branch::factory()->create(['name' => 'Cabang Padang']);
+    $admin = User::factory()->withCurrentConsent()->adminOf($own)->create();
+
+    foreach ([$link->request_id, (string) Str::uuid()] as $id) {
+        $response = $this->actingAs($admin)->call($method, route($routeName, ['message' => $id]))->assertNotFound();
+        expect($response->getContent())->not->toContain('Cabang Asing Rahasia', 'Budi Santoso');
+    }
+
+    Http::assertNothingSent();
+    Queue::assertNothingPushed();
+    $this->assertDatabaseCount('activity_log', 0);
+    $this->assertDatabaseCount('appointment_whatsapp_messages', 1);
+})->with('route pesan WhatsApp berparameter');
