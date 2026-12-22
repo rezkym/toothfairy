@@ -16,7 +16,7 @@ use Tests\Support\ResendDelay;
 use Tests\Support\WhatsappCheck;
 
 /*
-| PK-69, domains/12-whatsapp-service/backend.md §1 (`message.check`: bentuk pertanyaan, jawaban, "hanya membaca"), spec.md §4.20, D-960 sampai D-967.
+| PK-69, domains/12-whatsapp-service/backend.md §1 (`message.check`: bentuk pertanyaan, jawaban, "hanya membaca"), domains/12-whatsapp-service/spec.md §4.20, D-960 sampai D-967.
 | Kontrak persis dikunci whatsapp-service/test/fixtures/message-check-contract.json yang dibaca dari disk. Sesi tetap 2026-12-28 02.00-05.00 UTC.
 */
 

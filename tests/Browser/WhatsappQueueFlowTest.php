@@ -482,7 +482,7 @@ it('D-969: keyboard melewati baris "Tidak dikirim" tanpa berhenti di "—" dan b
 JS);
     }
     $inFailedTable = array_values(array_filter($stops));
-    expect(array_column($inFailedTable, 'row'))->not->toContain('Dewi', 'fokus tidak berhenti di baris tanpa aksi');
+    expect(in_array('Dewi', array_column($inFailedTable, 'row'), true))->toBeFalse('fokus tidak berhenti di baris tanpa aksi');
     expect(array_column($inFailedTable, 'test'))->toContain('whatsapp-resend-'.WAQ_NOT_SENT_PHONE)->toContain(WAQ_RESEND);
 });
 

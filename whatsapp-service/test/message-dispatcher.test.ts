@@ -1412,7 +1412,7 @@ async function setUp(
     return { h, checker, clock, sender, connection };
 }
 
-void describe('G5-periksa-kirim, Contoh 1: nomor terputus lalu tersambung, jadwal mundur sudah berubah', () => {
+void describe('G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20 Contoh A: nomor terputus lalu tersambung, jadwal mundur sudah berubah', () => {
     void test('terputus: tidak bertanya apa pun dan pesan tetap queued; tersambung: ditanyakan sekali, delay_changed menutup pesan tanpa sendText', async () => {
         const { h, checker, clock, sender, connection } = await setUp({
             state: 'disconnected',
@@ -1470,7 +1470,7 @@ void describe('G5-periksa-kirim, Contoh 1: nomor terputus lalu tersambung, jadwa
     });
 });
 
-void describe('G5-periksa-kirim, Contoh 2 dan 3: jawaban tidak boleh', () => {
+void describe('G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20, D-963: jawaban tidak boleh', () => {
     for (const code of UNSENDABLE_CODES) {
         void test(`jawaban ${code}: sendText tidak dipanggil; pesan failed dengan kode itu dan isi kosong`, async () => {
             const { h, checker, sender, connection } = await setUp();
@@ -1495,7 +1495,7 @@ void describe('G5-periksa-kirim, Contoh 2 dan 3: jawaban tidak boleh', () => {
     }
 });
 
-void describe('G5-periksa-kirim, Contoh 4: jawaban boleh', () => {
+void describe('G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20, D-960: jawaban boleh', () => {
     void test('terkirim tepat satu kali dengan nomor dan isi semula; pemeriksa dipanggil tepat sekali', async () => {
         const { h, checker, sender, connection } = await setUp();
         const input = notification(sender);
@@ -1555,7 +1555,7 @@ void describe('G5-periksa-kirim, Contoh 4: jawaban boleh', () => {
     });
 });
 
-void describe('G5-periksa-kirim, Contoh 5 dan kembali ke antrean: percobaan berikutnya ditanyakan lagi', () => {
+void describe('G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20, D-960: coba ulang dan kembali ke antrean, percobaan berikutnya ditanyakan lagi', () => {
     void test('gagal sekali (send_failed) lalu +1 menit: ditanyakan lagi sebelum percobaan ke-2; superseded menutup dengan attempt 1', async () => {
         const { h, checker, clock, sender, connection } = await setUp();
         const input = notification(sender);
@@ -1629,7 +1629,7 @@ void describe('G5-periksa-kirim, Contoh 5 dan kembali ke antrean: percobaan beri
     });
 });
 
-void describe('G5-periksa-kirim, Contoh 6: aplikasi tidak menjawab', () => {
+void describe('G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20 Contoh B, D-962: aplikasi tidak menjawab', () => {
     void test('pesan tetap queued dan ditanyakan lagi tepat pada +1, +2, +4, +8, +16, +30, +30 dtk; lalu boleh dan terkirim sekali', async () => {
         const { h, checker, clock, sender, connection } = await setUp();
         const input = notification(sender);
@@ -1679,7 +1679,7 @@ void describe('G5-periksa-kirim, Contoh 6: aplikasi tidak menjawab', () => {
     });
 });
 
-void describe('G5-periksa-kirim, Contoh 8: satu pesan yang galat tidak menahan pesan di belakangnya', () => {
+void describe('G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20 Contoh D: satu pesan yang galat tidak menahan pesan di belakangnya', () => {
     void test('A tidak pernah terjawab dan B boleh: B terkirim, A tetap queued dan ditanyakan menurut jedanya sendiri; tidak pernah dua pertanyaan serentak', async () => {
         const { h, checker, clock, sender, connection } = await setUp();
         const a = notification(sender);
@@ -1880,7 +1880,7 @@ void describe('G5-periksa-kirim: umur jawaban boleh', () => {
     });
 });
 
-void describe('G5-periksa-kirim, Contoh 7 dan lintas nomor: pertanyaan tidak menahan OTP dan nomor lain', () => {
+void describe('G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20 Contoh C, D-964: pertanyaan tidak menahan OTP dan nomor lain', () => {
     void test('pertanyaan pemberitahuan menggantung: OTP nomor itu terkirim tanpa menunggu; sesudah jawaban boleh, pemberitahuan terkirim setelah jeda 4 dtk', async () => {
         const { h, checker, clock, sender, connection } = await setUp();
         const waiting = notification(sender);

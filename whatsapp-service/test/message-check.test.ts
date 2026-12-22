@@ -11,7 +11,7 @@ import { createMessageChecker } from '../src/message-check.ts';
 import type { CheckOutcome } from '../src/message-check.ts';
 import { CHECK_TIMEOUT_MS, UNSENDABLE_REASONS } from '../src/message-policy.ts';
 
-// Harapan dari domains/12-whatsapp-service/spec.md §4.20 dan backend.md §1
+// Harapan dari domains/12-whatsapp-service/spec.md §4.20 dan domains/12-whatsapp-service/backend.md §1
 // (pertanyaan message.check). Kontrak jawaban dibaca dari berkas bersama yang
 // juga dibaca test aplikasi. Server penerima nyata di 127.0.0.1; jam disuntik.
 // 22 Des 2026 09.00.00 WIB = 02.00.00 UTC.
@@ -114,7 +114,7 @@ async function closedUrl(): Promise<string> {
     return `http://127.0.0.1:${port}${PATH}`;
 }
 
-/** Pemeriksaan penerima: metode dan jalur mentah yang ia terima, rumus backend.md §1. */
+/** Pemeriksaan penerima: metode dan jalur mentah yang ia terima, rumus domains/12-whatsapp-service/backend.md §1. */
 function receiverSignature(received: Received): string {
     return createHmac('sha256', SECRET)
         .update(
@@ -146,7 +146,7 @@ function ask(
     );
 }
 
-void describe('G5-periksa-kirim, backend.md §1: isi dan tanda tangan message.check', () => {
+void describe('G5-periksa-kirim, domains/12-whatsapp-service/backend.md §1: isi dan tanda tangan message.check', () => {
     void test('body sama persis dengan contoh di berkas kontrak, kunci berurutan tanpa kunci lain', async (t) => {
         const receiver = await startReceiver(t);
 
@@ -185,7 +185,7 @@ void describe('G5-periksa-kirim, backend.md §1: isi dan tanda tangan message.ch
     }
 });
 
-void describe('G5-periksa-kirim, spec.md §4.20: jawaban yang dikenal', () => {
+void describe('G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20: jawaban yang dikenal', () => {
     void test('200 {"send":true}: boleh', async (t) => {
         const receiver = await startReceiver(t);
 
@@ -217,7 +217,7 @@ void describe('G5-periksa-kirim, spec.md §4.20: jawaban yang dikenal', () => {
     }
 });
 
-void describe('G5-periksa-kirim, spec.md §4.20: jawaban yang tidak sah dianggap tidak terjawab', () => {
+void describe('G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20: jawaban yang tidak sah dianggap tidak terjawab', () => {
     for (const [status, body] of [
         [401, '{"error_code":"invalid_signature"}'],
         [404, ''],

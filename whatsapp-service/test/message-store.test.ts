@@ -1093,10 +1093,10 @@ void describe('D-747: tiap jalan menuju final membuat satu laporan jatuh tempo',
     });
 });
 
-// G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20 dan data.md §2 dan
+// G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20 dan domains/12-whatsapp-service/data.md §2 dan
 // §3: pemberitahuan hanya diambil bila sudah dijawab boleh; pesan yang dijawab
 // tidak boleh ditutup tanpa dikirim.
-void describe('G5-periksa-kirim, spec.md §4.20: pengambilan hanya untuk pemberitahuan yang dijawab boleh', () => {
+void describe('G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20: pengambilan hanya untuk pemberitahuan yang dijawab boleh', () => {
     void test('claimNext dengan null tidak mengambil pemberitahuan yang jadwalnya tiba, tetapi mengambil OTP nomor itu', async () => {
         const sender = newSender();
         const waiting = notification(sender, T0);
@@ -1210,7 +1210,7 @@ void describe('G5-periksa-kirim, spec.md §4.20: pengambilan hanya untuk pemberi
     });
 });
 
-void describe('G5-periksa-kirim, spec.md §4.20: nextNotificationToCheck membaca tanpa mengubah', () => {
+void describe('G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20: nextNotificationToCheck membaca tanpa mengubah', () => {
     async function snapshot(sender: string): Promise<unknown> {
         const [rows] = await pool.query(
             'SELECT * FROM outbound_messages WHERE sender = ? ORDER BY id',
@@ -1350,7 +1350,7 @@ void describe('G5-periksa-kirim, spec.md §4.20: nextNotificationToCheck membaca
     });
 });
 
-void describe('G5-periksa-kirim, data.md §2 dan §3: closeUnsendable', () => {
+void describe('G5-periksa-kirim, domains/12-whatsapp-service/data.md §2 dan §3: closeUnsendable', () => {
     for (const attempt of [0, 1]) {
         void test(`pesan queued dengan attempt ${String(attempt)}: failed dengan kode alasan, isi kosong, laporan jatuh tempo, attempt dan jadwal tidak berubah`, async () => {
             const sender = newSender();
