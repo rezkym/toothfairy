@@ -348,3 +348,116 @@ it('D-914: di 320 px halaman tidak bergulir mendatar dan nomor tidak keluar dari
         }
     }
 });
+
+const WAQ_NOT_SENT_SAME = 'f1000000-0000-4000-8000-000000000006';
+const WAQ_NOT_SENT_PHONE = 'f1000000-0000-4000-8000-000000000007';
+const WAQ_REASON_SAME = 'Jadwal mundur sudah berubah';
+const WAQ_REASON_PHONE = 'Nomor tujuan sudah berubah';
+
+/** Satu pesan pemberitahuan yang ditutup layanan karena jawaban "tidak boleh" (D-969), untuk pasien dan pendaftaran sendiri. */
+function waqNotSentMessage(object $test, string $requestId, string $patientName, string $type, string $code): void
+{
+    $test->waqScenario->session->update(['ends_at' => '2036-11-10 12:00:00']);
+    $patient = Patient::factory()->create(['name' => $patientName]);
+    $appointment = Appointment::factory()->create([
+        'patient_id' => $patient->id,
+        'appointment_session_id' => $test->waqScenario->session->id,
+        'status' => 'rejected',
+    ]);
+    $link = $test->waqScenario->link([
+        'request_id' => $requestId,
+        'appointment_id' => $appointment->id,
+        'appointment_status' => $appointment->status,
+        'type' => $type,
+        'sender' => 'main',
+    ]);
+    WhatsappDeliveryAttempt::factory()->create([
+        'kind' => 'notification',
+        'otp_challenge_id' => null,
+        'request_id' => $link->request_id,
+        'attempt_number' => 0,
+        'delivery_state' => 'failed',
+        'error_code' => $code,
+        'created_at' => now()->subMinutes(3),
+    ]);
+}
+
+function waqNotSentRows(object $test): void
+{
+    waqNotSentMessage($test, WAQ_NOT_SENT_SAME, 'Dewi Lestari', 'session_delayed', 'delay_changed');
+    waqNotSentMessage($test, WAQ_NOT_SENT_PHONE, 'Joko Widodo', 'approved', 'recipient_changed');
+}
+
+const WAQ_NOT_SENT_LAYOUT = <<<'JS'
+() => {
+    const table = document.querySelector('[data-test="whatsapp-failed-table"]');
+    const frame = table.closest('[data-slot="table-frame"]') ?? table.parentElement.closest('[data-slot="table-frame"]');
+    const frameRight = frame.getBoundingClientRect().right;
+    const labels = [...table.querySelectorAll('tbody span.md\\:hidden')].filter(span => span.textContent.trim() === 'Alasan:');
+    return {
+        labels: labels.length,
+        visible: labels.filter(span => getComputedStyle(span).display !== 'none').length,
+        pageScroll: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        frameOverflow: frame.scrollWidth - frame.clientWidth,
+        outside: [...table.querySelectorAll('tbody td *')].filter(el => el.getClientRects().length > 0 && el.getBoundingClientRect().right > frameRight + 0.5).length,
+        tones: Object.fromEntries([...table.querySelectorAll('tbody [data-tone]')].map(badge => [badge.closest('tr').textContent.includes('Dewi') ? 'dewi' : (badge.closest('tr').textContent.includes('Joko') ? 'joko' : 'budi'), badge.dataset.tone])),
+    };
+}
+JS;
+
+it('D-969, D-972: baris "Tidak dikirim" menampilkan alasan, "Alasan:" hanya di ponsel, dan sel tetap di dalam bingkai di empat lebar', function () {
+    waqNotSentRows($this);
+    $page = visit('/admin/whatsapp/queue');
+    foreach ([390, 768, 1024, 1440] as $width) {
+        $page->resize($width, 900)->refresh()
+            ->assertPresent(WAQ_FAILED_TABLE)
+            ->assertSeeIn(WAQ_FAILED_TABLE, WAQ_REASON_SAME)
+            ->assertSeeIn(WAQ_FAILED_TABLE, WAQ_REASON_PHONE)
+            ->assertScript('document.fonts.status', 'loaded')
+            ->assertNoJavaScriptErrors();
+
+        $layout = $page->script(WAQ_NOT_SENT_LAYOUT);
+        expect($layout['labels'])->toBe(2, "lebar {$width} dua label Alasan:");
+        expect($layout['visible'])->toBe($width < 768 ? 2 : 0, "lebar {$width} label Alasan: terlihat hanya di ponsel");
+        expect($layout['pageScroll'])->toBeFalse("lebar {$width} halaman tidak bergulir mendatar");
+        expect($layout['frameOverflow'])->toBeLessThanOrEqual(0, "lebar {$width} bingkai tabel tidak bergulir");
+        expect($layout['outside'])->toBe(0, "lebar {$width} sel di dalam bingkai tabel");
+        expect($layout['tones'])->toBe(['budi' => 'danger', 'dewi' => 'neutral', 'joko' => 'neutral'], "lebar {$width} nada badge");
+
+        $actions = $page->script(<<<'JS'
+() => [...document.querySelectorAll('[data-test="whatsapp-failed-table"] tbody tr')].map(row => ({
+    patient: ['Dewi', 'Joko', 'Budi'].find(name => row.textContent.includes(name)),
+    buttons: row.querySelectorAll('button').length,
+    action: row.querySelector('td:last-child').textContent.trim(),
+}))
+JS);
+        $byPatient = array_column($actions, null, 'patient');
+        expect($byPatient['Dewi'])->toMatchArray(['buttons' => 0, 'action' => '—'], "lebar {$width} Aksi Dewi");
+        expect($byPatient['Joko']['buttons'])->toBe(1, "lebar {$width} Kirim ulang Joko");
+        expect($byPatient['Budi']['buttons'])->toBe(1, "lebar {$width} Kirim ulang Budi");
+    }
+});
+
+it('D-969: keyboard melewati baris "Tidak dikirim" tanpa berhenti di "—" dan berhenti di Kirim ulang baris lain', function () {
+    waqNotSentRows($this);
+    $page = visit('/admin/whatsapp/queue')->resize(1440, 900)->refresh()
+        ->assertPresent(WAQ_FAILED_TABLE)
+        ->assertSeeIn(WAQ_FAILED_TABLE, WAQ_REASON_SAME);
+    tabUntilFocused($page, 'whatsapp-resend-'.WAQ_NOT_SENT_PHONE);
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+
+    $stops = [];
+    $page->script('() => document.activeElement.blur()');
+    for ($presses = 0; $presses < 60; $presses++) {
+        $page->keys('html > body', ['Tab']);
+        $stops[] = $page->script(<<<'JS'
+() => {
+    const row = document.activeElement.closest('[data-test="whatsapp-failed-table"] tbody tr');
+    return row ? { row: ['Dewi', 'Joko', 'Budi'].find(name => row.textContent.includes(name)), test: document.activeElement.dataset.test ?? null } : null;
+}
+JS);
+    }
+    $inFailedTable = array_values(array_filter($stops));
+    expect(array_column($inFailedTable, 'row'))->not->toContain('Dewi', 'fokus tidak berhenti di baris tanpa aksi');
+    expect(array_column($inFailedTable, 'test'))->toContain('whatsapp-resend-'.WAQ_NOT_SENT_PHONE)->toContain(WAQ_RESEND);
+});
