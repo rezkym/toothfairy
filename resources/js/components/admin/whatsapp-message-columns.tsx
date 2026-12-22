@@ -43,7 +43,7 @@ function recipientCell({ patient_name, phone_masked }: WhatsappMessageRow) {
     return (
         <>
             <p>{patient_name}</p>
-            <p className="text-xs font-normal text-muted-foreground tabular-nums">
+            <p className="text-sm font-normal tabular-nums md:text-xs md:text-muted-foreground">
                 <WhatsappMessageValue
                     label="Nomor tujuan:"
                     value={phone_masked}
@@ -104,16 +104,13 @@ export function whatsappMessageColumns<Row extends WhatsappMessageRow>() {
             header: 'Status',
             cell: ({ row }) => (
                 <>
-                    <Badge
-                        tone={toneByState[row.original.state]}
-                        className="whitespace-nowrap"
-                    >
+                    <Badge tone={toneByState[row.original.state]}>
                         {row.original.state_label}
                     </Badge>
                     <p className="text-xs text-muted-foreground tabular-nums">
                         <span className="md:hidden">Percobaan: </span>
                         <span className="max-md:hidden">percobaan </span>
-                        <span>{`ke-${attemptNumber(row.original)}`}</span>
+                        <span className="whitespace-nowrap">{`ke-${attemptNumber(row.original)}`}</span>
                     </p>
                 </>
             ),
