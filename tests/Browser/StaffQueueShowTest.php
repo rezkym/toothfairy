@@ -1,15 +1,20 @@
 <?php
 
+use App\Actions\Queue\SaveSessionDelay;
 use App\Enums\AppointmentStatus;
 use App\Enums\SessionDelayReason;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
+use App\Models\AppointmentWhatsappMessage;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\Patient;
 use App\Models\User;
 use App\Models\Visit;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Queue;
+
+require_once __DIR__.'/DateFieldHelpers.php';
 
 /**
  * QUEUE-01, QUEUE-03 (sisi petugas), QUEUE-04, QUEUE-10; halaman `staff/queue/show` (domains/05-queue/ui.md §2, design/04-components/02-cards-alerts-badges.md §5 kartu
@@ -712,8 +717,11 @@ it('D-334 (pengecualian disengaja, pola pemilih sesi D-149): pemilih "Posisi di 
 // `remove-session-delay-dialog`, `pages/staff/queue/show`); di sini hanya yang butuh browser: urutan Tab dan fokus, tata letak 390/768/1440, dan ukuran sentuh.
 const DELAY_DIALOG = '[data-test="session-delay-dialog"]';
 const REMOVE_DELAY_DIALOG = '[data-test="remove-session-delay-dialog"]';
+const SESSION_DELAY_WHATSAPP_DIALOG = '[data-test="session-delay-whatsapp-dialog"]';
 // Pola `NO_SHOW_DIALOG_SETTLED`: tepat satu dialog, `data-state` open, dan tidak ada animasi yang masih berjalan di dialog atau overlay-nya.
 const DELAY_DIALOG_SETTLED = '() => { const dialogs = document.querySelectorAll(\'[data-test="session-delay-dialog"]\'); if (dialogs.length !== 1) { return false; } const dialog = dialogs[0]; const overlay = document.querySelector(\'[data-slot="dialog-overlay"]\'); const animations = [...dialog.getAnimations({ subtree: true }), ...(overlay === null ? [] : overlay.getAnimations({ subtree: true }))]; return dialog.dataset.state === "open" && animations.every((animation) => animation.playState !== "running"); }';
+// Pola `DELAY_DIALOG_SETTLED` untuk pop-up "Kirim pemberitahuan" (domains/09-notifications/ui.md §3.3).
+const SESSION_DELAY_WHATSAPP_DIALOG_SETTLED = '() => { const dialogs = document.querySelectorAll(\'[data-test="session-delay-whatsapp-dialog"]\'); if (dialogs.length !== 1) { return false; } const dialog = dialogs[0]; const overlay = document.querySelector(\'[data-slot="dialog-overlay"]\'); const animations = [...dialog.getAnimations({ subtree: true }), ...(overlay === null ? [] : overlay.getAnimations({ subtree: true }))]; return dialog.dataset.state === "open" && animations.every((animation) => animation.playState !== "running"); }';
 const REMOVE_DELAY_DIALOG_SETTLED = '() => { const dialogs = document.querySelectorAll(\'[data-test="remove-session-delay-dialog"]\'); if (dialogs.length !== 1) { return false; } const dialog = dialogs[0]; const overlay = document.querySelector(\'[data-slot="dialog-overlay"]\'); const animations = [...dialog.getAnimations({ subtree: true }), ...(overlay === null ? [] : overlay.getAnimations({ subtree: true }))]; return dialog.dataset.state === "open" && animations.every((animation) => animation.playState !== "running"); }';
 const DELAY_NOTE_255 = 'Dokter masih menunggu hasil rontgen pasien sebelumnya sehingga pemeriksaan berikutnya tertahan. Catatan ini sengaja ditulis panjang supaya terlihat apakah baris tanda membungkusnya dengan rapi di layar ponsel, tablet, dan layar lebar. Selesai. Mohon maaf.';
 
@@ -759,9 +767,13 @@ it('D-715, domains/05-queue/ui.md §2 dan §4, design/06-accessibility.md §Foku
         ->assertSeeIn('#reason', 'Dokter terlambat datang')
         ->assertScript('document.activeElement.id', 'reason');
     tabUntilFocused($page, 'session-delay-save');
+    // D-938: dua pasien belum dilayani, jadi pop-up "Kirim pemberitahuan" terbuka sesudah Simpan; Esc berarti tidak mengirim, lalu fokus ke "Ubah".
     $page->keys('html > body', ['Enter'])
         ->assertSee('Jadwal mundur disimpan.')
         ->assertMissing(DELAY_DIALOG)
+        ->assertScript(SESSION_DELAY_WHATSAPP_DIALOG_SETTLED, true)
+        ->keys('html > body', ['Escape'])
+        ->assertMissing(SESSION_DELAY_WHATSAPP_DIALOG)
         ->assertSeeIn('@queue-delay-badge', 'Jadwal mundur sekitar 40 menit')
         ->assertSeeIn('@queue-delay-reason', 'Dokter terlambat datang')
         ->assertSeeIn('@queue-delay-set-by', 'Dipasang '.$practice->doctor->user->name.', '.queueClock($session->refresh()->delay_set_at->toImmutable()).' WIB')
@@ -783,6 +795,9 @@ it('D-715, domains/05-queue/ui.md §2 dan §4, design/06-accessibility.md §Foku
     tabUntilFocused($page, 'session-delay-save');
     $page->keys('html > body', ['Enter'])
         ->assertMissing(DELAY_DIALOG)
+        ->assertScript(SESSION_DELAY_WHATSAPP_DIALOG_SETTLED, true)
+        ->keys('html > body', ['Escape'])
+        ->assertMissing(SESSION_DELAY_WHATSAPP_DIALOG)
         ->assertSeeIn('@queue-delay-badge', 'Jadwal mundur sekitar 55 menit')
         ->assertScript($focused, 'queue-delay-edit');
 
@@ -997,4 +1012,209 @@ it('D-715, design/03-layout-navigation.md §5 butir 5, design/04-components/01-b
                 ->and($m['open']['right'])->toBeLessThanOrEqual($m['callNext']['left'] + 1, "lebar {$width}: Jadwal mundur di kiri");
         }
     }
+});
+
+// Pop-up "Kirim pemberitahuan" sesudah jadwal mundur disimpan: domains/09-notifications/ui.md §3.3 dan spec.md §4.11, D-938, D-939, domains/05-queue/ui.md §3.
+// Data tetap: sesi drg. Rina Wijaya Senin 28 Desember 2026 pukul 09.00–12.00 WIB, jam server dan peramban dibekukan 09.10 WIB, empat pasien belum dilayani.
+const DELAY_WHATSAPP_TOAST = 'Pemberitahuan jadwal mundur dimasukkan ke antrean untuk 4 pasien.';
+const DELAY_WHATSAPP_STALE = 'Jadwal mundur sudah diubah atau tidak aktif lagi, jadi pemberitahuan ini tidak dikirim.';
+const DELAY_WHATSAPP_TITLE = 'Kirim pemberitahuan ke 4 pasien yang belum dilayani?';
+
+/** @return array{0: DoctorBranch, 1: AppointmentSession} praktik dan sesi dengan empat pasien bernomor HP (Terdaftar, Terlambat, Menunggu, Terdaftar). */
+function delayWhatsappFixture(): array
+{
+    Queue::fake();
+    test()->travelTo(CarbonImmutable::parse('2026-12-28 02:10:00', 'UTC'));
+    $practice = queueFixture();
+    $session = AppointmentSession::factory()->create([
+        'doctor_id' => $practice->doctor_id, 'branch_id' => $practice->branch_id,
+        'starts_at' => '2026-12-28 02:00:00', 'ends_at' => '2026-12-28 05:00:00', 'capacity' => 10,
+    ]);
+    foreach ([
+        [AppointmentStatus::Registered, 'Ani Lestari', []],
+        [AppointmentStatus::Late, 'Budi Santoso', []],
+        [AppointmentStatus::Waiting, 'Cici Rahma', ['checked_in_at' => now()]],
+        [AppointmentStatus::Registered, 'Dodi Pratama', []],
+    ] as $index => [$status, $name, $attributes]) {
+        $row = queueRow($session, $status, $index + 1, $name, $attributes);
+        $row->patient->update(['phone' => '628123456780'.($index + 1), 'account_user_id' => null]);
+    }
+
+    return [$practice, $session];
+}
+
+/** Halaman Antrean dengan jam peramban dibekukan di jam server (28 Des 2026 09.10 WIB). */
+function delayWhatsappPage(int $width = 1440, int $height = 900): mixed
+{
+    $page = queuePage('', $width);
+    $page->resize($width, $height);
+    freezeBrowserDate($page, CarbonImmutable::parse('2026-12-28 02:10:00', 'UTC'));
+
+    return $page;
+}
+
+/** Simpan jadwal mundur `$minutes` menit dengan keyboard saja; berhenti saat pop-up pemberitahuan terbuka. `$edit`: lewat "Ubah" (menit lama diganti). */
+function delayWhatsappSave(mixed $page, int $minutes, bool $edit = false): mixed
+{
+    tabUntilFocused($page, $edit ? 'queue-delay-edit' : 'queue-delay-open');
+    $page->keys('html > body', ['Enter'])->assertScript(DELAY_DIALOG_SETTLED, true);
+    if ($edit) {
+        $page->keys('html > body', ['End', 'Backspace', 'Backspace', ...str_split((string) $minutes)]);
+    } else {
+        $page->keys('html > body', [...str_split((string) $minutes), 'Tab', 'Enter'])
+            ->assertPresent('[role="listbox"]')
+            ->keys('[role="option"]:has-text("Dokter terlambat datang")', ['Enter'])
+            ->assertMissing('[role="listbox"]')
+            ->assertScript('document.activeElement.id', 'reason');
+    }
+    tabUntilFocused($page, 'session-delay-save');
+
+    return $page->keys('html > body', ['Enter'])->assertMissing(DELAY_DIALOG)->assertScript(SESSION_DELAY_WHATSAPP_DIALOG_SETTLED, true);
+}
+
+it('PK-45, D-938, domains/09-notifications/ui.md §3.3, D-114: keyboard saja — pop-up terbuka dengan fokus di judul, Enter dua kali tidak mengirim, Tab pertama ke tombol, Kirim → toast, baris kaitan, fokus ke "Ubah"', function () {
+    [, $session] = delayWhatsappFixture();
+    $focused = 'document.activeElement.dataset.test';
+
+    $page = delayWhatsappPage();
+    delayWhatsappSave($page, 40)
+        ->assertSee('Jadwal mundur disimpan.')
+        ->assertSeeIn(SESSION_DELAY_WHATSAPP_DIALOG, DELAY_WHATSAPP_TITLE)
+        ->assertSeeIn(SESSION_DELAY_WHATSAPP_DIALOG, 'Pasien menerima perkiraan menit mundur lewat WhatsApp, tanpa alasan.')
+        ->assertScript($focused, 'session-delay-whatsapp-title')
+        // Enter ganda cepat tepat sesudah Simpan tidak boleh mengirim pesan yang tidak bisa ditarik.
+        ->keys('html > body', ['Enter', 'Enter'])
+        ->assertPresent(SESSION_DELAY_WHATSAPP_DIALOG)
+        ->assertScript($focused, 'session-delay-whatsapp-title')
+        ->keys('html > body', ['Tab'])
+        ->assertScript($focused, 'session-delay-whatsapp-skip')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+
+    expect(AppointmentWhatsappMessage::query()->count())->toBe(0);
+
+    $page->keys('html > body', ['Tab'])->assertScript($focused, 'session-delay-whatsapp-send')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+        ->keys('html > body', ['Enter'])
+        ->assertSee(DELAY_WHATSAPP_TOAST)
+        ->assertMissing(SESSION_DELAY_WHATSAPP_DIALOG)
+        ->assertScript($focused, 'queue-delay-edit')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+
+    expect(AppointmentWhatsappMessage::query()->count())->toBe(4)
+        ->and($session->refresh()->delay_minutes)->toBe(40);
+});
+
+it('PK-45, D-938: "Jangan kirim" dan Esc menutup tanpa baris kaitan, tanda tetap tersimpan, fokus kembali ke "Ubah"', function () {
+    [, $session] = delayWhatsappFixture();
+    $focused = 'document.activeElement.dataset.test';
+
+    $page = delayWhatsappPage();
+    delayWhatsappSave($page, 40);
+    tabUntilFocused($page, 'session-delay-whatsapp-skip');
+    $page->keys('html > body', ['Enter'])->assertMissing(SESSION_DELAY_WHATSAPP_DIALOG)->assertScript($focused, 'queue-delay-edit');
+
+    expect(AppointmentWhatsappMessage::query()->count())->toBe(0)
+        ->and($session->refresh()->delay_minutes)->toBe(40);
+
+    // Menit berubah lagi (55): pop-up terbuka lagi; Esc berarti tidak mengirim.
+    delayWhatsappSave($page, 55, edit: true)->keys('html > body', ['Escape'])
+        ->assertMissing(SESSION_DELAY_WHATSAPP_DIALOG)->assertScript($focused, 'queue-delay-edit');
+
+    expect(AppointmentWhatsappMessage::query()->count())->toBe(0)
+        ->and($session->refresh()->delay_minutes)->toBe(55);
+});
+
+it('PK-45, D-938: klik di luar pop-up (overlay) tidak menutupnya dan tidak mengirim', function () {
+    delayWhatsappFixture();
+
+    $page = delayWhatsappPage();
+    delayWhatsappSave($page, 40)
+        ->script('() => document.querySelector(\'[data-slot="dialog-overlay"]\').dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))');
+    $page->assertScript(SESSION_DELAY_WHATSAPP_DIALOG_SETTLED, true)->assertSeeIn(SESSION_DELAY_WHATSAPP_DIALOG, DELAY_WHATSAPP_TITLE);
+
+    expect(AppointmentWhatsappMessage::query()->count())->toBe(0);
+});
+
+it('PK-45, D-938, design/03-layout-navigation.md §6, design/06-accessibility.md §Target sentuh, NFR-01 K1 (D-111): 390/768/1440 — pop-up tanpa scroll mendatar, tombol 44/40px, "Kirim" di atas di ponsel dan sejajar kanan mulai 640px, lebar ≤480px', function () {
+    [, $session] = delayWhatsappFixture();
+    $measure = <<<'JS'
+        () => {
+            const dialog = document.querySelector('[data-test="session-delay-whatsapp-dialog"]');
+            const rect = dialog.getBoundingClientRect();
+            const box = (id) => document.querySelector('[data-test="' + id + '"]').getBoundingClientRect();
+            const skip = box('session-delay-whatsapp-skip');
+            const send = box('session-delay-whatsapp-send');
+
+            return {
+                overflow: document.documentElement.scrollWidth > window.innerWidth,
+                inside: rect.left >= 0 && rect.right <= window.innerWidth && rect.top >= 0 && rect.bottom <= window.innerHeight,
+                width: Math.round(rect.width),
+                scrolls: dialog.scrollWidth > dialog.clientWidth + 1,
+                heights: [Math.round(skip.height), Math.round(send.height)],
+                stacked: send.bottom <= skip.top + 1,
+                sameRow: Math.abs(send.top - skip.top) <= 1 && send.left > skip.left,
+                rightAligned: send.right > rect.left + rect.width / 2,
+                clipped: [...dialog.querySelectorAll('h2, p, button')].filter((el) => el.scrollWidth > el.clientWidth + 1).length,
+            };
+        }
+        JS;
+
+    $page = null;
+    foreach ([[390, 844], [768, 1024], [1440, 900]] as [$width, $height]) {
+        $touch = $width < 768 ? 44 : 40;
+        queueClearDelay($session);
+        $page = ($page ?? delayWhatsappPage($width, $height))->resize($width, $height)->refresh()->assertNoJavaScriptErrors()->assertPresent('@queue-delay-open');
+        $page->click('@queue-delay-open')->assertScript(DELAY_DIALOG_SETTLED, true)
+            ->fill('#minutes', '40')->click('#reason')->click('[role="option"]:has-text("Dokter terlambat datang")')
+            ->click('@session-delay-save')->assertScript(SESSION_DELAY_WHATSAPP_DIALOG_SETTLED, true);
+
+        $m = $page->script($measure);
+        expect($m['overflow'])->toBeFalse("lebar {$width}: tanpa scroll horizontal")
+            ->and($m['inside'])->toBeTrue("lebar {$width}: pop-up di dalam layar")
+            ->and($m['scrolls'])->toBeFalse("lebar {$width}: pop-up tanpa gulir samping")
+            ->and($m['heights'])->toBe([$touch, $touch], "lebar {$width}: tinggi tombol")
+            ->and($m['clipped'])->toBe(0, "lebar {$width}: tanpa teks terpotong");
+        if ($width < 640) {
+            expect($m['stacked'])->toBeTrue("lebar {$width}: Kirim di atas Jangan kirim");
+        } else {
+            expect($m['sameRow'])->toBeTrue("lebar {$width}: dua tombol satu baris")
+                ->and($m['rightAligned'])->toBeTrue("lebar {$width}: tombol rata kanan")
+                ->and($m['width'])->toBeLessThanOrEqual(480, "lebar {$width}: pop-up ≤480px");
+        }
+        $page->keys('html > body', ['Escape'])->assertMissing(SESSION_DELAY_WHATSAPP_DIALOG);
+    }
+});
+
+it('PK-45, D-931, D-938, D-939: kabar basi — petugas lain mengubah menit sesudah pop-up terbuka; Kirim menampilkan alert danger di dalam pop-up, tanpa baris kaitan, pop-up tetap terbuka', function () {
+    [$practice, $session] = delayWhatsappFixture();
+
+    $page = delayWhatsappPage();
+    delayWhatsappSave($page, 40);
+    app(SaveSessionDelay::class)->handle($session->refresh(), ['minutes' => 60, 'reason' => SessionDelayReason::DoctorLate, 'note' => null, 'apply_to_following' => false], $practice->doctor->user);
+    tabUntilFocused($page, 'session-delay-whatsapp-send');
+    $page->keys('html > body', ['Enter'])
+        ->assertSeeIn('@session-delay-whatsapp-error', DELAY_WHATSAPP_STALE)
+        ->assertAttribute('@session-delay-whatsapp-error', 'data-variant', 'danger')
+        ->assertPresent(SESSION_DELAY_WHATSAPP_DIALOG);
+
+    expect(AppointmentWhatsappMessage::query()->count())->toBe(0);
+});
+
+it('PK-45, D-158, D-938: polling dua kali saat pop-up terbuka — pop-up tetap terbuka dengan N sama dan fokus tetap di judul', function () {
+    [, $session] = delayWhatsappFixture();
+    $focused = 'document.activeElement.dataset.test';
+    $registered = 'document.querySelector(\'[data-test="queue-count-registered-value"]\').textContent';
+
+    $page = delayWhatsappPage();
+    delayWhatsappSave($page, 40)->assertScript($focused, 'session-delay-whatsapp-title');
+
+    queueRow($session, AppointmentStatus::Registered, 5, 'Eko Prasetyo');
+    $session->increment('queue_version');
+    $page->assertScript($registered, '3');
+    queueRow($session, AppointmentStatus::Registered, 6, 'Fani Utami');
+    $session->increment('queue_version');
+    $page->assertScript($registered, '4')
+        ->assertPresent(SESSION_DELAY_WHATSAPP_DIALOG)
+        ->assertSeeIn('@session-delay-whatsapp-title', DELAY_WHATSAPP_TITLE)
+        ->assertScript($focused, 'session-delay-whatsapp-title');
 });
