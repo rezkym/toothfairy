@@ -109,3 +109,12 @@ it('D-914: "ke-n" tidak terbelah dan nomor tersamar kecil abu-abu hanya mulai md
     expect(classes).toContain('md:text-xs');
     expect(classes).toContain('md:text-muted-foreground');
 });
+
+it('D-914: di ponsel label nomor dipendekkan menjadi "Nomor:" seperti halaman WhatsApp dan nilainya satu kali di DOM', () => {
+    const table = show();
+    const label = within(table).getByText('Nomor:');
+    expect(label.classList.contains('md:hidden')).toBe(true);
+    expect(within(table).queryByText('Nomor tujuan:')).toBeNull();
+    expect(within(table).getAllByText('0812••••7890')).toHaveLength(1);
+    expect(label.closest('p')?.textContent).toBe('Nomor: 0812••••7890');
+});

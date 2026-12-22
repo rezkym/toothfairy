@@ -175,3 +175,12 @@ it('D-909: satu interval untuk banyak baris dan hitung mundur turun satu detik',
     expect(rowAt(table, 0).getByText('dikirim dalam 0:11')).toBeTruthy();
     expect(interval).toHaveBeenCalledTimes(1);
 });
+
+it('D-914: di ponsel label nomor dipendekkan menjadi "Nomor:" seperti halaman WhatsApp dan nilainya satu kali di DOM', () => {
+    const table = show([APPROVED]);
+    const label = within(table).getByText('Nomor:');
+    expect(label.classList.contains('md:hidden')).toBe(true);
+    expect(within(table).queryByText('Nomor tujuan:')).toBeNull();
+    expect(within(table).getAllByText('0812••••7890')).toHaveLength(1);
+    expect(label.closest('p')?.textContent).toBe('Nomor: 0812••••7890');
+});
