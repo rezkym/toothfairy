@@ -1162,7 +1162,7 @@ it('PK-45, D-938, design/03-layout-navigation.md §6, design/06-accessibility.md
     $page = null;
     foreach ([[390, 844], [768, 1024], [1440, 900]] as [$width, $height]) {
         $touch = $width < 768 ? 44 : 40;
-        queueClearDelay($session);
+        queueClearDelay($session->refresh());
         $page = ($page ?? delayWhatsappPage($width, $height))->resize($width, $height)->refresh()->assertNoJavaScriptErrors()->assertPresent('@queue-delay-open');
         $page->click('@queue-delay-open')->assertScript(DELAY_DIALOG_SETTLED, true)
             ->fill('#minutes', '40')->click('#reason')->click('[role="option"]:has-text("Dokter terlambat datang")')

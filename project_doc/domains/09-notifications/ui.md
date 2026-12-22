@@ -131,6 +131,7 @@ Aturan dari [spec.md](spec.md) §4.4:
 | Setujui terpilih, Tidak Hadir terpilih | `components/appointments/selected-appointments-dialog.tsx` | banyak |
 | Setujui satu | `WhatsappSendDialog` dari `pages/staff/approvals/index.tsx` (baris dan sheet) dan `components/assistant-calendar/panels/use-approve-appointment.tsx` (panel, kartu menunggu di kisi, dashboard asisten) | satu |
 | Ubah tanggal/jam sesi, batalkan sesi | `components/sessions/session-sheet.tsx` + `WhatsappSendDialog` | banyak |
+| Simpan jadwal mundur yang mengubah menit | `pages/staff/queue/show.tsx` + `components/whatsapp/session-delay-whatsapp-dialog.tsx` | jumlah saja |
 
 **Ubah tanggal/jam sesi.** Saat Simpan ditekan dan tanggal atau jam berbeda dari nilai tersimpan, sheet meminta pratinjau `change=time` lebih dulu (tombol Simpan berputar). Pratinjau kosong: sesi disimpan langsung tanpa field `whatsapp_*` (D-856). Ada pasien atau pratinjau gagal: dialog "Beri tahu {N} pasien tentang perubahan jam sesi?" terbuka (dalam keadaan galat bila gagal) dengan Alasan (opsional) `whatsapp_reason` maksimal 255 karakter; "Simpan perubahan" mengirim form sheet bersama field pilihan. Dialog dirender di luar `<form>` sheet agar submit dialog tidak ikut mengirim form sheet.
 
@@ -138,14 +139,16 @@ Aturan dari [spec.md](spec.md) §4.4:
 
 **Kalender.** Selama dialog Setujui terbuka atau menyimpan, reload berkala dijeda lewat `onSavingChange` / `paused` yang sudah ada, sehingga dialog dan fokus tidak berubah.
 
-**Pop-up pemberitahuan jadwal mundur** (aturan disetujui, belum ada di kode; aturan di [spec.md](spec.md) §4.11). Memakai komponen pop-up yang sama dengan pop-up di atas; rincian tampilan ditetapkan di tiket `[VERIFIKASI]`. Isi yang disepakati:
+**Pop-up pemberitahuan jadwal mundur.** Komponen `components/whatsapp/session-delay-whatsapp-dialog.tsx` (`SessionDelayWhatsappDialog`), dipasang di `pages/staff/queue/show.tsx`; aturan di [spec.md](spec.md) §4.11. Berbeda dari pop-up di atas, pop-up ini tidak memuat daftar pasien, pilihan penerima, atau kolom alasan: hanya jumlah N dan pilihan kirim atau tidak.
 
-- muncul setelah petugas menyimpan tanda jadwal mundur di halaman antrean ([05-queue/ui.md](../05-queue/ui.md));
-- bertanya "Kirim pemberitahuan ke N pasien yang belum dilayani?";
-- pilihan bawaan "Kirim"; petugas boleh memilih tidak mengirim;
-- muncul lagi saat petugas mengubah angka menit;
-- N adalah jumlah pendaftaran berstatus Terdaftar, Terlambat, atau Menunggu pada sesi yang diberi tanda (dan sesi berikutnya bila tanda diterapkan ke sana);
-- fokus keyboard, urutan Tab, dan Esc mengikuti aturan dialog yang sama.
+- Muncul setelah petugas menyimpan tanda jadwal mundur di halaman antrean ([05-queue/ui.md](../05-queue/ui.md) §3) dan server menyertakan flash `delayWhatsapp` (sesi asal, id riwayat, jumlah calon penerima). Server yang menentukan kapan; halaman menyalin flash itu sekali per simpanan, jadi polling dan muat ulang parsial tidak membuka atau menutupnya.
+- Muncul sesudah dialog jadwal mundur menutup, dan muncul lagi tiap petugas menyimpan angka menit yang berubah.
+- Susunan: judul "Kirim pemberitahuan ke N pasien yang belum dilayani?" (N dari server; satu pasien tetap "1 pasien"), satu kalimat akibat, lalu dua tombol: "Jangan kirim" (outline) dan "Kirim" (utama, satu-satunya tombol utama). Di ponsel footer bertumpuk dengan "Kirim" di atas; mulai 640 px sejajar kanan. Lebar `sm:max-w-120`.
+- Fokus awal di judul (`tabIndex={-1}`), bukan di tombol, supaya Enter ganda tepat sesudah Simpan tidak mengirim pesan yang tidak bisa ditarik. Tab pertama dari judul mencapai "Jangan kirim", lalu "Kirim".
+- Klik di luar pop-up tidak menutupnya. Esc, tombol × dan "Jangan kirim" menutup tanpa permintaan ke server; tanda jadwal mundur tetap tersimpan.
+- "Kirim" mengirim `POST staff.queue.delay.whatsapp` dengan `history_ids` dari flash. Memproses: tombol "Kirim" nonaktif dengan Spinner di depan label tanpa mengubah label. Berhasil: pop-up menutup dan toast datang dari flash server ([05-queue/backend.md](../05-queue/backend.md) §7).
+- Galat bisnis dari server (kunci `status`, mis. tanda sudah diubah petugas lain) dan galat jaringan atau server tampil sebagai Alert danger di dalam pop-up; pop-up tetap terbuka dan "Kirim" bisa ditekan lagi (kiriman ganda ditolak server).
+- Sesudah menutup, apa pun pilihannya, fokus ke "Ubah" ([05-queue/ui.md](../05-queue/ui.md) §3).
 
 ## 4. Teks UI khusus domain
 
@@ -195,9 +198,12 @@ Teks baku umum (tombol, tanggal, dan sebagainya): [design/05-ux-writing.md](../.
 | Gangguan nomor cabang | "WhatsApp :cabang terputus sejak :jam. Pemberitahuan cabang tidak terkirim. Buka halaman WhatsApp." |
 | Nomor utama pulih | "WhatsApp nomor utama tersambung kembali." |
 | Nomor cabang pulih | "WhatsApp :cabang tersambung kembali." |
-| Pop-up jadwal mundur | "Kirim pemberitahuan ke N pasien yang belum dilayani?" |
+| Pop-up jadwal mundur, judul (`session-delay-whatsapp-dialog.tsx:24`) | "Kirim pemberitahuan ke N pasien yang belum dilayani?" |
+| Pop-up jadwal mundur, kalimat akibat (`session-delay-whatsapp-dialog.tsx:26`) | "Pasien menerima perkiraan menit mundur lewat WhatsApp, tanpa alasan." |
+| Pop-up jadwal mundur, tombol (`session-delay-whatsapp-dialog.tsx:27–28`) | "Jangan kirim" dan "Kirim" |
+| Pop-up jadwal mundur, galat jaringan atau server (`session-delay-whatsapp-dialog.tsx:29`) | "Gagal mengirim pemberitahuan. Periksa koneksi lalu coba lagi." |
 
-Isi pesan WhatsApp ke pasien (pola dan contoh): [backend.md](backend.md) §7.2. Pop-up jadwal mundur dikerjakan paket lain.
+Isi pesan WhatsApp ke pasien (pola dan contoh): [backend.md](backend.md) §7.2.
 
 ## 5. Keadaan
 

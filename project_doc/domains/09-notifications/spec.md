@@ -340,9 +340,13 @@ Kirim ulang pesan jadwal mundur mengikuti [12-whatsapp-service/spec.md](../12-wh
    - nomor pengirim cabang, dan nomor utama bila cabang belum mengatur nomor (§4.7);
    - penerima mengikuti aturan penerima di §4.5.
 3. **Pop-up petugas.** Setelah petugas menyimpan tanda jadwal mundur, tampil pop-up "Kirim pemberitahuan ke N pasien yang belum dilayani?":
-   - pilihan bawaan "Kirim";
-   - petugas boleh memilih tidak mengirim, dan bila memilih tidak mengirim tidak ada pesan WhatsApp;
+   - pilihan bawaan "Kirim", diwujudkan sebagai tombol utama; fokus awal di judul pop-up, bukan di tombol;
+   - petugas boleh memilih tidak mengirim ("Jangan kirim", Esc, atau tombol ×), dan bila memilih tidak mengirim tidak ada pesan WhatsApp;
+   - klik di luar pop-up tidak menutupnya;
+   - pop-up hanya memuat jumlah N dan pilihan kirim atau tidak, tanpa daftar pasien, pilihan penerima, atau kolom alasan;
+   - bila Kirim gagal karena jaringan atau galat server, pop-up tetap terbuka dan bisa dicoba lagi;
    - pop-up muncul lagi saat petugas mengubah angka menit, sehingga petugas yang memutuskan agar pasien tidak dibanjiri pesan.
+   Tampilan: [ui.md](ui.md) §3.3.
 4. **Penerima:** pendaftaran pada sesi yang diberi tanda (dan pada sesi berikutnya dokter itu hari itu bila tanda diterapkan ke sana) yang berstatus Terdaftar, Terlambat, atau Menunggu.
 5. **Isi pesan:** nama pasien, dokter, cabang, tanggal, perkiraan mundur N menit, dan kontak cabang. **Tanpa data medis dan tanpa alasan jadwal mundur.** Teks persis: §4.6 butir 6, "JADWAL MUNDUR".
 6. Status Terlambat tetap tidak mengirim pesan (§4.4 butir 2); butir ini hanya untuk jadwal mundur.
@@ -355,7 +359,7 @@ Kirim ulang pesan jadwal mundur mengikuti [12-whatsapp-service/spec.md](../12-wh
 
 - Tidak ada pemberitahuan keterlambatan dalam bentuk apa pun: `app/Actions/Queue/MarkLateAppointments.php` tidak memanggil `notify()` dan tidak ada kelas Notification untuk keterlambatan.
 - Ringkasan polling membawa nomor sedang dilayani, sisa kuota, waktu server, dan menit jadwal mundur aktif (`app/Http/Resources/SessionSummaryResource.php:24-33`; `MyAppointmentStatusResource.php:20-25` menambah status dan nomor sendiri). Tandanya sudah tampil di layar (PK-30): halaman antrean petugas, kalender asisten, kartu "Antrean hari ini" dan detail pendaftaran pasien, jadwal publik, dan kartu sesi halaman mendaftar pasien; layar yang sudah ter-poll memakai polling yang ada, tanpa endpoint baru, dan tampilannya dimiliki [05-queue/ui.md](../05-queue/ui.md), [08-assistant-calendar/ui.md](../08-assistant-calendar/ui.md), dan [04-booking/ui.md](../04-booking/ui.md).
-- Jenis pesan JADWAL MUNDUR dan penyusun teksnya tersedia. Tabel kaitan menyimpan menit yang dikirim dan riwayat pemicunya ([data.md](data.md) §1.2). Daftar Antrean pesan memberi label "Jadwal mundur" pada baris menunggu dan gagal. Server sudah menyediakan hasil simpan dan aksi Kirim. Pop-up petugas belum tersedia (PK-45).
+- Jenis pesan JADWAL MUNDUR dan penyusun teksnya tersedia. Tabel kaitan menyimpan menit yang dikirim dan riwayat pemicunya ([data.md](data.md) §1.2). Daftar Antrean pesan memberi label "Jadwal mundur" pada baris menunggu dan gagal. Server menyediakan hasil simpan dan aksi Kirim, dan halaman Antrean petugas menampilkan pop-up Kirim sesudah simpan ([ui.md](ui.md) §3.3).
 
 ## 5. Status & transisi
 
@@ -475,7 +479,8 @@ Sumber kolom "Alasan petugas ikut": [backend.md](backend.md) §7.2.
 | D-934 | Kunci dokter lalu sesi menurut id sebelum bacaan biasa. Periksa kaitan per pendaftaran, riwayat dan peran agar dua petugas yang menekan Kirim bersamaan tidak menggandakan pesan. |
 | D-935 | Sesuai keputusan pengguna 18 Desember 2026, anggota ber-HP dan akun induk menerima pesan tanpa pilihan tambahan agar pop-up hanya meminta keputusan Kirim. |
 | D-936 | Jenis pesan WhatsApp kedelapan bernilai `session_delayed` (`AppointmentWhatsappType::SessionDelayed`), dengan label "Jadwal mundur" di halaman Antrean pesan. Baris kaitan menyimpan menit yang dikirim (`delay_minutes`) dan riwayat jadwal mundur yang memicunya (`session_delay_history_id`). Keduanya kosong untuk tujuh jenis lain. Penyusun menerima menit sebagai argumen dan melempar galat bila jenis ini disusun tanpa menit positif atau bila jenis lain menerima menit. Teks §4.6 butir 6 memuat `<menit_mundur>`. Kirim ulang dan pencegah kiriman ganda membutuhkan menit dan riwayat asal tanpa menyimpan alasan jadwal mundur (§4.11 butir 5). |
-| D-939 | [Teks petugas](../05-queue/backend.md#7-kode-galat--pesan) membedakan jumlah pasien yang mendapat pesan, nomor yang belum ada, riwayat basi dan kiriman ganda. Bila semua calon penerima telah dipanggil tetapi tanda masih aktif, peringatan menjelaskan mengapa tidak ada pesan yang dikirim. |
+| D-938 | Pop-up pemberitahuan jadwal mundur hanya memuat jumlah N dan pilihan Kirim atau Jangan kirim, tanpa daftar pasien (keputusan user 18 Desember 2026). Fokus awal di judul, bukan di "Kirim" atau "Jangan kirim", karena pop-up terbuka tepat sesudah petugas menekan Simpan: bila Enter tertekan dua kali dan fokus di "Kirim", pesan terkirim ke pasien dan tidak bisa ditarik, sedangkan fokus di "Jangan kirim" menghilangkan kesempatan mengirim. "Kirim" dipilih sebagai tombol utama untuk mewujudkan pilihan bawaan. Klik di luar tidak menutup pop-up; Esc dan tombol × tetap menutup dan berarti tidak mengirim. Bila Kirim gagal karena jaringan atau galat server, pop-up tetap terbuka dan bisa dicoba lagi, karena server menolak kiriman ganda sehingga percobaan kedua aman. Sesudah menutup, apa pun pilihannya, fokus kembali ke "Ubah" seperti sesudah simpan biasa. |
+| D-939 | [Teks petugas](../05-queue/backend.md#7-kode-galat--pesan) membedakan jumlah pasien yang mendapat pesan, nomor yang belum ada, riwayat basi dan kiriman ganda. Bila semua calon penerima telah dipanggil tetapi tanda masih aktif, peringatan menjelaskan mengapa tidak ada pesan yang dikirim. Di dalam pop-up, kalimat akibat berbunyi "Pasien menerima perkiraan menit mundur lewat WhatsApp, tanpa alasan." (sejalan dengan kalimat dialog jadwal mundur untuk pasien) dan galat jaringan atau server berbunyi "Gagal mengirim pemberitahuan. Periksa koneksi lalu coba lagi." (pola teks galat jaringan yang sudah dipakai halaman lain). |
 
 ## 8. Hal terbuka
 
@@ -484,5 +489,5 @@ Nomor OQ dan teks resminya di [../../09-open-items.md](../../09-open-items.md) �
 1. **LIVE-01 "status antrean":** PRD menyebut notifikasi status antrean; kode tidak punya kelas Notification untuk check-in, panggil, selesai, atau Terlambat (§4.2 butir 6). Belum diputuskan apakah kebutuhan itu dipertahankan sebagai notifikasi atau cukup lewat polling. [OQ-131](../../09-open-items.md#oq-131).
 2. **Dampak privasi pengiriman nama pasien, jadwal, dokter, cabang, dan alasan petugas lewat WhatsApp** dari nomor klinik atau cabang: dicatat di [04-security-privacy.md](../../04-security-privacy.md) §Privasi (milik domain B); teks persetujuan data tidak diubah (§4.4 butir 9).
 3. Mekanisme deteksi sambungan mengikuti §4.9 butir 5. Angka jeda antarpesan per nomor: keputusan teknis saat tiket ([12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §8).
-4. Lonceng sambungan (§4.9) sudah ada di kode dan teruji. Pop-up jadwal mundur yang tersisa (§4.11, PK-45) tercatat di [daftar pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah).
+4. Lonceng sambungan (§4.9) dan pop-up jadwal mundur (§4.11) sudah ada di kode dan teruji.
 5. **Ukuran titik lonceng belum dibaca:** kode memakai 10 px (`size-2.5`, `resources/js/components/notifications/notification-bell.tsx:157`), sedangkan aturan yang diputuskan menyebut 8 px (lihat §7); judul test Vitest `notification-bell.test.tsx:149` juga menyebut "8px" padahal hanya memeriksa substring `size-2`. Belum diputuskan ukuran yang berlaku. [OQ-132](../../09-open-items.md#oq-132).

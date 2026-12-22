@@ -240,7 +240,10 @@ describe('SessionDelayWhatsappDialog — Kirim', () => {
 
     it.each([
         ['onNetworkError', (options: PostOptions) => options.onNetworkError()],
-        ['onHttpException', (options: PostOptions) => options.onHttpException()],
+        [
+            'onHttpException',
+            (options: PostOptions) => options.onHttpException(),
+        ],
     ])(
         '%s: alert danger "Gagal mengirim pemberitahuan…", pop-up tetap terbuka, dan mengembalikan false',
         (_name, run) => {
@@ -273,7 +276,9 @@ describe('SessionDelayWhatsappDialog — Kirim', () => {
         open();
 
         fireEvent.click(byTest('session-delay-whatsapp-send') as HTMLElement);
-        act(() => postOptions().onNetworkError());
+        act(() => {
+            postOptions().onNetworkError();
+        });
 
         expect(byTest('session-delay-whatsapp-error')).not.toBeNull();
 

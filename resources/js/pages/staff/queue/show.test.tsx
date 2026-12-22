@@ -31,6 +31,13 @@ vi.mock('@inertiajs/react', async (importOriginal) => ({
         post: vi.fn(),
         put: mocks.put,
         delete: mocks.destroy,
+        on: (_name: string, callback: (event: Event) => void) => {
+            mocks.flash = callback;
+
+            return () => {
+                mocks.flash = null;
+            };
+        },
     },
     usePage: () => ({
         url: '/staff/queue',
@@ -57,6 +64,7 @@ const mocks = vi.hoisted(() => ({
     polled: null as unknown,
     put: vi.fn(),
     destroy: vi.fn(),
+    flash: null as ((event: Event) => void) | null,
 }));
 
 vi.mock('@/hooks/use-polling', async (importOriginal) => ({
@@ -1079,12 +1087,9 @@ describe('staff/queue/show — tanda melewati jam praktik (D-782)', () => {
 });
 
 // Pop-up "Kirim pemberitahuan" sesudah jadwal mundur disimpan: domains/09-notifications/ui.md §3.3 dan spec.md §4.11, domains/05-queue/ui.md §3 (fokus sesudah
-// pop-up menutup), D-715 dan D-938. Flash `delayWhatsapp` datang di `page.flash` pada `onSuccess` (domains/05-queue/backend.md §5): sekali per simpanan.
+// pop-up menutup), D-715 dan D-938. Flash `delayWhatsapp` datang lewat event `flash` router pada respons simpan (domains/05-queue/backend.md §5): sekali per simpanan.
 describe('staff/queue/show — pop-up pemberitahuan jadwal mundur (D-938)', () => {
-    type SaveOptions = {
-        onSuccess: (page: { flash: Record<string, unknown> }) => void;
-        onFinish: () => void;
-    };
+    type SaveOptions = { onSuccess: () => void; onFinish: () => void };
     const FLASH = {
         delayWhatsapp: {
             session_id: 5,
@@ -1119,8 +1124,12 @@ describe('staff/queue/show — pop-up pemberitahuan jadwal mundur (D-938)', () =
             reorder: { enabled: false, appointment_ids: [] },
         };
         view.rerender(<QueueShow {...props(managed())} />);
+        // Flash datang pada respons simpan (event `flash` router), sebelum `onSuccess` menutup dialog.
         act(() => {
-            options.onSuccess({ flash });
+            mocks.flash?.(
+                new CustomEvent('inertia:flash', { detail: { flash } }),
+            );
+            options.onSuccess();
             options.onFinish();
         });
 
@@ -1131,9 +1140,9 @@ describe('staff/queue/show — pop-up pemberitahuan jadwal mundur (D-938)', () =
         save(FLASH);
 
         await vi.waitFor(() =>
-            expect(
-                byTest('session-delay-whatsapp-title')?.textContent,
-            ).toBe(TITLE),
+            expect(byTest('session-delay-whatsapp-title')?.textContent).toBe(
+                TITLE,
+            ),
         );
         expect(byTest('session-delay-error')).toBeNull();
         await vi.waitFor(() =>
