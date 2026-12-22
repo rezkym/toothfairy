@@ -32,7 +32,7 @@ class WhatsappQueueController extends Controller
         }
         $response = Inertia::render('admin/whatsapp-queue', [
             'waiting' => $waiting,
-            'failed' => WhatsappFailedMessageResource::collection($failed->handle($request->user(), $superadmin)),
+            'failed' => WhatsappFailedMessageResource::collection($failed->handle($request->user(), $superadmin, $request->perPage())),
             'serviceError' => $error,
             'checkedAt' => now()->toISOString(),
         ])->toResponse($request);

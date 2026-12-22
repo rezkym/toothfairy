@@ -150,7 +150,9 @@ it('D-913: Kirim sekarang POST langsung, mempertahankan gulir dan menampilkan Sp
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(action.disabled).toBe(true);
     expect(within(action).getByRole('status')).toBeTruthy();
-    act(() => post.mock.calls[0][2].onFinish());
+    act(() => {
+        post.mock.calls[0][2].onFinish();
+    });
     expect(action.disabled).toBe(false);
 });
 

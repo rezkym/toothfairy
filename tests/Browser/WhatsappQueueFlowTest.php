@@ -112,10 +112,14 @@ function waqRow(string $id, string $sender, int $attempt = 0): array
 }
 
 it('D-907, D-913: Superadmin membuka tiga baris antrean dari WhatsApp dan menu tetap aktif', function () {
-    $page = visit('/admin/whatsapp')->assertPresent('@whatsapp-queue-link')->click('@whatsapp-queue-link')
+    $page = visit('/admin/whatsapp')->resize(1440, 900)->refresh()
+        ->assertPresent('@whatsapp-queue-link')->click('@whatsapp-queue-link')
         ->assertPathIs('/admin/whatsapp/queue')
         ->assertAttribute('@nav-admin-whatsapp', 'data-active', 'true')
-        ->assertSeeIn('main h1', 'Antrean pesan WhatsApp')
+        ->assertScript('() => {
+            const heading = document.querySelector("main h1");
+            return heading?.offsetParent ? heading.textContent : null;
+        }', 'Antrean pesan WhatsApp')
         ->assertSeeIn(WAQ_WAITING_TABLE.' tbody tr:nth-child(1)', 'Kode OTP')
         ->assertSeeIn(WAQ_WAITING_TABLE.' tbody tr:nth-child(1)', 'Dalam antrean')
         ->assertSeeIn(WAQ_WAITING_TABLE.' tbody tr:nth-child(1)', 'ke-1')

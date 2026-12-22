@@ -59,7 +59,7 @@ it('D-903, D-906, D-910: Superadmin melihat main lebih dulu, OTP anonim dan pemb
     $rejected = [...$approved, 'request_id' => $padang->request_id, 'kind_label' => 'Ditolak', 'patient_name' => 'Siti', 'branch_name' => 'Cabang Padang', 'sender_state' => 'disconnected', 'scheduled_at' => '2036-11-10T09:58:00.000000Z'];
     $response = $this->actingAs($this->actor)->get(route('admin.whatsapp.queue'))->assertOk();
     expect($response->headers->get('Cache-Control'))->toContain('no-store');
-    $response->assertInertia(fn (Assert $page) => $page->component('admin/whatsapp-queue', false)->where('waiting', [$otp, $approved, $rejected])->where('checkedAt', '2036-11-10T10:00:00.000000Z')->where('serviceError', null));
+    $response->assertInertia(fn (Assert $page) => $page->component('admin/whatsapp-queue')->where('waiting', [$otp, $approved, $rejected])->where('checkedAt', '2036-11-10T10:00:00.000000Z')->where('serviceError', null));
     foreach (['6281234567890', '6281****1111', 'Isi rahasia pesan', WQP_OTP] as $secret) {
         $response->assertDontSee($secret, false);
     }

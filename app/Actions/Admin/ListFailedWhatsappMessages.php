@@ -26,7 +26,7 @@ class ListFailedWhatsappMessages
     }
 
     /** @return LengthAwarePaginator<int,AppointmentWhatsappMessage> */
-    public function handle(User $user, bool $isSuperadmin): LengthAwarePaginator
+    public function handle(User $user, bool $isSuperadmin, int $perPage = ListPagination::PER_PAGE): LengthAwarePaginator
     {
         $latest = self::failedAttempts()->select('id')->whereColumn('request_id', 'appointment_whatsapp_messages.request_id')
             ->latest()->orderByDesc('id')->limit(1);
@@ -45,7 +45,7 @@ class ListFailedWhatsappMessages
             $ids = $user->loadMissing('adminBranches')->adminBranches->modelKeys();
             $query->whereHas('session', fn (Builder $session) => $session->whereIn('branch_id', $ids));
         }
-        $page = $query->paginate(ListPagination::PER_PAGE)->withQueryString();
+        $page = $query->paginate($perPage)->withQueryString();
         foreach ($page as $link) {
             $link->setAttribute('resend_blocked', $this->resend->blockedReason($link, $link->getAttribute('newer_id') !== null));
         }
