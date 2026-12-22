@@ -173,9 +173,7 @@ it('D-969: alasan beda dengan penolakan Kirim ulang menampilkan teks penolakan d
     const action = bodyRow(table, 0).getAllByRole('cell')[5];
     expect(action.textContent).toBe('Pendaftaran sudah berubah');
     expect(within(action).queryByRole('button')).toBeNull();
-    expect(
-        within(table).getByText('Nomor tujuan sudah berubah'),
-    ).toBeTruthy();
+    expect(within(table).getByText('Nomor tujuan sudah berubah')).toBeTruthy();
 });
 
 it('D-969: nomor berubah dengan can_resend benar tetap menawarkan Kirim ulang dengan nama aksesibel yang sama', () => {

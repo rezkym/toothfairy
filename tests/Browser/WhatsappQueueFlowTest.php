@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Appointment;
+use App\Models\AppointmentSession;
 use App\Models\AppointmentWhatsappMessage;
 use App\Models\Patient;
 use App\Models\User;
@@ -354,19 +355,30 @@ const WAQ_NOT_SENT_PHONE = 'f1000000-0000-4000-8000-000000000007';
 const WAQ_REASON_SAME = 'Jadwal mundur sudah berubah';
 const WAQ_REASON_PHONE = 'Nomor tujuan sudah berubah';
 
-/** Satu pesan pemberitahuan yang ditutup layanan karena jawaban "tidak boleh" (D-969), untuk pasien dan pendaftaran sendiri. */
-function waqNotSentMessage(object $test, string $requestId, string $patientName, string $type, string $code): void
+/**
+ * Satu pesan pemberitahuan yang ditutup layanan karena jawaban "tidak boleh" (D-969), untuk pasien dan pendaftaran sendiri.
+ * Sesinya baru dan belum selesai (11.00 UTC), supaya jenis Disetujui tidak ditolak `session_passed` dan baris lama tidak berubah.
+ */
+function waqNotSentMessage(object $test, string $requestId, string $patientName, string $type, string $status, string $code): void
 {
-    $test->waqScenario->session->update(['ends_at' => '2036-11-10 12:00:00']);
+    $session = $test->waqLaterSession ??= AppointmentSession::factory()->create([
+        'doctor_id' => $test->waqScenario->doctor->id,
+        'branch_id' => $test->waqScenario->branch->id,
+        'starts_at' => '2036-11-10 11:00:00',
+        'ends_at' => '2036-11-10 11:30:00',
+    ]);
     $patient = Patient::factory()->create(['name' => $patientName]);
     $appointment = Appointment::factory()->create([
         'patient_id' => $patient->id,
-        'appointment_session_id' => $test->waqScenario->session->id,
-        'status' => 'rejected',
+        'appointment_session_id' => $session->id,
+        'status' => $status,
     ]);
     $link = $test->waqScenario->link([
         'request_id' => $requestId,
         'appointment_id' => $appointment->id,
+        'appointment_session_id' => $session->id,
+        'session_starts_at' => $session->starts_at,
+        'session_ends_at' => $session->ends_at,
         'appointment_status' => $appointment->status,
         'type' => $type,
         'sender' => 'main',
@@ -384,8 +396,8 @@ function waqNotSentMessage(object $test, string $requestId, string $patientName,
 
 function waqNotSentRows(object $test): void
 {
-    waqNotSentMessage($test, WAQ_NOT_SENT_SAME, 'Dewi Lestari', 'session_delayed', 'delay_changed');
-    waqNotSentMessage($test, WAQ_NOT_SENT_PHONE, 'Joko Widodo', 'approved', 'recipient_changed');
+    waqNotSentMessage($test, WAQ_NOT_SENT_SAME, 'Dewi Lestari', 'session_delayed', 'late', 'delay_changed');
+    waqNotSentMessage($test, WAQ_NOT_SENT_PHONE, 'Joko Widodo', 'approved', 'registered', 'recipient_changed');
 }
 
 const WAQ_NOT_SENT_LAYOUT = <<<'JS'
@@ -422,6 +434,7 @@ it('D-969, D-972: baris "Tidak dikirim" menampilkan alasan, "Alasan:" hanya di p
         expect($layout['pageScroll'])->toBeFalse("lebar {$width} halaman tidak bergulir mendatar");
         expect($layout['frameOverflow'])->toBeLessThanOrEqual(0, "lebar {$width} bingkai tabel tidak bergulir");
         expect($layout['outside'])->toBe(0, "lebar {$width} sel di dalam bingkai tabel");
+        ksort($layout['tones']);
         expect($layout['tones'])->toBe(['budi' => 'danger', 'dewi' => 'neutral', 'joko' => 'neutral'], "lebar {$width} nada badge");
 
         $actions = $page->script(<<<'JS'
