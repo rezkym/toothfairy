@@ -1,6 +1,6 @@
 import { databaseErrorFields, errorClass } from './http-routes.ts';
 import type { DueReport, MessageStore } from './message-store.ts';
-import { createSignature } from './signature.ts';
+import { postSignedJson } from './signed-post.ts';
 import type { Log } from './whatsapp-connection.ts';
 
 // Laporan message.final ke aplikasi: domains/12-whatsapp-service/spec.md §4.14.
@@ -71,9 +71,6 @@ export function createFinalReporter(deps: FinalReporterDeps): FinalReporter {
         pollIntervalMs = POLL_INTERVAL_MS,
     } = deps;
 
-    // Jalur dan query persis seperti dikirim fetch; fragmen tidak dikirim [D-751].
-    const { pathname, search } = new URL(url);
-    const signedRequest = { method: 'POST', path: `${pathname}${search}` };
     let started = false;
     let prepared = false;
     let stopping = false;
@@ -82,26 +79,13 @@ export function createFinalReporter(deps: FinalReporterDeps): FinalReporter {
     let running: Promise<void> = Promise.resolve();
 
     const deliver = async (report: DueReport): Promise<Delivery> => {
-        const rawBody = reportBody(report);
-        // Waktu tanda tangan baru tiap percobaan: yang lama kedaluwarsa 300 dtk.
-        const timestamp = String(Math.floor(nowMs() / 1000));
-
         try {
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: {
-                    'content-type': 'application/json',
-                    'x-timestamp': timestamp,
-                    'x-signature': createSignature(
-                        secret,
-                        timestamp,
-                        signedRequest,
-                        rawBody,
-                    ),
-                },
-                body: rawBody,
-                redirect: 'manual',
-                signal: AbortSignal.timeout(requestTimeoutMs),
+            const response = await postSignedJson({
+                url,
+                secret,
+                nowMs,
+                rawBody: reportBody(report),
+                timeoutMs: requestTimeoutMs,
             });
             // Isi jawaban tidak dibaca: bisa memuat nomor atau isi pesan.
             await response.body?.cancel();

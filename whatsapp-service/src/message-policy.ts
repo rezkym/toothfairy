@@ -1,7 +1,43 @@
 // Aturan antrean dan coba ulang: domains/12-whatsapp-service/spec.md §4.4, §4.11,
-// §4.12, §4.13; angka jeda D-731, batas OTP D-734.
+// §4.12, §4.13; angka jeda D-731, batas OTP D-734. Pertanyaan ke aplikasi
+// sebelum kirim pemberitahuan: spec.md §4.20 dan D-962.
 export const SEND_GAP_MS = 4_000;
 export const OTP_MAX_AGE_MS = 300_000;
+
+/** Batas tunggu satu pertanyaan message.check. */
+export const CHECK_TIMEOUT_MS = 5_000;
+/** Umur jawaban "boleh" yang masih dipakai (berlaku bila umurnya paling lama ini). */
+export const CHECK_ANSWER_VALID_MS = 5_000;
+export const CHECK_RETRY_FIRST_MS = 1_000;
+export const CHECK_RETRY_MAX_MS = 30_000;
+
+/** Tujuh kode alasan "tidak boleh dikirim" (spec.md §6); satu-satunya daftar. */
+export const UNSENDABLE_REASONS = [
+    'superseded',
+    'appointment_changed',
+    'session_passed',
+    'delay_changed',
+    'recipient_missing',
+    'recipient_changed',
+    'message_unknown',
+] as const;
+
+export type UnsendableReason = (typeof UNSENDABLE_REASONS)[number];
+
+export function isUnsendableReason(value: unknown): value is UnsendableReason {
+    return UNSENDABLE_REASONS.some((reason) => reason === value);
+}
+
+/**
+ * Jeda sebelum pertanyaan berikutnya untuk pesan yang sudah `failures` kali
+ * tidak terjawab berturut-turut (mulai 1): 1, 2, 4, 8, 16, lalu 30 dtk.
+ */
+export function checkRetryDelayMs(failures: number): number {
+    return Math.min(
+        CHECK_RETRY_FIRST_MS * 2 ** (failures - 1),
+        CHECK_RETRY_MAX_MS,
+    );
+}
 
 const OTP_RETRY_DELAYS_MS: readonly number[] = [5_000, 15_000];
 const NOTIFICATION_RETRY_DELAYS_MS: readonly number[] = [60_000, 300_000];
