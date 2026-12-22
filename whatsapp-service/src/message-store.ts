@@ -97,7 +97,7 @@ export type DueReport = MessageStatus & {
     reportAttempts: number;
 };
 
-/** Pemberitahuan terdepan yang perlu ditanyakan ke aplikasi (spec.md §4.20). */
+/** Pemberitahuan terdepan yang perlu ditanyakan ke aplikasi (domains/12-whatsapp-service/spec.md §4.20). */
 export type NotificationToCheck = { requestId: string; phone: string };
 
 export type PromoteResult =
@@ -118,7 +118,7 @@ export interface MessageStore {
     /**
      * Mengambil yang terdepan menurut urutan giliran di antara OTP dan
      * pemberitahuan ber-request_id `answeredRequestId` (yang sudah dijawab boleh
-     * oleh aplikasi, spec.md §4.20); `null` = tidak ada. Pemberitahuan lain tidak
+     * oleh aplikasi, domains/12-whatsapp-service/spec.md §4.20); `null` = tidak ada. Pemberitahuan lain tidak
      * pernah diambil. `onExpired` dipanggil per OTP yang ditutup otp_expired,
      * setelah tersimpan.
      */
@@ -391,7 +391,7 @@ async function pickNext(
 ): Promise<RowDataPacket | null> {
     // Tidak tersambung: hanya OTP yang dihitung sebagai percobaan
     // (domains/12-whatsapp-service/spec.md §4.10, §4.11). Pemberitahuan hanya
-    // yang dijawab boleh oleh aplikasi (spec.md §4.20); request_id NULL tidak
+    // yang dijawab boleh oleh aplikasi (domains/12-whatsapp-service/spec.md §4.20); request_id NULL tidak
     // cocok dengan baris mana pun.
     const kindFilter = connected ? '' : "AND kind = 'otp'";
     const [rows] = await connection.query<RowDataPacket[]>(

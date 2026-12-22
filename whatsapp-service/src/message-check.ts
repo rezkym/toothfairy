@@ -4,7 +4,7 @@ import type { UnsendableReason } from './message-policy.ts';
 import { postSignedJson } from './signed-post.ts';
 
 // Pertanyaan message.check ke aplikasi tepat sebelum kirim pemberitahuan:
-// domains/12-whatsapp-service/spec.md §4.20 dan backend.md §1. Hanya dua jawaban
+// domains/12-whatsapp-service/spec.md §4.20 dan domains/12-whatsapp-service/backend.md §1. Hanya dua jawaban
 // yang dikenal; selain itu tidak terjawab dan pesan tidak dikirim.
 export type CheckOutcome =
     | { result: 'send' }

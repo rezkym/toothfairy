@@ -12,8 +12,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * Penerima peristiwa dari service WhatsApp pada satu rute (domains/12-whatsapp-service/backend.md §1): `message.final` (laporan hasil akhir, dijawab 204, spec.md §4.14)
- * dan `message.check` (pertanyaan "boleh kirim?" tepat sebelum kirim, dijawab 200, spec.md §4.20). Bentuk dipilih dari `event`; peristiwa lain ditolak 422 oleh
+ * Penerima peristiwa dari service WhatsApp pada satu rute (domains/12-whatsapp-service/backend.md §1): `message.final` (laporan hasil akhir, dijawab 204, domains/12-whatsapp-service/spec.md §4.14)
+ * dan `message.check` (pertanyaan "boleh kirim?" tepat sebelum kirim, dijawab 200, domains/12-whatsapp-service/spec.md §4.20). Bentuk dipilih dari `event`; peristiwa lain ditolak 422 oleh
  * `StoreWhatsappEventRequest`.
  */
 class WhatsappEventController extends Controller

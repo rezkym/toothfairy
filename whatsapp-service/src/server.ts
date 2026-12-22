@@ -337,7 +337,7 @@ async function main(): Promise<void> {
             await store.failInterrupted(Date.now());
         },
         // Pertanyaan ke aplikasi tepat sebelum kirim pemberitahuan: alamat dan
-        // kunci yang sama dengan laporan (spec.md §4.20).
+        // kunci yang sama dengan laporan (domains/12-whatsapp-service/spec.md §4.20).
         checker: createMessageChecker({
             url: callbackConfig.url,
             secret: config.secret,

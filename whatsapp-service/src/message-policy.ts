@@ -1,6 +1,6 @@
 // Aturan antrean dan coba ulang: domains/12-whatsapp-service/spec.md §4.4, §4.11,
 // §4.12, §4.13; angka jeda D-731, batas OTP D-734. Pertanyaan ke aplikasi
-// sebelum kirim pemberitahuan: spec.md §4.20 dan D-962.
+// sebelum kirim pemberitahuan: domains/12-whatsapp-service/spec.md §4.20 dan D-962.
 export const SEND_GAP_MS = 4_000;
 export const OTP_MAX_AGE_MS = 300_000;
 
@@ -11,7 +11,7 @@ export const CHECK_ANSWER_VALID_MS = 5_000;
 export const CHECK_RETRY_FIRST_MS = 1_000;
 export const CHECK_RETRY_MAX_MS = 30_000;
 
-/** Tujuh kode alasan "tidak boleh dikirim" (spec.md §6); satu-satunya daftar. */
+/** Tujuh kode alasan "tidak boleh dikirim" (domains/12-whatsapp-service/spec.md §6); satu-satunya daftar. */
 export const UNSENDABLE_REASONS = [
     'superseded',
     'appointment_changed',
