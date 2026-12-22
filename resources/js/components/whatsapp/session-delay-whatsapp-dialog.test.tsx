@@ -287,3 +287,108 @@ describe('SessionDelayWhatsappDialog — Kirim', () => {
         expect(byTest('session-delay-whatsapp-error')).toBeNull();
     });
 });
+
+// Perbaikan temuan peninjau: judul berfokus memakai cincin token (design/06-accessibility.md §Fokus keyboard), fokus kembali ke judul sesudah Kirim gagal
+// (judul sama dengan fokus awal, jadi Enter berulang tidak langsung mengirim lagi), dan selama Kirim berjalan pop-up tidak bisa ditutup (09-notifications/ui.md §3.3).
+describe('SessionDelayWhatsappDialog — cincin fokus judul', () => {
+    it('judul berfokus memakai cincin token dan tidak menumpuk tombol × (ruang kanan seperti dialog lain)', () => {
+        open();
+
+        const classes = byTest('session-delay-whatsapp-title')?.className ?? '';
+
+        for (const token of [
+            'rounded-sm',
+            'outline-hidden',
+            'focus-visible:outline-2',
+            'focus-visible:outline-offset-2',
+            'focus-visible:outline-ring',
+            'focus-visible:outline-solid',
+        ]) {
+            expect(classes).toContain(token);
+        }
+    });
+});
+
+describe('SessionDelayWhatsappDialog — fokus sesudah Kirim gagal', () => {
+    it.each([
+        [
+            'onError',
+            (options: PostOptions) => options.onError({ status: STALE }),
+        ],
+        ['onNetworkError', (options: PostOptions) => options.onNetworkError()],
+        [
+            'onHttpException',
+            (options: PostOptions) => options.onHttpException(),
+        ],
+    ])('%s: sesudah memproses selesai, fokus di judul', async (_name, run) => {
+        open();
+
+        const send = byTest('session-delay-whatsapp-send') as HTMLButtonElement;
+
+        send.focus();
+        fireEvent.click(send);
+        act(() => postOptions().onStart());
+        act(() => {
+            run(postOptions());
+            postOptions().onFinish();
+        });
+
+        await vi.waitFor(() =>
+            expect(document.activeElement).toBe(
+                byTest('session-delay-whatsapp-title'),
+            ),
+        );
+    });
+});
+
+describe('SessionDelayWhatsappDialog — selama Kirim berjalan', () => {
+    function startSending() {
+        open();
+        fireEvent.click(byTest('session-delay-whatsapp-send') as HTMLElement);
+        act(() => postOptions().onStart());
+    }
+
+    it('"Jangan kirim" nonaktif; Esc dan × tidak menutup', () => {
+        startSending();
+
+        expect(
+            (byTest('session-delay-whatsapp-skip') as HTMLButtonElement)
+                .disabled,
+        ).toBe(true);
+
+        fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+        fireEvent.click(screen.getByRole('button', { name: 'Tutup' }));
+
+        expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('sesudah gagal jaringan semuanya normal lagi: "Jangan kirim" aktif, Esc dan × menutup', () => {
+        startSending();
+        act(() => {
+            postOptions().onNetworkError();
+            postOptions().onFinish();
+        });
+
+        expect(
+            (byTest('session-delay-whatsapp-skip') as HTMLButtonElement)
+                .disabled,
+        ).toBe(false);
+
+        fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+        expect(onOpenChange).toHaveBeenCalledWith(false);
+
+        onOpenChange.mockReset();
+        fireEvent.click(screen.getByRole('button', { name: 'Tutup' }));
+        expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('sesudah selesai tanpa galat "Jangan kirim" aktif lagi', () => {
+        startSending();
+        act(() => postOptions().onFinish());
+
+        expect(
+            (byTest('session-delay-whatsapp-skip') as HTMLButtonElement)
+                .disabled,
+        ).toBe(false);
+    });
+});
