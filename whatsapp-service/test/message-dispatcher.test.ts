@@ -1011,10 +1011,16 @@ function fakeOf(r: RegistryHarness, key: string): FakeConnection {
     return fake;
 }
 
+// Hanya log message_attempt: log message_check (pertanyaan ke aplikasi) punya
+// request_id yang sama dan diperiksa di test-nya sendiri.
 function logsOf(h: Harness, requestId: string): Record<string, unknown>[] {
     return h.logs
         .map((line) => JSON.parse(line) as Record<string, unknown>)
-        .filter((line) => line.request_id === requestId.toLowerCase());
+        .filter(
+            (line) =>
+                line.event === 'message_attempt' &&
+                line.request_id === requestId.toLowerCase(),
+        );
 }
 
 void describe('domains/12-whatsapp-service/spec.md §4.10: banyak sesi lewat registry', () => {
@@ -1747,14 +1753,15 @@ void describe('G5-periksa-kirim, Contoh 8: satu pesan yang galat tidak menahan p
             notification(sender),
         ];
         checker.answer = () => UNANSWERED;
+        // Ketiganya sudah jatuh tempo sejak sebelum dispatcher bertanya.
+        const base = T0 + 8 * SECOND;
+        clock.now = base;
 
         try {
             for (const input of inputs) {
                 await store.enqueue(input);
             }
 
-            const base = T0 + 8 * SECOND;
-            clock.now = base;
             h.dispatcher.wake();
             await until(
                 () => checkLogs(h).length === 3,
@@ -2159,12 +2166,15 @@ void describe('G5-periksa-kirim: berhenti dan mulai ulang', () => {
 
 void describe('G5-periksa-kirim: satu pertanyaan per nomor dan log message_check', () => {
     void test('paling banyak satu pertanyaan berjalan per nomor pada satu waktu', async () => {
-        const { h, checker, sender } = await setUp();
+        const { h, checker, clock, sender } = await setUp();
         checker.answer = async () => {
             await pause(20);
 
             return UNANSWERED;
         };
+
+        // Jadwal ketiga pesan (T0, +4, +8 dtk) sudah tiba sebelum bertanya.
+        clock.now = T0 + 8 * SECOND;
 
         try {
             for (let index = 0; index < 3; index += 1) {
