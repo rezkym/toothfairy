@@ -82,7 +82,7 @@ class PatientUninformedRule
     private function hasReplacementMessage(AppointmentWhatsappMessage $link, array $appointmentIds): bool
     {
         return AppointmentWhatsappMessage::query()->where('id', '>', $link->id)->whereIn('appointment_id', $appointmentIds)
-            ->whereIn('type', AppointmentWhatsappType::replacementGroups()[0])->exists();
+            ->whereIn('type', AppointmentWhatsappType::Approved->replacementGroup())->exists();
     }
 
     /**

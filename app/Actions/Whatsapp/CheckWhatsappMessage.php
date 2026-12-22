@@ -25,11 +25,13 @@ class CheckWhatsappMessage
             return WhatsappNotSentReason::MessageUnknown;
         }
 
+        $now = now('UTC');
+
         return $this->validity->reason(
             $message,
             $this->validity->isSuperseded($message),
-            $this->validity->isDelayCurrent($message, $message->appointment->session),
-            now('UTC'),
+            $this->validity->isDelayCurrent($message, $message->appointment->session, $now),
+            $now,
             outcomeFollowsSchedule: false,
             queuedPhone: $phone,
         );

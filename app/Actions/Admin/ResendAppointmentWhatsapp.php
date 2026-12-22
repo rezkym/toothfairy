@@ -43,11 +43,12 @@ class ResendAppointmentWhatsapp
     /** Aturan "masih berlaku" yang sama dengan pemeriksaan sebelum kirim, tetapi teks disusun ulang dari jadwal sekarang (D-965). */
     private function blockedReason(AppointmentWhatsappMessage $message, AppointmentSession $session): ?WhatsappResendRejection
     {
+        $now = now('UTC');
         $reason = $this->validity->reason(
             $message,
             $this->validity->isSuperseded($message),
-            $this->validity->isDelayCurrent($message, $session),
-            now('UTC'),
+            $this->validity->isDelayCurrent($message, $session, $now),
+            $now,
             outcomeFollowsSchedule: true,
             queuedPhone: null,
         );

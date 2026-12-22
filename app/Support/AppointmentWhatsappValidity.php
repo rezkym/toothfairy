@@ -73,8 +73,8 @@ class AppointmentWhatsappValidity
             ->where('id', '>', $message->id)->exists();
     }
 
-    /** Hanya JADWAL MUNDUR yang punya arti; jenis lain selalu salah dan tidak dipakai aturan. */
-    public function isDelayCurrent(AppointmentWhatsappMessage $message, AppointmentSession $session): bool
+    /** Hanya JADWAL MUNDUR yang punya arti; jenis lain selalu salah dan tidak dipakai aturan. `$now` adalah jam yang sama dengan yang diberikan ke `reason()`. */
+    public function isDelayCurrent(AppointmentWhatsappMessage $message, AppointmentSession $session, CarbonImmutable $now): bool
     {
         if ($message->type !== AppointmentWhatsappType::SessionDelayed) {
             return false;
@@ -84,7 +84,7 @@ class AppointmentWhatsappValidity
         $historyId = $message->getAttribute('session_delay_history_id');
         $histories = SessionDelayHistory::query()->whereKey($historyId)->get();
 
-        return in_array($historyId, SessionDelayNotice::currentHistoryIds($histories, collect([$session]), now('UTC')), true);
+        return in_array($historyId, SessionDelayNotice::currentHistoryIds($histories, collect([$session]), $now), true);
     }
 
     /** Nomor peran penerima sekarang (HP pasien, atau HP akun induk), sudah dinormalisasi; `null` bila kosong. */
