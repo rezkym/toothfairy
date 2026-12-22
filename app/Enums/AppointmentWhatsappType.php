@@ -14,11 +14,24 @@ enum AppointmentWhatsappType: string
     case NoShow = 'no_show';
     case SessionDelayed = 'session_delayed';
 
-    /** @return list<self> */
+    /**
+     * Kelompok jenis yang saling menggantikan: jadwal mundur sendiri, dan tujuh jenis perubahan pendaftaran dalam satu kelompok (09-notifications/spec.md §4.11).
+     *
+     * @return list<list<self>>
+     */
+    public static function replacementGroups(): array
+    {
+        return [
+            [self::Approved, self::Rejected, self::Rescheduled, self::CancelledByStaff, self::CancelledBySystem, self::CancelledWithSession, self::NoShow],
+            [self::SessionDelayed],
+        ];
+    }
+
+    /** @return list<self> kelompok yang memuat jenis ini */
     public function replacementGroup(): array
     {
-        return $this === self::SessionDelayed
-            ? [self::SessionDelayed]
-            : array_filter(self::cases(), static fn (self $type): bool => $type !== self::SessionDelayed);
+        [$changes, $delay] = self::replacementGroups();
+
+        return $this === self::SessionDelayed ? $delay : $changes;
     }
 }

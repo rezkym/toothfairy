@@ -28,8 +28,7 @@ class ListFailedWhatsappMessages
             ->whereColumn('newer.appointment_id', 'appointment_whatsapp_messages.appointment_id')
             ->whereColumn('newer.recipient_role', 'appointment_whatsapp_messages.recipient_role')
             ->where(function (Builder $groups): void {
-                foreach ([AppointmentWhatsappType::Approved, AppointmentWhatsappType::SessionDelayed] as $representative) {
-                    $types = $representative->replacementGroup();
+                foreach (AppointmentWhatsappType::replacementGroups() as $types) {
                     $groups->orWhere(fn (Builder $pair) => $pair->whereIn('appointment_whatsapp_messages.type', $types)->whereIn('newer.type', $types));
                 }
             })

@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -29,18 +29,30 @@ const TEXT = {
     failed: 'Gagal mengirim pemberitahuan. Periksa koneksi lalu coba lagi.',
 };
 
-/** Isi pop-up; galat bisnis (kunci `status`) dan galat jaringan tampil sebagai alert danger di dalamnya, pop-up tetap terbuka. Radix membuang isi saat tertutup. */
+/**
+ * Isi pop-up; galat bisnis (kunci `status`) dan galat jaringan tampil sebagai alert danger di dalamnya, pop-up tetap terbuka. Radix membuang isi saat tertutup.
+ * Sesudah gagal dan memproses selesai, fokus kembali ke judul (sama dengan fokus awal): tombol "Kirim" yang nonaktif tadi tidak boleh meninggalkan fokus di kotak dialog.
+ */
 function Body({
     target,
     onOpenChange,
     titleRef,
+    processing,
+    setProcessing,
 }: {
     target: SessionDelayWhatsappTarget;
     onOpenChange: (open: boolean) => void;
     titleRef: RefObject<HTMLHeadingElement | null>;
+    processing: boolean;
+    setProcessing: (processing: boolean) => void;
 }) {
-    const [processing, setProcessing] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!processing && error !== null) {
+            titleRef.current?.focus();
+        }
+    }, [processing, error, titleRef]);
 
     function failed(): false {
         setError(TEXT.failed);
@@ -74,6 +86,7 @@ function Body({
                     ref={titleRef}
                     tabIndex={-1}
                     data-test="session-delay-whatsapp-title"
+                    className="mr-6 rounded-sm break-words outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
                 >
                     {TEXT.title(target.recipientCount)}
                 </DialogTitle>
@@ -91,6 +104,7 @@ function Body({
                 <Button
                     type="button"
                     variant="outline"
+                    disabled={processing}
                     data-test="session-delay-whatsapp-skip"
                     onClick={() => onOpenChange(false)}
                 >
@@ -123,9 +137,19 @@ export function SessionDelayWhatsappDialog({
     onCloseAutoFocus: (event: Event) => void;
 }) {
     const titleRef = useRef<HTMLHeadingElement>(null);
+    const [processing, setProcessing] = useState(false);
+
+    // Selama "Kirim" berjalan Esc dan × tidak menutup pop-up; sesudah selesai atau gagal semuanya normal lagi (ui.md §3.3).
+    function guardedOpenChange(next: boolean) {
+        if (processing && !next) {
+            return;
+        }
+
+        onOpenChange(next);
+    }
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog open={open} onOpenChange={guardedOpenChange}>
             <DialogContent
                 data-test="session-delay-whatsapp-dialog"
                 onOpenAutoFocus={(event) => {
@@ -141,6 +165,8 @@ export function SessionDelayWhatsappDialog({
                         target={target}
                         onOpenChange={onOpenChange}
                         titleRef={titleRef}
+                        processing={processing}
+                        setProcessing={setProcessing}
                     />
                 )}
             </DialogContent>

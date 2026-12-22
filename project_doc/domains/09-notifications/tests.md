@@ -72,7 +72,7 @@ Fondasi pemberitahuan WhatsApp (penerima, pengirim, kaitan pesan, job, lonceng g
 | Pasien ponsel | `NotificationPanelTest.php:233` | Lonceng di top bar pasien; klik notifikasi ber-objek menandai dibaca lalu membuka detail pendaftaran |
 | Komponen | `notification-bell.test.tsx:139-475` | State memuat (3 skeleton), kosong, gagal dengan "Coba lagi"; header; baris belum dibaca; judul tanpa nama pasien; tanpa footer "Lihat semua"; tandai dibaca |
 | Daftar pasien terdampak di layar | `resources/js/components/sessions/affected-appointments.test.tsx`, `tests/Browser/SessionManagementFlowTest.php`, data dari server di `tests/Feature/Schedules/CancelSessionTest.php` (semuanya milik [03-schedule-sessions/tests.md](../03-schedule-sessions/tests.md)) | Daftar menampilkan HP, "Tanpa akun", "Nomor HP belum ada." dan kalimat keterangan bagi pasien tanpa akun |
-| Pop-up pemberitahuan jadwal mundur | `session-delay-whatsapp-dialog.test.tsx`, `pages/staff/queue/show.test.tsx`, `tests/Browser/StaffQueueShowTest.php` | Fokus di judul dan Enter ganda tidak mengirim, Tab pertama ke tombol dengan cincin fokus, klik luar tidak menutup, Esc dan × tanpa kiriman, galat di dalam pop-up, tata letak 390 / 768 / 1440, polling tidak mengubahnya ([ui.md](ui.md) §3.3) |
+| Pop-up pemberitahuan jadwal mundur | `session-delay-whatsapp-dialog.test.tsx`, `pages/staff/queue/show.test.tsx`, `tests/Browser/StaffQueueShowTest.php` | Fokus di judul dengan cincin token (diukur tidak menumpuk tombol ×) dan Enter ganda tidak mengirim, Tab pertama ke tombol dengan cincin fokus, klik luar (klik peramban nyata) tidak menutup, Esc dan × tanpa kiriman, selama Kirim berjalan "Jangan kirim" nonaktif dan Esc serta × tidak menutup, galat di dalam pop-up dengan fokus kembali ke judul, ubah alasan saja tanpa pop-up, tata letak 390 / 768 / 1440, polling tidak mengubahnya ([ui.md](ui.md) §3.3) |
 
 Test layout lain yang memuat lonceng memakai tiruan `NotificationBell` (`resources/js/components/app-top-bar.test.tsx:19`) sehingga perubahan lonceng tidak mengubah test top bar.
 
@@ -118,4 +118,4 @@ Aturan pop-up untuk banyak pasien (satu pop-up, pasien dikecualikan tidak dapat 
 
 ## Keputusan & alasan
 
-- D-936 — Penggantian harapan lama pada `AppointmentWhatsappMessageSchemaTest.php` menambah dua kolom, satu indeks gabungan, dan satu FK ke daftar persis yang diuji agar mengikuti skema [data.md](data.md) §1.2. Semua entri dan asersi sebelumnya dipertahankan. Kasus tambahan memastikan riwayat yang dirujuk pesan tidak bisa dihapus.
+- Penggantian harapan lama pada `AppointmentWhatsappMessageSchemaTest.php` menambah dua kolom, satu indeks gabungan, dan satu FK ke daftar persis yang diuji agar mengikuti skema [data.md](data.md) §1.2; alasannya di [spec.md](spec.md) §7 (D-936). Semua entri dan asersi sebelumnya dipertahankan. Kasus tambahan memastikan riwayat yang dirujuk pesan tidak bisa dihapus.
