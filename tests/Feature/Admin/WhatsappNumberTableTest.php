@@ -183,6 +183,17 @@ it('D-884: gagal kirim 24 jam per pengirim — failed dan connection_disconnecte
         ->and($rows['branch:7']['failures_24h'])->toBeNull();
 });
 
+it('D-971: catatan yang ditutup karena jawaban tidak boleh tidak dihitung; baris tanpa error_code dan kode galat biasa tetap dihitung', function (string $closedCode) {
+    wntFake([wntSession('main', 'connected'), wntSession('branch:3', 'connected')]);
+    wntAttempt('branch:3', WhatsappDeliveryState::Failed, '2026-12-19 09:00:00');
+    wntAttempt('branch:3', WhatsappDeliveryState::Failed, '2026-12-19 09:10:00');
+    WhatsappDeliveryAttempt::query()->latest('id')->first()->update(['error_code' => null]);
+    wntAttempt('branch:3', WhatsappDeliveryState::Failed, '2026-12-19 09:20:00');
+    WhatsappDeliveryAttempt::query()->latest('id')->first()->update(['error_code' => $closedCode]);
+
+    expect(wntRows($this->actingAs($this->adminPadang)->get('/admin/whatsapp')->assertOk())[0]['failures_24h'])->toBe(2);
+})->with(['superseded', 'appointment_changed', 'session_passed', 'delay_changed', 'recipient_missing', 'recipient_changed', 'message_unknown']);
+
 it('D-884: batas 24 jam — tepat 24 jam dihitung, 24 jam lebih satu detik tidak', function (string $createdAt, int $expected) {
     wntFake([wntSession('main', 'connected'), wntSession('branch:3', 'connected')]);
     wntAttempt('branch:3', WhatsappDeliveryState::Failed, $createdAt);

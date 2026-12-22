@@ -119,3 +119,13 @@ it('PK-44.5, 12/backend §2: tanpa query per baris: jumlah query tidak tumbuh se
 
     expect(kindScopeQueryCount($this->superadmin))->toBe($few);
 });
+
+it('D-971: catatan pemberitahuan yang ditutup appointment_changed tidak tampil di tabel pengiriman dan tidak ditemukan pencarian "appointment"', function () {
+    kindScopeNotification(['delivery_state' => WhatsappDeliveryState::Failed, 'error_code' => 'appointment_changed', 'created_at' => '2026-12-18 09:00:00']);
+    $otp = kindScopeAttempt(['delivery_state' => WhatsappDeliveryState::Failed, 'error_code' => 'send_failed', 'created_at' => '2026-12-18 09:30:00']);
+
+    $this->actingAs($this->superadmin)->get('/admin/whatsapp')
+        ->assertInertia(fn (Assert $page) => $page->has('deliveries.data', 1)->where('deliveries.data.0.id', $otp->id));
+    $this->actingAs($this->superadmin)->get('/admin/whatsapp?q=appointment')
+        ->assertInertia(fn (Assert $page) => $page->has('deliveries.data', 0)->where('deliveries.meta.total', 0));
+});

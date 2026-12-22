@@ -31,7 +31,7 @@ use Tests\Feature\Notifications\Whatsapp\WhatsappScenario;
 use Tests\Support\ResendDelay;
 
 beforeEach(function () {
-    $this->travelTo(Carbon::parse('2036-11-10 10:00:00 UTC'));
+    $this->travelTo(Carbon::parse('2036-11-10 02:10:00 UTC'));
     $this->withoutVite();
     Http::preventStrayRequests();
     config(['services.whatsapp.url' => 'http://whatsapp.test', 'services.whatsapp.secret' => str_repeat('b', 64)]);
@@ -309,4 +309,84 @@ describe('Kirim ulang jadwal mundur', function () {
         expect(Link::count())->toBe(2);
         Queue::assertPushed(SendAppointmentWhatsapp::class, $case === 'click' ? 1 : 0);
     })->with(['old', 'click', 'new']);
+});
+
+function wqrFailedLink(WhatsappScenario $s, string $type, string $status): Link
+{
+    $s->appointment->update(['status' => $status]);
+    $link = $s->link(['type' => $type, 'recipient_role' => 'patient', 'sender' => 'main', 'reason' => 'Dokter berhalangan']);
+    WhatsappDeliveryAttempt::factory()->create(['otp_challenge_id' => null, 'kind' => 'notification', 'request_id' => $link->request_id, 'attempt_number' => 3, 'delivery_state' => 'failed']);
+
+    return $link;
+}
+
+it('D-970: DISETUJUI dan DIPINDAHKAN yang kemudian Terlambat (belum check-in) tetap boleh dikirim ulang', function (string $type) {
+    Queue::fake();
+    $s = $this->scenario;
+    $link = wqrFailedLink($s, $type, 'registered');
+    $s->appointment->update(['status' => 'late']);
+
+    $this->actingAs($this->actor)->post(route('admin.whatsapp.queue.resend', $link->request_id))->assertRedirect(route('admin.whatsapp.queue'))
+        ->assertSessionHas(SessionKey::FLASH_DATA.'.toast', ['type' => 'success', 'message' => 'Pesan WhatsApp untuk Budi Santoso disusun ulang dan dimasukkan ke antrean.']);
+
+    $new = Link::query()->whereKeyNot($link->id)->sole();
+    expect($new->type->value)->toBe($type)->and($new->appointment_status->value)->toBe('late');
+    Queue::assertPushed(SendAppointmentWhatsapp::class, 1);
+    wqrAudit($this->actor, $link, 'success', null);
+})->with(['approved', 'rescheduled']);
+
+it('D-966: DISETUJUI dan DIPINDAHKAN ditolak setelah sesinya selesai (tepat saat selesai); satu detik sebelumnya masih boleh', function (string $type, string $clock, bool $allowed) {
+    Queue::fake();
+    $s = $this->scenario;
+    $link = wqrFailedLink($s, $type, 'registered');
+    $this->travelTo(Carbon::parse($clock, 'UTC'));
+
+    $response = $this->actingAs($this->actor)->post(route('admin.whatsapp.queue.resend', $link->request_id))->assertRedirect(route('admin.whatsapp.queue'));
+
+    if ($allowed) {
+        $response->assertSessionHas(SessionKey::FLASH_DATA.'.toast.type', 'success');
+        Queue::assertPushed(SendAppointmentWhatsapp::class, 1);
+
+        return;
+    }
+    $response->assertSessionHas(SessionKey::FLASH_DATA.'.toast', ['type' => 'warning', 'message' => 'Pesan WhatsApp untuk Budi Santoso tidak dikirim ulang karena sesinya sudah lewat.']);
+    $this->assertDatabaseCount('appointment_whatsapp_messages', 1);
+    Queue::assertNothingPushed();
+    wqrAudit($this->actor, $link, 'rejected', 'session_passed');
+})->with(['approved', 'rescheduled'])->with([
+    'satu detik sebelum selesai' => ['2036-11-10 02:29:59', true],
+    'tepat selesai' => ['2036-11-10 02:30:00', false],
+]);
+
+it('D-965: lima jenis hasil dengan jam sesi digeser ditolak appointment_changed oleh Kirim ulang (teks disusun ulang dari jam sekarang)', function (string $type, string $status) {
+    Queue::fake();
+    $s = $this->scenario;
+    $link = wqrFailedLink($s, $type, $status);
+    $s->session->update(['starts_at' => '2036-11-10 03:00:00', 'ends_at' => '2036-11-10 03:30:00']);
+
+    $this->actingAs($this->actor)->post(route('admin.whatsapp.queue.resend', $link->request_id))->assertRedirect(route('admin.whatsapp.queue'))
+        ->assertSessionHas(SessionKey::FLASH_DATA.'.toast', ['type' => 'warning', 'message' => 'Pesan WhatsApp untuk Budi Santoso tidak dikirim ulang karena pendaftarannya sudah berubah sejak pesan itu dibuat.']);
+
+    $this->assertDatabaseCount('appointment_whatsapp_messages', 1);
+    Queue::assertNothingPushed();
+    wqrAudit($this->actor, $link, 'rejected', 'appointment_changed');
+})->with([
+    'ditolak' => ['rejected', 'rejected'],
+    'dibatalkan petugas' => ['cancelled_by_staff', 'cancelled'],
+    'dibatalkan otomatis' => ['cancelled_by_system', 'cancelled'],
+    'dibatalkan karena sesi dibatalkan' => ['cancelled_with_session', 'cancelled'],
+    'tidak hadir' => ['no_show', 'no_show'],
+]);
+
+it('D-965: Tidak Hadir lalu Pulihkan ke Menunggu ditolak appointment_changed oleh Kirim ulang', function () {
+    Queue::fake();
+    $s = $this->scenario;
+    $link = wqrFailedLink($s, 'no_show', 'no_show');
+    $s->appointment->update(['status' => 'waiting']);
+
+    $this->actingAs($this->actor)->post(route('admin.whatsapp.queue.resend', $link->request_id))->assertRedirect(route('admin.whatsapp.queue'))
+        ->assertSessionHas(SessionKey::FLASH_DATA.'.toast.type', 'warning');
+
+    wqrAudit($this->actor, $link, 'rejected', 'appointment_changed');
+    Queue::assertNothingPushed();
 });
