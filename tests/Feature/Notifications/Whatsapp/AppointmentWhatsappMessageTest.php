@@ -8,6 +8,7 @@ use App\Models\MedicalRecord;
 use App\Models\SystemSetting;
 use App\Models\Visit;
 use App\Support\AppointmentWhatsappMessage;
+use Illuminate\Support\Carbon;
 use Tests\Feature\Notifications\Whatsapp\WhatsappScenario;
 
 beforeEach(function () {
@@ -239,6 +240,57 @@ it('D-480: merahasiakan keluhan, NIK, alamat dan nomor referensi', function (App
         ->not->toContain('1371011012900001')
         ->not->toContain('Jalan Penanda 42')
         ->not->toContain('REF-PENANDA');
+})->with([
+    AppointmentWhatsappType::Approved,
+    AppointmentWhatsappType::Rejected,
+    AppointmentWhatsappType::Rescheduled,
+    AppointmentWhatsappType::CancelledByStaff,
+    AppointmentWhatsappType::CancelledBySystem,
+    AppointmentWhatsappType::CancelledWithSession,
+    AppointmentWhatsappType::NoShow,
+]);
+
+it('D-936: menyusun pesan jadwal mundur lengkap dengan kontak dan jam lokal cabang', function (
+    ?string $branchPhone, ?string $helpPhone, string $closing, int $minutes, string $timezone, string $start, string $end,
+) {
+    $this->travelTo(Carbon::parse('2026-12-28 00:00:00 UTC'));
+    $this->scenario->branch->update(['timezone' => $timezone, 'contact_phone' => $branchPhone]);
+    $this->scenario->session->update(['starts_at' => $start, 'ends_at' => $end]);
+    if ($helpPhone !== null) {
+        SystemSetting::factory()->create(['key' => SystemSettingKey::HelpContactPhone->value, 'value' => $helpPhone]);
+    }
+
+    $message = (new AppointmentWhatsappMessage)->compose(
+        AppointmentWhatsappType::SessionDelayed, $this->scenario->appointment, reason: 'RAHASIA-ALASAN', delayMinutes: $minutes,
+    );
+
+    expect($message)->toBe(implode("\n", [
+        '['.config('app.name').']',
+        'Pendaftaran atas nama Budi Santoso',
+        'JADWAL MUNDUR',
+        'Senin, 28 Desember 2026',
+        'pukul 09.00–12.00, drg. Sari, Cabang Padang.',
+        "Pelayanan diperkirakan mundur sekitar {$minutes} menit.",
+        'Terima kasih atas kesabaran Anda.',
+        '',
+        'Lihat rinciannya di website klinik',
+        $closing,
+    ]))->not->toContain('RAHASIA-ALASAN')->not->toContain('Alasan');
+})->with([
+    'kontak cabang didahulukan' => ['0751 123456', '0811 2222 3333', 'atau hubungi 0751 123456.', 40, 'Asia/Jakarta', '2026-12-28 02:00:00', '2026-12-28 05:00:00'],
+    'nomor bantuan dan satu menit' => [null, '0811 2222 3333', 'atau hubungi 0811 2222 3333.', 1, 'Asia/Jakarta', '2026-12-28 02:00:00', '2026-12-28 05:00:00'],
+    'kontak kosong dan 180 menit di WITA' => [null, null, 'atau hubungi petugas klinik.', 180, 'Asia/Makassar', '2026-12-28 01:00:00', '2026-12-28 04:00:00'],
+]);
+
+it('D-936: menolak pesan jadwal mundur tanpa menit positif', function (?int $minutes) {
+    expect(fn () => (new AppointmentWhatsappMessage)->compose(
+        AppointmentWhatsappType::SessionDelayed, $this->scenario->appointment, delayMinutes: $minutes,
+    ))->toThrow(InvalidArgumentException::class);
+})->with(['kosong' => [null], 'nol' => [0], 'negatif' => [-1]]);
+
+it('D-936: menolak menit jadwal mundur pada jenis pesan lain', function (AppointmentWhatsappType $type) {
+    expect(fn () => (new AppointmentWhatsappMessage)->compose($type, $this->scenario->appointment, 'Alasan uji', delayMinutes: 40))
+        ->toThrow(InvalidArgumentException::class);
 })->with([
     AppointmentWhatsappType::Approved,
     AppointmentWhatsappType::Rejected,

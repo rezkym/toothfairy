@@ -170,3 +170,19 @@ it('D-902: halaman ditolak tanpa memanggil layanan', function (string $role) {
     }
     Http::assertNothingSent();
 })->with(['guest', 'admin', 'doctor', 'assistant', 'patient']);
+
+it('D-936: menampilkan label Jadwal mundur pada baris menunggu dan gagal', function () {
+    $waiting = AppointmentWhatsappMessage::factory()->sessionDelayed()->create(['sender' => 'main']);
+    $failed = AppointmentWhatsappMessage::factory()->sessionDelayed()->create(['sender' => 'main']);
+    wqpFake(['main' => [wqpRow($waiting->request_id)]]);
+    wqpFailure($failed->request_id);
+
+    $this->actingAs($this->actor)->get(route('admin.whatsapp.queue'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('admin/whatsapp-queue')
+            ->has('waiting', 1)
+            ->where('waiting.0.request_id', $waiting->request_id)
+            ->where('waiting.0.kind_label', 'Jadwal mundur')
+            ->has('failed.data', 1)
+            ->where('failed.data.0.request_id', $failed->request_id)
+            ->where('failed.data.0.kind_label', 'Jadwal mundur'));
+});

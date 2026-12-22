@@ -1,8 +1,10 @@
 <?php
 
 use App\Actions\Whatsapp\NotifyAppointmentWhatsappFailed;
+use App\Actions\Whatsapp\RecordWhatsappFinalResult;
 use App\Enums\AssignmentStatus;
 use App\Http\Resources\NotificationResource;
+use App\Models\AppointmentWhatsappMessage;
 use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\DoctorAssistantAssignment;
@@ -107,4 +109,32 @@ it('D-843: NotificationResource memberi url detail pendaftaran petugas untuk lon
     expect($item['url'])->toBe('/staff/appointments/'.$scenario->appointment->id)
         ->and($item['message'])->toBe(FAILED_TEXT)
         ->and($item['patient_name'])->toBe('Budi Santoso');
+});
+
+it('D-936: laporan jadwal mundur gagal final membunyikan lonceng yang sama ke peminta', function () {
+    Notification::fake();
+    $scenario = WhatsappScenario::make();
+    $link = AppointmentWhatsappMessage::factory()->sessionDelayed()->create([
+        'appointment_id' => $scenario->appointment->id,
+        'appointment_session_id' => $scenario->session->id,
+        'requested_by_user_id' => $scenario->assistant->id,
+    ]);
+
+    app(RecordWhatsappFinalResult::class)->handle([
+        'request_id' => $link->request_id,
+        'kind' => 'notification',
+        'sender' => 'branch:'.$scenario->branch->id,
+        'phone' => WhatsappScenario::MEMBER_PHONE,
+        'state' => 'failed',
+        'attempts' => 3,
+        'error_code' => 'send_failed',
+        'final_at' => '2036-11-10T02:05:00.000Z',
+    ]);
+
+    Notification::assertSentTimes(AppointmentWhatsappFailed::class, 1);
+    $notification = Notification::sent($scenario->assistant, AppointmentWhatsappFailed::class)->sole();
+    expect($notification->via($scenario->assistant))->toBe(['database'])
+        ->and($notification->toArray($scenario->assistant))->toBe([
+            'appointment_id' => $scenario->appointment->id, 'patient_name' => 'Budi Santoso', 'message' => FAILED_TEXT,
+        ]);
 });
