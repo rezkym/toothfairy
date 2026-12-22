@@ -100,7 +100,7 @@ Aturan:
 | `admin.whatsapp.branches.reset` | `POST /admin/whatsapp/branches/{branch}/reset` | idem (`:70`) | sambung ulang nomor cabang; redirect seperti reset nomor utama |
 | `admin.whatsapp.branches.destroy` | `DELETE /admin/whatsapp/branches/{branch}` | idem (`:71`) | hapus sesi cabang; redirect ke `admin.whatsapp.show` |
 | `password.request`, `password.otp.request`, `password.otp.verify` | `GET/POST /forgot-password`, `GET /verify-otp` (`routes/web.php:25-30`) | `guest`; POST permintaan `throttle:otp-request` | [01-auth-account](../01-auth-account/backend.md) |
-| `admin.whatsapp.queue` | `GET /admin/whatsapp/queue` | FormRequest `ShowWhatsappQueueRequest` → ability `view-whatsapp` (`routes/admin.php:73`) | halaman `admin/whatsapp-queue` (props §5 A); halaman React belum ada |
+| `admin.whatsapp.queue` | `GET /admin/whatsapp/queue` | FormRequest `ShowWhatsappQueueRequest` → ability `view-whatsapp` (`routes/admin.php:73`) | halaman `admin/whatsapp-queue`; parameter `page` dan `per_page` untuk daftar gagal (pilihan `ListPagination::PER_PAGE_OPTIONS`, bawaan 10; §5 A) |
 | `admin.whatsapp.queue.send-now` | `POST /admin/whatsapp/queue/{message}/send-now` | FormRequest `ManageWhatsappMessageRequest` → ability `manage-whatsapp-branch` atas cabang sesi potret pesan (`:74`) | "Kirim sekarang"; redirect ke `admin.whatsapp.queue` dengan toast |
 | `admin.whatsapp.queue.resend` | `POST /admin/whatsapp/queue/{message}/resend` | idem (`:75`) | "Kirim ulang"; redirect ke `admin.whatsapp.queue` dengan toast |
 | `internal.whatsapp.events` | `POST /internal/whatsapp/events` (`routes/internal.php`) | middleware `VerifyWhatsappServiceSignature` (tanda tangan HMAC); tanpa login | `WhatsappEventController@store` |
@@ -146,7 +146,7 @@ Batas waktu request masuk: `requestTimeout` dan `headersTimeout` masing-masing 1
 
 | Kelas | Gerbang | Aturan isian |
 |---|---|---|
-| `ShowWhatsappQueueRequest` | `Gate::authorize('view-whatsapp')` | `page` boleh kosong, bilangan bulat minimal 1; tanpa `q` |
+| `ShowWhatsappQueueRequest` | `Gate::authorize('view-whatsapp')` | `page` boleh kosong, bilangan bulat minimal 1; `per_page` mengikuti `ListPagination::rules()` (§5); tanpa `q` |
 | `ManageWhatsappMessageRequest` | `Gate::authorize('manage-whatsapp-branch', $message->session->branch)` dengan `$message` dari pengikatan rute | tanpa isian |
 
 Admin tanpa cabang ditolak `Gate::before` (403) seperti rute WhatsApp lain; kelas ini tidak menambah aturan.
@@ -213,7 +213,7 @@ Aturan klien:
 |---|---|
 | `Http\Controllers\Admin\WhatsappQueueController` | `show` (halaman), `sendNow`, `resend`; dua aksi POST kembali ke `admin.whatsapp.queue` dengan toast `Inertia::flash('toast', …)` |
 | `ListWhatsappQueue::handle(User $user, bool $isSuperadmin, array $sessions): array` | membaca `queue()` per nomor pengirim (Superadmin semua sesi; Admin cabang `main` dan sesi cabangnya), memetakan nama, nomor tersamar, dan cabang dari tabel kaitan dengan satu query tanpa N+1, dan menyaring lingkup; `sessions` tanpa `main` = `unexpected_response` |
-| `ListFailedWhatsappMessages::handle(User $user, bool $isSuperadmin): LengthAwarePaginator` | daftar gagal final berhalaman (`ListPagination::PER_PAGE`), `failedAttempts()` dipakai bersama Kirim ulang; menghitung hak Kirim ulang tiap baris tanpa N+1 |
+| `ListFailedWhatsappMessages::handle(User $user, bool $isSuperadmin, int $perPage = ListPagination::PER_PAGE): LengthAwarePaginator` | daftar gagal final berhalaman menurut jumlah tervalidasi (§5), `failedAttempts()` dipakai bersama Kirim ulang; menghitung hak Kirim ulang tiap baris tanpa N+1 |
 | `SendWhatsappMessageNow::handle(User $actor, AppointmentWhatsappMessage $message): string` | memanggil `sendNow`; hasil `success`, `not_waiting`, `not_found`, `failed`; selalu mengaudit |
 | `ResendAppointmentWhatsapp::handle(User $actor, AppointmentWhatsappMessage $message): ?string` | satu transaksi dengan `lockForUpdate` pada pendaftaran; `null` = berhasil, selain itu kode tolak D-901 (`blockedReason`, `ResendAppointmentWhatsapp.php:38`); membuat satu baris kaitan baru dan mendaftarkan job `SendAppointmentWhatsapp` lewat `DB::afterCommit`; audit di dalam transaksi |
 | `AuditWhatsappMessage::handle(User $actor, string $action, ?string $session, string $result, ?string $errorCode): void` | `activity('whatsapp')` dengan properti `session`, `result`, `error_code`; tanpa subjek model |
@@ -318,12 +318,12 @@ Urutan dan lingkup baris, serta `numbers = null` saat service tidak terjangkau: 
 
 **Props halaman.** `numbers`, `pairing`, `serviceError`, `checkedAt`, `deliveries` dan `filters` adalah enam prop halaman. Untuk Admin cabang, `deliveries` dan `filters` bernilai `null` dan pengiriman OTP tidak dibaca. Untuk Superadmin, `deliveries` memuat halaman hasil dan `filters` berbentuk `{ q }`. Bentuk pengiriman mengikuti [Pengaturan admin](../11-admin-settings/backend.md) §5.
 
-**Props halaman `admin/whatsapp-queue`** (`WhatsappQueueController::show`, `Inertia::render('admin/whatsapp-queue', …)`, jawaban `Cache-Control: no-store`; halaman React belum ada, jadi test Feature memakai `->component('admin/whatsapp-queue', false)` karena `ensure_pages_exist` menyala; D-906):
+**Props halaman `admin/whatsapp-queue`** (`WhatsappQueueController::show`, `Inertia::render('admin/whatsapp-queue', …)`, jawaban `Cache-Control: no-store`; keberadaan halaman React diperiksa oleh `->component('admin/whatsapp-queue')` di test Feature dengan `ensure_pages_exist` menyala):
 
 | Prop | Isi |
 |---|---|
 | `waiting` | daftar baris menunggu, atau `null` bila layanan galat (paragraf setelah tabel `failed`) |
-| `failed` | `WhatsappFailedMessageResource::collection(paginator)`, `withQueryString` |
+| `failed` | `WhatsappFailedMessageResource::collection(paginator)`, `withQueryString`. `page` memilih halaman. `per_page` memakai `ListPagination::PER_PAGE_OPTIONS`; kosong atau bilangan bulat di luar pilihan memakai 10. |
 | `serviceError` | `{ code, message }` atau `null` |
 | `checkedAt` | waktu pembacaan, ISO UTC |
 

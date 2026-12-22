@@ -59,7 +59,7 @@ Layar tidak ditulis di folder ini. Tiap halaman (route → berkas page), susunan
 | 09 notifikasi | Lonceng dan panel notifikasi | [../domains/09-notifications/ui.md](../domains/09-notifications/ui.md) |
 | 10 laporan dan audit | Laporan operasional, ekspor, audit log | [../domains/10-reports-audit/ui.md](../domains/10-reports-audit/ui.md) |
 | 11 pengaturan admin | Pengaturan sistem, teks persetujuan, WhatsApp admin | [../domains/11-admin-settings/ui.md](../domains/11-admin-settings/ui.md) |
-| 12 service WhatsApp | Tidak punya halaman sendiri; layar yang menampilkan hal dari service dimiliki domain 11 | [../domains/12-whatsapp-service/ui.md](../domains/12-whatsapp-service/ui.md) |
+| 12 service WhatsApp | Antrean pesan WhatsApp, tabel nomor dan dialog sesi WhatsApp. Pengaturan admin dan Pengiriman terakhir dirujuk ke domain 11. | [../domains/12-whatsapp-service/ui.md](../domains/12-whatsapp-service/ui.md) |
 
 ### Cara membaca kebutuhan layar
 

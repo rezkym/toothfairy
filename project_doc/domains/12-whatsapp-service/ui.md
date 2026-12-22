@@ -3,11 +3,11 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: layar apa yang menampilkan status, antrean, dan hasil kirim WhatsApp, apa susunan dan teks yang dimiliki domain ini, dan layar domain lain mana yang tersentuh. |
-| Sumber kebenaran | `resources/js/pages/admin/whatsapp.tsx`, komponen di §3, `app/Enums/WhatsappDeliveryState.php`, `app/Enums/WhatsappConnectionState.php`, `lang/id/whatsapp.php` |
+| Sumber kebenaran | `resources/js/pages/admin/whatsapp.tsx`, `resources/js/pages/admin/whatsapp-queue.tsx`, komponen di §3, `app/Enums/WhatsappDeliveryState.php`, `app/Enums/WhatsappConnectionState.php`, `lang/id/whatsapp.php` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [spec.md](spec.md), [backend.md](backend.md), [tests.md](tests.md), [11-admin-settings/ui.md](../11-admin-settings/ui.md), [01-auth-account/ui.md](../01-auth-account/ui.md), [09-notifications/ui.md](../09-notifications/ui.md), [design/03-layout-navigation.md](../../design/03-layout-navigation.md), [design/04-components/03-tables-lists.md](../../design/04-components/03-tables-lists.md), [design/05-ux-writing.md](../../design/05-ux-writing.md) |
 
-Bagian A menjelaskan layar yang tersedia. Bagian B memuat rancangan Antrean pesan WhatsApp dan kaitannya dengan layar lain ([spec.md](spec.md) §8).
+Bagian A menjelaskan layar yang tersedia. Bagian B menautkan layar dan teks yang dimiliki domain lain.
 
 ## 1. Halaman
 
@@ -18,18 +18,15 @@ Tabel nomor dan dialog sesi berada di Pengaturan sistem ▸ WhatsApp. Hak per ak
 | Layar | Route (nama) | Berkas page | Pemilik isi |
 |---|---|---|---|
 | Tabel WhatsApp per nomor dan dialog sesi | `GET /admin/whatsapp` (`admin.whatsapp.show`), `admin.whatsapp.main.qr`, `admin.whatsapp.branches.qr` | `resources/js/pages/admin/whatsapp.tsx` | §2–6. Pengiriman OTP khusus Superadmin mengikuti [11-admin-settings](../11-admin-settings/ui.md) §2. |
+| Antrean pesan WhatsApp | `GET /admin/whatsapp/queue` (`admin.whatsapp.queue`) | `resources/js/pages/admin/whatsapp-queue.tsx` | §2–6. Daftar menunggu dengan hitung mundur, dan pemberitahuan gagal final. |
 | Lupa sandi (isi nomor; peringatan "Sistem gagal mengirim Kode OTP." dengan nomor bantuan) | `GET/POST /forgot-password` (`password.request`, `password.otp.request`) | `resources/js/pages/auth/forgot-password.tsx` | [01-auth-account/ui.md](../01-auth-account/ui.md) |
 | Verifikasi Kode OTP (hitung mundur, "Kirim ulang kode") | `GET /verify-otp` (`password.otp.verify`) | `resources/js/pages/auth/verify-otp.tsx` | [01-auth-account/ui.md](../01-auth-account/ui.md) |
 
 Rute QR, sambung ulang, hubungkan dan hapus sesi ada di [backend.md](backend.md) §1. Superadmin melihat nomor utama dan semua cabang. Admin cabang hanya melihat cabang yang dipegangnya.
 
-### B. Rancangan disetujui
+Superadmin melihat OTP dan pemberitahuan semua cabang di Antrean pesan WhatsApp. Admin cabang hanya melihat pemberitahuan cabangnya. Hak aksi dan jawaban 404 di luar lingkup cabang mengikuti [spec.md](spec.md) §2 dan [backend.md](backend.md) §4.
 
-| Layar | Siapa melihat | Isi | Route dan berkas page |
-|---|---|---|---|
-| Antrean pesan WhatsApp (fitur baru) | Superadmin: OTP dan pemberitahuan semua cabang. Admin cabang: pemberitahuan cabangnya, tanpa OTP. | Daftar pesan yang menunggu kirim, dengan hitung mundur. | `[VERIFIKASI saat tiket]` |
-
-Hak per aksi: [spec.md](spec.md) §2. Admin cabang yang membuka cabang lain mendapat 404 ([backend.md](backend.md) §4).
+### B. Layar domain lain
 
 Layar domain lain yang ikut berubah, hanya ditautkan:
 
@@ -44,7 +41,7 @@ Layar domain lain yang ikut berubah, hanya ditautkan:
 
 ### A. Keadaan sekarang
 
-Di bawah judul **WhatsApp** ada waktu pemeriksaan dalam zona klinik dan tombol **Muat ulang**. Tabel nomor mengikuti urutan server, tanpa pencarian, pengurutan atau paginasi. Tabel [Pengiriman terakhir](../11-admin-settings/ui.md) hanya tampil untuk Superadmin, di bawah tabel nomor.
+Di bawah judul **WhatsApp** ada waktu pemeriksaan dalam zona klinik, tautan **Lihat antrean** (`outline`), dan tombol **Muat ulang** (`ghost`). **Lihat antrean** berada di kiri **Muat ulang** dan tersedia bagi Superadmin dan Admin cabang. Tabel nomor mengikuti urutan server, tanpa pencarian, pengurutan atau paginasi. Tabel [Pengiriman terakhir](../11-admin-settings/ui.md) hanya tampil untuk Superadmin, di bawah tabel nomor.
 
 | Cabang | Nomor WhatsApp | Nama akun | Status | Terakhir tersambung | Gagal kirim 24 jam | Aksi |
 |---|---|---|---|---|---:|---|
@@ -61,17 +58,17 @@ Contoh memakai nomor fiktif. Tanda “—” berarti data tidak tersedia. Angka 
 - **Scan QR** membuka dialog sesuai sesi melalui GET. **Muat ulang** di dialog memuat ulang rute QR itu. **Kembali**, **Tutup** dan Esc menuju halaman status dengan posisi gulir dipertahankan dan fokus pada **Muat ulang**.
 - QR dan status tetap tidak disimpan di cache peramban (`Cache-Control: no-store`), seperti sekarang ([backend.md](backend.md) §1).
 
-### B. Rancangan disetujui
+#### Antrean pesan WhatsApp
 
-Tombol “Lihat antrean” hadir bersama halaman Antrean pesan pada PK-44.11.
+Judul tab dan halaman “Antrean pesan WhatsApp”. Judul isi halaman tampak mulai 1024 px. Breadcrumb “WhatsApp ▸ Antrean pesan WhatsApp” dan item “WhatsApp” tetap aktif di sidebar. Bar waktu pemeriksaan memakai zona klinik dan tombol ghost “Muat ulang” dengan ikon yang sama seperti halaman WhatsApp.
 
-**Halaman Antrean pesan WhatsApp**
-- Kolom: jenis, nama pasien, nomor tujuan tersamar, cabang, status, hitung mundur ("dikirim dalam 0:12"), percobaan ke-.
-- Aksi "Kirim sekarang": memajukan pesan ke depan antrean nomor itu, tetap lewat jeda minimal antarpesan.
-- Aksi "Kirim ulang": untuk pesan gagal final.
-- Pesan OTP tampil hanya untuk Superadmin dan tanpa tombol; kode OTP tidak pernah tampil.
-- Sumber data: daftar antrean dari service ([backend.md](backend.md) §1, `GET /internal/queue`). Kontrak itu tidak memuat nama pasien dan nama cabang; aplikasi utama mengisi kedua kolom itu dari data pendaftaran lewat `request_id` dan service tidak menyimpan nama.
-- Cara data diperbarui dan menghitung mundur (polling, muat ulang manual) `[VERIFIKASI saat tiket]`.
+- Dua kartu bertumpuk dengan judul “Menunggu dikirim” dan “Gagal terkirim”, tanpa subjudul. Keduanya memakai [Data Table](../../design/04-components/04-data-table.md) tanpa cari dan urut. Yang menunggu tanpa paginator, yang gagal memakai paginator server dengan pemilih jumlah baris.
+- Kolom “Menunggu dikirim”: Jenis, Nama pasien, Nomor tujuan, Cabang, Status, Jadwal kirim, Percobaan, Aksi. Ikuti urutan kirim dari server. Hanya pemberitahuan dengan `can_send_now` yang menampilkan “Kirim sekarang”. OTP dan pemberitahuan tanpa kaitan tampil dengan nilai kosong untuk nama, nomor, dan cabang. Kode OTP tidak tampil.
+- Kolom “Gagal terkirim”: Jenis, Nama pasien, Nomor tujuan, Cabang, Status, Percobaan, Gagal pada, Aksi. Nomor tersamar menunjukkan tujuan pengiriman sebelumnya. Bila `can_resend` benar, tampil “Kirim ulang” dan dialog konfirmasi. Bila tidak, kolom aksi menampilkan `resend_blocked_reason` dari server.
+- Kolom Cabang tetap tampil bagi kedua peran. Kepala kolom Aksi hanya terbaca pembaca layar. Nilai kosong “—”. Badge memakai label server dan [peta nada pengiriman](../../design/04-components/02-cards-alerts-badges.md#82-status-lain).
+- Percobaan: baris `queued` memakai “ke-{attempt + 1}” karena menampilkan percobaan berikutnya. Baris `attempted` memakai “ke-{attempt}” karena mengirim pada percobaan itu. Baris gagal memakai “ke-{attempt}” untuk percobaan terakhir. Arti hitungan antrean di layanan berasal dari `whatsapp-service/src/message-store.ts`, yang menaikkan `attempt` saat mengambil pesan untuk dikirim.
+- “Kirim sekarang” langsung mengirim permintaan. Untuk “Kirim ulang”, dialog memulai fokus pada “Kembali” (`outline`) sebelum tombol “Kirim ulang” (`default`). Kembali dan Esc menutup dialog serta mengembalikan fokus ke pemicu yang masih tersedia. Tombol aksi nonaktif dan menampilkan Spinner selama memproses. Permintaan mempertahankan posisi gulir. Hasil mengikuti toast server, dan dialog menutup setelah server menjawab.
+- Pembaruan data hanya lewat “Muat ulang” dan jawaban aksi. Hitung mundur di peramban memakai satu timer per halaman dan waktu `checkedAt` ditambah waktu yang berlalu sejak data diterima di peramban. Hitung mundur tidak memindah fokus atau posisi gulir dan timer dibersihkan saat tabel dilepas. Kontrak dan sumber daftar menunggu dari layanan serta daftar gagal dari database aplikasi ada di [backend.md](backend.md) §5.
 
 ## 3. Komponen domain
 
@@ -82,7 +79,11 @@ Halaman `resources/js/pages/admin/whatsapp.tsx` memakai komponen berikut di `res
 - `whatsapp-qr-dialog.tsx` menampilkan dialog QR dan menyediakan alert gangguan layanan untuk halaman dan dialog.
 - `whatsapp-delivery-table.tsx` mengikuti [Pengaturan admin](../11-admin-settings/ui.md) §3.
 
-Komponen antrean dan hitung mundur mengikuti paket Antrean pesan.
+Halaman `resources/js/pages/admin/whatsapp-queue.tsx` memakai:
+- `whatsapp-queue-table.tsx` dan `whatsapp-failed-table.tsx` untuk kolom, aksi, dan paginasi Data Table.
+- `whatsapp-countdown.ts` untuk hitung mundur dan teks jadwal.
+- `whatsapp-resend-dialog.tsx` untuk konfirmasi pengiriman ulang.
+- `WhatsappServiceAlert` dari `whatsapp-qr-dialog.tsx` untuk gangguan saat memuat pesan menunggu.
 
 ## 4. Teks UI khusus domain
 
@@ -104,7 +105,7 @@ Aturan: label tidak memakai "Terkirim" atau "Sampai", karena sistem hanya tahu p
 
 **Label status sambungan** (`WhatsappConnectionState::label()`, `app/Enums/WhatsappConnectionState.php`): Tersambung, Terputus, Perlu scan QR. "Belum diatur" untuk cabang tanpa nomor sendiri bukan nilai enum, melainkan keadaan baris tabel ([spec.md](spec.md) §6).
 
-Judul, breadcrumb dan `h1` memakai “WhatsApp”. Waktu pemeriksaan berbunyi “Diperiksa pada {tanggal jam zona klinik}”. Judul kolom dan aksi mengikuti §2. Pesan toast aksi per sesi ada di tabel berikut; sumber teksnya `lang/id/whatsapp.php:7-17`, pemanggilnya `app/Http/Controllers/Admin/WhatsappConnectionController.php:54-103`.
+Judul, breadcrumb dan `h1` memakai “WhatsApp”. Waktu pemeriksaan berbunyi “Diperiksa pada {tanggal jam zona klinik}”. Judul kolom dan aksi mengikuti §2. Pesan toast aksi per sesi ada di tabel berikut; sumber teksnya `lang/id/whatsapp.php:36–46`, pemanggilnya `app/Http/Controllers/Admin/WhatsappConnectionController.php:54-103`.
 
 <a id="toast-aksi-per-sesi"></a>
 
@@ -144,20 +145,29 @@ Catatan di bawah gambar berbunyi “Kode QR berganti secara berkala. Bila gagal 
 
 **Teks pasien** (netral "Jika nomor terdaftar, kode dikirim lewat WhatsApp.", "Sistem gagal mengirim Kode OTP. Hubungi bantuan klinik: <nomor>.", isi pesan OTP di `lang/id/otp.php:9`): [01-auth-account/ui.md](../01-auth-account/ui.md) §4. Istilah untuk pasien selalu "Kode OTP".
 
-### B. Rancangan disetujui
-
-Teks berikut disetujui user lewat contoh tabel dan halaman; teks yang tidak tertulis di sini ditentukan saat tiket.
+**Antrean pesan WhatsApp**
 
 | Tempat | Teks |
 |---|---|
-| Judul halaman antrean | Antrean pesan WhatsApp |
-| Hitung mundur pesan | dikirim dalam 0:12 (bentuk menit:detik) |
-| Aksi di antrean | Kirim sekarang, Kirim ulang |
-| Kolom antrean | jenis, nama pasien, nomor tujuan, cabang, status, percobaan ke- |
+| Judul halaman dan breadcrumb akhir | Antrean pesan WhatsApp |
+| Tautan dari WhatsApp | Lihat antrean |
+| Waktu pemeriksaan | Diperiksa pada {tanggal jam zona klinik} |
+| Judul kartu | Menunggu dikirim · Gagal terkirim |
+| Jadwal `attempted` | — |
+| Jadwal pengirim belum tersambung | menunggu WhatsApp tersambung |
+| Jadwal pengirim tersambung, waktu tersisa | dikirim dalam {m}:{ss}, misalnya “dikirim dalam 0:12” |
+| Jadwal pengirim tersambung, waktu habis | segera dikirim |
+| Waktu gagal | Gagal pada {tanggal jam zona klinik}, misalnya “Gagal pada 10 Nov 2036, 16.55 WIB” |
+| Label paginasi | Halaman daftar pesan gagal |
+| Aksi baris | Kirim sekarang · Kirim ulang |
+| Nama aksesibel aksi baris | Kirim sekarang pesan {nama pasien} · Kirim ulang pesan {nama pasien} |
+| Judul konfirmasi | Kirim ulang pesan ke {nama pasien}? |
+| Isi konfirmasi | Pesan disusun ulang dari data pendaftaran sekarang dan dikirim ke nomor penerima yang tersimpan saat ini. |
+| Tombol dialog | Kembali · Kirim ulang |
 
-Catatan yang harus diputuskan saat tiket `[VERIFIKASI saat tiket]`:
-- Label status pesan di antrean (`attempted` = "Sedang dikirim") dan aturan "tidak memakai Terkirim atau Sampai" tetap berlaku.
-- Teks kosong dan galat untuk Antrean pesan.
+Menit ditulis tanpa nol di depan dan detik dua digit. Waktu pemeriksaan dan waktu gagal memakai `formatDateTimeWithZone` dari [format tanggal](../../design/05-ux-writing.md#15-format-tanggal-jam-angka-dan-nomor-hp). Teks jenis pesan, toast, dan alasan pengiriman ulang yang diblokir berasal dari server, lihat [backend.md](backend.md) §7 “Teks petugas Antrean pesan”. Label status pengiriman mengikuti tabel di atas dan judul kolom mengikuti §2.
+
+### B. Teks milik domain lain
 
 Teks yang dimiliki domain lain dan hanya ditautkan:
 - Teks gagal OTP untuk pasien, "Sedang mengirim kode…", dan teks tanpa nomor bantuan: [01-auth-account/ui.md](../01-auth-account/ui.md) §4; kutipan rancangan di [backend.md](backend.md) §7.
@@ -177,29 +187,35 @@ Teks yang dimiliki domain lain dan hanya ditautkan:
 - Terputus menampilkan “WhatsApp {nama} terputus. Layanan mencoba menyambung kembali secara otomatis. Bila tetap terputus, gunakan Sambung ulang.”
 - Belum diatur menampilkan “{nama cabang} belum punya sesi WhatsApp. Pilih Hubungkan untuk menyiapkan kode QR.”
 
-**B. Rancangan disetujui**
-- Cabang terputus: baris tampil "Terputus" atau "Perlu scan QR"; pesan cabang itu tetap antre ([spec.md](spec.md) §4.10) dan terlihat di halaman antrean.
-- Antrean kosong, memuat, dan galat `[VERIFIKASI saat tiket]`. Tampilan status sambungan yang tidak diketahui dan hitung mundur saat sambungan terputus `[VERIFIKASI saat tiket]`.
-- Status dibaca sebagai teks, bukan hanya warna ([design/06-accessibility.md](../../design/06-accessibility.md)).
+**Antrean pesan WhatsApp**
+- Saat layanan tidak terjangkau, alert “Status tidak dapat diperiksa” memuat pesan server dan menggantikan tabel menunggu. Tabel gagal dan “Muat ulang” tetap tersedia.
+- Menunggu kosong: “Belum ada pesan yang menunggu dikirim.” Gagal kosong: “Belum ada pesan yang gagal terkirim.” Kepala kolom serta animasi kosong bawaan Data Table tetap tampil. Daftar gagal tetap berpaginator saat kosong.
+- Saat “Muat ulang” berjalan, data yang sudah dimuat tetap tampil. Tidak ada skeleton ulang.
+- Saat pengirim terputus atau perlu scan QR, pesan yang masih antre menampilkan teks jadwal menunggu sambungan. Baris yang sedang dikirim menampilkan “—” di jadwal.
 
 ## 6. Responsif (390/768/1440)
 
-Di bawah 768 px, nama dan badge berada di baris pertama. Nilai berikutnya berlabel “Nomor:”, “Nama akun:”, “Terakhir tersambung:” dan “Gagal kirim 24 jam:”. Aksi rata kanan. Mulai 768 px tampil kepala tabel. Tinggi aksi baris 44 px di ponsel dan 32 px mulai 768 px.
+Pada tabel nomor WhatsApp di bawah 768 px, nama dan badge berada di baris pertama. Nilai berikutnya berlabel “Nomor:”, “Nama akun:”, “Terakhir tersambung:” dan “Gagal kirim 24 jam:”. Aksi rata kanan. Mulai 768 px tampil kepala tabel. Tinggi aksi baris 44 px di ponsel dan 32 px mulai 768 px.
 
 Seperti pada tabel Pengguna dan Kondisi gigi, judul kolom dan isi sel dapat membungkus di antara kata pada semua lebar. Ini termasuk catatan “(memakai nomor utama)” di kolom Status. Jarak kepala dan sel mengikuti [varian tabel `viewport` saat sidebar muncul](../../design/04-components/03-tables-lists.md#tabel-dan-bingkai-gulir). Semua tombol baris terlihat tanpa menggeser tabel bila nama cabang muat atau dapat membungkus di antara kata. Di bawah 1440 px, bila satu kata dalam nama cabang lebih lebar dari kolom, pengguna mungkin perlu menggeser tabel di dalam bingkai untuk melihat aksi. Kata tersebut tetap utuh. Mulai 1280 px, tombol aksi dan menu titik tiga tampil sebaris. Di bawah 1280 px, menu titik tiga dapat turun ke bawah tombol.
 
 Gambar QR berukuran 256 px dengan ruang putih 16 px di luar gambar. Dialog dapat digulir secara vertikal. Halaman tidak bergulir mendatar pada 390, 768 dan 1440 px. [Test Browser](tests.md) §2 memeriksa fokus, ukuran dan kontras.
 
-Antrean pesan mengikuti [pola tabel responsif](../../design/04-components/03-tables-lists.md).
+Pada Antrean pesan WhatsApp di bawah 768 px, nama pasien dan badge tampil paling atas. Rincian lain berlabel, diikuti aksi rata kanan. Mulai 768 px, jadwal dan percobaan berada di kolom tersendiri dan angka sejajar dengan `tabular-nums`. Tombol aksi baris `outline` ukuran `sm` mengikuti target sentuh [pola tabel responsif](../../design/04-components/03-tables-lists.md#aksi-baris). Pemeriksaan Browser mencakup 390, 768, 1024 dan 1440 px, termasuk fokus pada baris dan dialog.
 
 ## Keputusan & alasan
 
 - D-890 — User menghapus kartu Sehat/Bermasalah pada 19 Des 2026. Status dan kegagalan tampil per nomor. Pengiriman OTP tetap khusus Superadmin. Perubahan props dijelaskan di [spec.md](spec.md) §7.
 - D-891 — User memilih jalur menu yang sama bagi kedua peran. Rincian di [sidebar](../../design/03-layout-navigation-sidebar.md).
-- D-892 — “Lihat antrean” menunggu PK-44.11 agar tombol mempunyai halaman tujuan.
+- D-892 — “Lihat antrean” hadir bersama halaman tujuan Antrean pesan WhatsApp agar tautannya langsung bisa dipakai.
 - D-893 — Satu aksi terlihat per baris, sisanya di menu sesuai pola tabel. Aksi yang memutus sesi meminta konfirmasi.
 - D-894 — Dialog mengikuti rute QR per sesi agar Muat ulang tetap memeriksa sesi yang dipilih, tanpa polling.
 - D-895 — Teks petugas di §4–5 menyebut objek dan akibat tindakan. Label “Scan QR” mengikuti keputusan user 19 Des 2026.
 - D-896 — Aksi per sesi menggantikan jalur lama. Rincian di [spec.md](spec.md) §7.
 - D-897 — Empat nada badge mengikuti [peta status](../../design/04-components/02-cards-alerts-badges.md) §8. Nilai kosong dibedakan dari nol dan cabang tanpa sesi menyebut pemakaian nomor utama.
 - D-898 — Pada 20 Des 2026, orchestrator memilih pola tabel Pengguna dan Kondisi gigi untuk mempertahankan tujuh kolom. Judul dan isi sel boleh membungkus di semua lebar. Aksi sebaris mulai 1280 px dan menu boleh turun di bawah lebar itu. Saat semua teks dipaksa satu baris, tujuh kolom tidak muat di layar laptop 1024–1416 px sehingga tombol terdorong keluar bingkai (peninjau 3, R-1 dan R-2). Jarak sel tetap mengikuti jarak tablet hingga 1279 px karena lebar bingkai pada 1024 px sama dengan pada 768 px (sekitar 686 px) dan jarak 12 px menambah sekitar 52 px sehingga tombol keluar dari bingkai. Pada 20 Des 2026, orchestrator menerima kemungkinan gulir di dalam bingkai di bawah 1440 px untuk nama dengan kata yang melebihi lebar kolom karena `wrap-anywhere` memenggal “Bukittinggi” pada 768 px. Pilihan ini selaras dengan D-270 di [Data Table](../../design/04-components/04-data-table.md#keputusan--alasan).
+- D-907 — Susunan dua kartu dan Data Table memakai pola halaman WhatsApp agar petugas membaca status, percobaan, tujuan, dan akibat aksi di tempat yang sudah dikenal.
+- D-909 — Muat ulang dilakukan secara manual. Hitung mundur memakai waktu pemeriksaan server dan selang waktu peramban agar selisih jam perangkat tidak berpengaruh.
+- D-911 — Data yang ada tetap terlihat saat penyegaran. Alert hanya menggantikan blok menunggu yang gagal dimuat, karena daftar gagal dibaca terpisah dari database aplikasi.
+- D-912 — Teks jadwal membedakan pesan yang sedang diproses, pengirim yang belum tersambung, hitung mundur dan giliran yang sudah tiba.
+- D-913 — Kirim sekarang langsung memajukan pesan yang sudah antre. Kirim ulang meminta konfirmasi karena membuat pesan baru. Dialog menyebut nomor penerima yang tersimpan saat ini karena nomor lama di tabel hanya mencatat pengiriman sebelumnya.
