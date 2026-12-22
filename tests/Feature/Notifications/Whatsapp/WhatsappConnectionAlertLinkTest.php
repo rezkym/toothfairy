@@ -13,13 +13,13 @@ use Illuminate\Support\Facades\Http;
 beforeEach(function () {
     $this->withoutVite();
     $this->travelTo(Carbon::parse('2026-12-21 03:02:00', 'UTC'));
-    $this->branch = Branch::factory()->create(['id' => 3, 'name' => 'Cabang Padang', 'timezone' => 'Asia/Jakarta']);
+    $this->branch = Branch::factory()->create(['name' => 'Cabang Padang', 'timezone' => 'Asia/Jakarta']);
     $this->admin = User::factory()->withCurrentConsent()->adminOf($this->branch)->create();
     $this->super = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
     $this->headers = ['X-Inertia' => 'true', 'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(Request::create('/settings/profile')), 'X-Inertia-Partial-Component' => 'settings/profile', 'X-Inertia-Partial-Data' => 'notifications'];
     config(['services.whatsapp.url' => 'http://whatsapp.test:3001', 'services.whatsapp.secret' => str_repeat('ab', 32)]);
     Http::preventStrayRequests();
-    Http::fake(['http://whatsapp.test:3001/internal/sessions' => whatsappSessionsResponse([['key' => 'branch:3', 'connection' => 'connected', 'account' => null, 'last_connected_at' => null]])]);
+    Http::fake(['http://whatsapp.test:3001/internal/sessions' => whatsappSessionsResponse([['key' => 'branch:'.$this->branch->id, 'connection' => 'connected', 'account' => null, 'last_connected_at' => null]])]);
     foreach ([$this->super, $this->admin] as $user) {
         $user->notify(new WhatsappConnectionProblem($this->branch, Carbon::now()->toImmutable()));
         $user->notify(new WhatsappConnectionRestored($this->branch));
