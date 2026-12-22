@@ -3,7 +3,6 @@
 namespace App\Actions\Admin;
 
 use App\Enums\WhatsappDeliveryState;
-use App\Enums\WhatsappMessageKind;
 use App\Models\AppointmentWhatsappMessage;
 use App\Models\User;
 use App\Models\WhatsappDeliveryAttempt;
@@ -15,20 +14,10 @@ class ListFailedWhatsappMessages
 {
     public function __construct(private readonly ResendAppointmentWhatsapp $resend) {}
 
-    /** @return Builder<WhatsappDeliveryAttempt> */
-    public static function failedAttempts(): Builder
-    {
-        return WhatsappDeliveryAttempt::query()->where('kind', WhatsappMessageKind::Notification)
-            ->whereIn('delivery_state', [WhatsappDeliveryState::Failed, WhatsappDeliveryState::ConnectionDisconnected])
-            ->whereNotExists(WhatsappDeliveryAttempt::query()->from('whatsapp_delivery_attempts as accepted')
-                ->select('id')->whereColumn('accepted.request_id', 'whatsapp_delivery_attempts.request_id')
-                ->where('accepted.delivery_state', WhatsappDeliveryState::AcceptedByClient));
-    }
-
     /** @return LengthAwarePaginator<int,AppointmentWhatsappMessage> */
     public function handle(User $user, bool $isSuperadmin, int $perPage = ListPagination::PER_PAGE): LengthAwarePaginator
     {
-        $latest = self::failedAttempts()->select('id')->whereColumn('request_id', 'appointment_whatsapp_messages.request_id')
+        $latest = WhatsappDeliveryAttempt::query()->failedFinalNotifications()->select('id')->whereColumn('request_id', 'appointment_whatsapp_messages.request_id')
             ->latest()->orderByDesc('id')->limit(1);
         $newer = AppointmentWhatsappMessage::query()->from('appointment_whatsapp_messages as newer')->select('newer.id')
             ->whereColumn('newer.appointment_id', 'appointment_whatsapp_messages.appointment_id')

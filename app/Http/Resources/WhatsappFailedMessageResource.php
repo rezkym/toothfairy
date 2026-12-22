@@ -26,7 +26,7 @@ class WhatsappFailedMessageResource extends JsonResource
             'attempt' => $this->resource->getAttribute('attempt_number'),
             'failed_at' => $this->resource->getAttribute('failed_at')->toISOString(),
             'can_resend' => $blocked === null,
-            'resend_blocked_reason' => $blocked === null ? null : __('whatsapp.resend_blocked.'.$blocked),
+            'resend_blocked_reason' => $blocked === null ? null : __('whatsapp.resend_blocked.'.$blocked->value),
         ];
     }
 }

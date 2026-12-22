@@ -6,6 +6,7 @@ use App\Actions\Admin\ListFailedWhatsappMessages;
 use App\Actions\Admin\ListWhatsappQueue;
 use App\Actions\Admin\ResendAppointmentWhatsapp;
 use App\Actions\Admin\SendWhatsappMessageNow;
+use App\Enums\WhatsappSendNowResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ManageWhatsappMessageRequest;
 use App\Http\Requests\Admin\ShowWhatsappQueueRequest;
@@ -45,17 +46,19 @@ class WhatsappQueueController extends Controller
     {
         $result = $action->handle($request->user(), $message);
         $type = match ($result) {
-            'success' => 'success','failed' => 'error',default => 'warning'
+            WhatsappSendNowResult::Success => 'success',
+            WhatsappSendNowResult::Failed => 'error',
+            default => 'warning',
         };
 
-        return $this->toast($message, $type, 'whatsapp.send_now.'.$result);
+        return $this->toast($message, $type, 'whatsapp.send_now.'.$result->value);
     }
 
     public function resend(ManageWhatsappMessageRequest $request, AppointmentWhatsappMessage $message, ResendAppointmentWhatsapp $action): RedirectResponse
     {
         $blocked = $action->handle($request->user(), $message);
 
-        return $this->toast($message, $blocked === null ? 'success' : 'warning', 'whatsapp.resend.'.($blocked ?? 'success'));
+        return $this->toast($message, $blocked === null ? 'success' : 'warning', 'whatsapp.resend.'.($blocked->value ?? 'success'));
     }
 
     private function toast(AppointmentWhatsappMessage $message, string $type, string $key): RedirectResponse
