@@ -401,9 +401,14 @@ function waqNotSentRows(object $test): void
 }
 
 // Alasan tampil dua kali di DOM (catatan di bawah badge mulai md, baris rincian di ponsel); assertSeeIn menolak teks ganda.
-function waqTableHas(string $text): string
+// Membuktikan di lebar yang sedang dibuka: kedua salinan ada, dan tepat satu terlihat (salinan `display:none` tidak ikut dihitung).
+function waqReasonVisibleOnce(string $text): string
 {
-    return '() => document.querySelector(\'[data-test="whatsapp-failed-table"]\').textContent.includes('.json_encode($text).')';
+    return '() => {
+        const copies = [...document.querySelectorAll(\'[data-test="whatsapp-failed-table"] tbody tr *\')]
+            .filter(el => el.children.length === 0 && el.textContent.trim() === '.json_encode($text).');
+        return copies.length === 2 && copies.filter(el => el.getClientRects().length > 0).length === 1;
+    }';
 }
 
 const WAQ_NOT_SENT_LAYOUT = <<<'JS'
@@ -429,8 +434,8 @@ it('D-969, D-972: baris "Tidak dikirim" menampilkan alasan, "Alasan:" hanya di p
     foreach ([390, 768, 1024, 1440] as $width) {
         $page->resize($width, 900)->refresh()
             ->assertPresent(WAQ_FAILED_TABLE)
-            ->assertScript(waqTableHas(WAQ_REASON_SAME), true)
-            ->assertScript(waqTableHas(WAQ_REASON_PHONE), true)
+            ->assertScript(waqReasonVisibleOnce(WAQ_REASON_SAME), true)
+            ->assertScript(waqReasonVisibleOnce(WAQ_REASON_PHONE), true)
             ->assertScript('document.fonts.status', 'loaded')
             ->assertNoJavaScriptErrors();
 
@@ -461,7 +466,7 @@ it('D-969: keyboard melewati baris "Tidak dikirim" tanpa berhenti di "—" dan b
     waqNotSentRows($this);
     $page = visit('/admin/whatsapp/queue')->resize(1440, 900)->refresh()
         ->assertPresent(WAQ_FAILED_TABLE)
-        ->assertScript(waqTableHas(WAQ_REASON_SAME), true);
+        ->assertScript(waqReasonVisibleOnce(WAQ_REASON_SAME), true);
     tabUntilFocused($page, 'whatsapp-resend-'.WAQ_NOT_SENT_PHONE);
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 
@@ -512,7 +517,7 @@ it('D-973: di 390 px baris "Tidak dikirim" menjaga nama dan nomor satu baris dan
     waqNotSentRows($this);
     $page = visit('/admin/whatsapp/queue')->resize(390, 900)->refresh()
         ->assertPresent(WAQ_FAILED_TABLE)
-        ->assertScript(waqTableHas(WAQ_REASON_SAME), true)
+        ->assertScript(waqReasonVisibleOnce(WAQ_REASON_SAME), true)
         ->assertScript('document.fonts.status', 'loaded')
         ->assertNoJavaScriptErrors();
 

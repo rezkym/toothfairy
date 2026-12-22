@@ -5,6 +5,7 @@ use App\Enums\AppointmentWhatsappType;
 use App\Models\AppointmentWhatsappMessage as Link;
 use App\Models\User;
 use App\Support\AppointmentWhatsappValidity;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Tests\Feature\Notifications\Whatsapp\WhatsappScenario;
 use Tests\Support\ResendDelay;
@@ -23,17 +24,18 @@ beforeEach(function () {
     $this->admin = User::factory()->withCurrentConsent()->adminOf($this->scenario->branch)->create(['name' => 'Rina']);
 });
 
-/** Jawaban aturan bersama untuk satu kaitan menurut keadaan database saat ini: `null` = masih berlaku. */
-function avReason(Link $link, bool $outcomeFollowsSchedule, ?string $queuedPhone = null): ?string
+/** Jawaban aturan bersama untuk satu kaitan menurut keadaan database saat ini: `null` = masih berlaku. Satu jam (`$now`) untuk seluruh keputusan. */
+function avReason(Link $link, bool $outcomeFollowsSchedule, ?string $queuedPhone = null, ?CarbonImmutable $now = null): ?string
 {
+    $now ??= now('UTC');
     $link = Link::query()->with(['appointment.session', 'appointment.patient.accountUser'])->findOrFail($link->id);
     $validity = app(AppointmentWhatsappValidity::class);
 
     return $validity->reason(
         $link,
         $validity->isSuperseded($link),
-        $validity->isDelayCurrent($link, $link->appointment->session),
-        now('UTC'),
+        $validity->isDelayCurrent($link, $link->appointment->session, $now),
+        $now,
         outcomeFollowsSchedule: $outcomeFollowsSchedule,
         queuedPhone: $queuedPhone,
     )?->value;
@@ -206,6 +208,19 @@ describe('JADWAL MUNDUR', function () {
 
         expect(avReason($link, false, WhatsappScenario::MEMBER_PHONE))->toBe('appointment_changed')->and(avReason($link, true))->toBe('appointment_changed');
     });
+});
+
+describe('satu jam untuk satu keputusan', function () {
+    it('D-965: jam yang diberikan ke aturan menentukan delay_changed, bukan jam server', function (string $serverClock, string $givenClock, ?string $expected) {
+        $s = $this->scenario;
+        $link = avDelayLink($s, $this->admin);
+        $this->travelTo(Carbon::parse($serverClock, 'UTC'));
+
+        expect(avReason($link, false, WhatsappScenario::MEMBER_PHONE, CarbonImmutable::parse($givenClock, 'UTC')))->toBe($expected);
+    })->with([
+        'jam server di hari sesi, jam yang diberikan hari berikutnya' => ['2026-12-28 02:30:00', '2026-12-29 02:30:00', 'delay_changed'],
+        'jam server hari berikutnya, jam yang diberikan di hari sesi' => ['2026-12-29 02:30:00', '2026-12-28 02:30:00', null],
+    ]);
 });
 
 describe('nomor tujuan', function () {
