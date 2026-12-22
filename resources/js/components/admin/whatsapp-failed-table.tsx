@@ -1,9 +1,10 @@
 import { createContext, useContext, useState } from 'react';
 import {
+    COLUMN_PADDING,
     WhatsappMessageValue,
     whatsappMessageColumns,
-} from '@/components/admin/whatsapp-queue-table';
-import type { WhatsappMessageRow } from '@/components/admin/whatsapp-queue-table';
+} from '@/components/admin/whatsapp-message-columns';
+import type { WhatsappMessageRow } from '@/components/admin/whatsapp-message-columns';
 import { WhatsappResendDialog } from '@/components/admin/whatsapp-resend-dialog';
 import { DataTable } from '@/components/data-table/data-table';
 import { createDataTableColumnHelper } from '@/components/data-table/data-table-features';
@@ -82,16 +83,16 @@ const columns = column.columns([
             />
         ),
         meta: {
-            head: 'text-right lg:px-2 xl:px-3',
-            cell: 'col-span-full row-start-5 tabular-nums md:text-right lg:px-2 xl:px-3',
+            head: `${COLUMN_PADDING} text-right`,
+            cell: `${COLUMN_PADDING} col-span-full row-start-5 tabular-nums md:text-right`,
         },
     }),
     column.accessor('failed_at', {
         header: 'Gagal pada',
         cell: ({ row }) => <FailedTime iso={row.original.failed_at} />,
         meta: {
-            head: 'lg:px-2 xl:px-3',
-            cell: 'col-span-full row-start-6 tabular-nums lg:px-2 xl:px-3',
+            head: COLUMN_PADDING,
+            cell: `${COLUMN_PADDING} col-span-full row-start-6 tabular-nums`,
         },
     }),
     column.display({
