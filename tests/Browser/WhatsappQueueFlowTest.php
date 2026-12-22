@@ -400,6 +400,12 @@ function waqNotSentRows(object $test): void
     waqNotSentMessage($test, WAQ_NOT_SENT_PHONE, 'Joko Widodo', 'approved', 'registered', 'recipient_changed');
 }
 
+// Alasan tampil dua kali di DOM (catatan di bawah badge mulai md, baris rincian di ponsel); assertSeeIn menolak teks ganda.
+function waqTableHas(string $text): string
+{
+    return '() => document.querySelector(\'[data-test="whatsapp-failed-table"]\').textContent.includes('.json_encode($text).')';
+}
+
 const WAQ_NOT_SENT_LAYOUT = <<<'JS'
 () => {
     const table = document.querySelector('[data-test="whatsapp-failed-table"]');
@@ -423,8 +429,8 @@ it('D-969, D-972: baris "Tidak dikirim" menampilkan alasan, "Alasan:" hanya di p
     foreach ([390, 768, 1024, 1440] as $width) {
         $page->resize($width, 900)->refresh()
             ->assertPresent(WAQ_FAILED_TABLE)
-            ->assertSeeIn(WAQ_FAILED_TABLE, WAQ_REASON_SAME)
-            ->assertSeeIn(WAQ_FAILED_TABLE, WAQ_REASON_PHONE)
+            ->assertScript(waqTableHas(WAQ_REASON_SAME), true)
+            ->assertScript(waqTableHas(WAQ_REASON_PHONE), true)
             ->assertScript('document.fonts.status', 'loaded')
             ->assertNoJavaScriptErrors();
 
@@ -455,7 +461,7 @@ it('D-969: keyboard melewati baris "Tidak dikirim" tanpa berhenti di "—" dan b
     waqNotSentRows($this);
     $page = visit('/admin/whatsapp/queue')->resize(1440, 900)->refresh()
         ->assertPresent(WAQ_FAILED_TABLE)
-        ->assertSeeIn(WAQ_FAILED_TABLE, WAQ_REASON_SAME);
+        ->assertScript(waqTableHas(WAQ_REASON_SAME), true);
     tabUntilFocused($page, 'whatsapp-resend-'.WAQ_NOT_SENT_PHONE);
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 
@@ -506,7 +512,7 @@ it('D-973: di 390 px baris "Tidak dikirim" menjaga nama dan nomor satu baris dan
     waqNotSentRows($this);
     $page = visit('/admin/whatsapp/queue')->resize(390, 900)->refresh()
         ->assertPresent(WAQ_FAILED_TABLE)
-        ->assertSeeIn(WAQ_FAILED_TABLE, WAQ_REASON_SAME)
+        ->assertScript(waqTableHas(WAQ_REASON_SAME), true)
         ->assertScript('document.fonts.status', 'loaded')
         ->assertNoJavaScriptErrors();
 
