@@ -46,14 +46,7 @@ it('D-907: judul, pengiriman gagal berzona, percobaan terakhir dan paginator', (
         within(table)
             .getAllByRole('columnheader')
             .map((head) => head.textContent),
-    ).toEqual([
-        'Jenis',
-        'Penerima',
-        'Cabang',
-        'Status',
-        'Gagal pada',
-        'Aksi',
-    ]);
+    ).toEqual(['Jenis', 'Penerima', 'Cabang', 'Status', 'Gagal pada', 'Aksi']);
     expect(within(table).getByText('Gagal').dataset.tone).toBe('danger');
     expect(within(table).getByText('ke-3')).toBeTruthy();
     expect(within(table).getByText('10 Nov 2036, 16.55 WIB')).toBeTruthy();
@@ -88,7 +81,7 @@ it('D-913: alasan blokir dari server mengisi kolom aksi tanpa tombol Kirim ulang
     ]);
     const action = within(within(table).getAllByRole('row')[1]).getAllByRole(
         'cell',
-    )[7];
+    )[5];
     expect(action.textContent).toBe('Pendaftaran sudah berubah');
     expect(within(action).queryByRole('button')).toBeNull();
 });

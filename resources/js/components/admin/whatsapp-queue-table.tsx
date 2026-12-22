@@ -48,24 +48,7 @@ const columns = column.columns([
         cell: ({ row }) => <ScheduleCell row={row.original} />,
         meta: {
             head: COLUMN_PADDING,
-            cell: `${COLUMN_PADDING} col-span-full row-start-5 tabular-nums`,
-        },
-    }),
-    column.accessor('attempt', {
-        header: 'Percobaan',
-        cell: ({ row }) => {
-            const { attempt, state } = row.original;
-            const number = state === 'queued' ? attempt + 1 : attempt;
-            return (
-                <WhatsappMessageValue
-                    label="Percobaan:"
-                    value={`ke-${number}`}
-                />
-            );
-        },
-        meta: {
-            head: `${COLUMN_PADDING} text-right`,
-            cell: `${COLUMN_PADDING} col-span-full row-start-6 tabular-nums md:text-right`,
+            cell: `${COLUMN_PADDING} col-span-full row-start-4 tabular-nums`,
         },
     }),
     column.display({
@@ -84,7 +67,8 @@ const columns = column.columns([
         },
         meta: {
             hideHeader: true,
-            cell: 'col-span-full row-start-7 text-right',
+            head: COLUMN_PADDING,
+            cell: `${COLUMN_PADDING} col-span-full row-start-5 text-right`,
         },
     }),
 ]);

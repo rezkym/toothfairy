@@ -74,25 +74,12 @@ function ResendCell({ row }: { row: WhatsappFailedMessage }) {
 const column = createDataTableColumnHelper<WhatsappFailedMessage>();
 const columns = column.columns([
     ...whatsappMessageColumns<WhatsappFailedMessage>(),
-    column.accessor('attempt', {
-        header: 'Percobaan',
-        cell: ({ row }) => (
-            <WhatsappMessageValue
-                label="Percobaan:"
-                value={`ke-${row.original.attempt}`}
-            />
-        ),
-        meta: {
-            head: `${COLUMN_PADDING} text-right`,
-            cell: `${COLUMN_PADDING} col-span-full row-start-5 tabular-nums md:text-right`,
-        },
-    }),
     column.accessor('failed_at', {
         header: 'Gagal pada',
         cell: ({ row }) => <FailedTime iso={row.original.failed_at} />,
         meta: {
             head: COLUMN_PADDING,
-            cell: `${COLUMN_PADDING} col-span-full row-start-6 tabular-nums`,
+            cell: `${COLUMN_PADDING} col-span-full row-start-4 tabular-nums`,
         },
     }),
     column.display({
@@ -101,7 +88,8 @@ const columns = column.columns([
         cell: ({ row }) => <ResendCell row={row.original} />,
         meta: {
             hideHeader: true,
-            cell: 'col-span-full row-start-7 text-right',
+            head: COLUMN_PADDING,
+            cell: `${COLUMN_PADDING} col-span-full row-start-5 text-right`,
         },
     }),
 ]);
