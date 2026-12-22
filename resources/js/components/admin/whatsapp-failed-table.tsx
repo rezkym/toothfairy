@@ -28,13 +28,23 @@ export type WhatsappFailedMessage = WhatsappMessageRow & {
 
 const ClinicTimezone = createContext('');
 
-function FailedTime({ iso }: { iso: string }) {
+function FailedTime({ row }: { row: WhatsappFailedMessage }) {
     const clinicTimezone = useContext(ClinicTimezone);
     return (
-        <WhatsappMessageValue
-            label="Gagal pada:"
-            value={formatDateTimeWithZone(iso, clinicTimezone)}
-        />
+        <>
+            <WhatsappMessageValue
+                label="Gagal pada:"
+                value={formatDateTimeWithZone(row.failed_at, clinicTimezone)}
+            />
+            {row.not_sent_reason && (
+                <p className="md:hidden">
+                    <WhatsappMessageValue
+                        label="Alasan:"
+                        value={row.not_sent_reason}
+                    />
+                </p>
+            )}
+        </>
     );
 }
 
@@ -77,7 +87,7 @@ const columns = column.columns([
     ...whatsappMessageColumns<WhatsappFailedMessage>(),
     column.accessor('failed_at', {
         header: 'Gagal pada',
-        cell: ({ row }) => <FailedTime iso={row.original.failed_at} />,
+        cell: ({ row }) => <FailedTime row={row.original} />,
         meta: {
             head: COLUMN_PADDING,
             cell: `${COLUMN_PADDING} col-span-full row-start-4 tabular-nums`,

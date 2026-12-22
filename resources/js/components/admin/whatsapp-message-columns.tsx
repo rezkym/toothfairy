@@ -58,13 +58,13 @@ function attemptNumber({ state, attempt }: WhatsappMessageRow): number {
 }
 
 // Pesan yang ditutup karena jawaban "tidak boleh" bukan kegagalan kirim: badge netral dan alasan menggantikan percobaan (D-969, D-972).
+// Di ponsel alasan tampil sebagai baris rincian di sel "Gagal pada" agar nama dan nomor tetap satu baris (D-973).
 function StateCell({ row }: { row: WhatsappMessageRow }) {
     if (row.not_sent_reason) {
         return (
             <>
                 <Badge tone="neutral">{row.state_label}</Badge>
-                <p className="text-xs text-muted-foreground">
-                    <span className="md:hidden">Alasan: </span>
+                <p className="text-xs text-muted-foreground max-md:hidden">
                     {row.not_sent_reason}
                 </p>
             </>
