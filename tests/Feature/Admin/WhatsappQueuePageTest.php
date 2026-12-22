@@ -1,14 +1,17 @@
 <?php
 
+use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\AppointmentWhatsappMessage;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\User;
 use App\Models\WhatsappDeliveryAttempt;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Feature\Notifications\Whatsapp\WhatsappScenario;
+use Tests\Support\ResendDelay;
 
 beforeEach(function () {
     $this->travelTo(Carbon::parse('2036-11-10 10:00:00 UTC'));
@@ -185,4 +188,59 @@ it('D-936: menampilkan label Jadwal mundur pada baris menunggu dan gagal', funct
             ->has('failed.data', 1)
             ->where('failed.data.0.request_id', $failed->request_id)
             ->where('failed.data.0.kind_label', 'Jadwal mundur'));
+});
+
+it('menilai pesan gagal per kelompok dan riwayat', function (string $type, ?string $next, ?string $blocked) {
+    wqpFake();
+    $s = $this->scenario;
+    $s->session->update(['ends_at' => '2036-11-10 05:00']);
+    $history = ResendDelay::save($s, $this->admin);
+    $link = ResendDelay::failed($s, $history, $type);
+    if ($next === 'change' || $next === 'new') {
+        $history = ResendDelay::save($s, $this->admin, 60);
+        if ($next === 'new') {
+            ResendDelay::failed($s, $history, 'session_delayed', 60);
+        }
+    } elseif ($next !== null) {
+        ResendDelay::failed($s, $history, $next);
+    }
+    $row = $next === null || $next === 'change' ? 'failed.data.0' : 'failed.data.1';
+    $this->actingAs($this->actor)->get(route('admin.whatsapp.queue'))->assertInertia(fn (Assert $page) => $page
+        ->where($row.'.request_id', $link->request_id)->where($row.'.kind_label', $type === 'approved' ? 'Disetujui' : 'Jadwal mundur')
+        ->where($row.'.can_resend', $blocked === null)->where($row.'.resend_blocked_reason', $blocked));
+})->with([
+    ['session_delayed', null, null], ['session_delayed', 'change', 'Jadwal mundur sudah berubah'],
+    ['session_delayed', 'approved', null], ['approved', 'session_delayed', null],
+    ['session_delayed', 'new', 'Sudah ada pesan yang lebih baru'], ['approved', 'no_show', 'Sudah ada pesan yang lebih baru'],
+    ['session_delayed', 'session_delayed', 'Sudah ada pesan yang lebih baru'],
+]);
+
+it('menjaga jumlah query daftar gagal untuk satu dan sepuluh sesi mundur', function () {
+    wqpFake();
+    $this->actingAs($this->actor);
+    $s = $this->scenario;
+    $add = function (int $index) use ($s) {
+        $session = AppointmentSession::factory()->create(['branch_id' => $s->branch->id, 'doctor_id' => $s->doctor->id, 'starts_at' => Carbon::parse('2036-11-10 00:00 UTC')->addHours($index), 'ends_at' => Carbon::parse('2036-11-10 01:00 UTC')->addHours($index)]);
+        $appointment = Appointment::factory()->registered()->create(['patient_id' => $s->patient->id, 'appointment_session_id' => $session->id]);
+        $row = new WhatsappScenario($s->branch, $s->doctor, $s->assistant, $session, $s->account, $s->patient, $appointment);
+        ResendDelay::failed($row, ResendDelay::save($row, $this->admin));
+    };
+    $measure = function (int $count) {
+        $url = route('admin.whatsapp.queue');
+        $this->get($url)->assertOk();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $response = $this->get($url)->assertOk();
+        $queries = count(DB::getQueryLog());
+        DB::disableQueryLog();
+        $response->assertInertia(fn (Assert $page) => $page->has('failed.data', $count)->where('failed.data.0.can_resend', true));
+
+        return $queries;
+    };
+    $add(3);
+    $one = $measure(1);
+    foreach (range(4, 12) as $i) {
+        $add($i);
+    }
+    expect($measure(10))->toBe($one);
 });
