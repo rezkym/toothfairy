@@ -146,10 +146,11 @@ Satu atau dua kalimat per domain. Aturan, status, dan kebutuhan lengkap ada di `
 - **Pemberitahuan perubahan pendaftaran lewat WhatsApp:** saat pendaftaran disetujui, ditolak, dipindah, dibatalkan (oleh petugas, otomatis oleh sistem, atau karena sesi dibatalkan), dan Tidak Hadir. Petugas melihat pop-up konfirmasi "Kirim"; pembatalan otomatis oleh sistem dikirim otomatis. Isi pesan memuat data jadwal dan alasan petugas, tanpa data klinis. Gagal kirim tidak membatalkan perubahan; petugas diberi peringatan. Notifikasi website tetap ada sebagai cadangan. [domains/09-notifications/spec.md](domains/09-notifications/spec.md) §4.4–§4.10.
 - **Penerima:** pasien tanpa akun ke nomornya sendiri; anggota keluarga bernomor HP sendiri (kolom opsional) ke anggota dan akun induk, nomor yang sama dikirimi sekali. [domains/01-auth-account/spec.md](domains/01-auth-account/spec.md) §4.
 - **Kontak dalam pesan pemberitahuan:** Pengaturan baru "Nomor bantuan klinik" dan kolom opsional "Nomor kontak cabang" dipakai di pesan. [domains/01-auth-account/spec.md](domains/01-auth-account/spec.md), [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md).
+- **Antrean pesan WhatsApp:** Petugas melihat pesan WhatsApp yang menunggu dikirim beserta hitung mundurnya, bisa menekan Kirim sekarang, dan bisa mengirim ulang pemberitahuan yang gagal (ditolak bila pendaftarannya sudah berubah). [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md).
 
 **Disetujui, belum diterapkan di kode** (rincian teknis tidak di sini):
 
-- **Pemantauan:** lonceng otomatis saat sambungan bermasalah cukup lama dan saat pulih (batasnya di pemilik); halaman "Antrean pesan WhatsApp" (hitung mundur, Kirim sekarang, Kirim ulang); masa simpan catatan pengiriman diatur seperti masa simpan audit. [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md), [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md).
+- **Pemantauan:** lonceng otomatis saat sambungan bermasalah cukup lama dan saat pulih (batasnya di pemilik); masa simpan catatan pengiriman diatur seperti masa simpan audit. [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md), [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md).
 - **Tidak ada** panduan darurat bila nomor diblokir dan tidak ada daftar nomor yang diizinkan di laptop; risiko akun tidak resmi diterima ([04-security-privacy.md](04-security-privacy.md#privasi-whatsapp)).
 
 ### Disetujui, belum diterapkan di kode
