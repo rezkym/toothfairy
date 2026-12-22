@@ -9,6 +9,7 @@ use App\Models\WhatsappDeliveryAttempt;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Feature\Notifications\Whatsapp\WhatsappScenario;
 use Tests\Support\ResendDelay;
@@ -214,6 +215,31 @@ it('menilai pesan gagal per kelompok dan riwayat', function (string $type, ?stri
     ['session_delayed', 'new', 'Sudah ada pesan yang lebih baru'], ['approved', 'no_show', 'Sudah ada pesan yang lebih baru'],
     ['session_delayed', 'session_delayed', 'Sudah ada pesan yang lebih baru'],
 ]);
+
+it('menutup hanya tombol kelompok yang sudah dikirim ulang', function (bool $delayFirst) {
+    wqpFake();
+    Queue::fake();
+    $s = $this->scenario;
+    $s->session->update(['ends_at' => '2036-11-10 05:00']);
+    $history = ResendDelay::save($s, $this->admin);
+    $approved = ResendDelay::failed($s, $history, 'approved');
+    $delay = ResendDelay::failed($s, $history);
+    $this->actingAs($this->admin);
+    $rows = $delayFirst ? [0 => $delay, 1 => $approved] : [1 => $approved, 0 => $delay];
+    $sent = [];
+    foreach ($rows as $index => $link) {
+        $this->post(route('admin.whatsapp.queue.resend', $link->request_id))->assertRedirect();
+        $sent[] = $index;
+        $this->get(route('admin.whatsapp.queue'))->assertInertia(function (Assert $page) use ($rows, $sent) {
+            foreach ($rows as $row => $failed) {
+                $blocked = in_array($row, $sent, true);
+                $page->where("failed.data.$row.request_id", $failed->request_id)
+                    ->where("failed.data.$row.can_resend", ! $blocked)
+                    ->where("failed.data.$row.resend_blocked_reason", $blocked ? 'Sudah ada pesan yang lebih baru' : null);
+            }
+        });
+    }
+})->with([true, false]);
 
 it('menjaga jumlah query daftar gagal untuk satu dan sepuluh sesi mundur', function () {
     wqpFake();

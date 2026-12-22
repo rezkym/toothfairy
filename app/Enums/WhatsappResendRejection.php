@@ -8,4 +8,5 @@ enum WhatsappResendRejection: string
     case Superseded = 'superseded';
     case AppointmentChanged = 'appointment_changed';
     case RecipientMissing = 'recipient_missing';
+    case DelayChanged = 'delay_changed';
 }

@@ -27,7 +27,7 @@ set_exception_handler(function (Throwable $error): never {
     fwrite(STDERR, explode(' (Connection:', $error->getMessage())[0]);
     exit(1);
 });
-[, $dir,$side,$action,$first,$userId,$linkId,$history] = $argv;
+[, $dir, $side, $action, $first, $userId, $linkId, $history] = $argv;
 Carbon::setTestNow('2036-11-10 02:10:00 UTC');
 $actor = User::findOrFail($userId);
 Auth::guard('web')->setUser($actor);
@@ -44,7 +44,11 @@ function waitMarker(string $path, int $seconds): bool
     return is_file($path);
 }
 $other = 1 - (int) $side;
-DB::listen(function (QueryExecuted $query) use ($dir, $side, $other) {
+DB::listen(function (QueryExecuted $query) use ($dir, $side, $other, $action) {
+    // Panggil mengunci dokter lebih dulu. Urutan dengan Kirim ulang baru ditentukan oleh kunci sesi.
+    if ($action === 'call' && ! str_contains($query->sql, 'appointment_sessions')) {
+        return;
+    }
     if (! str_contains(strtolower($query->sql), 'for update') || is_file("$dir/lock$side")) {
         return;
     }
@@ -67,6 +71,6 @@ if ($action === 'resend') {
     match ($action) {
         'change' => app(SaveSessionDelay::class)->handle($session, ['minutes' => 60, 'reason' => SessionDelayReason::DoctorLate, 'note' => null, 'apply_to_following' => false], $actor),
         'check' => app(CheckInAppointment::class)->handle($appointment, $actor),
-        'call' => app(StartAppointmentService::class)->handle($appointment,$actor),
+        'call' => app(StartAppointmentService::class)->handle($appointment, $actor),
     };
 }

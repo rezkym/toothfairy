@@ -13,4 +13,12 @@ enum AppointmentWhatsappType: string
     case CancelledWithSession = 'cancelled_with_session';
     case NoShow = 'no_show';
     case SessionDelayed = 'session_delayed';
+
+    /** @return list<self> */
+    public function replacementGroup(): array
+    {
+        return $this === self::SessionDelayed
+            ? [self::SessionDelayed]
+            : array_filter(self::cases(), static fn (self $type): bool => $type !== self::SessionDelayed);
+    }
 }

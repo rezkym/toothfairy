@@ -307,6 +307,6 @@ describe('Kirim ulang jadwal mundur', function () {
         ($this->resend)($link)->assertSessionHas(SessionKey::FLASH_DATA.'.toast.type', 'warning');
         expect(Activity::where('log_name', 'whatsapp')->latest('id')->firstOrFail()->properties['error_code'])->toBe('superseded');
         expect(Link::count())->toBe(2);
-        Queue::assertPushed(SendAppointmentWhatsapp::class,$case === 'click' ? 1 : 0);
+        Queue::assertPushed(SendAppointmentWhatsapp::class, $case === 'click' ? 1 : 0);
     })->with(['old', 'click', 'new']);
 });

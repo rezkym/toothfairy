@@ -329,6 +329,8 @@ Seluruh aturan penerima pesan WhatsApp dimiliki [01-auth-account/spec.md](../01-
 
 ### 4.11 Pemberitahuan jadwal mundur
 
+Kirim ulang pesan jadwal mundur mengikuti [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §4.19.
+
 **Aturan yang disetujui.** Aturan jadwal mundur itu sendiri (siapa yang memasang, isian menit dan alasan, batas menit, hilang sendiri) dimiliki [03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md); tampilan di halaman antrean dan layar pasien dimiliki [05-queue/spec.md](../05-queue/spec.md) dan [04-booking/spec.md](../04-booking/spec.md). Tidak diulang di sini. Keadaan kode sekarang di akhir bagian ini.
 
 1. **Website:** tanda jadwal mundur muncul otomatis lewat polling yang ada ([02-architecture.md](../../02-architecture.md) §Polling) saat tanda dipasang, diubah, atau dihapus.
