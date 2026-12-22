@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: apa batas, aturan, status, dan istilah service WhatsApp serta pengiriman OTP dan pemberitahuan lewat WhatsApp. |
-| Sumber kebenaran | `whatsapp-service/src/`, `app/Integrations/`, `app/Actions/Otp/`, `config/services.php:33-40`, `config/clinic.php:34-50` |
+| Sumber kebenaran | `whatsapp-service/src/`, `app/Integrations/`, `app/Actions/Otp/`, `config/services.php:33-40`, `config/clinic.php:34-50`, `app/Actions/Whatsapp/CheckWhatsappConnections.php` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [backend.md](backend.md), [data.md](data.md), [ui.md](ui.md), [tests.md](tests.md), [01-auth-account/spec.md](../01-auth-account/spec.md), [09-notifications/spec.md](../09-notifications/spec.md), [11-admin-settings/spec.md](../11-admin-settings/spec.md), [10-reports-audit/spec.md](../10-reports-audit/spec.md), [02-architecture.md](../../02-architecture.md), [04-security-privacy.md](../../04-security-privacy.md), [09-open-items.md](../../09-open-items.md) |
 
