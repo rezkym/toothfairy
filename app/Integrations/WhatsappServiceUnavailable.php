@@ -28,6 +28,10 @@ final class WhatsappServiceUnavailable extends RuntimeException
 
     public const string DELETE_FAILED = 'delete_failed';
 
+    public const string MESSAGE_NOT_FOUND = 'message_not_found';
+
+    public const string MESSAGE_NOT_WAITING = 'message_not_waiting';
+
     private function __construct(
         public readonly string $errorCode,
         string $message,
@@ -69,6 +73,16 @@ final class WhatsappServiceUnavailable extends RuntimeException
     public static function queueUnavailable(): self
     {
         return new self(self::QUEUE_UNAVAILABLE, 'Antrean layanan WhatsApp tidak tersedia.');
+    }
+
+    public static function messageNotFound(): self
+    {
+        return new self(self::MESSAGE_NOT_FOUND, 'Pesan tidak ada di antrean layanan WhatsApp.');
+    }
+
+    public static function messageNotWaiting(): self
+    {
+        return new self(self::MESSAGE_NOT_WAITING, 'Pesan sedang dikirim atau sudah selesai.');
     }
 
     public static function unexpectedResponse(): self

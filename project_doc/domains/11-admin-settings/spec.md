@@ -135,8 +135,8 @@ Catatan ID: OPS-06 dihapus. Kasus uji TC-32 (Baileys disconnected) dan TC-53 (Su
 
 **4.B.4 Hak WhatsApp per nomor.**
 - Nomor utama (OTP): hanya Superadmin yang mengelola.
-- Nomor cabang: Admin cabang boleh melihat status, memindai QR, menyambung ulang, menghubungkan (cabang yang belum punya sesi), dan **menghapus sesi** untuk cabangnya, dan melihat antrean pemberitahuan cabangnya (antrean belum di kode); Superadmin untuk semua cabang. Hak ini khusus WhatsApp; hak Admin cabang lain dimiliki [02-access-organization](../02-access-organization/spec.md#43-admin-cabang).
-- [Hak per aksi](../12-whatsapp-service/spec.md) §2 berlaku untuk [tabel dan dialog sesi](../12-whatsapp-service/ui.md) §1–2. Antrean pesan menyusul pada PK-44.11.
+- Nomor cabang: Admin cabang boleh melihat status, memindai QR, menyambung ulang, menghubungkan (cabang yang belum punya sesi), dan **menghapus sesi** untuk cabangnya, dan melihat antrean pemberitahuan cabangnya (sisi server sudah di kode, [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §4.19); Superadmin untuk semua cabang. Hak ini khusus WhatsApp; hak Admin cabang lain dimiliki [02-access-organization](../02-access-organization/spec.md#43-admin-cabang).
+- [Hak per aksi](../12-whatsapp-service/spec.md) §2 berlaku untuk [tabel dan dialog sesi](../12-whatsapp-service/ui.md) §1–2. Antrean pesan: sisi server dan halaman `resources/js/pages/admin/whatsapp-queue.tsx` sudah ada ([12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §4.19).
 
 ## 5. Status & transisi
 

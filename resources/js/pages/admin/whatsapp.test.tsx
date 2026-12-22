@@ -93,6 +93,16 @@ function renderPage(overrides: Partial<ComponentProps<typeof Whatsapp>> = {}) {
 }
 
 describe('admin/whatsapp (OPS-02, OPS-04, D-890)', () => {
+    it.each([true, false])(
+        'D-913: Lihat antrean tersedia dengan pengiriman OTP %s',
+        (isSuperadmin) => {
+            renderPage(isSuperadmin ? {} : { deliveries: null, filters: null });
+            const link = screen.getByRole('link', { name: 'Lihat antrean' });
+            expect(link.getAttribute('href')).toBe('/admin/whatsapp/queue');
+            expect(link.dataset.variant).toBe('outline');
+        },
+    );
+
     it('judul halaman dan h1 "WhatsApp"', () => {
         renderPage();
 

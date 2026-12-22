@@ -3,11 +3,11 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: apa kontrak HTTP service WhatsApp, apa yang dilakukan sisi Laravel (klien, penerima laporan, command), dan di mana kodenya. |
-| Sumber kebenaran | `whatsapp-service/src/server.ts`, `whatsapp-service/src/http-routes.ts`, `whatsapp-service/src/queue-routes.ts`, `whatsapp-service/src/session-routes.ts`, `whatsapp-service/src/whatsapp-connection.ts`, `whatsapp-service/src/signature.ts`, `whatsapp-service/src/message-policy.ts`, `whatsapp-service/src/message-store.ts`, `whatsapp-service/src/message-dispatcher.ts`, `whatsapp-service/src/final-reporter.ts`, `whatsapp-service/src/callback-config.ts`, `app/Integrations/`, `app/Http/Middleware/VerifyWhatsappServiceSignature.php`, `app/Http/Controllers/Internal/WhatsappEventController.php`, `app/Http/Requests/Internal/StoreWhatsappEventRequest.php`, `app/Actions/Whatsapp/RecordWhatsappFinalResult.php`, `app/Support/WhatsappSignature.php`, `routes/internal.php`, `docker/staging/nginx.conf`, `app/Console/Commands/WhatsappSetupCommand.php`, `docker/mysql/whatsapp-database.sh`, `routes/admin.php`, `config/services.php`, `app/Actions/Whatsapp/CheckWhatsappConnections.php`, `app/Console/Commands/CheckWhatsappConnectionsCommand.php`, `routes/console.php` |
+| Sumber kebenaran | `whatsapp-service/src/server.ts`, `whatsapp-service/src/http-routes.ts`, `whatsapp-service/src/queue-routes.ts`, `whatsapp-service/src/session-routes.ts`, `whatsapp-service/src/whatsapp-connection.ts`, `whatsapp-service/src/signature.ts`, `whatsapp-service/src/message-policy.ts`, `whatsapp-service/src/message-store.ts`, `whatsapp-service/src/message-dispatcher.ts`, `whatsapp-service/src/final-reporter.ts`, `whatsapp-service/src/callback-config.ts`, `app/Integrations/`, `app/Http/Controllers/Admin/WhatsappQueueController.php`, `app/Actions/Admin/{ListWhatsappQueue,ListFailedWhatsappMessages,SendWhatsappMessageNow,ResendAppointmentWhatsapp,AuditWhatsappMessage}.php`, `app/Http/Resources/WhatsappFailedMessageResource.php`, `app/Http/Middleware/VerifyWhatsappServiceSignature.php`, `app/Http/Controllers/Internal/WhatsappEventController.php`, `app/Http/Requests/Internal/StoreWhatsappEventRequest.php`, `app/Actions/Whatsapp/RecordWhatsappFinalResult.php`, `app/Support/WhatsappSignature.php`, `routes/internal.php`, `docker/staging/nginx.conf`, `app/Console/Commands/WhatsappSetupCommand.php`, `docker/mysql/whatsapp-database.sh`, `routes/admin.php`, `config/services.php`, `app/Actions/Whatsapp/CheckWhatsappConnections.php`, `app/Console/Commands/CheckWhatsappConnectionsCommand.php`, `routes/console.php` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [spec.md](spec.md), [data.md](data.md), [tests.md](tests.md), [01-auth-account/backend.md](../01-auth-account/backend.md), [11-admin-settings/backend.md](../11-admin-settings/backend.md), [09-notifications/backend.md](../09-notifications/backend.md), [02-architecture.md](../../02-architecture.md), [04-security-privacy.md](../../04-security-privacy.md), [07-environments.md](../../07-environments.md) |
 
-Berkas ini berisi **dua kontrak** yang dipisahkan jelas: **A. Keadaan sekarang (kode)** dan **B. Rancangan disetujui user (belum di kode)**. Rancangan adalah aturan yang disetujui user; nama final endpoint, kolom, paket, dan variabel ditandai `[VERIFIKASI saat tiket]`. Kodenya pekerjaan terpisah (urutan di [spec.md](spec.md) §8).
+Berkas ini berisi **dua kontrak** yang dipisahkan jelas: **A. Keadaan sekarang (kode)** dan **B. Rancangan disetujui user (belum di kode)**. Rancangan adalah aturan yang disetujui user; nama final endpoint, kolom, paket, dan variabel ditandai `[VERIFIKASI saat tiket]`. Kodenya pekerjaan terpisah (urutan di [spec.md](spec.md) §8). Tidak ada rute layanan yang masih rancangan: "Kirim ulang" tidak memakai rute `retry`.
 
 ## 1. Route
 
@@ -19,16 +19,15 @@ Semua rute service, termasuk `GET`, memakai tanda tangan HMAC yang mengikat meto
 |---|---|---|
 | `POST /internal/messages` | ada di kode; dipanggil aplikasi untuk OTP lupa sandi | enqueue pesan (OTP atau pemberitahuan) |
 | `GET /internal/messages/{request_id}` | ada di kode; dipanggil aplikasi untuk hasil kirim OTP lupa sandi | status satu pesan |
-| `GET /internal/queue?sender=…` | ada di kode; belum dipanggil aplikasi | daftar pesan menunggu |
-| `POST /internal/messages/{request_id}/send-now` | ada di kode; belum dipanggil aplikasi | majukan ke depan antrean nomor itu |
-| `POST /internal/messages/{request_id}/retry` | rancangan | antre ulang pesan gagal final |
+| `GET /internal/queue?sender=…` | ada di kode; dipanggil aplikasi untuk daftar menunggu Antrean pesan | daftar pesan menunggu |
+| `POST /internal/messages/{request_id}/send-now` | ada di kode; dipanggil aplikasi untuk "Kirim sekarang" | majukan ke depan antrean nomor itu |
 | `GET /internal/sessions` | ada di kode; dipanggil aplikasi untuk status semua sesi (tabel nomor dan halaman status) | status semua sesi |
 | `GET /internal/sessions/{key}/pairing-qr` | ada di kode; dipanggil aplikasi untuk `main` dan `branch:<id>` | QR satu sesi |
 | `POST /internal/sessions/{key}/reset` | ada di kode; dipanggil aplikasi untuk `main` dan `branch:<id>` (juga membuat sesi cabang baru) | reset satu sesi |
 | `DELETE /internal/sessions/{key}` | ada di kode; dipanggil aplikasi untuk `main` dan `branch:<id>` | hapus satu sesi |
 | `POST /internal/whatsapp/events` (pada Laravel) | ada di kode untuk `message.final` (service mengirim, aplikasi menerima); `session.state` tidak dipakai | laporan service ke Laravel |
 
-Nama final rute yang masih rancangan `[VERIFIKASI saat tiket]`. Aplikasi mengirim OTP lewat `POST /internal/messages` dan mengelola nomor utama dan nomor cabang lewat rute sesi `main` dan `branch:<id>`.
+Aplikasi mengirim OTP dan pemberitahuan lewat `POST /internal/messages`, membaca daftar menunggu dan memajukan pesan lewat `GET /internal/queue` dan `send-now`, dan mengelola nomor utama dan nomor cabang lewat rute sesi `main` dan `branch:<id>`. Laporan `session.state` tidak dipakai: Laravel membaca `GET /internal/sessions` tiap menit untuk peringatan sambungan.
 
 **Dokumentasi integrasi.** Tabel di §1 dan kode galat di §7 adalah spesifikasi API internal dengan keadaan galat yang dibutuhkan artefak pengembangan produk. README setup lokal, panduan pengguna, dan prosedur pairing ulang WhatsApp: lokasi berkasnya diputuskan saat pekerjaan dimulai ([08-roadmap-status.md](../../08-roadmap-status.md) §Yang ditunda; variabel dan panduan lokal: [07-environments.md](../../07-environments.md) §Lokal, §.env).
 
@@ -39,7 +38,7 @@ Aturan isi respons:
 - Laravel meminta QR hanya di halaman QR sesi yang berstatus `needs_pairing`, melalui `GET /internal/sessions/{key}/pairing-qr`. Hak dan audit mengikuti §4.
 - Semua jawaban `Content-Type: application/json; charset=utf-8` dan `Cache-Control: no-store` (`server.ts:87-102`).
 
-**Rute antrean dan sesi** (`queue-routes.ts`, `session-routes.ts`; pencocokan jalur di `http-routes.ts`). Klien Laravel memanggil `POST /internal/messages`, `GET /internal/messages/{request_id}`, `GET /internal/sessions`, `GET /internal/sessions/main/pairing-qr`, dan `POST /internal/sessions/main/reset` (§3 A).
+**Rute antrean dan sesi** (`queue-routes.ts`, `session-routes.ts`; pencocokan jalur di `http-routes.ts`). Klien Laravel memanggil `POST /internal/messages`, `GET /internal/messages/{request_id}`, `GET /internal/sessions`, `GET /internal/sessions/main/pairing-qr`, dan `POST /internal/sessions/main/reset` (§3 A), ditambah `GET /internal/queue?sender=…` dan `POST /internal/messages/{request_id}/send-now` untuk Antrean pesan.
 
 | Endpoint | Request | Sukses | Galat |
 |---|---|---|---|
@@ -101,6 +100,9 @@ Aturan:
 | `admin.whatsapp.branches.reset` | `POST /admin/whatsapp/branches/{branch}/reset` | idem (`:70`) | sambung ulang nomor cabang; redirect seperti reset nomor utama |
 | `admin.whatsapp.branches.destroy` | `DELETE /admin/whatsapp/branches/{branch}` | idem (`:71`) | hapus sesi cabang; redirect ke `admin.whatsapp.show` |
 | `password.request`, `password.otp.request`, `password.otp.verify` | `GET/POST /forgot-password`, `GET /verify-otp` (`routes/web.php:25-30`) | `guest`; POST permintaan `throttle:otp-request` | [01-auth-account](../01-auth-account/backend.md) |
+| `admin.whatsapp.queue` | `GET /admin/whatsapp/queue` | FormRequest `ShowWhatsappQueueRequest` → ability `view-whatsapp` (`routes/admin.php:73`) | halaman `admin/whatsapp-queue`; parameter `page` dan `per_page` untuk daftar gagal (pilihan `ListPagination::PER_PAGE_OPTIONS`, bawaan 10; §5 A) |
+| `admin.whatsapp.queue.send-now` | `POST /admin/whatsapp/queue/{message}/send-now` | FormRequest `ManageWhatsappMessageRequest` → ability `manage-whatsapp-branch` atas cabang sesi potret pesan (`:74`) | "Kirim sekarang"; redirect ke `admin.whatsapp.queue` dengan toast |
+| `admin.whatsapp.queue.resend` | `POST /admin/whatsapp/queue/{message}/resend` | idem (`:75`) | "Kirim ulang"; redirect ke `admin.whatsapp.queue` dengan toast |
 | `internal.whatsapp.events` | `POST /internal/whatsapp/events` (`routes/internal.php`) | middleware `VerifyWhatsappServiceSignature` (tanda tangan HMAC); tanpa login | `WhatsappEventController@store` |
 
 **Penerima laporan `message.final`** (keadaan sekarang). Rute berada di `routes/internal.php`, didaftarkan `bootstrap/app.php` di luar grup `web`: tanpa sesi, cookie, dan CSRF; satu-satunya gerbangnya tanda tangan HMAC. Alur dalam urutan ini:
@@ -108,6 +110,8 @@ Aturan:
 2. `StoreWhatsappEventRequest` memeriksa isi (§2). Gagal: `422 {"error_code":"invalid_event"}`, tetap, tanpa memantulkan nilai kiriman. Penerima tidak mengirim `Accept: application/json`, sehingga jawabannya dibuat langsung oleh request itu.
 3. `RecordWhatsappFinalResult` menyamarkan nomor dan menyimpan satu baris (data.md §1); laporan ulang tidak mengubah baris pertama.
 4. Jawaban `204` tanpa isi dengan `Cache-Control: no-store`, sama untuk laporan pertama dan ulangan, sehingga layanan berhenti mengulang. Galat penyimpanan: 500 (layanan mengulang sesuai jadwal di atas). `GET` ke alamat yang sama: 405.
+
+**Pengikatan `{message}` (Antrean pesan).** `{message}` adalah model `AppointmentWhatsappMessage` yang diikat lewat kolom `request_id` (`{message:request_id}`). `request_id` yang tidak ada di tabel kaitan pesan, bukan UUID, atau milik OTP (OTP tidak punya baris kaitan) menjawab 404 sebelum Policy dan tanpa memanggil layanan. Dua rute pesan berparameter ini masuk matriks IDOR (`tests/Feature/Access/IdorTest.php`, dataset `route pesan WhatsApp berparameter`).
 
 Jangkauan jaringan: alamat ini tidak boleh terjangkau dari internet. Di staging (`docker/staging/nginx.conf`) port web (80) menjawab 404 untuk jalur `/internal/` dan `/index.php/…`; laporan masuk lewat server kedua di port 8081 yang hanya melayani `= /internal/whatsapp/events` dan tidak dipublikasikan ke laptop, dan alamatnya `WHATSAPP_CALLBACK_URL=http://web:8081/internal/whatsapp/events`. Lingkungan lain mengatur alamat laporannya sendiri dengan syarat yang sama ([07-environments.md](../../07-environments.md) §Produksi).
 
@@ -117,11 +121,7 @@ Aturan tanda tangan, batas body, dan `no-store` sama dengan §1 A.
 
 **Laravel ke service**
 
-| Endpoint | Request | Jawaban |
-|---|---|---|
-| `POST /internal/messages/{request_id}/retry` | tanpa body | mengantre ulang pesan gagal final; dikerjakan bersama halaman Antrean pesan |
-
-**Pertentangan yang belum diselesaikan:** isi pesan dikosongkan begitu pesan final ([data.md](data.md)), sedangkan kirim ulang membutuhkan isinya. Jalan keluarnya belum diputuskan.
+Tidak ada rute baru. "Kirim ulang" tidak memakai rute layanan: aplikasi menyusun ulang teks lewat `AppointmentWhatsappMessage::compose` dari data pendaftaran dan mengirimnya sebagai pesan baru (`request_id` baru, baris kaitan baru) lewat `POST /internal/messages` (job `SendAppointmentWhatsapp`). Isi pesan lama di layanan tetap dikosongkan saat final ([data.md](data.md) §2 A); syarat dan contoh: [spec.md](spec.md) §4.19.
 
 **Service ke Laravel** (`POST /internal/whatsapp/events`; HMAC sama; hanya terjangkau jaringan internal):
 - `session.state` tidak dipakai. Laravel membaca status sesi setiap menit (§6.A).
@@ -130,7 +130,7 @@ Aturan tanda tangan, batas body, dan `no-store` sama dengan §1 A.
 
 ## 2. FormRequest
 
-**A. Keadaan sekarang:** satu FormRequest Laravel milik domain ini, `StoreWhatsappEventRequest` untuk laporan `message.final` (tabel di bawah). Untuk rute service, validasi body dilakukan service secara manual (`queue-routes.ts:48-95`):
+**A. Keadaan sekarang:** tiga FormRequest Laravel milik domain ini: `StoreWhatsappEventRequest` untuk laporan `message.final` (tabel di bawah), serta `ShowWhatsappQueueRequest` dan `ManageWhatsappMessageRequest` untuk Antrean pesan (tabel setelahnya). Untuk rute service, validasi body dilakukan service secara manual (`queue-routes.ts:48-95`):
 
 | Field | Aturan | Gagal |
 |---|---|---|
@@ -141,6 +141,15 @@ Aturan tanda tangan, batas body, dan `no-store` sama dengan §1 A.
 | ukuran | maksimum 16 KiB | 413 `payload_too_large` |
 
 Batas waktu request masuk: `requestTimeout` dan `headersTimeout` masing-masing 10 dtk (`server.ts:30,249-257`).
+
+**FormRequest Antrean pesan** (`app/Http/Requests/Admin/`):
+
+| Kelas | Gerbang | Aturan isian |
+|---|---|---|
+| `ShowWhatsappQueueRequest` | `Gate::authorize('view-whatsapp')` | `page` boleh kosong, bilangan bulat minimal 1; `per_page` mengikuti `ListPagination::rules()` (§5); tanpa `q` |
+| `ManageWhatsappMessageRequest` | `Gate::authorize('manage-whatsapp-branch', $message->session->branch)` dengan `$message` dari pengikatan rute | tanpa isian |
+
+Admin tanpa cabang ditolak `Gate::before` (403) seperti rute WhatsApp lain; kelas ini tidak menambah aturan.
 
 Validasi form Lupa sandi (nomor HP) dimiliki [01-auth-account](../01-auth-account/backend.md) §2.
 
@@ -174,6 +183,8 @@ Validasi `POST /internal/messages` (`queue-routes.ts`, `parseMessage`) berurutan
 | `sessions()` | `GET /internal/sessions` (`:81-102`) | `array<string, WhatsappServiceStatus>` berkunci `key`, urutan jawaban layanan; kunci ganda memakai entri pertama |
 | `enqueueMessage(string $requestId, string $sender, WhatsappMessageKind $kind, string $phone, string $message)` | `POST /internal/messages` (`:109-126`) | `void`; 202 dengan `request_id` sama = diterima antrean |
 | `messageStatus(string $requestId)` | `GET /internal/messages/{request_id}` (`:135-161`) | `WhatsappMessageStatus` {`state`, `attempt`, `?errorCode`}, atau `null` untuk 404 `message_not_found` |
+| `queue(string $sender)` | `GET /internal/queue?sender=<kunci ter-encode>` (`:106-139`) | `list<WhatsappQueuedMessage>` |
+| `sendNow(string $requestId)` | `POST /internal/messages/{request_id}/send-now` (`:141-156`) | `void`; 200 dengan `request_id` sama (tanpa membedakan huruf) dan `state` `queued` = pesan dimajukan |
 | `pairingQr(string $key = 'main')` | `GET /internal/sessions/{key}/pairing-qr` (`:198-217`) | data URL PNG atau `null` |
 | `resetPairing(string $key = 'main')` | `POST /internal/sessions/{key}/reset` (`:229-252`); untuk cabang tanpa sesi, layanan membuatnya | `bool` `device_unlinked` |
 | `deleteSession(string $key)` | `DELETE /internal/sessions/{key}` (`:262-279`) | `bool` `device_unlinked` |
@@ -187,12 +198,25 @@ Aturan klien:
 - Secret atau URL kosong: `WhatsappServiceUnavailable::notConfigured()` sebelum request keluar (`:375-395`).
 - `account` dibaca longgar: `account` tidak ada atau berbentuk tak valid dibaca sebagai tanpa akun, bukan galat; `phone` harus `null` atau `^62\d{8,13}$`, `name` `null` atau string (`:176-190`). Hanya `key` dan `connection` yang menentukan keabsahan jawaban `sessions()`; `last_connected_at` dibaca ke `WhatsappServiceStatus::$lastConnectedAt` (`CarbonImmutable` UTC) bila berupa waktu ISO 8601 sah, selain itu `null` tanpa galat (`:163-174`).
 - Kunci sesi pada `pairingQr`, `resetPairing`, dan `deleteSession` diperiksa dengan pola yang sama dengan layanan, `^(main|branch:[1-9]\d{0,19})$`, sebelum permintaan keluar; kunci lain melempar `InvalidArgumentException` tanpa request (`:282-289`). Jawaban reset dan hapus harus berkunci sama dengan yang diminta (kunci lain = `unexpected_response`). 404 `session_not_found` untuk sesi cabang pada reset dan hapus menjadi `WhatsappServiceUnavailable` `session_not_found`; untuk sesi `main`, yang selalu ada, 404 itu tetap `unexpected_response` (`:292-297`). 500 `delete_failed` menjadi `delete_failed`.
+- `queue($sender)`: kunci diperiksa dengan pola yang sama dengan layanan sebelum permintaan keluar (kunci lain = `InvalidArgumentException` tanpa request); jalur `/internal/queue?sender=` + `rawurlencode($sender)` ditandatangani termasuk query (mis. `?sender=branch%3A3`), body kosong, batas waktu status. Tiap butir jawaban wajib: `request_id` UUID, `kind` dikenal, `sender` sama dengan yang diminta, `state` `queued` atau `attempted`, `attempt` bilangan bulat tidak negatif, `scheduled_at` waktu ISO sah; satu butir yang melanggar membuat seluruh jawaban `unexpected_response` (tidak ada butir yang dibuang diam-diam). `phone` dari layanan tidak dibaca dan tidak disimpan di hasil.
+- `sendNow($requestId)`: body kosong ditandatangani (masukan HMAC berakhir dengan titik), batas waktu status. 404 `message_not_found` dan 409 `message_not_waiting` menjadi `WhatsappServiceUnavailable` berkode; 503 `queue_unavailable` dan 401 seperti metode antrean lain; bentuk atau status lain `unexpected_response`.
 - Klien tidak menulis log atau mengulang permintaan. Service mengatur coba ulang pengiriman (§6).
 - Batas waktu di `config/services.php:33-40` adalah 2 detik untuk sambungan, 5 detik untuk antrean, status dan QR, serta 10 detik untuk reset dan hapus sesi (QR memakai batas status). Nilai ini tetap di konfigurasi.
 
-**Hasil dan exception** (`app/Integrations/`): `WhatsappServiceStatus` (`state`, `account`, `lastConnectedAt`), `WhatsappAccount` (`phone`, `name`), `WhatsappMessageStatus` (`state`, `attempt`, `errorCode`), `WhatsappServiceUnavailable` (`final`, turunan `RuntimeException`, konstruktor privat dengan named constructor, properti `public readonly string $errorCode`; kode dan pesan di §7). Aksi `ResetWhatsappPairing` (`ResetWhatsappPairing.php:25-38`, kunci sesi bawaan `main`), `ConnectWhatsappBranch` (`:26-45`), dan `DeleteWhatsappSession` (`:25-38`) di `app/Actions/Admin/` memanggil klien dan mengaudit lewat `AuditWhatsappSession` (`:13-21`); dimiliki [11-admin-settings](../11-admin-settings/backend.md) §3.
+**Hasil dan exception** (`app/Integrations/`): `WhatsappServiceStatus` (`state`, `account`, `lastConnectedAt`), `WhatsappAccount` (`phone`, `name`), `WhatsappMessageStatus` (`state`, `attempt`, `errorCode`), `WhatsappQueuedMessage` (`requestId`, `kind`, `sender`, `state`, `attempt`, `scheduledAt`; tanpa nomor), `WhatsappServiceUnavailable` (`final`, turunan `RuntimeException`, konstruktor privat dengan named constructor, properti `public readonly string $errorCode`; kode dan pesan di §7). Aksi `ResetWhatsappPairing` (`ResetWhatsappPairing.php:25-38`, kunci sesi bawaan `main`), `ConnectWhatsappBranch` (`:26-45`), dan `DeleteWhatsappSession` (`:25-38`) di `app/Actions/Admin/` memanggil klien dan mengaudit lewat `AuditWhatsappSession` (`:13-21`); dimiliki [11-admin-settings](../11-admin-settings/backend.md) §3.
 
 **Pemakai klien di domain lain:** `app/Actions/Otp/RequestPasswordResetOtp.php` (cek awal `health()`, `enqueueMessage` OTP nomor terdaftar, dan `messageStatus` sebagai cek kesiapan antrean untuk nomor tak terdaftar) dan `app/Actions/Otp/CheckPasswordResetOtpDelivery.php` (`messageStatus` menentukan hasil kirim di Verifikasi kode, `health()` hanya menyamakan panggilan; sesi hasil beku ditulis `app/Support/PasswordResetOtpDeliverySession.php`), keduanya dimiliki [01-auth-account](../01-auth-account/backend.md) §3; `WhatsappConnectionController` dan `app/Support/WhatsappNumberRows.php` ([11-admin-settings](../11-admin-settings/backend.md)).
+
+**Antrean pesan** (sisi Laravel, `app/Actions/Admin/`; aturan: [spec.md](spec.md) §4.19)
+
+| Kelas | Tugas |
+|---|---|
+| `Http\Controllers\Admin\WhatsappQueueController` | `show` (halaman), `sendNow`, `resend`; dua aksi POST kembali ke `admin.whatsapp.queue` dengan toast `Inertia::flash('toast', …)` |
+| `ListWhatsappQueue::handle(User $user, bool $isSuperadmin, array $sessions): array` | membaca `queue()` per nomor pengirim (Superadmin semua sesi; Admin cabang `main` dan sesi cabangnya), memetakan nama, nomor tersamar, dan cabang dari tabel kaitan dengan satu query tanpa N+1, dan menyaring lingkup; `sessions` tanpa `main` = `unexpected_response` |
+| `ListFailedWhatsappMessages::handle(User $user, bool $isSuperadmin, int $perPage = ListPagination::PER_PAGE): LengthAwarePaginator` | daftar gagal final berhalaman menurut jumlah tervalidasi (§5), scope `WhatsappDeliveryAttempt::failedFinalNotifications()` dipakai bersama Kirim ulang; menghitung hak Kirim ulang tiap baris tanpa N+1 |
+| `SendWhatsappMessageNow::handle(User $actor, AppointmentWhatsappMessage $message): WhatsappSendNowResult` | memanggil `sendNow`; hasil `success`, `not_waiting`, `not_found`, `failed`; selalu mengaudit |
+| `ResendAppointmentWhatsapp::handle(User $actor, AppointmentWhatsappMessage $message): ?WhatsappResendRejection` | satu transaksi dengan `lockForUpdate` pada pendaftaran; `null` = berhasil, selain itu kode tolak Kirim ulang (`blockedReason`, `ResendAppointmentWhatsapp.php:40`); membuat satu baris kaitan baru dan mendaftarkan job `SendAppointmentWhatsapp` lewat `DB::afterCommit`; audit di dalam transaksi |
+| `AuditWhatsappMessage::handle(User $actor, string $action, ?string $session, string $result, ?string $errorCode): void` | `activity('whatsapp')` dengan properti `session`, `result`, `error_code`; tanpa subjek model |
 
 **Penerima laporan** (sisi Laravel, `app/`)
 
@@ -226,9 +250,7 @@ API Baileys yang dipakai: `makeWASocket`, `useMultiFileAuthState`, `DisconnectRe
 
 ### B. Rancangan disetujui
 
-Tindakan baru (nama kelas `[VERIFIKASI saat tiket]`):
-- sisi Laravel: enqueue pesan ke service; baca antrean; kirim sekarang; kirim ulang; hapus sesi; reset sesi per kunci;
-- sisi service: rute `retry`. Rute antrean, rute sesi, banyak sesi, antrean, database, idempotensi `request_id`, jeda per nomor, OTP didahulukan, dan coba ulang sudah ada di kode service.
+Tidak ada. Peringatan sambungan membaca `GET /internal/sessions` tanpa laporan `session.state`, dan kirim ulang disusun ulang di Laravel tanpa rute `retry`.
 
 ## 4. Policy & otorisasi
 
@@ -243,13 +265,16 @@ Tindakan baru (nama kelas `[VERIFIKASI saat tiket]`):
 
   `{branch}` memakai pengikatan model `Branch`: id yang tidak ada = 404 sebelum Policy. Admin tanpa cabang ditolak 403 oleh `Gate::before` ([02-access-organization](../02-access-organization/spec.md)). Setiap penolakan terjadi sebelum service dihubungi dan sebelum audit. Superadmin tanpa izin `whatsapp.manage` tidak mendapat bypass peran. Role Admin tidak memegang `whatsapp.manage`. Model hak akses: [02-access-organization](../02-access-organization/spec.md).
 - Service tidak mengenal pengguna; satu-satunya otorisasi adalah HMAC. Penerima laporan di Laravel juga tanpa pengguna: rute `internal.whatsapp.events` tanpa login dan tanpa Policy, dijaga hanya oleh tanda tangan HMAC dan jangkauan jaringan (§1 A).
-- Pembacaan status dan antrean tidak diaudit; membuka kode QR sesi yang perlu scan QR (`open_whatsapp_qr`, hanya bila aplikasi benar-benar meminta QR ke layanan; `result` `success`, `unavailable`, atau `failed`), sambung ulang (`reset_whatsapp_pairing`), hubungkan (`connect_whatsapp_session`), dan hapus sesi (`delete_whatsapp_session`) diaudit di kelompok `whatsapp`, juga bila gagal, dengan properti `session`, `result`, `device_unlinked`, `error_code` saja ([10-reports-audit](../10-reports-audit/spec.md) §4.6).
+- Antrean pesan: halaman `admin.whatsapp.queue` memakai ability `view-whatsapp`; `send-now` dan `resend` memakai `manage-whatsapp-branch` atas cabang sesi potret baris kaitan (`$message->session->branch`): Superadmin semua cabang, Admin cabang hanya cabangnya (cabang lain 404), peran lain 403. Antrean OTP tidak terlihat dan tidak dapat diubah Admin cabang (disaring di server, [spec.md](spec.md) §4.19). `request_id` yang tidak ada di tabel kaitan, termasuk OTP: 404 sebelum Policy. Setiap penolakan terjadi sebelum layanan dihubungi dan sebelum audit.
+- Pembacaan status dan antrean tidak diaudit; membuka kode QR sesi yang perlu scan QR (`open_whatsapp_qr`, hanya bila aplikasi benar-benar meminta QR ke layanan; `result` `success`, `unavailable`, atau `failed`), sambung ulang (`reset_whatsapp_pairing`), hubungkan (`connect_whatsapp_session`), dan hapus sesi (`delete_whatsapp_session`) diaudit di kelompok `whatsapp`, juga bila gagal, dengan properti `session`, `result`, `device_unlinked`, `error_code` saja; "Kirim sekarang" (`send_whatsapp_message_now`) dan "Kirim ulang" (`resend_whatsapp_message`) diaudit dengan properti `session`, `result`, `error_code` saja, tanpa subjek model, juga bila ditolak atau gagal ([10-reports-audit](../10-reports-audit/spec.md) §4.6).
+
+- Tanpa izin atau peran: 403. Di luar lingkup (Admin cabang membuka cabang lain): 404, mengikuti aturan umum aplikasi di [04-security-privacy.md](../../04-security-privacy.md) §Otorisasi berlapis.
+- Aksi tulis antrean tidak menulis QR, nomor lengkap, isi pesan, `request_id`, URL, atau secret ke audit.
+- HMAC dua arah dengan secret yang sama: [04-security-privacy.md](../../04-security-privacy.md) §Auth, §Secret.
 
 **B. Rancangan disetujui**
-- Policy untuk antrean pesan mengikuti tabel hak di [spec.md](spec.md) §2: antrean OTP tidak terlihat dan tidak dapat diubah Admin cabang (disaring di server, bukan di UI). Hak per nomor (nomor utama dan nomor cabang) sudah berlaku (A).
-- Tanpa izin atau peran: 403. Di luar lingkup (Admin cabang membuka cabang lain): 404, mengikuti aturan umum aplikasi di [04-security-privacy.md](../../04-security-privacy.md) §Otorisasi berlapis.
-- Aksi tulis antrean ("Kirim sekarang", "Kirim ulang") diaudit di kelompok `whatsapp` tanpa QR, nomor lengkap, isi pesan, URL, atau secret ([10-reports-audit](../10-reports-audit/spec.md)).
-- HMAC dua arah dengan secret yang sama: [04-security-privacy.md](../../04-security-privacy.md) §Auth, §Secret.
+
+Tidak ada. Hak peringatan sambungan mengikuti [spec.md](spec.md) §4.15 dan dimiliki [09-notifications](../09-notifications/backend.md).
 
 ## 5. Resource & props Inertia
 
@@ -266,6 +291,8 @@ Bentuk respons service dan hasil klien (kontrak data; props halaman `admin/whats
 | `GET /internal/messages/{request_id}` | `{ request_id, state, attempt, error_code }` (§1) |
 | `WhatsappServiceStatus` | `{ state: WhatsappConnectionState, account: ?WhatsappAccount{phone, name}, lastConnectedAt: ?CarbonImmutable }` |
 | `WhatsappMessageStatus` | `{ state: WhatsappDeliveryState, attempt: int, errorCode: ?string }` |
+| `GET /internal/queue?sender=…` | `{ messages: [{ request_id, kind, sender, phone, state, attempt, scheduled_at }] }` (§1); klien memetakan ke `WhatsappQueuedMessage` tanpa `phone` |
+| `WhatsappQueuedMessage` | `{ requestId, kind: WhatsappMessageKind, sender, state: WhatsappDeliveryState (queued atau attempted), attempt: int, scheduledAt: CarbonImmutable UTC }` |
 
 **`WhatsappDeliveryAttemptResource`** (`app/Http/Resources/WhatsappDeliveryAttemptResource.php`; baris tabel pengiriman di `admin/whatsapp`; whitelist): `id`, `attempted_at` (ISO), `phone_masked` (`destination_masked`; baris lama tanpa kolom itu: `PhoneNumber::mask` dari `otp_challenges.phone`; bentuk `0812••••1111`), `attempt_number`, `delivery_state`, `delivery_state_label`, `error_code`. Tidak memuat `request_id`, `otp_challenge_id`, OTP, hash, pesan, atau nomor penuh. Pemanggil wajib memuat relasi `otpChallenge` untuk baris lama. Daftar hanya memuat baris `kind = otp`.
 
@@ -289,7 +316,34 @@ Urutan dan lingkup baris, serta `numbers = null` saat service tidak terjangkau: 
 
 **Props halaman.** `numbers`, `pairing`, `serviceError`, `checkedAt`, `deliveries` dan `filters` adalah enam prop halaman. Untuk Admin cabang, `deliveries` dan `filters` bernilai `null` dan pengiriman OTP tidak dibaca. Untuk Superadmin, `deliveries` memuat halaman hasil dan `filters` berbentuk `{ q }`. Bentuk pengiriman mengikuti [Pengaturan admin](../11-admin-settings/backend.md) §5.
 
-**B. Rancangan:** Resource baris Antrean pesan (jenis, nama pasien, nomor tujuan tersamar, cabang, status, hitung mundur, percobaan). Bentuk props `[VERIFIKASI saat tiket]`; tanpa isi pesan dan tanpa kode OTP. Tampilan: [ui.md](ui.md).
+**Props halaman `admin/whatsapp-queue`** (`WhatsappQueueController::show`, `Inertia::render('admin/whatsapp-queue', …)`, jawaban `Cache-Control: no-store`; keberadaan halaman React diperiksa oleh `->component('admin/whatsapp-queue')` di test Feature dengan `ensure_pages_exist` menyala):
+
+| Prop | Isi |
+|---|---|
+| `waiting` | daftar baris menunggu, atau `null` bila layanan galat (paragraf setelah tabel `failed`) |
+| `failed` | `WhatsappFailedMessageResource::collection(paginator)`, `withQueryString`. `page` memilih halaman. `per_page` memakai `ListPagination::PER_PAGE_OPTIONS`; kosong atau bilangan bulat di luar pilihan memakai 10. |
+| `serviceError` | `{ code, message }` atau `null` |
+| `checkedAt` | waktu pembacaan, ISO UTC |
+
+Baris `waiting` (daftar urut, bukan Resource karena gabungan layanan dan tabel kaitan; whitelist persis, 12 kunci):
+
+| Kunci | Isi |
+|---|---|
+| `request_id` | UUID pesan yang punya kaitan; `null` untuk OTP dan pemberitahuan tanpa kaitan |
+| `kind` | `otp` atau `notification` |
+| `kind_label` | label jenis (§7 "Teks petugas Antrean pesan"): "Kode OTP", "Pemberitahuan" (tanpa kaitan), atau label jenis perubahan dari baris kaitan |
+| `patient_name` | nama pasien dari pendaftaran; `null` bila tanpa kaitan atau OTP |
+| `phone_masked` | `destination_masked` baris kaitan (`0812••••7890`); `null` bila tanpa kaitan atau OTP |
+| `branch_name` | nama cabang sesi potret; `null` bila tanpa kaitan atau OTP |
+| `sender_state` | `connected`, `disconnected`, atau `needs_pairing` (keadaan sesi pengirim dari daftar sesi) |
+| `state`, `state_label` | `queued` atau `attempted`, dan `WhatsappDeliveryState::label()` |
+| `attempt` | jumlah percobaan yang sudah diambil |
+| `scheduled_at` | jadwal kirim berikutnya, ISO UTC |
+| `can_send_now` | `true` hanya untuk pemberitahuan yang punya kaitan dan berstatus `queued` |
+
+Baris `failed` (`app/Http/Resources/WhatsappFailedMessageResource.php`; whitelist persis): `request_id`, `kind_label`, `patient_name`, `phone_masked`, `branch_name`, `state` (`failed` atau `connection_disconnected`), `state_label`, `attempt` (nomor percobaan catatan terbaru), `failed_at` (ISO UTC, waktu hasil akhir menurut catatan), `can_resend`, `resend_blocked_reason` (teks §7 atau `null` bila `can_resend`).
+
+Tanpa nomor lengkap, isi pesan, kode OTP, `request_id` OTP, `error_code` layanan, dan id pengguna. Bila `sessions()` atau satu panggilan `queue()` gagal: `waiting` = `null` dan `serviceError` terisi dengan kode dan pesan exception (tanpa baris tebakan); `failed` tetap terisi. Aturan isi dan urutan: [spec.md](spec.md) §4.19. Tampilan: [ui.md](ui.md).
 
 ## 6. Job/Command/Notification/Scheduler
 
@@ -303,6 +357,13 @@ Urutan dan lingkup baris, serta `numbers = null` saat service tidak terjangkau: 
 5. Sesudah 5 dtk, `CheckPasswordResetOtpDelivery` memeriksa hasil awal `sending` dan `sent` lewat `GET /internal/messages/{request_id}` lalu `GET /internal/sessions`. Panggilan kedua hanya menyamakan urutan dan jumlah panggilan. Jawaban maupun galatnya tidak memengaruhi hasil. Pemeriksaan berulang tiap 2 dtk. Jika pemeriksaan status pesan terus galat, hasilnya `sending` sampai 60 dtk lalu `failed`. Hasil pasti dikunci di sesi dan dikembalikan tanpa dinilai ulang walau kedua panggilan tetap berjalan. Aturan per jenis nomor ada di [01-auth-account/backend.md](../01-auth-account/backend.md) §3.
 
 Pesan memuat nama klinik dari `config('app.name')`, kode, dan masa berlaku dari `config('clinic.otp_valid_minutes')`. Kode tidak masuk catatan pengiriman, log, atau `error_code`. Proses antrean Laravel dijelaskan di [02-architecture.md](../../02-architecture.md) §Queue.
+
+**Alur Kirim ulang (keadaan sekarang)** (aturan: [spec.md](spec.md) §4.19)
+1. `ManageWhatsappMessageRequest` memeriksa hak atas cabang sesi potret pesan; pesan diikat lewat `request_id`.
+2. `ResendAppointmentWhatsapp` membuka transaksi, mengunci baris pendaftaran, lalu memeriksa syarat berurutan (`not_failed`, `superseded`, `appointment_changed`, `recipient_missing`).
+3. Bila lolos: `AppointmentWhatsappMessage::compose(type, appointment, reason)` menyusun teks dari jenis dan alasan baris lama; satu baris kaitan baru dibuat (`request_id` UUID baru, jenis, peran penerima, dan alasan sama; `requested_by_user_id` = penekan; potret status dan jadwal sekarang; `destination_masked` dari nomor sekarang); setelah commit job `SendAppointmentWhatsapp` didaftarkan dengan id kaitan baru, nomor lengkap, dan teks (hanya di payload terenkripsi). Isi pesan lama di layanan tidak dipakai.
+4. Audit `resend_whatsapp_message` ditulis di dalam transaksi yang sama. Galat penyusun atau penyimpanan membatalkan kaitan, job, dan audit, dan galatnya tidak ditelan.
+5. Controller kembali ke `admin.whatsapp.queue` dengan toast sukses atau peringatan (§7).
 
 **Command `app:whatsapp-setup {--force}`** (`app/Console/Commands/WhatsappSetupCommand.php`)
 - Deskripsi: "Siapkan kunci bersama dan sandi database untuk aplikasi dan layanan WhatsApp".
@@ -414,6 +475,13 @@ Kode kolom `error_code` terbaca lewat `GET /internal/messages/{request_id}`; kod
 | `messageStatus()` 200 dengan `state` `WhatsappDeliveryState`, `attempt` bilangan bulat ≥ 0, `error_code` `null` atau `^[a-z_]{1,50}$`, `request_id` sama | `WhatsappMessageStatus` |
 | `messageStatus()` 404 `message_not_found` | `null` |
 | `messageStatus()` bentuk atau status lain | `unexpected_response` |
+| `queue($sender)` 200 `{messages: [...]}` list dengan semua butir sah | `list<WhatsappQueuedMessage>`; `messages` kosong = `[]` |
+| `queue($sender)` butir dengan `state` final, `kind` asing, `sender` lain, `attempt` negatif, `scheduled_at` rusak, atau `request_id` bukan UUID; `messages` bukan list; 422 `invalid_sender`; bentuk lain | `unexpected_response` |
+| `queue($sender)` 401; 503 `queue_unavailable` | `invalid_signature`; `queue_unavailable` |
+| `queue($sender)` dengan kunci di luar pola | `InvalidArgumentException` tanpa request |
+| `sendNow($requestId)` 200 dengan `request_id` sama dan `state` `queued` | selesai |
+| `sendNow($requestId)` 404 `message_not_found`; 409 `message_not_waiting` | `message_not_found`; `message_not_waiting` |
+| `sendNow($requestId)` 401; 503 `queue_unavailable`; 200 dengan `request_id` lain; 404 dengan kode lain; bentuk lain | `invalid_signature`; `queue_unavailable`; `unexpected_response` |
 | `pairingQr($key)` 404 `session_not_found`, 500 `qr_render_failed` | `unexpected_response` |
 | `pairingQr`, `resetPairing`, atau `deleteSession` dengan kunci di luar pola `^(main|branch:[1-9]\d{0,19})$` | `InvalidArgumentException` tanpa request |
 | `resetPairing($key)` 200 `{key: <kunci yang diminta>, connection: <WhatsappConnectionState>, device_unlinked: bool}` | `bool` |
@@ -427,7 +495,7 @@ Kode kolom `error_code` terbaca lewat `GET /internal/messages/{request_id}`; kod
 
 Sumber: `WhatsappServiceClient.php:25-48,51-190,198-297,303-395`.
 
-**Pesan exception** (tetap, tanpa data; `app/Integrations/WhatsappServiceUnavailable.php:39-77`)
+**Pesan exception** (tetap, tanpa data; `app/Integrations/WhatsappServiceUnavailable.php:39-91`)
 
 | Kode | Pesan |
 |---|---|
@@ -438,9 +506,31 @@ Sumber: `WhatsappServiceClient.php:25-48,51-190,198-297,303-395`.
 | `session_not_found` | Sesi WhatsApp tidak ditemukan di layanan. |
 | `delete_failed` | Layanan WhatsApp gagal menghapus sesi. |
 | `queue_unavailable` | Antrean layanan WhatsApp tidak tersedia. |
+| `message_not_found` | Pesan tidak ada di antrean layanan WhatsApp. |
+| `message_not_waiting` | Pesan sedang dikirim atau sudah selesai. |
 | `unexpected_response` | Layanan WhatsApp memberi jawaban yang tidak dikenal. |
 
 Pesan exception, log, dan baris percobaan tidak pernah memuat secret, OTP, atau nomor lengkap. Teks toast `admin/whatsapp` (`lang/id/whatsapp.php`): [tabel Toast aksi per sesi](ui.md#toast-aksi-per-sesi) di §4. Teks pengguna untuk Lupa sandi: [01-auth-account](../01-auth-account/ui.md) §4.
+
+**Teks petugas Antrean pesan** (`lang/id/whatsapp.php`, dikirim server; `:name` = nama pasien)
+
+Label jenis (`queue_kind`): `otp` "Kode OTP"; `notification` "Pemberitahuan" (pemberitahuan di layanan tanpa baris kaitan); `approved` "Disetujui"; `rejected` "Ditolak"; `rescheduled` "Dipindahkan"; `cancelled_by_staff` "Dibatalkan oleh petugas"; `cancelled_by_system` "Dibatalkan otomatis"; `cancelled_with_session` "Dibatalkan karena sesi dibatalkan"; `no_show` "Tidak Hadir".
+
+| Aksi | Hasil | Jenis toast | Teks |
+|---|---|---|---|
+| Kirim sekarang | `success` | success | Pesan WhatsApp untuk :name dimajukan ke depan antrean. |
+| Kirim sekarang | `not_waiting` | warning | Pesan WhatsApp untuk :name sedang dikirim atau sudah selesai. Muat ulang untuk melihat statusnya. |
+| Kirim sekarang | `not_found` | warning | Pesan WhatsApp untuk :name tidak ada di antrean. Muat ulang untuk melihat statusnya. |
+| Kirim sekarang | `failed` | error | Pesan WhatsApp untuk :name gagal dimajukan. Periksa status layanan lalu coba lagi. |
+| Kirim ulang | berhasil | success | Pesan WhatsApp untuk :name disusun ulang dan dimasukkan ke antrean. |
+| Kirim ulang | `not_failed` | warning | Pesan WhatsApp untuk :name tidak dikirim ulang karena pesan itu tidak gagal. Muat ulang untuk melihat statusnya. |
+| Kirim ulang | `superseded` | warning | Pesan WhatsApp untuk :name tidak dikirim ulang karena sudah ada pesan yang lebih baru untuk pendaftaran ini. |
+| Kirim ulang | `appointment_changed` | warning | Pesan WhatsApp untuk :name tidak dikirim ulang karena pendaftarannya sudah berubah sejak pesan itu dibuat. |
+| Kirim ulang | `recipient_missing` | warning | Pesan WhatsApp untuk :name tidak dikirim ulang karena nomor tujuannya sudah tidak ada. |
+
+Keterangan baris gagal (`resend_blocked`): `superseded` "Sudah ada pesan yang lebih baru"; `appointment_changed` "Pendaftaran sudah berubah"; `recipient_missing` "Nomor tujuan sudah tidak ada". Label audit (`lang/id/audit-log.php`): `send_whatsapp_message_now` "Kirim sekarang pesan WhatsApp"; `resend_whatsapp_message` "Kirim ulang pesan WhatsApp".
+
+`error_code` audit "Kirim sekarang": kosong bila `success` atau pengirim kaitan kosong (`not_found` tanpa memanggil layanan); `message_not_waiting` bila `not_waiting`; `message_not_found` bila layanan 404; selain itu kode klien (`connection_failed`, `queue_unavailable`, `invalid_signature`, `unexpected_response`, `not_configured`) dengan `result` `failed`. "Kirim ulang": `result` `success` dengan `error_code` kosong, atau `rejected` dengan kode tolak Kirim ulang.
 
 **Keadaan sekarang untuk pasien:** gagal cek awal menampilkan "Sistem gagal mengirim Kode OTP. Hubungi bantuan klinik: <nomor>." ("Hubungi petugas klinik." bila nomor bantuan kosong) di Lupa password, dan hasil kirim gagal menampilkan teks yang sama di Verifikasi kode, lewat satu komponen (`resources/js/components/password-reset/otp-delivery-failed-alert.tsx`). Hasil terkirim menampilkan teks netral "Jika nomor terdaftar, kode dikirim lewat WhatsApp." Teks dan perilaku halaman dimiliki [01-auth-account](../01-auth-account/ui.md).
 
@@ -456,7 +546,7 @@ Pesan exception, log, dan baris percobaan tidak pernah memuat secret, OTP, atau 
 
 ### B. Rancangan disetujui
 
-- Kode galat rute `retry` `[VERIFIKASI saat tiket]`; kode yang ada tetap berlaku.
+- Kode yang ada tetap berlaku; tidak ada rute `retry`.
 - Pesan lonceng sambungan dan gagal kirim dimiliki [09-notifications](../09-notifications/ui.md).
 
 ## 8. Path kode
@@ -504,7 +594,9 @@ Arsip sesi versi lama (`storage/auth-logged-out-<waktu>/`, di luar `storage/auth
 | Path | Isi |
 |---|---|
 | `app/Integrations/WhatsappServiceClient.php` | klien HTTP + HMAC |
-| `app/Integrations/WhatsappServiceStatus.php`, `WhatsappAccount.php`, `WhatsappMessageStatus.php`, `WhatsappServiceUnavailable.php` | hasil dan exception |
+| `app/Integrations/WhatsappServiceStatus.php`, `WhatsappAccount.php`, `WhatsappMessageStatus.php`, `WhatsappQueuedMessage.php`, `WhatsappServiceUnavailable.php` | hasil dan exception |
+| `app/Http/Controllers/Admin/WhatsappQueueController.php`, `app/Http/Requests/Admin/{ShowWhatsappQueueRequest,ManageWhatsappMessageRequest}.php`, `app/Http/Resources/WhatsappFailedMessageResource.php`, `routes/admin.php:73-75` | halaman dan aksi Antrean pesan |
+| `app/Actions/Admin/ListWhatsappQueue.php`, `ListFailedWhatsappMessages.php`, `SendWhatsappMessageNow.php`, `ResendAppointmentWhatsapp.php`, `AuditWhatsappMessage.php` | Action Antrean pesan |
 | `app/Console/Commands/WhatsappSetupCommand.php` | `app:whatsapp-setup` |
 | `app/Actions/Otp/` | `RequestPasswordResetOtp`, `CheckPasswordResetOtpDelivery`, `VerifyPasswordResetOtp`, `ResetPasswordWithToken` (dimiliki [01-auth-account](../01-auth-account/backend.md)) |
 | `app/Actions/Admin/ResetWhatsappPairing.php`, `ConnectWhatsappBranch.php`, `DeleteWhatsappSession.php`, `AuditWhatsappSession.php`, `ListWhatsappDeliveries.php` | aksi halaman admin |
@@ -515,7 +607,7 @@ Arsip sesi versi lama (`storage/auth-logged-out-<waktu>/`, di luar `storage/auth
 | `app/Http/Controllers/Admin/WhatsappConnectionController.php`, `app/Http/Requests/Admin/{ShowWhatsappConnectionRequest,ManageWhatsappSessionRequest}.php`, `app/Policies/WhatsappConnectionPolicy.php` | halaman `admin/whatsapp` dan aksi per sesi ([11-admin-settings](../11-admin-settings/backend.md)) |
 | `app/Support/WhatsappStatusData.php`, `app/Support/WhatsappNumberRows.php` | kegagalan per pengirim dalam 24 jam dan baris tabel nomor |
 | `app/Http/Resources/WhatsappDeliveryAttemptResource.php` | baris tabel pengiriman |
-| `app/Models/WhatsappDeliveryAttempt.php`, `app/Enums/WhatsappConnectionState.php`, `WhatsappDeliveryState.php`, `WhatsappMessageKind.php` | model dan enum |
+| `app/Models/WhatsappDeliveryAttempt.php` (scope `failedFinalNotifications`), `app/Enums/WhatsappConnectionState.php`, `WhatsappDeliveryState.php`, `WhatsappMessageKind.php`, `WhatsappResendRejection.php`, `WhatsappSendNowResult.php` | model dan enum |
 | `config/services.php:33-40` | url, secret, timeout |
 | `lang/id/whatsapp.php`, `lang/id/otp.php` | teks |
 

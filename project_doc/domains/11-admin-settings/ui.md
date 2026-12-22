@@ -30,11 +30,7 @@ Judul halaman (`<Head title>`) dan breadcrumb: "Pengaturan sistem", "Teks perset
 
 Domain ini tidak memiliki halaman pendaftaran atau Lupa sandi. Halaman Lupa sandi memuat teks bantuan petugas dan dimiliki [01-auth-account/ui.md](../01-auth-account/ui.md); layar Audit log dimiliki [10-reports-audit/ui.md](../10-reports-audit/ui.md).
 
-### B. Rancangan disetujui
-
-Rancangan Antrean pesan mengikuti [WhatsApp](../12-whatsapp-service/ui.md) §1.B.
-
-Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md).
+Halaman Antrean pesan tercatat di [WhatsApp](../12-whatsapp-service/ui.md#1-halaman) §1.
 
 ## 2. Susunan
 
@@ -61,9 +57,7 @@ Semua halaman memakai kerangka admin yang sama: satu `h1` (tampil mulai 1024 px 
 **Pengiriman terakhir** khusus Superadmin (`whatsapp-delivery-table.tsx:125-163`): judul, keterangan, kolom cari otomatis, lalu Data Table berpaginasi dengan lima kolom: Waktu, Nomor tujuan, Percobaan, Status, Kode galat. Di ponsel baris menjadi kartu: baris 1 nomor dan status, baris 2 waktu dan "Percobaan ke-n", baris 3 kode galat.
 
 
-### B. Rancangan disetujui
-
-- Susunan Antrean pesan: [12-whatsapp-service/ui.md](../12-whatsapp-service/ui.md) §2.B.
+Susunan Antrean pesan mengikuti [WhatsApp](../12-whatsapp-service/ui.md#antrean-pesan-whatsapp) §2.
 
 ## 3. Komponen domain
 

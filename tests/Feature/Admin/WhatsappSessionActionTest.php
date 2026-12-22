@@ -366,3 +366,12 @@ it('D-885: dua reset berurutan menghasilkan dua panggilan layanan dan dua audit 
     expect(wscRequests('POST', '/internal/sessions/branch%3A3/reset'))->toBe(2)
         ->and(Activity::query()->where('description', 'reset_whatsapp_pairing')->count())->toBe(2);
 });
+
+it('D-905: Superadmin melihat label aksi antrean di Audit log', function (string $action, string $label) {
+    activity('whatsapp')->causedBy($this->superadmin)->withProperties(['session' => 'main', 'result' => 'success', 'error_code' => null])->log($action);
+    $props = json_encode($this->actingAs($this->superadmin)->get('/admin/audit-log')->assertOk()->viewData('page')['props'], JSON_THROW_ON_ERROR);
+    expect($props)->toContain($action)->toContain($label);
+})->with([
+    ['send_whatsapp_message_now', 'Kirim sekarang pesan WhatsApp'],
+    ['resend_whatsapp_message', 'Kirim ulang pesan WhatsApp'],
+]);

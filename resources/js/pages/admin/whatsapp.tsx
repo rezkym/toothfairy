@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { RotateCw } from 'lucide-react';
 import type { SearchFilter } from '@/components/admin/admin-list-section';
 import type { Paginated } from '@/components/paginated';
@@ -16,7 +16,7 @@ import type {
 } from '@/components/admin/whatsapp-qr-dialog';
 import { Button } from '@/components/ui/button';
 import { formatDateTimeWithZone } from '@/lib/format-date';
-import { show } from '@/routes/admin/whatsapp';
+import { queue, show } from '@/routes/admin/whatsapp';
 
 type Props = {
     numbers: WhatsappNumber[] | null;
@@ -57,16 +57,26 @@ export default function Whatsapp({
                             Diperiksa pada{' '}
                             {formatDateTimeWithZone(checkedAt, clinicTimezone)}
                         </p>
-                        <Button
-                            id="whatsapp-reload"
-                            type="button"
-                            variant="ghost"
-                            data-test="whatsapp-reload-button"
-                            onClick={() => router.reload()}
-                        >
-                            <RotateCw aria-hidden />
-                            Muat ulang
-                        </Button>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Button asChild variant="outline">
+                                <Link
+                                    href={queue()}
+                                    data-test="whatsapp-queue-link"
+                                >
+                                    Lihat antrean
+                                </Link>
+                            </Button>
+                            <Button
+                                id="whatsapp-reload"
+                                type="button"
+                                variant="ghost"
+                                data-test="whatsapp-reload-button"
+                                onClick={() => router.reload()}
+                            >
+                                <RotateCw aria-hidden />
+                                Muat ulang
+                            </Button>
+                        </div>
                     </div>
                     {numbers !== null ? (
                         <WhatsappNumberTable numbers={numbers} />

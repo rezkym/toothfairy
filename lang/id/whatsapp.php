@@ -1,6 +1,35 @@
 <?php
 
 return [
+    'queue_kind' => [
+        'otp' => 'Kode OTP',
+        'notification' => 'Pemberitahuan',
+        'approved' => 'Disetujui',
+        'rejected' => 'Ditolak',
+        'rescheduled' => 'Dipindahkan',
+        'cancelled_by_staff' => 'Dibatalkan oleh petugas',
+        'cancelled_by_system' => 'Dibatalkan otomatis',
+        'cancelled_with_session' => 'Dibatalkan karena sesi dibatalkan',
+        'no_show' => 'Tidak Hadir',
+    ],
+    'send_now' => [
+        'success' => 'Pesan WhatsApp untuk :name dimajukan ke depan antrean.',
+        'not_waiting' => 'Pesan WhatsApp untuk :name sedang dikirim atau sudah selesai. Muat ulang untuk melihat statusnya.',
+        'not_found' => 'Pesan WhatsApp untuk :name tidak ada di antrean. Muat ulang untuk melihat statusnya.',
+        'failed' => 'Pesan WhatsApp untuk :name gagal dimajukan. Periksa status layanan lalu coba lagi.',
+    ],
+    'resend' => [
+        'success' => 'Pesan WhatsApp untuk :name disusun ulang dan dimasukkan ke antrean.',
+        'not_failed' => 'Pesan WhatsApp untuk :name tidak dikirim ulang karena pesan itu tidak gagal. Muat ulang untuk melihat statusnya.',
+        'superseded' => 'Pesan WhatsApp untuk :name tidak dikirim ulang karena sudah ada pesan yang lebih baru untuk pendaftaran ini.',
+        'appointment_changed' => 'Pesan WhatsApp untuk :name tidak dikirim ulang karena pendaftarannya sudah berubah sejak pesan itu dibuat.',
+        'recipient_missing' => 'Pesan WhatsApp untuk :name tidak dikirim ulang karena nomor tujuannya sudah tidak ada.',
+    ],
+    'resend_blocked' => [
+        'superseded' => 'Sudah ada pesan yang lebih baru',
+        'appointment_changed' => 'Pendaftaran sudah berubah',
+        'recipient_missing' => 'Nomor tujuan sudah tidak ada',
+    ],
     'main_number_label' => 'Nomor utama (OTP)',
     'main_number_name' => 'nomor utama',
     'state_not_configured' => 'Belum diatur',

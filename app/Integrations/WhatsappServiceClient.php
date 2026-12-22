@@ -12,6 +12,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 /**
@@ -99,6 +100,58 @@ final class WhatsappServiceClient
         }
 
         return $result;
+    }
+
+    /** @return list<WhatsappQueuedMessage> */
+    public function queue(string $sender): array
+    {
+        if (preg_match(self::SESSION_KEY_FORMAT, $sender) !== 1) {
+            throw new InvalidArgumentException('Kunci sesi WhatsApp tidak sah.');
+        }
+        $response = $this->signedSend('GET', '/internal/queue?sender='.rawurlencode($sender), '', 'status_timeout');
+        $this->rejectQueueFailure($response);
+        $messages = $this->successBody($response)['messages'] ?? null;
+        if (! is_array($messages) || ! array_is_list($messages)) {
+            throw WhatsappServiceUnavailable::unexpectedResponse();
+        }
+
+        $rows = [];
+        foreach ($messages as $message) {
+            if (! is_array($message) || ! is_string($message['request_id'] ?? null) || ! Str::isUuid($message['request_id'])
+                || ($message['sender'] ?? null) !== $sender || ! is_string($message['kind'] ?? null)
+                || ! in_array($message['state'] ?? null, ['queued', 'attempted'], true)
+                || ! is_int($message['attempt'] ?? null) || $message['attempt'] < 0) {
+                throw WhatsappServiceUnavailable::unexpectedResponse();
+            }
+            $date = $message['scheduled_at'] ?? null;
+            if (! is_string($date) || ! preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|[+-]\d\d:\d\d)$/D', $date)
+                || date_parse($date)['warning_count'] || date_parse($date)['error_count']) {
+                throw WhatsappServiceUnavailable::unexpectedResponse();
+            }
+            $rows[] = new WhatsappQueuedMessage(
+                $message['request_id'],
+                WhatsappMessageKind::tryFrom($message['kind']) ?? throw WhatsappServiceUnavailable::unexpectedResponse(),
+                $sender, WhatsappDeliveryState::from($message['state']), $message['attempt'], CarbonImmutable::parse($date)->utc(),
+            );
+        }
+
+        return $rows;
+    }
+
+    public function sendNow(string $requestId): void
+    {
+        $response = $this->signedSend('POST', '/internal/messages/'.rawurlencode($requestId).'/send-now', '', 'status_timeout');
+        $this->rejectQueueFailure($response);
+        if ($response->status() === 404 && $this->errorCode($response) === WhatsappServiceUnavailable::MESSAGE_NOT_FOUND) {
+            throw WhatsappServiceUnavailable::messageNotFound();
+        }
+        if ($response->status() === 409 && $this->errorCode($response) === WhatsappServiceUnavailable::MESSAGE_NOT_WAITING) {
+            throw WhatsappServiceUnavailable::messageNotWaiting();
+        }
+        $data = $this->successBody($response);
+        if (! $this->sameRequestId($data['request_id'] ?? null, $requestId) || ($data['state'] ?? null) !== 'queued') {
+            throw WhatsappServiceUnavailable::unexpectedResponse();
+        }
     }
 
     /**
