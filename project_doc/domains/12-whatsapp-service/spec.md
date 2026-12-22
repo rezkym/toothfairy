@@ -463,7 +463,7 @@ Tautan: [09-open-items.md](../../09-open-items.md) §OQ.
 1. Tes balapan verifikasi OTP (tes Concurrency; dua verifikasi serentak kode benar menghasilkan satu token, dua salah serentak menaikkan `attempt_count` tepat atau mengunci tepat di batas). Sudah diterapkan: `tests/Concurrency/ParallelOtpVerificationTest.php`.
 2. Database dan antrean service (skema antrean, idempotensi, percobaan; paket penyambung MySQL). Sudah ada di kode dan dinyalakan proses service (§4.13).
 3. Multi-sesi service. Sudah ada di kode service (§4.10).
-4. Kontrak endpoint baru dan callback. Sisi service sudah ada di kode (rute antrean, rute sesi, `message.final`); `session.state` dikerjakan bersama butir 12 dan tidak ada rute `retry` (D-900); penerima laporan di Laravel sudah ada (butir 5).
+4. Kontrak endpoint baru dan callback. Sisi service sudah ada di kode (rute antrean, rute sesi, `message.final`); `session.state` dikerjakan bersama butir 12 dan tidak ada rute `retry`; penerima laporan di Laravel sudah ada (butir 5).
 5. Laravel: catatan pengiriman diperluas dan penerima event. Sudah diterapkan (§4.14): tabel diperluas, penerima `message.final` idempoten, dan pembaca lama dibatasi `kind = otp`.
 6. Alur OTP baru (§4.11). Sudah diterapkan: OTP masuk antrean dan hasil kirim tampil di Verifikasi kode.
 7. Pemakaian Kontak bantuan dan "Nomor kontak cabang" di pesan (pengaturan dan kolomnya sudah ada).

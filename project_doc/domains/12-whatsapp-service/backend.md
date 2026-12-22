@@ -213,9 +213,9 @@ Aturan klien:
 |---|---|
 | `Http\Controllers\Admin\WhatsappQueueController` | `show` (halaman), `sendNow`, `resend`; dua aksi POST kembali ke `admin.whatsapp.queue` dengan toast `Inertia::flash('toast', …)` |
 | `ListWhatsappQueue::handle(User $user, bool $isSuperadmin, array $sessions): array` | membaca `queue()` per nomor pengirim (Superadmin semua sesi; Admin cabang `main` dan sesi cabangnya), memetakan nama, nomor tersamar, dan cabang dari tabel kaitan dengan satu query tanpa N+1, dan menyaring lingkup; `sessions` tanpa `main` = `unexpected_response` |
-| `ListFailedWhatsappMessages::handle(User $user, bool $isSuperadmin, int $perPage = ListPagination::PER_PAGE): LengthAwarePaginator` | daftar gagal final berhalaman menurut jumlah tervalidasi (§5), `failedAttempts()` dipakai bersama Kirim ulang; menghitung hak Kirim ulang tiap baris tanpa N+1 |
-| `SendWhatsappMessageNow::handle(User $actor, AppointmentWhatsappMessage $message): string` | memanggil `sendNow`; hasil `success`, `not_waiting`, `not_found`, `failed`; selalu mengaudit |
-| `ResendAppointmentWhatsapp::handle(User $actor, AppointmentWhatsappMessage $message): ?string` | satu transaksi dengan `lockForUpdate` pada pendaftaran; `null` = berhasil, selain itu kode tolak Kirim ulang (`blockedReason`, `ResendAppointmentWhatsapp.php:38`); membuat satu baris kaitan baru dan mendaftarkan job `SendAppointmentWhatsapp` lewat `DB::afterCommit`; audit di dalam transaksi |
+| `ListFailedWhatsappMessages::handle(User $user, bool $isSuperadmin, int $perPage = ListPagination::PER_PAGE): LengthAwarePaginator` | daftar gagal final berhalaman menurut jumlah tervalidasi (§5), scope `WhatsappDeliveryAttempt::failedFinalNotifications()` dipakai bersama Kirim ulang; menghitung hak Kirim ulang tiap baris tanpa N+1 |
+| `SendWhatsappMessageNow::handle(User $actor, AppointmentWhatsappMessage $message): WhatsappSendNowResult` | memanggil `sendNow`; hasil `success`, `not_waiting`, `not_found`, `failed`; selalu mengaudit |
+| `ResendAppointmentWhatsapp::handle(User $actor, AppointmentWhatsappMessage $message): ?WhatsappResendRejection` | satu transaksi dengan `lockForUpdate` pada pendaftaran; `null` = berhasil, selain itu kode tolak Kirim ulang (`blockedReason`, `ResendAppointmentWhatsapp.php:40`); membuat satu baris kaitan baru dan mendaftarkan job `SendAppointmentWhatsapp` lewat `DB::afterCommit`; audit di dalam transaksi |
 | `AuditWhatsappMessage::handle(User $actor, string $action, ?string $session, string $result, ?string $errorCode): void` | `activity('whatsapp')` dengan properti `session`, `result`, `error_code`; tanpa subjek model |
 
 **Penerima laporan** (sisi Laravel, `app/`)
@@ -610,7 +610,7 @@ Arsip sesi versi lama (`storage/auth-logged-out-<waktu>/`, di luar `storage/auth
 | `app/Http/Controllers/Admin/WhatsappConnectionController.php`, `app/Http/Requests/Admin/{ShowWhatsappConnectionRequest,ManageWhatsappSessionRequest}.php`, `app/Policies/WhatsappConnectionPolicy.php` | halaman `admin/whatsapp` dan aksi per sesi ([11-admin-settings](../11-admin-settings/backend.md)) |
 | `app/Support/WhatsappStatusData.php`, `app/Support/WhatsappNumberRows.php` | kegagalan per pengirim dalam 24 jam dan baris tabel nomor |
 | `app/Http/Resources/WhatsappDeliveryAttemptResource.php` | baris tabel pengiriman |
-| `app/Models/WhatsappDeliveryAttempt.php`, `app/Enums/WhatsappConnectionState.php`, `WhatsappDeliveryState.php`, `WhatsappMessageKind.php` | model dan enum |
+| `app/Models/WhatsappDeliveryAttempt.php` (scope `failedFinalNotifications`), `app/Enums/WhatsappConnectionState.php`, `WhatsappDeliveryState.php`, `WhatsappMessageKind.php`, `WhatsappResendRejection.php`, `WhatsappSendNowResult.php` | model dan enum |
 | `config/services.php:33-40` | url, secret, timeout |
 | `lang/id/whatsapp.php`, `lang/id/otp.php` | teks |
 
