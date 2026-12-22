@@ -12,4 +12,5 @@ enum AppointmentWhatsappType: string
     case CancelledBySystem = 'cancelled_by_system';
     case CancelledWithSession = 'cancelled_with_session';
     case NoShow = 'no_show';
+    case SessionDelayed = 'session_delayed';
 }

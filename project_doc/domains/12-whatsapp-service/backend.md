@@ -514,7 +514,7 @@ Pesan exception, log, dan baris percobaan tidak pernah memuat secret, OTP, atau 
 
 **Teks petugas Antrean pesan** (`lang/id/whatsapp.php`, dikirim server; `:name` = nama pasien)
 
-Label jenis (`queue_kind`): `otp` "Kode OTP"; `notification` "Pemberitahuan" (pemberitahuan di layanan tanpa baris kaitan); `approved` "Disetujui"; `rejected` "Ditolak"; `rescheduled` "Dipindahkan"; `cancelled_by_staff` "Dibatalkan oleh petugas"; `cancelled_by_system` "Dibatalkan otomatis"; `cancelled_with_session` "Dibatalkan karena sesi dibatalkan"; `no_show` "Tidak Hadir".
+Label jenis (`queue_kind`): `otp` "Kode OTP"; `notification` "Pemberitahuan" (pemberitahuan di layanan tanpa baris kaitan); `approved` "Disetujui"; `rejected` "Ditolak"; `rescheduled` "Dipindahkan"; `cancelled_by_staff` "Dibatalkan oleh petugas"; `cancelled_by_system` "Dibatalkan otomatis"; `cancelled_with_session` "Dibatalkan karena sesi dibatalkan"; `no_show` "Tidak Hadir"; `session_delayed` "Jadwal mundur".
 
 | Aksi | Hasil | Jenis toast | Teks |
 |---|---|---|---|

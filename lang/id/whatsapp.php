@@ -11,6 +11,7 @@ return [
         'cancelled_by_system' => 'Dibatalkan otomatis',
         'cancelled_with_session' => 'Dibatalkan karena sesi dibatalkan',
         'no_show' => 'Tidak Hadir',
+        'session_delayed' => 'Jadwal mundur',
     ],
     'send_now' => [
         'success' => 'Pesan WhatsApp untuk :name dimajukan ke depan antrean.',

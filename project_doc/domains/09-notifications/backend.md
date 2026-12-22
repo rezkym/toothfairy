@@ -152,10 +152,10 @@ Keterangan tambahan per kelas:
 2. Penerima ditentukan oleh aturan di [01-auth-account/spec.md](../01-auth-account/spec.md) §4 (pasien tanpa akun, pemilik akun atau diri sendiri, anggota keluarga tanpa HP, anggota ber-HP, kiriman otomatis, nomor sama dikirim sekali). Domain ini tidak mendefinisikan ulang daftar penerima.
 3. Satu `request_id` per kombinasi perubahan dan nomor tujuan. Kontrak HTTP, idempotensi, antrean, dan jeda antarpesan per nomor dimiliki [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md).
 4. Pengirim adalah nomor cabang pendaftaran; cabang yang belum diatur memakai nomor utama; cabang yang terputus tetap mengantre di nomor cabang tanpa pindah ke nomor utama. Sisi service dimiliki [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md).
-5. `App\Support\AppointmentWhatsappMessage::compose($type, $appointment, $reason = null)` menyusun tujuh jenis pesan dari `lang/id/whatsapp-notifications.php` sesuai [spec.md](spec.md) §4.6. Pemanggil memberikan pendaftaran pada sesi baru untuk DIPINDAHKAN, dan untuk DIBATALKAN karena sesi dibatalkan pada salinan sesi dengan jam sebelum simpanan (D-857: `SaveSession` memasang salinan itu dengan `setRelation('session', …)`; penyusun dan antrean tidak berubah). Penyusun memuat relasi `patient`, `session.doctor` dan `session.branch` yang belum tersedia. Kontak bantuan dibaca sekali bila diperlukan. DITOLAK dan DIBATALKAN oleh petugas tanpa alasan menghasilkan `InvalidArgumentException`.
+5. `App\Support\AppointmentWhatsappMessage::compose($type, $appointment, $reason = null, $delayMinutes = null)` menyusun delapan jenis pesan dari `lang/id/whatsapp-notifications.php` sesuai [spec.md](spec.md) §4.6. Pemanggil memberikan pendaftaran pada sesi baru untuk DIPINDAHKAN. Untuk DIBATALKAN karena sesi dibatalkan, `SaveSession` memasang salinan sesi dengan jam sebelum simpanan lewat `setRelation('session', …)`. Penyusun memuat relasi `patient`, `session.doctor` dan `session.branch` yang belum tersedia. Kontak bantuan dibaca sekali bila diperlukan. DITOLAK dan DIBATALKAN oleh petugas tanpa alasan menghasilkan `InvalidArgumentException`.
 6. Coba ulang bila gagal: langsung, lalu +1 menit, lalu +5 menit, dikerjakan layanan WhatsApp ([12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §4); Laravel tidak mencoba ulang. Gagal pada percobaan terakhir adalah gagal final.
 7. Gagal final di layanan, penolakan antrean oleh layanan, dan galat lain yang menggagalkan job memicu lonceng (§6.4). Perubahan pendaftaran tetap tersimpan.
-8. Pemberitahuan jadwal mundur memakai jalur kirim yang sama (butir 3 sampai 7) sebagai jenis pesan tambahan; pemicu, penerima, dan isi: [spec.md](spec.md) §4.11. Nama kelas, job, dan enum jenis ditetapkan di tiket.
+8. Pemberitahuan jadwal mundur memakai jalur kirim yang sama (butir 3 sampai 7) dengan jenis `AppointmentWhatsappType::SessionDelayed`. Penyusun menerima `delayMinutes` yang positif dan mengabaikan `reason`. Menit kosong atau kurang dari satu untuk jenis ini, atau menit terisi untuk jenis lain, menghasilkan `InvalidArgumentException`. Pada `QueueAppointmentWhatsapp::handle`, argumen opsional `?int $delayMinutes = null` dan `?int $sessionDelayHistoryId = null` menyimpan menit dan riwayat pemicu di tiap baris kaitan ([data.md](data.md) §1.2). Pemicu dan pop-up belum tersedia. Aturan pemicu, penerima, dan isi pesan ada di [spec.md](spec.md) §4.11.
 
 **Fondasi yang sudah ada di kode.** Selain penyusun pada butir 5, tersedia komponen pengiriman berikut.
 
@@ -209,7 +209,7 @@ Sumber: §4.
 
 ### 7.2 Pesan WhatsApp pemberitahuan perubahan pendaftaran
 
-[Spec §4.6 butir 6](spec.md#46-isi-pesan-whatsapp) memuat delapan teks yang disetujui. Penyusun di §6.3 menangani tujuh jenis perubahan pendaftaran. Teks JADWAL MUNDUR masuk PK-45.
+[Spec §4.6 butir 6](spec.md#46-isi-pesan-whatsapp) memuat delapan teks yang disusun lewat §6.3.
 
 Pola umum, baris demi baris:
 
@@ -220,7 +220,7 @@ Pola umum, baris demi baris:
 5. "Alasan: <alasan petugas>", bila ada alasan.
 6. Ajakan: "Lihat rinciannya di website klinik atau hubungi <kontak cabang / kontak bantuan>".
 
-Tanpa emoji dan tanpa data klinis. Alasan yang diisi petugas ikut terkirim; keluhan, diagnosis, tindakan, dan catatan medis tidak pernah dikirim.
+Pesan tidak memuat emoji, keluhan, diagnosis, tindakan, atau catatan medis. Jenis yang membawa alasan petugas dicantumkan pada tabel di bawah.
 
 Contoh disetujui (data fiktif):
 
@@ -243,6 +243,19 @@ sebelum batas waktu. Silakan pilih jadwal
 lain di website klinik.
 ```
 
+```
+[Klinik Gigi Dr. Edrizal]
+Pendaftaran atas nama Budi Santoso
+JADWAL MUNDUR
+Senin, 28 Desember 2026
+pukul 09.00–12.00, drg. Sari, Cabang Padang.
+Pelayanan diperkirakan mundur sekitar 40 menit.
+Terima kasih atas kesabaran Anda.
+
+Lihat rinciannya di website klinik
+atau hubungi 0751 123456.
+```
+
 Jenis perubahan yang punya pesan:
 
 | Jenis (huruf besar di pesan) | Dikirim saat | Alasan petugas ikut |
@@ -254,7 +267,7 @@ Jenis perubahan yang punya pesan:
 | DIBATALKAN karena belum disetujui sebelum batas waktu | Pembatalan otomatis sistem | tidak; aksi sistem tanpa petugas |
 | DIBATALKAN karena sesi dibatalkan | Sesi dibatalkan dan pendaftaran aktif dibatalkan | ya bila petugas mengisi Alasan (opsional, `whatsapp_reason`, D-857) |
 | TIDAK HADIR | Petugas menandai Tidak Hadir | tidak; `MarkAppointmentNoShow::handle(Appointment, User)` tanpa isian alasan |
-| JADWAL MUNDUR | Petugas memilih Kirim setelah menyimpan tanda jadwal mundur ([spec.md](spec.md) §4.11, PK-45) | tidak, alasan jadwal mundur tidak dikirim |
+| JADWAL MUNDUR | Petugas memilih Kirim setelah menyimpan tanda jadwal mundur ([spec.md](spec.md) §4.11). Penyusun `SessionDelayed` menerima menit yang dicatat di baris kaitan bersama riwayat pemicunya (§6.3 butir 8). Pemicu dan pop-up belum tersedia. | tidak |
 
 Penyusun mengikuti urutan kontak di [spec.md](spec.md) §4.6 butir 4 untuk pesan yang memakai baris kontak.
 

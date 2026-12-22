@@ -30,6 +30,8 @@ class QueueAppointmentWhatsapp
         ?User $requestedBy,
         ?WhatsappRecipientChoice $choice,
         ?string $reason = null,
+        ?int $delayMinutes = null,
+        ?int $sessionDelayHistoryId = null,
     ): int {
         $appointment->loadMissing('patient', 'session');
         $session = $appointment->session;
@@ -44,6 +46,8 @@ class QueueAppointmentWhatsapp
                 'recipient_role' => $recipient['role'],
                 'destination_masked' => PhoneNumber::mask($recipient['phone']),
                 'reason' => $reason,
+                'delay_minutes' => $delayMinutes,
+                'session_delay_history_id' => $sessionDelayHistoryId,
                 'requested_by_user_id' => $requestedBy?->id,
                 'appointment_status' => $appointment->status,
                 'appointment_session_id' => $session->id,

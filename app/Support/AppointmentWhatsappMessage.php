@@ -10,8 +10,20 @@ use InvalidArgumentException;
 
 class AppointmentWhatsappMessage
 {
-    public function compose(AppointmentWhatsappType $type, Appointment $appointment, ?string $reason = null): string
-    {
+    public function compose(
+        AppointmentWhatsappType $type,
+        Appointment $appointment,
+        ?string $reason = null,
+        ?int $delayMinutes = null,
+    ): string {
+        if ($type === AppointmentWhatsappType::SessionDelayed && ($delayMinutes === null || $delayMinutes < 1)) {
+            throw new InvalidArgumentException('Menit jadwal mundur wajib diisi dengan angka positif.');
+        }
+
+        if ($type !== AppointmentWhatsappType::SessionDelayed && $delayMinutes !== null) {
+            throw new InvalidArgumentException('Menit jadwal mundur hanya boleh diisi untuk pesan jadwal mundur.');
+        }
+
         $appointment->loadMissing(['patient', 'session.doctor', 'session.branch']);
         $session = $appointment->session;
         $branch = $session->branch;
@@ -33,13 +45,14 @@ class AppointmentWhatsappMessage
             'dokter' => $session->doctor->display_name,
             'cabang' => $branch->name,
             'baris_alasan' => $this->reasonLine($type, $reason),
+            'menit_mundur' => $delayMinutes,
             'penutup' => $this->contactLine($branch->contact_phone),
         ]);
     }
 
     private function reasonLine(AppointmentWhatsappType $type, ?string $reason): string
     {
-        if (in_array($type, [AppointmentWhatsappType::Approved, AppointmentWhatsappType::NoShow], true)) {
+        if (in_array($type, [AppointmentWhatsappType::Approved, AppointmentWhatsappType::NoShow, AppointmentWhatsappType::SessionDelayed], true)) {
             return '';
         }
 

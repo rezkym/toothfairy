@@ -106,7 +106,7 @@ Aturan: label tidak memakai "Terkirim" atau "Sampai", karena sistem hanya tahu p
 
 **Label status sambungan** (`WhatsappConnectionState::label()`, `app/Enums/WhatsappConnectionState.php`): Tersambung, Terputus, Perlu scan QR. "Belum diatur" untuk cabang tanpa nomor sendiri bukan nilai enum, melainkan keadaan baris tabel ([spec.md](spec.md) §6).
 
-Judul, breadcrumb dan `h1` memakai “WhatsApp”. Waktu pemeriksaan berbunyi “Diperiksa pada {tanggal jam zona klinik}”. Judul kolom dan aksi mengikuti §2. Pesan toast aksi per sesi ada di tabel berikut; sumber teksnya `lang/id/whatsapp.php:36–46`, pemanggilnya `app/Http/Controllers/Admin/WhatsappConnectionController.php:54-103`.
+Judul, breadcrumb dan `h1` memakai “WhatsApp”. Waktu pemeriksaan berbunyi “Diperiksa pada {tanggal jam zona klinik}”. Judul kolom dan aksi mengikuti §2. Pesan toast aksi per sesi ada di tabel berikut. Sumber teksnya `lang/id/whatsapp.php:37–47` dan pemanggilnya `app/Http/Controllers/Admin/WhatsappConnectionController.php:54-103`.
 
 <a id="toast-aksi-per-sesi"></a>
 

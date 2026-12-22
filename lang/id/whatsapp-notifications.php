@@ -16,6 +16,8 @@ return [
         .'lain di website klinik.',
     'cancelled_with_session' => $header."DIBATALKAN karena sesi dibatalkan\n".$schedule.':baris_alasan'.$footer,
     'no_show' => $header."TIDAK HADIR\n".$schedule.$footer,
+    'session_delayed' => $header."JADWAL MUNDUR\n".$schedule
+        ."\nPelayanan diperkirakan mundur sekitar :menit_mundur menit.\nTerima kasih atas kesabaran Anda.".$footer,
     'reason' => 'Alasan: :alasan.',
     'contact' => 'atau hubungi :kontak.',
     'staff_contact' => 'atau hubungi petugas klinik.',

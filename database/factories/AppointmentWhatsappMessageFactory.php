@@ -8,6 +8,7 @@ use App\Enums\WhatsappRecipientRole;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\AppointmentWhatsappMessage;
+use App\Models\SessionDelayHistory;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /** @extends Factory<AppointmentWhatsappMessage> */
@@ -31,5 +32,18 @@ class AppointmentWhatsappMessageFactory extends Factory
             'session_ends_at' => now()->addMinutes(30),
             'failure_notified_at' => null,
         ];
+    }
+
+    public function sessionDelayed(int $minutes = 40): static
+    {
+        return $this->state([
+            'type' => AppointmentWhatsappType::SessionDelayed,
+            'reason' => null,
+            'delay_minutes' => $minutes,
+            'session_delay_history_id' => fn (array $attributes): int => SessionDelayHistory::factory()->create([
+                'appointment_session_id' => $attributes['appointment_session_id'],
+                'new_minutes' => $minutes,
+            ])->id,
+        ]);
     }
 }
