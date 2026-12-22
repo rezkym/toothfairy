@@ -204,3 +204,39 @@ it('D-911: layanan gagal menyisakan tabel gagal dan jalan muat ulang', function 
         ->assertPresent('@whatsapp-queue-reload')
         ->assertNoJavaScriptErrors();
 });
+
+it('D-907, D-898: tombol baris terlihat utuh di dalam bingkai tabel tanpa gulir pada 768, 1024, dan 1440', function (string $role) {
+    if ($role === 'admin') {
+        $this->actingAs(User::factory()->withCurrentConsent()->adminOf($this->waqBranch)->create(['name' => 'Rina']));
+    }
+    $page = visit('/admin/whatsapp/queue');
+    foreach ([768, 1024, 1440] as $width) {
+        $page->resize($width, 900)->refresh()
+            ->assertPresent(WAQ_WAITING_TABLE)
+            ->assertPresent(WAQ_FAILED_TABLE)
+            ->assertScript('document.fonts.status', 'loaded')
+            ->assertNoJavaScriptErrors();
+
+        $frames = $page->script(<<<'JS'
+() => ['whatsapp-queue-table', 'whatsapp-failed-table'].map(id => {
+    const table = document.querySelector(`[data-test="${id}"]`);
+    const frame = table.closest('[data-slot="table-frame"]') ?? table.parentElement.closest('[data-slot="table-frame"]');
+    const right = frame.getBoundingClientRect().right;
+    const buttons = [...table.querySelectorAll('tbody button')];
+    return {
+        id,
+        buttons: buttons.length,
+        outside: buttons.filter(button => button.getBoundingClientRect().right > right + 0.5).length,
+        scrollLeft: frame.scrollLeft,
+        overflow: frame.scrollWidth - frame.clientWidth,
+    };
+})
+JS);
+        foreach ($frames as $frame) {
+            expect($frame['buttons'])->toBeGreaterThan(0, "{$role} {$frame['id']} lebar {$width}");
+            expect($frame['outside'])->toBe(0, "{$role} {$frame['id']} tombol di luar bingkai, lebar {$width}");
+            expect($frame['scrollLeft'])->toBe(0, "{$role} {$frame['id']} scrollLeft, lebar {$width}");
+            expect($frame['overflow'])->toBeLessThanOrEqual(0, "{$role} {$frame['id']} scrollWidth > clientWidth, lebar {$width}");
+        }
+    }
+})->with(['superadmin', 'admin']);
