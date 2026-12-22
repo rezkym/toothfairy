@@ -153,7 +153,7 @@ Urutan jalan gelombang 4 (paling banyak tiga mandor bersamaan): paket `G4-mundur
 | PK-44.9 | Teks pesan dan petunjuk Alasan (teks JADWAL MUNDUR ikut di PK-45) | WhatsApp dan notifikasi | G5 | G5-pemberitahuan | PK-44.8, PK-14 | di pre-staging |
 | PK-44.10 | Tabel WhatsApp dan hak Admin cabang (sama dengan PK-08) | WhatsApp dan notifikasi | G5 | G5-nomor | PK-44.3, PK-07 | di pre-staging |
 | PK-44.11 | Halaman Antrean pesan | WhatsApp dan notifikasi | G5 | G5-antrean | PK-44.4, PK-44.5, PK-44.10 | di pre-staging |
-| PK-44.12 | Peringatan sambungan lebih dari 3 menit | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-44.3, PK-44.4 (hanya bila deteksi memakai laporan status dari layanan) | belum |
+| PK-44.12 | Peringatan sambungan lebih dari 3 menit | WhatsApp dan notifikasi | G5 | G5-peringatan | PK-44.3, PK-44.4 (hanya bila deteksi memakai laporan status dari layanan) | di pre-staging |
 | PK-44.13 | Masa simpan Pengiriman WhatsApp | WhatsApp dan notifikasi | G5 | G5-masa-simpan | PK-44.5 | di pre-staging |
 | PK-44.14 | Dokumen setup, env, dan compose | WhatsApp dan notifikasi | G4 | G4-whatsapp | PK-44.2 | di staging |
 | PK-45 | Pemberitahuan WhatsApp jadwal mundur (teks pesan satu pola dengan PK-44.9) | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-30, PK-44.8, PK-44.4 (PK-44.2 ikut), PK-44.9, PK-44.11, PK-14 | belum |
@@ -188,7 +188,7 @@ Urutan jalan gelombang 4 (paling banyak tiga mandor bersamaan): paket `G4-mundur
 - **Satu pekerjaan, dua nomor:** PK-17a = PK-44.1, PK-17b = PK-44.6, PK-14 = PK-44.7, PK-08 = PK-44.10; masing-masing dikerjakan sekali.
 - **PK-28:** dipecah tiga di 09: PK-28a (pembatalan otomatis pendaftaran), PK-28b (notifikasi website dan daftar terdampak), dan PK-28W (pesan WhatsApp, dikerjakan di gelombang WhatsApp).
 - **PK-37:** baris ini hanya untuk rumus Terlambat, tanda lewat jam praktik, dan tampilan per peran; bagian sesi lintas tengah malam dikerjakan di PK-33 dan bagian kartunya di PK-38.
-- **PK-44.12:** prasyarat PK-44.4 hanya berlaku bila deteksi sambungan memakai laporan status dari layanan; mekanismenya ditetapkan saat tiket.
+- **PK-44.12:** deteksi sambungan membaca status sesi tiap menit tanpa laporan status dari layanan ([12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md) §4.15), sehingga PK-44.4 tidak menjadi prasyarat.
 - **Keputusan kecil tampilan** (token baru bila kelas standar tidak setara; [design/README.md](design/README.md#aturan-desain)): PK-48 (kotak centang 4 px), PK-49 dan PK-52, PK-50a sampai PK-50c. Tahap 2 PK-53 menunggu persetujuan user.
 - **PK-57:** mengisi ulang basis data staging hanya atas izin user ([AGENTS.md](../AGENTS.md) §4).
 - **Wajib diputuskan sebelum data nyata (tidak menahan kode):** [OQ-10](09-open-items.md#oq-10) (PK-16, PK-30, PK-44.13), [OQ-161](09-open-items.md#oq-161) (PK-28W, PK-44.9, PK-45), [OQ-14](09-open-items.md#oq-14) (PK-01, PK-02, PK-05), dan [OQ-139](09-open-items.md#oq-139).
