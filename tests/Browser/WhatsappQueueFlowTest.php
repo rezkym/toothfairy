@@ -474,3 +474,51 @@ JS);
     expect(array_column($inFailedTable, 'row'))->not->toContain('Dewi', 'fokus tidak berhenti di baris tanpa aksi');
     expect(array_column($inFailedTable, 'test'))->toContain('whatsapp-resend-'.WAQ_NOT_SENT_PHONE)->toContain(WAQ_RESEND);
 });
+
+const WAQ_NOT_SENT_PHONE_LAYOUT = <<<'JS'
+() => [...document.querySelectorAll('[data-test="whatsapp-failed-table"] tbody tr')]
+    .filter(row => row.querySelector('[data-tone]').textContent.trim() === 'Tidak dikirim')
+    .map(row => {
+        const phone = [...row.querySelectorAll('p')].find(p => p.textContent.startsWith('Nomor'));
+        const name = phone.previousElementSibling;
+        const [label, value] = phone.querySelectorAll('span');
+        const a = label.getBoundingClientRect();
+        const b = value.getBoundingClientRect();
+        const reasonLabel = [...row.querySelectorAll('span')].find(span => span.textContent.trim() === 'Alasan:' && getComputedStyle(span).display !== 'none');
+        const reason = reasonLabel.closest('p');
+        const card = row.getBoundingClientRect();
+        const cabang = [...row.querySelectorAll('td')].find(td => td.textContent.startsWith('Cabang:')).getBoundingClientRect();
+        const lineHeight = parseFloat(getComputedStyle(name).lineHeight);
+        return {
+            name: name.textContent.trim(),
+            nameLines: Math.round(name.getBoundingClientRect().height / lineHeight),
+            phoneSameLine: Math.abs(a.top - b.top) < a.height / 2,
+            valueLines: Math.round(b.height / parseFloat(getComputedStyle(value).lineHeight)),
+            reasonBelowDetails: reason.getBoundingClientRect().top >= cabang.bottom - 0.5,
+            reasonWide: reason.getBoundingClientRect().width >= card.width * 0.8,
+            reasonInsideCard: reason.getBoundingClientRect().right <= card.right + 0.5,
+            statusCellHasReason: row.querySelector('[data-tone]').closest('td').textContent.includes('Alasan'),
+        };
+    })
+JS;
+
+it('D-973: di 390 px baris "Tidak dikirim" menjaga nama dan nomor satu baris dan menaruh "Alasan:" sebagai baris rincian di bawahnya', function () {
+    waqNotSentRows($this);
+    $page = visit('/admin/whatsapp/queue')->resize(390, 900)->refresh()
+        ->assertPresent(WAQ_FAILED_TABLE)
+        ->assertSeeIn(WAQ_FAILED_TABLE, WAQ_REASON_SAME)
+        ->assertScript('document.fonts.status', 'loaded')
+        ->assertNoJavaScriptErrors();
+
+    $rows = $page->script(WAQ_NOT_SENT_PHONE_LAYOUT);
+    expect($rows)->toHaveCount(2);
+    foreach ($rows as $row) {
+        expect($row['nameLines'])->toBe(1, "{$row['name']} satu baris");
+        expect($row['phoneSameLine'])->toBeTrue("{$row['name']} label dan nilai Nomor: satu baris");
+        expect($row['valueLines'])->toBe(1, "{$row['name']} nilai Nomor: tidak pecah");
+        expect($row['reasonBelowDetails'])->toBeTrue("{$row['name']} Alasan: di bawah rincian");
+        expect($row['reasonWide'])->toBeTrue("{$row['name']} Alasan: selebar kartu");
+        expect($row['reasonInsideCard'])->toBeTrue("{$row['name']} Alasan: di dalam kartu");
+        expect($row['statusCellHasReason'])->toBeFalse("{$row['name']} sel Status ponsel hanya badge");
+    }
+});

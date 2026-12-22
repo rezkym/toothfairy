@@ -133,26 +133,31 @@ function bodyRow(table: HTMLElement, index: number) {
     return within(within(table).getAllByRole('row')[index + 1]);
 }
 
-it('D-969, D-972: "Tidak dikirim" berbadge neutral dengan alasan sebagai pengganti "percobaan ke-n"', () => {
+it('D-969, D-972: "Tidak dikirim" berbadge neutral dengan alasan di bawah badge mulai md sebagai pengganti "percobaan ke-n"', () => {
     const table = show([NOT_SENT]);
     const badge = within(table).getByText('Tidak dikirim');
     expect(badge.dataset.tone).toBe('neutral');
-    const note = within(table).getByText('Jadwal mundur sudah berubah');
-    expect(note.closest('p')?.classList.contains('text-xs')).toBe(true);
-    expect(note.closest('p')?.classList.contains('text-muted-foreground')).toBe(
-        true,
-    );
+    const status = bodyRow(table, 0).getAllByRole('cell')[3];
+    const note = within(status).getByText('Jadwal mundur sudah berubah');
+    expect(note.tagName).toBe('P');
+    expect(note.classList.contains('text-xs')).toBe(true);
+    expect(note.classList.contains('text-muted-foreground')).toBe(true);
+    expect(note.classList.contains('max-md:hidden')).toBe(true);
+    expect(within(status).queryByText('Alasan:')).toBeNull();
     expect(within(table).queryByText(/percobaan/i)).toBeNull();
     expect(within(table).queryByText(/ke-\d/)).toBeNull();
 });
 
-it('D-969: label "Alasan:" ada dan tersembunyi mulai md, seperti "Percobaan:"', () => {
+it('D-973: di ponsel alasan menjadi baris rincian berlabel "Alasan:" di sel Gagal pada, bukan di sel Status', () => {
     const table = show([NOT_SENT]);
     const label = within(table).getByText('Alasan:');
     expect(label.classList.contains('md:hidden')).toBe(true);
-    expect(label.closest('p')?.textContent).toBe(
-        'Alasan: Jadwal mundur sudah berubah',
-    );
+    const line = label.closest('p');
+    expect(line?.textContent).toBe('Alasan: Jadwal mundur sudah berubah');
+    expect(line?.classList.contains('md:hidden')).toBe(true);
+    const cells = bodyRow(table, 0).getAllByRole('cell');
+    expect(cells[4].contains(label)).toBe(true);
+    expect(cells[3].contains(label)).toBe(false);
 });
 
 it('D-969: alasan sama dengan penolakan Kirim ulang membuat kolom Aksi "—" tanpa tombol', () => {
@@ -173,7 +178,9 @@ it('D-969: alasan beda dengan penolakan Kirim ulang menampilkan teks penolakan d
     const action = bodyRow(table, 0).getAllByRole('cell')[5];
     expect(action.textContent).toBe('Pendaftaran sudah berubah');
     expect(within(action).queryByRole('button')).toBeNull();
-    expect(within(table).getByText('Nomor tujuan sudah berubah')).toBeTruthy();
+    expect(
+        within(table).getAllByText('Nomor tujuan sudah berubah'),
+    ).toHaveLength(2);
 });
 
 it('D-969: nomor berubah dengan can_resend benar tetap menawarkan Kirim ulang dengan nama aksesibel yang sama', () => {
