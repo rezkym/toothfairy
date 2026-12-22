@@ -14,6 +14,7 @@ import {
     startRouteServer,
 } from './support/http-client.ts';
 import type { CallResult, TestServer } from './support/http-client.ts';
+import { claimHead } from './support/claim-head.ts';
 import {
     deleteRowsOfSenders,
     holdFailInterruptedLock,
@@ -205,7 +206,7 @@ void describe('D-745: POST /internal/messages', () => {
         assert.equal(response.headers.get('cache-control'), 'no-store');
         assert.equal(h.wakes.length, 1);
 
-        const claimed = await store.claimNext(BRANCH, true, T0);
+        const claimed = await claimHead(store, BRANCH, true, T0);
 
         assert.equal(claimed?.phone, PHONE);
         assert.equal(claimed?.body, NOTIFICATION_BODY);
@@ -235,7 +236,7 @@ void describe('D-745: POST /internal/messages', () => {
     void test('jawaban tetap sama setelah pesan terkirim, store dibuat ulang, dan sesinya tidak ada lagi', async (t) => {
         const h = await start(t);
         const first = await enqueue(h);
-        await store.claimNext(BRANCH, true, T0);
+        await claimHead(store, BRANCH, true, T0);
         await store.markAccepted(uuid(1), T0 + SECOND);
 
         const otherPool = openTestPool();
@@ -355,7 +356,7 @@ void describe('domains/12-whatsapp-service/backend.md §1: GET /internal/message
             body('queued', 0, null),
         );
 
-        await store.claimNext(BRANCH, true, T0);
+        await claimHead(store, BRANCH, true, T0);
         assert.deepEqual(
             json(await status(h, uuid(1))),
             body('attempted', 1, null),
@@ -367,7 +368,7 @@ void describe('domains/12-whatsapp-service/backend.md §1: GET /internal/message
             body('queued', 1, 'send_failed'),
         );
 
-        await store.claimNext(BRANCH, true, T0 + 60 * SECOND);
+        await claimHead(store, BRANCH, true, T0 + 60 * SECOND);
         await store.markAccepted(uuid(1), T0 + 61 * SECOND);
         assert.deepEqual(
             json(await status(h, uuid(1))),
@@ -382,7 +383,7 @@ void describe('domains/12-whatsapp-service/backend.md §1: GET /internal/message
             const at = T0 + (70 + index * 10) * SECOND;
             h.server.clock.now = at;
             await enqueue(h, { request_id: id });
-            await store.claimNext(BRANCH, true, at);
+            await claimHead(store, BRANCH, true, at);
             await store.markFinal(
                 id,
                 state as 'failed' | 'connection_disconnected',
@@ -422,7 +423,7 @@ void describe('D-571: GET /internal/queue', () => {
         }
 
         await enqueue(h, { request_id: uuid(4), sender: OTHER_BRANCH });
-        await store.claimNext(BRANCH, true, T0);
+        await claimHead(store, BRANCH, true, T0);
         await call(h.server, 'POST', `/internal/messages/${uuid(3)}/send-now`);
 
         const response = await queue(h, `?sender=${BRANCH}`);
@@ -492,7 +493,7 @@ void describe('D-746: POST /internal/messages/{request_id}/send-now', () => {
             await enqueue(h, { request_id: uuid(index) });
         }
 
-        await store.claimNext(BRANCH, true, T0);
+        await claimHead(store, BRANCH, true, T0);
         h.server.clock.now = T0 + SECOND;
         const wakesBefore = h.wakes.length;
         const first = await sendNow(h, uuid(15));
@@ -506,13 +507,13 @@ void describe('D-746: POST /internal/messages/{request_id}/send-now', () => {
             scheduled_at: '2026-12-18T02:00:04.000Z',
         });
         assert.equal(h.wakes.length, wakesBefore + 2);
-        assert.equal(await store.claimNext(BRANCH, true, T0 + 3_999), null);
+        assert.equal(await claimHead(store, BRANCH, true, T0 + 3_999), null);
 
         const order: (string | undefined)[] = [];
 
         for (const seconds of [4, 8, 12]) {
             order.push(
-                (await store.claimNext(BRANCH, true, T0 + seconds * SECOND))
+                (await claimHead(store, BRANCH, true, T0 + seconds * SECOND))
                     ?.requestId,
             );
         }
@@ -527,7 +528,7 @@ void describe('D-746: POST /internal/messages/{request_id}/send-now', () => {
             await enqueue(h, { request_id: uuid(index), sender: 'main' });
         }
 
-        await store.claimNext('main', true, T0);
+        await claimHead(store, 'main', true, T0);
         await sendNow(h, uuid(2));
         await enqueue(h, {
             request_id: uuid(3),
@@ -537,11 +538,11 @@ void describe('D-746: POST /internal/messages/{request_id}/send-now', () => {
         });
 
         assert.equal(
-            (await store.claimNext('main', true, T0 + 4 * SECOND))?.requestId,
+            (await claimHead(store, 'main', true, T0 + 4 * SECOND))?.requestId,
             uuid(3),
         );
         assert.equal(
-            (await store.claimNext('main', true, T0 + 8 * SECOND))?.requestId,
+            (await claimHead(store, 'main', true, T0 + 8 * SECOND))?.requestId,
             uuid(2),
         );
     });
@@ -549,7 +550,7 @@ void describe('D-746: POST /internal/messages/{request_id}/send-now', () => {
     void test('pesan attempted dan final: 409 message_not_waiting; tidak dikenal atau bukan UUID: 404', async (t) => {
         const h = await start(t);
         await enqueue(h);
-        await store.claimNext(BRANCH, true, T0);
+        await claimHead(store, BRANCH, true, T0);
         const attempted = await sendNow(h, uuid(1));
         await store.markAccepted(uuid(1), T0 + SECOND);
         const final = await sendNow(h, uuid(1));
