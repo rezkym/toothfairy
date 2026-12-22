@@ -174,7 +174,7 @@ Props bersama (`name` = `config('app.name')`, `clinicTimezone` = `config('clinic
 
 ### B. Rancangan disetujui
 
-Props layar "Antrean pesan WhatsApp" sudah ada di server ([12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §5 A); props tabel WhatsApp per nomor sudah ada (di atas); prop kuota per cabang, masa simpan, dan Kontak bantuan sudah ada (§5.A). Aturan isi layar: [ui.md](ui.md) §1.B dan §2.B. Props layar WhatsApp baru dan kontrak service: [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §5.
+Props layar "Antrean pesan WhatsApp" sudah ada di server ([12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §5 A); props tabel WhatsApp per nomor sudah ada (di atas); prop kuota per cabang, masa simpan, dan Kontak bantuan sudah ada (§5.A). Aturan isi layar: [12-whatsapp-service/ui.md](../12-whatsapp-service/ui.md) §1–§2 (Antrean pesan WhatsApp). Props layar WhatsApp baru dan kontrak service: [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §5.
 
 ## 6. Job/Command/Notification/Scheduler
 
