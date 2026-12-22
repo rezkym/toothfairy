@@ -5,6 +5,7 @@ use App\Models\BranchOpeningHour;
 use App\Models\BranchSessionQuota;
 use App\Models\Clinic;
 use App\Models\DoctorBranch;
+use App\Models\MedicalEditDelegation;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 
@@ -131,4 +132,30 @@ it('PK-65b, D-761, D-765: walk-in — "Tanggal lahir (opsional)" memilih tahun 1
         $page->assertSeeIn('#walk-in-birth-date', '14 Des 1958');
         expect($page->script(FDF_NO_HORIZONTAL_SCROLL))->toBeFalse("lebar {$width} halaman tanpa scroll horizontal");
     }
+});
+
+it('D-924, D-761: sheet "Beri delegasi" — memilih 1 Januari 2037 dari 22 Desember 2036 (lintas tahun, di bawah batas max 30 hari) tersimpan tepat', function () {
+    // Pemilih tanggal berpindah bulan lewat tombol bulan, bukan keyboard, karena keyboard kalender tidak memindahkan fokus ke hari di luar `max`
+    // (06-testing-pola-browser.md §Jam beku dan sesi). Jam server dan jam peramban dibekukan di tanggal yang sama.
+    $now = CarbonImmutable::parse('2036-12-22 03:00:00', 'UTC');
+    test()->travelTo($now);
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $branch = Branch::factory()->create(['name' => 'Cabang Makassar', 'timezone' => 'Asia/Makassar']);
+    DoctorBranch::factory()->create(['doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id]);
+    User::factory()->assistantOf($owner->doctor, $branch)->withCurrentConsent()->create(['name' => 'Sari Asisten']);
+    test()->actingAs($owner);
+
+    $page = visit('/staff/delegations')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
+    freezeBrowserDate($page, $now);
+    $page->click('@grant-delegation-button')->assertScript(FDF_SETTLED)
+        ->click('@field-option-diagnosis');
+    pickDate($page, '#valid_until', '2037-01-01');
+    $page->assertSeeIn('#valid_until', '1 Jan 2037')
+        ->fill('#valid_until-time', '14:30')
+        ->press('@save-delegation-button')
+        ->assertSee('Delegasi edit untuk Sari Asisten berhasil diberikan.')
+        ->assertMissing('[role="dialog"]')
+        ->assertNoJavaScriptErrors();
+
+    expect(MedicalEditDelegation::query()->sole()->valid_until->equalTo(CarbonImmutable::parse('2037-01-01 14:30', 'Asia/Makassar')))->toBeTrue();
 });
