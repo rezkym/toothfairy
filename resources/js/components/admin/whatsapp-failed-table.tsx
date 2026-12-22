@@ -22,6 +22,7 @@ export type WhatsappFailedMessage = WhatsappMessageRow & {
     state: 'failed' | 'connection_disconnected';
     failed_at: string;
     can_resend: boolean;
+    not_sent_reason: string | null;
     resend_blocked_reason: string | null;
 };
 
@@ -56,7 +57,7 @@ function ResendCell({ row }: { row: WhatsappFailedMessage }) {
                 </Button>
             ) : (
                 <span className="text-muted-foreground">
-                    {row.resend_blocked_reason}
+                    {row.resend_blocked_reason ?? '—'}
                 </span>
             )}
             {trigger && (

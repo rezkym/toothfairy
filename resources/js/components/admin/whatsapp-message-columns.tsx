@@ -11,6 +11,8 @@ export type WhatsappMessageRow = {
     state: keyof typeof toneByState;
     state_label: string;
     attempt: number;
+    // Hanya daftar gagal yang mengirimnya (domains/12-whatsapp-service/ui.md §2); tabel menunggu tidak.
+    not_sent_reason?: string | null;
 };
 
 // Sidebar tampil sebelum lebar isi bertambah, seperti tabel nomor WhatsApp.
@@ -53,6 +55,32 @@ function recipientCell({ patient_name, phone_masked }: WhatsappMessageRow) {
 // Percobaan berikutnya untuk pesan yang masih antre, percobaan berjalan atau terakhir untuk lainnya.
 function attemptNumber({ state, attempt }: WhatsappMessageRow): number {
     return state === 'queued' ? attempt + 1 : attempt;
+}
+
+// Pesan yang ditutup karena jawaban "tidak boleh" bukan kegagalan kirim: badge netral dan alasan menggantikan percobaan (D-969, D-972).
+function StateCell({ row }: { row: WhatsappMessageRow }) {
+    if (row.not_sent_reason) {
+        return (
+            <>
+                <Badge tone="neutral">{row.state_label}</Badge>
+                <p className="text-xs text-muted-foreground">
+                    <span className="md:hidden">Alasan: </span>
+                    {row.not_sent_reason}
+                </p>
+            </>
+        );
+    }
+
+    return (
+        <>
+            <Badge tone={toneByState[row.state]}>{row.state_label}</Badge>
+            <p className="text-xs text-muted-foreground tabular-nums">
+                <span className="md:hidden">Percobaan: </span>
+                <span className="max-md:hidden">percobaan </span>
+                <span className="whitespace-nowrap">{`ke-${attemptNumber(row)}`}</span>
+            </p>
+        </>
+    );
 }
 
 export function whatsappMessageColumns<Row extends WhatsappMessageRow>() {
@@ -99,18 +127,7 @@ export function whatsappMessageColumns<Row extends WhatsappMessageRow>() {
         column.accessor((row) => row.state, {
             id: 'state',
             header: 'Status',
-            cell: ({ row }) => (
-                <>
-                    <Badge tone={toneByState[row.original.state]}>
-                        {row.original.state_label}
-                    </Badge>
-                    <p className="text-xs text-muted-foreground tabular-nums">
-                        <span className="md:hidden">Percobaan: </span>
-                        <span className="max-md:hidden">percobaan </span>
-                        <span className="whitespace-nowrap">{`ke-${attemptNumber(row.original)}`}</span>
-                    </p>
-                </>
-            ),
+            cell: ({ row }) => <StateCell row={row.original} />,
             meta: {
                 head: COLUMN_PADDING,
                 cell: `${COLUMN_PADDING} col-start-2 row-start-1 text-right md:text-left`,
