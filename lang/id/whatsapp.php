@@ -1,5 +1,17 @@
 <?php
 
+use Illuminate\Support\Arr;
+
+/** Alasan sebuah pesan pemberitahuan "tidak dikirim"; dipakai kolom Status dan keterangan Kirim ulang (domains/12-whatsapp-service/spec.md §4.20, D-969). */
+$reasons = [
+    'superseded' => 'Sudah ada pesan yang lebih baru',
+    'appointment_changed' => 'Pendaftaran sudah berubah',
+    'session_passed' => 'Sesi sudah lewat',
+    'delay_changed' => 'Jadwal mundur sudah berubah',
+    'recipient_missing' => 'Nomor tujuan sudah tidak ada',
+    'recipient_changed' => 'Nomor tujuan sudah berubah',
+];
+
 return [
     'queue_kind' => [
         'otp' => 'Kode OTP',
@@ -26,13 +38,11 @@ return [
         'appointment_changed' => 'Pesan WhatsApp untuk :name tidak dikirim ulang karena pendaftarannya sudah berubah sejak pesan itu dibuat.',
         'delay_changed' => 'Pesan WhatsApp untuk :name tidak dikirim ulang karena jadwal mundurnya sudah diubah atau tidak aktif lagi.',
         'recipient_missing' => 'Pesan WhatsApp untuk :name tidak dikirim ulang karena nomor tujuannya sudah tidak ada.',
+        'session_passed' => 'Pesan WhatsApp untuk :name tidak dikirim ulang karena sesinya sudah lewat.',
     ],
-    'resend_blocked' => [
-        'superseded' => 'Sudah ada pesan yang lebih baru',
-        'appointment_changed' => 'Pendaftaran sudah berubah',
-        'delay_changed' => 'Jadwal mundur sudah berubah',
-        'recipient_missing' => 'Nomor tujuan sudah tidak ada',
-    ],
+    'resend_blocked' => Arr::only($reasons, ['superseded', 'appointment_changed', 'session_passed', 'delay_changed', 'recipient_missing']),
+    'not_sent' => 'Tidak dikirim',
+    'not_sent_reason' => $reasons,
     'main_number_label' => 'Nomor utama (OTP)',
     'main_number_name' => 'nomor utama',
     'state_not_configured' => 'Belum diatur',

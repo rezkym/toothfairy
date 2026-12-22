@@ -311,7 +311,7 @@ it('D-969: gagal kirim biasa atau tanpa kode tetap memakai label status dan not_
 
     $this->actingAs($this->actor)->get(route('admin.whatsapp.queue'))->assertInertia(fn (Assert $p) => $p
         ->where('failed.data.0.state_label', $label)->where('failed.data.0.not_sent_reason', null));
-})->with([['send_failed', 'Gagal terkirim'], [null, 'Gagal terkirim']]);
+})->with([['send_failed', 'Gagal'], [null, 'Gagal']]);
 
 it('D-969: kolom Aksi kosong (alasan tidak ditulis dua kali) bila Kirim ulang ditolak dengan kode yang sama; kode lain tetap ditulis', function (string $closed, string $change, ?string $blocked) {
     wqpFake();

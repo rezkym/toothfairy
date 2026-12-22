@@ -4,16 +4,13 @@ namespace App\Http\Requests\Internal;
 
 use App\Enums\WhatsappDeliveryState;
 use App\Enums\WhatsappMessageKind;
-use Illuminate\Contracts\Validation\Validator;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\Rule;
 
 /**
- * Isi laporan `message.final` dari service WhatsApp (domains/12-whatsapp-service/backend.md §1). Penerima tanpa sesi dan tanpa `Accept: application/json`,
- * jadi penolakan dijawab langsung sebagai 422 JSON tetap yang tidak memantulkan nilai kiriman.
+ * Isi laporan `message.final` dari service WhatsApp (domains/12-whatsapp-service/backend.md §1); bentuk lain (`message.check`) dan peristiwa asing ditolak
+ * 422 `invalid_event` oleh dasar `WhatsappEventRequest`.
  */
-class StoreWhatsappEventRequest extends FormRequest
+class StoreWhatsappEventRequest extends WhatsappEventRequest
 {
     public const string FINAL_AT_FORMAT = 'Y-m-d\TH:i:s.v\Z';
 
@@ -54,10 +51,5 @@ class StoreWhatsappEventRequest extends FormRequest
             'error_code' => $this->filled('error_code') ? $this->string('error_code')->toString() : null,
             'final_at' => $this->string('final_at')->toString(),
         ];
-    }
-
-    protected function failedValidation(Validator $validator): never
-    {
-        throw new HttpResponseException(response()->json(['error_code' => 'invalid_event'], 422));
     }
 }

@@ -4,9 +4,11 @@ namespace App\Actions\Whatsapp;
 
 use App\Enums\WhatsappDeliveryState;
 use App\Enums\WhatsappMessageKind;
+use App\Enums\WhatsappNotSentReason;
 use App\Http\Requests\Internal\StoreWhatsappEventRequest;
 use App\Models\AppointmentWhatsappMessage;
 use App\Models\WhatsappDeliveryAttempt;
+use App\Support\PatientUninformedRule;
 use App\Support\PhoneNumber;
 use Carbon\CarbonImmutable;
 
@@ -19,7 +21,7 @@ use Carbon\CarbonImmutable;
  */
 class RecordWhatsappFinalResult
 {
-    public function __construct(private readonly NotifyAppointmentWhatsappFailed $notifyFailed) {}
+    public function __construct(private readonly NotifyAppointmentWhatsappFailed $notifyFailed, private readonly PatientUninformedRule $patientUninformed) {}
 
     /**
      * @param  array{request_id: string, kind: string, sender: string, phone: string, state: string, attempts: int, error_code: string|null, final_at: string}  $report
@@ -47,8 +49,10 @@ class RecordWhatsappFinalResult
 
     /**
      * Gagal final pesan pemberitahuan pendaftaran → lonceng satu kali per `request_id` (D-843); kind lain dan `request_id` tanpa kaitan tidak melonceng.
+     * Pesan yang ditutup layanan karena jawaban "tidak boleh" hanya melonceng bila nomornya kosong atau berganti, atau bila pasien yang masih diharapkan datang
+     * tidak menerima kabar yang benar (`PatientUninformedRule`); kabar yang sudah tidak berlaku tidak melonceng (D-968).
      *
-     * @param  array{request_id: string, kind: string, state: string}  $report
+     * @param  array{request_id: string, kind: string, state: string, error_code: string|null}  $report
      */
     private function notifyFailedNotification(array $report): void
     {
@@ -57,8 +61,15 @@ class RecordWhatsappFinalResult
         }
 
         $link = AppointmentWhatsappMessage::query()->where('request_id', $report['request_id'])->first();
-        if ($link !== null) {
+        if ($link !== null && $this->shouldRing($link, $report['error_code'])) {
             $this->notifyFailed->handle($link);
         }
+    }
+
+    private function shouldRing(AppointmentWhatsappMessage $link, ?string $errorCode): bool
+    {
+        $reason = $errorCode === null ? null : WhatsappNotSentReason::tryFrom($errorCode);
+
+        return $reason === null || $reason->ringsBellAlways() || $this->patientUninformed->applies($link, $reason);
     }
 }
