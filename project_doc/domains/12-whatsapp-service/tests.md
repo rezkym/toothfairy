@@ -95,11 +95,12 @@ Pemetaan TC dan ID kebutuhan untuk rancangan ditulis saat tiket. Test yang dihar
 | Keadaan kosong tabel mengikuti pembantu bersama: tabel tetap, judul semua kolom, satu baris isi dengan `colSpan` sebanyak kolom | `resources/js/components/ui/empty-table-expectation.ts` dipakai `whatsapp-delivery-table.test.tsx`; aturan umum di [06-testing.md](../../06-testing.md) §Konvensi |
 | Daftar pengiriman: paginasi, urutan deterministik (waktu sama diurut `id` turun), pencarian `q` (kode galat, label status), batas `q`, tanpa N+1 | `tests/Feature/Admin/WhatsappDeliveryListTest.php` |
 | Halaman antrean: judul, breadcrumb, waktu pemeriksaan, Muat ulang, dan tabel gagal bertahan ketika layanan tidak terjangkau | `resources/js/pages/admin/whatsapp-queue.test.tsx` |
-| Tabel menunggu: kolom dan urutan server, OTP anonim, nomor percobaan, batas aksi, POST dan Spinner Kirim sekarang, keadaan kosong, dan satu interval untuk banyak baris | `resources/js/components/admin/whatsapp-queue-table.test.tsx` |
+| Tabel menunggu: kolom (Penerima dan Status gabungan) dan urutan server, OTP anonim, nomor percobaan, batas aksi, POST dan Spinner Kirim sekarang, keadaan kosong, dan satu interval untuk banyak baris | `resources/js/components/admin/whatsapp-queue-table.test.tsx` |
 | Tabel gagal: kolom dan zona klinik, percobaan terakhir, alasan blokir, keadaan kosong, dan paginator dengan pemilih jumlah baris | `resources/js/components/admin/whatsapp-failed-table.test.tsx` |
 | Hitung mundur: jadwal positif, nol, lewat, pesan sedang dikirim, pengirim terputus atau perlu scan QR, selisih jam perangkat, dan pembersihan timer | `resources/js/components/admin/whatsapp-countdown.test.tsx` |
 | Dialog Kirim ulang: teks yang menjelaskan nomor saat ini, fokus awal Kembali, pemulihan fokus, POST, dan Spinner | `resources/js/components/admin/whatsapp-resend-dialog.test.tsx` |
 | Superadmin dan Admin cabang membuka halaman, menu tetap aktif, alur Kirim sekarang dan Kirim ulang dengan toast, fokus keyboard dan Esc, galat layanan, target aksi 44 px di ponsel, dan halaman tanpa gulir mendatar di 390/768/1024/1440 | `tests/Browser/WhatsappQueueFlowTest.php` |
+| Tombol “Kirim sekarang” dan “Kirim ulang” berada di dalam bingkai tabel tanpa gulir di dalam bingkai pada 768/1024/1280/1440 px untuk kedua peran, dengan nama cabang panjang | `tests/Browser/WhatsappQueueFlowTest.php` |
 
 Pengujian sisi server Antrean pesan ada di §3 A "Antrean pesan, sisi server".
 

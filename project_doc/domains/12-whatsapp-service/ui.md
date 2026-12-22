@@ -81,6 +81,7 @@ Halaman `resources/js/pages/admin/whatsapp.tsx` memakai komponen berikut di `res
 
 Halaman `resources/js/pages/admin/whatsapp-queue.tsx` memakai:
 - `whatsapp-queue-table.tsx` dan `whatsapp-failed-table.tsx` untuk kolom, aksi, dan paginasi Data Table.
+- `whatsapp-message-columns.tsx` untuk kolom bersama kedua tabel (Jenis, Penerima, Cabang, Status) dan `COLUMN_PADDING`; `whatsapp-send-now-button.tsx` untuk tombol “Kirim sekarang”.
 - `whatsapp-countdown.ts` untuk hitung mundur dan teks jadwal.
 - `whatsapp-resend-dialog.tsx` untuk konfirmasi pengiriman ulang.
 - `WhatsappServiceAlert` dari `whatsapp-qr-dialog.tsx` untuk gangguan saat memuat pesan menunggu.
