@@ -190,3 +190,12 @@ it('D-936: jenis pesan lain menyimpan kaitan tanpa menit dan riwayat jadwal mund
         'session_delay_history_id' => null,
     ]);
 });
+
+it('melewati peran yang sudah dikirimi dan menghitung hanya peran baru', function () {
+    Queue::fake();
+    $s = WhatsappScenario::make();
+    $history = SessionDelayHistory::factory()->create(['appointment_session_id' => $s->session->id, 'new_minutes' => 40]);
+    $count = app(QueueAppointmentWhatsapp::class)->handle($s->appointment, AppointmentWhatsappType::SessionDelayed, QUEUE_MESSAGE, $s->assistant, WhatsappRecipientChoice::MemberAndAccount, null, 40, $history->id, skipRoles: [WhatsappRecipientRole::Patient]);
+    expect($count)->toBe(1)->and(AppointmentWhatsappMessage::query()->sole()->recipient_role)->toBe(WhatsappRecipientRole::Account);
+    Queue::assertPushed(SendAppointmentWhatsapp::class, 1);
+});

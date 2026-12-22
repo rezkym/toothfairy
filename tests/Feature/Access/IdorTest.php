@@ -924,6 +924,7 @@ it('TC-36, D-153: sesi reorder asing atau hilang memberi 404, tanpa queue.manage
 dataset('route jadwal mundur per sesi', [
     'pasang atau ubah' => ['staff.queue.delay.update', 'putJson'],
     'hapus' => ['staff.queue.delay.destroy', 'deleteJson'],
+    'kirim jadwal mundur' => ['staff.queue.delay.whatsapp', 'postJson'],
 ]);
 
 it('TC-36, D-444 (domains/03-schedule-sessions/backend.md §4): sesi jadwal mundur asing atau hilang memberi 404, tanpa queue.manage 403, tanpa perubahan', function (string $routeName, string $method) {
