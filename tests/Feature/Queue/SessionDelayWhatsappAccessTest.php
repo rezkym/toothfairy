@@ -49,8 +49,14 @@ it('menolak akses tanpa membocorkan data', function (string $role, int $code) {
     if ($role === 'dokter') {
         Role::findByName('doctor')->revokePermissionTo('queue.manage');
     }
-    if ($role === 'dicabut') {
+    if (str_starts_with($role, 'dicabut')) {
         DoctorAssistantAssignment::where('assistant_user_id', $actor->id)->update(['status' => AssignmentStatus::Revoked]);
+    }
+    if ($role === 'dicabut') {
+        DoctorAssistantAssignment::factory()->create([
+            'doctor_id' => $s->doctor->id, 'assistant_user_id' => $actor->id, 'branch_id' => $this->other->id,
+            'status' => AssignmentStatus::Active, 'configured_at' => now(),
+        ]);
     }
     if (str_ends_with($role, 'nonaktif')) {
         $s->doctor->update(['is_active' => false]);
@@ -58,7 +64,7 @@ it('menolak akses tanpa membocorkan data', function (string $role, int $code) {
     $this->actingAs($actor);
     ($this->sendTicket)([$this->id])->assertStatus($code)->assertDontSee('Budi Santoso');
     ($this->unchanged)();
-})->with([['pasien', 403], ['dokter', 403], ['admin kosong', 403], ['admin lain', 404], ['asisten lain', 404], ['dicabut', 404], ['admin nonaktif', 404], ['pemilik nonaktif', 404], ['asisten nonaktif', 404]]);
+})->with([['pasien', 403], ['dokter', 403], ['admin kosong', 403], ['admin lain', 404], ['asisten lain', 404], ['dicabut', 404], ['dicabut seluruhnya', 403], ['admin nonaktif', 404], ['pemilik nonaktif', 404], ['asisten nonaktif', 404]]);
 
 it('mengizinkan Superadmin untuk dokter nonaktif', function () {
     $this->s->doctor->update(['is_active' => false]);

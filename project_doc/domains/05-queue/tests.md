@@ -78,6 +78,8 @@ Kasus toleransi, penandaan otomatis, rumus dengan jadwal mundur dan sesi lewat j
 
 ## 3. Pola khusus domain
 
+`Feature/Polling/PollingFlashTest.php` memastikan flash bertahan melewati polling dan hanya tampil sekali. Pengujian hasil simpan, Kirim dan toast dipetakan di [test pemberitahuan](../09-notifications/tests.md#32-harapan-test-untuk-pekerjaan-terpisah).
+
 - Untuk perubahan polling dengan halaman tetap terbuka, mutasikan fixture di database dan tunggu asersi Browser. Gunakan penanda di `window` untuk membuktikan halaman tidak reload. Untuk fokus, jalankan dua perubahan berturut-turut dan periksa elemen aktif serta posisinya terhadap viewport. `QueuePollingTest.php` mencontohkan pola tanpa `->wait()`.
 - Untuk dialog, gunakan kondisi panel terbuka dan animasi di dalam panel selesai (`*_SETTLED`), sesuai [pola Browser](../../06-testing.md#pola-browser). Test K1 memakai lebar 390/768/1440 dan fixture sesi yang diketahui. Di pemilih dengan nama panjang, uji gaya terhitung serta nama aksesibel.
 - Untuk flash, `tests/Feature/Polling/PollingFlashTest.php` menyisipkan polling di antara aksi dan GET redirect. Galat dan toast masih ada di redirect dan habis setelah dikonsumsi. Browser `StaffQueueShowTest.php` menjaga kasus galat dialog saat polling tetap berjalan.

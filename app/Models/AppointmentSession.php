@@ -33,6 +33,9 @@ class AppointmentSession extends Model
      */
     public const array UNSERVED_STATUSES = [AppointmentStatus::Registered, AppointmentStatus::Late, AppointmentStatus::Waiting, AppointmentStatus::InService];
 
+    /** Penerima pemberitahuan jadwal mundur (09-notifications/spec §4.11 butir 4, D-932). */
+    public const array DELAY_NOTICE_STATUSES = [AppointmentStatus::Registered, AppointmentStatus::Late, AppointmentStatus::Waiting];
+
     /** Kolom penanda jadwal mundur aktif (D-705); diisi dan dikosongkan bersama, di luar `#[Fillable]`. */
     public const array DELAY_COLUMNS = ['delay_minutes', 'delay_reason', 'delay_note', 'delay_set_by_user_id', 'delay_set_at'];
 

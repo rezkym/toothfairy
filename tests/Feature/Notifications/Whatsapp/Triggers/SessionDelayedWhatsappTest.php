@@ -16,7 +16,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Feature\Notifications\Whatsapp\Triggers\TriggerData;
 use Tests\Feature\Notifications\Whatsapp\WhatsappScenario;
 
-// 09-notifications/spec §4.6 et §4.11
+// 09-notifications/spec §4.6 dan §4.11
 beforeEach(function () {
     Queue::fake();
     $this->travelTo(CarbonImmutable::parse('2026-12-28 02:10', 'UTC'));
@@ -35,7 +35,7 @@ beforeEach(function () {
     $this->sendNotice = fn (?array $ids = null) => $this->from($this->url)->postJson(route('staff.queue.delay.whatsapp', $s->session), ['history_ids' => $ids ?? [$this->ticket]]);
     $this->toast = function (string $message, string $type = 'success') {
         ($this->sendNotice)()->assertRedirect($this->url);
-        $this->get($this->url)->assertInertia(fn (Assert $page) => $page->hasFlash('toast', compact('type', 'message')));
+        $this->get($this->url)->assertInertia(fn (Assert $page) => $page->hasFlash('toast', ['type' => $type, 'message' => $message]));
     };
     $this->already = function () {
         ($this->sendNotice)()->assertUnprocessable()->assertJsonPath('errors.status.0', 'Pemberitahuan untuk jadwal mundur ini sudah dikirim.');

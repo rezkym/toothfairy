@@ -60,6 +60,7 @@ it('hanya menawarkan sesi berikutnya yang baru berubah menit', function (bool $s
     ($this->saveDelay)();
     if ($same) {
         $this->put(route('staff.queue.delay.update', $later), ['minutes' => 40, 'reason' => 'previous_patient_long'])->assertSessionHasNoErrors();
+        $this->get('/staff/queue?session_id='.$later->id)->assertInertia(fn (Assert $page) => $page->hasFlash('delayWhatsapp'));
     }
     $response = ($this->saveDelay)(['apply_to_following' => true]);
     $response->assertInertia(fn (Assert $page) => $same ? $page->missingFlash('delayWhatsapp') : $page->hasFlash('delayWhatsapp', ['session_id' => $s->session->id, 'history_ids' => [$later->delayHistories()->sole()->id], 'recipient_count' => 1]));

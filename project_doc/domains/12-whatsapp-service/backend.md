@@ -399,7 +399,7 @@ Pesan memuat nama klinik dari `config('app.name')`, kode, dan masa berlaku dari 
 
 ### B. Rancangan disetujui (belum di kode)
 
-- **Coba ulang pengiriman** dikendalikan service. OTP sudah mengikuti [spec.md](spec.md) §4.11. Aturan pemberitahuan ada di §4.12 dan dipakai aplikasi untuk perubahan pendaftaran (`SendAppointmentWhatsapp`); jadwal mundur belum.
+- **Coba ulang pengiriman** dikendalikan service. OTP sudah mengikuti [spec.md](spec.md) §4.11. Aturan pemberitahuan ada di §4.12 dan dipakai aplikasi untuk perubahan pendaftaran (`SendAppointmentWhatsapp`), termasuk jadwal mundur.
 - **Idempotensi:** satu `request_id` per (perubahan × nomor tujuan) untuk pemberitahuan.
 - **Pemberitahuan jadwal mundur** ([09-notifications/spec.md](../09-notifications/spec.md) §4.11) dikirim sebagai `kind=notification` lewat `POST /internal/messages` yang sama; service tidak membedakannya dari pemberitahuan lain, jadi tidak ada rute atau kolom baru di service.
 

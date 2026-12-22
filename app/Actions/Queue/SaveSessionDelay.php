@@ -8,9 +8,11 @@ use App\Enums\SessionDelayReason;
 use App\Enums\SessionState;
 use App\Models\AppointmentSession;
 use App\Models\Doctor;
+use App\Models\SessionDelayHistory;
 use App\Models\User;
 use App\Support\ClinicClock;
 use App\Support\SessionDelayLimit;
+use App\Support\SessionDelayNotice;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -36,7 +38,7 @@ class SaveSessionDelay
 
     /**
      * @param  DelayInput  $delay
-     * @return array{saved_following: int, skipped_following: int}
+     * @return array{saved_following: int, skipped_following: int, notice_history_ids: list<int>, notice_recipient_count: int}
      */
     public function handle(AppointmentSession $session, array $delay, User $actor): array
     {
@@ -51,9 +53,23 @@ class SaveSessionDelay
             $origin = $sessions->findOrFail($stored->id);
             Gate::forUser($actor)->authorize('manageDelay', $origin);
             $this->ensureCanSave($origin, $delay['minutes']);
-            $this->save($origin, $delay, $actor);
+            $first = $this->save($origin, $delay, $actor);
+            $following = $this->saveFollowing($sessions->except([$origin->id]), $delay, $actor);
+            $historyIds = [];
+            $sessionIds = [];
+            foreach ([$first, ...$following['histories']] as $history) {
+                if ($history !== null && SessionDelayNotice::isMinuteChanging($history)) {
+                    $historyIds[] = $history->id;
+                    $sessionIds[] = $history->appointment_session_id;
+                }
+            }
 
-            return $this->saveFollowing($sessions->except([$origin->id]), $delay, $actor);
+            return [
+                'saved_following' => $following['saved_following'],
+                'skipped_following' => $following['skipped_following'],
+                'notice_history_ids' => $historyIds,
+                'notice_recipient_count' => SessionDelayNotice::recipientCount(collect($sessionIds)),
+            ];
         });
     }
 
@@ -108,11 +124,11 @@ class SaveSessionDelay
     /**
      * @param  Collection<int, AppointmentSession>  $sessions
      * @param  DelayInput  $delay
-     * @return array{saved_following: int, skipped_following: int}
+     * @return array{saved_following: int, skipped_following: int, histories: list<SessionDelayHistory>}
      */
     private function saveFollowing(Collection $sessions, array $delay, User $actor): array
     {
-        $result = ['saved_following' => 0, 'skipped_following' => 0];
+        $result = ['saved_following' => 0, 'skipped_following' => 0, 'histories' => []];
         foreach ($sessions as $session) {
             // D-711: sesi di luar hak pelaku tidak disentuh dan tidak disebut.
             if (Gate::forUser($actor)->denies('manageDelay', $session)) {
@@ -125,7 +141,10 @@ class SaveSessionDelay
                 continue;
             }
 
-            $this->save($session, $delay, $actor);
+            $history = $this->save($session, $delay, $actor);
+            if ($history !== null) {
+                $result['histories'][] = $history;
+            }
             $result['saved_following']++;
         }
 
@@ -139,15 +158,15 @@ class SaveSessionDelay
     }
 
     /** @param  DelayInput  $delay */
-    private function save(AppointmentSession $session, array $delay, User $actor): void
+    private function save(AppointmentSession $session, array $delay, User $actor): ?SessionDelayHistory
     {
         $active = $session->activeDelayMinutes(now('UTC'), $this->hasUnserved($session));
         // D-706: isi yang sama persis dengan tanda aktif tidak menulis kolom, riwayat, maupun versi.
         if ($active !== null && $session->delay_minutes === $delay['minutes'] && $session->delay_reason === $delay['reason'] && $session->delay_note === $delay['note']) {
-            return;
+            return null;
         }
 
-        $session->delayHistories()->create([
+        $history = $session->delayHistories()->create([
             'action' => $active === null ? SessionDelayAction::Set : SessionDelayAction::Changed,
             'old_minutes' => $active, 'new_minutes' => $delay['minutes'], 'reason' => $delay['reason'], 'note' => $delay['note'],
             'actor_user_id' => $actor->id, 'applied_to_following_sessions' => $delay['apply_to_following'],
@@ -159,5 +178,7 @@ class SaveSessionDelay
         ]);
         $session->queue_version++;
         $session->save();
+
+        return $history;
     }
 }

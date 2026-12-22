@@ -29,6 +29,7 @@ use App\Http\Controllers\Staff\QueueController;
 use App\Http\Controllers\Staff\ReportController;
 use App\Http\Controllers\Staff\SessionController;
 use App\Http\Controllers\Staff\SessionDelayController;
+use App\Http\Controllers\Staff\SessionDelayWhatsappController;
 use App\Http\Controllers\Staff\SessionWhatsappRecipientController;
 use App\Http\Controllers\Staff\VisitController;
 use App\Http\Controllers\Staff\VisitSummaryPdfController;
@@ -80,6 +81,7 @@ Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () 
     Route::post('queue/{session}/reorder', [QueueController::class, 'reorder'])->name('queue.reorder');
     Route::put('queue/{session}/delay', [SessionDelayController::class, 'update'])->name('queue.delay.update');
     Route::delete('queue/{session}/delay', [SessionDelayController::class, 'destroy'])->can('manageDelay', 'session')->name('queue.delay.destroy');
+    Route::post('queue/{session}/delay/whatsapp', [SessionDelayWhatsappController::class, 'store'])->can('manageDelay', 'session')->name('queue.delay.whatsapp');
     Route::post('appointments/{appointment}/check-in', [QueueController::class, 'checkIn'])->name('appointments.check-in');
     Route::post('appointments/{appointment}/call', [QueueController::class, 'startService'])->name('appointments.call');
     Route::post('appointments/{appointment}/complete', [QueueController::class, 'complete'])->name('appointments.complete');

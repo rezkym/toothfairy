@@ -150,7 +150,7 @@ SCHED-01 dan SCHED-02 milik [Organisasi](../02-access-organization/spec.md#3-keb
 - Jadwal mundur tidak memindahkan, membatalkan, atau mengubah urutan pendaftaran apa pun, dan tidak mengubah jam, kuota, atau status sesi.
 - Jam mulai praktik sebenarnya diisi Panggil pertama pada sesi itu dan sama dengan waktu mulai kunjungan pasien tersebut ([istilah](#6-istilah--enum)).
 - Pemakainya dimiliki domain lain dan hanya ditautkan di sini. Batas Terlambat pasien yang memakai menit jadwal mundur, tombol, dialog, dan tampilan di halaman antrean dimiliki [Antrean](../05-queue/spec.md). Pemberitahuan WhatsApp “jadwal mundur” dimiliki [Pemberitahuan](../09-notifications/spec.md). Empat angka keterlambatan di laporan dan ekspor dimiliki [Laporan dan audit](../10-reports-audit/spec.md).
-- Tombol, dialog, dan tampilan jadwal mundur di layar sudah ada: halaman antrean petugas, kartu pasien, kartu sesi jadwal publik dan halaman mendaftar, serta kalender asisten (PK-30, D-715, D-716, D-717). Bagian yang belum ada di aplikasi: pemberitahuan WhatsApp. Pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
+- Tombol, dialog, dan tampilan jadwal mundur di layar sudah ada: halaman antrean petugas, kartu pasien, kartu sesi jadwal publik dan halaman mendaftar, serta kalender asisten (PK-30, D-715, D-716, D-717). Server sudah menyediakan aksi Kirim pemberitahuan WhatsApp. Pop-up petugas belum tersedia. Pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md).
 
 ### Jam praktik hari itu
 
