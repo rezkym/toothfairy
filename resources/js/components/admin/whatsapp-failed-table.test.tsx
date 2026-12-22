@@ -1,0 +1,105 @@
+import type { ComponentProps } from 'react';
+import { cleanup, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeAll, expect, it, vi } from 'vite-plus/test';
+import { WhatsappFailedTable } from '@/components/admin/whatsapp-failed-table';
+import { singlePage } from '@/components/paginated';
+import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
+import { stubMatchMedia } from '@/hooks/stub-match-media';
+
+vi.mock('@inertiajs/react', async (original) => ({
+    ...(await original<typeof import('@inertiajs/react')>()),
+    usePage: () => ({ url: '/admin/whatsapp/queue' }),
+    router: { get: vi.fn() },
+}));
+
+beforeAll(() => stubMatchMedia());
+afterEach(cleanup);
+
+type Row = ComponentProps<typeof WhatsappFailedTable>['failed']['data'][number];
+const FAILED: Row = {
+    request_id: 'f1000000-0000-4000-8000-000000000004',
+    kind_label: 'Ditolak',
+    patient_name: 'Budi Santoso',
+    phone_masked: '0812••••7890',
+    branch_name: 'Cabang Padang',
+    state: 'failed',
+    state_label: 'Gagal',
+    attempt: 3,
+    failed_at: '2036-11-10T09:55:00Z',
+    can_resend: true,
+    resend_blocked_reason: null,
+};
+
+function show(rows: Row[] = [FAILED], clinicTimezone = 'Asia/Jakarta') {
+    render(
+        <WhatsappFailedTable
+            failed={singlePage(rows)}
+            clinicTimezone={clinicTimezone}
+        />,
+    );
+    return screen.getByRole('table');
+}
+
+it('D-907: judul, pengiriman gagal berzona, percobaan terakhir dan paginator', () => {
+    const table = show();
+    expect(
+        within(table)
+            .getAllByRole('columnheader')
+            .map((head) => head.textContent),
+    ).toEqual([
+        'Jenis',
+        'Nama pasien',
+        'Nomor tujuan',
+        'Cabang',
+        'Status',
+        'Percobaan',
+        'Gagal pada',
+        'Aksi',
+    ]);
+    expect(within(table).getByText('Gagal').dataset.tone).toBe('danger');
+    expect(within(table).getByText('ke-3')).toBeTruthy();
+    expect(within(table).getByText('10 Nov 2036, 16.55 WIB')).toBeTruthy();
+    expect(within(table).getByText('0812••••7890')).toBeTruthy();
+    expect(
+        within(table).getByRole('button', {
+            name: 'Kirim ulang pesan Budi Santoso',
+        }),
+    ).toBeTruthy();
+    expect(
+        screen.getByRole('navigation', { name: 'Halaman daftar pesan gagal' }),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Baris per halaman')).toBeTruthy();
+    expect(screen.queryByRole('search')).toBeNull();
+});
+
+it('D-907: waktu gagal mengikuti zona klinik yang diterima', () => {
+    expect(
+        within(show([FAILED], 'Asia/Makassar')).getByText(
+            '10 Nov 2036, 17.55 WITA',
+        ),
+    ).toBeTruthy();
+});
+
+it('D-913: alasan blokir dari server mengisi kolom aksi tanpa tombol Kirim ulang', () => {
+    const table = show([
+        {
+            ...FAILED,
+            can_resend: false,
+            resend_blocked_reason: 'Pendaftaran sudah berubah',
+        },
+    ]);
+    const action = within(within(table).getAllByRole('row')[1]).getAllByRole(
+        'cell',
+    )[7];
+    expect(action.textContent).toBe('Pendaftaran sudah berubah');
+    expect(within(action).queryByRole('button')).toBeNull();
+});
+
+it('D-911: tabel gagal kosong mempertahankan delapan judul kolom', () => {
+    expectEmptyTable(
+        show([]),
+        8,
+        'whatsapp-failed-empty',
+        'Belum ada pesan yang gagal terkirim.',
+    );
+});

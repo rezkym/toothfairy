@@ -124,6 +124,20 @@ it('D-903: gagal terbaru per pesan berhalaman tanpa OTP, pesan diterima atau tan
     $this->get(route('admin.whatsapp.queue', ['page' => 2]))->assertInertia(fn (Assert $p) => $p->has('failed.data', 1)->where('failed.data.0.request_id', $ids[10]));
 });
 
+it('D-906: jumlah baris gagal dapat dipilih dan nilai di luar pilihan memakai bawaan', function () {
+    wqpFake();
+    foreach (range(1, 21) as $seconds) {
+        wqpFailure($this->scenario->link()->request_id, seconds: $seconds);
+    }
+
+    $this->actingAs($this->actor);
+    foreach ([[[], 10], [['per_page' => 7], 10], [['per_page' => 20], 20]] as [$query, $perPage]) {
+        $this->get(route('admin.whatsapp.queue', $query))->assertOk()
+            ->assertInertia(fn (Assert $p) => $p
+                ->has('failed.data', $perPage)->where('failed.meta.per_page', $perPage)->where('failed.meta.total', 21));
+    }
+});
+
 it('D-901: hak Kirim ulang dan keterangan sesuai potret', function (string $case, ?string $reason) {
     wqpFake();
     $s = $this->scenario;

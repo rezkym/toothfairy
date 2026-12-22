@@ -1,0 +1,202 @@
+<?php
+
+use App\Models\Appointment;
+use App\Models\AppointmentWhatsappMessage;
+use App\Models\Patient;
+use App\Models\User;
+use App\Models\WhatsappDeliveryAttempt;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Tests\Feature\Notifications\Whatsapp\WhatsappScenario;
+
+const WAQ_URL = 'http://whatsapp.test:3001';
+const WAQ_OTP = 'f1000000-0000-4000-8000-000000000001';
+const WAQ_APPROVED = 'f1000000-0000-4000-8000-000000000002';
+const WAQ_REJECTED = 'f1000000-0000-4000-8000-000000000003';
+const WAQ_FAILED = 'f1000000-0000-4000-8000-000000000004';
+const WAQ_WAITING_TABLE = '[data-test="whatsapp-queue-table"]';
+const WAQ_FAILED_TABLE = '[data-test="whatsapp-failed-table"]';
+const WAQ_SEND_NOW = '[aria-label="Kirim sekarang pesan Budi Santoso"]';
+const WAQ_RESEND = 'whatsapp-resend-'.WAQ_FAILED;
+const WAQ_DIALOG = '[role="dialog"]';
+const WAQ_DIALOG_SETTLED = <<<'JS'
+() => {
+    const dialog = document.querySelector('[role="dialog"][data-state="open"]');
+    return Boolean(dialog && dialog.getAnimations({subtree:true}).every(a => a.playState !== 'running'));
+}
+JS;
+
+beforeEach(function () {
+    $this->travelTo(Carbon::parse('2036-11-10 10:00:00', 'UTC'));
+    config([
+        'clinic.timezone' => 'Asia/Jakarta',
+        'services.whatsapp.url' => WAQ_URL,
+        'services.whatsapp.secret' => 'rahasia-uji-browser-antrean',
+    ]);
+    Queue::fake();
+    Http::preventStrayRequests();
+
+    $scenario = WhatsappScenario::make();
+    $scenario->appointment->update(['status' => 'rejected']);
+    $failed = $scenario->link([
+        'request_id' => WAQ_FAILED,
+        'sender' => 'main',
+        'reason' => 'Dokter berhalangan',
+    ]);
+    WhatsappDeliveryAttempt::factory()->create([
+        'kind' => 'notification',
+        'otp_challenge_id' => null,
+        'request_id' => $failed->request_id,
+        'attempt_number' => 3,
+        'delivery_state' => 'failed',
+        'created_at' => now()->subMinutes(5),
+    ]);
+
+    $solok = AppointmentWhatsappMessage::factory()->create([
+        'request_id' => WAQ_APPROVED,
+        'type' => 'approved',
+        'sender' => 'main',
+    ]);
+    $solok->session->branch->update(['name' => 'Cabang Solok']);
+    $solok->appointment->patient->update(['name' => 'Budi Santoso']);
+
+    $branchSender = 'branch:'.$scenario->branch->id;
+    $siti = Patient::factory()->create(['name' => 'Siti']);
+    $rejected = Appointment::factory()->create([
+        'patient_id' => $siti->id,
+        'appointment_session_id' => $scenario->session->id,
+        'status' => 'rejected',
+    ]);
+    $scenario->link([
+        'request_id' => WAQ_REJECTED,
+        'appointment_id' => $rejected->id,
+        'appointment_status' => $rejected->status,
+        'sender' => $branchSender,
+    ]);
+
+    $this->waqUnavailable = false;
+    Http::fake([
+        WAQ_URL.'/internal/sessions' => fn () => $this->waqUnavailable
+            ? Http::failedConnection()
+            : whatsappSessionsResponse([
+                ['key' => 'main', 'connection' => 'connected', 'account' => ['phone' => '6289876543210', 'name' => 'Klinik Edrizal'], 'last_connected_at' => '2036-11-10T09:00:00.000Z'],
+                ['key' => $branchSender, 'connection' => 'disconnected', 'account' => null, 'last_connected_at' => null],
+            ]),
+        WAQ_URL.'/internal/queue?sender=main' => Http::response([
+            'messages' => [waqRow(WAQ_OTP, 'main'), waqRow(WAQ_APPROVED, 'main', 1)],
+        ]),
+        WAQ_URL.'/internal/queue?sender='.rawurlencode($branchSender) => Http::response([
+            'messages' => [waqRow(WAQ_REJECTED, $branchSender)],
+        ]),
+        WAQ_URL.'/internal/messages/'.WAQ_APPROVED.'/send-now' => Http::response([
+            'request_id' => WAQ_APPROVED,
+            'state' => 'queued',
+            'scheduled_at' => '2036-11-10T10:00:00.000Z',
+        ]),
+    ]);
+    $this->waqBranch = $scenario->branch;
+    $this->actingAs(User::factory()->withCurrentConsent()->create(['name' => 'Andi'])->assignRole('superadmin'));
+});
+
+function waqRow(string $id, string $sender, int $attempt = 0): array
+{
+    return [
+        'request_id' => $id,
+        'kind' => $id === WAQ_OTP ? 'otp' : 'notification',
+        'sender' => $sender,
+        'state' => 'queued',
+        'attempt' => $attempt,
+        'scheduled_at' => '2036-11-10T10:00:12.000Z',
+    ];
+}
+
+it('D-907, D-913: Superadmin membuka tiga baris antrean dari WhatsApp dan menu tetap aktif', function () {
+    $page = visit('/admin/whatsapp')->assertPresent('@whatsapp-queue-link')->click('@whatsapp-queue-link')
+        ->assertPathIs('/admin/whatsapp/queue')
+        ->assertAttribute('@nav-admin-whatsapp', 'data-active', 'true')
+        ->assertSeeIn('main h1', 'Antrean pesan WhatsApp')
+        ->assertSeeIn(WAQ_WAITING_TABLE.' tbody tr:nth-child(1)', 'Kode OTP')
+        ->assertSeeIn(WAQ_WAITING_TABLE.' tbody tr:nth-child(1)', 'Dalam antrean')
+        ->assertSeeIn(WAQ_WAITING_TABLE.' tbody tr:nth-child(1)', 'ke-1')
+        ->assertMissing(WAQ_WAITING_TABLE.' tbody tr:nth-child(1) button')
+        ->assertSeeIn(WAQ_WAITING_TABLE.' tbody tr:nth-child(2)', 'Budi Santoso')
+        ->assertSeeIn(WAQ_WAITING_TABLE.' tbody tr:nth-child(2)', '0812••••7890')
+        ->assertSeeIn(WAQ_WAITING_TABLE.' tbody tr:nth-child(2)', 'Cabang Solok')
+        ->assertSeeIn(WAQ_WAITING_TABLE.' tbody tr:nth-child(3)', 'Siti')
+        ->assertSeeIn(WAQ_WAITING_TABLE.' tbody tr:nth-child(3)', 'menunggu WhatsApp tersambung')
+        ->assertPresent('[aria-label="Kirim sekarang pesan Siti"]')
+        ->assertNoJavaScriptErrors();
+    expect($page->script('() => document.querySelectorAll('.json_encode(WAQ_WAITING_TABLE.' tbody tr').').length'))->toBe(3);
+});
+
+it('D-913: Kirim sekarang memajukan pesan dan menampilkan toast server', function () {
+    visit('/admin/whatsapp/queue')
+        ->assertPresent(WAQ_SEND_NOW)
+        ->click(WAQ_SEND_NOW)
+        ->assertSee('Pesan WhatsApp untuk Budi Santoso dimajukan ke depan antrean.')
+        ->assertPathIs('/admin/whatsapp/queue')
+        ->assertNoJavaScriptErrors();
+});
+
+it('D-913: Kirim ulang lewat keyboard, Esc memulihkan fokus dan kirim menampilkan toast server', function () {
+    $page = visit('/admin/whatsapp/queue')->resize(390, 900)->refresh()
+        ->assertPresent('@'.WAQ_RESEND);
+    tabUntilFocused($page, WAQ_RESEND);
+    $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+        ->keys('html > body', ['Enter'])
+        ->assertScript(WAQ_DIALOG_SETTLED, true)
+        ->assertSeeIn(WAQ_DIALOG, 'Kirim ulang pesan ke Budi Santoso?')
+        ->assertScript('document.activeElement.textContent', 'Kembali')
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+        ->keys('html > body', ['Escape'])
+        ->assertMissing(WAQ_DIALOG)
+        ->assertScript('document.activeElement.dataset.test', WAQ_RESEND)
+        ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+        ->keys('html > body', ['Enter'])
+        ->assertScript(WAQ_DIALOG_SETTLED, true)
+        ->click(WAQ_DIALOG.' button[data-variant="default"]')
+        ->assertSee('Pesan WhatsApp untuk Budi Santoso disusun ulang dan dimasukkan ke antrean.')
+        ->assertMissing(WAQ_DIALOG)
+        ->assertNoJavaScriptErrors();
+});
+
+it('D-902, D-907: Admin cabang Padang membuka antrean tanpa OTP dan Cabang Solok', function () {
+    $this->actingAs(User::factory()->withCurrentConsent()->adminOf($this->waqBranch)->create(['name' => 'Rina']));
+    visit('/admin/whatsapp')->assertPresent('@whatsapp-queue-link')->click('@whatsapp-queue-link')
+        ->assertPathIs('/admin/whatsapp/queue')
+        ->assertSeeIn(WAQ_WAITING_TABLE, 'Cabang Padang')
+        ->assertSeeIn(WAQ_FAILED_TABLE, 'Cabang Padang')
+        ->assertDontSee('Kode OTP')
+        ->assertDontSee('Cabang Solok')
+        ->assertNoJavaScriptErrors();
+});
+
+it('D-907, D-913, NFR-01: empat lebar tanpa gulir halaman dan target aksi 44 px di ponsel', function () {
+    $page = visit('/admin/whatsapp/queue');
+    foreach ([390, 768, 1024, 1440] as $width) {
+        $page->resize($width, 900)->refresh()
+            ->assertPresent(WAQ_WAITING_TABLE)
+            ->assertPresent(WAQ_FAILED_TABLE)
+            ->assertScript('document.fonts.status', 'loaded')
+            ->assertNoJavaScriptErrors();
+        expect($page->script('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth'))
+            ->toBeTrue("lebar {$width}");
+
+        $heights = $page->script(<<<'JS'
+() => [...document.querySelectorAll('[data-test="whatsapp-queue-table"] tbody button, [data-test="whatsapp-failed-table"] tbody button')]
+    .map(button => Math.round(button.getBoundingClientRect().height))
+JS);
+        expect($heights)->toBe(array_fill(0, 3, $width < 768 ? 44 : 32), "lebar {$width}");
+    }
+});
+
+it('D-911: layanan gagal menyisakan tabel gagal dan jalan muat ulang', function () {
+    $this->waqUnavailable = true;
+    visit('/admin/whatsapp/queue')
+        ->assertSeeIn('main [role="alert"]', 'Layanan WhatsApp tidak dapat dihubungi.')
+        ->assertMissing(WAQ_WAITING_TABLE)
+        ->assertSeeIn(WAQ_FAILED_TABLE, 'Budi Santoso')
+        ->assertPresent('@whatsapp-queue-reload')
+        ->assertNoJavaScriptErrors();
+});
