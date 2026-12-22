@@ -15,8 +15,8 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 
 | Nama | Metode | URL | Middleware | Controller |
 |---|---|---|---|---|
-| `staff.reports.index` | GET | `/staff/reports` | `auth` (grup `routes/staff.php:40`); izin `reports.view` diperiksa `ReportIndexRequest::authorize()` | `ReportController@index` (`routes/staff.php:93`) |
-| `staff.reports.export` | GET | `/staff/reports/export` | `auth`; izin `reports.view` dan `reports.export` diperiksa `ReportExportRequest::authorize()` | `ReportController@export` (`routes/staff.php:94`) |
+| `staff.reports.index` | GET | `/staff/reports` | `auth` (grup `routes/staff.php:41`); izin `reports.view` diperiksa `ReportIndexRequest::authorize()` | `ReportController@index` (`routes/staff.php:95`) |
+| `staff.reports.export` | GET | `/staff/reports/export` | `auth`; izin `reports.view` dan `reports.export` diperiksa `ReportExportRequest::authorize()` | `ReportController@export` (`routes/staff.php:96`) |
 | `admin.audit-log.index` | GET | `/admin/audit-log` | `auth` (grup `routes/admin.php:20`); ability `view-audit-log` (`AuditLogPolicy`, D-584) dipanggil `IndexAuditLogRequest::authorize()` | `AuditLogController@index` (`routes/admin.php:62`) |
 
 - Tidak memakai middleware `can:` pada route-nya; pemeriksaan izin ada di FormRequest (§2).
@@ -257,7 +257,7 @@ Aturan umum: tanpa izin atau peran 403; di luar lingkup (data yang tidak berhak 
 
 | Peran | Path |
 |---|---|
-| Route | `routes/staff.php:93–94`, `routes/admin.php:62`, `routes/console.php:18` (pembersihan audit; `routes/console.php:19–20` milik 12) |
+| Route | `routes/staff.php:95–96`, `routes/admin.php:62`, `routes/console.php:18` (pembersihan audit; `routes/console.php:19–20` milik 12) |
 | Controller | `app/Http/Controllers/Staff/ReportController.php`, `app/Http/Controllers/Admin/AuditLogController.php` |
 | FormRequest | `app/Http/Requests/Staff/ReportIndexRequest.php`, `ReportExportRequest.php`; `app/Http/Requests/Admin/IndexAuditLogRequest.php`; Policy `app/Policies/AuditLogPolicy.php` |
 | Action laporan | `app/Actions/Reports/BuildOperationalReport.php`, `ExportOperationalReport.php` |
