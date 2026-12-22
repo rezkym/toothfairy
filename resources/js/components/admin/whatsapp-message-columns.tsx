@@ -44,10 +44,7 @@ function recipientCell({ patient_name, phone_masked }: WhatsappMessageRow) {
         <>
             <p>{patient_name}</p>
             <p className="text-sm font-normal tabular-nums md:text-xs md:text-muted-foreground">
-                <WhatsappMessageValue
-                    label="Nomor:"
-                    value={phone_masked}
-                />
+                <WhatsappMessageValue label="Nomor:" value={phone_masked} />
             </p>
         </>
     );
