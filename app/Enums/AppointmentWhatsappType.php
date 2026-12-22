@@ -15,7 +15,7 @@ enum AppointmentWhatsappType: string
     case SessionDelayed = 'session_delayed';
 
     /**
-     * Kelompok jenis yang saling menggantikan: jadwal mundur sendiri, dan tujuh jenis perubahan pendaftaran dalam satu kelompok (09-notifications/spec.md §4.11).
+     * Kelompok jenis yang saling menggantikan: jadwal mundur sendiri, dan tujuh jenis perubahan pendaftaran dalam satu kelompok (12-whatsapp-service/spec.md §4.19).
      *
      * @return list<list<self>>
      */

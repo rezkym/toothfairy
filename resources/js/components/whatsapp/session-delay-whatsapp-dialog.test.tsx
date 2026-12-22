@@ -291,12 +291,13 @@ describe('SessionDelayWhatsappDialog — Kirim', () => {
 // Perbaikan temuan peninjau: judul berfokus memakai cincin token (design/06-accessibility.md §Fokus keyboard), fokus kembali ke judul sesudah Kirim gagal
 // (judul sama dengan fokus awal, jadi Enter berulang tidak langsung mengirim lagi), dan selama Kirim berjalan pop-up tidak bisa ditutup (09-notifications/ui.md §3.3).
 describe('SessionDelayWhatsappDialog — cincin fokus judul', () => {
-    it('judul berfokus memakai cincin token dan tidak menumpuk tombol × (ruang kanan seperti dialog lain)', () => {
+    it('judul berfokus memakai cincin token dan tidak menumpuk tombol × (margin kanan untuk tombol ×)', () => {
         open();
 
         const classes = byTest('session-delay-whatsapp-title')?.className ?? '';
 
         for (const token of [
+            'mr-6',
             'rounded-sm',
             'outline-hidden',
             'focus-visible:outline-2',
