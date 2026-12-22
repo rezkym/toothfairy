@@ -147,10 +147,11 @@ Satu atau dua kalimat per domain. Aturan, status, dan kebutuhan lengkap ada di `
 - **Penerima:** pasien tanpa akun ke nomornya sendiri; anggota keluarga bernomor HP sendiri (kolom opsional) ke anggota dan akun induk, nomor yang sama dikirimi sekali. [domains/01-auth-account/spec.md](domains/01-auth-account/spec.md) §4.
 - **Kontak dalam pesan pemberitahuan:** Pengaturan baru "Nomor bantuan klinik" dan kolom opsional "Nomor kontak cabang" dipakai di pesan. [domains/01-auth-account/spec.md](domains/01-auth-account/spec.md), [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md).
 - **Antrean pesan WhatsApp:** Petugas melihat pesan WhatsApp yang menunggu dikirim beserta hitung mundurnya, bisa menekan Kirim sekarang, dan bisa mengirim ulang pemberitahuan yang gagal (ditolak bila pendaftarannya sudah berubah). [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md).
+- **Peringatan sambungan WhatsApp:** Lonceng otomatis muncul saat sambungan sebuah nomor WhatsApp bermasalah lebih dari 3 menit dan sekali lagi saat pulih. Nomor cabang: Admin cabang itu dan Superadmin; nomor utama: Superadmin. [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md).
 
 **Disetujui, belum diterapkan di kode** (rincian teknis tidak di sini):
 
-- **Pemantauan:** lonceng otomatis saat sambungan bermasalah cukup lama dan saat pulih (batasnya di pemilik); masa simpan catatan pengiriman diatur seperti masa simpan audit. [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md), [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md).
+- **Pemantauan:** masa simpan catatan pengiriman diatur seperti masa simpan audit. [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md), [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md).
 - **Tidak ada** panduan darurat bila nomor diblokir dan tidak ada daftar nomor yang diizinkan di laptop; risiko akun tidak resmi diterima ([04-security-privacy.md](04-security-privacy.md#privasi-whatsapp)).
 
 ### Disetujui, belum diterapkan di kode
