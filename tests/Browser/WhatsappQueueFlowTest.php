@@ -205,12 +205,13 @@ it('D-911: layanan gagal menyisakan tabel gagal dan jalan muat ulang', function 
         ->assertNoJavaScriptErrors();
 });
 
-it('D-907, D-898: tombol baris terlihat utuh di dalam bingkai tabel tanpa gulir pada 768, 1024, dan 1440', function (string $role) {
+it('D-907, D-914: tombol baris terlihat utuh di dalam bingkai tabel tanpa gulir pada 768, 1024, 1280, dan 1440', function (string $role) {
+    $this->waqBranch->update(['name' => 'Tangerang Selatan']);
     if ($role === 'admin') {
         $this->actingAs(User::factory()->withCurrentConsent()->adminOf($this->waqBranch)->create(['name' => 'Rina']));
     }
     $page = visit('/admin/whatsapp/queue');
-    foreach ([768, 1024, 1440] as $width) {
+    foreach ([768, 1024, 1280, 1440] as $width) {
         $page->resize($width, 900)->refresh()
             ->assertPresent(WAQ_WAITING_TABLE)
             ->assertPresent(WAQ_FAILED_TABLE)

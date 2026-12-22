@@ -79,12 +79,10 @@ it('D-907: judul kolom persis dan urutan menunggu mengikuti server', () => {
             .map((head) => head.textContent),
     ).toEqual([
         'Jenis',
-        'Nama pasien',
-        'Nomor tujuan',
+        'Penerima',
         'Cabang',
         'Status',
         'Jadwal kirim',
-        'Percobaan',
         'Aksi',
     ]);
     expect(rowAt(table, 0).getByText('Kode OTP')).toBeTruthy();
@@ -115,7 +113,7 @@ it('D-907, D-908: OTP anonim tanpa tombol, queued menampilkan percobaan berikutn
     ]);
     const otp = rowAt(table, 0);
     const cells = otp.getAllByRole('cell');
-    for (const index of [1, 2, 3]) {
+    for (const index of [1, 2]) {
         expect(within(cells[index]).getByText('—')).toBeTruthy();
     }
     expect(otp.getByText('ke-1')).toBeTruthy();
@@ -125,7 +123,7 @@ it('D-907, D-908: OTP anonim tanpa tombol, queued menampilkan percobaan berikutn
     expect(attempted.getByText('ke-3')).toBeTruthy();
     expect(attempted.getByText('Sedang dikirim').dataset.tone).toBe('info');
     expect(
-        within(attempted.getAllByRole('cell')[5]).getByText('—'),
+        within(attempted.getAllByRole('cell')[4]).getByText('—'),
     ).toBeTruthy();
     expect(attempted.queryByRole('button')).toBeNull();
 });
@@ -156,10 +154,10 @@ it('D-913: Kirim sekarang POST langsung, mempertahankan gulir dan menampilkan Sp
     expect(action.disabled).toBe(false);
 });
 
-it('D-911: tabel menunggu kosong mempertahankan delapan judul', () => {
+it('D-911: tabel menunggu kosong mempertahankan enam judul', () => {
     expectEmptyTable(
         show([]),
-        8,
+        6,
         'whatsapp-queue-empty',
         'Belum ada pesan yang menunggu dikirim.',
     );

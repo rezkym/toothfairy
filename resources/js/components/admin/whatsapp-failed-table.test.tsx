@@ -48,11 +48,9 @@ it('D-907: judul, pengiriman gagal berzona, percobaan terakhir dan paginator', (
             .map((head) => head.textContent),
     ).toEqual([
         'Jenis',
-        'Nama pasien',
-        'Nomor tujuan',
+        'Penerima',
         'Cabang',
         'Status',
-        'Percobaan',
         'Gagal pada',
         'Aksi',
     ]);
@@ -95,10 +93,10 @@ it('D-913: alasan blokir dari server mengisi kolom aksi tanpa tombol Kirim ulang
     expect(within(action).queryByRole('button')).toBeNull();
 });
 
-it('D-911: tabel gagal kosong mempertahankan delapan judul kolom', () => {
+it('D-911: tabel gagal kosong mempertahankan enam judul kolom', () => {
     expectEmptyTable(
         show([]),
-        8,
+        6,
         'whatsapp-failed-empty',
         'Belum ada pesan yang gagal terkirim.',
     );
