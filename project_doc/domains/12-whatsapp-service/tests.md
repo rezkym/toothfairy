@@ -167,7 +167,7 @@ Pengujian Antrean pesan mengikuti §3.B dan [ui.md](ui.md) §6.
 
 **Peringatan sambungan (butir 12)**
 
-Di `tests/Feature/Notifications/Whatsapp/`, `WhatsappConnectionAlertTest.php`, `WhatsappConnectionAlertLinkTest.php`, `WhatsappConnectionAlertSchemaTest.php` menguji batas tiga menit, satu lonceng per kejadian dan saat pulih, penerima, privasi, zona waktu, gangguan layanan, sesi hilang, jadwal, audit, tautan dan skema.
+Di `tests/Feature/Notifications/Whatsapp/`, `WhatsappConnectionAlertTest.php`, `WhatsappConnectionAlertLinkTest.php`, `WhatsappConnectionAlertSchemaTest.php` menguji batas tiga menit, satu lonceng per kejadian dan saat pulih, lonceng masalah setelah commit transaksi terluar, penerima, privasi, zona waktu, gangguan layanan, sesi hilang, jadwal, audit, tautan dan skema.
 
 ### B. Rancangan disetujui: test yang diharapkan tiket (belum ada)
 
