@@ -102,7 +102,7 @@ Istilah domain dan enum tidak didefinisikan di sini: nilai enum dan label tampil
 | Lapisan | Bahasa | Contoh |
 |---|---|---|
 | Dokumen proyek | Indonesia | dokumen ini |
-| Nama di kode (class, function, variabel, tabel, kolom, enum, route name, permission) | Inggris | `ApproveAppointment` (`app/Actions/Appointments/ApproveAppointment.php:20`), `pending_approval` (`app/Enums/AppointmentStatus.php:9`), `staff.appointments.approve` (`routes/staff.php:41,73`) |
+| Nama di kode (class, function, variabel, tabel, kolom, enum, route name, permission) | Inggris | `ApproveAppointment` (`app/Actions/Appointments/ApproveAppointment.php:20`), `pending_approval` (`app/Enums/AppointmentStatus.php:9`), `staff.appointments.approve` (`routes/staff.php:41,74`) |
 | Teks yang tampil di layar (label, pesan galat, notifikasi) | Indonesia | `'Menunggu Persetujuan'` (`AppointmentStatus.php:22`) |
 | Komentar kode | Indonesia atau Inggris, konsisten per berkas; hanya menjelaskan mengapa | `ApproveAppointment.php:45` |
 
