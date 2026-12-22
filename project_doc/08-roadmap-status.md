@@ -156,7 +156,7 @@ Urutan jalan gelombang 4 (paling banyak tiga mandor bersamaan): paket `G4-mundur
 | PK-44.12 | Peringatan sambungan lebih dari 3 menit | WhatsApp dan notifikasi | G5 | G5-peringatan | PK-44.3, PK-44.4 (hanya bila deteksi memakai laporan status dari layanan) | di pre-staging |
 | PK-44.13 | Masa simpan Pengiriman WhatsApp | WhatsApp dan notifikasi | G5 | G5-masa-simpan | PK-44.5 | di pre-staging |
 | PK-44.14 | Dokumen setup, env, dan compose | WhatsApp dan notifikasi | G4 | G4-whatsapp | PK-44.2 | di staging |
-| PK-45 | Pemberitahuan WhatsApp jadwal mundur (teks pesan satu pola dengan PK-44.9) | WhatsApp dan notifikasi | G5 | ditetapkan sebelum gelombang dimulai | PK-30, PK-44.8, PK-44.4 (PK-44.2 ikut), PK-44.9, PK-44.11, PK-14 | belum |
+| PK-45 | Pemberitahuan WhatsApp jadwal mundur (teks pesan satu pola dengan PK-44.9) | WhatsApp dan notifikasi | G5 | G5-jadwal-mundur | PK-30, PK-44.8, PK-44.4 (PK-44.2 ikut), PK-44.9, PK-44.11, PK-14 | di pre-staging |
 | PK-46 | Hapus primitif paginasi tak terpakai (digabung dengan PK-47) | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-47 | Hapus varian Badge dan SidebarRail (digabung dengan PK-46) | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-48 | Ukuran arbitrer kit diganti token | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |

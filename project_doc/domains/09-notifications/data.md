@@ -28,18 +28,20 @@ Tabel bawaan Laravel (`php artisan make:notifications-table`), tanpa model atau 
 
 ### 1.2 Tabel kaitan pesan WhatsApp (`appointment_whatsapp_messages`)
 
-Satu tabel milik domain ini: `appointment_whatsapp_messages` (kaitan pesan, D-841; model `App\Models\AppointmentWhatsappMessage`, migrasi `2026_12_19_300000_create_appointment_whatsapp_messages_table.php`). Satu baris per pesan WhatsApp pemberitahuan pendaftaran, yaitu per (perubahan × nomor tujuan). Fungsinya: menghubungkan `request_id` yang dikenal layanan WhatsApp dengan pendaftaran, jenis perubahan, peran penerima, dan jadwal saat pesan dikirim, sehingga halaman Antrean pesan dapat menyusun ulang pesan dari data pendaftaran ("Kirim ulang") dan menolaknya bila pendaftaran sudah berubah, dan lonceng gagal kirim tahu pendaftaran dan penerimanya. "Kirim ulang" menambah satu baris kaitan baru untuk pesan baru (`request_id` baru, jenis, peran penerima, dan alasan sama, `requested_by_user_id` = petugas yang menekan, potret jadwal sekarang) dan tidak mengubah baris lama; aturannya dimiliki [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §4.19.
+Satu tabel milik domain ini: `appointment_whatsapp_messages` (kaitan pesan, model `App\Models\AppointmentWhatsappMessage`). Migrasi: `2026_12_19_300000_create_appointment_whatsapp_messages_table.php` dan `2026_12_19_700000_add_session_delay_to_appointment_whatsapp_messages_table.php`. Satu baris per pesan WhatsApp pemberitahuan pendaftaran, yaitu per (perubahan × nomor tujuan). Fungsinya: menghubungkan `request_id` yang dikenal layanan WhatsApp dengan pendaftaran, jenis perubahan, peran penerima, dan jadwal saat pesan dikirim, sehingga halaman Antrean pesan dapat menyusun ulang pesan dari data pendaftaran ("Kirim ulang") dan menolaknya bila pendaftaran sudah berubah, dan lonceng gagal kirim tahu pendaftaran dan penerimanya. "Kirim ulang" menambah satu baris kaitan baru untuk pesan baru (`request_id` baru, jenis, peran penerima, dan alasan sama, `requested_by_user_id` = petugas yang menekan, potret jadwal sekarang) dan tidak mengubah baris lama. Aturannya dimiliki [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §4.19.
 
 | Kolom | Tipe | Keterangan |
 |---|---|---|
 | `id` | bigint unsigned PK | |
 | `request_id` | char(36), unik | UUID baru per pesan; sama dengan `request_id` di layanan dan di `whatsapp_delivery_attempts` |
 | `appointment_id` | FK `appointments`, restrict | |
-| `type` | string(40) | enum `AppointmentWhatsappType`: `approved`, `rejected`, `rescheduled`, `cancelled_by_staff`, `cancelled_by_system`, `cancelled_with_session`, `no_show` |
+| `type` | string(40) | enum `AppointmentWhatsappType`: `approved`, `rejected`, `rescheduled`, `cancelled_by_staff`, `cancelled_by_system`, `cancelled_with_session`, `no_show`, `session_delayed` |
 | `recipient_role` | string(20) | enum `WhatsappRecipientRole`: `patient` (HP pasien atau anggota), `account` (HP akun induk) |
 | `destination_masked` | string(20) | nomor tersamar (`PhoneNumber::mask`); tidak ada nomor lengkap di tabel |
 | `sender` | string(40), kosong boleh | `main` atau `branch:<id>`; diisi job saat layanan menerima pesan ke antrean |
 | `reason` | string(255), kosong boleh | alasan petugas yang ikut dikirim: tolak, batal oleh petugas, pindah jadwal, ubah jam sesi, dan batalkan sesi (D-854, D-857); kosong untuk pesan tanpa alasan. |
+| `delay_minutes` | smallint unsigned, kosong boleh | menit yang dikirim, hanya jenis jadwal mundur. Kosong untuk jenis lain. |
+| `session_delay_history_id` | FK `session_delay_histories`, restrict, kosong boleh | riwayat yang memicu pesan, hanya jenis jadwal mundur. Kosong untuk jenis lain. |
 | `requested_by_user_id` | FK `users`, null saat user dihapus | petugas yang menekan "Kirim"; kosong = kiriman otomatis sistem |
 | `appointment_status` | string(30) | status pendaftaran saat pesan dikirim (potret) |
 | `appointment_session_id` | FK `appointment_sessions`, restrict | sesi pendaftaran saat pesan dikirim (potret) |
@@ -47,7 +49,7 @@ Satu tabel milik domain ini: `appointment_whatsapp_messages` (kaitan pesan, D-84
 | `failure_notified_at` | datetime, kosong boleh | diisi sekali saat lonceng gagal kirim dibunyikan; penanda satu lonceng per `request_id` ([backend.md](backend.md) §6.4, D-843) |
 | `created_at`, `updated_at` | timestamp | |
 
-Indeks: unik `request_id`; `(appointment_id, created_at)`. Tidak ada kolom isi pesan dan tidak ada nomor lengkap: nomor lengkap dan teks hanya ada di payload job yang terenkripsi ([backend.md](backend.md) §6.3). Potret jadwal tidak ikut berubah bila pendaftaran, sesi, atau keluarga pasien berubah sesudahnya.
+Indeks: unik `request_id`, `(appointment_id, created_at)`, dan `(session_delay_history_id, appointment_id)`. Tidak ada kolom isi pesan dan tidak ada nomor lengkap: nomor lengkap dan teks hanya ada di payload job yang terenkripsi ([backend.md](backend.md) §6.3). Potret jadwal tidak ikut berubah bila pendaftaran, sesi, atau keluarga pasien berubah sesudahnya.
 
 **Masa simpan (D-851).** Tabel ini disimpan selamanya beserta isinya (alasan petugas, nomor tersamar). Tabel ini bukan catatan audit dan bukan catatan pengiriman: tidak ikut `activitylog:clean` maupun `app:clean-whatsapp-delivery-attempts`, dan baris masa simpan "Pengiriman WhatsApp" tidak mengaturnya ([04-security-privacy.md](../../04-security-privacy.md) §Kelompok dan masa simpan).
 

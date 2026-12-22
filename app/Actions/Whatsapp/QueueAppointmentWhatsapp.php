@@ -4,6 +4,7 @@ namespace App\Actions\Whatsapp;
 
 use App\Enums\AppointmentWhatsappType;
 use App\Enums\WhatsappRecipientChoice;
+use App\Enums\WhatsappRecipientRole;
 use App\Jobs\SendAppointmentWhatsapp;
 use App\Models\Appointment;
 use App\Models\AppointmentWhatsappMessage;
@@ -22,7 +23,10 @@ class QueueAppointmentWhatsapp
 {
     public function __construct(private readonly AppointmentWhatsappRecipients $recipients) {}
 
-    /** @return int jumlah pesan yang diantrekan */
+    /**
+     * @param  list<WhatsappRecipientRole>  $skipRoles
+     * @return int jumlah pesan yang diantrekan
+     */
     public function handle(
         Appointment $appointment,
         AppointmentWhatsappType $type,
@@ -30,11 +34,16 @@ class QueueAppointmentWhatsapp
         ?User $requestedBy,
         ?WhatsappRecipientChoice $choice,
         ?string $reason = null,
+        ?int $delayMinutes = null,
+        ?int $sessionDelayHistoryId = null,
+        array $skipRoles = [],
     ): int {
         $appointment->loadMissing('patient', 'session');
         $session = $appointment->session;
 
         $recipients = $this->recipients->resolve($appointment->patient, $choice, $requestedBy === null);
+
+        $recipients = array_filter($recipients, fn (array $recipient): bool => ! in_array($recipient['role'], $skipRoles, true));
 
         foreach ($recipients as $recipient) {
             $link = AppointmentWhatsappMessage::query()->create([
@@ -44,6 +53,8 @@ class QueueAppointmentWhatsapp
                 'recipient_role' => $recipient['role'],
                 'destination_masked' => PhoneNumber::mask($recipient['phone']),
                 'reason' => $reason,
+                'delay_minutes' => $delayMinutes,
+                'session_delay_history_id' => $sessionDelayHistoryId,
                 'requested_by_user_id' => $requestedBy?->id,
                 'appointment_status' => $appointment->status,
                 'appointment_session_id' => $session->id,

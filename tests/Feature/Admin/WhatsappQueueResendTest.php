@@ -1,5 +1,13 @@
 <?php
 
+use App\Actions\Queue\CheckInAppointment;
+use App\Actions\Queue\CompleteAppointment;
+use App\Actions\Queue\MarkAppointmentNoShow;
+use App\Actions\Queue\RemoveSessionDelay;
+use App\Actions\Queue\RestoreAppointmentToQueue;
+use App\Actions\Queue\StartAppointmentService;
+use App\Enums\AppointmentStatus;
+use App\Enums\SessionDelayReason;
 use App\Jobs\SendAppointmentWhatsapp;
 use App\Models\AppointmentSession;
 use App\Models\AppointmentWhatsappMessage as Link;
@@ -8,13 +16,19 @@ use App\Models\DoctorAssistantAssignment;
 use App\Models\User;
 use App\Models\WhatsappDeliveryAttempt;
 use App\Support\AppointmentWhatsappMessage as Composer;
+use App\Support\WhatsappSendChoice;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Inertia\Support\SessionKey;
 use Spatie\Activitylog\Models\Activity;
+use Tests\Feature\Notifications\Whatsapp\Triggers\TriggerData;
 use Tests\Feature\Notifications\Whatsapp\WhatsappScenario;
+use Tests\Support\ResendDelay;
 
 beforeEach(function () {
     $this->travelTo(Carbon::parse('2036-11-10 10:00:00 UTC'));
@@ -178,3 +192,121 @@ it('D-902: tolak akses tanpa efek samping', function (string $role) {
     $this->assertDatabaseCount('activity_log', 0);
     $this->assertDatabaseCount('appointment_whatsapp_messages', 1);
 })->with(['guest', 'doctor', 'assistant', 'patient', 'admin', 'foreign', 'unknown', 'invalid', 'otp']);
+
+describe('Kirim ulang jadwal mundur', function () {
+    beforeEach(function () {
+        Queue::fake();
+        $this->travelTo(Carbon::parse('2026-12-28 02:30 UTC'));
+        $s = $this->scenario;
+        $s->branch->update(['timezone' => 'Asia/Jakarta', 'contact_phone' => '0751 123456']);
+        $s->session->update(['starts_at' => '2026-12-28 02:00', 'ends_at' => '2026-12-28 05:00']);
+        $this->history = ResendDelay::save($s, $this->admin);
+        $this->failed = fn (string $type = 'session_delayed') => ResendDelay::failed($s, $this->history, $type);
+        $this->resend = fn (Link $link) => $this->actingAs($this->admin)->post(route('admin.whatsapp.queue.resend', $link->request_id))->assertRedirect(route('admin.whatsapp.queue'));
+    });
+
+    it('menyusun ulang sesudah commit dengan menit asal dan status terbaru', function (string $case) {
+        $s = $this->scenario;
+        $link = ($this->failed)();
+        match ($case) {
+            'waiting' => app(CheckInAppointment::class)->handle($s->appointment, $this->admin),
+            'late' => $s->appointment->update(['status' => 'late']),
+            'reason' => ResendDelay::save($s, $this->admin, 40, SessionDelayReason::Other),
+            'last' => $this->travelTo(Carbon::parse('2026-12-28 16:59:59 UTC')),
+            'registered' => null,
+        };
+        DB::beginTransaction();
+        ($this->resend)($link)->assertSessionHas(SessionKey::FLASH_DATA.'.toast', ['type' => 'success', 'message' => 'Pesan WhatsApp untuk Budi Santoso disusun ulang dan dimasukkan ke antrean.']);
+        Queue::assertNothingPushed();
+        DB::commit();
+        $new = Link::whereKeyNot($link->id)->sole();
+        expect($new->type->value)->toBe('session_delayed')->and($new->recipient_role->value)->toBe('patient')->and($new->delay_minutes)->toBe(40)
+            ->and($new->session_delay_history_id)->toBe($this->history)->and($new->requested_by_user_id)->toBe($this->admin->id)
+            ->and($new->appointment_status->value)->toBe(in_array($case, ['waiting', 'late'], true) ? $case : 'registered');
+        Queue::assertPushed(SendAppointmentWhatsapp::class, 1);
+        $message = Queue::pushed(SendAppointmentWhatsapp::class)->sole()->message;
+        expect($message)->toBe('['.config('app.name')."]\nPendaftaran atas nama Budi Santoso\nJADWAL MUNDUR\nSenin, 28 Desember 2026\npukul 09.00–12.00, drg. Sari, Cabang Padang.\nPelayanan diperkirakan mundur sekitar 40 menit.\nTerima kasih atas kesabaran Anda.\n\nLihat rinciannya di website klinik\natau hubungi 0751 123456.");
+        expect($message)->not->toContain('Dokter terlambat datang');
+        expect($message)->not->toContain('Catatan pribadi');
+        expect(Activity::where('log_name', 'whatsapp')->sole()->properties['result'])->toBe('success');
+    })->with(['waiting', 'registered', 'late', 'reason', 'last']);
+
+    it('menolak perubahan pendaftaran sebelum memeriksa tanda', function (string $case) {
+        $s = $this->scenario;
+        $link = ($this->failed)();
+        if ($case === 'race' || $case === 'session') {
+            $other = AppointmentSession::factory()->create();
+            $move = fn () => DB::table('appointments')->where('id', $s->appointment->id)->update(['appointment_session_id' => $other->id]);
+            if ($case === 'race') {
+                Event::listen(TransactionBeginning::class, function () use ($move) {
+                    static $once = false;
+                    if (! $once) {
+                        $once = true;
+                        $move();
+                    }
+                });
+            } else {
+                $move();
+            }
+        } elseif (in_array($case, ['starts_at', 'ends_at'], true)) {
+            $s->session->update([$case => $s->session->$case->copy()->addMinute()]);
+        } else {
+            $s->appointment->update(['status' => $case]);
+        }
+        ($this->resend)($link)->assertSessionHas(SessionKey::FLASH_DATA.'.toast.type', 'warning');
+        expect(Activity::where('log_name', 'whatsapp')->sole()->properties->all())->toMatchArray(['result' => 'rejected', 'error_code' => 'appointment_changed']);
+        expect(Link::count())->toBe(1);
+        Queue::assertNothingPushed();
+    })->with(['completed', 'in_service', 'no_show', 'cancelled', 'starts_at', 'ends_at', 'session', 'race']);
+
+    it('menolak tanda yang tidak berlaku', function (string $case) {
+        $s = $this->scenario;
+        $link = ($this->failed)();
+        if ($case === 'restore' || $case === 'reset') {
+            $ani = TriggerData::ani($s, AppointmentStatus::Waiting);
+            app(MarkAppointmentNoShow::class)->handle($s->appointment, $this->admin, new WhatsappSendChoice(false, null));
+            app(StartAppointmentService::class)->handle($ani, $this->admin);
+            app(CompleteAppointment::class)->handle($ani, $this->admin);
+            expect($s->session->fresh()->delay_minutes)->toBeNull();
+            app(RestoreAppointmentToQueue::class)->handle($s->appointment, $this->admin);
+            if ($case === 'reset') {
+                ResendDelay::save($s, $this->admin);
+            }
+        } elseif ($case === 'midnight') {
+            $s->branch->update(['timezone' => 'Asia/Jayapura']);
+            $this->travelTo(Carbon::parse('2026-12-28 15:00:00 UTC'));
+        } elseif ($case === 'remove') {
+            app(RemoveSessionDelay::class)->handle($s->session, $this->admin);
+        } else {
+            ResendDelay::save($s, $this->admin, 60);
+        }
+        ($this->resend)($link)->assertSessionHas(SessionKey::FLASH_DATA.'.toast', ['type' => 'warning', 'message' => 'Pesan WhatsApp untuk Budi Santoso tidak dikirim ulang karena jadwal mundurnya sudah diubah atau tidak aktif lagi.']);
+        expect(Activity::where('log_name', 'whatsapp')->sole()->properties->all())->toMatchArray(['result' => 'rejected', 'error_code' => 'delay_changed']);
+        expect(Link::count())->toBe(1);
+        Queue::assertNothingPushed();
+    })->with(['restore', 'reset', 'midnight', 'remove', 'change']);
+
+    it('memisahkan dua kelompok dalam kedua urutan kirim ulang', function (string $first, bool $reverse) {
+        $second = $first === 'approved' ? 'session_delayed' : 'approved';
+        $links = [($this->failed)($first), ($this->failed)($second)];
+        foreach ($reverse ? array_reverse($links) : $links as $link) {
+            ($this->resend)($link)->assertSessionHas(SessionKey::FLASH_DATA.'.toast.type', 'success');
+        }
+        Queue::assertPushed(SendAppointmentWhatsapp::class, 2);
+    })->with(['approved', 'session_delayed'])->with([true, false]);
+
+    it('menolak kaitan yang digantikan dalam kelompok sendiri', function (string $case) {
+        $link = ($this->failed)($case === 'old' ? 'approved' : 'session_delayed');
+        if ($case === 'old') {
+            ($this->failed)('no_show');
+        } elseif ($case === 'click') {
+            ($this->resend)($link)->assertSessionHas(SessionKey::FLASH_DATA.'.toast.type', 'success');
+        } else {
+            ResendDelay::failed($this->scenario, ResendDelay::save($this->scenario, $this->admin, 60), 'session_delayed', 60);
+        }
+        ($this->resend)($link)->assertSessionHas(SessionKey::FLASH_DATA.'.toast.type', 'warning');
+        expect(Activity::where('log_name', 'whatsapp')->latest('id')->firstOrFail()->properties['error_code'])->toBe('superseded');
+        expect(Link::count())->toBe(2);
+        Queue::assertPushed(SendAppointmentWhatsapp::class, $case === 'click' ? 1 : 0);
+    })->with(['old', 'click', 'new']);
+});

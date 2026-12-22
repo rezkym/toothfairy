@@ -102,7 +102,7 @@ Istilah domain dan enum tidak didefinisikan di sini: nilai enum dan label tampil
 | Lapisan | Bahasa | Contoh |
 |---|---|---|
 | Dokumen proyek | Indonesia | dokumen ini |
-| Nama di kode (class, function, variabel, tabel, kolom, enum, route name, permission) | Inggris | `ApproveAppointment` (`app/Actions/Appointments/ApproveAppointment.php:20`), `pending_approval` (`app/Enums/AppointmentStatus.php:9`), `staff.appointments.approve` (`routes/staff.php:40,73`) |
+| Nama di kode (class, function, variabel, tabel, kolom, enum, route name, permission) | Inggris | `ApproveAppointment` (`app/Actions/Appointments/ApproveAppointment.php:20`), `pending_approval` (`app/Enums/AppointmentStatus.php:9`), `staff.appointments.approve` (`routes/staff.php:41,74`) |
 | Teks yang tampil di layar (label, pesan galat, notifikasi) | Indonesia | `'Menunggu Persetujuan'` (`AppointmentStatus.php:22`) |
 | Komentar kode | Indonesia atau Inggris, konsisten per berkas; hanya menjelaskan mengapa | `ApproveAppointment.php:45` |
 
@@ -113,8 +113,8 @@ Nama deskriptif, boleh panjang, tanpa singkatan yang tidak umum.
 | Jenis | Konvensi | Contoh di kode |
 |---|---|---|
 | Variabel | Kata benda, camelCase (PHP dan TS) | `$nextQueueNumber` (`ApproveAppointment.php:73`) |
-| Boolean | Awalan `is`, `has`, `can`, `should` | `isOpenForApproval()` (`app/Models/AppointmentSession.php:158`), `hasActivePractice()` (`:148`) |
-| Function / method | Kata kerja + objek | `ensureCanTransitionTo()` (`AppointmentStatus.php:147`), `nextQueueNumber()` (`app/Models/AppointmentSession.php:228`) |
+| Boolean | Awalan `is`, `has`, `can`, `should` | `isOpenForApproval()` (`app/Models/AppointmentSession.php:161`), `hasActivePractice()` (`:148`) |
+| Function / method | Kata kerja + objek | `ensureCanTransitionTo()` (`AppointmentStatus.php:147`), `nextQueueNumber()` (`app/Models/AppointmentSession.php:231`) |
 | Collection / array | Jamak | `$sessions` (`ApproveAppointment.php:46`), `$practices` (`AppointmentApprovalController.php:36`) |
 | Class | Kata benda, PascalCase | `AppointmentPolicy` (`app/Policies/AppointmentPolicy.php:11`), `ClinicClock` (`app/Support/ClinicClock.php:7`) |
 | Action | KataKerja + Objek, satu method `handle()` | `app/Actions/Appointments/ApproveAppointment.php:20,32` |
@@ -124,7 +124,7 @@ Nama deskriptif, boleh panjang, tanpa singkatan yang tidak umum.
 | Komponen React | PascalCase | `FollowUpStatusBadge` (`resources/js/components/follow-ups/follow-up-status-badge.tsx:7`) |
 | Hook | `use` + kata benda atau kerja | `usePolling` (`resources/js/hooks/use-polling.ts:57`) |
 | Tipe props | `<Komponen>Props` bila dipisah dari fungsi; tipe sebaris boleh untuk props pendek | `resources/js/components/follow-ups/follow-up-status-badge.tsx:7–15` (sebaris) |
-| Route name | `area.resource.action` | `staff.appointments.approve` (`routes/staff.php:73`) |
+| Route name | `area.resource.action` | `staff.appointments.approve` (`routes/staff.php:74`) |
 | Kolom DB | snake_case, satuan di nama | `session_duration_minutes` (`database/migrations/2026_11_09_070000_create_practice_schedules_table.php:18`) |
 | Timestamp | `*_at` (datetime), `*_on` (date) | `approved_at` (`ApproveAppointment.php:77`), `due_on` (`database/migrations/2026_11_12_013015_create_follow_ups_table.php:16`) |
 | Tabel DB | Jamak, snake_case; FK `<model>_id`, `<peran>_user_id` | `approved_by_user_id` (`ApproveAppointment.php:76`); aturan DB umum: [03-data-model.md](03-data-model.md) §Aturan DB umum |

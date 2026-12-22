@@ -34,6 +34,12 @@ return [
 
     // D-714, domains/05-queue/backend.md §7: pesan tolak dan toast jadwal mundur (petugas).
     'delay' => [
+        'whatsapp_queued' => 'Pemberitahuan jadwal mundur dimasukkan ke antrean untuk :count pasien.',
+        'whatsapp_missing' => ' :missing pasien tidak dikirimi karena nomor HP belum ada.',
+        'whatsapp_all_missing' => 'Pemberitahuan jadwal mundur tidak dikirim karena nomor HP :count pasien belum ada.',
+        'whatsapp_no_recipient' => 'Tidak ada lagi pasien Terdaftar, Terlambat, atau Menunggu, jadi pemberitahuan jadwal mundur tidak dikirim.',
+        'whatsapp_stale' => 'Jadwal mundur sudah diubah atau tidak aktif lagi, jadi pemberitahuan ini tidak dikirim.',
+        'whatsapp_already_sent' => 'Pemberitahuan untuk jadwal mundur ini sudah dikirim.',
         'minutes' => 'Jadwal mundur diisi dengan bilangan bulat, sedikitnya 1 menit.',
         'minutes_max' => 'Jadwal mundur maksimal :max menit, sepanjang jam praktik hari itu.',
         'reason' => 'Pilih alasan jadwal mundur.',

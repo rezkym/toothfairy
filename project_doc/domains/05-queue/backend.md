@@ -31,7 +31,7 @@ Rute di `routes/polling.php` memakai middleware `KeepFlashDataOnPolling` dan `th
 | GET `/polling/my-appointments/{appointment}` | `polling.my-appointments.show` | `MyAppointmentStatusController::show` | `auth`, `can('view', 'appointment')` |
 | GET `/polling/staff/sessions/{session}/queue` | `polling.staff.sessions.queue` | `StaffQueueController::show` | `auth`, `can('viewQueue', Appointment::class)`, lingkup opsi sesi di controller |
 
-Rute jadwal mundur dari halaman antrean, `staff.queue.delay.update` dan `staff.queue.delay.destroy`, dimiliki [backend sesi](../03-schedule-sessions/backend.md#1-route). Polling tidak mendapat rute baru: keterangan jadwal mundur dibawa oleh rute di atas (§5).
+Rute jadwal mundur dari halaman antrean, `staff.queue.delay.update`, `staff.queue.delay.destroy` dan `staff.queue.delay.whatsapp`, dimiliki [backend sesi](../03-schedule-sessions/backend.md#1-route). Polling tidak mendapat rute baru: keterangan jadwal mundur dibawa oleh rute di atas (§5).
 
 Rute polling jumlah notifikasi belum dibaca ada di [backend pemberitahuan](../09-notifications/backend.md#1-route). Pengaturan toleransi dokter pada halaman jadwal ada di [backend sesi](../03-schedule-sessions/backend.md). Pemakai rute aksi dari kalender ada di [UI kalender](../08-assistant-calendar/ui.md).
 
@@ -117,6 +117,7 @@ Aksi di `App\Actions\Queue`. Perubahan status dan urutan menggunakan `RecordAppo
 - **Jadwal mundur pada `session`.** `delay` bernilai `null` atau berisi `minutes`, `reason`, `reason_label`, `note`, `set_by_name`, dan `set_at`; hanya untuk petugas. `can_manage_delay` berasal dari Policy. `delay_blocked_reason` bernilai `null`, atau teks server (§7) bila jadwal mundur tidak dapat dipasang karena sesi Dibatalkan, di luar hari sesi, atau tanpa pasien. Keberadaan pasien dihitung dari baris yang sudah dimuat, dan nama pelaku dimuat hanya bila ada penanda aktif. Isinya sama di halaman dan polling.
 - **Tanda lewat jam praktik.** `past_hours_unserved_count` pada `session` bernilai `null` atau jumlah pendaftaran Terdaftar, Terlambat, dan Menunggu (status `REMAINING_STATUSES` di `EnsureSessionAllowsQueueAction`; Sedang Diperiksa tidak dihitung) mulai `ends_at` sampai hari sesi berakhir. Sesi Dibatalkan dan sesi di luar jendela itu bernilai `null`, begitu juga bila tidak ada pasien berstatus itu. Satu penentu, `AppointmentSession::pastHoursUnservedCount`, dipakai halaman dan polling antrean, pita sesi kalender (`past_hours_unserved_count`), dan detail kalender (`session_past_hours_unserved_count`, [backend kalender §5](../08-assistant-calendar/backend.md#5-resource--props-inertia)). Di antrean angka dihitung dari baris yang sudah dimuat tanpa query baru; isinya sama di halaman dan polling. Ringkasan publik dan status pasien tidak memuatnya.
 - Polling JSON berisi tepat lima key di tabel. Inertia `staff/queue/show` menambah `sessions` (list `QueueSessionOptionResource` berisi ID, nama dokter, nama dan zona cabang, awal/akhir, state dan label, `is_running`) `filters.session_id` dari sesi terpilih, dan `delayForm`. `delayForm` berisi `max_minutes` (batas menit sesi itu) dan `has_following_sessions` (ada sesi berikutnya dokter itu hari ini yang boleh dioperasikan pengguna), atau `null` bila tidak ada sesi terpilih atau pengguna tidak boleh memasang; tidak ikut polling. Waktu dari resource diserialisasi melalui `toISOString()`.
+- Setelah simpan berhasil dan jumlah calon penerima positif, flash Inertia `delayWhatsapp` berisi `{session_id: int, history_ids: list<int>, recipient_count: int}`. Id sesi menunjuk sesi asal. [Aturan penerima dan riwayat](../09-notifications/spec.md#411-pemberitahuan-jadwal-mundur) menentukan isi flash. Polling mempertahankannya untuk satu GET pengalihan.
 - Flash galat dan toast untuk GET pengalihan Inertia dipertahankan oleh `KeepFlashDataOnPolling`. Lihat [alur request](../../02-architecture.md#alur-request) untuk mekanismenya.
 
 ## 6. Job/Command/Notification/Scheduler
@@ -152,6 +153,16 @@ Lihat [arsitektur scheduler](../../02-architecture.md#scheduler) dan [pemberitah
   | Menghapus tanda yang sudah tidak aktif | `status` | “Jadwal mundur sesi ini sudah tidak aktif.” |
 
   Toast: “Jadwal mundur disimpan.”; bila diterapkan ke sesi lain, “Jadwal mundur disimpan untuk sesi ini dan :count sesi berikutnya.”; bila ada yang dilewati, ditambah “ :skipped sesi berikutnya dilewati karena belum ada pasien atau :minutes menit melebihi jam praktiknya.”; dan “Jadwal mundur dihapus.”
+
+  | Kunci Kirim dalam `queue.delay` | Hasil | Teks |
+  |---|---|---|
+  | `whatsapp_queued` | Sukses | “Pemberitahuan jadwal mundur dimasukkan ke antrean untuk :count pasien.” |
+  | `whatsapp_missing` | Tambahan sukses dengan spasi awal | “ :missing pasien tidak dikirimi karena nomor HP belum ada.” |
+  | `whatsapp_all_missing` | Peringatan | “Pemberitahuan jadwal mundur tidak dikirim karena nomor HP :count pasien belum ada.” |
+  | `whatsapp_no_recipient` | Peringatan | “Tidak ada lagi pasien Terdaftar, Terlambat, atau Menunggu, jadi pemberitahuan jadwal mundur tidak dikirim.” |
+  | `whatsapp_stale` | 422 `status` | “Jadwal mundur sudah diubah atau tidak aktif lagi, jadi pemberitahuan ini tidak dikirim.” |
+  | `whatsapp_already_sent` | 422 `status` | “Pemberitahuan untuk jadwal mundur ini sudah dikirim.” |
+
 - Posisi pemulihan salah → `after_appointment_id`, “Pilih pasien lain yang masih ada di antrean sesi ini.”. Himpunan urutan tidak sesuai → `ordered_appointment_ids`, “Urutan antrean tidak valid atau sudah berubah. Muat ulang antrean lalu coba lagi.”. Posisi habis → field yang sama, “Urutan antrean tidak dapat disimpan. Silakan hubungi petugas klinik.”.
 - Toast aksi sukses berasal dari `lang/id/queue.php`: `checked_in`, `called`, `completed`, `marked_no_show`, `restored` dan `reordered`. Aksi massal memakai `marked_no_show_selected.{all,some,none}`. ID di luar lingkup dan ID tidak ada memakai alasan “Pendaftaran tidak ditemukan atau tidak dapat diproses.” dari `lang/id/appointments.php`.
 

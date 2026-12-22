@@ -2,12 +2,17 @@
 
 namespace App\Actions\Admin;
 
+use App\Enums\AppointmentWhatsappType;
 use App\Enums\WhatsappDeliveryState;
+use App\Models\AppointmentSession;
 use App\Models\AppointmentWhatsappMessage;
+use App\Models\SessionDelayHistory;
 use App\Models\User;
 use App\Models\WhatsappDeliveryAttempt;
 use App\Support\ListPagination;
+use App\Support\SessionDelayNotice;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class ListFailedWhatsappMessages
@@ -22,6 +27,11 @@ class ListFailedWhatsappMessages
         $newer = AppointmentWhatsappMessage::query()->from('appointment_whatsapp_messages as newer')->select('newer.id')
             ->whereColumn('newer.appointment_id', 'appointment_whatsapp_messages.appointment_id')
             ->whereColumn('newer.recipient_role', 'appointment_whatsapp_messages.recipient_role')
+            ->where(function (Builder $groups): void {
+                foreach (AppointmentWhatsappType::replacementGroups() as $types) {
+                    $groups->orWhere(fn (Builder $pair) => $pair->whereIn('appointment_whatsapp_messages.type', $types)->whereIn('newer.type', $types));
+                }
+            })
             ->whereColumn('newer.id', '>', 'appointment_whatsapp_messages.id')->limit(1);
 
         $query = AppointmentWhatsappMessage::query()->with(['session.branch', 'appointment.session', 'appointment.patient.accountUser'])
@@ -35,8 +45,16 @@ class ListFailedWhatsappMessages
             $query->whereHas('session', fn (Builder $session) => $session->whereIn('branch_id', $ids));
         }
         $page = $query->paginate($perPage)->withQueryString();
+        $delayed = $page->getCollection()->filter(fn (AppointmentWhatsappMessage $link) => $link->type === AppointmentWhatsappType::SessionDelayed);
+        $current = [];
+        if ($delayed->isNotEmpty()) {
+            $histories = SessionDelayHistory::query()->whereKey($delayed->pluck('session_delay_history_id')->all())->get();
+            $sessions = new Collection($delayed->map(fn (AppointmentWhatsappMessage $link): AppointmentSession => $link->session)->unique('id')->values()->all());
+            $sessions->loadCount(AppointmentSession::unservedCount());
+            $current = SessionDelayNotice::currentHistoryIds($histories, $sessions, now('UTC'));
+        }
         foreach ($page as $link) {
-            $link->setAttribute('resend_blocked', $this->resend->blockedReason($link, $link->getAttribute('newer_id') !== null));
+            $link->setAttribute('resend_blocked', $this->resend->blockedReason($link, $link->getAttribute('newer_id') !== null, in_array($link->getAttribute('session_delay_history_id'), $current, true)));
         }
 
         return $page;

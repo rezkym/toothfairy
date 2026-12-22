@@ -16,7 +16,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * (domains/09-notifications/data.md §1.2, D-841). Tanpa isi pesan dan tanpa nomor lengkap; disimpan selamanya (D-851).
  */
 #[Fillable([
-    'request_id', 'appointment_id', 'type', 'recipient_role', 'destination_masked', 'sender', 'reason', 'requested_by_user_id',
+    'request_id', 'appointment_id', 'type', 'recipient_role', 'destination_masked', 'sender', 'reason',
+    'delay_minutes', 'session_delay_history_id', 'requested_by_user_id',
     'appointment_status', 'appointment_session_id', 'session_starts_at', 'session_ends_at', 'failure_notified_at',
 ])]
 class AppointmentWhatsappMessage extends Model
@@ -26,13 +27,16 @@ class AppointmentWhatsappMessage extends Model
 
     /**
      * @return array{type: AppointmentWhatsappType::class, recipient_role: WhatsappRecipientRole::class, appointment_status: AppointmentStatus::class,
-     *     session_starts_at: 'datetime', session_ends_at: 'datetime', failure_notified_at: 'datetime'}
+     *     delay_minutes: 'integer', session_delay_history_id: 'integer', session_starts_at: 'datetime', session_ends_at: 'datetime',
+     *     failure_notified_at: 'datetime'}
      */
     protected function casts(): array
     {
         return [
             'type' => AppointmentWhatsappType::class,
             'recipient_role' => WhatsappRecipientRole::class,
+            'delay_minutes' => 'integer',
+            'session_delay_history_id' => 'integer',
             'appointment_status' => AppointmentStatus::class,
             'session_starts_at' => 'datetime',
             'session_ends_at' => 'datetime',

@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\SessionDelayHistory;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,8 @@ it('D-841: kolom appointment_whatsapp_messages persis domains/09-notifications/d
         'destination_masked' => ['varchar(20)', false, null, false],
         'sender' => ['varchar(40)', true, null, false],
         'reason' => ['varchar(255)', true, null, false],
+        'delay_minutes' => ['smallint unsigned', true, null, false],
+        'session_delay_history_id' => ['bigint unsigned', true, null, false],
         'requested_by_user_id' => ['bigint unsigned', true, null, false],
         'appointment_status' => ['varchar(30)', false, null, false],
         'appointment_session_id' => ['bigint unsigned', false, null, false],
@@ -50,11 +53,13 @@ it('D-841: indeks (unik request_id, (appointment_id, created_at)) dan FK restric
         ['columns' => ['appointment_id', 'created_at'], 'unique' => false, 'primary' => false],
         ['columns' => ['appointment_session_id'], 'unique' => false, 'primary' => false],
         ['columns' => ['requested_by_user_id'], 'unique' => false, 'primary' => false],
+        ['columns' => ['session_delay_history_id', 'appointment_id'], 'unique' => false, 'primary' => false],
     ], $indexes);
     $this->assertEqualsCanonicalizing([
         ['columns' => ['appointment_id'], 'foreign_table' => 'appointments', 'on_delete' => 'restrict'],
         ['columns' => ['appointment_session_id'], 'foreign_table' => 'appointment_sessions', 'on_delete' => 'restrict'],
         ['columns' => ['requested_by_user_id'], 'foreign_table' => 'users', 'on_delete' => 'set null'],
+        ['columns' => ['session_delay_history_id'], 'foreign_table' => 'session_delay_histories', 'on_delete' => 'restrict'],
     ], $foreignKeys);
 });
 
@@ -74,4 +79,17 @@ it('D-841: akun peminta yang dihapus mengosongkan requested_by_user_id, baris ka
     DB::table('users')->where('id', $requester->id)->delete();
 
     expect($link->fresh()->requested_by_user_id)->toBeNull();
+});
+
+it('D-936: menolak penghapusan riwayat jadwal mundur yang dirujuk pesan', function () {
+    $scenario = WhatsappScenario::make();
+    $history = SessionDelayHistory::factory()->create([
+        'appointment_session_id' => $scenario->session->id,
+        'actor_user_id' => $scenario->assistant->id,
+        'new_minutes' => 40,
+    ]);
+    $scenario->link(['type' => 'session_delayed', 'delay_minutes' => 40, 'session_delay_history_id' => $history->id]);
+
+    expect(fn () => DB::table('session_delay_histories')->where('id', $history->id)->delete())->toThrow(QueryException::class);
+    $this->assertDatabaseHas('session_delay_histories', ['id' => $history->id]);
 });

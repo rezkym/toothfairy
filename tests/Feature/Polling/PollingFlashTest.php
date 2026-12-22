@@ -70,3 +70,11 @@ it('D-166, DL-48, D-152: toast sukses Tidak Hadir tetap sampai ke halaman walau 
     $this->get($this->pageUrl)->assertInertia(fn (Assert $page) => $page->missingFlash('toast'));
     expect($late->refresh()->status)->toBe(AppointmentStatus::NoShow);
 })->with('endpoint polling');
+
+it('delayWhatsapp bertahan melewati polling dan hanya tampil sekali', function () {
+    ($this->makeRow)(AppointmentStatus::Registered, 1);
+    $this->from($this->pageUrl)->put(route('staff.queue.delay.update', $this->session), ['minutes' => 40, 'reason' => 'doctor_late'])->assertRedirect($this->pageUrl);
+    $this->getJson(route('polling.staff.sessions.queue', $this->session))->assertOk();
+    $this->get($this->pageUrl)->assertInertia(fn (Assert $page) => $page->hasFlash('delayWhatsapp', ['session_id' => $this->session->id, 'history_ids' => [$this->session->delayHistories()->sole()->id], 'recipient_count' => 1]));
+    $this->get($this->pageUrl)->assertInertia(fn (Assert $page) => $page->missingFlash('delayWhatsapp'));
+});

@@ -89,7 +89,8 @@ Pemilik akun atau petugas dapat mengisi nomor HP anggota keluarga secara opsiona
 | Pasien tanpa akun | HP pasien |
 | Diri sendiri atau pemilik akun | HP akun |
 | Anggota tanpa HP | HP akun induk |
-| Anggota ber-HP, kiriman petugas | Pilihan pada pop-up, anggota saja atau anggota dan akun induk |
+| Anggota ber-HP, jadwal mundur | Anggota dan akun induk tanpa ditanya ([pemberitahuan §4.11](../09-notifications/spec.md#411-pemberitahuan-jadwal-mundur)) |
+| Anggota ber-HP, kiriman petugas lainnya | Pilihan pada pop-up, anggota saja atau anggota dan akun induk |
 | Anggota ber-HP, kiriman otomatis sistem | Anggota dan akun induk |
 
 Nomor tujuan yang sama menerima satu kiriman. Pemilihan penerima menurut tabel ini dan pengirimannya sudah diterapkan (`AppointmentWhatsappRecipients`, [09-notifications/backend.md](../09-notifications/backend.md) §6.3; PK-44.8, status di [08-roadmap-status](../../08-roadmap-status.md)). Saluran, pop-up dan teks diatur di [pemberitahuan](../09-notifications/spec.md), pengirim di [layanan WhatsApp](../12-whatsapp-service/spec.md).
