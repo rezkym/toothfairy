@@ -94,3 +94,18 @@ it('D-911: tabel gagal kosong mempertahankan enam judul kolom', () => {
         'Belum ada pesan yang gagal terkirim.',
     );
 });
+
+it('D-914: "ke-n" tidak terbelah dan nomor tersamar kecil abu-abu hanya mulai md', () => {
+    const table = show();
+    expect(
+        within(table).getByText('ke-3').classList.contains('whitespace-nowrap'),
+    ).toBe(true);
+
+    const phone = within(table).getByText('0812••••7890').closest('p');
+    expect(phone).not.toBeNull();
+    const classes = [...(phone as HTMLElement).classList];
+    expect(classes).not.toContain('text-xs');
+    expect(classes).not.toContain('text-muted-foreground');
+    expect(classes).toContain('md:text-xs');
+    expect(classes).toContain('md:text-muted-foreground');
+});
