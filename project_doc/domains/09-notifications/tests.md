@@ -46,7 +46,7 @@ Nomor baris menunjuk judul `it(...)` pada `52c8d6b`.
 
 Test Vitest `notification-bell.test.tsx` per kelompok: lonceng (baris 139-189), komponen kit (190-210), memuat/kosong/gagal (211-283), isi panel (284-374), tandai dibaca (375-475).
 
-Fondasi pemberitahuan WhatsApp (penerima, pengirim, kaitan pesan, job, lonceng gagal kirim) sudah teruji (baris LIVE-07 di atas). Pemicu di sisi server pada aksi petugas, kiriman otomatis, dan rute pratinjau penerima sudah teruji di `tests/Feature/Notifications/Whatsapp/Triggers/` (§3.2). Pesan batal sesi (D-857) teruji di `tests/Feature/Notifications/Whatsapp/Triggers/SessionCancelWhatsappTest.php`. Belum ada test untuk lonceng sambungan.
+Fondasi pemberitahuan WhatsApp (penerima, pengirim, kaitan pesan, job, lonceng gagal kirim) sudah teruji (baris LIVE-07 di atas). Pemicu di sisi server pada aksi petugas, kiriman otomatis, dan rute pratinjau penerima sudah teruji di `tests/Feature/Notifications/Whatsapp/Triggers/` (§3.2). Pesan batal sesi (D-857) teruji di `tests/Feature/Notifications/Whatsapp/Triggers/SessionCancelWhatsappTest.php`. Test lonceng sambungan ada di §3.2.
 
 ## 2. Test wajib keamanan/tampilan
 
@@ -107,7 +107,7 @@ Harapan diambil dari keputusan, bukan dari kode. Test ditulis lebih dulu dan har
 | Petunjuk kolom Alasan | Teks petunjuk tampil hanya bila pesan akan dikirim | Vitest |
 | Isi pesan | Memuat nama aplikasi, nama pasien, jenis perubahan, jadwal, dokter, cabang, alasan petugas bila ada, kontak cabang atau kontak bantuan; tidak memuat data klinis; kontak cabang kosong memakai kontak bantuan | Feature |
 | Pengirim | Pesan memakai nomor cabang pendaftaran; cabang belum diatur memakai nomor utama; cabang terputus tetap antre di nomor cabang | Feature (bersama [12-whatsapp-service/tests.md](../12-whatsapp-service/tests.md)) |
-| Lonceng sambungan | Sambungan bermasalah lebih dari 3 menit → satu lonceng per kejadian ke penerima yang benar (nomor utama: Superadmin; cabang: Admin cabang itu dan Superadmin); pulih → satu lonceng | Feature |
+| Lonceng sambungan | Sambungan bermasalah lebih dari 3 menit → satu lonceng per kejadian ke penerima yang benar (nomor utama: Superadmin; cabang: Admin cabang itu dan Superadmin); pulih → satu lonceng; lonceng masalah dan pulih dikirim setelah commit | `tests/Feature/Notifications/Whatsapp/` — `WhatsappConnectionAlertTest.php`, `WhatsappConnectionAlertLinkTest.php`, `WhatsappConnectionAlertSchemaTest.php` |
 | Jadwal mundur: isi pesan | Pesan memuat nama pasien, dokter, cabang, tanggal, perkiraan mundur N menit, dan kontak cabang; tidak memuat data medis dan tidak memuat alasan jadwal mundur ([spec.md](spec.md) §4.11) | Feature |
 | Jadwal mundur: penerima | Job dibuat hanya untuk pendaftaran berstatus Terdaftar, Terlambat, atau Menunggu pada sesi yang diberi tanda, dan pada sesi berikutnya dokter itu hari itu bila tanda diterapkan ke sana; status lain (Sedang Dilayani, Selesai, Dibatalkan, Tidak Hadir) tidak dapat pesan | Feature |
 | Jadwal mundur: pilihan petugas | Pilihan "Kirim" membuat job; memilih tidak mengirim tidak membuat pesan apa pun dan tanda tetap tersimpan; mengubah angka menit memunculkan pop-up lagi dengan bawaan "Kirim" | Feature; pop-up: Vitest dan Browser |

@@ -59,7 +59,7 @@ Action pembuat notifikasi (setiap Action bisnis yang memanggil `notify()`) milik
 
 ### 5.1 `NotificationResource` (item panel)
 
-Tepat enam field, dibentuk dari `DatabaseNotification` (`app/Http/Resources/NotificationResource.php:27-37`). Isi `data` mentah, ID akun, nomor HP, dan atribut klinis tidak pernah dikirim.
+Tepat enam field, dibentuk dari `DatabaseNotification` (`app/Http/Resources/NotificationResource.php:29-39`). Isi `data` mentah, ID akun, nomor HP, dan atribut klinis tidak pernah dikirim.
 
 | Field | Tipe | Isi |
 |---|---|---|
@@ -72,7 +72,7 @@ Tepat enam field, dibentuk dari `DatabaseNotification` (`app/Http/Resources/Noti
 
 ### 5.2 Tujuan klik (`url`)
 
-Dihitung server dari `type` dan izin pengguna; tidak pernah diambil dari `data` dan tidak memuat objek per baris (`NotificationResource.php:39-99`).
+Dihitung server dari `type` dan izin pengguna; tidak pernah diambil dari `data` dan tidak memuat objek per baris (`NotificationResource.php:42-106`).
 
 | Kelas | Tujuan | Syarat |
 |---|---|---|
@@ -81,9 +81,10 @@ Dihitung server dari `type` dan izin pengguna; tidak pernah diambil dari `data` 
 | `FollowUpScheduled` | `patient.follow-ups.index` (`/follow-ups`) | pengguna ber-role `patient` dan berizin `appointments.book-own`; selain itu `null` |
 | `DelegationRequestSubmitted`, `DelegationRequestReviewed` | `staff.delegations.index` dengan `tab=permintaan` (`/staff/delegations?tab=permintaan`) | pengguna lolos `viewAny` pada `MedicalEditDelegation`; selain itu `null` |
 | `MedicalChangeRequestSubmitted`, `MedicalChangeRequestReviewed` | `staff.change-requests.index` (`/staff/change-requests`) | pengguna lolos `viewAny` pada `MedicalChangeRequest`; selain itu `null` |
+| `WhatsappConnectionProblem`, `WhatsappConnectionRestored` | `admin.whatsapp.show` (`/admin/whatsapp`) | pengguna lolos `view-whatsapp`, selain itu `null` |
 | `ManualPasswordResetIssued` dan kelas lain | `null` | klik hanya menandai dibaca |
 
-- Hasil pemeriksaan `viewAny` (delegasi, perubahan medis) disimpan pada atribut `Request` per pengguna selama satu request, sehingga satu panel berisi banyak notifikasi tidak memicu query izin per baris (`NotificationResource.php:74-99`).
+- Hasil pemeriksaan `viewAny` (delegasi, perubahan medis) disimpan pada atribut `Request` per pengguna selama satu request, sehingga satu panel berisi banyak notifikasi tidak memicu query izin per baris (`NotificationResource.php:81-106`).
 - Tujuan `staff.delegations.index` membuka tab "Permintaan" halaman delegasi; tab dan halamannya dimiliki [06-clinical-records/ui.md](../06-clinical-records/ui.md).
 
 ### 5.3 Prop opsional `notifications`
@@ -133,6 +134,8 @@ Dihitung server dari `type` dan izin pengguna; tidak pernah diambil dari `data` 
 | `DelegationRequestReviewed` | Permintaan delegasi disetujui atau ditolak | Asisten pengaju | `delegations.request_approved_notification` / `request_rejected_notification` (`:18-19`): "Permintaan delegasi edit untuk :name disetujui." / "…ditolak." | `ApproveMedicalEditDelegationRequest.php:35-37`, `RejectMedicalEditDelegationRequest.php:28-30` |
 | `ManualPasswordResetIssued` | Kode reset manual dibuat untuk akun; kode lama yang dibatalkan tidak memicu notifikasi tambahan | Pemilik akun target | `manual-reset.issued_notification` (`manual-reset.php:9`): "Kode reset password akun Anda dibuat oleh :role pada :time. Jika Anda tidak memintanya, segera hubungi klinik." | `app/Actions/Auth/IssueManualPasswordReset.php:53-54` |
 | `AppointmentWhatsappFailed` | Pemberitahuan WhatsApp gagal final, termasuk karena galat job | Petugas yang menekan "Kirim" atau, untuk kiriman otomatis, dokter sesi dan asisten dengan penugasan aktif untuk pasangan dokter dan cabang itu | `appointments.whatsapp_failed_notification` (`lang/id/appointments.php:15`) "Pesan WhatsApp ke :nama gagal terkirim. Silakan hubungi pasien." | `App\Actions\Whatsapp\NotifyAppointmentWhatsappFailed` (`app/Actions/Whatsapp/NotifyAppointmentWhatsappFailed.php:22-36`) |
+| `WhatsappConnectionProblem` | Gangguan lebih dari 3 menit | Pengelola nomor (§6.4) | `whatsapp-connection-alerts.main_problem` / `branch_problem` (`lang/id/whatsapp-connection-alerts.php:5-6`): "WhatsApp :utama terputus sejak :jam. Kode OTP tidak terkirim. Buka halaman WhatsApp." / "WhatsApp :cabang terputus sejak :jam. Pemberitahuan cabang tidak terkirim. Buka halaman WhatsApp." | `CheckWhatsappConnections` |
+| `WhatsappConnectionRestored` | Pulih setelah peringatan | Penerima awal yang masih ada | `whatsapp-connection-alerts.main_restored` / `branch_restored` (`lang/id/whatsapp-connection-alerts.php:7-8`): "WhatsApp :utama tersambung kembali." / "WhatsApp :cabang tersambung kembali." | `CheckWhatsappConnections` |
 
 Keterangan tambahan per kelas:
 
@@ -167,12 +170,12 @@ Keterangan tambahan per kelas:
 - Layanan WhatsApp punya rute antrean dan rute sesi (`whatsapp-service/src/queue-routes.ts`, `whatsapp-service/src/session-routes.ts`). Klien Laravel `app/Integrations/WhatsappServiceClient.php` memakai rute sesi untuk status, QR, dan reset. Untuk OTP, `enqueueMessage` memasukkan pesan ke antrean layanan dan `messageStatus` membaca hasil kirim.
 - Pemicu di sisi server sudah ada. Setujui, tolak, batal oleh petugas, pindah jadwal oleh petugas, Tidak Hadir (tunggal dan terpilih), setujui terpilih, dan ubah tanggal atau jam sesi memanggil `WhatsappSendChoice::queueFor`, yang membuat pesan lewat penyusun dan `QueueAppointmentWhatsapp` di dalam transaksi aksi bila `whatsapp_send` benar (butir di bawah). Batal sesi (D-857) memanggil `queueFor` dari `SaveSession` untuk setiap pendaftaran yang ikut batal, jenis `CancelledWithSession`, dengan jadwal sesi sebelum simpanan. Pembatalan otomatis karena belum diputuskan (`CancelUndecidedAppointments`) selalu mengirim jenis DIBATALKAN otomatis tanpa pilihan petugas. Pop-up petugas tersedia (ui.md §3.3).
 - Notifikasi in-app perubahan dan pembatalan sesi melewati pasien tanpa akun; WhatsApp-nya (ubah tanggal atau jam sesi D-850, batal sesi D-857) dikirim sesuai pilihan petugas, termasuk ke pasien tanpa akun yang ber-HP (`app/Actions/Schedules/SaveSession.php:388-389`, `app/Actions/Appointments/CancelSessionAppointments.php:68-69`).
-- Tidak ada pemeriksaan terjadwal status WhatsApp: `routes/console.php:14–20` tidak punya jadwal untuk itu (satu-satunya jadwal WhatsApp di sana adalah pembersihan catatan pengiriman menurut masa simpan, milik [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §6.A).
+- Pemeriksaan sambungan WhatsApp berjalan tiap menit (`routes/console.php:22`, §6.5).
 - Tidak ada pemberitahuan keterlambatan: `app/Actions/Queue/MarkLateAppointments.php` tidak memanggil `notify()`; penandaan Terlambat berjalan tiap menit (`routes/console.php:16`) dan tidak mengirim pesan.
 
 ### 6.4 Notifikasi lonceng untuk kegagalan kirim dan sambungan WhatsApp
 
-**Lonceng gagal kirim sudah diterapkan (D-843); lonceng sambungan masih pekerjaan terpisah** (lihat [../../09-open-items.md](../../09-open-items.md) §OQ). Kelas `App\Notifications\AppointmentWhatsappFailed` (kanal `database`; `data` dibekukan di konstruktor: `appointment_id`, `patient_name`, `message` dari `appointments.whatsapp_failed_notification`). Tautan: `staff.appointments.show` lewat `NotificationResource` (kelas ini masuk daftar kelas pendaftaran yang sama dengan lainnya, §5.2).
+**Lonceng gagal kirim.** Kelas `App\Notifications\AppointmentWhatsappFailed` (kanal `database`; `data` dibekukan di konstruktor: `appointment_id`, `patient_name`, `message` dari `appointments.whatsapp_failed_notification`). Tautan: `staff.appointments.show` lewat `NotificationResource` (kelas ini masuk daftar kelas pendaftaran yang sama dengan lainnya, §5.2).
 
 Jalur tunggal `App\Actions\Whatsapp\NotifyAppointmentWhatsappFailed`: transaksi pendek, baris kaitan dikunci (`lockForUpdate`), bila `failure_notified_at` kosong diisi dan lonceng dikirim lewat `DB::afterCommit`; bila sudah terisi tidak ada lonceng. Jalur ini dipakai oleh job saat layanan menolak antrean, oleh `SendAppointmentWhatsapp::failed()` saat job gagal karena galat lain, dan oleh `RecordWhatsappFinalResult` untuk laporan `message.final` dengan `kind = notification`, status bukan `accepted_by_client`, dan `request_id` yang ada di tabel kaitan; upsert catatan pengiriman tidak berubah dan kait dipanggil sesudahnya. Laporan ganda, serentak, atau dengan nomor percobaan berbeda, dan kegagalan antrean yang disusul laporan final, tetap satu lonceng per `request_id`. Penerima lonceng gagal kirim: `requested_by_user_id` bila terisi; bila kosong (kiriman otomatis, atau petugas peminta yang akunnya sudah dihapus sehingga kolomnya kosong), dokter sesi dan asisten dengan penugasan aktif untuk pasangan (dokter, cabang) sesi pada potret kaitan; tanpa duplikat, tanpa petugas cabang lain. Tidak ada galat bila dokter atau asisten tidak ada.
 
@@ -182,12 +185,12 @@ Jalur tunggal `App\Actions\Whatsapp\NotifyAppointmentWhatsappFailed`: transaksi 
 | Sambungan bermasalah | Sambungan satu sesi WhatsApp bermasalah lebih dari 3 menit berturut-turut; satu notifikasi per kejadian | Nomor utama: semua Superadmin. Nomor cabang: Admin cabang itu dan semua Superadmin | "WhatsApp <nomor utama / Cabang X> terputus sejak <jam>. <Kode OTP / Pemberitahuan cabang> tidak terkirim. Buka halaman WhatsApp." |
 | Sambungan pulih | Sambungan yang sempat bermasalah tersambung kembali; satu notifikasi | Penerima yang sama dengan baris di atasnya | "WhatsApp <…> tersambung kembali." |
 
-- Scheduler Laravel membaca status semua sesi tiap menit atau menerima laporan perubahan status dari service; pilihan mekanisme ditetapkan saat tiket `[VERIFIKASI]`. Sisi service dan laporan status: [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §6.
+- `CheckWhatsappConnections` membaca status tiap menit ([12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §6). Kedua kelas sambungan (§6.2) membekukan `message` saat dibuat dan dikirim lewat kanal `database` setelah transaksi berhasil. ID penerima disimpan saat peringatan agar pemulihan hanya dikirim kepada penerima awal yang masih ada.
 - Payload tidak memuat nomor lengkap, isi pesan, atau kode OTP.
 
 ### 6.5 Scheduler dan command terkait
 
-Tidak ada command atau jadwal milik domain ini pada keadaan sekarang. Tugas yang memicu notifikasi dimiliki domain lain: `CancelUndecidedAppointmentsCommand` tiap menit (`routes/console.php:15`, [04-booking/backend.md](../04-booking/backend.md) §6). Pembersihan notifikasi tidak ada ([data.md](data.md) §1.1).
+Tidak ada command atau jadwal milik domain ini pada keadaan sekarang. Tugas yang memicu notifikasi dimiliki domain lain: `CancelUndecidedAppointmentsCommand` tiap menit (`routes/console.php:15`, [04-booking/backend.md](../04-booking/backend.md) §6). `CheckWhatsappConnectionsCommand` berjalan tiap menit (`routes/console.php:22`, [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §6). Pembersihan notifikasi tidak ada ([data.md](data.md) §1.1).
 
 ## 7. Kode galat & pesan
 
@@ -273,11 +276,11 @@ Teks persetujuan data (consent) tidak diubah oleh fitur ini; dampak privasinya d
 | Controller polling jumlah | `app/Http/Controllers/Polling/NotificationCountController.php` |
 | Action | `app/Actions/Notifications/MarkNotificationAsRead.php`, `app/Actions/Notifications/MarkAllNotificationsAsRead.php` |
 | Resource | `app/Http/Resources/NotificationResource.php`, `app/Http/Resources/NotificationUnreadCountResource.php` |
-| Kelas Notification | `app/Notifications/` (14 kelas, §6.2) |
+| Kelas Notification | `app/Notifications/` (16 kelas, §6.2) |
 | Prop opsional | `app/Http/Middleware/HandleInertiaRequests.php:56-58` |
 | Middleware polling | `app/Http/Middleware/KeepFlashDataOnPolling.php`; limiter `app/Providers/AppServiceProvider.php:43-47` |
 | Route | `routes/web.php:57-58`, `routes/polling.php:18-19` |
 | Konfigurasi | `config/clinic.php:74` (`notification_panel_limit` = 20), `config/clinic.php:76` (`polling_requests_per_minute` = 120) |
-| Teks notifikasi | `lang/id/appointments.php`, `lang/id/sessions.php`, `lang/id/follow-ups.php`, `lang/id/delegations.php`, `lang/id/medical-records.php`, `lang/id/manual-reset.php` |
-| Pemicu (pemanggil `notify()`) | `app/Actions/Appointments/{ApproveAppointment,RejectAppointment,CancelAppointment,CancelSessionAppointments,CancelUndecidedAppointments,RescheduleAppointment}.php`, `app/Actions/Schedules/SaveSession.php`, `app/Actions/MedicalRecords/{SaveFollowUp,RequestMedicalRecordChange,ApproveMedicalChangeRequest,RejectMedicalChangeRequest}.php`, `app/Actions/Assistants/{RequestMedicalEditDelegation,ApproveMedicalEditDelegationRequest,RejectMedicalEditDelegationRequest}.php`, `app/Actions/Auth/IssueManualPasswordReset.php` |
+| Teks notifikasi | `lang/id/appointments.php`, `lang/id/sessions.php`, `lang/id/follow-ups.php`, `lang/id/delegations.php`, `lang/id/medical-records.php`, `lang/id/manual-reset.php`, `lang/id/whatsapp-connection-alerts.php` |
+| Pemicu (pemanggil `notify()` atau `Notification::send()`) | `app/Actions/Appointments/{ApproveAppointment,RejectAppointment,CancelAppointment,CancelSessionAppointments,CancelUndecidedAppointments,RescheduleAppointment}.php`, `app/Actions/Schedules/SaveSession.php`, `app/Actions/MedicalRecords/{SaveFollowUp,RequestMedicalRecordChange,ApproveMedicalChangeRequest,RejectMedicalChangeRequest}.php`, `app/Actions/Assistants/{RequestMedicalEditDelegation,ApproveMedicalEditDelegationRequest,RejectMedicalEditDelegationRequest}.php`, `app/Actions/Auth/IssueManualPasswordReset.php`, `app/Actions/Whatsapp/CheckWhatsappConnections.php` |
 | WhatsApp (OTP dan pemberitahuan) | `app/Integrations/WhatsappServiceClient.php`, `app/Actions/Otp/RequestPasswordResetOtp.php`, `app/Jobs/SendAppointmentWhatsapp.php`, `whatsapp-service/src/server.ts` |

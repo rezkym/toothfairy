@@ -23,7 +23,7 @@ Tabel bawaan Laravel (`php artisan make:notifications-table`), tanpa model atau 
 | `created_at`, `updated_at` | `timestamp` | ya | `null` | Dibuat oleh `timestamps()` |
 
 - Indeks: kunci utama `id` dan indeks gabungan `(notifiable_type, notifiable_id)` dari `morphs()`.
-- FK: tidak ada (relasi morph). Aksi hapus: tidak ada; aplikasi tidak menghapus notifikasi dan tidak ada tugas terjadwal pembersih notifikasi (`routes/console.php:14–20` hanya menjadwalkan penerbitan sesi, pembatalan otomatis, penandaan Terlambat, pembersihan catatan aktivitas, dan pembersihan catatan pengiriman WhatsApp).
+- FK: tidak ada (relasi morph). Aksi hapus: tidak ada; aplikasi tidak menghapus notifikasi dan tidak ada tugas terjadwal pembersih notifikasi (`routes/console.php:14–22` hanya menjadwalkan penerbitan sesi, pembatalan otomatis, penandaan Terlambat, pembersihan catatan aktivitas, pembersihan catatan pengiriman WhatsApp, dan pemeriksaan sambungan WhatsApp).
 - Sumber: `database/migrations/2026_11_09_094120_create_notifications_table.php:14-21`.
 
 ### 1.2 Tabel kaitan pesan WhatsApp (`appointment_whatsapp_messages`)
@@ -68,6 +68,7 @@ Semua jenis berkas di `app/Notifications/`; `via()` = `['database']` untuk semua
 | `AppointmentCancelledWithSession` | `appointment_id`, `appointment_session_id`, `patient_id`, `patient_name`, `reference_number`, `message`, `cancellation_reason` |
 | `AppointmentRescheduled` | `appointment_id`, `appointment_session_id`, `patient_id`, `patient_name`, `reference_number`, `previous_appointment_id`, `previous_reference_number`, `queue_number`, `message` |
 | `AppointmentWhatsappFailed` | `appointment_id`, `patient_name`, `message` |
+| `WhatsappConnectionProblem`, `WhatsappConnectionRestored` | `message` |
 | `SessionChanged` | `appointment_id`, `appointment_session_id`, `patient_id`, `patient_name`, `reference_number`, `branch_timezone`, `before` {`starts_at`, `ends_at`, `state`}, `after` {`starts_at`, `ends_at`, `state`}, `message` |
 | `FollowUpScheduled` | `follow_up_id`, `patient_name`, `status`, `message` |
 | `MedicalChangeRequestSubmitted` | `change_request_id`, `patient_name`, `status`, `message` |
