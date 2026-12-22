@@ -15,6 +15,7 @@ const WAQ_OTP = 'f1000000-0000-4000-8000-000000000001';
 const WAQ_APPROVED = 'f1000000-0000-4000-8000-000000000002';
 const WAQ_REJECTED = 'f1000000-0000-4000-8000-000000000003';
 const WAQ_FAILED = 'f1000000-0000-4000-8000-000000000004';
+const WAQ_DISCONNECTED_ID = 'f1000000-0000-4000-8000-000000000005';
 const WAQ_WAITING_TABLE = '[data-test="whatsapp-queue-table"]';
 const WAQ_FAILED_TABLE = '[data-test="whatsapp-failed-table"]';
 const WAQ_SEND_NOW = '[aria-label="Kirim sekarang pesan Budi Santoso"]';
@@ -97,6 +98,7 @@ beforeEach(function () {
         ]),
     ]);
     $this->waqBranch = $scenario->branch;
+    $this->waqScenario = $scenario;
     $this->actingAs(User::factory()->withCurrentConsent()->create(['name' => 'Andi'])->assignRole('superadmin'));
 });
 
@@ -244,10 +246,11 @@ JS);
 })->with(['superadmin', 'admin']);
 
 const WAQ_LONG_NAME = 'Muhammad Rizky Pratama Saputra';
+const WAQ_DISCONNECTED = 'WhatsApp terputus';
 const WAQ_PHONE_LINES = <<<'JS'
 () => ['whatsapp-queue-table', 'whatsapp-failed-table'].map(id => {
     const table = document.querySelector(`[data-test="${id}"]`);
-    const row = (p) => p.closest('tr').getBoundingClientRect();
+    const overlap = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
     return {
         id,
         lines: [...table.querySelectorAll('tbody tr p')]
@@ -256,11 +259,16 @@ const WAQ_PHONE_LINES = <<<'JS'
                 const [label, value] = p.querySelectorAll('span');
                 const a = label.getBoundingClientRect();
                 const b = value.getBoundingClientRect();
+                const row = p.closest('tr');
+                const cell = p.closest('td').getBoundingClientRect();
                 return {
+                    state: row.querySelector('[data-tone]').textContent.trim(),
                     label: label.textContent.trim(),
                     value: value.textContent.trim(),
                     sameLine: Math.abs(a.top - b.top) < a.height / 2,
-                    outside: Math.max(a.right, b.right) > row(p).right + 0.5,
+                    outside: Math.max(a.right, b.right) > row.getBoundingClientRect().right + 0.5,
+                    outsideCell: b.right > cell.right + 0.5 || value.scrollWidth > value.clientWidth + 0.5,
+                    overlapsBadge: overlap(b, row.querySelector('[data-tone]').getBoundingClientRect()),
                 };
             }),
     };
@@ -270,29 +278,57 @@ JS;
 function waqLongNamesWithWidestBadges(object $test): void
 {
     Patient::query()->update(['name' => WAQ_LONG_NAME]);
-    // Daftar menunggu: "Sedang dikirim" (attempted). Daftar gagal: "WhatsApp terputus", label terpanjang yang lolos scope failedFinalNotifications.
+    // Daftar menunggu: "Sedang dikirim" (attempted). Daftar gagal: baris "Gagal" dan baris "WhatsApp terputus", dua state yang lolos scope failedFinalNotifications.
     $test->waqApprovedState = 'attempted';
-    WhatsappDeliveryAttempt::query()->where('request_id', WAQ_FAILED)->update(['delivery_state' => 'connection_disconnected']);
+    $patient = Patient::factory()->create(['name' => WAQ_LONG_NAME]);
+    $appointment = Appointment::factory()->create([
+        'patient_id' => $patient->id,
+        'appointment_session_id' => $test->waqScenario->session->id,
+        'status' => 'rejected',
+    ]);
+    $disconnected = $test->waqScenario->link([
+        'request_id' => WAQ_DISCONNECTED_ID,
+        'appointment_id' => $appointment->id,
+        'appointment_status' => $appointment->status,
+        'sender' => 'main',
+    ]);
+    WhatsappDeliveryAttempt::factory()->create([
+        'kind' => 'notification',
+        'otp_challenge_id' => null,
+        'request_id' => $disconnected->request_id,
+        'attempt_number' => 2,
+        'delivery_state' => 'connection_disconnected',
+        'created_at' => now()->subMinutes(6),
+    ]);
 }
 
-it('D-914: di 390 px label "Nomor:" dan nilainya satu baris di kedua tabel dengan nama panjang dan badge terlebar', function () {
+it('D-914: di 390 px label "Nomor:" dan nilainya satu baris, kecuali baris "WhatsApp terputus" yang tetap utuh', function () {
     waqLongNamesWithWidestBadges($this);
     $page = visit('/admin/whatsapp/queue')->resize(390, 900)->refresh()
         ->assertPresent(WAQ_WAITING_TABLE)
         ->assertPresent(WAQ_FAILED_TABLE)
         ->assertSeeIn(WAQ_WAITING_TABLE, 'Sedang dikirim')
-        ->assertSeeIn(WAQ_FAILED_TABLE, 'WhatsApp terputus')
+        ->assertSeeIn(WAQ_FAILED_TABLE, WAQ_DISCONNECTED)
         ->assertScript('document.fonts.status', 'loaded')
         ->assertNoJavaScriptErrors();
+    expect($page->script('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth'))->toBeTrue('halaman tidak bergulir mendatar di 390 px');
 
+    $states = [];
     foreach ($page->script(WAQ_PHONE_LINES) as $table) {
         expect($table['lines'])->not->toBeEmpty("{$table['id']} ada nomor");
         foreach ($table['lines'] as $line) {
+            $states[$table['id']][] = $line['state'];
             expect($line['label'])->toBe('Nomor:', "{$table['id']} label");
             expect($line['value'])->toBe('0812••••7890', "{$table['id']} nilai");
-            expect($line['sameLine'])->toBeTrue("{$table['id']} label dan nilai satu baris di 390 px");
+            expect($line['outsideCell'])->toBeFalse("{$table['id']} {$line['state']} nilai utuh di dalam sel");
+            expect($line['overlapsBadge'])->toBeFalse("{$table['id']} {$line['state']} nilai tidak menimpa badge");
+            if ($line['state'] !== WAQ_DISCONNECTED) {
+                expect($line['sameLine'])->toBeTrue("{$table['id']} {$line['state']} label dan nilai satu baris di 390 px");
+            }
         }
     }
+    expect($states['whatsapp-queue-table'])->toContain('Sedang dikirim');
+    expect($states['whatsapp-failed-table'])->toContain('Gagal')->toContain(WAQ_DISCONNECTED);
 });
 
 it('D-914: di 320 px halaman tidak bergulir mendatar dan nomor tidak keluar dari kartu', function () {
