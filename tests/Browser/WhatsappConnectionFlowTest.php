@@ -24,7 +24,7 @@ beforeEach(function () {
     config(['services.whatsapp.url' => WA_FLOW_URL, 'services.whatsapp.secret' => 'rahasia-uji-browser-whatsapp']);
     $this->travelTo(Carbon::parse('2026-11-13 10:00:00', 'UTC'));
     Http::preventStrayRequests();
-    Branch::factory()->create(['id' => 3, 'name' => 'Cabang Padang']);
+    $this->padang = Branch::factory()->create(['name' => 'Cabang Padang']);
     $this->waHealth = 'connected';
     $this->waReset = [200, ['key' => 'main', 'connection' => 'needs_pairing', 'device_unlinked' => true]];
     Http::fake([
@@ -32,9 +32,9 @@ beforeEach(function () {
             ? Http::failedConnection()
             : whatsappSessionsResponse($this->waSessions ?? [
                 ['key' => 'main', 'connection' => $this->waHealth, 'account' => null, 'last_connected_at' => null],
-                ['key' => 'branch:3', 'connection' => 'needs_pairing', 'account' => null, 'last_connected_at' => null],
+                ['key' => "branch:{$this->padang->id}", 'connection' => 'needs_pairing', 'account' => null, 'last_connected_at' => null],
             ]),
-        WA_FLOW_URL.'/internal/sessions/branch%3A3/pairing-qr' => Http::response(['qr' => WA_FLOW_QR]),
+        WA_FLOW_URL."/internal/sessions/branch%3A{$this->padang->id}/pairing-qr" => Http::response(['qr' => WA_FLOW_QR]),
         WA_FLOW_URL.'/internal/sessions/main/pairing-qr' => fn () => Http::response(['qr' => WA_FLOW_QR]),
         WA_FLOW_URL.'/internal/sessions/main/reset' => function () {
             if ($this->waReset[0] === 200) {
@@ -61,7 +61,7 @@ function waFlowResetRequests(): int
 
 it('D-894: Scan QR cabang membuka gambar, Kembali menutup dialog dengan fokus yang tersedia', function () {
     waFlowPage()->click('[aria-label="Scan QR Cabang Padang"]')
-        ->assertPathIs('/admin/whatsapp/branches/3/qr')
+        ->assertPathIs("/admin/whatsapp/branches/{$this->padang->id}/qr")
         ->assertScript(WA_FLOW_DIALOG_SETTLED, true)
         ->assertSeeIn(WA_FLOW_DIALOG, 'Pindai kode QR WhatsApp Cabang Padang')
         ->assertAttribute('[data-test="whatsapp-qr"]', 'src', WA_FLOW_QR)
@@ -94,7 +94,7 @@ it('D-890: Muat ulang membaca status terbaru tanpa pindah halaman', function () 
 
 it('D-893: keyboard saja membuka Hapus sesi cabang, Kembali terfokus dan Esc mengembalikan fokus ke menu', function () {
     $page = waFlowPage();
-    tabUntilFocused($page, 'whatsapp-menu-3');
+    tabUntilFocused($page, "whatsapp-menu-{$this->padang->id}");
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
         ->keys('html > body', ['Enter'])
         ->assertScript('document.activeElement.textContent', 'Sambung ulang')
@@ -107,7 +107,7 @@ it('D-893: keyboard saja membuka Hapus sesi cabang, Kembali terfokus dan Esc men
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
         ->keys('html > body', ['Escape'])
         ->assertMissing(WA_FLOW_DIALOG)
-        ->assertScript('document.activeElement.dataset.test', 'whatsapp-menu-3')
+        ->assertScript('document.activeElement.dataset.test', "whatsapp-menu-{$this->padang->id}")
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
         ->assertNoJavaScriptErrors();
     Http::assertNotSent(fn (Request $request) => $request->method() === 'DELETE');
@@ -170,7 +170,7 @@ JS);
 });
 
 it('D-203, D-894: gambar QR tetap 256 px dan dialog muat di 390/768/1440', function () {
-    $page = visit('/admin/whatsapp/branches/3/qr');
+    $page = visit("/admin/whatsapp/branches/{$this->padang->id}/qr");
     foreach ([390, 768, 1440] as $width) {
         $page->resize($width, 900)->refresh()->assertScript(WA_FLOW_DIALOG_SETTLED, true)
             ->assertPresent('[data-test="whatsapp-qr"]')->assertNoJavaScriptErrors();
@@ -180,15 +180,15 @@ it('D-203, D-894: gambar QR tetap 256 px dan dialog muat di 390/768/1440', funct
 });
 
 /** @return list<array<string, mixed>> */
-function waFlowTableSessions(string $branchName = 'Cabang Solok'): array
+function waFlowTableSessions(Branch $padang, string $branchName = 'Cabang Solok'): array
 {
-    Branch::factory()->create(['id' => 5, 'name' => 'Cabang Bukittinggi']);
-    Branch::factory()->create(['id' => 7, 'name' => $branchName]);
+    $bukittinggi = Branch::factory()->create(['name' => 'Cabang Bukittinggi']);
+    Branch::factory()->create(['name' => $branchName]);
 
     return [
         ['key' => 'main', 'connection' => 'connected', 'account' => ['phone' => '6281234567890', 'name' => 'Klinik Dr. Edrizal Anis'], 'last_connected_at' => '2026-11-13T01:15:00.000Z'],
-        ['key' => 'branch:3', 'connection' => 'disconnected', 'account' => null, 'last_connected_at' => null],
-        ['key' => 'branch:5', 'connection' => 'needs_pairing', 'account' => null, 'last_connected_at' => null],
+        ['key' => "branch:{$padang->id}", 'connection' => 'disconnected', 'account' => null, 'last_connected_at' => null],
+        ['key' => "branch:{$bukittinggi->id}", 'connection' => 'needs_pairing', 'account' => null, 'last_connected_at' => null],
     ];
 }
 
@@ -220,9 +220,9 @@ JS);
 }
 
 it('D-898: semua aksi terlihat tanpa menggulir tabel nomor dan sebaris mulai 1280 px', function (int $width, bool $branchAdmin, string $branchName) {
-    $this->waSessions = waFlowTableSessions($branchName);
+    $this->waSessions = waFlowTableSessions($this->padang, $branchName);
     if ($branchAdmin) {
-        $this->actingAs(User::factory()->withCurrentConsent()->adminOf(Branch::findOrFail(3))->create());
+        $this->actingAs(User::factory()->withCurrentConsent()->adminOf($this->padang)->create());
     }
 
     $page = waFlowPage($width)->assertSeeIn(WA_FLOW_TABLE, 'Cabang Padang');
@@ -253,7 +253,7 @@ it('D-898: semua aksi terlihat tanpa menggulir tabel nomor dan sebaris mulai 128
 ]);
 
 it('T-2, D-898: judul, nama, waktu dan catatan di tabel nomor membungkus hanya di antara kata pada 768, 1024 dan 1440 px', function () {
-    $this->waSessions = waFlowTableSessions();
+    $this->waSessions = waFlowTableSessions($this->padang);
     $page = visit('/admin/whatsapp');
 
     foreach ([768, 1024, 1440] as $width) {
