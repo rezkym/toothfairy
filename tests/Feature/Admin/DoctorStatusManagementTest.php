@@ -151,7 +151,9 @@ it('ACCESS-08, D-222: audit access memuat pelaku, akun dokter, scope serta befor
             'scope' => ['doctor_id' => $this->doctor->id],
             'before' => ['is_active' => true], 'after' => ['is_active' => false],
         ]);
-    expect($activity->toJson())->not->toContain($doctorUser->phone, $doctorUser->name, $this->doctor->display_name);
+    expect($activity->toJson())->not->toContain($doctorUser->phone)
+        ->not->toContain($doctorUser->name)
+        ->not->toContain($this->doctor->display_name);
 
     dstPatch($this->superadmin, $this->doctor, true)->assertRedirect();
     expect(Activity::query()->latest('id')->firstOrFail()->properties['after'])->toBe(['is_active' => true]);

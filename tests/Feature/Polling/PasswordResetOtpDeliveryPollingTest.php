@@ -179,7 +179,8 @@ it('kasus 14, 04-security-privacy.md §Privasi (OTP): jawaban rute cek dan log t
 
     foreach ($secrets as $what => $secret) {
         foreach ($places as $where => $content) {
-            expect($content)->not->toContain($secret, "{$what} ditemukan di {$where}.");
+            // Rahasia ($what) tidak boleh muncul di tempat ($where) ini.
+            expect($content)->not->toContain($secret);
         }
     }
 })->with(['accepted_by_client', 'queued', 'failed']);

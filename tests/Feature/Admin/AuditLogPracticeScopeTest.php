@@ -199,7 +199,10 @@ it('D-250 (1): jenis log di luar daftar tidak tampil bagi dokter walau menyangku
     $outside = [...outOfListLogs($this->userA), ...outOfListLogs($this->userB)];
 
     $seen = scopeIds($this->userA);
-    expect($seen)->toEqualCanonicalizing(array_values($mine))->and($seen)->not->toContain(...$outside);
+    expect($seen)->toEqualCanonicalizing(array_values($mine));
+    foreach ($outside as $id) {
+        expect($seen)->not->toContain($id);
+    }
 });
 
 it('D-250 (2): dokter A melihat medical-* kunjungan yang ia tangani dan tidak milik dokter lain; nilai klinis tidak pernah tampil', function () {
@@ -263,7 +266,10 @@ it('D-250 (2): asisten tidak pernah melihat medical-*, juga untuk kunjungan dokt
     $medical = medicalLogs($this->docA, $this->alpha);
 
     $seen = scopeIds($this->assistant);
-    expect($seen)->toEqualCanonicalizing(array_values($mine))->and($seen)->not->toContain(...array_values($medical));
+    expect($seen)->toEqualCanonicalizing(array_values($mine));
+    foreach ($medical as $id) {
+        expect($seen)->not->toContain($id);
+    }
     $this->actingAs($this->assistant)->get('/admin/audit-log?log_name=medical-records')->assertSessionHasErrors('log_name');
     $this->actingAs($this->assistant)->get('/admin/audit-log')->assertInertia(fn (Assert $page) => $page
         ->where('options.log_names', fn ($names) => collect($names)->pluck('value')->sort()->values()->all() === ['access', 'appointments', 'doctor-settings', 'medical-edit-rights', 'schedules']));
@@ -290,7 +296,10 @@ it('D-250 (1): jenis log di luar daftar tidak tampil bagi asisten', function () 
     $outside = outOfListLogs($this->assistant);
 
     $seen = scopeIds($this->assistant);
-    expect($seen)->toEqualCanonicalizing(array_values($mine))->and($seen)->not->toContain(...$outside);
+    expect($seen)->toEqualCanonicalizing(array_values($mine));
+    foreach ($outside as $id) {
+        expect($seen)->not->toContain($id);
+    }
 });
 
 // ---------------------------------------------------------------- akun ganda
@@ -307,8 +316,10 @@ it('D-250 (3): Admin Alpha + dokter A melihat gabungan; medical-* hanya dari lin
 
     $this->actingAs($dual)->get('/admin/audit-log')->assertInertia(fn (Assert $page) => $page->where('scope', 'branches_practice')->where('practice_roles', ['doctor'])->where('can_view_medical_logs', true));
     $seen = scopeIds($dual);
-    expect($seen)->toContain(...array_values($aMine))->toContain(...array_values($alphaOther))->toContain(...array_values($aMedical))
-        ->not->toContain(...array_values($betaOther))->not->toContain(...array_values($bMedical));
+    expect($seen)->toContain(...array_values($aMine))->toContain(...array_values($alphaOther))->toContain(...array_values($aMedical));
+    foreach (array_merge(array_values($betaOther), array_values($bMedical)) as $id) {
+        expect($seen)->not->toContain($id);
+    }
 });
 
 it('D-250 (3): dokter A + asisten dokter C melihat gabungan; medical-* hanya milik dokter A', function () {
@@ -323,8 +334,10 @@ it('D-250 (3): dokter A + asisten dokter C melihat gabungan; medical-* hanya mil
 
     $this->actingAs($dual)->get('/admin/audit-log')->assertInertia(fn (Assert $page) => $page->where('scope', 'practice')->where('practice_roles', ['doctor', 'assistant']));
     $seen = scopeIds($dual);
-    expect($seen)->toContain(...array_values($own))->toContain(...array_values($helped))->toContain(...array_values($ownMedical))
-        ->not->toContain(...array_values($other))->not->toContain(...array_values($helpedMedical));
+    expect($seen)->toContain(...array_values($own))->toContain(...array_values($helped))->toContain(...array_values($ownMedical));
+    foreach (array_merge(array_values($other), array_values($helpedMedical)) as $id) {
+        expect($seen)->not->toContain($id);
+    }
 });
 
 // ---------------------------------------------------------------- regresi

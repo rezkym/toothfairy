@@ -32,10 +32,20 @@ final class WhatsappServiceUnavailable extends RuntimeException
 
     public const string MESSAGE_NOT_WAITING = 'message_not_waiting';
 
+    /**
+     * Kode galat yang hanya ditulis aplikasi (layanan tidak pernah memakainya) bila hasil permintaan memasukkan pesan ke antrean belum diketahui;
+     * pesan mungkin sudah tersimpan di layanan. Dipakai job pengirim (kapan mengulang) dan penerima laporan akhir (catatan job mana yang boleh
+     * dikoreksi), domains/12-whatsapp-service/data.md §2 (D-948).
+     *
+     * @var list<string>
+     */
+    public const array UNCONFIRMED_OUTCOME_CODES = [self::CONNECTION_FAILED, self::UNEXPECTED_RESPONSE];
+
     private function __construct(
         public readonly string $errorCode,
         string $message,
         ?Throwable $previous = null,
+        private readonly bool $rejectedByService = false,
     ) {
         parent::__construct($message, 0, $previous);
     }
@@ -88,5 +98,23 @@ final class WhatsappServiceUnavailable extends RuntimeException
     public static function unexpectedResponse(): self
     {
         return new self(self::UNEXPECTED_RESPONSE, 'Layanan WhatsApp memberi jawaban yang tidak dikenal.');
+    }
+
+    /** Layanan menjawab dan menolak permintaan (4xx selain 401): pesan pasti tidak tersimpan. Kodenya tetap `unexpected_response`. */
+    public static function rejectedByService(): self
+    {
+        return new self(self::UNEXPECTED_RESPONSE, 'Layanan WhatsApp memberi jawaban yang tidak dikenal.', rejectedByService: true);
+    }
+
+    /** Benar bila layanan menjawab dan menolak permintaan antrean dengan 4xx selain 401: pesan pasti tidak tersimpan (D-976). */
+    public function isDefiniteRejection(): bool
+    {
+        return $this->rejectedByService;
+    }
+
+    /** Benar bila pesan mungkin sudah tersimpan di layanan: waktu habis, atau jawaban yang tidak dikenal dan bukan penolakan pasti (D-948). */
+    public function isOutcomeUnknown(): bool
+    {
+        return in_array($this->errorCode, self::UNCONFIRMED_OUTCOME_CODES, true) && ! $this->rejectedByService;
     }
 }

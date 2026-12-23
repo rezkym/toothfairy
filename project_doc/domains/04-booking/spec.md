@@ -418,4 +418,3 @@ Keputusan yang masih berlaku dan sengaja; jangan "diperbaiki balik".
 |---|---|
 | Batas waktu ubah jadwal mandiri (sementara sama dengan pembatalan 60 menit) | [OQ-05](../../09-open-items.md#oq-05) |
 | [OQ-90](../../09-open-items.md#oq-90) — Status Tidak Hadir belum ikut daftar pendaftaran mendatang; revisi menunggu penjelasan PRD | [09-open-items](../../09-open-items.md#oq-90) |
-| Pekerjaan kode terpisah (aturan diputuskan, aplikasi belum mengikuti): alasan wajib pindah jadwal petugas; pop-up konfirmasi WhatsApp di halaman dan pesan batal sesi | [09-open-items](../../09-open-items.md) |

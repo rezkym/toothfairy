@@ -74,7 +74,10 @@ it('SCHED-02, D-78: Resource memuat semua dokter urut ID dan chip cabang aktif t
         ])->missing('doctors.data.0.user')->missing('doctors.data.0.user_id')->missing('doctors.data.0.phone')
             ->missing('doctors.data.0.speciality')->missing('doctors.data.0.password')->missing('doctors.data.0.created_at'));
 
-    expect($response->getContent())->not->toContain($firstUser->phone, $firstUser->password, $secondUser->phone, $secondUser->password);
+    expect($response->getContent())->not->toContain($firstUser->phone)
+        ->not->toContain($firstUser->password)
+        ->not->toContain($secondUser->phone)
+        ->not->toContain($secondUser->password);
 });
 
 it('SCHED-02, D-78: jumlah asisten menghitung akun unik berstatus Active lintas cabang', function () {
@@ -133,8 +136,14 @@ it('ACCESS-08, SCHED-02, D-78: superadmin membuat akun dokter profil dan beberap
         ->component('admin/doctors')->hasFlash('toast', [
             'type' => 'success', 'message' => 'Dokter drg. Heidi Mariska berhasil ditambahkan.',
         ]));
-    expect($response->getContent().$page->getContent())->not->toContain(TemporaryPassword::VALUE, $user->password, 'PasswordSisipan');
-    expect(Activity::query()->get()->toJson())->not->toContain(TemporaryPassword::VALUE, $user->password, 'PasswordSisipan', $user->phone, $user->name);
+    expect($response->getContent().$page->getContent())->not->toContain(TemporaryPassword::VALUE)
+        ->not->toContain($user->password)
+        ->not->toContain('PasswordSisipan');
+    expect(Activity::query()->get()->toJson())->not->toContain(TemporaryPassword::VALUE)
+        ->not->toContain($user->password)
+        ->not->toContain('PasswordSisipan')
+        ->not->toContain($user->phone)
+        ->not->toContain($user->name);
     Log::shouldNotHaveReceived('debug');
     Log::shouldNotHaveReceived('info');
     Log::shouldNotHaveReceived('warning');

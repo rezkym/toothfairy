@@ -65,9 +65,19 @@ Berkas ini adalah isi bagian **Konvensi** dari [06-testing.md](06-testing.md); d
 
 ### Test kebocoran: satu nilai per asersi
 
-Aturan: test kebocoran (sandi, kode OTP, token, nomor HP, dan data sensitif lain) memeriksa **satu nilai per asersi**: satu `not->toContain($nilai)` untuk tiap nilai. Alasan: semantik `not->toContain` dengan banyak nilai belum terbukti. Dugaan yang tercatat: negasi itu hanya membuktikan "tidak semua nilai ada", sehingga satu nilai yang bocor dapat lolos. Arah semantik sebenarnya di Pest `^5.3` [VERIFIKASI] belum diperiksa.
+Aturan: test kebocoran (sandi, kode OTP, token, nomor HP, dan data sensitif lain) memeriksa **satu nilai per asersi**: satu `not->toContain($nilai)` untuk tiap nilai, atau satu `foreach` atas daftar nilai dengan satu asersi per nilai. `not->toContain($a, $b)` dengan banyak nilai tidak dipakai.
 
-**Keadaan sekarang (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah)):** test lama masih memakai banyak nilai dalam satu pemanggilan, contoh `tests/Feature/Auth/LoginTest.php:159,177`, `tests/Feature/Auth/TemporaryPasswordGateTest.php:235,255`, `tests/Feature/Auth/ManualPasswordResetTest.php:219,338,514`, `tests/Feature/Otp/PasswordResetOtpTest.php:233,709–711,734,926`. Di `PasswordResetOtpTest.php` empat pemanggilan juga menaruh kalimat pesan gagal sebagai nilai kedua. Pekerjaan terpisah: buktikan semantiknya dengan percobaan kecil; bila lemah, pecah test lama menjadi satu nilai per asersi.
+Alasan (terbukti, Pest `^5.3`, `vendor/pestphp/pest/src/Expectations/OppositeExpectation.php` dan `vendor/pestphp/pest/src/Mixins/Expectation.php`): `toContain(...$needles)` memeriksa semua nilai dan gagal bila **satu** nilai tidak ada. Negasinya (`OppositeExpectation::__call`) lulus bila pemanggilan aslinya gagal, jadi `not->toContain($rahasia, $lain)` lulus selama **salah satu** nilai tidak ada, walau `$rahasia` bocor. Bentuk dua asersi gagal pada teks yang sama. Matcher lain yang menerima banyak nilai dan bernasib sama lewat `__call`: `toContainEqual(...$needles)` dan `toHaveProperties($names)`. `not->toHaveKeys([...])` punya implementasi negasi sendiri yang gagal bila **ada** satu kunci, jadi aman. Argumen kedua `toBe($nilai, $pesan)` adalah pesan, bukan nilai.
+
+Aturan turunan:
+
+- Kalimat penjelas bukan nilai kedua `toContain` (itu menjadi nilai yang diperiksa dan membuat asersi selalu lulus); tulis sebagai komentar satu baris di atas asersi.
+- Nilai disebut sebagai daftar (`...$larik`) tidak dipakai pada `not->toContain`; pakai `foreach` dengan satu asersi per nilai.
+- Memeriksa isi baris audit dilakukan pada baris mentah dari database (`json_encode(DB::table(...)->where('id', ...)->first(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)`), bukan `$activity->toJson()` bila test sudah memuat relasi `causer` atau `subject`: relasi itu membawa kolom model User (termasuk nomor HP) ke dalam JSON, sedangkan yang diperiksa adalah isi baris. Pakai flag JSON yang sama dengan nilai yang diperiksa agar nilai berisi garis miring atau huruf non-ASCII tidak lulus palsu.
+
+Keputusan: [06-testing.md](06-testing.md) §Keputusan & alasan.
+
+**Keadaan sekarang:** semua test kebocoran di `tests/` memakai satu nilai per asersi; tidak ada `not->toContain` dengan lebih dari satu nilai atau dengan spread. Tidak ada penjaga pemindai untuk pola ini (lihat butir "Tidak ada penjaga pemindai" di §Pola test khusus lain); pencegahannya adalah review.
 
 ### Asersi halaman Inertia
 

@@ -231,7 +231,9 @@ it('ACCESS-08, D-222: audit access memuat pelaku, akun dokter, scope serta befor
             'before' => ['branch_ids' => [$this->branchA->id, $this->branchB->id]],
             'after' => ['branch_ids' => [$this->branchB->id]],
         ]);
-    expect($activity->toJson())->not->toContain($doctorUser->phone, $doctorUser->name, $this->doctor->display_name);
+    expect($activity->toJson())->not->toContain($doctorUser->phone)
+        ->not->toContain($doctorUser->name)
+        ->not->toContain($this->doctor->display_name);
 });
 
 it('D-222: kegagalan audit membatalkan perubahan cabang', function () {

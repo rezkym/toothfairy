@@ -91,7 +91,7 @@ Sumber: konstruktor tiap kelas di `app/Notifications/*.php` (konstruktor membeku
 
 ## 3. Transaksi & locking
 
-- Pembuatan baris `notifications` dilakukan **setelah commit transaksi aplikasi terluar** lewat `DB::afterCommit(fn () => $penerima->notify($notifikasi))`. Callback dibuang bila transaksi rollback. Pola dan pemicu per kelas: [backend.md](backend.md) §6; pola test: [03-schedule-sessions/tests.md](../03-schedule-sessions/tests.md) §3 dan [tests.md](tests.md) §3.
+- Pembuatan baris `notifications` dilakukan **setelah commit transaksi aplikasi terluar** lewat `DB::afterCommit(fn () => $penerima->notify($notifikasi))`. Callback dibuang bila transaksi rollback. **Pengecualian:** lonceng gagal kirim, lonceng sambungan bermasalah, dan lonceng sambungan pulih ditulis langsung di dalam transaksi yang menyimpan tandanya (`failure_notified_at`, `alerted_at`, penghapusan baris peringatan); barisnya ikut batal bila transaksi batal ([backend.md](backend.md) §6.4). Pola dan pemicu per kelas: [backend.md](backend.md) §6; pola test: [03-schedule-sessions/tests.md](../03-schedule-sessions/tests.md) §3 dan [tests.md](tests.md) §3.
 - Tandai dibaca satu: `findOrFail` lewat relasi pemilik lalu `markAsRead()`, tanpa transaksi dan tanpa kunci baris.
 - Tandai dibaca semua: satu `UPDATE ... SET read_at = now()` atas `unreadNotifications()` milik pengguna, tanpa memuat model.
 - Tidak ada kunci pesimistis pada tabel `notifications`.

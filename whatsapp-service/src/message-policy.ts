@@ -11,6 +11,14 @@ export const CHECK_ANSWER_VALID_MS = 5_000;
 export const CHECK_RETRY_FIRST_MS = 1_000;
 export const CHECK_RETRY_MAX_MS = 30_000;
 
+/** Jawaban "boleh" berumur lebih dari CHECK_ANSWER_VALID_MS tidak berlaku lagi (tepat batas masih berlaku). */
+export function isCheckAnswerExpired(
+    answeredAtMs: number,
+    nowMs: number,
+): boolean {
+    return nowMs - answeredAtMs > CHECK_ANSWER_VALID_MS;
+}
+
 /** Tujuh kode alasan "tidak boleh dikirim" (domains/12-whatsapp-service/spec.md §6); satu-satunya daftar. */
 export const UNSENDABLE_REASONS = [
     'superseded',

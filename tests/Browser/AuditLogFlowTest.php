@@ -159,7 +159,8 @@ it('NFR-15, D-218 K4/K5, D-219 b: identitas pasien dan nama berkas asli tidak pe
         $html = alfPage(1440, $query)->script('() => document.documentElement.outerHTML');
 
         foreach (ALF_SECRETS as $secret) {
-            expect($html)->not->toContain($secret, "query {$query}");
+            // Rahasia tidak boleh muncul di halaman untuk kata cari ini.
+            expect($html)->not->toContain($secret);
         }
     }
 });

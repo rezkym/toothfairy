@@ -295,7 +295,8 @@ it('kasus 14, 04-security-privacy.md §Privasi (OTP): nomor, kode, isi pesan, da
     expect($secrets)->toHaveKey('request_id');
     foreach ($secrets as $what => $secret) {
         foreach ($places as $where => $content) {
-            expect($content)->not->toContain($secret, "{$what} ditemukan di {$where}.");
+            // Rahasia ($what) tidak boleh muncul di tempat ($where) ini.
+            expect($content)->not->toContain($secret);
         }
     }
 })->with(['terdaftar sukses', 'gagal antre', 'tak terdaftar']);
@@ -330,7 +331,11 @@ it('domains/01-auth-account/ui.md §5, D-814: props verifikasi memuat otpDeliver
 
     expect($props['otpDelivery'])->toBe(['state' => 'sending'])
         ->and($props['helpContact'])->toBe(['help_contact_phone' => $phone, 'help_contact_hours' => $hours])
-        ->and(array_keys($props))->not->toContain('requestId', 'request_id', 'delivery', 'phone', 'otp');
+        ->and(array_keys($props))->not->toContain('requestId')
+        ->not->toContain('request_id')
+        ->not->toContain('delivery')
+        ->not->toContain('phone')
+        ->not->toContain('otp');
 })->with([
     'tanpa kontak' => [null, null],
     'nomor dan jam' => ['+62 21-555 0101', 'Senin–Jumat 08.00–16.00'],
@@ -757,3 +762,12 @@ it('D-821, E-t4: nilai delivery_result yang belum final atau tidak dikenal digan
     'angka' => [1],
     'array' => [['failed']],
 ])->with(['rute cek', 'props verifikasi']);
+
+it('D-948, D-807: waktu habis atau jawaban tak dikenal pada antrean OTP tidak diulang klien: tepat satu POST /internal/messages untuk nomor terdaftar', function (Closure $failure) {
+    User::factory()->create(['phone' => DELIVERY_PHONE]);
+    $this->enqueueResponse = $failure;
+
+    deliveryRequest()->assertRedirect(route('password.otp.verify'));
+
+    expect(array_count_values(deliveryServiceCalls())['POST /internal/messages'])->toBe(1);
+})->with('gagal antre');

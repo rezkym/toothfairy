@@ -148,10 +148,11 @@ Satu atau dua kalimat per domain. Aturan, status, dan kebutuhan lengkap ada di `
 - **Kontak dalam pesan pemberitahuan:** Pengaturan baru "Nomor bantuan klinik" dan kolom opsional "Nomor kontak cabang" dipakai di pesan. [domains/01-auth-account/spec.md](domains/01-auth-account/spec.md), [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md).
 - **Antrean pesan WhatsApp:** Petugas melihat pesan WhatsApp yang menunggu dikirim beserta hitung mundurnya, bisa menekan Kirim sekarang, dan bisa mengirim ulang pemberitahuan yang gagal (ditolak bila pendaftarannya sudah berubah). [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md).
 - **Peringatan sambungan WhatsApp:** Lonceng otomatis muncul saat sambungan sebuah nomor WhatsApp bermasalah lebih dari 3 menit dan sekali lagi saat pulih. Nomor cabang: Admin cabang itu dan Superadmin; nomor utama: Superadmin. [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md).
+- **Jadwal mundur: pemberitahuan WhatsApp:** Pemberitahuan WhatsApp jenis baru untuk jadwal mundur ditawarkan lewat pop-up. [domains/09-notifications/spec.md](domains/09-notifications/spec.md).
+- **Pemantauan:** masa simpan catatan pengiriman diatur seperti masa simpan audit. [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md), [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md).
 
 **Disetujui, belum diterapkan di kode** (rincian teknis tidak di sini):
 
-- **Pemantauan:** masa simpan catatan pengiriman diatur seperti masa simpan audit. [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md), [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md).
 - **Tidak ada** panduan darurat bila nomor diblokir dan tidak ada daftar nomor yang diizinkan di laptop; risiko akun tidak resmi diterima ([04-security-privacy.md](04-security-privacy.md#privasi-whatsapp)).
 
 ### Disetujui, belum diterapkan di kode
@@ -160,7 +161,6 @@ Ringkasan aturan produk utama yang sudah diputuskan; daftar lengkap pekerjaan ko
 
 | Hal | Isi produk | Pemilik |
 |---|---|---|
-| Jadwal mundur: pemberitahuan WhatsApp | Pemberitahuan WhatsApp jenis baru untuk jadwal mundur ditawarkan lewat pop-up; dikerjakan di gelombang 5. | [domains/09-notifications/spec.md](domains/09-notifications/spec.md) |
 | Katalog tindakan | Angka tindakan di laporan baru sah bila ada katalog tindakan; sampai itu laporan menandainya "dari teks bebas, belum sah". Rancangan katalog terbuka. | [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md), [domains/06-clinical-records/spec.md](domains/06-clinical-records/spec.md) |
 | Perbandingan riwayat satu gigi | Fitur perbandingan riwayat satu gigi antarkunjungan; bentuk perilakunya disetujui user dulu. | [domains/07-odontogram/spec.md](domains/07-odontogram/spec.md) |
 

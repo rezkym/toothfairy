@@ -1305,7 +1305,8 @@ it('TC-36, D-902: pesan cabang asing dan UUID hilang sama-sama 404 tanpa identit
 
     foreach ([$link->request_id, (string) Str::uuid()] as $id) {
         $response = $this->actingAs($admin)->call($method, route($routeName, ['message' => $id]))->assertNotFound();
-        expect($response->getContent())->not->toContain('Cabang Asing Rahasia', 'Budi Santoso');
+        expect($response->getContent())->not->toContain('Cabang Asing Rahasia')
+            ->not->toContain('Budi Santoso');
     }
 
     Http::assertNothingSent();

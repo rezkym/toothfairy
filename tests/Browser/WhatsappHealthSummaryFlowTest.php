@@ -12,14 +12,14 @@ beforeEach(function () {
     config(['services.whatsapp.url' => WHS_FLOW_URL, 'services.whatsapp.secret' => 'rahasia-uji-browser-ringkasan']);
     $this->travelTo(Carbon::parse('2026-11-13 10:00:00', 'UTC'));
     Http::preventStrayRequests();
-    Branch::factory()->create(['id' => 3, 'name' => 'Cabang Padang']);
-    Branch::factory()->create(['id' => 5, 'name' => 'Cabang Bukittinggi']);
-    Branch::factory()->create(['id' => 7, 'name' => 'Cabang '.str_repeat('a', 33)]);
+    $padang = Branch::factory()->create(['name' => 'Cabang Padang']);
+    $bukittinggi = Branch::factory()->create(['name' => 'Cabang Bukittinggi']);
+    Branch::factory()->create(['name' => 'Cabang '.str_repeat('a', 33)]);
     Http::fake([
         WHS_FLOW_URL.'/internal/sessions' => whatsappSessionsResponse([
             ['key' => 'main', 'connection' => 'connected', 'account' => ['phone' => '6289876543210', 'name' => 'Klinik Edrizal'], 'last_connected_at' => null],
-            ['key' => 'branch:3', 'connection' => 'disconnected', 'account' => null, 'last_connected_at' => null],
-            ['key' => 'branch:5', 'connection' => 'needs_pairing', 'account' => null, 'last_connected_at' => null],
+            ['key' => "branch:{$padang->id}", 'connection' => 'disconnected', 'account' => null, 'last_connected_at' => null],
+            ['key' => "branch:{$bukittinggi->id}", 'connection' => 'needs_pairing', 'account' => null, 'last_connected_at' => null],
         ]),
     ]);
     $superadmin = User::factory()->withCurrentConsent()->create();

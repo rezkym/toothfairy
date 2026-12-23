@@ -2,9 +2,9 @@ import { databaseErrorFields, errorClass } from './http-routes.ts';
 import { maskPhone } from './mask-phone.ts';
 import type { CheckOutcome, MessageChecker } from './message-check.ts';
 import {
-    CHECK_ANSWER_VALID_MS,
     checkRetryDelayMs,
     decideAfterFailure,
+    isCheckAnswerExpired,
 } from './message-policy.ts';
 import type { AttemptErrorCode, FinalFailureState } from './message-policy.ts';
 import { MessageNotAttemptedError } from './message-store.ts';
@@ -64,6 +64,11 @@ type SendResult =
 
 type LogState = MessageState | 'queued';
 
+type CheckAnswer = { requestId: string; answeredAtMs: number };
+
+// Sebab pesan dikembalikan ke antrean tanpa menambah percobaan (kode log).
+type ReturnReason = 'disconnected' | 'answer_expired';
+
 function backoffMs(failures: number): number {
     return Math.min(BASE_BACKOFF_MS * 2 ** failures, MAX_BACKOFF_MS);
 }
@@ -106,10 +111,7 @@ export function createMessageDispatcher(
     const checkingSenders = new Set<string>();
     // Jawaban boleh yang belum dipakai: satu per nomor, berumur paling lama
     // CHECK_ANSWER_VALID_MS, dipakai sekali oleh pengambilan pesannya.
-    const answers = new Map<
-        string,
-        { requestId: string; answeredAtMs: number }
-    >();
+    const answers = new Map<string, CheckAnswer>();
     // Pesan yang tidak terjawab menunggu jeda tanya ulang; hilang saat mulai ulang.
     const retries = new Map<
         string,
@@ -388,6 +390,22 @@ export function createMessageDispatcher(
         }
     };
 
+    /** Mengembalikan pesan ke antrean tanpa menambah percobaan; true bila tertulis. */
+    const returnToQueue = async (
+        message: ClaimedMessage,
+        reason: ReturnReason,
+    ): Promise<boolean> => {
+        const written = await record(() =>
+            store.returnToQueue(message.requestId, nowMs()),
+        );
+
+        if (written) {
+            logAttempt(message, 'queued', reason);
+        }
+
+        return written;
+    };
+
     const deliver = async (
         connection: SenderConnection,
         message: ClaimedMessage,
@@ -421,13 +439,7 @@ export function createMessageDispatcher(
             message.kind === 'notification' &&
             connection.getState() !== 'connected'
         ) {
-            const written = await record(() =>
-                store.returnToQueue(message.requestId, nowMs()),
-            );
-
-            if (written) {
-                logAttempt(message, 'queued', 'disconnected');
-            }
+            await returnToQueue(message, 'disconnected');
 
             return;
         }
@@ -435,21 +447,21 @@ export function createMessageDispatcher(
         await applyFailure(message, 'send_failed');
     };
 
-    /** request_id yang dijawab boleh dan masih berlaku untuk nomor itu; yang basi dibuang. */
-    const validAnswer = (sender: string): string | null => {
+    /** Jawaban boleh yang masih berlaku untuk nomor itu; yang basi dibuang. */
+    const validAnswer = (sender: string): CheckAnswer | null => {
         const answer = answers.get(sender);
 
         if (answer === undefined) {
             return null;
         }
 
-        if (nowMs() - answer.answeredAtMs > CHECK_ANSWER_VALID_MS) {
+        if (isCheckAnswerExpired(answer.answeredAtMs, nowMs())) {
             answers.delete(sender);
 
             return null;
         }
 
-        return answer.requestId;
+        return answer;
     };
 
     const logCheck = (
@@ -609,6 +621,9 @@ export function createMessageDispatcher(
         }
 
         const state = connection.getState();
+        // Jawaban yang dipakai mengambil disimpan sebelum await: umurnya diukur
+        // lagi sesudah pesan didapat, bukan dari peta yang bisa berubah.
+        const answer = validAnswer(sender);
         let message: ClaimedMessage | null;
 
         try {
@@ -616,7 +631,7 @@ export function createMessageDispatcher(
                 sender,
                 state === 'connected',
                 nowMs(),
-                validAnswer(sender),
+                answer?.requestId ?? null,
                 (expired) => {
                     logAttempt(expired, 'failed', 'otp_expired');
                 },
@@ -632,7 +647,10 @@ export function createMessageDispatcher(
         }
 
         // Jawaban boleh dipakai sekali, oleh pengambilan pesannya.
-        if (answers.get(sender)?.requestId === message.requestId) {
+        if (
+            answer?.requestId === message.requestId &&
+            answers.get(sender) === answer
+        ) {
             answers.delete(sender);
         }
 
@@ -642,6 +660,24 @@ export function createMessageDispatcher(
                 message,
                 state === 'needs_pairing' ? 'needs_pairing' : 'disconnected',
             );
+
+            return;
+        }
+
+        // Pengambilan bisa tertahan: jawaban yang sudah lewat 5 dtk saat pesan
+        // didapat tidak dipakai (domains/12-whatsapp-service/spec.md §4.20).
+        // Tepat sesudah ini pesan diserahkan ke WhatsApp tanpa await lain.
+        if (
+            message.kind === 'notification' &&
+            answer !== null &&
+            isCheckAnswerExpired(answer.answeredAtMs, nowMs())
+        ) {
+            if (await returnToQueue(message, 'answer_expired')) {
+                retries.set(message.requestId, {
+                    failures: 1,
+                    nextAskAtMs: nowMs() + checkRetryDelayMs(1),
+                });
+            }
 
             return;
         }
