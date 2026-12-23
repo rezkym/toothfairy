@@ -4,10 +4,12 @@ use App\Actions\Whatsapp\NotifyAppointmentWhatsappFailed;
 use App\Enums\AppointmentStatus;
 use App\Jobs\SendAppointmentWhatsapp;
 use App\Models\AppointmentWhatsappMessage;
+use App\Models\WhatsappDeliveryAttempt;
 use App\Notifications\AppointmentWhatsappFailed;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\Client\ResponseSequence;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
@@ -193,4 +195,170 @@ it('D-859: failed tanpa baris kaitan selesai tanpa galat baru dan tanpa lonceng'
 
     Notification::assertNothingSent();
     $this->assertDatabaseCount('whatsapp_delivery_attempts', 0);
+});
+
+/** @return array{request_id: string, state: string, scheduled_at: string} */
+function jobAcceptedBody(string $requestId): array
+{
+    return ['request_id' => $requestId, 'state' => 'queued', 'scheduled_at' => '2036-11-09T08:00:00.000Z'];
+}
+
+/** @return list<Request> */
+function jobEnqueueRequests(): array
+{
+    return Http::recorded(fn (Request $request): bool => $request->method() === 'POST' && $request->url() === JOB_URL.'/internal/messages')
+        ->map(fn (array $pair): Request => $pair[0])
+        ->values()
+        ->all();
+}
+
+/** Jawaban antrean yang berurutan; setiap jawaban dibuat dari `$requestId` kaitan. @param  list<Closure(ResponseSequence, string): ResponseSequence>  $answers */
+function jobFakeQueueAnswers(WhatsappScenario $scenario, AppointmentWhatsappMessage $link, array $answers): void
+{
+    $sequence = Http::sequence();
+    foreach ($answers as $answer) {
+        $answer($sequence, $link->request_id);
+    }
+    Http::fake([
+        JOB_URL.'/internal/sessions' => jobSessionsResponse(['main', 'branch:'.$scenario->branch->id]),
+        JOB_URL.'/internal/messages' => $sequence,
+    ]);
+}
+
+dataset('jawaban pertama tidak diketahui', [
+    'sambungan gagal atau waktu habis' => [fn (ResponseSequence $sequence, string $id): ResponseSequence => $sequence->pushFailedConnection()],
+    '500 dari layanan' => [fn (ResponseSequence $sequence, string $id): ResponseSequence => $sequence->push(['error_code' => 'internal_error'], 500)],
+    '200 bukan 202' => [fn (ResponseSequence $sequence, string $id): ResponseSequence => $sequence->push(jobAcceptedBody($id), 200)],
+    '202 dengan request_id lain' => [fn (ResponseSequence $sequence, string $id): ResponseSequence => $sequence->push(jobAcceptedBody('5d2a7c91-3b64-4e08-8f1a-9c6d0e2b7a35'), 202)],
+    '202 dengan badan bukan JSON' => [fn (ResponseSequence $sequence, string $id): ResponseSequence => $sequence->push('bukan json', 202)],
+]);
+
+it('D-948, backend.md §6.3: jawaban pertama tidak diketahui → satu pengulangan dengan request_id, pengirim, nomor, dan teks yang sama; berhasil → tanpa catatan gagal, tanpa lonceng, sender terisi', function (Closure $firstAnswer) {
+    Notification::fake();
+    $scenario = WhatsappScenario::make();
+    $link = $scenario->link();
+    jobFakeQueueAnswers($scenario, $link, [$firstAnswer, fn (ResponseSequence $sequence, string $id): ResponseSequence => $sequence->push(jobAcceptedBody($id), 202)]);
+
+    runJob($link);
+
+    $requests = jobEnqueueRequests();
+    expect($requests)->toHaveCount(2)
+        ->and($requests[1]->body())->toBe($requests[0]->body())
+        ->and($requests[1]->data())->toBe([
+            'request_id' => $link->request_id, 'sender' => 'branch:'.$scenario->branch->id, 'kind' => 'notification',
+            'phone' => WhatsappScenario::MEMBER_PHONE, 'message' => JOB_MESSAGE,
+        ])
+        ->and($link->fresh()->sender)->toBe('branch:'.$scenario->branch->id)
+        ->and($link->fresh()->failure_notified_at)->toBeNull();
+    $this->assertDatabaseCount('whatsapp_delivery_attempts', 0);
+    Notification::assertNothingSent();
+})->with('jawaban pertama tidak diketahui');
+
+it('D-948: penolakan pasti dari layanan tidak diulang: satu POST, catatan gagal dengan kode klien, satu lonceng', function (int $status, array $body, string $errorCode) {
+    Notification::fake();
+    $scenario = WhatsappScenario::make();
+    $link = $scenario->link();
+    Http::fake([
+        JOB_URL.'/internal/sessions' => jobSessionsResponse(['main', 'branch:'.$scenario->branch->id]),
+        JOB_URL.'/internal/messages' => Http::response($body, $status),
+    ]);
+
+    runJob($link);
+
+    expect(jobEnqueueRequests())->toHaveCount(1);
+    $this->assertDatabaseHas('whatsapp_delivery_attempts', [
+        'request_id' => $link->request_id, 'attempt_number' => 1, 'delivery_state' => 'failed', 'error_code' => $errorCode,
+    ]);
+    $this->assertDatabaseCount('whatsapp_delivery_attempts', 1);
+    Notification::assertSentTimes(AppointmentWhatsappFailed::class, 1);
+})->with([
+    'tanda tangan ditolak' => [401, ['error_code' => 'invalid_signature'], 'invalid_signature'],
+    'isian tidak sah' => [400, ['error_code' => 'invalid_json'], 'unexpected_response'],
+    'cabang tanpa sesi' => [422, ['error_code' => 'session_not_found'], 'unexpected_response'],
+    'tidak dikenal' => [404, ['error_code' => 'not_found'], 'unexpected_response'],
+    'metode tidak diizinkan' => [405, ['error_code' => 'method_not_allowed'], 'unexpected_response'],
+    'antrean layanan tidak tersedia' => [503, ['error_code' => 'queue_unavailable'], 'queue_unavailable'],
+]);
+
+it('D-948: pengulangan juga gagal → satu catatan dengan kode percobaan PERTAMA (tidak diketahui), satu lonceng, dua POST, kolom sender kaitan tetap kosong', function (Closure $first, Closure $second, string $errorCode) {
+    Notification::fake();
+    $scenario = WhatsappScenario::make();
+    $link = $scenario->link();
+    jobFakeQueueAnswers($scenario, $link, [$first, $second]);
+
+    runJob($link);
+
+    expect(jobEnqueueRequests())->toHaveCount(2)->and($link->fresh()->sender)->toBeNull();
+    $this->assertDatabaseHas('whatsapp_delivery_attempts', [
+        'request_id' => $link->request_id, 'attempt_number' => 1, 'delivery_state' => 'failed', 'error_code' => $errorCode,
+        'sender' => 'branch:'.$scenario->branch->id,
+    ]);
+    $this->assertDatabaseCount('whatsapp_delivery_attempts', 1);
+    Notification::assertSentTimes(AppointmentWhatsappFailed::class, 1);
+})->with([
+    'sambungan gagal dua kali' => [
+        fn (ResponseSequence $sequence): ResponseSequence => $sequence->pushFailedConnection(),
+        fn (ResponseSequence $sequence): ResponseSequence => $sequence->pushFailedConnection(),
+        'connection_failed',
+    ],
+    'sambungan gagal lalu ditolak pasti' => [
+        fn (ResponseSequence $sequence): ResponseSequence => $sequence->pushFailedConnection(),
+        fn (ResponseSequence $sequence): ResponseSequence => $sequence->push(['error_code' => 'session_not_found'], 422),
+        'connection_failed',
+    ],
+    '500 lalu sambungan gagal' => [
+        fn (ResponseSequence $sequence): ResponseSequence => $sequence->push(['error_code' => 'internal_error'], 500),
+        fn (ResponseSequence $sequence): ResponseSequence => $sequence->pushFailedConnection(),
+        'unexpected_response',
+    ],
+    '200 lalu antrean tidak tersedia' => [
+        fn (ResponseSequence $sequence): ResponseSequence => $sequence->push(['state' => 'queued'], 200),
+        fn (ResponseSequence $sequence): ResponseSequence => $sequence->push(['error_code' => 'queue_unavailable'], 503),
+        'unexpected_response',
+    ],
+]);
+
+it('D-948: sessions() gagal tidak diulang dan perilakunya tidak berubah', function () {
+    Notification::fake();
+    $scenario = WhatsappScenario::make();
+    $link = $scenario->link();
+    Http::fake([JOB_URL.'/internal/sessions' => Http::failedConnection()]);
+
+    runJob($link);
+
+    expect(Http::recorded(fn (Request $request): bool => $request->url() === JOB_URL.'/internal/sessions'))->toHaveCount(1)
+        ->and(jobEnqueueRequests())->toBe([]);
+    $this->assertDatabaseHas('whatsapp_delivery_attempts', ['request_id' => $link->request_id, 'sender' => 'main', 'error_code' => 'connection_failed']);
+    Notification::assertSentTimes(AppointmentWhatsappFailed::class, 1);
+});
+
+it('D-948: laporan akhir tiba lebih dulu daripada catatan job → job tidak melempar galat kunci ganda, tidak menimpa laporan, dan tidak membunyikan lonceng palsu', function (string $state, ?string $errorCode) {
+    Notification::fake();
+    $scenario = WhatsappScenario::make();
+    $link = $scenario->link();
+    WhatsappDeliveryAttempt::factory()->create([
+        'otp_challenge_id' => null, 'kind' => 'notification', 'sender' => 'branch:'.$scenario->branch->id, 'destination_masked' => '0812••••7890',
+        'request_id' => $link->request_id, 'attempt_number' => 1, 'delivery_state' => $state, 'error_code' => $errorCode,
+    ]);
+    Http::fake([
+        JOB_URL.'/internal/sessions' => jobSessionsResponse(['main', 'branch:'.$scenario->branch->id]),
+        JOB_URL.'/internal/messages' => Http::failedConnection(),
+    ]);
+
+    runJob($link);
+
+    $row = WhatsappDeliveryAttempt::query()->where('request_id', $link->request_id)->sole();
+    expect($row->delivery_state->value)->toBe($state)->and($row->error_code)->toBe($errorCode)
+        ->and($link->fresh()->failure_notified_at)->toBeNull();
+    Notification::assertNothingSent();
+})->with([
+    'laporan diterima lebih dulu' => ['accepted_by_client', null],
+    'laporan gagal berkode layanan lebih dulu' => ['failed', 'send_failed'],
+]);
+
+it('D-948: konstruktor job tetap (id kaitan, nomor, teks) supaya job lama di antrean tetap berjalan sesudah pemasangan', function () {
+    $parameters = (new ReflectionMethod(SendAppointmentWhatsapp::class, '__construct'))->getParameters();
+
+    expect(array_map(fn (ReflectionParameter $parameter): string => $parameter->getName().':'.$parameter->getType(), $parameters))
+        ->toBe(['linkId:int', 'phone:string', 'message:string']);
 });

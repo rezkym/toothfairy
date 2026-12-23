@@ -757,3 +757,12 @@ it('D-821, E-t4: nilai delivery_result yang belum final atau tidak dikenal digan
     'angka' => [1],
     'array' => [['failed']],
 ])->with(['rute cek', 'props verifikasi']);
+
+it('D-948, D-807: waktu habis atau jawaban tak dikenal pada antrean OTP tidak diulang klien: tepat satu POST /internal/messages untuk nomor terdaftar', function (Closure $failure) {
+    User::factory()->create(['phone' => DELIVERY_PHONE]);
+    $this->enqueueResponse = $failure;
+
+    deliveryRequest()->assertRedirect(route('password.otp.verify'));
+
+    expect(array_count_values(deliveryServiceCalls())['POST /internal/messages'])->toBe(1);
+})->with('gagal antre');
