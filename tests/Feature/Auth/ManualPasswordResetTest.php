@@ -216,7 +216,14 @@ it('AUTH-14, D-24, 04-security-privacy.md §Audit: activitylog auth mencatat pel
         ->and($activity->properties->toArray())->toEqual([
             'user_id' => $this->owner->id, 'result' => 'issued', 'method' => 'manual_code',
             'verification_method' => MR_ISSUE_BODY['verification_method'], 'reason' => MR_ISSUE_BODY['reason'],
-        ])->and($activity->toJson())->not->toContain($code, hash('sha256', $code), MR_PHONE, '127.0.0.1');
+        ]);
+
+    // Baris mentah dari database: toJson() ikut memuat relasi pelaku dan target (model User berisi nomor HP) yang dimuat asersi di atas.
+    $row = json_encode(DB::table($activity->getTable())->where('id', $activity->id)->first(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    expect($row)->not->toContain($code)
+        ->not->toContain(hash('sha256', $code))
+        ->not->toContain(MR_PHONE)
+        ->not->toContain('127.0.0.1');
 });
 
 it('AUTH-14, D-36, 04-security-privacy.md §Privasi (OTP): kode asli hanya di respons pembuatan — tidak di DB, log, activitylog, notifikasi, session', function () {
@@ -289,7 +296,10 @@ it('AUTH-14, D-36, domains/09-notifications/backend.md §6.2: notifikasi ManualP
             'issued_by_role' => $role,
             'issued_at' => '2026-11-13T10:00:00.000000Z',
             'message' => 'Kode reset password akun Anda dibuat oleh '.$roleLabel.' pada 13 Nov 2026, 17.00. Jika Anda tidak memintanya, segera hubungi klinik.',
-        ])->and(json_encode($notification->data))->not->toContain($code, $actor->name, $actor->phone, MR_PHONE);
+        ])->and(json_encode($notification->data))->not->toContain($code)
+        ->not->toContain($actor->name)
+        ->not->toContain($actor->phone)
+        ->not->toContain(MR_PHONE);
     $this->assertDatabaseCount('notifications', 1);
     $this->assertDatabaseMissing('notifications', ['notifiable_id' => $actor->id]);
 
@@ -344,9 +354,14 @@ it('AUTH-14, D-36, TC-34: HP + kode benar mengarahkan ke auth/reset-password; id
     $response = $this->get(route('password.new'))->assertOk()->assertInertia(function (Assert $page): void {
         $props = $page->component('auth/reset-password')->toArray()['props'];
         expect($props['passwordRules'])->toBe(Password::defaults()->toPasswordRulesString())
-            ->and(array_keys($props))->not->toContain('code', 'manual_id', 'phone', 'token', 'otp');
+            ->and(array_keys($props))->not->toContain('code')
+            ->not->toContain('manual_id')
+            ->not->toContain('phone')
+            ->not->toContain('token')
+            ->not->toContain('otp');
     });
-    expect($response->getContent())->not->toContain(MR_CODE, MR_PHONE);
+    expect($response->getContent())->not->toContain(MR_CODE)
+        ->not->toContain(MR_PHONE);
     expect($reset->refresh()->attempt_count)->toBe(0)->and($reset->used_at)->toBeNull();
 });
 
@@ -488,7 +503,10 @@ it('AUTH-14, D-204 (keputusan user): audit auth verify_manual_reset_code — suc
     $row = fn (string $result): array => ['auth', 'verify_manual_reset_code', null, $this->owner->id,
         ['user_id' => $this->owner->id, 'result' => $result, 'method' => 'manual_code']];
     expect($results)->toEqual([$row('failed'), $row('failed'), $row('failed'), $row('failed'), $row('locked'), $row('success'), $row('expired')])
-        ->and(Activity::query()->get()->toJson())->not->toContain(MR_CODE, hash('sha256', MR_CODE), MR_PHONE, '10.0.0.1');
+        ->and(Activity::query()->get()->toJson())->not->toContain(MR_CODE)
+        ->not->toContain(hash('sha256', MR_CODE))
+        ->not->toContain(MR_PHONE)
+        ->not->toContain('10.0.0.1');
 });
 
 // ---------------------------------------------------------------- password baru
@@ -520,7 +538,10 @@ it('AUTH-14, D-36, TC-34: password baru — hash, must_change_password false, us
     $activity = Activity::query()->where('description', 'reset_password')->sole();
     expect($activity->log_name)->toBe('auth')->and($activity->causer_id)->toBe($this->owner->id)->and($activity->subject_id)->toBe($this->owner->id)
         ->and($activity->properties->toArray())->toEqual(['user_id' => $this->owner->id, 'result' => 'success', 'method' => 'manual_code'])
-        ->and($activity->toJson())->not->toContain(MR_CODE, hash('sha256', MR_CODE), MR_NEW_PASSWORD, MR_PHONE);
+        ->and($activity->toJson())->not->toContain(MR_CODE)
+        ->not->toContain(hash('sha256', MR_CODE))
+        ->not->toContain(MR_NEW_PASSWORD)
+        ->not->toContain(MR_PHONE);
     $this->assertDatabaseCount('manual_password_resets', 1);
 });
 
