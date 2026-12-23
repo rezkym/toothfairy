@@ -12,7 +12,9 @@ use App\Notifications\WhatsappConnectionRestored;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use Throwable;
 
 /** Pantau satu kejadian per sesi dari pembacaan yang berhasil (domains/12-whatsapp-service/spec.md §4.15, D-915..D-919). */
 class CheckWhatsappConnections
@@ -37,43 +39,56 @@ class CheckWhatsappConnections
             }
         }
 
-        DB::transaction(function () use ($targets, $sessions): void {
-            $open = WhatsappConnectionAlert::query()->lockForUpdate()->get()->keyBy('session_key');
-            foreach ($targets as $key => $branch) {
-                $alert = $open->pull($key);
-                if ($sessions[$key]->state === WhatsappConnectionState::Connected) {
-                    if ($alert !== null) {
-                        $this->restore($alert, $branch);
-                    }
-                } elseif ($alert === null) {
-                    WhatsappConnectionAlert::create(['session_key' => $key, 'problem_since' => now()]);
-                } elseif ($alert->alerted_at === null && now()->greaterThan($alert->problem_since->addMinutes(self::PROBLEM_THRESHOLD_MINUTES))) {
-                    $this->warn($alert, $branch);
-                }
+        $firstFailure = null;
+        foreach ($targets as $key => $branch) {
+            try {
+                DB::transaction(fn () => $this->check($key, $branch, $sessions[$key]->state));
+            } catch (Throwable $error) {
+                // Satu sesi yang gagal tidak menahan sesi lain; transaksinya batal sehingga dicoba lagi pada pemeriksaan berikutnya.
+                Log::warning('whatsapp.connection_alert_failed', ['session' => $key, 'error' => $error::class]);
+                $firstFailure ??= $error;
             }
+        }
 
-            // Sesi hilang dari daftar atau cabangnya sudah tidak ada, tanpa kabar pulih.
-            if ($open->isNotEmpty()) {
-                WhatsappConnectionAlert::query()->whereKey($open->pluck('id')->all())->delete();
+        // Sesi hilang dari daftar atau cabangnya sudah tidak ada, tanpa kabar pulih.
+        WhatsappConnectionAlert::query()->whereNotIn('session_key', array_keys($targets))->delete();
+
+        if ($firstFailure !== null) {
+            throw $firstFailure;
+        }
+    }
+
+    /**
+     * Satu transaksi per sesi: tanda peringatan dan lonceng tersimpan atau batal bersama (D-947,
+     * domains/09-notifications/spec.md §4.2 butir 1).
+     */
+    private function check(string $key, ?Branch $branch, WhatsappConnectionState $state): void
+    {
+        $alert = WhatsappConnectionAlert::query()->lockForUpdate()->where('session_key', $key)->first();
+
+        if ($state === WhatsappConnectionState::Connected) {
+            if ($alert !== null) {
+                $this->restore($alert, $branch);
             }
-        });
+        } elseif ($alert === null) {
+            WhatsappConnectionAlert::create(['session_key' => $key, 'problem_since' => now()]);
+        } elseif ($alert->alerted_at === null && now()->greaterThan($alert->problem_since->addMinutes(self::PROBLEM_THRESHOLD_MINUTES))) {
+            $this->warn($alert, $branch);
+        }
     }
 
     private function warn(WhatsappConnectionAlert $alert, ?Branch $branch): void
     {
         $recipients = $this->recipients($branch);
         $alert->update(['alerted_at' => now(), 'recipient_ids' => $recipients->pluck('id')->values()->all()]);
-        $notification = new WhatsappConnectionProblem($branch, $alert->problem_since);
-        DB::afterCommit(fn () => Notification::send($recipients, $notification));
+        Notification::send($recipients, new WhatsappConnectionProblem($branch, $alert->problem_since));
     }
 
     private function restore(WhatsappConnectionAlert $alert, ?Branch $branch): void
     {
         $alert->delete();
         if ($alert->alerted_at !== null) {
-            $recipients = User::query()->whereKey($alert->recipient_ids)->get();
-            $notification = new WhatsappConnectionRestored($branch);
-            DB::afterCommit(fn () => Notification::send($recipients, $notification));
+            Notification::send(User::query()->whereKey($alert->recipient_ids)->get(), new WhatsappConnectionRestored($branch));
         }
     }
 
