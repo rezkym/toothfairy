@@ -75,7 +75,7 @@ Aturan turunan:
 - Nilai disebut sebagai daftar (`...$larik`) tidak dipakai pada `not->toContain`; pakai `foreach` dengan satu asersi per nilai.
 - Memeriksa isi baris audit dilakukan pada baris mentah dari database (`json_encode(DB::table(...)->where('id', ...)->first(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)`), bukan `$activity->toJson()` bila test sudah memuat relasi `causer` atau `subject`: relasi itu membawa kolom model User (termasuk nomor HP) ke dalam JSON, sedangkan yang diperiksa adalah isi baris. Pakai flag JSON yang sama dengan nilai yang diperiksa agar nilai berisi garis miring atau huruf non-ASCII tidak lulus palsu.
 
-Keputusan: D-949 ([06-testing.md](06-testing.md) §Keputusan & alasan).
+Keputusan: [06-testing.md](06-testing.md) §Keputusan & alasan.
 
 **Keadaan sekarang:** semua test kebocoran di `tests/` memakai satu nilai per asersi; tidak ada `not->toContain` dengan lebih dari satu nilai atau dengan spread. Tidak ada penjaga pemindai untuk pola ini (lihat butir "Tidak ada penjaga pemindai" di §Pola test khusus lain); pencegahannya adalah review.
 
