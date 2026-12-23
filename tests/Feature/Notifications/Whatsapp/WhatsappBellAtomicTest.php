@@ -63,7 +63,7 @@ function restoreBellWrites(): void
     Event::forget(BELL_CREATING_EVENT);
 }
 
-function bellCount(string $type): int
+function atomicBellCount(string $type): int
 {
     return DatabaseNotification::query()->where('type', $type)->count();
 }
@@ -88,7 +88,7 @@ it('D-947: lonceng gagal kirim gagal ditulis → failure_notified_at tetap koson
     expect(fn () => app(NotifyAppointmentWhatsappFailed::class)->handle($link))->toThrow(RuntimeException::class);
 
     expect($link->fresh()->failure_notified_at)->toBeNull();
-    expect(bellCount(AppointmentWhatsappFailed::class))->toBe(0);
+    expect(atomicBellCount(AppointmentWhatsappFailed::class))->toBe(0);
 
     restoreBellWrites();
     app(NotifyAppointmentWhatsappFailed::class)->handle($link);
@@ -107,7 +107,7 @@ it('D-947: rollback transaksi luar membuang tanda dan lonceng gagal kirim bersam
     DB::rollBack();
 
     expect($link->fresh()->failure_notified_at)->toBeNull();
-    expect(bellCount(AppointmentWhatsappFailed::class))->toBe(0);
+    expect(atomicBellCount(AppointmentWhatsappFailed::class))->toBe(0);
 });
 
 it('D-947, D-859: failed() job tidak menelan galat penulisan lonceng: galat keluar dan tanda ikut batal', function () {
@@ -130,7 +130,7 @@ it('D-947: lonceng sambungan bermasalah gagal ditulis → alerted_at kosong; per
     expect(fn () => app(CheckWhatsappConnections::class)->handle())->toThrow(RuntimeException::class);
 
     expect(DB::table('whatsapp_connection_alerts')->where('session_key', $padangKey)->value('alerted_at'))->toBeNull();
-    expect(bellCount(WhatsappConnectionProblem::class))->toBe(2); // hanya Cabang Bukittinggi: Admin Bukittinggi dan Superadmin
+    expect(atomicBellCount(WhatsappConnectionProblem::class))->toBe(2); // hanya Cabang Bukittinggi: Admin Bukittinggi dan Superadmin
 
     restoreBellWrites();
     app(CheckWhatsappConnections::class)->handle();
@@ -139,7 +139,7 @@ it('D-947: lonceng sambungan bermasalah gagal ditulis → alerted_at kosong; per
     expect(DB::table('whatsapp_connection_alerts')->where('session_key', $padangKey)->value('alerted_at'))->not->toBeNull();
     expect(DatabaseNotification::query()->where('type', WhatsappConnectionProblem::class)->where('data->message', 'like', '%Padang%')->pluck('notifiable_id')->all())
         ->toEqualCanonicalizing([$this->adminPadang->id, $this->superadmin->id]);
-    expect(bellCount(WhatsappConnectionProblem::class))->toBe(4);
+    expect(atomicBellCount(WhatsappConnectionProblem::class))->toBe(4);
 });
 
 it('D-947: satu sesi yang gagal tidak menahan sesi lain; galat dicatat tanpa nomor atau nama, lalu dilempar ulang sesudah semua sesi diproses', function () {
@@ -159,7 +159,7 @@ it('D-947: lonceng sambungan pulih gagal ditulis → baris peringatan tetap ada;
     app(CheckWhatsappConnections::class)->handle();
     $this->travelTo(Carbon::parse('2026-12-21 03:05:01', 'UTC'));
     app(CheckWhatsappConnections::class)->handle();
-    $problemBells = bellCount(WhatsappConnectionProblem::class);
+    $problemBells = atomicBellCount(WhatsappConnectionProblem::class);
     $this->connection = 'connected';
     $this->travelTo(Carbon::parse('2026-12-21 03:09:00', 'UTC'));
     failBellWrites('Padang');
@@ -167,7 +167,7 @@ it('D-947: lonceng sambungan pulih gagal ditulis → baris peringatan tetap ada;
     expect(fn () => app(CheckWhatsappConnections::class)->handle())->toThrow(RuntimeException::class);
 
     expect(DB::table('whatsapp_connection_alerts')->where('session_key', $padangKey)->exists())->toBeTrue();
-    expect(bellCount(WhatsappConnectionRestored::class))->toBe(2); // hanya Bukittinggi pulih lebih dulu
+    expect(atomicBellCount(WhatsappConnectionRestored::class))->toBe(2); // hanya Bukittinggi pulih lebih dulu
 
     restoreBellWrites();
     app(CheckWhatsappConnections::class)->handle();
@@ -176,7 +176,7 @@ it('D-947: lonceng sambungan pulih gagal ditulis → baris peringatan tetap ada;
     expect(DB::table('whatsapp_connection_alerts')->where('session_key', $padangKey)->exists())->toBeFalse();
     expect(DatabaseNotification::query()->where('type', WhatsappConnectionRestored::class)->where('data->message', 'like', '%Padang%')->pluck('notifiable_id')->all())
         ->toEqualCanonicalizing([$this->adminPadang->id, $this->superadmin->id]);
-    expect(bellCount(WhatsappConnectionProblem::class))->toBe($problemBells);
+    expect(atomicBellCount(WhatsappConnectionProblem::class))->toBe($problemBells);
 });
 
 it('D-947: rollback transaksi luar membuang tanda dan lonceng sambungan bersama', function () {
@@ -188,5 +188,5 @@ it('D-947: rollback transaksi luar membuang tanda dan lonceng sambungan bersama'
     DB::rollBack();
 
     expect(DB::table('whatsapp_connection_alerts')->whereNotNull('alerted_at')->count())->toBe(0);
-    expect(bellCount(WhatsappConnectionProblem::class))->toBe(0);
+    expect(atomicBellCount(WhatsappConnectionProblem::class))->toBe(0);
 });
