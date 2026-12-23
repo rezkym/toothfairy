@@ -66,7 +66,7 @@
 ## Hal terbuka
 
 - [OQ-122](../../09-open-items.md#oq-122) — Kepala tabel bergulir bersama badan pada `ui/table.tsx:38–64,84–94`. Kepala yang menempel saat gulir vertikal dan jaraknya terhadap top bar menunggu keputusan.
-- [OQ-151](../../09-open-items.md#oq-151) — `ExpandableText` memakai spasi HTML biasa sehingga jeda baris pada teks asli tidak dipertahankan (`expandable-text.tsx:36–49`), Usulan mempertahankan jeda baris pada teks panjang menunggu keputusan. Pembungkusan tombol pada sel sempit sudah diterapkan oleh D-955.
+- [OQ-151](../../09-open-items.md#oq-151) — `ExpandableText` memakai spasi HTML biasa sehingga jeda baris pada teks asli tidak dipertahankan (`expandable-text.tsx:36–49`). Usulan mempertahankan jeda baris pada teks panjang menunggu keputusan. Pembungkusan tombol pada sel sempit sudah diterapkan oleh D-955.
 
 ## Keputusan & alasan
 
@@ -74,6 +74,7 @@
 - D-255 — Tabel berbentuk daftar ringkas di ponsel dan memakai kontrol buka-tutup untuk teks sel panjang.
 - D-273 — Bingkai, garis antarbaris dan kepala kolom tetap memberi bentuk tabel ketika datanya kosong.
 - D-955 — Tombol "Tampilkan selengkapnya" di `ExpandableText` tidak ikut menentukan lebar kolom (`w-0 min-w-full whitespace-normal`); alasan: tombol yang muncul atau hilang mengubah lebar kolom, hasil ukur terpotong berbalik, dan tata letak berosilasi di lebar 768 sampai 1024 (baris tabel Cabang bergoyang sekitar 20 px per frame), ditemukan dari test PK-44.7 yang kadang gagal di CI run 50089315091 saat alamat acak kebetulan pas; perbaikan di komponen, bukan di test. Izin user 20 Des 2026.
+- D-898 — Tabel `viewport` yang hanya muat dengan jarak tablet saat sidebar muncul mempertahankan `px-2` sampai 1279 px; alasan dan pengukuran di [WhatsApp](../../domains/12-whatsapp-service/ui.md#keputusan--alasan).
 - D-277 — Jarak isi terhadap bingkai mempertahankan cincin fokus yang terlihat.
 - D-289 — Daftar rekaman klinis dan operasional memakai tabel bergaris agar data dan aksi berada di kolom.
 - D-290 — Sel kosong menjadi blok selebar bingkai pada bentuk daftar agar pesannya terpusat.

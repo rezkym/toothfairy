@@ -454,6 +454,8 @@ Definisi lain: `session_deleted` = kode galat pesan yang ditutup karena nomor pe
 - D-246 — kegagalan OTP 24 jam hanya keterangan dan tidak mengubah status Sehat/Bermasalah: status mengikuti koneksi. Diubah D-890.
 - D-394 (4), D-461 — bind bawaan `127.0.0.1` diatur `HOST`; staging `0.0.0.0` di jaringan container tanpa publikasi port, HMAC tetap: container `app` dan `queue` perlu memanggil service.
 - D-462 — tabel status health `{connection, account}`; daftar endpoint ditulis lengkap (rute sekarang dan rute rancangan) tanpa menyebut angka: jumlah rute akan bertambah.
+- D-471 — cakupan test WhatsApp ditulis tanpa jumlah tetap; test job kirim OTP lupa sandi di domain ini: jumlah kasus cepat usang.
+- D-473 (12.23) — pengatur waktu pairing ulang ditulis sebagai perilaku terbukti; tes balapan verifikasi OTP sudah ada ([01-auth-account/tests.md](../01-auth-account/tests.md)).
 - D-430, D-431 — satu kutipan teks netral dan istilah "Kode OTP" untuk pasien: "OTP" sudah dipahami pengguna.
 - D-453 — pemberitahuan perubahan pendaftaran lewat WhatsApp: kanal WhatsApp lebih mudah dijangkau pasien daripada notifikasi website.
 - D-478 — OTP menampilkan hasil kirim nyata dengan anti-enumerasi; jeda kirim ulang 30, 60, 120 dtk + 5 per jam per nomor dan IP; coba ulang langsung, +5, +15 dtk; teks gagal menyebut bantuan klinik: pasien perlu tahu kegagalan tanpa membuka status nomor.
@@ -542,8 +544,6 @@ Definisi lain: `session_deleted` = kode galat pesan yang ditutup karena nomor pe
 - D-906 — bentuk props halaman `admin/whatsapp-queue` ([backend.md](backend.md) §5): `waiting`, `failed`, `serviceError`, `checkedAt`, jawaban `Cache-Control: no-store`; tanpa nomor lengkap, isi pesan, kode OTP, `request_id` OTP, `error_code` layanan, atau id pengguna; alasan: sama dengan halaman WhatsApp lain (D-890) dan privasi ([04-security-privacy.md](../../04-security-privacy.md) §Privasi (WhatsApp)).
 - D-908 — teks petugas dari server (label jenis, toast, keterangan tolak Kirim ulang) ditulis di `lang/id/whatsapp.php` ([backend.md](backend.md) §7); pemberitahuan di layanan yang tidak punya baris kaitan berlabel "Pemberitahuan" tanpa `request_id` dan tanpa aksi; alasan: petugas dan pengguna tidak boleh membaca kode galat mentah, dan baris tanpa kaitan tidak punya aksi yang bisa dipanggil (rutenya 404).
 - D-910 — urutan baris menunggu: per nomor pengirim, `main` lebih dulu lalu sesi cabang menurut urutan jawaban daftar sesi, dan di dalam satu pengirim mengikuti urutan giliran jawaban layanan tanpa diurutkan ulang aplikasi; alasan: urutan itu sama dengan urutan kirim yang sebenarnya.
-- D-471 — cakupan test WhatsApp ditulis tanpa jumlah tetap; test job kirim OTP lupa sandi di domain ini: jumlah kasus cepat usang.
-- D-473 (12.23) — pengatur waktu pairing ulang ditulis sebagai perilaku terbukti; tes balapan verifikasi OTP sudah ada ([01-auth-account/tests.md](../01-auth-account/tests.md)).
 - D-915 — Laravel membaca semua sesi tiap menit dengan klien yang ada. Cara ini tidak memerlukan perubahan Node atau laporan PK-44.4. Waktu awal tersimpan di aplikasi karena waktu di memori layanan hilang saat restart.
 - D-916 — Kunci sesi unik menjaga satu kejadian terbuka per nomor. Ambang mengikuti arti ketat “lebih dari 3 menit”. Baris dihapus saat selesai karena lonceng sudah menjadi jejaknya.
 - D-917 — Terputus dan Perlu scan QR sama-sama menghalangi pengiriman sehingga dihitung sebagai satu gangguan berkelanjutan.
