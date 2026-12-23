@@ -149,7 +149,9 @@ it('D-68: nomor akun sendiri boleh dikirim ulang dan tetap diaudit tanpa nomor a
         ->and($activity->causer_type)->toBe($user->getMorphClass())
         ->and($activity->properties->sortKeys()->all())->toBe([
             'method' => 'settings_phone', 'result' => 'success', 'user_id' => $user->id,
-        ])->and($activity->toJson())->not->toContain($user->phone, $user->password, 'password');
+        ])->and($activity->toJson())->not->toContain($user->phone)
+        ->not->toContain($user->password)
+        ->not->toContain('password');
     $this->assertDatabaseCount('patients', 0);
 });
 
@@ -170,7 +172,10 @@ it('AUTH-14, D-68: perubahan ke nomor baru diaudit tanpa nomor lama atau baru', 
     expect($activity->description)->toBe('change_phone')->and($activity->causer_id)->toBe($user->id)
         ->and($activity->properties->sortKeys()->all())->toBe([
             'method' => 'settings_phone', 'result' => 'success', 'user_id' => $user->id,
-        ])->and($activity->toJson())->not->toContain($previousPhone, '6281234567890', $user->password, 'password');
+        ])->and($activity->toJson())->not->toContain($previousPhone)
+        ->not->toContain('6281234567890')
+        ->not->toContain($user->password)
+        ->not->toContain('password');
 });
 
 it('D-68: kegagalan audit membatalkan perubahan nomor akun dan pasien self', function () {

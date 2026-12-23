@@ -156,7 +156,10 @@ it('04-security-privacy.md §Audit, D-60: audit login berhasil hanya menyimpan i
             'result' => 'success',
             'user_id' => $user->id,
         ]);
-    expect($activity->toJson())->not->toContain($user->phone, $user->password, '"password"', 'remember_token');
+    expect($activity->toJson())->not->toContain($user->phone)
+        ->not->toContain($user->password)
+        ->not->toContain('"password"')
+        ->not->toContain('remember_token');
 });
 
 it('04-security-privacy.md §Audit, D-60: audit login gagal anonim tanpa kredensial untuk nomor dikenal maupun tidak', function (bool $hasAccount) {
@@ -174,7 +177,10 @@ it('04-security-privacy.md §Audit, D-60: audit login gagal anonim tanpa kredens
             'result' => 'failed',
             'user_id' => $user?->id,
         ]);
-    expect($activity->toJson())->not->toContain('081234567890', '6281234567890', 'SandiRahasia!927', '"password"');
+    expect($activity->toJson())->not->toContain('081234567890')
+        ->not->toContain('6281234567890')
+        ->not->toContain('SandiRahasia!927')
+        ->not->toContain('"password"');
 })->with([true, false]);
 
 it('AUTH-13, 04-security-privacy.md §Auth: login mengganti ID sesi tamu', function () {

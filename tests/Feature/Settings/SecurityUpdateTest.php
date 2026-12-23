@@ -87,7 +87,9 @@ it('04-security-privacy.md §Audit, D-66: ganti password diaudit tanpa kredensia
         ->and($activity->causer_type)->toBe($user->getMorphClass())
         ->and($activity->properties->sortKeys()->all())->toBe([
             'method' => 'settings_password', 'result' => 'success', 'user_id' => $user->id,
-        ])->and($activity->toJson())->not->toContain('SandiBaru!927', $user->password, $user->phone);
+        ])->and($activity->toJson())->not->toContain('SandiBaru!927')
+        ->not->toContain($user->password)
+        ->not->toContain($user->phone);
 });
 
 it('AUTH-05, 04-security-privacy.md §Auth: input tidak valid tidak mengubah hash sesi atau audit', function (array $changes, string $error) {

@@ -73,7 +73,8 @@ it('TC-08, 04-security-privacy.md §Audit, D-127: mencatat pelaku auth dan pembe
         expect($user->toJson())->not->toContain($secret);
         expect(Activity::query()->get()->toJson())->not->toContain($secret);
     }
-    expect(Activity::query()->get()->toJson())->not->toContain($user->phone, $user->name);
+    expect(Activity::query()->get()->toJson())->not->toContain($user->phone)
+        ->not->toContain($user->name);
     expect($user->toArray())->not->toHaveKeys(['password', 'remember_token']);
     foreach (['emergency', 'alert', 'critical', 'error', 'warning', 'notice', 'info', 'debug', 'log'] as $method) {
         Log::shouldNotHaveReceived($method);
